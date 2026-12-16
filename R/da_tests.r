@@ -771,7 +771,7 @@ da_lm_fit <- function (env) {
 
   rnd   <- formula_random(env$formula, slopes = TRUE)
   mixed <- !is.null(rnd$random)
-  by    <- lm_by_mixed(by, TRUE, mixed, by, statistic)
+  by    <- lm_by_mixed(by, mixed, statistic)
   des   <- da_design(rnd$fixed, env$data, env$groups, info$samples, info$n, 'A linear model')
   X     <- des$X
   features <- info$features

@@ -222,6 +222,12 @@
     wcoef <- run(by = 'onedf',  statistic = 'wald')
     fter <- run(by = 'terms')
     fmar <- run(by = 'margin')
+    # The default `by` (2026-12-16): 'margin', for every statistic.
+    lmar0 <- run(statistic = 'lrt')
+    wmar0 <- run(statistic = 'wald')
+    expect_identical(mieco_plain(lmar0), mieco_plain(lmar))
+    expect_identical(mieco_plain(wmar0), mieco_plain(wmar))
+    expect_identical(mieco_plain(run()), mieco_plain(fmar))
     # reml changes nothing.
     expect_identical(mieco_plain(lmar), mieco_plain(run(by = 'margin', statistic = 'lrt', reml = FALSE)))
 
@@ -233,6 +239,7 @@
       # models' AIC).
       got <- term_rows(lmar, k)
       dr  <- r$drop1[-1, ]
+      expect_true(maxrel(term_rows(lmar0, k)$p_value, dr$p_value, floor = 1e-6) < 1e-9, info = paste(info, 'default drop1 p'))
       expect_identical(got$term, dr$term, info = info)
       expect_identical(got$df, as.integer(dr$df), info = info)
       expect_true(maxrel(got$p_value, dr$p_value, floor = 1e-6) < 1e-9, info = paste(info, 'drop1 p'))
@@ -272,6 +279,9 @@
       if (!is.null(r$anova2)) {
         a2 <- r$anova2[match(got$term, r$anova2$term), ]
         expect_true(maxrel(got$chisq, a2$chisq) < 1e-10, info = paste(info, 'car'))
+        # The default `by`: car::Anova()'s type II table, as it is.
+        g0 <- wmar0[wmar0$metric == k, ]
+        expect_true(maxrel(g0$chisq, a2$chisq) < 1e-10, info = paste(info, 'default car'))
       }
       for (pr in list(list(wjnt, r$joint), list(wovr, r$overall))) {
         got <- pr[[1]][pr[[1]]$metric == k, ]
@@ -447,6 +457,8 @@
   expect_true(any(grepl('likelihood-ratio tests of each term (marginal) (of maximum likelihood refits)',
                         pr(full$int, st$meta, statistic = 'lrt'), fixed = TRUE)))
   expect_true(any(grepl('Linear Model: sequential Wald chi-square tests (type I)',
+                        pr(fixed$int, st$meta, by = 'terms', statistic = 'wald'), fixed = TRUE)))
+  expect_true(any(grepl('Linear Model: Wald chi-square tests of each term (marginal)',
                         pr(fixed$int, st$meta, statistic = 'wald'), fixed = TRUE)))
   expect_true(any(grepl('coefficients (z-tests)', pr(full$int, st$meta, by = 'onedf', statistic = 'wald'), fixed = TRUE)))
   expect_true(any(grepl('Pairwise contrasts (z-tests)',

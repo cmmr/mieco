@@ -653,7 +653,7 @@ FN_PARAMS <- list(
   alpha_ttest        = x_alpha,
   alpha_cor          = list(x = ALPHA_VALUES, groups = SAMPLES('numeric'), method = arg('choice', choices = c('spearman', 'pearson'))),
   alpha_lm           = list(x = ALPHA_VALUES, groups = SAMPLES('any'), formula = model_arg(MODEL_SLOPES),
-                            by = arg('choice', choices = c('terms', 'margin', 'joint', 'overall', 'onedf', 'random')),
+                            by = arg('choice', choices = c('margin', 'terms', 'joint', 'overall', 'onedf', 'random')),
                             trend = arg('columns', class = 'numeric', max_n = 1)),
   backward_select    = list(
     x = ALPHA_VALUES, formula = model_arg(MODEL_SLOPES),

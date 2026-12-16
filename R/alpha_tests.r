@@ -151,21 +151,27 @@
 #'        `alpha-group-significance`.
 #'
 #' @param by  `alpha_lm()`: what to test, as [permanova()]'s `by`:
-#'        `'terms'` (the default) for sequential F-tests of each term, in the
-#'        order of `formula` (type I, [stats::anova()]); `'margin'` for an
-#'        F-test of each term that can be dropped from the model
-#'        ([stats::drop1()], type III for terms not in an interaction);
+#'        `'margin'` (the default, for every model) for an F-test of each
+#'        term that can be dropped from the model, the others kept
+#'        ([stats::drop1()]; for terms in no interaction, `car::Anova()`'s
+#'        type II and III tests): a term inside an interaction, such as
+#'        `group` in `group * day`, has no row of its own (use `'joint'`);
+#'        `'terms'` for sequential F-tests of each term, in the order of
+#'        `formula` (type I, [stats::anova()], with a `"Residuals"` row);
 #'        `'joint'` for one F-test of the term of interest (`term`, else the
 #'        first term) together with every term that contains it, such as
 #'        `group` with `group:splines::ns(day, 3)`: does `term` make any
 #'        difference at all? (see "Curves over time" below);
 #'        `'overall'` for one F-test of the whole model; `'onedf'` for a
 #'        t-test of each coefficient ([stats::summary.lm()]). Mixed models take
-#'        `'margin'` (their default), `'joint'` or `'onedf'`, and `'random'`
+#'        `'margin'`, `'joint'` or `'onedf'`, and `'random'`
 #'        for likelihood-ratio tests of the random effects, as lmerTest's
 #'        `ranova()` (see "Maximum likelihood, the likelihood and tests of
 #'        the random effects" below). With `statistic = 'lrt'`, mixed models
 #'        also take `'terms'` and `'overall'`; with `'wald'`, `'overall'`.
+#'        (Until 2026-12-16 the default was `'terms'` for linear models and
+#'        `'margin'` for mixed ones; give `by = 'terms'` for the old
+#'        tables.)
 #'
 #' @param statistic  `alpha_lm()`: the statistic the tests use. `'f'` (the
 #'        default): F-tests of terms and t-tests of coefficients, means and
@@ -566,8 +572,8 @@
 #'     'group'` tests the group effect and every group-by-spline
 #'     coefficient together, in one F-test with one p-value. It is the
 #'     question to ask first.
-#'   - *Do they differ in shape?* `by = 'margin'` tests the interaction
-#'     `group:splines::ns(day, 3)` alone: whether the curves differ beyond
+#'   - *Do they differ in shape?* `by = 'margin'`, the default, tests the
+#'     interaction `group:splines::ns(day, 3)` alone: whether the curves differ beyond
 #'     one being shifted from the other.
 #'
 #'   In simulated studies where both groups shared one curve (each subject
@@ -764,6 +770,11 @@
 #'     res
 #'     plot(res, metric = 'observed')
 #'
+#'     # A linear model: an F-test of each term given the others (as
+#'     # drop1(), the default), or sequential F-tests (as anova()).
+#'     alpha_lm(adiv, ~ diet + age, meta)
+#'     alpha_lm(adiv, ~ diet + age, meta, by = 'terms')
+#'
 #'     # Repeated measures of each subject: a random intercept.
 #'     alpha_lm(adiv, ~ diet + age + (1 | subject), meta, term = 'diet', pairwise = TRUE)
 #'
@@ -857,7 +868,7 @@ alpha_kruskal <- function (
 #' @rdname alpha_wilcoxon
 #' @export
 alpha_lm <- function (
-    x, formula = NULL, data = NULL, groups = NULL, term = NULL, by = 'terms',
+    x, formula = NULL, data = NULL, groups = NULL, term = NULL, by = 'margin',
     pairwise = FALSE, at = NULL, trend = NULL, p_adjust = 'holm', mu = 0,
     alternative = 'two.sided', conf_level = 0.95, statistic = c('f', 'lrt', 'wald'),
     reml = TRUE, cpus = n_cpus() ) {
@@ -865,7 +876,6 @@ alpha_lm <- function (
   groups <- da_term(formula, groups, term)
 
   p_given  <- !missing(p_adjust)
-  by_given <- !missing(by)
   alpha_lm_fit(environment(), alpha_label(substitute(x)))
 }
 
@@ -1749,7 +1759,7 @@ alpha_lm_fit <- function (env, xname) {
 
   rnd   <- formula_random(env$formula, slopes = TRUE)
   mixed <- !is.null(rnd$random)
-  by    <- lm_by_mixed(by, env$by_given, mixed, 'margin', statistic)
+  by    <- lm_by_mixed(by, mixed, statistic)
 
   emm_used <- pairwise || !is.null(emm$at) || !is.null(emm$trend)
   lm_statistic_check(statistic, by, emm_used)
@@ -1874,12 +1884,11 @@ lm_by <- function (by) {
 
 
 # `by` for a mixed model, which has no sequential ('terms') or 'overall'
-# F-tests: `default` when not given. Its likelihood-ratio tests ('lrt') are
-# of nested maximum likelihood fits, sequential ones too (lme4's anova(m0,
-# m1, ...)), and its Wald tests of the full model's coefficients, so
-# 'overall' but not 'terms'. A linear model has no random effects to test
-# ('random').
-lm_by_mixed <- function (by, by_given, mixed, default, statistic = 'f') {
+# F-tests. Its likelihood-ratio tests ('lrt') are of nested maximum
+# likelihood fits, sequential ones too (lme4's anova(m0, m1, ...)), and its
+# Wald tests of the full model's coefficients, so 'overall' but not
+# 'terms'. A linear model has no random effects to test ('random').
+lm_by_mixed <- function (by, mixed, statistic = 'f') {
   if (!mixed) {
     if (by == 'random')
       stop_input(
@@ -1887,7 +1896,6 @@ lm_by_mixed <- function (by, by_given, mixed, default, statistic = 'f') {
         "`formula` has none (such as `(1 | subject)`).", arg = 'by' )
     return (by)
   }
-  if (!by_given) return (default)
   if (by == 'terms' && statistic == 'wald')
     stop_input(
       "Wald tests of a mixed model are of terms in the full model (`by = ",

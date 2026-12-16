@@ -227,14 +227,17 @@ mentions an earlier table of 10,237 ASVs and 126 samples, which isn't
 published. So the paper's PD results can be repeated from the `PD` column,
 but not recomputed from the count table and tree.
 
-`alpha_lm()` fits the ANOVA. First with the authors' own values:
+`alpha_lm()` fits the ANOVA, with sequential F-tests (`by = 'terms'`, as
+the authors' `summary(aov())`; zoo is nested in species, so the default,
+an F-test of each term given the others, has no test of species). First
+with the authors' own values:
 
 ```{r alpha-anova}
 sr_fit  <- alpha_lm(setNames(sqrt(meta$SR), rownames(meta)),
-                    ~ Species + ZooNo, data = meta)
+                    ~ Species + ZooNo, data = meta, by = 'terms')
 pd_fit  <- alpha_lm(setNames(meta$PD, rownames(meta)),
-                    ~ Species + ZooNo, data = meta)
-pd_fit2 <- alpha_lm(faith_pd, ~ Species + ZooNo, data = meta)
+                    ~ Species + ZooNo, data = meta, by = 'terms')
+pd_fit2 <- alpha_lm(faith_pd, ~ Species + ZooNo, data = meta, by = 'terms')
 sr_fit
 
 alpha_tab <- data.frame(

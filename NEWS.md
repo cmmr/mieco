@@ -2296,6 +2296,16 @@
   final model's p-values and estimates are optimistic. Fixtures from
   lmerTest, lme4, car and `stats::step()`; the elephant case study uses it
   in place of its own loop.
+* **Breaking:** `alpha_lm()` (and `alpha_test(test = 'lm')`) defaults to
+  `by = 'margin'` for every model: an F-test of each term that can be
+  dropped, the others kept, as `drop1()` (for terms in no interaction,
+  `car::Anova()`'s type II and III tests). Until now the default was
+  `'terms'` (sequential, type I, as `anova()`) for linear models and
+  `'margin'` for mixed models, so adding `(1 | subject)` changed which
+  hypotheses were tested. A linear model's default table has no
+  `"Residuals"` rows, and a term inside an interaction (`group` in
+  `group * day`) no row of its own (`by = 'joint'` tests it with its
+  interactions). `by = 'terms'` gives the old tables.
 
 * New `plot_tree()` draws a rooted tree as a circular tree (the default),
   phylogram, cladogram, slanted tree, dendrogram, radial tree, or unrooted

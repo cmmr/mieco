@@ -51,7 +51,7 @@ alpha_lm(
   data = NULL,
   groups = NULL,
   term = NULL,
-  by = "terms",
+  by = "margin",
   pairwise = FALSE,
   at = NULL,
   trend = NULL,
@@ -180,21 +180,27 @@ a variable of \code{data} that is a term of \code{formula}. \code{NULL} (the
 default) for the first term.}
 
 \item{by}{\code{alpha_lm()}: what to test, as \code{\link[=permanova]{permanova()}}'s \code{by}:
-\code{'terms'} (the default) for sequential F-tests of each term, in the
-order of \code{formula} (type I, \code{\link[stats:anova]{stats::anova()}}); \code{'margin'} for an
-F-test of each term that can be dropped from the model
-(\code{\link[stats:drop1]{stats::drop1()}}, type III for terms not in an interaction);
+\code{'margin'} (the default, for every model) for an F-test of each
+term that can be dropped from the model, the others kept
+(\code{\link[stats:drop1]{stats::drop1()}}; for terms in no interaction, \code{car::Anova()}'s
+type II and III tests): a term inside an interaction, such as
+\code{group} in \code{group * day}, has no row of its own (use \code{'joint'});
+\code{'terms'} for sequential F-tests of each term, in the order of
+\code{formula} (type I, \code{\link[stats:anova]{stats::anova()}}, with a \code{"Residuals"} row);
 \code{'joint'} for one F-test of the term of interest (\code{term}, else the
 first term) together with every term that contains it, such as
 \code{group} with \code{group:splines::ns(day, 3)}: does \code{term} make any
 difference at all? (see "Curves over time" below);
 \code{'overall'} for one F-test of the whole model; \code{'onedf'} for a
 t-test of each coefficient (\code{\link[stats:summary.lm]{stats::summary.lm()}}). Mixed models take
-\code{'margin'} (their default), \code{'joint'} or \code{'onedf'}, and \code{'random'}
+\code{'margin'}, \code{'joint'} or \code{'onedf'}, and \code{'random'}
 for likelihood-ratio tests of the random effects, as lmerTest's
 \code{ranova()} (see "Maximum likelihood, the likelihood and tests of
 the random effects" below). With \code{statistic = 'lrt'}, mixed models
-also take \code{'terms'} and \code{'overall'}; with \code{'wald'}, \code{'overall'}.}
+also take \code{'terms'} and \code{'overall'}; with \code{'wald'}, \code{'overall'}.
+(Until 2026-12-16 the default was \code{'terms'} for linear models and
+\code{'margin'} for mixed ones; give \code{by = 'terms'} for the old
+tables.)}
 
 \item{at}{\code{alpha_lm()}: where to compare the groups, or where to
 report the model's means: positions on the x-axis, such as \code{at = c(7, 28)} for days 7 and 28. The x-axis is \code{trend}'s variable;
@@ -622,8 +628,8 @@ whole. Two questions are common:
 \item \emph{Do the groups' curves differ at all?} \verb{by = 'joint', term = 'group'} tests the group effect and every group-by-spline
 coefficient together, in one F-test with one p-value. It is the
 question to ask first.
-\item \emph{Do they differ in shape?} \code{by = 'margin'} tests the interaction
-\code{group:splines::ns(day, 3)} alone: whether the curves differ beyond
+\item \emph{Do they differ in shape?} \code{by = 'margin'}, the default, tests the
+interaction \code{group:splines::ns(day, 3)} alone: whether the curves differ beyond
 one being shifted from the other.
 }
 
@@ -816,6 +822,11 @@ are those of base R to rounding (about \eqn{10^{-12}}).
     res <- alpha_kruskal(adiv, 'diet', meta, pairwise = TRUE)
     res
     plot(res, metric = 'observed')
+
+    # A linear model: an F-test of each term given the others (as
+    # drop1(), the default), or sequential F-tests (as anova()).
+    alpha_lm(adiv, ~ diet + age, meta)
+    alpha_lm(adiv, ~ diet + age, meta, by = 'terms')
 
     # Repeated measures of each subject: a random intercept.
     alpha_lm(adiv, ~ diet + age + (1 | subject), meta, term = 'diet', pairwise = TRUE)

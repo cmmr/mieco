@@ -44,7 +44,7 @@
   for (add in c(FALSE, TRUE)) {
     fm <- if (add) fadd else fint
     r1 <- quiet(alpha_lm(x, fm, meta, by = 'onedf', conf_level = 0.9, cpus = 1))
-    r2 <- quiet(alpha_lm(x, fm, meta, cpus = 1))
+    r2 <- quiet(alpha_lm(x, fm, meta, by = 'terms', cpus = 1))
     r3 <- quiet(alpha_lm(x, fm, meta, by = 'margin', cpus = 1))
     r4 <- quiet(alpha_lm(x, fm, meta, by = 'overall', cpus = 1))
     for (k in colnames(x)) {
@@ -81,8 +81,12 @@
     }
   }
   # The term labels are the formula's, as anova()'s.
-  r <- quiet(alpha_lm(x, fint, meta, cpus = 1))
+  r <- quiet(alpha_lm(x, fint, meta, by = 'terms', cpus = 1))
   expect_identical(unique(r$term), c('group', 'splines::ns(day, 3)', 'group:splines::ns(day, 3)', 'Residuals'))
+  # The default (by = 'margin'): the interaction alone, as drop1().
+  r <- quiet(alpha_lm(x, fint, meta, cpus = 1))
+  expect_identical(unique(r$term), 'group:splines::ns(day, 3)')
+  expect_identical(attr(r, 'by'), 'margin')
 
   # Where every metric has every value, the knots are what lm() would
   # place itself.

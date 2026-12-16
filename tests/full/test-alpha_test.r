@@ -458,7 +458,7 @@
       k   <- colnames(x)[j]
       info <- paste(deparse(fm), k)
 
-      r <- alpha_lm(x, fm, meta, cpus = 1)
+      r <- alpha_lm(x, fm, meta, by = 'terms', cpus = 1)
       a <- anova(fit)
       rr <- r[r$metric == k, ]
       expect_identical(rr$term, rownames(a), info = info)
@@ -472,6 +472,10 @@
       rr <- r[r$metric == k, ]
       expect_identical(rr$term, rownames(d), info = info)
       expect_true(maxrel(c(rr$df, rr$sum_sq, rr$f, rr$p_value), c(d$Df, d[['Sum of Sq']], d[['F value']], d[['Pr(>F)']])) < 1e-10, info = info)
+      # The default, for every model (2026-12-16): by = 'margin'.
+      r0 <- alpha_lm(x, fm, meta, cpus = 1)
+      attr(r0, '.mieco') <- attr(r, '.mieco') <- NULL
+      expect_identical(r0, r, info = info)
 
       s  <- summary(fit)
       r  <- alpha_lm(x, fm, meta, by = 'overall', cpus = 1)
@@ -497,7 +501,7 @@
   expect_identical(attr(r, 'groups'), 'g')
   expect_null(attr(r2, 'groups'))
   expect_identical(as.data.frame(unclass(r)), as.data.frame(unclass(r2)))
-  expect_identical(attr(r, 'by'), 'terms')
+  expect_identical(attr(r, 'by'), 'margin')
   expect_identical(alpha_lm(x, groups = meta$g, cpus = 1)$f, r$f)
 
   # Pairs: contrasts of the one model (emmeans' pairs()).
@@ -543,7 +547,7 @@
   expect_true(all(is.nan(r$estimate[r$covariate == 'age2'])))
   fit <- lm(x[, 1] ~ g + age + age2, md)
   expect_true(maxrel(r$estimate[1:4], coef(fit)[1:4]) < 1e-10)
-  r <- quiet(alpha_lm(x, ~ g + age + age2, md, cpus = 1))
+  r <- quiet(alpha_lm(x, ~ g + age + age2, md, by = 'terms', cpus = 1))
   a <- anova(fit)
   expect_true(maxrel(r$f[r$metric == 'shannon' & r$term %in% rownames(a)], a[['F value']][rownames(a) %in% r$term]) < 1e-10)
 
@@ -714,7 +718,7 @@
   expect_true(any(grepl('Kruskal-Wallis Test', out)))
   expect_true(any(grepl("Dunn's tests \\(p-values adjusted by Holm's method\\)", out)))
   expect_true(any(grepl('Linear Mixed Model: coefficients', capture.output(print(r1)))))
-  expect_true(any(grepl('Linear Model: sequential F-tests', capture.output(print(alpha_lm(x, ~ g, meta, cpus = 1))))))
+  expect_true(any(grepl('Linear Model: sequential F-tests', capture.output(print(alpha_lm(x, ~ g, meta, by = 'terms', cpus = 1))))))
   expect_true(any(grepl("Spearman's rank correlation", capture.output(print(alpha_cor(x, 'age', meta, cpus = 1))))))
   expect_identical(mieco:::alpha_print_label(alpha_ttest(x, 'g', meta, contrast = c('a', 'b'), var_equal = TRUE, cpus = 1)), "Student's t-test")
   expect_identical(withVisible(print(r))$visible, FALSE)
