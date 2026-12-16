@@ -12,7 +12,9 @@ section 3 (`by = 'margin'` default, `da_lm()`'s means and pairs, the
 attribute `term`), and the glossary row for `by`, as breaking changes
 without deprecation (the package is unreleased). Item 130 of
 [TODO.md](TODO.md); the decisions and how they were implemented are in
-section 5.
+section 5. **Implemented 2026-12-16** (dadd58d, 66cbff1, 76b958b);
+problems 1, 3, 4 and 5 of section 2 are closed, the others stand as
+section 2 judged them.
 
 Scope: `alpha_lm()`, `da_lm()`, `dirmult_lm()`, the `alpha_test()` and
 `da_test()` wrappers' pass-through, the means and pairs options (computed
@@ -233,13 +235,13 @@ Rejected:
 - **Glossary row for `by`**: plans/parameter_names.md only.
 
 
-## 5. Decisions and implementation (item 130, 2026-12-16)
+## 5. Decisions and implementation (item 130, 2026-12-16; implemented)
 
 The owner chose recommendations 1, 2 and 3 of section 3 and the
 glossary row for `by`; breaking changes are allowed, with no deprecation
 shims. Each is one commit.
 
-### 5.1 `alpha_lm(by = 'margin')` for every model
+### 5.1 `alpha_lm(by = 'margin')` for every model (implemented, dadd58d)
 
 - `alpha_lm()`'s default `by` is `'margin'` (as `da_lm()`'s users and the
   elephant article choose, and as `drop1()`); `by = 'terms'` still gives
@@ -264,7 +266,7 @@ shims. Each is one commit.
 - Docs, examples and articles that print `alpha_lm()` tables without
   `by`; the article checks (`stopifnot`) still pass.
 
-### 5.2 Means and pairs in `da_lm()`
+### 5.2 Means and pairs in `da_lm()` (implemented, 66cbff1)
 
 ```r
 da_lm(counts, formula = NULL, data = NULL, groups = NULL, term = NULL,
@@ -308,7 +310,7 @@ da_lm(counts, formula = NULL, data = NULL, groups = NULL, term = NULL,
   `p.adjust()` per pair; refusals; `cpus` 1, 2, 4 identical; the main
   table identical with and without the pairs; `pairwise_letters()`.
 
-### 5.3 The result attribute `term`
+### 5.3 The result attribute `term` (implemented, 76b958b)
 
 - **Rule:** a model-based result's attribute `term` holds the term of
   interest: the `term` argument, or with the `groups =` shorthand (the
@@ -328,3 +330,20 @@ da_lm(counts, formula = NULL, data = NULL, groups = NULL, term = NULL,
   argument keeps its name, a separate question).
 - Roxygen return sections, tests that read `attr(, 'groups')`, NEWS
   (breaking), parameter_names.md §1 and §7.
+
+### 5.4 Verification
+
+- Before and after (the commit before item 130, 3caeba9, against
+  76b958b) on 75 varied calls (`alpha_lm()` with every `by` and
+  `statistic`, linear, random intercept and random slopes, means and
+  pairs; `alpha_test()`, `alpha_power()`, `alpha_table()`,
+  `pairwise_letters()`; `da_lm()` with every `by`, `statistic` and
+  several norms; `da_table()`, `da_test()`, `da_sensitivity()`; every
+  model method whose attribute was renamed; `lefse()`, `ancom()` and
+  `edger_exact()` as controls), `by` given explicitly for linear models:
+  all 75 bit-identical once `term` is read as `groups` (38 had it
+  renamed). `.mieco$history` differs in 12 `alpha_lm()` calls only in
+  recording `by` (now given where it was the default, or the reverse).
+- Left open: the ANCOM-BC post-hoc tests' argument is still named
+  `groups` (it names a term of the fit; by §7 it would be `term`), a
+  separate decision.
