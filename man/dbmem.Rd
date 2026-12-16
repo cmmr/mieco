@@ -20,7 +20,7 @@ spatial weights:
 one row per sample and one numeric column per coordinate; or, with
 \code{data}, the names of its coordinate columns. Distances between them
 are Euclidean. Project longitudes and latitudes first, or give
-great-circle distances as a \code{dist}.
+great-circle distances as a \code{dist} from \code{\link[=geo_dist]{geo_dist()}}.
 \item \strong{Geographic distances:} a \code{dist} object.
 }
 

@@ -503,7 +503,7 @@ can't be mistaken for one another:
 | Associations between two tables | ✓ `cross_assoc`, `halla` |
 | Community types | ✓ `enterotype`, ✓ `valencia`, ✓ `dmm` |
 | Compositional plots | ✓ `plot_ternary`, ✓ `variation_array`, ✓ `zero_pattern`, ✓ `plot_composition`, ✓ `coda_dendrogram` (item 102), ✓ `plot_tree` (item 92) (plus new `plot()` types and `scaling`; see [compositional.md](compositional.md)) |
-| Spatial | ✓ `moran_i`, ✓ `dbmem`, `geo_dist` (item 131: great-circle and geodesic distances from longitudes and latitudes) |
+| Spatial | ✓ `moran_i`, ✓ `dbmem`, ✓ `geo_dist` (item 131: great-circle and geodesic distances from longitudes and latitudes) |
 | Compositional regression | ✓ `coda_lasso`, ✓ `coda_lasso_pairwise` |
 | Source tracking | ✓ `sourcetracker`, `feast` |
 | Quality control | ✓ `decontam`, ✓ `decontam_not` |

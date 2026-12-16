@@ -182,6 +182,7 @@ SCHEMA_PROBES <- list(
   forward_select = quote(forward_select(counts, ~ grp + x, meta, norm = 'hellinger', permutations = 9, alpha = 1, cpus = cpus)),
   plot_frequency = quote(plot_frequency(counts, 'F1', conc, neg)),
   generalized_unifrac = quote(generalized_unifrac(ec, tree, cpus = cpus)),
+  geo_dist = quote(geo_dist(cbind(c(0, 10, 20), c(0, 5, 10)), cpus = cpus)),
   gini = quote(gini(counts, cpus = cpus)),
   goods_coverage = quote(goods_coverage(counts, cpus = cpus)),
   gower = quote(gower(counts, cpus = cpus)),

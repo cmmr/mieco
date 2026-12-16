@@ -2633,6 +2633,27 @@
   for any `cpus`. The result is a matrix of class `mieco_dbmem`; `plot()`
   draws each MEM's Moran's I, or maps MEMs over the samples' coordinates.
 
+* New `geo_dist()`: distances between sampling sites from their longitudes
+  and latitudes (longitude first, as geosphere and sf take them), as a
+  `dist` that `mantel()`, `mantel_correlogram()`, `moran_i()` and `dbmem()`
+  take: great-circle distances on a sphere by the haversine formula (the
+  default; `radius` 6371.0088 km, the Earth's mean radius, where geosphere
+  and geodist use the equatorial 6378.137 km, which `radius = 6378.137`
+  reproduces), or geodesic distances on the WGS84 ellipsoid by Karney's
+  algorithm (`method = 'geodesic'`), with GeographicLib's own C code (MIT),
+  as `geosphere::distGeo()` and `geodist(measure = 'geodesic')`. In km
+  (or `units = 'm'`). The haversine is written
+  without cancellation, so it keeps full precision from identical points to
+  antipodes (where geosphere's is off by up to 0.1 m). It matches
+  geosphere's and geodist's haversine to about 1e-15 (relative) away from
+  antipodes and a 200-bit evaluation to rounding everywhere, and the
+  geodesic matches `distGeo()` and geodist bit for bit, or to a nanometre.
+  Columns that look swapped (latitude first, by name or by value), values
+  out of range, and projected coordinates are errors that say so; a site
+  with a missing coordinate is left out with a warning (`?mieco_missing`).
+  Threaded C, the same for any `cpus`. The saline-lakes and elephant case
+  studies use it in place of their base-R haversine helpers.
+
 * New `lefse()`: LEfSe, LDA effect size biomarker discovery (Segata et al.
   2011), ported from LEfSe 1.1.2: a Kruskal-Wallis test of each feature, the
   pairwise Wilcoxon tests between subgroups (`subgroups`, `min_subgroup`,

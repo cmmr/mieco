@@ -123,6 +123,7 @@ extern SEXP C_diffmap_eigen(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_diffmap_kernel(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_mantel_regression(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_coord_dist(SEXP);
+extern SEXP C_geo_dist(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_moran_perm(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_moran_weights(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_mirkat_perm(SEXP, SEXP, SEXP, SEXP, SEXP);
@@ -359,6 +360,7 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_diffmap_kernel", (DL_FUNC) &C_diffmap_kernel, 6},
   {"C_mantel_regression", (DL_FUNC) &C_mantel_regression, 5},
   {"C_coord_dist", (DL_FUNC) &C_coord_dist, 1},
+  {"C_geo_dist",   (DL_FUNC) &C_geo_dist,   5},
   {"C_moran_perm",    (DL_FUNC) &C_moran_perm,    4},
   {"C_moran_weights", (DL_FUNC) &C_moran_weights, 4},
   {"C_mirkat_perm", (DL_FUNC) &C_mirkat_perm, 5},

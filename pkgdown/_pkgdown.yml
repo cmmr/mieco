@@ -396,8 +396,9 @@ reference:
   - abundance_classes
   - abundance_classes_plots
 - subtitle: Spatial structure
-  desc: Spatial structure among samples from their positions (coordinates, geographic distances or spatial weights). Moran's I tests whether a variable is more alike at nearby sites; Moran's eigenvector maps turn positions into spatial variables for constrained ordination and variation partitioning.
+  desc: Spatial structure among samples from their positions (coordinates, geographic distances or spatial weights). Great-circle and geodesic distances come from longitudes and latitudes; Moran's I tests whether a variable is more alike at nearby sites; Moran's eigenvector maps turn positions into spatial variables for constrained ordination and variation partitioning.
   contents:
+  - geo_dist
   - moran_i
   - dbmem
   - dbmem_plots

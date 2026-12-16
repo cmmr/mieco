@@ -90,8 +90,8 @@ geo_dist(space, data = NULL, method = 'haversine', radius = 6371.0088,
     and what the case studies need, and because its relative error
     against the ellipsoid (up to about 0.5%) is far below anything a
     Mantel test or a distance-decay slope can see. The geodesic is there
-    for exact parity with `geosphere::distGeo()`, `geodist(measure =
-    'geodesic')` and `sf::st_distance()`, and costs nothing to offer once
+    for exact parity with `geosphere::distGeo()` and `geodist(measure =
+    'geodesic')`, and costs nothing to offer once
     GeographicLib is in.
   - **Not offered**: Vincenty's ellipsoidal inverse (Vincenty 1975;
     `geosphere::distVincentyEllipsoid()`): Karney's algorithm supersedes
@@ -106,8 +106,8 @@ geo_dist(space, data = NULL, method = 'haversine', radius = 6371.0088,
   is (so one number means one thing). Default **6371.0088**, the mean
   radius R1 = (2a + b)/3 of the WGS84 (and GRS80) ellipsoid, as the IUGG
   recommends (Moritz 2000), rounded to 0.1 m: the sphere that minimises
-  the error against the ellipsoid on average, and the value of
-  `sf`/`s2`, scikit-learn's docs and the Python `haversine` package.
+  the error against the ellipsoid on average, and the Python
+  `haversine` package's (`sf`'s s2 geometry uses 6371.01 km).
   - Not geosphere's and geodist's default of 6,378,137 m (the
     equatorial radius, which makes every haversine distance 0.11% too
     long on average): **the docs say so**, and say that `radius =
@@ -166,7 +166,7 @@ names of `space`, or of `data` when `space` names its columns; none when
 they are only automatic row numbers), `Diag = FALSE`, `Upper = FALSE`,
 `method` (`'haversine'` or `'geodesic'`), and the settings that qualify the
 values: `radius` (haversine only, in km) and `units`. Title: "Haversine
-distance" / "Geodesic distance". So `mantel(bray(counts), geo_dist(...))`,
+Distance" / "Geodesic Distance". So `mantel(bray(counts), geo_dist(...))`,
 `moran_i(x, space = geo_dist(...))`, `dbmem(geo_dist(...))` and
 `plot()` work directly, and `mantel()`'s title names both matrices.
 
@@ -210,8 +210,11 @@ lower triangle are split into contiguous blocks, one per share of
 `run_parallel()`, each pair computed on its own: results are identical for
 any `cpus`. `src/geographiclib/geodesic.c` and `geodesic.h` are kept
 byte-identical to upstream in a subdirectory (so R does not compile them
-on their own) and `#include`d by `src/geo_dist.c` after `mieco.h`, so that
-mieco's no-FMA-contraction pragma applies to them as to all of mieco's C.
+on their own), with their `LICENSE.txt`, and are `#include`d by
+`src/geo_geodesic.c`, which first sets mieco.h's no-FMA-contraction pragma,
+so that it applies to them as to all of mieco's C. (Not by `geo_dist.c`
+after `mieco.h`, as first planned: GeographicLib defines `TRUE` and `FALSE`
+as enumerators, which R's headers already define.)
 
 
 ## Parity targets and fixtures
@@ -219,7 +222,7 @@ mieco's no-FMA-contraction pragma applies to them as to all of mieco's C.
 `data-raw/expected/geo_dist.r` (run with `/opt/rlib-geo` first in
 `R_LIBS`), fixtures in `tests/full/expected/geo_dist.rds` (version 2):
 
-- **Cases**: random sites worldwide (uniform on the sphere, 60 sites); a
+- **Cases**: random sites worldwide (uniform on the sphere, 40 sites); a
   cluster within a few km; and edge cases: identical points; exact and
   nearly antipodal pairs (on the equator, at mid-latitudes, 1e-6° off);
   both poles, and points at a pole with different longitudes; pairs across
@@ -290,6 +293,33 @@ the elephant article's `haversine()` becomes `geo_dist(...,
 radius = 6378.137)`; there `method = 'geodesic'` also reproduces the
 authors' geodist geodesic column, which the article can then show.
 
+
+## Results (2026-12-16)
+
+`data-raw/expected/geo_dist.r` (40 worldwide sites, a 20-site cluster
+within a few km, and 23 edge-case sites; 1,223 pairs):
+
+- Haversine against the 200-bit values: at most 3.6e-12 km off (about 2e-16
+  relative) on every pair, antipodes, poles and the antimeridian included.
+  geosphere's `distHaversine()` and geodist's haversine are off by up to
+  1.1e-4 and 1.4e-4 km (0.11-0.14 m) next to antipodes; elsewhere mieco
+  matches them to 3e-15 relative (worldwide) and 3e-13 (the cluster, where
+  geosphere's own error is the larger).
+- Geodesic: identical to geodist's geodesic on every pair, and to
+  `distGeo()` on all but the edge cases, where they differ by at most
+  1.8e-12 km (the order of the two points in a tiny-separation pair).
+- Vincenty (`distVincentyEllipsoid()`): within 1.1e-7 km (0.11 mm)
+  worldwide; it fails to converge for 10 nearly antipodal edge pairs, is
+  off by up to 0.14 m for others near antipodes, and gives 0 for two points
+  0.11 m apart at longitude 180.
+- `fields::rdist.earth()` (law of cosines, radius 6378.388 km): within
+  5e-9 relative for pairs over 1 km; its diagonal is 9.5e-5 km, not 0.
+- Speed (4 cores): 5,000 sites (12.5 million pairs) in 0.23 s for the
+  haversine (0.94 s on one thread); 1,500 sites' geodesics in 0.28 s (1.0 s
+  on one), against 1.5 s for `geosphere::distm(fun = distGeo)`.
+- The saline-lakes article's Mantel r and slope checks pass unchanged with
+  `radius = 6378.137`; the elephant article reproduces both of geodist's
+  columns.
 
 ## Open questions
 

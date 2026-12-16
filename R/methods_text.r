@@ -200,6 +200,11 @@ METHODS_FNS <- list(
   mantel_regression = mf('Dissimilarities were regressed on several distance matrices by multiple regression on distance matrices (MRM)', c('legendre1994', 'lichstein2007'), 'method'),
   moran_i       = mf('Spatial autocorrelation was tested by Moran\'s I', c('moran1950', 'cliff1981'), c('style', 'alternative')),
   dbmem         = mf('Spatial predictors were made by distance-based Moran\'s eigenvector maps (dbMEM)', c('borcard2002', 'dray2006')),
+  geo_dist      = mf(function (a) if (geo_is_geodesic(a$method))
+                         'Geographic distances between sites were computed along geodesics of the WGS84 ellipsoid'
+                       else 'Great-circle distances between sites were computed by the haversine formula',
+                     keys = function (a) if (geo_is_geodesic(a$method)) 'karney2013' else 'sinnott1984',
+                     show = 'method'),
   principal_response_curves = mf('Treatment effects over time were summarized by principal response curves (PRC)', 'brink1999', 'scaling'),
   simper        = mf('The contribution of each feature to the Bray-Curtis dissimilarity between groups was measured by similarity percentages (SIMPER)', 'clarke1993a', 'p_adjust'),
   titan         = mf('Change points of each feature, and of the community, along the gradient were found by threshold indicator taxa analysis (TITAN), with bootstrap purity and reliability', c('baker2010', 'baker2013'), c('permutations', 'n_bootstraps')),

@@ -67,7 +67,7 @@
 #'     row per sample and one numeric column per coordinate; or, with
 #'     `data`, the names of its coordinate columns. The weights are the
 #'     inverse Euclidean distances. Project longitudes and latitudes first,
-#'     or give great-circle distances as a `dist`.
+#'     or give great-circle distances as a `dist` from [geo_dist()].
 #'
 #'   Samples are matched to `x` and `data` by the names in `space` (its row
 #'   names, or a `dist`'s labels) when it has them.

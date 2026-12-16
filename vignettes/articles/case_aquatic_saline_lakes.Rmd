@@ -54,7 +54,7 @@ only how much salt there is.
 | NMDS of Bray-Curtis distances (`metaMDS()`) | Fig. 2 | `bray()`, `nmds()` |
 | Environmental vectors fitted to the NMDS (`envfit()`) | Fig. 2B | `envfit()` |
 | Three-way PERMANOVA of ionic type, region and salinity (`adonis2()`) | Fig. 3A | `permanova(by = 'terms')` |
-| Distance decay and Mantel test against great-circle distance | Fig. S8 | `bray()`, `mantel()` |
+| Distance decay and Mantel test against great-circle distance | Fig. S8 | `bray()`, `geo_dist()`, `mantel()` |
 | Collinearity check (`vif.cca()`) | Results, Fig. S4 | `rda()`, `vif()` |
 | Spatial eigenvectors (`adespatial::dbmem()`) and forward selection | Text S2 | `dbmem()`, `forward_select()` |
 | Variance partitioning of Hellinger-transformed counts (`varpart()`) | Fig. 3B | `varpart(norm = 'hellinger')`, `permanova()` |
@@ -326,21 +326,14 @@ permutations, in both programs, as in the paper (p < 0.01).
 
 The authors related Bray-Curtis similarity to the great-circle distance between
 sampling sites, computed with the Haversine formula of the geosphere package,
-and tested the relation with a Mantel test. mieco has no function for
-great-circle distances; the Haversine formula is a few lines of base R. The
-radius 6,378,137 m is geosphere's default.
+and tested the relation with a Mantel test. mieco's `geo_dist()` gives the same
+distances, in km, from the longitude and latitude columns (longitude first).
+Its default radius is the Earth's mean radius, 6,371.0088 km; geosphere's
+default is the equatorial radius, 6,378,137 m, given here so that the slope
+below matches the authors' (the Mantel r doesn't depend on the radius).
 
 ```{r haversine}
-haversine_km <- function (lon, lat, radius = 6378137) {
-  lon <- lon * pi / 180
-  lat <- lat * pi / 180
-  a <- sin(outer(lat, lat, '-') / 2)^2 +
-       outer(cos(lat), cos(lat)) * sin(outer(lon, lon, '-') / 2)^2
-  d <- 2 * radius * atan2(sqrt(a), sqrt(1 - a)) / 1000
-  dimnames(d) <- list(rownames(meta), rownames(meta))
-  as.dist(d) }
-
-geo_km <- haversine_km(meta$Long, meta$Lat)
+geo_km <- geo_dist(c('Long', 'Lat'), data = meta, radius = 6378.137)
 bc     <- bray(counts)
 mt     <- mantel(bc, geo_km, seed = 1)
 mt
@@ -727,10 +720,9 @@ amount of salt, holds in every analysis: ionic type before salinity in the
 PERMANOVA (5.8% against 1.2%), and ion percentages before the environmental
 variables in the partition (4.0% against 2.9% on their own).
 
-Along the way, mieco lacked two things the authors used: great-circle
-distances from longitudes and latitudes, and an `anova()` for RDA, for which
-`permanova()` on Euclidean distances of the transformed table stands in
-exactly.
+Along the way, mieco lacked one thing the authors used: an `anova()` for RDA,
+for which `permanova()` on Euclidean distances of the transformed table stands
+in exactly.
 
 
 ## Checks

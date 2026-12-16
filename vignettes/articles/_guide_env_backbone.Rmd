@@ -27,8 +27,8 @@ To publish: finish it, then git mv to vignettes/articles/guide_env_backbone.Rmd.
 - **Blocking prerequisites:** none. Every headline number (alpha
   Kruskal-Wallis and Dunn, PERMANOVA R2, PCoA axes, RDA axes and genus
   scores, Mantel r, split distance-decay fits, core and CRAT counts) can be
-  reproduced with current mieco plus a few lines of base R (great-circle
-  distances, `lm()` on the distance pairs).
+  reproduced with current mieco plus a few lines of base R (`lm()` on the
+  distance pairs; great-circle distances from `geo_dist()`, item 131).
 - **Optional prerequisites:** item 114 `distance_decay()`, item 116
   `vif()`, item 112 `abundance_classes()`, item 113
   `varpart_hierarchical()`, item 121 `core_occupancy()`.
@@ -45,7 +45,7 @@ To publish: finish it, then git mv to vignettes/articles/guide_env_backbone.Rmd.
 | 9. CRAT (conditionally rare or abundant taxa) | abundant / rare / CRAT classes | 112 `abundance_classes()` ([abundance_classes.md](../../plans/abundance_classes.md)). Not needed: the paper's CRAT rule is reproducible today with `core_features(detection = 0.01, prevalence = 0)` minus the loose core. | No |
 | Guide extra: rank five confounded variables | hierarchical partitioning of R2 (rdacca.hp) | 113 `varpart_hierarchical()` ([varpart_hierarchical.md](../../plans/varpart_hierarchical.md)) | No |
 | Guide extra: abundance-occupancy core | Shade & Stopnisek core | 121 `core_occupancy()` ([core_occupancy.md](../../plans/core_occupancy.md)) | No |
-| 5-6. Great-circle (haversine) distances from latitude and longitude | geographic `dist` | Not implemented, not planned; in scope but trivial (the 114 plan says to pass a `dist`). Base R helper in the article (4 lines). | No |
+| 5-6. Great-circle (haversine) distances from latitude and longitude | geographic `dist` | `geo_dist(x, radius = 6378.137)` (added 2026-12-16, item 131; geosphere's radius, so that the slopes match). Was: a base R helper in the article. | No |
 | 2. Compact letter display of Dunn results | letters from pairwise p | `pairwise_letters(alpha_kruskal(..., pairwise = TRUE))` (added 2026-12-15, item 126; rcompanion's `cldList()`), and `plot_box(letters = TRUE)`. | No |
 
 ## Source
@@ -262,9 +262,10 @@ For the data session.
 - **Zero geographic distances.** The two replicates of a plant share
   coordinates. Pairs at 0 km are removed before `lm()` but kept in the
   Mantel test (Spearman ranks them as ties).
-- **Earth radius.** geosphere's `distHaversine()` uses 6,378,137 m. The
-  article's helper must use the same radius for the slopes to match; the
-  Mantel r (ranks) does not depend on it.
+- **Earth radius.** geosphere's `distHaversine()` uses 6,378,137 m, and
+  `geo_dist()` the mean radius, 6,371.0088 km, by default. Give
+  `radius = 6378.137` for the slopes to match; the Mantel r (ranks) does not
+  depend on it.
 - **Sample ids.** `read.csv()` turns `V13-CY-01-A` into `V13.CY.01.A`
   (the beta script `gsub()`s the metadata to match). Read with
   `check.names = FALSE` and keep the hyphens.
@@ -459,18 +460,11 @@ samples as rows, so every call below uses mieco's default margin.
      genera; genus level least affected.
    - mieco:
      ```r
-     haversine_km <- function (lat, lon, r = 6378.137) {
-       p <- pi / 180
-       a <- outer(lat, lat, '-') * p / 2
-       b <- outer(lon, lon, '-') * p / 2
-       h <- sin(a)^2 + cos(lat * p) %o% cos(lat * p) * sin(b)^2
-       as.dist(2 * r * asin(pmin(1, sqrt(h)))) }
      dset <- rownames(meta)[meta$ddr_set & meta$reads >= 10000]
      gpct <- normalize(gen[dset, ], 'percent') * 100
      gpct <- gpct[, colnames(gpct) != 'Unclassified']
      d    <- bray(gpct)
-     geo  <- haversine_km(meta[dset, 'latitude'], meta[dset, 'longitude'])
-     attr(geo, 'Labels') <- dset
+     geo  <- geo_dist(meta[dset, c('longitude', 'latitude')], radius = 6378.137)
      mantel(d, geo, method = 'spearman')
      pairs <- data.frame(s = 1 - as.vector(d), km = as.vector(geo))
      pairs <- pairs[pairs$km > 0, ]
@@ -576,7 +570,7 @@ samples as rows, so every call below uses mieco's default margin.
 12. **Guide extra: environment versus space (varpart with dbMEM).**
     - mieco:
       ```r
-      geo_p <- haversine_km(plants$latitude, plants$longitude)
+      geo_p <- geo_dist(plants[c('longitude', 'latitude')], radius = 6378.137)
       mem   <- dbmem(geo_p)
       mem_s <- forward_select(plant_pct, data = as.data.frame(mem),
                               norm = 'hellinger')

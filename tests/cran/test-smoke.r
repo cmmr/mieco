@@ -1035,6 +1035,14 @@
   expect_error(plot_map(mem), 'needs `coords`')
   grDevices::dev.off()
 
+  # Spatial: great-circle and geodesic distances between sites.
+  ll  <- data.frame(row.names = rownames(counts), lon = 10 + meta$x, lat = 45 + rep(0:1, 10))
+  for (method in c('haversine', 'geodesic')) {
+    geo <- geo_dist(ll, method = method, cpus = cpus)
+    expect_true(is_mieco(geo, 'dist') && attr(geo, 'Size') == 20L &&
+                identical(attr(geo, 'Labels'), rownames(counts)) && all(is.finite(geo)))
+  }
+
 
 
   # Power analysis. ====

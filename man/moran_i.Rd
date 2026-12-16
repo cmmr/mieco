@@ -35,7 +35,7 @@ distances, \eqn{w_{ij} = 1 / d_{ij}}.
 row per sample and one numeric column per coordinate; or, with
 \code{data}, the names of its coordinate columns. The weights are the
 inverse Euclidean distances. Project longitudes and latitudes first,
-or give great-circle distances as a \code{dist}.
+or give great-circle distances as a \code{dist} from \code{\link[=geo_dist]{geo_dist()}}.
 }
 
 Samples are matched to \code{x} and \code{data} by the names in \code{space} (its row

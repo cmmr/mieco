@@ -241,7 +241,8 @@ RESULT_TITLES <- list(
   splsda_tune = 'sPLS-DA Tuning',
   diablo = 'DIABLO', diablo_tune = 'DIABLO Tuning',
   first_differences = 'First Differences', first_distances = 'First Distances',
-  volatility = 'Volatility', feature_volatility = 'Feature Volatility', nmit = 'NMIT Distances' )
+  volatility = 'Volatility', feature_volatility = 'Feature Volatility', nmit = 'NMIT Distances',
+  geo_dist = 'Geographic Distance' )
 
 
 # The title for plot(): the title of `x`, or else `fallback`.
