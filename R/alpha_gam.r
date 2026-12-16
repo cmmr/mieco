@@ -363,14 +363,20 @@ NULL
 
 
 #------------------------------------------------------------------------------
-# alpha_gam()'s work. Everything mgcv does happens between gam_rng_save()
-# and its restore, so R's random number generator is as it was.
+# alpha_gam()'s work. Everything mgcv does happens between surface_rng_state()
+# and its restore (shared with ord_surface()), so R's random number generator is as it was.
 #------------------------------------------------------------------------------
 alpha_gam_fit <- function (env, xname) {
 
-  gam_need_mgcv('alpha_gam()')
-  rng <- gam_rng_save()
-  on.exit(gam_rng_restore(rng), add = TRUE)
+  need_package('mgcv', 'alpha_gam')
+  rng <- surface_rng_state()
+  on.exit(surface_rng_restore(rng), add = TRUE)
+
+  # Above 2000 unique values mgcv subsamples with a seed of its own, by the
+  # current sample.kind: R's default, 'Rejection', makes it the same
+  # everywhere (as ord_surface()).
+  if (!identical(rng$kind[[3]], 'Rejection'))
+    suppressWarnings(RNGkind(sample.kind = 'Rejection'))
 
   validate_cpus(env)
   conf_level <- alpha_conf_level(env$conf_level)
@@ -614,48 +620,6 @@ alpha_gam_fit <- function (env, xname) {
       along  = if (!is.null(xvar)) list(name = xvar, values = gd[[xvar]]) ))
 }
 
-
-
-#------------------------------------------------------------------------------
-# Helpers for calling mgcv (named gam_*; another function calling mgcv may
-# share them).
-#------------------------------------------------------------------------------
-
-# Stops with mieco's error unless the package (mgcv) can be loaded; never
-# attaches it.
-gam_need_mgcv <- function (what, pkg = 'mgcv') {
-  if (!requireNamespace(pkg, quietly = TRUE))
-    stop_input(
-      what, ' needs the ', pkg, ' package, one of R\'s recommended packages, ',
-      'which isn\'t installed (or can\'t be loaded): install it with ',
-      'install.packages("', pkg, '").', class = 'mieco_package_error' )
-  invisible(TRUE)
-}
-
-
-# R's random number generator's state: .Random.seed (NULL when absent) and
-# RNGkind(). gam_rng_restore() puts it back exactly, removing a
-# .Random.seed that wasn't there.
-gam_rng_save <- function () {
-  g    <- globalenv()
-  seed <- if (exists('.Random.seed', envir = g, inherits = FALSE))
-            get('.Random.seed', envir = g, inherits = FALSE)
-  list(seed = seed, kind = RNGkind())
-}
-
-gam_rng_restore <- function (state) {
-  g <- globalenv()
-  if (!identical(RNGkind(), state$kind))
-    suppressWarnings(RNGkind(state$kind[[1]], state$kind[[2]], state$kind[[3]]))
-  if (is.null(state$seed)) {
-    if (exists('.Random.seed', envir = g, inherits = FALSE))
-      rm('.Random.seed', envir = g, inherits = FALSE)
-  }
-  else if (!identical(get0('.Random.seed', envir = g, inherits = FALSE), state$seed)) {
-    assign('.Random.seed', state$seed, envir = g)
-  }
-  invisible()
-}
 
 
 # An environment, child of `env` (the formula's), in which mgcv's smooth

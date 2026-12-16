@@ -331,16 +331,16 @@ expect_error(alpha_gam(yb, ~ s(x, z), big, cpus = 0), 'cpus')
 
 # The guard itself, against a change of generator.
 RNGkind('Mersenne-Twister', 'Inversion', 'Rejection'); set.seed(5)
-st <- gam_rng_save()
+st <- surface_rng_state()
 RNGkind('Wichmann-Hill'); set.seed(6)
-gam_rng_restore(st)
+surface_rng_restore(st)
 expect_identical(.Random.seed, st$seed)
 expect_identical(RNGkind(), st$kind)
 rm('.Random.seed', envir = globalenv())
-st <- gam_rng_save()
+st <- surface_rng_state()
 expect_null(st$seed)
 RNGkind('Knuth-TAOCP-2002'); runif(1)
-gam_rng_restore(st)
+surface_rng_restore(st)
 expect_false(exists('.Random.seed', envir = globalenv(), inherits = FALSE))
 expect_identical(RNGkind(), st$kind)
 # Errors restore it too.
@@ -373,8 +373,9 @@ expect_identical(trimws(out[length(out)]), 'TRUE 3 FALSE TRUE')
 # (The seed in that session is the script's own set.seed(1).)
 
 # mgcv missing: the error names it.
-expect_error(gam_need_mgcv('alpha_gam()', pkg = 'mgcvNotInstalled'),
-             'alpha_gam\\(\\) needs the mgcvNotInstalled package')
+e <- tryCatch(need_package('mgcvNotInstalled', 'alpha_gam'), error = function (e) e)
+expect_true(inherits(e, 'mieco_dependency_error'))
+expect_true(grepl("alpha_gam() needs the 'mgcvNotInstalled' package", conditionMessage(e), fixed = TRUE))
 
 
 #--------------------------------------------------------

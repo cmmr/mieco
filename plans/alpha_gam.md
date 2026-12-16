@@ -297,6 +297,11 @@ use it later without an API change.
 
 ## Helpers (internal, `R/alpha_gam.r`; may duplicate the ordination-surface session's)
 
+- **Merged 2026-12-16:** the two helpers below were replaced by the ones
+  `ord_surface()` already had, `need_package()` (error class
+  `mieco_dependency_error`) and `surface_rng_state()` /
+  `surface_rng_restore()`; `alpha_gam()` also sets `sample.kind =
+  'Rejection'` while it fits, as `ord_surface()` does. As first written:
 - `gam_need_mgcv(what, pkg = 'mgcv')`: `requireNamespace()` or a mieco
   error naming the caller.
 - `gam_rng_save()`, `gam_rng_restore(state)`: the RNG state (`.Random.seed`
