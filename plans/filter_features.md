@@ -1,6 +1,6 @@
 # `filter_features()`: keep the features of a table by abundance and prevalence
 
-**Priority:** 132. **Tier:** mieco's own code on the shared kernel
+**Priority:** 132 (done: 0f83f9d). **Tier:** mieco's own code on the shared kernel
 `C_feature_prevalence()` (`src/feature_prevalence.c`, already a port of
 q2-feature-table, BSD-3, and microbiome, BSD-2, for `core_features()`).
 Nothing new is ported. The references are **output-only**: phyloseq
