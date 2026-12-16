@@ -40,7 +40,7 @@ salt there is.
 | NMDS of Bray-Curtis distances (`metaMDS()`) | Fig. 2 | [`bray()`](https://cmmr.github.io/mieco/reference/bray.md), [`nmds()`](https://cmmr.github.io/mieco/reference/nmds.md) |
 | Environmental vectors fitted to the NMDS ([`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md)) | Fig. 2B | [`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md) |
 | Three-way PERMANOVA of ionic type, region and salinity (`adonis2()`) | Fig. 3A | `permanova(by = 'terms')` |
-| Distance decay and Mantel test against great-circle distance | Fig. S8 | [`bray()`](https://cmmr.github.io/mieco/reference/bray.md), [`mantel()`](https://cmmr.github.io/mieco/reference/mantel.md) |
+| Distance decay and Mantel test against great-circle distance | Fig. S8 | [`bray()`](https://cmmr.github.io/mieco/reference/bray.md), [`geo_dist()`](https://cmmr.github.io/mieco/reference/geo_dist.md), [`mantel()`](https://cmmr.github.io/mieco/reference/mantel.md) |
 | Collinearity check (`vif.cca()`) | Results, Fig. S4 | [`rda()`](https://cmmr.github.io/mieco/reference/rda.md), [`vif()`](https://cmmr.github.io/mieco/reference/vif.md) |
 | Spatial eigenvectors (`adespatial::dbmem()`) and forward selection | Text S2 | [`dbmem()`](https://cmmr.github.io/mieco/reference/dbmem.md), [`forward_select()`](https://cmmr.github.io/mieco/reference/forward_select.md) |
 | Variance partitioning of Hellinger-transformed counts ([`varpart()`](https://cmmr.github.io/mieco/reference/varpart.md)) | Fig. 3B | `varpart(norm = 'hellinger')`, [`permanova()`](https://cmmr.github.io/mieco/reference/permanova.md) |
@@ -360,26 +360,21 @@ paper (p \< 0.01).
 
 The authors related Bray-Curtis similarity to the great-circle distance
 between sampling sites, computed with the Haversine formula of the
-geosphere package, and tested the relation with a Mantel test. mieco has
-no function for great-circle distances; the Haversine formula is a few
-lines of base R. The radius 6,378,137 m is geosphere’s default.
+geosphere package, and tested the relation with a Mantel test. mieco’s
+[`geo_dist()`](https://cmmr.github.io/mieco/reference/geo_dist.md) gives
+the same distances, in km, from the longitude and latitude columns
+(longitude first). Its default radius is the Earth’s mean radius,
+6,371.0088 km; geosphere’s default is the equatorial radius, 6,378,137
+m, given here so that the slope below matches the authors’ (the Mantel r
+doesn’t depend on the radius).
 
 ``` r
 
-haversine_km <- function (lon, lat, radius = 6378137) {
-  lon <- lon * pi / 180
-  lat <- lat * pi / 180
-  a <- sin(outer(lat, lat, '-') / 2)^2 +
-       outer(cos(lat), cos(lat)) * sin(outer(lon, lon, '-') / 2)^2
-  d <- 2 * radius * atan2(sqrt(a), sqrt(1 - a)) / 1000
-  dimnames(d) <- list(rownames(meta), rownames(meta))
-  as.dist(d) }
-
-geo_km <- haversine_km(meta$Long, meta$Lat)
+geo_km <- geo_dist(c('Long', 'Lat'), data = meta, radius = 6378.137)
 bc     <- bray(counts)
 mt     <- mantel(bc, geo_km, seed = 1)
 mt
-#> Mantel test (Pearson) of Bray-Curtis Dissimilarity
+#> Mantel test (Pearson) of Bray-Curtis Dissimilarity and Haversine Distance
 #> 
 #> r = 0.3294, p = 0.001, z = 15.84
 #> Permutations: 999 (free)
@@ -398,8 +393,8 @@ mt
 ``` r
 
 mt$statistic - ref_mantel_r
-#>             r 
-#> -1.623984e-11
+#>            r 
+#> -1.62399e-11
 ```
 
 The Mantel r agrees with vegan to 10 digits and with the paper’s 0.33.
@@ -447,8 +442,7 @@ vif_all
 #>       Chl.a         DOC 
 #>       1.449       1.238 
 #> 
-#> # Above 10 (collinear): Na, K, Ca, Mg, Cl, SO4, HCO3_CO3. Drop the largest and
-#> #   refit.
+#> # Above 10: Na, K, Ca, Mg, Cl, SO4, HCO3_CO3.
 ```
 
     #> [1] 3.726552e-11
@@ -499,8 +493,7 @@ vif_ion7
 #>       Na        K       Ca       Mg       Cl      SO4 HCO3_CO3 
 #>  1690.83    17.88   217.40  1029.77   817.91   891.16  1698.33 
 #> 
-#> # Above 10 (collinear): Na, K, Ca, Mg, Cl, SO4, HCO3_CO3. Drop the largest and
-#> #   refit.
+#> # Above 10: Na, K, Ca, Mg, Cl, SO4, HCO3_CO3.
 ionic <- ionic[, c('Na', 'K', 'Ca', 'Cl', 'HCO3_CO3')]
 vif_ion5 <- vif(rda(counts[keep, ], ~ ., data = ionic))
 vif_ion5
@@ -889,8 +882,7 @@ before salinity in the PERMANOVA (5.8% against 1.2%), and ion
 percentages before the environmental variables in the partition (4.0%
 against 2.9% on their own).
 
-Along the way, mieco lacked two things the authors used: great-circle
-distances from longitudes and latitudes, and an
+Along the way, mieco lacked one thing the authors used: an
 [`anova()`](https://rdrr.io/r/stats/anova.html) for RDA, for which
 [`permanova()`](https://cmmr.github.io/mieco/reference/permanova.md) on
 Euclidean distances of the transformed table stands in exactly.

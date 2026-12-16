@@ -160,8 +160,8 @@ phyloseq problem (explained below)</td>
 <tr class="odd">
 <td align="left"><a href="#mantel">Zoo distance</a></td>
 <td align="left">Mantel test</td>
-<td align="left">Bray-Curtis and Jaccard yes, to the distance formula;
-UniFrac no, same reason</td>
+<td align="left">Bray-Curtis and Jaccard yes, with the same geodesic
+distances; UniFrac no, same reason</td>
 </tr>
 <tr class="even">
 <td align="left"><a href="#cohoused">Co-housed zoos</a></td>
@@ -618,37 +618,34 @@ three distances between zoos, and correlated them with the geographic
 distances between the zoos (Mantel test, Spearman, 10,000 permutations).
 <code><a href="https://rdrr.io/r/base/rowsum.html" class="external-link">rowsum()</a></code> sums the counts by zoo.</p>
 <p>The geographic distances were computed by the geodist package’s
-geodesic (ellipsoidal) formula. Base R has no such function, so here the
-distance is along a great circle (the haversine formula). The two differ
-by less than 0.5%, which can swap the ranks of a few pairs of zoos and
-so change a Spearman correlation a little. The reference script computes
-both, so mieco can be checked exactly against the haversine version.
-(The longitudes in the metadata are positive, but these zoos are in
-North America, west of Greenwich. Changing the sign of every longitude
-mirrors the map and leaves all distances unchanged.)</p>
+geodesic formula, the shortest path on the WGS84 ellipsoid (Karney’s
+algorithm). mieco’s <code><a href="../reference/geo_dist.html">geo_dist()</a></code> computes it with
+<code>method = 'geodesic'</code> (GeographicLib’s code, as geodist’s),
+and, by default, the distance along a great circle of a sphere (the
+haversine formula). The two differ by less than 0.5%, which can swap the
+ranks of a few pairs of zoos and so change a Spearman correlation a
+little. The reference script computes both with geodist, so mieco is
+checked against each. (The longitudes in the metadata are positive, but
+these zoos are in North America, west of Greenwich. Changing the sign of
+every longitude mirrors the map and leaves all distances unchanged.)</p>
 <div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">haversine</span> <span class="op">&lt;-</span> <span class="kw">function</span> <span class="op">(</span><span class="va">lat</span>, <span class="va">lon</span>, <span class="va">radius</span> <span class="op">=</span> <span class="fl">6378137</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">lat</span> <span class="op">&lt;-</span> <span class="va">lat</span> <span class="op">*</span> <span class="va">pi</span> <span class="op">/</span> <span class="fl">180</span></span>
-<span>  <span class="va">lon</span> <span class="op">&lt;-</span> <span class="va">lon</span> <span class="op">*</span> <span class="va">pi</span> <span class="op">/</span> <span class="fl">180</span></span>
-<span>  <span class="va">h</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/outer.html" class="external-link">outer</a></span><span class="op">(</span><span class="va">lat</span>, <span class="va">lat</span>, <span class="kw">function</span> <span class="op">(</span><span class="va">a</span>, <span class="va">b</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="op">(</span><span class="va">b</span> <span class="op">-</span> <span class="va">a</span><span class="op">)</span> <span class="op">/</span> <span class="fl">2</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span> <span class="op">+</span></span>
-<span>       <span class="fu"><a href="https://rdrr.io/r/base/outer.html" class="external-link">outer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">cos</a></span><span class="op">(</span><span class="va">lat</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">cos</a></span><span class="op">(</span><span class="va">lat</span><span class="op">)</span><span class="op">)</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/outer.html" class="external-link">outer</a></span><span class="op">(</span><span class="va">lon</span>, <span class="va">lon</span>, <span class="kw">function</span> <span class="op">(</span><span class="va">a</span>, <span class="va">b</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="op">(</span><span class="va">b</span> <span class="op">-</span> <span class="va">a</span><span class="op">)</span> <span class="op">/</span> <span class="fl">2</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/stats/dist.html" class="external-link">as.dist</a></span><span class="op">(</span><span class="fl">2</span> <span class="op">*</span> <span class="va">radius</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">asin</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmin</a></span><span class="op">(</span><span class="va">h</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="op">}</span></span>
-<span></span>
-<span><span class="va">zoo_mantel</span> <span class="op">&lt;-</span> <span class="kw">function</span> <span class="op">(</span><span class="va">species</span><span class="op">)</span> <span class="op">{</span></span>
+<code class="sourceCode R"><span><span class="va">zoo_mantel</span> <span class="op">&lt;-</span> <span class="kw">function</span> <span class="op">(</span><span class="va">species</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">s</span>  <span class="op">&lt;-</span> <span class="va">meta</span><span class="op">$</span><span class="va">Species</span> <span class="op">==</span> <span class="va">species</span></span>
 <span>  <span class="va">zc</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rowsum.html" class="external-link">rowsum</a></span><span class="op">(</span><span class="va">counts</span><span class="op">[</span><span class="va">s</span>, <span class="op">]</span>, <span class="va">meta</span><span class="op">$</span><span class="va">ZooNo</span><span class="op">[</span><span class="va">s</span><span class="op">]</span><span class="op">)</span>                 <span class="co"># one row per zoo</span></span>
 <span>  <span class="va">zc</span> <span class="op">&lt;-</span> <span class="va">zc</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">colSums</a></span><span class="op">(</span><span class="va">zc</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">]</span></span>
-<span>  <span class="va">ll</span> <span class="op">&lt;-</span> <span class="va">meta</span><span class="op">[</span><span class="va">s</span>, <span class="op">]</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">zc</span><span class="op">)</span>, <span class="va">meta</span><span class="op">$</span><span class="va">ZooNo</span><span class="op">[</span><span class="va">s</span><span class="op">]</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'Latitude'</span>, <span class="st">'Longitude'</span><span class="op">)</span><span class="op">]</span></span>
-<span>  <span class="va">geo</span> <span class="op">&lt;-</span> <span class="fu">haversine</span><span class="op">(</span><span class="va">ll</span><span class="op">$</span><span class="va">Latitude</span>, <span class="va">ll</span><span class="op">$</span><span class="va">Longitude</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">geo</span>, <span class="st">'Labels'</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">zc</span><span class="op">)</span></span>
+<span>  <span class="va">ll</span> <span class="op">&lt;-</span> <span class="va">meta</span><span class="op">[</span><span class="va">s</span>, <span class="op">]</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">zc</span><span class="op">)</span>, <span class="va">meta</span><span class="op">$</span><span class="va">ZooNo</span><span class="op">[</span><span class="va">s</span><span class="op">]</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'Longitude'</span>, <span class="st">'Latitude'</span><span class="op">)</span><span class="op">]</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">ll</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">zc</span><span class="op">)</span></span>
+<span>  <span class="va">geo</span>      <span class="op">&lt;-</span> <span class="fu"><a href="../reference/geo_dist.html">geo_dist</a></span><span class="op">(</span><span class="va">ll</span>, radius <span class="op">=</span> <span class="fl">6378.137</span><span class="op">)</span>              <span class="co"># km, geodist's radius</span></span>
+<span>  <span class="va">geodesic</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/geo_dist.html">geo_dist</a></span><span class="op">(</span><span class="va">ll</span>, method <span class="op">=</span> <span class="st">'geodesic'</span><span class="op">)</span></span>
 <span>  <span class="va">dists</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>    bray    <span class="op">=</span> <span class="fu"><a href="../reference/bray.html">bray</a></span><span class="op">(</span><span class="fu"><a href="../reference/normalize.html">normalize</a></span><span class="op">(</span><span class="va">zc</span>, <span class="st">'percent'</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>    jaccard <span class="op">=</span> <span class="fu"><a href="../reference/jaccard.html">jaccard</a></span><span class="op">(</span><span class="va">zc</span><span class="op">)</span>,</span>
 <span>    unifrac <span class="op">=</span> <span class="fu">unifrac</span><span class="op">(</span><span class="va">zc</span><span class="op">)</span> <span class="op">)</span></span>
 <span>  <span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">dists</span>, <span class="va">mantel</span>, y <span class="op">=</span> <span class="va">geo</span>, method <span class="op">=</span> <span class="st">'spearman'</span>,</span>
 <span>                permutations <span class="op">=</span> <span class="fl">10000</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">zc</span><span class="op">)</span>, geo <span class="op">=</span> <span class="va">geo</span>, dists <span class="op">=</span> <span class="va">dists</span>, res <span class="op">=</span> <span class="va">res</span><span class="op">)</span></span>
+<span>  <span class="va">res_geodesic</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">dists</span>, <span class="va">mantel</span>, y <span class="op">=</span> <span class="va">geodesic</span>, method <span class="op">=</span> <span class="st">'spearman'</span>,</span>
+<span>                         permutations <span class="op">=</span> <span class="fl">10000</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">zc</span><span class="op">)</span>, geo <span class="op">=</span> <span class="va">geo</span>, dists <span class="op">=</span> <span class="va">dists</span>, res <span class="op">=</span> <span class="va">res</span>, res_geodesic <span class="op">=</span> <span class="va">res_geodesic</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span><span class="va">afr_m</span> <span class="op">&lt;-</span> <span class="fu">zoo_mantel</span><span class="op">(</span><span class="st">'African'</span><span class="op">)</span></span>
 <span><span class="va">asi_m</span> <span class="op">&lt;-</span> <span class="fu">zoo_mantel</span><span class="op">(</span><span class="st">'Asian'</span><span class="op">)</span></span>
@@ -656,7 +653,7 @@ mirrors the map and leaves all distances unchanged.)</p>
 <span><span class="co">#&gt; African_zoos   Asian_zoos </span></span>
 <span><span class="co">#&gt;           30           25</span></span>
 <span><span class="va">afr_m</span><span class="op">$</span><span class="va">res</span><span class="op">$</span><span class="va">unifrac</span></span>
-<span><span class="co">#&gt; Mantel test (Spearman) of Unweighted UniFrac</span></span>
+<span><span class="co">#&gt; Mantel test (Spearman) of Unweighted UniFrac and Haversine Distance</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; r = 0.154, p = 0.0441, z = 1.859</span></span>
 <span><span class="co">#&gt; Permutations: 10000 (free)</span></span>
@@ -673,6 +670,8 @@ mirrors the map and leaves all distances unchanged.)</p>
 <span>                    <span class="op">-</span><span class="fl">0.0441311570</span>, <span class="op">-</span><span class="fl">0.0039596000</span>, <span class="op">-</span><span class="fl">0.1040918232</span><span class="op">)</span>,</span>
 <span>  haversine_r   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1448463926</span>, <span class="fl">0.1739792557</span>, <span class="fl">0.1540336795</span>,</span>
 <span>                    <span class="op">-</span><span class="fl">0.0439524884</span>, <span class="op">-</span><span class="fl">0.0038622656</span>, <span class="op">-</span><span class="fl">0.1040593784</span><span class="op">)</span>,</span>
+<span>  mieco_geodesic_r <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">afr_m</span><span class="op">$</span><span class="va">res_geodesic</span>, <span class="kw">function</span> <span class="op">(</span><span class="va">r</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="va">r</span><span class="op">$</span><span class="va">statistic</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>                       <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">asi_m</span><span class="op">$</span><span class="va">res_geodesic</span>, <span class="kw">function</span> <span class="op">(</span><span class="va">r</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="va">r</span><span class="op">$</span><span class="va">statistic</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  mieco_r       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">afr_m</span><span class="op">$</span><span class="va">res</span>, <span class="kw">function</span> <span class="op">(</span><span class="va">r</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="va">r</span><span class="op">$</span><span class="va">statistic</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>                    <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">asi_m</span><span class="op">$</span><span class="va">res</span>, <span class="kw">function</span> <span class="op">(</span><span class="va">r</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="va">r</span><span class="op">$</span><span class="va">statistic</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  published_p   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="cn">NA</span>, <span class="cn">NA</span>, <span class="fl">0.0157</span>, <span class="cn">NA</span>, <span class="cn">NA</span>, <span class="fl">0.65</span><span class="op">)</span>,</span>
@@ -681,34 +680,35 @@ mirrors the map and leaves all distances unchanged.)</p>
 <span>                    <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">asi_m</span><span class="op">$</span><span class="va">res</span>, <span class="va">`[[`</span>, <span class="st">'p_value'</span><span class="op">)</span><span class="op">)</span> <span class="op">)</span></span>
 <span><span class="va">mantel_tab</span><span class="op">$</span><span class="va">difference_r</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">signif</a></span><span class="op">(</span><span class="va">mantel_tab</span><span class="op">$</span><span class="va">mieco_r</span> <span class="op">-</span> <span class="va">mantel_tab</span><span class="op">$</span><span class="va">haversine_r</span>, <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="va">mantel_tab</span></span>
-<span><span class="co">#&gt;          test species published_r  geodesic_r  haversine_r      mieco_r</span></span>
-<span><span class="co">#&gt; 1 Bray-Curtis African          NA  0.14517733  0.144846393  0.144846393</span></span>
-<span><span class="co">#&gt; 2     Jaccard African          NA  0.17431340  0.173979256  0.173979256</span></span>
-<span><span class="co">#&gt; 3     UniFrac African       0.218  0.15434041  0.154033679  0.154033679</span></span>
-<span><span class="co">#&gt; 4 Bray-Curtis   Asian          NA -0.04413116 -0.043952488 -0.043952488</span></span>
-<span><span class="co">#&gt; 5     Jaccard   Asian          NA -0.00395960 -0.003862266 -0.003862266</span></span>
-<span><span class="co">#&gt; 6     UniFrac   Asian          NA -0.10409182 -0.104059378 -0.104059378</span></span>
-<span><span class="co">#&gt;   published_p haversine_p    mieco_p difference_r</span></span>
-<span><span class="co">#&gt; 1          NA     0.06419 0.05729427     -1.3e-12</span></span>
-<span><span class="co">#&gt; 2          NA     0.03550 0.03539646     -2.6e-11</span></span>
-<span><span class="co">#&gt; 3      0.0157     0.04660 0.04409559     -2.2e-11</span></span>
-<span><span class="co">#&gt; 4          NA     0.59844 0.60853915      3.9e-11</span></span>
-<span><span class="co">#&gt; 5          NA     0.46815 0.47575242      3.5e-11</span></span>
-<span><span class="co">#&gt; 6      0.6500     0.79592 0.80371963     -3.8e-11</span></span></code></pre></div>
+<span><span class="co">#&gt;          test species published_r  geodesic_r  haversine_r mieco_geodesic_r</span></span>
+<span><span class="co">#&gt; 1 Bray-Curtis African          NA  0.14517733  0.144846393       0.14517733</span></span>
+<span><span class="co">#&gt; 2     Jaccard African          NA  0.17431340  0.173979256       0.17431340</span></span>
+<span><span class="co">#&gt; 3     UniFrac African       0.218  0.15434041  0.154033679       0.15434041</span></span>
+<span><span class="co">#&gt; 4 Bray-Curtis   Asian          NA -0.04413116 -0.043952488      -0.04413116</span></span>
+<span><span class="co">#&gt; 5     Jaccard   Asian          NA -0.00395960 -0.003862266      -0.00395960</span></span>
+<span><span class="co">#&gt; 6     UniFrac   Asian          NA -0.10409182 -0.104059378      -0.10409182</span></span>
+<span><span class="co">#&gt;        mieco_r published_p haversine_p    mieco_p difference_r</span></span>
+<span><span class="co">#&gt; 1  0.144846393          NA     0.06419 0.05729427     -1.3e-12</span></span>
+<span><span class="co">#&gt; 2  0.173979256          NA     0.03550 0.03539646     -2.6e-11</span></span>
+<span><span class="co">#&gt; 3  0.154033679      0.0157     0.04660 0.04409559     -2.2e-11</span></span>
+<span><span class="co">#&gt; 4 -0.043952488          NA     0.59844 0.60853915      3.9e-11</span></span>
+<span><span class="co">#&gt; 5 -0.003862266          NA     0.46815 0.47575242      3.5e-11</span></span>
+<span><span class="co">#&gt; 6 -0.104059378      0.6500     0.79592 0.80371963     -3.8e-11</span></span></code></pre></div>
 <p>The <em>geodesic</em> and <em>haversine</em> columns are vegan’s
-<code><a href="../reference/mantel.html">mantel()</a></code> with geodist’s two formulas, and mieco agrees with
-the haversine one to rounding. The authors’ code records the Bray-Curtis
-(r = 0.145, p = 0.064) and Jaccard (r = 0.174, p = 0.035) results that
-the paper doesn’t print, and the geodesic column reproduces them. The
-paper’s UniFrac result (r = 0.218, p = 0.0157) is again phyloseq on the
-tree with polytomies: the reference script reproduces it exactly that
-way (r = 0.2176, p = 0.0157, and 0.65 for the Asian elephants). With
-correct UniFrac distances the correlation in African elephants is weaker
-(r = 0.154), but still significant at the 5% level in both
-implementations, as it is for Jaccard (r = 0.174). For Asian elephants
-no distance shows a correlation.</p>
+<code><a href="../reference/mantel.html">mantel()</a></code> with geodist’s two formulas; mieco agrees with the
+geodesic one (<em>mieco_geodesic_r</em>) and with the haversine one to
+rounding. The authors’ code records the Bray-Curtis (r = 0.145, p =
+0.064) and Jaccard (r = 0.174, p = 0.035) results that the paper doesn’t
+print, and both geodesic columns reproduce them. The paper’s UniFrac
+result (r = 0.218, p = 0.0157) is again phyloseq on the tree with
+polytomies: the reference script reproduces it exactly that way (r =
+0.2176, p = 0.0157, and 0.65 for the Asian elephants). With correct
+UniFrac distances the correlation in African elephants is weaker (r =
+0.154), but still significant at the 5% level in both implementations,
+as it is for Jaccard (r = 0.174). For Asian elephants no distance shows
+a correlation.</p>
 <div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">km</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/vector.html" class="external-link">as.vector</a></span><span class="op">(</span><span class="va">afr_m</span><span class="op">$</span><span class="va">geo</span><span class="op">)</span> <span class="op">/</span> <span class="fl">1000</span></span>
+<code class="sourceCode R"><span><span class="va">km</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/vector.html" class="external-link">as.vector</a></span><span class="op">(</span><span class="va">afr_m</span><span class="op">$</span><span class="va">geo</span><span class="op">)</span></span>
 <span><span class="va">uf</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/vector.html" class="external-link">as.vector</a></span><span class="op">(</span><span class="va">afr_m</span><span class="op">$</span><span class="va">dists</span><span class="op">$</span><span class="va">unifrac</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">km</span>, <span class="va">uf</span>, xlab <span class="op">=</span> <span class="st">'Distance between zoos (km)'</span>,</span>
 <span>     ylab <span class="op">=</span> <span class="st">'Unweighted UniFrac'</span>, main <span class="op">=</span> <span class="st">'African elephants, by zoo'</span><span class="op">)</span></span>
@@ -2012,6 +2012,7 @@ from the reference values above.</p>
 <span>  <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="va">ord_tab</span><span class="op">$</span><span class="va">mieco_prop</span>, <span class="va">ord_tab</span><span class="op">$</span><span class="va">reference_prop</span>, tolerance <span class="op">=</span> <span class="fl">1e-9</span><span class="op">)</span>,</span>
 <span>  <span class="co"># Mantel</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="va">mantel_tab</span><span class="op">$</span><span class="va">mieco_r</span>, <span class="va">mantel_tab</span><span class="op">$</span><span class="va">haversine_r</span>, tolerance <span class="op">=</span> <span class="fl">1e-8</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="va">mantel_tab</span><span class="op">$</span><span class="va">mieco_geodesic_r</span>, <span class="va">mantel_tab</span><span class="op">$</span><span class="va">geodesic_r</span>, tolerance <span class="op">=</span> <span class="fl">1e-8</span><span class="op">)</span>,</span>
 <span>  <span class="co"># co-housed zoos</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="va">mix_tab</span><span class="op">$</span><span class="va">mieco_R2</span><span class="op">)</span>, <span class="va">mix_tab</span><span class="op">$</span><span class="va">reference_R2</span>, tolerance <span class="op">=</span> <span class="fl">1e-6</span><span class="op">)</span>,</span>
 <span>  <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="va">mix_tab</span><span class="op">$</span><span class="va">mieco_F</span><span class="op">)</span>, <span class="va">mix_tab</span><span class="op">$</span><span class="va">reference_F</span>, tolerance <span class="op">=</span> <span class="fl">1e-5</span><span class="op">)</span>,</span>

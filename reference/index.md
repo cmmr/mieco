@@ -822,11 +822,14 @@ Which features most samples, or each group of samples, have in common.
 ### Spatial structure
 
 Spatial structure among samples from their positions (coordinates,
-geographic distances or spatial weights). Moran’s I tests whether a
+geographic distances or spatial weights). Great-circle and geodesic
+distances come from longitudes and latitudes; Moran’s I tests whether a
 variable is more alike at nearby sites; Moran’s eigenvector maps turn
 positions into spatial variables for constrained ordination and
 variation partitioning.
 
+- [`geo_dist()`](https://cmmr.github.io/mieco/reference/geo_dist.md) :
+  Great-Circle and Geodesic Distances Between Sites
 - [`moran_i()`](https://cmmr.github.io/mieco/reference/moran_i.md) :
   Moran's I Test of Spatial Autocorrelation
 - [`dbmem()`](https://cmmr.github.io/mieco/reference/dbmem.md) :

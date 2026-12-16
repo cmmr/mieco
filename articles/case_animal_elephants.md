@@ -50,7 +50,7 @@ only roughly.
 | [Core microbiome](#core) | 7 African, 32 Asian, 3 shared ASVs | yes, exactly |
 | [Alpha diversity](#alpha) | ANOVA of richness and Faith’s PD | richness yes; the paper’s PD values can’t be recomputed from the published files |
 | [Beta diversity](#beta) | PERMANOVA and PERMDISP, Bray-Curtis, Jaccard, UniFrac | Bray-Curtis and Jaccard yes; UniFrac no, because of a phyloseq problem (explained below) |
-| [Zoo distance](#mantel) | Mantel test | Bray-Curtis and Jaccard yes, to the distance formula; UniFrac no, same reason |
+| [Zoo distance](#mantel) | Mantel test | Bray-Curtis and Jaccard yes, with the same geodesic distances; UniFrac no, same reason |
 | [Co-housed zoos](#cohoused) | PERMANOVA with interaction | no: the published files hold 12 of the 15 elephants |
 | [Health and hormones](#hormones) | Tables 3 and 4 | yes: R² and pseudo-F of all 81 terms |
 | [TITAN](#titan) | threshold indicator taxa along prolactin (Fig. 5) | yes, within the run-to-run variation of TITAN2 itself |
@@ -526,39 +526,38 @@ the zoos (Mantel test, Spearman, 10,000 permutations).
 [`rowsum()`](https://rdrr.io/r/base/rowsum.html) sums the counts by zoo.
 
 The geographic distances were computed by the geodist package’s geodesic
-(ellipsoidal) formula. Base R has no such function, so here the distance
-is along a great circle (the haversine formula). The two differ by less
-than 0.5%, which can swap the ranks of a few pairs of zoos and so change
-a Spearman correlation a little. The reference script computes both, so
-mieco can be checked exactly against the haversine version. (The
-longitudes in the metadata are positive, but these zoos are in North
-America, west of Greenwich. Changing the sign of every longitude mirrors
-the map and leaves all distances unchanged.)
+formula, the shortest path on the WGS84 ellipsoid (Karney’s algorithm).
+mieco’s
+[`geo_dist()`](https://cmmr.github.io/mieco/reference/geo_dist.md)
+computes it with `method = 'geodesic'` (GeographicLib’s code, as
+geodist’s), and, by default, the distance along a great circle of a
+sphere (the haversine formula). The two differ by less than 0.5%, which
+can swap the ranks of a few pairs of zoos and so change a Spearman
+correlation a little. The reference script computes both with geodist,
+so mieco is checked against each. (The longitudes in the metadata are
+positive, but these zoos are in North America, west of Greenwich.
+Changing the sign of every longitude mirrors the map and leaves all
+distances unchanged.)
 
 ``` r
-
-haversine <- function (lat, lon, radius = 6378137) {
-  lat <- lat * pi / 180
-  lon <- lon * pi / 180
-  h <- outer(lat, lat, function (a, b) sin((b - a) / 2)^2) +
-       outer(cos(lat), cos(lat)) * outer(lon, lon, function (a, b) sin((b - a) / 2)^2)
-  as.dist(2 * radius * asin(sqrt(pmin(h, 1))))
-}
 
 zoo_mantel <- function (species) {
   s  <- meta$Species == species
   zc <- rowsum(counts[s, ], meta$ZooNo[s])                 # one row per zoo
   zc <- zc[, colSums(zc) > 0]
-  ll <- meta[s, ][match(rownames(zc), meta$ZooNo[s]), c('Latitude', 'Longitude')]
-  geo <- haversine(ll$Latitude, ll$Longitude)
-  attr(geo, 'Labels') <- rownames(zc)
+  ll <- meta[s, ][match(rownames(zc), meta$ZooNo[s]), c('Longitude', 'Latitude')]
+  rownames(ll) <- rownames(zc)
+  geo      <- geo_dist(ll, radius = 6378.137)              # km, geodist's radius
+  geodesic <- geo_dist(ll, method = 'geodesic')
   dists <- list(
     bray    = bray(normalize(zc, 'percent')),
     jaccard = jaccard(zc),
     unifrac = unifrac(zc) )
   res <- lapply(dists, mantel, y = geo, method = 'spearman',
                 permutations = 10000, seed = 1)
-  list(n = nrow(zc), geo = geo, dists = dists, res = res)
+  res_geodesic <- lapply(dists, mantel, y = geodesic, method = 'spearman',
+                         permutations = 10000, seed = 1)
+  list(n = nrow(zc), geo = geo, dists = dists, res = res, res_geodesic = res_geodesic)
 }
 afr_m <- zoo_mantel('African')
 asi_m <- zoo_mantel('Asian')
@@ -566,7 +565,7 @@ c(African_zoos = afr_m$n, Asian_zoos = asi_m$n)
 #> African_zoos   Asian_zoos 
 #>           30           25
 afr_m$res$unifrac
-#> Mantel test (Spearman) of Unweighted UniFrac
+#> Mantel test (Spearman) of Unweighted UniFrac and Haversine Distance
 #> 
 #> r = 0.154, p = 0.0441, z = 1.859
 #> Permutations: 10000 (free)
@@ -583,6 +582,8 @@ mantel_tab <- data.frame(
                     -0.0441311570, -0.0039596000, -0.1040918232),
   haversine_r   = c(0.1448463926, 0.1739792557, 0.1540336795,
                     -0.0439524884, -0.0038622656, -0.1040593784),
+  mieco_geodesic_r = c(sapply(afr_m$res_geodesic, function (r) unname(r$statistic)),
+                       sapply(asi_m$res_geodesic, function (r) unname(r$statistic))),
   mieco_r       = c(sapply(afr_m$res, function (r) unname(r$statistic)),
                     sapply(asi_m$res, function (r) unname(r$statistic))),
   published_p   = c(NA, NA, 0.0157, NA, NA, 0.65),
@@ -591,39 +592,39 @@ mantel_tab <- data.frame(
                     sapply(asi_m$res, `[[`, 'p_value')) )
 mantel_tab$difference_r <- signif(mantel_tab$mieco_r - mantel_tab$haversine_r, 2)
 mantel_tab
-#>          test species published_r  geodesic_r  haversine_r      mieco_r
-#> 1 Bray-Curtis African          NA  0.14517733  0.144846393  0.144846393
-#> 2     Jaccard African          NA  0.17431340  0.173979256  0.173979256
-#> 3     UniFrac African       0.218  0.15434041  0.154033679  0.154033679
-#> 4 Bray-Curtis   Asian          NA -0.04413116 -0.043952488 -0.043952488
-#> 5     Jaccard   Asian          NA -0.00395960 -0.003862266 -0.003862266
-#> 6     UniFrac   Asian          NA -0.10409182 -0.104059378 -0.104059378
-#>   published_p haversine_p    mieco_p difference_r
-#> 1          NA     0.06419 0.05729427     -1.3e-12
-#> 2          NA     0.03550 0.03539646     -2.6e-11
-#> 3      0.0157     0.04660 0.04409559     -2.2e-11
-#> 4          NA     0.59844 0.60853915      3.9e-11
-#> 5          NA     0.46815 0.47575242      3.5e-11
-#> 6      0.6500     0.79592 0.80371963     -3.8e-11
+#>          test species published_r  geodesic_r  haversine_r mieco_geodesic_r
+#> 1 Bray-Curtis African          NA  0.14517733  0.144846393       0.14517733
+#> 2     Jaccard African          NA  0.17431340  0.173979256       0.17431340
+#> 3     UniFrac African       0.218  0.15434041  0.154033679       0.15434041
+#> 4 Bray-Curtis   Asian          NA -0.04413116 -0.043952488      -0.04413116
+#> 5     Jaccard   Asian          NA -0.00395960 -0.003862266      -0.00395960
+#> 6     UniFrac   Asian          NA -0.10409182 -0.104059378      -0.10409182
+#>        mieco_r published_p haversine_p    mieco_p difference_r
+#> 1  0.144846393          NA     0.06419 0.05729427     -1.3e-12
+#> 2  0.173979256          NA     0.03550 0.03539646     -2.6e-11
+#> 3  0.154033679      0.0157     0.04660 0.04409559     -2.2e-11
+#> 4 -0.043952488          NA     0.59844 0.60853915      3.9e-11
+#> 5 -0.003862266          NA     0.46815 0.47575242      3.5e-11
+#> 6 -0.104059378      0.6500     0.79592 0.80371963     -3.8e-11
 ```
 
 The *geodesic* and *haversine* columns are vegan’s
 [`mantel()`](https://cmmr.github.io/mieco/reference/mantel.md) with
-geodist’s two formulas, and mieco agrees with the haversine one to
-rounding. The authors’ code records the Bray-Curtis (r = 0.145, p =
-0.064) and Jaccard (r = 0.174, p = 0.035) results that the paper doesn’t
-print, and the geodesic column reproduces them. The paper’s UniFrac
-result (r = 0.218, p = 0.0157) is again phyloseq on the tree with
-polytomies: the reference script reproduces it exactly that way (r =
-0.2176, p = 0.0157, and 0.65 for the Asian elephants). With correct
-UniFrac distances the correlation in African elephants is weaker (r =
-0.154), but still significant at the 5% level in both implementations,
-as it is for Jaccard (r = 0.174). For Asian elephants no distance shows
-a correlation.
+geodist’s two formulas; mieco agrees with the geodesic one
+(*mieco_geodesic_r*) and with the haversine one to rounding. The
+authors’ code records the Bray-Curtis (r = 0.145, p = 0.064) and Jaccard
+(r = 0.174, p = 0.035) results that the paper doesn’t print, and both
+geodesic columns reproduce them. The paper’s UniFrac result (r = 0.218,
+p = 0.0157) is again phyloseq on the tree with polytomies: the reference
+script reproduces it exactly that way (r = 0.2176, p = 0.0157, and 0.65
+for the Asian elephants). With correct UniFrac distances the correlation
+in African elephants is weaker (r = 0.154), but still significant at the
+5% level in both implementations, as it is for Jaccard (r = 0.174). For
+Asian elephants no distance shows a correlation.
 
 ``` r
 
-km <- as.vector(afr_m$geo) / 1000
+km <- as.vector(afr_m$geo)
 uf <- as.vector(afr_m$dists$unifrac)
 plot(km, uf, xlab = 'Distance between zoos (km)',
      ylab = 'Unweighted UniFrac', main = 'African elephants, by zoo')
@@ -2019,6 +2020,7 @@ stopifnot(
   all.equal(ord_tab$mieco_prop, ord_tab$reference_prop, tolerance = 1e-9),
   # Mantel
   all.equal(mantel_tab$mieco_r, mantel_tab$haversine_r, tolerance = 1e-8),
+  all.equal(mantel_tab$mieco_geodesic_r, mantel_tab$geodesic_r, tolerance = 1e-8),
   # co-housed zoos
   all.equal(unname(mix_tab$mieco_R2), mix_tab$reference_R2, tolerance = 1e-6),
   all.equal(unname(mix_tab$mieco_F), mix_tab$reference_F, tolerance = 1e-5),

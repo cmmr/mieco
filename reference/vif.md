@@ -121,8 +121,7 @@ R* (2nd ed.). Springer.
 #>   Petal.Area Petal.Length  Petal.Width  Sepal.Width 
 #>       37.375       18.738       33.590        1.713 
 #> 
-#> # Above 10 (collinear): Petal.Area, Petal.Length, Petal.Width. Drop the
-#> #   largest and refit.
+#> # Above 10: Petal.Area, Petal.Length, Petal.Width.
 
     # Drop the variable with the largest VIF and refit, until none is
     # above 10.
@@ -134,7 +133,7 @@ R* (2nd ed.). Springer.
 #> Petal.Length  Petal.Width  Sepal.Width 
 #>       15.098       14.234        1.271 
 #> 
-#> # Above 10 (collinear): Petal.Length, Petal.Width. Drop the largest and refit.
+#> # Above 10: Petal.Length, Petal.Width.
     ord <- rda(counts, ~ Petal.Width + Sepal.Width, data = meta, norm = 'hellinger')
     vif(ord)
 #> Variance Inflation Factors of Redundancy Analysis

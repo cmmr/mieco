@@ -35,7 +35,8 @@ dbmem(
     one row per sample and one numeric column per coordinate; or, with
     `data`, the names of its coordinate columns. Distances between them
     are Euclidean. Project longitudes and latitudes first, or give
-    great-circle distances as a `dist`.
+    great-circle distances as a `dist` from
+    [`geo_dist()`](https://cmmr.github.io/mieco/reference/geo_dist.md).
 
   - **Geographic distances:** a `dist` object.
 

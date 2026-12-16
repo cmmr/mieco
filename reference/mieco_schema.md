@@ -452,5 +452,5 @@ for the methods each wrapper runs.
 
     # Every function described.
     length(mieco_schema())
-#> [1] 357
+#> [1] 358
 ```

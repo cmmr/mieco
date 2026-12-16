@@ -253,6 +253,9 @@
 - **Yaron Shaposhnik**. Contributor, copyright holder.  
   PaCMAP (pacmap()), ported from the 'pacmap' Python package
 
+- **Charles F. F. Karney**. Contributor, copyright holder.  
+  GeographicLib's geodesic routines (geo_dist(method = 'geodesic'))
+
 - **Alkek Center for Metagenomics and Microbiome Research**. Copyright
   holder, funder.
 
