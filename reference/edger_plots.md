@@ -41,7 +41,8 @@ the `plot_*()` function, after `x`:
 
 - `covariate`: Which covariate's log fold changes to plot, as named in
   the result's `covariate` column. Defaults to the first column of the
-  term of interest (`groups`), or else to the first covariate.
+  term of interest (the `term` attribute), or else to the first
+  covariate.
 
 - `labels`: How many of the differentially abundant features to name (in
   the volcano, effect and MA plots), those with the smallest adjusted

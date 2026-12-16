@@ -98,7 +98,9 @@ Wald tests of terms (<code>statistic = "wald"</code>), the chi-square (<code>chi
 effect's column in <code>x</code>, or <code>NA</code>), <code>log_base</code> (the base of the effect's
 logs, or <code>NA</code>), <code>alpha</code> and <code>p_adjust</code>.</p>
 <p>It is a plain data frame, and <code><a href="mieco_plots.html">plot_volcano()</a></code> and <code><a href="mieco_plots.html">plot_rank()</a></code> draw
-it (see <a href="da_ttest_plots.html">da_plots</a>).</p>
+it (see <a href="da_ttest_plots.html">da_plots</a>). For <code><a href="da_wilcoxon.html">da_lm()</a></code>, it is the main table's (by <code>by</code>);
+the model means and pairs (<code>pairwise = TRUE</code>) are attributes of the
+result, tables of their own, which <code>da_table()</code> does not read.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

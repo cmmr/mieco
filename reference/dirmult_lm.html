@@ -241,7 +241,8 @@ Satterthwaite's, averaged over the draws.</p></li>
 <strong>Details</strong>).</p></li>
 <li><p><code>p_adjusted</code>: the same from the draws' adjusted p-values.</p></li>
 <li><p><code>reject</code>: <code>TRUE</code> when <code>p_adjusted &lt;= alpha</code>.</p></li>
-</ul><p>Attributes: <code>method</code> (<code>"dirmult_lm"</code>), <code>formula</code>, <code>groups</code>, <code>design</code>
+</ul><p>Attributes: <code>method</code> (<code>"dirmult_lm"</code>), <code>formula</code>, <code>term</code> (the term of
+interest, or <code>NULL</code>), <code>design</code>
 (the model matrix), <code>random</code> (the random intercept's variable, if
 any), <code>scale_model</code> (<code>"clr"</code>, <code>"tss"</code> or <code>"load"</code>), <code>scale_sd</code> (<code>NA</code>
 with <code>load</code>), <code>load_sd</code> (per sample, with <code>load</code>), <code>se_type</code>,

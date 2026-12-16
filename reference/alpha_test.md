@@ -237,17 +237,15 @@ tests of distances and of count tables.
 
     # With a covariate.
     alpha_test(adiv, 'lm', 'treatment', meta, given = 'age')
-#> # A data.frame: 6 × 8
-#> # Linear Model: sequential F-tests (type I)
-#>   metric   term         df   sum_sq   mean_sq      f den_df  p_value
-#>   <chr>    <chr>     <int>    <dbl>     <dbl>  <dbl>  <dbl>    <dbl>
-#> 1 shannon  treatment     2   0.635    0.318   321        26 4.76e-19
-#> 2 shannon  age           1   0.0031   0.0031    3.13     26   0.0886
-#> 3 shannon  Residuals    26   0.0257   0.00099 NaN       NaN      NaN
-#> 4 observed treatment     2 680      340       569        26 3.46e-22
-#> 5 observed age           1   1.36     1.36      2.27     26    0.144
-#> 6 observed Residuals    26  15.5      0.598   NaN       NaN      NaN
-#> # Attributes: method, n_samples, formula, groups, by, conf_level, r_squared,
+#> # A data.frame: 4 × 8
+#> # Linear Model: F-tests of each term (marginal)
+#>   metric   term         df   sum_sq  mean_sq      f den_df  p_value
+#>   <chr>    <chr>     <int>    <dbl>    <dbl>  <dbl>  <dbl>    <dbl>
+#> 1 shannon  treatment     2   0.633    0.316  319        26 4.99e-19
+#> 2 shannon  age           1   0.0031   0.0031   3.13     26   0.0886
+#> 3 observed treatment     2 672      336      562        26 4.01e-22
+#> 4 observed age           1   1.36     1.36     2.27     26    0.144
+#> # Attributes: method, n_samples, formula, term, by, conf_level, r_squared,
 #> #   adj_r_squared, log_lik, n_params, aic, bic, values
 
     # A numeric variable.

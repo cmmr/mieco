@@ -68,8 +68,8 @@ the `plot_*()` function, after `x`:
 
 - `covariate`: Which covariate to plot, as named in the result's
   `covariate` column (such as `"statusmoderate"` or `"age"`). Defaults
-  to the first column of the term of interest (`groups`), or else to the
-  first covariate.
+  to the first column of the term of interest (the `term` attribute), or
+  else to the first covariate.
 
 - `model`: `"abundance"` (the default) or `"prevalence"`.
 

@@ -213,7 +213,8 @@ keeps it finite).</p></li>
 <li><p><code>f</code>, <code>df_total</code>: the quasi-likelihood F-statistic and its
 denominator degrees of freedom (the numerator's is 1).</p></li>
 <li><p><code>p_value</code>, <code>p_adjusted</code>, <code>reject</code> (<code>p_adjusted &lt;= alpha</code>).</p></li>
-</ul><p>Attributes: <code>method</code>, <code>formula</code>, <code>groups</code>, <code>contrast</code>, <code>design</code>,
+</ul><p>Attributes: <code>method</code>, <code>formula</code>, <code>term</code> (the term of interest, or
+<code>NULL</code>), <code>contrast</code>, <code>design</code>,
 <code>norm</code>, <code>filtered</code> (per feature), <code>lib_size</code> (the effective library
 sizes) and <code>norm_factors</code>; <code>dispersion</code> (the negative binomial
 dispersion \(\phi\)), <code>average_ql</code> (edgeR's <code>average.ql.dispersion</code>
@@ -225,7 +226,7 @@ freedom) and <code>mean</code> (the average log CPM that the prior trend uses);
 <code>df_outlier</code> (with <code>robust</code>: the prior degrees of freedom of an extreme
 outlier, <code>NaN</code> when there are none); <code>f_test</code>, a data frame of the
 F-test of all the
-columns of the term of interest at once (<code>groups</code>, else the first
+columns of the term of interest at once (<code>term</code>, else the first
 term; edgeR's <code>glmQLFTest(coef = )</code> of several coefficients), with
 columns <code>feature</code>, <code>f</code>, <code>df1</code>, <code>df2</code>, <code>p_value</code>, <code>p_adjusted</code>,
 <code>reject</code> (<code>NULL</code> with a <code>contrast</code>); <code>abundance_trend</code>, <code>robust</code>,
@@ -386,7 +387,7 @@ given as such keeps its orientation (<code>margin</code>).</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # … 70 more rows</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # … 1 more column: reject &lt;lgl&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Use print(x, n = ...) to see more rows</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, formula, groups, design, norm, filtered, lib_size,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, formula, term, design, norm, filtered, lib_size,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   norm_factors, dispersion, average_ql, df_prior, s2_prior, s2, s2_post,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   df_residual, mean, abundance_trend, robust, alpha, p_adjust, log_base,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   n_samples</span>

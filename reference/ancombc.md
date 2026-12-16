@@ -249,8 +249,9 @@ Attributes:
 
 - `method`: `'ancombc'` or `'ancombc2'`.
 
-- `formula`, `groups`, `alpha`, `p_adjust`, `max_iters`, `tol`,
-  `pseudocount` (the value used), and for `ancombc2()` `var_quantile`.
+- `formula`, `term` (the term of interest, or `NULL`), `alpha`,
+  `p_adjust`, `max_iters`, `tol`, `pseudocount` (the value used), and
+  for `ancombc2()` `var_quantile`.
 
 - `log_base`: `exp(1)`, the base of the logs in `log_fc` (natural logs).
 
@@ -597,7 +598,7 @@ methods for human gut 16S rRNA microbiome data (2026). *bioRxiv*
 #>  feature covariate log_fc    se     w p_value p_adjusted reject passed_ss
 #>  <chr>   <chr>      <dbl> <dbl> <dbl>   <dbl>      <dbl>  <lgl>     <lgl>
 #> # … 1 more column: reject_robust <lgl>
-#> # Attributes: method, formula, groups, alpha, p_adjust, log_base, max_iters,
+#> # Attributes: method, formula, term, alpha, p_adjust, log_base, max_iters,
 #> #   tol, var_quantile, pseudocount, coef, var, vcov, dof, design, bias,
 #> #   n_iters, resid_sd, mean, sample_fractions, n_samples, sensitivity
 

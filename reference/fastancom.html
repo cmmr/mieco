@@ -213,7 +213,7 @@ differs significantly (integer, <code>0</code> to \(D - 1\)).</p></li>
 from \(W\) (fastANCOM's <code>REJECT</code>; see <strong>Details</strong>), not from
 <code>p_adjusted</code>. For decisions from the p-values instead, use
 <code>p_adjusted &lt;= alpha</code>.</p></li>
-</ul><p>Attributes: <code>method</code> (<code>'fastancom'</code>), <code>formula</code>, <code>groups</code> (the term of
+</ul><p>Attributes: <code>method</code> (<code>'fastancom'</code>), <code>formula</code>, <code>term</code> (the term of
 interest), <code>design</code> (the model matrix), <code>alpha</code>, <code>detect_rate</code>,
 <code>ref_rate</code>, <code>p_adjust</code>, <code>pseudocount</code> (the value added; <code>0</code> for none),
 <code>log_base</code> (<code>2</code>), <code>dof</code> (\(n - p\)), <code>cutoff</code> (per comparison, the
@@ -382,7 +382,7 @@ given as such keeps its orientation (<code>margin</code>).</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 10 f10     group        3.46 0.113      30.7    99 1.41e-37   3.52e-36   TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # … 90 more rows</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Use print(x, n = ...) to see more rows</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, formula, groups, design, alpha, detect_rate, ref_rate,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, formula, term, design, alpha, detect_rate, ref_rate,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   p_adjust, pseudocount, log_base, dof, cutoff, reference, coef, mean,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   n_samples</span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></span>
@@ -413,7 +413,7 @@ given as such keeps its orientation (<code>margin</code>).</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # … 390 more rows</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # … 1 more column: reject &lt;lgl&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Use print(x, n = ...) to see more rows</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, formula, groups, design, alpha, detect_rate, ref_rate,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, formula, term, design, alpha, detect_rate, ref_rate,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   p_adjust, pseudocount, log_base, dof, cutoff, reference, coef, mean,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   n_samples</span>
 <span class="r-in"><span></span></span>

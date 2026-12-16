@@ -79,9 +79,11 @@ per group of each test, in the groups' own order:
 - the columns that tell the tests apart, if there are several: `test`
   (the names of a list), `metric` (for tests of several alpha diversity
   metrics), the variables `at` sets
-  ([`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md))
+  ([`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md),
+  [`da_lm()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md))
   and `feature`
-  ([`ancombc_pairwise()`](https://cmmr.github.io/mieco/reference/ancombc_global.md));
+  ([`ancombc_pairwise()`](https://cmmr.github.io/mieco/reference/ancombc_global.md),
+  [`da_lm()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md));
 
 - `group`: the group;
 
@@ -165,10 +167,12 @@ leave `multcomp::cld()` (a generic that `emmeans` users call) unmasked.
   [`anosim()`](https://cmmr.github.io/mieco/reference/anosim.md),
   [`mrpp()`](https://cmmr.github.io/mieco/reference/mrpp.md) and
   [`permdisp()`](https://cmmr.github.io/mieco/reference/permdisp.md)
-  with `pairwise = TRUE`; and
-  [`ancombc_pairwise()`](https://cmmr.github.io/mieco/reference/ancombc_global.md).
-  Each metric (and each value of `at`, and each feature) is a test of
-  its own, with letters of its own.
+  with `pairwise = TRUE`;
+  [`ancombc_pairwise()`](https://cmmr.github.io/mieco/reference/ancombc_global.md);
+  and [`da_lm()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md)
+  with `pairwise = TRUE` (its `p_adjusted`, over the features for each
+  pair, decides by default). Each metric (and each value of `at`, and
+  each feature) is a test of its own, with letters of its own.
 
 - **A named list** of such results, as from running a test in each site
   or stratum: letters for each, told apart by a `test` column.

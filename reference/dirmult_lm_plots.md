@@ -76,8 +76,8 @@ the `plot_*()` function, after `x`:
 
 - `covariate`: Which covariate's estimates to plot, as named in the
   result's `covariate` column (such as `"statusmoderate"` or `"age"`).
-  Defaults to the first column of the term of interest (`groups`), or
-  else to the first covariate that isn't the intercept.
+  Defaults to the first column of the term of interest (the `term`
+  attribute), or else to the first covariate that isn't the intercept.
 
 - `labels`: How many of the differentially abundant features to name (in
   the volcano, effect and MA plots), those with the smallest adjusted

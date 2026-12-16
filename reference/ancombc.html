@@ -287,7 +287,8 @@ levels, or no samples at all) has <code>NaN</code> for <code>log_fc</code>, <cod
 <code>p_value</code> of 1 (which counts in the adjustment) and <code>reject = FALSE</code>,
 as in scikit-bio and ANCOMBC.</p>
 <p>Attributes:</p><ul><li><p><code>method</code>: <code>'ancombc'</code> or <code>'ancombc2'</code>.</p></li>
-<li><p><code>formula</code>, <code>groups</code>, <code>alpha</code>, <code>p_adjust</code>, <code>max_iters</code>, <code>tol</code>,
+<li><p><code>formula</code>, <code>term</code> (the term of interest, or <code>NULL</code>), <code>alpha</code>,
+<code>p_adjust</code>, <code>max_iters</code>, <code>tol</code>,
 <code>pseudocount</code> (the value used), and for <code>ancombc2()</code> <code>var_quantile</code>.</p></li>
 <li><p><code>log_base</code>: <code>exp(1)</code>, the base of the logs in <code>log_fc</code> (natural
 logs).</p></li>
@@ -577,7 +578,7 @@ given as such keeps its orientation (<code>margin</code>).</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  feature covariate log_fc    se     w p_value p_adjusted reject passed_ss</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  &lt;chr&gt;   &lt;chr&gt;      &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;   &lt;dbl&gt;      &lt;dbl&gt;  &lt;lgl&gt;     &lt;lgl&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # … 1 more column: reject_robust &lt;lgl&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, formula, groups, alpha, p_adjust, log_base, max_iters,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, formula, term, alpha, p_adjust, log_base, max_iters,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   tol, var_quantile, pseudocount, coef, var, vcov, dof, design, bias,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   n_iters, resid_sd, mean, sample_fractions, n_samples, sensitivity</span>
 <span class="r-in"><span></span></span>

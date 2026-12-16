@@ -183,8 +183,8 @@ intercept), in the order of `counts`:
 - `reject`: `p_adjusted <= alpha` (`FALSE` where `NaN`).
 
 Coefficients that can't be estimated (an aliased design column) are
-`NaN`. Attributes: `method` (`'linda'`), `formula`, `groups` (the term
-of interest, or `NULL`), `design` (the model matrix, standardized),
+`NaN`. Attributes: `method` (`'linda'`), `formula`, `term` (the term of
+interest, or `NULL`), `design` (the model matrix, standardized),
 `standardize`, `zero_handling` (what was done: `'pseudocount'`,
 `'imputation'`, or `'half_min'` for proportions), `pseudocount` (the
 value added; 0 when none was), `outlier_pct`, `alpha`, `p_adjust`,
@@ -412,7 +412,7 @@ Transactions on Information Theory*, 21, 32-40.
 #> 10 f5      age        0.00793 0.0413  0.192    27    0.849      0.992  FALSE
 #> # … 70 more rows
 #> # Use print(x, n = ...) to see more rows
-#> # Attributes: method, formula, groups, design, standardize, zero_handling,
+#> # Attributes: method, formula, term, design, standardize, zero_handling,
 #> #   pseudocount, outlier_pct, alpha, p_adjust, log_base, bias, vcov, mean,
 #> #   resid_sd, n_samples
     plot(res)
@@ -461,7 +461,7 @@ Transactions on Information Theory*, 21, 32-40.
 #> 10 f5      age        0.00844 0.0413  0.205  27      0.839       0.99  FALSE
 #> # … 70 more rows
 #> # Use print(x, n = ...) to see more rows
-#> # Attributes: method, formula, groups, design, standardize, zero_handling,
+#> # Attributes: method, formula, term, design, standardize, zero_handling,
 #> #   pseudocount, outlier_pct, alpha, p_adjust, log_base, bias, vcov, mean,
 #> #   resid_sd, random, random_sd, n_samples
 ```

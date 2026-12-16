@@ -119,7 +119,10 @@ adjusted for testing many features).</p></li>
 </ul><p>The F-tests of <code><a href="da_wilcoxon.html">da_lm()</a></code> (<code>by</code> other than <code>"onedf"</code>) have no coefficient,
 direction or interval: they have the volcano and MA plots only, with the
 F statistic as the effect (it is never negative); its likelihood-ratio
-tests of the random effects (<code>by = "random"</code>), with the likelihood ratio.</p>
+tests of the random effects (<code>by = "random"</code>), with the likelihood ratio.
+The plots draw a <code><a href="da_wilcoxon.html">da_lm()</a></code> result's main table; its model means and
+pairs (<code>pairwise = TRUE</code>, attributes <code>means</code> and <code>pairwise</code>) are not
+drawn (<code><a href="pairwise_letters.html">pairwise_letters()</a></code> summarizes the pairs per feature).</p>
 <p>Features whose values are <code>NaN</code> are left out. The subtitle names the
 comparison and counts the features rejected; the forest plot's caption
 says what its bars are, and how many features it shows.</p>
@@ -131,7 +134,7 @@ says what its bars are, and how many features it shows.</p>
 <p>Given to <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> or to the <code>plot_*()</code> function, after <code>x</code>:</p><ul><li><p><code>covariate</code>: For <code><a href="da_wilcoxon.html">da_lm()</a></code>: which covariate's coefficients to plot,
 as named in the result's <code>covariate</code> column (such as
 <code>"statusmoderate"</code> or <code>"age"</code>). Defaults to the first column of the
-term of interest (<code>groups</code>), or else to the first covariate that isn't
+term of interest (the <code>term</code> attribute), or else to the first covariate that isn't
 the intercept. For its F-tests (<code>by</code> other than <code>"onedf"</code>), the term,
 as named in the <code>term</code> column; defaults to the term of interest, or
 else to the first term. For a data frame from <code><a href="da_table.html">da_table()</a></code> with more

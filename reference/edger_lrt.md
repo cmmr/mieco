@@ -163,18 +163,19 @@ groups):
 
 - `p_value`, `p_adjusted`, `reject` (`p_adjusted <= alpha`).
 
-Attributes: `method`, `formula` and `design` (`edger_lrt()`), `groups`,
-`contrast`, `norm`, `filtered` (per feature), `lib_size` (the effective
-library sizes), `norm_factors`; the dispersions: `dispersion` (the
-common dispersion), and per feature `trended`, `tagwise` (the
-dispersions used in the tests) and `mean` (the average log2 CPM, at the
-common dispersion); `prior_df` and `prior_n` (the empirical Bayes
-weight: `prior_df` over the residual degrees of freedom), `span` (the
-trend's); for `edger_lrt()`, `lr_test`: the likelihood-ratio test of all
-the columns of the term of interest at once (as
-[`edger()`](https://cmmr.github.io/mieco/reference/edger.md)'s `f_test`,
-with columns `feature`, `lr`, `df`, `p_value`, `p_adjusted`, `reject`);
-`alpha`, `p_adjust` and `log_base` (2).
+Attributes: `method`, `formula`, `term` (the term of interest, or
+`NULL`) and `design` (`edger_lrt()`), `groups` (`edger_exact()`: each
+sample's group), `contrast`, `norm`, `filtered` (per feature),
+`lib_size` (the effective library sizes), `norm_factors`; the
+dispersions: `dispersion` (the common dispersion), and per feature
+`trended`, `tagwise` (the dispersions used in the tests) and `mean` (the
+average log2 CPM, at the common dispersion); `prior_df` and `prior_n`
+(the empirical Bayes weight: `prior_df` over the residual degrees of
+freedom), `span` (the trend's); for `edger_lrt()`, `lr_test`: the
+likelihood-ratio test of all the columns of the term of interest at once
+(as [`edger()`](https://cmmr.github.io/mieco/reference/edger.md)'s
+`f_test`, with columns `feature`, `lr`, `df`, `p_value`, `p_adjusted`,
+`reject`); `alpha`, `p_adjust` and `log_base` (2).
 
 ## Details
 
@@ -353,7 +354,7 @@ characteristics. *Microbiome*, 5, 27.
 #> 10 f10     groupcontrol NaN       NaN   NaN     NaN          NaN       FALSE
 #> # … 70 more rows
 #> # Use print(x, n = ...) to see more rows
-#> # Attributes: method, formula, groups, design, norm, filtered, lib_size,
+#> # Attributes: method, formula, term, design, norm, filtered, lib_size,
 #> #   norm_factors, dispersion, trended, tagwise, mean, prior_df, prior_n, span,
 #> #   alpha, p_adjust, log_base, n_samples
     plot_dispersion(res)

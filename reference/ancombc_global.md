@@ -11,7 +11,7 @@ scikit-bio's `ANCOMBCResult` methods:
 ``` r
 ancombc_global(
   fit,
-  groups = attr(fit, "groups"),
+  groups = attr(fit, "term"),
   alpha = attr(fit, "alpha"),
   p_adjust = attr(fit, "p_adjust"),
   cpus = n_cpus()
@@ -19,7 +19,7 @@ ancombc_global(
 
 ancombc_pairwise(
   fit,
-  groups = attr(fit, "groups"),
+  groups = attr(fit, "term"),
   alpha = attr(fit, "alpha"),
   p_adjust = attr(fit, "p_adjust"),
   cpus = n_cpus()
@@ -27,7 +27,7 @@ ancombc_pairwise(
 
 ancombc_dunnett(
   fit,
-  groups = attr(fit, "groups"),
+  groups = attr(fit, "term"),
   alpha = attr(fit, "alpha"),
   p_adjust = attr(fit, "p_adjust"),
   n_bootstraps = 100L,
@@ -37,7 +37,7 @@ ancombc_dunnett(
 
 ancombc_trend(
   fit,
-  groups = attr(fit, "groups"),
+  groups = attr(fit, "term"),
   alpha = attr(fit, "alpha"),
   p_adjust = attr(fit, "p_adjust"),
   patterns = NULL,
@@ -59,9 +59,9 @@ ancombc_trend(
 - groups:
 
   The categorical variable to compare: the name of a main-effect term of
-  the fit's formula with at least three levels. Default: the fit's own
-  `groups`. (Any such term can be given, since the fit keeps every
-  coefficient's covariances.)
+  the fit's formula with at least three levels. Default: the fit's term
+  of interest (its `term` attribute). (Any such term can be given, since
+  the fit keeps every coefficient's covariances.)
 
 - alpha:
 
@@ -138,11 +138,11 @@ test is repeated on the fit at every pseudocount, and the table gains
 the global test's decision, as in ANCOMBC) and `reject_robust`
 (`reject & passed_ss`), the decisions to use.
 
-Attributes: `method` (the fit's), `groups`, `alpha`, `p_adjust`, for
-`ancombc_pairwise()` and `ancombc_dunnett()` `log_base` (`exp(1)`:
-`log_fc` is a natural log), for the bootstrapped tests `n_bootstraps`
-and `seed`, and with the sensitivity analysis `sensitivity` (its
-pseudocounts).
+Attributes: `method` (the fit's), `term` (`groups`, the term compared),
+`alpha`, `p_adjust`, for `ancombc_pairwise()` and `ancombc_dunnett()`
+`log_base` (`exp(1)`: `log_fc` is a natural log), for the bootstrapped
+tests `n_bootstraps` and `seed`, and with the sensitivity analysis
+`sensitivity` (its pseudocounts).
 
 ## Details
 
@@ -260,7 +260,7 @@ to gene expression data on ordered categories. *Biometrics*, 66,
 #> 6 F6      25.9   0.000222   0.000887   TRUE     FALSE         FALSE
 #> 7 F7       0.865    0.975      0.975  FALSE      TRUE         FALSE
 #> 8 F8       1.59     0.513      0.684  FALSE      TRUE         FALSE
-#> # Attributes: method, groups, alpha, p_adjust, sensitivity
+#> # Attributes: method, term, alpha, p_adjust, sensitivity
     plot(res)
 
 
@@ -275,7 +275,7 @@ to gene expression data on ordered categories. *Biometrics*, 66,
 #> 17 F6      severe - mild      -1.73 0.343 -5.04 0.000505   0.00606    TRUE
 #> 18 F6      severe - moderate  -1.65 0.402 -4.12  0.00209   0.0125     TRUE
 #> # … 2 more columns: passed_ss <lgl>, reject_robust <lgl>
-#> # Attributes: method, groups, alpha, p_adjust, log_base, sensitivity
+#> # Attributes: method, term, alpha, p_adjust, log_base, sensitivity
     plot(res)
 
 
@@ -301,7 +301,7 @@ to gene expression data on ordered categories. *Biometrics*, 66,
 #> 15 F8      moderate - mild  0.0282  0.411  0.0687        1   1         FALSE
 #> 16 F8      severe - mild   -0.53    0.444 -1.19          1   1         FALSE
 #> # … 2 more columns: passed_ss <lgl>, reject_robust <lgl>
-#> # Attributes: method, groups, alpha, p_adjust, log_base, n_bootstraps, seed,
+#> # Attributes: method, term, alpha, p_adjust, log_base, n_bootstraps, seed,
 #> #   sensitivity
     ancombc_trend(fit, n_bootstraps = 1000)
 #> # A data.frame: 8 × 8
@@ -316,6 +316,6 @@ to gene expression data on ordered categories. *Biometrics*, 66,
 #> 6 F6      decreasing 1.73     0          0       TRUE     FALSE         FALSE
 #> 7 F7      increasing 0.232    0.789      0.902  FALSE      TRUE         FALSE
 #> 8 F8      decreasing 0.539    0.228      0.445  FALSE      TRUE         FALSE
-#> # Attributes: method, groups, alpha, p_adjust, n_bootstraps, seed,
-#> #   sensitivity, patterns, nodes, coef
+#> # Attributes: method, term, alpha, p_adjust, n_bootstraps, seed, sensitivity,
+#> #   patterns, nodes, coef
 ```

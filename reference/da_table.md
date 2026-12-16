@@ -63,6 +63,10 @@ and
 [`plot_rank()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
 draw it (see
 [da_plots](https://cmmr.github.io/mieco/reference/da_ttest_plots.md)).
+For [`da_lm()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md),
+it is the main table's (by `by`); the model means and pairs
+(`pairwise = TRUE`) are attributes of the result, tables of their own,
+which `da_table()` does not read.
 
 ## See also
 

@@ -250,15 +250,18 @@ which isn’t published. So the paper’s PD results can be repeated from
 the `PD` column, but not recomputed from the count table and tree.
 
 [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)
-fits the ANOVA. First with the authors’ own values:
+fits the ANOVA, with sequential F-tests (`by = 'terms'`, as the authors’
+`summary(aov())`; zoo is nested in species, so the default, an F-test of
+each term given the others, has no test of species). First with the
+authors’ own values:
 
 ``` r
 
 sr_fit  <- alpha_lm(setNames(sqrt(meta$SR), rownames(meta)),
-                    ~ Species + ZooNo, data = meta)
+                    ~ Species + ZooNo, data = meta, by = 'terms')
 pd_fit  <- alpha_lm(setNames(meta$PD, rownames(meta)),
-                    ~ Species + ZooNo, data = meta)
-pd_fit2 <- alpha_lm(faith_pd, ~ Species + ZooNo, data = meta)
+                    ~ Species + ZooNo, data = meta, by = 'terms')
+pd_fit2 <- alpha_lm(faith_pd, ~ Species + ZooNo, data = meta, by = 'terms')
 sr_fit
 #> # A data.frame: 3 × 8
 #> # Linear Model: sequential F-tests (type I)
@@ -981,51 +984,19 @@ It reproduces every F statistic, degrees of freedom and p-value of
 Tables S5 and S6 to the three decimals printed.
 
 mieco’s
-[`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)
-fits the same models: `reml = FALSE` fits them by maximum likelihood, as
-`lmer(REML = FALSE)`; `by = 'random'` gives `ranova()`’s likelihood
-ratio test of the random intercept; and `by = 'margin'` gives the
-F-tests [`step()`](https://rdrr.io/r/stats/step.html) uses, lmerTest’s
+[`backward_select()`](https://cmmr.github.io/mieco/reference/backward_select.md)
+repeats [`step()`](https://rdrr.io/r/stats/step.html): it tests the
+random intercept first, by the likelihood ratio test of `ranova()`
+(`alpha_lm(by = 'random')`), and removes it if p \> 0.1
+(`alpha_random`); then it drops the fixed term with the largest p-value,
+one at a time, while that p-value is above 0.05 (`alpha`), by the
+F-tests [`step()`](https://rdrr.io/r/stats/step.html) uses
+(`alpha_lm(by = 'margin')`): lmerTest’s
 [`drop1()`](https://rdrr.io/r/stats/add1.html) with Satterthwaite’s
-degrees of freedom while zoo is in the model and `drop1(test = 'F')`
-once the model is an ordinary linear model. So
-[`step()`](https://rdrr.io/r/stats/step.html) is a short loop:
-
-``` r
-
-lmm_step <- function (y, terms, random, data, alpha_random = 0.1, alpha_fixed = 0.05) {
-  y <- setNames(y, rownames(data))
-
-  # The random intercept: kept if ranova()'s p-value is at most 0.1.
-  rt <- alpha_lm(y, reformulate(c(terms, random)), data = data,
-                 by = 'random', reml = FALSE)
-  rt <- rt[rt$term != '<none>', ]
-  if (rt$p_value > alpha_random) random <- NULL
-
-  # Then the fixed term with the largest p-value, while it is above 0.05.
-  steps <- NULL
-  while (length(terms) > 0) {
-    tab   <- alpha_lm(y, reformulate(c(terms, random)), data = data,
-                      by = 'margin', reml = FALSE)
-    worst <- which.max(tab$p_value)
-    kept  <- tab$p_value[worst] <= alpha_fixed
-    rows  <- if (kept) seq_len(nrow(tab)) else worst
-    steps <- rbind(steps, data.frame(term = tab$term[rows], df = tab$df[rows],
-                                     den_df = tab$den_df[rows], F = tab$f[rows],
-                                     p = tab$p_value[rows], dropped = !kept))
-    if (kept) break
-    terms <- terms[terms != tab$term[worst]]
-  }
-  list(random = rt, zoo_kept = !is.null(random), fixed = steps, terms = terms)
-}
-```
-
-### The zoo random intercepts: likelihood ratio tests
-
-The first step of each selection, `ranova()` of the full model fitted by
-maximum likelihood: twice the difference in log-likelihood between the
-model with and without `(1 | ZooID)`, against a chi-square with one
-degree of freedom:
+degrees of freedom while zoo is in the model, and `drop1(test = 'F')`
+once the model is an ordinary linear model. `reml = FALSE`, its default,
+fits by maximum likelihood, as `lmer(REML = FALSE)`. Given a matrix, it
+selects each column separately: both African models in one call.
 
 ``` r
 
@@ -1036,15 +1007,105 @@ african_terms <- c(health, 'BCS', 'GI_6wks', 'LameStiff_6wks', 'Age.July.2012')
 asian_terms   <- c(health, 'BCS_new', 'GI_6wks', 'LameStiff_6wks',
                    'Age.July.2012', 'NSAID_Anti')
 
-af_sr <- lmm_step(african$SRlog, african_terms, '(1 | ZooID)', african)
-af_pd <- lmm_step(african$PD,    african_terms, '(1 | ZooID)', african)
-as_sr <- lmm_step(asian$SR,      asian_terms,   '(1 | ZooID)', asian)
-as_pd <- lmm_step(asian$PD,      asian_terms,   '(1 | ZooNo)', asian)
+af_y <- cbind(logSR = african$SRlog, PD = african$PD)
+rownames(af_y) <- rownames(african)
+af_sel <- backward_select(af_y, reformulate(c(african_terms, '(1 | ZooID)')), african)
+as_sr_sel <- backward_select(setNames(asian$SR, rownames(asian)),
+                             reformulate(c(asian_terms, '(1 | ZooID)')), asian)
+as_pd_sel <- backward_select(setNames(asian$PD, rownames(asian)),
+                             reformulate(c(asian_terms, '(1 | ZooNo)')), asian)
+af_sel
+#> Backward elimination of model terms: F-tests, dropped while p > 0.05
+#> Random term: likelihood ratio test (ML), removed while p > 0.1
+#> 
+#> logSR (61 samples)
+#>    step                term df       f den_df   lrt   p_value dropped
+#> 1     1         (1 | ZooID)  1                19.58 9.646e-06   FALSE
+#> 2     2            P4.ng.ml  1 0.02799   50.1          0.8678    TRUE
+#> 3     3       Age.July.2012  1  0.1881  47.18          0.6665    TRUE
+#> 4     4       free.t4.ng.dl  1  0.3369  60.98          0.5638    TRUE
+#> 5     5                 BCS  2  0.6859   41.8          0.5092    TRUE
+#> 6     6           FSH.ng.ml  1  0.4787  46.82          0.4924    TRUE
+#> 7     7           TSH.ng.ml  1  0.7383  51.35          0.3942    TRUE
+#> 8     8      LameStiff_6wks  1  0.6897   47.9          0.4104    TRUE
+#> 9     9 Fecal.Cort.day.ng.g  1  0.8783  48.13          0.3533    TRUE
+#> 10   10        tot.T4.ug.dl  1   1.034  54.54          0.3136    TRUE
+#> 11   11        tot.t3.ng.dl  1   1.742  60.72          0.1919    TRUE
+#> 12   12            LH.ng.ml  1   1.639  56.67          0.2057    TRUE
+#> 13   13           PRL.ng.ml  1   1.884  52.76          0.1756    TRUE
+#> 14   14             GI_6wks  1   4.336  54.81         0.04199   FALSE
+#> Final model: ~GI_6wks + (1 | ZooID)
+#> 
+#> PD (61 samples)
+#>    step                term df         f den_df   lrt   p_value dropped
+#> 1     1         (1 | ZooID)  1                  20.03 7.628e-06   FALSE
+#> 2     2       free.t4.ng.dl  1 0.0006686  55.08          0.9795    TRUE
+#> 3     3            LH.ng.ml  1  0.006517  60.86          0.9359    TRUE
+#> 4     4           TSH.ng.ml  1  0.004655  54.92          0.9459    TRUE
+#> 5     5        tot.T4.ug.dl  1   0.01256  54.63          0.9112    TRUE
+#> 6     6 Fecal.Cort.day.ng.g  1    0.0223  50.05          0.8819    TRUE
+#> 7     7            P4.ng.ml  1    0.1012  47.55          0.7518    TRUE
+#> 8     8      LameStiff_6wks  1    0.2381  49.42          0.6277    TRUE
+#> 9     9           PRL.ng.ml  1    0.6865  51.57          0.4112    TRUE
+#> 10   10        tot.t3.ng.dl  1    0.6702  60.22          0.4162    TRUE
+#> 11   11             GI_6wks  1      1.16  48.54          0.2869    TRUE
+#> 12   12                 BCS  2     1.233  42.48          0.3017    TRUE
+#> 13   13       Age.July.2012  1     2.252  46.76          0.1401    TRUE
+#> 14   14           FSH.ng.ml  1     3.213  52.21         0.07884    TRUE
+#> Final model: ~1 + (1 | ZooID)
+#> 
+#> The final models' p-values ignore the selection: they are not valid tests (see ?backward_select).
+attr(af_sel, 'final_formula')
+#> $logSR
+#> ~GI_6wks + (1 | ZooID)
+#> 
+#> $PD
+#> ~1 + (1 | ZooID)
+
+# Each selection's random and fixed parts, as step() tabulates them.
+step_parts <- function (res, metric = res$metric[[1]]) {
+  r   <- res[res$metric == metric, ]
+  rnd <- grepl('|', r$term, fixed = TRUE)
+  list(random   = r[rnd, ],
+       zoo_kept = !r$dropped[rnd],
+       fixed    = data.frame(term = r$term[!rnd], df = r$df[!rnd], den_df = r$den_df[!rnd],
+                             F = r$f[!rnd], p = r$p_value[!rnd], dropped = r$dropped[!rnd])) }
+af_sr <- step_parts(af_sel, 'logSR')
+af_pd <- step_parts(af_sel, 'PD')
+as_sr <- step_parts(as_sr_sel)
+as_pd <- step_parts(as_pd_sel)
+```
+
+Backward elimination is used here to reproduce the paper. Its final
+models’ p-values ignore the selection, so they are smaller than they
+should be (see
+[`?backward_select`](https://cmmr.github.io/mieco/reference/backward_select.md)):
+read the selected terms as the paper’s exploratory findings, not as
+tested hypotheses.
+
+### The zoo random intercepts: likelihood ratio tests
+
+The first step of each selection, `ranova()` of the full model fitted by
+maximum likelihood: twice the difference in log-likelihood between the
+model with and without `(1 | ZooID)`, against a chi-square with one
+degree of freedom. The log-likelihood of the model without zoo is in
+`alpha_lm(by = 'random')`’s table:
+
+``` r
+
+random_tab <- function (y, terms, random, data)
+  alpha_lm(setNames(y, rownames(data)), reformulate(c(terms, random)), data = data,
+           by = 'random', statistic = 'f', reml = FALSE)
+logLik0 <- c(
+  random_tab(african$SRlog, african_terms, '(1 | ZooID)', african)$log_lik[2],
+  random_tab(african$PD,    african_terms, '(1 | ZooID)', african)$log_lik[2],
+  random_tab(asian$SR,      asian_terms,   '(1 | ZooID)', asian)$log_lik[2],
+  random_tab(asian$PD,      asian_terms,   '(1 | ZooNo)', asian)$log_lik[2] )
 
 ranova_tab <- data.frame(
   row.names    = c('African log(SR)', 'African PD', 'Asian SR', 'Asian PD'),
   reference_logLik0 = c(10.88356375, -226.5875670, -222.4086040, -125.0299324),
-  mieco_logLik0     = sapply(list(af_sr, af_pd, as_sr, as_pd), function (s) s$random$log_lik),
+  mieco_logLik0     = logLik0,
   reference_LRT = c(19.58029809, 20.02896419, 0.4843723874, 0),
   mieco_LRT     = sapply(list(af_sr, af_pd, as_sr, as_pd), function (s) s$random$lrt),
   reference_p   = c(9.645878692e-06, 7.627800093e-06, 0.4864484515, 1),
@@ -1979,6 +2040,10 @@ stopifnot(
   all.equal(s5$mieco_den_df, s5$ref_den_df, tolerance = 1e-5),
   all.equal(s5$mieco_p, s5$ref_p, tolerance = 1e-5),
   all.equal(gi_tab$mieco, gi_tab$reference, tolerance = 1e-7),
+  # backward_select()'s final models are the ones fitted above
+  identical(sapply(attr(af_sel, 'final_formula'), function (f) paste(deparse(f), collapse = '')),
+            c(logSR = '~GI_6wks + (1 | ZooID)', PD = '~1 + (1 | ZooID)')),
+  all.equal(attr(af_sel, 'final')$logSR$estimate, gi_fit$estimate, tolerance = 1e-12),
   abs(gi$dof - 54.81) < 0.005, abs(gi$t + 2.082) < 0.0005, abs(gi$p_value - 0.042) < 0.0005,
   # mixed models: the Asian elephants' backward selection (linear models)
   all(s6$same_term),
@@ -1988,6 +2053,7 @@ stopifnot(
   all(abs(s6$mieco_F - s6$pub_F) <= 0.0005 + 1e-9),
   all(abs(s6$mieco_p - s6$pub_p) <= 0.0005 + 1e-9),
   all.equal(t3_tab$mieco, t3_tab$reference, tolerance = 1e-9),
+  identical(paste(deparse(attr(as_sr_sel, 'final_formula')[[1]]), collapse = ''), '~tot.t3.ng.dl'),
   # mixed models: the African elephants' REML check (not the paper's fit)
   all.equal(gi_reml_tab$mieco_REML, gi_reml_tab$reference_REML, tolerance = 1e-6),
   all(drop1_tab$max_difference_F < 1e-5), all(drop1_tab$max_difference_p < 1e-5),

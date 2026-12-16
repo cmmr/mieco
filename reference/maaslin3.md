@@ -226,7 +226,7 @@ intercept), in the order of `counts`:
   (adjusted p-value at most `alpha`, no flag).
 
 Values that can't be estimated are `NaN`. Attributes: `method`
-(`'maaslin3'`), `formula`, `groups` (the term of interest, or `NULL`),
+(`'maaslin3'`), `formula`, `term` (the term of interest, or `NULL`),
 `design` (the model matrix, standardized), `random` (with a random
 intercept: its grouping variable), `norm`, `transform`, `alpha`,
 `p_adjust`, `log_base` (of the abundance coefficients: `2` with
@@ -499,8 +499,8 @@ Statistical Software*, 82(13), 1-26.
 #> #   flag_prevalence <chr>, p_value <dbl>, p_adjusted <dbl>, reject <lgl>,
 #> #   reject_abundance <lgl>, reject_prevalence <lgl>
 #> # Use print(x, n = ...) to see more rows
-#> # Attributes: method, formula, groups, design, norm, transform, alpha,
-#> #   p_adjust, log_base, mean, prevalence, resid_sd, n_samples
+#> # Attributes: method, formula, term, design, norm, transform, alpha, p_adjust,
+#> #   log_base, mean, prevalence, resid_sd, n_samples
     plot(res)
 #> Plotting with plot_volcano(). Also available for this object: plot_ma(), plot_forest(), plot_rank().
 
@@ -558,6 +558,6 @@ Statistical Software*, 82(13), 1-26.
 #> #   flag_prevalence <chr>, p_value <dbl>, p_adjusted <dbl>, reject <lgl>,
 #> #   reject_abundance <lgl>, reject_prevalence <lgl>
 #> # Use print(x, n = ...) to see more rows
-#> # Attributes: method, formula, groups, design, random, norm, transform, alpha,
+#> # Attributes: method, formula, term, design, random, norm, transform, alpha,
 #> #   p_adjust, log_base, mean, prevalence, resid_sd, random_sd, n_samples
 ```

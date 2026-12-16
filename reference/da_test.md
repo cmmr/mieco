@@ -360,9 +360,9 @@ and scale uncertainties.
 #> 17 Staphylococcus    siteother    1.75    1.42       1.23  -16.3      19.8
 #> 18 Staphylococcus    depth        0.00267 0.00276    0.965  -0.0324    0.0377
 #> # … 3 more columns: p_value <dbl>, p_adjusted <dbl>, reject <lgl>
-#> # Attributes: method, formula, groups, by, norm, pseudocount, conf_level,
-#> #   alpha, p_adjust, log_base, design, dof, mean, resid_sd, log_lik, n_params,
-#> #   aic, bic, n_samples
+#> # Attributes: method, formula, term, by, norm, pseudocount, conf_level, alpha,
+#> #   p_adjust, log_base, design, dof, mean, resid_sd, log_lik, n_params, aic,
+#> #   bic, n_samples
 
     # Which features each method finds.
     x <- rbind(

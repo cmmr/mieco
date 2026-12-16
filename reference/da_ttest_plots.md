@@ -110,7 +110,12 @@ The F-tests of
 other than `"onedf"`) have no coefficient, direction or interval: they
 have the volcano and MA plots only, with the F statistic as the effect
 (it is never negative); its likelihood-ratio tests of the random effects
-(`by = "random"`), with the likelihood ratio.
+(`by = "random"`), with the likelihood ratio. The plots draw a
+[`da_lm()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md)
+result's main table; its model means and pairs (`pairwise = TRUE`,
+attributes `means` and `pairwise`) are not drawn
+([`pairwise_letters()`](https://cmmr.github.io/mieco/reference/pairwise_letters.md)
+summarizes the pairs per feature).
 
 Features whose values are `NaN` are left out. The subtitle names the
 comparison and counts the features rejected; the forest plot's caption
@@ -125,10 +130,11 @@ the `plot_*()` function, after `x`:
   [`da_lm()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md):
   which covariate's coefficients to plot, as named in the result's
   `covariate` column (such as `"statusmoderate"` or `"age"`). Defaults
-  to the first column of the term of interest (`groups`), or else to the
-  first covariate that isn't the intercept. For its F-tests (`by` other
-  than `"onedf"`), the term, as named in the `term` column; defaults to
-  the term of interest, or else to the first term. For a data frame from
+  to the first column of the term of interest (the `term` attribute), or
+  else to the first covariate that isn't the intercept. For its F-tests
+  (`by` other than `"onedf"`), the term, as named in the `term` column;
+  defaults to the term of interest, or else to the first term. For a
+  data frame from
   [`da_table()`](https://cmmr.github.io/mieco/reference/da_table.md)
   with more than one covariate: one of them (default: the first).
 

@@ -169,7 +169,7 @@ with a row per feature and comparison, in the order of `counts`:
   `p_adjusted`. For decisions from the p-values instead, use
   `p_adjusted <= alpha`.
 
-Attributes: `method` (`'fastancom'`), `formula`, `groups` (the term of
+Attributes: `method` (`'fastancom'`), `formula`, `term` (the term of
 interest), `design` (the model matrix), `alpha`, `detect_rate`,
 `ref_rate`, `p_adjust`, `pseudocount` (the value added; `0` for none),
 `log_base` (`2`), `dof` (\\n - p\\), `cutoff` (per comparison, the
@@ -385,7 +385,7 @@ abundance analysis. *Briefings in Bioinformatics*, 26, bbaf130.
 #> 10 f10     group        3.46 0.113      30.7    99 1.41e-37   3.52e-36   TRUE
 #> # … 90 more rows
 #> # Use print(x, n = ...) to see more rows
-#> # Attributes: method, formula, groups, design, alpha, detect_rate, ref_rate,
+#> # Attributes: method, formula, term, design, alpha, detect_rate, ref_rate,
 #> #   p_adjust, pseudocount, log_base, dof, cutoff, reference, coef, mean,
 #> #   n_samples
     plot(res)
@@ -416,7 +416,7 @@ abundance analysis. *Briefings in Bioinformatics*, 26, bbaf130.
 #> # … 390 more rows
 #> # … 1 more column: reject <lgl>
 #> # Use print(x, n = ...) to see more rows
-#> # Attributes: method, formula, groups, design, alpha, detect_rate, ref_rate,
+#> # Attributes: method, formula, term, design, alpha, detect_rate, ref_rate,
 #> #   p_adjust, pseudocount, log_base, dof, cutoff, reference, coef, mean,
 #> #   n_samples
 ```

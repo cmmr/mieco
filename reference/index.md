@@ -510,6 +510,8 @@ name, and alpha_test() any test of alpha diversity.
   [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)
   [`alpha_cor()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)
   : Tests of Alpha Diversity
+- [`backward_select()`](https://cmmr.github.io/mieco/reference/backward_select.md)
+  : Backward Elimination of Model Terms
 - [`list_alpha_tests()`](https://cmmr.github.io/mieco/reference/alpha_tests.md)
   [`match_alpha_test()`](https://cmmr.github.io/mieco/reference/alpha_tests.md)
   : Find and Browse Alpha Diversity Tests

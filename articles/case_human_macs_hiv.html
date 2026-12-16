@@ -353,7 +353,7 @@ antibiotics.</p>
 <span><span class="co">#&gt;  8 Shannon  groupG3      -0.0204 0.0398 -0.513   211  -0.0988   0.058     0.608</span></span>
 <span><span class="co">#&gt;  9 Shannon  groupG4      -0.0298 0.0499 -0.598   211  -0.128    0.0685    0.551</span></span>
 <span><span class="co">#&gt; 10 Shannon  abx_useyes    0.0217 0.0313  0.693   211  -0.04     0.0834    0.489</span></span>
-<span><span class="co">#&gt; # Attributes: method, n_samples, formula, groups, by, conf_level, r_squared,</span></span>
+<span><span class="co">#&gt; # Attributes: method, n_samples, formula, term, by, conf_level, r_squared,</span></span>
 <span><span class="co">#&gt; #   adj_r_squared, log_lik, n_params, aic, bic, values</span></span></code></pre></div>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mfrow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
@@ -1291,8 +1291,8 @@ agree as well as that allows.</p>
 <span><span class="co">#&gt; 10  Genus:Odoribacter          decreasing 0.814   0.009      0.575  FALSE</span></span>
 <span><span class="co">#&gt; 32  Order:YS2                  increasing 0.915   0.014      0.661  FALSE</span></span>
 <span><span class="co">#&gt; # … 2 more columns: passed_ss &lt;lgl&gt;, reject_robust &lt;lgl&gt;</span></span>
-<span><span class="co">#&gt; # Attributes: method, groups, alpha, p_adjust, n_bootstraps, seed,</span></span>
-<span><span class="co">#&gt; #   sensitivity, patterns, nodes, coef</span></span></code></pre></div>
+<span><span class="co">#&gt; # Attributes: method, term, alpha, p_adjust, n_bootstraps, seed, sensitivity,</span></span>
+<span><span class="co">#&gt; #   patterns, nodes, coef</span></span></code></pre></div>
 <p>The paper reports the genus- and species-level taxa with an
 unadjusted p-value below 0.05 (20 of them), and highlights the three
 that remain significant after Benjamini-Yekutieli adjustment (<em>B.

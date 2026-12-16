@@ -129,8 +129,8 @@ don't differ, as <code>multcompView::multcompLetters()</code> does. Default:
     <p>A data frame (a mieco result of kind <code>pairwise_letters</code>) with one
 row per group of each test, in the groups' own order:</p><ul><li><p>the columns that tell the tests apart, if there are several:
 <code>test</code> (the names of a list), <code>metric</code> (for tests of several alpha
-diversity metrics), the variables <code>at</code> sets (<code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>) and
-<code>feature</code> (<code><a href="ancombc_global.html">ancombc_pairwise()</a></code>);</p></li>
+diversity metrics), the variables <code>at</code> sets (<code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>,
+<code><a href="da_wilcoxon.html">da_lm()</a></code>) and <code>feature</code> (<code><a href="ancombc_global.html">ancombc_pairwise()</a></code>, <code><a href="da_wilcoxon.html">da_lm()</a></code>);</p></li>
 <li><p><code>group</code>: the group;</p></li>
 <li><p><code>letters</code>: its letters.</p></li>
 </ul><p>Attributes: <code>alpha</code>, <code>column</code> (the column that decided; <code>NA</code> for
@@ -191,9 +191,10 @@ leave <code>multcomp::cld()</code> (a generic that <code>emmeans</code> users ca
 <code><a href="alpha_wilcoxon.html">alpha_kruskal()</a></code> and <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code> with <code>pairwise = TRUE</code> (also with
 <code>at</code> and <code>trend</code>); the same through <code><a href="alpha_test.html">alpha_test()</a></code>;
 <code><a href="permanova.html">permanova()</a></code>, <code><a href="anosim.html">anosim()</a></code>, <code><a href="mrpp.html">mrpp()</a></code> and <code><a href="permdisp.html">permdisp()</a></code> with
-<code>pairwise = TRUE</code>; and <code><a href="ancombc_global.html">ancombc_pairwise()</a></code>. Each metric (and each
-value of <code>at</code>, and each feature) is a test of its own, with letters of
-its own.</p></li>
+<code>pairwise = TRUE</code>; <code><a href="ancombc_global.html">ancombc_pairwise()</a></code>; and <code><a href="da_wilcoxon.html">da_lm()</a></code> with
+<code>pairwise = TRUE</code> (its <code>p_adjusted</code>, over the features for each pair,
+decides by default). Each metric (and each value of <code>at</code>, and each
+feature) is a test of its own, with letters of its own.</p></li>
 <li><p><strong>A named list</strong> of such results, as from running a test in each site
 or stratum: letters for each, told apart by a <code>test</code> column.</p></li>
 <li><p><strong>A data frame</strong> with columns <code>group1</code>, <code>group2</code> and the p-values (see

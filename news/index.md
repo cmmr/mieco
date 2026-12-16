@@ -3351,6 +3351,99 @@
   [`dirmult_lm()`](https://cmmr.github.io/mieco/reference/dirmult_lm.md).
 
 - New
+  [`backward_select()`](https://cmmr.github.io/mieco/reference/backward_select.md):
+  backward elimination of the terms of
+  [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)’s
+  linear and linear mixed models, as `lmerTest::step()`. The random term
+  is tested first by its likelihood ratio (`alpha_lm(by = 'random')`)
+  and removed while p \> `alpha_random` (0.1; random slopes are reduced
+  to the random intercept first), the model continuing as a linear model
+  without it; then the fixed term with the largest p-value is dropped
+  while it is above `alpha` (0.05), never a term inside an interaction
+  that stays, by F-tests (`statistic = 'f'`, lmerTest’s
+  [`drop1()`](https://rdrr.io/r/stats/add1.html)), likelihood ratios
+  (`'lrt'`) or Wald chi-squares (`'wald'`), or by AIC or BIC
+  (`criterion`, as
+  [`stats::step()`](https://rdrr.io/r/stats/step.html)); `keep` names
+  terms never dropped. Each column of `x` gets a selection of its own.
+  The result is the table of the tests made, in order, with the final
+  formula and the final model’s `alpha_lm(by = 'onedf')` fit. The help
+  page states why the final model’s p-values and estimates are
+  optimistic. Fixtures from lmerTest, lme4, car and
+  [`stats::step()`](https://rdrr.io/r/stats/step.html); the elephant
+  case study uses it in place of its own loop.
+
+- **Breaking:**
+  [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)
+  (and `alpha_test(test = 'lm')`) defaults to `by = 'margin'` for every
+  model: an F-test of each term that can be dropped, the others kept, as
+  [`drop1()`](https://rdrr.io/r/stats/add1.html) (for terms in no
+  interaction, `car::Anova()`’s type II and III tests). Until now the
+  default was `'terms'` (sequential, type I, as
+  [`anova()`](https://rdrr.io/r/stats/anova.html)) for linear models and
+  `'margin'` for mixed models, so adding `(1 | subject)` changed which
+  hypotheses were tested. A linear model’s default table has no
+  `"Residuals"` rows, and a term inside an interaction (`group` in
+  `group * day`) no row of its own (`by = 'joint'` tests it with its
+  interactions). `by = 'terms'` gives the old tables.
+
+- [`da_lm()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md)
+  gains
+  [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)‘s
+  model means and pairs: `pairwise = TRUE` compares every pair of the
+  term of interest’s levels, feature by feature, in each feature’s
+  fitted model (emmeans’
+  [`pairs()`](https://rdrr.io/r/graphics/pairs.html)), `at` says where
+  (`at = c(7, 28)`, or `at = list(day = 7, diet = 'high')`), `trend`
+  compares slopes along a numeric variable (`emtrends()`), and `mu` and
+  `alternative` test against another value, one- or two-sided (also the
+  coefficients, by `'onedf'`). The `pairwise` and `means` attributes are
+  [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)’s
+  tables of the transformed values, by feature, with p-values adjusted
+  by `p_adjust` (default BH) over the features for each pair or mean,
+  and `reject`. Linear and mixed models (random slopes too);
+  `statistic = 'wald'` gives z-tests, `'lrt'` none. The main table is
+  unchanged.
+  [`pairwise_letters()`](https://cmmr.github.io/mieco/reference/pairwise_letters.md)
+  reads the pairs (letters per feature);
+  [`da_table()`](https://cmmr.github.io/mieco/reference/da_table.md) and
+  the plots read the main table only.
+
+- **Breaking:** model-based results keep their term of interest in the
+  attribute `term`, as the argument that sets it, not `groups`:
+  [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md),
+  [`da_lm()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md),
+  [`ancombc()`](https://cmmr.github.io/mieco/reference/ancombc.md),
+  [`ancombc2()`](https://cmmr.github.io/mieco/reference/ancombc.md),
+  [`ancombc_global()`](https://cmmr.github.io/mieco/reference/ancombc_global.md),
+  [`ancombc_pairwise()`](https://cmmr.github.io/mieco/reference/ancombc_global.md),
+  [`ancombc_dunnett()`](https://cmmr.github.io/mieco/reference/ancombc_global.md),
+  [`ancombc_trend()`](https://cmmr.github.io/mieco/reference/ancombc_global.md),
+  [`linda()`](https://cmmr.github.io/mieco/reference/linda.md),
+  [`maaslin2()`](https://cmmr.github.io/mieco/reference/maaslin2.md),
+  [`maaslin3()`](https://cmmr.github.io/mieco/reference/maaslin3.md),
+  [`fastancom()`](https://cmmr.github.io/mieco/reference/fastancom.md),
+  [`dirmult_lm()`](https://cmmr.github.io/mieco/reference/dirmult_lm.md),
+  [`deseq2()`](https://cmmr.github.io/mieco/reference/deseq2.md),
+  [`deseq2_lrt()`](https://cmmr.github.io/mieco/reference/deseq2.md),
+  [`limma()`](https://cmmr.github.io/mieco/reference/limma_voom.md),
+  [`limma_voom()`](https://cmmr.github.io/mieco/reference/limma_voom.md),
+  [`edger()`](https://cmmr.github.io/mieco/reference/edger.md),
+  [`edger_lrt()`](https://cmmr.github.io/mieco/reference/edger_lrt.md)
+  and
+  [`metagenomeseq_zig()`](https://cmmr.github.io/mieco/reference/metagenomeseq.md).
+  With the `groups =` shorthand (the model `~ groups`), `term` is that
+  variable’s name (`"group"` for values given as a vector); with
+  `formula` and no `term`, `NULL`. The attribute `groups` now only ever
+  holds a grouping of the samples or its levels
+  ([`ancom()`](https://cmmr.github.io/mieco/reference/ancom.md),
+  [`lefse()`](https://cmmr.github.io/mieco/reference/lefse.md),
+  [`indicator_species()`](https://cmmr.github.io/mieco/reference/indicator_species.md),
+  [`edger_exact()`](https://cmmr.github.io/mieco/reference/edger_lrt.md),
+  the discriminant ordinations). The ANCOM-BC post-hoc tests’ `groups`
+  defaults to `attr(fit, 'term')`.
+
+- New
   [`plot_tree()`](https://cmmr.github.io/mieco/reference/plot_tree.md)
   draws a rooted tree as a circular tree (the default), phylogram,
   cladogram, slanted tree, dendrogram, radial tree, or unrooted

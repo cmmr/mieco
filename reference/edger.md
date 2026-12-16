@@ -165,22 +165,22 @@ intercept; or one row per feature for a `contrast`):
 
 - `p_value`, `p_adjusted`, `reject` (`p_adjusted <= alpha`).
 
-Attributes: `method`, `formula`, `groups`, `contrast`, `design`, `norm`,
-`filtered` (per feature), `lib_size` (the effective library sizes) and
-`norm_factors`; `dispersion` (the negative binomial dispersion
-\\\phi\\), `average_ql` (edgeR's `average.ql.dispersion` \\a\\); per
-feature `s2` and `s2_post` (the raw and moderated quasi-dispersions),
-`df_residual` (the adjusted residual degrees of freedom) and `mean` (the
-average log CPM that the prior trend uses); `df_prior` (one value, or
-one per feature with `robust`) and `s2_prior` (one value, or one per
-feature with `abundance_trend`); `df_outlier` (with `robust`: the prior
-degrees of freedom of an extreme outlier, `NaN` when there are none);
-`f_test`, a data frame of the F-test of all the columns of the term of
-interest at once (`groups`, else the first term; edgeR's
-`glmQLFTest(coef = )` of several coefficients), with columns `feature`,
-`f`, `df1`, `df2`, `p_value`, `p_adjusted`, `reject` (`NULL` with a
-`contrast`); `abundance_trend`, `robust`, `alpha`, `p_adjust` and
-`log_base` (2).
+Attributes: `method`, `formula`, `term` (the term of interest, or
+`NULL`), `contrast`, `design`, `norm`, `filtered` (per feature),
+`lib_size` (the effective library sizes) and `norm_factors`;
+`dispersion` (the negative binomial dispersion \\\phi\\), `average_ql`
+(edgeR's `average.ql.dispersion` \\a\\); per feature `s2` and `s2_post`
+(the raw and moderated quasi-dispersions), `df_residual` (the adjusted
+residual degrees of freedom) and `mean` (the average log CPM that the
+prior trend uses); `df_prior` (one value, or one per feature with
+`robust`) and `s2_prior` (one value, or one per feature with
+`abundance_trend`); `df_outlier` (with `robust`: the prior degrees of
+freedom of an extreme outlier, `NaN` when there are none); `f_test`, a
+data frame of the F-test of all the columns of the term of interest at
+once (`term`, else the first term; edgeR's `glmQLFTest(coef = )` of
+several coefficients), with columns `feature`, `f`, `df1`, `df2`,
+`p_value`, `p_adjusted`, `reject` (`NULL` with a `contrast`);
+`abundance_trend`, `robust`, `alpha`, `p_adjust` and `log_base` (2).
 
 ## Details
 
@@ -412,7 +412,7 @@ abundance analysis. *Briefings in Bioinformatics*, 26, bbaf130.
 #> # … 70 more rows
 #> # … 1 more column: reject <lgl>
 #> # Use print(x, n = ...) to see more rows
-#> # Attributes: method, formula, groups, design, norm, filtered, lib_size,
+#> # Attributes: method, formula, term, design, norm, filtered, lib_size,
 #> #   norm_factors, dispersion, average_ql, df_prior, s2_prior, s2, s2_post,
 #> #   df_residual, mean, abundance_trend, robust, alpha, p_adjust, log_base,
 #> #   n_samples

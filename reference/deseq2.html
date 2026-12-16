@@ -275,7 +275,7 @@ for the features below the independent filter's threshold.</p></li>
 <li><p><code>reject</code>: <code>p_adjusted &lt; alpha</code> (<code>FALSE</code> where <code>NA</code>).</p></li>
 <li><p>With <code>shrink = 'apeglm'</code>: <code>log2_fc_shrunk</code> and <code>lfc_se_shrunk</code>, the
 posterior mode and standard deviation (log2).</p></li>
-</ul><p>Attributes: <code>method</code> (<code>'deseq2'</code>), <code>formula</code>, <code>groups</code> (the term of
+</ul><p>Attributes: <code>method</code> (<code>'deseq2'</code>), <code>formula</code>, <code>term</code> (the term of
 interest, or <code>NULL</code>), <code>contrast</code>, <code>design</code> (the model matrix), <code>norm</code>,
 <code>size_factors</code> (named by sample), <code>fit_type</code> (the trend used: it may
 have fallen back to <code>'mean'</code>), <code>trend</code> (its coefficients <code>c(a0, a1)</code>,
@@ -484,7 +484,7 @@ given as such keeps its orientation (<code>margin</code>).</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 10 10      trtctrl        9.31 -0.212   0.561  -0.378    0.705      0.887  FALSE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # … 50 more rows</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Use print(x, n = ...) to see more rows</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, formula, groups, design, norm, size_factors, fit_type,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, formula, term, design, norm, size_factors, fit_type,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   trend, prior_var, test, alpha, p_adjust, filter_threshold, log_base,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   dispersion, disp_gene, disp_trend, disp_map, disp_outlier, cooks_outlier,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   refitted, converged, mean, n_samples</span>

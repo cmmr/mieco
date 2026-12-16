@@ -202,7 +202,7 @@ intercept), in the order of `counts`:
   or `'Aliased: a combination of other design columns'`.
 
 Values that can't be estimated are `NaN`. Attributes: `method`
-(`'maaslin2'`), `formula`, `groups` (the term of interest, or `NULL`),
+(`'maaslin2'`), `formula`, `term` (the term of interest, or `NULL`),
 `design` (the model matrix, standardized), `random` (with a random
 intercept: its grouping variable), `norm`, `transform`,
 `analysis_method`, `alpha`, `p_adjust`, `filters` (the values of
@@ -440,9 +440,8 @@ Statistical Software*, 82(13), 1-26.
 #> # … 50 more rows
 #> # … 2 more columns: reject <lgl>, flag <chr>
 #> # Use print(x, n = ...) to see more rows
-#> # Attributes: method, formula, groups, design, norm, transform,
-#> #   analysis_method, alpha, p_adjust, filters, log_base, mean, prevalence,
-#> #   resid_sd, n_samples
+#> # Attributes: method, formula, term, design, norm, transform, analysis_method,
+#> #   alpha, p_adjust, filters, log_base, mean, prevalence, resid_sd, n_samples
     plot(res)
 #> Plotting with plot_volcano(). Also available for this object: plot_ma(), plot_forest(), plot_rank().
 
@@ -494,7 +493,7 @@ Statistical Software*, 82(13), 1-26.
 #> # … 50 more rows
 #> # … 2 more columns: reject <lgl>, flag <chr>
 #> # Use print(x, n = ...) to see more rows
-#> # Attributes: method, formula, groups, design, random, norm, transform,
+#> # Attributes: method, formula, term, design, random, norm, transform,
 #> #   analysis_method, alpha, p_adjust, filters, log_base, mean, prevalence,
 #> #   resid_sd, random_sd, n_samples
 ```

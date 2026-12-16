@@ -220,21 +220,22 @@ intercept; or one row per feature for a `contrast`):
 
 - `p_value`, `p_adjusted`, `reject` (`p_adjusted <= alpha`).
 
-Attributes: `method`, `formula`, `groups`, `contrast`, `design`, `norm`;
-`df_prior` and `s2_prior` (limma's `df.prior` and `s2.prior`: one prior
-variance, or one per feature with `trend = TRUE`); per feature `s2_post`
-(the moderated variances), `df_residual` and `mean` (= `ave_expr`);
-`f_test`, a data frame of the moderated F-test of all the columns of the
-term of interest at once (`groups`, else the first term; limma's
-`topTable(coef = )` F, with columns `feature`, `f`, `df1`, `df2`
-(\\d_0 + d_g\\, which unlike `df_total` limma doesn't cap), `p_value`,
-`p_adjusted`, `reject`; `NULL` with a `contrast`); `conf_level`,
-`alpha`, `p_adjust` and `log_base` (2 for `limma_voom()`; for `limma()`,
-`exp(1)` with a log norm, else `NA`). `limma_voom()` adds `filtered`
-(per feature), `lib_size` (the effective library sizes) and
-`norm_factors`, `span`, and voom's mean-variance points and curve,
-`voom_xy` and `voom_line` (data frames of `x`, `y`; limma's `voom.xy`,
-`voom.line`). `limma()` adds `pseudocount` and `trend`.
+Attributes: `method`, `formula`, `term` (the term of interest, or
+`NULL`), `contrast`, `design`, `norm`; `df_prior` and `s2_prior`
+(limma's `df.prior` and `s2.prior`: one prior variance, or one per
+feature with `trend = TRUE`); per feature `s2_post` (the moderated
+variances), `df_residual` and `mean` (= `ave_expr`); `f_test`, a data
+frame of the moderated F-test of all the columns of the term of interest
+at once (`term`, else the first term; limma's `topTable(coef = )` F,
+with columns `feature`, `f`, `df1`, `df2` (\\d_0 + d_g\\, which unlike
+`df_total` limma doesn't cap), `p_value`, `p_adjusted`, `reject`; `NULL`
+with a `contrast`); `conf_level`, `alpha`, `p_adjust` and `log_base` (2
+for `limma_voom()`; for `limma()`, `exp(1)` with a log norm, else `NA`).
+`limma_voom()` adds `filtered` (per feature), `lib_size` (the effective
+library sizes) and `norm_factors`, `span`, and voom's mean-variance
+points and curve, `voom_xy` and `voom_line` (data frames of `x`, `y`;
+limma's `voom.xy`, `voom.line`). `limma()` adds `pseudocount` and
+`trend`.
 
 ## Details
 
@@ -502,7 +503,7 @@ in human microbiome studies. *Genome Biology*, 25, 247.
 #> # … 70 more rows
 #> # … 3 more columns: p_value <dbl>, p_adjusted <dbl>, reject <lgl>
 #> # Use print(x, n = ...) to see more rows
-#> # Attributes: method, formula, groups, design, norm, filtered, lib_size,
+#> # Attributes: method, formula, term, design, norm, filtered, lib_size,
 #> #   norm_factors, span, voom_xy, voom_line, df_prior, s2_prior, s2_post,
 #> #   df_residual, mean, f_test, conf_level, alpha, p_adjust, log_base,
 #> #   n_samples
@@ -532,7 +533,7 @@ in human microbiome studies. *Genome Biology*, 25, 247.
 #> # … 70 more rows
 #> # … 3 more columns: p_value <dbl>, p_adjusted <dbl>, reject <lgl>
 #> # Use print(x, n = ...) to see more rows
-#> # Attributes: method, formula, groups, design, norm, pseudocount, trend,
+#> # Attributes: method, formula, term, design, norm, pseudocount, trend,
 #> #   df_prior, s2_prior, s2_post, df_residual, mean, f_test, conf_level, alpha,
 #> #   p_adjust, log_base, n_samples
 ```

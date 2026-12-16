@@ -66,7 +66,7 @@ alpha_lm(
   data = NULL,
   groups = NULL,
   term = NULL,
-  by = "terms",
+  by = "margin",
   pairwise = FALSE,
   at = NULL,
   trend = NULL,
@@ -236,24 +236,28 @@ alpha_cor(
 
   `alpha_lm()`: what to test, as
   [`permanova()`](https://cmmr.github.io/mieco/reference/permanova.md)'s
-  `by`: `'terms'` (the default) for sequential F-tests of each term, in
+  `by`: `'margin'` (the default, for every model) for an F-test of each
+  term that can be dropped from the model, the others kept
+  ([`stats::drop1()`](https://rdrr.io/r/stats/add1.html); for terms in
+  no interaction, `car::Anova()`'s type II and III tests): a term inside
+  an interaction, such as `group` in `group * day`, has no row of its
+  own (use `'joint'`); `'terms'` for sequential F-tests of each term, in
   the order of `formula` (type I,
-  [`stats::anova()`](https://rdrr.io/r/stats/anova.html)); `'margin'`
-  for an F-test of each term that can be dropped from the model
-  ([`stats::drop1()`](https://rdrr.io/r/stats/add1.html), type III for
-  terms not in an interaction); `'joint'` for one F-test of the term of
-  interest (`term`, else the first term) together with every term that
-  contains it, such as `group` with `group:splines::ns(day, 3)`: does
-  `term` make any difference at all? (see "Curves over time" below);
-  `'overall'` for one F-test of the whole model; `'onedf'` for a t-test
-  of each coefficient
+  [`stats::anova()`](https://rdrr.io/r/stats/anova.html), with a
+  `"Residuals"` row); `'joint'` for one F-test of the term of interest
+  (`term`, else the first term) together with every term that contains
+  it, such as `group` with `group:splines::ns(day, 3)`: does `term` make
+  any difference at all? (see "Curves over time" below); `'overall'` for
+  one F-test of the whole model; `'onedf'` for a t-test of each
+  coefficient
   ([`stats::summary.lm()`](https://rdrr.io/r/stats/summary.lm.html)).
-  Mixed models take `'margin'` (their default), `'joint'` or `'onedf'`,
-  and `'random'` for likelihood-ratio tests of the random effects, as
-  lmerTest's `ranova()` (see "Maximum likelihood, the likelihood and
-  tests of the random effects" below). With `statistic = 'lrt'`, mixed
-  models also take `'terms'` and `'overall'`; with `'wald'`,
-  `'overall'`.
+  Mixed models take `'margin'`, `'joint'` or `'onedf'`, and `'random'`
+  for likelihood-ratio tests of the random effects, as lmerTest's
+  `ranova()` (see "Maximum likelihood, the likelihood and tests of the
+  random effects" below). With `statistic = 'lrt'`, mixed models also
+  take `'terms'` and `'overall'`; with `'wald'`, `'overall'`. (Until
+  2026-12-16 the default was `'terms'` for linear models and `'margin'`
+  for mixed ones; give `by = 'terms'` for the old tables.)
 
 - at:
 
@@ -429,8 +433,9 @@ and as they apply, `contrast` (the two groups compared, when not
 pairwise), `conf_level`, `var_equal`, `paired` (`TRUE` with `subjects`),
 `strata_method` (with `strata`), `p_adjust` and `posthoc` (with
 `pairwise = TRUE`), `pairwise` (the pairs' table, `alpha_kruskal()` and
-`alpha_lm()`), and for `alpha_lm()`: `formula`, `groups` (the term of
-interest, or `NULL`), `by`, `statistic` (when not `'f'`, nor
+`alpha_lm()`), and for `alpha_lm()`: `formula`, `term` (the term of
+interest: the `term` argument, or the variable of `groups`; `NULL` with
+`formula` and no `term`), `by`, `statistic` (when not `'f'`, nor
 `by = 'random'`), `mu` and `alternative` (when not `0` and
 `'two.sided'`), `trend`, `means`, and per metric (named by metric)
 `r_squared` and `adj_r_squared` (linear models) or `random` (the
@@ -758,9 +763,9 @@ trace the curve.
     group-by-spline coefficient together, in one F-test with one
     p-value. It is the question to ask first.
 
-  - *Do they differ in shape?* `by = 'margin'` tests the interaction
-    `group:splines::ns(day, 3)` alone: whether the curves differ beyond
-    one being shifted from the other.
+  - *Do they differ in shape?* `by = 'margin'`, the default, tests the
+    interaction `group:splines::ns(day, 3)` alone: whether the curves
+    differ beyond one being shifted from the other.
 
   In simulated studies where both groups shared one curve (each subject
   sampled on 6 days, a random intercept per subject), `by = 'joint'`
@@ -1099,6 +1104,33 @@ for the same tests of each feature of a count table.
 #> Plotting with plot_box(). Also available for this object: plot_forest().
 
 
+    # A linear model: an F-test of each term given the others (as
+    # drop1(), the default), or sequential F-tests (as anova()).
+    alpha_lm(adiv, ~ diet + age, meta)
+#> # A data.frame: 4 × 8
+#> # Linear Model: F-tests of each term (marginal)
+#>   metric   term     df     sum_sq    mean_sq       f den_df  p_value
+#>   <chr>    <chr> <int>      <dbl>      <dbl>   <dbl>  <dbl>    <dbl>
+#> 1 shannon  diet      2   0.514      0.257    194         20 7.93e-14
+#> 2 shannon  age       1   0.000169   0.000169   0.127     20    0.725
+#> 3 observed diet      2 321        161        252         20 6.44e-15
+#> 4 observed age       1   3.9        3.9        6.12      20   0.0224
+#> # Attributes: method, n_samples, formula, by, conf_level, r_squared,
+#> #   adj_r_squared, log_lik, n_params, aic, bic, values
+    alpha_lm(adiv, ~ diet + age, meta, by = 'terms')
+#> # A data.frame: 6 × 8
+#> # Linear Model: sequential F-tests (type I)
+#>   metric   term         df     sum_sq    mean_sq       f den_df  p_value
+#>   <chr>    <chr>     <int>      <dbl>      <dbl>   <dbl>  <dbl>    <dbl>
+#> 1 shannon  diet          2   0.514      0.257    194         20 7.93e-14
+#> 2 shannon  age           1   0.000169   0.000169   0.127     20    0.725
+#> 3 shannon  Residuals    20   0.0265     0.00132  NaN        NaN      NaN
+#> 4 observed diet          2 321        161        252         20 6.44e-15
+#> 5 observed age           1   3.9        3.9        6.12      20   0.0224
+#> 6 observed Residuals    20  12.7        0.636    NaN        NaN      NaN
+#> # Attributes: method, n_samples, formula, by, conf_level, r_squared,
+#> #   adj_r_squared, log_lik, n_params, aic, bic, values
+
     # Repeated measures of each subject: a random intercept.
     alpha_lm(adiv, ~ diet + age + (1 | subject), meta, term = 'diet', pairwise = TRUE)
 #> # A data.frame: 4 × 8
@@ -1109,7 +1141,7 @@ for the same tests of each feature of a count table.
 #> 2 shannon  age       1   0.000169   0.000169   0.127     20    0.725
 #> 3 observed diet      2 321        161        252         20 6.44e-15
 #> 4 observed age       1   3.9        3.9        6.12      20   0.0224
-#> # Attributes: method, n_samples, formula, groups, by, conf_level, p_adjust,
+#> # Attributes: method, n_samples, formula, term, by, conf_level, p_adjust,
 #> #   means, pairwise, random, random_sd, resid_sd, reml, log_lik, n_params,
 #> #   aic, bic, values
 #> 
@@ -1227,7 +1259,7 @@ for the same tests of each feature of a count table.
 #>   <chr>   <chr>                             <int>  <dbl>   <dbl> <dbl>  <dbl>
 #> 1 shannon group + group:splines::ns(day, 3)     4   3.48   0.869  11.9   19.3
 #> # … 1 more column: p_value <dbl>
-#> # Attributes: method, n_samples, formula, groups, by, conf_level, random,
+#> # Attributes: method, n_samples, formula, term, by, conf_level, random,
 #> #   random_sd, resid_sd, reml, log_lik, n_params, aic, bic, values
     alpha_lm(shannon, curves, long)
 #> # A data.frame: 1 × 8
@@ -1270,7 +1302,7 @@ for the same tests of each feature of a count table.
 #>   <chr>   <chr>                             <int>  <dbl>   <dbl> <dbl>  <dbl>
 #> 1 shannon group + group:splines::ns(day, 3)     4   3.04    0.76  10.5   17.2
 #> # … 1 more column: p_value <dbl>
-#> # Attributes: method, n_samples, formula, groups, by, conf_level, random,
+#> # Attributes: method, n_samples, formula, term, by, conf_level, random,
 #> #   random_effects, resid_sd, reml, log_lik, n_params, aic, bic, values
     attr(res, 'random_effects')
 #>    metric        var1 var2       sd_cor singular

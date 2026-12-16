@@ -250,7 +250,8 @@ degrees of freedom (limma's <code>eBayes()</code>).</p></li>
 <li><p><code>p_value</code>, <code>p_adjusted</code>, <code>reject</code>.</p></li>
 <li><p><code>n_effective</code>: the feature's effective samples, \(\sum_j (1 -
     z_{ij})\) (<code>calculateEffectiveSamples()</code>).</p></li>
-</ul><p>Attributes: <code>method</code>, <code>formula</code>, <code>groups</code>, <code>design</code> (with the scaling
+</ul><p>Attributes: <code>method</code>, <code>formula</code>, <code>term</code> (the term of interest, or
+<code>NULL</code>), <code>design</code> (with the scaling
 column), <code>norm_factors</code> (CSS's, <code>NULL</code> without <code>css_offset</code>),
 <code>lib_size</code>, <code>zero_coef</code> (the zero model's coefficients), <code>n_iters</code>
 (the EM iterations run), <code>converged</code> (per feature: <code>FALSE</code> when it was
@@ -457,7 +458,7 @@ given as such keeps its orientation (<code>margin</code>).</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # … 50 more rows</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # … 1 more column: n_effective &lt;dbl&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Use print(x, n = ...) to see more rows</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, formula, groups, design, norm_factors, lib_size,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, formula, term, design, norm_factors, lib_size,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   zero_coef, n_iters, converged, df_prior, s2_prior, s2_post, df_residual,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   mean, alpha, p_adjust, log_base, n_samples</span>
 <span class="r-in"><span></span></span>

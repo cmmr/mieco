@@ -229,7 +229,7 @@ the order of `counts`:
 - With `shrink = 'apeglm'`: `log2_fc_shrunk` and `lfc_se_shrunk`, the
   posterior mode and standard deviation (log2).
 
-Attributes: `method` (`'deseq2'`), `formula`, `groups` (the term of
+Attributes: `method` (`'deseq2'`), `formula`, `term` (the term of
 interest, or `NULL`), `contrast`, `design` (the model matrix), `norm`,
 `size_factors` (named by sample), `fit_type` (the trend used: it may
 have fallen back to `'mean'`), `trend` (its coefficients `c(a0, a1)`, or
@@ -520,7 +520,7 @@ abundance analysis. *Briefings in Bioinformatics*, 26, bbaf130.
 #> 10 10      trtctrl        9.31 -0.212   0.561  -0.378    0.705      0.887  FALSE
 #> # … 50 more rows
 #> # Use print(x, n = ...) to see more rows
-#> # Attributes: method, formula, groups, design, norm, size_factors, fit_type,
+#> # Attributes: method, formula, term, design, norm, size_factors, fit_type,
 #> #   trend, prior_var, test, alpha, p_adjust, filter_threshold, log_base,
 #> #   dispersion, disp_gene, disp_trend, disp_map, disp_outlier, cooks_outlier,
 #> #   refitted, converged, mean, n_samples

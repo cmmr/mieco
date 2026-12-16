@@ -209,8 +209,9 @@ contrast; <code>edger_exact()</code>: the two groups):</p><ul><li><p><code>featu
 <li><p><code>lr</code> (<code>edger_lrt()</code> only): the likelihood-ratio statistic, on 1
 degree of freedom.</p></li>
 <li><p><code>p_value</code>, <code>p_adjusted</code>, <code>reject</code> (<code>p_adjusted &lt;= alpha</code>).</p></li>
-</ul><p>Attributes: <code>method</code>, <code>formula</code> and <code>design</code> (<code>edger_lrt()</code>),
-<code>groups</code>, <code>contrast</code>, <code>norm</code>, <code>filtered</code> (per feature), <code>lib_size</code>
+</ul><p>Attributes: <code>method</code>, <code>formula</code>, <code>term</code> (the term of interest, or
+<code>NULL</code>) and <code>design</code> (<code>edger_lrt()</code>), <code>groups</code> (<code>edger_exact()</code>: each
+sample's group), <code>contrast</code>, <code>norm</code>, <code>filtered</code> (per feature), <code>lib_size</code>
 (the effective library sizes), <code>norm_factors</code>; the dispersions:
 <code>dispersion</code> (the common dispersion), and per feature <code>trended</code>,
 <code>tagwise</code> (the dispersions used in the tests) and <code>mean</code> (the average
@@ -343,7 +344,7 @@ given as such keeps its orientation (<code>margin</code>).</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 10 f10     groupcontrol NaN       NaN   NaN     NaN          NaN       FALSE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # … 70 more rows</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Use print(x, n = ...) to see more rows</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, formula, groups, design, norm, filtered, lib_size,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, formula, term, design, norm, filtered, lib_size,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   norm_factors, dispersion, trended, tagwise, mean, prior_df, prior_n, span,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   alpha, p_adjust, log_base, n_samples</span>
 <span class="r-in"><span>    <span class="fu"><a href="mieco_plots.html">plot_dispersion</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></span>

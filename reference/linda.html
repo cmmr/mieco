@@ -226,7 +226,7 @@ and covariate.</p></li>
 <li><p><code>p_adjusted</code>: adjusted with <code>p_adjust</code>, per covariate.</p></li>
 <li><p><code>reject</code>: <code>p_adjusted &lt;= alpha</code> (<code>FALSE</code> where <code>NaN</code>).</p></li>
 </ul><p>Coefficients that can't be estimated (an aliased design column) are
-<code>NaN</code>. Attributes: <code>method</code> (<code>'linda'</code>), <code>formula</code>, <code>groups</code> (the term
+<code>NaN</code>. Attributes: <code>method</code> (<code>'linda'</code>), <code>formula</code>, <code>term</code> (the term
 of interest, or <code>NULL</code>), <code>design</code> (the model matrix, standardized),
 <code>standardize</code>, <code>zero_handling</code> (what was done: <code>'pseudocount'</code>,
 <code>'imputation'</code>, or <code>'half_min'</code> for proportions), <code>pseudocount</code> (the
@@ -403,7 +403,7 @@ given as such keeps its orientation (<code>margin</code>).</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 10 f5      age        0.00793 0.0413  0.192    27    0.849      0.992  FALSE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # … 70 more rows</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Use print(x, n = ...) to see more rows</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, formula, groups, design, standardize, zero_handling,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, formula, term, design, standardize, zero_handling,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   pseudocount, outlier_pct, alpha, p_adjust, log_base, bias, vcov, mean,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   resid_sd, n_samples</span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></span>
@@ -452,7 +452,7 @@ given as such keeps its orientation (<code>margin</code>).</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 10 f5      age        0.00844 0.0413  0.205  27      0.839       0.99  FALSE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # … 70 more rows</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Use print(x, n = ...) to see more rows</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, formula, groups, design, standardize, zero_handling,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, formula, term, design, standardize, zero_handling,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   pseudocount, outlier_pct, alpha, p_adjust, log_base, bias, vcov, mean,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   resid_sd, random, random_sd, n_samples</span>
 <span class="r-in"><span></span></span>

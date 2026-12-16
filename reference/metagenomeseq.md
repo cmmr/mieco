@@ -210,13 +210,14 @@ covariate (each design column but the intercept and `"scalingFactor"`):
 - `n_effective`: the feature's effective samples, \\\sum_j (1 -
   z\_{ij})\\ (`calculateEffectiveSamples()`).
 
-Attributes: `method`, `formula`, `groups`, `design` (with the scaling
-column), `norm_factors` (CSS's, `NULL` without `css_offset`),
-`lib_size`, `zero_coef` (the zero model's coefficients), `n_iters` (the
-EM iterations run), `converged` (per feature: `FALSE` when it was still
-being refitted after `max_iters`), `df_prior`, `s2_prior`, per feature
-`s2_post`, `df_residual` and `mean` (the mean log2 count, limma's
-`Amean`), `alpha`, `p_adjust` and `log_base` (2).
+Attributes: `method`, `formula`, `term` (the term of interest, or
+`NULL`), `design` (with the scaling column), `norm_factors` (CSS's,
+`NULL` without `css_offset`), `lib_size`, `zero_coef` (the zero model's
+coefficients), `n_iters` (the EM iterations run), `converged` (per
+feature: `FALSE` when it was still being refitted after `max_iters`),
+`df_prior`, `s2_prior`, per feature `s2_post`, `df_residual` and `mean`
+(the mean log2 count, limma's `Amean`), `alpha`, `p_adjust` and
+`log_base` (2).
 
 ## Details
 
@@ -485,7 +486,7 @@ abundance analysis. *Briefings in Bioinformatics*, 26, bbaf130.
 #> # … 50 more rows
 #> # … 1 more column: n_effective <dbl>
 #> # Use print(x, n = ...) to see more rows
-#> # Attributes: method, formula, groups, design, norm_factors, lib_size,
+#> # Attributes: method, formula, term, design, norm_factors, lib_size,
 #> #   zero_coef, n_iters, converged, df_prior, s2_prior, s2_post, df_residual,
 #> #   mean, alpha, p_adjust, log_base, n_samples
 ```

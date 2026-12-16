@@ -15,7 +15,8 @@ and
 [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)
 run on every feature's transformed values: the same code, so `da_lm()`
 also takes a random intercept, `(1 | subject)`, or random slopes,
-`(day | subject)`, and F-tests of whole terms (`by`).
+`(day | subject)`, F-tests of whole terms (`by`), and each feature's
+model means and pairwise comparisons (`pairwise`, `at`, `trend`).
 
 ## Usage
 
@@ -62,6 +63,11 @@ da_lm(
   groups = NULL,
   term = NULL,
   by = "onedf",
+  pairwise = FALSE,
+  at = NULL,
+  trend = NULL,
+  mu = 0,
+  alternative = "two.sided",
   margin = 1L,
   norm = "clr",
   pseudocount = "auto",
@@ -195,7 +201,8 @@ da_lm(
 - p_adjust:
 
   How to adjust the p-values for testing every feature (separately for
-  each covariate or term, in `da_lm()`): any method of
+  each covariate or term, in `da_lm()`, and for each of its model means
+  and pairs): any method of
   [`stats::p.adjust()`](https://rdrr.io/r/stats/p.adjust.html) (`'BH'`,
   the default, as mieco's other DA methods and the benchmarks below;
   `'holm'`, `'hochberg'`, `'hommel'`, `'bonferroni'`, `'BY'`, `'fdr'`,
@@ -257,6 +264,49 @@ da_lm(
   `ranova()`; see
   [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)).
 
+- pairwise:
+
+  `da_lm()`: if `TRUE`, also compare every pair of the term of
+  interest's levels (`term`, or `groups`), feature by feature, within
+  each feature's fitted model, as
+  [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)'s
+  `pairwise` (emmeans'
+  [`pairs()`](https://rdrr.io/r/graphics/pairs.html)): the `pairwise`
+  attribute, and each level's model mean in the `means` attribute (see
+  "Model means, slopes and pairs" in
+  [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)).
+  Their p-values are adjusted by `p_adjust` over the features, for each
+  pair (at each `at` value). Default: `FALSE`.
+
+- at:
+
+  `da_lm()`: where to take the model means and pairs, as
+  [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)'s
+  `at`: positions on the x-axis, such as `at = c(7, 28)`, or a list
+  naming variables, such as `at = list(day = c(7, 28), diet = 'high')`.
+  `NULL` (the default): where the comparison depends on a numeric
+  variable, at its median.
+
+- trend:
+
+  `da_lm()`: the name of a numeric variable of `formula`, such as
+  `trend = 'day'`, for the slopes along it (each level's, and their
+  pairwise differences) instead of the means, as
+  [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)'s
+  (emmeans' `emtrends()`). `NULL` (the default) compares means.
+
+- mu:
+
+  `da_lm()`: the value that the coefficients (`by = 'onedf'`), the model
+  means or slopes, and their pairwise differences are tested against.
+  Default: `0`.
+
+- alternative:
+
+  `da_lm()`, with `mu`: `'two.sided'` (the default), `'less'` or
+  `'greater'`; one-sided tests get one-sided p-values and intervals, as
+  [`stats::t.test()`](https://rdrr.io/r/stats/t.test.html).
+
 - statistic:
 
   `da_lm()`: the statistic of the tests, as
@@ -268,8 +318,9 @@ da_lm(
   [`drop1()`](https://rdrr.io/r/stats/add1.html) and
   [`anova()`](https://rdrr.io/r/stats/anova.html) do). `'wald'`: Wald
   chi-square tests of terms (as `car::Anova()`), and z-tests of the
-  coefficients by `'onedf'`. See "Likelihood-ratio and Wald chi-square
-  tests" in
+  coefficients by `'onedf'`, and of the means and pairs. `'lrt'` has no
+  test of coefficients, means or pairs (`pairwise`, `at`, `trend`). See
+  "Likelihood-ratio and Wald chi-square tests" in
   [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md).
 
 - reml:
@@ -344,6 +395,23 @@ and `reject` (`p_adjusted <= alpha`; `FALSE` where `NaN`). In between:
   `term`, `df`, `chisq` (by `'overall'`, no `term`), and by `'onedf'`
   `z` replaces `t`, with no `dof`.
 
+  With `pairwise = TRUE`, the `pairwise` attribute has
+  [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)'s
+  pairs for each feature: `feature`, a column per variable that `at`
+  sets, `group1`, `group2`, `estimate` (the difference between the two
+  levels' model means, or slopes with `trend`, in the units of `norm`),
+  `se`, `dof`, `t`, `ci_lower`, `ci_upper`, `cohen_d`, `p_value`, then
+  `p_adjusted` (adjusted over the features, for each pair at each `at`
+  value) and `reject`. With `pairwise`, `at` or `trend`, the `means`
+  attribute has `feature`, the `at` columns, `group` (each level of the
+  term of interest, when categorical), `estimate` (the model mean, or
+  slope), `se`, `dof`, `t`, `ci_lower`, `ci_upper`, `p_value`,
+  `p_adjusted` (over the features, for each mean) and `reject`. Rows are
+  by feature, then pair or mean. With `statistic = 'wald'`, `z` replaces
+  `t`, with no `dof`. These tables are plain data frames:
+  [`da_table()`](https://cmmr.github.io/mieco/reference/da_table.md) and
+  the plots read the main table only.
+
 Effects are differences in the units of `norm`: of natural logs for
 `'clr'`, `'rclr'` and `'log'` (log fold changes; `'clr'` and `'rclr'`
 relative to each sample's geometric mean), of proportions for
@@ -357,13 +425,15 @@ samples were pooled) and `n` (the number of samples on each side; with
 `subjects`, of pairs), `paired` (`TRUE` with `subjects`) and
 `strata_method` (with `strata`); `da_wilcoxon()`: `gfc_probs`;
 `da_ttest()` and `da_lm()`: `conf_level`; `da_ttest()`: `var_equal`;
-`da_lm()`: `formula`, `groups` (the term of interest, or `NULL`), `by`,
-`statistic` (when not `'f'`, nor `by = 'random'`), `design` (the model
-matrix), and per feature (named by feature): `dof` (the residual degrees
-of freedom; linear models), `mean` (the mean of its transformed values)
-and `resid_sd` (the residual standard deviation,
-[`sigma()`](https://rdrr.io/r/stats/sigma.html) of its
-[`lm()`](https://rdrr.io/r/stats/lm.html) or `lmer()`), `log_lik`,
+`da_lm()`: `formula`, `term` (the term of interest: the `term` argument,
+or the variable of `groups`; `NULL` with `formula` and no `term`), `by`,
+`statistic` (when not `'f'`, nor `by = 'random'`), `mu` and
+`alternative` (when not `0` and `'two.sided'`), `trend`, `means` and
+`pairwise` (above), `design` (the model matrix), and per feature (named
+by feature): `dof` (the residual degrees of freedom; linear models),
+`mean` (the mean of its transformed values) and `resid_sd` (the residual
+standard deviation, [`sigma()`](https://rdrr.io/r/stats/sigma.html) of
+its [`lm()`](https://rdrr.io/r/stats/lm.html) or `lmer()`), `log_lik`,
 `n_params`, `aic` and `bic` (as
 [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)'s:
 [`logLik()`](https://rdrr.io/r/stats/logLik.html), its parameters,
@@ -723,9 +793,9 @@ abundance analysis. *Briefings in Bioinformatics*, 26, bbaf130.
 #> # … 11 more rows
 #> # … 2 more columns: p_adjusted <dbl>, reject <lgl>
 #> # Use print(x, n = ...) to see more rows
-#> # Attributes: method, formula, groups, by, norm, pseudocount, conf_level,
-#> #   alpha, p_adjust, log_base, design, dof, mean, resid_sd, log_lik, n_params,
-#> #   aic, bic, n_samples
+#> # Attributes: method, formula, term, by, norm, pseudocount, conf_level, alpha,
+#> #   p_adjust, log_base, design, dof, mean, resid_sd, log_lik, n_params, aic,
+#> #   bic, n_samples
     plot(res)
 #> Plotting with plot_volcano(). Also available for this object: plot_effect(), plot_ma(), plot_forest(), plot_rank().
 
@@ -883,4 +953,41 @@ abundance analysis. *Briefings in Bioinformatics*, 26, bbaf130.
 #> # Attributes: method, formula, by, statistic, norm, pseudocount, conf_level,
 #> #   alpha, p_adjust, log_base, design, mean, resid_sd, reml, random,
 #> #   random_sd, log_lik, n_params, aic, bic, n_samples
+
+    # Every pair of diets, feature by feature (BH over the features for
+    # each pair), and compact letters per feature.
+    res <- da_lm(y, ~ diet + day + (1 | mouse), mice, term = 'diet', pairwise = TRUE)
+    head(attr(res, 'pairwise'))
+#>   feature group1 group2    estimate         se dof          t    ci_lower
+#> 1      f1   chow    fat  0.01302010 0.06829493  20  0.1906451 -0.12944063
+#> 2      f1   chow  fiber -0.07089100 0.06829493  20 -1.0380127 -0.21335172
+#> 3      f1    fat  fiber -0.08391110 0.07886019  20 -1.0640489 -0.24841057
+#> 4      f2   chow    fat -0.04509464 0.06829212  20 -0.6603198 -0.18754952
+#> 5      f2   chow  fiber  0.02182721 0.06829212  20  0.3196153 -0.12062766
+#> 6      f2    fat  fiber  0.06692185 0.07885695  20  0.8486487 -0.09757087
+#>     ci_upper     cohen_d   p_value p_adjusted reject
+#> 1 0.15548082  0.09532257 0.8507255  0.9668482  FALSE
+#> 2 0.07156972 -0.51900634 0.3116517  0.9287567  FALSE
+#> 3 0.08058838 -0.61432891 0.2999854  0.8950618  FALSE
+#> 4 0.09736023 -0.33015990 0.5165823  0.9668482  FALSE
+#> 5 0.16428208  0.15980767 0.7525746  0.9644084  FALSE
+#> 6 0.23141457  0.48996758 0.4061200  0.8950618  FALSE
+    pairwise_letters(res)
+#> # A data.frame: 30 × 3
+#> # Compact Letter Display
+#>    feature group letters
+#>    <chr>   <chr> <chr>
+#>  1 f1      chow  a
+#>  2 f1      fat   a
+#>  3 f1      fiber a
+#>  4 f2      chow  a
+#>  5 f2      fat   a
+#>  6 f2      fiber a
+#>  7 f3      chow  a
+#>  8 f3      fat   a
+#>  9 f3      fiber a
+#> 10 f4      chow  a
+#> # … 20 more rows
+#> # Use print(x, n = ...) to see more rows
+#> # Attributes: alpha, column, sweep
 ```

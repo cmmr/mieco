@@ -8,7 +8,9 @@ stats::t.test() or stats::lm(), computed in parallel C from a sparse
 table without a dense copy. They are alpha_wilcoxon(), alpha_ttest()
 and alpha_lm() run on every feature's transformed values: the same
 code, so da_lm() also takes a random intercept, (1 | subject), or
-random slopes, (day | subject), and F-tests of whole terms (by)."><meta property="og:description" content="Tests each feature of a normalized count table for differential
+random slopes, (day | subject), F-tests of whole terms (by), and
+each feature's model means and pairwise comparisons (pairwise, at,
+trend)."><meta property="og:description" content="Tests each feature of a normalized count table for differential
 abundance with a classical test: Wilcoxon's rank-sum test
 (da_wilcoxon()), Welch's t-test (da_ttest()), or a linear model
 (da_lm()), with the p-values adjusted for testing every feature. Each
@@ -17,7 +19,9 @@ stats::t.test() or stats::lm(), computed in parallel C from a sparse
 table without a dense copy. They are alpha_wilcoxon(), alpha_ttest()
 and alpha_lm() run on every feature's transformed values: the same
 code, so da_lm() also takes a random intercept, (1 | subject), or
-random slopes, (day | subject), and F-tests of whole terms (by)."><meta property="og:image" content="https://cmmr.github.io/mieco/logo.png"></head><body>
+random slopes, (day | subject), F-tests of whole terms (by), and
+each feature's model means and pairwise comparisons (pairwise, at,
+trend)."><meta property="og:image" content="https://cmmr.github.io/mieco/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -77,7 +81,9 @@ gives, feature by feature, the results of base R's <code><a href="https://rdrr.i
 table without a dense copy. They are <code><a href="alpha_wilcoxon.html">alpha_wilcoxon()</a></code>, <code><a href="alpha_wilcoxon.html">alpha_ttest()</a></code>
 and <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code> run on every feature's transformed values: the same
 code, so <code>da_lm()</code> also takes a random intercept, <code>(1 | subject)</code>, or
-random slopes, <code>(day | subject)</code>, and F-tests of whole terms (<code>by</code>).</p>
+random slopes, <code>(day | subject)</code>, F-tests of whole terms (<code>by</code>), and
+each feature's model means and pairwise comparisons (<code>pairwise</code>, <code>at</code>,
+<code>trend</code>).</p>
     </div>
 
     <div class="section level2">
@@ -124,6 +130,11 @@ random slopes, <code>(day | subject)</code>, and F-tests of whole terms (<code>b
 <span>  groups <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  term <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  by <span class="op">=</span> <span class="st">"onedf"</span>,</span>
+<span>  pairwise <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  at <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  trend <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  mu <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  alternative <span class="op">=</span> <span class="st">"two.sided"</span>,</span>
 <span>  margin <span class="op">=</span> <span class="fl">1L</span>,</span>
 <span>  norm <span class="op">=</span> <span class="st">"clr"</span>,</span>
 <span>  pseudocount <span class="op">=</span> <span class="st">"auto"</span>,</span>
@@ -254,7 +265,8 @@ is <code>p_adjusted &lt;= alpha</code>. Strictly between 0 and 1. Default:
 
 <dt id="arg-p-adjust">p_adjust<a class="anchor" aria-label="anchor" href="#arg-p-adjust"></a></dt>
 <dd><p>How to adjust the p-values for testing every feature
-(separately for each covariate or term, in <code>da_lm()</code>): any method of
+(separately for each covariate or term, in <code>da_lm()</code>, and for
+each of its model means and pairs): any method of
 <code><a href="https://rdrr.io/r/stats/p.adjust.html" class="external-link">stats::p.adjust()</a></code> (<code>'BH'</code>, the default, as mieco's other DA
 methods and the benchmarks below; <code>'holm'</code>, <code>'hochberg'</code>,
 <code>'hommel'</code>, <code>'bonferroni'</code>, <code>'BY'</code>, <code>'fdr'</code>, <code>'none'</code>). <code>NaN</code>
@@ -313,6 +325,42 @@ likelihood-ratio tests of the random effects (as lmerTest's
 <code>ranova()</code>; see <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>).</p></dd>
 
 
+<dt id="arg-pairwise">pairwise<a class="anchor" aria-label="anchor" href="#arg-pairwise"></a></dt>
+<dd><p><code>da_lm()</code>: if <code>TRUE</code>, also compare every pair of the
+term of interest's levels (<code>term</code>, or <code>groups</code>), feature by
+feature, within each feature's fitted model, as <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>'s
+<code>pairwise</code> (emmeans' <code><a href="https://rdrr.io/r/graphics/pairs.html" class="external-link">pairs()</a></code>): the <code>pairwise</code> attribute, and
+each level's model mean in the <code>means</code> attribute (see "Model
+means, slopes and pairs" in <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>). Their p-values are
+adjusted by <code>p_adjust</code> over the features, for each pair (at each
+<code>at</code> value). Default: <code>FALSE</code>.</p></dd>
+
+
+<dt id="arg-at">at<a class="anchor" aria-label="anchor" href="#arg-at"></a></dt>
+<dd><p><code>da_lm()</code>: where to take the model means and pairs, as
+<code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>'s <code>at</code>: positions on the x-axis, such as <code>at = c(7, 28)</code>, or a list naming variables, such as <code>at = list(day = c(7, 28), diet = 'high')</code>. <code>NULL</code> (the default): where the comparison
+depends on a numeric variable, at its median.</p></dd>
+
+
+<dt id="arg-trend">trend<a class="anchor" aria-label="anchor" href="#arg-trend"></a></dt>
+<dd><p><code>da_lm()</code>: the name of a numeric variable of <code>formula</code>,
+such as <code>trend = 'day'</code>, for the slopes along it (each level's,
+and their pairwise differences) instead of the means, as
+<code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>'s (emmeans' <code>emtrends()</code>). <code>NULL</code> (the default)
+compares means.</p></dd>
+
+
+<dt id="arg-mu">mu<a class="anchor" aria-label="anchor" href="#arg-mu"></a></dt>
+<dd><p><code>da_lm()</code>: the value that the coefficients (<code>by = 'onedf'</code>), the model means or slopes, and their pairwise
+differences are tested against. Default: <code>0</code>.</p></dd>
+
+
+<dt id="arg-alternative">alternative<a class="anchor" aria-label="anchor" href="#arg-alternative"></a></dt>
+<dd><p><code>da_lm()</code>, with <code>mu</code>: <code>'two.sided'</code> (the default),
+<code>'less'</code> or <code>'greater'</code>; one-sided tests get one-sided p-values
+and intervals, as <code><a href="https://rdrr.io/r/stats/t.test.html" class="external-link">stats::t.test()</a></code>.</p></dd>
+
+
 <dt id="arg-statistic">statistic<a class="anchor" aria-label="anchor" href="#arg-statistic"></a></dt>
 <dd><p><code>da_lm()</code>: the statistic of the tests, as
 <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>'s. <code>'f'</code> (the default): t- and F-tests. <code>'lrt'</code>:
@@ -321,8 +369,9 @@ likelihood fits (by <code>'margin'</code>, <code>'terms'</code>, <code>'joint'</
 <code>'overall'</code>, not <code>'onedf'</code>; a REML fit is refitted by ML, as
 lme4's <code><a href="https://rdrr.io/r/stats/add1.html" class="external-link">drop1()</a></code> and <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> do). <code>'wald'</code>: Wald chi-square tests
 of terms (as <code>car::Anova()</code>), and z-tests of the coefficients by
-<code>'onedf'</code>. See "Likelihood-ratio and Wald chi-square tests" in
-<code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>.</p></dd>
+<code>'onedf'</code>, and of the means and pairs. <code>'lrt'</code> has no test of
+coefficients, means or pairs (<code>pairwise</code>, <code>at</code>, <code>trend</code>). See
+"Likelihood-ratio and Wald chi-square tests" in <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>.</p></dd>
 
 
 <dt id="arg-reml">reml<a class="anchor" aria-label="anchor" href="#arg-reml"></a></dt>
@@ -382,7 +431,22 @@ the reduced model), <code>lrt</code>, <code>df</code>. With <code>statistic = 'l
 tests of fixed terms have the same columns (of the model each test
 compares against); with <code>statistic = 'wald'</code>, <code>term</code>, <code>df</code>, <code>chisq</code>
 (by <code>'overall'</code>, no <code>term</code>), and by <code>'onedf'</code> <code>z</code> replaces <code>t</code>, with
-no <code>dof</code>.</p></li>
+no <code>dof</code>.</p>
+<p>With <code>pairwise = TRUE</code>, the <code>pairwise</code> attribute has <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>'s
+pairs for each feature: <code>feature</code>, a column per variable that <code>at</code>
+sets, <code>group1</code>, <code>group2</code>, <code>estimate</code> (the difference between the two
+levels' model means, or slopes with <code>trend</code>, in the units of
+<code>norm</code>), <code>se</code>, <code>dof</code>, <code>t</code>, <code>ci_lower</code>, <code>ci_upper</code>, <code>cohen_d</code>,
+<code>p_value</code>, then <code>p_adjusted</code> (adjusted over the features, for each
+pair at each <code>at</code> value) and <code>reject</code>. With <code>pairwise</code>, <code>at</code> or
+<code>trend</code>, the <code>means</code> attribute has <code>feature</code>, the <code>at</code> columns,
+<code>group</code> (each level of the term of interest, when categorical),
+<code>estimate</code> (the model mean, or slope), <code>se</code>, <code>dof</code>, <code>t</code>,
+<code>ci_lower</code>, <code>ci_upper</code>, <code>p_value</code>, <code>p_adjusted</code> (over the features,
+for each mean) and <code>reject</code>. Rows are by feature, then pair or mean.
+With <code>statistic = 'wald'</code>, <code>z</code> replaces <code>t</code>, with no <code>dof</code>. These
+tables are plain data frames: <code><a href="da_table.html">da_table()</a></code> and the plots read the
+main table only.</p></li>
 </ul><p>Effects are differences in the units of <code>norm</code>: of natural logs for
 <code>'clr'</code>, <code>'rclr'</code> and <code>'log'</code> (log fold changes; <code>'clr'</code> and <code>'rclr'</code>
 relative to each sample's geometric mean), of proportions for
@@ -395,8 +459,12 @@ samples were pooled) and <code>n</code> (the number of samples on each side; wit
 <code>subjects</code>, of pairs), <code>paired</code> (<code>TRUE</code> with <code>subjects</code>) and
 <code>strata_method</code> (with <code>strata</code>); <code>da_wilcoxon()</code>: <code>gfc_probs</code>;
 <code>da_ttest()</code> and <code>da_lm()</code>: <code>conf_level</code>; <code>da_ttest()</code>: <code>var_equal</code>;
-<code>da_lm()</code>: <code>formula</code>, <code>groups</code> (the term of interest, or <code>NULL</code>),
-<code>by</code>, <code>statistic</code> (when not <code>'f'</code>, nor <code>by = 'random'</code>), <code>design</code> (the model matrix), and per feature (named by feature):
+<code>da_lm()</code>: <code>formula</code>, <code>term</code> (the term of interest: the <code>term</code>
+argument, or the variable of <code>groups</code>; <code>NULL</code> with <code>formula</code> and no
+<code>term</code>),
+<code>by</code>, <code>statistic</code> (when not <code>'f'</code>, nor <code>by = 'random'</code>), <code>mu</code> and
+<code>alternative</code> (when not <code>0</code> and <code>'two.sided'</code>), <code>trend</code>, <code>means</code> and
+<code>pairwise</code> (above), <code>design</code> (the model matrix), and per feature (named by feature):
 <code>dof</code> (the residual degrees of freedom; linear models), <code>mean</code> (the
 mean of its transformed values) and <code>resid_sd</code> (the residual standard
 deviation, <code><a href="https://rdrr.io/r/stats/sigma.html" class="external-link">sigma()</a></code> of its <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> or <code>lmer()</code>), <code>log_lik</code>, <code>n_params</code>,
@@ -680,9 +748,9 @@ given as such keeps its orientation (<code>margin</code>).</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # … 11 more rows</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # … 2 more columns: p_adjusted &lt;dbl&gt;, reject &lt;lgl&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Use print(x, n = ...) to see more rows</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, formula, groups, by, norm, pseudocount, conf_level,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> #   alpha, p_adjust, log_base, design, dof, mean, resid_sd, log_lik, n_params,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> #   aic, bic, n_samples</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, formula, term, by, norm, pseudocount, conf_level, alpha,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   p_adjust, log_base, design, dof, mean, resid_sd, log_lik, n_params, aic,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   bic, n_samples</span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Plotting with plot_volcano(). Also available for this object: plot_effect(), plot_ma(), plot_forest(), plot_rank().</span>
 <span class="r-plt img"><img src="da_wilcoxon-1.png" alt="" width="700" height="433"></span>
@@ -840,6 +908,43 @@ given as such keeps its orientation (<code>margin</code>).</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, formula, by, statistic, norm, pseudocount, conf_level,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   alpha, p_adjust, log_base, design, mean, resid_sd, reml, random,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   random_sd, log_lik, n_params, aic, bic, n_samples</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span>    <span class="co"># Every pair of diets, feature by feature (BH over the features for</span></span></span>
+<span class="r-in"><span>    <span class="co"># each pair), and compact letters per feature.</span></span></span>
+<span class="r-in"><span>    <span class="va">res</span> <span class="op">&lt;-</span> <span class="fu">da_lm</span><span class="op">(</span><span class="va">y</span>, <span class="op">~</span> <span class="va">diet</span> <span class="op">+</span> <span class="va">day</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">mouse</span><span class="op">)</span>, <span class="va">mice</span>, term <span class="op">=</span> <span class="st">'diet'</span>, pairwise <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">res</span>, <span class="st">'pairwise'</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   feature group1 group2    estimate         se dof          t    ci_lower</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1      f1   chow    fat  0.01302010 0.06829493  20  0.1906451 -0.12944063</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2      f1   chow  fiber -0.07089100 0.06829493  20 -1.0380127 -0.21335172</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3      f1    fat  fiber -0.08391110 0.07886019  20 -1.0640489 -0.24841057</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4      f2   chow    fat -0.04509464 0.06829212  20 -0.6603198 -0.18754952</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5      f2   chow  fiber  0.02182721 0.06829212  20  0.3196153 -0.12062766</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6      f2    fat  fiber  0.06692185 0.07885695  20  0.8486487 -0.09757087</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     ci_upper     cohen_d   p_value p_adjusted reject</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 0.15548082  0.09532257 0.8507255  0.9668482  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 0.07156972 -0.51900634 0.3116517  0.9287567  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 0.08058838 -0.61432891 0.2999854  0.8950618  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 0.09736023 -0.33015990 0.5165823  0.9668482  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 0.16428208  0.15980767 0.7525746  0.9644084  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 0.23141457  0.48996758 0.4061200  0.8950618  FALSE</span>
+<span class="r-in"><span>    <span class="fu"><a href="pairwise_letters.html">pairwise_letters</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 30 × 3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Compact Letter Display</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    feature group letters</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    &lt;chr&gt;   &lt;chr&gt; &lt;chr&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  1 f1      chow  a</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  2 f1      fat   a</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  3 f1      fiber a</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  4 f2      chow  a</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  5 f2      fat   a</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  6 f2      fiber a</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  7 f3      chow  a</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  8 f3      fat   a</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  9 f3      fiber a</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10 f4      chow  a</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # … 20 more rows</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Use print(x, n = ...) to see more rows</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: alpha, column, sweep</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

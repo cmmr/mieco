@@ -190,15 +190,16 @@ the order of `counts`:
 
 - `reject`: `TRUE` when `p_adjusted <= alpha`.
 
-Attributes: `method` (`"dirmult_lm"`), `formula`, `groups`, `design`
-(the model matrix), `random` (the random intercept's variable, if any),
-`scale_model` (`"clr"`, `"tss"` or `"load"`), `scale_sd` (`NA` with
-`load`), `load_sd` (per sample, with `load`), `se_type`, `n_draws`,
-`pseudocount`, `alpha`, `p_adjust`, `seed`, `log_base` (`2`), and per
-feature `mean` (its mean clr value over the samples, log2, averaged over
-the draws: the x axis of an MA plot) and `resid_sd` (its residual
-standard deviation, log2, averaged over the draws; for a model of one
-two-level factor, the pooled within-group standard deviation).
+Attributes: `method` (`"dirmult_lm"`), `formula`, `term` (the term of
+interest, or `NULL`), `design` (the model matrix), `random` (the random
+intercept's variable, if any), `scale_model` (`"clr"`, `"tss"` or
+`"load"`), `scale_sd` (`NA` with `load`), `load_sd` (per sample, with
+`load`), `se_type`, `n_draws`, `pseudocount`, `alpha`, `p_adjust`,
+`seed`, `log_base` (`2`), and per feature `mean` (its mean clr value
+over the samples, log2, averaged over the draws: the x axis of an MA
+plot) and `resid_sd` (its residual standard deviation, log2, averaged
+over the draws; for a model of one two-level factor, the pooled
+within-group standard deviation).
 
 ## Details
 

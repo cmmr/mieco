@@ -255,7 +255,7 @@ alm
 #>  8 Shannon  groupG3      -0.0204 0.0398 -0.513   211  -0.0988   0.058     0.608
 #>  9 Shannon  groupG4      -0.0298 0.0499 -0.598   211  -0.128    0.0685    0.551
 #> 10 Shannon  abx_useyes    0.0217 0.0313  0.693   211  -0.04     0.0834    0.489
-#> # Attributes: method, n_samples, formula, groups, by, conf_level, r_squared,
+#> # Attributes: method, n_samples, formula, term, by, conf_level, r_squared,
 #> #   adj_r_squared, log_lik, n_params, aic, bic, values
 ```
 
@@ -1297,8 +1297,8 @@ trend[order(trend$p_value), ][1:10, ]
 #> 10  Genus:Odoribacter          decreasing 0.814   0.009      0.575  FALSE
 #> 32  Order:YS2                  increasing 0.915   0.014      0.661  FALSE
 #> # … 2 more columns: passed_ss <lgl>, reject_robust <lgl>
-#> # Attributes: method, groups, alpha, p_adjust, n_bootstraps, seed,
-#> #   sensitivity, patterns, nodes, coef
+#> # Attributes: method, term, alpha, p_adjust, n_bootstraps, seed, sensitivity,
+#> #   patterns, nodes, coef
 ```
 
 The paper reports the genus- and species-level taxa with an unadjusted
