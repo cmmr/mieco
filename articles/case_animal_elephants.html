@@ -189,10 +189,11 @@ selections of both species, by maximum likelihood, to 6 or more
 digits</td>
 </tr>
 <tr class="even">
-<td align="left">Per-ASV mixed models</td>
+<td align="left"><a href="#asv">Per-ASV mixed models</a></td>
 <td align="left">Additional files 4 and 5</td>
-<td align="left">no: their Wald chi-square tests
-(<code>car::Anova()</code>) are not in mieco</td>
+<td align="left">yes: the paper’s 78 African and 285 Asian ASV-variable
+pairs, with <code>car::Anova()</code>’s Wald tests; 17 more Asian pairs
+where lme4’s fit of one ASV stopped short of the maximum likelihood</td>
 </tr>
 </tbody>
 </table>
@@ -1525,6 +1526,261 @@ maximum likelihood.</p>
 </div>
 </div>
 <div class="section level2">
+<h2 id="asv">Health and hormones: per-ASV mixed models<a class="anchor" aria-label="anchor" href="#asv"></a>
+</h2>
+<p>The paper also tested each abundant ASV against the same variables
+(Additional files 4 and 5). The authors’ code (chunks “African lmer rel
+abund” and “Asian lmer rel abund”) takes the elephants of zoos with two
+or more elephants, turns each sample into proportions, keeps the ASVs
+whose proportions sum to more than 0.05 and that are in at least five
+samples (257 African and 161 Asian ASVs; the TITAN section below uses
+the same African table), and fits each ASV’s log(proportion + 1) with
+<code>lme4::lmer(REML = FALSE)</code>, zoo (<code>ZooNo</code>) as a
+random intercept. Each variable is tested with
+<code>car::Anova()</code>, Wald chi-square tests (type II), the p-values
+adjusted with Benjamini-Hochberg over the ASVs for each variable,
+rounded to four decimals, and called when below 0.05.</p>
+<p><code><a href="../reference/da_wilcoxon.html">da_lm()</a></code> takes the response as it is with
+<code>norm = 'none'</code>, so the transformation is one line of base R;
+<code>statistic = 'wald'</code> gives <code>car::Anova()</code>’s Wald
+chi-square tests (<code>by = 'margin'</code>: in a model without
+interactions, every term, which is car’s type II table), and
+<code>reml = FALSE</code> the maximum likelihood fits:</p>
+<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">asv_props</span> <span class="op">&lt;-</span> <span class="kw">function</span> <span class="op">(</span><span class="va">s</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">x</span> <span class="op">&lt;-</span> <span class="va">counts</span><span class="op">[</span><span class="va">s</span>, <span class="op">]</span></span>
+<span>  <span class="va">x</span> <span class="op">&lt;-</span> <span class="va">x</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">colSums</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">]</span></span>
+<span>  <span class="va">x</span> <span class="op">&lt;-</span> <span class="va">x</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span>
+<span>  <span class="va">x</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">colSums</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">0.05</span> <span class="op">&amp;</span> <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">colSums</a></span><span class="op">(</span><span class="va">x</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">)</span> <span class="op">&gt;=</span> <span class="fl">5</span><span class="op">]</span></span>
+<span><span class="op">}</span></span>
+<span><span class="va">asv_wald</span> <span class="op">&lt;-</span> <span class="kw">function</span> <span class="op">(</span><span class="va">s</span>, <span class="va">terms</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="../reference/da_wilcoxon.html">da_lm</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log1p</a></span><span class="op">(</span><span class="fu">asv_props</span><span class="op">(</span><span class="va">s</span><span class="op">)</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/stats/delete.response.html" class="external-link">reformulate</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">terms</span>, <span class="st">'(1 | ZooNo)'</span><span class="op">)</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">meta</span><span class="op">[</span><span class="va">s</span>, <span class="op">]</span>,</span>
+<span>        by <span class="op">=</span> <span class="st">'margin'</span>, statistic <span class="op">=</span> <span class="st">'wald'</span>, reml <span class="op">=</span> <span class="cn">FALSE</span>, norm <span class="op">=</span> <span class="st">'none'</span>, p_adjust <span class="op">=</span> <span class="st">'BH'</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="va">af_asv</span> <span class="op">&lt;-</span> <span class="fu">asv_wald</span><span class="op">(</span><span class="va">af</span>, <span class="va">african_terms</span><span class="op">)</span></span>
+<span><span class="va">as_asv</span> <span class="op">&lt;-</span> <span class="fu">asv_wald</span><span class="op">(</span><span class="va">as</span>, <span class="va">asian_terms</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>African <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">af_asv</span><span class="op">$</span><span class="va">feature</span><span class="op">)</span><span class="op">)</span>, Asian <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">as_asv</span><span class="op">$</span><span class="va">feature</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; African   Asian </span></span>
+<span><span class="co">#&gt;     257     161</span></span>
+<span><span class="va">af_asv</span><span class="op">[</span><span class="va">af_asv</span><span class="op">$</span><span class="va">feature</span> <span class="op">==</span> <span class="st">'ASV216'</span>, <span class="op">]</span></span>
+<span><span class="co">#&gt; # A data.frame: 13 × 7</span></span>
+<span><span class="co">#&gt; # Linear Model</span></span>
+<span><span class="co">#&gt;      feature term                   df    chisq p_value p_adjusted reject</span></span>
+<span><span class="co">#&gt;      &lt;chr&gt;   &lt;chr&gt;               &lt;int&gt;    &lt;dbl&gt;   &lt;dbl&gt;      &lt;dbl&gt;  &lt;lgl&gt;</span></span>
+<span><span class="co">#&gt; 2198 ASV216  P4.ng.ml                1    0.283 0.595       0.961   FALSE</span></span>
+<span><span class="co">#&gt; 2199 ASV216  PRL.ng.ml               1    0.696 0.404       0.829   FALSE</span></span>
+<span><span class="co">#&gt; 2200 ASV216  LH.ng.ml                1   0.0205 0.886       0.956   FALSE</span></span>
+<span><span class="co">#&gt; 2201 ASV216  FSH.ng.ml               1     8.11 0.0044      0.0754  FALSE</span></span>
+<span><span class="co">#&gt; 2202 ASV216  Fecal.Cort.day.ng.g     1     2.88 0.0897      0.466   FALSE</span></span>
+<span><span class="co">#&gt; 2203 ASV216  tot.T4.ug.dl            1     0.23 0.632       0.93    FALSE</span></span>
+<span><span class="co">#&gt; 2204 ASV216  tot.t3.ng.dl            1     3.74 0.053       0.439   FALSE</span></span>
+<span><span class="co">#&gt; 2205 ASV216  free.t4.ng.dl           1     1.26 0.261       0.764   FALSE</span></span>
+<span><span class="co">#&gt; 2206 ASV216  TSH.ng.ml               1     8.14 0.00433     0.186   FALSE</span></span>
+<span><span class="co">#&gt; 2207 ASV216  BCS                     2     3.08 0.214       0.51    FALSE</span></span>
+<span><span class="co">#&gt; 2208 ASV216  GI_6wks                 1  0.00123 0.972       0.991   FALSE</span></span>
+<span><span class="co">#&gt; 2209 ASV216  LameStiff_6wks          1  1.7e-05 0.997       0.997   FALSE</span></span>
+<span><span class="co">#&gt; 2210 ASV216  Age.July.2012           1 0.000437 0.983       0.985   FALSE</span></span>
+<span><span class="co">#&gt; # Attributes: method, formula, by, statistic, norm, pseudocount, conf_level,</span></span>
+<span><span class="co">#&gt; #   alpha, p_adjust, log_base, design, mean, resid_sd, reml, random,</span></span>
+<span><span class="co">#&gt; #   random_sd, log_lik, n_params, aic, bic, n_samples</span></span></code></pre></div>
+<p>The reference reruns the authors’ loops with lme4 2.1.0 and car 3.1.5
+(<code>reference_lmm.r</code>, last sections), and then the same models
+with lme4’s deviance function minimized from three more starts
+(“polished”). Two checks against it: the <code>car::Anova()</code>
+tables of the two ASVs the authors examined by hand, and the sum of each
+variable’s chi-squares over all the ASVs (of the polished fits):</p>
+<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">ref_one</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.table</a></span><span class="op">(</span>header <span class="op">=</span> <span class="cn">TRUE</span>, text <span class="op">=</span> <span class="st">'</span></span>
+<span><span class="st">term                ASV216_chisq      ASV209_chisq</span></span>
+<span><span class="st">P4.ng.ml            2.833704764e-01   0.74383131550</span></span>
+<span><span class="st">PRL.ng.ml           6.957998636e-01   8.05914911932</span></span>
+<span><span class="st">LH.ng.ml            2.054417730e-02   0.37004505809</span></span>
+<span><span class="st">FSH.ng.ml           8.110133451e+00   0.00374519179</span></span>
+<span><span class="st">Fecal.Cort.day.ng.g 2.879832861e+00   0.91645990166</span></span>
+<span><span class="st">tot.T4.ug.dl        2.299272027e-01   6.12790100207</span></span>
+<span><span class="st">tot.t3.ng.dl        3.743585537e+00   7.18717983410</span></span>
+<span><span class="st">free.t4.ng.dl       1.262939146e+00   2.45030003037</span></span>
+<span><span class="st">TSH.ng.ml           8.138590728e+00   2.60866095486</span></span>
+<span><span class="st">BCS                 3.081848154e+00   NA</span></span>
+<span><span class="st">BCS_new             NA                31.65177914383</span></span>
+<span><span class="st">GI_6wks             1.230536429e-03   7.99070870024</span></span>
+<span><span class="st">LameStiff_6wks      1.702377673e-05   0.67575308045</span></span>
+<span><span class="st">Age.July.2012       4.367470107e-04   2.53091656593</span></span>
+<span><span class="st">NSAID_Anti          NA                5.80471461349</span></span>
+<span><span class="st">'</span><span class="op">)</span></span>
+<span><span class="va">one</span> <span class="op">&lt;-</span> <span class="kw">function</span> <span class="op">(</span><span class="va">res</span>, <span class="va">asv</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/stats/setNames.html" class="external-link">setNames</a></span><span class="op">(</span><span class="va">res</span><span class="op">$</span><span class="va">chisq</span><span class="op">[</span><span class="va">res</span><span class="op">$</span><span class="va">feature</span> <span class="op">==</span> <span class="va">asv</span><span class="op">]</span>, <span class="va">res</span><span class="op">$</span><span class="va">term</span><span class="op">[</span><span class="va">res</span><span class="op">$</span><span class="va">feature</span> <span class="op">==</span> <span class="va">asv</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="va">ref_one</span><span class="op">$</span><span class="va">mieco_ASV216</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="fu">one</span><span class="op">(</span><span class="va">af_asv</span>, <span class="st">'ASV216'</span><span class="op">)</span><span class="op">[</span><span class="va">ref_one</span><span class="op">$</span><span class="va">term</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="va">ref_one</span><span class="op">$</span><span class="va">mieco_ASV209</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="fu">one</span><span class="op">(</span><span class="va">as_asv</span>, <span class="st">'ASV209'</span><span class="op">)</span><span class="op">[</span><span class="va">ref_one</span><span class="op">$</span><span class="va">term</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="va">ref_one</span></span>
+<span><span class="co">#&gt;                   term ASV216_chisq ASV209_chisq mieco_ASV216 mieco_ASV209</span></span>
+<span><span class="co">#&gt; 1             P4.ng.ml 2.833705e-01  0.743831316 2.833705e-01  0.743831317</span></span>
+<span><span class="co">#&gt; 2            PRL.ng.ml 6.957999e-01  8.059149119 6.957999e-01  8.059149116</span></span>
+<span><span class="co">#&gt; 3             LH.ng.ml 2.054418e-02  0.370045058 2.054418e-02  0.370045063</span></span>
+<span><span class="co">#&gt; 4            FSH.ng.ml 8.110133e+00  0.003745192 8.110133e+00  0.003745192</span></span>
+<span><span class="co">#&gt; 5  Fecal.Cort.day.ng.g 2.879833e+00  0.916459902 2.879833e+00  0.916459911</span></span>
+<span><span class="co">#&gt; 6         tot.T4.ug.dl 2.299272e-01  6.127901002 2.299272e-01  6.127901001</span></span>
+<span><span class="co">#&gt; 7         tot.t3.ng.dl 3.743586e+00  7.187179834 3.743586e+00  7.187179816</span></span>
+<span><span class="co">#&gt; 8        free.t4.ng.dl 1.262939e+00  2.450300030 1.262939e+00  2.450300023</span></span>
+<span><span class="co">#&gt; 9            TSH.ng.ml 8.138591e+00  2.608660955 8.138591e+00  2.608660961</span></span>
+<span><span class="co">#&gt; 10                 BCS 3.081848e+00           NA 3.081848e+00           NA</span></span>
+<span><span class="co">#&gt; 11             BCS_new           NA 31.651779144           NA 31.651779080</span></span>
+<span><span class="co">#&gt; 12             GI_6wks 1.230536e-03  7.990708700 1.230537e-03  7.990708720</span></span>
+<span><span class="co">#&gt; 13      LameStiff_6wks 1.702378e-05  0.675753080 1.702379e-05  0.675753077</span></span>
+<span><span class="co">#&gt; 14       Age.July.2012 4.367470e-04  2.530916566 4.367470e-04  2.530916560</span></span>
+<span><span class="co">#&gt; 15          NSAID_Anti           NA  5.804714613           NA  5.804714618</span></span>
+<span></span>
+<span><span class="va">ref_sums</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.table</a></span><span class="op">(</span>header <span class="op">=</span> <span class="cn">TRUE</span>, text <span class="op">=</span> <span class="st">'</span></span>
+<span><span class="st">term                African_sum  Asian_sum</span></span>
+<span><span class="st">P4.ng.ml            342.2851225  431.4204627</span></span>
+<span><span class="st">PRL.ng.ml           576.0674693  527.3042878</span></span>
+<span><span class="st">LH.ng.ml            397.9565419  587.6545031</span></span>
+<span><span class="st">FSH.ng.ml           538.3599820  512.5405095</span></span>
+<span><span class="st">Fecal.Cort.day.ng.g 421.6547349  531.9739086</span></span>
+<span><span class="st">tot.T4.ug.dl        315.3944672  644.8344103</span></span>
+<span><span class="st">tot.t3.ng.dl        371.5708433  806.2286782</span></span>
+<span><span class="st">free.t4.ng.dl       337.4124224  571.5988826</span></span>
+<span><span class="st">TSH.ng.ml           362.8415609  729.1513671</span></span>
+<span><span class="st">BCS                 1010.904434  NA</span></span>
+<span><span class="st">BCS_new             NA           1693.242297</span></span>
+<span><span class="st">GI_6wks             409.3671221  610.5414587</span></span>
+<span><span class="st">LameStiff_6wks      395.5644714  352.7343166</span></span>
+<span><span class="st">Age.July.2012       616.7060497  444.7535818</span></span>
+<span><span class="st">NSAID_Anti          NA           499.8719043</span></span>
+<span><span class="st">'</span><span class="op">)</span></span>
+<span><span class="va">sums</span> <span class="op">&lt;-</span> <span class="kw">function</span> <span class="op">(</span><span class="va">res</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/tapply.html" class="external-link">tapply</a></span><span class="op">(</span><span class="va">res</span><span class="op">$</span><span class="va">chisq</span>, <span class="va">res</span><span class="op">$</span><span class="va">term</span>, <span class="va">sum</span><span class="op">)</span></span>
+<span><span class="va">ref_sums</span><span class="op">$</span><span class="va">mieco_African</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/vector.html" class="external-link">as.vector</a></span><span class="op">(</span><span class="fu">sums</span><span class="op">(</span><span class="va">af_asv</span><span class="op">)</span><span class="op">[</span><span class="va">ref_sums</span><span class="op">$</span><span class="va">term</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="va">ref_sums</span><span class="op">$</span><span class="va">mieco_Asian</span>   <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/vector.html" class="external-link">as.vector</a></span><span class="op">(</span><span class="fu">sums</span><span class="op">(</span><span class="va">as_asv</span><span class="op">)</span><span class="op">[</span><span class="va">ref_sums</span><span class="op">$</span><span class="va">term</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="va">ref_sums</span></span>
+<span><span class="co">#&gt;                   term African_sum Asian_sum mieco_African mieco_Asian</span></span>
+<span><span class="co">#&gt; 1             P4.ng.ml    342.2851  431.4205      342.2851    431.4205</span></span>
+<span><span class="co">#&gt; 2            PRL.ng.ml    576.0675  527.3043      576.0675    527.3043</span></span>
+<span><span class="co">#&gt; 3             LH.ng.ml    397.9565  587.6545      397.9565    587.6545</span></span>
+<span><span class="co">#&gt; 4            FSH.ng.ml    538.3600  512.5405      538.3600    512.5405</span></span>
+<span><span class="co">#&gt; 5  Fecal.Cort.day.ng.g    421.6547  531.9739      421.6547    531.9739</span></span>
+<span><span class="co">#&gt; 6         tot.T4.ug.dl    315.3945  644.8344      315.3945    644.8344</span></span>
+<span><span class="co">#&gt; 7         tot.t3.ng.dl    371.5708  806.2287      371.5708    806.2286</span></span>
+<span><span class="co">#&gt; 8        free.t4.ng.dl    337.4124  571.5989      337.4124    571.5988</span></span>
+<span><span class="co">#&gt; 9            TSH.ng.ml    362.8416  729.1514      362.8416    729.1514</span></span>
+<span><span class="co">#&gt; 10                 BCS   1010.9044        NA     1010.9044          NA</span></span>
+<span><span class="co">#&gt; 11             BCS_new          NA 1693.2423            NA   1693.2423</span></span>
+<span><span class="co">#&gt; 12             GI_6wks    409.3671  610.5415      409.3671    610.5414</span></span>
+<span><span class="co">#&gt; 13      LameStiff_6wks    395.5645  352.7343      395.5645    352.7343</span></span>
+<span><span class="co">#&gt; 14       Age.July.2012    616.7060  444.7536      616.7060    444.7536</span></span>
+<span><span class="co">#&gt; 15          NSAID_Anti          NA  499.8719            NA    499.8719</span></span></code></pre></div>
+<p>The chi-squares agree with lme4’s and car’s to 7 or more significant
+digits. Then the paper’s result, the ASVs called for each variable,
+against the published tables. The authors’ Asian loop takes the
+variables by their column positions, and its labels follow another
+order: in Additional file 5, the rows labelled “LH” are the tests of
+FSH, those labelled “FSH” of fecal glucocorticoid metabolites (FGM), and
+those labelled “FGM” of LH (the reference shows that each published set
+is exactly the set of one variable’s tests, these three rotated). The
+published sets, by the variable actually tested:</p>
+<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">asv</span> <span class="op">&lt;-</span> <span class="kw">function</span> <span class="op">(</span><span class="va">...</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">'ASV'</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">...</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">paper</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>  African <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>    PRL.ng.ml           <span class="op">=</span> <span class="fu">asv</span><span class="op">(</span><span class="fl">127</span>, <span class="fl">143</span>, <span class="fl">145</span>, <span class="fl">160</span>, <span class="fl">169</span>, <span class="fl">181</span>, <span class="fl">215</span>, <span class="fl">219</span>, <span class="fl">268</span>, <span class="fl">284</span>, <span class="fl">330</span>, <span class="fl">356</span>, <span class="fl">401</span>, <span class="fl">41</span>, <span class="fl">6</span>, <span class="fl">70</span>, <span class="fl">90</span><span class="op">)</span>,</span>
+<span>    LH.ng.ml            <span class="op">=</span> <span class="fu">asv</span><span class="op">(</span><span class="fl">186</span>, <span class="fl">546</span>, <span class="fl">89</span><span class="op">)</span>,</span>
+<span>    FSH.ng.ml           <span class="op">=</span> <span class="fu">asv</span><span class="op">(</span><span class="fl">100</span>, <span class="fl">126</span>, <span class="fl">134</span>, <span class="fl">175</span>, <span class="fl">176</span>, <span class="fl">25</span>, <span class="fl">272</span>, <span class="fl">290</span>, <span class="fl">330</span>, <span class="fl">34</span>, <span class="fl">89</span><span class="op">)</span>,</span>
+<span>    Fecal.Cort.day.ng.g <span class="op">=</span> <span class="fu">asv</span><span class="op">(</span><span class="fl">103</span>, <span class="fl">176</span>, <span class="fl">546</span>, <span class="fl">83</span><span class="op">)</span>,</span>
+<span>    BCS                 <span class="op">=</span> <span class="fu">asv</span><span class="op">(</span><span class="fl">126</span>, <span class="fl">176</span>, <span class="fl">199</span>, <span class="fl">207</span>, <span class="fl">241</span>, <span class="fl">259</span>, <span class="fl">335</span>, <span class="fl">35</span>, <span class="fl">396</span>, <span class="fl">397</span>, <span class="fl">443</span>, <span class="fl">575</span>, <span class="fl">583</span>, <span class="fl">631</span>, <span class="fl">656</span>, <span class="fl">66</span>, <span class="fl">74</span><span class="op">)</span>,</span>
+<span>    LameStiff_6wks      <span class="op">=</span> <span class="fu">asv</span><span class="op">(</span><span class="fl">167</span>, <span class="fl">186</span>, <span class="fl">22</span>, <span class="fl">311</span>, <span class="fl">351</span>, <span class="fl">440</span>, <span class="fl">491</span>, <span class="fl">51</span><span class="op">)</span>,</span>
+<span>    Age.July.2012       <span class="op">=</span> <span class="fu">asv</span><span class="op">(</span><span class="fl">100</span>, <span class="fl">143</span>, <span class="fl">145</span>, <span class="fl">149</span>, <span class="fl">169</span>, <span class="fl">177</span>, <span class="fl">198</span>, <span class="fl">26</span>, <span class="fl">272</span>, <span class="fl">284</span>, <span class="fl">290</span>, <span class="fl">330</span>, <span class="fl">36</span>, <span class="fl">401</span>, <span class="fl">41</span>, <span class="fl">440</span>, <span class="fl">546</span>, <span class="fl">6</span><span class="op">)</span> <span class="op">)</span>,</span>
+<span>  Asian <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>    P4.ng.ml            <span class="op">=</span> <span class="fu">asv</span><span class="op">(</span><span class="fl">101</span>, <span class="fl">128</span>, <span class="fl">13</span>, <span class="fl">145</span>, <span class="fl">21</span>, <span class="fl">239</span>, <span class="fl">26</span>, <span class="fl">34</span>, <span class="fl">362</span>, <span class="fl">45</span>, <span class="fl">455</span>, <span class="fl">476</span>, <span class="fl">52</span>, <span class="fl">63</span>, <span class="fl">76</span>, <span class="fl">78</span>, <span class="fl">8</span>, <span class="fl">88</span><span class="op">)</span>,</span>
+<span>    PRL.ng.ml           <span class="op">=</span> <span class="fu">asv</span><span class="op">(</span><span class="fl">101</span>, <span class="fl">11</span>, <span class="fl">114</span>, <span class="fl">143</span>, <span class="fl">196</span>, <span class="fl">2</span>, <span class="fl">209</span>, <span class="fl">221</span>, <span class="fl">230</span>, <span class="fl">28</span>, <span class="fl">280</span>, <span class="fl">296</span>, <span class="fl">323</span>, <span class="fl">357</span>, <span class="fl">385</span>, <span class="fl">504</span>, <span class="fl">54</span>, <span class="fl">77</span>, <span class="fl">80</span>, <span class="fl">85</span>, <span class="fl">93</span><span class="op">)</span>,</span>
+<span>    LH.ng.ml            <span class="op">=</span> <span class="fu">asv</span><span class="op">(</span><span class="fl">101</span>, <span class="fl">106</span>, <span class="fl">11</span>, <span class="fl">13</span>, <span class="fl">146</span>, <span class="fl">170</span>, <span class="fl">208</span>, <span class="fl">21</span>, <span class="fl">215</span>, <span class="fl">3</span>, <span class="fl">34</span>, <span class="fl">355</span>, <span class="fl">36</span>, <span class="fl">40</span>, <span class="fl">43</span>, <span class="fl">54</span><span class="op">)</span>,</span>
+<span>    FSH.ng.ml           <span class="op">=</span> <span class="fu">asv</span><span class="op">(</span><span class="fl">101</span>, <span class="fl">114</span>, <span class="fl">136</span>, <span class="fl">144</span>, <span class="fl">145</span>, <span class="fl">26</span>, <span class="fl">28</span>, <span class="fl">283</span>, <span class="fl">323</span>, <span class="fl">357</span>, <span class="fl">495</span>, <span class="fl">504</span>, <span class="fl">54</span>, <span class="fl">69</span>, <span class="fl">9</span><span class="op">)</span>,</span>
+<span>    Fecal.Cort.day.ng.g <span class="op">=</span> <span class="fu">asv</span><span class="op">(</span><span class="fl">101</span>, <span class="fl">11</span>, <span class="fl">143</span>, <span class="fl">144</span>, <span class="fl">146</span>, <span class="fl">151</span>, <span class="fl">196</span>, <span class="fl">2</span>, <span class="fl">28</span>, <span class="fl">280</span>, <span class="fl">3</span>, <span class="fl">309</span>, <span class="fl">355</span>, <span class="fl">357</span>, <span class="fl">43</span>, <span class="fl">504</span>, <span class="fl">54</span>, <span class="fl">6</span>, <span class="fl">64</span>, <span class="fl">77</span>, <span class="fl">9</span><span class="op">)</span>,</span>
+<span>    tot.T4.ug.dl        <span class="op">=</span> <span class="fu">asv</span><span class="op">(</span><span class="fl">1</span>, <span class="fl">101</span>, <span class="fl">138</span>, <span class="fl">143</span>, <span class="fl">144</span>, <span class="fl">145</span>, <span class="fl">215</span>, <span class="fl">265</span>, <span class="fl">283</span>, <span class="fl">309</span>, <span class="fl">357</span>, <span class="fl">36</span>, <span class="fl">43</span>, <span class="fl">50</span>, <span class="fl">504</span>, <span class="fl">54</span>, <span class="fl">83</span>, <span class="fl">93</span><span class="op">)</span>,</span>
+<span>    tot.t3.ng.dl        <span class="op">=</span> <span class="fu">asv</span><span class="op">(</span><span class="fl">1</span>, <span class="fl">101</span>, <span class="fl">116</span>, <span class="fl">124</span>, <span class="fl">138</span>, <span class="fl">139</span>, <span class="fl">143</span>, <span class="fl">147</span>, <span class="fl">173</span>, <span class="fl">209</span>, <span class="fl">236</span>, <span class="fl">25</span>, <span class="fl">263</span>, <span class="fl">316</span>, <span class="fl">323</span>, <span class="fl">352</span>, <span class="fl">357</span>,</span>
+<span>                              <span class="fl">385</span>, <span class="fl">41</span>, <span class="fl">43</span>, <span class="fl">5</span>, <span class="fl">504</span>, <span class="fl">51</span>, <span class="fl">521</span>, <span class="fl">54</span>, <span class="fl">59</span>, <span class="fl">63</span>, <span class="fl">77</span>, <span class="fl">83</span>, <span class="fl">88</span>, <span class="fl">93</span><span class="op">)</span>,</span>
+<span>    free.t4.ng.dl       <span class="op">=</span> <span class="fu">asv</span><span class="op">(</span><span class="fl">101</span>, <span class="fl">139</span>, <span class="fl">145</span>, <span class="fl">236</span>, <span class="fl">265</span>, <span class="fl">28</span>, <span class="fl">283</span>, <span class="fl">309</span>, <span class="fl">323</span>, <span class="fl">33</span>, <span class="fl">357</span>, <span class="fl">43</span>, <span class="fl">5</span>, <span class="fl">50</span>, <span class="fl">504</span>, <span class="fl">77</span>, <span class="fl">83</span><span class="op">)</span>,</span>
+<span>    TSH.ng.ml           <span class="op">=</span> <span class="fu">asv</span><span class="op">(</span><span class="fl">101</span>, <span class="fl">109</span>, <span class="fl">11</span>, <span class="fl">2</span>, <span class="fl">220</span>, <span class="fl">26</span>, <span class="fl">283</span>, <span class="fl">357</span>, <span class="fl">39</span>, <span class="fl">428</span>, <span class="fl">476</span>, <span class="fl">504</span>, <span class="fl">51</span>, <span class="fl">55</span>, <span class="fl">59</span>, <span class="fl">63</span>, <span class="fl">73</span>, <span class="fl">78</span>, <span class="fl">93</span>, <span class="fl">94</span><span class="op">)</span>,</span>
+<span>    BCS_new             <span class="op">=</span> <span class="fu">asv</span><span class="op">(</span><span class="fl">1</span>, <span class="fl">101</span>, <span class="fl">109</span>, <span class="fl">113</span>, <span class="fl">119</span>, <span class="fl">138</span>, <span class="fl">139</span>, <span class="fl">143</span>, <span class="fl">144</span>, <span class="fl">145</span>, <span class="fl">15</span>, <span class="fl">170</span>, <span class="fl">2</span>, <span class="fl">209</span>, <span class="fl">215</span>, <span class="fl">220</span>, <span class="fl">23</span>, <span class="fl">239</span>,</span>
+<span>                              <span class="fl">242</span>, <span class="fl">25</span>, <span class="fl">251</span>, <span class="fl">265</span>, <span class="fl">28</span>, <span class="fl">280</span>, <span class="fl">29</span>, <span class="fl">296</span>, <span class="fl">309</span>, <span class="fl">316</span>, <span class="fl">323</span>, <span class="fl">33</span>, <span class="fl">34</span>, <span class="fl">352</span>, <span class="fl">355</span>, <span class="fl">357</span>, <span class="fl">36</span>, <span class="fl">41</span>,</span>
+<span>                              <span class="fl">428</span>, <span class="fl">43</span>, <span class="fl">45</span>, <span class="fl">47</span>, <span class="fl">476</span>, <span class="fl">504</span>, <span class="fl">51</span>, <span class="fl">521</span>, <span class="fl">54</span>, <span class="fl">58</span>, <span class="fl">59</span>, <span class="fl">63</span>, <span class="fl">78</span>, <span class="fl">80</span>, <span class="fl">93</span>, <span class="fl">94</span><span class="op">)</span>,</span>
+<span>    GI_6wks             <span class="op">=</span> <span class="fu">asv</span><span class="op">(</span><span class="fl">143</span>, <span class="fl">146</span>, <span class="fl">150</span>, <span class="fl">163</span>, <span class="fl">173</span>, <span class="fl">208</span>, <span class="fl">209</span>, <span class="fl">221</span>, <span class="fl">251</span>, <span class="fl">28</span>, <span class="fl">280</span>, <span class="fl">296</span>, <span class="fl">323</span>, <span class="fl">352</span>, <span class="fl">355</span>, <span class="fl">39</span>, <span class="fl">4</span>,</span>
+<span>                              <span class="fl">428</span>, <span class="fl">43</span>, <span class="fl">64</span>, <span class="fl">80</span><span class="op">)</span>,</span>
+<span>    LameStiff_6wks      <span class="op">=</span> <span class="fu">asv</span><span class="op">(</span><span class="fl">1</span>, <span class="fl">101</span>, <span class="fl">139</span>, <span class="fl">163</span>, <span class="fl">323</span>, <span class="fl">4</span>, <span class="fl">51</span><span class="op">)</span>,</span>
+<span>    Age.July.2012       <span class="op">=</span> <span class="fu">asv</span><span class="op">(</span><span class="fl">101</span>, <span class="fl">13</span>, <span class="fl">131</span>, <span class="fl">138</span>, <span class="fl">146</span>, <span class="fl">147</span>, <span class="fl">26</span>, <span class="fl">3</span>, <span class="fl">309</span>, <span class="fl">50</span>, <span class="fl">54</span>, <span class="fl">63</span>, <span class="fl">71</span>, <span class="fl">8</span>, <span class="fl">94</span><span class="op">)</span>,</span>
+<span>    NSAID_Anti          <span class="op">=</span> <span class="fu">asv</span><span class="op">(</span><span class="fl">100</span>, <span class="fl">101</span>, <span class="fl">109</span>, <span class="fl">150</span>, <span class="fl">221</span>, <span class="fl">251</span>, <span class="fl">33</span>, <span class="fl">355</span>, <span class="fl">41</span>, <span class="fl">51</span>, <span class="fl">6</span>, <span class="fl">80</span>, <span class="fl">93</span><span class="op">)</span> <span class="op">)</span> <span class="op">)</span></span>
+<span></span>
+<span><span class="va">called</span> <span class="op">&lt;-</span> <span class="kw">function</span> <span class="op">(</span><span class="va">res</span>, <span class="va">term</span><span class="op">)</span> <span class="va">res</span><span class="op">$</span><span class="va">feature</span><span class="op">[</span><span class="va">res</span><span class="op">$</span><span class="va">term</span> <span class="op">==</span> <span class="va">term</span> <span class="op">&amp;</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">res</span><span class="op">$</span><span class="va">p_adjusted</span>, <span class="fl">4</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fl">0.05</span><span class="op">]</span></span>
+<span><span class="va">compare_sets</span> <span class="op">&lt;-</span> <span class="kw">function</span> <span class="op">(</span><span class="va">res</span>, <span class="va">pub</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">terms</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">res</span><span class="op">$</span><span class="va">term</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>    row.names  <span class="op">=</span> <span class="va">terms</span>,</span>
+<span>    paper      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="va">terms</span>, <span class="kw">function</span> <span class="op">(</span><span class="va">t</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">pub</span><span class="op">[[</span><span class="va">t</span><span class="op">]</span><span class="op">]</span><span class="op">)</span>, <span class="fl">1L</span><span class="op">)</span>,</span>
+<span>    mieco      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="va">terms</span>, <span class="kw">function</span> <span class="op">(</span><span class="va">t</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="fu">called</span><span class="op">(</span><span class="va">res</span>, <span class="va">t</span><span class="op">)</span><span class="op">)</span>, <span class="fl">1L</span><span class="op">)</span>,</span>
+<span>    both       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="va">terms</span>, <span class="kw">function</span> <span class="op">(</span><span class="va">t</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">intersect</a></span><span class="op">(</span><span class="fu">called</span><span class="op">(</span><span class="va">res</span>, <span class="va">t</span><span class="op">)</span>, <span class="va">pub</span><span class="op">[[</span><span class="va">t</span><span class="op">]</span><span class="op">]</span><span class="op">)</span><span class="op">)</span>, <span class="fl">1L</span><span class="op">)</span>,</span>
+<span>    mieco_only <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="va">terms</span>, <span class="kw">function</span> <span class="op">(</span><span class="va">t</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="fu">called</span><span class="op">(</span><span class="va">res</span>, <span class="va">t</span><span class="op">)</span>, <span class="va">pub</span><span class="op">[[</span><span class="va">t</span><span class="op">]</span><span class="op">]</span><span class="op">)</span>, collapse <span class="op">=</span> <span class="st">' '</span><span class="op">)</span>, <span class="st">''</span><span class="op">)</span>,</span>
+<span>    paper_only <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="va">terms</span>, <span class="kw">function</span> <span class="op">(</span><span class="va">t</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="va">pub</span><span class="op">[[</span><span class="va">t</span><span class="op">]</span><span class="op">]</span>, <span class="fu">called</span><span class="op">(</span><span class="va">res</span>, <span class="va">t</span><span class="op">)</span><span class="op">)</span>, collapse <span class="op">=</span> <span class="st">' '</span><span class="op">)</span>, <span class="st">''</span><span class="op">)</span> <span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="va">af_sets</span> <span class="op">&lt;-</span> <span class="fu">compare_sets</span><span class="op">(</span><span class="va">af_asv</span>, <span class="va">paper</span><span class="op">$</span><span class="va">African</span><span class="op">)</span></span>
+<span><span class="va">as_sets</span> <span class="op">&lt;-</span> <span class="fu">compare_sets</span><span class="op">(</span><span class="va">as_asv</span>, <span class="va">paper</span><span class="op">$</span><span class="va">Asian</span><span class="op">)</span></span>
+<span><span class="va">af_sets</span></span>
+<span><span class="co">#&gt;                     paper mieco both mieco_only paper_only</span></span>
+<span><span class="co">#&gt; P4.ng.ml                0     0    0                      </span></span>
+<span><span class="co">#&gt; PRL.ng.ml              17    17   17                      </span></span>
+<span><span class="co">#&gt; LH.ng.ml                3     3    3                      </span></span>
+<span><span class="co">#&gt; FSH.ng.ml              11    11   11                      </span></span>
+<span><span class="co">#&gt; Fecal.Cort.day.ng.g     4     4    4                      </span></span>
+<span><span class="co">#&gt; tot.T4.ug.dl            0     0    0                      </span></span>
+<span><span class="co">#&gt; tot.t3.ng.dl            0     0    0                      </span></span>
+<span><span class="co">#&gt; free.t4.ng.dl           0     0    0                      </span></span>
+<span><span class="co">#&gt; TSH.ng.ml               0     0    0                      </span></span>
+<span><span class="co">#&gt; BCS                    17    17   17                      </span></span>
+<span><span class="co">#&gt; GI_6wks                 0     0    0                      </span></span>
+<span><span class="co">#&gt; LameStiff_6wks          8     8    8                      </span></span>
+<span><span class="co">#&gt; Age.July.2012          18    18   18</span></span>
+<span><span class="va">as_sets</span></span>
+<span><span class="co">#&gt;                     paper mieco both</span></span>
+<span><span class="co">#&gt; P4.ng.ml               18    19   18</span></span>
+<span><span class="co">#&gt; PRL.ng.ml              21    23   21</span></span>
+<span><span class="co">#&gt; LH.ng.ml               16    16   16</span></span>
+<span><span class="co">#&gt; FSH.ng.ml              15    15   15</span></span>
+<span><span class="co">#&gt; Fecal.Cort.day.ng.g    21    21   21</span></span>
+<span><span class="co">#&gt; tot.T4.ug.dl           18    19   18</span></span>
+<span><span class="co">#&gt; tot.t3.ng.dl           31    32   31</span></span>
+<span><span class="co">#&gt; free.t4.ng.dl          17    18   17</span></span>
+<span><span class="co">#&gt; TSH.ng.ml              20    21   20</span></span>
+<span><span class="co">#&gt; BCS_new                52    59   52</span></span>
+<span><span class="co">#&gt; GI_6wks                21    22   21</span></span>
+<span><span class="co">#&gt; LameStiff_6wks          7     7    7</span></span>
+<span><span class="co">#&gt; Age.July.2012          15    17   15</span></span>
+<span><span class="co">#&gt; NSAID_Anti             13    13   13</span></span>
+<span><span class="co">#&gt;                                                         mieco_only paper_only</span></span>
+<span><span class="co">#&gt; P4.ng.ml                                                    ASV112           </span></span>
+<span><span class="co">#&gt; PRL.ng.ml                                            ASV352 ASV112           </span></span>
+<span><span class="co">#&gt; LH.ng.ml                                                                     </span></span>
+<span><span class="co">#&gt; FSH.ng.ml                                                                    </span></span>
+<span><span class="co">#&gt; Fecal.Cort.day.ng.g                                                          </span></span>
+<span><span class="co">#&gt; tot.T4.ug.dl                                                ASV112           </span></span>
+<span><span class="co">#&gt; tot.t3.ng.dl                                                ASV112           </span></span>
+<span><span class="co">#&gt; free.t4.ng.dl                                               ASV112           </span></span>
+<span><span class="co">#&gt; TSH.ng.ml                                                   ASV112           </span></span>
+<span><span class="co">#&gt; BCS_new             ASV263 ASV166 ASV112 ASV237 ASV83 ASV79 ASV100           </span></span>
+<span><span class="co">#&gt; GI_6wks                                                     ASV112           </span></span>
+<span><span class="co">#&gt; LameStiff_6wks                                                               </span></span>
+<span><span class="co">#&gt; Age.July.2012                                        ASV455 ASV112           </span></span>
+<span><span class="co">#&gt; NSAID_Anti</span></span></code></pre></div>
+<p>For the African elephants, mieco calls exactly the paper’s 78
+ASV-variable pairs. For the Asian elephants it calls all of the paper’s
+285 and 17 more. They come from one ASV: lme4’s default fit of ASV112
+stops on the boundary (no zoo variance), with a log-likelihood 4.2 below
+the maximum, which mieco finds. With the maximum likelihood fit,
+ASV112’s tests change a great deal (its chi-squares for total T4 and TSH
+are 111 and 119), it is called for nine variables, and the
+Benjamini-Hochberg adjustment, which depends on every ASV’s p-value,
+then calls eight other pairs as well. The reference’s polished lme4 fits
+give mieco’s sets exactly (<code>reference_lmm_output.txt</code>, “Asian
+elephants, polished fits”); its rerun of the authors’ code, without
+polishing, gives the paper’s sets exactly. So the difference is lme4’s
+optimizer, not the model or the test.</p>
+</div>
+<div class="section level2">
 <h2 id="titan">Threshold indicator taxa: prolactin<a class="anchor" aria-label="anchor" href="#titan"></a>
 </h2>
 <p>The paper also looked for ASVs whose abundance changes sharply at
@@ -1544,7 +1800,7 @@ proportions sum to more than 0.05 and that are in at least five samples
 (the paper’s 257 ASVs), and runs <code><a href="../reference/titan.html">titan()</a></code> with its defaults:
 250 permutations and 500 bootstrap resamples. The same here, with
 mieco’s <code><a href="../reference/titan.html">titan()</a></code>, whose defaults are TITAN2’s:</p>
-<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">prl_x</span> <span class="op">&lt;-</span> <span class="va">counts</span><span class="op">[</span><span class="va">af</span>, <span class="op">]</span></span>
 <span><span class="va">prl_x</span> <span class="op">&lt;-</span> <span class="va">prl_x</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">colSums</a></span><span class="op">(</span><span class="va">prl_x</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">]</span></span>
 <span><span class="va">prl_x</span> <span class="op">&lt;-</span> <span class="va">prl_x</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="va">prl_x</span><span class="op">)</span></span>
@@ -1566,7 +1822,7 @@ The z scores come from random permutations and the diagnostics from
 random resamples, so two runs of TITAN2 differ too: the comparison is of
 the community change points with their bootstrap ranges, and of which
 ASVs come out as pure and reliable indicators.</p>
-<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># TITAN2's sumz.cp and its pure and reliable ASVs (reference_titan_output.txt).</span></span>
 <span><span class="va">ref_cp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.table</a></span><span class="op">(</span>header <span class="op">=</span> <span class="cn">TRUE</span>, text <span class="op">=</span> <span class="st">'</span></span>
 <span><span class="st">row     cp        q05       q50       q95</span></span>
@@ -1633,11 +1889,11 @@ within 0.02 of the 0.95 cutoff, where the run-to-run variation decides
 bootstrap intervals (the paper’s Figure 5A, as TITAN2’s
 <code>plot_taxa()</code> draws it), and the sums of z along
 prolactin:</p>
-<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">prl</span>, xlab <span class="op">=</span> <span class="st">'Prolactin (ng/ml)'</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Plotting with plot_forest(). Also available for this object: plot_curve().</span></span></code></pre></div>
 <p><img src="case_animal_elephants_files/figure-html/titan-plot-1.png" class="r-plt" alt="Change points of the pure and reliable ASVs along prolactin, with their 5% to 95% bootstrap intervals, decreasing ASVs above and increasing ones below." width="576"></p>
-<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/mieco_plots.html">plot_curve</a></span><span class="op">(</span><span class="va">prl</span>, xlab <span class="op">=</span> <span class="st">'Prolactin (ng/ml)'</span><span class="op">)</span></span></code></pre></div>
 <p><img src="case_animal_elephants_files/figure-html/titan-plot-2.png" class="r-plt" alt="Change points of the pure and reliable ASVs along prolactin, with their 5% to 95% bootstrap intervals, decreasing ASVs above and increasing ones below." width="576"></p>
 </div>
@@ -1646,16 +1902,13 @@ prolactin:</p>
 </h2>
 <ul>
 <li>
-<strong>The per-ASV mixed models</strong> (Additional files 4 and
-5): <code>lme4::lmer()</code> of log(relative abundance + 1) of each ASV
-on all the variables, with zoo as a random intercept, fitted by maximum
-likelihood and tested with <code>car::Anova()</code>’s Wald chi-square
-tests, then Benjamini-Hochberg adjusted.
-<code>da_lm(reml = FALSE)</code> makes the same maximum likelihood fits
-of every ASV, but tests them with F-tests on Satterthwaite’s degrees of
-freedom (<code>by = 'margin'</code>, lmerTest’s), not Wald chi-square
-tests, which mieco doesn’t have; the p-values, and so the ASVs called,
-would differ.</li>
+<strong>The coefficients of Additional file 4</strong> for three
+variables: the authors take each model’s coefficients by row position,
+and BCS has two rows, so the column labelled “LameStiff_6wks” holds the
+GI coefficient (ASV167: 0.00202, mieco’s <code>GI_6wksY</code> estimate
+of that ASV, by <code>by = 'onedf'</code>) and the one labelled “Age”
+the lameness coefficient (ASV100: -0.00353). Their p-values, and the
+ASVs called, are right (see <a href="#asv">above</a>).</li>
 <li>
 <strong>TITAN of the other hormones</strong> (Additional file 2,
 Tables S7 and S8; Figs. S27 to S34): the authors’ code has only the
@@ -1678,7 +1931,7 @@ a tree with polytomies. mieco gives the corrected values.</li>
 </h2>
 <p>These assertions stop the site build if mieco’s results ever drift
 from the reference values above.</p>
-<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span></span>
 <span>  <span class="co"># data and filtering</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">ncol</a></span><span class="op">(</span><span class="va">counts</span><span class="op">)</span> <span class="op">==</span> <span class="fl">6781</span>, <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">counts</span><span class="op">)</span> <span class="op">==</span> <span class="fl">2875591</span>,</span>
@@ -1737,6 +1990,16 @@ from the reference values above.</p>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="va">drop1_tab</span><span class="op">$</span><span class="va">max_difference_F</span> <span class="op">&lt;</span> <span class="fl">1e-5</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="va">drop1_tab</span><span class="op">$</span><span class="va">max_difference_p</span> <span class="op">&lt;</span> <span class="fl">1e-5</span><span class="op">)</span>,</span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="va">drop1_tab</span><span class="op">$</span><span class="va">max_relative_difference_den_df</span> <span class="op">&lt;</span> <span class="fl">1e-6</span><span class="op">)</span>,</span>
 <span>  <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="va">drop1_tab</span><span class="op">$</span><span class="va">mieco_logLik</span>, <span class="va">drop1_tab</span><span class="op">$</span><span class="va">reference_logLik</span>, tolerance <span class="op">=</span> <span class="fl">1e-9</span><span class="op">)</span>,</span>
+<span>  <span class="co"># per-ASV mixed models: car::Anova() Wald tests of ML fits; the paper's</span></span>
+<span>  <span class="co"># ASVs (and, for the Asian elephants, those ASV112's ML fit adds)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">af_asv</span><span class="op">$</span><span class="va">feature</span><span class="op">)</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">as_asv</span><span class="op">$</span><span class="va">feature</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">257L</span>, <span class="fl">161L</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="va">ref_one</span><span class="op">$</span><span class="va">mieco_ASV216</span>, <span class="va">ref_one</span><span class="op">$</span><span class="va">ASV216_chisq</span>, tolerance <span class="op">=</span> <span class="fl">1e-7</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="va">ref_one</span><span class="op">$</span><span class="va">mieco_ASV209</span>, <span class="va">ref_one</span><span class="op">$</span><span class="va">ASV209_chisq</span>, tolerance <span class="op">=</span> <span class="fl">1e-7</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="va">ref_sums</span><span class="op">$</span><span class="va">mieco_African</span>, <span class="va">ref_sums</span><span class="op">$</span><span class="va">African_sum</span>, tolerance <span class="op">=</span> <span class="fl">1e-8</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="va">ref_sums</span><span class="op">$</span><span class="va">mieco_Asian</span>, <span class="va">ref_sums</span><span class="op">$</span><span class="va">Asian_sum</span>, tolerance <span class="op">=</span> <span class="fl">1e-6</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">af_sets</span><span class="op">$</span><span class="va">paper</span><span class="op">)</span> <span class="op">==</span> <span class="fl">78</span>, <span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="va">af_sets</span><span class="op">$</span><span class="va">mieco</span> <span class="op">==</span> <span class="va">af_sets</span><span class="op">$</span><span class="va">paper</span> <span class="op">&amp;</span> <span class="va">af_sets</span><span class="op">$</span><span class="va">both</span> <span class="op">==</span> <span class="va">af_sets</span><span class="op">$</span><span class="va">paper</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">as_sets</span><span class="op">$</span><span class="va">paper</span><span class="op">)</span> <span class="op">==</span> <span class="fl">285</span>, <span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="va">as_sets</span><span class="op">$</span><span class="va">both</span> <span class="op">==</span> <span class="va">as_sets</span><span class="op">$</span><span class="va">paper</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">as_sets</span><span class="op">$</span><span class="va">mieco</span><span class="op">)</span> <span class="op">-</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">as_sets</span><span class="op">$</span><span class="va">paper</span><span class="op">)</span> <span class="op">==</span> <span class="fl">17</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grepl</a></span><span class="op">(</span><span class="st">'ASV112'</span>, <span class="va">as_sets</span><span class="op">$</span><span class="va">mieco_only</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/nchar.html" class="external-link">nzchar</a></span><span class="op">(</span><span class="va">as_sets</span><span class="op">$</span><span class="va">mieco_only</span><span class="op">)</span><span class="op">]</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  <span class="co"># TITAN: the authors' 257 ASVs; community change points within TITAN2's</span></span>
 <span>  <span class="co"># bootstrap ranges; most of its indicators found, the others borderline</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/dim.html" class="external-link">dim</a></span><span class="op">(</span><span class="va">prl_x</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">61L</span>, <span class="fl">257L</span><span class="op">)</span><span class="op">)</span>,</span>

@@ -55,7 +55,7 @@ only roughly.
 | [Health and hormones](#hormones) | Tables 3 and 4 | yes: R² and pseudo-F of all 81 terms |
 | [TITAN](#titan) | threshold indicator taxa along prolactin (Fig. 5) | yes, within the run-to-run variation of TITAN2 itself |
 | [Mixed models](#lmm) | richness and PD on health and hormones, zoo random (Tables S5, S6) | yes: the likelihood ratio tests of zoo and the backward selections of both species, by maximum likelihood, to 6 or more digits |
-| Per-ASV mixed models | Additional files 4 and 5 | no: their Wald chi-square tests (`car::Anova()`) are not in mieco |
+| [Per-ASV mixed models](#asv) | Additional files 4 and 5 | yes: the paper’s 78 African and 285 Asian ASV-variable pairs, with `car::Anova()`’s Wald tests; 17 more Asian pairs where lme4’s fit of one ASV stopped short of the maximum likelihood |
 
 ## Download and read the data
 
@@ -1498,6 +1498,272 @@ digits printed. By REML the GI effect of the final model is t(53.2) =
 -2.06, p = 0.045, so the paper’s conclusion doesn’t hinge on maximum
 likelihood.
 
+## Health and hormones: per-ASV mixed models
+
+The paper also tested each abundant ASV against the same variables
+(Additional files 4 and 5). The authors’ code (chunks “African lmer rel
+abund” and “Asian lmer rel abund”) takes the elephants of zoos with two
+or more elephants, turns each sample into proportions, keeps the ASVs
+whose proportions sum to more than 0.05 and that are in at least five
+samples (257 African and 161 Asian ASVs; the TITAN section below uses
+the same African table), and fits each ASV’s log(proportion + 1) with
+`lme4::lmer(REML = FALSE)`, zoo (`ZooNo`) as a random intercept. Each
+variable is tested with `car::Anova()`, Wald chi-square tests (type II),
+the p-values adjusted with Benjamini-Hochberg over the ASVs for each
+variable, rounded to four decimals, and called when below 0.05.
+
+[`da_lm()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md) takes
+the response as it is with `norm = 'none'`, so the transformation is one
+line of base R; `statistic = 'wald'` gives `car::Anova()`’s Wald
+chi-square tests (`by = 'margin'`: in a model without interactions,
+every term, which is car’s type II table), and `reml = FALSE` the
+maximum likelihood fits:
+
+``` r
+
+asv_props <- function (s) {
+  x <- counts[s, ]
+  x <- x[, colSums(x) > 0]
+  x <- x / rowSums(x)
+  x[, colSums(x) > 0.05 & colSums(x > 0) >= 5]
+}
+asv_wald <- function (s, terms) {
+  da_lm(log1p(asv_props(s)), reformulate(c(terms, '(1 | ZooNo)')), data = meta[s, ],
+        by = 'margin', statistic = 'wald', reml = FALSE, norm = 'none', p_adjust = 'BH')
+}
+af_asv <- asv_wald(af, african_terms)
+as_asv <- asv_wald(as, asian_terms)
+c(African = length(unique(af_asv$feature)), Asian = length(unique(as_asv$feature)))
+#> African   Asian 
+#>     257     161
+af_asv[af_asv$feature == 'ASV216', ]
+#> # A data.frame: 13 × 7
+#> # Linear Model
+#>      feature term                   df    chisq p_value p_adjusted reject
+#>      <chr>   <chr>               <int>    <dbl>   <dbl>      <dbl>  <lgl>
+#> 2198 ASV216  P4.ng.ml                1    0.283 0.595       0.961   FALSE
+#> 2199 ASV216  PRL.ng.ml               1    0.696 0.404       0.829   FALSE
+#> 2200 ASV216  LH.ng.ml                1   0.0205 0.886       0.956   FALSE
+#> 2201 ASV216  FSH.ng.ml               1     8.11 0.0044      0.0754  FALSE
+#> 2202 ASV216  Fecal.Cort.day.ng.g     1     2.88 0.0897      0.466   FALSE
+#> 2203 ASV216  tot.T4.ug.dl            1     0.23 0.632       0.93    FALSE
+#> 2204 ASV216  tot.t3.ng.dl            1     3.74 0.053       0.439   FALSE
+#> 2205 ASV216  free.t4.ng.dl           1     1.26 0.261       0.764   FALSE
+#> 2206 ASV216  TSH.ng.ml               1     8.14 0.00433     0.186   FALSE
+#> 2207 ASV216  BCS                     2     3.08 0.214       0.51    FALSE
+#> 2208 ASV216  GI_6wks                 1  0.00123 0.972       0.991   FALSE
+#> 2209 ASV216  LameStiff_6wks          1  1.7e-05 0.997       0.997   FALSE
+#> 2210 ASV216  Age.July.2012           1 0.000437 0.983       0.985   FALSE
+#> # Attributes: method, formula, by, statistic, norm, pseudocount, conf_level,
+#> #   alpha, p_adjust, log_base, design, mean, resid_sd, reml, random,
+#> #   random_sd, log_lik, n_params, aic, bic, n_samples
+```
+
+The reference reruns the authors’ loops with lme4 2.1.0 and car 3.1.5
+(`reference_lmm.r`, last sections), and then the same models with lme4’s
+deviance function minimized from three more starts (“polished”). Two
+checks against it: the `car::Anova()` tables of the two ASVs the authors
+examined by hand, and the sum of each variable’s chi-squares over all
+the ASVs (of the polished fits):
+
+``` r
+
+ref_one <- read.table(header = TRUE, text = '
+term                ASV216_chisq      ASV209_chisq
+P4.ng.ml            2.833704764e-01   0.74383131550
+PRL.ng.ml           6.957998636e-01   8.05914911932
+LH.ng.ml            2.054417730e-02   0.37004505809
+FSH.ng.ml           8.110133451e+00   0.00374519179
+Fecal.Cort.day.ng.g 2.879832861e+00   0.91645990166
+tot.T4.ug.dl        2.299272027e-01   6.12790100207
+tot.t3.ng.dl        3.743585537e+00   7.18717983410
+free.t4.ng.dl       1.262939146e+00   2.45030003037
+TSH.ng.ml           8.138590728e+00   2.60866095486
+BCS                 3.081848154e+00   NA
+BCS_new             NA                31.65177914383
+GI_6wks             1.230536429e-03   7.99070870024
+LameStiff_6wks      1.702377673e-05   0.67575308045
+Age.July.2012       4.367470107e-04   2.53091656593
+NSAID_Anti          NA                5.80471461349
+')
+one <- function (res, asv) setNames(res$chisq[res$feature == asv], res$term[res$feature == asv])
+ref_one$mieco_ASV216 <- unname(one(af_asv, 'ASV216')[ref_one$term])
+ref_one$mieco_ASV209 <- unname(one(as_asv, 'ASV209')[ref_one$term])
+ref_one
+#>                   term ASV216_chisq ASV209_chisq mieco_ASV216 mieco_ASV209
+#> 1             P4.ng.ml 2.833705e-01  0.743831316 2.833705e-01  0.743831317
+#> 2            PRL.ng.ml 6.957999e-01  8.059149119 6.957999e-01  8.059149116
+#> 3             LH.ng.ml 2.054418e-02  0.370045058 2.054418e-02  0.370045063
+#> 4            FSH.ng.ml 8.110133e+00  0.003745192 8.110133e+00  0.003745192
+#> 5  Fecal.Cort.day.ng.g 2.879833e+00  0.916459902 2.879833e+00  0.916459911
+#> 6         tot.T4.ug.dl 2.299272e-01  6.127901002 2.299272e-01  6.127901001
+#> 7         tot.t3.ng.dl 3.743586e+00  7.187179834 3.743586e+00  7.187179816
+#> 8        free.t4.ng.dl 1.262939e+00  2.450300030 1.262939e+00  2.450300023
+#> 9            TSH.ng.ml 8.138591e+00  2.608660955 8.138591e+00  2.608660961
+#> 10                 BCS 3.081848e+00           NA 3.081848e+00           NA
+#> 11             BCS_new           NA 31.651779144           NA 31.651779080
+#> 12             GI_6wks 1.230536e-03  7.990708700 1.230537e-03  7.990708720
+#> 13      LameStiff_6wks 1.702378e-05  0.675753080 1.702379e-05  0.675753077
+#> 14       Age.July.2012 4.367470e-04  2.530916566 4.367470e-04  2.530916560
+#> 15          NSAID_Anti           NA  5.804714613           NA  5.804714618
+
+ref_sums <- read.table(header = TRUE, text = '
+term                African_sum  Asian_sum
+P4.ng.ml            342.2851225  431.4204627
+PRL.ng.ml           576.0674693  527.3042878
+LH.ng.ml            397.9565419  587.6545031
+FSH.ng.ml           538.3599820  512.5405095
+Fecal.Cort.day.ng.g 421.6547349  531.9739086
+tot.T4.ug.dl        315.3944672  644.8344103
+tot.t3.ng.dl        371.5708433  806.2286782
+free.t4.ng.dl       337.4124224  571.5988826
+TSH.ng.ml           362.8415609  729.1513671
+BCS                 1010.904434  NA
+BCS_new             NA           1693.242297
+GI_6wks             409.3671221  610.5414587
+LameStiff_6wks      395.5644714  352.7343166
+Age.July.2012       616.7060497  444.7535818
+NSAID_Anti          NA           499.8719043
+')
+sums <- function (res) tapply(res$chisq, res$term, sum)
+ref_sums$mieco_African <- as.vector(sums(af_asv)[ref_sums$term])
+ref_sums$mieco_Asian   <- as.vector(sums(as_asv)[ref_sums$term])
+ref_sums
+#>                   term African_sum Asian_sum mieco_African mieco_Asian
+#> 1             P4.ng.ml    342.2851  431.4205      342.2851    431.4205
+#> 2            PRL.ng.ml    576.0675  527.3043      576.0675    527.3043
+#> 3             LH.ng.ml    397.9565  587.6545      397.9565    587.6545
+#> 4            FSH.ng.ml    538.3600  512.5405      538.3600    512.5405
+#> 5  Fecal.Cort.day.ng.g    421.6547  531.9739      421.6547    531.9739
+#> 6         tot.T4.ug.dl    315.3945  644.8344      315.3945    644.8344
+#> 7         tot.t3.ng.dl    371.5708  806.2287      371.5708    806.2286
+#> 8        free.t4.ng.dl    337.4124  571.5989      337.4124    571.5988
+#> 9            TSH.ng.ml    362.8416  729.1514      362.8416    729.1514
+#> 10                 BCS   1010.9044        NA     1010.9044          NA
+#> 11             BCS_new          NA 1693.2423            NA   1693.2423
+#> 12             GI_6wks    409.3671  610.5415      409.3671    610.5414
+#> 13      LameStiff_6wks    395.5645  352.7343      395.5645    352.7343
+#> 14       Age.July.2012    616.7060  444.7536      616.7060    444.7536
+#> 15          NSAID_Anti          NA  499.8719            NA    499.8719
+```
+
+The chi-squares agree with lme4’s and car’s to 7 or more significant
+digits. Then the paper’s result, the ASVs called for each variable,
+against the published tables. The authors’ Asian loop takes the
+variables by their column positions, and its labels follow another
+order: in Additional file 5, the rows labelled “LH” are the tests of
+FSH, those labelled “FSH” of fecal glucocorticoid metabolites (FGM), and
+those labelled “FGM” of LH (the reference shows that each published set
+is exactly the set of one variable’s tests, these three rotated). The
+published sets, by the variable actually tested:
+
+``` r
+
+asv <- function (...) paste0('ASV', c(...))
+paper <- list(
+  African = list(
+    PRL.ng.ml           = asv(127, 143, 145, 160, 169, 181, 215, 219, 268, 284, 330, 356, 401, 41, 6, 70, 90),
+    LH.ng.ml            = asv(186, 546, 89),
+    FSH.ng.ml           = asv(100, 126, 134, 175, 176, 25, 272, 290, 330, 34, 89),
+    Fecal.Cort.day.ng.g = asv(103, 176, 546, 83),
+    BCS                 = asv(126, 176, 199, 207, 241, 259, 335, 35, 396, 397, 443, 575, 583, 631, 656, 66, 74),
+    LameStiff_6wks      = asv(167, 186, 22, 311, 351, 440, 491, 51),
+    Age.July.2012       = asv(100, 143, 145, 149, 169, 177, 198, 26, 272, 284, 290, 330, 36, 401, 41, 440, 546, 6) ),
+  Asian = list(
+    P4.ng.ml            = asv(101, 128, 13, 145, 21, 239, 26, 34, 362, 45, 455, 476, 52, 63, 76, 78, 8, 88),
+    PRL.ng.ml           = asv(101, 11, 114, 143, 196, 2, 209, 221, 230, 28, 280, 296, 323, 357, 385, 504, 54, 77, 80, 85, 93),
+    LH.ng.ml            = asv(101, 106, 11, 13, 146, 170, 208, 21, 215, 3, 34, 355, 36, 40, 43, 54),
+    FSH.ng.ml           = asv(101, 114, 136, 144, 145, 26, 28, 283, 323, 357, 495, 504, 54, 69, 9),
+    Fecal.Cort.day.ng.g = asv(101, 11, 143, 144, 146, 151, 196, 2, 28, 280, 3, 309, 355, 357, 43, 504, 54, 6, 64, 77, 9),
+    tot.T4.ug.dl        = asv(1, 101, 138, 143, 144, 145, 215, 265, 283, 309, 357, 36, 43, 50, 504, 54, 83, 93),
+    tot.t3.ng.dl        = asv(1, 101, 116, 124, 138, 139, 143, 147, 173, 209, 236, 25, 263, 316, 323, 352, 357,
+                              385, 41, 43, 5, 504, 51, 521, 54, 59, 63, 77, 83, 88, 93),
+    free.t4.ng.dl       = asv(101, 139, 145, 236, 265, 28, 283, 309, 323, 33, 357, 43, 5, 50, 504, 77, 83),
+    TSH.ng.ml           = asv(101, 109, 11, 2, 220, 26, 283, 357, 39, 428, 476, 504, 51, 55, 59, 63, 73, 78, 93, 94),
+    BCS_new             = asv(1, 101, 109, 113, 119, 138, 139, 143, 144, 145, 15, 170, 2, 209, 215, 220, 23, 239,
+                              242, 25, 251, 265, 28, 280, 29, 296, 309, 316, 323, 33, 34, 352, 355, 357, 36, 41,
+                              428, 43, 45, 47, 476, 504, 51, 521, 54, 58, 59, 63, 78, 80, 93, 94),
+    GI_6wks             = asv(143, 146, 150, 163, 173, 208, 209, 221, 251, 28, 280, 296, 323, 352, 355, 39, 4,
+                              428, 43, 64, 80),
+    LameStiff_6wks      = asv(1, 101, 139, 163, 323, 4, 51),
+    Age.July.2012       = asv(101, 13, 131, 138, 146, 147, 26, 3, 309, 50, 54, 63, 71, 8, 94),
+    NSAID_Anti          = asv(100, 101, 109, 150, 221, 251, 33, 355, 41, 51, 6, 80, 93) ) )
+
+called <- function (res, term) res$feature[res$term == term & round(res$p_adjusted, 4) < 0.05]
+compare_sets <- function (res, pub) {
+  terms <- unique(res$term)
+  data.frame(
+    row.names  = terms,
+    paper      = vapply(terms, function (t) length(pub[[t]]), 1L),
+    mieco      = vapply(terms, function (t) length(called(res, t)), 1L),
+    both       = vapply(terms, function (t) length(intersect(called(res, t), pub[[t]])), 1L),
+    mieco_only = vapply(terms, function (t) paste(setdiff(called(res, t), pub[[t]]), collapse = ' '), ''),
+    paper_only = vapply(terms, function (t) paste(setdiff(pub[[t]], called(res, t)), collapse = ' '), '') )
+}
+af_sets <- compare_sets(af_asv, paper$African)
+as_sets <- compare_sets(as_asv, paper$Asian)
+af_sets
+#>                     paper mieco both mieco_only paper_only
+#> P4.ng.ml                0     0    0                      
+#> PRL.ng.ml              17    17   17                      
+#> LH.ng.ml                3     3    3                      
+#> FSH.ng.ml              11    11   11                      
+#> Fecal.Cort.day.ng.g     4     4    4                      
+#> tot.T4.ug.dl            0     0    0                      
+#> tot.t3.ng.dl            0     0    0                      
+#> free.t4.ng.dl           0     0    0                      
+#> TSH.ng.ml               0     0    0                      
+#> BCS                    17    17   17                      
+#> GI_6wks                 0     0    0                      
+#> LameStiff_6wks          8     8    8                      
+#> Age.July.2012          18    18   18
+as_sets
+#>                     paper mieco both
+#> P4.ng.ml               18    19   18
+#> PRL.ng.ml              21    23   21
+#> LH.ng.ml               16    16   16
+#> FSH.ng.ml              15    15   15
+#> Fecal.Cort.day.ng.g    21    21   21
+#> tot.T4.ug.dl           18    19   18
+#> tot.t3.ng.dl           31    32   31
+#> free.t4.ng.dl          17    18   17
+#> TSH.ng.ml              20    21   20
+#> BCS_new                52    59   52
+#> GI_6wks                21    22   21
+#> LameStiff_6wks          7     7    7
+#> Age.July.2012          15    17   15
+#> NSAID_Anti             13    13   13
+#>                                                         mieco_only paper_only
+#> P4.ng.ml                                                    ASV112           
+#> PRL.ng.ml                                            ASV352 ASV112           
+#> LH.ng.ml                                                                     
+#> FSH.ng.ml                                                                    
+#> Fecal.Cort.day.ng.g                                                          
+#> tot.T4.ug.dl                                                ASV112           
+#> tot.t3.ng.dl                                                ASV112           
+#> free.t4.ng.dl                                               ASV112           
+#> TSH.ng.ml                                                   ASV112           
+#> BCS_new             ASV263 ASV166 ASV112 ASV237 ASV83 ASV79 ASV100           
+#> GI_6wks                                                     ASV112           
+#> LameStiff_6wks                                                               
+#> Age.July.2012                                        ASV455 ASV112           
+#> NSAID_Anti
+```
+
+For the African elephants, mieco calls exactly the paper’s 78
+ASV-variable pairs. For the Asian elephants it calls all of the paper’s
+285 and 17 more. They come from one ASV: lme4’s default fit of ASV112
+stops on the boundary (no zoo variance), with a log-likelihood 4.2 below
+the maximum, which mieco finds. With the maximum likelihood fit,
+ASV112’s tests change a great deal (its chi-squares for total T4 and TSH
+are 111 and 119), it is called for nine variables, and the
+Benjamini-Hochberg adjustment, which depends on every ASV’s p-value,
+then calls eight other pairs as well. The reference’s polished lme4 fits
+give mieco’s sets exactly (`reference_lmm_output.txt`, “Asian elephants,
+polished fits”); its rerun of the authors’ code, without polishing,
+gives the paper’s sets exactly. So the difference is lme4’s optimizer,
+not the model or the test.
+
 ## Threshold indicator taxa: prolactin
 
 The paper also looked for ASVs whose abundance changes sharply at some
@@ -1643,15 +1909,13 @@ below.](case_animal_elephants_files/figure-html/titan-plot-2.png)
 
 ## What was not reproduced
 
-- **The per-ASV mixed models** (Additional files 4 and 5):
-  `lme4::lmer()` of log(relative abundance + 1) of each ASV on all the
-  variables, with zoo as a random intercept, fitted by maximum
-  likelihood and tested with `car::Anova()`’s Wald chi-square tests,
-  then Benjamini-Hochberg adjusted. `da_lm(reml = FALSE)` makes the same
-  maximum likelihood fits of every ASV, but tests them with F-tests on
-  Satterthwaite’s degrees of freedom (`by = 'margin'`, lmerTest’s), not
-  Wald chi-square tests, which mieco doesn’t have; the p-values, and so
-  the ASVs called, would differ.
+- **The coefficients of Additional file 4** for three variables: the
+  authors take each model’s coefficients by row position, and BCS has
+  two rows, so the column labelled “LameStiff_6wks” holds the GI
+  coefficient (ASV167: 0.00202, mieco’s `GI_6wksY` estimate of that ASV,
+  by `by = 'onedf'`) and the one labelled “Age” the lameness coefficient
+  (ASV100: -0.00353). Their p-values, and the ASVs called, are right
+  (see [above](#asv)).
 - **TITAN of the other hormones** (Additional file 2, Tables S7 and S8;
   Figs. S27 to S34): the authors’ code has only the prolactin run, so
   the inputs of the others aren’t known. The [prolactin run](#titan) is
@@ -1729,6 +1993,16 @@ stopifnot(
   all(drop1_tab$max_difference_F < 1e-5), all(drop1_tab$max_difference_p < 1e-5),
   all(drop1_tab$max_relative_difference_den_df < 1e-6),
   all.equal(drop1_tab$mieco_logLik, drop1_tab$reference_logLik, tolerance = 1e-9),
+  # per-ASV mixed models: car::Anova() Wald tests of ML fits; the paper's
+  # ASVs (and, for the Asian elephants, those ASV112's ML fit adds)
+  identical(c(length(unique(af_asv$feature)), length(unique(as_asv$feature))), c(257L, 161L)),
+  all.equal(ref_one$mieco_ASV216, ref_one$ASV216_chisq, tolerance = 1e-7),
+  all.equal(ref_one$mieco_ASV209, ref_one$ASV209_chisq, tolerance = 1e-7),
+  all.equal(ref_sums$mieco_African, ref_sums$African_sum, tolerance = 1e-8),
+  all.equal(ref_sums$mieco_Asian, ref_sums$Asian_sum, tolerance = 1e-6),
+  sum(af_sets$paper) == 78, all(af_sets$mieco == af_sets$paper & af_sets$both == af_sets$paper),
+  sum(as_sets$paper) == 285, all(as_sets$both == as_sets$paper), sum(as_sets$mieco) - sum(as_sets$paper) == 17,
+  all(grepl('ASV112', as_sets$mieco_only[nzchar(as_sets$mieco_only)])),
   # TITAN: the authors' 257 ASVs; community change points within TITAN2's
   # bootstrap ranges; most of its indicators found, the others borderline
   identical(dim(prl_x), c(61L, 257L)),

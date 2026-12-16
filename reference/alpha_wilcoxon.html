@@ -139,6 +139,7 @@ mixed models those of lmerTest and emmeans, computed in parallel C.
 <span>  mu <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  alternative <span class="op">=</span> <span class="st">"two.sided"</span>,</span>
 <span>  conf_level <span class="op">=</span> <span class="fl">0.95</span>,</span>
+<span>  statistic <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"f"</span>, <span class="st">"lrt"</span>, <span class="st">"wald"</span><span class="op">)</span>,</span>
 <span>  reml <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  cpus <span class="op">=</span> <span class="fu"><a href="n_cpus.html">n_cpus</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
@@ -307,7 +308,8 @@ t-test of each coefficient (<code><a href="https://rdrr.io/r/stats/summary.lm.ht
 <code>'margin'</code> (their default), <code>'joint'</code> or <code>'onedf'</code>, and <code>'random'</code>
 for likelihood-ratio tests of the random effects, as lmerTest's
 <code>ranova()</code> (see "Maximum likelihood, the likelihood and tests of
-the random effects" below).</p></dd>
+the random effects" below). With <code>statistic = 'lrt'</code>, mixed models
+also take <code>'terms'</code> and <code>'overall'</code>; with <code>'wald'</code>, <code>'overall'</code>.</p></dd>
 
 
 <dt id="arg-at">at<a class="anchor" aria-label="anchor" href="#arg-at"></a></dt>
@@ -342,12 +344,29 @@ One-sided tests get one-sided p-values and confidence intervals
 (one end infinite), as <code><a href="https://rdrr.io/r/stats/t.test.html" class="external-link">stats::t.test()</a></code>.</p></dd>
 
 
+<dt id="arg-statistic">statistic<a class="anchor" aria-label="anchor" href="#arg-statistic"></a></dt>
+<dd><p><code>alpha_lm()</code>: the statistic the tests use. <code>'f'</code> (the
+default): F-tests of terms and t-tests of coefficients, means and
+pairs, as above. <code>'lrt'</code>: likelihood-ratio chi-square tests of
+whole terms, the model refitted without them by maximum likelihood
+(as <code>drop1(test = 'Chisq')</code>, <code>lmtest::lrtest()</code> and lme4's
+<code>anova(m0, m1)</code>; for <code>by</code> other than <code>'onedf'</code>, without <code>pairwise</code>,
+<code>at</code> or <code>trend</code>). <code>'wald'</code>: Wald chi-square tests of terms (as
+<code>car::Anova()</code> and <code>car::linearHypothesis(test = 'Chisq')</code>), and
+z-tests of coefficients, means and pairs (as emmeans' asymptotic
+ones). With <code>by = 'random'</code>, the tests are likelihood ratios
+whatever <code>statistic</code> (<code>'wald'</code> is an error). See "Likelihood-ratio
+and Wald chi-square tests" below.</p></dd>
+
+
 <dt id="arg-reml">reml<a class="anchor" aria-label="anchor" href="#arg-reml"></a></dt>
 <dd><p><code>alpha_lm()</code>, for mixed models: <code>TRUE</code> (the default) to fit
 them by restricted maximum likelihood (REML), <code>FALSE</code> by maximum
 likelihood (ML), as <code>lme4::lmer(REML = )</code>. Least squares is both
 for a model without random effects, which <code>reml</code> leaves as it is.
-With random slopes, ML fits give only <code>by = 'random'</code> (see below).</p></dd>
+With random slopes, ML fits give no F- or t-tests (Kenward-Roger's
+need REML): only <code>by = 'random'</code>, or <code>statistic = 'lrt'</code> or
+<code>'wald'</code> (see below).</p></dd>
 
 
 <dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>
@@ -416,7 +435,17 @@ parameters), <code>log_lik</code> (its log-likelihood, by the fit's criterion),
 <code>aic</code>, <code>lrt</code> (twice the difference of log-likelihoods from the full
 model's), <code>df</code> (the difference of their numbers of parameters) and
 <code>p_value</code> (<code>lrt</code> against \(\chi^2\) with <code>df</code> degrees of
-freedom). With <code>pairwise = TRUE</code>, the
+freedom). With <code>statistic = 'lrt'</code>, <code>'terms'</code>, <code>'margin'</code>, <code>'joint'</code>
+and <code>'overall'</code> have <code>'random'</code>'s columns: a <code>"&lt;none&gt;"</code> row per
+metric (the model as fitted, by maximum likelihood; not for
+<code>'overall'</code>, which has no <code>term</code>) and a row per test, whose
+<code>n_params</code>, <code>log_lik</code> and <code>aic</code> are of the model the test compares
+against (without the term; for <code>'terms'</code>, with only the terms before
+it; for <code>'overall'</code>, the intercept alone, with the random term), then
+<code>lrt</code>, <code>df</code>, <code>p_value</code>. With <code>statistic = 'wald'</code>, <code>term</code>, <code>df</code>,
+<code>chisq</code> (the Wald chi-square) and <code>p_value</code> (<code>'overall'</code>: no <code>term</code>);
+by <code>'onedf'</code>, and in <code>pairwise</code> and <code>means</code>, <code>z</code> replaces <code>t</code>, and
+there is no <code>dof</code>. With <code>pairwise = TRUE</code>, the
 <code>pairwise</code> attribute has <code>metric</code>, a column per variable that <code>at</code>
 sets (such as <code>day</code>), <code>group1</code>, <code>group2</code>, <code>estimate</code> (the difference
 between the two groups' model means, or slopes with <code>trend</code>), <code>se</code>,
@@ -439,7 +468,8 @@ the samples' values as tested, a matrix with a column per metric, and
 <code>strata</code>), <code>p_adjust</code> and <code>posthoc</code> (with <code>pairwise = TRUE</code>),
 <code>pairwise</code> (the pairs' table, <code>alpha_kruskal()</code> and <code>alpha_lm()</code>),
 and for <code>alpha_lm()</code>: <code>formula</code>, <code>groups</code> (the term of interest, or
-<code>NULL</code>), <code>by</code>, <code>mu</code> and <code>alternative</code> (when not <code>0</code> and
+<code>NULL</code>), <code>by</code>, <code>statistic</code> (when not <code>'f'</code>, nor <code>by = 'random'</code>), <code>mu</code>
+and <code>alternative</code> (when not <code>0</code> and
 <code>'two.sided'</code>), <code>trend</code>, <code>means</code>, and per metric (named by metric)
 <code>r_squared</code> and
 <code>adj_r_squared</code> (linear models) or <code>random</code> (the subjects' variable),
@@ -568,6 +598,51 @@ variance of zero is on the boundary of its possible values, so the
 \(\chi^2\) p-value is conservative (about twice too large for one
 variance; Self &amp; Liang 1987); like lmerTest, these make no correction.
 A singular fit's likelihood ratio is 0, with p = 1.</p></li>
+</ul><p><strong>Likelihood-ratio and Wald chi-square tests</strong> (<code>statistic</code>; <code>alpha_lm()</code>,
+<code><a href="da_wilcoxon.html">da_lm()</a></code>). F-tests on Satterthwaite's or Kenward and Roger's degrees of
+freedom are lmerTest's; many papers instead test the fixed effects of a
+mixed model with a chi-square (Fox &amp; Weisberg 2019):</p><ul><li><p><code>'lrt'</code>, the likelihood ratio: the model is refitted without the
+term (by <code>'margin'</code>), without the terms tested (<code>'joint'</code>), with the
+terms before it (<code>'terms'</code>, sequentially) or without any (<code>'overall'</code>),
+and twice the difference in log-likelihood is compared with
+\(\chi^2\) on the difference in parameters, as <code>drop1(fit, test = 'Chisq')</code> and lme4's <code>anova(m0, m1, ...)</code>. Models with different fixed
+effects are compared by maximum likelihood, since their REML
+likelihoods aren't comparable: a REML fit (<code>reml = TRUE</code>) is refitted
+by ML for these tests, as lme4's <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> and <code><a href="https://rdrr.io/r/stats/add1.html" class="external-link">drop1()</a></code> do (so the
+tables equal those of <code>reml = FALSE</code>; the fit reported, its
+coefficients and <code>log_lik</code>, stays the REML fit). They are available
+with random slopes too.</p></li>
+<li><p><code>'wald'</code>: \(\chi^2 = (L b)' (L V L')^{-1} (L b)\) of the term's
+coefficients \(b\) with the fit's own \(V\), as <code>car::Anova(fit, test.statistic = 'Chisq')</code> and <code>car::linearHypothesis(fit, L, test = 'Chisq')</code> (with random slopes, \(V\) is lme4's, not Kenward and
+Roger's adjusted one); and z-tests of coefficients, model means and
+pairs, with normal p-values and intervals, as <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> of an lme4
+fit, <code>confint(method = 'Wald')</code> and emmeans' <code>lmer.df = 'asymptotic'</code>. Per-feature <code>lmer(REML = FALSE)</code> fits tested with
+<code>car::Anova()</code>, as some papers do, are <code>da_lm(by = 'margin', statistic = 'wald', reml = FALSE)</code>.</p></li>
+<li><p><em>car's types.</em> <code>'margin'</code> tests the terms <code><a href="https://rdrr.io/r/stats/add1.html" class="external-link">drop1()</a></code> can drop, those
+not contained in another term; for those, car's type II and type III
+tests are the same. In a model without interactions that is every
+term: <code>car::Anova()</code>'s default table (type II), and type III's without
+its intercept row. car's rows for a term inside an interaction
+(<code>group</code> in <code>group * day</code>) test other hypotheses, not computed here;
+<code>'joint'</code> tests the term with its interactions. <code>'terms'</code> is type I;
+mixed models have it only as likelihood ratios (<code>'wald'</code> with
+<code>'terms'</code> is an error).</p></li>
+<li><p><em>Linear models</em> (no random effects; <code>reml</code> changes nothing). R has two
+"Chisq" tests of a linear model: <code>drop1(lm, test = 'Chisq')</code> and
+<code>lmtest::lrtest()</code> compare log-likelihoods, \(n \log(RSS_0 /
+  RSS_1)\), which is <code>'lrt'</code>; <code>anova(m0, m1, test = 'Chisq')</code>, <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code>
+of a gaussian <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> and car's tests scale the change in RSS by the
+full model's residual variance, which is <code>'wald'</code>, exactly <code>df</code> times
+the F-test's <code>f</code>.</p></li>
+<li><p>Chi-square tests ignore the uncertainty in the variance estimates that
+the F-tests' degrees of freedom allow for, so with few subjects their
+p-values are too small (Pinheiro &amp; Bates 2000, for likelihood ratios
+of fixed effects). They suit large samples, and reproducing analyses
+that used them.</p></li>
+<li><p>Not available: likelihood ratios of single coefficients, means or
+pairs (<code>'lrt'</code> with <code>by = 'onedf'</code>, <code>pairwise</code>, <code>at</code> or <code>trend</code>: no
+reference refits a model per contrast), Wald tests of the random
+effects, and Wald tests of a mixed model by <code>'terms'</code>.</p></li>
 </ul><p><strong>Paired and stratified tests.</strong> With <code>subjects</code>, each subject's two
 samples are paired, and the tests are of the differences \(d\)
 (<code>group1</code>'s value minus <code>group2</code>'s), as <code>wilcox.test(a, b, paired = TRUE, conf.int = TRUE)</code> and <code>t.test(a, b, paired = TRUE)</code> of the
@@ -782,10 +857,12 @@ are those of base R to rounding (about \(10^{-12}\)).</p>
     <p>Bates, D., Maechler, M., Bolker, B., &amp; Walker, S. (2015). Fitting linear mixed-effects models using lme4. <em>Journal of Statistical Software</em>, 67(1), 1-48. <a href="https://doi.org/10.18637/jss.v067.i01" class="external-link">doi:10.18637/jss.v067.i01</a></p>
 <p>Dunn, O. J. (1964). Multiple comparisons using rank sums. <em>Technometrics</em>, 6, 241-252. <a href="https://doi.org/10.1080/00401706.1964.10490181" class="external-link">doi:10.1080/00401706.1964.10490181</a></p>
 <p>Fai, A. H.-T., &amp; Cornelius, P. L. (1996). Approximate F-tests of multiple degree of freedom hypotheses in generalized least squares analyses of unbalanced split-plot experiments. <em>Journal of Statistical Computation and Simulation</em>, 54, 363-378. <a href="https://doi.org/10.1080/00949659608811740" class="external-link">doi:10.1080/00949659608811740</a></p>
+<p>Fox, J., &amp; Weisberg, S. (2019). <em>An R Companion to Applied Regression</em> (3rd ed.). Sage.</p>
 <p>Hollander, M., Wolfe, D. A., &amp; Chicken, E. (2014). <em>Nonparametric Statistical Methods</em> (3rd ed.). Wiley.</p>
 <p>Kenward, M. G., &amp; Roger, J. H. (1997). Small sample inference for fixed effects from restricted maximum likelihood. <em>Biometrics</em>, 53, 983-997. <a href="https://doi.org/10.2307/2533558" class="external-link">doi:10.2307/2533558</a></p>
 <p>Kruskal, W. H., &amp; Wallis, W. A. (1952). Use of ranks in one-criterion variance analysis. <em>Journal of the American Statistical Association</em>, 47, 583-621. <a href="https://doi.org/10.1080/01621459.1952.10483441" class="external-link">doi:10.1080/01621459.1952.10483441</a></p>
 <p>Kuznetsova, A., Brockhoff, P. B., &amp; Christensen, R. H. B. (2017). lmerTest package: tests in linear mixed effects models. <em>Journal of Statistical Software</em>, 82(13), 1-26. <a href="https://doi.org/10.18637/jss.v082.i13" class="external-link">doi:10.18637/jss.v082.i13</a></p>
+<p>Pinheiro, J. C., &amp; Bates, D. M. (2000). <em>Mixed-Effects Models in S and S-PLUS</em>. Springer. <a href="https://doi.org/10.1007/b98882" class="external-link">doi:10.1007/b98882</a></p>
 <p>Self, S. G., &amp; Liang, K.-Y. (1987). Asymptotic properties of maximum likelihood estimators and likelihood ratio tests under nonstandard conditions. <em>Journal of the American Statistical Association</em>, 82(398), 605-610. <a href="https://doi.org/10.1080/01621459.1987.10478472" class="external-link">doi:10.1080/01621459.1987.10478472</a></p>
 <p>Tomczak, M., &amp; Tomczak, E. (2014). The need to report effect size estimates revisited. <em>Trends in Sport Sciences</em>, 21, 19-25.</p>
 <p>van Elteren, P. H. (1960). On the combination of independent two-sample tests of Wilcoxon. <em>Bulletin of the International Statistical Institute</em>, 37, 351-361.</p>
@@ -951,6 +1028,50 @@ are those of base R to rounding (about \(10^{-12}\)).</p>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">res</span>, <span class="st">'aic'</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   shannon  observed </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> -83.30674  64.88605 </span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span>    <span class="co"># Chi-square tests of the terms: likelihood ratios (as drop1(test =</span></span></span>
+<span class="r-in"><span>    <span class="co"># 'Chisq')), and Wald's (as car::Anova()); z-tests of the pairs.</span></span></span>
+<span class="r-in"><span>    <span class="fu">alpha_lm</span><span class="op">(</span><span class="va">adiv</span>, <span class="op">~</span> <span class="va">diet</span> <span class="op">+</span> <span class="va">age</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">subject</span><span class="op">)</span>, <span class="va">meta</span>, by <span class="op">=</span> <span class="st">'margin'</span>, statistic <span class="op">=</span> <span class="st">'lrt'</span>, reml <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 6 × 8</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Linear Mixed Model (maximum likelihood): likelihood-ratio tests of each term (marginal)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   metric   term   n_params log_lik   aic     lrt    df  p_value</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   &lt;chr&gt;    &lt;chr&gt;     &lt;int&gt;   &lt;dbl&gt; &lt;dbl&gt;   &lt;dbl&gt; &lt;int&gt;    &lt;dbl&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 shannon  &lt;none&gt;        6    47.7 -83.3 NaN        NA      NaN</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 shannon  diet          4    11.5 -14.9  72.4       2  1.9e-16</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 shannon  age           5    47.6 -85.2   0.153     1    0.696</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 observed &lt;none&gt;        6   -26.4  64.9 NaN        NA      NaN</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 observed diet          4   -65.7 139    78.4       2 9.35e-18</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 observed age           5   -29.4  68.7   5.86      1   0.0155</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, n_samples, formula, by, statistic, conf_level, random,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   random_sd, resid_sd, reml, log_lik, n_params, aic, bic, values</span>
+<span class="r-in"><span>    <span class="fu">alpha_lm</span><span class="op">(</span><span class="va">adiv</span>, <span class="op">~</span> <span class="va">diet</span> <span class="op">+</span> <span class="va">age</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">subject</span><span class="op">)</span>, <span class="va">meta</span>, by <span class="op">=</span> <span class="st">'margin'</span>, statistic <span class="op">=</span> <span class="st">'wald'</span>, reml <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 4 × 5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Linear Mixed Model (maximum likelihood): Wald chi-square tests of each term (marginal)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   metric   term     df   chisq   p_value</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   &lt;chr&gt;    &lt;chr&gt; &lt;int&gt;   &lt;dbl&gt;     &lt;dbl&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 shannon  diet      2 466     6.18e-102</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 shannon  age       1   0.153     0.696</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 observed diet      2 606     2.65e-132</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 observed age       1   7.35    0.00671</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, n_samples, formula, by, statistic, conf_level, random,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   random_sd, resid_sd, reml, log_lik, n_params, aic, bic, values</span>
+<span class="r-in"><span>    <span class="va">res</span> <span class="op">&lt;-</span> <span class="fu">alpha_lm</span><span class="op">(</span><span class="va">adiv</span>, <span class="op">~</span> <span class="va">diet</span> <span class="op">+</span> <span class="va">age</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">subject</span><span class="op">)</span>, <span class="va">meta</span>, term <span class="op">=</span> <span class="st">'diet'</span>,</span></span>
+<span class="r-in"><span>                    pairwise <span class="op">=</span> <span class="cn">TRUE</span>, statistic <span class="op">=</span> <span class="st">'wald'</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">res</span>, <span class="st">'pairwise'</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     metric group1 group2    estimate        se         z   ci_lower   ci_upper</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  shannon      A      B -0.03996655 0.0181973 -2.196290 -0.0756326 -0.0043005</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2  shannon      A      C  0.28866614 0.0181973 15.863131  0.2530001  0.3243322</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3  shannon      B      C  0.32863269 0.0181973 18.059421  0.2929666  0.3642987</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 observed      A      B -0.50000000 0.3988650 -1.253557 -1.2817611  0.2817611</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 observed      A      C  7.50000000 0.3988650 18.803353  6.7182389  8.2817611</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 observed      B      C  8.00000000 0.3988650 20.056910  7.2182389  8.7817611</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      cohen_d      p_value   p_adjusted</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 -1.0981451 2.807117e-02 2.807117e-02</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2  7.9315654 1.140631e-56 2.281261e-56</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3  9.0297105 6.651652e-73 1.995495e-72</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 -0.6267784 2.100031e-01 2.100031e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5  9.4016763 7.089048e-79 1.417810e-78</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 10.0284548 1.756683e-89 5.270050e-89</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># A numeric variable.</span></span></span>
 <span class="r-in"><span>    <span class="fu">alpha_cor</span><span class="op">(</span><span class="va">adiv</span>, <span class="st">'age'</span>, <span class="va">meta</span><span class="op">)</span></span></span>

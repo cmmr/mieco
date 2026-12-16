@@ -43,8 +43,9 @@ methods, the intercept left out), in the order of `x`:
   F-tests of
   [`da_lm()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md),
   the F statistic (`f`), which has no direction; for its
-  likelihood-ratio tests of the random effects (`by = "random"`), their
-  statistic (`lrt`).
+  likelihood-ratio tests (`by = "random"`, or `statistic = "lrt"`),
+  their statistic (`lrt`); for its Wald tests of terms
+  (`statistic = "wald"`), the chi-square (`chisq`).
 
 - `p_value`, `p_adjusted`: the p-value and its adjustment (`NA` for
   [`ancom()`](https://cmmr.github.io/mieco/reference/ancom.md), which

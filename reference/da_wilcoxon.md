@@ -69,6 +69,7 @@ da_lm(
   conf_level = 0.95,
   alpha = 0.05,
   p_adjust = "BH",
+  statistic = c("f", "lrt", "wald"),
   reml = TRUE,
   cpus = n_cpus()
 )
@@ -256,12 +257,28 @@ da_lm(
   `ranova()`; see
   [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)).
 
+- statistic:
+
+  `da_lm()`: the statistic of the tests, as
+  [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)'s.
+  `'f'` (the default): t- and F-tests. `'lrt'`: likelihood-ratio
+  chi-square tests of whole terms, of maximum likelihood fits (by
+  `'margin'`, `'terms'`, `'joint'` or `'overall'`, not `'onedf'`; a REML
+  fit is refitted by ML, as lme4's
+  [`drop1()`](https://rdrr.io/r/stats/add1.html) and
+  [`anova()`](https://rdrr.io/r/stats/anova.html) do). `'wald'`: Wald
+  chi-square tests of terms (as `car::Anova()`), and z-tests of the
+  coefficients by `'onedf'`. See "Likelihood-ratio and Wald chi-square
+  tests" in
+  [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md).
+
 - reml:
 
   `da_lm()`, for mixed models: `TRUE` (the default) to fit them by
   restricted maximum likelihood (REML), `FALSE` by maximum likelihood
-  (ML), as `lme4::lmer(REML = )`. With random slopes, ML fits give only
-  `by = 'random'` (see
+  (ML), as `lme4::lmer(REML = )`. With random slopes, ML fits give no F-
+  or t-tests: only `by = 'random'`, or `statistic = 'lrt'` or `'wald'`
+  (see
   [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)).
   No effect on models without random effects.
 
@@ -321,7 +338,11 @@ and `reject` (`p_adjusted <= alpha`; `FALSE` where `NaN`). In between:
   [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)'s
   without its `"<none>"` rows (the model's own likelihood is in the
   attributes): `term` (the random term removed or reduced), `n_params`,
-  `log_lik`, `aic` (of the reduced model), `lrt`, `df`.
+  `log_lik`, `aic` (of the reduced model), `lrt`, `df`. With
+  `statistic = 'lrt'`, the tests of fixed terms have the same columns
+  (of the model each test compares against); with `statistic = 'wald'`,
+  `term`, `df`, `chisq` (by `'overall'`, no `term`), and by `'onedf'`
+  `z` replaces `t`, with no `dof`.
 
 Effects are differences in the units of `norm`: of natural logs for
 `'clr'`, `'rclr'` and `'log'` (log fold changes; `'clr'` and `'rclr'`
@@ -337,9 +358,10 @@ samples were pooled) and `n` (the number of samples on each side; with
 `strata_method` (with `strata`); `da_wilcoxon()`: `gfc_probs`;
 `da_ttest()` and `da_lm()`: `conf_level`; `da_ttest()`: `var_equal`;
 `da_lm()`: `formula`, `groups` (the term of interest, or `NULL`), `by`,
-`design` (the model matrix), and per feature (named by feature): `dof`
-(the residual degrees of freedom; linear models), `mean` (the mean of
-its transformed values) and `resid_sd` (the residual standard deviation,
+`statistic` (when not `'f'`, nor `by = 'random'`), `design` (the model
+matrix), and per feature (named by feature): `dof` (the residual degrees
+of freedom; linear models), `mean` (the mean of its transformed values)
+and `resid_sd` (the residual standard deviation,
 [`sigma()`](https://rdrr.io/r/stats/sigma.html) of its
 [`lm()`](https://rdrr.io/r/stats/lm.html) or `lmer()`), `log_lik`,
 `n_params`, `aic` and `bic` (as
@@ -802,4 +824,63 @@ abundance analysis. *Briefings in Bioinformatics*, 26, bbaf130.
 #> # Attributes: method, formula, by, norm, pseudocount, conf_level, alpha,
 #> #   p_adjust, log_base, design, mean, resid_sd, reml, random, random_sd,
 #> #   log_lik, n_params, aic, bic, n_samples
+
+    # Wald chi-square tests of each term (as car::Anova() of lme4's fit),
+    # and likelihood-ratio tests, of maximum likelihood fits.
+    da_lm(y, ~ diet + day + (1 | mouse), mice, by = 'margin', statistic = 'wald', reml = FALSE)
+#> # A data.frame: 20 × 7
+#> # Linear Model
+#>    feature term     df   chisq p_value p_adjusted reject
+#>    <chr>   <chr> <int>   <dbl>   <dbl>      <dbl>  <lgl>
+#>  1 f1      diet      2 1.68     0.431       0.863  FALSE
+#>  2 f1      day       1 0.74     0.39        0.89   FALSE
+#>  3 f2      diet      2 0.916    0.632       0.923  FALSE
+#>  4 f2      day       1 0.404    0.525       0.89   FALSE
+#>  5 f3      diet      2 0.32     0.852       0.947  FALSE
+#>  6 f3      day       1 0.137    0.712       0.89   FALSE
+#>  7 f4      diet      2 0.874    0.646       0.923  FALSE
+#>  8 f4      day       1 0.444    0.505       0.89   FALSE
+#>  9 f5      diet      2 1.87     0.393       0.863  FALSE
+#> 10 f5      day       1 0.00286  0.957       0.957  FALSE
+#> 11 f6      diet      2 0.00344  0.998       0.998  FALSE
+#> 12 f6      day       1 0.413    0.52        0.89   FALSE
+#> 13 f7      diet      2 2.11     0.349       0.863  FALSE
+#> 14 f7      day       1 0.00439  0.947       0.957  FALSE
+#> 15 f8      diet      2 4.64     0.0984      0.863  FALSE
+#> 16 f8      day       1 0.15     0.699       0.89   FALSE
+#> 17 f9      diet      2 0.365    0.833       0.947  FALSE
+#> 18 f9      day       1 0.658    0.417       0.89   FALSE
+#> 19 f10     diet      2 1.79     0.409       0.863  FALSE
+#> 20 f10     day       1 0.279    0.597       0.89   FALSE
+#> # Attributes: method, formula, by, statistic, norm, pseudocount, conf_level,
+#> #   alpha, p_adjust, log_base, design, mean, resid_sd, reml, random,
+#> #   random_sd, log_lik, n_params, aic, bic, n_samples
+    da_lm(y, ~ diet + day + (1 | mouse), mice, by = 'margin', statistic = 'lrt', reml = FALSE)
+#> # A data.frame: 20 × 10
+#> # Linear Model
+#>    feature term  n_params log_lik    aic     lrt    df p_value p_adjusted reject
+#>    <chr>   <chr>    <int>   <dbl>  <dbl>   <dbl> <int>   <dbl>      <dbl>  <lgl>
+#>  1 f1      diet         4   15.1  -22.2  1.63        2   0.444      0.887  FALSE
+#>  2 f1      day          5   15.5  -21.1  0.728       1   0.393      0.89   FALSE
+#>  3 f2      diet         4   15.5  -22.9  0.899       2   0.638      0.93   FALSE
+#>  4 f2      day          5   15.7  -21.4  0.401       1   0.527      0.89   FALSE
+#>  5 f3      diet         4   17.7  -27.3  0.318       2   0.853      0.948  FALSE
+#>  6 f3      day          5   17.8  -25.5  0.136       1   0.712      0.89   FALSE
+#>  7 f4      diet         4   15.5  -23    0.858       2   0.651      0.93   FALSE
+#>  8 f4      day          5   15.7  -21.4  0.44        1   0.507      0.89   FALSE
+#>  9 f5      diet         4   17.7  -27.3  1.8         2   0.406      0.887  FALSE
+#> 10 f5      day          5   18.6  -27.1  0.00286     1   0.957      0.957  FALSE
+#> 11 f6      diet         4   16.3  -24.5  0.00344     2   0.998      0.998  FALSE
+#> 12 f6      day          5   16    -22.1  0.41        1   0.522      0.89   FALSE
+#> 13 f7      diet         4   13.7  -19.3  1.87        2   0.392      0.887  FALSE
+#> 14 f7      day          5   14.6  -19.2  0.00439     1   0.947      0.957  FALSE
+#> 15 f8      diet         4   12.2  -16.4  4.24        2   0.12       0.887  FALSE
+#> 16 f8      day          5   14.3  -18.5  0.149       1   0.699      0.89   FALSE
+#> 17 f9      diet         4   14    -20.1  0.356       2   0.837      0.948  FALSE
+#> 18 f9      day          5   13.9  -17.8  0.645       1   0.422      0.89   FALSE
+#> 19 f10     diet         4    8.36  -8.71 1.73        2   0.422      0.887  FALSE
+#> 20 f10     day          5    9.08  -8.16 0.278       1   0.598      0.89   FALSE
+#> # Attributes: method, formula, by, statistic, norm, pseudocount, conf_level,
+#> #   alpha, p_adjust, log_base, design, mean, resid_sd, reml, random,
+#> #   random_sd, log_lik, n_params, aic, bic, n_samples
 ```

@@ -131,6 +131,7 @@ random slopes, <code>(day | subject)</code>, and F-tests of whole terms (<code>b
 <span>  conf_level <span class="op">=</span> <span class="fl">0.95</span>,</span>
 <span>  alpha <span class="op">=</span> <span class="fl">0.05</span>,</span>
 <span>  p_adjust <span class="op">=</span> <span class="st">"BH"</span>,</span>
+<span>  statistic <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"f"</span>, <span class="st">"lrt"</span>, <span class="st">"wald"</span><span class="op">)</span>,</span>
 <span>  reml <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  cpus <span class="op">=</span> <span class="fu"><a href="n_cpus.html">n_cpus</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -312,12 +313,24 @@ likelihood-ratio tests of the random effects (as lmerTest's
 <code>ranova()</code>; see <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>).</p></dd>
 
 
+<dt id="arg-statistic">statistic<a class="anchor" aria-label="anchor" href="#arg-statistic"></a></dt>
+<dd><p><code>da_lm()</code>: the statistic of the tests, as
+<code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>'s. <code>'f'</code> (the default): t- and F-tests. <code>'lrt'</code>:
+likelihood-ratio chi-square tests of whole terms, of maximum
+likelihood fits (by <code>'margin'</code>, <code>'terms'</code>, <code>'joint'</code> or
+<code>'overall'</code>, not <code>'onedf'</code>; a REML fit is refitted by ML, as
+lme4's <code><a href="https://rdrr.io/r/stats/add1.html" class="external-link">drop1()</a></code> and <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> do). <code>'wald'</code>: Wald chi-square tests
+of terms (as <code>car::Anova()</code>), and z-tests of the coefficients by
+<code>'onedf'</code>. See "Likelihood-ratio and Wald chi-square tests" in
+<code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>.</p></dd>
+
+
 <dt id="arg-reml">reml<a class="anchor" aria-label="anchor" href="#arg-reml"></a></dt>
 <dd><p><code>da_lm()</code>, for mixed models: <code>TRUE</code> (the default) to fit
 them by restricted maximum likelihood (REML), <code>FALSE</code> by maximum
 likelihood (ML), as <code>lme4::lmer(REML = )</code>. With random slopes, ML
-fits give only <code>by = 'random'</code> (see <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>). No effect on
-models without random effects.</p></dd>
+fits give no F- or t-tests: only <code>by = 'random'</code>, or <code>statistic = 'lrt'</code> or <code>'wald'</code> (see <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>). No effect on models without
+random effects.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -365,7 +378,11 @@ freedom and standard deviation are the <code>dof</code> and <code>resid_sd</code
 attributes. By <code>'random'</code>, as <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>'s without its <code>"&lt;none&gt;"</code>
 rows (the model's own likelihood is in the attributes): <code>term</code> (the
 random term removed or reduced), <code>n_params</code>, <code>log_lik</code>, <code>aic</code> (of
-the reduced model), <code>lrt</code>, <code>df</code>.</p></li>
+the reduced model), <code>lrt</code>, <code>df</code>. With <code>statistic = 'lrt'</code>, the
+tests of fixed terms have the same columns (of the model each test
+compares against); with <code>statistic = 'wald'</code>, <code>term</code>, <code>df</code>, <code>chisq</code>
+(by <code>'overall'</code>, no <code>term</code>), and by <code>'onedf'</code> <code>z</code> replaces <code>t</code>, with
+no <code>dof</code>.</p></li>
 </ul><p>Effects are differences in the units of <code>norm</code>: of natural logs for
 <code>'clr'</code>, <code>'rclr'</code> and <code>'log'</code> (log fold changes; <code>'clr'</code> and <code>'rclr'</code>
 relative to each sample's geometric mean), of proportions for
@@ -379,7 +396,7 @@ samples were pooled) and <code>n</code> (the number of samples on each side; wit
 <code>strata_method</code> (with <code>strata</code>); <code>da_wilcoxon()</code>: <code>gfc_probs</code>;
 <code>da_ttest()</code> and <code>da_lm()</code>: <code>conf_level</code>; <code>da_ttest()</code>: <code>var_equal</code>;
 <code>da_lm()</code>: <code>formula</code>, <code>groups</code> (the term of interest, or <code>NULL</code>),
-<code>by</code>, <code>design</code> (the model matrix), and per feature (named by feature):
+<code>by</code>, <code>statistic</code> (when not <code>'f'</code>, nor <code>by = 'random'</code>), <code>design</code> (the model matrix), and per feature (named by feature):
 <code>dof</code> (the residual degrees of freedom; linear models), <code>mean</code> (the
 mean of its transformed values) and <code>resid_sd</code> (the residual standard
 deviation, <code><a href="https://rdrr.io/r/stats/sigma.html" class="external-link">sigma()</a></code> of its <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> or <code>lmer()</code>), <code>log_lik</code>, <code>n_params</code>,
@@ -764,6 +781,65 @@ given as such keeps its orientation (<code>margin</code>).</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, formula, by, norm, pseudocount, conf_level, alpha,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   p_adjust, log_base, design, mean, resid_sd, reml, random, random_sd,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   log_lik, n_params, aic, bic, n_samples</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span>    <span class="co"># Wald chi-square tests of each term (as car::Anova() of lme4's fit),</span></span></span>
+<span class="r-in"><span>    <span class="co"># and likelihood-ratio tests, of maximum likelihood fits.</span></span></span>
+<span class="r-in"><span>    <span class="fu">da_lm</span><span class="op">(</span><span class="va">y</span>, <span class="op">~</span> <span class="va">diet</span> <span class="op">+</span> <span class="va">day</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">mouse</span><span class="op">)</span>, <span class="va">mice</span>, by <span class="op">=</span> <span class="st">'margin'</span>, statistic <span class="op">=</span> <span class="st">'wald'</span>, reml <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 20 × 7</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Linear Model</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    feature term     df   chisq p_value p_adjusted reject</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    &lt;chr&gt;   &lt;chr&gt; &lt;int&gt;   &lt;dbl&gt;   &lt;dbl&gt;      &lt;dbl&gt;  &lt;lgl&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  1 f1      diet      2 1.68     0.431       0.863  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  2 f1      day       1 0.74     0.39        0.89   FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  3 f2      diet      2 0.916    0.632       0.923  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  4 f2      day       1 0.404    0.525       0.89   FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  5 f3      diet      2 0.32     0.852       0.947  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  6 f3      day       1 0.137    0.712       0.89   FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  7 f4      diet      2 0.874    0.646       0.923  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  8 f4      day       1 0.444    0.505       0.89   FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  9 f5      diet      2 1.87     0.393       0.863  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10 f5      day       1 0.00286  0.957       0.957  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11 f6      diet      2 0.00344  0.998       0.998  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12 f6      day       1 0.413    0.52        0.89   FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13 f7      diet      2 2.11     0.349       0.863  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14 f7      day       1 0.00439  0.947       0.957  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15 f8      diet      2 4.64     0.0984      0.863  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 16 f8      day       1 0.15     0.699       0.89   FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 17 f9      diet      2 0.365    0.833       0.947  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 18 f9      day       1 0.658    0.417       0.89   FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 19 f10     diet      2 1.79     0.409       0.863  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 20 f10     day       1 0.279    0.597       0.89   FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, formula, by, statistic, norm, pseudocount, conf_level,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   alpha, p_adjust, log_base, design, mean, resid_sd, reml, random,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   random_sd, log_lik, n_params, aic, bic, n_samples</span>
+<span class="r-in"><span>    <span class="fu">da_lm</span><span class="op">(</span><span class="va">y</span>, <span class="op">~</span> <span class="va">diet</span> <span class="op">+</span> <span class="va">day</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">mouse</span><span class="op">)</span>, <span class="va">mice</span>, by <span class="op">=</span> <span class="st">'margin'</span>, statistic <span class="op">=</span> <span class="st">'lrt'</span>, reml <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 20 × 10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Linear Model</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    feature term  n_params log_lik    aic     lrt    df p_value p_adjusted reject</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    &lt;chr&gt;   &lt;chr&gt;    &lt;int&gt;   &lt;dbl&gt;  &lt;dbl&gt;   &lt;dbl&gt; &lt;int&gt;   &lt;dbl&gt;      &lt;dbl&gt;  &lt;lgl&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  1 f1      diet         4   15.1  -22.2  1.63        2   0.444      0.887  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  2 f1      day          5   15.5  -21.1  0.728       1   0.393      0.89   FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  3 f2      diet         4   15.5  -22.9  0.899       2   0.638      0.93   FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  4 f2      day          5   15.7  -21.4  0.401       1   0.527      0.89   FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  5 f3      diet         4   17.7  -27.3  0.318       2   0.853      0.948  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  6 f3      day          5   17.8  -25.5  0.136       1   0.712      0.89   FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  7 f4      diet         4   15.5  -23    0.858       2   0.651      0.93   FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  8 f4      day          5   15.7  -21.4  0.44        1   0.507      0.89   FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  9 f5      diet         4   17.7  -27.3  1.8         2   0.406      0.887  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10 f5      day          5   18.6  -27.1  0.00286     1   0.957      0.957  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11 f6      diet         4   16.3  -24.5  0.00344     2   0.998      0.998  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12 f6      day          5   16    -22.1  0.41        1   0.522      0.89   FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13 f7      diet         4   13.7  -19.3  1.87        2   0.392      0.887  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14 f7      day          5   14.6  -19.2  0.00439     1   0.947      0.957  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15 f8      diet         4   12.2  -16.4  4.24        2   0.12       0.887  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 16 f8      day          5   14.3  -18.5  0.149       1   0.699      0.89   FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 17 f9      diet         4   14    -20.1  0.356       2   0.837      0.948  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 18 f9      day          5   13.9  -17.8  0.645       1   0.422      0.89   FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 19 f10     diet         4    8.36  -8.71 1.73        2   0.422      0.887  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 20 f10     day          5    9.08  -8.16 0.278       1   0.598      0.89   FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, formula, by, statistic, norm, pseudocount, conf_level,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   alpha, p_adjust, log_base, design, mean, resid_sd, reml, random,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   random_sd, log_lik, n_params, aic, bic, n_samples</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>
