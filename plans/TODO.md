@@ -175,6 +175,7 @@ exception: it is historical and uses the survey's own numbering.
 | 130 | [x] The `*_lm()` interface review's decisions (89e76fa, 46fb159, d91c6d1): `alpha_lm()` defaults to `by = 'margin'` for every model; `da_lm()` gains `pairwise`, `at`, `trend`, `mu`, `alternative` (means and pairs per feature, `p_adjusted` over features); the result attribute `groups` that holds the term of interest becomes `term` in every model-based alpha and DA result (breaking, no deprecation) | [lm_api_review.md](lm_api_review.md) §5 | mieco's own code (`R/lm_grid.r`) | The owner's decision (2026-12-16) on the review's recommendations 1-3, asked during item 128. Added out of score order. |
 | 131 | [x] `geo_dist()`: great-circle (haversine, on a sphere of a given radius) and geodesic (WGS84, Karney's algorithm) distances between sites from longitudes and latitudes, as a `dist` for `mantel()`, `moran_i()`, `dbmem()` (8aa8db4; the aquatic_saline_lakes and animal_elephants case studies use it) | [geo_dist.md](geo_dist.md) | clean room (haversine; geosphere, fields GPL output-only) + port (GeographicLib-C, MIT) | The owner's request (2026-12-16); both the aquatic_saline_lakes and animal_elephants case studies, and the env_backbone outline, compute these distances with a base-R helper. Added out of score order. |
 | 132 | [x] `filter_features()`: keep the features of a table by abundance and prevalence (above `detection` in at least `min_samples` samples and a fraction `prevalence` of them, optionally within a group; largest value above `peak`; sum above `total`; counts or relative abundances; same class out; `other` pools the dropped features) (49c8305; the aquatic_saline_lakes, human_macs_hiv and animal_elephants case studies use it) | [filter_features.md](filter_features.md) | mieco's own code on `C_feature_prevalence()` (phyloseq AGPL-3, microViz GPL-3 output-only; genefilter Artistic-2.0, microbiome BSD-2) | The owner's request (2026-12-16), with the aquatic_saline_lakes case study's filter as the example ("OTUs with more than 25 reads (1%) in at least one sample and present in at least three samples"); all four case studies filter with base R. Added out of score order. |
+| 133 | [ ] `ord_surface()`: a smooth surface of a variable over two ordination axes, fitted by `mgcv::gam()` (vegan's `ordisurf()`: thin plate or tensor product smooth, REML, `select`; grid within the samples' convex hull), with `plot_contour()` | [ord_surface.md](ord_surface.md) | derived: calls mgcv (Suggests, under the 2026-12-16 rule); vegan GPL output-only | The owner's request (2026-12-16), reversing the 2026-11-18 drop now that mgcv may be in Suggests; the `aquatic_saline_lakes` case study's Fig. 2A draws `ordisurf()` contours. 39 microbiome full-text mentions 2022-26. Added out of score order. |
 
 
 ## Ranking inputs
@@ -283,6 +284,7 @@ changes.
 | 130 | `*_lm()` interface: `by` default, `da_lm()` pairs, attribute `term` | — | 2 | — | (the owner's decision, 2026-12-16) |
 | 131 | `geo_dist()` | 3 | 1 | +2 | (the owner's request, 2026-12-16; the aquatic_saline_lakes and animal_elephants case studies) |
 | 132 | `filter_features()` | 4 | 1 | +3 | (the owner's request, 2026-12-16) |
+| 133 | `ord_surface()` | 1 | 2 | −1 | (the owner's request, 2026-12-16) |
 
 Demand bands, roughly: 5 = over ~7,000 microbiome mentions (or the
 field's default figure or test); 4 = over ~2,000 recent citations or
@@ -348,7 +350,8 @@ neural networks and boosting stay out. Then the whole list was renumbered:
 completed items first, open items by the scores above.
 
 Dropped: `ordisurf()` (it would need a GAM written in C; the user dropped
-it on 2026-11-18).
+it on 2026-11-18). Reversed 2026-12-16: the owner asked for it with
+`mgcv` in Suggests (item 133, `ord_surface()`).
 
 **Still out of scope** (reasons in the gap review): sequence processing
 (DADA2), taxonomy assignment, functional prediction (PICRUSt2 and
