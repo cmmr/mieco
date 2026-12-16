@@ -171,8 +171,9 @@ factor's own order) the reference. One random intercept, such as
 measures of the same subjects; random slopes, such as \code{(day | subject)}, also give each subject a line of its own over a numeric
 variable (see "Random slopes" below). A natural spline term, such as
 \code{splines::ns(day, 3)}, fits a smooth curve over a numeric variable
-instead of a straight line (see "Curves over time" below). \code{NULL}
-(the default) is \code{~ groups}.}
+instead of a straight line (see "Curves over time" below); mgcv's
+smooth terms (\code{s()}, \code{te()}, \code{ti()}, \code{t2()}) are \code{\link[=alpha_gam]{alpha_gam()}}'s,
+and an error here. \code{NULL} (the default) is \code{~ groups}.}
 
 \item{term}{\code{alpha_lm()}, with \code{formula}: the name of its term of
 interest (the one \code{pairwise = TRUE} compares and \code{\link[=plot]{plot()}} shows),
@@ -650,6 +651,11 @@ With \code{(day | subject)} (see "Random slopes" below), it reported one
 with few subjects keep it small: 2 to 4.
 \item \code{splines} comes with R. Write \code{splines::ns()}, or call
 \code{library(splines)} first.
+\item \emph{\code{ns()} here or a GAM?} \code{ns()} in \code{alpha_lm()} fixes the curvature in
+advance, with exact F- and t-tests: best with few time points. For
+many time points or a long gradient, where the data should choose the
+smoothness, or for counts and proportions, \code{\link[=alpha_gam]{alpha_gam()}} fits mgcv's
+GAMs (\code{s(day)}), whose tests of curves are approximate.
 }
 
 \strong{Model means, slopes and pairs} (\code{alpha_lm()}). \code{pairwise = TRUE}
@@ -906,5 +912,6 @@ van Elteren, P. H. (1960). On the combination of independent two-sample tests of
 }
 \seealso{
 \code{\link[=alpha_test]{alpha_test()}}, \code{\link[=alpha_div]{alpha_div()}}, \link{alpha_test_plots},
+\code{\link[=alpha_gam]{alpha_gam()}} for generalized additive models (mgcv),
 \code{\link[=da_wilcoxon]{da_wilcoxon()}} for the same tests of each feature of a count table.
 }

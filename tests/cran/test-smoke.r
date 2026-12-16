@@ -594,6 +594,12 @@
   expect_true(nrow(z) == 6L && all(z$lrt[z$term != '<none>'] >= 0) && identical(attr(z, 'statistic'), 'lrt'))
   z <- alpha_lm(adiv, ~ a3 + x, ameta, by = 'onedf', statistic = 'wald', cpus = cpus)
   expect_true(all(is.finite(z$z)) && is.null(z$dof))
+  if (requireNamespace('mgcv', quietly = TRUE)) {
+    z <- alpha_gam(adiv, ~ grp + s(x, k = 4) + (1 | subj), ameta, term = 'grp', pairwise = TRUE)
+    expect_true(is_mieco(z, 'alpha_gam') && nrow(z) == 4L && all(is.finite(z$se)) &&
+                nrow(attr(z, 'smooths')) == 4L && nrow(attr(z, 'curves')) == 400L &&
+                nrow(attr(z, 'pairwise')) == 2L)
+  }
   z <- suppressWarnings(backward_select(adiv, ~ grp + x + (1 | subj), ameta, alpha = 0.5, cpus = cpus))
   expect_true(is_mieco(z, 'backward_select') && identical(unique(z$metric), colnames(adiv)))
   expect_true(all(z$p_value >= 0 & z$p_value <= 1) && length(attr(z, 'final')) == ncol(adiv))

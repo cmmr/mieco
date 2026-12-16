@@ -74,7 +74,7 @@
   expect_identical(m$id[m$design == 'groups'], c('lda', 'oplsda', 'plsda', 'splsda'))
   m <- list_dist_tests()
   expect_identical(m$id[m$design == 'model'], c('mantel_partial', 'mirkat', 'permanova'))
-  expect_identical(list_alpha_tests('id')[list_alpha_tests('design') == 'model'], 'alpha_lm')
+  expect_identical(list_alpha_tests('id')[list_alpha_tests('design') == 'model'], c('alpha_lm', 'alpha_gam'))
   expect_true(all(list_da_tests('design') %in% c('groups', 'model')))
 
   # A matcher's list has the same fields.

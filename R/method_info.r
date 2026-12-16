@@ -223,6 +223,7 @@ METHOD_INFO <- utils::read.csv(
     alpha_test,    alpha_kruskal,             values,      n, kruskal1952 dunn1964
     alpha_test,    alpha_ttest,               values,      n, 
     alpha_test,    alpha_lm,                  values,      n, kuznetsova2017
+    alpha_test,    alpha_gam,                 values,      n, wood2011 wood2017
     alpha_test,    alpha_cor,                 values,      n, 
   " )
 

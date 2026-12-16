@@ -43,7 +43,7 @@ with large datasets. `mieco` addresses this by providing:
 | Task                     | Wrapper           | Functions |
 | :----------------------- | :---------------- | :-------- |
 | Alpha diversity          | `alpha_div()`     | `shannon()`, `simpson()`, `chao1()`, `faith()`, `pielou()`, `hill()`, `mpd()`, `mntd()`, `hill_phylo()`, `bwpd()`, `hill_extrapolation()`, `hill_standardize()`, `species_accumulation()`, `species_pool()`, `species_pool_accumulation()`, and 21 more |
-| Alpha diversity tests    | `alpha_test()`    | `alpha_wilcoxon()`, `alpha_kruskal()`, `alpha_ttest()`, `alpha_lm()`, `alpha_cor()`, and 1 more |
+| Alpha diversity tests    | `alpha_test()`    | `alpha_wilcoxon()`, `alpha_kruskal()`, `alpha_ttest()`, `alpha_lm()`, `alpha_cor()`, `alpha_gam()` (GAMs with mgcv), and 1 more |
 | Beta diversity           | `beta_div()`      | `bray()`, `jaccard()`, `aitchison()`, `weighted_unifrac()`, `beta_mntd()`, and 54 more |
 | Ordination               | `dist_ord()`      | `pcoa()`, `mds()`, `nmds()`, `isomap()`, `tsne()`, `umap()`, `pacmap()`, `diffusion_map()`, `dbrda()`, `capscale()`, `capda()` |
 | Ordination of counts     | `count_ord()`     | `pca()`, `rpca()`, `rpca_phylo()`, `dpcoa()`, `rda()`, `cca()`, `ca()`, `lda()`, `plsda()`, `oplsda()`, `splsda()`, and 1 more |

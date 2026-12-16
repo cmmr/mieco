@@ -303,6 +303,13 @@ For curves over time, `at = c(7, 28)` compares the groups on chosen days,
 and `trend = 'day'` compares their slopes: see "Model means, slopes and
 pairs" in `?alpha_lm`.
 
+For curves whose smoothness the data should choose (many time points, a
+long gradient, or counts and proportions), `alpha_gam()` fits mgcv's
+generalized additive models with the same arguments, such as
+`alpha_gam(adiv, ~ diet + s(day, by = diet) + (1 | subject), meta, term =
+'diet')`, and `plot()` draws each group's curve with its band; its tests
+of smooth terms are approximate (`?alpha_gam`).
+
 
 ## Phylogenetic Metrics
 

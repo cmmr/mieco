@@ -252,7 +252,7 @@
 #' masked. `mgcv::gam()` fits the models.
 #'
 #' @references
-#' `r mieco_refs('wood2003', 'wood2011', 'wood2013', 'marra2011', 'wood2017', 'vegan_ordisurf')`
+#' `r mieco_refs('wood2003', 'wood2011', 'wood2013b', 'marra2011', 'wood2017', 'vegan_ordisurf')`
 #'
 #' @seealso [envfit()], which fits straight arrows; [ord_surface_plots];
 #'   [pcoa()], [nmds()]

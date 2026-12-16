@@ -1,8 +1,8 @@
 # `alpha_gam()`: generalized additive models of alpha diversity, with mgcv
 
 **Priority:** 134 (the owner's request, 2026-12-16: "Add alpha_gam() using
-mgcv"; added out of score order). **Status:** planned 2026-12-16.
-**Tier:** mieco's own R code calling **mgcv** (a recommended package, in
+mgcv"; added out of score order).
+**Status:** done 2026-12-16 (see "As built"). **Tier:** mieco's own R code calling **mgcv** (a recommended package, in
 `Suggests`: README "No new dependencies, with one exception"). mgcv is
 GPL (>= 2): mieco calls its exported functions (`gam()`, `summary.gam()`,
 `predict.gam()`, `vcov.gam()`, the smooth constructors `s()`, `te()`,
@@ -10,7 +10,7 @@ GPL (>= 2): mieco calls its exported functions (`gam()`, `summary.gam()`,
 its source. Work from its Rd pages (`?gam`, `?summary.gam`,
 `?predict.gam`, `?smooth.terms`, `?random.effects`, `?gam.selection`,
 `?gam.models`, `?family.mgcv`) and its outputs, and from Wood (2011,
-2013, 2017). Read [README.md](README.md),
+2013a, 2013b, 2017). Read [README.md](README.md),
 [alpha_test.md](alpha_test.md) (D2: curves are `ns()` in `alpha_lm()`),
 [lm_api_review.md](lm_api_review.md) and
 [parameter_names.md](parameter_names.md) first.
@@ -69,7 +69,8 @@ Measured with 3,000 points (`s(x, z)` and `s(x)`):
 ```r
 alpha_gam(x, formula = NULL, data = NULL, groups = NULL, term = NULL,
           family = 'gaussian', method = 'REML', select = FALSE, gamma = 1,
-          pairwise = FALSE, at = NULL, p_adjust = 'holm', conf_level = 0.95)
+          pairwise = FALSE, at = NULL, p_adjust = 'holm', conf_level = 0.95,
+          cpus = n_cpus())
 ```
 
 - `x`, `data`, `groups`, `term`, `pairwise`, `p_adjust`, `conf_level`:
@@ -128,7 +129,7 @@ alpha_gam(x, formula = NULL, data = NULL, groups = NULL, term = NULL,
 - `pairwise`, `at`: the groups' curves compared at chosen values of the
   curve's variable (`at = c(7, 28)`, or `at = list(day = c(7, 28))`;
   `NULL`: its median), as `alpha_lm()`'s. See "Predictions and pairs".
-- **No `cpus`.** See "Speed and `cpus`".
+- `cpus`: accepted and checked, no effect. See "Speed and `cpus`".
 - **Not in the first version** (extensions): a model-comparison test
   (`anova.gam()`, likelihood ratios of ML fits with and without `term`,
   as `alpha_lm(by = 'joint')`); `gamm()` and correlation structures
@@ -170,9 +171,10 @@ Attributes (as `alpha_lm()`'s where they share a name):
 - `smooths`: a row per metric and smooth term: `metric`, `term` (mgcv's
   label, such as `"s(day):groupb"`), `edf`, `ref_df`, `f` (estimated
   scale) or `chisq` (known scale), `p_value`: `summary()`'s `s.table`
-  (Wood 2013's tests; approximate, and for `bs = 're'` terms a test that
-  the variance is zero, which mgcv documents as conservative to roughly
-  correct).
+  (Wood 2013b's tests, approximate; for `bs = 're'` terms a likelihood
+  ratio test that the variance is zero, Wood 2013a; all conditional on
+  the smoothing parameters, so somewhat too small when those are poorly
+  determined, as `?summary.gam` says).
 - Per metric, named by metric: `n` (samples in its model), `dev_expl`
   (deviance explained), `adj_r_squared` (`summary()`'s `r.sq`), `score`
   (`gcv.ubre`: with REML or ML, minus the restricted or full
@@ -226,8 +228,7 @@ X_p')}\) (Wood 2017, 6.10; Marra & Wood 2012 on their coverage).
   \(\sqrt{(x_a - x_b)' V_p (x_a - x_b)}\), and a z-test (normal
   reference). **Approximate**: \(V_p\) treats the smoothing parameters as
   known (`unconditional = FALSE`), and the normal reference ignores the
-  scale's estimation (as gratia's `difference_smooths()` and emmeans'
-  asymptotic tests of GAMs). Said in the docs.
+  scale's estimation. Said in the docs.
 
 The term of interest for curves and pairs: `term`; else with `groups`
 alone that variable; else the formula's first parametric term if it is a
@@ -279,13 +280,19 @@ s with 2 forked processes (`parallel::mclapply()`), 1.41 s with 4. With
 another (not identical for any `cpus`, mieco's promise) and was slower
 with 4 threads on this machine.
 
-**Decision: no `cpus` argument.** A tenfold-smaller gain than mieco's C
+**Decision: no parallel fits.** A tenfold-smaller gain than mieco's C
 methods get, for a few seconds on typical alpha tables (2-10 metrics),
 does not justify forking an R session that holds mieco's thread pool and
 a threaded BLAS (fork safety varies by platform, and Windows can't fork,
-so results would come serially there anyway). Adding `cpus` later is
-additive. Results are deterministic: mgcv's random subsampling uses its
-own fixed seed (measured above).
+so results would come serially there anyway). Results are deterministic:
+mgcv's random subsampling uses its own fixed seed (measured above).
+
+**`cpus` is still an argument** (decided while building): `alpha_test()`
+callers pass `cpus` to whichever test they run, and the schema's checks
+run every `alpha_test()` method with it, so an `alpha_gam()` without it
+broke `alpha_test(x, 'gam', ..., cpus = 2)`. It is checked
+(`validate_cpus()`) and documented as changing nothing. Parallel fits can
+use it later without an API change.
 
 
 ## Helpers (internal, `R/alpha_gam.r`; may duplicate the ordination-surface session's)
@@ -376,7 +383,7 @@ schema (`FN_PARAMS`, `FN_RETURNS`, `PAIRWISE_ONLY`, a model capability
 in other functions), schema probes, `MIECO_PLOTS` (`alpha_gam`:
 `curve`, `box`, `forest`, `scatter`) with `plot_mieco_alpha_gam()` and its
 page `alpha_gam_plots`, `TOPICS` (README and pkgdown regenerated), the
-CRAN smoke test, NEWS, TODO item 134, references (Wood 2011, 2013, 2017;
+CRAN smoke test, NEWS, TODO item 134, references (Wood 2011, 2013a, 2013b, 2017;
 Marra & Wood 2011, 2012), glossary rows, `plans/guides.md` (the guides
 whose spline steps could use it), and a line in `vignettes/adiv.Rmd`
 beside its `alpha_lm()` curves paragraph. Examples under `@examplesIf
@@ -392,3 +399,31 @@ requireNamespace('mgcv', quietly = TRUE)`; no `library(mgcv)` anywhere.
 - Whether `alpha_test(test = 'gam', groups, given)` should put numeric
   `given` columns in `s()` (now linear, as the other model methods).
 - `cpus` if alpha tables with many metrics become common.
+
+
+## As built (2026-12-16)
+
+- As planned, plus: a `fitted` attribute (the fitted values, samples x
+  metrics, `NA` where a metric was missing), and `cpus` (above).
+  `(0 + day | subject)` gives the random slope alone; several random terms
+  are allowed; a numeric grouping variable of a random term becomes a
+  factor. `ALPHA_TESTS` gets `alpha_gam` last, so `list_alpha_tests()`'s
+  earlier rows are unchanged.
+- Parity: 14 cases, 21 case-metric fits (all fixture designs above),
+  against `mgcv::gam()` called directly: the parametric and smooth tables,
+  the scores, AIC, scale, theta, the fitted values, the curves'
+  `predict.gam(se.fit = TRUE)` and the pairs, to at most 5.6e-15 relative
+  (1.8e-15 absolute); the tests hold them to 1e-8. The model without
+  smooths equals `alpha_lm(by = 'onedf')` to 1e-8, and a Gaussian REML
+  random intercept `alpha_lm()`'s estimates to 1e-6.
+- RNG: tested with a seed set, with none (where mgcv itself creates one,
+  shown in the test), with 2,500 unique values of a 2-d smooth, under
+  L'Ecuyer-CMRG, after an error, and the guard against a changed
+  `RNGkind()`.
+- `alpha_lm()`: 28 varied calls (every `by` and `statistic`, random
+  intercepts and slopes, means, pairs, `ns()`; `alpha_test()`,
+  `alpha_table()`, `pairwise_letters()`, `backward_select()`, `da_lm()`)
+  bit-identical to the build before (7262575), `.mieco` included.
+- Not verified: `alpha_gam()` with mgcv absent (the system library holds
+  it; only the helper's message is tested with a package name that
+  doesn't exist); other mgcv versions than 1.9.1.

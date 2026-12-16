@@ -23,8 +23,9 @@ with a row per sample and a column per metric, such as
 is tested separately. Values that are not finite (\code{NA}, \code{NaN},
 \code{Inf}) are missing, and left out of their metric's test.}
 
-\item{test}{The name of a test: \code{"alpha_cor"}, \code{"alpha_kruskal"},
-\code{"alpha_lm"}, \code{"alpha_ttest"}, or \code{"alpha_wilcoxon"}. Flexible
+\item{test}{The name of a test: \code{"alpha_cor"}, \code{"alpha_gam"},
+\code{"alpha_kruskal"}, \code{"alpha_lm"}, \code{"alpha_ttest"}, or
+\code{"alpha_wilcoxon"}. Flexible
 matching is supported (see below). Programmatic access via
 \code{list_alpha_tests()}.}
 
@@ -42,7 +43,7 @@ else by position. Default: \code{NULL}.
 Samples with a missing value (\code{NA}) in a variable the call uses are
 left out, with a warning: see \link{mieco_missing}.}
 
-\item{given}{For \code{\link[=alpha_lm]{alpha_lm()}} (\code{design = "model"} in
+\item{given}{For \code{\link[=alpha_lm]{alpha_lm()}} and \code{\link[=alpha_gam]{alpha_gam()}} (\code{design = "model"} in
 \code{list_alpha_tests()}), the covariates to adjust for: column names
 of \code{data}. \code{alpha_test(x, 'alpha_lm', 'treatment', meta, given = 'age')} is the model \code{~ treatment + age}, with \code{treatment} the
 term of interest. Default: \code{NULL}.}
@@ -52,13 +53,15 @@ term of interest. Default: \code{NULL}.}
 \code{subjects} (\code{\link[=alpha_wilcoxon]{alpha_wilcoxon()}}, \code{\link[=alpha_ttest]{alpha_ttest()}}), \code{strata}
 (\code{\link[=alpha_wilcoxon]{alpha_wilcoxon()}}), \code{posthoc}
 (\code{\link[=alpha_kruskal]{alpha_kruskal()}}), \code{by}, \code{at}, \code{trend}, \code{mu},
-\code{alternative} (\code{\link[=alpha_lm]{alpha_lm()}}), or \code{method}
-(\code{\link[=alpha_cor]{alpha_cor()}}). Each test keeps its own defaults.}
+\code{alternative} (\code{\link[=alpha_lm]{alpha_lm()}}), \code{family}, \code{method}, \code{select},
+\code{gamma}, \code{at} (\code{\link[=alpha_gam]{alpha_gam()}}), or \code{method} (\code{\link[=alpha_cor]{alpha_cor()}}). Each test keeps its own defaults.}
 
 \item{formula}{Instead of \code{given}, for \code{\link[=alpha_lm]{alpha_lm()}}, a model with
 interactions or repeated measures: a one-sided formula over the
 columns of \code{data}, such as \code{~ treatment * age}, with at most one
-random intercept, \code{(1 | subject)}. Give it by name. The other
+random intercept, \code{(1 | subject)}; for \code{\link[=alpha_gam]{alpha_gam()}}, with mgcv's
+smooth terms, such as \code{~ treatment + s(day, by = treatment)}.
+Give it by name. The other
 tests take a formula of one variable, \code{~ treatment}, as
 \code{groups = "treatment"}. Default: \code{NULL}.}
 }
@@ -77,6 +80,7 @@ numeric variable, explain differences in alpha diversity?
 \strong{List of Tests}\tabular{lll}{
    Option / Function Name \tab Test Name \tab Groups \cr
    \code{alpha_cor} \tab Spearman's or Pearson's correlation test \tab numeric \cr
+   \code{alpha_gam} \tab Generalized additive model (mgcv's smooth curves, random effects, non-Gaussian families) \tab categorical or numeric \cr
    \code{alpha_kruskal} \tab Kruskal-Wallis test, with Dunn's post-hoc tests \tab categorical \cr
    \code{alpha_lm} \tab Linear model (ANOVA, regression, or a mixed model with \verb{(1 \| subject)}) \tab categorical or numeric \cr
    \code{alpha_ttest} \tab Welch's (or Student's) t-test \tab categorical \cr
@@ -90,7 +94,8 @@ each pair; for a numeric variable, \code{\link[=alpha_cor]{alpha_cor()}}. With c
 repeated measures of the same subjects, use \code{\link[=alpha_lm]{alpha_lm()}}: \code{formula = ~ treatment + age}, or \code{~ treatment + (1 | subject)}. Treating repeated
 samples of a subject as independent is the most common error in tests
 of alpha diversity: their values are correlated, so p-values come out
-too small.
+too small. For curves over time or a gradient whose smoothness the data
+should choose, \code{\link[=alpha_gam]{alpha_gam()}} (\code{test = 'gam'}) fits mgcv's GAMs.
 
 \strong{Sequencing depth.} Alpha diversity depends on how deeply each sample
 was sequenced. Test values that are comparable: rarefied
@@ -120,6 +125,7 @@ E.g. \code{test = 'Wilcoxon'}, \code{'Mann-Whitney'} or \code{'rank sum'} select
 \code{alpha_wilcoxon}; \code{'Kruskal-Wallis'}, \code{'KW'} or \code{'Dunn'} selects
 \code{alpha_kruskal}; \code{'t-test'} or \code{'Welch'} selects \code{alpha_ttest}; \code{'lm'},
 \code{'ANOVA'}, \code{'lmer'}, \code{'mixed model'} or \code{'emmeans'} selects \code{alpha_lm};
+\code{'gam'}, \code{'mgcv'} or \code{'additive model'} selects \code{alpha_gam};
 and \code{'Spearman'}, \code{'Pearson'} or \code{'correlation'} selects \code{alpha_cor}
 (whose \code{method} is still \code{'spearman'} unless given). \code{\link[=da_test]{da_test()}}'s
 per-feature tests share some of these names; each wrapper finds its own.
@@ -158,7 +164,7 @@ None known.
 }
 \seealso{
 \code{\link[=alpha_wilcoxon]{alpha_wilcoxon()}}, \code{\link[=alpha_kruskal]{alpha_kruskal()}}, \code{\link[=alpha_ttest]{alpha_ttest()}},
-\code{\link[=alpha_lm]{alpha_lm()}}, \code{\link[=alpha_cor]{alpha_cor()}}, \code{\link[=list_alpha_tests]{list_alpha_tests()}}; \code{\link[=alpha_div]{alpha_div()}} for
+\code{\link[=alpha_lm]{alpha_lm()}}, \code{\link[=alpha_gam]{alpha_gam()}}, \code{\link[=alpha_cor]{alpha_cor()}}, \code{\link[=list_alpha_tests]{list_alpha_tests()}}; \code{\link[=alpha_div]{alpha_div()}} for
 the values; \code{\link[=dist_test]{dist_test()}} and \code{\link[=da_test]{da_test()}} for tests of distances and
 of count tables.
 }

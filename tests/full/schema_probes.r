@@ -68,6 +68,7 @@ SCHEMA_PROBES <- list(
   aitchison = quote(aitchison(counts, cpus = cpus)),
   alpha_cor = quote(alpha_cor(adiv, 'x', meta, cpus = cpus)),
   alpha_div = quote(alpha_div(ec, 'shannon', tree = tree, cpus = cpus)),
+  alpha_gam = quote(alpha_gam(adiv[, 'simpson'], ~ grp + s(x, k = 5), meta, term = 'grp', cpus = cpus)),
   alpha_div_rarefied = quote(alpha_div_rarefied(ec, 'shannon', depth = 40, tree = tree, times = 3, cpus = cpus)),
   alpha_kruskal = quote(alpha_kruskal(adiv, 'g3', meta, cpus = cpus)),
   alpha_lm = quote(alpha_lm(adiv, ~ grp + x, meta, term = 'grp', cpus = cpus)),
@@ -396,7 +397,9 @@ SCHEMA_PLOT_PROBES <- list(
   mirkat_null   = quote(mirkat(dm, 'x', meta, p_method = 'permutation', permutations = 9, cpus = cpus)),
   forest_reg    = quote(random_forest(counts, 'x', meta, n_trees = 25, n_folds = 2, cpus = cpus)),
   forest_tuned  = quote(random_forest(counts, 'grp', meta, n_trees = 10, n_folds = 2, max_features = c(1, 'sqrt'), cpus = cpus)),
-  accum_random  = quote(species_accumulation(counts, method = 'random', permutations = 9, cpus = cpus))
+  accum_random  = quote(species_accumulation(counts, method = 'random', permutations = 9, cpus = cpus)),
+  gam_pairs     = quote(alpha_gam(adiv[, 'simpson'], ~ grp + s(x, k = 5), meta, term = 'grp', pairwise = TRUE)),
+  gam_numeric   = quote(alpha_gam(adiv[, 'simpson'], groups = 'x', data = meta))
 )
 
 # For the functions whose probe above gives them no count table, a call
@@ -523,6 +526,7 @@ SCHEMA_RULE_VALUES <- list(
   'backward_select$keep'             = 'x',
   'backward_select$statistic'        = 'lrt',
   'alpha_lm$at'                      = 0.5,
+  'alpha_gam$at'                     = 0.5,
   'alpha_lm$trend'                   = 'x',
   'da_lm$at'                         = 0.5,
   'da_lm$trend'                      = 'x',
@@ -826,6 +830,8 @@ SCHEMA_PROBE_SKIP <- list(
   'varpart$norm'                  = '"binary"',
   'principal_response_curves$norm' = '"binary"',
   'da_test$test'                  = c('"limma_voom"', '"edger"', '"edger_lrt"', '"edger_exact"'),
+  # Counts: the probe's values are a proportion.
+  'alpha_gam$family'              = c('"poisson"', '"nb"'),
   # Tests of the random effects: the probes' models have none.
   'alpha_lm$by'                   = '"random"',
   'da_lm$by'                      = '"random"',

@@ -157,6 +157,13 @@ outline gives a workaround.
 | Moran's I correlogram by phylogenetic distance class | coral_phylosymbiosis | A loop over `moran_i()` |
 | Per-class DMM likelihoods (DMM as a classifier); prediction strength; Davies-Bouldin | community_typing | `random_forest()`; `hclust()` |
 
+Smooth curves whose smoothness the data choose (GAMs): `alpha_gam()`
+(item 134, mgcv, 2026-12-16) fits them where a guide fits a spline with
+`alpha_lm(~ splines::ns(x, 3))` (global_survey's richness along pH and
+temperature, marine_gradient's along temperature, plant_timeseries' along
+age); the guides keep their `ns()` steps and may show `alpha_gam()`
+beside them.
+
 Out of scope (general statistics or excluded by TODO.md's history), so
 the guides leave these out or use base R: logistic and Bayesian GLMMs
 (community_typing, coral_phylosymbiosis cophylogeny), beta regression

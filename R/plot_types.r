@@ -25,6 +25,7 @@ MIECO_PLOTS <- list(
   procrustes_test     = c('scatter', 'null'),
   mirkat              = c('bar', 'null'),
   alpha_test          = c('box', 'forest', 'scatter'),
+  alpha_gam           = c('curve', 'box', 'forest', 'scatter'),
 
   # Differential abundance.
   ancom               = 'dotchart',

@@ -326,10 +326,11 @@ cld_alpha_tests <- function (x, column, alpha) {
       '`x` compares one group with all the others together, not pairs of ',
       'groups: run ', id, '() with `pairwise = TRUE`.', arg = 'x' )
 
-  # alpha_lm()'s pairs at the values `at` sets: one test per value.
+  # alpha_lm()'s and alpha_gam()'s pairs at the values `at` sets: one test
+  # per value.
   own <- c('metric', 'group1', 'group2', 'n1', 'n2', 'estimate', 'se', 'dof', 't', 'z',
            'ci_lower', 'ci_upper', 'cohen_d', 'p_value', 'p_adjusted')
-  at  <- if (id == 'alpha_lm') setdiff(names(df), own) else character(0)
+  at  <- if (id %in% c('alpha_lm', 'alpha_gam')) setdiff(names(df), own) else character(0)
 
   tests <- cld_table_tests(df, c('metric', at), column, alpha)
   vals  <- attr(x, 'values', exact = TRUE)

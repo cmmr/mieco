@@ -40,7 +40,11 @@
     alpha_kruskal  = alpha_kruskal(adiv, 'g3', meta, cpus = 1),
     alpha_lm       = alpha_lm(adiv, ~ g3 + age, meta, cpus = 1),
     alpha_cor      = alpha_cor(adiv, 'age', meta, cpus = 1) )
-  expect_identical(sort(names(tests)), sort(list_alpha_tests('id')))
+  # alpha_gam() needs mgcv (Suggests).
+  if (requireNamespace('mgcv', quietly = TRUE))
+    tests$alpha_gam <- alpha_gam(adiv, ~ g3 + s(age, k = 5), meta, cpus = 1)
+  expect_identical(sort(names(tests)), sort(setdiff(
+    list_alpha_tests('id'), if (!requireNamespace('mgcv', quietly = TRUE)) 'alpha_gam' )))
 
   for (id in names(tests)) {
     r <- tests[[id]]

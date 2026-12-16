@@ -56,8 +56,9 @@
 #'        subject)`, also give each subject a line of its own over a numeric
 #'        variable (see "Random slopes" below). A natural spline term, such as
 #'        `splines::ns(day, 3)`, fits a smooth curve over a numeric variable
-#'        instead of a straight line (see "Curves over time" below). `NULL`
-#'        (the default) is `~ groups`.
+#'        instead of a straight line (see "Curves over time" below); mgcv's
+#'        smooth terms (`s()`, `te()`, `ti()`, `t2()`) are [alpha_gam()]'s,
+#'        and an error here. `NULL` (the default) is `~ groups`.
 #'
 #' @param contrast  `alpha_wilcoxon()`, `alpha_ttest()`: which two groups
 #'        to compare, as `c(group1, group2)`; effects are `group1` minus
@@ -593,6 +594,11 @@
 #'   with few subjects keep it small: 2 to 4.
 #' * `splines` comes with R. Write `splines::ns()`, or call
 #'   `library(splines)` first.
+#' * *`ns()` here or a GAM?* `ns()` in `alpha_lm()` fixes the curvature in
+#'   advance, with exact F- and t-tests: best with few time points. For
+#'   many time points or a long gradient, where the data should choose the
+#'   smoothness, or for counts and proportions, [alpha_gam()] fits mgcv's
+#'   GAMs (`s(day)`), whose tests of curves are approximate.
 #'
 #' **Model means, slopes and pairs** (`alpha_lm()`). `pairwise = TRUE`
 #' compares the groups within the one fitted model, as emmeans does. Each
@@ -736,6 +742,7 @@
 #' `r mieco_refs('bates2015', 'dunn1964', 'fai1996', 'fox2019', 'hollander2014', 'kenward1997', 'kruskal1952', 'kuznetsova2017', 'pinheiro2000', 'self1987', 'tomczak2014', 'vanelteren1960')`
 #'
 #' @seealso [alpha_test()], [alpha_div()], [alpha_test_plots],
+#'   [alpha_gam()] for generalized additive models (mgcv),
 #'   [da_wilcoxon()] for the same tests of each feature of a count table.
 #'
 #' @export
@@ -1758,6 +1765,15 @@ alpha_lm_fit <- function (env, xname) {
   samples <- vals$samples
   metrics <- vals$metrics
 
+  # mgcv's smooth terms are alpha_gam()'s.
+  sm <- gam_smooth_calls(env$formula)
+  if (length(sm))
+    stop_input(
+      '`formula` has a smooth term (', sm[[1]], '): smooth terms (s(), te(), ',
+      'ti(), t2()) are mgcv\'s, fitted by alpha_gam(), which chooses the ',
+      'smoothness from the data. In alpha_lm(), use a natural spline, such as ',
+      '`splines::ns(day, 3)`, for a curve whose flexibility you choose.', arg = 'formula' )
+
   rnd   <- formula_random(env$formula, slopes = TRUE)
   mixed <- !is.null(rnd$random)
   by    <- lm_by_mixed(by, mixed, statistic)
@@ -2658,6 +2674,20 @@ print_alpha_test <- function (x, n = NULL, width = NULL, digits = 3L) {
       n = n, width = width, digits = digits,
       attrs = print_attrs(x, c('names', 'row.names', 'class')) ),
     sep = '\n' )
+  gam <- identical(attr(x, 'method', exact = TRUE), 'alpha_gam')
+
+  # alpha_gam()'s smooth terms.
+  st <- attr(x, 'smooths', exact = TRUE)
+  if (gam && is.data.frame(st)) {
+    cat('\n')
+    cat(
+      print_table_lines(
+        st,
+        c(sprintf('A data.frame: %d %s %d', nrow(st), sym$times, length(st)),
+          'Smooth terms (approximate p-values)'),
+        n = n, width = width, digits = digits ),
+      sep = '\n' )
+  }
 
   # alpha_lm()'s model means or slopes, and what they are tested against.
   tr  <- attr(x, 'trend', exact = TRUE)
@@ -2673,7 +2703,8 @@ print_alpha_test <- function (x, n = NULL, width = NULL, digits = 3L) {
       print_table_lines(
         mn,
         c(sprintf('A data.frame: %d %s %d', nrow(mn), sym$times, length(mn)),
-          paste0(if (is.null(tr)) 'Model means' else paste0('Slopes along ', tr), against)),
+          if (gam) 'Fitted values (link and se_link on the link scale)'
+          else paste0(if (is.null(tr)) 'Model means' else paste0('Slopes along ', tr), against)),
         n = n, width = width, digits = digits ),
       sep = '\n' )
   }
@@ -2686,6 +2717,7 @@ print_alpha_test <- function (x, n = NULL, width = NULL, digits = 3L) {
             else if (!is.null(tr)) paste0('Pairwise contrasts of the slopes along ', tr, against)
             else paste0('Pairwise contrasts', against)
     if (identical(attr(x, 'statistic', exact = TRUE), 'wald')) what <- paste(what, '(z-tests)')
+    if (gam) what <- 'Pairwise differences of the curves (z-tests, on the link scale)'
     adj  <- if (is.null(pa) || pa == 'none') ' (p-values not adjusted)'
             else paste0(' (p-values adjusted by ', p_adjust_name(pa), ')')
     cat('\n')
@@ -2712,6 +2744,13 @@ alpha_print_label <- function (x) {
     if (identical(cm, 'pearson'))  nm <- "Pearson's correlation"
   }
   if (m == 'alpha_ttest' && isTRUE(attr(x, 'var_equal', exact = TRUE))) nm <- "Student's t-test"
+  if (m == 'alpha_gam') {
+    fam <- attr(x, 'family', exact = TRUE)
+    lnk <- attr(x, 'link', exact = TRUE)
+    if (!is.null(fam))
+      nm <- paste0(nm, ' (', fam, if (!is.null(lnk)) paste0(', ', lnk, ' link'), ')')
+    nm <- paste0(nm, ': parametric coefficients')
+  }
   if (m == 'alpha_lm') {
     mixed <- !is.null(attr(x, 'random', exact = TRUE))
     if (mixed) nm <- 'Linear Mixed Model'

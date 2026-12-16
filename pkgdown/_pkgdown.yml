@@ -265,6 +265,7 @@ reference:
   - list_dist_tests
   - alpha_test
   - alpha_wilcoxon
+  - alpha_gam
   - backward_select
   - list_alpha_tests
   - alpha_table
@@ -444,6 +445,7 @@ reference:
   - ord_surface_plots
   - test_plots
   - alpha_test_plots
+  - alpha_gam_plots
   - simper_plots
   - dirmult_ttest_plots
   - dirmult_lm_plots

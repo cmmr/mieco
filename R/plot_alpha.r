@@ -143,6 +143,7 @@ alpha_plot <- function (x, metric, type, p_max = 0.05, letters = FALSE, ...) {
   ok    <- !is.na(y)
 
   switch(type,
+    curve   = alpha_gam_plot_curve(x, mname, y, title, label, alpha_plot_sub(x, id, mname), ...),
     box     = alpha_plot_box(y[ok], g[ok], pairs, title, label, alpha_plot_sub(x, id, mname), p_max = p_max, letters = letters, ...),
     forest  = alpha_plot_forest(pairs, title, label, ...),
     scatter = alpha_plot_scatter(y[ok], g[ok], title, label, vals$name, alpha_plot_sub(x, id, mname), ...) )
@@ -158,7 +159,9 @@ alpha_plot_choices <- function (x, id, mname) {
   g       <- attr(x, 'values', exact = TRUE)$groups
   numeric <- !is.null(g) && is.numeric(g) && !is.factor(g)
   pairs   <- alpha_plot_pairs(x, id, mname)
+  cv      <- if (id == 'alpha_gam') attr(x, 'curves', exact = TRUE)
   c(
+    if (is.data.frame(cv) && any(cv$metric == mname)) 'curve',
     if (!is.null(g) && !numeric) 'box',
     if (!is.null(pairs) && any(is.finite(pairs$effect))) 'forest',
     if (numeric) 'scatter' )
@@ -167,8 +170,9 @@ alpha_plot_choices <- function (x, id, mname) {
 
 # The test's name, for a plot's title.
 alpha_print_label_short <- function (x) {
-  nm <- alpha_print_label(x)
-  sub(':.*$', '', nm)
+  nm <- sub(':.*$', '', alpha_print_label(x))
+  if (identical(attr(x, 'method', exact = TRUE), 'alpha_gam')) nm <- sub(' \\(.*\\)$', '', nm)
+  nm
 }
 
 
@@ -194,7 +198,8 @@ alpha_plot_pairs <- function (x, id, mname) {
                      else if (!is.null(df$pseudo_median)) df$pseudo_median else df$median_diff,
     alpha_ttest    = df$diff,
     alpha_kruskal  = if (!is.null(df$z)) df$z else rep(NaN, nrow(df)),
-    alpha_lm       = df$estimate )
+    alpha_lm       = df$estimate,
+    alpha_gam      = df$estimate )
   lo <- if (!is.null(df$ci_lower)) df$ci_lower else rep(NaN, nrow(df))
   hi <- if (!is.null(df$ci_upper)) df$ci_upper else rep(NaN, nrow(df))
   p  <- if (!is.null(df$p_adjusted)) df$p_adjusted else df$p_value
@@ -211,7 +216,7 @@ alpha_plot_pairs <- function (x, id, mname) {
   # alpha_lm()'s pairs at values that `at` set ("day 7"), and of slopes
   # (`trend`): not differences between the boxes, so the box plot leaves
   # them out.
-  if (id == 'alpha_lm') {
+  if (id %in% c('alpha_lm', 'alpha_gam')) {
     own <- c('metric', 'group1', 'group2', 'estimate', 'se', 'dof', 't', 'z',
              'ci_lower', 'ci_upper', 'cohen_d', 'p_value', 'p_adjusted')
     at  <- setdiff(names(df), own)
@@ -234,6 +239,12 @@ alpha_plot_sub <- function (x, id, mname) {
       '%s = %s, %s',
       if (identical(attr(x, 'correlation', exact = TRUE), 'spearman')) 'rho' else 'r',
       alpha_fmt(row$estimate[[1]]), alpha_fmt_p(row$p_value[[1]]) ))
+  if (id == 'alpha_gam') {
+    de <- attr(x, 'dev_expl', exact = TRUE)[[mname]]
+    r2 <- attr(x, 'adj_r_squared', exact = TRUE)[[mname]]
+    return (sprintf('Deviance explained %s%%, adjusted R-squared %s',
+                    alpha_fmt(100 * de), alpha_fmt(r2)))
+  }
   if (id == 'alpha_lm') {
     # The statistic: F, a likelihood ratio, or a Wald chi-square.
     stat <- function (r) {

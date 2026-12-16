@@ -197,6 +197,7 @@ METHOD_GUIDE <- list(
   guide_row('alpha_test', 'alpha_lm', 'recommended', "Model alpha diversity with several variables, covariates, or repeated measures."),
   guide_row('alpha_test', 'alpha_wilcoxon', 'recommended', "Compare alpha diversity between two groups without assuming normality."),
   guide_row('alpha_test', 'alpha_cor', 'standard', "Test whether alpha diversity rises or falls with a numeric variable."),
+  guide_row('alpha_test', 'alpha_gam', 'standard', "Fit smooth curves of alpha diversity over time or a gradient, their smoothness chosen from the data (mgcv)."),
   guide_row('alpha_test', 'alpha_ttest', 'standard', "Compare mean alpha diversity between two groups."),
 
   # da_test

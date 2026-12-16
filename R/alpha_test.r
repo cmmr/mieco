@@ -33,6 +33,7 @@ ALPHA_TESTS <- local({
       Welch t-test,            alpha_ttest,    groups,  categorical,         ttest welch studentttest
       Linear Model,            alpha_lm,       model,   categorical numeric, lm anova linearregression ols lmm lmer mixedmodel linearmixedmodel emmeans
       Correlation Test,        alpha_cor,      groups,  numeric,             cor correlation spearman pearson
+      Generalized Additive Model, alpha_gam,   model,   categorical numeric, gam mgcv generalizedadditivemodel additivemodel
   " )
 
   return (df)
@@ -54,8 +55,9 @@ ALPHA_TESTS <- local({
 #'        is tested separately. Values that are not finite (`NA`, `NaN`,
 #'        `Inf`) are missing, and left out of their metric's test.
 #'
-#' @param test  The name of a test: `"alpha_cor"`, `"alpha_kruskal"`,
-#'        `"alpha_lm"`, `"alpha_ttest"`, or `"alpha_wilcoxon"`. Flexible
+#' @param test  The name of a test: `"alpha_cor"`, `"alpha_gam"`,
+#'        `"alpha_kruskal"`, `"alpha_lm"`, `"alpha_ttest"`, or
+#'        `"alpha_wilcoxon"`. Flexible
 #'        matching is supported (see below). Programmatic access via
 #'        `list_alpha_tests()`.
 #'
@@ -73,7 +75,7 @@ ALPHA_TESTS <- local({
 #'        Samples with a missing value (`NA`) in a variable the call uses are
 #'        left out, with a warning: see [mieco_missing].
 #'
-#' @param given  For [alpha_lm()] (`design = "model"` in
+#' @param given  For [alpha_lm()] and [alpha_gam()] (`design = "model"` in
 #'        `list_alpha_tests()`), the covariates to adjust for: column names
 #'        of `data`. `alpha_test(x, 'alpha_lm', 'treatment', meta, given =
 #'        'age')` is the model `~ treatment + age`, with `treatment` the
@@ -82,7 +84,9 @@ ALPHA_TESTS <- local({
 #' @param formula  Instead of `given`, for [alpha_lm()], a model with
 #'        interactions or repeated measures: a one-sided formula over the
 #'        columns of `data`, such as `~ treatment * age`, with at most one
-#'        random intercept, `(1 | subject)`. Give it by name. The other
+#'        random intercept, `(1 | subject)`; for [alpha_gam()], with mgcv's
+#'        smooth terms, such as `~ treatment + s(day, by = treatment)`.
+#'        Give it by name. The other
 #'        tests take a formula of one variable, `~ treatment`, as
 #'        `groups = "treatment"`. Default: `NULL`.
 #'
@@ -91,8 +95,8 @@ ALPHA_TESTS <- local({
 #'        `subjects` ([alpha_wilcoxon()], [alpha_ttest()]), `strata`
 #'        ([alpha_wilcoxon()]), `posthoc`
 #'        ([alpha_kruskal()]), `by`, `at`, `trend`, `mu`,
-#'        `alternative` ([alpha_lm()]), or `method`
-#'        ([alpha_cor()]). Each test keeps its own defaults.
+#'        `alternative` ([alpha_lm()]), `family`, `method`, `select`,
+#'        `gamma`, `at` ([alpha_gam()]), or `method` ([alpha_cor()]). Each test keeps its own defaults.
 #'
 #' @return The test's result, unchanged: `alpha_test(x, 'alpha_kruskal',
 #'   ...)` is identical to `alpha_kruskal(x, ...)`, attributes included. Every
@@ -107,6 +111,7 @@ ALPHA_TESTS <- local({
 #' | Option / Function Name | Test Name                                      | Groups                 |
 #' | :--------------------- | :--------------------------------------------- | :--------------------- |
 #' | `alpha_cor`            | Spearman's or Pearson's correlation test       | numeric                |
+#' | `alpha_gam`            | Generalized additive model (mgcv's smooth curves, random effects, non-Gaussian families) | categorical or numeric |
 #' | `alpha_kruskal`        | Kruskal-Wallis test, with Dunn's post-hoc tests | categorical            |
 #' | `alpha_lm`             | Linear model (ANOVA, regression, or a mixed model with `(1 \| subject)`) | categorical or numeric |
 #' | `alpha_ttest`          | Welch's (or Student's) t-test                  | categorical            |
@@ -119,7 +124,8 @@ ALPHA_TESTS <- local({
 #' treatment + age`, or `~ treatment + (1 | subject)`. Treating repeated
 #' samples of a subject as independent is the most common error in tests
 #' of alpha diversity: their values are correlated, so p-values come out
-#' too small.
+#' too small. For curves over time or a gradient whose smoothness the data
+#' should choose, [alpha_gam()] (`test = 'gam'`) fits mgcv's GAMs.
 #'
 #' **Sequencing depth.** Alpha diversity depends on how deeply each sample
 #' was sequenced. Test values that are comparable: rarefied
@@ -151,6 +157,7 @@ ALPHA_TESTS <- local({
 #' `alpha_wilcoxon`; `'Kruskal-Wallis'`, `'KW'` or `'Dunn'` selects
 #' `alpha_kruskal`; `'t-test'` or `'Welch'` selects `alpha_ttest`; `'lm'`,
 #' `'ANOVA'`, `'lmer'`, `'mixed model'` or `'emmeans'` selects `alpha_lm`;
+#' `'gam'`, `'mgcv'` or `'additive model'` selects `alpha_gam`;
 #' and `'Spearman'`, `'Pearson'` or `'correlation'` selects `alpha_cor`
 #' (whose `method` is still `'spearman'` unless given). [da_test()]'s
 #' per-feature tests share some of these names; each wrapper finds its own.
@@ -164,7 +171,7 @@ ALPHA_TESTS <- local({
 #' None known.
 #'
 #' @seealso [alpha_wilcoxon()], [alpha_kruskal()], [alpha_ttest()],
-#'   [alpha_lm()], [alpha_cor()], [list_alpha_tests()]; [alpha_div()] for
+#'   [alpha_lm()], [alpha_gam()], [alpha_cor()], [list_alpha_tests()]; [alpha_div()] for
 #'   the values; [dist_test()] and [da_test()] for tests of distances and
 #'   of count tables.
 #'

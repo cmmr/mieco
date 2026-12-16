@@ -1078,8 +1078,10 @@ schema_wrapper <- function (fn) {
 #' `(1 | subject)`, or `"slopes"` for random slopes of one numeric
 #' variable too, such as `(day | subject)`), `condition` (whether
 #' `Condition()` terms, partialled out first, are accepted) and `splines`
-#' (whether natural spline terms, `splines::ns(day, 3)`, are). A web form
-#' can give [mieco_check()] the parts instead of a formula:
+#' (whether natural spline terms, `splines::ns(day, 3)`, are), and for
+#' [alpha_gam()] `smooths` (mgcv's smooth terms, such as `s(day, by =
+#' group)`, are accepted; given in the formula only). A web form can give
+#' [mieco_check()] the parts instead of a formula:
 #'
 #' ```
 #' list(
@@ -1631,6 +1633,8 @@ schema_model <- function (name, spec, value, cols) {
   if (any(calls %in% c('|', '||')) && identical(caps$random, 'none')) bad('takes no random effects here.')
   if ('Condition' %in% calls && !isTRUE(caps$condition)) bad('takes no `Condition()` terms here.')
   if ('ns' %in% calls && !isTRUE(caps$splines)) bad('takes no spline terms here.')
+  if (length(gam_smooth_calls(f)) && !isTRUE(caps$smooths))
+    bad('takes no smooth terms (s(), te(), ti(), t2()) here.')
 
   if (!is.null(cols)) {
     vars <- setdiff(all.vars(if (length(f) == 3L) f[-2L] else f), names(cols))

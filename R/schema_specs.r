@@ -580,10 +580,12 @@ MODEL_PLAIN     <- list(random = 'none', condition = FALSE, splines = FALSE)
 MODEL_CONDITION <- list(random = 'none', condition = TRUE,  splines = FALSE)
 MODEL_INTERCEPT <- list(random = 'intercept', condition = FALSE, splines = FALSE)
 MODEL_SLOPES    <- list(random = 'slopes', condition = FALSE, splines = TRUE)
+# alpha_gam(): mgcv's smooth terms, and random effects as its smooths.
+MODEL_GAM       <- list(random = 'intercept', condition = FALSE, splines = TRUE, smooths = TRUE)
 
 model_arg <- function (model, ...) arg('model', model = model, ...)
 
-ALPHA_TEST_IDS <- c('alpha_wilcoxon', 'alpha_kruskal', 'alpha_ttest', 'alpha_lm', 'alpha_cor')
+ALPHA_TEST_IDS <- c('alpha_wilcoxon', 'alpha_kruskal', 'alpha_ttest', 'alpha_lm', 'alpha_gam', 'alpha_cor')
 
 # Parameters shared by the methods of the result types below.
 x_alpha  <- list(x = ALPHA_VALUES)
@@ -619,7 +621,7 @@ FN_PARAMS <- list(
   dist_test          = list(test = arg('choice', from = 'dist_tests'), '...' = arg('dots', to = 'test'),
                             groups = SAMPLES('any', max_n = NA), formula = model_arg(MODEL_CONDITION)),
   alpha_test         = list(x = ALPHA_VALUES, test = arg('choice', from = 'alpha_tests'), '...' = arg('dots', to = 'test'),
-                            groups = SAMPLES('any', max_n = NA), formula = model_arg(MODEL_SLOPES)),
+                            groups = SAMPLES('any', max_n = NA), formula = model_arg(c(MODEL_SLOPES, smooths = TRUE))),
   da_test            = list(test = arg('choice', from = 'da_tests'), '...' = arg('dots', to = 'test'),
                             groups = SAMPLES('any', max_n = NA), formula = model_arg(MODEL_SLOPES)),
   # The methods with settings to vary (DA_SETTINGS), in the registry's order.
@@ -660,6 +662,10 @@ FN_PARAMS <- list(
   alpha_lm           = list(x = ALPHA_VALUES, groups = SAMPLES('any'), formula = model_arg(MODEL_SLOPES),
                             by = arg('choice', choices = c('margin', 'terms', 'joint', 'overall', 'onedf', 'random')),
                             trend = arg('columns', class = 'numeric', max_n = 1)),
+  alpha_gam          = list(x = ALPHA_VALUES, groups = SAMPLES('any'), formula = model_arg(MODEL_GAM),
+                            family = arg('choice', choices = c('gaussian', 'gamma', 'beta', 'poisson', 'nb')),
+                            method = arg('choice', choices = c('REML', 'ML', 'GCV.Cp')),
+                            select = LGL, gamma = POS),
   backward_select    = list(
     x = ALPHA_VALUES, formula = model_arg(MODEL_SLOPES),
     statistic = arg('choice', choices = FORMALS, when = list(when_is('criterion', 'p_value'))),
@@ -880,6 +886,7 @@ FN_PARAMS <- list(
     levels   = arg('number', max_n = NA),
     col      = COL ),
   plot_mieco_alpha_test = list(metric = arg('string', forms = c('string', 'integer')), letters = LGL),
+  plot_mieco_alpha_gam  = list(metric = arg('string', forms = c('string', 'integer')), letters = LGL),
   plot_mieco_mantel_correlogram = list(alpha = PROB),
   plot_mieco_mantel_regression  = list(alpha = PROB),
   titan = list(
@@ -960,7 +967,7 @@ TREE_OR_TAXA_DM <- c(
 # The differential abundance and alpha diversity models: `groups` alone is
 # the model `~ groups`; a `formula` names its term of interest in `term`.
 DA_MODELS <- c(
-  'alpha_lm', 'ancombc', 'ancombc2', 'da_lm', 'deseq2', 'deseq2_lrt',
+  'alpha_gam', 'alpha_lm', 'ancombc', 'ancombc2', 'da_lm', 'deseq2', 'deseq2_lrt',
   'dirmult_lm', 'edger', 'edger_lrt', 'fastancom', 'limma', 'limma_voom',
   'linda', 'maaslin2', 'maaslin3', 'metagenomeseq_zig' )
 MODEL_RULES <- list(
@@ -1066,6 +1073,10 @@ FN_RULES$alpha_lm <- c(FN_RULES$alpha_lm, list(
 FN_RULES$da_lm <- c(FN_RULES$da_lm, list(
   list(when = list(when_is('statistic', 'lrt')), forbids = c(list(when_is('by', 'onedf'), when_is('pairwise', TRUE)), 'at', 'trend')),
   list(when = list(when_is('statistic', 'wald')), forbids = list(when_is('by', 'random'))) ))
+# alpha_gam(): the beta and negative binomial families estimate their
+# parameter by REML or ML.
+FN_RULES$alpha_gam <- c(FN_RULES$alpha_gam, list(
+  list(when = list(when_is('family', 'beta', 'nb')), forbids = list(when_is('method', 'GCV.Cp'))) ))
 # backward_select(): `statistic` chooses the tests of criterion = 'p_value'.
 FN_RULES$backward_select <- list(
   list(when = list(when_is('criterion', 'aic', 'bic')), forbids = 'statistic') )
@@ -1174,6 +1185,7 @@ FN_RETURNS <- list(
   alpha_div_rarefied = list(class = 'mieco', kind = 'alpha'),
   alpha_kruskal = list(class = c('mieco', 'data.frame'), kind = c('alpha_kruskal', 'alpha_test'), plots_depend = TRUE),
   alpha_lm = list(class = c('mieco', 'data.frame'), kind = c('alpha_lm', 'alpha_test'), plots_depend = TRUE),
+  alpha_gam = list(class = c('mieco', 'data.frame'), kind = c('alpha_gam', 'alpha_test'), plots_depend = TRUE),
   alpha_power = list(class = c('mieco', 'data.frame'), kind = 'power'),
   alpha_table = list(class = 'data.frame'),
   alpha_test = list(class = c('mieco', 'data.frame'), kind = c('alpha_kruskal', 'alpha_test'), plots_depend = TRUE),
@@ -1516,6 +1528,7 @@ FN_PARAMS_CHECKED <- list(
     gamma        = list(when = list(when_is('method', 'exact'), when_is('conditioned', FALSE)))),
   alpha_kruskal      = list(p_adjust = PAIRWISE_ONLY, posthoc = PAIRWISE_ONLY),
   alpha_lm           = list(p_adjust = PAIRWISE_ONLY),
+  alpha_gam          = list(p_adjust = PAIRWISE_ONLY),
   alpha_ttest        = list(p_adjust = PAIRWISE_ONLY),
   alpha_wilcoxon     = list(p_adjust = PAIRWISE_ONLY),
   anosim             = list(p_adjust = PAIRWISE_ONLY),
@@ -1701,6 +1714,7 @@ DA_PLOT_ARGS <- list(
 
 PLOT_ARG_PLOTS <- list(
   alpha_test    = list(p_max = 'box', letters = 'box'),
+  alpha_gam     = list(p_max = 'box', letters = 'box'),
   indicator_species = list(col = 'heatmap'),
   titan         = list(filter = 'curve', n_features = 'forest'),
   ord = list(
@@ -1879,6 +1893,7 @@ NULL_NOTES <- list(
   'enterotype$counts'             = 'With distances: no profiles of the types.',
   'envfit$counts'                 = 'Only the variables of `data` are fitted.',
   'fastancom$term'                = 'The formula\'s only term.',
+  'alpha_gam$term'                = 'The formula\'s first parametric term, when it is a variable.',
   'hill_standardize$coverage'     = 'With no `depth` either: the smallest coverage the samples reach at twice their size.',
   'hill_standardize$depth'        = 'Standardized to a coverage instead.',
   'count_ord$groups'              = 'No variables: an unconstrained ordination.',
