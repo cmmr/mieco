@@ -7,6 +7,13 @@ so renames are possible. **Nothing is renamed in this session**: this is
 for the owner to decide. Item 128's `statistic` is built as the owner
 chose it; section 3 says whether that shape holds up (it does).
 
+**Decided (the owner, 2026-12-16):** recommendations 1, 2 and 3 of
+section 3 (`by = 'margin'` default, `da_lm()`'s means and pairs, the
+attribute `term`), and the glossary row for `by`, as breaking changes
+without deprecation (the package is unreleased). Item 130 of
+[TODO.md](TODO.md); the decisions and how they were implemented are in
+section 5.
+
 Scope: `alpha_lm()`, `da_lm()`, `dirmult_lm()`, the `alpha_test()` and
 `da_test()` wrappers' pass-through, the means and pairs options (computed
 in `R/lm_grid.r`), and their result columns and attributes; compared with
@@ -224,3 +231,100 @@ Rejected:
   schema's result descriptions, tests that read `attr(, 'groups')`
   (grep), NEWS. Moderate; mechanical.
 - **Glossary row for `by`**: plans/parameter_names.md only.
+
+
+## 5. Decisions and implementation (item 130, 2026-12-16)
+
+The owner chose recommendations 1, 2 and 3 of section 3 and the
+glossary row for `by`; breaking changes are allowed, with no deprecation
+shims. Each is one commit.
+
+### 5.1 `alpha_lm(by = 'margin')` for every model
+
+- `alpha_lm()`'s default `by` is `'margin'` (as `da_lm()`'s users and the
+  elephant article choose, and as `drop1()`); `by = 'terms'` still gives
+  `anova()`'s sequential table. `lm_by_mixed()` loses its `by_given` and
+  `default` arguments: no default depends on the formula any more.
+- What changes for a call without `by`: a linear model's table has a row
+  per droppable term (no `Residuals` rows, as `drop1()`), and a term
+  inside an interaction (`group` in `group * day`) has no row of its own
+  (as `drop1()`; `by = 'joint'` tests it with its interactions). For a
+  model without interactions the rows are `car::Anova()`'s type II (and
+  type III's without the intercept). One-way models give the same F-test
+  as before, without the `Residuals` row.
+- `alpha_test()` passes `...` through, so its default follows.
+  `alpha_power()` does not call `alpha_lm()` (its F-test of a one-way
+  ANOVA, computed by the same kernel, is the same by `'terms'` and
+  `'margin'`): unchanged, numbers bit-identical.
+- Tests that test type I output pass `by = 'terms'` explicitly, so no
+  fixture is regenerated. New tests: the default equals `by = 'margin'`,
+  and against the existing `drop1()` / `car::Anova()` fixtures of
+  `alpha_lm_statistic.rds` (`'f'` F-tests by `'margin'` are `drop1(test =
+  'F')`).
+- Docs, examples and articles that print `alpha_lm()` tables without
+  `by`; the article checks (`stopifnot`) still pass.
+
+### 5.2 Means and pairs in `da_lm()`
+
+```r
+da_lm(counts, formula = NULL, data = NULL, groups = NULL, term = NULL,
+      by = 'onedf', pairwise = FALSE, at = NULL, trend = NULL, mu = 0,
+      alternative = 'two.sided', margin = 1L, norm = 'clr',
+      pseudocount = 'auto', zeros = NULL, conf_level = 0.95, alpha = 0.05,
+      p_adjust = 'BH', statistic = c('f', 'lrt', 'wald'), reml = TRUE,
+      cpus = n_cpus())
+```
+
+- Computed by `lm_models()` and `R/lm_grid.r`, as `alpha_lm()`'s: the
+  attributes `means` (with `pairwise`, `at` or `trend`) and `pairwise`
+  (with `pairwise = TRUE`) are `alpha_lm()`'s tables of the transformed
+  values with `feature` for `metric`, and two more columns: `p_adjusted`
+  (`p_adjust`, default `'BH'`, over the features for each pair, or each
+  mean or slope, at each `at` value: a discovery list per comparison, the
+  audit's rule for features) and `reject` (`p_adjusted <= alpha`).
+  `dof` stays in these tables (as `alpha_lm()`'s; t-tests), though the
+  main table of a linear model by `'onedf'` keeps it as an attribute.
+- `mu` and `alternative` apply to the t- (or z-) tests: `by = 'onedf'`
+  and the means and pairs (an error otherwise, as `alpha_lm()`); `mu` and
+  `alternative` attributes when not `0` / `'two.sided'`; `trend` when
+  given. `statistic = 'wald'` gives z-tests; `'lrt'` is refused with
+  `pairwise`, `at` or `trend` (as with `by = 'onedf'`). Linear and mixed
+  models, random slopes too (REML).
+- The main table (by `by`) and its `p_adjusted` are unchanged, so every
+  existing call gives bit-identical results.
+- `da_table()` and the DA plots read the main table, as before; they do
+  not read the pairs or means (no `feature` x `covariate` row). Given a
+  pairs or means table (a plain data frame with `group1`/`group2` or
+  `group`), `da_table()` says so and names the attribute.
+  `pairwise_letters()` reads `da_lm()`'s pairs: letters per feature (and
+  `at` value), as `ancombc_pairwise()`'s.
+- Schema: `da_lm`'s `trend` is a numeric column (as `alpha_lm`'s); the
+  `mu`/`alternative` and `statistic = 'lrt'` rules of `alpha_lm` apply.
+- Tests (`tests/full/test-da_lm_pairs.r`): the tables equal
+  `alpha_lm()`'s of the transformed values (reference-verified against
+  emmeans in `alpha_emmeans.rds`, `alpha_curves.rds`, `alpha_slopes.rds`,
+  `alpha_lm_statistic.rds`): linear, random intercept and random slopes,
+  `at`, `trend`, `mu`/`alternative`, `'wald'`; `p_adjusted` against
+  `p.adjust()` per pair; refusals; `cpus` 1, 2, 4 identical; the main
+  table identical with and without the pairs; `pairwise_letters()`.
+
+### 5.3 The result attribute `term`
+
+- **Rule:** a model-based result's attribute `term` holds the term of
+  interest: the `term` argument, or with the `groups =` shorthand (the
+  model `~ groups`) that variable's name (`"group"` when `groups` was
+  given as values), or `NULL` with `formula` and no `term`. `groups` as an
+  attribute is kept only for a real grouping of the samples or its levels
+  (`ancom()`, `lefse()`, `indicator_species()`, `edger_exact()`,
+  `titan()`, `assoc_network_compare()`, the discriminant ordinations).
+- Renamed in: `alpha_lm()`, `da_lm()`, `ancombc()`, `ancombc2()`,
+  `ancombc_global()`, `ancombc_pairwise()`, `ancombc_dunnett()`,
+  `ancombc_trend()`, `linda()`, `maaslin2()`, `maaslin3()`, `fastancom()`,
+  `dirmult_lm()`, `deseq2()` (and `deseq2_lrt()`), `limma()` (and
+  `limma_voom()`), `edger()`, `edger_lrt()`, `metagenomeseq_zig()`; and the
+  readers: `plot_da.r`, `plot_alpha.r`, `plot_ancombc.r`,
+  `da_sensitivity.r`, `fastancom.r`, `ancombc_posthoc.r` (the post-hoc
+  functions' `groups` argument now defaults to `attr(fit, 'term')`; the
+  argument keeps its name, a separate question).
+- Roxygen return sections, tests that read `attr(, 'groups')`, NEWS
+  (breaking), parameter_names.md §1 and §7.
