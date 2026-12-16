@@ -193,6 +193,7 @@ METHODS_FNS <- list(
   procrustes_test = mf('The agreement of two ordinations was tested by a Procrustes randomization test (PROTEST)', c('jackson1995', 'peresneto2001')),
   bioenv        = mf('The subset of environmental variables that best matches the community dissimilarities was found by BIOENV', 'clarke1993b', c('method', 'metric')),
   forward_select = mf('Explanatory variables were selected by forward selection with a double stopping criterion', 'blanchet2008', 'alpha'),
+  backward_select = mf('Model terms were selected by backward elimination, the random term first, by a likelihood ratio test, then the fixed terms', 'kuznetsova2017', c('criterion', 'alpha', 'alpha_random')),
   varpart       = mf('Variation was partitioned among sets of explanatory variables', c('borcard1992', 'peresneto2006')),
   vif           = mf('Collinearity among the explanatory variables was assessed by variance inflation factors', c('gross2003', 'borcard2018')),
   mantel_correlogram = mf('Community similarity against distance was described by a Mantel correlogram', c('oden1986', 'legendre2012_s13_1'), c('method', 'p_adjust')),

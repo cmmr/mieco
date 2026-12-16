@@ -2280,6 +2280,23 @@
   is the code of `alpha_lm()`, `da_lm()`, `linda()`, `maaslin2()`,
   `maaslin3()` and `dirmult_lm()`.
 
+* New `backward_select()`: backward elimination of the terms of
+  `alpha_lm()`'s linear and linear mixed models, as `lmerTest::step()`.
+  The random term is tested first by its likelihood ratio (`alpha_lm(by =
+  'random')`) and removed while p > `alpha_random` (0.1; random slopes are
+  reduced to the random intercept first), the model continuing as a linear
+  model without it; then the fixed term with the largest p-value is
+  dropped while it is above `alpha` (0.05), never a term inside an
+  interaction that stays, by F-tests (`statistic = 'f'`, lmerTest's
+  `drop1()`), likelihood ratios (`'lrt'`) or Wald chi-squares (`'wald'`),
+  or by AIC or BIC (`criterion`, as `stats::step()`); `keep` names terms
+  never dropped. Each column of `x` gets a selection of its own. The result
+  is the table of the tests made, in order, with the final formula and the
+  final model's `alpha_lm(by = 'onedf')` fit. The help page states why the
+  final model's p-values and estimates are optimistic. Fixtures from
+  lmerTest, lme4, car and `stats::step()`; the elephant case study uses it
+  in place of its own loop.
+
 * New `plot_tree()` draws a rooted tree as a circular tree (the default),
   phylogram, cladogram, slanted tree, dendrogram, radial tree, or unrooted
   (equal-angle) (`type`), with values on its tips and internal nodes: numeric values on a

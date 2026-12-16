@@ -655,6 +655,14 @@ FN_PARAMS <- list(
   alpha_lm           = list(x = ALPHA_VALUES, groups = SAMPLES('any'), formula = model_arg(MODEL_SLOPES),
                             by = arg('choice', choices = c('terms', 'margin', 'joint', 'overall', 'onedf', 'random')),
                             trend = arg('columns', class = 'numeric', max_n = 1)),
+  backward_select    = list(
+    x = ALPHA_VALUES, formula = model_arg(MODEL_SLOPES),
+    statistic = arg('choice', choices = FORMALS, when = list(when_is('criterion', 'p_value'))),
+    alpha = arg('number', min = 0, max = 1, exclusive_min = TRUE, when = list(when_is('criterion', 'p_value'))),
+    alpha_random = arg('number', min = 0, max = 1, exclusive_min = TRUE,
+                       null = 'The random term is kept (still tested).'),
+    keep = arg('string', max_n = NA, null = 'Every fixed term can be dropped.',
+               note = 'Fixed terms of `formula`, as its term labels (`"a:b"`).') ),
   alpha_power        = list(x = ALPHA_VALUES, power = PROB_OPEN,
                             test = arg('choice', from = 'alpha_tests', subset = c('alpha_ttest', 'alpha_wilcoxon', 'alpha_kruskal', 'alpha_lm'))),
   alpha_table        = x_result,
@@ -1020,6 +1028,9 @@ FN_RULES$alpha_lm <- c(FN_RULES$alpha_lm, list(
 FN_RULES$da_lm <- c(FN_RULES$da_lm, list(
   list(when = list(when_is('statistic', 'lrt')), requires = list(when_not('by', 'onedf'))),
   list(when = list(when_is('statistic', 'wald')), forbids = list(when_is('by', 'random'))) ))
+# backward_select(): `statistic` chooses the tests of criterion = 'p_value'.
+FN_RULES$backward_select <- list(
+  list(when = list(when_is('criterion', 'aic', 'bic')), forbids = 'statistic') )
 FN_RULES$deseq2 <- c(FN_RULES$deseq2, list(
   list(when = list(when_is('alternative', 'equivalence')), requires = list(when_min('lfc_threshold', 0, exclusive = TRUE))) ))
 # `zeros` replaces the pseudocount. (It also turns off ANCOM-BC's
@@ -1227,6 +1238,7 @@ FN_RETURNS <- list(
   first_distances = list(class = c('mieco', 'data.frame'), kind = 'first_distances'),
   fisher = list(class = 'mieco', kind = 'alpha'),
   forward_select = list(class = c('mieco', 'data.frame'), kind = 'forward_select'),
+  backward_select = list(class = c('mieco', 'data.frame'), kind = 'backward_select'),
   generalized_unifrac = list(class = c('mieco', 'dist'), kind = 'dist'),
   gini = list(class = 'mieco', kind = 'alpha'),
   goods_coverage = list(class = 'mieco', kind = 'alpha'),

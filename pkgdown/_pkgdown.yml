@@ -263,6 +263,7 @@ reference:
   - list_dist_tests
   - alpha_test
   - alpha_wilcoxon
+  - backward_select
   - list_alpha_tests
   - alpha_table
   - pairwise_letters

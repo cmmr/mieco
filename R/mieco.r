@@ -222,7 +222,7 @@ RESULT_TITLES <- list(
   assoc_network_vulnerability = 'Vulnerability', assoc_cohesion = 'Cohesion',
   cross_assoc = 'Cross-Table Associations', envfit = 'Fitted Variables', ord_biplot = 'Biplot Arrows',
   procrustes = 'Procrustes Analysis', procrustes_test = 'Procrustes Test (PROTEST)',
-  bioenv = 'BIO-ENV', forward_select = 'Forward Selection', varpart = 'Variation Partitioning',
+  bioenv = 'BIO-ENV', forward_select = 'Forward Selection', backward_select = 'Backward Elimination', varpart = 'Variation Partitioning',
   vif = 'Variance Inflation Factors',
   pairwise_letters = 'Compact Letter Display',
   mantel_correlogram = 'Mantel Correlogram', mantel_regression = 'Multiple Regression on Distance Matrices',

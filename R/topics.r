@@ -285,6 +285,7 @@ TOPICS <- utils::read.csv(
     alpha_kruskal,                    alpha_wilcoxon,                   hypothesis_tests,                                       \"Alpha diversity tests\",       2, 
     alpha_lm,                         alpha_wilcoxon,                   hypothesis_tests,                                       \"Alpha diversity tests\",       4, 
     alpha_cor,                        alpha_wilcoxon,                   hypothesis_tests,                                       \"Alpha diversity tests\",       5, 
+    backward_select,                  backward_select,                  hypothesis_tests,                                       \"Model building\",              7, 
     list_alpha_tests,                 list_alpha_tests,                 hypothesis_tests,                                       \"Programmatic access\",         0, 
     match_alpha_test,                 list_alpha_tests,                 hypothesis_tests,                                       \"Programmatic access\",         0, 
     alpha_table,                      alpha_table,                      hypothesis_tests,                                       \"Alpha diversity tests\",       0, 

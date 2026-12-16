@@ -3,7 +3,7 @@
 **Priority:** 129 (added 2026-12-16 out of score order: the owner decided
 to implement it, overruling this plan's first recommendation, kept below
 as "The first recommendation"). **Status:** decided: implement
-(2026-12-16). **Tier:** clean room, in R, on `alpha_lm()` (no C).
+(2026-12-16); built 2026-12-16 (see "As built"). **Tier:** clean room, in R, on `alpha_lm()` (no C).
 lme4, lmerTest, car, MASS and stats' `step()` are **GPL: output-only**
 (README "Licensing"): their documentation (`?lmerTest::step`,
 `?lmerTest::ranova`, `?lmerTest::drop1`, `?lme4::drop1.merMod`,
@@ -214,6 +214,32 @@ errors (`keep` not a term, `statistic` with `'aic'`, no fixed terms,
 `||` intercept removal, slopes with ML and `'f'`); print. One line in the
 CRAN smoke test; schema spec, probe and returns; topics; NEWS; glossary
 rows for `alpha_random` and `keep` (and `criterion`'s second sense).
+
+
+## As built (2026-12-16)
+
+- `R/backward_select.r`, R only: one `alpha_lm()` call per round (`by =
+  'random'`, `'margin'`, `'onedf'`, with `by` and `statistic` always
+  given), so results are identical for any `cpus`. The API, rules and
+  result are as above.
+- Agreement (tests/full/test-backward_select.r, 32 selections): the same
+  terms dropped in the same order, the same terms kept and the same final
+  model in every case, against lmerTest's `step()` (13 designs, ML and
+  REML; the tie went to the first term in both), a matrix of four
+  responses against each column's `step()`, and the loops and
+  `stats::step()` for `'f'` (linear), `'lrt'`, `'wald'`, `'aic'`, `'bic'`
+  (15 cases: 10 linear, 5 mixed).
+  Largest differences: Satterthwaite F 6e-8 relative and p 1e-8 (random
+  intercept), Kenward-Roger F 2.4e-5 and p 4e-6 (random slopes kept),
+  likelihood ratios and AIC/BIC changes 1e-13 (tight lme4 fits), Wald
+  chi-squares of mixed models 4e-8 relative, linear models 1e-13.
+- The elephant article's four selections (`af_sel` with both African
+  responses in one call, and the two Asian ones) drop the same terms in
+  the same order as the paper's `step()` output, under the article's
+  unchanged `stopifnot()` checks, plus checks of the final formulas.
+- Not compared: `(f || s)` whose intercept part is removed first (an
+  error here), and AIC/BIC of mixed models fitted by REML against a
+  reference (they are the ML refits' AIC, which the ML cases check).
 
 
 ## The first recommendation (2026-12-16, overruled)
