@@ -3,7 +3,7 @@
 **Priority:** 128 (added 2026-12-16 out of score order, as items 125 and
 127 were: the elephant case study needs it; the owner's decision on
 [alpha_lm_ml.md](alpha_lm_ml.md)'s open questions 3b and 3c). **Status:**
-planned. **Tier:** clean room, in R, on mieco's own fits (`C_alpha_lm`,
+done 2026-12-16 (see "As built"). **Tier:** clean room, in R, on mieco's own fits (`C_alpha_lm`,
 `C_alpha_lmm`, `C_alpha_lmm_slopes`; no C changes). lme4 2.1.0, lmerTest
 3.2.1, car 3.1.5, pbkrtest 0.5.5, lmtest 0.9.40 and emmeans 2.0.5 are
 **GPL: output-only** (README "Licensing"): their documentation (Rd pages:
@@ -259,6 +259,57 @@ open question closed; TODO and the guides gap row.
 None for the owner. Decided here (say so in the docs): REML fits get ML
 refits for `'lrt'` (as lme4) rather than an error; `'lrt'` is accepted
 with `by = 'random'`; `'wald'` with mixed `'terms'` is refused.
+
+
+## As built (2026-12-16)
+
+As planned, with these details:
+
+- **R only**, `lm_models()` in `R/alpha_tests.r`: `lm_statistic()`,
+  `lm_statistic_check()`, `lm_by_mixed(statistic = )`; the LR tests refit
+  each compared design (cached by column set) with `C_alpha_lm`,
+  `C_alpha_lmm` or `C_alpha_lmm_slopes` by ML; Wald of mixed models
+  `lmm_wald()` on the fit's `vcov`; linear models' Wald is `f * df` of the
+  F table; z-tables `lm_zstats()` in `R/lm_grid.r`. Consumers updated:
+  `da_table()`, `plot_volcano()` / `plot_ma()`, the box plot's subtitle,
+  the `at`-column lists of `plot_alpha.r`, `pairwise_letters.r`,
+  `lm_grid.r`, `print()`.
+- **One C fix found by the parity work** (`src/feature_lmm.c`,
+  `lmm_theta()`): the random-intercept search returned the interior
+  minimum of the profiled criterion even when the boundary (θ = 0) was
+  lower. ASV105 of the Asian elephants has that shape by ML (lme4: θ = 0,
+  deviance 0.51 lower); now the lower of the two is kept, as lme4's. It
+  also applies to REML (linda(), maaslin2(), maaslin3(), dirmult_lm()
+  share the code); the 62 varied default calls stay bit-identical; the
+  case is a fixture (`boundary` in the rds).
+- **Default results bit-identical**: 62 calls (the item-127 set plus ML,
+  random-slope ML `by = 'random'`, linear `overall`/`margin`/`joint`,
+  means against `mu`, `da_lm()` `terms` and `random`; `cpus` 1 and 3),
+  whole objects including `.mieco`, before and after.
+- **Fixtures** (`data-raw/expected/alpha_lm_statistic.r`, 67 mixed fits:
+  2 data sets x 7 models x 2 criteria, and 22 linear models). lme4's own
+  `drop1()`/`anova()` of default fits are compared for random intercepts
+  only: with random slopes lme4's default refits stop short (by 0.015 in
+  one LRT); the polished likelihoods are the reference there.
+- **Agreement** (`tests/full/test-alpha_lm_statistic.r`, 5,389 tests):
+  LR 2e-7 absolute (slopes 2e-6), reduced models' log-likelihoods never
+  below the polished ones (−1e-9); Wald chi-squares, z, se, intervals 1e-6
+  relative (slopes 1e-5), p-values 1e-5 (slopes 1e-4); lme4's default
+  `drop1()`/`anova()` 1e-4; linear models 1e-9 to 1e-12; car type II = III
+  on `'margin'`'s terms; REML `'lrt'` tables identical to ML's.
+- **The elephant article** reproduces the per-ASV models: every published
+  ASV-variable pair (78 African, 285 Asian), chi-squares of the
+  reference to 7 digits or more. The Asian table's "LH", "FSH" and "FGM"
+  rows are the tests of FSH, FGM and LH (the authors' loop names
+  variables by position); ASV112's lmer() fit stops on the boundary 4.2
+  log-likelihood units below the maximum, so mieco calls 17 more Asian
+  pairs, which polished lme4 fits also call. The published coefficient
+  column for lameness and age (African) holds the GI and lameness
+  coefficients (row positions shifted by BCS's two).
+- Follow-ups asked during the item: [lm_api_review.md](lm_api_review.md)
+  (names and structure of the `*_lm()` interface) and
+  [backward_select.md](backward_select.md) (a `step()` function: plan
+  only, recommended against for now).
 
 
 ## References

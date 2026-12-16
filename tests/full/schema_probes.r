@@ -516,6 +516,8 @@ SCHEMA_RULE_VALUES <- list(
   zeros        = 'mult',
   pseudocount  = 0.5,
   'principal_response_curves$strata' = quote(rep(1:4, 5)),
+  'alpha_lm$at'                      = 0.5,
+  'alpha_lm$trend'                   = 'x',
   'alpha_ttest$subjects'             = quote(rep(1:10, 2)),
   'alpha_ttest$var_equal'            = TRUE,
   'alpha_wilcoxon$subjects'          = quote(rep(1:10, 2)),

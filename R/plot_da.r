@@ -291,13 +291,13 @@ da_plot_ftests <- function (x, covariate, type, labels, args) {
     what <- covariate
   }
 
-  lr <- identical(attr(x, 'by', exact = TRUE), 'random')
+  st <- intersect(c('lrt', 'chisq', 'f'), names(x))[1]
   da_plot(
     x, type, labels, 30, args,
-    est = if (lr) r$lrt else r$f, p = r$p_adjusted, reject = r$reject, feature = r$feature,
+    est = r[[st]], p = r$p_adjusted, reject = r$reject, feature = r$feature,
     mean = attr(x, 'mean', exact = TRUE),
     what     = what,
-    est_lab  = if (lr) 'Likelihood ratio statistic' else 'F statistic',
+    est_lab  = switch(st, lrt = 'Likelihood ratio statistic', chisq = 'Wald chi-square statistic', 'F statistic'),
     mean_lab = sprintf('Mean abundance (%s)', da_norm_units(x)) )
 
   invisible(x)

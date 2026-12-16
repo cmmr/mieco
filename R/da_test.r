@@ -717,8 +717,9 @@ da_method_name <- function (id) {
 #'   * `effect`: the method's effect size, the column of `x` that
 #'     `list_da_tests()` names in `effect` (`NA` for a method with none,
 #'     [ancom()]). For the F-tests of [da_lm()], the F statistic (`f`),
-#'     which has no direction; for its likelihood-ratio tests of the random
-#'     effects (`by = "random"`), their statistic (`lrt`).
+#'     which has no direction; for its likelihood-ratio tests (`by =
+#'     "random"`, or `statistic = "lrt"`), their statistic (`lrt`); for its
+#'     Wald tests of terms (`statistic = "wald"`), the chi-square (`chisq`).
 #'   * `p_value`, `p_adjusted`: the p-value and its adjustment (`NA` for
 #'     [ancom()], which has neither).
 #'   * `reject`: the method's own decision.
@@ -751,7 +752,7 @@ da_table <- function (x) {
   id     <- attr(x, 'method', exact = TRUE)
   method <- match_da_test(id)
   ftest  <- da_ftests(x)
-  eff    <- if (ftest) (if (identical(attr(x, 'by', exact = TRUE), 'random')) 'lrt' else 'f') else method$effect
+  eff    <- if (ftest) intersect(c('lrt', 'chisq', 'f'), names(x))[1] else method$effect
   rows   <- if (ftest) 'term' else 'covariate'
 
   n    <- nrow(x)
@@ -783,8 +784,9 @@ da_table <- function (x) {
 }
 
 
-# TRUE for a result of F-tests, a row per feature and term (da_lm() with
-# `by` other than 'onedf'): no coefficient, direction or interval.
+# TRUE for a result of tests of whole terms (F, likelihood-ratio or Wald
+# chi-square), a row per feature and term (da_lm() with `by` other than
+# 'onedf'): no coefficient, direction or interval.
 da_ftests <- function (x) {
   by <- attr(x, 'by', exact = TRUE)
   identical(attr(x, 'method', exact = TRUE), 'da_lm') && is.character(by) && !identical(by, 'onedf')
@@ -796,7 +798,7 @@ da_need_coef <- function (x, what) {
   if (da_ftests(x))
     stop_input(
       what, ' needs coefficients, with a direction: this da_lm() result has ',
-      "F-tests (`by = '", attr(x, 'by', exact = TRUE), "'`). Fit it again with ",
-      "`by = 'onedf'`." )
+      if ('f' %in% names(x)) 'F-tests' else 'tests of whole terms', " (`by = '",
+      attr(x, 'by', exact = TRUE), "'`). Fit it again with `by = 'onedf'`." )
   invisible()
 }

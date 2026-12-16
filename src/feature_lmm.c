@@ -307,7 +307,7 @@ static double lmm_brent (lmm_work_t *w, double a, double b, double tol) {
 
 
 // The REML (or ML) estimate of t.
-static double lmm_theta (lmm_work_t *w) {
+static double lmm_theta_local (lmm_work_t *w) {
 
   // An upper end at which the deviance increases.
   double hi = 2;
@@ -364,6 +364,23 @@ static double lmm_theta (lmm_work_t *w) {
     else        { up = m; hup = hm; if (side == +1) hlo /= 2; side = +1; }
   }
   return 0.5 * (lo + up);
+}
+
+
+// The estimate of t: the minimum lmm_theta_local() finds in (0, hi], or the
+// boundary t = 0 when the criterion is lower there. A profiled criterion
+// can have a local minimum inside as well as a lower value at 0 (seen by
+// ML on a feature of the elephant case study: lme4 at 0 with a deviance
+// 0.51 below the interior minimum); the boundary is the estimate then, as
+// lme4's.
+static double lmm_theta (lmm_work_t *w) {
+  double t = lmm_theta_local(w);
+  if (!(t > 0)) return t;
+  double dt = lmm_dev(w, t);
+  if (!w->ok) return t;   // # nocov (lmm_theta_local() evaluated there)
+  double d0 = lmm_dev(w, 0);
+  if (!w->ok) return t;   // # nocov (t = 0 evaluates whenever t does)
+  return d0 < dt ? 0 : t;
 }
 
 

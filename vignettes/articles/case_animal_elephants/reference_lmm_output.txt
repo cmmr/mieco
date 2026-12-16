@@ -536,3 +536,164 @@ P4.ng.ml            3.093601852771 0.08759888902
 Age.July.2012       2.515848585220 0.12170166675
 tot.t3.ng.dl        3.862755471357 0.05712060116
 -- final model: PD ~ 1 
+
+
+== Per-ASV mixed models (Additional files 4 and 5)
+readxl 1.6.0 
+
+== African elephants: 61 samples, the ASVs with proportions summing to > 0.05 and in >= 5 samples
+ASVs: 257  singular fits: 27 
+-- per term: sum and max of the Wald chi-squares over the ASVs, and the ASVs called (BH, rounded to 4 decimals, < 0.05)
+P4.ng.ml               df 1  sum 342.2851225  max 12.00747404 (ASV546)  called 0: 
+PRL.ng.ml              df 1  sum 576.0674693  max 32.49319708 (ASV181)  called 17: ASV181 ASV160 ASV143 ASV90 ASV219 ASV330 ASV145 ASV41 ASV70 ASV6 ASV401 ASV215 ASV127 ASV268 ASV356 ASV169 ASV284
+Fecal.Cort.day.ng.g    df 1  sum 421.6547349  max 18.38313009 (ASV83)  called 4: ASV176 ASV546 ASV83 ASV103
+LH.ng.ml               df 1  sum 397.9565419  max 24.7189744 (ASV546)  called 3: ASV186 ASV546 ASV89
+FSH.ng.ml              df 1  sum 538.359982  max 35.0718584 (ASV126)  called 11: ASV134 ASV176 ASV34 ASV330 ASV126 ASV25 ASV272 ASV290 ASV89 ASV100 ASV175
+tot.T4.ug.dl           df 1  sum 315.3944672  max 10.61941266 (ASV642)  called 0: 
+tot.t3.ng.dl           df 1  sum 371.5708433  max 12.195613 (ASV358)  called 0: 
+free.t4.ng.dl          df 1  sum 337.4124224  max 10.49599567 (ASV247)  called 0: 
+TSH.ng.ml              df 1  sum 362.8415609  max 13.6555752 (ASV631)  called 0: 
+BCS                    df 2  sum 1010.904434  max 40.36120288 (ASV631)  called 17: ASV35 ASV335 ASV396 ASV66 ASV575 ASV259 ASV176 ASV126 ASV397 ASV207 ASV241 ASV199 ASV631 ASV583 ASV443 ASV656 ASV74
+GI_6wks                df 1  sum 409.3671221  max 11.86712035 (ASV556)  called 0: 
+LameStiff_6wks         df 1  sum 395.5644714  max 16.81406228 (ASV186)  called 8: ASV186 ASV51 ASV167 ASV440 ASV491 ASV311 ASV22 ASV351
+Age.July.2012          df 1  sum 616.7060497  max 41.28649885 (ASV284)  called 18: ASV149 ASV177 ASV143 ASV330 ASV145 ASV41 ASV272 ASV26 ASV6 ASV401 ASV440 ASV290 ASV198 ASV546 ASV36 ASV100 ASV169 ASV284
+-- the Anova() table of ASV216 
+                term           chisq df              p
+            P4.ng.ml 2.833704764e-01  1 0.594500548890
+           PRL.ng.ml 6.957998636e-01  1 0.404198610166
+ Fecal.Cort.day.ng.g 2.879832861e+00  1 0.089695331410
+            LH.ng.ml 2.054417730e-02  1 0.886027667376
+           FSH.ng.ml 8.110133451e+00  1 0.004401848601
+        tot.T4.ug.dl 2.299272027e-01  1 0.631577811826
+        tot.t3.ng.dl 3.743585537e+00  1 0.053010576453
+       free.t4.ng.dl 1.262939146e+00  1 0.261095482795
+           TSH.ng.ml 8.138590728e+00  1 0.004333294934
+                 BCS 3.081848154e+00  2 0.214183088272
+             GI_6wks 1.230536429e-03  1 0.972016744535
+      LameStiff_6wks 1.702377673e-05  1 0.996707947241
+       Age.July.2012 4.367470107e-04  1 0.983326628755
+-- the published ASV-variable pairs against the rerun's, by the published label
+PRL              17 published; best-matching term PRL.ng.ml            identical: TRUE
+LH                3 published; best-matching term LH.ng.ml             identical: TRUE
+FSH              11 published; best-matching term FSH.ng.ml            identical: TRUE
+FGM               4 published; best-matching term Fecal.Cort.day.ng.g  identical: TRUE
+Age              18 published; best-matching term Age.July.2012        identical: TRUE
+BCS              17 published; best-matching term BCS                  identical: TRUE
+LameStiff_6wks    8 published; best-matching term LameStiff_6wks       identical: TRUE
+
+== Asian elephants: 38 samples
+ASVs: 161  singular fits: 58 
+-- per term: sum and max of the Wald chi-squares over the ASVs, and the ASVs called (BH, rounded to 4 decimals, < 0.05)
+P4.ng.ml               df 1  sum 419.767362  max 23.52156167 (ASV63)  called 18: ASV239 ASV455 ASV52 ASV362 ASV8 ASV34 ASV145 ASV45 ASV26 ASV76 ASV88 ASV21 ASV476 ASV78 ASV13 ASV128 ASV63 ASV101
+PRL.ng.ml              df 1  sum 519.3416501  max 31.26584579 (ASV28)  called 21: ASV54 ASV296 ASV280 ASV504 ASV357 ASV2 ASV230 ASV143 ASV221 ASV11 ASV28 ASV85 ASV323 ASV385 ASV209 ASV93 ASV80 ASV77 ASV196 ASV101 ASV114
+LH.ng.ml               df 1  sum 581.8719393  max 91.38589573 (ASV43)  called 16: ASV43 ASV54 ASV208 ASV40 ASV355 ASV34 ASV11 ASV106 ASV215 ASV21 ASV170 ASV13 ASV3 ASV146 ASV36 ASV101
+FSH.ng.ml              df 1  sum 511.1315134  max 47.50039666 (ASV28)  called 15: ASV54 ASV504 ASV357 ASV69 ASV144 ASV495 ASV145 ASV9 ASV28 ASV26 ASV323 ASV283 ASV136 ASV101 ASV114
+Fecal.Cort.day.ng.g    df 1  sum 533.7790471  max 28.33038936 (ASV2)  called 21: ASV43 ASV54 ASV280 ASV504 ASV357 ASV2 ASV64 ASV143 ASV355 ASV144 ASV11 ASV9 ASV151 ASV28 ASV6 ASV3 ASV77 ASV146 ASV309 ASV196 ASV101
+tot.T4.ug.dl           df 1  sum 534.2434852  max 37.74655248 (ASV43)  called 18: ASV43 ASV54 ASV504 ASV357 ASV143 ASV265 ASV1 ASV144 ASV145 ASV138 ASV215 ASV50 ASV93 ASV83 ASV283 ASV36 ASV309 ASV101
+tot.t3.ng.dl           df 1  sum 766.4563655  max 91.47251845 (ASV43)  called 31: ASV43 ASV54 ASV504 ASV357 ASV352 ASV173 ASV143 ASV316 ASV263 ASV139 ASV5 ASV1 ASV41 ASV51 ASV25 ASV59 ASV138 ASV88 ASV323 ASV116 ASV385 ASV521 ASV209 ASV147 ASV124 ASV93 ASV83 ASV77 ASV236 ASV63 ASV101
+free.t4.ng.dl          df 1  sum 527.5374291  max 83.03833683 (ASV43)  called 17: ASV43 ASV504 ASV357 ASV139 ASV265 ASV5 ASV145 ASV28 ASV33 ASV323 ASV50 ASV83 ASV77 ASV236 ASV283 ASV309 ASV101
+TSH.ng.ml              df 1  sum 611.9262091  max 47.99380227 (ASV357)  called 20: ASV504 ASV357 ASV2 ASV428 ASV11 ASV39 ASV51 ASV26 ASV94 ASV59 ASV55 ASV476 ASV93 ASV78 ASV109 ASV73 ASV283 ASV63 ASV101 ASV220
+BCS_new                df 3  sum 1561.150019  max 57.51589521 (ASV144)  called 52: ASV43 ASV239 ASV15 ASV54 ASV296 ASV280 ASV504 ASV357 ASV2 ASV352 ASV113 ASV29 ASV143 ASV316 ASV47 ASV355 ASV139 ASV265 ASV428 ASV34 ASV1 ASV144 ASV145 ASV23 ASV41 ASV28 ASV33 ASV51 ASV25 ASV242 ASV45 ASV94 ASV59 ASV138 ASV323 ASV521 ASV209 ASV215 ASV476 ASV93 ASV170 ASV80 ASV78 ASV109 ASV36 ASV63 ASV309 ASV58 ASV251 ASV119 ASV101 ASV220
+GI_6wks                df 1  sum 595.8343312  max 51.78876313 (ASV43)  called 21: ASV43 ASV296 ASV280 ASV64 ASV352 ASV208 ASV173 ASV143 ASV221 ASV355 ASV428 ASV28 ASV39 ASV163 ASV323 ASV209 ASV80 ASV4 ASV150 ASV146 ASV251
+LameStiff_6wks         df 1  sum 344.2657127  max 25.45044164 (ASV163)  called 7: ASV139 ASV1 ASV51 ASV163 ASV323 ASV4 ASV101
+Age.July.2012          df 1  sum 433.3210056  max 19.03219034 (ASV26)  called 15: ASV54 ASV131 ASV8 ASV71 ASV26 ASV94 ASV138 ASV50 ASV147 ASV13 ASV3 ASV146 ASV63 ASV309 ASV101
+NSAID_Anti             df 1  sum 499.2224478  max 26.30112695 (ASV33)  called 13: ASV221 ASV355 ASV41 ASV33 ASV51 ASV6 ASV93 ASV80 ASV150 ASV109 ASV100 ASV251 ASV101
+-- the Anova() table of ASV209 
+                term          chisq df               p
+            P4.ng.ml  0.74383131550  1 3.884363285e-01
+           PRL.ng.ml  8.05914911932  1 4.527444102e-03
+            LH.ng.ml  0.37004505809  1 5.429797086e-01
+           FSH.ng.ml  0.00374519179  1 9.512015447e-01
+ Fecal.Cort.day.ng.g  0.91645990166  1 3.384062065e-01
+        tot.T4.ug.dl  6.12790100207  1 1.330647574e-02
+        tot.t3.ng.dl  7.18717983410  1 7.342629435e-03
+       free.t4.ng.dl  2.45030003037  1 1.175024068e-01
+           TSH.ng.ml  2.60866095486  1 1.062814705e-01
+             BCS_new 31.65177914383  3 6.196772813e-07
+             GI_6wks  7.99070870024  1 4.701800712e-03
+      LameStiff_6wks  0.67575308045  1 4.110529829e-01
+       Age.July.2012  2.53091656593  1 1.116353540e-01
+          NSAID_Anti  5.80471461349  1 1.598326162e-02
+-- the published ASV-variable pairs against the rerun's, by the published label
+P4               18 published; best-matching term P4.ng.ml             identical: TRUE
+PRL              21 published; best-matching term PRL.ng.ml            identical: TRUE
+LH               15 published; best-matching term FSH.ng.ml            identical: TRUE
+FSH              21 published; best-matching term Fecal.Cort.day.ng.g  identical: TRUE
+FGM              16 published; best-matching term LH.ng.ml             identical: TRUE
+Total T3         31 published; best-matching term tot.t3.ng.dl         identical: TRUE
+Total T4         18 published; best-matching term tot.T4.ug.dl         identical: TRUE
+Free T4          17 published; best-matching term free.t4.ng.dl        identical: TRUE
+TSH              20 published; best-matching term TSH.ng.ml            identical: TRUE
+BCS              52 published; best-matching term BCS_new              identical: TRUE
+GI_6wks          21 published; best-matching term GI_6wks              identical: TRUE
+LameStiff_6wks    7 published; best-matching term LameStiff_6wks       identical: TRUE
+NSAID_Anti       13 published; best-matching term NSAID_Anti           identical: TRUE
+Age              15 published; best-matching term Age.July.2012        identical: TRUE
+
+== African elephants, polished fits
+ASVs whose polished log-likelihood is higher than lmer()'s by more than 1e-6: none 
+ASVs: 257  singular fits: 27 
+-- per term: sum and max of the Wald chi-squares over the ASVs, and the ASVs called (BH, rounded to 4 decimals, < 0.05)
+P4.ng.ml               df 1  sum 342.2851225  max 12.00747404 (ASV546)  called 0: 
+PRL.ng.ml              df 1  sum 576.0674693  max 32.49319708 (ASV181)  called 17: ASV181 ASV160 ASV143 ASV90 ASV219 ASV330 ASV145 ASV41 ASV70 ASV6 ASV401 ASV215 ASV127 ASV268 ASV356 ASV169 ASV284
+Fecal.Cort.day.ng.g    df 1  sum 421.6547349  max 18.38313009 (ASV83)  called 4: ASV176 ASV546 ASV83 ASV103
+LH.ng.ml               df 1  sum 397.9565419  max 24.7189744 (ASV546)  called 3: ASV186 ASV546 ASV89
+FSH.ng.ml              df 1  sum 538.359982  max 35.0718584 (ASV126)  called 11: ASV134 ASV176 ASV34 ASV330 ASV126 ASV25 ASV272 ASV290 ASV89 ASV100 ASV175
+tot.T4.ug.dl           df 1  sum 315.3944672  max 10.61941266 (ASV642)  called 0: 
+tot.t3.ng.dl           df 1  sum 371.5708433  max 12.195613 (ASV358)  called 0: 
+free.t4.ng.dl          df 1  sum 337.4124224  max 10.49599567 (ASV247)  called 0: 
+TSH.ng.ml              df 1  sum 362.8415609  max 13.6555752 (ASV631)  called 0: 
+BCS                    df 2  sum 1010.904434  max 40.36120288 (ASV631)  called 17: ASV35 ASV335 ASV396 ASV66 ASV575 ASV259 ASV176 ASV126 ASV397 ASV207 ASV241 ASV199 ASV631 ASV583 ASV443 ASV656 ASV74
+GI_6wks                df 1  sum 409.3671221  max 11.86712035 (ASV556)  called 0: 
+LameStiff_6wks         df 1  sum 395.5644714  max 16.81406228 (ASV186)  called 8: ASV186 ASV51 ASV167 ASV440 ASV491 ASV311 ASV22 ASV351
+Age.July.2012          df 1  sum 616.7060497  max 41.28649885 (ASV284)  called 18: ASV149 ASV177 ASV143 ASV330 ASV145 ASV41 ASV272 ASV26 ASV6 ASV401 ASV440 ASV290 ASV198 ASV546 ASV36 ASV100 ASV169 ASV284
+-- the Anova() table of ASV231 
+                term         chisq df             p
+            P4.ng.ml 0.04058449495  1 0.84034207947
+           PRL.ng.ml 1.74878351673  1 0.18602973436
+ Fecal.Cort.day.ng.g 0.05259247860  1 0.81861204888
+            LH.ng.ml 3.32698922469  1 0.06815152418
+           FSH.ng.ml 0.72033762967  1 0.39603318284
+        tot.T4.ug.dl 0.11171705643  1 0.73819769605
+        tot.t3.ng.dl 1.77302916697  1 0.18300763964
+       free.t4.ng.dl 0.20309965955  1 0.65223043781
+           TSH.ng.ml 0.01836865485  1 0.89219204747
+                 BCS 2.43169780249  2 0.29645824367
+             GI_6wks 1.59568372490  1 0.20651596398
+      LameStiff_6wks 0.41326113029  1 0.52031890817
+       Age.July.2012 0.01447591262  1 0.90423291967
+
+== Asian elephants, polished fits
+ASVs whose polished log-likelihood is higher than lmer()'s by more than 1e-6: ASV112 (+4.215171) 
+ASVs: 161  singular fits: 57 
+-- per term: sum and max of the Wald chi-squares over the ASVs, and the ASVs called (BH, rounded to 4 decimals, < 0.05)
+P4.ng.ml               df 1  sum 431.4204627  max 23.52156167 (ASV63)  called 19: ASV239 ASV455 ASV52 ASV362 ASV8 ASV34 ASV112 ASV145 ASV45 ASV26 ASV76 ASV88 ASV21 ASV476 ASV78 ASV13 ASV128 ASV63 ASV101
+PRL.ng.ml              df 1  sum 527.3042878  max 31.26584579 (ASV28)  called 23: ASV54 ASV296 ASV280 ASV504 ASV357 ASV2 ASV352 ASV230 ASV143 ASV221 ASV112 ASV11 ASV28 ASV85 ASV323 ASV385 ASV209 ASV93 ASV80 ASV77 ASV196 ASV101 ASV114
+LH.ng.ml               df 1  sum 587.6545031  max 91.38589573 (ASV43)  called 16: ASV43 ASV54 ASV208 ASV40 ASV355 ASV34 ASV11 ASV106 ASV215 ASV21 ASV170 ASV13 ASV3 ASV146 ASV36 ASV101
+FSH.ng.ml              df 1  sum 512.5405095  max 47.50039666 (ASV28)  called 15: ASV54 ASV504 ASV357 ASV69 ASV144 ASV495 ASV145 ASV9 ASV28 ASV26 ASV323 ASV283 ASV136 ASV101 ASV114
+Fecal.Cort.day.ng.g    df 1  sum 531.9739086  max 28.33038936 (ASV2)  called 21: ASV43 ASV54 ASV280 ASV504 ASV357 ASV2 ASV64 ASV143 ASV355 ASV144 ASV11 ASV9 ASV151 ASV28 ASV6 ASV3 ASV77 ASV146 ASV309 ASV196 ASV101
+tot.T4.ug.dl           df 1  sum 644.8344103  max 111.1258171 (ASV112)  called 19: ASV43 ASV54 ASV504 ASV357 ASV143 ASV265 ASV1 ASV144 ASV112 ASV145 ASV138 ASV215 ASV50 ASV93 ASV83 ASV283 ASV36 ASV309 ASV101
+tot.t3.ng.dl           df 1  sum 806.2286782  max 91.47251845 (ASV43)  called 32: ASV43 ASV54 ASV504 ASV357 ASV352 ASV173 ASV143 ASV316 ASV263 ASV139 ASV5 ASV1 ASV112 ASV41 ASV51 ASV25 ASV59 ASV138 ASV88 ASV323 ASV116 ASV385 ASV521 ASV209 ASV147 ASV124 ASV93 ASV83 ASV77 ASV236 ASV63 ASV101
+free.t4.ng.dl          df 1  sum 571.5988826  max 83.03833683 (ASV43)  called 18: ASV43 ASV504 ASV357 ASV139 ASV265 ASV5 ASV112 ASV145 ASV28 ASV33 ASV323 ASV50 ASV83 ASV77 ASV236 ASV283 ASV309 ASV101
+TSH.ng.ml              df 1  sum 729.1513671  max 119.0932418 (ASV112)  called 21: ASV504 ASV357 ASV2 ASV428 ASV112 ASV11 ASV39 ASV51 ASV26 ASV94 ASV59 ASV55 ASV476 ASV93 ASV78 ASV109 ASV73 ASV283 ASV63 ASV101 ASV220
+BCS_new                df 3  sum 1693.242297  max 138.4716177 (ASV112)  called 59: ASV43 ASV239 ASV15 ASV54 ASV296 ASV280 ASV504 ASV357 ASV2 ASV352 ASV113 ASV29 ASV143 ASV316 ASV47 ASV355 ASV263 ASV139 ASV265 ASV166 ASV428 ASV34 ASV1 ASV144 ASV112 ASV145 ASV23 ASV41 ASV28 ASV33 ASV51 ASV25 ASV242 ASV45 ASV94 ASV59 ASV138 ASV323 ASV521 ASV209 ASV237 ASV215 ASV476 ASV93 ASV170 ASV80 ASV78 ASV83 ASV109 ASV79 ASV36 ASV100 ASV63 ASV309 ASV58 ASV251 ASV119 ASV101 ASV220
+GI_6wks                df 1  sum 610.5414587  max 51.78876313 (ASV43)  called 22: ASV43 ASV296 ASV280 ASV64 ASV352 ASV208 ASV173 ASV143 ASV221 ASV355 ASV428 ASV112 ASV28 ASV39 ASV163 ASV323 ASV209 ASV80 ASV4 ASV150 ASV146 ASV251
+LameStiff_6wks         df 1  sum 352.7343166  max 25.45044164 (ASV163)  called 7: ASV139 ASV1 ASV51 ASV163 ASV323 ASV4 ASV101
+Age.July.2012          df 1  sum 444.7535818  max 19.03219034 (ASV26)  called 17: ASV54 ASV455 ASV131 ASV8 ASV112 ASV71 ASV26 ASV94 ASV138 ASV50 ASV147 ASV13 ASV3 ASV146 ASV63 ASV309 ASV101
+NSAID_Anti             df 1  sum 499.8719043  max 26.30112695 (ASV33)  called 13: ASV221 ASV355 ASV41 ASV33 ASV51 ASV6 ASV93 ASV80 ASV150 ASV109 ASV100 ASV251 ASV101
+-- the Anova() table of ASV112 
+                term          chisq df               p
+            P4.ng.ml  11.8281372278  1 5.834233143e-04
+           PRL.ng.ml   7.9807727853  1 4.727675651e-03
+            LH.ng.ml   6.1527825749  1 1.312055096e-02
+           FSH.ng.ml   2.7265337588  1 9.869327313e-02
+ Fecal.Cort.day.ng.g   0.7980686895  1 3.716714276e-01
+        tot.T4.ug.dl 111.1258171361  1 5.553210109e-26
+        tot.t3.ng.dl  45.3163286700  1 1.676455709e-11
+       free.t4.ng.dl  44.8153222744  1 2.165217184e-11
+           TSH.ng.ml 119.0932418132  1 9.992047911e-28
+             BCS_new 138.4716177030  3 8.072234412e-30
+             GI_6wks  14.8387565999  1 1.171040737e-04
+      LameStiff_6wks   8.6976298468  1 3.186240813e-03
+       Age.July.2012  11.4334634574  1 7.213310127e-04
+          NSAID_Anti   0.7058687630  1 4.008187034e-01

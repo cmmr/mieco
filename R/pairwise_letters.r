@@ -325,7 +325,7 @@ cld_alpha_tests <- function (x, column, alpha) {
       'groups: run ', id, '() with `pairwise = TRUE`.', arg = 'x' )
 
   # alpha_lm()'s pairs at the values `at` sets: one test per value.
-  own <- c('metric', 'group1', 'group2', 'n1', 'n2', 'estimate', 'se', 'dof', 't',
+  own <- c('metric', 'group1', 'group2', 'n1', 'n2', 'estimate', 'se', 'dof', 't', 'z',
            'ci_lower', 'ci_upper', 'cohen_d', 'p_value', 'p_adjusted')
   at  <- if (id == 'alpha_lm') setdiff(names(df), own) else character(0)
 

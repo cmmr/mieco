@@ -71,11 +71,22 @@
 #'        likelihood-ratio tests of the random effects (as lmerTest's
 #'        `ranova()`; see [alpha_lm()]).
 #'
+#' @param statistic  `da_lm()`: the statistic of the tests, as
+#'        [alpha_lm()]'s. `'f'` (the default): t- and F-tests. `'lrt'`:
+#'        likelihood-ratio chi-square tests of whole terms, of maximum
+#'        likelihood fits (by `'margin'`, `'terms'`, `'joint'` or
+#'        `'overall'`, not `'onedf'`; a REML fit is refitted by ML, as
+#'        lme4's `drop1()` and `anova()` do). `'wald'`: Wald chi-square tests
+#'        of terms (as `car::Anova()`), and z-tests of the coefficients by
+#'        `'onedf'`. See "Likelihood-ratio and Wald chi-square tests" in
+#'        [alpha_lm()].
+#'
 #' @param reml  `da_lm()`, for mixed models: `TRUE` (the default) to fit
 #'        them by restricted maximum likelihood (REML), `FALSE` by maximum
 #'        likelihood (ML), as `lme4::lmer(REML = )`. With random slopes, ML
-#'        fits give only `by = 'random'` (see [alpha_lm()]). No effect on
-#'        models without random effects.
+#'        fits give no F- or t-tests: only `by = 'random'`, or `statistic =
+#'        'lrt'` or `'wald'` (see [alpha_lm()]). No effect on models without
+#'        random effects.
 #'
 #' @param norm  How to transform each sample before testing: `'clr'` (the
 #'        default), `'log'` (log relative abundance, "log-TSS"), `'rclr'`,
@@ -186,7 +197,11 @@
 #'     attributes. By `'random'`, as [alpha_lm()]'s without its `"<none>"`
 #'     rows (the model's own likelihood is in the attributes): `term` (the
 #'     random term removed or reduced), `n_params`, `log_lik`, `aic` (of
-#'     the reduced model), `lrt`, `df`.
+#'     the reduced model), `lrt`, `df`. With `statistic = 'lrt'`, the
+#'     tests of fixed terms have the same columns (of the model each test
+#'     compares against); with `statistic = 'wald'`, `term`, `df`, `chisq`
+#'     (by `'overall'`, no `term`), and by `'onedf'` `z` replaces `t`, with
+#'     no `dof`.
 #'
 #'   Effects are differences in the units of `norm`: of natural logs for
 #'   `'clr'`, `'rclr'` and `'log'` (log fold changes; `'clr'` and `'rclr'`
@@ -202,7 +217,7 @@
 #'   `strata_method` (with `strata`); `da_wilcoxon()`: `gfc_probs`;
 #'   `da_ttest()` and `da_lm()`: `conf_level`; `da_ttest()`: `var_equal`;
 #'   `da_lm()`: `formula`, `groups` (the term of interest, or `NULL`),
-#'   `by`, `design` (the model matrix), and per feature (named by feature):
+#'   `by`, `statistic` (when not `'f'`, nor `by = 'random'`), `design` (the model matrix), and per feature (named by feature):
 #'   `dof` (the residual degrees of freedom; linear models), `mean` (the
 #'   mean of its transformed values) and `resid_sd` (the residual standard
 #'   deviation, `sigma()` of its `lm()` or `lmer()`), `log_lik`, `n_params`,
@@ -370,6 +385,11 @@
 #'     # intercept, of maximum likelihood fits.
 #'     da_lm(y, ~ diet + day + (1 | mouse), mice, by = 'random', reml = FALSE)
 #'
+#'     # Wald chi-square tests of each term (as car::Anova() of lme4's fit),
+#'     # and likelihood-ratio tests, of maximum likelihood fits.
+#'     da_lm(y, ~ diet + day + (1 | mouse), mice, by = 'margin', statistic = 'wald', reml = FALSE)
+#'     da_lm(y, ~ diet + day + (1 | mouse), mice, by = 'margin', statistic = 'lrt', reml = FALSE)
+#'
 da_wilcoxon <- function (
     counts, groups, data = NULL, contrast = NULL, subjects = NULL,
     strata = NULL, strata_method = c('coin', 'within', 'van_elteren'), margin = 1L,
@@ -405,8 +425,8 @@ da_ttest <- function (
 da_lm <- function (
     counts, formula = NULL, data = NULL, groups = NULL, term = NULL,
     by = 'onedf', margin = 1L, norm = 'clr', pseudocount = 'auto',
-    zeros = NULL, conf_level = 0.95, alpha = 0.05, p_adjust = 'BH', reml = TRUE,
-    cpus = n_cpus() ) {
+    zeros = NULL, conf_level = 0.95, alpha = 0.05, p_adjust = 'BH',
+    statistic = c('f', 'lrt', 'wald'), reml = TRUE, cpus = n_cpus() ) {
   mieco_begin('da_lm')
   groups <- da_term(formula, groups, term)
   da_zeros(environment())
@@ -745,11 +765,13 @@ da_lm_fit <- function (env) {
 
   by   <- lm_by(env$by)
   reml <- alpha_flag(env$reml, 'reml')
+  statistic <- lm_statistic(env$statistic)
+  lm_statistic_check(statistic, by, FALSE)
   info <- da_input(env)
 
   rnd   <- formula_random(env$formula, slopes = TRUE)
   mixed <- !is.null(rnd$random)
-  by    <- lm_by_mixed(by, TRUE, mixed, by)
+  by    <- lm_by_mixed(by, TRUE, mixed, by, statistic)
   des   <- da_design(rnd$fixed, env$data, env$groups, info$samples, info$n, 'A linear model')
   X     <- des$X
   features <- info$features
@@ -758,7 +780,7 @@ da_lm_fit <- function (env) {
   # missing).
   res <- lm_models(
     da_source(env), features, des, rnd, by, env$conf_level, FALSE,
-    NULL, env$cpus, 'feature', reml = reml )
+    NULL, env$cpus, 'feature', reml = reml, statistic = statistic )
   fit <- res$fit
   out <- res$out
   names(out)[[1]] <- 'feature'
@@ -768,7 +790,8 @@ da_lm_fit <- function (env) {
   # F-tests, the residuals' rows of by = 'terms' are left out.
   if (by == 'onedf' && !mixed) out$dof <- NULL
   if (by == 'terms') out <- out[out$term != 'Residuals', , drop = FALSE]
-  if (by == 'random') out <- out[out$term != '<none>', , drop = FALSE]
+  if (!is.null(out$term) && (by == 'random' || statistic == 'lrt'))
+    out <- out[out$term != '<none>', , drop = FALSE]
 
   # p-values adjusted over the features, for each coefficient or term.
   key  <- if (!is.null(out$covariate)) out$covariate else if (!is.null(out$term)) out$term else character(nrow(out))
@@ -800,6 +823,7 @@ da_lm_fit <- function (env) {
   attr(out, 'formula')     <- if (mixed) formula_with_random(des$formula, rnd$random, rnd$term) else des$formula
   attr(out, 'groups')      <- des$groups
   attr(out, 'by')          <- by
+  if (statistic != 'f' && by != 'random') attr(out, 'statistic') <- statistic
   attr(out, 'norm')        <- info$norm
   attr(out, 'pseudocount') <- env$pseudocount
   attr(out, 'conf_level')  <- env$conf_level

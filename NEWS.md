@@ -2258,6 +2258,28 @@
   likelihood-ratio tests of zoo and `lmerTest::step()` selections of both
   species.
 
+* `alpha_lm()` and `da_lm()` test with chi-squares too: `statistic = 'lrt'`
+  gives likelihood-ratio tests of whole terms, of maximum likelihood fits
+  (`by = 'margin'` as `drop1(test = 'Chisq')`, `'terms'` as lme4's
+  sequential `anova(m0, m1, ...)` or `lmtest::lrtest()`, `'joint'`,
+  `'overall'`; a REML fit is refitted by ML, as lme4 does), with
+  `by = 'random'`'s columns; `statistic = 'wald'` gives Wald chi-square
+  tests of terms (as `car::Anova()`: on `by = 'margin'`'s terms, types II
+  and III agree; `car::linearHypothesis()` for `'joint'` and `'overall'`)
+  and z-tests of coefficients, model means and pairs (as `summary()` of an
+  lme4 fit and emmeans' asymptotic tests). Mixed models gain sequential
+  likelihood-ratio tests and whole-model chi-square tests, and random
+  slopes fitted by ML gain both. For linear models, `'lrt'` is the
+  likelihood ratio of `drop1(lm, test = 'Chisq')`, and `'wald'` is `df`
+  times F, as `anova(m0, m1, test = 'Chisq')`. The default, `'f'`, gives
+  the same results as before. The elephant case study now reproduces the
+  paper's per-ASV models (`lmer(REML = FALSE)` with `car::Anova()`).
+  Fixed on the way: a random-intercept fit whose criterion has a local
+  minimum inside and a lower value with no subject variance now takes the
+  latter, as lme4 does (one ASV of the elephant data had that shape); this
+  is the code of `alpha_lm()`, `da_lm()`, `linda()`, `maaslin2()`,
+  `maaslin3()` and `dirmult_lm()`.
+
 * New `plot_tree()` draws a rooted tree as a circular tree (the default),
   phylogram, cladogram, slanted tree, dendrogram, radial tree, or unrooted
   (equal-angle) (`type`), with values on its tips and internal nodes: numeric values on a

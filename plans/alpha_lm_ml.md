@@ -1,7 +1,7 @@
 # Maximum likelihood, the likelihood, and tests of the random term in `alpha_lm()` and `da_lm()`
 
 **Priority:** 127 (added 2026-12-15 out of score order, as item 125 was:
-a case study needs it). **Status:** done 2026-12-15 (see "As built"), but for 3b and 3c, which need the user's decision. **Tier:** clean room, extending mieco's own REML
+a case study needs it). **Status:** done 2026-12-15 (see "As built"); 3b and 3c decided by the owner on 2026-12-16 (`statistic = c('f', 'lrt', 'wald')`) and built as item 128, [alpha_lm_statistic.md](alpha_lm_statistic.md). **Tier:** clean room, extending mieco's own REML
 code (`src/feature_lmm.c`, `src/lmm_slopes.c`) the way it was written:
 from Bates, Mächler, Bolker & Walker (2015, the profiled deviance and REML
 criterion, their eqs. 34 and 41) and Kuznetsova, Brockhoff & Christensen
@@ -202,7 +202,7 @@ choices. The elephant article: models 1 and 2 (ML fits, `ranova`, the
 `step()` path of Table S5) and the `ranova` tests of zoo for both species.
 
 
-## Not in this item (decisions for the user)
+## Not in this item (decided 2026-12-16: `statistic`, item 128, [alpha_lm_statistic.md](alpha_lm_statistic.md))
 
 - **3b, likelihood-ratio tests of fixed terms** (`drop1(fit, test =
   'Chisq')`, `anova(m0, m1)` on ML fits). They don't fit `by` cleanly:
@@ -258,7 +258,7 @@ As planned, with these details:
   terms in the same order; F to 3e-7 relative, denominator df to the 7
   digits shown) and the final model
   (1e-9), and takes the Asian decisions from mieco.
-- **Not done**: 3b and 3c (above). `(splines::ns(day, 2) || subject)`
+- **Not done here**: 3b and 3c (above), built as item 128. `(splines::ns(day, 2) || subject)`
   has no `by = 'random'` (lme4 can't write the model).
 
 

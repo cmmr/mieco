@@ -164,13 +164,29 @@
 #'        `'margin'` (their default), `'joint'` or `'onedf'`, and `'random'`
 #'        for likelihood-ratio tests of the random effects, as lmerTest's
 #'        `ranova()` (see "Maximum likelihood, the likelihood and tests of
-#'        the random effects" below).
+#'        the random effects" below). With `statistic = 'lrt'`, mixed models
+#'        also take `'terms'` and `'overall'`; with `'wald'`, `'overall'`.
+#'
+#' @param statistic  `alpha_lm()`: the statistic the tests use. `'f'` (the
+#'        default): F-tests of terms and t-tests of coefficients, means and
+#'        pairs, as above. `'lrt'`: likelihood-ratio chi-square tests of
+#'        whole terms, the model refitted without them by maximum likelihood
+#'        (as `drop1(test = 'Chisq')`, `lmtest::lrtest()` and lme4's
+#'        `anova(m0, m1)`; for `by` other than `'onedf'`, without `pairwise`,
+#'        `at` or `trend`). `'wald'`: Wald chi-square tests of terms (as
+#'        `car::Anova()` and `car::linearHypothesis(test = 'Chisq')`), and
+#'        z-tests of coefficients, means and pairs (as emmeans' asymptotic
+#'        ones). With `by = 'random'`, the tests are likelihood ratios
+#'        whatever `statistic` (`'wald'` is an error). See "Likelihood-ratio
+#'        and Wald chi-square tests" below.
 #'
 #' @param reml  `alpha_lm()`, for mixed models: `TRUE` (the default) to fit
 #'        them by restricted maximum likelihood (REML), `FALSE` by maximum
 #'        likelihood (ML), as `lme4::lmer(REML = )`. Least squares is both
 #'        for a model without random effects, which `reml` leaves as it is.
-#'        With random slopes, ML fits give only `by = 'random'` (see below).
+#'        With random slopes, ML fits give no F- or t-tests (Kenward-Roger's
+#'        need REML): only `by = 'random'`, or `statistic = 'lrt'` or
+#'        `'wald'` (see below).
 #'
 #' @param method  `alpha_cor()`: `'spearman'` (the default; rank
 #'        correlation) or `'pearson'`.
@@ -241,7 +257,17 @@
 #'     `aic`, `lrt` (twice the difference of log-likelihoods from the full
 #'     model's), `df` (the difference of their numbers of parameters) and
 #'     `p_value` (`lrt` against \eqn{\chi^2} with `df` degrees of
-#'     freedom). With `pairwise = TRUE`, the
+#'     freedom). With `statistic = 'lrt'`, `'terms'`, `'margin'`, `'joint'`
+#'     and `'overall'` have `'random'`'s columns: a `"<none>"` row per
+#'     metric (the model as fitted, by maximum likelihood; not for
+#'     `'overall'`, which has no `term`) and a row per test, whose
+#'     `n_params`, `log_lik` and `aic` are of the model the test compares
+#'     against (without the term; for `'terms'`, with only the terms before
+#'     it; for `'overall'`, the intercept alone, with the random term), then
+#'     `lrt`, `df`, `p_value`. With `statistic = 'wald'`, `term`, `df`,
+#'     `chisq` (the Wald chi-square) and `p_value` (`'overall'`: no `term`);
+#'     by `'onedf'`, and in `pairwise` and `means`, `z` replaces `t`, and
+#'     there is no `dof`. With `pairwise = TRUE`, the
 #'     `pairwise` attribute has `metric`, a column per variable that `at`
 #'     sets (such as `day`), `group1`, `group2`, `estimate` (the difference
 #'     between the two groups' model means, or slopes with `trend`), `se`,
@@ -266,7 +292,8 @@
 #'   `strata`), `p_adjust` and `posthoc` (with `pairwise = TRUE`),
 #'   `pairwise` (the pairs' table, `alpha_kruskal()` and `alpha_lm()`),
 #'   and for `alpha_lm()`: `formula`, `groups` (the term of interest, or
-#'   `NULL`), `by`, `mu` and `alternative` (when not `0` and
+#'   `NULL`), `by`, `statistic` (when not `'f'`, nor `by = 'random'`), `mu`
+#'   and `alternative` (when not `0` and
 #'   `'two.sided'`), `trend`, `means`, and per metric (named by metric)
 #'   `r_squared` and
 #'   `adj_r_squared` (linear models) or `random` (the subjects' variable),
@@ -404,6 +431,59 @@
 #'   \eqn{\chi^2} p-value is conservative (about twice too large for one
 #'   variance; Self & Liang 1987); like lmerTest, these make no correction.
 #'   A singular fit's likelihood ratio is 0, with p = 1.
+#'
+#' **Likelihood-ratio and Wald chi-square tests** (`statistic`; `alpha_lm()`,
+#' [da_lm()]). F-tests on Satterthwaite's or Kenward and Roger's degrees of
+#' freedom are lmerTest's; many papers instead test the fixed effects of a
+#' mixed model with a chi-square (Fox & Weisberg 2019):
+#'
+#' * `'lrt'`, the likelihood ratio: the model is refitted without the
+#'   term (by `'margin'`), without the terms tested (`'joint'`), with the
+#'   terms before it (`'terms'`, sequentially) or without any (`'overall'`),
+#'   and twice the difference in log-likelihood is compared with
+#'   \eqn{\chi^2} on the difference in parameters, as `drop1(fit, test =
+#'   'Chisq')` and lme4's `anova(m0, m1, ...)`. Models with different fixed
+#'   effects are compared by maximum likelihood, since their REML
+#'   likelihoods aren't comparable: a REML fit (`reml = TRUE`) is refitted
+#'   by ML for these tests, as lme4's `anova()` and `drop1()` do (so the
+#'   tables equal those of `reml = FALSE`; the fit reported, its
+#'   coefficients and `log_lik`, stays the REML fit). They are available
+#'   with random slopes too.
+#' * `'wald'`: \eqn{\chi^2 = (L b)' (L V L')^{-1} (L b)} of the term's
+#'   coefficients \eqn{b} with the fit's own \eqn{V}, as `car::Anova(fit,
+#'   test.statistic = 'Chisq')` and `car::linearHypothesis(fit, L, test =
+#'   'Chisq')` (with random slopes, \eqn{V} is lme4's, not Kenward and
+#'   Roger's adjusted one); and z-tests of coefficients, model means and
+#'   pairs, with normal p-values and intervals, as `summary()` of an lme4
+#'   fit, `confint(method = 'Wald')` and emmeans' `lmer.df =
+#'   'asymptotic'`. Per-feature `lmer(REML = FALSE)` fits tested with
+#'   `car::Anova()`, as some papers do, are `da_lm(by = 'margin',
+#'   statistic = 'wald', reml = FALSE)`.
+#' * *car's types.* `'margin'` tests the terms `drop1()` can drop, those
+#'   not contained in another term; for those, car's type II and type III
+#'   tests are the same. In a model without interactions that is every
+#'   term: `car::Anova()`'s default table (type II), and type III's without
+#'   its intercept row. car's rows for a term inside an interaction
+#'   (`group` in `group * day`) test other hypotheses, not computed here;
+#'   `'joint'` tests the term with its interactions. `'terms'` is type I;
+#'   mixed models have it only as likelihood ratios (`'wald'` with
+#'   `'terms'` is an error).
+#' * *Linear models* (no random effects; `reml` changes nothing). R has two
+#'   "Chisq" tests of a linear model: `drop1(lm, test = 'Chisq')` and
+#'   `lmtest::lrtest()` compare log-likelihoods, \eqn{n \log(RSS_0 /
+#'   RSS_1)}, which is `'lrt'`; `anova(m0, m1, test = 'Chisq')`, `anova()`
+#'   of a gaussian `glm()` and car's tests scale the change in RSS by the
+#'   full model's residual variance, which is `'wald'`, exactly `df` times
+#'   the F-test's `f`.
+#' * Chi-square tests ignore the uncertainty in the variance estimates that
+#'   the F-tests' degrees of freedom allow for, so with few subjects their
+#'   p-values are too small (Pinheiro & Bates 2000, for likelihood ratios
+#'   of fixed effects). They suit large samples, and reproducing analyses
+#'   that used them.
+#' * Not available: likelihood ratios of single coefficients, means or
+#'   pairs (`'lrt'` with `by = 'onedf'`, `pairwise`, `at` or `trend`: no
+#'   reference refits a model per contrast), Wald tests of the random
+#'   effects, and Wald tests of a mixed model by `'terms'`.
 #'
 #' **Paired and stratified tests.** With `subjects`, each subject's two
 #' samples are paired, and the tests are of the differences \eqn{d}
@@ -646,7 +726,7 @@
 #' are those of base R to rounding (about \eqn{10^{-12}}).
 #'
 #' @references
-#' `r mieco_refs('bates2015', 'dunn1964', 'fai1996', 'hollander2014', 'kenward1997', 'kruskal1952', 'kuznetsova2017', 'self1987', 'tomczak2014', 'vanelteren1960')`
+#' `r mieco_refs('bates2015', 'dunn1964', 'fai1996', 'fox2019', 'hollander2014', 'kenward1997', 'kruskal1952', 'kuznetsova2017', 'pinheiro2000', 'self1987', 'tomczak2014', 'vanelteren1960')`
 #'
 #' @seealso [alpha_test()], [alpha_div()], [alpha_test_plots],
 #'   [da_wilcoxon()] for the same tests of each feature of a count table.
@@ -692,6 +772,14 @@
 #'     alpha_lm(adiv, ~ diet + age + (1 | subject), meta, by = 'random', reml = FALSE)
 #'     res <- alpha_lm(adiv, ~ diet + age + (1 | subject), meta, reml = FALSE)
 #'     attr(res, 'aic')
+#'
+#'     # Chi-square tests of the terms: likelihood ratios (as drop1(test =
+#'     # 'Chisq')), and Wald's (as car::Anova()); z-tests of the pairs.
+#'     alpha_lm(adiv, ~ diet + age + (1 | subject), meta, by = 'margin', statistic = 'lrt', reml = FALSE)
+#'     alpha_lm(adiv, ~ diet + age + (1 | subject), meta, by = 'margin', statistic = 'wald', reml = FALSE)
+#'     res <- alpha_lm(adiv, ~ diet + age + (1 | subject), meta, term = 'diet',
+#'                     pairwise = TRUE, statistic = 'wald')
+#'     attr(res, 'pairwise')
 #'
 #'     # A numeric variable.
 #'     alpha_cor(adiv, 'age', meta)
@@ -771,7 +859,8 @@ alpha_kruskal <- function (
 alpha_lm <- function (
     x, formula = NULL, data = NULL, groups = NULL, term = NULL, by = 'terms',
     pairwise = FALSE, at = NULL, trend = NULL, p_adjust = 'holm', mu = 0,
-    alternative = 'two.sided', conf_level = 0.95, reml = TRUE, cpus = n_cpus() ) {
+    alternative = 'two.sided', conf_level = 0.95, statistic = c('f', 'lrt', 'wald'),
+    reml = TRUE, cpus = n_cpus() ) {
   mieco_begin('alpha_lm')
   groups <- da_term(formula, groups, term)
 
@@ -1650,6 +1739,7 @@ alpha_lm_fit <- function (env, xname) {
   by         <- lm_by(env$by)
   emm        <- lm_emm_args(env$at, env$trend, env$mu, env$alternative)
   reml       <- alpha_flag(env$reml, 'reml')
+  statistic  <- lm_statistic(env$statistic)
 
   na_rule(env, 'x', c('formula', 'groups'))
   vals    <- alpha_values(env$x, xname)
@@ -1659,14 +1749,16 @@ alpha_lm_fit <- function (env, xname) {
 
   rnd   <- formula_random(env$formula, slopes = TRUE)
   mixed <- !is.null(rnd$random)
-  by    <- lm_by_mixed(by, env$by_given, mixed, 'margin')
+  by    <- lm_by_mixed(by, env$by_given, mixed, 'margin', statistic)
 
   emm_used <- pairwise || !is.null(emm$at) || !is.null(emm$trend)
+  lm_statistic_check(statistic, by, emm_used)
   if ((emm$mu != 0 || emm$alternative != 'two.sided') && by != 'onedf' && !emm_used)
     stop_input(
-      "`mu` and `alternative` apply to t-tests: of the coefficients (`by = ",
+      "`mu` and `alternative` apply to ", if (statistic == 'wald') 'z' else 't', "-tests: of the coefficients (`by = ",
       "'onedf'`), and of the model's means and their pairs (`pairwise`, `at`, ",
-      "`trend`). This call has F-tests only.", arg = if (emm$mu != 0) 'mu' else 'alternative' )
+      "`trend`). This call has ", if (statistic == 'f') 'F-tests' else 'tests of whole terms',
+      " only.", arg = if (emm$mu != 0) 'mu' else 'alternative' )
 
 
   #--------------------------------------------------------
@@ -1731,7 +1823,7 @@ alpha_lm_fit <- function (env, xname) {
   des <- da_design(formula, al, groups, ss, nrow(Y), 'A linear model')
   alpha_missing_warning(Y, metrics)
 
-  res <- lm_models(Y, metrics, des, rnd, by, conf_level, pairwise, p_method, env$cpus, 'metric', emm, reml)
+  res <- lm_models(Y, metrics, des, rnd, by, conf_level, pairwise, p_method, env$cpus, 'metric', emm, reml, statistic)
   fit <- res$fit
 
   # What plots show: the term of interest, or else the first term if it is
@@ -1746,6 +1838,7 @@ alpha_lm_fit <- function (env, xname) {
     formula       = if (mixed) formula_with_random(des$formula, rnd$random, rnd$term) else des$formula,
     groups        = des$groups,
     by            = by,
+    statistic     = if (statistic != 'f' && by != 'random') statistic,
     conf_level    = conf_level,
     p_adjust      = p_method,
     mu            = if (emm$mu != 0) emm$mu,
@@ -1781,9 +1874,12 @@ lm_by <- function (by) {
 
 
 # `by` for a mixed model, which has no sequential ('terms') or 'overall'
-# tests: `default` when not given. A linear model has no random effects to
-# test ('random').
-lm_by_mixed <- function (by, by_given, mixed, default) {
+# F-tests: `default` when not given. Its likelihood-ratio tests ('lrt') are
+# of nested maximum likelihood fits, sequential ones too (lme4's anova(m0,
+# m1, ...)), and its Wald tests of the full model's coefficients, so
+# 'overall' but not 'terms'. A linear model has no random effects to test
+# ('random').
+lm_by_mixed <- function (by, by_given, mixed, default, statistic = 'f') {
   if (!mixed) {
     if (by == 'random')
       stop_input(
@@ -1792,11 +1888,50 @@ lm_by_mixed <- function (by, by_given, mixed, default) {
     return (by)
   }
   if (!by_given) return (default)
-  if (by %in% c('terms', 'overall'))
+  if (by == 'terms' && statistic == 'wald')
+    stop_input(
+      "Wald tests of a mixed model are of terms in the full model (`by = ",
+      "'margin'` or 'joint', as car::Anova()); its sequential (type I) tests ",
+      "are likelihood-ratio tests of nested fits: `statistic = 'lrt'` (as ",
+      "lme4's anova(m0, m1, ...)).", arg = 'by' )
+  if (by %in% c('terms', 'overall') && statistic == 'f')
     stop_input(
       "`by = '", by, "'` isn't available for mixed models (with a random ",
-      "intercept): use 'margin', 'joint', 'onedf', or 'random'.", arg = 'by' )
+      "intercept): use 'margin', 'joint', 'onedf', or 'random', or ",
+      if (by == 'terms') "`statistic = 'lrt'`" else "`statistic = 'lrt'` or 'wald'",
+      " for chi-square tests.", arg = 'by' )
   by
+}
+
+
+# `statistic` of alpha_lm() and da_lm(), checked: 'f' (the default), 'lrt'
+# or 'wald'.
+lm_statistic <- function (v) {
+  if (is.character(v) && identical(v, c('f', 'lrt', 'wald'))) return ('f')
+  if (!is.character(v) || length(v) != 1L || is.na(v) || !v %in% c('f', 'lrt', 'wald'))
+    stop_input("`statistic` must be 'f', 'lrt', or 'wald'.", arg = 'statistic')
+  v
+}
+
+
+# What each statistic can test: likelihood ratios compare a model with the
+# same model without whole terms, so they give no test of one coefficient
+# or contrast ('onedf', pairs, means, slopes); the random effects' tests
+# are likelihood ratios ('random'), never Wald tests.
+lm_statistic_check <- function (statistic, by, emm_used) {
+  if (statistic == 'lrt' && (by == 'onedf' || emm_used))
+    stop_input(
+      "`statistic = 'lrt'` tests whole terms, refitting the model without ",
+      "them (`by = 'margin'`, 'terms', 'joint' or 'overall'); it has no ",
+      "test of single coefficients (`by = 'onedf'`) or of the model's means ",
+      "and their pairs (`pairwise`, `at`, `trend`). Use `statistic = 'wald'` ",
+      "for z-tests of those, or 'f' for t-tests.", arg = 'statistic' )
+  if (statistic == 'wald' && by == 'random')
+    stop_input(
+      "`by = 'random'` tests the random effects by likelihood ratios, as ",
+      "lmerTest's ranova(); there is no Wald test of them. Use `statistic = ",
+      "'lrt'` (or the default).", arg = 'statistic' )
+  invisible(statistic)
 }
 
 
@@ -1816,13 +1951,17 @@ lm_by_mixed <- function (by, by_given, mixed, default) {
 #               for none.
 #   reml        TRUE to fit mixed models by REML, FALSE by maximum
 #               likelihood (no effect on linear models).
+#   statistic   'f' (F- and t-tests), 'lrt' (likelihood-ratio tests of
+#               whole terms, of maximum likelihood fits) or 'wald' (Wald
+#               chi-square tests of terms, z-tests of coefficients and
+#               contrasts); checked by lm_statistic_check().
 #
 # Returns list(out (a row per column and term, its first column `metric`),
 # pairwise and means (or NULL), fit (the kernel's), r2, adj_r2, dfres
 # (linear models' residual degrees of freedom, per column), lik (per
 # column: log_lik, n_params, aic, bic)).
 #------------------------------------------------------------------------------
-lm_models <- function (Y, labels, des, random, by, conf_level, pairwise, p_method, cpus, unit, emm = NULL, reml = TRUE) {
+lm_models <- function (Y, labels, des, random, by, conf_level, pairwise, p_method, cpus, unit, emm = NULL, reml = TRUE, statistic = 'f') {
 
   if (is.null(emm)) emm <- list(at = NULL, trend = NULL, mu = 0, alternative = 'two.sided')
 
@@ -1840,6 +1979,8 @@ lm_models <- function (Y, labels, des, random, by, conf_level, pairwise, p_metho
   covariates <- colnames(X)
   mixed  <- !is.null(random$random)
   slopes <- !is.null(random$rhs)
+  wald   <- statistic == 'wald'
+  lrt    <- statistic == 'lrt' && by != 'random'
   r2 <- adj_r2 <- dfres <- NULL
 
 
@@ -1877,13 +2018,14 @@ lm_models <- function (Y, labels, des, random, by, conf_level, pairwise, p_metho
         stop_input(
           'Random slopes `', paste(deparse(random$term), collapse = ' '), '` need more samples ',
           'than random effects (', J, ' subjects x ', q, ' = ', J * q, '; ', nk, ' samples).' )
-      if (!reml && (by != 'random' || pairwise || !is.null(emm$at) || !is.null(emm$trend)))
+      if (!reml && statistic == 'f' && (by != 'random' || pairwise || !is.null(emm$at) || !is.null(emm$trend)))
         stop_input(
           "With random slopes, F- and t-tests use Kenward & Roger's degrees ",
           "of freedom, which are defined for REML fits only (as lmerTest's ",
           "`ddf = 'Kenward-Roger'`, which refuses a fit with `REML = FALSE`). ",
-          "Use `reml = TRUE`, or `by = 'random'` for likelihood-ratio tests of ",
-          "the random effects.", arg = 'reml' )
+          "Use `reml = TRUE`, `by = 'random'` for likelihood-ratio tests of ",
+          "the random effects, or `statistic = 'lrt'` or 'wald' for chi-square ",
+          "tests of the fixed effects.", arg = 'reml' )
       if (by == 'random' && random$diag && q > 2L)
         stop_input(
           "`by = 'random'` with `||` takes one variable's slope, such as ",
@@ -1901,8 +2043,9 @@ lm_models <- function (Y, labels, des, random, by, conf_level, pairwise, p_metho
         name_list(metrics[failed]), ' (too few values, or too few subjects, ',
         'left): its results are NaN.', call. = FALSE )
     coef <- fit$coef
-    if (slopes && !reml) {
-      # An ML fit with random slopes: no Kenward-Roger (only by = 'random').
+    if (slopes && (!reml || statistic != 'f')) {
+      # An ML fit with random slopes (no Kenward-Roger), or Wald and
+      # likelihood-ratio tests: the fit's own Var(b), as car's.
       V   <- fit$vcov
       dof <- matrix(NaN, m, P)
     }
@@ -1973,13 +2116,55 @@ lm_models <- function (Y, labels, des, random, by, conf_level, pairwise, p_metho
       stringsAsFactors = FALSE )
   }
 
+  # A Wald chi-square test's row (`term` NULL for 'overall').
+  chisq_row <- function (term, df, chisq) {
+    chisq[!(df > 0)] <- NaN
+    out <- data.frame(
+      metric  = metrics,
+      term    = rep(if (is.null(term)) '' else term, m),
+      df      = as.integer(df),
+      chisq   = chisq,
+      p_value = stats::pchisq(chisq, df, lower.tail = FALSE),
+      stringsAsFactors = FALSE )
+    if (is.null(term)) out$term <- NULL
+    out
+  }
+
+  # A likelihood-ratio test's row, as lmerTest's ranova() and lme4's
+  # drop1(): the model compared against (its deviance dev0 and number of
+  # parameters npar0, per column), and twice the difference in
+  # log-likelihood from the larger model (dev1, npar1).
+  lr_row <- function (term, dev0, npar0, dev1 = dev, npar1 = npar) {
+    dev0[!is.finite(dev0)] <- NaN
+    df  <- npar1 - npar0
+    lrt <- dev0 - dev1
+    lrt[!(df > 0)] <- NaN
+    out <- data.frame(
+      metric   = metrics,
+      term     = rep(if (is.null(term)) '' else term, m),
+      n_params = as.integer(npar0),
+      log_lik  = -dev0 / 2,
+      aic      = dev0 + 2 * npar0,
+      lrt      = lrt,
+      df       = as.integer(df),
+      p_value  = stats::pchisq(lrt, df, lower.tail = FALSE),
+      stringsAsFactors = FALSE )
+    if (is.null(term)) out$term <- NULL
+    out
+  }
+
   # An F-test that the coefficients of design columns `cols` are all zero:
   # for linear models, the model refitted without them (anova() of the two
   # models); for mixed models, lmerTest's F-test of those coefficients
-  # (Kenward-Roger's with random slopes).
+  # (Kenward-Roger's with random slopes), or the Wald chi-square test of
+  # them, as car's.
   drop_test <- function (label, cols) {
     if (mixed) {
-      L   <- diag(P)[cols, , drop = FALSE]
+      L <- diag(P)[cols, , drop = FALSE]
+      if (wald) {
+        chi <- vapply(seq_len(m), function (i) lmm_wald(L, coef[i, ], V[i, , ]), numeric(1))
+        return (chisq_row(label, rep(length(cols), m), chi))
+      }
       res <- vapply(seq_len(m), function (i)
         if (slopes)
           lmm_ftest_kr(L, coef[i, ], fit$vcov[i, , ], V[i, , ], fit$kr_p[i, , , ], fit$kr_w[i, , ])
@@ -1997,7 +2182,83 @@ lm_models <- function (Y, labels, des, random, by, conf_level, pairwise, p_metho
     term_row(label, df, ss, (ss / df) / s2, dfres)
   }
 
-  if (by == 'terms') {
+  # The terms tested by 'margin' (those not contained in another term) and
+  # by 'joint' (the term of interest, else the first term, and every term
+  # that contains it: all of its variables are in that term).
+  margin_terms <- function () {
+    scope <- stats::drop.scope(stats::terms(des$formula))
+    if (!length(scope))
+      stop_input('`formula` has no terms to test.', arg = 'formula')
+    match(scope, tl)
+  }
+  joint_terms <- function () {
+    if (!length(tl))
+      stop_input('`formula` has no terms to test.', arg = 'formula')
+    ti    <- if (is.null(des$groups)) 1L else match(des$groups, gsub('`', '', tl, fixed = TRUE))
+    fm    <- attr(stats::terms(des$formula), 'factors')
+    inner <- fm[, ti] > 0
+    which(vapply(seq_along(tl), function (j) all(fm[inner, j] > 0), logical(1)))
+  }
+
+  if (lrt) {
+    # Likelihood-ratio tests of fixed terms, of maximum likelihood fits:
+    # each model compared is fitted by ML to every column (a REML fit's
+    # model refitted by ML as well, as lme4's drop1() and anova() do), its
+    # deviance -2 logLik. A linear model's is logLik(lm)'s.
+    ntheta <- if (!mixed) 0 else if (slopes) ncol(fit$theta) else 1
+    cache  <- new.env(parent = emptyenv())
+    ml_fit <- function (cols) {
+      key <- paste0('c', paste(cols, collapse = ','))
+      if (!is.null(cache[[key]])) return (cache[[key]])
+      Xr <- dX[, cols, drop = FALSE]
+      r  <- if (!mixed) {
+        fr <- if (length(cols) == P) fit else .Call(C_alpha_lm, Xr, Y, 1e-7, cpus)
+        nn <- as.double(fr$n)
+        list(dev = nn * (log(2 * pi) + 1 + log(fr$rss / nn)), npar = as.double(fr$rank) + 1)
+      }
+      else {
+        ff <- if (length(cols) == P && !reml) fit
+              else if (slopes) .Call(C_alpha_lmm_slopes, Xr, Y, codes, rz$Z, random$diag, NULL, FALSE, cpus)
+              else .Call(C_alpha_lmm, Xr, Y, codes, FALSE, cpus)
+        list(dev = ff$deviance, npar = rep(length(cols) + ntheta + 1, m))
+      }
+      r$dev[!is.finite(r$dev)] <- NaN
+      cache[[key]] <- r
+      r
+    }
+    allc <- seq_len(P)
+    full <- ml_fit(allc)
+    test <- function (label, m0, m1 = allc) {
+      a <- ml_fit(m0)
+      b <- ml_fit(m1)
+      lr_row(label, a$dev, a$npar, b$dev, b$npar)
+    }
+    parts <- if (by == 'terms') {
+      if (!length(tl))
+        stop_input('`formula` has no terms to test.', arg = 'formula')
+      lapply(seq_along(tl), function (t) test(tl[[t]], which(asg < t), which(asg <= t)))
+    }
+    else if (by == 'margin') {
+      lapply(margin_terms(), function (t) test(tl[[t]], which(asg != t)))
+    }
+    else if (by == 'joint') {
+      tj <- joint_terms()
+      list(test(paste(tl[tj], collapse = ' + '), which(!asg %in% tj)))
+    }
+    if (by == 'overall') {
+      if (!any(asg > 0))
+        stop_input('`formula` has no terms to test.', arg = 'formula')
+      out <- test(NULL, which(asg == 0))
+    }
+    else {
+      none <- lr_row('<none>', full$dev, full$npar)
+      none$lrt <- none$p_value <- NaN
+      none$df  <- NA_integer_
+      out <- alpha_rows(c(list(none), parts))
+    }
+  }
+
+  else if (by == 'terms') {
     parts <- lapply(seq_along(tl), function (t) {
       eff <- fit$effects[, asg == t, drop = FALSE]
       df  <- rowSums(!is.na(eff))
@@ -2019,23 +2280,13 @@ lm_models <- function (Y, labels, des, random, by, conf_level, pairwise, p_metho
   }
 
   else if (by == 'margin') {
-    scope <- stats::drop.scope(stats::terms(des$formula))
-    if (!length(scope))
-      stop_input('`formula` has no terms to test.', arg = 'formula')
-    parts <- lapply(match(scope, tl), function (t) drop_test(tl[[t]], which(asg == t)))
+    parts <- lapply(margin_terms(), function (t) drop_test(tl[[t]], which(asg == t)))
     out <- alpha_rows(parts)
   }
 
   else if (by == 'joint') {
-    # The term of interest (else the first term) and every term that
-    # contains it: all of its variables are in that term.
-    if (!length(tl))
-      stop_input('`formula` has no terms to test.', arg = 'formula')
-    ti    <- if (is.null(des$groups)) 1L else match(des$groups, gsub('`', '', tl, fixed = TRUE))
-    fm    <- attr(stats::terms(des$formula), 'factors')
-    inner <- fm[, ti] > 0
-    tj    <- which(vapply(seq_along(tl), function (j) all(fm[inner, j] > 0), logical(1)))
-    out   <- drop_test(paste(tl[tj], collapse = ' + '), which(asg %in% tj))
+    tj  <- joint_terms()
+    out <- drop_test(paste(tl[tj], collapse = ' + '), which(asg %in% tj))
   }
 
   else if (by == 'random') {
@@ -2063,21 +2314,6 @@ lm_models <- function (Y, labels, des, random, by, conf_level, pairwise, p_metho
                           dev = ri$deviance, npar = P + 2)
       }
     }
-    lr_row <- function (term, dev0, npar0) {
-      dev0[!is.finite(dev0)] <- NaN
-      lrt <- dev0 - dev
-      df  <- npar - npar0
-      data.frame(
-        metric   = metrics,
-        term     = rep(term, m),
-        n_params = as.integer(npar0),
-        log_lik  = -dev0 / 2,
-        aic      = dev0 + 2 * npar0,
-        lrt      = lrt,
-        df       = as.integer(df),
-        p_value  = stats::pchisq(lrt, df, lower.tail = FALSE),
-        stringsAsFactors = FALSE )
-    }
     none <- lr_row('<none>', dev, npar)
     none$lrt <- none$p_value <- NaN
     none$df  <- NA_integer_
@@ -2086,36 +2322,75 @@ lm_models <- function (Y, labels, des, random, by, conf_level, pairwise, p_metho
   }
 
   else if (by == 'overall') {
-    df <- fit$rank - int
-    f  <- (mss / df) / s2
-    f[df == 0] <- NaN
-    out <- data.frame(
-      metric  = metrics,
-      df      = as.integer(df),
-      den_df  = dfres,
-      f       = f,
-      p_value = stats::pf(f, df, dfres, lower.tail = FALSE),
-      stringsAsFactors = FALSE )
+    if (mixed) {
+      # Wald (the F-test of the whole model is for linear models): every
+      # coefficient but the intercept.
+      cols <- which(asg > 0)
+      if (!length(cols))
+        stop_input('`formula` has no terms to test.', arg = 'formula')
+      out <- drop_test(NULL, cols)
+    }
+    else {
+      df <- fit$rank - int
+      f  <- (mss / df) / s2
+      f[df == 0] <- NaN
+      out <- data.frame(
+        metric  = metrics,
+        df      = as.integer(df),
+        den_df  = dfres,
+        f       = f,
+        p_value = stats::pf(f, df, dfres, lower.tail = FALSE),
+        stringsAsFactors = FALSE )
+    }
   }
 
   else {
     # Every coefficient at once (m x P), as rows by metric, then
-    # coefficient. A linear model's quantiles are one per metric.
+    # coefficient. A linear model's quantiles are one per metric. Wald's
+    # are z-tests, as summary() of lme4's fit and lmtest's coeftest(df =
+    # Inf).
     se  <- sqrt(vapply(seq_len(P), function (j) V[, j, j], numeric(m)))
     dim(se) <- c(m, P)
-    ts  <- lm_tstats(coef, se, if (mixed) dof else dfres, emm$mu, emm$alternative, conf_level)
     byrow <- function (x) as.vector(t(x))
-    out <- data.frame(
-      metric    = rep(metrics, each = P),
-      covariate = rep(covariates, times = m),
-      estimate  = byrow(coef),
-      se        = byrow(se),
-      t         = byrow(ts$t),
-      dof       = byrow(dof),
-      ci_lower  = byrow(ts$lo),
-      ci_upper  = byrow(ts$hi),
-      p_value   = byrow(ts$p),
-      stringsAsFactors = FALSE )
+    if (wald) {
+      zs  <- lm_zstats(coef, se, emm$mu, emm$alternative, conf_level)
+      out <- data.frame(
+        metric    = rep(metrics, each = P),
+        covariate = rep(covariates, times = m),
+        estimate  = byrow(coef),
+        se        = byrow(se),
+        z         = byrow(zs$z),
+        ci_lower  = byrow(zs$lo),
+        ci_upper  = byrow(zs$hi),
+        p_value   = byrow(zs$p),
+        stringsAsFactors = FALSE )
+    }
+    else {
+      ts  <- lm_tstats(coef, se, if (mixed) dof else dfres, emm$mu, emm$alternative, conf_level)
+      out <- data.frame(
+        metric    = rep(metrics, each = P),
+        covariate = rep(covariates, times = m),
+        estimate  = byrow(coef),
+        se        = byrow(se),
+        t         = byrow(ts$t),
+        dof       = byrow(dof),
+        ci_lower  = byrow(ts$lo),
+        ci_upper  = byrow(ts$hi),
+        p_value   = byrow(ts$p),
+        stringsAsFactors = FALSE )
+    }
+  }
+
+  # A linear model's Wald chi-square tests of terms are its F-tests times
+  # their degrees of freedom: the change in RSS over the full model's
+  # residual variance, as anova(m0, m1, test = 'Chisq'), anova() of a
+  # gaussian glm() and car's Anova(test.statistic = 'Chisq').
+  if (wald && !mixed && by %in% c('terms', 'margin', 'joint', 'overall')) {
+    if (!is.null(out$term)) out <- out[out$term != 'Residuals', , drop = FALSE]
+    rownames(out) <- NULL
+    keep <- c('metric', if (!is.null(out$term)) 'term', 'df')
+    out  <- data.frame(out[keep], chisq = out$f * out$df, stringsAsFactors = FALSE)
+    out$p_value <- stats::pchisq(out$chisq, out$df, lower.tail = FALSE)
   }
 
 
@@ -2137,7 +2412,7 @@ lm_models <- function (Y, labels, des, random, by, conf_level, pairwise, p_metho
     gr  <- lm_grid(des, emm$at, emm$trend)
     tab <- lm_emm_tables(
       gr, metrics, coef, V, fit, dfres, mixed, if (mixed) fit$sigma else sqrt(s2),
-      pairwise, emm, conf_level, p_method )
+      pairwise, emm, conf_level, p_method, wald )
     means <- tab$means
     pw    <- tab$pairwise
   }
@@ -2273,6 +2548,17 @@ lmm_ftest <- function (L, b, V, dV, A, sigma) {
 
 
 
+# The Wald chi-square statistic of the contrasts L b (q x p) of one
+# metric's mixed model, (L b)' (L V L')^-1 (L b), with V the fit's own
+# Var(b), as car's Anova() and linearHypothesis() (test = 'Chisq').
+lmm_wald <- function (L, b, V) {
+  if (anyNA(b) || anyNA(V)) return (NaN)
+  Lb <- drop(L %*% b)
+  tryCatch(drop(Lb %*% solve(L %*% V %*% t(L), Lb)), error = function (e) NaN)
+}
+
+
+
 #------------------------------------------------------------------------------
 # alpha_cor().
 #------------------------------------------------------------------------------
@@ -2382,6 +2668,7 @@ print_alpha_test <- function (x, n = NULL, width = NULL, digits = 3L) {
             else if (identical(attr(x, 'posthoc', exact = TRUE), 'kruskal')) 'Kruskal-Wallis tests of each pair'
             else if (!is.null(tr)) paste0('Pairwise contrasts of the slopes along ', tr, against)
             else paste0('Pairwise contrasts', against)
+    if (identical(attr(x, 'statistic', exact = TRUE), 'wald')) what <- paste(what, '(z-tests)')
     adj  <- if (is.null(pa) || pa == 'none') ' (p-values not adjusted)'
             else paste0(' (p-values adjusted by ', p_adjust_name(pa), ')')
     cat('\n')
@@ -2413,15 +2700,26 @@ alpha_print_label <- function (x) {
     if (mixed) nm <- 'Linear Mixed Model'
     if (mixed && isFALSE(attr(x, 'reml', exact = TRUE))) nm <- paste(nm, '(maximum likelihood)')
     by <- attr(x, 'by', exact = TRUE)
+    st <- attr(x, 'statistic', exact = TRUE)
     if (!is.null(by))
-      nm <- paste0(nm, ': ', switch(by,
-        terms   = 'sequential F-tests (type I)',
-        margin  = 'F-tests of each term (marginal)',
-        joint   = 'joint F-test of a term and its interactions',
-        overall = 'F-test of the model',
-        onedf   = 'coefficients',
-        random  = 'likelihood-ratio tests of the random effects',
-        by ))
+      nm <- paste0(nm, ': ', lm_by_label(by, if (is.null(st)) 'f' else st))
+    if (mixed && identical(st, 'lrt') && !isFALSE(attr(x, 'reml', exact = TRUE)))
+      nm <- paste(nm, '(of maximum likelihood refits)')
   }
   nm
+}
+
+
+# What alpha_lm()'s table holds, by `by` and `statistic`.
+lm_by_label <- function (by, statistic) {
+  if (by == 'random') return ('likelihood-ratio tests of the random effects')
+  if (by == 'onedf')
+    return (if (statistic == 'wald') 'coefficients (z-tests)' else 'coefficients')
+  test <- switch(statistic, f = 'F-test', lrt = 'likelihood-ratio test', wald = 'Wald chi-square test')
+  switch(by,
+    terms   = paste0('sequential ', test, 's (type I)'),
+    margin  = paste0(test, 's of each term (marginal)'),
+    joint   = paste0('joint ', test, ' of a term and its interactions'),
+    overall = paste0(test, ' of the model'),
+    by )
 }

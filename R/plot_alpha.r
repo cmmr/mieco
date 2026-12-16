@@ -212,7 +212,7 @@ alpha_plot_pairs <- function (x, id, mname) {
   # (`trend`): not differences between the boxes, so the box plot leaves
   # them out.
   if (id == 'alpha_lm') {
-    own <- c('metric', 'group1', 'group2', 'estimate', 'se', 'dof', 't',
+    own <- c('metric', 'group1', 'group2', 'estimate', 'se', 'dof', 't', 'z',
              'ci_lower', 'ci_upper', 'cohen_d', 'p_value', 'p_adjusted')
     at  <- setdiff(names(df), own)
     if (length(at))
@@ -235,15 +235,23 @@ alpha_plot_sub <- function (x, id, mname) {
       if (identical(attr(x, 'correlation', exact = TRUE), 'spearman')) 'rho' else 'r',
       alpha_fmt(row$estimate[[1]]), alpha_fmt_p(row$p_value[[1]]) ))
   if (id == 'alpha_lm') {
+    # The statistic: F, a likelihood ratio, or a Wald chi-square.
+    stat <- function (r) {
+      if (!is.null(r$lrt))   return (sprintf('LR = %s', alpha_fmt(r$lrt[[1]])))
+      if (!is.null(r$chisq)) return (sprintf('Wald chi-sq = %s', alpha_fmt(r$chisq[[1]])))
+      sprintf('F = %s', alpha_fmt(r$f[[1]]))
+    }
     g <- attr(x, 'groups', exact = TRUE)
     if (!is.null(row$term) && !is.null(g) && g %in% row$term) {
       r <- row[row$term == g, , drop = FALSE]
-      return (sprintf('%s: F = %s, %s', g, alpha_fmt(r$f[[1]]), alpha_fmt_p(r$p_value[[1]])))
+      return (sprintf('%s: %s, %s', g, stat(r), alpha_fmt_p(r$p_value[[1]])))
     }
-    if (identical(attr(x, 'by', exact = TRUE), 'joint'))
-      return (sprintf('%s: F = %s, %s', row$term[[1]], alpha_fmt(row$f[[1]]), alpha_fmt_p(row$p_value[[1]])))
+    if (identical(attr(x, 'by', exact = TRUE), 'joint')) {
+      r <- row[row$term != '<none>', , drop = FALSE]
+      return (sprintf('%s: %s, %s', r$term[[1]], stat(r), alpha_fmt_p(r$p_value[[1]])))
+    }
     if (identical(attr(x, 'by', exact = TRUE), 'overall'))
-      return (sprintf('F = %s, %s', alpha_fmt(row$f[[1]]), alpha_fmt_p(row$p_value[[1]])))
+      return (sprintf('%s, %s', stat(row), alpha_fmt_p(row$p_value[[1]])))
   }
   NULL
 }

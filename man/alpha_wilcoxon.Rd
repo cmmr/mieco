@@ -59,6 +59,7 @@ alpha_lm(
   mu = 0,
   alternative = "two.sided",
   conf_level = 0.95,
+  statistic = c("f", "lrt", "wald"),
   reml = TRUE,
   cpus = n_cpus()
 )
@@ -192,7 +193,8 @@ t-test of each coefficient (\code{\link[stats:summary.lm]{stats::summary.lm()}})
 \code{'margin'} (their default), \code{'joint'} or \code{'onedf'}, and \code{'random'}
 for likelihood-ratio tests of the random effects, as lmerTest's
 \code{ranova()} (see "Maximum likelihood, the likelihood and tests of
-the random effects" below).}
+the random effects" below). With \code{statistic = 'lrt'}, mixed models
+also take \code{'terms'} and \code{'overall'}; with \code{'wald'}, \code{'overall'}.}
 
 \item{at}{\code{alpha_lm()}: where to compare the groups, or where to
 report the model's means: positions on the x-axis, such as \code{at = c(7, 28)} for days 7 and 28. The x-axis is \code{trend}'s variable;
@@ -218,11 +220,26 @@ default), \code{'less'} (is the estimate below \code{mu}?) or \code{'greater'}.
 One-sided tests get one-sided p-values and confidence intervals
 (one end infinite), as \code{\link[stats:t.test]{stats::t.test()}}.}
 
+\item{statistic}{\code{alpha_lm()}: the statistic the tests use. \code{'f'} (the
+default): F-tests of terms and t-tests of coefficients, means and
+pairs, as above. \code{'lrt'}: likelihood-ratio chi-square tests of
+whole terms, the model refitted without them by maximum likelihood
+(as \code{drop1(test = 'Chisq')}, \code{lmtest::lrtest()} and lme4's
+\code{anova(m0, m1)}; for \code{by} other than \code{'onedf'}, without \code{pairwise},
+\code{at} or \code{trend}). \code{'wald'}: Wald chi-square tests of terms (as
+\code{car::Anova()} and \code{car::linearHypothesis(test = 'Chisq')}), and
+z-tests of coefficients, means and pairs (as emmeans' asymptotic
+ones). With \code{by = 'random'}, the tests are likelihood ratios
+whatever \code{statistic} (\code{'wald'} is an error). See "Likelihood-ratio
+and Wald chi-square tests" below.}
+
 \item{reml}{\code{alpha_lm()}, for mixed models: \code{TRUE} (the default) to fit
 them by restricted maximum likelihood (REML), \code{FALSE} by maximum
 likelihood (ML), as \code{lme4::lmer(REML = )}. Least squares is both
 for a model without random effects, which \code{reml} leaves as it is.
-With random slopes, ML fits give only \code{by = 'random'} (see below).}
+With random slopes, ML fits give no F- or t-tests (Kenward-Roger's
+need REML): only \code{by = 'random'}, or \code{statistic = 'lrt'} or
+\code{'wald'} (see below).}
 
 \item{method}{\code{alpha_cor()}: \code{'spearman'} (the default; rank
 correlation) or \code{'pearson'}.}
@@ -289,7 +306,17 @@ parameters), \code{log_lik} (its log-likelihood, by the fit's criterion),
 \code{aic}, \code{lrt} (twice the difference of log-likelihoods from the full
 model's), \code{df} (the difference of their numbers of parameters) and
 \code{p_value} (\code{lrt} against \eqn{\chi^2} with \code{df} degrees of
-freedom). With \code{pairwise = TRUE}, the
+freedom). With \code{statistic = 'lrt'}, \code{'terms'}, \code{'margin'}, \code{'joint'}
+and \code{'overall'} have \code{'random'}'s columns: a \code{"<none>"} row per
+metric (the model as fitted, by maximum likelihood; not for
+\code{'overall'}, which has no \code{term}) and a row per test, whose
+\code{n_params}, \code{log_lik} and \code{aic} are of the model the test compares
+against (without the term; for \code{'terms'}, with only the terms before
+it; for \code{'overall'}, the intercept alone, with the random term), then
+\code{lrt}, \code{df}, \code{p_value}. With \code{statistic = 'wald'}, \code{term}, \code{df},
+\code{chisq} (the Wald chi-square) and \code{p_value} (\code{'overall'}: no \code{term});
+by \code{'onedf'}, and in \code{pairwise} and \code{means}, \code{z} replaces \code{t}, and
+there is no \code{dof}. With \code{pairwise = TRUE}, the
 \code{pairwise} attribute has \code{metric}, a column per variable that \code{at}
 sets (such as \code{day}), \code{group1}, \code{group2}, \code{estimate} (the difference
 between the two groups' model means, or slopes with \code{trend}), \code{se},
@@ -314,7 +341,8 @@ the samples' values as tested, a matrix with a column per metric, and
 \code{strata}), \code{p_adjust} and \code{posthoc} (with \code{pairwise = TRUE}),
 \code{pairwise} (the pairs' table, \code{alpha_kruskal()} and \code{alpha_lm()}),
 and for \code{alpha_lm()}: \code{formula}, \code{groups} (the term of interest, or
-\code{NULL}), \code{by}, \code{mu} and \code{alternative} (when not \code{0} and
+\code{NULL}), \code{by}, \code{statistic} (when not \code{'f'}, nor \code{by = 'random'}), \code{mu}
+and \code{alternative} (when not \code{0} and
 \code{'two.sided'}), \code{trend}, \code{means}, and per metric (named by metric)
 \code{r_squared} and
 \code{adj_r_squared} (linear models) or \code{random} (the subjects' variable),
@@ -462,6 +490,55 @@ variance of zero is on the boundary of its possible values, so the
 \eqn{\chi^2} p-value is conservative (about twice too large for one
 variance; Self & Liang 1987); like lmerTest, these make no correction.
 A singular fit's likelihood ratio is 0, with p = 1.
+}
+
+\strong{Likelihood-ratio and Wald chi-square tests} (\code{statistic}; \code{alpha_lm()},
+\code{\link[=da_lm]{da_lm()}}). F-tests on Satterthwaite's or Kenward and Roger's degrees of
+freedom are lmerTest's; many papers instead test the fixed effects of a
+mixed model with a chi-square (Fox & Weisberg 2019):
+\itemize{
+\item \code{'lrt'}, the likelihood ratio: the model is refitted without the
+term (by \code{'margin'}), without the terms tested (\code{'joint'}), with the
+terms before it (\code{'terms'}, sequentially) or without any (\code{'overall'}),
+and twice the difference in log-likelihood is compared with
+\eqn{\chi^2} on the difference in parameters, as \code{drop1(fit, test = 'Chisq')} and lme4's \code{anova(m0, m1, ...)}. Models with different fixed
+effects are compared by maximum likelihood, since their REML
+likelihoods aren't comparable: a REML fit (\code{reml = TRUE}) is refitted
+by ML for these tests, as lme4's \code{anova()} and \code{drop1()} do (so the
+tables equal those of \code{reml = FALSE}; the fit reported, its
+coefficients and \code{log_lik}, stays the REML fit). They are available
+with random slopes too.
+\item \code{'wald'}: \eqn{\chi^2 = (L b)' (L V L')^{-1} (L b)} of the term's
+coefficients \eqn{b} with the fit's own \eqn{V}, as \code{car::Anova(fit, test.statistic = 'Chisq')} and \code{car::linearHypothesis(fit, L, test = 'Chisq')} (with random slopes, \eqn{V} is lme4's, not Kenward and
+Roger's adjusted one); and z-tests of coefficients, model means and
+pairs, with normal p-values and intervals, as \code{summary()} of an lme4
+fit, \code{confint(method = 'Wald')} and emmeans' \code{lmer.df = 'asymptotic'}. Per-feature \code{lmer(REML = FALSE)} fits tested with
+\code{car::Anova()}, as some papers do, are \code{da_lm(by = 'margin', statistic = 'wald', reml = FALSE)}.
+\item \emph{car's types.} \code{'margin'} tests the terms \code{drop1()} can drop, those
+not contained in another term; for those, car's type II and type III
+tests are the same. In a model without interactions that is every
+term: \code{car::Anova()}'s default table (type II), and type III's without
+its intercept row. car's rows for a term inside an interaction
+(\code{group} in \code{group * day}) test other hypotheses, not computed here;
+\code{'joint'} tests the term with its interactions. \code{'terms'} is type I;
+mixed models have it only as likelihood ratios (\code{'wald'} with
+\code{'terms'} is an error).
+\item \emph{Linear models} (no random effects; \code{reml} changes nothing). R has two
+"Chisq" tests of a linear model: \code{drop1(lm, test = 'Chisq')} and
+\code{lmtest::lrtest()} compare log-likelihoods, \eqn{n \log(RSS_0 /
+  RSS_1)}, which is \code{'lrt'}; \code{anova(m0, m1, test = 'Chisq')}, \code{anova()}
+of a gaussian \code{glm()} and car's tests scale the change in RSS by the
+full model's residual variance, which is \code{'wald'}, exactly \code{df} times
+the F-test's \code{f}.
+\item Chi-square tests ignore the uncertainty in the variance estimates that
+the F-tests' degrees of freedom allow for, so with few subjects their
+p-values are too small (Pinheiro & Bates 2000, for likelihood ratios
+of fixed effects). They suit large samples, and reproducing analyses
+that used them.
+\item Not available: likelihood ratios of single coefficients, means or
+pairs (\code{'lrt'} with \code{by = 'onedf'}, \code{pairwise}, \code{at} or \code{trend}: no
+reference refits a model per contrast), Wald tests of the random
+effects, and Wald tests of a mixed model by \code{'terms'}.
 }
 
 \strong{Paired and stratified tests.} With \code{subjects}, each subject's two
@@ -749,6 +826,14 @@ are those of base R to rounding (about \eqn{10^{-12}}).
     res <- alpha_lm(adiv, ~ diet + age + (1 | subject), meta, reml = FALSE)
     attr(res, 'aic')
 
+    # Chi-square tests of the terms: likelihood ratios (as drop1(test =
+    # 'Chisq')), and Wald's (as car::Anova()); z-tests of the pairs.
+    alpha_lm(adiv, ~ diet + age + (1 | subject), meta, by = 'margin', statistic = 'lrt', reml = FALSE)
+    alpha_lm(adiv, ~ diet + age + (1 | subject), meta, by = 'margin', statistic = 'wald', reml = FALSE)
+    res <- alpha_lm(adiv, ~ diet + age + (1 | subject), meta, term = 'diet',
+                    pairwise = TRUE, statistic = 'wald')
+    attr(res, 'pairwise')
+
     # A numeric variable.
     alpha_cor(adiv, 'age', meta)
 
@@ -789,6 +874,8 @@ Dunn, O. J. (1964). Multiple comparisons using rank sums. \emph{Technometrics}, 
 
 Fai, A. H.-T., & Cornelius, P. L. (1996). Approximate F-tests of multiple degree of freedom hypotheses in generalized least squares analyses of unbalanced split-plot experiments. \emph{Journal of Statistical Computation and Simulation}, 54, 363-378. \doi{10.1080/00949659608811740}
 
+Fox, J., & Weisberg, S. (2019). \emph{An R Companion to Applied Regression} (3rd ed.). Sage.
+
 Hollander, M., Wolfe, D. A., & Chicken, E. (2014). \emph{Nonparametric Statistical Methods} (3rd ed.). Wiley.
 
 Kenward, M. G., & Roger, J. H. (1997). Small sample inference for fixed effects from restricted maximum likelihood. \emph{Biometrics}, 53, 983-997. \doi{10.2307/2533558}
@@ -796,6 +883,8 @@ Kenward, M. G., & Roger, J. H. (1997). Small sample inference for fixed effects 
 Kruskal, W. H., & Wallis, W. A. (1952). Use of ranks in one-criterion variance analysis. \emph{Journal of the American Statistical Association}, 47, 583-621. \doi{10.1080/01621459.1952.10483441}
 
 Kuznetsova, A., Brockhoff, P. B., & Christensen, R. H. B. (2017). lmerTest package: tests in linear mixed effects models. \emph{Journal of Statistical Software}, 82(13), 1-26. \doi{10.18637/jss.v082.i13}
+
+Pinheiro, J. C., & Bates, D. M. (2000). \emph{Mixed-Effects Models in S and S-PLUS}. Springer. \doi{10.1007/b98882}
 
 Self, S. G., & Liang, K.-Y. (1987). Asymptotic properties of maximum likelihood estimators and likelihood ratio tests under nonstandard conditions. \emph{Journal of the American Statistical Association}, 82(398), 605-610. \doi{10.1080/01621459.1987.10478472}
 

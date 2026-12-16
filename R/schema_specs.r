@@ -196,6 +196,7 @@ PARAM_SPECS <- list(
   strata       = SAMPLES('categorical', null = 'Permute freely.'),
   pairwise     = LGL,
   reml         = LGL,
+  statistic    = CHOICE,
   alternative  = arg('choice', choices = c('two.sided', 'less', 'greater')),
   tol          = POS,
   max_iters    = INT1,
@@ -1008,6 +1009,17 @@ T_TESTS <- list(when_is('by', 'onedf'), when_is('pairwise', TRUE), 'at', 'trend'
 FN_RULES$alpha_lm <- c(FN_RULES$alpha_lm, list(
   list(when = list(when_not('alternative', 'two.sided')), any_of = T_TESTS),
   list(when = list(when_not('mu', 0)), any_of = T_TESTS) ))
+# `statistic`: likelihood ratios test whole terms (no coefficients, means
+# or pairs); the random effects' tests are likelihood ratios, never Wald
+# tests. (Refusals that depend on the formula's random part, such as
+# 'wald' with by = 'terms' for a mixed model, can't be rules: a condition
+# reads arguments, not the formula. The functions make them.)
+FN_RULES$alpha_lm <- c(FN_RULES$alpha_lm, list(
+  list(when = list(when_is('statistic', 'lrt')), forbids = c(list(when_is('by', 'onedf'), when_is('pairwise', TRUE)), 'at', 'trend')),
+  list(when = list(when_is('statistic', 'wald')), forbids = list(when_is('by', 'random'))) ))
+FN_RULES$da_lm <- c(FN_RULES$da_lm, list(
+  list(when = list(when_is('statistic', 'lrt')), requires = list(when_not('by', 'onedf'))),
+  list(when = list(when_is('statistic', 'wald')), forbids = list(when_is('by', 'random'))) ))
 FN_RULES$deseq2 <- c(FN_RULES$deseq2, list(
   list(when = list(when_is('alternative', 'equivalence')), requires = list(when_min('lfc_threshold', 0, exclusive = TRUE))) ))
 # `zeros` replaces the pseudocount. (It also turns off ANCOM-BC's

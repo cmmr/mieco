@@ -55,6 +55,7 @@ da_lm(
   conf_level = 0.95,
   alpha = 0.05,
   p_adjust = "BH",
+  statistic = c("f", "lrt", "wald"),
   reml = TRUE,
   cpus = n_cpus()
 )
@@ -192,11 +193,21 @@ every term that contains it, such as \code{group} with
 likelihood-ratio tests of the random effects (as lmerTest's
 \code{ranova()}; see \code{\link[=alpha_lm]{alpha_lm()}}).}
 
+\item{statistic}{\code{da_lm()}: the statistic of the tests, as
+\code{\link[=alpha_lm]{alpha_lm()}}'s. \code{'f'} (the default): t- and F-tests. \code{'lrt'}:
+likelihood-ratio chi-square tests of whole terms, of maximum
+likelihood fits (by \code{'margin'}, \code{'terms'}, \code{'joint'} or
+\code{'overall'}, not \code{'onedf'}; a REML fit is refitted by ML, as
+lme4's \code{drop1()} and \code{anova()} do). \code{'wald'}: Wald chi-square tests
+of terms (as \code{car::Anova()}), and z-tests of the coefficients by
+\code{'onedf'}. See "Likelihood-ratio and Wald chi-square tests" in
+\code{\link[=alpha_lm]{alpha_lm()}}.}
+
 \item{reml}{\code{da_lm()}, for mixed models: \code{TRUE} (the default) to fit
 them by restricted maximum likelihood (REML), \code{FALSE} by maximum
 likelihood (ML), as \code{lme4::lmer(REML = )}. With random slopes, ML
-fits give only \code{by = 'random'} (see \code{\link[=alpha_lm]{alpha_lm()}}). No effect on
-models without random effects.}
+fits give no F- or t-tests: only \code{by = 'random'}, or \code{statistic = 'lrt'} or \code{'wald'} (see \code{\link[=alpha_lm]{alpha_lm()}}). No effect on models without
+random effects.}
 }
 \value{
 A mieco result (see \link{mieco}): a data frame with a row per
@@ -244,7 +255,11 @@ freedom and standard deviation are the \code{dof} and \code{resid_sd}
 attributes. By \code{'random'}, as \code{\link[=alpha_lm]{alpha_lm()}}'s without its \code{"<none>"}
 rows (the model's own likelihood is in the attributes): \code{term} (the
 random term removed or reduced), \code{n_params}, \code{log_lik}, \code{aic} (of
-the reduced model), \code{lrt}, \code{df}.
+the reduced model), \code{lrt}, \code{df}. With \code{statistic = 'lrt'}, the
+tests of fixed terms have the same columns (of the model each test
+compares against); with \code{statistic = 'wald'}, \code{term}, \code{df}, \code{chisq}
+(by \code{'overall'}, no \code{term}), and by \code{'onedf'} \code{z} replaces \code{t}, with
+no \code{dof}.
 }
 
 Effects are differences in the units of \code{norm}: of natural logs for
@@ -261,7 +276,7 @@ samples were pooled) and \code{n} (the number of samples on each side; with
 \code{strata_method} (with \code{strata}); \code{da_wilcoxon()}: \code{gfc_probs};
 \code{da_ttest()} and \code{da_lm()}: \code{conf_level}; \code{da_ttest()}: \code{var_equal};
 \code{da_lm()}: \code{formula}, \code{groups} (the term of interest, or \code{NULL}),
-\code{by}, \code{design} (the model matrix), and per feature (named by feature):
+\code{by}, \code{statistic} (when not \code{'f'}, nor \code{by = 'random'}), \code{design} (the model matrix), and per feature (named by feature):
 \code{dof} (the residual degrees of freedom; linear models), \code{mean} (the
 mean of its transformed values) and \code{resid_sd} (the residual standard
 deviation, \code{sigma()} of its \code{lm()} or \code{lmer()}), \code{log_lik}, \code{n_params},
@@ -490,6 +505,11 @@ For large datasets, standard matrix operations may be slow. See
     # Do the mice differ at all? Likelihood-ratio tests of the random
     # intercept, of maximum likelihood fits.
     da_lm(y, ~ diet + day + (1 | mouse), mice, by = 'random', reml = FALSE)
+
+    # Wald chi-square tests of each term (as car::Anova() of lme4's fit),
+    # and likelihood-ratio tests, of maximum likelihood fits.
+    da_lm(y, ~ diet + day + (1 | mouse), mice, by = 'margin', statistic = 'wald', reml = FALSE)
+    da_lm(y, ~ diet + day + (1 | mouse), mice, by = 'margin', statistic = 'lrt', reml = FALSE)
 
 }
 \references{

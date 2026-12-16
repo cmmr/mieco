@@ -302,13 +302,29 @@ lm_tstats <- function (est, se, dof, mu, alternative, conf_level) {
 }
 
 
+# z-tests of estimates against `mu` (Wald's, with a normal reference):
+# list(z, p, lo, hi), one-sided as lm_tstats().
+lm_zstats <- function (est, se, mu, alternative, conf_level) {
+  zv <- (est - mu) / se
+  switch(alternative,
+    two.sided = {
+      a <- (1 - conf_level) / 2
+      list(z = zv, p = 2 * stats::pnorm(-abs(zv)),
+           lo = est + se * stats::qnorm(a), hi = est + se * stats::qnorm(1 - a)) },
+    less = list(z = zv, p = stats::pnorm(zv),
+                lo = est * 0 - Inf, hi = est + se * stats::qnorm(conf_level)),
+    greater = list(z = zv, p = stats::pnorm(zv, lower.tail = FALSE),
+                   lo = est - se * stats::qnorm(conf_level), hi = est * 0 + Inf) )
+}
+
+
 #------------------------------------------------------------------------------
 # The means (or slopes) and pairs tables of lm_models().
 #
 # Returns list(means, pairwise (or NULL)).
 #------------------------------------------------------------------------------
 lm_emm_tables <- function (gr, metrics, coef, V, fit, dfres, mixed, sigma,
-                           pairwise, emm, conf_level, p_method) {
+                           pairwise, emm, conf_level, p_method, wald = FALSE) {
 
   m    <- length(metrics)
   grid <- gr$grid
@@ -317,7 +333,7 @@ lm_emm_tables <- function (gr, metrics, coef, V, fit, dfres, mixed, sigma,
   K    <- if (is.null(glev)) 1L else length(glev)
 
   own <- c('metric', 'group', 'group1', 'group2', 'estimate', 'se', 'dof',
-           't', 'ci_lower', 'ci_upper', 'cohen_d', 'p_value', 'p_adjusted')
+           't', 'z', 'ci_lower', 'ci_upper', 'cohen_d', 'p_value', 'p_adjusted')
   hit <- intersect(names(grid), own)
   if (length(hit))
     stop_input(
@@ -329,7 +345,17 @@ lm_emm_tables <- function (gr, metrics, coef, V, fit, dfres, mixed, sigma,
     lapply(grid[g, , drop = FALSE], function (v) rep(v, m))
   }
 
+  # Wald's are z-tests (no degrees of freedom), as emmeans' `lmer.df =
+  # 'asymptotic'` and `df = Inf`.
   row <- function (l, extra) {
+    if (wald) {
+      s  <- lm_contrast(l, coef, V, fit, Inf, FALSE)
+      zs <- lm_zstats(s$est, s$se, emm$mu, emm$alternative, conf_level)
+      return (c(list(metric = metrics), extra,
+        list(estimate = s$est, se = s$se, z = zs$z, ci_lower = zs$lo, ci_upper = zs$hi),
+        if ('group1' %in% names(extra)) list(cohen_d = s$est / sigma),
+        list(p_value = zs$p) ))
+    }
     s  <- lm_contrast(l, coef, V, fit, dfres, mixed)
     ts <- lm_tstats(s$est, s$se, s$dof, emm$mu, emm$alternative, conf_level)
     c(list(metric = metrics), extra,
