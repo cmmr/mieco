@@ -1,9 +1,14 @@
 # `backward_select()`: backward elimination of model terms, as `lmerTest::step()`
 
-**Priority:** not numbered (a proposal; see "Recommendation"). **Status:**
-plan only, 2026-12-16, asked by the owner during item 128. **Tier:**
-clean room on `alpha_lm()` (lmerTest, MASS, stats' `step()` are GPL:
-output-only).
+**Priority:** 129 (added 2026-12-16 out of score order: the owner decided
+to implement it, overruling this plan's first recommendation, kept below
+as "The first recommendation"). **Status:** decided: implement
+(2026-12-16). **Tier:** clean room, in R, on `alpha_lm()` (no C).
+lme4, lmerTest, car, MASS and stats' `step()` are **GPL: output-only**
+(README "Licensing"): their documentation (`?lmerTest::step`,
+`?lmerTest::ranova`, `?lmerTest::drop1`, `?lme4::drop1.merMod`,
+`?car::Anova`, `?stats::step`, `?stats::drop1`, `?MASS::stepAIC`) and
+their outputs only, never their source.
 
 
 ## Why it came up
@@ -14,7 +19,8 @@ helper, `lmm_step()`: test the random intercept with `alpha_lm(by =
 'random')` (dropped if p > 0.1), then drop the fixed term with the largest
 `alpha_lm(by = 'margin')` p-value, one at a time, while any is above
 0.05. It reproduces Table S5 and S6's paths exactly. The question: should
-mieco export that loop?
+mieco export that loop? The owner (2026-12-16): yes, as proposed here; the
+article then uses it instead of its helper.
 
 
 ## Demand (Europe PMC, full text where open access, 2022–2026, retrieved 2026-12-16)
@@ -37,7 +43,7 @@ PERMANOVA or DESeq2. mieco already covers the ordination case
 (`forward_select()`, vegan's `ordiR2step()`, 131 `ordistep` hits).
 
 
-## The objections (to be stated in the docs if it is added)
+## The objections (stated in the docs, in a section of their own)
 
 - **Inflated type I error and invalid p-values after selection.** The
   p-values, intervals and F statistics of the selected model are computed
@@ -59,79 +65,164 @@ Docs wording: "Backward elimination is for reproducing analyses that used
 it, or for exploring. The p-values of the final model are not valid
 tests: they ignore the selection. Prefer a model chosen in advance, with
 every term of interest kept (`alpha_lm(by = 'margin')`), or compare a few
-candidate models by AIC (`attr(res, 'aic')`)."
+candidate models by AIC (`attr(res, 'aic')`)." The four references go in
+`R/references.r` (`burnham2002`, `harrell2015`, `mundry2009`,
+`whittingham2006`) and are cited with `mieco_refs()`.
 
 
-## Proposed API
+## API (as decided)
 
 ```r
 backward_select(x, formula, data, statistic = c('f', 'lrt', 'wald'),
                 criterion = c('p_value', 'aic', 'bic'), alpha = 0.05,
-                alpha_random = 0.1, keep = NULL, reml = FALSE, cpus = n_cpus())
+                alpha_random = 0.1, keep = NULL, reml = FALSE,
+                cpus = n_cpus())
 ```
 
 - **Name.** `backward_select()`, the companion of `forward_select()` (the
-  "Model building" family, README's scheme rule 2 would also allow
-  `alpha_lm_step()`; `step` alone is base R's, and the rule forbids
-  masking stats). One response (`x` one metric), as `step()`; several
-  metrics would select several models.
-- **Criteria.** `'p_value'`: drop the term with the largest p-value of
-  `alpha_lm(by = 'margin', statistic = )` while it is above `alpha`
-  (lmerTest's `step()` with `'f'`: Satterthwaite F while the random term
-  is in, `drop1(test = 'F')` after; `'lrt'`: `drop1(test = 'Chisq')`;
-  `'wald'`: `car::Anova()`); `'aic'` / `'bic'`: drop the term whose
-  removal lowers the criterion most (`MASS::stepAIC(direction =
-  'backward')`, `step()`), from the new `log_lik` / `aic` / `bic`
-  attributes and `statistic = 'lrt'`'s refits. Backward only: forward
-  and both-way searches need a scope of candidate terms, which
-  `forward_select()` has for ordinations; out of scope here.
-- **Random term**, as lmerTest's `step()`: tested first, by
-  `alpha_lm(by = 'random')`'s likelihood ratio (REML or ML by `reml`),
-  removed when p > `alpha_random`; `alpha_random = NULL` keeps it.
-- **Marginality**: only `drop1()`'s scope is ever eligible (a main effect
-  in a retained interaction is never dropped; the interaction goes
-  first), which `by = 'margin'` already guarantees. `keep` names terms
-  never dropped (lmerTest's `keep`).
+  "Model building" family); `step` alone is base R's, and the README's
+  rule forbids masking stats. Not in any base package (checked).
+- **`x`**: alpha diversity values, as `alpha_lm()`'s `x`: a vector, or a
+  matrix or data frame with a column per metric. **Each column is selected
+  separately** (one path per metric, as `alpha_lm()` fits one model per
+  metric); a single response is the common case.
+- **`formula`** (required): the full model, as `alpha_lm()`'s: fixed terms,
+  interactions, `splines::ns()`, and at most one random term (`(1 | s)`,
+  `(day | s)`, `(day || s)`). **`data`** (required): its variables.
+- **`statistic`**: the tests of the fixed terms, `alpha_lm(by = 'margin',
+  statistic = )`: `'f'` (lmerTest's `drop1()`: Satterthwaite's F while a
+  random intercept is in, Kenward-Roger's with random slopes, `drop1(test =
+  'F')` of the linear model once it is gone), `'lrt'` (`drop1(test =
+  'Chisq')`: likelihood ratios of ML fits), `'wald'` (`car::Anova()`'s
+  Wald chi-square).
+- **`criterion`**: `'p_value'` drops the term with the largest p-value
+  while it is above `alpha`; `'aic'` / `'bic'` drop the term whose removal
+  lowers the criterion most, while it does not raise it (`stats::step()`,
+  `MASS::stepAIC(direction = 'backward')` with `k = 2` or `log(n)`), from
+  the maximum likelihood fits of `statistic = 'lrt'`'s tables. With
+  `'aic'` or `'bic'`, `statistic` is not used (giving it is an error) and
+  `alpha` has no effect.
+- **`alpha_random`**: the random term is tested first, by `alpha_lm(by =
+  'random')`'s likelihood ratio (REML or ML by `reml`), and removed (or a
+  random slope reduced to the random intercept, which is then tested in
+  turn, as lmerTest's iterative `ranova()` reduction) while its p-value is
+  above `alpha_random`, **whatever `criterion`**: this is lmerTest's rule,
+  and the only reference for the random part. `NULL` keeps the random term
+  (it is still tested and reported: lmerTest's `reduce.random = FALSE`).
+  Once the random term is gone the model is a linear model, as in
+  lmerTest.
+- **`keep`**: fixed terms never dropped (lmerTest's `keep`), as `formula`'s
+  term labels (`'a:b'`). They are still tested and reported in the final
+  rows.
+- **Marginality**: only terms `drop1()` can drop are candidates (a main
+  effect inside a retained interaction is never dropped; the interaction
+  goes first), which `by = 'margin'` already guarantees.
 - **`reml = FALSE` by default**: comparing models with different fixed
-  effects needs ML fits (lmerTest's `step()` itself works on the fit it
-  is given; the elephant paper's were ML).
-- **Result**: kind `c('backward_select', 'alpha_test')`, a data frame of
-  the elimination steps as `step()`'s tables: `step`, `term` (the random
-  term first, then each fixed term tested at its step), `df`, the
-  statistic's columns (`f`, `den_df` / `lrt` / `chisq`), `p_value` (or
-  `aic`), `dropped` (`TRUE`/`FALSE`); attributes `final_formula` and
-  `final` (the final `alpha_lm(by = 'onedf')` fit, of kind `alpha_lm`),
-  `random_test` (the `by = 'random'` table).
+  effects needs ML fits, and the elephant paper's were ML (lmerTest's
+  `step()` itself works on the fit it is given: `reml = TRUE` reproduces
+  `step()` of a REML fit). `'lrt'`, `'aic'` and `'bic'` compare ML fits
+  either way (a REML fit is refitted by ML, as `alpha_lm(statistic =
+  'lrt')` does).
+
+### Rules the proposal left open (decided here)
+
+1. **Samples.** For each metric, the samples with a finite value and no
+   missing value in any variable of the *full* formula are used for every
+   step (one warning, as `?mieco_missing`). Refitting on more samples once
+   a variable with missing values is dropped would compare models fitted
+   to different data (`stats::step()` refuses that: "number of rows in use
+   has changed").
+2. **Ties.** p-values (or criterion changes) equal to within a relative
+   `1e-8` are tied; the tie goes to the term listed first in `alpha_lm(by
+   = 'margin')`'s table (the formula's order), as `which.max()` over
+   `drop1()`'s rows would choose for an exact tie. Near-ties within the
+   reference's own rounding are then decided by the documented rule rather
+   than by rounding error.
+3. **Stopping.** `'p_value'`: a term is dropped when its p-value is
+   strictly above `alpha` (kept at `p <= alpha`, as `forward_select()`'s
+   `alpha`). `'aic'` / `'bic'`: dropped when the criterion of the model
+   without it is no higher than the current model's (to `1e-7`, rounding):
+   a tie goes to the smaller model. A term whose test is `NaN` (an aliased
+   term of a linear model: no degrees of freedom) counts as the least
+   significant, and is dropped first.
+4. **One random term.** mieco fits one random term; `(f || s)` whose
+   intercept part would be removed first leaves `(0 + f | s)`, which
+   mieco can't fit: an error that says so (lmerTest goes on).
+5. **Random slopes and ML.** With random slopes and `reml = FALSE`,
+   `statistic = 'f'` has no tests (Kenward-Roger's need REML): an error
+   before the fixed stage, unless the random stage has reduced the slopes.
+6. **The final model's table**: `alpha_lm(by = 'onedf')` of the selected
+   model (t-tests; z-tests with `statistic = 'wald'`, or with random slopes
+   fitted by ML).
+
+### Result
+
+Kind `'backward_select'` alone (as `forward_select()`'s, not under
+`alpha_test`: it is a table of steps, not a test per metric that
+`alpha_table()` reads or the box plots draw; no plots). A data frame,
+with a row per test made, in order:
+
+- `metric`, `step` (the round of tests: one number per term dropped, the
+  random term's rounds first; the final round's rows share the last
+  number), `term` (`"(1 | s)"`, `"day in (day | s)"`, or a fixed term),
+  `df`;
+- the statistic's columns: `f`, `den_df` (`statistic = 'f'`), `chisq`
+  (`'wald'`), `lrt` (`'lrt'`, `'aic'`, `'bic'`, and the random term's
+  rows); `aic` and `delta_aic` (or `bic`, `delta_bic`): the criterion of
+  the model without the term, and its change from the current model;
+- `p_value`, `dropped` (`TRUE` for the term removed at that step; `FALSE`
+  for the rows of the final round, kept terms and `keep` terms).
+
+Attributes: `formula` (the full model), `final_formula` and `final`
+(named by metric: the selected model's formula, with the random term if
+kept, and its `alpha_lm(by = 'onedf')` result), `criterion`, `statistic`,
+`alpha`, `alpha_random`, `keep`, `reml`, `n_samples` and `stop` (per
+metric: `'no term above alpha'`, `'no term lowers the criterion'`, `'no
+terms left'`, `'only kept terms left'`). Results are identical for any
+`cpus` (`alpha_lm()`'s are).
+
+`alpha_lm()` is called with `by` and `statistic` always given (its
+default `by` and its term-of-interest attribute are changing in another
+item; nothing here depends on them).
 
 
-## Parity targets
+## Parity targets and fixtures (data-raw/expected/backward_select.r)
 
-`lmerTest::step()` (its `random` and `fixed` tables, and `get_model()`)
-on the elephant models and on alpha_lmm_ml.rds' designs, ML and REML;
-`stats::step()` / `MASS::stepAIC(direction = 'backward', k = 2 or
-log(n))` for AIC and BIC paths of linear models; a `drop1(test =
-'Chisq')` loop for `'lrt'` and a `car::Anova()` loop for `'wald'`
-(neither package has those built in). GPL: output-only fixtures.
+`lmerTest::step()` (its `random` and `fixed` tables, and `get_model()`) on
+mixed designs, ML and REML: random intercept kept and dropped (then the
+linear continuation), interactions and marginality, nothing dropped,
+everything dropped, `keep`, random slopes (`ddf = 'Kenward-Roger'`, REML),
+a near-tie; a matrix of responses (each column against its own `step()`).
+Linear models: a `drop1(test = 'F')` loop (lmerTest's continuation) for
+`'f'`, a `drop1(test = 'Chisq')` loop for `'lrt'`, a `car::Anova()` loop
+for `'wald'`, `stats::step(k = 2)` and `step(k = log(n))` for AIC and BIC.
+Mixed models: a `drop1(ML fit, test = 'Chisq')` loop for `'lrt'`, a
+`car::Anova()` loop for `'wald'`, a loop over lme4's `drop1()` AIC for
+`'aic'`. Tolerances: linear models 1e-10; mixed models' Satterthwaite F
+and p to 1e-5 (lmerTest's numerical derivatives and BOBYQA), likelihood
+ratios and AIC to 1e-6. The same terms must be eliminated in the same
+order on every design. The elephant article's four selections are a
+further check (its `stopifnot()` block).
 
 
-## Recommendation
+## Tests (tests/full/test-backward_select.r)
 
-**Leave it as the article's helper for now; don't add it in this
-session.** Reasons:
+Every fixture design; `cpus` 1, 2, 4 identical; a matrix equal to its
+columns run one at a time; `keep`; `alpha_random = NULL`; `alpha = 1`
+(nothing dropped); missing values (one warning, samples fixed); input
+errors (`keep` not a term, `statistic` with `'aic'`, no fixed terms,
+`||` intercept removal, slopes with ML and `'f'`); print. One line in the
+CRAN smoke test; schema spec, probe and returns; topics; NEWS; glossary
+rows for `alpha_random` and `keep` (and `criterion`'s second sense).
 
-1. Measured demand is moderate, and most of it is `step()` of linear or
-   generalized linear models, which `stats::step()` already does.
-2. The objections are strong and well known; an exported function lends
-   the procedure an authority that the docs' warnings would have to undo.
-   The article's helper shows each test openly, which is the better
-   teaching form for reproducing a paper.
-3. Everything it needs is now exported: `by = 'random'`, `by =
-   'margin'`, `statistic`, `reml`, and the `aic` / `bic` attributes, so a
-   loop like `lmm_step()` is 20 lines of user code (the article keeps
-   showing it).
 
-Revisit if a second case study or user request needs it; the API above
-is ready to build then (about a day: R only, no C).
+## The first recommendation (2026-12-16, overruled)
+
+"Leave it as the article's helper for now." Reasons given: measured demand
+is moderate and mostly `step()` of linear models; an exported function
+lends the procedure an authority the docs' warnings must undo; everything
+it needs is exported, so the loop is 20 lines of user code. The owner
+decided to add it; the docs state the objections plainly instead.
 
 
 ## References

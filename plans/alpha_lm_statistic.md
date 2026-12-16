@@ -309,7 +309,8 @@ As planned, with these details:
 - Follow-ups asked during the item: [lm_api_review.md](lm_api_review.md)
   (names and structure of the `*_lm()` interface) and
   [backward_select.md](backward_select.md) (a `step()` function: plan
-  only, recommended against for now).
+  only, recommended against for now; the owner then decided to
+  implement it, item 129).
 
 
 ## References
