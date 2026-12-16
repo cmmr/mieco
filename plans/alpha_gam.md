@@ -2,7 +2,7 @@
 
 **Priority:** 134 (the owner's request, 2026-12-16: "Add alpha_gam() using
 mgcv"; added out of score order).
-**Status:** done 2026-12-16 (see "As built"). **Tier:** mieco's own R code calling **mgcv** (a recommended package, in
+**Status:** done 2026-12-16, 4116c16 (see "As built"). **Tier:** mieco's own R code calling **mgcv** (a recommended package, in
 `Suggests`: README "No new dependencies, with one exception"). mgcv is
 GPL (>= 2): mieco calls its exported functions (`gam()`, `summary.gam()`,
 `predict.gam()`, `vcov.gam()`, the smooth constructors `s()`, `te()`,
