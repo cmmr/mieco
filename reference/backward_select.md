@@ -21,7 +21,7 @@ backward_select(
   alpha = 0.05,
   alpha_random = 0.1,
   keep = NULL,
-  reml = FALSE,
+  reml = TRUE,
   cpus = n_cpus()
 )
 ```
@@ -104,13 +104,13 @@ backward_select(
 
 - reml:
 
-  `FALSE` (the default) to fit mixed models by maximum likelihood,
-  `TRUE` by REML, as
+  `TRUE` (the default) to fit mixed models by REML, `FALSE` by maximum
+  likelihood, as
   [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)'s
-  `reml`. The F- and Wald tests are those of the fit, and the random
-  term's likelihood ratio test is by the fit's criterion; likelihood
-  ratio tests of fixed terms, AIC and BIC always compare maximum
-  likelihood fits (a REML fit is refitted, as lme4's
+  `reml` (and its default). The F- and Wald tests are those of the fit,
+  and the random term's likelihood ratio test is by the fit's criterion;
+  likelihood ratio tests of fixed terms, AIC and BIC always compare
+  maximum likelihood fits (a REML fit is refitted, as lme4's
   [`drop1()`](https://rdrr.io/r/stats/add1.html) and
   [`anova()`](https://rdrr.io/r/stats/anova.html) do). No effect on
   linear models.
@@ -344,47 +344,47 @@ for the constraints of an ordination.
     res <- backward_select(shannon, ~ diet * age + bmi + (1 | subject), meta)
     res
 #> Backward elimination of model terms: F-tests, dropped while p > 0.05
-#> Random term: likelihood ratio test (ML), removed while p > 0.1
+#> Random term: likelihood ratio test (REML), removed while p > 0.1
 #> 
 #> shannon (60 samples)
 #>   step          term df        f den_df   lrt   p_value dropped
-#> 1    1 (1 | subject)  1                  65.1 7.124e-16   FALSE
-#> 2    2           bmi  1 0.001877  48.56          0.9656    TRUE
-#> 3    3      diet:age  2     1.63  48.13          0.2066    TRUE
-#> 4    4           age  1    1.279     12          0.2801    TRUE
-#> 5    5          diet  2    29.72  48.15       3.931e-09   FALSE
+#> 1    1 (1 | subject)  1                 59.73 1.088e-14   FALSE
+#> 2    2           bmi  1 0.001237  43.49          0.9721    TRUE
+#> 3    3      diet:age  2    1.485  44.12          0.2375    TRUE
+#> 4    4           age  1    1.066     10          0.3262    TRUE
+#> 5    5          diet  2    28.48  46.14       8.808e-09   FALSE
 #> Final model: ~diet + (1 | subject)
 #> 
 #> The final models' p-values ignore the selection: they are not valid tests (see ?backward_select).
     attr(res, 'final_formula')
 #> $shannon
 #> ~diet + (1 | subject)
-#> <environment: 0x5a19a2098428>
+#> <environment: 0x5e581dd0daf0>
 #> 
 
     # Never drop age; eliminate by AIC instead.
     backward_select(shannon, ~ diet * age + bmi + (1 | subject), meta, keep = 'age')
 #> Backward elimination of model terms: F-tests, dropped while p > 0.05
-#> Random term: likelihood ratio test (ML), removed while p > 0.1
+#> Random term: likelihood ratio test (REML), removed while p > 0.1
 #> Never dropped: age
 #> 
 #> shannon (60 samples)
 #>   step          term df        f den_df   lrt   p_value dropped
-#> 1    1 (1 | subject)  1                  65.1 7.124e-16   FALSE
-#> 2    2           bmi  1 0.001877  48.56          0.9656    TRUE
-#> 3    3      diet:age  2     1.63  48.13          0.2066    TRUE
-#> 4    4          diet  2     29.6  48.16       4.129e-09   FALSE
-#> 5    4           age  1    1.279     12          0.2801   FALSE
+#> 1    1 (1 | subject)  1                 59.73 1.088e-14   FALSE
+#> 2    2           bmi  1 0.001237  43.49          0.9721    TRUE
+#> 3    3      diet:age  2    1.485  44.12          0.2375    TRUE
+#> 4    4          diet  2    28.38  46.14       9.212e-09   FALSE
+#> 5    4           age  1    1.066     10          0.3262   FALSE
 #> Final model: ~diet + age + (1 | subject)
 #> 
 #> The final models' p-values ignore the selection: they are not valid tests (see ?backward_select).
     backward_select(shannon, ~ diet * age + bmi + (1 | subject), meta, criterion = 'aic')
 #> Backward elimination of model terms: AIC of maximum likelihood fits, dropped while it does not rise
-#> Random term: likelihood ratio test (ML), removed while p > 0.1
+#> Random term: likelihood ratio test (REML), removed while p > 0.1
 #> 
 #> shannon (60 samples)
 #>   step          term df      lrt   aic delta_aic   p_value dropped
-#> 1    1 (1 | subject)  1     65.1                 7.124e-16   FALSE
+#> 1    1 (1 | subject)  1    59.73                 1.088e-14   FALSE
 #> 2    2           bmi  1 0.001874 53.23    -1.998    0.9655    TRUE
 #> 3    3      diet:age  2    3.165  52.4   -0.8349    0.2055    TRUE
 #> 4    4           age  1    1.216 51.61   -0.7844    0.2702    TRUE

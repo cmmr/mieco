@@ -82,7 +82,7 @@ model" below before using it.</strong></p>
 <span>  alpha <span class="op">=</span> <span class="fl">0.05</span>,</span>
 <span>  alpha_random <span class="op">=</span> <span class="fl">0.1</span>,</span>
 <span>  keep <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  reml <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  reml <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  cpus <span class="op">=</span> <span class="fu"><a href="n_cpus.html">n_cpus</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -159,8 +159,8 @@ are still tested, and their tests are in the final rows. Default:
 
 
 <dt id="arg-reml">reml<a class="anchor" aria-label="anchor" href="#arg-reml"></a></dt>
-<dd><p><code>FALSE</code> (the default) to fit mixed models by maximum
-likelihood, <code>TRUE</code> by REML, as <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>'s <code>reml</code>. The F- and
+<dd><p><code>TRUE</code> (the default) to fit mixed models by REML, <code>FALSE</code> by
+maximum likelihood, as <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>'s <code>reml</code> (and its default). The F- and
 Wald tests are those of the fit, and the random term's likelihood
 ratio test is by the fit's criterion; likelihood ratio tests of
 fixed terms, AIC and BIC always compare maximum likelihood fits (a
@@ -312,47 +312,47 @@ ordination.</p></div>
 <span class="r-in"><span>    <span class="va">res</span> <span class="op">&lt;-</span> <span class="fu">backward_select</span><span class="op">(</span><span class="va">shannon</span>, <span class="op">~</span> <span class="va">diet</span> <span class="op">*</span> <span class="va">age</span> <span class="op">+</span> <span class="va">bmi</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">subject</span><span class="op">)</span>, <span class="va">meta</span><span class="op">)</span></span></span>
 <span class="r-in"><span>    <span class="va">res</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Backward elimination of model terms: F-tests, dropped while p &gt; 0.05</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Random term: likelihood ratio test (ML), removed while p &gt; 0.1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Random term: likelihood ratio test (REML), removed while p &gt; 0.1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> shannon (60 samples)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   step          term df        f den_df   lrt   p_value dropped</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1    1 (1 | subject)  1                  65.1 7.124e-16   FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2    2           bmi  1 0.001877  48.56          0.9656    TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3    3      diet:age  2     1.63  48.13          0.2066    TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4    4           age  1    1.279     12          0.2801    TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5    5          diet  2    29.72  48.15       3.931e-09   FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1    1 (1 | subject)  1                 59.73 1.088e-14   FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2    2           bmi  1 0.001237  43.49          0.9721    TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3    3      diet:age  2    1.485  44.12          0.2375    TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4    4           age  1    1.066     10          0.3262    TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5    5          diet  2    28.48  46.14       8.808e-09   FALSE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Final model: ~diet + (1 | subject)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> The final models' p-values ignore the selection: they are not valid tests (see ?backward_select).</span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">res</span>, <span class="st">'final_formula'</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $shannon</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ~diet + (1 | subject)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x5a19a2098428&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x5e581dd0daf0&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Never drop age; eliminate by AIC instead.</span></span></span>
 <span class="r-in"><span>    <span class="fu">backward_select</span><span class="op">(</span><span class="va">shannon</span>, <span class="op">~</span> <span class="va">diet</span> <span class="op">*</span> <span class="va">age</span> <span class="op">+</span> <span class="va">bmi</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">subject</span><span class="op">)</span>, <span class="va">meta</span>, keep <span class="op">=</span> <span class="st">'age'</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Backward elimination of model terms: F-tests, dropped while p &gt; 0.05</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Random term: likelihood ratio test (ML), removed while p &gt; 0.1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Random term: likelihood ratio test (REML), removed while p &gt; 0.1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Never dropped: age</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> shannon (60 samples)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   step          term df        f den_df   lrt   p_value dropped</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1    1 (1 | subject)  1                  65.1 7.124e-16   FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2    2           bmi  1 0.001877  48.56          0.9656    TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3    3      diet:age  2     1.63  48.13          0.2066    TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4    4          diet  2     29.6  48.16       4.129e-09   FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5    4           age  1    1.279     12          0.2801   FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1    1 (1 | subject)  1                 59.73 1.088e-14   FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2    2           bmi  1 0.001237  43.49          0.9721    TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3    3      diet:age  2    1.485  44.12          0.2375    TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4    4          diet  2    28.38  46.14       9.212e-09   FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5    4           age  1    1.066     10          0.3262   FALSE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Final model: ~diet + age + (1 | subject)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> The final models' p-values ignore the selection: they are not valid tests (see ?backward_select).</span>
 <span class="r-in"><span>    <span class="fu">backward_select</span><span class="op">(</span><span class="va">shannon</span>, <span class="op">~</span> <span class="va">diet</span> <span class="op">*</span> <span class="va">age</span> <span class="op">+</span> <span class="va">bmi</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">subject</span><span class="op">)</span>, <span class="va">meta</span>, criterion <span class="op">=</span> <span class="st">'aic'</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Backward elimination of model terms: AIC of maximum likelihood fits, dropped while it does not rise</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Random term: likelihood ratio test (ML), removed while p &gt; 0.1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Random term: likelihood ratio test (REML), removed while p &gt; 0.1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> shannon (60 samples)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   step          term df      lrt   aic delta_aic   p_value dropped</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1    1 (1 | subject)  1     65.1                 7.124e-16   FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1    1 (1 | subject)  1    59.73                 1.088e-14   FALSE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2    2           bmi  1 0.001874 53.23    -1.998    0.9655    TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3    3      diet:age  2    3.165  52.4   -0.8349    0.2055    TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 4    4           age  1    1.216 51.61   -0.7844    0.2702    TRUE</span>
