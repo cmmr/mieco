@@ -37,8 +37,21 @@ particular), **the per-method plans and this README win.**
   - Sum in a fixed order; no shared floating-point accumulators.
   - Random parts take `seed = 0L` and use PCG (`src/pcg_basic.c`), never
     R's RNG. mieco never touches `.Random.seed`.
-- **No new dependencies,** not even in Suggests. Code under `tests/` never
-  calls a reference package.
+- **No new dependencies, with one exception** (the owner's rule,
+  2026-12-16): mieco may list in **Suggests** a package that is one of R's
+  "recommended" packages, which ship with the standard R distributions
+  from CRAN (boot, class, cluster, codetools, foreign, KernSmooth,
+  lattice, MASS, Matrix, mgcv, nlme, nnet, rpart, spatial, survival).
+  Nothing else is added, and nothing is added to Imports or Depends.
+  - A recommended package can still be absent (R built without them, or a
+    distribution that packages them apart), so a function that uses one
+    checks with `requireNamespace()` and stops with a message naming the
+    package; its examples and tests run only when the package is there.
+  - Calling such a package through its exported functions is not porting
+    it: the licensing rules below are about copying code, and do not
+    change.
+- Code under `tests/` never calls a reference package (a suggested
+  recommended package that a mieco function itself calls is not one).
 
 
 ## Licensing (read before porting anything)

@@ -28,7 +28,8 @@ usual rules:
 - match a reference implementation (named below) to rounding, checked against
   stored fixtures;
 - multithreaded C, with results identical for any `cpus`;
-- no new dependencies.
+- no new dependencies (except, in Suggests, R's recommended packages: see
+  [README.md](README.md)).
 
 
 ## 1. The methods
