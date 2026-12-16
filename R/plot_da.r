@@ -108,6 +108,9 @@
 #' direction or interval: they have the volcano and MA plots only, with the
 #' F statistic as the effect (it is never negative); its likelihood-ratio
 #' tests of the random effects (`by = "random"`), with the likelihood ratio.
+#' The plots draw a [da_lm()] result's main table; its model means and
+#' pairs (`pairwise = TRUE`, attributes `means` and `pairwise`) are not
+#' drawn ([pairwise_letters()] summarizes the pairs per feature).
 #'
 #' Features whose values are `NaN` are left out. The subtitle names the
 #' comparison and counts the features rejected; the forest plot's caption

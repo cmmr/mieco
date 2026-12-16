@@ -48,6 +48,11 @@ da_lm(
   groups = NULL,
   term = NULL,
   by = "onedf",
+  pairwise = FALSE,
+  at = NULL,
+  trend = NULL,
+  mu = 0,
+  alternative = "two.sided",
   margin = 1L,
   norm = "clr",
   pseudocount = "auto",
@@ -147,7 +152,8 @@ is \code{p_adjusted <= alpha}. Strictly between 0 and 1. Default:
 \code{0.05}.}
 
 \item{p_adjust}{How to adjust the p-values for testing every feature
-(separately for each covariate or term, in \code{da_lm()}): any method of
+(separately for each covariate or term, in \code{da_lm()}, and for
+each of its model means and pairs): any method of
 \code{\link[stats:p.adjust]{stats::p.adjust()}} (\code{'BH'}, the default, as mieco's other DA
 methods and the benchmarks below; \code{'holm'}, \code{'hochberg'},
 \code{'hommel'}, \code{'bonferroni'}, \code{'BY'}, \code{'fdr'}, \code{'none'}). \code{NaN}
@@ -193,6 +199,32 @@ every term that contains it, such as \code{group} with
 likelihood-ratio tests of the random effects (as lmerTest's
 \code{ranova()}; see \code{\link[=alpha_lm]{alpha_lm()}}).}
 
+\item{pairwise}{\code{da_lm()}: if \code{TRUE}, also compare every pair of the
+term of interest's levels (\code{term}, or \code{groups}), feature by
+feature, within each feature's fitted model, as \code{\link[=alpha_lm]{alpha_lm()}}'s
+\code{pairwise} (emmeans' \code{pairs()}): the \code{pairwise} attribute, and
+each level's model mean in the \code{means} attribute (see "Model
+means, slopes and pairs" in \code{\link[=alpha_lm]{alpha_lm()}}). Their p-values are
+adjusted by \code{p_adjust} over the features, for each pair (at each
+\code{at} value). Default: \code{FALSE}.}
+
+\item{at}{\code{da_lm()}: where to take the model means and pairs, as
+\code{\link[=alpha_lm]{alpha_lm()}}'s \code{at}: positions on the x-axis, such as \code{at = c(7, 28)}, or a list naming variables, such as \code{at = list(day = c(7, 28), diet = 'high')}. \code{NULL} (the default): where the comparison
+depends on a numeric variable, at its median.}
+
+\item{trend}{\code{da_lm()}: the name of a numeric variable of \code{formula},
+such as \code{trend = 'day'}, for the slopes along it (each level's,
+and their pairwise differences) instead of the means, as
+\code{\link[=alpha_lm]{alpha_lm()}}'s (emmeans' \code{emtrends()}). \code{NULL} (the default)
+compares means.}
+
+\item{mu}{\code{da_lm()}: the value that the coefficients (\code{by = 'onedf'}), the model means or slopes, and their pairwise
+differences are tested against. Default: \code{0}.}
+
+\item{alternative}{\code{da_lm()}, with \code{mu}: \code{'two.sided'} (the default),
+\code{'less'} or \code{'greater'}; one-sided tests get one-sided p-values
+and intervals, as \code{\link[stats:t.test]{stats::t.test()}}.}
+
 \item{statistic}{\code{da_lm()}: the statistic of the tests, as
 \code{\link[=alpha_lm]{alpha_lm()}}'s. \code{'f'} (the default): t- and F-tests. \code{'lrt'}:
 likelihood-ratio chi-square tests of whole terms, of maximum
@@ -200,8 +232,9 @@ likelihood fits (by \code{'margin'}, \code{'terms'}, \code{'joint'} or
 \code{'overall'}, not \code{'onedf'}; a REML fit is refitted by ML, as
 lme4's \code{drop1()} and \code{anova()} do). \code{'wald'}: Wald chi-square tests
 of terms (as \code{car::Anova()}), and z-tests of the coefficients by
-\code{'onedf'}. See "Likelihood-ratio and Wald chi-square tests" in
-\code{\link[=alpha_lm]{alpha_lm()}}.}
+\code{'onedf'}, and of the means and pairs. \code{'lrt'} has no test of
+coefficients, means or pairs (\code{pairwise}, \code{at}, \code{trend}). See
+"Likelihood-ratio and Wald chi-square tests" in \code{\link[=alpha_lm]{alpha_lm()}}.}
 
 \item{reml}{\code{da_lm()}, for mixed models: \code{TRUE} (the default) to fit
 them by restricted maximum likelihood (REML), \code{FALSE} by maximum
@@ -260,6 +293,22 @@ tests of fixed terms have the same columns (of the model each test
 compares against); with \code{statistic = 'wald'}, \code{term}, \code{df}, \code{chisq}
 (by \code{'overall'}, no \code{term}), and by \code{'onedf'} \code{z} replaces \code{t}, with
 no \code{dof}.
+
+With \code{pairwise = TRUE}, the \code{pairwise} attribute has \code{\link[=alpha_lm]{alpha_lm()}}'s
+pairs for each feature: \code{feature}, a column per variable that \code{at}
+sets, \code{group1}, \code{group2}, \code{estimate} (the difference between the two
+levels' model means, or slopes with \code{trend}, in the units of
+\code{norm}), \code{se}, \code{dof}, \code{t}, \code{ci_lower}, \code{ci_upper}, \code{cohen_d},
+\code{p_value}, then \code{p_adjusted} (adjusted over the features, for each
+pair at each \code{at} value) and \code{reject}. With \code{pairwise}, \code{at} or
+\code{trend}, the \code{means} attribute has \code{feature}, the \code{at} columns,
+\code{group} (each level of the term of interest, when categorical),
+\code{estimate} (the model mean, or slope), \code{se}, \code{dof}, \code{t},
+\code{ci_lower}, \code{ci_upper}, \code{p_value}, \code{p_adjusted} (over the features,
+for each mean) and \code{reject}. Rows are by feature, then pair or mean.
+With \code{statistic = 'wald'}, \code{z} replaces \code{t}, with no \code{dof}. These
+tables are plain data frames: \code{\link[=da_table]{da_table()}} and the plots read the
+main table only.
 }
 
 Effects are differences in the units of \code{norm}: of natural logs for
@@ -276,7 +325,9 @@ samples were pooled) and \code{n} (the number of samples on each side; with
 \code{strata_method} (with \code{strata}); \code{da_wilcoxon()}: \code{gfc_probs};
 \code{da_ttest()} and \code{da_lm()}: \code{conf_level}; \code{da_ttest()}: \code{var_equal};
 \code{da_lm()}: \code{formula}, \code{groups} (the term of interest, or \code{NULL}),
-\code{by}, \code{statistic} (when not \code{'f'}, nor \code{by = 'random'}), \code{design} (the model matrix), and per feature (named by feature):
+\code{by}, \code{statistic} (when not \code{'f'}, nor \code{by = 'random'}), \code{mu} and
+\code{alternative} (when not \code{0} and \code{'two.sided'}), \code{trend}, \code{means} and
+\code{pairwise} (above), \code{design} (the model matrix), and per feature (named by feature):
 \code{dof} (the residual degrees of freedom; linear models), \code{mean} (the
 mean of its transformed values) and \code{resid_sd} (the residual standard
 deviation, \code{sigma()} of its \code{lm()} or \code{lmer()}), \code{log_lik}, \code{n_params},
@@ -297,7 +348,9 @@ gives, feature by feature, the results of base R's \code{\link[stats:wilcox.test
 table without a dense copy. They are \code{\link[=alpha_wilcoxon]{alpha_wilcoxon()}}, \code{\link[=alpha_ttest]{alpha_ttest()}}
 and \code{\link[=alpha_lm]{alpha_lm()}} run on every feature's transformed values: the same
 code, so \code{da_lm()} also takes a random intercept, \code{(1 | subject)}, or
-random slopes, \code{(day | subject)}, and F-tests of whole terms (\code{by}).
+random slopes, \code{(day | subject)}, F-tests of whole terms (\code{by}), and
+each feature's model means and pairwise comparisons (\code{pairwise}, \code{at},
+\code{trend}).
 }
 \details{
 \strong{The tests.} For each feature, the transformed values of the treatment
@@ -510,6 +563,12 @@ For large datasets, standard matrix operations may be slow. See
     # and likelihood-ratio tests, of maximum likelihood fits.
     da_lm(y, ~ diet + day + (1 | mouse), mice, by = 'margin', statistic = 'wald', reml = FALSE)
     da_lm(y, ~ diet + day + (1 | mouse), mice, by = 'margin', statistic = 'lrt', reml = FALSE)
+
+    # Every pair of diets, feature by feature (BH over the features for
+    # each pair), and compact letters per feature.
+    res <- da_lm(y, ~ diet + day + (1 | mouse), mice, term = 'diet', pairwise = TRUE)
+    head(attr(res, 'pairwise'))
+    pairwise_letters(res)
 
 }
 \references{

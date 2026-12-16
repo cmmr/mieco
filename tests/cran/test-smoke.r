@@ -488,6 +488,8 @@
   expect_true(nrow(z) == 12L && all(z$p_value <= 1) && length(attr(z, 'log_lik')) == 12L)
   z <- suppressWarnings(da_lm(cz, ~ grp + x + (1 | subj), cbind(meta, subj = rep(1:10, 2)), by = 'margin', statistic = 'wald', reml = FALSE, cpus = cpus))
   expect_true(nrow(z) == 24L && all(z$chisq >= 0) && all(z$p_value <= 1))
+  z <- da_lm(cz, ~ grp + x, meta, term = 'grp', pairwise = TRUE, pseudocount = 1, cpus = cpus)
+  expect_true(nrow(attr(z, 'pairwise')) == 12L && nrow(attr(z, 'means')) == 24L && is.logical(attr(z, 'pairwise')$reject))
   z <- lefse(cz, 'grp', meta, n_bootstraps = 5L, cpus = cpus)
   expect_true(is_mieco(z, 'lefse') && nrow(z) == 12L && identical(attr(z, 'method'), 'lefse'))
   expect_true(all(z$p_value >= 0 & z$p_value <= 1) && is.logical(z$reject) && !anyNA(z$reject))

@@ -55,8 +55,8 @@
 #'
 #'   * the columns that tell the tests apart, if there are several:
 #'     `test` (the names of a list), `metric` (for tests of several alpha
-#'     diversity metrics), the variables `at` sets ([alpha_lm()]) and
-#'     `feature` ([ancombc_pairwise()]);
+#'     diversity metrics), the variables `at` sets ([alpha_lm()],
+#'     [da_lm()]) and `feature` ([ancombc_pairwise()], [da_lm()]);
 #'   * `group`: the group;
 #'   * `letters`: its letters.
 #'
@@ -71,9 +71,10 @@
 #'   [alpha_kruskal()] and [alpha_lm()] with `pairwise = TRUE` (also with
 #'   `at` and `trend`); the same through [alpha_test()];
 #'   [permanova()], [anosim()], [mrpp()] and [permdisp()] with
-#'   `pairwise = TRUE`; and [ancombc_pairwise()]. Each metric (and each
-#'   value of `at`, and each feature) is a test of its own, with letters of
-#'   its own.
+#'   `pairwise = TRUE`; [ancombc_pairwise()]; and [da_lm()] with
+#'   `pairwise = TRUE` (its `p_adjusted`, over the features for each pair,
+#'   decides by default). Each metric (and each value of `at`, and each
+#'   feature) is a test of its own, with letters of its own.
 #' * **A named list** of such results, as from running a test in each site
 #'   or stratum: letters for each, told apart by a `test` column.
 #' * **A data frame** with columns `group1`, `group2` and the p-values (see
@@ -252,6 +253,7 @@ cld_tests <- function (x, column, alpha) {
 
   if (is_mieco(x, 'alpha_test'))       return (cld_alpha_tests(x, column, alpha))
   if (is_mieco(x, 'ancombc_pairwise')) return (cld_ancombc_tests(x, column, alpha))
+  if (is_mieco(x, 'da_lm'))            return (cld_da_lm_tests(x, column, alpha))
   if (is_mieco(x, 'test') && is.list(x) && !is.null(x[['pairwise']]))
     return (cld_beta_tests(x, column, alpha))
   if (is_mieco(x, 'test') || is_mieco(x, 'da'))
@@ -409,6 +411,19 @@ cld_ancombc_tests <- function (x, column, alpha) {
   df$group1 <- vapply(sp, `[[`, '', 2L)
   df$group2 <- vapply(sp, `[[`, '', 1L)
   cld_table_tests(df, 'feature', column, alpha)
+}
+
+
+# da_lm() with pairwise = TRUE: letters per feature (and value of `at`).
+cld_da_lm_tests <- function (x, column, alpha) {
+
+  df <- attr(x, 'pairwise', exact = TRUE)
+  if (!is.data.frame(df) || !nrow(df))
+    stop_input('`x` has no pairwise comparisons: run da_lm() with `pairwise = TRUE`.', arg = 'x')
+  own <- c('feature', 'group1', 'group2', 'estimate', 'se', 'dof', 't', 'z',
+           'ci_lower', 'ci_upper', 'cohen_d', 'p_value', 'p_adjusted', 'reject')
+  at  <- setdiff(names(df), own)
+  cld_table_tests(as.data.frame(df, stringsAsFactors = FALSE), c('feature', at), column, alpha)
 }
 
 

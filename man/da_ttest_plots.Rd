@@ -68,6 +68,9 @@ The F-tests of \code{\link[=da_lm]{da_lm()}} (\code{by} other than \code{"onedf"
 direction or interval: they have the volcano and MA plots only, with the
 F statistic as the effect (it is never negative); its likelihood-ratio
 tests of the random effects (\code{by = "random"}), with the likelihood ratio.
+The plots draw a \code{\link[=da_lm]{da_lm()}} result's main table; its model means and
+pairs (\code{pairwise = TRUE}, attributes \code{means} and \code{pairwise}) are not
+drawn (\code{\link[=pairwise_letters]{pairwise_letters()}} summarizes the pairs per feature).
 
 Features whose values are \code{NaN} are left out. The subtitle names the
 comparison and counts the features rejected; the forest plot's caption

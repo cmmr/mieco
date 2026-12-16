@@ -679,7 +679,8 @@ FN_PARAMS <- list(
   da_table           = x_result,
   da_wilcoxon        = c(WILCOX_STRATA, list(gfc_probs = arg('number', min = 0, max = 1, max_n = NA))),
   da_lm              = list(groups = SAMPLES('any'), formula = model_arg(MODEL_SLOPES),
-                            by = arg('choice', choices = c('onedf', 'margin', 'terms', 'joint', 'overall', 'random'))),
+                            by = arg('choice', choices = c('onedf', 'margin', 'terms', 'joint', 'overall', 'random')),
+                            trend = arg('columns', class = 'numeric', max_n = 1)),
   ancombc            = list(groups = SAMPLES('any'), formula = model_arg(MODEL_PLAIN)),
   ancombc2           = list(groups = SAMPLES('any'), formula = model_arg(MODEL_PLAIN)),
   ancombc_global     = list(groups = arg('string', note = 'A main-effect term of the fit\'s formula.')),
@@ -1010,13 +1011,14 @@ FN_RULES <- c(
 KIND_RULES <- list(
   rarefaction_curve = list(list(when = list(when_is('by', 'coverage')), forbids = 'depth')) )
 
-# Rules of single models, after those they share. alpha_lm(): `mu` and
+# Rules of single models, after those they share. alpha_lm(), da_lm(): `mu` and
 # `alternative` are for its t-tests, of the coefficients and of the model's
 # means.
 T_TESTS <- list(when_is('by', 'onedf'), when_is('pairwise', TRUE), 'at', 'trend')
-FN_RULES$alpha_lm <- c(FN_RULES$alpha_lm, list(
-  list(when = list(when_not('alternative', 'two.sided')), any_of = T_TESTS),
-  list(when = list(when_not('mu', 0)), any_of = T_TESTS) ))
+for (fn in c('alpha_lm', 'da_lm'))
+  FN_RULES[[fn]] <- c(FN_RULES[[fn]], list(
+    list(when = list(when_not('alternative', 'two.sided')), any_of = T_TESTS),
+    list(when = list(when_not('mu', 0)), any_of = T_TESTS) ))
 # `statistic`: likelihood ratios test whole terms (no coefficients, means
 # or pairs); the random effects' tests are likelihood ratios, never Wald
 # tests. (Refusals that depend on the formula's random part, such as
@@ -1026,7 +1028,7 @@ FN_RULES$alpha_lm <- c(FN_RULES$alpha_lm, list(
   list(when = list(when_is('statistic', 'lrt')), forbids = c(list(when_is('by', 'onedf'), when_is('pairwise', TRUE)), 'at', 'trend')),
   list(when = list(when_is('statistic', 'wald')), forbids = list(when_is('by', 'random'))) ))
 FN_RULES$da_lm <- c(FN_RULES$da_lm, list(
-  list(when = list(when_is('statistic', 'lrt')), requires = list(when_not('by', 'onedf'))),
+  list(when = list(when_is('statistic', 'lrt')), forbids = c(list(when_is('by', 'onedf'), when_is('pairwise', TRUE)), 'at', 'trend')),
   list(when = list(when_is('statistic', 'wald')), forbids = list(when_is('by', 'random'))) ))
 # backward_select(): `statistic` chooses the tests of criterion = 'p_value'.
 FN_RULES$backward_select <- list(

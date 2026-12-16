@@ -2307,6 +2307,20 @@
   `group * day`) no row of its own (`by = 'joint'` tests it with its
   interactions). `by = 'terms'` gives the old tables.
 
+* `da_lm()` gains `alpha_lm()`'s model means and pairs: `pairwise = TRUE`
+  compares every pair of the term of interest's levels, feature by
+  feature, in each feature's fitted model (emmeans' `pairs()`), `at` says
+  where (`at = c(7, 28)`, or `at = list(day = 7, diet = 'high')`), `trend`
+  compares slopes along a numeric variable (`emtrends()`), and `mu` and
+  `alternative` test against another value, one- or two-sided (also the
+  coefficients, by `'onedf'`). The `pairwise` and `means` attributes are
+  `alpha_lm()`'s tables of the transformed values, by feature, with
+  p-values adjusted by `p_adjust` (default BH) over the features for each
+  pair or mean, and `reject`. Linear and mixed models (random slopes
+  too); `statistic = 'wald'` gives z-tests, `'lrt'` none. The main table
+  is unchanged. `pairwise_letters()` reads the pairs (letters per
+  feature); `da_table()` and the plots read the main table only.
+
 * New `plot_tree()` draws a rooted tree as a circular tree (the default),
   phylogram, cladogram, slanted tree, dendrogram, radial tree, or unrooted
   (equal-angle) (`type`), with values on its tips and internal nodes: numeric values on a

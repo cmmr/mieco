@@ -1763,12 +1763,7 @@ alpha_lm_fit <- function (env, xname) {
 
   emm_used <- pairwise || !is.null(emm$at) || !is.null(emm$trend)
   lm_statistic_check(statistic, by, emm_used)
-  if ((emm$mu != 0 || emm$alternative != 'two.sided') && by != 'onedf' && !emm_used)
-    stop_input(
-      "`mu` and `alternative` apply to ", if (statistic == 'wald') 'z' else 't', "-tests: of the coefficients (`by = ",
-      "'onedf'`), and of the model's means and their pairs (`pairwise`, `at`, ",
-      "`trend`). This call has ", if (statistic == 'f') 'F-tests' else 'tests of whole terms',
-      " only.", arg = if (emm$mu != 0) 'mu' else 'alternative' )
+  lm_mu_check(emm, by, statistic, emm_used)
 
 
   #--------------------------------------------------------
@@ -1919,6 +1914,19 @@ lm_statistic <- function (v) {
   if (!is.character(v) || length(v) != 1L || is.na(v) || !v %in% c('f', 'lrt', 'wald'))
     stop_input("`statistic` must be 'f', 'lrt', or 'wald'.", arg = 'statistic')
   v
+}
+
+
+# `mu` and `alternative` of alpha_lm() and da_lm(): for their t- (or z-)
+# tests only, of the coefficients and of the model's means and pairs.
+lm_mu_check <- function (emm, by, statistic, emm_used) {
+  if ((emm$mu != 0 || emm$alternative != 'two.sided') && by != 'onedf' && !emm_used)
+    stop_input(
+      "`mu` and `alternative` apply to ", if (statistic == 'wald') 'z' else 't', "-tests: of the coefficients (`by = ",
+      "'onedf'`), and of the model's means and their pairs (`pairwise`, `at`, ",
+      "`trend`). This call has ", if (statistic == 'f') 'F-tests' else 'tests of whole terms',
+      " only.", arg = if (emm$mu != 0) 'mu' else 'alternative' )
+  invisible(emm)
 }
 
 

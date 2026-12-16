@@ -14,7 +14,9 @@
 #' table without a dense copy. They are [alpha_wilcoxon()], [alpha_ttest()]
 #' and [alpha_lm()] run on every feature's transformed values: the same
 #' code, so `da_lm()` also takes a random intercept, `(1 | subject)`, or
-#' random slopes, `(day | subject)`, and F-tests of whole terms (`by`).
+#' random slopes, `(day | subject)`, F-tests of whole terms (`by`), and
+#' each feature's model means and pairwise comparisons (`pairwise`, `at`,
+#' `trend`).
 #'
 #' @inheritParams ancom
 #'
@@ -71,6 +73,35 @@
 #'        likelihood-ratio tests of the random effects (as lmerTest's
 #'        `ranova()`; see [alpha_lm()]).
 #'
+#' @param pairwise  `da_lm()`: if `TRUE`, also compare every pair of the
+#'        term of interest's levels (`term`, or `groups`), feature by
+#'        feature, within each feature's fitted model, as [alpha_lm()]'s
+#'        `pairwise` (emmeans' `pairs()`): the `pairwise` attribute, and
+#'        each level's model mean in the `means` attribute (see "Model
+#'        means, slopes and pairs" in [alpha_lm()]). Their p-values are
+#'        adjusted by `p_adjust` over the features, for each pair (at each
+#'        `at` value). Default: `FALSE`.
+#'
+#' @param at  `da_lm()`: where to take the model means and pairs, as
+#'        [alpha_lm()]'s `at`: positions on the x-axis, such as `at = c(7,
+#'        28)`, or a list naming variables, such as `at = list(day = c(7,
+#'        28), diet = 'high')`. `NULL` (the default): where the comparison
+#'        depends on a numeric variable, at its median.
+#'
+#' @param trend  `da_lm()`: the name of a numeric variable of `formula`,
+#'        such as `trend = 'day'`, for the slopes along it (each level's,
+#'        and their pairwise differences) instead of the means, as
+#'        [alpha_lm()]'s (emmeans' `emtrends()`). `NULL` (the default)
+#'        compares means.
+#'
+#' @param mu  `da_lm()`: the value that the coefficients (`by =
+#'        'onedf'`), the model means or slopes, and their pairwise
+#'        differences are tested against. Default: `0`.
+#'
+#' @param alternative  `da_lm()`, with `mu`: `'two.sided'` (the default),
+#'        `'less'` or `'greater'`; one-sided tests get one-sided p-values
+#'        and intervals, as [stats::t.test()].
+#'
 #' @param statistic  `da_lm()`: the statistic of the tests, as
 #'        [alpha_lm()]'s. `'f'` (the default): t- and F-tests. `'lrt'`:
 #'        likelihood-ratio chi-square tests of whole terms, of maximum
@@ -78,8 +109,9 @@
 #'        `'overall'`, not `'onedf'`; a REML fit is refitted by ML, as
 #'        lme4's `drop1()` and `anova()` do). `'wald'`: Wald chi-square tests
 #'        of terms (as `car::Anova()`), and z-tests of the coefficients by
-#'        `'onedf'`. See "Likelihood-ratio and Wald chi-square tests" in
-#'        [alpha_lm()].
+#'        `'onedf'`, and of the means and pairs. `'lrt'` has no test of
+#'        coefficients, means or pairs (`pairwise`, `at`, `trend`). See
+#'        "Likelihood-ratio and Wald chi-square tests" in [alpha_lm()].
 #'
 #' @param reml  `da_lm()`, for mixed models: `TRUE` (the default) to fit
 #'        them by restricted maximum likelihood (REML), `FALSE` by maximum
@@ -145,7 +177,8 @@
 #'        `0.05`.
 #'
 #' @param p_adjust  How to adjust the p-values for testing every feature
-#'        (separately for each covariate or term, in `da_lm()`): any method of
+#'        (separately for each covariate or term, in `da_lm()`, and for
+#'        each of its model means and pairs): any method of
 #'        [stats::p.adjust()] (`'BH'`, the default, as mieco's other DA
 #'        methods and the benchmarks below; `'holm'`, `'hochberg'`,
 #'        `'hommel'`, `'bonferroni'`, `'BY'`, `'fdr'`, `'none'`). `NaN`
@@ -203,6 +236,22 @@
 #'     (by `'overall'`, no `term`), and by `'onedf'` `z` replaces `t`, with
 #'     no `dof`.
 #'
+#'     With `pairwise = TRUE`, the `pairwise` attribute has [alpha_lm()]'s
+#'     pairs for each feature: `feature`, a column per variable that `at`
+#'     sets, `group1`, `group2`, `estimate` (the difference between the two
+#'     levels' model means, or slopes with `trend`, in the units of
+#'     `norm`), `se`, `dof`, `t`, `ci_lower`, `ci_upper`, `cohen_d`,
+#'     `p_value`, then `p_adjusted` (adjusted over the features, for each
+#'     pair at each `at` value) and `reject`. With `pairwise`, `at` or
+#'     `trend`, the `means` attribute has `feature`, the `at` columns,
+#'     `group` (each level of the term of interest, when categorical),
+#'     `estimate` (the model mean, or slope), `se`, `dof`, `t`,
+#'     `ci_lower`, `ci_upper`, `p_value`, `p_adjusted` (over the features,
+#'     for each mean) and `reject`. Rows are by feature, then pair or mean.
+#'     With `statistic = 'wald'`, `z` replaces `t`, with no `dof`. These
+#'     tables are plain data frames: [da_table()] and the plots read the
+#'     main table only.
+#'
 #'   Effects are differences in the units of `norm`: of natural logs for
 #'   `'clr'`, `'rclr'` and `'log'` (log fold changes; `'clr'` and `'rclr'`
 #'   relative to each sample's geometric mean), of proportions for
@@ -217,7 +266,9 @@
 #'   `strata_method` (with `strata`); `da_wilcoxon()`: `gfc_probs`;
 #'   `da_ttest()` and `da_lm()`: `conf_level`; `da_ttest()`: `var_equal`;
 #'   `da_lm()`: `formula`, `groups` (the term of interest, or `NULL`),
-#'   `by`, `statistic` (when not `'f'`, nor `by = 'random'`), `design` (the model matrix), and per feature (named by feature):
+#'   `by`, `statistic` (when not `'f'`, nor `by = 'random'`), `mu` and
+#'   `alternative` (when not `0` and `'two.sided'`), `trend`, `means` and
+#'   `pairwise` (above), `design` (the model matrix), and per feature (named by feature):
 #'   `dof` (the residual degrees of freedom; linear models), `mean` (the
 #'   mean of its transformed values) and `resid_sd` (the residual standard
 #'   deviation, `sigma()` of its `lm()` or `lmer()`), `log_lik`, `n_params`,
@@ -390,6 +441,12 @@
 #'     da_lm(y, ~ diet + day + (1 | mouse), mice, by = 'margin', statistic = 'wald', reml = FALSE)
 #'     da_lm(y, ~ diet + day + (1 | mouse), mice, by = 'margin', statistic = 'lrt', reml = FALSE)
 #'
+#'     # Every pair of diets, feature by feature (BH over the features for
+#'     # each pair), and compact letters per feature.
+#'     res <- da_lm(y, ~ diet + day + (1 | mouse), mice, term = 'diet', pairwise = TRUE)
+#'     head(attr(res, 'pairwise'))
+#'     pairwise_letters(res)
+#'
 da_wilcoxon <- function (
     counts, groups, data = NULL, contrast = NULL, subjects = NULL,
     strata = NULL, strata_method = c('coin', 'within', 'van_elteren'), margin = 1L,
@@ -424,7 +481,8 @@ da_ttest <- function (
 #' @export
 da_lm <- function (
     counts, formula = NULL, data = NULL, groups = NULL, term = NULL,
-    by = 'onedf', margin = 1L, norm = 'clr', pseudocount = 'auto',
+    by = 'onedf', pairwise = FALSE, at = NULL, trend = NULL, mu = 0,
+    alternative = 'two.sided', margin = 1L, norm = 'clr', pseudocount = 'auto',
     zeros = NULL, conf_level = 0.95, alpha = 0.05, p_adjust = 'BH',
     statistic = c('f', 'lrt', 'wald'), reml = TRUE, cpus = n_cpus() ) {
   mieco_begin('da_lm')
@@ -766,7 +824,11 @@ da_lm_fit <- function (env) {
   by   <- lm_by(env$by)
   reml <- alpha_flag(env$reml, 'reml')
   statistic <- lm_statistic(env$statistic)
-  lm_statistic_check(statistic, by, FALSE)
+  pairwise  <- alpha_flag(env$pairwise, 'pairwise')
+  emm       <- lm_emm_args(env$at, env$trend, env$mu, env$alternative)
+  emm_used  <- pairwise || !is.null(emm$at) || !is.null(emm$trend)
+  lm_statistic_check(statistic, by, emm_used)
+  lm_mu_check(emm, by, statistic, emm_used)
   info <- da_input(env)
 
   rnd   <- formula_random(env$formula, slopes = TRUE)
@@ -777,10 +839,11 @@ da_lm_fit <- function (env) {
   features <- info$features
 
   # alpha_lm()'s models, of every feature's normalized values (rclr's zeros
-  # missing).
+  # missing), with its model means and pairs (adjusted below, over the
+  # features).
   res <- lm_models(
-    da_source(env), features, des, rnd, by, env$conf_level, FALSE,
-    NULL, env$cpus, 'feature', reml = reml, statistic = statistic )
+    da_source(env), features, des, rnd, by, env$conf_level, pairwise,
+    'none', env$cpus, 'feature', emm, reml = reml, statistic = statistic )
   fit <- res$fit
   out <- res$out
   names(out)[[1]] <- 'feature'
@@ -809,6 +872,9 @@ da_lm_fit <- function (env) {
   for (j in seq_along(out)) if (is.double(out[[j]])) out[[j]][is.na(out[[j]])] <- NaN
   out <- as.data.frame(out, stringsAsFactors = FALSE)
 
+  means <- da_lm_emm_adjust(res$means, length(features), env$p_adjust, env$alpha)
+  pw    <- da_lm_emm_adjust(res$pairwise, length(features), env$p_adjust, env$alpha)
+
   if (mixed) {
     resid_sd  <- fit$sigma
     if (is.null(rnd$rhs)) {
@@ -829,6 +895,11 @@ da_lm_fit <- function (env) {
   attr(out, 'conf_level')  <- env$conf_level
   attr(out, 'alpha')       <- env$alpha
   attr(out, 'p_adjust')    <- env$p_adjust
+  if (emm$mu != 0)                    attr(out, 'mu')          <- emm$mu
+  if (emm$alternative != 'two.sided') attr(out, 'alternative') <- emm$alternative
+  attr(out, 'trend')       <- emm$trend
+  attr(out, 'means')       <- means
+  attr(out, 'pairwise')    <- pw
   attr(out, 'log_base')    <- info$log_base
   attr(out, 'design')      <- X
   if (!mixed) attr(out, 'dof') <- stats::setNames(res$dfres, features)
@@ -851,4 +922,28 @@ da_lm_fit <- function (env) {
     plots = if (by != 'onedf') c('volcano', 'ma') )
 
   out
+}
+
+
+# da_lm()'s model means (or slopes) or pairs, as lm_models() gives them
+# (rows by feature, then mean or pair, D features): `feature` for
+# `metric`, and the p-values adjusted over the features for each mean or
+# pair (at each `at` value), with `reject`. NULL stays NULL.
+da_lm_emm_adjust <- function (tab, D, p_adjust, alpha) {
+  if (is.null(tab)) return (NULL)
+  names(tab)[[1]] <- 'feature'
+  tab$p_adjusted  <- NULL
+  fam  <- rep(seq_len(nrow(tab) %/% D), times = D)
+  padj <- tab$p_value
+  rej  <- logical(nrow(tab))
+  for (i in split(seq_len(nrow(tab)), fam)) {
+    adj     <- da_adjust(tab$p_value[i], p_adjust, alpha)
+    padj[i] <- adj$p_adjusted
+    rej[i]  <- adj$reject
+  }
+  padj[is.na(padj)] <- NaN
+  tab$p_adjusted <- padj
+  tab$reject     <- rej
+  rownames(tab)  <- NULL
+  tab
 }

@@ -56,8 +56,8 @@ row per group of each test, in the groups' own order:
 \itemize{
 \item the columns that tell the tests apart, if there are several:
 \code{test} (the names of a list), \code{metric} (for tests of several alpha
-diversity metrics), the variables \code{at} sets (\code{\link[=alpha_lm]{alpha_lm()}}) and
-\code{feature} (\code{\link[=ancombc_pairwise]{ancombc_pairwise()}});
+diversity metrics), the variables \code{at} sets (\code{\link[=alpha_lm]{alpha_lm()}},
+\code{\link[=da_lm]{da_lm()}}) and \code{feature} (\code{\link[=ancombc_pairwise]{ancombc_pairwise()}}, \code{\link[=da_lm]{da_lm()}});
 \item \code{group}: the group;
 \item \code{letters}: its letters.
 }
@@ -134,9 +134,10 @@ leave \code{multcomp::cld()} (a generic that \code{emmeans} users call) unmasked
 \code{\link[=alpha_kruskal]{alpha_kruskal()}} and \code{\link[=alpha_lm]{alpha_lm()}} with \code{pairwise = TRUE} (also with
 \code{at} and \code{trend}); the same through \code{\link[=alpha_test]{alpha_test()}};
 \code{\link[=permanova]{permanova()}}, \code{\link[=anosim]{anosim()}}, \code{\link[=mrpp]{mrpp()}} and \code{\link[=permdisp]{permdisp()}} with
-\code{pairwise = TRUE}; and \code{\link[=ancombc_pairwise]{ancombc_pairwise()}}. Each metric (and each
-value of \code{at}, and each feature) is a test of its own, with letters of
-its own.
+\code{pairwise = TRUE}; \code{\link[=ancombc_pairwise]{ancombc_pairwise()}}; and \code{\link[=da_lm]{da_lm()}} with
+\code{pairwise = TRUE} (its \code{p_adjusted}, over the features for each pair,
+decides by default). Each metric (and each value of \code{at}, and each
+feature) is a test of its own, with letters of its own.
 \item \strong{A named list} of such results, as from running a test in each site
 or stratum: letters for each, told apart by a \code{test} column.
 \item \strong{A data frame} with columns \code{group1}, \code{group2} and the p-values (see

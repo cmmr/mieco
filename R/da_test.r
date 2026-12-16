@@ -729,7 +729,9 @@ da_method_name <- function (id) {
 #'   logs, or `NA`), `alpha` and `p_adjust`.
 #'
 #'   It is a plain data frame, and [plot_volcano()] and [plot_rank()] draw
-#'   it (see [da_plots]).
+#'   it (see [da_plots]). For [da_lm()], it is the main table's (by `by`);
+#'   the model means and pairs (`pairwise = TRUE`) are attributes of the
+#'   result, tables of their own, which `da_table()` does not read.
 #'
 #' @seealso [da_test()], [list_da_tests()]
 #'
@@ -746,8 +748,18 @@ da_method_name <- function (id) {
 #'
 da_table <- function (x) {
 
-  if (!is_mieco(x, 'da'))
+  if (!is_mieco(x, 'da')) {
+    # da_lm()'s pairs and means: already one table each, with no
+    # covariate per row.
+    if (is.data.frame(x) && 'feature' %in% names(x) && any(c('group1', 'group', 'estimate') %in% names(x)) &&
+        all(c('p_adjusted', 'reject') %in% names(x)))
+      stop_input(
+        '`x` looks like the `pairwise` or `means` attribute of a da_lm() ',
+        'result: da_table() reads the main table of a result, and these ',
+        'tables are already one table each (`feature`, the pair or mean, ',
+        '`estimate`, `p_value`, `p_adjusted`, `reject`).', arg = 'x' )
     stop_input('`x` must be a result of da_test() or of one of its methods.', arg = 'x')
+  }
 
   id     <- attr(x, 'method', exact = TRUE)
   method <- match_da_test(id)

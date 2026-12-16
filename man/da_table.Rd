@@ -33,7 +33,9 @@ effect's column in \code{x}, or \code{NA}), \code{log_base} (the base of the eff
 logs, or \code{NA}), \code{alpha} and \code{p_adjust}.
 
 It is a plain data frame, and \code{\link[=plot_volcano]{plot_volcano()}} and \code{\link[=plot_rank]{plot_rank()}} draw
-it (see \link{da_plots}).
+it (see \link{da_plots}). For \code{\link[=da_lm]{da_lm()}}, it is the main table's (by \code{by});
+the model means and pairs (\code{pairwise = TRUE}) are attributes of the
+result, tables of their own, which \code{da_table()} does not read.
 }
 \description{
 Every differential-abundance method of \code{\link[=da_test]{da_test()}} returns a data frame
