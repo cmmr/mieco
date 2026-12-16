@@ -33,6 +33,7 @@
 \alias{plot_roc}
 \alias{plot_network}
 \alias{plot_envfit}
+\alias{plot_contour}
 \alias{plot_correlogram}
 \alias{plot_map}
 \alias{plot_prc}
@@ -105,6 +106,8 @@ plot_roc(x, ...)
 plot_network(x, ...)
 
 plot_envfit(x, ...)
+
+plot_contour(x, ...)
 
 plot_correlogram(x, ...)
 
@@ -186,6 +189,7 @@ given anything else.\tabular{lll}{
    \code{plot_roc()} \tab ROC curves \tab \code{\link[=random_forest]{random_forest()}} \cr
    \code{plot_network()} \tab A network on a circular layout \tab \code{\link[=assoc_network]{assoc_network()}}, \code{\link[=assoc_network_compare]{assoc_network_compare()}}, \code{\link[=assoc_network_diff]{assoc_network_diff()}} \cr
    \code{plot_envfit()} \tab Fitted variables as arrows and centroids, alone or over an ordination \tab \code{\link[=envfit]{envfit()}} \cr
+   \code{plot_contour()} \tab Contours of a fitted surface, alone or over an ordination \tab \code{\link[=ord_surface]{ord_surface()}} (\link{ord_surface_plots}) \cr
    \code{plot_correlogram()} \tab The Mantel statistic by distance class \tab \code{\link[=mantel_correlogram]{mantel_correlogram()}} \cr
    \code{plot_map()} \tab Moran's eigenvector maps over the samples' coordinates \tab \code{\link[=dbmem]{dbmem()}} \cr
    \code{plot_prc()} \tab Principal response curves \tab \code{\link[=principal_response_curves]{principal_response_curves()}} \cr

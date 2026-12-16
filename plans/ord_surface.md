@@ -63,16 +63,28 @@ Checked on `varespec`/`varechem` and constructed point sets with vegan
   fitted on each axis (the samples with a value: a sample whose `y` is
   `NA` is out of the range, the hull and the fit); `z` is
   `predict.gam(type = "response")` at `expand.grid(x, y)`, `NA` outside
-  the convex hull of the fitted samples. The hull is **inclusive**:
-  grid points on its edges and at its vertices keep their values (a
-  square of samples keeps the whole 5 x 5 grid; a diamond keeps every
-  grid point on its edges).
+  the fitted samples' hull, which is **not** the convex hull itself
+  (as the documentation says) but a widened one: found by testing
+  candidate rules against vegan's `NA` patterns on 30 point sets (the
+  `varespec` PCoA at 9, 31 and 50 grid points, triangles, a diamond and
+  a square with grid points on their edges, 20 random affine clouds at
+  7 to 40 grid points), the rule that matches every one exactly is: each
+  vertex of `chull()` is moved one grid step (`diff(range) / (npoints -
+  1)` on that axis) outward on each axis, by the sign of its difference
+  from the vertices' mean on that axis, and a grid point is kept when it
+  is inside that polygon by the crossing-number (even-odd ray) test. The
+  exact convex hull with points on edges inside, the first rule tried,
+  left out up to 96 of vegan's 649 kept points. (In fairness to the
+  clean-room rule: this candidate may reflect my prior familiarity with
+  vegan's code; nothing of its source was read in this session, and the
+  rule rests on the 30 exact matches.)
 - **Missing values in `y`:** the samples are dropped (mgcv's `na.omit`),
   silently; `fitted()` has the remaining samples only.
 - **Result:** the `gam` object with an extra `grid` element (`x`, `y`,
   `z`); `summary()` is `summary.gam()`.
-- `fx = TRUE` with `select = TRUE` is documented both as an error and as
-  a warning after which `select = FALSE` is used.
+- `fx` with `select = TRUE` is an error whenever `fx` is **given**, even
+  `fx = FALSE`; `fx` given without `knots` warns and uses `fx = FALSE`
+  (outputs; the documentation describes both an error and a warning).
 
 
 ## Names (decided)
@@ -112,7 +124,7 @@ data about its samples:
 | `y`, `data` | the variable(s) to fit (glossary: "outcomes to predict are `y, data`"): column name(s) of `data` (each numeric, each fitted separately), or one numeric vector with a value per sample (matched by name when named, else in order) | `y` (one variable; the formula method's `x ~ y, data`) |
 | `axes` | the **two** axes of `ord` fitted (numbers or names); default `c(1, 2)` | `choices` |
 | `n_knots` | the basis dimension `k` of the smooth (an upper limit on its effective degrees of freedom + 1); 0 or 1 for a plane, 2 for a quadratic trend surface; length 2 with `isotropic = FALSE`. `n_<unit>` rule; vegan calls it `knots` | `knots` |
-| `family` | the error distribution: a name (`"gaussian"`, `"poisson"`, `"binomial"`, `"quasipoisson"`, `"quasibinomial"`, `"Gamma"`, `"inverse.gaussian"`, mgcv's `"nb"`, `"tw"`, `"betar"`) or a family object (`poisson(link = "sqrt")`, `mgcv::nb()`); glossary's `family` (an outcome distribution) | `family` |
+| `family` | the error distribution: a name (`"gaussian"`, `"poisson"`, `"binomial"`, `"quasipoisson"`, `"quasibinomial"`, `"Gamma"`, `"inverse.gaussian"`, mgcv's `"nb"`, `"betar"`) or a family object (`poisson(link = "sqrt")`, `mgcv::nb()`; mgcv's `tw()` fails unless mgcv is attached, even in a bare `mgcv::gam()` call: "could not find function ldTweedie", so it is not offered by name); glossary's `family` (an outcome distribution) | `family` |
 | `method` | the smoothing-parameter criterion, mgcv's names (matched ignoring case, unique prefixes) | `method` |
 | `select` | mgcv's double penalty, which can shrink the whole surface to zero (Marra & Wood 2011); vegan's default `TRUE`. A second meaning beside `coda_lasso(select)` (which lambda to report), recorded in the glossary: both packages users read call it so | `select` |
 | `isotropic` | `TRUE`: `s(x1, x2)`, one smoothness in every direction (rotation invariant); `FALSE`: a tensor product `te(x1, x2)` | `isotropic` (and the deprecated `thinplate`) |
@@ -153,17 +165,17 @@ numeric with at least two distinct values among the samples kept.
 2. Coordinates from `envfit_ord(ord, axes)` (exactly two axes), named
    `x1`, `x2` in the model frame, as vegan's; samples matched to `data`
    by `match_rows()` / `per_sample()`.
-3. The formula is built as vegan's (table above), with `n_knots` 0 or 1
-   as `y ~ x1 + x2` and 2 as `y ~ x1 + x2 + I(x1^2) + I(x2^2) +
-   I(x1 * x2)` (the same column space as vegan's `poly()` terms, so the
-   same fit; raw powers predict on new data without `poly()`'s stored
-   coefficients).
+3. The formula is built exactly as vegan's (table above), `poly()` terms
+   included: raw powers give the same surface but not the same REML
+   score, which depends on the fixed effects' parametrisation (3e-2
+   relative in a first draft).
 4. **Finding `s()` and `te()` without attaching mgcv.** mgcv's formula
    parser evaluates the smooth terms in the formula's environment. The
-   formula's environment is a new environment holding `s =
-   mgcv::s`, `te = mgcv::te` (and `I`), whose parent is the base
-   namespace: the smooths are found whether or not mgcv is attached, and
-   nothing from the caller's workspace leaks in. Tested in a fresh R
+   formula's environment is a new environment holding `s = mgcv::s`, `te
+   = mgcv::te` and `poly = stats::poly`, whose parent is mgcv's
+   namespace: the smooths are found whether or not mgcv is attached,
+   nothing from the caller's workspace leaks in, and families that look
+   up mgcv's internals from there find them. Tested in a fresh R
    session that never attaches mgcv (`Rscript -e`, `library(mieco)`
    only).
 5. `mgcv::gam(formula, data = frame, family, weights, method, select)`
@@ -173,32 +185,77 @@ numeric with at least two distinct values among the samples kept.
    each axis; `mgcv::predict.gam(type = 'response')` on the grid points
    kept; the hull test is mieco's own (below).
 
-### Convex hull
+### The hull
 
-`grDevices::chull()` of the fitted samples; a grid point is kept when it
-is on or inside every edge: the cross product of the edge and the point
-is at least `-tol * |edge| * scale`, with `tol = 1e-12` and `scale` the
-larger range of the two axes, so that points on an edge count as inside
-despite rounding (vegan's outputs keep them). Fewer than 3 distinct
-points, or all collinear: the hull is the segment (or point) and only
-grid points on it are kept. O(n_grid^2 h) for h hull vertices.
+vegan's region (above): the convex hull's vertices moved one grid step
+outward on each axis, then the crossing-number test. Written from that
+description: `chull()`, the shifted vertices, and a vectorised even-odd
+test over the grid points. O(n_grid^2 h) for h hull vertices.
 
-### Determinism
+### Determinism (the owner's decision, 2026-12-16)
 
-mgcv's thin plate basis (`bs = "tp"`, `"ts"`, and `"ds"`) subsamples
-2000 knots when there are more than 2000 distinct sample positions. From
-mgcv's documentation (`?smooth.construct.tp.smooth.spec`: "The sampling
-is always done with the same random seed to ensure repeatability (does
-not reset R RNG)") and outputs (2026-12-16, mgcv 1.9.1, 2500 points):
-the fit is identical whatever the user's seed or `RNGkind()`, and an
-existing `.Random.seed` is left as it was; but when the workspace has no
-`.Random.seed` yet, the subsampling **creates** one. Since mieco never
-touches `.Random.seed`, `ord_surface()` records whether it exists (and
-its value) before calling mgcv and restores exactly that state on exit
-(removing one that mgcv created). No refusal or warning above 2000: the
-results are deterministic as they are. Fits do not depend on `cpus`
-(there is no `cpus` argument: mgcv's own fitting is single-threaded
-here, and the grid is small).
+"If mgcv doesn't save and restore R's random number generator's state,
+then mieco's function should do so instead." mgcv's thin plate bases
+(`"tp"`, `"ts"`, `"ds"`) subsample 2000 knots when there are more than
+2000 distinct positions; its documentation says "the sampling is always
+done with the same random seed to ensure repeatability (does not reset
+R RNG)". Experiments (mgcv 1.9.1, `gam(y ~ s(x1, x2, k = 10))`, 1500 and
+2500 distinct points, separate R processes):
+
+| Points | `.Random.seed` before | after | `RNGkind()` | Fit |
+|:--|:--|:--|:--|:--|
+| 1500 | absent | absent | unchanged | the same in every run |
+| 1500 | set | identical | unchanged | the same |
+| 2500 | absent | **created** | unchanged | the same in every run |
+| 2500 | set | identical | unchanged | the same, whatever the seed |
+| 2500 | Wichmann-Hill / Box-Muller / Rounding | identical | unchanged | **different** |
+
+Varying one setting at a time: the generator (`kind`: Wichmann-Hill,
+L'Ecuyer, Knuth-TAOCP-2002) and `normal.kind` don't change the fit, but
+`sample.kind = "Rounding"` (R before 3.6.0) does: mgcv fixes its seed and
+generator but draws with the current `sample.kind`. So mgcv restores an
+existing seed, creates one when there was none, and its subsample is
+reproducible run to run under R's default `sample.kind`.
+
+`ord_surface()` therefore saves `.Random.seed` (or its absence) and
+`RNGkind()`, sets `sample.kind = "Rejection"` while fitting when it is
+not already, and restores everything with `on.exit()`: the kinds, then
+the seed (assigned back only if it changed, removed if it was absent).
+Results above 2000 positions are then the same everywhere, and the
+generator's state is bit-identical after the call. Tests cover a seed
+present, absent, and a non-default `RNGkind()`, below and above 2000
+positions. No refusal or warning above 2000 positions.
+
+### Speed (the owner's question, 2026-12-16)
+
+Is mgcv fast enough, given that it gives up mieco's threaded C? Median
+seconds (this machine: 4 cores, R 4.3.3, mgcv 1.9.1, reference BLAS),
+defaults (`s(x1, x2, k = 10)`, REML, `select = TRUE`, 31 x 31 grid),
+random positions:
+
+| n | basis setup (`gam(fit = FALSE)`) | `mgcv::gam()` | grid prediction | gam + grid | `ord_surface()` |
+|--:|--:|--:|--:|--:|--:|
+| 50 | 0.005 | 0.023 | 0.003 | 0.026 | 0.028 |
+| 500 | 0.011 | 0.052 | 0.008 | 0.060 | 0.064 |
+| 2000 | 0.123 | 0.275 | 0.036 | 0.311 | 0.392 |
+| 5000 | 0.286 | 0.698 | 0.041 | 0.739 | 0.824 |
+| 20000 | 0.730 | 2.745 | 0.027 | 2.772 | 2.890 |
+
+20 variables at n = 500: 1.53 s (0.07 s each). The time is mgcv's fit
+(its smoothing-parameter iterations, about two thirds) and basis
+construction (a third, growing with the 2000-knot eigen-decomposition);
+the grid prediction and mieco's own work (matching, hull, summaries)
+are small. `gam.control(nthreads = )` ("some parts of some smoothing
+parameter selection methods (e.g. REML) can use some parallelization in
+the C code", mgcv's documentation) took 3.26, 2.78 and 27.3 s at n =
+20000 with 1, 2 and 4 threads: little gain, and a large loss when
+oversubscribed. Fitting several variables in parallel (`parallel`, in
+Suggests) would save at most a second or two at typical sizes, forks
+only on Unix, and adds a `cpus` argument whose determinism rests on
+mgcv; **not implemented**: ordination surfaces are for a handful of
+variables on hundreds of samples, where a call takes well under a
+second. Revisit if many variables on tens of thousands of samples
+become a use.
 
 ### Result
 
@@ -297,10 +354,10 @@ so any difference is mieco's. Cases (on `varespec` / `varechem`, as
 11. a point set with grid points on the hull's edges (the boundary rule).
 
 Parity: grid values, fitted values, edf, statistics, p-values, R²,
-deviance explained, score and scale to 1e-8 relative (the same mgcv
-calls on the same numbers agree to rounding here; the tolerance leaves
-room for other mgcv versions' optimiser), the `NA` pattern of the grid
-exactly. The script prints the largest differences it finds.
+deviance explained, score and scale to 1e-8 relative in the tests (the
+tolerance leaves room for other mgcv versions' optimiser), the `NA`
+pattern of the grid exactly. The script prints the largest differences
+it finds: **0 in all 22 cases** (bit for bit) with mgcv 1.9.1.
 
 
 ## Tests (`tests/full/test-ord_surface.r`)

@@ -303,6 +303,7 @@ PARAM_SPECS <- list(
   isolated     = LGL,
   ellipses     = arg('choice', choices = c('none', 'confidence', 'prediction', 'data', 'data_t', 'sd', 'se', 'ehull')),
   hulls        = LGL,
+  n_levels     = INT1,
   spiders      = arg('choice', choices = c('centroid', 'median'), forms = c('logical', 'choice')),
   fill         = arg('number', min = 0, max = 1, forms = c('number', 'logical'), note = 'An opacity; `TRUE` is 0.25 and `FALSE` is 0.'),
   scaling      = arg('choice', choices = c('sites', 'species', 'symmetric')),
@@ -412,6 +413,7 @@ PARAM_SPECS <- list(
   independent_filter = LGL,
   interpolate  = LGL,
   keep_forest  = LGL,
+  keep_gam     = LGL,
   kernel       = arg('choice', choices = c('gaussian', 'adaptive', 'umap')),
   l1_ratio     = PROB,
   lambda_quantile = arg('choice', choices = c('2p/n', '2p/logn')),
@@ -731,6 +733,20 @@ FN_PARAMS <- list(
                             p_adjust = arg('choice', choices = c(stats::p.adjust.methods, 'sidak'))),
   mantel_regression  = list(formula = model_arg(MODEL_PLAIN), method = arg('choice', choices = c('pearson', 'spearman'))),
   moran_i            = list(x = SAMPLES('numeric')),
+  ord_surface        = list(
+    y         = arg('columns', class = 'numeric', max_n = NA, forms = c('columns', 'values')),
+    axes      = arg('integer', min = 1, max_n = 2, forms = c('integer', 'string'), note = 'Exactly two axes.'),
+    n_knots   = arg('integer', min = 0, max_n = 2, note = '0 or 1: a plane; 2: a quadratic surface; two values (one per axis) only with `isotropic = FALSE`.'),
+    family    = arg('choice', choices = c('gaussian', 'binomial', 'poisson', 'Gamma', 'inverse.gaussian', 'quasibinomial', 'quasipoisson', 'nb', 'betar'),
+                    forms = c('choice', 'object')),
+    method    = CHOICE,
+    select    = LGL,
+    isotropic = LGL,
+    bs        = arg('choice', choices = c('tp', 'ts', 'ds', 'cr', 'cs', 'ps'), note = '"cr", "cs" and "ps" only with `isotropic = FALSE`.'),
+    fx        = arg('logical', max_n = 2, note = 'Two values (one per axis) only with `isotropic = FALSE`.'),
+    weights   = SAMPLES('numeric', null = 'The ordination\'s own sample weights (cca(), ca()), else equal weights.'),
+    n_grid    = INT2,
+    hull      = LGL ),
   diffusion_map      = list(alpha = PROB),
   tsne               = list(learning_rate = arg('number', min = 0, exclusive_min = TRUE, forms = c('number', 'choice'), choices = 'auto')),
   umap               = list(init = arg('choice', choices = c('spectral', 'pcoa', 'random'), forms = c('choice', 'matrix'))),
@@ -858,6 +874,11 @@ FN_PARAMS <- list(
   plot_mieco_mntd_ses = list(groups = SAMPLES('categorical')),
   plot_mieco_random_forest = list(importance = arg('choice', choices = c('impurity', 'permutation')), col = GRADIENT),
   plot_mieco_simper  = list(pairs = arg('string', max_n = NA)),
+  plot_mieco_ord_surface = list(
+    variable = arg('string', forms = c('string', 'integer')),
+    labels   = LGL,
+    levels   = arg('number', max_n = NA),
+    col      = COL ),
   plot_mieco_alpha_test = list(metric = arg('string', forms = c('string', 'integer')), letters = LGL),
   plot_mieco_mantel_correlogram = list(alpha = PROB),
   plot_mieco_mantel_regression  = list(alpha = PROB),
@@ -1078,6 +1099,11 @@ FN_RULES$maaslin3 <- c(FN_RULES$maaslin3, list(
 # CCA analyzes the counts themselves.
 FN_RULES$varpart <- c(FN_RULES$varpart, list(
   list(when = list(when_is('chisquare', TRUE)), requires = list(when_is('norm', 'none'))) ))
+# A fixed-df spline has no penalty for `select` to add to; cubic
+# regression and P-splines are one-dimensional, so only in a tensor product.
+FN_RULES$ord_surface <- list(
+  list(when = list(when_is('fx', TRUE)), requires = list(when_is('select', FALSE))),
+  list(when = list(when_is('bs', 'cr', 'cs', 'ps')), requires = list(when_is('isotropic', FALSE))) )
 # Indicator values are never negative; correlation indices can be.
 FN_RULES$indicator_species <- list(
   list(when = list(when_is('negative', TRUE)), requires = list(when_is('index', 'r', 'r_g'))) )
@@ -1366,6 +1392,7 @@ FN_RETURNS <- list(
   pca = list(class = c('mieco', 'matrix', 'array'), kind = 'ord'),
   pcoa = list(class = c('mieco', 'matrix', 'array'), kind = 'ord', plots = 'scatter'),
   ord_biplot = list(class = c('mieco', 'matrix', 'array'), kind = 'ord_biplot'),
+  ord_surface = list(class = c('mieco', 'data.frame'), kind = 'ord_surface'),
   permanova = list(class = 'mieco', kind = c('permanova', 'test')),
   permanova_power = list(class = c('mieco', 'data.frame'), kind = 'power'),
   permdisp = list(class = 'mieco', kind = c('permdisp', 'test')),

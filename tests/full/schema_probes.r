@@ -291,6 +291,7 @@ SCHEMA_PROBES <- list(
   pca = quote(pca(counts, cpus = cpus)),
   pcoa = quote(pcoa(dm, cpus = cpus)),
   ord_biplot = quote(ord_biplot(ord, counts, cpus = cpus)),
+  ord_surface = quote(ord_surface(ord, 'F1', as.data.frame(counts), n_knots = 4L, n_grid = 11L)),
   permanova = quote(permanova(dm, 'grp', meta, permutations = 9, cpus = cpus)),
   permanova_power = quote(permanova_power(dm, 'grp', meta, sizes = c(3, 5), n_draws = 10, permutations = 29, cpus = cpus)),
   permdisp = quote(permdisp(dm, 'grp', meta, permutations = 9, cpus = cpus)),
@@ -777,6 +778,10 @@ SCHEMA_PROBE_SKIP <- list(
   'coda_lasso$family'             = '"binomial"',
   'coda_lasso_pairwise$family'    = '"binomial"',
   'elastic_net$family'            = '"binomial"',
+  # The probe's variable is a count (binomial and beta take values in [0, 1]); a Duchon spline needs more than its
+  # n_knots = 4 (kept small for the tensor product of 20 samples).
+  'ord_surface$family'            = c('"binomial"', '"quasibinomial"', '"betar"'),
+  'ord_surface$bs'                = '"ds"',
   'combat$max_iters'              = 'min',
   'coda_lasso_pairwise$max_iters' = 'min',
   'elastic_net$max_iters'         = 'min',
@@ -832,5 +837,6 @@ SCHEMA_PROBE_SKIP <- list(
   'secom_spearman$winsorize'      = c('min', 'max'),
   'plot_mieco_diablo$axes'        = 'min',
   'plot_mieco_envfit$axes'        = 'min',
+  'ord_surface$axes'              = 'min',
   'plot_mieco_ord$axes'           = 'min'
 )

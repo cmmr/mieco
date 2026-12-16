@@ -55,6 +55,19 @@ DOC           0.1424 0.010989011
  [9] "HCO3_CO3      0.4760013790" "Depth         0.2572696606" "SamplingDepth 0.0000000000" "Temperature   0.3430848916"
 [13] "DO            0.0218605234" "Chl.a         0.0540405563" "TOC           0.1391738213" "DOC           0.0329090209"
 
+Samples without Salinity: 8 
+== ordisurf(Salinity) on the metaMDS NMDS, rotated as the authors did, and not
+NMDS, MDSrotate()            n = 367  edf = 7.9591546296  Ref.df = 9.0000000000  F = 54.6307578970  p = 0
+                             R2.adj = 0.5732658399  dev.expl = 0.5825457393  REML = 1633.5634905508  scale = 404.1511532579
+                             fitted: sum = 5599.40000000  min = -3.4660658361  max = 132.9010057057
+NMDS, not rotated            n = 367  edf = 7.9580827190  Ref.df = 9.0000000000  F = 54.6204755371  p = 0
+                             R2.adj = 0.5732200319  dev.expl = 0.5824996775  REML = 1633.6602449450  scale = 404.1945371058
+                             fitted: sum = 5599.40000000  min = -3.3580420355  max = 132.8801233758
+== ordisurf(Salinity) on PCoA axes 1-2 of Bray-Curtis(wisconsin(sqrt(counts)))
+PCoA (cmdscale)              n = 367  edf = 6.6214624002  Ref.df = 9.0000000000  F = 25.8916668712  p = 0
+                             R2.adj = 0.3890058040  dev.expl = 0.4000595611  REML = 1697.6768562664  scale = 578.6600465593
+                             fitted: sum = 5599.40000000  min = -7.6929724153  max = 55.1866035188
+
 == adonis2(bray ~ type * Region * Salinity, by = "terms"), n = 367 
 Permutation test for adonis under reduced model
 Terms added sequentially (first to last)

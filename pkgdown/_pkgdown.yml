@@ -223,6 +223,7 @@ reference:
   - rpca_phylo
   - dpcoa
   - envfit
+  - ord_surface
   - bioenv
   - varpart
   - forward_select
@@ -440,6 +441,7 @@ reference:
   - assoc_pairs_plots
   - cohesion_plots
   - envfit_plots
+  - ord_surface_plots
   - test_plots
   - alpha_test_plots
   - simper_plots

@@ -6,6 +6,7 @@
 \alias{mieco_input_error}
 \alias{mieco_match_error}
 \alias{mieco_na_error}
+\alias{mieco_dependency_error}
 \alias{mieco_warning}
 \alias{mieco_na_dropped}
 \alias{mieco_sinks_dropped}
@@ -26,6 +27,7 @@ failure of the computation, and re-word a message in their own terms.
    \code{mieco_input_error} \tab An argument is invalid, or the data can't support the method (too few samples, a single group). \tab \code{arg}, \code{samples}, \code{columns} \cr
    \code{mieco_match_error} \tab The samples of the input and of the metadata (\code{data}, or a per-sample vector) can't be matched: missing, extra or duplicate names, or different numbers. A \code{mieco_input_error}. \tab \code{arg}, \code{samples} \cr
    \code{mieco_na_error} \tab A missing value (\code{NA}) where the method can't leave a sample out (see \link{mieco_missing}). A \code{mieco_input_error}. \tab \code{arg}, \code{samples}, \code{columns} \cr
+   \code{mieco_dependency_error} \tab A function needs a package that is not installed: one of R's recommended packages that mieco suggests, such as \pkg{mgcv} for \code{\link[=ord_surface]{ord_surface()}}. Not an input error. \tab \code{package} \cr
 }
 
 

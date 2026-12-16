@@ -80,6 +80,7 @@ MIECO_PLOTS <- list(
 
   # Environment and space.
   envfit              = 'envfit',
+  ord_surface         = 'contour',
   bioenv              = 'curve',
   forward_select      = 'curve',
   varpart             = 'venn',

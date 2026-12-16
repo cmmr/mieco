@@ -55,6 +55,7 @@
 #' | `plot_roc()` | ROC curves | [random_forest()] |
 #' | `plot_network()` | A network on a circular layout | [assoc_network()], [assoc_network_compare()], [assoc_network_diff()] |
 #' | `plot_envfit()` | Fitted variables as arrows and centroids, alone or over an ordination | [envfit()] |
+#' | `plot_contour()` | Contours of a fitted surface, alone or over an ordination | [ord_surface()] ([ord_surface_plots]) |
 #' | `plot_correlogram()` | The Mantel statistic by distance class | [mantel_correlogram()] |
 #' | `plot_map()` | Moran's eigenvector maps over the samples' coordinates | [dbmem()] |
 #' | `plot_prc()` | Principal response curves | [principal_response_curves()] |
@@ -147,6 +148,7 @@ PLOT_NAMES <- c(
   'roc',
   'network',
   'envfit',
+  'contour',
   'correlogram',
   'map',
   'prc',
@@ -282,6 +284,10 @@ plot_network <- function (x, ...) plot_route('network', x, ...)
 #' @rdname mieco_plots
 #' @export
 plot_envfit <- function (x, ...) plot_route('envfit', x, ...)
+
+#' @rdname mieco_plots
+#' @export
+plot_contour <- function (x, ...) plot_route('contour', x, ...)
 
 #' @rdname mieco_plots
 #' @export

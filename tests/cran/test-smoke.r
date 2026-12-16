@@ -707,6 +707,14 @@
   expect_inherits(ef, 'data.frame')
   expect_true(all(ef$p_value >= 0 & ef$p_value <= 1))
 
+  # ord_surface() fits with mgcv, a suggested (recommended) package.
+  if (requireNamespace('mgcv', quietly = TRUE)) {
+    os <- ord_surface(o, 'x', meta, n_knots = 4L, n_grid = 11L)
+    expect_inherits(os, 'data.frame')
+    expect_identical(dim(attr(os, 'grid')$x$z), c(11L, 11L))
+    expect_true(all(is.finite(c(os$edf, os$p_value, os$dev_explained))))
+  }
+
   pr <- procrustes(o, pcoa(dm, n_axes = 2, cpus = cpus), cpus = cpus)
   expect_true(is_ord(pr, 'PCoA'))
   expect_true(is.finite(attr(pr, 'ss')))
@@ -973,6 +981,8 @@
   expect_true(drawn_by('occurrence', nbt))
   expect_true(drawn_by('network', an))
   expect_true(drawn_by('envfit', ef))
+  if (requireNamespace('mgcv', quietly = TRUE))
+    expect_true(drawn_by('contour', os))
   expect_true(drawn_by('correlogram', mc))
   expect_true(drawn_by('prc', prc))
   expect_true(drawn_by('shrinkage', bc))    # combat()
