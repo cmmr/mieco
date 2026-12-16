@@ -301,7 +301,8 @@ In the paper's order. `site` is lake x layer.
      `core_features(counts, groups = 'layer', data = meta, prevalence =
      0.9)`; at tribe level on the tribe-collapsed table. The persistence
      curve the authors checked ("no natural breaking point"):
-     `core_features(counts, prevalences = seq(0.01, 1, 0.01))` and
+     `core_features(counts, prevalences = c(seq(0.01, 0.99, 0.01), nrow(counts)))`
+     (1 is one sample: every sample is their number) and
      `plot_curve()`.
    - Agreement: exact (verified on the CRAN data during research).
 

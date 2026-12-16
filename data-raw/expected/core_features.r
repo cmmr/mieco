@@ -16,15 +16,24 @@
 #   * microbiome 1.24.0 (Bioconductor 3.18; BSD-2), on phyloseq objects
 #     made from the counts and transformed with
 #     microbiome::transform(x, "compositional"): prevalence() at each of
-#     mieco's default detections; core_members() and core_abundance() at
-#     pairs of detection and prevalence, strict (include.lowest = FALSE, at
-#     prevalences that are not a whole number of samples, where strict and
-#     inclusive prevalence agree) and with include.lowest = TRUE (at
-#     prevalences that are, and at detections that equal no value in the
-#     table, where strict and inclusive detection agree); and
-#     plot_core(plot.type = "heatmap", detections = <mieco's grid>)'s data
-#     (the prevalence grid and microbiome's order of the taxa). Each for all
-#     the samples and for each group's.
+#     mieco's default detections (include.lowest = TRUE but at 0: mieco's
+#     detection is inclusive, and 0 is non-zero); core_members() and
+#     core_abundance() at pairs of detection and prevalence, strict
+#     (include.lowest = FALSE) and inclusive (include.lowest = TRUE), on
+#     relative abundances and on counts; and plot_core(plot.type =
+#     "heatmap", detections = <mieco's grid>)'s data (the prevalence grid
+#     and microbiome's order of the taxa). Each for all the samples and for
+#     each group's.
+#
+#     mieco's rule (filter_features()', since 2026-12-16): `detection` and
+#     `prevalence` are inclusive, a fraction when above 0 and below 1 and a
+#     count when 1 or more; `detection = 0` is non-zero. Each pair stores
+#     the mieco arguments that state the reference's rule (`mieco`): the
+#     same numbers for include.lowest = TRUE (a prevalence of 1, every
+#     sample, is the number of samples); for the strict rule, the next
+#     double above `detection` (the next whole number for counts) and, for
+#     a prevalence p of n samples, floor(p * n) + 1 samples. Pairs at
+#     detections that equal a value in the table check the ties.
 #   * q2-feature-table 2026.10.1 (BSD-3): _get_core_features() at
 #     np.linspace(0.5, 1, 11), on all the samples and on group A's; see the
 #     Python script.
@@ -47,12 +56,19 @@
 #                  prevalence   features x detections, microbiome's
 #                               prevalence() at each;
 #                  members      a list of list(detection, prevalence,
-#                               include_lowest, members, abundance), from
-#                               core_members() and core_abundance()
+#                               include_lowest, on ("compositional" or
+#                               "counts"), mieco (the arguments of
+#                               core_features()), members, abundance),
+#                               from core_members() and core_abundance()
 #                               (abundance NA when the core is empty: its
-#                               warning is muffled);
+#                               warning is muffled; NULL on counts, whose
+#                               detection core_abundance() reads as a
+#                               relative abundance);
 #                  heatmap      list(taxa (microbiome's order: least at the
-#                               bottom), prevalence (taxa x detections)).
+#                               bottom), prevalence (taxa x detections),
+#                               ties (TRUE at a detection that equals a
+#                               value in the table, where plot_core()'s
+#                               strict rule and mieco's differ)).
 #   q2           A list by subset ("all", "A"), each with:
 #                  fractions    q2's fractions (exact doubles);
 #                  min_count    fraction * n as q2 computes it;
@@ -106,8 +122,23 @@ suppressPackageStartupMessages({
 stopifnot(packageVersion('microbiome') == '1.24.0')
 
 # mieco's default detections, as core_features() makes them: 0, then 19
-# values log-spaced from 0.001 to the largest relative abundance.
-default_grid <- function (P) c(0, 10 ^ seq(log10(0.001), log10(max(P)), length.out = 19L))
+# values log-spaced from 0.001 to the largest relative abundance (below 1).
+default_grid <- function (P) {
+  stopifnot(max(P) < 1)
+  c(0, 10 ^ seq(log10(0.001), log10(max(P)), length.out = 19L))
+}
+
+# The next double above d > 0: a value is above d exactly when it is at
+# least this.
+next_above <- function (d) {
+  hi <- d + d * .Machine$double.eps
+  repeat {
+    mid <- d + (hi - d) / 2
+    if (mid <= d || mid >= hi) break
+    hi <- mid
+  }
+  hi
+}
 
 mb_subset <- function (rows) {
 
@@ -117,27 +148,46 @@ mb_subset <- function (rows) {
   vals <- P[P > 0]
 
   det  <- default_grid(P)
-  prev <- vapply(det, function (d) prevalence(x, detection = d), numeric(nrow(P)))
+  prev <- vapply(det, function (d) prevalence(x, detection = d, include.lowest = d > 0), numeric(nrow(P)))
   rownames(prev) <- rownames(P)
 
   n <- ncol(P)
+  C <- abundances(ps)
+  tie_comp  <- sort(vals)[[floor(length(vals) / 2)]]   # a relative abundance in the table
+  tie_count <- 5
+  stopifnot(any(C == tie_count))
+
   pairs <- list()
-  # Strict: prevalences that are no whole number of samples.
-  for (d in c(0, 0.001, 0.01, 0.05))
-    for (p in c(0.49, 0.81, 0.94, 0.999))
-      pairs[[length(pairs) + 1]] <- list(detection = d, prevalence = p, include_lowest = FALSE)
-  # include.lowest: whole numbers of samples, and detections equal to no
-  # value in the table.
-  for (d in c(0.001, 0.01, 0.05)) {
-    stopifnot(!any(vals == d))
+  add <- function (d, p, il, on, mieco)
+    pairs[[length(pairs) + 1]] <<- list(
+      detection = d, prevalence = p, include_lowest = il, on = on, mieco = mieco )
+  strict_p <- function (p) if (p * n == round(p * n)) p * n + 1 else floor(p * n) + 1
+
+  # Strict, on relative abundances.
+  for (d in c(0, 0.001, 0.01, 0.05, tie_comp))
+    for (p in c(0.49, 0.5, 0.81, 0.94, 0.999))
+      add(d, p, FALSE, 'compositional',
+          list(detection = if (d == 0) 0 else next_above(d), prevalence = strict_p(p)))
+  # Inclusive (include.lowest = TRUE), on relative abundances: the same
+  # numbers, but 1 (every sample) is n.
+  for (d in c(0.001, 0.01, 0.05, tie_comp))
     for (p in c(0.5, 0.85, 1, 26 / n))
-      pairs[[length(pairs) + 1]] <- list(detection = d, prevalence = p, include_lowest = TRUE)
+      add(d, p, TRUE, 'compositional',
+          list(detection = d, prevalence = if (p == 1) n else p))
+  # On counts: strict, and inclusive, with a count of samples too.
+  for (p in c(0.5, 0.81)) {
+    add(tie_count, p, FALSE, 'counts', list(detection = tie_count + 1, prevalence = strict_p(p)))
+    add(tie_count, p, TRUE, 'counts', list(detection = tie_count, prevalence = p))
   }
+  add(tie_count, 26 / n, TRUE, 'counts', list(detection = tie_count, prevalence = 26))
+  add(1, 0.5, TRUE, 'counts', list(detection = 1, prevalence = 0.5))
+
   for (i in seq_along(pairs)) {
     pr <- pairs[[i]]
-    pr$members   <- core_members(x, detection = pr$detection, prevalence = pr$prevalence,
+    on <- if (pr$on == 'counts') ps else x
+    pr$members   <- core_members(on, detection = pr$detection, prevalence = pr$prevalence,
                                  include.lowest = pr$include_lowest)
-    pr$abundance <- suppressWarnings(core_abundance(
+    pr$abundance <- if (pr$on == 'compositional') suppressWarnings(core_abundance(
       ps, detection = pr$detection, prevalence = pr$prevalence,
       include.lowest = pr$include_lowest ))
     pairs[[i]] <- pr
@@ -149,7 +199,7 @@ mb_subset <- function (rows) {
   hp[cbind(match(as.character(hm$Taxa), taxa), as.integer(hm$DetectionThreshold))] <- hm$Prevalence
 
   list(detections = det, prevalence = prev, members = pairs,
-       heatmap = list(taxa = taxa, prevalence = hp))
+       heatmap = list(taxa = taxa, prevalence = hp, ties = vapply(det, function (d) d > 0 && any(vals == d), logical(1))))
 }
 
 mb <- list(

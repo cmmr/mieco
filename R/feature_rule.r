@@ -3,7 +3,9 @@
 #
 # The one rule that filter_features() and core_features() (with
 # core_abundance()) read `detection` and `prevalence` by (the owner's
-# decision, 2026-12-16; see plans/filter_features.md):
+# decisions, 2026-12-16; see plans/filter_features.md and
+# plans/core_features.md). The two differ only in `prevalence`'s default:
+# 1 for the filter (anything observed), 0.5 for the core (a majority).
 #
 #  * `detection`: 0 is any non-zero value (> 0); a fraction (above 0, below
 #    1) is a share of the sample's total; 1 or more is in the table's units.
@@ -18,7 +20,9 @@
 
 
 
-# A detection threshold or grid of them (`grid = TRUE`), checked.
+# A detection threshold or grid of them (`grid = TRUE`), checked. A grid
+# holds one kind, fractions or values of 1 or more (and 0), as the kernel
+# reads a table in one unit at a time.
 fr_detection <- function (x, arg = 'detection', grid = FALSE) {
   ok <- is.numeric(x) && is.null(dim(x)) && length(x) >= 1L && (grid || length(x) == 1L) &&
     all(is.finite(x)) && all(x >= 0)
@@ -36,7 +40,8 @@ fr_detection <- function (x, arg = 'detection', grid = FALSE) {
 }
 
 
-# A prevalence threshold or grid of them (`grid = TRUE`), checked.
+# A prevalence threshold or grid of them (`grid = TRUE`), checked. A grid
+# may mix fractions and numbers of samples: each asks for its own number.
 fr_prevalence <- function (x, arg = 'prevalence', grid = FALSE) {
   ok <- is.numeric(x) && is.null(dim(x)) && length(x) >= 1L && (grid || length(x) == 1L) &&
     all(is.finite(x)) && all(x >= 0) && all(x < 1 | x %% 1 == 0)
@@ -45,11 +50,6 @@ fr_prevalence <- function (x, arg = 'prevalence', grid = FALSE) {
       '`', arg, '` must be ', if (grid) 'NULL or numbers' else 'a single number',
       ' of at least 0: a fraction below 1 (a share of the samples), or a ',
       'whole number of samples (1 or more).', arg = arg )
-  if (grid && fr_mixed(x))
-    stop_input(
-      '`', arg, '` mixes fractions below 1 (shares of the samples) with ',
-      'numbers of samples (1 or more): give one kind (0 may go with either).',
-      arg = arg )
   as.double(x)
 }
 
@@ -74,7 +74,13 @@ fr_cut <- function (d) {
 # fraction, at least p * n (rounded to remove floating-point error), and at
 # least 1; a whole number as it is. Vectorized over `p` or `n`.
 fr_need <- function (p, n) {
-  ifelse(p == 0, 0, ifelse(p < 1, pmax(1, ceiling(p * n - 1e-9 * pmax(1, n))), p))
+  m   <- max(length(p), length(n))
+  p   <- rep_len(as.double(p), m)
+  n   <- rep_len(as.double(n), m)
+  out <- p                                      # 0, or a number of samples
+  f   <- fr_frac(p)
+  out[f] <- pmax(1, ceiling(p[f] * n[f] - 1e-9 * pmax(1, n[f])))
+  out
 }
 
 
@@ -101,3 +107,13 @@ fr_text <- function (detection, prevalence, n = NULL) {
 
 
 fr_num <- function (x) format(x, digits = 15)
+
+
+# Detection limits as axis labels: "0", "0.1%", "5".
+fr_det_label <- function (d) {
+  vapply(d, function (v) {
+    if (v == 0) '0'
+    else if (v < 1) paste0(trimws(formatC(100 * v, digits = 2L, format = 'g')), '%')
+    else trimws(formatC(v, digits = 3L, format = 'g'))
+  }, character(1))
+}

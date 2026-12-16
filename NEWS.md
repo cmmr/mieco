@@ -2378,6 +2378,23 @@
 * `alpha_lm()` refuses mgcv's smooth terms (`s()`, `te()`, `ti()`, `t2()`)
   with a message pointing to `alpha_gam()`, where they used to fail
   obscurely; natural splines (`splines::ns()`) are unchanged.
+* **Breaking:** `core_features()` and `core_abundance()` read `detection`
+  and `prevalence` as `filter_features()` does (one shared
+  implementation): each is a fraction when above 0 and below 1 and a count
+  when 1 or more, and both are inclusive. `detection = 0.01` is now at
+  least 1% (was more than 1%), and `detection = 5` at least 5 reads,
+  whatever `norm`, which now sets only the units of the abundances
+  reported (`mean_abundance`, `median_abundance`, `quantiles`), so
+  `norm = 'none'` with a `detection` below 1 now means a share, not table
+  units. `prevalence = 1` is now one sample, not every sample (give the
+  number of samples), and `prevalence = 0` makes every feature core (was
+  at least one sample). The defaults, `detection = 0` (non-zero) and
+  `prevalence = 0.5` (at least half of the samples; `filter_features()`'
+  is 1), find the same core as before. `detections` must be of one kind
+  (and of `detection`'s); `prevalences` may mix fractions and numbers of
+  samples, and defaults to q2-feature-table's fractions from 0.5 to 0.95
+  (1 is one sample now), with `plot_curve()` drawing each as the share of
+  samples it asks for. `shared_features()` keeps its rule for now.
 
 * New `filter_features(counts, detection, prevalence)` keeps the features
   of a table that reach an abundance, `detection`, in enough samples,

@@ -154,8 +154,8 @@ METHODS_FNS <- list(
   nodf          = mf('Nestedness was measured by NODF', 'almeidaneto2008'),
   weighted_nodf = mf('Nestedness was measured by weighted NODF (WNODF)', 'almeidaneto2011'),
   nodf_test     = mf('Nestedness was tested against null models', c('ulrich2009', 'strona2014'), c('weighted', 'null_model', 'n_draws')),
-  core_features = mf('Core features were identified by their prevalence above a detection limit', c('shade2012', 'neu2021'), c('detection', 'prevalence')),
-  core_abundance = mf('The total relative abundance of the core features (those above a detection limit in a given share of samples) was computed for each sample', c('shade2012', 'neu2021'), c('detection', 'prevalence')),
+  core_features = mf('Core features were identified by their prevalence at or above a detection limit', c('shade2012', 'neu2021'), c('detection', 'prevalence')),
+  core_abundance = mf('The total relative abundance of the core features (those at or above a detection limit in a given number or share of samples) was computed for each sample', c('shade2012', 'neu2021'), c('detection', 'prevalence')),
   shared_features = mf('The features shared between groups of samples were counted', c('lex2014', 'conway2017'), c('detection', 'prevalence')),
   abundance_classes = mf(function (a) if (identical(a$rule, 'mean')) 'Features were classed as abundant, moderate or rare by their mean relative abundance'
                                       else 'Features were classed as always or conditionally abundant or rare by their relative abundance in each sample',

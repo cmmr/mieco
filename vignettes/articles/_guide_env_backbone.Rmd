@@ -284,8 +284,9 @@ For the data session.
   PERMANOVA no filter. Follow the script.
 - **Core thresholds.** Methods say "> 20%, > 50%, > 80% of WWTPs"; the
   script uses `nCore >= n * 0.2` (inclusive) and abundance `> 0.1%`
-  (strict). `core_features()` uses exactly these rules (strict detection,
-  inclusive prevalence).
+  (strict). `core_features()`'s prevalence is the same rule; its detection
+  is inclusive (`>= 0.1%`, the rule shared with `filter_features()` since
+  2026-12-16), which differs only for a value of exactly 0.1%.
 
 ## Analysis chain
 
@@ -498,13 +499,14 @@ samples as rows, so every call below uses mieco's default margin.
      p     <- normalize(gen[aset, ], 'percent')    # fractions, sum to 1
      wwtp  <- as.character(meta[aset, 'wwtp'])
      plant <- rowsum(as.matrix(p), wwtp) / as.vector(table(wwtp))  # replicate means
-     plant <- plant[, colnames(plant) != 'Unclassified']
      core <- lapply(c(strict = 0.8, general = 0.5, loose = 0.2), function (f)
-       core_features(plant, detection = 0.001, prevalence = f, norm = 'none'))
+       core_features(plant, detection = 0.001, prevalence = f))
      plot_detection(core$loose)
+     # then leave 'Unclassified' out of each core
      ```
-     (`norm = 'none'` because `plant` is already a fraction and must not
-     be re-closed after dropping `Unclassified`.)
+     (`Unclassified` stays in the table: a fractional `detection` is a
+     share of each plant's total over the table's features, so dropping it
+     first would re-close the fractions.)
    - Agreement: exact (deterministic thresholds), if pooling and the
      unclassified denominator follow the script.
 
@@ -516,8 +518,7 @@ samples as rows, so every call below uses mieco's default margin.
      by process type, the rest 21-32% (6-8% unclassified genera).
    - mieco:
      ```r
-     crat <- core_features(plant, detection = 0.01, prevalence = 0,
-                           norm = 'none')
+     crat <- core_features(plant, detection = 0.01, prevalence = 1)  # >= 1% in one plant
      # members of crat's core that are not in core$loose's core
      ```
      Item 112 `abundance_classes()` would name the classes directly.

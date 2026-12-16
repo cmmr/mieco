@@ -43,7 +43,7 @@ one sample, never 100\%: every sample is the number of samples,
 such as \code{nrow(counts)};
 * \code{0}: no condition, so every feature is kept.
 
-\if{html}{\out{<div class="sourceCode">}}\preformatted{   Default: `1`, at least one sample.
+\if{html}{\out{<div class="sourceCode">}}\preformatted{   Default: `1`, at least one sample ([core_features()]' is `0.5`).
 }\if{html}{\out{</div>}}}
 
 \item{other}{\code{TRUE} to add a feature named \code{"Other"}, last, holding each
@@ -184,9 +184,13 @@ inclusive: \verb{detection = d, prevalence = p} (for \code{d} above 0).
 1).
 \item ANCOM-BC's \code{prv_cut = p} is \code{prevalence = p}; its \code{lib_cut}, which
 drops samples, is \code{x[rowSums(x) >= lib_cut, ]} after the filter.
-\item \code{\link[=core_features]{core_features()}} has arguments of the same names with its own
-rule: a strict \code{detection}, in the units of its \code{norm}, and a
-\code{prevalence} that is always a fraction.
+\item \code{\link[=core_features]{core_features()}} and \code{\link[=core_abundance]{core_abundance()}} read \code{detection} and
+\code{prevalence} by the same rule; only \code{prevalence}'s default differs
+(\code{0.5} there, at least half of the samples: a core needs a majority,
+where a filter keeps anything observed). The features
+\code{filter_features()} keeps are those \code{core_features()} calls core
+with the same arguments, unless a sample's values are all 0
+(\code{core_features()} leaves such samples out of the count).
 }
 }
 

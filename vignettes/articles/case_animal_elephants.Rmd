@@ -168,15 +168,14 @@ unifrac <- function (x) {
 ## Core microbiome {#core}
 
 The authors called an ASV core to a host species when it had more than one
-read in more than 80% of that species' samples. In `core_features()`,
-`detection` is strict and `prevalence` inclusive, so `detection = 1` with
-`norm = 'none'` is "more than one read". 80% of 69 or 48 samples isn't a
-whole number, so "more than 80%" and "at least 80%" need the same number of
-samples (56 and 39).
+read in more than 80% of that species' samples. In `core_features()`, as
+in `filter_features()`, both thresholds are inclusive, and 1 or more is a
+count, so `detection = 2` is "more than one read" (at least two). 80% of 69
+or 48 samples isn't a whole number, so "more than 80%" and "at least 80%"
+need the same number of samples (56 and 39).
 
 ```{r core, fig.height = 7, fig.alt ="Prevalence of the core ASVs in African and Asian elephants."}
-core <- core_features(counts, groups = meta$Species,
-                      detection = 1, prevalence = 0.8, norm = 'none')
+core <- core_features(counts, groups = meta$Species, detection = 2, prevalence = 0.8)
 core_sets <- with(core[core$core, ], split(as.character(feature), group))
 
 data.frame(

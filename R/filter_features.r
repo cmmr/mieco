@@ -48,7 +48,7 @@
 #'          such as `nrow(counts)`;
 #'        * `0`: no condition, so every feature is kept.
 #'
-#'        Default: `1`, at least one sample.
+#'        Default: `1`, at least one sample ([core_features()]' is `0.5`).
 #'
 #' @param other  `TRUE` to add a feature named `"Other"`, last, holding each
 #'        sample's sum of the features dropped, so that every sample keeps
@@ -169,9 +169,13 @@
 #'     1).
 #'   * ANCOM-BC's `prv_cut = p` is `prevalence = p`; its `lib_cut`, which
 #'     drops samples, is `x[rowSums(x) >= lib_cut, ]` after the filter.
-#'   * [core_features()] has arguments of the same names with its own
-#'     rule: a strict `detection`, in the units of its `norm`, and a
-#'     `prevalence` that is always a fraction.
+#'   * [core_features()] and [core_abundance()] read `detection` and
+#'     `prevalence` by the same rule; only `prevalence`'s default differs
+#'     (`0.5` there, at least half of the samples: a core needs a majority,
+#'     where a filter keeps anything observed). The features
+#'     `filter_features()` keeps are those `core_features()` calls core
+#'     with the same arguments, unless a sample's values are all 0
+#'     (`core_features()` leaves such samples out of the count).
 #'
 #' @section Same names in other packages:
 #' QIIME 2 has `qiime feature-table filter-features`; phyloseq has

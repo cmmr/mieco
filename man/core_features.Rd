@@ -49,33 +49,43 @@ the same order as the samples. Default: \code{NULL}.
 Samples with a missing value (\code{NA}) in a variable the call uses are
 left out, with a warning: see \link{mieco_missing}.}
 
-\item{detection}{A sample has a feature when the feature's value is
-\strong{above} \code{detection} (strictly). With \code{norm = "percent"}, a
-relative abundance from 0 to below 1 (\code{0.001} is 0.1\%); with
-\code{norm = "none"}, in the table's own units. Default: \code{0}, any
-non-zero value.}
+\item{detection}{How abundant a feature must be in a sample for the
+sample to have it, \strong{at least} (\code{>=}): a fraction (above 0 and
+below 1) is a share of the sample's total (\code{0.001} is 0.1\%); 1 or
+more is in the table's own units, such as reads (exactly \code{1} is
+one read); \code{0} is any non-zero value (\verb{> 0}). Default: \code{0}.}
 
-\item{prevalence}{A feature is core when it is in \strong{at least} this
-fraction of the samples (of its group), and in at least one. A
-number from 0 to 1. Default: \code{0.5}.}
+\item{prevalence}{In how many samples (of its group) a feature must be
+for it to be core, \strong{at least} (\code{>=}): a fraction (above 0 and
+below 1) is a share of the samples; a whole number of 1 or more is
+a number of samples (exactly \code{1} is one sample, so every sample is
+their number, not \code{1}); \code{0} makes every feature core. Default:
+\code{0.5}, at least half of the samples (\code{\link[=filter_features]{filter_features()}}'s default
+is \code{1}: a filter keeps anything observed, a core needs a
+majority).}
 
-\item{norm}{The units of \code{detection} and of the abundances reported:
-\code{"percent"} (the default) divides each sample by its total, so
-values are relative abundances (from 0 to 1); \code{"none"} keeps the
-table's values (counts, as q2-feature-table uses them). No other
-normalization is accepted. Prevalence at \code{detection = 0} is the
-same either way.}
+\item{norm}{The units of the abundances reported (\code{mean_abundance},
+\code{median_abundance}, \code{quantiles}): \code{"percent"} (the default)
+divides each sample by its total, so values are relative
+abundances (from 0 to 1); \code{"none"} keeps the table's values
+(counts, as q2-feature-table uses them). No other normalization is
+accepted. It does not change what \code{detection} means.}
 
 \item{detections}{The detection limits of the grid that the plots draw
-(\code{n_present_grid} and \code{core_sizes}), in the units of \code{detection}.
-Default: \code{NULL}, 0 and then 19 values log-spaced from 0.001 (or,
-with \code{norm = "none"}, from 1) to the largest value in the table,
-as microbiome's \code{plot_core()} draws them. \code{detection} is added if
-missing.}
+(\code{n_present_grid} and \code{core_sizes}), each read as \code{detection} is:
+all fractions, or all 1 or more (with 0 in either), and of the
+kind of \code{detection}. Default: \code{NULL}, 0 and then 19 values
+log-spaced from 0.001 to the largest relative abundance in the
+table (below 1), as microbiome's \code{plot_core()} draws them; with a
+\code{detection} of 1 or more, from 1 to the largest value.
+\code{detection} is added if missing.}
 
 \item{prevalences}{The prevalence thresholds of the grid of core sizes
-(\code{core_sizes}). Default: \code{NULL}, q2-feature-table's 11 fractions,
-\code{seq(0.5, 1, length.out = 11)}. \code{prevalence} is added if missing.}
+(\code{core_sizes}), each read as \code{prevalence} is: fractions, numbers of
+samples, or both. Default: \code{NULL}, q2-feature-table's fractions
+from 0.5 to 0.95 (\code{seq(0.5, 1, length.out = 11)} without 1, which
+is one sample here; add the number of samples for every sample).
+\code{prevalence} is added if missing.}
 
 \item{margin}{The margin containing samples. \code{1} if samples are rows,
 \code{2} if samples are columns. Ignored when \code{counts} is a special object
@@ -96,8 +106,8 @@ abundance (both descending), ties in the table's order. Columns:
 \describe{
 \item{\code{group}}{The group (a factor; only with \code{groups}).}
 \item{\code{feature}}{The feature's name (its index if it has none).}
-\item{\code{n_present}}{The number of samples with the feature above
-\code{detection}.}
+\item{\code{n_present}}{The number of samples that have the feature (at
+or above \code{detection}; above 0 for \code{detection = 0}).}
 \item{\code{prevalence}}{\code{n_present} over the number of samples (of the
 group).}
 \item{\code{mean_abundance}, \code{median_abundance}}{The mean and median of
@@ -143,20 +153,44 @@ core.
 }
 \description{
 The \strong{core microbiome}: the features (taxa, ASVs, genes) found in most
-samples. A sample \strong{has} a feature when its relative abundance is above
-\code{detection}, and a feature is \strong{core} when it is in at least a fraction
-\code{prevalence} of the samples. \code{core_features()} reports every feature's
+samples. A sample \strong{has} a feature when the feature reaches
+\code{detection} there, and a feature is \strong{core} when it is in at least
+\code{prevalence} of the samples: by default, non-zero in at least half of
+them. \code{detection} and \code{prevalence} mean what they mean in
+\code{\link[=filter_features]{filter_features()}}, fractions or counts (see \strong{The rule}); only
+\code{prevalence}'s default differs. \code{core_features()} reports every feature's
 prevalence and abundance with the core at one (\code{detection},
 \code{prevalence}) pair, and keeps how the core changes over a grid of both,
 which its \link[=core_features_plots]{plot()} draws. \code{core_abundance()}
 returns only the core's share of each sample.
 }
 \details{
-\strong{The rule.} Detection is strict and prevalence inclusive: with the
-defaults, a feature is core when it has a non-zero value in at least half
-of the samples. The number of samples needed is \eqn{\lceil p \, n
-\rceil}{ceiling(p n)} (at least 1), with \eqn{p \, n}{p n} rounded to
+\strong{The rule} (the owner's decision of 2026-12-16: \code{\link[=filter_features]{filter_features()}}'s,
+shared). Both thresholds are inclusive, and each is a fraction when it is
+above 0 and below 1 and a count when it is 1 or more:\tabular{ll}{
+   \code{detection} \tab a sample has the feature when \cr
+   \code{0} (default) \tab its value is non-zero (\verb{> 0}) \cr
+   above 0, below 1 \tab its share of the sample's total is at least \code{detection} \cr
+   1 or more \tab its value (reads, or the table's units) is at least \code{detection} \cr
+}
+\tabular{ll}{
+   \code{prevalence} \tab a feature is core when it is in at least \cr
+   \code{0} \tab no sample: every feature is core \cr
+   above 0, below 1 (default \code{0.5}) \tab \eqn{\lceil p \, n \rceil}{ceiling(p n)} of the \eqn{n} samples, and one \cr
+   a whole number, 1 or more \tab that many samples \cr
+}
+
+
+With the defaults, a feature is core when it is non-zero in at least half
+of the samples (5 of 10 is enough). \eqn{p \, n}{p n} is rounded to
 remove floating-point error, so \eqn{p = 0.85} of 60 samples needs 51.
+Exactly \code{1} is a count (one read, one sample): the core of every sample
+is \code{prevalence = n} for \eqn{n} samples. With \code{groups}, a fraction is a
+share of each group's samples and a number is a number of samples in
+each group (so "every sample of each group" needs groups of one size).
+Samples whose values are all 0 are left out, so \eqn{n} counts only the
+others (unlike \code{\link[=filter_features]{filter_features()}}, which keeps every sample). \code{norm}
+changes only the units of the abundances reported, not \code{detection}.
 
 \strong{Thresholds.} Studies of the core use detection limits from 0.001\% to
 4.5\% and prevalences from 50\% to 100\% (100\% the most common); Neu et
@@ -175,12 +209,17 @@ gives the same results for any \code{cpus}.
 \section{Differences from microbiome and q2-feature-table}{
 
 \itemize{
-\item microbiome's \code{core_members()} keeps features with prevalence \strong{above}
-\code{prevalence} (more than 50\% of the samples by default); mieco's are
-at least \code{prevalence}, as q2's. microbiome's \code{include.lowest = TRUE}
-makes both its tests inclusive; mieco's detection stays strict, so
-that \code{detection = 0} means present. Set \code{prevalence} a little higher to
-get microbiome's strict rule.
+\item microbiome's \code{core_members()} keeps features \strong{above} \code{detection} in
+\strong{more than} a fraction \code{prevalence} of the samples (more than 50\% by
+default); mieco's are at least \code{detection} in at least \code{prevalence},
+as q2's. microbiome's \code{include.lowest = TRUE} makes both its tests
+inclusive, as here (but for \code{detection = 0}, which here means
+present). For counts, microbiome's strict \code{detection = d} is
+\code{detection = d + 1} here, and its strict \code{prevalence = p} of \eqn{n}
+samples \code{prevalence = floor(p * n) + 1} (a number of samples); where
+no value equals \code{d} and \eqn{p \, n}{p n} is no whole number, the two
+rules agree. microbiome's \code{detection} is always a relative abundance;
+here \code{detection = 1} or more is a count.
 \item microbiome's defaults are \code{detection = 1/100} in \code{core_members()} and
 \code{0.1/100} in \code{core_abundance()}; mieco has one default, 0, as q2 and
 mia.
@@ -194,11 +233,12 @@ mieco's is 0.
 asks) every line counts the features present in about one sample;
 mieco's \code{core_sizes} use the fractions as given.
 \item q2-feature-table counts non-zero values in the table it is given (here
-\code{norm = "none"}, \code{detection = 0}), and needs \code{fraction * n} samples
+\code{detection = 0}), and needs \code{fraction * n} samples
 computed in floating point, so that at its fraction 0.85 of 60 samples
 it asks for 52 (\eqn{0.85 \times 60}{0.85 * 60} is a little above 51
 in binary); mieco asks for 51. The two agree at every other fraction
 up to 59 samples.
+Its largest fraction, 1 (every sample), is here the number of samples.
 \item q2's summaries are of counts; \code{quantiles} are in the units of \code{norm}.
 }
 }
@@ -257,8 +297,17 @@ For large datasets, standard matrix operations may be slow. See
     res
     attr(res, 'core_abundance')
 
-    # Above 0.1\% relative abundance in every sample.
-    core_features(ex_counts, detection = 0.001, prevalence = 1)
+    # At least 0.1\% of the community in every sample (all four: a
+    # number of samples; prevalence = 1 would be one sample).
+    core_features(ex_counts, detection = 0.001, prevalence = 4)
+
+    # At least 100 reads in at least 2 samples.
+    core_features(ex_counts, detection = 100, prevalence = 2)
+
+    # The same features as filter_features() keeps.
+    res <- core_features(ex_counts, detection = 0.01, prevalence = 0.75)
+    res$feature[res$core]
+    filter_features(ex_counts, detection = 0.01, prevalence = 0.75, value = 'names')
 
     # One core per group.
     groups <- rep(c('A', 'B'), length.out = nrow(ex_counts))

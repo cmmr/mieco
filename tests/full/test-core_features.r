@@ -4,8 +4,10 @@
 # expected/core_features.rds):
 #   * microbiome 1.24.0 (BSD-2): prevalence() over mieco's default
 #     detections, core_members() and core_abundance() (strict, and with
-#     include.lowest = TRUE), and plot_core()'s heatmap data, for all 60
-#     samples and for each group's 30;
+#     include.lowest = TRUE, on relative abundances and counts, each with
+#     the core_features() arguments that state its rule: filter_features()'
+#     rule, inclusive, a fraction or a count by its value), and
+#     plot_core()'s heatmap data, for all 60 samples and for each group's 30;
 #   * q2-feature-table 2026.10.1 (BSD-3): _get_core_features() at its 11
 #     fractions (core sets and seven-number summaries), for all 60 samples
 #     and for group A's.
@@ -61,31 +63,44 @@ for (nm in names(subsets)) {
 
   # plot_core()'s heatmap: the same grid, and the same order of the rows
   # (by the sum of prevalences; ties may be in another order).
+  # (plot_core() is strict, so not at a detection equal to a value.)
   hp <- M$heatmap$prevalence
-  expect_equal(grid[rownames(hp), ], hp, tolerance = 1e-15, info = nm)
+  tc <- !M$heatmap$ties
+  expect_equal(grid[rownames(hp), tc], hp[, tc], tolerance = 1e-15, info = nm)
+  # (At a tie, plot_core()'s strict count stands in for mieco's.)
   P    <- A(res, 'n_present_grid') / n
+  P[, !tc] <- hp[match(res$feature, rownames(hp)), !tc]
   top  <- mieco:::core_detection_rows(P, 30L)
   ref  <- rev(rowSums(hp))[seq_along(top)]
   expect_equal(unname(rowSums(P)[top]), unname(ref), tolerance = 1e-14, info = nm)
   expect_identical(length(top), min(30L, nrow(res)), info = nm)
 
   # core_members() and core_abundance().
+  P <- x / rowSums(x)
   for (pr in M$members) {
-    what <- sprintf('%s: detection %s, prevalence %s, include.lowest %s',
-                    nm, pr$detection, pr$prevalence, pr$include_lowest)
-    r <- core_features(x, detection = pr$detection, prevalence = pr$prevalence)
+    what <- sprintf('%s: %s, detection %s, prevalence %s, include.lowest %s',
+                    nm, pr$on, pr$detection, pr$prevalence, pr$include_lowest)
+    r <- core_features(x, detection = pr$mieco$detection, prevalence = pr$mieco$prevalence)
     expect_identical(sort(r$feature[r$core]), sort(pr$members), info = what)
     cab <- A(r, 'core_abundance')
     if (length(pr$members) == 0) {
-      expect_true(all(is.na(pr$abundance)), info = what)
+      expect_true(is.null(pr$abundance) || all(is.na(pr$abundance)), info = what)
       expect_true(all(cab == 0), info = what)
     }
-    else {
+    else if (!is.null(pr$abundance)) {
       expect_equal(cab, pr$abundance[names(cab)], tolerance = 1e-12, info = what)
     }
-    ca <- core_abundance(x, detection = pr$detection, prevalence = pr$prevalence)
+    else {
+      expect_equal(cab, rowSums(P[, pr$members, drop = FALSE]), tolerance = 1e-14, info = what)
+    }
+    ca <- core_abundance(x, detection = pr$mieco$detection, prevalence = pr$mieco$prevalence)
     expect_identical(ca_values(ca), cab, info = what)
+    # filter_features() keeps the same features by the same arguments.
+    ff <- filter_features(x, detection = pr$mieco$detection, prevalence = pr$mieco$prevalence,
+                          value = 'names')
+    expect_identical(sort(ff), sort(pr$members), info = what)
   }
+  expect_true(any(vapply(M$members, function (pr) pr$on == 'counts', logical(1))), info = nm)
 }
 
 # With groups: each group's results are the reference's for its samples.
@@ -118,8 +133,12 @@ for (nm in names(E$q2)) {
   x <- counts[subsets[[nm]], , drop = FALSE]
   n <- nrow(x)
 
-  res <- core_features(x, norm = 'none')
-  expect_identical(A(res, 'prevalences'), Q$fractions, info = nm)
+  # q2's fraction 1 (every sample) is a number of samples here.
+  expect_identical(Q$fractions[[11]], 1)
+  pv  <- c(Q$fractions[-11], n)
+  res <- core_features(x, norm = 'none', prevalences = pv)
+  expect_identical(A(res, 'prevalences'), pv, info = nm)
+  expect_identical(A(core_features(x), 'prevalences'), Q$fractions[-11], info = nm)
   expect_identical(Q$min_count, Q$fractions * n, info = nm)
 
   nz <- by_feature(res, 'n_present', colnames(x))
@@ -130,9 +149,9 @@ for (nm in names(E$q2)) {
     expect_identical(sort(colnames(x)[nz >= Q$min_count[[i]]]), sort(Q$core[[i]]), info = what)
     # mieco's rule rounds fraction * n, so it differs only where q2's
     # floating point lands above a whole number (0.85 * 60).
-    r    <- core_features(x, prevalence = Q$fractions[[i]], norm = 'none')
+    r    <- core_features(x, prevalence = pv[[i]], norm = 'none')
     mine <- sort(r$feature[r$core])
-    k    <- mieco:::core_needed(Q$fractions[[i]], n)
+    k    <- mieco:::fr_need(pv[[i]], n)
     if (ceiling(Q$min_count[[i]]) == k) {
       expect_identical(mine, sort(Q$core[[i]]), info = what)
       expect_identical(A(res, 'core_sizes')[1, i], length(Q$core[[i]]), info = what)
@@ -173,11 +192,12 @@ d   <- c(0, 0.01, 0.05, 0.2)
 res <- core_features(x, detection = 0.01, prevalence = 0.4, detections = d)
 f   <- res$feature
 expect_identical(A(res, 'detections'), d)
-grid <- unname(sapply(d, function (t) colSums(P > t)))[match(f, colnames(x)), ]
+ge  <- function (t) if (t == 0) P > 0 else P >= t   # detected: inclusive, 0 non-zero
+grid <- unname(sapply(d, function (t) colSums(ge(t))))[match(f, colnames(x)), ]
 storage.mode(grid) <- 'integer'
 expect_identical(A(res, 'n_present_grid'), grid)
-expect_identical(res$n_present, as.integer(colSums(P > 0.01)[f]))
-expect_equal(res$prevalence, unname(colSums(P > 0.01)[f]) / 25, tolerance = 1e-15)
+expect_identical(res$n_present, as.integer(colSums(P >= 0.01)[f]))
+expect_equal(res$prevalence, unname(colSums(P >= 0.01)[f]) / 25, tolerance = 1e-15)
 expect_equal(res$mean_abundance, unname(colMeans(P)[f]), tolerance = 1e-14)
 expect_equal(res$median_abundance, unname(apply(P, 2, stats::median)[f]), tolerance = 1e-15)
 q <- t(apply(P[, f], 2, stats::quantile, probs = PROBS, names = FALSE))
@@ -192,24 +212,45 @@ o <- order(!res$core, -res$prevalence, -res$mean_abundance)
 expect_identical(o, seq_len(nrow(res)))
 # core_sizes: detections x prevalences, from the grid.
 cs <- A(res, 'core_sizes')
-expect_identical(dim(cs), c(4L, 12L))
+expect_identical(dim(cs), c(4L, 11L))
 pv <- A(res, 'prevalences')
-expect_identical(pv, sort(c(seq(0.5, 1, length.out = 11), 0.4)))
-ng <- colSums(sapply(d, function (t) colSums(P > t)) >= 1)
+expect_identical(pv, sort(c(seq(0.5, 1, length.out = 11)[-11], 0.4)))
 for (t in seq_along(d)) for (p in seq_along(pv)) {
   need <- max(1, ceiling(round(pv[[p]] * 25, 9)))
-  expect_identical(cs[t, p], sum(colSums(P > d[[t]]) >= need))
+  expect_identical(cs[t, p], sum(colSums(ge(d[[t]])) >= need))
 }
+# A grid of fractions and numbers of samples: each asks for its own.
+rm  <- core_features(x, prevalences = c(0.5, 20, 25, 0.1))
+expect_identical(A(rm, 'prevalences'), c(0.1, 0.5, 20, 25))
+expect_identical(A(rm, 'core_sizes')[1, ], vapply(c(3, 13, 20, 25), function (k) sum(colSums(x > 0) >= k), integer(1)))
 
 # The inclusive boundary: present in exactly k of n samples is core at
 # prevalence k / n.
 for (k in c(5, 10, 13, 20, 25)) {
-  r <- core_features(x, prevalence = k / 25)
+  r <- core_features(x, prevalence = if (k < 25) k / 25 else k)   # 1 would be one sample
   expect_identical(r$core, r$n_present >= k, info = k)
 }
 expect_identical(mieco:::core_needed(c(0, 0.5, 0.55, 0.85, 1), 20), c(1, 10, 11, 17, 20))
 expect_identical(mieco:::core_needed(0.85, 60), 51)
 expect_identical(mieco:::core_needed(0.1, 3), 1)
+# filter_features()' rule: 0 is none, a fraction rounded, 1 or more a count.
+expect_identical(mieco:::fr_need(c(0, 0.5, 0.55, 0.85, 1, 7), 20), c(0, 10, 11, 17, 1, 7))
+expect_identical(mieco:::fr_need(0.85, 60), 51)
+expect_identical(mieco:::fr_need(0.1, c(3, 30, 31)), c(1, 3, 4))
+
+# The inclusive detection: a feature exactly at `detection` is detected.
+tt <- matrix(c(1, 3, 0, 2, 2, 0, 5, 5, 0), 3, 3, byrow = TRUE, dimnames = list(NULL, c('u', 'v', 'w')))
+# u: 0.25, 0.5, 0.5;  v: 0.75, 0.5, 0.5.
+rt <- core_features(tt, detection = 0.5, prevalence = 2)
+expect_identical(sort(rt$feature[rt$core]), c('u', 'v'))
+rt <- core_features(tt, detection = 0.5, prevalence = 3)
+expect_identical(rt$feature[rt$core], 'v')
+rt <- core_features(tt, detection = 5, prevalence = 1)
+expect_identical(sort(rt$feature[rt$core]), c('u', 'v'))
+rt <- core_features(tt, detection = 2, prevalence = 2 / 3)
+expect_identical(sort(rt$feature[rt$core]), c('u', 'v'))
+rt <- core_features(tt, detection = 3, prevalence = 2)
+expect_identical(rt$feature[rt$core], 'v')
 
 # The defaults: any read in at least half the samples.
 r <- core_features(x)
@@ -232,7 +273,10 @@ expect_identical(names(r), c('feature', 'n_present', 'prevalence', 'mean_abundan
 # largest relative abundance.
 expect_equal(A(r, 'detections'), c(0, 10 ^ seq(-3, log10(max(P)), length.out = 19)), tolerance = 1e-15)
 rn <- core_features(x, norm = 'none')
-expect_equal(A(rn, 'detections'), c(0, 10 ^ seq(0, log10(max(x)), length.out = 19)), tolerance = 1e-15)
+expect_identical(A(rn, 'detections'), A(r, 'detections'))   # norm is only the summaries' units
+rc <- core_features(x, detection = 1)
+expect_equal(A(rc, 'detections'), c(0, 10 ^ seq(0, log10(max(x)), length.out = 19)), tolerance = 1e-15)
+expect_identical(by_feature(rc, 'n_present', colnames(x)), by_feature(r, 'n_present', colnames(x)))
 expect_identical(by_feature(rn, 'n_present', colnames(x)), by_feature(r, 'n_present', colnames(x)))
 expect_equal(rn$mean_abundance, unname(colMeans(x)[rn$feature]), tolerance = 1e-14)
 expect_identical(A(rn, 'core_abundance'), A(r, 'core_abundance'))   # always proportions
@@ -361,18 +405,23 @@ expect_identical(nrow(r), sum(x[1, ] > 0))
 expect_true(all(r$core) && all(r$prevalence == 1))
 expect_identical(A(r, 'n_samples'), 1L)
 
-# prevalence = 0: every present feature is core; 1: those in every sample.
+# prevalence = 0: every feature is core; 1: those in one sample; 25: every sample.
 r0 <- core_features(x, prevalence = 0)
 expect_true(all(r0$core))
+expect_equal(unname(A(r0, 'core_abundance')), rep(1, 25), tolerance = 1e-15)
 r1 <- core_features(x, prevalence = 1)
-expect_identical(r1$feature[r1$core], names(which(colSums(x > 0) == 25)))
+expect_true(all(r1$core))
+r25 <- core_features(x, prevalence = 25)
+expect_identical(r25$feature[r25$core], names(which(colSums(x > 0) == 25)))
+r26 <- core_features(x, prevalence = 26)   # more than the samples: no core
+expect_false(any(r26$core))
 
 # A detection at or above the largest value: an empty core.
 re <- suppressWarnings(core_features(x, detection = 0.999))
 expect_false(any(re$core))
 expect_true(all(re$n_present == 0))
 expect_true(all(A(re, 'core_abundance') == 0))
-expect_true(any(grepl('0 of 29 features in at least 50% of samples above 99.9%', capture.output(print(re)), fixed = TRUE)))
+expect_true(any(grepl('0 of 29 features, >= 99.9% of the sample in >= 50% of samples (13 of 25)', capture.output(print(re)), fixed = TRUE)))
 expect_true(all(core_abundance(x, detection = 0.999) == 0))
 
 # Zero-total samples are left out, with a warning.
@@ -411,16 +460,19 @@ expect_identical(by_feature(core_features(x > 0), 'n_present', colnames(x)), by_
 expect_error(core_features(x, norm = 'clr'), '`norm` must be "percent"')
 expect_error(core_features(x, norm = c('none', 'percent')), '`norm` must be')
 expect_error(core_features(x, norm = NA), '`norm` must be')
-expect_error(core_features(x, detection = 1), '`detection` must be a single number from 0 to below 1')
-expect_error(core_features(x, detection = -0.1), '`detection` must be')
+expect_error(core_features(x, detection = -0.1), '`detection` must be a single number of at least 0')
 expect_error(core_features(x, detection = c(0, 0.1)), '`detection` must be')
 expect_error(core_features(x, detection = NA), '`detection` must be')
 expect_error(core_features(x, detection = -1, norm = 'none'), 'of at least 0')
-expect_error(core_features(x, prevalence = 1.5), '`prevalence` must be a single number from 0 to 1')
+expect_error(core_features(x, prevalence = 1.5), 'whole number of samples')
+expect_error(core_features(x, prevalence = -0.5), '`prevalence` must be a single number of at least 0')
 expect_error(core_features(x, prevalence = '0.5'), '`prevalence` must be')
-expect_error(core_features(x, detections = c(0, 2)), '`detections` must be NULL or numbers from 0 to below 1')
+expect_error(core_features(x, detections = c(0, -2)), '`detections` must be NULL or numbers of at least 0')
+expect_error(core_features(x, detections = c(0.5, 2)), '`detections` mixes fractions')
+expect_error(core_features(x, detection = 0.01, detections = c(0, 5)), 'must be of one kind')
+expect_error(core_features(x, detection = 5, detections = c(0, 0.5)), 'must be of one kind')
 expect_error(core_features(x, detections = numeric(0)), '`detections` must be')
-expect_error(core_features(x, prevalences = c(0, 2)), '`prevalences` must be NULL or numbers from 0 to 1')
+expect_error(core_features(x, prevalences = c(0.5, 2.5)), '`prevalences` must be NULL or numbers of at least 0')
 expect_error(core_features(x, prevalences = 'a'), '`prevalences` must be')
 xn <- x; xn[1] <- NA
 expect_error(core_features(xn), 'NA, NaN, or infinite')
@@ -428,15 +480,17 @@ xn[1] <- -1
 expect_error(core_features(xn), 'negative')
 expect_error(core_features(matrix(letters[1:4], 2)), 'numeric')
 expect_error(core_features(x, margin = 3), '`margin`')
-expect_error(core_abundance(x, detection = 2), '`detection`')
+expect_error(core_abundance(x, detection = -2), '`detection`')
+expect_error(core_abundance(x, prevalence = 2.5), '`prevalence`')
 # Detections given: sorted and with `detection` added.
 r <- core_features(x, detection = 0.02, prevalence = 0.3, detections = c(0.1, 0), prevalences = c(1, 0.2))
 expect_identical(A(r, 'detections'), c(0, 0.02, 0.1))
 expect_identical(A(r, 'prevalences'), c(0.2, 0.3, 1))
 # Equal tables with no values above 0.001 (or 1, for counts): the grid is 0
 # and `detection`.
-expect_identical(A(core_features(x > 0, norm = 'none'), 'detections'), 0)
-expect_identical(A(core_features(diag(2000)[1:3, ]), 'detections'), c(0, 10 ^ seq(-3, 0, length.out = 19)))
+expect_identical(A(core_features(x > 0, detection = 1), 'detections'), c(0, 1))
+# Shares of 1 are counts: the grid ends below 1.
+expect_identical(A(core_features(diag(2000)[1:3, ]), 'detections'), c(0, 10 ^ seq(-3, log10(mieco:::ac_below(1)), length.out = 19)))
 
 
 #--------------------------------------------------
@@ -444,16 +498,16 @@ expect_identical(A(core_features(diag(2000)[1:3, ]), 'detections'), c(0, 10 ^ se
 #--------------------------------------------------
 r   <- core_features(x, detection = 0.01)
 out <- capture.output(print(r))
-expect_true(grepl(sprintf('Core features: %d of 29 features in at least 50%% of samples above 1%%', sum(r$core)),
+expect_true(grepl(sprintf('Core features: %d of 29 features, >= 1%% of the sample in >= 50%% of samples (13 of 25)', sum(r$core)),
                   paste(out, collapse = '\n'), fixed = TRUE))
 out <- capture.output(print(core_features(x, 'site', meta, prevalence = 0.25, norm = 'none', detection = 2)))
-expect_true(any(grepl('Core features in at least 25% of samples above 2:', out, fixed = TRUE)))
+expect_true(any(grepl('Core features, >= 2 in >= 25% of samples:', out, fixed = TRUE)))
 expect_true(any(grepl('  nose: [0-9]+ of [0-9]+ \\(1 sample\\)', out)))
 expect_true(any(grepl('  gut: [0-9]+ of [0-9]+ \\(10 samples\\)', out)))
 attr(r, '.mieco')$title <- 'My core'
 expect_true(any(grepl('My core: ', capture.output(print(r)), fixed = TRUE)))
 # Without its attributes: the title alone.
-expect_identical(mieco:::core_features_label(r[1:3, ]), 'My core: 1 of 3 features in at least 50% of samples above 1%')
+expect_identical(mieco:::core_features_label(r[1:3, ]), 'My core: 1 of 3 features, >= 1% of the sample in >= 50% of samples (13 of 25)')
 r0 <- r
 attr(r0, 'prevalence') <- NULL
 expect_identical(mieco:::core_features_label(r0), 'My core')
@@ -462,8 +516,7 @@ expect_identical(mieco:::core_features_label(r0), 'Core features')
 expect_identical(mieco:::core_pct(0.125), '12.5%')
 expect_identical(mieco:::core_det(0, 'percent'), '0')
 expect_identical(mieco:::core_det(5, 'none'), '5')
-expect_identical(mieco:::core_det_labels(c(0, 0.0012, 3), 'none'), c('0', '0.0012', '3'))
-expect_identical(mieco:::core_det_labels(c(0, 0.0012), 'percent'), c('0', '0.12%'))
+expect_identical(mieco:::fr_det_label(c(0, 0.0012, 3, 2.5)), c('0', '0.12%', '3', '2.5'))
 
 
 #--------------------------------------------------
@@ -496,12 +549,15 @@ expect_true('Core features' %in% titles(rg, 'scatter'))
 expect_true(any(grepl('4 samples left out', titles(rg, 'scatter'))))
 expect_true(any(grepl('1 sample left out', titles(suppressWarnings(core_features(xz1)), 'scatter'))))
 expect_true(any(grepl('group oral', titles(rg, 'detection', group = 'oral'))))
-expect_true(any(grepl('core \\(bold\\): at least 50% above 1%', titles(r))))
+expect_true(any(grepl('core (bold): >= 1% of the sample in >= 50% of samples (13 of 25)', titles(r), fixed = TRUE)))
 expect_identical(sum(colnames(mieco::ex_counts) %in% titles(core_features(mieco::ex_counts), n_features = 2)), 2L)
 expect_true('x' %in% titles(r, main = 'x'))
-expect_true('Detection limit' %in% titles(rn))
-expect_true('Above 0' %in% titles(rg, 'curve'))
-expect_true(any(grepl('above 1%', titles(r, 'curve'))))
+expect_true('Detection limit (share of the sample)' %in% titles(rn))
+expect_true('Detection limit' %in% titles(rc))
+expect_true('Detected: > 0' %in% titles(rg, 'curve'))
+expect_true(any(grepl('>= 1%', titles(r, 'curve'), fixed = TRUE)))
+expect_true('Prevalence threshold (share of samples)' %in% titles(r, 'curve'))
+expect_true(length(titles(core_features(x, prevalences = c(0.5, 25)), 'curve')) > 0)
 expect_true(any(grepl('Core \\(dots\\)', titles(rg))))
 expect_true(length(titles(core_features(x, detections = 0.5), 'curve')) > 0)
 expect_true(length(titles(r, col = grDevices::gray.colors(10))) > 0)
@@ -530,8 +586,8 @@ heads <- function (x, ...) {
 # No statistics: no subtitle; the samples, the core's definition and the
 # samples left out in the caption.
 h <- heads(rg, 'detection', group = 'oral')
-expect_true(any(grepl('^[0-9]+ samples; group oral; .*core [(]bold[)]: at least', h$caption)))
-expect_true(any(grepl('^Core [(]dots[)]: at least', heads(rg)$caption)))
+expect_true(any(grepl('^[0-9]+ samples; group oral; .*core [(]bold[)]: > 0 in >= 50% of samples', h$caption)))
+expect_true(any(grepl('^Core [(]dots[)]: > 0 in >= 50% of samples', heads(rg)$caption)))
 expect_true(any(grepl('4 samples left out', heads(rg, 'scatter')$caption)))
 expect_true(any(grepl('4 samples left out', heads(rg, 'curve')$caption)))
 expect_true('Mine' %in% heads(rg, caption = 'Mine')$caption)

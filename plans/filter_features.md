@@ -122,8 +122,8 @@ least n samples" (inclusive) for samples; totals are written both ways
 - **`filter_features()`.** QIIME 2's `filter-features` does the same job,
   phyloseq's is `filter_taxa()`, and mieco's other functions on the feature
   axis are `core_features()`, `shared_features()`,
-  `log_ratio_features()`. Not `prevalence_filter()` (it filters on totals
-  and peaks too) nor `keep_features()` (reads as a selector by name). Not
+  `log_ratio_features()`. Not `prevalence_filter()` (it filters by
+  abundance too: `detection` alone) nor `keep_features()` (reads as a selector by name). Not
   a name R exports (checked over base, stats, utils and the other base
   packages; `stats::filter()` is a different name).
 - **Features only, not samples.** Filtering samples by depth (ANCOM-BC's
@@ -352,17 +352,32 @@ Each keeps its live checks and results:
   object in place (phyloseq, SummarizedExperiment).
 
 
+## `core_features()`: one rule (decided 2026-12-16)
+
+The first version of this plan left an open question: `core_features()`
+read the same names by another rule (a strict `detection` in the units of
+its `norm`; `prevalence` always a fraction, so `prevalence = 1` was every
+sample there and one sample here, and `prevalence = 0` at least one sample
+there and no condition here). The owner decided: "give detection and
+prevalence the same meaning and defaults in both core_features and
+filter_features. Use filter_features as the reference behavior", then
+"have core_features() keep 0.5 as its own default". So `core_features()`
+and `core_abundance()` now read both by this rule, through the same code
+(`R/feature_rule.r`), and differ only in `prevalence`'s default (0.5: a
+core needs a majority; 1 here: a filter keeps anything observed). See
+[core_features.md](core_features.md), "Decision (2026-12-16)". The
+features `filter_features()` keeps are those `core_features()` calls core
+with the same arguments (tested on every microbiome pair of its
+fixtures), unless a sample's values are all 0: `core_features()` leaves
+such samples out of `n`, `filter_features()` keeps them.
+
+
 ## Open questions for the owner
 
-- **`core_features()` reads the same names by another rule.** Its
-  `detection` is strict (`> detection`; `0` is non-zero, as here) and in
-  the units of its `norm` argument (default `'percent'`: any value below 1
-  is a relative abundance, and with `norm = 'none'` a value below 1 is in
-  the table's units); its `prevalence` is always a fraction from 0 to 1
-  (default 0.5), inclusive (`ceiling(p n)` with the same rounding, at
-  least one sample). So `detection = 0.01` is "more than 1%" there and
-  "at least 1%" here; `prevalence = 1` is "every sample" there and "one
-  sample" here; `prevalence = 0` is "at least one sample" there and "no
-  condition" here. They agree on `detection = 0` and on fractional
-  `prevalence`. `core_abundance()` and `shared_features()` follow
-  `core_features()`. Should they move to this rule?
+- `shared_features()` (item 67) still reads `detection` and `prevalence`
+  by `core_features()`' old rule (strict detection in `norm`'s units,
+  fractional prevalence, default `prevalence = 0` meaning any sample).
+  Move it to this rule too (its default would become 1)?
+- 100% of the samples is not a fraction any more: `prevalence = n` per
+  call, and with `groups` in `core_features()` "every sample of each
+  group" needs groups of one size (or one call per group).

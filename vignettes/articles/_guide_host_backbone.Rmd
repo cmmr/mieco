@@ -340,7 +340,9 @@ in rows, mieco's default `margin = 1L`), so no call needs `margin`.
     130 time points; the core shrinks from about 10% of OTUs at 120 of
     130 samples to about 5% at all 130, and core size ranks mouth > gut >
     right palm ~ left palm > across sites).
-    - mieco: `core_features(counts, groups = 'body_site', data = meta, prevalence = 1)`;
+    - mieco: `core_features(counts[s, ], prevalence = sum(s))` for each body
+      site's samples `s` (every sample: a number of samples, since
+      `prevalence = 1` is one sample);
       `plot_curve(res)` / `plot_detection(res)` for core size against
       prevalence (the analogue of Fig. 2's x-axis);
       `shared_features(counts, 'body_site', meta)`, `plot_upset(res)`.

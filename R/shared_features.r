@@ -3,8 +3,9 @@
 #
 # shared_features(): the features each group of samples has, and how many
 # are in each exclusive combination of groups, drawn as a Venn diagram or an
-# UpSet plot. A feature is in a group by core_features()'s rule applied to
-# the group's samples (src/feature_prevalence.c does the one pass over the
+# UpSet plot. A feature is in a group by the rule core_features() had until
+# 2026-12-16 (a strict `detection` in the units of `norm`, a fractional
+# `prevalence`), applied to the group's samples (src/feature_prevalence.c does the one pass over the
 # table). The counting is mieco's own (see plans/shared_features.md). The
 # UpSet plot follows the layout and defaults of UpSetR (MIT; Conway, Lex &
 # Gehlenborg 2017), ComplexUpset (MIT) and UpSetPlot (BSD-3): bars of the
@@ -22,8 +23,7 @@
 #' many are shared by each combination of groups: the counts that a Venn
 #' diagram or an UpSet plot of shared features shows. A feature is **in** a
 #' group when its value is above `detection` in at least a fraction
-#' `prevalence` of the group's samples (and in at least one), the rule of
-#' [core_features()]. The result has one row for each combination of groups
+#' `prevalence` of the group's samples (and in at least one). The result has one row for each combination of groups
 #' that some features are in exactly, which its
 #' [plot()][shared_features_plots] draws.
 #'
@@ -36,6 +36,19 @@
 #'        the name of one of its columns. At least 2 groups are needed.
 #'        Groups are in the order of a factor's levels, else sorted. Samples
 #'        whose group is `NA` are left out.
+#'
+#' @param detection  A sample has a feature when the feature's value is
+#'        **above** `detection` (strictly). With `norm = "percent"`, a
+#'        relative abundance from 0 to below 1 (`0.001` is 0.1%); with
+#'        `norm = "none"`, in the table's own units. Default: `0`, any
+#'        non-zero value. (Not [filter_features()]' and [core_features()]'
+#'        rule, where a `detection` is inclusive and a fraction or a count
+#'        by its value.)
+#'
+#' @param norm  The units of `detection` and of the abundances reported:
+#'        `"percent"` (the default) divides each sample by its total, so
+#'        values are relative abundances (from 0 to 1); `"none"` keeps the
+#'        table's values. No other normalization is accepted.
 #'
 #' @param prevalence  A feature is in a group when it is above `detection` in
 #'        **at least** this fraction of the group's samples, and in at least
@@ -96,13 +109,14 @@
 #' sampled more. Compare groups with equal numbers of samples, rarefied to
 #' the same depth ([rarefy()]), or ask for a feature in a share of the
 #' group's samples: `prevalence = 0.5` makes each group's set its core, as
-#' [core_features()] with `groups` finds it. A `detection` above 0 (with
+#' [core_features()] with `groups` finds it at `detection = 0`. A `detection` above 0 (with
 #' `norm = "percent"`, a relative abundance such as `0.001`, 0.1%) ignores
 #' features too rare to be detected in every sample.
 #'
 #' Detection is strict and prevalence inclusive: a feature is in a group of
 #' \eqn{n} samples when it is above `detection` in at least \eqn{\lceil p \,
-#' n \rceil}{ceiling(p n)} of them (at least 1), as in [core_features()].
+#' n \rceil}{ceiling(p n)} of them (at least 1), as [core_features()] counts
+#' a fraction of the samples.
 #'
 #' **Exclusive intersections.** Each row counts the features in exactly its
 #' groups: a feature in groups A, B and C is counted in the row `A & B & C`
@@ -171,7 +185,7 @@ shared_features <- function (
   if (missing(groups) || is.null(groups))
     stop_input('`groups` is required: the group of each sample.', arg = 'groups')
 
-  info <- core_input(grids = FALSE)
+  info <- core_input(grids = FALSE, legacy = TRUE)
   shared_compute(info)
 }
 

@@ -12,6 +12,69 @@
 | ShadeLab `PAPER_Shade_CurrOpinMicro` (abundance-occupancy core, Shade & Stopnisek 2019) | **MIT** (`LICENSE`: "Copyright (c) 2019 ShadeLab"; GitHub reports MIT) | not now: see "Later" |
 | Existing mieco code: `da_table_init()` / `da_table_column()` in `src/da_tests.c`; `C_neutral_stats()` in `src/neutral_model.c`; `plot.mieco_dist()`'s image and `dist_plot_key()` | MIT (mieco) | **reuse** |
 
+## Decision (2026-12-16): `filter_features()`' rule for `detection` and `prevalence`
+
+The owner, after simplifying `filter_features()` (see
+[filter_features.md](filter_features.md), "Decision"), decided
+(verbatim): "give detection and prevalence the same meaning and defaults
+in both core_features and filter_features. Use filter_features as the
+reference behavior." and then: "have core_features() keep 0.5 as its own
+default". **This supersedes the rule described under "Design" below**
+(strict `detection` in the units of `norm`; `prevalence` a fraction from 0
+to 1). Now, for `core_features()` and `core_abundance()`:
+
+- `detection`: `0` (default) is non-zero (`> 0`); a fraction (above 0,
+  below 1) is a share of the sample's total, inclusive (`>=`); 1 or more
+  is in the table's units, inclusive. Exactly 1 is one read.
+- `prevalence`: `0` makes every feature core; a fraction is a share of the
+  samples (of the group), `ceiling(p n)` rounded as before, at least one;
+  a whole number of 1 or more is a number of samples (of each group).
+  Exactly 1 is one sample, so the core of every sample is `prevalence =
+  n`. **Default `0.5`** (`filter_features()`' is 1): a core needs a
+  majority, a filter keeps anything observed.
+- One implementation: `R/feature_rule.r` (`fr_detection()`,
+  `fr_prevalence()`, `fr_need()`, `fr_cut()`, `fr_text()`), which
+  `filter_features()` and `core_input()` / `core_compute()` call. The
+  kernel stays strict; it is given the largest double below each threshold
+  (`ac_below()`), so ties are exact.
+- `norm` stays, as the units of the summaries only (`mean_abundance`,
+  `median_abundance`, `quantiles`); it no longer changes `detection`. When
+  the limits' units (shares for a fractional `detection`, the table's for
+  a count) differ from `norm`'s, the kernel runs twice.
+- Grids: `detections` must be of one kind (all fractions, or all 1 or more;
+  0 with either) and of `detection`'s kind, since the kernel reads the
+  table in one unit per pass; the default is 0 and 19 values log-spaced
+  from 0.001 to the largest relative abundance (capped below 1, which is a
+  count), or with a count `detection`, from 1 to the largest value.
+  `prevalences` may mix fractions and numbers of samples (each asks for
+  its own number); the default is q2's fractions without 1, `seq(0.5, 1,
+  length.out = 11)[-11]`, and `plot_curve()`'s x axis is the share of the
+  samples each value asks for.
+- `shared_features()` keeps the old rule (`core_input(legacy = TRUE)`)
+  until the owner decides (its `prevalence = 0` default means "any sample"
+  there and "no condition" under the new rule): an open question.
+- Fixtures regenerated (`data-raw/expected/core_features.r`): microbiome's
+  strict `core_members()` pairs are translated (`detection` the next double
+  above, `prevalence = floor(p n) + 1` samples), `include.lowest = TRUE`
+  pairs keep their numbers (1 becomes `n`), pairs on counts and at a
+  detection equal to a value in the table check ties; `prevalence()`
+  over the grid is run with `include.lowest = TRUE` but at 0; q2's
+  fraction 1 is `prevalence = n`. The tests also check that
+  `filter_features(value = 'names')` keeps exactly the core of each pair.
+
+What changes for a caller: `detection = d` with `norm = 'percent'` (the
+old default) meant `> d` as a relative abundance and now means `>= d`
+(the same except at exact ties); with `norm = 'none'`, a `detection` below
+1 meant that many table units and now means a share (give the table in
+other units, or a count of 1 or more), and `detection = d >= 1` meant `>
+d` and now `>= d` (`d + 1` for the old rule on whole counts);
+`prevalence = 1` meant every sample and now means one sample (give the
+number of samples); `prevalence = 0` meant at least one sample and now
+makes every feature core (give 1); `prevalences` containing 1 likewise.
+The defaults (`detection = 0`, `prevalence = 0.5`) give the same core as
+before: prevalence was already inclusive (5 of 10 samples is core under
+both rules) and `detection = 0` is non-zero in both.
+
 Read [README.md](README.md) first. The C kernel below is shared with
 [shared_features.md](shared_features.md) and
 [abundance_heatmap.md](abundance_heatmap.md): **whichever of the three

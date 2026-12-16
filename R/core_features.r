@@ -90,9 +90,12 @@
 #' Core Features (the Core Microbiome)
 #'
 #' The **core microbiome**: the features (taxa, ASVs, genes) found in most
-#' samples. A sample **has** a feature when its relative abundance is above
-#' `detection`, and a feature is **core** when it is in at least a fraction
-#' `prevalence` of the samples. `core_features()` reports every feature's
+#' samples. A sample **has** a feature when the feature reaches
+#' `detection` there, and a feature is **core** when it is in at least
+#' `prevalence` of the samples: by default, non-zero in at least half of
+#' them. `detection` and `prevalence` mean what they mean in
+#' [filter_features()], fractions or counts (see **The rule**); only
+#' `prevalence`'s default differs. `core_features()` reports every feature's
 #' prevalence and abundance with the core at one (`detection`,
 #' `prevalence`) pair, and keeps how the core changes over a grid of both,
 #' which its [plot()][core_features_plots] draws. `core_abundance()`
@@ -119,33 +122,43 @@
 #'        Samples with a missing value (`NA`) in a variable the call uses are
 #'        left out, with a warning: see [mieco_missing].
 #'
-#' @param detection  A sample has a feature when the feature's value is
-#'        **above** `detection` (strictly). With `norm = "percent"`, a
-#'        relative abundance from 0 to below 1 (`0.001` is 0.1%); with
-#'        `norm = "none"`, in the table's own units. Default: `0`, any
-#'        non-zero value.
+#' @param detection  How abundant a feature must be in a sample for the
+#'        sample to have it, **at least** (`>=`): a fraction (above 0 and
+#'        below 1) is a share of the sample's total (`0.001` is 0.1%); 1 or
+#'        more is in the table's own units, such as reads (exactly `1` is
+#'        one read); `0` is any non-zero value (`> 0`). Default: `0`.
 #'
-#' @param prevalence  A feature is core when it is in **at least** this
-#'        fraction of the samples (of its group), and in at least one. A
-#'        number from 0 to 1. Default: `0.5`.
+#' @param prevalence  In how many samples (of its group) a feature must be
+#'        for it to be core, **at least** (`>=`): a fraction (above 0 and
+#'        below 1) is a share of the samples; a whole number of 1 or more is
+#'        a number of samples (exactly `1` is one sample, so every sample is
+#'        their number, not `1`); `0` makes every feature core. Default:
+#'        `0.5`, at least half of the samples ([filter_features()]'s default
+#'        is `1`: a filter keeps anything observed, a core needs a
+#'        majority).
 #'
-#' @param norm  The units of `detection` and of the abundances reported:
-#'        `"percent"` (the default) divides each sample by its total, so
-#'        values are relative abundances (from 0 to 1); `"none"` keeps the
-#'        table's values (counts, as q2-feature-table uses them). No other
-#'        normalization is accepted. Prevalence at `detection = 0` is the
-#'        same either way.
+#' @param norm  The units of the abundances reported (`mean_abundance`,
+#'        `median_abundance`, `quantiles`): `"percent"` (the default)
+#'        divides each sample by its total, so values are relative
+#'        abundances (from 0 to 1); `"none"` keeps the table's values
+#'        (counts, as q2-feature-table uses them). No other normalization is
+#'        accepted. It does not change what `detection` means.
 #'
 #' @param detections  The detection limits of the grid that the plots draw
-#'        (`n_present_grid` and `core_sizes`), in the units of `detection`.
-#'        Default: `NULL`, 0 and then 19 values log-spaced from 0.001 (or,
-#'        with `norm = "none"`, from 1) to the largest value in the table,
-#'        as microbiome's `plot_core()` draws them. `detection` is added if
-#'        missing.
+#'        (`n_present_grid` and `core_sizes`), each read as `detection` is:
+#'        all fractions, or all 1 or more (with 0 in either), and of the
+#'        kind of `detection`. Default: `NULL`, 0 and then 19 values
+#'        log-spaced from 0.001 to the largest relative abundance in the
+#'        table (below 1), as microbiome's `plot_core()` draws them; with a
+#'        `detection` of 1 or more, from 1 to the largest value.
+#'        `detection` is added if missing.
 #'
 #' @param prevalences  The prevalence thresholds of the grid of core sizes
-#'        (`core_sizes`). Default: `NULL`, q2-feature-table's 11 fractions,
-#'        `seq(0.5, 1, length.out = 11)`. `prevalence` is added if missing.
+#'        (`core_sizes`), each read as `prevalence` is: fractions, numbers of
+#'        samples, or both. Default: `NULL`, q2-feature-table's fractions
+#'        from 0.5 to 0.95 (`seq(0.5, 1, length.out = 11)` without 1, which
+#'        is one sample here; add the number of samples for every sample).
+#'        `prevalence` is added if missing.
 #'
 #' @return `core_features()`: a data frame, a mieco result (see [mieco]) of
 #'   kinds `c("core_features", "features")` (its plots:
@@ -157,8 +170,8 @@
 #'   \describe{
 #'     \item{`group`}{The group (a factor; only with `groups`).}
 #'     \item{`feature`}{The feature's name (its index if it has none).}
-#'     \item{`n_present`}{The number of samples with the feature above
-#'       `detection`.}
+#'     \item{`n_present`}{The number of samples that have the feature (at
+#'       or above `detection`; above 0 for `detection = 0`).}
 #'     \item{`prevalence`}{`n_present` over the number of samples (of the
 #'       group).}
 #'     \item{`mean_abundance`, `median_abundance`}{The mean and median of
@@ -203,11 +216,32 @@
 #'   core.
 #'
 #' @details
-#' **The rule.** Detection is strict and prevalence inclusive: with the
-#' defaults, a feature is core when it has a non-zero value in at least half
-#' of the samples. The number of samples needed is \eqn{\lceil p \, n
-#' \rceil}{ceiling(p n)} (at least 1), with \eqn{p \, n}{p n} rounded to
+#' **The rule** (the owner's decision of 2026-12-16: [filter_features()]'s,
+#' shared). Both thresholds are inclusive, and each is a fraction when it is
+#' above 0 and below 1 and a count when it is 1 or more:
+#'
+#' | `detection` | a sample has the feature when |
+#' | :---------- | :---------------------------- |
+#' | `0` (default) | its value is non-zero (`> 0`) |
+#' | above 0, below 1 | its share of the sample's total is at least `detection` |
+#' | 1 or more | its value (reads, or the table's units) is at least `detection` |
+#'
+#' | `prevalence` | a feature is core when it is in at least |
+#' | :----------- | :--------------------------------------- |
+#' | `0` | no sample: every feature is core |
+#' | above 0, below 1 (default `0.5`) | \eqn{\lceil p \, n \rceil}{ceiling(p n)} of the \eqn{n} samples, and one |
+#' | a whole number, 1 or more | that many samples |
+#'
+#' With the defaults, a feature is core when it is non-zero in at least half
+#' of the samples (5 of 10 is enough). \eqn{p \, n}{p n} is rounded to
 #' remove floating-point error, so \eqn{p = 0.85} of 60 samples needs 51.
+#' Exactly `1` is a count (one read, one sample): the core of every sample
+#' is `prevalence = n` for \eqn{n} samples. With `groups`, a fraction is a
+#' share of each group's samples and a number is a number of samples in
+#' each group (so "every sample of each group" needs groups of one size).
+#' Samples whose values are all 0 are left out, so \eqn{n} counts only the
+#' others (unlike [filter_features()], which keeps every sample). `norm`
+#' changes only the units of the abundances reported, not `detection`.
 #'
 #' **Thresholds.** Studies of the core use detection limits from 0.001% to
 #' 4.5% and prevalences from 50% to 100% (100% the most common); Neu et
@@ -224,12 +258,17 @@
 #' gives the same results for any `cpus`.
 #'
 #' @section Differences from microbiome and q2-feature-table:
-#' * microbiome's `core_members()` keeps features with prevalence **above**
-#'   `prevalence` (more than 50% of the samples by default); mieco's are
-#'   at least `prevalence`, as q2's. microbiome's `include.lowest = TRUE`
-#'   makes both its tests inclusive; mieco's detection stays strict, so
-#'   that `detection = 0` means present. Set `prevalence` a little higher to
-#'   get microbiome's strict rule.
+#' * microbiome's `core_members()` keeps features **above** `detection` in
+#'   **more than** a fraction `prevalence` of the samples (more than 50% by
+#'   default); mieco's are at least `detection` in at least `prevalence`,
+#'   as q2's. microbiome's `include.lowest = TRUE` makes both its tests
+#'   inclusive, as here (but for `detection = 0`, which here means
+#'   present). For counts, microbiome's strict `detection = d` is
+#'   `detection = d + 1` here, and its strict `prevalence = p` of \eqn{n}
+#'   samples `prevalence = floor(p * n) + 1` (a number of samples); where
+#'   no value equals `d` and \eqn{p \, n}{p n} is no whole number, the two
+#'   rules agree. microbiome's `detection` is always a relative abundance;
+#'   here `detection = 1` or more is a count.
 #' * microbiome's defaults are `detection = 1/100` in `core_members()` and
 #'   `0.1/100` in `core_abundance()`; mieco has one default, 0, as q2 and
 #'   mia.
@@ -243,11 +282,12 @@
 #'   asks) every line counts the features present in about one sample;
 #'   mieco's `core_sizes` use the fractions as given.
 #' * q2-feature-table counts non-zero values in the table it is given (here
-#'   `norm = "none"`, `detection = 0`), and needs `fraction * n` samples
+#'   `detection = 0`), and needs `fraction * n` samples
 #'   computed in floating point, so that at its fraction 0.85 of 60 samples
 #'   it asks for 52 (\eqn{0.85 \times 60}{0.85 * 60} is a little above 51
 #'   in binary); mieco asks for 51. The two agree at every other fraction
 #'   up to 59 samples.
+#'   Its largest fraction, 1 (every sample), is here the number of samples.
 #' * q2's summaries are of counts; `quantiles` are in the units of `norm`.
 #'
 #' @section Same names in other packages:
@@ -271,8 +311,17 @@
 #'     res
 #'     attr(res, 'core_abundance')
 #'
-#'     # Above 0.1% relative abundance in every sample.
-#'     core_features(ex_counts, detection = 0.001, prevalence = 1)
+#'     # At least 0.1% of the community in every sample (all four: a
+#'     # number of samples; prevalence = 1 would be one sample).
+#'     core_features(ex_counts, detection = 0.001, prevalence = 4)
+#'
+#'     # At least 100 reads in at least 2 samples.
+#'     core_features(ex_counts, detection = 100, prevalence = 2)
+#'
+#'     # The same features as filter_features() keeps.
+#'     res <- core_features(ex_counts, detection = 0.01, prevalence = 0.75)
+#'     res$feature[res$core]
+#'     filter_features(ex_counts, detection = 0.01, prevalence = 0.75, value = 'names')
 #'
 #'     # One core per group.
 #'     groups <- rep(c('A', 'B'), length.out = nrow(ex_counts))
@@ -307,14 +356,21 @@ core_abundance <- function (
 
 
 #------------------------------------------------------------------------------
-# Checks the arguments of core_features(), core_abundance() and
-# shared_features() (in the caller's environment), so that the three read
-# `counts`, `groups`, `data`, `detection`, `prevalence` and `norm` the same
-# way. Returns a list of what core_compute() needs. With `grids = FALSE`
-# (core_abundance(), shared_features()), `detections` and `prevalences` are
-# not read: the grids are `detection` and `prevalence` alone.
+# Checks the arguments of core_features(), core_abundance(),
+# shared_features() and abundance_classes() (in the caller's environment),
+# so that they read `counts`, `groups`, `data`, `detection`, `prevalence`
+# and `norm` the same way. Returns a list of what core_compute() needs. With
+# `grids = FALSE` (core_abundance(), shared_features()), `detections` and
+# `prevalences` are not read: the grids are `detection` and `prevalence`
+# alone.
+#
+# `legacy = FALSE` (core_features(), core_abundance()): `detection` and
+# `prevalence` by filter_features()' rule (R/feature_rule.r), and `norm`
+# only the units of the summaries. `legacy = TRUE` (shared_features()): the
+# rule of item 61, a strict `detection` in the units of `norm` and a
+# fractional `prevalence`.
 #------------------------------------------------------------------------------
-core_input <- function (env = parent.frame(), grids = TRUE) {
+core_input <- function (env = parent.frame(), grids = TRUE, legacy = FALSE) {
 
   validate_counts(env)
   validate_margin(env)
@@ -345,32 +401,53 @@ core_input <- function (env = parent.frame(), grids = TRUE) {
   norm <- c('percent', 'none')[[k]]
   pct  <- norm == 'percent'
 
-  det_ok <- function (d) is.numeric(d) && all(is.finite(d)) && all(d >= 0) && (!pct || all(d < 1))
-  det_msg <- if (pct) 'from 0 to below 1 (relative abundances, as norm = "percent")'
-             else 'of at least 0'
+  if (legacy) {
+    det_ok <- function (d) is.numeric(d) && all(is.finite(d)) && all(d >= 0) && (!pct || all(d < 1))
+    det_msg <- if (pct) 'from 0 to below 1 (relative abundances, as norm = "percent")'
+               else 'of at least 0'
 
-  detection <- env$detection
-  if (length(detection) != 1 || !det_ok(detection))
-    stop_input('`detection` must be a single number ', det_msg, '.', arg = 'detection')
-  detection <- as.double(detection)
+    detection <- env$detection
+    if (length(detection) != 1 || !det_ok(detection))
+      stop_input('`detection` must be a single number ', det_msg, '.', arg = 'detection')
+    detection <- as.double(detection)
 
-  prevalence <- env$prevalence
-  if (!is.numeric(prevalence) || length(prevalence) != 1 || !is.finite(prevalence) ||
-      prevalence < 0 || prevalence > 1)
-    stop_input('`prevalence` must be a single number from 0 to 1.', arg = 'prevalence')
-  prevalence <- as.double(prevalence)
+    prevalence <- env$prevalence
+    if (!is.numeric(prevalence) || length(prevalence) != 1 || !is.finite(prevalence) ||
+        prevalence < 0 || prevalence > 1)
+      stop_input('`prevalence` must be a single number from 0 to 1.', arg = 'prevalence')
+    prevalence <- as.double(prevalence)
 
-  detections  <- if (grids) env$detections else detection
-  if (!is.null(detections) && (length(detections) == 0 || !det_ok(detections)))
-    stop_input('`detections` must be NULL or numbers ', det_msg, '.', arg = 'detections')
+    detections <- detection
+    prevalences <- prevalence
+    det_norm    <- norm
+  }
+  else {
+    # filter_features()' rule: a fraction or a count each.
+    detection  <- fr_detection(env$detection)
+    prevalence <- fr_prevalence(env$prevalence)
 
-  prevalences <- if (grids) env$prevalences else prevalence
-  if (!is.null(prevalences) &&
-      (!is.numeric(prevalences) || length(prevalences) == 0 ||
-       !all(is.finite(prevalences)) || any(prevalences < 0 | prevalences > 1)))
-    stop_input('`prevalences` must be NULL or numbers from 0 to 1.', arg = 'prevalences')
-  if (is.null(prevalences)) prevalences <- seq(0.5, 1, length.out = 11L)
-  prevalences <- sort(unique(c(as.double(prevalences), prevalence)))
+    detections <- if (grids) env$detections else detection
+    if (!is.null(detections)) {
+      detections <- fr_detection(detections, 'detections', grid = TRUE)
+      if (fr_mixed(c(detections, detection)))
+        stop_input(
+          '`detection` and `detections` must be of one kind: fractions below 1 ',
+          '(shares of each sample\'s total) or values of 1 or more (in the ',
+          'table\'s units); 0 goes with either.', arg = 'detections' )
+    }
+
+    prevalences <- if (grids) env$prevalences else prevalence
+    if (!is.null(prevalences))
+      prevalences <- fr_prevalence(prevalences, 'prevalences', grid = TRUE)
+    else  # q2-feature-table's fractions but 1, which is now one sample
+      prevalences <- seq(0.5, 1, length.out = 11L)[-11L]
+    prevalences <- sort(unique(c(prevalences, prevalence)))
+
+    # The kernel's units for the limits: shares for fractions, else the
+    # table's own (for 0 alone, either: those of the summaries).
+    lim <- c(detection, detections)
+    det_norm <- if (any(fr_frac(lim))) 'percent' else if (any(lim >= 1)) 'none' else norm
+  }
 
   # Sizes and names.
   smp  <- count_samples(counts, margin)
@@ -430,20 +507,25 @@ core_input <- function (env = parent.frame(), grids = TRUE) {
   code[empty] <- -1L
 
   # The grid of detections: by default 0, then 19 values log-spaced from
-  # 0.001 (or 1) to the largest value in the samples used.
+  # 0.001 to the largest relative abundance (below 1, which is a count), or
+  # with a `detection` of 1 or more, from 1 to the largest value, in the
+  # samples used.
   if (is.null(detections)) {
+    shares <- if (legacy) pct else detection < 1
     tr  <- .Call(
-      C_normalize, counts, margin, if (pct) NORM_PERCENT else NORM_NONE,
+      C_normalize, counts, margin, if (shares) NORM_PERCENT else NORM_NONE,
       numeric(0), FALSE, env$cpus )
     s   <- if (margin == 1L) tr$i else tr$j
     top <- max(tr$x[code[s + 1L] >= 0L])
-    lo  <- if (pct) 0.001 else 1
+    lo  <- if (shares) 0.001 else 1
+    if (shares && !legacy) top <- min(top, ac_below(1))
     detections <- if (top > lo) c(0, 10 ^ seq(log10(lo), log10(top), length.out = 19L)) else 0
   }
   detections <- sort(unique(c(as.double(detections), detection)))
 
   list(
     counts = counts, margin = margin, cpus = env$cpus, norm = norm,
+    legacy = legacy, det_norm = det_norm,
     detection = detection, prevalence = prevalence,
     detections = detections, prevalences = prevalences,
     n = n, D = D, labels = smp$labels, features = features,
@@ -470,17 +552,28 @@ core_compute <- function (info, grids) {
   probs <- if (grids) c(0.02, 0.09, 0.25, 0.5, 0.75, 0.91, 0.98) else numeric(0)
   det_k <- if (grids) sort(unique(c(0, info$detections))) else sort(unique(c(0, info$detection)))
 
+  # The samples at or above each limit (above, for 0; strictly above, by
+  # the legacy rule), in the limits' units; the summaries in `norm`'s.
+  kn   <- function (nm) if (nm == 'percent') NORM_PERCENT else NORM_NONE
+  cut  <- if (info$legacy) det_k else fr_cut(det_k)
+  need <- if (info$legacy) core_needed else fr_need
+  same <- info$det_norm == info$norm
   st <- .Call(
-    C_feature_prevalence, info$counts, info$margin,
-    if (info$norm == 'percent') NORM_PERCENT else NORM_NONE,
-    as.integer(info$code), G, det_k, probs, info$cpus )
+    C_feature_prevalence, info$counts, info$margin, kn(info$det_norm),
+    as.integer(info$code), G, cut, if (same) probs else numeric(0), info$cpus )
+  if (grids && !same) {
+    sm <- .Call(
+      C_feature_prevalence, info$counts, info$margin, kn(info$norm),
+      as.integer(info$code), G, 0, probs, info$cpus )
+    st[c('sum', 'median', 'max', 'quantiles')] <- sm[c('sum', 'median', 'max', 'quantiles')]
+  }
 
   n_g    <- st$n_samples
   t_det  <- match(info$detection, det_k)
   t_zero <- match(0, det_k)
   nz     <- matrix(st$n_present[, , t_zero], G)   # non-zero values
-  np     <- matrix(st$n_present[, , t_det],  G)   # values above `detection`
-  core   <- np >= core_needed(info$prevalence, n_g)   # G x D (recycled by row)
+  np     <- matrix(st$n_present[, , t_det],  G)   # values detected
+  core   <- np >= need(info$prevalence, n_g)      # G x D (recycled by row)
 
   # Each sample's core abundance: its own group's core features' share of
   # its total.
@@ -539,12 +632,12 @@ core_compute <- function (info, grids) {
 
   # Core sizes over the grid of detections x prevalences, per group.
   sizes <- lapply(seq_len(G), function (k) {
-    need <- core_needed(info$prevalences, n_g[[k]])
+    nd <- need(info$prevalences, n_g[[k]])
     m <- vapply(
       match(info$detections, det_k),
-      function (t) vapply(need, function (q) sum(st$n_present[k, , t] >= q), integer(1)),
-      integer(length(need)) )
-    m <- matrix(as.integer(m), length(need))
+      function (t) vapply(nd, function (q) sum(st$n_present[k, , t] >= q), integer(1)),
+      integer(length(nd)) )
+    m <- matrix(as.integer(m), length(nd))
     t(m)
   })
 
@@ -577,7 +670,7 @@ core_compute <- function (info, grids) {
 
 #------------------------------------------------------------------------------
 # print(): the header's line for each group, e.g. "Core features: 23 of 412
-# features in at least 50% of samples above 0".
+# features, > 0 in >= 50% of samples (30 of 60)".
 #------------------------------------------------------------------------------
 core_features_label <- function (x) {
 
@@ -587,12 +680,11 @@ core_features_label <- function (x) {
   ns    <- attr(x, 'n_samples',  exact = TRUE)
   if (is.null(p) || is.null(d) || is.null(ns) || !'core' %in% names(x)) return (title)
 
-  what <- sprintf(
-    'in at least %s of samples above %s',
-    core_pct(p), core_det(d, attr(x, 'norm', exact = TRUE)) )
+  grouped <- 'group' %in% names(x)
+  what    <- fr_text(d, p, if (!grouped && length(ns) == 1L) ns[[1]])
 
-  if (!'group' %in% names(x))
-    return (sprintf('%s: %d of %d features %s', title, sum(x$core), nrow(x), what))
+  if (!grouped)
+    return (sprintf('%s: %d of %d features, %s', title, sum(x$core), nrow(x), what))
 
   lev   <- names(ns)
   lines <- vapply(lev, function (g) {
@@ -600,7 +692,7 @@ core_features_label <- function (x) {
     sprintf('  %s: %d of %d (%d sample%s)', g, sum(x$core[in_g]), sum(in_g), ns[[g]],
             if (ns[[g]] == 1) '' else 's')
   }, character(1))
-  c(sprintf('%s %s:', title, what), lines)
+  c(sprintf('%s, %s:', title, what), lines)
 }
 
 
@@ -634,7 +726,8 @@ core_det <- function (d, norm) {
 #'   features that are core in any group (up to `n_features`, by their
 #'   largest prevalence).
 #' * [plot_curve()]: the number of core features (the core size) against
-#'   the prevalence threshold (`prevalences`), one line for each of up to 5
+#'   the prevalence threshold (`prevalences`, as the share of the samples
+#'   each asks for), one line for each of up to 5
 #'   detection limits (always including `detection`); with `groups`, one
 #'   line per group at `detection` (q2-feature-table's figure).
 #' * [plot_scatter()]: each sample's core abundance, one strip of points
@@ -718,16 +811,6 @@ plot_mieco_core_features <- function (
 
 
 
-# Labels for detection limits on an axis: percentages, or the table's units.
-core_det_labels <- function (d, norm) {
-  vapply(d, function (v) {
-    if (v == 0) '0'
-    else if (identical(norm, 'percent')) paste0(trimws(formatC(100 * v, digits = 2L, format = 'g')), '%')
-    else trimws(formatC(v, digits = 3L, format = 'g'))
-  }, character(1))
-}
-
-
 # A caption's note of the samples left out (no group, or all zeros).
 core_left_out <- function (x) {
   m <- attr(x, 'n_left_out', exact = TRUE)
@@ -791,7 +874,6 @@ core_plot_detection <- function (x, k, lev, n_features, args) {
     stop_input('`x` has no features to plot', if (!is.null(lev)) paste0(' in group ', name_list(lev[[k]])), '.', arg = 'x')
   ng   <- attr(x, 'n_samples', exact = TRUE)[[k]]
   det  <- attr(x, 'detections', exact = TRUE)
-  norm <- attr(x, 'norm', exact = TRUE)
   P    <- attr(x, 'n_present_grid', exact = TRUE)[rows, , drop = FALSE] / ng
 
   o    <- core_detection_rows(P, n_features)
@@ -803,14 +885,13 @@ core_plot_detection <- function (x, k, lev, n_features, args) {
     sprintf('%d sample%s', ng, if (ng == 1) '' else 's'),
     if (!is.null(lev)) paste('group', lev[[k]]),
     core_left_out(x),
-    sprintf('core (bold): at least %s above %s',
-      core_pct(attr(x, 'prevalence', exact = TRUE)), core_det(attr(x, 'detection', exact = TRUE), norm)) ),
+    paste('core (bold):', fr_text(attr(x, 'detection', exact = TRUE), attr(x, 'prevalence', exact = TRUE), ng)) ),
     collapse = '; ' )
 
   core_heatmap(
-    z, feat, core, core_det_labels(det, norm),
+    z, feat, core, fr_det_label(det),
     main = plot_title(x, 'Core features'), caption = plot_capitalise(cap),
-    xlab = if (identical(norm, 'percent')) 'Detection limit (relative abundance)' else 'Detection limit',
+    xlab = if (any(fr_frac(det))) 'Detection limit (share of the sample)' else 'Detection limit',
     args = args )
 
   # Outline the column of `detection`.
@@ -841,10 +922,8 @@ core_plot_groups <- function (x, lev, n_features, args) {
   P <- P[o, , drop = FALSE]
   C <- C[o, , drop = FALSE]
 
-  norm <- attr(x, 'norm', exact = TRUE)
   cap  <- paste(c(
-    sprintf('core (dots): at least %s of samples above %s',
-      core_pct(attr(x, 'prevalence', exact = TRUE)), core_det(attr(x, 'detection', exact = TRUE), norm)),
+    paste('core (dots):', fr_text(attr(x, 'detection', exact = TRUE), attr(x, 'prevalence', exact = TRUE))),
     core_left_out(x) ),
     collapse = '; ' )
 
@@ -864,8 +943,12 @@ core_plot_size <- function (x, lev, args) {
   det   <- attr(x, 'detections', exact = TRUE)
   prev  <- attr(x, 'prevalences', exact = TRUE)
   sizes <- attr(x, 'core_sizes', exact = TRUE)
-  norm  <- attr(x, 'norm', exact = TRUE)
+  ns    <- attr(x, 'n_samples', exact = TRUE)
   t0    <- match(attr(x, 'detection', exact = TRUE), det)
+
+  # Each prevalence as the share of the samples it asks for (a fraction or
+  # a number of samples: fr_need()), by group.
+  share <- function (n) if (n > 0) fr_need(prev, n) / n else rep(NA_real_, length(prev))
 
   if (is.null(lev)) {
     # Up to 5 detection limits spread over the grid, with `detection`.
@@ -873,26 +956,33 @@ core_plot_size <- function (x, lev, args) {
     if (!t0 %in% ts) ts[[which.min(abs(ts - t0))]] <- t0
     ts  <- sort(unique(ts))
     Y   <- t(sizes[ts, , drop = FALSE])
-    lab <- paste('above', core_det_labels(det[ts], norm))
+    X   <- matrix(share(ns[[1]]), length(prev), ncol(Y))
+    lab <- ifelse(det[ts] == 0, '> 0', paste('>=', fr_det_label(det[ts])))
     ttl <- 'Detection limit'
   }
   else {
     Y   <- vapply(sizes, function (m) as.double(m[t0, ]), double(length(prev)))
     Y   <- matrix(Y, length(prev))
+    X   <- vapply(ns, share, double(length(prev)))
+    X   <- matrix(X, length(prev))
     lab <- lev
-    ttl <- paste('Above', core_det(det[[t0]], norm))
+    ttl <- paste('Detected:', fr_det_text(det[[t0]]))
   }
   cols <- plot_palette(ncol(Y))
+  xr   <- range(X, na.rm = TRUE)
+  if (!all(is.finite(xr))) xr <- c(0, 1)
 
   plot_do(
-    graphics::plot.default, c(list(range(prev), c(0, max(Y, 1))), args),
+    graphics::plot.default, c(list(xr, c(0, max(Y, 1))), args),
     list(
       type = 'n', las = 1, main = plot_title(x, 'Core features'),
       caption = core_left_out(x),
-      xlab = 'Prevalence threshold (fraction of samples)', ylab = 'Number of core features' ),
+      xlab = 'Prevalence threshold (share of samples)', ylab = 'Number of core features' ),
     legend = plot_legend_spec('right', lab, col = cols, pch = 16, lty = 1, title = ttl) )
-  for (i in seq_len(ncol(Y)))
-    graphics::lines(prev, Y[, i], type = 'o', pch = 16, col = cols[[i]], lwd = 1.5)
+  for (i in seq_len(ncol(Y))) {
+    o <- order(X[, i], method = 'radix')
+    graphics::lines(X[o, i], Y[o, i], type = 'o', pch = 16, col = cols[[i]], lwd = 1.5)
+  }
 }
 
 

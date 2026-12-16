@@ -24,7 +24,8 @@ features \eqn{\times}{x} groups, coloured by prevalence at
 features that are core in any group (up to \code{n_features}, by their
 largest prevalence).
 \item \code{\link[=plot_curve]{plot_curve()}}: the number of core features (the core size) against
-the prevalence threshold (\code{prevalences}), one line for each of up to 5
+the prevalence threshold (\code{prevalences}, as the share of the samples
+each asks for), one line for each of up to 5
 detection limits (always including \code{detection}); with \code{groups}, one
 line per group at \code{detection} (q2-feature-table's figure).
 \item \code{\link[=plot_scatter]{plot_scatter()}}: each sample's core abundance, one strip of points

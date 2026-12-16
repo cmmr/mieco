@@ -39,7 +39,9 @@ left out, with a warning: see \link{mieco_missing}.}
 \strong{above} \code{detection} (strictly). With \code{norm = "percent"}, a
 relative abundance from 0 to below 1 (\code{0.001} is 0.1\%); with
 \code{norm = "none"}, in the table's own units. Default: \code{0}, any
-non-zero value.}
+non-zero value. (Not \code{\link[=filter_features]{filter_features()}}' and \code{\link[=core_features]{core_features()}}'
+rule, where a \code{detection} is inclusive and a fraction or a count
+by its value.)}
 
 \item{prevalence}{A feature is in a group when it is above \code{detection} in
 \strong{at least} this fraction of the group's samples, and in at least
@@ -49,9 +51,7 @@ samples (see \strong{Details}).}
 \item{norm}{The units of \code{detection} and of the abundances reported:
 \code{"percent"} (the default) divides each sample by its total, so
 values are relative abundances (from 0 to 1); \code{"none"} keeps the
-table's values (counts, as q2-feature-table uses them). No other
-normalization is accepted. Prevalence at \code{detection = 0} is the
-same either way.}
+table's values. No other normalization is accepted.}
 
 \item{margin}{The margin containing samples. \code{1} if samples are rows,
 \code{2} if samples are columns. Ignored when \code{counts} is a special object
@@ -111,8 +111,7 @@ Which features (taxa, ASVs, genes) each group of samples has, and how
 many are shared by each combination of groups: the counts that a Venn
 diagram or an UpSet plot of shared features shows. A feature is \strong{in} a
 group when its value is above \code{detection} in at least a fraction
-\code{prevalence} of the group's samples (and in at least one), the rule of
-\code{\link[=core_features]{core_features()}}. The result has one row for each combination of groups
+\code{prevalence} of the group's samples (and in at least one). The result has one row for each combination of groups
 that some features are in exactly, which its
 \link[=shared_features_plots]{plot()} draws.
 }
@@ -126,13 +125,14 @@ depth, so groups of unequal size or depth give misleading diagrams (Shade
 sampled more. Compare groups with equal numbers of samples, rarefied to
 the same depth (\code{\link[=rarefy]{rarefy()}}), or ask for a feature in a share of the
 group's samples: \code{prevalence = 0.5} makes each group's set its core, as
-\code{\link[=core_features]{core_features()}} with \code{groups} finds it. A \code{detection} above 0 (with
+\code{\link[=core_features]{core_features()}} with \code{groups} finds it at \code{detection = 0}. A \code{detection} above 0 (with
 \code{norm = "percent"}, a relative abundance such as \code{0.001}, 0.1\%) ignores
 features too rare to be detected in every sample.
 
 Detection is strict and prevalence inclusive: a feature is in a group of
 \eqn{n} samples when it is above \code{detection} in at least \eqn{\lceil p \,
-n \rceil}{ceiling(p n)} of them (at least 1), as in \code{\link[=core_features]{core_features()}}.
+n \rceil}{ceiling(p n)} of them (at least 1), as \code{\link[=core_features]{core_features()}} counts
+a fraction of the samples.
 
 \strong{Exclusive intersections.} Each row counts the features in exactly its
 groups: a feature in groups A, B and C is counted in the row \code{A & B & C}
