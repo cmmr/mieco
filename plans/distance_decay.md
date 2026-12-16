@@ -65,7 +65,8 @@ distance_decay(dm, space, groups = NULL, data = NULL, model = 'linear',
 - `dm`: a `dist` of community dissimilarities (any mieco metric).
 - `space`: as `dbmem()` takes it (coordinates, or a `dist` of geographic
   or temporal distances); great-circle distances for longitude/latitude
-  are not computed here (document: pass a `dist`).
+  are not computed here (document: pass a `dist` from `geo_dist()`,
+  item 131, [geo_dist.md](geo_dist.md)).
 - `similarity = TRUE`: the response is \eqn{1 - d} (Nekola & White's
   similarity); `FALSE` keeps \eqn{d}.
 - `model`: `'linear'` (\eqn{S = a + b x}; the common microbial choice,
