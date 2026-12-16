@@ -145,8 +145,7 @@ print_mieco_vif <- function (x, digits = max(3L, getOption('digits') - 3L), ...)
   high  <- which(!is.na(v) & v > 10)
   notes <- c(
     if (length(high)) paste0(
-      'Above 10 (collinear): ', paste(nm[high], collapse = ', '),
-      '. Drop the largest and refit.' ),
+      'Above 10: ', paste(nm[high], collapse = ', '), '.' ),
     if (anyNA(v)) paste0(
       'NA (aliased: linear combinations of the columns before them, dropped ',
       'from the model): ', paste(nm[is.na(v)], collapse = ', '), '.' ) )

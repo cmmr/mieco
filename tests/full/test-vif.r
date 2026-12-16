@@ -130,7 +130,7 @@
   expect_identical(r, v)
 
   out <- capture.output(print(vif(fit_case(case('dune rda, all variables (one aliased)')))))
-  expect_true(any(grepl('# Above 10 (collinear): ManagementNM, ManagementSF, Manure.L,', out, fixed = TRUE)))
+  expect_true(any(grepl('# Above 10: ManagementNM, ManagementSF, Manure.L,', out, fixed = TRUE)))
   expect_true(any(grepl("Manure^4.", out, fixed = TRUE)))
   expect_true(any(grepl('# NA (aliased', out, fixed = TRUE)))
 
@@ -145,7 +145,8 @@
 
   # Unnamed values are named by position.
   out <- capture.output(print(mieco:::new_mieco(c(20, 1), 'vif')))
-  expect_true(any(grepl('Above 10 (collinear): 1.', out, fixed = TRUE)))
+  expect_true(any(grepl('Above 10: 1.', out, fixed = TRUE)))
+  expect_false(any(grepl('refit', out, fixed = TRUE)))
 
   # Fewer than two samples: NA (cord_vif()).
   expect_identical(
