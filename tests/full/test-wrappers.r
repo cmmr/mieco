@@ -189,7 +189,9 @@
     expect_true(is_mieco(res, 'da'), info = id)
     expect_identical(attr(res, '.mieco')$fn, id, info = id)
     expect_identical(attr(res, 'method'), id)
-    if (!is.null(attr(res, 'groups'))) expect_identical(attr(res, 'groups'), 'my site')
+    # The term of interest is the attribute `term` (2026-12-16), never `groups`.
+    expect_identical(attr(res, 'term'), 'my site', info = id)
+    expect_null(attr(res, 'groups'), info = id)
   }
 
   expect_error(da_test(x, 'da_wilcoxon', 'my site', meta, given = 'age', pseudocount = 1), 'no `given`')

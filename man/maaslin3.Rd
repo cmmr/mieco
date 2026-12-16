@@ -162,7 +162,7 @@ significant associations.
 }
 
 Values that can't be estimated are \code{NaN}. Attributes: \code{method}
-(\code{'maaslin3'}), \code{formula}, \code{groups} (the term of interest, or \code{NULL}),
+(\code{'maaslin3'}), \code{formula}, \code{term} (the term of interest, or \code{NULL}),
 \code{design} (the model matrix, standardized), \code{random} (with a random
 intercept: its grouping variable), \code{norm}, \code{transform}, \code{alpha},
 \code{p_adjust}, \code{log_base} (of the abundance coefficients: \code{2} with

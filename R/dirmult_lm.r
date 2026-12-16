@@ -116,7 +116,8 @@
 #'   * `p_adjusted`: the same from the draws' adjusted p-values.
 #'   * `reject`: `TRUE` when `p_adjusted <= alpha`.
 #'
-#'   Attributes: `method` (`"dirmult_lm"`), `formula`, `groups`, `design`
+#'   Attributes: `method` (`"dirmult_lm"`), `formula`, `term` (the term of
+#'   interest, or `NULL`), `design`
 #'   (the model matrix), `random` (the random intercept's variable, if
 #'   any), `scale_model` (`"clr"`, `"tss"` or `"load"`), `scale_sd` (`NA`
 #'   with `load`), `load_sd` (per sample, with `load`), `se_type`,
@@ -516,7 +517,7 @@ dirmult_lm_fit <- function (
 
   attr(out, 'method')      <- 'dirmult_lm'
   attr(out, 'formula')     <- if (mixed) formula_with_random(des$formula, rnd$random) else des$formula
-  attr(out, 'groups')      <- des$groups
+  attr(out, 'term')        <- des$groups
   attr(out, 'design')      <- X
   if (mixed) attr(out, 'random') <- rnd$random
   attr(out, 'scale_model') <- scale_model
@@ -566,7 +567,7 @@ dirmult_lm_fit <- function (
 #'
 #' * `covariate`: Which covariate's estimates to plot, as named in the
 #'   result's `covariate` column (such as `"statusmoderate"` or `"age"`).
-#'   Defaults to the first column of the term of interest (`groups`), or
+#'   Defaults to the first column of the term of interest (the `term` attribute), or
 #'   else to the first covariate that isn't the intercept.
 #' * `labels`: How many of the differentially abundant features to name (in
 #'   the volcano, effect and MA plots), those with the smallest adjusted

@@ -186,7 +186,8 @@ as in scikit-bio and ANCOMBC.
 Attributes:
 \itemize{
 \item \code{method}: \code{'ancombc'} or \code{'ancombc2'}.
-\item \code{formula}, \code{groups}, \code{alpha}, \code{p_adjust}, \code{max_iters}, \code{tol},
+\item \code{formula}, \code{term} (the term of interest, or \code{NULL}), \code{alpha},
+\code{p_adjust}, \code{max_iters}, \code{tol},
 \code{pseudocount} (the value used), and for \code{ancombc2()} \code{var_quantile}.
 \item \code{log_base}: \code{exp(1)}, the base of the logs in \code{log_fc} (natural
 logs).

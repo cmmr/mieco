@@ -39,7 +39,7 @@
 #' * `covariate`: For [da_lm()]: which covariate's coefficients to plot,
 #'   as named in the result's `covariate` column (such as
 #'   `"statusmoderate"` or `"age"`). Defaults to the first column of the
-#'   term of interest (`groups`), or else to the first covariate that isn't
+#'   term of interest (the `term` attribute), or else to the first covariate that isn't
 #'   the intercept. For its F-tests (`by` other than `"onedf"`), the term,
 #'   as named in the `term` column; defaults to the term of interest, or
 #'   else to the first term. For a data frame from [da_table()] with more
@@ -283,7 +283,7 @@ da_plot_ftests <- function (x, covariate, type, labels, args) {
   }
   else {
     if (is.null(covariate)) {
-      g <- attr(x, 'groups', exact = TRUE)
+      g <- attr(x, 'term', exact = TRUE)
       covariate <- if (is.character(g) && length(g) == 1L && g %in% terms) g else terms[[1]]
     }
     if (!is.character(covariate) || length(covariate) != 1L || !covariate %in% terms)

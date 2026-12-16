@@ -324,7 +324,9 @@ samples were pooled) and \code{n} (the number of samples on each side; with
 \code{subjects}, of pairs), \code{paired} (\code{TRUE} with \code{subjects}) and
 \code{strata_method} (with \code{strata}); \code{da_wilcoxon()}: \code{gfc_probs};
 \code{da_ttest()} and \code{da_lm()}: \code{conf_level}; \code{da_ttest()}: \code{var_equal};
-\code{da_lm()}: \code{formula}, \code{groups} (the term of interest, or \code{NULL}),
+\code{da_lm()}: \code{formula}, \code{term} (the term of interest: the \code{term}
+argument, or the variable of \code{groups}; \code{NULL} with \code{formula} and no
+\code{term}),
 \code{by}, \code{statistic} (when not \code{'f'}, nor \code{by = 'random'}), \code{mu} and
 \code{alternative} (when not \code{0} and \code{'two.sided'}), \code{trend}, \code{means} and
 \code{pairwise} (above), \code{design} (the model matrix), and per feature (named by feature):

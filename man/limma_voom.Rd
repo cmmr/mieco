@@ -158,12 +158,13 @@ normalized value (\code{limma()}), limma's \code{AveExpr}.
 \item \code{p_value}, \code{p_adjusted}, \code{reject} (\code{p_adjusted <= alpha}).
 }
 
-Attributes: \code{method}, \code{formula}, \code{groups}, \code{contrast}, \code{design},
+Attributes: \code{method}, \code{formula}, \code{term} (the term of interest, or
+\code{NULL}), \code{contrast}, \code{design},
 \code{norm}; \code{df_prior} and \code{s2_prior} (limma's \code{df.prior} and \code{s2.prior}:
 one prior variance, or one per feature with \code{trend = TRUE}); per
 feature \code{s2_post} (the moderated variances), \code{df_residual} and \code{mean}
 (= \code{ave_expr}); \code{f_test}, a data frame of the moderated F-test of all
-the columns of the term of interest at once (\code{groups}, else the first
+the columns of the term of interest at once (\code{term}, else the first
 term; limma's \code{topTable(coef = )} F, with columns \code{feature}, \code{f},
 \code{df1}, \code{df2} (\eqn{d_0 + d_g}, which unlike \code{df_total} limma doesn't
 cap), \code{p_value}, \code{p_adjusted}, \code{reject}; \code{NULL} with a \code{contrast}); \code{conf_level}, \code{alpha}, \code{p_adjust} and \code{log_base} (2 for

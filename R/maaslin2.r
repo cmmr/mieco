@@ -108,7 +108,7 @@
 #'     `'Aliased: a combination of other design columns'`.
 #'
 #'   Values that can't be estimated are `NaN`. Attributes: `method`
-#'   (`'maaslin2'`), `formula`, `groups` (the term of interest, or `NULL`),
+#'   (`'maaslin2'`), `formula`, `term` (the term of interest, or `NULL`),
 #'   `design` (the model matrix, standardized), `random` (with a random
 #'   intercept: its grouping variable), `norm`, `transform`,
 #'   `analysis_method`, `alpha`, `p_adjust`, `filters` (the values of
@@ -428,7 +428,7 @@ maaslin2 <- function (
 
   attr(out, 'method')          <- 'maaslin2'
   attr(out, 'formula')         <- if (mixed) formula_with_random(des$formula, rnd$random) else des$formula
-  attr(out, 'groups')          <- des$groups
+  attr(out, 'term')            <- des$groups
   attr(out, 'design')          <- X
   if (mixed) attr(out, 'random') <- rnd$random
   attr(out, 'norm')            <- norm
@@ -491,7 +491,7 @@ m2_choice <- function (x, what, opts) {
 #'
 #' * `covariate`: Which covariate to plot, as named in the result's
 #'   `covariate` column (such as `"statusmoderate"` or `"age"`). Defaults
-#'   to the first column of the term of interest (`groups`), or else to the
+#'   to the first column of the term of interest (the `term` attribute), or else to the
 #'   first covariate.
 #' * `labels`: How many of the differentially abundant features to name (in
 #'   the volcano, effect and MA plots), those with the smallest adjusted

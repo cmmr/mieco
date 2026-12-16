@@ -9,7 +9,7 @@
 \usage{
 ancombc_global(
   fit,
-  groups = attr(fit, "groups"),
+  groups = attr(fit, "term"),
   alpha = attr(fit, "alpha"),
   p_adjust = attr(fit, "p_adjust"),
   cpus = n_cpus()
@@ -17,7 +17,7 @@ ancombc_global(
 
 ancombc_pairwise(
   fit,
-  groups = attr(fit, "groups"),
+  groups = attr(fit, "term"),
   alpha = attr(fit, "alpha"),
   p_adjust = attr(fit, "p_adjust"),
   cpus = n_cpus()
@@ -25,7 +25,7 @@ ancombc_pairwise(
 
 ancombc_dunnett(
   fit,
-  groups = attr(fit, "groups"),
+  groups = attr(fit, "term"),
   alpha = attr(fit, "alpha"),
   p_adjust = attr(fit, "p_adjust"),
   n_bootstraps = 100L,
@@ -35,7 +35,7 @@ ancombc_dunnett(
 
 ancombc_trend(
   fit,
-  groups = attr(fit, "groups"),
+  groups = attr(fit, "term"),
   alpha = attr(fit, "alpha"),
   p_adjust = attr(fit, "p_adjust"),
   patterns = NULL,
@@ -50,7 +50,8 @@ ancombc_trend(
 
 \item{groups}{The categorical variable to compare: the name of a
 main-effect term of the fit's formula with at least three
-levels. Default: the fit's own \code{groups}. (Any such term can be
+levels. Default: the fit's term of interest (its \code{term}
+attribute). (Any such term can be
 given, since the fit keeps every coefficient's covariances.)}
 
 \item{alpha}{The significance level of the adjusted p-values. Default:
@@ -110,7 +111,8 @@ is repeated on the fit at every pseudocount, and the table gains
 the global test's decision, as in ANCOMBC) and \code{reject_robust}
 (\code{reject & passed_ss}), the decisions to use.
 
-Attributes: \code{method} (the fit's), \code{groups}, \code{alpha}, \code{p_adjust}, for
+Attributes: \code{method} (the fit's), \code{term} (\code{groups}, the term
+compared), \code{alpha}, \code{p_adjust}, for
 \code{ancombc_pairwise()} and \code{ancombc_dunnett()} \code{log_base} (\code{exp(1)}:
 \code{log_fc} is a natural log), for the bootstrapped tests \code{n_bootstraps}
 and \code{seed}, and with the sensitivity analysis \code{sensitivity} (its

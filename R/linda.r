@@ -98,7 +98,7 @@
 #'   * `reject`: `p_adjusted <= alpha` (`FALSE` where `NaN`).
 #'
 #'   Coefficients that can't be estimated (an aliased design column) are
-#'   `NaN`. Attributes: `method` (`'linda'`), `formula`, `groups` (the term
+#'   `NaN`. Attributes: `method` (`'linda'`), `formula`, `term` (the term
 #'   of interest, or `NULL`), `design` (the model matrix, standardized),
 #'   `standardize`, `zero_handling` (what was done: `'pseudocount'`,
 #'   `'imputation'`, or `'half_min'` for proportions), `pseudocount` (the
@@ -471,7 +471,7 @@ linda_fit <- function (env) {
 
   attr(out, 'method')        <- 'linda'
   attr(out, 'formula')       <- if (mixed) formula_with_random(des$formula, rnd$random) else des$formula
-  attr(out, 'groups')        <- des$groups
+  attr(out, 'term')          <- des$groups
   attr(out, 'design')        <- X
   attr(out, 'standardize')   <- standardize
   attr(out, 'zero_handling') <- zh
@@ -559,7 +559,7 @@ linda_lm_p <- function (fit) {
 #' * `covariate`: Which covariate's log2 fold changes to plot, as named in
 #'   the result's `covariate` column (such as `"statusmoderate"` or
 #'   `"age"`). Defaults to the first column of the term of interest
-#'   (`groups`), or else to the first covariate.
+#'   (the `term` attribute), or else to the first covariate.
 #' * `labels`: How many of the differentially abundant features to name (in
 #'   the volcano, effect and MA plots), those with the smallest adjusted
 #'   p-values. In the rank plot, the highlighted features with the largest

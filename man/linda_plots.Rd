@@ -54,7 +54,7 @@ Given to \code{plot()} or to the \verb{plot_*()} function, after \code{x}:
 \item \code{covariate}: Which covariate's log2 fold changes to plot, as named in
 the result's \code{covariate} column (such as \code{"statusmoderate"} or
 \code{"age"}). Defaults to the first column of the term of interest
-(\code{groups}), or else to the first covariate.
+(the \code{term} attribute), or else to the first covariate.
 \item \code{labels}: How many of the differentially abundant features to name (in
 the volcano, effect and MA plots), those with the smallest adjusted
 p-values. In the rank plot, the highlighted features with the largest

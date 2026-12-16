@@ -140,7 +140,7 @@
 #'     (adjusted p-value at most `alpha`, no flag).
 #'
 #'   Values that can't be estimated are `NaN`. Attributes: `method`
-#'   (`'maaslin3'`), `formula`, `groups` (the term of interest, or `NULL`),
+#'   (`'maaslin3'`), `formula`, `term` (the term of interest, or `NULL`),
 #'   `design` (the model matrix, standardized), `random` (with a random
 #'   intercept: its grouping variable), `norm`, `transform`, `alpha`,
 #'   `p_adjust`, `log_base` (of the abundance coefficients: `2` with
@@ -614,7 +614,7 @@ maaslin3_fit <- function (env, sims = NULL) {
 
   attr(out, 'method')      <- 'maaslin3'
   attr(out, 'formula')     <- if (mixed) formula_with_random(des$formula, rnd$random) else des$formula
-  attr(out, 'groups')      <- des$groups
+  attr(out, 'term')        <- des$groups
   attr(out, 'design')      <- X
   if (mixed) attr(out, 'random') <- rnd$random
   attr(out, 'norm')        <- norm
@@ -780,7 +780,7 @@ m3_median <- function (tab, xsd, threshold, subtract, n_draws, seed, model, sims
 #'
 #' * `covariate`: Which covariate to plot, as named in the result's
 #'   `covariate` column (such as `"statusmoderate"` or `"age"`). Defaults
-#'   to the first column of the term of interest (`groups`), or else to the
+#'   to the first column of the term of interest (the `term` attribute), or else to the
 #'   first covariate.
 #' * `model`: `"abundance"` (the default) or `"prevalence"`.
 #' * `labels`: How many of the differentially abundant features to name (in

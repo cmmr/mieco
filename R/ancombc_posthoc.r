@@ -45,7 +45,8 @@
 #'
 #' @param groups  The categorical variable to compare: the name of a
 #'        main-effect term of the fit's formula with at least three
-#'        levels. Default: the fit's own `groups`. (Any such term can be
+#'        levels. Default: the fit's term of interest (its `term`
+#'        attribute). (Any such term can be
 #'        given, since the fit keeps every coefficient's covariances.)
 #'
 #' @param alpha  The significance level of the adjusted p-values. Default:
@@ -99,7 +100,8 @@
 #'   the global test's decision, as in ANCOMBC) and `reject_robust`
 #'   (`reject & passed_ss`), the decisions to use.
 #'
-#'   Attributes: `method` (the fit's), `groups`, `alpha`, `p_adjust`, for
+#'   Attributes: `method` (the fit's), `term` (`groups`, the term
+#'   compared), `alpha`, `p_adjust`, for
 #'   `ancombc_pairwise()` and `ancombc_dunnett()` `log_base` (`exp(1)`:
 #'   `log_fc` is a natural log), for the bootstrapped tests `n_bootstraps`
 #'   and `seed`, and with the sensitivity analysis `sensitivity` (its
@@ -185,7 +187,7 @@
 #'     ancombc_trend(fit, n_bootstraps = 1000)
 #'
 ancombc_global <- function (
-    fit, groups = attr(fit, 'groups'), alpha = attr(fit, 'alpha'),
+    fit, groups = attr(fit, 'term'), alpha = attr(fit, 'alpha'),
     p_adjust = attr(fit, 'p_adjust'), cpus = n_cpus() ) {
   mieco_begin('ancombc_global')
 
@@ -210,7 +212,7 @@ ancombc_global <- function (
 #' @rdname ancombc_global
 #' @export
 ancombc_pairwise <- function (
-    fit, groups = attr(fit, 'groups'), alpha = attr(fit, 'alpha'),
+    fit, groups = attr(fit, 'term'), alpha = attr(fit, 'alpha'),
     p_adjust = attr(fit, 'p_adjust'), cpus = n_cpus() ) {
   mieco_begin('ancombc_pairwise')
 
@@ -256,7 +258,7 @@ ancombc_pairwise <- function (
 #' @rdname ancombc_global
 #' @export
 ancombc_dunnett <- function (
-    fit, groups = attr(fit, 'groups'), alpha = attr(fit, 'alpha'),
+    fit, groups = attr(fit, 'term'), alpha = attr(fit, 'alpha'),
     p_adjust = attr(fit, 'p_adjust'), n_bootstraps = 100L, seed = 0L,
     cpus = n_cpus() ) {
   mieco_begin('ancombc_dunnett')
@@ -269,7 +271,7 @@ ancombc_dunnett <- function (
 #' @rdname ancombc_global
 #' @export
 ancombc_trend <- function (
-    fit, groups = attr(fit, 'groups'), alpha = attr(fit, 'alpha'),
+    fit, groups = attr(fit, 'term'), alpha = attr(fit, 'alpha'),
     p_adjust = attr(fit, 'p_adjust'), patterns = NULL, nodes = NULL,
     n_bootstraps = 100L, seed = 0L, cpus = n_cpus() ) {
   mieco_begin('ancombc_trend')
@@ -283,7 +285,7 @@ ancombc_trend <- function (
 # features x k x n_bootstraps array (Dunnett: t or normal values; trend:
 # standard normal coefficients), used in place of the sampler.
 ancombc_dunnett_details <- function (
-    fit, groups = attr(fit, 'groups'), alpha = attr(fit, 'alpha'),
+    fit, groups = attr(fit, 'term'), alpha = attr(fit, 'alpha'),
     p_adjust = attr(fit, 'p_adjust'), n_bootstraps = 100L, seed = 0L,
     cpus = n_cpus(), null_draws = NULL ) {
 
@@ -291,7 +293,7 @@ ancombc_dunnett_details <- function (
 }
 
 ancombc_trend_details <- function (
-    fit, groups = attr(fit, 'groups'), alpha = attr(fit, 'alpha'),
+    fit, groups = attr(fit, 'term'), alpha = attr(fit, 'alpha'),
     p_adjust = attr(fit, 'p_adjust'), patterns = NULL, nodes = NULL,
     n_bootstraps = 100L, seed = 0L, cpus = n_cpus(), null_draws = NULL ) {
 
@@ -604,7 +606,7 @@ posthoc_sensitivity <- function (out, ph, rerun, main_reject = out$reject) {
 
 posthoc_result <- function (out, ph, test) {
   attr(out, 'method')   <- ph$method
-  attr(out, 'groups')   <- ph$groups
+  attr(out, 'term')     <- ph$groups
   attr(out, 'alpha')    <- ph$alpha
   attr(out, 'p_adjust') <- ph$p_adjust
   if ('log_fc' %in% names(out)) attr(out, 'log_base') <- exp(1)

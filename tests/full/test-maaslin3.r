@@ -284,7 +284,7 @@
   expect_identical(attr(r, 'log_base'), 2)
   expect_identical(attr(r, 'alpha'), 0.05)
   expect_identical(attr(r, 'p_adjust'), 'BH')
-  expect_identical(attr(r, 'groups'), 'grp')
+  expect_identical(attr(r, 'term'), 'grp')
   expect_identical(names(attr(r, 'mean')), colnames(x))
   expect_equal(unname(attr(r, 'prevalence')), unname(colMeans(x > 0)))
   expect_true(all(r$null_prevalence == 0))

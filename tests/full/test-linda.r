@@ -317,7 +317,7 @@
   expect_identical(attr(r, 'log_base'), 2)
   expect_identical(attr(r, 'alpha'), 0.05)
   expect_identical(attr(r, 'p_adjust'), 'BH')
-  expect_identical(attr(r, 'groups'), 'c2')
+  expect_identical(attr(r, 'term'), 'c2')
   expect_identical(attr(r, 'standardize'), TRUE)
   expect_identical(names(attr(r, 'bias')), c('gtrt', 'c1', 'c2north', 'c2south'))
   expect_identical(dim(attr(r, 'vcov')), c(ncol(tb$counts), 5L, 5L))

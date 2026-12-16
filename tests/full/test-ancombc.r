@@ -224,7 +224,7 @@
   expect_identical(res$covariate, rep(c('(Intercept)', 'statusmoderate', 'statussevere', 'age'), 8L))
   expect_equal(res$w, res$log_fc / res$se)
   expect_identical(attr(res, 'method'), 'ancombc')
-  expect_identical(attr(res, 'groups'), 'status')
+  expect_identical(attr(res, 'term'), 'status')
   expect_identical(attr(res, 'p_adjust'), 'BH')
   expect_identical(attr(res, 'pseudocount'), 0)
   expect_null(attr(res, 'var_quantile'))
@@ -396,7 +396,7 @@
   expect_warning(ancombc(x, ~ age + age2, m3, cpus = 1L), 'rank deficient')
   # The term of interest's checks are the post-hoc tests' (da_test.md).
   fa <- ancombc(x, ~ status + age, meta, term = 'age', cpus = 1L)
-  expect_identical(attr(fa, 'groups'), 'age')
+  expect_identical(attr(fa, 'term'), 'age')
   expect_error(ancombc_global(fa), 'categorical')
   expect_error(ancombc(x, ~ status + age, meta, term = 'nope'), 'column of `data`')
   m3 <- meta; m3$two <- rep(c('u', 'v', 'u'), 5)

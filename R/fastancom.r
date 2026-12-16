@@ -94,7 +94,7 @@
 #'     `p_adjusted`. For decisions from the p-values instead, use
 #'     `p_adjusted <= alpha`.
 #'
-#'   Attributes: `method` (`'fastancom'`), `formula`, `groups` (the term of
+#'   Attributes: `method` (`'fastancom'`), `formula`, `term` (the term of
 #'   interest), `design` (the model matrix), `alpha`, `detect_rate`,
 #'   `ref_rate`, `p_adjust`, `pseudocount` (the value added; `0` for none),
 #'   `log_base` (`2`), `dof` (\eqn{n - p}), `cutoff` (per comparison, the
@@ -379,7 +379,7 @@ fastancom_fit <- function (env) {
 
   attr(out, 'method')      <- 'fastancom'
   attr(out, 'formula')     <- des$formula
-  attr(out, 'groups')      <- term
+  attr(out, 'term')        <- term
   attr(out, 'design')      <- X
   attr(out, 'alpha')       <- alpha
   attr(out, 'detect_rate') <- detect_rate
@@ -561,7 +561,7 @@ plot_mieco_fastancom <- function (
   type <- test_plot_type(type, c('dotchart', 'volcano', 'ma', 'forest', 'rank'))
 
   if (is.null(covariate)) {
-    g <- attr(x, 'groups', exact = TRUE)
+    g <- attr(x, 'term', exact = TRUE)
     covariate <- if (is.character(g) && length(g) == 1L && g %in% x$covariate) g
                  else da_rank_covariate(x, NULL)
   }

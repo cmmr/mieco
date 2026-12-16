@@ -169,7 +169,7 @@ for the features below the independent filter's threshold.
 posterior mode and standard deviation (log2).
 }
 
-Attributes: \code{method} (\code{'deseq2'}), \code{formula}, \code{groups} (the term of
+Attributes: \code{method} (\code{'deseq2'}), \code{formula}, \code{term} (the term of
 interest, or \code{NULL}), \code{contrast}, \code{design} (the model matrix), \code{norm},
 \code{size_factors} (named by sample), \code{fit_type} (the trend used: it may
 have fallen back to \code{'mean'}), \code{trend} (its coefficients \code{c(a0, a1)},

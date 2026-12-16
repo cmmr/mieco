@@ -118,7 +118,8 @@ denominator degrees of freedom (the numerator's is 1).
 \item \code{p_value}, \code{p_adjusted}, \code{reject} (\code{p_adjusted <= alpha}).
 }
 
-Attributes: \code{method}, \code{formula}, \code{groups}, \code{contrast}, \code{design},
+Attributes: \code{method}, \code{formula}, \code{term} (the term of interest, or
+\code{NULL}), \code{contrast}, \code{design},
 \code{norm}, \code{filtered} (per feature), \code{lib_size} (the effective library
 sizes) and \code{norm_factors}; \code{dispersion} (the negative binomial
 dispersion \eqn{\phi}), \code{average_ql} (edgeR's \code{average.ql.dispersion}
@@ -130,7 +131,7 @@ freedom) and \code{mean} (the average log CPM that the prior trend uses);
 \code{df_outlier} (with \code{robust}: the prior degrees of freedom of an extreme
 outlier, \code{NaN} when there are none); \code{f_test}, a data frame of the
 F-test of all the
-columns of the term of interest at once (\code{groups}, else the first
+columns of the term of interest at once (\code{term}, else the first
 term; edgeR's \code{glmQLFTest(coef = )} of several coefficients), with
 columns \code{feature}, \code{f}, \code{df1}, \code{df2}, \code{p_value}, \code{p_adjusted},
 \code{reject} (\code{NULL} with a \code{contrast}); \code{abundance_trend}, \code{robust},

@@ -146,7 +146,7 @@ after transforming), \code{'The mixed model did not converge'}, or
 }
 
 Values that can't be estimated are \code{NaN}. Attributes: \code{method}
-(\code{'maaslin2'}), \code{formula}, \code{groups} (the term of interest, or \code{NULL}),
+(\code{'maaslin2'}), \code{formula}, \code{term} (the term of interest, or \code{NULL}),
 \code{design} (the model matrix, standardized), \code{random} (with a random
 intercept: its grouping variable), \code{norm}, \code{transform},
 \code{analysis_method}, \code{alpha}, \code{p_adjust}, \code{filters} (the values of

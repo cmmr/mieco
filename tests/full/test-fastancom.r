@@ -312,7 +312,7 @@
   expect_identical(names(e), c('feature', 'covariate', 'log2_fc', 'se', 'statistic',
                                'w', 'p_value', 'p_adjusted', 'reject'))
   expect_identical(attr(e, 'method'), 'fastancom')
-  expect_identical(attr(e, 'groups'), 'status')
+  expect_identical(attr(e, 'term'), 'status')
   expect_identical(attr(e, 'log_base'), 2)
   expect_identical(attr(e, 'alpha'), 0.05)
   expect_identical(attr(e, 'detect_rate'), 0.7)

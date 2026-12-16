@@ -331,7 +331,8 @@
 #'   * `n_effective`: the feature's effective samples, \eqn{\sum_j (1 -
 #'     z_{ij})} (`calculateEffectiveSamples()`).
 #'
-#' Attributes: `method`, `formula`, `groups`, `design` (with the scaling
+#' Attributes: `method`, `formula`, `term` (the term of interest, or
+#' `NULL`), `design` (with the scaling
 #' column), `norm_factors` (CSS's, `NULL` without `css_offset`),
 #' `lib_size`, `zero_coef` (the zero model's coefficients), `n_iters`
 #' (the EM iterations run), `converged` (per feature: `FALSE` when it was
@@ -740,7 +741,7 @@ mgs_zig_fit <- function (env, details = FALSE) {
 
   attr(out, 'method')       <- 'metagenomeseq_zig'
   attr(out, 'formula')      <- des$formula
-  attr(out, 'groups')       <- des$groups
+  attr(out, 'term')         <- des$groups
   attr(out, 'design')       <- design
   attr(out, 'norm_factors') <- if (css) nm(nf)
   attr(out, 'lib_size')     <- nm(fit$lib_size)
@@ -798,7 +799,7 @@ metagenomeseq_details <- function (counts, ..., zig = FALSE, squeeze = NULL) {
 #'
 #' * `covariate`: For [metagenomeseq_zig()]: which covariate's coefficients
 #'   to plot, as named in the result's `covariate` column. Defaults to the
-#'   first column of the term of interest (`groups`), or else to the first
+#'   first column of the term of interest (the `term` attribute), or else to the first
 #'   covariate.
 #' * `labels`: How many of the differentially abundant features to name (in
 #'   the volcano, effect and MA plots), those with the smallest adjusted

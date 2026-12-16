@@ -346,8 +346,9 @@ the samples' values as tested, a matrix with a column per metric, and
 \code{var_equal}, \code{paired} (\code{TRUE} with \code{subjects}), \code{strata_method} (with
 \code{strata}), \code{p_adjust} and \code{posthoc} (with \code{pairwise = TRUE}),
 \code{pairwise} (the pairs' table, \code{alpha_kruskal()} and \code{alpha_lm()}),
-and for \code{alpha_lm()}: \code{formula}, \code{groups} (the term of interest, or
-\code{NULL}), \code{by}, \code{statistic} (when not \code{'f'}, nor \code{by = 'random'}), \code{mu}
+and for \code{alpha_lm()}: \code{formula}, \code{term} (the term of interest: the
+\code{term} argument, or the variable of \code{groups}; \code{NULL} with \code{formula} and
+no \code{term}), \code{by}, \code{statistic} (when not \code{'f'}, nor \code{by = 'random'}), \code{mu}
 and \code{alternative} (when not \code{0} and
 \code{'two.sided'}), \code{trend}, \code{means}, and per metric (named by metric)
 \code{r_squared} and

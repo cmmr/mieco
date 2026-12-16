@@ -120,7 +120,7 @@ from \eqn{W} (fastANCOM's \code{REJECT}; see \strong{Details}), not from
 \code{p_adjusted <= alpha}.
 }
 
-Attributes: \code{method} (\code{'fastancom'}), \code{formula}, \code{groups} (the term of
+Attributes: \code{method} (\code{'fastancom'}), \code{formula}, \code{term} (the term of
 interest), \code{design} (the model matrix), \code{alpha}, \code{detect_rate},
 \code{ref_rate}, \code{p_adjust}, \code{pseudocount} (the value added; \code{0} for none),
 \code{log_base} (\code{2}), \code{dof} (\eqn{n - p}), \code{cutoff} (per comparison, the

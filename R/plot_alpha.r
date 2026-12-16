@@ -241,7 +241,7 @@ alpha_plot_sub <- function (x, id, mname) {
       if (!is.null(r$chisq)) return (sprintf('Wald chi-sq = %s', alpha_fmt(r$chisq[[1]])))
       sprintf('F = %s', alpha_fmt(r$f[[1]]))
     }
-    g <- attr(x, 'groups', exact = TRUE)
+    g <- attr(x, 'term', exact = TRUE)
     if (!is.null(row$term) && !is.null(g) && g %in% row$term) {
       r <- row[row$term == g, , drop = FALSE]
       return (sprintf('%s: %s, %s', g, stat(r), alpha_fmt_p(r$p_value[[1]])))

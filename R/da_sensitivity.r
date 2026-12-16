@@ -719,10 +719,11 @@ da_sens_summary <- function (x) {
 
 
 # A model method's covariate of interest: the first design column of the
-# term `groups` names, else the first column that isn't the intercept.
+# term the `term` attribute names, else the first column that isn't the
+# intercept.
 da_term_covariate <- function (fit) {
   covs <- unique(as.character(fit$covariate))
-  g    <- attr(fit, 'groups', exact = TRUE)
+  g    <- attr(fit, 'term', exact = TRUE)
   des  <- attr(fit, 'design', exact = TRUE)
   asg  <- attr(des, 'assign')
   term <- attr(des, 'term.labels')

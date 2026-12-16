@@ -69,7 +69,8 @@
 #'     denominator degrees of freedom (the numerator's is 1).
 #'   * `p_value`, `p_adjusted`, `reject` (`p_adjusted <= alpha`).
 #'
-#'   Attributes: `method`, `formula`, `groups`, `contrast`, `design`,
+#'   Attributes: `method`, `formula`, `term` (the term of interest, or
+#'   `NULL`), `contrast`, `design`,
 #'   `norm`, `filtered` (per feature), `lib_size` (the effective library
 #'   sizes) and `norm_factors`; `dispersion` (the negative binomial
 #'   dispersion \eqn{\phi}), `average_ql` (edgeR's `average.ql.dispersion`
@@ -81,7 +82,7 @@
 #'   `df_outlier` (with `robust`: the prior degrees of freedom of an extreme
 #'   outlier, `NaN` when there are none); `f_test`, a data frame of the
 #'   F-test of all the
-#'   columns of the term of interest at once (`groups`, else the first
+#'   columns of the term of interest at once (`term`, else the first
 #'   term; edgeR's `glmQLFTest(coef = )` of several coefficients), with
 #'   columns `feature`, `f`, `df1`, `df2`, `p_value`, `p_adjusted`,
 #'   `reject` (`NULL` with a `contrast`); `abundance_trend`, `robust`,
@@ -339,7 +340,7 @@ edger_fit <- function (env, details = FALSE, dispersion = NA_real_) {
 
   attr(out, 'method')          <- 'edger'
   attr(out, 'formula')         <- des$formula
-  attr(out, 'groups')          <- des$groups
+  attr(out, 'term')            <- des$groups
   attr(out, 'contrast')        <- env$contrast
   attr(out, 'design')          <- X
   attr(out, 'norm')            <- info$norm
@@ -437,7 +438,7 @@ edger_tests <- function (des, dX, contrast) {
 #'
 #' * `covariate`: Which covariate's log fold changes to plot, as named in
 #'   the result's `covariate` column. Defaults to the first column of the
-#'   term of interest (`groups`), or else to the first covariate.
+#'   term of interest (the `term` attribute), or else to the first covariate.
 #' * `labels`: How many of the differentially abundant features to name (in
 #'   the volcano, effect and MA plots), those with the smallest adjusted
 #'   p-values. In the rank plot, the highlighted features with the largest

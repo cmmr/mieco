@@ -116,8 +116,9 @@ degree of freedom.
 \item \code{p_value}, \code{p_adjusted}, \code{reject} (\code{p_adjusted <= alpha}).
 }
 
-Attributes: \code{method}, \code{formula} and \code{design} (\code{edger_lrt()}),
-\code{groups}, \code{contrast}, \code{norm}, \code{filtered} (per feature), \code{lib_size}
+Attributes: \code{method}, \code{formula}, \code{term} (the term of interest, or
+\code{NULL}) and \code{design} (\code{edger_lrt()}), \code{groups} (\code{edger_exact()}: each
+sample's group), \code{contrast}, \code{norm}, \code{filtered} (per feature), \code{lib_size}
 (the effective library sizes), \code{norm_factors}; the dispersions:
 \code{dispersion} (the common dispersion), and per feature \code{trended},
 \code{tagwise} (the dispersions used in the tests) and \code{mean} (the average

@@ -83,7 +83,7 @@ Given to \code{plot()} or to the \verb{plot_*()} function, after \code{x}:
 \item \code{covariate}: For \code{\link[=da_lm]{da_lm()}}: which covariate's coefficients to plot,
 as named in the result's \code{covariate} column (such as
 \code{"statusmoderate"} or \code{"age"}). Defaults to the first column of the
-term of interest (\code{groups}), or else to the first covariate that isn't
+term of interest (the \code{term} attribute), or else to the first covariate that isn't
 the intercept. For its F-tests (\code{by} other than \code{"onedf"}), the term,
 as named in the \code{term} column; defaults to the term of interest, or
 else to the first term. For a data frame from \code{\link[=da_table]{da_table()}} with more

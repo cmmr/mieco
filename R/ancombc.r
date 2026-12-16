@@ -159,7 +159,8 @@
 #'   Attributes:
 #'
 #'   * `method`: `'ancombc'` or `'ancombc2'`.
-#'   * `formula`, `groups`, `alpha`, `p_adjust`, `max_iters`, `tol`,
+#'   * `formula`, `term` (the term of interest, or `NULL`), `alpha`,
+#'     `p_adjust`, `max_iters`, `tol`,
 #'     `pseudocount` (the value used), and for `ancombc2()` `var_quantile`.
 #'   * `log_base`: `exp(1)`, the base of the logs in `log_fc` (natural
 #'     logs).
@@ -655,7 +656,7 @@ ancombc_fit <- function (env, v2) {
 
   attr(out, 'method')      <- if (v2) 'ancombc2' else 'ancombc'
   attr(out, 'formula')     <- des$formula
-  attr(out, 'groups')      <- des$groups
+  attr(out, 'term')        <- des$groups
   attr(out, 'alpha')       <- alpha
   attr(out, 'p_adjust')    <- p_adjust
   attr(out, 'log_base')    <- exp(1)

@@ -297,8 +297,9 @@
 #'   `var_equal`, `paired` (`TRUE` with `subjects`), `strata_method` (with
 #'   `strata`), `p_adjust` and `posthoc` (with `pairwise = TRUE`),
 #'   `pairwise` (the pairs' table, `alpha_kruskal()` and `alpha_lm()`),
-#'   and for `alpha_lm()`: `formula`, `groups` (the term of interest, or
-#'   `NULL`), `by`, `statistic` (when not `'f'`, nor `by = 'random'`), `mu`
+#'   and for `alpha_lm()`: `formula`, `term` (the term of interest: the
+#'   `term` argument, or the variable of `groups`; `NULL` with `formula` and
+#'   no `term`), `by`, `statistic` (when not `'f'`, nor `by = 'random'`), `mu`
 #'   and `alternative` (when not `0` and
 #'   `'two.sided'`), `trend`, `means`, and per metric (named by metric)
 #'   `r_squared` and
@@ -1841,7 +1842,7 @@ alpha_lm_fit <- function (env, xname) {
     res$out, 'alpha_lm',
     n_samples     = nrow(Y),
     formula       = if (mixed) formula_with_random(des$formula, rnd$random, rnd$term) else des$formula,
-    groups        = des$groups,
+    term          = des$groups,
     by            = by,
     statistic     = if (statistic != 'f' && by != 'random') statistic,
     conf_level    = conf_level,

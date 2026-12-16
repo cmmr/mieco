@@ -233,9 +233,10 @@ ancombc_plot_name <- function (x) {
 }
 
 
-# The grouping variable's name, from the `groups` attribute, or "the groups".
+# The grouping variable's name, from the `term` attribute (the term of
+# interest), or "the groups".
 ancombc_plot_groups <- function (x) {
-  g <- attr(x, 'groups', exact = TRUE)
+  g <- attr(x, 'term', exact = TRUE)
   if (is.character(g) && length(g) == 1 && !is.na(g)) g else 'the groups'
 }
 

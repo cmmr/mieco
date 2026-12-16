@@ -160,7 +160,8 @@ degrees of freedom (limma's \code{eBayes()}).
     z_{ij})} (\code{calculateEffectiveSamples()}).
 }
 
-Attributes: \code{method}, \code{formula}, \code{groups}, \code{design} (with the scaling
+Attributes: \code{method}, \code{formula}, \code{term} (the term of interest, or
+\code{NULL}), \code{design} (with the scaling
 column), \code{norm_factors} (CSS's, \code{NULL} without \code{css_offset}),
 \code{lib_size}, \code{zero_coef} (the zero model's coefficients), \code{n_iters}
 (the EM iterations run), \code{converged} (per feature: \code{FALSE} when it was

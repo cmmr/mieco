@@ -30,7 +30,7 @@ Given to \code{plot()} or to the \verb{plot_*()} function, after \code{x}:
 \itemize{
 \item \code{covariate}: For \code{\link[=metagenomeseq_zig]{metagenomeseq_zig()}}: which covariate's coefficients
 to plot, as named in the result's \code{covariate} column. Defaults to the
-first column of the term of interest (\code{groups}), or else to the first
+first column of the term of interest (the \code{term} attribute), or else to the first
 covariate.
 \item \code{labels}: How many of the differentially abundant features to name (in
 the volcano, effect and MA plots), those with the smallest adjusted

@@ -220,7 +220,7 @@
   # groups alone; values as groups.
   g1 <- dirmult_lm(x, groups = 'grp2', data = meta, n_draws = 8L)
   g0 <- dirmult_lm(x, ~ grp2, meta, n_draws = 8L)
-  expect_identical(attr(g1, 'groups'), 'grp2')
+  expect_identical(attr(g1, 'term'), 'grp2')
   expect_identical(lapply(g1, identity), lapply(g0, identity), info = 'groups')
   expect_identical(attr(g1, 'resid_sd'), attr(g0, 'resid_sd'))
   expect_equal(attr(g1, 'formula'), ~ grp2, ignore_attr = TRUE)

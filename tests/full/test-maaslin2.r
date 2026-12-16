@@ -253,7 +253,7 @@
   expect_identical(attr(r, 'log_base'), 2)
   expect_identical(attr(r, 'alpha'), 0.05)
   expect_identical(attr(r, 'p_adjust'), 'BH')
-  expect_identical(attr(r, 'groups'), 'trt')
+  expect_identical(attr(r, 'term'), 'trt')
   expect_null(attr(r, 'random'))
   expect_identical(names(attr(r, 'mean')), colnames(x))
   expect_equal(unname(attr(r, 'prevalence')), unname(colMeans(x > 0)))

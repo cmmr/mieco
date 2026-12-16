@@ -721,17 +721,17 @@
   expect_identical(length(w), 1L)
   expect_true(grepl('has a single sample', w))
 
-  # A model's covariate of interest: of the term `groups` names, else the
+  # A model's covariate of interest: of the term `term` names, else the
   # first that isn't the intercept, also when the design lost its terms.
   f <- da_lm(x, ~ grp + age, meta, term = 'grp', pseudocount = 1, cpus = 1)
   expect_identical(da_term_covariate(f), 'grpb')
-  attr(f, 'groups') <- 'age'
+  attr(f, 'term') <- 'age'
   expect_identical(da_term_covariate(f), 'age')
   des <- attr(f, 'design')
   attr(des, 'term.labels') <- NULL
   attr(f, 'design') <- des
   expect_identical(da_term_covariate(f), 'age')
-  attr(f, 'groups') <- NULL
+  attr(f, 'term') <- NULL
   expect_identical(da_term_covariate(f), 'grpb')
   f$covariate <- '(Intercept)'
   expect_identical(da_term_covariate(f), '(Intercept)')

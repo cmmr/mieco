@@ -89,12 +89,13 @@
 #'     normalized value (`limma()`), limma's `AveExpr`.
 #'   * `p_value`, `p_adjusted`, `reject` (`p_adjusted <= alpha`).
 #'
-#'   Attributes: `method`, `formula`, `groups`, `contrast`, `design`,
+#'   Attributes: `method`, `formula`, `term` (the term of interest, or
+#'   `NULL`), `contrast`, `design`,
 #'   `norm`; `df_prior` and `s2_prior` (limma's `df.prior` and `s2.prior`:
 #'   one prior variance, or one per feature with `trend = TRUE`); per
 #'   feature `s2_post` (the moderated variances), `df_residual` and `mean`
 #'   (= `ave_expr`); `f_test`, a data frame of the moderated F-test of all
-#'   the columns of the term of interest at once (`groups`, else the first
+#'   the columns of the term of interest at once (`term`, else the first
 #'   term; limma's `topTable(coef = )` F, with columns `feature`, `f`,
 #'   `df1`, `df2` (\eqn{d_0 + d_g}, which unlike `df_total` limma doesn't
 #'   cap), `p_value`, `p_adjusted`, `reject`; `NULL` with a `contrast`); `conf_level`, `alpha`, `p_adjust` and `log_base` (2 for
@@ -470,7 +471,7 @@ limma_fit <- function (env, voom, details = FALSE) {
 
   attr(out, 'method')      <- id
   attr(out, 'formula')     <- des$formula
-  attr(out, 'groups')      <- des$groups
+  attr(out, 'term')        <- des$groups
   attr(out, 'contrast')    <- env$contrast
   attr(out, 'design')      <- X
   attr(out, 'norm')        <- info$norm
@@ -570,7 +571,7 @@ ebayes_squeeze <- function (var, df, covariate = NULL, method = 'legacy') {
 #'
 #' * `covariate`: Which covariate's coefficients to plot, as named in the
 #'   result's `covariate` column. Defaults to the first column of the term
-#'   of interest (`groups`), or else to the first covariate.
+#'   of interest (the `term` attribute), or else to the first covariate.
 #' * `labels`: How many of the differentially abundant features to name (in
 #'   the volcano, effect and MA plots), those with the smallest adjusted
 #'   p-values. In the rank plot, the highlighted features with the largest

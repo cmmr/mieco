@@ -2321,6 +2321,20 @@
   is unchanged. `pairwise_letters()` reads the pairs (letters per
   feature); `da_table()` and the plots read the main table only.
 
+* **Breaking:** model-based results keep their term of interest in the
+  attribute `term`, as the argument that sets it, not `groups`:
+  `alpha_lm()`, `da_lm()`, `ancombc()`, `ancombc2()`, `ancombc_global()`,
+  `ancombc_pairwise()`, `ancombc_dunnett()`, `ancombc_trend()`, `linda()`,
+  `maaslin2()`, `maaslin3()`, `fastancom()`, `dirmult_lm()`, `deseq2()`,
+  `deseq2_lrt()`, `limma()`, `limma_voom()`, `edger()`, `edger_lrt()` and
+  `metagenomeseq_zig()`. With the `groups =` shorthand (the model `~
+  groups`), `term` is that variable's name (`"group"` for values given
+  as a vector); with `formula` and no `term`, `NULL`. The attribute
+  `groups` now only ever holds a grouping of the samples or its levels
+  (`ancom()`, `lefse()`, `indicator_species()`, `edger_exact()`, the
+  discriminant ordinations). The ANCOM-BC post-hoc tests' `groups`
+  defaults to `attr(fit, 'term')`.
+
 * New `plot_tree()` draws a rooted tree as a circular tree (the default),
   phylogram, cladogram, slanted tree, dendrogram, radial tree, or unrooted
   (equal-angle) (`type`), with values on its tips and internal nodes: numeric values on a

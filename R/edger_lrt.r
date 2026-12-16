@@ -44,8 +44,9 @@
 #'     degree of freedom.
 #'   * `p_value`, `p_adjusted`, `reject` (`p_adjusted <= alpha`).
 #'
-#'   Attributes: `method`, `formula` and `design` (`edger_lrt()`),
-#'   `groups`, `contrast`, `norm`, `filtered` (per feature), `lib_size`
+#'   Attributes: `method`, `formula`, `term` (the term of interest, or
+#'   `NULL`) and `design` (`edger_lrt()`), `groups` (`edger_exact()`: each
+#'   sample's group), `contrast`, `norm`, `filtered` (per feature), `lib_size`
 #'   (the effective library sizes), `norm_factors`; the dispersions:
 #'   `dispersion` (the common dispersion), and per feature `trended`,
 #'   `tagwise` (the dispersions used in the tests) and `mean` (the average
@@ -320,7 +321,7 @@ edger_disp_fit <- function (env, test, details = FALSE) {
   attr(out, 'method')       <- paste0('edger_', test)
   if (test == 'lrt') {
     attr(out, 'formula')    <- des$formula
-    attr(out, 'groups')     <- des$groups
+    attr(out, 'term')       <- des$groups
     attr(out, 'contrast')   <- env$contrast
     attr(out, 'design')     <- X
   }
@@ -387,7 +388,7 @@ edger_disp_details <- function (counts, ..., test = 'lrt') {
 #'
 #' * `covariate`: Which covariate's log fold changes to plot, as named in
 #'   the result's `covariate` column. Defaults to the first column of the
-#'   term of interest (`groups`), or else to the first covariate.
+#'   term of interest (the `term` attribute), or else to the first covariate.
 #' * `labels`: How many of the differentially abundant features to name (in
 #'   the volcano, effect and MA plots), those with the smallest adjusted
 #'   p-values. In the rank plot, the highlighted features with the largest

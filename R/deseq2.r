@@ -119,7 +119,7 @@
 #'   * With `shrink = 'apeglm'`: `log2_fc_shrunk` and `lfc_se_shrunk`, the
 #'     posterior mode and standard deviation (log2).
 #'
-#'   Attributes: `method` (`'deseq2'`), `formula`, `groups` (the term of
+#'   Attributes: `method` (`'deseq2'`), `formula`, `term` (the term of
 #'   interest, or `NULL`), `contrast`, `design` (the model matrix), `norm`,
 #'   `size_factors` (named by sample), `fit_type` (the trend used: it may
 #'   have fallen back to `'mean'`), `trend` (its coefficients `c(a0, a1)`,
@@ -623,7 +623,7 @@ deseq2_fit <- function (env, inject = NULL) {
   by_feat <- function (x) stats::setNames(x, features)
   attr(out, 'method')         <- if (test == 'lrt') 'deseq2_lrt' else 'deseq2'
   attr(out, 'formula')        <- des$formula
-  attr(out, 'groups')         <- des$groups
+  attr(out, 'term')           <- des$groups
   attr(out, 'contrast')       <- env$contrast
   attr(out, 'design')         <- X
   attr(out, 'norm')           <- norm
@@ -1086,7 +1086,7 @@ deseq2_iterate_sf <- function (counts, margin, fit_type, cpus) {
 #'
 #' * `covariate`: Which covariate's log2 fold changes to plot, as named in
 #'   the result's `covariate` column. Defaults to the first column of the
-#'   term of interest (`groups`), or else to the first covariate.
+#'   term of interest (the `term` attribute), or else to the first covariate.
 #' * `labels`: How many of the differentially abundant features to name (in
 #'   the volcano, effect and MA plots), those with the smallest adjusted
 #'   p-values. In the rank plot, the highlighted features with the largest

@@ -265,7 +265,9 @@
 #'   `subjects`, of pairs), `paired` (`TRUE` with `subjects`) and
 #'   `strata_method` (with `strata`); `da_wilcoxon()`: `gfc_probs`;
 #'   `da_ttest()` and `da_lm()`: `conf_level`; `da_ttest()`: `var_equal`;
-#'   `da_lm()`: `formula`, `groups` (the term of interest, or `NULL`),
+#'   `da_lm()`: `formula`, `term` (the term of interest: the `term`
+#'   argument, or the variable of `groups`; `NULL` with `formula` and no
+#'   `term`),
 #'   `by`, `statistic` (when not `'f'`, nor `by = 'random'`), `mu` and
 #'   `alternative` (when not `0` and `'two.sided'`), `trend`, `means` and
 #'   `pairwise` (above), `design` (the model matrix), and per feature (named by feature):
@@ -887,7 +889,7 @@ da_lm_fit <- function (env) {
 
   attr(out, 'method')      <- 'da_lm'
   attr(out, 'formula')     <- if (mixed) formula_with_random(des$formula, rnd$random, rnd$term) else des$formula
-  attr(out, 'groups')      <- des$groups
+  attr(out, 'term')        <- des$groups
   attr(out, 'by')          <- by
   if (statistic != 'f' && by != 'random') attr(out, 'statistic') <- statistic
   attr(out, 'norm')        <- info$norm

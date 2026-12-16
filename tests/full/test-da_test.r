@@ -232,7 +232,8 @@
   r2 <- da_ttest(x, 'grp', meta, contrast = c('b', 'a'), var_equal = TRUE, pseudocount = pc, cpus = 1L)
   expect_true(maxrel(r1$estimate[r1$covariate == 'grpb'], r2$diff) < 1e-10)
   expect_true(maxrel(r1$p_value[r1$covariate == 'grpb'], r2$p_value) < 1e-10)
-  expect_identical(attr(r1, 'groups'), 'grp')
+  expect_identical(attr(r1, 'term'), 'grp')
+  expect_null(attr(r1, 'groups'))
   expect_identical(format(attr(r1, 'formula')), '~grp')
 
   # `groups` as values, alone: the variable `group`.
@@ -495,7 +496,7 @@
   expect_identical(lapply(a, identity), lapply(b, identity))
   expect_identical(attr(a, 'coef'), attr(b, 'coef'))
   expect_identical(format(attr(a, 'formula')), '~grp')
-  expect_identical(attr(a, 'groups'), 'grp')
+  expect_identical(attr(a, 'term'), 'grp')
   c2 <- ancombc(xi, groups = meta$grp, cpus = 1L)
   expect_identical(unique(c2$covariate), c('(Intercept)', 'groupb'))
   expect_identical(c2$log_fc, a$log_fc)

@@ -137,7 +137,8 @@ Satterthwaite's, averaged over the draws.
 \item \code{reject}: \code{TRUE} when \code{p_adjusted <= alpha}.
 }
 
-Attributes: \code{method} (\code{"dirmult_lm"}), \code{formula}, \code{groups}, \code{design}
+Attributes: \code{method} (\code{"dirmult_lm"}), \code{formula}, \code{term} (the term of
+interest, or \code{NULL}), \code{design}
 (the model matrix), \code{random} (the random intercept's variable, if
 any), \code{scale_model} (\code{"clr"}, \code{"tss"} or \code{"load"}), \code{scale_sd} (\code{NA}
 with \code{load}), \code{load_sd} (per sample, with \code{load}), \code{se_type},

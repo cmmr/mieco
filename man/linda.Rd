@@ -132,7 +132,7 @@ and covariate.
 }
 
 Coefficients that can't be estimated (an aliased design column) are
-\code{NaN}. Attributes: \code{method} (\code{'linda'}), \code{formula}, \code{groups} (the term
+\code{NaN}. Attributes: \code{method} (\code{'linda'}), \code{formula}, \code{term} (the term
 of interest, or \code{NULL}), \code{design} (the model matrix, standardized),
 \code{standardize}, \code{zero_handling} (what was done: \code{'pseudocount'},
 \code{'imputation'}, or \code{'half_min'} for proportions), \code{pseudocount} (the
