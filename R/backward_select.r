@@ -68,8 +68,8 @@
 #'        are still tested, and their tests are in the final rows. Default:
 #'        `NULL`.
 #'
-#' @param reml  `FALSE` (the default) to fit mixed models by maximum
-#'        likelihood, `TRUE` by REML, as [alpha_lm()]'s `reml`. The F- and
+#' @param reml  `TRUE` (the default) to fit mixed models by REML, `FALSE` by
+#'        maximum likelihood, as [alpha_lm()]'s `reml` (and its default). The F- and
 #'        Wald tests are those of the fit, and the random term's likelihood
 #'        ratio test is by the fit's criterion; likelihood ratio tests of
 #'        fixed terms, AIC and BIC always compare maximum likelihood fits (a
@@ -239,7 +239,7 @@
 backward_select <- function (
     x, formula, data, statistic = c('f', 'lrt', 'wald'),
     criterion = c('p_value', 'aic', 'bic'), alpha = 0.05, alpha_random = 0.1,
-    keep = NULL, reml = FALSE, cpus = n_cpus() ) {
+    keep = NULL, reml = TRUE, cpus = n_cpus() ) {
   mieco_begin('backward_select')
 
   validate_cpus()

@@ -13,7 +13,7 @@ backward_select(
   alpha = 0.05,
   alpha_random = 0.1,
   keep = NULL,
-  reml = FALSE,
+  reml = TRUE,
   cpus = n_cpus()
 )
 }
@@ -69,8 +69,8 @@ written in \code{formula}'s terms, such as \code{c('age', 'diet:age')}. They
 are still tested, and their tests are in the final rows. Default:
 \code{NULL}.}
 
-\item{reml}{\code{FALSE} (the default) to fit mixed models by maximum
-likelihood, \code{TRUE} by REML, as \code{\link[=alpha_lm]{alpha_lm()}}'s \code{reml}. The F- and
+\item{reml}{\code{TRUE} (the default) to fit mixed models by REML, \code{FALSE} by
+maximum likelihood, as \code{\link[=alpha_lm]{alpha_lm()}}'s \code{reml} (and its default). The F- and
 Wald tests are those of the fit, and the random term's likelihood
 ratio test is by the fit's criterion; likelihood ratio tests of
 fixed terms, AIC and BIC always compare maximum likelihood fits (a

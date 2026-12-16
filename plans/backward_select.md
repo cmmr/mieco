@@ -75,7 +75,7 @@ candidate models by AIC (`attr(res, 'aic')`)." The four references go in
 ```r
 backward_select(x, formula, data, statistic = c('f', 'lrt', 'wald'),
                 criterion = c('p_value', 'aic', 'bic'), alpha = 0.05,
-                alpha_random = 0.1, keep = NULL, reml = FALSE,
+                alpha_random = 0.1, keep = NULL, reml = TRUE,
                 cpus = n_cpus())
 ```
 
@@ -117,8 +117,10 @@ backward_select(x, formula, data, statistic = c('f', 'lrt', 'wald'),
 - **Marginality**: only terms `drop1()` can drop are candidates (a main
   effect inside a retained interaction is never dropped; the interaction
   goes first), which `by = 'margin'` already guarantees.
-- **`reml = FALSE` by default**: comparing models with different fixed
-  effects needs ML fits, and the elephant paper's were ML (lmerTest's
+- **`reml = TRUE` by default** (the owner's decision, 2026-12-16: the same
+  default as `alpha_lm()` and `da_lm()`; first built with `FALSE`, since
+  the elephant paper's fits were ML, and the article now passes `reml =
+  FALSE`) (lmerTest's
   `step()` itself works on the fit it is given: `reml = TRUE` reproduces
   `step()` of a REML fit). `'lrt'`, `'aic'` and `'bic'` compare ML fits
   either way (a REML fit is refitted by ML, as `alpha_lm(statistic =

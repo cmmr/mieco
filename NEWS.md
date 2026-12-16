@@ -2290,7 +2290,7 @@
   interaction that stays, by F-tests (`statistic = 'f'`, lmerTest's
   `drop1()`), likelihood ratios (`'lrt'`) or Wald chi-squares (`'wald'`),
   or by AIC or BIC (`criterion`, as `stats::step()`); `keep` names terms
-  never dropped. Each column of `x` gets a selection of its own. The result
+  never dropped; `reml = TRUE` by default, as `alpha_lm()`'s. Each column of `x` gets a selection of its own. The result
   is the table of the tests made, in order, with the final formula and the
   final model's `alpha_lm(by = 'onedf')` fit. The help page states why the
   final model's p-values and estimates are optimistic. Fixtures from

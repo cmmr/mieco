@@ -118,7 +118,7 @@
   expect_identical(tab$p_value[tab$term == 'u'], tab$p_value[tab$term == 'v'])
   expect_identical(res$term[res$dropped], c('u', 'v'))
   # In the other order, the tie goes to v, the first.
-  res <- backward_select(values(dat$dt, 'y'), ~ g + v + u + (1 | s), dat$dt)
+  res <- backward_select(values(dat$dt, 'y'), ~ g + v + u + (1 | s), dat$dt, reml = FALSE)
   expect_identical(res$term[res$dropped], c('v', 'u'))
 
 
@@ -173,7 +173,7 @@
   #--------------------------------------------------------
   d   <- dat$d
   y   <- stats::setNames(d$y1, rownames(d))
-  res <- backward_select(y, ~ a * b + x1 + x2 + x3 + x4 + (1 | s), d)
+  res <- backward_select(y, ~ a * b + x1 + x2 + x3 + x4 + (1 | s), d, reml = FALSE)
   expect_true(is_mieco(res, 'backward_select'))
   expect_identical(names(res), c('metric', 'step', 'term', 'df', 'f', 'den_df', 'lrt', 'p_value', 'dropped'))
   expect_identical(res$metric, rep('y', nrow(res)))
@@ -193,8 +193,8 @@
   expect_identical(get_mieco(res, 'title'), 'Backward Elimination of y')
   # The same with the formula as a string, and keep's interaction written
   # the other way round.
-  expect_identical(plain(backward_select(y, '~ a * b + x1 + x2 + x3 + x4 + (1 | s)', d)), plain(res))
-  rk <- backward_select(y, ~ a * b + x1 + x2 + x3 + x4 + (1 | s), d, keep = c('x3', 'b:a'))
+  expect_identical(plain(backward_select(y, '~ a * b + x1 + x2 + x3 + x4 + (1 | s)', d, reml = FALSE)), plain(res))
+  rk <- backward_select(y, ~ a * b + x1 + x2 + x3 + x4 + (1 | s), d, keep = c('x3', 'b:a'), reml = FALSE)
   rk2 <- run(ref$cases$ml_keep)
   expect_identical(plain(rk)[-1], plain(rk2)[-1])
 
@@ -219,7 +219,12 @@
   expect_identical(rk$term, c('x1', 'x2'))
 
   # A random term only: tested, and the intercept left.
-  ro <- backward_select(y, ~ 1 + (1 | s), d)
+  ro <- backward_select(y, ~ 1 + (1 | s), d, reml = FALSE)
+
+  # reml: TRUE by default, as alpha_lm()'s.
+  expect_true(formals(backward_select)$reml)
+  expect_identical(plain(backward_select(y, ~ x1 + x2 + (1 | s), d)), plain(backward_select(y, ~ x1 + x2 + (1 | s), d, reml = TRUE)))
+  expect_true(attr(backward_select(y, ~ x1 + x2 + (1 | s), d), 'reml'))
   expect_identical(ro$term, '(1 | s)')
   expect_identical(unname(attr(ro, 'stop')), 'no terms left')
 
@@ -280,7 +285,7 @@
   expect_error(backward_select(y, lin, d, alpha = 0), '`alpha` must be')
   expect_error(backward_select(y, lin, d, alpha_random = 2), '`alpha_random` must be')
   expect_error(backward_select(y, lin, d, reml = NA), '`reml` must be')
-  expect_error(backward_select(s1, ~ group * day + (day | s), ds), 'need a REML fit')
+  expect_error(backward_select(s1, ~ group * day + (day | s), ds, reml = FALSE), 'need a REML fit')
   set.seed(5)
   yd <- stats::setNames(round(1 + rnorm(10)[as.integer(factor(ds$s))] * ds$day / 8 + rnorm(60) / 2, 4), rownames(ds))
   expect_error(backward_select(yd, ~ group + day + (day || s), ds, reml = TRUE), 'random intercept of')

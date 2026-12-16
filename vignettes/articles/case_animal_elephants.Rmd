@@ -759,11 +759,12 @@ asian_terms   <- c(health, 'BCS_new', 'GI_6wks', 'LameStiff_6wks',
 
 af_y <- cbind(logSR = african$SRlog, PD = african$PD)
 rownames(af_y) <- rownames(african)
-af_sel <- backward_select(af_y, reformulate(c(african_terms, '(1 | ZooID)')), african)
+af_sel <- backward_select(af_y, reformulate(c(african_terms, '(1 | ZooID)')), african,
+                          reml = FALSE)
 as_sr_sel <- backward_select(setNames(asian$SR, rownames(asian)),
-                             reformulate(c(asian_terms, '(1 | ZooID)')), asian)
+                             reformulate(c(asian_terms, '(1 | ZooID)')), asian, reml = FALSE)
 as_pd_sel <- backward_select(setNames(asian$PD, rownames(asian)),
-                             reformulate(c(asian_terms, '(1 | ZooNo)')), asian)
+                             reformulate(c(asian_terms, '(1 | ZooNo)')), asian, reml = FALSE)
 af_sel
 attr(af_sel, 'final_formula')
 
