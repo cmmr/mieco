@@ -1062,14 +1062,14 @@ variable, rounded to four decimals, and called when below 0.05.
 transformation is one line of base R; `statistic = 'wald'` gives
 `car::Anova()`'s Wald chi-square tests (`by = 'margin'`: in a model
 without interactions, every term, which is car's type II table), and
-`reml = FALSE` the maximum likelihood fits. `filter_features()` keeps the
-ASVs whose proportions sum to more than 0.05 (`total`, strict) and that are
-in at least five samples (`min_samples`, inclusive):
+`reml = FALSE` the maximum likelihood fits:
 
 ```{r asv-models}
 asv_props <- function (s) {
   x <- counts[s, ]
-  filter_features(x / rowSums(x), total = 0.05, min_samples = 5)
+  x <- x[, colSums(x) > 0]
+  x <- x / rowSums(x)
+  x[, colSums(x) > 0.05 & colSums(x > 0) >= 5]
 }
 asv_wald <- function (s, terms) {
   da_lm(log1p(asv_props(s)), reformulate(c(terms, '(1 | ZooNo)')), data = meta[s, ],
@@ -1231,7 +1231,9 @@ permutations and 500 bootstrap resamples. The same here, with mieco's
 
 ```{r titan}
 prl_x <- counts[af, ]
-prl_x <- filter_features(prl_x / rowSums(prl_x), total = 0.05, min_samples = 5)
+prl_x <- prl_x[, colSums(prl_x) > 0]
+prl_x <- prl_x / rowSums(prl_x)
+prl_x <- prl_x[, colSums(prl_x) > 0.05 & colSums(prl_x > 0) >= 5]
 dim(prl_x)
 
 prl <- titan(prl_x, 'PRL.ng.ml', meta[af, ], seed = 1)

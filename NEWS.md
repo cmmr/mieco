@@ -2379,23 +2379,27 @@
   with a message pointing to `alpha_gam()`, where they used to fail
   obscurely; natural splines (`splines::ns()`) are unchanged.
 
-* New `filter_features()` keeps the features of a table by abundance and
-  prevalence, as papers state their filters: above `detection` in at least
-  `min_samples` samples and in at least a fraction `prevalence` of them,
-  a largest value above `peak`, and a total above `total`, all applied.
-  Abundances are strict and samples inclusive, so "OTUs with more than 25
-  reads (1%) in at least one sample and present in at least three samples"
-  is `filter_features(counts, peak = 25, min_samples = 3)`, or `peak =
-  0.01` with `norm = 'percent'` (thresholds as relative abundances).
-  `groups` asks for the prevalence within at least one group; `other =
-  TRUE` pools the features dropped into `"Other"`, so sample totals are
-  kept; `value = 'logical'` or `'names'` gives the features kept instead
-  of the table. The table keeps its class (sparse stays sparse, a data
-  frame a data frame), its orientation and its tree. Same features as
-  phyloseq's `filter_taxa()` with genefilter's `kOverA()` and `pOverA()`,
-  microbiome's `core_members()` and microViz's `tax_filter()` for the
-  equivalent rules (fixtures in `data-raw/expected/filter_features.r`).
-  The case studies use it for their feature filters.
+* New `filter_features(counts, detection, prevalence)` keeps the features
+  of a table that reach an abundance, `detection`, in enough samples,
+  `prevalence`. Each is a fraction when it is above 0 and below 1 (a share
+  of the sample's total; a share of the samples) and a count when it is 1
+  or more (in the table's units, such as reads; a number of samples), and
+  both are inclusive: `detection = 0.1` keeps the features that are at
+  least 10% of the community in some sample, `prevalence = 0.1` those
+  non-zero in at least 10% of the samples, and `detection = 0.1,
+  prevalence = 4` those at least 10% of the community in at least 4
+  samples. The defaults, `detection = 0` (any non-zero value) and
+  `prevalence = 1` (one sample), drop the features absent from every
+  sample. `other = TRUE` pools the features dropped into `"Other"`, so
+  sample totals are kept; `value = 'logical'` or `'names'` gives the
+  features kept instead of the table; the `rule` attribute says the filter
+  in words. The table keeps its class (sparse stays sparse, a data frame a
+  data frame), its orientation and its tree. Same features as microViz's
+  `tax_filter()`, phyloseq's `filter_taxa()` with genefilter's `kOverA()`
+  and `pOverA()`, and microbiome's `core_members()` for the equivalent
+  rules, ties at the thresholds included (fixtures in
+  `data-raw/expected/filter_features.r`). The case studies use it for
+  their feature filters.
 
 * New `plot_tree()` draws a rooted tree as a circular tree (the default),
   phylogram, cladogram, slanted tree, dendrogram, radial tree, or unrooted

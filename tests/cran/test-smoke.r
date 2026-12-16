@@ -117,7 +117,7 @@
   expect_equal(rowSums(r), rowSums(counts))
 
   # Features filtered by abundance and prevalence.
-  r <- filter_features(counts, peak = 9, min_samples = 3, other = TRUE, cpus = cpus)
+  r <- filter_features(counts, detection = 0.1, prevalence = 3, other = TRUE, cpus = cpus)
   expect_true(is.matrix(r) && nrow(r) == 20L && colnames(r)[ncol(r)] == 'Other')
   expect_equal(rowSums(r), rowSums(counts))
   expect_true(is.logical(filter_features(counts, prevalence = 0.5, value = 'logical', cpus = cpus)))

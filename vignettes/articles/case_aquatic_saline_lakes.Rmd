@@ -685,21 +685,18 @@ group-equalized point-biserial correlation (`func = 'r.g'`). They used the
 OTUs with more than 25 reads (1%) in at least one sample and present in at
 least three samples, and counted the OTUs with a permutation p-value of at most
 0.05, without adjustment for multiple testing (the default of `summary()` of
-multipatt). `filter_features()` says that filter as the paper does: its
-abundance thresholds are strict ("more than") and its numbers of samples
-inclusive ("at least"), so `peak = 25` is more than 25 reads in at least one
-sample, and `min_samples = 3` present (above 0) in at least three. Every
-sample has 2,500 reads, so `peak = 0.01, norm = 'percent'`, more than 1%,
-keeps the same OTUs.
+multipatt). The filter has two abundance thresholds, so it is two calls of
+`filter_features()`, whose thresholds are inclusive: more than 25 reads is at
+least 26 (`detection = 26`) in at least one sample (the default
+`prevalence = 1`), and present (the default `detection = 0`, non-zero) in at
+least three samples (`prevalence = 3`).
 
 ```{r indicators}
-abundant <- filter_features(counts, peak = 25, min_samples = 3)
+abundant <- filter_features(filter_features(counts, detection = 26), prevalence = 3)
 ncol(abundant)
 stopifnot(
   identical(colnames(abundant),
-            colnames(counts)[colSums(counts > 25) >= 1 & colSums(counts > 0) >= 3]),
-  identical(colnames(abundant),
-            colnames(filter_features(counts, peak = 0.01, min_samples = 3, norm = 'percent'))) )
+            colnames(counts)[colSums(counts > 25) >= 1 & colSums(counts > 0) >= 3]) )
 ind <- indicator_species(abundant, meta$type, index = 'r_g',
                          p_adjust = 'none', seed = 1)
 sig <- !is.na(ind$p_value) & ind$p_value <= 0.05

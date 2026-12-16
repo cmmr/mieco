@@ -14,91 +14,123 @@ quiet <- function (...) suppressWarnings(filter_features(...))
 
 ex  <- readRDS('expected/filter_features.rds')
 x   <- ex$counts
-grp <- ex$groups
 props <- x / rowSums(x)
 
+# The calls of a case, applied in turn (two calls: two conditions).
+run_calls <- function (tab, calls, ...) {
+  for (a in calls) tab <- do.call(quiet, c(list(tab), a, list(...)))
+  tab
+}
 
-#test_that("the references' rules: phyloseq / genefilter, microbiome, microViz", {
+
+#test_that("the references' rules: microViz, phyloseq / genefilter, microbiome", {
 
   for (nm in names(ex$cases)) {
     cs  <- ex$cases[[nm]]
-    tab <- if (nm == 'elephants_props') props else x
+    tab <- ex[[cs$table]]
+    one <- length(cs$calls) == 1L
 
-    keep <- do.call(filter_features, c(list(tab, value = 'logical'), cs$args))
-    expect_identical(keep, cs$keep, info = nm)
+    res <- run_calls(tab, cs$calls)
+    expect_identical(colnames(res), names(cs$keep)[cs$keep], info = nm)
+    if (!is.null(cs$pruned))
+      expect_identical(plain(res), plain(cs$pruned), info = nm)
 
-    if (!is.null(cs$table)) {
-      res <- do.call(filter_features, c(list(tab), cs$args))
-      expect_identical(plain(res), plain(cs$table), info = nm)
+    if (one) {
+      keep <- do.call(quiet, c(list(tab, value = 'logical'), cs$calls[[1]]))
+      expect_identical(keep, cs$keep, info = nm)
+      nms  <- do.call(quiet, c(list(tab, value = 'names'), cs$calls[[1]]))
+      expect_identical(nms, names(cs$keep)[cs$keep], info = nm)
       expect_identical(attr(res, 'n_kept'), sum(cs$keep), info = nm)
       expect_identical(attr(res, 'n_dropped'), sum(!cs$keep), info = nm)
     }
 
-    nms <- do.call(filter_features, c(list(tab, value = 'names'), cs$args))
-    expect_identical(nms, names(cs$keep)[cs$keep], info = nm)
+    # Samples as columns, and sparse tables (which store no zeros).
+    r2 <- run_calls(t(tab), cs$calls, margin = 2L)
+    expect_identical(rownames(r2), names(cs$keep)[cs$keep], info = paste(nm, 'margin 2'))
+    if (requireNamespace('Matrix', quietly = TRUE)) {
+      sp <- methods::as(Matrix::Matrix(tab, sparse = TRUE), 'CsparseMatrix')
+      r3 <- run_calls(sp, cs$calls)
+      expect_identical(colnames(r3), names(cs$keep)[cs$keep], info = paste(nm, 'dgCMatrix'))
+      expect_identical(plain(r3), plain(res), info = paste(nm, 'dgCMatrix'))
+      r4 <- run_calls(Matrix::t(sp), cs$calls, margin = 2L)
+      expect_identical(rownames(r4), names(cs$keep)[cs$keep], info = paste(nm, 'dgCMatrix margin 2'))
+    }
+    if (requireNamespace('slam', quietly = TRUE)) {
+      r5 <- run_calls(slam::as.simple_triplet_matrix(tab), cs$calls)
+      expect_identical(colnames(r5), names(cs$keep)[cs$keep], info = paste(nm, 'slam'))
+    }
   }
 
-  # Groups given as a column of `data`, or as values matched by name.
-  meta <- data.frame(site = grp, row.names = rownames(x))
-  cs   <- ex$cases$groups_0_0.45
-  expect_identical(
-    filter_features(x, prevalence = 0.45, groups = 'site', data = meta, value = 'logical'),
-    cs$keep )
-  o <- rev(seq_len(nrow(x)))
-  expect_identical(
-    filter_features(x, prevalence = 0.45, groups = setNames(grp, rownames(x))[o], value = 'logical'),
-    cs$keep )
+  # A table of relative abundances: a fraction is the same share of it.
+  for (nm in grep('^mv_(owner_d|d0)', names(ex$cases), value = TRUE)) {
+    cs <- ex$cases[[nm]]
+    expect_identical(do.call(quiet, c(list(props, value = 'logical'), cs$calls[[1]])), cs$keep, info = nm)
+    expect_identical(do.call(quiet, c(list(normalize(x, 'percent'), value = 'logical'), cs$calls[[1]])),
+                     cs$keep, info = nm)
+  }
+#})
+
+
+#test_that("the owner's examples and the documented translations", {
+
+  rel <- function (d) colSums(props >= d)
+  # At least 10% of the community in any sample.
+  expect_identical(quiet(x, detection = 0.1, value = 'logical'), rel(0.1) >= 1)
+  # Non-zero in at least 10% of the samples.
+  expect_identical(quiet(x, prevalence = 0.1, value = 'logical'), colSums(x > 0) >= 3)
+  # At least 10% of the community in at least 4 samples.
+  expect_identical(quiet(x, detection = 0.1, prevalence = 4, value = 'logical'), rel(0.1) >= 4)
+  expect_true(quiet(x, detection = 0.1, prevalence = 4, value = 'logical')[['F66']])     # exactly 10%, 4 samples
+  expect_false(quiet(x, detection = 0.1, prevalence = 4, value = 'logical')[['F67']])    # 3, and 9.96%
+  # At least 5 reads in at least 3 samples; 0.1% in 5% of samples.
+  expect_identical(quiet(x, detection = 5, prevalence = 3, value = 'logical'), colSums(x >= 5) >= 3)
+  expect_identical(quiet(x, detection = 0.001, prevalence = 0.05, value = 'logical'), rel(0.001) >= 2)
+  # The bare call drops the features absent everywhere.
+  expect_identical(plain(filter_features(x)), plain(x[, colSums(x) > 0]))
+  # "More than x reads" is detection = x + 1; "in more than k samples",
+  # prevalence = k + 1.
+  expect_identical(quiet(x, detection = 26, value = 'logical'), colSums(x > 25) >= 1)
+  expect_identical(quiet(x, prevalence = 4, value = 'logical'), colSums(x > 0) > 3)
 #})
 
 
 #test_that("the case studies' base-R filters", {
 
-  # aquatic_saline_lakes: more than 25 reads in a sample, in at least 3.
+  # aquatic_saline_lakes: more than 25 reads in a sample, present in at least 3.
   expect_identical(
-    plain(filter_features(x, peak = 25, min_samples = 3)),
+    plain(filter_features(filter_features(x, detection = 26), prevalence = 3)),
     plain(x[, colSums(x > 25) >= 1 & colSums(x > 0) >= 3]) )
-  # The same as relative abundances, at 2,500 reads: 1%.
-  expect_identical(
-    filter_features(x, peak = 0.01, min_samples = 3, norm = 'percent', value = 'logical'),
-    filter_features(x, peak = 25, min_samples = 3, value = 'logical') )
-
   # human_macs_hiv: ANCOM-BC's prv_cut = 0.1.
   expect_identical(
     plain(filter_features(x, prevalence = 0.1)),
     plain(x[, colMeans(x > 0) >= 0.1]) )
-
-  # animal_elephants: proportions summing to more than 0.05, in 5 samples.
-  expect_identical(
-    plain(filter_features(props, total = 0.05, min_samples = 5)),
-    plain(props[, colSums(props) > 0.05 & colSums(props > 0) >= 5]) )
-
-  # Absent features dropped: the default.
-  expect_identical(plain(filter_features(x)), plain(x[, colSums(x) > 0]))
 #})
 
 
-#test_that("thresholds: strict abundances, inclusive samples", {
+#test_that("thresholds: 0, fractions, counts, exactly 1, ties", {
 
   m <- matrix(c(25, 26, 0, 0,
                  0, 25, 0, 1,
                  0,  0, 0, 3,
                  1,  0, 0, 0), 4, 4, byrow = TRUE,
               dimnames = list(paste0('s', 1:4), c('a', 'b', 'c', 'd')))
-  # a: max 25, total 26, in 2;  b: max 26, total 51, in 2;  c: absent;  d: total 4, in 2.
+  # a: 25, 1;  b: 26, 25;  c: absent;  d: 1, 3.
   ff <- function (...) quiet(m, ..., value = 'names')
   expect_identical(ff(), c('a', 'b', 'd'))
-  expect_identical(ff(peak = 25), 'b')
-  expect_identical(ff(peak = 24), c('a', 'b'))
-  expect_identical(ff(total = 26), c('b'))
-  expect_identical(ff(total = 25), c('a', 'b'))
-  expect_identical(ff(detection = 25), 'b')
-  expect_identical(ff(min_samples = 2), c('a', 'b', 'd'))
-  expect_identical(ff(min_samples = 3), character(0))
-  expect_identical(ff(prevalence = 0.5), c('a', 'b', 'd'))
-  expect_identical(ff(prevalence = 0.51), character(0))
-  expect_identical(ff(min_samples = 0), c('a', 'b', 'c', 'd'))
-  expect_identical(ff(min_samples = 0, total = 0), c('a', 'b', 'd'))
-  expect_identical(ff(detection = 1, min_samples = 2), 'b')
+  expect_identical(ff(detection = 0), c('a', 'b', 'd'))
+  expect_identical(ff(detection = 1), c('a', 'b', 'd'))      # 1 is one read
+  expect_identical(ff(detection = 25), c('a', 'b'))          # inclusive
+  expect_identical(ff(detection = 25.5), 'b')                # a count need not be whole
+  expect_identical(ff(detection = 26), 'b')
+  expect_identical(ff(detection = 25, prevalence = 2), 'b')
+  expect_identical(ff(detection = 26, prevalence = 2), character(0))
+  expect_identical(ff(prevalence = 2), c('a', 'b', 'd'))
+  expect_identical(ff(prevalence = 3), character(0))
+  expect_identical(ff(prevalence = 0.5), c('a', 'b', 'd'))   # 2 of 4
+  expect_identical(ff(prevalence = 0.51), character(0))      # 3 of 4
+  expect_identical(ff(prevalence = 0), c('a', 'b', 'c', 'd'))
+  expect_identical(ff(prevalence = 0, detection = 0.5), c('a', 'b', 'c', 'd'))
+  expect_identical(ff(prevalence = 4), character(0))
 
   # A fraction asks for ceiling(p n) samples, rounded: 0.1 of 30 is 3, of 31 is 4.
   y <- cbind(f3 = rep(c(1, 0), c(3, 27)), f4 = rep(c(1, 0), c(4, 26)))
@@ -107,29 +139,37 @@ props <- x / rowSums(x)
   expect_identical(quiet(rbind(y, 0), prevalence = 0.7, value = 'names'), character(0))
   y10 <- cbind(f7 = rep(c(1, 0), c(7, 3)))
   expect_identical(quiet(y10, prevalence = 0.7, value = 'names'), 'f7')
-  expect_identical(quiet(y10, prevalence = 0.7, min_samples = 8, value = 'names'), character(0))
+  expect_identical(quiet(y10, prevalence = 0.71, value = 'names'), character(0))
+  expect_identical(quiet(y10, prevalence = 1e-12, value = 'names'), 'f7')    # at least one sample
 
   # Relative abundances: of each sample's total over every feature.
-  p <- quiet(m, peak = 0.9, norm = 'percent', value = 'names')
-  expect_identical(p, c('a', 'b', 'd'))           # s4: a is 100%; s2: b 96%; s3: d 100%
-  expect_identical(quiet(m, total = 1.48, norm = 'percent', value = 'names'), 'a')   # a 1.49, b 1.47
-  expect_identical(quiet(m, detection = 0.5, norm = 'percent', value = 'names'),
-                   c('a', 'b', 'd'))
-  expect_identical(quiet(m, detection = 0.5, min_samples = 2, norm = 'per', value = 'names'), 'b')
+  expect_identical(ff(detection = 0.9), c('a', 'b', 'd'))    # s4: a 100%; s2: b 96%; s3: d 100%
+  expect_identical(ff(detection = 0.5, prevalence = 2), 'b')
+  expect_identical(ff(detection = 26 / 51, prevalence = 2), 'b')   # s1: exactly 26 of 51 reads
+  expect_identical(ff(detection = 26 / 51 + 1e-12, prevalence = 2), character(0))
+  # Exactly at 1/3 (a share that is not a finite binary fraction).
+  t3 <- matrix(c(1, 2, 0, 1, 1, 1), 2, 3, byrow = TRUE, dimnames = list(NULL, c('u', 'v', 'w')))
+  expect_identical(quiet(t3, detection = 1 / 3, value = 'names'), c('u', 'v', 'w'))
+  expect_identical(quiet(t3, detection = 1 / 3, prevalence = 2, value = 'names'), c('u', 'v'))
+
+  # A table of relative abundances, and the hint when a count is given to one.
+  expect_identical(quiet(m / rowSums(m), detection = 0.5, prevalence = 2, value = 'names'), 'b')
+  expect_warning(filter_features(m / rowSums(m), detection = 5), 'in the table\'s units')
+  expect_warning(filter_features(m, detection = 50), '^No feature of `counts` passes the filter \\(>= 50 in >= 1 sample\\)\\.$')
 #})
 
 
 #test_that("the result: class, names, attributes, record, tree", {
 
-  res <- filter_features(x, peak = 25, min_samples = 3)
+  res <- filter_features(x, detection = 0.1, prevalence = 4)
   expect_identical(class(res), c('mieco', 'matrix', 'array'))
   expect_identical(rownames(res), rownames(x))
-  expect_identical(attr(res, 'rule'), '> 0 in >= 3 samples; peak > 25')
+  expect_identical(attr(res, 'rule'), '>= 10% of the sample in >= 4 samples')
   expect_identical(attr(res, '.mieco')$fn, 'filter_features')
   expect_identical(attr(res, '.mieco')$kind, 'table')
   expect_null(attr(res, '.mieco')$norm)
-  expect_identical(attr(res, '.mieco')$history[[1]]$args, list(min_samples = 3, peak = 25))
-  expect_true(grepl('Features were kept by their abundance and prevalence (filter_features(min_samples = 3, peak = 25))',
+  expect_identical(attr(res, '.mieco')$history[[1]]$args, list(detection = 0.1, prevalence = 4))
+  expect_true(grepl('Features were kept by their abundance and prevalence (filter_features(detection = 0.1, prevalence = 4))',
                     methods_text(res)[['text']], fixed = TRUE))
 
   # print() and as.matrix() leave the filter's attributes out.
@@ -140,37 +180,38 @@ props <- x / rowSums(x)
   # The rule, in each form.
   r <- function (...) attr(suppressWarnings(filter_features(x, ...)), 'rule')
   expect_identical(r(), '> 0 in >= 1 sample')
-  expect_identical(r(min_samples = 0), 'none')
-  expect_identical(r(min_samples = 0, total = 99), 'total > 99')
-  expect_identical(r(detection = 0.001, prevalence = 0.25, min_samples = 2, norm = 'percent'),
-                   '> 0.001 in >= 2 samples and >= 25% of samples (relative abundances)')
-  expect_identical(r(prevalence = 0.5, min_samples = 0, groups = grp),
-                   '> 0 in >= 50% of samples of a group')
+  expect_identical(r(detection = 0.1), '>= 10% of the sample in >= 1 sample')
+  expect_identical(r(prevalence = 0.1), '> 0 in >= 10% of samples (3 of 30)')
+  expect_identical(r(detection = 5, prevalence = 3), '>= 5 in >= 3 samples')
+  expect_identical(r(detection = 0.001, prevalence = 0.05), '>= 0.1% of the sample in >= 5% of samples (2 of 30)')
+  expect_identical(r(detection = 6.5), '>= 6.5 in >= 1 sample')
+  expect_identical(r(prevalence = 0), 'none (prevalence = 0)')
 
   # The record of a transformed table is kept: filtering changes no value.
   pr  <- normalize(x, 'percent')
-  res <- filter_features(pr, total = 0.05, min_samples = 5)
+  res <- filter_features(pr, detection = 0.05, prevalence = 2)
   expect_identical(attr(res, '.mieco')$norm, 'percent')
-  expect_identical(plain(res), plain(pr)[, colSums(props) > 0.05 & colSums(props > 0) >= 5])
+  expect_identical(plain(res), plain(pr)[, colSums(props >= 0.05) >= 2])
   expect_identical(length(attr(res, '.mieco')$history), 2L)
 
-  # Percent of a table of logs is refused; norm = "none" isn't.
+  # A fraction of a table of logs is refused; a count isn't.
   lg <- normalize(x + 1, 'log')
-  expect_error(filter_features(lg, peak = 0.5, norm = 'percent'), class = 'mieco_norm_error')
-  expect_identical(dim(filter_features(lg, min_samples = 0)), dim(x))
+  expect_error(filter_features(lg, detection = 0.5), class = 'mieco_norm_error')
+  expect_identical(dim(filter_features(lg, prevalence = 0)), dim(x))
 
   # A tree attribute follows the table, unchanged; not with "Other".
   tr <- read_tree('((F01:1,F02:1):1,(F03:1,F04:1):1);')
   xt <- x
   attr(xt, 'tree') <- tr
-  expect_identical(attr(filter_features(xt, peak = 25), 'tree'), tr)
-  expect_null(attr(filter_features(xt, peak = 25, other = TRUE), 'tree'))
-  expect_false(any(grepl('tip.label', capture.output(print(filter_features(xt, peak = 25))))))
+  expect_identical(attr(filter_features(xt, detection = 26), 'tree'), tr)
+  expect_null(attr(filter_features(xt, detection = 26, other = TRUE), 'tree'))
+  expect_false(any(grepl('tip.label', capture.output(print(filter_features(xt, detection = 26))))))
 
   # Integer and logical tables; unnamed features and samples.
   xi <- x
   storage.mode(xi) <- 'integer'
   expect_identical(plain(filter_features(xi, prevalence = 0.5)), plain(filter_features(x, prevalence = 0.5)))
+  expect_identical(plain(filter_features(xi, detection = 0.1)), plain(filter_features(x, detection = 0.1)))
   xl <- x > 0
   expect_identical(plain(filter_features(xl, prevalence = 0.5)),
                    plain(xl[, colMeans(x > 0) >= 0.5]))
@@ -187,8 +228,8 @@ props <- x / rowSums(x)
 
 #test_that("other = TRUE: the features dropped, summed", {
 
-  keep <- colSums(x > 25) >= 1 & colSums(x > 0) >= 3
-  res  <- filter_features(x, peak = 25, min_samples = 3, other = TRUE)
+  keep <- colSums(props >= 0.1) >= 1
+  res  <- filter_features(x, detection = 0.1, other = TRUE)
   expect_identical(colnames(res), c(colnames(x)[keep], 'Other'))
   expect_identical(plain(res)[, 'Other'], rowSums(x[, !keep]))
   expect_identical(rowSums(plain(res)), rowSums(x))
@@ -196,33 +237,34 @@ props <- x / rowSums(x)
   expect_identical(attr(res, 'n_dropped'), sum(!keep))
 
   # Nothing dropped: no "Other". A kept feature named "Other": an error.
-  expect_identical(colnames(filter_features(x, min_samples = 0, other = TRUE)), colnames(x))
+  expect_identical(colnames(filter_features(x, prevalence = 0, other = TRUE)), colnames(x))
   xo <- x
   colnames(xo)[1] <- 'Other'
-  expect_error(filter_features(xo, peak = 25, other = TRUE), 'already named "Other"', class = 'mieco_input_error')
+  expect_error(filter_features(xo, detection = 26, other = TRUE), 'already named "Other"', class = 'mieco_input_error')
   # ... unless it is dropped too.
   xo2 <- x
   colnames(xo2)[80] <- 'Other'
   expect_identical(colnames(filter_features(xo2, other = TRUE))[[80]], 'Other')
 
   # Nothing kept: "Other" alone, with a warning.
-  expect_warning(none <- filter_features(x, peak = 1e6, other = TRUE), 'No feature')
+  expect_warning(none <- filter_features(x, detection = 1e6, other = TRUE), 'No feature')
   expect_identical(plain(none), cbind(Other = rowSums(x)))
 #})
 
 
 #test_that("nothing kept, everything kept", {
 
-  expect_warning(none <- filter_features(x, peak = 2500), 'No feature of `counts` passes the filter')
+  expect_warning(none <- filter_features(x, detection = 2501), 'No feature of `counts` passes the filter')
   expect_identical(dim(none), c(30L, 0L))
   expect_identical(rownames(none), rownames(x))
   expect_identical(attr(none, 'n_kept'), 0L)
-  expect_warning(lg <- filter_features(x, peak = 2500, value = 'logical'), 'No feature')
+  expect_warning(lg <- filter_features(x, detection = 2501, value = 'logical'), 'No feature')
   expect_false(any(lg))
-  expect_warning(nm <- filter_features(x, peak = 2500, value = 'names'), 'No feature')
+  expect_warning(nm <- filter_features(x, detection = 2501, value = 'names'), 'No feature')
   expect_identical(nm, character(0))
+  expect_warning(filter_features(x, prevalence = 31), 'No feature')
 
-  all <- filter_features(x, min_samples = 0)
+  all <- filter_features(x, prevalence = 0)
   expect_identical(plain(all), plain(x))
   expect_identical(attr(all, 'n_dropped'), 0L)
 #})
@@ -238,39 +280,41 @@ props <- x / rowSums(x)
   m0 <- m
   m0[is.na(m0)] <- 0
 
-  # NA counts as absent and adds nothing: as the table with zeros there.
-  for (args in list(list(), list(min_samples = 2), list(peak = 4), list(total = 5),
-                    list(detection = 0.5, norm = 'percent'), list(total = 1, norm = 'percent'),
-                    list(prevalence = 0.5), list(peak = 0.9, norm = 'percent', min_samples = 0)))
+  # NA is not detected and adds nothing to a total: as the table with zeros there.
+  for (args in list(list(), list(prevalence = 2), list(detection = 4), list(detection = 0.5),
+                    list(detection = 0.3, prevalence = 0.5), list(prevalence = 0.5), list(detection = 0.9)))
     expect_identical(
       do.call(quiet, c(list(m, value = 'logical'), args)),
       do.call(quiet, c(list(m0, value = 'logical'), args)), info = deparse(args) )
+  expect_identical(quiet(m, detection = 0.5, value = 'names'), c('a', 'b', 'c'))   # s1 a: 5 of 7; s2 b: 4 of 7
 
   # The table keeps its NAs; "Other" is NA where a dropped value is.
-  res <- filter_features(m, min_samples = 2, other = TRUE)
+  res <- filter_features(m, prevalence = 2, other = TRUE)
   expect_identical(colnames(res), c('a', 'b', 'Other'))
   expect_identical(plain(res)[, 1:2], m[, 1:2])
   expect_identical(unname(plain(res)[, 'Other']), c(2, NA, 0, 6))
 
-  # A sample of zeros has no feature, also as relative abundances, and
-  # counts in the fraction (2 of 4 samples here).
-  expect_identical(quiet(m0, prevalence = 0.5, norm = 'percent', value = 'names'), c('a', 'b'))
-  expect_identical(quiet(m0, prevalence = 0.75, norm = 'percent', value = 'names'), character(0))
+  # A sample of zeros has no feature, also as fractions, and counts in the
+  # fraction of samples.
+  expect_identical(quiet(m0, detection = 0.2, prevalence = 0.5, value = 'names'), 'a')
+  expect_identical(quiet(m0, detection = 0.2, prevalence = 0.6, value = 'names'), character(0))   # 3 of 4
   z <- matrix(0, 3, 2, dimnames = list(NULL, c('u', 'v')))
-  expect_warning(r <- filter_features(z, norm = 'percent'), 'No feature')
+  expect_warning(r <- filter_features(z, detection = 0.5), 'No feature')
   expect_identical(dim(r), c(3L, 0L))
 
   # One sample.
   one <- x[1, , drop = FALSE]
-  expect_identical(plain(filter_features(one, peak = 25)), plain(one[, one > 25, drop = FALSE]))
+  expect_identical(plain(filter_features(one, detection = 26)), plain(one[, one > 25, drop = FALSE]))
+  expect_identical(plain(filter_features(one, prevalence = 0.5)), plain(one[, one > 0, drop = FALSE]))
 #})
 
 
 #test_that("every table class, both margins", {
 
-  keep <- colSums(x > 25) >= 1 & colSums(x > 0) >= 3
+  keep <- colSums(props >= 0.01) >= 3
   xx   <- x
   xx[3, 5] <- NA      # a stored NA in the sparse tables
+  keep <- colSums(xx / rowSums(xx, na.rm = TRUE) >= 0.01, na.rm = TRUE) >= 3
   oth  <- rowSums(xx[, !keep])
   ref1 <- cbind(xx[, keep], Other = oth)
 
@@ -295,12 +339,12 @@ props <- x / rowSums(x)
     t1 <- tables[[cls]]
     for (margin in 1:2) {
       tab <- if (margin == 1L) t1 else tr(t1)
-      res <- filter_features(tab, peak = 25, min_samples = 3, margin = margin)
-      oth <- filter_features(tab, peak = 25, min_samples = 3, margin = margin, other = TRUE)
+      res <- filter_features(tab, detection = 0.01, prevalence = 3, margin = margin)
+      oth <- filter_features(tab, detection = 0.01, prevalence = 3, margin = margin, other = TRUE)
       lab <- paste(cls, margin)
 
       expect_identical(class(res)[[length(class(res))]], class(tab)[[length(class(tab))]], info = lab)
-      expect_identical(filter_features(tab, peak = 25, min_samples = 3, margin = margin, value = 'logical'),
+      expect_identical(filter_features(tab, detection = 0.01, prevalence = 3, margin = margin, value = 'logical'),
                        keep, info = lab)
       m  <- plain(if (margin == 1L) res else tr(res))
       mo <- plain(if (margin == 1L) oth else tr(oth))
@@ -325,49 +369,14 @@ props <- x / rowSums(x)
 
   # An rbiom object (as validate_counts() reads one): its table, samples in rows.
   if (requireNamespace('Matrix', quietly = TRUE)) {
+    k2  <- colSums(x >= 26) >= 1
     b   <- structure(list(counts = methods::as(Matrix::Matrix(t(x), sparse = TRUE), 'CsparseMatrix')),
                      class = 'rbiom')
-    res <- filter_features(b, peak = 25, min_samples = 3)
+    res <- filter_features(b, detection = 26)
     expect_inherits(res, 'dgCMatrix')
-    expect_identical(plain(res), plain(x[, keep]))
-    expect_identical(filter_features(b, peak = 25, min_samples = 3, value = 'names'), colnames(x)[keep])
+    expect_identical(plain(res), plain(x[, k2]))
+    expect_identical(filter_features(b, detection = 26, value = 'names'), colnames(x)[k2])
   }
-#})
-
-
-#test_that("groups", {
-
-  # One group is no group.
-  for (args in list(list(prevalence = 0.3), list(min_samples = 5, detection = 3), list(peak = 25, min_samples = 3)))
-    expect_identical(
-      do.call(filter_features, c(list(x, groups = rep('g', 30), value = 'logical'), args)),
-      do.call(filter_features, c(list(x, value = 'logical'), args)) )
-
-  # Each group on its own, united; peak and total over every sample.
-  each <- sapply(unique(grp), function (g)
-    filter_features(x[grp == g, ], prevalence = 0.6, min_samples = 3, value = 'logical'))
-  expect_identical(filter_features(x, prevalence = 0.6, min_samples = 3, groups = grp, value = 'logical'),
-                   apply(each, 1, any))
-  expect_identical(
-    filter_features(x, prevalence = 0.6, total = 1000, groups = grp, value = 'logical'),
-    apply(each, 1, any) & colSums(x) > 1000 )
-  # A factor's unused levels don't matter.
-  expect_identical(
-    filter_features(x, prevalence = 0.6, min_samples = 3, groups = factor(grp, levels = c('z', 'c', 'b', 'a')), value = 'logical'),
-    apply(each, 1, any) )
-
-  # A missing group is an error: the result keeps every sample.
-  g2 <- grp
-  g2[c(2, 5)] <- NA
-  e <- tryCatch(filter_features(x, groups = g2), error = function (e) e)
-  expect_inherits(e, 'mieco_na_error')
-  expect_identical(e$samples, c('S02', 'S05'))
-  meta <- data.frame(site = g2, row.names = rownames(x))
-  e <- tryCatch(filter_features(x, groups = 'site', data = meta), error = function (e) e)
-  expect_inherits(e, 'mieco_na_error')
-  expect_identical(e$columns, 'site')
-  expect_error(filter_features(x, groups = grp[1:5]), class = 'mieco_input_error')
-  expect_error(filter_features(x, groups = 'site', data = 'site'), 'must be a data.frame', class = 'mieco_input_error')
 #})
 
 
@@ -375,8 +384,8 @@ props <- x / rowSums(x)
 
   big <- do.call(rbind, rep(list(x), 20))
   rownames(big) <- paste0('S', seq_len(nrow(big)))
-  for (args in list(list(peak = 25, min_samples = 3), list(prevalence = 0.2, norm = 'percent', total = 1),
-                    list(prevalence = 0.5, groups = rep(1:4, 150), other = TRUE)))
+  for (args in list(list(detection = 26, prevalence = 3), list(detection = 0.01, prevalence = 0.2),
+                    list(prevalence = 0.5, other = TRUE)))
     expect_identical(
       do.call(filter_features, c(list(big, cpus = 1), args)),
       do.call(filter_features, c(list(big, cpus = 4), args)) )
@@ -391,16 +400,15 @@ props <- x / rowSums(x)
   ie <- 'mieco_input_error'
   expect_error(filter_features(x, detection = -1), '`detection` must be a single number of at least 0', class = ie)
   expect_error(filter_features(x, detection = c(1, 2)), '`detection`', class = ie)
-  expect_error(filter_features(x, detection = 1, norm = 'percent'), 'from 0 to below 1', class = ie)
-  expect_error(filter_features(x, peak = NA), '`peak` must be NULL or a single number', class = ie)
-  expect_error(filter_features(x, peak = 1, norm = 'percent'), '`peak`', class = ie)
-  expect_error(filter_features(x, total = -1), '`total` must be NULL or a single number', class = ie)
-  expect_true(is.logical(filter_features(x, total = 2, norm = 'percent', value = 'logical')))
-  expect_error(filter_features(x, min_samples = 1.5), '`min_samples` must be a whole number', class = ie)
-  expect_error(filter_features(x, min_samples = -1), '`min_samples`', class = ie)
-  expect_error(filter_features(x, prevalence = 1.1), '`prevalence` must be a single number from 0 to 1', class = ie)
+  expect_error(filter_features(x, detection = NA), '`detection`', class = ie)
+  expect_error(filter_features(x, detection = Inf), '`detection`', class = ie)
+  expect_error(filter_features(x, detection = '1'), '`detection`', class = ie)
+  expect_error(filter_features(x, detection = matrix(0.1)), '`detection`', class = ie)
+  expect_error(filter_features(x, prevalence = 2.5), '`prevalence` must be a single number of at least 0', class = ie)
+  expect_error(filter_features(x, prevalence = 1.5), 'whole number of samples', class = ie)
+  expect_error(filter_features(x, prevalence = -0.1), '`prevalence`', class = ie)
   expect_error(filter_features(x, prevalence = NA), '`prevalence`', class = ie)
-  expect_error(filter_features(x, norm = 'clr'), '`norm` must be one of "none", "percent"', class = ie)
+  expect_error(filter_features(x, prevalence = c(0.1, 0.2)), '`prevalence`', class = ie)
   expect_error(filter_features(x, value = 'table2'), '`value` must be one of', class = ie)
   expect_error(filter_features(x, other = NA), '`other` must be TRUE or FALSE', class = ie)
   xi <- x
@@ -408,7 +416,7 @@ props <- x / rowSums(x)
   expect_error(filter_features(xi), 'infinite', class = ie)
   xn <- x
   xn[1, 1] <- -1
-  expect_error(filter_features(xn, norm = 'percent'), 'negative', class = ie)
+  expect_error(filter_features(xn, detection = 0.1), 'negative', class = ie)
   expect_identical(filter_features(xn, value = 'logical'), filter_features(x, value = 'logical'))
   expect_error(filter_features(matrix(letters[1:4], 2)), 'numeric', class = ie)
   expect_error(filter_features(x, margin = 3), class = ie)
