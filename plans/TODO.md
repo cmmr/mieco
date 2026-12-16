@@ -170,6 +170,7 @@ exception: it is historical and uses the survey's own numbering.
 | 125 | [x] `titan()` (Threshold Indicator Taxa ANalysis: per-taxon and community change points along a gradient, with bootstrap purity and reliability) (47a5b92; the elephant case study uses it, 16c00a1) | [titan.md](titan.md) | **clean room** (TITAN2 GPL-2) | Used by Keady et al. (2021), the paper behind the `animal_elephants` case study, which could not reproduce it; added 2026-12-15 out of score order (D − E = −2) because a case study needs it. Baker & King 2010: 384 citations 2022–26, rising. |
 | 126 | [x] `pairwise_letters()` (compact letter display of pairwise tests, Piepho's insert-absorb-sweep; letters on alpha test box plots) (8a4d23d; the soil_succession case study uses it) | [pairwise_letters.md](pairwise_letters.md) | **clean room** (multcompView, multcomp GPL-2) | Letters ("a", "ab", "b") are how most papers mark pairwise results; listed as a gap by the env_backbone outline and the soil_succession case study (the paper's Fig. 3 letters). Piepho 2004: 383 citations 2022–26 (OpenAlex, 2026-12-15), most uses citing multcompView or agricolae instead. Added 2026-12-15 out of score order (D − E = +1). |
 | 127 | [x] Maximum likelihood fits (`reml = FALSE`), the likelihood (`log_lik`, `aic`, `bic`) and `ranova`-style likelihood-ratio tests of the random term (`by = 'random'`) in `alpha_lm()` and `da_lm()` (ca72666; the elephant case study uses them; likelihood-ratio and Wald chi-square tests of fixed terms await a decision, see the plan) | [alpha_lm_ml.md](alpha_lm_ml.md) | clean room (lme4, lmerTest GPL output-only) on mieco's REML code | Keady et al. (2021), the `animal_elephants` case study, fitted `lmer(REML = FALSE)` and tested zoo with `ranova()`, which the article could not reproduce; added 2026-12-15 out of score order for it. |
+| 128 | [ ] Likelihood-ratio and Wald chi-square tests of fixed terms in `alpha_lm()` and `da_lm()` (`statistic = c('f', 'lrt', 'wald')`: `drop1(test = 'Chisq')`, `anova(m0, m1)`, `car::Anova()`, z-tests of coefficients and emmeans' asymptotic pairs) | [alpha_lm_statistic.md](alpha_lm_statistic.md) | clean room (lme4, lmerTest, car, lmtest, emmeans GPL output-only) on mieco's fits | Keady et al. (2021), the `animal_elephants` case study: the per-ASV models were `lmer(REML = FALSE)` with `car::Anova()` Wald chi-square tests, which the article could not reproduce; the owner chose the API (2026-12-16) for item 127's open questions. Added out of score order. |
 
 
 ## Ranking inputs
@@ -273,6 +274,7 @@ changes.
 | 125 | `titan()` | 2 | 4 | −2 | (added 2026-12-15 for the animal_elephants case study) |
 | 126 | `pairwise_letters()` | 2 | 1 | +1 | (added 2026-12-15 for the env_backbone guide and the soil_succession case study) |
 | 127 | `alpha_lm(reml = FALSE)`, `by = 'random'` | 3 | 3 | 0 | (added 2026-12-15 for the animal_elephants case study) |
+| 128 | `alpha_lm(statistic = )`, `da_lm(statistic = )` | 3 | 2 | +1 | (added 2026-12-16 for the animal_elephants case study) |
 
 Demand bands, roughly: 5 = over ~7,000 microbiome mentions (or the
 field's default figure or test); 4 = over ~2,000 recent citations or
