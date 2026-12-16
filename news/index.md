@@ -3470,6 +3470,43 @@
   defaults to `attr(fit, 'term')`.
 
 - New
+  [`alpha_gam()`](https://cmmr.github.io/mieco/reference/alpha_gam.md):
+  generalized additive models of alpha diversity with mgcv (one of R’s
+  recommended packages, now in `Suggests`; loaded, never attached), one
+  [`mgcv::gam()`](https://rdrr.io/pkg/mgcv/man/gam.html) per metric,
+  with
+  [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)‘s
+  argument names: smooth curves over time or a gradient whose smoothness
+  is chosen from the data (`s()`, `te()`, `ti()`, `t2()`, `by =` factor
+  curves, factor smooths), random effects in lme4’s syntax
+  (`(1 | subject)` and `(day || subject)` become `bs = 're'` smooths;
+  correlated `(day | subject)` is refused), families `'gaussian'`,
+  `'gamma'`, `'beta'`, `'poisson'` and `'nb'`, and mgcv’s `method`
+  (`'REML'`, `'ML'`, `'GCV.Cp'`), `select` and `gamma`. The parametric
+  coefficients come in `alpha_lm(by = 'onedf')`’s columns; the smooth
+  terms’ (approximate) tests, deviance explained, adjusted R-squared,
+  the REML or GCV score, the scale, AIC and the fitted values in
+  attributes; the fitted curves with confidence bands, per group, in
+  `curves`, which
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws
+  ([`plot_curve()`](https://cmmr.github.io/mieco/reference/mieco_plots.md));
+  `pairwise = TRUE` and `at` compare the groups’ curves at chosen values
+  (z-tests from mgcv’s linear predictor matrix and Bayesian covariance;
+  approximate). `alpha_test(test = 'gam')` runs it. mgcv creates
+  `.Random.seed` in a session without one when a smooth has more than
+  2000 values;
+  [`alpha_gam()`](https://cmmr.github.io/mieco/reference/alpha_gam.md)
+  restores R’s random number state exactly. Its tables equal mgcv’s own
+  to rounding (fixtures in `data-raw/expected/alpha_gam.r`).
+
+- [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)
+  refuses mgcv’s smooth terms (`s()`, `te()`, `ti()`, `t2()`) with a
+  message pointing to
+  [`alpha_gam()`](https://cmmr.github.io/mieco/reference/alpha_gam.md),
+  where they used to fail obscurely; natural splines
+  ([`splines::ns()`](https://rdrr.io/r/splines/ns.html)) are unchanged.
+
+- New
   [`filter_features()`](https://cmmr.github.io/mieco/reference/filter_features.md)
   keeps the features of a table by abundance and prevalence, as papers
   state their filters: above `detection` in at least `min_samples`

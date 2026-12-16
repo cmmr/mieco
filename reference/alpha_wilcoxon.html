@@ -282,8 +282,9 @@ factor's own order) the reference. One random intercept, such as
 measures of the same subjects; random slopes, such as <code>(day | subject)</code>, also give each subject a line of its own over a numeric
 variable (see "Random slopes" below). A natural spline term, such as
 <code>splines::ns(day, 3)</code>, fits a smooth curve over a numeric variable
-instead of a straight line (see "Curves over time" below). <code>NULL</code>
-(the default) is <code>~ groups</code>.</p></dd>
+instead of a straight line (see "Curves over time" below); mgcv's
+smooth terms (<code>s()</code>, <code>te()</code>, <code>ti()</code>, <code>t2()</code>) are <code><a href="alpha_gam.html">alpha_gam()</a></code>'s,
+and an error here. <code>NULL</code> (the default) is <code>~ groups</code>.</p></dd>
 
 
 <dt id="arg-term">term<a class="anchor" aria-label="anchor" href="#arg-term"></a></dt>
@@ -736,6 +737,11 @@ With <code>(day | subject)</code> (see "Random slopes" below), it reported one
 with few subjects keep it small: 2 to 4.</p></li>
 <li><p><code>splines</code> comes with R. Write <code><a href="https://rdrr.io/r/splines/ns.html" class="external-link">splines::ns()</a></code>, or call
 <code><a href="https://rdrr.io/r/base/library.html" class="external-link">library(splines)</a></code> first.</p></li>
+<li><p><em><code>ns()</code> here or a GAM?</em> <code>ns()</code> in <code>alpha_lm()</code> fixes the curvature in
+advance, with exact F- and t-tests: best with few time points. For
+many time points or a long gradient, where the data should choose the
+smoothness, or for counts and proportions, <code><a href="alpha_gam.html">alpha_gam()</a></code> fits mgcv's
+GAMs (<code>s(day)</code>), whose tests of curves are approximate.</p></li>
 </ul><p><strong>Model means, slopes and pairs</strong> (<code>alpha_lm()</code>). <code>pairwise = TRUE</code>
 compares the groups within the one fitted model, as emmeans does. Each
 group's <em>model mean</em> is the model's prediction for that group, with the
@@ -877,6 +883,7 @@ are those of base R to rounding (about \(10^{-12}\)).</p>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="alpha_test.html">alpha_test()</a></code>, <code><a href="alpha_div.html">alpha_div()</a></code>, <a href="alpha_test_plots.html">alpha_test_plots</a>,
+<code><a href="alpha_gam.html">alpha_gam()</a></code> for generalized additive models (mgcv),
 <code><a href="da_wilcoxon.html">da_wilcoxon()</a></code> for the same tests of each feature of a count table.</p></div>
     </div>
 

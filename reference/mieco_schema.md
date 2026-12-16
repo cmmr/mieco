@@ -353,7 +353,10 @@ what the function accepts beyond fixed terms and their interactions:
 `(1 | subject)`, or `"slopes"` for random slopes of one numeric variable
 too, such as `(day | subject)`), `condition` (whether `Condition()`
 terms, partialled out first, are accepted) and `splines` (whether
-natural spline terms, `splines::ns(day, 3)`, are). A web form can give
+natural spline terms, `splines::ns(day, 3)`, are), and for
+[`alpha_gam()`](https://cmmr.github.io/mieco/reference/alpha_gam.md)
+`smooths` (mgcv's smooth terms, such as `s(day, by = group)`, are
+accepted; given in the formula only). A web form can give
 [`mieco_check()`](https://cmmr.github.io/mieco/reference/mieco_check.md)
 the parts instead of a formula:
 
@@ -439,11 +442,11 @@ for the methods each wrapper runs.
     # The kinds of result plot_scatter() draws, and the form of one.
     p <- mieco_schema('plot_scatter')
     names(p$kinds)
-#>  [1] "abundance_classes" "alpha_test"        "assembly"         
-#>  [4] "beta_partition"    "cohesion"          "core_features"    
-#>  [7] "decontam"          "decontam_not"      "diablo"           
-#> [10] "network"           "ord"               "procrustes_test"  
-#> [13] "random_forest"    
+#>  [1] "abundance_classes" "alpha_gam"         "alpha_test"       
+#>  [4] "assembly"          "beta_partition"    "cohesion"         
+#>  [7] "core_features"     "decontam"          "decontam_not"     
+#> [10] "diablo"            "network"           "ord"              
+#> [13] "procrustes_test"   "random_forest"    
     vapply(p$kinds$ord$args, `[[`, '', 'name')
 #>  [1] "groups"     "data"       "axes"       "loadings"   "biplot"    
 #>  [6] "centroids"  "target"     "legend"     "col"        "pch"       
@@ -452,5 +455,5 @@ for the methods each wrapper runs.
 
     # Every function described.
     length(mieco_schema())
-#> [1] 361
+#> [1] 362
 ```

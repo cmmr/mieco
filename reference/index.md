@@ -514,6 +514,8 @@ name, and alpha_test() any test of alpha diversity.
   [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)
   [`alpha_cor()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)
   : Tests of Alpha Diversity
+- [`alpha_gam()`](https://cmmr.github.io/mieco/reference/alpha_gam.md) :
+  Generalized Additive Models of Alpha Diversity
 - [`backward_select()`](https://cmmr.github.io/mieco/reference/backward_select.md)
   : Backward Elimination of Model Terms
 - [`list_alpha_tests()`](https://cmmr.github.io/mieco/reference/alpha_tests.md)
@@ -930,6 +932,8 @@ than every value.
   Plots of a Permutation Test
 - [`alpha_test_plots`](https://cmmr.github.io/mieco/reference/alpha_test_plots.md)
   : Plots of Alpha Diversity Tests
+- [`alpha_gam_plots`](https://cmmr.github.io/mieco/reference/alpha_gam_plots.md)
+  : Plots of Generalized Additive Models of Alpha Diversity
 - [`simper_plots`](https://cmmr.github.io/mieco/reference/simper_plots.md)
   : Plots of SIMPER Results
 - [`dirmult_ttest_plots`](https://cmmr.github.io/mieco/reference/dirmult_ttest_plots.md)

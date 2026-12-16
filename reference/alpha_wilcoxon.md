@@ -222,7 +222,9 @@ alpha_cor(
   its own over a numeric variable (see "Random slopes" below). A natural
   spline term, such as `splines::ns(day, 3)`, fits a smooth curve over a
   numeric variable instead of a straight line (see "Curves over time"
-  below). `NULL` (the default) is `~ groups`.
+  below); mgcv's smooth terms (`s()`, `te()`, `ti()`, `t2()`) are
+  [`alpha_gam()`](https://cmmr.github.io/mieco/reference/alpha_gam.md)'s,
+  and an error here. `NULL` (the default) is `~ groups`.
 
 - term:
 
@@ -788,6 +790,13 @@ trace the curve.
   [`splines::ns()`](https://rdrr.io/r/splines/ns.html), or call
   [`library(splines)`](https://rdrr.io/r/base/library.html) first.
 
+- *`ns()` here or a GAM?* `ns()` in `alpha_lm()` fixes the curvature in
+  advance, with exact F- and t-tests: best with few time points. For
+  many time points or a long gradient, where the data should choose the
+  smoothness, or for counts and proportions,
+  [`alpha_gam()`](https://cmmr.github.io/mieco/reference/alpha_gam.md)
+  fits mgcv's GAMs (`s(day)`), whose tests of curves are approximate.
+
 **Model means, slopes and pairs** (`alpha_lm()`). `pairwise = TRUE`
 compares the groups within the one fitted model, as emmeans does. Each
 group's *model mean* is the model's prediction for that group, with the
@@ -999,6 +1008,8 @@ Institute*, 37, 351-361.
 [`alpha_test()`](https://cmmr.github.io/mieco/reference/alpha_test.md),
 [`alpha_div()`](https://cmmr.github.io/mieco/reference/alpha_div.md),
 [alpha_test_plots](https://cmmr.github.io/mieco/reference/alpha_test_plots.md),
+[`alpha_gam()`](https://cmmr.github.io/mieco/reference/alpha_gam.md) for
+generalized additive models (mgcv),
 [`da_wilcoxon()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md)
 for the same tests of each feature of a count table.
 

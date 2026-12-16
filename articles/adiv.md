@@ -336,6 +336,15 @@ over time, `at = c(7, 28)` compares the groups on chosen days, and
 pairs” in
 [`?alpha_lm`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md).
 
+For curves whose smoothness the data should choose (many time points, a
+long gradient, or counts and proportions),
+[`alpha_gam()`](https://cmmr.github.io/mieco/reference/alpha_gam.md)
+fits mgcv’s generalized additive models with the same arguments, such as
+`alpha_gam(adiv, ~ diet + s(day, by = diet) + (1 | subject), meta, term = 'diet')`,
+and [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws each
+group’s curve with its band; its tests of smooth terms are approximate
+([`?alpha_gam`](https://cmmr.github.io/mieco/reference/alpha_gam.md)).
+
 ### Phylogenetic Metrics
 
 Phylogenetic metrics use a phylogenetic tree to incorporate evolutionary

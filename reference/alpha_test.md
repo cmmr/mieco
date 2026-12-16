@@ -37,9 +37,9 @@ alpha_test(
 
 - test:
 
-  The name of a test: `"alpha_cor"`, `"alpha_kruskal"`, `"alpha_lm"`,
-  `"alpha_ttest"`, or `"alpha_wilcoxon"`. Flexible matching is supported
-  (see below). Programmatic access via
+  The name of a test: `"alpha_cor"`, `"alpha_gam"`, `"alpha_kruskal"`,
+  `"alpha_lm"`, `"alpha_ttest"`, or `"alpha_wilcoxon"`. Flexible
+  matching is supported (see below). Programmatic access via
   [`list_alpha_tests()`](https://cmmr.github.io/mieco/reference/alpha_tests.md).
 
 - groups:
@@ -65,6 +65,8 @@ alpha_test(
 
   For
   [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)
+  and
+  [`alpha_gam()`](https://cmmr.github.io/mieco/reference/alpha_gam.md)
   (`design = "model"` in
   [`list_alpha_tests()`](https://cmmr.github.io/mieco/reference/alpha_tests.md)),
   the covariates to adjust for: column names of `data`.
@@ -84,6 +86,8 @@ alpha_test(
   ([`alpha_kruskal()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)),
   `by`, `at`, `trend`, `mu`, `alternative`
   ([`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)),
+  `family`, `method`, `select`, `gamma`, `at`
+  ([`alpha_gam()`](https://cmmr.github.io/mieco/reference/alpha_gam.md)),
   or `method`
   ([`alpha_cor()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)).
   Each test keeps its own defaults.
@@ -94,7 +98,10 @@ alpha_test(
   [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md),
   a model with interactions or repeated measures: a one-sided formula
   over the columns of `data`, such as `~ treatment * age`, with at most
-  one random intercept, `(1 | subject)`. Give it by name. The other
+  one random intercept, `(1 | subject)`; for
+  [`alpha_gam()`](https://cmmr.github.io/mieco/reference/alpha_gam.md),
+  with mgcv's smooth terms, such as
+  `~ treatment + s(day, by = treatment)`. Give it by name. The other
   tests take a formula of one variable, `~ treatment`, as
   `groups = "treatment"`. Default: `NULL`.
 
@@ -114,6 +121,7 @@ and a `method` attribute, the test's id. See
 |----|----|----|
 | Option / Function Name | Test Name | Groups |
 | `alpha_cor` | Spearman's or Pearson's correlation test | numeric |
+| `alpha_gam` | Generalized additive model (mgcv's smooth curves, random effects, non-Gaussian families) | categorical or numeric |
 | `alpha_kruskal` | Kruskal-Wallis test, with Dunn's post-hoc tests | categorical |
 | `alpha_lm` | Linear model (ANOVA, regression, or a mixed model with `(1 \| subject)`) | categorical or numeric |
 | `alpha_ttest` | Welch's (or Student's) t-test | categorical |
@@ -133,7 +141,10 @@ With covariates, or repeated measures of the same subjects, use
 `formula = ~ treatment + age`, or `~ treatment + (1 | subject)`.
 Treating repeated samples of a subject as independent is the most common
 error in tests of alpha diversity: their values are correlated, so
-p-values come out too small.
+p-values come out too small. For curves over time or a gradient whose
+smoothness the data should choose,
+[`alpha_gam()`](https://cmmr.github.io/mieco/reference/alpha_gam.md)
+(`test = 'gam'`) fits mgcv's GAMs.
 
 **Sequencing depth.** Alpha diversity depends on how deeply each sample
 was sequenced. Test values that are comparable: rarefied
@@ -168,8 +179,9 @@ E.g. `test = 'Wilcoxon'`, `'Mann-Whitney'` or `'rank sum'` selects
 `alpha_wilcoxon`; `'Kruskal-Wallis'`, `'KW'` or `'Dunn'` selects
 `alpha_kruskal`; `'t-test'` or `'Welch'` selects `alpha_ttest`; `'lm'`,
 `'ANOVA'`, `'lmer'`, `'mixed model'` or `'emmeans'` selects `alpha_lm`;
-and `'Spearman'`, `'Pearson'` or `'correlation'` selects `alpha_cor`
-(whose `method` is still `'spearman'` unless given).
+`'gam'`, `'mgcv'` or `'additive model'` selects `alpha_gam`; and
+`'Spearman'`, `'Pearson'` or `'correlation'` selects `alpha_cor` (whose
+`method` is still `'spearman'` unless given).
 [`da_test()`](https://cmmr.github.io/mieco/reference/da_test.md)'s
 per-feature tests share some of these names; each wrapper finds its own.
 
@@ -186,6 +198,7 @@ None known.
 [`alpha_kruskal()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md),
 [`alpha_ttest()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md),
 [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md),
+[`alpha_gam()`](https://cmmr.github.io/mieco/reference/alpha_gam.md),
 [`alpha_cor()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md),
 [`list_alpha_tests()`](https://cmmr.github.io/mieco/reference/alpha_tests.md);
 [`alpha_div()`](https://cmmr.github.io/mieco/reference/alpha_div.md) for

@@ -326,8 +326,9 @@ what the function accepts beyond fixed terms and their interactions:
 <code>(1 | subject)</code>, or <code>"slopes"</code> for random slopes of one numeric
 variable too, such as <code>(day | subject)</code>), <code>condition</code> (whether
 <code>Condition()</code> terms, partialled out first, are accepted) and <code>splines</code>
-(whether natural spline terms, <code>splines::ns(day, 3)</code>, are). A web form
-can give <code><a href="mieco_check.html">mieco_check()</a></code> the parts instead of a formula:</p>
+(whether natural spline terms, <code>splines::ns(day, 3)</code>, are), and for
+<code><a href="alpha_gam.html">alpha_gam()</a></code> <code>smooths</code> (mgcv's smooth terms, such as <code>s(day, by = group)</code>, are accepted; given in the formula only). A web form can give
+<code><a href="mieco_check.html">mieco_check()</a></code> the parts instead of a formula:</p>
 <p></p><div class="sourceCode"><pre><code><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">list</span>(</span>
 <span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a>  <span class="at">terms        =</span> <span class="fu">c</span>(<span class="st">"status"</span>, <span class="st">"age"</span>),</span>
 <span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a>  <span class="at">interactions =</span> <span class="fu">list</span>(<span class="fu">c</span>(<span class="st">"status"</span>, <span class="st">"age"</span>)),</span>
@@ -404,11 +405,11 @@ runs.</p></div>
 <span class="r-in"><span>    <span class="co"># The kinds of result plot_scatter() draws, and the form of one.</span></span></span>
 <span class="r-in"><span>    <span class="va">p</span> <span class="op">&lt;-</span> <span class="fu">mieco_schema</span><span class="op">(</span><span class="st">'plot_scatter'</span><span class="op">)</span></span></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">p</span><span class="op">$</span><span class="va">kinds</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [1] "abundance_classes" "alpha_test"        "assembly"         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [4] "beta_partition"    "cohesion"          "core_features"    </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [7] "decontam"          "decontam_not"      "diablo"           </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [10] "network"           "ord"               "procrustes_test"  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [13] "random_forest"    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [1] "abundance_classes" "alpha_gam"         "alpha_test"       </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [4] "assembly"          "beta_partition"    "cohesion"         </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [7] "core_features"     "decontam"          "decontam_not"     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [10] "diablo"            "network"           "ord"              </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [13] "procrustes_test"   "random_forest"    </span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="va">p</span><span class="op">$</span><span class="va">kinds</span><span class="op">$</span><span class="va">ord</span><span class="op">$</span><span class="va">args</span>, <span class="va">`[[`</span>, <span class="st">''</span>, <span class="st">'name'</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [1] "groups"     "data"       "axes"       "loadings"   "biplot"    </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  [6] "centroids"  "target"     "legend"     "col"        "pch"       </span>
@@ -417,7 +418,7 @@ runs.</p></div>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Every function described.</span></span></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="fu">mieco_schema</span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 361</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 362</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>
