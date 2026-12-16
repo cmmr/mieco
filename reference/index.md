@@ -2,9 +2,9 @@
 
 ## Data Preparation
 
-Get a count table and tree ready for analysis. Normalize or rarefy the
-counts, handle zeros, take log ratios, remove contaminants and batch
-effects.
+Get a count table and tree ready for analysis. Filter the features by
+abundance and prevalence, normalize or rarefy the counts, handle zeros,
+take log ratios, remove contaminants and batch effects.
 
 - [`normalize()`](https://cmmr.github.io/mieco/reference/normalize.md) :
   Normalize a Count Table
@@ -14,6 +14,8 @@ effects.
   Rarefy Observation Counts
 - [`count_rollup()`](https://cmmr.github.io/mieco/reference/count_rollup.md)
   : Sum Features into Groups
+- [`filter_features()`](https://cmmr.github.io/mieco/reference/filter_features.md)
+  : Filter Features by Abundance and Prevalence
 
 ### Zeros
 

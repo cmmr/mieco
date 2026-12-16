@@ -164,7 +164,7 @@ same for UniFrac:
 ``` r
 
 unifrac <- function (x) {
-  x <- x[, colSums(x) > 0, drop = FALSE]
+  x <- filter_features(x)   # the ASVs present in at least one sample
   unweighted_unifrac(x, prune_tree(tree_all, x))
 }
 ```
@@ -544,7 +544,7 @@ distances unchanged.)
 zoo_mantel <- function (species) {
   s  <- meta$Species == species
   zc <- rowsum(counts[s, ], meta$ZooNo[s])                 # one row per zoo
-  zc <- zc[, colSums(zc) > 0]
+  zc <- filter_features(zc)
   ll <- meta[s, ][match(rownames(zc), meta$ZooNo[s]), c('Longitude', 'Latitude')]
   rownames(ll) <- rownames(zc)
   geo      <- geo_dist(ll, radius = 6378.137)              # km, geodist's radius
@@ -745,8 +745,7 @@ all.equal(as.vector(soergel(counts[af, ])), as.vector(2 * b / (1 + b)))
 #> [1] TRUE
 
 hormone_models <- function (keep, formula) {
-  x <- counts[keep, ]
-  x <- x[, colSums(x) > 0]
+  x <- filter_features(counts[keep, ])
   dists <- list(
     bray    = bray(normalize(x, 'percent')),
     jaccard = soergel(x),   # vegan's quantitative Jaccard
@@ -926,7 +925,7 @@ paper reports no numbers for it; the reference values are from vegan:
 ``` r
 
 xa  <- counts[as, ]
-xa  <- xa[, colSums(xa) > 0]
+xa  <- filter_features(xa)
 ord_as <- pcoa(bray(normalize(xa, 'percent')), n_axes = 2)
 fit <- envfit(ord_as, meta[as, c('tot.t3.ng.dl', 'free.t4.ng.dl')], seed = 1)
 
@@ -1580,15 +1579,16 @@ the response as it is with `norm = 'none'`, so the transformation is one
 line of base R; `statistic = 'wald'` gives `car::Anova()`’s Wald
 chi-square tests (`by = 'margin'`: in a model without interactions,
 every term, which is car’s type II table), and `reml = FALSE` the
-maximum likelihood fits:
+maximum likelihood fits.
+[`filter_features()`](https://cmmr.github.io/mieco/reference/filter_features.md)
+keeps the ASVs whose proportions sum to more than 0.05 (`total`, strict)
+and that are in at least five samples (`min_samples`, inclusive):
 
 ``` r
 
 asv_props <- function (s) {
   x <- counts[s, ]
-  x <- x[, colSums(x) > 0]
-  x <- x / rowSums(x)
-  x[, colSums(x) > 0.05 & colSums(x > 0) >= 5]
+  filter_features(x / rowSums(x), total = 0.05, min_samples = 5)
 }
 asv_wald <- function (s, terms) {
   da_lm(log1p(asv_props(s)), reformulate(c(terms, '(1 | ZooNo)')), data = meta[s, ],
@@ -1854,9 +1854,7 @@ defaults are TITAN2’s:
 ``` r
 
 prl_x <- counts[af, ]
-prl_x <- prl_x[, colSums(prl_x) > 0]
-prl_x <- prl_x / rowSums(prl_x)
-prl_x <- prl_x[, colSums(prl_x) > 0.05 & colSums(prl_x > 0) >= 5]
+prl_x <- filter_features(prl_x / rowSums(prl_x), total = 0.05, min_samples = 5)
 dim(prl_x)
 #> [1]  61 257
 

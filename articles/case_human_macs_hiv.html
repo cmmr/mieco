@@ -582,12 +582,14 @@ group:</p>
 <code>Genus:Clostridium</code>, <code>Genus:Clostridium_1</code> and
 <code>Genus:Clostridium_2</code> in the order they first appear, as
 <code><a href="https://rdrr.io/r/base/make.unique.html" class="external-link">make.unique()</a></code> does here.)</p>
-<p>ANCOMBC filters the data before the fit; mieco leaves that to the
-user. The authors’ <code>prv_cut = 0.10</code> keeps the taxa present in
-at least 10% of the samples, and <code>lib_cut = 1000</code> keeps the
-samples with at least 1,000 reads in those taxa:</p>
+<p>ANCOMBC filters the data before the fit; in mieco that is a step of
+its own. The authors’ <code>prv_cut = 0.10</code> keeps the taxa present
+in at least 10% of the samples,
+<code>filter_features(prevalence = 0.1)</code>, and
+<code>lib_cut = 1000</code> keeps the samples with at least 1,000 reads
+in those taxa:</p>
 <div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">x_sp</span> <span class="op">&lt;-</span> <span class="va">sp2</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">colMeans</a></span><span class="op">(</span><span class="va">sp2</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">)</span> <span class="op">&gt;=</span> <span class="fl">0.1</span><span class="op">]</span></span>
+<code class="sourceCode R"><span><span class="va">x_sp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/filter_features.html">filter_features</a></span><span class="op">(</span><span class="va">sp2</span>, prevalence <span class="op">=</span> <span class="fl">0.1</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/dim.html" class="external-link">dim</a></span><span class="op">(</span><span class="va">x_sp</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 241 119</span></span></code></pre></div>
 <p>The model is <code>~ status + abx_use</code>, with
@@ -793,7 +795,7 @@ sampling fractions. <code><a href="../reference/ancombc.html">ancombc2()</a></co
 given the ASV table as <code>bias_counts</code>. With the authors’ 236
 samples:</p>
 <div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">asv_core</span> <span class="op">&lt;-</span> <span class="va">asv</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">colMeans</a></span><span class="op">(</span><span class="va">asv</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">)</span> <span class="op">&gt;=</span> <span class="fl">0.1</span><span class="op">]</span></span>
+<code class="sourceCode R"><span><span class="va">asv_core</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/filter_features.html">filter_features</a></span><span class="op">(</span><span class="va">asv</span>, prevalence <span class="op">=</span> <span class="fl">0.1</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/dim.html" class="external-link">dim</a></span><span class="op">(</span><span class="va">asv_core</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 241 370</span></span>
 <span><span class="va">samples</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">asv_core</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="va">asv_core</span><span class="op">)</span> <span class="op">&gt;=</span> <span class="fl">1000</span><span class="op">]</span></span>

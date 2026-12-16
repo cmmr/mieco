@@ -50,7 +50,7 @@
     <div class="section level2">
       <h2 id="data-preparation">Data Preparation<a class="anchor" aria-label="anchor" href="#data-preparation"></a></h2>
 
-      <div class="section-desc"><p>Get a count table and tree ready for analysis. Normalize or rarefy the counts, handle zeros, take log ratios, remove contaminants and batch effects.</p></div>
+      <div class="section-desc"><p>Get a count table and tree ready for analysis. Filter the features by abundance and prevalence, normalize or rarefy the counts, handle zeros, take log ratios, remove contaminants and batch effects.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -84,6 +84,13 @@
 
         </dt>
         <dd>Sum Features into Groups</dd>
+
+        <dt>
+
+          <code><a href="filter_features.html">filter_features()</a></code>
+
+        </dt>
+        <dd>Filter Features by Abundance and Prevalence</dd>
       </dl></div><div class="section level2">
 
       <h3 id="zeros">Zeros<a class="anchor" aria-label="anchor" href="#zeros"></a></h3>

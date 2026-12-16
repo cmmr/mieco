@@ -522,14 +522,15 @@ dim(sp2)
 the order they first appear, as
 [`make.unique()`](https://rdrr.io/r/base/make.unique.html) does here.)
 
-ANCOMBC filters the data before the fit; mieco leaves that to the user.
-The authors’ `prv_cut = 0.10` keeps the taxa present in at least 10% of
-the samples, and `lib_cut = 1000` keeps the samples with at least 1,000
-reads in those taxa:
+ANCOMBC filters the data before the fit; in mieco that is a step of its
+own. The authors’ `prv_cut = 0.10` keeps the taxa present in at least
+10% of the samples, `filter_features(prevalence = 0.1)`, and
+`lib_cut = 1000` keeps the samples with at least 1,000 reads in those
+taxa:
 
 ``` r
 
-x_sp <- sp2[, colMeans(sp2 > 0) >= 0.1]
+x_sp <- filter_features(sp2, prevalence = 0.1)
 dim(x_sp)
 #> [1] 241 119
 ```
@@ -748,7 +749,7 @@ authors’ 236 samples:
 
 ``` r
 
-asv_core <- asv[, colMeans(asv > 0) >= 0.1]
+asv_core <- filter_features(asv, prevalence = 0.1)
 dim(asv_core)
 #> [1] 241 370
 samples <- rownames(asv_core)[rowSums(asv_core) >= 1000]

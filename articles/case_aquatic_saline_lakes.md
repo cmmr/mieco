@@ -104,7 +104,7 @@ unique(rowSums(counts))
 # Some OTUs lost all their reads to rarefaction.
 sum(colSums(counts) == 0)
 #> [1] 1428
-counts <- counts[, colSums(counts) > 0]
+counts <- filter_features(counts)   # present in at least one sample
 ncol(counts)
 #> [1] 21669
 ```
@@ -345,9 +345,9 @@ pm
 ``` r
 
 max(abs(pm_tab$R2_mieco - pm_tab$R2_vegan))
-#> [1] 4.058986e-11
+#> [1] 4.059009e-11
 max(abs(pm_tab$F_mieco - pm_tab$F_vegan), na.rm = TRUE)
-#> [1] 4.940581e-11
+#> [1] 4.940315e-11
 ```
 
 Every R², sum of squares and F statistic agrees with vegan to about
@@ -445,7 +445,7 @@ vif_all
 #> # Above 10: Na, K, Ca, Mg, Cl, SO4, HCO3_CO3.
 ```
 
-    #> [1] 3.726552e-11
+    #> [1] 3.726597e-11
 
 As the paper reports for these 115 samples, the environmental variables
 are not collinear (all VIF below 4), while the ion percentages are
@@ -766,12 +766,24 @@ in at least three samples, and counted the OTUs with a permutation
 p-value of at most 0.05, without adjustment for multiple testing (the
 default of [`summary()`](https://rdrr.io/r/base/summary.html) of
 multipatt).
+[`filter_features()`](https://cmmr.github.io/mieco/reference/filter_features.md)
+says that filter as the paper does: its abundance thresholds are strict
+(“more than”) and its numbers of samples inclusive (“at least”), so
+`peak = 25` is more than 25 reads in at least one sample, and
+`min_samples = 3` present (above 0) in at least three. Every sample has
+2,500 reads, so `peak = 0.01, norm = 'percent'`, more than 1%, keeps the
+same OTUs.
 
 ``` r
 
-abundant <- counts[, colSums(counts > 25) >= 1 & colSums(counts > 0) >= 3]
+abundant <- filter_features(counts, peak = 25, min_samples = 3)
 ncol(abundant)
 #> [1] 1275
+stopifnot(
+  identical(colnames(abundant),
+            colnames(counts)[colSums(counts > 25) >= 1 & colSums(counts > 0) >= 3]),
+  identical(colnames(abundant),
+            colnames(filter_features(counts, peak = 0.01, min_samples = 3, norm = 'percent'))) )
 ind <- indicator_species(abundant, meta$type, index = 'r_g',
                          p_adjust = 'none', seed = 1)
 sig <- !is.na(ind$p_value) & ind$p_value <= 0.05

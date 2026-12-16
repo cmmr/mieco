@@ -3446,6 +3446,27 @@
   defaults to `attr(fit, 'term')`.
 
 - New
+  [`filter_features()`](https://cmmr.github.io/mieco/reference/filter_features.md)
+  keeps the features of a table by abundance and prevalence, as papers
+  state their filters: above `detection` in at least `min_samples`
+  samples and in at least a fraction `prevalence` of them, a largest
+  value above `peak`, and a total above `total`, all applied. Abundances
+  are strict and samples inclusive, so “OTUs with more than 25 reads
+  (1%) in at least one sample and present in at least three samples” is
+  `filter_features(counts, peak = 25, min_samples = 3)`, or
+  `peak = 0.01` with `norm = 'percent'` (thresholds as relative
+  abundances). `groups` asks for the prevalence within at least one
+  group; `other = TRUE` pools the features dropped into `"Other"`, so
+  sample totals are kept; `value = 'logical'` or `'names'` gives the
+  features kept instead of the table. The table keeps its class (sparse
+  stays sparse, a data frame a data frame), its orientation and its
+  tree. Same features as phyloseq’s `filter_taxa()` with genefilter’s
+  `kOverA()` and `pOverA()`, microbiome’s `core_members()` and
+  microViz’s `tax_filter()` for the equivalent rules (fixtures in
+  `data-raw/expected/filter_features.r`). The case studies use it for
+  their feature filters.
+
+- New
   [`plot_tree()`](https://cmmr.github.io/mieco/reference/plot_tree.md)
   draws a rooted tree as a circular tree (the default), phylogram,
   cladogram, slanted tree, dendrogram, radial tree, or unrooted
