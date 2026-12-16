@@ -1,0 +1,82 @@
+New names:
+• `NA` -> `NA...253`
+• `NA` -> `NA...266`
+R 4.3.3  CLME 2.0.13 
+
+==== 1a. Alpha diversity (authors' table, n = 216 ) ====
+
+increasing Observed
+  seed 123, 1,000 draws: p = 0.793, individual p = 1.000 1.000 1.000 (5.0 s)
+  seed 1, 10,000 draws:  p = 0.8058, individual p = 1.0000 1.0000 1.0000
+  theta:      22.22520687514 22.22520687514 22.22520687514 22.22520687514 -1.29451380583 
+  theta.null: 22.22520687514 22.22520687514 22.22520687514 22.22520687514 -1.29451380583 
+  se:         0.604762944852 0.624927737147 0.577560342171 0.834795057201 0.590052598513 
+  ssq: 17.8907549762  ts.glb (LRT type): 6.91865701656e-29 
+  ts.ind (Williams type): 0 0 0  Williams global: 0 
+
+increasing Shannon
+  seed 123, 1,000 draws: p = 0.806, individual p = 1.000 1.000 1.000 (7.0 s)
+  seed 1, 10,000 draws:  p = 0.8061, individual p = 1.0000 1.0000 1.0000
+  theta:      1.2164858646130 1.2164858646130 1.2164858646130 1.2164858646130 0.0128576626789 
+  theta.null: 1.2164858646130 1.2164858646130 1.2164858646130 1.2164858646130 0.0128576626789 
+  se:         0.0320319103149 0.0330999599099 0.0305910956340 0.0442158049384 0.0312527612307 
+  ssq: 0.050190786503  ts.glb (LRT type): 7.58188459423e-34 
+  ts.ind (Williams type): 0 0 0  Williams global: 0 
+
+decreasing Observed
+  seed 123, 1,000 draws: p = 0.121, individual p = 1.000 0.189 0.098 (3.1 s)
+  seed 1, 10,000 draws:  p = 0.1126, individual p = 1.0000 0.1847 0.1001
+  theta:      22.51725243766 22.51725243766 22.19955820593 21.31808672987 -1.20582643393 
+  theta.null: 22.22520687514 22.22520687514 22.22520687514 22.22520687514 -1.20582643393 
+  se:         0.601900122607 0.621969458961 0.574826291400 0.830843310686 0.587259411994 
+  ssq: 17.7217736458  ts.glb (LRT type): 1.10481014352 
+  ts.ind (Williams type): 0.000000000000 0.414356899728 0.995142252681  Williams global: 1.281884756 
+
+decreasing Shannon
+  seed 123, 1,000 draws: p = 0.300, individual p = 1.000 0.096 0.326 (4.7 s)
+  seed 1, 10,000 draws:  p = 0.2874, individual p = 1.0000 0.0884 0.3300
+  theta:      1.2308419383199 1.2308419383199 1.1979202623298 1.1885601983909 0.0200912222851 
+  theta.null: 1.2131035057231 1.2131035057231 1.2131035057231 1.2131035057231 0.0200912222851 
+  se:         0.0319308651142 0.0329955455287 0.0304945955074 0.0440763254368 0.0311541738689 
+  ssq: 0.0498746305872  ts.glb (LRT type): 3.51349476448e-06 
+  ts.ind (Williams type): 0.000000000000 0.809395766199 0.199190886760  Williams global: 0.851993692425 
+
+==== 1b. Increasing richness: p from rounding noise ====
+ts.glb = 6.918657e-29 (theta equals theta.null: all four means pooled)
+p with seeds 1-8 (1,000 draws): 0.826 0.792 0.779 0.816 0.809 0.806 0.780 0.799 
+share fully pooled in 2,000 null draws: 0.2135  1 - share: 0.7865 
+
+==== 1c. Cytokines (main figure: CRP, sCD14, sCD163; increasing) ====
+crp    n = 239  seed 123: p = 0.083, individual 1.000 1.000 0.049 | 10,000 draws: p = 0.0932, individual 1.0000 1.0000 0.0626 | ts.glb = 8.09842e+10
+cd14   n = 241  seed 123: p = 0.014, individual 0.135 0.046 0.046 | 10,000 draws: p = 0.0176, individual 0.1341 0.0436 0.0536 | ts.glb = 6.10689e+08
+cd163  n = 241  seed 123: p = 0.068, individual 0.203 1.000 0.061 | 10,000 draws: p = 0.0669, individual 0.2259 1.0000 0.0602 | ts.glb = 1.5398e+07
+il6    n = 241  seed 123: p = 0.222, individual 0.361 0.141 0.210 | ts.glb = 0.00487577
+ip10   n = 241  seed 123: p = 0.179, individual 0.017 1.000 0.330 | ts.glb = 47583.6
+lbp    n = 240  seed 123: p = 0.244, individual 0.221 1.000 0.160 | ts.glb = 5.10734e+11
+
+==== 2. The estimator and statistics, from outputs ====
+lrt.stat(a, z, S) = 12.4576772339 ; 2 (a-z)'S(a-z) = 12.4576772339 ; (a-z)'S^-1(a-z) = 8.40327239666 
+em.eps 0.0001: max |theta - constrained LS| = 5.7e-05; ssq - RSS/n = 1.1e-08
+em.eps 1e-12: max |theta - constrained LS| = 1.5e-13; ssq - RSS/n = 0
+cov.theta / (ssq (X'X)^-1): 1 1 1 1 1 
+theta.null: 0.725102362528 0.725102362528 0.725102362528 0.725102362528 0.140848019186 ; n-weighted mean of theta[1:4]: 0.725102362528 
+rat.blood hct: MINQUE (mq.phi): 2.43152045143 0.81641694725 ; tsq, ssq: 2.20062154750 1.03135333089 
+  lme4 REML variances: 2.431520721481 0.816416937069 
+  max |cov.theta - GLS cov(tsq = MINQUE, ssq = EM)| = 2.85e-14 
+  ts.glb = 0.340617293344 (the JSS paper, CLME 2.0-6, printed 0.17)
+
+==== 3. R's random number generator ====
+.Random.seed after clme(): FALSE 
+.Random.seed after summary(seed = 7): TRUE 
+user's stream unchanged by summary(seed = 7): FALSE 
+same seed, same p: TRUE 
+resid_boot() on a model without random effects: invalid 'times' argument 
+
+==== 4. Timings (seconds, one core) ====
+fixed effects, n =   50, 4 groups: fit 0.012, 1,000 draws 4.3
+fixed effects, n =  200, 4 groups: fit 0.021, 1,000 draws 3.8
+fixed effects, n = 1000, 4 groups: fit 0.024, 1,000 draws 4.6
+random intercept, n = 40 (10 subjects), 4 groups: fit 0.041, 200 draws 2.7
+random intercept, n = 200 (50 subjects), 4 groups: fit 0.441, 200 draws 7.0
+rat.blood (n = 198, 22 rats, 5 groups), 1,000 draws: 26.3
+umbrella, unknown peak, n = 120, 6 groups (10 orders searched), 1,000 draws: 85.0
