@@ -256,6 +256,15 @@ table for some):
 Pruned tables (`otu_table()` of the pruned phyloseq) are compared value
 for value, with the feature order.
 
+**Result (2026-12-16):** all 29 rules keep exactly the reference's
+features (the logical vector, and the names), and the 14 pruned phyloseq
+tables are identical, including the planted ties (a peak of exactly 25
+reads, exactly 1%, dropped by both; 3 of 30 samples at `prevalence = 0.1`
+kept by `pOverA()` and here; microViz's inclusive thresholds through the
+`- 1` translations). The three case studies' filtered tables and every
+printed result, figure and `stopifnot()` check are unchanged (their HTML
+text and figures compared with a build of the unchanged articles).
+
 
 ## Tests (`tests/full/test-filter_features.r`)
 

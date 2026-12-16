@@ -393,9 +393,11 @@ norm_gate <- function (prior, applying, arg = 'counts', norm_arg = FALSE) {
 
 
 # A table that mieco transformed (mieco_table()) as the plain table: without
-# `.mieco`, and a base matrix without a class attribute.
+# `.mieco` (nor filter_features()'s attributes), and a base matrix without a
+# class attribute.
 table_plain <- function (x) {
   attr(x, '.mieco') <- NULL
+  for (a in c('n_kept', 'n_dropped', 'rule')) attr(x, a) <- NULL
   if (!isS4(x)) {
     cls <- setdiff(oldClass(x), c('mieco', 'matrix', 'array'))
     oldClass(x) <- if (length(cls)) cls
@@ -405,7 +407,9 @@ table_plain <- function (x) {
 
 # Printed, and as.matrix(), as the plain table.
 print_mieco_table <- function (x, ...) {
-  print(table_plain(x), ...)
+  y <- table_plain(x)
+  attr(y, 'tree') <- NULL   # filter_features() keeps a table's tree
+  print(y, ...)
   invisible(x)
 }
 

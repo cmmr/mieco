@@ -335,6 +335,8 @@ PARAM_SPECS <- list(
   cell_values  = LGL,
   group_means  = LGL,
   other        = LGL,
+  peak         = NUM0,
+  value        = arg('choice', choices = c('table', 'logical', 'names')),
   col_scale    = arg('choice', choices = c('log', 'sqrt', 'linear')),
   x_max        = POS,
   x_scale      = arg('choice', choices = c('linear', 'log', 'sqrt')),
@@ -755,6 +757,11 @@ FN_PARAMS <- list(
                               'It is given to the association method that made `x` and `y`, so it may hold what that',
                               'method takes (`list_feature_assocs()`\'s `input`); `count_values` is observed with',
                               'SparCC networks, which warn about counts that are not whole numbers.'))),
+  filter_features    = list(
+    min_samples = INT0,
+    total       = arg('number', min = 0, note = 'A feature\'s sum over the samples, which it must be above: not lefse()\'s total per sample.'),
+    detection   = arg('number', min = 0, note = 'Below 1 with norm = "percent".'),
+    peak        = arg('number', min = 0, note = 'Below 1 with norm = "percent".')),
   cross_assoc        = list(x = arg('counts', r_only = TRUE), y = TABLE,
                             given = arg('columns', class = 'any', max_n = NA, forms = c('columns', 'formula', 'table'))),
   coda_lasso         = list(y = SAMPLES('any'),
@@ -1116,7 +1123,7 @@ FN_COUNT_VALUES <- list(
     'species_pool', 'species_pool_accumulation', 'valencia',
     'variation_array', 'varpart', 'weighted_nodf', 'zero_pattern' ),
   abundances = c(
-    'count_rollup', 'diablo', 'diablo_tune', 'envfit', 'first_differences',
+    'count_rollup', 'diablo', 'diablo_tune', 'envfit', 'filter_features', 'first_differences',
     'forward_select', 'ord_biplot', 'plot_abundance', 'simper',
     'size_factors', 'splsda_tune', 'structural_zeros', 'titan' ) )
 
@@ -1209,6 +1216,7 @@ FN_RETURNS <- list(
   core_features = list(class = c('mieco', 'data.frame'), kind = c('core_features', 'features'), plots_depend = TRUE),
   count_ord = list(class = c('mieco', 'matrix', 'array'), kind = 'ord', plots_depend = TRUE),
   count_rollup = list(class = c('mieco', 'matrix', 'array'), kind = 'table'),
+  filter_features = list(class = c('mieco', 'matrix', 'array'), kind = 'table'),
   cross_assoc = list(class = c('mieco', 'data.frame'), kind = 'cross_assoc'),
   da_lm = list(class = c('mieco', 'data.frame'), kind = c('da_lm', 'da', 'features'), plots_depend = TRUE),
   da_sensitivity = list(class = c('mieco', 'data.frame'), kind = 'da_sensitivity', plots_depend = TRUE),
@@ -1584,6 +1592,7 @@ FN_NORMS <- c(stats::setNames(rep(list(NORMS_NONNEG), length(METRICS_NONNEG_NORM
   simper               = NORMS_NONNEG,
   core_abundance       = NORMS_PERCENT,
   core_features        = NORMS_PERCENT,
+  filter_features      = NORMS_PERCENT,
   shared_features      = NORMS_PERCENT,
   decontam             = NORMS_PERCENT,
   decontam_not         = NORMS_PERCENT,

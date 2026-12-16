@@ -514,6 +514,7 @@ can't be mistaken for one another:
 | Nestedness and niche breadth | ✓ `nodf`, ✓ `weighted_nodf`, ✓ `nodf_test` (item 90), ✓ `niche_breadth`, ✓ `niche_breadth_test`, ✓ `niche_breadth_community` (item 82) |
 | Power analysis | ✓ `permanova_power`, ✓ `alpha_power`, ✓ `composition_power` (item 83) |
 | Trees | ✓ `read_tree`, ✓ `root_midpoint` (item 81), ✓ `prune_tree` (2026-12-15, from the animal_elephants case study) |
+| Filtering | ✓ `filter_features` (item 132: features by abundance and prevalence; the owner's request, 2026-12-16) |
 
 The names added on 2026-11-28 (the second gap review's items) are proposals: several are
 open questions in their plans (`hill_phylo` or `phylo_hill`,

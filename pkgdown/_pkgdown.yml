@@ -18,12 +18,13 @@ figures:
 
 reference:
 - title: Data Preparation
-  desc: Get a count table and tree ready for analysis. Normalize or rarefy the counts, handle zeros, take log ratios, remove contaminants and batch effects.
+  desc: Get a count table and tree ready for analysis. Filter the features by abundance and prevalence, normalize or rarefy the counts, handle zeros, take log ratios, remove contaminants and batch effects.
   contents:
   - normalize
   - size_factors
   - rarefy
   - count_rollup
+  - filter_features
 - subtitle: Zeros
   desc: Replace zeros before taking log ratios, instead of adding a pseudocount. replace_zeros() runs any method by name.
   contents:

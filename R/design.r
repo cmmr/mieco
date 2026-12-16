@@ -513,6 +513,7 @@ per_sample <- function (v, arg, data, idx, labels, n, ref = '`dm`') {
 #' | [first_differences()], [first_distances()], [nmit()] | Longitudinal: each sample is paired with its subject's other samples, so leaving one out would unbalance the pairs. |
 #' | [batch_correct()] and its methods ([combat()], [combat_seq()], [conqur()], [conqur_tune()], [mmuphin()]) | A corrected table has every sample of the input. |
 #' | [qmp_scale()], [qmp_rarefy()] | Absolute abundances are returned for every sample of the input. |
+#' | [filter_features()] | The filtered table has every sample of the input, so a sample with a missing `groups` value can't be left out. |
 #' | [procrustes_test()] | It compares two ordinations of the same samples, which were computed with every sample. |
 #' | [moran_i()], [dbmem()] | Spatial: leaving out a site changes its neighbours' weights. |
 #' | [decontam()], [decontam_not()] | As the decontam package: `conc` and `batch` must be given for every sample. A sample whose `neg` is `NA` is left out of the tests, as documented there. |

@@ -116,6 +116,12 @@
   expect_true(is.matrix(r) && identical(colnames(r), c('a', 'b', 'Unassigned')))
   expect_equal(rowSums(r), rowSums(counts))
 
+  # Features filtered by abundance and prevalence.
+  r <- filter_features(counts, peak = 9, min_samples = 3, other = TRUE, cpus = cpus)
+  expect_true(is.matrix(r) && nrow(r) == 20L && colnames(r)[ncol(r)] == 'Other')
+  expect_equal(rowSums(r), rowSums(counts))
+  expect_true(is.logical(filter_features(counts, prevalence = 0.5, value = 'logical', cpus = cpus)))
+
   # Diversity over repeated rarefactions.
   z <- beta_div_rarefied(counts, 'bray', depth = 40, times = 3, cpus = cpus)
   expect_true(is_mieco(z, 'dist') && attr(z, 'Size') == 20L && all(is.finite(z)))
