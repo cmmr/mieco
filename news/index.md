@@ -1932,6 +1932,30 @@
   (one QR of the model matrix) and keep them as their `vif` attribute.
 
 - New
+  [`ord_surface()`](https://cmmr.github.io/mieco/reference/ord_surface.md),
+  vegan’s `ordisurf()`: fits each variable as a smooth surface over two
+  axes of an ordination, by calling
+  [`mgcv::gam()`](https://rdrr.io/pkg/mgcv/man/gam.html) as vegan does
+  (a thin plate regression spline `s(x1, x2, k = 10)` by REML with
+  `select = TRUE`; a tensor product with `isotropic = FALSE`; other
+  bases, families, weights, and the planes and quadratic surfaces of
+  `n_knots` 0 to 2), and predicts it on a 31 x 31 grid within the
+  samples’ hull. One row per variable gives the surface’s edf, test,
+  adjusted R-squared, deviance explained and scale; the grid, the fitted
+  values and the `gam` objects are attributes. The same grid, fitted
+  values and statistics as `vegan::ordisurf()` given the same
+  coordinates (bit for bit in 22 configurations). The new
+  [`plot_contour()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  draws the labelled contours alone or, with `add = TRUE`, over
+  `plot(ord)`. mgcv, one of R’s recommended packages, is in Suggests:
+  without it,
+  [`ord_surface()`](https://cmmr.github.io/mieco/reference/ord_surface.md)
+  stops with an error of the new class `mieco_dependency_error`. R’s
+  random number generator is left exactly as it was (mgcv’s knot
+  subsample above 2000 positions creates `.Random.seed`, and depends on
+  `sample.kind`).
+
+- New
   [`principal_response_curves()`](https://cmmr.github.io/mieco/reference/principal_response_curves.md)
   (PRC; van den Brink & ter Braak 1999) summarizes how treated
   communities diverge from a control over time: a partial RDA,

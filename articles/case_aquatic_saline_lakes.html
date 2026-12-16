@@ -132,18 +132,24 @@ matters to the community, not only how much salt there is.</p>
 </td>
 </tr>
 <tr class="even">
+<td align="left">Salinity contours over the NMDS
+(<code>ordisurf()</code>)</td>
+<td align="left">Fig. 2A</td>
+<td align="left"><code><a href="../reference/ord_surface.html">ord_surface()</a></code></td>
+</tr>
+<tr class="odd">
 <td align="left">Environmental vectors fitted to the NMDS
 (<code><a href="../reference/envfit.html">envfit()</a></code>)</td>
 <td align="left">Fig. 2B</td>
 <td align="left"><code><a href="../reference/envfit.html">envfit()</a></code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left">Three-way PERMANOVA of ionic type, region and salinity
 (<code>adonis2()</code>)</td>
 <td align="left">Fig. 3A</td>
 <td align="left"><code>permanova(by = 'terms')</code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left">Distance decay and Mantel test against great-circle
 distance</td>
 <td align="left">Fig. S8</td>
@@ -152,14 +158,14 @@ distance</td>
 <code><a href="../reference/mantel.html">mantel()</a></code>
 </td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left">Collinearity check (<code>vif.cca()</code>)</td>
 <td align="left">Results, Fig. S4</td>
 <td align="left">
 <code><a href="../reference/rda.html">rda()</a></code>, <code><a href="../reference/vif.html">vif()</a></code>
 </td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left">Spatial eigenvectors (<code>adespatial::dbmem()</code>)
 and forward selection</td>
 <td align="left">Text S2</td>
@@ -168,7 +174,7 @@ and forward selection</td>
 <code><a href="../reference/forward_select.html">forward_select()</a></code>
 </td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left">Variance partitioning of Hellinger-transformed counts
 (<code><a href="../reference/varpart.html">varpart()</a></code>)</td>
 <td align="left">Fig. 3B</td>
@@ -177,7 +183,7 @@ and forward selection</td>
 <code><a href="../reference/permanova.html">permanova()</a></code>
 </td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left">Indicator OTUs
 (<code>indicspecies::multipatt(func = 'r.g')</code>)</td>
 <td align="left">Fig. 4</td>
@@ -362,10 +368,10 @@ vegan’s metaMDS did not find the same minimum twice in its 20 tries
 (“not converged”), which is common with this many samples; mieco’s best
 start was its PCoA start.</p>
 <p>The paper’s figure also rotates the NMDS so that salinity increases
-along the first axis (<code>MDSrotate()</code>) and draws salinity
-contours fitted by a GAM (<code>ordisurf()</code>). mieco has neither. A
-rotation does not change any distance on the plot or any fit below, so
-the plot here is drawn unrotated.</p>
+along the first axis (<code>MDSrotate()</code>), and draws salinity
+contours fitted by a GAM (<code>ordisurf()</code>; below, after the
+vectors). mieco has no rotation. A rotation does not change any distance
+on the plot or any fit below, so the plot here is drawn unrotated.</p>
 <div class="section level3">
 <h3 id="fitted-environmental-vectors-fig--2b">Fitted environmental vectors (Fig. 2B)<a class="anchor" aria-label="anchor" href="#fitted-environmental-vectors-fig--2b"></a>
 </h3>
@@ -558,6 +564,89 @@ distances, which is deterministic:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit</span>, add <span class="op">=</span> <span class="cn">TRUE</span>, p_max <span class="op">=</span> <span class="fl">0.05</span><span class="op">)</span></span></code></pre></div>
 <p><img src="case_aquatic_saline_lakes_files/figure-html/nmds-plot-1.png" class="r-plt" alt="" width="700"></p>
 </div>
+<div class="section level3">
+<h3 id="salinity-contours-fig--2a">Salinity contours (Fig. 2A)<a class="anchor" aria-label="anchor" href="#salinity-contours-fig--2a"></a>
+</h3>
+<p>The authors fitted salinity over the rotated NMDS with
+<code>ordisurf(otu_mds_rot ~ V4_meta$Salinity)</code> and vegan’s
+defaults: a thin plate regression spline of both axes
+(<code>mgcv::gam(y ~ s(x1, x2, k = 10))</code>, by REML, with
+<code>select = TRUE</code>), and drew its contours.
+<code><a href="../reference/ord_surface.html">ord_surface()</a></code> fits the same model by the same call to mgcv
+(which must be installed; it comes with R). The 8 samples without a
+salinity value are left out, with a warning.</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">sal_surf</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ord_surface.html">ord_surface</a></span><span class="op">(</span><span class="va">ord</span>, <span class="st">'Salinity'</span>, <span class="va">meta</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Warning: 8 samples with a missing value (NA) in `data` column 'Salinity' were</span></span>
+<span><span class="co">#&gt; left out: 'Kn', 'SS15', 'SS16', 'SS17', 'US15', and 3 more. 367 samples remain.</span></span>
+<span><span class="va">sal_surf</span></span>
+<span><span class="co">#&gt; # A data.frame: 1 × 11</span></span>
+<span><span class="co">#&gt; # Surface of Salinity on Non-metric Multidimensional Scaling of Bray-Curtis Dissimilarity</span></span>
+<span><span class="co">#&gt;          variable     n   edf ref_df     F chisq p_value adj_r_squared</span></span>
+<span><span class="co">#&gt;          &lt;chr&gt;    &lt;int&gt; &lt;dbl&gt;  &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;   &lt;dbl&gt;         &lt;dbl&gt;</span></span>
+<span><span class="co">#&gt; Salinity Salinity   367  7.96      9  54.1    NA       0         0.571</span></span>
+<span><span class="co">#&gt; # … 3 more columns: dev_explained &lt;dbl&gt;, score &lt;dbl&gt;, scale &lt;dbl&gt;</span></span>
+<span><span class="co">#&gt; # Attributes: grid, fitted, coords, axes, gam, family, method, n_knots, bs,</span></span>
+<span><span class="co">#&gt; #   isotropic, select, fx, formula, n_grid, hull</span></span></code></pre></div>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">ord</span>, <span class="st">'type'</span>, <span class="va">meta</span>, col <span class="op">=</span> <span class="va">type_col</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">sal_surf</span>, add <span class="op">=</span> <span class="cn">TRUE</span>, col <span class="op">=</span> <span class="st">'grey40'</span><span class="op">)</span></span></code></pre></div>
+<p><img src="case_aquatic_saline_lakes_files/figure-html/surface-plot-1.png" class="r-plt" alt="" width="700"></p>
+<table class="table">
+<thead><tr class="header">
+<th align="left">quantity</th>
+<th align="left">vegan_2.7.8</th>
+<th align="left">mieco</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">effective degrees of freedom</td>
+<td align="left">7.959</td>
+<td align="left">7.957</td>
+</tr>
+<tr class="even">
+<td align="left">F</td>
+<td align="left">54.631</td>
+<td align="left">54.090</td>
+</tr>
+<tr class="odd">
+<td align="left">deviance explained</td>
+<td align="left">0.583</td>
+<td align="left">0.580</td>
+</tr>
+</tbody>
+</table>
+<p>The two NMDS solutions differ (see above), so the surfaces differ a
+little: both use about 8 degrees of freedom and explain 58% of the
+deviance in salinity, with p &lt; 1e-16, and their contours rise in the
+same direction, from the freshwater lakes to the saline and soda lakes.
+vegan’s fit is the same, to 3 digits, with and without the authors’
+rotation (the thin plate penalty does not depend on the direction;
+mgcv’s reduced basis nearly so).</p>
+<p>As for <code><a href="../reference/envfit.html">envfit()</a></code>, a deterministic comparison uses the
+first two axes of the PCoA of the same distances, given to
+<code>vegan::ordisurf()</code> as <code><a href="https://rdrr.io/r/stats/cmdscale.html" class="external-link">cmdscale()</a></code>’s coordinates
+(whose axes may point the other way, which leaves a thin plate surface
+the same):</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">sal_pc</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ord_surface.html">ord_surface</a></span><span class="op">(</span><span class="va">pc</span>, <span class="st">'Salinity'</span>, <span class="va">meta</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Warning: 8 samples with a missing value (NA) in `data` column 'Salinity' were</span></span>
+<span><span class="co">#&gt; left out: 'Kn', 'SS15', 'SS16', 'SS17', 'US15', and 3 more. 367 samples remain.</span></span>
+<span><span class="va">sal_fitted</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">sal_pc</span>, <span class="st">'fitted'</span><span class="op">)</span><span class="op">[</span>, <span class="st">'Salinity'</span><span class="op">]</span></span>
+<span></span>
+<span><span class="co"># vegan 2.7.8: ordisurf(cmdscale(vegdist(wisconsin(sqrt(otu))), k = 2), Salinity)</span></span>
+<span><span class="va">ref_surf_pc</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fl">367</span>, edf <span class="op">=</span> <span class="fl">6.6214624002</span>, F <span class="op">=</span> <span class="fl">25.8916668712</span>,</span>
+<span>  adj_r_squared <span class="op">=</span> <span class="fl">0.3890058040</span>, dev_explained <span class="op">=</span> <span class="fl">0.4000595611</span>,</span>
+<span>  score <span class="op">=</span> <span class="fl">1697.6768562664</span>, scale <span class="op">=</span> <span class="fl">578.6600465593</span>,</span>
+<span>  fitted_min <span class="op">=</span> <span class="op">-</span><span class="fl">7.6929724153</span>, fitted_max <span class="op">=</span> <span class="fl">55.1866035188</span><span class="op">)</span></span>
+<span><span class="va">mieco_surf_pc</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>n <span class="op">=</span> <span class="va">sal_pc</span><span class="op">$</span><span class="va">n</span>, edf <span class="op">=</span> <span class="va">sal_pc</span><span class="op">$</span><span class="va">edf</span>, F <span class="op">=</span> <span class="va">sal_pc</span><span class="op">$</span><span class="cn">F</span>,</span>
+<span>  adj_r_squared <span class="op">=</span> <span class="va">sal_pc</span><span class="op">$</span><span class="va">adj_r_squared</span>, dev_explained <span class="op">=</span> <span class="va">sal_pc</span><span class="op">$</span><span class="va">dev_explained</span>,</span>
+<span>  score <span class="op">=</span> <span class="va">sal_pc</span><span class="op">$</span><span class="va">score</span>, scale <span class="op">=</span> <span class="va">sal_pc</span><span class="op">$</span><span class="va">scale</span>,</span>
+<span>  fitted_min <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="va">sal_fitted</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>, fitted_max <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">sal_fitted</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">mieco_surf_pc</span> <span class="op">/</span> <span class="va">ref_surf_pc</span> <span class="op">-</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] 6.632683e-11</span></span></code></pre></div>
+<p>Every number agrees with vegan’s to the 10 digits printed.</p>
+</div>
 </div>
 <div class="section level2">
 <h2 id="permanova-of-ionic-type-region-and-salinity-fig--3a">PERMANOVA of ionic type, region and salinity (Fig. 3A)<a class="anchor" aria-label="anchor" href="#permanova-of-ionic-type-region-and-salinity-fig--3a"></a>
@@ -571,7 +660,7 @@ salinity value (8) are left out.</p>
 metadata has no column of that name. The column <code>Region</code> (the
 ten geographic regions of the paper’s Table 1) reproduces the published
 R² values to the three digits shown, so it is used here.</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">meta_sal</span> <span class="op">&lt;-</span> <span class="va">meta</span><span class="op">[</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">meta</span><span class="op">$</span><span class="va">Salinity</span><span class="op">)</span>, <span class="op">]</span></span>
 <span><span class="va">bc_sal</span>   <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bray.html">bray</a></span><span class="op">(</span><span class="va">counts</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">meta_sal</span><span class="op">)</span>, <span class="op">]</span><span class="op">)</span></span>
 <span><span class="va">pm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/permanova.html">permanova</a></span><span class="op">(</span><span class="va">bc_sal</span>, <span class="op">~</span> <span class="va">type</span> <span class="op">*</span> <span class="va">Region</span> <span class="op">*</span> <span class="va">Salinity</span>, data <span class="op">=</span> <span class="va">meta_sal</span>,</span>
@@ -690,11 +779,11 @@ R² values to the three digits shown, so it is used here.</p>
 </tr>
 </tbody>
 </table>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">pm_tab</span><span class="op">$</span><span class="va">R2_mieco</span> <span class="op">-</span> <span class="va">pm_tab</span><span class="op">$</span><span class="va">R2_vegan</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 4.059009e-11</span></span>
+<span><span class="co">#&gt; [1] 4.058986e-11</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">pm_tab</span><span class="op">$</span><span class="va">F_mieco</span> <span class="op">-</span> <span class="va">pm_tab</span><span class="op">$</span><span class="va">F_vegan</span><span class="op">)</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 4.940315e-11</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] 4.940581e-11</span></span></code></pre></div>
 <p>Every R², sum of squares and F statistic agrees with vegan to about
 1e-12, and all match the published values. Region explains the most
 (10.9%), ionic type 5.8% and salinity, entered after both, 1.2%. All
@@ -712,7 +801,7 @@ the longitude and latitude columns (longitude first). Its default radius
 is the Earth’s mean radius, 6,371.0088 km; geosphere’s default is the
 equatorial radius, 6,378,137 m, given here so that the slope below
 matches the authors’ (the Mantel r doesn’t depend on the radius).</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">geo_km</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/geo_dist.html">geo_dist</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'Long'</span>, <span class="st">'Lat'</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">meta</span>, radius <span class="op">=</span> <span class="fl">6378.137</span><span class="op">)</span></span>
 <span><span class="va">bc</span>     <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bray.html">bray</a></span><span class="op">(</span><span class="va">counts</span><span class="op">)</span></span>
 <span><span class="va">mt</span>     <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mantel.html">mantel</a></span><span class="op">(</span><span class="va">bc</span>, <span class="va">geo_km</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
@@ -753,7 +842,7 @@ matches the authors’ (the Mantel r doesn’t depend on the radius).</p>
 </tr>
 </tbody>
 </table>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mt</span><span class="op">$</span><span class="va">statistic</span> <span class="op">-</span> <span class="va">ref_mantel_r</span></span>
 <span><span class="co">#&gt;            r </span></span>
 <span><span class="co">#&gt; -1.62399e-11</span></span></code></pre></div>
@@ -761,7 +850,7 @@ matches the authors’ (the Mantel r doesn’t depend on the radius).</p>
 0.33. The correlation is weak: similarity falls by less than 0.01 per
 1000 km, and many pairs of samples thousands of kilometres apart are
 more alike than repeated samples of the same lake.</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">dist</span>, <span class="va">sim</span>, pch <span class="op">=</span> <span class="fl">16</span>, cex <span class="op">=</span> <span class="fl">0.3</span>, col <span class="op">=</span> <span class="st">'#00000022'</span>,</span>
 <span>     xlab <span class="op">=</span> <span class="st">'Distance (1000 km)'</span>, ylab <span class="op">=</span> <span class="st">'Bray-Curtis similarity'</span>,</span>
 <span>     main <span class="op">=</span> <span class="st">'Distance decay, all samples'</span><span class="op">)</span></span>
@@ -780,7 +869,7 @@ constraints of a fitted RDA, CCA or db-RDA; they depend only on the
 constraints, not on the community table, so any of the three will do.
 Here the constraints are every measured variable, in the 115 samples
 that have them all:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">drop</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'type'</span>, <span class="st">'Continent'</span>, <span class="st">'Region'</span>, <span class="st">'SiteID'</span>, <span class="st">'Lat'</span>, <span class="st">'Long'</span>,</span>
 <span>          <span class="st">'SamplingDepth'</span>, <span class="st">'TOC'</span>, <span class="st">'X16S_Region_Amplified'</span><span class="op">)</span></span>
 <span><span class="va">env_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/na.fail.html" class="external-link">na.omit</a></span><span class="op">(</span><span class="va">meta</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">meta</span><span class="op">)</span>, <span class="va">drop</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
@@ -798,7 +887,7 @@ that have them all:</p>
 <span><span class="co">#&gt;       1.449       1.238 </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; # Above 10: Na, K, Ca, Mg, Cl, SO4, HCO3_CO3.</span></span></code></pre></div>
-<pre><code><span><span class="co">#&gt; [1] 3.726597e-11</span></span></code></pre>
+<pre><code><span><span class="co">#&gt; [1] 3.726552e-11</span></span></code></pre>
 <p>As the paper reports for these 115 samples, the environmental
 variables are not collinear (all VIF below 4), while the ion percentages
 are extremely collinear with one another, because the cation and anion
@@ -824,7 +913,7 @@ each fraction is an adjusted R² from redundancy analysis (RDA).</p>
 and all seven ions (332 samples), dropped Mg and SO4 because of their
 VIFs, transformed each variable toward normality and standardized
 it:</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">env</span>   <span class="op">&lt;-</span> <span class="va">meta</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'Salinity'</span>, <span class="st">'pH'</span>, <span class="st">'SamplingDepth'</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="va">ionic</span> <span class="op">&lt;-</span> <span class="va">meta</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'Na'</span>, <span class="st">'K'</span>, <span class="st">'Ca'</span>, <span class="st">'Mg'</span>, <span class="st">'Cl'</span>, <span class="st">'SO4'</span>, <span class="st">'HCO3_CO3'</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="va">keep</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/complete.cases.html" class="external-link">complete.cases</a></span><span class="op">(</span><span class="va">env</span><span class="op">)</span> <span class="op">&amp;</span> <span class="fu"><a href="https://rdrr.io/r/stats/complete.cases.html" class="external-link">complete.cases</a></span><span class="op">(</span><span class="va">ionic</span><span class="op">)</span></span>
@@ -877,7 +966,7 @@ maps (dbMEM) from the longitudes and latitudes, treated as plane
 coordinates (in degrees), and kept the MEMs with positive spatial
 autocorrelation, the default of <code>adespatial::dbmem()</code> and of
 mieco’s <code><a href="../reference/dbmem.html">dbmem()</a></code>:</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">geo</span> <span class="op">&lt;-</span> <span class="va">meta</span><span class="op">[</span><span class="va">keep</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'Long'</span>, <span class="st">'Lat'</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="va">mem</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/dbmem.html">dbmem</a></span><span class="op">(</span><span class="va">geo</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">ncol</a></span><span class="op">(</span><span class="va">mem</span><span class="op">)</span></span>
@@ -887,7 +976,7 @@ mieco’s <code><a href="../reference/dbmem.html">dbmem()</a></code>:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">mem</span>, <span class="st">'values'</span><span class="op">)</span></span>
 <span><span class="co">#&gt;        MEM1        MEM2        MEM3 </span></span>
 <span><span class="co">#&gt; 0.136033452 0.022160772 0.001400645</span></span></code></pre></div>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># adespatial 0.3.30 dbmem(geo, silent = TRUE): give.thresh() and the eigenvalues</span></span>
 <span><span class="va">ref_threshold</span> <span class="op">&lt;-</span> <span class="fl">136.0405202328</span></span>
 <span><span class="va">ref_values</span>    <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1360334520</span>, <span class="fl">0.0221607721</span>, <span class="fl">0.0014006453</span><span class="op">)</span></span>
@@ -911,7 +1000,7 @@ mieco’s <code><a href="../reference/forward_select.html">forward_select()</a><
 stopping rule of Blanchet et al. 2008) rather than
 <code>ordistep()</code> (selection by p-value alone, forward and
 backward), so it is compared here with <code>ordiR2step()</code>.</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sel_env</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/forward_select.html">forward_select</a></span><span class="op">(</span><span class="va">counts</span><span class="op">[</span><span class="va">keep</span>, <span class="op">]</span>, <span class="op">~</span> <span class="va">Salinity</span> <span class="op">+</span> <span class="va">pH</span> <span class="op">+</span> <span class="va">SamplingDepth</span>,</span>
 <span>                          data <span class="op">=</span> <span class="va">env</span>, norm <span class="op">=</span> <span class="st">'hellinger'</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">sel_env</span></span>
@@ -1065,7 +1154,7 @@ with it.</p>
 <div class="section level3">
 <h3 id="the-partition">The partition<a class="anchor" aria-label="anchor" href="#the-partition"></a>
 </h3>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">vp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/varpart.html">varpart</a></span><span class="op">(</span><span class="va">counts</span><span class="op">[</span><span class="va">keep</span>, <span class="op">]</span>, env <span class="op">=</span> <span class="va">env</span>, ions <span class="op">=</span> <span class="va">ionic</span>, space <span class="op">=</span> <span class="va">mem</span>,</span>
 <span>              norm <span class="op">=</span> <span class="st">'hellinger'</span><span class="op">)</span></span>
 <span><span class="va">vp</span></span>
@@ -1200,7 +1289,7 @@ the two files’ rows unaligned (it gives a residual of 0.896). Since the
 repository’s metadata also differ from the paper’s sample counts by two
 samples, the published partition may have been computed from a slightly
 different version of the metadata.</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">vp</span><span class="op">)</span></span></code></pre></div>
 <p><img src="case_aquatic_saline_lakes_files/figure-html/varpart-plot-1.png" class="r-plt" alt="" width="700"></p>
 </div>
@@ -1214,7 +1303,7 @@ Euclidean distances between its rows, so <code><a href="../reference/permanova.h
 Euclidean distances of the Hellinger-transformed table gives the same F
 statistic, and <code>Condition()</code> gives the partial test of a
 unique fraction:</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">hel</span>  <span class="op">&lt;-</span> <span class="fu"><a href="../reference/euclidean.html">euclidean</a></span><span class="op">(</span><span class="va">counts</span><span class="op">[</span><span class="va">keep</span>, <span class="op">]</span>, norm <span class="op">=</span> <span class="st">'hellinger'</span><span class="op">)</span></span>
 <span><span class="va">sets</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">env</span>, <span class="va">ionic</span>, <span class="va">mem</span><span class="op">)</span></span>
 <span><span class="va">f_env</span> <span class="op">&lt;-</span> <span class="st">'Salinity + pH + SamplingDepth'</span></span>
@@ -1328,7 +1417,7 @@ says that filter as the paper does: its abundance thresholds are strict
 <code>min_samples = 3</code> present (above 0) in at least three. Every
 sample has 2,500 reads, so <code>peak = 0.01, norm = 'percent'</code>,
 more than 1%, keeps the same OTUs.</p>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">abundant</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/filter_features.html">filter_features</a></span><span class="op">(</span><span class="va">counts</span>, peak <span class="op">=</span> <span class="fl">25</span>, min_samples <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">ncol</a></span><span class="op">(</span><span class="va">abundant</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 1275</span></span>
@@ -1387,7 +1476,7 @@ little with the permutations drawn: a few OTUs cross the threshold one
 way or the other in each run. indicspecies with the reference script’s
 seed finds 481, mieco 475, the paper 470. The statistics themselves are
 deterministic, and can be compared exactly:</p>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># indicspecies 1.8.0 multipatt(func = 'r.g'): the r.g of the five most</span></span>
 <span><span class="co"># abundant OTUs, and the sum of the statistic over all 1275 OTUs</span></span>
 <span><span class="va">ref_ind_stat</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>Otu00002 <span class="op">=</span> <span class="fl">0.3721010450</span>, Otu00003 <span class="op">=</span> <span class="fl">0.3601521944</span>,</span>
@@ -1436,9 +1525,9 @@ difference may lie only in the text.</li>
 PAST3 program, by hand, over all four types at once. It is not scripted,
 so it was not attempted.</li>
 <li>
-<strong>The rotation and salinity contours of Fig. 2A</strong>
-(<code>MDSrotate()</code>, <code>ordisurf()</code>, a GAM) have no mieco
-equivalent; the rotation changes no result.</li>
+<strong>The rotation of Fig. 2A</strong> (<code>MDSrotate()</code>)
+has no mieco equivalent; it changes no result, and the salinity contours
+are drawn on the unrotated NMDS.</li>
 <li>
 <strong>The Procrustes test of the V4 and V3-V4 datasets</strong> (r
 = 0.989) needs the V3-V4 table, another 14 MB, and was not attempted,
@@ -1482,6 +1571,19 @@ mothur.</li>
 <td align="left"></td>
 <td align="left"></td>
 <td align="left">equal to ~1e-11</td>
+</tr>
+<tr class="even">
+<td align="left">Salinity surface (ordisurf) on the NMDS: edf, deviance
+explained</td>
+<td align="left">contours drawn</td>
+<td align="left">7.96, 58.3%</td>
+<td align="left">7.96, 58.0% (random starts; loose)</td>
+</tr>
+<tr class="odd">
+<td align="left">Salinity surface on a fixed (PCoA) ordination</td>
+<td align="left"></td>
+<td align="left"></td>
+<td align="left">equal to 10 digits</td>
 </tr>
 <tr class="even">
 <td align="left">PERMANOVA R² (7 terms and residual)</td>
@@ -1550,11 +1652,14 @@ Euclidean distances of the transformed table stands in exactly.</p>
 </h2>
 <p>These assertions stop the site build if mieco’s deterministic results
 drift from the reference implementations.</p>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">tol</span> <span class="op">&lt;-</span> <span class="fl">1e-9</span></span>
 <span></span>
 <span><span class="co"># envfit r2 on PCoA axes 1-2 (vegan::envfit)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="va">fit_pc</span><span class="op">$</span><span class="va">r2</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="va">ref_fit_pc</span><span class="op">)</span>, tolerance <span class="op">=</span> <span class="va">tol</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Salinity surface on PCoA axes 1-2 (vegan::ordisurf, printed to 10 decimals)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="va">mieco_surf_pc</span>, <span class="va">ref_surf_pc</span>, tolerance <span class="op">=</span> <span class="va">tol</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># PERMANOVA R2 and F (vegan::adonis2, by = 'terms')</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="va">pm_tab</span><span class="op">$</span><span class="va">R2_mieco</span>, <span class="va">pm_tab</span><span class="op">$</span><span class="va">R2_vegan</span>, tolerance <span class="op">=</span> <span class="va">tol</span><span class="op">)</span><span class="op">)</span></span>

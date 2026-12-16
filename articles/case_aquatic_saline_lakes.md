@@ -38,6 +38,7 @@ salt there is.
 | Paper’s analysis | Reported in | mieco |
 |:---|:---|:---|
 | NMDS of Bray-Curtis distances (`metaMDS()`) | Fig. 2 | [`bray()`](https://cmmr.github.io/mieco/reference/bray.md), [`nmds()`](https://cmmr.github.io/mieco/reference/nmds.md) |
+| Salinity contours over the NMDS (`ordisurf()`) | Fig. 2A | [`ord_surface()`](https://cmmr.github.io/mieco/reference/ord_surface.md) |
 | Environmental vectors fitted to the NMDS ([`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md)) | Fig. 2B | [`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md) |
 | Three-way PERMANOVA of ionic type, region and salinity (`adonis2()`) | Fig. 3A | `permanova(by = 'terms')` |
 | Distance decay and Mantel test against great-circle distance | Fig. S8 | [`bray()`](https://cmmr.github.io/mieco/reference/bray.md), [`geo_dist()`](https://cmmr.github.io/mieco/reference/geo_dist.md), [`mantel()`](https://cmmr.github.io/mieco/reference/mantel.md) |
@@ -199,10 +200,10 @@ converged”), which is common with this many samples; mieco’s best start
 was its PCoA start.
 
 The paper’s figure also rotates the NMDS so that salinity increases
-along the first axis (`MDSrotate()`) and draws salinity contours fitted
-by a GAM (`ordisurf()`). mieco has neither. A rotation does not change
-any distance on the plot or any fit below, so the plot here is drawn
-unrotated.
+along the first axis (`MDSrotate()`), and draws salinity contours fitted
+by a GAM (`ordisurf()`; below, after the vectors). mieco has no
+rotation. A rotation does not change any distance on the plot or any fit
+below, so the plot here is drawn unrotated.
 
 ### Fitted environmental vectors (Fig. 2B)
 
@@ -290,6 +291,85 @@ plot(fit, add = TRUE, p_max = 0.05)
 
 ![](case_aquatic_saline_lakes_files/figure-html/nmds-plot-1.png)
 
+### Salinity contours (Fig. 2A)
+
+The authors fitted salinity over the rotated NMDS with
+`ordisurf(otu_mds_rot ~ V4_meta$Salinity)` and vegan’s defaults: a thin
+plate regression spline of both axes
+(`mgcv::gam(y ~ s(x1, x2, k = 10))`, by REML, with `select = TRUE`), and
+drew its contours.
+[`ord_surface()`](https://cmmr.github.io/mieco/reference/ord_surface.md)
+fits the same model by the same call to mgcv (which must be installed;
+it comes with R). The 8 samples without a salinity value are left out,
+with a warning.
+
+``` r
+
+sal_surf <- ord_surface(ord, 'Salinity', meta)
+#> Warning: 8 samples with a missing value (NA) in `data` column 'Salinity' were
+#> left out: 'Kn', 'SS15', 'SS16', 'SS17', 'US15', and 3 more. 367 samples remain.
+sal_surf
+#> # A data.frame: 1 × 11
+#> # Surface of Salinity on Non-metric Multidimensional Scaling of Bray-Curtis Dissimilarity
+#>          variable     n   edf ref_df     F chisq p_value adj_r_squared
+#>          <chr>    <int> <dbl>  <dbl> <dbl> <dbl>   <dbl>         <dbl>
+#> Salinity Salinity   367  7.96      9  54.1    NA       0         0.571
+#> # … 3 more columns: dev_explained <dbl>, score <dbl>, scale <dbl>
+#> # Attributes: grid, fitted, coords, axes, gam, family, method, n_knots, bs,
+#> #   isotropic, select, fx, formula, n_grid, hull
+```
+
+``` r
+
+plot(ord, 'type', meta, col = type_col)
+plot(sal_surf, add = TRUE, col = 'grey40')
+```
+
+![](case_aquatic_saline_lakes_files/figure-html/surface-plot-1.png)
+
+| quantity                     | vegan_2.7.8 | mieco  |
+|:-----------------------------|:------------|:-------|
+| effective degrees of freedom | 7.959       | 7.957  |
+| F                            | 54.631      | 54.090 |
+| deviance explained           | 0.583       | 0.580  |
+
+The two NMDS solutions differ (see above), so the surfaces differ a
+little: both use about 8 degrees of freedom and explain 58% of the
+deviance in salinity, with p \< 1e-16, and their contours rise in the
+same direction, from the freshwater lakes to the saline and soda lakes.
+vegan’s fit is the same, to 3 digits, with and without the authors’
+rotation (the thin plate penalty does not depend on the direction;
+mgcv’s reduced basis nearly so).
+
+As for [`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md), a
+deterministic comparison uses the first two axes of the PCoA of the same
+distances, given to `vegan::ordisurf()` as
+[`cmdscale()`](https://rdrr.io/r/stats/cmdscale.html)’s coordinates
+(whose axes may point the other way, which leaves a thin plate surface
+the same):
+
+``` r
+
+sal_pc <- ord_surface(pc, 'Salinity', meta)
+#> Warning: 8 samples with a missing value (NA) in `data` column 'Salinity' were
+#> left out: 'Kn', 'SS15', 'SS16', 'SS17', 'US15', and 3 more. 367 samples remain.
+sal_fitted <- attr(sal_pc, 'fitted')[, 'Salinity']
+
+# vegan 2.7.8: ordisurf(cmdscale(vegdist(wisconsin(sqrt(otu))), k = 2), Salinity)
+ref_surf_pc <- c(n = 367, edf = 6.6214624002, F = 25.8916668712,
+  adj_r_squared = 0.3890058040, dev_explained = 0.4000595611,
+  score = 1697.6768562664, scale = 578.6600465593,
+  fitted_min = -7.6929724153, fitted_max = 55.1866035188)
+mieco_surf_pc <- c(n = sal_pc$n, edf = sal_pc$edf, F = sal_pc$F,
+  adj_r_squared = sal_pc$adj_r_squared, dev_explained = sal_pc$dev_explained,
+  score = sal_pc$score, scale = sal_pc$scale,
+  fitted_min = min(sal_fitted, na.rm = TRUE), fitted_max = max(sal_fitted, na.rm = TRUE))
+max(abs(mieco_surf_pc / ref_surf_pc - 1))
+#> [1] 6.632683e-11
+```
+
+Every number agrees with vegan’s to the 10 digits printed.
+
 ## PERMANOVA of ionic type, region and salinity (Fig. 3A)
 
 The authors tested Bray-Curtis distances of the rarefied counts against
@@ -345,9 +425,9 @@ pm
 ``` r
 
 max(abs(pm_tab$R2_mieco - pm_tab$R2_vegan))
-#> [1] 4.059009e-11
+#> [1] 4.058986e-11
 max(abs(pm_tab$F_mieco - pm_tab$F_vegan), na.rm = TRUE)
-#> [1] 4.940315e-11
+#> [1] 4.940581e-11
 ```
 
 Every R², sum of squares and F statistic agrees with vegan to about
@@ -445,7 +525,7 @@ vif_all
 #> # Above 10: Na, K, Ca, Mg, Cl, SO4, HCO3_CO3.
 ```
 
-    #> [1] 3.726597e-11
+    #> [1] 3.726552e-11
 
 As the paper reports for these 115 samples, the environmental variables
 are not collinear (all VIF below 4), while the ion percentages are
@@ -860,9 +940,9 @@ soda and soda-saline lakes, two of them with the saline lakes as well.
 - **SIMPER (Fig. 2C)** was run by the authors in the PAST3 program, by
   hand, over all four types at once. It is not scripted, so it was not
   attempted.
-- **The rotation and salinity contours of Fig. 2A** (`MDSrotate()`,
-  `ordisurf()`, a GAM) have no mieco equivalent; the rotation changes no
-  result.
+- **The rotation of Fig. 2A** (`MDSrotate()`) has no mieco equivalent;
+  it changes no result, and the salinity contours are drawn on the
+  unrotated NMDS.
 - **The Procrustes test of the V4 and V3-V4 datasets** (r = 0.989) needs
   the V3-V4 table, another 14 MB, and was not attempted, nor were the
   Mantel correlograms of Fig. S8 (the paper reports no numbers for
@@ -876,6 +956,8 @@ soda and soda-saline lakes, two of them with the saline lakes as well.
 | NMDS stress | 0.19 | 0.194 | 0.193 (random starts; loose) |
 | envfit: variables significant at p \< 0.05 | 12 shown | the same 12, plus TOC | the same |
 | envfit r² on a fixed (PCoA) ordination |  |  | equal to ~1e-11 |
+| Salinity surface (ordisurf) on the NMDS: edf, deviance explained | contours drawn | 7.96, 58.3% | 7.96, 58.0% (random starts; loose) |
+| Salinity surface on a fixed (PCoA) ordination |  |  | equal to 10 digits |
 | PERMANOVA R² (7 terms and residual) | 0.058 … 0.707 | matches the paper | equal to vegan to ~1e-11 |
 | Mantel r, Bray-Curtis vs great-circle distance | 0.33 | 0.3294 | equal to ~1e-11 |
 | VIF | below 10 for the environment | `vif.cca()` | equal to ~1e-10 relative |
@@ -910,6 +992,9 @@ tol <- 1e-9
 
 # envfit r2 on PCoA axes 1-2 (vegan::envfit)
 stopifnot(all.equal(unname(fit_pc$r2), unname(ref_fit_pc), tolerance = tol))
+
+# Salinity surface on PCoA axes 1-2 (vegan::ordisurf, printed to 10 decimals)
+stopifnot(all.equal(mieco_surf_pc, ref_surf_pc, tolerance = tol))
 
 # PERMANOVA R2 and F (vegan::adonis2, by = 'terms')
 stopifnot(all.equal(pm_tab$R2_mieco, pm_tab$R2_vegan, tolerance = tol))

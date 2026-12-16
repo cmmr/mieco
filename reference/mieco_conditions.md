@@ -19,6 +19,7 @@ re-word a message in their own terms.
 | `mieco_input_error` | An argument is invalid, or the data can't support the method (too few samples, a single group). | `arg`, `samples`, `columns` |
 | `mieco_match_error` | The samples of the input and of the metadata (`data`, or a per-sample vector) can't be matched: missing, extra or duplicate names, or different numbers. A `mieco_input_error`. | `arg`, `samples` |
 | `mieco_na_error` | A missing value (`NA`) where the method can't leave a sample out (see [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md)). A `mieco_input_error`. | `arg`, `samples`, `columns` |
+| `mieco_dependency_error` | A function needs a package that is not installed: one of R's recommended packages that mieco suggests, such as mgcv for [`ord_surface()`](https://cmmr.github.io/mieco/reference/ord_surface.md). Not an input error. | `package` |
 
 The class vector of an input error is, for example,
 `c("mieco_na_error", "mieco_input_error", "mieco_error", "error", "condition")`,

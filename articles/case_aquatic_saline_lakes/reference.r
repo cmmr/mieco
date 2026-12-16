@@ -95,6 +95,30 @@ cat('== envfit on PCoA axes 1-2 of Bray-Curtis(wisconsin(sqrt(counts)))\n')
 print(sprintf('%-13s %.10f', names(ef_pc$vectors$r), ef_pc$vectors$r))
 cat('\n')
 
+# --- Figure 2A: salinity surface (ordisurf) --------------------------------
+# The authors drew ordisurf(otu_mds_rot ~ V4_meta$Salinity) with vegan's
+# defaults (a thin plate spline, k = 10, REML, select = TRUE), on the NMDS
+# rotated by MDSrotate(). Samples without a salinity value are left out.
+sal <- meta$Salinity
+surf_row <- function (fit, label) {
+  st <- summary(fit)$s.table
+  cat(sprintf('%-28s n = %d  edf = %.10f  Ref.df = %.10f  F = %.10f  p = %.4g\n',
+              label, summary(fit)$n, st[1, 'edf'], st[1, 'Ref.df'], st[1, 'F'], st[1, 'p-value']))
+  cat(sprintf('%-28s R2.adj = %.10f  dev.expl = %.10f  REML = %.10f  scale = %.10f\n',
+              '', summary(fit)$r.sq, summary(fit)$dev.expl, fit$gcv.ubre, summary(fit)$scale))
+  cat(sprintf('%-28s fitted: sum = %.8f  min = %.10f  max = %.10f\n',
+              '', sum(fitted(fit)), min(fitted(fit)), max(fitted(fit))))
+}
+cat('Samples without Salinity:', sum(is.na(sal)), '\n')
+cat('== ordisurf(Salinity) on the metaMDS NMDS, rotated as the authors did, and not\n')
+otu_mds_rot <- MDSrotate(otu_mds, sal, na.rm = TRUE)
+surf_row(ordisurf(otu_mds_rot, sal, plot = FALSE), 'NMDS, MDSrotate()')
+surf_row(ordisurf(otu_mds, sal, plot = FALSE), 'NMDS, not rotated')
+# Deterministic check: the PCoA of the same distances (pc, above).
+cat('== ordisurf(Salinity) on PCoA axes 1-2 of Bray-Curtis(wisconsin(sqrt(counts)))\n')
+surf_row(ordisurf(pc, sal, plot = FALSE), 'PCoA (cmdscale)')
+cat('\n')
+
 # --- Figure 3A: three-way PERMANOVA ----------------------------------------
 # The authors' formula reads `type * Site * Salinity`. The metadata have no
 # `Site` column; `Region` (ten geographic regions) reproduces the published

@@ -419,6 +419,8 @@ take the count table.
   Principal Coordinate Analysis
 - [`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md) : Fit
   Variables or Taxa onto an Ordination
+- [`ord_surface()`](https://cmmr.github.io/mieco/reference/ord_surface.md)
+  : Smooth Surfaces of Variables over an Ordination (ordisurf)
 - [`bioenv()`](https://cmmr.github.io/mieco/reference/bioenv.md) : Best
   Subset of Environmental Variables (BIOENV)
 - [`varpart()`](https://cmmr.github.io/mieco/reference/varpart.md) :
@@ -922,6 +924,8 @@ than every value.
   : Plots of Cohesion
 - [`envfit_plots`](https://cmmr.github.io/mieco/reference/envfit_plots.md)
   : Plots of Fitted Variables
+- [`ord_surface_plots`](https://cmmr.github.io/mieco/reference/ord_surface_plots.md)
+  : Plots of Smooth Surfaces
 - [`test_plots`](https://cmmr.github.io/mieco/reference/test_plots.md) :
   Plots of a Permutation Test
 - [`alpha_test_plots`](https://cmmr.github.io/mieco/reference/alpha_test_plots.md)
@@ -1027,6 +1031,7 @@ than every value.
   [`plot_roc()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
   [`plot_network()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
   [`plot_envfit()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  [`plot_contour()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
   [`plot_correlogram()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
   [`plot_map()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
   [`plot_prc()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
@@ -1095,6 +1100,7 @@ Tools for programmatic access and configuration.
   [`mieco_input_error`](https://cmmr.github.io/mieco/reference/mieco_conditions.md)
   [`mieco_match_error`](https://cmmr.github.io/mieco/reference/mieco_conditions.md)
   [`mieco_na_error`](https://cmmr.github.io/mieco/reference/mieco_conditions.md)
+  [`mieco_dependency_error`](https://cmmr.github.io/mieco/reference/mieco_conditions.md)
   [`mieco_warning`](https://cmmr.github.io/mieco/reference/mieco_conditions.md)
   [`mieco_na_dropped`](https://cmmr.github.io/mieco/reference/mieco_conditions.md)
   [`mieco_sinks_dropped`](https://cmmr.github.io/mieco/reference/mieco_conditions.md)
