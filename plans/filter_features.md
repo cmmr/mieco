@@ -372,12 +372,24 @@ fixtures), unless a sample's values are all 0: `core_features()` leaves
 such samples out of `n`, `filter_features()` keeps them.
 
 
+## One API with `core_features()` and `shared_features()` (2026-12-17)
+
+The owner asked to make the three functions' parameters as consistent as
+possible and to weigh `total` and `groups` again: see
+[feature_selection_api.md](feature_selection_api.md) (item 136). In short:
+`shared_features()` moves to this rule (default `prevalence = 1`, which
+keeps its default results); `filter_features()` gains `total` (a count, or
+a share of the table's total, as microViz's `min_total_abundance`), which
+makes the elephants' filters one call; `groups` stays out of the filter,
+with its idioms on the help page; `core_abundance()` loses its inert
+`norm`. That answers the first open question below; the second remains.
+
 ## Open questions for the owner
 
-- `shared_features()` (item 67) still reads `detection` and `prevalence`
-  by `core_features()`' old rule (strict detection in `norm`'s units,
-  fractional prevalence, default `prevalence = 0` meaning any sample).
-  Move it to this rule too (its default would become 1)?
+- ~~`shared_features()` (item 67) still reads `detection` and
+  `prevalence` by `core_features()`' old rule. Move it to this rule
+  too?~~ Yes, in item 136.
 - 100% of the samples is not a fraction any more: `prevalence = n` per
   call, and with `groups` in `core_features()` "every sample of each
-  group" needs groups of one size (or one call per group).
+  group" needs groups of one size (or one call per group, or a fraction
+  just below 1, such as 0.9999).
