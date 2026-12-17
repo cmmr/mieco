@@ -2353,6 +2353,10 @@
   discriminant ordinations). The ANCOM-BC post-hoc tests' `groups`
   defaults to `attr(fit, 'term')`.
 
+* `alpha_gam()` accepts columns whose names are not syntactic, such as
+  `"Body Site"` (in `formula`, `groups`, `term` and `at`); it failed on
+  them. Results carry the columns' own names.
+
 * New `alpha_gam()`: generalized additive models of alpha diversity with
   mgcv (one of R's recommended packages, now in `Suggests`; loaded, never
   attached), one `mgcv::gam()` per metric, with `alpha_lm()`'s argument

@@ -484,3 +484,40 @@ expect_identical(attr(tab, 'statistic_name'), 't')
 expect_identical(attr(tab, 'effect_name'), 'estimate')
 lt <- pairwise_letters(res)
 expect_true(is.data.frame(lt) || is.list(lt))
+
+
+#--------------------------------------------------------
+# Columns whose names are not syntactic ("Body Site"): the
+# same results as with plain names, under the columns' own
+# names (mgcv alone fails on them).
+#--------------------------------------------------------
+d_sp <- d
+names(d_sp)[match(c('group', 'day', 'subject'), names(d_sp))] <- c('Body Site', 'Age (yr)', 'Subject ID')
+d_sp[['Body.Site']] <- seq_len(nrow(d_sp))      # a column with the stand-in's name
+A <- function (x, a) attr(x, a, exact = TRUE)
+nums <- function (df) unname(as.list(df[vapply(df, is.numeric, logical(1))]))
+
+r0 <- suppressWarnings(alpha_gam(X[, 'shannon'], ~ group + s(day, by = group, k = 6) + (1 | subject),
+                                 d, pairwise = TRUE, at = c(7, 14)))
+r1 <- suppressWarnings(alpha_gam(X[, 'shannon'], ~ `Body Site` + s(`Age (yr)`, by = `Body Site`, k = 6) + (1 | `Subject ID`),
+                                 d_sp, pairwise = TRUE, at = list('Age (yr)' = c(7, 14))))
+expect_equal(nums(as.data.frame(r1)), nums(as.data.frame(r0)))
+for (a in c('smooths', 'curves', 'means', 'pairwise'))
+  expect_equal(nums(A(r1, a)), nums(A(r0, a)), info = a)
+expect_equal(A(r1, 'fitted'), A(r0, 'fitted'))
+expect_identical(r1$covariate, gsub('group', '`Body Site`', r0$covariate, fixed = TRUE))
+expect_true(all(grepl('^s\\(`Age \\(yr\\)`\\):`Body Site`|^s\\(`Subject ID`\\)', A(r1, 'smooths')$term)))
+expect_true('Age (yr)' %in% names(A(r1, 'curves')))
+expect_true('Age (yr)' %in% names(A(r1, 'pairwise')))
+expect_identical(A(r1, 'values')$name, 'Body Site')
+expect_identical(A(r1, 'values')$along$name, 'Age (yr)')
+expect_true(all(c('Body Site', 'Age (yr)', 'Subject ID') %in% all.vars(A(r1, 'formula'))))
+
+expect_equal(nums(as.data.frame(alpha_gam(X[, 'shannon'], groups = 'Body Site', data = d_sp))),
+             nums(as.data.frame(alpha_gam(X[, 'shannon'], groups = 'group', data = d))))
+expect_equal(A(alpha_gam(X[, 'shannon'], groups = 'Age (yr)', data = d_sp), 'fitted'),
+             A(alpha_gam(X[, 'shannon'], groups = 'day', data = d), 'fitted'))
+expect_identical(A(alpha_gam(X[, 'shannon'], ~ s(`Age (yr)`) + `Body Site`, d_sp, term = 'Body Site'), 'term'), 'Body Site')
+grDevices::pdf(NULL)
+expect_silent(suppressMessages(plot(r1)))
+grDevices::dev.off()

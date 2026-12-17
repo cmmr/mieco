@@ -465,10 +465,28 @@ alpha_gam_fit <- function (env, xname) {
     rhs  <- pf$rhs
     uenv <- pf$env
   }
+
+  # mgcv deparses and re-parses variable names, so a column whose name is
+  # not syntactic ("Body Site") fails there: the model is fitted with
+  # stand-in names, and the results get the columns' own names back.
+  safe <- gam_safe_names(intersect(all.vars(rhs), names(al)), c(names(al), all.vars(rhs)))
+  term0 <- term
+  if (length(safe)) {
+    names(al)[match(names(safe), names(al))] <- safe
+    rhs <- do.call(substitute, list(rhs, lapply(safe, as.name)))
+    if (!is.null(groups) && groups %in% names(safe)) groups <- safe[[groups]]
+    if (!is.null(term)   && term   %in% names(safe)) term   <- safe[[term]]
+    if (is.list(at) && !is.null(names(at))) {
+      k <- names(at) %in% names(safe)
+      names(at)[k] <- safe[names(at)[k]]
+    }
+  }
+  own <- function (v) gam_own_names(v, safe)
+
   rt   <- gam_random_terms(rhs)
   rhs  <- rt$rhs
   fenv <- gam_formula_env(uenv)
-  one_sided <- stats::as.formula(call('~', rhs), env = uenv)
+  one_sided <- stats::as.formula(call('~', gam_own_call(rhs, safe)), env = uenv)
 
   vars <- unique(all.vars(rhs))
   absent <- vars[!vars %in% names(al) & !vapply(vars, exists, logical(1), envir = fenv)]
@@ -478,7 +496,7 @@ alpha_gam_fit <- function (env, xname) {
   if (!length(vars))
     stop_input('`formula` uses no column of `data`.', arg = 'formula')
   if (!is.null(term) && !term %in% vars)
-    stop_input('`term` must be a variable of `formula`: ', name_list(term), ' is not.', arg = 'term')
+    stop_input('`term` must be a variable of `formula`: ', name_list(term0), ' is not.', arg = 'term')
   if (is.null(term) && is.null(formula)) term <- groups
 
   vna  <- vars[vapply(al[vars], anyNA, logical(1))]
@@ -510,7 +528,7 @@ alpha_gam_fit <- function (env, xname) {
     stop_input(
       '`pairwise = TRUE` compares the levels of a categorical term of ',
       'interest; ', if (is.null(pv)) 'this model has none: name it with `term`.'
-      else paste0('`', pv, '` is numeric.'), arg = 'pairwise' )
+      else paste0('`', own(pv), '` is numeric.'), arg = 'pairwise' )
   pts <- gam_at_points(at, pairwise, xvar, gd, isnum, pv)
 
 
@@ -585,6 +603,13 @@ alpha_gam_fit <- function (env, xname) {
   curves  <- bind(curve_rows)
   means   <- bind(mean_rows)
   pw      <- bind(pair_rows)
+  if (length(safe)) {
+    out$covariate <- gam_own_labels(out$covariate, safe)
+    if (!is.null(smooths)) smooths$term <- gam_own_labels(smooths$term, safe)
+    if (!is.null(curves))  names(curves) <- own(names(curves))
+    if (!is.null(means))   names(means)  <- own(names(means))
+    if (!is.null(pw))      names(pw)     <- own(names(pw))
+  }
   if (!is.null(pw))
     pw$p_adjusted <- alpha_adjust(pw$p_value, match(pw$metric, metrics), p_method)
 
@@ -593,7 +618,7 @@ alpha_gam_fit <- function (env, xname) {
     out, 'alpha_gam',
     n_samples        = nrow(Y),
     formula          = one_sided,
-    term             = term,
+    term             = if (!is.null(term)) own(term),
     family           = family,
     link             = link,
     smoothing_method = method,
@@ -616,8 +641,40 @@ alpha_gam_fit <- function (env, xname) {
     values           = list(
       x      = alpha_x(Y, metrics),
       groups = if (!is.null(pv)) gd[[pv]],
-      name   = pv,
-      along  = if (!is.null(xvar)) list(name = xvar, values = gd[[xvar]]) ))
+      name   = if (!is.null(pv)) own(pv),
+      along  = if (!is.null(xvar)) list(name = own(xvar), values = gd[[xvar]]) ))
+}
+
+
+# Stand-in names for the variables `vars` whose names are not syntactic
+# (make.names() changes them), unique among `taken`: a character vector
+# named by the columns' own names, empty when every name is syntactic.
+gam_safe_names <- function (vars, taken) {
+  vars <- vars[make.names(vars) != vars]
+  if (!length(vars)) return (character(0))
+  new <- make.unique(c(setdiff(taken, vars), make.names(vars)), sep = '.')
+  stats::setNames(new[length(new) - rev(seq_along(vars)) + 1L], vars)
+}
+
+# The columns' own names for the stand-ins among `v` (exact matches).
+gam_own_names <- function (v, safe) {
+  k <- match(v, safe)
+  v[!is.na(k)] <- names(safe)[k[!is.na(k)]]
+  v
+}
+
+# A call with the stand-ins as the columns' own names again.
+gam_own_call <- function (e, safe) {
+  if (!length(safe)) return (e)
+  do.call(substitute, list(e, stats::setNames(lapply(names(safe), as.name), safe)))
+}
+
+# mgcv's term labels ("Body.Siteoral", "s(Age..yr.):Body.Sitegut") with the
+# stand-ins as the columns' own names, in backticks as alpha_lm()'s labels.
+gam_own_labels <- function (x, safe) {
+  for (i in order(-nchar(safe)))
+    x <- gsub(safe[[i]], paste0('`', names(safe)[[i]], '`'), x, fixed = TRUE)
+  x
 }
 
 
