@@ -53,12 +53,6 @@
 #'        puts every feature in every group. Default: `1`, any one of the
 #'        group's samples (see **Details**).
 #'
-#' @param norm  The units of the abundances reported (`mean_abundance`):
-#'        `"percent"` (the default) divides each sample by its total, so
-#'        values are relative abundances (from 0 to 1); `"none"` keeps the
-#'        table's values. No other normalization is accepted. It does not
-#'        change what `detection` means.
-#'
 #' @return A data frame, a mieco result (see [mieco]) of kind
 #'   `shared_features` (its plots: [shared_features_plots]), with one row for each **exclusive** intersection that is not empty: each
 #'   combination of groups that some features are in, and in no other group.
@@ -75,19 +69,19 @@
 #'       whether or not they are also in others (ComplexUpset's "inclusive
 #'       intersection", ComplexHeatmap's `mode = "intersect"`).}
 #'     \item{`mean_abundance`}{The sum, over the intersection's features, of
-#'       each feature's abundance: its mean value in the samples of each
-#'       group it is in, summed over those groups and divided by the number
-#'       of groups, so that each group counts equally whatever its number of
-#'       samples, and a feature's values in groups it is not in don't count.
-#'       Relative abundances with `norm = "percent"`. This is the value of
-#'       MicEco's `ps_venn(weight = TRUE)` (see **Details**).}
+#'       each feature's abundance: its mean relative abundance (each sample
+#'       divided by its total) in the samples of each group it is in, summed
+#'       over those groups and divided by the number of groups, so that each
+#'       group counts equally whatever its number of samples, and a
+#'       feature's values in groups it is not in don't count. This is the
+#'       value of MicEco's `ps_venn(weight = TRUE)` (see **Details**).}
 #'     \item{`share_abundance`}{`mean_abundance` over its sum over all the
 #'       rows.}
 #'   }
 #'   Attributes:
 #'   \describe{
 #'     \item{`method`}{`"shared_features"`.}
-#'     \item{`detection`, `prevalence`, `norm`}{As used.}
+#'     \item{`detection`, `prevalence`}{As used.}
 #'     \item{`n_samples`}{The samples in each group (a named integer).}
 #'     \item{`set_sizes`}{The number of features in each group (a named
 #'       integer).}
@@ -151,8 +145,8 @@
 #' `shared_features(counts, group, prevalence = p)` for `p` above 0 and
 #' below 1; its `fraction = 0` is `prevalence = 1` (one sample), and its
 #' `fraction = 1` (every sample) a fraction just below 1. The values of its
-#' `weight = TRUE` diagram are `mean_abundance` (with `relative = FALSE`, of
-#' `norm = "none"`).
+#' `weight = TRUE` diagram (with `relative = TRUE`, its default) are
+#' `mean_abundance`.
 #'
 #' **ampvis2.** `amp_venn(data, group_by, cut_a, cut_f)` (at most 3 groups)
 #' puts an OTU in a group when its abundance is strictly above `cut_a`% in
@@ -209,7 +203,7 @@
 #'
 shared_features <- function (
     counts, groups, data = NULL, detection = 0, prevalence = 1,
-    norm = 'percent', margin = 1L, cpus = n_cpus() ) {
+    margin = 1L, cpus = n_cpus() ) {
   mieco_begin('shared_features')
 
   if (missing(groups) || is.null(groups))
@@ -230,7 +224,7 @@ shared_compute <- function (info) {
   G   <- length(lev)
 
   # The samples at or above `detection` (above 0, for 0), in its units; the
-  # sums in `norm`'s (R/core_features.r).
+  # sums of relative abundances (R/core_features.r).
   st <- core_kernel(info, info$detection)
 
   n_g <- stats::setNames(as.integer(st$n_samples), lev)
@@ -302,7 +296,6 @@ shared_compute <- function (info) {
   attr(res, 'method')     <- 'shared_features'
   attr(res, 'detection')  <- info$detection
   attr(res, 'prevalence') <- info$prevalence
-  attr(res, 'norm')       <- info$norm
   attr(res, 'n_samples')  <- n_g
   attr(res, 'set_sizes')  <- stats::setNames(as.integer(colSums(presence)), lev)
   attr(res, 'patterns')   <- M
@@ -311,11 +304,11 @@ shared_compute <- function (info) {
   attr(res, 'n_absent')   <- sum(!in_any)
   attr(res, 'n_left_out') <- sum(info$code < 0L) + info$n_na
   # A Venn diagram first for up to 3 groups, else the UpSet plot; no Venn
-  # diagram for more than 5.
+  # diagram for more than 5. `mean_abundance` is of relative abundances.
   new_mieco(
     res, 'shared_features', base = 'data.frame', title = 'Shared features',
     plots = if (G <= 3L) c('venn', 'upset') else if (G <= 5L) c('upset', 'venn') else 'upset',
-    norm  = if (!identical(info$norm, 'none')) info$norm )
+    norm  = 'percent' )
 }
 
 

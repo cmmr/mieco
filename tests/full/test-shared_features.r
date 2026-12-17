@@ -35,7 +35,8 @@ pat <- function (res) {
 
 # The fixtures' rules are written as shared_features() read them until
 # 2026-12-17: a feature is in a group when it is strictly above `detection`
-# (a relative abundance, or with norm "none" a count) in at least a fraction
+# (a relative abundance, or for the rule whose `norm` is "none" a count;
+# shared_features() had a `norm` argument then) in at least a fraction
 # `prevalence` of the group's samples, and in at least one (`prevalence = 0`
 # is one sample, `1` every sample). The same rule now, which reads both as
 # filter_features() does (item 136): the next double above a share, the
@@ -71,7 +72,7 @@ for (cs in names(E$cases)) {
   grp <- E$groupings[[as.character(C$k)]]
   res <- shared_features(
     E$counts, grp, detection = strict_det(r$detection, r$norm),
-    prevalence = old_prev(r$prevalence), norm = r$norm, cpus = 2L )
+    prevalence = old_prev(r$prevalence), cpus = 2L )
 
   # Which groups each feature is in: the rule as the fixture writes it out.
   expect_identical(A(res, 'presence'), C$presence, info = cs)
@@ -105,8 +106,10 @@ for (cs in names(E$cases)) {
 
 #--------------------------------------------------
 # MicEco's ps_venn(), on the counts: its regions' members at each fraction
-# (as prevalence; MicEco has no detection limit), and its weighted regions
-# (mean_abundance; relative = FALSE is norm = "none").
+# (as prevalence; MicEco has no detection limit), and its weighted regions:
+# with relative = TRUE, their values are mean_abundance; with relative =
+# FALSE (means of counts, which shared_features() no longer reports since
+# its `norm` went, 2026-12-17), only which regions are non-empty.
 #--------------------------------------------------
 expect_true(length(E$miceco) == 20L)
 for (nm in names(E$miceco)) {
@@ -123,12 +126,11 @@ for (nm in names(E$miceco)) {
   for (w in c('weight_relative', 'weight_counts')) {
     ref <- M[[w]]
     if (is.null(ref)) next
-    ours <- if (w == 'weight_relative') res else
-      shared_features(E$counts, grp, prevalence = old_prev(M$fraction), norm = 'none')
     ref <- ref[ref > 0]
     names(ref) <- gsub('&', ' & ', names(ref), fixed = TRUE)
-    expect_identical(sort(names(ref)), sort(ours$groups), info = paste(nm, w))
-    expect_equal(unname(ref[ours$groups]), ours$mean_abundance, tolerance = 1e-13, info = paste(nm, w))
+    expect_identical(sort(names(ref)), sort(res$groups), info = paste(nm, w))
+    if (w == 'weight_relative')
+      expect_equal(unname(ref[res$groups]), res$mean_abundance, tolerance = 1e-13, info = paste(nm, w))
   }
 }
 expect_null(E$miceco[['k2_f1']]$members)   # ps_venn() errors there
@@ -218,13 +220,12 @@ for (g in unique(grp5))
     sort(rownames(A(sf, 'presence'))[A(sf, 'presence')[, g]]),
     sort(cf$feature[cf$group == g & cf$core]), info = g )
 
-# norm = "none": counts reported; detection = 5 is at least 5 reads, as with
-# norm = "percent" (norm sets only the units of mean_abundance).
-sn <- shared_features(counts, grp3, detection = 5, norm = 'none')
+# detection = 5 is at least 5 reads; mean_abundance is still of relative
+# abundances (the kernel's second pass).
+sn <- shared_features(counts, grp3, detection = 5)
 expect_identical(A(sn, 'presence'), t(rowsum((counts >= 5) * 1, grp3) >= 1))
-expect_identical(A(shared_features(counts, grp3, detection = 5), 'presence'), A(sn, 'presence'))
-# A share is a share whatever norm.
-expect_identical(A(shared_features(counts, grp3, detection = 0.01, norm = 'none'), 'presence'),
+# A share is a share of each sample's total.
+expect_identical(A(shared_features(counts, grp3, detection = 0.01), 'presence'),
                  t(rowsum((counts / rowSums(counts) >= 0.01) * 1, grp3) >= 1))
 # A number of samples of each group; 0, every feature in every group.
 expect_identical(A(shared_features(counts, grp3, prevalence = 3), 'presence'), t(rowsum((counts > 0) * 1, grp3) >= 3))
@@ -234,9 +235,11 @@ expect_true(all(A(r0p, 'presence')))
 expect_identical(r0p$groups, 'A & B & C')
 expect_identical(r0p$n_features, ncol(cnt0))
 expect_identical(A(r0p, 'n_absent'), 0L)
-expect_equal(sn$mean_abundance, vapply(A(sn, 'members'), function (f) sum(group_abundance(counts, grp3, A(sn, 'presence'))[f]), 0, USE.NAMES = FALSE), tolerance = 1e-14)
-expect_identical(A(sn, 'norm'), 'none')
-expect_identical(A(shared_features(counts, grp3, norm = 'NONE'), 'norm'), 'none')
+expect_equal(sn$mean_abundance, vapply(A(sn, 'members'), function (f) sum(group_abundance(counts / rowSums(counts), grp3, A(sn, 'presence'))[f]), 0, USE.NAMES = FALSE), tolerance = 1e-14)
+# `norm` is gone (2026-12-17): the abundances are always relative.
+expect_false('norm' %in% names(formals(shared_features)))
+expect_error(shared_features(counts, grp3, norm = 'none'), 'unused argument')
+expect_error(shared_features(counts, grp3, norm = 'percent'), 'unused argument')
 
 
 #--------------------------------------------------
@@ -265,13 +268,12 @@ expect_identical(A(res3, '.mieco')$plots, c('venn', 'upset'))
 expect_identical(A(res3, '.mieco')$norm, 'percent')
 expect_identical(A(shared_features(counts, grp5), '.mieco')$plots, c('upset', 'venn'))
 expect_identical(A(shared_features(counts, rep(sprintf('G%02d', 1:6), length.out = 30)), '.mieco')$plots, 'upset')
-expect_null(A(shared_features(counts, grp3, norm = 'none'), '.mieco')$norm)
 expect_identical(A(shared_features(counts, grp3, prevalence = 0.5), '.mieco')$history[[1]]$args, list(prevalence = 0.5))
 expect_identical(A(res3, 'method'), 'shared_features')
 expect_identical(A(res3, '.mieco')$title, 'Shared features')
 expect_identical(A(res3, 'detection'), 0)
 expect_identical(A(res3, 'prevalence'), 1)
-expect_identical(A(res3, 'norm'), 'percent')
+expect_null(A(res3, 'norm'))
 expect_identical(A(res3, 'n_left_out'), 0L)
 expect_identical(names(res3), c(
   'groups', 'degree', 'n_features', 'share_features', 'n_inclusive',
@@ -370,7 +372,6 @@ expect_error(shared_features(counts, grp3, prevalence = 2.5), '`prevalence` must
 expect_error(shared_features(counts, grp3, prevalence = -1), '`prevalence` must be')
 expect_error(shared_features(counts, grp3, detection = -1), '`detection` must be')
 expect_error(shared_features(counts, grp3, detection = c(0, 1)), '`detection` must be')
-expect_error(shared_features(counts, grp3, norm = 'clr'), '`norm` must be')
 
 # More than 52 groups: patterns as strings.
 set.seed(1)

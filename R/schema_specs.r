@@ -1635,8 +1635,6 @@ FN_NORMS <- c(stats::setNames(rep(list(NORMS_NONNEG), length(METRICS_NONNEG_NORM
   soergel_balanced     = NORMS_NONNEG,
   soergel_gradient     = NORMS_NONNEG,
   simper               = NORMS_NONNEG,
-  core_features        = NORMS_PERCENT,
-  shared_features      = NORMS_PERCENT,
   decontam             = NORMS_PERCENT,
   decontam_not         = NORMS_PERCENT,
   plot_frequency       = NORMS_PERCENT,

@@ -7,6 +7,16 @@ of `mean_abundance`; an empty result warns. See
 [feature_selection_api.md](feature_selection_api.md) §4, which supersedes
 the strict `detection` and fractional `prevalence` described below.
 
+**Update (2026-12-17, the owner's decision):** `norm` is gone (as from
+`core_features()`; see [core_features.md](core_features.md), "Decision
+(2026-12-17): no `norm`"). `mean_abundance` is always of relative
+abundances (the old default), the `norm` attribute is gone, and `norm =`
+is an unused-argument error. In the tests, MicEco's `ps_venn(weight =
+TRUE, relative = TRUE)` values are still compared with `mean_abundance`;
+its `relative = FALSE` values (means of counts) are no longer compared,
+only which of its regions are non-empty. Everything below that mentions
+`norm` for this function is superseded.
+
 **Priority:** 67 (added 2026-11-28). **Tier:** formula (set counting) +
 port of layout ideas (UpSetR MIT, UpSetPlot BSD-3, ComplexUpset MIT);
 MicEco, VennDiagram, ggVennDiagram and ampvis2 are output-only. References

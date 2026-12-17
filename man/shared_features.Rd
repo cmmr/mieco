@@ -10,7 +10,6 @@ shared_features(
   data = NULL,
   detection = 0,
   prevalence = 1,
-  norm = "percent",
   margin = 1L,
   cpus = n_cpus()
 )
@@ -49,12 +48,6 @@ is every sample of each group; \code{0}
 puts every feature in every group. Default: \code{1}, any one of the
 group's samples (see \strong{Details}).}
 
-\item{norm}{The units of the abundances reported (\code{mean_abundance}):
-\code{"percent"} (the default) divides each sample by its total, so
-values are relative abundances (from 0 to 1); \code{"none"} keeps the
-table's values. No other normalization is accepted. It does not
-change what \code{detection} means.}
-
 \item{margin}{The margin containing samples. \code{1} if samples are rows,
 \code{2} if samples are columns. Ignored when \code{counts} is a special object
 class (e.g. \code{phyloseq}). Default: \code{1}}
@@ -80,19 +73,19 @@ any group.}
 whether or not they are also in others (ComplexUpset's "inclusive
 intersection", ComplexHeatmap's \code{mode = "intersect"}).}
 \item{\code{mean_abundance}}{The sum, over the intersection's features, of
-each feature's abundance: its mean value in the samples of each
-group it is in, summed over those groups and divided by the number
-of groups, so that each group counts equally whatever its number of
-samples, and a feature's values in groups it is not in don't count.
-Relative abundances with \code{norm = "percent"}. This is the value of
-MicEco's \code{ps_venn(weight = TRUE)} (see \strong{Details}).}
+each feature's abundance: its mean relative abundance (each sample
+divided by its total) in the samples of each group it is in, summed
+over those groups and divided by the number of groups, so that each
+group counts equally whatever its number of samples, and a
+feature's values in groups it is not in don't count. This is the
+value of MicEco's \code{ps_venn(weight = TRUE)} (see \strong{Details}).}
 \item{\code{share_abundance}}{\code{mean_abundance} over its sum over all the
 rows.}
 }
 Attributes:
 \describe{
 \item{\code{method}}{\code{"shared_features"}.}
-\item{\code{detection}, \code{prevalence}, \code{norm}}{As used.}
+\item{\code{detection}, \code{prevalence}}{As used.}
 \item{\code{n_samples}}{The samples in each group (a named integer).}
 \item{\code{set_sizes}}{The number of features in each group (a named
 integer).}
@@ -166,8 +159,8 @@ has no detection limit, so keep \code{detection = 0}): the regions of
 \code{shared_features(counts, group, prevalence = p)} for \code{p} above 0 and
 below 1; its \code{fraction = 0} is \code{prevalence = 1} (one sample), and its
 \code{fraction = 1} (every sample) a fraction just below 1. The values of its
-\code{weight = TRUE} diagram are \code{mean_abundance} (with \code{relative = FALSE}, of
-\code{norm = "none"}).
+\code{weight = TRUE} diagram (with \code{relative = TRUE}, its default) are
+\code{mean_abundance}.
 
 \strong{ampvis2.} \code{amp_venn(data, group_by, cut_a, cut_f)} (at most 3 groups)
 puts an OTU in a group when its abundance is strictly above \code{cut_a}\% in

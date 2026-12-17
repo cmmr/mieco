@@ -162,8 +162,7 @@ abundance_classes <- function (
   mieco_begin('abundance_classes')
 
   # core_input() checks the table, groups and samples as core_features()
-  # does; it reads these three, which here are fixed: relative abundances.
-  norm       <- 'percent'
+  # does; it reads these two, which here are fixed.
   detection  <- 0
   prevalence <- 0.5
   info <- core_input(grids = FALSE)

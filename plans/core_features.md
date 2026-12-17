@@ -78,6 +78,36 @@ The defaults (`detection = 0`, `prevalence = 0.5`) give the same core as
 before: prevalence was already inclusive (5 of 10 samples is core under
 both rules) and `detection = 0` is non-zero in both.
 
+## Decision (2026-12-17): no `norm`
+
+The owner dropped `norm` from `core_features()` and `shared_features()`
+(as `core_abundance()` lost it in item 136): once `detection` switches by
+its own value between a share and table units, `norm` no longer changes
+which features are core, only the units of `mean_abundance`,
+`median_abundance` and `quantiles`. These are now always relative
+abundances (each sample divided by its total), what the default
+`norm = 'percent'` gave, so default results are unchanged. **This
+supersedes the `norm` of the decision above and of "Design" below.**
+
+- `norm = ...` is an unused-argument error (no shim). The `norm` result
+  attribute is gone; `.mieco$norm` still records `"percent"` (the
+  abundances reported are relative, as `abundance_classes()` records it).
+  The schema drops their `norm` choices.
+- `core_input()` has no `norm`: the kernel reads the limits in table
+  units when they are counts (1 or more, with 0), else as shares
+  (`info$det_counts`), and the sums, medians and quantiles always as
+  shares, in a second pass only for count limits.
+- Fixtures: `data-raw/expected/core_features.py` also writes q2's
+  seven-number summaries of the counts' relative frequencies
+  (`relsummary_*`, from `_get_core_features()` on the table made relative
+  by biom's `Table.norm(axis = "sample")`, which is what q2-feature-table's
+  `relative_frequency()` does; q2's own action takes counts only), folded
+  in as `q2$<subset>$summary_rel`; the tests compare `quantiles` and
+  `median_abundance` with those (relative error below 1e-14) instead of
+  the count summaries (`norm = 'none'`). The core sets of the two tables
+  are the same (asserted in the script); everything else in the .rds is
+  unchanged.
+
 Read [README.md](README.md) first. The C kernel below is shared with
 [shared_features.md](shared_features.md) and
 [abundance_heatmap.md](abundance_heatmap.md): **whichever of the three

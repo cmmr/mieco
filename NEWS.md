@@ -2382,11 +2382,9 @@
   and `prevalence` as `filter_features()` does (one shared
   implementation): each is a fraction when above 0 and below 1 and a count
   when 1 or more, and both are inclusive. `detection = 0.01` is now at
-  least 1% (was more than 1%), and `detection = 5` at least 5 reads,
-  whatever `norm`, which now sets only the units of the abundances
-  reported (`mean_abundance`, `median_abundance`, `quantiles`), so
-  `norm = 'none'` with a `detection` below 1 now means a share, not table
-  units. `prevalence = 1` is now one sample, not every sample (give the
+  least 1% (was more than 1%), and `detection = 5` at least 5 reads
+  (`norm` no longer changes what `detection` means, and is gone: below).
+  `prevalence = 1` is now one sample, not every sample (give the
   number of samples), and `prevalence = 0` makes every feature core (was
   at least one sample). The defaults, `detection = 0` (non-zero) and
   `prevalence = 0.5` (at least half of the samples; `filter_features()`'
@@ -2403,8 +2401,8 @@
   same sets as the old default (`prevalence = 0`, "in any sample").
   `detection = 0.01` is now at least 1% (was more than 1%); `detection = 5`
   is at least 5 reads (was an error with `norm = 'percent'`, and more than
-  5 with `norm = 'none'`); a `detection` below 1 is a share whatever
-  `norm`, which now sets only the units of `mean_abundance`.
+  5 with `norm = 'none'`); a `detection` below 1 is a share (`norm` is
+  gone: below).
   `prevalence = 1` is one sample (was every sample: for every sample of
   each group, give `prevalence = Inf`);
   `prevalence = 0` puts every feature in every group (was one sample); a
@@ -2415,6 +2413,17 @@
   "presence")) > 0`, filter a table within groups.
 * **Breaking:** `core_abundance()` loses `norm`, which had no effect: its
   values are always shares of each sample.
+* **Breaking:** `core_features()` and `shared_features()` lose `norm` too.
+  Since `detection` reads a share or a count by its own value, `norm` only
+  chose the units of the abundances reported (`mean_abundance`,
+  `median_abundance` and `quantiles`; `shared_features()`'
+  `mean_abundance`). These are now always relative abundances (each sample
+  divided by its total), as the old default `norm = 'percent'` gave them,
+  so results with the defaults are unchanged; `norm = 'none'` (means,
+  medians and quantiles of counts) has no replacement but the table itself
+  (`colMeans(counts[, res$feature])`). Giving `norm` is an unused-argument
+  error, and the results lose their `norm` attribute (`.mieco$norm` still
+  records `"percent"`, as for `abundance_classes()`).
 
 * New `filter_features(counts, detection, prevalence, total)` keeps the
   features of a table that reach an abundance, `detection`, in enough

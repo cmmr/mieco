@@ -11,7 +11,6 @@ core_features(
   data = NULL,
   detection = 0,
   prevalence = 0.5,
-  norm = "percent",
   detections = NULL,
   prevalences = NULL,
   margin = 1L,
@@ -63,14 +62,6 @@ sample (of each group); \code{0} makes every feature core. Default:
 is \code{1}: a filter keeps anything observed, a core needs a
 majority).}
 
-\item{norm}{\code{core_features()} only: the units of the abundances
-reported (\code{mean_abundance}, \code{median_abundance}, \code{quantiles}):
-\code{"percent"} (the default) divides each sample by its total, so
-values are relative abundances (from 0 to 1); \code{"none"} keeps the
-table's values (counts, as q2-feature-table uses them). No other
-normalization is accepted. It does not change what \code{detection}
-means. (\code{core_abundance()}'s values are always shares.)}
-
 \item{detections}{The detection limits of the grid that the plots draw
 (\code{n_present_grid} and \code{core_sizes}), each read as \code{detection} is:
 all fractions, or all 1 or more (with 0 in either), and of the
@@ -111,14 +102,14 @@ or above \code{detection}; above 0 for \code{detection = 0}).}
 \item{\code{prevalence}}{\code{n_present} over the number of samples (of the
 group).}
 \item{\code{mean_abundance}, \code{median_abundance}}{The mean and median of
-the feature's values over the samples (of the group), zeros
-included: relative abundances with \code{norm = "percent"}.}
+the feature's relative abundances (each sample divided by its
+total) over the samples (of the group), zeros included.}
 \item{\code{core}}{\code{TRUE} for a core feature.}
 }
 Attributes (with \code{groups}, a value per group where it says so):
 \describe{
 \item{\code{method}}{\code{"core_features"}.}
-\item{\code{detection}, \code{prevalence}, \code{norm}}{As used.}
+\item{\code{detection}, \code{prevalence}}{As used.}
 \item{\code{n_samples}}{The samples used (a named integer per group).}
 \item{\code{n_absent}}{The features with no non-zero value, which have no
 row (per group).}
@@ -126,14 +117,13 @@ row (per group).}
 0, and with \code{groups}, those whose group is \code{NA}.}
 \item{\code{core_abundance}}{Each sample's sum of the relative abundances
 of the core features, named by sample (\code{NA} for a sample whose
-values are all 0). Always relative abundances, whatever \code{norm}. With
-\code{groups}, a list by group of its samples' values, each sample's from
-its own group's core.}
+values are all 0). With \code{groups}, a list by group of its samples'
+values, each sample's from its own group's core.}
 \item{\code{quantiles}}{q2-feature-table's seven-number summary of each
 row: a matrix with one row per row of the result and columns
 \code{"2\%"}, \code{"9\%"}, \code{"25\%"}, \code{"50\%"}, \code{"75\%"}, \code{"91\%"} and \code{"98\%"},
-the quantiles of the feature's values over the samples (of the
-group), zeros included, as \code{\link[stats:quantile]{stats::quantile()}} computes them (its
+the quantiles of the feature's relative abundances over the
+samples (of the group), zeros included, as \code{\link[stats:quantile]{stats::quantile()}} computes them (its
 default, type 7, is also pandas' linear interpolation). Like
 \code{n_present_grid}, it is not subset with the rows.}
 \item{\code{detections}, \code{prevalences}}{The grids, sorted.}
@@ -191,8 +181,9 @@ share of each group's samples and a number is a number of samples in
 each group: "every sample of each group", whatever the groups' sizes, is
 \code{prevalence = Inf}.
 Samples whose values are all 0 are left out, so \eqn{n} counts only the
-others (unlike \code{\link[=filter_features]{filter_features()}}, which keeps every sample). \code{norm}
-changes only the units of the abundances reported, not \code{detection}.
+others (unlike \code{\link[=filter_features]{filter_features()}}, which keeps every sample). The
+abundances reported are always relative abundances, whatever the kind of
+\code{detection}.
 
 \strong{Thresholds.} Studies of the core use detection limits from 0.001\% to
 4.5\% and prevalences from 50\% to 100\% (100\% the most common); Neu et
@@ -241,7 +232,9 @@ it asks for 52 (\eqn{0.85 \times 60}{0.85 * 60} is a little above 51
 in binary); mieco asks for 51. The two agree at every other fraction
 up to 59 samples.
 Its largest fraction, 1 (every sample), is here the number of samples.
-\item q2's summaries are of counts; \code{quantiles} are in the units of \code{norm}.
+\item q2's summaries are of the table it is given (counts); mieco's
+\code{quantiles}, means and medians are of relative abundances, as q2's of
+a table of relative frequencies.
 }
 }
 

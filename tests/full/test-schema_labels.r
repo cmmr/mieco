@@ -21,7 +21,7 @@
   expect_identical(err(mieco_check('pcoa', list(n_axes = 0))), "`n_axes` must be at least 1.")
   expect_identical(err(mieco_check('rarefy', list(depth = 10, coverage = 0.9))),
                    "`coverage` can't be given when `depth` is given.")
-  expect_identical(err(mieco_check('core_features', list(norm = 'clr'))),
+  expect_identical(err(mieco_check('decontam', list(norm = 'clr'))),
                    "`norm` must be one of: none, percent, not \"clr\".")
   expect_identical(err(mieco_check('pcoa', list(foo = 1))), "`pcoa()` has no argument `foo`.")
   expect_identical(err(mieco_check('pcoa', list(cpus = 2))), "`cpus` can only be given by an R caller.")
@@ -93,7 +93,7 @@
   expect_identical(err(mieco_check('pcoa', list(n_axes = 0), labels = labs)), "Axes must be at least 1.")
   expect_identical(err(mieco_check('rarefy', list(depth = 10, coverage = 0.9), labels = labs)),
                    "Coverage can't be given when Depth is given.")
-  expect_identical(err(mieco_check('core_features', list(norm = 'clr'), labels = labs)),
+  expect_identical(err(mieco_check('decontam', list(norm = 'clr'), labels = labs)),
                    "Normalization must be one of: None, Percent, not \"clr\".")
   w <- mieco_resolve('alpha_test', list(test = 'alpha_wilcoxon', groups = 'treatment'), meta, labels = labs)
   expect_identical(msgs(w), paste0("Groups must have exactly 2 levels when Contrast is not given and ",

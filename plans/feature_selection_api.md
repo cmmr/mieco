@@ -314,7 +314,7 @@ number (counts).
 | Item | Decision |
 |:-----|:---------|
 | `core_abundance(norm)`, which does nothing since 2026-12-16 | **Remove** (breaking: `norm =` is an unused-argument error) |
-| `norm` in `core_features()` and `shared_features()` | **Keep**, one meaning: the units of the abundances reported, never of `detection` |
+| `norm` in `core_features()` and `shared_features()` | **Keep**, one meaning: the units of the abundances reported, never of `detection`. **Superseded 2026-12-17: removed** (see "Decision (2026-12-17)" below) |
 | Argument order | **Keep**: `counts`, [`groups`, `data`,] `detection`, `prevalence`, [`total`,] function-specific, `margin`, `cpus`. `filter_features()` has no `groups`, so its `detection` stays second (positional calls keep working) |
 | Result columns and attributes (`n_present`, `prevalence`, `detection`, `prevalence`, `norm`, `n_samples`, `n_absent`, `n_left_out`) | **Keep**: the same names already mean the same things in `core_features()` and `shared_features()`. The table from `filter_features()` keeps its three attributes (`n_kept`, `n_dropped`, `rule`); no `rule` attribute is added to the data frames, whose numbers are their record |
 | The rule in words | **Change**: one function, `fr_text()`, for all four (print headers, plot captions, the `rule` attribute); `shared_rule()` goes |
@@ -324,6 +324,10 @@ number (counts).
 | `margin`, `cpus` | Already the same |
 
 ## 6. Target signatures
+
+As implemented in item 136 (`norm` was removed from the two data frames'
+functions the same day: see "Decision (2026-12-17)" below for the final
+signatures):
 
 ```r
 filter_features(counts,                            detection = 0, prevalence = 1,   total = 0, other = FALSE, value = 'table', margin = 1L, cpus = n_cpus())
@@ -343,7 +347,7 @@ Differences, each for the function's purpose:
 - `groups`: required in `shared_features()` (its purpose), optional in the
   core, absent from the filter (§3).
 - `norm`: only where abundances are reported (`core_features()`,
-  `shared_features()`).
+  `shared_features()`); removed 2026-12-17 (below).
 - `detections`, `prevalences`: the core's plots only. `other`, `value`:
   the filter's output only.
 
@@ -409,3 +413,34 @@ Differences, each for the function's purpose:
   and QIIME 1); a mean relative abundance was the alternative.
 - `groups` in `filter_features()`: left out on the evidence above;
   revisit if the group-wise filter turns out to be wanted in a case study.
+
+
+## Decision (2026-12-17): no `norm` in `core_features()` and `shared_features()`
+
+The owner: since `detection` switches by itself between a share (above 0,
+below 1) and table units (1 or more), `norm` no longer affects which
+features are selected; it only chose the units of the abundances reported
+(`mean_abundance`, `median_abundance` and `quantiles` in
+`core_features()`; `mean_abundance` in `shared_features()`), so it goes,
+as `core_abundance()`'s did. Those are now always relative abundances
+(each sample divided by its total), what the old default `norm =
+'percent'` gave, so default results are byte-identical. No deprecation
+shim: `norm = ...` is an unused-argument error. The `norm` result
+attribute is gone; `.mieco$norm` still records `"percent"` (as
+`abundance_classes()`'s). `core_input()` lost its `norm` handling; the
+second kernel pass remains only for limits in table units. In the tests,
+q2-feature-table's seven-number summaries are now compared on relative
+frequencies (a regenerated fixture: `_get_core_features()` on the counts
+made relative as q2's `relative_frequency()` makes them), and MicEco's
+`ps_venn(weight = TRUE)` values only with `relative = TRUE` (its `relative
+= FALSE` means of counts have no counterpart; their regions are still
+compared). `norm` keeps its meaning (a normalization) everywhere else.
+
+Final signatures:
+
+```r
+filter_features(counts,                            detection = 0, prevalence = 1,   total = 0, other = FALSE, value = 'table', margin = 1L, cpus = n_cpus())
+core_features  (counts, groups = NULL, data = NULL, detection = 0, prevalence = 0.5, detections = NULL, prevalences = NULL, margin = 1L, cpus = n_cpus())
+core_abundance (counts, groups = NULL, data = NULL, detection = 0, prevalence = 0.5, margin = 1L, cpus = n_cpus())
+shared_features(counts, groups,        data = NULL, detection = 0, prevalence = 1,   margin = 1L, cpus = n_cpus())
+```

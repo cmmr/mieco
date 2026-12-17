@@ -160,7 +160,7 @@
   r <- mieco_resolve('beta_partition', list(index = 'sorensen'))
   expect_true(!is.null(r$choices$norm$percent))
   expect_null(mieco_resolve('beta_partition', list(index = 'bray'))$choices$norm$percent)
-  expect_error(mieco_check('core_features', list(norm = 'clr')), 'must be one of', class = 'mieco_input_error')
-  expect_false(mieco_resolve('core_features', list(norm = 'clr'), supplies = 'counts')$ok)
+  expect_error(mieco_check('decontam', list(norm = 'clr')), 'must be one of', class = 'mieco_input_error')
+  expect_false(mieco_resolve('decontam', list(norm = 'clr'), supplies = 'counts')$ok)
 
 #})

@@ -137,14 +137,6 @@
 #'        is `1`: a filter keeps anything observed, a core needs a
 #'        majority).
 #'
-#' @param norm  `core_features()` only: the units of the abundances
-#'        reported (`mean_abundance`, `median_abundance`, `quantiles`):
-#'        `"percent"` (the default) divides each sample by its total, so
-#'        values are relative abundances (from 0 to 1); `"none"` keeps the
-#'        table's values (counts, as q2-feature-table uses them). No other
-#'        normalization is accepted. It does not change what `detection`
-#'        means. (`core_abundance()`'s values are always shares.)
-#'
 #' @param detections  The detection limits of the grid that the plots draw
 #'        (`n_present_grid` and `core_sizes`), each read as `detection` is:
 #'        all fractions, or all 1 or more (with 0 in either), and of the
@@ -176,14 +168,14 @@
 #'     \item{`prevalence`}{`n_present` over the number of samples (of the
 #'       group).}
 #'     \item{`mean_abundance`, `median_abundance`}{The mean and median of
-#'       the feature's values over the samples (of the group), zeros
-#'       included: relative abundances with `norm = "percent"`.}
+#'       the feature's relative abundances (each sample divided by its
+#'       total) over the samples (of the group), zeros included.}
 #'     \item{`core`}{`TRUE` for a core feature.}
 #'   }
 #'   Attributes (with `groups`, a value per group where it says so):
 #'   \describe{
 #'     \item{`method`}{`"core_features"`.}
-#'     \item{`detection`, `prevalence`, `norm`}{As used.}
+#'     \item{`detection`, `prevalence`}{As used.}
 #'     \item{`n_samples`}{The samples used (a named integer per group).}
 #'     \item{`n_absent`}{The features with no non-zero value, which have no
 #'       row (per group).}
@@ -191,14 +183,13 @@
 #'       0, and with `groups`, those whose group is `NA`.}
 #'     \item{`core_abundance`}{Each sample's sum of the relative abundances
 #'       of the core features, named by sample (`NA` for a sample whose
-#'       values are all 0). Always relative abundances, whatever `norm`. With
-#'       `groups`, a list by group of its samples' values, each sample's from
-#'       its own group's core.}
+#'       values are all 0). With `groups`, a list by group of its samples'
+#'       values, each sample's from its own group's core.}
 #'     \item{`quantiles`}{q2-feature-table's seven-number summary of each
 #'       row: a matrix with one row per row of the result and columns
 #'       `"2%"`, `"9%"`, `"25%"`, `"50%"`, `"75%"`, `"91%"` and `"98%"`,
-#'       the quantiles of the feature's values over the samples (of the
-#'       group), zeros included, as [stats::quantile()] computes them (its
+#'       the quantiles of the feature's relative abundances over the
+#'       samples (of the group), zeros included, as [stats::quantile()] computes them (its
 #'       default, type 7, is also pandas' linear interpolation). Like
 #'       `n_present_grid`, it is not subset with the rows.}
 #'     \item{`detections`, `prevalences`}{The grids, sorted.}
@@ -243,8 +234,9 @@
 #' each group: "every sample of each group", whatever the groups' sizes, is
 #' `prevalence = Inf`.
 #' Samples whose values are all 0 are left out, so \eqn{n} counts only the
-#' others (unlike [filter_features()], which keeps every sample). `norm`
-#' changes only the units of the abundances reported, not `detection`.
+#' others (unlike [filter_features()], which keeps every sample). The
+#' abundances reported are always relative abundances, whatever the kind of
+#' `detection`.
 #'
 #' **Thresholds.** Studies of the core use detection limits from 0.001% to
 #' 4.5% and prevalences from 50% to 100% (100% the most common); Neu et
@@ -291,7 +283,9 @@
 #'   in binary); mieco asks for 51. The two agree at every other fraction
 #'   up to 59 samples.
 #'   Its largest fraction, 1 (every sample), is here the number of samples.
-#' * q2's summaries are of counts; `quantiles` are in the units of `norm`.
+#' * q2's summaries are of the table it is given (counts); mieco's
+#'   `quantiles`, means and medians are of relative abundances, as q2's of
+#'   a table of relative frequencies.
 #'
 #' @section Same names in other packages:
 #' microbiome has `core_members()`, `core_abundance()` (also
@@ -335,8 +329,7 @@
 #'
 core_features <- function (
     counts, groups = NULL, data = NULL, detection = 0, prevalence = 0.5,
-    norm = 'percent', detections = NULL, prevalences = NULL, margin = 1L,
-    cpus = n_cpus() ) {
+    detections = NULL, prevalences = NULL, margin = 1L, cpus = n_cpus() ) {
   mieco_begin('core_features')
 
   info <- core_input()
@@ -361,15 +354,15 @@ core_abundance <- function (
 #------------------------------------------------------------------------------
 # Checks the arguments of core_features(), core_abundance(),
 # shared_features() and abundance_classes() (in the caller's environment),
-# so that they read `counts`, `groups`, `data`, `detection`, `prevalence`
-# and `norm` the same way. Returns a list of what core_compute() needs. With
-# `grids = FALSE` (core_abundance(), shared_features()), `detections` and
-# `prevalences` are not read: the grids are `detection` and `prevalence`
-# alone.
+# so that they read `counts`, `groups`, `data`, `detection` and
+# `prevalence` the same way. Returns a list of what core_compute() needs.
+# With `grids = FALSE` (core_abundance(), shared_features()), `detections`
+# and `prevalences` are not read: the grids are `detection` and
+# `prevalence` alone.
 #
 # `detection` and `prevalence` by filter_features()' rule
-# (R/feature_rule.r); `norm` only sets the units of the abundances reported
-# (`"percent"` where the caller has no `norm`: core_abundance()).
+# (R/feature_rule.r); the abundances reported are always relative
+# abundances.
 #------------------------------------------------------------------------------
 core_input <- function (env = parent.frame(), grids = TRUE) {
 
@@ -390,16 +383,6 @@ core_input <- function (env = parent.frame(), grids = TRUE) {
     stop_input('`counts` must not contain NA, NaN, or infinite values.', arg = 'counts')
   if (any(vals < 0))
     stop_input('`counts` must not contain negative values.', arg = 'counts')
-
-  # The units: relative abundances or the table's own.
-  norm <- if (exists('norm', envir = env, inherits = FALSE)) env$norm else 'percent'
-  k    <- if (is.character(norm) && length(norm) == 1 && !is.na(norm))
-            pmatch(tolower(norm), c('percent', 'none'))
-  if (is.null(k) || is.na(k))
-    stop_input(
-      '`norm` must be "percent" (relative abundances) or "none" (the ',
-      "table's own values).", arg = 'norm' )
-  norm <- c('percent', 'none')[[k]]
 
   # filter_features()' rule: a fraction or a count each.
   detection  <- fr_detection(env$detection)
@@ -422,10 +405,10 @@ core_input <- function (env = parent.frame(), grids = TRUE) {
     prevalences <- seq(0.5, 1, length.out = 11L)[-11L]
   prevalences <- sort(unique(c(prevalences, prevalence)))
 
-  # The kernel's units for the limits: shares for fractions, else the
-  # table's own (for 0 alone, either: those of the summaries).
+  # The kernel's units for the limits: the table's own for limits of 1 or
+  # more, else shares (those of the summaries; 0 goes with either).
   lim <- c(detection, detections)
-  det_norm <- if (any(fr_frac(lim))) 'percent' else if (any(lim >= 1)) 'none' else norm
+  det_counts <- !any(fr_frac(lim)) && any(lim >= 1)
 
   # Sizes and names.
   smp  <- count_samples(counts, margin)
@@ -502,8 +485,7 @@ core_input <- function (env = parent.frame(), grids = TRUE) {
   detections <- sort(unique(c(as.double(detections), detection)))
 
   list(
-    counts = counts, margin = margin, cpus = env$cpus, norm = norm,
-    det_norm = det_norm,
+    counts = counts, margin = margin, cpus = env$cpus, det_counts = det_counts,
     detection = detection, prevalence = prevalence,
     detections = detections, prevalences = prevalences,
     n = n, D = D, labels = smp$labels, features = features,
@@ -515,20 +497,21 @@ core_input <- function (env = parent.frame(), grids = TRUE) {
 #------------------------------------------------------------------------------
 # One pass of C_feature_prevalence() over the table of core_input()'s list
 # `info`: each group's and feature's samples at or above each detection
-# limit `det_k` (above, for 0), in the limits' units (`info$det_norm`), and
-# with `sums`, the sums (and the quantiles `probs`) in the units of
-# `info$norm`: a second pass when the two differ.
+# limit `det_k` (above, for 0), in the limits' units (the table's own with
+# `info$det_counts`, else shares), and with `sums`, the sums (and the
+# quantiles `probs`) of the relative abundances: a second pass when the
+# limits are in the table's units.
 #------------------------------------------------------------------------------
 core_kernel <- function (info, det_k, probs = numeric(0), sums = TRUE) {
-  kn   <- function (nm) if (nm == 'percent') NORM_PERCENT else NORM_NONE
   G    <- max(1L, length(info$lev))
-  same <- info$det_norm == info$norm
+  same <- !info$det_counts
   st <- .Call(
-    C_feature_prevalence, info$counts, info$margin, kn(info$det_norm),
+    C_feature_prevalence, info$counts, info$margin,
+    if (same) NORM_PERCENT else NORM_NONE,
     as.integer(info$code), G, fr_cut(det_k), if (same) probs else numeric(0), info$cpus )
   if (sums && !same) {
     sm <- .Call(
-      C_feature_prevalence, info$counts, info$margin, kn(info$norm),
+      C_feature_prevalence, info$counts, info$margin, NORM_PERCENT,
       as.integer(info$code), G, 0, probs, info$cpus )
     st[c('sum', 'median', 'max', 'quantiles')] <- sm[c('sum', 'median', 'max', 'quantiles')]
   }
@@ -548,7 +531,7 @@ core_compute <- function (info, grids) {
   det_k <- if (grids) sort(unique(c(0, info$detections))) else sort(unique(c(0, info$detection)))
 
   # The samples at or above each limit (above, for 0), in the limits'
-  # units; the summaries in `norm`'s.
+  # units; the summaries of relative abundances.
   st   <- core_kernel(info, det_k, probs, sums = grids)
   need <- fr_need
 
@@ -630,7 +613,6 @@ core_compute <- function (info, grids) {
   attr(res, 'method')         <- 'core_features'
   attr(res, 'detection')      <- info$detection
   attr(res, 'prevalence')     <- info$prevalence
-  attr(res, 'norm')           <- info$norm
   attr(res, 'n_samples')      <- one(as.integer(n_g))
   attr(res, 'n_absent')       <- one(as.integer(rowSums(nz == 0)))
   attr(res, 'n_left_out')     <- sum(info$code < 0L) + info$n_na
@@ -642,12 +624,13 @@ core_compute <- function (info, grids) {
   attr(res, 'n_present_grid') <- grid
   attr(res, 'core_sizes')     <- if (info$grouped) stats::setNames(sizes, info$lev) else sizes[[1]]
   # The default plot first, as the old plot() chose it; 'groups' only with
-  # groups.
+  # groups. The abundances are relative (`norm` records it, as
+  # abundance_classes() does).
   new_mieco(
     res, c('core_features', 'features'), base = 'data.frame', title = 'Core features',
     plots = if (info$grouped) c('groups', 'detection', 'curve', 'scatter')
             else c('detection', 'curve', 'scatter'),
-    norm = if (!identical(info$norm, 'none')) info$norm )
+    norm = 'percent' )
 }
 
 
