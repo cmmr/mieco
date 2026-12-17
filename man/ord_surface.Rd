@@ -290,7 +290,7 @@ Wood, S. N. (2003). Thin plate regression splines. \emph{Journal of the Royal St
 
 Wood, S. N. (2011). Fast stable restricted maximum likelihood and marginal likelihood estimation of semiparametric generalized linear models. \emph{Journal of the Royal Statistical Society: Series B}, 73(1), 3-36. \doi{10.1111/j.1467-9868.2010.00749.x}
 
-Wood, S. N. (2013). On p-values for smooth components of an extended generalized additive model. \emph{Biometrika}, 100(1), 221-228. \doi{10.1093/biomet/ass048}
+Wood, S. N. (2013). On p-values for smooth components of an extended generalized additive model. \emph{Biometrika}, 100, 221-228. \doi{10.1093/biomet/ass048}
 
 Marra, G., & Wood, S. N. (2011). Practical variable selection for generalized additive models. \emph{Computational Statistics & Data Analysis}, 55(7), 2372-2387. \doi{10.1016/j.csda.2011.02.004}
 

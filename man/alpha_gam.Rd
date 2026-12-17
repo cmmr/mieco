@@ -324,7 +324,7 @@ gratia's and itsadug's functions fit and draw GAMs under other names.
 \dontshow{\}) # examplesIf}
 }
 \references{
-Wood, S. N. (2011). Fast stable restricted maximum likelihood and marginal likelihood estimation of semiparametric generalized linear models. \emph{Journal of the Royal Statistical Society: Series B}, 73, 3-36. \doi{10.1111/j.1467-9868.2010.00749.x}
+Wood, S. N. (2011). Fast stable restricted maximum likelihood and marginal likelihood estimation of semiparametric generalized linear models. \emph{Journal of the Royal Statistical Society: Series B}, 73(1), 3-36. \doi{10.1111/j.1467-9868.2010.00749.x}
 
 Wood, S. N. (2013). A simple test for random effects in regression models. \emph{Biometrika}, 100, 1005-1010. \doi{10.1093/biomet/ast038}
 
@@ -332,7 +332,7 @@ Wood, S. N. (2013). On p-values for smooth components of an extended generalized
 
 Wood, S. N. (2017). \emph{Generalized Additive Models: An Introduction with R} (2nd ed.). Chapman and Hall/CRC. \doi{10.1201/9781315370279}
 
-Marra, G., & Wood, S. N. (2011). Practical variable selection for generalized additive models. \emph{Computational Statistics & Data Analysis}, 55, 2372-2387. \doi{10.1016/j.csda.2011.02.004}
+Marra, G., & Wood, S. N. (2011). Practical variable selection for generalized additive models. \emph{Computational Statistics & Data Analysis}, 55(7), 2372-2387. \doi{10.1016/j.csda.2011.02.004}
 
 Marra, G., & Wood, S. N. (2012). Coverage properties of confidence intervals for generalized additive model components. \emph{Scandinavian Journal of Statistics}, 39, 53-74. \doi{10.1111/j.1467-9469.2011.00760.x}
 }

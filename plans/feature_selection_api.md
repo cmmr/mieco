@@ -357,15 +357,28 @@ Differences, each for the function's purpose:
   `core_compute()`).
 - `filter_features(total)`: sums from `C_feature_prevalence()` in the
   table's units (a second pass only with a fractional `detection`).
-- Fixtures (`data-raw/expected/filter_features.r`): microViz
-  `tax_filter(min_total_abundance)` with planted ties (a feature summing to
-  exactly 10 reads; exactly 0.04% of 75,000 reads), as a count and a
-  fraction and with `prevalence` and `detection`; phyloseq `filter_taxa()`
-  with `function (x) sum(x) > t` and with the tutorial's `mean(x) > 1e-5`
-  on proportions (strict, translated to the next whole number or double);
-  genefilter `filterfun(kOverA(), function (x) sum(x) >= t)` for the AND.
-  `shared_features`' fixtures are unchanged: the tests translate their
-  strict rules.
+- Fixtures (`data-raw/expected/filter_features.r`): seven features
+  appended to the table (F81-F87, after the random draws, so the earlier
+  cases' design is unchanged): totals of exactly 10, 9, 30 (exactly 0.04%
+  of the 75,000 reads), 29, 1, 2 and 15 (exactly 0.02%). microViz
+  `tax_filter(min_total_abundance)` as a count (2, 10) and a fraction
+  (0.0004, 0.0002, 0.00005), with `min_prevalence` and
+  `prev_detection_threshold` (AND), and on the table with two empty
+  samples (70,000 reads); genefilter `filterfun(kOverA(3, 1), function (x)
+  sum(x) > 9)` through phyloseq's `filter_taxa()` (AND, strict: `total =
+  10`), with its pruned table; phyloseq's tutorial's `filter_taxa(x,
+  function (x) mean(x) > m)` on proportions (`m` = 1e-5 and 5e-4, no
+  feature at either) as `total = m`. microViz's `min_total_abundance` is
+  not used on proportions: its help asks for counts, and with `use_counts
+  = FALSE` it keeps neither the features whose share of the table's total
+  nor those whose sum reaches the fraction (checked; dropped). All 46 cases
+  (35 earlier, 11 new) keep exactly the reference's features, ties
+  included, and the pruned tables are identical. `shared_features`'
+  fixtures are unchanged: the tests translate their strict rules (the next
+  double above a share, the next whole number above a count; `fraction =
+  1` and `cut_f = 100` as 0.9999), and every MicEco, ampvis2, UpSetR,
+  ComplexHeatmap, VennDiagram, ggVennDiagram and UpSetPlot case still
+  matches.
 - Tests: the total cases on every class and margin; `rule` texts;
   invalid `total`; a cross-function test file
   (`tests/full/test-feature_rule.r`): for a grid of (`detection`,

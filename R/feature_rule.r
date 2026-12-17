@@ -1,11 +1,13 @@
 # Copyright (c) 2026 mieco authors
 # Licensed under the MIT License: https://opensource.org/license/mit
 #
-# The one rule that filter_features() and core_features() (with
-# core_abundance()) read `detection` and `prevalence` by (the owner's
-# decisions, 2026-12-16; see plans/filter_features.md and
-# plans/core_features.md). The two differ only in `prevalence`'s default:
-# 1 for the filter (anything observed), 0.5 for the core (a majority).
+# The one rule that filter_features(), core_features(), core_abundance()
+# and shared_features() read `detection` and `prevalence` by (the owner's
+# decisions, 2026-12-16 and 2026-12-17; see plans/filter_features.md,
+# plans/core_features.md and plans/feature_selection_api.md), and
+# filter_features()' `total`. The functions differ only in `prevalence`'s
+# default: 1 for the filter (anything observed) and for shared_features()
+# (a group has what it was seen in), 0.5 for the core (a majority).
 #
 #  * `detection`: 0 is any non-zero value (> 0); a fraction (above 0, below
 #    1) is a share of the sample's total; 1 or more is in the table's units.
@@ -13,10 +15,13 @@
 #  * `prevalence`: 0 is no condition; a fraction is a share of the samples
 #    (at least ceiling(p n), p n rounded to remove floating-point error); a
 #    whole number of 1 or more is a number of samples. Inclusive (>=).
+#  * `total` (filter_features() only): 0 is no condition; a fraction is a
+#    share of the table's total (the feature's sum over the sum of every
+#    value); 1 or more is the feature's sum in the table's units. Inclusive.
 #
-# Exactly 1 is a count for both. The kernel, C_feature_prevalence(), counts
-# values strictly above each limit, so it is given the largest double below
-# each threshold (ac_below()).
+# Exactly 1 is a count for all three. The kernel, C_feature_prevalence(),
+# counts values strictly above each limit, so it is given the largest double
+# below each threshold (ac_below()).
 
 
 
@@ -51,6 +56,31 @@ fr_prevalence <- function (x, arg = 'prevalence', grid = FALSE) {
       ' of at least 0: a fraction below 1 (a share of the samples), or a ',
       'whole number of samples (1 or more).', arg = arg )
   as.double(x)
+}
+
+
+# A total threshold, checked: a single number of at least 0.
+fr_total <- function (x, arg = 'total') {
+  if (!(is.numeric(x) && is.null(dim(x)) && length(x) == 1L && is.finite(x) && x >= 0))
+    stop_input(
+      '`', arg, '` must be a single number of at least 0: 0 (no condition), ',
+      'a fraction below 1 (a share of the table\'s total), or 1 or more (a ',
+      'feature\'s sum, in the table\'s units).', arg = arg )
+  as.double(x)
+}
+
+
+# Which features reach `total`, from their sums `sums` (in the table's
+# units): a count is compared with the sum, a fraction with the sum's share
+# of `grand`, the sum of the whole table. The share is a correctly rounded
+# quotient, so for whole numbers a feature exactly at a decimal share (75 of
+# 75,000 at 0.001) is kept. A table summing to 0 keeps nothing for a
+# fraction.
+fr_total_keep <- function (sums, total, grand = sum(sums)) {
+  if (total == 0) return (rep(TRUE, length(sums)))
+  if (total >= 1) return (sums >= total)
+  if (!(grand > 0)) return (rep(FALSE, length(sums)))
+  sums / grand >= total
 }
 
 
@@ -94,15 +124,35 @@ fr_det_text <- function (d) {
 
 # The rule in words, e.g. ">= 10% of the sample in >= 4 samples", or
 # "> 0 in >= 10% of samples (3 of 30)" (the samples asked for, when `n` is
-# given).
-fr_text <- function (detection, prevalence, n = NULL) {
-  if (prevalence == 0) return ('none (prevalence = 0)')
+# given), with ", total >= 10" or ", total >= 0.005% of the table" for a
+# `total`.
+fr_text <- function (detection, prevalence, n = NULL, total = 0) {
+  tot <- if (total == 0) NULL
+         else if (total < 1) paste0('total >= ', fr_num(100 * total), '% of the table')
+         else paste('total >=', fr_num(total))
+  if (prevalence == 0)
+    return (if (is.null(tot)) 'none (prevalence = 0)' else tot)
   where <- if (prevalence < 1)
              paste0(
                '>= ', fr_num(100 * prevalence), '% of samples',
                if (!is.null(n)) paste0(' (', fr_need(prevalence, n), ' of ', n, ')') )
            else paste('>=', fr_num(prevalence), if (prevalence == 1) 'sample' else 'samples')
-  paste(fr_det_text(detection), 'in', where)
+  paste(c(paste(fr_det_text(detection), 'in', where), tot), collapse = ', ')
+}
+
+
+# The warning when no feature passes: the rule, and, when a count (1 or
+# more) was given for a table with no value above 1 (relative abundances),
+# a hint that a count is in the table's units.
+fr_empty_warning <- function (what, rule, vals, counts_given) {
+  hint <- counts_given && !any(vals > 1, na.rm = TRUE)
+  warning(
+    what, ' (', rule, ').',
+    if (hint)
+      paste0(
+        ' No value of `counts` is above 1, and a threshold of 1 or more is ',
+        'in the table\'s units: for a share, give a fraction below 1.' ),
+    call. = FALSE )
 }
 
 

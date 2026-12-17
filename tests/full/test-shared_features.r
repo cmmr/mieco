@@ -33,6 +33,27 @@ pat <- function (res) {
   apply(p, 1L, function (r) paste(as.integer(r), collapse = ''))
 }
 
+# The fixtures' rules are written as shared_features() read them until
+# 2026-12-17: a feature is in a group when it is strictly above `detection`
+# (a relative abundance, or with norm "none" a count) in at least a fraction
+# `prevalence` of the group's samples, and in at least one (`prevalence = 0`
+# is one sample, `1` every sample). The same rule now, which reads both as
+# filter_features() does (item 136): the next double above a share, the
+# next whole number above a count; one sample for 0, and for every sample
+# of groups of unequal sizes a fraction just below 1.
+next_above <- function (d) {
+  hi <- d + d * .Machine$double.eps
+  repeat {
+    mid <- d + (hi - d) / 2
+    if (mid <= d || mid >= hi) break
+    hi <- mid
+  }
+  hi
+}
+strict_det <- function (d, norm = 'percent')
+  if (d == 0) 0 else if (norm == 'none') floor(d) + 1 else next_above(d)
+old_prev <- function (p) if (p == 0) 1 else if (p == 1) 1 - 1e-9 else p
+
 # The reference's counts of the patterns it has (those > 0), against ours.
 same_counts <- function (ref, ours, info) {
   ref <- ref[ref > 0]
@@ -49,7 +70,8 @@ for (cs in names(E$cases)) {
   r   <- E$rules[C$rule, ]
   grp <- E$groupings[[as.character(C$k)]]
   res <- shared_features(
-    E$counts, grp, detection = r$detection, prevalence = r$prevalence, norm = r$norm, cpus = 2L )
+    E$counts, grp, detection = strict_det(r$detection, r$norm),
+    prevalence = old_prev(r$prevalence), norm = r$norm, cpus = 2L )
 
   # Which groups each feature is in: the rule as the fixture writes it out.
   expect_identical(A(res, 'presence'), C$presence, info = cs)
@@ -90,7 +112,7 @@ expect_true(length(E$miceco) == 20L)
 for (nm in names(E$miceco)) {
   M   <- E$miceco[[nm]]
   grp <- E$groupings[[as.character(M$k)]]
-  res <- shared_features(E$counts, grp, prevalence = M$fraction)
+  res <- shared_features(E$counts, grp, prevalence = old_prev(M$fraction))
   mem <- A(res, 'members')
   names(mem) <- gsub(' & ', '__', names(mem), fixed = TRUE)
   if (!is.null(M$members)) {
@@ -102,7 +124,7 @@ for (nm in names(E$miceco)) {
     ref <- M[[w]]
     if (is.null(ref)) next
     ours <- if (w == 'weight_relative') res else
-      shared_features(E$counts, grp, prevalence = M$fraction, norm = 'none')
+      shared_features(E$counts, grp, prevalence = old_prev(M$fraction), norm = 'none')
     ref <- ref[ref > 0]
     names(ref) <- gsub('&', ' & ', names(ref), fixed = TRUE)
     expect_identical(sort(names(ref)), sort(ours$groups), info = paste(nm, w))
@@ -114,15 +136,16 @@ expect_null(E$miceco[['k2_f1']]$members)   # ps_venn() errors there
 
 #--------------------------------------------------
 # ampvis2's amp_venn(), on the counts: each OTU's region at cut_a (%) and
-# cut_f (%) is ours at detection = cut_a / 100 and prevalence = cut_f / 100.
+# cut_f (%) is ours at detection = cut_a / 100 (strictly above: the next
+# double) and prevalence = cut_f / 100 (100%: a fraction just below 1).
 # ("Core" is in every group; amp_load() drops OTUs with no reads.)
 #--------------------------------------------------
 expect_true(length(E$ampvis2) == 32L)
 for (nm in names(E$ampvis2)) {
   M   <- E$ampvis2[[nm]]
   grp <- E$groupings[[as.character(M$k)]]
-  res <- suppressMessages(shared_features(
-    E$counts, grp, detection = M$cut_a / 100, prevalence = M$cut_f / 100 ))
+  res <- suppressWarnings(shared_features(
+    E$counts, grp, detection = strict_det(M$cut_a / 100), prevalence = old_prev(M$cut_f / 100) ))
   pr  <- A(res, 'presence')[names(M$shared), , drop = FALSE]
   lab <- apply(pr, 1, function (r) {
     if (!any(r)) 'Non-core' else if (all(r)) 'Core' else paste(colnames(pr)[r], collapse = '_')
@@ -149,7 +172,8 @@ for (res in list(res3, res5)) {
   pv  <- A(res, 'prevalence')
   k   <- rowsum((counts > 0) * 1, grp)[lev, , drop = FALSE]
   ng  <- as.vector(table(grp)[lev])
-  expect_identical(pr, t(k >= pmax(1, ceiling(pv * ng - 1e-9 * ng))))
+  need <- if (pv >= 1) rep(pv, length(ng)) else pmax(1, ceiling(pv * ng - 1e-9 * ng))
+  expect_identical(pr, t(k >= need))
   expect_identical(A(res, 'n_samples'), stats::setNames(as.integer(ng), lev))
 
   # Every present feature in exactly one row; set sizes from the rows.
@@ -194,9 +218,22 @@ for (g in unique(grp5))
     sort(rownames(A(sf, 'presence'))[A(sf, 'presence')[, g]]),
     sort(cf$feature[cf$group == g & cf$core]), info = g )
 
-# norm = "none": detection in counts.
+# norm = "none": counts reported; detection = 5 is at least 5 reads, as with
+# norm = "percent" (norm sets only the units of mean_abundance).
 sn <- shared_features(counts, grp3, detection = 5, norm = 'none')
-expect_identical(A(sn, 'presence'), t(rowsum((counts > 5) * 1, grp3) >= 1))
+expect_identical(A(sn, 'presence'), t(rowsum((counts >= 5) * 1, grp3) >= 1))
+expect_identical(A(shared_features(counts, grp3, detection = 5), 'presence'), A(sn, 'presence'))
+# A share is a share whatever norm.
+expect_identical(A(shared_features(counts, grp3, detection = 0.01, norm = 'none'), 'presence'),
+                 t(rowsum((counts / rowSums(counts) >= 0.01) * 1, grp3) >= 1))
+# A number of samples of each group; 0, every feature in every group.
+expect_identical(A(shared_features(counts, grp3, prevalence = 3), 'presence'), t(rowsum((counts > 0) * 1, grp3) >= 3))
+cnt0 <- cbind(counts, Z = 0L)
+r0p  <- shared_features(cnt0, grp3, prevalence = 0)
+expect_true(all(A(r0p, 'presence')))
+expect_identical(r0p$groups, 'A & B & C')
+expect_identical(r0p$n_features, ncol(cnt0))
+expect_identical(A(r0p, 'n_absent'), 0L)
 expect_equal(sn$mean_abundance, vapply(A(sn, 'members'), function (f) sum(group_abundance(counts, grp3, A(sn, 'presence'))[f]), 0, USE.NAMES = FALSE), tolerance = 1e-14)
 expect_identical(A(sn, 'norm'), 'none')
 expect_identical(A(shared_features(counts, grp3, norm = 'NONE'), 'norm'), 'none')
@@ -233,7 +270,7 @@ expect_identical(A(shared_features(counts, grp3, prevalence = 0.5), '.mieco')$hi
 expect_identical(A(res3, 'method'), 'shared_features')
 expect_identical(A(res3, '.mieco')$title, 'Shared features')
 expect_identical(A(res3, 'detection'), 0)
-expect_identical(A(res3, 'prevalence'), 0)
+expect_identical(A(res3, 'prevalence'), 1)
 expect_identical(A(res3, 'norm'), 'percent')
 expect_identical(A(res3, 'n_left_out'), 0L)
 expect_identical(names(res3), c(
@@ -286,15 +323,25 @@ expect_identical(all_in$groups, '1 & 2')
 expect_identical(all_in$n_features, 3L)
 expect_identical(A(all_in, 'members')[[1]], c('1', '2', '3'))
 
-# A one-sample group at prevalence 0.5 needs its one sample; prevalence = 1.
+# A one-sample group at prevalence 0.5 needs its one sample; every sample
+# of each group is a fraction just below 1; prevalence = 1 is one sample.
 r1 <- shared_features(m, c('x', 'x', 'x', 'y'), prevalence = 0.5)
 expect_identical(A(r1, 'presence')[, 'y'], c(a = FALSE, b = TRUE, c = TRUE, d = TRUE))
 expect_identical(A(r1, 'presence')[, 'x'], c(a = TRUE, b = TRUE, c = FALSE, d = FALSE))
-r1 <- shared_features(m, c('x', 'x', 'x', 'y'), prevalence = 1)
+r1 <- shared_features(m, c('x', 'x', 'x', 'y'), prevalence = 0.9999)
 expect_identical(A(r1, 'presence')[, 'x'], c(a = TRUE, b = FALSE, c = FALSE, d = FALSE))
+expect_identical(A(r1, 'presence')[, 'y'], c(a = FALSE, b = TRUE, c = TRUE, d = TRUE))
+r1 <- shared_features(m, c('x', 'x', 'x', 'y'), prevalence = 1)
+expect_identical(A(r1, 'presence')[, 'x'], c(a = TRUE, b = TRUE, c = TRUE, d = FALSE))
+expect_identical(A(r1, 'presence'), A(shared_features(m, c('x', 'x', 'x', 'y')), 'presence'))
+r1 <- shared_features(m, c('x', 'x', 'x', 'y'), prevalence = 2)
+expect_identical(A(r1, 'presence')[, 'x'], c(a = TRUE, b = TRUE, c = FALSE, d = FALSE))
+expect_identical(A(r1, 'presence')[, 'y'], c(a = FALSE, b = FALSE, c = FALSE, d = FALSE))
 
-# Nothing present: an empty table, with a message.
-expect_message(re <- shared_features(counts, grp3, detection = 0.999), 'No feature is in any group')
+# Nothing present: an empty table, with a warning (as filter_features()),
+# and the hint for a count given to proportions.
+expect_warning(re <- shared_features(counts, grp3, detection = 0.999), 'No feature is in any group')
+expect_warning(shared_features(counts / rowSums(counts), grp3, detection = 2), 'in the table\'s units')
 expect_identical(nrow(re), 0L)
 expect_identical(names(re), names(res3))
 expect_identical(A(re, 'n_absent'), ncol(counts))
@@ -319,8 +366,10 @@ expect_error(
   suppressWarnings(shared_features(z2, grp3)),
   "needs at least 2 groups with samples; `groups` has 1 \\('C'\\)" )
 expect_error(shared_features(counts, rep(NA, 30)), 'Every sample has a missing value')
-expect_error(shared_features(counts, grp3, prevalence = 2), '`prevalence` must be')
-expect_error(shared_features(counts, grp3, detection = 1), '`detection` must be')
+expect_error(shared_features(counts, grp3, prevalence = 2.5), '`prevalence` must be')
+expect_error(shared_features(counts, grp3, prevalence = -1), '`prevalence` must be')
+expect_error(shared_features(counts, grp3, detection = -1), '`detection` must be')
+expect_error(shared_features(counts, grp3, detection = c(0, 1)), '`detection` must be')
 expect_error(shared_features(counts, grp3, norm = 'clr'), '`norm` must be')
 
 # More than 52 groups: patterns as strings.
@@ -353,9 +402,9 @@ out <- utils::capture.output(print(res3))
 expect_true(any(grepl(sprintf(
   'Shared features of 3 groups: %d features in any group, %d in all',
   sum(res3$n_features), sum(res3$n_features[res3$degree == 3])), out)))
-expect_true(any(grepl('Present: in any sample of the group', out, fixed = TRUE)))
+expect_true(any(grepl('Present in a group: > 0 in >= 1 sample', out, fixed = TRUE)))
 out <- utils::capture.output(print(shared_features(counts, grp3, detection = 0.01, prevalence = 0.5)))
-expect_true(any(grepl("Present: above 1% in at least 50% of the group's samples", out, fixed = TRUE)))
+expect_true(any(grepl("Present in a group: >= 1% of the sample in >= 50% of samples", out, fixed = TRUE)))
 r0 <- res3
 attr(r0, '.mieco')$title <- 'My sets'
 expect_identical(shared_features_label(r0)[[1]], sprintf(
@@ -365,7 +414,8 @@ expect_identical(shared_features_label(res3[1:2, ]), shared_features_label(res3)
 attr(r0, 'presence') <- NULL
 expect_identical(shared_features_label(r0), 'My sets')
 attr(r0, 'presence') <- A(res3, 'presence')
-expect_identical(shared_rule(5, 0, 'none'), 'above 5 in any sample of the group')
+expect_identical(shared_rule(5, 1), '>= 5 in >= 1 sample')
+expect_identical(shared_rule(0, 0), 'none (prevalence = 0)')
 expect_identical(shared_pct(c(0, 0.123, 0.0456, 1)), c('0%', '12%', '4.6%', '100%'))
 
 
@@ -405,7 +455,7 @@ expect_true(all(c('A', 'B', 'C', 'D', 'Shared features') %in% tt))
 expect_true(all(as.character(res4$n_features) %in% tt))
 tt <- titles(res5, 'venn')
 expect_true(all(c('A', 'B', 'C', 'D', 'E') %in% tt))
-expect_true(any(grepl("Present in at least 50% of the group's samples", tt, fixed = TRUE)))
+expect_true(any(grepl("Present in a group: > 0 in >= 50% of samples", tt, fixed = TRUE)))
 expect_true(any(grepl('% of mean abundance', titles(res3, weighted = TRUE), fixed = TRUE)))
 expect_true('My sets' %in% titles(r0))
 expect_true('x' %in% titles(res3, main = 'x', col = 'red'))

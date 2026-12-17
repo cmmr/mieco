@@ -112,9 +112,11 @@ NUM0     <- arg('number', min = 0)
 POS      <- arg('number', min = 0, exclusive_min = TRUE)
 PROB     <- arg('number', min = 0, max = 1)
 PROB_OPEN <- arg('number', min = 0, max = 1, exclusive_min = TRUE, exclusive_max = TRUE)
-# filter_features()' and core_features()' rule (R/feature_rule.r).
+# The rule of filter_features(), core_features() and shared_features()
+# (R/feature_rule.r).
 FR_DETECTION  <- arg('number', min = 0, note = '0: any non-zero value; above 0 and below 1: a share of each sample\'s total; 1 or more: in the table\'s units. Inclusive (>=) but for 0.')
 FR_PREVALENCE <- arg('number', min = 0, note = 'Above 0 and below 1: a share of the samples; 1 or more: a whole number of samples; 0: no condition. Inclusive (>=).')
+FR_TOTAL      <- arg('number', min = 0, note = '0: no condition; above 0 and below 1: a share of the table\'s total; 1 or more: the feature\'s sum, in the table\'s units. Inclusive (>=).')
 STR      <- arg('string')
 CHOICE   <- arg('choice', choices = FORMALS)
 COL      <- arg('string', note = 'A color, as R names them (see grDevices::colors()) or "#RRGGBB".')
@@ -781,11 +783,12 @@ FN_PARAMS <- list(
                               'It is given to the association method that made `x` and `y`, so it may hold what that',
                               'method takes (`list_feature_assocs()`\'s `input`); `count_values` is observed with',
                               'SparCC networks, which warn about counts that are not whole numbers.'))),
-  filter_features    = list(detection = FR_DETECTION, prevalence = FR_PREVALENCE),
+  filter_features    = list(detection = FR_DETECTION, prevalence = FR_PREVALENCE, total = FR_TOTAL),
   core_features      = list(detection = FR_DETECTION, prevalence = FR_PREVALENCE,
                             detections = arg('number', min = 0, max_n = NA, note = 'Each as `detection`; all fractions or all 1 or more (with 0), of `detection`\'s kind.'),
                             prevalences = arg('number', min = 0, max_n = NA, note = 'Each as `prevalence`: fractions, numbers of samples, or both.')),
   core_abundance     = list(detection = FR_DETECTION, prevalence = FR_PREVALENCE),
+  shared_features    = list(detection = FR_DETECTION, prevalence = FR_PREVALENCE),
   cross_assoc        = list(x = arg('counts', r_only = TRUE), y = TABLE,
                             given = arg('columns', class = 'any', max_n = NA, forms = c('columns', 'formula', 'table'))),
   coda_lasso         = list(y = SAMPLES('any'),
@@ -1632,7 +1635,6 @@ FN_NORMS <- c(stats::setNames(rep(list(NORMS_NONNEG), length(METRICS_NONNEG_NORM
   soergel_balanced     = NORMS_NONNEG,
   soergel_gradient     = NORMS_NONNEG,
   simper               = NORMS_NONNEG,
-  core_abundance       = NORMS_PERCENT,
   core_features        = NORMS_PERCENT,
   shared_features      = NORMS_PERCENT,
   decontam             = NORMS_PERCENT,

@@ -2394,29 +2394,56 @@
   (and of `detection`'s); `prevalences` may mix fractions and numbers of
   samples, and defaults to q2-feature-table's fractions from 0.5 to 0.95
   (1 is one sample now), with `plot_curve()` drawing each as the share of
-  samples it asks for. `shared_features()` keeps its rule for now.
+  samples it asks for. `shared_features()` reads them the same way too
+  (below).
 
-* New `filter_features(counts, detection, prevalence)` keeps the features
-  of a table that reach an abundance, `detection`, in enough samples,
-  `prevalence`. Each is a fraction when it is above 0 and below 1 (a share
-  of the sample's total; a share of the samples) and a count when it is 1
-  or more (in the table's units, such as reads; a number of samples), and
-  both are inclusive: `detection = 0.1` keeps the features that are at
+* **Breaking:** `shared_features()` reads `detection` and `prevalence` as
+  `filter_features()` and `core_features()` do (the same code), and
+  defaults to `prevalence = 1` (one sample of the group), which gives the
+  same sets as the old default (`prevalence = 0`, "in any sample").
+  `detection = 0.01` is now at least 1% (was more than 1%); `detection = 5`
+  is at least 5 reads (was an error with `norm = 'percent'`, and more than
+  5 with `norm = 'none'`); a `detection` below 1 is a share whatever
+  `norm`, which now sets only the units of `mean_abundance`.
+  `prevalence = 1` is one sample (was every sample: for every sample of
+  each group, give a fraction just below 1, such as `0.9999`);
+  `prevalence = 0` puts every feature in every group (was one sample); a
+  whole number is a number of samples of each group (was an error). No
+  feature in any group is a warning (was a message), and the printed rule
+  uses `filter_features()`' words (`"Present in a group: > 0 in >= 1
+  sample"`). The features in at least one group, `rowSums(attr(x,
+  "presence")) > 0`, filter a table within groups.
+* **Breaking:** `core_abundance()` loses `norm`, which had no effect: its
+  values are always shares of each sample.
+
+* New `filter_features(counts, detection, prevalence, total)` keeps the
+  features of a table that reach an abundance, `detection`, in enough
+  samples, `prevalence`, and a `total` over all the samples. Each is a
+  fraction when it is above 0 and below 1 (a share of the sample's total;
+  a share of the samples; a share of the table's total) and a count when
+  it is 1 or more (in the table's units, such as reads; a number of
+  samples; a feature's sum, in the table's units), all three inclusive and
+  combined with AND: `detection = 0.1` keeps the features that are at
   least 10% of the community in some sample, `prevalence = 0.1` those
-  non-zero in at least 10% of the samples, and `detection = 0.1,
-  prevalence = 4` those at least 10% of the community in at least 4
-  samples. The defaults, `detection = 0` (any non-zero value) and
-  `prevalence = 1` (one sample), drop the features absent from every
-  sample. `other = TRUE` pools the features dropped into `"Other"`, so
-  sample totals are kept; `value = 'logical'` or `'names'` gives the
-  features kept instead of the table; the `rule` attribute says the filter
-  in words. The table keeps its class (sparse stays sparse, a data frame a
-  data frame), its orientation and its tree. Same features as microViz's
-  `tax_filter()`, phyloseq's `filter_taxa()` with genefilter's `kOverA()`
-  and `pOverA()`, and microbiome's `core_members()` for the equivalent
-  rules, ties at the thresholds included (fixtures in
-  `data-raw/expected/filter_features.r`). The case studies use it for
-  their feature filters.
+  non-zero in at least 10% of the samples, `detection = 0.1, prevalence =
+  4` those at least 10% of the community in at least 4 samples, `total =
+  2` drops the singletons, and `total = 0.00005` keeps the features with at
+  least 0.005% of all the reads (Bokulich et al. 2013). The defaults,
+  `detection = 0` (any non-zero value), `prevalence = 1` (one sample) and
+  `total = 0` (no condition), drop the features absent from every sample.
+  `other = TRUE` pools the features dropped into `"Other"`, so sample
+  totals are kept; `value = 'logical'` or `'names'` gives the features kept
+  instead of the table; the `rule` attribute says the filter in words. The
+  table keeps its class (sparse stays sparse, a data frame a data frame),
+  its orientation and its tree. Same features as microViz's `tax_filter()`
+  (`min_total_abundance` is `total`), phyloseq's `filter_taxa()` with
+  genefilter's `kOverA()` and `pOverA()`, and microbiome's
+  `core_members()` for the equivalent rules, ties at the thresholds
+  included (fixtures in `data-raw/expected/filter_features.r`). The help
+  page shows how to filter within groups (`shared_features()`' presence)
+  and edgeR's smallest-group rule (`prevalence = min(table(groups))`). The
+  case studies use it for their feature filters, the elephants' total
+  filters included.
 
 * New `plot_tree()` draws a rooted tree as a circular tree (the default),
   phylogram, cladogram, slanted tree, dendrogram, radial tree, or unrooted

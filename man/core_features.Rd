@@ -24,7 +24,6 @@ core_abundance(
   data = NULL,
   detection = 0,
   prevalence = 0.5,
-  norm = "percent",
   margin = 1L,
   cpus = n_cpus()
 )
@@ -64,12 +63,13 @@ their number, not \code{1}); \code{0} makes every feature core. Default:
 is \code{1}: a filter keeps anything observed, a core needs a
 majority).}
 
-\item{norm}{The units of the abundances reported (\code{mean_abundance},
-\code{median_abundance}, \code{quantiles}): \code{"percent"} (the default)
-divides each sample by its total, so values are relative
-abundances (from 0 to 1); \code{"none"} keeps the table's values
-(counts, as q2-feature-table uses them). No other normalization is
-accepted. It does not change what \code{detection} means.}
+\item{norm}{\code{core_features()} only: the units of the abundances
+reported (\code{mean_abundance}, \code{median_abundance}, \code{quantiles}):
+\code{"percent"} (the default) divides each sample by its total, so
+values are relative abundances (from 0 to 1); \code{"none"} keeps the
+table's values (counts, as q2-feature-table uses them). No other
+normalization is accepted. It does not change what \code{detection}
+means. (\code{core_abundance()}'s values are always shares.)}
 
 \item{detections}{The detection limits of the grid that the plots draw
 (\code{n_present_grid} and \code{core_sizes}), each read as \code{detection} is:
@@ -166,8 +166,9 @@ returns only the core's share of each sample.
 }
 \details{
 \strong{The rule} (the owner's decision of 2026-12-16: \code{\link[=filter_features]{filter_features()}}'s,
-shared). Both thresholds are inclusive, and each is a fraction when it is
-above 0 and below 1 and a count when it is 1 or more:\tabular{ll}{
+which \code{\link[=shared_features]{shared_features()}} reads too). Both thresholds are inclusive, and
+each is a fraction when it is above 0 and below 1 and a count when it is
+1 or more:\tabular{ll}{
    \code{detection} \tab a sample has the feature when \cr
    \code{0} (default) \tab its value is non-zero (\verb{> 0}) \cr
    above 0, below 1 \tab its share of the sample's total is at least \code{detection} \cr
@@ -187,7 +188,9 @@ remove floating-point error, so \eqn{p = 0.85} of 60 samples needs 51.
 Exactly \code{1} is a count (one read, one sample): the core of every sample
 is \code{prevalence = n} for \eqn{n} samples. With \code{groups}, a fraction is a
 share of each group's samples and a number is a number of samples in
-each group (so "every sample of each group" needs groups of one size).
+each group: "every sample of each group", for groups of unequal sizes, is
+a fraction just below 1, such as \code{0.9999} (every sample of any group of
+fewer than 10,000).
 Samples whose values are all 0 are left out, so \eqn{n} counts only the
 others (unlike \code{\link[=filter_features]{filter_features()}}, which keeps every sample). \code{norm}
 changes only the units of the abundances reported, not \code{detection}.

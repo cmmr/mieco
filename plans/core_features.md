@@ -50,9 +50,12 @@ to 1). Now, for `core_features()` and `core_abundance()`:
   its own number); the default is q2's fractions without 1, `seq(0.5, 1,
   length.out = 11)[-11]`, and `plot_curve()`'s x axis is the share of the
   samples each value asks for.
-- `shared_features()` keeps the old rule (`core_input(legacy = TRUE)`)
-  until the owner decides (its `prevalence = 0` default means "any sample"
-  there and "no condition" under the new rule): an open question.
+- `shared_features()` kept the old rule (`core_input(legacy = TRUE)`)
+  until the owner's request of 2026-12-17 (item 136,
+  [feature_selection_api.md](feature_selection_api.md)): it now reads both
+  by this rule too, with `prevalence = 1` by default (the same sets as its
+  old `prevalence = 0`), and `core_input()` has no `legacy` branch.
+  `core_abundance()` lost its `norm`, inert since this decision.
 - Fixtures regenerated (`data-raw/expected/core_features.r`): microbiome's
   strict `core_members()` pairs are translated (`detection` the next double
   above, `prevalence = floor(p n) + 1` samples), `include.lowest = TRUE`

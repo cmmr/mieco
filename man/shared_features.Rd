@@ -9,7 +9,7 @@ shared_features(
   groups,
   data = NULL,
   detection = 0,
-  prevalence = 0,
+  prevalence = 1,
   norm = "percent",
   margin = 1L,
   cpus = n_cpus()
@@ -35,23 +35,24 @@ the same order as the samples. Default: \code{NULL}.
 Samples with a missing value (\code{NA}) in a variable the call uses are
 left out, with a warning: see \link{mieco_missing}.}
 
-\item{detection}{A sample has a feature when the feature's value is
-\strong{above} \code{detection} (strictly). With \code{norm = "percent"}, a
-relative abundance from 0 to below 1 (\code{0.001} is 0.1\%); with
-\code{norm = "none"}, in the table's own units. Default: \code{0}, any
-non-zero value. (Not \code{\link[=filter_features]{filter_features()}}' and \code{\link[=core_features]{core_features()}}'
-rule, where a \code{detection} is inclusive and a fraction or a count
-by its value.)}
+\item{detection}{How abundant a feature must be in a sample for the
+sample to have it, \strong{at least} (\code{>=}): a fraction (above 0 and
+below 1) is a share of the sample's total (\code{0.001} is 0.1\%); 1 or
+more is in the table's own units, such as reads (exactly \code{1} is
+one read); \code{0} is any non-zero value (\verb{> 0}). Default: \code{0}.}
 
-\item{prevalence}{A feature is in a group when it is above \code{detection} in
-\strong{at least} this fraction of the group's samples, and in at least
-one. A number from 0 to 1. Default: \code{0}, in any one of the group's
-samples (see \strong{Details}).}
+\item{prevalence}{In how many of a group's samples a feature must be for
+it to be in the group, \strong{at least} (\code{>=}): a fraction (above 0
+and below 1) is a share of the group's samples; a whole number of
+1 or more is a number of samples (exactly \code{1} is one sample); \code{0}
+puts every feature in every group. Default: \code{1}, any one of the
+group's samples (see \strong{Details}).}
 
-\item{norm}{The units of \code{detection} and of the abundances reported:
+\item{norm}{The units of the abundances reported (\code{mean_abundance}):
 \code{"percent"} (the default) divides each sample by its total, so
 values are relative abundances (from 0 to 1); \code{"none"} keeps the
-table's values. No other normalization is accepted.}
+table's values. No other normalization is accepted. It does not
+change what \code{detection} means.}
 
 \item{margin}{The margin containing samples. \code{1} if samples are rows,
 \code{2} if samples are columns. Ignored when \code{counts} is a special object
@@ -105,34 +106,51 @@ counts.}
 \item{\code{n_left_out}}{The samples left out: those whose group is \code{NA},
 and those whose values are all 0.}
 }
+
+When no feature is in any group, a table with no rows, with a warning.
 }
 \description{
 Which features (taxa, ASVs, genes) each group of samples has, and how
 many are shared by each combination of groups: the counts that a Venn
 diagram or an UpSet plot of shared features shows. A feature is \strong{in} a
-group when its value is above \code{detection} in at least a fraction
-\code{prevalence} of the group's samples (and in at least one). The result has one row for each combination of groups
-that some features are in exactly, which its
+group when it reaches \code{detection} in at least \code{prevalence} of the
+group's samples: by default, when it is non-zero in any of them.
+\code{detection} and \code{prevalence} mean what they mean in \code{\link[=filter_features]{filter_features()}}
+and \code{\link[=core_features]{core_features()}}, fractions or counts. The result has one row for
+each combination of groups that some features are in exactly, which its
 \link[=shared_features_plots]{plot()} draws.
 }
 \details{
 \strong{What "in a group" means.} Most papers, and MicEco's \code{ps_venn()} by
 default, count a feature as in a group when it has any reads in any of
-the group's samples: here \code{detection = 0} and \code{prevalence = 0}, the
+the group's samples: here \code{detection = 0} and \code{prevalence = 1}, the
 defaults. A group's set then grows with its number of samples and their
 depth, so groups of unequal size or depth give misleading diagrams (Shade
 & Handelsman 2012): a larger group "has" more features just by being
 sampled more. Compare groups with equal numbers of samples, rarefied to
 the same depth (\code{\link[=rarefy]{rarefy()}}), or ask for a feature in a share of the
 group's samples: \code{prevalence = 0.5} makes each group's set its core, as
-\code{\link[=core_features]{core_features()}} with \code{groups} finds it at \code{detection = 0}. A \code{detection} above 0 (with
-\code{norm = "percent"}, a relative abundance such as \code{0.001}, 0.1\%) ignores
-features too rare to be detected in every sample.
+\code{\link[=core_features]{core_features()}} with \code{groups} finds it. A \code{detection} above 0 (a share
+such as \code{0.001}, 0.1\%, or a number of reads) ignores features too rare
+to be detected in every sample.
 
-Detection is strict and prevalence inclusive: a feature is in a group of
-\eqn{n} samples when it is above \code{detection} in at least \eqn{\lceil p \,
-n \rceil}{ceiling(p n)} of them (at least 1), as \code{\link[=core_features]{core_features()}} counts
-a fraction of the samples.
+\strong{The rule} is \code{\link[=filter_features]{filter_features()}}' and \code{\link[=core_features]{core_features()}}': both
+thresholds are inclusive, each a fraction when it is above 0 and below 1
+and a count when it is 1 or more. A feature is in a group of \eqn{n}
+samples when it is at least \code{detection} (non-zero, for \code{0}) in at least
+\eqn{\lceil p \, n \rceil}{ceiling(p n)} of them for a fraction
+\eqn{p} (at least 1, with \eqn{p \, n}{p n} rounded to remove
+floating-point error), or in at least \code{prevalence} of them for a number.
+Exactly \code{1} is one sample: every sample of each group, for groups of
+unequal sizes, is a fraction just below 1, such as \code{0.9999} (every sample
+of any group of fewer than 10,000). Samples whose values are all 0 are
+left out, so \eqn{n} counts only the others (as in \code{\link[=core_features]{core_features()}};
+\code{\link[=filter_features]{filter_features()}} keeps every sample).
+
+\strong{Features present in at least one group.} The rows of \code{presence} with
+any \code{TRUE} are the features that pass the rule in some group: \code{counts[, rowSums(attr(x, "presence")) > 0]} filters a table so ("present in at
+least 20\% of the samples of at least one group"), which
+\code{\link[=filter_features]{filter_features()}}, whose rule takes no groups, doesn't.
 
 \strong{Exclusive intersections.} Each row counts the features in exactly its
 groups: a feature in groups A, B and C is counted in the row \code{A & B & C}
@@ -145,16 +163,19 @@ groups of a row whatever else they are in.
 \strong{MicEco.} \code{prevalence} is MicEco's \code{fraction} (both inclusive; MicEco
 has no detection limit, so keep \code{detection = 0}): the regions of
 \code{ps_venn(ps, group, fraction = p, plot = FALSE)} are the \code{members} of
-\code{shared_features(counts, group, prevalence = p)}, and the values of its
+\code{shared_features(counts, group, prevalence = p)} for \code{p} above 0 and
+below 1; its \code{fraction = 0} is \code{prevalence = 1} (one sample), and its
+\code{fraction = 1} (every sample) a fraction just below 1. The values of its
 \code{weight = TRUE} diagram are \code{mean_abundance} (with \code{relative = FALSE}, of
 \code{norm = "none"}).
 
 \strong{ampvis2.} \code{amp_venn(data, group_by, cut_a, cut_f)} (at most 3 groups)
-puts an OTU in a group by the same rule, with \code{detection = cut_a / 100}
-and \code{prevalence = cut_f / 100} (its abundance is strictly above \code{cut_a}\%
-in at least \code{cut_f}\% of the group's samples): its regions are those of
-\code{shared_features()}, except at \code{cut_f = 0}, where ampvis2 puts every OTU
-in every group. Its percentages differ from \code{share_abundance}: they are
+puts an OTU in a group when its abundance is strictly above \code{cut_a}\% in
+at least \code{cut_f}\% of the group's samples: \code{detection = cut_a / 100} (the
+same but for a share exactly at \code{cut_a}\%) and \code{prevalence = cut_f / 100},
+with \code{prevalence = 0} for \code{cut_f = 0} (every OTU in every group, as
+ampvis2 does) and a fraction just below 1 for \code{cut_f = 100}. Its
+percentages differ from \code{share_abundance}: they are
 each region's share of the features' abundances averaged over all the
 groups (not only those a feature is in), with the features in no group
 ("Non-core") in the total.
@@ -218,11 +239,19 @@ For large datasets, standard matrix operations may be slow. See
     attr(res, 'members')
     plot(res)
 
-    # Above 1\% relative abundance.
+    # At least 1\% relative abundance.
     res <- shared_features(ex_counts, 1:4, detection = 0.01)
     res
     plot(res)
     plot(res, 'venn')
+
+    # At least 100 reads in each sample of the group (groups of 2, 1, 1).
+    shared_features(ex_counts, c('oral', 'oral', 'skin', 'gut'),
+                    detection = 100, prevalence = 0.9999)
+
+    # The features in at least one group: a filter within groups.
+    res <- shared_features(ex_counts, c('oral', 'oral', 'skin', 'gut'), prevalence = 0.5)
+    ex_counts[, rowSums(attr(res, 'presence')) > 0]
 
 }
 \references{

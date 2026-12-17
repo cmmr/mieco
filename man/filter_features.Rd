@@ -8,6 +8,7 @@ filter_features(
   counts,
   detection = 0,
   prevalence = 1,
+  total = 0,
   other = FALSE,
   value = "table",
   margin = 1L,
@@ -46,6 +47,20 @@ such as \code{nrow(counts)};
 \if{html}{\out{<div class="sourceCode">}}\preformatted{   Default: `1`, at least one sample ([core_features()]' is `0.5`).
 }\if{html}{\out{</div>}}}
 
+\item{total}{How abundant a feature must be over all the samples
+together, \strong{at least} (\code{>=}):
+* a fraction, above 0 and below 1: a share of the table's total,
+the feature's sum over the sum of every value of \code{counts} (of
+all the reads), so \code{0.00005} is at least 0.005\% of the reads;
+* 1 or more: the feature's sum over the samples, in the table's
+own units, so \code{2} drops the singletons (need not be a whole
+number). Exactly \code{1} is one read;
+* \code{0}: no condition.
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{   A feature is kept when it meets `detection` and `prevalence`
+   **and** `total`. Default: `0`.
+}\if{html}{\out{</div>}}}
+
 \item{other}{\code{TRUE} to add a feature named \code{"Other"}, last, holding each
 sample's sum of the features dropped, so that every sample keeps
 its total. Added only when a feature is dropped; an error if a
@@ -80,7 +95,7 @@ to its own function, such as phyloseq's \code{prune_taxa()}.
 \code{detection}), and with \code{other = TRUE} the feature \code{"Other"}.
 \item attributes \code{n_kept} and \code{n_dropped}, the numbers of features kept
 and dropped, and \code{rule}, the filter in words, such as
-\code{">= 10\% of the sample in >= 4 samples"}; \code{print()} and
+\code{">= 10\% of the sample in >= 4 samples"} or \code{"> 0 in >= 3 samples, total >= 0.005\% of the table"}; \code{print()} and
 \code{\link[=as.matrix]{as.matrix()}} leave them out.
 \item the \code{tree} attribute of \code{counts} (\code{attr(counts, "tree")}), when it
 has one, unchanged: tips that are not features count as absent and
@@ -103,18 +118,21 @@ character vector.
 }
 \description{
 Keeps the features (taxa, OTUs, ASVs, genes) of a table that reach an
-abundance, \code{detection}, in enough samples, \code{prevalence}. Each is a
-fraction when it is above 0 and below 1, and a count when it is 1 or
-more: \code{detection = 0.1} keeps the features that are at least 10\% of the
-community in some sample, \code{prevalence = 0.1} those that are non-zero in
-at least 10\% of the samples, and \verb{detection = 0.1, prevalence = 4} those
-that are at least 10\% of the community in at least 4 samples.
+abundance, \code{detection}, in enough samples, \code{prevalence}, and optionally a
+\code{total} over all the samples. Each is a fraction when it is above 0 and
+below 1, and a count when it is 1 or more: \code{detection = 0.1} keeps the
+features that are at least 10\% of the community in some sample,
+\code{prevalence = 0.1} those that are non-zero in at least 10\% of the
+samples, \verb{detection = 0.1, prevalence = 4} those that are at least 10\% of
+the community in at least 4 samples, and \code{total = 10} those with at least
+10 reads in all.
 }
 \section{Thresholds}{
 
-\strong{Both thresholds are inclusive}: a feature exactly at either is
+\strong{All three thresholds are inclusive}: a feature exactly at one is
 kept. The one exception is \code{detection = 0}, which means non-zero, so
-that "present" needs no threshold.\tabular{ll}{
+that "present" needs no threshold. A feature is kept when it meets
+all three.\tabular{ll}{
    The filter \tab Here \cr
    at least 10\% of the community in some sample \tab \code{detection = 0.1} \cr
    non-zero in at least 10\% of the samples \tab \code{prevalence = 0.1} \cr
@@ -122,11 +140,26 @@ that "present" needs no threshold.\tabular{ll}{
    at least 5 reads in at least 3 samples \tab \verb{detection = 5, prevalence = 3} \cr
    at least 0.1\% in at least 5\% of the samples \tab \verb{detection = 0.001, prevalence = 0.05} \cr
    present in at least one sample (the features that are 0 everywhere dropped) \tab \code{filter_features(counts)} \cr
+   singletons removed (a single read in the whole table) \tab \code{total = 2} \cr
+   at least 10 reads in total and in at least 3 samples \tab \verb{total = 10, prevalence = 3} \cr
+   at least 0.005\% of all the reads (Bokulich et al. 2013) \tab \code{total = 0.00005} \cr
 }
 
 
 For counts, which are whole numbers, "more than \code{x} reads" is
-\code{detection = x + 1}, and "in more than \code{k} samples" is \code{prevalence = k + 1}.
+\code{detection = x + 1} (or \code{total = x + 1}), and "in more than \code{k}
+samples" is \code{prevalence = k + 1}. For fractions, "more than" and "at
+least" differ only for a value exactly at the threshold.
+
+\strong{Fractions of the table.} A fractional \code{total} is a share of the
+sum of every value of \code{counts} (every feature, before any is dropped;
+\code{NA} adds nothing): of all the reads, for counts. For a table of
+relative abundances, whose total is the number of samples \eqn{n}, it
+is the feature's mean relative abundance, so "proportions summing to
+more than 0.05 over the samples" is \code{total = 0.05 / n} there. For
+counts of unequal depths, deep samples weigh more than they would in a
+mean of shares, as in microViz and QIIME. For whole counts, a feature
+exactly at a share (75 of 75,000 reads, at \code{total = 0.001}) is kept.
 
 \strong{Fractions of the samples.} \code{prevalence = p} asks for at least
 \eqn{p \, n}{p n} of the \eqn{n} samples, that is \eqn{\lceil p \, n
@@ -143,13 +176,20 @@ relative abundances (each sample summing to 1) gives the same shares,
 so a fraction works on it unchanged; a count (1 or more) can't be
 applied to it.
 
-\strong{Two conditions.} One call has one abundance threshold. A filter
+\strong{Two abundance thresholds.} One call has one \code{detection}. A filter
 with two, as "more than 25 reads in at least one sample and present
 in at least three samples", is two calls, each keeping the features
 that meet its condition:
-\code{filter_features(filter_features(counts, detection = 26), prevalence = 3)}. A fractional \code{detection} depends on the features in the table,
-so the call with one goes first. A feature's total or mean is not
-filtered here: that is \code{counts[, colSums(counts) > t]} in base R.
+\code{filter_features(filter_features(counts, detection = 26), prevalence = 3)}. A fractional \code{detection} or \code{total} depends on the features in
+the table, so the call with one goes first.
+
+\strong{Within groups.} The filter treats the samples as one set. edgeR's
+\code{filterByExpr(group = )} and DESeq2's vignette ask for as many samples
+as the smallest group has: \code{prevalence = min(table(groups))}, a count.
+"Present in at least 20\% of the samples of at least one group" is
+\code{\link[=shared_features]{shared_features()}}' presence, which reads \code{detection} and
+\code{prevalence} by the same rule, within each group:
+\code{present <- attr(shared_features(counts, groups, prevalence = 0.2), "presence")}, then \code{counts[, rowSums(present) > 0]} (samples in rows).
 }
 
 \section{Missing values}{
@@ -165,12 +205,12 @@ error.
 
 \itemize{
 \item microViz's \code{tax_filter()} reads its thresholds as here (a value
-below 1 a fraction, inclusive): \verb{min_prevalence = p, prev_detection_threshold = d} is \verb{prevalence = p, detection = d},
-on counts and, with \code{use_counts = FALSE}, on relative abundances;
+below 1 a fraction, inclusive): \verb{min_prevalence = p, prev_detection_threshold = d, min_total_abundance = t} is
+\verb{prevalence = p, detection = d, total = t}, on counts and (but
+\code{total}) with \code{use_counts = FALSE} on relative abundances;
 \code{min_sample_abundance = m} alone is \code{detection = m}. Its default,
 \code{prev_detection_threshold = 1} on counts, is the default here.
-\code{names_only = TRUE} is \code{value = "names"}. Its \code{min_total_abundance}
-is not a condition here.
+\code{names_only = TRUE} is \code{value = "names"}.
 \item phyloseq's \code{filter_taxa()} with genefilter's \code{kOverA(k, A)} and
 \code{pOverA(p, A)} counts the values \strong{above} \code{A}: for counts, they
 are \code{detection = A + 1} with \code{prevalence = k} or \code{p} (\code{pOverA()}
@@ -179,9 +219,15 @@ counts). \code{filter_taxa(prune = FALSE)} is \code{value = "logical"}.
 \item microbiome's \code{core_members(x, detection = d, prevalence = p)} is
 strict in both: for counts, \verb{detection = d + 1, prevalence = floor(p * n) + 1} (samples). With \code{include.lowest = TRUE}, both are
 inclusive: \verb{detection = d, prevalence = p} (for \code{d} above 0).
-\item QIIME 2's \verb{feature-table filter-features --p-min-samples k} is
-\code{prevalence = k}, and \verb{filter-features-conditionally --p-abundance a --p-prevalence p} is \verb{detection = a, prevalence = p} (for \code{p} below
-1).
+\item QIIME 2's \verb{feature-table filter-features --p-min-samples k --p-min-frequency f} is \verb{prevalence = k, total = f}, and
+\verb{filter-features-conditionally --p-abundance a --p-prevalence p} is
+\verb{detection = a, prevalence = p} (for \code{p} below 1). QIIME 1's
+\verb{filter_otus_from_otu_table.py --min_count_fraction f} (Bokulich et
+al.'s 0.00005) is \code{total = f}.
+\item edgeR's \code{filterByExpr(min.count, min.total.count = t)} asks for a
+total count of \code{t} (\code{total = t}) beside a CPM in the smallest group's
+number of samples (see \code{edger(filter = TRUE)}).
+\item phyloseq's \code{filter_taxa(x, function (x) sum(x) > t)} is \code{total = t + 1} on counts; its tutorial's \code{filter_taxa(x, function (x) mean(x) > 1e-5)} on relative abundances is \code{total = 1e-5} on them.
 \item ANCOM-BC's \code{prv_cut = p} is \code{prevalence = p}; its \code{lib_cut}, which
 drops samples, is \code{x[rowSums(x) >= lib_cut, ]} after the filter.
 \item \code{\link[=core_features]{core_features()}} and \code{\link[=core_abundance]{core_abundance()}} read \code{detection} and
@@ -262,8 +308,27 @@ For large datasets, standard matrix operations may be slow. See
     filter_features(ex_counts, detection = 50, prevalence = 2, value = 'logical')
 
     # More than 200 reads in some sample, and present in all four:
-    # two conditions, two calls.
+    # two abundance thresholds, two calls.
     filter_features(filter_features(ex_counts, detection = 201), prevalence = 4)
+
+    # At least 250 reads in all (QIIME 2's --p-min-frequency 250).
+    # total = 2 drops the singletons.
+    filter_features(ex_counts, total = 250)
+
+    # At least 10\% of all the reads, and present in at least 3 samples
+    # (Bokulich et al. 2013 used total = 0.00005, 0.005\%).
+    filter_features(ex_counts, total = 0.1, prevalence = 3)
+
+    # Proportions summing to more than 0.3 over the samples, in at least
+    # 2 samples: on relative abundances, a share of the n samples' total.
+    p <- ex_counts / rowSums(ex_counts)
+    filter_features(p, total = 0.3 / nrow(p), prevalence = 2)
+
+    # At least 30\% of the community in at least half of the samples of
+    # at least one group.
+    groups  <- c('oral', 'oral', 'skin', 'gut')
+    res     <- shared_features(ex_counts, groups, detection = 0.3, prevalence = 0.5)
+    ex_counts[, rowSums(attr(res, 'presence')) > 0]
 
     # Samples as columns.
     filter_features(t(ex_counts), detection = 0.3, margin = 2)
@@ -275,6 +340,8 @@ McMurdie, P. J., & Holmes, S. (2013). phyloseq: an R package for reproducible in
 Lahti, L., & Shetty, S. (2017–). \emph{microbiome R package}. \url{https://github.com/microbiome/microbiome}
 
 Bolyen, E., Rideout, J. R., Dillon, M. R., et al. (2019). Reproducible, interactive, scalable and extensible microbiome data science using QIIME 2. \emph{Nature Biotechnology}, 37, 852–857. \doi{10.1038/s41587-019-0209-9}
+
+Bokulich, N. A., Subramanian, S., Faith, J. J., Gevers, D., Gordon, J. I., Knight, R., Mills, D. A., & Caporaso, J. G. (2013). Quality-filtering vastly improves diversity estimates from Illumina amplicon sequencing. \emph{Nature Methods}, 10(1), 57–59. \doi{10.1038/nmeth.2276}
 }
 \seealso{
 \code{\link[=core_features]{core_features()}}, for the prevalence and abundance of every

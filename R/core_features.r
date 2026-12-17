@@ -137,12 +137,13 @@
 #'        is `1`: a filter keeps anything observed, a core needs a
 #'        majority).
 #'
-#' @param norm  The units of the abundances reported (`mean_abundance`,
-#'        `median_abundance`, `quantiles`): `"percent"` (the default)
-#'        divides each sample by its total, so values are relative
-#'        abundances (from 0 to 1); `"none"` keeps the table's values
-#'        (counts, as q2-feature-table uses them). No other normalization is
-#'        accepted. It does not change what `detection` means.
+#' @param norm  `core_features()` only: the units of the abundances
+#'        reported (`mean_abundance`, `median_abundance`, `quantiles`):
+#'        `"percent"` (the default) divides each sample by its total, so
+#'        values are relative abundances (from 0 to 1); `"none"` keeps the
+#'        table's values (counts, as q2-feature-table uses them). No other
+#'        normalization is accepted. It does not change what `detection`
+#'        means. (`core_abundance()`'s values are always shares.)
 #'
 #' @param detections  The detection limits of the grid that the plots draw
 #'        (`n_present_grid` and `core_sizes`), each read as `detection` is:
@@ -217,8 +218,9 @@
 #'
 #' @details
 #' **The rule** (the owner's decision of 2026-12-16: [filter_features()]'s,
-#' shared). Both thresholds are inclusive, and each is a fraction when it is
-#' above 0 and below 1 and a count when it is 1 or more:
+#' which [shared_features()] reads too). Both thresholds are inclusive, and
+#' each is a fraction when it is above 0 and below 1 and a count when it is
+#' 1 or more:
 #'
 #' | `detection` | a sample has the feature when |
 #' | :---------- | :---------------------------- |
@@ -238,7 +240,9 @@
 #' Exactly `1` is a count (one read, one sample): the core of every sample
 #' is `prevalence = n` for \eqn{n} samples. With `groups`, a fraction is a
 #' share of each group's samples and a number is a number of samples in
-#' each group (so "every sample of each group" needs groups of one size).
+#' each group: "every sample of each group", for groups of unequal sizes, is
+#' a fraction just below 1, such as `0.9999` (every sample of any group of
+#' fewer than 10,000).
 #' Samples whose values are all 0 are left out, so \eqn{n} counts only the
 #' others (unlike [filter_features()], which keeps every sample). `norm`
 #' changes only the units of the abundances reported, not `detection`.
@@ -346,7 +350,7 @@ core_features <- function (
 #' @export
 core_abundance <- function (
     counts, groups = NULL, data = NULL, detection = 0, prevalence = 0.5,
-    norm = 'percent', margin = 1L, cpus = n_cpus() ) {
+    margin = 1L, cpus = n_cpus() ) {
   mieco_begin('core_abundance')
 
   info <- core_input(grids = FALSE)
@@ -364,13 +368,11 @@ core_abundance <- function (
 # `prevalences` are not read: the grids are `detection` and `prevalence`
 # alone.
 #
-# `legacy = FALSE` (core_features(), core_abundance()): `detection` and
-# `prevalence` by filter_features()' rule (R/feature_rule.r), and `norm`
-# only the units of the summaries. `legacy = TRUE` (shared_features()): the
-# rule of item 61, a strict `detection` in the units of `norm` and a
-# fractional `prevalence`.
+# `detection` and `prevalence` by filter_features()' rule
+# (R/feature_rule.r); `norm` only sets the units of the abundances reported
+# (`"percent"` where the caller has no `norm`: core_abundance()).
 #------------------------------------------------------------------------------
-core_input <- function (env = parent.frame(), grids = TRUE, legacy = FALSE) {
+core_input <- function (env = parent.frame(), grids = TRUE) {
 
   validate_counts(env)
   validate_margin(env)
@@ -391,7 +393,7 @@ core_input <- function (env = parent.frame(), grids = TRUE, legacy = FALSE) {
     stop_input('`counts` must not contain negative values.', arg = 'counts')
 
   # The units: relative abundances or the table's own.
-  norm <- env$norm
+  norm <- if (exists('norm', envir = env, inherits = FALSE)) env$norm else 'percent'
   k    <- if (is.character(norm) && length(norm) == 1 && !is.na(norm))
             pmatch(tolower(norm), c('percent', 'none'))
   if (is.null(k) || is.na(k))
@@ -399,55 +401,32 @@ core_input <- function (env = parent.frame(), grids = TRUE, legacy = FALSE) {
       '`norm` must be "percent" (relative abundances) or "none" (the ',
       "table's own values).", arg = 'norm' )
   norm <- c('percent', 'none')[[k]]
-  pct  <- norm == 'percent'
 
-  if (legacy) {
-    det_ok <- function (d) is.numeric(d) && all(is.finite(d)) && all(d >= 0) && (!pct || all(d < 1))
-    det_msg <- if (pct) 'from 0 to below 1 (relative abundances, as norm = "percent")'
-               else 'of at least 0'
+  # filter_features()' rule: a fraction or a count each.
+  detection  <- fr_detection(env$detection)
+  prevalence <- fr_prevalence(env$prevalence)
 
-    detection <- env$detection
-    if (length(detection) != 1 || !det_ok(detection))
-      stop_input('`detection` must be a single number ', det_msg, '.', arg = 'detection')
-    detection <- as.double(detection)
-
-    prevalence <- env$prevalence
-    if (!is.numeric(prevalence) || length(prevalence) != 1 || !is.finite(prevalence) ||
-        prevalence < 0 || prevalence > 1)
-      stop_input('`prevalence` must be a single number from 0 to 1.', arg = 'prevalence')
-    prevalence <- as.double(prevalence)
-
-    detections <- detection
-    prevalences <- prevalence
-    det_norm    <- norm
+  detections <- if (grids) env$detections else detection
+  if (!is.null(detections)) {
+    detections <- fr_detection(detections, 'detections', grid = TRUE)
+    if (fr_mixed(c(detections, detection)))
+      stop_input(
+        '`detection` and `detections` must be of one kind: fractions below 1 ',
+        '(shares of each sample\'s total) or values of 1 or more (in the ',
+        'table\'s units); 0 goes with either.', arg = 'detections' )
   }
-  else {
-    # filter_features()' rule: a fraction or a count each.
-    detection  <- fr_detection(env$detection)
-    prevalence <- fr_prevalence(env$prevalence)
 
-    detections <- if (grids) env$detections else detection
-    if (!is.null(detections)) {
-      detections <- fr_detection(detections, 'detections', grid = TRUE)
-      if (fr_mixed(c(detections, detection)))
-        stop_input(
-          '`detection` and `detections` must be of one kind: fractions below 1 ',
-          '(shares of each sample\'s total) or values of 1 or more (in the ',
-          'table\'s units); 0 goes with either.', arg = 'detections' )
-    }
+  prevalences <- if (grids) env$prevalences else prevalence
+  if (!is.null(prevalences))
+    prevalences <- fr_prevalence(prevalences, 'prevalences', grid = TRUE)
+  else  # q2-feature-table's fractions but 1, which is now one sample
+    prevalences <- seq(0.5, 1, length.out = 11L)[-11L]
+  prevalences <- sort(unique(c(prevalences, prevalence)))
 
-    prevalences <- if (grids) env$prevalences else prevalence
-    if (!is.null(prevalences))
-      prevalences <- fr_prevalence(prevalences, 'prevalences', grid = TRUE)
-    else  # q2-feature-table's fractions but 1, which is now one sample
-      prevalences <- seq(0.5, 1, length.out = 11L)[-11L]
-    prevalences <- sort(unique(c(prevalences, prevalence)))
-
-    # The kernel's units for the limits: shares for fractions, else the
-    # table's own (for 0 alone, either: those of the summaries).
-    lim <- c(detection, detections)
-    det_norm <- if (any(fr_frac(lim))) 'percent' else if (any(lim >= 1)) 'none' else norm
-  }
+  # The kernel's units for the limits: shares for fractions, else the
+  # table's own (for 0 alone, either: those of the summaries).
+  lim <- c(detection, detections)
+  det_norm <- if (any(fr_frac(lim))) 'percent' else if (any(lim >= 1)) 'none' else norm
 
   # Sizes and names.
   smp  <- count_samples(counts, margin)
@@ -511,21 +490,21 @@ core_input <- function (env = parent.frame(), grids = TRUE, legacy = FALSE) {
   # with a `detection` of 1 or more, from 1 to the largest value, in the
   # samples used.
   if (is.null(detections)) {
-    shares <- if (legacy) pct else detection < 1
+    shares <- detection < 1
     tr  <- .Call(
       C_normalize, counts, margin, if (shares) NORM_PERCENT else NORM_NONE,
       numeric(0), FALSE, env$cpus )
     s   <- if (margin == 1L) tr$i else tr$j
     top <- max(tr$x[code[s + 1L] >= 0L])
     lo  <- if (shares) 0.001 else 1
-    if (shares && !legacy) top <- min(top, ac_below(1))
+    if (shares) top <- min(top, ac_below(1))
     detections <- if (top > lo) c(0, 10 ^ seq(log10(lo), log10(top), length.out = 19L)) else 0
   }
   detections <- sort(unique(c(as.double(detections), detection)))
 
   list(
     counts = counts, margin = margin, cpus = env$cpus, norm = norm,
-    legacy = legacy, det_norm = det_norm,
+    det_norm = det_norm,
     detection = detection, prevalence = prevalence,
     detections = detections, prevalences = prevalences,
     n = n, D = D, labels = smp$labels, features = features,
@@ -534,10 +513,27 @@ core_input <- function (env = parent.frame(), grids = TRUE, legacy = FALSE) {
 
 
 
-# The number of samples of `n` a feature must be in, at prevalence `p`: at
-# least p * n (rounded to remove floating-point error), and at least 1.
-core_needed <- function (p, n) {
-  pmax(1, ceiling(p * n - 1e-9 * pmax(1, n)))
+#------------------------------------------------------------------------------
+# One pass of C_feature_prevalence() over the table of core_input()'s list
+# `info`: each group's and feature's samples at or above each detection
+# limit `det_k` (above, for 0), in the limits' units (`info$det_norm`), and
+# with `sums`, the sums (and the quantiles `probs`) in the units of
+# `info$norm`: a second pass when the two differ.
+#------------------------------------------------------------------------------
+core_kernel <- function (info, det_k, probs = numeric(0), sums = TRUE) {
+  kn   <- function (nm) if (nm == 'percent') NORM_PERCENT else NORM_NONE
+  G    <- max(1L, length(info$lev))
+  same <- info$det_norm == info$norm
+  st <- .Call(
+    C_feature_prevalence, info$counts, info$margin, kn(info$det_norm),
+    as.integer(info$code), G, fr_cut(det_k), if (same) probs else numeric(0), info$cpus )
+  if (sums && !same) {
+    sm <- .Call(
+      C_feature_prevalence, info$counts, info$margin, kn(info$norm),
+      as.integer(info$code), G, 0, probs, info$cpus )
+    st[c('sum', 'median', 'max', 'quantiles')] <- sm[c('sum', 'median', 'max', 'quantiles')]
+  }
+  st
 }
 
 
@@ -552,21 +548,10 @@ core_compute <- function (info, grids) {
   probs <- if (grids) c(0.02, 0.09, 0.25, 0.5, 0.75, 0.91, 0.98) else numeric(0)
   det_k <- if (grids) sort(unique(c(0, info$detections))) else sort(unique(c(0, info$detection)))
 
-  # The samples at or above each limit (above, for 0; strictly above, by
-  # the legacy rule), in the limits' units; the summaries in `norm`'s.
-  kn   <- function (nm) if (nm == 'percent') NORM_PERCENT else NORM_NONE
-  cut  <- if (info$legacy) det_k else fr_cut(det_k)
-  need <- if (info$legacy) core_needed else fr_need
-  same <- info$det_norm == info$norm
-  st <- .Call(
-    C_feature_prevalence, info$counts, info$margin, kn(info$det_norm),
-    as.integer(info$code), G, cut, if (same) probs else numeric(0), info$cpus )
-  if (grids && !same) {
-    sm <- .Call(
-      C_feature_prevalence, info$counts, info$margin, kn(info$norm),
-      as.integer(info$code), G, 0, probs, info$cpus )
-    st[c('sum', 'median', 'max', 'quantiles')] <- sm[c('sum', 'median', 'max', 'quantiles')]
-  }
+  # The samples at or above each limit (above, for 0), in the limits'
+  # units; the summaries in `norm`'s.
+  st   <- core_kernel(info, det_k, probs, sums = grids)
+  need <- fr_need
 
   n_g    <- st$n_samples
   t_det  <- match(info$detection, det_k)
@@ -699,12 +684,6 @@ core_features_label <- function (x) {
 # A fraction as a percentage: "50%", "12.5%".
 core_pct <- function (p) {
   paste0(trimws(formatC(100 * p, digits = 3L, format = 'g')), '%')
-}
-
-# A detection limit, in its units: "0", "0.1%" or "5".
-core_det <- function (d, norm) {
-  if (d == 0) return ('0')
-  if (identical(norm, 'percent')) core_pct(d) else trimws(formatC(d, digits = 3L, format = 'g'))
 }
 
 

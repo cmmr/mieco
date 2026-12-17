@@ -121,6 +121,7 @@
   expect_true(is.matrix(r) && nrow(r) == 20L && colnames(r)[ncol(r)] == 'Other')
   expect_equal(rowSums(r), rowSums(counts))
   expect_true(is.logical(filter_features(counts, prevalence = 0.5, value = 'logical', cpus = cpus)))
+  expect_true(is.matrix(filter_features(counts, total = 0.01, prevalence = 2, cpus = cpus)))
 
   # Diversity over repeated rarefactions.
   z <- beta_div_rarefied(counts, 'bray', depth = 40, times = 3, cpus = cpus)

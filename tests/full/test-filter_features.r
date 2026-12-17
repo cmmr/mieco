@@ -159,6 +159,99 @@ run_calls <- function (tab, calls, ...) {
 #})
 
 
+#test_that("total: a count, or a share of the table's total; AND", {
+
+  tot <- colSums(x)
+  ff  <- function (...) quiet(x, ..., value = 'logical')
+  # A count: the feature's sum, inclusive (F81 sums to exactly 10).
+  expect_identical(ff(total = 10), tot >= 10)
+  expect_true(ff(total = 10)[['F81']])
+  expect_false(ff(total = 10)[['F82']])                       # 9
+  expect_identical(ff(total = 2), tot >= 2)                    # singletons removed
+  expect_false(ff(total = 2)[['F85']])
+  expect_true(ff(total = 2)[['F86']])
+  expect_identical(ff(total = 1), tot > 0)                     # 1 is one read
+  expect_identical(ff(total = 9.5), tot >= 9.5)                # need not be whole
+  # A fraction: of the table's total, 75,000 reads; ties kept (30 and 15 reads).
+  expect_identical(sum(x), 75000)
+  expect_identical(ff(total = 0.0004), tot >= 30)
+  expect_true(ff(total = 0.0004)[['F83']])
+  expect_false(ff(total = 0.0004)[['F84']])
+  expect_identical(ff(total = 0.0002), tot >= 15)
+  expect_true(ff(total = 0.0002)[['F87']])
+  expect_identical(ff(total = 0.00005), tot >= 3.75)
+  # AND with the other two.
+  expect_identical(ff(total = 10, prevalence = 3), tot >= 10 & colSums(x > 0) >= 3)
+  expect_identical(ff(total = 0.0004, detection = 5, prevalence = 6), tot >= 30 & colSums(x >= 5) >= 6)
+  expect_identical(ff(total = 0.0004, detection = 0.002, prevalence = 6),
+                   tot >= 30 & colSums(props >= 0.002) >= 6)
+  expect_identical(ff(total = 10, prevalence = 0), tot >= 10)
+  expect_identical(ff(total = 0), ff())
+  # The same rule in the table's own class and orientation; "Other".
+  expect_identical(plain(filter_features(x, total = 0.0004)), plain(x[, tot >= 30]))
+  expect_identical(rownames(filter_features(t(x), total = 0.0004, margin = 2)), colnames(x)[tot >= 30])
+  oth <- filter_features(x, total = 10, other = TRUE)
+  expect_identical(plain(oth)[, 'Other'], rowSums(x[, tot < 10]))
+
+  # On relative abundances, a fraction of the table's total (n samples) is
+  # a mean relative abundance; the elephants' "proportions summing to more
+  # than 0.05" is total = 0.05 / n there (no feature is at the tie).
+  expect_identical(quiet(props, total = 0.002, value = 'logical'), colMeans(props) >= 0.002)
+  expect_identical(quiet(props, total = 0.05 / nrow(props), prevalence = 5, value = 'logical'),
+                   colSums(props) > 0.05 & colSums(props > 0) >= 5)
+  # On counts, the pooled share, not the mean of shares.
+  y <- rbind(a = c(f = 1, g = 9), b = c(f = 90, g = 0))       # 100 reads: f 91%, g 9%
+  expect_identical(quiet(y, total = 0.5, value = 'names'), 'f')
+  expect_identical(quiet(y / rowSums(y), total = 0.5, value = 'names'), 'f')
+  expect_identical(quiet(y / rowSums(y), total = 0.45, value = 'names'), c('f', 'g'))   # g: 0.9 + 0 of 2
+
+  # NA adds nothing, to the feature's sum or the table's.
+  m <- matrix(c(5, NA, 3, 4, 2, 1), 2, 3, dimnames = list(NULL, c('a', 'b', 'c')))
+  # a: 5, NA; b: 3, 4; c: 2, 1.
+  expect_identical(quiet(m, total = 7, value = 'names'), 'b')
+  expect_identical(quiet(m, total = 5, value = 'names'), c('a', 'b'))
+  expect_identical(quiet(m, total = 0.4, value = 'names'), 'b')     # 7 of 15
+  expect_identical(quiet(m, total = 1 / 3, value = 'names'), c('a', 'b'))   # 5 of 15: exactly a third
+  # A table of zeros keeps nothing for a fraction (no share), everything for 0.
+  z <- matrix(0, 2, 2, dimnames = list(NULL, c('u', 'v')))
+  expect_warning(filter_features(z, total = 0.1, prevalence = 0), 'No feature')
+  expect_identical(quiet(z, total = 0, prevalence = 0, value = 'names'), c('u', 'v'))
+  # Negative values: refused with a fractional total, summed with a count.
+  xn <- x
+  xn[1, 1] <- -1
+  expect_error(filter_features(xn, total = 0.001), 'fractional `total`', class = 'mieco_input_error')
+  expect_identical(quiet(xn, total = 10, value = 'logical'), colSums(xn) >= 10)
+  # A fraction of a table of logs is refused; a count isn't.
+  lg <- normalize(x + 1, 'log')
+  expect_error(filter_features(lg, total = 0.001), class = 'mieco_norm_error')
+  expect_identical(quiet(lg, total = 1, prevalence = 0, value = 'logical'), colSums(plain(lg)) >= 1)
+  # The hint for a count given to proportions.
+  expect_warning(filter_features(props, total = 31), 'in the table\'s units')
+  expect_warning(filter_features(x, total = 1e6), '^No feature of `counts` passes the filter \\(> 0 in >= 1 sample, total >= 1e\\+06\\)\\.$')
+
+  # The rule, and the methods text.
+  r <- function (...) attr(suppressWarnings(filter_features(x, ...)), 'rule')
+  expect_identical(r(total = 10), '> 0 in >= 1 sample, total >= 10')
+  expect_identical(r(total = 0.00005, prevalence = 0.1), '> 0 in >= 10% of samples (3 of 30), total >= 0.005% of the table')
+  expect_identical(r(total = 2, prevalence = 0), 'total >= 2')
+  res <- filter_features(x, total = 10, prevalence = 3)
+  expect_identical(attr(res, '.mieco')$history[[1]]$args, list(prevalence = 3, total = 10))
+  expect_true(grepl('Features were kept by their abundance, prevalence and total abundance',
+                    methods_text(res)[['text']], fixed = TRUE))
+
+  # Threads.
+  big <- do.call(rbind, rep(list(x), 10))
+  expect_identical(filter_features(big, total = 0.0004, detection = 0.01, cpus = 1),
+                   filter_features(big, total = 0.0004, detection = 0.01, cpus = 4))
+
+  # Invalid.
+  ie <- 'mieco_input_error'
+  for (bad in list(-1, NA, Inf, c(1, 2), '1', matrix(1), NULL))
+    expect_error(filter_features(x, total = bad), '`total` must be a single number of at least 0', class = ie,
+                 info = deparse(bad))
+#})
+
+
 #test_that("the result: class, names, attributes, record, tree", {
 
   res <- filter_features(x, detection = 0.1, prevalence = 4)
@@ -243,8 +336,9 @@ run_calls <- function (tab, calls, ...) {
   expect_error(filter_features(xo, detection = 26, other = TRUE), 'already named "Other"', class = 'mieco_input_error')
   # ... unless it is dropped too.
   xo2 <- x
-  colnames(xo2)[80] <- 'Other'
-  expect_identical(colnames(filter_features(xo2, other = TRUE))[[80]], 'Other')
+  colnames(xo2)[80] <- 'Other'   # absent everywhere
+  expect_identical(utils::tail(colnames(filter_features(xo2, other = TRUE)), 1), 'Other')
+  expect_identical(sum(colnames(filter_features(xo2, other = TRUE)) == 'Other'), 1L)
 
   # Nothing kept: "Other" alone, with a warning.
   expect_warning(none <- filter_features(x, detection = 1e6, other = TRUE), 'No feature')

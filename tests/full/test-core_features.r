@@ -230,9 +230,7 @@ for (k in c(5, 10, 13, 20, 25)) {
   r <- core_features(x, prevalence = if (k < 25) k / 25 else k)   # 1 would be one sample
   expect_identical(r$core, r$n_present >= k, info = k)
 }
-expect_identical(mieco:::core_needed(c(0, 0.5, 0.55, 0.85, 1), 20), c(1, 10, 11, 17, 20))
-expect_identical(mieco:::core_needed(0.85, 60), 51)
-expect_identical(mieco:::core_needed(0.1, 3), 1)
+expect_identical(mieco:::fr_need(0.1, 3), 1)
 # filter_features()' rule: 0 is none, a fraction rounded, 1 or more a count.
 expect_identical(mieco:::fr_need(c(0, 0.5, 0.55, 0.85, 1, 7), 20), c(0, 10, 11, 17, 1, 7))
 expect_identical(mieco:::fr_need(0.85, 60), 51)
@@ -482,6 +480,9 @@ expect_error(core_features(matrix(letters[1:4], 2)), 'numeric')
 expect_error(core_features(x, margin = 3), '`margin`')
 expect_error(core_abundance(x, detection = -2), '`detection`')
 expect_error(core_abundance(x, prevalence = 2.5), '`prevalence`')
+# core_abundance() has no `norm` (its values are always shares).
+expect_false('norm' %in% names(formals(core_abundance)))
+expect_error(core_abundance(x, norm = 'none'), 'unused argument')
 # Detections given: sorted and with `detection` added.
 r <- core_features(x, detection = 0.02, prevalence = 0.3, detections = c(0.1, 0), prevalences = c(1, 0.2))
 expect_identical(A(r, 'detections'), c(0, 0.02, 0.1))
@@ -514,8 +515,6 @@ expect_identical(mieco:::core_features_label(r0), 'My core')
 attr(r0, '.mieco') <- NULL
 expect_identical(mieco:::core_features_label(r0), 'Core features')
 expect_identical(mieco:::core_pct(0.125), '12.5%')
-expect_identical(mieco:::core_det(0, 'percent'), '0')
-expect_identical(mieco:::core_det(5, 'none'), '5')
 expect_identical(mieco:::fr_det_label(c(0, 0.0012, 3, 2.5)), c('0', '0.12%', '3', '2.5'))
 
 

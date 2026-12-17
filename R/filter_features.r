@@ -12,12 +12,14 @@
 #' Filter Features by Abundance and Prevalence
 #'
 #' Keeps the features (taxa, OTUs, ASVs, genes) of a table that reach an
-#' abundance, `detection`, in enough samples, `prevalence`. Each is a
-#' fraction when it is above 0 and below 1, and a count when it is 1 or
-#' more: `detection = 0.1` keeps the features that are at least 10% of the
-#' community in some sample, `prevalence = 0.1` those that are non-zero in
-#' at least 10% of the samples, and `detection = 0.1, prevalence = 4` those
-#' that are at least 10% of the community in at least 4 samples.
+#' abundance, `detection`, in enough samples, `prevalence`, and optionally a
+#' `total` over all the samples. Each is a fraction when it is above 0 and
+#' below 1, and a count when it is 1 or more: `detection = 0.1` keeps the
+#' features that are at least 10% of the community in some sample,
+#' `prevalence = 0.1` those that are non-zero in at least 10% of the
+#' samples, `detection = 0.1, prevalence = 4` those that are at least 10% of
+#' the community in at least 4 samples, and `total = 10` those with at least
+#' 10 reads in all.
 #'
 #' @inheritParams documentation
 #'
@@ -50,6 +52,19 @@
 #'
 #'        Default: `1`, at least one sample ([core_features()]' is `0.5`).
 #'
+#' @param total  How abundant a feature must be over all the samples
+#'        together, **at least** (`>=`):
+#'        * a fraction, above 0 and below 1: a share of the table's total,
+#'          the feature's sum over the sum of every value of `counts` (of
+#'          all the reads), so `0.00005` is at least 0.005% of the reads;
+#'        * 1 or more: the feature's sum over the samples, in the table's
+#'          own units, so `2` drops the singletons (need not be a whole
+#'          number). Exactly `1` is one read;
+#'        * `0`: no condition.
+#'
+#'        A feature is kept when it meets `detection` and `prevalence`
+#'        **and** `total`. Default: `0`.
+#'
 #' @param other  `TRUE` to add a feature named `"Other"`, last, holding each
 #'        sample's sum of the features dropped, so that every sample keeps
 #'        its total. Added only when a feature is dropped; an error if a
@@ -75,7 +90,8 @@
 #'     `detection`), and with `other = TRUE` the feature `"Other"`.
 #'   * attributes `n_kept` and `n_dropped`, the numbers of features kept
 #'     and dropped, and `rule`, the filter in words, such as
-#'     `">= 10% of the sample in >= 4 samples"`; `print()` and
+#'     `">= 10% of the sample in >= 4 samples"` or `"> 0 in >= 3 samples,
+#'     total >= 0.005% of the table"`; `print()` and
 #'     [as.matrix()] leave them out.
 #'   * the `tree` attribute of `counts` (`attr(counts, "tree")`), when it
 #'     has one, unchanged: tips that are not features count as absent and
@@ -96,9 +112,10 @@
 #'   character vector.
 #'
 #' @section Thresholds:
-#'   **Both thresholds are inclusive**: a feature exactly at either is
+#'   **All three thresholds are inclusive**: a feature exactly at one is
 #'   kept. The one exception is `detection = 0`, which means non-zero, so
-#'   that "present" needs no threshold.
+#'   that "present" needs no threshold. A feature is kept when it meets
+#'   all three.
 #'
 #'   | The filter | Here |
 #'   | :--------- | :--- |
@@ -108,10 +125,24 @@
 #'   | at least 5 reads in at least 3 samples | `detection = 5, prevalence = 3` |
 #'   | at least 0.1% in at least 5% of the samples | `detection = 0.001, prevalence = 0.05` |
 #'   | present in at least one sample (the features that are 0 everywhere dropped) | `filter_features(counts)` |
+#'   | singletons removed (a single read in the whole table) | `total = 2` |
+#'   | at least 10 reads in total and in at least 3 samples | `total = 10, prevalence = 3` |
+#'   | at least 0.005% of all the reads (Bokulich et al. 2013) | `total = 0.00005` |
 #'
 #'   For counts, which are whole numbers, "more than `x` reads" is
-#'   `detection = x + 1`, and "in more than `k` samples" is `prevalence =
-#'   k + 1`.
+#'   `detection = x + 1` (or `total = x + 1`), and "in more than `k`
+#'   samples" is `prevalence = k + 1`. For fractions, "more than" and "at
+#'   least" differ only for a value exactly at the threshold.
+#'
+#'   **Fractions of the table.** A fractional `total` is a share of the
+#'   sum of every value of `counts` (every feature, before any is dropped;
+#'   `NA` adds nothing): of all the reads, for counts. For a table of
+#'   relative abundances, whose total is the number of samples \eqn{n}, it
+#'   is the feature's mean relative abundance, so "proportions summing to
+#'   more than 0.05 over the samples" is `total = 0.05 / n` there. For
+#'   counts of unequal depths, deep samples weigh more than they would in a
+#'   mean of shares, as in microViz and QIIME. For whole counts, a feature
+#'   exactly at a share (75 of 75,000 reads, at `total = 0.001`) is kept.
 #'
 #'   **Fractions of the samples.** `prevalence = p` asks for at least
 #'   \eqn{p \, n}{p n} of the \eqn{n} samples, that is \eqn{\lceil p \, n
@@ -129,14 +160,22 @@
 #'   so a fraction works on it unchanged; a count (1 or more) can't be
 #'   applied to it.
 #'
-#'   **Two conditions.** One call has one abundance threshold. A filter
+#'   **Two abundance thresholds.** One call has one `detection`. A filter
 #'   with two, as "more than 25 reads in at least one sample and present
 #'   in at least three samples", is two calls, each keeping the features
 #'   that meet its condition:
 #'   `filter_features(filter_features(counts, detection = 26), prevalence
-#'   = 3)`. A fractional `detection` depends on the features in the table,
-#'   so the call with one goes first. A feature's total or mean is not
-#'   filtered here: that is `counts[, colSums(counts) > t]` in base R.
+#'   = 3)`. A fractional `detection` or `total` depends on the features in
+#'   the table, so the call with one goes first.
+#'
+#'   **Within groups.** The filter treats the samples as one set. edgeR's
+#'   `filterByExpr(group = )` and DESeq2's vignette ask for as many samples
+#'   as the smallest group has: `prevalence = min(table(groups))`, a count.
+#'   "Present in at least 20% of the samples of at least one group" is
+#'   [shared_features()]' presence, which reads `detection` and
+#'   `prevalence` by the same rule, within each group:
+#'   `present <- attr(shared_features(counts, groups, prevalence = 0.2),
+#'   "presence")`, then `counts[, rowSums(present) > 0]` (samples in rows).
 #'
 #' @section Missing values:
 #'   A value `NA` in `counts` counts as not detected, and adds nothing to
@@ -148,12 +187,12 @@
 #' @section Compared with other packages:
 #'   * microViz's `tax_filter()` reads its thresholds as here (a value
 #'     below 1 a fraction, inclusive): `min_prevalence = p,
-#'     prev_detection_threshold = d` is `prevalence = p, detection = d`,
-#'     on counts and, with `use_counts = FALSE`, on relative abundances;
+#'     prev_detection_threshold = d, min_total_abundance = t` is
+#'     `prevalence = p, detection = d, total = t`, on counts and (but
+#'     `total`) with `use_counts = FALSE` on relative abundances;
 #'     `min_sample_abundance = m` alone is `detection = m`. Its default,
 #'     `prev_detection_threshold = 1` on counts, is the default here.
-#'     `names_only = TRUE` is `value = "names"`. Its `min_total_abundance`
-#'     is not a condition here.
+#'     `names_only = TRUE` is `value = "names"`.
 #'   * phyloseq's `filter_taxa()` with genefilter's `kOverA(k, A)` and
 #'     `pOverA(p, A)` counts the values **above** `A`: for counts, they
 #'     are `detection = A + 1` with `prevalence = k` or `p` (`pOverA()`
@@ -163,10 +202,18 @@
 #'     strict in both: for counts, `detection = d + 1, prevalence =
 #'     floor(p * n) + 1` (samples). With `include.lowest = TRUE`, both are
 #'     inclusive: `detection = d, prevalence = p` (for `d` above 0).
-#'   * QIIME 2's `feature-table filter-features --p-min-samples k` is
-#'     `prevalence = k`, and `filter-features-conditionally --p-abundance a
-#'     --p-prevalence p` is `detection = a, prevalence = p` (for `p` below
-#'     1).
+#'   * QIIME 2's `feature-table filter-features --p-min-samples k
+#'     --p-min-frequency f` is `prevalence = k, total = f`, and
+#'     `filter-features-conditionally --p-abundance a --p-prevalence p` is
+#'     `detection = a, prevalence = p` (for `p` below 1). QIIME 1's
+#'     `filter_otus_from_otu_table.py --min_count_fraction f` (Bokulich et
+#'     al.'s 0.00005) is `total = f`.
+#'   * edgeR's `filterByExpr(min.count, min.total.count = t)` asks for a
+#'     total count of `t` (`total = t`) beside a CPM in the smallest group's
+#'     number of samples (see `edger(filter = TRUE)`).
+#'   * phyloseq's `filter_taxa(x, function (x) sum(x) > t)` is `total = t +
+#'     1` on counts; its tutorial's `filter_taxa(x, function (x) mean(x) >
+#'     1e-5)` on relative abundances is `total = 1e-5` on them.
 #'   * ANCOM-BC's `prv_cut = p` is `prevalence = p`; its `lib_cut`, which
 #'     drops samples, is `x[rowSums(x) >= lib_cut, ]` after the filter.
 #'   * [core_features()] and [core_abundance()] read `detection` and
@@ -185,7 +232,7 @@
 #' @inheritSection documentation Input Types
 #'
 #' @references
-#' `r mieco_refs('mcmurdie2013', 'microbiome_package', 'bolyen2019')`
+#' `r mieco_refs('mcmurdie2013', 'microbiome_package', 'bolyen2019', 'bokulich2013')`
 #'
 #' @seealso [core_features()], for the prevalence and abundance of every
 #'   feature; [count_rollup()], [prune_tree()], [rarefy()].
@@ -213,15 +260,34 @@
 #'     filter_features(ex_counts, detection = 50, prevalence = 2, value = 'logical')
 #'
 #'     # More than 200 reads in some sample, and present in all four:
-#'     # two conditions, two calls.
+#'     # two abundance thresholds, two calls.
 #'     filter_features(filter_features(ex_counts, detection = 201), prevalence = 4)
+#'
+#'     # At least 250 reads in all (QIIME 2's --p-min-frequency 250).
+#'     # total = 2 drops the singletons.
+#'     filter_features(ex_counts, total = 250)
+#'
+#'     # At least 10% of all the reads, and present in at least 3 samples
+#'     # (Bokulich et al. 2013 used total = 0.00005, 0.005%).
+#'     filter_features(ex_counts, total = 0.1, prevalence = 3)
+#'
+#'     # Proportions summing to more than 0.3 over the samples, in at least
+#'     # 2 samples: on relative abundances, a share of the n samples' total.
+#'     p <- ex_counts / rowSums(ex_counts)
+#'     filter_features(p, total = 0.3 / nrow(p), prevalence = 2)
+#'
+#'     # At least 30% of the community in at least half of the samples of
+#'     # at least one group.
+#'     groups  <- c('oral', 'oral', 'skin', 'gut')
+#'     res     <- shared_features(ex_counts, groups, detection = 0.3, prevalence = 0.5)
+#'     ex_counts[, rowSums(attr(res, 'presence')) > 0]
 #'
 #'     # Samples as columns.
 #'     filter_features(t(ex_counts), detection = 0.3, margin = 2)
 #'
 filter_features <- function (
-    counts, detection = 0, prevalence = 1, other = FALSE, value = 'table',
-    margin = 1L, cpus = n_cpus() ) {
+    counts, detection = 0, prevalence = 1, total = 0, other = FALSE,
+    value = 'table', margin = 1L, cpus = n_cpus() ) {
   mieco_begin('filter_features')
 
   orig    <- counts
@@ -235,11 +301,13 @@ filter_features <- function (
   if (!(isTRUE(other) || isFALSE(other)))
     stop_input('`other` must be TRUE or FALSE.', arg = 'other')
 
-  # One rule for `detection` and `prevalence` (R/feature_rule.r).
+  # One rule for `detection`, `prevalence` and `total` (R/feature_rule.r).
   detection  <- fr_detection(detection)
   prevalence <- fr_prevalence(prevalence)
-  frac <- fr_frac(detection)
-  if (frac) norm_gate(norm_record(counts), 'percent')
+  total      <- fr_total(total)
+  frac  <- fr_frac(detection)
+  tfrac <- fr_frac(total)
+  if (frac || tfrac) norm_gate(norm_record(counts), 'percent')
 
 
   #--------------------------------------------------------
@@ -252,10 +320,11 @@ filter_features <- function (
     stop_input('`counts` must be numeric.', arg = 'counts')
   if (any(is.infinite(vals)))
     stop_input('`counts` must not contain infinite values.', arg = 'counts')
-  if (frac && any(vals < 0, na.rm = TRUE))
+  if ((frac || tfrac) && any(vals < 0, na.rm = TRUE))
     stop_input(
-      '`counts` must not contain negative values with a fractional `detection` ',
-      '(a share of each sample\'s total).', arg = 'counts' )
+      '`counts` must not contain negative values with a fractional ',
+      if (frac) '`detection` (a share of each sample\'s total).'
+      else '`total` (a share of the table\'s total).', arg = 'counts' )
   work <- if (anyNA(vals)) ff_zero_na(counts, pkg) else counts
 
   n    <- count_samples(counts, margin)$n
@@ -273,17 +342,21 @@ filter_features <- function (
     integer(n), 1L, fr_cut(detection), numeric(0), cpus )
   keep <- as.vector(st$n_present[1L, , 1L] >= need)
 
-  rule <- fr_text(detection, prevalence, n)
+  # Each feature's sum, in the table's units (a second pass only when the
+  # first was in shares).
+  if (total > 0) {
+    sums <- if (!frac) st$sum else .Call(
+      C_feature_prevalence, work, margin, NORM_NONE, integer(n), 1L, 0,
+      numeric(0), cpus )$sum
+    keep <- keep & fr_total_keep(as.vector(sums), total)
+  }
+
+  rule <- fr_text(detection, prevalence, n, total)
 
   if (!any(keep))
-    warning(
-      'No feature of `counts` passes the filter (', rule, ').',
-      if (detection >= 1 && !any(vals > 1, na.rm = TRUE))
-        paste0(
-          ' No value of `counts` is above 1, and a `detection` of 1 or more is ',
-          'in the table\'s units: for a share of each sample\'s total, give a ',
-          'fraction below 1.' ),
-      call. = FALSE )
+    fr_empty_warning(
+      'No feature of `counts` passes the filter', rule, vals,
+      detection >= 1 || total >= 1 )
 
   if (value == 'logical') {
     names(keep) <- fnames

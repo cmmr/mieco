@@ -1,5 +1,12 @@
 # `shared_features()`: features shared by groups, with Venn and UpSet plots
 
+**Update (2026-12-17, item 136):** `detection` and `prevalence` are now
+read by the rule of `filter_features()` and `core_features()`
+(`R/feature_rule.r`), default `prevalence = 1`; `norm` sets only the units
+of `mean_abundance`; an empty result warns. See
+[feature_selection_api.md](feature_selection_api.md) §4, which supersedes
+the strict `detection` and fractional `prevalence` described below.
+
 **Priority:** 67 (added 2026-11-28). **Tier:** formula (set counting) +
 port of layout ideas (UpSetR MIT, UpSetPlot BSD-3, ComplexUpset MIT);
 MicEco, VennDiagram, ggVennDiagram and ampvis2 are output-only. References
