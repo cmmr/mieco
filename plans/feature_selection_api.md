@@ -1,6 +1,6 @@
 # One API for `filter_features()`, `core_features()`, `core_abundance()` and `shared_features()`
 
-**Priority:** 136 (the owner's request, 2026-12-17). **Tier:** mieco's
+**Priority:** 136 (the owner's request, 2026-12-17; done: 991feb2). **Tier:** mieco's
 own code on the shared rule `R/feature_rule.r` and kernel
 `C_feature_prevalence()`; nothing new is ported. References are
 output-only, as in [filter_features.md](filter_features.md) (phyloseq
