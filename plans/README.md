@@ -52,6 +52,19 @@ particular), **the per-method plans and this README win.**
     change.
 - Code under `tests/` never calls a reference package (a suggested
   recommended package that a mieco function itself calls is not one).
+- **Any name is accepted, and results carry the names as given**
+  (2026-12-17): any column, feature, sample or level name, syntactic or not
+  ("Body Site", "Age (yr)", "pH:water", "g__[Eubacterium] hallii"). Term
+  labels and coefficients write a column as R does, in backticks
+  ("`` `Body Site`gb ``"); columns, attributes and messages name it as it
+  is. A formula written as text needs the backticks too
+  (`` "~ `Body Site`" ``): without them it is an input error that says
+  so; text without "~" that is a column's own name (`"Body Site"`) stands
+  for that column. Match a column's name to a term label with `label_name()` and the other way
+  with `name_code()` (`R/names.r`), never by pasting it into code; a
+  function that must hand names to code that re-parses them (mgcv) fits
+  with stand-ins (`alpha_gam()`). `tests/full/test-nonsyntactic_names.r`
+  sweeps the functions that take metadata.
 
 
 ## Licensing (read before porting anything)

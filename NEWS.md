@@ -2357,6 +2357,45 @@
   `"Body Site"` (in `formula`, `groups`, `term` and `at`); it failed on
   them. Results carry the columns' own names.
 
+* Every function that takes metadata accepts columns whose names are not
+  syntactic (`"Body Site"`, `"Age (yr)"`, `"pH:water"`), as it does
+  levels, features and samples named anything: the results are those of
+  plain names, under the names as given, with term labels in backticks as
+  R writes them (`` `Body Site`gb ``). Fixed:
+  * `ancombc_pairwise()`, `ancombc_dunnett()`, `ancombc_trend()` and
+    `ancombc_global()` failed with `groups` (or the fit's term) such a
+    column ("not a term in the fit's formula").
+  * `bioenv()` failed with such a column in `formula`.
+  * `deseq2()`, `deseq2_lrt()`, `edger()`, `edger_lrt()`, `limma()` and
+    `limma_voom()` failed with `contrast` for such a column.
+  * `ancombc()`, `ancombc2()`, `da_lm()` and the other model DA methods,
+    `alpha_lm()`, `alpha_gam()`, `backward_select()`, `batch_correct()`
+    and the batch corrections, and `deseq2_lrt(reduced =)` failed on a
+    formula given as such a column's name (`ancombc2(counts, "Body Site",
+    meta)`), as `dbrda()` and the other ordinations already took it.
+  * `alpha_lm()`, `alpha_test()` and `backward_select()` (a formula with
+    no term of interest) lost the variable their plots show it by
+    ("This result has no variable to plot the values by"), and
+    `alpha_lm()`'s plots lost their subtitle (the term's test).
+  * With the term of interest after another term
+    (`` ~ age + `Body Site` ``), `limma()` and `limma_voom()` gave the first term's F-test
+    (`attr(x, 'f_test')`), as `edger()` did for a term of several
+    columns; `da_sensitivity()` and the DA plots' default `covariate`
+    took the first term's coefficient (`plot(type = "effect")` then
+    failed), and so did the F-test plots of `da_lm(by = "terms")`.
+  * `dbrda()`, `capscale()`, `rda()`, `cca()` (and `dist_ord()`,
+    `count_ord()`) named factor-level centroids `"Body Sitegb"`, and
+    `envfit()` its factor-level rows: they are `` "`Body Site`gb" ``, as
+    the biplot's rows, and the plots label them "Body Site = gb".
+  * `methods_text()` dropped the backticks of the call's formula
+    (`~Body Site + Age (yr)`).
+
+* A formula written as text with such a name and without backticks
+  (`"~ Body Site"`), or with a name that R reads as an interaction
+  (`"~ pH:water"`), is an input error that says to write the name in
+  backticks, rather than R's parse error or "Not found in `data`: 'pH',
+  'water'".
+
 * New `alpha_gam()`: generalized additive models of alpha diversity with
   mgcv (one of R's recommended packages, now in `Suggests`; loaded, never
   attached), one `mgcv::gam()` per metric, with `alpha_lm()`'s argument
