@@ -66,13 +66,20 @@ methods_text <- function (x, format = c('text', 'markdown')) {
   keys  <- unique(unlist(lapply(parts, `[[`, 'keys')))
   cites <- methods_cite(keys)
 
+  # The call as code. One with backticks of its own (a column whose name
+  # is not syntactic: ~ `Body Site`) keeps them, as "\002", and is marked
+  # with double backticks in markdown.
+  code <- function (s) {
+    if (!grepl('`', s, fixed = TRUE)) return (paste0('`', s, '`'))
+    paste0('`` ', gsub('`', '\002', s, fixed = TRUE), ' ``')
+  }
   text <- vapply(parts, function (p) {
     cite <- if (length(p$keys)) paste0('; ', paste(cites[p$keys], collapse = '; ')) else ''
     # A lead that ends in a parenthesis, "... (SIMPER)", takes the call
     # inside it: "... (SIMPER; `simper()`; Clarke 1993)".
     if (endsWith(p$lead, ')'))
-      return (paste0(substr(p$lead, 1L, nchar(p$lead) - 1L), '; `', p$call, '`', cite, ')', p$tail, '.'))
-    paste0(p$lead, ' (`', p$call, '`', cite, ')', p$tail, '.')
+      return (paste0(substr(p$lead, 1L, nchar(p$lead) - 1L), '; ', code(p$call), cite, ')', p$tail, '.'))
+    paste0(p$lead, ' (', code(p$call), cite, ')', p$tail, '.')
   }, '')
 
   text <- c(text, sprintf(
@@ -80,7 +87,8 @@ methods_text <- function (x, format = c('text', 'markdown')) {
     as.character(utils::packageVersion('mieco')),
     paste(R.version$major, R.version$minor, sep = '.') ))
   text <- paste(text, collapse = ' ')
-  if (format == 'text') text <- gsub('`', '', text, fixed = TRUE)
+  if (format == 'text') text <- gsub('`', '', gsub('`` | ``', '', text), fixed = TRUE)
+  text <- gsub('\002', '`', text, fixed = TRUE)
 
   keys <- sort(keys)
   refs <- if (length(keys)) methods_reference(unname(REFERENCES[keys]), format) else character(0)
