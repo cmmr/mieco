@@ -299,14 +299,13 @@ does the same for UniFrac:</p>
 </h2>
 <p>The authors called an ASV core to a host species when it had more
 than one read in more than 80% of that species’ samples. In
-<code><a href="../reference/core_features.html">core_features()</a></code>, <code>detection</code> is strict and
-<code>prevalence</code> inclusive, so <code>detection = 1</code> with
-<code>norm = 'none'</code> is “more than one read”. 80% of 69 or 48
-samples isn’t a whole number, so “more than 80%” and “at least 80%” need
-the same number of samples (56 and 39).</p>
+<code><a href="../reference/core_features.html">core_features()</a></code>, as in <code><a href="../reference/filter_features.html">filter_features()</a></code>, both
+thresholds are inclusive, and 1 or more is a count, so
+<code>detection = 2</code> is “more than one read” (at least two). 80%
+of 69 or 48 samples isn’t a whole number, so “more than 80%” and “at
+least 80%” need the same number of samples (56 and 39).</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">core</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/core_features.html">core_features</a></span><span class="op">(</span><span class="va">counts</span>, groups <span class="op">=</span> <span class="va">meta</span><span class="op">$</span><span class="va">Species</span>,</span>
-<span>                      detection <span class="op">=</span> <span class="fl">1</span>, prevalence <span class="op">=</span> <span class="fl">0.8</span>, norm <span class="op">=</span> <span class="st">'none'</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">core</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/core_features.html">core_features</a></span><span class="op">(</span><span class="va">counts</span>, groups <span class="op">=</span> <span class="va">meta</span><span class="op">$</span><span class="va">Species</span>, detection <span class="op">=</span> <span class="fl">2</span>, prevalence <span class="op">=</span> <span class="fl">0.8</span><span class="op">)</span></span>
 <span><span class="va">core_sets</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/with.html" class="external-link">with</a></span><span class="op">(</span><span class="va">core</span><span class="op">[</span><span class="va">core</span><span class="op">$</span><span class="va">core</span>, <span class="op">]</span>, <span class="fu"><a href="https://rdrr.io/r/base/split.html" class="external-link">split</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span><span class="va">feature</span><span class="op">)</span>, <span class="va">group</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
@@ -1602,14 +1601,13 @@ rounded to four decimals, and called when below 0.05.</p>
 <code>statistic = 'wald'</code> gives <code>car::Anova()</code>’s Wald
 chi-square tests (<code>by = 'margin'</code>: in a model without
 interactions, every term, which is car’s type II table), and
-<code>reml = FALSE</code> the maximum likelihood fits.
-<code><a href="../reference/filter_features.html">filter_features()</a></code> keeps the ASVs whose proportions sum to
-more than 0.05 (<code>total</code>, strict) and that are in at least
-five samples (<code>min_samples</code>, inclusive):</p>
+<code>reml = FALSE</code> the maximum likelihood fits:</p>
 <div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">asv_props</span> <span class="op">&lt;-</span> <span class="kw">function</span> <span class="op">(</span><span class="va">s</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">x</span> <span class="op">&lt;-</span> <span class="va">counts</span><span class="op">[</span><span class="va">s</span>, <span class="op">]</span></span>
-<span>  <span class="fu"><a href="../reference/filter_features.html">filter_features</a></span><span class="op">(</span><span class="va">x</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span>, total <span class="op">=</span> <span class="fl">0.05</span>, min_samples <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span>
+<span>  <span class="va">x</span> <span class="op">&lt;-</span> <span class="va">x</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">colSums</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">]</span></span>
+<span>  <span class="va">x</span> <span class="op">&lt;-</span> <span class="va">x</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span>
+<span>  <span class="va">x</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">colSums</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">0.05</span> <span class="op">&amp;</span> <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">colSums</a></span><span class="op">(</span><span class="va">x</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">)</span> <span class="op">&gt;=</span> <span class="fl">5</span><span class="op">]</span></span>
 <span><span class="op">}</span></span>
 <span><span class="va">asv_wald</span> <span class="op">&lt;-</span> <span class="kw">function</span> <span class="op">(</span><span class="va">s</span>, <span class="va">terms</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="../reference/da_wilcoxon.html">da_lm</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log1p</a></span><span class="op">(</span><span class="fu">asv_props</span><span class="op">(</span><span class="va">s</span><span class="op">)</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/stats/delete.response.html" class="external-link">reformulate</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">terms</span>, <span class="st">'(1 | ZooNo)'</span><span class="op">)</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">meta</span><span class="op">[</span><span class="va">s</span>, <span class="op">]</span>,</span>
@@ -1860,7 +1858,9 @@ proportions sum to more than 0.05 and that are in at least five samples
 mieco’s <code><a href="../reference/titan.html">titan()</a></code>, whose defaults are TITAN2’s:</p>
 <div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">prl_x</span> <span class="op">&lt;-</span> <span class="va">counts</span><span class="op">[</span><span class="va">af</span>, <span class="op">]</span></span>
-<span><span class="va">prl_x</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/filter_features.html">filter_features</a></span><span class="op">(</span><span class="va">prl_x</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="va">prl_x</span><span class="op">)</span>, total <span class="op">=</span> <span class="fl">0.05</span>, min_samples <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span>
+<span><span class="va">prl_x</span> <span class="op">&lt;-</span> <span class="va">prl_x</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">colSums</a></span><span class="op">(</span><span class="va">prl_x</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">]</span></span>
+<span><span class="va">prl_x</span> <span class="op">&lt;-</span> <span class="va">prl_x</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="va">prl_x</span><span class="op">)</span></span>
+<span><span class="va">prl_x</span> <span class="op">&lt;-</span> <span class="va">prl_x</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">colSums</a></span><span class="op">(</span><span class="va">prl_x</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">0.05</span> <span class="op">&amp;</span> <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">colSums</a></span><span class="op">(</span><span class="va">prl_x</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">)</span> <span class="op">&gt;=</span> <span class="fl">5</span><span class="op">]</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/dim.html" class="external-link">dim</a></span><span class="op">(</span><span class="va">prl_x</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1]  61 257</span></span>
 <span></span>

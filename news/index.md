@@ -3506,26 +3506,54 @@
   where they used to fail obscurely; natural splines
   ([`splines::ns()`](https://rdrr.io/r/splines/ns.html)) are unchanged.
 
-- New
+- **Breaking:**
+  [`core_features()`](https://cmmr.github.io/mieco/reference/core_features.md)
+  and
+  [`core_abundance()`](https://cmmr.github.io/mieco/reference/core_features.md)
+  read `detection` and `prevalence` as
   [`filter_features()`](https://cmmr.github.io/mieco/reference/filter_features.md)
-  keeps the features of a table by abundance and prevalence, as papers
-  state their filters: above `detection` in at least `min_samples`
-  samples and in at least a fraction `prevalence` of them, a largest
-  value above `peak`, and a total above `total`, all applied. Abundances
-  are strict and samples inclusive, so “OTUs with more than 25 reads
-  (1%) in at least one sample and present in at least three samples” is
-  `filter_features(counts, peak = 25, min_samples = 3)`, or
-  `peak = 0.01` with `norm = 'percent'` (thresholds as relative
-  abundances). `groups` asks for the prevalence within at least one
-  group; `other = TRUE` pools the features dropped into `"Other"`, so
-  sample totals are kept; `value = 'logical'` or `'names'` gives the
-  features kept instead of the table. The table keeps its class (sparse
-  stays sparse, a data frame a data frame), its orientation and its
-  tree. Same features as phyloseq’s `filter_taxa()` with genefilter’s
-  `kOverA()` and `pOverA()`, microbiome’s `core_members()` and
-  microViz’s `tax_filter()` for the equivalent rules (fixtures in
-  `data-raw/expected/filter_features.r`). The case studies use it for
-  their feature filters.
+  does (one shared implementation): each is a fraction when above 0 and
+  below 1 and a count when 1 or more, and both are inclusive.
+  `detection = 0.01` is now at least 1% (was more than 1%), and
+  `detection = 5` at least 5 reads, whatever `norm`, which now sets only
+  the units of the abundances reported (`mean_abundance`,
+  `median_abundance`, `quantiles`), so `norm = 'none'` with a
+  `detection` below 1 now means a share, not table units.
+  `prevalence = 1` is now one sample, not every sample (give the number
+  of samples), and `prevalence = 0` makes every feature core (was at
+  least one sample). The defaults, `detection = 0` (non-zero) and
+  `prevalence = 0.5` (at least half of the samples;
+  [`filter_features()`](https://cmmr.github.io/mieco/reference/filter_features.md)’
+  is 1), find the same core as before. `detections` must be of one kind
+  (and of `detection`’s); `prevalences` may mix fractions and numbers of
+  samples, and defaults to q2-feature-table’s fractions from 0.5 to 0.95
+  (1 is one sample now), with
+  [`plot_curve()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  drawing each as the share of samples it asks for.
+  [`shared_features()`](https://cmmr.github.io/mieco/reference/shared_features.md)
+  keeps its rule for now.
+
+- New `filter_features(counts, detection, prevalence)` keeps the
+  features of a table that reach an abundance, `detection`, in enough
+  samples, `prevalence`. Each is a fraction when it is above 0 and below
+  1 (a share of the sample’s total; a share of the samples) and a count
+  when it is 1 or more (in the table’s units, such as reads; a number of
+  samples), and both are inclusive: `detection = 0.1` keeps the features
+  that are at least 10% of the community in some sample,
+  `prevalence = 0.1` those non-zero in at least 10% of the samples, and
+  `detection = 0.1, prevalence = 4` those at least 10% of the community
+  in at least 4 samples. The defaults, `detection = 0` (any non-zero
+  value) and `prevalence = 1` (one sample), drop the features absent
+  from every sample. `other = TRUE` pools the features dropped into
+  `"Other"`, so sample totals are kept; `value = 'logical'` or `'names'`
+  gives the features kept instead of the table; the `rule` attribute
+  says the filter in words. The table keeps its class (sparse stays
+  sparse, a data frame a data frame), its orientation and its tree. Same
+  features as microViz’s `tax_filter()`, phyloseq’s `filter_taxa()` with
+  genefilter’s `kOverA()` and `pOverA()`, and microbiome’s
+  `core_members()` for the equivalent rules, ties at the thresholds
+  included (fixtures in `data-raw/expected/filter_features.r`). The case
+  studies use it for their feature filters.
 
 - New
   [`plot_tree()`](https://cmmr.github.io/mieco/reference/plot_tree.md)

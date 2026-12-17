@@ -1,12 +1,15 @@
 # Core Features (the Core Microbiome)
 
 The **core microbiome**: the features (taxa, ASVs, genes) found in most
-samples. A sample **has** a feature when its relative abundance is above
-`detection`, and a feature is **core** when it is in at least a fraction
-`prevalence` of the samples. `core_features()` reports every feature's
-prevalence and abundance with the core at one (`detection`,
-`prevalence`) pair, and keeps how the core changes over a grid of both,
-which its
+samples. A sample **has** a feature when the feature reaches `detection`
+there, and a feature is **core** when it is in at least `prevalence` of
+the samples: by default, non-zero in at least half of them. `detection`
+and `prevalence` mean what they mean in
+[`filter_features()`](https://cmmr.github.io/mieco/reference/filter_features.md),
+fractions or counts (see **The rule**); only `prevalence`'s default
+differs. `core_features()` reports every feature's prevalence and
+abundance with the core at one (`detection`, `prevalence`) pair, and
+keeps how the core changes over a grid of both, which its
 [plot()](https://cmmr.github.io/mieco/reference/core_features_plots.md)
 draws. `core_abundance()` returns only the core's share of each sample.
 
@@ -67,38 +70,51 @@ core_abundance(
 
 - detection:
 
-  A sample has a feature when the feature's value is **above**
-  `detection` (strictly). With `norm = "percent"`, a relative abundance
-  from 0 to below 1 (`0.001` is 0.1%); with `norm = "none"`, in the
-  table's own units. Default: `0`, any non-zero value.
+  How abundant a feature must be in a sample for the sample to have it,
+  **at least** (`>=`): a fraction (above 0 and below 1) is a share of
+  the sample's total (`0.001` is 0.1%); 1 or more is in the table's own
+  units, such as reads (exactly `1` is one read); `0` is any non-zero
+  value (`> 0`). Default: `0`.
 
 - prevalence:
 
-  A feature is core when it is in **at least** this fraction of the
-  samples (of its group), and in at least one. A number from 0 to 1.
-  Default: `0.5`.
+  In how many samples (of its group) a feature must be for it to be
+  core, **at least** (`>=`): a fraction (above 0 and below 1) is a share
+  of the samples; a whole number of 1 or more is a number of samples
+  (exactly `1` is one sample, so every sample is their number, not `1`);
+  `0` makes every feature core. Default: `0.5`, at least half of the
+  samples
+  ([`filter_features()`](https://cmmr.github.io/mieco/reference/filter_features.md)'s
+  default is `1`: a filter keeps anything observed, a core needs a
+  majority).
 
 - norm:
 
-  The units of `detection` and of the abundances reported: `"percent"`
-  (the default) divides each sample by its total, so values are relative
-  abundances (from 0 to 1); `"none"` keeps the table's values (counts,
-  as q2-feature-table uses them). No other normalization is accepted.
-  Prevalence at `detection = 0` is the same either way.
+  The units of the abundances reported (`mean_abundance`,
+  `median_abundance`, `quantiles`): `"percent"` (the default) divides
+  each sample by its total, so values are relative abundances (from 0 to
+  1); `"none"` keeps the table's values (counts, as q2-feature-table
+  uses them). No other normalization is accepted. It does not change
+  what `detection` means.
 
 - detections:
 
   The detection limits of the grid that the plots draw (`n_present_grid`
-  and `core_sizes`), in the units of `detection`. Default: `NULL`, 0 and
-  then 19 values log-spaced from 0.001 (or, with `norm = "none"`,
-  from 1) to the largest value in the table, as microbiome's
-  `plot_core()` draws them. `detection` is added if missing.
+  and `core_sizes`), each read as `detection` is: all fractions, or all
+  1 or more (with 0 in either), and of the kind of `detection`. Default:
+  `NULL`, 0 and then 19 values log-spaced from 0.001 to the largest
+  relative abundance in the table (below 1), as microbiome's
+  `plot_core()` draws them; with a `detection` of 1 or more, from 1 to
+  the largest value. `detection` is added if missing.
 
 - prevalences:
 
-  The prevalence thresholds of the grid of core sizes (`core_sizes`).
-  Default: `NULL`, q2-feature-table's 11 fractions,
-  `seq(0.5, 1, length.out = 11)`. `prevalence` is added if missing.
+  The prevalence thresholds of the grid of core sizes (`core_sizes`),
+  each read as `prevalence` is: fractions, numbers of samples, or both.
+  Default: `NULL`, q2-feature-table's fractions from 0.5 to 0.95
+  (`seq(0.5, 1, length.out = 11)` without 1, which is one sample here;
+  add the number of samples for every sample). `prevalence` is added if
+  missing.
 
 - margin:
 
@@ -135,7 +151,8 @@ order. Columns:
 
 - `n_present`:
 
-  The number of samples with the feature above `detection`.
+  The number of samples that have the feature (at or above `detection`;
+  above 0 for `detection = 0`).
 
 - `prevalence`:
 
@@ -216,11 +233,37 @@ can test. With `groups`, each sample's from its own group's core.
 
 ## Details
 
-**The rule.** Detection is strict and prevalence inclusive: with the
-defaults, a feature is core when it has a non-zero value in at least
-half of the samples. The number of samples needed is \\\lceil p \\ n
-\rceil\\ (at least 1), with \\p \\ n\\ rounded to remove floating-point
-error, so \\p = 0.85\\ of 60 samples needs 51.
+**The rule** (the owner's decision of 2026-12-16:
+[`filter_features()`](https://cmmr.github.io/mieco/reference/filter_features.md)'s,
+shared). Both thresholds are inclusive, and each is a fraction when it
+is above 0 and below 1 and a count when it is 1 or more:
+
+|  |  |
+|----|----|
+| `detection` | a sample has the feature when |
+| `0` (default) | its value is non-zero (`> 0`) |
+| above 0, below 1 | its share of the sample's total is at least `detection` |
+| 1 or more | its value (reads, or the table's units) is at least `detection` |
+
+|  |  |
+|----|----|
+| `prevalence` | a feature is core when it is in at least |
+| `0` | no sample: every feature is core |
+| above 0, below 1 (default `0.5`) | \\\lceil p \\ n \rceil\\ of the \\n\\ samples, and one |
+| a whole number, 1 or more | that many samples |
+
+With the defaults, a feature is core when it is non-zero in at least
+half of the samples (5 of 10 is enough). \\p \\ n\\ is rounded to remove
+floating-point error, so \\p = 0.85\\ of 60 samples needs 51. Exactly
+`1` is a count (one read, one sample): the core of every sample is
+`prevalence = n` for \\n\\ samples. With `groups`, a fraction is a share
+of each group's samples and a number is a number of samples in each
+group (so "every sample of each group" needs groups of one size).
+Samples whose values are all 0 are left out, so \\n\\ counts only the
+others (unlike
+[`filter_features()`](https://cmmr.github.io/mieco/reference/filter_features.md),
+which keeps every sample). `norm` changes only the units of the
+abundances reported, not `detection`.
 
 **Thresholds.** Studies of the core use detection limits from 0.001% to
 4.5% and prevalences from 50% to 100% (100% the most common); Neu et al.
@@ -239,12 +282,17 @@ gives the same results for any `cpus`.
 
 ## Differences from microbiome and q2-feature-table
 
-- microbiome's `core_members()` keeps features with prevalence **above**
-  `prevalence` (more than 50% of the samples by default); mieco's are at
-  least `prevalence`, as q2's. microbiome's `include.lowest = TRUE`
-  makes both its tests inclusive; mieco's detection stays strict, so
-  that `detection = 0` means present. Set `prevalence` a little higher
-  to get microbiome's strict rule.
+- microbiome's `core_members()` keeps features **above** `detection` in
+  **more than** a fraction `prevalence` of the samples (more than 50% by
+  default); mieco's are at least `detection` in at least `prevalence`,
+  as q2's. microbiome's `include.lowest = TRUE` makes both its tests
+  inclusive, as here (but for `detection = 0`, which here means
+  present). For counts, microbiome's strict `detection = d` is
+  `detection = d + 1` here, and its strict `prevalence = p` of \\n\\
+  samples `prevalence = floor(p * n) + 1` (a number of samples); where
+  no value equals `d` and \\p \\ n\\ is no whole number, the two rules
+  agree. microbiome's `detection` is always a relative abundance; here
+  `detection = 1` or more is a count.
 
 - microbiome's defaults are `detection = 1/100` in `core_members()` and
   `0.1/100` in `core_abundance()`; mieco has one default, 0, as q2 and
@@ -263,11 +311,11 @@ gives the same results for any `cpus`.
   mieco's `core_sizes` use the fractions as given.
 
 - q2-feature-table counts non-zero values in the table it is given (here
-  `norm = "none"`, `detection = 0`), and needs `fraction * n` samples
-  computed in floating point, so that at its fraction 0.85 of 60 samples
-  it asks for 52 (\\0.85 \times 60\\ is a little above 51 in binary);
-  mieco asks for 51. The two agree at every other fraction up to 59
-  samples.
+  `detection = 0`), and needs `fraction * n` samples computed in
+  floating point, so that at its fraction 0.85 of 60 samples it asks for
+  52 (\\0.85 \times 60\\ is a little above 51 in binary); mieco asks
+  for 51. The two agree at every other fraction up to 59 samples. Its
+  largest fraction, 1 (every sample), is here the number of samples.
 
 - q2's summaries are of counts; `quantiles` are in the units of `norm`.
 
@@ -356,7 +404,7 @@ Lahti, L., & Shetty, S. (2017–). *microbiome R package*.
     res <- core_features(ex_counts)
     res
 #> # A data.frame: 6 × 6
-#> # Core features: 6 of 6 features in at least 50% of samples above 0
+#> # Core features: 6 of 6 features, > 0 in >= 50% of samples (2 of 4)
 #>   feature           n_present prevalence mean_abundance median_abundance  core
 #>   <chr>                 <int>      <dbl>          <dbl>            <dbl> <lgl>
 #> 1 Streptococcus             4       1            0.347          0.246     TRUE
@@ -372,10 +420,11 @@ Lahti, L., & Shetty, S. (2017–). *microbiome R package*.
 #> Saliva   Gums   Nose  Stool 
 #>      1      1      1      1 
 
-    # Above 0.1% relative abundance in every sample.
-    core_features(ex_counts, detection = 0.001, prevalence = 1)
+    # At least 0.1% of the community in every sample (all four: a
+    # number of samples; prevalence = 1 would be one sample).
+    core_features(ex_counts, detection = 0.001, prevalence = 4)
 #> # A data.frame: 6 × 6
-#> # Core features: 3 of 6 features in at least 100% of samples above 0.1%
+#> # Core features: 3 of 6 features, >= 0.1% of the sample in >= 4 samples
 #>   feature           n_present prevalence mean_abundance median_abundance  core
 #>   <chr>                 <int>      <dbl>          <dbl>            <dbl> <lgl>
 #> 1 Streptococcus             4       1            0.347          0.246     TRUE
@@ -388,12 +437,35 @@ Lahti, L., & Shetty, S. (2017–). *microbiome R package*.
 #> #   n_left_out, core_abundance, quantiles, detections, prevalences,
 #> #   n_present_grid, core_sizes
 
+    # At least 100 reads in at least 2 samples.
+    core_features(ex_counts, detection = 100, prevalence = 2)
+#> # A data.frame: 6 × 6
+#> # Core features: 1 of 6 features, >= 100 in >= 2 samples
+#>   feature           n_present prevalence mean_abundance median_abundance  core
+#>   <chr>                 <int>      <dbl>          <dbl>            <dbl> <lgl>
+#> 1 Streptococcus             2       0.5          0.347          0.246     TRUE
+#> 2 Bacteroides               1       0.25         0.251          0.00516  FALSE
+#> 3 Haemophilus               1       0.25         0.156          0.0501   FALSE
+#> 4 Corynebacterium           1       0.25         0.124          0.000813 FALSE
+#> 5 Propionibacterium         1       0.25         0.0631         0.00201  FALSE
+#> 6 Staphylococcus            1       0.25         0.059          0.00138  FALSE
+#> # Attributes: method, detection, prevalence, norm, n_samples, n_absent,
+#> #   n_left_out, core_abundance, quantiles, detections, prevalences,
+#> #   n_present_grid, core_sizes
+
+    # The same features as filter_features() keeps.
+    res <- core_features(ex_counts, detection = 0.01, prevalence = 0.75)
+    res$feature[res$core]
+#> [1] "Streptococcus"
+    filter_features(ex_counts, detection = 0.01, prevalence = 0.75, value = 'names')
+#> [1] "Streptococcus"
+
     # One core per group.
     groups <- rep(c('A', 'B'), length.out = nrow(ex_counts))
     res <- core_features(ex_counts, groups)
     res
 #> # A data.frame: 12 × 7
-#> # Core features in at least 50% of samples above 0:
+#> # Core features, > 0 in >= 50% of samples:
 #> #   A: 6 of 6 (2 samples)
 #> #   B: 6 of 6 (2 samples)
 #>    group feature           n_present prevalence mean_abundance median_abundance

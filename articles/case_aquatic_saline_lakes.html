@@ -644,7 +644,7 @@ the same):</p>
 <span>  score <span class="op">=</span> <span class="va">sal_pc</span><span class="op">$</span><span class="va">score</span>, scale <span class="op">=</span> <span class="va">sal_pc</span><span class="op">$</span><span class="va">scale</span>,</span>
 <span>  fitted_min <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="va">sal_fitted</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>, fitted_max <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">sal_fitted</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">mieco_surf_pc</span> <span class="op">/</span> <span class="va">ref_surf_pc</span> <span class="op">-</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 6.632683e-11</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] 6.63265e-11</span></span></code></pre></div>
 <p>Every number agrees with vegan’s to the 10 digits printed.</p>
 </div>
 </div>
@@ -781,9 +781,9 @@ R² values to the three digits shown, so it is used here.</p>
 </table>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">pm_tab</span><span class="op">$</span><span class="va">R2_mieco</span> <span class="op">-</span> <span class="va">pm_tab</span><span class="op">$</span><span class="va">R2_vegan</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 4.058986e-11</span></span>
+<span><span class="co">#&gt; [1] 4.059009e-11</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">pm_tab</span><span class="op">$</span><span class="va">F_mieco</span> <span class="op">-</span> <span class="va">pm_tab</span><span class="op">$</span><span class="va">F_vegan</span><span class="op">)</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 4.940581e-11</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] 4.940315e-11</span></span></code></pre></div>
 <p>Every R², sum of squares and F statistic agrees with vegan to about
 1e-12, and all match the published values. Region explains the most
 (10.9%), ionic type 5.8% and salinity, entered after both, 1.2%. All
@@ -887,7 +887,7 @@ that have them all:</p>
 <span><span class="co">#&gt;       1.449       1.238 </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; # Above 10: Na, K, Ca, Mg, Cl, SO4, HCO3_CO3.</span></span></code></pre></div>
-<pre><code><span><span class="co">#&gt; [1] 3.726552e-11</span></span></code></pre>
+<pre><code><span><span class="co">#&gt; [1] 3.726597e-11</span></span></code></pre>
 <p>As the paper reports for these 115 samples, the environmental
 variables are not collinear (all VIF below 4), while the ion percentages
 are extremely collinear with one another, because the cation and anion
@@ -1410,22 +1410,20 @@ point-biserial correlation (<code>func = 'r.g'</code>). They used the
 OTUs with more than 25 reads (1%) in at least one sample and present in
 at least three samples, and counted the OTUs with a permutation p-value
 of at most 0.05, without adjustment for multiple testing (the default of
-<code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> of multipatt). <code><a href="../reference/filter_features.html">filter_features()</a></code>
-says that filter as the paper does: its abundance thresholds are strict
-(“more than”) and its numbers of samples inclusive (“at least”), so
-<code>peak = 25</code> is more than 25 reads in at least one sample, and
-<code>min_samples = 3</code> present (above 0) in at least three. Every
-sample has 2,500 reads, so <code>peak = 0.01, norm = 'percent'</code>,
-more than 1%, keeps the same OTUs.</p>
+<code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> of multipatt). The filter has two abundance
+thresholds, so it is two calls of <code><a href="../reference/filter_features.html">filter_features()</a></code>, whose
+thresholds are inclusive: more than 25 reads is at least 26
+(<code>detection = 26</code>) in at least one sample (the default
+<code>prevalence = 1</code>), and present (the default
+<code>detection = 0</code>, non-zero) in at least three samples
+(<code>prevalence = 3</code>).</p>
 <div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">abundant</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/filter_features.html">filter_features</a></span><span class="op">(</span><span class="va">counts</span>, peak <span class="op">=</span> <span class="fl">25</span>, min_samples <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">abundant</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/filter_features.html">filter_features</a></span><span class="op">(</span><span class="fu"><a href="../reference/filter_features.html">filter_features</a></span><span class="op">(</span><span class="va">counts</span>, detection <span class="op">=</span> <span class="fl">26</span><span class="op">)</span>, prevalence <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">ncol</a></span><span class="op">(</span><span class="va">abundant</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 1275</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">abundant</span><span class="op">)</span>,</span>
-<span>            <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">counts</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">colSums</a></span><span class="op">(</span><span class="va">counts</span> <span class="op">&gt;</span> <span class="fl">25</span><span class="op">)</span> <span class="op">&gt;=</span> <span class="fl">1</span> <span class="op">&amp;</span> <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">colSums</a></span><span class="op">(</span><span class="va">counts</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">)</span> <span class="op">&gt;=</span> <span class="fl">3</span><span class="op">]</span><span class="op">)</span>,</span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">abundant</span><span class="op">)</span>,</span>
-<span>            <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="fu"><a href="../reference/filter_features.html">filter_features</a></span><span class="op">(</span><span class="va">counts</span>, peak <span class="op">=</span> <span class="fl">0.01</span>, min_samples <span class="op">=</span> <span class="fl">3</span>, norm <span class="op">=</span> <span class="st">'percent'</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">)</span></span>
+<span>            <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">counts</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">colSums</a></span><span class="op">(</span><span class="va">counts</span> <span class="op">&gt;</span> <span class="fl">25</span><span class="op">)</span> <span class="op">&gt;=</span> <span class="fl">1</span> <span class="op">&amp;</span> <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">colSums</a></span><span class="op">(</span><span class="va">counts</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">)</span> <span class="op">&gt;=</span> <span class="fl">3</span><span class="op">]</span><span class="op">)</span> <span class="op">)</span></span>
 <span><span class="va">ind</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/indicator_species.html">indicator_species</a></span><span class="op">(</span><span class="va">abundant</span>, <span class="va">meta</span><span class="op">$</span><span class="va">type</span>, index <span class="op">=</span> <span class="st">'r_g'</span>,</span>
 <span>                         p_adjust <span class="op">=</span> <span class="st">'none'</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">sig</span> <span class="op">&lt;-</span> <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">ind</span><span class="op">$</span><span class="va">p_value</span><span class="op">)</span> <span class="op">&amp;</span> <span class="va">ind</span><span class="op">$</span><span class="va">p_value</span> <span class="op">&lt;=</span> <span class="fl">0.05</span></span>

@@ -365,7 +365,7 @@ mieco_surf_pc <- c(n = sal_pc$n, edf = sal_pc$edf, F = sal_pc$F,
   score = sal_pc$score, scale = sal_pc$scale,
   fitted_min = min(sal_fitted, na.rm = TRUE), fitted_max = max(sal_fitted, na.rm = TRUE))
 max(abs(mieco_surf_pc / ref_surf_pc - 1))
-#> [1] 6.632683e-11
+#> [1] 6.63265e-11
 ```
 
 Every number agrees with vegan’s to the 10 digits printed.
@@ -425,9 +425,9 @@ pm
 ``` r
 
 max(abs(pm_tab$R2_mieco - pm_tab$R2_vegan))
-#> [1] 4.058986e-11
+#> [1] 4.059009e-11
 max(abs(pm_tab$F_mieco - pm_tab$F_vegan), na.rm = TRUE)
-#> [1] 4.940581e-11
+#> [1] 4.940315e-11
 ```
 
 Every R², sum of squares and F statistic agrees with vegan to about
@@ -525,7 +525,7 @@ vif_all
 #> # Above 10: Na, K, Ca, Mg, Cl, SO4, HCO3_CO3.
 ```
 
-    #> [1] 3.726552e-11
+    #> [1] 3.726597e-11
 
 As the paper reports for these 115 samples, the environmental variables
 are not collinear (all VIF below 4), while the ion percentages are
@@ -845,25 +845,22 @@ the OTUs with more than 25 reads (1%) in at least one sample and present
 in at least three samples, and counted the OTUs with a permutation
 p-value of at most 0.05, without adjustment for multiple testing (the
 default of [`summary()`](https://rdrr.io/r/base/summary.html) of
-multipatt).
-[`filter_features()`](https://cmmr.github.io/mieco/reference/filter_features.md)
-says that filter as the paper does: its abundance thresholds are strict
-(“more than”) and its numbers of samples inclusive (“at least”), so
-`peak = 25` is more than 25 reads in at least one sample, and
-`min_samples = 3` present (above 0) in at least three. Every sample has
-2,500 reads, so `peak = 0.01, norm = 'percent'`, more than 1%, keeps the
-same OTUs.
+multipatt). The filter has two abundance thresholds, so it is two calls
+of
+[`filter_features()`](https://cmmr.github.io/mieco/reference/filter_features.md),
+whose thresholds are inclusive: more than 25 reads is at least 26
+(`detection = 26`) in at least one sample (the default
+`prevalence = 1`), and present (the default `detection = 0`, non-zero)
+in at least three samples (`prevalence = 3`).
 
 ``` r
 
-abundant <- filter_features(counts, peak = 25, min_samples = 3)
+abundant <- filter_features(filter_features(counts, detection = 26), prevalence = 3)
 ncol(abundant)
 #> [1] 1275
 stopifnot(
   identical(colnames(abundant),
-            colnames(counts)[colSums(counts > 25) >= 1 & colSums(counts > 0) >= 3]),
-  identical(colnames(abundant),
-            colnames(filter_features(counts, peak = 0.01, min_samples = 3, norm = 'percent'))) )
+            colnames(counts)[colSums(counts > 25) >= 1 & colSums(counts > 0) >= 3]) )
 ind <- indicator_species(abundant, meta$type, index = 'r_g',
                          p_adjust = 'none', seed = 1)
 sig <- !is.na(ind$p_value) & ind$p_value <= 0.05

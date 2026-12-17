@@ -3,15 +3,13 @@
 many are shared by each combination of groups: the counts that a Venn
 diagram or an UpSet plot of shared features shows. A feature is in a
 group when its value is above detection in at least a fraction
-prevalence of the group's samples (and in at least one), the rule of
-core_features(). The result has one row for each combination of groups
+prevalence of the group's samples (and in at least one). The result has one row for each combination of groups
 that some features are in exactly, which its
 plot() draws."><meta property="og:description" content="Which features (taxa, ASVs, genes) each group of samples has, and how
 many are shared by each combination of groups: the counts that a Venn
 diagram or an UpSet plot of shared features shows. A feature is in a
 group when its value is above detection in at least a fraction
-prevalence of the group's samples (and in at least one), the rule of
-core_features(). The result has one row for each combination of groups
+prevalence of the group's samples (and in at least one). The result has one row for each combination of groups
 that some features are in exactly, which its
 plot() draws."><meta property="og:image" content="https://cmmr.github.io/mieco/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -68,8 +66,7 @@ plot() draws."><meta property="og:image" content="https://cmmr.github.io/mieco/l
 many are shared by each combination of groups: the counts that a Venn
 diagram or an UpSet plot of shared features shows. A feature is <strong>in</strong> a
 group when its value is above <code>detection</code> in at least a fraction
-<code>prevalence</code> of the group's samples (and in at least one), the rule of
-<code><a href="core_features.html">core_features()</a></code>. The result has one row for each combination of groups
+<code>prevalence</code> of the group's samples (and in at least one). The result has one row for each combination of groups
 that some features are in exactly, which its
 <a href="shared_features_plots.html">plot()</a> draws.</p>
     </div>
@@ -122,7 +119,9 @@ left out, with a warning: see <a href="mieco_missing.html">mieco_missing</a>.</p
 <strong>above</strong> <code>detection</code> (strictly). With <code>norm = "percent"</code>, a
 relative abundance from 0 to below 1 (<code>0.001</code> is 0.1%); with
 <code>norm = "none"</code>, in the table's own units. Default: <code>0</code>, any
-non-zero value.</p></dd>
+non-zero value. (Not <code><a href="filter_features.html">filter_features()</a></code>' and <code><a href="core_features.html">core_features()</a></code>'
+rule, where a <code>detection</code> is inclusive and a fraction or a count
+by its value.)</p></dd>
 
 
 <dt id="arg-prevalence">prevalence<a class="anchor" aria-label="anchor" href="#arg-prevalence"></a></dt>
@@ -136,9 +135,7 @@ samples (see <strong>Details</strong>).</p></dd>
 <dd><p>The units of <code>detection</code> and of the abundances reported:
 <code>"percent"</code> (the default) divides each sample by its total, so
 values are relative abundances (from 0 to 1); <code>"none"</code> keeps the
-table's values (counts, as q2-feature-table uses them). No other
-normalization is accepted. Prevalence at <code>detection = 0</code> is the
-same either way.</p></dd>
+table's values. No other normalization is accepted.</p></dd>
 
 
 <dt id="arg-margin">margin<a class="anchor" aria-label="anchor" href="#arg-margin"></a></dt>
@@ -238,12 +235,13 @@ depth, so groups of unequal size or depth give misleading diagrams (Shade
 sampled more. Compare groups with equal numbers of samples, rarefied to
 the same depth (<code><a href="rarefy.html">rarefy()</a></code>), or ask for a feature in a share of the
 group's samples: <code>prevalence = 0.5</code> makes each group's set its core, as
-<code><a href="core_features.html">core_features()</a></code> with <code>groups</code> finds it. A <code>detection</code> above 0 (with
+<code><a href="core_features.html">core_features()</a></code> with <code>groups</code> finds it at <code>detection = 0</code>. A <code>detection</code> above 0 (with
 <code>norm = "percent"</code>, a relative abundance such as <code>0.001</code>, 0.1%) ignores
 features too rare to be detected in every sample.</p>
 <p>Detection is strict and prevalence inclusive: a feature is in a group of
 \(n\) samples when it is above <code>detection</code> in at least \(\lceil p \,
-n \rceil\) of them (at least 1), as in <code><a href="core_features.html">core_features()</a></code>.</p>
+n \rceil\) of them (at least 1), as <code><a href="core_features.html">core_features()</a></code> counts
+a fraction of the samples.</p>
 <p><strong>Exclusive intersections.</strong> Each row counts the features in exactly its
 groups: a feature in groups A, B and C is counted in the row <code>A &amp; B &amp; C</code>
 only, not in <code>A &amp; B</code>. These are the numbers in a Venn diagram's regions

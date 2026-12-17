@@ -33,9 +33,10 @@ are also available:
 
 - [`plot_curve()`](https://cmmr.github.io/mieco/reference/mieco_plots.md):
   the number of core features (the core size) against the prevalence
-  threshold (`prevalences`), one line for each of up to 5 detection
-  limits (always including `detection`); with `groups`, one line per
-  group at `detection` (q2-feature-table's figure).
+  threshold (`prevalences`, as the share of the samples each asks for),
+  one line for each of up to 5 detection limits (always including
+  `detection`); with `groups`, one line per group at `detection`
+  (q2-feature-table's figure).
 
 - [`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md):
   each sample's core abundance, one strip of points per group.

@@ -174,15 +174,16 @@ unifrac <- function (x) {
 The authors called an ASV core to a host species when it had more than
 one read in more than 80% of that species’ samples. In
 [`core_features()`](https://cmmr.github.io/mieco/reference/core_features.md),
-`detection` is strict and `prevalence` inclusive, so `detection = 1`
-with `norm = 'none'` is “more than one read”. 80% of 69 or 48 samples
-isn’t a whole number, so “more than 80%” and “at least 80%” need the
-same number of samples (56 and 39).
+as in
+[`filter_features()`](https://cmmr.github.io/mieco/reference/filter_features.md),
+both thresholds are inclusive, and 1 or more is a count, so
+`detection = 2` is “more than one read” (at least two). 80% of 69 or 48
+samples isn’t a whole number, so “more than 80%” and “at least 80%” need
+the same number of samples (56 and 39).
 
 ``` r
 
-core <- core_features(counts, groups = meta$Species,
-                      detection = 1, prevalence = 0.8, norm = 'none')
+core <- core_features(counts, groups = meta$Species, detection = 2, prevalence = 0.8)
 core_sets <- with(core[core$core, ], split(as.character(feature), group))
 
 data.frame(
@@ -1579,16 +1580,15 @@ the response as it is with `norm = 'none'`, so the transformation is one
 line of base R; `statistic = 'wald'` gives `car::Anova()`’s Wald
 chi-square tests (`by = 'margin'`: in a model without interactions,
 every term, which is car’s type II table), and `reml = FALSE` the
-maximum likelihood fits.
-[`filter_features()`](https://cmmr.github.io/mieco/reference/filter_features.md)
-keeps the ASVs whose proportions sum to more than 0.05 (`total`, strict)
-and that are in at least five samples (`min_samples`, inclusive):
+maximum likelihood fits:
 
 ``` r
 
 asv_props <- function (s) {
   x <- counts[s, ]
-  filter_features(x / rowSums(x), total = 0.05, min_samples = 5)
+  x <- x[, colSums(x) > 0]
+  x <- x / rowSums(x)
+  x[, colSums(x) > 0.05 & colSums(x > 0) >= 5]
 }
 asv_wald <- function (s, terms) {
   da_lm(log1p(asv_props(s)), reformulate(c(terms, '(1 | ZooNo)')), data = meta[s, ],
@@ -1854,7 +1854,9 @@ defaults are TITAN2’s:
 ``` r
 
 prl_x <- counts[af, ]
-prl_x <- filter_features(prl_x / rowSums(prl_x), total = 0.05, min_samples = 5)
+prl_x <- prl_x[, colSums(prl_x) > 0]
+prl_x <- prl_x / rowSums(prl_x)
+prl_x <- prl_x[, colSums(prl_x) > 0.05 & colSums(prl_x > 0) >= 5]
 dim(prl_x)
 #> [1]  61 257
 

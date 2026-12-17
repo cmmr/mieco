@@ -4,10 +4,9 @@ Which features (taxa, ASVs, genes) each group of samples has, and how
 many are shared by each combination of groups: the counts that a Venn
 diagram or an UpSet plot of shared features shows. A feature is **in** a
 group when its value is above `detection` in at least a fraction
-`prevalence` of the group's samples (and in at least one), the rule of
-[`core_features()`](https://cmmr.github.io/mieco/reference/core_features.md).
-The result has one row for each combination of groups that some features
-are in exactly, which its
+`prevalence` of the group's samples (and in at least one). The result
+has one row for each combination of groups that some features are in
+exactly, which its
 [plot()](https://cmmr.github.io/mieco/reference/shared_features_plots.md)
 draws.
 
@@ -58,7 +57,12 @@ shared_features(
   A sample has a feature when the feature's value is **above**
   `detection` (strictly). With `norm = "percent"`, a relative abundance
   from 0 to below 1 (`0.001` is 0.1%); with `norm = "none"`, in the
-  table's own units. Default: `0`, any non-zero value.
+  table's own units. Default: `0`, any non-zero value. (Not
+  [`filter_features()`](https://cmmr.github.io/mieco/reference/filter_features.md)'
+  and
+  [`core_features()`](https://cmmr.github.io/mieco/reference/core_features.md)'
+  rule, where a `detection` is inclusive and a fraction or a count by
+  its value.)
 
 - prevalence:
 
@@ -71,9 +75,8 @@ shared_features(
 
   The units of `detection` and of the abundances reported: `"percent"`
   (the default) divides each sample by its total, so values are relative
-  abundances (from 0 to 1); `"none"` keeps the table's values (counts,
-  as q2-feature-table uses them). No other normalization is accepted.
-  Prevalence at `detection = 0` is the same either way.
+  abundances (from 0 to 1); `"none"` keeps the table's values. No other
+  normalization is accepted.
 
 - margin:
 
@@ -192,14 +195,15 @@ rarefied to the same depth
 for a feature in a share of the group's samples: `prevalence = 0.5`
 makes each group's set its core, as
 [`core_features()`](https://cmmr.github.io/mieco/reference/core_features.md)
-with `groups` finds it. A `detection` above 0 (with `norm = "percent"`,
-a relative abundance such as `0.001`, 0.1%) ignores features too rare to
-be detected in every sample.
+with `groups` finds it at `detection = 0`. A `detection` above 0 (with
+`norm = "percent"`, a relative abundance such as `0.001`, 0.1%) ignores
+features too rare to be detected in every sample.
 
 Detection is strict and prevalence inclusive: a feature is in a group of
 \\n\\ samples when it is above `detection` in at least \\\lceil p \\ n
-\rceil\\ of them (at least 1), as in
-[`core_features()`](https://cmmr.github.io/mieco/reference/core_features.md).
+\rceil\\ of them (at least 1), as
+[`core_features()`](https://cmmr.github.io/mieco/reference/core_features.md)
+counts a fraction of the samples.
 
 **Exclusive intersections.** Each row counts the features in exactly its
 groups: a feature in groups A, B and C is counted in the row `A & B & C`
