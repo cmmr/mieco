@@ -1575,6 +1575,13 @@ variable is tested with `car::Anova()`, Wald chi-square tests (type II),
 the p-values adjusted with Benjamini-Hochberg over the ASVs for each
 variable, rounded to four decimals, and called when below 0.05.
 
+[`filter_features()`](https://cmmr.github.io/mieco/reference/filter_features.md)
+says the filter in one call. On a table of proportions the table’s total
+is the number of samples, so proportions summing to more than 0.05 are a
+share of the table’s total above 0.05 / n (`total`, which like
+`prevalence` is a fraction below 1 and inclusive: the authors’ “more
+than” and “at least” differ only for an ASV summing to exactly 0.05, and
+the check below finds none), and five samples is `prevalence = 5`.
 [`da_lm()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md) takes
 the response as it is with `norm = 'none'`, so the transformation is one
 line of base R; `statistic = 'wald'` gives `car::Anova()`’s Wald
@@ -1586,10 +1593,14 @@ maximum likelihood fits:
 
 asv_props <- function (s) {
   x <- counts[s, ]
-  x <- x[, colSums(x) > 0]
-  x <- x / rowSums(x)
-  x[, colSums(x) > 0.05 & colSums(x > 0) >= 5]
+  p <- x / rowSums(x)
+  filter_features(p, total = 0.05 / nrow(p), prevalence = 5)
 }
+# The authors' filter, in base R: the same ASVs.
+stopifnot(all(vapply(list(af, as), function (s) {
+  p <- counts[s, ] / rowSums(counts[s, ])
+  identical(colnames(asv_props(s)), colnames(p)[colSums(p) > 0.05 & colSums(p > 0) >= 5])
+}, logical(1))))
 asv_wald <- function (s, terms) {
   da_lm(log1p(asv_props(s)), reformulate(c(terms, '(1 | ZooNo)')), data = meta[s, ],
         by = 'margin', statistic = 'wald', reml = FALSE, norm = 'none', p_adjust = 'BH')
@@ -1853,10 +1864,7 @@ defaults are TITAN2’s:
 
 ``` r
 
-prl_x <- counts[af, ]
-prl_x <- prl_x[, colSums(prl_x) > 0]
-prl_x <- prl_x / rowSums(prl_x)
-prl_x <- prl_x[, colSums(prl_x) > 0.05 & colSums(prl_x > 0) >= 5]
+prl_x <- asv_props(af)   # filter_features(p, total = 0.05 / nrow(p), prevalence = 5)
 dim(prl_x)
 #> [1]  61 257
 

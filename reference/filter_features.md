@@ -1,12 +1,14 @@
 # Filter Features by Abundance and Prevalence
 
 Keeps the features (taxa, OTUs, ASVs, genes) of a table that reach an
-abundance, `detection`, in enough samples, `prevalence`. Each is a
-fraction when it is above 0 and below 1, and a count when it is 1 or
-more: `detection = 0.1` keeps the features that are at least 10% of the
-community in some sample, `prevalence = 0.1` those that are non-zero in
-at least 10% of the samples, and `detection = 0.1, prevalence = 4` those
-that are at least 10% of the community in at least 4 samples.
+abundance, `detection`, in enough samples, `prevalence`, and optionally
+a `total` over all the samples. Each is a fraction when it is above 0
+and below 1, and a count when it is 1 or more: `detection = 0.1` keeps
+the features that are at least 10% of the community in some sample,
+`prevalence = 0.1` those that are non-zero in at least 10% of the
+samples, `detection = 0.1, prevalence = 4` those that are at least 10%
+of the community in at least 4 samples, and `total = 10` those with at
+least 10 reads in all.
 
 ## Usage
 
@@ -15,6 +17,7 @@ filter_features(
   counts,
   detection = 0,
   prevalence = 1,
+  total = 0,
   other = FALSE,
   value = "table",
   margin = 1L,
@@ -48,11 +51,23 @@ filter_features(
   In how many samples a feature must be detected, **at least** (`>=`):
   \* a fraction, above 0 and below 1: a share of the samples, at least
   `prevalence * n` of the `n` samples; \* a whole number, 1 or more: a
-  number of samples. Exactly `1` is one sample, never 100%: every sample
-  is the number of samples, such as `nrow(counts)`; \* `0`: no
-  condition, so every feature is kept.
+  number of samples. Exactly `1` is one sample, never 100%; \* `Inf`:
+  every sample; \* `0`: no condition, so every feature is kept.
 
          Default: `1`, at least one sample ([core_features()]' is `0.5`).
+
+- total:
+
+  How abundant a feature must be over all the samples together, **at
+  least** (`>=`): \* a fraction, above 0 and below 1: a share of the
+  table's total, the feature's sum over the sum of every value of
+  `counts` (of all the reads), so `0.00005` is at least 0.005% of the
+  reads; \* 1 or more: the feature's sum over the samples, in the
+  table's own units, so `2` drops the singletons (need not be a whole
+  number). Exactly `1` is one read; \* `0`: no condition.
+
+         A feature is kept when it meets `detection` and `prevalence`
+         **and** `total`. Default: `0`.
 
 - other:
 
@@ -99,7 +114,8 @@ order, and every sample:
 
 - attributes `n_kept` and `n_dropped`, the numbers of features kept and
   dropped, and `rule`, the filter in words, such as
-  `">= 10% of the sample in >= 4 samples"`;
+  `">= 10% of the sample in >= 4 samples"` or
+  `"> 0 in >= 3 samples, total >= 0.005% of the table"`;
   [`print()`](https://rdrr.io/r/base/print.html) and
   [`as.matrix()`](https://rdrr.io/r/base/matrix.html) leave them out.
 
@@ -127,9 +143,10 @@ character vector.
 
 ## Thresholds
 
-**Both thresholds are inclusive**: a feature exactly at either is kept.
-The one exception is `detection = 0`, which means non-zero, so that
-"present" needs no threshold.
+**All three thresholds are inclusive**: a feature exactly at one is
+kept. The one exception is `detection = 0`, which means non-zero, so
+that "present" needs no threshold. A feature is kept when it meets all
+three.
 
 |  |  |
 |----|----|
@@ -140,10 +157,24 @@ The one exception is `detection = 0`, which means non-zero, so that
 | at least 5 reads in at least 3 samples | `detection = 5, prevalence = 3` |
 | at least 0.1% in at least 5% of the samples | `detection = 0.001, prevalence = 0.05` |
 | present in at least one sample (the features that are 0 everywhere dropped) | `filter_features(counts)` |
+| singletons removed (a single read in the whole table) | `total = 2` |
+| at least 10 reads in total and in at least 3 samples | `total = 10, prevalence = 3` |
+| at least 0.005% of all the reads (Bokulich et al. 2013) | `total = 0.00005` |
 
 For counts, which are whole numbers, "more than `x` reads" is
-`detection = x + 1`, and "in more than `k` samples" is
-`prevalence = k + 1`.
+`detection = x + 1` (or `total = x + 1`), and "in more than `k` samples"
+is `prevalence = k + 1`. For fractions, "more than" and "at least"
+differ only for a value exactly at the threshold.
+
+**Fractions of the table.** A fractional `total` is a share of the sum
+of every value of `counts` (every feature, before any is dropped; `NA`
+adds nothing): of all the reads, for counts. For a table of relative
+abundances, whose total is the number of samples \\n\\, it is the
+feature's mean relative abundance, so "proportions summing to more than
+0.05 over the samples" is `total = 0.05 / n` there. For counts of
+unequal depths, deep samples weigh more than they would in a mean of
+shares, as in microViz and QIIME. For whole counts, a feature exactly at
+a share (75 of 75,000 reads, at `total = 0.001`) is kept.
 
 **Fractions of the samples.** `prevalence = p` asks for at least \\p \\
 n\\ of the \\n\\ samples, that is \\\lceil p \\ n \rceil\\, with \\p \\
@@ -162,14 +193,23 @@ relative abundances (each sample summing to 1) gives the same shares, so
 a fraction works on it unchanged; a count (1 or more) can't be applied
 to it.
 
-**Two conditions.** One call has one abundance threshold. A filter with
-two, as "more than 25 reads in at least one sample and present in at
-least three samples", is two calls, each keeping the features that meet
-its condition:
+**Two abundance thresholds.** One call has one `detection`. A filter
+with two, as "more than 25 reads in at least one sample and present in
+at least three samples", is two calls, each keeping the features that
+meet its condition:
 `filter_features(filter_features(counts, detection = 26), prevalence = 3)`.
-A fractional `detection` depends on the features in the table, so the
-call with one goes first. A feature's total or mean is not filtered
-here: that is `counts[, colSums(counts) > t]` in base R.
+A fractional `detection` or `total` depends on the features in the
+table, so the call with one goes first.
+
+**Within groups.** The filter treats the samples as one set. edgeR's
+`filterByExpr(group = )` and DESeq2's vignette ask for as many samples
+as the smallest group has: `prevalence = min(table(groups))`, a count.
+"Present in at least 20% of the samples of at least one group" is
+[`shared_features()`](https://cmmr.github.io/mieco/reference/shared_features.md)'
+presence, which reads `detection` and `prevalence` by the same rule,
+within each group:
+`present <- attr(shared_features(counts, groups, prevalence = 0.2), "presence")`,
+then `counts[, rowSums(present) > 0]` (samples in rows).
 
 ## Missing values
 
@@ -183,13 +223,12 @@ error.
 
 - microViz's `tax_filter()` reads its thresholds as here (a value below
   1 a fraction, inclusive):
-  `min_prevalence = p, prev_detection_threshold = d` is
-  `prevalence = p, detection = d`, on counts and, with
-  `use_counts = FALSE`, on relative abundances;
+  `min_prevalence = p, prev_detection_threshold = d, min_total_abundance = t`
+  is `prevalence = p, detection = d, total = t`, on counts and (but
+  `total`) with `use_counts = FALSE` on relative abundances;
   `min_sample_abundance = m` alone is `detection = m`. Its default,
   `prev_detection_threshold = 1` on counts, is the default here.
-  `names_only = TRUE` is `value = "names"`. Its `min_total_abundance` is
-  not a condition here.
+  `names_only = TRUE` is `value = "names"`.
 
 - phyloseq's `filter_taxa()` with genefilter's `kOverA(k, A)` and
   `pOverA(p, A)` counts the values **above** `A`: for counts, they are
@@ -203,10 +242,22 @@ error.
   `include.lowest = TRUE`, both are inclusive:
   `detection = d, prevalence = p` (for `d` above 0).
 
-- QIIME 2's `feature-table filter-features --p-min-samples k` is
-  `prevalence = k`, and
+- QIIME 2's
+  `feature-table filter-features --p-min-samples k --p-min-frequency f`
+  is `prevalence = k, total = f`, and
   `filter-features-conditionally --p-abundance a --p-prevalence p` is
-  `detection = a, prevalence = p` (for `p` below 1).
+  `detection = a, prevalence = p` (for `p` below 1). QIIME 1's
+  `filter_otus_from_otu_table.py --min_count_fraction f` (Bokulich et
+  al.'s 0.00005) is `total = f`.
+
+- edgeR's `filterByExpr(min.count, min.total.count = t)` asks for a
+  total count of `t` (`total = t`) beside a CPM in the smallest group's
+  number of samples (see `edger(filter = TRUE)`).
+
+- phyloseq's `filter_taxa(x, function (x) sum(x) > t)` is
+  `total = t + 1` on counts; its tutorial's
+  `filter_taxa(x, function (x) mean(x) > 1e-5)` on relative abundances
+  is `total = 1e-5` on them.
 
 - ANCOM-BC's `prv_cut = p` is `prevalence = p`; its `lib_cut`, which
   drops samples, is `x[rowSums(x) >= lib_cut, ]` after the filter.
@@ -291,6 +342,12 @@ interactive, scalable and extensible microbiome data science using QIIME
 2. *Nature Biotechnology*, 37, 852–857.
 [doi:10.1038/s41587-019-0209-9](https://doi.org/10.1038/s41587-019-0209-9)
 
+Bokulich, N. A., Subramanian, S., Faith, J. J., Gevers, D., Gordon, J.
+I., Knight, R., Mills, D. A., & Caporaso, J. G. (2013).
+Quality-filtering vastly improves diversity estimates from Illumina
+amplicon sequencing. *Nature Methods*, 10(1), 57–59.
+[doi:10.1038/nmeth.2276](https://doi.org/10.1038/nmeth.2276)
+
 ## See also
 
 [`core_features()`](https://cmmr.github.io/mieco/reference/core_features.md),
@@ -349,13 +406,52 @@ for the prevalence and abundance of every feature;
 #>             FALSE             FALSE 
 
     # More than 200 reads in some sample, and present in all four:
-    # two conditions, two calls.
+    # two abundance thresholds, two calls.
     filter_features(filter_features(ex_counts, detection = 201), prevalence = 4)
 #>        Streptococcus Bacteroides
 #> Saliva           162           2
 #> Gums             793           4
 #> Nose              22           2
 #> Stool              1         611
+
+    # At least 250 reads in all (QIIME 2's --p-min-frequency 250).
+    # total = 2 drops the singletons.
+    filter_features(ex_counts, total = 250)
+#>        Streptococcus Bacteroides Corynebacterium Haemophilus Propionibacterium
+#> Saliva           162           2               0         180                 1
+#> Gums             793           4               0          87                 1
+#> Nose              22           2             498           2               251
+#> Stool              1         611               1           1                 0
+
+    # At least 10% of all the reads, and present in at least 3 samples
+    # (Bokulich et al. 2013 used total = 0.00005, 0.005%).
+    filter_features(ex_counts, total = 0.1, prevalence = 3)
+#>        Streptococcus Bacteroides
+#> Saliva           162           2
+#> Gums             793           4
+#> Nose              22           2
+#> Stool              1         611
+
+    # Proportions summing to more than 0.3 over the samples, in at least
+    # 2 samples: on relative abundances, a share of the n samples' total.
+    p <- ex_counts / rowSums(ex_counts)
+    filter_features(p, total = 0.3 / nrow(p), prevalence = 2)
+#>        Streptococcus Bacteroides Corynebacterium Haemophilus
+#> Saliva   0.469565217 0.005797101     0.000000000 0.521739130
+#> Gums     0.895033860 0.004514673     0.000000000 0.098194131
+#> Nose     0.021760633 0.001978239     0.492581602 0.001978239
+#> Stool    0.001626016 0.993495935     0.001626016 0.001626016
+
+    # At least 30% of the community in at least half of the samples of
+    # at least one group.
+    groups  <- c('oral', 'oral', 'skin', 'gut')
+    res     <- shared_features(ex_counts, groups, detection = 0.3, prevalence = 0.5)
+    ex_counts[, rowSums(attr(res, 'presence')) > 0]
+#>        Streptococcus Bacteroides Corynebacterium Haemophilus
+#> Saliva           162           2               0         180
+#> Gums             793           4               0          87
+#> Nose              22           2             498           2
+#> Stool              1         611               1           1
 
     # Samples as columns.
     filter_features(t(ex_counts), detection = 0.3, margin = 2)

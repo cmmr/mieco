@@ -22,7 +22,6 @@ core_features(
   data = NULL,
   detection = 0,
   prevalence = 0.5,
-  norm = "percent",
   detections = NULL,
   prevalences = NULL,
   margin = 1L,
@@ -35,7 +34,6 @@ core_abundance(
   data = NULL,
   detection = 0,
   prevalence = 0.5,
-  norm = "percent",
   margin = 1L,
   cpus = n_cpus()
 )
@@ -81,21 +79,12 @@ core_abundance(
   In how many samples (of its group) a feature must be for it to be
   core, **at least** (`>=`): a fraction (above 0 and below 1) is a share
   of the samples; a whole number of 1 or more is a number of samples
-  (exactly `1` is one sample, so every sample is their number, not `1`);
+  (exactly `1` is one sample); `Inf` is every sample (of each group);
   `0` makes every feature core. Default: `0.5`, at least half of the
   samples
   ([`filter_features()`](https://cmmr.github.io/mieco/reference/filter_features.md)'s
   default is `1`: a filter keeps anything observed, a core needs a
   majority).
-
-- norm:
-
-  The units of the abundances reported (`mean_abundance`,
-  `median_abundance`, `quantiles`): `"percent"` (the default) divides
-  each sample by its total, so values are relative abundances (from 0 to
-  1); `"none"` keeps the table's values (counts, as q2-feature-table
-  uses them). No other normalization is accepted. It does not change
-  what `detection` means.
 
 - detections:
 
@@ -113,8 +102,7 @@ core_abundance(
   each read as `prevalence` is: fractions, numbers of samples, or both.
   Default: `NULL`, q2-feature-table's fractions from 0.5 to 0.95
   (`seq(0.5, 1, length.out = 11)` without 1, which is one sample here;
-  add the number of samples for every sample). `prevalence` is added if
-  missing.
+  add `Inf` for every sample). `prevalence` is added if missing.
 
 - margin:
 
@@ -160,8 +148,8 @@ order. Columns:
 
 - `mean_abundance`, `median_abundance`:
 
-  The mean and median of the feature's values over the samples (of the
-  group), zeros included: relative abundances with `norm = "percent"`.
+  The mean and median of the feature's relative abundances (each sample
+  divided by its total) over the samples (of the group), zeros included.
 
 - `core`:
 
@@ -173,7 +161,7 @@ Attributes (with `groups`, a value per group where it says so):
 
   `"core_features"`.
 
-- `detection`, `prevalence`, `norm`:
+- `detection`, `prevalence`:
 
   As used.
 
@@ -193,19 +181,19 @@ Attributes (with `groups`, a value per group where it says so):
 - `core_abundance`:
 
   Each sample's sum of the relative abundances of the core features,
-  named by sample (`NA` for a sample whose values are all 0). Always
-  relative abundances, whatever `norm`. With `groups`, a list by group
-  of its samples' values, each sample's from its own group's core.
+  named by sample (`NA` for a sample whose values are all 0). With
+  `groups`, a list by group of its samples' values, each sample's from
+  its own group's core.
 
 - `quantiles`:
 
   q2-feature-table's seven-number summary of each row: a matrix with one
   row per row of the result and columns `"2%"`, `"9%"`, `"25%"`,
   `"50%"`, `"75%"`, `"91%"` and `"98%"`, the quantiles of the feature's
-  values over the samples (of the group), zeros included, as
-  [`stats::quantile()`](https://rdrr.io/r/stats/quantile.html) computes
-  them (its default, type 7, is also pandas' linear interpolation). Like
-  `n_present_grid`, it is not subset with the rows.
+  relative abundances over the samples (of the group), zeros included,
+  as [`stats::quantile()`](https://rdrr.io/r/stats/quantile.html)
+  computes them (its default, type 7, is also pandas' linear
+  interpolation). Like `n_present_grid`, it is not subset with the rows.
 
 - `detections`, `prevalences`:
 
@@ -235,8 +223,10 @@ can test. With `groups`, each sample's from its own group's core.
 
 **The rule** (the owner's decision of 2026-12-16:
 [`filter_features()`](https://cmmr.github.io/mieco/reference/filter_features.md)'s,
-shared). Both thresholds are inclusive, and each is a fraction when it
-is above 0 and below 1 and a count when it is 1 or more:
+which
+[`shared_features()`](https://cmmr.github.io/mieco/reference/shared_features.md)
+reads too). Both thresholds are inclusive, and each is a fraction when
+it is above 0 and below 1 and a count when it is 1 or more:
 
 |  |  |
 |----|----|
@@ -256,14 +246,14 @@ With the defaults, a feature is core when it is non-zero in at least
 half of the samples (5 of 10 is enough). \\p \\ n\\ is rounded to remove
 floating-point error, so \\p = 0.85\\ of 60 samples needs 51. Exactly
 `1` is a count (one read, one sample): the core of every sample is
-`prevalence = n` for \\n\\ samples. With `groups`, a fraction is a share
-of each group's samples and a number is a number of samples in each
-group (so "every sample of each group" needs groups of one size).
+`prevalence = Inf`. With `groups`, a fraction is a share of each group's
+samples and a number is a number of samples in each group: "every sample
+of each group", whatever the groups' sizes, is `prevalence = Inf`.
 Samples whose values are all 0 are left out, so \\n\\ counts only the
 others (unlike
 [`filter_features()`](https://cmmr.github.io/mieco/reference/filter_features.md),
-which keeps every sample). `norm` changes only the units of the
-abundances reported, not `detection`.
+which keeps every sample). The abundances reported are always relative
+abundances, whatever the kind of `detection`.
 
 **Thresholds.** Studies of the core use detection limits from 0.001% to
 4.5% and prevalences from 50% to 100% (100% the most common); Neu et al.
@@ -317,7 +307,9 @@ gives the same results for any `cpus`.
   for 51. The two agree at every other fraction up to 59 samples. Its
   largest fraction, 1 (every sample), is here the number of samples.
 
-- q2's summaries are of counts; `quantiles` are in the units of `norm`.
+- q2's summaries are of the table it is given (counts); mieco's
+  `quantiles`, means and medians are of relative abundances, as q2's of
+  a table of relative frequencies.
 
 ## Same names in other packages
 
@@ -413,9 +405,9 @@ Lahti, L., & Shetty, S. (2017–). *microbiome R package*.
 #> 4 Propionibacterium         3       0.75         0.0631         0.00201   TRUE
 #> 5 Staphylococcus            3       0.75         0.059          0.00138   TRUE
 #> 6 Corynebacterium           2       0.5          0.124          0.000813  TRUE
-#> # Attributes: method, detection, prevalence, norm, n_samples, n_absent,
-#> #   n_left_out, core_abundance, quantiles, detections, prevalences,
-#> #   n_present_grid, core_sizes
+#> # Attributes: method, detection, prevalence, n_samples, n_absent, n_left_out,
+#> #   core_abundance, quantiles, detections, prevalences, n_present_grid,
+#> #   core_sizes
     attr(res, 'core_abundance')
 #> Saliva   Gums   Nose  Stool 
 #>      1      1      1      1 
@@ -433,9 +425,9 @@ Lahti, L., & Shetty, S. (2017–). *microbiome R package*.
 #> 4 Propionibacterium         3       0.75         0.0631         0.00201  FALSE
 #> 5 Staphylococcus            3       0.75         0.059          0.00138  FALSE
 #> 6 Corynebacterium           2       0.5          0.124          0.000813 FALSE
-#> # Attributes: method, detection, prevalence, norm, n_samples, n_absent,
-#> #   n_left_out, core_abundance, quantiles, detections, prevalences,
-#> #   n_present_grid, core_sizes
+#> # Attributes: method, detection, prevalence, n_samples, n_absent, n_left_out,
+#> #   core_abundance, quantiles, detections, prevalences, n_present_grid,
+#> #   core_sizes
 
     # At least 100 reads in at least 2 samples.
     core_features(ex_counts, detection = 100, prevalence = 2)
@@ -449,9 +441,9 @@ Lahti, L., & Shetty, S. (2017–). *microbiome R package*.
 #> 4 Corynebacterium           1       0.25         0.124          0.000813 FALSE
 #> 5 Propionibacterium         1       0.25         0.0631         0.00201  FALSE
 #> 6 Staphylococcus            1       0.25         0.059          0.00138  FALSE
-#> # Attributes: method, detection, prevalence, norm, n_samples, n_absent,
-#> #   n_left_out, core_abundance, quantiles, detections, prevalences,
-#> #   n_present_grid, core_sizes
+#> # Attributes: method, detection, prevalence, n_samples, n_absent, n_left_out,
+#> #   core_abundance, quantiles, detections, prevalences, n_present_grid,
+#> #   core_sizes
 
     # The same features as filter_features() keeps.
     res <- core_features(ex_counts, detection = 0.01, prevalence = 0.75)
@@ -483,9 +475,9 @@ Lahti, L., & Shetty, S. (2017–). *microbiome R package*.
 #> 11 B     Corynebacterium           1        0.5       0.000813         0.000813
 #> 12 B     Propionibacterium         1        0.5       0.000564         0.000564
 #> # … 1 more column: core <lgl>
-#> # Attributes: method, detection, prevalence, norm, n_samples, n_absent,
-#> #   n_left_out, core_abundance, quantiles, detections, prevalences,
-#> #   n_present_grid, core_sizes
+#> # Attributes: method, detection, prevalence, n_samples, n_absent, n_left_out,
+#> #   core_abundance, quantiles, detections, prevalences, n_present_grid,
+#> #   core_sizes
 
     core_abundance(ex_counts, detection = 0.01)
 #>      Saliva        Gums        Nose       Stool 

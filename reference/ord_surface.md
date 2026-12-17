@@ -351,7 +351,7 @@ models. *Journal of the Royal Statistical Society: Series B*, 73(1),
 [doi:10.1111/j.1467-9868.2010.00749.x](https://doi.org/10.1111/j.1467-9868.2010.00749.x)
 
 Wood, S. N. (2013). On p-values for smooth components of an extended
-generalized additive model. *Biometrika*, 100(1), 221-228.
+generalized additive model. *Biometrika*, 100, 221-228.
 [doi:10.1093/biomet/ass048](https://doi.org/10.1093/biomet/ass048)
 
 Marra, G., & Wood, S. N. (2011). Practical variable selection for
