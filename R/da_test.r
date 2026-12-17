@@ -429,7 +429,7 @@ da_test <- function (counts, test, groups = NULL, data = NULL, given = NULL, ...
         stop_input(
           '`', method$id, '` compares one grouping: give `groups` or a ',
           'formula of one variable, not both.' )
-      groups <- da_formula_groups(formula, method$id)
+      groups <- da_formula_groups(formula, method$id, cols = data_cols(data))
     }
     wrapper_design(method$id, 'groups', groups, given, data)
     args <- c(list(quote(counts), groups = groups, data = data), args)
@@ -453,12 +453,16 @@ da_test <- function (counts, test, groups = NULL, data = NULL, given = NULL, ...
 
 
 # The variable of a one-variable formula, such as ~ status, for a group
-# method (of da_test(), or of alpha_test() with its `models`).
-da_formula_groups <- function (formula, id, models = '`da_lm` or `ancombc2`') {
+# method (of da_test(), or of alpha_test() with its `models`); `cols`, the
+# columns of `data`.
+da_formula_groups <- function (formula, id, models = '`da_lm` or `ancombc2`', cols = NULL) {
 
   if (is.character(formula) && length(formula) == 1L && !is.na(formula)) {
-    txt <- if (grepl('~', formula, fixed = TRUE)) formula else paste('~', formula)
-    formula <- tryCatch(stats::as.formula(txt), error = function (e) NULL)
+    txt <- formula
+    f   <- formula_lang(formula, cols)
+    formula <- if (!is.null(f)) tryCatch(stats::as.formula(f), error = function (e) NULL)
+    if (!inherits(formula, 'formula'))
+      stop_input('`formula` must be a formula, such as `~ status`.', backtick_hint(txt, cols), arg = 'formula')
   }
   if (!inherits(formula, 'formula'))
     stop_input('`formula` must be a formula, such as `~ status`.', arg = 'formula')

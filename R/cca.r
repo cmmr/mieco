@@ -232,7 +232,7 @@ cca <- function (
   if (!missing(formula) && !inherits(formula, 'formula') &&
       !(is.null(formula) && !missing(groups))) {
     if (is_formula_string(formula)) {
-      formula <- stats::as.formula(formula, env = parent.frame())
+      formula <- text_formula(formula, data_cols(data), parent.frame(), FORMULA_MSG)
     } else {
       if (!missing(groups))
         stop_input('Give `groups` or `formula`, not both.')

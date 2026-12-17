@@ -119,7 +119,9 @@ model_design <- function (
     # Parse without evaluating: R 3.6's as.formula('trt') evaluates `trt`.
     f <- tryCatch(str2lang(formula), error = function (e) NULL)
     if (!is.call(f) || !identical(f[[1]], as.name('~')))
-      stop_input('`formula` must be a formula, such as `~ treatment + ph`.', arg = 'formula')
+      stop_input(
+        '`formula` must be a formula, such as `~ treatment + ph`.',
+        backtick_hint(formula, names(data)), arg = 'formula' )
     formula <- eval(f)
     environment(formula) <- env
   }
@@ -145,7 +147,7 @@ model_design <- function (
     obj <- get0(v, envir = environment(formula), inherits = TRUE)
     !is.null(obj) && !is.function(obj) && length(obj) == 1 }, logical(1))]
   if (length(missing))
-    stop_input('Not found in `data`: ', name_list(missing))
+    stop_input('Not found in `data`: ', name_list(missing), backtick_hint(formula, names(data), '.'))
 
   used <- intersect(vars, names(data))
   na   <- used[vapply(data[used], anyNA, logical(1))]

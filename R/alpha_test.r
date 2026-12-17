@@ -212,7 +212,7 @@ alpha_test <- function (x, test, groups = NULL, data = NULL, given = NULL, ..., 
         stop_input(
           '`', test$id, '` tests one variable: give `groups` or a formula ',
           'of one variable, not both.' )
-      groups <- da_formula_groups(formula, test$id, models = '`alpha_lm`')
+      groups <- da_formula_groups(formula, test$id, models = '`alpha_lm`', cols = data_cols(data))
     }
     wrapper_design(test$id, 'groups', groups, given, data)
     if (!is.null(groups)) test_group_type(groups, data, test, list_alpha_tests)

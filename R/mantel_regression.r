@@ -308,11 +308,13 @@ mantel_regression <- function (
     if (is.character(formula)) {
       f <- tryCatch(str2lang(formula), error = function (e) NULL)
       if (!is.call(f) || !identical(f[[1]], as.name('~')))
-        stop_input('`formula` must be a formula, such as `~ ph + temp`.', arg = 'formula')
+        stop_input(
+          '`formula` must be a formula, such as `~ ph + temp`.',
+          backtick_hint(formula, data_cols(data)), arg = 'formula' )
       formula <- eval(f)
       environment(formula) <- parent.frame()
     }
-    term_labels <- mrm_term_labels(formula)
+    term_labels <- mrm_term_labels(formula, data_cols(data))
   }
 
   if (is.null(data)) {
@@ -554,9 +556,10 @@ mrm_fit <- function (y, X, term_labels, pm, strata, n, seed, cpus) {
 
 
 #------------------------------------------------------------------------------
-# The term labels of `formula`: no Condition() terms, and no interactions.
+# The term labels of `formula`: no Condition() terms, and no interactions
+# (`cols`, the columns of `data`, for the error).
 #------------------------------------------------------------------------------
-mrm_term_labels <- function (formula) {
+mrm_term_labels <- function (formula, cols = NULL) {
 
   if (!inherits(formula, 'formula'))
     stop_input('`formula` must be a formula, such as `~ ph + temp`.', arg = 'formula')
@@ -570,7 +573,7 @@ mrm_term_labels <- function (formula) {
          'regression is fitted together.', arg = 'formula')
 
   if (any(attr(tt, 'order') > 1))
-    stop_input('`formula` cannot have interactions.', arg = 'formula')
+    stop_input('`formula` cannot have interactions.', backtick_hint(formula, cols), arg = 'formula')
 
   attr(tt, 'term.labels')
 }

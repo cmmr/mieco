@@ -439,10 +439,11 @@ batch_covariates <- function (formula, data, idx, n) {
   if (is.null(formula)) return (matrix(0, n, 0))
 
   if (is.character(formula) && length(formula) == 1L && !is.na(formula)) {
-    txt <- if (grepl('~', formula, fixed = TRUE)) formula else paste('~', formula)
-    f   <- tryCatch(str2lang(txt), error = function (e) NULL)
+    f <- formula_lang(formula, data_cols(data))
     if (!is.call(f) || !identical(f[[1]], as.name('~')))
-      stop_input('`formula` must be a one-sided formula, such as `~ disease + age`.', arg = 'formula')
+      stop_input(
+        '`formula` must be a one-sided formula, such as `~ disease + age`.',
+        backtick_hint(formula, data_cols(data)), arg = 'formula' )
     formula <- eval(f)
     environment(formula) <- globalenv()
   }
@@ -467,7 +468,7 @@ batch_covariates <- function (formula, data, idx, n) {
   vars    <- all.vars(tt)
   missing <- vars[!vars %in% names(data)]
   if (length(missing))
-    stop_input('Not found in `data`: ', name_list(missing))
+    stop_input('Not found in `data`: ', name_list(missing), backtick_hint(formula, names(data), '.'))
 
   # An exception to ?mieco_missing: a correction returns every sample.
   na <- vars[vapply(data[vars], anyNA, logical(1))]

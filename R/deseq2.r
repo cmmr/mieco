@@ -877,12 +877,14 @@ deseq2_lowess <- function (x, y, f = 2 / 3, iter = 3L, delta = 0.01 * diff(range
 # The reduced design for the LRT: its model matrix, which must have fewer
 # columns than the full design and lie in its span.
 deseq2_reduced <- function (reduced, des, samples, n) {
+  hint <- ''
   if (is.character(reduced) && length(reduced) == 1L && !is.na(reduced)) {
-    txt <- if (grepl('~', reduced, fixed = TRUE)) reduced else paste('~', reduced)
-    reduced <- tryCatch(stats::as.formula(txt, env = globalenv()), error = function (e) NULL)
+    hint    <- backtick_hint(reduced, names(des$data))
+    f       <- formula_lang(reduced, names(des$data))
+    reduced <- if (!is.null(f)) tryCatch(stats::as.formula(f, env = globalenv()), error = function (e) NULL)
   }
   if (!inherits(reduced, 'formula'))
-    stop_input('`reduced` must be a formula, such as `~ 1`.', arg = 'reduced')
+    stop_input('`reduced` must be a formula, such as `~ 1`.', hint, arg = 'reduced')
   if (length(reduced) == 3L) reduced <- reduced[-2L]
 
   data <- des$data
@@ -890,7 +892,7 @@ deseq2_reduced <- function (reduced, des, samples, n) {
   tt <- stats::terms(reduced, data = data)
   miss <- setdiff(all.vars(tt), names(data))
   if (length(miss))
-    stop_input('Not found in `data`: ', name_list(miss))
+    stop_input('Not found in `data`: ', name_list(miss), backtick_hint(reduced, names(data), '.'))
   mf <- stats::model.frame(tt, data, na.action = stats::na.pass)
   is_fac <- vapply(mf, is.factor, logical(1))
   ctr <- stats::setNames(rep(list('contr.treatment'), sum(is_fac)), names(mf)[is_fac])

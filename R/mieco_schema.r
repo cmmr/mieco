@@ -1572,7 +1572,7 @@ schema_model <- function (name, spec, value, cols) {
 
   bad  <- function (...) stop_input(msg_arg(name), ' ', ..., arg = name)
   caps <- spec$model
-  bt   <- function (x) ifelse(make.names(x) == x, x, paste0('`', x, '`'))
+  bt   <- name_code
 
   if (is.list(value) && !inherits(value, 'formula')) {
 
@@ -1624,8 +1624,10 @@ schema_model <- function (name, spec, value, cols) {
   f <- if (inherits(value, 'formula')) value
        else if (is.character(value) && length(value) == 1L && !is.na(value))
          tryCatch(
-           stats::as.formula(if (grepl('~', value, fixed = TRUE)) value else paste('~', value), env = baseenv()),
-           error = function (e) bad('is not a formula: ', conditionMessage(e)) )
+           stats::as.formula(
+             if (grepl('~', value, fixed = TRUE)) value
+             else paste('~', if (value %in% names(cols)) bt(value) else value), env = baseenv() ),
+           error = function (e) bad('is not a formula: ', conditionMessage(e), backtick_hint(value, names(cols), '.')) )
        else bad('must be a formula, or its parts.')
 
   txt   <- paste(deparse(f, width.cutoff = 500L), collapse = ' ')
@@ -1639,7 +1641,7 @@ schema_model <- function (name, spec, value, cols) {
   if (!is.null(cols)) {
     vars <- setdiff(all.vars(if (length(f) == 3L) f[-2L] else f), names(cols))
     if (length(vars))
-      bad('names columns that `data` doesn\'t have: ', paste(vars, collapse = ', '), '.')
+      bad('names columns that `data` doesn\'t have: ', paste(vars, collapse = ', '), '.', backtick_hint(txt, names(cols)))
   }
   txt
 }

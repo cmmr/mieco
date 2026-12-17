@@ -461,7 +461,7 @@ alpha_gam_fit <- function (env, xname) {
     uenv <- globalenv()
   }
   else {
-    pf   <- gam_parse_formula(formula)
+    pf   <- gam_parse_formula(formula, names(al))
     rhs  <- pf$rhs
     uenv <- pf$env
   }
@@ -491,7 +491,9 @@ alpha_gam_fit <- function (env, xname) {
   vars <- unique(all.vars(rhs))
   absent <- vars[!vars %in% names(al) & !vapply(vars, exists, logical(1), envir = fenv)]
   if (length(absent))
-    stop_input('Not found in `data`: ', name_list(absent), arg = 'formula')
+    stop_input(
+      'Not found in `data`: ', name_list(absent),
+      backtick_hint(one_sided, gam_own_names(names(al), safe), '.'), arg = 'formula' )
   vars <- vars[vars %in% names(al)]
   if (!length(vars))
     stop_input('`formula` uses no column of `data`.', arg = 'formula')
@@ -716,14 +718,15 @@ gam_smooth_calls <- function (formula) {
 
 # A formula (or string) as list(rhs, env): its right-hand side, with
 # `mgcv::s()` (and te, ti, t2) read as `s()`.
-gam_parse_formula <- function (formula) {
+gam_parse_formula <- function (formula, cols = NULL) {
   env <- globalenv()
   f   <- formula
   if (is.character(f) && length(f) == 1L && !is.na(f)) {
-    txt <- if (grepl('~', f, fixed = TRUE)) f else paste('~', f)
-    f   <- tryCatch(str2lang(txt), error = function (e) NULL)
+    f <- formula_lang(f, cols)
     if (!is.call(f) || !identical(f[[1]], as.name('~')))
-      stop_input('`formula` must be a formula, such as `~ group + s(day)`.', arg = 'formula')
+      stop_input(
+        '`formula` must be a formula, such as `~ group + s(day)`.',
+        backtick_hint(formula, cols), arg = 'formula' )
   }
   else if (inherits(f, 'formula')) {
     if (is.environment(environment(f))) env <- environment(f)

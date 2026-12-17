@@ -108,10 +108,11 @@ da_design <- function (formula, data, groups, labels, n, what, standardize = FAL
   #--------------------------------------------------------
   env <- globalenv()
   if (is.character(formula) && length(formula) == 1L && !is.na(formula)) {
-    txt <- if (grepl('~', formula, fixed = TRUE)) formula else paste('~', formula)
-    f   <- tryCatch(str2lang(txt), error = function (e) NULL)
+    f <- formula_lang(formula, names(data))
     if (!is.call(f) || !identical(f[[1]], as.name('~')))
-      stop_input('`formula` must be a formula, such as `~ status + age`.', arg = 'formula')
+      stop_input(
+        '`formula` must be a formula, such as `~ status + age`.',
+        backtick_hint(formula, names(data)), arg = 'formula' )
     formula <- eval(f)
     environment(formula) <- env
   }
@@ -130,7 +131,7 @@ da_design <- function (formula, data, groups, labels, n, what, standardize = FAL
   vars    <- all.vars(tt)
   missing <- vars[!vars %in% names(data)]
   if (length(missing))
-    stop_input('Not found in `data`: ', name_list(missing))
+    stop_input('Not found in `data`: ', name_list(missing), backtick_hint(formula, names(data), '.'))
 
   na <- vars[vapply(data[vars], anyNA, logical(1))]
   if (length(na))

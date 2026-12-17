@@ -1831,7 +1831,7 @@ alpha_lm_fit <- function (env, xname) {
 
   f    <- formula
   if (is.character(f) && length(f) == 1L && !is.na(f))
-    f <- tryCatch(str2lang(if (grepl('~', f, fixed = TRUE)) f else paste('~', f)), error = function (e) NULL)
+    f <- formula_lang(f, names(al))
   vars <- intersect(unique(c(tryCatch(all.vars(f), error = function (e) character(0)), rnd$random, all.vars(rnd$rhs))), names(al))
   vna  <- vars[vapply(al[vars], anyNA, logical(1))]
   miss <- if (length(vna)) !stats::complete.cases(al[vna]) else logical(n)

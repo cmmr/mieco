@@ -236,7 +236,7 @@ varpart <- function (
   if (!is.null(sets)) {
     if (...length())
       stop_input('Give the sets in `...` or in `sets`, not both.', arg = 'sets')
-    sets  <- varpart_sets(sets)
+    sets  <- varpart_sets(sets, data_cols(data))
     exprs <- unname(sets)
   }
   else {
@@ -777,8 +777,9 @@ varpart_venn <- function (x, nms) {
 
 
 # `sets` as `...` takes them: a named list of one-sided formulas, from
-# column names (backticked where they need it) or formulas.
-varpart_sets <- function (sets) {
+# column names (backticked where they need it) or formulas; `cols`, the
+# columns of `data`, for the error of a formula that isn't one.
+varpart_sets <- function (sets, cols = NULL) {
   bad <- function (...) stop_input('`sets` ', ..., arg = 'sets')
   if (!is.list(sets) || is.data.frame(sets))
     bad('must be a named list of sets of column names, such as list(env = c("ph", "temp"), space = c("x", "y")).')
@@ -788,10 +789,9 @@ varpart_sets <- function (sets) {
   lapply(sets, function (s) {
     if (inherits(s, 'formula')) return (s)
     if (is.character(s) && length(s) == 1L && !is.na(s) && grepl('~', s, fixed = TRUE))
-      return (stats::as.formula(s, env = globalenv()))
+      return (text_formula(s, cols, msg = '`sets` must hold column names of `data` or formulas.', arg = 'sets'))
     if (!is.character(s) || !length(s) || anyNA(s) || !all(nzchar(s)))
       bad('must hold column names of `data` (or one-sided formulas).')
-    bt <- ifelse(make.names(s) == s, s, paste0('`', s, '`'))
-    stats::as.formula(paste('~', paste(bt, collapse = ' + ')), env = globalenv())
+    stats::as.formula(paste('~', paste(name_code(s), collapse = ' + ')), env = globalenv())
   })
 }

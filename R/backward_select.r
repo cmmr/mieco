@@ -266,7 +266,7 @@ backward_select <- function (
     stop_input('`formula` is required: the full model, such as `~ diet + age + (1 | subject)`.', arg = 'formula')
   if (missing(data) || is.null(data))
     stop_input('`data` is required: a data.frame of the variables of `formula`.', arg = 'data')
-  formula <- bsel_formula(formula)
+  formula <- bsel_formula(formula, data_cols(data))
 
 
   #--------------------------------------------------------
@@ -475,14 +475,18 @@ bsel_criterion <- function (v) {
 }
 
 
-# `formula` as a one-sided formula (a string is parsed, as alpha_lm()'s).
-bsel_formula <- function (f) {
+# `formula` as a one-sided formula (a string is parsed, as alpha_lm()'s;
+# `cols`, the columns of `data`, for its error).
+bsel_formula <- function (f, cols = NULL) {
+  txt <- f
   if (is.character(f) && length(f) == 1L && !is.na(f)) {
-    txt <- if (grepl('~', f, fixed = TRUE)) f else paste('~', f)
-    f   <- tryCatch(eval(str2lang(txt), globalenv()), error = function (e) NULL)
+    f <- formula_lang(f, cols)
+    f <- if (!is.null(f)) tryCatch(eval(f, globalenv()), error = function (e) NULL)
   }
   if (!inherits(f, 'formula'))
-    stop_input('`formula` must be a formula, such as `~ diet + age + (1 | subject)`.', arg = 'formula')
+    stop_input(
+      '`formula` must be a formula, such as `~ diet + age + (1 | subject)`.',
+      backtick_hint(txt, cols), arg = 'formula' )
   if (length(f) != 2L)
     stop_input('`formula` must be one-sided (`~ diet + age`): the values are `x`.', arg = 'formula')
   f

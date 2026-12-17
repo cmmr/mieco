@@ -375,7 +375,9 @@ bioenv_vars <- function (data, formula, given_col) {
     if (is.character(formula)) {
       f <- tryCatch(str2lang(formula), error = function (e) NULL)
       if (!is.call(f) || !identical(f[[1]], as.name('~')))
-        stop_input('`formula` must be a formula, such as `~ N + P + pH`.', arg = 'formula')
+        stop_input(
+          '`formula` must be a formula, such as `~ N + P + pH`.',
+          backtick_hint(formula, names(data)), arg = 'formula' )
       formula <- eval(f)
       environment(formula) <- parent.frame(2)
     }
@@ -399,7 +401,7 @@ bioenv_vars <- function (data, formula, given_col) {
       stop_input('`formula` has no variables.', arg = 'formula')
     if (any(attr(tt, 'order') > 1))
       stop_input('`formula` cannot have interactions: ',
-           name_list(labs[attr(tt, 'order') > 1]), arg = 'formula')
+           name_list(labs[attr(tt, 'order') > 1]), backtick_hint(formula, names(data), '.'), arg = 'formula')
 
     vars    <- all.vars(tt)
     missing <- vars[!vars %in% names(data)]
@@ -407,7 +409,7 @@ bioenv_vars <- function (data, formula, given_col) {
       obj <- get0(v, envir = environment(formula), inherits = TRUE)
       !is.null(obj) && !is.function(obj) && length(obj) == 1 }, logical(1))]
     if (length(missing))
-      stop_input('Not found in `data`: ', name_list(missing))
+      stop_input('Not found in `data`: ', name_list(missing), backtick_hint(formula, names(data), '.'))
 
     mf <- tryCatch(
       stats::model.frame(tt, data, na.action = stats::na.pass),
