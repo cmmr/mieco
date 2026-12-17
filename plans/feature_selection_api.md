@@ -402,7 +402,9 @@ Differences, each for the function's purpose:
 
 - 100% of the samples of each group of unequal sizes is a fraction just
   below 1 (`0.9999`) under the fixed rule. Acceptable, or should a special
-  value (such as `prevalence = Inf`, "every sample") be added?
+  value (such as `prevalence = Inf`, "every sample") be added? **Owner,
+  2026-12-17: `prevalence = Inf` means every sample (of each group), in all
+  four functions; the docs and tests use it in place of `0.9999`.**
 - `total`'s fraction is a share of the table's total (pooled, as microViz
   and QIIME 1); a mean relative abundance was the alternative.
 - `groups` in `filter_features()`: left out on the evidence above;

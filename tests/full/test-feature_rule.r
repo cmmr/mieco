@@ -17,7 +17,7 @@ lev    <- c('A', 'B', 'C')
 # counts, with ties (5 and 26 reads). Prevalences: 0; fractions; numbers of
 # samples; every sample of each group (just below 1).
 detections  <- c(0, 0.001, 0.01, 0.1, 1, 5, 26)
-prevalences <- c(0, 0.1, 0.5, 0.9999, 1, 3, 6)
+prevalences <- c(0, 0.1, 0.5, 0.9999, 1, 3, 6, Inf)
 
 # Without the warning that no feature passes.
 ff <- function (...) suppressWarnings(filter_features(...))

@@ -14,7 +14,9 @@
 #    Inclusive (>=), except 0.
 #  * `prevalence`: 0 is no condition; a fraction is a share of the samples
 #    (at least ceiling(p n), p n rounded to remove floating-point error); a
-#    whole number of 1 or more is a number of samples. Inclusive (>=).
+#    whole number of 1 or more is a number of samples; `Inf` is every
+#    sample (of each group, whatever the groups' sizes: the owner's
+#    decision, 2026-12-17). Inclusive (>=).
 #  * `total` (filter_features() only): 0 is no condition; a fraction is a
 #    share of the table's total (the feature's sum over the sum of every
 #    value); 1 or more is the feature's sum in the table's units. Inclusive.
@@ -49,12 +51,12 @@ fr_detection <- function (x, arg = 'detection', grid = FALSE) {
 # may mix fractions and numbers of samples: each asks for its own number.
 fr_prevalence <- function (x, arg = 'prevalence', grid = FALSE) {
   ok <- is.numeric(x) && is.null(dim(x)) && length(x) >= 1L && (grid || length(x) == 1L) &&
-    all(is.finite(x)) && all(x >= 0) && all(x < 1 | x %% 1 == 0)
+    !anyNA(x) && all(x >= 0) && all(x < 1 | x == Inf | x %% 1 == 0)
   if (!ok)
     stop_input(
       '`', arg, '` must be ', if (grid) 'NULL or numbers' else 'a single number',
-      ' of at least 0: a fraction below 1 (a share of the samples), or a ',
-      'whole number of samples (1 or more).', arg = arg )
+      ' of at least 0: a fraction below 1 (a share of the samples), a ',
+      'whole number of samples (1 or more), or Inf (every sample).', arg = arg )
   as.double(x)
 }
 
@@ -102,7 +104,8 @@ fr_cut <- function (d) {
 
 # The number of samples of `n` that prevalence `p` asks for: 0 for 0; for a
 # fraction, at least p * n (rounded to remove floating-point error), and at
-# least 1; a whole number as it is. Vectorized over `p` or `n`.
+# least 1; a whole number as it is; all `n` for Inf. Vectorized over `p` or
+# `n`.
 fr_need <- function (p, n) {
   m   <- max(length(p), length(n))
   p   <- rep_len(as.double(p), m)
@@ -110,6 +113,8 @@ fr_need <- function (p, n) {
   out <- p                                      # 0, or a number of samples
   f   <- fr_frac(p)
   out[f] <- pmax(1, ceiling(p[f] * n[f] - 1e-9 * pmax(1, n[f])))
+  a   <- p == Inf
+  out[a] <- n[a]
   out
 }
 
@@ -132,7 +137,9 @@ fr_text <- function (detection, prevalence, n = NULL, total = 0) {
          else paste('total >=', fr_num(total))
   if (prevalence == 0)
     return (if (is.null(tot)) 'none (prevalence = 0)' else tot)
-  where <- if (prevalence < 1)
+  where <- if (prevalence == Inf)
+             paste0('every sample', if (!is.null(n)) paste0(' (', n, ' of ', n, ')'))
+           else if (prevalence < 1)
              paste0(
                '>= ', fr_num(100 * prevalence), '% of samples',
                if (!is.null(n)) paste0(' (', fr_need(prevalence, n), ' of ', n, ')') )

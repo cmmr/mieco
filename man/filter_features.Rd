@@ -40,8 +40,8 @@ counts, the same as \code{1}.
 * a fraction, above 0 and below 1: a share of the samples, at
 least \code{prevalence * n} of the \code{n} samples;
 * a whole number, 1 or more: a number of samples. Exactly \code{1} is
-one sample, never 100\%: every sample is the number of samples,
-such as \code{nrow(counts)};
+one sample, never 100\%;
+* \code{Inf}: every sample;
 * \code{0}: no condition, so every feature is kept.
 
 \if{html}{\out{<div class="sourceCode">}}\preformatted{   Default: `1`, at least one sample ([core_features()]' is `0.5`).

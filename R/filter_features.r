@@ -46,8 +46,8 @@
 #'        * a fraction, above 0 and below 1: a share of the samples, at
 #'          least `prevalence * n` of the `n` samples;
 #'        * a whole number, 1 or more: a number of samples. Exactly `1` is
-#'          one sample, never 100%: every sample is the number of samples,
-#'          such as `nrow(counts)`;
+#'          one sample, never 100%;
+#'        * `Inf`: every sample;
 #'        * `0`: no condition, so every feature is kept.
 #'
 #'        Default: `1`, at least one sample ([core_features()]' is `0.5`).

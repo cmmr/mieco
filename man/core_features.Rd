@@ -57,8 +57,8 @@ one read); \code{0} is any non-zero value (\verb{> 0}). Default: \code{0}.}
 \item{prevalence}{In how many samples (of its group) a feature must be
 for it to be core, \strong{at least} (\code{>=}): a fraction (above 0 and
 below 1) is a share of the samples; a whole number of 1 or more is
-a number of samples (exactly \code{1} is one sample, so every sample is
-their number, not \code{1}); \code{0} makes every feature core. Default:
+a number of samples (exactly \code{1} is one sample); \code{Inf} is every
+sample (of each group); \code{0} makes every feature core. Default:
 \code{0.5}, at least half of the samples (\code{\link[=filter_features]{filter_features()}}'s default
 is \code{1}: a filter keeps anything observed, a core needs a
 majority).}
@@ -84,7 +84,7 @@ table (below 1), as microbiome's \code{plot_core()} draws them; with a
 (\code{core_sizes}), each read as \code{prevalence} is: fractions, numbers of
 samples, or both. Default: \code{NULL}, q2-feature-table's fractions
 from 0.5 to 0.95 (\code{seq(0.5, 1, length.out = 11)} without 1, which
-is one sample here; add the number of samples for every sample).
+is one sample here; add \code{Inf} for every sample).
 \code{prevalence} is added if missing.}
 
 \item{margin}{The margin containing samples. \code{1} if samples are rows,
@@ -186,11 +186,10 @@ With the defaults, a feature is core when it is non-zero in at least half
 of the samples (5 of 10 is enough). \eqn{p \, n}{p n} is rounded to
 remove floating-point error, so \eqn{p = 0.85} of 60 samples needs 51.
 Exactly \code{1} is a count (one read, one sample): the core of every sample
-is \code{prevalence = n} for \eqn{n} samples. With \code{groups}, a fraction is a
+is \code{prevalence = Inf}. With \code{groups}, a fraction is a
 share of each group's samples and a number is a number of samples in
-each group: "every sample of each group", for groups of unequal sizes, is
-a fraction just below 1, such as \code{0.9999} (every sample of any group of
-fewer than 10,000).
+each group: "every sample of each group", whatever the groups' sizes, is
+\code{prevalence = Inf}.
 Samples whose values are all 0 are left out, so \eqn{n} counts only the
 others (unlike \code{\link[=filter_features]{filter_features()}}, which keeps every sample). \code{norm}
 changes only the units of the abundances reported, not \code{detection}.

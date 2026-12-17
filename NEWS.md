@@ -2406,7 +2406,7 @@
   5 with `norm = 'none'`); a `detection` below 1 is a share whatever
   `norm`, which now sets only the units of `mean_abundance`.
   `prevalence = 1` is one sample (was every sample: for every sample of
-  each group, give a fraction just below 1, such as `0.9999`);
+  each group, give `prevalence = Inf`);
   `prevalence = 0` puts every feature in every group (was one sample); a
   whole number is a number of samples of each group (was an error). No
   feature in any group is a warning (was a message), and the printed rule

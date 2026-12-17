@@ -48,7 +48,8 @@
 #' @param prevalence  In how many of a group's samples a feature must be for
 #'        it to be in the group, **at least** (`>=`): a fraction (above 0
 #'        and below 1) is a share of the group's samples; a whole number of
-#'        1 or more is a number of samples (exactly `1` is one sample); `0`
+#'        1 or more is a number of samples (exactly `1` is one sample); `Inf`
+#'        is every sample of each group; `0`
 #'        puts every feature in every group. Default: `1`, any one of the
 #'        group's samples (see **Details**).
 #'
@@ -125,9 +126,8 @@
 #' \eqn{\lceil p \, n \rceil}{ceiling(p n)} of them for a fraction
 #' \eqn{p} (at least 1, with \eqn{p \, n}{p n} rounded to remove
 #' floating-point error), or in at least `prevalence` of them for a number.
-#' Exactly `1` is one sample: every sample of each group, for groups of
-#' unequal sizes, is a fraction just below 1, such as `0.9999` (every sample
-#' of any group of fewer than 10,000). Samples whose values are all 0 are
+#' Exactly `1` is one sample: every sample of each group, whatever the
+#' groups' sizes, is `prevalence = Inf`. Samples whose values are all 0 are
 #' left out, so \eqn{n} counts only the others (as in [core_features()];
 #' [filter_features()] keeps every sample).
 #'
@@ -201,7 +201,7 @@
 #'
 #'     # At least 100 reads in each sample of the group (groups of 2, 1, 1).
 #'     shared_features(ex_counts, c('oral', 'oral', 'skin', 'gut'),
-#'                     detection = 100, prevalence = 0.9999)
+#'                     detection = 100, prevalence = Inf)
 #'
 #'     # The features in at least one group: a filter within groups.
 #'     res <- shared_features(ex_counts, c('oral', 'oral', 'skin', 'gut'), prevalence = 0.5)

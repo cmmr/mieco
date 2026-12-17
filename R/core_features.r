@@ -131,8 +131,8 @@
 #' @param prevalence  In how many samples (of its group) a feature must be
 #'        for it to be core, **at least** (`>=`): a fraction (above 0 and
 #'        below 1) is a share of the samples; a whole number of 1 or more is
-#'        a number of samples (exactly `1` is one sample, so every sample is
-#'        their number, not `1`); `0` makes every feature core. Default:
+#'        a number of samples (exactly `1` is one sample); `Inf` is every
+#'        sample (of each group); `0` makes every feature core. Default:
 #'        `0.5`, at least half of the samples ([filter_features()]'s default
 #'        is `1`: a filter keeps anything observed, a core needs a
 #'        majority).
@@ -158,7 +158,7 @@
 #'        (`core_sizes`), each read as `prevalence` is: fractions, numbers of
 #'        samples, or both. Default: `NULL`, q2-feature-table's fractions
 #'        from 0.5 to 0.95 (`seq(0.5, 1, length.out = 11)` without 1, which
-#'        is one sample here; add the number of samples for every sample).
+#'        is one sample here; add `Inf` for every sample).
 #'        `prevalence` is added if missing.
 #'
 #' @return `core_features()`: a data frame, a mieco result (see [mieco]) of
@@ -238,11 +238,10 @@
 #' of the samples (5 of 10 is enough). \eqn{p \, n}{p n} is rounded to
 #' remove floating-point error, so \eqn{p = 0.85} of 60 samples needs 51.
 #' Exactly `1` is a count (one read, one sample): the core of every sample
-#' is `prevalence = n` for \eqn{n} samples. With `groups`, a fraction is a
+#' is `prevalence = Inf`. With `groups`, a fraction is a
 #' share of each group's samples and a number is a number of samples in
-#' each group: "every sample of each group", for groups of unequal sizes, is
-#' a fraction just below 1, such as `0.9999` (every sample of any group of
-#' fewer than 10,000).
+#' each group: "every sample of each group", whatever the groups' sizes, is
+#' `prevalence = Inf`.
 #' Samples whose values are all 0 are left out, so \eqn{n} counts only the
 #' others (unlike [filter_features()], which keeps every sample). `norm`
 #' changes only the units of the abundances reported, not `detection`.

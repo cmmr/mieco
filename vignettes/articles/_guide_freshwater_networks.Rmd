@@ -318,9 +318,8 @@ In the paper's order. `site` is lake x layer.
     - mieco: sum the counts of each lake within the layer
       (`rowsum(counts[e, ], meta$lake[e])`), then
       `shared_features(lake_sums, groups = regime_of_lake, prevalence =
-      0.9999)` (present in all of a regime's lakes: the regimes have
-      different numbers of lakes, and `prevalence = 1` is one lake, so
-      every lake is a fraction just below 1) and `plot_venn()`.
+      Inf)` (present in all of a regime's lakes: `prevalence = 1` is one
+      lake, and `Inf` is every lake of each regime) and `plot_venn()`.
     - Agreement: exact (the research reproduced these counts with this
       rule).
 
