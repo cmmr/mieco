@@ -957,7 +957,7 @@ deseq2_contrast <- function (contrast, des) {
 
   vec <- stats::setNames(rep(0, ncol(X)), colnames(X))
   for (k in 1:2) {
-    nm <- paste0(v, contrast[[k]])
+    nm <- paste0(name_code(v), contrast[[k]])
     if (nm %in% names(vec)) vec[[nm]] <- if (k == 1L) 1 else -1
     else if (contrast[[k]] != lev[[v]][[1]])  # nocov start: a level of an interaction only
       stop_input('`contrast`: no design column for level `', contrast[[k]], '` of `', v, '`.', arg = 'contrast')  # nocov end
@@ -1022,7 +1022,7 @@ deseq2_relevel <- function (des, ct) {
   is_fac <- vapply(mf, is.factor, logical(1))
   ctr <- stats::setNames(rep(list('contr.treatment'), sum(is_fac)), names(mf)[is_fac])
   Xs <- stats::model.matrix(tt, mf, contrasts.arg = if (length(ctr)) ctr)
-  j  <- match(paste0(ct$var, ct$levels[[1]]), colnames(Xs))
+  j  <- match(paste0(name_code(ct$var), ct$levels[[1]]), colnames(Xs))
   attributes(Xs) <- list(dim = dim(Xs))
   storage.mode(Xs) <- 'double'
   list(X = Xs, j = j)

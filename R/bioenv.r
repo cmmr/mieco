@@ -415,7 +415,10 @@ bioenv_vars <- function (data, formula, given_col) {
       stats::model.frame(tt, data, na.action = stats::na.pass),
       error = function (e) stop_input('Invalid `formula`: ', conditionMessage(e), arg = 'formula') )
 
-    bad <- labs[!vapply(mf[labs], function (v) is.numeric(v) && is.null(dim(v)), logical(1))]
+    # The model frame names a variable as it is ("Body Site"), its term
+    # label in backticks ("`Body Site`").
+    labs <- label_name(labs)
+    bad  <- labs[!vapply(mf[labs], function (v) is.numeric(v) && is.null(dim(v)), logical(1))]
     if (length(bad))
       stop_input('Not numeric: ', name_list(bad), '. BIOENV standardizes ',
            'numeric variables; leave factors out of `formula`.')

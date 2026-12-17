@@ -282,10 +282,15 @@ da_plot_ftests <- function (x, covariate, type, labels, args) {
     what <- 'the whole model'
   }
   else {
+    # The terms are labels: a column whose name is not syntactic is in
+    # backticks there ("`Body Site`"), and may be named as it is.
     if (is.null(covariate)) {
       g <- attr(x, 'term', exact = TRUE)
-      covariate <- if (is.character(g) && length(g) == 1L && g %in% terms) g else terms[[1]]
+      covariate <- if (is.character(g) && length(g) == 1L && name_code(g) %in% terms) name_code(g) else terms[[1]]
     }
+    else if (is.character(covariate) && length(covariate) == 1L && !covariate %in% terms &&
+             name_code(covariate) %in% terms)
+      covariate <- name_code(covariate)
     if (!is.character(covariate) || length(covariate) != 1L || !covariate %in% terms)
       stop_input(
         'For F-tests, `covariate` must name a term: one of ', name_list(terms), '.',

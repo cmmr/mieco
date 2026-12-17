@@ -409,7 +409,7 @@ edger_tests <- function (des, dX, contrast) {
   # The term of interest (`groups`, else the first term): its columns
   # tested together when it has more than one.
   asg   <- attr(X, 'assign')
-  terms <- attr(stats::terms(des$formula), 'term.labels')
+  terms <- label_name(attr(stats::terms(des$formula), 'term.labels'))
   term  <- if (!is.null(des$groups) && des$groups %in% terms) match(des$groups, terms) else
            min(asg[tst])
   fcols <- which(asg[tst] == term)

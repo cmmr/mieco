@@ -80,7 +80,7 @@ plot_mieco_envfit <- function (
   cen <- as.matrix(df[!is_vec, cols, drop = FALSE])
   lev <- df$level[!is_vec]
   attributes(cen) <- list(dim = dim(cen), dimnames = list(
-    if (anyDuplicated(x$level[!is.na(x$level)])) rownames(df)[!is_vec] else lev, cols ))
+    if (anyDuplicated(x$level[!is.na(x$level)])) term_label(rownames(df)[!is_vec]) else lev, cols ))
 
   if (!add) {
     # Arrows to 80% of the furthest centroid, or their own lengths.

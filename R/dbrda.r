@@ -528,7 +528,7 @@ dbrda_centroids <- function (u, mf, kc, m, scale, cols, weights = NULL) {
       cnt <- as.vector(rowsum(weights ^ 2, f, reorder = TRUE))
       cn  <- rowsum(u * weights, f, reorder = TRUE) / cnt
     }
-    rownames(cn) <- paste0(nm, levels(f))
+    rownames(cn) <- paste0(name_code(nm), levels(f))
     out <- rbind(out, cn)
   }
 

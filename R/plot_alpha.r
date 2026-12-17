@@ -253,13 +253,13 @@ alpha_plot_sub <- function (x, id, mname) {
       sprintf('F = %s', alpha_fmt(r$f[[1]]))
     }
     g <- attr(x, 'term', exact = TRUE)
-    if (!is.null(row$term) && !is.null(g) && g %in% row$term) {
-      r <- row[row$term == g, , drop = FALSE]
+    if (!is.null(row$term) && !is.null(g) && name_code(g) %in% row$term) {
+      r <- row[row$term == name_code(g), , drop = FALSE]
       return (sprintf('%s: %s, %s', g, stat(r), alpha_fmt_p(r$p_value[[1]])))
     }
     if (identical(attr(x, 'by', exact = TRUE), 'joint')) {
       r <- row[row$term != '<none>', , drop = FALSE]
-      return (sprintf('%s: %s, %s', r$term[[1]], stat(r), alpha_fmt_p(r$p_value[[1]])))
+      return (sprintf('%s: %s, %s', term_label(r$term[[1]]), stat(r), alpha_fmt_p(r$p_value[[1]])))
     }
     if (identical(attr(x, 'by', exact = TRUE), 'overall'))
       return (sprintf('%s, %s', stat(row), alpha_fmt_p(row$p_value[[1]])))

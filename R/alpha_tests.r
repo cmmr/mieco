@@ -1851,7 +1851,7 @@ alpha_lm_fit <- function (env, xname) {
   # What plots show: the term of interest, or else the first term if it is
   # a variable.
   tl <- attr(des$X, 'term.labels')
-  pv <- if (!is.null(des$groups)) des$groups else if (length(tl) && tl[[1]] %in% names(des$data)) tl[[1]]
+  pv <- if (!is.null(des$groups)) des$groups else if (length(tl) && label_name(tl[[1]]) %in% names(des$data)) label_name(tl[[1]])
 
   nm <- function (v) stats::setNames(v, metrics)
   alpha_result(

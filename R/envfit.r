@@ -454,7 +454,7 @@ envfit_fit <- function (vars, fit) {
       else nv + fbeg[[idx[[i]]]] + seq_len(nl[[idx[[i]]]]) }))
 
     out <- rbind(if (nv) vec$rows, frows)[rows, , drop = FALSE]
-    rn  <- c(if (nv) vec$names, paste0(frows$variable, frows$level))[rows]
+    rn  <- c(if (nv) vec$names, paste0(name_code(frows$variable), frows$level))[rows]
 
     cols    <- ifelse(type == 'vector', idx, nv + idx)
     r2_perm <- cbind(vec$perm, fac$perm)[, cols, drop = FALSE]

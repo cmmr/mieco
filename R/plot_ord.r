@@ -722,8 +722,12 @@ ord_centroid_labels <- function (nms, g, look, vars = NULL) {
 ord_formula_vars <- function (x) {
   for (h in rev(attr(x, '.mieco', exact = TRUE)$history)) {
     f <- h$args$formula
-    if (is.character(f) && length(f) == 1L)
-      return (tryCatch(all.vars(str2lang(f)), error = function (e) NULL))
+    # Text without "~" that doesn't parse is a column's name, as `groups`
+    # ("Body Site").
+    if (is.character(f) && length(f) == 1L) {
+      v <- tryCatch(all.vars(str2lang(f)), error = function (e) NULL)
+      return (if (is.null(v) && !grepl('~', f, fixed = TRUE)) f else v)
+    }
   }
   NULL
 }
@@ -936,7 +940,8 @@ ord_plot_biplot <- function (bp, axes, cen) {
     return (NULL)
   a <- bp[, axes, drop = FALSE]
   if (!is.null(cen))
-    a <- a[!gsub('`', '', rownames(a), fixed = TRUE) %in% rownames(cen), , drop = FALSE]
+    a <- a[!(rownames(a) %in% rownames(cen) |
+             gsub('`', '', rownames(a), fixed = TRUE) %in% rownames(cen)), , drop = FALSE]
   rownames(a) <- term_label(rownames(a))
   a
 }

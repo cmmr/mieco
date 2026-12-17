@@ -382,7 +382,7 @@ limma_fit <- function (env, voom, details = FALSE) {
     # The F-test's columns: those of the term of interest (`groups`,
     # else the first term), without aliased ones.
     asg   <- attr(X, 'assign')
-    terms <- attr(stats::terms(des$formula), 'term.labels')
+    terms <- label_name(attr(stats::terms(des$formula), 'term.labels'))
     term  <- if (!is.null(des$groups) && des$groups %in% terms) match(des$groups, terms) else
              min(asg[tst])
     fcols <- which(asg[tst] == term & tst %in% est)

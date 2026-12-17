@@ -444,7 +444,7 @@ posthoc_setup <- function (env, boot = FALSE) {
       'categorical variable of its formula.', arg = 'groups' )
   if (!is.character(groups) || length(groups) != 1L || is.na(groups))
     stop_input('`groups` must be the name of a variable in the fit\'s formula.', arg = 'groups')
-  term <- match(groups, terms)
+  term <- match(groups, label_name(terms))
   if (is.na(term))
     stop_input('`groups` must be a term in the fit\'s formula: ', name_list(groups), ' is not.', arg = 'groups')
   if (!groups %in% names(xlev))
