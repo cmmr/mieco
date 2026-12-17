@@ -35,8 +35,8 @@
 #     a prevalence p of n samples, floor(p * n) + 1 samples. Pairs at
 #     detections that equal a value in the table check the ties.
 #   * q2-feature-table 2026.10.1 (BSD-3): _get_core_features() at
-#     np.linspace(0.5, 1, 11), on all the samples and on group A's; see the
-#     Python script.
+#     np.linspace(0.5, 1, 11), on all the samples and on group A's, of the
+#     counts and of their relative frequencies; see the Python script.
 #
 # Inputs (simulated, written to data-raw/expected/core_features/):
 #
@@ -76,6 +76,11 @@
 #                               q2's order (median, descending);
 #                  summary      a features x 7 matrix (2, 9, 25, 50, 75, 91,
 #                               98%) of every feature core at fraction 0.5.
+#                  summary_rel  the same of the table of relative
+#                               frequencies (q2's relative_frequency()),
+#                               rows in q2's order for that table (by its
+#                               median): the units of core_features()'
+#                               summaries.
 #   versions     The reference packages' versions.
 
 dir <- file.path('data-raw', 'expected', 'core_features')
@@ -219,10 +224,14 @@ read_q2 <- function (case) {
   names(val) <- key
   fr    <- unhex(val$fractions)
   core  <- lapply(seq_along(fr), function (i) val[[sprintf('core_%d', i)]])
-  sk    <- grep('^summary_', key, value = TRUE)
-  summ  <- t(vapply(sk, function (k) unhex(val[[k]]), numeric(7)))
-  dimnames(summ) <- list(sub('^summary_', '', sk), c('2%', '9%', '25%', '50%', '75%', '91%', '98%'))
-  list(fractions = fr, min_count = unhex(val$min_count), core = core, summary = summ)
+  summ  <- function (prefix) {
+    sk <- grep(paste0('^', prefix), key, value = TRUE)
+    m  <- t(vapply(sk, function (k) unhex(val[[k]]), numeric(7)))
+    dimnames(m) <- list(sub(paste0('^', prefix), '', sk), c('2%', '9%', '25%', '50%', '75%', '91%', '98%'))
+    m
+  }
+  list(fractions = fr, min_count = unhex(val$min_count), core = core,
+       summary = summ('summary_'), summary_rel = summ('relsummary_'))
 }
 q2 <- list(all = read_q2('all'), A = read_q2('A'))
 

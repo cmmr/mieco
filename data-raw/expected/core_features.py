@@ -30,7 +30,14 @@ float.hex()):
 Each q2-*.txt holds: fractions (q2's 11 fractions); min_count (fraction * n,
 as q2 computes it); core_<i> (the core features at the i-th fraction, in
 q2's order); summary_<feature> (the seven numbers of each feature core at
-the first fraction; they don't depend on the fraction).
+the first fraction; they don't depend on the fraction); relsummary_<feature>
+(the same of the table of relative frequencies, each sample divided by its
+total as q2-feature-table's relative_frequency() makes it with biom's
+Table.norm(axis="sample"), in q2's order for that table: the units of
+mieco's summaries, which are always relative abundances since 2026-12-17).
+q2's core-features action takes only FeatureTable[Frequency], so the
+relative summaries are its function's, not a command's output; the core
+sets of the two tables are the same (asserted).
 
 Run from the repository root (see data-raw/expected/core_features.r):
 
@@ -113,6 +120,18 @@ def run(case, keep):
     assert list(summary.columns) == ["2%", "9%", "25%", "50%", "75%", "91%", "98%"]
     for fid, vals in summary.iterrows():
         out.append(line("summary_" + str(fid), [hexf(v) for v in vals]))
+    # The same on relative frequencies (q2's relative_frequency()).
+    rel = table.norm(axis="sample", inplace=False)
+    rel_summary = None
+    for fraction in fractions:
+        core = vis._get_core_features(rel, fraction)
+        assert set(core.index) == set(vis._get_core_features(table, fraction).index)
+        if rel_summary is None:
+            rel_summary = core
+        else:
+            assert core.equals(rel_summary.loc[core.index])
+    for fid, vals in rel_summary.iterrows():
+        out.append(line("relsummary_" + str(fid), [hexf(v) for v in vals]))
     with open(os.path.join(DIR, "q2-%s.txt" % case), "w") as fh:
         fh.writelines(out)
 
