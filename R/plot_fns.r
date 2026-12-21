@@ -29,7 +29,7 @@
 #' | `plot_bar()` | Bars: a value per feature, sample, group or type | [lefse()], [indicator_species()], [sourcetracker()], [assembly_processes()], [mrpp()], [permdisp()], [mirkat()], [dbmem()], [random_forest()] importances, [diablo()] weights, community types ([types_plots]) |
 #' | `plot_dotchart()` | A dot per feature, sample or term, in order | [ancom()], [fastancom()], [ancombc_global()], [ancombc_trend()], [simper()], [mpd_ses()], [mntd_ses()], [assoc_network_vulnerability()], [assoc_pairs()], [mantel_regression()] |
 #' | `plot_box()` | Boxes of the values in each group | alpha diversity tests ([alpha_test_plots], [alpha_gam_plots]); [species_accumulation()], [first_differences()], [first_distances()], [dysbiosis_score()], community types ([types_plots]) |
-#' | `plot_curve()` | Lines against depth, size, a setting or a step | [alpha_gam()] (fitted curves with bands, [alpha_gam_plots]), [rarefaction_curve()], [hill_extrapolation()], [species_accumulation()], [species_pool_accumulation()], [permanova_power()], [alpha_power()], [composition_power()], [core_features()], [assoc_network_robustness()], [bioenv()], [forward_select()], [da_sensitivity()], [spiec_easi_mb()], [spiec_easi_glasso()], [random_forest()], [splsda_tune()], [diablo_tune()], [titan()] (sums of z along the gradient), community types ([types_plots]) |
+#' | `plot_curve()` | Lines against depth, size, a setting or a step | [alpha_gam()] (fitted curves with bands, [alpha_gam_plots]), [rarefaction_curve()], [hill_extrapolation()], [species_accumulation()], [species_pool_accumulation()], [permanova_power()], [alpha_power()], [composition_power()], [core_features()], [assoc_network_robustness()], [bioenv()], [forward_select()], [da_sensitivity()], [spiec_easi_mb()], [spiec_easi_glasso()], [random_forest()], [splsda_tune()], [diablo_tune()], [titan()] (sums of z along the gradient), community types ([types_plots]), [core_occupancy()] (Bray-Curtis explained by the ranked features) |
 #' | `plot_histogram()` | The distribution of a score | [decontam()], [decontam_not()] |
 #' | `plot_null()` | The permutation distribution of a statistic, with the observed value | permutation tests ([test_plots]) |
 #' | `plot_volcano()` | Each feature's significance against its effect | differential abundance results ([da_plots]) |
@@ -48,7 +48,7 @@
 #' | `plot_neutral()` | Occurrence frequency against abundance, with the neutral fit | [neutral_model()] |
 #' | `plot_binomial()` | The same, with the binomial fit | [neutral_model()] |
 #' | `plot_breadth()` | Niche breadth against mean abundance | [niche_breadth()], [niche_breadth_test()] |
-#' | `plot_occurrence()` | Occurrence against mean abundance, by class | [niche_breadth_test()], [abundance_classes()] |
+#' | `plot_occurrence()` | Occurrence against mean abundance, by class | [niche_breadth_test()], [abundance_classes()], [core_occupancy()] (the core, against a neutral model's fit) |
 #' | `plot_signature()` | The selected features' coefficients, and the signature score | [coda_lasso()], [coda_lasso_pairwise()], [elastic_net()] |
 #' | `plot_path()` | The coefficients along the penalty path | [coda_lasso()], [coda_lasso_pairwise()], [elastic_net()] |
 #' | `plot_cv()` | The cross-validated error along the penalty path | [coda_lasso()], [coda_lasso_pairwise()], [elastic_net()] |

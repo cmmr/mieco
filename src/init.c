@@ -51,6 +51,7 @@ extern SEXP C_nodf_test(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SE
 extern SEXP C_nodf_null_tables(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_rng_hypergeom(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_feature_prevalence(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_occupancy_bc(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_batch_combat(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_rq_simplex(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_combat_seq_glm(SEXP, SEXP, SEXP, SEXP);
@@ -290,6 +291,7 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_nodf_null_tables", (DL_FUNC) &C_nodf_null_tables, 9},
   {"C_rng_hypergeom", (DL_FUNC) &C_rng_hypergeom, 5},
   {"C_feature_prevalence", (DL_FUNC) &C_feature_prevalence, 8},
+  {"C_occupancy_bc", (DL_FUNC) &C_occupancy_bc, 5},
   {"C_batch_combat",  (DL_FUNC) &C_batch_combat,  13},
   {"C_batch_combat_seq", (DL_FUNC) &C_batch_combat_seq, 14},
   {"C_rq_simplex", (DL_FUNC) &C_rq_simplex, 5},

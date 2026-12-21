@@ -279,6 +279,11 @@
   acl <- abundance_classes(counts, 'grp', meta, cpus = cpus)
   expect_true(is_mieco(acl, 'abundance_classes') && nrow(acl) == 24L && is.factor(acl$class))
 
+  # The abundance-occupancy core.
+  cocc <- suppressWarnings(core_occupancy(counts, 'grp', meta, cpus = cpus))
+  expect_true(is_mieco(cocc, 'core_occupancy') && nrow(cocc) == 24L && is.logical(cocc$core) && any(cocc$core))
+  expect_true(is.data.frame(attr(cocc, 'curve')) && all(is.finite(attr(cocc, 'curve')$mean_bc)))
+
   # Shared features of groups.
   sf <- shared_features(mieco::ex_counts, c('oral', 'oral', 'skin', 'gut'), cpus = cpus)
   expect_true(is_mieco(sf, 'shared_features') && nrow(sf) == 3L && sum(sf$n_features) == 6L)
@@ -890,6 +895,7 @@
   expect_true(drawn(nbr))    # niche_breadth()
   expect_true(drawn(nbt))    # niche_breadth_test()
   expect_true(drawn(acl))    # abundance_classes()
+  expect_true(drawn(cocc))   # core_occupancy()
   expect_true(drawn(nod))    # nodf()
   expect_true(drawn(ndt))    # nodf_test()
   expect_true(drawn(cf))     # core_features()
@@ -973,6 +979,7 @@
   expect_true(drawn_by('scatter', o))
   expect_true(drawn_by('scatter', bpt))     # beta_partition()
   expect_true(drawn_by('scatter', acl))     # abundance_classes()
+  expect_true(drawn_by('curve', cocc))      # core_occupancy()
   expect_true(drawn_by('heatmap', dm))
   expect_true(drawn_by('bar', tests$mrpp))
   expect_true(drawn_by('dotchart', sp))     # simper()

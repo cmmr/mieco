@@ -261,6 +261,10 @@ Authors@R: c(
       role    = c("ctb", "cph"),
       comment = "GeographicLib's geodesic routines (geo_dist(method = 'geodesic'))"),
     person(
+      "ShadeLab",
+      role    = c("ctb", "cph"),
+      comment = "the abundance-occupancy core prioritization of core_occupancy(), ported from 'Core_prioritizing_script.R'"),
+    person(
       "Alkek Center for Metagenomics and Microbiome Research", 
       role = c("cph", "fnd") ))
 Description: A toolkit for microbial ecology, from a count table to figures

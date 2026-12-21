@@ -2150,6 +2150,23 @@
   six classes' regions (`plot_scatter()`). One threaded pass over a sparse
   table, by `core_features()`' kernel.
 
+* New `core_occupancy()`: Shade & Stopnisek's (2019) abundance-occupancy
+  core, ported from ShadeLab's `Core_prioritizing_script.R` (MIT). Features
+  are ranked by occupancy, or with `groups` (time points, sites,
+  genotypes) by the index of occupancy within the groups and of the groups
+  occupied fully; the top `max_rank` (500) are added one at a time to the
+  mean Bray-Curtis dissimilarity between samples, and the core is the top
+  k at the last increase of at least `increase` (2%) or at the curve's
+  elbow (`rule`). Rankings, indices, cut-offs and the curve match the
+  script on its switchgrass, mimulus and bean examples (the curve to
+  5e-16). The curve is a running sum of each feature's pairwise
+  differences, so it takes O(nnz log n) time rather than the script's
+  O(n^2 k^2); at unequal depths it is computed on relative abundances,
+  with a warning. A data frame of kind `core_occupancy` with part `curve`;
+  `plot()` draws the abundance-occupancy plot (`plot_occurrence()`, with a
+  `neutral_model()` fit and its partition of the core given `neutral`) or
+  the curve with both cut-offs (`plot_curve()`). The same for any `cpus`.
+
 * New `mpd()`, `mntd()`, `weighted_mpd()` and `weighted_mntd()`: the mean
   pairwise and mean nearest taxon distances among each sample's taxa (Webb
   2000; Webb et al. 2002), unweighted or weighted by abundance, along a

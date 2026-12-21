@@ -139,6 +139,7 @@ SCHEMA_PROBES <- list(
   conqur_tune = quote(conqur_tune(counts, 'grp', data = meta, prevalence = c(0, 1), quantile_type = 'standard', taus = c(0.25, 0.5, 0.75), cpus = cpus)),
   core_abundance = quote(core_abundance(counts, cpus = cpus)),
   core_features = quote(core_features(counts, cpus = cpus)),
+  core_occupancy = quote(core_occupancy(counts, cpus = cpus)),
   count_ord = quote(count_ord(counts, 'pca', cpus = cpus)),
   count_rollup = quote(count_rollup(counts, rep(c('a', 'b', 'c'), 4), cpus = cpus)),
   filter_features = quote(filter_features(counts, detection = 0.1, prevalence = 3, cpus = cpus)),

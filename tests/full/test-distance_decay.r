@@ -133,6 +133,9 @@ res <- distance_decay(dm, xy, g3, permutations = 0, n_draws = 50, p_adjust = 'bo
 cmp <- attr(res, 'comparisons')
 expect_identical(nrow(cmp), 3L)
 expect_equal(cmp$p_adjusted, pmin(1, 3 * cmp$p_value), tolerance = 1e-14)
+# Groups given as values (too long for the history's arguments) still
+# count as groups in the methods paragraph.
+expect_true(grepl('Z_dep', methods_text(res)[['text']], fixed = TRUE))
 expect_true(all(is.na(res$p_value)))
 
 # No comparison: compare = FALSE, or one group.
