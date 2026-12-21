@@ -150,12 +150,21 @@ expect_identical(attr(r3, 'x_dropped'), c('Const', 'Rare'))
 expect_true(any(grepl('Left out \\(max_freq\\): 2 of x features', utils::capture.output(print(r3)))))
 r3 <- halla(tc, ty, norm = 'none', cpus = 1L)
 expect_identical(attr(r3, 'x_dropped'), 'Const')
+r3 <- halla(tc, cbind(ty, C1 = 1, C2 = 2), norm = 'none', cpus = 1L)
+expect_identical(attr(r3, 'y_dropped'), c('C1', 'C2'))
+expect_true(any(grepl('Left out \\(max_freq\\): 1 of x and 2 of y features', utils::capture.output(print(r3)))))
 
 # One feature in a table: no tree, still blocks.
 r4 <- halla(tx, ty[, 1, drop = FALSE], cpus = 1L)
 expect_null(attr(r4, 'y_tree'))
 expect_true(nrow(r4) >= 1L)
 expect_true(all(lengths(r4$y_features) == 1L))
+grDevices::pdf(NULL)
+expect_silent(plot(r4))
+grDevices::dev.off()
+r4 <- halla(tx, ty[, 1, drop = FALSE], norm = 'none', cpus = 1L)
+expect_identical(nrow(r4), 1L)
+expect_true(any(grepl(': 1 block of 11 x 1 features', utils::capture.output(print(r4)))))
 r4 <- halla(tx[, 1, drop = FALSE], ty, norm = 'none', cpus = 1L)
 expect_null(attr(r4, 'x_tree'))
 grDevices::pdf(NULL)
@@ -215,8 +224,16 @@ expect_identical(plot_heatmap(res, n_blocks = 1, mask = TRUE, dots = FALSE, key 
 # Lower blocks partly shown get a dotted outline (rank 1 shows T01-T04).
 expect_silent(plot(r2, n_blocks = 1))
 expect_silent(plot(r7))
+# Blocks ranked below n_blocks: in grey where all their features are
+# shown, dotted where only some are, left out where none are.
+r8 <- res[c(1, 1, 1, 2), ]
+r8$block <- 1:4
+r8$x_features[[2]] <- res$x_features[[1]][1:2]
+r8$x_features[[3]] <- c(res$x_features[[1]][[1]], res$x_features[[2]][[1]])
+expect_silent(plot(r8, n_blocks = 1))
 np <- par(no.readonly = TRUE)
-expect_identical(np[names(np) != 'usr'], op[names(op) != 'usr'])
+keep <- setdiff(names(op), c('usr', 'xaxp', 'yaxp'))   # set by each new plot
+expect_identical(np[keep], op[keep])
 expect_error(plot(res, n_blocks = 0), '`n_blocks` must be a number of at least 1')
 expect_error(plot(res, mask = NA), '`mask` must be TRUE or FALSE')
 expect_error(plot(res, dots = 'yes'), '`dots` must be TRUE or FALSE')
@@ -286,6 +303,9 @@ b  <- blocks_c(cb, Zx, Zy, 0, 0)
 expect_identical(length(b), sum(cb))
 expect_true(all(vapply(b, function (k) length(k[[1]]) == 1 && length(k[[2]]) == 1, TRUE)))
 expect_identical(blocks_c(matrix(FALSE, 4, 5), Zx, Zy, 0.2, 0.02), list())
+# More blocks than the first allocation (64).
+cb <- outer(1:12, 1:12, function (i, j) (i + j) %% 2 == 0)
+expect_identical(length(blocks_c(cb, link(12), link(12), 0, 0)), 72L)
 # The size rule of gini_tolerance: above 25 pairs the larger side splits.
 set.seed(4)
 R  <- matrix(runif(8 * 4) < 0.5, 8, 4)
