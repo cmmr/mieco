@@ -75,6 +75,7 @@ would be: \code{data.frame(shannon = shannon(counts))}.
    \code{\link[=diablo_tune]{diablo_tune()}} \tab \code{error}, \code{performance}, \code{n_features}, \code{error_class} \cr
    \code{\link[=sourcetracker]{sourcetracker()}} \tab \code{proportions}, \code{sd} \cr
    \code{\link[=variation_array]{variation_array()}} \tab \code{pairs}, \code{features} \cr
+   \code{\link[=varpart_hierarchical]{varpart_hierarchical()}} \tab \code{sets}, \code{commonalities}, \code{unions} \cr
    \code{\link[=zero_pattern]{zero_pattern()}} \tab \code{samples}, \code{patterns}, \code{features} \cr
 }
 

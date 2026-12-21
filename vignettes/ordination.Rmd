@@ -263,6 +263,23 @@ permanova(
   formula = ~ Sepal.Length + Sepal.Width + Condition(Species), permutations = 99 )
 ```
 
+Shared fractions multiply with more sets (\(2^k - 1\) of them for \(k\)
+sets), and can be negative. `varpart_hierarchical()` instead gives each set
+one number, its individual importance: its own fraction plus an equal share
+of each fraction it shares, so that the importances add up to the adjusted
+\(R^2\) of all the sets (hierarchical partitioning, Lai et al. 2022, as
+the rdacca.hp package computes it). Any number of sets, up to 20, can be
+compared; a single formula is split into one set per term, to rank the
+variables themselves, with a permutation test of each:
+
+```{r}
+hp <- varpart_hierarchical(
+  iris[, 3:4], ~ Species + Sepal.Length + Sepal.Width,
+  data = iris, norm = 'hellinger', test_permutations = 99 )
+hp
+plot(hp)
+```
+
 Before partitioning, `forward_select()` can choose which variables of a
 set to keep (Blanchet et al. 2008), as `vegan::ordiR2step()` does: at each
 step it adds the variable that raises the adjusted \(R^2\) most, if a

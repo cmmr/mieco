@@ -138,7 +138,9 @@ parts (see "Models");
 phyloseq, rbiom or SummarizedExperiment object), such as
 \code{"Phylum"}; \code{\link[=mieco_check]{mieco_check()}} checks it against \code{data$ranks};
 \item \code{"column_sets"}: named sets of columns of \code{data}, as a list of
-character vectors, such as \code{list(env = c("ph", "temp"), space = c("x", "y"))} (a JSON object of arrays), at most \code{max_n} sets;
+character vectors, such as \code{list(env = c("ph", "temp"), space = c("x", "y"))} (a JSON object of arrays), from \code{min_n} (2 when it is
+absent) to \code{max_n} sets; a set may also be a one-sided formula as
+text, such as \code{"~ log(ph) + temp"};
 \item \code{"counts"}, \code{"dist"}, \code{"tree"}, \code{"ordination"}, \code{"alpha"} (alpha
 diversity values), \code{"result"} (a result of another function),
 \code{"table"}, \code{"list"}, \code{"function"}, \code{"metadata"}, \code{"object"},
@@ -185,6 +187,7 @@ of an attribute of the result drawn: that attribute, such as
 argument can take, of which a result has some.
 \item \code{min}, \code{max}, \code{exclusive_min}, \code{exclusive_max}: Numeric limits,
 inclusive unless the \code{exclusive_} field is \code{TRUE}.
+\item \code{min_n}: For \code{"column_sets"}, the fewest sets; absent, 2.
 \item \code{max_n}: How many values may be given; absent, any number.
 \item \code{class}: For \code{"samples"} and \code{"columns"}, the kind of column.
 \item \code{of}: For \code{"levels"}, the argument whose column they are levels of.

@@ -26,7 +26,7 @@
 #' | :------- | :---- | :-- |
 #' | `plot_scatter()` | Points on two axes: samples, pairs of samples or features | ordinations ([ord_plots]), [diablo()], [procrustes_test()]; alpha diversity tests against a number ([alpha_test_plots], [alpha_gam_plots]); [assoc_cohesion()], [assembly_processes()], [beta_partition()], [abundance_classes()], [core_features()], [decontam()], network roles ([network_plots]), [random_forest()] predictions |
 #' | `plot_heatmap()` | A grid of coloured cells | distance matrices ([dist_plots]); [cross_assoc()], [variation_array()], [zero_pattern()], [nodf()], [indicator_species()], [ancombc_pairwise()], [ancombc_dunnett()], [da_sensitivity()], a [random_forest()] confusion matrix; a table of counts (as [plot_abundance()]) |
-#' | `plot_bar()` | Bars: a value per feature, sample, group or type | [lefse()], [indicator_species()], [sourcetracker()], [assembly_processes()], [mrpp()], [permdisp()], [mirkat()], [dbmem()], [random_forest()] importances, [diablo()] weights, community types ([types_plots]) |
+#' | `plot_bar()` | Bars: a value per feature, sample, group or type | [lefse()], [indicator_species()], [sourcetracker()], [assembly_processes()], [mrpp()], [permdisp()], [mirkat()], [dbmem()], [random_forest()] importances, [varpart_hierarchical()], [diablo()] weights, community types ([types_plots]) |
 #' | `plot_dotchart()` | A dot per feature, sample or term, in order | [ancom()], [fastancom()], [ancombc_global()], [ancombc_trend()], [simper()], [mpd_ses()], [mntd_ses()], [assoc_network_vulnerability()], [assoc_pairs()], [mantel_regression()] |
 #' | `plot_box()` | Boxes of the values in each group | alpha diversity tests ([alpha_test_plots], [alpha_gam_plots]); [species_accumulation()], [first_differences()], [first_distances()], community types ([types_plots]) |
 #' | `plot_curve()` | Lines against depth, size, a setting or a step | [alpha_gam()] (fitted curves with bands, [alpha_gam_plots]), [rarefaction_curve()], [hill_extrapolation()], [species_accumulation()], [species_pool_accumulation()], [permanova_power()], [alpha_power()], [composition_power()], [core_features()], [assoc_network_robustness()], [bioenv()], [forward_select()], [da_sensitivity()], [spiec_easi_mb()], [spiec_easi_glasso()], [random_forest()], [splsda_tune()], [diablo_tune()], [titan()] (sums of z along the gradient), community types ([types_plots]) |
@@ -43,7 +43,7 @@
 #' | `plot_partition()` | The components of multiple-site beta diversity | [beta_partition_multi()] |
 #' | `plot_detection()` | Prevalence at each detection limit | [core_features()] |
 #' | `plot_groups()` | The core features' prevalence in each group | [core_features()] |
-#' | `plot_venn()` | A Venn diagram | [shared_features()], [varpart()] |
+#' | `plot_venn()` | A Venn diagram | [shared_features()], [varpart()], [varpart_hierarchical()] |
 #' | `plot_upset()` | An UpSet plot | [shared_features()] |
 #' | `plot_neutral()` | Occurrence frequency against abundance, with the neutral fit | [neutral_model()] |
 #' | `plot_binomial()` | The same, with the binomial fit | [neutral_model()] |

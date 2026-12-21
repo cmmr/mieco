@@ -574,7 +574,7 @@ pseudocount_when <- function (fn) {
 SCHEMA_FIELDS <- c(
   'name', 'type', 'desc', 'required', 'default', 'default_expr', 'default_note',
   'null', 'auto', 'choices', 'from', 'choices_in', 'choices_attr', 'min', 'max', 'exclusive_min', 'exclusive_max',
-  'max_n', 'class', 'of', 'forms', 'model', 'to', 'vary', 'via', 'r_only', 'when', 'methods', 'made_by', 'note' )
+  'min_n', 'max_n', 'class', 'of', 'forms', 'model', 'to', 'vary', 'via', 'r_only', 'when', 'methods', 'made_by', 'note' )
 
 SCALAR_TYPES <- c('logical', 'integer', 'number', 'string', 'choice')
 
@@ -957,7 +957,9 @@ schema_wrapper <- function (fn) {
 #'     `"Phylum"`; [mieco_check()] checks it against `data$ranks`;
 #'   - `"column_sets"`: named sets of columns of `data`, as a list of
 #'     character vectors, such as `list(env = c("ph", "temp"), space =
-#'     c("x", "y"))` (a JSON object of arrays), at most `max_n` sets;
+#'     c("x", "y"))` (a JSON object of arrays), from `min_n` (2 when it is
+#'     absent) to `max_n` sets; a set may also be a one-sided formula as
+#'     text, such as `"~ log(ph) + temp"`;
 #'   - `"counts"`, `"dist"`, `"tree"`, `"ordination"`, `"alpha"` (alpha
 #'     diversity values), `"result"` (a result of another function),
 #'     `"table"`, `"list"`, `"function"`, `"metadata"`, `"object"`,
@@ -1003,6 +1005,7 @@ schema_wrapper <- function (fn) {
 #'   argument can take, of which a result has some.
 #' * `min`, `max`, `exclusive_min`, `exclusive_max`: Numeric limits,
 #'   inclusive unless the `exclusive_` field is `TRUE`.
+#' * `min_n`: For `"column_sets"`, the fewest sets; absent, 2.
 #' * `max_n`: How many values may be given; absent, any number.
 #' * `class`: For `"samples"` and `"columns"`, the kind of column.
 #' * `of`: For `"levels"`, the argument whose column they are levels of.
@@ -1431,12 +1434,20 @@ schema_type <- function (name, type, spec, value, args, info) {
           anyNA(names(value)) || !all(nzchar(names(value))) || anyDuplicated(names(value)))
         bad('must be a list of sets of columns of `data`, each named, such as ',
             'list(env = c("ph", "temp"), space = c("x", "y")).')
+      minn <- spec[['min_n']] %||% 2L
       maxn <- spec[['max_n']] %||% Inf
-      if (length(value) < 2L || length(value) > maxn)
-        bad('must have from 2 to ', maxn, ' sets, not ', length(value), '.')
+      if (length(value) < minn || length(value) > maxn)
+        bad('must have from ', minn, ' to ', maxn, ' sets, not ', length(value), '.')
       lapply(value, function (v) {
         v <- unlist(v, use.names = FALSE)
         if (!is.character(v) || !length(v)) bad('must hold column names of `data` in each set.')
+        # A one-sided formula as text, as a history keeps a set that is not
+        # a sum of columns: its variables must be columns.
+        if (length(v) == 1L && !is.na(v) && grepl('~', v, fixed = TRUE)) {
+          f <- text_formula(v, names(cols), msg = paste0(msg_arg(name), ' must hold column names of `data` or formulas.'), arg = name)
+          schema_columns(name, list(), all.vars(f), cols)
+          return (v)
+        }
         schema_columns(name, list(), v, cols)
       })
     },

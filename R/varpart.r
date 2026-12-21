@@ -221,78 +221,21 @@ varpart <- function (
 
 
   #--------------------------------------------------------
-  # The response.
+  # The response, the sets and their model columns.
   #--------------------------------------------------------
-  y <- varpart_response(x, norm, pseudocount, margin, chisquare)
-  n <- y$n
+  s <- varpart_setup(
+    x, list(...), as.list(substitute(list(...)))[-1], sets, data,
+    norm, pseudocount, margin, chisquare, env,
+    check_k = function (k) if (k < 2 || k > 4)
+      stop_input('Give two to four sets of explanatory variables in `...`; got ', k, '.') )
 
-  if (n < 3)
-    stop_input('`x` must have at least 3 samples.', arg = 'x')
-
-
-  #--------------------------------------------------------
-  # The sets, with their labels.
-  #--------------------------------------------------------
-  if (!is.null(sets)) {
-    if (...length())
-      stop_input('Give the sets in `...` or in `sets`, not both.', arg = 'sets')
-    sets  <- varpart_sets(sets, data_cols(data))
-    exprs <- unname(sets)
-  }
-  else {
-    sets  <- list(...)
-    exprs <- as.list(substitute(list(...)))[-1]
-  }
-  k     <- length(sets)
-
-  if (k < 2 || k > 4)
-    stop_input('Give two to four sets of explanatory variables in `...`; got ', k, '.')
-
-  nms <- names(sets)
-  if (is.null(nms)) nms <- rep('', k)
-  nms[is.na(nms) | nms == ''] <- paste0('X', seq_len(k))[is.na(nms) | nms == '']
-  if (anyDuplicated(nms))
-    stop_input('The sets must have different names: ', name_list(nms[duplicated(nms)]))
-
-  set_labels <- vapply(exprs, function (e) paste(deparse(e, width.cutoff = 500L), collapse = ' '), '')
-  names(set_labels) <- nms
-
-
-  #--------------------------------------------------------
-  # Samples with a missing value in any set are left out of
-  # every set (?mieco_missing).
-  #--------------------------------------------------------
-  if (!any(nms %in% c('x', 'data', 'margin'))) {
-    e <- new.env(parent = emptyenv())
-    e$x      <- x
-    e$data   <- data
-    e$margin <- margin
-    for (i in seq_len(k)) e[[nms[[i]]]] <- sets[[i]]
-    kept <- na_rule(e, 'x', nms, margin = if (inherits(x, 'dist')) NULL else margin)
-    if (!is.null(kept)) {
-      x      <- e$x
-      data   <- e$data
-      margin <- e$margin
-      sets   <- lapply(nms, function (nm) e[[nm]])
-      y      <- varpart_response(x, norm, pseudocount, margin, chisquare)
-      n      <- y$n
-    }
-  }
-
-
-  #--------------------------------------------------------
-  # Each set's model columns, aligned with the samples.
-  #--------------------------------------------------------
-  if (!is.null(data) && !is.data.frame(data) && !is.matrix(data))
-    stop_input('`data` must be a data.frame.', arg = 'data')
-
-  cols <- vector('list', k)
-  for (i in seq_len(k))
-    cols[[i]] <- varpart_set(sets[[i]], nms[[i]], data, n, y$labels, env)
-
-  X     <- do.call(cbind, cols)
-  owner <- rep(seq_len(k), vapply(cols, ncol, 0L))
-  storage.mode(X) <- 'double'
+  k          <- s$k
+  y          <- s$y
+  n          <- y$n
+  X          <- s$X
+  owner      <- s$owner
+  nms        <- s$nms
+  set_labels <- s$set_labels
 
 
   #--------------------------------------------------------
@@ -397,6 +340,178 @@ varpart_response <- function (x, norm, pseudocount, margin, chisquare) {
 
 
 #------------------------------------------------------------------------------
+# varpart() and varpart_hierarchical(): the response (varpart_response()),
+# and the sets of explanatory variables, from `...` (their values `dots`, and
+# expressions `exprs` for the labels) or from `sets`, named (X1, X2, ...
+# where unnamed), with the samples that miss a value in any set left out of
+# all (?mieco_missing), and each set's model columns. `check_k(k)` checks the
+# number of sets. With `split`, a single set with several terms or columns
+# is split into one set per term or column (varpart_split()). The sets, as
+# given, go into the history (varpart_record()). Returns list(y, k, X,
+# owner, nms, set_labels, split).
+#------------------------------------------------------------------------------
+varpart_setup <- function (
+    x, dots, exprs, sets, data, norm, pseudocount, margin, chisquare, env,
+    check_k, split = FALSE ) {
+
+  y <- varpart_response(x, norm, pseudocount, margin, chisquare)
+  if (y$n < 3)
+    stop_input('`x` must have at least 3 samples.', arg = 'x')
+
+  given <- sets
+  if (!is.null(sets)) {
+    if (length(dots))
+      stop_input('Give the sets in `...` or in `sets`, not both.', arg = 'sets')
+    sets  <- varpart_sets(sets, data_cols(data))
+    exprs <- unname(sets)
+  }
+  else {
+    sets <- dots
+  }
+
+  k   <- length(sets)
+  nms <- names(sets)
+  if (is.null(nms)) nms <- rep('', k)
+  nms[is.na(nms) | nms == ''] <- paste0('X', seq_len(k))[is.na(nms) | nms == '']
+
+  set_labels <- vapply(exprs, function (e) paste(deparse(e, width.cutoff = 500L), collapse = ' '), '')
+
+  rec <- varpart_record(dots, given, nms, data)
+  mieco_step_record('sets', rec$value, drop = rec$drop)
+
+  was_split <- FALSE
+  if (split && k == 1L) {
+    parts <- varpart_split(sets[[1L]], nms[[1L]], data)
+    if (!is.null(parts)) {
+      sets       <- parts
+      nms        <- names(parts)
+      set_labels <- attr(parts, 'labels')
+      k          <- length(sets)
+      was_split  <- TRUE
+    }
+  }
+
+  check_k(k)
+
+  if (anyDuplicated(nms))
+    stop_input('The sets must have different names: ', name_list(nms[duplicated(nms)]))
+  names(set_labels) <- nms
+
+
+  #--------------------------------------------------------
+  # Samples with a missing value in any set are left out of
+  # every set (?mieco_missing).
+  #--------------------------------------------------------
+  if (!any(nms %in% c('x', 'data', 'margin'))) {
+    e <- new.env(parent = emptyenv())
+    e$x      <- x
+    e$data   <- data
+    e$margin <- margin
+    for (i in seq_len(k)) e[[nms[[i]]]] <- sets[[i]]
+    kept <- na_rule(e, 'x', nms, margin = if (inherits(x, 'dist')) NULL else margin)
+    if (!is.null(kept)) {
+      x      <- e$x
+      data   <- e$data
+      margin <- e$margin
+      sets   <- lapply(nms, function (nm) e[[nm]])
+      y      <- varpart_response(x, norm, pseudocount, margin, chisquare)
+    }
+  }
+
+
+  #--------------------------------------------------------
+  # Each set's model columns, aligned with the samples.
+  #--------------------------------------------------------
+  if (!is.null(data) && !is.data.frame(data) && !is.matrix(data))
+    stop_input('`data` must be a data.frame.', arg = 'data')
+
+  cols <- vector('list', k)
+  for (i in seq_len(k))
+    cols[[i]] <- varpart_set(sets[[i]], nms[[i]], data, y$n, y$labels, env)
+
+  X     <- do.call(cbind, cols)
+  owner <- rep(seq_len(k), vapply(cols, ncol, 0L))
+  storage.mode(X) <- 'double'
+
+  list(y = y, k = k, X = X, owner = owner, nms = nms, set_labels = set_labels, split = was_split)
+}
+
+
+
+#------------------------------------------------------------------------------
+# varpart_hierarchical(): a single set `s` (named `name`) with several terms
+# or columns, as one set per term (a one-sided formula, its terms read with
+# `data` for a `.`) or column (a data frame or matrix), named by them; with
+# attribute `labels`, each part as text. NULL when `s` has only one, or is
+# something else (for varpart_set()'s errors).
+#------------------------------------------------------------------------------
+varpart_split <- function (s, name, data) {
+
+  if (inherits(s, 'formula')) {
+    if (length(s) != 2L) return (NULL)
+    tt <- tryCatch(
+      stats::terms(s, data = if (is.data.frame(data)) data),
+      error = function (e) NULL )
+    tl <- attr(tt, 'term.labels')
+    if (length(tl) < 2L) return (NULL)
+    parts <- lapply(tl, function (t) stats::as.formula(paste('~', t), env = environment(s)))
+    names(parts) <- label_name(tl)
+    attr(parts, 'labels') <- paste('~', tl)
+    return (parts)
+  }
+
+  if ((is.data.frame(s) || is.matrix(s)) && ncol(s) >= 2L) {
+    nms <- colnames(s)
+    if (is.null(nms)) nms <- rep('', ncol(s))
+    nms[is.na(nms) | nms == ''] <- paste0(name, '.', seq_len(ncol(s)))[is.na(nms) | nms == '']
+    parts <- lapply(seq_len(ncol(s)), function (j) s[, j, drop = FALSE])
+    names(parts) <- nms
+    attr(parts, 'labels') <- nms
+    return (parts)
+  }
+
+  NULL
+}
+
+
+
+#------------------------------------------------------------------------------
+# The history's record of the sets (mieco_step_record()): `sets` as given
+# (`given`; formulas as text); else, when every set in `...` (`dots`) is a
+# one-sided formula, those as `sets` would give them, each by its column
+# names when it is a sum of columns of `data`, else as text; else none, the
+# sets being tables or values, which a history never keeps. `drop`: the
+# named sets of `...`, which mieco_begin() recorded one by one.
+#------------------------------------------------------------------------------
+varpart_record <- function (dots, given, nms, data) {
+
+  if (!is.null(given)) {
+    val <- lapply(given, function (s) if (inherits(s, 'formula')) step_value(s) else s)
+    return (list(value = val, drop = character(0)))
+  }
+
+  drop <- names(dots)
+  drop <- drop[!is.na(drop) & nzchar(drop)]
+  if (!length(dots) || !all(vapply(dots, function (s) inherits(s, 'formula') && length(s) == 2L, NA)))
+    return (list(value = NULL, drop = drop))
+
+  cols <- data_cols(data)
+  val  <- lapply(dots, function (f) {
+    tt <- tryCatch(stats::terms(f), error = function (e) NULL)
+    tl <- attr(tt, 'term.labels')
+    vn <- label_name(tl)
+    if (length(tl) && identical(attr(tt, 'intercept'), 1L) && identical(tl, name_code(vn)) &&
+        all(vn %in% cols))
+      return (vn)
+    step_value(f)
+  })
+  names(val) <- nms
+  list(value = val, drop = drop)
+}
+
+
+
+#------------------------------------------------------------------------------
 # One set of explanatory variables as an n x m numeric matrix, aligned with
 # the samples: a one-sided formula over `data`, a data frame (dummy-coded),
 # a numeric matrix, or a vector or factor.
@@ -488,12 +603,19 @@ response_cross <- function (y, X, cpus) {
   xc <- X - rep(colMeans(X), each = nrow(X))
   attributes(xc) <- list(dim = dim(X), dimnames = list(NULL, colnames(X)))
 
-  res <- if (y$kind == 'dbrda')
-    .Call(C_cord_cross, 0L, y$dm, y$n, NULL, 0L, 0, xc, cpus)
-  else
-    .Call(C_cord_cross, 1L, y$counts, y$n, y$margin, y$norm, y$pseudocount, xc, cpus)
-
+  res <- cord_cross(y, xc, 0L, cpus)
   list(cross = res$cross, total = res$total, xc = xc)
+}
+
+
+# C_cord_cross() of the community `y` (varpart_response()) and the design
+# `xc`: its `total` and `cross`, or, with `block` columns per block, each
+# block's cross products side by side (block x ncol(xc)).
+cord_cross <- function (y, xc, block, cpus) {
+  if (y$kind == 'dbrda')
+    .Call(C_cord_cross, 0L, y$dm, y$n, NULL, 0L, 0, xc, block, cpus)
+  else
+    .Call(C_cord_cross, 1L, y$counts, y$n, y$margin, y$norm, y$pseudocount, xc, block, cpus)
 }
 
 
@@ -539,14 +661,19 @@ adj_r_squared <- function (r2, n, m) {
 #------------------------------------------------------------------------------
 # varpart(chisquare = TRUE): each union's R-squared and permutation adjusted
 # R-squared from C_cca(), with the same permutations for every union, as
-# cca() computes them for an unconditioned model.
+# vegan's varpart() computes them (`fixed`: the rows of the chi-square
+# matrix are permuted against the fixed design); or, without `fixed`, as
+# cca() computes them for an unconditioned model (the design's rows are
+# permuted), as rdacca.hp does (varpart_hierarchical()). Without `adjusted`
+# (varpart_hierarchical(adjusted = FALSE)), no permutations, and the
+# adjusted R-squared is NA.
 #------------------------------------------------------------------------------
-varpart_cca <- function (y, X, masks, mask_cols, permutations, seed, cpus) {
+varpart_cca <- function (y, X, masks, mask_cols, permutations, seed, cpus, adjusted = TRUE, fixed = TRUE) {
 
   validate_seed()
   n  <- y$n
-  pm <- perm_matrix(permutations, n)
-  if (pm$n_perm < 1)
+  pm <- if (adjusted) perm_matrix(permutations, n) else list(n_perm = 0L, perms = NULL)
+  if (adjusted && pm$n_perm < 1)
     stop_input('With `chisquare = TRUE`, `permutations` must be at least 1: ',
          'the adjusted R-squared is estimated by permutation.')
 
@@ -555,7 +682,7 @@ varpart_cca <- function (y, X, masks, mask_cols, permutations, seed, cpus) {
     d   <- cord_design(X[, mask_cols(mask), drop = FALSE], NULL, n)
     res <- .Call(
       C_cca, y$counts, y$margin, d$design, 0L, 1L,
-      pm$perms, pm$n_perm, seed, TRUE, cpus )
+      pm$perms, pm$n_perm, seed, fixed, cpus )
 
     if (!is.null(res$empty))
       stop_input(cca_empty_msg(res$empty, y$labels))

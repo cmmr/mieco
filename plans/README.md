@@ -493,7 +493,7 @@ can't be mistaken for one another:
 | Discriminant (`*da`) | ✓ `lda`, ✓ `plsda`, ✓ `oplsda`, ✓ `splsda` (+ ✓ `splsda_tune`, item 85), ✓ `capda`, ✓ `diablo` (+ ✓ `diablo_tune`; DIABLO, mixOmics' `block.splsda`, item 95) |
 | Fitting onto ordinations | ✓ `envfit`, ✓ `pcoa_biplot`, ✓ `vif` (item 107), ✓ `ord_surface` (item 133: vegan's `ordisurf()`, with mgcv) |
 | Comparing ordinations | ✓ `procrustes`, ✓ `procrustes_test`, `coinertia` |
-| Model building | ✓ `varpart`, ✓ `forward_select`, ✓ `bioenv`, `varpart_hierarchical` (item 104), `backward_select` (item 129: backward elimination of `alpha_lm()`'s terms, as `lmerTest::step()`) |
+| Model building | ✓ `varpart`, ✓ `forward_select`, ✓ `bioenv`, ✓ `varpart_hierarchical` (item 104), `backward_select` (item 129: backward elimination of `alpha_lm()`'s terms, as `lmerTest::step()`) |
 | Tests of `dm` against one variable (`dist_test`) | ✓ `permanova`, ✓ `permdisp`, ✓ `anosim`, ✓ `mrpp`, ✓ `mantel`, ✓ `mantel_partial`, ✓ `mirkat` (item 97) |
 | Other distance tests and models | ✓ `mantel_correlogram`, ✓ `mantel_regression`, `distance_decay` (item 105), `dysbiosis_score` (item 106) |
 | Composition | ✓ `simper`, ✓ `indicator_species`, ✓ `titan` (item 125) |

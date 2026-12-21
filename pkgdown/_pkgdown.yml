@@ -227,6 +227,7 @@ reference:
   - bioenv
   - varpart
   - forward_select
+  - varpart_hierarchical
   - vif
   - principal_response_curves
   - procrustes
@@ -467,6 +468,7 @@ reference:
   - da_sensitivity_plots
   - varpart_plots
   - forward_select_plots
+  - varpart_hierarchical_plots
   - prc_plots
   - bioenv_plots
   - types_plots

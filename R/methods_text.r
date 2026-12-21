@@ -207,6 +207,7 @@ METHODS_FNS <- list(
   forward_select = mf('Explanatory variables were selected by forward selection with a double stopping criterion', 'blanchet2008', 'alpha'),
   backward_select = mf('Model terms were selected by backward elimination, the random term first, by a likelihood ratio test, then the fixed terms', 'kuznetsova2017', c('criterion', 'alpha', 'alpha_random')),
   varpart       = mf('Variation was partitioned among sets of explanatory variables', c('borcard1992', 'peresneto2006')),
+  varpart_hierarchical = mf('The explained variation was partitioned hierarchically among sets of explanatory variables', c('chevan1991', 'lai2022')),
   vif           = mf('Collinearity among the explanatory variables was assessed by variance inflation factors', c('gross2003', 'borcard2018')),
   mantel_correlogram = mf('Community similarity against distance was described by a Mantel correlogram', c('oden1986', 'legendre2012_s13_1'), c('method', 'p_adjust')),
   mantel_regression = mf('Dissimilarities were regressed on several distance matrices by multiple regression on distance matrices (MRM)', c('legendre1994', 'lichstein2007'), 'method'),
@@ -407,8 +408,19 @@ methods_shown <- function (fn, args, show) {
 # given or by default; NULL when there are none.
 methods_permutations <- function (step) {
   f <- get0(step$fn, envir = ENV, mode = 'function', inherits = FALSE)
-  if (is.null(f) || !'permutations' %in% names(formals(f))) return (NULL)
-  n <- if ('permutations' %in% names(step$args)) step$args$permutations else formals(f)$permutations
+  if (is.null(f)) return (NULL)
+  given <- function (nm) if (nm %in% names(step$args)) step$args[[nm]] else formals(f)[[nm]]
+  # A test's own permutations (varpart_hierarchical()), when it ran one.
+  if ('test_permutations' %in% names(formals(f))) {
+    n <- given('test_permutations')
+    if (is.numeric(n) && length(n) == 1L && !is.na(n) && n >= 1)
+      return (format(n, scientific = FALSE, trim = TRUE))
+  }
+  if (!'permutations' %in% names(formals(f))) return (NULL)
+  # varpart() and varpart_hierarchical() permute for CCA only.
+  if ('chisquare' %in% names(formals(f)) && !isTRUE(step$args$chisquare)) return (NULL)
+  if (isFALSE(step$args$adjusted)) return (NULL)
+  n <- given('permutations')
   if (!is.numeric(n) || length(n) != 1L || is.na(n) || n < 1) return (NULL)
   format(n, scientific = FALSE, trim = TRUE)
 }
@@ -429,6 +441,12 @@ methods_title <- function (fn) {
 # An argument's value as code. A string that holds a formula is shown bare.
 methods_value <- function (val) {
   if (is.null(val)) return ('NULL')
+  # A list (varpart()'s sets): list(env = c('ph', 'temp'), space = ~ x + y).
+  if (is.list(val)) {
+    txt <- vapply(val, function (v) methods_value(unname(v)), '')
+    if (!is.null(names(val))) txt <- paste(name_code(names(val)), '=', txt)
+    return (paste0('list(', paste(txt, collapse = ', '), ')'))
+  }
   if (is.character(val) && length(val) == 1L && is.null(names(val)) &&
       !is.na(val) && grepl('~', val, fixed = TRUE))
     return (val)

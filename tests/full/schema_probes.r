@@ -372,6 +372,7 @@ SCHEMA_PROBES <- list(
   variance_adjusted_unifrac = quote(variance_adjusted_unifrac(ec, tree, cpus = cpus)),
   variation_array = quote(variation_array(counts, cpus = cpus)),
   varpart = quote(varpart(counts, ~ grp, ~ x, data = meta, norm = 'hellinger', cpus = cpus)),
+  varpart_hierarchical = quote(varpart_hierarchical(counts, ~ grp + x, data = meta, norm = 'hellinger', cpus = cpus)),
   vif = quote(vif(rda(counts, ~ grp + x, data = meta, cpus = cpus))),
   vlr = quote(vlr(counts, cpus = cpus)),
   volatility = quote(volatility(shan, 'subj', 'day', 'grp', meta, n_bootstraps = 20L)),
@@ -581,6 +582,7 @@ SCHEMA_RULE_SETUP <- list(
   'beta_div_rarefied#14' = list(counts = quote(counts), tree = NULL),
   # The sets as a web form gives them (mieco_check() can't give `...`).
   'varpart#2'   = list('...' = NULL, sets = quote(list(a = 'grp', b = 'x'))),
+  'varpart_hierarchical#2' = list('...' = NULL, sets = quote(list(a = 'grp', b = 'x'))),
   'mantel_regression' = list(dm = quote(dm), formula = quote(~ x + grp)) )
 for (f in c('deseq2', 'deseq2_lrt', 'edger', 'edger_lrt', 'limma', 'limma_voom', 'metagenomeseq_zig')) {
   SCHEMA_RULE_VALUES[[paste0(f, '$groups')]]  <- quote(g12)
@@ -828,6 +830,7 @@ SCHEMA_PROBE_SKIP <- list(
   # (For the wrappers' norms with each metric: "<metric>$<choice>".)
   'beta_div$metric'               = 'mahalanobis_distance$"binary"',
   'varpart$norm'                  = '"binary"',
+  'varpart_hierarchical$norm'     = '"binary"',
   'principal_response_curves$norm' = '"binary"',
   'da_test$test'                  = c('"limma_voom"', '"edger"', '"edger_lrt"', '"edger_exact"'),
   # Counts: the probe's values are a proportion.

@@ -1472,6 +1472,13 @@ SEXP C_cca(
 //                    sexp_margin, sexp_norm, sexp_pseudocount
 //                    as for C_pca() (no scaling).
 //   sexp_x           n x m design (double), centred here.
+//   sexp_block       Columns per block (0 for m): with
+//                    blocks, sexp_x holds m / block designs
+//                    side by side (varpart_hierarchical()'s
+//                    permutations, one pass over the data
+//                    for all of them), and `cross` is
+//                    block x m: each design's Xc' B Xc,
+//                    side by side.
 //
 // Deterministic for any number of threads: products with
 // B are (gower.c, pca.c), and the cross products are
@@ -1480,7 +1487,7 @@ SEXP C_cca(
 SEXP C_cord_cross(
     SEXP sexp_mode, SEXP sexp_y, SEXP sexp_n, SEXP sexp_margin,
     SEXP sexp_norm, SEXP sexp_pseudocount, SEXP sexp_x,
-    SEXP sexp_n_threads ) {
+    SEXP sexp_block, SEXP sexp_n_threads ) {
 
   int mode      = asInteger(sexp_mode);
   int n_threads = asInteger(sexp_n_threads);
@@ -1489,11 +1496,14 @@ SEXP C_cord_cross(
     error("Invalid arguments to C_cord_cross()."); // # nocov
 
   int n = nrows(sexp_x), m = ncols(sexp_x);
+  int block = asInteger(sexp_block);
+  if (block == 0) block = m;
 
-  if (n < 2) error("Invalid arguments to C_cord_cross()."); // # nocov
+  if (n < 2 || block < 0 || (m > 0 && (block < 1 || m % block)))
+    error("Invalid arguments to C_cord_cross()."); // # nocov
 
   double *Xc    = (double *) R_alloc((size_t) n * m + 1, sizeof(double));
-  SEXP    sexp_cross = PROTECT(allocMatrix(REALSXP, m, m));
+  SEXP    sexp_cross = PROTECT(allocMatrix(REALSXP, block, m));
   double *cross = REAL(sexp_cross);
   double  total;
 
@@ -1509,23 +1519,26 @@ SEXP C_cord_cross(
     if (asInteger(sexp_n) != n || XLENGTH(sexp_y) != (R_xlen_t) n * (n - 1) / 2 || !isReal(sexp_y))
       error("Invalid arguments to C_cord_cross()."); // # nocov
 
+    // Many designs side by side: the products in passes of
+    // at most 256 columns (the scratch space is n x max_m).
     gower_t g;
     int     max_m = (m < 16) ? 16 : m;
+    if (block < m && max_m > 256) max_m = 256;
     if (max_m > n) max_m = n;
     total = gower_init(&g, REAL(sexp_y), n, max_m, n_threads);
 
     double *GX = (double *) R_alloc((size_t) n * m + 1, sizeof(double));
     if (m > 0) gower_mult(Xc, GX, m, &g);
 
-    for (int b = 0; b < m; b++)
-      for (int a = b; a < m; a++) {
-        double h = (a == b)
-          ? dot(Xc + (size_t) n * a, GX + (size_t) n * b, n)
-          : (dot(Xc + (size_t) n * a, GX + (size_t) n * b, n) +
-             dot(Xc + (size_t) n * b, GX + (size_t) n * a, n)) / 2;
-        cross[(size_t) b * m + a] = h;
-        cross[(size_t) a * m + b] = h;
-      }
+    for (int c0 = 0; c0 < m; c0 += block)
+      for (int b = 0; b < block; b++)
+        for (int a = b; a < block; a++) {
+          const double *xa = Xc + (size_t) n * (c0 + a), *xb = Xc + (size_t) n * (c0 + b);
+          const double *ga = GX + (size_t) n * (c0 + a), *gb = GX + (size_t) n * (c0 + b);
+          double h = (a == b) ? dot(xa, gb, n) : (dot(xa, gb, n) + dot(xb, ga, n)) / 2;
+          cross[(size_t) (c0 + b) * block + a] = h;
+          cross[(size_t) (c0 + a) * block + b] = h;
+        }
   }
 
   else {
@@ -1549,12 +1562,13 @@ SEXP C_cord_cross(
 
     free_all();
 
-    for (int b = 0; b < m; b++)
-      for (int a = b; a < m; a++) {
-        double h = dot(L + (size_t) p * a, L + (size_t) p * b, p);
-        cross[(size_t) b * m + a] = h;
-        cross[(size_t) a * m + b] = h;
-      }
+    for (int c0 = 0; c0 < m; c0 += block)
+      for (int b = 0; b < block; b++)
+        for (int a = b; a < block; a++) {
+          double h = dot(L + (size_t) p * (c0 + a), L + (size_t) p * (c0 + b), p);
+          cross[(size_t) (c0 + b) * block + a] = h;
+          cross[(size_t) (c0 + a) * block + b] = h;
+        }
   }
 
   const char *names[] = { "total", "cross", "" };

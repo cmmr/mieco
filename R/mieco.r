@@ -224,6 +224,7 @@ RESULT_TITLES <- list(
   cross_assoc = 'Cross-Table Associations', envfit = 'Fitted Variables', ord_biplot = 'Biplot Arrows',
   procrustes = 'Procrustes Analysis', procrustes_test = 'Procrustes Test (PROTEST)',
   bioenv = 'BIO-ENV', forward_select = 'Forward Selection', backward_select = 'Backward Elimination', varpart = 'Variation Partitioning',
+  varpart_hierarchical = 'Hierarchical Partitioning',
   vif = 'Variance Inflation Factors', ord_surface = 'Smooth Surface',
   pairwise_letters = 'Compact Letter Display',
   mantel_correlogram = 'Mantel Correlogram', mantel_regression = 'Multiple Regression on Distance Matrices',
@@ -492,6 +493,31 @@ mieco_begin <- function (fn) {
              c('rbiom', 'phyloseq', 'SummarizedExperiment'))
 
   assign('.mieco_step', list(fn = fn, step = step, prior = prior, norm = norm, object = object), envir = env)
+  invisible()
+}
+
+
+# Records argument `name` of the exported function now running as `value`
+# in its history step, in place of what mieco_begin() recorded: for an
+# argument that the function itself puts in a form history can keep (such
+# as varpart()'s sets, a list); among the omitted arguments when `value` is
+# NULL. The arguments named in `drop` are forgotten (sets in `...` that
+# `name` now holds).
+mieco_step_record <- function (name, value, drop = character(0)) {
+  env <- mieco_step_env()
+  if (is.null(env)) return (invisible())  # nocov: called from exported functions only
+  rec  <- get('.mieco_step', envir = env, inherits = FALSE)
+  st   <- rec$step
+  args <- st$args[setdiff(names(st$args), c(name, drop))]
+  omit <- setdiff(st$omitted, c(name, drop))
+  if (is.null(value)) omit <- c(omit, name)
+  else                args[name] <- list(value)
+  rec$step <- c(
+    list(fn = st$fn),
+    if (length(args))      list(args = args),
+    if (length(omit))      list(omitted = omit),
+    if (length(st$inputs)) list(inputs = st$inputs) )
+  assign('.mieco_step', rec, envir = env)
   invisible()
 }
 

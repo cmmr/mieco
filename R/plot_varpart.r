@@ -48,25 +48,43 @@ NULL
 
 # Draws a varpart() result: plot_venn() (?varpart_plots).
 plot_mieco_varpart <- function (x, digits = 2L, col = NULL, ...) {
+  nf <- nrow(x)
+  plot_venn_fractions(
+    x$adj_r_squared[-nf], x$adj_r_squared[[nf]],
+    names(attr(x, 'set_labels', exact = TRUE)), varpart_how(x),
+    sprintf('Adjusted R-squared of each fraction, %d samples', as.integer(attr(x, 'n', exact = TRUE))),
+    digits, col, ... )
+  invisible(x)
+}
+
+
+# "RDA (hellinger)", "db-RDA" or "CCA": how a varpart() or
+# varpart_hierarchical() result `x` was fitted, for its plot's title.
+varpart_how <- function (x) {
+  switch(
+    attr(x, 'method', exact = TRUE),
+    rda   = sprintf('RDA%s', if (!identical(attr(x, 'norm'), 'none')) sprintf(' (%s)', attr(x, 'norm')) else ''),
+    dbrda = 'db-RDA',
+    cca   = 'CCA' )
+}
+
+
+# A Venn diagram of the fractions of 2 to 4 sets named `nms`: `values` for
+# the regions, in varpart_regions()' order, and `resid` for the residuals,
+# below; titled "Variation partitioning by <how>", with `caption`. Used by
+# plot_mieco_varpart() and plot_mieco_varpart_hierarchical().
+plot_venn_fractions <- function (values, resid, nms, how, caption, digits = 2L, col = NULL, ...) {
 
   if (!is.numeric(digits) || length(digits) != 1 || is.na(digits) || digits < 0)
     stop_input('`digits` must be a number of at least 0.', arg = 'digits')
 
-  labs <- attr(x, 'set_labels', exact = TRUE)
-  k    <- length(labs)
-  lay  <- if (k %in% 2:4) venn_layout(k)
+  k   <- length(nms)
+  lay <- if (k %in% 2:4) venn_layout(k)
   if (is.null(lay))
     stop_input('`x` must partition 2, 3 or 4 sets.', arg = 'x')
 
   if (is.null(col)) col <- plot_palette(k)
   col <- rep_len(col, k)
-
-  method <- attr(x, 'method', exact = TRUE)
-  how    <- switch(
-    method,
-    rda   = sprintf('RDA%s', if (!identical(attr(x, 'norm'), 'none')) sprintf(' (%s)', attr(x, 'norm')) else ''),
-    dbrda = 'db-RDA',
-    cca   = 'CCA' )
 
   plot_do(
     graphics::plot.default, c(list(NA, NA), list(...)),
@@ -74,12 +92,10 @@ plot_mieco_varpart <- function (x, digits = 2L, col = NULL, ...) {
       type = 'n', asp = 1, xlim = lay$xlim, ylim = lay$ylim, axes = FALSE,
       xlab = '', ylab = '',
       main = sprintf('Variation partitioning by %s', how),
-      caption = sprintf(
-        'Adjusted R-squared of each fraction, %d samples',
-        as.integer(attr(x, 'n', exact = TRUE)) ) ))
+      caption = caption ))
 
   # The sets' shapes, then their names.
-  plot_venn_shapes(lay, names(labs), col)
+  plot_venn_shapes(lay, nms, col)
 
   # The fractions, each in its region.
   fmt <- function (v) {
@@ -90,15 +106,14 @@ plot_mieco_varpart <- function (x, digits = 2L, col = NULL, ...) {
   regions <- varpart_regions(k)
   for (i in seq_along(regions)) {
     at <- lay$labels[[paste(regions[[i]], collapse = ',')]]
-    graphics::text(at[[1]], at[[2]], fmt(x$adj_r_squared[[i]]), cex = if (k == 4) 0.8 else 0.9)
+    graphics::text(at[[1]], at[[2]], fmt(values[[i]]), cex = if (k == 4) 0.8 else 0.9)
   }
 
-  res <- x$adj_r_squared[[nrow(x)]]
   graphics::text(
-    lay$xlim[[2]], lay$ylim[[1]], paste('Residuals =', fmt(res)),
+    lay$xlim[[2]], lay$ylim[[1]], paste('Residuals =', fmt(resid)),
     adj = c(1, 0), cex = 0.9, xpd = NA )
 
-  invisible(x)
+  invisible()
 }
 
 
