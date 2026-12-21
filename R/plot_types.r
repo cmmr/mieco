@@ -23,6 +23,8 @@ MIECO_PLOTS <- list(
   mrpp                = c('bar', 'null'),
   permdisp            = c('bar', 'null'),
   procrustes_test     = c('scatter', 'null'),
+  coinertia           = c('scatter', 'null'),
+  rv_test             = 'null',
   mirkat              = c('bar', 'null'),
   alpha_test          = c('box', 'forest', 'scatter'),
   alpha_gam           = c('curve', 'box', 'forest', 'scatter'),

@@ -56,6 +56,7 @@
 #' | [distance_decay()] | `fits`, `comparisons` (with groups), `pairs` |
 #' | [core_occupancy()] | `features`, `curve` |
 #' | [phylo_signal()] | `classes`, `optima` |
+#' | [coinertia()] | `axes`, `x_scores`, `y_scores`, `x_loadings`, `y_loadings`, `test` (with permutations) |
 #' | [stochasticity_ratio()] | `groups`, `pairs`, `bootstrap` and `comparisons` (with `compare`) |
 #'
 #' A part that a result doesn't have (a random forest fitted without
@@ -172,6 +173,7 @@ RESULT_PARTS <- list(
   distance_decay     = c('fits', 'comparisons', 'pairs'),
   core_occupancy     = c('features', 'curve'),
   phylo_signal       = c('classes', 'optima'),
+  coinertia          = c('axes', 'x_scores', 'y_scores', 'x_loadings', 'y_loadings', 'test'),
   stochasticity_ratio = c('groups', 'pairs', 'bootstrap', 'comparisons') )
 
 kind_parts <- function (kind) {

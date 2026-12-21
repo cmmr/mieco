@@ -170,6 +170,7 @@ extern SEXP C_composition_power(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_xmcupo(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_permdisp(SEXP, SEXP, SEXP);
 extern SEXP C_protest(SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_coinertia_rv(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_permdisp_perm(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_spatial_median(SEXP, SEXP);
 extern SEXP C_pair_seed(SEXP, SEXP);
@@ -418,6 +419,7 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_permdisp_perm", (DL_FUNC) &C_permdisp_perm, 6},
   {"C_spatial_median", (DL_FUNC) &C_spatial_median, 2},
   {"C_protest",   (DL_FUNC) &C_protest,   5},
+  {"C_coinertia_rv", (DL_FUNC) &C_coinertia_rv, 6},
   {"C_pair_seed",     (DL_FUNC) &C_pair_seed,     2},
   {"C_pthreads",  (DL_FUNC) &C_pthreads,  0},
   {"C_stop_thread_pool", (DL_FUNC) &C_stop_thread_pool, 0},

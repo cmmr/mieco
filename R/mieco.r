@@ -225,6 +225,7 @@ RESULT_TITLES <- list(
   assoc_rmt = 'RMT Threshold', assoc_network_random = 'Random Networks',
   cross_assoc = 'Cross-Table Associations', envfit = 'Fitted Variables', ord_biplot = 'Biplot Arrows',
   procrustes = 'Procrustes Analysis', procrustes_test = 'Procrustes Test (PROTEST)',
+  coinertia = 'Co-inertia Analysis',
   bioenv = 'BIO-ENV', forward_select = 'Forward Selection', backward_select = 'Backward Elimination', varpart = 'Variation Partitioning',
   varpart_hierarchical = 'Hierarchical Partitioning',
   vif = 'Variance Inflation Factors', ord_surface = 'Smooth Surface',

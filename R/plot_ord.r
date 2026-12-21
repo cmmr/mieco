@@ -742,6 +742,7 @@ ord_method_name <- function (method) {
   i   <- match(method, tab$id)
   if (!is.na(i)) return (tab$name[[i]])
   if (identical(method, 'procrustes')) return ('Procrustes Rotation')
+  if (identical(method, 'coinertia')) return ('Co-inertia Analysis')
   as.character(method)
 }
 
@@ -790,6 +791,8 @@ ord_subtitle <- function (x) {
     procrustes = sprintf(
       'Procrustes sum of squares = %s%s', plot_num(a('ss')),
       if (isTRUE(a('symmetric'))) ' (symmetric)' else '' ),
+
+    coinertia = if (!is.null(a('rv'))) sprintf('RV = %s', plot_num(a('rv'))),
 
     NULL )
 }

@@ -228,6 +228,11 @@ METHODS_FNS <- list(
   ord_biplot    = mf('The features of a table were fitted onto the axes of the ordination by least squares, for the arrows of a biplot', c('legendre1998', 'dargie1984')),
   procrustes    = mf('One ordination was rotated onto the other by Procrustes analysis', c('gower1975', 'peresneto2001'), 'symmetric'),
   procrustes_test = mf('The agreement of two ordinations was tested by a Procrustes randomization test (PROTEST)', c('jackson1995', 'peresneto2001')),
+  coinertia     = mf(function (a) paste0(
+                       'The structure shared by the two tables was analysed by co-inertia analysis',
+                       if (!identical(a$permutations, 0) && !identical(a$permutations, 0L)) ', with a permutation test of the RV coefficient'),
+                     keys = c('doledec1994', 'dray2003', 'robert1976'),
+                     show = c('x_method', 'y_method')),
   bioenv        = mf('The subset of environmental variables that best matches the community dissimilarities was found by BIOENV', 'clarke1993b', c('method', 'metric')),
   forward_select = mf('Explanatory variables were selected by forward selection with a double stopping criterion', 'blanchet2008', 'alpha'),
   backward_select = mf('Model terms were selected by backward elimination, the random term first, by a likelihood ratio test, then the fixed terms', 'kuznetsova2017', c('criterion', 'alpha', 'alpha_random')),
