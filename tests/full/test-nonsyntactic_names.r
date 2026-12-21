@@ -188,6 +188,7 @@ CALLS <- list(
   quote(edger(xd * 3, ~ z + g, meta12, term = 'g')),
   quote(limma(xd, ~ z + g, meta12, term = 'g')),
   quote(combat(counts, 'g3', ~ x + grp, meta, norm = 'clr', ref_batch = 'ra')),
+  quote(percentile_norm(counts, 'grp', 'g3', 'ra', meta, min_controls = 2L)),
   quote(coda_lasso(counts, 'x', meta, given = 'day', n_folds = 3)),
   quote(random_forest(counts, 'grp', meta, n_trees = 25, n_folds = 2)),
   quote(lefse(cz, 'grp', meta, subgroups = 'g3', n_bootstraps = 5L)),
