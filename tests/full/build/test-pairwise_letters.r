@@ -395,5 +395,6 @@
   expect_error(plot_box(alpha_kruskal(adiv, g4), letters = TRUE), 'pairwise comparisons of the boxes',
                class = 'mieco_input_error')
   expect_error(plot_box(ak, letters = 'yes'), '`letters` must be TRUE or FALSE', class = 'mieco_input_error')
+  grDevices::dev.off()
 
 #})

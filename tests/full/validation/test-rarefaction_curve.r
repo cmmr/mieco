@@ -416,5 +416,6 @@
   expect_identical(lab$main, 'Sample Completeness Curves')
   expect_identical(lab$ylab, 'Sample Coverage')
   expect_identical(mieco:::rc_plot_labels(rcd, 'shannon', 'depth')$caption, 'Median of 4 rarefactions')
+  grDevices::dev.off()
 
 #})

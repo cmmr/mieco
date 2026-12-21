@@ -360,5 +360,6 @@
     types = data.frame(type = 'I-A', n_samples = 0L) )
   expect_false('box' %in% types_plots_of(sc))
   expect_error(plot_mieco_types(sc, 'box'), 'No sample was assigned a type')
+  grDevices::dev.off()
 
 #})

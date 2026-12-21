@@ -281,5 +281,6 @@
   expect_error(plot(r1, 'nope'), '`covariate`')
   expect_error(plot(r1, type = 'forest', conf_level = 1), 'conf_level')
   expect_silent(plot(m1, type = 'forest'))
+  dev.off()
 
 #})

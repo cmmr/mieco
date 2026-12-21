@@ -263,5 +263,6 @@ plain_alpha_metrics()
   hc <- he
   hc$coverage <- hc$coverage[hc$coverage$sample != hc$info$sample[[1]], ]
   expect_true(invisibly(hc, by = 'coverage'))
+  grDevices::dev.off()
 
 #})

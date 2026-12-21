@@ -259,5 +259,6 @@
   expect_silent(plot_scatter(stats::cmdscale(bray(iris[, 1:4]))))
   expect_error(plot_scatter(cmd[, 1, drop = FALSE]), 'two or more columns')
   expect_error(plot_scatter(letters), 'numeric matrix')
+  grDevices::dev.off()
 
 #})

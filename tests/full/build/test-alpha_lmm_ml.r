@@ -168,5 +168,6 @@
   expect_identical(suppressMessages(plot_ma(d1)), d1)
   ar <- alpha_lm(st$x[, 'm1'], ~ diet + day + (1 | subject), st$meta, by = 'random', reml = FALSE, cpus = 1)
   expect_identical(suppressMessages(plot(ar)), ar)
+  grDevices::dev.off()
 
 #})

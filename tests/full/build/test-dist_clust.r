@@ -215,5 +215,6 @@
   expect_error(plot(d0, type = 'curve'), 'cannot draw')
   # A plain dist is drawn as one.
   expect_silent(plot_heatmap(stats::dist(x[1:10, ])))
+  grDevices::dev.off()
 
 #})

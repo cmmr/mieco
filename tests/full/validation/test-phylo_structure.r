@@ -329,3 +329,4 @@ y <- mpd_ses(samp, tree, n_draws = 99L)
 y$sample <- NULL; y$p_value <- NULL; attr(y, 'null_model') <- NULL
 grDevices::pdf(NULL)
 expect_true(drawn(y))
+grDevices::dev.off()

@@ -279,5 +279,6 @@
   expect_identical(indsp_label(data.frame()), 'Indicator species')
   expect_identical(strsplit_combination(NA, c('a', 'b')), integer(0))
   expect_identical(strsplit_combination('zzz', c('a', 'b')), integer(0))
+  grDevices::dev.off()
 
 #})

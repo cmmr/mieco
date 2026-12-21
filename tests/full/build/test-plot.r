@@ -909,4 +909,6 @@
   attr(pcn, 'loadings')[] <- NaN
   expect_error(plot(pcn, type = 'rank'), 'No feature has a finite effect')
 
+  grDevices::dev.off()
+
 #})

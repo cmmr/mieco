@@ -380,3 +380,4 @@ expect_error(mieco:::plot_mieco_shared_features(res3, 'bars'), "'arg' should be 
 expect_error(plot(res3, weighted = NA), '`weighted` must be TRUE or FALSE')
 expect_error(plot(res3, order_by = 'name'), '`order_by` must be "size" or "degree"')
 expect_error(plot(res3, n_intersections = 0), '`n_intersections` must be at least 1')
+grDevices::dev.off()

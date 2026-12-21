@@ -109,5 +109,6 @@
   err(plot(rr, labels = 2), 'labels')
   err(plot(rr, n_levels = 0), 'n_levels')
   err(plot(rr, levels = 'a'), 'levels')
+  grDevices::dev.off()
 
 #})

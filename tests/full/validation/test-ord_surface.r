@@ -368,5 +368,6 @@
   expect_identical(plot(flat), flat)
   expect_true(grepl('tensor product', surface_caption(te)))
   err(plot(rr, variable = 3), 'variable')
+  grDevices::dev.off()
 
 #})

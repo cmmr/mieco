@@ -348,5 +348,6 @@
   expect_identical(rownames(ph$weights), colnames(dat$pyrifos))
   pdf(NULL)
   expect_identical(plot_prc(ph), ph)
+  dev.off()
 
 #})

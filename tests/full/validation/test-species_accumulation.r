@@ -549,5 +549,6 @@ plain_alpha_metrics()
   expect_error(plot_box(e), 'cannot draw')
   expect_error(plot(e, type = 'pie'))
   expect_error(mieco:::plot_mieco_species_accumulation(e, type = 'pie'), '`type`')
+  grDevices::dev.off()
 
 #})

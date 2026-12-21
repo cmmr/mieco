@@ -333,5 +333,6 @@
   expect_silent(plot_dotchart(e, n_features = 5))
   expect_silent(plot(base, type = 'dotchart'))
   expect_error(plot_volcano(e), 'use plot_dotchart()', fixed = TRUE)
+  grDevices::dev.off()
 
 #})

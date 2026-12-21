@@ -242,5 +242,6 @@
   expect_error(plot(rg, 'c1', type = 'effect'), 'two-level')
   expect_error(plot(rg, type = 'forest', conf_level = 1), 'conf_level')
   expect_error(plot(rg, type = 'nope'))
+  grDevices::dev.off()
 
 #})

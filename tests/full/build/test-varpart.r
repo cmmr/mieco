@@ -271,5 +271,6 @@
   grDevices::pdf(NULL)
   expect_identical(plot(vh), vh)
   expect_identical(plot_venn(vh, digits = 3), vh)
+  grDevices::dev.off()
 
 #})

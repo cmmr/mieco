@@ -214,7 +214,9 @@ units_of <- function (path) {
 # random-number stream for units that draw random numbers, and the
 # graphics device for units that draw or read it (u$gfx, when set);
 # transitively; plus every check-free control unit before the last one.
-closure <- function (u, sel, checks) {
+CLEANUP <- c("dev.off", "graphics.off", "options", "Sys.setenv", "Sys.unsetenv", "detach", "unlink", "setwd", "par",
+             "Sys.setlocale", "removeClass", "untrace", "close", "sink")
+closure <- function (u, sel, checks, ctrl = TRUE) {
   if (is.null(attr(u, "defidx"))) {
     idx <- new.env(hash = TRUE)
     for (j in seq_len(nrow(u))) for (nm in u$defs[[j]]) idx[[nm]] <- c(idx[[nm]], j)
@@ -235,9 +237,30 @@ closure <- function (u, sel, checks) {
     js <- setdiff(unique(js), need)
     if (length(js)) { need <- c(need, js); todo <- rbind(todo, cbind(js, r)) }
   }
-  if (length(need)) {
-    ctl <- which(u$ctrl & checks == 0 & seq_len(nrow(u)) <= max(need))
+  if (ctrl && length(need)) {
+    # and, after the last, the check-free units that undo what came before
+    # (dev.off(), options(old), ...), so that a file leaves no device open
+    undo <- vapply(u$uses, function (x) any(sub("^[(][)]", "", x) %in% CLEANUP), NA) & lengths(u$defs) == 0L
+    late <- setdiff(which(u$ctrl & checks == 0 & undo & seq_len(nrow(u)) > max(need)), need)
+    ctl  <- which(u$ctrl & checks == 0 & seq_len(nrow(u)) <= max(need))
     if (length(setdiff(ctl, need))) need <- closure(u, union(need, ctl), checks)
+    if (length(late)) {
+      # (the names they read, but not the streams: they only undo)
+      # (and only where that takes no tests and no time)
+      u0 <- u; u0$rng[] <- FALSE; u0$gfx <- NULL; u0$gfxr <- NULL
+      nm <- lapply(u$uses, function (x) sub("^[(][)]", "", x))
+      opens  <- vapply(nm, function (x) any(x %in% c("pdf", "png", "jpeg", "svg", "dev.new", "cairo_pdf")), NA) & lengths(u$defs) == 0L
+      closes <- vapply(nm, function (x) any(x %in% c("dev.off", "graphics.off")), NA)
+      for (i in late) {
+        # a device closed only if this file opened it and hasn't closed it
+        if (closes[i]) {
+          o <- which(opens & seq_len(nrow(u)) < i); o <- o[o %in% need]
+          if (!length(o) || any(which(closes) %in% need & which(closes) > max(o) & which(closes) < i)) next
+        }
+        add <- setdiff(closure(u0, i, checks, ctrl = FALSE), need)
+        if (all(checks[add] == 0) && (is.null(u$el) || sum(u$el[add]) < 0.05)) need <- union(need, add)
+      }
+    }
   }
   sort(unique(need))
 }

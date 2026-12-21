@@ -925,5 +925,6 @@
   set.seed(42)
   seed <- .Random.seed
   expect_identical(.Random.seed, seed)
+  grDevices::dev.off()
 
 #})

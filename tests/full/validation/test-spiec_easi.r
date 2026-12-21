@@ -257,5 +257,6 @@
   expect_true(d$selected <= d$n_fit)
   pdf(NULL)
   expect_true(is_mieco(plot(d$result, type = 'curve'), 'dist'))
+  dev.off()
 
 #})

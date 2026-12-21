@@ -160,5 +160,6 @@
   expect_identical(mieco:::rc_plot_labels(rc1, 'shannon', 'depth')$caption, 'Mean of 1 rarefaction')
   # A metric ID without a display name is shown as is.
   expect_identical(mieco:::rc_plot_labels(rc, 'nonesuch', 'depth')$main, 'Rarefaction Curves of nonesuch')
+  grDevices::dev.off()
 
 #})

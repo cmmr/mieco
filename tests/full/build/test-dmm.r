@@ -275,5 +275,6 @@
   expect_identical(plot_curve(d2), d2)
   expect_error(plot_box(d2), 'cannot draw')
   expect_error(plot_mieco_types(d2, 'box'), 'Only valencia')
+  grDevices::dev.off()
 
 #})

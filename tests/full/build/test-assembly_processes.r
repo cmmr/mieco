@@ -451,3 +451,4 @@ expect_identical(plot(rn), rn)
 np <- res; attr(np, 'proportions') <- NULL
 expect_error(plot(np), 'no proportions')
 expect_error(plot(res[0, ], type = 'scatter'), 'no pairs')
+grDevices::dev.off()

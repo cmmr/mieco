@@ -321,5 +321,6 @@
   expect_error(plot_null(res), 'cannot draw')
   expect_error(plot_null(cauchy), 'cannot draw')
   expect_error(plot_groups(res), 'cannot draw')
+  grDevices::dev.off()
 
 #})

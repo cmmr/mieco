@@ -405,5 +405,6 @@
   grDevices::pdf(NULL)
   expect_identical(plot_dotchart(r6), r6)
   expect_error(plot_null(r6), 'cannot draw')
+  grDevices::dev.off()
 
 #})

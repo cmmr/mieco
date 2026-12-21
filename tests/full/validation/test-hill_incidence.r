@@ -434,5 +434,6 @@
   grDevices::pdf(NULL)
   for (ty in c('depth', 'completeness', 'coverage'))
     expect_identical(plot(he, by = ty, q = 1, samples = c('h50m', 'h500m')), he)
+  grDevices::dev.off()
 
 #})

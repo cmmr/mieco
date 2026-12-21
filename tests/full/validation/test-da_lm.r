@@ -154,5 +154,6 @@
   grDevices::pdf(NULL)
   drawn <- function (expr) { force(expr); TRUE }
   expect_true(drawn(plot(m)))
+  grDevices::dev.off()
 
 #})

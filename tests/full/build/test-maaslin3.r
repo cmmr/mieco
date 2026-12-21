@@ -279,5 +279,6 @@
   expect_true(is_mieco(plot(r3, type = 'forest'), 'maaslin3'))
   r4 <- maaslin3(x, ~ grp, pm, norm = 'rclr', transform = 'none', warn_prevalence = FALSE, n_draws = 50L, cpus = 1L)
   expect_true(is_mieco(plot(r4, type = 'forest'), 'maaslin3'))
+  grDevices::dev.off()
 
 #})

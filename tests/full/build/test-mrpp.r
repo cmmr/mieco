@@ -249,5 +249,6 @@
   expect_error(plot_null(r0), 'cannot draw')
   expect_identical(plot(r9, type = 'bar'), r9)
   expect_error(plot_groups(r9), 'cannot draw')
+  grDevices::dev.off()
 
 #})

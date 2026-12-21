@@ -116,3 +116,7 @@ for (nm in names(fx$cases)) {
 #--------------------------------------------------------
 
 expect_error(alpha_gam(X[, 'shannon'], groups = rep(1:3, length.out = 128)), 'too few for a smooth')
+
+# options('contrasts') doesn't change the coding.
+old <- options(contrasts = c('contr.sum', 'contr.poly'))
+options(old)

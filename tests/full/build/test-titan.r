@@ -230,5 +230,6 @@
   expect_error(plot_curve(r0, filter = TRUE), 'filtered')
   expect_error(plot_curve(mb, filter = NA), 'filter')
   expect_error(plot_forest(mb, n_features = 0), 'n_features')
+  grDevices::dev.off()
 
 #})

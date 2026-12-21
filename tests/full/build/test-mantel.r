@@ -324,5 +324,6 @@
   expect_identical(plot_null(res), res)
   expect_error(plot(r0), 'no plot')
   expect_error(plot_null(r0), 'cannot draw')
+  grDevices::dev.off()
 
 #})

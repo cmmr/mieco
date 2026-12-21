@@ -519,3 +519,4 @@ expect_equal(A(alpha_gam(X[, 'shannon'], groups = 'Age (yr)', data = d_sp), 'fit
 expect_identical(A(alpha_gam(X[, 'shannon'], ~ s(`Age (yr)`) + `Body Site`, d_sp, term = 'Body Site'), 'term'), 'Body Site')
 grDevices::pdf(NULL)
 expect_silent(suppressMessages(plot(r1)))
+grDevices::dev.off()

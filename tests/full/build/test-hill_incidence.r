@@ -83,5 +83,6 @@
   expect_identical(mieco:::hx_plot_labels('depth', 0, 0.95, TRUE, TRUE)$xlab, 'Number of sampling units')
   grDevices::pdf(NULL)
   expect_identical(plot(he), he)
+  grDevices::dev.off()
 
 #})

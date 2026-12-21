@@ -107,5 +107,6 @@
   grDevices::pdf(NULL)
   expect_silent(plot_forest(mb))
   expect_silent(plot_curve(mb))
+  grDevices::dev.off()
 
 #})

@@ -205,5 +205,6 @@
   grDevices::pdf(NULL, width = 10, height = 7)
   plot(kw)
   expect_true(graphics::par('mai')[[1]] < 1.2)
+  grDevices::dev.off()
 
 #})

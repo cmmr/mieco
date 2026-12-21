@@ -475,5 +475,6 @@
   expect_identical(plot(r), r)
   expect_identical(plot(d), d)
   expect_identical(plot(an), an)
+  grDevices::dev.off()
 
 #})

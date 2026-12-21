@@ -233,5 +233,6 @@
   expect_identical(attr(r_t, '.mieco')$history[[1]]$args, list(threshold = 3))
   pdf(NULL)
   expect_identical(plot_map(r_d, pts, mems = 1:2), r_d)
+  dev.off()
 
 #})

@@ -288,5 +288,6 @@
   expect_error(
     plot_mieco_mantel_correlogram(data.frame(a = 1)),
     '`x` must be a mantel_correlogram\\(\\) result' )
+  grDevices::dev.off()
 
 #})

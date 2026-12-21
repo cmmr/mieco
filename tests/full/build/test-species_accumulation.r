@@ -206,5 +206,6 @@ plain_alpha_metrics()
   expect_error(plot(e[0, ]), 'no rows')
   expect_error(plot(pa, estimators = 'chao1'), '`estimators` must be some of')
   expect_error(plot(z <- suppressWarnings(species_pool_accumulation(sim[1:2, ], cpus = cpus))), 'no rows')
+  grDevices::dev.off()
 
 #})

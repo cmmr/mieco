@@ -338,5 +338,6 @@
   expect_identical(mieco:::da_plot_title(zb$result, 'ma'), 'MA plot of metagenomeSeq (zero-inflated Gaussian)')
   expect_error(plot(rb$result, conf_level = 1), '`conf_level` must be')
   expect_error(plot(zb$result, covariate = 'nope'), '`covariate` must be one of')
+  grDevices::dev.off()
 
 #})
