@@ -198,6 +198,11 @@ METHODS_FNS <- list(
   raup_crick_bray = mf('Raup-Crick dissimilarities on Bray-Curtis were computed from null communities', c('chase2011', 'stegen2013'), 'n_draws'),
   raup_crick_null = mf('The Bray-Curtis dissimilarities of null communities were drawn for the Raup-Crick dissimilarity', c('chase2011', 'stegen2013'), 'n_draws'),
   assembly_processes = mf('The community assembly process behind each pair of samples was estimated by quantitative process estimation (QPEN)', c('stegen2013', 'stegen2015'), c('nti_threshold', 'rc_threshold')),
+  stochasticity_ratio = mf(function (a) paste0(
+                             'The stochasticity of community assembly was estimated by the normalized and modified stochasticity ratios (NST, MST) against null communities',
+                             if (!isFALSE(a$compare)) ', with bootstrap comparisons of the groups'),
+                           keys = c('ning2019', 'liang2020'),
+                           show = c('metric', 'null_model', 'abundance_weighted', 'n_draws')),
 
   # Associations and networks.
   assoc_network = mf('An association network of the features was built and its centralities, hubs and clusters analysed', c('peschel2021', 'clauset2004', 'guimera2005'), c('threshold', 'alpha', 'clusters', 'hubs')),

@@ -371,6 +371,8 @@ reference:
   contents:
   - neutral_model
   - neutral_model_plots
+  - stochasticity_ratio
+  - stochasticity_ratio_plots
 - subtitle: Phylogenetic community structure
   desc: How closely related the taxa in each sample are along a phylogeny (mean pairwise and nearest taxon distances), and whether more or less than in random communities (NRI and NTI). See also Faith's PD, faith().
   contents:

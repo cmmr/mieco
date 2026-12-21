@@ -241,6 +241,7 @@ SCHEMA_PROBES <- list(
   manhattan = quote(manhattan(counts, cpus = cpus)),
   mantel = quote(mantel(dm, 'x', meta, permutations = 9, cpus = cpus)),
   mantel_correlogram = quote(mantel_correlogram(dm, cbind(meta$x, rep(1:4, 5)), permutations = 9, cpus = cpus)),
+  stochasticity_ratio = quote(stochasticity_ratio(counts, 'grp', meta, n_draws = 9, n_bootstraps = 9, cpus = cpus)),
   distance_decay = quote(distance_decay(dm, cbind(meta$x, rep(1:4, 5)), 'grp', meta, permutations = 9, n_draws = 9, cpus = cpus)),
   phylo_signal = quote(phylo_signal(ec, data.frame(row.names = rownames(ec), ox = c(5, 6, 8, 1), t = c(1, 4, 2, 3)), tree = tree, n_classes = 3, permutations = 9, cpus = cpus)),
   mantel_partial = quote(mantel_partial(dm, 'x', rep(1:4, 5), meta, permutations = 9, cpus = cpus)),
