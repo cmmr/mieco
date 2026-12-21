@@ -8,7 +8,9 @@
 # For each file it runs the tests once, timing each top-level expression
 # and counting its checks, then writes tests/full/build/test-<name>.r and
 # tests/full/validation/test-<name>.r (or only one of them) and deletes the
-# original. An expression goes to the validation tier when it takes more
+# original. A file with a line "# ---- validation ----" is split there:
+# the tests above it go to build, those below to validation. Otherwise an
+# expression goes to the validation tier when it takes more
 # than 0.25 s, makes more than 40 checks, calls at_home(), or compares
 # thread counts above 2 (but one such comparison per file, the cheapest,
 # stays in build); else to build, unless it needs the result of a
@@ -56,7 +58,9 @@ defs_of <- function (e) {
         if (fn %in% c("<-", "=", "<<-", "assign")) {
           lhs <- x[[2L]]
           rhs <- if (length(x) >= 3L) x[[3L]] else NULL
-          if (any(c("function", "Vectorize", "get", "get0", "match.fun", "Negate", "Reduce", "local", "cmpfun", "with", "eval") %in% all.names(rhs))) {
+          # (a value that may be a function: one made, fetched or named)
+          if (is.symbol(rhs) || any(c("function", "Vectorize", "get", "get0", "match.fun", "Negate", "Reduce", "local", "cmpfun",
+                                      "with", "eval", "::", ":::", "getFromNamespace", "[[", "$") %in% all.names(rhs))) {
             l2 <- lhs; while (is.call(l2)) l2 <- l2[[2L]]
             if (is.symbol(l2) || is.character(l2)) out <<- c(out, paste0("()", as.character(l2)))
           }
@@ -333,6 +337,8 @@ add_graphics <- function (u, stream = FALSE) {
   u
 }
 
+SEPARATOR <- '^#\\s*-{2,}\\s*validation\\s*-{2,}\\s*$'
+
 split_file <- function (path, full = dirname(path), stream = FALSE, whole = NULL) {
   f  <- basename(path)
   tm <- local({ owd <- setwd(full); on.exit(setwd(owd)); time_file(f) })
@@ -344,7 +350,16 @@ split_file <- function (path, full = dirname(path), stream = FALSE, whole = NULL
   u$cpus3 <- grepl('cpus\\s*=\\s*([3-9]|1[0-9])\\b|for\\s*\\(\\s*cpus\\s+in|max_cpus|c\\(1L?,\\s*2L?,\\s*(3|4)', txt)
   u$rng <- u$rng | grepl('.Random.seed', txt, fixed = TRUE)
   u <- add_graphics(u, stream)
-  t <- split_rule(u)
+  # The author's split, when the file has one: tests above a line
+  # "# ---- validation ----" are build, those below are validation.
+  sep <- grep(SEPARATOR, lines)
+  if (length(sep) > 1L) stop(f, ': more than one "# ---- validation ----" line.')
+  if (length(sep)) {
+    t <- ifelse(u$checks == 0, 'S', ifelse(u$fst < sep, 'B', 'V'))
+    lines[sep] <- ''
+    attr(u, 'lines') <- lines
+  }
+  else t <- split_rule(u)
   if (!is.null(whole)) t[t != 'S'] <- c(build = 'B', validation = 'V')[[whole]]
   outB <- file.path(full, 'build', f); outV <- file.path(full, 'validation', f)
   for (o in c(outB, outV)) if (file.exists(o)) stop(o, ' exists: merge by hand.')
