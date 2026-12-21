@@ -368,7 +368,8 @@
 #' **Several tables:** [rpca_joint()]
 #'
 #' Its scatter plot draws the test samples, projected onto the axes, as
-#' triangles (open, or filled with `groups`) unless `pch` is given, and
+#' triangles (open, or filled with `groups`) unless `pch` is given (they
+#' are on a scale of their own: see "Method" in [rpca_joint()]), and
 #' colours the loadings' arrows by the table they come from, with a key in
 #' the top left corner. It also has [plot_curve()]
 #' (`plot(x, type = "curve")`): the cross-validation error after each
@@ -640,7 +641,7 @@ ord_plot_test <- function (x, look, pch) {
   p[test & p == 16] <- 17
   look$pch <- p
   list(look = look, caption = sprintf(
-    'Triangles: the %d test samples, projected', sum(test)))
+    'Triangles: the %d test samples, projected on a scale of their own', sum(test)))
 }
 
 

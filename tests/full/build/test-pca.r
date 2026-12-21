@@ -231,7 +231,7 @@
   expect_identical(plot_rank(x, axes = 2, numerator = 1, denominator = 2), x)
   # The drawer: `type` is the plot, 'scatter' by default; another value is
   # plot.default()'s.
-  expect_identical(eval(formals(plot_mieco_ord)$type), c('scatter', 'rank'))
+  expect_identical(eval(formals(plot_mieco_ord)$type), c('scatter', 'rank', 'curve'))
   expect_silent(plot_mieco_ord(x, type = 'n'))
   expect_silent(plot_mieco_ord(x, type = 'scatter'))
   expect_identical(plot(x, type = 'n'), x)

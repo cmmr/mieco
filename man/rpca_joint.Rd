@@ -142,13 +142,15 @@ loadings \eqn{v}.
 the tables, centered by rows and then by columns over the observed
 values (zeros stay missing), times \eqn{v}, divided by
 \eqn{\|s\|}, the norm of all the singular values together (as
-gemelli's \code{transform()}), and multiplied by each axis's \eqn{s} to put
-them on the scale of the scores. As gemelli divides by
-\eqn{\|s\|} and not by each axis's \eqn{s}, the test samples lie
-closer to the origin than the training samples would, by
-\eqn{s_j / \|s\|} on axis \eqn{j}: compare them with each other, or
-their groups with the training samples' groups, rather than one test
-sample with one training sample.
+gemelli's \code{transform()}), and multiplied by each axis's \eqn{s} as the
+training samples' scores are. As in gemelli, the two sets are \strong{not
+on the same scale}: the training samples' coordinates come from the
+model, whose overall size is not the data's (gemelli normalizes
+\eqn{S} at every iteration, and \eqn{V_t} shrinks with it), and the
+test samples' from their data, divided by \eqn{\|s\|} rather than
+by each axis's \eqn{s}. Compare test samples with each other, and
+read their side of each axis, but not their distance from the
+training samples.
 }
 
 \code{rpca_joint()} takes several tables, so it is called directly rather
@@ -188,7 +190,8 @@ loadings, the scores divided by each axis's singular value
 (\eqn{u}), with the projected test samples in gemelli's units (before
 they are multiplied by \eqn{s}). So, unlike those of \code{\link[=rpca]{rpca()}}, they are
 between the PCA's sample loadings, not OptSpace's factor \eqn{U}, and
-they include the test samples. All \code{n_axes} axes count equally in them.
+they include the test samples, on their own scale (see "Method"). All
+\code{n_axes} axes count equally in them.
 
 \strong{Relation to gemelli's results}
 
@@ -327,12 +330,27 @@ For large datasets, standard matrix operations may be slow. See
 }
 
 \examples{
-    # Two tables of the same samples: two halves of the example counts.
-    tabs <- list(a = ex_counts[, 1:250], b = ex_counts[, 251:500])
-    ord  <- rpca_joint(tabs, n_axes = 2, n_test_samples = 1, cpus = 1)
+    # Two tables measured on the same 30 samples, of two kinds; zeros
+    # in the taxa.
+    set.seed(1)
+    grp  <- rep(c('a', 'b'), each = 15)
+    taxa <- matrix(rpois(30 * 25, 20) * rbinom(30 * 25, 1, 0.7), 30, 25,
+                   dimnames = list(paste0('s', 1:30), paste0('taxon', 1:25)))
+    taxa[grp == 'b', 1:3] <- taxa[grp == 'b', 1:3] * 5
+    mtb  <- matrix(rpois(30 * 15, 50), 30, 15,
+                   dimnames = list(paste0('s', 1:30), paste0('m', 1:15)))
+    mtb[grp == 'b', 1:2] <- mtb[grp == 'b', 1:2] * 3
+
+    ord <- rpca_joint(list(taxa = taxa, metabolites = mtb), n_axes = 2,
+                      n_test_samples = 5, cpus = 1)
     ord
     attr(ord, 'cv_error')
+    plot(ord, groups = grp)
     plot(ord, type = 'curve')
+
+    # The loadings of each table.
+    ld <- as.data.frame(ord, part = 'loadings')
+    head(ld[ld$table == 'metabolites', ])
 
 }
 \references{

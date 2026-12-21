@@ -161,13 +161,15 @@
 #'    the tables, centered by rows and then by columns over the observed
 #'    values (zeros stay missing), times \eqn{v}, divided by
 #'    \eqn{\|s\|}, the norm of all the singular values together (as
-#'    gemelli's `transform()`), and multiplied by each axis's \eqn{s} to put
-#'    them on the scale of the scores. As gemelli divides by
-#'    \eqn{\|s\|} and not by each axis's \eqn{s}, the test samples lie
-#'    closer to the origin than the training samples would, by
-#'    \eqn{s_j / \|s\|} on axis \eqn{j}: compare them with each other, or
-#'    their groups with the training samples' groups, rather than one test
-#'    sample with one training sample.
+#'    gemelli's `transform()`), and multiplied by each axis's \eqn{s} as the
+#'    training samples' scores are. As in gemelli, the two sets are **not
+#'    on the same scale**: the training samples' coordinates come from the
+#'    model, whose overall size is not the data's (gemelli normalizes
+#'    \eqn{S} at every iteration, and \eqn{V_t} shrinks with it), and the
+#'    test samples' from their data, divided by \eqn{\|s\|} rather than
+#'    by each axis's \eqn{s}. Compare test samples with each other, and
+#'    read their side of each axis, but not their distance from the
+#'    training samples.
 #'
 #' `rpca_joint()` takes several tables, so it is called directly rather
 #' than through [count_ord()].
@@ -210,7 +212,8 @@
 #' (\eqn{u}), with the projected test samples in gemelli's units (before
 #' they are multiplied by \eqn{s}). So, unlike those of [rpca()], they are
 #' between the PCA's sample loadings, not OptSpace's factor \eqn{U}, and
-#' they include the test samples. All `n_axes` axes count equally in them.
+#' they include the test samples, on their own scale (see "Method"). All
+#' `n_axes` axes count equally in them.
 #'
 #'
 #' **Relation to gemelli's results**
@@ -278,12 +281,27 @@
 #'
 #' @export
 #' @examples
-#'     # Two tables of the same samples: two halves of the example counts.
-#'     tabs <- list(a = ex_counts[, 1:250], b = ex_counts[, 251:500])
-#'     ord  <- rpca_joint(tabs, n_axes = 2, n_test_samples = 1, cpus = 1)
+#'     # Two tables measured on the same 30 samples, of two kinds; zeros
+#'     # in the taxa.
+#'     set.seed(1)
+#'     grp  <- rep(c('a', 'b'), each = 15)
+#'     taxa <- matrix(rpois(30 * 25, 20) * rbinom(30 * 25, 1, 0.7), 30, 25,
+#'                    dimnames = list(paste0('s', 1:30), paste0('taxon', 1:25)))
+#'     taxa[grp == 'b', 1:3] <- taxa[grp == 'b', 1:3] * 5
+#'     mtb  <- matrix(rpois(30 * 15, 50), 30, 15,
+#'                    dimnames = list(paste0('s', 1:30), paste0('m', 1:15)))
+#'     mtb[grp == 'b', 1:2] <- mtb[grp == 'b', 1:2] * 3
+#'
+#'     ord <- rpca_joint(list(taxa = taxa, metabolites = mtb), n_axes = 2,
+#'                       n_test_samples = 5, cpus = 1)
 #'     ord
 #'     attr(ord, 'cv_error')
+#'     plot(ord, groups = grp)
 #'     plot(ord, type = 'curve')
+#'
+#'     # The loadings of each table.
+#'     ld <- as.data.frame(ord, part = 'loadings')
+#'     head(ld[ld$table == 'metabolites', ])
 #'
 rpca_joint <- function (
     counts,
@@ -359,7 +377,9 @@ rpca_joint_finish <- function (res, k, tabs, test, distances) {
   samples <- tabs$samples
   s2      <- res$eig
   total   <- sum(s2)
-  keep    <- rpca_keep_axes(s2, res$ss)
+  # The model's scale is not the data's (gemelli normalizes S at every
+  # iteration), so rounding-error axes are judged against the first alone.
+  keep    <- rpca_keep_axes(s2, 0)
 
   s2       <- s2[keep]
   loadings <- res$loadings[, keep, drop = FALSE]
@@ -519,9 +539,9 @@ rpca_joint_tables <- function (counts, margin, norm, msc, mfc, mff, cpus) {
   # those tables again (as gemelli, the features dropped the first time
   # stay dropped).
   single <- vector('list', Q)
-  pass1  <- lapply(seq_len(Q), function (q) {
-    b <- tabs[[q]]
-    .Call(C_rpca_joint_table, b$x, b$margin, NULL, NULL, msc, mfc, mff, FALSE, cpus) })
+  pass1  <- lapply(seq_len(Q), function (q) tryCatch(
+    .Call(C_rpca_joint_table, tabs[[q]]$x, tabs[[q]]$margin, NULL, NULL, msc, mfc, mff, FALSE, cpus),
+    error = function (e) restate_error(e, sprintf('Table "%s": %s', tn[[q]], conditionMessage(e)), arg = 'counts') ))
   kept1 <- lapply(seq_len(Q), function (q) tabs[[q]]$samples[pass1[[q]]$samples])
   for (q in seq_len(Q)) single[[q]] <- pass1[[q]]$single
   s1 <- shared(kept1)
@@ -665,8 +685,8 @@ rpca_joint_test <- function (test_samples, data, tabs, n_test, k, cpus) {
     unknown <- setdiff(v, tabs$all_samples)
     if (length(unknown))
       stop_input(sprintf(
-        '`test_samples` names %s, which %s not a sample of `counts`%s.',
-        name_list(unknown), if (length(unknown) == 1L) 'is' else 'are',
+        '`test_samples` names %s, which %s of `counts`%s.',
+        name_list(unknown), if (length(unknown) == 1L) 'is not a sample' else 'are not samples',
         if (length(v) == 1L && is.null(data)) ' (or a column of `data`, which is not given)' else '' ),
         arg = 'test_samples', samples = unknown )
     gone <- setdiff(v, samples)

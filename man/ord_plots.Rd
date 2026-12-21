@@ -248,7 +248,8 @@ ranking unchanged.
 \strong{Several tables:} \code{\link[=rpca_joint]{rpca_joint()}}
 
 Its scatter plot draws the test samples, projected onto the axes, as
-triangles (open, or filled with \code{groups}) unless \code{pch} is given, and
+triangles (open, or filled with \code{groups}) unless \code{pch} is given (they
+are on a scale of their own: see "Method" in \code{\link[=rpca_joint]{rpca_joint()}}), and
 colours the loadings' arrows by the table they come from, with a key in
 the top left corner. It also has \code{\link[=plot_curve]{plot_curve()}}
 (\code{plot(x, type = "curve")}): the cross-validation error after each
