@@ -645,6 +645,10 @@ in this configuration"*: validation. Concretely:
   the run with a message: split it with `data-raw/split_tests.r`
   (testing.md, "Moving a file into the tiers").
 - `devtools::test()` runs nothing: mieco uses tinytest.
+- R 3.6's CI job gets tinytest 1.4.1: package tests there have no
+  `expect_match()` (write `expect_true(grepl(..., fixed = TRUE))`;
+  `test-test_files.r` checks), and its `exit_if_not()` always exits, so
+  files that start with one are skipped on R 3.6.
 
 
 ## Tooling gotchas
