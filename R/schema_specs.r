@@ -1791,6 +1791,7 @@ PLOT_ARG_PLOTS <- list(
   alpha_test    = list(p_max = 'box', letters = 'box'),
   alpha_gam     = list(p_max = 'box', letters = 'box'),
   indicator_species = list(col = 'heatmap'),
+  icamp         = list(group = 'heatmap', n_bins = 'heatmap', col = 'heatmap'),
   titan         = list(filter = 'curve', n_features = 'forest'),
   ord = list(
     numerator = 'rank', denominator = 'rank',
