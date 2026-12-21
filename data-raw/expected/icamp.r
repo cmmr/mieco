@@ -152,5 +152,5 @@ for (sig in c('Confidence', 'SES.RC')) {
 expected <- list(
   bins   = bins,
   pruned = pruned,
-  icamp  = list(comm = comm, newick = write.tree(tree), runs = runs) )
+  icamp  = list(comm = comm, tree = unclass(tree), runs = runs) )  # the tree itself: Newick rounds lengths
 saveRDS(expected, 'tests/full/expected/icamp.rds', version = 2)

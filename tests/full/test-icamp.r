@@ -321,7 +321,7 @@
   # iCAMP's icamp.big(). ====
 
   ic   <- ex$icamp
-  tr   <- read_tree(ic$newick)
+  tr   <- structure(ic$tree, class = 'phylo')
   ij   <- which(lower.tri(matrix(0, 10, 10)), arr.ind = TRUE)
   for (index in c('confidence', 'ses_rc')) {
     run <- ic$runs[[if (index == 'confidence') 'Confidence' else 'SES.RC']]
