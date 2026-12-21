@@ -176,10 +176,19 @@ alpha_print_label_short <- function (x) {
 }
 
 
-# A metric's display name: METRICS' name for an alpha_div() id.
+# The display names of metrics (the `metric` of an alpha test): METRICS'
+# name for an alpha_div() id; for the values of another function whose
+# results are of kind `alpha` (whose `method` is the function's name, as
+# dysbiosis_score()'s and core_abundance()'s), the title of its results
+# (RESULT_TITLES: "Dysbiosis Score"); else the label as it is (a vector's or
+# a column's name).
 alpha_metric_name <- function (label) {
-  i <- match(label, METRICS$id)
-  if (is.na(i)) label else METRICS$name[[i]]
+  vapply(as.character(label), function (l) {
+    i <- match(l, METRICS$id)
+    if (!is.na(i)) return (METRICS$name[[i]])
+    if (!is.na(l) && l %in% kind_fns('alpha') && !is.null(RESULT_TITLES[[l]])) return (RESULT_TITLES[[l]])
+    l
+  }, '', USE.NAMES = FALSE)
 }
 
 

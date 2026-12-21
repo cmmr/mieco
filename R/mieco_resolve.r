@@ -591,8 +591,22 @@ WRAPPER_ARG_NAMES <- list(
   dist_test = list(mantel = c(y = 'groups'), mantel_partial = c(y = 'groups')) )
 
 # The arguments a wrapper gives its method itself, which a caller gives the
-# wrapper, not the method's `...`.
-WRAPPER_OWN <- c('groups', 'data', 'given', 'formula', 'term', 'x', 'counts', 'dm')
+# wrapper, not the method's `...`: the wrapper's own arguments, the method's
+# input (its first argument), and those the wrapper makes from its own
+# (WRAPPER_SETS: alpha_test() and da_test() pass `groups`, with a
+# `formula`, as the method's `term`). A method's argument that its wrapper
+# neither has nor sets, such as percentile_norm()'s `groups` under
+# batch_correct(), goes through `...`.
+WRAPPER_SETS <- list(alpha_test = 'term', da_test = 'term')
+
+wrapper_own <- function (wrapper, method = NULL) {
+  wspecs <- schema_entry(wrapper)$params
+  mfirst <- if (!is.null(method) && !is.na(method)) {
+    mp <- schema_entry(method)$params
+    if (length(mp)) mp[[1L]]$name
+  }
+  unique(c(vapply(wspecs, `[[`, '', 'name'), WRAPPER_SETS[[wrapper]], mfirst))
+}
 
 wrapper_names <- function (wrapper, id) {
   m <- WRAPPER_ARG_NAMES[[wrapper]][[id]]
@@ -617,11 +631,12 @@ method_rules <- function (wrapper, row) {
       if (!is.null(r[[key]])) r[[key]] <- if (is.list(r[[key]])) lapply(r[[key]], rename) else vapply(r[[key]], ren, '', USE.NAMES = FALSE)
     r
   })
-  # A rule about how the method is called (`groups` or `formula`, `term`)
-  # is the wrapper's design to check, not the method's.
+  # A rule about how the method is called (`groups` or `formula`, `term`;
+  # the input) is the wrapper's to check, not the method's.
+  called <- wrapper_own(wrapper, fn)
   rules <- Filter(function (r) is.null(r$one_of) && is.null(r$any_of) &&
                     !any(c(as.character(Filter(is.character, as.list(r$requires))),
-                           as.character(Filter(is.character, as.list(r$forbids)))) %in% WRAPPER_OWN), rules)
+                           as.character(Filter(is.character, as.list(r$forbids)))) %in% called), rules)
 
   # The class of variable it takes: the registry's `groups` column, which
   # the wrapper checks.
@@ -975,7 +990,7 @@ schema_resolve_ <- function (fn, args = list(), data = NULL, kind = NULL, full =
       if (is.na(method)) method <- NULL
     }
     if (!is.null(method)) {
-      own    <- c(names(specs), WRAPPER_OWN, names(wrapper_names(wfn, id)))
+      own    <- c(names(specs), wrapper_own(wfn, method), names(wrapper_names(wfn, id)))
       mspecs <- stats::setNames(schema_entry(method)$params, vapply(schema_entry(method)$params, `[[`, '', 'name'))
       mspecs <- mspecs[setdiff(names(mspecs), own)]
       # A setting that da_sensitivity() varies (its row's `settings`)
@@ -1315,7 +1330,8 @@ resolve_choices <- function (fn, specs, mspecs, rules_all, sel, out, st, info, b
         takes <- c(names(specs), vapply(m2, `[[`, '', 'name'))
         args2 <- args2[intersect(names(args2), takes)]
         ms2 <- stats::setNames(m2, vapply(m2, `[[`, '', 'name'))
-        st2 <- resolve_state(args2, specs, ms2[setdiff(names(ms2), c(names(specs), WRAPPER_OWN))], fn, ch, supplies)
+        ms2 <- if (!is.na(ch$fn)) ms2[setdiff(names(ms2), c(names(specs), wrapper_own(fn, ch$fn), names(wrapper_names(fn, ch$id))))] else ms2
+        st2 <- resolve_state(args2, specs, ms2, fn, ch, supplies)
         rr  <- c(rules, method_rules(fn, ch))
       } else {
         st2 <- resolve_state(args2, specs, mspecs, fn, row, supplies)

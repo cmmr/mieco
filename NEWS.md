@@ -320,6 +320,24 @@
       method of one grouping, and for the model methods of `dist_test()`,
       `dist_ord()` and `count_ord()` (`mirkat`, whose formula is of
       covariates, needs `groups`), as the functions do.
+    * A wrapper's method takes, through `...`, every argument of its own
+      that the wrapper neither has nor sets itself:
+      `batch_correct(method = "percentile_norm", groups = , control = )`
+      was refused ("`batch_correct()` has no argument `groups`"), though
+      `batch_correct()` passes `groups` on and `percentile_norm()` needs
+      it. Only the arguments a wrapper gives its method itself (its own,
+      the method's input, and `alpha_test()`'s and `da_test()`'s `term`,
+      which `groups` gives with a `formula`) are still the wrapper's.
+    * `percentile_norm()`'s `batch` defaults to `NULL` (all the samples
+      one batch), as its help said and the function did when it was left
+      out; the schema had it required, and `mieco_resolve()` refused
+      `batch = NULL`. `batch_correct()`'s other methods need `batch`, and
+      `mieco_resolve()` now says so ("`batch` is needed when `method` is
+      not \"percentile_norm\"") rather than passing the call.
+  * `distance_decay()`'s error for pairs of similarity 0 under a
+    least-squares exponential or power fit is an input error about `fit`
+    (it was about `dm`), the setting to change, with the pair's samples,
+    so that a form can show it at that control.
   * A one-term formula of a column whose name needs backticks, such as
     `` ~ `Body Site` ``, is that column for the one-grouping methods of
     `alpha_test()` and `da_test()` (it was refused), and for `fastancom()`
@@ -2712,7 +2730,11 @@
   (`quantile`) as the cut-off above which a sample is dysbiotic. The
   scores are sample values (kinds `dysbiosis_score` and `alpha`), so
   `alpha_test()` and `alpha_lm()` (with `(1 | subject)` over time) test them
-  as they do alpha diversity; attributes `cutoff` and `dysbiotic`;
+  as they do alpha diversity, under its own name: their titles read
+  "Kruskal-Wallis Test of Dysbiosis Score", and `methods_text()` says
+  "Dysbiosis Score was tested by ..." (likewise for `core_abundance()`'s
+  values, "Core Abundance"; the wording for diversity metrics is
+  unchanged); attributes `cutoff` and `dysbiotic`;
   `plot()` draws a box per group with the cut-off. Read from the packed
   triangle of any `dist`, without the full matrix. Gevers et al.'s (2014)
   microbial dysbiosis index is `log_ratio()`, as its help page shows.
@@ -2886,7 +2908,8 @@
   reproduces), or geodesic distances on the WGS84 ellipsoid by Karney's
   algorithm (`method = 'geodesic'`), with GeographicLib's own C code (MIT),
   as `geosphere::distGeo()` and `geodist(measure = 'geodesic')`. In km
-  (or `units = 'm'`). The haversine is written
+  (or `units = 'm'`), recorded as the attribute `units`, which arithmetic
+  on the distances drops, with `radius` and `method`. The haversine is written
   without cancellation, so it keeps full precision from identical points to
   antipodes (where geosphere's is off by up to 0.1 m). It matches
   geosphere's and geodist's haversine to about 1e-15 (relative) away from
@@ -2915,8 +2938,10 @@
   betapart's `zdep()` (its standard errors and Z agree with betapart's
   within their sampling error), with `p_adjust`. A data frame of kind
   `distance_decay`, with parts `comparisons` and `pairs`; `plot()` draws
-  the pairs and the fitted curves with `plot_scatter()`. The same for any
-  `cpus`.
+  the pairs and the fitted curves with `plot_scatter()`. Distances that
+  record their units, as `geo_dist()`'s do, keep them as the result's
+  `units`, which label the plot's x axis ("Distance (km)") and the
+  printout. The same for any `cpus`.
 
 * New `phylo_signal()`: phylogenetic signal in the taxa's niche
   preferences, the check behind beta NTI and iCAMP (Stegen et al. 2012,

@@ -1123,6 +1123,8 @@ FN_RULES <- c(
     dist_test          = c(WRAPPER_RULES, list(
       list(when = list(when_is('test', 'mirkat')), requires = list(when_max_levels('groups', 2))),
       list(when = list(when_is('test', 'mantel_partial')), requires = 'given') )),
+    # Every batch correction but percentile_norm() needs the batches.
+    batch_correct      = list(list(when = list(when_not('method', 'percentile_norm')), requires = 'batch')),
     dist_ord           = WRAPPER_RULES,
     count_ord          = WRAPPER_RULES ) )
 
