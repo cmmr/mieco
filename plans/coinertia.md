@@ -199,3 +199,9 @@ the RV formula is the textbook one, so no code was copied from either.
 - **Elsewhere:** `plot_scatter()` of `procrustes_test()` gave its title to
   a wrapper function, so the margins had no room for it and it was cut
   off; it now gives it to `plot_route()` directly, as coinertia's does.
+- **Run time** (999 permutations, cpus = 2, R's reference BLAS, a shared
+  machine): 0.1 s at 50 samples, 0.5 s at 200, about 10 s at 1,000
+  samples x 1,000 features, most of it the SVD of the 1,000 x 1,000
+  table. An eigendecomposition of the cross-product would halve that but
+  squares the condition number (ade4's loss of precision above), so the
+  SVD stays.
