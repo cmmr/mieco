@@ -31,6 +31,7 @@
 \alias{plot_path}
 \alias{plot_cv}
 \alias{plot_roc}
+\alias{plot_pr}
 \alias{plot_network}
 \alias{plot_envfit}
 \alias{plot_contour}
@@ -102,6 +103,8 @@ plot_path(x, ...)
 plot_cv(x, ...)
 
 plot_roc(x, ...)
+
+plot_pr(x, ...)
 
 plot_network(x, ...)
 
@@ -187,6 +190,7 @@ given anything else.\tabular{lll}{
    \code{plot_path()} \tab The coefficients along the penalty path \tab \code{\link[=coda_lasso]{coda_lasso()}}, \code{\link[=coda_lasso_pairwise]{coda_lasso_pairwise()}}, \code{\link[=elastic_net]{elastic_net()}} \cr
    \code{plot_cv()} \tab The cross-validated error along the penalty path \tab \code{\link[=coda_lasso]{coda_lasso()}}, \code{\link[=coda_lasso_pairwise]{coda_lasso_pairwise()}}, \code{\link[=elastic_net]{elastic_net()}} \cr
    \code{plot_roc()} \tab ROC curves \tab \code{\link[=random_forest]{random_forest()}} \cr
+   \code{plot_pr()} \tab Precision-recall curves \tab \code{\link[=random_forest]{random_forest()}}, \code{\link[=coda_lasso]{coda_lasso()}}, \code{\link[=coda_lasso_pairwise]{coda_lasso_pairwise()}}, \code{\link[=elastic_net]{elastic_net()}} (binary \code{y}, cross-validated) \cr
    \code{plot_network()} \tab A network on a circular layout \tab \code{\link[=assoc_network]{assoc_network()}}, \code{\link[=assoc_network_compare]{assoc_network_compare()}}, \code{\link[=assoc_network_diff]{assoc_network_diff()}} \cr
    \code{plot_envfit()} \tab Fitted variables as arrows and centroids, alone or over an ordination \tab \code{\link[=envfit]{envfit()}} \cr
    \code{plot_contour()} \tab Contours of a fitted surface, alone or over an ordination \tab \code{\link[=ord_surface]{ord_surface()}} (\link{ord_surface_plots}) \cr

@@ -53,6 +53,7 @@
 #' | `plot_path()` | The coefficients along the penalty path | [coda_lasso()], [coda_lasso_pairwise()], [elastic_net()] |
 #' | `plot_cv()` | The cross-validated error along the penalty path | [coda_lasso()], [coda_lasso_pairwise()], [elastic_net()] |
 #' | `plot_roc()` | ROC curves | [random_forest()] |
+#' | `plot_pr()` | Precision-recall curves | [random_forest()], [coda_lasso()], [coda_lasso_pairwise()], [elastic_net()] (binary `y`, cross-validated) |
 #' | `plot_network()` | A network on a circular layout | [assoc_network()], [assoc_network_compare()], [assoc_network_diff()] |
 #' | `plot_envfit()` | Fitted variables as arrows and centroids, alone or over an ordination | [envfit()] |
 #' | `plot_contour()` | Contours of a fitted surface, alone or over an ordination | [ord_surface()] ([ord_surface_plots]) |
@@ -146,6 +147,7 @@ PLOT_NAMES <- c(
   'path',
   'cv',
   'roc',
+  'pr',
   'network',
   'envfit',
   'contour',
@@ -276,6 +278,10 @@ plot_cv <- function (x, ...) plot_route('cv', x, ...)
 #' @rdname mieco_plots
 #' @export
 plot_roc <- function (x, ...) plot_route('roc', x, ...)
+
+#' @rdname mieco_plots
+#' @export
+plot_pr <- function (x, ...) plot_route('pr', x, ...)
 
 #' @rdname mieco_plots
 #' @export

@@ -17,7 +17,12 @@ the observed value for gaussian \code{y}. \code{\link[=plot_path]{plot_path()}} 
 coefficients along the \eqn{\lambda} path (for a fit with more than one
 \eqn{\lambda}), and \code{\link[=plot_cv]{plot_cv()}} the cross-validated error with its
 standard errors (for a cross-validated fit); both mark the chosen
-\eqn{\lambda}.
+\eqn{\lambda}. \code{\link[=plot_pr]{plot_pr()}} draws the precision-recall curve of the
+cross-validated linear predictors (binomial, cross-validated), as steps
+(the average precision is the area under them), with the prevalence of
+the second class (a random classifier's precision) dashed; the
+subtitle gives the average precision of the pooled predictions and the
+folds' mean and standard error (\code{cv_auprc}).
 }
 \details{
 coda4microbiome rescales the coefficients to \eqn{\sum|\beta| = 2}
@@ -41,6 +46,10 @@ largest \eqn{|\beta|}). Default: \code{30}.
     plot(fit)
     plot(fit, type = 'path')
     plot_cv(fit)
+
+    # Two classes: the precision-recall curve.
+    group <- ifelse(counts[, 'A'] > counts[, 'B'], 'high', 'low')
+    plot_pr(coda_lasso(counts, group, n_folds = 5, cpus = 1))
 }
 \seealso{
 \code{\link[=coda_lasso]{coda_lasso()}}, \code{\link[=elastic_net]{elastic_net()}}, \link{mieco_plots}

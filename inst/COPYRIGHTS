@@ -250,8 +250,9 @@ Comment: Ported from scikit-learn 1.9.1: the SMACOF iteration (metric and
    the bootstrap, class weights, out-of-bag predictions and importances
    (sklearn/ensemble/_forest.py, _bootstrap.py, _base.py,
    sklearn/utils/class_weight.py); R/random_forest.r follows StratifiedKFold
-   and KFold (sklearn/model_selection/_split.py) and roc_curve() and auc()
-   (sklearn/metrics/_ranking.py), and its rf_rfe() (feature_volatility()'s
+   and KFold (sklearn/model_selection/_split.py) and roc_curve(), auc(),
+   precision_recall_curve() and average_precision_score()
+   (sklearn/metrics/_ranking.py; also used by R/coda_lasso.r), and its rf_rfe() (feature_volatility()'s
    recursive feature elimination) ports RFE and RFECV
    (sklearn/feature_selection/_rfe.py) with r2_score()
    (sklearn/metrics/_regression.py); R/feature_volatility.r follows

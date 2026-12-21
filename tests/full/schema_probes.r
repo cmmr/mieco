@@ -399,6 +399,9 @@ SCHEMA_PLOT_PROBES <- list(
   mirkat_null   = quote(mirkat(dm, 'x', meta, p_method = 'permutation', permutations = 9, cpus = cpus)),
   forest_reg    = quote(random_forest(counts, 'x', meta, n_trees = 25, n_folds = 2, cpus = cpus)),
   forest_tuned  = quote(random_forest(counts, 'grp', meta, n_trees = 10, n_folds = 2, max_features = c(1, 'sqrt'), cpus = cpus)),
+  lasso_binom   = quote(coda_lasso(counts, 'grp', meta, n_folds = 3, cpus = cpus)),
+  lasso_pw_binom = quote(coda_lasso_pairwise(counts, 'grp', meta, n_folds = 3, cpus = cpus)),
+  enet_binom    = quote(elastic_net(counts, 'grp', meta, n_folds = 3, cpus = cpus)),
   accum_random  = quote(species_accumulation(counts, method = 'random', permutations = 9, cpus = cpus)),
   gam_pairs     = quote(alpha_gam(adiv[, 'simpson'], ~ grp + s(x, k = 5), meta, term = 'grp', pairwise = TRUE)),
   gam_numeric   = quote(alpha_gam(adiv[, 'simpson'], groups = 'x', data = meta))

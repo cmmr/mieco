@@ -1023,6 +1023,7 @@
               nrow(rf$importance) == 12L && is.factor(predict(rf, counts, cpus = cpus)))
   grDevices::pdf(NULL)
   expect_true(drawn_by('roc', rf))
+  expect_true(drawn_by('pr', rf))
   expect_true(drawn_by('bar', rf))       # importance
   expect_true(drawn_by('heatmap', rf))   # confusion
   grDevices::dev.off()

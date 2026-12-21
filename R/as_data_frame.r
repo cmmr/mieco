@@ -43,7 +43,7 @@
 #' | [assoc_network_compare()] | `nodes`, `global`, `jaccard`, `clusters`, `edges_x`, `edges_y`, `ari` |
 #' | [beta_partition_multi()] | `value`, `draws` (with `n_sites`) |
 #' | [hill_extrapolation()] | `size`, `coverage`, `asymptotic`, `info` |
-#' | [random_forest()] | `importance`, `predictions`, `performance`, `confusion`, `roc` |
+#' | [random_forest()] | `importance`, `predictions`, `performance`, `confusion`, `roc`, `pr` |
 #' | [feature_volatility()] | `features`, `means`, `samples`, `predictions`, `performance` |
 #' | [volatility()] | `means`, `trajectories`, `global` |
 #' | [principal_response_curves()] | `coefficients`, `weights`, `axes`, `test` |
@@ -155,7 +155,7 @@ RESULT_PARTS <- list(
   network_compare    = c('nodes', 'global', 'jaccard', 'clusters', 'edges_x', 'edges_y', 'ari'),
   beta_partition_multi = c('value', 'draws'),
   hill_extrapolation = c('size', 'coverage', 'asymptotic', 'info'),
-  random_forest      = c('importance', 'predictions', 'performance', 'confusion', 'roc'),
+  random_forest      = c('importance', 'predictions', 'performance', 'confusion', 'roc', 'pr'),
   feature_volatility = c('features', 'means', 'samples', 'predictions', 'performance'),
   volatility         = c('means', 'trajectories', 'global'),
   prc                = c('coefficients', 'weights', 'axes', 'test'),

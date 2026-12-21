@@ -8,8 +8,8 @@
 }
 \description{
 \code{plot()} of a \code{\link[=random_forest]{random_forest()}} result draws \code{\link[=plot_bar]{plot_bar()}} of the
-importances; the result lists the others it can draw: \code{\link[=plot_roc]{plot_roc()}} and
-\code{\link[=plot_heatmap]{plot_heatmap()}} of the confusion matrix for classification,
+importances; the result lists the others it can draw: \code{\link[=plot_roc]{plot_roc()}},
+\code{\link[=plot_pr]{plot_pr()}} and \code{\link[=plot_heatmap]{plot_heatmap()}} of the confusion matrix for classification,
 \code{\link[=plot_scatter]{plot_scatter()}} of the predictions for regression, and \code{\link[=plot_curve]{plot_curve()}}
 of the tuning with a grid of settings. All are drawn from the result
 alone:
@@ -25,6 +25,12 @@ trees, with whiskers of its standard error (SD / sqrt(trees)).
 for two classes), and for more classes the micro and macro averages,
 with AUCs in the legend, as q2-sample-classifier draws them.
 Cross-validated (out of bag without cross-validation).
+\item \code{\link[=plot_pr]{plot_pr()}}: the precision-recall curve of each class against the
+rest (one curve for two classes), and for more classes the micro
+average, as steps (the average precision is the area under them),
+with average precisions in the legend and each class's prevalence (a
+random classifier's precision) dashed. From the same predictions as
+\code{\link[=plot_roc]{plot_roc()}}.
 \item \code{\link[=plot_heatmap]{plot_heatmap()}}: a heatmap of the confusion matrix, each observed
 class's row as proportions (shading) and counts (written).
 \item \code{\link[=plot_scatter]{plot_scatter()}}: cross-validated (or out-of-bag) predictions
@@ -55,6 +61,7 @@ shares: a gradient's name (\code{\link[=list_gradients]{list_gradients()}}, such
     fit    <- random_forest(counts, site, n_trees = 50, cpus = 1)
     plot(fit)
     plot(fit, 'roc')
+    plot_pr(fit)
     plot_heatmap(fit)
 }
 \seealso{

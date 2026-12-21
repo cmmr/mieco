@@ -7,8 +7,9 @@
 # workflow (cross-validation, mean importances over folds, the accuracy
 # summary and ROC averages) follows q2-sample-classifier 2026.10.0 (BSD-3:
 # Copyright (c) 2017-2026, QIIME 2 development team; see inst/COPYRIGHTS),
-# and the folds and roc_curve() follow scikit-learn's StratifiedKFold,
-# KFold and sklearn/metrics/_ranking.py. rf_rfe(), for feature_volatility(),
+# and the folds, roc_curve(), precision_recall_curve() and
+# average_precision_score() follow scikit-learn's StratifiedKFold, KFold and
+# sklearn/metrics/_ranking.py. rf_rfe(), for feature_volatility(),
 # ports scikit-learn's RFE and RFECV (sklearn/feature_selection/_rfe.py).
 
 
@@ -24,6 +25,7 @@
 #' @inherit pseudocount_section
 #' @inheritParams documentation
 #' @inheritSection ml_section Machine learning
+#' @inheritSection pr_section Precision and recall
 #' @inheritSection documentation Input Types
 #'
 #' @param counts  A numeric matrix of feature values (samples \eqn{\times}
@@ -145,7 +147,8 @@
 #' stratified by class for classification (as scikit-learn's
 #' `StratifiedKFold`), or plain (`KFold`) for regression. Both are honest
 #' estimates of how well the forest predicts new samples; cross-validation
-#' also gives ROC curves, a confusion matrix and fold-to-fold variation. A
+#' also gives ROC and precision-recall curves, a confusion matrix and
+#' fold-to-fold variation. A
 #' full-data forest is also grown: it gives the OOB results, the reported
 #' importances and [predict()][predict.mieco()].
 #'
@@ -267,8 +270,10 @@
 #'     `accuracy` (cross-validated), `accuracy_fold_mean`,
 #'     `accuracy_fold_sd` (over folds, `sd` with divisor n, as q2),
 #'     `balanced_accuracy`, `baseline_accuracy` (the largest class's
-#'     share), `accuracy_ratio`, `auc` (two classes) or `auc_macro` and
-#'     `auc_micro`, and `oob_accuracy`. Regression: `mse`, `r_squared`,
+#'     share), `accuracy_ratio`, `auc` and `auprc` (two classes; the
+#'     second class's) or `auc_macro`, `auc_micro`, `auprc_macro` and
+#'     `auprc_micro`, and `oob_accuracy`. `auprc` is scikit-learn's
+#'     `average_precision_score()`: see "Precision and recall". Regression: `mse`, `r_squared`,
 #'     `mse_fold_mean`, `mse_fold_sd`, `slope`, `intercept` and `r` (of the
 #'     predicted on the observed values, as q2), and `oob_r_squared`.
 #'     Without cross-validation, only the OOB values are not `NA`.}
@@ -281,6 +286,13 @@
 #'     classes q2's `'micro'` and `'macro'` averages; from the
 #'     cross-validated probabilities (out of bag without
 #'     cross-validation).}
+#'   \item{`pr`}{Classification: a data frame `class`, `recall`,
+#'     `precision`, `threshold`: scikit-learn's `precision_recall_curve()`
+#'     of the same classes, from threshold `Inf` (recall 0, precision 1)
+#'     down to the lowest probability, one row per distinct probability,
+#'     and for more than two classes the `'micro'` average; from the same
+#'     probabilities as `roc`. Its attribute `prevalence` is each curve's
+#'     share of positives, a random classifier's precision.}
 #'   \item{`tuning`}{With a grid: a data frame of `training_set` (`'full'`
 #'     or `'fold <k>'`), `max_features`, `min_samples_leaf`, `oob_error`
 #'     and `chosen`.}
@@ -293,13 +305,13 @@
 #' the full-data forest: as chosen, with a grid), `criterion`,
 #' `class_weight` and `n_folds`.
 #'
-#' `plot()` draws the importances ([plot_bar()]); [plot_roc()] and
-#' [plot_heatmap()] of the confusion matrix (classification),
+#' `plot()` draws the importances ([plot_bar()]); [plot_roc()], [plot_pr()]
+#' and [plot_heatmap()] of the confusion matrix (classification),
 #' [plot_scatter()] of the predictions (regression) and [plot_curve()] of
 #' the tuning (with a grid) are also available: see [random_forest_plots].
 #'
 #' @references
-#' `r mieco_refs('breiman2001', 'breiman1984', 'pedregosa2011', 'bokulich2018b', 'strobl2007', 'subramanian2014', 'yerke2024', 'fawcett2006')`
+#' `r mieco_refs('breiman2001', 'breiman1984', 'pedregosa2011', 'bokulich2018b', 'strobl2007', 'subramanian2014', 'yerke2024', 'fawcett2006', 'davis2006', 'saito2015', 'wirbel2021', 'keilwagen2014')`
 #'
 #' @seealso [predict.mieco()], [random_forest_plots], [plsda()], [lda()]
 #'
@@ -651,7 +663,7 @@ rf_run <- function (env, numpy_random_state = NULL, sparse = NULL, details = FAL
 
   # The plots this forest can draw.
   plots <- c(
-    'bar', if (cls) c('roc', 'heatmap') else 'scatter',
+    'bar', if (cls) c('roc', 'pr', 'heatmap') else 'scatter',
     if (!is.null(tuning)) 'curve' )
 
   g1 <- grid[chosen[[1]], ]
@@ -1133,6 +1145,9 @@ rf_summaries <- function (cls, classes, yv, ycode, cvv, fold, n_folds, oob, sam_
     roc  <- rf_roc(ycode[ok], use_p[ok, , drop = FALSE], classes)
     aucs <- attr(roc, 'auc')
     attr(roc, 'auc') <- NULL
+    prc  <- rf_pr(ycode[ok], use_p[ok, , drop = FALSE], classes)
+    aps  <- attr(prc, 'ap')
+    attr(prc, 'ap') <- NULL
 
     perf <- c(
       accuracy           = acc,
@@ -1141,9 +1156,12 @@ rf_summaries <- function (cls, classes, yv, ycode, cvv, fold, n_folds, oob, sam_
       balanced_accuracy  = bacc,
       baseline_accuracy  = base,
       accuracy_ratio     = acc / base )
-    if (k == 2) perf <- c(perf, auc = if (has_cv) aucs[[classes[[2]]]] else NA_real_)
-    else perf <- c(perf, auc_macro = if (has_cv) aucs[['macro']] else NA_real_,
-                         auc_micro = if (has_cv) aucs[['micro']] else NA_real_)
+    if (k == 2) perf <- c(perf, auc   = if (has_cv) aucs[[classes[[2]]]] else NA_real_,
+                                auprc = if (has_cv) aps[[classes[[2]]]] else NA_real_)
+    else perf <- c(perf, auc_macro   = if (has_cv) aucs[['macro']] else NA_real_,
+                         auc_micro   = if (has_cv) aucs[['micro']] else NA_real_,
+                         auprc_macro = if (has_cv) aps[['macro']] else NA_real_,
+                         auprc_micro = if (has_cv) aps[['micro']] else NA_real_)
     perf <- c(perf, oob_accuracy = oob$score)
 
     conf <- table(
@@ -1151,7 +1169,7 @@ rf_summaries <- function (cls, classes, yv, ycode, cvv, fold, n_folds, oob, sam_
       predicted = factor(use_pred[ok], levels = classes) )
     conf <- matrix(as.integer(conf), k, k, dimnames = list(observed = classes, predicted = classes))
 
-    return (list(predictions = pr, performance = perf, confusion = conf, roc = roc))
+    return (list(predictions = pr, performance = perf, confusion = conf, roc = roc, pr = prc))
   }
 
   pred_cv <- if (has_cv) as.vector(cvv) else rep(NA_real_, nk)
@@ -1271,6 +1289,82 @@ rf_roc <- function (ycode, probs, classes) {
 
 
 
+# scikit-learn's precision_recall_curve(truth, score) (drop_intermediate =
+# FALSE), in the order of decreasing threshold: list(recall, precision,
+# threshold), from (recall 0, precision 1, threshold Inf), the point that
+# scikit-learn appends, to the lowest score. One point per distinct score.
+# Without positives, recall is NA (scikit-learn sets it to 1 and warns).
+rf_pr_curve <- function (truth, score) {
+  o   <- order(score, decreasing = TRUE, method = 'radix')
+  s   <- score[o]
+  ix  <- c(which(diff(s) != 0), length(s))
+  tps <- cumsum(truth[o])[ix]
+  np  <- tps[[length(tps)]]
+  list(
+    recall    = c(0, if (np > 0) tps / np else rep(NA_real_, length(tps))),
+    precision = c(1, tps / ix),
+    threshold = c(Inf, s[ix]) )
+}
+
+
+# scikit-learn's average precision of a curve from rf_pr_curve(): the step
+# integral sum((R_n - R_{n-1}) P_n), summed in scikit-learn's order (from
+# the lowest threshold). NA without positives.
+rf_ap <- function (recall, precision) {
+  if (anyNA(recall)) return (NA_real_)
+  max(0, sum(rev(diff(recall) * precision[-1])))
+}
+
+
+# Precision-recall curves of class probabilities, as rf_roc() builds the
+# ROC curves: each class against the rest (the second class only, with
+# two), and with more than two classes the micro average (the pooled
+# one-vs-rest pairs). Returns a data frame (class, recall, precision,
+# threshold) with attributes `prevalence` (each curve's share of positives,
+# a random classifier's average precision) and `ap` (named by class,
+# 'micro' and 'macro': average_precision_score()'s averages).
+rf_pr <- function (ycode, probs, classes) {
+  k <- length(classes)
+  if (nrow(probs) == 0) {
+    df <- data.frame(class = character(0), recall = numeric(0), precision = numeric(0),
+                     threshold = numeric(0), stringsAsFactors = FALSE)
+    attr(df, 'prevalence') <- stats::setNames(numeric(0), character(0))
+    attr(df, 'ap') <- stats::setNames(rep(NA_real_, k), classes)
+    return (df)
+  }
+  bin    <- outer(ycode, seq_len(k) - 1, `==`) + 0
+  curves <- lapply(seq_len(k), function (c) rf_pr_curve(bin[, c], probs[, c]))
+  names(curves) <- classes
+  aps  <- vapply(curves, function (r) rf_ap(r$recall, r$precision), 0)
+  prev <- stats::setNames(colMeans(bin), classes)
+  if (k > 2) {
+    micro  <- rf_pr_curve(as.vector(t(bin)), as.vector(t(probs)))
+    curves <- c(curves, list(micro = micro))
+    aps    <- c(aps, micro = rf_ap(micro$recall, micro$precision), macro = mean(aps))
+    prev   <- c(prev, micro = 1 / k)
+  }
+  else {
+    curves <- curves[2]
+    prev   <- prev[2]
+  }
+  df <- pr_frame(curves, prev)
+  attr(df, 'ap') <- aps
+  df
+}
+
+
+# The `pr` data frame of named curves from rf_pr_curve(), with attribute
+# `prevalence`.
+pr_frame <- function (curves, prevalence) {
+  df <- do.call(rbind, lapply(names(curves), function (nm) data.frame(
+    class = nm, recall = curves[[nm]]$recall, precision = curves[[nm]]$precision,
+    threshold = curves[[nm]]$threshold, stringsAsFactors = FALSE )))
+  attr(df, 'prevalence') <- prevalence
+  df
+}
+
+
+
 # predict() of a random_forest() result (see ?random_forest, "Predictions").
 predict_mieco_random_forest <- function (
     object, counts, type = c('class', 'prob'), margin = 1L, cpus = n_cpus(), ... ) {
@@ -1378,8 +1472,12 @@ print_mieco_random_forest <- function (x, n = 10L, ...) {
                   nf, fmt(perf[['accuracy']]), fmt(perf[['accuracy_fold_mean']]),
                   fmt(perf[['accuracy_fold_sd']]), fmt(perf[['baseline_accuracy']]),
                   fmt(perf[['accuracy_ratio']])))
-      if ('auc' %in% names(perf)) cat(sprintf('# CV AUC: %s\n', fmt(perf[['auc']])))
-      else cat(sprintf('# CV AUC: macro %s, micro %s\n', fmt(perf[['auc_macro']]), fmt(perf[['auc_micro']])))
+      if ('auc' %in% names(perf))
+        cat(sprintf('# CV AUC: %s; AUPRC: %s\n', fmt(perf[['auc']]), fmt(perf[['auprc']])))
+      else
+        cat(sprintf('# CV AUC: macro %s, micro %s; AUPRC: macro %s, micro %s\n',
+                    fmt(perf[['auc_macro']]), fmt(perf[['auc_micro']]),
+                    fmt(perf[['auprc_macro']]), fmt(perf[['auprc_micro']])))
     }
     cat(sprintf('# Out-of-bag accuracy: %s\n', fmt(perf[['oob_accuracy']])))
   }
@@ -1408,8 +1506,8 @@ print_mieco_random_forest <- function (x, n = 10L, ...) {
 #' Plots of a Random Forest
 #'
 #' `plot()` of a [random_forest()] result draws [plot_bar()] of the
-#' importances; the result lists the others it can draw: [plot_roc()] and
-#' [plot_heatmap()] of the confusion matrix for classification,
+#' importances; the result lists the others it can draw: [plot_roc()],
+#' [plot_pr()] and [plot_heatmap()] of the confusion matrix for classification,
 #' [plot_scatter()] of the predictions for regression, and [plot_curve()]
 #' of the tuning with a grid of settings. All are drawn from the result
 #' alone:
@@ -1423,6 +1521,12 @@ print_mieco_random_forest <- function (x, n = 10L, ...) {
 #'   for two classes), and for more classes the micro and macro averages,
 #'   with AUCs in the legend, as q2-sample-classifier draws them.
 #'   Cross-validated (out of bag without cross-validation).
+#' * [plot_pr()]: the precision-recall curve of each class against the
+#'   rest (one curve for two classes), and for more classes the micro
+#'   average, as steps (the average precision is the area under them),
+#'   with average precisions in the legend and each class's prevalence (a
+#'   random classifier's precision) dashed. From the same predictions as
+#'   [plot_roc()].
 #' * [plot_heatmap()]: a heatmap of the confusion matrix, each observed
 #'   class's row as proportions (shading) and counts (written).
 #' * [plot_scatter()]: cross-validated (or out-of-bag) predictions
@@ -1454,13 +1558,14 @@ print_mieco_random_forest <- function (x, n = 10L, ...) {
 #'     fit    <- random_forest(counts, site, n_trees = 50, cpus = 1)
 #'     plot(fit)
 #'     plot(fit, 'roc')
+#'     plot_pr(fit)
 #'     plot_heatmap(fit)
 NULL
 
 
 # Draws a random_forest() result (see ?random_forest_plots).
 plot_mieco_random_forest <- function (
-    x, type = c('bar', 'roc', 'heatmap', 'scatter', 'curve'),
+    x, type = c('bar', 'roc', 'pr', 'heatmap', 'scatter', 'curve'),
     n_features = 20, importance = NULL, col = NULL, ... ) {
 
   type <- match.arg(type)
@@ -1469,7 +1574,7 @@ plot_mieco_random_forest <- function (
   cv   <- attr(x, 'n_folds', exact = TRUE) >= 2
   how  <- if (cv) 'cross-validated' else 'out of bag'
 
-  if (type %in% c('roc', 'heatmap') && !cls)
+  if (type %in% c('roc', 'pr', 'heatmap') && !cls)
     stop_input('plot_', type, '() is for classification forests.', arg = 'type')
   if (type == 'scatter' && cls)
     stop_input('plot_scatter() is for regression forests; use plot_heatmap() or plot_roc().', arg = 'type')
@@ -1479,6 +1584,7 @@ plot_mieco_random_forest <- function (
   switch(type,
     bar     = rf_plot_importance(x, n_features, importance, args),
     roc     = rf_plot_roc(x, how, args),
+    pr      = rf_plot_pr(x, how, args),
     heatmap = rf_plot_confusion(x, how, args, col),
     scatter = rf_plot_predictions(x, cv, how, args),
     curve   = rf_plot_tuning(x, args) )
@@ -1574,6 +1680,70 @@ rf_plot_roc <- function (x, how, args) {
   for (c in curves) {
     r <- roc[roc$class == c, ]
     graphics::lines(r$fpr, r$tpr, col = cols[[c]], lty = ltys[[c]], lwd = 2)
+  }
+}
+
+
+# plot_pr() of a random_forest() result: its `pr` curves, with the average
+# precision of each (from the curve, so also out of bag) in the legend.
+rf_plot_pr <- function (x, how, args) {
+  pr  <- x[['pr']]
+  if (!nrow(pr)) stop_input('No sample has an out-of-bag prediction to draw.')
+  aps <- pr_curve_aps(pr)
+  sub <- if ('micro' %in% names(aps))
+    sprintf('AP: macro %s, micro %s', plot_num(mean(aps[names(aps) != 'micro'])),
+            plot_num(aps[['micro']]))
+  else sprintf('AP = %s', plot_num(aps[[1]]))
+  nf  <- attr(x, 'n_folds', exact = TRUE)
+  cap <- if (how == 'cross-validated') sprintf('Cross-validated predictions, %d folds', nf)
+         else 'Out-of-bag predictions'
+  plot_pr_curves(pr, 'Random Forest Precision-Recall', sub, cap, args)
+}
+
+
+# The average precision of each curve of a `pr` data frame.
+pr_curve_aps <- function (pr) {
+  curves <- unique(pr$class)
+  vapply(curves, function (c) {
+    r <- pr[pr$class == c, ]
+    rf_ap(r$recall, r$precision)
+  }, 0)
+}
+
+
+# plot_pr(), for random_forest() and the lasso models: one step curve per
+# class (precision is the class's from each recall up to the next, as the
+# average precision integrates it), the micro average dotted, and each
+# class's prevalence (a random classifier's precision) dashed.
+plot_pr_curves <- function (pr, main, sub, caption, args) {
+  aps    <- pr_curve_aps(pr)
+  curves <- names(aps)
+  prev   <- attr(pr, 'prevalence', exact = TRUE)
+  cls    <- setdiff(curves, 'micro')
+  k      <- length(cls)
+  cols   <- stats::setNames(if (k == 1) PLOT_HIGHLIGHT else plot_palette(k), cls)
+  ltys   <- stats::setNames(rep(1, k), cls)
+  if ('micro' %in% curves) {
+    cols[['micro']] <- 'navy'
+    ltys[['micro']] <- 3
+  }
+  lab <- sprintf('%s (AP = %s)', ifelse(curves == 'micro', 'micro-average', curves),
+                 vapply(aps, plot_num, ''))
+  cap <- paste0(caption, '. Dashed: ',
+                if (k == 1) 'the prevalence' else "each class's prevalence",
+                " (a random classifier's precision)")
+
+  plot_do(
+    graphics::plot.default, c(list(c(0, 1), c(0, 1)), args),
+    list(
+      type = 'n', xlim = c(0, 1), ylim = c(0, 1), main = main, sub = sub, caption = cap,
+      xlab = 'Recall', ylab = 'Precision' ),
+    legend = plot_legend_spec('right', lab, col = cols[curves], lty = ltys[curves], lwd = 2) )
+  for (c in cls)
+    graphics::abline(h = prev[[c]], col = if (k == 1) PLOT_MUTED else cols[[c]], lty = 2)
+  for (c in curves) {
+    r <- pr[pr$class == c, ]
+    graphics::lines(r$recall, r$precision, type = 'S', col = cols[[c]], lty = ltys[[c]], lwd = 2)
   }
 }
 
