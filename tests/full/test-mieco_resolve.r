@@ -361,3 +361,31 @@
                    '`da_test()` has no argument `term`.')
 
 #})
+
+
+
+#test_that("percentile_norm()'s `batch` may be NULL, as the function takes it", {
+
+  pm <- data.frame(study = rep(c('a', 'b'), each = 12), dx = rep(c('case', 'control'), 12),
+                   stringsAsFactors = FALSE)
+  b <- Filter(function (p) p$name == 'batch', mieco_schema('percentile_norm')$params)[[1L]]
+  expect_null(b$required)
+  expect_true('default' %in% names(b))
+  expect_null(b$default)
+  expect_true(grepl('one batch', b$null, fixed = TRUE))
+  expect_true(mieco_resolve('percentile_norm', list(groups = 'dx', control = 'control'), pm)$ok)
+  expect_true(mieco_resolve('percentile_norm', list(batch = NULL, groups = 'dx', control = 'control'), pm)$ok)
+  expect_true(mieco_resolve('batch_correct', list(method = 'percentile_norm', batch = NULL, groups = 'dx', control = 'control'), pm)$ok)
+  expect_true(mieco_resolve('batch_correct', list(method = 'percentile_norm', groups = 'dx', control = 'control'), pm)$ok)
+
+  # The other methods need the batches, as batch_correct() says.
+  for (m in c('combat', 'mmuphin')) {
+    r <- mieco_resolve('batch_correct', list(method = m), pm)
+    expect_identical(r$problems[[1L]][c('arg', 'type')], list(arg = 'batch', type = 'missing'))
+    expect_true(r$params$batch$required)
+    expect_false(mieco_resolve('batch_correct', list(method = m, batch = NULL), pm)$ok)
+    expect_error(batch_correct(mieco::ex_counts, m), '`batch` is required', class = 'mieco_input_error')
+  }
+  expect_false(mieco_resolve('batch_correct', list(method = 'percentile_norm', groups = 'dx', control = 'control'), pm)$params$batch$required)
+
+#})

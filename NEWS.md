@@ -328,6 +328,12 @@
       it. Only the arguments a wrapper gives its method itself (its own,
       the method's input, and `alpha_test()`'s and `da_test()`'s `term`,
       which `groups` gives with a `formula`) are still the wrapper's.
+    * `percentile_norm()`'s `batch` defaults to `NULL` (all the samples
+      one batch), as its help said and the function did when it was left
+      out; the schema had it required, and `mieco_resolve()` refused
+      `batch = NULL`. `batch_correct()`'s other methods need `batch`, and
+      `mieco_resolve()` now says so ("`batch` is needed when `method` is
+      not \"percentile_norm\"") rather than passing the call.
   * A one-term formula of a column whose name needs backticks, such as
     `` ~ `Body Site` ``, is that column for the one-grouping methods of
     `alpha_test()` and `da_test()` (it was refused), and for `fastancom()`
