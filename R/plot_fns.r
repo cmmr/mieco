@@ -31,7 +31,7 @@
 #' | `plot_box()` | Boxes of the values in each group | alpha diversity tests ([alpha_test_plots], [alpha_gam_plots]); [species_accumulation()], [first_differences()], [first_distances()], [dysbiosis_score()], community types ([types_plots]) |
 #' | `plot_curve()` | Lines against depth, size, a setting or a step | [alpha_gam()] (fitted curves with bands, [alpha_gam_plots]), [rarefaction_curve()], [hill_extrapolation()], [species_accumulation()], [species_pool_accumulation()], [permanova_power()], [alpha_power()], [composition_power()], [core_features()], [assoc_network_robustness()], [assoc_rmt()] (tests of eigenvalue spacings against the cutoff), [bioenv()], [forward_select()], [da_sensitivity()], [spiec_easi_mb()], [spiec_easi_glasso()], [random_forest()], [splsda_tune()], [diablo_tune()], [titan()] (sums of z along the gradient), community types ([types_plots]) |
 #' | `plot_histogram()` | The distribution of a score | [decontam()], [decontam_not()], [assoc_rmt()] (eigenvalue spacings) |
-#' | `plot_null()` | The permutation distribution of a statistic, with the observed value | permutation tests ([test_plots]) |
+#' | `plot_null()` | The permutation distribution of a statistic, with the observed value | permutation tests ([test_plots]); [assoc_network_random()] (network properties in random networks) |
 #' | `plot_volcano()` | Each feature's significance against its effect | differential abundance results ([da_plots]) |
 #' | `plot_ma()` | Each feature's effect against its mean abundance | differential abundance results ([da_plots]) |
 #' | `plot_effect()` | Each feature's effect against its standard error | differential abundance results ([da_plots]) |

@@ -308,3 +308,52 @@ random values with the observed marked), once per property.
 - Hagberg, A. A., Schult, D. A., & Swart, P. J. (2008). Exploring network
   structure, dynamics, and function using NetworkX. *Proceedings of the
   7th Python in Science Conference*, 11-15.
+
+### Item 112, `assoc_network_random()` (2026-12-21)
+
+Port of NetworkX 3.7 (BSD-3, read): `random_reference()`,
+`gnm_random_graph()`, `sigma()`; igraph run for outputs only
+(`data-raw/expected/network_random.r`, `.py`).
+
+- **Signature as planned**, `connected = FALSE` default. `n_random` 1 to
+  1e7, `n_swaps` 1 to 1e6 (iterations per edge, NetworkX's `niter`).
+- **Nodes**: only the features with an edge (MENA's networks hold only
+  linked features; G(n, m) over every feature would scatter edges onto
+  isolated ones). `n_nodes`, `n_edges` attributes say what was compared.
+- **Properties** (unweighted, observed and random alike): `modularity`
+  (Newman's Q of `assoc_network()`'s CNM greedy partition with unit
+  weights; the greedy code was moved into `nw_greedy_core()`, malloc-only,
+  so threads can call it; `C_network_greedy()` now wraps it, results
+  unchanged), `clustering_coefficient` (mean local, over nodes of degree
+  >= 2, as `assoc_network()`'s Barrat mean and igraph's
+  `transitivity(type = 'average')`), `transitivity` (added: NetworkX's
+  `sigma()` uses it), `average_path_length` (over the ordered pairs joined
+  by a path, not the plan's "largest component": the same for a connected
+  network, and what igraph's `mean_distance()` and `assoc_network()` do).
+- **sigma** = (C / C_r) / (L / L_r) with C the transitivity, as NetworkX's
+  code (its docstring says "average clustering"); `NA` when not finite.
+- **Rewiring port details**: an edge is drawn as a uniformly chosen edge
+  end (the same distribution as NetworkX's degree-weighted node then
+  uniform neighbour); `ntries = floor(2m / (n - 1))` as NetworkX; added a
+  cap of 100 x ntries draws per iteration, since NetworkX loops for ever
+  on a star (its `continue`s don't count). With `connected`, NetworkX 3.7
+  does not raise on a disconnected input (the plan said it did): it only
+  undoes swaps that leave a and b unjoined, so components never split;
+  followed. `connected = TRUE` with `model = 'gnm'` is an input error.
+  Fewer than 4 linked features or 2 edges with `'rewire'`: an input error
+  (NetworkX raises); a network without edges: an error for both.
+- **Tests of each property**: z = (obs - mean) / sd (`perm_z()`, `NA` when
+  the random values don't vary); p two-sided about the random mean,
+  (b + 1) / (n + 1) (`perm_p()` on centred values).
+- **Result**: kind `network_random` only (not `test`: one row per
+  property). Attribute `random` (n_random x 4 matrix) for `plot_null()`
+  (a grid of histograms, `which =` picks properties). Internal hook
+  `network_random_core(edges = TRUE)` returns every network's edges for
+  the tests.
+- **Validation**: over 1,000 networks per model (rewire, rewire kept
+  connected, G(n, m)) on two networks (23 features / 51 edges, connected;
+  13 / 9, five components), every property's mean is within |z| < 1.1 of
+  NetworkX's and its sd within 10%; observed values equal igraph's to
+  2e-16; every rewired network keeps every degree, every G(n, m) network
+  has m distinct non-loop edges, every connected rewiring stays
+  connected.

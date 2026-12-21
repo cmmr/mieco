@@ -415,6 +415,8 @@
   expect_true(is.finite(an$global[['natural_connectivity']]))
   rm <- suppressWarnings(assoc_rmt(assoc_spearman(counts, cpus = cpus), thresholds = c(0.1, 0.2), cpus = cpus))
   expect_true(is_mieco(rm, 'assoc_rmt') && nrow(rm) == 2L && all(rm$n_nodes <= 12L))
+  rn <- assoc_network_random(an, n_random = 5L, n_swaps = 2L, cpus = cpus)
+  expect_true(is_mieco(rn, 'network_random') && nrow(rn) == 4L && all(rn$p_value > 0 & rn$p_value <= 1))
   av <- assoc_network_vulnerability(an, cpus = cpus)
   expect_true(is_mieco(av, 'network_vulnerability') && nrow(av) == 10L)
   expect_identical(names(av), c('feature', 'vulnerability'))

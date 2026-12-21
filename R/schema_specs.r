@@ -800,6 +800,11 @@ FN_PARAMS <- list(
   # Associations and networks.
   assoc_network      = list(x = DIST, threshold = arg('number', min = 0, forms = c('number', 'choice'), choices = 'rmt',
                                                   note = 'Above 1, no pair passes. "rmt": the cutoff assoc_rmt() chooses, an error when it finds none.')),
+  assoc_network_random = list(
+                            model     = arg('choice', choices = c('rewire', 'gnm')),
+                            n_random  = arg('integer', min = 1, max = 1e7),
+                            n_swaps   = arg('integer', min = 1, max = 1e6, when = list(when_is('model', 'rewire'))),
+                            connected = arg('logical', when = list(when_is('model', 'rewire')))),
   assoc_rmt          = list(x = DIST,
                             thresholds = arg('number', min = 0, max = 1, max_n = NA),
                             unfold     = arg('choice', choices = c('spline', 'gaussian'))),
@@ -1254,6 +1259,7 @@ FN_RETURNS <- list(
   assoc_network_robustness = list(class = c('mieco', 'data.frame'), kind = 'network_robustness'),
   assoc_network_vulnerability = list(class = c('mieco', 'data.frame'), kind = 'network_vulnerability', plots_depend = TRUE),
   assoc_rmt = list(class = c('mieco', 'data.frame'), kind = 'assoc_rmt'),
+  assoc_network_random = list(class = c('mieco', 'data.frame'), kind = 'network_random'),
   assoc_pairs = list(class = c('mieco', 'data.frame'), kind = 'assoc_pairs'),
   assoc_pearson = list(class = c('mieco', 'dist'), kind = 'dist'),
   assoc_spearman = list(class = c('mieco', 'dist'), kind = 'dist'),

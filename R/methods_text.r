@@ -193,6 +193,11 @@ METHODS_FNS <- list(
   assoc_network_robustness = mf('The robustness of the association network to the removal of features was measured', c('montesinosnavarro2017', 'yuan2021'), c('removal', 'n_draws')),
   assoc_network_vulnerability = mf('The vulnerability of the association network was measured by the loss of global efficiency when each feature is removed', c('latora2001', 'yuan2021')),
   assoc_rmt     = mf('The cutoff of the association network was chosen by random matrix theory, as the first at which the nearest-neighbour spacings of the eigenvalues of the thresholded matrix followed the Poisson distribution (chi-square test)', c('luo2007', 'deng2012'), c('unfold', 'alpha')),
+  assoc_network_random = mf(function (a) paste0(
+                           'The properties of the association network were compared with those of random networks with the same numbers of nodes and edges',
+                           if (identical(a$model, 'gnm')) ' (Erdos-Renyi)' else ', rewired with every node\'s degree kept'),
+                         keys = function (a) c(if (identical(a$model, 'gnm')) 'erdos1959' else 'maslov2002', 'humphries2008'),
+                         show = c('n_random', 'model')),
   assoc_cohesion = mf('Positive and negative cohesion were computed for each sample', 'herren2017', c('null_model', 'n_draws')),
   cross_assoc   = mf('Features were correlated with the variables of a second table', function (a) {
                        m <- if (is.null(a$method)) 'spearman' else a$method

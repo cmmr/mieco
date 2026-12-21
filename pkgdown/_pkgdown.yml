@@ -347,6 +347,7 @@ reference:
   - assoc_network_diff
   - assoc_network_robustness
   - assoc_network_vulnerability
+  - assoc_network_random
   - assoc_cohesion
 - subtitle: Between tables
   desc: Correlations between the features of one table (taxa) and the variables of another measured on the same samples (environmental factors, metabolites), with adjusted p-values and a starred heatmap.
@@ -444,6 +445,7 @@ reference:
   - network_plots
   - network_robustness_plots
   - assoc_rmt_plots
+  - network_random_plots
   - assoc_pairs_plots
   - cohesion_plots
   - envfit_plots

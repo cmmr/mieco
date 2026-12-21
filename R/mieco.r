@@ -221,7 +221,7 @@ RESULT_TITLES <- list(
   assoc_network_compare = 'Comparison of Association Networks',
   assoc_network_diff = 'Differential Associations', assoc_network_robustness = 'Robustness',
   assoc_network_vulnerability = 'Vulnerability', assoc_cohesion = 'Cohesion',
-  assoc_rmt = 'RMT Threshold',
+  assoc_rmt = 'RMT Threshold', assoc_network_random = 'Random Networks',
   cross_assoc = 'Cross-Table Associations', envfit = 'Fitted Variables', ord_biplot = 'Biplot Arrows',
   procrustes = 'Procrustes Analysis', procrustes_test = 'Procrustes Test (PROTEST)',
   bioenv = 'BIO-ENV', forward_select = 'Forward Selection', backward_select = 'Backward Elimination', varpart = 'Variation Partitioning',

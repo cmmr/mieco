@@ -261,6 +261,10 @@ Authors@R: c(
       role    = c("ctb", "cph"),
       comment = "GeographicLib's geodesic routines (geo_dist(method = 'geodesic'))"),
     person(
+      "NetworkX Developers",
+      role    = c("ctb", "cph"),
+      comment = "random networks by rewiring and G(n, m) (assoc_network_random()), ported from 'NetworkX'"),
+    person(
       "Alkek Center for Metagenomics and Microbiome Research", 
       role = c("cph", "fnd") ))
 Description: A toolkit for microbial ecology, from a count table to figures

@@ -327,70 +327,51 @@ SEXP C_network_paths(SEXP sexp_n, SEXP sexp_from, SEXP sexp_to, SEXP sexp_len, S
 // e) pairs. dQ is recomputed from e and a when compared,
 // rather than updated, so every pair's value is computed
 // the same way at every step.
-//
-// R interface: n, from, to (0-based), w (positive).
-// Returns list(membership (0-based, by smallest member),
-// modularity of each step, from 0 merges).
 //======================================================
 typedef struct { int c; double e; } nw_link_t;
 
-SEXP C_network_greedy(SEXP sexp_n, SEXP sexp_from, SEXP sexp_to, SEXP sexp_w) {
+// The merges on graph g (m > 0, every weight positive):
+// the membership of the partition kept goes to mem[n]
+// (0-based ids, by smallest member) and the modularity
+// after each step to q[0 .. steps] (q has room for n).
+// Returns the number of steps, or -1 when memory ran
+// out. Uses malloc() only, so threads may call it.
+int nw_greedy_core(const nw_graph_t *g, int *mem, double *q) {
 
-  int n = asInteger(sexp_n);
-  if (n < 1) error("Invalid arguments to C_network_greedy()."); // # nocov
-
-  nw_graph_t g;
-  nw_build(&g, n, sexp_from, sexp_to, sexp_w);
+  int n = g->n;
 
   double tot = 0;
-  for (int x = 0; x < 2 * g.m; x++) {
-    if (!(g.val[x] > 0) || !isfinite(g.val[x]))
-      error("Invalid arguments to C_network_greedy()."); // # nocov
-    tot += g.val[x];
-  }
-
-  SEXP res  = PROTECT(allocVector(VECSXP, 2));
-  SEXP smem = PROTECT(allocVector(INTSXP, n));
-  SET_VECTOR_ELT(res, 0, smem);
-  int *mem = INTEGER(smem);
-  for (int v = 0; v < n; v++) mem[v] = v;
-
-  if (g.m == 0) {  // # nocov start: R calls this only for a network with edges
-    SET_VECTOR_ELT(res, 1, ScalarReal(0));
-    UNPROTECT(2);
-    return res;
-  }                // # nocov end
+  for (int x = 0; x < 2 * g->m; x++) tot += g->val[x];
 
   // Links and a_i. Lists are malloc'd so they can grow.
-  nw_link_t **lnk = (nw_link_t **) R_alloc((size_t) n, sizeof(nw_link_t *));
-  int        *len = (int *)        R_alloc((size_t) n, sizeof(int));
-  int        *cap = (int *)        R_alloc((size_t) n, sizeof(int));
-  double     *a   = (double *)     R_alloc((size_t) n, sizeof(double));
-  int        *mi  = (int *)        R_alloc((size_t) n, sizeof(int));  // merges: i
-  int        *mj  = (int *)        R_alloc((size_t) n, sizeof(int));  // merges: j
-  double     *q   = (double *)     R_alloc((size_t) n, sizeof(double));
-  nw_link_t  *tmp = NULL;
-  int         ok  = 1;
+  nw_link_t **lnk    = (nw_link_t **) malloc((size_t) n * sizeof(nw_link_t *));
+  int        *len    = (int *)        malloc((size_t) n * sizeof(int));
+  int        *cap    = (int *)        malloc((size_t) n * sizeof(int));
+  double     *a      = (double *)     malloc((size_t) n * sizeof(double));
+  int        *mi     = (int *)        malloc((size_t) n * sizeof(int));  // merges: i
+  int        *mj     = (int *)        malloc((size_t) n * sizeof(int));  // merges: j
+  int        *parent = (int *)        malloc((size_t) n * sizeof(int));
+  nw_link_t  *tmp    = (nw_link_t *)  malloc((size_t) 2 * n * sizeof(nw_link_t));
+  int         ok     = lnk && len && cap && a && mi && mj && parent && tmp;
 
   double q0 = 0;
-  for (int v = 0; v < n; v++) {
-    len[v] = g.ptr[v + 1] - g.ptr[v];
+  if (lnk) for (int v = 0; v < n; v++) lnk[v] = NULL;
+  for (int v = 0; ok && v < n; v++) {
+    len[v] = g->ptr[v + 1] - g->ptr[v];
     cap[v] = len[v] > 0 ? len[v] : 1;
     lnk[v] = (nw_link_t *) malloc((size_t) cap[v] * sizeof(nw_link_t));
-    if (!lnk[v]) ok = 0;
+    if (!lnk[v]) { ok = 0; break; } // # nocov
     a[v] = 0;
-    for (int x = 0; ok && x < len[v]; x++) {
-      lnk[v][x].c = g.adj[g.ptr[v] + x];
-      lnk[v][x].e = g.val[g.ptr[v] + x] / tot;
+    for (int x = 0; x < len[v]; x++) {
+      lnk[v][x].c = g->adj[g->ptr[v] + x];
+      lnk[v][x].e = g->val[g->ptr[v] + x] / tot;
       a[v] += lnk[v][x].e;
     }
     q0 -= a[v] * a[v];
   }
-  tmp = (nw_link_t *) malloc((size_t) 2 * n * sizeof(nw_link_t));
-  if (!tmp) ok = 0;
 
   int steps = 0;
-  q[0] = q0;
+  if (ok) q[0] = q0;
 
   while (ok) {
 
@@ -424,7 +405,7 @@ SEXP C_network_greedy(SEXP sexp_n, SEXP sexp_from, SEXP sexp_to, SEXP sexp_w) {
       if (tmp[t].c != bi && tmp[t].c != bj) tmp[k2++] = tmp[t];
     if (k2 > cap[bi]) {
       nw_link_t *p = (nw_link_t *) realloc(lnk[bi], (size_t) k2 * sizeof(nw_link_t));
-      if (!p) { ok = 0; break; }
+      if (!p) { ok = 0; break; } // # nocov
       lnk[bi] = p;
       cap[bi] = k2;
     }
@@ -468,27 +449,64 @@ SEXP C_network_greedy(SEXP sexp_n, SEXP sexp_from, SEXP sexp_to, SEXP sexp_w) {
     steps++;
   }
 
-  for (int v = 0; v < n; v++) free(lnk[v]);
-  free(tmp);
-  if (!ok) error("Out of memory in C_network_greedy()."); // # nocov
+  if (ok) {
+    // The step with the largest Q (the first, on ties). As igraph's
+    // cluster_fast_greedy() (and so NetCoMi), a single community of every
+    // node is never returned: the step before it is.
+    int kbest = 0;
+    for (int t = 1; t <= steps; t++)
+      if (q[t] > q[kbest]) kbest = t;
+    if (kbest == n - 1 && kbest > 0) kbest--;
 
-  // The step with the largest Q (the first, on ties). As igraph's
-  // cluster_fast_greedy() (and so NetCoMi), a single community of every
-  // node is never returned: the step before it is.
-  int kbest = 0;
-  for (int s = 1; s <= steps; s++)
-    if (q[s] > q[kbest]) kbest = s;
-  if (kbest == n - 1 && kbest > 0) kbest--;
-
-  // Replay the merges up to it: union by the surviving id.
-  int *parent = (int *) R_alloc((size_t) n, sizeof(int));
-  for (int v = 0; v < n; v++) parent[v] = v;
-  for (int s = 0; s < kbest; s++) parent[mj[s]] = mi[s];
-  for (int v = 0; v < n; v++) {
-    int r = v;
-    while (parent[r] != r) r = parent[r];
-    mem[v] = r;
+    // Replay the merges up to it: union by the surviving id.
+    for (int v = 0; v < n; v++) parent[v] = v;
+    for (int t = 0; t < kbest; t++) parent[mj[t]] = mi[t];
+    for (int v = 0; v < n; v++) {
+      int r = v;
+      while (parent[r] != r) r = parent[r];
+      mem[v] = r;
+    }
   }
+
+  if (lnk) for (int v = 0; v < n; v++) free(lnk[v]);
+  free(lnk); free(len); free(cap); free(a); free(mi); free(mj); free(parent); free(tmp);
+  return ok ? steps : -1;
+}
+
+
+//======================================================
+// R interface to nw_greedy_core(): n, from, to (0-based),
+// w (positive). Returns list(membership (0-based, by
+// smallest member), modularity of each step, from 0
+// merges).
+//======================================================
+SEXP C_network_greedy(SEXP sexp_n, SEXP sexp_from, SEXP sexp_to, SEXP sexp_w) {
+
+  int n = asInteger(sexp_n);
+  if (n < 1) error("Invalid arguments to C_network_greedy()."); // # nocov
+
+  nw_graph_t g;
+  nw_build(&g, n, sexp_from, sexp_to, sexp_w);
+
+  for (int x = 0; x < 2 * g.m; x++)
+    if (!(g.val[x] > 0) || !isfinite(g.val[x]))
+      error("Invalid arguments to C_network_greedy()."); // # nocov
+
+  SEXP res  = PROTECT(allocVector(VECSXP, 2));
+  SEXP smem = PROTECT(allocVector(INTSXP, n));
+  SET_VECTOR_ELT(res, 0, smem);
+  int *mem = INTEGER(smem);
+  for (int v = 0; v < n; v++) mem[v] = v;
+
+  if (g.m == 0) {  // # nocov start: R calls this only for a network with edges
+    SET_VECTOR_ELT(res, 1, ScalarReal(0));
+    UNPROTECT(2);
+    return res;
+  }                // # nocov end
+
+  double *q     = (double *) R_alloc((size_t) n, sizeof(double));
+  int     steps = nw_greedy_core(&g, mem, q);
+  if (steps < 0) error("Out of memory in C_network_greedy()."); // # nocov
 
   SEXP sq = PROTECT(allocVector(REALSXP, steps + 1));
   for (int t = 0; t <= steps; t++) REAL(sq)[t] = q[t];

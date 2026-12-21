@@ -77,6 +77,7 @@ MIECO_PLOTS <- list(
   network_robustness  = 'curve',
   network_vulnerability = 'dotchart',
   assoc_rmt           = c('curve', 'histogram'),
+  network_random      = 'null',
   assoc_pairs         = 'dotchart',
   cohesion            = 'scatter',
 
