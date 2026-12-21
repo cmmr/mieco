@@ -266,8 +266,8 @@ For large datasets, standard matrix operations may be slow. See
     # sample (selection), one drawn at random from the pool.
     set.seed(1)
     pool  <- rexp(40)
-    det   <- t(replicate(8, rmultinom(1, 300, pool * rep(c(20, 1), c(8, 32)))))
-    sto   <- t(replicate(8, rmultinom(1, 300, pool)))
+    det   <- t(rmultinom(8, 300, pool * rep(c(20, 1), c(8, 32))))
+    sto   <- t(rmultinom(8, 300, pool))
     soils <- rbind(det, sto)
     rownames(soils) <- paste0('S', 1:16)
     colnames(soils) <- paste0('F', 1:40)

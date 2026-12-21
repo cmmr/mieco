@@ -394,7 +394,7 @@ SEXP C_stochasticity_ratio (
       for (int b = 0; b <= B; b++) {
         int t = g * (B + 1) + b;
         sr.bpos[t] = (int) e;
-        if (q < 2) { if (sup && b > 0) so += q; continue; }
+        if (q < 2) continue;  // no supplied rows (sr_core() gives none)
         for (int a = 0; a < q; a++) mult[a] = 0;
         if (b == 0) {
           for (int a = 0; a < q; a++) mult[a] = 1;

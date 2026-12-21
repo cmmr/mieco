@@ -326,6 +326,35 @@ if (requireNamespace('Matrix', quietly = TRUE)) {
   expect_equal(no_mieco(sr(sp, groups, n_draws = 20, compare = FALSE)), no_mieco(ra))
 }
 
+if (requireNamespace('slam', quietly = TRUE)) {
+  st <- slam::as.simple_triplet_matrix(counts)
+  expect_equal(no_mieco(sr(st, groups, n_draws = 20, compare = FALSE)), no_mieco(ra))
+}
+
+# Unnamed empty samples are numbered; two groups of one sample.
+ue <- counts; dimnames(ue) <- NULL; ue[3, ] <- 0
+expect_error(sr(ue, groups), "Sample '3' has no counts")
+expect_warning(
+  r2s <- sr(counts[1:8, ], c(rep('a', 6), 'b', 'c'), n_draws = 10, compare = FALSE),
+  "Groups 'b', 'c' have one sample" )
+expect_identical(r2s$n_pairs, c(15L, 0L, 0L))
+# Supplied resamples with a group of one sample.
+expect_warning(r3s <- mieco:::sr_core(
+  counts[1:7, ], c(rep('z', 6), 'b'), NULL, 'jaccard', 'pf', TRUE, 10L, TRUE, 2L, 'holm', 1L, 0L, 1L,
+  boot_draws = list(matrix(1L, 2, 1), rbind(1:6, c(1, 1, 1, 2, 2, 2)))), 'one sample')
+bv3 <- attr(r3s, 'bootstrap_values')$st
+expect_identical(dim(bv3), c(3L, 2L))
+expect_true(all(is.na(bv3[, 1])))
+expect_equal(unname(bv3[2, 2]), r3s$st[[2]])  # every sample once
+p3 <- attr(r3s, 'pairs')
+expect_equal(unname(bv3[3, 2]), p3$st[p3$item1 == 'S01' & p3$item2 == 'S02'])  # samples 1 and 2 only
+expect_null(mieco:::sr_method_line(data.frame()))
+pdf(NULL)
+nab <- res
+bv0 <- attr(nab, 'bootstrap_values'); bv0$nst[] <- NA; attr(nab, 'bootstrap_values') <- bv0
+expect_error(plot_box(nab), 'every value is NA')
+dev.off()
+
 # The seed: the same results, or others.
 expect_identical(sr(counts, groups, n_draws = 20, n_bootstraps = 9, seed = 4),
                  sr(counts, groups, n_draws = 20, n_bootstraps = 9, seed = 4))
