@@ -752,6 +752,7 @@ typedef struct {
 } nw_graph_t;
 
 void nw_build(nw_graph_t *g, int n, SEXP sexp_from, SEXP sexp_to, SEXP sexp_val);
+int  nw_greedy_core(const nw_graph_t *g, int *mem, double *q);
 
 /* --- parallel.c --- */
 void run_parallel(pthread_func_t func, int n_threads, int n_tasks);

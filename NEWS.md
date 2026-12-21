@@ -2934,6 +2934,42 @@
   'optima')`); `plot()` draws it with `plot_correlogram()`. The same for any
   `cpus`.
 
+* New `assoc_rmt()`: the random-matrix-theory (RMT) cutoff of an
+  association network, as the MENA pipeline chooses it (Luo et al. 2007;
+  Deng et al. 2012). The absolute associations are cut at each of
+  `thresholds` (default 0.30 to 0.99 by 0.01), and the nearest-neighbour
+  spacings of the eigenvalues of what is left (outliers beyond Tukey's
+  fences left out, unfolded by a monotone cubic spline or, with
+  `unfold = 'gaussian'`, a Gaussian kernel) are tested against the GOE's
+  Wigner surmise and the Poisson distribution by chi-square tests. The
+  cutoff is the end of the transition: the first, once the GOE fit is
+  rejected at `alpha` (0.01, MENA's), at which the Poisson fit is not. A
+  data frame of kind `assoc_rmt`, a row per cutoff, with the cutoff and
+  where the transition starts as attributes; `plot()` draws the tests'
+  p-values against the cutoff (`plot_curve()`), and `plot_histogram()`
+  the spacings with the two limits. `assoc_network(threshold = 'rmt')`
+  builds the network at that cutoff and keeps the scan as its `rmt`
+  attribute. Written from the papers; RMThreshold (GPL) run for its
+  outputs only: the same eigenvalues, outliers and Gaussian-unfolded
+  spacings (to about 1e-3). Threaded C, one cutoff per task, the same for
+  any `cpus`.
+
+* New `assoc_network_random()`: an association network's modularity (of
+  `assoc_network()`'s greedy clusters), mean clustering coefficient,
+  transitivity and average path length, unweighted, against `n_random`
+  (100) random networks: rewired with every feature's degree kept
+  (`model = 'rewire'`, Maslov & Sneppen 2002, MENA's null, with `n_swaps`
+  per edge and optionally `connected`) or Erdős-Rényi with as many
+  features and edges (`'gnm'`). A data frame of kind `network_random`, a
+  row per property with the random mean, sd, z-score and two-sided
+  p-value, the small-world coefficient sigma (Humphries & Gurney 2008) as
+  an attribute, and `plot_null()` histograms. The generators are C ports
+  of NetworkX's `random_reference()` and `gnm_random_graph()` (BSD-3);
+  over 1,000 networks every property's mean and sd agree with NetworkX's
+  within Monte Carlo error, and the observed values match igraph's to
+  rounding. Threaded C, one random stream per network, the same for any
+  `cpus`.
+
 * New `lefse()`: LEfSe, LDA effect size biomarker discovery (Segata et al.
   2011), ported from LEfSe 1.1.2: a Kruskal-Wallis test of each feature, the
   pairwise Wilcoxon tests between subgroups (`subgroups`, `min_subgroup`,

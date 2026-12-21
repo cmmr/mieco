@@ -94,6 +94,8 @@ SCHEMA_PROBES <- list(
   assoc_network_diff = quote(assoc_network_diff(assoc, assoc2)),
   assoc_network_robustness = quote(assoc_network_robustness(net, counts, fractions = c(0.2, 0.5), n_draws = 5L, cpus = cpus)),
   assoc_network_vulnerability = quote(assoc_network_vulnerability(net, cpus = cpus)),
+  assoc_network_random = quote(assoc_network_random(net, n_random = 5L, n_swaps = 2L, cpus = cpus)),
+  assoc_rmt = quote(assoc_rmt(assoc_spearman(counts), thresholds = c(0.05, 0.1), cpus = cpus)),
   assoc_pairs = quote(assoc_pairs(assoc, threshold = 0)),
   assoc_pearson = quote(assoc_pearson(counts, pseudocount = 1, permutations = 9L, cpus = cpus)),
   assoc_spearman = quote(assoc_spearman(counts, cpus = cpus)),
