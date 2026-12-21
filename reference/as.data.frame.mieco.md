@@ -105,6 +105,7 @@ The rules:
 | [`core_occupancy()`](https://cmmr.github.io/mieco/reference/core_occupancy.md) | `features`, `curve` |
 | [`phylo_signal()`](https://cmmr.github.io/mieco/reference/phylo_signal.md) | `classes`, `optima` |
 | [`stochasticity_ratio()`](https://cmmr.github.io/mieco/reference/stochasticity_ratio.md) | `groups`, `pairs`, `bootstrap` and `comparisons` (with `compare`) |
+| [`icamp()`](https://cmmr.github.io/mieco/reference/icamp.md) | `pairs`, `groups`, `bins`, `contributions`, `taxa` |
 
 A part that a result doesn't have (a random forest fitted without
 cross-validation has no `roc`) is an error that names those it has.

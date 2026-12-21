@@ -167,6 +167,7 @@ lists them in `settings`, `default_settings` and `setting_values`):
 | [`deseq2()`](https://cmmr.github.io/mieco/reference/deseq2.md), [`deseq2_lrt()`](https://cmmr.github.io/mieco/reference/deseq2.md) | **`norm`** (`"rle_poscounts"`, `"tmm"`, `"css"`, `"gmpr"`), `fit_type` (`"parametric"`, `"local"`, `"mean"`) |
 | [`edger()`](https://cmmr.github.io/mieco/reference/edger.md), [`edger_lrt()`](https://cmmr.github.io/mieco/reference/edger_lrt.md), [`edger_exact()`](https://cmmr.github.io/mieco/reference/edger_lrt.md), [`limma_voom()`](https://cmmr.github.io/mieco/reference/limma_voom.md) | **`norm`** (`"tmm"`, `"rle_poscounts"`, `"css"`, `"gmpr"`, `"none"`) |
 | [`metagenomeseq()`](https://cmmr.github.io/mieco/reference/metagenomeseq.md) | **`norm`** (`"css"`, `"tmm"`, `"rle_poscounts"`, `"gmpr"`, `"percent"`) |
+| [`corncob()`](https://cmmr.github.io/mieco/reference/corncob.md) | **`phi_formula`** (`"~1"`) |
 
 Any of a setting's values can be given, not just these. The defaults
 leave out a pseudocount that would change nothing: with a `norm` that
@@ -243,6 +244,14 @@ is a call where only the base run could be made.
 - `norm`: the normalization, an assumption about each sample's total
   load (its scale): size factors for the count models, the log-ratio
   transform for the others.
+
+- `phi_formula`:
+  [`corncob()`](https://cmmr.github.io/mieco/reference/corncob.md)'s
+  model of each feature's variability: the base run's (by default the
+  abundance model, so that the variability may differ with the same
+  covariates) against `"~1"`, the same variability in every sample,
+  which is what the other count models assume. Any formulas of the
+  variables in `data` can be given as strings.
 
 - `zero_handling`, `transform`, `scale_model`, `fit_type`: as in
   [`linda()`](https://cmmr.github.io/mieco/reference/linda.md),

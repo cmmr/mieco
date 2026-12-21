@@ -29,12 +29,12 @@ da_test(
 - test:
 
   The name of a DA method: `"ancom"`, `"ancombc"`, `"ancombc2"`,
-  `"da_lm"`, `"da_ttest"`, `"da_wilcoxon"`, `"deseq2"`, `"deseq2_lrt"`,
-  `"dirmult_lm"`, `"dirmult_ttest"`, `"edger"`, `"edger_exact"`,
-  `"edger_lrt"`, `"fastancom"`, `"indicator_species"`, `"lefse"`,
-  `"limma"`, `"limma_voom"`, `"linda"`, `"maaslin2"`, `"maaslin3"`,
-  `"metagenomeseq"`, or `"metagenomeseq_zig"`. Flexible matching is
-  supported (see below). Programmatic access via
+  `"corncob"`, `"da_lm"`, `"da_ttest"`, `"da_wilcoxon"`, `"deseq2"`,
+  `"deseq2_lrt"`, `"dirmult_lm"`, `"dirmult_ttest"`, `"edger"`,
+  `"edger_exact"`, `"edger_lrt"`, `"fastancom"`, `"indicator_species"`,
+  `"lefse"`, `"limma"`, `"limma_voom"`, `"linda"`, `"maaslin2"`,
+  `"maaslin3"`, `"metagenomeseq"`, or `"metagenomeseq_zig"`. Flexible
+  matching is supported (see below). Programmatic access via
   [`list_da_tests()`](https://cmmr.github.io/mieco/reference/da_tests.md).
 
 - groups:
@@ -80,6 +80,7 @@ da_test(
   [`ancom()`](https://cmmr.github.io/mieco/reference/ancom.md),
   [`ancombc()`](https://cmmr.github.io/mieco/reference/ancombc.md),
   [`ancombc2()`](https://cmmr.github.io/mieco/reference/ancombc.md),
+  [`corncob()`](https://cmmr.github.io/mieco/reference/corncob.md),
   [`da_lm()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md),
   [`da_ttest()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md),
   [`da_wilcoxon()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md),
@@ -101,11 +102,14 @@ da_test(
   and
   [`metagenomeseq_zig()`](https://cmmr.github.io/mieco/reference/metagenomeseq.md).
   `seed` is ignored by the methods that have no random parts (all but
+  [`corncob()`](https://cmmr.github.io/mieco/reference/corncob.md),
   [`dirmult_lm()`](https://cmmr.github.io/mieco/reference/dirmult_lm.md),
   [`dirmult_ttest()`](https://cmmr.github.io/mieco/reference/dirmult_ttest.md),
   [`indicator_species()`](https://cmmr.github.io/mieco/reference/indicator_species.md),
   [`lefse()`](https://cmmr.github.io/mieco/reference/lefse.md) and
-  [`maaslin3()`](https://cmmr.github.io/mieco/reference/maaslin3.md)).
+  [`maaslin3()`](https://cmmr.github.io/mieco/reference/maaslin3.md);
+  [`corncob()`](https://cmmr.github.io/mieco/reference/corncob.md)'s
+  only with `n_draws`).
 
 - formula:
 
@@ -145,6 +149,7 @@ the same columns for all.
 | `ancom` | Analysis of Composition of Microbiomes (ANCOM) | groups |
 | `ancombc` | ANCOM with bias correction (ANCOM-BC) | model |
 | `ancombc2` | ANCOM-BC2 | model |
+| `corncob` | Beta-binomial regression of abundance and variability (corncob) | model |
 | `da_lm` | Linear model per feature | model |
 | `da_ttest` | Welch t-test per feature | groups |
 | `da_wilcoxon` | Wilcoxon rank-sum test per feature | groups |
@@ -211,7 +216,7 @@ ambiguous, an error); `'voom'` or `'limma-voom'` selects `limma_voom`,
 or `'edgeR-QL'` selects `edger` (`'glmLRT'` selects `edger_lrt` and
 `'exactTest'` `edger_exact`); `'metagenomeSeq'` or `'fitFeatureModel'`
 selects `metagenomeseq`, and `'fitZIG'` or `'ZIG'` selects
-`metagenomeseq_zig`.
+`metagenomeseq_zig`; `'bbdml'` or `'beta-binomial'` selects `corncob`.
 
 Finished code should always use the full primary option name to avoid
 ambiguity with future additions to the list of methods.
@@ -288,6 +293,7 @@ abundance analysis. *Briefings in Bioinformatics*, 26, bbaf130.
 
 [`ancom()`](https://cmmr.github.io/mieco/reference/ancom.md),
 [`ancombc()`](https://cmmr.github.io/mieco/reference/ancombc.md),
+[`corncob()`](https://cmmr.github.io/mieco/reference/corncob.md),
 [`da_lm()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md),
 [`da_ttest()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md),
 [`da_wilcoxon()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md),

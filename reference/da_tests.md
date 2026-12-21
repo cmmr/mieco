@@ -50,8 +50,10 @@ A `list` with the following elements.
   `NA` (ANCOM gives none)
 
 - `base` : The base of the effect sizes' logs: `"e"`, `"2"`, or `"norm"`
-  (natural logs for a log-ratio `norm`, no logs otherwise); `NA` without
-  effect sizes
+  (natural logs for a log-ratio `norm`, no logs otherwise); `"logit"`
+  for log odds ratios
+  ([`corncob()`](https://cmmr.github.io/mieco/reference/corncob.md));
+  `NA` without effect sizes
 
 - `zero_free_ok` : Whether the method may be given a table with its
   zeros replaced
@@ -139,30 +141,32 @@ will be applied to the
 #> 21 indicator_species               Indicator Species Analysis groups
 #> 22     metagenomeseq metagenomeSeq (zero-inflated log-normal) groups
 #> 23 metagenomeseq_zig   metagenomeSeq (zero-inflated Gaussian)  model
-#>            effect base zero_free_ok signed                           settings
-#> 1            <NA> <NA>         TRUE  FALSE                 pseudocount, zeros
-#> 2          log_fc    e         TRUE   TRUE                 pseudocount, zeros
-#> 3          log_fc    e         TRUE   TRUE                 pseudocount, zeros
-#> 4         log2_fc    2        FALSE   TRUE              scale_sd, pseudocount
-#> 5        estimate    2        FALSE   TRUE scale_sd, pseudocount, scale_model
-#> 6     median_diff norm         TRUE   TRUE           pseudocount, zeros, norm
-#> 7            diff norm         TRUE   TRUE           pseudocount, zeros, norm
-#> 8        estimate norm         TRUE   TRUE           pseudocount, zeros, norm
-#> 9         log2_fc    2         TRUE   TRUE                 pseudocount, zeros
-#> 10        log2_fc    2         TRUE   TRUE  zero_handling, zeros, pseudocount
-#> 11           coef    2         TRUE   TRUE             norm, zeros, transform
-#> 12 coef_abundance    2        FALSE   TRUE                               norm
-#> 13        log2_fc    2        FALSE   TRUE                     norm, fit_type
-#> 14        log2_fc    2        FALSE   TRUE                     norm, fit_type
-#> 15        log2_fc    2        FALSE   TRUE                               norm
-#> 16       estimate norm         TRUE   TRUE           pseudocount, zeros, norm
-#> 17        log2_fc    2        FALSE   TRUE                               norm
-#> 18        log2_fc    2        FALSE   TRUE                               norm
-#> 19        log2_fc    2        FALSE   TRUE                               norm
-#> 20      lda_score <NA>         TRUE  FALSE                              zeros
-#> 21           stat <NA>        FALSE  FALSE                               <NA>
-#> 22         log_fc    e        FALSE   TRUE                               norm
-#> 23        log2_fc    2        FALSE   TRUE                               <NA>
+#> 24           corncob                                  corncob  model
+#>            effect  base zero_free_ok signed                           settings
+#> 1            <NA>  <NA>         TRUE  FALSE                 pseudocount, zeros
+#> 2          log_fc     e         TRUE   TRUE                 pseudocount, zeros
+#> 3          log_fc     e         TRUE   TRUE                 pseudocount, zeros
+#> 4         log2_fc     2        FALSE   TRUE              scale_sd, pseudocount
+#> 5        estimate     2        FALSE   TRUE scale_sd, pseudocount, scale_model
+#> 6     median_diff  norm         TRUE   TRUE           pseudocount, zeros, norm
+#> 7            diff  norm         TRUE   TRUE           pseudocount, zeros, norm
+#> 8        estimate  norm         TRUE   TRUE           pseudocount, zeros, norm
+#> 9         log2_fc     2         TRUE   TRUE                 pseudocount, zeros
+#> 10        log2_fc     2         TRUE   TRUE  zero_handling, zeros, pseudocount
+#> 11           coef     2         TRUE   TRUE             norm, zeros, transform
+#> 12 coef_abundance     2        FALSE   TRUE                               norm
+#> 13        log2_fc     2        FALSE   TRUE                     norm, fit_type
+#> 14        log2_fc     2        FALSE   TRUE                     norm, fit_type
+#> 15        log2_fc     2        FALSE   TRUE                               norm
+#> 16       estimate  norm         TRUE   TRUE           pseudocount, zeros, norm
+#> 17        log2_fc     2        FALSE   TRUE                               norm
+#> 18        log2_fc     2        FALSE   TRUE                               norm
+#> 19        log2_fc     2        FALSE   TRUE                               norm
+#> 20      lda_score  <NA>         TRUE  FALSE                              zeros
+#> 21           stat  <NA>        FALSE  FALSE                               <NA>
+#> 22         log_fc     e        FALSE   TRUE                               norm
+#> 23        log2_fc     2        FALSE   TRUE                               <NA>
+#> 24       estimate logit        FALSE   TRUE                        phi_formula
 #>        default_settings
 #> 1    pseudocount, zeros
 #> 2           pseudocount
@@ -187,6 +191,7 @@ will be applied to the
 #> 21                 <NA>
 #> 22                 norm
 #> 23                 <NA>
+#> 24          phi_formula
 #>                                                                                     setting_values
 #> 1                                          pseudocount: 0.1, 0.5, 1; zeros: mult, czm, gbm, sq, bl
 #> 2                                          pseudocount: 0.1, 0.5, 1; zeros: mult, czm, gbm, sq, bl
@@ -211,6 +216,7 @@ will be applied to the
 #> 21                                                                                            <NA>
 #> 22                                                    norm: css, tmm, rle_poscounts, gmpr, percent
 #> 23                                                                                            <NA>
+#> 24                                                                                 phi_formula: ~1
 #>          input continuous covariates blocked    random  cost draws cpus
 #> 1  proportions      FALSE      FALSE   FALSE      none n p^2 FALSE TRUE
 #> 2   abundances       TRUE       TRUE   FALSE      none   n p FALSE TRUE
@@ -235,6 +241,7 @@ will be applied to the
 #> 21      counts      FALSE      FALSE    TRUE      none   n p  TRUE TRUE
 #> 22      counts      FALSE      FALSE   FALSE      none   n p FALSE TRUE
 #> 23      counts       TRUE       TRUE   FALSE      none   n p FALSE TRUE
+#> 24      counts       TRUE       TRUE   FALSE      none   n p  TRUE TRUE
 #>                       citation        tier
 #> 1                   mandal2015    standard
 #> 2                      lin2020    standard
@@ -259,30 +266,32 @@ will be applied to the
 #> 21   dufrene1997 decaceres2010    standard
 #> 22                 paulson2013  specialist
 #> 23                 paulson2013  specialist
-#>                                                                                             use_when
-#> 1         Find features whose log ratios to most others differ between groups, without effect sizes.
-#> 2                Find differentially abundant features with bias correction (the original ANCOM-BC).
-#> 3      Find differentially abundant features with bias correction, covariates and repeated measures.
-#> 4                       Compare two groups while accounting for sampling uncertainty (ALDEx2-style).
-#> 5                  Model features with Dirichlet-multinomial uncertainty and a scale model (ALDEx3).
-#> 6             Compare each feature between two groups with a simple rank test of transformed values.
-#> 7                                  Compare each feature's mean transformed value between two groups.
-#> 8        Fit a linear model to each feature's transformed values, with covariates or random effects.
-#> 9                                          Run ANCOM quickly on large tables, with log fold changes.
-#> 10 Find differentially abundant features fast with linear models of log ratios, with random effects.
-#> 11                                 Find features associated with several metadata variables at once.
-#> 12                             Find associations with both abundance and prevalence of each feature.
-#> 13                                     Test raw counts with negative binomial models, as in RNA-seq.
-#> 14           Test whether a whole term of a negative binomial model matters, with likelihood ratios.
-#> 15                             Test counts with linear models weighted by their mean-variance trend.
-#> 16                          Test transformed values with moderated t-tests, stable with few samples.
-#> 17                                   Test raw counts with negative binomial quasi-likelihood models.
-#> 18                                        Test negative binomial models with likelihood ratio tests.
-#> 19                                             Compare two groups of counts with edgeR's exact test.
-#> 20                Find biomarkers that distinguish classes and rank them by effect size (LDA score).
-#> 21                                 Find features characteristic of a group or combination of groups.
-#> 22                                              Test features with a zero-inflated log-normal model.
-#> 23                                        Test features with a zero-inflated Gaussian mixture model.
+#> 24                  martin2020    standard
+#>                                                                                                  use_when
+#> 1              Find features whose log ratios to most others differ between groups, without effect sizes.
+#> 2                     Find differentially abundant features with bias correction (the original ANCOM-BC).
+#> 3           Find differentially abundant features with bias correction, covariates and repeated measures.
+#> 4                            Compare two groups while accounting for sampling uncertainty (ALDEx2-style).
+#> 5                       Model features with Dirichlet-multinomial uncertainty and a scale model (ALDEx3).
+#> 6                  Compare each feature between two groups with a simple rank test of transformed values.
+#> 7                                       Compare each feature's mean transformed value between two groups.
+#> 8             Fit a linear model to each feature's transformed values, with covariates or random effects.
+#> 9                                               Run ANCOM quickly on large tables, with log fold changes.
+#> 10      Find differentially abundant features fast with linear models of log ratios, with random effects.
+#> 11                                      Find features associated with several metadata variables at once.
+#> 12                                  Find associations with both abundance and prevalence of each feature.
+#> 13                                          Test raw counts with negative binomial models, as in RNA-seq.
+#> 14                Test whether a whole term of a negative binomial model matters, with likelihood ratios.
+#> 15                                  Test counts with linear models weighted by their mean-variance trend.
+#> 16                               Test transformed values with moderated t-tests, stable with few samples.
+#> 17                                        Test raw counts with negative binomial quasi-likelihood models.
+#> 18                                             Test negative binomial models with likelihood ratio tests.
+#> 19                                                  Compare two groups of counts with edgeR's exact test.
+#> 20                     Find biomarkers that distinguish classes and rank them by effect size (LDA score).
+#> 21                                      Find features characteristic of a group or combination of groups.
+#> 22                                                   Test features with a zero-inflated log-normal model.
+#> 23                                             Test features with a zero-inflated Gaussian mixture model.
+#> 24 Test each feature's counts for differences in abundance and in variability, with beta-binomial models.
 #>     seed  tree added
 #> 1  FALSE FALSE 0.1.0
 #> 2  FALSE FALSE 0.1.0
@@ -307,6 +316,7 @@ will be applied to the
 #> 21  TRUE FALSE 0.1.0
 #> 22 FALSE FALSE 0.1.0
 #> 23 FALSE FALSE 0.1.0
+#> 24  TRUE FALSE 0.1.0
 
     # Find the method for 'Mann-Whitney'.
     m <- match_da_test('Mann-Whitney')

@@ -239,6 +239,7 @@ assembly in response to warming. *Nature Communications*, 11, 4717.
 Other Community assembly:
 [`assembly_processes()`](https://cmmr.github.io/mieco/reference/assembly_processes.md),
 [`beta_nti()`](https://cmmr.github.io/mieco/reference/beta_nti.md),
+[`icamp()`](https://cmmr.github.io/mieco/reference/icamp.md),
 [`stochasticity_ratio()`](https://cmmr.github.io/mieco/reference/stochasticity_ratio.md)
 
 ## Examples

@@ -3081,6 +3081,29 @@
   volcano, MA, forest and rank plots. Their help page warns that fitZig
   had badly inflated false discovery rates in benchmarks.
 
+- New [`corncob()`](https://cmmr.github.io/mieco/reference/corncob.md):
+  corncob’s beta-binomial regression (Martin, Witten & Willis 2020),
+  written clean room from the paper, corncob’s documentation and its
+  outputs. Each feature’s count out of its sample’s total is
+  beta-binomial, its mean relative abundance a logistic-linear model of
+  `formula` and its over-dispersion one of `phi_formula` (by default the
+  same model), so differential abundance is tested while differential
+  variability is modelled, and with `variability = TRUE` tested too
+  (columns `phi_*`). Wald tests from the observed information, or
+  likelihood ratio tests (`lrt = TRUE`), of every coefficient; a
+  parametric bootstrap with `n_draws`. Features whose presence a design
+  separates (corncob’s discriminant taxa) are found exactly beforehand
+  and get `NA`. Estimates and standard errors equal corncob 0.4.2’s to
+  about 1e-7 (its optimizer’s tolerance), likelihood ratio p-values to
+  about 1e-9. Threaded C over a sparse table, the same for any `cpus`
+  (200 samples x 100 features, `~ g + age`: 0.26 s on one core, corncob
+  9.8 s). A method of
+  [`da_test()`](https://cmmr.github.io/mieco/reference/da_test.md)
+  (`'corncob'`, `'bbdml'`, `'beta-binomial'`), with volcano, MA, forest
+  and rank plots of either model;
+  [`da_sensitivity()`](https://cmmr.github.io/mieco/reference/da_sensitivity.md)
+  reruns it with `phi_formula = "~1"`.
+
 - New [`mirkat()`](https://cmmr.github.io/mieco/reference/mirkat.md):
   the microbiome regression-based kernel association test (MiRKAT; Zhao
   et al. 2015), written clean-room from the papers and from a
@@ -4403,6 +4426,31 @@
   a new null model of the presence-absence models
   [`nodf_test()`](https://cmmr.github.io/mieco/reference/nodf_test.md)
   uses.
+
+- New [`icamp()`](https://cmmr.github.io/mieco/reference/icamp.md):
+  iCAMP, community assembly by phylogenetic bin (Ning et al. 2020). The
+  taxa are binned by the tree (cut at `max_distance`, bins of at least
+  `min_bin_size` taxa, small ones merged with their nearest relatives:
+  the bins of iCAMP’s `taxa.binphy.big()`), and within each bin and pair
+  of samples beta MPD is tested against taxa shuffled within the bin and
+  Bray-Curtis against null communities, by iCAMP’s confidence index
+  (`index = 'confidence'`) or by beta NRI and RC bray (`'ses_rc'`); each
+  bin’s process is weighted by its abundance in the pair, giving the
+  relative importance of homogeneous and heterogeneous selection,
+  homogenizing dispersal, dispersal limitation and drift in each pair,
+  per group, and per bin. Matches iCAMP 1.9.1’s bins, observed values
+  and weights exactly and its null values within Monte Carlo error, in
+  threaded C (on a 10-sample, 40-taxon table, iCAMP’s `icamp.big()` took
+  5 minutes for 200 draws,
+  [`icamp()`](https://cmmr.github.io/mieco/reference/icamp.md) under a
+  second for 4,000). A list of kind `icamp` with parts `pairs`,
+  `groups`, `bins`, `contributions` and `taxa`;
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws the
+  processes’ importance per group with
+  [`plot_bar()`](https://cmmr.github.io/mieco/reference/mieco_plots.md),
+  and the bins with
+  [`plot_heatmap()`](https://cmmr.github.io/mieco/reference/mieco_plots.md).
+  The same for any `cpus`.
 
 - New [`lefse()`](https://cmmr.github.io/mieco/reference/lefse.md):
   LEfSe, LDA effect size biomarker discovery (Segata et al. 2011),

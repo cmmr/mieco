@@ -604,6 +604,8 @@ don’t matter.
 - [`metagenomeseq()`](https://cmmr.github.io/mieco/reference/metagenomeseq.md)
   [`metagenomeseq_zig()`](https://cmmr.github.io/mieco/reference/metagenomeseq.md)
   : metagenomeSeq: Zero-Inflated Log-Normal and Gaussian Models
+- [`corncob()`](https://cmmr.github.io/mieco/reference/corncob.md) :
+  Beta-binomial Regression of Abundance and Variability (corncob)
 - [`maaslin2()`](https://cmmr.github.io/mieco/reference/maaslin2.md) :
   Multivariable Association with Linear Models (MaAsLin 2)
 - [`maaslin3()`](https://cmmr.github.io/mieco/reference/maaslin3.md) :
@@ -796,6 +798,10 @@ bray).
   : Raup-Crick Dissimilarity from Null Communities
 - [`phylo_signal()`](https://cmmr.github.io/mieco/reference/phylo_signal.md)
   : Phylogenetic Signal in Niche Preferences
+- [`icamp()`](https://cmmr.github.io/mieco/reference/icamp.md) : iCAMP:
+  Community Assembly by Phylogenetic Bin
+- [`icamp_plots`](https://cmmr.github.io/mieco/reference/icamp_plots.md)
+  : Plots of iCAMP Results
 
 ### Niche breadth
 
@@ -988,6 +994,8 @@ than every value.
   : Plots of edgeR Likelihood-Ratio and Exact Test Results
 - [`metagenomeseq_plots`](https://cmmr.github.io/mieco/reference/metagenomeseq_plots.md)
   : Plots of metagenomeSeq Results
+- [`corncob_plots`](https://cmmr.github.io/mieco/reference/corncob_plots.md)
+  : Plots of corncob Results
 - [`maaslin2_plots`](https://cmmr.github.io/mieco/reference/maaslin2_plots.md)
   : Plots of MaAsLin 2 Results
 - [`maaslin3_plots`](https://cmmr.github.io/mieco/reference/maaslin3_plots.md)
