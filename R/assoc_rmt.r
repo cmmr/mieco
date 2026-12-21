@@ -131,9 +131,11 @@
 #' chosen, and the curve of the scan.
 #'
 #' **Size.** Each cutoff takes \eqn{O(k^3)} time for its \eqn{k} features,
-#' and cutoffs are split over `cpus` threads: about a second for 500
-#' features with the default 70 cutoffs, a minute for 2,000. Fewer features
-#' remain at higher cutoffs.
+#' and cutoffs are split over `cpus` threads. With few samples, whose
+#' correlations are large by chance, most features remain at most cutoffs:
+#' with the default 70 cutoffs, 500 features take about 4 seconds on 4
+#' threads and 1,000 about 30 (15 samples). With more samples fewer
+#' remain and it is faster (1,000 features of 100 samples: 2 seconds).
 #'
 #' **Differences from MENAP and RMThreshold.** MENAP's unfolding and the
 #' binning of its chi-square test are not published; those above are this
