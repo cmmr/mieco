@@ -563,6 +563,9 @@
   z <- metagenomeseq_zig(xm, groups = rep(c('a', 'b'), each = 6), cpus = cpus)
   expect_true(is_mieco(z, 'metagenomeseq_zig') && nrow(z) == 30L && identical(attr(z, 'method'), 'metagenomeseq_zig'))
   expect_true(all(z$p_value >= 0 & z$p_value <= 1, na.rm = TRUE) && !anyNA(z$reject))
+  z <- corncob(xd, groups = rep(c('a', 'b'), each = 6), variability = TRUE, cpus = cpus)
+  expect_true(is_mieco(z, 'corncob') && nrow(z) == 30L && identical(attr(z, 'method'), 'corncob'))
+  expect_true(all(z$p_value >= 0 & z$p_value <= 1, na.rm = TRUE) && !anyNA(z$reject) && !anyNA(z$phi_reject))
   z <- maaslin2(cz, ~ grp + x, meta, min_prevalence = 0, cpus = cpus)
   expect_true(is_mieco(z, 'maaslin2') && nrow(z) == 24L && !anyNA(z$reject) && identical(attr(z, 'method'), 'maaslin2'))
   for (nm in c('css', 'tmm')) {
@@ -960,6 +963,7 @@
   expect_true(drawn(edger_exact(xd * 3, groups = rep(c('a', 'b'), each = 6), cpus = cpus)))
   expect_true(drawn(metagenomeseq(xm, rep(c('a', 'b'), each = 6), cpus = cpus)))
   expect_true(drawn(metagenomeseq_zig(xm, groups = rep(c('a', 'b'), each = 6), cpus = cpus), type = 'ma'))
+  expect_true(drawn(corncob(xd, groups = rep(c('a', 'b'), each = 6), cpus = cpus), type = 'forest'))
   expect_true(drawn(fastancom(counts, ~ grp + x, meta, term = 'grp', cpus = cpus)))
   expect_true(drawn(fastancom(counts, 'grp', meta, cpus = cpus), type = 'volcano'))
   expect_true(drawn(maaslin3(cz, ~ grp + x, meta, n_draws = 200L, cpus = cpus)))

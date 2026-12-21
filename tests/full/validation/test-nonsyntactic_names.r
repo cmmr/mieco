@@ -193,6 +193,7 @@ CALLS <- list(
   quote(deseq2_lrt(xd, ~ g + z, meta12, reduced = '~ z', fit_type = 'mean')),
   quote(edger(xd * 3, ~ z + g, meta12, term = 'g')),
   quote(limma(xd, ~ z + g, meta12, term = 'g')),
+  quote(corncob(xd, ~ z + g, meta12, term = 'g', phi_formula = ~ g)),
   quote(combat(counts, 'g3', ~ x + grp, meta, norm = 'clr', ref_batch = 'ra')),
   quote(percentile_norm(counts, 'grp', 'g3', 'ra', meta, min_controls = 2L)),
   quote(coda_lasso(counts, 'x', meta, given = 'day', n_folds = 3)),
