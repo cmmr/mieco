@@ -217,6 +217,21 @@
                'Every pair of taxa is at the same phylogenetic distance')
   expect_error(phylo_signal(small, site, ~ pH, taxa_dm = dist(1:5)), 'one row per taxon')
 
+  # A variable that isn't numeric is an error about `formula`, naming the
+  # column, as bioenv()'s.
+  e <- tryCatch(phylo_signal(small, site2, c('pH', 'kind'), small_tree), mieco_input_error = function (e) e)
+  expect_identical(e$arg, 'formula')
+  expect_identical(e$columns, 'kind')
+  e <- tryCatch(phylo_signal(small, site2, ~ pH + log(t) + nope, small_tree), mieco_input_error = function (e) e)
+  expect_identical(e$arg, 'formula')
+  expect_true(grepl("Not found in `data`: 'nope'", conditionMessage(e)))
+  e <- tryCatch(phylo_signal(small, cbind(site, k = 1), ~ pH + k, small_tree), mieco_input_error = function (e) e)
+  expect_identical(c(e$arg, e$columns), c('formula', 'k'))
+  e <- tryCatch(phylo_signal(small, cbind(site, k = c(1:5, Inf)), ~ pH + k, small_tree), mieco_input_error = function (e) e)
+  expect_identical(c(e$arg, e$columns), c('data', 'k'))
+
+
+
   # The schema: column names for `formula`, as phylo_signal() takes them;
   # a tree needed, as for mpd_ses(). ====
 

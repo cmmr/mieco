@@ -341,6 +341,12 @@
     * `phylo_signal()` and `beta_nti()` need a tree of the features (or
       `taxa_dm`), as `mpd_ses()` does, and `philr()` a tree, as
       `philr_distance()` does: their schemas' `needs` now say so.
+  * `phylo_signal()`'s and `bioenv()`'s errors about their variables are
+    about the argument to change, with the columns: "Not numeric",
+    "Not found in `data`" and "The same value for every sample" about
+    `formula`, infinite values and variables too large to standardize
+    about `data`, and `bioenv()`'s constant distances about `dm` or
+    `given`. They had no `arg`.
   * `distance_decay()`'s error for pairs of similarity 0 under a
     least-squares exponential or power fit is an input error about `fit`
     (it was about `dm`), the setting to change, with the pair's samples,
