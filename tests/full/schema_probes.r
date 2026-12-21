@@ -94,6 +94,8 @@ SCHEMA_PROBES <- list(
   assoc_network_diff = quote(assoc_network_diff(assoc, assoc2)),
   assoc_network_robustness = quote(assoc_network_robustness(net, counts, fractions = c(0.2, 0.5), n_draws = 5L, cpus = cpus)),
   assoc_network_vulnerability = quote(assoc_network_vulnerability(net, cpus = cpus)),
+  assoc_network_random = quote(assoc_network_random(net, n_random = 5L, n_swaps = 2L, cpus = cpus)),
+  assoc_rmt = quote(assoc_rmt(assoc_spearman(counts), thresholds = c(0.05, 0.1), cpus = cpus)),
   assoc_pairs = quote(assoc_pairs(assoc, threshold = 0)),
   assoc_pearson = quote(assoc_pearson(counts, pseudocount = 1, permutations = 9L, cpus = cpus)),
   assoc_spearman = quote(assoc_spearman(counts, cpus = cpus)),
@@ -139,6 +141,7 @@ SCHEMA_PROBES <- list(
   conqur_tune = quote(conqur_tune(counts, 'grp', data = meta, prevalence = c(0, 1), quantile_type = 'standard', taus = c(0.25, 0.5, 0.75), cpus = cpus)),
   core_abundance = quote(core_abundance(counts, cpus = cpus)),
   core_features = quote(core_features(counts, cpus = cpus)),
+  core_occupancy = quote(core_occupancy(counts, cpus = cpus)),
   count_ord = quote(count_ord(counts, 'pca', cpus = cpus)),
   count_rollup = quote(count_rollup(counts, rep(c('a', 'b', 'c'), 4), cpus = cpus)),
   filter_features = quote(filter_features(counts, detection = 0.1, prevalence = 3, cpus = cpus)),
@@ -179,6 +182,7 @@ SCHEMA_PROBES <- list(
   feature_volatility = quote(feature_volatility(counts, 'subj', 'day', 'grp', meta, n_trees = 10L, n_bootstraps = 20L, cpus = cpus)),
   first_differences = quote(first_differences(shan, 'subj', 'day', meta)),
   first_distances = quote(first_distances(dm, 'subj', 'day', meta, baseline = 0)),
+  dysbiosis_score = quote(dysbiosis_score(dm, 'grp', 'a', meta, subjects = 'subj')),
   fisher = quote(fisher(counts, cpus = cpus)),
   backward_select = quote(backward_select(adiv, ~ grp + x + (1 | subj), meta, cpus = cpus)),
   forward_select = quote(forward_select(counts, ~ grp + x, meta, norm = 'hellinger', permutations = 9, alpha = 1, cpus = cpus)),
@@ -237,6 +241,8 @@ SCHEMA_PROBES <- list(
   manhattan = quote(manhattan(counts, cpus = cpus)),
   mantel = quote(mantel(dm, 'x', meta, permutations = 9, cpus = cpus)),
   mantel_correlogram = quote(mantel_correlogram(dm, cbind(meta$x, rep(1:4, 5)), permutations = 9, cpus = cpus)),
+  distance_decay = quote(distance_decay(dm, cbind(meta$x, rep(1:4, 5)), 'grp', meta, permutations = 9, n_draws = 9, cpus = cpus)),
+  phylo_signal = quote(phylo_signal(ec, data.frame(row.names = rownames(ec), ox = c(5, 6, 8, 1), t = c(1, 4, 2, 3)), tree = tree, n_classes = 3, permutations = 9, cpus = cpus)),
   mantel_partial = quote(mantel_partial(dm, 'x', rep(1:4, 5), meta, permutations = 9, cpus = cpus)),
   mantel_regression = quote(mantel_regression(dm ~ x + grp, data = meta, permutations = 9, cpus = cpus)),
   margalef = quote(margalef(counts, cpus = cpus)),
@@ -293,6 +299,7 @@ SCHEMA_PROBES <- list(
   pcoa = quote(pcoa(dm, cpus = cpus)),
   ord_biplot = quote(ord_biplot(ord, counts, cpus = cpus)),
   ord_surface = quote(ord_surface(ord, 'F1', as.data.frame(counts), n_knots = 4L, n_grid = 11L)),
+  percentile_norm = quote(percentile_norm(counts, 'grp', 'g3', 'a', meta, min_controls = 2L, cpus = cpus)),
   permanova = quote(permanova(dm, 'grp', meta, permutations = 9, cpus = cpus)),
   permanova_power = quote(permanova_power(dm, 'grp', meta, sizes = c(3, 5), n_draws = 10, permutations = 29, cpus = cpus)),
   permdisp = quote(permdisp(dm, 'grp', meta, permutations = 9, cpus = cpus)),
@@ -372,6 +379,7 @@ SCHEMA_PROBES <- list(
   variance_adjusted_unifrac = quote(variance_adjusted_unifrac(ec, tree, cpus = cpus)),
   variation_array = quote(variation_array(counts, cpus = cpus)),
   varpart = quote(varpart(counts, ~ grp, ~ x, data = meta, norm = 'hellinger', cpus = cpus)),
+  varpart_hierarchical = quote(varpart_hierarchical(counts, ~ grp + x, data = meta, norm = 'hellinger', cpus = cpus)),
   vif = quote(vif(rda(counts, ~ grp + x, data = meta, cpus = cpus))),
   vlr = quote(vlr(counts, cpus = cpus)),
   volatility = quote(volatility(shan, 'subj', 'day', 'grp', meta, n_bootstraps = 20L)),
@@ -397,6 +405,9 @@ SCHEMA_PLOT_PROBES <- list(
   mirkat_null   = quote(mirkat(dm, 'x', meta, p_method = 'permutation', permutations = 9, cpus = cpus)),
   forest_reg    = quote(random_forest(counts, 'x', meta, n_trees = 25, n_folds = 2, cpus = cpus)),
   forest_tuned  = quote(random_forest(counts, 'grp', meta, n_trees = 10, n_folds = 2, max_features = c(1, 'sqrt'), cpus = cpus)),
+  lasso_binom   = quote(coda_lasso(counts, 'grp', meta, n_folds = 3, cpus = cpus)),
+  lasso_pw_binom = quote(coda_lasso_pairwise(counts, 'grp', meta, n_folds = 3, cpus = cpus)),
+  enet_binom    = quote(elastic_net(counts, 'grp', meta, n_folds = 3, cpus = cpus)),
   accum_random  = quote(species_accumulation(counts, method = 'random', permutations = 9, cpus = cpus)),
   gam_pairs     = quote(alpha_gam(adiv[, 'simpson'], ~ grp + s(x, k = 5), meta, term = 'grp', pairwise = TRUE)),
   gam_numeric   = quote(alpha_gam(adiv[, 'simpson'], groups = 'x', data = meta))
@@ -581,6 +592,7 @@ SCHEMA_RULE_SETUP <- list(
   'beta_div_rarefied#14' = list(counts = quote(counts), tree = NULL),
   # The sets as a web form gives them (mieco_check() can't give `...`).
   'varpart#2'   = list('...' = NULL, sets = quote(list(a = 'grp', b = 'x'))),
+  'varpart_hierarchical#2' = list('...' = NULL, sets = quote(list(a = 'grp', b = 'x'))),
   'mantel_regression' = list(dm = quote(dm), formula = quote(~ x + grp)) )
 for (f in c('deseq2', 'deseq2_lrt', 'edger', 'edger_lrt', 'limma', 'limma_voom', 'metagenomeseq_zig')) {
   SCHEMA_RULE_VALUES[[paste0(f, '$groups')]]  <- quote(g12)
@@ -828,6 +840,7 @@ SCHEMA_PROBE_SKIP <- list(
   # (For the wrappers' norms with each metric: "<metric>$<choice>".)
   'beta_div$metric'               = 'mahalanobis_distance$"binary"',
   'varpart$norm'                  = '"binary"',
+  'varpart_hierarchical$norm'     = '"binary"',
   'principal_response_curves$norm' = '"binary"',
   'da_test$test'                  = c('"limma_voom"', '"edger"', '"edger_lrt"', '"edger_exact"'),
   # Counts: the probe's values are a proportion.

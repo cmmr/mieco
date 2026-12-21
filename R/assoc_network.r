@@ -31,7 +31,9 @@
 #'        a message says which (see [mieco_conditions]), and `NULL` is the
 #'        same.
 #'        `0` makes every pair with a non-zero association an edge (with
-#'        `alpha`, every significant pair).
+#'        `alpha`, every significant pair). `"rmt"` chooses the cutoff by
+#'        random matrix theory, as the MENA pipeline does: [assoc_rmt()]
+#'        with its defaults (an error when it finds none).
 #'
 #' @param alpha  Also make edges only of pairs whose adjusted p-value is at
 #'        most this. `NULL` (the default) for no p-value filter. Needs
@@ -98,7 +100,8 @@
 #'
 #'   Attributes: `method` (the method that made `x`, such as `"sparcc"`;
 #'   absent for a matrix), `n_samples` (when `x` has it), `threshold` (the
-#'   cutoff used), `alpha` and `p_adjust` (when used), `sign`, `hubs` and
+#'   cutoff used), `rmt` (with `threshold = "rmt"`: the [assoc_rmt()] scan
+#'   that chose it), `alpha` and `p_adjust` (when used), `sign`, `hubs` and
 #'   `hub_quantile` (which define the `hub` column), and `role_cutoffs`
 #'   (which define the `role` column). Its title is "Association Network
 #'   of" the title of `x`.
@@ -293,9 +296,10 @@ assoc_network <- function (
   #--------------------------------------------------------
   # Arguments.
   #--------------------------------------------------------
-  if (!is_auto(threshold) &&
+  rmt <- identical(threshold, 'rmt')
+  if (!is_auto(threshold) && !rmt &&
       (!is.numeric(threshold) || length(threshold) != 1L || !is.finite(threshold) || threshold < 0))
-    stop_input('`threshold` must be "auto" or a single non-negative number.', arg = 'threshold')
+    stop_input('`threshold` must be "auto", "rmt" or a single non-negative number.', arg = 'threshold')
 
   if (!is.null(alpha) && (!is.numeric(alpha) || length(alpha) != 1L || is.na(alpha) || alpha <= 0 || alpha > 1))
     stop_input('`alpha` must be NULL or a single number above 0 and at most 1.', arg = 'alpha')
@@ -339,7 +343,14 @@ assoc_network <- function (
   #--------------------------------------------------------
   # The cutoff: given, the method's own, or 0.3.
   #--------------------------------------------------------
-  cut       <- assoc_threshold(x, a$method, threshold)
+  # By random matrix theory, the first cutoff of assoc_rmt()'s scan at
+  # which the spacings follow the Poisson distribution.
+  scan <- NULL
+  if (rmt) {
+    scan <- network_rmt(x, cpus)$scan
+    cut  <- list(threshold = attr(scan, 'threshold', exact = TRUE), strict = FALSE)
+  }
+  else cut <- assoc_threshold(x, a$method, threshold)
   threshold <- cut$threshold
   strict    <- cut$strict
 
@@ -406,6 +417,7 @@ assoc_network <- function (
   ns <- attr(x, 'n_samples', exact = TRUE)
   if (is.numeric(ns) && length(ns) == 1L) attr(net, 'n_samples') <- ns
   attr(net, 'threshold') <- threshold
+  if (!is.null(scan)) attr(net, 'rmt') <- scan
   if (!is.null(alpha)) {
     attr(net, 'alpha')    <- as.double(alpha)
     attr(net, 'p_adjust') <- p_adjust

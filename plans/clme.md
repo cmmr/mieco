@@ -31,6 +31,16 @@ already answers the per-feature question. **Demand 1, effort 3** for
 stages 1 and 2 (section 8).
 
 
+## Decisions (2026-12-21)
+
+These settle every "ask the user" in this plan; where the text below
+still says to ask, this section wins.
+
+- Owner, 2026-12-21: build `alpha_clme()` (open question 1).
+- Owner, 2026-12-21: stage 3 is **(a), CLME's own mixed-model estimator** (open question 2): the I-MINQUE start, Algorithm A.1's EM and the EBLUP bootstrap, pinned from the appendix and from CLME's outputs. Where parity cannot be reached, say exactly where and by how much in "Differences from CLME".
+- Open questions 3 to 7 (supervisor's choice, the plan's recommendations where it gives one): the pooled case reports p = 1; defaults `patterns = c('increasing', 'decreasing')`, `n_bootstraps = 1000`, p as count / B (as CLME and `ancombc_trend()`); the LRT-type statistic stays the default, Williams' offered; the cytokines are not added to the case study; a Jonckheere-Terpstra test is not part of this item (listed in TODO.md as a candidate for the owner).
+
+
 ## 1. What CLME does
 
 ### 1.1 The model

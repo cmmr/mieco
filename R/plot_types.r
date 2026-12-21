@@ -59,15 +59,16 @@ MIECO_PLOTS <- list(
   simper              = 'dotchart',
   core_features       = c('detection', 'groups', 'curve', 'scatter'),
   abundance_classes   = c('occurrence', 'scatter'),
+  core_occupancy      = c('occurrence', 'curve'),
   shared_features     = c('venn', 'upset'),
   decontam            = c('histogram', 'scatter'),
   decontam_not        = c('histogram', 'scatter'),
   neutral_model       = c('neutral', 'binomial'),
   niche_breadth       = 'breadth',
   niche_breadth_test  = c('occurrence', 'breadth'),
-  coda_lasso          = c('signature', 'path', 'cv'),
-  coda_lasso_pairwise = c('signature', 'path', 'cv'),
-  elastic_net         = c('signature', 'path', 'cv'),
+  coda_lasso          = c('signature', 'path', 'cv', 'pr'),
+  coda_lasso_pairwise = c('signature', 'path', 'cv', 'pr'),
+  elastic_net         = c('signature', 'path', 'cv', 'pr'),
 
   # Associations and networks.
   cross_assoc         = 'heatmap',
@@ -76,6 +77,8 @@ MIECO_PLOTS <- list(
   network_diff        = 'network',
   network_robustness  = 'curve',
   network_vulnerability = 'dotchart',
+  assoc_rmt           = c('curve', 'histogram'),
+  network_random      = 'null',
   assoc_pairs         = 'dotchart',
   cohesion            = 'scatter',
 
@@ -85,8 +88,11 @@ MIECO_PLOTS <- list(
   bioenv              = 'curve',
   forward_select      = 'curve',
   varpart             = 'venn',
+  varpart_hierarchical = c('bar', 'venn'),
   mantel_correlogram  = 'correlogram',
   mantel_regression   = 'dotchart',
+  distance_decay      = 'scatter',
+  phylo_signal        = 'correlogram',
   titan               = c('forest', 'curve'),
   dbmem               = c('bar', 'map'),
   prc                 = 'prc',
@@ -114,11 +120,12 @@ MIECO_PLOTS <- list(
   # Time.
   first_differences   = 'box',
   first_distances     = 'box',
+  dysbiosis_score     = 'box',
   volatility          = 'volatility',
   feature_volatility  = 'volatility',
 
   # Models.
-  random_forest       = c('bar', 'roc', 'heatmap', 'scatter', 'curve'),
+  random_forest       = c('bar', 'roc', 'pr', 'heatmap', 'scatter', 'curve'),
   splsda_tune         = 'curve',
   diablo              = c('scatter', 'diablo', 'variables', 'bar', 'circos'),
   diablo_tune         = 'curve' )

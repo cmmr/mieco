@@ -123,6 +123,13 @@ METHODS_WRAPPER_LEADS <- c(
 mf <- function (lead, keys = character(0), show = character(0))
   list(lead = lead, keys = keys, show = show)
 
+# For a lead or keys function: whether argument `nm` was given a value
+# that isn't NULL, small (in `a`) or not (named in the step's `omitted`,
+# such as a vector of groups).
+methods_given <- function (a, nm) {
+  !is.null(a[[nm]]) || nm %in% setdiff(attr(a, 'given', exact = TRUE), names(a))
+}
+
 METHODS_FNS <- list(
 
   # Transformations.
@@ -170,6 +177,13 @@ METHODS_FNS <- list(
   abundance_classes = mf(function (a) if (identical(a$rule, 'mean')) 'Features were classed as abundant, moderate or rare by their mean relative abundance'
                                       else 'Features were classed as always or conditionally abundant or rare by their relative abundance in each sample',
                          c('dai2016', 'chen2019'), c('abundant', 'rare')),
+  core_occupancy = mf(function (a) paste0(
+                         'Core features were prioritized by ',
+                         if (!methods_given(a, 'groups')) 'their occupancy' else 'their occupancy within and across groups',
+                         ' and selected by their contribution to the Bray-Curtis dissimilarity between samples (',
+                         if (is.character(a$rule) && identical(pmatch(tolower(a$rule), c('last_increase', 'elbow')), 2L))
+                           'the elbow of the curve' else 'the last increase of the dissimilarity', ')'),
+                       c('shade2019', 'stopnisek2021'), c('rule', 'increase', 'max_rank')),
   niche_breadth = mf('The niche breadth of each feature was measured', function (a) {
                        i <- if (is.null(a$index)) 'levins_std' else a$index
                        switch(i, hurlbert = 'hurlbert1978', feinsinger = 'feinsinger1981', 'levins1968') }, 'index'),
@@ -192,6 +206,12 @@ METHODS_FNS <- list(
   assoc_network_diff = mf('Differential associations between two groups were tested by Fisher\'s z test', show = c('alpha', 'p_adjust')),
   assoc_network_robustness = mf('The robustness of the association network to the removal of features was measured', c('montesinosnavarro2017', 'yuan2021'), c('removal', 'n_draws')),
   assoc_network_vulnerability = mf('The vulnerability of the association network was measured by the loss of global efficiency when each feature is removed', c('latora2001', 'yuan2021')),
+  assoc_rmt     = mf('The cutoff of the association network was chosen by random matrix theory, as the first at which the nearest-neighbour spacings of the eigenvalues of the thresholded matrix followed the Poisson distribution (chi-square test)', c('luo2007', 'deng2012'), c('unfold', 'alpha')),
+  assoc_network_random = mf(function (a) paste0(
+                           'The properties of the association network were compared with those of random networks with the same numbers of nodes and edges',
+                           if (identical(a$model, 'gnm')) ' (Erdos-Renyi)' else ', rewired with every node\'s degree kept'),
+                         keys = function (a) c(if (identical(a$model, 'gnm')) 'erdos1959' else 'maslov2002', 'humphries2008'),
+                         show = c('n_random', 'model')),
   assoc_cohesion = mf('Positive and negative cohesion were computed for each sample', 'herren2017', c('null_model', 'n_draws')),
   cross_assoc   = mf('Features were correlated with the variables of a second table', function (a) {
                        m <- if (is.null(a$method)) 'spearman' else a$method
@@ -207,9 +227,17 @@ METHODS_FNS <- list(
   forward_select = mf('Explanatory variables were selected by forward selection with a double stopping criterion', 'blanchet2008', 'alpha'),
   backward_select = mf('Model terms were selected by backward elimination, the random term first, by a likelihood ratio test, then the fixed terms', 'kuznetsova2017', c('criterion', 'alpha', 'alpha_random')),
   varpart       = mf('Variation was partitioned among sets of explanatory variables', c('borcard1992', 'peresneto2006')),
+  varpart_hierarchical = mf('The explained variation was partitioned hierarchically among sets of explanatory variables', c('chevan1991', 'lai2022')),
   vif           = mf('Collinearity among the explanatory variables was assessed by variance inflation factors', c('gross2003', 'borcard2018')),
   mantel_correlogram = mf('Community similarity against distance was described by a Mantel correlogram', c('oden1986', 'legendre2012_s13_1'), c('method', 'p_adjust')),
+  phylo_signal  = mf('Phylogenetic signal in the taxa\'s niche preferences was tested by a Mantel correlogram of the differences between their abundance-weighted environmental optima against classes of phylogenetic distance',
+                     c('stegen2012', 'stegen2013', 'legendre2012_s13_1'), c('n_classes', 'method', 'p_adjust')),
   mantel_regression = mf('Dissimilarities were regressed on several distance matrices by multiple regression on distance matrices (MRM)', c('legendre1994', 'lichstein2007'), 'method'),
+  distance_decay = mf(function (a) paste0(
+                         'The distance decay of community similarity was fitted, with permutation tests of its slope',
+                         if (methods_given(a, 'groups') && !isFALSE(a$compare)) ' and comparisons of the groups\' slopes by a site-block bootstrap (Z_dep)'),
+                       keys = function (a) c('nekola1999', if (methods_given(a, 'groups') && !isFALSE(a$compare)) c('martindevasa2022', 'martinezsantalla2022')),
+                       show = c('model', 'permutations')),
   moran_i       = mf('Spatial autocorrelation was tested by Moran\'s I', c('moran1950', 'cliff1981'), c('style', 'alternative')),
   dbmem         = mf('Spatial predictors were made by distance-based Moran\'s eigenvector maps (dbMEM)', c('borcard2002', 'dray2006')),
   geo_dist      = mf(function (a) if (geo_is_geodesic(a$method))
@@ -256,6 +284,7 @@ METHODS_FNS <- list(
   # Longitudinal.
   first_differences = mf('Changes within subjects between time points were computed as first differences', 'bokulich2018a', 'baseline'),
   first_distances   = mf('Distances within subjects between time points were computed as first distances', 'bokulich2018a', 'baseline'),
+  dysbiosis_score   = mf(function (a) paste0('Each sample\'s dysbiosis score, its ', if (identical(a$average, 'mean')) 'mean' else 'median', ' dissimilarity to the control samples, was computed, and samples scoring above a quantile of the controls\' scores were called dysbiotic'), 'lloydprice2019', c('quantile', 'average')),
   volatility    = mf('The volatility of a variable over time was summarized, with bootstrap confidence intervals', 'bokulich2018a', 'n_bootstraps'),
   feature_volatility = mf('The features that change most predictably over time were ranked by a random-forest regression on time', c('bokulich2018a', 'breiman2001'), c('n_features', 'n_trees')),
   nmit          = mf('Subjects were compared by the nonparametric microbial interdependence test (NMIT)', 'zhang2017', c('method', 'matrix_norm'))
@@ -332,8 +361,10 @@ methods_sentence <- function (step) {
   }
   else if (fn %in% names(METHODS_FNS)) {
     m    <- METHODS_FNS[[fn]]
-    lead <- if (is.function(m$lead)) m$lead(step$args) else m$lead
-    keys <- if (is.function(m$keys)) m$keys(step$args) else m$keys
+    a    <- if (is.null(step$args)) list() else step$args
+    attr(a, 'given') <- c(names(step$args), step$omitted)   # for methods_given()
+    lead <- if (is.function(m$lead)) m$lead(a) else m$lead
+    keys <- if (is.function(m$keys)) m$keys(a) else m$keys
     keys <- keys[keys %in% names(REFERENCES)]
     step$args <- methods_shown(fn, step$args, m$show)
   }
@@ -407,8 +438,19 @@ methods_shown <- function (fn, args, show) {
 # given or by default; NULL when there are none.
 methods_permutations <- function (step) {
   f <- get0(step$fn, envir = ENV, mode = 'function', inherits = FALSE)
-  if (is.null(f) || !'permutations' %in% names(formals(f))) return (NULL)
-  n <- if ('permutations' %in% names(step$args)) step$args$permutations else formals(f)$permutations
+  if (is.null(f)) return (NULL)
+  given <- function (nm) if (nm %in% names(step$args)) step$args[[nm]] else formals(f)[[nm]]
+  # A test's own permutations (varpart_hierarchical()), when it ran one.
+  if ('test_permutations' %in% names(formals(f))) {
+    n <- given('test_permutations')
+    if (is.numeric(n) && length(n) == 1L && !is.na(n) && n >= 1)
+      return (format(n, scientific = FALSE, trim = TRUE))
+  }
+  if (!'permutations' %in% names(formals(f))) return (NULL)
+  # varpart() and varpart_hierarchical() permute for CCA only.
+  if ('chisquare' %in% names(formals(f)) && !isTRUE(step$args$chisquare)) return (NULL)
+  if (isFALSE(step$args$adjusted)) return (NULL)
+  n <- given('permutations')
   if (!is.numeric(n) || length(n) != 1L || is.na(n) || n < 1) return (NULL)
   format(n, scientific = FALSE, trim = TRUE)
 }
@@ -429,6 +471,12 @@ methods_title <- function (fn) {
 # An argument's value as code. A string that holds a formula is shown bare.
 methods_value <- function (val) {
   if (is.null(val)) return ('NULL')
+  # A list (varpart()'s sets): list(env = c('ph', 'temp'), space = ~ x + y).
+  if (is.list(val)) {
+    txt <- vapply(val, function (v) methods_value(unname(v)), '')
+    if (!is.null(names(val))) txt <- paste(name_code(names(val)), '=', txt)
+    return (paste0('list(', paste(txt, collapse = ', '), ')'))
+  }
   if (is.character(val) && length(val) == 1L && is.null(names(val)) &&
       !is.na(val) && grepl('~', val, fixed = TRUE))
     return (val)

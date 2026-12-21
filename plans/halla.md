@@ -12,6 +12,14 @@ are not ported (see "Scope"). Read [README.md](README.md) first, then
 [cross_assoc.md](cross_assoc.md), whose pairwise code this item reuses.
 
 
+## Decisions (2026-12-21)
+
+These settle every "ask the user" in this plan; where the text below
+still says to ask, this section wins.
+
+- New argument names accepted: `fnr`, `rank_by`, `gini_tolerance`, `linkage`, `max_freq` (supervisor's choice). Add them to parameter_names.md.
+
+
 ## What it is
 
 HAllA (Ghazi et al. 2022) finds **blocks of associated features** between

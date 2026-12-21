@@ -351,7 +351,7 @@
   #--------------------------------------------------
   # The batch_correct() wrapper's registry.
   #--------------------------------------------------
-  expect_identical(list_batch_corrections('id'), c('mmuphin', 'combat', 'combat_seq', 'conqur'))
+  expect_identical(list_batch_corrections('id'), c('mmuphin', 'combat', 'combat_seq', 'conqur', 'percentile_norm'))
   expect_identical(names(list_batch_corrections()), c('id', 'name', 'design', 'means', METHOD_INFO_COLS, 'seed', 'tree', 'added'))
   expect_identical(list_batch_corrections('func', 'name')[['ComBat']], combat)
   expect_identical(match_batch_correction('combat')$func, combat)

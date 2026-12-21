@@ -43,7 +43,7 @@
 #' | [assoc_network_compare()] | `nodes`, `global`, `jaccard`, `clusters`, `edges_x`, `edges_y`, `ari` |
 #' | [beta_partition_multi()] | `value`, `draws` (with `n_sites`) |
 #' | [hill_extrapolation()] | `size`, `coverage`, `asymptotic`, `info` |
-#' | [random_forest()] | `importance`, `predictions`, `performance`, `confusion`, `roc` |
+#' | [random_forest()] | `importance`, `predictions`, `performance`, `confusion`, `roc`, `pr` |
 #' | [feature_volatility()] | `features`, `means`, `samples`, `predictions`, `performance` |
 #' | [volatility()] | `means`, `trajectories`, `global` |
 #' | [principal_response_curves()] | `coefficients`, `weights`, `axes`, `test` |
@@ -51,7 +51,11 @@
 #' | [diablo_tune()] | `error`, `performance`, `n_features`, `error_class` |
 #' | [sourcetracker()] | `proportions`, `sd` |
 #' | [variation_array()] | `pairs`, `features` |
+#' | [varpart_hierarchical()] | `sets`, `commonalities`, `unions` |
 #' | [zero_pattern()] | `samples`, `patterns`, `features` |
+#' | [distance_decay()] | `fits`, `comparisons` (with groups), `pairs` |
+#' | [core_occupancy()] | `features`, `curve` |
+#' | [phylo_signal()] | `classes`, `optima` |
 #'
 #' A part that a result doesn't have (a random forest fitted without
 #' cross-validation has no `roc`) is an error that names those it has.
@@ -154,7 +158,7 @@ RESULT_PARTS <- list(
   network_compare    = c('nodes', 'global', 'jaccard', 'clusters', 'edges_x', 'edges_y', 'ari'),
   beta_partition_multi = c('value', 'draws'),
   hill_extrapolation = c('size', 'coverage', 'asymptotic', 'info'),
-  random_forest      = c('importance', 'predictions', 'performance', 'confusion', 'roc'),
+  random_forest      = c('importance', 'predictions', 'performance', 'confusion', 'roc', 'pr'),
   feature_volatility = c('features', 'means', 'samples', 'predictions', 'performance'),
   volatility         = c('means', 'trajectories', 'global'),
   prc                = c('coefficients', 'weights', 'axes', 'test'),
@@ -162,7 +166,11 @@ RESULT_PARTS <- list(
   diablo_tune        = c('error', 'performance', 'n_features', 'error_class'),
   source             = c('proportions', 'sd'),
   variation_array    = c('pairs', 'features'),
-  zero_pattern       = c('samples', 'patterns', 'features') )
+  varpart_hierarchical = c('sets', 'commonalities', 'unions'),
+  zero_pattern       = c('samples', 'patterns', 'features'),
+  distance_decay     = c('fits', 'comparisons', 'pairs'),
+  core_occupancy     = c('features', 'curve'),
+  phylo_signal       = c('classes', 'optima') )
 
 kind_parts <- function (kind) {
   for (k in kind) if (!is.null(RESULT_PARTS[[k]])) return (RESULT_PARTS[[k]])

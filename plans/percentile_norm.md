@@ -9,6 +9,81 @@ used at all). Read [README.md](README.md) and
 [batch_correction.md](batch_correction.md) first.
 
 
+## Decisions (2026-12-21)
+
+These settle every "ask the user" in this plan; where the text below
+still says to ask, this section wins.
+
+- Name: `percentile_norm()`; it joins `batch_correct()` as the plan recommends (supervisor's choice).
+- `min_prevalence` stays an argument: the threshold is part of the method (supervisor's choice).
+
+
+## Decisions made while implementing (2026-12-21)
+
+- **Ported from** q2-perc-norm commit f8492bc (2025-08-22; `_methods.py`,
+  BSD-3, Claire Duvallet) and SciPy 1.18.1's `percentileofscore(kind =
+  'mean')`; notices in `src/percentile_norm.c`, `inst/COPYRIGHTS`, and
+  Duvallet as `ctb`/`cph` in `DESCRIPTION`. Gibbons' unlicensed repository
+  was not used.
+- **What q2 does, checked** (the plan's ✱): a batch with fewer than
+  `n_control_thresh` controls is an **error** in q2, and mieco errors too
+  (listing the batches and their counts) rather than dropping it, so that
+  the result keeps every sample, as every batch correction does. Features
+  are filtered **per batch**, and q2 merges the batches with `pd.concat`
+  (an outer join): a feature kept in any batch is a column, NaN in the
+  batches that didn't keep it; mieco does the same with `NA`, columns in
+  input order, and drops features kept in no batch. Downstream tests
+  refuse `NA`, so the docs show `pn[, colSums(is.na(pn)) == 0]` before
+  `da_wilcoxon(..., strata = batch, norm = 'none')`.
+- **Cases are every sample that isn't a control** (`groups` + `control`,
+  exactly as `dysbiosis_score()`); q2 takes only the labels "case" and
+  "control" and drops the rest. Nothing is dropped, so samples keep their
+  input order (q2 returns each batch's controls, then its cases).
+- **Missing `batch` or `groups`** is an error of class `mieco_na_error`
+  (the batch-correction exception in `?mieco_missing`); q2 drops them.
+- **A batch with no cases** is allowed (its controls alone decide which
+  features it keeps; q2 errors). Every sample a control is an error.
+- **`batch = NULL`** (or missing): all samples one batch, as q2's optional
+  `batch`. `batch_design()` gained `min_batches` (default 2) so that one
+  batch is accepted here.
+- **Zero noise scale:** a tenth of the smallest non-zero relative
+  abundance of the batch's kept features (q2: of the whole table's kept
+  features, every batch). Only the zeros' order among themselves matters to
+  a percentile, so the percentiles are the same; with the same uniforms
+  (the internal `pn_core(draws = )` hook) the result is **identical** to
+  q2's, in four cases (three batches, `min_prevalence` 0, 0.3, 0.6, and one
+  batch, with ties from equal library sizes, a feature absent from a
+  batch's controls, an all-zero feature). With q2's own NumPy draws the
+  non-zero values' percentiles are identical, the zeros' agree in
+  distribution. A batch whose kept features are all zero (possible with
+  `min_prevalence = 0`) uses scale 1 (q2 would produce NaN).
+- **PCG streams**: one per feature and batch (`f * B + b`), drawn for the
+  batch's zeros in sample order.
+- **Result:** kind `batch` through `batch_result()`, plots `'means'` only
+  (no batch effects, as `conqur()`); attributes `method`, `adjusted` (all
+  `TRUE`), `control`, `groups`, `batch`, `kept` (every input feature x
+  batch, so dropped features are visible), and the means. For
+  `plot_means()`, "before" is the percentile against the **controls of
+  every batch pooled** (percentile normalization without batches), "after"
+  against the batch's own, so both are on the 0-100 scale; the plot's
+  caption says so for this method. Registry `means` column: `percentile`.
+- **No `formula`:** `batch_correct()` now passes `formula` only to methods
+  whose function takes it, and refuses a non-NULL `formula` for
+  `percentile_norm` with an input error; its schema gives `formula` a
+  `when` of method not `percentile_norm`.
+- **Registry:** id `percentile_norm`, name "Percentile Normalization",
+  aliases `percentilenormalization percnorm`; `METHOD_INFO` input
+  `proportions` (only relative abundances matter), cost `n p`; guide tier
+  `specialist`.
+- **Schema:** `min_controls` is a new `PARAM_SPECS` name (`INT1`);
+  `min_prevalence` (already MaAsLin 2's `PROB`) gets a per-function note;
+  `control` is `CONTROL_OF_GROUPS`; `percentile_norm$batch` and
+  `batch_correct$batch` have null notes.
+- **Speed:** threaded over features; 0.05 s for 200 x 500, 0.3 s for
+  1,000 x 500 and about 1.2 s for 1,000 x 2,000 on a loaded 4-core
+  machine (the pooled percentiles for the plot are half of it).
+
+
 ## What it is
 
 For case-control studies pooled across batches or studies, Gibbons et al.

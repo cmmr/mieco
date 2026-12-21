@@ -272,6 +272,7 @@ void   ptree_ws_init(ptree_ws_t *ws, int cap);
 int    ptree_vtree(const ptree_t *pt, ptree_ws_t *ws, int S, const int *tips,
                    const double *wt);
 double ptree_pair_sum(ptree_ws_t *ws, int m);
+double ptree_dist(const ptree_t *pt, int a, int b);
 
 /* --- rng_binomial.c: binomial and multinomial draws (NumPy's sampler) --- */
 int64_t rng_binom(rng_t *rng, int64_t n, double p);
@@ -751,6 +752,7 @@ typedef struct {
 } nw_graph_t;
 
 void nw_build(nw_graph_t *g, int n, SEXP sexp_from, SEXP sexp_to, SEXP sexp_val);
+int  nw_greedy_core(const nw_graph_t *g, int *mem, double *q);
 
 /* --- parallel.c --- */
 void run_parallel(pthread_func_t func, int n_threads, int n_tasks);

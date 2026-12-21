@@ -238,7 +238,7 @@ expect_identical(attr(res, '.mieco')$history[[1]]$args[c('n_trees', 'n_folds', '
                  list(n_trees = 30, n_folds = 5L, max_features = 'sqrt', criterion = 'gini'))
 # The plots it can draw: a classification forest has no scatter plot of
 # predictions, and no curve of the tuning without a grid.
-expect_identical(attr(res, '.mieco')$plots, c('bar', 'roc', 'heatmap'))
+expect_identical(attr(res, '.mieco')$plots, c('bar', 'roc', 'pr', 'heatmap'))
 expect_error(plot_scatter(res), 'cannot draw')
 expect_error(plot_curve(res), 'cannot draw')
 # predict() of a result that isn't a model.
@@ -250,7 +250,7 @@ expect_identical(attr(res, 'max_features'), 5L)      # floor(sqrt(30))
 expect_identical(attr(res, 'min_samples_leaf'), 1L)
 expect_identical(attr(res, 'criterion'), 'gini')
 expect_identical(attr(res, 'n_folds'), 5L)
-expect_identical(names(res), c('importance', 'predictions', 'performance', 'confusion', 'roc', 'forest'))
+expect_identical(names(res), c('importance', 'predictions', 'performance', 'confusion', 'roc', 'pr', 'forest'))
 expect_identical(names(res$importance), c('feature', 'impurity', 'impurity_cv_mean', 'impurity_cv_sd'))
 expect_true(abs(sum(res$importance$impurity) - 1) < 1e-12)
 expect_false(is.unsorted(-res$importance$impurity))
@@ -260,7 +260,8 @@ expect_identical(res$predictions$sample, rownames(ref$three$x))
 expect_true(all(abs(rowSums(res$predictions[, 6:8]) - 1) < 1e-12))
 expect_identical(names(res$performance), c(
   'accuracy', 'accuracy_fold_mean', 'accuracy_fold_sd', 'balanced_accuracy',
-  'baseline_accuracy', 'accuracy_ratio', 'auc_macro', 'auc_micro', 'oob_accuracy' ))
+  'baseline_accuracy', 'accuracy_ratio', 'auc_macro', 'auc_micro', 'auprc_macro',
+  'auprc_micro', 'oob_accuracy' ))
 expect_equal(res$performance[['baseline_accuracy']], 20 / 45)
 expect_equal(res$performance[['accuracy']],
              mean(res$predictions$predicted == res$predictions$observed))

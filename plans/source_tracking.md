@@ -9,6 +9,16 @@
 Read [README.md](README.md) first.
 
 
+## Decisions (2026-12-21)
+
+These settle every "ask the user" in this plan; where the text below
+still says to ask, this section wins.
+
+- `feast()` (owner, 2026-12-21): FEAST may be run to check the implementation, in scratch space only. **Its outputs are never committed**: no FEAST fixture, table or figure goes into the repository. The committed tests use the algebra checks and simulated mixtures with known answers. mieco's code is still written from the paper, README and Rd files only, without reading FEAST's source.
+- Initialisation: from the supplement if it states one, otherwise the plan's fallback (uniform alpha; the unknown source from the normalised positive residual) (supervisor's choice).
+- `depth = NULL` by default (no rarefaction); per-sink sources are left out (supervisor's choice, as the plan proposes).
+
+
 ## What it is
 
 Source tracking estimates what share of each **sink** sample's community

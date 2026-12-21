@@ -513,7 +513,7 @@ per_sample <- function (v, arg, data, idx, labels, n, ref = '`dm`') {
 #' | Functions | Why |
 #' | :-------- | :-- |
 #' | [first_differences()], [first_distances()], [nmit()] | Longitudinal: each sample is paired with its subject's other samples, so leaving one out would unbalance the pairs. |
-#' | [batch_correct()] and its methods ([combat()], [combat_seq()], [conqur()], [conqur_tune()], [mmuphin()]) | A corrected table has every sample of the input. |
+#' | [batch_correct()] and its methods ([combat()], [combat_seq()], [conqur()], [conqur_tune()], [mmuphin()], [percentile_norm()]) | A corrected table has every sample of the input. |
 #' | [qmp_scale()], [qmp_rarefy()] | Absolute abundances are returned for every sample of the input. |
 #' | [procrustes_test()] | It compares two ordinations of the same samples, which were computed with every sample. |
 #' | [moran_i()], [dbmem()] | Spatial: leaving out a site changes its neighbours' weights. |
@@ -1073,14 +1073,14 @@ design_basis <- function (x, qz = NULL, tol = 1e-7) {
 # 1 .. n per row. Returns list(n_perm, perms), where perms is NULL (random
 # permutations) or an n x n_perm integer matrix of 0-based indices.
 #------------------------------------------------------------------------------
-perm_matrix <- function (permutations, n) {
+perm_matrix <- function (permutations, n, unit = 'sample') {
 
   if (is.matrix(permutations)) {
 
     p <- permutations
     if (!is.numeric(p) || anyNA(p) || ncol(p) != n || any(p != round(p)) ||
         any(p < 1 | p > n))
-      stop_input('A `permutations` matrix must have ', n, ' columns (one per sample) ',
+      stop_input('A `permutations` matrix must have ', n, ' columns (one per ', unit, ') ',
            'of whole numbers, with one permutation of 1 to ', n, ' per row.')
 
     storage.mode(p) <- 'integer'

@@ -150,7 +150,7 @@ fit <- coda_lasso(x, yb, n_folds = 5, cpus = 1)
 expect_identical(class(fit), c('mieco', 'data.frame'))
 expect_identical(attr(fit, '.mieco')$kind, c('coda_lasso', 'model', 'features'))
 expect_identical(attr(fit, '.mieco')$fn, 'coda_lasso')
-expect_identical(attr(fit, '.mieco')$plots, c('signature', 'path', 'cv'))
+expect_identical(attr(fit, '.mieco')$plots, c('signature', 'path', 'cv', 'pr'))
 # The argument given, and what "auto" chose.
 expect_identical(attr(fit, '.mieco')$history[[1]]$args[c('n_folds', 'family')], list(n_folds = 5, family = 'binomial'))
 expect_identical(attr(coda_lasso_pairwise(x, yb, n_folds = 5, n_lambdas = 5, cpus = 1), '.mieco')$kind,
@@ -164,7 +164,8 @@ expect_identical(attr(fit, 'method'), 'coda_lasso')
 expect_identical(attr(fit, 'family'), 'binomial')
 expect_identical(attr(fit, 'select'), 'min')
 expect_identical(attr(fit, 'y'), yb)
-expect_identical(names(attr(fit, 'performance')), c('auc', 'cv_auc', 'cv_auc_se'))
+expect_identical(names(attr(fit, 'performance')),
+                 c('auc', 'cv_auc', 'cv_auc_se', 'auprc', 'cv_auprc', 'cv_auprc_se'))
 expect_identical(names(attr(fit, 'fitted')), c('sample', 'link', 'probability'))
 expect_identical(attr(fit, 'fitted')$sample, rownames(x))
 expect_identical(dim(attr(fit, 'coef_path')), c(ncol(x), nrow(attr(fit, 'path'))))

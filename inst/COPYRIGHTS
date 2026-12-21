@@ -250,8 +250,9 @@ Comment: Ported from scikit-learn 1.9.1: the SMACOF iteration (metric and
    the bootstrap, class weights, out-of-bag predictions and importances
    (sklearn/ensemble/_forest.py, _bootstrap.py, _base.py,
    sklearn/utils/class_weight.py); R/random_forest.r follows StratifiedKFold
-   and KFold (sklearn/model_selection/_split.py) and roc_curve() and auc()
-   (sklearn/metrics/_ranking.py), and its rf_rfe() (feature_volatility()'s
+   and KFold (sklearn/model_selection/_split.py) and roc_curve(), auc(),
+   precision_recall_curve() and average_precision_score()
+   (sklearn/metrics/_ranking.py; also used by R/coda_lasso.r), and its rf_rfe() (feature_volatility()'s
    recursive feature elimination) ports RFE and RFECV
    (sklearn/feature_selection/_rfe.py) with r2_score()
    (sklearn/metrics/_regression.py); R/feature_volatility.r follows
@@ -2989,3 +2990,162 @@ License:
    WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
    DEALINGS IN THE SOFTWARE.
+
+Files: src/percentile_norm.c R/percentile_norm.r
+Copyright: 2016 Claire Duvallet
+ 2001-2002 Enthought, Inc.; 2003 SciPy Developers
+Comment: percentile_norm() and src/percentile_norm.c port the percentile
+ normalization of q2-perc-norm (github.com/cduvallet/q2-perc-norm, commit
+ f8492bc of 2025-08-22, q2_perc_norm/_methods.py, BSD-3-Clause):
+ _percentile_normalize_one_df() and percentile_normalize(), with
+ scipy.stats.percentileofscore(kind = 'mean') from SciPy 1.18.1
+ (scipy/stats/_stats_py.py), which it calls. Restructured for mieco (see
+ the C file's header for how it differs).
+ data-raw/expected/percentile_norm.py (not in the built package) runs
+ q2-perc-norm to record reference results. Each licence below carries its
+ own copyright line; the rest of these files is Copyright 2026 mieco
+ authors, under the MIT licence above.
+License:
+   Copyright (c) 2016, Claire Duvallet.
+   All rights reserved.
+
+   Redistribution and use in source and binary forms, with or without
+   modification, are permitted provided that the following conditions are
+   met:
+
+   * Redistributions of source code must retain the above copyright
+     notice, this list of conditions and the following disclaimer.
+
+   * Redistributions in binary form must reproduce the above copyright
+     notice, this list of conditions and the following disclaimer in the
+     documentation and/or other materials provided with the distribution.
+
+   * Neither the name of the copyright holder nor the names of its
+     contributors may be used to endorse or promote products derived from
+     this software without specific prior written permission.
+
+   THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS
+   IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED
+   TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
+   PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER
+   OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+   EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+   PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+   PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+   LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+   NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+   SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+   Copyright (c) 2001-2002 Enthought, Inc. 2003, SciPy Developers.
+   All rights reserved.
+
+   Redistribution and use in source and binary forms, with or without
+   modification, are permitted provided that the following conditions
+   are met:
+
+   1. Redistributions of source code must retain the above copyright
+      notice, this list of conditions and the following disclaimer.
+
+   2. Redistributions in binary form must reproduce the above
+      copyright notice, this list of conditions and the following
+      disclaimer in the documentation and/or other materials provided
+      with the distribution.
+
+   3. Neither the name of the copyright holder nor the names of its
+      contributors may be used to endorse or promote products derived
+      from this software without specific prior written permission.
+
+   THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+   "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+   LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+   A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+   OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+   SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+   LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+   DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+   THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+   (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+   OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+Files: R/core_occupancy.r src/core_occupancy.c
+Copyright: 2019 ShadeLab
+Comment: core_occupancy() in R/core_occupancy.r ports the abundance-occupancy
+ core prioritization of ShadeLab's script/Core_prioritizing_script.R
+ (github.com/ShadeLab/PAPER_Shade_CurrOpinMicro, commit 5d221ff, MIT;
+ Shade & Stopnisek 2019): occupancy and mean relative abundance, the
+ ranking index of occupancy within and across groups, the mean
+ Bray-Curtis dissimilarity of the top-ranked features over pairs of
+ samples, and the core at the last 2% increase or at the elbow (the
+ first-order difference). Restructured for mieco: the curve is a running
+ sum of each feature's sum of pairwise differences, computed in
+ src/core_occupancy.c (see each file's header for how it differs). The
+ script's sncm.fit.R (Burns et al., no licence) is not ported. The rest of
+ these files is Copyright 2026 mieco authors, under the MIT licence above.
+License:
+   MIT License
+
+   Copyright (c) 2019 ShadeLab
+
+   Permission is hereby granted, free of charge, to any person obtaining a
+   copy of this software and associated documentation files (the
+   "Software"), to deal in the Software without restriction, including
+   without limitation the rights to use, copy, modify, merge, publish,
+   distribute, sublicense, and/or sell copies of the Software, and to
+   permit persons to whom the Software is furnished to do so, subject to
+   the following conditions:
+
+   The above copyright notice and this permission notice shall be included
+   in all copies or substantial portions of the Software.
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+   OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+   MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+   IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+   CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+   TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+   SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+Files: src/network_random.c
+Copyright: 2004-2026 NetworkX Developers
+Comment: assoc_network_random()'s random networks are C ports of NetworkX
+ 3.7's random_reference() (networkx/algorithms/smallworld.py) and
+ gnm_random_graph() (networkx/generators/random_graphs.py), restructured
+ for mieco (see plans/network_null_models.md and the file's header). The
+ rest of the file is Copyright 2026 mieco authors, under the MIT license
+ above.
+License:
+   NetworkX is distributed with the 3-clause BSD license.
+
+   Copyright (c) 2004-2026, NetworkX Developers
+   Aric Hagberg <hagberg@lanl.gov>
+   Dan Schult <dschult@colgate.edu>
+   Pieter Swart <swart@lanl.gov>
+   All rights reserved.
+
+   Redistribution and use in source and binary forms, with or without
+   modification, are permitted provided that the following conditions are
+   met:
+
+     * Redistributions of source code must retain the above copyright
+       notice, this list of conditions and the following disclaimer.
+
+     * Redistributions in binary form must reproduce the above
+       copyright notice, this list of conditions and the following
+       disclaimer in the documentation and/or other materials provided
+       with the distribution.
+
+     * Neither the name of the NetworkX Developers nor the names of its
+       contributors may be used to endorse or promote products derived
+       from this software without specific prior written permission.
+
+   THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+   "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+   LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+   A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+   OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+   SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+   LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+   DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+   THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+   (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+   OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.

@@ -24,14 +24,14 @@
 #'
 #' | Function | Draws | For |
 #' | :------- | :---- | :-- |
-#' | `plot_scatter()` | Points on two axes: samples, pairs of samples or features | ordinations ([ord_plots]), [diablo()], [procrustes_test()]; alpha diversity tests against a number ([alpha_test_plots], [alpha_gam_plots]); [assoc_cohesion()], [assembly_processes()], [beta_partition()], [abundance_classes()], [core_features()], [decontam()], network roles ([network_plots]), [random_forest()] predictions |
+#' | `plot_scatter()` | Points on two axes: samples, pairs of samples or features | ordinations ([ord_plots]), [diablo()], [procrustes_test()]; alpha diversity tests against a number ([alpha_test_plots], [alpha_gam_plots]); [assoc_cohesion()], [assembly_processes()], [beta_partition()], [abundance_classes()], [core_features()], [decontam()], network roles ([network_plots]), [random_forest()] predictions, [distance_decay()] (pairs of samples, with the fitted curves) |
 #' | `plot_heatmap()` | A grid of coloured cells | distance matrices ([dist_plots]); [cross_assoc()], [variation_array()], [zero_pattern()], [nodf()], [indicator_species()], [ancombc_pairwise()], [ancombc_dunnett()], [da_sensitivity()], a [random_forest()] confusion matrix; a table of counts (as [plot_abundance()]) |
-#' | `plot_bar()` | Bars: a value per feature, sample, group or type | [lefse()], [indicator_species()], [sourcetracker()], [assembly_processes()], [mrpp()], [permdisp()], [mirkat()], [dbmem()], [random_forest()] importances, [diablo()] weights, community types ([types_plots]) |
+#' | `plot_bar()` | Bars: a value per feature, sample, group or type | [lefse()], [indicator_species()], [sourcetracker()], [assembly_processes()], [mrpp()], [permdisp()], [mirkat()], [dbmem()], [random_forest()] importances, [varpart_hierarchical()], [diablo()] weights, community types ([types_plots]) |
 #' | `plot_dotchart()` | A dot per feature, sample or term, in order | [ancom()], [fastancom()], [ancombc_global()], [ancombc_trend()], [simper()], [mpd_ses()], [mntd_ses()], [assoc_network_vulnerability()], [assoc_pairs()], [mantel_regression()] |
-#' | `plot_box()` | Boxes of the values in each group | alpha diversity tests ([alpha_test_plots], [alpha_gam_plots]); [species_accumulation()], [first_differences()], [first_distances()], community types ([types_plots]) |
-#' | `plot_curve()` | Lines against depth, size, a setting or a step | [alpha_gam()] (fitted curves with bands, [alpha_gam_plots]), [rarefaction_curve()], [hill_extrapolation()], [species_accumulation()], [species_pool_accumulation()], [permanova_power()], [alpha_power()], [composition_power()], [core_features()], [assoc_network_robustness()], [bioenv()], [forward_select()], [da_sensitivity()], [spiec_easi_mb()], [spiec_easi_glasso()], [random_forest()], [splsda_tune()], [diablo_tune()], [titan()] (sums of z along the gradient), community types ([types_plots]) |
-#' | `plot_histogram()` | The distribution of a score | [decontam()], [decontam_not()] |
-#' | `plot_null()` | The permutation distribution of a statistic, with the observed value | permutation tests ([test_plots]) |
+#' | `plot_box()` | Boxes of the values in each group | alpha diversity tests ([alpha_test_plots], [alpha_gam_plots]); [species_accumulation()], [first_differences()], [first_distances()], [dysbiosis_score()], community types ([types_plots]) |
+#' | `plot_curve()` | Lines against depth, size, a setting or a step | [alpha_gam()] (fitted curves with bands, [alpha_gam_plots]), [rarefaction_curve()], [hill_extrapolation()], [species_accumulation()], [species_pool_accumulation()], [permanova_power()], [alpha_power()], [composition_power()], [core_features()], [assoc_network_robustness()], [assoc_rmt()] (tests of eigenvalue spacings against the cutoff), [bioenv()], [forward_select()], [da_sensitivity()], [spiec_easi_mb()], [spiec_easi_glasso()], [random_forest()], [splsda_tune()], [diablo_tune()], [titan()] (sums of z along the gradient), community types ([types_plots]), [core_occupancy()] (Bray-Curtis explained by the ranked features) |
+#' | `plot_histogram()` | The distribution of a score | [decontam()], [decontam_not()], [assoc_rmt()] (eigenvalue spacings) |
+#' | `plot_null()` | The permutation distribution of a statistic, with the observed value | permutation tests ([test_plots]); [assoc_network_random()] (network properties in random networks) |
 #' | `plot_volcano()` | Each feature's significance against its effect | differential abundance results ([da_plots]) |
 #' | `plot_ma()` | Each feature's effect against its mean abundance | differential abundance results ([da_plots]) |
 #' | `plot_effect()` | Each feature's effect against its standard error | differential abundance results ([da_plots]) |
@@ -43,20 +43,21 @@
 #' | `plot_partition()` | The components of multiple-site beta diversity | [beta_partition_multi()] |
 #' | `plot_detection()` | Prevalence at each detection limit | [core_features()] |
 #' | `plot_groups()` | The core features' prevalence in each group | [core_features()] |
-#' | `plot_venn()` | A Venn diagram | [shared_features()], [varpart()] |
+#' | `plot_venn()` | A Venn diagram | [shared_features()], [varpart()], [varpart_hierarchical()] |
 #' | `plot_upset()` | An UpSet plot | [shared_features()] |
 #' | `plot_neutral()` | Occurrence frequency against abundance, with the neutral fit | [neutral_model()] |
 #' | `plot_binomial()` | The same, with the binomial fit | [neutral_model()] |
 #' | `plot_breadth()` | Niche breadth against mean abundance | [niche_breadth()], [niche_breadth_test()] |
-#' | `plot_occurrence()` | Occurrence against mean abundance, by class | [niche_breadth_test()], [abundance_classes()] |
+#' | `plot_occurrence()` | Occurrence against mean abundance, by class | [niche_breadth_test()], [abundance_classes()], [core_occupancy()] (the core, against a neutral model's fit) |
 #' | `plot_signature()` | The selected features' coefficients, and the signature score | [coda_lasso()], [coda_lasso_pairwise()], [elastic_net()] |
 #' | `plot_path()` | The coefficients along the penalty path | [coda_lasso()], [coda_lasso_pairwise()], [elastic_net()] |
 #' | `plot_cv()` | The cross-validated error along the penalty path | [coda_lasso()], [coda_lasso_pairwise()], [elastic_net()] |
 #' | `plot_roc()` | ROC curves | [random_forest()] |
+#' | `plot_pr()` | Precision-recall curves | [random_forest()], [coda_lasso()], [coda_lasso_pairwise()], [elastic_net()] (binary `y`, cross-validated) |
 #' | `plot_network()` | A network on a circular layout | [assoc_network()], [assoc_network_compare()], [assoc_network_diff()] |
 #' | `plot_envfit()` | Fitted variables as arrows and centroids, alone or over an ordination | [envfit()] |
 #' | `plot_contour()` | Contours of a fitted surface, alone or over an ordination | [ord_surface()] ([ord_surface_plots]) |
-#' | `plot_correlogram()` | The Mantel statistic by distance class | [mantel_correlogram()] |
+#' | `plot_correlogram()` | The Mantel statistic by distance class | [mantel_correlogram()], [phylo_signal()] |
 #' | `plot_map()` | Moran's eigenvector maps over the samples' coordinates | [dbmem()] |
 #' | `plot_prc()` | Principal response curves | [principal_response_curves()] |
 #' | `plot_shrinkage()` | How far each batch effect was shrunk | [batch_correct()] and its methods |
@@ -146,6 +147,7 @@ PLOT_NAMES <- c(
   'path',
   'cv',
   'roc',
+  'pr',
   'network',
   'envfit',
   'contour',
@@ -276,6 +278,10 @@ plot_cv <- function (x, ...) plot_route('cv', x, ...)
 #' @rdname mieco_plots
 #' @export
 plot_roc <- function (x, ...) plot_route('roc', x, ...)
+
+#' @rdname mieco_plots
+#' @export
+plot_pr <- function (x, ...) plot_route('pr', x, ...)
 
 #' @rdname mieco_plots
 #' @export

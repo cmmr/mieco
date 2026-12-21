@@ -4,6 +4,14 @@
 reference itself**. Read [README.md](README.md) first.
 
 
+## Decisions (2026-12-21)
+
+These settle every "ask the user" in this plan; where the text below
+still says to ask, this section wins.
+
+- Owner, 2026-12-21: PHATE may be run to check the implementation, in scratch space only. **Its outputs are never committed**: no PHATE fixture goes into the repository. The committed tests use quality measures and the paper's own worked examples. No PHATE code is read.
+
+
 ## Licensing (read first)
 
 - PHATE's repository LICENSE.md is now the **Yale "Non-Commercial

@@ -10,6 +10,15 @@ iCAMP" section this brief expands and schedules, and
 within-bin signal check.
 
 
+## Decisions (2026-12-21)
+
+These settle every "ask the user" in this plan; where the text below
+still says to ask, this section wins.
+
+- New argument names accepted: `max_distance`, `min_bin_size`, `index` (supervisor's choice). Add them to parameter_names.md.
+- After `phylo_signal()` (item 111).
+
+
 ## What it is
 
 iCAMP refines the whole-community Stegen framework (`assembly_processes()`,

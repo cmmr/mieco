@@ -170,6 +170,9 @@ CALLS <- list(
   quote(envfit(ord, meta[, c('x', 'grp')], permutations = 9)),
   quote(bioenv(dm, ~ x + day + load, meta)),
   quote(mantel_regression(dm, formula = ~ x + grp, data = meta, permutations = 9)),
+  quote(distance_decay(dm, c('x', 'day'), 'grp', meta, strata = 'g3', permutations = 9, n_draws = 9)),
+  quote(core_occupancy(counts, 'g3', meta, max_rank = 8)),
+  quote(phylo_signal(counts, meta, ~ x + day + load, taxa_dm = dist(seq_len(12)), n_classes = 4, permutations = 9)),
   quote(forward_select(counts, ~ grp + x + day, meta, norm = 'hellinger', strata = 'g3', permutations = 9, alpha = 1)),
   quote(dist_test(dm, 'permanova', 'grp', meta, given = 'x', permutations = 9)),
   quote(count_ord(counts, 'rda', 'grp', meta, given = 'day')),
@@ -189,12 +192,14 @@ CALLS <- list(
   quote(edger(xd * 3, ~ z + g, meta12, term = 'g')),
   quote(limma(xd, ~ z + g, meta12, term = 'g')),
   quote(combat(counts, 'g3', ~ x + grp, meta, norm = 'clr', ref_batch = 'ra')),
+  quote(percentile_norm(counts, 'grp', 'g3', 'ra', meta, min_controls = 2L)),
   quote(coda_lasso(counts, 'x', meta, given = 'day', n_folds = 3)),
   quote(random_forest(counts, 'grp', meta, n_trees = 25, n_folds = 2)),
   quote(lefse(cz, 'grp', meta, subgroups = 'g3', n_bootstraps = 5L)),
   quote(principal_response_curves(counts, 'trt', 'time', meta, control = 'ctl', norm = 'hellinger', n_axes = 2, permutations = 9)),
   quote(volatility(shannon(counts), 'subj', 'day', 'grp', meta, n_bootstraps = 20L)),
   quote(varpart(counts, data = meta, sets = list(a = 'grp', b = c('x', 'day')), norm = 'hellinger')),
+  quote(varpart_hierarchical(counts, data = meta, sets = list(a = c('grp', 'x', 'day')), norm = 'hellinger')),
   quote(methods_text(permanova(dm, ~ grp + x, meta, strata = 'g3', permutations = 9))) )
 
 for (cl in CALLS) {

@@ -141,6 +141,10 @@ LINKAGE  <- c('average', 'complete', 'single', 'ward.D', 'ward.D2', 'mcquitty', 
 SAMPLES  <- function (class = 'any', ...) arg('samples', class = class, ...)
 FEATURES <- arg('features', max_n = NA)
 FEATURE1 <- arg('features', max_n = 1)
+# The control samples: a value of `groups` (dysbiosis_score(); also
+# percentile_norm()'s, item 114). PARAM_SPECS' `control` is a level of
+# `treatment` (principal_response_curves()).
+CONTROL_OF_GROUPS <- arg('levels', of = 'groups', max_n = 1, note = 'The value of `groups` that marks the control samples.')
 
 
 
@@ -359,6 +363,7 @@ PARAM_SPECS <- list(
   abundance    = LGL,
   abundance_trend = LGL,
   adjust       = LGL,
+  adjusted     = LGL,
   alpha1       = NUM0,
   alpha2       = POS,
   analysis_method = arg('choice', choices = 'lm'),
@@ -453,6 +458,7 @@ PARAM_SPECS <- list(
   min_reliability = PROB,
   min_split    = INT1,
   min_prevalence = PROB,
+  min_controls = INT1,
   min_replicates = INT1,
   min_sample_count = NUM0,
   min_samples  = arg('integer', min = 3),
@@ -548,6 +554,7 @@ PARAM_SPECS <- list(
   t            = NUM0,
   tau          = PROB_OPEN,
   taus         = arg('number', min = 0, max = 1, exclusive_min = TRUE, exclusive_max = TRUE, max_n = NA),
+  test_permutations = arg('integer', min = 0, forms = c('integer', 'matrix')),
   test_size    = arg('number', min = 0, max = 1, exclusive_max = TRUE),
   thin         = INT1,
   threshold    = PROB,
@@ -616,7 +623,7 @@ FN_PARAMS <- list(
   normalize          = list(norm = arg('choice', from = 'norms')),
   replace_zeros      = list(method = arg('choice', from = 'zero_replacements'), '...' = arg('dots', to = 'method')),
   batch_correct      = list(method = arg('choice', from = 'batch_corrections'), '...' = arg('dots', to = 'method'),
-                            formula = model_arg(MODEL_PLAIN)),
+                            formula = c(model_arg(MODEL_PLAIN), list(when = list(when_not('method', 'percentile_norm'))))),
   feature_assoc      = list(method = arg('choice', from = 'feature_assocs'), '...' = arg('dots', to = 'method')),
   dist_ord           = list(method = arg('choice', from = 'dist_ords'), '...' = arg('dots', to = 'method'),
                             groups = SAMPLES('any', max_n = NA), formula = model_arg(MODEL_CONDITION)),
@@ -731,6 +738,12 @@ FN_PARAMS <- list(
   cca                = list(groups = SAMPLES('any'), formula = model_arg(MODEL_CONDITION)),
   forward_select     = list(x = arg('object', r_only = TRUE, forms = c('dist', 'counts')), formula = model_arg(MODEL_CONDITION)),
   varpart            = list(x = arg('object', r_only = TRUE, forms = c('dist', 'counts'))),
+  varpart_hierarchical = list(
+    x            = arg('object', r_only = TRUE, forms = c('dist', 'counts')),
+    sets         = arg('column_sets', min_n = 1, max_n = 20,
+                       note = 'A single set is split into one set per column.'),
+    permutations = arg('integer', min = 1, forms = c('integer', 'matrix'),
+                       when = list(when_is('chisquare', TRUE), when_is('adjusted', TRUE))) ),
   mirkat             = list(groups = SAMPLES('any'), formula = model_arg(MODEL_PLAIN)),
   bioenv             = list(given = DIST, formula = model_arg(MODEL_PLAIN),
                             metric = arg('choice', choices = c('euclidean', 'mahalanobis', 'manhattan', 'gower'))),
@@ -743,6 +756,25 @@ FN_PARAMS <- list(
                             p_adjust = arg('choice', choices = c(stats::p.adjust.methods, 'sidak'))),
   mantel_regression  = list(formula = model_arg(MODEL_PLAIN), method = arg('choice', choices = c('pearson', 'spearman'))),
   moran_i            = list(x = SAMPLES('numeric')),
+  distance_decay     = list(
+    space      = arg('columns', class = 'numeric', max_n = NA, forms = c('columns', 'dist', 'table', 'values'),
+                     note = 'Two or more columns: coordinates, whose Euclidean distances are used; one column (or one value per sample): absolute differences, such as of time or depth.'),
+    groups     = SAMPLES('categorical', null = 'One fit of every pair of samples.'),
+    model      = arg('choice', choices = c('linear', 'exponential', 'power')),
+    fit        = arg('choice', choices = c('ols', 'glm'), when = list(when_not('model', 'linear'))),
+    log_space  = arg('logical', when = list(when_is('model', 'linear'))),
+    similarity = arg('logical', when = list(when_is('model', 'linear'))),
+    permutations = arg('integer', min = 0, forms = c('integer', 'matrix'),
+                       note = 'A matrix of permutations only without `groups`.'),
+    compare    = arg('logical', when = list(when_set('groups'))),
+    n_draws    = arg('integer', min = 2, max = 1e7, when = list(when_set('groups'), when_is('compare', TRUE))),
+    p_adjust   = arg('choice', choices = stats::p.adjust.methods, when = list(when_set('groups'), when_is('compare', TRUE)))),
+  phylo_signal       = list(
+    formula   = model_arg(MODEL_PLAIN, note = 'Numeric variables of `data` only: their niche optima are taken.'),
+    n_classes = arg('integer', min = 1, forms = c('integer', 'string'), note = '"auto" (or NULL): Sturges\' rule.'),
+    p_adjust  = arg('choice', choices = c(stats::p.adjust.methods, 'sidak')),
+    permutations = arg('integer', min = 0, forms = c('integer', 'matrix'),
+                       note = 'A matrix has one permutation of the taxa used (present in some sample) per row.')),
   ord_surface        = list(
     y         = arg('columns', class = 'numeric', max_n = NA, forms = c('columns', 'values')),
     axes      = arg('integer', min = 1, max_n = 2, forms = c('integer', 'string'), note = 'Exactly two axes.'),
@@ -773,7 +805,16 @@ FN_PARAMS <- list(
                             target = arg('object', r_only = TRUE, forms = c('ordination', 'dist'))),
 
   # Associations and networks.
-  assoc_network      = list(x = DIST, threshold = arg('number', min = 0, note = 'Above 1, no pair passes.')),
+  assoc_network      = list(x = DIST, threshold = arg('number', min = 0, forms = c('number', 'choice'), choices = 'rmt',
+                                                  note = 'Above 1, no pair passes. "rmt": the cutoff assoc_rmt() chooses, an error when it finds none.')),
+  assoc_network_random = list(
+                            model     = arg('choice', choices = c('rewire', 'gnm')),
+                            n_random  = arg('integer', min = 1, max = 1e7),
+                            n_swaps   = arg('integer', min = 1, max = 1e6, when = list(when_is('model', 'rewire'))),
+                            connected = arg('logical', when = list(when_is('model', 'rewire')))),
+  assoc_rmt          = list(x = DIST,
+                            thresholds = arg('number', min = 0, max = 1, max_n = NA),
+                            unfold     = arg('choice', choices = c('spline', 'gaussian'))),
   assoc_pairs        = list(x = DIST, threshold = arg('number', min = 0, note = 'Above 1, no pair passes.')),
   assoc_cohesion     = list(x = DIST,
                             null_model = arg('choice', choices = c('taxa_shuffle', 'row_shuffle'))),
@@ -815,6 +856,12 @@ FN_PARAMS <- list(
   mntd_ses           = list(null_model = arg('choice', choices = c('taxa_labels', 'richness', 'frequency', 'sample_pool', 'phylogeny_pool', 'independent_swap', 'trial_swap', 'exact'))),
   species_accumulation = list(method = arg('choice', choices = c('exact', 'random', 'collector', 'coleman', 'rarefaction'))),
   abundance_classes  = list(abundant = PROB_OPEN, rare = PROB_OPEN, rule = arg('choice', choices = c('all_samples', 'mean'))),
+  core_occupancy     = list(
+    groups   = SAMPLES('categorical', null = 'Rank by occupancy.',
+                       note = 'Time points, sites or genotypes: features are ranked by their occupancy within and across them.'),
+    max_rank = arg('integer', min = 1, note = 'More than the number of features (or Inf, in R) adds them all.'),
+    rule     = arg('choice', choices = c('last_increase', 'elbow')),
+    increase = arg('number', min = 1, note = 'A ratio: 1.02 is an increase of 2%.')),
   conqur_tune        = list(
     prevalence = arg('number', min = 0, max = 1, max_n = NA),
     ref_batch = arg('levels', of = 'batch', max_n = NA),
@@ -836,6 +883,10 @@ FN_PARAMS <- list(
   sourcetracker      = list(features = LGL),
   first_differences  = list(x = SAMPLES('numeric', forms = c('string', 'values', 'counts'))),
   volatility         = list(x = SAMPLES('numeric', forms = c('string', 'values'))),
+  percentile_norm    = list(control = CONTROL_OF_GROUPS,
+                            min_prevalence = arg('number', min = 0, max = 1, note = 'A share of the batch\'s controls, or of its cases, inclusive (>=); 0 keeps every feature.')),
+  dysbiosis_score    = list(control = CONTROL_OF_GROUPS,
+                            quantile = arg('number', min = 0, max = 1, note = 'A sample is dysbiotic when its score is strictly above this quantile of the controls\' scores.')),
   composition_power  = list(theta = PROB, sizes = arg('integer', min = 1, max_n = NA, forms = c('integer', 'matrix'))),
 
   # Plots that are functions.
@@ -860,6 +911,9 @@ FN_PARAMS <- list(
   plot_mieco_ancombc_dunnett = list(col = GRADIENT),
   plot_mieco_indicator_species = list(col = GRADIENT),
   plot_mieco_core_features = list(col = GRADIENT),
+  plot_mieco_core_occupancy = list(
+    neutral = arg('result', r_only = TRUE, made_by = 'neutral_model', null = 'No neutral model.',
+                  note = 'Made by neutral_model() without `groups`, from the same samples.')),
   plot_mieco_ord     = list(groups = SAMPLES('any'),
                             legend = arg('choice', choices = c('right', 'bottom'), forms = c('choice', 'logical')),
                             centroids = LGL, target = LGL,
@@ -894,6 +948,8 @@ FN_PARAMS <- list(
   plot_mieco_alpha_gam  = list(metric = arg('string', forms = c('string', 'integer')), letters = LGL),
   plot_mieco_mantel_correlogram = list(alpha = PROB),
   plot_mieco_mantel_regression  = list(alpha = PROB),
+  plot_mieco_distance_decay     = list(points = LGL),
+  plot_mieco_phylo_signal       = list(alpha = PROB),
   titan = list(
     gradient     = SAMPLES('numeric'),
     permutations = arg('integer', min = 2, forms = c('integer', 'matrix')),
@@ -920,6 +976,7 @@ PLOT_PAGES <- list(
   da_wilcoxon           = 'da_ttest_plots',
   decontam_not          = 'decontam_plots',
   diablo_tune           = 'diablo_plots',
+  dysbiosis_score       = 'dysbiosis_score',
   edger_exact           = 'edger_lrt_plots',
   elastic_net           = 'coda_lasso_plots',
   first_differences     = 'longitudinal_plots',
@@ -1028,6 +1085,10 @@ FN_RULES <- c(
       at_most_one('coverage', 'depth') ),
     isomap             = list(at_most_one('radius', 'n_neighbors')),
     mantel_correlogram = list(at_most_one('breaks', 'n_classes')),
+    phylo_signal       = list(at_most_one('breaks', 'n_classes'), at_most_one('tree', 'taxa_dm')),
+    distance_decay     = list(
+      list(when = list(when_is('model', 'linear')), forbids = list(when_is('fit', 'glm'))),
+      list(when = list(when_not('model', 'linear')), forbids = list(when_is('log_space', TRUE), when_is('similarity', FALSE))) ),
     permanova          = list(list(one_of = c('groups', 'formula'))),
     plot_abundance     = list(
       list(when = list(when_is('group_means', TRUE)), requires = 'groups', forbids = 'dm'),
@@ -1042,6 +1103,7 @@ FN_RULES <- c(
     plot_tree          = list(list(when = list(when_set('data')), requires = 'groups')),
     mantel_regression  = list(list(any_of = c('...', 'formula'))),
     varpart            = list(list(any_of = c('...', 'sets'))),
+    varpart_hierarchical = list(list(any_of = c('...', 'sets'))),
     mirkat             = list(list(requires = list(when_max_levels('groups', 2)))),
     principal_response_curves = list(at_most_one('strata', 'plots')),
     rarefy             = list(at_most_one('depth', 'coverage')),
@@ -1115,6 +1177,9 @@ FN_RULES$maaslin3 <- c(FN_RULES$maaslin3, list(
 # CCA analyzes the counts themselves.
 FN_RULES$varpart <- c(FN_RULES$varpart, list(
   list(when = list(when_is('chisquare', TRUE)), requires = list(when_is('norm', 'none'))) ))
+# varpart_hierarchical(): the same, and no test with CCA.
+FN_RULES$varpart_hierarchical <- c(FN_RULES$varpart_hierarchical, list(
+  list(when = list(when_is('chisquare', TRUE)), requires = list(when_is('norm', 'none'), when_is('test_permutations', 0L))) ))
 # A fixed-df spline has no penalty for `select` to add to; cubic
 # regression and P-splines are one-dimensional, so only in a tensor product.
 FN_RULES$ord_surface <- list(
@@ -1155,15 +1220,15 @@ FN_COUNT_VALUES <- list(
     'abundance_classes', 'alr', 'assoc_cohesion', 'assoc_network_robustness',
     'balance', 'beta_nti', 'beta_partition', 'beta_partition_multi',
     'coda_dendrogram', 'coda_lasso', 'coda_lasso_pairwise',
-    'composition_power', 'core_abundance', 'core_features', 'cross_assoc',
+    'composition_power', 'core_abundance', 'core_features', 'core_occupancy', 'cross_assoc',
     'decontam', 'decontam_not', 'elastic_net', 'enterotype', 'feature_volatility', 'ilr',
     'log_ratio', 'mntd_ses', 'mpd_ses', 'niche_breadth',
-    'niche_breadth_community', 'nmit', 'nodf', 'nodf_test', 'philr',
+    'niche_breadth_community', 'nmit', 'nodf', 'nodf_test', 'philr', 'phylo_signal',
     'mieco_data', 'plot_composition', 'plot_frequency', 'plot_ternary',
     'principal_response_curves', 'qmp_scale', 'random_forest',
     'raup_crick_null', 'shared_features', 'species_accumulation',
     'species_pool', 'species_pool_accumulation', 'valencia',
-    'variation_array', 'varpart', 'weighted_nodf', 'zero_pattern' ),
+    'variation_array', 'varpart', 'varpart_hierarchical', 'weighted_nodf', 'zero_pattern' ),
   abundances = c(
     'count_rollup', 'diablo', 'diablo_tune', 'envfit', 'filter_features', 'first_differences',
     'forward_select', 'ord_biplot', 'plot_abundance', 'simper',
@@ -1183,6 +1248,7 @@ FN_COUNT_VALUES <- list(
 #------------------------------------------------------------------------------
 FN_RETURNS <- list(
   abundance_classes = list(class = c('mieco', 'data.frame'), kind = c('abundance_classes', 'features')),
+  core_occupancy = list(class = c('mieco', 'data.frame'), kind = c('core_occupancy', 'features')),
   ace = list(class = 'mieco', kind = 'alpha'),
   aitchison = list(class = c('mieco', 'dist'), kind = 'dist'),
   alpha_cor = list(class = c('mieco', 'data.frame'), kind = c('alpha_cor', 'alpha_test'), plots_depend = TRUE),
@@ -1213,6 +1279,8 @@ FN_RETURNS <- list(
   assoc_network_diff = list(class = c('mieco', 'data.frame'), kind = 'network_diff'),
   assoc_network_robustness = list(class = c('mieco', 'data.frame'), kind = 'network_robustness'),
   assoc_network_vulnerability = list(class = c('mieco', 'data.frame'), kind = 'network_vulnerability', plots_depend = TRUE),
+  assoc_rmt = list(class = c('mieco', 'data.frame'), kind = 'assoc_rmt'),
+  assoc_network_random = list(class = c('mieco', 'data.frame'), kind = 'network_random'),
   assoc_pairs = list(class = c('mieco', 'data.frame'), kind = 'assoc_pairs'),
   assoc_pearson = list(class = c('mieco', 'dist'), kind = 'dist'),
   assoc_spearman = list(class = c('mieco', 'dist'), kind = 'dist'),
@@ -1283,6 +1351,7 @@ FN_RETURNS <- list(
   divergence = list(class = c('mieco', 'dist'), kind = 'dist'),
   dmm = list(class = c('mieco', 'data.frame'), kind = c('dmm', 'types'), plots_depend = TRUE),
   dominance = list(class = 'mieco', kind = 'alpha'),
+  dysbiosis_score = list(class = 'mieco', kind = c('dysbiosis_score', 'alpha')),
   dpcoa = list(class = c('mieco', 'matrix', 'array'), kind = 'ord', plots = 'scatter'),
   edger = list(class = c('mieco', 'data.frame'), kind = c('edger', 'da', 'features')),
   edger_exact = list(class = c('mieco', 'data.frame'), kind = c('edger_exact', 'da', 'features')),
@@ -1354,6 +1423,8 @@ FN_RETURNS <- list(
   manhattan = list(class = c('mieco', 'dist'), kind = 'dist'),
   mantel = list(class = 'mieco', kind = c('mantel', 'test')),
   mantel_correlogram = list(class = c('mieco', 'data.frame'), kind = 'mantel_correlogram'),
+  distance_decay = list(class = c('mieco', 'data.frame'), kind = 'distance_decay'),
+  phylo_signal = list(class = c('mieco', 'data.frame'), kind = c('phylo_signal', 'mantel_correlogram')),
   mantel_partial = list(class = 'mieco', kind = c('mantel', 'test')),
   mantel_regression = list(class = 'mieco', kind = 'mantel_regression'),
   margalef = list(class = 'mieco', kind = 'alpha'),
@@ -1410,6 +1481,7 @@ FN_RETURNS <- list(
   pcoa = list(class = c('mieco', 'matrix', 'array'), kind = 'ord', plots = 'scatter'),
   ord_biplot = list(class = c('mieco', 'matrix', 'array'), kind = 'ord_biplot'),
   ord_surface = list(class = c('mieco', 'data.frame'), kind = 'ord_surface'),
+  percentile_norm = list(class = c('mieco', 'matrix', 'array'), kind = 'batch', plots = 'means'),
   permanova = list(class = 'mieco', kind = c('permanova', 'test')),
   permanova_power = list(class = c('mieco', 'data.frame'), kind = 'power'),
   permdisp = list(class = 'mieco', kind = c('permdisp', 'test')),
@@ -1492,6 +1564,7 @@ FN_RETURNS <- list(
   variance_adjusted_unifrac = list(class = c('mieco', 'dist'), kind = 'dist'),
   variation_array = list(class = c('mieco', 'matrix', 'array'), kind = 'variation_array'),
   varpart = list(class = c('mieco', 'data.frame'), kind = 'varpart'),
+  varpart_hierarchical = list(class = c('mieco', 'data.frame'), kind = 'varpart_hierarchical', plots_depend = TRUE),
   vif = list(class = 'mieco', kind = 'vif'),
   vlr = list(class = c('mieco', 'dist'), kind = 'dist'),
   volatility = list(class = 'mieco', kind = 'volatility'),
@@ -1572,6 +1645,7 @@ FN_PARAMS_CHECKED <- list(
   plot_mieco_ancombc_pairwise = list(digits = INT0),
   plot_mieco_variation_array = list(digits = INT0),
   plot_mieco_varpart = list(digits = INT0),
+  plot_mieco_varpart_hierarchical = list(digits = INT0, percent = LGL),
   list_metrics       = list(div = arg('choice', choices = FORMALS)),
   list_gradients     = list(kind = arg('choice', choices = c('sequential', 'diverging'), max_n = 2L)),
   ancombc            = list(pseudocount = NUM0),
@@ -1727,9 +1801,11 @@ PLOT_ARG_PLOTS <- list(
   dist          = list(groups = 'heatmap', data = 'heatmap', col = 'heatmap', key = 'heatmap'),
   network       = list(layout = 'network', isolated = 'network', curved = 'network'),
   random_forest = list(n_features = 'bar', importance = 'bar', col = 'heatmap'),
+  varpart_hierarchical = list(percent = 'bar', digits = 'venn'),
   types         = list(n_features = 'bar'),
   species_accumulation = list(ci = 'curve', legend = 'curve', col = 'curve', group = 'box'),
   core_features = list(group = 'detection', n_features = c('detection', 'groups'), col = c('detection', 'groups')),
+  core_occupancy = list(neutral = 'occurrence'),
   lefse         = list(layout = 'tree', n_features = 'bar'),
   dbmem         = list(coords = 'map', mems = 'map'),
   diablo        = list(axes = c('scatter', 'variables'), axis = c('diablo', 'bar', 'circos'),
@@ -1834,6 +1910,8 @@ NULL_NOTES <- list(
   axis           = 'Component 1 (for `plot_circos()`, every component).',
   basis          = 'From `tree`, else from clustering the log-ratio variances (Ward linkage).',
   batch          = 'An error: the batches must be given.',
+  'batch_correct$batch'   = 'An error, except for `percentile_norm`, whose samples are then one batch.',
+  'percentile_norm$batch' = 'All the samples are one batch.',
   beta_nti       = 'Computed from `counts`.',
   blocks         = 'All the blocks.',
   clade_labels   = 'Depths 2 to 5 for a `lefse()` tree; otherwise none.',
@@ -1893,6 +1971,8 @@ NULL_NOTES <- list(
   'assoc_network_robustness$counts' = 'Not needed, apart from `weighted = TRUE`.',
   'enterotype$counts'             = 'With distances: no profiles of the types.',
   'envfit$counts'                 = 'Only the variables of `data` are fitted.',
+  'phylo_signal$data'             = 'The sample metadata of `counts` (a phyloseq, rbiom or SummarizedExperiment object); otherwise an error.',
+  'phylo_signal$formula'          = 'Every numeric column of `data` that varies among the samples.',
   'fastancom$term'                = 'The formula\'s only term.',
   'alpha_gam$term'                = 'The formula\'s first parametric term, when it is a variable.',
   'hill_standardize$coverage'     = 'With no `depth` either: the smallest coverage the samples reach at twice their size.',
@@ -1974,6 +2054,7 @@ FN_NEEDS <- list(
   lda                  = list(more_samples_than_features = TRUE, values = c('counts', 'abundances')),
   mahalanobis_distance = list(more_samples_than_features = TRUE, values = c('counts', 'abundances')),
   neutral_model        = list(min_samples = 2L),
+  core_occupancy       = list(min_samples = 2L),
   mpd_ses              = list(tree = TRUE),
   mntd_ses             = list(tree = TRUE),
   assembly_processes   = list(tree = TRUE) )

@@ -67,7 +67,7 @@ would be: \code{data.frame(shannon = shannon(counts))}.
    \code{\link[=assoc_network_compare]{assoc_network_compare()}} \tab \code{nodes}, \code{global}, \code{jaccard}, \code{clusters}, \code{edges_x}, \code{edges_y}, \code{ari} \cr
    \code{\link[=beta_partition_multi]{beta_partition_multi()}} \tab \code{value}, \code{draws} (with \code{n_sites}) \cr
    \code{\link[=hill_extrapolation]{hill_extrapolation()}} \tab \code{size}, \code{coverage}, \code{asymptotic}, \code{info} \cr
-   \code{\link[=random_forest]{random_forest()}} \tab \code{importance}, \code{predictions}, \code{performance}, \code{confusion}, \code{roc} \cr
+   \code{\link[=random_forest]{random_forest()}} \tab \code{importance}, \code{predictions}, \code{performance}, \code{confusion}, \code{roc}, \code{pr} \cr
    \code{\link[=feature_volatility]{feature_volatility()}} \tab \code{features}, \code{means}, \code{samples}, \code{predictions}, \code{performance} \cr
    \code{\link[=volatility]{volatility()}} \tab \code{means}, \code{trajectories}, \code{global} \cr
    \code{\link[=principal_response_curves]{principal_response_curves()}} \tab \code{coefficients}, \code{weights}, \code{axes}, \code{test} \cr
@@ -75,7 +75,11 @@ would be: \code{data.frame(shannon = shannon(counts))}.
    \code{\link[=diablo_tune]{diablo_tune()}} \tab \code{error}, \code{performance}, \code{n_features}, \code{error_class} \cr
    \code{\link[=sourcetracker]{sourcetracker()}} \tab \code{proportions}, \code{sd} \cr
    \code{\link[=variation_array]{variation_array()}} \tab \code{pairs}, \code{features} \cr
+   \code{\link[=varpart_hierarchical]{varpart_hierarchical()}} \tab \code{sets}, \code{commonalities}, \code{unions} \cr
    \code{\link[=zero_pattern]{zero_pattern()}} \tab \code{samples}, \code{patterns}, \code{features} \cr
+   \code{\link[=distance_decay]{distance_decay()}} \tab \code{fits}, \code{comparisons} (with groups), \code{pairs} \cr
+   \code{\link[=core_occupancy]{core_occupancy()}} \tab \code{features}, \code{curve} \cr
+   \code{\link[=phylo_signal]{phylo_signal()}} \tab \code{classes}, \code{optima} \cr
 }
 
 

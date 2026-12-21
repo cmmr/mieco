@@ -6,6 +6,14 @@
 the conventions the compositional plans share.
 
 
+## Decisions (2026-12-21)
+
+These settle every "ask the user" in this plan; where the text below
+still says to ask, this section wins.
+
+- No open questions. Built as planned.
+
+
 ## What it is
 
 Joint-RPCA (Martino et al., gemelli) ordinates the **same samples measured

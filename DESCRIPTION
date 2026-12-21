@@ -261,6 +261,18 @@ Authors@R: c(
       role    = c("ctb", "cph"),
       comment = "GeographicLib's geodesic routines (geo_dist(method = 'geodesic'))"),
     person(
+      "Claire", "Duvallet",
+      role    = c("ctb", "cph"),
+      comment = "percentile normalization (percentile_norm()), ported from 'q2-perc-norm'"),
+    person(
+      "ShadeLab",
+      role    = c("ctb", "cph"),
+      comment = "the abundance-occupancy core prioritization of core_occupancy(), ported from 'Core_prioritizing_script.R'"),
+    person(
+      "NetworkX Developers",
+      role    = c("ctb", "cph"),
+      comment = "random networks by rewiring and G(n, m) (assoc_network_random()), ported from 'NetworkX'"),
+    person(
       "Alkek Center for Metagenomics and Microbiome Research", 
       role = c("cph", "fnd") ))
 Description: A toolkit for microbial ecology, from a count table to figures

@@ -23,7 +23,8 @@
   x <- matrix(rpois(n * p, rep(exp(seq(1, 4, length.out = p)), each = n)), n, p,
               dimnames = list(paste0('S', seq_len(n)), paste0('F', seq_len(p))))
   x[, 1] <- x[, 1] + 1L
-  meta  <- data.frame(row.names = rownames(x), grp = rep(c('a', 'b'), n / 2))
+  meta  <- data.frame(row.names = rownames(x), grp = rep(c('a', 'b'), n / 2),
+                      cc = rep(c('c', 'c', 'x', 'x'), length.out = n))
   nodes <- paste0(colnames(x), ':', round(runif(p, 0.1, 1), 3))
   while (length(nodes) > 1L) {
     i <- sample(length(nodes), 2L)
@@ -40,7 +41,9 @@
       beta_div      = do.call(beta_div,  c(list(x, row$id, cpus = 1L), tr)),
       normalize     = normalize(x, row$id, cpus = 1L),
       replace_zeros = replace_zeros(x, row$id),
-      batch_correct = batch_correct(x, row$id, 'grp', data = meta, cpus = 1L),
+      batch_correct = if (row$id == 'percentile_norm')
+                        batch_correct(x, row$id, 'grp', data = meta, groups = 'cc', control = 'c', min_controls = 3L, cpus = 1L)
+                      else batch_correct(x, row$id, 'grp', data = meta, cpus = 1L),
       feature_assoc = feature_assoc(x, row$id, cpus = 1L),
       count_ord     = do.call(count_ord, c(list(x, row$id, g, meta, cpus = 1L), tr)),
       da_test       = da_test(x, row$id, 'grp', meta, seed = 1, cpus = 1L) ))

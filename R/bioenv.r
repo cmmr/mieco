@@ -360,7 +360,7 @@ bioenv <- function (
 # `given`'s; otherwise one per term of the one-sided formula, each of which
 # must be numeric.
 #------------------------------------------------------------------------------
-bioenv_vars <- function (data, formula, given_col) {
+bioenv_vars <- function (data, formula, given_col, why = 'BIOENV standardizes numeric variables; leave factors out of `formula`.') {
 
   if (is.null(formula)) {
 
@@ -420,8 +420,7 @@ bioenv_vars <- function (data, formula, given_col) {
     labs <- label_name(labs)
     bad  <- labs[!vapply(mf[labs], function (v) is.numeric(v) && is.null(dim(v)), logical(1))]
     if (length(bad))
-      stop_input('Not numeric: ', name_list(bad), '. BIOENV standardizes ',
-           'numeric variables; leave factors out of `formula`.')
+      stop_input('Not numeric: ', name_list(bad), '. ', why)
 
     env <- as.data.frame(lapply(mf[labs], as.double), optional = TRUE)
     names(env) <- labs

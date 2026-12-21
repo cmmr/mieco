@@ -50,24 +50,24 @@ with large datasets. `mieco` addresses this by providing:
 | Multi-omics integration  |                   | `diablo()` (DIABLO: multi-block sparse PLS-DA), `diablo_tune()` |
 | Biplots                  |                   | `ord_biplot()`, `envfit()`, `ord_surface()` |
 | Comparing ordinations    |                   | `procrustes()`, `procrustes_test()` |
-| Model building           |                   | `varpart()`, `forward_select()`, `bioenv()`, `principal_response_curves()`, `mantel_regression()`, `vif()`, `backward_select()` |
+| Model building           |                   | `varpart()`, `forward_select()`, `bioenv()`, `principal_response_curves()`, `mantel_regression()`, `vif()`, `backward_select()`, `varpart_hierarchical()` |
 | Statistical tests        | `dist_test()`     | `permanova()`, `permdisp()`, `anosim()`, `mrpp()`, `mantel()`, `mantel_partial()`, `mirkat()`, `pairwise_letters()` |
 | Power analysis           |                   | `permanova_power()`, `alpha_power()`, `composition_power()` |
 | Interpreting differences |                   | `simper()`, `titan()` (TITAN: change points along a gradient) |
-| Spatial                  |                   | `moran_i()`, `dbmem()`, `mantel_correlogram()`, `geo_dist()` (great-circle and geodesic distances) |
+| Spatial                  |                   | `moran_i()`, `dbmem()`, `mantel_correlogram()`, `geo_dist()` (great-circle and geodesic distances), `distance_decay()` (distance-decay slopes, compared between groups) |
 | Differential abundance   | `da_test()`       | `ancom()`, `ancombc()`, `fastancom()`, `linda()`, `maaslin2()`, `maaslin3()`, `deseq2()`, `limma_voom()`, `limma()`, `edger()`, `edger_lrt()`, `edger_exact()`, `metagenomeseq()`, `metagenomeseq_zig()`, `dirmult_ttest()`, `dirmult_lm()`, `lefse()`, `indicator_species()`, `da_wilcoxon()`, `da_sensitivity()`, and 10 more |
 | Compositional data       | `replace_zeros()` | `replace_zeros_mult()`, `replace_zeros_gbm()`, `replace_zeros_sq()`, `replace_zeros_bl()`, `replace_zeros_czm()`, `alr()`, `ilr()`, `philr()`, `log_ratio()`, `balance()`, `log_ratio_features()`, `variation_array()`, `zero_pattern()`, `coda_dendrogram()` |
-| Feature associations     | `feature_assoc()` | `vlr()`, `rho_p()`, `phi_s()`, `sparcc()`, `spiec_easi_mb()`, `spiec_easi_glasso()`, `secom_pearson()`, `secom_spearman()`, `secom_dcor()`, `assoc_pairs()`, `assoc_network()`, `assoc_network_robustness()`, `assoc_network_vulnerability()`, `assoc_cohesion()`, `cross_assoc()`, and 4 more |
+| Feature associations     | `feature_assoc()` | `vlr()`, `rho_p()`, `phi_s()`, `sparcc()`, `spiec_easi_mb()`, `spiec_easi_glasso()`, `secom_pearson()`, `secom_spearman()`, `secom_dcor()`, `assoc_pairs()`, `assoc_network()`, `assoc_network_robustness()`, `assoc_network_vulnerability()`, `assoc_cohesion()`, `cross_assoc()`, and 6 more |
 | Absolute abundance       |                   | `qmp_scale()`, `qmp_rarefy()` |
 | Community types          |                   | `enterotype()`, `valencia()`, `dmm()` |
 | Source tracking          |                   | `sourcetracker()` |
 | Quality control          |                   | `decontam()`, and 2 more |
-| Core and shared features |                   | `core_features()`, `core_abundance()`, `shared_features()` (Venn and UpSet plots), `abundance_classes()` (abundant and rare sub-communities) |
-| Community assembly       |                   | `neutral_model()`, `mpd_ses()` (NRI), `mntd_ses()` (NTI), `beta_nti()`, `raup_crick_bray()`, `raup_crick_null()`, `assembly_processes()` (QPEN), `niche_breadth()`, `niche_breadth_test()`, `niche_breadth_community()`, `nodf()`, `weighted_nodf()`, `nodf_test()` (nestedness), and 5 more |
-| Longitudinal             |                   | `first_differences()`, `first_distances()`, `volatility()`, `nmit()`, `feature_volatility()`, `subject_summary()` |
-| Batch correction         | `batch_correct()` | `mmuphin()`, `combat()`, `combat_seq()`, `conqur()`, `conqur_tune()` |
+| Core and shared features |                   | `core_features()`, `core_abundance()`, `shared_features()` (Venn and UpSet plots), `abundance_classes()` (abundant and rare sub-communities), `core_occupancy()` (abundance-occupancy core) |
+| Community assembly       |                   | `neutral_model()`, `mpd_ses()` (NRI), `mntd_ses()` (NTI), `beta_nti()`, `raup_crick_bray()`, `raup_crick_null()`, `assembly_processes()` (QPEN), `phylo_signal()` (phylogenetic signal in niche preferences), `niche_breadth()`, `niche_breadth_test()`, `niche_breadth_community()`, `nodf()`, `weighted_nodf()`, `nodf_test()` (nestedness), and 5 more |
+| Longitudinal             |                   | `first_differences()`, `first_distances()`, `volatility()`, `nmit()`, `feature_volatility()`, `subject_summary()`, `dysbiosis_score()` (distance to the controls) |
+| Batch correction         | `batch_correct()` | `mmuphin()`, `combat()`, `combat_seq()`, `conqur()`, `conqur_tune()`, `percentile_norm()` (percentiles of the controls) |
 | Prediction               |                   | `random_forest()`, `coda_lasso()`, `coda_lasso_pairwise()`, `elastic_net()` |
-| Plotting                 |                   | `plot()` and the `plot_*()` functions for distance matrices, ordinations (with ellipses, hulls and spiders), tests, and the other results, `plot_composition()`, `plot_abundance()`, `plot_ternary()`, `plot_tree()`, and 41 more |
+| Plotting                 |                   | `plot()` and the `plot_*()` functions for distance matrices, ordinations (with ellipses, hulls and spiders), tests, and the other results, `plot_composition()`, `plot_abundance()`, `plot_ternary()`, `plot_tree()`, and 42 more |
 | Programmatic access      |                   | `list_wrappers()`, `list_methods()`, `mieco_schema()`, `mieco_check()`, `list_references()`, `methods_text()`, and 27 more |
 | Data preparation         |                   | `rarefy()`, `rarefaction_curve()`, `normalize()` (also CSS, TMM, RLE and GMPR), `size_factors()`, `read_tree()`, `root_midpoint()`, `prune_tree()`, `count_rollup()`, `filter_features()` |
 <!-- topics:end -->

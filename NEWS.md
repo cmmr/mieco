@@ -1256,6 +1256,30 @@
   (Hellinger table or Bray-Curtis distances), where `vegan::varpart()`
   takes 3.5. Results are identical for any number of `cpus`.
 
+* New `varpart_hierarchical()` gives each of two or more sets of
+  explanatory variables (up to 20) its individual importance in an RDA,
+  db-RDA or CCA: its unique fraction plus an equal share of every fraction
+  it shares with other sets, so that the importances add up to the adjusted
+  R-squared (or R-squared, `adjusted = FALSE`) of all the sets (hierarchical
+  partitioning: Chevan & Sutherland 1991; Lai et al. 2022), as
+  `rdacca.hp::rdacca.hp()` computes it, with all 2^k - 1 commonalities as
+  an attribute. One formula, data frame or matrix alone is split into one
+  set per term or column. `test_permutations` adds `rdacca.hp::permu.hp()`'s
+  permutation test of each importance. Its sets, arguments and result
+  match `varpart()`'s; `plot()` draws bars of the importances, or for two
+  to four sets a Venn diagram of the commonalities. Every union's
+  R-squared comes from one pass over the data, and the test makes one pass
+  for many permutations: with 1,000 samples, 2,000 taxa and three sets,
+  999 permutations take 1.2 seconds on 4 threads. Results equal
+  rdacca.hp's to its four decimals, and every union's R-squared equals
+  vegan's `rda()` and `dbrda()` to rounding. Results are identical for any
+  number of `cpus`.
+
+* `varpart()` records its sets in the result's history (`sets`, as column
+  names or formulas), whether given in `...` or `sets`, so that the history
+  can run the call again; `sets` was listed as omitted. `methods_text()` no
+  longer says that `varpart()` without `chisquare` used permutations.
+
 * New `forward_select()` picks explanatory variables one at a time by
   adjusted R-squared, with a permutation test of each added variable and
   Blanchet et al.'s (2008) double stopping rule, for RDA of a count table
@@ -2150,6 +2174,23 @@
   six classes' regions (`plot_scatter()`). One threaded pass over a sparse
   table, by `core_features()`' kernel.
 
+* New `core_occupancy()`: Shade & Stopnisek's (2019) abundance-occupancy
+  core, ported from ShadeLab's `Core_prioritizing_script.R` (MIT). Features
+  are ranked by occupancy, or with `groups` (time points, sites,
+  genotypes) by the index of occupancy within the groups and of the groups
+  occupied fully; the top `max_rank` (500) are added one at a time to the
+  mean Bray-Curtis dissimilarity between samples, and the core is the top
+  k at the last increase of at least `increase` (2%) or at the curve's
+  elbow (`rule`). Rankings, indices, cut-offs and the curve match the
+  script on its switchgrass, mimulus and bean examples (the curve to
+  5e-16). The curve is a running sum of each feature's pairwise
+  differences, so it takes O(nnz log n) time rather than the script's
+  O(n^2 k^2); at unequal depths it is computed on relative abundances,
+  with a warning. A data frame of kind `core_occupancy` with part `curve`;
+  `plot()` draws the abundance-occupancy plot (`plot_occurrence()`, with a
+  `neutral_model()` fit and its partition of the core given `neutral`) or
+  the curve with both cut-offs (`plot_curve()`). The same for any `cpus`.
+
 * New `mpd()`, `mntd()`, `weighted_mpd()` and `weighted_mntd()`: the mean
   pairwise and mean nearest taxon distances among each sample's taxa (Webb
   2000; Webb et al. 2002), unweighted or weighted by abundance, along a
@@ -2663,6 +2704,19 @@
   safest repeated-measures analysis for small studies. The result keeps the
   columns of `data` that have one value per subject, such as its group.
 
+* New `dysbiosis_score()`: Lloyd-Price et al.'s (2019) dysbiosis score,
+  each sample's median (or, with `average = 'mean'`, mean) dissimilarity
+  to the control samples (`groups` and `control`, such as
+  `groups = 'diagnosis', control = 'nonIBD'`), leaving out the controls of
+  its own subject (`subjects`), with the controls' 90th percentile
+  (`quantile`) as the cut-off above which a sample is dysbiotic. The
+  scores are sample values (kinds `dysbiosis_score` and `alpha`), so
+  `alpha_test()` and `alpha_lm()` (with `(1 | subject)` over time) test them
+  as they do alpha diversity; attributes `cutoff` and `dysbiotic`;
+  `plot()` draws a box per group with the cut-off. Read from the packed
+  triangle of any `dist`, without the full matrix. Gevers et al.'s (2014)
+  microbial dysbiosis index is `log_ratio()`, as its help page shows.
+
 * New `mmuphin()` and `combat()` remove batch effects (study,
   sequencing run, extraction kit) from a table, keeping the effects of the
   covariates named in `formula`. `mmuphin()` ports MMUPHin's
@@ -2708,6 +2762,21 @@
   counts except where quantreg's solutions are not unique (0.2-2% of
   counts), 50 to 150 times faster. Jitter and folds come from `seed`, so
   results are the same for any `cpus`.
+
+* New `percentile_norm()` (also `batch_correct(method =
+  'percentile_norm')`) ports q2-perc-norm's percentile normalization
+  (Gibbons et al. 2018; BSD-3), the model-free batch correction for
+  pooling case-control studies: within each batch, each feature's
+  relative abundance becomes its percentile among the batch's controls
+  (`groups` and `control`, as `dysbiosis_score()` takes them; SciPy's
+  `percentileofscore(kind = 'mean')`), zeros first replaced by noise
+  below the smallest non-zero value. Features need `min_prevalence` (0.3)
+  in a batch's controls or cases, and batches `min_controls` (10)
+  controls; `NA` where a batch didn't keep a feature. Given the same
+  noise it matches q2-perc-norm exactly; the noise comes from `seed`, so
+  results are the same for any `cpus`. Threaded C over a sparse table;
+  `plot()` draws `plot_means()`. `batch_correct()` passes `formula` only
+  to the methods that take one, and refuses it for `percentile_norm`.
 
 * New `random_forest()` grows random forests (Breiman 2001) for
   classification (a factor, character or logical `y`) or regression (a
@@ -2766,6 +2835,19 @@
   and `pseudocount = 1e-6` on proportions it fits the model of SIAMCAT's
   `normalize.features('log.std')` and `train.model('lasso')`.
 
+* `random_forest()`, `coda_lasso()`, `coda_lasso_pairwise()` and
+  `elastic_net()` give precision-recall curves and their area, the
+  average precision (AUPRC), beside the ROC curves and AUC: of the samples
+  a classifier calls cases, how many are, the honest measure when classes
+  are unbalanced (SIAMCAT reports both). The curve (`pr`) and the area
+  (`auprc`, or `auprc_macro` and `auprc_micro` for more than two classes;
+  `cv_auprc` and `cv_auprc_se` over the lasso models' folds) are ports of
+  scikit-learn 1.9.1's `precision_recall_curve()` and
+  `average_precision_score()` (BSD-3) and match them exactly, on the same
+  cross-validated predictions as the AUC. New `plot_pr()` draws the curves
+  with each class's prevalence, a random classifier's precision. The docs
+  say why PRROC's areas (SIAMCAT's) differ.
+
 * New `moran_i()`: Moran's I test of spatial autocorrelation, whether a
   variable (a taxon's abundance, alpha diversity) is more alike at nearby
   sites, ported from PySAL esda 2.10.0's `Moran` (BSD-3). `space` gives the
@@ -2815,6 +2897,78 @@
   with a missing coordinate is left out with a warning (`?mieco_missing`).
   Threaded C, the same for any `cpus`. The saline-lakes and elephant case
   studies use it in place of their base-R haversine helpers.
+
+* New `distance_decay()`: the distance-decay relationship (Nekola & White
+  1999), community similarity (`1 - d`) against the distances between
+  samples in `space` (a `dist` such as `geo_dist()`'s, coordinates, or one
+  value per sample such as a time). `model = 'linear'` (with
+  `log_space = TRUE` for log10 distance), `'exponential'` (with its
+  halving distance) or `'power'`; the last two by least squares on the
+  log similarities (`fit = 'ols'`) or as a Gaussian GLM with a log link
+  (`fit = 'glm'`), the estimates of betapart's `decay.model()`. The slope
+  is tested by permuting the samples (within `strata`): for least squares
+  the two-sided Mantel test, which equals refitting each permutation, and
+  matches `vegan::mantel()` given the same permutations; for the GLM every
+  permutation is refitted in threaded C. With `groups`, each group is
+  fitted from its own pairs, and every pair of groups' slopes is compared
+  by Martín-Devasa et al.'s Z_dep over a site-block bootstrap, as
+  betapart's `zdep()` (its standard errors and Z agree with betapart's
+  within their sampling error), with `p_adjust`. A data frame of kind
+  `distance_decay`, with parts `comparisons` and `pairs`; `plot()` draws
+  the pairs and the fitted curves with `plot_scatter()`. The same for any
+  `cpus`.
+
+* New `phylo_signal()`: phylogenetic signal in the taxa's niche
+  preferences, the check behind beta NTI and iCAMP (Stegen et al. 2012,
+  2013). Each taxon's optimum for each environmental variable (columns of
+  `data`, or those `formula` names) is its abundance-weighted mean over the
+  samples; the Euclidean distances between the optima (on variables
+  standardized over the samples, `scale = TRUE`) are tested against classes
+  of patristic distance from `tree` (or `taxa_dm`) by a Mantel correlogram,
+  50 classes by default, as papers use. Matches `vegan::mantel.correlog()`
+  on `ape::cophenetic.phylo()` given the same permutations, and iCAMP's
+  overall niche differences on a rarefied table. The patristic distances
+  come from the tree in constant time per pair, in threaded C, with no tips
+  x tips matrix. A data frame of kind `phylo_signal` (a
+  `mantel_correlogram`), with the optima (`as.data.frame(x, part =
+  'optima')`); `plot()` draws it with `plot_correlogram()`. The same for any
+  `cpus`.
+
+* New `assoc_rmt()`: the random-matrix-theory (RMT) cutoff of an
+  association network, as the MENA pipeline chooses it (Luo et al. 2007;
+  Deng et al. 2012). The absolute associations are cut at each of
+  `thresholds` (default 0.30 to 0.99 by 0.01), and the nearest-neighbour
+  spacings of the eigenvalues of what is left (outliers beyond Tukey's
+  fences left out, unfolded by a monotone cubic spline or, with
+  `unfold = 'gaussian'`, a Gaussian kernel) are tested against the GOE's
+  Wigner surmise and the Poisson distribution by chi-square tests. The
+  cutoff is the end of the transition: the first, once the GOE fit is
+  rejected at `alpha` (0.01, MENA's), at which the Poisson fit is not. A
+  data frame of kind `assoc_rmt`, a row per cutoff, with the cutoff and
+  where the transition starts as attributes; `plot()` draws the tests'
+  p-values against the cutoff (`plot_curve()`), and `plot_histogram()`
+  the spacings with the two limits. `assoc_network(threshold = 'rmt')`
+  builds the network at that cutoff and keeps the scan as its `rmt`
+  attribute. Written from the papers; RMThreshold (GPL) run for its
+  outputs only: the same eigenvalues, outliers and Gaussian-unfolded
+  spacings (to about 1e-3). Threaded C, one cutoff per task, the same for
+  any `cpus`.
+
+* New `assoc_network_random()`: an association network's modularity (of
+  `assoc_network()`'s greedy clusters), mean clustering coefficient,
+  transitivity and average path length, unweighted, against `n_random`
+  (100) random networks: rewired with every feature's degree kept
+  (`model = 'rewire'`, Maslov & Sneppen 2002, MENA's null, with `n_swaps`
+  per edge and optionally `connected`) or Erdős-Rényi with as many
+  features and edges (`'gnm'`). A data frame of kind `network_random`, a
+  row per property with the random mean, sd, z-score and two-sided
+  p-value, the small-world coefficient sigma (Humphries & Gurney 2008) as
+  an attribute, and `plot_null()` histograms. The generators are C ports
+  of NetworkX's `random_reference()` and `gnm_random_graph()` (BSD-3);
+  over 1,000 networks every property's mean and sd agree with NetworkX's
+  within Monte Carlo error, and the observed values match igraph's to
+  rounding. Threaded C, one random stream per network, the same for any
+  `cpus`.
 
 * New `lefse()`: LEfSe, LDA effect size biomarker discovery (Segata et al.
   2011), ported from LEfSe 1.1.2: a Kruskal-Wallis test of each feature, the

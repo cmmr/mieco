@@ -6,6 +6,59 @@ analysis scripts are output-only if used at all). Read
 [README.md](README.md) first.
 
 
+## Decisions (2026-12-21)
+
+These settle every "ask the user" in this plan; where the text below
+still says to ask, this section wins.
+
+- No open questions. Built as planned.
+
+
+## Decisions made while implementing (2026-12-21)
+
+- **`average`, not `statistic`**, for `'median'` / `'mean'`: item 128 has
+  since given `statistic` to the models' tests (F, LRT, Wald), and the
+  glossary's `average` already means "how values are combined" (`'mean'`,
+  `'median'`) in `alpha_div_rarefied()`. Default `'median'`.
+- **`groups` + `control`** (the pair item 114, `percentile_norm()`, takes
+  too): `groups` is the usual per-sample argument (`per_sample()`'s rule;
+  a column name of `data` or values; schema `samples`, categorical,
+  required); `control` is **one** value of `groups`, **required, no
+  default** (also when `groups` is logical: `control = TRUE`), compared as
+  text (`as.character(groups) == as.character(control)`, so a factor or
+  logical `control` works); its schema is `CONTROL_OF_GROUPS` in
+  `R/schema_specs.r`, `arg('levels', of = 'groups', max_n = 1)`, set per
+  function in `FN_PARAMS` (PARAM_SPECS' `control` stays a level of
+  `treatment` for `principal_response_curves()`). A value that is not one
+  of `groups`' is an input error on `control` listing the values.
+- **Result:** kinds `c('dysbiosis_score', 'alpha')` (as `core_abundance()`
+  is), so the alpha tests take it; its own print (the values, then one
+  line with the cut-off and the numbers dysbiotic), `as.data.frame()`
+  (`sample`, `group`, `control`, `dysbiosis_score`, `dysbiotic`) and
+  plot (`plot_box()`: a box per group, controls first, dashed cut-off).
+  Attributes `method`, `cutoff`, `quantile`, `average`, `control`,
+  `groups` (named per-sample values, as `edger_exact()`'s), `dysbiotic`.
+  Title by the package rule, `title_of('Dysbiosis Score', <dm's title>)`
+  ("Dysbiosis Score of Bray-Curtis Dissimilarity"), not the plan's
+  "Dysbiosis Score (Bray-Curtis)".
+- **Missing values** in `groups` / `subjects`: left out with the
+  `mieco_na_dropped` warning (`na_rule()`), as for the tests.
+- **No control with a score** (a single control, or every control of one
+  subject): scores as defined (NA where no control is left), cut-off and
+  `dysbiotic` NA, with a plain warning.
+- **Cut-off quantile type 7** (R's default). The IBDMDB analysis scripts
+  were not consulted (output-only, and they need the HMP2 data). The
+  paper's Methods (PMC6650278) confirm: reference set = non-IBD samples
+  after week 20, same-subject samples excluded, threshold the 90th
+  percentile of the non-IBD samples' scores. That threshold is over all
+  non-IBD samples, while `dysbiosis_score()` takes it over the controls
+  (the reference set); the docs show the one-line equivalent of the
+  paper's.
+- **No C, no `cpus`:** one R pass per sample over the controls' packed
+  positions (\eqn{O(n \cdot n_c)}, no full matrix); 0.02 s for 50 samples, 0.2 s for
+  1,000, 1.8 s for 5,000 (half controls). Deterministic by construction, so there is no cpus test.
+
+
 ## What it is
 
 A per-sample number for "how far is this sample's community from a
