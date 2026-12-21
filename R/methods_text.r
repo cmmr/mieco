@@ -120,8 +120,8 @@ METHODS_WRAPPER_LEADS <- c(
 # not: the method's key settings. tests/full/build/test-methods_text.r checks
 # that every export that returns a result is here or in a registry, and
 # that each key is one that the function's help page cites.
-mf <- function (lead, keys = character(0), show = character(0))
-  list(lead = lead, keys = keys, show = show)
+mf <- function (lead, keys = character(0), show = character(0))  # nocov start: run when the package is built
+  list(lead = lead, keys = keys, show = show)                     # nocov end
 
 # For a lead or keys function: whether argument `nm` was given a value
 # that isn't NULL, small (in `a`) or not (named in the step's `omitted`,
@@ -363,7 +363,7 @@ methods_sentence <- function (step, prev = NA_character_) {
   # normalize() names its method in `norm`.
   if (identical(fn, 'normalize')) {
     norm <- step$args$norm
-    if (is.null(norm)) norm <- tryCatch(eval(formals(normalize)$norm), error = function (e) NULL)
+    if (is.null(norm)) norm <- tryCatch(eval(formals(normalize)$norm), error = function (e) NULL)  # nocov: `norm` is required
     id   <- tryCatch(match_norm(norm[[1L]])$id, error = function (e) NA_character_)
     key  <- paste0('normalize:', id)
   }
