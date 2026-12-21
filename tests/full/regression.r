@@ -12,7 +12,10 @@
 # elements, data frame columns and attributes, recursively, with each
 # vector's names, dim and dimnames. Not kept: the `.mieco` list (its
 # history; test-result_contract.r checks the rest), classes, and calls,
-# formulas, functions and environments.
+# formulas, functions and environments; nor mgcv's model objects (class
+# `gam`, as ord_surface(keep_gam = TRUE) returns them), whose QR factors
+# and other internals differ in sign and rounding between BLAS libraries
+# (Windows, OpenBLAS): the results mieco takes from them are kept.
 regression_values <- function (x) {
   out <- new.env(parent = emptyenv())
   out$v <- list()
@@ -25,7 +28,8 @@ REGRESSION_ATTR_SKIP <- c('class', '.mieco', 'names', 'dim', 'dimnames', 'row.na
 # (A function of its own, not a closure made at each call: R compiles a
 # new closure at each call, which took most of the time.)
 regression_walk <- function (v, path, out) {
-  if (is.null(v) || is.environment(v) || is.function(v) || is.language(v) || inherits(v, 'formula')) return()
+  if (is.null(v) || is.environment(v) || is.function(v) || is.language(v) ||
+      inherits(v, c('formula', 'gam'))) return()
   if (is.list(v)) {
     nm <- names(v)
     for (i in seq_along(v)) regression_walk(v[[i]], paste0(path, '$', if (!is.null(nm) && nzchar(nm[i])) nm[i] else i), out)

@@ -35,6 +35,13 @@ for (fn in intersect(names(results), names(stored))) {
   expect_null(d, info = paste0(fn, '(): ', d))
 }
 
+# mgcv's model objects are not stored: their QR factors differ in sign
+# between BLAS libraries (Windows, OpenBLAS). ord_surface()'s probe keeps
+# them (keep_gam = TRUE); its own results are stored.
+expect_true(inherits(attr(results$ord_surface, 'gam')[[1]], 'gam'))
+expect_false(any(grepl('@gam', names(stored$ord_surface), fixed = TRUE)))
+expect_true(any(startsWith(names(stored$ord_surface), 'x$result$edf')))
+
 
 # 2. The result contract. ====
 
