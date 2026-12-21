@@ -1,4 +1,4 @@
-# Expected results for tests/full/test-percentile_norm.r, from q2-perc-norm
+# Expected results for tests/full/{build,validation}/test-percentile_norm.r, from q2-perc-norm
 # (github.com/cduvallet/q2-perc-norm, commit f8492bc of 2025-08-22, BSD-3:
 # the port's source), run by data-raw/expected/percentile_norm.py on the
 # table and metadata this script writes, with SciPy 1.18.1, pandas 3.1.2,

@@ -1,4 +1,4 @@
-# q2-perc-norm's outputs for tests/full/test-percentile_norm.r (see
+# q2-perc-norm's outputs for tests/full/{build,validation}/test-percentile_norm.r (see
 # data-raw/expected/percentile_norm.r, which writes the inputs and then the
 # fixture). Runs q2-perc-norm's own percentile_normalize() (commit f8492bc
 # of github.com/cduvallet/q2-perc-norm, BSD-3), from a checkout given as the

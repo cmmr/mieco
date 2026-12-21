@@ -1,3 +1,5 @@
+# (Build tier. The validation tier's tests/full/validation/test-percentile_norm.r has the rest.)
+
 # percentile_norm(): percentile normalization of cases against the controls
 # of their own batch (Gibbons et al. 2018), a port of q2-perc-norm. Against
 # q2-perc-norm's own percentile_normalize(), given the same uniforms for the
@@ -6,7 +8,7 @@
 
 exit_if_not(requireNamespace("Matrix", quietly = TRUE))
 
-fx <- readRDS(file.path('expected', 'percentile_norm.rds'))
+fx <- readRDS(file.path('..', 'expected', 'percentile_norm.rds'))
 
 arg_of <- function (expr) tryCatch({ expr; NA_character_ }, mieco_input_error = function (e) e$arg)
 plain  <- function (x) { m <- unclass(x); attributes(m) <- attributes(x)[c('dim', 'dimnames')]; m }
@@ -211,18 +213,3 @@ grDevices::dev.off()
 txt <- methods_text(res)
 expect_true(grepl('Batch effects were removed by Percentile Normalization', txt[[1]]))
 expect_true(any(grepl('Gibbons', txt)))
-
-
-# ---- validation ----
-
-# Larger tables: cpus 1, 2 and 4 identical, and dense and sparse.
-set.seed(2)
-n <- 600; p <- 400
-big <- matrix(stats::rnbinom(n * p, mu = 20, size = 0.3), n, p)
-bb  <- sample(c('s1', 's2', 's3'), n, replace = TRUE)
-gg  <- sample(c('ctl', 'cd', 'uc'), n, replace = TRUE)
-r1  <- percentile_norm(big, bb, gg, 'ctl', cpus = 1L)
-for (cpus in c(2L, 4L))
-  expect_identical(percentile_norm(big, bb, gg, 'ctl', cpus = cpus), r1, info = cpus)
-expect_identical(plain(percentile_norm(Matrix::Matrix(big, sparse = TRUE), bb, gg, 'ctl', cpus = 3L)), plain(r1))
-expect_identical(plain(percentile_norm(t(big), bb, gg, 'ctl', margin = 2L, cpus = 2L)), t(plain(r1)))

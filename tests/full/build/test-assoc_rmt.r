@@ -1,3 +1,5 @@
+# (Build tier. The validation tier's tests/full/validation/test-assoc_rmt.r has the rest.)
+
 #test_that("assoc_rmt", {
 
   # assoc_rmt() and assoc_network(threshold = 'rmt'): against RMThreshold's
@@ -5,7 +7,7 @@
   # unfolding and the tests, and their edge cases, determinism and argument
   # checks.
 
-  ref <- readRDS(file.path('expected', 'assoc_rmt.rds'))
+  ref <- readRDS(file.path('..', 'expected', 'assoc_rmt.rds'))
 
   # A reference matrix, rebuilt from its lower triangle.
   ref_matrix <- function (r) {
@@ -278,43 +280,5 @@
   expect_error(assoc_rmt(vlr(cnt)), 'a dissimilarity')
   expect_error(assoc_rmt(block, cpus = 0), 'cpus')
   expect_identical(assoc_rmt(block, thresholds = c(0.5, 0.3, 0.3))$threshold, c(0.3, 0.5))
-
-
-# ---- validation ----
-
-  # cpus 1, 2 and 4, on a larger matrix, both unfoldings.
-  set.seed(11)
-  big <- abs(cor(matrix(rnorm(80 * 300), 80)))
-  for (g in 0:9) big[g * 12 + 1:12, g * 12 + 1:12] <- 0.7 + 0.2 * big[g * 12 + 1:12, g * 12 + 1:12]
-  diag(big) <- 1
-  big[lower.tri(big)] <- t(big)[lower.tri(big)]
-  for (unf in c('spline', 'gaussian')) {
-    b1 <- suppressWarnings(assoc_rmt(big, unfold = unf, cpus = 1))
-    expect_identical(suppressWarnings(assoc_rmt(big, unfold = unf, cpus = 2)), b1)
-    expect_identical(suppressWarnings(assoc_rmt(big, unfold = unf, cpus = 4)), b1)
-  }
-
-  # How often each limit is rejected at alpha = 0.01, on matrices of
-  # either kind and of several sizes: near 1% when true, near 100% when
-  # false (but for the smallest, where the tests have little power).
-  set.seed(12)
-  for (k in c(60, 200, 600)) {
-    rej <- replicate(20, {
-      g  <- matrix(rnorm(k * k), k)
-      bd <- matrix(0, k, k)
-      for (b in 0:(k / 4 - 1)) {
-        i <- b * 4 + 1:4
-        a <- matrix(rnorm(16), 4)
-        bd[i, i] <- a + t(a)
-      }
-      xg <- suppressWarnings(assoc_rmt(as_assoc((g + t(g)) / 2), 0, cpus = 2))
-      xp <- suppressWarnings(assoc_rmt(as_assoc(bd), 0, cpus = 2))
-      c(xg$p_goe < 0.01, xg$p_poisson < 0.01, xp$p_poisson < 0.01, xp$p_goe < 0.01)
-    })
-    rate <- rowMeans(rej)
-    expect_true(rate[[1]] <= 0.15 && rate[[3]] <= 0.15, info = paste('false rejections', k))
-    expect_true(rate[[2]] >= if (k > 100) 1 else 0.6, info = paste('GOE: Poisson rejected', k))
-    expect_true(rate[[4]] >= if (k > 100) 1 else 0.6, info = paste('Poisson: GOE rejected', k))
-  }
 
 #})

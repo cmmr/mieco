@@ -1,3 +1,5 @@
+# (Build tier. The validation tier's tests/full/validation/test-core_occupancy.r has the rest.)
+
 # core_occupancy(): abundance-occupancy core prioritization (Shade &
 # Stopnisek 2019).
 #
@@ -8,7 +10,7 @@
 # ex_counts rarefied to 345 reads up to rank 5. The generator also checks
 # the script's mimulus and bean examples against mieco (not stored).
 
-E <- readRDS(file.path('expected', 'core_occupancy.rds'))
+E <- readRDS(file.path('..', 'expected', 'core_occupancy.rds'))
 A <- function (x, nm) attr(x, nm, exact = TRUE)
 
 # The result against one of the script's: rankings, occupancies, indices
@@ -268,47 +270,3 @@ expect_identical(core_occupancy(sw$counts, sw$groups, cpus = 2L), ref)
 expect_identical(no_mieco(core_occupancy(t(sw$counts), sw$groups, margin = 2L, cpus = 2L)), no_mieco(ref))
 if (requireNamespace('Matrix', quietly = TRUE))
   expect_identical(no_mieco(core_occupancy(Matrix::Matrix(sw$counts, sparse = TRUE), sw$groups)), no_mieco(ref))
-
-
-
-# ---- validation ----
-
-# cpus 1, 2 and 4, and every sparse form, on a larger random table of
-# uneven depths (relative abundances).
-set.seed(1)
-p   <- rgamma(3000, 0.2); p <- p / sum(p)
-big <- t(replicate(120, as.vector(rmultinom(1, sample(5000:20000, 1), rgamma(3000, 30 * p)))))
-dimnames(big) <- list(sprintf('S%03d', 1:120), sprintf('F%04d', 1:3000))
-bg  <- rep(sprintf('g%d', 1:6), each = 20)
-ref <- suppressWarnings(core_occupancy(big, bg, max_rank = Inf, cpus = 1L))
-for (cpus in c(2L, 4L))
-  expect_identical(suppressWarnings(core_occupancy(big, bg, max_rank = Inf, cpus = cpus)), ref, info = cpus)
-if (requireNamespace('Matrix', quietly = TRUE)) {
-  for (sp in list(
-      Matrix::Matrix(big, sparse = TRUE),
-      methods::as(Matrix::Matrix(big, sparse = TRUE), 'TsparseMatrix') ))
-    expect_identical(no_mieco(suppressWarnings(core_occupancy(sp, bg, max_rank = Inf, cpus = 2L))), no_mieco(ref),
-                     info = class(sp)[[1]])
-  expect_identical(no_mieco(suppressWarnings(core_occupancy(Matrix::t(Matrix::Matrix(big, sparse = TRUE)), bg,
-                                                            max_rank = Inf, margin = 2L, cpus = 2L))), no_mieco(ref))
-}
-if (requireNamespace('slam', quietly = TRUE))
-  expect_identical(no_mieco(suppressWarnings(core_occupancy(slam::as.simple_triplet_matrix(big), bg, max_rank = Inf))),
-                   no_mieco(ref))
-
-# The curve against the script's definition, pair by pair, on relative
-# abundances (the first 40 ranks; the last, the whole table).
-rel <- big / rowSums(big)
-pr  <- combn(nrow(big), 2)
-top <- match(ref$feature[1:40], colnames(big))
-pair_bc <- function (cols) mean(apply(pr, 2, function (q) sum(abs(rel[q[1], cols] - rel[q[2], cols])) / 2))
-cr  <- A(ref, 'curve')
-for (k in c(1, 2, 10, 40))
-  expect_equal(cr$mean_bc[[k]], pair_bc(top[seq_len(k)]), tolerance = 1e-13, info = k)
-expect_equal(cr$mean_bc[[3000]], pair_bc(seq_len(3000)), tolerance = 1e-13)
-expect_equal(A(ref, 'total_bc'), pair_bc(seq_len(3000)), tolerance = 1e-13)
-# The index, as the script computes it per group.
-Fg  <- sapply(split(seq_len(120), bg), function (i) colSums(big[i, ] > 0) / length(i))
-idx <- (rowSums(Fg) + rowSums(Fg == 1)) / (2 * 6)
-expect_identical(ref$index, unname(idx[ref$feature]))
-expect_identical(ref$feature, names(idx)[order(-idx, method = 'radix')])

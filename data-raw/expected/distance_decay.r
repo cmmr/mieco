@@ -1,4 +1,4 @@
-# Expected results for tests/full/test-distance_decay.r, from vegan 2.7-8
+# Expected results for tests/full/{build,validation}/test-distance_decay.r, from vegan 2.7-8
 # and betapart 1.6.1 (both GPL: run for their outputs only) on the oribatid
 # mites (vegan's `mite`, `mite.xy` and `mite.env`). Run from the package
 # root:

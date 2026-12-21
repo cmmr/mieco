@@ -1,3 +1,5 @@
+# (Build tier. The validation tier's tests/full/validation/test-dysbiosis_score.r has the rest.)
+
 # dysbiosis_score(): each sample's median distance to the controls, leaving
 # out the controls of its own subject, and the controls' quantile as the
 # cut-off (Lloyd-Price et al. 2019). No reference package: the scores are
@@ -221,29 +223,4 @@ meta <- data.frame(
   nas <- suppressWarnings(dysbiosis_score(dm, rep('h', 6), 'h', subjects = rep('s', 6)))
   expect_identical(arg_of(plot(nas)), 'x')
   grDevices::dev.off()
-#})
-
-
-# ---- validation ----
-
-#test_that("random data: the brute-force reference, exactly", {
-
-  set.seed(106)
-  for (case in 1:6) {
-    n    <- c(30L, 80L, 150L, 40L, 200L, 60L)[[case]]
-    x    <- matrix(stats::rpois(n * 15, 8), n, 15, dimnames = list(sprintf('s%03d', seq_len(n)), NULL))
-    d    <- bray(x)
-    g    <- sample(c('h', 'uc', 'cd'), n, replace = TRUE)
-    subj <- sample(sprintf('p%02d', seq_len(max(2L, n %/% 4L))), n, replace = TRUE)
-    q    <- c(0.9, 0.5, 0.75, 0.95, 0.9, 0.1)[[case]]
-    avg  <- if (case %% 2L) 'median' else 'mean'
-    f    <- if (avg == 'mean') mean else stats::median
-    for (s in list(NULL, subj)) {
-      ds <- dysbiosis_score(d, g, 'h', subjects = s, quantile = q, average = avg)
-      r  <- ds_ref(d, g, 'h', s, q, f)
-      expect_identical(plain(ds), r$score, info = paste(case, is.null(s)))
-      expect_identical(attr(ds, 'cutoff'), r$cutoff, info = paste(case, is.null(s)))
-      expect_identical(attr(ds, 'dysbiotic'), r$dysbiotic, info = paste(case, is.null(s)))
-    }
-  }
 #})
