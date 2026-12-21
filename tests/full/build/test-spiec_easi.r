@@ -102,6 +102,16 @@
   expect_equal(plain(d$result), W[low(D)])
 
 
+  # StARS by whole paths (no memory for rounds: state_bytes = 0) gives
+  # the counts of the rounds, on threads too.
+  for (m in c('mb', 'glasso')) {
+    d1 <- suppressWarnings(spiec_easi_details(counts, m, n_subsamples = 4L, n_lambdas = 4L, cpus = 2L))
+    d0 <- suppressWarnings(spiec_easi_details(counts, m, n_subsamples = 4L, n_lambdas = 4L, cpus = 2L, state_bytes = 0))
+    expect_identical(d0$frequencies, d1$frequencies, info = m)
+    expect_identical(d0$instability, d1$instability, info = m)
+  }
+
+
   #--------------------------------------------------------------------
   # Subsample sizes, and the recorded subsamples.
   #--------------------------------------------------------------------
