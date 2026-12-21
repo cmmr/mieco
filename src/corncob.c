@@ -35,7 +35,10 @@
 #include "special.h"
 
 #define CC_SMALL  8     // sum the terms of a gamma ratio up to this many
-#define CC_BOUND  50    // |eta| and |zeta| beyond this: a step is refused
+#define CC_ETA    100   // |eta| beyond this: a step is refused
+#define CC_ZETA   200   // |zeta| beyond this: a step is refused (without
+                        // over-dispersion, zeta drifts to about -40 before
+                        // the likelihood stops rising)
 
 
 typedef struct {
@@ -114,6 +117,99 @@ static inline double cc_trd (double x, double k) {   // trigamma(x + k) - trigam
 
 
 //======================================================
+// Near the binomial limit (tau much larger than the
+// counts), the terms in tau cancel to leading order, and
+// their differences are computed from series in 1/x of
+// the power sums sigma_p(k; x) = sum_{i < k} (i / x)^p:
+// with beta_p = sigma_p(W; a) + sigma_p(V; b) -
+// sigma_p(M; tau) and gamma_p = sigma_p(W; a) / mu -
+// sigma_p(V; b) / (1 - mu),
+//
+//   l          = W log mu + V log(1 - mu) + sum (-1)^(p+1) beta_p / p
+//   dl/dzeta   = sum (-1)^(p+1) beta_p
+//   d2l/dzeta2 = sum (-1)^(p+1) p beta_p
+//   dl/dmu     = sum_{p >= 0} (-1)^p gamma_p
+//   tau d2l/(dmu dtau) = sum (-1)^(p+1) p gamma_p
+//   d2l/dmu2   = -sum_{p >= 0} (-1)^p (p + 1) (sigma_p(W; a) / mu^2
+//                + sigma_p(V; b) / (1 - mu)^2)
+//
+// (sums from p = 1 unless shown), from the expansions of
+// log(x + i), 1 / (x + i) and 1 / (x + i)^2 in i / x.
+//======================================================
+#define CC_SERIES 0.1   // the series when every (k - 1) / x is below this
+#define CC_TERMS  40
+
+// s[p] = sigma_p(k; x), p = 0 .. P: directly for small k, else by the
+// recurrence k^(p+1) = sum_{j <= p} choose(p + 1, j) S_j(k) of the power
+// sums S_p(k) = x^p sigma_p(k; x).
+static void cc_sigma (double k, double x, int P, double *s) {
+  for (int p = 0; p <= P; p++) s[p] = 0;
+  if (k <= 0) return;
+  if (k <= 32) {
+    for (int i = 0; i < (int) k; i++) {
+      double t = 1, u = i / x;
+      for (int p = 0; p <= P; p++) { s[p] += t; t *= u; }
+    }
+    return;
+  }
+  double ix[CC_TERMS + 2], C[CC_TERMS + 2];
+  ix[0] = 1;
+  for (int p = 1; p <= P; p++) ix[p] = ix[p - 1] / x;
+  for (int j = 0; j <= P + 1; j++) C[j] = 0;
+  C[0] = 1; C[1] = 1;                     // row p + 1 = 1 of Pascal's triangle
+  double kp = k;                          // k (k / x)^p
+  s[0] = k;
+  for (int p = 1; p <= P; p++) {
+    for (int j = p + 1; j >= 1; j--) C[j] += C[j - 1];   // row p + 1
+    kp *= k / x;
+    long double acc = kp;
+    for (int j = 0; j < p; j++) acc -= (long double) C[j] * s[j] * ix[p - j];
+    s[p] = (double) (acc / (p + 1));
+  }
+}
+
+static double cc_obs_series (
+    double W, double M, double eta, double mu, double omu, double tau,
+    double a, double b, double r, int deriv, double *d ) {
+
+  double V = M - W;
+  int P = r > 0 ? (int) ceil(-39.2 / log(r)) + 1 : 1;   // r^P below 1e-17
+  if (P > CC_TERMS) P = CC_TERMS;  // # nocov: r <= CC_SERIES gives P <= 19
+  double sW[CC_TERMS + 1], sV[CC_TERMS + 1], sM[CC_TERMS + 1];
+  cc_sigma(W, a, P, sW);
+  cc_sigma(V, b, P, sV);
+  cc_sigma(M, tau, P, sM);
+
+  // log(mu) and log(1 - mu) from eta.
+  double lmu  = eta >= 0 ? -log1p(exp(-eta)) : eta - log1p(exp(eta));
+  double lomu = eta >= 0 ? -eta - log1p(exp(-eta)) : -log1p(exp(eta));
+  double ll = (W > 0 ? W * lmu : 0) + (V > 0 ? V * lomu : 0);
+  double lz = 0, lzz = 0, lm = W / mu - V / omu, lmt = 0;
+  double lmm = -(W / (mu * mu) + V / (omu * omu));
+  for (int p = 1; p <= P; p++) {
+    double sg = (p & 1) ? 1 : -1;          // (-1)^(p + 1)
+    double bp = sW[p] + sV[p] - sM[p];
+    double gp = sW[p] / mu - sV[p] / omu;
+    ll  += sg * bp / p;
+    lz  += sg * bp;
+    lzz += sg * p * bp;
+    lm  -= sg * gp;
+    lmt += sg * p * gp;
+    lmm += sg * (p + 1) * (sW[p] / (mu * mu) + sV[p] / (omu * omu));
+  }
+  if (!deriv) return ll;
+
+  double g = mu * omu;
+  d[0] = lm * g;
+  d[1] = lz;
+  d[2] = lmm * g * g + lm * g * (omu - mu);
+  d[3] = -g * lmt;
+  d[4] = lzz;
+  return ll;
+}
+
+
+//======================================================
 // One sample's log-likelihood (without the binomial
 // coefficient) at eta, zeta, and with `deriv` its first
 // and second derivatives in them.
@@ -126,6 +222,13 @@ static inline double cc_obs (
   else          { double e = exp(eta);  mu = e / (1 + e); omu = 1 / (1 + e); }
   double tau = exp(-zeta);
   double a = mu * tau, b = omu * tau, V = M - W;
+
+  double r = 0;
+  if (W > 1     && (W - 1) / a   > r) r = (W - 1) / a;
+  if (V > 1     && (V - 1) / b   > r) r = (V - 1) / b;
+  if (M > 1     && (M - 1) / tau > r) r = (M - 1) / tau;
+  if (r < CC_SERIES) return cc_obs_series(W, M, eta, mu, omu, tau, a, b, r, deriv, d);
+
   double ll = cc_lgd(a, W) + cc_lgd(b, V) - cc_lgd(tau, M);
   if (!deriv) return ll;
 
@@ -152,11 +255,12 @@ static inline double cc_obs (
 // Small dense linear algebra (k x k, column-major).
 //======================================================
 
-// Cholesky factor L of A + lambda I (lower, in L). 0 unless positive definite.
-static int cc_chol (const double *A, double lambda, int k, double *L) {
+// Cholesky factor L of A + diag(dl) (lower, in L; dl NULL: none). 0
+// unless positive definite.
+static int cc_chol (const double *A, const double *dl, int k, double *L) {
   for (int j = 0; j < k; j++) {
     for (int i = j; i < k; i++) {
-      double s = A[i + (size_t) k * j] + (i == j ? lambda : 0);
+      double s = A[i + (size_t) k * j] + (i == j && dl ? dl[i] : 0);
       for (int m = 0; m < j; m++) s -= L[i + (size_t) k * m] * L[j + (size_t) k * m];
       if (i == j) {
         if (!(s > 0)) return 0;
@@ -203,7 +307,7 @@ typedef struct {
 } cc_cols_t;
 
 
-// Linear predictors at theta. 0 if any is beyond CC_BOUND.
+// Linear predictors at theta. 0 if any is beyond CC_ETA or CC_ZETA.
 static int cc_predict (const cc_t *c, const cc_cols_t *m, const double *th, double *eta, double *zeta) {
   int n = c->n, ok = 1;
   for (int i = 0; i < n; i++) {
@@ -211,7 +315,7 @@ static int cc_predict (const cc_t *c, const cc_cols_t *m, const double *th, doub
     for (int j = 0; j < m->pa; j++) e += c->X[i + (size_t) n * m->xa[j]] * th[j];
     for (int j = 0; j < m->qa; j++) z += c->Z[i + (size_t) n * m->za[j]] * th[m->pa + j];
     eta[i] = e; zeta[i] = z;
-    if (!(fabs(e) <= CC_BOUND && fabs(z) <= CC_BOUND)) ok = 0;
+    if (!(fabs(e) <= CC_ETA && fabs(z) <= CC_ZETA)) ok = 0;
   }
   return ok;
 }
@@ -256,7 +360,7 @@ static double cc_loglik (
 // Starting values: a binomial GLM's coefficients (IRLS on W / M with
 // weights M), and gamma the least squares fit of logit(phi0) on Z, phi0
 // the moment estimate (Pearson X^2 / (n - pa) - 1) / (mean(M) - 1) in
-// [1e-6, 0.5]. ws: 4 n + 3 k^2 + 2 k.
+// [0.1 / mean(M), 0.5]. ws: 4 n + 3 k^2 + 2 k.
 static void cc_start (const cc_t *c, const cc_cols_t *m, const double *W, double *th, double *ws) {
 
   int n = c->n, pa = m->pa, qa = m->qa;
@@ -290,7 +394,7 @@ static void cc_start (const cc_t *c, const cc_cols_t *m, const double *W, double
         A[r + (size_t) pa * t] = A[t + (size_t) pa * r] = (double) h;
       }
     }
-    if (!cc_chol(A, 0, pa, L)) break;  // # nocov: the design has full rank
+    if (!cc_chol(A, NULL, pa, L)) break;  // # nocov: the design has full rank
     cc_chol_solve(L, pa, b, x);
     double change = 0;
     for (int r = 0; r < pa; r++) {
@@ -314,8 +418,12 @@ static void cc_start (const cc_t *c, const cc_cols_t *m, const double *W, double
     msum += c->M[i];
   }
   double mbar = (double) (msum / n);
+  // At least 0.1 / mbar: from much nearer the binomial limit, where the
+  // likelihood is nearly flat in phi, the fit can drift towards phi = 0
+  // when the maximum is inside.
   double phi0 = mbar > 1 ? ((double) x2 / (n - pa) - 1) / (mbar - 1) : 0.01;
-  if (!(phi0 >= 1e-6)) phi0 = 1e-6;
+  double low  = mbar > 1 ? 0.1 / mbar : 1e-6;
+  if (!(phi0 >= low)) phi0 = low;
   if (phi0 > 0.5) phi0 = 0.5;
   double lz = log(phi0 / (1 - phi0));
 
@@ -332,7 +440,7 @@ static void cc_start (const cc_t *c, const cc_cols_t *m, const double *W, double
       A[r + (size_t) qa * t] = A[t + (size_t) qa * r] = (double) h;
     }
   }
-  if (cc_chol(A, 0, qa, L)) cc_chol_solve(L, qa, b, th + pa);
+  if (cc_chol(A, NULL, qa, L)) cc_chol_solve(L, qa, b, th + pa);
 }
 
 
@@ -358,8 +466,13 @@ static int cc_fit (
     // # nocov end
   }
 
-  double lambda = 0;
-  int    it, done = 0;
+  // Damping as Marquardt's: lambda times each parameter's own curvature
+  // (at least 1e-10 of the largest), so that the abundance and the
+  // variability coefficients, whose curvatures differ by orders of
+  // magnitude, are damped alike.
+  double *dsc = e, *dl = x;
+  double  lambda = 0;
+  int     it, done = 0;
   for (it = 1; it <= c->max_iters && !done; it++) {
 
     double dmax = 0;
@@ -367,13 +480,18 @@ static int cc_fit (
       for (int q = 0; q < k; q++) A[r + (size_t) k * q] = -H[r + (size_t) k * q];
       if (fabs(A[r + (size_t) k * r]) > dmax) dmax = fabs(A[r + (size_t) k * r]);
     }
-    if (!(dmax > 0)) dmax = 1;
+    if (!(dmax > 0)) dmax = 1;  // # nocov: the binomial part has curvature
+    for (int r = 0; r < k; r++) {
+      double a = fabs(A[r + (size_t) k * r]);
+      dsc[r] = a > 1e-10 * dmax ? a : 1e-10 * dmax;
+    }
 
     // A step that raises the log-likelihood: Newton's (lambda = 0), or
     // damped until one does.
     double fn = R_NegInf, dec = 0;
     for (;;) {
-      if (cc_chol(A, lambda, k, L)) {
+      for (int r = 0; r < k; r++) dl[r] = lambda * dsc[r];
+      if (cc_chol(A, lambda > 0 ? dl : NULL, k, L)) {
         cc_chol_solve(L, k, g, s);
         double smax = 0;
         dec = 0;
@@ -386,8 +504,8 @@ static int cc_fit (
         fn = cc_loglik(c, m, W, t, NULL, NULL, rest);
         if (fn >= f - 1e-12 * fabs(f)) break;
       }
-      lambda = lambda > 0 ? lambda * 10 : 1e-6 * dmax;
-      if (lambda > 1e20 * dmax) break;
+      lambda = lambda > 0 ? lambda * 10 : 1e-3;
+      if (lambda > 1e20) break;
     }
     if (!(fn >= f - 1e-12 * fabs(f))) { it = -it; break; }  // # nocov: no ascent direction
 
@@ -396,7 +514,7 @@ static int cc_fit (
     if (lambda == 0 && dec / 2 < c->tol) done = 1;
     memcpy(th, t, (size_t) k * sizeof(double));
     f = cc_loglik(c, m, W, th, g, H, rest);
-    lambda = lambda > 1e-6 * dmax ? lambda / 10 : 0;
+    lambda = lambda >= 1e-2 ? lambda / 10 : 0;
   }
   if (it > 0) it = done ? it - 1 : -(it - 1);
   *ll = f;
@@ -404,7 +522,7 @@ static int cc_fit (
   if (se) {
     for (int r = 0; r < k; r++)
       for (int q = 0; q < k; q++) A[r + (size_t) k * q] = -H[r + (size_t) k * q];
-    if (cc_chol(A, 0, k, L)) {
+    if (cc_chol(A, NULL, k, L)) {
       cc_chol_invdiag(L, k, se, e, x);
       for (int r = 0; r < k; r++) se[r] = sqrt(se[r]);
     }
