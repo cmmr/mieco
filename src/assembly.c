@@ -1361,9 +1361,9 @@ static int ic_class (int64_t s, double *idx_mpd, double *idx_bc) {
     if (b < -ic.conf) return 2;
     return 4;
   }
-  double sd = n > 1 ? sqrt(ic.m_m2[s] / (n - 1)) : NA_REAL;
+  double sd = n > 1 ? sqrt(ic.m_m2[s] / (n - 1)) : NA_REAL;  // icamp() asks for 2 draws or more
   double o = ic.m_obs[s], m = ic.m_mean[s];
-  if (ISNAN(sd)) a = NA_REAL;
+  if (ISNAN(sd)) a = NA_REAL;  // # nocov: one draw
   else if (sd > 0) a = (o - m) / sd;
   else {
     double dev = o - m, tol = 1e-12 * (fabs(o) > fabs(m) ? fabs(o) : fabs(m));
@@ -1371,7 +1371,7 @@ static int ic_class (int64_t s, double *idx_mpd, double *idx_bc) {
   }
   b = 2 * ((double) blt + (double) (n - blt - bgt) / 2) / n - 1;
   *idx_mpd = a; *idx_bc = b;
-  if (ISNAN(a)) return -1;
+  if (ISNAN(a)) return -1;  // # nocov: one draw
   if (a >  ic.nti) return 1;
   if (a < -ic.nti) return 0;
   if (b >  ic.rcut) return 3;
@@ -1399,8 +1399,8 @@ static int ic_class (int64_t s, double *idx_mpd, double *idx_bc) {
 // empty sample), bins ((G + 1) x K x 7: per group, then
 // all pairs: sum w, sum w by class (5), and the number of
 // pairs), and with detail, the slots: pair, bin, w,
-// mpd_obs, mpd_mean, mpd_sd, mpd_index, bc_obs, bc_mean,
-// bc_index, class).
+// mpd_obs, mpd_mean, mpd_sd, mpd_lt, mpd_gt, mpd_index,
+// bc_obs, bc_mean, bc_lt, bc_gt, bc_index, class).
 //======================================================
 SEXP C_icamp (
     SEXP sexp_counts, SEXP sexp_margin, SEXP sexp_bin,
@@ -1663,12 +1663,16 @@ SEXP C_icamp (
   #define BS(g, b, c) bsum[(size_t) (g) + (size_t) GA * ((size_t) (b) + (size_t) (K > 0 ? K : 1) * (c))]
 
   int64_t ND = detail ? S_tot : 0;
-  SEXP s_det = PROTECT(allocVector(VECSXP, 11));
-  const char *dnames[] = { "pair", "bin", "w", "mpd_obs", "mpd_mean", "mpd_sd", "mpd_index", "bc_obs", "bc_mean", "bc_index", "class" };
-  SEXP s_dnm = PROTECT(allocVector(STRSXP, 11));
-  for (int c = 0; c < 11; c++) {
+  #define IC_NDET 15
+  SEXP s_det = PROTECT(allocVector(VECSXP, IC_NDET));
+  const char *dnames[] = {
+    "pair", "bin", "w", "mpd_obs", "mpd_mean", "mpd_sd", "mpd_lt", "mpd_gt", "mpd_index",
+    "bc_obs", "bc_mean", "bc_lt", "bc_gt", "bc_index", "class" };
+  const int dint[] = { 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 1, 1, 0, 1 };
+  SEXP s_dnm = PROTECT(allocVector(STRSXP, IC_NDET));
+  for (int c = 0; c < IC_NDET; c++) {
     SET_STRING_ELT(s_dnm, c, mkChar(dnames[c]));
-    SET_VECTOR_ELT(s_det, c, allocVector((c == 0 || c == 1 || c == 10) ? INTSXP : REALSXP, ND));
+    SET_VECTOR_ELT(s_det, c, allocVector(dint[c] ? INTSXP : REALSXP, ND));
   }
   setAttrib(s_det, R_NamesSymbol, s_dnm);
 
@@ -1730,7 +1734,7 @@ SEXP C_icamp (
         double w  = (fa + fb) / 2;
         double xm, xb;
         int cl = ic_class(s - ic.s0, &xm, &xb);
-        if (cl < 0) undefined = 1;
+        if (cl < 0) undefined = 1;  // # nocov: one draw
         else {
           imp[p + (size_t) P * cl] += w;
           BS(g, b, 0) += w;  BS(g, b, 1 + cl) += w;
@@ -1743,17 +1747,21 @@ SEXP C_icamp (
           REAL(VECTOR_ELT(s_det, 3))[s] = ic.m_obs[s - ic.s0];
           REAL(VECTOR_ELT(s_det, 4))[s] = ic.m_mean[s - ic.s0];
           REAL(VECTOR_ELT(s_det, 5))[s] = n_draws > 1 ? sqrt(ic.m_m2[s - ic.s0] / (n_draws - 1)) : NA_REAL;
-          REAL(VECTOR_ELT(s_det, 6))[s] = xm;
-          REAL(VECTOR_ELT(s_det, 7))[s] = (double) ic.b_obs[s - ic.s0] / (2 * ic.N[i] * ic.N[j]);
-          REAL(VECTOR_ELT(s_det, 8))[s] = ic.b_sum[s - ic.s0] / n_draws;
-          REAL(VECTOR_ELT(s_det, 9))[s] = xb;
-          INTEGER(VECTOR_ELT(s_det, 10))[s] = cl < 0 ? NA_INTEGER : cl + 1;
+          INTEGER(VECTOR_ELT(s_det, 6))[s] = ic.m_lt[s - ic.s0];
+          INTEGER(VECTOR_ELT(s_det, 7))[s] = ic.m_gt[s - ic.s0];
+          REAL(VECTOR_ELT(s_det, 8))[s] = xm;
+          REAL(VECTOR_ELT(s_det, 9))[s] = (double) ic.b_obs[s - ic.s0] / (2 * ic.N[i] * ic.N[j]);
+          REAL(VECTOR_ELT(s_det, 10))[s] = ic.b_sum[s - ic.s0] / n_draws;
+          INTEGER(VECTOR_ELT(s_det, 11))[s] = ic.b_lt[s - ic.s0];
+          INTEGER(VECTOR_ELT(s_det, 12))[s] = ic.b_gt[s - ic.s0];
+          REAL(VECTOR_ELT(s_det, 13))[s] = xb;
+          INTEGER(VECTOR_ELT(s_det, 14))[s] = cl < 0 ? NA_INTEGER : cl + 1;
         }
         if (ba == b) ga++;
         if (bb == b) gb++;
         s++;
       }
-      if (undefined) for (int c = 0; c < IC_NPROC; c++) imp[p + (size_t) P * c] = NA_REAL;
+      if (undefined) for (int c = 0; c < IC_NPROC; c++) imp[p + (size_t) P * c] = NA_REAL;  // # nocov
     }
     p0 = p1;
   }

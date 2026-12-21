@@ -124,7 +124,8 @@
 #' bin if it is large enough; if a child holds a small bin and another a
 #' large one, the small bin joins the large bin whose own node (the node
 #' it was formed at) is nearest. A small bin left at the root is a bin.
-#' Bins are numbered in the order of their nodes in the tree.
+#' Bins are numbered in the order of their nodes in the tree (as iCAMP
+#' numbers them); with `taxa_dm`, in the order of their first taxon.
 #'
 #' **2. Null model analysis in each bin.** For each pair of samples
 #' \eqn{k, l} and each bin \eqn{b} either holds, with \eqn{p_{tk}} the
@@ -169,14 +170,19 @@
 #'
 #' **Speed and memory.** Each draw shuffles each bin's taxa (one shuffle
 #' per bin, for every pair) and draws one null community per sample, then
-#' computes both statistics for every pair and bin either sample holds: a
-#' draw costs about as much as one draw of [beta_nti()] and
-#' [raup_crick_bray()] together. Draws are taken one after another, the
-#' samples, bins and pairs of each draw in parallel; results are identical
-#' for any number of `cpus`. Memory grows with the number of pairs times
-#' the bins they hold (56 bytes each; pairs are processed in batches of
-#' about 512 MB, the draws repeated for each batch); `groups` limits the
-#' pairs.
+#' computes both statistics for every pair and bin either sample holds. For
+#' \eqn{\beta}MPD, two passes over the bin's subtree give, for one sample,
+#' every tip's abundance-weighted distance to the sample's taxa in the bin,
+#' so each pair costs one lookup per taxon (with `taxa_dm`, every pair of
+#' the two samples' taxa in the bin is read instead). A draw costs about
+#' as much as one draw of [raup_crick_bray()] and one of [beta_nti()]
+#' together, and no taxa \eqn{\times} taxa matrix is formed. Draws are
+#' taken one after another, the samples, bins and pairs of each draw in
+#' parallel; results are identical for any number of `cpus`, and a pair's
+#' values don't depend on which other pairs are analysed. Memory grows
+#' with the number of pairs times the bins they hold (about 50 bytes each;
+#' pairs are processed in batches of about 512 MB, the draws repeated for
+#' each batch); `groups` limits the pairs.
 #'
 #'
 #' **Differences from iCAMP**
@@ -192,9 +198,11 @@
 #'   the other sample's MPD; mieco does not (its results are those of
 #'   `correct.special = FALSE`). Such a bin's \eqn{\beta}MPD is 0 in every
 #'   draw, so it is never selection here.
-#' * For a bin of seven taxa or fewer, iCAMP draws its shuffles from the
-#'   permutations other than the observed one; mieco draws uniformly from
-#'   all of them.
+#' * For a bin of six taxa or fewer, iCAMP takes its shuffles from the
+#'   complete set of permutations (as permute's `shuffleSet()` does), which
+#'   may leave out the observed arrangement; mieco draws them at random from
+#'   all permutations. The null distributions of very small bins differ
+#'   slightly.
 #' * `groups` restricts the analysis to pairs within groups; iCAMP analyses
 #'   every pair and summarizes within groups (`icamp.bins(treat =)`), and
 #'   can also summarize between groups. Its bootstrap comparison of groups
@@ -514,7 +522,7 @@ icamp_bins_dm <- function (dm, D, present, max_distance, min_bin_size) {
   edge <- cbind(as.integer(par), as.integer(chd))
   bb <- .Call(C_icamp_bins, edge, pmax(as.double(len), 0), m, as.double(max_distance),
               as.integer(min_bin_size))
-  bin[idx] <- match(bb$label, sort(unique(bb$label)))
+  bin[idx] <- match(bb$label, unique(bb$label))  # in the order of their first taxon
   list(bin = bin, cut = bb$cut)
 }
 
