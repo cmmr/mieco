@@ -417,6 +417,7 @@ Breiman, L. (2001). Random forests. *Machine Learning*, 45, 5-32.
 [`volatility()`](https://cmmr.github.io/mieco/reference/volatility.md)
 
 Other longitudinal:
+[`dysbiosis_score()`](https://cmmr.github.io/mieco/reference/dysbiosis_score.md),
 [`first_differences()`](https://cmmr.github.io/mieco/reference/first_differences.md),
 [`first_distances()`](https://cmmr.github.io/mieco/reference/first_distances.md),
 [`nmit()`](https://cmmr.github.io/mieco/reference/nmit.md),

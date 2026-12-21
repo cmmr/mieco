@@ -155,6 +155,7 @@ with `(1 | subject)` for a mixed model of the samples themselves;
 for each subject's change between consecutive time points.
 
 Other longitudinal:
+[`dysbiosis_score()`](https://cmmr.github.io/mieco/reference/dysbiosis_score.md),
 [`feature_volatility()`](https://cmmr.github.io/mieco/reference/feature_volatility.md),
 [`first_differences()`](https://cmmr.github.io/mieco/reference/first_differences.md),
 [`first_distances()`](https://cmmr.github.io/mieco/reference/first_distances.md),

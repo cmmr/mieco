@@ -878,6 +878,8 @@ random_forest()).
   : Plots of a Feature Volatility Result
 - [`subject_summary()`](https://cmmr.github.io/mieco/reference/subject_summary.md)
   : One Number per Subject
+- [`dysbiosis_score()`](https://cmmr.github.io/mieco/reference/dysbiosis_score.md)
+  : Dysbiosis Score: Distance to the Controls
 
 ## Prediction
 

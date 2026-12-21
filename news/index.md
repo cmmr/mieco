@@ -3469,6 +3469,88 @@
   the discriminant ordinations). The ANCOM-BC post-hoc tests’ `groups`
   defaults to `attr(fit, 'term')`.
 
+- [`alpha_gam()`](https://cmmr.github.io/mieco/reference/alpha_gam.md)
+  accepts columns whose names are not syntactic, such as `"Body Site"`
+  (in `formula`, `groups`, `term` and `at`); it failed on them. Results
+  carry the columns’ own names.
+
+- Every function that takes metadata accepts columns whose names are not
+  syntactic (`"Body Site"`, `"Age (yr)"`, `"pH:water"`), as it does
+  levels, features and samples named anything: the results are those of
+  plain names, under the names as given, with term labels in backticks
+  as R writes them (`` `Body Site`gb ``). Fixed:
+
+  - [`ancombc_pairwise()`](https://cmmr.github.io/mieco/reference/ancombc_global.md),
+    [`ancombc_dunnett()`](https://cmmr.github.io/mieco/reference/ancombc_global.md),
+    [`ancombc_trend()`](https://cmmr.github.io/mieco/reference/ancombc_global.md)
+    and
+    [`ancombc_global()`](https://cmmr.github.io/mieco/reference/ancombc_global.md)
+    failed with `groups` (or the fit’s term) such a column (“not a term
+    in the fit’s formula”).
+  - [`bioenv()`](https://cmmr.github.io/mieco/reference/bioenv.md)
+    failed with such a column in `formula`.
+  - [`deseq2()`](https://cmmr.github.io/mieco/reference/deseq2.md),
+    [`deseq2_lrt()`](https://cmmr.github.io/mieco/reference/deseq2.md),
+    [`edger()`](https://cmmr.github.io/mieco/reference/edger.md),
+    [`edger_lrt()`](https://cmmr.github.io/mieco/reference/edger_lrt.md),
+    [`limma()`](https://cmmr.github.io/mieco/reference/limma_voom.md)
+    and
+    [`limma_voom()`](https://cmmr.github.io/mieco/reference/limma_voom.md)
+    failed with `contrast` for such a column.
+  - [`ancombc()`](https://cmmr.github.io/mieco/reference/ancombc.md),
+    [`ancombc2()`](https://cmmr.github.io/mieco/reference/ancombc.md),
+    [`da_lm()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md)
+    and the other model DA methods,
+    [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md),
+    [`alpha_gam()`](https://cmmr.github.io/mieco/reference/alpha_gam.md),
+    [`backward_select()`](https://cmmr.github.io/mieco/reference/backward_select.md),
+    [`batch_correct()`](https://cmmr.github.io/mieco/reference/batch_correct.md)
+    and the batch corrections, and `deseq2_lrt(reduced =)` failed on a
+    formula given as such a column’s name
+    (`ancombc2(counts, "Body Site", meta)`), as
+    [`dbrda()`](https://cmmr.github.io/mieco/reference/dbrda.md) and the
+    other ordinations already took it.
+  - [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md),
+    [`alpha_test()`](https://cmmr.github.io/mieco/reference/alpha_test.md)
+    and
+    [`backward_select()`](https://cmmr.github.io/mieco/reference/backward_select.md)
+    (a formula with no term of interest) lost the variable their plots
+    show it by (“This result has no variable to plot the values by”),
+    and
+    [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)’s
+    plots lost their subtitle (the term’s test).
+  - With the term of interest after another term
+    (`` ~ age + `Body Site` ``),
+    [`limma()`](https://cmmr.github.io/mieco/reference/limma_voom.md)
+    and
+    [`limma_voom()`](https://cmmr.github.io/mieco/reference/limma_voom.md)
+    gave the first term’s F-test (`attr(x, 'f_test')`), as
+    [`edger()`](https://cmmr.github.io/mieco/reference/edger.md) did for
+    a term of several columns;
+    [`da_sensitivity()`](https://cmmr.github.io/mieco/reference/da_sensitivity.md)
+    and the DA plots’ default `covariate` took the first term’s
+    coefficient (`plot(type = "effect")` then failed), and so did the
+    F-test plots of `da_lm(by = "terms")`.
+  - [`dbrda()`](https://cmmr.github.io/mieco/reference/dbrda.md),
+    [`capscale()`](https://cmmr.github.io/mieco/reference/capscale.md),
+    [`rda()`](https://cmmr.github.io/mieco/reference/rda.md),
+    [`cca()`](https://cmmr.github.io/mieco/reference/cca.md) (and
+    [`dist_ord()`](https://cmmr.github.io/mieco/reference/dist_ord.md),
+    [`count_ord()`](https://cmmr.github.io/mieco/reference/count_ord.md))
+    named factor-level centroids `"Body Sitegb"`, and
+    [`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md) its
+    factor-level rows: they are `` "`Body Site`gb" ``, as the biplot’s
+    rows, and the plots label them “Body Site = gb”.
+  - [`methods_text()`](https://cmmr.github.io/mieco/reference/methods_text.md)
+    dropped the backticks of the call’s formula
+    (`~Body Site + Age (yr)`).
+
+- A formula written as text with such a name and without backticks
+  (`"~ Body Site"`), or with a name that R reads as an interaction
+  (`"~ pH:water"`), is an input error that says to write the name in
+  backticks, rather than R’s parse error or “Not found in `data`: ‘pH’,
+  ‘water’”.
+
 - New
   [`alpha_gam()`](https://cmmr.github.io/mieco/reference/alpha_gam.md):
   generalized additive models of alpha diversity with mgcv (one of R’s
@@ -3841,6 +3923,27 @@
   the safest repeated-measures analysis for small studies. The result
   keeps the columns of `data` that have one value per subject, such as
   its group.
+
+- New
+  [`dysbiosis_score()`](https://cmmr.github.io/mieco/reference/dysbiosis_score.md):
+  Lloyd-Price et al.’s (2019) dysbiosis score, each sample’s median (or,
+  with `average = 'mean'`, mean) dissimilarity to the control samples
+  (`groups` and `control`, such as
+  `groups = 'diagnosis', control = 'nonIBD'`), leaving out the controls
+  of its own subject (`subjects`), with the controls’ 90th percentile
+  (`quantile`) as the cut-off above which a sample is dysbiotic. The
+  scores are sample values (kinds `dysbiosis_score` and `alpha`), so
+  [`alpha_test()`](https://cmmr.github.io/mieco/reference/alpha_test.md)
+  and
+  [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)
+  (with `(1 | subject)` over time) test them as they do alpha diversity;
+  attributes `cutoff` and `dysbiotic`;
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws a box
+  per group with the cut-off. Read from the packed triangle of any
+  `dist`, without the full matrix. Gevers et al.’s (2014) microbial
+  dysbiosis index is
+  [`log_ratio()`](https://cmmr.github.io/mieco/reference/log_ratio.md),
+  as its help page shows.
 
 - New [`mmuphin()`](https://cmmr.github.io/mieco/reference/mmuphin.md)
   and [`combat()`](https://cmmr.github.io/mieco/reference/combat.md)
