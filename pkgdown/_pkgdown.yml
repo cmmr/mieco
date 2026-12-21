@@ -386,6 +386,8 @@ reference:
   - beta_mpd
   - raup_crick_bray
   - phylo_signal
+  - icamp
+  - icamp_plots
 - subtitle: Niche breadth
   desc: How evenly each taxon spreads over samples or habitats (Levins' niche breadth and relatives), habitat generalists and specialists against null tables, and each sample's community-level breadth.
   contents:

@@ -113,6 +113,7 @@ MIECO_PLOTS <- list(
   mntd_ses            = 'dotchart',
   assembly            = c('bar', 'scatter'),
   stochasticity_ratio = c('bar', 'box'),
+  icamp               = c('bar', 'heatmap'),
   source              = 'bar',
   types               = c('bar', 'curve', 'box'),
   batch               = c('shrinkage', 'means'),

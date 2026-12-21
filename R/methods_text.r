@@ -203,6 +203,7 @@ METHODS_FNS <- list(
                              if (!isFALSE(a$compare)) ', with bootstrap comparisons of the groups'),
                            keys = c('ning2019', 'liang2020'),
                            show = c('metric', 'null_model', 'abundance_weighted', 'n_draws')),
+  icamp    = mf('The relative importance of selection, dispersal and drift in the turnover between samples was estimated by phylogenetic bin-based null model analysis (iCAMP), with betaMPD against taxa shuffled within each bin and Bray-Curtis against null communities', c('ning2020', 'stegen2015'), c('max_distance', 'min_bin_size', 'index', 'n_draws')),
 
   # Associations and networks.
   assoc_network = mf('An association network of the features was built and its centralities, hubs and clusters analysed', c('peschel2021', 'clauset2004', 'guimera2005'), c('threshold', 'alpha', 'clusters', 'hubs')),

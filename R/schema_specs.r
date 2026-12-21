@@ -201,6 +201,7 @@ PARAM_SPECS <- list(
   alpha        = PROB_OPEN,
   p_adjust     = arg('choice', choices = stats::p.adjust.methods),
   conf_level   = PROB_OPEN,
+  conf_threshold = PROB,
   permutations = arg('integer', min = 0, forms = c('integer', 'matrix')),
   strata       = SAMPLES('categorical', null = 'Permute freely.'),
   pairwise     = LGL,
@@ -227,6 +228,7 @@ PARAM_SPECS <- list(
   depths       = arg('integer', min = 1, max_n = NA),
   n_depths     = INT2,
   max_depth    = INT1,
+  max_distance = arg('number', min = 0, note = 'In the units of the tree\'s branch lengths (or `taxa_dm`).'),
   coverage     = arg('number', min = 0, max = 1, exclusive_min = TRUE),
   q            = arg('number', min = 0),
   theta        = PROB,
@@ -458,6 +460,7 @@ PARAM_SPECS <- list(
   min_reliability = PROB,
   min_split    = INT1,
   min_prevalence = PROB,
+  min_bin_size = INT1,
   min_controls = INT1,
   min_replicates = INT1,
   min_sample_count = NUM0,
@@ -858,6 +861,12 @@ FN_PARAMS <- list(
   beta_partition     = list(index = arg('choice', choices = c('sorensen', 'jaccard', 'bray', 'ruzicka'))),
   beta_partition_multi = list(index = arg('choice', choices = c('sorensen', 'jaccard', 'bray', 'ruzicka'))),
   niche_breadth      = list(index = arg('choice', choices = c('levins_std', 'levins', 'shannon', 'hurlbert', 'feinsinger', 'occurrence'))),
+  icamp              = list(
+    index          = arg('choice', choices = c('confidence', 'ses_rc')),
+    n_draws        = INT2,
+    nti_threshold  = list(when = list(when_is('index', 'ses_rc'))),
+    rc_threshold   = list(when = list(when_is('index', 'ses_rc'))),
+    conf_threshold = list(when = list(when_is('index', 'confidence')))),
   niche_breadth_community = list(index = arg('choice', choices = c('levins_std', 'levins', 'shannon', 'hurlbert', 'feinsinger', 'occurrence'))),
   niche_breadth_test = list(index = arg('choice', choices = c('levins_std', 'levins', 'shannon', 'hurlbert', 'feinsinger', 'occurrence')),
                             null_model = arg('choice', choices = c('quasiswap_count', 'r2dtable'))),
@@ -920,6 +929,7 @@ FN_PARAMS <- list(
   plot_mieco_ancombc_pairwise = list(col = GRADIENT),
   plot_mieco_ancombc_dunnett = list(col = GRADIENT),
   plot_mieco_indicator_species = list(col = GRADIENT),
+  plot_mieco_icamp = list(group = arg('string', note = 'A value of the `group` column of the `bins` part: "all", or a group.'), n_bins = INT1, col = GRADIENT),
   plot_mieco_core_features = list(col = GRADIENT),
   plot_mieco_core_occupancy = list(
     neutral = arg('result', r_only = TRUE, made_by = 'neutral_model', null = 'No neutral model.',
@@ -1034,7 +1044,7 @@ at_most_one <- function (a, b) list(when = list(when_set(a)), forbids = b)
 # The functions that take a tree or the features' distances.
 TREE_OR_TAXA_DM <- c(
   'assembly_processes', 'beta_mntd', 'beta_mpd',
-  'beta_nti', 'dpcoa', 'mntd', 'mntd_ses', 'mpd', 'mpd_ses',
+  'beta_nti', 'dpcoa', 'icamp', 'mntd', 'mntd_ses', 'mpd', 'mpd_ses',
   'weighted_beta_mntd', 'weighted_beta_mpd', 'weighted_mntd', 'weighted_mpd' )
 
 # The differential abundance and alpha diversity models: `groups` alone is
@@ -1225,7 +1235,7 @@ for (fn in c('beta_partition', 'beta_partition_multi'))
 FN_COUNT_VALUES <- list(
   counts = c(
     'alpha_div_rarefied', 'assembly_processes', 'assoc_network_compare',
-    'beta_div_rarefied', 'conqur_tune', 'dmm', 'hill_extrapolation',
+    'beta_div_rarefied', 'conqur_tune', 'dmm', 'hill_extrapolation', 'icamp',
     'hill_standardize', 'neutral_model', 'niche_breadth_test',
     'qmp_rarefy', 'rarefaction_curve', 'rarefy', 'raup_crick_bray',
     'sourcetracker', 'stochasticity_ratio' ),
@@ -1286,6 +1296,7 @@ FN_RETURNS <- list(
   ancombc_trend = list(class = c('mieco', 'data.frame'), kind = 'ancombc_trend'),
   anosim = list(class = 'mieco', kind = c('anosim', 'test')),
   assembly_processes = list(class = c('mieco', 'data.frame'), kind = 'assembly'),
+  icamp = list(class = 'mieco', kind = 'icamp'),
   assoc_cohesion = list(class = c('mieco', 'data.frame'), kind = 'cohesion'),
   assoc_network = list(class = 'mieco', kind = 'network', plots_depend = TRUE),
   assoc_network_compare = list(class = 'mieco', kind = 'network_compare'),
@@ -1806,6 +1817,7 @@ PLOT_ARG_PLOTS <- list(
   alpha_gam     = list(p_max = 'box', letters = 'box'),
   stochasticity_ratio = list(p_max = 'box', col = 'bar'),
   indicator_species = list(col = 'heatmap'),
+  icamp         = list(group = 'heatmap', n_bins = 'heatmap', col = 'heatmap'),
   titan         = list(filter = 'curve', n_features = 'forest'),
   ord = list(
     numerator = 'rank', denominator = 'rank',
@@ -2072,7 +2084,8 @@ FN_NEEDS <- list(
   core_occupancy       = list(min_samples = 2L),
   mpd_ses              = list(tree = TRUE),
   mntd_ses             = list(tree = TRUE),
-  assembly_processes   = list(tree = TRUE) )
+  assembly_processes   = list(tree = TRUE),
+  icamp                = list(tree = TRUE) )
 
 # Categorical groups: a method of two groups reads numbers as levels, and
 # refuses as many.

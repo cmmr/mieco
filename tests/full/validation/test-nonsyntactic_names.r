@@ -174,6 +174,7 @@ CALLS <- list(
   quote(core_occupancy(counts, 'g3', meta, max_rank = 8)),
   quote(stochasticity_ratio(counts, 'grp', meta, n_draws = 9, n_bootstraps = 9)),
   quote(phylo_signal(counts, meta, ~ x + day + load, taxa_dm = dist(seq_len(12)), n_classes = 4, permutations = 9)),
+  quote(icamp(counts, taxa_dm = dist(seq_len(12)), groups = 'grp', data = meta, min_bin_size = 3, n_draws = 9)),
   quote(forward_select(counts, ~ grp + x + day, meta, norm = 'hellinger', strata = 'g3', permutations = 9, alpha = 1)),
   quote(dist_test(dm, 'permanova', 'grp', meta, given = 'x', permutations = 9)),
   quote(count_ord(counts, 'rda', 'grp', meta, given = 'day')),

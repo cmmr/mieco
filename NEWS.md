@@ -3011,6 +3011,24 @@
   any `cpus`; 'pe' is a new null model of the presence-absence models
   `nodf_test()` uses.
 
+* New `icamp()`: iCAMP, community assembly by phylogenetic bin (Ning et al.
+  2020). The taxa are binned by the tree (cut at `max_distance`, bins of at
+  least `min_bin_size` taxa, small ones merged with their nearest
+  relatives: the bins of iCAMP's `taxa.binphy.big()`), and within each bin
+  and pair of samples beta MPD is tested against taxa shuffled within the
+  bin and Bray-Curtis against null communities, by iCAMP's confidence index
+  (`index = 'confidence'`) or by beta NRI and RC bray (`'ses_rc'`); each
+  bin's process is weighted by its abundance in the pair, giving the
+  relative importance of homogeneous and heterogeneous selection,
+  homogenizing dispersal, dispersal limitation and drift in each pair, per
+  group, and per bin. Matches iCAMP 1.9.1's bins, observed values and
+  weights exactly and its null values within Monte Carlo error, in threaded
+  C (on a 10-sample, 40-taxon table, iCAMP's `icamp.big()` took 5 minutes
+  for 200 draws, `icamp()` under a second for 4,000). A list of kind `icamp` with parts
+  `pairs`, `groups`, `bins`, `contributions` and `taxa`; `plot()` draws the
+  processes' importance per group with `plot_bar()`, and the bins with
+  `plot_heatmap()`. The same for any `cpus`.
+
 * New `lefse()`: LEfSe, LDA effect size biomarker discovery (Segata et al.
   2011), ported from LEfSe 1.1.2: a Kruskal-Wallis test of each feature, the
   pairwise Wilcoxon tests between subgroups (`subgroups`, `min_subgroup`,

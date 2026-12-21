@@ -320,6 +320,9 @@
   expect_true(is_mieco(asm, 'assembly') && nrow(asm) == 6L && is.factor(asm$process))
   nst <- stochasticity_ratio(counts, rep(c('a', 'b'), each = 10), n_draws = 9L, n_bootstraps = 9L, cpus = cpus)
   expect_true(is_mieco(nst, 'stochasticity_ratio') && nrow(nst) == 2L && all(is.finite(nst$mst)))
+  icp <- icamp(mieco::ex_counts, mieco::ex_tree, min_bin_size = 2L, n_draws = 9L, cpus = cpus)
+  expect_true(is_mieco(icp, 'icamp') && nrow(icp$pairs) == 6L)
+  expect_true(all(abs(rowSums(icp$pairs[, 3:7]) - 1) < 1e-9))
 
   # Longitudinal: 5 subjects at 4 states.
   lm_meta <- data.frame(
@@ -927,6 +930,8 @@
   expect_true(drawn(bnt))    # beta_nti()
   expect_true(drawn(asm))    # assembly_processes()
   expect_true(drawn(asm, type = 'scatter'))
+  expect_true(drawn(icp))    # icamp()
+  expect_true(drawn(icp, type = 'heatmap'))
   expect_true(drawn(fdi))    # first_differences()
   expect_true(drawn(fdt))    # first_distances()
   expect_true(drawn(dys))    # dysbiosis_score()

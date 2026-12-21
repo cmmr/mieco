@@ -129,6 +129,8 @@ extern SEXP C_decay_refit(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_coord_dist(SEXP);
 extern SEXP C_ps_optima(SEXP, SEXP, SEXP);
 extern SEXP C_patristic(SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_icamp_bins(SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_icamp(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_geo_dist(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_moran_perm(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_moran_weights(SEXP, SEXP, SEXP, SEXP);
@@ -375,6 +377,8 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_coord_dist", (DL_FUNC) &C_coord_dist, 1},
   {"C_ps_optima",  (DL_FUNC) &C_ps_optima,  3},
   {"C_patristic",  (DL_FUNC) &C_patristic,  5},
+  {"C_icamp_bins", (DL_FUNC) &C_icamp_bins, 5},
+  {"C_icamp",      (DL_FUNC) &C_icamp,     15},
   {"C_geo_dist",   (DL_FUNC) &C_geo_dist,   5},
   {"C_moran_perm",    (DL_FUNC) &C_moran_perm,    4},
   {"C_moran_weights", (DL_FUNC) &C_moran_weights, 4},

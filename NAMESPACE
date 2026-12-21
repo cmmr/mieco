@@ -386,6 +386,9 @@ export(distance_decay)
 # Phylogenetic signal in niche preferences (phylo_signal.r)
 export(phylo_signal)
 
+# Community assembly by phylogenetic bin, iCAMP (icamp.r)
+export(icamp)
+
 # The vegdist() metrics mieco lacked (vegdist_metrics.r)
 export(alt_gower)
 export(binomial_deviance)

@@ -57,6 +57,7 @@
 #' | [core_occupancy()] | `features`, `curve` |
 #' | [phylo_signal()] | `classes`, `optima` |
 #' | [stochasticity_ratio()] | `groups`, `pairs`, `bootstrap` and `comparisons` (with `compare`) |
+#' | [icamp()] | `pairs`, `groups`, `bins`, `contributions`, `taxa` |
 #'
 #' A part that a result doesn't have (a random forest fitted without
 #' cross-validation has no `roc`) is an error that names those it has.
@@ -172,7 +173,8 @@ RESULT_PARTS <- list(
   distance_decay     = c('fits', 'comparisons', 'pairs'),
   core_occupancy     = c('features', 'curve'),
   phylo_signal       = c('classes', 'optima'),
-  stochasticity_ratio = c('groups', 'pairs', 'bootstrap', 'comparisons') )
+  stochasticity_ratio = c('groups', 'pairs', 'bootstrap', 'comparisons'),
+  icamp              = c('pairs', 'groups', 'bins', 'contributions', 'taxa') )
 
 kind_parts <- function (kind) {
   for (k in kind) if (!is.null(RESULT_PARTS[[k]])) return (RESULT_PARTS[[k]])
