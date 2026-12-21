@@ -1,0 +1,124 @@
+# (Validation tier. The build tier's tests/full/build/test-alpha_curves.r has the rest.)
+
+#test_that("alpha_curves", {
+
+  # Curves over time in alpha_lm(): natural spline terms, ns(day, 3), in
+  # linear models against lm(), anova(), drop1() and summary(), and in
+  # mixed models with a random intercept against lmerTest and emmeans
+  # (fixtures from data-raw/expected/alpha_curves.r).
+
+  maxrel <- function (a, b, floor = 1e-300) {
+    a <- as.double(a); b <- as.double(b)
+    if (length(a) != length(b) || !identical(is.na(a), is.na(b))) return (Inf)
+    ok <- is.finite(a) & is.finite(b)
+    if (!identical(a[!ok & !is.na(a)], b[!ok & !is.na(b)])) return (Inf)
+    max(c(0, abs(a[ok] - b[ok]) / pmax(abs(a[ok]), abs(b[ok]), floor)))
+  }
+  quiet <- function (expr) suppressWarnings(expr)
+
+  ref  <- readRDS(file.path('..', 'expected', 'alpha_curves.rds'))
+  x    <- ref$x
+  meta <- ref$meta
+  kn   <- ref$knots
+  bk   <- ref$bknots
+
+
+
+  #--------------------------------------------------------
+  # Linear models: each metric against lm() of the same
+  # formula. m3 has missing values: its spline keeps the
+  # knots of every sample's day (one design for all the
+  # metrics), so lm() is given those knots.
+  #--------------------------------------------------------
+  fint <- ~ group * splines::ns(day, 3)
+  fadd <- ~ group + splines::ns(day, 3)
+  ofit <- function (k, add) {
+    d <- cbind(meta, y = x[, k])
+    if (add) lm(y ~ group + splines::ns(day, knots = kn, Boundary.knots = bk), d)
+    else     lm(y ~ group * splines::ns(day, knots = kn, Boundary.knots = bk), d)
+  }
+
+  for (add in c(FALSE, TRUE)) {
+    fm <- if (add) fadd else fint
+    r1 <- quiet(alpha_lm(x, fm, meta, by = 'onedf', conf_level = 0.9, cpus = 1))
+    r2 <- quiet(alpha_lm(x, fm, meta, by = 'terms', cpus = 1))
+    r3 <- quiet(alpha_lm(x, fm, meta, by = 'margin', cpus = 1))
+    r4 <- quiet(alpha_lm(x, fm, meta, by = 'overall', cpus = 1))
+    for (k in colnames(x)) {
+      info <- paste(if (add) 'add' else 'int', k)
+      fit  <- ofit(k, add)
+      s    <- summary(fit)
+      a    <- r1[r1$metric == k, ]
+      expect_identical(length(a$estimate), length(coef(fit)), info = info)
+      expect_true(maxrel(a$estimate, coef(fit)) < 1e-10, info = info)
+      expect_true(maxrel(a$se, s$coefficients[, 2]) < 1e-10, info = info)
+      expect_true(maxrel(a$t, s$coefficients[, 3]) < 1e-10, info = info)
+      expect_true(maxrel(a$p_value, s$coefficients[, 4]) < 1e-9, info = info)
+      expect_true(maxrel(cbind(a$ci_lower, a$ci_upper), confint(fit, level = 0.9)) < 1e-10, info = info)
+      expect_true(all(a$dof == fit$df.residual), info = info)
+
+      av <- anova(fit)
+      b2 <- r2[r2$metric == k, ]
+      expect_identical(b2$df, as.integer(av$Df), info = info)
+      expect_true(maxrel(b2$sum_sq, av[['Sum Sq']]) < 1e-10, info = info)
+      expect_true(maxrel(b2$f[-nrow(b2)], av[['F value']][-nrow(av)]) < 1e-10, info = info)
+      expect_true(maxrel(b2$p_value[-nrow(b2)], av[['Pr(>F)']][-nrow(av)]) < 1e-9, info = info)
+
+      d1 <- drop1(fit, test = 'F')[-1, ]
+      b3 <- r3[r3$metric == k, ]
+      expect_identical(nrow(b3), nrow(d1), info = info)
+      expect_true(maxrel(b3$sum_sq, d1[['Sum of Sq']]) < 1e-10, info = info)
+      expect_true(maxrel(b3$f, d1[['F value']]) < 1e-10, info = info)
+      expect_true(maxrel(b3$p_value, d1[['Pr(>F)']]) < 1e-9, info = info)
+
+      fs <- s$fstatistic
+      b4 <- r4[r4$metric == k, ]
+      expect_true(maxrel(c(b4$f, b4$df, b4$den_df), fs) < 1e-10, info = info)
+      expect_true(maxrel(attr(r4, 'r_squared')[[k]], s$r.squared) < 1e-10, info = info)
+    }
+  }
+
+  # Where every metric has every value, the knots are what lm() would
+  # place itself.
+  y   <- x[, 'm1']
+  pdf(NULL)
+  dev.off()
+
+
+  #--------------------------------------------------------
+  # The whole-curve test, by = 'joint': the term of interest
+  # and every term containing it, in one F-test. Linear
+  # models: anova() of the models with and without them.
+  #--------------------------------------------------------
+
+
+  # Three groups, a covariate, and the term of interest not first; a term
+  # in no interaction is its 'margin' test.
+  md <- meta
+  md$g3  <- rep(c('x', 'y', 'z'), length.out = nrow(md))
+  md$age <- seq_len(nrow(md)) %% 7 + 30
+  rm <- alpha_lm(y, ~ age + g3 * splines::ns(day, 3), md, by = 'margin', cpus = 1)
+
+  # Mixed models: lmerTest's contest(joint = TRUE) (fixtures).
+  fmm <- ~ group * splines::ns(day, 3) + (1 | subject)
+  pdf(NULL)
+  dev.off()
+
+  # Errors.
+  expect_error(alpha_lm(y, fint, meta, by = 'jointly'), "'terms', 'margin', 'joint', 'overall', 'onedf', or 'random'")
+  expect_error(alpha_lm(y, fmm, meta, by = 'terms'), "use 'margin', 'joint', 'onedf', or 'random'")
+
+
+
+  #--------------------------------------------------------
+  # Results are the same for any number of threads.
+  #--------------------------------------------------------
+  for (fm in list(fint, ~ group * splines::ns(day, 3) + (1 | subject))) {
+    for (by in c('onedf', 'joint')) {
+      r <- lapply(c(1L, 2L, 4L), function (cpus) quiet(alpha_lm(x, fm, meta, by = by, cpus = cpus)))
+      expect_identical(r[[1]], r[[2]])
+      expect_identical(r[[1]], r[[3]])
+    }
+  }
+
+#})
