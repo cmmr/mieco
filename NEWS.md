@@ -2730,7 +2730,11 @@
   (`quantile`) as the cut-off above which a sample is dysbiotic. The
   scores are sample values (kinds `dysbiosis_score` and `alpha`), so
   `alpha_test()` and `alpha_lm()` (with `(1 | subject)` over time) test them
-  as they do alpha diversity; attributes `cutoff` and `dysbiotic`;
+  as they do alpha diversity, under its own name: their titles read
+  "Kruskal-Wallis Test of Dysbiosis Score", and `methods_text()` says
+  "Dysbiosis Score was tested by ..." (likewise for `core_abundance()`'s
+  values, "Core Abundance"; the wording for diversity metrics is
+  unchanged); attributes `cutoff` and `dysbiotic`;
   `plot()` draws a box per group with the cut-off. Read from the packed
   triangle of any `dist`, without the full matrix. Gevers et al.'s (2014)
   microbial dysbiosis index is `log_ratio()`, as its help page shows.

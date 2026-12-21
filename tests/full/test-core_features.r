@@ -610,3 +610,12 @@ expect_error(plot(r, n_features = 0), '`n_features` must be at least 1')
 expect_error(plot(rg_empty, 'detection', group = 'b'), "no features to plot in group 'b'")
 expect_error(plot(core_features(x, 'site', meta, detection = 0.999)), 'no core features')
 grDevices::dev.off()
+
+
+# Tests of core abundance name it, in titles and the methods paragraph.
+ca  <- core_abundance(mieco::ex_counts)
+grp <- rep(c('a', 'b'), length.out = length(ca))
+ka  <- alpha_kruskal(ca, grp)
+expect_identical(get_mieco(ka, 'title'), 'Kruskal-Wallis Test of Core Abundance')
+expect_true(grepl('Core Abundance was tested by Kruskal-Wallis Test', methods_text(ka)[['text']], fixed = TRUE))
+expect_identical(get_mieco(alpha_test(ca, 'wilcoxon', grp), 'title'), 'Wilcoxon Rank-Sum Test of Core Abundance')

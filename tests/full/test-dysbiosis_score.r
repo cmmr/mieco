@@ -205,6 +205,24 @@ meta <- data.frame(
   expect_false(inherits(ds * 2, 'mieco'))
   at <- alpha_test(ds, 'kruskal', 'dx', meta)
   expect_identical(at$metric, 'dysbiosis_score')
+  # ... by what they are, in the title and the methods paragraph, not as
+  # an alpha diversity.
+  expect_identical(get_mieco(at, 'title'), 'Kruskal-Wallis Test of Dysbiosis Score')
+  at_txt <- methods_text(at)[['text']]
+  expect_true(grepl('Dysbiosis Score was tested by Kruskal-Wallis Test', at_txt, fixed = TRUE))
+  expect_false(grepl('Alpha diversity', at_txt, fixed = TRUE))
+  al <- alpha_lm(ds, 'dx', meta)
+  expect_identical(get_mieco(al, 'title'), 'Linear Model of Dysbiosis Score')
+  expect_true(grepl('Dysbiosis Score was tested by Linear Model', methods_text(al)[['text']], fixed = TRUE))
+  expect_identical(alpha_metric_name(c('dysbiosis_score', 'shannon', 'v')), c('Dysbiosis Score', 'Shannon Diversity Index', 'v'))
+  # A diversity's wording is unchanged.
+  sh <- shannon(D + 1)
+  sh_txt <- methods_text(alpha_test(sh, 'kruskal', 'dx', meta))[['text']]
+  expect_true(grepl('Alpha diversity was tested by Kruskal-Wallis Test', sh_txt, fixed = TRUE))
+  expect_identical(get_mieco(alpha_kruskal(sh, 'dx', meta), 'title'), 'Kruskal-Wallis Test of Shannon Diversity Index')
+  expect_identical(methods_lead('alpha_test', 'alpha_div_rarefied'), 'Alpha diversity was tested by')
+  expect_identical(methods_lead('alpha_test', NA_character_), 'Alpha diversity was tested by')
+  expect_identical(methods_lead('da_test', 'dysbiosis_score'), METHODS_WRAPPER_LEADS[['da_test']])
 
   # The methods paragraph.
   txt <- methods_text(ds)
