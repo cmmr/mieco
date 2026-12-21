@@ -281,7 +281,7 @@
 
   # The abundance-occupancy core.
   cocc <- suppressWarnings(core_occupancy(counts, 'grp', meta, cpus = cpus))
-  expect_true(is_mieco(cocc, 'core_occupancy') && nrow(cocc) == 24L && is.logical(cocc$core) && any(cocc$core))
+  expect_true(is_mieco(cocc, 'core_occupancy') && nrow(cocc) == ncol(counts) && is.logical(cocc$core) && any(cocc$core))
   expect_true(is.data.frame(attr(cocc, 'curve')) && all(is.finite(attr(cocc, 'curve')$mean_bc)))
 
   # Shared features of groups.
