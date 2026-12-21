@@ -49,6 +49,7 @@ MIECO_PLOTS <- list(
   limma_voom          = c('volcano', 'ma', 'forest', 'rank', 'voom'),
   metagenomeseq       = c('volcano', 'ma', 'forest', 'rank'),
   metagenomeseq_zig   = c('volcano', 'ma', 'forest', 'rank'),
+  corncob             = c('volcano', 'ma', 'forest', 'rank'),
   maaslin2            = c('volcano', 'ma', 'forest', 'rank'),
   maaslin3            = c('volcano', 'ma', 'forest', 'rank'),
   lefse               = c('bar', 'tree'),

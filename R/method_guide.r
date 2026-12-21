@@ -209,6 +209,7 @@ METHOD_GUIDE <- list(
   guide_row('da_test', 'maaslin2', 'recommended', "Find features associated with several metadata variables at once."),
   guide_row('da_test', 'ancom', 'standard', "Find features whose log ratios to most others differ between groups, without effect sizes."),
   guide_row('da_test', 'ancombc', 'standard', "Find differentially abundant features with bias correction (the original ANCOM-BC)."),
+  guide_row('da_test', 'corncob', 'standard', "Test each feature's counts for differences in abundance and in variability, with beta-binomial models."),
   guide_row('da_test', 'da_ttest', 'standard', "Compare each feature's mean transformed value between two groups."),
   guide_row('da_test', 'deseq2', 'standard', "Test raw counts with negative binomial models, as in RNA-seq."),
   guide_row('da_test', 'dirmult_lm', 'standard', "Model features with Dirichlet-multinomial uncertainty and a scale model (ALDEx3)."),

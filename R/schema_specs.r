@@ -726,6 +726,11 @@ FN_PARAMS <- list(
   limma              = list(groups = SAMPLES('any'), formula = model_arg(MODEL_PLAIN)),
   limma_voom         = list(groups = SAMPLES('any'), formula = model_arg(MODEL_PLAIN)),
   metagenomeseq_zig  = list(groups = SAMPLES('any'), formula = model_arg(MODEL_PLAIN)),
+  corncob            = list(groups = SAMPLES('any'), formula = model_arg(MODEL_PLAIN),
+                            phi_formula = model_arg(MODEL_PLAIN, null = 'The abundance model, `formula`.'),
+                            n_draws = arg('integer', min = 0, max = 1e7),
+                            seed = arg('integer', min = -2147483647, max = 2147483647,
+                                       when = list(when_min('n_draws', 0, exclusive = TRUE)))),
   log_ratio_features = x_result,
 
   # Distances, ordinations and their tests.
@@ -1022,7 +1027,7 @@ TREE_OR_TAXA_DM <- c(
 DA_MODELS <- c(
   'alpha_gam', 'alpha_lm', 'ancombc', 'ancombc2', 'da_lm', 'deseq2', 'deseq2_lrt',
   'dirmult_lm', 'edger', 'edger_lrt', 'fastancom', 'limma', 'limma_voom',
-  'linda', 'maaslin2', 'maaslin3', 'metagenomeseq_zig' )
+  'linda', 'maaslin2', 'maaslin3', 'metagenomeseq_zig', 'corncob' )
 MODEL_RULES <- list(
   list(any_of = c('groups', 'formula')),
   at_most_one('formula', 'groups'),
@@ -1434,6 +1439,7 @@ FN_RETURNS <- list(
   menhinick = list(class = 'mieco', kind = 'alpha'),
   metagenomeseq = list(class = c('mieco', 'data.frame'), kind = c('metagenomeseq', 'da', 'features')),
   metagenomeseq_zig = list(class = c('mieco', 'data.frame'), kind = c('metagenomeseq_zig', 'da', 'features')),
+  corncob = list(class = c('mieco', 'data.frame'), kind = c('corncob', 'da', 'features')),
   mieco_check = list(class = 'list'),
   mieco_data = list(class = 'list'),
   mieco_resolve = list(class = 'list'),
@@ -1821,7 +1827,8 @@ DA_KIND_ARGS <- list(
   maaslin2          = c('covariate', 'labels', 'n_features', 'conf_level'),
   maaslin3          = c('covariate', 'model', 'labels', 'n_features', 'conf_level'),
   metagenomeseq     = c('labels', 'n_features', 'conf_level'),
-  metagenomeseq_zig = c('covariate', 'labels', 'n_features', 'conf_level') )
+  metagenomeseq_zig = c('covariate', 'labels', 'n_features', 'conf_level'),
+  corncob           = c('covariate', 'model', 'labels', 'n_features', 'conf_level') )
 for (k in names(DA_KIND_ARGS))
   PLOT_ARG_PLOTS[[k]] <- DA_PLOT_ARGS[c('numerator', 'denominator', DA_KIND_ARGS[[k]])]
 PLOT_ARG_PLOTS$fastancom$n_features <- c('forest', 'dotchart')
