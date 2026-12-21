@@ -374,6 +374,9 @@ export(dbmem)
 # Multiple regression on distance matrices (mantel_regression.r)
 export(mantel_regression)
 
+# Distance decay of similarity (distance_decay.r)
+export(distance_decay)
+
 # The vegdist() metrics mieco lacked (vegdist_metrics.r)
 export(alt_gower)
 export(binomial_deviance)

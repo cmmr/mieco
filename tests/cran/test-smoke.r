@@ -746,6 +746,11 @@
   expect_true(any(is.finite(mc$r)) && all(abs(mc$r) <= 1, na.rm = TRUE))
   expect_true(all(mc$p_adjusted >= 0 & mc$p_adjusted <= 1, na.rm = TRUE))
 
+  dd <- distance_decay(dm, cbind(meta$x, rep(1:4, 5)), 'grp', meta, permutations = 9, n_draws = 9, cpus = cpus)
+  expect_true(is_mieco(dd, 'distance_decay') && is.data.frame(dd))
+  expect_identical(nrow(dd), 2L)
+  expect_true(all(is.finite(dd$slope)) && all(dd$p_value > 0 & dd$p_value <= 1))
+
   mr <- mantel_regression(dm ~ x + grp, data = meta, z = rep(1:4, 5), permutations = 9, cpus = cpus)
   expect_true(is_mieco(mr, 'mantel_regression'))
   expect_identical(dim(mr$coefficients), c(4L, 5L))

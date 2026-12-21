@@ -258,6 +258,7 @@ reference:
   - mantel_partial
   - mantel_correlogram
   - mantel_regression
+  - distance_decay
   - mirkat
   - mrpp
   - anosim
@@ -475,6 +476,7 @@ reference:
   - rarefaction_curve_plots
   - mantel_correlogram_plots
   - mantel_regression_plots
+  - distance_decay_plots
   - log_ratio_plots
   - variation_array_plots
   - zero_pattern_plots

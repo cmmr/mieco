@@ -227,6 +227,7 @@ RESULT_TITLES <- list(
   vif = 'Variance Inflation Factors', ord_surface = 'Smooth Surface',
   pairwise_letters = 'Compact Letter Display',
   mantel_correlogram = 'Mantel Correlogram', mantel_regression = 'Multiple Regression on Distance Matrices',
+  distance_decay = 'Distance Decay',
   moran_i = "Moran's I", dbmem = 'Moran\'s Eigenvector Maps (dbMEM)',
   principal_response_curves = 'Principal Response Curves', simper = 'SIMPER',
   titan = 'Threshold Indicator Taxa Analysis (TITAN)',

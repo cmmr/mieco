@@ -747,6 +747,19 @@ FN_PARAMS <- list(
                             p_adjust = arg('choice', choices = c(stats::p.adjust.methods, 'sidak'))),
   mantel_regression  = list(formula = model_arg(MODEL_PLAIN), method = arg('choice', choices = c('pearson', 'spearman'))),
   moran_i            = list(x = SAMPLES('numeric')),
+  distance_decay     = list(
+    space      = arg('columns', class = 'numeric', max_n = NA, forms = c('columns', 'dist', 'table', 'values'),
+                     note = 'Two or more columns: coordinates, whose Euclidean distances are used; one column (or one value per sample): absolute differences, such as of time or depth.'),
+    groups     = SAMPLES('categorical', null = 'One fit of every pair of samples.'),
+    model      = arg('choice', choices = c('linear', 'exponential', 'power')),
+    fit        = arg('choice', choices = c('ols', 'glm'), when = list(when_not('model', 'linear'))),
+    log_space  = arg('logical', when = list(when_is('model', 'linear'))),
+    similarity = arg('logical', when = list(when_is('model', 'linear'))),
+    permutations = arg('integer', min = 0, forms = c('integer', 'matrix'),
+                       note = 'A matrix of permutations only without `groups`.'),
+    compare    = arg('logical', when = list(when_set('groups'))),
+    n_draws    = arg('integer', min = 2, max = 1e7, when = list(when_set('groups'), when_is('compare', TRUE))),
+    p_adjust   = arg('choice', choices = stats::p.adjust.methods, when = list(when_set('groups'), when_is('compare', TRUE)))),
   ord_surface        = list(
     y         = arg('columns', class = 'numeric', max_n = NA, forms = c('columns', 'values')),
     axes      = arg('integer', min = 1, max_n = 2, forms = c('integer', 'string'), note = 'Exactly two axes.'),
@@ -900,6 +913,7 @@ FN_PARAMS <- list(
   plot_mieco_alpha_gam  = list(metric = arg('string', forms = c('string', 'integer')), letters = LGL),
   plot_mieco_mantel_correlogram = list(alpha = PROB),
   plot_mieco_mantel_regression  = list(alpha = PROB),
+  plot_mieco_distance_decay     = list(points = LGL),
   titan = list(
     gradient     = SAMPLES('numeric'),
     permutations = arg('integer', min = 2, forms = c('integer', 'matrix')),
@@ -1035,6 +1049,9 @@ FN_RULES <- c(
       at_most_one('coverage', 'depth') ),
     isomap             = list(at_most_one('radius', 'n_neighbors')),
     mantel_correlogram = list(at_most_one('breaks', 'n_classes')),
+    distance_decay     = list(
+      list(when = list(when_is('model', 'linear')), forbids = list(when_is('fit', 'glm'))),
+      list(when = list(when_not('model', 'linear')), forbids = list(when_is('log_space', TRUE), when_is('similarity', FALSE))) ),
     permanova          = list(list(one_of = c('groups', 'formula'))),
     plot_abundance     = list(
       list(when = list(when_is('group_means', TRUE)), requires = 'groups', forbids = 'dm'),
@@ -1362,6 +1379,7 @@ FN_RETURNS <- list(
   manhattan = list(class = c('mieco', 'dist'), kind = 'dist'),
   mantel = list(class = 'mieco', kind = c('mantel', 'test')),
   mantel_correlogram = list(class = c('mieco', 'data.frame'), kind = 'mantel_correlogram'),
+  distance_decay = list(class = c('mieco', 'data.frame'), kind = 'distance_decay'),
   mantel_partial = list(class = 'mieco', kind = c('mantel', 'test')),
   mantel_regression = list(class = 'mieco', kind = 'mantel_regression'),
   margalef = list(class = 'mieco', kind = 'alpha'),

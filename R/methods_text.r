@@ -210,6 +210,11 @@ METHODS_FNS <- list(
   vif           = mf('Collinearity among the explanatory variables was assessed by variance inflation factors', c('gross2003', 'borcard2018')),
   mantel_correlogram = mf('Community similarity against distance was described by a Mantel correlogram', c('oden1986', 'legendre2012_s13_1'), c('method', 'p_adjust')),
   mantel_regression = mf('Dissimilarities were regressed on several distance matrices by multiple regression on distance matrices (MRM)', c('legendre1994', 'lichstein2007'), 'method'),
+  distance_decay = mf(function (a) paste0(
+                         'The distance decay of community similarity was fitted, with permutation tests of its slope',
+                         if (!is.null(a$groups) && !isFALSE(a$compare)) ' and comparisons of the groups\' slopes by a site-block bootstrap (Z_dep)'),
+                       keys = function (a) c('nekola1999', if (!is.null(a$groups) && !isFALSE(a$compare)) c('martindevasa2022', 'martinezsantalla2022')),
+                       show = c('model', 'permutations')),
   moran_i       = mf('Spatial autocorrelation was tested by Moran\'s I', c('moran1950', 'cliff1981'), c('style', 'alternative')),
   dbmem         = mf('Spatial predictors were made by distance-based Moran\'s eigenvector maps (dbMEM)', c('borcard2002', 'dray2006')),
   geo_dist      = mf(function (a) if (geo_is_geodesic(a$method))

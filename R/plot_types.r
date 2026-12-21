@@ -87,6 +87,7 @@ MIECO_PLOTS <- list(
   varpart             = 'venn',
   mantel_correlogram  = 'correlogram',
   mantel_regression   = 'dotchart',
+  distance_decay      = 'scatter',
   titan               = c('forest', 'curve'),
   dbmem               = c('bar', 'map'),
   prc                 = 'prc',

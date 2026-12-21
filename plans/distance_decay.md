@@ -17,6 +17,65 @@ still says to ask, this section wins.
 - `fit = c('ols', 'glm')`, OLS the default; GLM (Gaussian, log link, by IRLS) as betapart (supervisor's choice, the plan's recommendation).
 
 
+## Decisions made while implementing (2026-12-21)
+
+- **Signature:** `distance_decay(dm, space, groups = NULL, data = NULL,
+  model = 'linear', fit = 'ols', log_space = FALSE, similarity = TRUE,
+  permutations = 999L, strata = NULL, compare = TRUE, n_draws = 1000L,
+  p_adjust = 'holm', seed = 0L, cpus = n_cpus())`. `space` is read by
+  `mantel_inputs()` (as `mantel_correlogram()`'s `y`): a `dist` or square
+  distance matrix, coordinates (a table, or two or more column names of
+  `data`), or one value per sample (a vector, or one column name: absolute
+  differences, for temporal decay).
+- **betapart's fits are the GLM's.** `decay.model()` 1.6.1 fits by nonlinear
+  least squares (`minpack.lm::nlsLM`), which is the same estimator as a
+  Gaussian GLM with a log link; its `first.parameter` is `exp(intercept)`.
+  `fit = 'glm'` matches `stats::glm()` (tight epsilon) to about 1e-11 and
+  betapart to its tolerance (about 3e-6). The GLM is fitted in C by
+  Gauss-Newton (IRLS) steps with step halving, from the null fit
+  (`exp(a) = mean(S)`, `b = 0`), so the same code fits the observed pairs,
+  each permutation and each bootstrap draw.
+- **Combinations that are errors:** `fit = 'glm'` with the linear model
+  (it is least squares already); `log_space = TRUE` with the exponential or
+  power model (the power model is the exponential on log distance);
+  `similarity = FALSE` with the exponential or power model (betapart's
+  "dissimilarities" fits `1 - d` too); `similarity = TRUE` with any `d > 1`.
+  Zero similarities under the least-squares exponential or power model are
+  an error that points to `fit = 'glm'` (which keeps them); no separate
+  argument to drop pairs. Distance 0 is fine for the linear and exponential
+  models, an error with `log_space` or the power model.
+- **The test:** two-sided on the slope. For least squares it is
+  `mantel_cor()`'s Pearson correlation of the fit's y and x (verified equal,
+  permutation by permutation, to refitting the slope: tests compare the
+  p-values from `C_decay_refit()`); for the GLM each permutation is refitted
+  (ties within `sqrt(eps) * |b|`). Groups permute their own samples (strata
+  subset); a `permutations` matrix is accepted only without `groups`. The
+  same `seed` serves every group.
+- **The comparison is betapart's `zdep()`, pinned from its outputs:**
+  `Z = (b1 - b2) / sd(b1* - b2*)` over draws paired by index, `p = 2
+  pnorm(-|Z|)`, then `p_adjust` over the pairs of groups. Its site-block
+  resample (Martínez-Santalla et al. 2022), read from the objects
+  `boot.coefs.decay()` hands to `nlsLM()` (their data, not betapart's
+  code): n samples drawn with replacement, each bringing its n - 1 pairs
+  with the group's other (original) samples, then n(n - 1)/2 of those
+  n(n - 1) pairs drawn without replacement. mieco draws each block's share
+  hypergeometrically and its pairs by a partial shuffle, each draw from PCG
+  stream (pair_seed(seed, group), draw). mieco's bootstrap SEs and Z agree
+  with betapart's to within their Monte Carlo error (1-2% at 2,000 draws).
+  Only slopes are compared (`zdep()` also compares intercepts); `slope_se`
+  (the SD of a group's draws) is reported per fit.
+- **Result:** kind `distance_decay` (not `test`), a data frame of `group`
+  (`NA` without groups), `n_samples`, `n_pairs`, `intercept`, `slope`,
+  `p_value`, `r_squared` (pseudo-R^2 `1 - RSS/TSS` for the GLM, betapart's),
+  `slope_se`, `halving_distance` (exponential, negative slopes). Parts
+  `fits`, `comparisons`, `pairs` (`item1`, `item2`, `group`, `distance`,
+  `similarity` or `dissimilarity`). The pairs are stored compactly (sample
+  indices) in attribute `pairs`, for the plot.
+- **Plot:** `'scatter'` (the generic type): points alpha-blended, a grey
+  density of 100 x 100 cells beyond 50,000 pairs, fitted lines or curves per
+  group over the group's range, slopes and p-values in the subtitle, the
+  model and permutations in the caption; `log = 'x'` with `log_space`.
+
 ## What it is
 
 The **distance-decay relationship** (Nekola & White 1999): community

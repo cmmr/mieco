@@ -238,6 +238,7 @@ SCHEMA_PROBES <- list(
   manhattan = quote(manhattan(counts, cpus = cpus)),
   mantel = quote(mantel(dm, 'x', meta, permutations = 9, cpus = cpus)),
   mantel_correlogram = quote(mantel_correlogram(dm, cbind(meta$x, rep(1:4, 5)), permutations = 9, cpus = cpus)),
+  distance_decay = quote(distance_decay(dm, cbind(meta$x, rep(1:4, 5)), 'grp', meta, permutations = 9, n_draws = 9, cpus = cpus)),
   mantel_partial = quote(mantel_partial(dm, 'x', rep(1:4, 5), meta, permutations = 9, cpus = cpus)),
   mantel_regression = quote(mantel_regression(dm ~ x + grp, data = meta, permutations = 9, cpus = cpus)),
   margalef = quote(margalef(counts, cpus = cpus)),

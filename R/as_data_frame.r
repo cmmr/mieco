@@ -52,6 +52,7 @@
 #' | [sourcetracker()] | `proportions`, `sd` |
 #' | [variation_array()] | `pairs`, `features` |
 #' | [zero_pattern()] | `samples`, `patterns`, `features` |
+#' | [distance_decay()] | `fits`, `comparisons` (with groups), `pairs` |
 #'
 #' A part that a result doesn't have (a random forest fitted without
 #' cross-validation has no `roc`) is an error that names those it has.
@@ -162,7 +163,8 @@ RESULT_PARTS <- list(
   diablo_tune        = c('error', 'performance', 'n_features', 'error_class'),
   source             = c('proportions', 'sd'),
   variation_array    = c('pairs', 'features'),
-  zero_pattern       = c('samples', 'patterns', 'features') )
+  zero_pattern       = c('samples', 'patterns', 'features'),
+  distance_decay     = c('fits', 'comparisons', 'pairs') )
 
 kind_parts <- function (kind) {
   for (k in kind) if (!is.null(RESULT_PARTS[[k]])) return (RESULT_PARTS[[k]])

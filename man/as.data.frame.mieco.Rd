@@ -76,6 +76,7 @@ would be: \code{data.frame(shannon = shannon(counts))}.
    \code{\link[=sourcetracker]{sourcetracker()}} \tab \code{proportions}, \code{sd} \cr
    \code{\link[=variation_array]{variation_array()}} \tab \code{pairs}, \code{features} \cr
    \code{\link[=zero_pattern]{zero_pattern()}} \tab \code{samples}, \code{patterns}, \code{features} \cr
+   \code{\link[=distance_decay]{distance_decay()}} \tab \code{fits}, \code{comparisons} (with groups), \code{pairs} \cr
 }
 
 
