@@ -10,20 +10,23 @@ batch_correct(counts, method, batch = NULL, formula = NULL, data = NULL, ...)
 \item{counts}{The table to correct (samples \eqn{\times} features), or
 any of the objects listed under \strong{Input Types}: counts for
 \code{mmuphin}, \code{combat_seq} and \code{conqur}; continuous values (or counts
-with \code{norm}) for \code{combat}.}
+with \code{norm}) for \code{combat}; any non-negative abundances for
+\code{percentile_norm}.}
 
 \item{method}{The name of a batch correction method: \code{"mmuphin"},
-\code{"combat"}, \code{"combat_seq"} or \code{"conqur"}. Flexible matching is
+\code{"combat"}, \code{"combat_seq"}, \code{"conqur"} or \code{"percentile_norm"}. Flexible matching is
 supported (see below). Programmatic access via
 \code{list_batch_corrections()}. Required: there is no default.}
 
 \item{batch}{The batch of each sample: one value per sample (matched to
 the samples by name when both are named), or the name of a column
-of \code{data}.}
+of \code{data}. \code{NULL} is an error, except for \code{percentile_norm}, whose
+samples are then one batch.}
 
 \item{formula}{A one-sided formula over the columns of \code{data} naming the
 covariates whose effects are \strong{kept}, such as \code{~ disease + age}.
-Default \code{NULL}: none.}
+Default \code{NULL}: none. \code{percentile_norm} keeps none, and refuses
+one.}
 
 \item{data}{A data.frame of sample metadata, with the columns that
 \code{batch} and \code{formula} name. Rows are matched to the samples by
@@ -32,8 +35,9 @@ A missing value (\code{NA}) in a variable the call uses is an error, not
 left out: see \link{mieco_missing}.}
 
 \item{...}{Further arguments for the method's function, such as
-\code{margin}, \code{cpus}, \code{\link[=combat]{combat()}}'s \code{norm}, or \code{\link[=conqur]{conqur()}}'s
-\code{ref_batch}. Each method keeps its own defaults.}
+\code{margin}, \code{cpus}, \code{\link[=combat]{combat()}}'s \code{norm}, \code{\link[=conqur]{conqur()}}'s
+\code{ref_batch}, or \code{\link[=percentile_norm]{percentile_norm()}}'s \code{groups} and \code{control}
+(required). Each method keeps its own defaults.}
 }
 \value{
 The method's result: the corrected table, a mieco result of
@@ -54,6 +58,7 @@ zero replacements.
    \code{combat} \tab ComBat, for continuous values (\code{\link[=combat]{combat()}}) \cr
    \code{combat_seq} \tab ComBat-seq, negative binomial (\code{\link[=combat_seq]{combat_seq()}}) \cr
    \code{conqur} \tab ConQuR, conditional quantile regression (\code{\link[=conqur]{conqur()}}) \cr
+   \code{percentile_norm} \tab Percentiles of each batch's controls, for case-control studies (\code{\link[=percentile_norm]{percentile_norm()}}) \cr
 }
 
 
@@ -63,14 +68,18 @@ values); \code{combat_seq} for RNA-seq counts. Covariates that differ between
 batches must be named in \code{formula}, or their effects are removed with the
 batches'. Corrected tables are for exploration and pooled analyses
 (ordination, PERMANOVA, prediction); differential abundance across
-batches is better tested with batch as a covariate.
+batches is better tested with batch as a covariate. \code{percentile_norm}
+fits no model: it turns each case-control study's values into
+percentiles of its own controls, for a pooled rank test of cases
+against controls.
 
 \strong{Flexible name matching}
 
 Case insensitive and partial matching, ignoring anything but letters.
 E.g. \code{method = 'ComBat-seq'} or \code{'combatseq'} selects \code{combat_seq}.
 MMUPHin's function name \code{'adjust_batch'} and \code{'zicombat'} select
-\code{mmuphin}; \code{'conditional quantile regression'} selects \code{conqur}.
+\code{mmuphin}; \code{'conditional quantile regression'} selects \code{conqur};
+\code{'percnorm'} selects \code{percentile_norm}.
 
 Finished code should always use the full primary option name to avoid
 ambiguity with future additions to the list of methods.
@@ -137,5 +146,5 @@ For large datasets, standard matrix operations may be slow. See
 }
 \seealso{
 \code{\link[=mmuphin]{mmuphin()}}, \code{\link[=combat]{combat()}}, \code{\link[=combat_seq]{combat_seq()}},
-\code{\link[=conqur]{conqur()}}, \code{\link[=list_batch_corrections]{list_batch_corrections()}}; \link{batch_plots}.
+\code{\link[=conqur]{conqur()}}, \code{\link[=percentile_norm]{percentile_norm()}}, \code{\link[=list_batch_corrections]{list_batch_corrections()}}; \link{batch_plots}.
 }

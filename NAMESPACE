@@ -347,13 +347,14 @@ export(subject_summary)
 export(dysbiosis_score)
 
 # Batch correction (batch_correct.r, batch_mmuphin.r, batch_combat.r,
-# batch_combat_seq.r, batch_conqur.r)
+# batch_combat_seq.r, batch_conqur.r, percentile_norm.r)
 export(combat)
 export(batch_correct)
 export(combat_seq)
 export(conqur)
 export(conqur_tune)
 export(mmuphin)
+export(percentile_norm)
 export(list_batch_corrections)
 export(match_batch_correction)
 

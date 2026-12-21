@@ -58,6 +58,7 @@ extern SEXP C_batch_conqur(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP,
 extern SEXP C_cqr_composite(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_batch_combat_seq(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_batch_mmuphin(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_percentile_norm(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_da_tests(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_da_gfc(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_paired_tests(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
@@ -297,6 +298,7 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_batch_conqur", (DL_FUNC) &C_batch_conqur, 16},
   {"C_cqr_composite", (DL_FUNC) &C_cqr_composite, 4},
   {"C_batch_mmuphin", (DL_FUNC) &C_batch_mmuphin, 11},
+  {"C_percentile_norm", (DL_FUNC) &C_percentile_norm, 9},
   {"C_da_tests",      (DL_FUNC) &C_da_tests,      7},
   {"C_da_gfc",        (DL_FUNC) &C_da_gfc,        4},
   {"C_paired_tests",  (DL_FUNC) &C_paired_tests,  6},

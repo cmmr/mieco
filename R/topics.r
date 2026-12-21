@@ -32,7 +32,7 @@ TOPIC_SECTIONS <- data.frame(
     'Coordinates for analyses of the transformed features themselves. For distances, use aitchison().',
     'With each sample\'s total microbial load measured (cell counts, qPCR, a spike-in), estimate absolute abundances instead of ratios.',
     'Find the features that come from contaminating DNA, by their frequency against each sample\'s DNA concentration and their prevalence in negative controls (decontam).',
-    'Remove batch effects (study, sequencing run, extraction kit) from a table while keeping the effects of named covariates (MMUPHin, ComBat, ComBat-seq, ConQuR).',
+    'Remove batch effects (study, sequencing run, extraction kit) from a table while keeping the effects of named covariates (MMUPHin, ComBat, ComBat-seq, ConQuR), or pool case-control studies as percentiles of the controls of each study.',
     'Read a phylogenetic tree, root it, and prune it to the features of a count table.',
     'Calculate within-sample diversity using various indices.',
     'Estimators focused on the number of species (richness).',
@@ -122,6 +122,7 @@ TOPICS <- utils::read.csv(
     combat_seq,                       combat_seq,                       data_preparation/batch_correction,                      \"Batch correction\",            3, 
     conqur,                           conqur,                           data_preparation/batch_correction,                      \"Batch correction\",            4, 
     conqur_tune,                      conqur_tune,                      data_preparation/batch_correction,                      \"Batch correction\",            5, 
+    percentile_norm,                  percentile_norm,                  data_preparation/batch_correction,                      \"Batch correction\",            6, \"percentiles of the controls\"
     batch_plots,                      batch_plots,                      data_preparation/batch_correction,                      ,                                0, 
     list_batch_corrections,           list_batch_corrections,           data_preparation/batch_correction,                      \"Programmatic access\",         0, 
     match_batch_correction,           list_batch_corrections,           data_preparation/batch_correction,                      \"Programmatic access\",         0, 

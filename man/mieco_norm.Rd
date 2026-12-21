@@ -19,7 +19,7 @@ Hellinger transformation of a Hellinger-transformed table.
    \code{"zeros"} \tab \code{\link[=replace_zeros]{replace_zeros()}}, \code{\link[=replace_zeros_mult]{replace_zeros_mult()}}, \code{\link[=replace_zeros_gbm]{replace_zeros_gbm()}}, \code{\link[=replace_zeros_sq]{replace_zeros_sq()}}, \code{\link[=replace_zeros_bl]{replace_zeros_bl()}}, \code{\link[=replace_zeros_czm]{replace_zeros_czm()}} \cr
    \code{"qmp"} \tab \code{\link[=qmp_scale]{qmp_scale()}}, \code{\link[=qmp_rarefy]{qmp_rarefy()}} \cr
    \code{"alr"}, \code{"ilr"}, \code{"philr"} \tab \code{\link[=alr]{alr()}}, \code{\link[=ilr]{ilr()}}, \code{\link[=philr]{philr()}}; \code{\link[=philr_distance]{philr_distance()}} records \code{"philr"} on its distances \cr
-   \code{"batch"} \tab \code{\link[=batch_correct]{batch_correct()}}, \code{\link[=mmuphin]{mmuphin()}}, \code{\link[=combat]{combat()}}, \code{\link[=combat_seq]{combat_seq()}}, \code{\link[=conqur]{conqur()}} (\code{\link[=combat]{combat()}} records its own \code{norm} first) \cr
+   \code{"batch"} \tab \code{\link[=batch_correct]{batch_correct()}}, \code{\link[=mmuphin]{mmuphin()}}, \code{\link[=combat]{combat()}}, \code{\link[=combat_seq]{combat_seq()}}, \code{\link[=conqur]{conqur()}}, \code{\link[=percentile_norm]{percentile_norm()}} (\code{\link[=combat]{combat()}} records its own \code{norm} first) \cr
 }
 
 

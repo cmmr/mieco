@@ -50,7 +50,7 @@ reference:
   - decontam_plots
   - plot_frequency
 - subtitle: Batch correction
-  desc: Remove batch effects (study, sequencing run, extraction kit) from a table while keeping the effects of named covariates (MMUPHin, ComBat, ComBat-seq, ConQuR).
+  desc: Remove batch effects (study, sequencing run, extraction kit) from a table while keeping the effects of named covariates (MMUPHin, ComBat, ComBat-seq, ConQuR), or pool case-control studies as percentiles of the controls of each study.
   contents:
   - batch_correct
   - mmuphin
@@ -58,6 +58,7 @@ reference:
   - combat_seq
   - conqur
   - conqur_tune
+  - percentile_norm
   - batch_plots
   - list_batch_corrections
 - subtitle: Trees

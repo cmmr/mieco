@@ -2746,6 +2746,21 @@
   counts), 50 to 150 times faster. Jitter and folds come from `seed`, so
   results are the same for any `cpus`.
 
+* New `percentile_norm()` (also `batch_correct(method =
+  'percentile_norm')`) ports q2-perc-norm's percentile normalization
+  (Gibbons et al. 2018; BSD-3), the model-free batch correction for
+  pooling case-control studies: within each batch, each feature's
+  relative abundance becomes its percentile among the batch's controls
+  (`groups` and `control`, as `dysbiosis_score()` takes them; SciPy's
+  `percentileofscore(kind = 'mean')`), zeros first replaced by noise
+  below the smallest non-zero value. Features need `min_prevalence` (0.3)
+  in a batch's controls or cases, and batches `min_controls` (10)
+  controls; `NA` where a batch didn't keep a feature. Given the same
+  noise it matches q2-perc-norm exactly; the noise comes from `seed`, so
+  results are the same for any `cpus`. Threaded C over a sparse table;
+  `plot()` draws `plot_means()`. `batch_correct()` passes `formula` only
+  to the methods that take one, and refuses it for `percentile_norm`.
+
 * New `random_forest()` grows random forests (Breiman 2001) for
   classification (a factor, character or logical `y`) or regression (a
   numeric `y`), and gives q2-sample-classifier's workflow (Bokulich et al.

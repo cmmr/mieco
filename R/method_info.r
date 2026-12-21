@@ -156,6 +156,7 @@ METHOD_INFO <- utils::read.csv(
     batch_correct, combat,                    abundances,  n p, johnson2007
     batch_correct, combat_seq,                counts,      n p, zhang2020
     batch_correct, conqur,                    counts,      n p, ling2022
+    batch_correct, percentile_norm,           proportions, n p, gibbons2018
     feature_assoc, vlr,                       proportions, n p^2, aitchison1986 lovell2015
     feature_assoc, rho_p,                     proportions, n p^2, erb2016 lovell2015
     feature_assoc, phi_s,                     proportions, n p^2, lovell2015
