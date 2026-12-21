@@ -37,11 +37,9 @@ are matched to \code{x}'s by name when both have names, otherwise taken
 in the same order.}
 
 \item{data}{A data frame of sample metadata, with one row per sample,
-for \code{y}, \code{given} and \code{strata} given as column names (or \code{given} as
-a formula). Rows are matched to \code{x}'s samples by name when it has
-row names, otherwise taken in the same order. Default: \code{NULL}.
-Samples with a missing value (\code{NA}) in a variable the call uses are
-left out, with a warning: see \link{mieco_missing}.}
+for \code{y} given as the names of its columns. Rows are matched to
+\code{x}'s samples by name when it has row names, otherwise taken in
+the same order. Default: \code{NULL}.}
 
 \item{method}{The correlation: \code{'spearman'} (the default, as HAllA's)
 or \code{'pearson'}. HAllA's \code{pdist_metric}.}

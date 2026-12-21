@@ -23,6 +23,11 @@ HALLA_LINKAGES <- c(single = 0L, complete = 1L, average = 2L, weighted = 6L)
 #'
 #' @inheritParams cross_assoc
 #'
+#' @param data  A data frame of sample metadata, with one row per sample,
+#'        for `y` given as the names of its columns. Rows are matched to
+#'        `x`'s samples by name when it has row names, otherwise taken in
+#'        the same order. Default: `NULL`.
+#'
 #' @param method  The correlation: `'spearman'` (the default, as HAllA's)
 #'        or `'pearson'`. HAllA's `pdist_metric`.
 #'
