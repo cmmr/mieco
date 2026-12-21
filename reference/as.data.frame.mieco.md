@@ -102,6 +102,7 @@ The rules:
 | [`varpart_hierarchical()`](https://cmmr.github.io/mieco/reference/varpart_hierarchical.md) | `sets`, `commonalities`, `unions` |
 | [`zero_pattern()`](https://cmmr.github.io/mieco/reference/zero_pattern.md) | `samples`, `patterns`, `features` |
 | [`distance_decay()`](https://cmmr.github.io/mieco/reference/distance_decay.md) | `fits`, `comparisons` (with groups), `pairs` |
+| [`core_occupancy()`](https://cmmr.github.io/mieco/reference/core_occupancy.md) | `features`, `curve` |
 
 A part that a result doesn't have (a random forest fitted without
 cross-validation has no `roc`) is an error that names those it has.

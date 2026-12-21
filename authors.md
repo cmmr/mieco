@@ -260,6 +260,10 @@
   percentile normalization (percentile_norm()), ported from
   'q2-perc-norm'
 
+- **ShadeLab**. Contributor, copyright holder.  
+  the abundance-occupancy core prioritization of core_occupancy(),
+  ported from 'Core_prioritizing_script.R'
+
 - **Alkek Center for Metagenomics and Microbiome Research**. Copyright
   holder, funder.
 

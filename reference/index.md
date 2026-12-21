@@ -831,6 +831,10 @@ Which features most samples, or each group of samples, have in common.
   : Abundant, Rare and Conditionally Rare or Abundant Taxa
 - [`abundance_classes_plots`](https://cmmr.github.io/mieco/reference/abundance_classes_plots.md)
   : Plots of Abundance Classes
+- [`core_occupancy()`](https://cmmr.github.io/mieco/reference/core_occupancy.md)
+  : Abundance-Occupancy Core (Shade & Stopnisek)
+- [`core_occupancy_plots`](https://cmmr.github.io/mieco/reference/core_occupancy_plots.md)
+  : Plots of an Abundance-Occupancy Core
 
 ### Spatial structure
 
