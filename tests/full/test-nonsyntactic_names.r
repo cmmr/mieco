@@ -169,6 +169,7 @@ CALLS <- list(
   quote(envfit(ord, meta[, c('x', 'grp')], permutations = 9)),
   quote(bioenv(dm, ~ x + day + load, meta)),
   quote(mantel_regression(dm, formula = ~ x + grp, data = meta, permutations = 9)),
+  quote(distance_decay(dm, c('x', 'day'), 'grp', meta, strata = 'g3', permutations = 9, n_draws = 9)),
   quote(forward_select(counts, ~ grp + x + day, meta, norm = 'hellinger', strata = 'g3', permutations = 9, alpha = 1)),
   quote(dist_test(dm, 'permanova', 'grp', meta, given = 'x', permutations = 9)),
   quote(count_ord(counts, 'rda', 'grp', meta, given = 'day')),
