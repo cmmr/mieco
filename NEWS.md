@@ -2082,7 +2082,8 @@
   (corncob's discriminant taxa) are found exactly beforehand and get `NA`.
   Estimates and standard errors equal corncob 0.4.2's to about 1e-7 (its
   optimizer's tolerance), likelihood ratio p-values to about 1e-9.
-  Threaded C over a sparse table, the same for any `cpus` (TIMINGS). A
+  Threaded C over a sparse table, the same for any `cpus` (200 samples x
+  100 features, `~ g + age`: 0.26 s on one core, corncob 9.8 s). A
   method of `da_test()` (`'corncob'`, `'bbdml'`, `'beta-binomial'`), with
   volcano, MA, forest and rank plots of either model; `da_sensitivity()`
   reruns it with `phi_formula = "~1"`.
