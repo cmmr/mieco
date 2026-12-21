@@ -165,13 +165,20 @@
                  'same niche difference')
   expect_true(all(is.na(rf$r)))
 
-  # The objects' metadata.
+  # Sparse tables, and an object's metadata and tree (an rbiom object).
+  ref9 <- no_mieco(phylo_signal(small, site, ~ pH, small_tree, n_classes = 3, permutations = 9, cpus = 1))
   if (requireNamespace('Matrix', quietly = TRUE)) {
     sp <- Matrix::Matrix(small, sparse = TRUE)
-    expect_identical(
-      no_mieco(phylo_signal(sp, site, ~ pH, small_tree, n_classes = 3, permutations = 9, cpus = 1)),
-      no_mieco(phylo_signal(small, site, ~ pH, small_tree, n_classes = 3, permutations = 9, cpus = 1)) )
+    expect_identical(no_mieco(phylo_signal(sp, site, ~ pH, small_tree, n_classes = 3, permutations = 9, cpus = 1)), ref9)
+    md <- data.frame(.sample = rownames(site), site, row.names = NULL)
+    rb <- structure(list(counts = Matrix::Matrix(t(small), sparse = TRUE), metadata = md, tree = small_tree),
+                    class = 'rbiom')
+    expect_identical(no_mieco(phylo_signal(rb, formula = ~ pH, n_classes = 3, permutations = 9, cpus = 1)), ref9)
   }
+  if (requireNamespace('slam', quietly = TRUE))
+    expect_identical(
+      no_mieco(phylo_signal(slam::as.simple_triplet_matrix(small), site, ~ pH, small_tree, n_classes = 3,
+                            permutations = 9, cpus = 1)), ref9)
 
 
 
