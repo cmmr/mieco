@@ -122,6 +122,8 @@ extern SEXP C_dbmem(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_diffmap_eigen(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_diffmap_kernel(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_mantel_regression(SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_decay_fit(SEXP, SEXP, SEXP);
+extern SEXP C_decay_refit(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_coord_dist(SEXP);
 extern SEXP C_geo_dist(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_moran_perm(SEXP, SEXP, SEXP, SEXP);
@@ -359,6 +361,8 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_diffmap_eigen",  (DL_FUNC) &C_diffmap_eigen,  6},
   {"C_diffmap_kernel", (DL_FUNC) &C_diffmap_kernel, 6},
   {"C_mantel_regression", (DL_FUNC) &C_mantel_regression, 5},
+  {"C_decay_fit",   (DL_FUNC) &C_decay_fit,   3},
+  {"C_decay_refit", (DL_FUNC) &C_decay_refit, 5},
   {"C_coord_dist", (DL_FUNC) &C_coord_dist, 1},
   {"C_geo_dist",   (DL_FUNC) &C_geo_dist,   5},
   {"C_moran_perm",    (DL_FUNC) &C_moran_perm,    4},

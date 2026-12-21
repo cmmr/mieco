@@ -275,6 +275,7 @@ TOPICS <- utils::read.csv(
     mantel_partial,                   mantel_partial,                   hypothesis_tests,                                       \"Statistical tests\",           6, 
     mantel_correlogram,               mantel_correlogram,               hypothesis_tests,                                       \"Spatial\",                     3, 
     mantel_regression,                mantel_regression,                hypothesis_tests,                                       \"Model building\",              5, 
+    distance_decay,                   distance_decay,                   hypothesis_tests,                                       \"Spatial\",                     5, \"distance-decay slopes, compared between groups\"
     mirkat,                           mirkat,                           hypothesis_tests,                                       \"Statistical tests\",           7, 
     mrpp,                             mrpp,                             hypothesis_tests,                                       \"Statistical tests\",           4, 
     anosim,                           anosim,                           hypothesis_tests,                                       \"Statistical tests\",           3, 
@@ -455,6 +456,7 @@ TOPICS <- utils::read.csv(
     rarefaction_curve_plots,          rarefaction_curve_plots,          plotting_and_printing,                                  ,                                0, 
     mantel_correlogram_plots,         mantel_correlogram_plots,         plotting_and_printing,                                  ,                                0, 
     mantel_regression_plots,          mantel_regression_plots,          plotting_and_printing,                                  ,                                0, 
+    distance_decay_plots,             distance_decay_plots,             plotting_and_printing,                                  ,                                0, 
     log_ratio_plots,                  log_ratio_plots,                  plotting_and_printing,                                  ,                                0, 
     variation_array_plots,            variation_array_plots,            plotting_and_printing,                                  ,                                0, 
     zero_pattern_plots,               zero_pattern_plots,               plotting_and_printing,                                  ,                                0, 
