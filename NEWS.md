@@ -347,6 +347,9 @@
     `formula`, infinite values and variables too large to standardize
     about `data`, and `bioenv()`'s constant distances about `dm` or
     `given`. They had no `arg`.
+  * `plot_correlogram()` of a `phylo_signal()` result is titled
+    "Phylogenetic Signal in Niche Preferences", the result's own title; it
+    was "Mantel correlogram".
   * `distance_decay()`'s error for pairs of similarity 0 under a
     least-squares exponential or power fit is an input error about `fit`
     (it was about `dm`), the setting to change, with the pair's samples,

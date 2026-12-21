@@ -249,6 +249,26 @@
 
 
 
+  # The plot's title: the result's own, not mantel_correlogram()'s. ====
+
+  titles <- function (x, ...) {
+    grDevices::pdf(NULL)
+    on.exit(grDevices::dev.off())
+    grDevices::dev.control('enable')
+    plot_correlogram(x, ...)
+    txt <- unlist(lapply(grDevices::recordPlot()[[1]], function (op) {
+      a <- unlist(op[[2]], recursive = TRUE)
+      a[vapply(a, is.character, logical(1))]
+    }))
+    unique(unlist(txt))
+  }
+  expect_true('Phylogenetic Signal in Niche Preferences' %in% titles(res))
+  expect_false('Mantel correlogram' %in% titles(res))
+  expect_true('Mine' %in% titles(res, main = 'Mine'))
+  expect_true('Mine' %in% titles(set_mieco(res, title = 'Mine')))
+
+
+
   # cpus. ====
 
   r1 <- suppressMessages(phylo_signal(cm, meta, ~ pH, tr, permutations = 99, cpus = 1))
