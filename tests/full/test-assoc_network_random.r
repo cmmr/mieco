@@ -144,6 +144,7 @@
   expect_identical(get_mieco(x, 'plots'), 'null')
   expect_identical(mieco_title(x), 'Random Networks of Association Network')
   out <- utils::capture.output(print(x))
+  expect_true(any(grepl('Random Networks', utils::capture.output(print(x[1:2, ])))))
   expect_true(any(grepl('23 features, 51 edges against 30 rewired networks (10 swaps per edge); small-world sigma', out, fixed = TRUE)))
   xg <- assoc_network_random(one, n_random = 30, model = 'gnm', cpus = 1)
   expect_null(attr(xg, 'n_swaps'))
@@ -200,6 +201,7 @@
   expect_identical(plot_null(x, which = 'modularity'), x)
   expect_identical(plot_null(x, which = c('transitivity', 'average_path_length'), main = 'M', caption = ''), x)
   expect_identical(plot(xs), xs)
+  expect_identical(plot_null(x, sub = '', caption = ''), x)
   expect_error(plot(x, which = 'x'), '`which` must name one or more of')
   grDevices::dev.off()
 

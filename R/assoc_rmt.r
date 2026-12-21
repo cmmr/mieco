@@ -375,8 +375,9 @@ network_rmt <- function (x, cpus) {
 assoc_rmt_label <- function (x) {
   title <- plot_title(x, 'RMT Threshold')
   thr   <- attr(x, 'threshold', exact = TRUE)
-  if (is.null(thr)) return (title)
-  i <- match(thr, x$threshold)
+  i     <- if (!is.null(thr)) match(thr, x$threshold)
+  # Rows taken with `[` may not hold the cutoff.
+  if (is.null(thr) || (!is.na(thr) && is.na(i))) return (title)
   c(title, if (is.na(thr))
       sprintf('No cutoff at which the spacings follow the Poisson distribution (alpha = %s)',
               format(attr(x, 'alpha', exact = TRUE)))

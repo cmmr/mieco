@@ -222,6 +222,21 @@
   dimnames(tie) <- list(paste0('F', 1:40), paste0('F', 1:40))
   expect_warning(xt <- assoc_rmt(tie, thresholds = 0.5, cpus = 1), 'did they follow the Poisson')
   expect_true(xt$p_poisson < 1e-6 && xt$p_goe < 1e-6)   # every eigenvalue 0.1 or 1.9
+  expect_error(assoc_network(tie, threshold = 'rmt', cpus = 1),
+               'found no cutoff. At no cutoff from 0.3, where the eigenvalue spacings depart')
+
+  # A star of 11 features: 11 eigenvalues, 2 of them outliers, too few
+  # left to test.
+  star <- diag(11)
+  star[1, -1] <- star[-1, 1] <- 0.5
+  dimnames(star) <- list(paste0('F', 1:11), paste0('F', 1:11))
+  expect_warning(xs <- assoc_rmt(star, thresholds = 0.4, cpus = 1), 'No cutoff left 11 or more features')
+  expect_identical(xs$n_nodes, 11L)
+  expect_true(is.na(xs$p_poisson) && is.na(xs$n_outliers))
+  expect_null(rmt_spacings(c(1, rep(0, 9), 1), 'spline'))
+
+  # Rows taken with `[` lose the attributes the header needs.
+  expect_true(any(grepl('RMT Threshold', utils::capture.output(print(x[1:2, ])))))
 
 
   #----------------------------------------------------------------
@@ -233,6 +248,16 @@
   expect_identical(plot_histogram(x), x)
   expect_identical(plot_histogram(xr), xr)
   expect_identical(plot(xt, type = 'histogram'), xt)
+  expect_identical(plot(xt), xt)
+  bd4 <- matrix(0, 420, 420)
+  for (b in 0:104) {
+    i <- b * 4 + 1:4
+    a <- matrix(rnorm(16), 4)
+    bd4[i, i] <- a + t(a)
+  }
+  x4 <- suppressWarnings(assoc_rmt(as_assoc(bd4), thresholds = 0, cpus = 1))
+  expect_true(length(attr(x4, 'spacings')) >= 400)
+  expect_identical(plot_histogram(x4), x4)
   expect_error(plot(z), 'There is nothing to plot')
   expect_error(plot_histogram(z), 'There is nothing to plot')
   expect_error(plot(x, type = 'x'), '`type` must be')
