@@ -72,6 +72,7 @@ MIECO_PLOTS <- list(
 
   # Associations and networks.
   cross_assoc         = 'heatmap',
+  halla               = 'heatmap',
   network             = c('network', 'scatter'),
   network_compare     = 'network',
   network_diff        = 'network',

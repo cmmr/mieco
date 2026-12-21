@@ -170,6 +170,7 @@ RESULT_PARTS <- list(
   zero_pattern       = c('samples', 'patterns', 'features'),
   distance_decay     = c('fits', 'comparisons', 'pairs'),
   core_occupancy     = c('features', 'curve'),
+  halla              = c('blocks', 'members', 'associations'),
   phylo_signal       = c('classes', 'optima') )
 
 kind_parts <- function (kind) {
