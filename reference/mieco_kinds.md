@@ -25,7 +25,9 @@ each other.
 
 Some results are of a kind of their own, outside these:
 [`mantel_correlogram()`](https://cmmr.github.io/mieco/reference/mantel_correlogram.md)
-(a row per distance class) and
+(a row per distance class;
+[`phylo_signal()`](https://cmmr.github.io/mieco/reference/phylo_signal.md)'s
+is one too) and
 [`distance_decay()`](https://cmmr.github.io/mieco/reference/distance_decay.md)
 (a row per group's fit, so not a `test`, which promises one row), among
 others.

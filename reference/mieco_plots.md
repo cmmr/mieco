@@ -164,7 +164,7 @@ anything else.
 | `plot_network()` | A network on a circular layout | [`assoc_network()`](https://cmmr.github.io/mieco/reference/assoc_network.md), [`assoc_network_compare()`](https://cmmr.github.io/mieco/reference/assoc_network_compare.md), [`assoc_network_diff()`](https://cmmr.github.io/mieco/reference/assoc_network_diff.md) |
 | `plot_envfit()` | Fitted variables as arrows and centroids, alone or over an ordination | [`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md) |
 | `plot_contour()` | Contours of a fitted surface, alone or over an ordination | [`ord_surface()`](https://cmmr.github.io/mieco/reference/ord_surface.md) ([ord_surface_plots](https://cmmr.github.io/mieco/reference/ord_surface_plots.md)) |
-| `plot_correlogram()` | The Mantel statistic by distance class | [`mantel_correlogram()`](https://cmmr.github.io/mieco/reference/mantel_correlogram.md) |
+| `plot_correlogram()` | The Mantel statistic by distance class | [`mantel_correlogram()`](https://cmmr.github.io/mieco/reference/mantel_correlogram.md), [`phylo_signal()`](https://cmmr.github.io/mieco/reference/phylo_signal.md) |
 | `plot_map()` | Moran's eigenvector maps over the samples' coordinates | [`dbmem()`](https://cmmr.github.io/mieco/reference/dbmem.md) |
 | `plot_prc()` | Principal response curves | [`principal_response_curves()`](https://cmmr.github.io/mieco/reference/principal_response_curves.md) |
 | `plot_shrinkage()` | How far each batch effect was shrunk | [`batch_correct()`](https://cmmr.github.io/mieco/reference/batch_correct.md) and its methods |

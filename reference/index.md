@@ -786,6 +786,8 @@ bray).
 - [`raup_crick_bray()`](https://cmmr.github.io/mieco/reference/raup_crick_bray.md)
   [`raup_crick_null()`](https://cmmr.github.io/mieco/reference/raup_crick_bray.md)
   : Raup-Crick Dissimilarity from Null Communities
+- [`phylo_signal()`](https://cmmr.github.io/mieco/reference/phylo_signal.md)
+  : Phylogenetic Signal in Niche Preferences
 
 ### Niche breadth
 
@@ -1008,6 +1010,8 @@ than every value.
   : Plot of a Multiple Regression on Distance Matrices
 - [`distance_decay_plots`](https://cmmr.github.io/mieco/reference/distance_decay_plots.md)
   : Plot of Distance Decay
+- [`phylo_signal_plots`](https://cmmr.github.io/mieco/reference/phylo_signal_plots.md)
+  : Plot of Phylogenetic Signal
 - [`log_ratio_plots`](https://cmmr.github.io/mieco/reference/log_ratio_plots.md)
   : Plots of Log Ratios
 - [`variation_array_plots`](https://cmmr.github.io/mieco/reference/variation_array_plots.md)
