@@ -19,10 +19,11 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      # .Rbuildignore keeps the full test suite (tests/full) out of the CRAN
-      # tarball. Delete that line so this build includes it and R CMD check
-      # runs it. The step fails if the line is missing, rather than test less.
-      - name: Include the full test suite
+      # .Rbuildignore keeps the build and validation tiers (tests/full) out
+      # of the CRAN tarball. Delete that line so this build includes them and
+      # R CMD check runs the build tier (MIECO_TESTS is unset). The step
+      # fails if the line is missing, rather than test less.
+      - name: Include the build and validation tiers
         run: |
           grep -qxF '^tests/full$' .Rbuildignore
           grep -vxF '^tests/full$' .Rbuildignore > .Rbuildignore.tmp
