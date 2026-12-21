@@ -265,8 +265,10 @@ what the function accepts beyond fixed terms and their interactions:
 variable too, such as \code{(day | subject)}), \code{condition} (whether
 \code{Condition()} terms, partialled out first, are accepted) and \code{splines}
 (whether natural spline terms, \code{splines::ns(day, 3)}, are), and for
-\code{\link[=alpha_gam]{alpha_gam()}} \code{smooths} (mgcv's smooth terms, such as \code{s(day, by = group)}, are accepted; given in the formula only). A web form can give
-\code{\link[=mieco_check]{mieco_check()}} the parts instead of a formula:
+\code{\link[=alpha_gam]{alpha_gam()}} \code{smooths} (mgcv's smooth terms, such as \code{s(day, by = group)}, are accepted; given in the formula only), and for
+\code{\link[=phylo_signal]{phylo_signal()}} \code{columns} (column names, \code{c("pH", "depth")}, are
+accepted for the formula of those columns, \code{~ pH + depth}). A web form
+can give \code{\link[=mieco_check]{mieco_check()}} the parts instead of a formula:
 
 \if{html}{\out{<div class="sourceCode">}}\preformatted{list(
   terms        = c("status", "age"),

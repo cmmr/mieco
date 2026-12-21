@@ -770,7 +770,7 @@ FN_PARAMS <- list(
     n_draws    = arg('integer', min = 2, max = 1e7, when = list(when_set('groups'), when_is('compare', TRUE))),
     p_adjust   = arg('choice', choices = stats::p.adjust.methods, when = list(when_set('groups'), when_is('compare', TRUE)))),
   phylo_signal       = list(
-    formula   = model_arg(MODEL_PLAIN, note = 'Numeric variables of `data` only: their niche optima are taken.'),
+    formula   = model_arg(c(MODEL_PLAIN, columns = TRUE), note = 'Numeric variables of `data` only: their niche optima are taken.'),
     n_classes = arg('integer', min = 1, forms = c('integer', 'string'), note = '"auto" (or NULL): Sturges\' rule.'),
     p_adjust  = arg('choice', choices = c(stats::p.adjust.methods, 'sidak')),
     permutations = arg('integer', min = 0, forms = c('integer', 'matrix'),
