@@ -131,6 +131,13 @@
   expect_match(methods_text(hn)[[1]], "sets = list(env = ~SubsDens + log(WatrCont), topo = 'Topo')", fixed = TRUE)
   expect_error(mieco_check('varpart_hierarchical', list(sets = list(a = '~ nope + SubsDens')), meta), 'no column "nope"')
 
+  hf <- varpart_hierarchical(bray(mite), sets = list(a = ~ SubsDens + WatrCont, b = 'Topo'), data = meta)
+  expect_identical(last(hf)$args$sets, list(a = '~SubsDens + WatrCont', b = 'Topo'))
+  # A set that is a mieco result keeps its history among the inputs.
+  hs <- varpart_hierarchical(bray(mite), div = shannon(mite), topo = ~ Topo, data = meta)
+  expect_identical(last(hs)$inputs$div[[1]]$fn, 'shannon')
+  expect_true('sets' %in% last(hs)$omitted)
+
   # varpart() too: `sets` was omitted from its history.
   v1 <- varpart(mite, sets = list(w = c('SubsDens', 'WatrCont'), t = '~ Topo'), data = meta, norm = 'hellinger')
   expect_identical(last(v1)$args$sets, list(w = c('SubsDens', 'WatrCont'), t = '~ Topo'))
@@ -159,6 +166,12 @@
   expect_equal(t1$p_value, unname(colSums(attr(t1, 'individual_perm') >= rep(t1$individual, each = 19) - 1e-12) + 1) / 20)
   expect_equal(no_mieco(t1)[names(h1)], no_mieco(h1)[names(h1)], tolerance = 1e-14)
   expect_stdout(print(t1), 'Test: 19 permutations of each set')
+  t5 <- varpart_hierarchical(mite, ~ SubsDens + WatrCont + Topo, data = meta, norm = 'hellinger',
+                             test_permutations = 19, adjusted = FALSE)
+  expect_equal(no_mieco(t5)[names(h7)], no_mieco(h7)[names(h7)], tolerance = 1e-14)
+  expect_true(all(t5$p_value <= 0.1))
+  expect_match(methods_text(t5)[[1]], 'with 19 permutations', fixed = TRUE)
+  expect_false(grepl('permutations', methods_text(h1)[[1]], fixed = TRUE))
 
   # Permutation i of set j is the generator's (i - 1) * k + j.
   pm <- .Call(C_perm_indices, 70L, 19L * 3L, NULL, 0L)
@@ -173,6 +186,7 @@
   t3 <- varpart_hierarchical(bray(mite), w = ~ SubsDens + WatrCont, t = ~ Topo, data = meta,
                              test_permutations = 19, cpus = 2L)
   expect_identical(attr(t3, 'permuted'), 'all sets together')
+  expect_stdout(print(t3), 'by db-RDA: 70 samples, 2 sets')
   pm <- .Call(C_perm_indices, 70L, 19L, NULL, 0L)
   t4 <- varpart_hierarchical(bray(mite), w = ~ SubsDens + WatrCont, t = ~ Topo, data = meta,
                              test_permutations = t(pm), cpus = 1L)
@@ -198,6 +212,15 @@
   grDevices::dev.off()
 
 
+  # Too few samples for an adjusted R-squared of all the sets: NA.
+  hz <- varpart_hierarchical(mite[1:5, ], a = meta$SubsDens[1:5], b = dat$mite.pcnm[1:5, 1:3])
+  expect_true(is.na(attr(hz, 'explained')) && all(is.na(hz$individual)))
+  expect_stdout(print(hz), 'by RDA: 5 samples.*Explained by all sets \\(adjusted R-squared\\): NA')
+  grDevices::pdf(NULL)
+  expect_identical(plot(hz), hz)
+  grDevices::dev.off()
+
+
   # Errors and warnings. ====
 
   expect_error(varpart_hierarchical(mite, ~ SubsDens, data = meta), 'got one with one')
@@ -211,6 +234,9 @@
   expect_error(varpart_hierarchical(mite, a = ~ SubsDens, a = ~ Topo, data = meta), 'different names')
   expect_error(varpart_hierarchical(mite, ~ SubsDens, rep(1, 70), data = meta), 'has no variation')
   expect_warning(varpart_hierarchical(mite, ~ SubsDens + WatrCont, ~ WatrCont, data = meta), 'collinear')
+  expect_error(varpart_hierarchical(mite, y ~ SubsDens + Topo, data = meta), 'one-sided formula')
+  expect_error(varpart_hierarchical(mite, meta$SubsDens), 'got one with one')
+  expect_error(varpart_hierarchical(mite * 0 + 1L, ~ SubsDens + Topo, data = meta), 'no variation to partition')
   expect_error(mieco_check('varpart_hierarchical', list(sets = list(a = 'Topo'), chisquare = TRUE, test_permutations = 9L)), class = 'mieco_input_error')
   expect_silent(mieco_check('varpart_hierarchical', list(sets = list(a = c('Topo', 'Shrub'))), meta))
   big <- as.data.frame(matrix(stats::rnorm(70 * 21), 70))
@@ -370,6 +396,8 @@
   mna <- meta
   mna$WatrCont[3] <- NA
   expect_warning(h <- varpart_hierarchical(mite, ~ SubsDens + WatrCont, data = mna, norm = 'hellinger'), class = 'mieco_na_dropped')
+  expect_identical(attr(h, 'n'), 69L)
+  expect_warning(h <- varpart_hierarchical(bray(mite), ~ SubsDens + WatrCont, data = mna), class = 'mieco_na_dropped')
   expect_identical(attr(h, 'n'), 69L)
 
 #})

@@ -443,12 +443,14 @@ varpart_setup <- function (
 # or columns, as one set per term (a one-sided formula, its terms read with
 # `data` for a `.`) or column (a data frame or matrix), named by them; with
 # attribute `labels`, each part as text. NULL when `s` has only one, or is
-# something else (for varpart_set()'s errors).
+# something else (for varpart_set()'s errors); an error for a two-sided
+# formula.
 #------------------------------------------------------------------------------
 varpart_split <- function (s, name, data) {
 
   if (inherits(s, 'formula')) {
-    if (length(s) != 2L) return (NULL)
+    if (length(s) != 2L)
+      stop_input('Set ', name_list(name), ' must be a one-sided formula, such as `~ ph + temp`.')
     tt <- tryCatch(
       stats::terms(s, data = if (is.data.frame(data)) data),
       error = function (e) NULL )
