@@ -103,7 +103,9 @@ otherwise <code>0.3</code>, NetCoMi's default and the SparCC paper's cutoff;
 a message says which (see <a href="mieco_conditions.html">mieco_conditions</a>), and <code>NULL</code> is the
 same.
 <code>0</code> makes every pair with a non-zero association an edge (with
-<code>alpha</code>, every significant pair).</p></dd>
+<code>alpha</code>, every significant pair). <code>"rmt"</code> chooses the cutoff by
+random matrix theory, as the MENA pipeline does: <code><a href="assoc_rmt.html">assoc_rmt()</a></code>
+with its defaults (an error when it finds none).</p></dd>
 
 
 <dt id="arg-alpha">alpha<a class="anchor" aria-label="anchor" href="#arg-alpha"></a></dt>
@@ -188,7 +190,8 @@ connected component).</p></li>
 <code>natural_connectivity</code> (see <strong>Details</strong>).</p></li>
 </ul><p>Attributes: <code>method</code> (the method that made <code>x</code>, such as <code>"sparcc"</code>;
 absent for a matrix), <code>n_samples</code> (when <code>x</code> has it), <code>threshold</code> (the
-cutoff used), <code>alpha</code> and <code>p_adjust</code> (when used), <code>sign</code>, <code>hubs</code> and
+cutoff used), <code>rmt</code> (with <code>threshold = "rmt"</code>: the <code><a href="assoc_rmt.html">assoc_rmt()</a></code> scan
+that chose it), <code>alpha</code> and <code>p_adjust</code> (when used), <code>sign</code>, <code>hubs</code> and
 <code>hub_quantile</code> (which define the <code>hub</code> column), and <code>role_cutoffs</code>
 (which define the <code>role</code> column). Its title is "Association Network
 of" the title of <code>x</code>.</p>

@@ -264,6 +264,10 @@
   the abundance-occupancy core prioritization of core_occupancy(),
   ported from 'Core_prioritizing_script.R'
 
+- **NetworkX Developers**. Contributor, copyright holder.  
+  random networks by rewiring and G(n, m) (assoc_network_random()),
+  ported from 'NetworkX'
+
 - **Alkek Center for Metagenomics and Microbiome Research**. Copyright
   holder, funder.
 

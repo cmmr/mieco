@@ -47,7 +47,10 @@ assoc_network(
   and the SparCC paper's cutoff; a message says which (see
   [mieco_conditions](https://cmmr.github.io/mieco/reference/mieco_conditions.md)),
   and `NULL` is the same. `0` makes every pair with a non-zero
-  association an edge (with `alpha`, every significant pair).
+  association an edge (with `alpha`, every significant pair). `"rmt"`
+  chooses the cutoff by random matrix theory, as the MENA pipeline does:
+  [`assoc_rmt()`](https://cmmr.github.io/mieco/reference/assoc_rmt.md)
+  with its defaults (an error when it finds none).
 
 - alpha:
 
@@ -139,8 +142,10 @@ A list, a mieco result of kind `network` (see
 
 Attributes: `method` (the method that made `x`, such as `"sparcc"`;
 absent for a matrix), `n_samples` (when `x` has it), `threshold` (the
-cutoff used), `alpha` and `p_adjust` (when used), `sign`, `hubs` and
-`hub_quantile` (which define the `hub` column), and `role_cutoffs`
+cutoff used), `rmt` (with `threshold = "rmt"`: the
+[`assoc_rmt()`](https://cmmr.github.io/mieco/reference/assoc_rmt.md)
+scan that chose it), `alpha` and `p_adjust` (when used), `sign`, `hubs`
+and `hub_quantile` (which define the `hub` column), and `role_cutoffs`
 (which define the `role` column). Its title is "Association Network of"
 the title of `x`.
 

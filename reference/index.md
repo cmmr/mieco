@@ -697,6 +697,8 @@ feature_assoc() runs any association measure by name.
   : Strongly Associated Pairs of Features
 - [`assoc_network()`](https://cmmr.github.io/mieco/reference/assoc_network.md)
   : Association Network
+- [`assoc_rmt()`](https://cmmr.github.io/mieco/reference/assoc_rmt.md) :
+  Random-Matrix-Theory Threshold
 - [`assoc_network_compare()`](https://cmmr.github.io/mieco/reference/assoc_network_compare.md)
   : Compare Two Association Networks
 - [`assoc_network_diff()`](https://cmmr.github.io/mieco/reference/assoc_network_diff.md)
@@ -705,6 +707,8 @@ feature_assoc() runs any association measure by name.
   : Network robustness
 - [`assoc_network_vulnerability()`](https://cmmr.github.io/mieco/reference/assoc_network_vulnerability.md)
   : Network vulnerability
+- [`assoc_network_random()`](https://cmmr.github.io/mieco/reference/assoc_network_random.md)
+  : Network Properties Against Random Networks
 - [`assoc_cohesion()`](https://cmmr.github.io/mieco/reference/assoc_cohesion.md)
   : Cohesion
 
@@ -935,6 +939,10 @@ than every value.
   : Plots of Association Networks
 - [`network_robustness_plots`](https://cmmr.github.io/mieco/reference/network_robustness_plots.md)
   : Plots of Network Robustness and Vulnerability
+- [`assoc_rmt_plots`](https://cmmr.github.io/mieco/reference/assoc_rmt_plots.md)
+  : Plots of a Random-Matrix-Theory Threshold
+- [`network_random_plots`](https://cmmr.github.io/mieco/reference/network_random_plots.md)
+  : Plots of a Comparison with Random Networks
 - [`assoc_pairs_plots`](https://cmmr.github.io/mieco/reference/assoc_pairs_plots.md)
   : Plots of Associated Pairs
 - [`cohesion_plots`](https://cmmr.github.io/mieco/reference/cohesion_plots.md)

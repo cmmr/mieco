@@ -52,10 +52,13 @@
 <url><loc>https://cmmr.github.io/mieco/reference/assoc_network.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/assoc_network_compare.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/assoc_network_diff.html</loc></url>
+<url><loc>https://cmmr.github.io/mieco/reference/assoc_network_random.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/assoc_network_robustness.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/assoc_network_vulnerability.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/assoc_pairs.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/assoc_pairs_plots.html</loc></url>
+<url><loc>https://cmmr.github.io/mieco/reference/assoc_rmt.html</loc></url>
+<url><loc>https://cmmr.github.io/mieco/reference/assoc_rmt_plots.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/assoc_spearman.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/backward_select.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/balance.html</loc></url>
@@ -255,6 +258,7 @@
 <url><loc>https://cmmr.github.io/mieco/reference/mrpp.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/n_cpus.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/network_plots.html</loc></url>
+<url><loc>https://cmmr.github.io/mieco/reference/network_random_plots.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/network_robustness_plots.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/neutral_model.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/neutral_model_plots.html</loc></url>
