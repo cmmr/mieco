@@ -2945,8 +2945,9 @@
   relative importance of homogeneous and heterogeneous selection,
   homogenizing dispersal, dispersal limitation and drift in each pair, per
   group, and per bin. Matches iCAMP 1.9.1's bins, observed values and
-  weights exactly and its null values within Monte Carlo error, and is
-  hundreds of times faster, in threaded C. A list of kind `icamp` with parts
+  weights exactly and its null values within Monte Carlo error, in threaded
+  C (on a 10-sample, 40-taxon table, iCAMP's `icamp.big()` took 5 minutes
+  for 200 draws, `icamp()` under a second for 4,000). A list of kind `icamp` with parts
   `pairs`, `groups`, `bins`, `contributions` and `taxa`; `plot()` draws the
   processes' importance per group with `plot_bar()`, and the bins with
   `plot_heatmap()`. The same for any `cpus`.
