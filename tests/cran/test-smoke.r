@@ -318,6 +318,8 @@
   expect_true(is_mieco(rcn, 'dist') && all(rcn > 0 & rcn <= 1))
   asm <- assembly_processes(mieco::ex_counts, mieco::ex_tree, n_draws = 9L, cpus = cpus)
   expect_true(is_mieco(asm, 'assembly') && nrow(asm) == 6L && is.factor(asm$process))
+  nst <- stochasticity_ratio(counts, rep(c('a', 'b'), each = 10), n_draws = 9L, n_bootstraps = 9L, cpus = cpus)
+  expect_true(is_mieco(nst, 'stochasticity_ratio') && nrow(nst) == 2L && all(is.finite(nst$mst)))
 
   # Longitudinal: 5 subjects at 4 states.
   lm_meta <- data.frame(

@@ -176,10 +176,19 @@ alpha_print_label_short <- function (x) {
 }
 
 
-# A metric's display name: METRICS' name for an alpha_div() id.
+# The display names of metrics (the `metric` of an alpha test): METRICS'
+# name for an alpha_div() id; for the values of another function whose
+# results are of kind `alpha` (whose `method` is the function's name, as
+# dysbiosis_score()'s and core_abundance()'s), the title of its results
+# (RESULT_TITLES: "Dysbiosis Score"); else the label as it is (a vector's or
+# a column's name).
 alpha_metric_name <- function (label) {
-  i <- match(label, METRICS$id)
-  if (is.na(i)) label else METRICS$name[[i]]
+  vapply(as.character(label), function (l) {
+    i <- match(l, METRICS$id)
+    if (!is.na(i)) return (METRICS$name[[i]])
+    if (!is.na(l) && l %in% kind_fns('alpha') && !is.null(RESULT_TITLES[[l]])) return (RESULT_TITLES[[l]])
+    l
+  }, '', USE.NAMES = FALSE)
 }
 
 
@@ -277,7 +286,7 @@ alpha_fmt_p <- function (p) {
 }
 
 
-alpha_plot_box <- function (y, g, pairs, title, mname, sub, p_max = 0.05, letters = FALSE, ...) {
+alpha_plot_box <- function (y, g, pairs, title, mname, sub, p_max = 0.05, letters = FALSE, points = TRUE, ...) {
 
   g <- droplevels(as.factor(g))
   if (!is.null(pairs) && (!is.null(pairs$at) || !is.null(attr(pairs, 'trend')))) pairs <- NULL
@@ -354,8 +363,9 @@ alpha_plot_box <- function (y, g, pairs, title, mname, sub, p_max = 0.05, letter
 
   do.call(graphics::boxplot, c(list(split(y, g)), plot_frame_args(all, fr)))
 
-  # The points, spread across each box by rank (no random jitter).
-  for (b in seq_along(lev)) {
+  # The points, spread across each box by rank (no random jitter); not for
+  # thousands of bootstrap values (stochasticity_ratio()).
+  for (b in if (points) seq_along(lev)) {
     v <- y[g == lev[[b]]]
     if (!length(v)) next  # nocov: g has no unused levels (droplevels() above)
     off <- if (length(v) > 1) seq(-0.15, 0.15, length.out = length(v))[rank(v, ties.method = 'first')] else 0

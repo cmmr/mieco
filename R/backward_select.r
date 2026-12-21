@@ -453,8 +453,7 @@ backward_select <- function (
   attr(out, 'keep')          <- keep
   attr(out, 'reml')          <- if (!is.null(rterm)) reml
 
-  names <- METRICS$name[match(metrics, METRICS$id)]
-  names[is.na(names)] <- metrics[is.na(names)]
+  names <- alpha_metric_name(metrics)
   new_mieco(
     out, 'backward_select', base = 'data.frame',
     auto_title = title_of('Backward Elimination', paste(names, collapse = ', ')) )

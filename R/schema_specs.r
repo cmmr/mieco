@@ -775,6 +775,16 @@ FN_PARAMS <- list(
     p_adjust  = arg('choice', choices = c(stats::p.adjust.methods, 'sidak')),
     permutations = arg('integer', min = 0, forms = c('integer', 'matrix'),
                        note = 'A matrix has one permutation of the taxa used (present in some sample) per row.')),
+  stochasticity_ratio = list(
+    groups       = SAMPLES('categorical', null = 'One group of all the samples.'),
+    metric       = arg('choice', choices = c('jaccard', 'bray'),
+                       note = 'With abundances, Ruzicka (jaccard) or 1 - Bray-Curtis (bray); without, Jaccard or Sorensen.'),
+    null_model   = arg('choice', choices = c('pf', 'pe', 'ff')),
+    abundance_weighted = LGL,
+    n_draws      = arg('integer', min = 1, max = 1e5),
+    compare      = LGL,
+    n_bootstraps = arg('integer', min = 1, max = 1e5, when = list(when_is('compare', TRUE))),
+    p_adjust     = arg('choice', choices = stats::p.adjust.methods, when = list(when_set('groups'), when_is('compare', TRUE)))),
   ord_surface        = list(
     y         = arg('columns', class = 'numeric', max_n = NA, forms = c('columns', 'values')),
     axes      = arg('integer', min = 1, max_n = 2, forms = c('integer', 'string'), note = 'Exactly two axes.'),
@@ -950,6 +960,7 @@ FN_PARAMS <- list(
   plot_mieco_mantel_regression  = list(alpha = PROB),
   plot_mieco_distance_decay     = list(points = LGL),
   plot_mieco_phylo_signal       = list(alpha = PROB),
+  plot_mieco_stochasticity_ratio = list(p_max = PROB),
   titan = list(
     gradient     = SAMPLES('numeric'),
     permutations = arg('integer', min = 2, forms = c('integer', 'matrix')),
@@ -1112,6 +1123,8 @@ FN_RULES <- c(
     dist_test          = c(WRAPPER_RULES, list(
       list(when = list(when_is('test', 'mirkat')), requires = list(when_max_levels('groups', 2))),
       list(when = list(when_is('test', 'mantel_partial')), requires = 'given') )),
+    # Every batch correction but percentile_norm() needs the batches.
+    batch_correct      = list(list(when = list(when_not('method', 'percentile_norm')), requires = 'batch')),
     dist_ord           = WRAPPER_RULES,
     count_ord          = WRAPPER_RULES ) )
 
@@ -1215,7 +1228,7 @@ FN_COUNT_VALUES <- list(
     'beta_div_rarefied', 'conqur_tune', 'dmm', 'hill_extrapolation',
     'hill_standardize', 'neutral_model', 'niche_breadth_test',
     'qmp_rarefy', 'rarefaction_curve', 'rarefy', 'raup_crick_bray',
-    'sourcetracker' ),
+    'sourcetracker', 'stochasticity_ratio' ),
   proportions = c(
     'abundance_classes', 'alr', 'assoc_cohesion', 'assoc_network_robustness',
     'balance', 'beta_nti', 'beta_partition', 'beta_partition_multi',
@@ -1425,6 +1438,7 @@ FN_RETURNS <- list(
   mantel_correlogram = list(class = c('mieco', 'data.frame'), kind = 'mantel_correlogram'),
   distance_decay = list(class = c('mieco', 'data.frame'), kind = 'distance_decay'),
   phylo_signal = list(class = c('mieco', 'data.frame'), kind = c('phylo_signal', 'mantel_correlogram')),
+  stochasticity_ratio = list(class = c('mieco', 'data.frame'), kind = 'stochasticity_ratio', plots_depend = TRUE),
   mantel_partial = list(class = 'mieco', kind = c('mantel', 'test')),
   mantel_regression = list(class = 'mieco', kind = 'mantel_regression'),
   margalef = list(class = 'mieco', kind = 'alpha'),
@@ -1790,6 +1804,7 @@ DA_PLOT_ARGS <- list(
 PLOT_ARG_PLOTS <- list(
   alpha_test    = list(p_max = 'box', letters = 'box'),
   alpha_gam     = list(p_max = 'box', letters = 'box'),
+  stochasticity_ratio = list(p_max = 'box', col = 'bar'),
   indicator_species = list(col = 'heatmap'),
   titan         = list(filter = 'curve', n_features = 'forest'),
   ord = list(

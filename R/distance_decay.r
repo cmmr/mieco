@@ -134,7 +134,10 @@
 #'     which similarity halves, \eqn{-\ln 2 / b}, when the slope is negative;
 #'     otherwise `NA`.
 #'
-#'   Attributes: `model`, `fit`, `log_space`, `similarity`, `n_perm`,
+#'   Attributes: `model`, `fit`, `log_space`, `similarity`, `units` (the
+#'   distances' units, such as [geo_dist()]'s `"km"`, when `space` is a
+#'   distance matrix that records them; the slope is per unit, and the
+#'   halving distance in units), `n_perm`,
 #'   `permutation` (`'free'`, `'within strata'`, or `'supplied matrix'`),
 #'   `n_draws` and `p_adjust`; `comparisons`, a data frame with a row per
 #'   pair of groups (`group1`, `group2`, `slope_diff`, the difference of
@@ -312,6 +315,7 @@ distance_decay <- function (
   sp     <- inp$y
   strata <- inp$strata
   labels <- inp$labels
+  units  <- decay_units(space)
 
   if (similarity && any(d > 1))
     stop_input(
@@ -470,6 +474,7 @@ distance_decay <- function (
   attr(out, 'fit')         <- fit
   attr(out, 'log_space')   <- log_space
   attr(out, 'similarity')  <- similarity
+  attr(out, 'units')       <- units
   attr(out, 'n_perm')      <- pm$n_perm
   attr(out, 'permutation') <- if (!is.null(pm$perms)) 'supplied matrix'
                               else if (!is.null(strata)) 'within strata'
@@ -503,6 +508,24 @@ decay_choice <- function (v, choices, arg) {
       '`', arg, '` must be one of ', paste0("'", choices, "'", collapse = ', '), '.',
       arg = arg )
   choices[[m]]
+}
+
+
+# The units of the distances in `space`, when it carries them (geo_dist()'s
+# "km" or "m"), else NULL.
+decay_units <- function (space) {
+  if (!inherits(space, 'dist') && !is.matrix(space)) return (NULL)
+  u <- attr(space, 'units', exact = TRUE)
+  if (is.character(u) && length(u) == 1L && !is.na(u) && nzchar(u)) u
+}
+
+# The x axis's title: "Distance", with the distances' units when the result
+# has them ("Distance (km)"), and "log scale" with `log_space`.
+decay_xlab <- function (x) {
+  u   <- attr(x, 'units', exact = TRUE)
+  lgx <- isTRUE(attr(x, 'log_space', exact = TRUE))
+  notes <- c(if (is.character(u) && length(u) == 1L) u, if (lgx) 'log scale')
+  if (length(notes)) paste0('Distance (', paste(notes, collapse = ', '), ')') else 'Distance'
 }
 
 
@@ -551,14 +574,16 @@ decay_pair_samples <- function (pos, n) {
 }
 
 
-# Names of the samples of a pair, for messages.
-decay_pair_names <- function (at, idx, labels) {
+# The samples of a pair (`at`, among the pairs of samples `idx`): their
+# names, or positions; and for messages.
+decay_pair_samples_named <- function (at, idx, labels) {
   m  <- length(idx)
   jj <- rep.int(seq_len(m - 1L), (m - 1L):1)
   ii <- jj + sequence((m - 1L):1)
   s  <- idx[c(jj[[at]], ii[[at]])]
-  name_list(if (is.null(labels)) s else labels[s])
+  if (is.null(labels)) s else labels[s]
 }
+decay_pair_names <- function (at, idx, labels) name_list(decay_pair_samples_named(at, idx, labels))
 
 
 #------------------------------------------------------------------------------
@@ -596,13 +621,18 @@ decay_y <- function (y, model, fit, idx, labels) {
 
   if (fit == 'glm') return (y)
 
+  # A fit's setting, as the input-error convention has it: attached to
+  # `fit`, the setting to change, with the pair's samples.
   zero <- which(y == 0)
   if (length(zero))
     stop_input(
-      'Samples ', decay_pair_names(zero[[1]], idx, labels), ' have similarity 0',
+      'The least-squares fit (`fit = "ols"`) of the ', model, ' model takes ',
+      'the logarithm of similarity, and samples ',
+      decay_pair_names(zero[[1]], idx, labels), ' have similarity 0',
       if (length(zero) > 1) sprintf(' (as do %d other pairs)', length(zero) - 1L),
-      ', whose logarithm is -Inf. Use `fit = "glm"`, which fits the ',
-      'similarities themselves, or `model = "linear"`.', arg = 'dm' )
+      ', whose logarithm is -Inf. Fit the similarities themselves with ',
+      '`fit = "glm"`, or use `model = "linear"`.',
+      arg = 'fit', samples = decay_pair_samples_named(zero[[1]], idx, labels) )
 
   log(y)
 }
@@ -618,10 +648,12 @@ print_mieco_distance_decay <- function (x, n = NULL, width = NULL, digits = 3L, 
   class(df) <- 'data.frame'
   sym  <- print_sym()
   mdl  <- attr(x, 'model', exact = TRUE)
+  u    <- attr(x, 'units', exact = TRUE)
   head <- c(
     sprintf('A data.frame: %d %s %d', nrow(df), sym$times, length(df)),
     print_df_label(x),
-    if (is.character(mdl) && length(mdl) == 1) decay_model_line(x) )
+    if (is.character(mdl) && length(mdl) == 1) decay_model_line(x),
+    if (is.character(u) && length(u) == 1) sprintf('Distances in %s', u) )
   cat(
     print_table_lines(
       df, head, n = n, width = width, digits = digits,
@@ -786,7 +818,7 @@ plot_mieco_distance_decay <- function (x, col = NULL, points = TRUE, legend = 'r
       pch  = 16,
       col  = pcol,
       log  = if (lgx) 'x' else '',
-      xlab = if (lgx) 'Distance (log scale)' else 'Distance',
+      xlab = decay_xlab(x),
       ylab = if (sim) 'Similarity (1 - d)' else 'Dissimilarity',
       main = plot_title(x, 'Distance decay'),
       sub  = paste(stat, collapse = '; '),

@@ -372,6 +372,8 @@ TOPICS <- utils::read.csv(
     mieco_types,                      mieco_types,                      community_ecology/community_types,                      ,                                0, 
     neutral_model,                    neutral_model,                    community_ecology/neutral_model,                        \"Community assembly\",          1, 
     neutral_model_plots,              neutral_model_plots,              community_ecology/neutral_model,                        ,                                0, 
+    stochasticity_ratio,              stochasticity_ratio,              community_ecology/neutral_model,                        \"Community assembly\",         14, \"NST, MST\"
+    stochasticity_ratio_plots,        stochasticity_ratio_plots,        community_ecology/neutral_model,                        ,                                0, 
     mpd,                              mpd,                              community_ecology/phylogenetic_community_structure,     \"Alpha diversity\",             7, 
     weighted_mpd,                     mpd,                              community_ecology/phylogenetic_community_structure,     \"Community assembly\",          0, 
     mntd,                             mpd,                              community_ecology/phylogenetic_community_structure,     \"Alpha diversity\",             8, 
