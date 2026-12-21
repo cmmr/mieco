@@ -1,0 +1,3 @@
+# Vendored GeographicLib (MIT): tested upstream; geo_dist() uses one of
+# its routines.
+src/geographiclib/*
