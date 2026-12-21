@@ -102,6 +102,11 @@
   expect_equal(plain(d$result), W[low(D)])
 
 
+  # The node-wise lasso on a Gram matrix (C_se_lasso_gram(), which the
+  # validation tier compares with scikit-learn): with orthonormal columns,
+  # soft thresholding.
+  expect_equal(.Call(C_se_lasso_gram, diag(2), c(0.5, -0.05), 1, 0.1, 1000L, 1e-12), c(0.4, 0, 1))
+
   # StARS by whole paths (no memory for rounds: state_bytes = 0) gives
   # the counts of the rounds, on threads too.
   for (m in c('mb', 'glasso')) {
@@ -226,6 +231,12 @@
     x60, lambda = c(0.9, 0.5, 0), n_subsamples = 3L, max_instability = 1, cpus = 1L ))
   expect_true(any(grepl('failed at lambda = 0 and below', w)))
   expect_identical(attr(r, 'lambda_selected'), 0.5)
+  # The same by whole paths; with details, the failed lambdas' path is NA.
+  d <- suppressWarnings(spiec_easi_details(x60, 'glasso', lambda = c(0.9, 0.5, 0), n_subsamples = 3L,
+                                           max_instability = 1, cpus = 1L, state_bytes = 0))
+  expect_identical(d$selected, 2L)
+  expect_identical(d$n_fit, 2L)
+  expect_true(all(is.na(d$path[, , 3])) && !anyNA(d$path[, , 1:2]))
 
   # plot(type = 'curve') takes logs, and a title-less result.
   grDevices::pdf(NULL)
