@@ -182,6 +182,28 @@ exception: it is historical and uses the survey's own numbering.
 | 137 | [x] Names that are not syntactic everywhere: every function that takes metadata accepts any column, feature, sample or level name ("Body Site", "Age (yr)", "pH:water"), and results carry the names as given, term labels in backticks as `alpha_lm()`'s; shared helpers in `R/names.r`; a formula written as text without backticks is an input error that says to use them (0637a31, b9c7261, 0b91eac; tests f651283) | [README.md](README.md) ("Any name is accepted") | mieco's own code | The owner's report (2026-12-17) that `alpha_gam()` failed on "Body Site" (fixed in 2e0f72c), and the request to check the other functions: a sweep of the 119 functions with metadata arguments (and the plots, prints, tables and `methods_text()` of their results) found the failures and mislabels listed in NEWS. Added out of score order. |
 
 
+## Decisions for the open items (2026-12-21)
+
+The owner answered the open questions for every pending item at once, and
+the supervising session chose the rest (names and defaults, following each
+plan's recommendation). Each plan has a "Decisions (2026-12-21)" section.
+
+- **All 20 open items are to be built**, including the low-demand ones
+  (135 `alpha_clme()`, 122 `rademu()`, 123 `dca()`, 124 `largevis()`).
+- **`feast()` and `phate()`** (non-commercial references): the reference
+  programs may be run in scratch space to check the work; their outputs
+  are never committed. Code is written from the papers only.
+- **`alpha_clme()`**: with a random intercept by CLME's own estimator
+  (the plan's stage 3 (a)).
+- **Pushing**: verified batches go to `main` (owner's approval,
+  2026-12-21); atima is integrated against each batch.
+- **Candidate, not planned**: a Jonckheere-Terpstra trend test of alpha
+  diversity (clme.md, open question 7).
+- **Order of work**: a few at a time, small independent items first
+  (101, 104, 105, 106), then 109 + 112, 110, 111, 113, 114, then the
+  larger ones; 117 after 111, 114 after 106.
+
+
 ## Ranking inputs
 
 Scores for the open items (1 = lowest, 5 = highest), as set on 2026-11-20,

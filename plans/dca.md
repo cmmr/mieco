@@ -5,6 +5,14 @@
 ([cca_ca.md](cca_ca.md)). Read [README.md](README.md) first.
 
 
+## Decisions (2026-12-21)
+
+These settle every "ask the user" in this plan; where the text below
+still says to ask, this section wins.
+
+- Owner, 2026-12-21: build it, although superseded; the docs say NMDS is preferred.
+
+
 ## Status and why it's near the bottom
 
 DCA (Hill & Gauch 1980) "detrends" CA's second and later axes, to remove

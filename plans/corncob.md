@@ -9,6 +9,15 @@ version is open), corncob's Rd pages and vignette, and outputs. Read
 LR tests) first.
 
 
+## Decisions (2026-12-21)
+
+These settle every "ask the user" in this plan; where the text below
+still says to ask, this section wins.
+
+- The test is chosen with `lrt = FALSE` (Wald by default), not `test_type` (supervisor's choice, the plan's first option).
+- `phi_formula` defaults to the abundance model once corncob's default is confirmed from its outputs.
+
+
 ## What it is
 
 corncob models each taxon's count \eqn{W_i} out of the sample's depth

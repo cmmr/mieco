@@ -9,6 +9,14 @@ Rodríguez & Baselga (2018). Read [README.md](README.md), then
 [mantel_regression.md](mantel_regression.md).
 
 
+## Decisions (2026-12-21)
+
+These settle every "ask the user" in this plan; where the text below
+still says to ask, this section wins.
+
+- `fit = c('ols', 'glm')`, OLS the default; GLM (Gaussian, log link, by IRLS) as betapart (supervisor's choice, the plan's recommendation).
+
+
 ## What it is
 
 The **distance-decay relationship** (Nekola & White 1999): community

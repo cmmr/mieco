@@ -9,6 +9,14 @@ first: this item reuses `raup_crick_bray()`'s null-community draws
 (`raup_crick_core()`, `src/` null code) and its threading.
 
 
+## Decisions (2026-12-21)
+
+These settle every "ask the user" in this plan; where the text below
+still says to ask, this section wins.
+
+- No open questions. Built as planned.
+
+
 ## What it is
 
 Ning et al. (2019) estimate how **stochastic** the assembly of a group of

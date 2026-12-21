@@ -7,6 +7,15 @@ GPL`) and hier.part (GPL) are output-only. Read [README.md](README.md),
 then [varpart_forward_select.md](varpart_forward_select.md).
 
 
+## Decisions (2026-12-21)
+
+These settle every "ask the user" in this plan; where the text below
+still says to ask, this section wins.
+
+- Name: `varpart_hierarchical()` (supervisor's choice, the plan's first name).
+- The permutation test's count is `test_permutations`, apart from `permutations` (supervisor's choice: no rename of `varpart()`'s argument).
+
+
 ## What it is
 
 `varpart()` splits the explained variation among two to four sets of

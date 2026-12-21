@@ -9,6 +9,14 @@ unlicensed code: not ported). Read [README.md](README.md) and
 this method; this brief schedules it.
 
 
+## Decisions (2026-12-21)
+
+These settle every "ask the user" in this plan; where the text below
+still says to ask, this section wins.
+
+- Unequal depths: warn as `neutral_model()` does and use relative abundances (supervisor's choice, as the plan proposes).
+
+
 ## What it is
 
 Shade & Stopnisek (2019) rank taxa for **core membership** by occupancy

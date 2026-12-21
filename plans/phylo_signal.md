@@ -8,6 +8,15 @@ Read [README.md](README.md), [mantel_correlogram.md](mantel_correlogram.md)
 and [assembly_processes.md](assembly_processes.md) first.
 
 
+## Decisions (2026-12-21)
+
+These settle every "ask the user" in this plan; where the text below
+still says to ask, this section wins.
+
+- Name: `phylo_signal()` (supervisor's choice, the plan's first name).
+- Default distance classes: pin down what Stegen et al. (2013) and later papers use; if they agree on fixed-width classes over short distances, that is the default, otherwise `mantel_correlogram()`'s. The implementing session decides from what it finds and documents it (supervisor's choice).
+
+
 ## What it is
 
 The phylogenetic null-model framework (`beta_nti()`, `assembly_processes()`,

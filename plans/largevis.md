@@ -4,6 +4,14 @@
 **Superseded** by UMAP. Read [README.md](README.md) first.
 
 
+## Decisions (2026-12-21)
+
+These settle every "ask the user" in this plan; where the text below
+still says to ask, this section wins.
+
+- Owner, 2026-12-21: build it, although superseded by UMAP; the docs say so.
+
+
 ## Status
 
 LargeVis (Tang et al. 2016) is a neighbour-embedding method that came

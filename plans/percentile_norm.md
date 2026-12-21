@@ -9,6 +9,15 @@ used at all). Read [README.md](README.md) and
 [batch_correction.md](batch_correction.md) first.
 
 
+## Decisions (2026-12-21)
+
+These settle every "ask the user" in this plan; where the text below
+still says to ask, this section wins.
+
+- Name: `percentile_norm()`; it joins `batch_correct()` as the plan recommends (supervisor's choice).
+- `min_prevalence` stays an argument: the threshold is part of the method (supervisor's choice).
+
+
 ## What it is
 
 For case-control studies pooled across batches or studies, Gibbons et al.

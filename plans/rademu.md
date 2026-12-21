@@ -7,6 +7,14 @@ HOLDER: radEmu authors"; verified 2026-11-20; pure R, no compiled code,
 [README.md](README.md) first, and [compositional.md](compositional.md).
 
 
+## Decisions (2026-12-21)
+
+These settle every "ask the user" in this plan; where the text below
+still says to ask, this section wins.
+
+- Owner, 2026-12-21: build it, despite the low uptake so far.
+
+
 ## What it is
 
 radEmu (Clausen, Teichman & Willis 2026) estimates, for each taxon \eqn{j}

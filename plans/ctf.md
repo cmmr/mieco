@@ -7,6 +7,14 @@ first, and [compositional.md](compositional.md) for the conventions the
 compositional plans share.
 
 
+## Decisions (2026-12-21)
+
+These settle every "ask the user" in this plan; where the text below
+still says to ask, this section wins.
+
+- The reference's quirks: confirm each in a sandbox run of gemelli first, then follow the plan's recommendation (supervisor's choice): **fix** 1 to 4 and 6, documented under "Differences from gemelli"; **replicate** 5; handle 7 by filtering the metadata with the table. Phylogenetic CTF stays unplanned.
+
+
 ## What it is
 
 CTF (Martino et al. 2021) is RPCA for **repeated measures**: samples are

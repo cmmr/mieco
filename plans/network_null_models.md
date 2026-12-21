@@ -18,6 +18,15 @@ Read [README.md](README.md), [assoc_network.md](assoc_network.md) and
 and share only this plan.
 
 
+## Decisions (2026-12-21)
+
+These settle every "ask the user" in this plan; where the text below
+still says to ask, this section wins.
+
+- Name: `assoc_rmt()`, with `assoc_network(threshold = 'rmt')` (supervisor's choice, the plan's first name).
+- `assoc_network_random()` as planned.
+
+
 ## What it is
 
 The molecular ecological network approach (MENA; Zhou et al. 2010, Deng

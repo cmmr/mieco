@@ -6,6 +6,14 @@ analysis scripts are output-only if used at all). Read
 [README.md](README.md) first.
 
 
+## Decisions (2026-12-21)
+
+These settle every "ask the user" in this plan; where the text below
+still says to ask, this section wins.
+
+- No open questions. Built as planned.
+
+
 ## What it is
 
 A per-sample number for "how far is this sample's community from a

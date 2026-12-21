@@ -5,6 +5,14 @@ RV coefficient from hoggorm (BSD-2). ade4 (GPL) is output-only. Read
 [README.md](README.md) first.
 
 
+## Decisions (2026-12-21)
+
+These settle every "ask the user" in this plan; where the text below
+still says to ask, this section wins.
+
+- No open questions. Built as planned.
+
+
 ## What it is
 
 Co-inertia analysis (Dolédec & Chessel 1994; Dray, Chessel & Thioulouse
