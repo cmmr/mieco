@@ -115,7 +115,7 @@ without the item.
 | 100 | `elastic_net()` | **meta_analysis**, machine_learning, coda, marine_gradient |
 | 101 | precision-recall, `plot_pr()` | machine_learning, meta_analysis, multi_omics |
 | 103 | `abundance_classes()` | env_backbone |
-| 104 | `varpart_hierarchical()` | env_backbone, marine_gradient |
+| 104 | ✓ `varpart_hierarchical()` (done 2026-12-21) | env_backbone, marine_gradient |
 | 105 | `distance_decay()` | env_backbone, env_assembly, freshwater_networks, marine_gradient |
 | 106 | `dysbiosis_score()` | coda |
 | 107 | ✓ `vif()` (done 2026-12-15) | env_backbone, marine_gradient |

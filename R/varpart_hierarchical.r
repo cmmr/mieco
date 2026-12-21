@@ -660,6 +660,7 @@ plot_mieco_varpart_hierarchical <- function (
   type <- match.arg(type)
   adj  <- isTRUE(attr(x, 'adjusted', exact = TRUE))
   what <- if (adj) 'Adjusted R-squared' else 'R-squared'
+  lc   <- if (adj) 'adjusted R-squared' else 'R-squared'
   nms  <- x$set
   k    <- length(nms)
 
@@ -703,8 +704,8 @@ plot_mieco_varpart_hierarchical <- function (
       type = 'n', xlim = c(lo, hi), ylim = c(0.5, k + 0.5),
       main = sprintf('Hierarchical partitioning by %s', varpart_how(x)),
       sub  = sprintf('%s of all sets: %s', what, plot_num(attr(x, 'explained', exact = TRUE))),
-      xlab = if (percent) sprintf('Individual importance (%% of the %s explained)', tolower(what))
-             else sprintf('Individual importance (%s)', tolower(what)),
+      xlab = if (percent) sprintf('Individual importance (%% of the %s explained)', lc)
+             else sprintf('Individual importance (%s)', lc),
       ylab = '',
       caption = sprintf(
         'Inner bars: unique fractions; %d samples%s', as.integer(attr(x, 'n', exact = TRUE)),
