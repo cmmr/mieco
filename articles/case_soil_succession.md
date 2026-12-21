@@ -763,8 +763,8 @@ c(R2 = max(abs(s4_tab$R2_mieco - s4_tab$R2_vegan)),
   F  = max(abs(s4_tab$F_mieco  - s4_tab$F_vegan)))
 ```
 
-    ##           R2            F 
-    ## 3.583800e-13 4.940048e-12
+    ##          R2           F 
+    ## 3.58380e-13 4.94027e-12
 
 **mieco against the paper.** The headline numbers are reproduced: stage
 explains 14% (bacteria) and 13% (fungi) of the variation at the moist
@@ -1196,8 +1196,8 @@ sapply(names(sites), function (s) c(
 ```
 
     ##           Moist          Dry
-    ## R2 2.839950e-13 5.220824e-14
-    ## F  4.015011e-12 4.516609e-12
+    ## R2 2.839673e-13 5.220824e-14
+    ## F  4.015011e-12 4.516387e-12
 
 To see the spread across draws, `rarefy(times = 20)` draws 20 tables,
 and the bacterial model of Table S4 is refitted on each (without

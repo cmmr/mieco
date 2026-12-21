@@ -203,7 +203,9 @@ parts (see "Models");</p></li>
 phyloseq, rbiom or SummarizedExperiment object), such as
 <code>"Phylum"</code>; <code><a href="mieco_check.html">mieco_check()</a></code> checks it against <code>data$ranks</code>;</p></li>
 <li><p><code>"column_sets"</code>: named sets of columns of <code>data</code>, as a list of
-character vectors, such as <code>list(env = c("ph", "temp"), space = c("x", "y"))</code> (a JSON object of arrays), at most <code>max_n</code> sets;</p></li>
+character vectors, such as <code>list(env = c("ph", "temp"), space = c("x", "y"))</code> (a JSON object of arrays), from <code>min_n</code> (2 when it is
+absent) to <code>max_n</code> sets; a set may also be a one-sided formula as
+text, such as <code>"~ log(ph) + temp"</code>;</p></li>
 <li><p><code>"counts"</code>, <code>"dist"</code>, <code>"tree"</code>, <code>"ordination"</code>, <code>"alpha"</code> (alpha
 diversity values), <code>"result"</code> (a result of another function),
 <code>"table"</code>, <code>"list"</code>, <code>"function"</code>, <code>"metadata"</code>, <code>"object"</code>,
@@ -250,6 +252,7 @@ of an attribute of the result drawn: that attribute, such as
 argument can take, of which a result has some.</p></li>
 <li><p><code>min</code>, <code>max</code>, <code>exclusive_min</code>, <code>exclusive_max</code>: Numeric limits,
 inclusive unless the <code>exclusive_</code> field is <code>TRUE</code>.</p></li>
+<li><p><code>min_n</code>: For <code>"column_sets"</code>, the fewest sets; absent, 2.</p></li>
 <li><p><code>max_n</code>: How many values may be given; absent, any number.</p></li>
 <li><p><code>class</code>: For <code>"samples"</code> and <code>"columns"</code>, the kind of column.</p></li>
 <li><p><code>of</code>: For <code>"levels"</code>, the argument whose column they are levels of.</p></li>
@@ -418,7 +421,7 @@ runs.</p></div>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Every function described.</span></span></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="fu">mieco_schema</span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 365</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 366</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

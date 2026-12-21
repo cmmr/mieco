@@ -427,6 +427,8 @@ take the count table.
   Variation Partitioning
 - [`forward_select()`](https://cmmr.github.io/mieco/reference/forward_select.md)
   : Forward Selection of Explanatory Variables
+- [`varpart_hierarchical()`](https://cmmr.github.io/mieco/reference/varpart_hierarchical.md)
+  : Hierarchical Partitioning
 - [`vif()`](https://cmmr.github.io/mieco/reference/vif.md) : Variance
   Inflation Factors of a Constrained Ordination
 - [`principal_response_curves()`](https://cmmr.github.io/mieco/reference/principal_response_curves.md)
@@ -981,6 +983,8 @@ than every value.
   : Plot of a Variation Partitioning
 - [`forward_select_plots`](https://cmmr.github.io/mieco/reference/forward_select_plots.md)
   : Plots of Forward Selections
+- [`varpart_hierarchical_plots`](https://cmmr.github.io/mieco/reference/varpart_hierarchical_plots.md)
+  : Plots of a Hierarchical Partitioning
 - [`prc_plots`](https://cmmr.github.io/mieco/reference/prc_plots.md) :
   Plot of Principal Response Curves
 - [`bioenv_plots`](https://cmmr.github.io/mieco/reference/bioenv_plots.md)

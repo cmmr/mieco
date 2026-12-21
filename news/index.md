@@ -1899,6 +1899,39 @@
   takes 3.5. Results are identical for any number of `cpus`.
 
 - New
+  [`varpart_hierarchical()`](https://cmmr.github.io/mieco/reference/varpart_hierarchical.md)
+  gives each of two or more sets of explanatory variables (up to 20) its
+  individual importance in an RDA, db-RDA or CCA: its unique fraction
+  plus an equal share of every fraction it shares with other sets, so
+  that the importances add up to the adjusted R-squared (or R-squared,
+  `adjusted = FALSE`) of all the sets (hierarchical partitioning: Chevan
+  & Sutherland 1991; Lai et al. 2022), as `rdacca.hp::rdacca.hp()`
+  computes it, with all 2^k - 1 commonalities as an attribute. One
+  formula, data frame or matrix alone is split into one set per term or
+  column. `test_permutations` adds `rdacca.hp::permu.hp()`’s permutation
+  test of each importance. Its sets, arguments and result match
+  [`varpart()`](https://cmmr.github.io/mieco/reference/varpart.md)’s;
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws bars of
+  the importances, or for two to four sets a Venn diagram of the
+  commonalities. Every union’s R-squared comes from one pass over the
+  data, and the test makes one pass for many permutations: with 1,000
+  samples, 2,000 taxa and three sets, 999 permutations take 1.2 seconds
+  on 4 threads. Results equal rdacca.hp’s to its four decimals, and
+  every union’s R-squared equals vegan’s
+  [`rda()`](https://cmmr.github.io/mieco/reference/rda.md) and
+  [`dbrda()`](https://cmmr.github.io/mieco/reference/dbrda.md) to
+  rounding. Results are identical for any number of `cpus`.
+
+- [`varpart()`](https://cmmr.github.io/mieco/reference/varpart.md)
+  records its sets in the result’s history (`sets`, as column names or
+  formulas), whether given in `...` or `sets`, so that the history can
+  run the call again; `sets` was listed as omitted.
+  [`methods_text()`](https://cmmr.github.io/mieco/reference/methods_text.md)
+  no longer says that
+  [`varpart()`](https://cmmr.github.io/mieco/reference/varpart.md)
+  without `chisquare` used permutations.
+
+- New
   [`forward_select()`](https://cmmr.github.io/mieco/reference/forward_select.md)
   picks explanatory variables one at a time by adjusted R-squared, with
   a permutation test of each added variable and Blanchet et al.’s (2008)

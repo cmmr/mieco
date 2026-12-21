@@ -619,6 +619,31 @@ species:</p>
 <span><span class="co">#&gt; Total       149   1.0068 1.0000                </span></span>
 <span><span class="co">#&gt; ---</span></span>
 <span><span class="co">#&gt; Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</span></span></code></pre></div>
+<p>Shared fractions multiply with more sets (<span class="math inline">2^k - 1</span> of them for <span class="math inline">k</span> sets), and can be negative.
+<code><a href="../reference/varpart_hierarchical.html">varpart_hierarchical()</a></code> instead gives each set one number,
+its individual importance: its own fraction plus an equal share of each
+fraction it shares, so that the importances add up to the adjusted <span class="math inline">R^2</span> of all the sets (hierarchical
+partitioning, Lai et al. 2022, as the rdacca.hp package computes it).
+Any number of sets, up to 20, can be compared; a single formula is split
+into one set per term, to rank the variables themselves, with a
+permutation test of each:</p>
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">hp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/varpart_hierarchical.html">varpart_hierarchical</a></span><span class="op">(</span></span>
+<span>  <span class="va">iris</span><span class="op">[</span>, <span class="fl">3</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span>, <span class="op">~</span> <span class="va">Species</span> <span class="op">+</span> <span class="va">Sepal.Length</span> <span class="op">+</span> <span class="va">Sepal.Width</span>,</span>
+<span>  data <span class="op">=</span> <span class="va">iris</span>, norm <span class="op">=</span> <span class="st">'hellinger'</span>, test_permutations <span class="op">=</span> <span class="fl">99</span> <span class="op">)</span></span>
+<span><span class="va">hp</span></span>
+<span><span class="co">#&gt; Hierarchical partitioning of the adjusted R-squared by RDA (hellinger): 150 samples, 3 sets</span></span>
+<span><span class="co">#&gt; Total inertia: 1.00683 (sum of squares; variance 0.00675722)</span></span>
+<span><span class="co">#&gt; Explained by all sets (adjusted R-squared): 0.7332</span></span>
+<span><span class="co">#&gt; Test: 99 permutations of each set</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;           set df unique average_share individual individual_percent p_value</span></span>
+<span><span class="co">#&gt;       Species  2 0.2282        0.2352     0.4635              63.21    0.01</span></span>
+<span><span class="co">#&gt;  Sepal.Length  1 0.0051        0.1953     0.2004              27.33    0.01</span></span>
+<span><span class="co">#&gt;   Sepal.Width  1 0.0182        0.0512     0.0694               9.46    0.01</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">hp</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Plotting with plot_bar(). Also available for this object: plot_venn().</span></span></code></pre></div>
+<p><img src="ordination_files/figure-html/unnamed-chunk-18-1.png" class="r-plt" alt="" width="480"></p>
 <p>Before partitioning, <code><a href="../reference/forward_select.html">forward_select()</a></code> can choose which
 variables of a set to keep (Blanchet et al. 2008), as
 <code>vegan::ordiR2step()</code> does: at each step it adds the variable
@@ -628,7 +653,7 @@ stops before the adjusted <span class="math inline">R^2</span> would
 exceed that of all the candidates together. By default it first tests
 the global model, all candidates together, and selects nothing if that
 is not significant:</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fs</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/forward_select.html">forward_select</a></span><span class="op">(</span></span>
 <span>  <span class="va">iris</span><span class="op">[</span>, <span class="fl">3</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span>, <span class="op">~</span> <span class="va">Species</span> <span class="op">+</span> <span class="va">Sepal.Length</span> <span class="op">+</span> <span class="va">Sepal.Width</span>, <span class="va">iris</span>,</span>
 <span>  norm <span class="op">=</span> <span class="st">'hellinger'</span>, permutations <span class="op">=</span> <span class="fl">99</span> <span class="op">)</span></span>
@@ -650,7 +675,7 @@ is not significant:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">fs</span>, <span class="st">'selected'</span><span class="op">)</span></span>
 <span><span class="co">#&gt; ~Species + Sepal.Width</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fs</span><span class="op">)</span></span></code></pre></div>
-<p><img src="ordination_files/figure-html/unnamed-chunk-18-1.png" class="r-plt" alt="" width="480"></p>
+<p><img src="ordination_files/figure-html/unnamed-chunk-19-1.png" class="r-plt" alt="" width="480"></p>
 </div>
 <div class="section level3">
 <h3 id="spatial-structure">Spatial structure<a class="anchor" aria-label="anchor" href="#spatial-structure"></a>
@@ -664,7 +689,7 @@ it keeps those with positive spatial autocorrelation. They are then
 candidates for <code><a href="../reference/forward_select.html">forward_select()</a></code>, and a set for
 <code><a href="../reference/varpart.html">varpart()</a></code>. Here 40 simulated sites have taxa that follow an
 east-west gradient and pH:</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">sites</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>  row.names <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">'S'</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">40</span><span class="op">)</span>,</span>
@@ -693,8 +718,8 @@ east-west gradient and pH:</p>
 <span><span class="co">#&gt; # Use print(x, n = ...) to see more samples</span></span>
 <span><span class="co">#&gt; # Attributes: values, moran_i, threshold, method</span></span>
 <span><span class="fu"><a href="../reference/mieco_plots.html">plot_map</a></span><span class="op">(</span><span class="va">mem</span>, <span class="va">sites</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'east'</span>, <span class="st">'north'</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span></code></pre></div>
-<p><img src="ordination_files/figure-html/unnamed-chunk-19-1.png" class="r-plt" alt="" width="480"></p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<p><img src="ordination_files/figure-html/unnamed-chunk-20-1.png" class="r-plt" alt="" width="480"></p>
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fs</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/forward_select.html">forward_select</a></span><span class="op">(</span><span class="va">counts</span>, data <span class="op">=</span> <span class="va">mem</span>, norm <span class="op">=</span> <span class="st">'hellinger'</span>, permutations <span class="op">=</span> <span class="fl">199</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">fs</span>, <span class="st">'selected'</span><span class="op">)</span></span>
 <span><span class="co">#&gt; ~MEM2 + MEM1</span></span>
@@ -739,7 +764,7 @@ species a large weight, can be sensitive to them. It takes the same
 <code>groups</code>, <code>formula</code> and <code>Condition()</code>,
 and its <code>adj_r_squared</code> is estimated by permutation, as
 <code>vegan::RsquareAdj()</code> does.</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ord</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/cca.html">cca</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">iris</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span> <span class="op">*</span> <span class="fl">10</span><span class="op">)</span>, <span class="st">'Species'</span>, <span class="va">iris</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">ord</span>, <span class="st">'r_squared'</span><span class="op">)</span></span>
@@ -754,7 +779,7 @@ species turnover, and a linear one (PCA, RDA) on transformed counts for
 short gradients; and a constrained method (RDA, CCA) to ask how much of
 the variation metadata explain, and an unconstrained one (PCA, CA) to
 see its main patterns, whatever drives them.</p>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ord</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ca.html">ca</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">iris</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span> <span class="op">*</span> <span class="fl">10</span><span class="op">)</span>, n_axes <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">ord</span>, <span class="st">'prop'</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 0.95585403 0.03431714</span></span></code></pre></div>
@@ -771,12 +796,12 @@ scikit-learn’s <code>PLSRegression</code> and
 <code>norm = 'clr'</code> (with a <code>pseudocount</code>) is the usual
 choice. Its <code>vip</code> attribute ranks the features by their
 importance to the separation.</p>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ord</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/plsda.html">plsda</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">iris</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span> <span class="op">*</span> <span class="fl">10</span><span class="op">)</span>, <span class="st">'Species'</span>, <span class="va">iris</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">ord</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Plotting with plot_scatter(). Also available for this object: plot_rank().</span></span></code></pre></div>
-<p><img src="ordination_files/figure-html/unnamed-chunk-23-1.png" class="r-plt" alt="" width="480"></p>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<p><img src="ordination_files/figure-html/unnamed-chunk-24-1.png" class="r-plt" alt="" width="480"></p>
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">ord</span>, <span class="st">'vip'</span><span class="op">)</span></span>
 <span><span class="co">#&gt;                 PLSDA1    PLSDA2</span></span>
 <span><span class="co">#&gt; Sepal.Length 0.9429260 0.8933652</span></span>
@@ -788,7 +813,7 @@ Fisher’s discriminant axes: those along which the groups are furthest
 apart relative to the variation within them, as <code><a href="https://rdrr.io/pkg/MASS/man/lda.html" class="external-link">MASS::lda()</a></code>
 computes them. It needs more samples than features, so it suits a few
 measurements, not the taxa of a microbiome table.</p>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ord</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/lda.html">lda</a></span><span class="op">(</span><span class="va">iris</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span>, <span class="st">'Species'</span>, <span class="va">iris</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">ord</span>, <span class="st">'prop'</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 0.991212605 0.008787395</span></span></code></pre></div>
@@ -801,7 +826,7 @@ reports that success, and tests the separation of the groups by
 permutation, as <code>BiodiversityR::CAPdiscrim()</code> does. It is not
 <code><a href="../reference/capscale.html">capscale()</a></code>, which is a constrained ordination (db-RDA)
 under a similar name.</p>
-<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ord</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/capda.html">capda</a></span><span class="op">(</span><span class="va">dm</span>, <span class="st">'Species'</span>, <span class="va">iris</span>, permutations <span class="op">=</span> <span class="fl">199</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">ord</span>, <span class="st">'n_pcoa_axes'</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 12</span></span>
@@ -821,13 +846,13 @@ other variation, unrelated to the groups, on orthogonal axes
 one-component PLS-DA; the rotation makes the plot easier to read. Its
 <code>r2x</code> and <code>r2y</code> attributes give the variance of
 the table, and of the groups, that the model explains.</p>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">two</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/droplevels.html" class="external-link">droplevels</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">iris</span>, <span class="va">Species</span> <span class="op">!=</span> <span class="st">'setosa'</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">ord</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/oplsda.html">oplsda</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">two</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span> <span class="op">*</span> <span class="fl">10</span><span class="op">)</span>, <span class="st">'Species'</span>, <span class="va">two</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">ord</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Plotting with plot_scatter(). Also available for this object: plot_rank().</span></span></code></pre></div>
-<p><img src="ordination_files/figure-html/unnamed-chunk-26-1.png" class="r-plt" alt="" width="480"></p>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<p><img src="ordination_files/figure-html/unnamed-chunk-27-1.png" class="r-plt" alt="" width="480"></p>
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>r2x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">ord</span>, <span class="st">'r2x'</span><span class="op">)</span>, r2y <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">ord</span>, <span class="st">'r2y'</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;       r2x       r2y </span></span>
 <span><span class="co">#&gt; 0.8608168 0.7746364</span></span></code></pre></div>
@@ -838,7 +863,7 @@ separate the groups as it ordinates; <code>attr(ord, 'selected')</code>
 lists them. <code><a href="../reference/splsda_tune.html">splsda_tune()</a></code> chooses the number of features
 per axis, and the number of axes, by cross-validation, and
 <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> assigns new samples to groups.</p>
-<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ord</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/splsda.html">splsda</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">iris</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span> <span class="op">*</span> <span class="fl">10</span><span class="op">)</span>, <span class="st">'Species'</span>, <span class="va">iris</span>, n_features <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">ord</span>, <span class="st">'selected'</span><span class="op">)</span></span>
 <span><span class="co">#&gt; $sPLSDA1</span></span>
@@ -853,7 +878,7 @@ plot is no evidence that the groups differ. Test the difference with a
 permutation test of the distances, such as <code><a href="../reference/permanova.html">permanova()</a></code>, or
 estimate how well the groups of new samples are predicted by
 cross-validation.</p>
-<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">grp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'a'</span>, <span class="st">'b'</span><span class="op">)</span>, <span class="fl">75</span><span class="op">)</span><span class="op">)</span>  <span class="co"># Random groups.</span></span>
 <span><span class="va">ord</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/plsda.html">plsda</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">iris</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span> <span class="op">*</span> <span class="fl">10</span><span class="op">)</span>, <span class="va">grp</span><span class="op">)</span></span>
@@ -878,7 +903,7 @@ works on any of mieco’s transformations, such as
 <code>loadings</code> attribute holds each feature’s direction, and
 <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws them as arrows, for a biplot (the ten longest,
 by default; <code>loadings = Inf</code> draws them all).</p>
-<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ord</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pca.html">pca</a></span><span class="op">(</span><span class="va">iris</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span>, scale <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">ord</span>, <span class="st">'loadings'</span><span class="op">)</span></span>
@@ -890,18 +915,18 @@ by default; <code>loadings = Inf</code> draws them all).</p>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">ord</span>, <span class="st">'Species'</span>, <span class="va">iris</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Plotting with plot_scatter(). Also available for this object: plot_rank().</span></span></code></pre></div>
-<p><img src="ordination_files/figure-html/unnamed-chunk-29-1.png" class="r-plt" alt="" width="480"></p>
+<p><img src="ordination_files/figure-html/unnamed-chunk-30-1.png" class="r-plt" alt="" width="480"></p>
 <p>PCA is PCoA of Euclidean distances: both give the same scores, up to
 each axis’s sign. <code><a href="../reference/pca.html">pca()</a></code> also returns the loadings, and
 never forms the 150-by-150 distance matrix.</p>
-<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="fu"><a href="../reference/pca.html">pca</a></span><span class="op">(</span><span class="va">iris</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span><span class="op">)</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="fu"><a href="../reference/pcoa.html">pcoa</a></span><span class="op">(</span><span class="fu"><a href="../reference/euclidean.html">euclidean</a></span><span class="op">(</span><span class="va">iris</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span><span class="op">)</span><span class="op">)</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
 <p><code><a href="../reference/rpca.html">rpca()</a></code> is robust Aitchison PCA (as in the
 <code>gemelli</code> Python package and QIIME 2’s DEICODE). It treats
 zeros as missing rather than adding a pseudocount, which suits sparse
 microbiome counts.</p>
-<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ord</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/rpca.html">rpca</a></span><span class="op">(</span><span class="va">iris</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="va">ord</span></span>
 <span><span class="co">#&gt; # A matrix: 150 samples × 3 axes</span></span>
@@ -929,7 +954,7 @@ tree, each sample at the abundance-weighted centre of its taxa, so
 samples and taxa share one space. The <code>taxa</code> attribute holds
 the taxa’s coordinates, and <code>rao</code> each sample’s Rao quadratic
 entropy, a phylogenetic diversity.</p>
-<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ord</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/dpcoa.html">dpcoa</a></span><span class="op">(</span><span class="va">ex_counts</span>, <span class="va">ex_tree</span>, n_axes <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">ord</span>, <span class="st">'rao'</span><span class="op">)</span></span>
 <span><span class="co">#&gt;     Saliva       Gums       Nose      Stool </span></span>
@@ -945,7 +970,7 @@ scores of scikit-bio’s <code><a href="../reference/ord_biplot.html">pcoa_biplo
 the one the ordination came from, such as its genera
 (<code>count_rollup(counts, "Genus")</code>) over an ordination of
 OTUs.</p>
-<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ord</span>    <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pcoa.html">pcoa</a></span><span class="op">(</span><span class="va">dm</span><span class="op">)</span></span>
 <span><span class="va">scores</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ord_biplot.html">ord_biplot</a></span><span class="op">(</span><span class="va">ord</span>, <span class="va">iris</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="va">scores</span></span>
@@ -960,12 +985,12 @@ OTUs.</p>
 <span><span class="co">#&gt; Sepal.Length  Sepal.Width Petal.Length  Petal.Width </span></span>
 <span><span class="co">#&gt;    0.8951005    0.9377558    0.9884977    0.9348862</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">ord</span>, <span class="st">'Species'</span>, <span class="va">iris</span>, arrows <span class="op">=</span> <span class="va">scores</span><span class="op">)</span></span></code></pre></div>
-<p><img src="ordination_files/figure-html/unnamed-chunk-33-1.png" class="r-plt" alt="" width="480"></p>
+<p><img src="ordination_files/figure-html/unnamed-chunk-34-1.png" class="r-plt" alt="" width="480"></p>
 <p><code><a href="../reference/envfit.html">envfit()</a></code> fits sample metadata, or a feature table, onto
 any ordination. Numeric variables get an arrow and r-squared, factors a
 centroid per level, and each one a permutation p-value, as
 <code>vegan::envfit()</code> gives.</p>
-<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/envfit.html">envfit</a></span><span class="op">(</span><span class="va">ord</span>, <span class="va">iris</span><span class="op">)</span></span>
 <span><span class="va">fit</span></span>
 <span><span class="co">#&gt; # A data.frame: 7 × 8</span></span>
@@ -986,7 +1011,7 @@ centroid per level, and each one a permutation p-value, as
 <span><span class="co"># each species' centroid.</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">ord</span>, <span class="st">'Species'</span>, <span class="va">iris</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit</span>, add <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
-<p><img src="ordination_files/figure-html/unnamed-chunk-34-1.png" class="r-plt" alt="" width="480"></p>
+<p><img src="ordination_files/figure-html/unnamed-chunk-35-1.png" class="r-plt" alt="" width="480"></p>
 </div>
 <div class="section level2">
 <h2 id="comparing-two-ordinations">Comparing two ordinations<a class="anchor" aria-label="anchor" href="#comparing-two-ordinations"></a>
@@ -999,7 +1024,7 @@ asks whether they agree better than chance (PROTEST), as
 UniFrac PCoAs of 30 simulated samples of the six taxa in mieco’s example
 tree, along a gradient that favours some taxa at one end and others at
 the other:</p>
-<div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb38"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">taxa</span>   <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">ex_counts</span><span class="op">)</span></span>
 <span><span class="va">grad</span>   <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="op">-</span><span class="fl">2</span>, <span class="fl">2</span>, length.out <span class="op">=</span> <span class="fl">30</span><span class="op">)</span></span>
@@ -1025,9 +1050,9 @@ the other:</p>
 Bray-Curtis ones it was fitted to are its <code>target</code> attribute.
 <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws an arrow from each sample’s rotated point to
 its target, which shows where the two metrics disagree.</p>
-<div class="sourceCode" id="cb38"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
-<p><img src="ordination_files/figure-html/unnamed-chunk-36-1.png" class="r-plt" alt="" width="480"></p>
+<p><img src="ordination_files/figure-html/unnamed-chunk-37-1.png" class="r-plt" alt="" width="480"></p>
 </div>
 <div class="section level2">
 <h2 id="speed-and-reproducibility">Speed and reproducibility<a class="anchor" aria-label="anchor" href="#speed-and-reproducibility"></a>
@@ -1038,7 +1063,7 @@ threads. Methods with random starts (<code><a href="../reference/mds.html">mds()
 <code><a href="../reference/nmds.html">nmds()</a></code>, <code><a href="../reference/tsne.html">tsne()</a></code>, <code><a href="../reference/umap.html">umap()</a></code>, and
 <code><a href="../reference/pacmap.html">pacmap()</a></code>) take a <code>seed</code>, so a seed always gives
 the same result.</p>
-<div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb40"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="fu"><a href="../reference/nmds.html">nmds</a></span><span class="op">(</span><span class="va">dm</span>, seed <span class="op">=</span> <span class="fl">1</span>, cpus <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>, <span class="fu"><a href="../reference/nmds.html">nmds</a></span><span class="op">(</span><span class="va">dm</span>, seed <span class="op">=</span> <span class="fl">1</span>, cpus <span class="op">=</span> <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
 </div>

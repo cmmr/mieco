@@ -99,6 +99,7 @@ The rules:
 | [`diablo_tune()`](https://cmmr.github.io/mieco/reference/diablo_tune.md) | `error`, `performance`, `n_features`, `error_class` |
 | [`sourcetracker()`](https://cmmr.github.io/mieco/reference/sourcetracker.md) | `proportions`, `sd` |
 | [`variation_array()`](https://cmmr.github.io/mieco/reference/variation_array.md) | `pairs`, `features` |
+| [`varpart_hierarchical()`](https://cmmr.github.io/mieco/reference/varpart_hierarchical.md) | `sets`, `commonalities`, `unions` |
 | [`zero_pattern()`](https://cmmr.github.io/mieco/reference/zero_pattern.md) | `samples`, `patterns`, `features` |
 | [`distance_decay()`](https://cmmr.github.io/mieco/reference/distance_decay.md) | `fits`, `comparisons` (with groups), `pairs` |
 

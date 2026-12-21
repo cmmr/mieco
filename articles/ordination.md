@@ -458,6 +458,38 @@ permanova(
 #> Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 ```
 
+Shared fractions multiply with more sets (2^k - 1 of them for k sets),
+and can be negative.
+[`varpart_hierarchical()`](https://cmmr.github.io/mieco/reference/varpart_hierarchical.md)
+instead gives each set one number, its individual importance: its own
+fraction plus an equal share of each fraction it shares, so that the
+importances add up to the adjusted R^2 of all the sets (hierarchical
+partitioning, Lai et al. 2022, as the rdacca.hp package computes it).
+Any number of sets, up to 20, can be compared; a single formula is split
+into one set per term, to rank the variables themselves, with a
+permutation test of each:
+
+``` r
+
+hp <- varpart_hierarchical(
+  iris[, 3:4], ~ Species + Sepal.Length + Sepal.Width,
+  data = iris, norm = 'hellinger', test_permutations = 99 )
+hp
+#> Hierarchical partitioning of the adjusted R-squared by RDA (hellinger): 150 samples, 3 sets
+#> Total inertia: 1.00683 (sum of squares; variance 0.00675722)
+#> Explained by all sets (adjusted R-squared): 0.7332
+#> Test: 99 permutations of each set
+#> 
+#>           set df unique average_share individual individual_percent p_value
+#>       Species  2 0.2282        0.2352     0.4635              63.21    0.01
+#>  Sepal.Length  1 0.0051        0.1953     0.2004              27.33    0.01
+#>   Sepal.Width  1 0.0182        0.0512     0.0694               9.46    0.01
+plot(hp)
+#> Plotting with plot_bar(). Also available for this object: plot_venn().
+```
+
+![](ordination_files/figure-html/unnamed-chunk-18-1.png)
+
 Before partitioning,
 [`forward_select()`](https://cmmr.github.io/mieco/reference/forward_select.md)
 can choose which variables of a set to keep (Blanchet et al. 2008), as
@@ -493,7 +525,7 @@ attr(fs, 'selected')
 plot(fs)
 ```
 
-![](ordination_files/figure-html/unnamed-chunk-18-1.png)
+![](ordination_files/figure-html/unnamed-chunk-19-1.png)
 
 ### Spatial structure
 
@@ -541,7 +573,7 @@ mem
 plot_map(mem, sites[, c('east', 'north')])
 ```
 
-![](ordination_files/figure-html/unnamed-chunk-19-1.png)
+![](ordination_files/figure-html/unnamed-chunk-20-1.png)
 
 ``` r
 
@@ -639,7 +671,7 @@ plot(ord)
 #> Plotting with plot_scatter(). Also available for this object: plot_rank().
 ```
 
-![](ordination_files/figure-html/unnamed-chunk-23-1.png)
+![](ordination_files/figure-html/unnamed-chunk-24-1.png)
 
 ``` r
 
@@ -709,7 +741,7 @@ plot(ord)
 #> Plotting with plot_scatter(). Also available for this object: plot_rank().
 ```
 
-![](ordination_files/figure-html/unnamed-chunk-26-1.png)
+![](ordination_files/figure-html/unnamed-chunk-27-1.png)
 
 ``` r
 
@@ -798,7 +830,7 @@ plot(ord, 'Species', iris)
 #> Plotting with plot_scatter(). Also available for this object: plot_rank().
 ```
 
-![](ordination_files/figure-html/unnamed-chunk-29-1.png)
+![](ordination_files/figure-html/unnamed-chunk-30-1.png)
 
 PCA is PCoA of Euclidean distances: both give the same scores, up to
 each axis’s sign.
@@ -883,7 +915,7 @@ scores
 plot(ord, 'Species', iris, arrows = scores)
 ```
 
-![](ordination_files/figure-html/unnamed-chunk-33-1.png)
+![](ordination_files/figure-html/unnamed-chunk-34-1.png)
 
 [`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md) fits
 sample metadata, or a feature table, onto any ordination. Numeric
@@ -914,7 +946,7 @@ plot(ord, 'Species', iris)
 plot(fit, add = TRUE)
 ```
 
-![](ordination_files/figure-html/unnamed-chunk-34-1.png)
+![](ordination_files/figure-html/unnamed-chunk-35-1.png)
 
 ## Comparing two ordinations
 
@@ -964,7 +996,7 @@ two metrics disagree.
 plot(fit)
 ```
 
-![](ordination_files/figure-html/unnamed-chunk-36-1.png)
+![](ordination_files/figure-html/unnamed-chunk-37-1.png)
 
 ## Speed and reproducibility
 

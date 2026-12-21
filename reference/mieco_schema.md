@@ -179,7 +179,9 @@ sub- and superscripts), never as markup.
   - `"column_sets"`: named sets of columns of `data`, as a list of
     character vectors, such as
     `list(env = c("ph", "temp"), space = c("x", "y"))` (a JSON object of
-    arrays), at most `max_n` sets;
+    arrays), from `min_n` (2 when it is absent) to `max_n` sets; a set
+    may also be a one-sided formula as text, such as
+    `"~ log(ph) + temp"`;
 
   - `"counts"`, `"dist"`, `"tree"`, `"ordination"`, `"alpha"` (alpha
     diversity values), `"result"` (a result of another function),
@@ -247,6 +249,8 @@ sub- and superscripts), never as markup.
 
 - `min`, `max`, `exclusive_min`, `exclusive_max`: Numeric limits,
   inclusive unless the `exclusive_` field is `TRUE`.
+
+- `min_n`: For `"column_sets"`, the fewest sets; absent, 2.
 
 - `max_n`: How many values may be given; absent, any number.
 
@@ -455,5 +459,5 @@ for the methods each wrapper runs.
 
     # Every function described.
     length(mieco_schema())
-#> [1] 365
+#> [1] 366
 ```
