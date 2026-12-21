@@ -382,6 +382,7 @@ TOPICS <- utils::read.csv(
     beta_mntd,                        beta_mpd,                         community_ecology/stegen_s_framework,                   \"Beta diversity\",              5, 
     weighted_beta_mntd,               beta_mpd,                         community_ecology/stegen_s_framework,                   \"Community assembly\",          0, 
     raup_crick_bray,                  raup_crick_bray,                  community_ecology/stegen_s_framework,                   \"Community assembly\",          5, 
+    phylo_signal,                     phylo_signal,                     community_ecology/stegen_s_framework,                   \"Community assembly\",          8, \"phylogenetic signal in niche preferences\"
     raup_crick_null,                  raup_crick_bray,                  community_ecology/stegen_s_framework,                   \"Community assembly\",          6, 
     niche_breadth,                    niche_breadth,                    community_ecology/niche_breadth,                        \"Community assembly\",          8, 
     niche_breadth_test,               niche_breadth,                    community_ecology/niche_breadth,                        \"Community assembly\",          9, 
@@ -460,6 +461,7 @@ TOPICS <- utils::read.csv(
     mantel_correlogram_plots,         mantel_correlogram_plots,         plotting_and_printing,                                  ,                                0, 
     mantel_regression_plots,          mantel_regression_plots,          plotting_and_printing,                                  ,                                0, 
     distance_decay_plots,             distance_decay_plots,             plotting_and_printing,                                  ,                                0, 
+    phylo_signal_plots,               phylo_signal_plots,               plotting_and_printing,                                  ,                                0, 
     log_ratio_plots,                  log_ratio_plots,                  plotting_and_printing,                                  ,                                0, 
     variation_array_plots,            variation_array_plots,            plotting_and_printing,                                  ,                                0, 
     zero_pattern_plots,               zero_pattern_plots,               plotting_and_printing,                                  ,                                0, 

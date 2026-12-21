@@ -27,7 +27,7 @@ each other.
 
 
 Some results are of a kind of their own, outside these: \code{\link[=mantel_correlogram]{mantel_correlogram()}}
-(a row per distance class) and \code{\link[=distance_decay]{distance_decay()}} (a row per group's fit,
+(a row per distance class; \code{\link[=phylo_signal]{phylo_signal()}}'s is one too) and \code{\link[=distance_decay]{distance_decay()}} (a row per group's fit,
 so not a \code{test}, which promises one row), among others.
 
 Every result has the one class \code{mieco}, ahead of the class of what it

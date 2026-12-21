@@ -210,6 +210,8 @@ METHODS_FNS <- list(
   varpart_hierarchical = mf('The explained variation was partitioned hierarchically among sets of explanatory variables', c('chevan1991', 'lai2022')),
   vif           = mf('Collinearity among the explanatory variables was assessed by variance inflation factors', c('gross2003', 'borcard2018')),
   mantel_correlogram = mf('Community similarity against distance was described by a Mantel correlogram', c('oden1986', 'legendre2012_s13_1'), c('method', 'p_adjust')),
+  phylo_signal  = mf('Phylogenetic signal in the taxa\'s niche preferences was tested by a Mantel correlogram of the differences between their abundance-weighted environmental optima against classes of phylogenetic distance',
+                     c('stegen2012', 'stegen2013', 'oden1986'), c('n_classes', 'method', 'p_adjust')),
   mantel_regression = mf('Dissimilarities were regressed on several distance matrices by multiple regression on distance matrices (MRM)', c('legendre1994', 'lichstein2007'), 'method'),
   distance_decay = mf(function (a) paste0(
                          'The distance decay of community similarity was fitted, with permutation tests of its slope',

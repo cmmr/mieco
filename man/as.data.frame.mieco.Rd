@@ -78,6 +78,7 @@ would be: \code{data.frame(shannon = shannon(counts))}.
    \code{\link[=varpart_hierarchical]{varpart_hierarchical()}} \tab \code{sets}, \code{commonalities}, \code{unions} \cr
    \code{\link[=zero_pattern]{zero_pattern()}} \tab \code{samples}, \code{patterns}, \code{features} \cr
    \code{\link[=distance_decay]{distance_decay()}} \tab \code{fits}, \code{comparisons} (with groups), \code{pairs} \cr
+   \code{\link[=phylo_signal]{phylo_signal()}} \tab \code{classes}, \code{optima} \cr
 }
 
 

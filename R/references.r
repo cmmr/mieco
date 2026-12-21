@@ -139,6 +139,7 @@ REFERENCES <- c(
   deza2009 = "Deza, M. M., & Deza, E. (2009). Encyclopedia of distances. Springer.",
   dice1945 = "Dice, L. R. (1945). Measures of the amount of ecologic association between species. *Ecology*, 26(3), 297\u2013302. \\doi{10.2307/1932409}",
   dijkstra1959 = "Dijkstra, E. W. (1959). A note on two problems in connexion with graphs. *Numerische Mathematik*, 1, 269-271. \\doi{10.1007/BF01386390}",
+  diniandreote2015 = "Dini-Andreote, F., Stegen, J. C., van Elsas, J. D., & Salles, J. F. (2015). Disentangling mechanisms that mediate the balance between stochastic and deterministic processes in microbial succession. *PNAS*, 112(11), E1326-E1332. \\doi{10.1073/pnas.1414261112}",
   ding2014 = "Ding, T., & Schloss, P. D. (2014). Dynamics and associations of microbial community types across the human body. *Nature*, 509, 357-360. \\doi{10.1038/nature13178}",
   dossantos2026 = "Dos Santos, S. J., Murariu, A. C., Silverman, J. D., & Gloor, G. B. (2026). Not every gene is special: modelling scale controls the false discovery rate when analysing high-throughput sequencing data. *PLOS Computational Biology*, 22(9), e1014728. \\doi{10.1371/journal.pcbi.1014728}",
   dray2006 = "Dray, S., Legendre, P., & Peres-Neto, P. R. (2006). Spatial modelling: a comprehensive framework for principal coordinate analysis of neighbour matrices (PCNM). *Ecological Modelling*, 196(3-4), 483-493. \\doi{10.1016/j.ecolmodel.2006.02.015}",

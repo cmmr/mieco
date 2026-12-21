@@ -229,6 +229,7 @@ RESULT_TITLES <- list(
   pairwise_letters = 'Compact Letter Display',
   mantel_correlogram = 'Mantel Correlogram', mantel_regression = 'Multiple Regression on Distance Matrices',
   distance_decay = 'Distance Decay',
+  phylo_signal = 'Phylogenetic Signal in Niche Preferences',
   moran_i = "Moran's I", dbmem = 'Moran\'s Eigenvector Maps (dbMEM)',
   principal_response_curves = 'Principal Response Curves', simper = 'SIMPER',
   titan = 'Threshold Indicator Taxa Analysis (TITAN)',

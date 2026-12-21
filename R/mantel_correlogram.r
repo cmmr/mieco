@@ -228,18 +228,52 @@ mantel_correlogram <- function (
   x      <- inp$x
   yv     <- inp$y
   strata <- inp$strata
-  N      <- length(x)
 
   pm <- perm_matrix(permutations, n)
   if (!is.null(pm$perms) && !is.null(strata))
     stop_input('Give `strata` or a `permutations` matrix, not both.')
+
+  out <- correlogram_core(
+    x, yv, n, breaks, n_classes, cutoff, method, alternative, p_adjust,
+    progressive, pm, strata, seed, cpus )
+
+  new_mieco(
+    out, 'mantel_correlogram', base = 'data.frame',
+    title = title_of('Mantel correlogram', inp$from) )
+}
+
+
+
+#------------------------------------------------------------------------------
+# The work of mantel_correlogram() (and phylo_signal(), whose "samples" are
+# taxa), from checked inputs: the classes of `yv` and a Mantel test of `x`
+# against each, all classes sharing the permutations.
+#
+#   x, yv       Packed lower triangles (dist order) over the n objects: the
+#               distances tested (dm), and those split into classes (y).
+#   n           The number of objects (samples, or taxa).
+#   breaks, n_classes, cutoff, method, alternative, p_adjust, progressive
+#               As mantel_correlogram()'s, checked (method, alternative and
+#               p_adjust matched; cutoff and progressive TRUE or FALSE).
+#   pm          perm_matrix()'s list(n_perm, perms).
+#   strata      Strata codes per object, or NULL.
+#   unit        What the n objects are, for the message of Sturges' rule.
+#
+# Returns the data frame of classes, with mantel_correlogram()'s attributes
+# but not `.mieco` (the caller makes it a result).
+#------------------------------------------------------------------------------
+correlogram_core <- function (
+    x, yv, n, breaks, n_classes, cutoff, method, alternative, p_adjust,
+    progressive, pm, strata, seed, cpus, unit = 'samples' ) {
+
+  N <- length(x)
 
 
   #--------------------------------------------------------
   # The classes: breaks, each pair's class, and which
   # classes are tested.
   #--------------------------------------------------------
-  breaks <- correlogram_breaks(breaks, n_classes, yv)
+  breaks <- correlogram_breaks(breaks, n_classes, yv, unit)
   K      <- length(breaks) - 1L
 
   cls <- findInterval(yv, breaks, left.open = TRUE)
@@ -269,8 +303,10 @@ mantel_correlogram <- function (
   idx   <- which(tested)
 
   if (all(x == x[[1]])) {
-    warning('`dm` has the same distance between every pair of samples, so ',
-            'it has no correlation with anything.', call. = FALSE)
+    warning(
+      if (unit == 'samples') '`dm` has the same distance between every pair of samples, so it has no correlation with anything.'
+      else sprintf('Every pair of %s has the same niche difference, so it has no correlation with anything.', unit),
+      call. = FALSE )
     idx <- integer(0)
   }
 
@@ -359,9 +395,7 @@ mantel_correlogram <- function (
                               else if (!is.null(strata)) 'within strata'
                               else 'free'
   attr(out, 'r_perm')      <- r_perm
-  new_mieco(
-    out, 'mantel_correlogram', base = 'data.frame',
-    title = title_of('Mantel correlogram', inp$from) )
+  out
 }
 
 
@@ -388,7 +422,7 @@ correlogram_p_adjust <- function (p_adjust) {
 # Sturges' rule) classes of equal width over the range of y's distances, as
 # vegan::mantel.correlog().
 #------------------------------------------------------------------------------
-correlogram_breaks <- function (breaks, n_classes, yv) {
+correlogram_breaks <- function (breaks, n_classes, yv, unit = 'samples') {
 
   if (!is.null(breaks)) {
     if (!is.numeric(breaks) || length(breaks) < 2 || !all(is.finite(breaks)) ||
@@ -400,7 +434,7 @@ correlogram_breaks <- function (breaks, n_classes, yv) {
   if (is_auto(n_classes)) {
     n_classes <- ceiling(log2(length(yv)) + 1)
     say_auto('n_classes', n_classes, auto_line(
-      'n_classes', n_classes, sprintf("Sturges' rule for %s pairs of samples", format(length(yv), big.mark = ',')) ))
+      'n_classes', n_classes, sprintf("Sturges' rule for %s pairs of %s", format(length(yv), big.mark = ','), unit) ))
   }
   else if (!is.numeric(n_classes) || length(n_classes) != 1 || !is.finite(n_classes) ||
            n_classes < 1 || n_classes != round(n_classes)) {
@@ -410,8 +444,12 @@ correlogram_breaks <- function (breaks, n_classes, yv) {
   lo <- min(yv)
   hi <- max(yv)
   if (!(hi > lo))
-    stop_input('`y` has the same distance between every pair of samples, so it ',
-         'has no distance classes.', arg = 'y')
+    if (unit == 'samples')
+      stop_input('`y` has the same distance between every pair of samples, so it ',
+           'has no distance classes.', arg = 'y')
+    else
+      stop_input('Every pair of ', unit, ' is at the same phylogenetic distance, so ',
+           'there are no distance classes.')
 
   seq(lo, hi, length.out = n_classes + 1)
 }

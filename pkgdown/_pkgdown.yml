@@ -380,6 +380,7 @@ reference:
   - beta_nti
   - beta_mpd
   - raup_crick_bray
+  - phylo_signal
 - subtitle: Niche breadth
   desc: How evenly each taxon spreads over samples or habitats (Levins' niche breadth and relatives), habitat generalists and specialists against null tables, and each sample's community-level breadth.
   contents:
@@ -479,6 +480,7 @@ reference:
   - mantel_correlogram_plots
   - mantel_regression_plots
   - distance_decay_plots
+  - phylo_signal_plots
   - log_ratio_plots
   - variation_array_plots
   - zero_pattern_plots

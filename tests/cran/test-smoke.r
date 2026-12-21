@@ -751,6 +751,12 @@
   expect_identical(nrow(dd), 2L)
   expect_true(all(is.finite(dd$slope)) && all(dd$p_value > 0 & dd$p_value <= 1))
 
+  ps <- phylo_signal(mieco::ex_counts, data.frame(row.names = rownames(mieco::ex_counts), ox = c(5, 6, 8, 1)),
+                     tree = mieco::ex_tree, n_classes = 3, permutations = 9, cpus = cpus)
+  expect_true(is_mieco(ps, 'phylo_signal') && is.data.frame(ps))
+  expect_identical(nrow(ps), 3L)
+  expect_identical(dim(attr(ps, 'optima')), c(6L, 1L))
+
   mr <- mantel_regression(dm ~ x + grp, data = meta, z = rep(1:4, 5), permutations = 9, cpus = cpus)
   expect_true(is_mieco(mr, 'mantel_regression'))
   expect_identical(dim(mr$coefficients), c(4L, 5L))

@@ -1073,14 +1073,14 @@ design_basis <- function (x, qz = NULL, tol = 1e-7) {
 # 1 .. n per row. Returns list(n_perm, perms), where perms is NULL (random
 # permutations) or an n x n_perm integer matrix of 0-based indices.
 #------------------------------------------------------------------------------
-perm_matrix <- function (permutations, n) {
+perm_matrix <- function (permutations, n, unit = 'sample') {
 
   if (is.matrix(permutations)) {
 
     p <- permutations
     if (!is.numeric(p) || anyNA(p) || ncol(p) != n || any(p != round(p)) ||
         any(p < 1 | p > n))
-      stop_input('A `permutations` matrix must have ', n, ' columns (one per sample) ',
+      stop_input('A `permutations` matrix must have ', n, ' columns (one per ', unit, ') ',
            'of whole numbers, with one permutation of 1 to ', n, ' per row.')
 
     storage.mode(p) <- 'integer'

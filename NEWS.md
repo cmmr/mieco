@@ -2886,6 +2886,22 @@
   the pairs and the fitted curves with `plot_scatter()`. The same for any
   `cpus`.
 
+* New `phylo_signal()`: phylogenetic signal in the taxa's niche
+  preferences, the check behind beta NTI and iCAMP (Stegen et al. 2012,
+  2013). Each taxon's optimum for each environmental variable (columns of
+  `data`, or those `formula` names) is its abundance-weighted mean over the
+  samples; the Euclidean distances between the optima (on variables
+  standardized over the samples, `scale = TRUE`) are tested against classes
+  of patristic distance from `tree` (or `taxa_dm`) by a Mantel correlogram,
+  50 classes by default, as papers use. Matches `vegan::mantel.correlog()`
+  on `ape::cophenetic.phylo()` given the same permutations, and iCAMP's
+  overall niche differences on a rarefied table. The patristic distances
+  come from the tree in constant time per pair, in threaded C, with no tips
+  x tips matrix. A data frame of kind `phylo_signal` (a
+  `mantel_correlogram`), with the optima (`as.data.frame(x, part =
+  'optima')`); `plot()` draws it with `plot_correlogram()`. The same for any
+  `cpus`.
+
 * New `lefse()`: LEfSe, LDA effect size biomarker discovery (Segata et al.
   2011), ported from LEfSe 1.1.2: a Kruskal-Wallis test of each feature, the
   pairwise Wilcoxon tests between subgroups (`subgroups`, `min_subgroup`,
