@@ -27,6 +27,76 @@ still says to ask, this section wins.
 - `assoc_network_random()` as planned.
 
 
+## Decisions made while implementing
+
+### Item 109, `assoc_rmt()` (2026-12-21)
+
+Sources read: Deng et al. (2012, full text, steps a-k of the threshold
+algorithm), Luo et al. (2007, full text and Additional file 3), and
+RMThreshold 1.1's Rd pages; RMThreshold run for outputs only
+(`data-raw/expected/assoc_rmt.r`).
+
+- **Matrix**: |r| (Deng et al.'s step b, "absolute value of correlation
+  matrix"), diagonal 1, pairs below the cutoff (and zeros, and NA) set to
+  0, features with nothing left off the diagonal dropped (Deng's step d;
+  RMThreshold's `discard.zeros`). Luo et al. (2007) cut the signed matrix;
+  not offered.
+- **Eigenvalues**: mieco's own dense symmetric solver
+  (`lz_sym_eigenvalues()`, tred2 + tql2), not LAPACK's `dsyevr`: it is
+  thread-safe inside the pool and needs no BLAS thread juggling. Matches
+  RMThreshold's (R's `eigen()`) to 1e-10.
+- **Outliers**: left out beyond Tukey's fences (1.5 IQR from the type-7
+  quartiles) before unfolding. Without this, the top eigenvalue(s) of an
+  |r| matrix (its mean, each large module) wreck the spline unfolding and
+  even a GOE matrix's spacings fail the GOE test. The rule reproduces
+  RMThreshold's `discard.outliers` counts exactly on every fixture. New
+  column `n_outliers`.
+- **Unfolding**: `unfold = 'spline'` (default; Deng's "cubic spline"):
+  monotone Fritsch-Carlson cubic (`splinefun(method = 'monoH.FC')`)
+  through (λ_(j), j) at max(4, ceil(k/20) + 1) evenly spread ranks; ties at
+  those ranks merged at their mean rank. One point per ~20 eigenvalues was
+  chosen by simulation (GOE and block-Poisson spectra, k = 40 to 1,600:
+  every 5 to 10 absorbs Poisson fluctuations at large k, every 30 is no
+  better). `'gaussian'`: the cumulative count of a Gaussian kernel with
+  `bw.nrd0()` (RMThreshold's default); matches RMThreshold's spacings to
+  ~1e-3 (it evaluates its density on a grid).
+- **Test**: Pearson chi-square on K bins equiprobable under each null, K =
+  max(2, min(ceil(2 n^0.4), floor(n/5))) (Moore 1986; at least 5 expected
+  per bin), df K - 1. Deng's formula is garbled and names no binning;
+  Luo's isn't published. Both nulls are tested (columns `chisq_poisson`,
+  `p_poisson`, `chisq_goe`, `p_goe`, `df`); rows with fewer than 11
+  eigenvalues after the outliers are `NA`.
+- **`alpha = 0.01`** (Deng et al. 2012, step i), not the plan's 0.05;
+  Luo et al. used 0.001.
+- **Cutoff rule**: the first cutoff at or above `threshold_goe` (the first
+  with `p_goe < alpha`, Luo's r_l) at which `p_poisson >= alpha` (Luo's
+  r_h). MENA tests the Poisson fit only; with few features both fits pass
+  at the lowest cutoffs (the tests have little power) and the bare rule
+  then picks a cutoff before any transition. Same cutoff as MENA's whenever
+  the scan starts GOE-like and changes once. MENA's coarse 0.1 then fine
+  0.01 search is replaced by scanning every cutoff (documented).
+- **No cutoff**: `assoc_rmt()` returns the scan with `threshold = NA` and a
+  warning saying why (no GOE departure, or no Poisson fit after it, with
+  the largest p-value); `assoc_network(threshold = 'rmt')` is an input
+  error with the same reason. Fewer than 11 features in `x`: an error.
+- **Result**: kind `assoc_rmt` (a scan table, not `test`); attributes
+  `threshold`, `threshold_goe`, `alpha`, `unfold`, `method = 'rmt'`,
+  `spacings` and `spacings_threshold` (for the histogram; with no cutoff,
+  the cutoff with the largest `p_poisson`). Plots: `plot_curve()`
+  (-log10 p of both tests against the cutoff) and `plot_histogram()`
+  (spacings with both densities).
+- **`assoc_network(threshold = 'rmt')`** calls `assoc_rmt(x, cpus = cpus)`
+  with its other defaults and stores the scan as attribute `rmt`.
+- **Not done**: reproducing a published MENA threshold. No MENA dataset
+  with its reported cutoff is redistributable or reachable here (the
+  yeast data of Luo 2007, 5,293 genes, is beyond this machine for a
+  70-cutoff dense scan); the RMThreshold fixtures (its own documented
+  example's design: 4 Erdős-Rényi blocks plus Gaussian noise of sd 0.1,
+  and a pure-noise correlation matrix) stand in. On the block matrix
+  RMThreshold's Gaussian-unfolded spacings turn closer to the exponential
+  at 0.30 and mieco's transition ends at 0.35 with either unfolding.
+
+
 ## What it is
 
 The molecular ecological network approach (MENA; Zhou et al. 2010, Deng

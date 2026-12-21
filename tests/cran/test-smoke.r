@@ -413,6 +413,8 @@
   expect_true(all(is.finite(as.matrix(an$nodes[2:5]))) && is.logical(an$nodes$hub))
   expect_true(is.factor(an$nodes$role) && is.numeric(an$nodes$within_module) && is.numeric(an$nodes$participation))
   expect_true(is.finite(an$global[['natural_connectivity']]))
+  rm <- suppressWarnings(assoc_rmt(assoc_spearman(counts, cpus = cpus), thresholds = c(0.1, 0.2), cpus = cpus))
+  expect_true(is_mieco(rm, 'assoc_rmt') && nrow(rm) == 2L && all(rm$n_nodes <= 12L))
   av <- assoc_network_vulnerability(an, cpus = cpus)
   expect_true(is_mieco(av, 'network_vulnerability') && nrow(av) == 10L)
   expect_identical(names(av), c('feature', 'vulnerability'))

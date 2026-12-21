@@ -2886,6 +2886,26 @@
   the pairs and the fitted curves with `plot_scatter()`. The same for any
   `cpus`.
 
+* New `assoc_rmt()`: the random-matrix-theory (RMT) cutoff of an
+  association network, as the MENA pipeline chooses it (Luo et al. 2007;
+  Deng et al. 2012). The absolute associations are cut at each of
+  `thresholds` (default 0.30 to 0.99 by 0.01), and the nearest-neighbour
+  spacings of the eigenvalues of what is left (outliers beyond Tukey's
+  fences left out, unfolded by a monotone cubic spline or, with
+  `unfold = 'gaussian'`, a Gaussian kernel) are tested against the GOE's
+  Wigner surmise and the Poisson distribution by chi-square tests. The
+  cutoff is the end of the transition: the first, once the GOE fit is
+  rejected at `alpha` (0.01, MENA's), at which the Poisson fit is not. A
+  data frame of kind `assoc_rmt`, a row per cutoff, with the cutoff and
+  where the transition starts as attributes; `plot()` draws the tests'
+  p-values against the cutoff (`plot_curve()`), and `plot_histogram()`
+  the spacings with the two limits. `assoc_network(threshold = 'rmt')`
+  builds the network at that cutoff and keeps the scan as its `rmt`
+  attribute. Written from the papers; RMThreshold (GPL) run for its
+  outputs only: the same eigenvalues, outliers and Gaussian-unfolded
+  spacings (to about 1e-3). Threaded C, one cutoff per task, the same for
+  any `cpus`.
+
 * New `lefse()`: LEfSe, LDA effect size biomarker discovery (Segata et al.
   2011), ported from LEfSe 1.1.2: a Kruskal-Wallis test of each feature, the
   pairwise Wilcoxon tests between subgroups (`subgroups`, `min_subgroup`,

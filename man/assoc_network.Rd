@@ -33,7 +33,9 @@ otherwise \code{0.3}, NetCoMi's default and the SparCC paper's cutoff;
 a message says which (see \link{mieco_conditions}), and \code{NULL} is the
 same.
 \code{0} makes every pair with a non-zero association an edge (with
-\code{alpha}, every significant pair).}
+\code{alpha}, every significant pair). \code{"rmt"} chooses the cutoff by
+random matrix theory, as the MENA pipeline does: \code{\link[=assoc_rmt]{assoc_rmt()}}
+with its defaults (an error when it finds none).}
 
 \item{alpha}{Also make edges only of pairs whose adjusted p-value is at
 most this. \code{NULL} (the default) for no p-value filter. Needs
@@ -102,7 +104,8 @@ connected component).
 
 Attributes: \code{method} (the method that made \code{x}, such as \code{"sparcc"};
 absent for a matrix), \code{n_samples} (when \code{x} has it), \code{threshold} (the
-cutoff used), \code{alpha} and \code{p_adjust} (when used), \code{sign}, \code{hubs} and
+cutoff used), \code{rmt} (with \code{threshold = "rmt"}: the \code{\link[=assoc_rmt]{assoc_rmt()}} scan
+that chose it), \code{alpha} and \code{p_adjust} (when used), \code{sign}, \code{hubs} and
 \code{hub_quantile} (which define the \code{hub} column), and \code{role_cutoffs}
 (which define the \code{role} column). Its title is "Association Network
 of" the title of \code{x}.

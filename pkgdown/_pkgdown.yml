@@ -342,6 +342,7 @@ reference:
   - list_feature_assocs
   - assoc_pairs
   - assoc_network
+  - assoc_rmt
   - assoc_network_compare
   - assoc_network_diff
   - assoc_network_robustness
@@ -442,6 +443,7 @@ reference:
   - dist_plots
   - network_plots
   - network_robustness_plots
+  - assoc_rmt_plots
   - assoc_pairs_plots
   - cohesion_plots
   - envfit_plots
