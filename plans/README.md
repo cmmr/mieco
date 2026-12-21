@@ -63,8 +63,8 @@ particular), **the per-method plans and this README win.**
   for that column. Match a column's name to a term label with `label_name()` and the other way
   with `name_code()` (`R/names.r`), never by pasting it into code; a
   function that must hand names to code that re-parses them (mgcv) fits
-  with stand-ins (`alpha_gam()`). `tests/full/test-nonsyntactic_names.r`
-  sweeps the functions that take metadata.
+  with stand-ins (`alpha_gam()`). `test-nonsyntactic_names.r` (validation
+  tier) sweeps the functions that take metadata.
 
 
 ## Licensing (read before porting anything)
@@ -116,8 +116,8 @@ particular), **the per-method plans and this README win.**
 | Reference index | `pkgdown/_pkgdown.yml` (the Ordination or Hypothesis Tests section) |
 | News | `NEWS.md`, under the version being developed |
 | Fixture generators | `data-raw/expected/<name>.r`, plus `<name>.py` for Python references, whose text outputs are committed under `data-raw/expected/<name>/` |
-| Fixtures | `tests/full/expected/<name>.rds`, written with `saveRDS(version = 2)` and kept small |
-| Tests | `tests/full/test-<name>.r`, plus one line per new export in `tests/cran/test-smoke.r` |
+| Fixtures | `tests/full/expected/<name>.rds`, written with `saveRDS(version = 2)` and kept small; read as `'../expected/<name>.rds'` |
+| Tests | `tests/full/build/test-<name>.r` and `tests/full/validation/test-<name>.r`, a probe in `tests/full/schema_probes.r` (then `Rscript data-raw/expected/regression.r`), and one line per new export in `tests/cran/test-smoke.r`: see "Tests" |
 
 
 ## Internals worth reusing
@@ -555,42 +555,86 @@ for (reg in c('METRICS', 'ORDINATIONS', 'COUNT_ORDS', 'DIST_TESTS', 'ZERO_REPLAC
 
 ## Tests
 
-- **Two suites** (set by the user, 2026-11-28), run by `tests/tinytest.r`:
-  - **CRAN suite**, `tests/cran/test-smoke.r`: the only tests in the
-    package tarball. Very lightweight: every exported function runs without
-    error on a small dataset, with at most 2 threads. Class, shape and
-    finiteness checks at most; no comparisons with stored or BLAS-computed
-    values. It runs everywhere.
-  - **Full suite**, `tests/full/` (`helper.r`, `test-<name>.r`, fixtures in
-    `expected/`): `^tests/full$` in `.Rbuildignore` keeps it out of the
-    tarball, so CRAN never has it. The runner runs it whenever the
-    directory exists: from a source checkout, and on GitHub CI, whose
-    R-CMD-check, R-hub, Alpine and coverage workflows delete that
-    `.Rbuildignore` line before building (so R-hub's sanitizers and
-    valgrind run it too). Aim for 100% coverage of `R/` and `src/`; mark
-    what tests can't reasonably reach with `# nocov start` / `# nocov end`
-    (in C, inside a comment: `// # nocov start`).
-  - If you rename `tests/full`, change `.Rbuildignore` and every
-    "Include the full test suite" step in `.github/workflows/` together.
-- Every method needs, in the full suite:
-  - fixtures from the reference (matched at about 1e-10 where
-    deterministic);
-  - edge cases (n = 2 or 3, ties, duplicates, zero rows or columns, a
-    singleton group, NA handling, invalid arguments with their messages);
-  - a check that results are `identical()` for `cpus` 1, 2 and 4 (more at
-    home);
-  - and a smoke-test line in the CRAN suite.
-- Run the suites against an `-O2` install, not `load_all()`:
+Three tiers (set 2026-12-21; the reasons, measurements and a table of
+every file are in [testing.md](testing.md)). `tests/tinytest.r` runs them;
+the environment variable `MIECO_TESTS` says how far:
+
+| Tier | Where | Runs | Budget |
+|:-----|:------|:-----|:-------|
+| **cran** | `tests/cran/test-smoke.r` | everywhere, CRAN included (the only tier in the tarball) | ~10 s |
+| **build** | `tests/full/build/test-<name>.r` | every push and pull request, every platform (`MIECO_TESTS` unset or `build`) | ~2 min for all of it on one core here |
+| **validation** | `tests/full/validation/test-<name>.r` | `MIECO_TESTS=validation`: weekly, by hand (R CMD check workflow, `tiers: validation`), before every release, and on R-hub (sanitizers, valgrind) | no limit; ~15 min now |
+
+`tests/full/` also holds what both of its tiers share: `helper.r` (sourced
+by the runner), the fixtures `expected/<name>.rds`, and the probe tables
+`schema_probes.r`, `schema_needs.r` and `regression.r`. A test reads them
+as `'../expected/<name>.rds'` and `source('../schema_probes.r')`.
+`^tests/full$` in `.Rbuildignore` keeps all of it out of the tarball; the
+workflows delete that line before building.
+
+**Which tier?** Ask what a failure would mean. *"This change broke
+something"*: build. *"The method may not match its reference, or be right,
+in this configuration"*: validation. Concretely:
+
+- **cran**: one line per new export in `test-smoke.r`: it runs on the
+  small data there, with at most 2 threads, and returns the right class
+  and shape with finite values. No stored or BLAS-computed values.
+- **build**, in `tests/full/build/test-<name>.r`, for each new export:
+  - its **probe** in `tests/full/schema_probes.r` (the schema tests need
+    it anyway), then `Rscript data-raw/expected/regression.r` to store
+    what it returns: `test-regression.r` then checks that every probe
+    returns those values, to 1e-8. That is the method's regression check;
+    re-run the script, after the validation tier passes, whenever a
+    result is meant to change, and commit `expected/regression.rds` with
+    the change;
+  - its **argument checks and their messages** (`expect_error(...,
+    'message')`), and the warnings and messages it gives;
+  - its **result contract**: class, the `.mieco` list, `as.data.frame()`,
+    `methods_text()`, each plot draws without error;
+  - **behaviour users rely on**: edge cases (n = 2 or 3, ties, zero rows or
+    columns, a singleton group, NA handling), metadata alignment, names
+    kept;
+  - where it runs threads: **one** check that `cpus = 1` and `cpus = 2`
+    give `identical()` results, on an input large enough to start threads
+    (`run_parallel()` starts them at 100 tasks: e.g. `big_mtx` in
+    `helper.r`, 104 samples);
+  - whatever else it takes for **cran + build to reach every line** of
+    the method's R and C code (below).
+  Each block small: under 0.25 s and at most a few dozen checks. No
+  reference fixture is needed here; if one is read, keep it small.
+- **validation**, in `tests/full/validation/test-<name>.r`: the evidence
+  that the method is right.
+  - fixtures from the reference (`data-raw/expected/<name>.r`, matched at
+    about 1e-10 where deterministic), across datasets and options;
+  - option sweeps, large inputs, identities over many configurations;
+  - `identical()` results for `cpus` 1, 2 and 4 (more at home: the tier
+    runs with `at_home()` TRUE);
+  - long permutation and bootstrap checks.
+- A method usually has a file in each tier with the same name. Top-level
+  code a file's tests need (reading the fixture, making the input) is
+  repeated in each file that needs it.
+- **Coverage**: cran + build must cover 100% of `R/` and `src/`
+  (`test-coverage.yaml` measures exactly that). Mark what no test can
+  reasonably reach (allocation failures, "can't happen" branches,
+  interrupts, platform-specific code) with `# nocov start` / `# nocov end`
+  (in C, inside a comment: `// # nocov start`), with a few words on why.
+  Don't mark lines a short test could reach.
+- **Run** against an `-O2` install, not `load_all()`:
 
   ```sh
   rm -f src/*.o src/*.dll src/*.so
   R CMD INSTALL --preclean --library=<scratch lib> .
-  cd tests && R_LIBS=<scratch lib> Rscript tinytest.r   # CRAN suite, then full suite
+  cd tests && R_LIBS=<scratch lib> Rscript tinytest.r                          # cran + build
+  cd tests && R_LIBS=<scratch lib> MIECO_TESTS=validation Rscript tinytest.r   # all three
   ```
 
-  For the CRAN suite alone, run `tinytest.r` from the `tests/` directory of
-  an extracted `R CMD build` tarball, which has no `full/`.
-
+  For the CRAN suite alone, `MIECO_TESTS=cran`, or run `tinytest.r` from
+  the `tests/` directory of an extracted `R CMD build` tarball, which has
+  no `full/`. One file: `tinytest::run_test_file('tests/full/build/test-<name>.r')`
+  after `source('tests/full/helper.r')` with the namespace attached.
+- A test file directly in `tests/full/` (the layout before 2026-12-21) stops
+  the run with a message: split it with `data-raw/split_tests.r`
+  (testing.md, "Moving a file into the tiers").
 - `devtools::test()` runs nothing: mieco uses tinytest.
 
 
