@@ -107,6 +107,7 @@ MIECO_PLOTS <- list(
   mpd_ses             = 'dotchart',
   mntd_ses            = 'dotchart',
   assembly            = c('bar', 'scatter'),
+  stochasticity_ratio = c('bar', 'box'),
   source              = 'bar',
   types               = c('bar', 'curve', 'box'),
   batch               = c('shrinkage', 'means'),

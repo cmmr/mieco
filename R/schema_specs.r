@@ -760,6 +760,16 @@ FN_PARAMS <- list(
     compare    = arg('logical', when = list(when_set('groups'))),
     n_draws    = arg('integer', min = 2, max = 1e7, when = list(when_set('groups'), when_is('compare', TRUE))),
     p_adjust   = arg('choice', choices = stats::p.adjust.methods, when = list(when_set('groups'), when_is('compare', TRUE)))),
+  stochasticity_ratio = list(
+    groups       = SAMPLES('categorical', null = 'One group of all the samples.'),
+    metric       = arg('choice', choices = c('jaccard', 'bray'),
+                       note = 'With abundances, Ruzicka (jaccard) or 1 - Bray-Curtis (bray); without, Jaccard or Sorensen.'),
+    null_model   = arg('choice', choices = c('pf', 'pe', 'ff')),
+    abundance_weighted = LGL,
+    n_draws      = arg('integer', min = 1, max = 1e8),
+    compare      = LGL,
+    n_bootstraps = arg('integer', min = 1, max = 1e7, when = list(when_is('compare', TRUE))),
+    p_adjust     = arg('choice', choices = stats::p.adjust.methods, when = list(when_set('groups'), when_is('compare', TRUE)))),
   ord_surface        = list(
     y         = arg('columns', class = 'numeric', max_n = NA, forms = c('columns', 'values')),
     axes      = arg('integer', min = 1, max_n = 2, forms = c('integer', 'string'), note = 'Exactly two axes.'),
@@ -914,6 +924,7 @@ FN_PARAMS <- list(
   plot_mieco_mantel_correlogram = list(alpha = PROB),
   plot_mieco_mantel_regression  = list(alpha = PROB),
   plot_mieco_distance_decay     = list(points = LGL),
+  plot_mieco_stochasticity_ratio = list(p_max = PROB),
   titan = list(
     gradient     = SAMPLES('numeric'),
     permutations = arg('integer', min = 2, forms = c('integer', 'matrix')),
@@ -1174,7 +1185,7 @@ FN_COUNT_VALUES <- list(
     'beta_div_rarefied', 'conqur_tune', 'dmm', 'hill_extrapolation',
     'hill_standardize', 'neutral_model', 'niche_breadth_test',
     'qmp_rarefy', 'rarefaction_curve', 'rarefy', 'raup_crick_bray',
-    'sourcetracker' ),
+    'sourcetracker', 'stochasticity_ratio' ),
   proportions = c(
     'abundance_classes', 'alr', 'assoc_cohesion', 'assoc_network_robustness',
     'balance', 'beta_nti', 'beta_partition', 'beta_partition_multi',
@@ -1380,6 +1391,7 @@ FN_RETURNS <- list(
   mantel = list(class = 'mieco', kind = c('mantel', 'test')),
   mantel_correlogram = list(class = c('mieco', 'data.frame'), kind = 'mantel_correlogram'),
   distance_decay = list(class = c('mieco', 'data.frame'), kind = 'distance_decay'),
+  stochasticity_ratio = list(class = c('mieco', 'data.frame'), kind = 'stochasticity_ratio', plots_depend = TRUE),
   mantel_partial = list(class = 'mieco', kind = c('mantel', 'test')),
   mantel_regression = list(class = 'mieco', kind = 'mantel_regression'),
   margalef = list(class = 'mieco', kind = 'alpha'),

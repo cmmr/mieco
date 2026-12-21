@@ -2862,6 +2862,23 @@
   the pairs and the fitted curves with `plot_scatter()`. The same for any
   `cpus`.
 
+* New `stochasticity_ratio()`: the normalized and modified stochasticity
+  ratios (NST, Ning et al. 2019; MST, Liang et al. 2020) and ST of each
+  group of samples, as the NST package's `tNST()`, from the observed
+  similarities within the group (`metric = 'jaccard'`, Ruzicka with
+  abundances, or `'bray'`) against those of null tables (`null_model`
+  `'pf'`, `'pe'` or `'ff'`, NST's codes, with or without abundances). With
+  `compare = TRUE`, each group's samples are bootstrapped and every pair of
+  groups compared, as `nst.boot()` does, with `p_adjust`. Written from the
+  paper and NST's documentation and outputs (NST is GPL-2): given the same
+  null tables it agrees with NST's `cNST()` to 1e-15, and its null
+  expectations and bootstrap with `tNST()`'s and `nst.boot()`'s within
+  their Monte Carlo error. A data frame of kind `stochasticity_ratio`,
+  with parts `pairs`, `bootstrap` and `comparisons`; `plot_bar()` of the
+  ratios and `plot_box()` of the bootstrap values. Threaded C, the same for
+  any `cpus`; 'pe' is a new null model of the presence-absence models
+  `nodf_test()` uses.
+
 * New `lefse()`: LEfSe, LDA effect size biomarker discovery (Segata et al.
   2011), ported from LEfSe 1.1.2: a Kruskal-Wallis test of each feature, the
   pairwise Wilcoxon tests between subgroups (`subgroups`, `min_subgroup`,

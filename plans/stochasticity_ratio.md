@@ -17,6 +17,70 @@ still says to ask, this section wins.
 - No open questions. Built as planned.
 
 
+## Decisions made while implementing (2026-12-21)
+
+Sources: the paper's main text (Eqs. 1-15, from PMC; the SI PDF could not
+be downloaded), NST 3.1.10's help pages (tNST, cNST, nst.boot, taxo.null,
+null.models), and NST's outputs. NST's R code was not read.
+
+- **Formulas** (the ✱s): xi(x, y) = (x - y)/x for x > y, (y - x)/(1 - x)
+  for x < y, and 0 for x = y (NST gives a pair with C = E an ST and MST of
+  1). ST = mean of 1 - xi(C, E) over the group's pairs; NST by Eq. 13 with
+  C^D = 1 when C >= E, and m = min over the draws of the group's sum of
+  xi(E^(k), E); MST = mean over pairs of 1 - xi(C, E) / xi(C^D, E), 1 when
+  C = E. Settled on cNST() given random observed and null dissimilarities,
+  including the special cases C = E = 0 and C = E = 1: all agree to 1e-16.
+  NST is not clamped (it can leave 0 .. 1 slightly); when its denominator
+  is 0 it is NA.
+- **Null tables:** drawn from the whole table (NST's `meta.group = NULL`),
+  one table per draw serving every pair. Abundances: one individual per
+  present feature, the rest multinomially with probabilities proportional
+  to the features' column totals (NST's "region": checked on taxo.null()
+  outputs; this differs from raup_crick_bray()'s mean relative abundances,
+  so the shared null code of raup_crick_core() was not reused; the
+  presence-absence models of src/null_models.c were). 'pf' = r1; 'pe' = a
+  new model BNULL_PE (F cells drawn one at a time in proportion to their
+  column's count, as `sample(prob =)` over the n x D cells: matched NST's
+  occupancy means from 4,000 tables); 'ff' = quasiswap, each table drawn
+  independently. NST's FF uses one swap chain whose k-th table is k swap
+  rounds from the observed table (taxo.null(burnin = k) outputs), which
+  biases its first tables toward the observed one: documented as a
+  difference, not copied. Only 'pf', 'pe', 'ff' are offered (the plan's
+  recommendation).
+- **Similarities:** 'jaccard' = Ruzicka with abundances, Jaccard without;
+  'bray' = 1 - Bray-Curtis, Sorensen without; on raw counts (checked: tNST's
+  D.ij is vegdist() of the raw table). Two empty null communities ('pe'
+  only) count as identical; abundances require whole numbers; observed
+  empty samples are an error.
+- **Bootstrap** (the ✱ on nst.boot()), settled on its outputs by exact
+  enumeration of small groups: a group's q samples drawn with replacement,
+  redrawn until two differ; every pair of drawn positions holding two
+  different samples counts once (weight a*b for samples drawn a and b
+  times); C and E fixed, m recomputed from the same draws. The observed
+  value is the first of n + 1 values used for summaries and p-values (as
+  NST). p-value: the share of all value pairs whose difference is 0 or
+  against the observed sign (NST's one-tailed p.count), doubled and capped
+  at 1 (NST's two.tail = TRUE); 1 when the observed difference is 0.
+  Wilcoxon tests and nst.panova() left out.
+- **Names:** `n_bootstraps` (not the plan's `n_boot`: the glossary's
+  existing name and the n_<unit> rule); `compare` as in distance_decay(),
+  default TRUE (NST's docs say to use the bootstrap for NST's variation).
+  `n_draws` default 1000 (NST's `rand`); `n_bootstraps` 999 (nst.boot's).
+- **Result:** kind `stochasticity_ratio`, one row per group (group,
+  n_samples, n_pairs, st, nst, mst); parts `pairs`, `bootstrap`,
+  `comparisons`; attribute `bootstrap_values` for the box plot. Plots:
+  plot_bar() (index nst/mst/st, line at 0.5) and plot_box() of the
+  bootstrap values with the adjusted p-values as brackets (alpha_plot_box()
+  gained `points = FALSE` so thousands of values aren't drawn as dots).
+- **Speed:** draws in parallel rounds of at most 4M pair values; Ebar needs
+  all draws before m, so when the draws don't fit one round they are drawn
+  twice (identical results; tested with a forced small round). The
+  bootstrap costs a weighted sum over each resample's pairs per draw.
+- **Fixture:** a synthetic 12 x 40 table (NST's own `tda` data was not
+  committed); NST's null tables and outputs are committed under
+  tests/full/expected/ (output-only use).
+
+
 ## What it is
 
 Ning et al. (2019) estimate how **stochastic** the assembly of a group of

@@ -341,6 +341,7 @@ int    cnull_draw(const cnull_t *cn, cnull_ws_t *ws, uint64_t seed, uint64_t str
 #define BNULL_QUASISWAP  6
 #define BNULL_IND_SWAP   7
 #define BNULL_TRIAL_SWAP 8
+#define BNULL_PE         9   // stochasticity_ratio()'s 'pe': F cells, prop. to column counts
 
 typedef struct {
   int            model, n, D, F;   // BNULL_*; rows; columns; presences
@@ -349,7 +350,7 @@ typedef struct {
   const int     *cpos;             // column starts, from csum
   int            n_swaps;          // curveball trades; swaps
   int            nested;           // swaps: no other table has the margins
-  const int64_t *w;                // r1, r2: column weights
+  const int64_t *w;                // r1, r2, pe: column weights
   cnull_t        cn;               // quasiswap: the r2dtable start
 } bnull_t;
 
@@ -358,8 +359,8 @@ typedef struct {
   int           *arr, *rec;        // max(n, D): null_draw_k()'s scratch
   int           *feat;             // F: columns in the rows' CSR layout
   int           *map;              // swaps: n x D entry map, -1 if absent
-  unsigned char *bits;             // r00: n x D cells
-  int64_t       *fen;              // r1, r2: Fenwick tree of column weights
+  unsigned char *bits;             // r00, pe: n x D cells
+  int64_t       *fen;              // r1, r2, pe: Fenwick tree of column weights
   int           *mark, *pool;      // curveball: D each
   cnull_ws_t     cws;              // quasiswap
 } bnull_ws_t;

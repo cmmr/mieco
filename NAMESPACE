@@ -411,6 +411,9 @@ export(raup_crick_bray)
 export(raup_crick_null)
 export(assembly_processes)
 
+# Stochasticity ratios: NST, MST (stochasticity_ratio.r)
+export(stochasticity_ratio)
+
 # Sparse PLS-DA (splsda.r)
 export(splsda)
 export(splsda_tune)
