@@ -395,8 +395,8 @@ rpca_joint_finish <- function (res, k, tabs, test, distances) {
     n_iters  = res$n_iters,
     dm       = dm )
 
+  # Its cross-validation error is a plot too.
   m <- attr(x, '.mieco', exact = TRUE)
-  m$kind  <- c('rpca_joint', 'ord')
   m$plots <- c(m$plots, 'curve')
   attr(x, '.mieco') <- m
   x

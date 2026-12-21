@@ -320,6 +320,7 @@ plot_arrow_keep <- function (x0, y0, x1, y1) {
 plot_arrows <- function (a, col, cex = 0.8) {
   keep <- plot_arrow_keep(0, 0, a[, 1], a[, 2])
   a    <- a[keep, , drop = FALSE]
+  if (length(col) > 1L) col <- col[keep]
   if (nrow(a) == 0) return (invisible())
   graphics::arrows(0, 0, a[, 1], a[, 2], length = 0.08, col = col)
   plot_label(a[, 1] * 1.08, a[, 2] * 1.08, rownames(a), col = col, cex = cex)

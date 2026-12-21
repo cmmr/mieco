@@ -3388,6 +3388,21 @@
   (`count_ord(counts, "rpca_phylo", tree = tree)`), and its results are
   identical for any number of `cpus`.
 
+* New `rpca_joint()` runs Joint-RPCA (Cordazzo Vargas et al. 2026),
+  gemelli's `joint_rpca()`: several tables of the same samples (16S,
+  metagenomics, metabolomics, ...) ordinated together by one robust
+  Aitchison PCA model with shared sample factors and a feature factor per
+  table, zeros missing. Held-out test samples (given, or chosen as gemelli
+  chooses them, spread along the first axis of `rpca()` of the first table)
+  give the cross-validated reconstruction error after each iteration
+  (attribute `cv_error`, drawn by `plot_curve()`, and `as.data.frame(x,
+  part = "cv_error")`), and are then projected onto the axes. The loadings
+  of all the tables are stacked, with an attribute naming each one's table;
+  the scatter plot colours their arrows by table and draws the test samples
+  as triangles. With one table it is gemelli's `rpca_with_cv()`. A C port
+  on `rpca()`'s OptSpace code, it matches gemelli 0.0.13 to about 1e-15,
+  and its results are identical for any number of `cpus`.
+
 * New `philr()` computes the phylogenetic isometric log-ratio transform
   (PhILR; Silverman et al. 2017): one balance per internal node of a tree,
   between its two child clades, with philr's part weights (`'uniform'`,

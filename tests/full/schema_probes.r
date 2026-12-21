@@ -335,6 +335,7 @@ SCHEMA_PROBES <- list(
   robust_aitchison = quote(robust_aitchison(counts, cpus = cpus)),
   root_midpoint = quote(root_midpoint(tree)),
   rpca = quote(rpca(counts, cpus = cpus)),
+  rpca_joint = quote(rpca_joint(list(a = counts[, 1:6], b = counts[, 7:12]), n_test_samples = 3L, cpus = cpus)),
   rpca_phylo = quote(rpca_phylo(ec, tree, cpus = cpus)),
   secom_dcor = quote(suppressWarnings(secom_dcor(counts, permutations = 9L, cpus = cpus))),
   secom_pearson = quote(suppressWarnings(secom_pearson(counts, n_splits = 2L, cpus = cpus))),

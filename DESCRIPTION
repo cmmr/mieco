@@ -39,7 +39,7 @@ Authors@R: c(
     person(
       "Cameron", "Martino",
       role    = c("ctb", "cph"),
-      comment = "'gemelli' robust Aitchison PCA and phylogenetic robust Aitchison PCA"),
+      comment = "'gemelli' robust Aitchison PCA, phylogenetic robust Aitchison PCA and Joint-RPCA"),
     person(
       "Daniel", "McDonald",
       role    = c("ctb", "cph"),

@@ -7,15 +7,16 @@
 #' `plot()` of an ordination calls [plot_scatter()]: the samples on two axes,
 #' with the title, axis labels, subtitle and caption taken from the
 #' result's attributes. An ordination with feature loadings (those of
-#' [pca()], [rpca()], [rpca_phylo()], [rda()], [cca()], [ca()], [plsda()],
-#' [oplsda()] and [splsda()]) also has [plot_rank()], a rank plot of the
-#' loadings on one axis (see **Rank plots** below); the plots a result has
+#' [pca()], [rpca()], [rpca_phylo()], [rpca_joint()], [rda()], [cca()],
+#' [ca()], [plsda()], [oplsda()] and [splsda()]) also has [plot_rank()], a rank plot of the
+#' loadings on one axis (see **Rank plots** below), and one of
+#' [rpca_joint()] also [plot_curve()] (see **Several tables**); the plots a result has
 #' are listed in `attr(x, ".mieco")$plots` (see [mieco]). That is the plot
 #' of every ordination: from [dist_ord()], [count_ord()], [pcoa()], [mds()],
 #' [nmds()], [isomap()], [tsne()], [umap()], [pacmap()],
 #' [diffusion_map()], [dbrda()], [capscale()], [capda()], [rda()], [cca()],
-#' [ca()], [pca()], [rpca()], [rpca_phylo()], [dpcoa()], [lda()],
-#' [plsda()], [oplsda()], or [procrustes()].
+#' [ca()], [pca()], [rpca()], [rpca_phylo()], [rpca_joint()], [dpcoa()],
+#' [lda()], [plsda()], [oplsda()], or [procrustes()].
 #'
 #' The overlays the result holds are drawn on top of the samples: feature
 #' loadings, the arrows of numeric constraints, factor or group centroids,
@@ -364,6 +365,16 @@
 #' multiplies an axis's loadings by one positive number, which leaves their
 #' ranking unchanged.
 #'
+#' **Several tables:** [rpca_joint()]
+#'
+#' Its scatter plot draws the test samples, projected onto the axes, as
+#' triangles (open, or filled with `groups`) unless `pch` is given, and
+#' colours the loadings' arrows by the table they come from, with a key in
+#' the top left corner. It also has [plot_curve()]
+#' (`plot(x, type = "curve")`): the cross-validation error after each
+#' iteration, the mean over the tables with bars of one standard deviation;
+#' the arguments other than `...` don't apply to it.
+#'
 #' @return `x`, invisibly.
 #'
 #' @references
@@ -431,11 +442,11 @@ NULL
 plot_mieco_ord <- function (
     x, groups = NULL, data = NULL, axes = c(1, 2), loadings = 10,
     biplot = TRUE, centroids = TRUE, target = TRUE, legend = 'right',
-    col = NULL, pch = NULL, scaling = NULL, links = NULL, type = c('scatter', 'rank'),
+    col = NULL, pch = NULL, scaling = NULL, links = NULL, type = c('scatter', 'rank', 'curve'),
     numerator = NULL, denominator = NULL, ellipses = 'none',
     conf_level = 0.95, hulls = FALSE, spiders = FALSE, fill = 0, arrows = NULL, ... ) {
 
-  if (identical(type, c('scatter', 'rank'))) type <- 'scatter'
+  if (identical(type, c('scatter', 'rank', 'curve')) || identical(type, c('scatter', 'rank'))) type <- 'scatter'
   args     <- list(...)
   att      <- attributes(x)
   loadings <- plot_count(loadings, 'loadings')
@@ -444,6 +455,9 @@ plot_mieco_ord <- function (
   spiders  <- plot_spiders_arg(spiders)
   fill     <- plot_fill_arg(fill)
   overlays <- kind != 'none' || hulls || !is.null(spiders)
+
+  # rpca_joint()'s cross-validation error.
+  if (identical(type, 'curve')) return (ord_plot_cv(x, args))
 
   # The rank plot of the loadings on axes[[1]], or else any other `type`
   # is plot.default()'s, such as type = "n".
@@ -473,13 +487,15 @@ plot_mieco_ord <- function (
 
   g    <- ord_plot_groups(x, groups, data)
   look <- ord_plot_look(g, col, pch)
+  test <- ord_plot_test(x, look, pch)
+  look <- test$look
   # The legend, outside the plot: of the groups, or of a gradient's values.
   lay  <- if (!is.null(g$f) || !is.null(g$values))
     plot_legend_layout(side, look$legend, g$title)
 
   main <- plot_title(x, ord_method_name(att$method))
   sub  <- ord_subtitle(x)
-  cap  <- ord_caption(x)
+  cap  <- plot_join_notes(c(ord_caption(x), test$caption))
   labs <- ord_axis_labels(x)
 
   # The weights of the samples (cca() and ca(): their shares of the
@@ -587,7 +603,12 @@ plot_mieco_ord <- function (
       ord_plot_rays(load, sc$col, sc$label)
     }
     else {
-      plot_arrows(load, col = PLOT_MUTED)
+      tc <- ord_plot_table_cols(x, rownames(load))
+      plot_arrows(load, col = if (is.null(tc)) PLOT_MUTED else tc$col)
+      if (!is.null(tc))
+        graphics::legend(
+          'topleft', legend = tc$levels, col = tc$pal, lty = 1, bty = 'n',
+          cex = 0.75, inset = 0.01, title = 'Loadings' )
     }
   }
 
@@ -601,6 +622,76 @@ plot_mieco_ord <- function (
     ord_plot_centroids(cen, g, look, ord_formula_vars(x))
 
   plot_legend_outside(lay, look$legend_col, look$legend_pch)
+
+  invisible(x)
+}
+
+
+
+# The test samples of an rpca_joint() result (attribute `test`): drawn as
+# triangles (open, or filled with groups) unless `pch` is given, with a
+# caption. Returns list(look, caption).
+ord_plot_test <- function (x, look, pch) {
+  test <- attr(x, 'test', exact = TRUE)
+  if (!is.logical(test) || length(test) != nrow(x) || !any(test, na.rm = TRUE) || !is.null(pch))
+    return (list(look = look))
+  p <- rep_len(look$pch, nrow(x))
+  p[test & p == 1]  <- 2
+  p[test & p == 16] <- 17
+  look$pch <- p
+  list(look = look, caption = sprintf(
+    'Triangles: the %d test samples, projected', sum(test)))
+}
+
+
+# The colours of the loadings `rows` of an ordination whose loadings carry
+# a `table` attribute (rpca_joint(): the table of each feature), by table;
+# NULL when there is one table or none. Returns list(col, pal, levels).
+ord_plot_table_cols <- function (x, rows) {
+  ld  <- attr(x, 'loadings', exact = TRUE)
+  tab <- attr(ld, 'table', exact = TRUE)
+  if (!is.factor(tab) || nlevels(tab) < 2L || length(tab) != NROW(ld)) return (NULL)
+  pal <- grDevices::hcl.colors(nlevels(tab), 'Dark 3')
+  list(col = pal[as.integer(tab)[match(rows, rownames(ld))]], pal = pal, levels = levels(tab))
+}
+
+
+# The curve of rpca_joint()'s cross-validation error (attribute
+# `cv_error`): its mean over the tables after each iteration, with bars of
+# one standard deviation.
+ord_plot_cv <- function (x, args) {
+
+  cv <- attr(x, 'cv_error', exact = TRUE)
+  if (!is.data.frame(cv) || !nrow(cv))
+    stop_input('plot_curve() draws the cross-validation error of rpca_joint(); this ordination has none.', arg = 'x')
+  if (!any(is.finite(cv$mean)))
+    stop_input('There were no test samples, so there is no cross-validation error to draw.', arg = 'x')
+
+  it <- cv$iteration
+  lo <- cv$mean - ifelse(is.na(cv$sd), 0, cv$sd)
+  hi <- cv$mean + ifelse(is.na(cv$sd), 0, cv$sd)
+  nt <- nlevels(attr(attr(x, 'loadings', exact = TRUE), 'table', exact = TRUE))
+  last <- utils::tail(which(is.finite(cv$mean)), 1L)
+
+  plot_do(
+    graphics::plot.default, c(list(it, cv$mean), args),
+    list(
+      type = 'b', pch = 16, xaxt = 'n', las = 1,
+      ylim = range(c(lo, hi), finite = TRUE),
+      main = sprintf('Cross-validation error of %s', plot_title(x, 'Joint-RPCA')),
+      sub  = sprintf('After iteration %d: %s', it[[last]], plot_num(cv$mean[[last]])),
+      caption = paste0(
+        'Root mean squared error of the test samples\' reconstruction',
+        if (nt > 1L) sprintf(', mean over %d tables with bars of 1 SD', nt), '; ',
+        sum(attr(x, 'test', exact = TRUE)), ' test samples, ', ncol(x), ' axes'),
+      xlab = 'Iteration', ylab = 'Cross-validation error' ))
+
+  if (plot_x_axis(args)) graphics::axis(1, at = it)
+  if (nt > 1L) {
+    ok <- is.finite(lo) & is.finite(hi) & hi > lo
+    if (any(ok))
+      graphics::arrows(it[ok], lo[ok], it[ok], hi[ok], angle = 90, code = 3, length = 0.04, col = PLOT_MUTED)
+  }
 
   invisible(x)
 }
@@ -742,6 +833,7 @@ ord_method_name <- function (method) {
   i   <- match(method, tab$id)
   if (!is.na(i)) return (tab$name[[i]])
   if (identical(method, 'procrustes')) return ('Procrustes Rotation')
+  if (identical(method, 'rpca_joint')) return ('Joint Robust Aitchison PCA')
   as.character(method)
 }
 

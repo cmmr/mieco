@@ -10,15 +10,16 @@
 \code{plot()} of an ordination calls \code{\link[=plot_scatter]{plot_scatter()}}: the samples on two axes,
 with the title, axis labels, subtitle and caption taken from the
 result's attributes. An ordination with feature loadings (those of
-\code{\link[=pca]{pca()}}, \code{\link[=rpca]{rpca()}}, \code{\link[=rpca_phylo]{rpca_phylo()}}, \code{\link[=rda]{rda()}}, \code{\link[=cca]{cca()}}, \code{\link[=ca]{ca()}}, \code{\link[=plsda]{plsda()}},
-\code{\link[=oplsda]{oplsda()}} and \code{\link[=splsda]{splsda()}}) also has \code{\link[=plot_rank]{plot_rank()}}, a rank plot of the
-loadings on one axis (see \strong{Rank plots} below); the plots a result has
+\code{\link[=pca]{pca()}}, \code{\link[=rpca]{rpca()}}, \code{\link[=rpca_phylo]{rpca_phylo()}}, \code{\link[=rpca_joint]{rpca_joint()}}, \code{\link[=rda]{rda()}}, \code{\link[=cca]{cca()}},
+\code{\link[=ca]{ca()}}, \code{\link[=plsda]{plsda()}}, \code{\link[=oplsda]{oplsda()}} and \code{\link[=splsda]{splsda()}}) also has \code{\link[=plot_rank]{plot_rank()}}, a rank plot of the
+loadings on one axis (see \strong{Rank plots} below), and one of
+\code{\link[=rpca_joint]{rpca_joint()}} also \code{\link[=plot_curve]{plot_curve()}} (see \strong{Several tables}); the plots a result has
 are listed in \code{attr(x, ".mieco")$plots} (see \link{mieco}). That is the plot
 of every ordination: from \code{\link[=dist_ord]{dist_ord()}}, \code{\link[=count_ord]{count_ord()}}, \code{\link[=pcoa]{pcoa()}}, \code{\link[=mds]{mds()}},
 \code{\link[=nmds]{nmds()}}, \code{\link[=isomap]{isomap()}}, \code{\link[=tsne]{tsne()}}, \code{\link[=umap]{umap()}}, \code{\link[=pacmap]{pacmap()}},
 \code{\link[=diffusion_map]{diffusion_map()}}, \code{\link[=dbrda]{dbrda()}}, \code{\link[=capscale]{capscale()}}, \code{\link[=capda]{capda()}}, \code{\link[=rda]{rda()}}, \code{\link[=cca]{cca()}},
-\code{\link[=ca]{ca()}}, \code{\link[=pca]{pca()}}, \code{\link[=rpca]{rpca()}}, \code{\link[=rpca_phylo]{rpca_phylo()}}, \code{\link[=dpcoa]{dpcoa()}}, \code{\link[=lda]{lda()}},
-\code{\link[=plsda]{plsda()}}, \code{\link[=oplsda]{oplsda()}}, or \code{\link[=procrustes]{procrustes()}}.
+\code{\link[=ca]{ca()}}, \code{\link[=pca]{pca()}}, \code{\link[=rpca]{rpca()}}, \code{\link[=rpca_phylo]{rpca_phylo()}}, \code{\link[=rpca_joint]{rpca_joint()}}, \code{\link[=dpcoa]{dpcoa()}},
+\code{\link[=lda]{lda()}}, \code{\link[=plsda]{plsda()}}, \code{\link[=oplsda]{oplsda()}}, or \code{\link[=procrustes]{procrustes()}}.
 }
 \details{
 The overlays the result holds are drawn on top of the samples: feature
@@ -243,6 +244,16 @@ tree's internal nodes. For \code{\link[=splsda]{splsda()}}, the bars are the wei
 features that the component keeps (its \code{selected} features). \code{scaling} and \code{links} don't apply: each scaling
 multiplies an axis's loadings by one positive number, which leaves their
 ranking unchanged.
+
+\strong{Several tables:} \code{\link[=rpca_joint]{rpca_joint()}}
+
+Its scatter plot draws the test samples, projected onto the axes, as
+triangles (open, or filled with \code{groups}) unless \code{pch} is given, and
+colours the loadings' arrows by the table they come from, with a key in
+the top left corner. It also has \code{\link[=plot_curve]{plot_curve()}}
+(\code{plot(x, type = "curve")}): the cross-validation error after each
+iteration, the mean over the tables with bars of one standard deviation;
+the arguments other than \code{...} don't apply to it.
 }
 \section{Arguments}{
 
