@@ -14,65 +14,9 @@
   tree7 <- read_tree('((((a1:1.5,a2:1.5):0.2,(b1:0.2,b2:0.2):0.5):0.1,t:0.3):0.5,(z1:1,z2:1):1);')
   set.seed(3)
   cm7 <- matrix(rpois(8 * 7, 6), 8, 7, dimnames = list(paste0('S', 1:8), tree7$tip.label))
-  cm7[cm7 == 0] <- 1L
-  cm7[2, ] <- c(9L, 0L, 0L, 0L, 3L, 1L, 0L)
 
   # Detail: every slot's values (the internal hook).
   icd <- function (...) mieco:::icamp_core(..., detail = TRUE)
-
-
-
-  # Bins. ====
-
-  r7 <- icd(cm7, tree7, NULL, NULL, NULL, 2.2, 2L, 'confidence', 1.96, 0.95, 0.975, 9L, 1L, 0L, 1L)
-
-
-
-  # The values of a slot. ====
-
-  # Observed beta MPD and Bray-Curtis per bin, on relative abundances of
-  # the whole sample; weights the bin's mean share of the two samples.
-  d  <- attr(r7, 'detail')
-  p  <- cm7 / rowSums(cm7)
-  cp <- matrix(0, 7, 7, dimnames = list(tree7$tip.label, tree7$tip.label))
-  cp[lower.tri(cp)] <- unclass(mieco:::ps_phylo_dist(tree7, NULL, tree7$tip.label, 7L, rep(TRUE, 7), 1L))
-  cp <- cp + t(cp)
-  ij <- which(lower.tri(matrix(0, 8, 8)), arr.ind = TRUE)
-  for (s in seq_len(nrow(d))) {
-    i  <- ij[d$pair[s], 2]; j <- ij[d$pair[s], 1]
-    tx <- r7$taxa$feature[r7$taxa$bin %in% d$bin[s]]
-    expect_equal(d$mpd_obs[s], sum(outer(p[i, tx], p[j, tx]) * cp[tx, tx]), tolerance = 1e-14)
-    expect_equal(d$bc_obs[s], sum(abs(p[i, tx] - p[j, tx])) / 2, tolerance = 1e-14)
-    expect_equal(d$w[s], (sum(p[i, tx]) + sum(p[j, tx])) / 2, tolerance = 1e-14)
-  }
-
-
-
-  # Groups, bins and contributions. ====
-
-  grp <- rep(c('a', 'b'), c(3, 5))
-  rg  <- icd(cm7, tree7, NULL, grp, NULL, 2.2, 2L, 'confidence', 1.96, 0.95, 0.6, 29L, 1L, 0L, 1L)
-  dg <- attr(rg, 'detail')
-  for (g in c('all', 'a', 'b')) {
-    pairs <- if (g == 'all') unique(dg$pair) else
-      sort(unique(dg$pair))[rg$pairs$group == g]
-    m  <- length(pairs)
-    bg <- rg$bins[rg$bins$group == g, ]
-    cg <- rg$contributions[rg$contributions$group == g, ]
-    for (b in 1:3) {
-      sel <- dg$pair %in% pairs & dg$bin == b
-      sw  <- sum(dg$w[sel])
-      expect_equal(bg$abundance[b], sw / m, tolerance = 1e-14)
-      for (k in 1:5) {
-        swk <- sum(dg$w[sel] * (dg$class[sel] == k))
-        expect_equal(bg[[PROC[k]]][b], swk / sw, tolerance = 1e-14)
-        expect_equal(cg[[PROC[k]]][b], swk / m, tolerance = 1e-14)
-      }
-      expect_identical(as.character(bg$process[b]), PROC[which.max(unlist(bg[b, PROC]))])
-    }
-    # Contributions add up to the group's importances.
-    expect_equal(unname(colSums(cg[PROC])), unname(unlist(rg$groups[rg$groups$group == g, PROC])), tolerance = 1e-14)
-  }
 
 
 
@@ -86,14 +30,6 @@
   cmu <- matrix(rpois(6 * 7, 8), 6, 7, dimnames = list(paste0('S', 1:6), ut$tip.label))
 
 
-
-  # Inputs. ====
-
-  base <- icamp(cm7, tree7, max_distance = 2.2, min_bin_size = 2, n_draws = 9, cpus = 1)
-  same <- function (r) expect_identical(r[c('pairs', 'bins', 'taxa')], base[c('pairs', 'bins', 'taxa')])
-  same(icamp(Matrix::Matrix(cm7, sparse = TRUE), tree7, max_distance = 2.2, min_bin_size = 2, n_draws = 9, cpus = 1))
-
-
   # The result. ====
 
 
@@ -102,13 +38,22 @@
   grDevices::dev.off()
 
 
-  # ---- validation ----
-
-
 
   # iCAMP's bins. ====
 
   ex <- readRDS('../expected/icamp.rds')
+  for (case in ex$bins) {
+    tr <- read_tree(case$newick)
+    cm <- matrix(1L, 2, length(tr$tip.label), dimnames = list(c('x', 'y'), tr$tip.label))
+    b  <- mieco:::icamp_bins_tree(mieco:::tree_check(tr), tr$tip.label, rep(TRUE, length(tr$tip.label)), case$ds, case$lim)
+    expect_identical(b$bin, case$bins$bin)
+  }
+  # A tree pruned to the table's taxa: the bins of ape::keep.tip()'s tree.
+  pr <- ex$pruned
+  tr <- read_tree(pr$newick)
+  b  <- mieco:::icamp_bins_tree(mieco:::tree_check(tr), pr$taxa, rep(TRUE, length(pr$taxa)), pr$ds, pr$lim)
+  t1 <- table(b$bin, pr$bins$bin)
+  expect_true(all(rowSums(t1 > 0) == 1) && all(colSums(t1 > 0) == 1))
 
 
 
@@ -116,6 +61,7 @@
 
   ic   <- ex$icamp
   tr   <- structure(ic$tree, class = 'phylo')
+  ij   <- which(lower.tri(matrix(0, 10, 10)), arr.ind = TRUE)
   for (index in c('confidence', 'ses_rc')) {
     run <- ic$runs[[if (index == 'confidence') 'Confidence' else 'SES.RC']]
     nd  <- 3999L
@@ -159,6 +105,31 @@
     expect_equal(imp, run$importance, tolerance = 1e-12)
   }
 
+  # icamp.bins(): Pt, Ptk and BPtk by group, from iCAMP's classes.
+  run <- ic$runs$Confidence
+  grp <- rep(c('a', 'b'), each = 5)
+  pg  <- grp[ij[, 2]]
+  within <- pg == grp[ij[, 1]]
+  W <- A <- B <- matrix(0, 45, 6)
+  W[cbind(run$slots$pair, run$slots$bin)] <- run$slots$w
+  A[cbind(run$slots$pair, run$slots$bin)] <- run$slots$mpd_index
+  B[cbind(run$slots$pair, run$slots$bin)] <- run$slots$bc_index
+  cls <- ifelse(A < -0.975, 1, ifelse(A > 0.975, 2, ifelse(B < -0.975, 3, ifelse(B > 0.975, 4, 5))))
+  icn <- c('HoS', 'HeS', 'HD', 'DL', 'DR')
+  for (g in c('a', 'b')) {
+    sel <- within & pg == g
+    pt  <- run$Pt[run$Pt$Group == g, icn]
+    expect_equal(as.numeric(unlist(pt)), colMeans(run$importance[sel, ]), tolerance = 1e-12)
+    for (k in 1:5) {
+      ptk  <- run$Ptk[run$Ptk$Group == g & run$Ptk$Index == icn[k], paste0('bin', 1:6)]
+      bptk <- run$BPtk[run$BPtk$Group == g & run$BPtk$Process == icn[k], paste0('bin', 1:6)]
+      sw   <- colSums(W[sel, ])
+      swk  <- colSums(W[sel, ] * (cls[sel, ] == k))
+      expect_equal(as.numeric(unlist(ptk)), swk / sw, tolerance = 1e-12)
+      expect_equal(as.numeric(unlist(bptk)), swk / sum(sel), tolerance = 1e-12)
+    }
+  }
+
 
 
   # Larger: cpus 1, 2 and 4, and chunks of pairs. ====
@@ -184,5 +155,15 @@
     expect_identical(a, c)
     expect_equal(rowSums(a$pairs[PROC]), rep(1, n * (n - 1) / 2), tolerance = 1e-12)
   }
+  g4 <- rep(1:4, each = 10)
+  a  <- icamp(big, tr, groups = g4, min_bin_size = 12, n_draws = 99, cpus = 1)
+  b  <- icamp(big, tr, groups = g4, min_bin_size = 12, n_draws = 99, cpus = 4)
+  expect_identical(a, b)
+  # A pair's values don't depend on which other pairs are analysed.
+  full <- icamp(big, tr, min_bin_size = 12, n_draws = 99, cpus = 2)
+  key  <- paste(full$pairs$sample_1, full$pairs$sample_2)
+  expect_identical(
+    unname(as.matrix(a$pairs[PROC])),
+    unname(as.matrix(full$pairs[match(paste(a$pairs$sample_1, a$pairs$sample_2), key), PROC])) )
 
 #})

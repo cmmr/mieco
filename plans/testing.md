@@ -702,9 +702,8 @@ Before: the old `tests/full/test-<name>.r`. "split": a file in each tier; CPU ti
 
 Added by the merge of main at bc19e76 (items 101, 104, 105, 106, 109,
 111, 112, 113, 114) and split with `data-raw/split_tests.r`: at their
-`# ---- validation ----` line, or by the timing rule for
-`test-phylo_signal.r` and `test-varpart_hierarchical.r`, which had none.
-Build and validation checks:
+`# ---- validation ----` line (indented in two of them). Build and
+validation checks:
 
 - `test-assoc_network_random.r`: 191, 23
 - `test-assoc_rmt.r`: 119, 13
@@ -712,6 +711,6 @@ Build and validation checks:
 - `test-distance_decay.r`: 132, 14
 - `test-dysbiosis_score.r`: 83, 36
 - `test-percentile_norm.r`: 156, 4
-- `test-phylo_signal.r`: 83, 33
+- `test-phylo_signal.r`: 77, 39
 - `test-pr_curves.r`: 98, 6
-- `test-varpart_hierarchical.r`: 133, 157
+- `test-varpart_hierarchical.r`: 117, 173
