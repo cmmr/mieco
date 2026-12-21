@@ -5,8 +5,8 @@
 result draws
 [`plot_bar()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) of
 the importances; the result lists the others it can draw:
-[`plot_roc()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
-and
+[`plot_roc()`](https://cmmr.github.io/mieco/reference/mieco_plots.md),
+[`plot_pr()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) and
 [`plot_heatmap()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
 of the confusion matrix for classification,
 [`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
@@ -33,6 +33,14 @@ alone:
   classes), and for more classes the micro and macro averages, with AUCs
   in the legend, as q2-sample-classifier draws them. Cross-validated
   (out of bag without cross-validation).
+
+- [`plot_pr()`](https://cmmr.github.io/mieco/reference/mieco_plots.md):
+  the precision-recall curve of each class against the rest (one curve
+  for two classes), and for more classes the micro average, as steps
+  (the average precision is the area under them), with average
+  precisions in the legend and each class's prevalence (a random
+  classifier's precision) dashed. From the same predictions as
+  [`plot_roc()`](https://cmmr.github.io/mieco/reference/mieco_plots.md).
 
 - [`plot_heatmap()`](https://cmmr.github.io/mieco/reference/mieco_plots.md):
   a heatmap of the confusion matrix, each observed class's row as
@@ -84,9 +92,11 @@ the `plot_*()` function, after `x`:
 #> criterion = gini: classification.
 #> n_folds = 5.
     plot(fit)
-#> Plotting with plot_bar(). Also available for this object: plot_roc(), plot_heatmap().
+#> Plotting with plot_bar(). Also available for this object: plot_roc(), plot_pr(), plot_heatmap().
 
     plot(fit, 'roc')
+
+    plot_pr(fit)
 
     plot_heatmap(fit)
 ```

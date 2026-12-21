@@ -91,7 +91,7 @@ The rules:
 | [`assoc_network_compare()`](https://cmmr.github.io/mieco/reference/assoc_network_compare.md) | `nodes`, `global`, `jaccard`, `clusters`, `edges_x`, `edges_y`, `ari` |
 | [`beta_partition_multi()`](https://cmmr.github.io/mieco/reference/beta_partition_multi.md) | `value`, `draws` (with `n_sites`) |
 | [`hill_extrapolation()`](https://cmmr.github.io/mieco/reference/hill_extrapolation.md) | `size`, `coverage`, `asymptotic`, `info` |
-| [`random_forest()`](https://cmmr.github.io/mieco/reference/random_forest.md) | `importance`, `predictions`, `performance`, `confusion`, `roc` |
+| [`random_forest()`](https://cmmr.github.io/mieco/reference/random_forest.md) | `importance`, `predictions`, `performance`, `confusion`, `roc`, `pr` |
 | [`feature_volatility()`](https://cmmr.github.io/mieco/reference/feature_volatility.md) | `features`, `means`, `samples`, `predictions`, `performance` |
 | [`volatility()`](https://cmmr.github.io/mieco/reference/volatility.md) | `means`, `trajectories`, `global` |
 | [`principal_response_curves()`](https://cmmr.github.io/mieco/reference/principal_response_curves.md) | `coefficients`, `weights`, `axes`, `test` |
@@ -100,6 +100,7 @@ The rules:
 | [`sourcetracker()`](https://cmmr.github.io/mieco/reference/sourcetracker.md) | `proportions`, `sd` |
 | [`variation_array()`](https://cmmr.github.io/mieco/reference/variation_array.md) | `pairs`, `features` |
 | [`zero_pattern()`](https://cmmr.github.io/mieco/reference/zero_pattern.md) | `samples`, `patterns`, `features` |
+| [`distance_decay()`](https://cmmr.github.io/mieco/reference/distance_decay.md) | `fits`, `comparisons` (with groups), `pairs` |
 
 A part that a result doesn't have (a random forest fitted without
 cross-validation has no `roc`) is an error that names those it has.

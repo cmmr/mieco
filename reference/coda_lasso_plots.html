@@ -9,7 +9,12 @@ the observed value for gaussian y. plot_path() draws the
 coefficients along the \(\lambda\) path (for a fit with more than one
 \(\lambda\)), and plot_cv() the cross-validated error with its
 standard errors (for a cross-validated fit); both mark the chosen
-\(\lambda\)."><meta property="og:description" content="plot() of a coda_lasso(), coda_lasso_pairwise() or elastic_net()
+\(\lambda\). plot_pr() draws the precision-recall curve of the
+cross-validated linear predictors (binomial, cross-validated), as steps
+(the average precision is the area under them), with the prevalence of
+the second class (a random classifier's precision) dashed; the
+subtitle gives the average precision of the pooled predictions and the
+folds' mean and standard error (cv_auprc)."><meta property="og:description" content="plot() of a coda_lasso(), coda_lasso_pairwise() or elastic_net()
 result draws plot_signature(): coda4microbiome's two standard figures
 side by side, the selected features' coefficients as bars (positive, the
 numerator of a log contrast, in red; negative, its denominator, in
@@ -19,7 +24,12 @@ the observed value for gaussian y. plot_path() draws the
 coefficients along the \(\lambda\) path (for a fit with more than one
 \(\lambda\)), and plot_cv() the cross-validated error with its
 standard errors (for a cross-validated fit); both mark the chosen
-\(\lambda\)."><meta property="og:image" content="https://cmmr.github.io/mieco/logo.png"></head><body>
+\(\lambda\). plot_pr() draws the precision-recall curve of the
+cross-validated linear predictors (binomial, cross-validated), as steps
+(the average precision is the area under them), with the prevalence of
+the second class (a random classifier's precision) dashed; the
+subtitle gives the average precision of the pooled predictions and the
+folds' mean and standard error (cv_auprc)."><meta property="og:image" content="https://cmmr.github.io/mieco/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -80,7 +90,12 @@ the observed value for gaussian <code>y</code>. <code><a href="mieco_plots.html"
 coefficients along the \(\lambda\) path (for a fit with more than one
 \(\lambda\)), and <code><a href="mieco_plots.html">plot_cv()</a></code> the cross-validated error with its
 standard errors (for a cross-validated fit); both mark the chosen
-\(\lambda\).</p>
+\(\lambda\). <code><a href="mieco_plots.html">plot_pr()</a></code> draws the precision-recall curve of the
+cross-validated linear predictors (binomial, cross-validated), as steps
+(the average precision is the area under them), with the prevalence of
+the second class (a random classifier's precision) dashed; the
+subtitle gives the average precision of the pooled predictions and the
+folds' mean and standard error (<code>cv_auprc</code>).</p>
     </div>
 
 
@@ -121,6 +136,13 @@ largest \(|\beta|\)). Default: <code>30</code>.</p></li>
 <span class="r-plt img"><img src="coda_lasso_plots-2.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span>    <span class="fu"><a href="mieco_plots.html">plot_cv</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="coda_lasso_plots-3.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span>    <span class="co"># Two classes: the precision-recall curve.</span></span></span>
+<span class="r-in"><span>    <span class="va">group</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">counts</span><span class="op">[</span>, <span class="st">'A'</span><span class="op">]</span> <span class="op">&gt;</span> <span class="va">counts</span><span class="op">[</span>, <span class="st">'B'</span><span class="op">]</span>, <span class="st">'high'</span>, <span class="st">'low'</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="fu"><a href="mieco_plots.html">plot_pr</a></span><span class="op">(</span><span class="fu"><a href="coda_lasso.html">coda_lasso</a></span><span class="op">(</span><span class="va">counts</span>, <span class="va">group</span>, n_folds <span class="op">=</span> <span class="fl">5</span>, cpus <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> family = binomial: `y` has two classes.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> lambda_min_ratio = 1e-04: 30 samples, at least 8 coefficients.</span>
+<span class="r-plt img"><img src="coda_lasso_plots-4.png" alt="" width="700" height="433"></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

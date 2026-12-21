@@ -262,8 +262,10 @@ classification one cross-validated probability per class
 <code>accuracy</code> (cross-validated), <code>accuracy_fold_mean</code>,
 <code>accuracy_fold_sd</code> (over folds, <code>sd</code> with divisor n, as q2),
 <code>balanced_accuracy</code>, <code>baseline_accuracy</code> (the largest class's
-share), <code>accuracy_ratio</code>, <code>auc</code> (two classes) or <code>auc_macro</code> and
-<code>auc_micro</code>, and <code>oob_accuracy</code>. Regression: <code>mse</code>, <code>r_squared</code>,
+share), <code>accuracy_ratio</code>, <code>auc</code> and <code>auprc</code> (two classes; the
+second class's) or <code>auc_macro</code>, <code>auc_micro</code>, <code>auprc_macro</code> and
+<code>auprc_micro</code>, and <code>oob_accuracy</code>. <code>auprc</code> is scikit-learn's
+<code>average_precision_score()</code>: see "Precision and recall". Regression: <code>mse</code>, <code>r_squared</code>,
 <code>mse_fold_mean</code>, <code>mse_fold_sd</code>, <code>slope</code>, <code>intercept</code> and <code>r</code> (of the
 predicted on the observed values, as q2), and <code>oob_r_squared</code>.
 Without cross-validation, only the OOB values are not <code>NA</code>.</p></dd>
@@ -281,6 +283,15 @@ classes q2's <code>'micro'</code> and <code>'macro'</code> averages; from the
 cross-validated probabilities (out of bag without
 cross-validation).</p></dd>
 
+<dt><code>pr</code></dt>
+<dd><p>Classification: a data frame <code>class</code>, <code>recall</code>,
+<code>precision</code>, <code>threshold</code>: scikit-learn's <code>precision_recall_curve()</code>
+of the same classes, from threshold <code>Inf</code> (recall 0, precision 1)
+down to the lowest probability, one row per distinct probability,
+and for more than two classes the <code>'micro'</code> average; from the same
+probabilities as <code>roc</code>. Its attribute <code>prevalence</code> is each curve's
+share of positives, a random classifier's precision.</p></dd>
+
 <dt><code>tuning</code></dt>
 <dd><p>With a grid: a data frame of <code>training_set</code> (<code>'full'</code>
 or <code>'fold &lt;k&gt;'</code>), <code>max_features</code>, <code>min_samples_leaf</code>, <code>oob_error</code>
@@ -295,8 +306,8 @@ and <code>chosen</code>.</p></dd>
 <code>'regression'</code>), <code>n_trees</code>, <code>max_features</code> and <code>min_samples_leaf</code> (of
 the full-data forest: as chosen, with a grid), <code>criterion</code>,
 <code>class_weight</code> and <code>n_folds</code>.</p>
-<p><code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws the importances (<code><a href="mieco_plots.html">plot_bar()</a></code>); <code><a href="mieco_plots.html">plot_roc()</a></code> and
-<code><a href="mieco_plots.html">plot_heatmap()</a></code> of the confusion matrix (classification),
+<p><code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws the importances (<code><a href="mieco_plots.html">plot_bar()</a></code>); <code><a href="mieco_plots.html">plot_roc()</a></code>, <code><a href="mieco_plots.html">plot_pr()</a></code>
+and <code><a href="mieco_plots.html">plot_heatmap()</a></code> of the confusion matrix (classification),
 <code><a href="mieco_plots.html">plot_scatter()</a></code> of the predictions (regression) and <code><a href="mieco_plots.html">plot_curve()</a></code> of
 the tuning (with a grid) are also available: see <a href="random_forest_plots.html">random_forest_plots</a>.</p>
     </div>
@@ -339,7 +350,8 @@ samples and predicts its held-out samples (q2-sample-classifier's
 stratified by class for classification (as scikit-learn's
 <code>StratifiedKFold</code>), or plain (<code>KFold</code>) for regression. Both are honest
 estimates of how well the forest predicts new samples; cross-validation
-also gives ROC curves, a confusion matrix and fold-to-fold variation. A
+also gives ROC and precision-recall curves, a confusion matrix and
+fold-to-fold variation. A
 full-data forest is also grown: it gives the OOB results, the reported
 importances and <a href="predict.mieco.html">predict()</a>.</p>
 </div>
@@ -466,6 +478,36 @@ Compare with <code>norm = 'percent'</code> (see <code><a href="normalize.html">n
 log-ratio predictor table.</p>
     </div>
     <div class="section level2">
+    <h2 id="precision-and-recall">Precision and recall<a class="anchor" aria-label="anchor" href="#precision-and-recall"></a></h2>
+
+
+<p>Of the samples a classifier calls cases, how many are? The ROC curve
+and its AUC look good whenever negatives are many, even when most of
+the positives a classifier finds are false; the <strong>precision-recall
+curve</strong> (precision, \(TP/(TP+FP)\), against recall, \(TP/P\), at
+every threshold) shows it (Davis &amp; Goadrich 2006; Saito &amp; Rehmsmeier
+2015), and SIAMCAT reports its area beside the AUROC (Wirbel et al.
+2021). The curve and its area (<code>auprc</code>) are scikit-learn's
+<code>precision_recall_curve()</code> and <code>average_precision_score()</code>, on the same
+predictions as the AUC (cross-validated, for the second class with two
+classes): the <strong>average precision</strong>
+\(AP = \sum_n (R_n - R_{n-1}) P_n\) over the distinct scores, a step
+integral with no interpolation (the trapezoid rule overestimates it).
+A random classifier's AP is the prevalence of the positive class (the
+curve's <code>prevalence</code> attribute), so compare an AUPRC with that, not
+with 0.5. With more than two classes, <code>auprc_macro</code> is the mean of the
+classes' APs (each against the rest) and <code>auprc_micro</code> the AP of all
+the one-vs-rest pairs pooled.</p>
+<p>PRROC's <code>pr.curve()</code> (which SIAMCAT uses) integrates the curve with
+interpolation between the points (Davis &amp; Goadrich's, or Keilwagen et
+al.'s for its <code>auc.integral</code>), so its areas differ from the AP: by
+about 0.02 either way on sets of 30 to 40 samples, and by much
+more with few positives (one among seven: 0.33 against PRROC's 0.17
+and 0.19). Without positives (a fold with no samples of the second
+class) the AP is <code>NA</code> and is left out of the folds' mean (scikit-learn
+gives 0, with a warning).</p>
+    </div>
+    <div class="section level2">
     <h2 id="input-types">Input Types<a class="anchor" aria-label="anchor" href="#input-types"></a></h2>
 
 
@@ -533,6 +575,10 @@ Costea et al. (2014) for the impact on community clustering.</p>
 <p>Subramanian, S., et al. (2014). Persistent gut microbiota immaturity in malnourished Bangladeshi children. <em>Nature</em>, 510, 417-421. <a href="https://doi.org/10.1038/nature13421" class="external-link">doi:10.1038/nature13421</a></p>
 <p>Yerke, A., Fry Brumit, D., &amp; Fodor, A. A. (2024). Proportion-based normalizations outperform compositional data transformations in machine learning applications. <em>Microbiome</em>, 12, 45. <a href="https://doi.org/10.1186/s40168-023-01747-z" class="external-link">doi:10.1186/s40168-023-01747-z</a></p>
 <p>Fawcett, T. (2006). An introduction to ROC analysis. <em>Pattern Recognition Letters</em>, 27, 861-874. <a href="https://doi.org/10.1016/j.patrec.2005.10.010" class="external-link">doi:10.1016/j.patrec.2005.10.010</a></p>
+<p>Davis, J., &amp; Goadrich, M. (2006). The relationship between precision-recall and ROC curves. <em>Proceedings of the 23rd International Conference on Machine Learning</em>, 233-240. <a href="https://doi.org/10.1145/1143844.1143874" class="external-link">doi:10.1145/1143844.1143874</a></p>
+<p>Saito, T., &amp; Rehmsmeier, M. (2015). The precision-recall plot is more informative than the ROC plot when evaluating binary classifiers on imbalanced datasets. <em>PLoS ONE</em>, 10(3), e0118432. <a href="https://doi.org/10.1371/journal.pone.0118432" class="external-link">doi:10.1371/journal.pone.0118432</a></p>
+<p>Wirbel, J., Zych, K., Essex, M., et al. (2021). Microbiome meta-analysis and cross-disease comparison enabled by the SIAMCAT machine learning toolbox. <em>Genome Biology</em>, 22, 93. <a href="https://doi.org/10.1186/s13059-021-02306-1" class="external-link">doi:10.1186/s13059-021-02306-1</a></p>
+<p>Keilwagen, J., Grosse, I., &amp; Grau, J. (2014). Area under precision-recall curves for weighted and unweighted data. <em>PLoS ONE</em>, 9(3), e92209. <a href="https://doi.org/10.1371/journal.pone.0092209" class="external-link">doi:10.1371/journal.pone.0092209</a></p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -553,7 +599,7 @@ Costea et al. (2014) for the impact on community clustering.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # 50 trees; max_features = 2, min_samples_leaf = 1, criterion = gini</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Classes: Gums, Nose, Saliva, Stool</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # 5-fold CV accuracy: 1.00 (folds 1.00 +/- 0; baseline 0.250, ratio 4.00)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> # CV AUC: macro 1.00, micro 1.00</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # CV AUC: macro 1.00, micro 1.00; AUPRC: macro 1.00, micro 1.00</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Out-of-bag accuracy: 1.00</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Top 6 features by impurity importance:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>            feature impurity</span>

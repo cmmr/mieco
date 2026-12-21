@@ -495,6 +495,8 @@ name, and alpha_test() any test of alpha diversity.
   : Mantel Correlogram
 - [`mantel_regression()`](https://cmmr.github.io/mieco/reference/mantel_regression.md)
   : Multiple Regression on Distance Matrices
+- [`distance_decay()`](https://cmmr.github.io/mieco/reference/distance_decay.md)
+  : Distance Decay of Similarity
 - [`mirkat()`](https://cmmr.github.io/mieco/reference/mirkat.md) :
   Microbiome Regression-based Kernel Association Test (MiRKAT)
 - [`mrpp()`](https://cmmr.github.io/mieco/reference/mrpp.md) :
@@ -993,6 +995,8 @@ than every value.
   : Plot of a Mantel Correlogram
 - [`mantel_regression_plots`](https://cmmr.github.io/mieco/reference/mantel_regression_plots.md)
   : Plot of a Multiple Regression on Distance Matrices
+- [`distance_decay_plots`](https://cmmr.github.io/mieco/reference/distance_decay_plots.md)
+  : Plot of Distance Decay
 - [`log_ratio_plots`](https://cmmr.github.io/mieco/reference/log_ratio_plots.md)
   : Plots of Log Ratios
 - [`variation_array_plots`](https://cmmr.github.io/mieco/reference/variation_array_plots.md)
@@ -1035,6 +1039,7 @@ than every value.
   [`plot_path()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
   [`plot_cv()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
   [`plot_roc()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  [`plot_pr()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
   [`plot_network()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
   [`plot_envfit()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
   [`plot_contour()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)

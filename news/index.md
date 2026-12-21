@@ -4081,6 +4081,24 @@
   fits the model of SIAMCAT’s `normalize.features('log.std')` and
   `train.model('lasso')`.
 
+- [`random_forest()`](https://cmmr.github.io/mieco/reference/random_forest.md),
+  [`coda_lasso()`](https://cmmr.github.io/mieco/reference/coda_lasso.md),
+  [`coda_lasso_pairwise()`](https://cmmr.github.io/mieco/reference/coda_lasso.md)
+  and
+  [`elastic_net()`](https://cmmr.github.io/mieco/reference/elastic_net.md)
+  give precision-recall curves and their area, the average precision
+  (AUPRC), beside the ROC curves and AUC: of the samples a classifier
+  calls cases, how many are, the honest measure when classes are
+  unbalanced (SIAMCAT reports both). The curve (`pr`) and the area
+  (`auprc`, or `auprc_macro` and `auprc_micro` for more than two
+  classes; `cv_auprc` and `cv_auprc_se` over the lasso models’ folds)
+  are ports of scikit-learn 1.9.1’s `precision_recall_curve()` and
+  `average_precision_score()` (BSD-3) and match them exactly, on the
+  same cross-validated predictions as the AUC. New
+  [`plot_pr()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  draws the curves with each class’s prevalence, a random classifier’s
+  precision. The docs say why PRROC’s areas (SIAMCAT’s) differ.
+
 - New [`moran_i()`](https://cmmr.github.io/mieco/reference/moran_i.md):
   Moran’s I test of spatial autocorrelation, whether a variable (a
   taxon’s abundance, alpha diversity) is more alike at nearby sites,
@@ -4147,6 +4165,32 @@
   ([`?mieco_missing`](https://cmmr.github.io/mieco/reference/mieco_missing.md)).
   Threaded C, the same for any `cpus`. The saline-lakes and elephant
   case studies use it in place of their base-R haversine helpers.
+
+- New
+  [`distance_decay()`](https://cmmr.github.io/mieco/reference/distance_decay.md):
+  the distance-decay relationship (Nekola & White 1999), community
+  similarity (`1 - d`) against the distances between samples in `space`
+  (a `dist` such as
+  [`geo_dist()`](https://cmmr.github.io/mieco/reference/geo_dist.md)‘s,
+  coordinates, or one value per sample such as a time).
+  `model = 'linear'` (with `log_space = TRUE` for log10 distance),
+  `'exponential'` (with its halving distance) or `'power'`; the last two
+  by least squares on the log similarities (`fit = 'ols'`) or as a
+  Gaussian GLM with a log link (`fit = 'glm'`), the estimates of
+  betapart’s `decay.model()`. The slope is tested by permuting the
+  samples (within `strata`): for least squares the two-sided Mantel
+  test, which equals refitting each permutation, and matches
+  `vegan::mantel()` given the same permutations; for the GLM every
+  permutation is refitted in threaded C. With `groups`, each group is
+  fitted from its own pairs, and every pair of groups’ slopes is
+  compared by Martín-Devasa et al.’s Z_dep over a site-block bootstrap,
+  as betapart’s `zdep()` (its standard errors and Z agree with
+  betapart’s within their sampling error), with `p_adjust`. A data frame
+  of kind `distance_decay`, with parts `comparisons` and `pairs`;
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws the
+  pairs and the fitted curves with
+  [`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md).
+  The same for any `cpus`.
 
 - New [`lefse()`](https://cmmr.github.io/mieco/reference/lefse.md):
   LEfSe, LDA effect size biomarker discovery (Segata et al. 2011),

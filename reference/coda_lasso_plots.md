@@ -18,6 +18,13 @@ than one \\\lambda\\), and
 [`plot_cv()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) the
 cross-validated error with its standard errors (for a cross-validated
 fit); both mark the chosen \\\lambda\\.
+[`plot_pr()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+draws the precision-recall curve of the cross-validated linear
+predictors (binomial, cross-validated), as steps (the average precision
+is the area under them), with the prevalence of the second class (a
+random classifier's precision) dashed; the subtitle gives the average
+precision of the pooled predictions and the folds' mean and standard
+error (`cv_auprc`).
 
 ## Value
 
@@ -59,4 +66,11 @@ the `plot_*()` function, after `x`:
     plot(fit, type = 'path')
 
     plot_cv(fit)
+
+
+    # Two classes: the precision-recall curve.
+    group <- ifelse(counts[, 'A'] > counts[, 'B'], 'high', 'low')
+    plot_pr(coda_lasso(counts, group, n_folds = 5, cpus = 1))
+#> family = binomial: `y` has two classes.
+#> lambda_min_ratio = 1e-04: 30 samples, at least 8 coefficients.
 ```

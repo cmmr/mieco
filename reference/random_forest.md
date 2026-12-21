@@ -206,12 +206,14 @@ A list, a mieco result of kinds `random_forest` and `model` (see
   A named numeric vector. Classification: `accuracy` (cross-validated),
   `accuracy_fold_mean`, `accuracy_fold_sd` (over folds, `sd` with
   divisor n, as q2), `balanced_accuracy`, `baseline_accuracy` (the
-  largest class's share), `accuracy_ratio`, `auc` (two classes) or
-  `auc_macro` and `auc_micro`, and `oob_accuracy`. Regression: `mse`,
-  `r_squared`, `mse_fold_mean`, `mse_fold_sd`, `slope`, `intercept` and
-  `r` (of the predicted on the observed values, as q2), and
-  `oob_r_squared`. Without cross-validation, only the OOB values are not
-  `NA`.
+  largest class's share), `accuracy_ratio`, `auc` and `auprc` (two
+  classes; the second class's) or `auc_macro`, `auc_micro`,
+  `auprc_macro` and `auprc_micro`, and `oob_accuracy`. `auprc` is
+  scikit-learn's `average_precision_score()`: see "Precision and
+  recall". Regression: `mse`, `r_squared`, `mse_fold_mean`,
+  `mse_fold_sd`, `slope`, `intercept` and `r` (of the predicted on the
+  observed values, as q2), and `oob_r_squared`. Without
+  cross-validation, only the OOB values are not `NA`.
 
 - `confusion`:
 
@@ -225,6 +227,16 @@ A list, a mieco result of kinds `random_forest` and `model` (see
   second class with two classes), and for more than two classes q2's
   `'micro'` and `'macro'` averages; from the cross-validated
   probabilities (out of bag without cross-validation).
+
+- `pr`:
+
+  Classification: a data frame `class`, `recall`, `precision`,
+  `threshold`: scikit-learn's `precision_recall_curve()` of the same
+  classes, from threshold `Inf` (recall 0, precision 1) down to the
+  lowest probability, one row per distinct probability, and for more
+  than two classes the `'micro'` average; from the same probabilities as
+  `roc`. Its attribute `prevalence` is each curve's share of positives,
+  a random classifier's precision.
 
 - `tuning`:
 
@@ -245,8 +257,8 @@ the full-data forest: as chosen, with a grid), `criterion`,
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws the
 importances
 ([`plot_bar()`](https://cmmr.github.io/mieco/reference/mieco_plots.md));
-[`plot_roc()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
-and
+[`plot_roc()`](https://cmmr.github.io/mieco/reference/mieco_plots.md),
+[`plot_pr()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) and
 [`plot_heatmap()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
 of the confusion matrix (classification),
 [`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
@@ -289,9 +301,9 @@ samples and predicts its held-out samples (q2-sample-classifier's
 stratified by class for classification (as scikit-learn's
 `StratifiedKFold`), or plain (`KFold`) for regression. Both are honest
 estimates of how well the forest predicts new samples; cross-validation
-also gives ROC curves, a confusion matrix and fold-to-fold variation. A
-full-data forest is also grown: it gives the OOB results, the reported
-importances and
+also gives ROC and precision-recall curves, a confusion matrix and
+fold-to-fold variation. A full-data forest is also grown: it gives the
+OOB results, the reported importances and
 [predict()](https://cmmr.github.io/mieco/reference/predict.mieco.md).
 
 ### Choosing settings
@@ -420,6 +432,34 @@ Compare with `norm = 'percent'` (see
 [`normalize()`](https://cmmr.github.io/mieco/reference/normalize.md))
 before choosing a log-ratio predictor table.
 
+## Precision and recall
+
+Of the samples a classifier calls cases, how many are? The ROC curve and
+its AUC look good whenever negatives are many, even when most of the
+positives a classifier finds are false; the **precision-recall curve**
+(precision, \\TP/(TP+FP)\\, against recall, \\TP/P\\, at every
+threshold) shows it (Davis & Goadrich 2006; Saito & Rehmsmeier 2015),
+and SIAMCAT reports its area beside the AUROC (Wirbel et al. 2021). The
+curve and its area (`auprc`) are scikit-learn's
+`precision_recall_curve()` and `average_precision_score()`, on the same
+predictions as the AUC (cross-validated, for the second class with two
+classes): the **average precision** \\AP = \sum_n (R_n - R\_{n-1}) P_n\\
+over the distinct scores, a step integral with no interpolation (the
+trapezoid rule overestimates it). A random classifier's AP is the
+prevalence of the positive class (the curve's `prevalence` attribute),
+so compare an AUPRC with that, not with 0.5. With more than two classes,
+`auprc_macro` is the mean of the classes' APs (each against the rest)
+and `auprc_micro` the AP of all the one-vs-rest pairs pooled.
+
+PRROC's `pr.curve()` (which SIAMCAT uses) integrates the curve with
+interpolation between the points (Davis & Goadrich's, or Keilwagen et
+al.'s for its `auc.integral`), so its areas differ from the AP: by about
+0.02 either way on sets of 30 to 40 samples, and by much more with few
+positives (one among seven: 0.33 against PRROC's 0.17 and 0.19). Without
+positives (a fold with no samples of the second class) the AP is `NA`
+and is left out of the folds' mean (scikit-learn gives 0, with a
+warning).
+
 ## Input Types
 
 The `counts` parameter is designed to accept a simple numeric matrix,
@@ -530,6 +570,26 @@ Fawcett, T. (2006). An introduction to ROC analysis. *Pattern
 Recognition Letters*, 27, 861-874.
 [doi:10.1016/j.patrec.2005.10.010](https://doi.org/10.1016/j.patrec.2005.10.010)
 
+Davis, J., & Goadrich, M. (2006). The relationship between
+precision-recall and ROC curves. *Proceedings of the 23rd International
+Conference on Machine Learning*, 233-240.
+[doi:10.1145/1143844.1143874](https://doi.org/10.1145/1143844.1143874)
+
+Saito, T., & Rehmsmeier, M. (2015). The precision-recall plot is more
+informative than the ROC plot when evaluating binary classifiers on
+imbalanced datasets. *PLoS ONE*, 10(3), e0118432.
+[doi:10.1371/journal.pone.0118432](https://doi.org/10.1371/journal.pone.0118432)
+
+Wirbel, J., Zych, K., Essex, M., et al. (2021). Microbiome meta-analysis
+and cross-disease comparison enabled by the SIAMCAT machine learning
+toolbox. *Genome Biology*, 22, 93.
+[doi:10.1186/s13059-021-02306-1](https://doi.org/10.1186/s13059-021-02306-1)
+
+Keilwagen, J., Grosse, I., & Grau, J. (2014). Area under
+precision-recall curves for weighted and unweighted data. *PLoS ONE*,
+9(3), e92209.
+[doi:10.1371/journal.pone.0092209](https://doi.org/10.1371/journal.pone.0092209)
+
 ## See also
 
 [`predict.mieco()`](https://cmmr.github.io/mieco/reference/predict.mieco.md),
@@ -552,7 +612,7 @@ Recognition Letters*, 27, 861-874.
 #> # 50 trees; max_features = 2, min_samples_leaf = 1, criterion = gini
 #> # Classes: Gums, Nose, Saliva, Stool
 #> # 5-fold CV accuracy: 1.00 (folds 1.00 +/- 0; baseline 0.250, ratio 4.00)
-#> # CV AUC: macro 1.00, micro 1.00
+#> # CV AUC: macro 1.00, micro 1.00; AUPRC: macro 1.00, micro 1.00
 #> # Out-of-bag accuracy: 1.00
 #> # Top 6 features by impurity importance:
 #>            feature impurity

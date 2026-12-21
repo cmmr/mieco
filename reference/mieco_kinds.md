@@ -23,6 +23,13 @@ each other.
 | Network | Features joined by their associations | `network` (a list) | [`assoc_network()`](https://cmmr.github.io/mieco/reference/assoc_network.md) |
 | Model | A fitted predictor, for [`predict()`](https://rdrr.io/r/stats/predict.html) | `model` | [`random_forest()`](https://cmmr.github.io/mieco/reference/random_forest.md), [`coda_lasso()`](https://cmmr.github.io/mieco/reference/coda_lasso.md), [`elastic_net()`](https://cmmr.github.io/mieco/reference/elastic_net.md), [`splsda()`](https://cmmr.github.io/mieco/reference/splsda.md), [`diablo()`](https://cmmr.github.io/mieco/reference/diablo.md) |
 
+Some results are of a kind of their own, outside these:
+[`mantel_correlogram()`](https://cmmr.github.io/mieco/reference/mantel_correlogram.md)
+(a row per distance class) and
+[`distance_decay()`](https://cmmr.github.io/mieco/reference/distance_decay.md)
+(a row per group's fit, so not a `test`, which promises one row), among
+others.
+
 Every result has the one class `mieco`, ahead of the class of what it is
 (`matrix`, `dist`, `data.frame`). Its kinds are in its `.mieco`
 attribute (see

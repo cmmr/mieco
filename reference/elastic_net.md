@@ -240,7 +240,18 @@ table) and `selected` (`coefficient != 0`). Its attributes are
   Gaussian: `r_squared` (the squared correlation of the fitted and
   observed values), `cv_mse` and `cv_mse_se`. Binomial: `auc`
   (apparent), `cv_auc` and `cv_auc_se` (the folds' AUCs averaged as
-  glmnet does, at the chosen \\\lambda\\).
+  glmnet does, at the chosen \\\lambda\\), and `auprc`, `cv_auprc` and
+  `cv_auprc_se`, the same for the average precision (see "Precision and
+  recall").
+
+- `pr`:
+
+  Binomial, cross-validated: the precision-recall curve of the second
+  class from the cross-validated linear predictors of all the folds
+  together (`cv_link`), a data frame `class`, `recall`, `precision`,
+  `threshold`, as
+  [`random_forest()`](https://cmmr.github.io/mieco/reference/random_forest.md)'s
+  `pr`, with attribute `prevalence`.
 
 - `y`:
 
@@ -250,9 +261,11 @@ table) and `selected` (`coefficient != 0`). Its attributes are
 selected features' coefficients and the linear predictor by outcome
 ([`plot_signature()`](https://cmmr.github.io/mieco/reference/mieco_plots.md));
 [`plot_path()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
-(with more than one \\\lambda\\) and
+(with more than one \\\lambda\\),
 [`plot_cv()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
-(when cross-validated) are also available: see
+(when cross-validated) and
+[`plot_pr()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+(binomial, cross-validated) are also available: see
 [coda_lasso_plots](https://cmmr.github.io/mieco/reference/coda_lasso_plots.md).
 
 ## Details
@@ -382,6 +395,34 @@ Compare with `norm = 'percent'` (see
 [`normalize()`](https://cmmr.github.io/mieco/reference/normalize.md))
 before choosing a log-ratio predictor table.
 
+## Precision and recall
+
+Of the samples a classifier calls cases, how many are? The ROC curve and
+its AUC look good whenever negatives are many, even when most of the
+positives a classifier finds are false; the **precision-recall curve**
+(precision, \\TP/(TP+FP)\\, against recall, \\TP/P\\, at every
+threshold) shows it (Davis & Goadrich 2006; Saito & Rehmsmeier 2015),
+and SIAMCAT reports its area beside the AUROC (Wirbel et al. 2021). The
+curve and its area (`auprc`) are scikit-learn's
+`precision_recall_curve()` and `average_precision_score()`, on the same
+predictions as the AUC (cross-validated, for the second class with two
+classes): the **average precision** \\AP = \sum_n (R_n - R\_{n-1}) P_n\\
+over the distinct scores, a step integral with no interpolation (the
+trapezoid rule overestimates it). A random classifier's AP is the
+prevalence of the positive class (the curve's `prevalence` attribute),
+so compare an AUPRC with that, not with 0.5. With more than two classes,
+`auprc_macro` is the mean of the classes' APs (each against the rest)
+and `auprc_micro` the AP of all the one-vs-rest pairs pooled.
+
+PRROC's `pr.curve()` (which SIAMCAT uses) integrates the curve with
+interpolation between the points (Davis & Goadrich's, or Keilwagen et
+al.'s for its `auc.integral`), so its areas differ from the AP: by about
+0.02 either way on sets of 30 to 40 samples, and by much more with few
+positives (one among seven: 0.33 against PRROC's 0.17 and 0.19). Without
+positives (a fold with no samples of the second class) the AP is `NA`
+and is left out of the folds' mean (scikit-learn gives 0, with a
+warning).
+
 ## Input Types
 
 The `counts` parameter is designed to accept a simple numeric matrix,
@@ -494,6 +535,21 @@ selection in microbiome compositional data analysis. *NAR Genomics and
 Bioinformatics*, 2, lqaa029.
 [doi:10.1093/nargab/lqaa029](https://doi.org/10.1093/nargab/lqaa029)
 
+Davis, J., & Goadrich, M. (2006). The relationship between
+precision-recall and ROC curves. *Proceedings of the 23rd International
+Conference on Machine Learning*, 233-240.
+[doi:10.1145/1143844.1143874](https://doi.org/10.1145/1143844.1143874)
+
+Saito, T., & Rehmsmeier, M. (2015). The precision-recall plot is more
+informative than the ROC plot when evaluating binary classifiers on
+imbalanced datasets. *PLoS ONE*, 10(3), e0118432.
+[doi:10.1371/journal.pone.0118432](https://doi.org/10.1371/journal.pone.0118432)
+
+Keilwagen, J., Grosse, I., & Grau, J. (2014). Area under
+precision-recall curves for weighted and unweighted data. *PLoS ONE*,
+9(3), e92209.
+[doi:10.1371/journal.pone.0092209](https://doi.org/10.1371/journal.pone.0092209)
+
 ## See also
 
 [`predict.mieco()`](https://cmmr.github.io/mieco/reference/predict.mieco.md),
@@ -515,12 +571,12 @@ Bioinformatics*, 2, lqaa029.
     fit
 #> Elastic Net, binomial y: a data.frame 10 × 3
 #> lambda = 0.0681 (min), l1_ratio = 1: 2 of 10 features selected
-#> Apparent AUC 0.892; cross-validated AUC 0.875 +/- 0.044
+#> Apparent AUC 0.892; cross-validated AUC 0.875 +/- 0.044, AUPRC 0.909 +/- 0.031
 #> Positive: I (0.249)
 #> Negative: A (-8.78)
 #> # Attributes: method, intercept, lambda, select, family, l1_ratio, norm,
 #> #   pseudocount, standardize, folds, path, cv_measure, coef_path, fitted,
-#> #   cv_link, performance, y
+#> #   cv_link, pr, performance, y
 
     # The clr-lasso, and an elastic net.
     elastic_net(counts, group, norm = 'clr', l1_ratio = 0.5, n_folds = 5, cpus = 1)
@@ -528,12 +584,12 @@ Bioinformatics*, 2, lqaa029.
 #> lambda_min_ratio = 1e-04: 40 samples, at least 10 coefficients.
 #> Elastic Net, binomial y: a data.frame 10 × 3
 #> lambda = 0.0934 (min), l1_ratio = 0.5: 2 of 10 features selected
-#> Apparent AUC 0.905; cross-validated AUC 0.838 +/- 0.042
+#> Apparent AUC 0.905; cross-validated AUC 0.838 +/- 0.042, AUPRC 0.870 +/- 0.036
 #> Positive: I (1.19)
 #> Negative: A (-6.56)
 #> # Attributes: method, intercept, lambda, select, family, l1_ratio, norm,
 #> #   pseudocount, standardize, folds, path, cv_measure, coef_path, fitted,
-#> #   cv_link, performance, y
+#> #   cv_link, pr, performance, y
 
     # Probabilities of 'control' (the second class) for new samples.
     predict(fit, counts[1:3, ], type = 'response')
