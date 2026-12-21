@@ -409,6 +409,7 @@ TOPICS <- utils::read.csv(
     feature_volatility,               feature_volatility,               longitudinal,                                           \"Longitudinal\",                5, 
     feature_volatility_plots,         feature_volatility_plots,         longitudinal,                                           ,                                0, 
     subject_summary,                  subject_summary,                  longitudinal,                                           \"Longitudinal\",                6, 
+    dysbiosis_score,                  dysbiosis_score,                  longitudinal,                                           \"Longitudinal\",                7, \"distance to the controls\"
     random_forest,                    random_forest,                    prediction,                                             \"Prediction\",                  1, 
     predict.mieco,                    predict.mieco,                    prediction,                                             ,                                0, 
     random_forest_plots,              random_forest_plots,              prediction,                                             ,                                0, 

@@ -243,7 +243,7 @@ RESULT_TITLES <- list(
   diablo = 'DIABLO', diablo_tune = 'DIABLO Tuning',
   first_differences = 'First Differences', first_distances = 'First Distances',
   volatility = 'Volatility', feature_volatility = 'Feature Volatility', nmit = 'NMIT Distances',
-  geo_dist = 'Geographic Distance' )
+  geo_dist = 'Geographic Distance', dysbiosis_score = 'Dysbiosis Score' )
 
 
 # The title for plot(): the title of `x`, or else `fallback`.

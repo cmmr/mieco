@@ -2663,6 +2663,19 @@
   safest repeated-measures analysis for small studies. The result keeps the
   columns of `data` that have one value per subject, such as its group.
 
+* New `dysbiosis_score()`: Lloyd-Price et al.'s (2019) dysbiosis score,
+  each sample's median (or, with `average = 'mean'`, mean) dissimilarity
+  to the control samples (`groups` and `control`, such as
+  `groups = 'diagnosis', control = 'nonIBD'`), leaving out the controls of
+  its own subject (`subjects`), with the controls' 90th percentile
+  (`quantile`) as the cut-off above which a sample is dysbiotic. The
+  scores are sample values (kinds `dysbiosis_score` and `alpha`), so
+  `alpha_test()` and `alpha_lm()` (with `(1 | subject)` over time) test them
+  as they do alpha diversity; attributes `cutoff` and `dysbiotic`;
+  `plot()` draws a box per group with the cut-off. Read from the packed
+  triangle of any `dist`, without the full matrix. Gevers et al.'s (2014)
+  microbial dysbiosis index is `log_ratio()`, as its help page shows.
+
 * New `mmuphin()` and `combat()` remove batch effects (study,
   sequencing run, extraction kit) from a table, keeping the effects of the
   covariates named in `formula`. `mmuphin()` ports MMUPHin's

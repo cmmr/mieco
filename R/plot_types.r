@@ -114,6 +114,7 @@ MIECO_PLOTS <- list(
   # Time.
   first_differences   = 'box',
   first_distances     = 'box',
+  dysbiosis_score     = 'box',
   volatility          = 'volatility',
   feature_volatility  = 'volatility',
 

@@ -256,6 +256,7 @@ METHODS_FNS <- list(
   # Longitudinal.
   first_differences = mf('Changes within subjects between time points were computed as first differences', 'bokulich2018a', 'baseline'),
   first_distances   = mf('Distances within subjects between time points were computed as first distances', 'bokulich2018a', 'baseline'),
+  dysbiosis_score   = mf(function (a) paste0('Each sample\'s dysbiosis score, its ', if (identical(a$average, 'mean')) 'mean' else 'median', ' dissimilarity to the control samples, was computed, and samples scoring above a quantile of the controls\' scores were called dysbiotic'), 'lloydprice2019', c('quantile', 'average')),
   volatility    = mf('The volatility of a variable over time was summarized, with bootstrap confidence intervals', 'bokulich2018a', 'n_bootstraps'),
   feature_volatility = mf('The features that change most predictably over time were ranked by a random-forest regression on time', c('bokulich2018a', 'breiman2001'), c('n_features', 'n_trees')),
   nmit          = mf('Subjects were compared by the nonparametric microbial interdependence test (NMIT)', 'zhang2017', c('method', 'matrix_norm'))

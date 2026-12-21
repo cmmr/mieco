@@ -141,6 +141,10 @@ LINKAGE  <- c('average', 'complete', 'single', 'ward.D', 'ward.D2', 'mcquitty', 
 SAMPLES  <- function (class = 'any', ...) arg('samples', class = class, ...)
 FEATURES <- arg('features', max_n = NA)
 FEATURE1 <- arg('features', max_n = 1)
+# The control samples: a value of `groups` (dysbiosis_score(); also
+# percentile_norm()'s, item 114). PARAM_SPECS' `control` is a level of
+# `treatment` (principal_response_curves()).
+CONTROL_OF_GROUPS <- arg('levels', of = 'groups', max_n = 1, note = 'The value of `groups` that marks the control samples.')
 
 
 
@@ -836,6 +840,8 @@ FN_PARAMS <- list(
   sourcetracker      = list(features = LGL),
   first_differences  = list(x = SAMPLES('numeric', forms = c('string', 'values', 'counts'))),
   volatility         = list(x = SAMPLES('numeric', forms = c('string', 'values'))),
+  dysbiosis_score    = list(control = CONTROL_OF_GROUPS,
+                            quantile = arg('number', min = 0, max = 1, note = 'A sample is dysbiotic when its score is strictly above this quantile of the controls\' scores.')),
   composition_power  = list(theta = PROB, sizes = arg('integer', min = 1, max_n = NA, forms = c('integer', 'matrix'))),
 
   # Plots that are functions.
@@ -920,6 +926,7 @@ PLOT_PAGES <- list(
   da_wilcoxon           = 'da_ttest_plots',
   decontam_not          = 'decontam_plots',
   diablo_tune           = 'diablo_plots',
+  dysbiosis_score       = 'dysbiosis_score',
   edger_exact           = 'edger_lrt_plots',
   elastic_net           = 'coda_lasso_plots',
   first_differences     = 'longitudinal_plots',
@@ -1283,6 +1290,7 @@ FN_RETURNS <- list(
   divergence = list(class = c('mieco', 'dist'), kind = 'dist'),
   dmm = list(class = c('mieco', 'data.frame'), kind = c('dmm', 'types'), plots_depend = TRUE),
   dominance = list(class = 'mieco', kind = 'alpha'),
+  dysbiosis_score = list(class = 'mieco', kind = c('dysbiosis_score', 'alpha')),
   dpcoa = list(class = c('mieco', 'matrix', 'array'), kind = 'ord', plots = 'scatter'),
   edger = list(class = c('mieco', 'data.frame'), kind = c('edger', 'da', 'features')),
   edger_exact = list(class = c('mieco', 'data.frame'), kind = c('edger_exact', 'da', 'features')),

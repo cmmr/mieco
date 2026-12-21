@@ -421,6 +421,7 @@ reference:
   - feature_volatility
   - feature_volatility_plots
   - subject_summary
+  - dysbiosis_score
 
 - title: Prediction
   desc: Predict each sample's class or a number from its features with a random forest (q2-sample-classifier's workflow on scikit-learn's trees), with cross-validated and out-of-bag accuracy, ROC curves and feature importances; or with a compositional lasso (penalized log-contrast regression, zeroSum's and coda4microbiome's), which picks out the features whose log ratio predicts the outcome; or with the lasso or elastic net on log or CLR abundances (the default classifier of SIAMCAT).

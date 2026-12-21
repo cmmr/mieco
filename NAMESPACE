@@ -341,6 +341,9 @@ export(feature_volatility)
 # One number per subject (subject_summary.r)
 export(subject_summary)
 
+# Distance to the controls (dysbiosis_score.r)
+export(dysbiosis_score)
+
 # Batch correction (batch_correct.r, batch_mmuphin.r, batch_combat.r,
 # batch_combat_seq.r, batch_conqur.r)
 export(combat)

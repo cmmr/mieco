@@ -189,6 +189,7 @@ Bokulich, N. A., Dillon, M. R., Zhang, Y., Rideout, J. R., Bolyen, E., Li, H., A
 }
 \seealso{
 Other longitudinal:
+\code{\link[=dysbiosis_score]{dysbiosis_score()}},
 \code{\link[=feature_volatility]{feature_volatility()}},
 \code{\link[=first_differences]{first_differences()}},
 \code{\link[=first_distances]{first_distances()}},

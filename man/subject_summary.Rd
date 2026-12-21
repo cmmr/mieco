@@ -149,6 +149,7 @@ samples themselves; \code{\link[=first_differences]{first_differences()}} for ea
 between consecutive time points.
 
 Other longitudinal:
+\code{\link[=dysbiosis_score]{dysbiosis_score()}},
 \code{\link[=feature_volatility]{feature_volatility()}},
 \code{\link[=first_differences]{first_differences()}},
 \code{\link[=first_distances]{first_distances()}},

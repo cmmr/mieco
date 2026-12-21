@@ -331,6 +331,8 @@
   fvo <- feature_volatility(counts, 'subj', 'day', 'grp', lm_meta, n_trees = 10L, n_bootstraps = 50L, cpus = cpus)
   expect_true(is_mieco(fvo, 'feature_volatility') && nrow(fvo$predictions) == 4L &&
               all(is.finite(fvo$features$importance)) && nrow(fvo$means) == 8L * nrow(fvo$features))
+  dys <- dysbiosis_score(dm, 'grp', 'a', lm_meta, subjects = 'subj')
+  expect_true(is_mieco(dys, 'alpha') && length(dys) == 20L && all(dys >= 0, na.rm = TRUE) && is.logical(attr(dys, 'dysbiotic')))
   nm <- nmit(counts, 'subj', lm_meta, cpus = cpus)
   expect_true(is_mieco(nm, 'dist') && attr(nm, 'Size') == 5L && all(is.finite(nm)) && all(nm >= 0))
 
@@ -897,6 +899,7 @@
   expect_true(drawn(asm, type = 'scatter'))
   expect_true(drawn(fdi))    # first_differences()
   expect_true(drawn(fdt))    # first_distances()
+  expect_true(drawn(dys))    # dysbiosis_score()
   expect_true(drawn(vol))    # volatility()
   expect_true(drawn(fvo))    # feature_volatility()
   expect_true(drawn(bm))   # mmuphin()

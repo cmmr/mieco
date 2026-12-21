@@ -64,7 +64,7 @@ with large datasets. `mieco` addresses this by providing:
 | Quality control          |                   | `decontam()`, and 2 more |
 | Core and shared features |                   | `core_features()`, `core_abundance()`, `shared_features()` (Venn and UpSet plots), `abundance_classes()` (abundant and rare sub-communities) |
 | Community assembly       |                   | `neutral_model()`, `mpd_ses()` (NRI), `mntd_ses()` (NTI), `beta_nti()`, `raup_crick_bray()`, `raup_crick_null()`, `assembly_processes()` (QPEN), `niche_breadth()`, `niche_breadth_test()`, `niche_breadth_community()`, `nodf()`, `weighted_nodf()`, `nodf_test()` (nestedness), and 5 more |
-| Longitudinal             |                   | `first_differences()`, `first_distances()`, `volatility()`, `nmit()`, `feature_volatility()`, `subject_summary()` |
+| Longitudinal             |                   | `first_differences()`, `first_distances()`, `volatility()`, `nmit()`, `feature_volatility()`, `subject_summary()`, `dysbiosis_score()` (distance to the controls) |
 | Batch correction         | `batch_correct()` | `mmuphin()`, `combat()`, `combat_seq()`, `conqur()`, `conqur_tune()` |
 | Prediction               |                   | `random_forest()`, `coda_lasso()`, `coda_lasso_pairwise()`, `elastic_net()` |
 | Plotting                 |                   | `plot()` and the `plot_*()` functions for distance matrices, ordinations (with ellipses, hulls and spiders), tests, and the other results, `plot_composition()`, `plot_abundance()`, `plot_ternary()`, `plot_tree()`, and 41 more |

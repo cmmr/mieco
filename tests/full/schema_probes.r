@@ -179,6 +179,7 @@ SCHEMA_PROBES <- list(
   feature_volatility = quote(feature_volatility(counts, 'subj', 'day', 'grp', meta, n_trees = 10L, n_bootstraps = 20L, cpus = cpus)),
   first_differences = quote(first_differences(shan, 'subj', 'day', meta)),
   first_distances = quote(first_distances(dm, 'subj', 'day', meta, baseline = 0)),
+  dysbiosis_score = quote(dysbiosis_score(dm, 'grp', 'a', meta, subjects = 'subj')),
   fisher = quote(fisher(counts, cpus = cpus)),
   backward_select = quote(backward_select(adiv, ~ grp + x + (1 | subj), meta, cpus = cpus)),
   forward_select = quote(forward_select(counts, ~ grp + x, meta, norm = 'hellinger', permutations = 9, alpha = 1, cpus = cpus)),
