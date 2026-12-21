@@ -567,8 +567,10 @@ the environment variable `MIECO_TESTS` says how far:
 
 `tests/full/` also holds what both of its tiers share: `helper.r` (sourced
 by the runner), the fixtures `expected/<name>.rds`, and the probe tables
-`schema_probes.r`, `schema_needs.r` and `regression.r`. A test reads them
-as `'../expected/<name>.rds'` and `source('../schema_probes.r')`.
+`schema_probes.r`, `schema_needs.r` and `regression.r`, and
+`alpha_gam_mgcv.r` (mgcv's own fits of `alpha_gam()`'s cases). A test
+reads them as `'../expected/<name>.rds'` and
+`source('../schema_probes.r')`.
 `^tests/full$` in `.Rbuildignore` keeps all of it out of the tarball; the
 workflows delete that line before building.
 
@@ -602,6 +604,13 @@ in this configuration"*: validation. Concretely:
     the method's R and C code (below).
   Each block small: under 0.25 s and at most a few dozen checks. No
   reference fixture is needed here; if one is read, keep it small.
+  Nothing here compares with a reference's stored output at 1e-8 unless
+  the reference gives that output on every platform: a function that
+  calls a recommended package (`alpha_gam()`, with mgcv) is compared
+  with that package called in the test, on the same machine
+  (`alpha_gam_mgcv.r`), because mgcv's smoothing parameters and some of
+  its statistics move by 1e-7 to 1e-2 between BLAS libraries
+  (2026-12-21).
 - **validation**, in `tests/full/validation/test-<name>.r`: the evidence
   that the method is right.
   - fixtures from the reference (`data-raw/expected/<name>.r`, matched at
