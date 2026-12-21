@@ -208,7 +208,10 @@ every pass over the observed values is threaded, and results are
 identical for any \code{cpus}. The shared factor's eigenvalues, those of an
 \eqn{n \times n} matrix in gemelli, come from a \eqn{kT \times kT} one
 for \eqn{T} tables. Each iteration costs about one \code{\link[=rpca]{rpca()}} iteration
-per table.
+per table. On two tables of 1,000 samples (1,000 taxa with a fifth of
+their counts non-zero, and 300 metabolites), with the defaults,
+\code{rpca_joint()} took 0.6 seconds on one thread, and gemelli 0.0.13 9
+seconds (0.06 and 1.2 seconds for 200 samples).
 
 \strong{Differences from gemelli}
 

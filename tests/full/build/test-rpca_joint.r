@@ -161,6 +161,19 @@
                      test_samples = test, distances = TRUE, cpus = 1)
   expect_identical(plain(pre2), plain(pre))
 
+  # Any names: a column, samples and features with non-syntactic names
+  # give the same results under those names.
+  odd <- lapply(tabs, function (x) {
+    dimnames(x) <- list(sub('S', 'Sample #', rownames(x)), paste0('g__[', colnames(x), '] x:y'))
+    x })
+  om  <- data.frame(row.names = rownames(odd$a), check.names = FALSE,
+                    'Train / Test' = ifelse(rownames(ord) %in% test, 'test', 'train'))
+  o0  <- rpca_joint(list('Taxa (16S)' = odd$a, 'b:mtb' = odd$b), test_samples = 'Train / Test', data = om, cpus = 1)
+  expect_identical(rownames(o0), rownames(odd$a))
+  expect_identical(levels(attr(attr(o0, 'loadings'), 'table')), c('Taxa (16S)', 'b:mtb'))
+  expect_identical(rownames(attr(o0, 'loadings'))[1], 'g__[a1] x:y')
+  expect_equal(unname(unclass(o0)[, 1:3]), unname(unclass(ord)[, 1:3]), tolerance = 1e-14)
+
   # Tables without sample names: matched in order.
   un <- lapply(tabs, function (x) `rownames<-`(x, NULL))
   o3 <- rpca_joint(un, test_samples = is_test, cpus = 1)
