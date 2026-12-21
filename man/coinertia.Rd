@@ -22,6 +22,7 @@ measurements such as metabolites or environmental variables), any
 table type that \code{\link[=bray]{bray()}} takes (see \strong{Input Types} there), a
 \code{dist} object such as from \code{\link[=beta_div]{beta_div()}}, or an ordination such as
 from \code{\link[=pcoa]{pcoa()}} or \code{\link[=umap]{umap()}}, whose coordinates are used as a table.
+A numeric vector, one value per sample, is a table of one column.
 When both have sample names, \code{y}'s samples are matched to \code{x}'s
 by name; otherwise they must be in the same order.}
 

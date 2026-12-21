@@ -105,6 +105,12 @@ expect_identical(rownames(ci(tx, yy, permutations = 0)$y_loadings), colnames(ty)
 expect_identical(rownames(ci(tx, yy, permutations = 0)$y_scores), rownames(tx))
 nc <- ty; colnames(nc) <- NULL
 expect_identical(rownames(ci(tx, nc, permutations = 0)$y_loadings), as.character(1:4))
+# A vector: a table of one column; an rbiom object (features in rows).
+v1 <- ci(tx, ty[, 1], permutations = 0)
+expect_equal(v1$rv, ci(tx, ty[, 1, drop = FALSE], permutations = 0)$rv)
+expect_identical(rownames(v1$y_loadings), 'y')
+rb <- structure(list(counts = t(tx)), class = 'rbiom')
+expect_equal(ci(rb, ty, permutations = 0)$eig, res$eig)
 lg <- tx > 6
 expect_equal(ci(lg, ty, permutations = 0)$rv, rv_pca(lg * 1, ty))
 

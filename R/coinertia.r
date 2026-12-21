@@ -39,6 +39,7 @@ COINERTIA_METHODS <- c(
 #'        table type that [bray()] takes (see **Input Types** there), a
 #'        `dist` object such as from [beta_div()], or an ordination such as
 #'        from [pcoa()] or [umap()], whose coordinates are used as a table.
+#'        A numeric vector, one value per sample, is a table of one column.
 #'        When both have sample names, `y`'s samples are matched to `x`'s
 #'        by name; otherwise they must be in the same order.
 #'
@@ -457,6 +458,10 @@ coin_input <- function (v, arg, method, cpus) {
 #------------------------------------------------------------------------------
 coin_table <- function (v, arg, cpus) {
 
+  # A vector: one value per sample, a table of one column.
+  if (is.atomic(v) && is.null(dim(v)) && (is.numeric(v) || is.logical(v)))
+    v <- matrix(as.double(v), ncol = 1L, dimnames = list(names(v), arg))
+
   counts <- v
   margin <- 1L
   a      <- paste0('`', arg, '`')
@@ -798,8 +803,7 @@ plot_mieco_coinertia <- function (x, type = c('scatter', 'null'), ...) {
 
   sub <- sprintf('RV = %s', plot_num(x$rv))
   if (!is.null(x$test)) {
-    pv  <- plot_p(x$test$p_value)
-    sub <- sprintf('%s, p %s', sub, if (startsWith(pv, '<')) pv else paste('=', pv))
+    sub <- sprintf('%s, p = %s', sub, plot_p(x$test$p_value))
   }
 
   # The defaults, which the user's own `main` and `sub` replace. (Given to
