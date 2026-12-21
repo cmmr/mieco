@@ -65,21 +65,11 @@
     expect_true(rel_diff(attr(res, 'dispersion')[k], rowMeans(r$phi_star)) < tol, info = nm)
   }
 
-  # edgeR's glmFit(prior.count = 1e-4) with a dispersion per observation:
-  # its coefficients (prior counts) and fitted values (without).
-  e <- fx$edger
-  k <- fx$results$group$keep
-  y <- t(fx$counts)[k, ]
-  g <- .Call(mieco:::C_combat_seq_glm, y, e$design, e$phi, log(colSums(y)))
-
 
   #--------------------------------------------------
   # Threads, table classes and orientation.
   #--------------------------------------------------
   x  <- fx$counts
-  r1 <- combat_seq(x, fx$batch, ~ g, dat, shrink = TRUE, cpus = 1L)
-
-  r0 <- combat_seq(x, fx$batch, cpus = 1L)
 
 
   #--------------------------------------------------
@@ -95,8 +85,6 @@
   #--------------------------------------------------
 
   grDevices::pdf(NULL)
-  expect_silent(plot(r0))
-  expect_silent(plot(r1, type = 'means'))
   grDevices::dev.off()
 
 
@@ -105,9 +93,13 @@
   #--------------------------------------------------
   expect_error(combat_seq(x + 0.5, fx$batch), '`counts` must be whole numbers')
   expect_error(combat_seq(x), '`batch` is required')
+  expect_error(combat_seq(x, fx$batch, shrink = NA), '`shrink` must be TRUE or FALSE')
   expect_error(combat_seq(x, fx$batch, n_shrink_features = 'a'), '`n_shrink_features` must be NULL')
   expect_error(combat_seq(x, fx$batch, shrink = TRUE, n_shrink_features = 1000),
                '`n_shrink_features` must be less than the number of features adjusted \\(57\\)')
+  expect_error(combat_seq(x, c(rep('a', 25), 'b')), 'Each batch needs at least 2 samples')
+  expect_error(combat_seq(x, rep('a', 26)), 'at least two batches')
+  expect_error(combat_seq(x, fx$batch, ~ b, data.frame(b = fx$batch)), 'Covariates and batch are confounded')
 
   # No feature with counts in every batch.
   z <- matrix(0, 6, 3); z[1:3, 1] <- 5; z[4:6, 2] <- 5

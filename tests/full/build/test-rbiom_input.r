@@ -193,5 +193,19 @@
   rbn <- rb12
   rbn$metadata$clr <- 1
   expect_false(f(rbn, norm = 'clr')$took)
+  # The plots of the object's table take it too; a result made from the
+  # object doesn't carry it: its plot by a column needs `data` (the object).
+  grDevices::pdf(NULL)
+  expect_equal(plot_composition(rb12, groups = 'site'), plot_composition(cts, groups = 'site', data = meta))
+  ord <- pcoa(bray(rb12))
+  expect_error(plot_scatter(ord, groups = 'site'), 'not given', class = 'mieco_input_error')
+  expect_identical(plot_scatter(ord, groups = 'site', data = rb12), ord)
+  grDevices::dev.off()
+  # mieco_data() describes the object's metadata, so mieco_check() agrees
+  # with the call, which runs.
+  md <- mieco_data(rb12)
+  expect_identical(names(md$columns), c('site', 'ph', 'lat', 'lon'))
+  expect_identical(mieco_check('da_wilcoxon', list(groups = 'site'), md), list(groups = 'site'))
+  expect_error(mieco_check('da_wilcoxon', list(groups = 'nope'), md), class = 'mieco_input_error')
 
 #})

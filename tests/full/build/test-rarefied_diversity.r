@@ -9,8 +9,6 @@
   exit_if_not(requireNamespace("Matrix", quietly = TRUE))
   exit_if_not(requireNamespace("slam",   quietly = TRUE))
 
-  rel_diff <- function (x, y) max(abs(x - y)) / max(abs(y))
-
   set.seed(11)
   x <- matrix(
     rpois(13 * 25, rep(rexp(25, 1 / 6), each = 13)), 13, 25,
@@ -19,52 +17,8 @@
   x[13, 1:3] <- 5L                 # 15 observations: dropped at depth 60
   x[1:12, 1] <- x[1:12, 1] + 40L   # every other sample has at least 60
   dd <- 60L
-  ok <- rowSums(x) >= dd
 
   k <- 7L
-  stack_of <- function (metric, ...) {
-    rs <- rarefy(x, dd, seed = 5L, times = k, warn = FALSE)
-    lapply(rs, beta_div, metric, ...)
-  }
-  as_cols <- function (ds) vapply(ds, as.vector, numeric(length(ds[[1]])))
-
-
-  # ----------------------------------------------------------------------
-  # times = 1: exactly beta_div(rarefy()) and alpha_div(rarefy()).
-  # ----------------------------------------------------------------------
-
-  expect_warning(
-    z <- beta_div_rarefied(x, 'bray', depth = dd, times = 1, seed = 3),
-    '1 of the 13 samples has fewer than 60 observations and was dropped' )
-  expect_identical(attr(z, '.mieco')$title, 'Bray-Curtis Dissimilarity (rarefied 1\u00d7)')
-
-  a   <- suppressWarnings(alpha_div_rarefied(x, 'shannon', depth = dd, times = 1, seed = 3))
-  expect_identical(attr(a, '.mieco')$title, 'Shannon Diversity Index (rarefied 1\u00d7)')
-
-
-  # ----------------------------------------------------------------------
-  # The mean: identical to Reduce('+', ...) / k; sd to apply(, 1, sd).
-  # ----------------------------------------------------------------------
-
-  for (m in c('bray', 'jaccard', 'aitchison')) {
-    extra <- if (m == 'aitchison') list(pseudocount = 1) else list()
-    ds <- do.call(stack_of, c(list(m), extra))
-    z  <- suppressWarnings(do.call(
-      beta_div_rarefied,
-      c(list(x, m, depth = dd, times = k, seed = 5L, sd = TRUE), extra) ))
-    expect_identical(as.vector(z), as.vector(Reduce('+', ds) / k), info = m)
-    expect_identical(attr(z, 'Labels'), attr(ds[[1]], 'Labels'), info = m)
-    expect_identical(attr(z, 'method'), m, info = m)
-    M <- as_cols(ds)
-    s <- attr(z, 'sd')
-    expect_true(is_mieco(s, 'dist') && inherits(s, 'dist'))
-    expect_true(rel_diff(as.vector(s), apply(M, 1, sd)) < 1e-12, info = m)
-    expect_identical(attr(s, 'Labels'), attr(z, 'Labels'))
-    expect_null(attr(s, 'method'))
-    expect_identical(
-      attr(s, '.mieco')$title,
-      paste('SD of', attr(z, '.mieco')$title) )
-  }
 
 
   # ----------------------------------------------------------------------
@@ -80,36 +34,12 @@
     d
   }
 
-  fit <- function (average, budget = 256 * 2^20, metric = 'bray', ...) {
-    args <- list(
-      counts = x, metric = metric, depth = dd, times = k, average = average,
-      sd = TRUE, margin = 1L, norm = 'none', pseudocount = NULL, power = 1.5,
-      alpha = 0.5, tree = NULL, pairs = NULL, clust = NULL, seed = 5L,
-      cpus = 1L, budget = budget )
-    extra <- list(...)
-    args[names(extra)] <- extra
-    suppressWarnings(do.call(rarefied_beta_fit, args))
-  }
-  expect_identical(
-    nm(suppressWarnings(beta_div_rarefied(x, 'bray', depth = dd, times = k, seed = 5L, average = 'medo', sd = TRUE))),
-    nm(fit('medoid')) )
-
 
   # ----------------------------------------------------------------------
   # Titles carry through ordinations and tests.
   # ----------------------------------------------------------------------
 
-  z <- suppressWarnings(beta_div_rarefied(x, 'bray', depth = dd, times = 3))
-  expect_identical(attr(z, '.mieco')$title, 'Bray-Curtis Dissimilarity (rarefied 3\u00d7)')
-  expect_identical(
-    attr(pcoa(z), '.mieco')$title,
-    'Principal Coordinates Analysis of Bray-Curtis Dissimilarity (rarefied 3\u00d7)' )
-  grp <- rep(c('a', 'b'), length.out = sum(ok))
-  expect_identical(
-    attr(permanova(z, grp, permutations = 9), '.mieco')$title,
-    'Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity (rarefied 3\u00d7)' )
   pdf(NULL)
-  expect_silent(plot(z))
   dev.off()
 
 
@@ -117,6 +47,7 @@
   # pairs, clust, norm, margin = 2, table classes, embedded trees.
   # ----------------------------------------------------------------------
 
+  full <- suppressWarnings(beta_div_rarefied(x, 'bray', depth = dd, times = k, seed = 5L))
   prs  <- c(2L, 5L, 9L, 40L)
   for (avg in c('mean', 'median', 'medoid')) {
     zp <- suppressWarnings(beta_div_rarefied(x, 'bray', depth = dd, times = k, seed = 5L, pairs = prs, average = avg))
@@ -127,14 +58,51 @@
         as.vector(suppressWarnings(beta_div_rarefied(x, 'bray', depth = dd, times = k, seed = 5L, average = avg)))[prs],
         info = avg )
   }
+  expect_identical(as.vector(full)[prs], as.vector(suppressWarnings(
+    beta_div_rarefied(x, 'bray', depth = dd, times = k, seed = 5L, pairs = prs)))[prs])
+  expect_error(
+    suppressWarnings(beta_div_rarefied(x, 'bray', depth = dd, times = 2, pairs = 67)),
+    'between 1 and 66' )
+
+  # margin = 2, and every table class: the same result.
+  classes <- list(
+    dgC  = function (m) as(m, 'CsparseMatrix'),
+    dgT  = function (m) as(m, 'TsparseMatrix'),
+    slam = slam::as.simple_triplet_matrix )
+  for (avg in c('mean', 'median', 'medoid')) {
+    zb <- nm(suppressWarnings(beta_div_rarefied(x, 'bray', depth = dd, times = k, seed = 5L, average = avg, sd = TRUE)))
+    ab <- nm(suppressWarnings(alpha_div_rarefied(x, 'shannon', depth = dd, times = k, seed = 5L, average = if (avg == 'medoid') 'mean' else avg)))
+    expect_identical(
+      nm(suppressWarnings(beta_div_rarefied(t(x), 'bray', depth = dd, times = k, seed = 5L, average = avg, sd = TRUE, margin = 2))),
+      zb, info = avg )
+    for (cl in names(classes)) {
+      for (margin in 1:2) {
+        m <- classes[[cl]](if (margin == 1L) x else t(x))
+        expect_identical(
+          nm(suppressWarnings(beta_div_rarefied(m, 'bray', depth = dd, times = k, seed = 5L, average = avg, sd = TRUE, margin = margin))),
+          zb, info = paste(cl, margin, avg) )
+        expect_identical(
+          nm(suppressWarnings(alpha_div_rarefied(m, 'shannon', depth = dd, times = k, seed = 5L, average = if (avg == 'medoid') 'mean' else avg, margin = margin))),
+          ab, info = paste(cl, margin, avg) )
+      }
+    }
+  }
 
 
   # ----------------------------------------------------------------------
   # Errors.
   # ----------------------------------------------------------------------
 
+  expect_error(beta_div_rarefied(x, 'bray', depth = 0), 'single whole number of at least 1')
+  expect_error(beta_div_rarefied(x, 'bray', depth = c(50, 60)), 'use rarefy')
   expect_error(beta_div_rarefied(x, 'bray', average = 1), 'must be one of "mean", "median", "medoid"')
+  expect_error(beta_div_rarefied(x, 'bray', average = 'me'), 'matches several')
+  expect_error(beta_div_rarefied(x, 'bray', sd = NA), '`sd` must be TRUE or FALSE')
   expect_error(beta_div_rarefied(x, 'bray', depth = 1000), 'Only 0 of the 13 samples have at least 1000')
+  expect_error(
+    suppressWarnings(beta_div_rarefied(x, 'bray', depth = max(rowSums(x)))),
+    'at least two are needed' )
+  expect_error(alpha_div_rarefied(x, 'shannon', depth = 1000), 'at least one is needed')
   x2 <- x; x2[12, ] <- 0L; x2[12, 1] <- 10L
   expect_warning(
     beta_div_rarefied(x2, 'bray', depth = dd, times = 2),

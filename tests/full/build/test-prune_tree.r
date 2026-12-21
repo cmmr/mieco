@@ -182,3 +182,39 @@ bad <- structure(list(
   edge = rbind(c(4L, 1L), c(4L, 2L), c(5L, 6L), c(6L, 5L), c(5L, 3L)),
   Nnode = 3L, tip.label = c('a', 'b', 'c') ), class = 'phylo')
 expect_error(prune_tree(bad, 'a'), 'descends from the root')
+
+
+#________________________________________________________
+# Large trees, in linear time.
+#________________________________________________________
+big_tree <- function (n, seed) {
+  set.seed(seed)
+  on.exit(rm('.Random.seed', envir = globalenv()))
+  pool <- seq_len(n); nxt <- n; par <- integer(0); ch <- integer(0)
+  while (length(pool) > 2L) {
+    pool <- sample(pool)
+    m <- length(pool) %/% 2L
+    new <- nxt + seq_len(m); nxt <- nxt + m
+    par <- c(par, new, new); ch <- c(ch, pool[seq_len(m)], pool[m + seq_len(m)])
+    pool <- c(new, pool[-seq_len(2L * m)])
+  }
+  nxt <- nxt + 1L
+  structure(list(
+    edge = cbind(c(par, nxt, nxt), c(ch, pool), deparse.level = 0),
+    edge.length = rexp(length(ch) + 2L), Nnode = nxt - n,
+    tip.label = paste0('t', seq_len(n)) ), class = 'phylo')
+}
+bt   <- big_tree(1e5, 1)
+tips <- bt$tip.label[seq(1, 1e5, by = 3)]
+secs <- system.time(r <- prune_tree(bt, tips))[['elapsed']]
+expect_true(secs < 5, info = paste(secs, 'seconds'))
+expect_identical(length(r$tip.label), length(tips))
+expect_identical(r$tip.label, tips)
+check_tree(r, 'big')
+
+# A caterpillar 1e5 deep.
+n  <- 1e5
+ce <- rbind(cbind(n + seq_len(n - 1), seq_len(n - 1)), cbind(n + seq_len(n - 2), n + 1 + seq_len(n - 2)), c(2 * n - 1, n))
+ct <- structure(list(edge = ce, edge.length = rep(1, nrow(ce)), Nnode = n - 1, tip.label = paste0('c', 1:n)), class = 'phylo')
+r <- prune_tree(ct, c('c10', 'c99999', 'c50000'), root = 'keep')
+expect_identical(r$edge.length, c(9, 1, 49990, 1, 50000))

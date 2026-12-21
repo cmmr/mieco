@@ -205,12 +205,68 @@ for (rk in c('median', 'max', 'prevalence')) {
   expect_identical(full(cts, rank = rk, cpus = 4L), r1, info = rk)
   expect_identical(full(t(cts), rank = rk, margin = 2L, cpus = 2L), r1, info = rk)
 }
+if (requireNamespace('Matrix', quietly = TRUE)) {
+  expect_identical(full(Matrix::Matrix(cts, sparse = TRUE), cpus = 2L), ref)
+  expect_identical(full(methods::as(Matrix::Matrix(cts, sparse = TRUE), 'TsparseMatrix'), cpus = 1L), ref)
+  expect_identical(full(Matrix::Matrix(cts, sparse = TRUE), rank = 'max', cpus = 2L), full(cts, rank = 'max', cpus = 1L))
+}
+if (requireNamespace('slam', quietly = TRUE)) {
+  expect_identical(full(slam::as.simple_triplet_matrix(cts), cpus = 1L), ref)
+  expect_identical(full(slam::as.simple_triplet_matrix(cts), rank = 'prevalence', cpus = 2L),
+                   full(cts, rank = 'prevalence', cpus = 1L))
+}
+ref_clr <- full(cts, norm = 'clr', cpus = 1L)
+expect_identical(full(cts, norm = 'clr', cpus = 4L), ref_clr)
+if (requireNamespace('Matrix', quietly = TRUE))
+  expect_identical(full(Matrix::Matrix(cts, sparse = TRUE), norm = 'clr', cpus = 2L), ref_clr)
+
+# A large table, so that threads run.
+big <- cts[rep(seq_len(16), 20), ]
+big[cbind(seq_len(320), rep(seq_len(25), length.out = 320))] <- seq_len(320)
+rownames(big) <- paste0('X', seq_len(320))
+b1 <- full(big, cpus = 1L, rank = 'median', clust = 'ward.D2')
+expect_identical(full(big, cpus = 4L, rank = 'median', clust = 'ward.D2'), b1)
+
+
+#--------------------------------------------------
+# Samples left out, and small tables.
+#--------------------------------------------------
+z0 <- rbind(cts[1:5, ], Z = 0, cts[6:16, ])
+expect_warning(ah(z0), "Left out 1 sample whose counts are all zero: 'Z'")
+r  <- suppressWarnings(ah(z0))
+r  <- suppressWarnings(ah(z0, dm = stats::dist(log10(z0 + 1))))
+expect_warning(ah(unname(z0)), "Left out 1 sample whose counts are all zero: '6'")
+r  <- suppressWarnings(ah(unname(z0)))
+expect_warning(ah(rbind(z0, Y = 0)), "Left out 2 samples whose counts are all zero: 'Z', 'Y'")
+
+r <- ah(cts[1:2, ])                     # fewer than 3 samples: input order
+r <- ah(cts, n_features = 2)            # fewer than 3 features: rank order
+r <- ah(cts[1, , drop = FALSE])
+r <- ah(matrix(5, 4, 4))                # identical samples and features
+expect_identical(ah(matrix(5, 4, 4), clust = 'pcoa')$samples, 1:4)
+expect_identical(nrow(ah(cts, n_features = 1)$values), 1L)
+expect_identical(ah(cts > 0)$features, ah(cts * 0 + (cts > 0))$features)
 
 
 #--------------------------------------------------
 # The colour scale.
 #--------------------------------------------------
-
+r <- ah(cts, n_features = 12)
+expect_identical(r$col, grDevices::hcl.colors(64, 'YlOrRd', rev = TRUE))
+r <- ah(cts, n_features = 12, zlim = c(0.5, 50))
+r <- ah(cts, col_scale = 'sqrt')
+r <- ah(cts, col_scale = 'sqrt', zlim = c(1, 4))
+r <- ah(cts, col_scale = 'linear', col = c('white', 'black'))
+r <- ah(cts, norm = 'clr')
+expect_identical(r$col, grDevices::hcl.colors(65, 'Blue-Red 3'))
+expect_equal(range(ah(cts, norm = 'clr', zlim = c(-2, 3))$breaks), c(-2, 3))
+expect_equal(range(ah(tie, n_features = 'c')$breaks), c(-1, 2))           # nothing above 0
+expect_equal(range(ah(matrix(5, 4, 4))$breaks), c(1, log10(25)))           # one value
+expect_equal(range(ah(matrix(5, 4, 4), col_scale = 'sqrt')$breaks), c(0, 5))
+expect_equal(range(ah(matrix(1, 2, 10))$breaks), c(1, 2))                  # all 10%
+expect_equal(range(ah(tie, n_features = 'c', col_scale = 'sqrt')$breaks), c(0, 1))
+expect_equal(range(ah(matrix(5, 4, 4), norm = 'clr')$breaks), c(-1, 1))
+expect_equal(range(ah(tie, n_features = 'c', col_scale = 'linear')$breaks), c(0, 1))
 
 expect_identical(mieco:::ah_log_ticks(0.01, 40), c(0.01, 0.1, 1, 10))
 expect_identical(mieco:::ah_log_ticks(3, 40), c(5, 10, 20))
@@ -225,4 +281,96 @@ expect_identical(mieco:::ah_fmt_cell(c(0.0123, 2, 38, 100, 3.21, 0, -1.25, NA)),
 #--------------------------------------------------
 set.seed(1)
 seed <- .Random.seed
+mai  <- graphics::par('mai')
+mfr  <- graphics::par('mfrow')
+fg   <- rep(c('Firmicutes', 'Bacteroidota', NA, 'Proteobacteria', 'Actinobacteriota'), 5)
+names(fg) <- colnames(cts)
+meta$pH[3] <- NA
+meta$ok    <- rep(c(TRUE, FALSE), 8)
+meta$zone  <- ifelse(grp == 'A', 'north', 'south')
+draw <- list(
+  list(cts),
+  list(cts, col_scale = 'sqrt'),
+  list(cts, col_scale = 'linear', key = FALSE),
+  list(cts, norm = 'clr', cell_values = TRUE, n_features = 6),
+  list(cts, annotations = c('site', 'pH', 'ok'), data = meta, feature_groups = fg),
+  list(cts, annotations = meta[16:1, c('pH', 'site')], feature_groups = unname(fg), other = TRUE, n_features = 10),
+  list(cts, groups = 'site', data = meta, annotations = 'pH', legend = 'bottom'),
+  list(cts, groups = 'site', data = meta, annotations = 'zone', group_means = TRUE, cell_values = TRUE, other = TRUE),
+  list(cts, groups = grp, dendrogram = FALSE, legend = NULL),
+  list(cts, annotations = data.frame(x = c(NA, rep(c('a', 'b'), length.out = 15)), y = c(NA, 2:16))),
+  list(cts, legend = FALSE, main = 'Mine', sub = 'Mine too', useRaster = FALSE),
+  list(cts, main = NULL, sub = '', clust = 'pcoa'),
+  list(cts, sub = paste(rep('a long subtitle', 20), collapse = ' ')),
+  list(big, n_features = 10),
+  list(big[1:200, ], groups = rep(1:5, 40), annotations = data.frame(v = 1:200), legend = 'bottom') )
+for (i in seq_along(draw)) {
+  expect_silent(do.call(plot_abundance, c(draw[[i]], cpus = 1L)), info = i)
+  expect_identical(graphics::par('mai'), mai, info = i)
+  expect_identical(graphics::par('mfrow'), mfr, info = i)
+}
 expect_identical(.Random.seed, seed)
+
+# Many legend blocks: they wrap into more columns and rows.
+many <- as.data.frame(lapply(stats::setNames(1:9, paste0('var', 1:9)), function (k) letters[(seq_len(16) + k) %% 4 + 1]))
+rownames(many) <- rownames(cts)
+grDevices::pdf(NULL, width = 7, height = 8)
+expect_silent(ah(cts, annotations = many))
+grDevices::dev.off()
+grDevices::pdf(NULL, width = 3.5, height = 8)
+expect_silent(ah(cts, annotations = many, legend = "bottom"))
+grDevices::dev.off()
+
+expect_warning(ah(big, cell_values = TRUE), 'too small to print')
+plot.new()
+
+# Returned invisibly.
+expect_identical(withVisible(plot_abundance(mieco::ex_counts))$visible, FALSE)
+
+
+#--------------------------------------------------
+# Errors.
+#--------------------------------------------------
+expect_error(ah(cts, n_features = 0), '`n_features` must be at least 1')
+expect_error(ah(cts, n_features = -1), 'must be a number of at least 0')
+expect_error(ah(cts, n_features = c('OTU1', 'nope')), "not in `counts`: 'nope'")
+expect_error(ah(cts, n_features = c('OTU1', 'OTU1')), 'distinct feature names')
+expect_error(ah(cts, n_features = character(0)), 'distinct feature names')
+expect_error(ah(cts, rank = 'sum'), '`rank` must be one of')
+expect_error(ah(cts, norm = 'percentage'), '`norm` must be one of')
+expect_error(ah(cts, col_scale = 'log2'), '`col_scale` must be one of')
+expect_error(ah(cts, clust = 'ward'), '`clust` must be NULL, FALSE')
+expect_error(ah(cts, col_scale = 'log', norm = 'clr'), '`col_scale` is for norm = "percent"')
+expect_error(ah(cts, norm = 'clr', other = TRUE), '`other` is for norm = "percent"')
+expect_error(ah(cts, dendrogram = NA), '`dendrogram` must be TRUE or FALSE')
+expect_error(ah(cts, cell_values = 'yes'), '`cell_values` must be TRUE or FALSE')
+expect_error(ah(cts, legend = 'top'), '`legend` must be "right", "bottom"')
+expect_error(ah(cts, group_means = TRUE), '`group_means = TRUE` needs `groups`')
+expect_error(ah(cts, groups = grp, group_means = TRUE, dm = eu), 'the columns are groups')
+expect_error(ah(cts, zlim = c(0, 10)), '`zlim` must be two increasing numbers, the first above 0')
+expect_error(ah(cts, zlim = c(-1, 10), col_scale = 'sqrt'), 'at least 0')
+expect_error(ah(cts, zlim = c(5, 1), col_scale = 'linear'), '`zlim` must be two increasing numbers.')
+expect_error(ah(cts, col = 'red'), "`col` must be a gradient's name \\(list_gradients\\(\\)\\) or a vector of at least 2 colours")
+expect_error(ah(cts, col = list('red', 'blue')), '`col` must be a gradient')
+expect_error(ah(cts * 0), 'no sample with counts above 0')
+expect_error(ah(cts, metric = 'unweighted_unifrac'), 'needs a tree: give its distances as `dm`')
+expect_error(ah(cts, metric = 'beta_mpd'), 'needs a tree')
+expect_error(ah(cts, dm = as.matrix(eu)), '`dm` must be a distance matrix')
+expect_error(ah(cts, dm = stats::dist(c(a = 1, b = 2))), "16 samples of `counts` have no distances in `dm`")
+expect_error(ah(cts, dm = stats::dist(as.matrix(eu)[1:15, 1])), "1 sample of `counts` has no distances in `dm`: 'S16'")
+expect_error(ah(unname(cts), dm = stats::dist(1:5)), '`dm` has 5 samples, but `counts` has 16')
+na_dm <- eu
+na_dm[3] <- NA
+expect_error(ah(cts, dm = na_dm), 'must not contain NA')
+expect_error(ah(cts, annotations = 'site'), '`data` is not given')
+expect_error(ah(cts, annotations = 'nope', data = meta), "not in `data`: 'nope'")
+expect_error(ah(cts, annotations = 'site', data = list(1)), '`data` must be a data.frame')
+expect_error(ah(cts, annotations = 1:16), 'column names of `data`, or a data frame')
+expect_error(ah(cts, annotations = data.frame(x = 1:3)), '`annotations` has 3 rows')
+expect_error(ah(cts, annotations = data.frame(x = I(as.list(1:16)))), 'must be a vector')
+expect_error(ah(cts, groups = grp, group_means = TRUE, annotations = 'pH', data = meta),
+             "each annotation needs one value per group, but 'pH' varies within 'A', 'B'")
+expect_error(ah(cts, feature_groups = 1:3), '`feature_groups` has 3 values')
+expect_error(ah(cts + NA), 'must not contain NA')
+expect_error(ah(-cts), 'must not contain negative')
+expect_identical(length(ah(cts, annotations = meta[, 0])), 7L)

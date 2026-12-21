@@ -197,6 +197,7 @@
   expect_identical(lc$col, plot_palette(3))
   lc <- ord_centroid_labels(c('Speciessetosa', 'Other'), list(f = NULL), NULL)
   expect_identical(lc$labels, c('Speciessetosa', 'Other'))
+  g  <- ord_plot_groups(ords$plsda, NULL, NULL)
 
   m <- plot_arrow_mul(cbind(c(1, -2), c(0.5, 1)), c(4, 1))
 
@@ -313,7 +314,6 @@
     sprintf('plane explains %s%% of the variance', round(100 * sum(attr(bo, 'prop')[1:2]))) )
   h <- heads(bo, scaling = 'covariance')
   expect_identical(h$sub, plot_capitalise(sc_cv$sub))
-  expect_identical(h$caption, 'Covariance biplot')
   ct <- sc_fn(bo, 1:2, 'contribution', 10)
   expect_null(ct$sub)
   expect_identical(ct$caption, paste('contribution biplot, feature coordinates', print_sym()$times, format(ct$mult)))
@@ -363,6 +363,36 @@
   expect_true(invisibly(bo, scaling = 'covariance', links = rbind(lx[1:2], lx[c(3, 5)]), loadings = 0))
   expect_true(invisibly(bo, 'g', data.frame(g = rep(c('a', 'b'), c(12, 13))), scaling = 'contribution', axes = c(2, 3), legend = NULL))
   expect_true(invisibly(bo, scaling = 'covariance', sub = 'mine', main = 'x'))
+  for (nm in c('rpca', 'rpca_phy')) {
+    expect_true(invisibly(ords[[nm]], scaling = 'covariance'), info = nm)
+    expect_true(invisibly(ords[[nm]], scaling = 'contribution', loadings = 3), info = nm)
+  }
+  expect_true(invisibly(ords$rpca, scaling = 'covariance', links = 1:3))
+  for (nm in c('rda', 'rda_u', 'cca', 'ca')) for (s in list(1, 2, 3, 'symmetric'))
+    expect_true(invisibly(ords[[nm]], scaling = s), info = nm)
+  expect_true(invisibly(ords$rda, 'Species', iris, scaling = 1, centroids = FALSE))
+  expect_true(invisibly(pc1, scaling = 'covariance'))    # one axis: a strip chart
+  expect_error(plot(pc1, scaling = 'x'), '`scaling` must be')
+
+  # Errors and warnings.
+  expect_error(plot(bo, scaling = 'x'), "`scaling` must be 'form', 'covariance'")
+  expect_error(plot(bo, scaling = 3), "is for rda\\(\\), cca\\(\\) and ca\\(\\). A pca\\(\\) biplot takes")
+  expect_error(plot(ords$rpca, scaling = 'symmetric'), 'A rpca\\(\\) biplot takes')
+  expect_error(plot(ord, scaling = 'covariance'), 'not pcoa\\(\\)')
+  expect_error(plot(ord, scaling = 1), 'not pcoa\\(\\)')
+  expect_error(plot(ords$cca, scaling = 'contribution'), "An cca\\(\\) result takes vegan's scaling 1, 2 or 3")
+  expect_error(plot(bo, links = lx[1:2]), "`links` needs `scaling = 'covariance'`: only there")
+  expect_error(plot(bo, scaling = 'contribution', links = lx[1:2]), "`links` needs `scaling = 'covariance'`")
+  expect_error(plot(ords$rda, scaling = 2, links = 1:2), 'only for the results of pca\\(\\), rpca\\(\\) and rpca_phylo\\(\\)')
+  expect_error(plot(bo, scaling = 'covariance', links = lx[1]), 'needs at least two features')
+  expect_error(plot(bo, scaling = 'covariance', links = c(lx[1], 'nope')), "not in the loadings: 'nope'")
+
+  expect_warning(
+    plot(pca(bx, norm = 'hellinger', cpus = cpus), scaling = 'covariance', links = lx[1:2]),
+    "links of `pca\\(norm = 'hellinger'\\)` show standard deviations of differences of hellinger values, not of log ratios" )
+  expect_warning(
+    plot(pca(bx, norm = 'clr', scale = TRUE, cpus = cpus), scaling = 'covariance', links = lx[1:2]),
+    "pca\\(norm = 'clr', scale = TRUE\\)` show standard deviations of differences of standardized clr values" )
   expect_identical(ord_links_norm_msg('clr', FALSE), NULL)
   expect_true(grepl('the untransformed values', ord_links_norm_msg('none', FALSE)))
   expect_true(grepl('may not show', ord_links_norm_msg(NULL, NULL)))
@@ -373,6 +403,9 @@
   attr(o_nm, 'method') <- NULL
   expect_null(ord_subtitle(o_nm))
   expect_null(ord_caption(o_nm))
+  expect_identical(plot(o_nm), o_nm)
+  expect_error(plot(o_nm, scaling = 1), 'not this one\\.')
+  expect_silent(plot(bo, scaling = 'covariance', links = lx[1:3]))   # 95% on the plane
   expect_true(sum(attr(bo, 'prop')[1:2]) >= 0.5)
 
   # A plane with under half the variance: independent features.
@@ -380,12 +413,118 @@
   flat <- matrix(round(exp(rnorm(40 * 10, 4))), 40, 10, dimnames = list(NULL, paste0('f', 1:10)))
   fo   <- pca(flat + 1, norm = 'clr', cpus = cpus)
   expect_true(sum(attr(fo, 'prop')[1:2]) < 0.5)
+  expect_warning(
+    plot(fo, scaling = 'covariance', links = c('f1', 'f2')),
+    'The two axes explain [0-9]+% of the variance, so link lengths may greatly underestimate' )
+  expect_silent(plot(fo, scaling = 'covariance'))   # no links, no warning
+
+
+  # Permutation tests. ====
+
+  res <- list(
+    permanova = permanova(dm, 'Species', iris, permutations = 19, cpus = cpus),
+    anosim    = anosim(dm, 'Species', iris, permutations = 19, cpus = cpus),
+    mrpp      = mrpp(dm, 'Species', iris, permutations = 19, cpus = cpus),
+    mantel    = mantel(dm, euclidean(iris[, 1:2]), permutations = 19, cpus = cpus),
+    partial   = mantel_partial(dm, 'Sepal.Length', given = 'Petal.Width', data = iris, permutations = 19, cpus = cpus),
+    permdisp  = suppressWarnings(permdisp(dm, 'Species', iris, permutations = 19, cpus = cpus)),
+    protest   = procrustes_test(ords$procr, pca(iris[, 1:4], n_axes = 2, cpus = cpus), permutations = 19, cpus = cpus) )
+
+  for (nm in names(res)) {
+    expect_true(invisibly(res[[nm]]), info = nm)
+    expect_true(invisibly(res[[nm]], type = 'null'), info = nm)
+    expect_true(invisibly(res[[nm]], type = 'null', main = 'x', breaks = 5, col = 'white'), info = nm)
+  }
+  expect_true(invisibly(res$mrpp, 'bar', col = 'white'))
+  expect_true(invisibly(res$permdisp, 'bar'))
+  expect_true(invisibly(suppressWarnings(permdisp(dm, 'Species', iris, type = 'median', permutations = 19, cpus = cpus))))
+  expect_true(invisibly(res$protest, 'scatter', groups = 'Species', data = iris))
+
+  expect_identical(test_subtitle(res$permanova), sprintf(
+    'F = %s, p = 0.05, z = %s', plot_num(res$permanova$statistic), plot_num(res$permanova$z) ))
+  expect_identical(
+    test_subtitle(mrpp(dm, 'Species', iris, permutations = 0, cpus = cpus)),
+    sprintf('delta = %s', plot_num(res$mrpp$statistic)) )
+  # The statistic in the subtitle; the permutations in the caption.
+  h <- heads(res$permanova)
+  h <- heads(res$mrpp)
+
+  # A plot the result doesn't have: an input error naming those it has.
+  expect_error(
+    plot(res$permanova, 'groups'),
+    'plot_groups() cannot draw a result of permanova(), which has plot_null().', fixed = TRUE )
+  expect_error(plot(res$mrpp, 'scatter'), class = 'mieco_input_error')
+  expect_error(plot(res$mrpp, 'scatter'), 'which has plot_bar(), plot_null().', fixed = TRUE)
+  expect_error(plot(res$protest, 'bar'), 'which has plot_scatter(), plot_null().', fixed = TRUE)
+  expect_error(plot_bar(res$permanova), 'plot_bar() cannot draw a result of permanova()', fixed = TRUE)
+  # A `type` that is no plot's name reaches the drawing function: one with
+  # several plots names its own; one with a single plot has no `type`, and
+  # passes it on with its other graphical arguments.
+  expect_true(invisibly(res$permanova, type = 'groups2'))
+  expect_error(plot(res$mrpp, type = 'fit'), '`type` must be "bar" or "null"')
+  expect_error(plot(res$protest, type = 'fit'), '`type` must be "scatter" or "null"')
+  # The plots of each result, and their functions.
+  expect_identical(attr(res$permanova, '.mieco')$plots, 'null')
+  expect_identical(attr(res$mrpp, '.mieco')$plots, c('bar', 'null'))
+  expect_identical(attr(res$permdisp, '.mieco')$plots, c('bar', 'null'))
+  expect_identical(attr(res$protest, '.mieco')$plots, c('scatter', 'null'))
+  for (nm in names(res)) expect_silent(plot_null(res[[nm]]))
+  expect_silent(plot_bar(res$mrpp))
+  expect_silent(plot_bar(res$permdisp))
+  expect_silent(plot_scatter(res$protest))
+  # Without permutations, a test has no plot (MRPP and PERMDISP still have
+  # their groups, below).
+  p0 <- permanova(dm, 'Species', iris, permutations = 0, cpus = cpus)
+  expect_null(attr(p0, '.mieco')$plots)
+  expect_error(plot(p0), 'This result has no plot.', fixed = TRUE, class = 'mieco_input_error')
+  expect_error(plot_null(p0), 'plot_null() cannot draw a result of permanova(), which has no plot.', fixed = TRUE)
+
+  # The x axis spans the whole histogram, and the observed statistic.
+  plot(res$mantel)
+  usr <- graphics::par('usr')
+  brk <- graphics::hist(attr(res$mantel, 'r_perm'), plot = FALSE)$breaks
+  plot(res$mantel, breaks = 3)
+  usr <- graphics::par('usr')
+  brk <- graphics::hist(attr(res$mantel, 'r_perm'), breaks = 3, plot = FALSE)$breaks
+  # Without permutations, MRPP and PERMDISP still have their groups.
+  m0 <- mrpp(dm, 'Species', iris, permutations = 0, cpus = cpus)
+  expect_identical(attr(m0, '.mieco')$plots, 'bar')
+  expect_true(invisibly(m0))
+
+
+
+  # envfit(). ====
+
+  fit <- envfit(ord, iris, permutations = 19, cpus = cpus)
+  expect_true(invisibly(fit))
+  h <- heads(fit)
+  plot(ord, 'Species', iris)
+  expect_true(invisibly(fit, add = TRUE))
+  expect_true(invisibly(fit, add = TRUE, p_max = 0.01))  # nothing left
+  expect_true(invisibly(fit, axes = c(1, 3)))
+  plot(1:2, 1:2)   # axes that don't cross 0
+  expect_true(invisibly(fit, add = TRUE))
+  expect_true(invisibly(envfit(ord, iris[, 1:4], permutations = 0, cpus = cpus)))  # no factors
+  expect_true(invisibly(envfit(ord, iris[, 5, drop = FALSE], permutations = 0, cpus = cpus)))  # no vectors
+  expect_error(plot(fit, add = NA), '`add` must be TRUE or FALSE')
+  expect_error(plot(fit, axes = c(1, 4)), 'two different axis numbers from 1 to 3')
+  expect_error(plot(envfit(pcoa(dm, n_axes = 1, cpus = cpus), iris, permutations = 0, cpus = cpus)), 'only one axis')
 
 
 
   # simper(), dirmult_ttest(), ancom(). ====
 
   sp <- simper(cnt, 'Species', iris, permutations = 19, cpus = cpus)
+  expect_true(invisibly(sp))
+  expect_true(invisibly(sp, n_taxa = 2, pairs = 'setosa-virginica', sub = 'x'))
+  h <- heads(sp)
+  h <- heads(sp, sub = 'x', caption = 'y')
+  expect_null(heads(simper(cnt, 'Species', iris, permutations = 0, cpus = cpus))$caption)
+  expect_true(invisibly(simper(cnt, 'Species', iris, permutations = 0, cpus = cpus)))
+  expect_silent(plot(sp, col = 'grey40'))
+  expect_error(plot(sp, pairs = 'a-b'), '`pairs` must be among')
+  expect_error(plot(sp, n_taxa = NA), '`n_taxa` must be a number')
+  expect_error(plot(sp, n_taxa = 0), '`n_taxa` must be at least 1')
 
   # The rows go to dotchart() in the order it sorts them to, last pair
   # first, so that it moves none of them (R < 3.6.2 didn't move `pch`), each
@@ -399,6 +538,11 @@
   }
 
   dt <- dirmult_ttest(cnt, 'Species', iris, cpus = cpus)
+  expect_true(invisibly(dt))
+  expect_true(invisibly(dt, labels = 0, main = 'x'))
+  h <- heads(dt, 'forest', n_features = 2)
+  expect_null(heads(dt)$caption)
+  expect_true(invisibly(dirmult_ttest(cnt, 'Species', iris, contrast = c('setosa', 'virginica'), cpus = cpus)))
 
   # Log fold changes are labelled from the result's `log_base`.
   expect_identical(attr(dt, 'log_base'), 2)
@@ -410,6 +554,19 @@
   expect_identical(lfc_label(1), 'Log fold change')
 
   set.seed(1)
+  x <- matrix(rpois(200, 20), 10, dimnames = list(NULL, paste0('F', 1:20)))
+  x[1:5, 1:3] <- x[1:5, 1:3] * 8
+  an <- ancom(x, rep(c('a', 'b'), each = 5), cpus = cpus)
+  expect_true(invisibly(an))
+  expect_true(invisibly(an, n_features = 5, sub = 'x'))
+  h <- heads(an, n_features = 5)
+  expect_null(heads(an, n_features = Inf)$caption)
+  expect_silent(plot(an, col = 'red'))
+  expect_error(plot(an, n_features = 0), '`n_features` must be at least 1')
+  an0 <- an
+  attr(an0, 'cutoff') <- NA_real_   # nothing could be rejected
+  an0$reject <- FALSE
+  expect_true(invisibly(an0))
 
 
 
@@ -418,13 +575,48 @@
   # mieco's distances have class c('mieco', 'dist'), and every
   # function for dist objects works on them.
   rho <- rho_p(mieco::ex_counts + 1)
+  for (d in list(
+      dm, bray(mieco::ex_counts), beta_div(mieco::ex_counts, 'jaccard'),
+      unweighted_unifrac(mieco::ex_counts, tree = mieco::ex_tree),
+      weighted_unifrac(mieco::ex_counts, tree = mieco::ex_tree),
+      vlr(mieco::ex_counts + 1), rho, phi_s(mieco::ex_counts + 1),
+      attr(rpca(cnt, distances = TRUE, cpus = cpus), 'dm') )) {
+    expect_identical(class(d), c('mieco', 'dist'))
+    expect_true(is_mieco(d, 'dist'))
+    expect_identical(dim(as.matrix(d)), rep(attr(d, 'Size'), 2))
+    expect_true(invisibly(d))
+  }
   m  <- as.matrix(bray(mieco::ex_counts))
   d0 <- stats::as.dist(m)
   expect_equal(as.vector(bray(mieco::ex_counts)), as.vector(d0))
   expect_identical(class(stats::as.dist(bray(mieco::ex_counts))), c('mieco', 'dist'))
   expect_true(any(grepl('Saliva', capture.output(print(bray(mieco::ex_counts))))))
+
+  expect_true(invisibly(dm, 'Species', iris))
+  expect_true(invisibly(dm, iris$Sepal.Length, key = FALSE, main = 'x'))
+  expect_true(invisibly(dm, 'Species', iris, col = grDevices::gray.colors(10)))
+  expect_true(invisibly(dm, useRaster = FALSE))
+  # The samples and their order in the caption; no subtitle.
+  h <- heads(dm, 'Species', iris)
+  expect_identical(heads(bray(iris[1:5, 1:4], clust = FALSE))$caption, '5 samples')
+
+  # Titles from the method, if any.
+  expect_identical(dist_plot_name(dm)$title, 'Bray-Curtis Dissimilarity')
+  expect_identical(dist_plot_name(rho)$title, 'Proportionality (rho_p)')
   expect_identical(dist_plot_name(rho)$unit, 'features')
   expect_identical(dist_plot_name(rho)$key, 'rho_p')
+  expect_identical(dist_plot_name(stats::dist(1:3))$title, 'euclidean')   # its `method`
+  expect_identical(dist_plot_name(structure(1:3, Size = 3L, class = 'dist'))$title, 'Distances')
+
+  # The heatmap restores the margins it widened.
+  mai <- graphics::par('mai')
+  plot(dm, 'Species', iris)
+  expect_equal(graphics::par('mai'), mai)
+
+  expect_error(plot(dm, key = NA), '`key` must be TRUE or FALSE')
+  expect_error(plot(dm, iris$Species[1:10]), 'has 10 values, but `x` has 150 samples')
+  one <- structure(numeric(0), Size = 1L, class = c('mieco', 'dist'), .mieco = list(kind = 'dist', plots = 'heatmap'))
+  expect_error(plot(one), 'at least 2 samples')
 
 
 
@@ -446,6 +638,11 @@
     row.names = rownames(ax) )
   fit  <- ancombc2(ax, ~ status + age, am, term = 'status', cpus = cpus)
   fit1 <- ancombc(ax + 1, ~ status + age, am, cpus = cpus)
+
+  # Volcano plots, of the first covariate after the intercept by default.
+  expect_true(invisibly(fit))
+  expect_true(invisibly(fit1, 'age', labels = 0, main = 'x'))
+  expect_true(invisibly(fit, '(Intercept)'))
   expect_identical(ancombc_plot_name(fit), 'ANCOM-BC2')
   expect_identical(ancombc_plot_name(fit1), 'ANCOM-BC')
   expect_identical(ancombc_plot_groups(fit), 'status')
@@ -453,6 +650,9 @@
   expect_identical(attr(fit, 'log_base'), exp(1))
   expect_identical(attr(fit1, 'log_base'), exp(1))
   expect_identical(lfc_label(fit), 'Log fold change')
+  expect_error(plot(fit, 'nope'), '`covariate` must be one of')
+  expect_error(plot(fit, c('age', 'statussevere')), '`covariate` must be one of')
+  expect_true(invisibly(ancombc(ax + 1, ~ 1, am, cpus = cpus)))   # the intercept alone
 
   # Heatmaps of the comparisons; dot charts of the global and trend tests.
   ap <- ancombc_pairwise(fit, cpus = cpus)
@@ -463,18 +663,250 @@
   expect_identical(attr(ad, 'log_base'), exp(1))
   expect_null(attr(ag, 'log_base'))   # no log fold changes
   expect_null(attr(at, 'log_base'))
+  h <- heads(ap, n_features = 3)
+  h <- heads(ag)
+  for (r in list(ap, ad, ag, at)) {
+    expect_true(invisibly(r), info = attr(r, '.mieco')$kind[[1]])
+    expect_true(invisibly(r, n_features = 3, main = 'x', sub = 'y'), info = attr(r, '.mieco')$kind[[1]])
+    expect_error(plot(r, n_features = 0), '`n_features` must be at least 1', info = attr(r, '.mieco')$kind[[1]])
+  }
+  expect_true(invisibly(ap, digits = 0, col = grDevices::gray.colors(5)))
+  expect_error(plot(ap, digits = -1), '`digits` must be a number')
+  expect_true(invisibly(ancombc_pairwise(fit1, groups = 'status', cpus = cpus)))   # no sensitivity analysis
+
+  # The heatmap restores the margins it widened.
+  mai <- graphics::par('mai')
+  plot(ap)
+  expect_equal(graphics::par('mai'), mai)
+
+  # Features with no estimate, and a feature that's all NA, are drawn blank.
+  ap_na <- ap
+  ap_na$log_fc[ap_na$feature == 'F1'] <- NaN
+  ap_na$p_adjusted[ap_na$feature == 'F1'] <- NA
+  expect_silent(plot(ap_na))
+  ap_na$log_fc <- NaN
+  expect_silent(plot(ap_na))
+
 
 
   # bioenv(), forward_select(), varpart(). ====
 
+  be <- bioenv(dm, iris[, 1:4], cpus = cpus)
+  expect_true(invisibly(be))
+  expect_identical(heads(be)$sub, paste('Best:', paste(attr(be, 'best'), collapse = ', ')))
+  expect_true(invisibly(be, xaxt = 'n'))
+  expect_true(invisibly(bioenv(dm, iris[, 1:4], given = 'Sepal.Width', cpus = cpus)))
 
   fs <- forward_select(
     iris[, 3:4], ~ Species + Sepal.Length + Sepal.Width, iris,
     norm = 'hellinger', permutations = 19, cpus = cpus )
+  expect_true(invisibly(fs))
   expect_identical(forward_select_how(fs), 'RDA (hellinger)')
+  fs0 <- fs[0, ]
+  attributes(fs0)[c('global', 'next_best', 'stop', 'method', 'norm')] <- attributes(fs)[c('global', 'next_best', 'stop', 'method', 'norm')]
+  expect_true(invisibly(fs0))   # nothing selected
   fs1 <- forward_select(iris[, 3:4], ~ Species, iris, permutations = 19, cpus = cpus)
   expect_null(attr(fs1, 'next_best'))
+  expect_true(invisibly(fs1))   # no candidate left over
   expect_identical(forward_select_how(fs1), 'RDA')
+
+  sets <- list(
+    a = ~ Species, b = ~ Sepal.Length, c = ~ Sepal.Width, d = ~ Petal.Width )
+  for (k in 2:4) {
+    vp <- do.call(varpart, c(list(iris[, 3:4]), sets[seq_len(k)], list(data = iris, norm = 'hellinger', cpus = cpus)))
+    expect_true(invisibly(vp), info = k)
+  }
+  expect_true(invisibly(vp, digits = 3, col = 'grey', main = 'x'))
+  h <- heads(vp)
+  expect_error(plot(vp, digits = -1), '`digits` must be a number')
+  # Untransformed RDA, db-RDA and CCA.
+  expect_true(invisibly(varpart(iris[, 3:4], ~ Species, ~ Sepal.Length, data = iris, cpus = cpus)))
+  expect_true(invisibly(varpart(dm, ~ Species, ~ Sepal.Length, data = iris, cpus = cpus)))
+  expect_true(invisibly(varpart(cnt, ~ Species, ~ Sepal.Length, data = iris, chisquare = TRUE, cpus = cpus)))
   expect_null(venn_layout(6))
+
+
+
+  # Helpers. ====
+
+  expect_identical(plot_num(30), '30')
+  expect_identical(plot_num(0.0378123), '0.0378')
+  expect_identical(plot_num(NA), 'NA')
+  expect_identical(plot_p(0.001), '0.001')
+  expect_identical(plot_cap('spearman'), 'Spearman')
+  expect_identical(plot_count(TRUE, 'n'), Inf)
+  expect_identical(plot_count(FALSE, 'n'), 0)
+  expect_identical(plot_count(2.7, 'n'), 2)
+  expect_null(plot_legend_pos(NULL))
+  expect_null(plot_legend_pos(FALSE))
+  # Legends are drawn outside the plot: the old keywords of a position
+  # inside it go to the nearest side.
+  expect_identical(plot_legend_pos('topleft'), 'right')
+  expect_identical(plot_legend_pos('bottomleft'), 'bottom')
+  expect_identical(plot_legend_pos('right'), 'right')
+  expect_error(plot_legend_pos('middle'), '`legend` must be "right", "bottom"')
+
+  # Defaults give way to the user's arguments.
+  # The title and subtitle are blanked for `fun`, and drawn after it at the
+  # plot's left edge (plot_title_left()).
+  f <- function (...) list(...)
+  grDevices::pdf(NULL)
+  graphics::plot.new()
+  expect_identical(
+    plot_do(f, list(main = 'u', xlab = 'y'), list(main = 'd', sub = 's', xlab = 'x', ylab = 'z')),
+    list(main = '', xlab = 'y', sub = '', ylab = 'z') )
+  expect_identical(plot_do(f, list(main = NULL), list(main = 'd')), list(main = NULL))
+  grDevices::dev.off()
+  expect_identical(plot_arg(list(sub = 's'), 'sub', 'd'), 's')
+  expect_identical(plot_arg(list(), 'sub', 'd'), 'd')
+  expect_true(plot_x_axis(list()))
+  expect_false(plot_x_axis(list(axes = FALSE)))
+  expect_false(plot_x_axis(list(xaxt = 'n')))
+  expect_identical(plot_dot_args(list(col = 'r', sub = 's', cex = 1)), list(cex = 1, color = 'r'))
+  expect_identical(plot_dot_args(list(col = 'r', color = 'b')), list(color = 'b'))
+
+  grDevices::dev.off()
+
+  # A title too wide for the plot is wrapped.
+  grDevices::pdf(NULL, width = 3, height = 3)
+  plot.new()
+  long <- 'Permutational multivariate analysis of variance (PERMANOVA)'
+  expect_true(grepl('\n', plot_fit_title(long), fixed = TRUE))
+  expect_identical(gsub('\n', ' ', plot_fit_title(long), fixed = TRUE), long)
+  expect_identical(plot_fit_title('PCoA'), 'PCoA')
+  expect_identical(plot_fit_title(NULL), NULL)
+  grDevices::dev.off()
+
+  grDevices::pdf(NULL, width = 12, height = 7)
+  plot.new()
+  expect_identical(plot_fit_title(long), long)
+  grDevices::dev.off()
+
+
+
+  # Edge cases. ====
+
+  grDevices::pdf(NULL)
+
+  # Alpha diversity tests: no variable to plot by; many pairs, of which only
+  # the significant ones get brackets; a constant metric; one group against
+  # the rest; an F-test of the whole model.
+  set.seed(1)
+  am <- data.frame(g = rep(letters[1:6], each = 4), age = 1:24)
+  ax <- cbind(shannon = stats::rnorm(24) + rep(1:6, each = 4) * 3, observed = rep(5, 24))
+  expect_error(plot(alpha_lm(ax, ~ 1, am, by = 'terms', cpus = cpus)), 'no variable to plot the values by')
+  ak <- alpha_kruskal(ax, 'g', am, pairwise = TRUE, cpus = cpus)
+  expect_true(invisibly(ak))
+  expect_true(invisibly(ak, metric = 'observed'))
+  # `p_max`: brackets for the pairs at most that; the caption says when some
+  # are left out.
+  expect_identical(heads(ak, p_max = 0.05)$caption, 'Brackets for p <= 0.05 only')
+  expect_identical(heads(ak)$caption, 'Brackets for p <= 0.05 only')
+  expect_identical(heads(ak, p_max = 1e-4, caption = 'mine')$caption, 'mine')
+  expect_error(plot_box(ak, p_max = 2), '`p_max`', class = 'mieco_input_error')
+  aw <- alpha_wilcoxon(ax, 'g', am, contrast = c('a', 'b'), cpus = cpus)
+  expect_identical(heads(aw, p_max = 0)$caption, 'Brackets for p <= 0 only')
+  expect_null(heads(aw, p_max = 1)$caption)
+  expect_true(mieco_resolve('plot_box', list(metric = 'observed'), kind = ak)$params$metric$active)
+  expect_error(plot_box(ak, metric = 'nope'), '`metric`', class = 'mieco_input_error')
+  expect_true(invisibly(alpha_wilcoxon(ax, 'g', am, contrast = c('a', NA), cpus = cpus)))
+  al <- alpha_lm(ax, ~ age, am, by = 'overall', cpus = cpus)
+  expect_true(invisibly(al))
+  expect_null(alpha_plot_sub(al, 'alpha_lm', 'nope'))
+  # Pairs without Dunn's z; no pairs, with a group of one sample; Pearson's
+  # r; a numeric variable given as an unnamed vector.
+  expect_true(invisibly(alpha_kruskal(ax, 'g', am, pairwise = TRUE, posthoc = 'kruskal', cpus = cpus)))
+  am1 <- am
+  am1$g[[1]] <- 'z'
+  expect_true(invisibly(alpha_kruskal(ax, 'g', am1, cpus = cpus)))
+  ac <- alpha_cor(ax, 'age', am, method = 'pearson', cpus = cpus)
+  expect_true(invisibly(ac))
+  expect_true(invisibly(alpha_cor(ax, am$age, cpus = cpus)))
+
+  # Ordinations: argument checks; no axes; unnamed axes and loadings; a
+  # gradient too narrow for round legend values; Isomap's radius.
+  expect_error(plot(ords$pca, type = 'rank', axes = 'a'), '`axes` must be an axis number')
+  expect_error(plot(ord, type = 'rank'), 'plot_rank() cannot draw a result of pcoa(), which has plot_scatter().', fixed = TRUE)   # no loadings
+  ord0 <- matrix(numeric(0), 150, 0)
+  attributes(ord0) <- c(list(dim = c(150L, 0L)), attributes(ord)[setdiff(names(attributes(ord)), c('dim', 'dimnames'))])
+  expect_error(plot(ord0), '`x` has no axes to plot')
+  expect_error(plot(ord, 'Species', data = list(Species = iris$Species)), '`data` must be a data.frame')
+  expect_identical(ord_axis_labels(matrix(0, 2, 2)), c('Axis 1', 'Axis 2'))
+  look <- ord_plot_look(list(f = NULL, values = c(1, 1 + 1e-15)), NULL, NULL)
+  expect_identical(length(look$legend), 2L)
+  iso <- isomap(dm, radius = 0.5, cpus = cpus)
+  expect_identical(ord_caption(iso), 'Neighbours within a radius of 0.5')
+  pcn <- pca(iris[, 1:4], cpus = cpus)
+  dimnames(attr(pcn, 'loadings')) <- NULL
+  expect_true(invisibly(pcn))
+  colnames(pcn) <- NULL
+  expect_true(invisibly(pcn, type = 'rank'))
+  zero <- matrix(0, 3, 2)
+  expect_null(ord_plot_rays(zero, 'red', rep(TRUE, 3)))
+
+  # The shared helpers.
+  expect_identical(plot_p(NA), 'NA')
+  expect_identical(plot_p(numeric(0)), 'NA')
+  expect_identical(plot_arrow_mul(zero, c(1, 1)), 1)
+  expect_null(plot_arrows(zero, 'red'))
+  expect_null(plot_label(numeric(0), numeric(0), character(0), 'red'))
+  expect_identical(plot_pct(NA), '')
+  expect_error(plot(envfit(ord, iris, permutations = 0, cpus = cpus), p_max = 'a'), '`p_max` must be a single number')
+  fs_db <- structure(list(), method = 'dbrda')
+  expect_identical(forward_select_how(fs_db), 'db-RDA')
+
+  # Differential abundance labels without a norm or log base.
+  expect_identical(da_norm_units(structure(list(), norm = 1)), 'none')
+  expect_identical(da_effect_label(structure(list(), norm = NULL), 'Difference'), 'Difference')
+  expect_null(da_rank_contrast(structure(list(), contrast = 'a')))
+
+  # Distance matrices: all zero; reordered with numeric groups.
+  expect_true(invisibly(bray(matrix(1, 3, 2), cpus = cpus)))
+  expect_true(invisibly(bray(matrix(0, 3, 2), cpus = cpus)))   # all NaN
+
+  # varpart(): a fraction that is NA; not 2 to 4 sets.
+  vp_na <- vp
+  vp_na[nrow(vp_na), 'adj_r_squared'] <- NA
+  expect_true(invisibly(vp_na))
+  vp_1 <- vp
+  attr(vp_1, 'set_labels') <- attr(vp, 'set_labels')[1]
+  expect_error(plot(vp_1), '`x` must partition 2, 3 or 4 sets')
+
+  # log_ratio() with no samples.
+  lr  <- log_ratio(iris[, 1:4], 'Petal.Width', 'Sepal.Length')
+  lr0 <- structure(numeric(0), class = class(lr), .mieco = attr(lr, '.mieco'))
+  expect_error(plot(lr0), '`x` has no samples to plot')
+
+  # Networks: sized by degree when hubs aren't known; the layout checked.
+  set.seed(1)
+  nb  <- matrix(stats::rnorm(40 * 8), 40, 8)
+  nb[, 2:4] <- nb[, 2:4] + nb[, 1]
+  nc  <- matrix(stats::rpois(320, exp(nb + 3)), 40, 8, dimnames = list(NULL, paste0('F', 1:8)))
+  net <- assoc_network(suppressWarnings(sparcc(nc, n_draws = 5, seed = 1, cpus = cpus)))
+  attr(net, 'hubs') <- NA
+  expect_true(invisibly(net))
+  expect_error(plot(net, isolated = NA), '`isolated` must be TRUE or FALSE')
+  expect_error(plot(net, layout = matrix(1:4, 2)), '`layout` must be a numeric matrix')
+
+  # Networks of one edge, and one differential association.
+  m1 <- diag(4)
+  dimnames(m1) <- list(paste0('F', 1:4), paste0('F', 1:4))
+  m1[1, 2] <- m1[2, 1] <- 0.9
+  m2 <- m1
+  m2[1, 2] <- m2[2, 1] <- 0.1
+  n1 <- assoc_network(m1, threshold = 0.5, cpus = cpus)
+  expect_true(invisibly(n1))
+  m3 <- m1
+  m3[3, 4] <- m3[4, 3] <- 0.8
+  n3 <- assoc_network(m3, threshold = 0.5, cpus = cpus)
+  expect_true(invisibly(assoc_network_compare(n1, n3, permutations = 0, cpus = cpus)))
+  dd <- assoc_network_diff(m1, m2, n_samples = c(30, 30))
+  expect_true(invisibly(dd))
+  dd <- assoc_network_diff(m2, m3, n_samples = c(30, 30))
+  expect_true(invisibly(dd))
+
+  # A rank plot with nothing finite.
+  attr(pcn, 'loadings')[] <- NaN
+  expect_error(plot(pcn, type = 'rank'), 'No feature has a finite effect')
 
 #})

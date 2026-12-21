@@ -200,15 +200,6 @@ plain_alpha_metrics()
   a  <- he$asymptotic[he$asymptotic$sample == 'Girdled', ]
 
 
-
-  # Determinism. ====
-
-  x  <- fx$tables$ex
-
-  # Sparse and dense, and margin = 2.
-  expect_identical(hill_extrapolation(Matrix::Matrix(x, sparse = TRUE), n_bootstraps = 5, cpus = cpus), hill_extrapolation(x, n_bootstraps = 5, cpus = cpus))
-
-
   # Edge cases. ====
 
 
@@ -229,20 +220,12 @@ plain_alpha_metrics()
   expect_warning(hs <- hill_standardize(matrix(0, 2, 3), n_bootstraps = 0, cpus = cpus), '2 empty samples')
 
 
-
-  # hill_standardize()'s result. ====
-
-  hs <- hill_standardize(fx$tables$ex, q = c(2, 0), n_bootstraps = 10, cpus = cpus)
-  expect_null(attr(hs, '.mieco')$plots)
-
-
   # Errors. ====
 
-  expect_error(hill_extrapolation(-ex_counts), 'negative')
   expect_error(hill_extrapolation(ex_counts, q = numeric(0)), '`q` must be')
   expect_error(hill_extrapolation(ex_counts, n_bootstraps = 1.5), '`n_bootstraps` must be')
+  expect_error(hill_extrapolation(ex_counts, conf_level = 1), '`conf_level` must be')
   expect_error(hill_extrapolation(ex_counts, max_depth = 0), '`max_depth` must be')
-  expect_error(hill_extrapolation(ex_counts, depths = 0.5), '`depths` must be')
   expect_error(hill_standardize(ex_counts, coverage = 0.9, depth = 10), 'not both')
   expect_error(hill_standardize(ex_counts, coverage = 0), '`coverage` must be')
 
@@ -264,20 +247,12 @@ plain_alpha_metrics()
   for (by in c('depth', 'size', 'completeness', 'coverage', 'comp'))
     expect_true(invisibly(he, by = by), info = by)
   expect_true(invisibly(he, type = 'curve', by = 'coverage'))
-  expect_identical(withVisible(plot_curve(he, by = 'completeness'))$value, he)
-  expect_identical(attr(he, '.mieco')$plots, 'curve')
   expect_true(invisibly(he, q = 2, samples = c('Saliva', 'Stool'), legend = NULL, col = c('red', 'blue')))
   expect_true(invisibly(he, samples = 2:3, main = 'Mine', log = 'x'))
-  expect_true(invisibly(he, x_max = 500))
-  expect_equal(graphics::par('usr')[[2]], 500 + 0.04 * (500 - min(he$size$depth[he$size$depth > 0])), tolerance = 0.05)
-  expect_true(invisibly(he, x_scale = 'log'))
-  expect_true(graphics::par('xlog'))
   expect_true(invisibly(he, x_scale = 'sqrt', by = 'completeness'))
-  expect_error(plot(he, x_scale = 'nope'), '`x_scale`', class = 'mieco_input_error')
   expect_error(plot(he, q = 3), '`q` must be one of')
   expect_error(plot(he, by = 'c'), '`by` must be one of')
   expect_error(plot(he, samples = 'nope'), '`samples` must name')
-  expect_error(plot(hill_extrapolation(fx$tables$ex, q = 0, n_bootstraps = 0), q = 1), '`q` must be one of')
   # Nothing to draw: no rows at all, or none for the samples asked for.
   h0 <- suppressWarnings(hill_extrapolation(matrix(0, 2, 3), n_bootstraps = 0, cpus = cpus))
   expect_error(plot(h0), 'nothing to draw')

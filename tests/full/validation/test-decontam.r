@@ -321,6 +321,14 @@
   expect_true(sprintf('Threshold %s', format(attr(base, 'threshold'))) %in% h$caption)
   h <- heads(decontam(X, t$conc, t$neg, method = 'both', threshold = c(0.1, 0.5)))
   expect_true('Threshold 0.1 and 0.5' %in% h$caption)
+  expect_identical(attr(decontam(X, t$conc), '.mieco')$plots, 'histogram')
+  expect_identical(attr(base, '.mieco')$plots, c('histogram', 'scatter'))
+  expect_error(plot_scatter(decontam(X, t$conc)), 'cannot draw a result of decontam')
+  expect_error(plot_mieco_decontam(base, 'nope'), '`type`')
+  expect_identical(plot_histogram(base_not), base_not)
+  expect_identical(plot_scatter(base_not), base_not)
+  expect_identical(attr(base_not, '.mieco')$plots, c('histogram', 'scatter'))
+  expect_error(plot(base, 'heatmap'),'cannot draw a result of decontam')
 
   v <- withVisible(plot_frequency(X, c('F01', 'F20'), t$conc, t$neg))
   expect_false(v$visible)
@@ -335,6 +343,8 @@
   du <- plot_frequency(unname(X), 2, t$conc)
   expect_identical(unique(du$feature), '2')
   expect_identical(du$sample, 1:40)
+  expect_error(plot_frequency(X, 'nope', t$conc), 'not in `counts`')
+  expect_error(plot_frequency(X, 1, 'dna', 'run', meta), "`data` column 'run' must be logical")
 
   # A feature with no counts on log axes: nothing to draw, a default range.
   Xz <- X; Xz[, 'F01'] <- 0L

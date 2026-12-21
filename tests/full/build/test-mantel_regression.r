@@ -55,54 +55,6 @@
   dgeo <- dist(xy)
   dsoil <- as.dist(outer(stats::setNames(meta$soil, rownames(meta)), meta$soil, '!=') * 1)
 
-  for (meth in c('pearson', 'spearman')) {
-    info <- meth
-    tr <- if (meth == 'spearman') rank else identity
-    fit <- summary(stats::lm(tr(vec(dm)) ~ tr(vec(dph)) + tr(vec(dtmp)) + tr(vec(dgeo)) + tr(vec(dsoil))))
-    res <- mantel_regression(
-      dm, ph = dph, temp = dtmp, geo = dgeo, soil = dsoil, method = meth,
-      permutations = 99, cpus = 1 )
-    cf <- res$coefficients
-
-    expect_true(is_mieco(res, 'mantel_regression'), info = info)
-    expect_equal(cf$estimate, unname(stats::coef(fit)[, 1]), tolerance = 1e-12, info = info)
-    expect_equal(cf$t, unname(stats::coef(fit)[, 3]), tolerance = 1e-12, info = info)
-    expect_equal(res$r_squared, fit$r.squared, tolerance = 1e-12, info = info)
-    expect_equal(res$F, unname(fit$fstatistic[[1]]), tolerance = 1e-12, info = info)
-    expect_identical(res$df, unname(c(fit$fstatistic[[2]], fit$fstatistic[[3]])), info = info)
-    expect_identical(res$method, meth, info = info)
-    expect_identical(res$n, as.integer(m), info = info)
-
-    # Standardized coefficients: those of the standardized vectors.
-    sc  <- function (v) (v - mean(v)) / stats::sd(v)
-    fs  <- stats::lm(sc(tr(vec(dm))) ~ sc(tr(vec(dph))) + sc(tr(vec(dtmp))) + sc(tr(vec(dgeo))) + sc(tr(vec(dsoil))))
-    expect_equal(cf$std_estimate[-1], unname(stats::coef(fs)[-1]), tolerance = 1e-12, info = info)
-    expect_true(is.na(cf$std_estimate[[1]]), info = info)
-
-    # Permuted statistics: the same lm() of the permuted response.
-    perms <- t(replicate(5, sample(m)))
-    res   <- mantel_regression(
-      dm, ph = dph, temp = dtmp, geo = dgeo, soil = dsoil, method = meth,
-      permutations = perms, cpus = 1 )
-    dmm <- as.matrix(dm)
-    for (k in 1:5) {
-      yk  <- vec(stats::as.dist(dmm[perms[k, ], perms[k, ]]))
-      fk  <- summary(stats::lm(tr(yk) ~ tr(vec(dph)) + tr(vec(dtmp)) + tr(vec(dgeo)) + tr(vec(dsoil))))
-      expect_equal(unname(attr(res, 't_perm')[k, ]), unname(stats::coef(fk)[, 3]), tolerance = 1e-10, info = info)
-      expect_equal(attr(res, 'f_perm')[[k]], unname(fk$fstatistic[[1]]), tolerance = 1e-10, info = info)
-    }
-    expect_identical(colnames(attr(res, 't_perm')), c('(Intercept)', 'ph', 'temp', 'geo', 'soil'), info = info)
-
-    # One term: R^2 is mantel()'s r squared, and the test of F is its
-    # two-sided test.
-    r1 <- mantel_regression(dm, dph, method = meth, permutations = 199, cpus = 1)
-    mt <- mantel(dm, dph, method = meth, alternative = 'two.sided', permutations = 199, cpus = 1)
-    expect_equal(r1$r_squared, unname(mt$statistic)^2, tolerance = 1e-12, info = info)
-    expect_identical(r1$p_value, mt$p_value, info = info)
-    expect_equal(r1$coefficients$std_estimate[[2]], unname(mt$statistic), tolerance = 1e-12, info = info)
-    expect_identical(r1$coefficients$term, c('(Intercept)', 'dph'), info = info)
-  }
-
 
 
   # The ways of giving terms agree. ====
@@ -128,9 +80,6 @@
   same(mantel_regression(dm, ph = meta$ph, temp = meta$temp, soil = factor(meta$soil), geo = as.matrix(dgeo),
                          permutations = 49), 'vectors')
   same(mantel_regression(dm ~ ph + temp, soil = dsoil, geo = dgeo, data = meta, permutations = 49), 'formula and ...')
-
-  # Named samples are matched: shuffled metadata, distances and vectors.
-  sh <- sample(m)
 
   # A logical's distances are 0/1, as a factor's; an expression of a column.
   res <- mantel_regression(dm ~ wet + log(temp), data = meta, permutations = 0)
@@ -313,26 +262,100 @@
   set.seed(5)
   noise <- lapply(1:3, function (i) dist(stats::setNames(rnorm(m), rownames(meta))))
   names(noise) <- paste0('noise', 1:3)
+  all_terms <- c(list(ph = dph, temp = dtmp, soil = dsoil, geo = dgeo), noise)
+
+  bw <- do.call(mantel_regression, c(list(dm), all_terms, list(permutations = 99, backward = TRUE, seed = 7)))
+  el <- bw$elimination
+
+  expect_identical(names(bw), c(
+    'coefficients', 'r_squared', 'F', 'p_value', 'df', 'n_perm', 'method', 'n',
+    'permutation', 'alpha', 'elimination' ))
+  expect_identical(bw$alpha, 0.05)
+  expect_identical(names(el), c('step', 'term', 't', 'p_value', 'r_squared_before', 'r_squared_after'))
+  expect_true(nrow(el) >= 1)
+  expect_identical(el$step, seq_len(nrow(el)))
+  expect_true(all(bw$coefficients$p_value[-1] <= 0.05))
+  expect_true('ph' %in% bw$coefficients$term)
+  expect_identical(sort(c(bw$coefficients$term[-1], el$term)), sort(names(all_terms)))
+
+  # Each step: refit the terms left, with the same permutations; the term
+  # removed has the largest p-value (above alpha), and among ties the
+  # smallest |t|.
+  left <- names(all_terms)
+  for (k in seq_len(nrow(el))) {
+    fk <- do.call(mantel_regression, c(list(dm), all_terms[left], list(permutations = 99, seed = 7)))
+    cf <- fk$coefficients[-1, ]
+    info <- paste('step', k)
+    expect_identical(el$term[[k]], cf$term[order(-cf$p_value, abs(cf$t))[[1]]], info = info)
+    expect_true(el$p_value[[k]] > 0.05, info = info)
+    expect_identical(el$p_value[[k]], cf$p_value[cf$term == el$term[[k]]], info = info)
+    expect_identical(el$t[[k]], cf$t[cf$term == el$term[[k]]], info = info)
+    expect_identical(el$r_squared_before[[k]], fk$r_squared, info = info)
+    left <- setdiff(left, el$term[[k]])
+  }
+  expect_identical(el$r_squared_after[-nrow(el)], el$r_squared_before[-1])
+
+  # The final model is the plain fit of the terms left.
+  fin <- do.call(mantel_regression, c(list(dm), all_terms[left], list(permutations = 99, seed = 7)))
+  expect_identical(bw$coefficients, fin$coefficients)
+  expect_identical(bw$r_squared, fin$r_squared)
+  expect_identical(utils::tail(el$r_squared_after, 1), fin$r_squared)
+  expect_identical(attr(bw, 'f_perm'), attr(fin, 'f_perm'))
+  expect_identical(attr(bw, 't_perm'), attr(fin, 't_perm'))
+  expect_identical(bw[1:9], fin[1:9])
 
   # A supplied matrix and strata are used at every step; any cpus.
   pmat <- t(replicate(99, sample(m)))
+  b1 <- do.call(mantel_regression, c(list(dm), all_terms, list(permutations = pmat, backward = TRUE, alpha = 0.2, cpus = 1)))
+  expect_identical(b1$alpha, 0.2)
+  expect_true(all(b1$coefficients$p_value[-1] <= 0.2))
+  bs <- mantel_regression(dm, ph = dph, temp = dtmp, soil = dsoil, data = meta, strata = 'blk',
+                          permutations = 99, backward = TRUE, seed = 3)
+  expect_identical(bs$permutation, 'within strata')
 
   # Nothing to remove: the full model, and an empty table.
   b0 <- mantel_regression(dm, ph = dph, permutations = 99, backward = TRUE)
+  expect_identical(b0[1:9], mantel_regression(dm, ph = dph, permutations = 99)[1:9])
+  expect_identical(nrow(b0$elimination), 0L)
+  expect_identical(names(b0$elimination), names(el))
   expect_true(any(grepl('no term removed', capture.output(b0), fixed = TRUE)))
   b1 <- mantel_regression(dm, ph = dph, n1 = noise$noise1, permutations = 99, backward = TRUE)
+  expect_identical(b1$elimination$term, 'n1')
   expect_true(any(grepl('): 1 term removed', capture.output(b1), fixed = TRUE)))
 
   # Everything removed: the intercept alone, the mean distance.
   ba <- mantel_regression(dm, n1 = noise$noise1, n2 = noise$noise2, permutations = 99,
                           backward = TRUE, alpha = 0)
+  cf2 <- mantel_regression(dm, n1 = noise$noise1, n2 = noise$noise2, permutations = 99)$coefficients[-1, ]
+  expect_identical(ba$elimination$term, cf2$term[order(-cf2$p_value, abs(cf2$t))])
+  expect_identical(ba$coefficients$term, '(Intercept)')
+  expect_equal(ba$coefficients$estimate, mean(vec(dm)), tolerance = 1e-14)
+  fit0 <- summary(stats::lm(vec(dm) ~ 1))
+  expect_equal(ba$coefficients$t, unname(stats::coef(fit0)[1, 3]), tolerance = 1e-12)
+  expect_identical(ba$coefficients$p_value, 1)
+  expect_identical(ba$r_squared, 0)
+  expect_true(is.na(ba$F) && is.na(ba$p_value))
+  expect_identical(ba$df, c(0, m * (m - 1) / 2 - 1))
+  expect_identical(utils::tail(ba$elimination$r_squared_after, 1), 0)
+  expect_identical(dim(attr(ba, 't_perm')), c(99L, 1L))
+  expect_identical(length(attr(ba, 'f_perm')), 99L)
   expect_true(any(grepl('R2 = 0, F = NA, p = NA', capture.output(ba), fixed = TRUE)))
   grDevices::pdf(NULL)
   expect_error(plot(ba), 'no terms to plot')
+  expect_true(drawn(bw))
   grDevices::dev.off()
 
+  out <- capture.output(bw)
+  expect_true(any(grepl(sprintf('Backward elimination (alpha = 0.05): %d term', nrow(el)), out, fixed = TRUE)))
+  expect_true(any(grepl('r_squared_before', out, fixed = TRUE)))
+
+  # Without backward elimination, no such fields.
+  expect_false(any(c('alpha', 'elimination') %in% names(fin)))
+
   expect_error(mantel_regression(dm, ph = dph, backward = 'yes'), '`backward` must be TRUE or FALSE')
+  expect_error(mantel_regression(dm, ph = dph, backward = NA), '`backward` must be TRUE or FALSE')
   expect_error(mantel_regression(dm, ph = dph, alpha = 2), '`alpha` must be a single number')
+  expect_error(mantel_regression(dm, ph = dph, alpha = NA), '`alpha` must be a single number')
   expect_error(mantel_regression(dm, ph = dph, backward = TRUE, permutations = 0), 'needs permutations')
 
 
@@ -354,6 +377,9 @@
   expect_identical(
     no_mieco(mantel_regression(dm6, z = rows(1:6), permutations = 9)),
     no_mieco(mantel_regression(dm6, z = 1:6, permutations = 9)) )
+  expect_warning(
+    mantel_regression(dm6, z = rows(c(1:5, NA, 1:6)), permutations = 9),
+    class = 'mieco_na_dropped' )
   expect_error(
     mantel_regression(dm6, z = rows(c(1e308, -1e308, 0, 0, 0, 0, 1:6)), permutations = 9),
     "The distances of term 'z' are too large" )
@@ -368,5 +394,16 @@
   attr(r6, '.mieco')$title <- NULL
   expect_identical(utils::capture.output(print(r6))[1], 'Multiple Regression on Distance Matrices')
   expect_identical(rownames(as.data.frame(r6, row.names = c('i', 'p'))), c('i', 'p'))
+
+
+  # The result as mieco records it. ====
+
+  inf <- attr(r6, '.mieco')
+  expect_identical(inf$fn, 'mantel_regression')
+  expect_identical(inf$kind, 'mantel_regression')
+  expect_identical(inf$plots, 'dotchart')
+  grDevices::pdf(NULL)
+  expect_identical(plot_dotchart(r6), r6)
+  expect_error(plot_null(r6), 'cannot draw')
 
 #})

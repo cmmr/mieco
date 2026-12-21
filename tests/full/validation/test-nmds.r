@@ -13,13 +13,6 @@
     m
   }
 
-  # Points near a plane, with noise: a clear NMDS solution.
-  plane <- function (n) {
-    pts <- cbind(runif(n), runif(n) * 0.6, rnorm(n, sd = 0.02))
-    rownames(pts) <- paste0('P', seq_len(n))
-    dist(pts)
-  }
-
   d_bray <- bray(rand_counts(60))
   d_jacc <- jaccard(rand_counts(50, 8))  # Many tied distances.
   d_big  <- bray(rand_counts(150))       # Sorted in several buckets.
@@ -115,13 +108,6 @@
     x <- matrix(unclass(x), nrow(x))
     sqrt(sum((unit(x) - unit(guttman_r(x, iso_r(as.double(d), as.double(dist(x)), ties))))^2))
   }
-
-
-  # Stored results from scikit-learn. ====
-
-
-  # The primary approach to ties matches plain R.
-  init <- array(runif(50 * 2), c(50, 2, 1))
 
 
   # Tied dissimilarities and zeros are recognized. ====

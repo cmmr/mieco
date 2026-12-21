@@ -99,12 +99,6 @@
   # `given` (which vegan refuses). ====
 
   set.seed(11)
-  n   <- 12
-  env <- data.frame(
-    row.names = paste0('S', 1:n),
-    a = rnorm(n), b = runif(n), c = rpois(n, 4) + 0.5, d = rnorm(n, 10, 3) )
-  cnt <- matrix(rpois(n * 8, 4), n, 8, dimnames = list(rownames(env), NULL))
-  gv  <- dist(rnorm(n))
 
 
 

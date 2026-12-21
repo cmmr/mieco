@@ -20,9 +20,103 @@ plain_alpha_metrics()
   fx   <- readRDS('../expected/species_accumulation.rds')
   cpus <- 2L
 
+  # Relative difference, against max(|y|, 1); NaN or NA in the same places
+  # count as no difference (and elsewhere as Inf).
+  rel <- function (x, y) {
+    x <- as.double(x); y <- as.double(y)
+    if (length(x) != length(y)) return (Inf)
+    nx <- is.na(x); ny <- is.na(y)
+    if (any(nx != ny)) return (Inf)
+    d <- abs(x[!nx] - y[!ny]) / pmax(abs(y[!ny]), 1)
+    if (length(d)) max(d) else 0
+  }
+
+  # Plain-R references, from the papers.
+  incid <- function (x) { P <- x > 0; P[, colSums(P) > 0, drop = FALSE] * 1 }
+
+
 
   # Against vegan. ====
 
+  for (nm in names(fx$tables)) {
+
+    x  <- fx$tables[[nm]]
+    r  <- fx$ref[[nm]]
+    N  <- nrow(x)
+    sa <- r$specaccum
+
+    for (me in c('exact', 'coleman', 'collector')) {
+      e <- species_accumulation(x, me, cpus = cpus)
+      expect_true(rel(e$richness, sa[[me]]$richness) < 1e-12, info = paste(nm, me))
+      if (me != 'collector')
+        expect_true(rel(e$sd, sa[[me]]$sd) < 1e-12, info = paste(nm, me, 'sd'))
+      else
+        expect_true(all(is.na(e$sd)), info = nm)
+      expect_identical(e$sites, seq_len(N))
+    }
+
+    e <- species_accumulation(x, 'rarefaction', cpus = cpus)
+    expect_identical(e$individuals, as.integer(sa$rarefaction$individuals), info = nm)
+    expect_true(rel(e$richness, sa$rarefaction$richness) < 1e-12, info = nm)
+    expect_true(rel(e$sd, sa$rarefaction$sd) < 1e-9, info = nm)
+
+    for (g in c('jack1', 'chao', 'jack2', 'boot')) {
+      e <- species_accumulation(x, conditioned = FALSE, gamma = g, cpus = cpus)
+      expect_true(rel(e$sd, sa[[paste0('uncond_', g)]]$sd) < 1e-12, info = paste(nm, g))
+      expect_identical(attr(e, 'gamma'), if (g == 'chao') 'chao2' else g)
+    }
+
+    e <- species_accumulation(x, 'random', permutations = r$perms, cpus = cpus)
+    expect_true(rel(e$richness, r$random$richness) < 1e-13, info = nm)
+    expect_true(rel(e$sd, r$random$sd) < 1e-12, info = nm)
+    expect_identical(attr(e, 'richness_perm'), t(r$random$perm), info = nm)
+    expect_identical(attr(e, 'n_perm'), 20L)
+
+    for (small in c(TRUE, FALSE)) {
+      v <- r$specpool[[if (small) 'small' else 'large']]
+      p <- species_pool(x, small_sample = small, cpus = cpus)
+      expect_true(rel(
+        unlist(p[c('observed', 'chao2', 'chao2_se', 'jack1', 'jack2', 'boot', 'boot_se')]),
+        v[c('Species', 'chao', 'chao.se', 'jack1', 'jack2', 'boot', 'boot.se')] ) < 1e-12, info = nm)
+      expect_identical(p$n_sites, as.integer(v[['n']]))
+      # vegan subtracts Q1 / N where the jackknife variance has Q1^2 / N.
+      P  <- incid(x)
+      Q1 <- sum(colSums(P) == 1)
+      expect_true(rel(v[['jack1.se']]^2 - p$jack1_se^2, (Q1^2 - Q1) * (N - 1) / N^2) < 1e-12, info = nm)
+    }
+
+    est <- c(S = 'observed', chao = 'chao2', jack1 = 'jack1', jack2 = 'jack2', boot = 'boot')
+    if (N >= 3) {
+      pa <- species_pool_accumulation(x, permutations = r$perms, cpus = cpus)
+      for (k in seq_along(est)) {
+        z <- pa[pa$estimator == est[[k]], ]
+        expect_identical(z$sites, 3:N)
+        expect_true(rel(z$mean, r$poolaccum$means[, k + 1]) < 1e-12, info = paste(nm, est[[k]]))
+        s <- r$poolaccum$summary[[names(est)[[k]]]]
+        if (!is.null(s))
+          expect_true(rel(as.matrix(z[, c('mean', 'lower', 'upper', 'sd')]), s[, 2:5]) < 1e-12,
+                      info = paste(nm, est[[k]]))
+      }
+    }
+    else {
+      expect_warning(pa <- species_pool_accumulation(x, permutations = r$perms, cpus = cpus), 'Fewer')
+      expect_identical(nrow(pa), 0L)
+    }
+
+    if (all(x %% 1 == 0)) {
+      ea  <- species_pool_accumulation(x, permutations = r$perms, abundance = TRUE, cpus = cpus)
+      est <- c(S = 'observed', chao = 'chao1', ace = 'ace')
+      for (k in seq_along(est)) {
+        z <- ea[ea$estimator == est[[k]], ]
+        expect_identical(z$sites, seq_len(N))
+        expect_true(rel(z$mean, r$estaccumR$means[, k + 1]) < 1e-12, info = paste(nm, est[[k]]))
+        s <- r$estaccumR$summary[[names(est)[[k]]]]
+        if (!is.null(s))
+          expect_true(rel(as.matrix(z[, c('mean', 'lower', 'upper', 'sd')]), s[, 2:5]) < 1e-12,
+                      info = paste(nm, est[[k]]))
+      }
+    }
+  }
   v <- fx$pool_groups
 
 
@@ -31,30 +125,11 @@ plain_alpha_metrics()
 
   sim <- fx$tables$sim
 
-  # Each order's pool estimates are species_pool() of its first m samples.
-  ord <- c(7, 3, 22, 41, 1, 13, 60, 18, 5, 33)
-  pm  <- matrix(c(ord, setdiff(seq_len(60), ord)), 1)
-
-  # The abundance estimators are chao1() and ace() of the pooled reads.
-  for (bc in c(TRUE, FALSE)) {
-    ea <- species_pool_accumulation(sim, permutations = pm, abundance = TRUE, bias_corrected = bc, cpus = cpus)
-    for (m in c(1, 2, 5, 10)) {
-      pooled <- matrix(colSums(sim[ord[seq_len(m)], , drop = FALSE]), 1)
-      z <- ea[ea$sites == m, ]
-      expect_equal(z$mean, c(observed(pooled), chao1(pooled, bias_corrected = bc), ace(pooled)),
-                   tolerance = 1e-14, info = paste(m, bc))
-    }
-  }
-
 
 
   # Groups. ====
 
   grp <- rep(c('b', 'a', NA, 'c'), length.out = 60)
-  g_of <- function (lv) sim[which(grp == lv), , drop = FALSE]
-  e <- species_accumulation(sim, conditioned = FALSE, gamma = 'ice', groups = grp, cpus = cpus)
-  expect_identical(e$sd[e$group == 'c'],
-                   species_accumulation(g_of('c'), conditioned = FALSE, gamma = 'ice', cpus = cpus)$sd)
 
   meta <- data.frame(arm = grp, row.names = paste0('S', 1:60))
   simn <- sim; rownames(simn) <- paste0('S', 1:60)
@@ -88,8 +163,10 @@ plain_alpha_metrics()
   expect_identical(sa_plot_labels(e)$caption, 'Random (1 order)')
 
 
+
   # Errors. ====
 
+  expect_error(species_accumulation(sim, 'nope'), '`method` must be one of "exact", "random", "collector", "coleman", "rarefaction"')
   expect_error(species_accumulation(sim, conditioned = NA), '`conditioned` must be TRUE or FALSE')
   expect_error(species_accumulation(sim, 'random', permutations = 0), 'at least 1')
   expect_error(species_pool_accumulation(sim, permutations = 0), 'at least 1')
@@ -98,8 +175,6 @@ plain_alpha_metrics()
   expect_error(species_pool(sna), 'missing values')
   expect_error(species_pool(matrix('a', 2, 2)), 'numeric')
   expect_error(species_pool(simn, groups = 'arm', data = meta[, 1]), 'data.frame')
-  expect_error(species_pool(sim, conf_level = 1), '`conf_level`')
-  expect_error(species_pool_accumulation(sim, min_sites = 0), '`min_sites` must be NULL or a whole number')
 
 
 
@@ -109,35 +184,24 @@ plain_alpha_metrics()
   pa <- species_pool_accumulation(simn, 'arm', meta, permutations = 5, cpus = cpus)
 
   labs <- function (me) sa_plot_labels(species_accumulation(sim, me, permutations = 5, cpus = cpus))
+  expect_identical(labs('collector')$caption, 'Collector')
   expect_identical(labs('coleman')$caption, 'Coleman')
   expect_identical(labs('rarefaction')$caption, 'Rarefaction of pooled reads')
   expect_null(sa_plot_labels(data.frame())$caption)
 
   grDevices::pdf(NULL)
   r1 <- species_accumulation(sim, 'random', groups = grp, permutations = 5, cpus = cpus)
-  expect_identical(plot(e), e)
   expect_identical(plot(e, ci = 0, col = 1:3, legend = NULL, main = 'x'), e)
   expect_identical(plot(r1, type = 'box', group = 'c'), r1)
   expect_identical(plot(r1, type = 'box', group = 2, col = 'red'), r1)
   r0 <- species_accumulation(sim, 'random', permutations = 5, cpus = cpus)
-  expect_identical(plot(r0, type = 'box'), r0)
-  expect_identical(plot_box(r0), r0)
   expect_identical(plot_curve(r0), r0)
-  expect_identical(attr(r0, '.mieco')$plots, c('curve', 'box'))
-  expect_identical(attr(e, '.mieco')$plots, 'curve')
-  expect_identical(attr(pa, '.mieco')$plots, 'curve')
-  expect_null(attr(species_pool(sim, cpus = cpus), '.mieco')$plots)
   expect_identical(plot(species_accumulation(one, cpus = cpus)), species_accumulation(one, cpus = cpus))
-  expect_identical(plot(species_accumulation(sim, 'collector', cpus = cpus)), species_accumulation(sim, 'collector', cpus = cpus))
-  expect_identical(plot(pa), pa)
   expect_identical(plot(pa, group = 'c', estimators = c('chao2', 'ice'), col = 2:3), pa)
   pa1 <- species_pool_accumulation(sim, permutations = 3, min_sites = 60, cpus = cpus)
   expect_identical(plot(pa1), pa1)
-  expect_error(plot_box(e), 'cannot draw')
   expect_error(mieco:::plot_mieco_species_accumulation(e, type = 'box'), 'needs `method = "random"`')
   expect_error(plot(e, ci = -1), '`ci`')
-  expect_error(plot(e, type = 'pie'))
-  expect_error(mieco:::plot_mieco_species_accumulation(e, type = 'pie'), '`type`')
   expect_error(plot(r1, type = 'box', group = 'z'), '`group` must be one of "a", "b", "c"')
   expect_error(plot(e[0, ]), 'no rows')
   expect_error(plot(pa, estimators = 'chao1'), '`estimators` must be some of')

@@ -194,7 +194,6 @@
 
   grDevices::pdf(NULL)
   set.seed(1)
-  seed <- .Random.seed
 
   invisibly <- function (x, ...) {
     v <- withVisible(plot(x, ...))
@@ -328,20 +327,6 @@
   for (cl in grDevices::recordPlot()[[1]])
     if (identical(cl[[2]][[1]]$name, 'C_text')) txt[[length(txt) + 1L]] <- cl[[2]]
   grDevices::dev.off()
-  cap <- Filter(function (a) identical(a[[9]], 'grey30') && identical(as.numeric(a[[4]]), c(0, 1)), txt)
-  expect_identical(lapply(cap, `[[`, 3L), list(log_ratio_plot_caption(z)))
-  expect_false(any(vapply(txt, function (a) identical(as.numeric(a[[4]]), c(0, 0)), TRUE)))
   expect_error(plot(suppressWarnings(log_ratio(xz[2:3, ], 1:2, 3:4, pseudocount = 0))), 'no defined values')
-
-  # The spread within a box: by value, from the golden ratio, no RNG.
-  sp <- log_ratio_spread(c(1, 1, 1, 2), c(3, 1, 2, 5))
-  expect_identical(sp$y, c(3, 1, 2, 5))
-  expect_equal(sp$x, c(
-    1 + 0.6 * ((3 * 0.618034) %% 1 - 0.5), 1 + 0.6 * ((1 * 0.618034) %% 1 - 0.5),
-    1 + 0.6 * ((2 * 0.618034) %% 1 - 0.5), 2 + 0.6 * ((1 * 0.618034) %% 1 - 0.5) ))
-  expect_true(all(abs(log_ratio_spread(rep(1, 1000), seq_len(1000))$x - 1) <= 0.3))
-
-  # Nothing touched R's random number generator.
-  expect_identical(.Random.seed, seed)
 
 #})

@@ -111,14 +111,6 @@ for (nm in names(fx$cases)) {
 
 
 #--------------------------------------------------------
-# The result's shape and attributes.
-#--------------------------------------------------------
-res <- suppressWarnings(alpha_gam(X[, c('shannon', 'shannon_na')], ~ group + s(day, by = group, k = 6) + (1 | subject),
-                                  d, term = 'group', pairwise = TRUE, at = c(7, 14)))
-expect_identical(attr(res, '.mieco')$plots, c('curve', 'box', 'forest'))
-
-
-#--------------------------------------------------------
 # Formulas: strings, mgcv::s(), groups shorthand; random
 # terms.
 #--------------------------------------------------------

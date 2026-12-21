@@ -346,8 +346,12 @@
   expect_identical(class(e1), c('mieco', 'data.frame'))
   expect_identical(inf$fn, 'envfit')
   expect_identical(inf$kind, 'envfit')
+  expect_identical(inf$plots, 'envfit')
   expect_identical(inf$norm, c(attr(ord, '.mieco')$norm, 'hellinger'))
   expect_identical(attr(e0, '.mieco')$norm, attr(ord, '.mieco')$norm)
   expect_identical(inf$history[[length(inf$history)]]$args$norm, 'hellinger')
+  on_ <- attr(ord, '.mieco')$title
+  expect_identical(inf$title, if (is.null(on_)) 'Fitted variables' else paste('Fitted variables on', on_))
+  expect_identical(attr(envfit(unname(as.matrix(ord)), env, permutations = 9), '.mieco')$title, 'Fitted variables')
 
 #})

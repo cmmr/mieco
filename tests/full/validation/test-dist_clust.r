@@ -31,8 +31,6 @@
     expect_equal(unname(as.matrix(d)), unname(m0[o, o]), info = cl)
     expect_identical(attr(d, 'Size'), 150L, info = cl)
   }
-  # Tests match named samples to `data` by name, whatever their order.
-  meta <- data.frame(Species = iris$Species, row.names = rownames(x))
   ex <- mieco::ex_counts
 
 
@@ -57,45 +55,5 @@
     expect_identical(attr(d, '.mieco')$history[[1]]$fn, id, info = id)
     expect_identical(labels(d), if (id == 'mahalanobis_distance') rownames(x) else rownames(ex), info = id)
   }
-
-  # `pairs`: the same kind of result, with NAs.
-  d <- bray(x, pairs = 1:10, cpus = cpus)
-  expect_identical(attr(d, '.mieco')$title, 'Bray-Curtis Dissimilarity')
-
-  # Arithmetic: new values, so no title or `method`; `clust` and `order`
-  # stay.
-  d <- bray(x, clust = 'average', cpus = cpus)
-  s <- sqrt(d)
-  expect_null(attr(s, '.mieco')$title)
-  # Clustering keeps them.
-  d <- bray(x, clust = 'average', cpus = cpus)
-  expect_identical(attr(d, '.mieco')$title, 'Bray-Curtis Dissimilarity')
-  for (f in c('vlr', 'rho_p', 'phi_s')) {
-    d <- get(f)(ex + 1, cpus = cpus)
-    expect_identical(attr(d, 'method'), f)
-    expect_true(is.character(attr(d, '.mieco')$title) && nzchar(attr(d, '.mieco')$title))
-  }
-  d <- attr(rpca(cnt <- round(x * 10), distances = TRUE, cpus = cpus), 'dm')
-  expect_identical(attr(d, '.mieco')$title, 'Robust Aitchison Distance (RPCA)')
-
-
-  # plot(): clusters by average linkage when `clust` isn't set; keeps the
-  # order otherwise. ====
-
-
-  grDevices::pdf(NULL)
-  for (d in list(d0, bray(x, clust = FALSE), bray(x, clust = 'ward.D2'), bray(x, pairs = 1:10))) {
-    v <- withVisible(plot(d, 'Species', meta))
-    expect_false(v$visible)
-    expect_identical(v$value, d)
-  }
-  expect_identical(plot_heatmap(d0, 'Species', meta), d0)
-  expect_identical(plot(d0, type = 'heatmap'), d0)
-  expect_identical(formals(plot_mieco_dist)$type, quote(c('heatmap', 'curve')))
-  expect_error(plot_scatter(d0), 'cannot draw')
-  expect_error(plot_curve(d0), 'cannot draw')
-  expect_error(plot(d0, type = 'curve'), 'cannot draw')
-  # A plain dist is drawn as one.
-  expect_silent(plot_heatmap(stats::dist(x[1:10, ])))
 
 #})

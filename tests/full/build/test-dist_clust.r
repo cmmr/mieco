@@ -153,6 +153,7 @@
   # `pairs`: the same kind of result, with NAs.
   d <- bray(x, pairs = 1:10, cpus = cpus)
   expect_true(is_mieco(d, 'dist'))
+  expect_identical(attr(d, '.mieco')$title, 'Bray-Curtis Dissimilarity')
   expect_identical(labels(d), rownames(x))
 
   # Arithmetic: new values, so no title or `method`; `clust` and `order`
@@ -160,6 +161,7 @@
   d <- bray(x, clust = 'average', cpus = cpus)
   s <- sqrt(d)
   expect_true(is_mieco(s, 'dist'))
+  expect_null(attr(s, '.mieco')$title)
   expect_null(attr(s, 'method'))
   expect_identical(attr(s, '.mieco')$clust, 'average')
   expect_identical(attr(s, 'order'), attr(d, 'order'))
@@ -171,8 +173,17 @@
   expect_identical(h$norm, 'percent')
   expect_identical(h$history[[2]]$args, list(n_axes = 2))
   expect_identical(attr(beta_div(x, 'Bray-Curtis', cpus = cpus), 'method'), 'bray')
+  # Clustering keeps them.
+  d <- bray(x, clust = 'average', cpus = cpus)
+  expect_identical(attr(d, '.mieco')$title, 'Bray-Curtis Dissimilarity')
+  for (f in c('vlr', 'rho_p', 'phi_s')) {
+    d <- get(f)(ex + 1, cpus = cpus)
+    expect_identical(attr(d, 'method'), f)
+    expect_true(is.character(attr(d, '.mieco')$title) && nzchar(attr(d, '.mieco')$title))
+  }
   d <- attr(rpca(cnt <- round(x * 10), distances = TRUE, cpus = cpus), 'dm')
   expect_identical(attr(d, 'method'), 'rpca')
+  expect_identical(attr(d, '.mieco')$title, 'Robust Aitchison Distance (RPCA)')
   expect_identical(class(d), c('mieco', 'dist'))
   expect_identical(attr(d, '.mieco')$kind, 'dist')
   expect_identical(attr(d, '.mieco')$fn, 'rpca')
@@ -189,5 +200,20 @@
   expect_identical(dist_plot_order_name('none'), NULL)
   expect_identical(dist_plot_order_name('average'), 'clustered (average linkage)')
   expect_identical(dist_plot_order_name('pcoa'), 'ordered by PCoA axis 1')
+
+  grDevices::pdf(NULL)
+  for (d in list(d0, bray(x, clust = FALSE), bray(x, clust = 'ward.D2'), bray(x, pairs = 1:10))) {
+    v <- withVisible(plot(d, 'Species', meta))
+    expect_false(v$visible)
+    expect_identical(v$value, d)
+  }
+  expect_identical(plot_heatmap(d0, 'Species', meta), d0)
+  expect_identical(plot(d0, type = 'heatmap'), d0)
+  expect_identical(formals(plot_mieco_dist)$type, quote(c('heatmap', 'curve')))
+  expect_error(plot_scatter(d0), 'cannot draw')
+  expect_error(plot_curve(d0), 'cannot draw')
+  expect_error(plot(d0, type = 'curve'), 'cannot draw')
+  # A plain dist is drawn as one.
+  expect_silent(plot_heatmap(stats::dist(x[1:10, ])))
 
 #})

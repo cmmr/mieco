@@ -59,6 +59,7 @@
   cls <- factor(ifelse(gi == gj, gi, 'Between'), c('Between', levels(meta$trt)))
   res <- anosim(d, meta$trt, permutations = 0)$ranks
   expect_identical(rownames(res), levels(cls))
+  expect_equal(res$pairs, as.vector(table(cls)))
   expect_equal(res$mean_rank, as.vector(tapply(rk, cls, mean)), tolerance = 1e-14)
 
   # Zero and negative zero are tied.
@@ -88,6 +89,7 @@
   expect_identical(res$n_perm, 99L)
   expect_identical(res$permutation, 'free')
   expect_identical(length(attr(res, 'r_perm')), 99L)
+  expect_identical(attr(res, '.mieco')$title, 'Analysis of similarities (ANOSIM) of Bray-Curtis Dissimilarity')
   expect_identical(names(res$ranks), c('pairs', 'mean_rank'))
   expect_true(res$p_value >= 1 / 100)
   expect_equal(res$z, (res$statistic[['R']] - mean(attr(res, 'r_perm'))) / stats::sd(attr(res, 'r_perm')))
@@ -251,6 +253,7 @@
   inf <- attr(r9, '.mieco')
   expect_identical(inf$fn, 'anosim')
   expect_identical(inf$kind, c('anosim', 'test'))
+  expect_identical(inf$plots, 'null')
   expect_identical(vapply(inf$history, `[[`, '', 'fn'), c('bray', 'anosim'))
 
 #})

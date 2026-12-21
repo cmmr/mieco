@@ -17,33 +17,6 @@
     if (!identical(is.infinite(a), is.infinite(b))) return (Inf)
     max(c(0, abs(a[ok] - b[ok]) / pmax(abs(a[ok]), abs(b[ok]), floor)))
   }
-  rows <- function (r, cov) r[r$covariate == cov, , drop = FALSE]
-
-  # Compares a result's covariate rows (kept features) with topTable()'s.
-  check_top <- function (r, top, keep, effect = 'log2_fc', tol = 1e-10) {
-    for (cf in names(top)) {
-      x <- rows(r, cf)[keep, ]
-      t <- top[[cf]]
-      expect_true(maxrel(x[[effect]], t$logFC) < tol, info = cf)
-      expect_true(maxrel(x$ci_lower,  t$CI.L)  < tol, info = cf)
-      expect_true(maxrel(x$t,         t$t)     < tol, info = cf)
-      expect_true(maxrel(x$p_value,   t$p)     < tol, info = cf)
-      expect_true(maxrel(x$p_adjusted, t$adj)  < tol, info = cf)
-    }
-  }
-
-
-  # -----------------------------------------------------------------------
-  # Case c: limma() on log relative abundances, limma-trend, rclr.
-  # -----------------------------------------------------------------------
-  all_b <- rep(TRUE, ncol(ref$b_counts))
-
-  rt <- limma(ref$b_counts, ~ g + x, ref$b_meta, pseudocount = 0.5, trend = TRUE, cpus = 1L)
-  expect_true(attr(rt, 'trend'))
-  expect_true(maxrel(attr(rt, 'df_prior'), ref$c_trend$df_prior) < 1e-10)
-  expect_true(maxrel(attr(rt, 's2_prior'), ref$c_trend$s2_prior) < 1e-10)
-  expect_identical(names(attr(rt, 's2_prior')), colnames(ref$b_counts))
-  check_top(rt, ref$c_trend$top, all_b, 'estimate')
 
 
   # -----------------------------------------------------------------------

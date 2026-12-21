@@ -103,6 +103,7 @@
   expect_identical(dist_ord(d, 'pcoa', cpus = 1), x)
   # A plain matrix of distances: no title from it, and its names carried.
   xm <- pcoa(as.matrix(d), cpus = 1)
+  expect_identical(attr(xm, '.mieco')$title, 'Principal Coordinates Analysis')
   expect_identical(rownames(xm), labels(d))
   expect_null(attr(xm, '.mieco')$history[[1]]$args)
 
@@ -139,7 +140,9 @@
   # lambda3 and lambda4 within 0.02%.
   d   <- config(150, c(10, 5, 2, 2 * (1 - 1e-4), 1, 0.5))
   ord <- pcoa(d)
+  cm  <- cmdscale(d, k = 3, eig = TRUE)
   expect_equal(attr(ord, 'eig'), c(100, 25, 4), tolerance = 1e-12)
+  expect_true(coord_diff(ord, cm$points) < 1e-9)
 
   # lambda3 = lambda4 = lambda5: any basis of their space is right.
   d   <- config(150, c(10, 5, 2, 2, 2, 1))

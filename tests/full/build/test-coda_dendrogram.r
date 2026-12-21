@@ -51,6 +51,8 @@
     m
   }
 
+  dev0  <- grDevices::dev.cur()
+
 
   # -----------------------------------------------------------------------
   # compositions::CoDaDendrogram() (outputs): balances, means, variances,
@@ -158,12 +160,20 @@
   xt <- mieco::ex_counts
   attr(xt, 'tree') <- mieco::ex_tree
   expect_identical(draw(xt, pseudocount = 1)$balance, r$balance)
+  axes_of <- function (r) sprintf('; axes (%s, %s)', plot_num(attr(r, 'limits')[[1]]), plot_num(attr(r, 'limits')[[2]]))
+  expect_identical(
+    recorded(xt, pseudocount = 1)$caption,
+    paste0('Partition: from the tree', axes_of(r)) )
   rw <- draw(xt, tree = FALSE, pseudocount = 1)
   expect_identical(rw$balance, paste0('b', 1:5))
+  expect_identical(
+    recorded(xt, tree = FALSE, pseudocount = 1)$caption,
+    paste0('Partition: Ward clustering of log-ratio variances', axes_of(rw)) )
   # A given basis wins over the tree inside `counts`.
   hel <- sign(helmert_basis(6L))
   rb  <- draw(xt, hel, pseudocount = 1)
   expect_identical(rb$balance, paste0('b', 5:1))
+  expect_identical(recorded(xt, hel, pseudocount = 1)$caption, paste0('Partition: given', axes_of(rb)))
 
   # A polytomy is resolved, with a warning; tips that aren't features are
   # dropped.
@@ -227,8 +237,19 @@
   D   <- ncol(sbp)
   phy <- sbp_tree(sbp)
   w   <- tree_walk(phy)
+  par <- w$parent[D + 1:(D - 1)] - D
   expect_identical(w$pre[w$pre > D] - D, 1:(D - 1))     # rows in preorder
+
+  # x: each axis is its variance left of its parent's; the first balance's
+  # line ends at the right edge W; all x >= 0, one at 0.
+  ch <- which(par > 0)
+  expect_equal(r$x[ch] + r$var[ch], r$x[par[ch]], tolerance = 1e-12)
+  W <- r$x[[1]] + r$var[[1]]
   expect_true(all(r$x >= 0) && min(r$x) == 0)
+  expect_equal(max(vapply(seq_len(D - 1), function (k) {
+    s <- 0
+    while (k > 0) { s <- s + r$var[[k]]; k <- par[[k]] }
+    s }, 0)), W, tolerance = 1e-12)
 
   # y: each mean within its axis, at its place in (-u, u).
   lay <- cd_layout(w, D, r$mean, r$var, attr(r, 'limits')[[2]])
@@ -292,6 +313,9 @@
   lg  <- r[r$group == attr(r, 'layout_group'), ]
   for (g in c('a', 'b', 'c')) expect_identical(r$x[r$group == g], lg$x)
   expect_identical(draw(x, groups = 'site', data = meta)[, 1:15], r[, 1:15])
+  expect_identical(recorded(x, groups = 'site', data = meta)$title$xlab,
+                   sprintf('Variance (total = %s in %s)', plot_num(max(tot)), attr(r, 'layout_group')))
+  expect_identical(recorded(x)$title$xlab, sprintf('Variance (total = %s)', plot_num(sum(draw(x)$var))))
   # A factor keeps its level order; colours by name.
   rf <- draw(x, groups = factor(grp, levels = c('c', 'b', 'a', 'zz')), col = c(a = 'red', b = 'blue', c = 'green', zz = 'grey'))
   expect_identical(rf$group[1:3], c('c', 'b', 'a'))
@@ -326,13 +350,20 @@
   r <- draw(x, groups = grp)
   expect_false(attr(r, 'visible'))
   rec <- recorded(x, groups = grp, main = 'Mine', type = 'mean', labels = 2, legend = 'bottomleft')
+  expect_identical(rec$title$main, 'Mine')
+  # No statistics, so no subtitle; the partition and the axes' limits in
+  # the caption.
+  expect_false(any(nzchar(rec$title$sub)))
   expect_identical(rec$caption, sprintf('Partition: Ward clustering of log-ratio variances; axes (-%s, %s)', attr(r, 'limits')[2], attr(r, 'limits')[2]))
+  expect_identical(recorded(x)$title$main, 'CoDa-dendrogram')
   expect_true(is.data.frame(draw(x, labels = FALSE, legend = NULL, horiz = FALSE, axes = FALSE)))
   expect_true(is.data.frame(draw(x, groups = grp, limits = c(-0.2, 0.2), horiz = FALSE, yaxt = 'n')))
   expect_true(is.data.frame(draw(x, xaxt = 'n', col = 'blue')))
   expect_identical(draw(x, margin = 1L), draw(t(x), margin = 2L))
   expect_identical(draw(x, cpus = 1L), draw(x, cpus = 4L))
   expect_identical(draw(x, groups = grp, cpus = 1L), draw(x, groups = grp, cpus = 2L))
+
+  expect_identical(grDevices::dev.cur(), dev0)
   expect_identical(get('.Random.seed', globalenv()), seed0)
 
 

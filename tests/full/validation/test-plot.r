@@ -277,6 +277,7 @@
   sc_cv <- sc_fn(bo, 1:2, 'covariance', 10)
   h <- heads(bo, scaling = 'covariance')
   expect_identical(h$sub, plot_capitalise(sc_cv$sub))
+  expect_identical(h$caption, 'Covariance biplot')
 
 
   # rpca() and rpca_phylo(): the same identities.
@@ -809,13 +810,11 @@
   r1 <- mieco_resolve('plot_box', list(metric = 'shannon'), kind = a1)
   expect_false(r1$params$metric$active)
   expect_true(grepl('nothing to choose', r1$params$metric$why))
-  expect_true(mieco_resolve('plot_box', list(metric = 'observed'), kind = ak)$params$metric$active)
   expect_error(plot_box(ak, metric = 'nope'), '`metric`', class = 'mieco_input_error')
   expect_true(invisibly(alpha_wilcoxon(ax, 'g', am, contrast = c('a', NA), cpus = cpus)))
   al <- alpha_lm(ax, ~ age, am, by = 'overall', cpus = cpus)
   expect_true(invisibly(al))
   expect_identical(alpha_plot_sub(al, 'alpha_lm', 'shannon'), 'F = 411, p < 0.001')
-  expect_null(alpha_plot_sub(al, 'alpha_lm', 'nope'))
   expect_identical(alpha_fmt_p(NA), 'p = NA')
   # Pairs without Dunn's z; no pairs, with a group of one sample; Pearson's
   # r; a numeric variable given as an unnamed vector.
@@ -838,11 +837,8 @@
   expect_error(plot(ord, 'Species', data = list(Species = iris$Species)), '`data` must be a data.frame')
   expect_identical(ord_method_name('my_method'), 'my_method')
   expect_null(ord_method_name(NULL))
-  expect_identical(ord_axis_labels(matrix(0, 2, 2)), c('Axis 1', 'Axis 2'))
   look <- ord_plot_look(list(f = NULL, values = c(1, 1 + 1e-15)), NULL, NULL)
   expect_identical(length(look$legend), 2L)
-  iso <- isomap(dm, radius = 0.5, cpus = cpus)
-  expect_identical(ord_caption(iso), 'Neighbours within a radius of 0.5')
   pcn <- pca(iris[, 1:4], cpus = cpus)
   dimnames(attr(pcn, 'loadings')) <- NULL
   expect_true(invisibly(pcn))
@@ -851,7 +847,6 @@
   expect_identical(rank_source(pcn)$feature, 1:4)
   expect_true(invisibly(pcn, type = 'rank'))
   zero <- matrix(0, 3, 2)
-  expect_null(ord_plot_rays(zero, 'red', rep(TRUE, 3)))
 
   # The shared helpers.
   expect_identical(plot_p(NA), 'NA')
@@ -861,16 +856,9 @@
   expect_null(plot_label(numeric(0), numeric(0), character(0), 'red'))
   expect_identical(plot_pct(NA), '')
   expect_error(plot(envfit(ord, iris, permutations = 0, cpus = cpus), p_max = 'a'), '`p_max` must be a single number')
-  fs_db <- structure(list(), method = 'dbrda')
-  expect_identical(forward_select_how(fs_db), 'db-RDA')
-
-  # Differential abundance labels without a norm or log base.
-  expect_identical(da_norm_units(structure(list(), norm = 1)), 'none')
-  expect_identical(da_effect_label(structure(list(), norm = NULL), 'Difference'), 'Difference')
   expect_identical(
     da_rank_contrast(structure(list(), contrast = c('a', NA), n = c(3L, 4L))),
     'a (n = 3) vs all others (n = 4)' )
-  expect_null(da_rank_contrast(structure(list(), contrast = 'a')))
 
   # Distance matrices: all zero; reordered with numeric groups.
   expect_true(invisibly(bray(matrix(1, 3, 2), cpus = cpus)))

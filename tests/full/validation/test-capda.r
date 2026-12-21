@@ -69,15 +69,10 @@
   # The same scores as lda() on pcoa()'s axes. ====
 
   set.seed(1)
-  n   <- 36
-  cts <- matrix(rpois(n * 15, 3), n, 15, dimnames = list(sprintf('S%02d', 1:n), NULL))
 
 
   # Permutations: strata, seeds, and any number of threads. ====
 
-
-  # A supplied matrix: row 1 the identity gives the observed trace.
-  pm <- rbind(seq_len(n), t(replicate(9, sample(n))))
 
   big_n <- 300
   set.seed(2)

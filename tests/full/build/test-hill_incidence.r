@@ -76,19 +76,12 @@
   # hill_standardize(), alpha_test(), printing and plotting. ====
 
   b  <- tabs$ant
-  hs <- hill_standardize(b$x, incidence = TRUE, groups = b$groups, depth = 100, n_bootstraps = 10, cpus = cpus)
   expect_true(any(grepl('at 1 sampling unit$', capture.output(print(
     hill_standardize(b$x, incidence = TRUE, groups = b$groups, depth = 1, n_bootstraps = 0, cpus = cpus) )))))
-
-  # alpha_test() takes it, one row per group.
-  elev <- c(h1070m = 1070, h1500m = 1500, h2000m = 2000, h500m = 500, h50m = 50)[rownames(hs)]
-  at <- alpha_test(hs, 'cor', groups = elev)
-  expect_identical(attr(at, '.mieco')$plots, 'scatter')
 
   he  <- hill_extrapolation(b$x, incidence = TRUE, groups = b$groups, n_bootstraps = 5, cpus = cpus)
   expect_identical(mieco:::hx_plot_labels('depth', 0, 0.95, TRUE, TRUE)$xlab, 'Number of sampling units')
   grDevices::pdf(NULL)
-  for (ty in c('depth', 'completeness', 'coverage'))
-    expect_identical(plot(he, by = ty, q = 1, samples = c('h50m', 'h500m')), he)
+  expect_identical(plot(he), he)
 
 #})

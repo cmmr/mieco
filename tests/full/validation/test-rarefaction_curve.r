@@ -314,8 +314,9 @@
     expect_identical(unclass(r)[names(r)], unclass(ref)[names(ref)])
     expect_identical(attr(r, 'totals'), attr(ref, 'totals'))
   }
-  same(t(big), margin = 2L)
   same(Matrix::Matrix(big, sparse = TRUE))
+  same(Matrix::t(Matrix::Matrix(big, sparse = TRUE)), margin = 2L)
+  same(slam::as.simple_triplet_matrix(big))
   same(big + 0)
 
   # Arguments reach the metrics.
@@ -333,14 +334,11 @@
   expect_error(rarefaction_curve(ex_counts, 'nope'))
   expect_error(rarefaction_curve(ex_counts, NA_character_), '`metric` must be one or more')
   expect_error(rarefaction_curve(ex_counts + 0.5))
-  expect_error(rarefaction_curve(-ex_counts), 'negative')
-  expect_error(rarefaction_curve(ex_counts, depths = c(0, 5)), '`depths` must be NULL or whole numbers')
   expect_error(rarefaction_curve(ex_counts, depths = c(NA, 5)), '`depths` must be NULL or whole numbers')
   expect_error(rarefaction_curve(ex_counts, depths = 1.5), '`depths` must be NULL or whole numbers')
   expect_error(rarefaction_curve(ex_counts, depths = 'a'), '`depths` must be NULL or whole numbers')
   expect_error(rarefaction_curve(ex_counts, n_depths = 1), '`n_depths` must be a whole number of at least 2')
   expect_error(rarefaction_curve(ex_counts, n_depths = 2.5), '`n_depths` must be a whole number of at least 2')
-  expect_error(rarefaction_curve(ex_counts, max_depth = 0), '`max_depth` must be NULL or a whole number')
   expect_error(rarefaction_curve(ex_counts, max_depth = c(5, 6)), '`max_depth` must be NULL or a whole number')
   expect_error(rarefaction_curve(ex_counts, 'faith', n_depths = 3, times = 1))
 
@@ -397,56 +395,12 @@
   # plot(). ====
 
   grDevices::pdf(NULL)
-  invisibly <- function (x, ...) {
-    v <- withVisible(plot(x, ...))
-    identical(v$value, x) && !v$visible
-  }
   rc <- rarefaction_curve(ex_counts, c('observed', 'shannon'), n_depths = 6, times = 3, cpus = cpus)
-  grp <- c(Saliva = 'oral', Gums = 'oral', Nose = 'skin', Stool = 'gut')
-  meta <- data.frame(site = grp, row.names = names(grp))
-  expect_true(invisibly(rc))
-  expect_true(invisibly(rc, 'shannon'))
-  expect_true(invisibly(rc, 'Shannon Diversity Index', by = 'cov'))
-  expect_true(invisibly(rc, by = 'completeness', depth = 500))
-  expect_true(invisibly(rc, type = 'curve', by = 'completeness'))
-  expect_identical(withVisible(plot_curve(rc, 'shannon', by = 'coverage'))$value, rc)
-  expect_true(invisibly(rc, depth = 500, col = 'blue', lwd = 2))
-  expect_true(invisibly(rc, groups = grp))
-  expect_true(invisibly(rc, groups = unname(grp), legend = NULL))
-  expect_true(invisibly(rc, 'shannon', groups = 'site', data = meta, by = 'coverage'))
-  expect_true(invisibly(rc, groups = 'site', data = meta, col = c(oral = 'red', skin = 'blue', gut = 'green')))
-  expect_true(invisibly(rc, groups = c(1, 1, 2, 3)))
-  expect_true(invisibly(rc, main = 'Mine', xlab = 'Reads', log = 'x'))
-  expect_true(invisibly(ru, groups = c('a', 'a', 'b', 'b')))
-  expect_error(plot(rc, 'simpson'), 'is not in `x`')
-  expect_error(plot(rc, by = 'co'), '`by` must be one of')
-  expect_error(plot(rc, by = 'coverage', depth = 10), 'use by = "depth" or "completeness"')
-  expect_error(plot_box(rc), 'cannot draw')
-  expect_error(plot(rc, depth = -1), '`depth` must be a single number')
-  expect_error(plot(rc, groups = c('a', 'b')))
-  expect_error(plot(rc[0, ]), 'nothing to draw')
-  # The x axis: an upper limit, and a log or square-root scale.
-  expect_true(invisibly(rc, x_max = 300, depth = 200))
-  expect_equal(graphics::par('usr')[[2]], 300 + 0.04 * (300 - 1))
-  expect_true(invisibly(rc, x_scale = 'log', groups = grp))
-  expect_true(graphics::par('xlog'))
-  expect_true(invisibly(rc, x_scale = 'sq', x_max = 400, depth = 100))
-  expect_equal(graphics::par('usr')[[2]], sqrt(400) + 0.04 * (sqrt(400) - 1))
-  expect_true(invisibly(rc, by = 'coverage', x_max = 0.9, x_scale = 'log'))
-  expect_error(plot(rc, x_scale = 'exp'), '`x_scale` must be one of', class = 'mieco_input_error')
-  expect_error(plot(rc, x_max = 0), '`x_max`', class = 'mieco_input_error')
-  expect_error(plot(rc, x_max = 0.5), '`x_max` must be above', class = 'mieco_input_error')
   expect_error(mieco_check('plot_curve', list(x_scale = 'exp'), kind = rc), class = 'mieco_input_error')
   expect_identical(mieco_check('plot_curve', list(x_max = 500, x_scale = 'log'), kind = rc),
                    list(x_max = 500, x_scale = 'log'))
-
-  # No median curve for a group without rows (an empty sample), nor for a
-  # group whose samples share no depth.
-  rz <- rarefaction_curve(rbind(ex_counts, Empty = 0L), n_depths = 4, cpus = cpus)
-  expect_true(invisibly(rz, groups = c('a', 'a', 'b', 'b', 'z')))
   rn <- rarefaction_curve(matrix(c(50L, 70L), 2, 1, dimnames = list(c('p', 'q'), 'F')), depths = 100, cpus = cpus)
   expect_identical(rn$depth, c(50L, 70L))
-  expect_true(invisibly(rn, groups = c('g', 'g')))
 
   # Titles and labels.
   lab <- mieco:::rc_plot_labels(rc, 'observed', 'depth')

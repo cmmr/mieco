@@ -2,9 +2,6 @@
 
 #test_that("mantel", {
 
-  ex <- readRDS('../expected/mantel.rds')
-  x  <- ex$x
-  n  <- attr(x, 'Size')
 
 
   # The statistic is stats::cor() of the distances, for every method, with
@@ -30,12 +27,6 @@
   # Each permutation relabels dm's samples, as in vegan. ====
 
   set.seed(3)
-  perms <- t(replicate(5, sample(n)))
-
-
-  # Inputs: matched by sample name; numeric vectors; matrices. ====
-
-  shf <- sample(n)
 
 
 
@@ -46,7 +37,6 @@
   # -----------------------------------------------------------------------
 
   set.seed(1)
-  xy6 <- matrix(stats::runif(12), 6, dimnames = list(letters[1:6], NULL))
 
   # 4,950 distinct distances among 100 samples.
   set.seed(2)

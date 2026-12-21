@@ -118,26 +118,6 @@ for (f in fv$features$feature) {
   expect_equal(r$global_cv, sd(v) / mean(v), tolerance = 1e-12, info = f)
 }
 
-# The chart's means: volatility()'s numbers per feature (its own intervals
-# use other streams).
-m <- fv$means
-
-# Vega's bootstrapCI() in R, on the same uniforms: cell k of feature j
-# (both 1-based) draws from stream 2^52 + (j - 1) * cells + k - 1.
-boot_ci <- function (v, u, nres, alpha) {
-  n  <- length(v)
-  mu <- colSums(matrix(v[floor(u * n) + 1], n, nres)) / n
-  stats::quantile(sort(mu), c(alpha / 2, 1 - alpha / 2), type = 7, names = FALSE)
-}
-for (row in c(1L, 7L, 34L, 80L)) {
-  j <- match(m$feature[[row]], fv$features$feature)
-  k <- row - (j - 1L) * 10L
-  i <- which(meta$group == m$group[[row]] & meta$state == m$state[[row]])
-  u <- .Call(mieco:::C_rng_dist, as.integer(length(i) * 1000L), 1L, 0, 0L, 2^52 + (j - 1) * 10 + k - 1)
-  expect_equal(c(m$lower[[row]], m$upper[[row]]), boot_ci(rel[i, m$feature[[row]]], u, 1000L, 0.05),
-               tolerance = 1e-14, info = row)
-}
-
 
 
 #--------------------------------------------------
@@ -148,17 +128,7 @@ for (cpus in 2:max_cpus)
                    fv, info = cpus)
 # Without the results' (and their forests') records of how they were made.
 no_mieco2 <- function (x) { x <- no_mieco(x); x$forest <- no_mieco(x$forest); x }
-st <- structure(
-  list(i = row(cnt)[cnt > 0], j = col(cnt)[cnt > 0], v = as.double(cnt[cnt > 0]),
-       nrow = nrow(cnt), ncol = ncol(cnt), dimnames = dimnames(cnt)),
-  class = 'simple_triplet_matrix' )
-fs <- feature_volatility(st, 'subject', 'state', 'group', data = meta, n_features = 25, rfe = FALSE, cpus = 2L)
 fd <- feature_volatility(cnt, 'subject', 'state', 'group', data = meta, n_features = 25, rfe = FALSE, cpus = 2L)
-expect_identical(fs$samples, fd$samples)
-o <- match(fd$features$feature, fs$features$feature)
-expect_equal(fs$abundances[, o], fd$abundances, tolerance = 1e-15)
-expect_equal(fs$features[o, -2], fd$features[, -2], tolerance = 1e-15, check.attributes = FALSE)
-expect_true(cor(fs$features$importance[o], fd$features$importance) > 0.99)
 fm <- feature_volatility(Matrix::Matrix(cnt, sparse = TRUE), 'subject', 'state', 'group', data = meta,
                          n_features = 25, rfe = FALSE, cpus = 2L)
 expect_identical(fm$samples, fd$samples)

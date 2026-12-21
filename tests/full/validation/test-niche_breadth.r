@@ -99,9 +99,6 @@ for (m in list(bx, dx)) {
 # Null tables: margins, fill.
 #--------------------------------------------------
 set.seed(11)
-mb <- matrix(0L, 30, 80)
-for (i in 1:30) mb[i, ] <- stats::rmultinom(1, 2000, stats::rgamma(80, 0.1) * (stats::runif(80) < 0.3))
-mb <- mb[, colSums(mb) > 0]
 
 # The hypergeometric sampler: mean and variance over 10^6 draws, and the
 # distribution against dhyper(), for both of its algorithms (and the

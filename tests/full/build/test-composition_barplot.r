@@ -250,5 +250,69 @@
   for (cpus in 2:max_cpus)
     expect_identical(do.call(cb, c(list(x, cpus = cpus), args)), ref, info = cpus)
   expect_identical(do.call(cb, c(list(t(x), margin = 2L), args)), ref)
+  if (requireNamespace('Matrix', quietly = TRUE)) {
+    sp <- Matrix::Matrix(x, sparse = TRUE)
+    expect_identical(do.call(cb, c(list(sp), args)), ref)
+    expect_identical(do.call(cb, c(list(methods::as(sp, 'TsparseMatrix')), args)), ref)
+    expect_identical(do.call(cb, c(list(Matrix::t(sp), margin = 2L), args)), ref)
+  }
+  if (requireNamespace('slam', quietly = TRUE))
+    expect_identical(do.call(cb, c(list(slam::as.simple_triplet_matrix(x)), args)), ref)
+  # Many samples, with threads.
+  bx <- matrix(stats::rpois(500 * 40, 3), 500, 40)
+  rb1 <- cb(bx, heatmap = TRUE, groups = rep(1:4, 125), cpus = 1L)
+  for (cpus in 2:max_cpus)
+    expect_identical(cb(bx, heatmap = TRUE, groups = rep(1:4, 125), cpus = cpus), rb1, info = cpus)
+
+
+
+  # Drawing. ====
+
+  grDevices::pdf(NULL)
+  op   <- graphics::par(c('mfrow', 'mai', 'cex'))
+  v <- withVisible(plot_composition(x, heatmap = TRUE, groups = grp, legend = NULL))
+  expect_identical(graphics::par(c('mfrow', 'mai', 'cex')), op)
+  plot_composition(x, legend = 'bottom', feature_groups = fg, heatmap = TRUE, main = 'Mine', sub = 'Sub')
+  plot_composition(big)
+  plot_composition(x[1:2, ], heatmap = TRUE)
+  plot_composition(x[1, , drop = FALSE])
+  plot_composition(matrix(5, 4, 3))
+  plot_composition(x[, 1, drop = FALSE], heatmap = TRUE)
+  plot_composition(mieco::ex_counts, groups = c('a', 'a', 'b', 'b'), legend = 'bottom')
+  expect_identical(graphics::par(c('mfrow', 'mai', 'cex')), op)
+  # Inside the user's own panels.
+  graphics::par(mfrow = c(1, 2))
+  plot_composition(x)
+  expect_identical(graphics::par('mfrow'), c(1L, 2L))
+  graphics::par(op)
+  grDevices::dev.off()
+
+
+
+  # Errors. ====
+
+  expect_error(cb(x, n_features = 0), '`n_features` must be at least 1')
+  expect_error(cb(x, n_feature_groups = 0, feature_groups = fg), '`n_feature_groups` must be at least 1')
+  expect_error(cb(x, feature_groups = fg[-1]), '`feature_groups` has 29 values, but `counts` has 30 features')
+  expect_error(cb(x, feature_groups = 'a'), '`feature_groups` has 1 value, but')
+  expect_error(cb(x[, 1, drop = FALSE], feature_groups = c('a', 'b')), '`counts` has 1 feature\\.')
+  expect_error(
+    cb(x, feature_groups = stats::setNames(fg[-1], paste0('G', 1:29))),
+    'Name its values by feature' )
+  expect_error(cb(x, feature_groups = list(1)), '`feature_groups` must be a vector')
+  expect_error(cb(x, clust = 'nope'), '`clust` must be')
+  expect_error(cb(x * 0L), 'no sample with counts above 0')
+  expect_error(cb(-x), 'negative')
+  expect_error(cb(x, legend = 'left'), '`legend` must be')
+  expect_error(cb(x, heatmap = NA), '`heatmap` must be TRUE or FALSE')
+  expect_error(cb(x, groups = 1:3), '`groups` has 3 values, but `counts` has 24 samples')
+  expect_error(cb(x, pseudocount = -1), '`pseudocount`')
+  xn <- x; xn[1, 1] <- NA
+  expect_error(cb(xn), 'must not contain NA, NaN, or infinite values')
+  expect_error(cb(x, groups = 'g', data = list(g = 1)), '`data` must be a data.frame')
+  expect_error(cb(x, n_features = 2, col = list('red')), '`col` must be a vector of colours')
+
+  # A logical table: presence as 1.
+  expect_identical(cb(x > 0, n_features = 3)$proportions, cb((x > 0) * 1, n_features = 3)$proportions)
 
 #})

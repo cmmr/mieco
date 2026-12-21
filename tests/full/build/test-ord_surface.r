@@ -75,6 +75,7 @@
   base <- fit_case(cs)
   meta <- data.frame(bare = y, ph = seq_along(y) %% 7, row.names = names(y))
   expect_identical(ord_surface(X, meta[['bare']])$variable, 'bare')
+  pc <- pcoa(euclidean(iris[, 1:4]), n_axes = 3)
   meta2 <- meta
   meta2$ph[5] <- NA
   expect_warning(r <- ord_surface(X, c('bare', 'ph'), meta2), class = 'mieco_na_dropped')
@@ -84,5 +85,29 @@
   expect_identical(attr(ord_surface(X, round(y), family = 'nb'), 'family'), 'negative binomial')
   # Methods, by prefix and ignoring case.
   expect_identical(attr(ord_surface(X, y, method = 'gcv'), 'method'), 'GCV.Cp')
+
+
+
+  # Errors. ====
+
+  err <- function (expr, arg = NULL) {
+    e <- tryCatch(expr, error = function (e) e)
+    expect_true(inherits(e, 'mieco_error'), info = deparse(substitute(expr)))
+    if (!is.null(arg)) expect_identical(e$arg, arg, info = deparse(substitute(expr)))
+  }
+
+
+
+  # Plots. ====
+
+  grDevices::pdf(NULL)
+  rr <- ord_surface(pc, c('Petal.Length', 'Petal.Width'), iris)
+  expect_identical(plot_contour(rr, variable = 'Petal.Width', labels = FALSE, n_levels = 4), rr)
+  expect_identical(plot(rr, add = TRUE, variable = 2, levels = c(0.5, 1, 1.5), lwd = 2, labcex = 0.8), rr)
+  err(plot(rr, variable = 'nope'), 'variable')
+  err(plot(rr, add = NA), 'add')
+  err(plot(rr, labels = 2), 'labels')
+  err(plot(rr, n_levels = 0), 'n_levels')
+  err(plot(rr, levels = 'a'), 'levels')
 
 #})

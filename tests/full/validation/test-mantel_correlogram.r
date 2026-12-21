@@ -52,8 +52,6 @@
   # Titles: of both inputs when both have them, else of dm. ====
 
   set.seed(1)
-  counts <- matrix(rpois(20 * 8, 5), 20, 8, dimnames = list(paste0('S', 1:20), NULL))
-  geo    <- matrix(runif(40), 20, 2, dimnames = list(paste0('S', 1:20), c('lat', 'lon')))
 
   titles <- function (x, ...) {
     grDevices::pdf(NULL)

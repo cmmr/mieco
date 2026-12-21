@@ -83,10 +83,6 @@
   #--------------------------------------------------
 
   grDevices::pdf(NULL)
-  expect_silent(plot(a1))
-  expect_identical(attr(a1, '.mieco')$plots, 'means')
-  expect_error(plot(a1, type = 'shrinkage'))
-  expect_error(plot_shrinkage(a1), 'cannot draw a result of conqur')
   expect_error(plot_mieco_batch(a1, type = 'shrinkage'), 'estimates no batch effects')
   grDevices::dev.off()
 

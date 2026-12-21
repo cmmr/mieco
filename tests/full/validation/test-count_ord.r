@@ -38,7 +38,5 @@
       attr(ord, '.mieco')$plots,
       c('scatter', if (is.matrix(load) && nrow(load) && ncol(load)) 'rank'), info = id )
   }
-  expect_identical(attr(count_ord(m, 'pca', n_axes = 2, cpus = 1), '.mieco')$plots, c('scatter', 'rank'))
-  expect_identical(attr(count_ord(m, 'dpcoa', tree = tr, n_axes = 2, cpus = 1), '.mieco')$plots, 'scatter')
 
 #})

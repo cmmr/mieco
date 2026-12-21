@@ -118,9 +118,6 @@
   # Results are identical for any number of threads. ====
 
   set.seed(5)
-  n2   <- 40
-  env2 <- as.data.frame(matrix(rnorm(n2 * 9), n2, 9, dimnames = list(NULL, letters[1:9])))
-  dm2  <- dist(matrix(rnorm(n2 * 3), n2, 3) + as.matrix(env2[, 1:3]))
 
 
 

@@ -21,6 +21,7 @@
   counts <- ref$counts
   meta   <- ref$meta
   meta$diet <- rep(c('x', 'y', 'z', 'y', 'z', 'x'), 5)
+  D      <- ncol(counts)
   feats  <- colnames(counts)
 
   lx  <- log(counts + 0.5)
@@ -70,9 +71,6 @@
     expect_identical(names(attr(d, 'resid_sd')), feats)
     expect_null(attr(d, 'dof'))
   }
-  # The default stays a row per coefficient, as before, with or without a
-  # random intercept; a linear model's degrees of freedom are an attribute.
-  d <- da_lm(counts, ~ group + day, meta, pseudocount = 0.5, cpus = 1)
 
 
   #--------------------------------------------------------
@@ -106,28 +104,55 @@
 
 
   #--------------------------------------------------------
+  # Mixed models against lmerTest (fixtures). lme4 stops
+  # short of the optimum, so about 1e-6; lmerTest's degrees
+  # of freedom come from a numerical Hessian (17.99998 for
+  # a balanced design's exact 18), so 1e-5.
+  #--------------------------------------------------------
+  for (norm in c('clr', 'rclr')) for (mod in c('add', 'int')) {
+    fm <- if (mod == 'add') ~ group + day + (1 | subject) else ~ group * day + (1 | subject)
+    pc <- if (norm == 'clr') 0.5
+    o  <- quiet(da_lm(counts, fm, meta, norm = norm, pseudocount = pc, cpus = 1))
+    m  <- quiet(da_lm(counts, fm, meta, by = 'margin', norm = norm, pseudocount = pc, cpus = 1))
+    j  <- if (mod == 'int') quiet(da_lm(counts, fm, meta, by = 'joint', term = 'group', norm = norm, pseudocount = pc, cpus = 1))
+    for (i in seq_len(D)) {
+      k    <- feats[[i]]
+      e    <- ref[[norm]][[i]][[mod]]
+      info <- paste(norm, mod, k)
+      a    <- o[o$feature == k, ]
+      expect_true(maxrel(attr(o, 'resid_sd')[[k]], e$sigma) < 1e-6, info = info)
+      expect_true(abs(attr(o, 'random_sd')[[k]] - e$random_sd) < 1e-5, info = info)
+      cf <- e$coef
+      for (col in list(c('estimate', 'Estimate'), c('se', 'Std. Error'), c('t', 't value')))
+        expect_true(maxrel(a[[col[[1]]]], cf[, col[[2]]]) < 1e-6, info = paste(info, col[[1]]))
+      expect_true(maxrel(a$dof, cf[, 'df']) < 1e-5, info = info)
+      expect_true(maxrel(a$p_value, cf[, 'Pr(>|t|)']) < 1e-5, info = info)
+      b  <- m[m$feature == k, ]
+      d1 <- e$drop1
+      expect_identical(b$term, rownames(d1), info = info)
+      expect_true(maxrel(b$f, d1[['F value']]) < 1e-6, info = info)
+      expect_true(maxrel(b$den_df, d1$DenDF) < 1e-5, info = info)
+      expect_true(maxrel(b$sum_sq, d1[['Sum Sq']]) < 1e-6, info = info)
+      expect_true(maxrel(b$p_value, d1[['Pr(>F)']]) < 1e-5, info = info)
+      if (mod == 'int') {
+        jj <- j[j$feature == k, ]
+        expect_identical(jj$term, 'group + group:day', info = info)
+        expect_identical(jj$df, 2L, info = info)
+        expect_true(maxrel(jj$f, e$joint[['F value']]) < 1e-6, info = info)
+        expect_true(maxrel(jj$den_df, e$joint$DenDF) < 1e-5, info = info)
+        expect_true(maxrel(jj$p_value, e$joint[['Pr(>F)']]) < 1e-5, info = info)
+      }
+    }
+  }
+
+
+  #--------------------------------------------------------
   # da_table(), plots and rankings of F-test results.
   #--------------------------------------------------------
 
 
   grDevices::pdf(NULL)
-  grDevices::dev.off()
-  expect_error(log_ratio_features(r2), 'A ranking of features needs coefficients')
-  expect_true(is.list(log_ratio_features(d, n = 2, covariate = 'groupb')))
-  expect_error(
-    quiet(da_sensitivity(counts, 'da_lm', formula = ~ group, data = meta, by = 'margin', pseudocount = c(0.5, 1))),
-    'da_sensitivity\\(\\) needs coefficients' )
-
-
-  #--------------------------------------------------------
-  # Errors.
-  #--------------------------------------------------------
-  expect_error(da_lm(counts, ~ group, meta, by = 'anova', pseudocount = 0.5), "`by` must be 'terms', 'margin'")
-  expect_error(da_lm(counts, ~ group, meta, by = NA, pseudocount = 0.5), '`by` must be')
-  for (by in c('terms', 'overall'))
-    expect_error(
-      da_lm(counts, ~ group + (1 | subject), meta, by = by, pseudocount = 0.5),
-      "isn't available for mixed models", info = by )
-  expect_error(da_lm(counts, ~ group + (1 | nope), meta, pseudocount = 0.5), 'nope')
+  drawn <- function (expr) { force(expr); TRUE }
+  expect_true(drawn(plot(m)))
 
 #})

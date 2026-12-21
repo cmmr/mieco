@@ -16,46 +16,12 @@
   ex_counts <- mieco::ex_counts
   ex_tree   <- mieco::ex_tree
 
-  # The rows of `rc` for (sample, depth) keys of `ref`.
-  rows_of <- function (rc, ref, metric = 'observed') {
-    r <- rc[rc$metric == metric, ]
-    m <- match(paste(ref$sample, ref$depth), paste(r$sample, r$depth))
-    stopifnot(!anyNA(m))
-    r[m, ]
-  }
-
   cpus <- 2L
 
 
   # Closed forms. ====
 
-
-  # A direct computation with lchoose() on small samples.
-  direct <- function (x, d) {
-    x <- x[x > 0]; N <- sum(x)
-    a  <- function (k) ifelse(N - k >= d, exp(lchoose(N - k, d) - lchoose(N, d)), 0)
-    S  <- length(x) - sum(a(x))
-    V  <- sum(a(x) * (1 - a(x)))
-    for (i in seq_along(x)) for (j in seq_along(x)) if (i < j)
-      V <- V + 2 * (a(x[i] + x[j]) - a(x[i]) * a(x[j]))
-    f1 <- sum(x == 1); f2 <- sum(x == 2)
-    C  <- if (d < N) 1 - sum(x / N * ifelse(N - x >= d, exp(lchoose(N - x, d) - lchoose(N - 1, d)), 0))
-          else if (f1 == 0) 1
-          else if (f2 > 0) 1 - f1 / N * (N - 1) * f1 / ((N - 1) * f1 + 2 * f2)
-          else 1 - f1 / N * (N - 1) * (f1 - 1) / ((N - 1) * (f1 - 1) + 2)
-    c(S = S, sd = sqrt(max(V, 0)), C = C)
-  }
   set.seed(3)
-  small <- matrix(rpois(5 * 12, 3), 5, 12, dimnames = list(sprintf('s%d', 1:5), NULL))
-  small <- rbind(small, fx$tables$edge[, rep(1:6, 2)])
-  rc <- rarefaction_curve(small, depths = 1:80, cpus = cpus)
-  dd <- t(mapply(function (s, d) direct(small[s, ], d), rc$sample, rc$depth))
-
-  # At each sample's total: the observed richness, sd 0, and Eq. 12.
-  rc  <- rarefaction_curve(ex_counts, cpus = cpus)
-  tot <- attr(rc, 'totals')
-  at  <- rc[rc$depth == tot[rc$sample], ]
-  expect_identical(at$sample, names(tot))
 
 
 
@@ -64,13 +30,9 @@
   rc <- rarefaction_curve(ex_counts, c('shannon', 'observed'), n_depths = 5, times = 2, cpus = cpus)
   expect_identical(attr(rc, '.mieco')$plots, 'curve')
   expect_identical(attr(rc, '.mieco')$title, attr(rc, '.mieco')$auto_title)
-  # Ordered by sample (input order), metric (as given), depth.
-  expect_identical(unique(rc$sample), rownames(ex_counts))
-  expect_identical(order(match(rc$sample, rownames(ex_counts)), match(rc$metric, c('shannon', 'observed')), rc$depth), seq_len(nrow(rc)))
   # Unnamed samples are labelled by position.
   u  <- unname(ex_counts)
   ru <- rarefaction_curve(u, cpus = cpus)
-  expect_identical(unique(ru$sample), c('1', '2', '3', '4'))
 
 
 
@@ -82,35 +44,7 @@
     g <- mieco:::rc_grid(NULL, fx$grid_cases$steps[k], fx$grid_cases$max_depth[k], c(a = 5))
     expect_identical(as.integer(g), unique(fx$grid[[k]]), info = k)
   }
-
-  # NumPy's grid for (1011, 10), plus each sample's total; no rows above it.
-  rc <- rarefaction_curve(ex_counts, n_depths = 10, cpus = cpus)
   g  <- unique(fx$grid[[2]])
-  for (s in rownames(ex_counts)) {
-    N <- sum(ex_counts[s, ])
-    expect_identical(rc$depth[rc$sample == s], sort(unique(as.integer(c(g[g <= N], N)))))
-  }
-
-  # depths: sorted, duplicates dropped, totals added up to the largest.
-  rc <- rarefaction_curve(ex_counts, depths = c(700, 10, 10, 400), cpus = cpus)
-  expect_identical(rc$depth[rc$sample == 'Saliva'], c(10L, 345L))
-  expect_identical(rc$depth[rc$sample == 'Gums'],   c(10L, 400L, 700L))
-  expect_identical(rc$depth[rc$sample == 'Stool'],  c(10L, 400L, 615L))
-  expect_identical(rc$depth[rc$sample == 'Nose'],   c(10L, 400L, 700L))
-
-  # max_depth caps the grid, and a total above it isn't added.
-  rc <- rarefaction_curve(ex_counts, max_depth = 500, n_depths = 3, cpus = cpus)
-  expect_identical(rc$depth[rc$sample == 'Saliva'], c(1L, 250L, 345L))
-  expect_identical(rc$depth[rc$sample == 'Gums'],   c(1L, 250L, 500L))
-  rc <- rarefaction_curve(ex_counts, depths = c(100, 900), max_depth = 600, cpus = cpus)
-  expect_identical(rc$depth[rc$sample == 'Nose'],  100L)
-  expect_identical(rc$depth[rc$sample == 'Stool'], 100L)
-  expect_identical(rc$depth[rc$sample == 'Saliva'], c(100L, 345L))
-
-  # An empty sample has no rows, but has its total.
-  z  <- rbind(ex_counts, Empty = 0L)
-  rz <- rarefaction_curve(z, c('observed', 'shannon'), n_depths = 4, times = 2, cpus = cpus)
-  expect_false('Empty' %in% rz$sample)
 
 
 
@@ -119,64 +53,10 @@
   # Every rarefaction t is rarefy(counts, d, seed = seed + t - 1); at a
   # sample's own total, rarefy() returns the sample itself.
   mets  <- c('observed', 'shannon', 'faith', 'hill')
-  stack <- function (x, depths, seed, times, metric, ...) {
-    tot <- rowSums(as.matrix(x))
-    lapply(seq_len(times), function (t) {
-      do.call(rbind, lapply(depths, function (d) {
-        keep <- tot >= d
-        if (!any(keep)) return (NULL)
-        v <- alpha_div(rarefy(x, d, seed = seed + t - 1, cpus = cpus), metric, tree = ex_tree, ...)
-        data.frame(sample = names(v), depth = as.integer(d), value = unname(v), stringsAsFactors = FALSE)
-      }))
-    })
-  }
 
   dps <- c(1L, 30L, 345L, 400L, 886L, 1000L)
   rc1 <- rarefaction_curve(ex_counts, mets, depths = dps, times = 1, analytic = FALSE,
                            tree = ex_tree, q = 1, seed = 7, cpus = cpus)
-  for (m in mets) {
-    st <- stack(ex_counts, sort(unique(c(dps, rowSums(ex_counts)))), 7, 1, m, q = 1)[[1]]
-    r  <- rows_of(rc1, st[paste(st$sample, st$depth) %in% paste(rc1$sample, rc1$depth), ], m)
-    expect_identical(nrow(r), sum(rc1$metric == m), info = m)
-    st <- st[match(paste(r$sample, r$depth), paste(st$sample, st$depth)), ]
-    expect_identical(r$value, st$value, info = m)
-    expect_identical(r$sd, rep(NA_real_, nrow(r)), info = m)
-  }
-
-  # The mean: the sequential sum over rarefactions, divided by times.
-  k   <- 4L
-  rcm <- rarefaction_curve(ex_counts, c('shannon', 'observed'), depths = dps, times = k,
-                           analytic = FALSE, seed = 3, cpus = cpus)
-  rcd <- rarefaction_curve(ex_counts, c('shannon', 'observed'), depths = dps, times = k,
-                           analytic = FALSE, seed = 3, average = 'median', cpus = cpus)
-  for (m in c('shannon', 'observed')) {
-    sts  <- stack(ex_counts, sort(unique(c(dps, rowSums(ex_counts)))), 3, k, m)
-    r    <- rcm[rcm$metric == m, ]
-    keys <- paste(r$sample, r$depth)
-    M    <- sapply(sts, function (st) st$value[match(keys, paste(st$sample, st$depth))])
-    acc  <- M[, 1]
-    for (t in 2:k) acc <- acc + M[, t]
-    expect_identical(r$value, acc / k, info = m)
-    expect_true(max(abs(r$sd - apply(M, 1, stats::sd))) < 1e-12, info = m)
-    rd <- rcd[rcd$metric == m, ]
-    expect_identical(rd$value, apply(M, 1, stats::median), info = m)
-    expect_true(max(abs(rd$sd - apply(M, 1, stats::sd))) < 1e-12, info = m)
-  }
-
-  # q2-diversity's per-sample summary: pandas' describe() 50% percentile.
-  rq <- rarefaction_curve(fx$q2_table, 'shannon', depths = fx$q2_depths, max_depth = max(fx$q2_depths),
-                          times = 7, average = 'med', seed = 0, cpus = cpus)
-  r  <- rq[match(names(fx$q2_median), paste(rq$sample, rq$depth)), ]
-
-  # Nested draws: with the same seed, a smaller depth keeps a subset.
-  x  <- matrix(rpois(30 * 40, rep(rexp(40, 1 / 8), each = 30)), 30, 40)
-  x[, 1] <- x[, 1] + 50L
-
-  # So each rarefaction's richness never decreases with depth.
-  for (s in 0:4) {
-    r <- rarefaction_curve(x, depths = seq(1, 300, by = 7), times = 1, analytic = FALSE, seed = s, cpus = cpus)
-    expect_true(all(tapply(r$value, r$sample, function (v) all(diff(v) >= 0))), info = s)
-  }
 
 
 
@@ -194,13 +74,15 @@
     expect_identical(unclass(r)[names(r)], unclass(ref)[names(ref)])
     expect_identical(attr(r, 'totals'), attr(ref, 'totals'))
   }
-  same(Matrix::t(Matrix::Matrix(big, sparse = TRUE)), margin = 2L)
-  same(slam::as.simple_triplet_matrix(big))
+  same(t(big), margin = 2L)
 
 
   # Errors. ====
 
   expect_error(rarefaction_curve(ex_counts, character(0)), '`metric` must be one or more')
+  expect_error(rarefaction_curve(-ex_counts), 'negative')
+  expect_error(rarefaction_curve(ex_counts, depths = c(0, 5)), '`depths` must be NULL or whole numbers')
+  expect_error(rarefaction_curve(ex_counts, max_depth = 0), '`max_depth` must be NULL or a whole number')
   expect_error(rarefaction_curve(ex_counts, 'shannon', analytic = TRUE), 'only "observed" has; not "shannon"')
   expect_error(rarefaction_curve(ex_counts, analytic = NA), '`analytic` must be NULL, TRUE or FALSE')
   expect_error(rarefaction_curve(ex_counts, average = 'mode'), '`average = "mode"` must be one of')
@@ -229,7 +111,52 @@
   # plot(). ====
 
   grDevices::pdf(NULL)
+  invisibly <- function (x, ...) {
+    v <- withVisible(plot(x, ...))
+    identical(v$value, x) && !v$visible
+  }
   rc <- rarefaction_curve(ex_counts, c('observed', 'shannon'), n_depths = 6, times = 3, cpus = cpus)
+  grp <- c(Saliva = 'oral', Gums = 'oral', Nose = 'skin', Stool = 'gut')
+  meta <- data.frame(site = grp, row.names = names(grp))
+  expect_true(invisibly(rc))
+  expect_true(invisibly(rc, 'shannon'))
+  expect_true(invisibly(rc, 'Shannon Diversity Index', by = 'cov'))
+  expect_true(invisibly(rc, by = 'completeness', depth = 500))
+  expect_true(invisibly(rc, type = 'curve', by = 'completeness'))
+  expect_identical(withVisible(plot_curve(rc, 'shannon', by = 'coverage'))$value, rc)
+  expect_true(invisibly(rc, depth = 500, col = 'blue', lwd = 2))
+  expect_true(invisibly(rc, groups = grp))
+  expect_true(invisibly(rc, groups = unname(grp), legend = NULL))
+  expect_true(invisibly(rc, 'shannon', groups = 'site', data = meta, by = 'coverage'))
+  expect_true(invisibly(rc, groups = 'site', data = meta, col = c(oral = 'red', skin = 'blue', gut = 'green')))
+  expect_true(invisibly(rc, groups = c(1, 1, 2, 3)))
+  expect_true(invisibly(rc, main = 'Mine', xlab = 'Reads', log = 'x'))
+  expect_true(invisibly(ru, groups = c('a', 'a', 'b', 'b')))
+  expect_error(plot(rc, 'simpson'), 'is not in `x`')
+  expect_error(plot(rc, by = 'co'), '`by` must be one of')
+  expect_error(plot(rc, by = 'coverage', depth = 10), 'use by = "depth" or "completeness"')
+  expect_error(plot_box(rc), 'cannot draw')
+  expect_error(plot(rc, depth = -1), '`depth` must be a single number')
+  expect_error(plot(rc, groups = c('a', 'b')))
+  expect_error(plot(rc[0, ]), 'nothing to draw')
+  # The x axis: an upper limit, and a log or square-root scale.
+  expect_true(invisibly(rc, x_max = 300, depth = 200))
+  expect_equal(graphics::par('usr')[[2]], 300 + 0.04 * (300 - 1))
+  expect_true(invisibly(rc, x_scale = 'log', groups = grp))
+  expect_true(graphics::par('xlog'))
+  expect_true(invisibly(rc, x_scale = 'sq', x_max = 400, depth = 100))
+  expect_equal(graphics::par('usr')[[2]], sqrt(400) + 0.04 * (sqrt(400) - 1))
+  expect_true(invisibly(rc, by = 'coverage', x_max = 0.9, x_scale = 'log'))
+  expect_error(plot(rc, x_scale = 'exp'), '`x_scale` must be one of', class = 'mieco_input_error')
+  expect_error(plot(rc, x_max = 0), '`x_max`', class = 'mieco_input_error')
+  expect_error(plot(rc, x_max = 0.5), '`x_max` must be above', class = 'mieco_input_error')
+
+  # No median curve for a group without rows (an empty sample), nor for a
+  # group whose samples share no depth.
+  rz <- rarefaction_curve(rbind(ex_counts, Empty = 0L), n_depths = 4, cpus = cpus)
+  expect_true(invisibly(rz, groups = c('a', 'a', 'b', 'b', 'z')))
+  rn <- rarefaction_curve(matrix(c(50L, 70L), 2, 1, dimnames = list(c('p', 'q'), 'F')), depths = 100, cpus = cpus)
+  expect_true(invisibly(rn, groups = c('g', 'g')))
   expect_identical(mieco:::rc_plot_labels(rc1, 'shannon', 'depth')$caption, 'Mean of 1 rarefaction')
   # A metric ID without a display name is shown as is.
   expect_identical(mieco:::rc_plot_labels(rc, 'nonesuch', 'depth')$main, 'Rarefaction Curves of nonesuch')

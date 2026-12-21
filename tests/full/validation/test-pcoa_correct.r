@@ -117,19 +117,6 @@
       c('dim', 'dimnames', 'method', 'eig', 'prop', 'trace', 'correction', 'constant', 'class') )
   }
 
-  # The same constant as cmdscale(add = TRUE), base R's Cailliez correction,
-  # where cmdscale()'s constant (from the platform's non-symmetric eigen())
-  # passes the test above.
-  for (d in list(ds$bray, ds$ties, d100, ds$jaccard)) {
-    oC <- pcoa(d, correction = 'cailliez', cpus = cpus)
-    cm <- cmdscale(d, k = 3, add = TRUE, eig = TRUE)
-    cm_ok <- abs(corrected_gap(d, 'cailliez', cm$ac)) < 1e-10
-    if (cm_ok) {
-      expect_equal(attr(oC, 'constant'), cm$ac, tolerance = 1e-10)
-      expect_true(coord_diff(oC, cm$points) < 1e-8)
-    }
-  }
-
 
 
   # The corrected matrix has no negative eigenvalue. ====

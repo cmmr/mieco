@@ -344,6 +344,7 @@ expect_error(predict(ff, x), "supply the new samples' `data`[.]")
 # --- Plots ---------------------------------------------------------------------
 
 pdf(NULL)
+mfrow <- par('mfrow')
 fa <- coda_lasso(x, y, n_folds = 5, cpus = 1)
 expect_identical(withVisible(plot(fa))$visible, FALSE)
 expect_identical(plot(fa), fa)
@@ -380,5 +381,12 @@ expect_identical(plot(fa, type = 'cv'), fa)       # mse
 expect_identical(plot(fpa, type = 'cv'), fpa)     # auc
 fn <- coda_lasso(x, y, lambda = 100, n_folds = 0, cpus = 1)
 expect_true(all(fn$coefficient == 0))
+expect_identical(plot(fn), fn)
+expect_error(plot_cv(fn), 'cannot draw')
+expect_error(plot_path(fn), 'cannot draw')
+expect_error(plot_mieco_coda_lasso(fn, type = 'cv'), 'no cross-validation')
+expect_error(plot_mieco_coda_lasso(fn, type = 'path'), 'single lambda')
+expect_error(plot(fa, n_features = 0), 'n_features')
+expect_identical(par('mfrow'), mfrow)
 
 #})

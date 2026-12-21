@@ -146,9 +146,6 @@
   # C_network_natconn() against eigen(), weighted and binary, on a graph
   # of several components.
   set.seed(1)
-  e  <- unique(t(apply(matrix(sample(40, 120, TRUE), ncol = 2), 1, sort)))
-  e  <- e[e[, 1] != e[, 2], ]
-  w  <- runif(nrow(e))
 
 
   #----------------------------------------------------------------

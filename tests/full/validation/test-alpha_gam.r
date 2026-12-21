@@ -147,6 +147,7 @@ expect_true(all(mn$ci_lower < mn$estimate & mn$estimate < mn$ci_upper))
 expect_identical(dim(attr(res, 'fitted')), c(128L, 2L))
 expect_identical(sum(is.na(attr(res, 'fitted'))), 3L)
 expect_identical(attr(res, 'values')$along$name, 'day')
+expect_identical(attr(res, '.mieco')$plots, c('curve', 'box', 'forest'))
 
 # A non-default select and gamma are recorded; GCV's score.
 res <- alpha_gam(X[, 'shannon'], ~ s(day), d, select = TRUE, gamma = 1.4, method = 'GCV.Cp')

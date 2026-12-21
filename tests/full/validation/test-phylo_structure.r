@@ -96,9 +96,6 @@ for (k in names(fx$obs)) {
 models <- c('taxa_labels', 'richness', 'frequency', 'sample_pool',
             'phylogeny_pool', 'independent_swap', 'trial_swap')
 
-r <- mpd_ses(samp, tree, n_draws = 99L)
-expect_identical(r$sample, rownames(samp))
-
 
 #--------------------------------------------------------------------
 # Exact moments.
@@ -152,14 +149,6 @@ for (model in names(nm)) {
 # richness and sample_pool (picante's shuffles for these aren't
 # uniform): the exact moments over the table's own taxa.
 dtab <- dis[colnames(samp), colnames(samp)]
-for (w in c(FALSE, TRUE)) {
-  e <- mpd_ses(samp, taxa_dm = dtab, weighted = w, null_model = 'exact')
-  for (model in c('richness', 'sample_pool')) {
-    r <- mpd_ses(samp, tree, weighted = w, null_model = model, n_draws = N, seed = 14L)
-    expect_true(max(abs(r$null_mean - e$null_mean) / (e$null_sd / sqrt(N))) < 4.5, info = paste(model, w))
-    expect_true(max(abs(r$null_sd / e$null_sd - 1)) < 0.05, info = paste(model, w))
-  }
-}
 
 # frequency: against a uniform shuffle of each taxon's column, in R.
 set.seed(1)

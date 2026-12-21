@@ -204,6 +204,10 @@
   out <- utils::capture.output(print(a1))
   expect_true(any(grepl('Batch-corrected (ConQuR)', out, fixed = TRUE)))
   grDevices::pdf(NULL)
+  expect_silent(plot(a1))
+  expect_identical(attr(a1, '.mieco')$plots, 'means')
+  expect_error(plot(a1, type = 'shrinkage'))
+  expect_error(plot_shrinkage(a1), 'cannot draw a result of conqur')
   grDevices::dev.off()
 
 

@@ -149,6 +149,17 @@ ft <- feature_volatility(t(cnt), 'subject', 'state', 'group', data = meta, margi
 # Without the results' (and their forests') records of how they were made.
 no_mieco2 <- function (x) { x <- no_mieco(x); x$forest <- no_mieco(x$forest); x }
 expect_identical(no_mieco2(ft), no_mieco2(fv))
+st <- structure(
+  list(i = row(cnt)[cnt > 0], j = col(cnt)[cnt > 0], v = as.double(cnt[cnt > 0]),
+       nrow = nrow(cnt), ncol = ncol(cnt), dimnames = dimnames(cnt)),
+  class = 'simple_triplet_matrix' )
+fs <- feature_volatility(st, 'subject', 'state', 'group', data = meta, n_features = 25, rfe = FALSE, cpus = 2L)
+fd <- feature_volatility(cnt, 'subject', 'state', 'group', data = meta, n_features = 25, rfe = FALSE, cpus = 2L)
+expect_identical(fs$samples, fd$samples)
+o <- match(fd$features$feature, fs$features$feature)
+expect_equal(fs$abundances[, o], fd$abundances, tolerance = 1e-15)
+expect_equal(fs$features[o, -2], fd$features[, -2], tolerance = 1e-15, check.attributes = FALSE)
+expect_true(cor(fs$features$importance[o], fd$features$importance) > 0.99)
 
 # Another seed: another split.
 f7 <- feature_volatility(cnt, 'subject', 'state', 'group', data = meta, n_features = 8, seed = 7L, rfe = FALSE, cpus = 1L)

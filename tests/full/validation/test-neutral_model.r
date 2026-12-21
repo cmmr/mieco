@@ -268,6 +268,7 @@ r <- neutral_model(E$tables$sim)
 expect_true(is_mieco(r, 'neutral_model') && is.data.frame(r))
 expect_identical(class(r), c('mieco', 'data.frame'))
 expect_identical(A(r, '.mieco')$kind, c('neutral_model', 'features'))
+expect_identical(A(r, '.mieco')$plots, c('neutral', 'binomial'))
 expect_identical(A(r, '.mieco')$fn, 'neutral_model')
 expect_identical(A(neutral_model(E$tables$sim, conf_level = 0.9), '.mieco')$history[[1]]$args, list(conf_level = 0.9))
 expect_identical(
@@ -424,14 +425,19 @@ drawn <- function (x, ...) {
 grDevices::pdf(NULL)
 expect_true(drawn(r))
 expect_true(drawn(r, 'binomial', legend = 'topleft'))
-expect_true(drawn(r, legend = NULL, main = 'x', pch = 1))
 expect_true(drawn(rg))
 expect_true(drawn(rg, group = 'b'))
+expect_error(mieco:::plot_mieco_neutral_model(r, 'nope'), "'arg' should be one of")
+expect_true(identical(withVisible(plot_binomial(r))$value, r))
+expect_true(identical(withVisible(plot_neutral(rg, group = 'a'))$value, rg))
+expect_error(plot_breadth(r), 'cannot draw')
+expect_error(plot(r, group = 'a'), 'only for a result made with `groups`')
 if (!is.null(attr(r[1:2, ], 'm'))) {   # where `[` keeps the attributes
   expect_true(drawn(r[r$partition == 'above', ]))
   expect_true(drawn(rg[rg$group == 'b', ]))
 }
 y <- r; attr(y, 'm') <- NULL
+expect_error(plot(r, legend = 'middle'), '`legend`')
 grDevices::dev.off()
 
 # The title: "Neutral Community Model" (with groups, and the group), from

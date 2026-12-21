@@ -106,7 +106,6 @@
 
   set.seed(1)
   pts <- data.frame(east = runif(60, 0, 10), north = runif(60, 0, 5), row.names = paste0('P', 1:60))
-  d   <- dist(pts)
   res <- dbmem(pts, autocor = 'all', cpus = 1)
   expect_true(all(diff(attr(res, 'values')) <= 0))
 
@@ -117,12 +116,6 @@
   # well-conditioned) against eigen()'s.
   set.seed(2)
   xy <- matrix(runif(600), ncol = 2)
-
-
-
-  # The forms of `space`, and `data`. ====
-
-  r_d <- dbmem(d, cpus = 1)
 
 
   # Duplicates, collinear points, and small n. ====
@@ -150,29 +143,14 @@
   }
 
 
-
   # Printing and plotting. ====
 
-  out <- capture.output(print(r_d))
-  expect_true(any(grepl("Moran's Eigenvector Maps", out, fixed = TRUE)))
-  expect_true(any(grepl('60 samples', out, fixed = TRUE)))
-  expect_true(any(grepl('Threshold:', out, fixed = TRUE)))
-  expect_identical(capture.output(r_d), out)
 
   pdf(NULL)
   dev.off()
 
 
   # Invalid arguments. ====
-
-  expect_error(dbmem(d, autocor = 'up'), '`autocor` must be')
-  expect_error(dbmem(d, threshold = c(1, 2)), '`threshold` must be a positive number')
-  expect_error(dbmem(d, threshold = NA), '`threshold` must be a positive number')
-  expect_error(dbmem(d, threshold = Inf), '`threshold` must be a positive number')
-  expect_error(dbmem(c('east', 'up'), pts), 'not in `data`')
-  expect_error(dbmem(c('east', 'north')), '`data` is not given')
-  expect_error(dbmem(data.frame(x = c(1, NA, 3))), class = 'mieco_na_error')
-  expect_error(dbmem(d, cpus = 0))
 
 
 
@@ -185,18 +163,5 @@
     expect_equal(crossprod(v), diag(nrow(g), ncol(v)), tolerance = 1e-10)
     expect_true(max(abs(colSums(v))) < 1e-10)
   }
-
-
-  # The result as mieco records it; its rows are named by sample. ====
-
-  inf <- attr(r_d, '.mieco')
-  expect_identical(inf$fn, 'dbmem')
-  expect_identical(inf$plots, c('bar', 'map'))
-  expect_identical(eval(formals(plot_mieco_dbmem)$type), c('bar', 'map'))
-  expect_identical(rownames(dbmem(pts, cpus = 1)), rownames(pts))
-  r_t <- dbmem(d, threshold = 3, cpus = 1)
-  expect_identical(attr(r_t, '.mieco')$history[[1]]$args, list(threshold = 3))
-  pdf(NULL)
-  expect_identical(plot_map(r_d, pts, mems = 1:2), r_d)
 
 #})

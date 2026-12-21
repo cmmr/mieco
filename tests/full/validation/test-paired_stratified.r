@@ -80,50 +80,8 @@
     }
     invisible(r)
   }
-
-  v <- ref$v
   r <- check_pair(c(1, 2, 3, 4), c(1, 2, 3, 4), info = 'all zero')
   expect_identical(c(r$v, r$p_value, r$pseudo_median), c(0, 1, 0))
-
-
-  #--------------------------------------------------------
-  # Metrics, three groups, pairwise; a subject in one group
-  # only; missing values.
-  #--------------------------------------------------------
-  x    <- ref$x
-  g    <- ref$g
-  subj <- ref$subj
-  meta <- data.frame(row.names = rownames(x), g = g, subj = subj)
-  expect_message(
-    r <- suppressWarnings(alpha_wilcoxon(x, 'g', meta, pairwise = TRUE, subjects = 'subj', cpus = 1)),
-    '1 subject with a sample in only one of "a" and "b" was left out' )
-  rt <- suppressMessages(suppressWarnings(
-    alpha_ttest(x, 'g', meta, pairwise = TRUE, subjects = 'subj', cpus = 1) ))
-  expect_identical(names(rt), c('metric', 'group1', 'group2', 'n_pairs', 'mean1', 'mean2', 'diff',
-                                'ci_lower', 'ci_upper', 't', 'dof', 'cohen_d', 'p_value', 'p_adjusted'))
-  for (i in seq_len(nrow(r))) {
-    s1 <- subj[g == r$group1[i]]; s2 <- subj[g == r$group2[i]]
-    s  <- sort(intersect(s1, s2))
-    a  <- x[g == r$group1[i], r$metric[i]][match(s, s1)]
-    b  <- x[g == r$group2[i], r$metric[i]][match(s, s2)]
-    ok <- !is.na(a) & !is.na(b)
-    e  <- lookup(a[ok], b[ok])
-    expect_identical(r$n_pairs[i], sum(ok), info = i)
-    expect_identical(r$v[i], unname(e$wt$statistic), info = i)
-    expect_true(maxrel(r$p_value[i], e$wt$p.value) < 1e-12, info = i)
-    expect_true(maxrel(c(rt$t[i], rt$p_value[i]), unname(c(e$tt$statistic, e$tt$p.value))) < 1e-12, info = i)
-  }
-  expect_null(attr(rt, 'var_equal'))
-
-
-  #--------------------------------------------------------
-  # Argument checks.
-  #--------------------------------------------------------
-  gg <- rep(c('p', 'q'), each = 6)
-  # NA subjects: those samples are left out, with a warning.
-  expect_warning(
-    r <- suppressMessages(alpha_wilcoxon(v, gg, subjects = c(NA, 2:6, 1:6), cpus = 1)),
-    'missing value' )
 
 
   #--------------------------------------------------------

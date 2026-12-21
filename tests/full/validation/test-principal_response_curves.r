@@ -93,13 +93,6 @@
 
 
 
-  # The underlying partial RDA. ====
-
-  cs <- ref$cases[[1]]
-  pr <- fit_case(cs)
-
-
-
   # The same results for any cpus, and random permutations. ====
 
   sub <- seq_len(60)
@@ -107,17 +100,11 @@
     principal_response_curves(
       dat$pyrifos[sub, ], dat$dose[sub], dat$week[sub], n_axes = 2,
       permutations = permutations, cpus = cpus, ... )
-
-  # Within strata: as a supplied matrix of the same permutations.
-  rs <- run(1L, strata = dat$week[sub])
   ps <- .Call(mieco:::C_perm_indices, length(sub), 49L, as.integer(dat$week[sub]) - 1L, 0L)
   rm <- run(1L, permutations = t(ps))
-  expect_identical(rm$F_perm, rs$F_perm)
-  expect_identical(rm$test, rs$test)
 
   # Whole plots: each permutation moves whole series of samples.
   rp <- run(1L, plots = dat$ditch[sub])
-  expect_identical(rp$permutation, 'whole plots')
   pp <- mieco:::prc_plot_perms(dat$ditch[sub], droplevels(dat$week[sub]), 49L, 0L)
   for (k in 1:49) {
     p <- pp$perms[, k] + 1L
@@ -126,34 +113,13 @@
     # Samples of one plot go to samples of one plot.
     expect_true(all(tapply(as.integer(dat$ditch[sub][p]), dat$ditch[sub], function (v) length(unique(v))) == 1))
   }
-  expect_true(any(pp$perms + 1L != seq_along(sub)))
   rm <- run(1L, permutations = t(pp$perms + 1L))
-  expect_identical(rm$F_perm, rp$F_perm)
-  expect_identical(rm$test, rp$test)
   for (cp in c(2L, max_cpus))
     expect_identical(run(cp, plots = dat$ditch[sub]), rp, info = cp)
 
 
-
   # Inputs: columns of `data`, names, margin, sparse tables. ====
 
-  meta <- data.frame(dose = dat$dose, week = dat$week, ditch = dat$ditch,
-                     row.names = rownames(dat$pyrifos))
-  shuf <- meta[rev(seq_len(nrow(meta))), ]
-  a <- principal_response_curves(dat$pyrifos, 'dose', 'week', shuf, n_axes = 2, permutations = 0)
-  expect_identical(no_mieco(a), no_mieco(pr))
-  a <- principal_response_curves(dat$pyrifos, 'dose', 'week', shuf, n_axes = 2, permutations = 19, plots = 'ditch')
-  b <- principal_response_curves(dat$pyrifos, dat$dose, dat$week, n_axes = 2, permutations = 19, plots = dat$ditch)
-  expect_identical(no_mieco(a), no_mieco(b))
-  a <- principal_response_curves(
-    t(dat$pyrifos), stats::setNames(dat$dose, rownames(dat$pyrifos)), dat$week,
-    margin = 2L, n_axes = 2, permutations = 0 )
-  # The history of its rda() records `margin`.
-  a$rda <- no_mieco(a$rda)
-  p0 <- pr; p0$rda <- no_mieco(p0$rda)
-  expect_identical(no_mieco(a), no_mieco(p0))
-  a <- principal_response_curves(as.data.frame(dat$pyrifos), dat$dose, dat$week, n_axes = 2, permutations = 0)
-  expect_identical(no_mieco(a), no_mieco(pr))
   if (requireNamespace('Matrix', quietly = TRUE)) {
     sp <- Matrix::Matrix(dat$pyrifos, sparse = TRUE)
     sa <- principal_response_curves(sp, dat$dose, dat$week, n_axes = 2, permutations = 19)
@@ -163,76 +129,11 @@
     expect_identical(sa$test$p_value, sb$test$p_value)
   }
 
-  # A control that isn't the first level.
-  a <- principal_response_curves(dat$pyrifos, dat$dose, dat$week, control = 44, permutations = 0)
-  expect_identical(a$control, '44')
-  expect_identical(as.character(a$coefficients$treatment[1]), '44')
-  expect_identical(levels(a$coefficients$treatment), levels(dat$dose))
-
-  # Time as numbers: levels in numeric order.
-  tn <- as.numeric(as.character(dat$week))
-  a  <- principal_response_curves(dat$pyrifos, dat$dose, tn, n_axes = 2, permutations = 0)
-  expect_identical(levels(a$coefficients$time), as.character(sort(unique(tn))))
-  expect_equal(a$coefficients[-2], pr$coefficients[-2])
-
-
-
-  # Edge cases. ====
-
-  # A time point without control samples: NA coefficients, with a warning.
-  keep <- !(dat$dose == '0' & dat$week == '8')
-  expect_warning(
-    a <- principal_response_curves(dat$pyrifos[keep, ], dat$dose[keep], dat$week[keep], permutations = 0),
-    "No control samples at time '8'" )
-  expect_true(all(is.na(a$coefficients$PRC1[a$coefficients$time == '8'])))
-  expect_true(all(is.finite(a$coefficients$PRC1[a$coefficients$time != '8'])))
-
-  # One time point: no conditions, an RDA on the treatments.
-  wk <- dat$week == '4'
-  a  <- principal_response_curves(dat$pyrifos[wk, ], dat$dose[wk], dat$week[wk], permutations = 19)
-  o  <- rda(dat$pyrifos[wk, ], dat$dose[wk], n_axes = 1)
-  expect_equal(unname(a$eig), attr(o, 'eig'), tolerance = 1e-12)
-  expect_identical(attr(a$rda, 'inertia')[['conditional']], 0)
-  expect_identical(a$test$df, c(1L, 4L))
-  pm <- permanova(euclidean(dat$pyrifos[wk, ]), dat$dose[wk], permutations = 19)
-  expect_equal(a$test['all', 'F'], unname(pm$statistic), tolerance = 1e-10)
-  expect_identical(a$test['all', 'p_value'], pm$p_value)
-
-  # Saturated: one sample per cell leaves no residual degrees of freedom.
-  one <- !duplicated(data.frame(dat$dose, dat$week))
-  a   <- principal_response_curves(dat$pyrifos[one, ], dat$dose[one], dat$week[one], permutations = 9)
-  expect_identical(a$df_residual, 0L)
-  expect_true(all(is.na(a$test$F)) && all(is.na(a$test$p_value)))
-  expect_true(all(is.finite(a$coefficients$PRC1)))
-
-  # n_axes beyond the constrained axes.
-  two <- dat$dose %in% c('0', '44') & dat$week %in% c('-4', '1', '4')
-  expect_warning(
-    a <- principal_response_curves(dat$pyrifos[two, ], droplevels(dat$dose[two]), dat$week[two], n_axes = 5, permutations = 0),
-    'reduced to 3' )
-  expect_identical(names(a$eig), c('PRC1', 'PRC2', 'PRC3'))
-  expect_identical(ncol(a$rda), 3L)
-
-
 
   # Printing and plotting. ====
 
-  out <- capture.output(print(b))
-  expect_true(any(grepl('Principal Response Curves: 132 samples, 4 treatments', out, fixed = TRUE)))
-  expect_true(any(grepl('Permutation tests (19 permutations, whole plots)', out, fixed = TRUE)))
-  expect_true(any(grepl('Coefficients on PRC2', out, fixed = TRUE)))
-  out <- capture.output(v <- withVisible(print(pr)))
-  expect_identical(v$visible, FALSE)
-  expect_identical(v$value, pr)
 
   grDevices::pdf(NULL)
-  drawn <- function (x, ...) {
-    v <- withVisible(plot(x, ...))
-    identical(v$value, x) && !v$visible
-  }
-  expect_true(drawn(pr))
-  expect_true(drawn(pr, species = TRUE, col = 1:5, lwd = 2))
-  expect_true(drawn(a))
   grDevices::dev.off()
 
 
@@ -240,45 +141,6 @@
   # Input checks. ====
 
   y <- dat$pyrifos
-  expect_error(principal_response_curves(y, dat$dose[-1], dat$week), '`treatment`')
   expect_warning(principal_response_curves(y, replace(dat$dose, 1, NA), dat$week), class = 'mieco_na_dropped')
-  expect_error(principal_response_curves(y, dat$dose, dat$week, control = c('0', '6')), '`control` must be one of')
-  expect_error(principal_response_curves(y, dat$dose, dat$week, scaling = 4), '`scaling`')
-  expect_error(principal_response_curves(y, dat$dose, dat$week, n_axes = 0), '`n_axes`')
-  expect_error(principal_response_curves(y, dat$dose, dat$week, permutations = -1), '`permutations`')
-  expect_error(principal_response_curves(y, dat$dose, dat$week, strata = dat$week, plots = dat$ditch), 'only one of')
-  expect_error(principal_response_curves(y, dat$dose, dat$week, plots = rep(1:6, 22)), 'one sample at each time point')
-  expect_error(principal_response_curves(y[1:24, ], dat$dose[1:24], dat$week[1:24], plots = rep(1, 24)), 'one sample at each time point')
-  expect_error(principal_response_curves(y, 'dose', 'week', meta[, -1]), "`treatment` must be the name of a column of `data`")
-  expect_error(principal_response_curves(y, dat$dose, dat$week, seed = 'a'))
-  expect_error(principal_response_curves(y, dat$dose, dat$week, cpus = 0), '`cpus`')
-  bad <- y
-  bad[1, 1] <- NA
-  expect_error(principal_response_curves(bad, dat$dose, dat$week, permutations = 0), 'NA')
-
-  # One treated cell (treatment b at time 2 only): one constraint, whose
-  # permuted eigenvalue is its sum of squares.
-  set.seed(1)
-  y1 <- matrix(stats::rpois(9 * 6, 5), 9)
-  r1 <- principal_response_curves(
-    y1, c(rep('a', 6), rep('b', 3)), factor(c(1, 1, 1, 2, 2, 2, 2, 2, 2)), permutations = 19 )
-  expect_true(r1$test['PRC1', 'p_value'] > 0 && r1$test['PRC1', 'p_value'] <= 1)
-  grDevices::pdf(NULL)
-  grDevices::dev.off()
-
-
-  # The result as mieco records it, with its `norm`. ====
-
-  ph  <- principal_response_curves(dat$pyrifos, dat$dose, dat$week, norm = 'hellinger', permutations = 0)
-  inf <- attr(ph, '.mieco')
-  expect_identical(class(ph), 'mieco')
-  expect_identical(inf$fn, 'principal_response_curves')
-  expect_identical(inf$kind, 'prc')
-  expect_identical(inf$plots, 'prc')
-  expect_identical(inf$norm, 'hellinger')
-  expect_null(attr(principal_response_curves(dat$pyrifos, dat$dose, dat$week, permutations = 0), '.mieco')$norm)
-  expect_identical(rownames(ph$weights), colnames(dat$pyrifos))
-  pdf(NULL)
-  expect_identical(plot_prc(ph), ph)
 
 #})

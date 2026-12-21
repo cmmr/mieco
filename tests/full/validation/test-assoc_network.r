@@ -62,89 +62,21 @@
   # Base-R references: Floyd-Warshall paths, brute-force betweenness,
   # eigen(), Barrat's formula, Newman's modularity.
   #----------------------------------------------------------------
-  base_network <- function (A, threshold) {
-    n  <- nrow(A)
-    E  <- abs(A) >= threshold & row(A) != col(A)
-    D  <- ifelse(E, sqrt(0.5 * (1 - A)), Inf); diag(D) <- 0
-    S  <- ifelse(E, 1 - sqrt(0.5 * (1 - A)), 0)
-    for (k in 1:n) D <- pmin(D, outer(D[, k], D[k, ], '+'))
-    comp <- apply(is.finite(D), 1, function (r) min(which(r)))
-    lcc  <- comp == as.integer(names(which.max(table(factor(comp, unique(comp))))))
-    k    <- sum(lcc)
-    avl  <- (sum(ifelse(E, sqrt(0.5 * (1 - A)), 1)[lcc, lcc][upper.tri(diag(k))])) / (k * (k - 1) / 2)
-    # Betweenness by counting shortest paths (no ties in random data).
-    np <- matrix(0, n, n)
-    for (s in 1:n) for (t in 1:n) np[s, t] <- if (s == t) 1 else NA
-    bet <- numeric(n)
-    L <- which(lcc)
-    for (s in L) for (t in L) if (s < t) for (v in L) if (v != s && v != t)
-      if (abs(D[s, v] + D[v, t] - D[s, t]) < 1e-12) bet[v] <- bet[v] + 1
-    harm <- rowSums(ifelse(is.finite(D) & D > 0, 1 / D, 0))
-    ev   <- abs(eigen(S[lcc, lcc], symmetric = TRUE)$vectors[, 1])
-    eig  <- numeric(n); eig[lcc] <- ev / max(ev)
-    list(
-      degree      = ifelse(lcc, rowSums(E) / (n - 1), 0),
-      betweenness = ifelse(lcc, bet * 2 / ((k - 1) * (k - 2)), 0),
-      closeness   = ifelse(lcc, avl * harm / (k - 1), 0),
-      eigenvector = eig,
-      barrat      = vapply(1:n, function (i) {
-        nb <- which(E[i, ]); if (length(nb) < 2) return (NaN)
-        tot <- 0
-        for (j in nb) for (h in nb) if (j != h && E[j, h]) tot <- tot + (S[i, j] + S[i, h]) / 2
-        tot / (sum(S[i, ]) * (length(nb) - 1))
-      }, numeric(1)),
-      E = E )
-  }
+
 
   set.seed(2)
-  for (rep in 1:3) {
-    b <- matrix(rnorm(40 * 14), 40, 14)
-    b[, 2:4] <- b[, 2:4] + b[, 1]
-    b[, 8:9] <- b[, 8:9] - b[, 7]
-    A <- cor(b)
-    net <- assoc_network(A, threshold = 0.25, clusters = 'greedy')
-    br  <- base_network(A, 0.25)
-    expect_equal(net$nodes$degree,      br$degree,      tolerance = 1e-12)
-    expect_equal(net$nodes$betweenness, br$betweenness, tolerance = 1e-12)
-    expect_equal(net$nodes$closeness,   br$closeness,   tolerance = 1e-12)
-    expect_equal(net$nodes$eigenvector, br$eigenvector, tolerance = 1e-10)
-    cc <- br$barrat
-    expect_equal(net$global[['clustering_coefficient']], mean(cc[!is.nan(cc)]), tolerance = 1e-12)
-    # Newman's modularity (unweighted) of the clusters found.
-    E  <- br$E; m <- sum(E) / 2; kd <- rowSums(E)
-    cl <- ifelse(net$nodes$cluster > 0, net$nodes$cluster, -seq_len(nrow(A)))
-    Q  <- sum((E - outer(kd, kd) / (2 * m)) * outer(cl, cl, '==')) / (2 * m)
-    expect_equal(net$global[['modularity']], Q, tolerance = 1e-12)
-    # Greedy merges never leave a better neighbouring merge... at least the
-    # clusters are connected and the modularity is positive.
-    expect_true(Q > 0)
-    # Edges.
-    ex <- net$edges
-    expect_identical(nrow(ex), as.integer(sum(br$E) / 2))
-    expect_identical(ex$association, A[cbind(as.integer(ex$from), as.integer(ex$to))])
-    expect_equal(ex$distance, sqrt(0.5 * (1 - ex$association)), tolerance = 1e-15)
-    expect_equal(ex$similarity, 1 - ex$distance, tolerance = 1e-15)
-    expect_identical(ex$sign, ifelse(ex$association > 0, 1L, -1L))
-  }
-
-  # Unsigned and positive lengths.
-  A   <- cor(matrix(rnorm(300), 30, 10)) * 3; diag(A) <- 1; A <- pmin(pmax(A, -1), 1)
 
 
   #----------------------------------------------------------------
   # Results from sparcc() and rho_p(): attributes, titles, clustering.
   #----------------------------------------------------------------
   set.seed(1)
-  basis <- matrix(rnorm(50 * 12), 50, 12)
-  basis[, 2:4] <- basis[, 2:4] + basis[, 1]
-  counts <- matrix(rpois(600, exp(basis + 4)), 50, 12, dimnames = list(NULL, paste0('f', 1:12)))
 
 
   #----------------------------------------------------------------
   # Determinism: identical for any cpus.
   #----------------------------------------------------------------
   set.seed(3)
-  big <- cor(matrix(rnorm(80 * 150), 80) %*% diag(150) + rnorm(80) %o% rnorm(150) * 0.4)
 
 
   #----------------------------------------------------------------

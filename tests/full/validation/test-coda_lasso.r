@@ -175,8 +175,6 @@ expect_identical(attr(fp, 'fitted')$sample, rownames(x))
 
 pdf(NULL)
 seed <- if (exists('.Random.seed', globalenv())) get('.Random.seed', globalenv()) else NULL
-mfrow <- par('mfrow')
-fa <- coda_lasso(x, y, n_folds = 5, cpus = 1)
 # Statistics in the subtitle, notes in the caption (grey): the texts the
 # plot draws with text() or mtext(), sorted by colour.
 heads <- function (x, ...) {
@@ -197,14 +195,6 @@ heads <- function (x, ...) {
   out
 }
 expect_identical(plot(fg), fg)
-fn <- coda_lasso(x, y, lambda = 100, n_folds = 0, cpus = 1)
-expect_identical(plot(fn), fn)
-expect_error(plot_cv(fn), 'cannot draw')
-expect_error(plot_path(fn), 'cannot draw')
-expect_error(plot_mieco_coda_lasso(fn, type = 'cv'), 'no cross-validation')
-expect_error(plot_mieco_coda_lasso(fn, type = 'path'), 'single lambda')
-expect_error(plot(fa, n_features = 0), 'n_features')
-expect_identical(par('mfrow'), mfrow)
 expect_identical(if (exists('.Random.seed', globalenv())) get('.Random.seed', globalenv()) else NULL, seed)
 
 #})

@@ -7,7 +7,6 @@ df <- list_norms()
 
 # Every id but 'none' is one normalize() takes.
 set.seed(3)
-x <- matrix(rpois(6 * 12, 20) + 2, 6, 12, dimnames = list(paste0('s', 1:6), paste0('f', 1:12)))
 
 
 

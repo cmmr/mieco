@@ -222,8 +222,6 @@
   expect_true(length(capture.output(print(mb[1:3, ]))) > 0)
 
   grDevices::pdf(NULL)
-  expect_silent(plot_forest(mb))
-  expect_silent(plot_curve(mb))
   expect_silent(plot_curve(mb, filter = TRUE, col = c('black', 'grey')))
   expect_silent(plot_forest(r0))
   expect_silent(plot_forest(mb, n_features = 3))

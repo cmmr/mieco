@@ -21,6 +21,7 @@
   ref  <- readRDS(file.path('..', 'expected', 'alpha_slopes.rds'))
   x    <- ref$x
   meta <- ref$meta
+  six  <- ref$six
 
   models <- list(
     lin   = list(f = ~ group * day + (day | subject),            fixed = ~ group * day,         z = function (d) cbind(1, d$day),                          diag = FALSE),
@@ -76,5 +77,74 @@
     expect_true(own$deviance - r$remlcrit < 1e-9, info = paste(info, 'own deviance'))
     expect_true(r$remlcrit - own$deviance < 1e-7, info = paste(info, 'own deviance'))
   }
+
+
+  #--------------------------------------------------------
+  # alpha_lm(): its tables against lmerTest's and emmeans'
+  # (to lme4's precision, about 1e-8 in theta).
+  #--------------------------------------------------------
+  tol  <- 1e-5
+  cols <- c('estimate', 'se', 'dof', 't', 'ci_lower', 'ci_upper', 'p_value')
+  for (mn in names(models)) {
+    md   <- models[[mn]]
+    rows <- if (mn == 'six') six else rep(TRUE, nrow(meta))
+    xs   <- x[rows, ]
+    ms   <- meta[rows, ]
+    r1 <- alpha_lm(xs, md$f, ms, by = 'onedf', cpus = 1)
+    r2 <- alpha_lm(xs, md$f, ms, by = 'margin', cpus = 1)
+    r3 <- alpha_lm(xs, md$f, ms, term = 'group', pairwise = TRUE, at = list(day = c(7, 21)), cpus = 1)
+    expect_identical(attr(r1, 'formula'), md$f, info = mn)
+    expect_identical(attr(r1, 'random'), 'subject', info = mn)
+    expect_null(attr(r1, 'random_sd'))
+    re <- attr(r1, 'random_effects')
+    expect_identical(names(re), c('metric', 'var1', 'var2', 'sd_cor', 'singular'), info = mn)
+    if (mn == 'lin' || mn == 'six') {
+      r4 <- alpha_lm(xs, md$f, ms, term = 'group', pairwise = TRUE, trend = 'day', cpus = 1)
+    }
+    for (k in colnames(x)) {
+      r    <- ref$fits[[paste(mn, k, sep = '_')]]
+      info <- paste(mn, k)
+      o    <- r1[r1$metric == k, ]
+      for (j in c('estimate', 'se', 'dof', 't', 'p_value'))
+        expect_true(maxrel(o[[j]], r$coef[[j]], floor = 1e-4) < tol, info = paste(info, 'onedf', j))
+      # by = 'margin' tests the terms that can be dropped (lmerTest's
+      # marginal anova() has them all).
+      o <- r2[r2$metric == k, ]
+      e <- r$margin[match(o$term, r$margin$term), ]
+      expect_false(anyNA(e$term), info = info)
+      expect_identical(o$df, as.integer(e$df), info = info)
+      for (j in c('f', 'den_df', 'p_value'))
+        expect_true(maxrel(o[[j]], e[[j]], floor = 1e-4) < tol, info = paste(info, 'margin', j))
+      expect_true(maxrel(attr(r1, 'resid_sd')[[k]], r$sigma) < tol, info = paste(info, 'sigma'))
+
+      # The random effects: lme4's standard deviations and correlations.
+      rk <- re[re$metric == k, ]
+      expect_identical(rk$var1, r$varcorr$var1, info = info)
+      expect_identical(rk$var2, r$varcorr$var2, info = info)
+      expect_true(all(abs(rk$sd_cor - r$varcorr$sd_cor) < tol * pmax(1, abs(r$varcorr$sd_cor))), info = paste(info, 'sd_cor'))
+      expect_identical(unique(rk$singular), r$singular, info = info)
+
+      for (tb in c('means', 'pairwise')) {
+        o <- attr(r3, tb)
+        o <- o[o$metric == k, ]
+        e <- r[[if (tb == 'means') 'means_at' else 'pairs_at']]
+        expect_identical(nrow(o), nrow(e), info = info)
+        # (Interval bounds near 0: absolute.)
+        for (j in cols) expect_true(maxrel(o[[j]], e[[j]], floor = if (grepl('ci_', j)) 0.1 else 1e-4) < tol, info = paste(info, tb, j))
+      }
+      if (mn == 'lin' || mn == 'six')
+        for (tb in c('means', 'pairwise')) {
+          o <- attr(r4, tb)
+          o <- o[o$metric == k, ]
+          e <- r[[if (tb == 'means') 'trend' else 'tpairs']]
+          for (j in cols) expect_true(maxrel(o[[j]], e[[j]], floor = if (grepl('ci_', j)) 0.1 else 1e-4) < tol, info = paste(info, 'trend', tb, j))
+        }
+    }
+  }
+
+  # The plots.
+  expect_silent(plot(r3, metric = 'm1'))
+  expect_silent(plot(r3, metric = 'm1', type = 'forest'))
+  expect_true(any(grepl('Linear Mixed Model', capture.output(print(r1)))))
 
 #})

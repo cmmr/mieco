@@ -61,8 +61,6 @@
     m
   }
 
-  dev0  <- grDevices::dev.cur()
-
 
   # -----------------------------------------------------------------------
   # compositions::CoDaDendrogram() (outputs): balances, means, variances,
@@ -93,95 +91,5 @@
     expect_identical(dim(mine), dim(theirs), info = nm)
     expect_true(max(abs(mine - theirs)) < 1e-12, info = nm)
   }
-
-
-  # -----------------------------------------------------------------------
-  # Identities: balances are ilr() coordinates; their variances add up to
-  # the total variance.
-  # -----------------------------------------------------------------------
-
-  set.seed(2)
-  xs <- matrix(
-    stats::rpois(20 * 10, exp(stats::rnorm(200, 2, 1.2))), 20, 10,
-    dimnames = list(sprintf('S%02d', 1:20), paste0('G', 1:10)) )
-
-
-  # -----------------------------------------------------------------------
-  # Partitions.
-  # -----------------------------------------------------------------------
-
-
-  # A tree: philr()'s uniform coordinates, by node label.
-  r  <- draw(mieco::ex_counts, tree = mieco::ex_tree, pseudocount = 1)
-
-  # The tree inside `counts` is used; tree = FALSE clusters instead.
-  xt <- mieco::ex_counts
-  attr(xt, 'tree') <- mieco::ex_tree
-  axes_of <- function (r) sprintf('; axes (%s, %s)', plot_num(attr(r, 'limits')[[1]]), plot_num(attr(r, 'limits')[[2]]))
-  expect_identical(
-    recorded(xt, pseudocount = 1)$caption,
-    paste0('Partition: from the tree', axes_of(r)) )
-  rw <- draw(xt, tree = FALSE, pseudocount = 1)
-  expect_identical(
-    recorded(xt, tree = FALSE, pseudocount = 1)$caption,
-    paste0('Partition: Ward clustering of log-ratio variances', axes_of(rw)) )
-  # A given basis wins over the tree inside `counts`.
-  hel <- sign(helmert_basis(6L))
-  rb  <- draw(xt, hel, pseudocount = 1)
-  expect_identical(recorded(xt, hel, pseudocount = 1)$caption, paste0('Partition: given', axes_of(rb)))
-
-
-  # -----------------------------------------------------------------------
-  # The layout.
-  # -----------------------------------------------------------------------
-
-  x <- xs
-  r <- draw(x, pseudocount = 1)
-  sbp <- attr(r, 'sbp')
-  D   <- ncol(sbp)
-  phy <- sbp_tree(sbp)
-  w   <- tree_walk(phy)
-  par <- w$parent[D + 1:(D - 1)] - D
-
-  # x: each axis is its variance left of its parent's; the first balance's
-  # line ends at the right edge W; all x >= 0, one at 0.
-  ch <- which(par > 0)
-  expect_equal(r$x[ch] + r$var[ch], r$x[par[ch]], tolerance = 1e-12)
-  W <- r$x[[1]] + r$var[[1]]
-  expect_equal(max(vapply(seq_len(D - 1), function (k) {
-    s <- 0
-    while (k > 0) { s <- s + r$var[[k]]; k <- par[[k]] }
-    s }, 0)), W, tolerance = 1e-12)
-
-
-  # -----------------------------------------------------------------------
-  # Groups.
-  # -----------------------------------------------------------------------
-
-  set.seed(1)
-  x   <- matrix(rpois(30 * 6, 20), 30, 6, dimnames = list(sprintf('S%02d', 1:30), paste0('F', 1:6)))
-  x[1:10, 1] <- x[1:10, 1] * 8
-  grp <- rep(c('b', 'a', 'c'), each = 10)
-  meta <- data.frame(site = grp, row.names = rownames(x))
-  r   <- draw(x, groups = grp)
-  tot <- tapply(r$var, r$group, sum)
-  expect_identical(recorded(x, groups = 'site', data = meta)$title$xlab,
-                   sprintf('Variance (total = %s in %s)', plot_num(max(tot)), attr(r, 'layout_group')))
-  expect_identical(recorded(x)$title$xlab, sprintf('Variance (total = %s)', plot_num(sum(draw(x)$var))))
-
-
-  # -----------------------------------------------------------------------
-  # Drawing, and what it leaves behind.
-  # -----------------------------------------------------------------------
-
-  rec <- recorded(x, groups = grp, main = 'Mine', type = 'mean', labels = 2, legend = 'bottomleft')
-  expect_identical(rec$title$main, 'Mine')
-  # No statistics, so no subtitle; the partition and the axes' limits in
-  # the caption.
-  expect_false(any(nzchar(rec$title$sub)))
-  expect_identical(recorded(x)$title$main, 'CoDa-dendrogram')
-  expect_identical(draw(x, groups = grp, cpus = 1L), draw(x, groups = grp, cpus = 2L))
-
-  expect_identical(grDevices::dev.cur(), dev0)
 
 #})

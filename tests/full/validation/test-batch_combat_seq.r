@@ -95,6 +95,8 @@
   out <- utils::capture.output(print(r0))
   expect_true(any(grepl('Batch-corrected (ComBat-seq)', out, fixed = TRUE)))
   grDevices::pdf(NULL)
+  expect_silent(plot(r0))
+  expect_silent(plot(r1, type = 'means'))
   grDevices::dev.off()
 
 
@@ -102,12 +104,8 @@
   # Arguments and errors.
   #--------------------------------------------------
 
-  expect_error(combat_seq(x, fx$batch, shrink = NA), '`shrink` must be TRUE or FALSE')
   expect_error(combat_seq(x, fx$batch, shrink_disp = 1), '`shrink_disp` must be TRUE or FALSE')
   expect_error(combat_seq(x, fx$batch, seed = 1.5), '`seed` must be an integer')
   expect_error(combat_seq(x, fx$batch, n_shrink_features = 0), '`n_shrink_features` must be NULL')
-  expect_error(combat_seq(x, c(rep('a', 25), 'b')), 'Each batch needs at least 2 samples')
-  expect_error(combat_seq(x, rep('a', 26)), 'at least two batches')
-  expect_error(combat_seq(x, fx$batch, ~ b, data.frame(b = fx$batch)), 'Covariates and batch are confounded')
 
 #})

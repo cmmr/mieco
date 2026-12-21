@@ -483,16 +483,92 @@
   # precision of 1: three groups whose distances are about 1e-20 of the
   # largest (set by two outliers). The fallback search still separates them.
   set.seed(7)
+  lab <- rep(1:3, each = 12)
+  Xg  <- rbind(matrix(rnorm(36 * 2), 36) * 1e-20 + lab * 1e-19, c(1, 0), c(0, 1))
+  o   <- tsne(dist(Xg), perplexity = 5, cpus = 1)
+  expect_identical(knn_acc(unclass(o)[1:36, ], lab), 1)
+  for (K in c(0L, 15L)) {
+    P <- tsne_p(as.vector(dist(Xg)), 38L, 5, K)
+    expect_true(all(is.finite(if (K) P$val else P)))
+  }
+
 
 
   # Invalid input. ====
 
+  expect_error(tsne(d60, n_axes = 0),        '`n_axes` must be a whole number of at least 1')
+  expect_error(tsne(d60, n_axes = 1.5),      '`n_axes` must be a whole number')
+  expect_error(tsne(d60, n_axes = NA),       '`n_axes` must be a whole number')
+  expect_error(tsne(d60, n_axes = 'a'),      '`n_axes` must be a whole number')
+  expect_error(tsne(d60, n_axes = 1:2),      '`n_axes` must be a whole number')
   expect_error(tsne(d60, n_axes = 1e10),     '`n_axes` is too large')
+  expect_error(tsne(d60, perplexity = 0.5), '`perplexity` must be a number of at least 1')
+  expect_error(tsne(d60, perplexity = -1),  '`perplexity` must be a number of at least 1')
+  expect_error(tsne(d60, perplexity = NA),  '`perplexity` must be a number of at least 1')
+  expect_error(tsne(d60, perplexity = Inf), '`perplexity` must be a number of at least 1')
+  expect_error(tsne(d60, perplexity = c(5, 6)), '`perplexity` must be a number of at least 1')
+  expect_error(tsne(d60, perplexity = '5'), '`perplexity` must be a number of at least 1')
+  expect_error(tsne(d60, theta = -0.1), '`theta` must be a number from 0 to 1')
+  expect_error(tsne(d60, theta = 1.1),  '`theta` must be a number from 0 to 1')
+  expect_error(tsne(d60, theta = NaN),  '`theta` must be a number from 0 to 1')
+  expect_error(tsne(d60, max_iters = 0),   '`max_iters` must be a whole number of at least 1')
+  expect_error(tsne(d60, max_iters = 2.5), '`max_iters` must be a whole number of at least 1')
+  expect_error(tsne(d60, max_iters = Inf), '`max_iters` must be a whole number of at least 1')
+  expect_error(tsne(d60, early_exaggeration = 0.5), '`early_exaggeration` must be a number of at least 1')
+  expect_error(tsne(d60, early_exaggeration = Inf), '`early_exaggeration` must be a number of at least 1')
+  expect_error(tsne(d60, learning_rate = 0),      '`learning_rate` must be "auto" or a number greater than 0')
+  expect_error(tsne(d60, learning_rate = -5),     '`learning_rate` must be "auto" or a number greater than 0')
+  expect_error(tsne(d60, learning_rate = 'fast'), '`learning_rate` must be "auto" or a number greater than 0')
+  expect_error(tsne(d60, learning_rate = NA),     '`learning_rate` must be "auto" or a number greater than 0')
+  expect_error(tsne(d60, learning_rate = Inf),    '`learning_rate` must be "auto" or a number greater than 0')
   expect_error(tsne(d60, gradient = 'fast'), '`gradient` must be "auto", "exact", or "barnes_hut"')
+  expect_error(tsne(d60, gradient = 1),      '`gradient` must be "auto", "exact", or "barnes_hut"')
+  expect_error(tsne(d60, gradient = NA),     '`gradient` must be "auto", "exact", or "barnes_hut"')
+  expect_error(tsne(d60, gradient = c('exact', 'barnes_hut')), '`gradient` must be')
   expect_error(tsne(d60, gradient = 'barnes_hut', n_axes = 4), 'at most `n_axes = 3`')
+  expect_error(tsne(d60, init = 'pca'),       '`init` must be "pcoa", "random", or a numeric matrix')
+  expect_error(tsne(d60, init = NA),          '`init` must be "pcoa", "random", or a numeric matrix')
+  expect_error(tsne(d60, init = 1:120),       '`init` must be "pcoa", "random", or a numeric matrix')
+  expect_error(tsne(d60, init = NULL),        '`init` must be "pcoa", "random", or a numeric matrix')
+  expect_error(tsne(d60, init = c('pcoa', 'random')), '`init` must be')
+  expect_error(tsne(d60, init = matrix(0, 60, 3)), '`init` must be a numeric matrix with 60 rows and 2 columns')
+  expect_error(tsne(d60, init = matrix(0, 59, 2)), '`init` must be a numeric matrix with 60 rows and 2 columns')
+  expect_error(tsne(d60, init = matrix(NA_real_, 60, 2)), '`init` must be a numeric matrix')
+  expect_error(tsne(d60, init = matrix('a', 60, 2)), '`init` must be a numeric matrix')
+  expect_error(tsne(d60, init = matrix(0, 60, 2)), 'must not have a column whose values are all the same')
   expect_error(tsne(d60, init = cbind(1:60, 5)),   'must not have a column whose values are all the same')
+  expect_error(tsne(d60, seed = 1.5),  '`seed` must be an integer')
+  expect_error(tsne(d60, seed = NA),   '`seed` must be an integer')
+  expect_error(tsne(d60, cpus = 0),    '`cpus` must be an integer greater than 0')
+  expect_error(tsne(d60, cpus = 1.5),  '`cpus` must be an integer greater than 0')
+  expect_error(tsne(d60, cpus = NA),   '`cpus` must be an integer greater than 0')
+
+  dna <- d60; dna[3] <- NA
+  expect_error(tsne(dna), '`dm` must not contain NA, NaN, or infinite values')
+  dna[3] <- Inf
+  expect_error(tsne(dna), '`dm` must not contain NA, NaN, or infinite values')
+  dna[3] <- NaN
+  expect_error(tsne(dna), '`dm` must not contain NA, NaN, or infinite values')
+  dna[3] <- -0.1
+  expect_error(tsne(dna), '`dm` must not contain negative distances')
+  dna[3] <- 1e200
+  expect_error(tsne(dna), 'too large')
+
+  expect_error(tsne(matrix(1:6, 2)),           'symmetric numeric matrix')
+  expect_error(tsne(matrix(c(0, 1, 2, 0), 2)), 'symmetric numeric matrix')
+  expect_error(tsne(matrix('a', 2, 2)),        'symmetric numeric matrix')
+  expect_error(tsne(structure(1:2, Size = 3L, class = 'dist')), 'not a valid dist object')
+  expect_error(tsne(list()),                   'symmetric numeric matrix')
+  expect_error(tsne(NULL),                     'symmetric numeric matrix')
 
   # A perplexity too large for n is reduced, with a warning only if given.
   expect_warning(o <- tsne(d60, perplexity = 25, max_iters = 10, cpus = 1), 'reduced from 25 to 19.6667')
+  expect_identical(attr(o, 'perplexity'), 59 / 3)
+  expect_silent(tsne(d60, max_iters = 10, cpus = 1))
+
+  # Integer storage is converted.
+  di <- dist(matrix(c(1L, 5L, 2L, 8L, 9L), 5))
+  storage.mode(di) <- 'integer'
+  expect_true(all(is.finite(tsne(di, cpus = 1))))
 
 #})

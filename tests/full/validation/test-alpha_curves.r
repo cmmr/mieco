@@ -77,47 +77,48 @@
       expect_true(maxrel(attr(r4, 'r_squared')[[k]], s$r.squared) < 1e-10, info = info)
     }
   }
-
-  # Where every metric has every value, the knots are what lm() would
-  # place itself.
-  y   <- x[, 'm1']
   pdf(NULL)
   dev.off()
 
 
-  #--------------------------------------------------------
-  # The whole-curve test, by = 'joint': the term of interest
-  # and every term containing it, in one F-test. Linear
-  # models: anova() of the models with and without them.
-  #--------------------------------------------------------
-
-
-  # Three groups, a covariate, and the term of interest not first; a term
-  # in no interaction is its 'margin' test.
-  md <- meta
-  md$g3  <- rep(c('x', 'y', 'z'), length.out = nrow(md))
-  md$age <- seq_len(nrow(md)) %% 7 + 30
-  rm <- alpha_lm(y, ~ age + g3 * splines::ns(day, 3), md, by = 'margin', cpus = 1)
-
-  # Mixed models: lmerTest's contest(joint = TRUE) (fixtures).
-  fmm <- ~ group * splines::ns(day, 3) + (1 | subject)
-  pdf(NULL)
-  dev.off()
-
-  # Errors.
-  expect_error(alpha_lm(y, fint, meta, by = 'jointly'), "'terms', 'margin', 'joint', 'overall', 'onedf', or 'random'")
-  expect_error(alpha_lm(y, fmm, meta, by = 'terms'), "use 'margin', 'joint', 'onedf', or 'random'")
-
-
 
   #--------------------------------------------------------
-  # Results are the same for any number of threads.
+  # Mixed models: lmerTest and emmeans (fixtures). lme4
+  # stops short of the optimum, so about 1e-6.
   #--------------------------------------------------------
-  for (fm in list(fint, ~ group * splines::ns(day, 3) + (1 | subject))) {
-    for (by in c('onedf', 'joint')) {
-      r <- lapply(c(1L, 2L, 4L), function (cpus) quiet(alpha_lm(x, fm, meta, by = by, cpus = cpus)))
-      expect_identical(r[[1]], r[[2]])
-      expect_identical(r[[1]], r[[3]])
+  for (f in c('int', 'add')) {
+    fm <- if (f == 'int') ~ group * splines::ns(day, 3) + (1 | subject)
+          else            ~ group + splines::ns(day, 3) + (1 | subject)
+    r1 <- quiet(alpha_lm(x, fm, meta, by = 'onedf', cpus = 1))
+    r2 <- quiet(alpha_lm(x, fm, meta, cpus = 1))
+    expect_identical(attr(r2, 'by'), 'margin')
+    expect_identical(attr(r1, 'random'), 'subject')
+    expect_identical(attr(r1, 'formula'), fm)
+    for (k in colnames(x)) {
+      e    <- ref$lmm[[paste(f, k, sep = '_')]]
+      info <- paste(f, k)
+      a    <- r1[r1$metric == k, ]
+      th   <- attr(r1, 'random_sd')[[k]] / attr(r1, 'resid_sd')[[k]]
+      expect_true(abs(th - e$theta) < 1e-5, info = info)
+      expect_true(maxrel(attr(r1, 'resid_sd')[[k]], e$sigma) < 1e-6, info = info)
+      for (col in c('estimate', 'se', 'dof', 't'))
+        expect_true(maxrel(a[[col]], e$coef[[col]]) < 1e-6, info = paste(info, col))
+      expect_true(maxrel(a$p_value, e$coef$p_value) < 1e-5, info = info)
+      b <- r2[r2$metric == k, ]
+      d <- e$drop1
+      expect_identical(nrow(b), nrow(d), info = info)
+      for (col in c('df', 'den_df', 'f', 'sum_sq', 'mean_sq'))
+        expect_true(maxrel(b[[col]], d[[col]]) < 1e-6, info = paste(info, col))
+      expect_true(maxrel(b$p_value, d$p_value) < 1e-5, info = info)
+      if (f == 'add') {
+        r3 <- quiet(alpha_lm(x, fm, meta, term = 'group', pairwise = TRUE, conf_level = 0.9, cpus = 1))
+        p  <- attr(r3, 'pairwise')
+        p  <- p[p$metric == k, ]
+        expect_identical(paste(p$group1, '-', p$group2), e$pairs$contrast, info = info)
+        for (col in c('estimate', 'se', 'dof', 't', 'ci_lower', 'ci_upper'))
+          expect_true(maxrel(p[[col]], e$pairs[[col]], floor = 1) < 1e-6, info = paste(info, col))
+        expect_true(maxrel(p$p_value, e$pairs$p_value) < 1e-5, info = info)
+      }
     }
   }
 

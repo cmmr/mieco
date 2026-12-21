@@ -45,65 +45,7 @@ by_feature <- function (res, col, features) {
 #--------------------------------------------------
 # microbiome: prevalence, core members, core abundance, the heatmap.
 #--------------------------------------------------
-for (nm in names(subsets)) {
 
-  M <- E$microbiome[[nm]]
-  x <- counts[subsets[[nm]], , drop = FALSE]
-  n <- nrow(x)
-
-  # mieco's default grid is the one the references were run at.
-  res <- core_features(x)
-  expect_true(rel(A(res, 'detections'), M$detections) < 1e-14, info = nm)
-  expect_identical(A(res, 'n_absent'), sum(colSums(x) == 0), info = nm)
-
-  # prevalence() at each detection: the grid, as ratios of integers.
-  res  <- core_features(x, detections = M$detections)
-  expect_identical(A(res, 'detections'), M$detections, info = nm)
-  grid <- matrix(0, ncol(x), length(M$detections), dimnames = list(colnames(x), NULL))
-  grid[res$feature, ] <- A(res, 'n_present_grid') / n
-  expect_equal(grid, M$prevalence, tolerance = 1e-15, info = nm)
-
-  # plot_core()'s heatmap: the same grid, and the same order of the rows
-  # (by the sum of prevalences; ties may be in another order).
-  # (plot_core() is strict, so not at a detection equal to a value.)
-  hp <- M$heatmap$prevalence
-  tc <- !M$heatmap$ties
-  expect_equal(grid[rownames(hp), tc], hp[, tc], tolerance = 1e-15, info = nm)
-  # (At a tie, plot_core()'s strict count stands in for mieco's.)
-  P    <- A(res, 'n_present_grid') / n
-  P[, !tc] <- hp[match(res$feature, rownames(hp)), !tc]
-  top  <- mieco:::core_detection_rows(P, 30L)
-  ref  <- rev(rowSums(hp))[seq_along(top)]
-  expect_equal(unname(rowSums(P)[top]), unname(ref), tolerance = 1e-14, info = nm)
-  expect_identical(length(top), min(30L, nrow(res)), info = nm)
-
-  # core_members() and core_abundance().
-  P <- x / rowSums(x)
-  for (pr in M$members) {
-    what <- sprintf('%s: %s, detection %s, prevalence %s, include.lowest %s',
-                    nm, pr$on, pr$detection, pr$prevalence, pr$include_lowest)
-    r <- core_features(x, detection = pr$mieco$detection, prevalence = pr$mieco$prevalence)
-    expect_identical(sort(r$feature[r$core]), sort(pr$members), info = what)
-    cab <- A(r, 'core_abundance')
-    if (length(pr$members) == 0) {
-      expect_true(is.null(pr$abundance) || all(is.na(pr$abundance)), info = what)
-      expect_true(all(cab == 0), info = what)
-    }
-    else if (!is.null(pr$abundance)) {
-      expect_equal(cab, pr$abundance[names(cab)], tolerance = 1e-12, info = what)
-    }
-    else {
-      expect_equal(cab, rowSums(P[, pr$members, drop = FALSE]), tolerance = 1e-14, info = what)
-    }
-    ca <- core_abundance(x, detection = pr$mieco$detection, prevalence = pr$mieco$prevalence)
-    expect_identical(ca_values(ca), cab, info = what)
-    # filter_features() keeps the same features by the same arguments.
-    ff <- filter_features(x, detection = pr$mieco$detection, prevalence = pr$mieco$prevalence,
-                          value = 'names')
-    expect_identical(sort(ff), sort(pr$members), info = what)
-  }
-  expect_true(any(vapply(M$members, function (pr) pr$on == 'counts', logical(1))), info = nm)
-}
 
 # With groups: each group's results are the reference's for its samples.
 rg <- core_features(counts, groups, detections = E$microbiome$A$detections)
@@ -220,6 +162,7 @@ expect_identical(by_feature(rc, 'n_present', colnames(x)), by_feature(r, 'n_pres
 # (a count here: the kernel's second pass).
 expect_equal(rc$mean_abundance, unname(colMeans(P)[rc$feature]), tolerance = 1e-14)
 expect_equal(rc$median_abundance, unname(apply(P, 2, stats::median)[rc$feature]), tolerance = 1e-15)
+expect_true(rel(unname(A(rc, 'quantiles')), t(apply(P[, rc$feature], 2, stats::quantile, probs = PROBS, names = FALSE))) < 1e-14)
 expect_identical(rc[c('mean_abundance', 'median_abundance')], r[c('mean_abundance', 'median_abundance')])
 # Proportions give the counts' results with a share as `detection`.
 rp <- core_features(P, detection = 0.05, detections = d)
@@ -434,9 +377,14 @@ expect_true(any(grepl('Core features, >= 2 in >= 25% of samples:', out, fixed = 
 expect_true(any(grepl('  nose: [0-9]+ of [0-9]+ \\(1 sample\\)', out)))
 expect_true(any(grepl('  gut: [0-9]+ of [0-9]+ \\(10 samples\\)', out)))
 attr(r, '.mieco')$title <- 'My core'
+expect_true(any(grepl('My core: ', capture.output(print(r)), fixed = TRUE)))
+# Without its attributes: the title alone.
+expect_identical(mieco:::core_features_label(r[1:3, ]), 'My core: 1 of 3 features, >= 1% of the sample in >= 50% of samples (13 of 25)')
 r0 <- r
 attr(r0, 'prevalence') <- NULL
 expect_identical(mieco:::core_features_label(r0), 'My core')
+attr(r0, '.mieco') <- NULL
+expect_identical(mieco:::core_features_label(r0), 'Core features')
 expect_identical(mieco:::core_pct(0.125), '12.5%')
 expect_identical(mieco:::fr_det_label(c(0, 0.0012, 3, 2.5)), c('0', '0.12%', '3', '2.5'))
 
@@ -460,11 +408,31 @@ titles <- function (x, ...) {
 
 r  <- core_features(x, detection = 0.01)
 rg <- core_features(x, 'site', meta)
+expect_true('Core features' %in% titles(r))
+expect_true('Core features' %in% titles(r, 'curve'))
+expect_true('Core features' %in% titles(r, 'scatter'))
+expect_true('Core features' %in% titles(rg))
+expect_true('Core features' %in% titles(rg, 'detection', group = 'oral'))
 expect_true('Core features' %in% titles(rg, 'detection', group = 2))
+expect_true('Core features' %in% titles(rg, 'curve'))
 expect_true('Core features' %in% titles(rg, 'scatter'))
+expect_true(any(grepl('4 samples left out', titles(rg, 'scatter'))))
+expect_true(any(grepl('1 sample left out', titles(suppressWarnings(core_features(xz1)), 'scatter'))))
+expect_true(any(grepl('group oral', titles(rg, 'detection', group = 'oral'))))
+expect_true(any(grepl('core (bold): >= 1% of the sample in >= 50% of samples (13 of 25)', titles(r), fixed = TRUE)))
+expect_identical(sum(colnames(mieco::ex_counts) %in% titles(core_features(mieco::ex_counts), n_features = 2)), 2L)
+expect_true('x' %in% titles(r, main = 'x'))
+expect_true('Detection limit (share of the sample)' %in% titles(core_features(x)))
 expect_true('Detection limit' %in% titles(rc))
+expect_true('Detected: > 0' %in% titles(rg, 'curve'))
+expect_true(any(grepl('>= 1%', titles(r, 'curve'), fixed = TRUE)))
+expect_true('Prevalence threshold (share of samples)' %in% titles(r, 'curve'))
+expect_true(length(titles(core_features(x, prevalences = c(0.5, 25)), 'curve')) > 0)
+expect_true(any(grepl('Core \\(dots\\)', titles(rg))))
+expect_true(length(titles(core_features(x, detections = 0.5), 'curve')) > 0)
 expect_true(length(titles(r, col = grDevices::gray.colors(10))) > 0)
 attr(r, '.mieco')$title <- 'My core'
+expect_true('My core' %in% titles(r))
 
 # Statistics in the subtitle, notes in the caption (grey): the texts the
 # plot draws with text() or mtext(), sorted by colour.
@@ -485,7 +453,14 @@ heads <- function (x, ...) {
   }
   out
 }
+# No statistics: no subtitle; the samples, the core's definition and the
+# samples left out in the caption.
+h <- heads(rg, 'detection', group = 'oral')
+expect_true(any(grepl('^[0-9]+ samples; group oral; .*core [(]bold[)]: > 0 in >= 50% of samples', h$caption)))
+expect_true(any(grepl('^Core [(]dots[)]: > 0 in >= 50% of samples', heads(rg)$caption)))
+expect_true(any(grepl('4 samples left out', heads(rg, 'scatter')$caption)))
 expect_true(any(grepl('4 samples left out', heads(rg, 'curve')$caption)))
+expect_true('Mine' %in% heads(rg, caption = 'Mine')$caption)
 
 grDevices::pdf(NULL)
 expect_error(plot(r[1:3, ]), 'lost the attributes')

@@ -86,25 +86,5 @@
     expect_identical(pcoa(d_big, n_axes = 20, cpus = 4), x_big)
     expect_equal(attr(x_big, 'eig'), cmdscale(d_big, k = 20, eig = TRUE)$eig[1:20], tolerance = 1e-10)
   }
-  # A plain matrix of distances: no title from it, and its names carried.
-  xm <- pcoa(as.matrix(d), cpus = 1)
-  expect_identical(attr(xm, '.mieco')$title, 'Principal Coordinates Analysis')
-
-
-
-  # Close and tied eigenvalues. ====
-
-  # Points in 6 dimensions with chosen eigenvalues (squared spreads).
-  config <- function (n, s) {
-    set.seed(2)
-    u <- qr.Q(qr(scale(matrix(rnorm(n * length(s)), n), scale = FALSE)))
-    dist(u %*% diag(s))
-  }
-
-  # lambda3 and lambda4 within 0.02%.
-  d   <- config(150, c(10, 5, 2, 2 * (1 - 1e-4), 1, 0.5))
-  ord <- pcoa(d)
-  cm  <- cmdscale(d, k = 3, eig = TRUE)
-  expect_true(coord_diff(ord, cm$points) < 1e-9)
 
 #})

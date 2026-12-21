@@ -53,7 +53,6 @@
   # The non-parametric priors with large batches, where sva's products of
   # densities underflow to 0 (and give NaN): finite.
   set.seed(1)
-  big <- matrix(stats::rnorm(1600 * 12), 1600, 12)
 
 
   #--------------------------------------------------
@@ -66,46 +65,15 @@
   lxb <- cb$metas$logx$batch
   r0  <- combat(lx, lxb)
   set.seed(2)
-  nb <- matrix(stats::rpois(40 * 30, 30), 40, 30)
 
 
   #--------------------------------------------------
   # Threads, table classes, orientation.
   #--------------------------------------------------
-  if (packageVersion("Matrix") >= "1.5") {
-    COMPRESSED <- "CsparseMatrix"; TRIPLET <- "TsparseMatrix"
-  } else {
-    COMPRESSED <- "dgCMatrix"; TRIPLET <- "dgTMatrix"
-  }
+
 
   # Large enough for threads.
   set.seed(3)
-  nbig <- 150; dbig <- 600
-  bigb <- rep(c('p', 'q', 'r'), each = 50)
-  mu   <- matrix(stats::rexp(dbig, 1 / 20), nbig, dbig, byrow = TRUE)
-  mu[bigb == 'q', 1:200] <- mu[bigb == 'q', 1:200] * 2
-  X    <- matrix(stats::rnbinom(nbig * dbig, mu = mu, size = 0.8), nbig, dbig)
-  meta <- data.frame(g = rep(c('u', 'v'), 75), bat = bigb)
-
-  for (zi in c(TRUE, FALSE)) {
-    r1 <- mmuphin(X, 'bat', ~ g, meta, zero_inflation = zi, cpus = 1L)
-    for (cpus in c(2L, 4L))
-      expect_identical(mmuphin(X, 'bat', ~ g, meta, zero_inflation = zi, cpus = cpus), r1, info = cpus)
-    expect_identical(mmuphin(as(as(X, 'CsparseMatrix'), COMPRESSED), 'bat', ~ g, meta, zero_inflation = zi, cpus = 3L), r1)
-    expect_identical(mmuphin(as(as(X, 'CsparseMatrix'), TRIPLET), 'bat', ~ g, meta, zero_inflation = zi), r1)
-    expect_identical(mmuphin(slam::as.simple_triplet_matrix(X), 'bat', ~ g, meta, zero_inflation = zi, cpus = 2L), r1)
-    rt <- mmuphin(t(X), 'bat', ~ g, meta, margin = 2L, zero_inflation = zi, cpus = 2L)
-    expect_identical(plain(rt), t(plain(r1)))
-    expect_identical(attr(rt, 'batch_effects'), attr(r1, 'batch_effects'))
-  }
-
-  LX <- log(X + 1)
-  for (par in c(TRUE, FALSE)) {
-    r1 <- combat(LX, bigb, parametric = par, cpus = 1L)
-    for (cpus in c(2L, 4L))
-      expect_identical(combat(LX, bigb, parametric = par, cpus = cpus), r1, info = cpus)
-    expect_identical(plain(combat(t(LX), bigb, margin = 2L, parametric = par)), t(plain(r1)))
-  }
 
 
   #--------------------------------------------------
@@ -122,12 +90,9 @@
   expect_identical(no_mieco(mmuphin(x, 'batch', structure(quote(y ~ cond + age), class = 'formula'), md)), no_mieco(r_f))
 
   expect_error(mmuphin(x), '`batch` is required')
-  expect_error(mmuphin(x, rep('a', 48)), 'at least two batches')
-  expect_error(mmuphin(x, c(rep('a', 47), 'b')), 'at least 2 samples; this one has')
   expect_error(mmuphin(x, c(rep('a', 46), 'b', 'c')), "these have fewer: 'b', 'c'")
   expect_error(mmuphin(x, b, ~ cond), '`formula` needs `data`')
   expect_error(mmuphin(x, b, ~ nope, md), "Not found in `data`: 'nope'")
-  expect_error(mmuphin(x, 'batch', ~ batch, md), 'Covariates and batch are confounded')
   md2 <- md; md2$cond2 <- md2$cond
   expect_error(mmuphin(x, 'batch', ~ cond + cond2, md2), 'covariates in `formula` are confounded')
   md2$one <- 'k'
@@ -155,10 +120,12 @@
   expect_error(mmuphin(xs, rep(1:3, each = 2)), 'No feature can be adjusted')
 
   expect_error(combat(lx, lxb, norm = 'percent'), '`norm`')
-  expect_error(combat(lx, lxb, parametric = 'yes'), '`parametric`')
   expect_error(combat(lx, lxb, ref_batch = 'zz'), '`ref_batch` must be one of')
   expect_error(combat(lx, lxb, max_iters = 1), 'did not converge')
   expect_error(combat(lx[, 24:25], lxb), 'Fewer than two features')
+  expect_identical(
+    no_mieco(combat(lx, as.integer(lxb), ref_batch = 2)),
+    no_mieco(combat(lx, as.integer(lxb), ref_batch = '2')) )
   expect_message(combat(cb$counts, lxb, norm = 'clr'), '^pseudocount = 0[.]5: half the smallest value above zero[.]$', class = 'mieco_auto')
 
 
@@ -166,8 +133,6 @@
   # Attributes, printing, plotting.
   #--------------------------------------------------
 
-  expect_identical(attr(base, '.mieco')$plots, c('shrinkage', 'means'))
-  out <- utils::capture.output(print(rt))
 
   titles <- function (x, ...) {
     grDevices::pdf(NULL)
@@ -193,8 +158,6 @@
 
   grDevices::pdf(NULL)
   expect_silent(plot(base, type = 'means', log = 'xy'))
-  expect_silent(plot(base, legend = NULL))
-  expect_error(plot(base, type = 'other'), '`type`')
   lost <- base
   attr(lost, 'batch_means') <- NULL
   expect_error(plot(lost), 'lost the attributes')

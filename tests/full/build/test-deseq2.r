@@ -265,25 +265,71 @@
   dimnames(big) <- list(sprintf('s%02d', 1:nb), sprintf('t%04d', 1:Db))
   bmeta <- data.frame(g = gb, z = stats::rnorm(nb), row.names = rownames(big))
   b1 <- deseq2(big, ~ g + z, bmeta, shrink = 'apeglm', cpus = 1L)
+  bl <- deseq2_lrt(big, ~ g + z, bmeta, reduced = ~ z, cpus = 1L)
+  expect_identical(deseq2_lrt(big, ~ g + z, bmeta, reduced = ~ z, cpus = 4L), bl)
 
   x  <- ref$f_counts
   m  <- ref$f_meta
   r0 <- deseq2(x, ~ g, m, cpus = 2L)
+  expect_identical(no_mieco(deseq2(t(x), ~ g, m, margin = 2L, cpus = 2L)), no_mieco(r0))
   if (requireNamespace('slam', quietly = TRUE))
     expect_identical(deseq2(slam::as.simple_triplet_matrix(x), ~ g, m, cpus = 2L), r0)
+  xi <- x; storage.mode(xi) <- 'integer'
+  expect_identical(deseq2(xi, ~ g, m, cpus = 2L), r0)
+
+  expect_identical(da_test(x, 'deseq2', formula = ~ g, data = m, cpus = 2L), r0)
+  expect_identical(da_test(x, 'DESeq2', 'g', m, cpus = 2L), deseq2(x, groups = 'g', data = m, cpus = 2L))
+  expect_identical(match_da_test('PyDESeq2')$id, 'deseq2')
+  expect_identical(match_da_test('deseq')$id, 'deseq2')
+  expect_identical(deseq2(x, groups = m$g, cpus = 1L)$p_value, deseq2(x, ~ g, m, cpus = 1L)$p_value)
+  expect_identical(deseq2(x, 'g', m, cpus = 1L)$p_value, deseq2(x, ~ g, m, cpus = 1L)$p_value)
+  # Size factors given as `norm`.
+  expect_identical(deseq2(x, ~ g, m, norm = attr(r0, 'size_factors'), cpus = 2L)$p_value, r0$p_value)
 
 
   # -----------------------------------------------------------------------
   # Options.
   # -----------------------------------------------------------------------
 
+  ra <- deseq2(x, ~ g, m, cooks = FALSE, independent_filter = FALSE, p_adjust = 'holm', cpus = 1L)
+  expect_false(anyNA(ra$p_adjusted[1:190]))
+  expect_true(all(is.na(attr(ra, 'filter_threshold'))))
+  expect_identical(ra$p_adjusted[ra$covariate == 'gb'], stats::p.adjust(ra$p_value[ra$covariate == 'gb'], 'holm'))
+  rh <- deseq2(x, ~ g, m, p_adjust = 'holm', cpus = 1L)
+  expect_true(all(is.finite(attr(rh, 'filter_threshold'))))
   rm <- deseq2(x, ~ g, m, fit_type = 'mean', cpus = 1L)
+  expect_identical(attr(rm, 'fit_type'), 'mean')
+  expect_identical(names(attr(rm, 'trend')), 'mean')
+  expect_false(isTRUE(all.equal(rm$p_value, r0$p_value)))
+  rn <- deseq2(ref$c_counts, ~ g, ref$c_meta, refit_outliers = FALSE, cpus = 1L)
+  expect_false(any(attr(rn, 'refitted')))
+  expect_true(sum(attr(rn, 'cooks_outlier')[1:8]) >= 4)
+  ri <- deseq2(ref$c_counts, ~ g, ref$c_meta, min_replicates = Inf, cpus = 1L)
+  expect_identical(no_mieco(ri), no_mieco(rn))
 
 
   # -----------------------------------------------------------------------
   # Edge cases.
   # -----------------------------------------------------------------------
 
+  # A feature zero everywhere: NA results, base mean 0; one non-zero in a
+  # single sample: finite.
+  xz <- x; xz[, 1] <- 0; xz[, 2] <- 0; xz[3, 2] <- 7
+  rz <- deseq2(xz, ~ g, m, cpus = 1L)
+  z1 <- rz[rz$feature == 'F001', ]
+  expect_true(all(z1$base_mean == 0) && all(is.na(z1$log2_fc)) && all(is.na(z1$p_value)) && !any(z1$reject))
+  expect_true(is.na(attr(rz, 'dispersion')[['F001']]))
+  expect_true(all(is.finite(rz$log2_fc[rz$feature == 'F002'])))
+  expect_true(all(rz$base_mean[rz$feature == 'F002'] > 0))
+
+  # Every feature with a zero and norm = 'rle'.
+  xr <- x; xr[1, ] <- 0; xr[1, 1] <- 3
+  xr[2, 1] <- 0
+  expect_error(deseq2(xr, ~ g, m, norm = 'rle'), 'rle_poscounts')
+  expect_true(is_mieco(suppressWarnings(deseq2(xr, ~ g, m, cpus = 1L)), 'deseq2'))
+
+  # No replicates: as many samples as design columns.
+  expect_error(deseq2(x[1:3, ], groups = c('a', 'b', 'c')), 'more samples than design columns')
   # Rank deficient design.
   m2 <- data.frame(g = m$g, h = m$g)
   expect_error(deseq2(x, ~ g + h, m2), 'rank deficient')
@@ -301,41 +347,101 @@
   set.seed(5)
   xc <- matrix(stats::rnbinom(10 * 200, mu = rep(exp(stats::runif(200, 1, 8)), each = 10), size = 4), 10, 200)
   xc[matrix(stats::runif(2000) < 0.3, 10, 200)] <- 0
+  expect_warning(rc <- deseq2(xc, groups = rep(c('a', 'b'), 5), cpus = 1L), 'local fit')
+  expect_identical(attr(rc, 'fit_type'), 'mean')
+
+  # Argument checks.
+  expect_error(deseq2(x, ~ g, m, fit_type = 'local'), 'fit_type')
+  expect_error(deseq2(x, ~ g, m, test = 'nope'), 'test')
   expect_error(deseq2(x, ~ g, m, alternative = 'greaterAbs'), 'alternative')
+  expect_error(deseq2(x, ~ g, m, shrink = 'normal'), 'shrink')
   expect_error(deseq2(x, ~ g, m, cooks = NA), 'cooks')
   expect_error(deseq2(x, ~ g, m, alpha = 1), 'alpha')
+  expect_error(deseq2(x, ~ g, m, p_adjust = 'nope'), 'p_adjust')
+  expect_error(deseq2(x, ~ g, m, min_replicates = 0), 'min_replicates')
   expect_error(deseq2(x, ~ g, m, min_replicates = 2.5), 'min_replicates')
   expect_error(deseq2(x, ~ g, m, lfc_threshold = -1), 'lfc_threshold')
   expect_error(deseq2(x, ~ g, m, alternative = 'equivalence'), 'positive `lfc_threshold`')
   expect_error(deseq2_lrt(x, ~ g, m, reduced = NULL), 'needs `reduced`')
+  expect_error(deseq2(x, ~ g, m, reduced = ~ 1), 'unused argument')
+  expect_error(deseq2_lrt(x, ~ g, m, reduced = ~ 1, lfc_threshold = 1), 'unused argument')
   expect_error(deseq2_lrt(x, ~ g, m, reduced = ~ g), 'fewer design columns')
+  expect_error(deseq2_lrt(x, ~ g, m, reduced = 'nope ~ ~'), 'formula')
+  expect_error(deseq2_lrt(x, ~ g, m, reduced = 3), 'formula')
   expect_error(deseq2_lrt(x, ~ g, m, reduced = ~ zz), 'Not found')
   m3 <- data.frame(g = m$g, z = stats::rnorm(18), w = stats::rnorm(18))
   expect_error(deseq2_lrt(x, ~ g + z, m3, reduced = ~ w), 'nested')
   expect_identical(
     no_mieco(deseq2_lrt(x, ~ g + z, m3, reduced = 'z', cpus = 1L)),
     no_mieco(deseq2_lrt(x, ~ g + z, m3, reduced = ~ z, cpus = 1L)) )
+  expect_identical(unique(deseq2_lrt(x, ~ g + z, m3, reduced = ~ 1, cpus = 1L)$covariate), 'g + z')
   expect_error(deseq2(x, ~ g, m, contrast = 'b'), 'contrast')
+  expect_error(deseq2(x, ~ g, m, contrast = c('b', 'b')), 'contrast')
   expect_error(deseq2(x, ~ g, m, contrast = c('b', 'zz')), 'two levels')
   expect_error(deseq2(x, ~ g, m, norm = 'percent'), 'norm')
   expect_error(deseq2(x, ~ g, m, norm = NA), 'norm')
   expect_error(deseq2(x, ~ g, m, norm = c(1, 2)), 'Size factors')
+  expect_identical(attr(deseq2(x, ~ g, m, norm = 'tmm', cpus = 1L), 'norm'), 'tmm')
+
+
+  # More paths: an LRT reporting a contrast; reduced formulas with a left
+  # side or rank deficient; contrast levels of `groups`; counts that aren't
+  # numeric, or logical; no variation beyond Poisson; the filter with no
+  # p-values or mostly empty features; shrinkage of refitted features.
+  lc <- deseq2_lrt(x, ~ g, m, reduced = ~ 1, contrast = c('c', 'b'), cpus = 1L)
+  wc <- deseq2(x, ~ g, m, contrast = c('c', 'b'), cpus = 1L)
+  expect_identical(lc$log2_fc, wc$log2_fc)
+  expect_identical(unique(lc$covariate), 'g')
   expect_identical(deseq2_lrt(x, ~ g + z, m3, reduced = y ~ z, cpus = 1L)$stat,
                    deseq2_lrt(x, ~ g + z, m3, reduced = ~ z, cpus = 1L)$stat)
   m4 <- data.frame(g = m$g, z = m3$z, zz = 2 * m3$z)
   expect_error(deseq2_lrt(x, ~ g + z, m4, reduced = ~ z + zz), 'reduced design is rank deficient')
+  expect_error(deseq2(x, groups = 'g', data = m, contrast = c('b', 'zz')), 'two levels of `g`')
   expect_error(deseq2(matrix(letters[1:20], 4, 5), groups = c('a', 'a', 'b', 'b')), 'numeric')
   xl <- x > 30
   expect_true(is_mieco(suppressWarnings(deseq2(xl, ~ g, m, norm = rep(1, 18), fit_type = 'mean', cpus = 1L)), 'deseq2'))
   xp <- matrix(rep(c(10, 20, 30, 40), each = 6), 6, 4)
   expect_error(deseq2(xp, groups = rep(c('a', 'b'), 3)), 'Poisson')
+  f0 <- mieco:::deseq2_filter(rep(NA_real_, 5), 1:5, 0.1, 'BH')
+  expect_true(all(is.na(f0$p_adjusted)) && is.na(f0$threshold))
+  f1 <- mieco:::deseq2_filter(c(0.01, 0.2, rep(NA, 98)), c(5, 6, rep(0, 98)), 0.1, 'BH')
+  expect_identical(f1$theta, 0.98)
   expect_null(mieco:::deseq2_parametric(c(1, 1e-6, 1e-6, 1e6), 1:4))
+  cs <- deseq2(ref$c_counts, ~ g, ref$c_meta, shrink = 'apeglm', cpus = 1L)
+  expect_true(all(is.finite(cs$log2_fc_shrunk[cs$feature %in% names(which(attr(cs, 'refitted')))])))
+  Kc <- ref$a_counts; Kc[, 1] <- 0
+  Xc <- X_of(ref$a_meta, ~ g)
+  expect_true(is.nan(cr(Kc, ref$a_sf$sf, Xc, rep(0.1, ncol(Kc)))[[1]]))
 
 
   # -----------------------------------------------------------------------
   # Attributes, print and plot.
   # -----------------------------------------------------------------------
 
+  expect_identical(class(r0), c('mieco', 'data.frame'))
+  expect_identical(get_mieco(r0, 'kind'), c('deseq2', 'da', 'features'))
+  expect_identical(names(r0), c('feature', 'covariate', 'base_mean', 'log2_fc', 'lfc_se', 'stat',
+                                'p_value', 'p_adjusted', 'reject'))
+  expect_identical(unique(r0$covariate), c('gb', 'gc'))
+  expect_identical(attr(r0, 'method'), 'deseq2')
+  expect_identical(attr(r0, 'log_base'), 2)
+  expect_identical(attr(r0, 'alpha'), 0.05)
+  expect_identical(attr(r0, 'p_adjust'), 'BH')
+  expect_identical(attr(r0, 'norm'), 'rle_poscounts')
+  expect_identical(attr(r0, 'test'), 'wald')
+  expect_identical(attr(r0, 'fit_type'), 'parametric')
+  expect_identical(names(attr(r0, 'trend')), c('a0', 'a1'))
+  expect_identical(names(attr(r0, 'filter_threshold')), c('gb', 'gc'))
+  for (a in c('dispersion', 'disp_gene', 'disp_trend', 'disp_map', 'disp_outlier',
+              'cooks_outlier', 'refitted', 'converged', 'mean'))
+    expect_identical(names(attr(r0, a)), colnames(x), info = a)
+  expect_identical(r0$reject, !is.na(r0$p_adjusted) & r0$p_adjusted < 0.05)
+  expect_null(attr(r0, 'display'))
+  expect_true(is.list(attr(r0, '.mieco')))
+  expect_true(any(grepl('DESeq2', utils::capture.output(print(r0)))))
+
+  expect_identical(mieco:::da_plot_title(r0), 'Volcano plot of DESeq2')
+  expect_identical(mieco:::da_plot_title(r0, 'dispersion'), 'Dispersion plot of DESeq2')
   grDevices::pdf(NULL)
   expect_identical(withVisible(plot(r0))$visible, FALSE)
   for (ty in c('volcano', 'ma', 'forest', 'rank', 'dispersion')) expect_silent(plot(r0, type = ty))
@@ -358,9 +464,11 @@
     }
     out
   }
+  # The outliers counted in the subtitle, the fit in the caption.
+  h <- heads(r0, type = 'dispersion')
+  expect_true(any(grepl('^[0-9]+ dispersion outliers$', h$sub)))
+  expect_true(sprintf('Fit: %s', attr(r0, 'fit_type')) %in% h$caption)
   expect_silent(plot(r0, 'gc', type = 'forest', n_features = 5, conf_level = 0.9))
-  expect_silent(plot(b1, type = 'ma'))
-  expect_silent(plot(b1, type = 'forest', shrunk = FALSE))
   expect_silent(plot(b1, type = 'forest'))
   expect_silent(plot(fe$result, type = 'ma'))
   expect_silent(plot(r0, type = 'rank', numerator = 1:3))

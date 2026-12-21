@@ -5,7 +5,6 @@
   ex   <- readRDS('../expected/anosim.rds')
   d    <- bray(ex$counts)
   meta <- ex$meta
-  n    <- nrow(meta)
 
 
 
@@ -38,19 +37,6 @@
   # More samples than one tile of rows (512) in C, with ties; an odd number,
   # so that columns are left over from the pairs.
   set.seed(1)
-  ij  <- which(lower.tri(diag(n)), arr.ind = TRUE)
-  gi  <- as.character(meta$trt[ij[, 1]])
-  gj  <- as.character(meta$trt[ij[, 2]])
-  cls <- factor(ifelse(gi == gj, gi, 'Between'), c('Between', levels(meta$trt)))
-  res <- anosim(d, meta$trt, permutations = 0)$ranks
-  expect_equal(res$pairs, as.vector(table(cls)))
-
-
-
-  # Result format. ====
-
-  res <- anosim(d, 'trt', meta, permutations = 99, cpus = 1)
-  expect_identical(attr(res, '.mieco')$title, 'Analysis of similarities (ANOSIM) of Bray-Curtis Dissimilarity')
 
 
   # Deterministic: the same for any number of cpus, and from run to run. ====
@@ -64,12 +50,5 @@
     expect_identical(r1, anosim(big, bg, permutations = 999, cpus = 4))
     expect_identical(r1, anosim(big, bg, permutations = 999, cpus = 7))
   }
-
-
-  # The result as mieco records it. ====
-
-  r9  <- anosim(bray(ex$counts), 'trt', ex$meta, permutations = 9, cpus = 1)
-  inf <- attr(r9, '.mieco')
-  expect_identical(inf$plots, 'null')
 
 #})

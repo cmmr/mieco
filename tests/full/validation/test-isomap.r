@@ -106,16 +106,12 @@
   # them has a table of 16 bytes per pair of components; extra threads are
   # only used while all tables fit in the byte limit, but one always is.
   set.seed(4)
-  d <- dist(matrix(rnorm(150 * 2), 150, 2) + 20 * rep(1:15, 10))
 
 
 
   # A long ecological gradient: Isomap keeps its order; PCoA bends it. ====
 
   set.seed(3)
-  pos    <- sort(runif(80, 0, 20))
-  opt    <- seq(-2, 22, by = 1)
-  counts <- matrix(rpois(80 * 25, 50 * exp(-outer(pos, opt, '-')^2 / 4.5)), 80, 25)
 
 
 
@@ -147,7 +143,6 @@
   # R's random number generator is neither used nor disturbed.
   set.seed(10); seed <- .Random.seed
   x <- isomap(bray(m), n_neighbors = 10, cpus = 1)
-  expect_identical(.Random.seed, seed)
   set.seed(11)
 
   # Identical in a fresh R session, loading mieco from the same library

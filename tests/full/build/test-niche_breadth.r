@@ -183,7 +183,6 @@ for (nm in names(E$vegan_b)) {
 # finishes on these; mieco turns to moves of one read when stuck.
 bx <- matrix(c(1L, 0L, 1L, 1L, 1L, 0L, 0L, 1L, 1L), 3, 3)
 set.seed(9)
-dx <- matrix(stats::rpois(20 * 12, 5) + 1L, 20, 12)
 expect_true(all(vapply(ntab(bx, 'quasiswap_count', 50L, 1L), max, 1L) == 1L))
 
 

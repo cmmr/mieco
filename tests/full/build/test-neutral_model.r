@@ -15,8 +15,6 @@
 #   * statsmodels' and Hmisc's Wilson intervals at the edges.
 
 E <- readRDS(file.path('..', 'expected', 'neutral_model.rds'))
-q   <- function (expr) suppressWarnings(expr)
-A   <- function (x, nm) attr(x, nm, exact = TRUE)
 
 if (requireNamespace('Matrix', quietly = TRUE)) {
   if (utils::packageVersion("Matrix") >= "1.4.2") {
@@ -32,17 +30,6 @@ if (requireNamespace('Matrix', quietly = TRUE)) {
 # replicates (it assumes equal variances, so less often than 95%).
 #--------------------------------------------------
 set.seed(20261124)
-hits <- 0L; ms <- numeric(0)
-for (rep in 1:20) {
-  p   <- stats::rgamma(60, 0.3); p <- p / sum(p)
-  x   <- matrix(stats::rbeta(60 * 30, 1000 * 0.05 * p, 1000 * 0.05 * (1 - p)), 60)
-  occ <- rowMeans(x > 1e-3)
-  k   <- occ > 0
-  o   <- order(p[k])
-  f   <- q(mieco:::neutral_fit(p[k][o], occ[k][o], 1000, 30L, 0.95))
-  ms  <- c(ms, f$m)
-  hits <- hits + (f$m_lower <= 0.05 && f$m_upper >= 0.05)
-}
 
 
 #--------------------------------------------------
@@ -59,14 +46,6 @@ if (requireNamespace('slam', quietly = TRUE))
 
 # Threads: a table large enough to start them, by group, with a pool.
 set.seed(1)
-big <- matrix(stats::rpois(300 * 1000, 2), 300, 1000)
-
-
-#--------------------------------------------------
-# The result.
-#--------------------------------------------------
-r <- neutral_model(E$tables$sim)
-expect_identical(A(r, '.mieco')$plots, c('neutral', 'binomial'))
 
 
 #--------------------------------------------------
@@ -133,18 +112,13 @@ drawn <- function (x, ...) {
   identical(v$value, x) && !v$visible
 }
 grDevices::pdf(NULL)
+expect_true(drawn(r, legend = NULL, main = 'x', pch = 1))
 expect_true(drawn(rg, group = 2:1, type = 'binomial'))
 expect_error(plot(r, 'nope'))
-expect_error(mieco:::plot_mieco_neutral_model(r, 'nope'), "'arg' should be one of")
-expect_true(identical(withVisible(plot_binomial(r))$value, r))
-expect_true(identical(withVisible(plot_neutral(rg, group = 'a'))$value, rg))
-expect_error(plot_breadth(r), 'cannot draw')
-expect_error(plot(r, group = 'a'), 'only for a result made with `groups`')
 expect_error(plot(rg, group = 'z'), "`group` must name groups of `x`: 'a', 'b'")
 y <- r; attr(y, 'm') <- NULL
 expect_error(plot(y), 'lost the attributes')
 expect_error(plot(r[0, ]), 'no rows')
-expect_error(plot(r, legend = 'middle'), '`legend`')
 grDevices::dev.off()
 
 # The title: "Neutral Community Model" (with groups, and the group), from

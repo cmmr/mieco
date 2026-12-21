@@ -360,8 +360,6 @@
   grDevices::pdf(NULL)
   rr <- ord_surface(pc, c('Petal.Length', 'Petal.Width'), iris)
   expect_identical(plot(rr), rr)
-  expect_identical(plot_contour(rr, variable = 'Petal.Width', labels = FALSE, n_levels = 4), rr)
-  expect_identical(plot(rr, add = TRUE, variable = 2, levels = c(0.5, 1, 1.5), lwd = 2, labcex = 0.8), rr)
   expect_identical(plot(rp, main = 'Plane', caption = ''), rp)
   # A flat surface draws no contours.
   flat <- ord_surface(X, y, n_knots = 0)
@@ -369,11 +367,6 @@
   expect_true(grepl('flat', surface_caption(flat, TRUE)))
   expect_identical(plot(flat), flat)
   expect_true(grepl('tensor product', surface_caption(te)))
-  err(plot(rr, variable = 'nope'), 'variable')
   err(plot(rr, variable = 3), 'variable')
-  err(plot(rr, add = NA), 'add')
-  err(plot(rr, labels = 2), 'labels')
-  err(plot(rr, n_levels = 0), 'n_levels')
-  err(plot(rr, levels = 'a'), 'levels')
 
 #})

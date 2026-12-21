@@ -95,10 +95,6 @@
   # Kendall, both counting paths: a target with more than 4096 distinct
   # values (merge sort), and an x with ties within its tie groups.
   set.seed(2)
-  m  <- 100
-  xb <- dist(round(rnorm(m), 1))      # many ties
-  yb <- dist(rnorm(m))                # no ties
-  zb <- dist(sample(1:4, m, TRUE))    # few values
 
 
 

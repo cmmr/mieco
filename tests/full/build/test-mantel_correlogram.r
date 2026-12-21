@@ -99,7 +99,6 @@
   }
 
   set.seed(2)
-  perms <- t(replicate(49, sample(n)))
 
   # Tied distances in both.
   set.seed(3)

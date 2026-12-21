@@ -29,6 +29,8 @@
   # needs two groups, and takes `n_orthogonal` rather than `n_axes`.
   # rpca_phylo() and dpcoa() need a tree.
   grp <- rep(c('a', 'b', 'c'), 10)
+  expect_identical(attr(count_ord(m, 'pca', n_axes = 2, cpus = 1), '.mieco')$plots, c('scatter', 'rank'))
+  expect_identical(attr(count_ord(m, 'dpcoa', tree = tr, n_axes = 2, cpus = 1), '.mieco')$plots, 'scatter')
 
 
   # A method's own `norm` is recorded in `.mieco$norm`, and history keeps

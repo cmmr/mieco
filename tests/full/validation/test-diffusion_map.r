@@ -136,9 +136,6 @@
   # Shared ordination result format. ====
 
   set.seed(1)
-  pos <- sort(runif(80, 0, 10))
-  m   <- outer(pos, seq(-1, 11, length.out = 30), function (p, o) 50 * exp(-(p - o)^2 / 4))
-  m   <- matrix(rpois(length(m), m), nrow(m), dimnames = list(paste0('S', 1:80), NULL))
 
   # Plots, with the title.
   grDevices::pdf(NULL)

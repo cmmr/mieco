@@ -104,4 +104,8 @@
   expect_true(any(grepl('pure and reliable', out)))
   expect_true(any(grepl('fsumz+', out, fixed = TRUE)))
 
+  grDevices::pdf(NULL)
+  expect_silent(plot_forest(mb))
+  expect_silent(plot_curve(mb))
+
 #})

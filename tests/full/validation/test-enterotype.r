@@ -80,21 +80,14 @@
   }
 
 
-
   # Hand-made cases. ====
 
-  # A line of points with an obvious split.
-  x  <- matrix(c(1, 2, 3, 4, 20, 21, 22), ncol = 1, dimnames = list(letters[1:7], NULL))
-  et <- enterotype(dist(x), n_types = 2:3)
-  expect_identical(et$sample, letters[1:7])
 
   # The centroid form is Calinski & Harabasz's index on Euclidean data.
   set.seed(1)
-  pts <- rbind(matrix(rnorm(30), 15), matrix(rnorm(30, 3), 15), matrix(rnorm(30, c(0, 5)), 15, byrow = TRUE))
 
   # PAM finds the best medoids on small cases (checked by brute force).
   set.seed(3)
-  y <- matrix(runif(24), 12)
 
 
 
@@ -109,12 +102,6 @@
     as.integer(round(a / sum(a) * 2000)) + 1L
   }, integer(12)))
   dimnames(counts) <- list(sprintf('S%03d', seq_along(grp)), sprintf('G%02d', 1:12))
-
-  et <- enterotype(counts, n_types = 2:5, cpus = 1L)
-  expect_identical(et$sample, rownames(counts))
-
-  ty <- attr(et, 'types')
-  expect_identical(et$type[match(ty$medoid, et$sample)], ty$type)
 
 
   # Invariance. ====

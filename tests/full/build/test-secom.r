@@ -221,6 +221,15 @@
   dbig <- quiet(secom_details(big, 'secom_dcor', permutations = 39L, seed = 2L, cpus = 2L))
   np   <- attr(dbig$result, 'n_pairs')
   expect_true(any(np >= 60L) && any(np < 60L))
+  prb  <- pairs_of(6)
+  for (k in seq_along(np)) {
+    ok <- !is.na(dbig$w[, prb[k, 1]]) & !is.na(dbig$w[, prb[k, 2]])
+    dr <- dcor_ref(dbig$w[ok, prb[k, 1]], dbig$w[ok, prb[k, 2]])
+    expect_true(abs(dbig$r_raw[k] - dr$r) < 1e-12, info = k)
+    P  <- secom_perms(sum(ok), 39L, 2L, k)
+    rb <- apply(P, 2, function (q) sqrt(max(mean(dr$A * dr$B[q, q]) / dr$den, 0)))
+    expect_identical(attr(dbig$result, 'p_value')[k], (sum(rb >= dr$r - sqrt(.Machine$double.eps)) + 1) / 40, info = k)
+  }
   # Constant features (winsorised to their medians) on 60 or more samples:
   # 0 and p 1.
   dcon <- quiet(secom_dcor(big, winsorize = c(0.5, 0.5), permutations = 9L, cpus = 1L))

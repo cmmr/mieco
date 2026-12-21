@@ -24,7 +24,6 @@ rel  <- function (a, b) {
 A    <- function (x, nm) attr(x, nm, exact = TRUE)
 core <- mieco:::nodf_test_core
 ntab <- mieco:::nodf_null_tables
-qw   <- function (expr) suppressWarnings(expr)
 vec  <- function (x) { v <- unclass(x); attributes(v) <- NULL; stats::setNames(v, names(x)) }
 veg  <- function (s) unname(s[c('NODF', 'N.rows', 'N.columns')])
 BIN  <- c('r00', 'r0', 'r1', 'r2', 'c0', 'curveball', 'quasiswap', 'independent_swap', 'trial_swap')
@@ -102,22 +101,8 @@ if (requireNamespace('Matrix', quietly = TRUE)) {
 
 grDevices::pdf(NULL)
 big <- matrix(rpois(150 * 100, 0.5), 150, 100)
+expect_silent(plot(nodf(big)))
 grDevices::dev.off()
-
-
-#--------------------------------------------------
-# Edge cases.
-#--------------------------------------------------
-one <- matrix(c(1, 0, 2, 3), 1)
-expect_equal(vec(nodf(one)), c(nodf = 0, nodf_samples = NA, nodf_features = 0))
-expect_equal(nodf(t(one))[['nodf_features']], NA_real_)
-expect_equal(nodf(matrix(c(3, 0, 0, 1), 2))[['nodf']], 0)
-expect_equal(vec(nodf(matrix(5, 1, 1))), c(nodf = NA_real_, nodf_samples = NA_real_, nodf_features = NA_real_))
-expect_equal(vec(nodf(matrix(0, 3, 4))), c(nodf = 0, nodf_samples = 0, nodf_features = 0))
-expect_equal(nodf(rbind(c(1, 1, 1), c(1, 1, 0), c(1, 0, 0)))[['nodf']], 100)
-expect_error(nodf(matrix(c(1, NA, 2, 3), 2)), 'NA')
-expect_error(nodf(matrix(c(1, -1, 2, 3), 2)), 'negative')
-expect_error(nodf(x, order = NA), '`order` must be TRUE or FALSE')
 
 
 #--------------------------------------------------
@@ -140,15 +125,11 @@ for (m in BIN) {
 # quasiswap's greedy steps (forced from the start by the internal `stall`):
 # still both margins, 0/1; none needed on sipoo.
 tb <- ntab(sp, 'quasiswap', n_draws = 20, stall = 1)
-expect_true(attr(tb, 'greedy') > 0)
 for (t in tb) {
   expect_true(all(t %in% c(0, 1)))
   expect_equal(rowSums(t), unname(rowSums(sp)))
   expect_equal(colSums(t), unname(colSums(sp)))
 }
-expect_identical(attr(ntab(sp, 'quasiswap', n_draws = 20), 'greedy'), 0L)
-expect_identical(nodf_test(sp, null_model = 'quasiswap', n_draws = 20)$n_greedy, 0L)
-expect_null(nodf_test(sp, n_draws = 2)$n_greedy)
 
 # r00 on a table more than half full (the absent cells are drawn).
 dense <- 1 * (matrix(runif(200), 10, 20) < 0.8)
@@ -165,16 +146,6 @@ for (m in BIN) {
     if (m == 'c0')
       for (j in seq_len(ncol(du))) expect_equal(srt(t[, j]), srt(du[, j]), info = m)
   }
-}
-
-# r1 and r2: each feature's mean frequency, against vegan's over 4,000
-# tables (and the expectation for r0: richness spread evenly).
-for (m in c('r1', 'r2')) {
-  fr <- vapply(ntab(sp, m, n_draws = 4000, seed = 9), colSums, numeric(ncol(sp)))
-  ref <- E[[paste0(m, '_freq')]]
-  se  <- sqrt(ref['sd', ]^2 / 4000 + apply(fr, 1, stats::var) / 4000)
-  z   <- (rowMeans(fr) - ref['mean', ]) / pmax(se, 1e-9)
-  expect_true(max(abs(z)) < 4.5, info = m)
 }
 key  <- function (tb) table(vapply(tb, paste, '', collapse = ''))
 for (qe in E$qs_exact) {
@@ -213,8 +184,6 @@ for (m in c('r00_samp', 'r0_samp', 'c0_samp', 'swsh_samp')) {
   check_hook(E$hook[[m]], du, m, weighted = TRUE, null_model = m)
   check_hook(E$hook[[paste0(m, '_wbinary')]], du, m, weighted = TRUE, wbinary = TRUE, null_model = m)
 }
-expect_identical(core(sp, null_tables = E$hook$r0$tables)$null_model, 'supplied')
-expect_null(core(sp, null_model = 'curveball', null_tables = E$hook$r0$tables)$n_swaps)
 
 
 #--------------------------------------------------
@@ -231,8 +200,6 @@ dz <- function (res, d, info) {
   }
 }
 for (m in names(vmod)) dz(nodf_test(sp, null_model = vmod[[m]], n_draws = 999, seed = 1), E$dist[[m]], m)
-for (m in c('r00_samp', 'r0_samp', 'c0_samp', 'swsh_samp'))
-  dz(nodf_test(du, weighted = TRUE, null_model = m, n_draws = 999, seed = 1), E$dist[[m]], m)
 
 
 #--------------------------------------------------
@@ -244,58 +211,3 @@ for (m in BIN) for (w in c(FALSE, TRUE)) {
   expect_identical(nodf_test(du, weighted = w, null_model = m, n_draws = 40, cpus = 4), a, info = m)
   expect_false(identical(nodf_test(du, weighted = w, null_model = m, n_draws = 40, seed = 1)$null_mean, a$null_mean), info = m)
 }
-expect_identical(nodf_test(du, n_draws = 30, seed = 7), nodf_test(du, n_draws = 30, seed = 7))
-expect_identical(
-  core(du, null_tables = ntab(du, 'r0', n_draws = 25, seed = 5, weighted = TRUE), weighted = TRUE)[c('statistic', 'null_mean', 'null_sd', 'z')],
-  nodf_test(du, null_model = 'r0', n_draws = 25, seed = 5, weighted = TRUE)[c('statistic', 'null_mean', 'null_sd', 'z')] )
-
-
-#--------------------------------------------------
-# The test's result.
-#--------------------------------------------------
-res <- nodf_test(sp, n_draws = 99)
-expect_true(is_mieco(res, 'test') && is_mieco(res, 'nodf_test'))
-expect_identical(A(res, '.mieco')$kind, c('nodf_test', 'test'))
-expect_identical(A(res, '.mieco')$fn, 'nodf_test')
-expect_identical(names(attributes(res))[length(attributes(res))], '.mieco')
-expect_identical(names(res$statistic), 'nodf')
-expect_equal(res$statistic[[1]], nodf(sp)[[1]])
-expect_equal(res$nodf_samples$statistic, nodf(sp)[[2]])
-expect_identical(res$n_perm, 99L)
-expect_identical(res$null_model, 'curveball')
-expect_identical(res$n_swaps, 1000L)   # 20 n = 360, at least 1000
-expect_identical(nodf_test(sp, null_model = 'swap', n_draws = 2)$n_swaps, as.integer(10 * sum(sp)))
-expect_identical(nodf_test(sp, null_model = 'tswap', n_draws = 2)$n_swaps, as.integer(1000 * sum(sp)))
-expect_null(nodf_test(sp, null_model = 'r0', n_draws = 2)$n_swaps)
-expect_identical(res$alternative, 'greater')
-expect_false(res$weighted)
-expect_equal(res$fill, A(nodf(sp), 'fill'))
-expect_equal(length(A(res, 'nodf_perm')), 99L)
-expect_identical(dim(A(res, 'parts_perm')), c(99L, 2L))
-expect_true(res$p_value > 0 && res$p_value <= 1)
-expect_equal(nodf_test(sp, null_model = 'r0', n_draws = 99)$p_value, 0.01)
-expect_stdout(print(res), 'Samples: ')
-expect_stdout(print(res), 'Null model: curveball \\(1000 steps per table\\)')
-expect_identical(as.data.frame(res)$test, 'nodf_test')
-
-grDevices::pdf(NULL)
-grDevices::dev.off()
-
-# A table with only one table of its margins: a warning, and the observed
-# table every time.
-nest <- rbind(c(1, 1, 1, 1), c(1, 1, 1, 0), c(1, 1, 0, 0))
-expect_silent(nodf_test(nest, null_model = 'r0', n_draws = 5))
-r11 <- qw(nodf_test(matrix(1, 1, 1), n_draws = 5))
-expect_true(is.na(r11$p_value))
-r1 <- nodf_test(matrix(c(1, 0, 1, 1, 1, 0), 1), null_model = 'r00', n_draws = 5)
-expect_true(is.na(r1$nodf_samples$statistic) && is.na(r1$nodf_samples$p_value))
-expect_true(is.na(nodf_test(sp, n_draws = 1)$z))
-
-# Argument checks.
-expect_error(nodf_test(sp, null_model = 'nope'), '`null_model` must be one of "r00", .*"trial_swap", not .nope.')
-expect_error(nodf_test(sp, alternative = 'up'), '`alternative` must be one of')
-expect_error(nodf_test(sp, n_draws = 1.5), '`n_draws`')
-expect_error(nodf_test(sp, seed = 'a'), 'seed')
-expect_error(nodf_test(sp, cpus = 0), 'cpus')
-expect_identical(nodf_test(sp, null_model = 'Independent.Swap', n_draws = 3)$null_model, 'independent_swap')
-expect_identical(nodf_test(sp, null_model = 'swsh_samp', n_draws = 3)$null_model, 'quasiswap')

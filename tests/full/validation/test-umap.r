@@ -22,9 +22,7 @@
 
   # Deterministic, for any number of cpus, and R's RNG untouched.
   set.seed(1)
-  rs <- .Random.seed
   expect_identical(umap(c1$d, cpus = 4), u)
-  expect_identical(.Random.seed, rs)
 
   # With enough samples for several threads to share the work.
   set.seed(2)

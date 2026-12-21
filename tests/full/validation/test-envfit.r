@@ -50,7 +50,6 @@
   # Result format. ====
 
   ord <- ex$pco
-  env <- ex$env
 
 
 
@@ -64,41 +63,5 @@
     expect_equal(no_mieco(envfit(ord, counts = sp, permutations = 99, cpus = 1)), no_mieco(r1), tolerance = 1e-12)
     expect_equal(no_mieco(envfit(ord, counts = Matrix::t(sp), margin = 2, permutations = 99, cpus = 1)), no_mieco(r1), tolerance = 1e-12)
   }
-
-
-  # Deterministic: the same for any number of cpus, and from run to run. ====
-
-
-  set.seed(2)
-  big  <- matrix(rpois(300 * 400, 0.4), 300, 400)
-  bord <- matrix(rnorm(600), 300)
-  bf <- data.frame(g = sample(letters[1:5], 300, TRUE), x = rnorm(300))
-
-
-
-  # A supplied permutation matrix: row k permutes the samples, as
-  # vegan's P[perm[k, ], ]. ====
-
-  set.seed(7)
-  pm <- t(replicate(19, sample(24)))
-
-
-  # Edge cases. ====
-
-
-  # More than 16 axes: the permutations' scatter sums of any width.
-  set.seed(3)
-
-
-  # The result as mieco records it: titled for `ord`, with `norm` recorded
-  # after the ordination's. ====
-
-  cnt <- ex$counts
-  e1  <- envfit(ord, counts = cnt, norm = 'hellinger', permutations = 9, cpus = 1)
-  inf <- attr(e1, '.mieco')
-  expect_identical(inf$plots, 'envfit')
-  on_ <- attr(ord, '.mieco')$title
-  expect_identical(inf$title, if (is.null(on_)) 'Fitted variables' else paste('Fitted variables on', on_))
-  expect_identical(attr(envfit(unname(as.matrix(ord)), env, permutations = 9), '.mieco')$title, 'Fitted variables')
 
 #})

@@ -425,12 +425,14 @@
   elev <- c(h1070m = 1070, h1500m = 1500, h2000m = 2000, h500m = 500, h50m = 50)[rownames(hs)]
   at <- alpha_test(hs, 'cor', groups = elev)
   expect_true(is_mieco(at, 'alpha_test') && is.data.frame(at))
+  expect_identical(attr(at, '.mieco')$plots, 'scatter')
 
   he  <- hill_extrapolation(b$x, incidence = TRUE, groups = b$groups, n_bootstraps = 5, cpus = cpus)
   out <- capture.output(print(he))
   expect_true(any(grepl('incidence data', out)) && any(grepl('5 groups', out)))
   expect_identical(mieco:::hx_plot_labels('depth', 0, 0.95, TRUE, FALSE)$xlab, 'Depth')
   grDevices::pdf(NULL)
-  expect_identical(plot(he), he)
+  for (ty in c('depth', 'completeness', 'coverage'))
+    expect_identical(plot(he, by = ty, q = 1, samples = c('h50m', 'h500m')), he)
 
 #})

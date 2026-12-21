@@ -117,7 +117,15 @@
   #--------------------------------------------------------
   # Threads.
   #--------------------------------------------------------
-
+  st <- ref$sets$unbal
+  for (f in list(full$int, full$curve, full$diag)) for (b in c('random', 'margin')) {
+    if (identical(f, full$diag) && b == 'margin') next
+    r1 <- quiet(alpha_lm(st$x, f, st$meta, by = b, reml = FALSE, cpus = 1))
+    for (cp in c(2L, 4L)) {
+      r2 <- quiet(alpha_lm(st$x, f, st$meta, by = b, reml = FALSE, cpus = cp))
+      expect_identical(no_mieco(r1), no_mieco(r2), info = paste(deparse(f), b, cp))
+    }
+  }
   d1 <- quiet(da_lm(cnt, full$int, ref$sets$bal$meta, by = 'random', reml = FALSE, cpus = 1))
   d4 <- quiet(da_lm(cnt, full$int, ref$sets$bal$meta, by = 'random', reml = FALSE, cpus = 4))
   expect_identical(no_mieco(d1), no_mieco(d4))
@@ -148,5 +156,17 @@
   expect_true(any(grepl('Linear Mixed Model (maximum likelihood): likelihood-ratio tests of the random effects', out, fixed = TRUE)))
   out <- capture.output(print(alpha_lm(st$x, full$int, st$meta, by = 'random', cpus = 1)))
   expect_true(any(grepl('Linear Mixed Model: likelihood-ratio tests', out, fixed = TRUE)))
+
+
+  #--------------------------------------------------------
+  # Plots: da_lm()'s volcano and MA plots of the likelihood
+  # ratios; alpha_lm()'s box plots.
+  #--------------------------------------------------------
+  grDevices::pdf(NULL)
+  expect_identical(attr(d1, '.mieco')$plots, c('volcano', 'ma'))
+  expect_identical(suppressMessages(plot_volcano(d1)), d1)
+  expect_identical(suppressMessages(plot_ma(d1)), d1)
+  ar <- alpha_lm(st$x[, 'm1'], ~ diet + day + (1 | subject), st$meta, by = 'random', reml = FALSE, cpus = 1)
+  expect_identical(suppressMessages(plot(ar)), ar)
 
 #})

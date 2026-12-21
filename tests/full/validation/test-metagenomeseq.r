@@ -49,15 +49,7 @@
   # -----------------------------------------------------------------------
 
   B <- ref$b
-  mode_of <- function (x) .Call(mieco:::C_mgs_density_mode, as.double(x))
   set.seed(3)
-  for (x in list(stats::rexp(200), stats::rnorm(50), c(1, 1, 1, 1), c(0, 0, 0), c(2, 2, 2, 5), c(Inf, NaN, stats::rexp(30)))) {
-    d  <- stats::density(x[is.finite(x)])
-    mo <- mode_of(x)
-    expect_true(abs(mo[2] - d$bw) <= 1e-14 * d$bw)
-    expect_true(any(abs(d$x - mo[1]) <= 1e-12 * max(1, abs(mo[1]))))   # on R's grid
-  }
-  d  <- stats::density(xx <- stats::rexp(200))
 
 
   # -----------------------------------------------------------------------
@@ -72,10 +64,6 @@
 
   # A feature with no zeros is an ordinary least squares fit (z = 0).
   set.seed(2)
-  xz <- matrix(stats::rpois(16 * 30, 20), 16, 30)
-  xz[sample(length(xz), 150)] <- 0L
-  xz[, 1] <- stats::rpois(16, 50) + 1L
-  xz[1, ] <- xz[1, ] + 1L                          # a sample with no zeros
 
 
   # -----------------------------------------------------------------------

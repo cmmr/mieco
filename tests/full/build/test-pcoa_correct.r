@@ -4,6 +4,12 @@
 
   # Largest absolute difference between two coordinate matrices, relative to
   # the largest coordinate, after matching each axis's sign.
+  coord_diff <- function (x, y) {
+    x <- matrix(x, nrow(x))
+    y <- matrix(y, nrow(y))[, seq_len(ncol(x)), drop = FALSE]
+    y <- sweep(y, 2, sign(colSums(x * y)), '*')
+    max(abs(x - y)) / max(abs(y))
+  }
 
   # Each correction computed in full from its formula, with base R's eigen().
   dense <- function (d, correction) {
@@ -38,6 +44,19 @@
     min(e) / max(e)
   }
 
+  # The second-smallest eigenvalue of the corrected matrix, relative to the
+  # largest. The correction's constant is the smallest that makes the
+  # distances Euclidean, so besides the ones vector's 0 there is a second 0;
+  # a larger constant (also Euclidean) leaves it positive.
+  corrected_gap <- function (d, correction, constant) {
+    D <- as.matrix(d)
+    D <- if (correction == 'lingoes') D^2 + 2 * constant else (D + constant)^2
+    diag(D) <- 0
+    J <- diag(nrow(D)) - 1 / nrow(D)
+    e <- sort(eigen(-0.5 * J %*% D %*% J, symmetric = TRUE, only.values = TRUE)$values)
+    e[[2]] / e[[length(e)]]
+  }
+
   # Without the correction's attributes.
   strip <- function (x) {
     attr(x, 'correction') <- NULL
@@ -67,6 +86,19 @@
 
   # Against the formulas. ====
 
+
+  # The same constant as cmdscale(add = TRUE), base R's Cailliez correction,
+  # where cmdscale()'s constant (from the platform's non-symmetric eigen())
+  # passes the test above.
+  for (d in list(ds$bray, ds$ties, d100, ds$jaccard)) {
+    oC <- pcoa(d, correction = 'cailliez', cpus = cpus)
+    cm <- cmdscale(d, k = 3, add = TRUE, eig = TRUE)
+    cm_ok <- abs(corrected_gap(d, 'cailliez', cm$ac)) < 1e-10
+    if (cm_ok) {
+      expect_equal(attr(oC, 'constant'), cm$ac, tolerance = 1e-10)
+      expect_true(coord_diff(oC, cm$points) < 1e-8)
+    }
+  }
 
 
   # Lingoes keeps the eigenvectors: same axes as no correction, each

@@ -447,55 +447,10 @@
   expect_true(is.nan(r$h) && is.nan(r$p_value))
 
 
-
   #--------------------------------------------------------
   # alpha_lm() = lm(), anova(), drop1(), summary(), confint().
   #--------------------------------------------------------
 
-  for (fm in list(~ g, ~ g + age, ~ g * age, ~ age + sex + g)) {
-    for (j in 1:3) {
-      y   <- x[, j]
-      fit <- lm(update(fm, y ~ .), meta)
-      k   <- colnames(x)[j]
-      info <- paste(deparse(fm), k)
-
-      r <- alpha_lm(x, fm, meta, by = 'terms', cpus = 1)
-      a <- anova(fit)
-      rr <- r[r$metric == k, ]
-      expect_identical(rr$term, rownames(a), info = info)
-      expect_true(maxrel(rr$df, a$Df) < 1e-12, info = info)
-      expect_true(maxrel(rr$sum_sq, a[['Sum Sq']]) < 1e-10, info = info)
-      expect_true(maxrel(rr$f, a[['F value']]) < 1e-10, info = info)
-      expect_true(maxrel(rr$p_value, a[['Pr(>F)']]) < 1e-10, info = info)
-
-      r  <- alpha_lm(x, fm, meta, by = 'margin', cpus = 1)
-      d  <- drop1(fit, test = 'F')[-1, ]
-      rr <- r[r$metric == k, ]
-      expect_identical(rr$term, rownames(d), info = info)
-      expect_true(maxrel(c(rr$df, rr$sum_sq, rr$f, rr$p_value), c(d$Df, d[['Sum of Sq']], d[['F value']], d[['Pr(>F)']])) < 1e-10, info = info)
-      # The default, for every model (2026-12-16): by = 'margin'.
-      r0 <- alpha_lm(x, fm, meta, cpus = 1)
-      attr(r0, '.mieco') <- attr(r, '.mieco') <- NULL
-      expect_identical(r0, r, info = info)
-
-      s  <- summary(fit)
-      r  <- alpha_lm(x, fm, meta, by = 'overall', cpus = 1)
-      rr <- r[r$metric == k, ]
-      expect_true(maxrel(c(rr$f, rr$df, rr$den_df), unname(s$fstatistic)) < 1e-10, info = info)
-      expect_true(maxrel(rr$p_value, pf(s$fstatistic[1], s$fstatistic[2], s$fstatistic[3], lower.tail = FALSE)) < 1e-10)
-      expect_true(maxrel(attr(r, 'r_squared')[[k]], s$r.squared) < 1e-12)
-      expect_true(maxrel(attr(r, 'adj_r_squared')[[k]], s$adj.r.squared) < 1e-12)
-
-      r  <- alpha_lm(x, fm, meta, by = 'onedf', conf_level = 0.9, cpus = 1)
-      rr <- r[r$metric == k, ]
-      co <- s$coefficients
-      ci <- confint(fit, level = 0.9)
-      expect_identical(rr$covariate, rownames(co), info = info)
-      expect_true(maxrel(as.matrix(rr[, c('estimate', 'se', 't', 'p_value')]), co) < 1e-10, info = info)
-      expect_true(maxrel(cbind(rr$ci_lower, rr$ci_upper), ci) < 1e-10, info = info)
-      expect_identical(rr$dof, rep(as.double(fit$df.residual), nrow(rr)))
-    }
-  }
   r  <- alpha_lm(x, groups = 'g', data = meta, cpus = 1)
   r2 <- alpha_lm(x, ~ g, meta, cpus = 1)
   expect_identical(deparse(attr(r, 'formula')), '~g')
@@ -627,8 +582,6 @@
   # Random slopes are accepted (test-alpha_slopes.r); two random terms
   # aren't.
   expect_error(alpha_lm(rx, ~ trt + (1 | subject) + (1 | trt), rm), 'one term')
-  cf <- data.frame(s = rep(c('p', 'q', 'r'), each = 4), g = rep(c('a', 'b', 'c'), each = 4))
-  expect_error(alpha_lm(rnorm(12), ~ g + (1 | s), cf), 'confounded')
   r <- quiet(alpha_lm(rx, ~ trt + time + (1 | subject), rm, term = 'trt', pairwise = TRUE, cpus = 1))
   expect_identical(nrow(attr(r, 'pairwise')), 9L)
 
@@ -695,19 +648,51 @@
   #--------------------------------------------------------
 
   r <- alpha_kruskal(x, 'g', meta, pairwise = TRUE, cpus = 1)
+  out <- capture.output(print(r))
+  expect_true(any(grepl('Kruskal-Wallis Test', out)))
+  expect_true(any(grepl("Dunn's tests \\(p-values adjusted by Holm's method\\)", out)))
+  expect_true(any(grepl('Linear Mixed Model: coefficients', capture.output(print(r1)))))
+  expect_true(any(grepl('Linear Model: sequential F-tests', capture.output(print(alpha_lm(x, ~ g, meta, by = 'terms', cpus = 1))))))
+  expect_true(any(grepl("Spearman's rank correlation", capture.output(print(alpha_cor(x, 'age', meta, cpus = 1))))))
   expect_identical(mieco:::alpha_print_label(alpha_ttest(x, 'g', meta, contrast = c('a', 'b'), var_equal = TRUE, cpus = 1)), "Student's t-test")
   expect_identical(withVisible(print(r))$visible, FALSE)
+  expect_false(any(grepl('.mieco', out, fixed = TRUE)))
 
   # The result: its kinds, and the plots that apply to it, default first.
   mi <- function (x) attr(x, '.mieco')
+  expect_true(is_mieco(r, 'alpha_test') && is.data.frame(r))
+  expect_identical(class(r), c('mieco', 'data.frame'))
+  expect_identical(mi(r)$kind, c('alpha_kruskal', 'alpha_test'))
+  expect_identical(mi(r)$fn, 'alpha_kruskal')
   expect_identical(mi(r)$plots, c('box', 'forest'))
   expect_identical(mi(alpha_kruskal(x, 'g', meta, cpus = 1))$plots, 'box')
   expect_identical(mi(alpha_wilcoxon(x, 'g', meta, contrast = c('a', 'c'), cpus = 1))$plots, c('box', 'forest'))
+  expect_identical(mi(alpha_ttest(x, 'g', meta, pairwise = TRUE, cpus = 1))$kind, c('alpha_ttest', 'alpha_test'))
   expect_identical(mi(alpha_cor(x, 'age', meta, cpus = 1))$plots, 'scatter')
   expect_identical(mi(alpha_lm(x, ~ age, meta, cpus = 1))$plots, 'scatter')
   expect_identical(mi(alpha_lm(x, ~ g + age, meta, term = 'g', pairwise = TRUE, cpus = 1))$plots, c('box', 'forest'))
   expect_identical(mi(alpha_lm(x, ~ g + age, meta, cpus = 1))$plots, 'box')
+  # A history step with the arguments given.
+  h <- mi(alpha_kruskal(x, 'g', meta, pairwise = TRUE, p_adjust = 'BH', cpus = 1))$history
+  expect_identical(h[[length(h)]]$fn, 'alpha_kruskal')
+  expect_identical(h[[length(h)]]$args, list(groups = 'g', pairwise = TRUE, p_adjust = 'BH'))
+  expect_identical(h[[length(h)]]$omitted, c('x', 'data'))
+
+  drawn <- function (x, ...) {
+    v <- withVisible(plot(x, ...))
+    identical(v$value, x) && !v$visible
+  }
   grDevices::pdf(NULL)
+  expect_true(drawn(r))
+  expect_true(drawn(r, metric = 'observed', type = 'forest'))
+  expect_true(drawn(r, metric = 3))
+  expect_true(drawn(alpha_wilcoxon(x, 'g', meta, contrast = c('a', 'c'), cpus = 1)))
+  expect_true(drawn(alpha_wilcoxon(x, 'g', meta, contrast = c('a', NA), cpus = 1), type = 'forest'))
+  expect_true(drawn(alpha_ttest(x, 'g', meta, pairwise = TRUE, cpus = 1), main = 'Mine'))
+  expect_true(drawn(alpha_lm(x, ~ g + age, meta, term = 'g', pairwise = TRUE, cpus = 1)))
+  expect_true(drawn(alpha_lm(x, ~ age, meta, cpus = 1)))
+  expect_true(drawn(alpha_cor(x, 'age', meta, cpus = 1)))
+  expect_true(drawn(r, type = 'box'))
   expect_identical(withVisible(plot_forest(r, metric = 2))$value, r)
   expect_identical(withVisible(plot_box(r, metric = 2))$value, r)
   expect_error(plot(r, metric = 'zzz'), '`metric` must be')
@@ -720,14 +705,22 @@
   attr(r0, 'values') <- NULL
   expect_error(plot(r0), 'no `values` attribute')
   grDevices::dev.off()
+  expect_identical(mieco:::alpha_print_label_short(r), 'Kruskal-Wallis Test')
+  expect_identical(mieco:::alpha_metric_name('shannon'), 'Shannon Diversity Index')
+  expect_identical(mieco:::alpha_metric_name('q1'), 'q1')
+
 
 
   #--------------------------------------------------------
   # More inputs and errors.
   #--------------------------------------------------------
 
+  expect_identical(names(list_alpha_tests('list')), df$id)
   expect_identical(list_alpha_tests('list')[['alpha_lm']], match_alpha_test('alpha_lm'))
   expect_error(match_alpha_test('alpha'), 'matches multiple options')
+
+  # `groups` is required by every wrapper but alpha_lm().
+  expect_error(alpha_wilcoxon(x), '`groups` is required')
   expect_error(alpha_ttest(x), '`groups` is required')
   expect_error(alpha_cor(x), '`groups` is required')
   expect_error(alpha_kruskal(x), '`groups` is required')
@@ -742,18 +735,27 @@
   expect_identical(alpha_kruskal(as.data.frame(xu), meta$g, cpus = 1), k0)
   expect_identical(alpha_kruskal(x, 'group', stats::setNames(meta$g, rownames(x)), cpus = 1)$p_value,
                    k0$p_value)
+  expect_identical(alpha_kruskal(x, 'g', as.matrix(meta), cpus = 1)$p_value, k0$p_value)
   expect_error(alpha_kruskal(x, 'g', list(g = meta$g)), '`data` must be a data.frame, matrix, vector, or factor')
+  expect_identical(alpha_kruskal(x, factor(meta$g), cpus = 1)$p_value, k0$p_value)
   gna <- addNA(factor(replace(meta$g, meta$g == 'c', NA)))
   expect_identical(alpha_kruskal(x, gna, cpus = 1)$p_value, k0$p_value)
+  expect_identical(levels(attr(alpha_kruskal(x, gna, cpus = 1), 'values')$group),
+                   c('a', 'b', 'NA'))
 
   # alpha_lm()'s `groups` as values, with or without `data`; its errors.
   l0 <- alpha_lm(x, ~ g, meta, cpus = 1)
+  expect_identical(alpha_lm(x, groups = meta$g, cpus = 1)$p_value, l0$p_value)
   expect_identical(alpha_lm(x, data = meta['age'], groups = meta$g, cpus = 1)$p_value, l0$p_value)
   expect_error(alpha_lm(x, groups = list(meta$g)), '`groups` must be the name of a column of `data`')
   expect_error(alpha_lm(x, data = data.frame(group = 1:40), groups = meta$g), 'already has a column named "group"')
   expect_error(alpha_lm(x, ~ g), '`data` is required')
+  expect_error(alpha_lm(x, ~ 1, meta, by = 'margin'), '`formula` has no terms to test')
   # by = 'margin' for a model without an intercept: the term is all.
   r0 <- alpha_lm(x, ~ 0 + age, meta, by = 'margin', cpus = 1)
+  expect_true(all(r0$df == 1))
+  expect_equal(r0$sum_sq, unname(colSums(x^2) - colSums(stats::lm.fit(cbind(meta$age), x)$residuals^2)),
+               tolerance = 1e-10)
 
   # Mixed models: a random intercept of one value, a design not of full
   # rank, and a metric that can't be fitted.
@@ -765,6 +767,8 @@
   w <- character(0)
   r <- withCallingHandlers(alpha_lm(bad, ~ trt + time + (1 | subject), rm, cpus = 1),
     warning = function (e) { w <<- c(w, conditionMessage(e)); invokeRestart('muffleWarning') })
+  expect_true(any(grepl("could not be fitted to metrics 'few', 'few2'", w, fixed = TRUE)))
+  expect_true(all(is.nan(r$p_value[r$metric %in% c('few', 'few2')])))
   # Fai & Cornelius' df when a contrast's Satterthwaite df can't be found.
   expect_identical(mieco:::lmm_ftest(diag(2), c(1, 1), diag(2), matrix(0, 2, 2), c(0, 0, 0), 1),
                    c(1, NaN))
@@ -772,6 +776,16 @@
   # print() without the method; Pearson's correlation.
   r0 <- k0; attr(r0, 'method') <- NULL
   expect_null(mieco:::alpha_print_label(r0))
+  expect_true(any(grepl("Pearson's correlation",
+                        capture.output(print(alpha_cor(x, 'age', meta, method = 'pearson', cpus = 1))))))
+
+  # The other pairwise headers; the other `by` labels.
+  out <- capture.output(print(alpha_kruskal(x, 'g', meta, pairwise = TRUE, posthoc = 'kruskal', p_adjust = 'none', cpus = 1)))
+  expect_true(any(grepl('Kruskal-Wallis tests of each pair (p-values not adjusted)', out, fixed = TRUE)))
+  out <- capture.output(print(alpha_lm(x, ~ g + age, meta, term = 'g', pairwise = TRUE, cpus = 1)))
+  expect_true(any(grepl("Pairwise contrasts (p-values adjusted by Holm's method)", out, fixed = TRUE)))
+  expect_identical(mieco:::alpha_print_label(alpha_lm(x, ~ g, meta, by = 'margin', cpus = 1)),
+                   'Linear Model: F-tests of each term (marginal)')
   r0 <- l0; attr(r0, 'by') <- 'zzz'
   expect_identical(mieco:::alpha_print_label(r0), 'Linear Model: zzz')
 

@@ -373,6 +373,7 @@
   expect_identical(attr(dc, '.mieco')$clust, 'average')
   expect_identical(names(attributes(dc)), c('class', 'Size', 'Diag', 'Upper', 'Labels', 'method', 'order', '.mieco'))
   expect_equal(as.vector(sqrt(dc)), sqrt(as.vector(dc)))
+  expect_null(attr(sqrt(d), '.mieco')$title)
   expect_null(attr(sqrt(d), 'method'))
   # 1 - rho_p() is no longer taken for a similarity.
   rho <- rho_p(mieco::ex_counts + 1, cpus = cpus)
@@ -459,6 +460,8 @@
   out <- capture.output(print(dr))
   expect_identical(out[[2]], capture.output(print(dt))[[2]])
   expect_false(any(grepl('.mieco', out, fixed = TRUE)))
+  expect_true(invisibly(plot(dr, type = 'volcano'), dr))
+  expect_true(invisibly(plot_ma(dr), dr))
   expect_identical(dt[seq_len(nrow(dt)), ], dt)
 
   # Columns are a plain data frame (`[.mieco`): no class mieco, `.mieco` or
@@ -474,5 +477,58 @@
   out <- capture.output(print(dcol))
   expect_identical(out, capture.output(print.data.frame(dcol)))
   expect_false(any(grepl('.mieco', out, fixed = TRUE)))
+  grDevices::pdf(NULL)
+  expect_silent(plot(dcol[, c('diff', 'p_value')]))
+  grDevices::dev.off()
+  expect_error(plot_volcano(dcol), class = 'mieco_input_error')
+  # A column of it, and a vector's or a matrix's subset, are plain.
+  expect_identical(dt$diff, unclass(dt)$diff)
+  expect_null(oldClass(a[1:3]))
+  expect_null(attr(a[1:3], '.mieco'))
+  expect_false(is_mieco(o[1:5, ]))
+  expect_null(attr(o[1:5, ], '.mieco'))
+
+
+
+  # Titles. ====
+
+  # Ordinations: the method's name, then the distances' title.
+  expect_identical(attr(pcoa(dc, cpus = cpus), '.mieco')$title, 'Principal Coordinates Analysis of Bray-Curtis Dissimilarity')
+  expect_true(any(capture.output(print(o)) == '# Principal Coordinates Analysis of Bray-Curtis Dissimilarity'))
+  expect_null(attr(o, 'dist'))
+  expect_null(attr(o, 'ord'))
+
+  # Without a title to name: plain matrices, stats::dist(), counts.
+  expect_identical(attr(pcoa(as.matrix(d), cpus = cpus), '.mieco')$title, 'Principal Coordinates Analysis')
+  expect_identical(attr(pcoa(stats::dist(x), cpus = cpus), '.mieco')$title, 'Principal Coordinates Analysis')
+  expect_identical(attr(pca(x, cpus = cpus), '.mieco')$title, 'Principal Component Analysis')
+  expect_identical(attr(procrustes(o, pca(x, n_axes = 2, cpus = cpus), cpus = cpus), '.mieco')$title, 'Procrustes Rotation')
+
+  # Tests: the test's name, then the distances' title, also print()'s
+  # heading; mantel() names both matrices.
+  expect_identical(capture.output(print(p))[[1]], attr(p, '.mieco')$title)
+  expect_identical(test_title(p), attr(p, '.mieco')$title)
+  for (t in list(
+      anosim(d, 'Species', meta, permutations = 9, cpus = cpus),
+      mrpp(d, 'Species', meta, permutations = 9, cpus = cpus),
+      suppressWarnings(permdisp(d, 'Species', meta, permutations = 9, cpus = cpus)) ))
+    expect_true(endsWith(attr(t, '.mieco')$title, ' of Bray-Curtis Dissimilarity'), info = attr(t, '.mieco')$fn)
+  expect_identical(attr(mt, '.mieco')$title, 'Mantel test (Pearson) of Bray-Curtis Dissimilarity and Euclidean Distance')
+  expect_identical(attr(mantel(d, x[, 1], permutations = 9, cpus = cpus), '.mieco')$title,
+    'Mantel test (Pearson) of Bray-Curtis Dissimilarity')
+  expect_identical(attr(mantel(as.matrix(d), eu, permutations = 9, cpus = cpus), '.mieco')$title, 'Mantel test (Pearson)')
+  expect_identical(attr(permanova(as.matrix(d), 'Species', meta, permutations = 0, cpus = cpus), '.mieco')$title,
+    'Permutational multivariate analysis of variance (PERMANOVA)')
+
+  # envfit(): the ordination's title.
+  expect_identical(attr(envfit(o, meta, permutations = 9, cpus = cpus), '.mieco')$title,
+    'Fitted variables on Principal Coordinates Analysis of Bray-Curtis Dissimilarity')
+  expect_identical(attr(envfit(unclass(o)[, 1:2], meta, permutations = 9, cpus = cpus), '.mieco')$title, 'Fitted variables')
+
+  # A title set by the user is used, by plot() and print().
+  ot <- o
+  attr(ot, '.mieco')$title <- 'Iris flowers'
+  expect_identical(plot_title(ot, 'x'), 'Iris flowers')
+  expect_true(any(capture.output(print(ot)) == '# Iris flowers'))
 
 #})

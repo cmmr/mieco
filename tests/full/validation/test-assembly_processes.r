@@ -88,10 +88,6 @@ for (k in names(fns)) {
   expect_identical(no_mieco(f(t(counts), tree, margin = 2L)), no_mieco(v))
 }
 
-# A taxa_dm with extra labels, in another order; the tree with extra tips.
-big <- patristic(tree)
-perm <- sample(nrow(big))
-
 
 #------------------------------------------------------------------------------
 # beta_nti(): given picante's shuffles, exactly picante's null values.
@@ -106,21 +102,6 @@ for (cp in 2:max_cpus) expect_identical(beta_nti(counts, tree, n_draws = 49, cpu
 # raup_crick_bray(): given null communities, exactly the formula.
 #------------------------------------------------------------------------------
 
-
-# Null communities in plain R: taxa by occupancy, the rest by mean
-# relative abundance.
-null_comm <- function (x, k) {
-  occ <- colSums(x > 0); ma <- colMeans(x / rowSums(x))
-  S <- sum(x[k, ] > 0); N <- sum(x[k, ])
-  sp <- if (S == 1) which(occ > 0)[sample.int(sum(occ > 0), 1, prob = occ[occ > 0])]
-        else sample(ncol(x), S, prob = occ)
-  v <- numeric(ncol(x)); v[sp] <- 1
-  if (N > S) {
-    extra <- if (S == 1) rep(sp, N - S) else sample(sp, N - S, replace = TRUE, prob = ma[sp])
-    v <- v + tabulate(extra, ncol(x))
-  }
-  v
-}
 set.seed(11)
 
 rc <- raup_crick_bray(counts, n_draws = 99, cpus = 1)

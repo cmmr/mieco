@@ -189,6 +189,14 @@
     expect_identical(plain(rt), t(plain(r1)))
     expect_identical(attr(rt, 'batch_effects'), attr(r1, 'batch_effects'))
   }
+
+  LX <- log(X + 1)
+  for (par in c(TRUE, FALSE)) {
+    r1 <- combat(LX, bigb, parametric = par, cpus = 1L)
+    for (cpus in c(2L, 4L))
+      expect_identical(combat(LX, bigb, parametric = par, cpus = cpus), r1, info = cpus)
+    expect_identical(plain(combat(t(LX), bigb, margin = 2L, parametric = par)), t(plain(r1)))
+  }
   r1 <- combat(X, bigb, norm = 'log', pseudocount = 1, cpus = 1L)
   expect_identical(combat(as(as(X, 'CsparseMatrix'), COMPRESSED), bigb, norm = 'log', pseudocount = 1, cpus = 4L), r1)
   expect_identical(combat(slam::as.simple_triplet_matrix(X), bigb, norm = 'log', pseudocount = 1, cpus = 2L), r1)
@@ -211,8 +219,11 @@
   # A character formula; a two-sided one's response is ignored.
   r_f <- mmuphin(x, 'batch', ~ cond + age, md)
   expect_identical(no_mieco(mmuphin(x, 'batch', '~ cond + age', md)), no_mieco(r_f))
+  expect_error(mmuphin(x, rep('a', 48)), 'at least two batches')
+  expect_error(mmuphin(x, c(rep('a', 47), 'b')), 'at least 2 samples; this one has')
   expect_error(mmuphin(x, c(NA, as.character(b)[-1])), 'missing values')
   expect_error(mmuphin(x, b[-1]), 'has 47 values')
+  expect_error(mmuphin(x, 'batch', ~ batch, md), 'Covariates and batch are confounded')
   md2 <- md; md2$cond2 <- md2$cond
   md2$one <- 'k'
   md2$age[3] <- NA
@@ -227,10 +238,8 @@
   expect_error(mmuphin(x, b, zero_inflation = NA), '`zero_inflation`')
   r_pc0 <- mmuphin(x, b, pseudocount = 0)
   expect_identical(plain(r_pc0) == 0, x == 0)
+  expect_error(combat(lx, lxb, parametric = 'yes'), '`parametric`')
   expect_error(combat(lx, lxb, mean_only = NA), '`mean_only`')
-  expect_identical(
-    no_mieco(combat(lx, as.integer(lxb), ref_batch = 2)),
-    no_mieco(combat(lx, as.integer(lxb), ref_batch = '2')) )
   r_clr <- suppressMessages(combat(cb$counts, lxb, norm = 'clr'))
   expect_equal(attr(r_clr, 'pseudocount'), 0.5)
 
@@ -246,6 +255,7 @@
   expect_identical(class(base), c('mieco', 'matrix', 'array'))
   expect_true(is_mieco(base, 'batch'))
   expect_identical(attr(base, '.mieco')$fn, 'mmuphin')
+  expect_identical(attr(base, '.mieco')$plots, c('shrinkage', 'means'))
   expect_identical(attr(base, '.mieco')$norm, 'batch')
   expect_identical(attr(base, 'method'), 'mmuphin')
   expect_identical(
@@ -306,6 +316,8 @@
   }
 
   grDevices::pdf(NULL)
+  expect_silent(plot(base, legend = NULL))
+  expect_error(plot(base, type = 'other'), '`type`')
 
   # Without a known method: a generic title, and values on the means plot.
   odd <- r0
