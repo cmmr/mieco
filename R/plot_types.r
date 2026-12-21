@@ -65,9 +65,9 @@ MIECO_PLOTS <- list(
   neutral_model       = c('neutral', 'binomial'),
   niche_breadth       = 'breadth',
   niche_breadth_test  = c('occurrence', 'breadth'),
-  coda_lasso          = c('signature', 'path', 'cv'),
-  coda_lasso_pairwise = c('signature', 'path', 'cv'),
-  elastic_net         = c('signature', 'path', 'cv'),
+  coda_lasso          = c('signature', 'path', 'cv', 'pr'),
+  coda_lasso_pairwise = c('signature', 'path', 'cv', 'pr'),
+  elastic_net         = c('signature', 'path', 'cv', 'pr'),
 
   # Associations and networks.
   cross_assoc         = 'heatmap',
@@ -118,7 +118,7 @@ MIECO_PLOTS <- list(
   feature_volatility  = 'volatility',
 
   # Models.
-  random_forest       = c('bar', 'roc', 'heatmap', 'scatter', 'curve'),
+  random_forest       = c('bar', 'roc', 'pr', 'heatmap', 'scatter', 'curve'),
   splsda_tune         = 'curve',
   diablo              = c('scatter', 'diablo', 'variables', 'bar', 'circos'),
   diablo_tune         = 'curve' )

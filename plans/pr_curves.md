@@ -114,3 +114,43 @@ one plot.
 - Wirbel, J., Zych, K., Essex, M., et al. (2021). Microbiome
   meta-analysis and cross-disease comparison enabled by the SIAMCAT
   machine learning toolbox. *Genome Biology*, 22, 93.
+
+
+## Decisions made while implementing
+
+- **Order of the curve:** `pr` runs from threshold `Inf` (recall 0,
+  precision 1, the point scikit-learn appends at its end) down to the
+  lowest score, one row per distinct score: scikit-learn's arrays
+  reversed, as `roc` starts at threshold `Inf`.
+- **No positives** (a fold with no samples of the second class): recall is
+  `NA` and the AP `NA`, left out of the folds' mean as the folds' AUC
+  already is. scikit-learn sets recall to 1 and gives AP 0 with a warning,
+  which would pull `cv_auprc` down.
+- **Averages:** with more than two classes, a `'micro'` curve (the pooled
+  one-vs-rest pairs) is in `pr`, and `auprc_macro` is the mean of the
+  classes' APs; there is no macro curve (scikit-learn has none).
+  `prevalence` is named by curve; the micro curve's is 1/k.
+- **Performance names:** `random_forest()` has `auc`, `auprc` (two classes)
+  or `auc_macro`, `auc_micro`, `auprc_macro`, `auprc_micro`, then
+  `oob_accuracy`. Without cross-validation `auprc` is `NA`, as `auc` is,
+  while `pr` holds the out-of-bag curve, as `roc` does. The lasso models
+  append `auprc` (apparent, beside the apparent `auc`), `cv_auprc` and
+  `cv_auprc_se` after the existing three, so earlier positions are kept.
+- **Lasso models:** `pr` is an attribute (they are data frames), present
+  for binomial, cross-validated fits, which then list the `'pr'` plot.
+  `coda_lasso_pairwise()` gets it too: it shares the code. The curve is of
+  the pooled `cv_link`; `cv_auprc` averages the folds' APs as `cv_auc`
+  averages their AUCs (weighted by fold size, cv.glmnet's SE).
+- **plot_pr():** steps that go up or down first (`type = 'S'`), so the
+  area under them is the AP; the legend's AP is computed from the curve
+  (so an out-of-bag curve shows one); title "<model> Precision-Recall";
+  subtitle the AP (macro and micro for more classes; for the lasso the
+  pooled AP and the folds' mean and SE); caption which predictions and the
+  dashed prevalence. Shared by both families (`plot_pr_curves()` in
+  `R/random_forest.r`).
+- **PRROC's gap** (the fixture, `tests/full/expected/pr_curves.rds`):
+  Davis-Goadrich minus AP is +0.024 on the 40 tied scores of the ROC
+  fixture, -0.021 on 30 continuous scores, -0.17 with one positive among
+  seven (0.17 against 0.33); none on equal scores or a perfect ranking.
+  The docs (shared section `?pr_section`, inherited by the three help
+  pages) say so.

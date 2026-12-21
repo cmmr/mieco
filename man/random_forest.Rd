@@ -148,8 +148,10 @@ classification one cross-validated probability per class
 \code{accuracy} (cross-validated), \code{accuracy_fold_mean},
 \code{accuracy_fold_sd} (over folds, \code{sd} with divisor n, as q2),
 \code{balanced_accuracy}, \code{baseline_accuracy} (the largest class's
-share), \code{accuracy_ratio}, \code{auc} (two classes) or \code{auc_macro} and
-\code{auc_micro}, and \code{oob_accuracy}. Regression: \code{mse}, \code{r_squared},
+share), \code{accuracy_ratio}, \code{auc} and \code{auprc} (two classes; the
+second class's) or \code{auc_macro}, \code{auc_micro}, \code{auprc_macro} and
+\code{auprc_micro}, and \code{oob_accuracy}. \code{auprc} is scikit-learn's
+\code{average_precision_score()}: see "Precision and recall". Regression: \code{mse}, \code{r_squared},
 \code{mse_fold_mean}, \code{mse_fold_sd}, \code{slope}, \code{intercept} and \code{r} (of the
 predicted on the observed values, as q2), and \code{oob_r_squared}.
 Without cross-validation, only the OOB values are not \code{NA}.}
@@ -162,6 +164,13 @@ rest (only the second class with two classes), and for more than two
 classes q2's \code{'micro'} and \code{'macro'} averages; from the
 cross-validated probabilities (out of bag without
 cross-validation).}
+\item{\code{pr}}{Classification: a data frame \code{class}, \code{recall},
+\code{precision}, \code{threshold}: scikit-learn's \code{precision_recall_curve()}
+of the same classes, from threshold \code{Inf} (recall 0, precision 1)
+down to the lowest probability, one row per distinct probability,
+and for more than two classes the \code{'micro'} average; from the same
+probabilities as \code{roc}. Its attribute \code{prevalence} is each curve's
+share of positives, a random classifier's precision.}
 \item{\code{tuning}}{With a grid: a data frame of \code{training_set} (\code{'full'}
 or \code{'fold <k>'}), \code{max_features}, \code{min_samples_leaf}, \code{oob_error}
 and \code{chosen}.}
@@ -174,8 +183,8 @@ Attributes: \code{method} (\code{'random_forest'}), \code{type} (\code{'classifi
 the full-data forest: as chosen, with a grid), \code{criterion},
 \code{class_weight} and \code{n_folds}.
 
-\code{plot()} draws the importances (\code{\link[=plot_bar]{plot_bar()}}); \code{\link[=plot_roc]{plot_roc()}} and
-\code{\link[=plot_heatmap]{plot_heatmap()}} of the confusion matrix (classification),
+\code{plot()} draws the importances (\code{\link[=plot_bar]{plot_bar()}}); \code{\link[=plot_roc]{plot_roc()}}, \code{\link[=plot_pr]{plot_pr()}}
+and \code{\link[=plot_heatmap]{plot_heatmap()}} of the confusion matrix (classification),
 \code{\link[=plot_scatter]{plot_scatter()}} of the predictions (regression) and \code{\link[=plot_curve]{plot_curve()}} of
 the tuning (with a grid) are also available: see \link{random_forest_plots}.
 }
@@ -221,7 +230,8 @@ samples and predicts its held-out samples (q2-sample-classifier's
 stratified by class for classification (as scikit-learn's
 \code{StratifiedKFold}), or plain (\code{KFold}) for regression. Both are honest
 estimates of how well the forest predicts new samples; cross-validation
-also gives ROC curves, a confusion matrix and fold-to-fold variation. A
+also gives ROC and precision-recall curves, a confusion matrix and
+fold-to-fold variation. A
 full-data forest is also grown: it gives the OOB results, the reported
 importances and \link[=predict.mieco]{predict()}.
 }
@@ -346,6 +356,36 @@ Compare with \code{norm = 'percent'} (see \code{\link[=normalize]{normalize()}})
 log-ratio predictor table.
 }
 
+\section{Precision and recall}{
+
+Of the samples a classifier calls cases, how many are? The ROC curve
+and its AUC look good whenever negatives are many, even when most of
+the positives a classifier finds are false; the \strong{precision-recall
+curve} (precision, \eqn{TP/(TP+FP)}, against recall, \eqn{TP/P}, at
+every threshold) shows it (Davis & Goadrich 2006; Saito & Rehmsmeier
+2015), and SIAMCAT reports its area beside the AUROC (Wirbel et al.
+2021). The curve and its area (\code{auprc}) are scikit-learn's
+\code{precision_recall_curve()} and \code{average_precision_score()}, on the same
+predictions as the AUC (cross-validated, for the second class with two
+classes): the \strong{average precision}
+\eqn{AP = \sum_n (R_n - R_{n-1}) P_n} over the distinct scores, a step
+integral with no interpolation (the trapezoid rule overestimates it).
+A random classifier's AP is the prevalence of the positive class (the
+curve's \code{prevalence} attribute), so compare an AUPRC with that, not
+with 0.5. With more than two classes, \code{auprc_macro} is the mean of the
+classes' APs (each against the rest) and \code{auprc_micro} the AP of all
+the one-vs-rest pairs pooled.
+
+PRROC's \code{pr.curve()} (which SIAMCAT uses) integrates the curve with
+interpolation between the points (Davis & Goadrich's, or Keilwagen et
+al.'s for its \code{auc.integral}), so its areas differ from the AP: by
+about 0.02 either way on sets of 30 to 40 samples, and by much
+more with few positives (one among seven: 0.33 against PRROC's 0.17
+and 0.19). Without positives (a fold with no samples of the second
+class) the AP is \code{NA} and is left out of the folds' mean (scikit-learn
+gives 0, with a warning).
+}
+
 \section{Input Types}{
 
 
@@ -439,6 +479,14 @@ Subramanian, S., et al. (2014). Persistent gut microbiota immaturity in malnouri
 Yerke, A., Fry Brumit, D., & Fodor, A. A. (2024). Proportion-based normalizations outperform compositional data transformations in machine learning applications. \emph{Microbiome}, 12, 45. \doi{10.1186/s40168-023-01747-z}
 
 Fawcett, T. (2006). An introduction to ROC analysis. \emph{Pattern Recognition Letters}, 27, 861-874. \doi{10.1016/j.patrec.2005.10.010}
+
+Davis, J., & Goadrich, M. (2006). The relationship between precision-recall and ROC curves. \emph{Proceedings of the 23rd International Conference on Machine Learning}, 233-240. \doi{10.1145/1143844.1143874}
+
+Saito, T., & Rehmsmeier, M. (2015). The precision-recall plot is more informative than the ROC plot when evaluating binary classifiers on imbalanced datasets. \emph{PLoS ONE}, 10(3), e0118432. \doi{10.1371/journal.pone.0118432}
+
+Wirbel, J., Zych, K., Essex, M., et al. (2021). Microbiome meta-analysis and cross-disease comparison enabled by the SIAMCAT machine learning toolbox. \emph{Genome Biology}, 22, 93. \doi{10.1186/s13059-021-02306-1}
+
+Keilwagen, J., Grosse, I., & Grau, J. (2014). Area under precision-recall curves for weighted and unweighted data. \emph{PLoS ONE}, 9(3), e92209. \doi{10.1371/journal.pone.0092209}
 }
 \seealso{
 \code{\link[=predict.mieco]{predict.mieco()}}, \link{random_forest_plots}, \code{\link[=plsda]{plsda()}}, \code{\link[=lda]{lda()}}

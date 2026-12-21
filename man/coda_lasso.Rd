@@ -182,7 +182,14 @@ the "signature score") and, for binomial \code{y}, \code{probability};
 \item{\code{performance}}{Gaussian: \code{r_squared} (the squared correlation of
 the fitted and observed values), \code{cv_mse} and \code{cv_mse_se}. Binomial:
 \code{auc} (apparent), \code{cv_auc} and \code{cv_auc_se} (the folds' AUCs averaged
-as glmnet does, at the chosen \eqn{\lambda}).}
+as glmnet does, at the chosen \eqn{\lambda}), and \code{auprc},
+\code{cv_auprc} and \code{cv_auprc_se}, the same for the average precision
+(see "Precision and recall").}
+\item{\code{pr}}{Binomial, cross-validated: the precision-recall curve of
+the second class from the cross-validated linear predictors of all
+the folds together (\code{cv_link}), a data frame \code{class}, \code{recall},
+\code{precision}, \code{threshold}, as \code{\link[=random_forest]{random_forest()}}'s \code{pr}, with
+attribute \code{prevalence}.}
 \item{\code{y}}{The outcome as fitted (a factor for binomial \code{y}).}
 \item{\code{pairs}}{\code{coda_lasso_pairwise()} only: the non-zero
 \eqn{\theta_{jk}}, a data frame of \code{numerator}, \code{denominator} and
@@ -190,8 +197,9 @@ as glmnet does, at the chosen \eqn{\lambda}).}
 }
 
 \code{plot()} draws the signature (\code{\link[=plot_signature]{plot_signature()}}); \code{\link[=plot_path]{plot_path()}} (with
-more than one \eqn{\lambda}) and \code{\link[=plot_cv]{plot_cv()}} (when cross-validated) are
-also available: see \link{coda_lasso_plots}.
+more than one \eqn{\lambda}), \code{\link[=plot_cv]{plot_cv()}} (when cross-validated) and
+\code{\link[=plot_pr]{plot_pr()}} (binomial, cross-validated) are also available: see
+\link{coda_lasso_plots}.
 }
 \description{
 Predicts an outcome (a measurement, or one of two classes) from a
@@ -331,6 +339,36 @@ Compare with \code{norm = 'percent'} (see \code{\link[=normalize]{normalize()}})
 log-ratio predictor table.
 }
 
+\section{Precision and recall}{
+
+Of the samples a classifier calls cases, how many are? The ROC curve
+and its AUC look good whenever negatives are many, even when most of
+the positives a classifier finds are false; the \strong{precision-recall
+curve} (precision, \eqn{TP/(TP+FP)}, against recall, \eqn{TP/P}, at
+every threshold) shows it (Davis & Goadrich 2006; Saito & Rehmsmeier
+2015), and SIAMCAT reports its area beside the AUROC (Wirbel et al.
+2021). The curve and its area (\code{auprc}) are scikit-learn's
+\code{precision_recall_curve()} and \code{average_precision_score()}, on the same
+predictions as the AUC (cross-validated, for the second class with two
+classes): the \strong{average precision}
+\eqn{AP = \sum_n (R_n - R_{n-1}) P_n} over the distinct scores, a step
+integral with no interpolation (the trapezoid rule overestimates it).
+A random classifier's AP is the prevalence of the positive class (the
+curve's \code{prevalence} attribute), so compare an AUPRC with that, not
+with 0.5. With more than two classes, \code{auprc_macro} is the mean of the
+classes' APs (each against the rest) and \code{auprc_micro} the AP of all
+the one-vs-rest pairs pooled.
+
+PRROC's \code{pr.curve()} (which SIAMCAT uses) integrates the curve with
+interpolation between the points (Davis & Goadrich's, or Keilwagen et
+al.'s for its \code{auc.integral}), so its areas differ from the AP: by
+about 0.02 either way on sets of 30 to 40 samples, and by much
+more with few positives (one among seven: 0.33 against PRROC's 0.17
+and 0.19). Without positives (a fold with no samples of the second
+class) the AP is \code{NA} and is left out of the folds' mean (scikit-learn
+gives 0, with a warning).
+}
+
 \section{Input Types}{
 
 
@@ -425,6 +463,14 @@ Susin, A., Wang, Y., Lê Cao, K.-A., & Calle, M. L. (2020). Variable selection i
 Friedman, J., Hastie, T., & Tibshirani, R. (2010). Regularization paths for generalized linear models via coordinate descent. \emph{Journal of Statistical Software}, 33(1), 1-22. \doi{10.18637/jss.v033.i01}
 
 Tibshirani, R., Bien, J., Friedman, J., et al. (2012). Strong rules for discarding predictors in lasso-type problems. \emph{Journal of the Royal Statistical Society B}, 74, 245-266. \doi{10.1111/j.1467-9868.2011.01004.x}
+
+Davis, J., & Goadrich, M. (2006). The relationship between precision-recall and ROC curves. \emph{Proceedings of the 23rd International Conference on Machine Learning}, 233-240. \doi{10.1145/1143844.1143874}
+
+Saito, T., & Rehmsmeier, M. (2015). The precision-recall plot is more informative than the ROC plot when evaluating binary classifiers on imbalanced datasets. \emph{PLoS ONE}, 10(3), e0118432. \doi{10.1371/journal.pone.0118432}
+
+Wirbel, J., Zych, K., Essex, M., et al. (2021). Microbiome meta-analysis and cross-disease comparison enabled by the SIAMCAT machine learning toolbox. \emph{Genome Biology}, 22, 93. \doi{10.1186/s13059-021-02306-1}
+
+Keilwagen, J., Grosse, I., & Grau, J. (2014). Area under precision-recall curves for weighted and unweighted data. \emph{PLoS ONE}, 9(3), e92209. \doi{10.1371/journal.pone.0092209}
 }
 \seealso{
 \code{\link[=predict.mieco]{predict.mieco()}}, \link{coda_lasso_plots}, \code{\link[=log_ratio]{log_ratio()}},

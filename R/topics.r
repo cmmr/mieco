@@ -493,6 +493,7 @@ TOPICS <- utils::read.csv(
     plot_path,                        mieco_plots,                      plotting_and_printing,                                  \"Plotting\",                  0, 
     plot_cv,                          mieco_plots,                      plotting_and_printing,                                  \"Plotting\",                  0, 
     plot_roc,                         mieco_plots,                      plotting_and_printing,                                  \"Plotting\",                  0, 
+    plot_pr,                          mieco_plots,                      plotting_and_printing,                                  \"Plotting\",                  0, 
     plot_network,                     mieco_plots,                      plotting_and_printing,                                  \"Plotting\",                  0, 
     plot_envfit,                      mieco_plots,                      plotting_and_printing,                                  \"Plotting\",                  0, 
     plot_contour,                     mieco_plots,                      plotting_and_printing,                                  \"Plotting\",                  0, 

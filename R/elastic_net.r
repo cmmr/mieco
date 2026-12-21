@@ -25,6 +25,7 @@
 #' @inheritParams documentation
 #' @inheritParams coda_lasso
 #' @inheritSection ml_section Machine learning
+#' @inheritSection pr_section Precision and recall
 #' @inheritSection documentation Input Types
 #'
 #' @param counts  A numeric matrix of feature values (samples
@@ -196,17 +197,25 @@
 #'   \item{`performance`}{Gaussian: `r_squared` (the squared correlation of
 #'     the fitted and observed values), `cv_mse` and `cv_mse_se`. Binomial:
 #'     `auc` (apparent), `cv_auc` and `cv_auc_se` (the folds' AUCs averaged
-#'     as glmnet does, at the chosen \eqn{\lambda}).}
+#'     as glmnet does, at the chosen \eqn{\lambda}), and `auprc`,
+#'     `cv_auprc` and `cv_auprc_se`, the same for the average precision
+#'     (see "Precision and recall").}
+#'   \item{`pr`}{Binomial, cross-validated: the precision-recall curve of
+#'     the second class from the cross-validated linear predictors of all
+#'     the folds together (`cv_link`), a data frame `class`, `recall`,
+#'     `precision`, `threshold`, as [random_forest()]'s `pr`, with
+#'     attribute `prevalence`.}
 #'   \item{`y`}{The outcome as fitted (a factor for binomial `y`).}
 #' }
 #'
 #' `plot()` draws the selected features' coefficients and the linear
 #' predictor by outcome ([plot_signature()]); [plot_path()] (with more
-#' than one \eqn{\lambda}) and [plot_cv()] (when cross-validated) are also
-#' available: see [coda_lasso_plots].
+#' than one \eqn{\lambda}), [plot_cv()] (when cross-validated) and
+#' [plot_pr()] (binomial, cross-validated) are also available: see
+#' [coda_lasso_plots].
 #'
 #' @references
-#' `r mieco_refs('zou2005', 'friedman2010', 'tibshirani2012', 'altenbuchinger2017', 'wirbel2021', 'topcuoglu2020', 'susin2020')`
+#' `r mieco_refs('zou2005', 'friedman2010', 'tibshirani2012', 'altenbuchinger2017', 'wirbel2021', 'topcuoglu2020', 'susin2020', 'davis2006', 'saito2015', 'keilwagen2014')`
 #'
 #' @seealso [predict.mieco()], [coda_lasso_plots], [coda_lasso()],
 #'   [random_forest()]

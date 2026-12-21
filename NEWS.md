@@ -2766,6 +2766,19 @@
   and `pseudocount = 1e-6` on proportions it fits the model of SIAMCAT's
   `normalize.features('log.std')` and `train.model('lasso')`.
 
+* `random_forest()`, `coda_lasso()`, `coda_lasso_pairwise()` and
+  `elastic_net()` give precision-recall curves and their area, the
+  average precision (AUPRC), beside the ROC curves and AUC: of the samples
+  a classifier calls cases, how many are, the honest measure when classes
+  are unbalanced (SIAMCAT reports both). The curve (`pr`) and the area
+  (`auprc`, or `auprc_macro` and `auprc_micro` for more than two classes;
+  `cv_auprc` and `cv_auprc_se` over the lasso models' folds) are ports of
+  scikit-learn 1.9.1's `precision_recall_curve()` and
+  `average_precision_score()` (BSD-3) and match them exactly, on the same
+  cross-validated predictions as the AUC. New `plot_pr()` draws the curves
+  with each class's prevalence, a random classifier's precision. The docs
+  say why PRROC's areas (SIAMCAT's) differ.
+
 * New `moran_i()`: Moran's I test of spatial autocorrelation, whether a
   variable (a taxon's abundance, alpha diversity) is more alike at nearby
   sites, ported from PySAL esda 2.10.0's `Moran` (BSD-3). `space` gives the
