@@ -410,13 +410,17 @@ cl_run <- function (env, pairwise, zero_sum = TRUE) {
 
   keep <- !is.na(yv)
   if (!all(keep))
+    # nocov start: na_rule() has left out samples whose `y` is NA
     warning(sprintf('Left out %d sample%s whose `y` is NA.', sum(!keep),
                     if (sum(!keep) == 1) '' else 's'), call. = FALSE)
+    # nocov end
   if (!is.null(gm)) {
     gok <- stats::complete.cases(gm$mm)
     if (!all(gok[keep]))
+      # nocov start: na_rule() has left out samples with NA in `given`
       warning(sprintf('Left out %d sample%s with NA in `given`.', sum(!gok[keep]),
                       if (sum(!gok[keep]) == 1) '' else 's'), call. = FALSE)
+      # nocov end
     keep <- keep & gok
   }
   keep <- which(keep)
@@ -424,7 +428,7 @@ cl_run <- function (env, pairwise, zero_sum = TRUE) {
   yv <- yv[keep]
   if (!is.null(fv)) {
     fv <- fv[keep]
-    if (anyNA(fv)) stop_input('`folds` must not contain NAs.', arg = 'folds', class = 'mieco_na_error')
+    if (anyNA(fv)) stop_input('`folds` must not contain NAs.', arg = 'folds', class = 'mieco_na_error')  # nocov: na_rule() has left out samples with NA in `folds`
   }
   sam_out <- if (is.null(sams)) as.character(keep) else sams[keep]
   nk <- length(keep)
