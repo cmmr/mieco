@@ -217,6 +217,7 @@ RESULT_TITLES <- list(
   mpd_ses = 'Net Relatedness Index (SES of MPD)', mntd_ses = 'Nearest Taxon Index (SES of MNTD)',
   beta_nti = 'Beta Nearest Taxon Index', raup_crick_bray = 'Raup-Crick (Bray-Curtis)',
   raup_crick_null = 'Raup-Crick Null Distances', assembly_processes = 'Community Assembly Processes',
+  icamp = 'Community Assembly by Phylogenetic Bin (iCAMP)',
   assoc_network = 'Association Network', assoc_pairs = 'Associated Pairs',
   assoc_network_compare = 'Comparison of Association Networks',
   assoc_network_diff = 'Differential Associations', assoc_network_robustness = 'Robustness',

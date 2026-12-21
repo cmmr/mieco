@@ -110,6 +110,7 @@ MIECO_PLOTS <- list(
   mpd_ses             = 'dotchart',
   mntd_ses            = 'dotchart',
   assembly            = c('bar', 'scatter'),
+  icamp               = c('bar', 'heatmap'),
   source              = 'bar',
   types               = c('bar', 'curve', 'box'),
   batch               = c('shrinkage', 'means'),

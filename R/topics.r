@@ -385,6 +385,8 @@ TOPICS <- utils::read.csv(
     raup_crick_bray,                  raup_crick_bray,                  community_ecology/stegen_s_framework,                   \"Community assembly\",          5, 
     phylo_signal,                     phylo_signal,                     community_ecology/stegen_s_framework,                   \"Community assembly\",          8, \"phylogenetic signal in niche preferences\"
     raup_crick_null,                  raup_crick_bray,                  community_ecology/stegen_s_framework,                   \"Community assembly\",          6, 
+    icamp,                            icamp,                            community_ecology/stegen_s_framework,                   \"Community assembly\",          8, \"iCAMP\"
+    icamp_plots,                      icamp_plots,                      community_ecology/stegen_s_framework,                   ,                                0, 
     niche_breadth,                    niche_breadth,                    community_ecology/niche_breadth,                        \"Community assembly\",          8, 
     niche_breadth_test,               niche_breadth,                    community_ecology/niche_breadth,                        \"Community assembly\",          9, 
     niche_breadth_community,          niche_breadth,                    community_ecology/niche_breadth,                        \"Community assembly\",         10, 
