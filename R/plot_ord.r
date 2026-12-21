@@ -813,6 +813,10 @@ ord_caption <- function (x) {
     pcoa = if (!is.null(a('correction')) && !identical(a('correction'), 'none'))
       sprintf('%s correction, constant %s', plot_cap(a('correction')), plot_num(a('constant'))),
 
+    # plot_scatter() of a coinertia() result (plot_mieco_coinertia()).
+    coinertia = if (!is.null(a('target')))
+      'Arrows: from each sample\'s scores from x to those from y, at unit variance',
+
     isomap = if (!is.null(a('radius')) && !is.na(a('radius')))
       sprintf('Neighbours within a radius of %s', plot_num(a('radius')))
     else if (!is.null(a('n_neighbors')))

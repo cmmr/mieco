@@ -312,6 +312,7 @@ SCHEMA_PROBES <- list(
   principal_response_curves = quote(principal_response_curves(counts, rep(c('c', 'd1', 'd2', 'c'), 5), rep(1:5, each = 4), norm = 'hellinger', n_axes = 2, permutations = 9, cpus = cpus)),
   procrustes = quote(procrustes(ord, pcoa(dm, n_axes = 2), cpus = cpus)),
   procrustes_test = quote(procrustes_test(ord, pcoa(dm, n_axes = 2), permutations = 9, cpus = cpus)),
+  coinertia = quote(coinertia(counts, meta[c('x', 'day')], permutations = 9, cpus = cpus)),
   psym_chisq = quote(psym_chisq(counts, cpus = cpus)),
   qmp_rarefy = quote(qmp_rarefy(counts, seq(1, 2, length.out = 20) * 1e9, cpus = cpus)),
   qmp_scale = quote(qmp_scale(counts, seq(1, 2, length.out = 20) * 1e9, cpus = cpus)),

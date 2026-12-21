@@ -258,6 +258,8 @@ TOPICS <- utils::read.csv(
     principal_response_curves,        principal_response_curves,        ordination,                                             \"Model building\",              4, 
     procrustes,                       procrustes,                       ordination,                                             \"Comparing ordinations\",       1, 
     procrustes_test,                  procrustes_test,                  ordination,                                             \"Comparing ordinations\",       2, 
+    coinertia,                        coinertia,                        ordination,                                             \"Comparing ordinations\",       3, \"CoIA, RV coefficient\"
+    coinertia_plots,                  coinertia_plots,                  ordination,                                             ,                                0, 
     list_dist_ords,                   list_dist_ords,                   ordination,                                             \"Programmatic access\",         0, 
     match_dist_ord,                   list_dist_ords,                   ordination,                                             \"Programmatic access\",         0, 
     list_count_ords,                  list_count_ords,                  ordination,                                             \"Programmatic access\",         0, 

@@ -49,7 +49,7 @@ with large datasets. `mieco` addresses this by providing:
 | Ordination of counts     | `count_ord()`     | `pca()`, `rpca()`, `rpca_phylo()`, `dpcoa()`, `rda()`, `cca()`, `ca()`, `lda()`, `plsda()`, `oplsda()`, `splsda()`, and 1 more |
 | Multi-omics integration  |                   | `diablo()` (DIABLO: multi-block sparse PLS-DA), `diablo_tune()` |
 | Biplots                  |                   | `ord_biplot()`, `envfit()`, `ord_surface()` |
-| Comparing ordinations    |                   | `procrustes()`, `procrustes_test()` |
+| Comparing ordinations    |                   | `procrustes()`, `procrustes_test()`, `coinertia()` (CoIA, RV coefficient) |
 | Model building           |                   | `varpart()`, `forward_select()`, `bioenv()`, `principal_response_curves()`, `mantel_regression()`, `vif()`, `backward_select()`, `varpart_hierarchical()` |
 | Statistical tests        | `dist_test()`     | `permanova()`, `permdisp()`, `anosim()`, `mrpp()`, `mantel()`, `mantel_partial()`, `mirkat()`, `pairwise_letters()` |
 | Power analysis           |                   | `permanova_power()`, `alpha_power()`, `composition_power()` |

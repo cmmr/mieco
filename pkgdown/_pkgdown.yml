@@ -233,6 +233,8 @@ reference:
   - principal_response_curves
   - procrustes
   - procrustes_test
+  - coinertia
+  - coinertia_plots
   - list_dist_ords
   - list_count_ords
 - subtitle: Supervised

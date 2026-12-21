@@ -27,8 +27,9 @@ each other.
 
 
 Some results are of a kind of their own, outside these: \code{\link[=mantel_correlogram]{mantel_correlogram()}}
-(a row per distance class; \code{\link[=phylo_signal]{phylo_signal()}}'s is one too) and \code{\link[=distance_decay]{distance_decay()}} (a row per group's fit,
-so not a \code{test}, which promises one row), among others.
+(a row per distance class; \code{\link[=phylo_signal]{phylo_signal()}}'s is one too), \code{\link[=distance_decay]{distance_decay()}} (a row per group's fit,
+so not a \code{test}, which promises one row) and \code{\link[=coinertia]{coinertia()}} (a list holding two ordinations and
+an RV test, kind \code{rv_test}), among others.
 
 Every result has the one class \code{mieco}, ahead of the class of what it
 is (\code{matrix}, \code{dist}, \code{data.frame}). Its kinds are in its \code{.mieco}

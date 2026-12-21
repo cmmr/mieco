@@ -813,6 +813,17 @@ FN_PARAMS <- list(
                             target = arg('object', r_only = TRUE, forms = c('ordination', 'dist'))),
   procrustes_test    = list(ord = arg('object', r_only = TRUE, forms = c('ordination', 'dist')),
                             target = arg('object', r_only = TRUE, forms = c('ordination', 'dist'))),
+  coinertia          = list(
+    x        = arg('counts', r_only = TRUE, forms = c('counts', 'table', 'dist', 'ordination'),
+                   note = 'Any numeric table, samples in rows (counts, metabolites, environmental variables), a dist object, or an ordination.'),
+    y        = arg('counts', r_only = TRUE, forms = c('counts', 'table', 'dist', 'ordination'),
+                   note = 'As `x`, with the same samples (matched by name).'),
+    x_method = arg('choice', choices = c('pca', 'pca_scaled', 'ca', 'pcoa'),
+                   null = "'pcoa' when `x` is a dist object, 'pca' otherwise.",
+                   note = "'pcoa' only, for a dist object; 'pca' or 'pca_scaled' for an ordination; 'ca' needs non-negative values, and only one of the two can be 'ca'."),
+    y_method = arg('choice', choices = c('pca', 'pca_scaled', 'ca', 'pcoa'),
+                   null = "'pcoa' when `y` is a dist object, 'pca' otherwise.",
+                   note = "As `x_method`, for `y`.")),
 
   # Associations and networks.
   assoc_network      = list(x = DIST, threshold = arg('number', min = 0, forms = c('number', 'choice'), choices = 'rmt',
@@ -1241,7 +1252,7 @@ FN_COUNT_VALUES <- list(
     'species_pool', 'species_pool_accumulation', 'valencia',
     'variation_array', 'varpart', 'varpart_hierarchical', 'weighted_nodf', 'zero_pattern' ),
   abundances = c(
-    'count_rollup', 'diablo', 'diablo_tune', 'envfit', 'filter_features', 'first_differences',
+    'coinertia', 'count_rollup', 'diablo', 'diablo_tune', 'envfit', 'filter_features', 'first_differences',
     'forward_select', 'ord_biplot', 'plot_abundance', 'simper',
     'size_factors', 'splsda_tune', 'structural_zeros', 'titan' ) )
 
@@ -1510,6 +1521,7 @@ FN_RETURNS <- list(
   principal_response_curves = list(class = 'mieco', kind = 'prc'),
   procrustes = list(class = c('mieco', 'matrix', 'array'), kind = 'ord', plots = 'scatter'),
   procrustes_test = list(class = 'mieco', kind = c('procrustes_test', 'test')),
+  coinertia = list(class = 'mieco', kind = 'coinertia', plots_depend = TRUE),
   prune_tree = list(class = 'phylo'),
   titan = list(class = c('mieco', 'data.frame'), kind = c('titan', 'features')),
   psym_chisq = list(class = c('mieco', 'dist'), kind = 'dist'),

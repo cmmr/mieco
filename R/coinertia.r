@@ -192,7 +192,7 @@ COINERTIA_METHODS <- c(
 #'     metab[, 1] <- metab[, 1] + taxa[, 1] / 3
 #'     metab[, 2] <- metab[, 2] - taxa[, 2] / 3
 #'
-#'     res <- coinertia(clr(taxa), metab, y_method = 'pca_scaled')
+#'     res <- coinertia(normalize(taxa, 'clr'), metab, y_method = 'pca_scaled')
 #'     res
 #'     res$rv
 #'     as.data.frame(res, part = 'x_loadings')
@@ -762,7 +762,7 @@ has_parts_mieco_coinertia <- function (x, part) part != 'test' || !is.null(x$tes
 #'                     dimnames = list(paste0('S', 1:30), paste0('m', 1:5)))
 #'     metab[, 1] <- metab[, 1] + taxa[, 1] / 3
 #'
-#'     res <- coinertia(clr(taxa), metab, y_method = 'pca_scaled')
+#'     res <- coinertia(normalize(taxa, 'clr'), metab, y_method = 'pca_scaled')
 #'     plot(res, groups = rep(c('a', 'b'), 15))
 #'     plot_null(res)
 NULL
@@ -776,7 +776,8 @@ plot_mieco_coinertia <- function (x, type = c('scatter', 'null'), ...) {
   if (type == 'null') {
     if (is.null(x$test))
       stop_input('There is no RV test to plot: run coinertia() with `permutations` above 0.', arg = 'x')
-    return (invisible(test_plot_null(x$test, ...)))
+    test_plot_null(x$test, ...)
+    return (invisible(x))
   }
 
   # Both tables' scores at unit variance (with the samples' weights).
@@ -801,11 +802,11 @@ plot_mieco_coinertia <- function (x, type = c('scatter', 'null'), ...) {
     sub <- sprintf('%s, p %s', sub, if (startsWith(pv, '<')) pv else paste('=', pv))
   }
 
-  plot_do(
-    function (...) plot_route('scatter', ord, ...), list(...),
-    list(
-      main    = mieco_title(x), sub = sub,
-      caption = 'Arrows: from each sample\'s scores from x to those from y, at unit variance' ) )
+  # The defaults, which the user's own `main` and `sub` replace. (Given to
+  # plot_route() itself, so that the margins are sized for them; the
+  # caption is ord_caption()'s.)
+  args <- utils::modifyList(list(main = mieco_title(x), sub = sub), list(...))
+  do.call(plot_route, c(list('scatter', ord), args))
 
   invisible(x)
 }
