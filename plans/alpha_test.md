@@ -330,7 +330,7 @@ Follows [README.md](README.md) § "Result attributes and plots". The input
   `groups` again, as `plot(ord, groups, data)` does, if asked for.
 
 
-## Tests (`tests/full/test-alpha_test.r`)
+## Tests (`tests/full/{build,validation}/test-alpha_test.r`)
 
 - Each test equals base R per metric at 1e-12: Wilcoxon (exact without
   ties, n 5 vs 6; normal, 60 vs 60; ties), the Hodges-Lehmann estimate and
@@ -619,7 +619,7 @@ and tested them.
   2.1.0, lmerTest 3.2.1, emmeans 2.0.4): `summary()`, `drop1()`, theta,
   sigma for `~ group * ns(day, 3) + (1 | subject)` and `~ group +
   ns(day, 3) + (1 | subject)`, and emmeans' `pairs()` for the second.
-  `tests/full/test-alpha_curves.r` (240 tests): every `by` against
+  `tests/full/{build,validation}/test-alpha_curves.r` (240 tests): every `by` against
   `lm()` / `anova()` / `drop1()` / `summary()` / `confint()` at 1e-10;
   lmerTest and emmeans at 1e-6 (lme4's stopping); string formulas; `df =`
   and `knots =`; the `ns` not-found error; `pairwise` and `term`
@@ -775,7 +775,7 @@ at the median day and at days 7 and 21 (also one-sided against 0.1 and
 3), `eff_size()`, slopes at the median and at days 7 and 21 and their
 pairs, straight-line slopes, a factor averaged over, a factor fixed by
 `at`, one curve's means and slopes without groups.
-`tests/full/test-alpha_emmeans.r` (about 1,000 tests): linear models at
+`tests/full/{build,validation}/test-alpha_emmeans.r` (about 1,000 tests): linear models at
 1e-10 (observed about 1e-15), mixed models at 1e-6 (observed about
 1e-9), slopes of curves at 1e-7; the coefficients against `mu` (each
 `alternative`) against summary() / confint() by hand; the old pairs;

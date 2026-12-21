@@ -1,4 +1,4 @@
-# Expected results for tests/full/test-diffusion_map.r, from pydiffmap
+# Expected results for tests/full/{build,validation}/test-diffusion_map.r, from pydiffmap
 # 0.2.0.1 and scanpy 1.13.0. Run from the package root:
 #
 #     Rscript data-raw/expected/diffusion_map.r

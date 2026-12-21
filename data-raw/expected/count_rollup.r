@@ -1,4 +1,4 @@
-# Expected results for tests/full/test-count_rollup.r, from rbiom's
+# Expected results for tests/full/{build,validation}/test-count_rollup.r, from rbiom's
 # taxa_matrix() (rbiom 4.0.0), which sums the OTUs of rbiom's `hmp50`
 # dataset into each rank's taxa. Run from the package root:
 #

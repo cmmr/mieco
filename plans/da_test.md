@@ -475,7 +475,7 @@ Decisions (user, 2026-12-02):
   `log_ratio_features()` and `da_sensitivity()` stop, asking for
   `by = 'onedf'` (`da_need_coef()`).
 
-Checks: tests/full/test-da_lm.r (959 tests): `da_lm()` against
+Checks: tests/full/{build,validation}/test-da_lm.r (959 tests): `da_lm()` against
 `alpha_lm()` of the same clr / rclr table for every `by` and with
 `(1 | subject)` (1e-11); F-tests against `anova()`, `drop1()`,
 `anova(lm0, lm1)` and `summary()$fstatistic` of `lm()` per feature

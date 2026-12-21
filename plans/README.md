@@ -63,8 +63,8 @@ particular), **the per-method plans and this README win.**
   for that column. Match a column's name to a term label with `label_name()` and the other way
   with `name_code()` (`R/names.r`), never by pasting it into code; a
   function that must hand names to code that re-parses them (mgcv) fits
-  with stand-ins (`alpha_gam()`). `test-nonsyntactic_names.r` (validation
-  tier) sweeps the functions that take metadata.
+  with stand-ins (`alpha_gam()`). `test-nonsyntactic_names.r` sweeps the
+  functions that take metadata (the sweep is in the validation tier).
 
 
 ## Licensing (read before porting anything)
@@ -363,7 +363,7 @@ first (`R/plot_layout.r`); the user's decisions, 2026-12-02:
   the next item). Tests may take a `method` argument (as
   `mantel()` does, for the correlation), because `dist_test()` names its
   selector `test`. Plain functions with no wrapper are free of this
-  constraint. `tests/full/test-wrapper_args.r` enforces the rule for
+  constraint. `tests/full/build/test-wrapper_args.r` enforces the rule for
   every registered method, so adding a registry row whose function breaks
   it fails the tests.
 - **One design for the wrappers** (2026-12-01): `dist_ord()`,

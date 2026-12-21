@@ -5,7 +5,7 @@
 # name), a summary of the data (as mieco_data() makes it, or {}), and
 # whether the condition holds, as mieco's own evaluator (rule_holds())
 # says. Run by hand from the package root with mieco installed;
-# tests/full/test-schema_conditions.r checks the file against the
+# tests/full/build/test-schema_conditions.r checks the file against the
 # evaluator, and that it covers every kind of condition.
 
 library(mieco)

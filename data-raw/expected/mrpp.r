@@ -1,4 +1,4 @@
-# Expected results for tests/full/test-mrpp.r, from vegan::mrpp() and
+# Expected results for tests/full/{build,validation}/test-mrpp.r, from vegan::mrpp() and
 # summary(vegan::permustats()). Run from the package root:
 #
 #     Rscript data-raw/expected/mrpp.r

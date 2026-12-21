@@ -734,7 +734,7 @@ Made while implementing:
   the right of the tree, labelled vertically (`srt = 90`).
 - **`plot.mieco_lefse(x, type, n_features, ...)`**: `type` second, as
   the plan has it (lefse() is unreleased, in 2.4.0).
-- **Tests** for phase 1 are a new file, `tests/full/test-lefse_taxonomy.r`,
+- **Tests** for phase 1 are a new file, `tests/full/{build,validation}/test-lefse_taxonomy.r`,
   rather than additions to `test-lefse.r`. phyloseq and
   SummarizedExperiment are stood in for by S4 classes with the same
   slots, as `test-validate.r` does.

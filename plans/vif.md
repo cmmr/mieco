@@ -162,7 +162,7 @@ The docs' example shows the usual screening loop (drop the largest above
   its `reference_output.txt` (14 variables, two of them VIF > 2e5).
 
 
-## Tests (`tests/full/test-vif.r`)
+## Tests (`tests/full/{build,validation}/test-vif.r`)
 
 - Fixtures for every case above, for all four methods where vegan has
   them (`dbrda()` / `capscale()` on Euclidean and Bray-Curtis distances).

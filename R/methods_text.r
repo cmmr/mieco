@@ -117,7 +117,7 @@ METHODS_WRAPPER_LEADS <- c(
 # string, or a function of the step's arguments), its references (`keys`,
 # from those its help page cites; a function of the arguments, or empty),
 # and `show`, the arguments whose values the call always shows, given or
-# not: the method's key settings. tests/full/test-methods_text.r checks
+# not: the method's key settings. tests/full/build/test-methods_text.r checks
 # that every export that returns a result is here or in a registry, and
 # that each key is one that the function's help page cites.
 mf <- function (lead, keys = character(0), show = character(0))

@@ -1,7 +1,7 @@
 # Writes tests/full/expected/normalization_factors.rds: input tables and
 # reference size factors and normalized tables for size_factors() and the
 # `norm` choices 'css', 'tmm', 'rle', 'rle_poscounts' and 'gmpr', used by
-# tests/full/test-normalization_factors.r, so that the tests need no
+# tests/full/{build,validation}/test-normalization_factors.r, so that the tests need no
 # reference package.
 #
 # Run from the package root, with metagenomeSeq 1.43.0, edgeR 4.0.16,

@@ -115,7 +115,7 @@ logit; say so). The existing DA plots (volcano, forest) apply.
 - Fixtures; a taxon present in one sample; all-zero taxon; a separated
   design; `phi_formula = ~ 1`; `variability = TRUE`; LRT vs Wald on the
   same fit; `da_test(counts, 'corncob', groups, data)` routes here;
-  `tests/full/test-wrapper_args.r` passes; `da_sensitivity()` runs it.
+  `tests/full/build/test-wrapper_args.r` passes; `da_sensitivity()` runs it.
 - `identical()` for cpus 1, 2, 4; smoke line.
 
 

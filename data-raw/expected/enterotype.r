@@ -1,4 +1,4 @@
-# Expected results for tests/full/test-enterotype.r, from
+# Expected results for tests/full/{build,validation}/test-enterotype.r, from
 # cluster::pam(), cluster::silhouette() and clusterSim::index.G1(). Run from
 # the package root:
 #

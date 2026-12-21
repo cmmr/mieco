@@ -1,4 +1,4 @@
-# Expected results for tests/full/test-composition_barplot.r, from
+# Expected results for tests/full/{build,validation}/test-composition_barplot.r, from
 # microshades 1.13 (github.com/KarstensLab/microshades, MIT, Copyright (c)
 # 2021 Erin Dahl): which members of each selected group create_color_dfs()
 # keeps, in which order of shade, and that the group's "Other" takes the

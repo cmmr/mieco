@@ -1,4 +1,4 @@
-# Expected results for tests/full/test-phylo_structure.r. Run from the
+# Expected results for tests/full/{build,validation}/test-phylo_structure.r. Run from the
 # package root:
 #
 #     Rscript data-raw/expected/phylo_structure.r

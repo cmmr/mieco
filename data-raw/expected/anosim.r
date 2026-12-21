@@ -1,4 +1,4 @@
-# Expected results for tests/full/test-anosim.r, from vegan::anosim().
+# Expected results for tests/full/{build,validation}/test-anosim.r, from vegan::anosim().
 # Run from the package root:
 #
 #     Rscript data-raw/expected/anosim.r

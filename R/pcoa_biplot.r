@@ -22,7 +22,7 @@
 # samples, matched by name (match_rows()). Returns a plain numeric matrix,
 # features x ord's axes, with dimnames and attribute `method`
 # "pcoa_biplot"; ord_biplot() makes it a mieco result of kind ord_biplot.
-# Its tests: tests/full/test-pcoa_biplot.r, against scikit-bio 0.7.4
+# Its tests: tests/full/{build,validation}/test-pcoa_biplot.r, against scikit-bio 0.7.4
 # (data-raw/expected/pcoa_biplot.py).
 #------------------------------------------------------------------------------
 pcoa_biplot <- function (

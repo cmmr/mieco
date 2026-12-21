@@ -1,4 +1,4 @@
-# Expected results for tests/full/test-dpcoa.r. Run from the package
+# Expected results for tests/full/{build,validation}/test-dpcoa.r. Run from the package
 # root:
 #
 #     Rscript data-raw/expected/dpcoa.r

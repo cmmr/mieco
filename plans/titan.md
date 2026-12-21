@@ -288,7 +288,7 @@ TITAN2's noisy ties: its count must lie between mieco's > and ≥ counts).
 rare (3 samples), ubiquitous, constant taxa); variants `min_split = 3`,
 `ivTot`, `imax`; bootstrapped TITAN2 runs for the statistical checks.
 
-## Tests (`tests/full/test-titan.r`)
+## Tests (`tests/full/{build,validation}/test-titan.r`)
 
 The above; `identical()` results for `cpus` 1, 2, 4; dense = sparse =
 `margin = 2`; `seed` changes the stochastic parts and not the

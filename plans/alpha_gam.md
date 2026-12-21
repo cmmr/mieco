@@ -349,7 +349,7 @@ p) to 1e-8; `(1 | subject)` with a Gaussian REML fit equals
 `alpha_lm(~ ... + (1 | subject), by = 'onedf')`'s estimates to 1e-6.
 
 
-## Tests (`tests/full/test-alpha_gam.r`; skipped without mgcv)
+## Tests (`tests/full/{build,validation}/test-alpha_gam.r`; skipped without mgcv)
 
 - Every fixture design, every table and attribute, and the curves and
   pairs, against the fixture.

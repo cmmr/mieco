@@ -1,4 +1,4 @@
-# Expected results for tests/full/test-dmm.r, from Bioconductor's
+# Expected results for tests/full/{build,validation}/test-dmm.r, from Bioconductor's
 # DirichletMultinomial 1.44.0 (Bioconductor 3.18, R 4.3.3, GSL 2.7.1). Run
 # from the package root:
 #

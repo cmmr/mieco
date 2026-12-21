@@ -1,4 +1,4 @@
-# Expected results for tests/full/test-pcoa.r, from ape::pcoa() and
+# Expected results for tests/full/{build,validation}/test-pcoa.r, from ape::pcoa() and
 # vegan::wcmdscale(). Run from the package root:
 #
 #     Rscript data-raw/expected/pcoa.r

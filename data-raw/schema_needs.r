@@ -7,7 +7,7 @@
 # no problem with the data (a need missing from the schema), and a run
 # that works although it found one (a need declared that the function
 # doesn't have). Run by hand from the package root with mieco installed;
-# tests/full/test-schema_needs.r runs the same table.
+# tests/full/validation/test-schema_needs.r runs the same table.
 
 library(mieco)
 ns <- asNamespace('mieco')

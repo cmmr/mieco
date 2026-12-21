@@ -7,7 +7,7 @@
 # Where every exported function, and every other page of the reference,
 # belongs: the README's "What's Included" table and pkgdown's reference
 # index are generated from these tables (data-raw/topics.r), and
-# tests/full/test-topics.r checks that every export is placed and that both
+# tests/full/{build,validation}/test-topics.r checks that every export is placed and that both
 # files are as generated. A new function needs a row of TOPICS.
 #
 #   TOPIC_SECTIONS  pkgdown's sections, in order: `key`, `level` (title or

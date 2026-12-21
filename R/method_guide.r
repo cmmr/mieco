@@ -8,7 +8,7 @@
 # sentence on when to use it (plans/fn_schema.md, Part B). Approved by the
 # owner on 2026-12-03, as proposed on the review page (the reasons for each
 # tier are there and in the plan). method_info_cols() adds them to every
-# lister; tests/full/test-method_info.r checks that every method has both.
+# lister; tests/full/{build,validation}/test-method_info.r checks that every method has both.
 #
 #   tier      'recommended': a good first choice, widely used and well
 #             understood; 'standard': established, for when its particular

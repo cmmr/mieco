@@ -12,7 +12,7 @@
 # one without changes only the fields it gives (NULL removes a field).
 # Every formal of every export, and every argument of the drawing function
 # of each kind of result (plot_mieco_<kind>, whose arguments the plot_*()
-# functions take), must resolve to a spec; tests/full/test-mieco_schema.r
+# functions take), must resolve to a spec; tests/full/{build,validation}/test-mieco_schema.r
 # fails on one that doesn't, and on a spec for a formal that no longer
 # exists.
 #
@@ -1142,7 +1142,7 @@ for (fn in c('beta_partition', 'beta_partition_multi'))
 # `count_values`), for the functions that take one and are neither a method
 # of a registry (METHOD_INFO's `input`) nor a wrapper (the method decides).
 # Observed by data-raw/fn_count_values.r, and again by
-# tests/full/test-mieco_schema.r: don't edit by hand.
+# tests/full/{build,validation}/test-mieco_schema.r: don't edit by hand.
 #------------------------------------------------------------------------------
 FN_COUNT_VALUES <- list(
   counts = c(
@@ -1510,7 +1510,7 @@ FN_RETURNS <- list(
 
 #------------------------------------------------------------------------------
 # Overrides found by checking the specs against the functions (the probes
-# of tests/full/test-mieco_schema.r). Merged into FN_PARAMS.
+# of tests/full/{build,validation}/test-mieco_schema.r). Merged into FN_PARAMS.
 #------------------------------------------------------------------------------
 PAIRWISE_ONLY <- list(when = list(when_is('pairwise', TRUE)))
 ALPHA_LEFT_OPEN <- arg('number', min = 0, max = 1, exclusive_min = TRUE)
@@ -1601,7 +1601,7 @@ for (fn in names(FN_PARAMS_CHECKED))
 # The normalizations of the functions that take only some of list_norms():
 # their `norm`'s choices are those rows (`subset`), in the registry's order.
 # A norm that a function refuses only with some other setting is a rule
-# (FN_RULES) instead. Checked by tests/full/test-schema_choices.r, which
+# (FN_RULES) instead. Checked by tests/full/{build,validation}/test-schema_choices.r, which
 # runs every choice offered, and every one left out, through the function.
 #------------------------------------------------------------------------------
 # `none` and `percent` alone: the functions that read detection limits or
@@ -1621,7 +1621,7 @@ norms_but <- function (...) {
 NORMS_NONNEG <- function () NORMS$id[!NORMS$negative]
 # The metrics that take a `norm` and need non-negative values (METRICS
 # `values` "nonneg"): they refuse the others (metric_values_check()).
-# tests/full/test-metric_values.r checks this list against the registry.
+# tests/full/{build,validation}/test-metric_values.r checks this list against the registry.
 METRICS_NONNEG_NORM <- c(
   'binomial_deviance', 'bray', 'canberra', 'clark', 'horn', 'kulczynski',
   'motyka', 'soergel', 'wave_hedges' )
@@ -1704,7 +1704,7 @@ FN_RULES$beta_div_rarefied <- c(FN_RULES$beta_div_rarefied, beta_norm_rules(rare
 # The plots that each argument of a drawing function is for, where it isn't
 # every plot of the kind: a `when` on `type`, which mieco_schema() reads to
 # list, under each plot_*() function, only the arguments of that plot. From
-# the arguments' help, and checked by tests/full/test-mieco_schema.r: an
+# the arguments' help, and checked by tests/full/{build,validation}/test-mieco_schema.r: an
 # argument listed for a plot is one the plot reads.
 #------------------------------------------------------------------------------
 DA_COEF <- c('volcano', 'effect', 'ma', 'forest', 'rank', 'dotchart')
@@ -1777,7 +1777,7 @@ rm(fn, nm, k, over)
 #------------------------------------------------------------------------------
 # Arguments of drawing functions whose choices are in the result drawn: the
 # distinct values of a column of as.data.frame(x) (`choices_in`). Checked by
-# tests/full/test-result_contract.r against each kind's probe result.
+# tests/full/{build,validation}/test-result_contract.r against each kind's probe result.
 #------------------------------------------------------------------------------
 CHOICES_IN <- c(
   stats::setNames(rep(list(c(covariate = 'covariate')), sum(vapply(DA_KIND_ARGS, function (a) 'covariate' %in% a, logical(1)))),
@@ -1805,7 +1805,7 @@ rm(fn, nm, k, over)
 # Arguments of drawing functions whose choices are the names of an
 # attribute of the result drawn (`choices_attr`): the settings that
 # da_sensitivity() varied, which no column of its table lists (`parameter`
-# has "base" and "crossed"). Checked by tests/full/test-result_contract.r.
+# has "base" and "crossed"). Checked by tests/full/{build,validation}/test-result_contract.r.
 CHOICES_ATTR <- list(da_sensitivity = c(parameter = 'settings'))
 
 for (k in names(CHOICES_ATTR)) {
@@ -1825,7 +1825,7 @@ rm(fn, nm, k, over)
 # What NULL does (an argument's `null`), where the help text has no sentence
 # that says (more than "Default: `NULL`"). By argument name, or by
 # "fn$name" for one function's (a drawing function's: plot_mieco_<kind>).
-# tests/full/test-result_contract.r checks that every argument that takes
+# tests/full/{build,validation}/test-result_contract.r checks that every argument that takes
 # NULL says what it does.
 #------------------------------------------------------------------------------
 NULL_NOTES <- list(
@@ -1923,7 +1923,7 @@ NULL_NOTES <- list(
 # draws a procrustes() result's `target`, which no method of the two
 # wrappers makes. `arrows` takes the ord_biplot() of an ordination, which
 # refuses the embeddings (ORD_BIPLOT_EMBEDDINGS). Checked by
-# tests/full/test-schema_needs.r against each method's result.
+# tests/full/validation/test-schema_needs.r against each method's result.
 #------------------------------------------------------------------------------
 PLOT_ARG_METHODS <- list(
   ord = list(
@@ -1954,7 +1954,7 @@ FN_PARAMS$plot_abundance$metric <- arg('choice', from = 'metrics:beta', subset =
 
 #------------------------------------------------------------------------------
 # What the functions need of the data, from their own checks (stop_input()),
-# and verified by data-raw/schema_needs.r and tests/full/test-schema_needs.r,
+# and verified by data-raw/schema_needs.r and tests/full/validation/test-schema_needs.r,
 # which run each function on data that fail one need at a time.
 #
 # FN_NEEDS: needs that are not about an argument (an entry's `needs`, with

@@ -230,7 +230,7 @@ Rd pages state each index's range instead).
   `weighted_kulczynski_second`), binomial deviance, Cao (its log10 values
   × ln 10, if the 0.1 rule matches) and altGower; SciPy's `mahalanobis()`
   with `VI = inv(cov)` (`data-raw/expected/vegdist_metrics.py`).
-- **Existing tests** (`tests/full/test-beta_div.r`) keep reference
+- **Existing tests** (`tests/full/{build,validation}/test-beta_div.r`) keep reference
   values inline; add the new metrics to the same file or a new
   `test-vegdist_metrics.r` reading the stored fixtures.
 

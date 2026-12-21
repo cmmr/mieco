@@ -604,7 +604,7 @@ Settled while implementing:
 
 - **Commit:** 442ed7c (`mmuphin()`, `combat()`), merged with
   item 50's `indicator_species()` without conflicts.
-- **Tests:** `tests/full/test-batch_correct.r` (238 results) and
+- **Tests:** `tests/full/{build,validation}/test-batch_correct.r` (238 results) and
   eight smoke-test lines. Full suite on the merged tree, `-O2` install:
   30,393 results at home, 440 in CRAN mode, all passing. `R CMD check
   --no-manual --ignore-vignettes` (LANG=C.UTF-8): 1 NOTE, the existing

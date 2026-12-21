@@ -1,4 +1,4 @@
-# Expected results for tests/full/test-mds.r, from scikit-learn's
+# Expected results for tests/full/{build,validation}/test-mds.r, from scikit-learn's
 # metric SMACOF. Run from the package root:
 #
 #     Rscript data-raw/expected/mds.r

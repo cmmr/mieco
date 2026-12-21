@@ -1,4 +1,4 @@
-# Expected results for tests/full/test-pacmap.r, from the Python package
+# Expected results for tests/full/{build,validation}/test-pacmap.r, from the Python package
 # pacmap 0.9.1. Run from the package root, with mieco installed:
 #
 #     Rscript data-raw/expected/pacmap.r
