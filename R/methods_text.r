@@ -123,6 +123,13 @@ METHODS_WRAPPER_LEADS <- c(
 mf <- function (lead, keys = character(0), show = character(0))
   list(lead = lead, keys = keys, show = show)
 
+# For a lead or keys function: whether argument `nm` was given a value
+# that isn't NULL, small (in `a`) or not (named in the step's `omitted`,
+# such as a vector of groups).
+methods_given <- function (a, nm) {
+  !is.null(a[[nm]]) || nm %in% setdiff(attr(a, 'given', exact = TRUE), names(a))
+}
+
 METHODS_FNS <- list(
 
   # Transformations.
@@ -170,6 +177,13 @@ METHODS_FNS <- list(
   abundance_classes = mf(function (a) if (identical(a$rule, 'mean')) 'Features were classed as abundant, moderate or rare by their mean relative abundance'
                                       else 'Features were classed as always or conditionally abundant or rare by their relative abundance in each sample',
                          c('dai2016', 'chen2019'), c('abundant', 'rare')),
+  core_occupancy = mf(function (a) paste0(
+                         'Core features were prioritized by ',
+                         if (!methods_given(a, 'groups')) 'their occupancy' else 'their occupancy within and across groups',
+                         ' and selected by their contribution to the Bray-Curtis dissimilarity between samples (',
+                         if (is.character(a$rule) && identical(pmatch(tolower(a$rule), c('last_increase', 'elbow')), 2L))
+                           'the elbow of the curve' else 'the last increase of the dissimilarity', ')'),
+                       c('shade2019', 'stopnisek2021'), c('rule', 'increase', 'max_rank')),
   niche_breadth = mf('The niche breadth of each feature was measured', function (a) {
                        i <- if (is.null(a$index)) 'levins_std' else a$index
                        switch(i, hurlbert = 'hurlbert1978', feinsinger = 'feinsinger1981', 'levins1968') }, 'index'),
@@ -213,8 +227,8 @@ METHODS_FNS <- list(
   mantel_regression = mf('Dissimilarities were regressed on several distance matrices by multiple regression on distance matrices (MRM)', c('legendre1994', 'lichstein2007'), 'method'),
   distance_decay = mf(function (a) paste0(
                          'The distance decay of community similarity was fitted, with permutation tests of its slope',
-                         if (!is.null(a$groups) && !isFALSE(a$compare)) ' and comparisons of the groups\' slopes by a site-block bootstrap (Z_dep)'),
-                       keys = function (a) c('nekola1999', if (!is.null(a$groups) && !isFALSE(a$compare)) c('martindevasa2022', 'martinezsantalla2022')),
+                         if (methods_given(a, 'groups') && !isFALSE(a$compare)) ' and comparisons of the groups\' slopes by a site-block bootstrap (Z_dep)'),
+                       keys = function (a) c('nekola1999', if (methods_given(a, 'groups') && !isFALSE(a$compare)) c('martindevasa2022', 'martinezsantalla2022')),
                        show = c('model', 'permutations')),
   moran_i       = mf('Spatial autocorrelation was tested by Moran\'s I', c('moran1950', 'cliff1981'), c('style', 'alternative')),
   dbmem         = mf('Spatial predictors were made by distance-based Moran\'s eigenvector maps (dbMEM)', c('borcard2002', 'dray2006')),
@@ -339,8 +353,10 @@ methods_sentence <- function (step) {
   }
   else if (fn %in% names(METHODS_FNS)) {
     m    <- METHODS_FNS[[fn]]
-    lead <- if (is.function(m$lead)) m$lead(step$args) else m$lead
-    keys <- if (is.function(m$keys)) m$keys(step$args) else m$keys
+    a    <- if (is.null(step$args)) list() else step$args
+    attr(a, 'given') <- c(names(step$args), step$omitted)   # for methods_given()
+    lead <- if (is.function(m$lead)) m$lead(a) else m$lead
+    keys <- if (is.function(m$keys)) m$keys(a) else m$keys
     keys <- keys[keys %in% names(REFERENCES)]
     step$args <- methods_shown(fn, step$args, m$show)
   }

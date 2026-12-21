@@ -399,6 +399,8 @@ TOPICS <- utils::read.csv(
     shared_features_plots,            shared_features_plots,            community_ecology/shared_and_core_features,             ,                                0, 
     abundance_classes,                abundance_classes,                community_ecology/shared_and_core_features,             \"Core and shared features\",     4, \"abundant and rare sub-communities\"
     abundance_classes_plots,          abundance_classes_plots,          community_ecology/shared_and_core_features,             ,                                0, 
+    core_occupancy,                   core_occupancy,                   community_ecology/shared_and_core_features,             \"Core and shared features\",     5, \"abundance-occupancy core\"
+    core_occupancy_plots,             core_occupancy_plots,             community_ecology/shared_and_core_features,             ,                                0, 
     geo_dist,                         geo_dist,                         community_ecology/spatial_structure,                    \"Spatial\",                     4, \"great-circle and geodesic distances\"
     moran_i,                          moran_i,                          community_ecology/spatial_structure,                    \"Spatial\",                     1, 
     dbmem,                            dbmem,                            community_ecology/spatial_structure,                    \"Spatial\",                     2, 

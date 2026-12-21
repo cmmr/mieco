@@ -841,6 +841,12 @@ FN_PARAMS <- list(
   mntd_ses           = list(null_model = arg('choice', choices = c('taxa_labels', 'richness', 'frequency', 'sample_pool', 'phylogeny_pool', 'independent_swap', 'trial_swap', 'exact'))),
   species_accumulation = list(method = arg('choice', choices = c('exact', 'random', 'collector', 'coleman', 'rarefaction'))),
   abundance_classes  = list(abundant = PROB_OPEN, rare = PROB_OPEN, rule = arg('choice', choices = c('all_samples', 'mean'))),
+  core_occupancy     = list(
+    groups   = SAMPLES('categorical', null = 'Rank by occupancy.',
+                       note = 'Time points, sites or genotypes: features are ranked by their occupancy within and across them.'),
+    max_rank = arg('integer', min = 1, note = 'More than the number of features (or Inf, in R) adds them all.'),
+    rule     = arg('choice', choices = c('last_increase', 'elbow')),
+    increase = arg('number', min = 1, note = 'A ratio: 1.02 is an increase of 2%.')),
   conqur_tune        = list(
     prevalence = arg('number', min = 0, max = 1, max_n = NA),
     ref_batch = arg('levels', of = 'batch', max_n = NA),
@@ -890,6 +896,9 @@ FN_PARAMS <- list(
   plot_mieco_ancombc_dunnett = list(col = GRADIENT),
   plot_mieco_indicator_species = list(col = GRADIENT),
   plot_mieco_core_features = list(col = GRADIENT),
+  plot_mieco_core_occupancy = list(
+    neutral = arg('result', r_only = TRUE, made_by = 'neutral_model', null = 'No neutral model.',
+                  note = 'Made by neutral_model() without `groups`, from the same samples.')),
   plot_mieco_ord     = list(groups = SAMPLES('any'),
                             legend = arg('choice', choices = c('right', 'bottom'), forms = c('choice', 'logical')),
                             centroids = LGL, target = LGL,
@@ -1194,7 +1203,7 @@ FN_COUNT_VALUES <- list(
     'abundance_classes', 'alr', 'assoc_cohesion', 'assoc_network_robustness',
     'balance', 'beta_nti', 'beta_partition', 'beta_partition_multi',
     'coda_dendrogram', 'coda_lasso', 'coda_lasso_pairwise',
-    'composition_power', 'core_abundance', 'core_features', 'cross_assoc',
+    'composition_power', 'core_abundance', 'core_features', 'core_occupancy', 'cross_assoc',
     'decontam', 'decontam_not', 'elastic_net', 'enterotype', 'feature_volatility', 'ilr',
     'log_ratio', 'mntd_ses', 'mpd_ses', 'niche_breadth',
     'niche_breadth_community', 'nmit', 'nodf', 'nodf_test', 'philr',
@@ -1222,6 +1231,7 @@ FN_COUNT_VALUES <- list(
 #------------------------------------------------------------------------------
 FN_RETURNS <- list(
   abundance_classes = list(class = c('mieco', 'data.frame'), kind = c('abundance_classes', 'features')),
+  core_occupancy = list(class = c('mieco', 'data.frame'), kind = c('core_occupancy', 'features')),
   ace = list(class = 'mieco', kind = 'alpha'),
   aitchison = list(class = c('mieco', 'dist'), kind = 'dist'),
   alpha_cor = list(class = c('mieco', 'data.frame'), kind = c('alpha_cor', 'alpha_test'), plots_depend = TRUE),
@@ -1775,6 +1785,7 @@ PLOT_ARG_PLOTS <- list(
   types         = list(n_features = 'bar'),
   species_accumulation = list(ci = 'curve', legend = 'curve', col = 'curve', group = 'box'),
   core_features = list(group = 'detection', n_features = c('detection', 'groups'), col = c('detection', 'groups')),
+  core_occupancy = list(neutral = 'occurrence'),
   lefse         = list(layout = 'tree', n_features = 'bar'),
   dbmem         = list(coords = 'map', mems = 'map'),
   diablo        = list(axes = c('scatter', 'variables'), axis = c('diablo', 'bar', 'circos'),
@@ -2021,6 +2032,7 @@ FN_NEEDS <- list(
   lda                  = list(more_samples_than_features = TRUE, values = c('counts', 'abundances')),
   mahalanobis_distance = list(more_samples_than_features = TRUE, values = c('counts', 'abundances')),
   neutral_model        = list(min_samples = 2L),
+  core_occupancy       = list(min_samples = 2L),
   mpd_ses              = list(tree = TRUE),
   mntd_ses             = list(tree = TRUE),
   assembly_processes   = list(tree = TRUE) )

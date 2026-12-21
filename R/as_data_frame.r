@@ -54,6 +54,7 @@
 #' | [varpart_hierarchical()] | `sets`, `commonalities`, `unions` |
 #' | [zero_pattern()] | `samples`, `patterns`, `features` |
 #' | [distance_decay()] | `fits`, `comparisons` (with groups), `pairs` |
+#' | [core_occupancy()] | `features`, `curve` |
 #'
 #' A part that a result doesn't have (a random forest fitted without
 #' cross-validation has no `roc`) is an error that names those it has.
@@ -166,7 +167,8 @@ RESULT_PARTS <- list(
   variation_array    = c('pairs', 'features'),
   varpart_hierarchical = c('sets', 'commonalities', 'unions'),
   zero_pattern       = c('samples', 'patterns', 'features'),
-  distance_decay     = c('fits', 'comparisons', 'pairs') )
+  distance_decay     = c('fits', 'comparisons', 'pairs'),
+  core_occupancy     = c('features', 'curve') )
 
 kind_parts <- function (kind) {
   for (k in kind) if (!is.null(RESULT_PARTS[[k]])) return (RESULT_PARTS[[k]])
