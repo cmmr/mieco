@@ -1166,72 +1166,63 @@ typedef struct {
   int64_t **tcs;            // a null community's counts (2 smax)
   int64_t **cnt;            // D: first sample's null counts
   int64_t **Fi, **Fj, **sh; // K each
-  int     **mk, **utip;  double **uw, **wa, **wb;
-  ptree_ws_t *ws;
-  int      vt_cap;
+  // The bins' subtrees (tree): bin b's nodes are bno[b] .. bno[b + 1] - 1,
+  // parents before children (vpar: parent's index within the bin, -1 at
+  // its root; vlen: the edge above); tnode[t]: taxon t's tip's node.
+  int     *bno, *vpar, *tnode;
+  double  *vlen;
+  double **Wb, **Db;        // per thread: weights below, distance sums
 } ic_ctx_t;
 
 static ic_ctx_t ic;
 
 
 // The beta MPD of segments ga (of sample k) and gb (of sample l) under
-// tipof, times N_k N_l.
-static double ic_mpd (int thread, int ga, int gb) {
-
+// tipof, times N_k N_l, with `taxa_dm`: every pair of their taxa.
+static double ic_mpd_dm (int ga, int gb) {
   const int *tipof = ic.tipof;
-  int a0 = ic.gbeg[ga], a1 = ic.gbeg[ga + 1], b0 = ic.gbeg[gb], b1 = ic.gbeg[gb + 1];
-  int Sa = a1 - a0, Sb = b1 - b0;
-
-  if (ic.dm || (double) Sa * Sb <= 8.0 * (Sa + Sb)) {
-    double s = 0;
-    for (int e = a0; e < a1; e++) {
-      int ta = tipof[ic.etax[e]];
-      double t = 0;
-      for (int g = b0; g < b1; g++) {
-        int tb = tipof[ic.etax[g]];
-        if (ta == tb) continue;
-        double d;
-        if (ic.dm) {
-          size_t T = (size_t) ic.D;
-          const double *dm = ic.dm;
-          d = DMV(ta, tb);
-        }
-        else d = ptree_dist(ic.pt, ta, tb);
-        t += (double) ic.ecnt[g] * d;
-      }
-      s += (double) ic.ecnt[e] * t;
-    }
-    return s;
-  }
-
-  // The virtual tree of the union of the two segments' tips.
-  int    *mk = ic.mk[thread], *utip = ic.utip[thread];
-  double *uw = ic.uw[thread], *wa = ic.wa[thread], *wb = ic.wb[thread];
-  int U = 0;
-  for (int e = a0; e < a1; e++) {
-    int t = tipof[ic.etax[e]];
-    mk[t] = U + 1; utip[U] = t; wa[U] = (double) ic.ecnt[e]; wb[U] = 0; U++;
-  }
-  for (int e = b0; e < b1; e++) {
-    int t = tipof[ic.etax[e]];
-    double w = (double) ic.ecnt[e];
-    if (mk[t]) wb[mk[t] - 1] = w;
-    else { mk[t] = U + 1; utip[U] = t; wa[U] = 0; wb[U] = w; U++; }
-  }
-  for (int u = 0; u < U; u++) { mk[utip[u]] = 0; uw[u] = u + 1; }
-
-  ptree_ws_t *ws = ic.ws + thread;
-  int m = ptree_vtree(ic.pt, ws, U, utip, uw);
-  double *A = ws->b1, *B = ws->b2, WA = 0, WB = 0;
-  for (int v = 0; v < m; v++) {
-    int u = (int) ws->w[v];
-    if (u > 0) { A[v] = wa[u - 1]; B[v] = wb[u - 1]; WA += A[v]; WB += B[v]; }
-    else       { A[v] = B[v] = 0; }
-  }
-  for (int v = m - 1; v > 0; v--) { A[ws->par[v]] += A[v]; B[ws->par[v]] += B[v]; }
+  const double *dm = ic.dm;
+  size_t T = (size_t) ic.D;
   double s = 0;
-  for (int v = 1; v < m; v++)
-    s += ws->len[v] * (A[v] * (WB - B[v]) + B[v] * (WA - A[v]));
+  for (int e = ic.gbeg[ga]; e < ic.gbeg[ga + 1]; e++) {
+    int ta = tipof[ic.etax[e]];
+    double t = 0;
+    for (int g = ic.gbeg[gb]; g < ic.gbeg[gb + 1]; g++) {
+      int tb = tipof[ic.etax[g]];
+      if (ta != tb) t += (double) ic.ecnt[g] * DMV(ta, tb);
+    }
+    s += (double) ic.ecnt[e] * t;
+  }
+  return s;
+}
+
+
+// With a tree: for segment ga (sample k's taxa of bin b) under tipof, the
+// sum over them of x_tk d(v, t) at every node v of the bin's subtree, into
+// Db: the weights below each node (bottom-up), the root's sum, then
+// D(c) = D(parent) + L_c (W - 2 W_c) top-down. Then the beta MPD (times
+// N_k N_l) of ga and any segment gb of bin b is sum_{t in gb} x_tl D(t).
+static void ic_mpd_sums (int thread, int ga) {
+  int b = ic.gbin[ga], o = ic.bno[b], m = ic.bno[b + 1] - o;
+  double *W = ic.Wb[thread] + o, *Dv = ic.Db[thread] + o;
+  const int *vpar = ic.vpar + o;
+  const double *vlen = ic.vlen + o;
+  for (int v = 0; v < m; v++) W[v] = 0;
+  for (int e = ic.gbeg[ga]; e < ic.gbeg[ga + 1]; e++)
+    W[ic.tnode[ic.tipof[ic.etax[e]]]] += (double) ic.ecnt[e];
+  double root = 0;
+  for (int v = m - 1; v > 0; v--) { W[vpar[v]] += W[v]; root += vlen[v] * W[v]; }
+  double tot = W[0];
+  Dv[0] = root;
+  for (int v = 1; v < m; v++) Dv[v] = Dv[vpar[v]] + vlen[v] * (tot - 2 * W[v]);
+}
+
+static double ic_mpd_tree (int thread, int gb) {
+  int o = ic.bno[ic.gbin[gb]];
+  const double *Dv = ic.Db[thread] + o;
+  double s = 0;
+  for (int e = ic.gbeg[gb]; e < ic.gbeg[gb + 1]; e++)
+    s += (double) ic.ecnt[e] * Dv[ic.tnode[ic.tipof[ic.etax[e]]]];
   return s;
 }
 
@@ -1293,6 +1284,7 @@ static void *ic_pair_worker (void *arg) {
     if (obs) { i0 = ic.gbeg[ic.gpos[i]]; i1 = ic.gbeg[ic.gpos[i + 1]]; itx = ic.etax; icn = ic.ecnt; }
     else     { i0 = ic.npos[i]; i1 = ic.npos[i + 1]; itx = ic.nidx; icn = ic.ncnt; }
     for (int64_t e = i0; e < i1; e++) { cnt[itx[e]] = icn[e]; if (bin[itx[e]] >= 0) Fi[bin[itx[e]]] += icn[e]; }
+    if (!ic.dm) for (int g = ic.gpos[i]; g < ic.gpos[i + 1]; g++) ic_mpd_sums(thread_i, g);
 
     for (int pp = p; pp < q; pp++) {
       int j = pr->pj[pp];
@@ -1318,7 +1310,9 @@ static void *ic_pair_worker (void *arg) {
         int ba = ga < ga1 ? ic.gbin[ga] : INT_MAX, bb = gb < gb1 ? ic.gbin[gb] : INT_MAX;
         int b  = ba < bb ? ba : bb;
         int ha = (ba == b), hb = (bb == b);
-        double mpd = (ha && hb) ? ic_mpd(thread_i, ga, gb) / ((double) Ni * (double) Nj) : 0;
+        double mpd = 0;
+        if (ha && hb)
+          mpd = (ic.dm ? ic_mpd_dm(ga, gb) : ic_mpd_tree(thread_i, gb)) / ((double) Ni * (double) Nj);
         int64_t bc = Fi[b] * Nj + Fj[b] * Ni - 2 * sh[b];
         if (obs) {
           ic.m_obs[s] = mpd; ic.b_obs[s] = bc;
@@ -1475,7 +1469,7 @@ SEXP C_icamp (
   ic.gbin = (int *)     R_alloc((size_t) x.nnz + 1, sizeof(int));
   ic.gbeg = (int *)     R_alloc((size_t) x.nnz + 2, sizeof(int));
   ic.gtot = (int64_t *) R_alloc((size_t) x.nnz + 1, sizeof(int64_t));
-  int smax = 1, segmax = 1;
+  int smax = 1;
   {
     int *bc  = (int *) R_alloc((size_t) K + 1, sizeof(int));
     int *bs  = (int *) R_alloc((size_t) K + 1, sizeof(int));
@@ -1507,7 +1501,6 @@ SEXP C_icamp (
         bs[b] = start;           // where bin b's entries start
         ic.gbeg[ng + g] = start;
         ic.gtot[ng + g] = 0;
-        if (bc[b] > segmax) segmax = bc[b];
         start += bc[b];
       }
       for (int e = r0; e < r1; e++) {
@@ -1543,6 +1536,38 @@ SEXP C_icamp (
   }
   int bmax = 1;
   for (int b = 0; b < K; b++) if (ic.bpos[b + 1] - ic.bpos[b] > bmax) bmax = ic.bpos[b + 1] - ic.bpos[b];
+
+  // The bins' subtrees: the virtual tree of each bin's tips.
+  ic.bno = (int *) R_alloc((size_t) K + 1, sizeof(int));
+  ic.bno[0] = 0;
+  if (tree) {
+    for (int b = 0; b < K; b++) {
+      int T = ic.bpos[b + 1] - ic.bpos[b];
+      ic.bno[b + 1] = ic.bno[b] + (T > 1 ? 2 * T - 1 : 1);
+    }
+    ic.vpar  = (int *)    R_alloc((size_t) ic.bno[K] + 1, sizeof(int));
+    ic.vlen  = (double *) R_alloc((size_t) ic.bno[K] + 1, sizeof(double));
+    ic.tnode = (int *)    R_alloc(D, sizeof(int));
+    ptree_ws_t ws;
+    ptree_ws_init(&ws, bmax);
+    double *slot = (double *) R_alloc(bmax, sizeof(double));
+    for (int t = 0; t < bmax; t++) slot[t] = t + 1;
+    for (int b = 0; b < K; b++) {
+      int T = ic.bpos[b + 1] - ic.bpos[b], o = ic.bno[b];
+      const int *tx = ic.btx + ic.bpos[b];
+      // Each tip's slot + 1 as its "weight", to find its node (ws.w).
+      int m = ptree_vtree(&pt, &ws, T, tx, slot);
+      if (m > ic.bno[b + 1] - o) error("Invalid arguments to C_icamp()."); // # nocov
+      for (int v = 0; v < m; v++) {
+        ic.vpar[o + v] = ws.par[v];
+        ic.vlen[o + v] = v > 0 ? ws.len[v] : 0;
+        int u = (int) ws.w[v];
+        if (u > 0) ic.tnode[tx[u - 1]] = v;
+      }
+      for (int v = m; v < ic.bno[b + 1] - o; v++) { ic.vpar[o + v] = 0; ic.vlen[o + v] = 0; }  // unused
+    }
+  }
+  else for (int b = 0; b < K; b++) ic.bno[b + 1] = 0;
 
   // Slots per pair.
   ic.soff = (int64_t *) R_alloc((size_t) P + 1, sizeof(int64_t));
@@ -1599,13 +1624,8 @@ SEXP C_icamp (
   ic.Fi    = (int64_t **)  R_alloc(nt, sizeof(int64_t *));
   ic.Fj    = (int64_t **)  R_alloc(nt, sizeof(int64_t *));
   ic.sh    = (int64_t **)  R_alloc(nt, sizeof(int64_t *));
-  ic.mk    = (int **)      R_alloc(nt, sizeof(int *));
-  ic.utip  = (int **)      R_alloc(nt, sizeof(int *));
-  ic.uw    = (double **)   R_alloc(nt, sizeof(double *));
-  ic.wa    = (double **)   R_alloc(nt, sizeof(double *));
-  ic.wb    = (double **)   R_alloc(nt, sizeof(double *));
-  ic.ws    = (ptree_ws_t *) R_alloc(nt, sizeof(ptree_ws_t));
-  int cap = 2 * segmax;
+  ic.Wb    = (double **)   R_alloc(nt, sizeof(double *));
+  ic.Db    = (double **)   R_alloc(nt, sizeof(double *));
   for (int t = 0; t < nt; t++) {
     rc.drawn[t] = (int *)     R_alloc(2 * (size_t) D, sizeof(int));
     memset(rc.drawn[t], 0, 2 * (size_t) D * sizeof(int));
@@ -1625,15 +1645,10 @@ SEXP C_icamp (
     memset(ic.Fi[t], 0, ((size_t) K + 1) * sizeof(int64_t));
     memset(ic.Fj[t], 0, ((size_t) K + 1) * sizeof(int64_t));
     memset(ic.sh[t], 0, ((size_t) K + 1) * sizeof(int64_t));
-    ic.mk[t] = NULL; ic.utip[t] = NULL; ic.uw[t] = ic.wa[t] = ic.wb[t] = NULL;
+    ic.Wb[t] = ic.Db[t] = NULL;
     if (tree) {
-      ic.mk[t] = (int *) R_alloc(D, sizeof(int));
-      memset(ic.mk[t], 0, (size_t) D * sizeof(int));
-      ptree_ws_init(ic.ws + t, cap);
-      ic.utip[t] = (int *)    R_alloc(cap, sizeof(int));
-      ic.uw[t]   = (double *) R_alloc(cap, sizeof(double));
-      ic.wa[t]   = (double *) R_alloc(cap, sizeof(double));
-      ic.wb[t]   = (double *) R_alloc(cap, sizeof(double));
+      ic.Wb[t] = (double *) R_alloc((size_t) ic.bno[K] + 1, sizeof(double));
+      ic.Db[t] = (double *) R_alloc((size_t) ic.bno[K] + 1, sizeof(double));
     }
   }
 
