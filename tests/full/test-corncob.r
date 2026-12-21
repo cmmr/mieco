@@ -173,6 +173,21 @@
   expect_false(sep(c(5, 4, 6, 0, 100, 0), M, X1, FALSE))
   expect_identical(corncob_nnls(matrix(c(1, -1), 1), 0), 0)
   expect_equal(corncob_nnls(matrix(c(1, 1), 1), -2), 2)
+  # No sample with 0 < W < M.
+  expect_true(sep(c(100, 100, 100, 0, 0, 0), M, X1, FALSE))
+  # Non-negative least squares against every subset's least squares.
+  set.seed(9)
+  for (i in 1:30) {
+    A  <- matrix(rnorm(15), 3, 5); b <- rnorm(3)
+    bf <- min(sapply(0:31, function (m) {
+      S <- which(bitwAnd(m, 2^(0:4)) > 0)
+      if (!length(S)) return (sqrt(sum(b^2)))
+      z <- qr.coef(qr(A[, S, drop = FALSE]), b)
+      if (anyNA(z) || any(z < 0)) return (Inf)
+      sqrt(sum((b - A[, S, drop = FALSE] %*% z)^2))
+    }))
+    expect_equal(corncob_nnls(A, b), bf, tolerance = 1e-8, info = i)
+  }
 
   # A feature that is everything in a sample; a tiny table.
   e  <- cbind(f1 = c(10, 12, 0, 0, 9, 11, 13, 8), f2 = c(5, 6, 3, 4, 7, 6, 5, 4), f3 = c(0, 1, 0, 2, 0, 0, 3, 1))
@@ -222,6 +237,13 @@
   expect_error(corncob(-a, groups = 'g', data = meta), 'negative')
   z <- a; z[2, ] <- 0
   expect_error(corncob(z, groups = 'g', data = meta), 'S02.? has none')
+  z[3, ] <- 0
+  expect_error(corncob(unname(z), groups = meta$g), "'2', '3' have none|2, 3 have none|have none")
+  na <- a; na[1, 1] <- NA
+  expect_error(corncob(na, groups = 'g', data = meta), 'must not contain NA')
+  expect_error(corncob(matrix(letters[1:60], 30), groups = meta$g), 'must be numeric|numeric')
+  lg <- corncob(a[, 1:20] > 50, groups = meta$g, cpus = 1)
+  expect_identical(lg$p_value, corncob((a[, 1:20] > 50) * 1, groups = meta$g, cpus = 1)$p_value)
   expect_error(corncob(a, groups = 'g', data = meta, lrt = NA), '`lrt` must be TRUE or FALSE')
   expect_error(corncob(a, groups = 'g', data = meta, variability = 1), '`variability` must be TRUE or FALSE')
   expect_error(corncob(a, groups = 'g', data = meta, n_draws = -1), '`n_draws` must be a single whole number of at least 0')

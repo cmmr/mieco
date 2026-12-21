@@ -225,8 +225,8 @@ corncob <- function (
 
 
 
-# The pipeline: list(result, and the C fit) when `full`.
-corncob_fit <- function (env, full = FALSE) {
+# The pipeline.
+corncob_fit <- function (env) {
 
   #--------------------------------------------------------
   # Arguments.
@@ -481,8 +481,7 @@ corncob_fit <- function (env, full = FALSE) {
   attr(out, 'n_samples') <- env_n_samples(env)
   out <- new_mieco(out, c('corncob', 'da', 'features'), base = 'data.frame')
 
-  if (full) list(result = out, fit = fit, X = X, Z = Z, depth = depth, tests = tests, separated = sep)
-  else out
+  out
 }
 
 
@@ -518,7 +517,7 @@ corncob_separated <- function (w, M, X, variability) {
   if (any(int)) {
     sv <- svd(Xi, nu = 0, nv = P)
     r  <- sum(sv$d > max(dim(Xi)) * max(sv$d) * 1e-10)
-    if (r == P) return (FALSE)  # nocov: the scan found a deficient rank
+    if (r == P) return (FALSE)  # (from corncob_fit(), never: the scan found a lower rank)
     N <- sv$v[, seq.int(r + 1L, P), drop = FALSE]
   }
   else N <- diag(P)
@@ -527,7 +526,7 @@ corncob_separated <- function (w, M, X, variability) {
   if (!variability) V[w[!int] > 0, ] <- -V[w[!int] > 0, ]
   scale <- max(1, abs(V))
   V <- V[rowSums(abs(V)) > 1e-9 * scale, , drop = FALSE]
-  if (!nrow(V)) return (FALSE)
+  if (!nrow(V)) return (FALSE)  # nocov: then X N = 0, and X has full rank
 
   A <- t(V)
   b <- -rowSums(A)

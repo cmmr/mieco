@@ -526,7 +526,7 @@ static int cc_fit (
       cc_chol_invdiag(L, k, se, e, x);
       for (int r = 0; r < k; r++) se[r] = sqrt(se[r]);
     }
-    else for (int r = 0; r < k; r++) se[r] = R_NaN;
+    else for (int r = 0; r < k; r++) se[r] = R_NaN;  // # nocov: a maximum's information
   }
   return it;
 }
