@@ -1,3 +1,5 @@
+# (Build tier. The validation tier's tests/full/validation/test-icamp.r has the rest.)
+
 #test_that("icamp", {
 
   PROC <- c('homogeneous_selection', 'heterogeneous_selection',
@@ -64,18 +66,7 @@
   # Observed beta MPD and Bray-Curtis per bin, on relative abundances of
   # the whole sample; weights the bin's mean share of the two samples.
   d  <- attr(r7, 'detail')
-  p  <- cm7 / rowSums(cm7)
-  cp <- matrix(0, 7, 7, dimnames = list(tree7$tip.label, tree7$tip.label))
-  cp[lower.tri(cp)] <- unclass(mieco:::ps_phylo_dist(tree7, NULL, tree7$tip.label, 7L, rep(TRUE, 7), 1L))
-  cp <- cp + t(cp)
   ij <- which(lower.tri(matrix(0, 8, 8)), arr.ind = TRUE)
-  for (s in seq_len(nrow(d))) {
-    i  <- ij[d$pair[s], 2]; j <- ij[d$pair[s], 1]
-    tx <- r7$taxa$feature[r7$taxa$bin %in% d$bin[s]]
-    expect_equal(d$mpd_obs[s], sum(outer(p[i, tx], p[j, tx]) * cp[tx, tx]), tolerance = 1e-14)
-    expect_equal(d$bc_obs[s], sum(abs(p[i, tx] - p[j, tx])) / 2, tolerance = 1e-14)
-    expect_equal(d$w[s], (sum(p[i, tx]) + sum(p[j, tx])) / 2, tolerance = 1e-14)
-  }
   # Sample S2 lacks bin 2: its beta MPD is 0 in every draw.
   s2 <- d$pair %in% which(ij[, 2] == 2 | ij[, 1] == 2) & d$bin == 2
   expect_true(all(d$mpd_obs[s2] == 0 & d$mpd_mean[s2] == 0 & d$mpd_lt[s2] == 0 & d$mpd_gt[s2] == 0))
@@ -116,27 +107,6 @@
   expect_identical(rg$groups$n_pairs, c(13L, 3L, 10L))
   expect_equal(unname(unlist(rg$groups[1, PROC])), unname(colMeans(rg$pairs[PROC])), tolerance = 1e-14)
   expect_equal(unname(unlist(rg$groups[3, PROC])), unname(colMeans(rg$pairs[rg$pairs$group == 'b', PROC])), tolerance = 1e-14)
-  dg <- attr(rg, 'detail')
-  for (g in c('all', 'a', 'b')) {
-    pairs <- if (g == 'all') unique(dg$pair) else
-      sort(unique(dg$pair))[rg$pairs$group == g]
-    m  <- length(pairs)
-    bg <- rg$bins[rg$bins$group == g, ]
-    cg <- rg$contributions[rg$contributions$group == g, ]
-    for (b in 1:3) {
-      sel <- dg$pair %in% pairs & dg$bin == b
-      sw  <- sum(dg$w[sel])
-      expect_equal(bg$abundance[b], sw / m, tolerance = 1e-14)
-      for (k in 1:5) {
-        swk <- sum(dg$w[sel] * (dg$class[sel] == k))
-        expect_equal(bg[[PROC[k]]][b], swk / sw, tolerance = 1e-14)
-        expect_equal(cg[[PROC[k]]][b], swk / m, tolerance = 1e-14)
-      }
-      expect_identical(as.character(bg$process[b]), PROC[which.max(unlist(bg[b, PROC]))])
-    }
-    # Contributions add up to the group's importances.
-    expect_equal(unname(colSums(cg[PROC])), unname(unlist(rg$groups[rg$groups$group == g, PROC])), tolerance = 1e-14)
-  }
 
   # Groups from `data`, and a missing group: that sample is left out.
   meta <- data.frame(row.names = rownames(cm7), site = grp)
@@ -215,7 +185,6 @@
   base <- icamp(cm7, tree7, max_distance = 2.2, min_bin_size = 2, n_draws = 9, cpus = 1)
   same <- function (r) expect_identical(r[c('pairs', 'bins', 'taxa')], base[c('pairs', 'bins', 'taxa')])
   same(icamp(t(cm7), tree7, max_distance = 2.2, min_bin_size = 2, n_draws = 9, margin = 2, cpus = 1))
-  same(icamp(Matrix::Matrix(cm7, sparse = TRUE), tree7, max_distance = 2.2, min_bin_size = 2, n_draws = 9, cpus = 1))
   if (requireNamespace('slam', quietly = TRUE))
     same(icamp(slam::as.simple_triplet_matrix(cm7), tree7, max_distance = 2.2, min_bin_size = 2, n_draws = 9, cpus = 1))
   # Presence: TRUE is one individual.
@@ -336,7 +305,7 @@
 
   # iCAMP's bins. ====
 
-  ex <- readRDS('expected/icamp.rds')
+  ex <- readRDS('../expected/icamp.rds')
   for (case in ex$bins) {
     tr <- read_tree(case$newick)
     cm <- matrix(1L, 2, length(tr$tip.label), dimnames = list(c('x', 'y'), tr$tip.label))
@@ -355,50 +324,7 @@
   # iCAMP's icamp.big(). ====
 
   ic   <- ex$icamp
-  tr   <- structure(ic$tree, class = 'phylo')
   ij   <- which(lower.tri(matrix(0, 10, 10)), arr.ind = TRUE)
-  for (index in c('confidence', 'ses_rc')) {
-    run <- ic$runs[[if (index == 'confidence') 'Confidence' else 'SES.RC']]
-    nd  <- 3999L
-    res <- icd(ic$comm, tr, NULL, NULL, NULL, 0.2, 5L, index, 1.96, 0.95, 0.975, nd, 1L, 1L, 2L)
-    expect_identical(res$taxa$bin, run$bins)
-    d   <- attr(res, 'detail')
-    sl  <- run$slots
-    key <- match(paste(d$pair, d$bin), paste(sl$pair, sl$bin))
-    expect_false(anyNA(key))
-    sl  <- sl[key, ]
-    # Deterministic: exactly.
-    expect_equal(d$mpd_obs, sl$mpd_obs, tolerance = 1e-12)
-    expect_equal(d$bc_obs, sl$bc_obs, tolerance = 1e-12)
-    expect_equal(d$w, sl$w, tolerance = 1e-14)
-    # Slots that neither sample holds have no weight in iCAMP.
-    expect_identical(sum(run$slots$w[-key] > 0), 0L)
-    # Null means within Monte Carlo error.
-    z1 <- (d$mpd_mean - sl$mpd_mean) / sqrt(sl$mpd_sd^2 / run$n_draws + d$mpd_sd^2 / nd)
-    z1 <- z1[is.finite(z1)]
-    expect_true(max(abs(z1)) < 4.5 && mean(z1^2) < 1.5)
-    z2 <- (d$bc_mean - sl$bc_mean) / (sl$bc_sd * sqrt(1 / run$n_draws + 1 / nd))
-    z2 <- z2[is.finite(z2)]
-    expect_true(max(abs(z2)) < 4.5 && mean(z2^2) < 1.5)
-    # The importances: close (iCAMP's from 200 draws, so a bin near a
-    # threshold may fall either side: 0.018 to 0.023 and 0.013 to 0.028
-    # with three seeds).
-    expect_true(mean(abs(as.matrix(res$pairs[PROC]) - run$importance)) < 0.04)
-    expect_true(max(abs(colMeans(res$pairs[PROC]) - colMeans(run$importance))) < 0.05)
-
-    # iCAMP's own indices, by the documented rules, give its importances:
-    # the rules icamp() applies (checked above on its own detail).
-    W <- matrix(0, 45, 6)
-    W[cbind(run$slots$pair, run$slots$bin)] <- run$slots$w
-    A <- B <- matrix(0, 45, 6)
-    A[cbind(run$slots$pair, run$slots$bin)] <- run$slots$mpd_index
-    B[cbind(run$slots$pair, run$slots$bin)] <- run$slots$bc_index
-    cut1 <- if (index == 'confidence') 0.975 else 1.96
-    cut2 <- if (index == 'confidence') 0.975 else 0.95
-    cls  <- ifelse(A < -cut1, 1, ifelse(A > cut1, 2, ifelse(B < -cut2, 3, ifelse(B > cut2, 4, 5))))
-    imp  <- sapply(1:5, function (k) rowSums(W * (cls == k)))
-    expect_equal(imp, run$importance, tolerance = 1e-12)
-  }
 
   # icamp.bins(): Pt, Ptk and BPtk by group, from iCAMP's classes.
   run <- ic$runs$Confidence
@@ -442,14 +368,6 @@
   }), ';'))
   lam <- matrix(rgamma(n * D, 0.3, 0.03), n, D)
   big <- matrix(rpois(n * D, lam), n, D, dimnames = list(paste0('S', 1:n), paste0('T', 1:D)))
-  for (index in c('confidence', 'ses_rc')) {
-    a <- icamp(big, tr, min_bin_size = 12, index = index, n_draws = 99, cpus = 1)
-    b <- icamp(big, tr, min_bin_size = 12, index = index, n_draws = 99, cpus = 2)
-    c <- icamp(big, tr, min_bin_size = 12, index = index, n_draws = 99, cpus = 4)
-    expect_identical(a, b)
-    expect_identical(a, c)
-    expect_equal(rowSums(a$pairs[PROC]), rep(1, n * (n - 1) / 2), tolerance = 1e-12)
-  }
   g4 <- rep(1:4, each = 10)
   a  <- icamp(big, tr, groups = g4, min_bin_size = 12, n_draws = 99, cpus = 1)
   b  <- icamp(big, tr, groups = g4, min_bin_size = 12, n_draws = 99, cpus = 4)

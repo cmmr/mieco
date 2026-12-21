@@ -1,5 +1,5 @@
 # Writes tests/full/expected/corncob.rds: inputs and corncob's results for
-# tests/full/test-corncob.r, so that the tests need no reference package.
+# tests/full/{build,validation}/test-corncob.r, so that the tests need no reference package.
 #
 # Run from the package root, with corncob 0.4.2 (GPL, run for its outputs
 # only; its code was not read) in the library set by CORNCOB_LIB:

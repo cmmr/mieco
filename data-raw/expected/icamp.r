@@ -1,4 +1,4 @@
-# Expected results for tests/full/test-icamp.r, from iCAMP 1.9.1 and ape
+# Expected results for tests/full/{build,validation}/test-icamp.r, from iCAMP 1.9.1 and ape
 # 5.8-1 (GPL: run for their outputs only; none of iCAMP's source was
 # read). Run from the package root:
 #
