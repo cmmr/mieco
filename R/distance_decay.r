@@ -574,14 +574,16 @@ decay_pair_samples <- function (pos, n) {
 }
 
 
-# Names of the samples of a pair, for messages.
-decay_pair_names <- function (at, idx, labels) {
+# The samples of a pair (`at`, among the pairs of samples `idx`): their
+# names, or positions; and for messages.
+decay_pair_samples_named <- function (at, idx, labels) {
   m  <- length(idx)
   jj <- rep.int(seq_len(m - 1L), (m - 1L):1)
   ii <- jj + sequence((m - 1L):1)
   s  <- idx[c(jj[[at]], ii[[at]])]
-  name_list(if (is.null(labels)) s else labels[s])
+  if (is.null(labels)) s else labels[s]
 }
+decay_pair_names <- function (at, idx, labels) name_list(decay_pair_samples_named(at, idx, labels))
 
 
 #------------------------------------------------------------------------------
@@ -619,13 +621,18 @@ decay_y <- function (y, model, fit, idx, labels) {
 
   if (fit == 'glm') return (y)
 
+  # A fit's setting, as the input-error convention has it: attached to
+  # `fit`, the setting to change, with the pair's samples.
   zero <- which(y == 0)
   if (length(zero))
     stop_input(
-      'Samples ', decay_pair_names(zero[[1]], idx, labels), ' have similarity 0',
+      'The least-squares fit (`fit = "ols"`) of the ', model, ' model takes ',
+      'the logarithm of similarity, and samples ',
+      decay_pair_names(zero[[1]], idx, labels), ' have similarity 0',
       if (length(zero) > 1) sprintf(' (as do %d other pairs)', length(zero) - 1L),
-      ', whose logarithm is -Inf. Use `fit = "glm"`, which fits the ',
-      'similarities themselves, or `model = "linear"`.', arg = 'dm' )
+      ', whose logarithm is -Inf. Fit the similarities themselves with ',
+      '`fit = "glm"`, or use `model = "linear"`.',
+      arg = 'fit', samples = decay_pair_samples_named(zero[[1]], idx, labels) )
 
   log(y)
 }

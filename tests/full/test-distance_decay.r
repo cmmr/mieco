@@ -204,6 +204,11 @@ expect_error(distance_decay(dm, xy0, log_space = TRUE), 'distance 0.*log_space =
 
 dz <- fx$dm   # one pair has nothing in common
 expect_error(distance_decay(dz, fx$xy, model = 'exponential'), 'similarity 0.*fit = "glm"')
+# An input error about `fit`, the setting to change, with the pair's samples.
+e <- tryCatch(distance_decay(dz, fx$xy, model = 'power'), mieco_input_error = function (e) e)
+expect_identical(e$arg, 'fit')
+expect_identical(length(e$samples), 2L)
+expect_true(grepl('least-squares fit (`fit = "ols"`) of the power model', conditionMessage(e), fixed = TRUE))
 expect_true(is.finite(distance_decay(dz, fx$xy, model = 'exponential', fit = 'glm', permutations = 0)$slope))
 expect_true(is.finite(distance_decay(dz, fx$xy, permutations = 0)$slope))
 

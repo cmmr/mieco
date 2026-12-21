@@ -334,6 +334,10 @@
       `batch = NULL`. `batch_correct()`'s other methods need `batch`, and
       `mieco_resolve()` now says so ("`batch` is needed when `method` is
       not \"percentile_norm\"") rather than passing the call.
+  * `distance_decay()`'s error for pairs of similarity 0 under a
+    least-squares exponential or power fit is an input error about `fit`
+    (it was about `dm`), the setting to change, with the pair's samples,
+    so that a form can show it at that control.
   * A one-term formula of a column whose name needs backticks, such as
     `` ~ `Body Site` ``, is that column for the one-grouping methods of
     `alpha_test()` and `da_test()` (it was refused), and for `fastancom()`
