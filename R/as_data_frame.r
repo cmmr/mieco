@@ -51,6 +51,7 @@
 #' | [diablo_tune()] | `error`, `performance`, `n_features`, `error_class` |
 #' | [sourcetracker()] | `proportions`, `sd` |
 #' | [variation_array()] | `pairs`, `features` |
+#' | [varpart_hierarchical()] | `sets`, `commonalities`, `unions` |
 #' | [zero_pattern()] | `samples`, `patterns`, `features` |
 #' | [distance_decay()] | `fits`, `comparisons` (with groups), `pairs` |
 #'
@@ -163,6 +164,7 @@ RESULT_PARTS <- list(
   diablo_tune        = c('error', 'performance', 'n_features', 'error_class'),
   source             = c('proportions', 'sd'),
   variation_array    = c('pairs', 'features'),
+  varpart_hierarchical = c('sets', 'commonalities', 'unions'),
   zero_pattern       = c('samples', 'patterns', 'features'),
   distance_decay     = c('fits', 'comparisons', 'pairs') )
 

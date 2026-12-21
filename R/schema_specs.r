@@ -363,6 +363,7 @@ PARAM_SPECS <- list(
   abundance    = LGL,
   abundance_trend = LGL,
   adjust       = LGL,
+  adjusted     = LGL,
   alpha1       = NUM0,
   alpha2       = POS,
   analysis_method = arg('choice', choices = 'lm'),
@@ -552,6 +553,7 @@ PARAM_SPECS <- list(
   t            = NUM0,
   tau          = PROB_OPEN,
   taus         = arg('number', min = 0, max = 1, exclusive_min = TRUE, exclusive_max = TRUE, max_n = NA),
+  test_permutations = arg('integer', min = 0, forms = c('integer', 'matrix')),
   test_size    = arg('number', min = 0, max = 1, exclusive_max = TRUE),
   thin         = INT1,
   threshold    = PROB,
@@ -735,6 +737,12 @@ FN_PARAMS <- list(
   cca                = list(groups = SAMPLES('any'), formula = model_arg(MODEL_CONDITION)),
   forward_select     = list(x = arg('object', r_only = TRUE, forms = c('dist', 'counts')), formula = model_arg(MODEL_CONDITION)),
   varpart            = list(x = arg('object', r_only = TRUE, forms = c('dist', 'counts'))),
+  varpart_hierarchical = list(
+    x            = arg('object', r_only = TRUE, forms = c('dist', 'counts')),
+    sets         = arg('column_sets', min_n = 1, max_n = 20,
+                       note = 'A single set is split into one set per column.'),
+    permutations = arg('integer', min = 1, forms = c('integer', 'matrix'),
+                       when = list(when_is('chisquare', TRUE), when_is('adjusted', TRUE))) ),
   mirkat             = list(groups = SAMPLES('any'), formula = model_arg(MODEL_PLAIN)),
   bioenv             = list(given = DIST, formula = model_arg(MODEL_PLAIN),
                             metric = arg('choice', choices = c('euclidean', 'mahalanobis', 'manhattan', 'gower'))),
@@ -1066,6 +1074,7 @@ FN_RULES <- c(
     plot_tree          = list(list(when = list(when_set('data')), requires = 'groups')),
     mantel_regression  = list(list(any_of = c('...', 'formula'))),
     varpart            = list(list(any_of = c('...', 'sets'))),
+    varpart_hierarchical = list(list(any_of = c('...', 'sets'))),
     mirkat             = list(list(requires = list(when_max_levels('groups', 2)))),
     principal_response_curves = list(at_most_one('strata', 'plots')),
     rarefy             = list(at_most_one('depth', 'coverage')),
@@ -1139,6 +1148,9 @@ FN_RULES$maaslin3 <- c(FN_RULES$maaslin3, list(
 # CCA analyzes the counts themselves.
 FN_RULES$varpart <- c(FN_RULES$varpart, list(
   list(when = list(when_is('chisquare', TRUE)), requires = list(when_is('norm', 'none'))) ))
+# varpart_hierarchical(): the same, and no test with CCA.
+FN_RULES$varpart_hierarchical <- c(FN_RULES$varpart_hierarchical, list(
+  list(when = list(when_is('chisquare', TRUE)), requires = list(when_is('norm', 'none'), when_is('test_permutations', 0L))) ))
 # A fixed-df spline has no penalty for `select` to add to; cubic
 # regression and P-splines are one-dimensional, so only in a tensor product.
 FN_RULES$ord_surface <- list(
@@ -1187,7 +1199,7 @@ FN_COUNT_VALUES <- list(
     'principal_response_curves', 'qmp_scale', 'random_forest',
     'raup_crick_null', 'shared_features', 'species_accumulation',
     'species_pool', 'species_pool_accumulation', 'valencia',
-    'variation_array', 'varpart', 'weighted_nodf', 'zero_pattern' ),
+    'variation_array', 'varpart', 'varpart_hierarchical', 'weighted_nodf', 'zero_pattern' ),
   abundances = c(
     'count_rollup', 'diablo', 'diablo_tune', 'envfit', 'filter_features', 'first_differences',
     'forward_select', 'ord_biplot', 'plot_abundance', 'simper',
@@ -1518,6 +1530,7 @@ FN_RETURNS <- list(
   variance_adjusted_unifrac = list(class = c('mieco', 'dist'), kind = 'dist'),
   variation_array = list(class = c('mieco', 'matrix', 'array'), kind = 'variation_array'),
   varpart = list(class = c('mieco', 'data.frame'), kind = 'varpart'),
+  varpart_hierarchical = list(class = c('mieco', 'data.frame'), kind = 'varpart_hierarchical', plots_depend = TRUE),
   vif = list(class = 'mieco', kind = 'vif'),
   vlr = list(class = c('mieco', 'dist'), kind = 'dist'),
   volatility = list(class = 'mieco', kind = 'volatility'),
@@ -1598,6 +1611,7 @@ FN_PARAMS_CHECKED <- list(
   plot_mieco_ancombc_pairwise = list(digits = INT0),
   plot_mieco_variation_array = list(digits = INT0),
   plot_mieco_varpart = list(digits = INT0),
+  plot_mieco_varpart_hierarchical = list(digits = INT0, percent = LGL),
   list_metrics       = list(div = arg('choice', choices = FORMALS)),
   list_gradients     = list(kind = arg('choice', choices = c('sequential', 'diverging'), max_n = 2L)),
   ancombc            = list(pseudocount = NUM0),
@@ -1753,6 +1767,7 @@ PLOT_ARG_PLOTS <- list(
   dist          = list(groups = 'heatmap', data = 'heatmap', col = 'heatmap', key = 'heatmap'),
   network       = list(layout = 'network', isolated = 'network', curved = 'network'),
   random_forest = list(n_features = 'bar', importance = 'bar', col = 'heatmap'),
+  varpart_hierarchical = list(percent = 'bar', digits = 'venn'),
   types         = list(n_features = 'bar'),
   species_accumulation = list(ci = 'curve', legend = 'curve', col = 'curve', group = 'box'),
   core_features = list(group = 'detection', n_features = c('detection', 'groups'), col = c('detection', 'groups')),

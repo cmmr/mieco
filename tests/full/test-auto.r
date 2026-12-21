@@ -84,6 +84,7 @@ AUTO_CASES <- list(
   list('squared_euclidean',    'pseudocount', quote(squared_euclidean(cz, norm = 'clr', cpus = cpus))),
   list('variation_array',      'pseudocount', quote(variation_array(cz, cpus = cpus))),
   list('varpart',              'pseudocount', quote(varpart(cz, ~ grp, ~ x, data = meta, norm = 'clr', cpus = cpus))),
+  list('varpart_hierarchical', 'pseudocount', quote(varpart_hierarchical(cz, ~ grp + x, data = meta, norm = 'clr', cpus = cpus))),
   list('vlr',                  'pseudocount', quote(vlr(cz, cpus = cpus))),
 
   # Chosen from `y`.

@@ -164,3 +164,123 @@ unless the permutation test needs it).
 - Peres-Neto, P. R., Legendre, P., Dray, S., & Borcard, D. (2006).
   Variation partitioning of species data matrices: estimation and
   comparison of fractions. *Ecology*, 87, 2614-2625.
+
+
+## Decisions made while implementing (2026-12-21)
+
+1. **Signature:** `varpart_hierarchical(x, ..., data = NULL, sets = NULL,
+   norm = 'none', pseudocount = 'auto', margin = 1L, chisquare = FALSE,
+   adjusted = TRUE, test_permutations = 0L, permutations = 1000L, seed =
+   0L, cpus = n_cpus())`: `varpart()`'s arguments (with its `sets`, for a
+   program, and its `pseudocount` default), plus `adjusted` and
+   `test_permutations`. The setup of the response and the sets is shared
+   with `varpart()` (`varpart_setup()` in `R/varpart.r`).
+2. **One set alone is split:** a one-sided formula with two or more terms
+   (one set per term label, named by it; `.` read with `data`), a data
+   frame or a matrix with two or more columns (one per column), given alone
+   in `...` or as the only set of `sets`. A factor is one set. Fewer than
+   two sets is an error; more than 20 an error; more than 13 a warning
+   (2^k - 1 unions).
+3. **The test is permu.hp()'s, found from its Rd and outputs** (replaying
+   R's RNG after `set.seed()` reproduces its p-values exactly, by its own
+   rule): with a data frame `iv`, each permutation shuffles **each column
+   on its own** (`sample(n)` per column, in order); with a list of tables,
+   it shuffles **the rows of all the tables together** (one `sample(n)`),
+   and reruns `rdacca.hp()`; p = (b + 1) / (N + 1). mieco follows that:
+   sets split from one formula, data frame or matrix are permuted each on
+   its own, sets given separately together (attribute `permuted`). The
+   history keeps the sets as given (a split set as one set), so a rerun
+   permutes the same way. Differences: rdacca.hp compares its values
+   rounded to four decimals and counts permutations strictly greater; mieco
+   keeps full precision and counts those at least as large (`perm_p()`).
+   Permutations come from PCG (`C_perm_indices()`; set j of permutation i
+   in the independent case is column (i - 1) k + j); a matrix of
+   permutations is accepted for sets permuted together only. The test is
+   for RDA and db-RDA (with CCA it would nest the adjusted R-squared's
+   permutations in the test's) and for at most 13 sets.
+4. **CCA's adjusted R-squared is `cca()`'s, not `varpart()`'s** (found from
+   outputs): rdacca.hp's CCA values agree with permuting the design's rows
+   (`cca()`'s scheme for an unconditioned model; 7e-4 on the full model,
+   with 1,000 against rdacca.hp's 5,000 permutations), not with vegan
+   `varpart()`'s scheme that `varpart()` follows (0.033 off).
+   `varpart_cca()` gained `fixed` (FALSE here) and `adjusted` (FALSE: no
+   permutations, adjusted R-squared NA). The same permutations serve every
+   union.
+5. **Result:** its own kind, `varpart_hierarchical` (the varpart plots
+   don't fit a table of sets). Columns `set`, `df` (the set's rank),
+   `unique`, `average_share`, `individual`, `individual_percent`, and
+   `p_value` with a test. The full model's (adjusted) R-squared is
+   attribute **`explained`**, not `total`, which keeps `varpart()`'s
+   meaning (the total inertia). Attributes `commonalities` (`sets` "a & b",
+   `n_sets`, `fraction`, `percent` of `explained`), `unions` (`sets` "a+b",
+   `df`, `r_squared`, `adj_r_squared`), `adjusted`, `method`, `norm`,
+   `total`, `n`, `set_labels`, `n_perm` (CCA), and with a test
+   `n_perm_test`, `permuted`, `individual_perm`. Both tables are ordered
+   by size, then as `combn()` gives the sets (rdacca.hp orders each size
+   differently). `as.data.frame()` parts `sets`, `commonalities`,
+   `unions`. A print method.
+6. **Plots:** `plot_bar()` (default): bars of `individual`, largest at the
+   top, the unique fraction as a narrower darker bar inside, p-values in
+   the labels; `percent = TRUE` for `individual_percent` (rdacca.hp's
+   `plot.perc`). `plot_venn()` for two to four sets: `varpart()`'s Venn
+   diagram of the commonalities (`plot_venn_fractions()`, now shared with
+   `plot_mieco_varpart()`).
+7. **Computation (RDA and db-RDA):** `varpart()`'s one pass
+   (`response_cross()`), then for each union a QR decomposition of its
+   columns of an m-row factor M of the centred design (`hp_reduce()`:
+   xc = Q M, so the rank decisions and R factors are those of xc's columns,
+   at the cost of an m-row matrix) and the inertia as a weighted sum of the
+   cross products (`hp_unions()`); commonalities by a Möbius inversion over
+   the subset lattice (`hp_commonality()`, O(k 2^k)); individual
+   importances as sums of shares (`hp_individual()`). All in R; no new C
+   function, but **`C_cord_cross()` gained `block`**: many permuted designs
+   side by side get their block-diagonal cross products from one pass over
+   the data (in chunks of about 2^22 values). With the sets permuted
+   together the unions' QR decompositions are made once; permuted
+   separately, once per permutation.
+8. **Collinear sets** warn as in `varpart()`.
+9. **History** (the supervisor's note for atima): `varpart()` and
+   `varpart_hierarchical()` record their sets as `sets` (new
+   `mieco_step_record()`): `sets` as given (formulas as text), or the sets
+   of `...` when they are all one-sided formulas, each as its column names
+   when it is a sum of columns of `data`, else as text; tables and vectors
+   leave `sets` among the omitted arguments. The named sets of `...` are no
+   longer recorded one by one. `mieco_schema()`'s `column_sets` accepts a
+   formula as text for a set, and a `min_n` (1 here); `methods_value()`
+   writes a list. `methods_permutations()` names the test's permutations,
+   and no longer says that `varpart()` without `chisquare` used
+   permutations (a bug).
+10. **Not done:** hier.part fixtures (hier.part is no longer on CRAN);
+    rdacca.hp's `scale`, `add`, `sqrt.dist` and `dbrdatype = 'capscale'`
+    (as `varpart()` has none of them).
+
+Reference results:
+
+- **rdacca.hp 1.1-4**, 11 cases (mite with each variable of `mite.env`,
+  factors whole, as RDA of the Hellinger table, db-RDA of Bray-Curtis and
+  CCA with R-squared and adjusted R-squared; mite with sets env, xy and
+  PCNM, RDA and db-RDA, adjusted and not; four sets with one of noise;
+  varespec with five and six variables): every unique fraction, individual
+  importance and commonality within rdacca.hp's rounding to four decimals
+  (largest 5.0e-5; average shares 8.6e-5, as rdacca.hp's are differences
+  of rounded values), totals within its rounding to three; CCA's adjusted
+  values within 0.01 (other permutations). Its percentages are of rounded
+  values (within 0.09).
+- **vegan 2.7.8** `rda()` / `dbrda()` R-squared of every union, 7 cases
+  (up to 63 unions): R-squared and adjusted R-squared within 7.2e-15, and
+  the individual importances equal Chevan & Sutherland's definition (the
+  average over all orders of entry, computed from vegan's values) within
+  4.4e-15, adjusted or not.
+- **permu.hp()**, 3 cases (each column on its own, RDA and db-RDA; three
+  tables together), its permutations replayed from R's RNG: mieco's
+  importances of the same permutations give permu.hp()'s p-values exactly,
+  by its rule and by mieco's.
+- **mieco:** commonalities equal `varpart()`'s fractions for two to four
+  sets (1e-12); CCA's full model equals `cca()`'s R-squared and adjusted
+  R-squared with the same permutations; results identical for 1 to 4
+  `cpus`, tests included.
+- **Speed** (1,000 samples, 2,000 taxa, 4 threads, Hellinger table): five
+  variables 0.04 s; with 999 permutations, 2.6 s (each set permuted on its
+  own); three sets with 999 permutations, 1.2 s (Bray-Curtis distances:
+  4.5 s); 13 variables (8,191 unions) 0.5 s. Batching the permutations'
+  passes over the data cut the three-set test from 12.4 s.

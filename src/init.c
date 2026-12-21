@@ -37,7 +37,7 @@ extern SEXP C_coda_lasso_pairwise(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP
 extern SEXP C_cpu_info(SEXP);
 extern SEXP C_comp_bar_means(SEXP, SEXP, SEXP);
 extern SEXP C_comp_bar_segments(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
-extern SEXP C_cord_cross(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_cord_cross(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_dbrda(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_dpcoa(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_decontam(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
@@ -276,7 +276,7 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_cpu_info",  (DL_FUNC) &C_cpu_info,  1},
   {"C_comp_bar_means",    (DL_FUNC) &C_comp_bar_means,     3},
   {"C_comp_bar_segments", (DL_FUNC) &C_comp_bar_segments, 10},
-  {"C_cord_cross", (DL_FUNC) &C_cord_cross, 8},
+  {"C_cord_cross", (DL_FUNC) &C_cord_cross, 9},
   {"C_dbrda",     (DL_FUNC) &C_dbrda,     8},
   {"C_dpcoa",     (DL_FUNC) &C_dpcoa,     8},
   {"C_decontam",  (DL_FUNC) &C_decontam,  8},

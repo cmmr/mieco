@@ -195,6 +195,7 @@ CALLS <- list(
   quote(principal_response_curves(counts, 'trt', 'time', meta, control = 'ctl', norm = 'hellinger', n_axes = 2, permutations = 9)),
   quote(volatility(shannon(counts), 'subj', 'day', 'grp', meta, n_bootstraps = 20L)),
   quote(varpart(counts, data = meta, sets = list(a = 'grp', b = c('x', 'day')), norm = 'hellinger')),
+  quote(varpart_hierarchical(counts, data = meta, sets = list(a = c('grp', 'x', 'day')), norm = 'hellinger')),
   quote(methods_text(permanova(dm, ~ grp + x, meta, strata = 'g3', permutations = 9))) )
 
 for (cl in CALLS) {

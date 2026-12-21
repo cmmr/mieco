@@ -780,6 +780,11 @@
   expect_true(all(is.finite(vp$adj_r_squared)))
   expect_true(any(grepl('[a]', capture.output(print(vp)), fixed = TRUE)))
 
+  hp <- varpart_hierarchical(counts, ~ grp + x, data = meta, norm = 'hellinger', test_permutations = 9, cpus = cpus)
+  expect_true(is_mieco(hp, 'varpart_hierarchical') && is.data.frame(hp))
+  expect_identical(dim(hp), c(2L, 7L))
+  expect_true(all(is.finite(hp$individual)) && all(hp$p_value > 0 & hp$p_value <= 1))
+
   fs <- forward_select(counts, ~ grp + x, meta, norm = 'hellinger', permutations = 9, alpha = 1, cpus = cpus)
   expect_true(is_mieco(fs, 'forward_select') && is.data.frame(fs))
   expect_identical(ncol(fs), 8L)

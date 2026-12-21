@@ -85,6 +85,7 @@ MIECO_PLOTS <- list(
   bioenv              = 'curve',
   forward_select      = 'curve',
   varpart             = 'venn',
+  varpart_hierarchical = c('bar', 'venn'),
   mantel_correlogram  = 'correlogram',
   mantel_regression   = 'dotchart',
   distance_decay      = 'scatter',
