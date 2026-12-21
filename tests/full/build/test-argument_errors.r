@@ -50,4 +50,23 @@ local(envir = fx, {
   err(titan(counts, 'x', meta, permutations = 1e7), '`permutations` must be at most 1e6.')
   err(titan(counts, 'x', meta, n_bootstraps = 1e7), '`n_bootstraps` must be at most 1e6.')
   err(titan(counts, 'x', meta, index = NA), '`index` must be \'indval_g\' or \'indval\'.')
+
+  # Results that can't be drawn as asked.
+  grDevices::pdf(NULL)
+  err(plot(assoc_pairs(assoc, threshold = 0.999)),
+      'There are no pairs to plot: give assoc_pairs() a lower `threshold` or a higher `alpha`.')
+  s <- suppressWarnings(spiec_easi_mb(counts[, 1:8], n_subsamples = 2L, n_lambdas = 3L, cpus = 1L))
+  attr(s, 'lambda') <- NULL
+  err(plot(s, type = 'curve'), 'plot_curve() needs the StARS path of a spiec_easi_mb() or spiec_easi_glasso() result.')
+  t <- titan(counts, 'x', meta, permutations = 9, n_bootstraps = 0, cpus = 1L)
+  attr(t, 'sumz') <- NULL
+  err(plot(t, type = 'curve'), 'This TITAN result has lost its sums of z (subsetting drops them).')
+  err(plot(ord, arrows = matrix(1, 3, 1)), '`arrows` must have a column for each axis of the ordination.')
+  grDevices::dev.off()
+
+  # Column names that can't be written in a formula.
+  mb <- meta; names(mb)[names(mb) == 'x'] <- '`x`'
+  err(alpha_test(adiv, 'alpha_lm', groups = 'grp', given = '`x`', data = mb), 'Column names with a backtick can\'t be used in `given`.')
+  # Pair labels that aren't one per pair of groups.
+  err(cld_combn_levels(c('a-b', 'a-c')), 'The pairwise table\'s rows are not one per pair of groups.')
 })
