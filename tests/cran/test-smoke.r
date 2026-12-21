@@ -357,6 +357,8 @@
   expect_identical(batch_correct(counts, 'combat_seq', 'grp', ~ x, meta, cpus = cpus), bs)
   expect_true(all(c('mmuphin', 'combat', 'combat_seq', 'conqur') %in% list_batch_corrections('id')))
   expect_identical(match_batch_correction('ConQuR')$id, 'conqur')
+  pn <- percentile_norm(counts, 'grp', rep(c('h', 'd'), 10), 'h', meta, min_controls = 5L, cpus = cpus)
+  expect_true(is_mieco(pn, 'batch') && identical(dimnames(pn), dimnames(counts)) && all(pn >= 0 & pn <= 100))
 
   # Associations: SparCC.
   z <- sparcc(counts[, 1:10], n_draws = 5L, permutations = 9L, cpus = cpus)
@@ -906,6 +908,7 @@
   expect_true(drawn(bc, type = 'means'))   # combat()
   expect_true(drawn(bs))   # combat_seq()
   expect_true(drawn(bq))   # conqur()
+  expect_true(drawn(pn))   # percentile_norm()
   expect_true(is.data.frame(plot_frequency(counts, 'F1', dc_conc, dc_neg)))
   expect_true(drawn(fit))   # ancombc2()
   expect_true(drawn(ancombc_global(fit, cpus = cpus)))

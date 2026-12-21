@@ -294,6 +294,7 @@ SCHEMA_PROBES <- list(
   pcoa = quote(pcoa(dm, cpus = cpus)),
   ord_biplot = quote(ord_biplot(ord, counts, cpus = cpus)),
   ord_surface = quote(ord_surface(ord, 'F1', as.data.frame(counts), n_knots = 4L, n_grid = 11L)),
+  percentile_norm = quote(percentile_norm(counts, 'grp', 'g3', 'a', meta, min_controls = 2L, cpus = cpus)),
   permanova = quote(permanova(dm, 'grp', meta, permutations = 9, cpus = cpus)),
   permanova_power = quote(permanova_power(dm, 'grp', meta, sizes = c(3, 5), n_draws = 10, permutations = 29, cpus = cpus)),
   permdisp = quote(permdisp(dm, 'grp', meta, permutations = 9, cpus = cpus)),

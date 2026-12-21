@@ -143,6 +143,7 @@ METHOD_GUIDE <- list(
   guide_row('batch_correct', 'mmuphin', 'recommended', "Remove study or batch effects from microbiome tables before pooling them (meta-analysis)."),
   guide_row('batch_correct', 'combat', 'standard', "Remove batch effects from continuous values, such as log-transformed abundances."),
   guide_row('batch_correct', 'combat_seq', 'standard', "Remove batch effects from counts with a negative binomial model."),
+  guide_row('batch_correct', 'percentile_norm', 'specialist', "Pool case-control studies without a model, as percentiles of each study's own controls, for a rank test of cases against controls."),
 
   # feature_assoc
   guide_row('feature_assoc', 'sparcc', 'recommended', "Estimate correlations between features' underlying abundances from relative data."),

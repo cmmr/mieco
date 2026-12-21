@@ -176,6 +176,7 @@ REFERENCES <- c(
   galindoprieto2014 = "Galindo-Prieto, B., Eriksson, L., & Trygg, J. (2014). Variable influence on projection (VIP) for orthogonal projections to latent structures (OPLS). *Journal of Chemometrics*, 28(8), 623-632. \\doi{10.1002/cem.2627}",
   gamito2010 = "Gamito, S. (2010). Caution is needed when applying Margalef diversity index. *Ecological Indicators*, 10(2), 550-551. \\doi{10.1016/j.ecolind.2009.07.006}",
   gevers2014 = "Gevers, D., Kugathasan, S., Denson, L. A., et al. (2014). The treatment-naive microbiome in new-onset Crohn's disease. *Cell Host & Microbe*, 15(3), 382-392. \\doi{10.1016/j.chom.2014.02.005}",
+  gibbons2018 = "Gibbons, S. M., Duvallet, C., & Alm, E. J. (2018). Correcting for batch effects in case-control microbiome studies. *PLoS Computational Biology*, 14(4), e1006102. \\doi{10.1371/journal.pcbi.1006102}",
   gini1912 = "Gini, C. (1912). *Variabilit\u00e0 e mutabilit\u00e0*. Cuppini, Bologna.",
   gloor2016 = "Gloor, G. B., Macklaim, J. M., & Fernandes, A. D. (2016). Displaying variation in large datasets: plotting a visual summary of effect sizes. *Journal of Computational and Graphical Statistics*, 25, 971-979. \\doi{10.1080/10618600.2015.1131161}",
   gloor2017 = "Gloor, G. B., Macklaim, J. M., Pawlowsky-Glahn, V., & Egozcue, J. J. (2017). Microbiome datasets are compositional: and this is not optional. *Frontiers in Microbiology*, 8, 2224. \\doi{10.3389/fmicb.2017.02224}",

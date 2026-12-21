@@ -261,6 +261,10 @@ Authors@R: c(
       role    = c("ctb", "cph"),
       comment = "GeographicLib's geodesic routines (geo_dist(method = 'geodesic'))"),
     person(
+      "Claire", "Duvallet",
+      role    = c("ctb", "cph"),
+      comment = "percentile normalization (percentile_norm()), ported from 'q2-perc-norm'"),
+    person(
       "Alkek Center for Metagenomics and Microbiome Research", 
       role = c("cph", "fnd") ))
 Description: A toolkit for microbial ecology, from a count table to figures

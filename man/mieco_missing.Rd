@@ -55,7 +55,7 @@ of class \code{mieco_na_error}, which names the samples. Remove them, or fill
 in the values, first.\tabular{ll}{
    Functions \tab Why \cr
    \code{\link[=first_differences]{first_differences()}}, \code{\link[=first_distances]{first_distances()}}, \code{\link[=nmit]{nmit()}} \tab Longitudinal: each sample is paired with its subject's other samples, so leaving one out would unbalance the pairs. \cr
-   \code{\link[=batch_correct]{batch_correct()}} and its methods (\code{\link[=combat]{combat()}}, \code{\link[=combat_seq]{combat_seq()}}, \code{\link[=conqur]{conqur()}}, \code{\link[=conqur_tune]{conqur_tune()}}, \code{\link[=mmuphin]{mmuphin()}}) \tab A corrected table has every sample of the input. \cr
+   \code{\link[=batch_correct]{batch_correct()}} and its methods (\code{\link[=combat]{combat()}}, \code{\link[=combat_seq]{combat_seq()}}, \code{\link[=conqur]{conqur()}}, \code{\link[=conqur_tune]{conqur_tune()}}, \code{\link[=mmuphin]{mmuphin()}}, \code{\link[=percentile_norm]{percentile_norm()}}) \tab A corrected table has every sample of the input. \cr
    \code{\link[=qmp_scale]{qmp_scale()}}, \code{\link[=qmp_rarefy]{qmp_rarefy()}} \tab Absolute abundances are returned for every sample of the input. \cr
    \code{\link[=procrustes_test]{procrustes_test()}} \tab It compares two ordinations of the same samples, which were computed with every sample. \cr
    \code{\link[=moran_i]{moran_i()}}, \code{\link[=dbmem]{dbmem()}} \tab Spatial: leaving out a site changes its neighbours' weights. \cr
