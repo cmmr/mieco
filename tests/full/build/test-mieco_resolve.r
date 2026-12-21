@@ -286,3 +286,19 @@
   expect_identical(mieco_resolve('pcoa', list(), supplies = 1)$problems[[1]]$arg, 'supplies')
 
 #})
+
+
+# What `data` may be: each malformed summary is a problem with `data`,
+# named; the R-side helpers stop. ====
+
+prob <- function (data) {
+  r <- mieco_resolve('pcoa', list(), data = data)
+  c(ok = r$ok, arg = r$problems[[1]]$arg, msg = r$problems[[1]]$message)
+}
+expect_identical(prob(list(columns = 1)),
+                 c(ok = 'FALSE', arg = 'data', msg = '`data$columns` must be a list named by column.'))
+expect_identical(prob(list(columns = list(a = list(class = 'numeric', n_missing = 'x'))))[['msg']],
+                 '`data$columns$a$n_missing` must be a number.')
+expect_identical(prob(list(n_samples = -1))[['msg']], '`data$n_samples` must be a number.')
+expect_error(mieco_data(data = 1:3), '`data` must be a data frame.', class = 'mieco_input_error')
+expect_error(mieco_data(mieco::ex_counts, tree = 1), '`tree` must be a phylo object.', class = 'mieco_input_error')
