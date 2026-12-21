@@ -4040,6 +4040,27 @@
   `cpus`.
 
 - New
+  [`percentile_norm()`](https://cmmr.github.io/mieco/reference/percentile_norm.md)
+  (also `batch_correct(method = 'percentile_norm')`) ports
+  q2-perc-norm’s percentile normalization (Gibbons et al. 2018; BSD-3),
+  the model-free batch correction for pooling case-control studies:
+  within each batch, each feature’s relative abundance becomes its
+  percentile among the batch’s controls (`groups` and `control`, as
+  [`dysbiosis_score()`](https://cmmr.github.io/mieco/reference/dysbiosis_score.md)
+  takes them; SciPy’s `percentileofscore(kind = 'mean')`), zeros first
+  replaced by noise below the smallest non-zero value. Features need
+  `min_prevalence` (0.3) in a batch’s controls or cases, and batches
+  `min_controls` (10) controls; `NA` where a batch didn’t keep a
+  feature. Given the same noise it matches q2-perc-norm exactly; the
+  noise comes from `seed`, so results are the same for any `cpus`.
+  Threaded C over a sparse table;
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws
+  [`plot_means()`](https://cmmr.github.io/mieco/reference/mieco_plots.md).
+  [`batch_correct()`](https://cmmr.github.io/mieco/reference/batch_correct.md)
+  passes `formula` only to the methods that take one, and refuses it for
+  `percentile_norm`.
+
+- New
   [`random_forest()`](https://cmmr.github.io/mieco/reference/random_forest.md)
   grows random forests (Breiman 2001) for classification (a factor,
   character or logical `y`) or regression (a numeric `y`), and gives

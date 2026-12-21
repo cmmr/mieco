@@ -111,26 +111,36 @@ will be applied to the <code><a href="https://rdrr.io/r/base/colnames.html" clas
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span>    <span class="co"># A data.frame of all available methods.</span></span></span>
 <span class="r-in"><span>    <span class="fu">list_batch_corrections</span><span class="op">(</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>           id                     name design              means      input</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1    mmuphin MMUPHin Batch Correction  batch relative abundance abundances</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2     combat                   ComBat  batch              value abundances</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 combat_seq               ComBat-seq  batch              count     counts</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4     conqur                   ConQuR  batch              count     counts</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   continuous covariates blocked random cost draws cpus    citation        tier</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1      FALSE      FALSE   FALSE   none  n p FALSE TRUE      ma2022 recommended</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2      FALSE      FALSE   FALSE   none  n p FALSE TRUE johnson2007    standard</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3      FALSE      FALSE   FALSE   none  n p FALSE TRUE   zhang2020    standard</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4      FALSE      FALSE   FALSE   none  n p FALSE TRUE    ling2022 recommended</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                                                                                              use_when</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1           Remove study or batch effects from microbiome tables before pooling them (meta-analysis).</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2                    Remove batch effects from continuous values, such as log-transformed abundances.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3                                    Remove batch effects from counts with a negative binomial model.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 Remove batch effects from counts while keeping their zeros and distributions (quantile regression).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                id                     name design              means</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1         mmuphin MMUPHin Batch Correction  batch relative abundance</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2          combat                   ComBat  batch              value</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3      combat_seq               ComBat-seq  batch              count</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4          conqur                   ConQuR  batch              count</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 percentile_norm Percentile Normalization  batch         percentile</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         input continuous covariates blocked random cost draws cpus    citation</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  abundances      FALSE      FALSE   FALSE   none  n p FALSE TRUE      ma2022</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2  abundances      FALSE      FALSE   FALSE   none  n p FALSE TRUE johnson2007</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3      counts      FALSE      FALSE   FALSE   none  n p FALSE TRUE   zhang2020</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4      counts      FALSE      FALSE   FALSE   none  n p FALSE TRUE    ling2022</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 proportions      FALSE      FALSE   FALSE   none  n p FALSE TRUE gibbons2018</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          tier</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 recommended</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2    standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3    standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 recommended</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                                                                                                                             use_when</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1                                          Remove study or batch effects from microbiome tables before pooling them (meta-analysis).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2                                                   Remove batch effects from continuous values, such as log-transformed abundances.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3                                                                   Remove batch effects from counts with a negative binomial model.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4                                Remove batch effects from counts while keeping their zeros and distributions (quantile regression).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 Pool case-control studies without a model, as percentiles of each study's own controls, for a rank test of cases against controls.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    seed  tree added</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 FALSE FALSE 0.1.0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 FALSE FALSE 0.1.0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3  TRUE FALSE 0.1.0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 4  TRUE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5  TRUE FALSE 0.1.0</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Find the method for MMUPHin's adjust_batch().</span></span></span>
 <span class="r-in"><span>    <span class="fu">match_batch_correction</span><span class="op">(</span><span class="st">'adjust_batch'</span><span class="op">)</span><span class="op">$</span><span class="va">id</span></span></span>

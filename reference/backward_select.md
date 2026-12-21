@@ -359,7 +359,7 @@ for the constraints of an ordination.
     attr(res, 'final_formula')
 #> $shannon
 #> ~diet + (1 | subject)
-#> <environment: 0x55a3777695e0>
+#> <environment: 0x5566a76dfb58>
 #> 
 
     # Never drop age; eliminate by AIC instead.

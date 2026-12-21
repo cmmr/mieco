@@ -75,12 +75,13 @@ zero replacements.</p>
 <dd><p>The table to correct (samples \(\times\) features), or
 any of the objects listed under <strong>Input Types</strong>: counts for
 <code>mmuphin</code>, <code>combat_seq</code> and <code>conqur</code>; continuous values (or counts
-with <code>norm</code>) for <code>combat</code>.</p></dd>
+with <code>norm</code>) for <code>combat</code>; any non-negative abundances for
+<code>percentile_norm</code>.</p></dd>
 
 
 <dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>
 <dd><p>The name of a batch correction method: <code>"mmuphin"</code>,
-<code>"combat"</code>, <code>"combat_seq"</code> or <code>"conqur"</code>. Flexible matching is
+<code>"combat"</code>, <code>"combat_seq"</code>, <code>"conqur"</code> or <code>"percentile_norm"</code>. Flexible matching is
 supported (see below). Programmatic access via
 <code><a href="batch_corrections.html">list_batch_corrections()</a></code>. Required: there is no default.</p></dd>
 
@@ -88,13 +89,15 @@ supported (see below). Programmatic access via
 <dt id="arg-batch">batch<a class="anchor" aria-label="anchor" href="#arg-batch"></a></dt>
 <dd><p>The batch of each sample: one value per sample (matched to
 the samples by name when both are named), or the name of a column
-of <code>data</code>.</p></dd>
+of <code>data</code>. <code>NULL</code> is an error, except for <code>percentile_norm</code>, whose
+samples are then one batch.</p></dd>
 
 
 <dt id="arg-formula">formula<a class="anchor" aria-label="anchor" href="#arg-formula"></a></dt>
 <dd><p>A one-sided formula over the columns of <code>data</code> naming the
 covariates whose effects are <strong>kept</strong>, such as <code>~ disease + age</code>.
-Default <code>NULL</code>: none.</p></dd>
+Default <code>NULL</code>: none. <code>percentile_norm</code> keeps none, and refuses
+one.</p></dd>
 
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
@@ -107,8 +110,9 @@ left out: see <a href="mieco_missing.html">mieco_missing</a>.</p></dd>
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Further arguments for the method's function, such as
-<code>margin</code>, <code>cpus</code>, <code><a href="combat.html">combat()</a></code>'s <code>norm</code>, or <code><a href="conqur.html">conqur()</a></code>'s
-<code>ref_batch</code>. Each method keeps its own defaults.</p></dd>
+<code>margin</code>, <code>cpus</code>, <code><a href="combat.html">combat()</a></code>'s <code>norm</code>, <code><a href="conqur.html">conqur()</a></code>'s
+<code>ref_batch</code>, or <code><a href="percentile_norm.html">percentile_norm()</a></code>'s <code>groups</code> and <code>control</code>
+(required). Each method keeps its own defaults.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -120,18 +124,22 @@ kind <code>batch</code> (see <a href="mieco.html">mieco</a>), with the method's 
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p><strong>List of Batch Correction Methods</strong></p><table class="table table"><tr><td>Option / Function Name</td><td>Method Name</td></tr><tr><td><code>mmuphin</code></td><td>MMUPHin's zero-inflated empirical Bayes (<code><a href="mmuphin.html">mmuphin()</a></code>)</td></tr><tr><td><code>combat</code></td><td>ComBat, for continuous values (<code><a href="combat.html">combat()</a></code>)</td></tr><tr><td><code>combat_seq</code></td><td>ComBat-seq, negative binomial (<code><a href="combat_seq.html">combat_seq()</a></code>)</td></tr><tr><td><code>conqur</code></td><td>ConQuR, conditional quantile regression (<code><a href="conqur.html">conqur()</a></code>)</td></tr></table><p><code>mmuphin</code> and <code>conqur</code> were designed for zero-inflated microbiome counts;
+    <p><strong>List of Batch Correction Methods</strong></p><table class="table table"><tr><td>Option / Function Name</td><td>Method Name</td></tr><tr><td><code>mmuphin</code></td><td>MMUPHin's zero-inflated empirical Bayes (<code><a href="mmuphin.html">mmuphin()</a></code>)</td></tr><tr><td><code>combat</code></td><td>ComBat, for continuous values (<code><a href="combat.html">combat()</a></code>)</td></tr><tr><td><code>combat_seq</code></td><td>ComBat-seq, negative binomial (<code><a href="combat_seq.html">combat_seq()</a></code>)</td></tr><tr><td><code>conqur</code></td><td>ConQuR, conditional quantile regression (<code><a href="conqur.html">conqur()</a></code>)</td></tr><tr><td><code>percentile_norm</code></td><td>Percentiles of each batch's controls, for case-control studies (<code><a href="percentile_norm.html">percentile_norm()</a></code>)</td></tr></table><p><code>mmuphin</code> and <code>conqur</code> were designed for zero-inflated microbiome counts;
 <code>combat</code> for continuous, roughly normal values (log intensities, clr
 values); <code>combat_seq</code> for RNA-seq counts. Covariates that differ between
 batches must be named in <code>formula</code>, or their effects are removed with the
 batches'. Corrected tables are for exploration and pooled analyses
 (ordination, PERMANOVA, prediction); differential abundance across
-batches is better tested with batch as a covariate.</p>
+batches is better tested with batch as a covariate. <code>percentile_norm</code>
+fits no model: it turns each case-control study's values into
+percentiles of its own controls, for a pooled rank test of cases
+against controls.</p>
 <p><strong>Flexible name matching</strong></p>
 <p>Case insensitive and partial matching, ignoring anything but letters.
 E.g. <code>method = 'ComBat-seq'</code> or <code>'combatseq'</code> selects <code>combat_seq</code>.
 MMUPHin's function name <code>'adjust_batch'</code> and <code>'zicombat'</code> select
-<code>mmuphin</code>; <code>'conditional quantile regression'</code> selects <code>conqur</code>.</p>
+<code>mmuphin</code>; <code>'conditional quantile regression'</code> selects <code>conqur</code>;
+<code>'percnorm'</code> selects <code>percentile_norm</code>.</p>
 <p>Finished code should always use the full primary option name to avoid
 ambiguity with future additions to the list of methods.</p>
 <p><strong>Same names in other packages</strong></p>
@@ -174,7 +182,7 @@ given as such keeps its orientation (<code>margin</code>).</p>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="mmuphin.html">mmuphin()</a></code>, <code><a href="combat.html">combat()</a></code>, <code><a href="combat_seq.html">combat_seq()</a></code>,
-<code><a href="conqur.html">conqur()</a></code>, <code><a href="batch_corrections.html">list_batch_corrections()</a></code>; <a href="batch_plots.html">batch_plots</a>.</p></div>
+<code><a href="conqur.html">conqur()</a></code>, <code><a href="percentile_norm.html">percentile_norm()</a></code>, <code><a href="batch_corrections.html">list_batch_corrections()</a></code>; <a href="batch_plots.html">batch_plots</a>.</p></div>
     </div>
 
     <div class="section level2">

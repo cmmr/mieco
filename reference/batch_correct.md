@@ -19,13 +19,13 @@ batch_correct(counts, method, batch = NULL, formula = NULL, data = NULL, ...)
   The table to correct (samples \\\times\\ features), or any of the
   objects listed under **Input Types**: counts for `mmuphin`,
   `combat_seq` and `conqur`; continuous values (or counts with `norm`)
-  for `combat`.
+  for `combat`; any non-negative abundances for `percentile_norm`.
 
 - method:
 
   The name of a batch correction method: `"mmuphin"`, `"combat"`,
-  `"combat_seq"` or `"conqur"`. Flexible matching is supported (see
-  below). Programmatic access via
+  `"combat_seq"`, `"conqur"` or `"percentile_norm"`. Flexible matching
+  is supported (see below). Programmatic access via
   [`list_batch_corrections()`](https://cmmr.github.io/mieco/reference/batch_corrections.md).
   Required: there is no default.
 
@@ -33,12 +33,14 @@ batch_correct(counts, method, batch = NULL, formula = NULL, data = NULL, ...)
 
   The batch of each sample: one value per sample (matched to the samples
   by name when both are named), or the name of a column of `data`.
+  `NULL` is an error, except for `percentile_norm`, whose samples are
+  then one batch.
 
 - formula:
 
   A one-sided formula over the columns of `data` naming the covariates
   whose effects are **kept**, such as `~ disease + age`. Default `NULL`:
-  none.
+  none. `percentile_norm` keeps none, and refuses one.
 
 - data:
 
@@ -52,9 +54,11 @@ batch_correct(counts, method, batch = NULL, formula = NULL, data = NULL, ...)
 
   Further arguments for the method's function, such as `margin`, `cpus`,
   [`combat()`](https://cmmr.github.io/mieco/reference/combat.md)'s
-  `norm`, or
+  `norm`,
   [`conqur()`](https://cmmr.github.io/mieco/reference/conqur.md)'s
-  `ref_batch`. Each method keeps its own defaults.
+  `ref_batch`, or
+  [`percentile_norm()`](https://cmmr.github.io/mieco/reference/percentile_norm.md)'s
+  `groups` and `control` (required). Each method keeps its own defaults.
 
 ## Value
 
@@ -74,6 +78,7 @@ the same as `conqur(counts, batch, ...)`.
 | `combat` | ComBat, for continuous values ([`combat()`](https://cmmr.github.io/mieco/reference/combat.md)) |
 | `combat_seq` | ComBat-seq, negative binomial ([`combat_seq()`](https://cmmr.github.io/mieco/reference/combat_seq.md)) |
 | `conqur` | ConQuR, conditional quantile regression ([`conqur()`](https://cmmr.github.io/mieco/reference/conqur.md)) |
+| `percentile_norm` | Percentiles of each batch's controls, for case-control studies ([`percentile_norm()`](https://cmmr.github.io/mieco/reference/percentile_norm.md)) |
 
 `mmuphin` and `conqur` were designed for zero-inflated microbiome
 counts; `combat` for continuous, roughly normal values (log intensities,
@@ -82,13 +87,17 @@ between batches must be named in `formula`, or their effects are removed
 with the batches'. Corrected tables are for exploration and pooled
 analyses (ordination, PERMANOVA, prediction); differential abundance
 across batches is better tested with batch as a covariate.
+`percentile_norm` fits no model: it turns each case-control study's
+values into percentiles of its own controls, for a pooled rank test of
+cases against controls.
 
 **Flexible name matching**
 
 Case insensitive and partial matching, ignoring anything but letters.
 E.g. `method = 'ComBat-seq'` or `'combatseq'` selects `combat_seq`.
 MMUPHin's function name `'adjust_batch'` and `'zicombat'` select
-`mmuphin`; `'conditional quantile regression'` selects `conqur`.
+`mmuphin`; `'conditional quantile regression'` selects `conqur`;
+`'percnorm'` selects `percentile_norm`.
 
 Finished code should always use the full primary option name to avoid
 ambiguity with future additions to the list of methods.
@@ -150,6 +159,7 @@ parallel processing.
 [`combat()`](https://cmmr.github.io/mieco/reference/combat.md),
 [`combat_seq()`](https://cmmr.github.io/mieco/reference/combat_seq.md),
 [`conqur()`](https://cmmr.github.io/mieco/reference/conqur.md),
+[`percentile_norm()`](https://cmmr.github.io/mieco/reference/percentile_norm.md),
 [`list_batch_corrections()`](https://cmmr.github.io/mieco/reference/batch_corrections.md);
 [batch_plots](https://cmmr.github.io/mieco/reference/batch_plots.md).
 

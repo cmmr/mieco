@@ -207,7 +207,7 @@
       </dl></div><div class="section level2">
 
       <h3 id="batch-correction">Batch correction<a class="anchor" aria-label="anchor" href="#batch-correction"></a></h3>
-      <div class="section-desc"><p>Remove batch effects (study, sequencing run, extraction kit) from a table while keeping the effects of named covariates (MMUPHin, ComBat, ComBat-seq, ConQuR).</p></div>
+      <div class="section-desc"><p>Remove batch effects (study, sequencing run, extraction kit) from a table while keeping the effects of named covariates (MMUPHin, ComBat, ComBat-seq, ConQuR), or pool case-control studies as percentiles of the controls of each study.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -255,6 +255,13 @@
 
         </dt>
         <dd>Tune ConQuR's Fitting Strategy</dd>
+
+        <dt>
+
+          <code><a href="percentile_norm.html">percentile_norm()</a></code>
+
+        </dt>
+        <dd>Percentile Normalization of Cases Against Controls</dd>
 
         <dt>
 

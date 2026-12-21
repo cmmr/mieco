@@ -748,8 +748,8 @@ values agree to rounding:</p>
 <div class="sourceCode" id="cb51"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>R2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">s4_tab</span><span class="op">$</span><span class="va">R2_mieco</span> <span class="op">-</span> <span class="va">s4_tab</span><span class="op">$</span><span class="va">R2_vegan</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  F  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">s4_tab</span><span class="op">$</span><span class="va">F_mieco</span>  <span class="op">-</span> <span class="va">s4_tab</span><span class="op">$</span><span class="va">F_vegan</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">##          R2           F </span></span>
-<span><span class="co">## 3.58380e-13 4.94027e-12</span></span></code></pre>
+<pre><code><span><span class="co">##           R2            F </span></span>
+<span><span class="co">## 3.583800e-13 4.940048e-12</span></span></code></pre>
 <p><strong>mieco against the paper.</strong> The headline numbers are
 reproduced: stage explains 14% (bacteria) and 13% (fungi) of the
 variation at the moist site, and 20% and 16% at the dry site, as the
@@ -1109,8 +1109,8 @@ that table):</p>
 <span>  R2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">s4_mieco_draw</span><span class="op">[[</span><span class="va">s</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">R2</span> <span class="op">-</span> <span class="va">ref_s4_mieco_draw</span><span class="op">[[</span><span class="va">s</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">R2</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  F  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">s4_mieco_draw</span><span class="op">[[</span><span class="va">s</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="cn">F</span>  <span class="op">-</span> <span class="va">ref_s4_mieco_draw</span><span class="op">[[</span><span class="va">s</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="cn">F</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">##           Moist          Dry</span></span>
-<span><span class="co">## R2 2.839673e-13 5.220824e-14</span></span>
-<span><span class="co">## F  4.015011e-12 4.516387e-12</span></span></code></pre>
+<span><span class="co">## R2 2.839950e-13 5.220824e-14</span></span>
+<span><span class="co">## F  4.015011e-12 4.516609e-12</span></span></code></pre>
 <p>To see the spread across draws, <code>rarefy(times = 20)</code> draws
 20 tables, and the bacterial model of Table S4 is refitted on each
 (without permutations, since only R² is needed):</p>

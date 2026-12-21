@@ -75,7 +75,8 @@ controls (decontam).
 
 Remove batch effects (study, sequencing run, extraction kit) from a
 table while keeping the effects of named covariates (MMUPHin, ComBat,
-ComBat-seq, ConQuR).
+ComBat-seq, ConQuR), or pool case-control studies as percentiles of the
+controls of each study.
 
 - [`batch_correct()`](https://cmmr.github.io/mieco/reference/batch_correct.md)
   : Batch Correction
@@ -89,6 +90,8 @@ ComBat-seq, ConQuR).
   ConQuR Batch Correction
 - [`conqur_tune()`](https://cmmr.github.io/mieco/reference/conqur_tune.md)
   : Tune ConQuR's Fitting Strategy
+- [`percentile_norm()`](https://cmmr.github.io/mieco/reference/percentile_norm.md)
+  : Percentile Normalization of Cases Against Controls
 - [`batch_plots`](https://cmmr.github.io/mieco/reference/batch_plots.md)
   : Plots of a Batch Correction
 - [`list_batch_corrections()`](https://cmmr.github.io/mieco/reference/batch_corrections.md)

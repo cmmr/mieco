@@ -256,6 +256,10 @@
 - **Charles F. F. Karney**. Contributor, copyright holder.  
   GeographicLib's geodesic routines (geo_dist(method = 'geodesic'))
 
+- **Claire Duvallet**. Contributor, copyright holder.  
+  percentile normalization (percentile_norm()), ported from
+  'q2-perc-norm'
+
 - **Alkek Center for Metagenomics and Microbiome Research**. Copyright
   holder, funder.
 

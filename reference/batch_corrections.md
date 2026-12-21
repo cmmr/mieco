@@ -84,26 +84,36 @@ will be applied to the
 ``` r
     # A data.frame of all available methods.
     list_batch_corrections()
-#>           id                     name design              means      input
-#> 1    mmuphin MMUPHin Batch Correction  batch relative abundance abundances
-#> 2     combat                   ComBat  batch              value abundances
-#> 3 combat_seq               ComBat-seq  batch              count     counts
-#> 4     conqur                   ConQuR  batch              count     counts
-#>   continuous covariates blocked random cost draws cpus    citation        tier
-#> 1      FALSE      FALSE   FALSE   none  n p FALSE TRUE      ma2022 recommended
-#> 2      FALSE      FALSE   FALSE   none  n p FALSE TRUE johnson2007    standard
-#> 3      FALSE      FALSE   FALSE   none  n p FALSE TRUE   zhang2020    standard
-#> 4      FALSE      FALSE   FALSE   none  n p FALSE TRUE    ling2022 recommended
-#>                                                                                              use_when
-#> 1           Remove study or batch effects from microbiome tables before pooling them (meta-analysis).
-#> 2                    Remove batch effects from continuous values, such as log-transformed abundances.
-#> 3                                    Remove batch effects from counts with a negative binomial model.
-#> 4 Remove batch effects from counts while keeping their zeros and distributions (quantile regression).
+#>                id                     name design              means
+#> 1         mmuphin MMUPHin Batch Correction  batch relative abundance
+#> 2          combat                   ComBat  batch              value
+#> 3      combat_seq               ComBat-seq  batch              count
+#> 4          conqur                   ConQuR  batch              count
+#> 5 percentile_norm Percentile Normalization  batch         percentile
+#>         input continuous covariates blocked random cost draws cpus    citation
+#> 1  abundances      FALSE      FALSE   FALSE   none  n p FALSE TRUE      ma2022
+#> 2  abundances      FALSE      FALSE   FALSE   none  n p FALSE TRUE johnson2007
+#> 3      counts      FALSE      FALSE   FALSE   none  n p FALSE TRUE   zhang2020
+#> 4      counts      FALSE      FALSE   FALSE   none  n p FALSE TRUE    ling2022
+#> 5 proportions      FALSE      FALSE   FALSE   none  n p FALSE TRUE gibbons2018
+#>          tier
+#> 1 recommended
+#> 2    standard
+#> 3    standard
+#> 4 recommended
+#> 5  specialist
+#>                                                                                                                             use_when
+#> 1                                          Remove study or batch effects from microbiome tables before pooling them (meta-analysis).
+#> 2                                                   Remove batch effects from continuous values, such as log-transformed abundances.
+#> 3                                                                   Remove batch effects from counts with a negative binomial model.
+#> 4                                Remove batch effects from counts while keeping their zeros and distributions (quantile regression).
+#> 5 Pool case-control studies without a model, as percentiles of each study's own controls, for a rank test of cases against controls.
 #>    seed  tree added
 #> 1 FALSE FALSE 0.1.0
 #> 2 FALSE FALSE 0.1.0
 #> 3  TRUE FALSE 0.1.0
 #> 4  TRUE FALSE 0.1.0
+#> 5  TRUE FALSE 0.1.0
 
     # Find the method for MMUPHin's adjust_batch().
     match_batch_correction('adjust_batch')$id

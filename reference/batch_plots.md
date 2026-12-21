@@ -10,11 +10,12 @@ result draws
 by default;
 [`plot_means()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
 is also available. A
-[`conqur()`](https://cmmr.github.io/mieco/reference/conqur.md) result
-has only
+[`conqur()`](https://cmmr.github.io/mieco/reference/conqur.md) or
+[`percentile_norm()`](https://cmmr.github.io/mieco/reference/percentile_norm.md)
+result has only
 [`plot_means()`](https://cmmr.github.io/mieco/reference/mieco_plots.md):
-ConQuR estimates no batch effects. Together they are MMUPHin's
-diagnostic figure for a corrected table, in base graphics.
+neither estimates batch effects. Together they are MMUPHin's diagnostic
+figure for a corrected table, in base graphics.
 
 ## Value
 
@@ -43,7 +44,10 @@ diagnostic figure for a corrected table, in base graphics.
   of the values it corrected;
   [`combat_seq()`](https://cmmr.github.io/mieco/reference/combat_seq.md)'s
   and [`conqur()`](https://cmmr.github.io/mieco/reference/conqur.md)'s
-  are of counts.
+  are of counts;
+  [`percentile_norm()`](https://cmmr.github.io/mieco/reference/percentile_norm.md)'s
+  are of percentiles, before against the controls of every batch pooled,
+  after against the batch's own (so its controls' mean is 50).
 
 The plot reads only the attributes stored with the result, so a table
 taken apart with `[` can't be plotted. The real check of a correction is
@@ -73,7 +77,8 @@ the `plot_*()` function, after `x`:
 [`mmuphin()`](https://cmmr.github.io/mieco/reference/mmuphin.md),
 [`combat()`](https://cmmr.github.io/mieco/reference/combat.md),
 [`combat_seq()`](https://cmmr.github.io/mieco/reference/combat_seq.md),
-[`conqur()`](https://cmmr.github.io/mieco/reference/conqur.md);
+[`conqur()`](https://cmmr.github.io/mieco/reference/conqur.md),
+[`percentile_norm()`](https://cmmr.github.io/mieco/reference/percentile_norm.md);
 [mieco_plots](https://cmmr.github.io/mieco/reference/mieco_plots.md).
 
 ## Examples
