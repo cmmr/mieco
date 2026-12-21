@@ -562,8 +562,8 @@ the environment variable `MIECO_TESTS` says how far:
 | Tier | Where | Runs | Budget |
 |:-----|:------|:-----|:-------|
 | **cran** | `tests/cran/test-smoke.r` | everywhere, CRAN included (the only tier in the tarball) | ~10 s |
-| **build** | `tests/full/build/test-<name>.r` | every push and pull request, every platform (`MIECO_TESTS` unset or `build`) | ~2 min for all of it on one core here |
-| **validation** | `tests/full/validation/test-<name>.r` | `MIECO_TESTS=validation`: weekly, by hand (R CMD check workflow, `tiers: validation`), before every release, and on R-hub (sanitizers, valgrind) | no limit; ~15 min now |
+| **build** | `tests/full/build/test-<name>.r` | every push and pull request, every platform (`MIECO_TESTS` unset or `build`) | under 5 min: 284 s of CPU here (2026-12-21); keep it there |
+| **validation** | `tests/full/validation/test-<name>.r` | `MIECO_TESTS=validation`: weekly, by hand (R CMD check workflow, `tiers: validation`), before every release, and on R-hub (sanitizers, valgrind) | no limit; ~17 min of CPU now |
 
 `tests/full/` also holds what both of its tiers share: `helper.r` (sourced
 by the runner), the fixtures `expected/<name>.rds`, and the probe tables
