@@ -125,7 +125,7 @@
                     'plot_composition', 'plot_abundance') %in% ns))
   expect_false(any(c('batch_combat', 'batch_combat_seq', 'batch_conqur', 'batch_conqur_tune', 'batch_mmuphin',
                      'secom_distance', 'composition_barplot', 'abundance_heatmap') %in% ns))
-  expect_identical(list_batch_corrections('id'), c('mmuphin', 'combat', 'combat_seq', 'conqur'))
+  expect_identical(list_batch_corrections('id'), c('mmuphin', 'combat', 'combat_seq', 'conqur', 'percentile_norm'))
   expect_identical(names(list_batch_corrections('func')), list_batch_corrections('id'))
   expect_identical(match_batch_correction('combat')$func, combat)
   expect_true('secom_dcor' %in% list_feature_assocs('id'))
