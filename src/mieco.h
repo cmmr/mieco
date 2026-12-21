@@ -682,6 +682,34 @@ SEXP rpca_core(int n, int m, int *rpos, int *ridx, double *rval,
                double step, int n_threads, const char *no_var);
 SEXP rpca_list_append(SEXP x, const char **names, SEXP *vals, int k);
 
+/* --- rpca.c: OptSpace's pieces, shared with rpca_joint.c. A table of
+ * observed entries is set up by rpca_tab_init() and made the current one
+ * by rpca_tab_use(); the other functions work on the current table, at
+ * the rank given to rpca_tab_use(). Factors are row-major. --- */
+typedef struct {
+  int     n, m, nnz;               // Rows, columns, observed entries.
+  int    *rpos, *ridx;  double *rval;   // CSR.
+  int    *cpos, *cidx;  double *cval;   // CSC.
+  int     n_rb, n_cb;  int *rb, *cb;    // Blocks of rows / columns.
+  int     nt_rows, nt_cols;        // Threads for row / column passes.
+} rpca_tab_t;
+
+void   rpca_tab_init(rpca_tab_t *t, int n, int m, int *rpos, int *ridx,
+                     double *rval, int r, int n_threads);
+void   rpca_tab_use(const rpca_tab_t *t, int r);
+void   rpca_ws_init(int r, int max_rb, double step);
+int    rpca_init_svd(int r, int n_threads, double *U, double *V, double *sv,
+                     int *steps);
+void   rpca_solve_s(const double *U, const double *V, double *S);
+double rpca_grad(const double *U, const double *V, const double *S,
+                 double *US, double *VS, double *RVS);
+double rpca_line(const double *U, const double *V, const double *S,
+                 const double *US, const double *RVS, double rho,
+                 double *RUS, double *dU, double *dV, double *dUS);
+void   rpca_pca(const double *U, const double *S, const double *V, int n,
+                int m, int r, double *scores, double *loadings, double *eig);
+SEXP   rpca_dist(const double *U, int n, int r, int n_threads);
+
 /* --- pca.c: the centred (scaled) table, shared with rda(), plsda(), oplsda(),
  * splsda() and diablo(). Each pca_table_init() sets up a table of its own (a
  * handle), so several can be in use at once. --- */
