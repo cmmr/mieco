@@ -338,6 +338,9 @@
       (`c("Age", "BMI")`, or a JSON array of them), as the function and its
       help take it; it was refused ("must be a formula, or its parts").
       The schema's `model` says so with `columns = TRUE`.
+    * `phylo_signal()` and `beta_nti()` need a tree of the features (or
+      `taxa_dm`), as `mpd_ses()` does, and `philr()` a tree, as
+      `philr_distance()` does: their schemas' `needs` now say so.
   * `distance_decay()`'s error for pairs of similarity 0 under a
     least-squares exponential or power fit is an input error about `fit`
     (it was about `dm`), the setting to change, with the pair's samples,

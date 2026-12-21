@@ -217,7 +217,8 @@
                'Every pair of taxa is at the same phylogenetic distance')
   expect_error(phylo_signal(small, site, ~ pH, taxa_dm = dist(1:5)), 'one row per taxon')
 
-  # The schema: column names for `formula`, as phylo_signal() takes them. ====
+  # The schema: column names for `formula`, as phylo_signal() takes them;
+  # a tree needed, as for mpd_ses(). ====
 
   r <- mieco_resolve('phylo_signal', list(formula = c('pH', 't')), site)
   expect_identical(r$problems, list())
@@ -229,6 +230,7 @@
   expect_true(grepl("doesn't have: nope", r$problems[[1]]$message))
   expect_true(grepl('column names', mieco_resolve('phylo_signal', list(formula = c('pH', '~ t')), site)$problems[[1]]$message))
   expect_error(mieco_check('permanova', list(formula = c('pH', 't')), site), 'must be a formula, or its parts')
+  expect_true(isTRUE(mieco_schema('phylo_signal')$needs$tree))
 
 
 
