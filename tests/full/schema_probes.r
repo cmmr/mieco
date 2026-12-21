@@ -140,7 +140,7 @@ SCHEMA_PROBES <- list(
   core_abundance = quote(core_abundance(counts, cpus = cpus)),
   core_features = quote(core_features(counts, cpus = cpus)),
   core_occupancy = quote(core_occupancy(counts, cpus = cpus)),
-  corncob = quote(corncob(xd, groups = g12, cpus = cpus)),
+  corncob = quote(corncob(xd, groups = g12, variability = TRUE, cpus = cpus)),
   count_ord = quote(count_ord(counts, 'pca', cpus = cpus)),
   count_rollup = quote(count_rollup(counts, rep(c('a', 'b', 'c'), 4), cpus = cpus)),
   filter_features = quote(filter_features(counts, detection = 0.1, prevalence = 3, cpus = cpus)),

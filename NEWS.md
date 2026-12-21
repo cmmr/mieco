@@ -2069,6 +2069,24 @@
   page warns that fitZig had badly inflated false discovery rates in
   benchmarks.
 
+* New `corncob()`: corncob's beta-binomial regression (Martin, Witten &
+  Willis 2020), written clean room from the paper, corncob's documentation
+  and its outputs. Each feature's count out of its sample's total is
+  beta-binomial, its mean relative abundance a logistic-linear model of
+  `formula` and its over-dispersion one of `phi_formula` (by default the
+  same model), so differential abundance is tested while differential
+  variability is modelled, and with `variability = TRUE` tested too
+  (columns `phi_*`). Wald tests from the observed information, or
+  likelihood ratio tests (`lrt = TRUE`), of every coefficient; a parametric
+  bootstrap with `n_draws`. Features whose presence a design separates
+  (corncob's discriminant taxa) are found exactly beforehand and get `NA`.
+  Estimates and standard errors equal corncob 0.4.2's to about 1e-7 (its
+  optimizer's tolerance), likelihood ratio p-values to about 1e-9.
+  Threaded C over a sparse table, the same for any `cpus` (TIMINGS). A
+  method of `da_test()` (`'corncob'`, `'bbdml'`, `'beta-binomial'`), with
+  volcano, MA, forest and rank plots of either model; `da_sensitivity()`
+  reruns it with `phi_formula = "~1"`.
+
 * New `mirkat()`: the microbiome regression-based kernel association test
   (MiRKAT; Zhao et al. 2015), written clean-room from the papers and from a
   mathematical specification of MiRKAT 1.2.3's p-values. It tests whether
