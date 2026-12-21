@@ -90,6 +90,7 @@ MIECO_PLOTS <- list(
   mantel_correlogram  = 'correlogram',
   mantel_regression   = 'dotchart',
   distance_decay      = 'scatter',
+  phylo_signal        = 'correlogram',
   titan               = c('forest', 'curve'),
   dbmem               = c('bar', 'map'),
   prc                 = 'prc',

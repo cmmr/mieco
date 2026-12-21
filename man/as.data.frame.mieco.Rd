@@ -79,6 +79,7 @@ would be: \code{data.frame(shannon = shannon(counts))}.
    \code{\link[=zero_pattern]{zero_pattern()}} \tab \code{samples}, \code{patterns}, \code{features} \cr
    \code{\link[=distance_decay]{distance_decay()}} \tab \code{fits}, \code{comparisons} (with groups), \code{pairs} \cr
    \code{\link[=core_occupancy]{core_occupancy()}} \tab \code{features}, \code{curve} \cr
+   \code{\link[=phylo_signal]{phylo_signal()}} \tab \code{classes}, \code{optima} \cr
 }
 
 

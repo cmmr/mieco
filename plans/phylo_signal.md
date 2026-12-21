@@ -17,6 +17,71 @@ still says to ask, this section wins.
 - Default distance classes: pin down what Stegen et al. (2013) and later papers use; if they agree on fixed-width classes over short distances, that is the default, otherwise `mantel_correlogram()`'s. The implementing session decides from what it finds and documents it (supervisor's choice).
 
 
+
+## Decisions made while implementing (2026-12-21)
+
+- **Signature:** `phylo_signal(counts, data = NULL, formula = NULL, tree =
+  NULL, taxa_dm = NULL, scale = TRUE, margin = 1L, breaks = NULL, n_classes
+  = 50L, method = 'pearson', permutations = 999L, p_adjust = 'holm',
+  progressive = TRUE, seed = 0L, cpus = n_cpus())`. `data` defaults to
+  `NULL` so that a phyloseq / rbiom / SummarizedExperiment `counts` gives
+  its own sample metadata; otherwise it is required. `formula` also takes
+  column names (`'pH'`, `c('pH', 'Body Site')`), as the README's naming rule
+  asks. `cutoff` and `alternative` are not offered: vegan's `cutoff = TRUE`
+  and the sign-directed test, as the papers ran them.
+- **Default classes: `n_classes = 50`.** Stegen et al. (2012) binned at
+  0.01 units of a maximum of 3.64 (no correlogram); Stegen et al. (2013)
+  and Dini-Andreote et al. (2015) give the settings only in their
+  supplements; the papers that state them use 50 phylogenetic distance
+  classes with vegan's `mantel.correlog()` and a progressive correction
+  (for resolution at short phylogenetic distances, by their account), or
+  classes 0.02 wide on distances standardized to 0-1
+  (e.g. Sci. Rep. 7:17492, 2017), which is the same 50 classes. Equal
+  widths from the smallest to the largest distance, as vegan's `n.class`.
+  `"auto"` / `NULL` still give Sturges' rule. The p-value adjustment stays
+  vegan's default, Holm's, progressive (the papers' "progressive
+  Bonferroni").
+- **Weights: relative abundances per sample.** iCAMP 1.9.1's
+  `dniche(method = 'niche.value')` (checked on its outputs) weights by the
+  counts themselves; Stegen et al. used rarefied tables, where the two
+  agree. Relative abundances keep a deep sample from dominating an
+  unrarefied table; the docs say so, and the tests check equality with
+  iCAMP on a table of equal totals.
+- **`scale = TRUE` standardizes the variables over the samples** (divides
+  by their standard deviation, `n - 1`), not the optima: iCAMP's
+  `overalldist = TRUE` "ALL" niche difference is exactly this Euclidean
+  distance (checked to 1e-16). The `optima` attribute stays in the
+  variables' own units. iCAMP's per-variable differences are
+  `|o_i - o_j| / max`, which no correlation sees.
+- **Taxa absent from every sample** are left out with a message (they have
+  no optimum) and listed in attribute `dropped`; `tree` (or a labelled
+  `taxa_dm`) need only cover the taxa used. At least 3 taxa must remain.
+- **Kind `c('phylo_signal', 'mantel_correlogram')`**, not plain
+  `mantel_correlogram`: so that `as.data.frame(x, part = 'optima')` works
+  (parts `classes`, `optima`) and the plot's x axis says "Phylogenetic
+  distance"; printing and plotting otherwise fall through to
+  `mantel_correlogram`'s. Title "Phylogenetic Signal in Niche Preferences"
+  (RESULT_TITLES), not "of <input>".
+- **Shared code.** `mantel_correlogram()`'s body after its input checks is
+  now `correlogram_core()` (no change in its results; its messages take a
+  `unit`, "samples" or "taxa"). `perm_matrix()` takes a `unit` for its
+  message, `bioenv_vars()` a `why`. New C: `src/phylo_signal.c`
+  (`C_ps_optima`, sparse, one pass; `C_patristic`, the packed triangle of
+  patristic distances in O(1) per pair from `ptree_init()`'s LCA table,
+  threaded by pair ranges) and `ptree_dist()` in `src/phylo_structure.c`.
+- **For icamp() (item 117):** `ps_niche_dist(optima, sds)`,
+  `ps_phylo_dist(tree, taxa_dm, features, D, keep, cpus)`, `tri_subset()`,
+  `correlogram_core()` and `C_ps_optima` / `C_patristic` work on any subset
+  of taxa (a bin). iCAMP's `ps.bin()` is one Mantel test per bin and
+  variable (its Rd), not a correlogram: `mantel()`'s internals
+  (`mantel_std()`, `C_mantel`) on these two triangles give that.
+- **Not done:** Blomberg's K and Pagel's lambda (as planned); `ps.bin()`
+  parity, which belongs to item 117.
+- **Speed:** each permutation is one pass over the p(p - 1)/2 pairs
+  (`C_mantel_classes`): about 1 s for 500 taxa and 15 s for 2,000 taxa with
+  999 permutations on this (loaded, 4-core) machine; the docs recommend a
+  prevalence filter.
+
 ## What it is
 
 The phylogenetic null-model framework (`beta_nti()`, `assembly_processes()`,

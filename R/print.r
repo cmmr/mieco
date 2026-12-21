@@ -340,6 +340,7 @@ print_df_label <- function (x) {
     first_differences = 'First Differences',
     first_distances   = 'First Distances',
     mantel_correlogram = 'Mantel correlogram',
+    phylo_signal  = 'Phylogenetic signal (Mantel correlogram)',
     bioenv        = if (isTRUE(attr(x, 'partial', exact = TRUE))) 'BIO-ENV (partial)' else 'BIO-ENV',
     decontam      = ,
     decontam_not  = {
