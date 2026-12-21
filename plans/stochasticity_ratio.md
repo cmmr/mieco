@@ -66,6 +66,9 @@ null.models), and NST's outputs. NST's R code was not read.
   existing name and the n_<unit> rule); `compare` as in distance_decay(),
   default TRUE (NST's docs say to use the bootstrap for NST's variation).
   `n_draws` default 1000 (NST's `rand`); `n_bootstraps` 999 (nst.boot's).
+  Limits: `n_draws` 1 .. 1e5 and `n_bootstraps` 1 .. 1e5, low enough that
+  tests/full/test-mieco_schema.r's call at each maximum stays quick (at
+  1e7 bootstraps the probe ran out of memory and killed the suite).
 - **Result:** kind `stochasticity_ratio`, one row per group (group,
   n_samples, n_pairs, st, nst, mst); parts `pairs`, `bootstrap`,
   `comparisons`; attribute `bootstrap_values` for the box plot. Plots:

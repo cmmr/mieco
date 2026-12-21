@@ -21,7 +21,7 @@ Given to \code{plot()} or to \code{\link[=plot_bar]{plot_bar()}} or \code{\link[
 \item \code{type}: \code{'bar'} or \code{'box'}. Default: the first of the result's plots.
 \item \code{index}: The ratio to draw: \code{'nst'}, \code{'mst'} or \code{'st'}. Default:
 \code{'nst'}.
-\item \code{col}: The bars' colour. Default: grey.
+\item \code{col}: The bars' colour (bar plot). Default: grey.
 \item \code{p_max}: In the box plot, brackets are drawn for the comparisons whose
 adjusted p-value is at most this. Default: \code{0.05}.
 \item \code{...}: Passed on to \code{\link[graphics:barplot]{graphics::barplot()}} or \code{\link[graphics:boxplot]{graphics::boxplot()}}:

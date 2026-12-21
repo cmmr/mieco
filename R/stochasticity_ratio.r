@@ -266,10 +266,13 @@ sr_core <- function (
     v <- get(a)
     if (!isTRUE(v) && !isFALSE(v)) stop_input('`', a, '` must be TRUE or FALSE.', arg = a)
   }
-  n_draws <- assembly_n_draws(n_draws)
+  if (!is.numeric(n_draws) || length(n_draws) != 1 || !is.finite(n_draws) ||
+      n_draws < 1 || n_draws %% 1 != 0 || n_draws > 1e5)
+    stop_input('`n_draws` must be a whole number from 1 to 1e5.', arg = 'n_draws')
+  n_draws <- as.integer(n_draws)
   if (!is.numeric(n_bootstraps) || length(n_bootstraps) != 1 || !is.finite(n_bootstraps) ||
-      n_bootstraps < 1 || n_bootstraps %% 1 != 0 || n_bootstraps > 1e7)
-    stop_input('`n_bootstraps` must be a whole number from 1 to 1e7.', arg = 'n_bootstraps')
+      n_bootstraps < 1 || n_bootstraps %% 1 != 0 || n_bootstraps > 1e5)
+    stop_input('`n_bootstraps` must be a whole number from 1 to 1e5.', arg = 'n_bootstraps')
   n_bootstraps <- as.integer(n_bootstraps)
 
   validate_counts()
@@ -569,7 +572,7 @@ has_parts_mieco_stochasticity_ratio <- function (x, part) {
 #' * `type`: `'bar'` or `'box'`. Default: the first of the result's plots.
 #' * `index`: The ratio to draw: `'nst'`, `'mst'` or `'st'`. Default:
 #'   `'nst'`.
-#' * `col`: The bars' colour. Default: grey.
+#' * `col`: The bars' colour (bar plot). Default: grey.
 #' * `p_max`: In the box plot, brackets are drawn for the comparisons whose
 #'   adjusted p-value is at most this. Default: `0.05`.
 #' * `...`: Passed on to [graphics::barplot()] or [graphics::boxplot()]:
@@ -600,6 +603,8 @@ plot_mieco_stochasticity_ratio <- function (
   type  <- match.arg(type)
   index <- match.arg(index)
   args  <- list(...)
+  if (!is.numeric(p_max) || length(p_max) != 1 || is.na(p_max) || p_max < 0 || p_max > 1)
+    stop_input('`p_max` must be a number from 0 to 1.', arg = 'p_max')
   if (!all(c('group', 'st', 'nst', 'mst') %in% names(x)))
     stop_input('`x` must be a stochasticity_ratio() result.', arg = 'x')
 

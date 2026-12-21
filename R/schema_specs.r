@@ -766,9 +766,9 @@ FN_PARAMS <- list(
                        note = 'With abundances, Ruzicka (jaccard) or 1 - Bray-Curtis (bray); without, Jaccard or Sorensen.'),
     null_model   = arg('choice', choices = c('pf', 'pe', 'ff')),
     abundance_weighted = LGL,
-    n_draws      = arg('integer', min = 1, max = 1e8),
+    n_draws      = arg('integer', min = 1, max = 1e5),
     compare      = LGL,
-    n_bootstraps = arg('integer', min = 1, max = 1e7, when = list(when_is('compare', TRUE))),
+    n_bootstraps = arg('integer', min = 1, max = 1e5, when = list(when_is('compare', TRUE))),
     p_adjust     = arg('choice', choices = stats::p.adjust.methods, when = list(when_set('groups'), when_is('compare', TRUE)))),
   ord_surface        = list(
     y         = arg('columns', class = 'numeric', max_n = NA, forms = c('columns', 'values')),
@@ -1754,6 +1754,7 @@ DA_PLOT_ARGS <- list(
 PLOT_ARG_PLOTS <- list(
   alpha_test    = list(p_max = 'box', letters = 'box'),
   alpha_gam     = list(p_max = 'box', letters = 'box'),
+  stochasticity_ratio = list(p_max = 'box', col = 'bar'),
   indicator_species = list(col = 'heatmap'),
   titan         = list(filter = 'curve', n_features = 'forest'),
   ord = list(
