@@ -210,6 +210,40 @@
 
 
 
+  # Inputs. ====
+
+  base <- icamp(cm7, tree7, max_distance = 2.2, min_bin_size = 2, n_draws = 9, cpus = 1)
+  same <- function (r) expect_identical(r[c('pairs', 'bins', 'taxa')], base[c('pairs', 'bins', 'taxa')])
+  same(icamp(t(cm7), tree7, max_distance = 2.2, min_bin_size = 2, n_draws = 9, margin = 2, cpus = 1))
+  same(icamp(Matrix::Matrix(cm7, sparse = TRUE), tree7, max_distance = 2.2, min_bin_size = 2, n_draws = 9, cpus = 1))
+  if (requireNamespace('slam', quietly = TRUE))
+    same(icamp(slam::as.simple_triplet_matrix(cm7), tree7, max_distance = 2.2, min_bin_size = 2, n_draws = 9, cpus = 1))
+  # Presence: TRUE is one individual.
+  rl <- icamp(cm7 > 2, tree7, max_distance = 2.2, min_bin_size = 2, n_draws = 9, cpus = 1)
+  expect_identical(rl$pairs, icamp((cm7 > 2) * 1L, tree7, max_distance = 2.2, min_bin_size = 2, n_draws = 9, cpus = 1)$pairs)
+  expect_error(icamp(matrix(letters[1:4], 2, 2, dimnames = list(1:2, c('a1', 'a2'))), tree7), 'numeric')
+  # No sample names: positions.
+  cmr <- cm7
+  rownames(cmr) <- NULL
+  expect_identical(icamp(cmr, tree7, n_draws = 2, cpus = 1)$pairs$sample_1[1], '1')
+  # Groups as a factor keep its levels' order.
+  rf <- icamp(cm7, tree7, groups = factor(grp, c('b', 'a')), max_distance = 2.2, min_bin_size = 2, n_draws = 9, cpus = 1)
+  expect_identical(rf$groups$group, c('all', 'b', 'a'))
+  # A group whose only pair has an empty sample: no abundances.
+  rz <- icamp(cme, tree7, groups = c('x', 'x', 'y', 'y', rep('z', 4)), max_distance = 2.2, min_bin_size = 2, n_draws = 9, cpus = 1)
+  expect_identical(rz$groups$n_pairs[rz$groups$group == 'y'], 0L)
+  expect_true(all(is.na(rz$bins$abundance[rz$bins$group == 'y'])))
+  # One taxon: no tree to speak of.
+  expect_error(icamp(cm7[, 'a1', drop = FALSE], tree7, n_draws = 9, cpus = 1), 'at least two')
+  # taxa_dm without taxa names, and with a taxon absent.
+  cmn <- unname(cmu)
+  cmn[, 3] <- 0L
+  rn <- icamp(cmn, taxa_dm = stats::as.dist(unname(as.matrix(pdu))), max_distance = 1.5, min_bin_size = 2, n_draws = 9, cpus = 1)
+  expect_identical(rn$taxa$feature, as.character(1:7))
+  expect_identical(rn$taxa$bin[3], NA_integer_)
+
+
+
   # The result. ====
 
   expect_identical(class(r7), 'mieco')
