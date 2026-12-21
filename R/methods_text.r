@@ -216,6 +216,7 @@ METHODS_FNS <- list(
   cross_assoc   = mf('Features were correlated with the variables of a second table', function (a) {
                        m <- if (is.null(a$method)) 'spearman' else a$method
                        switch(m, kendall = 'kendall1970', pearson = character(0), 'spearman1904') }, c('method', 'p_adjust')),
+  halla         = mf('Blocks of associated features between the two tables were found by hierarchical all-against-all association testing (HAllA): every pair of features was correlated, each table\'s features were clustered hierarchically, and the two trees were descended together to the blocks in which the share of significant pairs reached 1 - FNR', c('ghazi2022', 'benjamini1995'), c('method', 'alpha', 'fnr', 'linkage', 'max_freq')),
 
   # Ordination, regression and tests on distances.
   envfit        = mf('Variables were fitted onto the ordination, with permutation tests', 'dargie1984'),

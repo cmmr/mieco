@@ -351,10 +351,12 @@ reference:
   - assoc_network_random
   - assoc_cohesion
 - subtitle: Between tables
-  desc: Correlations between the features of one table (taxa) and the variables of another measured on the same samples (environmental factors, metabolites), with adjusted p-values and a starred heatmap.
+  desc: Correlations between the features of one table (taxa) and the variables of another measured on the same samples (environmental factors, metabolites), with adjusted p-values and a starred heatmap; and the blocks of associated features that HAllA finds among them.
   contents:
   - cross_assoc
   - cross_assoc_plots
+  - halla
+  - halla_plots
 
 - title: Community Ecology
   desc: What structures a community, from its types, and the processes that assembled it to how widely its taxa range and where its members came from.

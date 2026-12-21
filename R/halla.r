@@ -88,9 +88,9 @@ HALLA_LINKAGES <- c(single = 0L, complete = 1L, average = 2L, weighted = 6L)
 #'     `x_dropped`, `y_dropped` (those `max_freq` left out).
 #'
 #'   `as.data.frame(res)` gives the blocks with the features as text
-#'   (separated by `"; "`), `as.data.frame(res, 'members')` one row per
+#'   (separated by `"; "`), `as.data.frame(res, part = 'members')` one row per
 #'   feature of each block (`block`, `table`, `feature`), and
-#'   `as.data.frame(res, 'associations')` every pair. `plot(res)` draws the
+#'   `as.data.frame(res, part = 'associations')` every pair. `plot(res)` draws the
 #'   hallagram ([plot_heatmap()]): see [halla_plots].
 #'
 #' @details
@@ -193,7 +193,7 @@ HALLA_LINKAGES <- c(single = 0L, complete = 1L, average = 2L, weighted = 6L)
 #'     res
 #'
 #'     # The features of each block, one per row
-#'     head(as.data.frame(res, 'members'))
+#'     head(as.data.frame(res, part = 'members'))
 #'
 #'     plot(res)
 #'
@@ -665,7 +665,9 @@ plot_mieco_halla <- function (x, n_blocks = 50, mask = FALSE, dots = TRUE, col =
   mai <- graphics::par('mai')
   mai[2L] <- max(mai[2L], max(graphics::strwidth(rows, 'inch', cex = 0.7)) + 0.25)
   mai[1L] <- max(mai[1L], max(graphics::strwidth(cols, 'inch', cex = 0.7)) + 0.6)
-  if (key) mai[4L] <- max(mai[4L], 1)
+  # The key sits 4% to 8% of the plot's width right of it, its labels
+  # after (as composition_barplot()'s): room for all of that.
+  if (key) mai[4L] <- max(mai[4L], (0.1 * (graphics::par('fin')[[1L]] - mai[2L]) + 0.55) / 1.1)
 
   pa  <- ca_or(attr(x, 'p_adjust', exact = TRUE), 'adjusted')
   cap <- c(
@@ -716,7 +718,7 @@ plot_mieco_halla <- function (x, n_blocks = 50, mask = FALSE, dots = TRUE, col =
     y0 <- p - sr[2] + 0.5; y1 <- p - sr[1] + 1.5
     if (k <= length(top)) {
       graphics::rect(x0, y0, x1, y1, border = 'black', lwd = 2)
-      cx <- max(0.6, min(2, 0.4 + 0.25 * min(sr[2] - sr[1], sc[2] - sc[1] + 1)))
+      cx <- max(0.8, min(2, 0.55 + 0.3 * min(sr[2] - sr[1] + 1, sc[2] - sc[1] + 1)))
       plot_halo_text((x0 + x1) / 2, (y0 + y1) / 2, k, cex = cx)
     }
     else graphics::rect(x0, y0, x1, y1, border = 'grey50', lwd = 1.5, lty = if (whole) 1 else 3)
@@ -730,8 +732,8 @@ plot_mieco_halla <- function (x, n_blocks = 50, mask = FALSE, dots = TRUE, col =
 
 # White text with a dark outline, readable on any colour.
 plot_halo_text <- function (x, y, label, cex = 1) {
-  w <- graphics::strwidth('M', cex = cex) * 0.08
-  h <- graphics::strheight('M', cex = cex) * 0.08
+  w <- graphics::strwidth('M', cex = cex) * 0.06
+  h <- graphics::strheight('M', cex = cex) * 0.06
   for (a in seq(0, 2 * pi, length.out = 9)[-9])
     graphics::text(x + w * cos(a), y + h * sin(a), label, col = 'black', cex = cex, font = 2)
   graphics::text(x, y, label, col = 'white', cex = cex, font = 2)

@@ -59,7 +59,7 @@ TOPIC_SECTIONS <- data.frame(
     'Which features keep a constant ratio across samples, the compositionally valid alternative to correlation. A dist over the features.',
     'First looks at a composition before analysing it. variation_array() summarizes every pair of features\' log ratios and each feature\'s share of the total variance; zero_pattern() shows which features are zero together, before choosing a pseudocount or replace_zeros() method.',
     'Plain Spearman and Pearson correlations between features, with p-values; correlations between their absolute abundances, estimated from relative abundances (a dist over the features) or after removing the samples\' sequencing biases (SECOM), sparse networks of conditional dependence (SPIEC-EASI), the pairs above a cutoff, the networks they make (with Zi-Pi roles), their robustness and vulnerability, and cohesion. feature_assoc() runs any association measure by name.',
-    'Correlations between the features of one table (taxa) and the variables of another measured on the same samples (environmental factors, metabolites), with adjusted p-values and a starred heatmap.',
+    'Correlations between the features of one table (taxa) and the variables of another measured on the same samples (environmental factors, metabolites), with adjusted p-values and a starred heatmap; and the blocks of associated features that HAllA finds among them.',
     'What structures a community, from its types, and the processes that assembled it to how widely its taxa range and where its members came from.',
     'Assign each sample to one of a few community types. The types come back as a data frame whose `type` column can be used as `groups` in any test or ordination plot.',
     'How far drift and dispersal alone explain a community\'s composition (Sloan\'s neutral community model).',
@@ -365,6 +365,8 @@ TOPICS <- utils::read.csv(
     assoc_cohesion,                   assoc_cohesion,                   associations_and_networks,                              \"Feature associations\",       14, 
     cross_assoc,                      cross_assoc,                      associations_and_networks/between_tables,               \"Feature associations\",       15, 
     cross_assoc_plots,                cross_assoc_plots,                associations_and_networks/between_tables,               ,                                0, 
+    halla,                            halla,                            associations_and_networks/between_tables,               \"Feature associations\",       16, \"blocks of associated features, HAllA\"
+    halla_plots,                      halla_plots,                      associations_and_networks/between_tables,               ,                                0, 
     enterotype,                       enterotype,                       community_ecology/community_types,                      \"Community types\",             1, 
     valencia,                         valencia,                         community_ecology/community_types,                      \"Community types\",             2, 
     valencia_centroids,               valencia_centroids,               community_ecology/community_types,                      ,                                0, 
