@@ -217,6 +217,7 @@ meta <- data.frame(
   expect_identical(attr(ds, '.mieco')$plots, 'box')
   expect_identical(plot(ds), ds)
   expect_identical(plot_box(ds, caption = 'mine', main = 'Mine'), ds)
+  expect_identical(plot(fc), fc)   # factor groups: their levels' order
   nas <- suppressWarnings(dysbiosis_score(dm, rep('h', 6), 'h', subjects = rep('s', 6)))
   expect_identical(arg_of(plot(nas)), 'x')
   grDevices::dev.off()
