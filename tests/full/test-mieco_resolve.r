@@ -310,3 +310,54 @@
   }
 
 #})
+
+
+
+#test_that("a wrapper's method takes, through `...`, the arguments the wrapper doesn't have", {
+
+  # batch_correct() has no `groups`: percentile_norm()'s, which it needs,
+  # go through `...`, as the call takes them.
+  pm <- data.frame(study = rep(c('a', 'b'), each = 12), dx = rep(c('case', 'control'), 12),
+                   stringsAsFactors = FALSE)
+  pargs <- list(method = 'percentile_norm', batch = 'study', groups = 'dx', control = 'control')
+  r <- mieco_resolve('batch_correct', pargs, pm)
+  expect_true(r$ok)
+  expect_identical(r$args$groups, 'dx')
+  expect_true(r$params$groups$required)
+  expect_silent(mieco_check('batch_correct', pargs, pm))
+  # Needed, and checked against the data, as the method's own.
+  r <- mieco_resolve('batch_correct', pargs[c('method', 'batch', 'control')], pm)
+  expect_identical(r$problems[[1]][c('arg', 'message', 'type')],
+                   list(arg = 'groups', message = '`percentile_norm()` needs `groups`.', type = 'missing'))
+  r <- mieco_resolve('batch_correct', utils::modifyList(pargs, list(control = 'healthy')), pm)
+  expect_false(r$ok)
+  expect_identical(r$problems[[1]]$arg, 'control')
+  # A method that takes no `groups` still refuses it.
+  r <- mieco_resolve('batch_correct', list(method = 'combat', batch = 'study', groups = 'dx'), pm)
+  expect_identical(r$problems[[1]]$message, '`batch_correct()` has no argument `groups`.')
+  # The candidate methods, judged with what the call gives.
+  expect_null(mieco_resolve('batch_correct', pargs, pm)$choices$method$percentile_norm)
+
+  # Every wrapper's methods: an argument of the method that the wrapper
+  # neither has nor sets itself (its input; alpha_test()'s and da_test()'s
+  # `term`, which `groups` gives with a `formula`) is the caller's to give
+  # through `...`, as the call takes it.
+  for (w in names(WRAPPER_SETS)) expect_true(w %in% names(DESIGN_WRAPPERS))
+  for (w in c('batch_correct', 'feature_assoc', 'replace_zeros', names(DESIGN_WRAPPERS))) {
+    wf  <- names(formals(get(w, mode = 'function')))
+    sel <- schema_entry(w)$params[[2L]]$name
+    for (id in list_methods(w)$id) {
+      fn <- registry_fn(WRAPPER_REGISTRY[[w]], id)
+      if (is.na(fn)) next
+      mf <- setdiff(names(formals(get(fn, mode = 'function')))[-1L], c(wf, WRAPPER_SETS[[w]], names(wrapper_names(w, id)), '...'))
+      for (nm in mf) {
+        r <- mieco_resolve(w, stats::setNames(list(id, 1), c(sel, nm)))
+        expect_false(any(grepl('has no argument', vapply(r$problems, `[[`, '', 'message'), fixed = TRUE)),
+                     info = paste(w, id, nm))
+      }
+    }
+  }
+  expect_identical(mieco_resolve('da_test', list(test = 'da_lm', formula = '~ dx', term = 'dx'))$problems[[1]]$message,
+                   '`da_test()` has no argument `term`.')
+
+#})

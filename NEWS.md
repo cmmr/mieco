@@ -320,6 +320,14 @@
       method of one grouping, and for the model methods of `dist_test()`,
       `dist_ord()` and `count_ord()` (`mirkat`, whose formula is of
       covariates, needs `groups`), as the functions do.
+    * A wrapper's method takes, through `...`, every argument of its own
+      that the wrapper neither has nor sets itself:
+      `batch_correct(method = "percentile_norm", groups = , control = )`
+      was refused ("`batch_correct()` has no argument `groups`"), though
+      `batch_correct()` passes `groups` on and `percentile_norm()` needs
+      it. Only the arguments a wrapper gives its method itself (its own,
+      the method's input, and `alpha_test()`'s and `da_test()`'s `term`,
+      which `groups` gives with a `formula`) are still the wrapper's.
   * A one-term formula of a column whose name needs backticks, such as
     `` ~ `Body Site` ``, is that column for the one-grouping methods of
     `alpha_test()` and `da_test()` (it was refused), and for `fastancom()`
