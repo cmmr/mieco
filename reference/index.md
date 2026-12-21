@@ -755,6 +755,10 @@ How far drift and dispersal alone explain a community’s composition
   : Sloan's Neutral Community Model
 - [`neutral_model_plots`](https://cmmr.github.io/mieco/reference/neutral_model_plots.md)
   : Plots of a Neutral Community Model Fit
+- [`stochasticity_ratio()`](https://cmmr.github.io/mieco/reference/stochasticity_ratio.md)
+  : Stochasticity Ratios (NST, MST)
+- [`stochasticity_ratio_plots`](https://cmmr.github.io/mieco/reference/stochasticity_ratio_plots.md)
+  : Plots of Stochasticity Ratios
 
 ### Phylogenetic community structure
 

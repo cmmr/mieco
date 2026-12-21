@@ -104,6 +104,7 @@ The rules:
 | [`distance_decay()`](https://cmmr.github.io/mieco/reference/distance_decay.md) | `fits`, `comparisons` (with groups), `pairs` |
 | [`core_occupancy()`](https://cmmr.github.io/mieco/reference/core_occupancy.md) | `features`, `curve` |
 | [`phylo_signal()`](https://cmmr.github.io/mieco/reference/phylo_signal.md) | `classes`, `optima` |
+| [`stochasticity_ratio()`](https://cmmr.github.io/mieco/reference/stochasticity_ratio.md) | `groups`, `pairs`, `bootstrap` and `comparisons` (with `compare`) |
 
 A part that a result doesn't have (a random forest fitted without
 cross-validation has no `roc`) is an error that names those it has.

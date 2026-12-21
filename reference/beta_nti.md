@@ -242,7 +242,8 @@ the NTI of single samples.
 
 Other Community assembly:
 [`assembly_processes()`](https://cmmr.github.io/mieco/reference/assembly_processes.md),
-[`raup_crick_bray()`](https://cmmr.github.io/mieco/reference/raup_crick_bray.md)
+[`raup_crick_bray()`](https://cmmr.github.io/mieco/reference/raup_crick_bray.md),
+[`stochasticity_ratio()`](https://cmmr.github.io/mieco/reference/stochasticity_ratio.md)
 
 ## Examples
 
