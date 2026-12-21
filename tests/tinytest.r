@@ -61,7 +61,8 @@ if (requireNamespace("tinytest", quietly = TRUE)) {
       stray <- list.files(full_dir, pattern = pattern)
       if (length(stray))
         stop("Test files in tests/full/ itself: ", paste(stray, collapse = ", "),
-             ". Put each in full/build/ or full/validation/ (plans/testing.md).")
+             ". Split each into full/build/ and full/validation/ with ",
+             "Rscript data-raw/split_tests.r tests/full/<file> (plans/testing.md).")
 
       source(file = file.path(full_dir, 'helper.r'))
 

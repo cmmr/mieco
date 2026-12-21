@@ -57,22 +57,44 @@ file says why, how the existing tests were moved, and what was measured.
 
 ## Moving a file into the tiers
 
-Branches cut before this change add `tests/full/test-<name>.r`. After
-merging one, split each such file:
+Branches cut before this change add `tests/full/test-<name>.r` (most with
+a line `# ---- validation ----`: the fast tests above it, the validation
+tests below). After merging such a branch:
 
-```sh
-Rscript data-raw/split_tests.r tests/full/test-<name>.r   # with mieco installed, -O2
-```
+1. **New files.** Split each one:
 
-It runs the file once, timing each top-level expression and counting its
-checks, applies the rule above (more than 0.25 s, more than 40 checks,
-`at_home()`, or thread counts above 2: validation; one thread comparison
-stays in build), keeps with each part the setup it reads, rewrites the
-paths to `../expected/` and `../schema_*.r`, and deletes the original.
-Then run both tiers, check that cran + build still cover the method's
-lines (below), read the two files, and commit. A fixture the file adds in
-`tests/full/expected/` stays where it is. A smoke line added to
-`tests/cran/test-smoke.r` needs nothing.
+   ```sh
+   R CMD INSTALL --preclean --library=<scratch lib> .     # the merged code, -O2
+   R_LIBS=<scratch lib> Rscript data-raw/split_tests.r tests/full/test-<name>.r ...
+   ```
+
+   With the separator line, the tests above it go to
+   `tests/full/build/`, those below to `tests/full/validation/`. Without
+   it, the script times each top-level expression and applies the rule
+   (more than 0.25 s, more than 40 checks, `at_home()`, or thread counts
+   above 2: validation; the cheapest thread comparison stays in build).
+   Either way each part keeps the setup it reads (fixtures, inputs,
+   helper functions, the random-number stream, the graphics device), the
+   paths become `../expected/` and `../schema_*.r`, and the original is
+   deleted. The script runs the file once first and stops if it fails.
+   A fixture added in `tests/full/expected/` stays where it is; a smoke
+   line in `tests/cran/test-smoke.r` needs nothing.
+2. **Edited files.** An edit to a file that existed before the tiers lands
+   on one of its tier files: git follows the rename to one of them. If git
+   reports a conflict there, or an edited line is in the other tier's
+   file, apply the hunk by hand to the tier file that has its context
+   (`grep` for it; a line of setup can be in both).
+3. **New probes.** A new export's probe in `schema_probes.r` needs stored
+   values: `Rscript data-raw/expected/regression.r` (with the merged code
+   installed), then commit `tests/full/expected/regression.rds`.
+4. Run both tiers (`MIECO_TESTS=validation`). A split file that fails
+   because its tests share state the script doesn't follow (options,
+   environment variables, a `trace()`): `git checkout` the original back
+   and split again with `--stream` (every test that draws needs the one
+   before it) or `--whole=build` / `--whole=validation`.
+5. Check that cran + build still reach the method's lines (`covr`, see
+   "Coverage" below); move or add build tests for what only validation
+   reaches.
 
 New tests are written straight into the tier they belong to.
 
