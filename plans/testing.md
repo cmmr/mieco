@@ -96,6 +96,14 @@ tests below). After merging such a branch:
    "Coverage" below); move or add build tests for what only validation
    reaches.
 
+Tried on a scratch merge of main at 47e2bb0 (items 101, 104, 105,
+106): git applied main's edits to `test-auto.r`, `test-coda_lasso.r`,
+`test-nonsyntactic_names.r` and `test-random_forest.r` to the right tier
+files and stopped on one conflict (`test-result_contract.r`: the edited
+line is in the build file, git chose the validation one); the four new
+files split at their separators and passed in both tiers; the new probes
+needed `regression.r` re-run.
+
 New tests are written straight into the tier they belong to.
 
 ## What the practice is elsewhere
@@ -197,8 +205,10 @@ measure, and is what the tables give.
 | **After**: validation (weekly, by hand, R-hub) | 168 | 95,768 | 991 s |
 
 - Every push now runs 28% of the checks and 26% of the CPU time it ran
-  before. Through `tests/tinytest.r` in one process, cran + build took
-  @@WALL@@ of wall time on the loaded machine.
+  before. Through `tests/tinytest.r`, in one process, cran + build took
+  404 s of wall time and 293 s of CPU (the build tier 6 min 29 s of it),
+  with the machine's load average at 6 to 7: on an idle 2-core runner,
+  expect 3 to 5 minutes.
 - Validation and build together hold more checks than the old suite
   (130,530 against 122,564): a validation file repeats the setup it needs,
   and the few build tests that a validation test reads (a fitted model, a
@@ -227,7 +237,10 @@ Mechanically, then checked by running both tiers (all pass):
    every name it reads (a name called as a function, only definitions of
    functions), the random-number stream (from the last `set.seed()`), and
    the graphics device (a test that reads `par()` or `recordPlot()` needs
-   the drawing before it); transitively. A build test that needs a
+   the drawing before it); transitively. After a file's last test it
+   keeps the check-free statements that undo what it kept (`dev.off()`
+   for a device it opened, `options(old)`), so no file leaves a device
+   open for the next. A build test that needs a
    validation test or slow setup becomes validation.
 4. Greedy cover: validation expressions that alone reached a line of `R/`
    were moved back to build, best lines-per-second first, while they
@@ -436,24 +449,39 @@ them, 22 were missed by the old suite too):
 | `R/simper.r` | 1 |  |  |
 | `R/size_factors.r` | 1 |  |  |
 
-What to do with them, in order of yield:
+(Measured at commit 7fb7b61; the tests added since reach a few more:
+`mieco_resolve.r` 52, 64, 77, 186, 192.)
+
+Pulling more validation expressions into build buys little: with no
+lines-per-second floor, the same greedy step would cut the R lines that
+only validation reaches from 440 to about 270, for about a third more
+build time. The rest needs small, deliberate tests. In order of yield:
 
 - **Schema code** (`mieco_schema.r`, `mieco_resolve.r`, `schema_specs.r`,
   about 230 lines): reached only by the schema sweeps that run every
   function under every choice and rule (validation). A build test that
-  runs one function's choices and one rule of each kind would reach most.
+  runs one function's choices and one rule of each kind would reach most;
+  many "never" lines here are the message texts of rule kinds no current
+  rule uses.
 - **C branches chosen by options** (`spiec_easi.c`, `feature_lm.c`,
   `hill_extrapolation.c`, `rq_simplex.c`, `nestedness.c`,
-  `batch_combat_seq.c`, `lanczos.c`): the greedy step looked at R lines
-  only (covr gives per-expression counts for R, not for C), so a
+  `batch_combat_seq.c`, `lanczos.c`, about 250 lines): the greedy step saw
+  R lines only (covr counts R per expression, C only per run), so a
   validation sweep that alone reaches a C branch stayed in validation.
-  Copy one small case of each into build.
-- **Never covered** (644 R lines): `alpha_gam.r`, `design.r`,
+  Among them: worker-thread paths that need a larger input
+  (`lanczos.c` 538-560), `order = TRUE` of weighted NODF
+  (`nestedness.c` 285-319), the residual-variance path of
+  `feature_lm.c` (274-348), the test-only `C_combat_seq_glm()`
+  (`batch_combat_seq.c` 697-723). One small case of each in build.
+- **Never covered** (644 R lines): 93 are `stop_input()`/`warning()`
+  branches (argument checks no test makes: one `expect_error()` each);
+  the rest are option paths of `alpha_gam.r`, `design.r`,
   `plot_layout.r`, `batch_correct.r`, `as_data_frame.r`,
-  `methods_text.r` lead. Each needs a short test or, where a line is
-  unreachable (a defensive branch the R layer already rules out), a
+  `methods_text.r` and others. Each needs a short test or, where a line
+  is unreachable (a defensive branch the R layer already rules out), a
   `# nocov` with its reason, as [coverage.md](coverage.md) did in
-  November.
+  November. None of these was marked `nocov` in this change: every one
+  read so far is reachable.
 
 ## CI
 
