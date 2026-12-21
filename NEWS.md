@@ -350,6 +350,14 @@
   * `plot_correlogram()` of a `phylo_signal()` result is titled
     "Phylogenetic Signal in Niche Preferences", the result's own title; it
     was "Mantel correlogram".
+  * When `assoc_rmt()` tested no cutoff (none left 11 features with an
+    edge), its plots' error says why, with how many features the lowest
+    cutoff left, and what to change (lower `thresholds`, or more
+    features); it said only "There is nothing to plot".
+    `assoc_network(threshold = 'rmt')`'s error when the scan finds no
+    cutoff, about `threshold`, says to give `threshold` a number, which a
+    form can offer as well as R, and no longer suggests `thresholds`,
+    which it doesn't take.
   * `distance_decay()`'s error for pairs of similarity 0 under a
     least-squares exponential or power fit is an input error about `fit`
     (it was about `dm`), the setting to change, with the pair's samples,
