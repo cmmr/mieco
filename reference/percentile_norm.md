@@ -13,7 +13,7 @@ with the controls by a non-parametric test.
 ``` r
 percentile_norm(
   counts,
-  batch,
+  batch = NULL,
   groups,
   control,
   data = NULL,
@@ -38,8 +38,8 @@ percentile_norm(
 
   The batch of each sample: one value per sample (matched to the samples
   by name when both are named), or the name of a column of `data`. Each
-  batch needs at least `min_controls` controls. `NULL`: all the samples
-  are one batch.
+  batch needs at least `min_controls` controls. Default `NULL`: all the
+  samples are one batch.
 
 - groups:
 

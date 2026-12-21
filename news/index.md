@@ -530,6 +530,38 @@
       [`count_ord()`](https://cmmr.github.io/mieco/reference/count_ord.md)
       (`mirkat`, whose formula is of covariates, needs `groups`), as the
       functions do.
+    - A wrapper’s method takes, through `...`, every argument of its own
+      that the wrapper neither has nor sets itself:
+      `batch_correct(method = "percentile_norm", groups = , control = )`
+      was refused
+      (“[`batch_correct()`](https://cmmr.github.io/mieco/reference/batch_correct.md)
+      has no argument `groups`”), though
+      [`batch_correct()`](https://cmmr.github.io/mieco/reference/batch_correct.md)
+      passes `groups` on and
+      [`percentile_norm()`](https://cmmr.github.io/mieco/reference/percentile_norm.md)
+      needs it. Only the arguments a wrapper gives its method itself
+      (its own, the method’s input, and
+      [`alpha_test()`](https://cmmr.github.io/mieco/reference/alpha_test.md)’s
+      and
+      [`da_test()`](https://cmmr.github.io/mieco/reference/da_test.md)’s
+      `term`, which `groups` gives with a `formula`) are still the
+      wrapper’s.
+    - [`percentile_norm()`](https://cmmr.github.io/mieco/reference/percentile_norm.md)’s
+      `batch` defaults to `NULL` (all the samples one batch), as its
+      help said and the function did when it was left out; the schema
+      had it required, and
+      [`mieco_resolve()`](https://cmmr.github.io/mieco/reference/mieco_resolve.md)
+      refused `batch = NULL`.
+      [`batch_correct()`](https://cmmr.github.io/mieco/reference/batch_correct.md)’s
+      other methods need `batch`, and
+      [`mieco_resolve()`](https://cmmr.github.io/mieco/reference/mieco_resolve.md)
+      now says so (“`batch` is needed when `method` is not
+      "percentile_norm"”) rather than passing the call.
+  - [`distance_decay()`](https://cmmr.github.io/mieco/reference/distance_decay.md)’s
+    error for pairs of similarity 0 under a least-squares exponential or
+    power fit is an input error about `fit` (it was about `dm`), the
+    setting to change, with the pair’s samples, so that a form can show
+    it at that control.
   - A one-term formula of a column whose name needs backticks, such as
     `` ~ `Body Site` ``, is that column for the one-grouping methods of
     [`alpha_test()`](https://cmmr.github.io/mieco/reference/alpha_test.md)
@@ -3994,8 +4026,14 @@
   [`alpha_test()`](https://cmmr.github.io/mieco/reference/alpha_test.md)
   and
   [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)
-  (with `(1 | subject)` over time) test them as they do alpha diversity;
-  attributes `cutoff` and `dysbiotic`;
+  (with `(1 | subject)` over time) test them as they do alpha diversity,
+  under its own name: their titles read “Kruskal-Wallis Test of
+  Dysbiosis Score”, and
+  [`methods_text()`](https://cmmr.github.io/mieco/reference/methods_text.md)
+  says “Dysbiosis Score was tested by …” (likewise for
+  [`core_abundance()`](https://cmmr.github.io/mieco/reference/core_features.md)’s
+  values, “Core Abundance”; the wording for diversity metrics is
+  unchanged); attributes `cutoff` and `dysbiotic`;
   [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws a box
   per group with the cut-off. Read from the packed triangle of any
   `dist`, without the full matrix. Gevers et al.’s (2014) microbial
@@ -4231,16 +4269,17 @@
   `radius = 6378.137` reproduces), or geodesic distances on the WGS84
   ellipsoid by Karney’s algorithm (`method = 'geodesic'`), with
   GeographicLib’s own C code (MIT), as `geosphere::distGeo()` and
-  `geodist(measure = 'geodesic')`. In km (or `units = 'm'`). The
-  haversine is written without cancellation, so it keeps full precision
-  from identical points to antipodes (where geosphere’s is off by up to
-  0.1 m). It matches geosphere’s and geodist’s haversine to about 1e-15
-  (relative) away from antipodes and a 200-bit evaluation to rounding
-  everywhere, and the geodesic matches `distGeo()` and geodist bit for
-  bit, or to a nanometre. Columns that look swapped (latitude first, by
-  name or by value), values out of range, and projected coordinates are
-  errors that say so; a site with a missing coordinate is left out with
-  a warning
+  `geodist(measure = 'geodesic')`. In km (or `units = 'm'`), recorded as
+  the attribute `units`, which arithmetic on the distances drops, with
+  `radius` and `method`. The haversine is written without cancellation,
+  so it keeps full precision from identical points to antipodes (where
+  geosphere’s is off by up to 0.1 m). It matches geosphere’s and
+  geodist’s haversine to about 1e-15 (relative) away from antipodes and
+  a 200-bit evaluation to rounding everywhere, and the geodesic matches
+  `distGeo()` and geodist bit for bit, or to a nanometre. Columns that
+  look swapped (latitude first, by name or by value), values out of
+  range, and projected coordinates are errors that say so; a site with a
+  missing coordinate is left out with a warning
   ([`?mieco_missing`](https://cmmr.github.io/mieco/reference/mieco_missing.md)).
   Threaded C, the same for any `cpus`. The saline-lakes and elephant
   case studies use it in place of their base-R haversine helpers.
@@ -4269,7 +4308,10 @@
   [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws the
   pairs and the fitted curves with
   [`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md).
-  The same for any `cpus`.
+  Distances that record their units, as
+  [`geo_dist()`](https://cmmr.github.io/mieco/reference/geo_dist.md)’s
+  do, keep them as the result’s `units`, which label the plot’s x axis
+  (“Distance (km)”) and the printout. The same for any `cpus`.
 
 - New
   [`phylo_signal()`](https://cmmr.github.io/mieco/reference/phylo_signal.md):

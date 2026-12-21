@@ -245,7 +245,10 @@ comparison's draws; <code>NA</code> when no comparison was made.</p></li>
 <li><p><code>halving_distance</code>: For the exponential model, the distance over
 which similarity halves, \(-\ln 2 / b\), when the slope is negative;
 otherwise <code>NA</code>.</p></li>
-</ul><p>Attributes: <code>model</code>, <code>fit</code>, <code>log_space</code>, <code>similarity</code>, <code>n_perm</code>,
+</ul><p>Attributes: <code>model</code>, <code>fit</code>, <code>log_space</code>, <code>similarity</code>, <code>units</code> (the
+distances' units, such as <code><a href="geo_dist.html">geo_dist()</a></code>'s <code>"km"</code>, when <code>space</code> is a
+distance matrix that records them; the slope is per unit, and the
+halving distance in units), <code>n_perm</code>,
 <code>permutation</code> (<code>'free'</code>, <code>'within strata'</code>, or <code>'supplied matrix'</code>),
 <code>n_draws</code> and <code>p_adjust</code>; <code>comparisons</code>, a data frame with a row per
 pair of groups (<code>group1</code>, <code>group2</code>, <code>slope_diff</code>, the difference of

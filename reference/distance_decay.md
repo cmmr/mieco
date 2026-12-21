@@ -210,12 +210,16 @@ row without `groups`):
   similarity halves, \\-\ln 2 / b\\, when the slope is negative;
   otherwise `NA`.
 
-Attributes: `model`, `fit`, `log_space`, `similarity`, `n_perm`,
-`permutation` (`'free'`, `'within strata'`, or `'supplied matrix'`),
-`n_draws` and `p_adjust`; `comparisons`, a data frame with a row per
-pair of groups (`group1`, `group2`, `slope_diff`, the difference of
-their slopes, `z`, `p_value` and `p_adjusted`), or `NULL` when there was
-no comparison; and `pairs`, the pairs fitted, for the plot.
+Attributes: `model`, `fit`, `log_space`, `similarity`, `units` (the
+distances' units, such as
+[`geo_dist()`](https://cmmr.github.io/mieco/reference/geo_dist.md)'s
+`"km"`, when `space` is a distance matrix that records them; the slope
+is per unit, and the halving distance in units), `n_perm`, `permutation`
+(`'free'`, `'within strata'`, or `'supplied matrix'`), `n_draws` and
+`p_adjust`; `comparisons`, a data frame with a row per pair of groups
+(`group1`, `group2`, `slope_diff`, the difference of their slopes, `z`,
+`p_value` and `p_adjusted`), or `NULL` when there was no comparison; and
+`pairs`, the pairs fitted, for the plot.
 [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html) gives the
 fits, and with `part = "comparisons"` or `part = "pairs"` the
 comparisons or the pairs (`item1`, `item2`, `group`, `distance`, and
