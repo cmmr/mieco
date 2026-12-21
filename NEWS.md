@@ -2900,7 +2900,8 @@
   reproduces), or geodesic distances on the WGS84 ellipsoid by Karney's
   algorithm (`method = 'geodesic'`), with GeographicLib's own C code (MIT),
   as `geosphere::distGeo()` and `geodist(measure = 'geodesic')`. In km
-  (or `units = 'm'`). The haversine is written
+  (or `units = 'm'`), recorded as the attribute `units`, which arithmetic
+  on the distances drops, with `radius` and `method`. The haversine is written
   without cancellation, so it keeps full precision from identical points to
   antipodes (where geosphere's is off by up to 0.1 m). It matches
   geosphere's and geodist's haversine to about 1e-15 (relative) away from
@@ -2929,8 +2930,10 @@
   betapart's `zdep()` (its standard errors and Z agree with betapart's
   within their sampling error), with `p_adjust`. A data frame of kind
   `distance_decay`, with parts `comparisons` and `pairs`; `plot()` draws
-  the pairs and the fitted curves with `plot_scatter()`. The same for any
-  `cpus`.
+  the pairs and the fitted curves with `plot_scatter()`. Distances that
+  record their units, as `geo_dist()`'s do, keep them as the result's
+  `units`, which label the plot's x axis ("Distance (km)") and the
+  printout. The same for any `cpus`.
 
 * New `phylo_signal()`: phylogenetic signal in the taxa's niche
   preferences, the check behind beta NTI and iCAMP (Stegen et al. 2012,
