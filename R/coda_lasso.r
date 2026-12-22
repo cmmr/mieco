@@ -424,7 +424,7 @@ cl_run <- function (env, pairwise, zero_sum = TRUE) {
     keep <- keep & gok
   }
   keep <- which(keep)
-  if (length(keep) < 3) stop_input('Fewer than three samples are left to fit.')
+  if (length(keep) < 3) stop_input('Fewer than three samples are left to fit.')  # nocov: na_rule() has left out the NAs, and three samples were required
   yv <- yv[keep]
   if (!is.null(fv)) {
     fv <- fv[keep]
@@ -948,9 +948,9 @@ cl_pairwise <- function (L, y, Z, fold, K, binom, alpha, lambda, n_lambdas, lmr,
     s <- cl_fold_summary(fm, w)
     cvm <- s$m; cvse <- s$se
     if (!any(is.finite(cvm)))
-      stop_input(
+      stop_input(  # nocov start: no input found; folds cut short predict from their last fit (C)
         '`max_iters` was reached in every cross-validation fold before any ',
-        '`lambda` could be compared: raise `max_iters`.', arg = 'max_iters' )
+        '`lambda` could be compared: raise `max_iters`.', arg = 'max_iters' )  # nocov end
     if (measure == 'auc') {
       imin <- which.max(cvm)
       sel  <- if (select == 'min') imin else min(which(cvm >= cvm[imin] - cvse[imin]))
