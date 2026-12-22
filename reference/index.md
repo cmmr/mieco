@@ -902,7 +902,9 @@ from one time point to the next or from a baseline, a control chart of a
 variable over time, distances between subjects in how their features
 vary together (NMIT, then tested with permanova()), and the features
 that change most predictably over time (feature volatility, with
-random_forest()).
+random_forest()). Compositional tensor factorization (CTF) ordinates the
+subjects from all their samples at once, with a trajectory over time for
+each.
 
 - [`first_differences()`](https://cmmr.github.io/mieco/reference/first_differences.md)
   : First Differences Within Subjects
@@ -922,6 +924,8 @@ random_forest()).
   : One Number per Subject
 - [`dysbiosis_score()`](https://cmmr.github.io/mieco/reference/dysbiosis_score.md)
   : Dysbiosis Score: Distance to the Controls
+- [`ctf()`](https://cmmr.github.io/mieco/reference/ctf.md) :
+  Compositional Tensor Factorization (CTF)
 
 ## Prediction
 

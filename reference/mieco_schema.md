@@ -440,7 +440,9 @@ for the methods each wrapper runs.
 #> [1] TRUE
 #> 
 #> $parts
-#> [1] "scores"   "axes"     "loadings" "biplot"   "cv_error"
+#> [1] "scores"               "axes"                 "loadings"            
+#> [4] "biplot"               "cv_error"             "state_loadings"      
+#> [7] "trajectories"         "feature_trajectories"
 #> 
 #> $predict
 #> [1] FALSE
@@ -463,5 +465,5 @@ for the methods each wrapper runs.
 
     # Every function described.
     length(mieco_schema())
-#> [1] 378
+#> [1] 379
 ```

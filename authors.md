@@ -27,10 +27,10 @@
   balance-weighted phylogenetic diversity), from scikit-bio
 
 - **Makoto Matsumoto**. Copyright holder.  
-  MT19937, in random_forest()'s parity mode
+  MT19937, in random_forest()'s parity mode and ctf()
 
 - **Takuji Nishimura**. Copyright holder.  
-  MT19937, in random_forest()'s parity mode
+  MT19937, in random_forest()'s parity mode and ctf()
 
 - **NumPy Developers**. Copyright holder.  
   numpy's pairwise summation, followed by replace_zeros_mult() and
@@ -39,8 +39,8 @@
   hypergeometric sampler (niche_breadth_test()'s null tables)
 
 - **Cameron Martino**. Contributor, copyright holder.  
-  'gemelli' robust Aitchison PCA, phylogenetic robust Aitchison PCA and
-  Joint-RPCA
+  'gemelli' robust Aitchison PCA, phylogenetic robust Aitchison PCA,
+  Joint-RPCA and compositional tensor factorization
 
 - **Daniel McDonald**. Contributor, copyright holder.  
   tree shearing and collapsing, following 'iow' (bp)

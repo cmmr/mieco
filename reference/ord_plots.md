@@ -10,6 +10,7 @@ loadings (those of
 [`rpca()`](https://cmmr.github.io/mieco/reference/rpca.md),
 [`rpca_phylo()`](https://cmmr.github.io/mieco/reference/rpca_phylo.md),
 [`rpca_joint()`](https://cmmr.github.io/mieco/reference/rpca_joint.md),
+[`ctf()`](https://cmmr.github.io/mieco/reference/ctf.md),
 [`rda()`](https://cmmr.github.io/mieco/reference/rda.md),
 [`cca()`](https://cmmr.github.io/mieco/reference/cca.md),
 [`ca()`](https://cmmr.github.io/mieco/reference/ca.md),
@@ -20,10 +21,10 @@ loadings (those of
 a rank plot of the loadings on one axis (see **Rank plots** below), and
 one of
 [`rpca_joint()`](https://cmmr.github.io/mieco/reference/rpca_joint.md)
-also
+or [`ctf()`](https://cmmr.github.io/mieco/reference/ctf.md) also
 [`plot_curve()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
-(see **Several tables**); the plots a result has are listed in
-`attr(x, ".mieco")$plots` (see
+(see **Several tables** and **Repeated measures**); the plots a result
+has are listed in `attr(x, ".mieco")$plots` (see
 [mieco](https://cmmr.github.io/mieco/reference/mieco.md)). That is the
 plot of every ordination: from
 [`dist_ord()`](https://cmmr.github.io/mieco/reference/dist_ord.md),
@@ -46,6 +47,7 @@ plot of every ordination: from
 [`rpca()`](https://cmmr.github.io/mieco/reference/rpca.md),
 [`rpca_phylo()`](https://cmmr.github.io/mieco/reference/rpca_phylo.md),
 [`rpca_joint()`](https://cmmr.github.io/mieco/reference/rpca_joint.md),
+[`ctf()`](https://cmmr.github.io/mieco/reference/ctf.md),
 [`dpcoa()`](https://cmmr.github.io/mieco/reference/dpcoa.md),
 [`lda()`](https://cmmr.github.io/mieco/reference/lda.md),
 [`plsda()`](https://cmmr.github.io/mieco/reference/plsda.md),
@@ -358,6 +360,22 @@ dashed, dotted, ...), which the caption names. It also has
 (`plot(x, type = "curve")`): the cross-validation error after each
 iteration, the mean over the tables with bars of one standard deviation;
 the arguments other than `...` don't apply to it.
+
+**Repeated measures:**
+[`ctf()`](https://cmmr.github.io/mieco/reference/ctf.md)
+
+Its rows are subjects, so `groups` has one value per subject (named by
+subject, or in the rows' order), or is a column of `data` with a row per
+subject; or else one value per sample, or a column of `data` with a row
+per sample (the samples of its `trajectories`), when each subject takes
+its first sample's value. Its
+[`plot_curve()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+(`plot(x, type = "curve")`) draws each subject's trajectory on component
+`axes[[1]]` of the factorization (a column of `trajectories`, not an
+axis of the subject biplot): its samples against their states, joined in
+order of state, coloured by `groups`; numeric states are placed at their
+values, others in order. `col` and `legend` apply as to the scatter
+plot.
 
 ## Arguments
 
