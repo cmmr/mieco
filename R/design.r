@@ -880,14 +880,15 @@ na_input_samples <- function (x, nm, env, margin) {
         x <- env$counts
       }
       else {
-        e <- new.env(parent = emptyenv())
+        # validate_counts() evaluates in `e`, so it needs base's functions.
+        e <- new.env(parent = baseenv())
         e$counts <- x
         e$margin <- margin
         validate_counts(e)
         x      <- e$counts
         margin <- e$margin
       }
-      if (!inherits(x, mclass)) return (NULL)
+      if (!inherits(x, mclass)) return (NULL)  # nocov: validate_counts() gives one of these classes or stops
     }
     if (is.null(margin)) margin <- env$margin
     if (!identical(margin, 1L) && !identical(margin, 2L) &&
