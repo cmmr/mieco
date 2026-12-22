@@ -186,6 +186,7 @@ local(envir = fx, {
   err(cross_x(matrix(0, 0, 0), 1L, 'none', NULL, 1L), '`x` must be a valid numeric matrix')
   err(cross_x(counts, 3L, 'none', NULL, 1L), '`margin`')
   err(cross_x(-counts, 1L, 'log', NULL, 1L), '`x`')
+  err(cross_x(cz, 1L, 'log', -1, 1L), '`pseudocount`')
   err(bioenv(dm, transform(meta, z = x - 0.5), ~ log(z) + day), 'NA')
   expect_equal(bare(quiet(forward_select(dm, data = meta[, c('grp', 'x')], permutations = 9, alpha = 1))),
                bare(quiet(forward_select(dm, ~ grp + x, meta, permutations = 9, alpha = 1))))
@@ -278,6 +279,14 @@ local(envir = fx, {
   expect_silent(plot_mieco_shared_features(sf('g3', meta)))
   is_ <- indicator_species(cz, 'grp', meta, permutations = 29, cpus = 1L)
   err(plot_mieco_indicator_species(is_, n_features = 0), '`n_features` must be at least 1.')
+  # A clade whose name is longer than its arc gets a code in the key.
+  tx <- cbind(Kingdom = 'k', Phylum = rep(c('A phylum with quite a long name, longer than its arc', 'p2', 'p3'), c(3, 13, 14)),
+              Genus = paste0('g', 1:30))
+  rownames(tx) <- colnames(xd)
+  lt <- lefse(xd, g12, taxonomy = tx, n_bootstraps = 5L, cpus = 1L)
+  grDevices::pdf(NULL, width = 5, height = 4)
+  expect_silent(plot_tree(lt))
+  grDevices::dev.off()
   err(plot_mieco_lefse(l1, n_features = 0), '`n_features` must be at least 1.')
   et <- quiet(enterotype(counts, n_types = 2:3, cpus = 1L))
   err(plot_mieco_types(et, n_features = 0), '`n_features` must be at least 1.')
