@@ -356,6 +356,7 @@ community assembly processes and identifying features that impose them.
 Other Community assembly:
 [`assembly_processes()`](https://cmmr.github.io/mieco/reference/assembly_processes.md),
 [`beta_nti()`](https://cmmr.github.io/mieco/reference/beta_nti.md),
+[`icamp()`](https://cmmr.github.io/mieco/reference/icamp.md),
 [`raup_crick_bray()`](https://cmmr.github.io/mieco/reference/raup_crick_bray.md)
 
 ## Examples

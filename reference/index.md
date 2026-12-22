@@ -440,6 +440,10 @@ take the count table.
   : Procrustes Rotation of One Ordination onto Another
 - [`procrustes_test()`](https://cmmr.github.io/mieco/reference/procrustes_test.md)
   : Procrustes Randomization Test (PROTEST)
+- [`coinertia()`](https://cmmr.github.io/mieco/reference/coinertia.md) :
+  Co-inertia Analysis of Two Tables of the Same Samples
+- [`coinertia_plots`](https://cmmr.github.io/mieco/reference/coinertia_plots.md)
+  : Plots of a Co-inertia Analysis
 - [`list_dist_ords()`](https://cmmr.github.io/mieco/reference/dist_ords.md)
   [`match_dist_ord()`](https://cmmr.github.io/mieco/reference/dist_ords.md)
   : Find and Browse Distance-based Ordination Methods

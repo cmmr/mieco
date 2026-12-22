@@ -4427,6 +4427,32 @@
   [`nodf_test()`](https://cmmr.github.io/mieco/reference/nodf_test.md)
   uses.
 
+- New
+  [`coinertia()`](https://cmmr.github.io/mieco/reference/coinertia.md):
+  co-inertia analysis of two tables of the same samples (Doledec &
+  Chessel 1994; Dray et al. 2003), such as taxa and metabolites or a
+  community and its environment, with the RV coefficient (Robert &
+  Escoufier 1976) and its permutation test. Each table is analysed by
+  `x_method` / `y_method`: `'pca'` (the default for a table or an
+  ordination), `'pca_scaled'`, `'ca'` (whose sample weights the other
+  table then takes) or `'pcoa'` (the default for a `dist` object).
+  Written from the papers and ade4’s documentation and outputs (ade4 is
+  GPL): its eigenvalues, scores (`lX`, `lY`), loadings (`c1`, `l1`),
+  summary and RV coefficient agree with `ade4::coinertia()` to 1e-13 for
+  PCA, scaled PCA, CA and weighted PCoA analyses; the RV coefficient
+  with hoggorm’s `RVcoeff()` and FactoMineR’s `coeffRV()`, and two
+  centred PCAs with scikit-learn’s `PLSSVD`. A list of kind `coinertia`,
+  with ordinations `x_scores` and `y_scores` (biplots with their
+  loadings), `x_loadings`, `y_loadings`, an `axes` table (covariances,
+  correlations, inertia ratios), `rv`, and `test` (kind `rv_test`);
+  parts `axes`, `x_scores`, `y_scores`, `x_loadings`, `y_loadings` and
+  `test`.
+  [`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  draws each sample’s arrow from its place in `x` to its place in `y`,
+  and
+  [`plot_null()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  the test. The permutations run in threaded C, the same for any `cpus`.
+
 - New [`icamp()`](https://cmmr.github.io/mieco/reference/icamp.md):
   iCAMP, community assembly by phylogenetic bin (Ning et al. 2020). The
   taxa are binned by the tree (cut at `max_distance`, bins of at least

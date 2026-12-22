@@ -371,7 +371,8 @@ for the whole-community framework;
 Other Community assembly:
 [`assembly_processes()`](https://cmmr.github.io/mieco/reference/assembly_processes.md),
 [`beta_nti()`](https://cmmr.github.io/mieco/reference/beta_nti.md),
-[`raup_crick_bray()`](https://cmmr.github.io/mieco/reference/raup_crick_bray.md)
+[`raup_crick_bray()`](https://cmmr.github.io/mieco/reference/raup_crick_bray.md),
+[`stochasticity_ratio()`](https://cmmr.github.io/mieco/reference/stochasticity_ratio.md)
 
 ## Examples
 

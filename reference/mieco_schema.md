@@ -448,9 +448,10 @@ for the methods each wrapper runs.
     names(p$kinds)
 #>  [1] "abundance_classes" "alpha_gam"         "alpha_test"       
 #>  [4] "assembly"          "beta_partition"    "cohesion"         
-#>  [7] "core_features"     "decontam"          "decontam_not"     
-#> [10] "diablo"            "distance_decay"    "network"          
-#> [13] "ord"               "procrustes_test"   "random_forest"    
+#>  [7] "coinertia"         "core_features"     "decontam"         
+#> [10] "decontam_not"      "diablo"            "distance_decay"   
+#> [13] "network"           "ord"               "procrustes_test"  
+#> [16] "random_forest"    
     vapply(p$kinds$ord$args, `[[`, '', 'name')
 #>  [1] "groups"     "data"       "axes"       "loadings"   "biplot"    
 #>  [6] "centroids"  "target"     "legend"     "col"        "pch"       
@@ -459,5 +460,5 @@ for the methods each wrapper runs.
 
     # Every function described.
     length(mieco_schema())
-#> [1] 374
+#> [1] 375
 ```
