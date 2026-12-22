@@ -28,6 +28,7 @@
   # Proportions and the features drawn. ====
 
   r <- cb(x, n_features = 6)
+  expect_identical(cb(x, n_features = 6, caption = 'Mine')$visible, r$visible)
   expect_false(r$visible)
   expect_identical(names(r)[1:4], c('proportions', 'col', 'order', 'x'))
   P <- r$proportions

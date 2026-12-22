@@ -105,7 +105,7 @@ plot_lim <- function (all, xy) {
 plot_fit_title <- function (main) {
   if (!is.character(main) || length(main) != 1 || is.na(main)) return (main)
   avail <- tryCatch(plot_title_w(), error = function (e) NA_real_)
-  if (!isTRUE(avail > 0)) return (main)
+  if (!isTRUE(avail > 0)) return (main)  # nocov: plot_title_w() is at least 0.1 inch; NA only if the device fails
   tryCatch(
     plot_fit_text(main, avail, graphics::par('cex.main'), graphics::par('font.main')),
     error = function (e) main )

@@ -42,6 +42,9 @@
   expect_false(is_mieco(x))
   expect_identical(names(attributes(x)), c('dim', 'dimnames', 'method'))
   expect_equal(unclass(x), direct(ord, m), tolerance = 1e-12, check.attributes = FALSE)
+  if (requireNamespace('Matrix', quietly = TRUE)) {
+    expect_identical(pcoa_biplot(ord, Matrix::Matrix(m, sparse = TRUE), cpus = 1), x)
+  }
 
   # The slope of each feature on each axis: cov(y, x) / var(x), so
   # Yc' x_j / eig_j.
