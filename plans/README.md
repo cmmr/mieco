@@ -492,7 +492,7 @@ can't be mistaken for one another:
 | Constrained | ✓ `dbrda`, ✓ `capscale`, ✓ `rda`, ✓ `cca`, ✓ `principal_response_curves` |
 | Discriminant (`*da`) | ✓ `lda`, ✓ `plsda`, ✓ `oplsda`, ✓ `splsda` (+ ✓ `splsda_tune`, item 85), ✓ `capda`, ✓ `diablo` (+ ✓ `diablo_tune`; DIABLO, mixOmics' `block.splsda`, item 95) |
 | Fitting onto ordinations | ✓ `envfit`, ✓ `pcoa_biplot`, ✓ `vif` (item 107), ✓ `ord_surface` (item 133: vegan's `ordisurf()`, with mgcv) |
-| Comparing ordinations | ✓ `procrustes`, ✓ `procrustes_test`, `coinertia` |
+| Comparing ordinations | ✓ `procrustes`, ✓ `procrustes_test`, ✓ `coinertia` (item 115) |
 | Model building | ✓ `varpart`, ✓ `forward_select`, ✓ `bioenv`, ✓ `varpart_hierarchical` (item 104), `backward_select` (item 129: backward elimination of `alpha_lm()`'s terms, as `lmerTest::step()`) |
 | Tests of `dm` against one variable (`dist_test`) | ✓ `permanova`, ✓ `permdisp`, ✓ `anosim`, ✓ `mrpp`, ✓ `mantel`, ✓ `mantel_partial`, ✓ `mirkat` (item 97) |
 | Other distance tests and models | ✓ `mantel_correlogram`, ✓ `mantel_regression`, ✓ `distance_decay` (item 105), `dysbiosis_score` (item 106) |
@@ -503,7 +503,7 @@ can't be mistaken for one another:
 | Sampling effort | ✓ `rarefaction_curve`, ✓ `hill_extrapolation`, ✓ `hill_standardize` (both with ✓ `incidence = TRUE`, item 89), ✓ `species_accumulation`, ✓ `species_pool`, ✓ `species_pool_accumulation` (item 75) |
 | Beta metrics (`beta_div`) | ✓ `beta_mpd`, ✓ `beta_mntd`, ✓ `weighted_beta_mpd`, ✓ `weighted_beta_mntd` (item 73), ✓ `philr_distance`, ✓ `sorensen_turnover`, ✓ `sorensen_nestedness`, ✓ `jaccard_turnover`, ✓ `jaccard_nestedness`, ✓ `bray_balanced`, ✓ `bray_gradient`, ✓ `soergel_balanced`, ✓ `soergel_gradient`, ✓ `kulczynski`, ✓ `mountford`, ✓ `raup_crick`, ✓ `binomial_deviance`, ✓ `chao_jaccard`, ✓ `cao`, ✓ `mahalanobis_distance`, ✓ `alt_gower`, ✓ `chisq_distance` |
 | Beta partitioning | ✓ `beta_partition`, ✓ `beta_partition_multi` |
-| Community assembly | ✓ `mpd`, ✓ `mntd`, ✓ `weighted_mpd`, ✓ `weighted_mntd` (also alpha metrics), ✓ `mpd_ses`, ✓ `mntd_ses`, ✓ `beta_mntd`, ✓ `beta_mpd`, ✓ `weighted_beta_mntd`, ✓ `weighted_beta_mpd` (also beta metrics; item 73), ✓ `beta_nti`, ✓ `raup_crick_bray`, ✓ `raup_crick_null`, ✓ `assembly_processes`, ✓ `neutral_model`, `stochasticity_ratio` (item 110), ✓ `phylo_signal` (item 111), `icamp` (item 117) |
+| Community assembly | ✓ `mpd`, ✓ `mntd`, ✓ `weighted_mpd`, ✓ `weighted_mntd` (also alpha metrics), ✓ `mpd_ses`, ✓ `mntd_ses`, ✓ `beta_mntd`, ✓ `beta_mpd`, ✓ `weighted_beta_mntd`, ✓ `weighted_beta_mpd` (also beta metrics; item 73), ✓ `beta_nti`, ✓ `raup_crick_bray`, ✓ `raup_crick_null`, ✓ `assembly_processes`, ✓ `neutral_model`, ✓ `stochasticity_ratio` (item 110), ✓ `phylo_signal` (item 111), ✓ `icamp` (item 117) |
 | Zero replacement (`replace_zeros`) | ✓ `replace_zeros_mult`, ✓ `replace_zeros_czm`, ✓ `replace_zeros_gbm`, ✓ `replace_zeros_sq`, ✓ `replace_zeros_bl` |
 | Log-ratio transforms | ✓ `alr`, ✓ `ilr`, ✓ `philr` (clr and rclr stay `norm` choices) |
 | Log ratios | ✓ `log_ratio`, ✓ `balance`, ✓ `log_ratio_features` |

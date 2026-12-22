@@ -616,7 +616,7 @@ niche_input <- function (whole, env = parent.frame()) {
     f[!keep] <- NA
     f <- droplevels(f)
     if (nlevels(f) == 0)
-      stop_input('No sample with counts has a group: every value of `groups` is NA.', arg = 'groups', class = 'mieco_na_error')
+      stop_input('No sample with counts has a group: every value of `groups` is NA.', arg = 'groups', class = 'mieco_na_error')  # nocov: na_rule() stops when every sample's group is NA
     state  <- ifelse(is.na(f), -1L, as.integer(f) - 1L)
     states <- levels(f)
   }

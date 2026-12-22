@@ -193,6 +193,8 @@ Ning, D., Yuan, M., Wu, L., Zhang, Y., Guo, X., Zhou, X., Yang, Y., Arkin, A. P.
 
 Other Community assembly:
 \code{\link[=assembly_processes]{assembly_processes()}},
-\code{\link[=raup_crick_bray]{raup_crick_bray()}}
+\code{\link[=icamp]{icamp()}},
+\code{\link[=raup_crick_bray]{raup_crick_bray()}},
+\code{\link[=stochasticity_ratio]{stochasticity_ratio()}}
 }
 \concept{Community assembly}

@@ -579,7 +579,7 @@ static double cailliez_constant(
     // smallest eigenvalues of Q_V(c), smallest first.
     //------------------------------------------------
     if (s_v + r > M) {
-
+      // # nocov start: a thick restart needs many iterations (large inputs: the validation tier's)
       int keep = (q + r <= M) ? q : M - r;
 
       for (int j = 0; j < keep; j++)
@@ -598,6 +598,7 @@ static double cailliez_constant(
 
       s_v   = s_w = keep;
       fresh = 1;
+      // # nocov end
     }
 
     memcpy(V + (size_t) n * s_v, R, (size_t) n * r * sizeof(double));

@@ -27,8 +27,8 @@
 #'
 #' @param batch  The batch of each sample: one value per sample (matched to
 #'        the samples by name when both are named), or the name of a column
-#'        of `data`. Each batch needs at least `min_controls` controls. `NULL`:
-#'        all the samples are one batch.
+#'        of `data`. Each batch needs at least `min_controls` controls.
+#'        Default `NULL`: all the samples are one batch.
 #'
 #' @param groups  Each sample's group, of which one is the controls
 #'        (`control`) and every other the cases: one value per sample, or
@@ -177,11 +177,10 @@
 #'                        groups = 'diagnosis', control = 'healthy', data = meta)
 #'     all.equal(x, pn)
 percentile_norm <- function (
-    counts, batch, groups, control, data = NULL, min_prevalence = 0.3,
+    counts, batch = NULL, groups, control, data = NULL, min_prevalence = 0.3,
     min_controls = 10L, margin = 1L, seed = 0L, cpus = n_cpus() ) {
   mieco_begin('percentile_norm')
 
-  if (missing(batch)) batch <- NULL
   if (missing(groups) || is.null(groups))
     stop_input('`groups` is required: one value per sample, or a column name of `data`.', arg = 'groups')
   if (missing(control))

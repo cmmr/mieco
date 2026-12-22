@@ -74,6 +74,7 @@ DA_SETTINGS <- local({
       edger_exact,   norm,          TRUE,    ", sf, "
       lefse,         zeros,         TRUE,    ", zs, "
       metagenomeseq, norm,          TRUE,    css tmm rle_poscounts gmpr percent
+      corncob,       phi_formula,   TRUE,    ~1
   " ))
 
   df$default <- as.logical(df$default)
@@ -95,7 +96,8 @@ DA_SETTINGS <- local({
 #                 with `term` its term of interest (see da_test()).
 #   effect        The result's column of effect sizes (NA: none).
 #   base          The base of its logs: 'e', '2', or 'norm' (natural logs
-#                 for a log-ratio `norm`, none otherwise); NA: no effect.
+#                 for a log-ratio `norm`, none otherwise); 'logit' for log
+#                 odds ratios (corncob), no log fold change; NA: no effect.
 #   zero_free_ok  Whether the input may be a zero-free table, such as
 #                 replace_zeros()'s (FALSE: the method models counts,
 #                 or presence).
@@ -154,6 +156,7 @@ DA_TESTS <- local({
       Indicator Species Analysis,              indicator_species, groups, stat,     ,     FALSE,        FALSE,  indval multipatt indicatorvalue multilevelpatternanalysis
       metagenomeSeq (zero-inflated log-normal), metagenomeseq, groups, log_fc,    e,    FALSE,        TRUE,   fitfeaturemodel zeroinflatedlognormal
       metagenomeSeq (zero-inflated Gaussian),  metagenomeseq_zig, model,   log2_fc, 2,  FALSE,        TRUE,   fitzig zig zeroinflatedgaussian
+      corncob,                                 corncob,       model,   estimate,    logit, FALSE,       TRUE,   bbdml betabinomial betabinomialregression
   " )
 
   df$zero_free_ok <- as.logical(df$zero_free_ok)
@@ -240,8 +243,8 @@ da_zeros <- function (env) {
 #'        Types**.
 #'
 #' @param test   The name of a DA method: `"ancom"`, `"ancombc"`,
-#'        `"ancombc2"`, `"da_lm"`, `"da_ttest"`, `"da_wilcoxon"`, `"deseq2"`,
-#'        `"deseq2_lrt"`,
+#'        `"ancombc2"`, `"corncob"`, `"da_lm"`, `"da_ttest"`,
+#'        `"da_wilcoxon"`, `"deseq2"`, `"deseq2_lrt"`,
 #'        `"dirmult_lm"`, `"dirmult_ttest"`, `"edger"`, `"edger_exact"`,
 #'        `"edger_lrt"`, `"fastancom"`, `"indicator_species"`, `"lefse"`,
 #'        `"limma"`, `"limma_voom"`,
@@ -280,14 +283,15 @@ da_zeros <- function (env) {
 #'        [da_wilcoxon()]), `strata` ([da_wilcoxon()]), `norm`, `pseudocount`
 #'        and `zeros` (the methods that take a table without zeros). Each
 #'        method keeps its own defaults; see [ancom()], [ancombc()],
-#'        [ancombc2()], [da_lm()], [da_ttest()], [da_wilcoxon()], [deseq2()],
+#'        [ancombc2()], [corncob()], [da_lm()], [da_ttest()], [da_wilcoxon()], [deseq2()],
 #'        [dirmult_lm()], [dirmult_ttest()], [edger()], [edger_exact()],
 #'        [edger_lrt()], [fastancom()],
 #'        [indicator_species()], [lefse()], [limma()], [limma_voom()],
 #'        [linda()], [maaslin2()], [maaslin3()], [metagenomeseq()], and
 #'        [metagenomeseq_zig()]. `seed` is ignored by the methods that
-#'        have no random parts (all but [dirmult_lm()], [dirmult_ttest()],
-#'        [indicator_species()], [lefse()] and [maaslin3()]).
+#'        have no random parts (all but [corncob()], [dirmult_lm()],
+#'        [dirmult_ttest()], [indicator_species()], [lefse()] and
+#'        [maaslin3()]; [corncob()]'s only with `n_draws`).
 #'
 #' @return The method's result, unchanged: `da_test(counts, 'ancombc2',
 #'   ...)` is identical to `ancombc2(counts, ...)`, attributes included.
@@ -310,6 +314,7 @@ da_zeros <- function (env) {
 #' | `ancom`                | Analysis of Composition of Microbiomes (ANCOM) | groups |
 #' | `ancombc`              | ANCOM with bias correction (ANCOM-BC)  | model   |
 #' | `ancombc2`             | ANCOM-BC2                              | model   |
+#' | `corncob`              | Beta-binomial regression of abundance and variability (corncob) | model   |
 #' | `da_lm`                | Linear model per feature               | model   |
 #' | `da_ttest`             | Welch t-test per feature               | groups  |
 #' | `da_wilcoxon`          | Wilcoxon rank-sum test per feature     | groups  |
@@ -372,7 +377,7 @@ da_zeros <- function (env) {
 #' `'edgeR-QL'` selects `edger` (`'glmLRT'` selects `edger_lrt` and
 #' `'exactTest'` `edger_exact`); `'metagenomeSeq'` or `'fitFeatureModel'`
 #' selects `metagenomeseq`, and `'fitZIG'` or `'ZIG'` selects
-#' `metagenomeseq_zig`.
+#' `metagenomeseq_zig`; `'bbdml'` or `'beta-binomial'` selects `corncob`.
 #'
 #' Finished code should always use the full primary option name to avoid
 #' ambiguity with future additions to the list of methods.
@@ -387,7 +392,7 @@ da_zeros <- function (env) {
 #' @references
 #' `r mieco_refs('nearing2022', 'wirbel2024', 'pelto2025')`
 #'
-#' @seealso [ancom()], [ancombc()], [da_lm()], [da_ttest()],
+#' @seealso [ancom()], [ancombc()], [corncob()], [da_lm()], [da_ttest()],
 #'   [da_wilcoxon()], [deseq2()], [deseq2_lrt()], [dirmult_lm()], [dirmult_ttest()], [edger()], [edger_exact()], [edger_lrt()], [fastancom()], [indicator_species()], [lefse()], [limma()], [limma_voom()], [linda()], [maaslin2()], [maaslin3()], [metagenomeseq()], [metagenomeseq_zig()], [list_da_tests()];
 #'   [replace_zeros()] for the zeros; [da_sensitivity()] to rerun a method
 #'   over pseudocounts, zero replacements, normalizations and scale
@@ -516,8 +521,8 @@ da_formula_groups <- function (formula, id, models = '`da_lm` or `ancombc2`', co
 #' * `effect` : The result's column of effect sizes, e.g. `"log2_fc"`, or
 #'   `NA` (ANCOM gives none)
 #' * `base` : The base of the effect sizes' logs: `"e"`, `"2"`, or `"norm"`
-#'   (natural logs for a log-ratio `norm`, no logs otherwise); `NA` without
-#'   effect sizes
+#'   (natural logs for a log-ratio `norm`, no logs otherwise); `"logit"`
+#'   for log odds ratios ([corncob()]); `NA` without effect sizes
 #' * `zero_free_ok` : Whether the method may be given a table with its zeros
 #'   replaced ([replace_zeros()]): `FALSE` for the methods that model counts
 #' * `signed` : Whether the effect sizes have a direction, so that they rank

@@ -163,3 +163,106 @@ bootstrap phase. Everything else reuses item 73.
 - Webb, C. O., Ackerly, D. D., McPeek, M. A., & Donoghue, M. J. (2002).
   Phylogenies and community ecology. *Annual Review of Ecology and
   Systematics*, 33, 475-505.
+
+
+## Decisions made while implementing (2026-12-21)
+
+Black-box findings (iCAMP 1.9.1, outputs and Rd pages only; none of its
+source read; recorded in `data-raw/expected/icamp.r`):
+
+- **Bins** (`taxa.binphy.big()`, default `d.cut.method = "maxpd"`): the
+  tree is cut at d = (largest patristic distance − `ds`) / 2 below the
+  root; a node at depth ≥ d whose parent is above the cut roots a strict
+  bin (a tip above the cut is one). Small bins merge **bottom-up**: at each
+  node above the cut, if no child holds a large bin, the children's small
+  groups unite (labelled by the node; closed once large enough); otherwise
+  each small group joins the large bin whose *label node* is nearest its
+  own label node (patristic distance between the nodes, so the closed
+  label of least depth: not the nearest taxon, and not single or average
+  linkage, which the outputs refuted). A small group left at the root is a
+  bin. Final bins are numbered by their label's node number. This
+  reproduced iCAMP's partitions **and** its `bin.id.united` labels on all
+  140 valid cases of 24 random trees (4 Grafen-length trees with tied
+  depths included); in the 4 other cases no strict bin was small and iCAMP
+  returned NA (its bug). Ties of label depth go to the smaller node number
+  (not seen to matter). The equality at the cut is `>=`.
+- **Per-bin statistics** (`icamp.big()`): beta MPD per bin is
+  Σ_{s,t∈b} p_sk p_tl d_st with p relative to the sample's **whole** total
+  (iCAMP's `unit.sum = rowSums(comm)`), **not** renormalized within the bin
+  (0 when a sample lacks the bin); Bray-Curtis per bin is ½ Σ_{t∈b}
+  |p_tk − p_tl| (the Rd's "manhattan index divided by 2"); bin weight
+  (f_bk + f_bl) / 2. All three match to 1e-16.
+- **Confidence index**: n_< / n when n_< ≥ n_>, else −n_> / n (ties of
+  n_< = n_> are positive: seen at 0.5). SES: (obs − mean) / sd, 0 when sd
+  is 0; RC: 2 (n_< + n_= / 2) / n − 1. **Strict** inequalities for both
+  indices (cases exactly at 0.975 and at 0.95 occurred in the outputs and
+  were not significant).
+- **Aggregation**: `icamp.bins()`'s Pt (mean of the pairs' importances),
+  Ptk (Σ w W / Σ w over the group's pairs), BPtk (Σ w W / m) and Binwt
+  (mean bin share) are the paper's eqs. 11–14 exactly.
+- The taxonomic null model (`taxa.rand.scale = "across.all"`) is the
+  whole-table null community of `RC.pc()`: mieco's bin Bray-Curtis null
+  means agree within Monte Carlo error with the same per-sample
+  communities as `raup_crick_bray()` (one bin with equal totals gives
+  exactly `raup_crick_bray()`'s RC for the same seed: a test).
+- `correct.special = TRUE` (iCAMP's default) re-classes some bins of pairs
+  where one sample lacks the bin to selection (codes −99 / ±1.1) by a
+  within-sample test of the other sample's MPD; the sign depended on the
+  samples' order (clustered taxa gave +1.1 in one order and −1.1 in the
+  other). **Not reproduced**, as `beta_nti()` does not offer it either;
+  documented. mieco matches `correct.special = FALSE`.
+- `change.sigindex(sig.index = "SES.RC")` labels z-scores of Bray-Curtis as
+  RC (an iCAMP bug); the fixtures use `icamp.big(sig.index = "SES.RC")`.
+- Bins of six taxa or fewer: iCAMP prints "Set of permutations < 'minperm'.
+  Generating entire set." (permute); mieco draws its shuffles at random
+  from all permutations. Documented.
+
+My own calls:
+
+- **`conf_threshold = 0.975`**, a fourth new argument name (iCAMP's
+  `conf.cut`), after `nti_threshold` and `rc_threshold`; `index` accepts
+  iCAMP's spellings ("Confidence", "SES.RC"). Default `n_draws = 1000` as
+  iCAMP (`beta_nti()` uses 999), at least 2.
+- **`taxa_dm`**: the bins come from the average-linkage (UPGMA) tree of the
+  dissimilarities among the taxa present (a node at half its merge height,
+  so patristic distance = merge height; for an ultrametric tree's
+  patristic distances this is the tree itself: a test), numbered by first
+  taxon; beta MPD uses `taxa_dm` itself.
+- **Taxa absent from every sample** are left out (bin `NA`; iCAMP's
+  `ignore.zero`), and the tree is pruned to the others (root at their
+  MRCA, as `ape::keep.tip()`; a fixture case) before the cut. An unrooted
+  tree warns (`warn_unrooted()`); iCAMP roots it itself.
+- **`groups`** restricts to within-group pairs, as `assembly_processes()`;
+  summaries for "all" and each group. Between-group summaries
+  (`icamp.bins(between.group = TRUE)`) and the bootstrap (`icamp.boot()`,
+  phase 2) are not built. Nor `phylo.metric = "bMNTD"`, within-bin
+  taxonomic nulls, other dissimilarities, `omit.option`, or an
+  `icamp_bins()` companion (the bins are the `taxa` part).
+- **Per-bin phylogenetic signal** (`ps.bin()`) is not built into
+  `icamp()`: it needs environmental variables and a permutation count that
+  `icamp()` doesn't take; the docs point to `phylo_signal()` on a bin's
+  taxa (the `taxa` part). A later item could add it.
+- **Result**: a list of kind `icamp` (no parent kind: several tables),
+  parts `pairs` (default), `groups`, `bins` (Ptk, the dominant process,
+  `abundance` = Binwt), `contributions` (BPtk; BRPtk = BPtk / Pt is left to
+  the user) and `taxa`; attributes `index`, the three thresholds,
+  `n_draws`, `max_distance`, `min_bin_size`, `cut`. The fifth process is
+  `drift` (iCAMP's "Drift and Others"; `assembly_processes()` says
+  "undominated"); columns in `assembly_processes()`'s order. Plots:
+  `plot_bar()` (stacked bars per group, `assembly_processes()`'s colours)
+  and `plot_heatmap()` (bins × processes, shaded by Ptk, the dominant
+  process outlined; `group`, `n_bins`, `col`).
+- **C** (`src/icamp.c`: the binning, O(nodes); `src/assembly.c`:
+  `C_icamp()`, beside the kernels it shares): draws run in order; per
+  draw, the null communities (streams r·n + k, exactly
+  `raup_crick_bray()`'s) and one shuffle per bin (PCG stream r·K + b of the
+  seed XOR a constant, so as not to coincide with the communities'
+  streams) in parallel, then the pairs in parallel over their first
+  sample. Beta MPD with a tree: each bin's subtree (virtual tree of its
+  tips) is built once; per first sample and draw two passes give every
+  node's weighted distance sum, so a partner costs one lookup per taxon
+  (a virtual tree per pair and bin was 10× slower). Bray-Curtis is compared
+  exactly as the integer Σ |x_k N_l − x_l N_k|. Per (pair, bin) slot,
+  Welford mean/M2 and the tallies (about 50 bytes); pairs in chunks of
+  ≤ 512 MB of slots, draws repeated per chunk. An internal `detail = TRUE`
+  of `icamp_core()` returns every slot (tests and fixtures).

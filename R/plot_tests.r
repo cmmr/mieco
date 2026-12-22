@@ -144,9 +144,10 @@ plot_mieco_procrustes_test <- function (x, type = c('scatter', 'null'), ...) {
   type <- test_plot_type(type, c('scatter', 'null'))
   if (type == 'null') return (test_plot_null(x, ...))
 
-  plot_do(
-    function (...) plot_route('scatter', x$procrustes, ...), list(...),
-    list(main = test_title(x), sub = test_subtitle(x)) )
+  # The defaults, which the user's own `main` and `sub` replace. (Given to
+  # plot_route() itself, so that the margins are sized for them.)
+  args <- utils::modifyList(list(main = test_title(x), sub = test_subtitle(x)), list(...))
+  do.call(plot_route, c(list('scatter', x$procrustes), args))
 
   invisible(x)
 }

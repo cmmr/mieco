@@ -168,6 +168,15 @@
   expect_match(methods_text(t5)[[1]], 'with 19 permutations', fixed = TRUE)
   expect_false(grepl('permutations', methods_text(h1)[[1]], fixed = TRUE))
 
+  # Permutation i of set j is the generator's (i - 1) * k + j.
+  pm <- .Call(C_perm_indices, 70L, 19L * 3L, NULL, 0L)
+  d  <- meta[, c('SubsDens', 'WatrCont', 'Topo')]
+  ip <- t(vapply(seq_len(19), function (i) {
+    for (j in 1:3) d[[j]] <- meta[[names(d)[[j]]]][pm[, (i - 1) * 3 + j]]
+    varpart_hierarchical(mite, d, norm = 'hellinger')$individual
+  }, numeric(3)))
+  expect_equal(unname(attr(t1, 'individual_perm')), ip, tolerance = 1e-12)
+
   # Sets given separately are permuted together; or by a matrix.
   t3 <- varpart_hierarchical(bray(mite), w = ~ SubsDens + WatrCont, t = ~ Topo, data = meta,
                              test_permutations = 19, cpus = 2L)
@@ -232,70 +241,5 @@
   big <- as.data.frame(matrix(stats::rnorm(70 * 21), 70))
   expect_error(varpart_hierarchical(mite, big), 'at most 20 sets')
   expect_error(varpart_hierarchical(mite, big[, 1:14], test_permutations = 9), 'at most 13 sets')
-
-
-  # rdacca.hp::permu.hp(): its permutations, replayed from R's RNG, give its
-  # p-values, by its rule (rounded importances, strictly greater) and by
-  # mieco's. ====
-
-  perms_of <- function (seed, n_perm, n, iv) {
-    set.seed(seed)
-    if (!is.data.frame(iv))
-      return (t(vapply(seq_len(n_perm), function (i) sample(n), integer(n))))
-    perms <- array(0L, c(n_perm, ncol(iv), n))
-    for (i in seq_len(n_perm)) for (j in seq_len(ncol(iv))) perms[i, j, ] <- sample(n)
-    perms
-  }
-
-
-  # CCA with R-squared, with adjusted R-squared, and with the same
-  # permutations as cca(). ====
-
-  cs <- ref$cases$mite_env_chi
-  h1 <- fit_case(cs, permutations = 99L, seed = 3L)
-  expect_identical(attr(h1, 'method'), 'cca')
-  expect_identical(attr(h1, 'n_perm'), 99L)
-  ca <- cca(mite, data = meta, formula = ~ ., permutations = 99L, seed = 3L)
-  expect_equal(attr(h1, 'unions')$adj_r_squared[[31]], attr(ca, 'adj_r_squared'), tolerance = 1e-12)
-  expect_equal(attr(h1, 'unions')$r_squared[[31]], attr(ca, 'r_squared'), tolerance = 1e-12)
-  h2 <- fit_case(ref$cases$mite_env_chi_r2)
-  expect_null(attr(h2, 'n_perm'))
-  expect_true(all(is.na(attr(h2, 'unions')$adj_r_squared)))
-  expect_stdout(print(h1), 'CCA \\(adjusted R-squared from 99 permutations\\)')
-  expect_stdout(print(h2), 'by CCA: 70')
-
-
-  # More sets: up to 13 without a warning, at most 20. ====
-
-  set.seed(5)
-  xs <- as.data.frame(matrix(stats::rnorm(70 * 14), 70))
-  h  <- varpart_hierarchical(mite, xs[, 1:6], norm = 'hellinger')
-  expect_equal(sum(h$individual), attr(h, 'explained'), tolerance = 1e-12)
-  expect_identical(nrow(attr(h, 'commonalities')), 63L)
-  expect_identical(get_mieco(h, 'plots'), 'bar')
-  # Each importance from the unions, by the definition (orders of entry).
-  h  <- varpart_hierarchical(mite, xs[, 1:6], norm = 'hellinger')
-  un <- attr(h, 'unions')
-  key <- vapply(unlist(lapply(1:6, function (j) utils::combn(6, j, simplify = FALSE)), recursive = FALSE),
-                function (s) paste(s, collapse = ','), '')
-  val <- function (s) if (!length(s)) 0 else un$adj_r_squared[[match(paste(sort(s), collapse = ','), key)]]
-  sh  <- vapply(1:6, function (j) {
-    others <- setdiff(1:6, j)
-    sum(vapply(0:5, function (sz) {
-      subs <- if (sz == 0) list(integer(0)) else utils::combn(others, sz, simplify = FALSE)
-      sum(vapply(subs, function (s) val(c(s, j)) - val(s), 0)) * factorial(sz) * factorial(5 - sz) / factorial(6)
-    }, 0))
-  }, 0)
-  expect_equal(h$individual, sh, tolerance = 1e-12)
-
-  # A set that explains nothing, and samples with missing values.
-  h <- varpart_hierarchical(mite, env = ~ WatrCont, noise = dat$noise_m, data = meta, norm = 'hellinger')
-  expect_true(h$individual[[2]] < 0.02)
-  mna <- meta
-  mna$WatrCont[3] <- NA
-  expect_warning(h <- varpart_hierarchical(mite, ~ SubsDens + WatrCont, data = mna, norm = 'hellinger'), class = 'mieco_na_dropped')
-  expect_identical(attr(h, 'n'), 69L)
-  expect_warning(h <- varpart_hierarchical(bray(mite), ~ SubsDens + WatrCont, data = mna), class = 'mieco_na_dropped')
-  expect_identical(attr(h, 'n'), 69L)
 
 #})

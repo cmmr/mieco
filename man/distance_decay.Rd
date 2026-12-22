@@ -154,7 +154,10 @@ which similarity halves, \eqn{-\ln 2 / b}, when the slope is negative;
 otherwise \code{NA}.
 }
 
-Attributes: \code{model}, \code{fit}, \code{log_space}, \code{similarity}, \code{n_perm},
+Attributes: \code{model}, \code{fit}, \code{log_space}, \code{similarity}, \code{units} (the
+distances' units, such as \code{\link[=geo_dist]{geo_dist()}}'s \code{"km"}, when \code{space} is a
+distance matrix that records them; the slope is per unit, and the
+halving distance in units), \code{n_perm},
 \code{permutation} (\code{'free'}, \code{'within strata'}, or \code{'supplied matrix'}),
 \code{n_draws} and \code{p_adjust}; \code{comparisons}, a data frame with a row per
 pair of groups (\code{group1}, \code{group2}, \code{slope_diff}, the difference of
