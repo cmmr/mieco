@@ -11,7 +11,7 @@
   # errors, printing and plotting.
   # Fixtures: data-raw/expected/hill_incidence.r.
 
-  exit_if_not(requireNamespace("Matrix", quietly = TRUE))
+  if (!requireNamespace('Matrix', quietly = TRUE)) exit_file('Matrix is not installed')
 
   fx   <- readRDS('../expected/hill_incidence.rds')
   cpus <- 2L

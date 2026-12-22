@@ -1,17 +1,23 @@
 # (Build tier. The validation tier's tests/full/validation/test-alpha_gam.r has the rest.)
 
 # alpha_gam(): generalized additive models of alpha diversity, with mgcv.
-# Fixtures: data-raw/expected/alpha_gam.r (mgcv's gam(), summary(),
-# predict() and vcov() called directly, for each case's formula with the
-# random effects written as bs = 're' smooths). alpha_gam() itself calls
-# mgcv, a recommended package in Suggests: these tests run only when it is
-# installed.
+# The data and the cases: data-raw/expected/alpha_gam.r. alpha_gam() itself
+# calls mgcv, a recommended package in Suggests: these tests run only when
+# it is installed. The reference is mgcv's gam(), summary(), predict() and
+# vcov() called directly (../alpha_gam_mgcv.r), for each case's formula
+# with the random effects written as bs = 're' smooths, run here and now:
+# mgcv's numbers are not the same on every machine to the 1e-8 asked here
+# (OpenBLAS, macOS and R 3.6's mgcv each move some of them; see that
+# file), and alpha_gam() promises mgcv's numbers on the machine it runs on.
+# The validation tier checks those against the stored fits.
 
 if (!requireNamespace('mgcv', quietly = TRUE)) exit_file('mgcv is not installed')
 
-fx <- readRDS(file.path('..', 'expected', 'alpha_gam.rds'))
-X  <- fx$X
-d  <- fx$data
+source(file.path('..', 'alpha_gam_mgcv.r'))
+fx   <- readRDS(file.path('..', 'expected', 'alpha_gam.rds'))
+X    <- fx$X
+d    <- fx$data
+fits <- lapply(fx$cases, alpha_gam_mgcv, values = X, data = d)
 
 # Relative differences, or absolute ones near zero.
 near <- function (a, b, tol = 1e-8)
@@ -37,10 +43,10 @@ for (nm in names(fx$cases)) {
   cv  <- attr(res, 'curves')
   pw  <- attr(res, 'pairwise')
   expect_true(is_mieco(res, 'alpha_gam') && is_mieco(res, 'alpha_test'), info = nm)
-  expect_identical(attr(res, 'link'), fx$fits[[nm]][[1]]$link, info = nm)
+  expect_identical(attr(res, 'link'), fits[[nm]][[1]]$link, info = nm)
 
   for (m in cs$metrics) {
-    r   <- fx$fits[[nm]][[m]]
+    r   <- fits[[nm]][[m]]
     inf <- paste(nm, m)
     row <- res[res$metric == m, , drop = FALSE]
     pt  <- r$p_table

@@ -32,6 +32,12 @@
 #
 # The mieco formula of each case (`formula`) is the one alpha_gam() takes;
 # `mgcv` is what it must become (random effects as bs = 're' smooths).
+#
+# The fits are made by tests/full/alpha_gam_mgcv.r. The build tier's
+# test-alpha_gam.r runs it again and compares alpha_gam() with what mgcv
+# gives on that machine (mgcv's numbers move between BLAS libraries by
+# more than the test's 1e-8: see that file); the validation tier checks
+# the stored criterion values against mgcv's.
 
 suppressPackageStartupMessages(library(mgcv))
 
@@ -106,87 +112,15 @@ cases <- list(
 #--------------------------------------------------------
 # The fits.
 #--------------------------------------------------------
-fam_of <- function (f) switch(f,
-  gaussian = gaussian(), gamma = Gamma(link = 'log'), beta = betar(link = 'logit'),
-  poisson = poisson(), nb = nb() )
-
-as_fac <- function (df) {
-  for (v in c('subject', 'group')) df[[v]] <- factor(df[[v]], levels = sort(unique(df[[v]])))
-  df
-}
-
-fit_case <- function (cs) {
-  family <- if (is.null(cs$family)) 'gaussian' else cs$family
-  method <- if (is.null(cs$method)) 'REML' else cs$method
-  select <- isTRUE(cs$select)
-  gamma  <- if (is.null(cs$gamma)) 1 else cs$gamma
-  vars   <- all.vars(cs$mgcv)
-  # Samples with every variable of the model.
-  keep   <- stats::complete.cases(d[vars])
-  dd     <- as_fac(d[keep, ])
-  term   <- if (!is.null(cs$term)) cs$term else cs$groups
-  xvar   <- if (!is.null(cs$groups)) cs$groups else 'day'
-  grid   <- seq(min(dd[[xvar]]), max(dd[[xvar]]), length.out = 100)
-  lev    <- if (!is.null(cs$term)) levels(dd[[cs$term]])
-  K      <- max(1L, length(lev))
-  others <- setdiff(intersect(vars, c('temp', 'temp_na', 'day', 'visit')), xvar)
-
-  newdata <- function (xs) {
-    nd <- data.frame(row.names = seq_len(length(xs) * K))
-    nd[[xvar]] <- rep(xs, each = K)
-    if (!is.null(lev)) nd[[cs$term]] <- factor(rep(lev, length(xs)), levels = lev)
-    for (v in others) nd[[v]] <- mean(dd[[v]])
-    if ('subject' %in% vars) nd$subject <- factor(levels(dd$subject)[[1]], levels = levels(dd$subject))
-    nd
-  }
-
-  out <- list()
-  for (m in cs$metrics) {
-    ok <- !is.na(X[keep, m])
-    dm <- dd[ok, ]
-    dm$y <- X[keep, m][ok]
-    fml <- stats::as.formula(paste('y ~', paste(deparse(cs$mgcv[[2]], width.cutoff = 500L), collapse = ' ')))
-    fit <- gam(fml, family = fam_of(family), data = dm, method = method, select = select, gamma = gamma)
-    sm  <- summary(fit)
-    re  <- vapply(fit$smooth, function (s) inherits(s, 'random.effect'), logical(1))
-    ex  <- vapply(fit$smooth, `[[`, '', 'label')[re]
-    if (!length(ex)) ex <- NULL
-    pr  <- predict(fit, newdata(grid), se.fit = TRUE, exclude = ex)
-    r <- list(
-      p_table = sm$p.table, s_table = sm$s.table, residual_df = sm$residual.df,
-      r_sq = sm$r.sq, dev_expl = sm$dev.expl, scale = sm$scale, n = sm$n,
-      score = fit$gcv.ubre, aic = AIC(fit), fitted = unname(fitted(fit)),
-      theta = if (family %in% c('beta', 'nb')) fit$family$getTheta(TRUE),
-      link = fit$family$link,
-      curve_x = rep(grid, each = K), curve_group = if (!is.null(lev)) rep(lev, length(grid)),
-      curve_fit = unname(pr$fit), curve_se = unname(pr$se.fit),
-      curve_resp = unname(fit$family$linkinv(pr$fit)) )
-    if (isTRUE(cs$pairwise)) {
-      Xp <- predict(fit, newdata(cs$at), type = 'lpmatrix', exclude = ex)
-      b  <- coef(fit); Vp <- vcov(fit)
-      rows <- list()
-      for (g in seq_along(cs$at)) {
-        i <- (g - 1L) * K
-        for (a in 1:(K - 1)) for (bb in (a + 1):K) {
-          l   <- Xp[i + a, ] - Xp[i + bb, ]
-          est <- sum(l * b)
-          se  <- sqrt(drop(t(l) %*% Vp %*% l))
-          rows[[length(rows) + 1L]] <- data.frame(
-            at = cs$at[[g]], group1 = lev[[a]], group2 = lev[[bb]], estimate = est, se = se,
-            z = est / se, p_value = 2 * pnorm(-abs(est / se)), stringsAsFactors = FALSE )
-        }
-      }
-      r$pairs <- do.call(rbind, rows)
-    }
-    out[[m]] <- r
-  }
-  out
-}
+# mgcv's fits, by tests/full/alpha_gam_mgcv.r (which test-alpha_gam.r
+# also runs, to compare alpha_gam() with mgcv on the machine it runs on).
+source(file.path('tests', 'full', 'alpha_gam_mgcv.r'))
+d <- d[, c('subject', 'group', 'visit', 'day', 'temp', 'temp_na')]
 
 ref <- list(
-  X = X, data = d[, c('subject', 'group', 'visit', 'day', 'temp', 'temp_na')],
+  X = X, data = d,
   cases = cases,
-  fits = lapply(cases, fit_case),
+  fits = lapply(cases, alpha_gam_mgcv, values = X, data = d),
   versions = list(mgcv = as.character(packageVersion('mgcv')), R = R.version.string) )
 
 saveRDS(ref, file.path('tests', 'full', 'expected', 'alpha_gam.rds'), version = 2)

@@ -166,6 +166,13 @@
   expect_identical(mieco_schema('deseq2')$needs, list(values = 'counts'))
   expect_identical(mieco_schema('faith')$needs, list(tree = TRUE))
   expect_null(mieco_schema('bray')$needs)
+  # Every function that must have a tree, or the features' distances
+  # (taxa_dm), says so: phylo_signal() and beta_nti() as mpd_ses() does,
+  # and philr() as philr_distance() does.
+  tree_fns <- c(TREE_OR_TAXA_DM, 'phylo_signal', 'philr', 'philr_distance')
+  expect_identical(tree_fns[!vapply(tree_fns, function (f) isTRUE(mieco_schema(f)$needs$tree), logical(1))],
+                   character(0))
+  expect_true(grepl('phylogenetic tree', msgs(mieco_resolve('beta_nti', list(), wide))[[1]]))
   # Unknown facts are taken to be met.
   expect_true(mieco_resolve('count_ord', list(method = 'lda', groups = 'g'))$ok)
   expect_silent(mieco_check('mpd', list()))

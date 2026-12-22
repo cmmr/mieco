@@ -12,7 +12,10 @@
 # elements, data frame columns and attributes, recursively, with each
 # vector's names, dim and dimnames. Not kept: the `.mieco` list (its
 # history; test-result_contract.r checks the rest), classes, and calls,
-# formulas, functions and environments.
+# formulas, functions and environments; nor mgcv's model objects (class
+# `gam`, as ord_surface(keep_gam = TRUE) returns them), whose QR factors
+# and other internals differ in sign and rounding between BLAS libraries
+# (Windows, OpenBLAS): the results mieco takes from them are kept.
 regression_values <- function (x) {
   out <- new.env(parent = emptyenv())
   out$v <- list()
@@ -25,7 +28,8 @@ REGRESSION_ATTR_SKIP <- c('class', '.mieco', 'names', 'dim', 'dimnames', 'row.na
 # (A function of its own, not a closure made at each call: R compiles a
 # new closure at each call, which took most of the time.)
 regression_walk <- function (v, path, out) {
-  if (is.null(v) || is.environment(v) || is.function(v) || is.language(v) || inherits(v, 'formula')) return()
+  if (is.null(v) || is.environment(v) || is.function(v) || is.language(v) ||
+      inherits(v, c('formula', 'gam'))) return()
   if (is.list(v)) {
     nm <- names(v)
     for (i in seq_along(v)) regression_walk(v[[i]], paste0(path, '$', if (!is.null(nm) && nzchar(nm[i])) nm[i] else i), out)
@@ -83,9 +87,19 @@ regression_run <- function () lapply(probe_results(), regression_entry)
 
 # NULL when `got` holds the values `stored` holds: the same paths, types,
 # names and dims, the same strings and logicals, and numbers within `tol`
-# relative (`tol` / 1000 absolute below 0.001). Else the first difference,
-# in words.
-regression_diff <- function (got, stored, tol = 1e-8) {
+# (1e-6) relative, each number's own magnitude floored at 1/1000 of the
+# largest in its vector (its scale) and at 1e-5: |got - stored| <= tol *
+# max(|stored|, scale / 1000, 1e-5). Else the first difference, in words.
+#
+# The check is for "this change broke something", not for numerics across
+# BLAS libraries and maths libraries, which move results by more than
+# rounding: about 1e-7 relative in an iterative fit (deseq2()'s lfc_se on
+# Windows), and, in a number that is the difference of larger ones, by up
+# to about 1e-10 of its vector's scale (ancombc2()'s log_fc of -8.6e-4,
+# 3.4e-11 off with OpenBLAS, in a vector of scale 0.4). A change to a
+# method moves its results by far more. The reference parity of the
+# validation tier stays at about 1e-10.
+regression_diff <- function (got, stored, tol = 1e-6) {
   if (!identical(names(got), names(stored))) {
     extra <- setdiff(names(got), names(stored)); gone <- setdiff(names(stored), names(got))
     return(paste0('values ', if (length(extra)) paste0('added: ', paste(head(extra, 3), collapse = ', '), ' '),
@@ -106,8 +120,10 @@ regression_diff <- function (got, stored, tol = 1e-8) {
     if (length(a) != length(b)) return(paste0(p, ': length ', length(a), ', stored ', length(b)))
     if (!identical(is.na(a), is.na(b)) || !identical(is.nan(a), is.nan(b)))
       return(paste0(p, ': NAs differ'))
+    fin   <- is.finite(b)
+    scale <- if (any(fin)) max(abs(b[fin])) else 0
     ok <- is.na(b) | (is.infinite(b) & a == b) |
-      (is.finite(b) & abs(a - b) <= tol * pmax(abs(b), 1e-3))
+      (fin & abs(a - b) <= tol * pmax(abs(b), scale / 1000, 1e-5))
     if (!all(ok)) {
       i <- which(!ok)[1]
       return(sprintf('%s[%d]: %.15g, stored %.15g', p, i, a[i], b[i]))
