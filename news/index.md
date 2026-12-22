@@ -557,6 +557,43 @@
       [`mieco_resolve()`](https://cmmr.github.io/mieco/reference/mieco_resolve.md)
       now says so (“`batch` is needed when `method` is not
       "percentile_norm"”) rather than passing the call.
+    - [`phylo_signal()`](https://cmmr.github.io/mieco/reference/phylo_signal.md)’s
+      `formula` may be column names (`c("Age", "BMI")`, or a JSON array
+      of them), as the function and its help take it; it was refused
+      (“must be a formula, or its parts”). The schema’s `model` says so
+      with `columns = TRUE`.
+    - [`phylo_signal()`](https://cmmr.github.io/mieco/reference/phylo_signal.md)
+      and
+      [`beta_nti()`](https://cmmr.github.io/mieco/reference/beta_nti.md)
+      need a tree of the features (or `taxa_dm`), as
+      [`mpd_ses()`](https://cmmr.github.io/mieco/reference/mpd_ses.md)
+      does, and
+      [`philr()`](https://cmmr.github.io/mieco/reference/philr.md) a
+      tree, as
+      [`philr_distance()`](https://cmmr.github.io/mieco/reference/philr_distance.md)
+      does: their schemas’ `needs` now say so.
+  - [`phylo_signal()`](https://cmmr.github.io/mieco/reference/phylo_signal.md)’s
+    and [`bioenv()`](https://cmmr.github.io/mieco/reference/bioenv.md)’s
+    errors about their variables are about the argument to change, with
+    the columns: “Not numeric”, “Not found in `data`” and “The same
+    value for every sample” about `formula`, infinite values and
+    variables too large to standardize about `data`, and
+    [`bioenv()`](https://cmmr.github.io/mieco/reference/bioenv.md)’s
+    constant distances about `dm` or `given`. They had no `arg`.
+  - [`plot_correlogram()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+    of a
+    [`phylo_signal()`](https://cmmr.github.io/mieco/reference/phylo_signal.md)
+    result is titled “Phylogenetic Signal in Niche Preferences”, the
+    result’s own title; it was “Mantel correlogram”.
+  - When
+    [`assoc_rmt()`](https://cmmr.github.io/mieco/reference/assoc_rmt.md)
+    tested no cutoff (none left 11 features with an edge), its plots’
+    error says why, with how many features the lowest cutoff left, and
+    what to change (lower `thresholds`, or more features); it said only
+    “There is nothing to plot”. `assoc_network(threshold = 'rmt')`’s
+    error when the scan finds no cutoff, about `threshold`, says to give
+    `threshold` a number, which a form can offer as well as R, and no
+    longer suggests `thresholds`, which it doesn’t take.
   - [`distance_decay()`](https://cmmr.github.io/mieco/reference/distance_decay.md)’s
     error for pairs of similarity 0 under a least-squares exponential or
     power fit is an input error about `fit` (it was about `dm`), the

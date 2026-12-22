@@ -228,8 +228,9 @@ to summarize data.
 
     # In a form's words.
     z <- mieco_resolve('maaslin2', list(groups = 'treatment', norm = 'clr'), meta,
-                       labels = list(norm = 'Normalization',
-                                     transform = list(label = 'Transform', choices = c(log = 'Log'))))
+                       labels = list(
+                         norm      = 'Normalization',
+                         transform = list(label = 'Transform', choices = c(log = 'Log')) ))
     z$problems[[1]]$message
 #> [1] "Normalization can't be Centered Log Ratio when Transform is Log."
 ```

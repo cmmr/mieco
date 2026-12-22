@@ -360,7 +360,10 @@ terms, partialled out first, are accepted) and `splines` (whether
 natural spline terms, `splines::ns(day, 3)`, are), and for
 [`alpha_gam()`](https://cmmr.github.io/mieco/reference/alpha_gam.md)
 `smooths` (mgcv's smooth terms, such as `s(day, by = group)`, are
-accepted; given in the formula only). A web form can give
+accepted; given in the formula only), and for
+[`phylo_signal()`](https://cmmr.github.io/mieco/reference/phylo_signal.md)
+`columns` (column names, `c("pH", "depth")`, are accepted for the
+formula of those columns, `~ pH + depth`). A web form can give
 [`mieco_check()`](https://cmmr.github.io/mieco/reference/mieco_check.md)
 the parts instead of a formula:
 

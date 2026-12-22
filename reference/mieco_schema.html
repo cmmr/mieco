@@ -330,8 +330,10 @@ what the function accepts beyond fixed terms and their interactions:
 variable too, such as <code>(day | subject)</code>), <code>condition</code> (whether
 <code>Condition()</code> terms, partialled out first, are accepted) and <code>splines</code>
 (whether natural spline terms, <code>splines::ns(day, 3)</code>, are), and for
-<code><a href="alpha_gam.html">alpha_gam()</a></code> <code>smooths</code> (mgcv's smooth terms, such as <code>s(day, by = group)</code>, are accepted; given in the formula only). A web form can give
-<code><a href="mieco_check.html">mieco_check()</a></code> the parts instead of a formula:</p>
+<code><a href="alpha_gam.html">alpha_gam()</a></code> <code>smooths</code> (mgcv's smooth terms, such as <code>s(day, by = group)</code>, are accepted; given in the formula only), and for
+<code><a href="phylo_signal.html">phylo_signal()</a></code> <code>columns</code> (column names, <code>c("pH", "depth")</code>, are
+accepted for the formula of those columns, <code>~ pH + depth</code>). A web form
+can give <code><a href="mieco_check.html">mieco_check()</a></code> the parts instead of a formula:</p>
 <p></p><div class="sourceCode"><pre><code><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">list</span>(</span>
 <span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a>  <span class="at">terms        =</span> <span class="fu">c</span>(<span class="st">"status"</span>, <span class="st">"age"</span>),</span>
 <span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a>  <span class="at">interactions =</span> <span class="fu">list</span>(<span class="fu">c</span>(<span class="st">"status"</span>, <span class="st">"age"</span>)),</span>

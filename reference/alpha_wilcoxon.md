@@ -1199,7 +1199,8 @@ for the same tests of each feature of a count table.
 
     # Chi-square tests of the terms: likelihood ratios (as drop1(test =
     # 'Chisq')), and Wald's (as car::Anova()); z-tests of the pairs.
-    alpha_lm(adiv, ~ diet + age + (1 | subject), meta, by = 'margin', statistic = 'lrt', reml = FALSE)
+    alpha_lm(adiv, ~ diet + age + (1 | subject), meta, by = 'margin',
+             statistic = 'lrt', reml = FALSE)
 #> # A data.frame: 6 × 8
 #> # Linear Mixed Model (maximum likelihood): likelihood-ratio tests of each term (marginal)
 #>   metric   term   n_params log_lik   aic     lrt    df  p_value
@@ -1212,7 +1213,8 @@ for the same tests of each feature of a count table.
 #> 6 observed age           5   -29.4  68.7   5.86      1   0.0155
 #> # Attributes: method, n_samples, formula, by, statistic, conf_level, random,
 #> #   random_sd, resid_sd, reml, log_lik, n_params, aic, bic, values
-    alpha_lm(adiv, ~ diet + age + (1 | subject), meta, by = 'margin', statistic = 'wald', reml = FALSE)
+    alpha_lm(adiv, ~ diet + age + (1 | subject), meta, by = 'margin',
+             statistic = 'wald', reml = FALSE)
 #> # A data.frame: 4 × 5
 #> # Linear Mixed Model (maximum likelihood): Wald chi-square tests of each term (marginal)
 #>   metric   term     df   chisq   p_value
