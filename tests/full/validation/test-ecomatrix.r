@@ -5,8 +5,8 @@ plain_alpha_metrics()
 #test_that("ecomatrix.c parsing logic is covered", {
 
   # Ensure Matrix and slam packages are available for testing
-  exit_if_not(requireNamespace("Matrix", quietly=TRUE))
-  exit_if_not(requireNamespace("slam",   quietly=TRUE))
+  if (!requireNamespace('Matrix', quietly = TRUE)) exit_file('Matrix is not installed')
+  if (!requireNamespace('slam', quietly = TRUE)) exit_file('slam is not installed')
   #skip_if_not_installed('Matrix')
   #skip_if_not_installed('slam')
   

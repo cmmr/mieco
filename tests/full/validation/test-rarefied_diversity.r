@@ -6,8 +6,8 @@
   # from mieco's own rarefy() + beta_div() / alpha_div(), and the mean is
   # compared with vegan::avgdist() (data-raw/expected/rarefied_diversity.r).
 
-  exit_if_not(requireNamespace("Matrix", quietly = TRUE))
-  exit_if_not(requireNamespace("slam",   quietly = TRUE))
+  if (!requireNamespace('Matrix', quietly = TRUE)) exit_file('Matrix is not installed')
+  if (!requireNamespace('slam', quietly = TRUE)) exit_file('slam is not installed')
 
   rel_diff <- function (x, y) max(abs(x - y)) / max(abs(y))
 

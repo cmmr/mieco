@@ -8,8 +8,8 @@
   # invariants; threads and table classes; arguments; printing and
   # plotting.
 
-  exit_if_not(requireNamespace("Matrix", quietly = TRUE))
-  exit_if_not(requireNamespace("slam",   quietly = TRUE))
+  if (!requireNamespace('Matrix', quietly = TRUE)) exit_file('Matrix is not installed')
+  if (!requireNamespace('slam', quietly = TRUE)) exit_file('slam is not installed')
 
   mm <- readRDS(file.path('..', 'expected', 'batch_mmuphin.rds'))
   cb <- readRDS(file.path('..', 'expected', 'batch_combat.rds'))

@@ -8,8 +8,8 @@
   # invariants; threads and table classes; arguments; the wrapper,
   # printing and plotting.
 
-  exit_if_not(requireNamespace("Matrix", quietly = TRUE))
-  exit_if_not(requireNamespace("slam",   quietly = TRUE))
+  if (!requireNamespace('Matrix', quietly = TRUE)) exit_file('Matrix is not installed')
+  if (!requireNamespace('slam', quietly = TRUE)) exit_file('slam is not installed')
 
   fx <- readRDS(file.path('..', 'expected', 'batch_conqur.rds'))
 

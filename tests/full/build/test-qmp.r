@@ -2,8 +2,8 @@
 
 #test_that("qmp_scale() and qmp_rarefy()", {
 
-  exit_if_not(requireNamespace("Matrix", quietly = TRUE))
-  exit_if_not(requireNamespace("slam",   quietly = TRUE))
+  if (!requireNamespace('Matrix', quietly = TRUE)) exit_file('Matrix is not installed')
+  if (!requireNamespace('slam', quietly = TRUE)) exit_file('slam is not installed')
 
   if (packageVersion("Matrix") >= "1.5") {
     COMPRESSED <- "CsparseMatrix"
