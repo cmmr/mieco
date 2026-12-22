@@ -44,7 +44,7 @@ planned function the article shows the call it will have, marked
 | [Differential abundance](#differential-abundance) | Which taxa differ? | [`ancom()`](https://cmmr.github.io/mieco/reference/ancom.md), [`dirmult_ttest()`](https://cmmr.github.io/mieco/reference/dirmult_ttest.md), [`ancombc()`](https://cmmr.github.io/mieco/reference/ancombc.md), [`ancombc2()`](https://cmmr.github.io/mieco/reference/ancombc.md) and their post-hoc tests, [`structural_zeros()`](https://cmmr.github.io/mieco/reference/structural_zeros.md) |  |
 | [Co-occurrence](#proportionality) | Which taxa move together? | [`vlr()`](https://cmmr.github.io/mieco/reference/vlr.md), [`rho_p()`](https://cmmr.github.io/mieco/reference/rho_p.md), [`phi_s()`](https://cmmr.github.io/mieco/reference/phi_s.md) |  |
 | [Absolute abundance](#absolute-abundance) | Did taxa really increase? | [`qmp_scale()`](https://cmmr.github.io/mieco/reference/qmp.md), [`qmp_rarefy()`](https://cmmr.github.io/mieco/reference/qmp.md) |  |
-| [Repeated measures and multi-omics](#repeated-measures-and-multi-omics) | Subjects over time; several ’omics |  | `ctf()`, `rpca_joint()` |
+| [Repeated measures and multi-omics](#repeated-measures-and-multi-omics) | Subjects over time; several ’omics |  | `ctf()`, [`rpca_joint()`](https://cmmr.github.io/mieco/reference/rpca_joint.md) |
 
 ## A simulated study
 
@@ -1250,9 +1250,10 @@ Two extensions of RPCA from the gemelli package are planned:
   2021](https://doi.org/10.1038/s41587-020-0660-7)**) arranges samples
   as subjects × taxa × time points and separates differences between
   subjects from changes over time.
-- **Joint-RPCA** (`rpca_joint()`) ordinates several tables measured on
-  the same samples (e.g. 16S, metagenomics and metabolomics) with shared
-  sample scores.
+- **Joint-RPCA**
+  ([`rpca_joint()`](https://cmmr.github.io/mieco/reference/rpca_joint.md))
+  ordinates several tables measured on the same samples (e.g. 16S,
+  metagenomics and metabolomics) with shared sample scores.
 
 ``` r
 

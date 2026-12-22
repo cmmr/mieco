@@ -9,6 +9,7 @@ loadings (those of
 [`pca()`](https://cmmr.github.io/mieco/reference/pca.md),
 [`rpca()`](https://cmmr.github.io/mieco/reference/rpca.md),
 [`rpca_phylo()`](https://cmmr.github.io/mieco/reference/rpca_phylo.md),
+[`rpca_joint()`](https://cmmr.github.io/mieco/reference/rpca_joint.md),
 [`rda()`](https://cmmr.github.io/mieco/reference/rda.md),
 [`cca()`](https://cmmr.github.io/mieco/reference/cca.md),
 [`ca()`](https://cmmr.github.io/mieco/reference/ca.md),
@@ -16,8 +17,13 @@ loadings (those of
 [`oplsda()`](https://cmmr.github.io/mieco/reference/oplsda.md) and
 [`splsda()`](https://cmmr.github.io/mieco/reference/splsda.md)) also has
 [`plot_rank()`](https://cmmr.github.io/mieco/reference/mieco_plots.md),
-a rank plot of the loadings on one axis (see **Rank plots** below); the
-plots a result has are listed in `attr(x, ".mieco")$plots` (see
+a rank plot of the loadings on one axis (see **Rank plots** below), and
+one of
+[`rpca_joint()`](https://cmmr.github.io/mieco/reference/rpca_joint.md)
+also
+[`plot_curve()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+(see **Several tables**); the plots a result has are listed in
+`attr(x, ".mieco")$plots` (see
 [mieco](https://cmmr.github.io/mieco/reference/mieco.md)). That is the
 plot of every ordination: from
 [`dist_ord()`](https://cmmr.github.io/mieco/reference/dist_ord.md),
@@ -39,6 +45,7 @@ plot of every ordination: from
 [`pca()`](https://cmmr.github.io/mieco/reference/pca.md),
 [`rpca()`](https://cmmr.github.io/mieco/reference/rpca.md),
 [`rpca_phylo()`](https://cmmr.github.io/mieco/reference/rpca_phylo.md),
+[`rpca_joint()`](https://cmmr.github.io/mieco/reference/rpca_joint.md),
 [`dpcoa()`](https://cmmr.github.io/mieco/reference/dpcoa.md),
 [`lda()`](https://cmmr.github.io/mieco/reference/lda.md),
 [`plsda()`](https://cmmr.github.io/mieco/reference/plsda.md),
@@ -337,6 +344,20 @@ are the weights of the features that the component keeps (its `selected`
 features). `scaling` and `links` don't apply: each scaling multiplies an
 axis's loadings by one positive number, which leaves their ranking
 unchanged.
+
+**Several tables:**
+[`rpca_joint()`](https://cmmr.github.io/mieco/reference/rpca_joint.md)
+
+Its scatter plot draws the test samples, projected onto the axes, as
+triangles (open, or filled with `groups`) unless `pch` is given (they
+are on a scale of their own: see "Method" in
+[`rpca_joint()`](https://cmmr.github.io/mieco/reference/rpca_joint.md)),
+and draws the loadings' arrows with one line type per table (solid,
+dashed, dotted, ...), which the caption names. It also has
+[`plot_curve()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+(`plot(x, type = "curve")`): the cross-validation error after each
+iteration, the mean over the tables with bars of one standard deviation;
+the arguments other than `...` don't apply to it.
 
 ## Arguments
 

@@ -39,7 +39,8 @@
   hypergeometric sampler (niche_breadth_test()'s null tables)
 
 - **Cameron Martino**. Contributor, copyright holder.  
-  'gemelli' robust Aitchison PCA and phylogenetic robust Aitchison PCA
+  'gemelli' robust Aitchison PCA, phylogenetic robust Aitchison PCA and
+  Joint-RPCA
 
 - **Daniel McDonald**. Contributor, copyright holder.  
   tree shearing and collapsing, following 'iow' (bp)

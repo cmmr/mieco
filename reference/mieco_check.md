@@ -155,5 +155,5 @@ reports.
 #> [1] "confidence"
 #> 
     try(mieco_check('plot_volcano', list(), kind = 'ord'))
-#> Error : plot_volcano() cannot draw a result of kind "ord", whose plots are plot_scatter(), plot_rank().
+#> Error : plot_volcano() cannot draw a result of kind "ord", whose plots are plot_scatter(), plot_rank(), plot_curve().
 ```

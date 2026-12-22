@@ -476,7 +476,9 @@ permanova().
 Several tables measured on the same samples (a microbiome, a metabolome,
 a host transcriptome), analysed together. DIABLO’s components separate
 known groups and agree across tables; validate them by cross-validation
-with diablo_tune().
+with diablo_tune(). Joint-RPCA ordinates the tables together without
+groups, treating zeros as missing, with held-out samples to check the
+fit.
 
 - [`diablo()`](https://cmmr.github.io/mieco/reference/diablo.md) :
   DIABLO: Multi-Block Sparse PLS Discriminant Analysis
@@ -485,6 +487,8 @@ with diablo_tune().
   Cross-Validation
 - [`diablo_plots`](https://cmmr.github.io/mieco/reference/diablo_plots.md)
   : Plots of a DIABLO Model
+- [`rpca_joint()`](https://cmmr.github.io/mieco/reference/rpca_joint.md)
+  : Joint Robust Aitchison PCA (Joint-RPCA) of Several Tables
 
 ## Hypothesis Tests
 

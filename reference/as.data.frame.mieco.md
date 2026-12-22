@@ -86,7 +86,7 @@ The rules:
 |----|----|
 | Kind of result | Parts, the default first |
 | tests (`test`) | `test`, `table` (with `by`), `pairwise` (with `pairwise = TRUE`) |
-| ordinations (`ord`) | `scores`, `axes` (eigenvalues), `loadings`, `biplot` |
+| ordinations (`ord`) | `scores`, `axes` (eigenvalues), `loadings`, `biplot`, `cv_error` ([`rpca_joint()`](https://cmmr.github.io/mieco/reference/rpca_joint.md)) |
 | [`assoc_network()`](https://cmmr.github.io/mieco/reference/assoc_network.md) | `nodes`, `edges`, `global` |
 | [`assoc_network_compare()`](https://cmmr.github.io/mieco/reference/assoc_network_compare.md) | `nodes`, `global`, `jaccard`, `clusters`, `edges_x`, `edges_y`, `ari` |
 | [`beta_partition_multi()`](https://cmmr.github.io/mieco/reference/beta_partition_multi.md) | `value`, `draws` (with `n_sites`) |

@@ -1361,7 +1361,7 @@
       </dl></div><div class="section level2">
 
       <h3 id="multi-omics-integration">Multi-omics integration<a class="anchor" aria-label="anchor" href="#multi-omics-integration"></a></h3>
-      <div class="section-desc"><p>Several tables measured on the same samples (a microbiome, a metabolome, a host transcriptome), analysed together. DIABLO’s components separate known groups and agree across tables; validate them by cross-validation with diablo_tune().</p></div>
+      <div class="section-desc"><p>Several tables measured on the same samples (a microbiome, a metabolome, a host transcriptome), analysed together. DIABLO’s components separate known groups and agree across tables; validate them by cross-validation with diablo_tune(). Joint-RPCA ordinates the tables together without groups, treating zeros as missing, with held-out samples to check the fit.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -1388,6 +1388,13 @@
 
         </dt>
         <dd>Plots of a DIABLO Model</dd>
+
+        <dt>
+
+          <code><a href="rpca_joint.html">rpca_joint()</a></code>
+
+        </dt>
+        <dd>Joint Robust Aitchison PCA (Joint-RPCA) of Several Tables</dd>
       </dl></div><div class="section level2">
       <h2 id="hypothesis-tests">Hypothesis Tests<a class="anchor" aria-label="anchor" href="#hypothesis-tests"></a></h2>
 
