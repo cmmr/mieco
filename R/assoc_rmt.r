@@ -254,9 +254,7 @@ assoc_rmt <- function (
     }
     else {
       best <- NA_integer_
-      warning(
-        'No cutoff left 11 or more features, too few to test: try lower ',
-        '`thresholds`.', call. = FALSE )
+      warning(rmt_untested(out), ': try lower `thresholds`.', call. = FALSE)
     }
   }
   else best <- pick
@@ -335,14 +333,15 @@ rmt_chisq <- function (s, q) {
 
 
 
-# Why a scan `x` (made at level `alpha`) has no cutoff, when it tested some.
-rmt_none <- function (x, alpha) {
+# Why a scan `x` (made at level `alpha`) has no cutoff, when it tested some;
+# with the advice to scan lower `thresholds` where it helps (`advice`).
+rmt_none <- function (x, alpha, advice = TRUE) {
   goe <- which(!is.na(x$p_goe) & x$p_goe < alpha)
   if (!length(goe))
     return (paste0(
       'At no cutoff did the eigenvalue spacings depart from the GOE (p < ',
       format(alpha), '), so none ends the transition to the Poisson ',
-      'distribution: try lower `thresholds`.' ))
+      'distribution', if (advice) ': try lower `thresholds`' , '.' ))
   p    <- x$p_poisson
   p[seq_len(goe[[1]] - 1L)] <- NA
   best <- which.max(p)
@@ -354,17 +353,39 @@ rmt_none <- function (x, alpha) {
 }
 
 
+# Why a scan `x` tested no cutoff: none left 11 features with an edge.
+rmt_untested <- function (x) {
+  lo <- which.min(x$threshold)
+  paste0(
+    'No cutoff left 11 or more features with an association that strong, ',
+    'too few to test (the lowest, ', format(x$threshold[[lo]]), ', left ',
+    x$n_nodes[[lo]], ')' )
+}
+
+# The error of a plot of a scan that tested no cutoff.
+rmt_nothing <- function (x) {
+  thr <- x$threshold
+  stop_input(
+    'There is nothing to plot: ',
+    if (length(thr)) paste0(rmt_untested(x), '. Scan again with lower `thresholds`, ',
+                            'or with more features.')
+    else 'the scan has no cutoffs.', arg = 'x' )
+}
+
+
 # The cutoff of assoc_network(threshold = 'rmt'): the scan, and its cutoff,
 # or an error when it has none.
 network_rmt <- function (x, cpus) {
   scan <- suppressWarnings(assoc_rmt(x, cpus = cpus))
   thr  <- attr(scan, 'threshold', exact = TRUE)
   if (is.na(thr)) {
-    msg <- if (all(is.na(scan$p_poisson))) 'No cutoff left 11 or more features to test.'
-           else rmt_none(scan, attr(scan, 'alpha', exact = TRUE))
+    msg <- if (all(is.na(scan$p_poisson))) paste0(rmt_untested(scan), '.')
+           else rmt_none(scan, attr(scan, 'alpha', exact = TRUE), advice = FALSE)
     stop_input(
-      '`threshold = "rmt"` found no cutoff. ', msg, ' Run assoc_rmt() to ',
-      'see the scan, or give a number.', arg = 'threshold' )
+      '`threshold = "rmt"` found no cutoff. ', msg, ' Give `threshold` a ',
+      'number instead: the smallest association (absolute value, 0 to 1) ',
+      'that makes an edge. assoc_rmt() shows the scan, and can scan other ',
+      'cutoffs.', arg = 'threshold' )
   }
   list(threshold = thr, scan = scan)
 }
@@ -450,7 +471,7 @@ rmt_plot_curve <- function (x, ...) {
   thr   <- attr(x, 'threshold', exact = TRUE)
   goe   <- attr(x, 'threshold_goe', exact = TRUE)
   ok    <- !is.na(df$p_poisson)
-  if (!any(ok)) stop_input('There is nothing to plot: no cutoff left 11 or more features to test.')
+  if (!any(ok)) rmt_nothing(x)
 
   lp   <- function (p) -log10(pmax(p, 1e-16))
   cols <- plot_palette(2L)
@@ -490,7 +511,7 @@ rmt_plot_spacings <- function (x, ...) {
   args <- list(...)
   s    <- attr(x, 'spacings', exact = TRUE)
   at   <- attr(x, 'spacings_threshold', exact = TRUE)
-  if (!length(s)) stop_input('There is nothing to plot: no cutoff left 11 or more features to test.')
+  if (!length(s)) rmt_nothing(x)
 
   i    <- match(at, x$threshold)
   wd   <- if (length(s) >= 400L) 0.1 else if (length(s) >= 100L) 0.2 else 0.25

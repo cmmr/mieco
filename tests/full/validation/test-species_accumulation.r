@@ -15,7 +15,7 @@ plain_alpha_metrics()
   # errors, printing and plotting.
   # Fixtures: data-raw/expected/species_accumulation.r.
 
-  exit_if_not(requireNamespace("Matrix", quietly = TRUE))
+  if (!requireNamespace('Matrix', quietly = TRUE)) exit_file('Matrix is not installed')
 
   fx   <- readRDS('../expected/species_accumulation.rds')
   cpus <- 2L

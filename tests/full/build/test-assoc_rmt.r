@@ -196,6 +196,13 @@
   expect_error(assoc_network(block, threshold = 'x'), '`threshold` must be "auto", "rmt" or')
   expect_error(assoc_network(noise[1:12, 1:12], threshold = 'rmt'),
                '`threshold = "rmt"` found no cutoff')
+  # The error is about `threshold`, and says what to give it, which a form
+  # can offer too; scanning other cutoffs is assoc_rmt()'s.
+  e <- tryCatch(assoc_network(noise[1:12, 1:12], threshold = 'rmt'), mieco_input_error = function (e) e)
+  expect_identical(e$arg, 'threshold')
+  expect_true(grepl('(the lowest, 0.3, left [0-9]+)', conditionMessage(e)))
+  expect_true(grepl('Give `threshold` a number instead', conditionMessage(e), fixed = TRUE))
+  expect_false(grepl('`thresholds`', conditionMessage(e), fixed = TRUE))
 
 
   #----------------------------------------------------------------
@@ -226,6 +233,10 @@
   expect_true(xt$p_poisson < 1e-6 && xt$p_goe < 1e-6)   # every eigenvalue 0.1 or 1.9
   expect_error(assoc_network(tie, threshold = 'rmt', cpus = 1),
                'found no cutoff. At no cutoff from 0.3, where the eigenvalue spacings depart')
+  # assoc_network() has no `thresholds` to lower: its error leaves that out.
+  zg <- suppressWarnings(assoc_rmt(goe, thresholds = c(0, 0.01), cpus = 1))
+  expect_true(grepl('try lower `thresholds`', rmt_none(zg, 0.01), fixed = TRUE))
+  expect_true(endsWith(rmt_none(zg, 0.01, advice = FALSE), 'the Poisson distribution.'))
 
   # A star of 11 features: 11 eigenvalues, 2 of them outliers, too few
   # left to test.
@@ -260,8 +271,12 @@
   x4 <- suppressWarnings(assoc_rmt(as_assoc(bd4), thresholds = 0, cpus = 1))
   expect_true(length(attr(x4, 'spacings')) >= 400)
   expect_identical(plot_histogram(x4), x4)
-  expect_error(plot(z), 'There is nothing to plot')
-  expect_error(plot_histogram(z), 'There is nothing to plot')
+  expect_error(plot(z), 'There is nothing to plot: No cutoff left 11 or more features with an association that strong')
+  expect_error(plot_histogram(z), 'Scan again with lower `thresholds`, or with more features')
+  e <- tryCatch(plot(z), mieco_input_error = function (e) e)
+  expect_identical(e$arg, 'x')
+  expect_true(grepl('(the lowest, 1, left 0)', conditionMessage(e), fixed = TRUE))
+  expect_error(plot(z[0, ]), 'the scan has no cutoffs')
   expect_error(plot(x, type = 'x'), '`type` must be')
   grDevices::dev.off()
 

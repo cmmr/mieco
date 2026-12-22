@@ -16,8 +16,8 @@ plain <- function (x) {
 
 #test_that("objects and sparse classes", {
 
-  exit_if_not(requireNamespace('Matrix', quietly = TRUE))
-  exit_if_not(requireNamespace('slam',   quietly = TRUE))
+  if (!requireNamespace('Matrix', quietly = TRUE)) exit_file('Matrix is not installed')
+  if (!requireNamespace('slam', quietly = TRUE)) exit_file('slam is not installed')
 
   set.seed(1)
   x <- matrix(rpois(30 * 50, 2) * rbinom(30 * 50, 1, 0.4), 30, 50,

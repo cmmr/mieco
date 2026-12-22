@@ -472,6 +472,8 @@ NULL
 # Draws a phylo_signal() result: plot_correlogram() (?phylo_signal_plots).
 plot_mieco_phylo_signal <- function (x, alpha = 0.05, ...) {
   args <- list(...)
+  # The result's own title, not mantel_correlogram()'s "Mantel correlogram".
+  if (!'main' %in% names(args)) args$main <- plot_title(x, RESULT_TITLES$phylo_signal)
   if (is.null(args$xlab)) args$xlab <- 'Phylogenetic distance'
   do.call(plot_mieco_mantel_correlogram, c(list(x, alpha = alpha), args))
 }

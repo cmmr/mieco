@@ -8,6 +8,12 @@ if (requireNamespace("tinytest", quietly = TRUE)) {
     # Guarantee detachment when this local block finishes or fails
     on.exit(detach(env_name, character.only = TRUE))
 
+    # Print every failure in full, not tinytest's first 7 (3 in full): R CMD
+    # check shows only the end of the output, and CI logs are all there is
+    # of a platform we can't run.
+    op <- options(tt.pr.limit = 200L, tt.pr.nlong = 200L)
+    on.exit(options(op), add = TRUE)
+
     # Three tiers (plans/testing.md):
     #  - cran/: the CRAN suite. It ships in the package and runs everywhere.
     #    Every exported function runs on a small input and returns a result
