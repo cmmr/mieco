@@ -58,6 +58,22 @@ expect_error(neutral_model(unname(x), pool = unname(pl)), '`pool` has 150 featur
 expect_error(neutral_model(x, pool = pl / 2), '`pool` must be counts')
 expect_error(neutral_model(x, pool = pl * 0L), '`pool` is empty')
 expect_error(neutral_model(x, pool = 'a'), '`pool`')
+# Unnamed: matched by position.
+pu <- unname(pl)[, seq_len(ncol(x))]
+expect_identical(no_mieco(neutral_model(unname(x), pool = pu)), no_mieco(neutral_model(unname(x), pool = pu + 0L)))
+
+# Fits at the edges: exact (every feature everywhere), m at the lower
+# end of its search (each feature in one sample). print() of groups.
+expect_warning(neutral_model(matrix(100, 10, 5, dimnames = list(NULL, paste0('f', 1:5)))), 'fits every occurrence')
+dg <- diag(10) * 1e3
+dimnames(dg) <- list(paste0('s', 1:10), paste0('f', 1:10))
+expect_warning(neutral_model(dg), 'keeps improving as m falls')
+# ... and at its upper end (rare features everywhere): no upper bound.
+x2 <- cbind(matrix(1000, 10, 1), matrix(1, 10, 20))
+x2[1:5, 2] <- 0
+dimnames(x2) <- list(paste0('s', 1:10), paste0('f', 1:21))
+expect_identical(attr(suppressWarnings(neutral_model(x2)), 'm_upper'), Inf)
+expect_true(any(grepl('^# a: m = ', capture.output(print(neutral_model(x, groups = rep(c('a', 'b'), length.out = nrow(x))))))))
 
 
 #--------------------------------------------------
