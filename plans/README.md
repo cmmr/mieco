@@ -651,6 +651,10 @@ in this configuration"*: validation. Concretely:
   the run with a message: split it with `data-raw/split_tests.r`
   (testing.md, "Moving a file into the tiers").
 - `devtools::test()` runs nothing: mieco uses tinytest.
+- **R 3.6** is supported: no function or argument that R's own packages
+  gained since (`sequence(from = )`, `deparse1()`, `%||%` is mieco's own).
+  `test-r36_api.r` reads mieco's code and the test files for them, from
+  the list `data-raw/expected/r36_api.r` makes with the two versions of R.
 - R 3.6's CI job gets tinytest 1.4.1: package tests there have no
   `expect_match()` (write `expect_true(grepl(..., fixed = TRUE))`), and
   its `exit_if_not()` always exits, skipping the rest of the file (write

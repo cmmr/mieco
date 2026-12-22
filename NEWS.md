@@ -358,6 +358,8 @@
     cutoff, about `threshold`, says to give `threshold` a number, which a
     form can offer as well as R, and no longer suggests `thresholds`,
     which it doesn't take.
+  * `rpca_joint()` works in R 3.6 (it called `sequence()` with an argument
+    of R 4.0's).
   * `distance_decay()`'s error for pairs of similarity 0 under a
     least-squares exponential or power fit is an input error about `fit`
     (it was about `dm`), the setting to change, with the pair's samples,
