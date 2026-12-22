@@ -45,7 +45,8 @@
   tree shearing and collapsing, following 'iow' (bp)
 
 - **The SciPy developers**. Contributor, copyright holder.  
-  Procrustes analysis and a Nelder-Mead minimiser, following SciPy
+  Procrustes analysis and a Nelder-Mead minimiser, following SciPy;
+  hierarchical clustering (halla()), ported from SciPy
 
 - **Nathan Lemoine**. Contributor, copyright holder.  
   SIMPER, following 'ecopy'
@@ -138,7 +139,8 @@
   'MMUPHin', from which mmuphin() is ported; multivariable abundance and
   prevalence models with a median comparison (maaslin3()), ported from
   'maaslin3'; per-feature linear models (maaslin2()), ported from
-  'Maaslin2'
+  'Maaslin2'; hierarchical all-against-all association testing
+  (halla()), ported from 'HAllA'
 
 - **sva authors**. Contributor, copyright holder.  
   ComBat and ComBat-seq batch corrections (combat(), combat_seq()),

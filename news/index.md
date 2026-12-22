@@ -2329,6 +2329,32 @@
   ppcor and microeco to about 1e-14. Sparse tables stay sparse, and the
   correlations run in parallel in C, identical for any `cpus`.
 
+- New [`halla()`](https://cmmr.github.io/mieco/reference/halla.md):
+  hierarchical all-against-all association testing (HAllA, Ghazi et
+  al. 2022), ported from HAllA 0.8.40 (MIT). Every pair of features of
+  two tables is correlated as by
+  [`cross_assoc()`](https://cmmr.github.io/mieco/reference/cross_assoc.md)
+  (Spearman or Pearson, adjusted over all pairs), each table’s features
+  are clustered on 1 - \|r\| (a C port of SciPy’s `linkage()`, so that
+  tied distances merge as in SciPy), and the two trees are descended
+  together to the blocks in which at least 1 - `fnr` of the pairs are
+  significant, splitting the side whose split is purer (Gini impurity).
+  A data frame of kind `halla`, a row per block (its features, size,
+  best or mean adjusted p-value, share of significant pairs and mean
+  correlation), with parts `members` and `associations`, and the two
+  trees as `hclust` objects;
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws the
+  hallagram
+  ([`plot_heatmap()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)).
+  On HAllA’s synthetic data, zero-inflated taxa and clinical variables
+  with `NA`s, across `fnr`, `rank_by`, `gini_tolerance`, the four
+  linkages, `alpha`, `max_freq` and Pearson, the correlations and
+  p-values match HAllA to 1e-13 and the significant pairs, trees and
+  blocks (members and ranks) exactly. The block search counts a block’s
+  significant pairs in constant time from prefix sums in tree order; the
+  correlations and clusterings run in parallel in C, the same for any
+  `cpus`.
+
 - New
   [`spiec_easi_mb()`](https://cmmr.github.io/mieco/reference/spiec_easi_mb.md)
   and

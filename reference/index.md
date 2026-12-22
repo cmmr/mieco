@@ -722,12 +722,17 @@ feature_assoc() runs any association measure by name.
 
 Correlations between the features of one table (taxa) and the variables
 of another measured on the same samples (environmental factors,
-metabolites), with adjusted p-values and a starred heatmap.
+metabolites), with adjusted p-values and a starred heatmap; and the
+blocks of associated features that HAllA finds among them.
 
 - [`cross_assoc()`](https://cmmr.github.io/mieco/reference/cross_assoc.md)
   : Associations Between Two Tables
 - [`cross_assoc_plots`](https://cmmr.github.io/mieco/reference/cross_assoc_plots.md)
   : Plots of Associations Between Two Tables
+- [`halla()`](https://cmmr.github.io/mieco/reference/halla.md) :
+  Hierarchical All-against-All Association Testing (HAllA)
+- [`halla_plots`](https://cmmr.github.io/mieco/reference/halla_plots.md)
+  : Plot of HAllA Blocks (the Hallagram)
 
 ## Community Ecology
 
