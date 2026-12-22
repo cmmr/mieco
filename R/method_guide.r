@@ -200,6 +200,7 @@ METHOD_GUIDE <- list(
   guide_row('alpha_test', 'alpha_cor', 'standard', "Test whether alpha diversity rises or falls with a numeric variable."),
   guide_row('alpha_test', 'alpha_gam', 'standard', "Fit smooth curves of alpha diversity over time or a gradient, their smoothness chosen from the data (mgcv)."),
   guide_row('alpha_test', 'alpha_ttest', 'standard', "Compare mean alpha diversity between two groups."),
+  guide_row('alpha_test', 'alpha_clme', 'specialist', "Test whether alpha diversity rises, falls or peaks across ordered groups, such as doses or stages (one-sided, CLME)."),
 
   # da_test
   guide_row('da_test', 'ancombc2', 'recommended', "Find differentially abundant features with bias correction, covariates and repeated measures."),

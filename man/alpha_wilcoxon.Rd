@@ -607,7 +607,10 @@ intercept for repeated measures of the same subjects: their values are
 correlated, and testing them as independent gives p-values that are
 too small. Alpha diversity depends on sequencing depth, so test values
 that are comparable across samples (\code{\link[=alpha_div_rarefied]{alpha_div_rarefied()}},
-\code{\link[=hill_standardize]{hill_standardize()}}), or add log depth to the model.
+\code{\link[=hill_standardize]{hill_standardize()}}), or add log depth to the model. For ordered
+groups (doses, stages): a trend across them, whether the means rise,
+fall or peak, is \code{\link[=alpha_clme]{alpha_clme()}}'s one-sided test; slopes along a
+numeric variable are \code{alpha_lm()}'s \code{trend}.
 
 \strong{Curves over time.} A numeric variable such as \code{day} enters a model as
 a straight line: diversity rising or falling at a steady rate. Diversity
@@ -913,5 +916,6 @@ van Elteren, P. H. (1960). On the combination of independent two-sample tests of
 \seealso{
 \code{\link[=alpha_test]{alpha_test()}}, \code{\link[=alpha_div]{alpha_div()}}, \link{alpha_test_plots},
 \code{\link[=alpha_gam]{alpha_gam()}} for generalized additive models (mgcv),
+\code{\link[=alpha_clme]{alpha_clme()}} for order-restricted trend tests across ordered groups,
 \code{\link[=da_wilcoxon]{da_wilcoxon()}} for the same tests of each feature of a count table.
 }

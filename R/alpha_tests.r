@@ -551,7 +551,10 @@
 #' correlated, and testing them as independent gives p-values that are
 #' too small. Alpha diversity depends on sequencing depth, so test values
 #' that are comparable across samples ([alpha_div_rarefied()],
-#' [hill_standardize()]), or add log depth to the model.
+#' [hill_standardize()]), or add log depth to the model. For ordered
+#' groups (doses, stages): a trend across them, whether the means rise,
+#' fall or peak, is [alpha_clme()]'s one-sided test; slopes along a
+#' numeric variable are `alpha_lm()`'s `trend`.
 #'
 #' **Curves over time.** A numeric variable such as `day` enters a model as
 #' a straight line: diversity rising or falling at a steady rate. Diversity
@@ -743,6 +746,7 @@
 #'
 #' @seealso [alpha_test()], [alpha_div()], [alpha_test_plots],
 #'   [alpha_gam()] for generalized additive models (mgcv),
+#'   [alpha_clme()] for order-restricted trend tests across ordered groups,
 #'   [da_wilcoxon()] for the same tests of each feature of a count table.
 #'
 #' @export
@@ -2673,7 +2677,8 @@ print_alpha_test <- function (x, n = NULL, width = NULL, digits = 3L) {
       n = n, width = width, digits = digits,
       attrs = print_attrs(x, c('names', 'row.names', 'class')) ),
     sep = '\n' )
-  gam <- identical(attr(x, 'method', exact = TRUE), 'alpha_gam')
+  gam  <- identical(attr(x, 'method', exact = TRUE), 'alpha_gam')
+  clme <- identical(attr(x, 'method', exact = TRUE), 'alpha_clme')
 
   # alpha_gam()'s smooth terms.
   st <- attr(x, 'smooths', exact = TRUE)
@@ -2703,7 +2708,34 @@ print_alpha_test <- function (x, n = NULL, width = NULL, digits = 3L) {
         mn,
         c(sprintf('A data.frame: %d %s %d', nrow(mn), sym$times, length(mn)),
           if (gam) 'Fitted values (link and se_link on the link scale)'
+          else if (clme) 'The levels\' means: constrained (estimate), unconstrained, and under the null'
           else paste0(if (is.null(tr)) 'Model means' else paste0('Slopes along ', tr), against)),
+        n = n, width = width, digits = digits ),
+      sep = '\n' )
+  }
+
+  # alpha_clme()'s individual tests, and covariates.
+  cs <- if (clme) attr(x, 'constraints', exact = TRUE)
+  if (is.data.frame(cs)) {
+    pa  <- attr(x, 'p_adjust', exact = TRUE)
+    adj <- if (is.null(pa) || pa == 'none') ' (p-values not adjusted)'
+           else paste0(' (p-values adjusted by ', p_adjust_name(pa), ')')
+    cat('\n')
+    cat(
+      print_table_lines(
+        cs,
+        c(sprintf('A data.frame: %d %s %d', nrow(cs), sym$times, length(cs)),
+          paste0("The winning pattern's constraints, by Williams-type tests", adj)),
+        n = n, width = width, digits = digits ),
+      sep = '\n' )
+  }
+  cf <- if (clme) attr(x, 'coef', exact = TRUE)
+  if (is.data.frame(cf)) {
+    cat('\n')
+    cat(
+      print_table_lines(
+        cf,
+        c(sprintf('A data.frame: %d %s %d', nrow(cf), sym$times, length(cf)), 'Covariates, in the constrained fit'),
         n = n, width = width, digits = digits ),
       sep = '\n' )
   }
@@ -2743,6 +2775,14 @@ alpha_print_label <- function (x) {
     if (identical(cm, 'pearson'))  nm <- "Pearson's correlation"
   }
   if (m == 'alpha_ttest' && isTRUE(attr(x, 'var_equal', exact = TRUE))) nm <- "Student's t-test"
+  if (m == 'alpha_clme') {
+    st <- attr(x, 'statistic', exact = TRUE)
+    nb <- attr(x, 'n_bootstraps', exact = TRUE)
+    nm <- paste0(
+      nm, if (!is.null(attr(x, 'random', exact = TRUE))) ' with a random intercept', ': ',
+      if (identical(st, 'williams')) "Williams-type statistic" else 'likelihood-ratio-type statistic',
+      if (!is.null(nb)) paste0(', ', nb, ' bootstrap samples') )
+  }
   if (m == 'alpha_gam') {
     fam <- attr(x, 'family', exact = TRUE)
     lnk <- attr(x, 'link', exact = TRUE)

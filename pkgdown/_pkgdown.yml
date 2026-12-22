@@ -271,6 +271,7 @@ reference:
   - alpha_test
   - alpha_wilcoxon
   - alpha_gam
+  - alpha_clme
   - backward_select
   - list_alpha_tests
   - alpha_table
@@ -466,6 +467,7 @@ reference:
   - test_plots
   - alpha_test_plots
   - alpha_gam_plots
+  - alpha_clme_plots
   - simper_plots
   - dirmult_ttest_plots
   - dirmult_lm_plots

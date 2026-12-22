@@ -615,7 +615,7 @@ MODEL_GAM       <- list(random = 'intercept', condition = FALSE, splines = TRUE,
 model_arg <- function (model, ...) arg('model', model = model, ...)
 # nocov end
 
-ALPHA_TEST_IDS <- c('alpha_wilcoxon', 'alpha_kruskal', 'alpha_ttest', 'alpha_lm', 'alpha_gam', 'alpha_cor')
+ALPHA_TEST_IDS <- c('alpha_wilcoxon', 'alpha_kruskal', 'alpha_ttest', 'alpha_lm', 'alpha_gam', 'alpha_clme', 'alpha_cor')
 
 # Parameters shared by the methods of the result types below.
 x_alpha  <- list(x = ALPHA_VALUES)
@@ -696,6 +696,15 @@ FN_PARAMS <- list(
                             family = arg('choice', choices = c('gaussian', 'gamma', 'beta', 'poisson', 'nb')),
                             method = arg('choice', choices = c('REML', 'ML', 'GCV.Cp')),
                             select = LGL, gamma = POS),
+  alpha_clme         = list(x = ALPHA_VALUES, groups = SAMPLES('any', note = 'A factor (its levels in the order to test) or numeric (its sorted values).'),
+                            formula = model_arg(list(random = 'intercept', condition = FALSE, splines = TRUE)),
+                            term = arg('string', note = 'A variable of `formula` (a column of `data`): a factor, its levels in the order to test, or numeric (its sorted values).'),
+                            patterns = arg('choice', choices = c('increasing', 'decreasing', 'umbrella', 'valley', 'tree', 'tree_decreasing'),
+                                           max_n = NA, forms = c('choice', 'matrix', 'list'),
+                                           note = 'Several: the one with the largest statistic is tested, each bootstrap sample taking its own largest. From R, also constraint matrices (a column per level; each row one 1, the larger level, and one -1).'),
+                            nodes = arg('string', max_n = NA, forms = c('string', 'integer'),
+                                        note = 'Levels of the term of interest, by name or number: the peak of an umbrella, the lowest level of a valley, the root of a tree.'),
+                            n_bootstraps = arg('integer', min = 1, max = 1e6)),
   backward_select    = list(
     x = ALPHA_VALUES, formula = model_arg(MODEL_SLOPES),
     statistic = arg('choice', choices = FORMALS, when = list(when_is('criterion', 'p_value'))),
@@ -1002,6 +1011,7 @@ FN_PARAMS <- list(
     col      = COL ),
   plot_mieco_alpha_test = list(metric = arg('string', forms = c('string', 'integer')), letters = LGL),
   plot_mieco_alpha_gam  = list(metric = arg('string', forms = c('string', 'integer')), letters = LGL),
+  plot_mieco_alpha_clme = list(metric = arg('string', forms = c('string', 'integer'))),
   plot_mieco_mantel_correlogram = list(alpha = PROB),
   plot_mieco_mantel_regression  = list(alpha = PROB),
   plot_mieco_distance_decay     = list(points = LGL),
@@ -1088,7 +1098,7 @@ TREE_OR_TAXA_DM <- c(
 # The differential abundance and alpha diversity models: `groups` alone is
 # the model `~ groups`; a `formula` names its term of interest in `term`.
 DA_MODELS <- c(
-  'alpha_gam', 'alpha_lm', 'ancombc', 'ancombc2', 'da_lm', 'deseq2', 'deseq2_lrt',
+  'alpha_clme', 'alpha_gam', 'alpha_lm', 'ancombc', 'ancombc2', 'da_lm', 'deseq2', 'deseq2_lrt',
   'dirmult_lm', 'edger', 'edger_lrt', 'fastancom', 'limma', 'limma_voom',
   'linda', 'maaslin2', 'maaslin3', 'metagenomeseq_zig', 'corncob' )
 MODEL_RULES <- list(
@@ -1318,6 +1328,7 @@ FN_RETURNS <- list(
   alpha_kruskal = list(class = c('mieco', 'data.frame'), kind = c('alpha_kruskal', 'alpha_test'), plots_depend = TRUE),
   alpha_lm = list(class = c('mieco', 'data.frame'), kind = c('alpha_lm', 'alpha_test'), plots_depend = TRUE),
   alpha_gam = list(class = c('mieco', 'data.frame'), kind = c('alpha_gam', 'alpha_test'), plots_depend = TRUE),
+  alpha_clme = list(class = c('mieco', 'data.frame'), kind = c('alpha_clme', 'alpha_test')),
   alpha_power = list(class = c('mieco', 'data.frame'), kind = 'power'),
   alpha_table = list(class = 'data.frame'),
   alpha_test = list(class = c('mieco', 'data.frame'), kind = c('alpha_kruskal', 'alpha_test'), plots_depend = TRUE),
@@ -2050,6 +2061,8 @@ NULL_NOTES <- list(
   'phylo_signal$formula'          = 'Every numeric column of `data` that varies among the samples.',
   'fastancom$term'                = 'The formula\'s only term.',
   'alpha_gam$term'                = 'The formula\'s first parametric term, when it is a variable.',
+  'alpha_clme$term'               = 'The formula\'s first term, when it is a variable.',
+  'alpha_clme$nodes'              = 'Umbrellas and valleys: every level between the first and the last, each a pattern of its own; trees: the first level.',
   'hill_standardize$coverage'     = 'With no `depth` either: the smallest coverage the samples reach at twice their size.',
   'hill_standardize$depth'        = 'Standardized to a coverage instead.',
   'count_ord$groups'              = 'No variables: an unconstrained ordination.',

@@ -293,6 +293,7 @@ TOPICS <- utils::read.csv(
     alpha_lm,                         alpha_wilcoxon,                   hypothesis_tests,                                       \"Alpha diversity tests\",       4, 
     alpha_cor,                        alpha_wilcoxon,                   hypothesis_tests,                                       \"Alpha diversity tests\",       5, 
     alpha_gam,                        alpha_gam,                        hypothesis_tests,                                       \"Alpha diversity tests\",       6, \"GAMs with mgcv\"
+    alpha_clme,                       alpha_clme,                       hypothesis_tests,                                       \"Alpha diversity tests\",       7, \"order-restricted trend tests (CLME)\"
     backward_select,                  backward_select,                  hypothesis_tests,                                       \"Model building\",              7, 
     list_alpha_tests,                 list_alpha_tests,                 hypothesis_tests,                                       \"Programmatic access\",         0, 
     match_alpha_test,                 list_alpha_tests,                 hypothesis_tests,                                       \"Programmatic access\",         0, 
@@ -447,6 +448,7 @@ TOPICS <- utils::read.csv(
     test_plots,                       test_plots,                       plotting_and_printing,                                  ,                                0, 
     alpha_test_plots,                 alpha_test_plots,                 plotting_and_printing,                                  ,                                0, 
     alpha_gam_plots,                  alpha_gam_plots,                  plotting_and_printing,                                  ,                                0, 
+    alpha_clme_plots,                 alpha_clme_plots,                 plotting_and_printing,                                  ,                                0, 
     simper_plots,                     simper_plots,                     plotting_and_printing,                                  ,                                0, 
     dirmult_ttest_plots,              dirmult_ttest_plots,              plotting_and_printing,                                  ,                                0, 
     dirmult_lm_plots,                 dirmult_lm_plots,                 plotting_and_printing,                                  ,                                0, 

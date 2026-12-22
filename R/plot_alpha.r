@@ -172,6 +172,7 @@ alpha_plot_choices <- function (x, id, mname) {
 alpha_print_label_short <- function (x) {
   nm <- sub(':.*$', '', alpha_print_label(x))
   if (identical(attr(x, 'method', exact = TRUE), 'alpha_gam')) nm <- sub(' \\(.*\\)$', '', nm)
+  if (identical(attr(x, 'method', exact = TRUE), 'alpha_clme')) nm <- sub(' with a random intercept$', '', nm)
   nm
 }
 
@@ -248,6 +249,11 @@ alpha_plot_sub <- function (x, id, mname) {
       '%s = %s, %s',
       if (identical(attr(x, 'correlation', exact = TRUE), 'spearman')) 'rho' else 'r',
       alpha_fmt(row$estimate[[1]]), alpha_fmt_p(row$p_value[[1]]) ))
+  if (id == 'alpha_clme')
+    return (sprintf(
+      '%s: %s = %s, %s', row$pattern[[1]],
+      if (!is.null(row$lrt)) 'LRT-type statistic' else "Williams' W",
+      alpha_fmt(if (!is.null(row$lrt)) row$lrt[[1]] else row$w[[1]]), alpha_fmt_p(row$p_value[[1]]) ))
   if (id == 'alpha_gam') {
     de <- attr(x, 'dev_expl', exact = TRUE)[[mname]]
     r2 <- attr(x, 'adj_r_squared', exact = TRUE)[[mname]]
