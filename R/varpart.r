@@ -408,7 +408,7 @@ varpart_setup <- function (
     e$data   <- data
     e$margin <- margin
     for (i in seq_len(k)) e[[nms[[i]]]] <- sets[[i]]
-    kept <- na_rule(e, 'x', nms, margin = if (inherits(x, 'dist')) NULL else margin)
+    kept <- na_rule(e, 'x', nms, margin = margin)   # (unread for a dist)
     if (!is.null(kept)) {
       x      <- e$x
       data   <- e$data
@@ -558,7 +558,7 @@ varpart_set <- function (s, name, data, n, labels, env) {
     rownames(m) <- NULL
 
     if (anyNA(m))
-      stop_input(what, ' has missing values (NA).')
+      stop_input(what, ' has missing values (NA).')  # nocov: na_rule() has left out the samples with NA in a set
     if (!all(is.finite(m)))
       stop_input(what, ' has infinite values.')
     return (m)

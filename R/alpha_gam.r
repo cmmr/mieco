@@ -502,8 +502,8 @@ alpha_gam_fit <- function (env, xname) {
   if (is.null(term) && is.null(formula)) term <- groups
 
   vna  <- vars[vapply(al[vars], anyNA, logical(1))]
-  miss <- if (length(vna)) !stats::complete.cases(al[vna]) else logical(n)
-  keep <- alpha_keep(miss, paste0('`data` column', if (length(vna) > 1) 's', ' ', name_list(vna)))
+  miss <- if (length(vna)) !stats::complete.cases(al[vna]) else logical(n)  # nocov: na_rule() has left out the samples with NA
+  keep <- alpha_keep(miss, paste0('`data` column', if (length(vna) > 1) 's', ' ', name_list(vna)))  # nocov: as above
   Y    <- vals$X[keep, , drop = FALSE]
   gd   <- gam_model_data(al[keep, vars, drop = FALSE], rt$groups)
   if (nrow(Y) < 3L)

@@ -737,8 +737,8 @@ print_mieco_splsda_tune <- function (x, ...) {
   meas <- if (attr(x, 'measure') == 'ber') 'balanced error rate' else 'overall error rate'
 
   cat(sprintf(
-    'sPLS-DA tuning: %d component%s, %d fold%s, %d repeat%s; %s, "%s" prediction\n',
-    H, if (H == 1) '' else 's', max(x$folds[, 1]), if (max(x$folds[, 1]) == 1) '' else 's',
+    'sPLS-DA tuning: %d component%s, %d folds, %d repeat%s; %s, "%s" prediction\n',
+    H, if (H == 1) '' else 's', max(x$folds[, 1]),
     R, if (R == 1) '' else 's', meas, attr(x, 'prediction') ))
 
   err <- x$error

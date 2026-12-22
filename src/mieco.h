@@ -43,7 +43,7 @@ static inline long double *alloc_ldouble (size_t n) {
 
 static inline uint32_t pcg32_bounded(pcg32_random_t *rng, uint32_t bound) {
   uint32_t threshold = (0u - bound) % bound;
-  for (;;) {
+  for (;;) {  // # nocov: gcov counts no run of the loop's own line
     uint32_t r = pcg32_random_r(rng);
     if (r >= threshold) return r % bound;
   }
@@ -730,7 +730,6 @@ double pca_table_init(SEXP counts, SEXP margin, int norm, double pseudocount,
                       int scale, int n_threads, pca_table_t *t);
 void   pca_gram_mult(const double *V, double *W, int m, void *ctx);
 void   pca_cross(const pca_table_t *t, const double *U, int m, double *L, int n_threads);
-void   pca_mult(const pca_table_t *t, const double *V, int m, double *S, int n_threads);
 size_t pca_scratch_size(const pca_table_t *t);
 void   pca_cross_ws(const pca_table_t *t, const double *U, int m, double *L,
                     int n_threads, double *scratch);

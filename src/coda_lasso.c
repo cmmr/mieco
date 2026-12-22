@@ -309,7 +309,7 @@ static int zs_cd_move (zs_fit_t *F, int k) {
   double b1 = bk + t, b2 = bk - t;
   if (b1 < 0.0)      t = b1 / ak;
   else if (b2 > 0.0) t = b2 / ak;
-  else               t = 0.0;
+  else               t = 0.0;  // # nocov: only from an exact 0
   double diff = t - *betak;
   *betak = t;
   if (fabs(diff) < ZS_BETA_CHANGE) return 0;
@@ -431,24 +431,15 @@ static int zs_ls_move (zs_fit_t *F, int k, int s, double delta_k) {
   if (u[s] == 0) return 0;
   int n = zs.n;
   double betak = F->beta[k], betakNew = betak + delta_k;
-  double betas = 0.0, betasNew = 0.0, tmp_lasso, tmp_ridge;
   double vk = F->v[k], vs = F->v[s];
   const double *xk = zs.x + (size_t) k * n, *xs = zs.x + (size_t) s * n;
-  double delta_s = 0.0;
 
-  if (zs.zero_sum && u[k] != 0) {
-    delta_s = -delta_k * u[k] / u[s];
-    betas = F->beta[s]; betasNew = betas + delta_s;
-    tmp_lasso = F->lasso + vk * (fabs(betakNew) - fabs(betak)) +
-                vs * (fabs(betasNew) - fabs(betas));
-    tmp_ridge = F->ridge + vk * vk * (betakNew * betakNew - betak * betak) +
-                vs * vs * (betasNew * betasNew - betas * betas);
-  }
-  else {
-    xs = xk;    // delta_s = 0
-    tmp_lasso = F->lasso + vk * (fabs(betakNew) - fabs(betak));
-    tmp_ridge = F->ridge + vk * vk * (betakNew * betakNew - betak * betak);
-  }
+  double delta_s = -delta_k * u[k] / u[s];
+  double betas = F->beta[s], betasNew = betas + delta_s, tmp_lasso, tmp_ridge;
+  tmp_lasso = F->lasso + vk * (fabs(betakNew) - fabs(betak)) +
+              vs * (fabs(betasNew) - fabs(betas));
+  tmp_ridge = F->ridge + vk * vk * (betakNew * betakNew - betak * betak) +
+              vs * vs * (betasNew * betasNew - betas * betas);
 
   // The moved fit's log-likelihood (the approximation for binomial).
   double tmp_ll = zs_approx()
@@ -461,7 +452,7 @@ static int zs_ls_move (zs_fit_t *F, int k, int s, double delta_k) {
     for (int i = 0; i < n; i++) xb[i] = (xb[i] + delta_k * xk[i]) + delta_s * xs[i];
     F->ridge = tmp_ridge; F->lasso = tmp_lasso; F->loglik = tmp_ll; F->cost = tmp_cost;
     F->beta[k] = betakNew;
-    if (zs.zero_sum && u[k] != 0) F->beta[s] = betasNew;
+    F->beta[s] = betasNew;
     F->version++;
     if (zs_approx()) zs_refresh(F, 1);
     return 1;
@@ -664,36 +655,30 @@ static void zs_fit_lambda (zs_fit_t *F) {
     if (zs_approx()) zs_refresh(F, 0);
     zs_intercept_move(F);
 
-    if (zs.zero_sum) {
-      for (int s = 0; s < P; s++) {
-        if (u[s] == 0) {
-          if (zs_cd_move(F, s)) asc += as_insert(F, s);
-          continue;
-        }
-        if (steps > 0) {
-          if (as_contains(F, s)) continue;
-          for (int k = as_next(F, -1); k >= 0; k = as_next(F, k)) {
-            if (u[k] == 0) continue;
-            if (zs_pair(F, s, k)) { asc += as_insert(F, k); asc += as_insert(F, s); }
-          }
-        }
-        else {
-          for (int k = s + 1; k < P; k++) {
-            if (u[k] == 0) continue;
-            if (zs_pair(F, s, k)) { asc += as_insert(F, k); asc += as_insert(F, s); }
-          }
+    for (int s = 0; s < P; s++) {
+      if (u[s] == 0) {
+        if (zs_cd_move(F, s)) asc += as_insert(F, s);
+        continue;
+      }
+      if (steps > 0) {
+        if (as_contains(F, s)) continue;
+        for (int k = as_next(F, -1); k >= 0; k = as_next(F, k)) {
+          if (u[k] == 0) continue;
+          if (zs_pair(F, s, k)) { asc += as_insert(F, k); asc += as_insert(F, s); }
         }
       }
-    }
-    else {
-      for (int s = 0; s < P; s++)
-        if (zs_cd_move(F, s)) asc += as_insert(F, s);
+      else {
+        for (int k = s + 1; k < P; k++) {
+          if (u[k] == 0) continue;
+          if (zs_pair(F, s, k)) { asc += as_insert(F, k); asc += as_insert(F, s); }
+        }
+      }
     }
 
     if (zs.polish) {
       zs_cost(F);
       if (zs_approx()) zs_refresh(F, 1);
-      int gram = F->gram && zs.zero_sum && zs_gram_prepare(F);
+      int gram = F->gram && zs_gram_prepare(F);
       for (int s = as_next(F, -1); s >= 0; s = as_next(F, s)) {
         if (fabs(F->beta[s]) < DBL_EPSILON * 100 || u[s] == 0) continue;
         for (int k = as_next(F, -1); k >= 0; k = as_next(F, k)) {
@@ -721,24 +706,18 @@ static void zs_fit_lambda (zs_fit_t *F) {
       if (zs_approx()) zs_refresh(F, 0);
       zs_intercept_move(F);
 
-      if (zs.zero_sum) {
-        int gram = F->gram && zs_gram_prepare(F);
-        for (int s = as_next(F, -1); s >= 0; s = as_next(F, s)) {
-          if (u[s] == 0) {
-            int c = zs_cd_move(F, s);
-            success += c;
-            if (c) F->gstale = 1;
-            continue;
-          }
-          for (int k = as_next(F, -1); k >= 0; k = as_next(F, k)) {
-            if (s == k || u[k] == 0) continue;
-            success += gram ? zs_pair_gram(F, s, k) : zs_pair(F, s, k);
-          }
+      int gram = F->gram && zs_gram_prepare(F);
+      for (int s = as_next(F, -1); s >= 0; s = as_next(F, s)) {
+        if (u[s] == 0) {
+          int c = zs_cd_move(F, s);
+          success += c;
+          if (c) F->gstale = 1;
+          continue;
         }
-      }
-      else {
-        for (int s = as_next(F, -1); s >= 0; s = as_next(F, s))
-          success += zs_cd_move(F, s);
+        for (int k = as_next(F, -1); k >= 0; k = as_next(F, k)) {
+          if (s == k || u[k] == 0) continue;
+          success += gram ? zs_pair_gram(F, s, k) : zs_pair(F, s, k);
+        }
       }
 
       zs_cost(F);

@@ -502,10 +502,10 @@ diablo_blocks <- function (counts, margin, norm, pseudocount, scale, cpus, need_
   blocks <- quiet_auto(lapply(seq_len(Q), function (q) tryCatch(
     diablo_block(counts[[q]], margin[[q]], norm[[q]], pseudocount[[q]], scale[[q]]),
     error = function (e) restate_error(e, sprintf('Block "%s": %s', bn[[q]], conditionMessage(e))),
-    warning = function (w) {
+    warning = function (w) {  # nocov start: none of the block's checks warns at present
       warning(sprintf('Block "%s": %s', bn[[q]], conditionMessage(w)), call. = FALSE)
       suppressWarnings(diablo_block(counts[[q]], margin[[q]], norm[[q]], pseudocount[[q]], scale[[q]]))
-    })))
+    })))  # nocov end
   names(blocks) <- bn
 
   pcs <- vapply(blocks, function (b) as.double(b$pseudocount), numeric(1))

@@ -126,6 +126,13 @@
   expect_true(grepl("sets = list(env = ~SubsDens + log(WatrCont), topo = 'Topo')", methods_text(hn)[[1]], fixed = TRUE))
   expect_error(mieco_check('varpart_hierarchical', list(sets = list(a = '~ nope + SubsDens')), meta), 'no column "nope"')
 
+  # CCA (chisquare = TRUE): its adjusted R-squared by permutation, or none.
+  hc <- varpart_hierarchical(mite, ~ SubsDens + WatrCont, data = meta, chisquare = TRUE, permutations = 9L)
+  expect_identical(attr(hc, 'n_perm'), 9L)
+  expect_true(any(grepl('CCA (adjusted R-squared from 9 permutations)', capture.output(print(hc)), fixed = TRUE)))
+  hc <- varpart_hierarchical(mite, ~ SubsDens + WatrCont, data = meta, chisquare = TRUE, adjusted = FALSE)
+  expect_null(attr(hc, 'n_perm'))
+  expect_true(any(grepl('CCA', capture.output(print(hc)), fixed = TRUE)))
   hf <- varpart_hierarchical(bray(mite), sets = list(a = ~ SubsDens + WatrCont, b = 'Topo'), data = meta)
   expect_identical(last(hf)$args$sets, list(a = '~SubsDens + WatrCont', b = 'Topo'))
   # A set that is a mieco result keeps its history among the inputs.

@@ -434,10 +434,10 @@ rf_run <- function (env, numpy_random_state = NULL, sparse = NULL, details = FAL
   if (is.null(train)) {
     keep <- !is.na(yv)
     if (!all(keep)) {
-      warning(sprintf(
+      warning(sprintf(  # nocov start: na_rule() has left out the samples whose `y` is NA
         'Left out %d sample%s whose `y` is NA.', sum(!keep), if (sum(!keep) == 1) '' else 's'),
         call. = FALSE )
-      if (sum(keep) < 2) stop_input('Fewer than two samples have a `y`.')
+      if (sum(keep) < 2) stop_input('Fewer than two samples have a `y`.')  # nocov end
     }
     keep <- which(keep)
   }
@@ -490,7 +490,7 @@ rf_run <- function (env, numpy_random_state = NULL, sparse = NULL, details = FAL
 
   # The folds.
   if (!is.null(fv)) {
-    if (anyNA(fv)) stop_input('`folds` must not contain NAs.', arg = 'folds', class = 'mieco_na_error')
+    if (anyNA(fv)) stop_input('`folds` must not contain NAs.', arg = 'folds', class = 'mieco_na_error')  # nocov: na_rule() has left out samples with NA in `folds`
     ff <- if (is.factor(fv)) fv else factor(fv, levels = sort(unique(fv), method = 'radix'))
     if (any(tabulate(as.integer(ff), nlevels(ff)) == 0))
       stop_input('Every fold in `folds` must have samples.')

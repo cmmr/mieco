@@ -331,3 +331,64 @@ expect_inherits(e, 'mieco_na_error')
 e <- na_error(first_distances(dm, vd$subject, vd$state))
 expect_identical(e$samples, 'S6')
 expect_identical(e$arg, 'states')
+
+
+
+#--------------------------------------------------
+# na_rule() itself, on the inputs it reads.
+
+# Inputs that disagree on the number of samples: left to the function.
+e <- list2env(list(x = cnt, ord = cnt[1:4, ], g = mna$g))
+expect_null(na_rule(e, c('x', 'ord'), 'g'))
+# A dist whose size doesn't match its length, or a non-square matrix as
+# distances: unread.
+e <- list2env(list(dm = structure(1:4, Size = 3L, class = 'dist'), g = c('a', NA, 'b')))
+expect_null(na_rule(e, 'dm', 'g'))
+e <- list2env(list(dm = matrix(1, 3, 4), g = c('a', NA, 'b')))
+expect_null(na_rule(e, 'dm', 'g'))
+
+# A square matrix of distances; `data` as a named vector.
+sq  <- as.matrix(dm)
+e   <- list2env(list(dm = sq, data = stats::setNames(mna$g, rownames(cnt)), groups = 'group'))
+w   <- na_warning(na_rule(e, 'dm', 'groups'))
+expect_identical(e$dm, sq[keep_g, keep_g])
+expect_identical(e$data, stats::setNames(mna$g[keep_g], rownames(cnt)[keep_g]))
+
+# Distances as a per-sample argument, matched by name.
+e <- list2env(list(dm = dm, other = dm, g = mna$g))
+w <- na_warning(na_rule(e, 'dm', c('g', 'other')))
+expect_identical(attr(e$other, 'Labels'), rownames(cnt)[keep_g])
+ud <- dm; attr(ud, 'Labels') <- NULL
+e <- list2env(list(dm = dm, other = ud, g = mna$g))
+w <- na_warning(na_rule(e, 'dm', c('g', 'other')))
+expect_identical(attr(e$other, 'Size'), sum(keep_g))
+# Several distance matrices (mirkat()); one sample left.
+e <- list2env(list(dm = list(dm, dm), g = replace(rep(NA, 16), 1, 'a')))
+w <- na_warning(na_rule(e, 'dm', 'g'))
+expect_identical(attr(e$dm[[2]], 'Size'), 1L)
+expect_identical(length(e$dm[[1]]), 0L)
+
+# Count tables of other kinds, on either margin.
+if (requireNamespace('slam', quietly = TRUE)) {
+  st <- slam::as.simple_triplet_matrix(t(cnt))
+  e  <- list2env(list(counts = st, margin = 2L, g = mna$g))
+  w  <- na_warning(na_rule(e, 'counts', 'g'))
+  expect_identical(as.matrix(e$counts), t(cnt)[, keep_g])
+}
+rb <- structure(list(counts = t(cnt), metadata = NULL), class = 'rbiom')
+e  <- list2env(list(x = rb, g = mna$g))
+w  <- na_warning(na_rule(e, 'x', 'g', margin = 2L))
+expect_identical(unname(as.matrix(e$x)), unname(t(cnt)[, keep_g]))
+# Blocks of count tables (diablo()), their margin from the function.
+e <- list2env(list(counts = list(a = cnt, b = cnt), margin = 1L, g = mna$g))
+w <- na_warning(na_rule(e, 'counts', 'g'))
+expect_identical(e$counts$b, cnt[keep_g, ])
+e <- list2env(list(counts = list(a = cnt, b = cnt), g = mna$g))
+w <- na_warning(na_rule(e, 'counts', 'g', margin = 1L))
+expect_identical(e$counts$b, cnt[keep_g, ])
+
+# A permutations matrix can't follow one sample left out, or two.
+e <- list2env(list(dm = dm, g = replace(meta$g, 2, NA), permutations = matrix(1:16, 1)))
+expect_error(na_rule(e, 'dm', 'g'), 'but 1 has a missing value', class = 'mieco_na_error')
+e <- list2env(list(dm = dm, g = mna$g, permutations = matrix(1:16, 1)))
+expect_error(na_rule(e, 'dm', 'g'), 'but 2 have a missing value', class = 'mieco_na_error')

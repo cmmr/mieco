@@ -83,6 +83,10 @@
 
   # Unnamed features are labelled with their positions.
   v <- variation_array(unname(x))
+  # More than 2000 features: a warning of the dense result's size.
+  big <- matrix(rep(1:3, 2001), 3, 2001)
+  expect_warning(variation_array(big), 'The result is a dense 2001 x 2001 matrix')
+  expect_identical(va_plain(1:3), 1:3)
   expect_identical(dimnames(v), list(as.character(1:D), as.character(1:D)))
   expect_identical(up(pm(v)), up(pm(va)))
 

@@ -150,6 +150,9 @@
   # The gradient as a column of `data`, matched by sample name.
   meta <- data.frame(row.names = rev(rownames(b$x)), tp = rev(b$env), other = 1)
   expect_identical(strip(r1), strip(titan(b$x, 'tp', meta, permutations = 30, n_bootstraps = 10, seed = 3, cpus = 2)))
+  # ... or by position, without row names.
+  m0 <- data.frame(tp = b$env)
+  expect_identical(strip(r1), strip(titan(b$x, 'tp', m0, permutations = 30, n_bootstraps = 10, seed = 3, cpus = 2)))
 
   # Missing gradient values: those samples are left out, with a warning.
   env_na <- b$env
@@ -230,6 +233,22 @@
   expect_error(plot_curve(r0, filter = TRUE), 'filtered')
   expect_error(plot_curve(mb, filter = NA), 'filter')
   expect_error(plot_forest(mb, n_features = 0), 'n_features')
+  grDevices::dev.off()
+
+  # Results stripped of their attributes: a plain title, a plain table,
+  # default plots; a community change point that isn't there.
+  bare <- r0
+  for (a in c('index', 'change_point', 'community', 'n_bootstraps', 'alpha')) attr(bare, a) <- NULL
+  expect_identical(titan_label(bare), 'TITAN')
+  expect_identical(titan_label(structure(1, index = 'indval', change_point = 'indval')), 'TITAN (IndVal, change points at IndVal maxima)')
+  expect_true(length(capture.output(print(r0))) > 0)
+  expect_true(length(capture.output(print(bare))) > 0)
+  grDevices::pdf(NULL)
+  expect_silent(plot_mieco_titan(bare, type = 'forest'))
+  cmn <- r0
+  cm  <- attr(cmn, 'community'); cm[, 'change_point'] <- NA
+  attr(cmn, 'community') <- cm
+  expect_silent(plot_mieco_titan(cmn, type = 'curve'))
   grDevices::dev.off()
 
 # Other tables: sparse (slam, Matrix) and logical tables, and an unnamed

@@ -674,10 +674,6 @@ void pca_mult_ws(
   }
 }
 
-void pca_mult(const pca_table_t *t, const double *V, int m, double *S, int n_threads) {
-  pca_mult_ws(t, V, m, S, n_threads, NULL);
-}
-
 
 //======================================================
 // R interface. Returns list(scores, loadings, eig, total,

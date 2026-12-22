@@ -720,11 +720,7 @@ print_mieco_mantel_regression <- function (x, digits = max(3L, getOption('digits
 
 
 #------------------------------------------------------------------------------
-as_data_frame_mieco_mantel_regression <- function (x, row.names = NULL, optional = FALSE, ...) {
-  df <- x$coefficients
-  if (!is.null(row.names)) rownames(df) <- row.names
-  df
-}
+as_data_frame_mieco_mantel_regression <- function (x, ...) x$coefficients
 
 
 

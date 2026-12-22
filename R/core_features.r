@@ -911,7 +911,7 @@ core_plot_size <- function (x, lev, args) {
 
   # Each prevalence as the share of the samples it asks for (a fraction or
   # a number of samples: fr_need()), by group.
-  share <- function (n) if (n > 0) fr_need(prev, n) / n else rep(NA_real_, length(prev))
+  share <- function (n) if (n > 0) fr_need(prev, n) / n else rep(NA_real_, length(prev))  # nocov: every group has a sample
 
   if (is.null(lev)) {
     # Up to 5 detection limits spread over the grid, with `detection`.
@@ -933,7 +933,7 @@ core_plot_size <- function (x, lev, args) {
   }
   cols <- plot_palette(ncol(Y))
   xr   <- range(X, na.rm = TRUE)
-  if (!all(is.finite(xr))) xr <- c(0, 1)
+  if (!all(is.finite(xr))) xr <- c(0, 1)  # nocov: as above
 
   plot_do(
     graphics::plot.default, c(list(xr, c(0, max(Y, 1))), args),

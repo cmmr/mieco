@@ -380,12 +380,12 @@ static double ls_bfgs (ls_t *w, double *th, const int *fr, int nf) {
       d[a] = t;
       slope += t * g[fr[a]];
     }
-    if (!(slope < 0)) {
+    if (!(slope < 0)) {  // # nocov start: no input found; rounding has made H not positive definite
       for (int a = 0; a < nf * nf; a++) H[a] = 0;
       for (int a = 0; a < nf; a++) H[a + nf * a] = 1;
       slope = 0;
       for (int a = 0; a < nf; a++) { d[a] = -g[fr[a]]; slope -= g[fr[a]] * g[fr[a]]; }
-    }
+    }  // # nocov end
     double dmax = 0;
     for (int a = 0; a < nf; a++) if (fabs(d[a]) > dmax) dmax = fabs(d[a]);
     double alpha = dmax > 2 ? 2 / dmax : 1, f1 = R_PosInf;

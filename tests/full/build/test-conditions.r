@@ -166,3 +166,10 @@ expect_true(mieco_resolve('random_forest', list(y = 'g', n_folds = list('auto'))
 expect_true(mieco_resolve('random_forest', list(y = 'g', n_folds = NULL))$ok)
 expect_false(mieco_resolve('random_forest', list(y = 'g', n_folds = 'many'))$ok)
 expect_identical(mieco_check('rarefy', list(depth = 'auto'))$depth, 'auto')
+
+# A package that isn't installed: an error of its own class, naming it.
+e <- tryCatch(need_package('mieco.no.such.package', 'f'), error = function (e) e)
+expect_true(inherits(e, 'mieco_dependency_error'))
+expect_identical(e$package, 'mieco.no.such.package')
+# A choice recorded outside any mieco function: nothing to record it in.
+expect_identical(record_auto('x', 3), 3)

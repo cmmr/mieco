@@ -25,6 +25,8 @@ local(envir = fx, {
   err(envfit(ord, data.frame(row.names = rownames(meta), z = rep(NA_real_, 20))),
       'Every sample has a missing value (NA) in `data` column \'z\', so none are left to analyse.')
   err(subject_summary(shan, 'day', 'day', meta), '`subjects` and `states` must be different columns.')
+  err(alpha_lm(adiv, ~ grp + s(x), meta), 'smooth terms (s(), te(), ti(), t2()) are mgcv\'s')
+  err(alpha_lm(adiv, ~ grp + x, meta, term = rep(c('a', 'b'), 10)), '`term` must name the term of interest')
 
   # Non-finite values that aren't missing values.
   minf <- meta; minf$x[2] <- Inf
