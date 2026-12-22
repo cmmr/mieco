@@ -96,6 +96,99 @@
     if (!is.null(arg)) expect_identical(e$arg, arg, info = deparse(substitute(expr)))
   }
 
+  err(ord_surface(X, y, axes = 1), 'axes')
+  err(ord_surface(X, y, axes = 1:3), 'axes')
+  err(ord_surface(X, y, axes = c(1, 4)), 'axes')
+  err(ord_surface(X[, 1, drop = FALSE], y), 'axes')
+  err(ord_surface(X), 'y')
+  err(ord_surface(X, 'bare'), 'y')
+  err(ord_surface(X, c('bare', 'nope'), meta), 'y')
+  err(ord_surface(X, c('bare', 'bare'), meta), 'y')
+  err(ord_surface(X, letters[1:24]), 'y')
+  err(ord_surface(X, rep(1, 24)), 'y')
+  err(ord_surface(X, replace(y, 2, Inf)), 'y')
+  err(ord_surface(X, y[1:5]), NULL)
+  err(ord_surface(X, rep(NA_real_, 24)), 'y')
+  err(ord_surface(X[1:2, ], y[1:2]), NULL)
+  err(ord_surface(cbind(1, X[, 2]), y), 'axes')
+  err(ord_surface(X, y, family = 'nope'), 'family')
+  err(ord_surface(X, y, family = 1), 'family')
+  err(ord_surface(X, y, method = 'nope'), 'method')
+  err(ord_surface(X, y, method = c('REML', 'ML')), 'method')
+  err(ord_surface(X, y, fx = TRUE), 'select')
+  err(ord_surface(X, y, fx = NA), 'fx')
+  err(ord_surface(X, y, fx = c(TRUE, TRUE), select = FALSE), 'fx')
+  err(ord_surface(X, y, bs = 'cr'), 'bs')
+  err(ord_surface(X, y, bs = 'ad'), 'bs')
+  err(ord_surface(X, y, bs = 'xx', isotropic = FALSE), 'bs')
+  err(ord_surface(X, y, bs = c('tp', 'tp')), 'bs')
+  err(ord_surface(X, y, n_knots = c(5, 5)), 'n_knots')
+  err(ord_surface(X, y, n_knots = c(2, 5), isotropic = FALSE), 'n_knots')
+  err(ord_surface(X, y, n_knots = -1), 'n_knots')
+  err(ord_surface(X, y, n_knots = 2.5), 'n_knots')
+  err(ord_surface(X, y, n_grid = 1), 'n_grid')
+  err(ord_surface(X, y, n_grid = 10.5), 'n_grid')
+  err(ord_surface(X, y, select = NA), 'select')
+  err(ord_surface(X, y, hull = 'yes'), 'hull')
+  err(ord_surface(X, y, weights = rep(-1, 24)), 'weights')
+  err(ord_surface(X, y, weights = rep(0, 24)), 'weights')
+  err(ord_surface(X, y, weights = letters[1:24]), 'weights')
+  err(ord_surface(X, y, data = list(1)), 'data')
+  # mgcv's own error, naming the variable: more coefficients than samples.
+  e <- tryCatch(ord_surface(X[1:6, ], y[1:6]), error = function (e) e)
+  expect_true(inherits(e, 'mieco_error'))
+  expect_true(grepl('could not fit the surface of', conditionMessage(e), fixed = TRUE))
+  # Every sample missing: an NA error.
+  e <- tryCatch(ord_surface(X, 'ph', transform(meta, ph = NA_real_)), error = function (e) e)
+  expect_true(inherits(e, 'mieco_na_error'))
+
+  # Missing values in the ordination, the weights or every variable.
+  Xn <- X; Xn[3, 1] <- NA
+  wn <- rep(1, 24); wn[4] <- NA
+  expect_warning(r <- ord_surface(Xn, y, weights = wn), class = 'mieco_na_dropped')
+  expect_identical(r$n, 22L)
+  e <- tryCatch(ord_surface(X, c('bare', 'ph'), transform(meta, bare = NA_real_, ph = NA_real_)), error = function (e) e)
+  expect_identical(e$columns, c('bare', 'ph'))
+  err(ord_surface(X, y, weights = rep(Inf, 24)), 'weights')
+  err(ord_surface(X, y, isotropic = FALSE, n_knots = -1), 'n_knots')
+
+
+
+  # Corners. ====
+
+  # A data matrix; a logical variable; an ordination's own sample weights.
+  expect_identical(ord_surface(X, 'bare', as.matrix(meta))$edf, base$edf)
+  expect_identical(attr(ord_surface(X, y > 10, family = 'binomial'), 'family'), 'binomial')
+  Xw <- X; attr(Xw, 'weights') <- rep(2, 24)
+  expect_equal(ord_surface(Xw, y)$edf, base$edf, tolerance = 1e-6)
+  # The whole grid.
+  expect_false(anyNA(attr(ord_surface(X, y, hull = FALSE, n_grid = 5), 'grid')[[1]]$z))
+  # A trend surface with a known scale: a chi-square test; its plot and
+  # caption say so.
+  rp <- ord_surface(X, round(y), family = 'poisson', n_knots = 0)
+  expect_true(is.na(rp$F) && rp$chisq > 0)
+  expect_true(any(grepl('Surface of', capture.output(print(rp)), fixed = TRUE)))
+  expect_true(grepl('linear trend surface', surface_caption(rp)))
+  expect_true(grepl('quadratic trend surface', surface_caption(ord_surface(X, y, n_knots = 2))))
+  te <- ord_surface(X, y, isotropic = FALSE, n_knots = c(3, 4), select = FALSE, hull = FALSE)
+  expect_true(grepl('tensor product', surface_caption(te, TRUE)))
+  expect_true(grepl('flat', surface_caption(te, TRUE)))
+  # R's random number generator: put back as it was, kinds, seed, or none.
+  st <- surface_rng_state()
+  suppressWarnings(RNGkind(sample.kind = 'Rounding'))
+  expect_identical(ord_surface(X, y)$edf, base$edf)
+  expect_identical(RNGkind()[[3]], 'Rounding')
+  surface_rng_restore(st)
+  expect_identical(RNGkind(), st$kind)
+  set.seed(1); st <- surface_rng_state(); stats::runif(1)
+  surface_rng_restore(st)
+  expect_identical(get('.Random.seed', globalenv()), st$seed)
+  rm('.Random.seed', envir = globalenv()); st <- surface_rng_state(); stats::runif(1)
+  surface_rng_restore(st)
+  expect_false(exists('.Random.seed', envir = globalenv(), inherits = FALSE))
+  set.seed(1)
+
+
 
 
   # Plots. ====
@@ -109,6 +202,7 @@
   err(plot(rr, labels = 2), 'labels')
   err(plot(rr, n_levels = 0), 'n_levels')
   err(plot(rr, levels = 'a'), 'levels')
+  expect_identical(plot(rp), rp)
   grDevices::dev.off()
 
 #})
