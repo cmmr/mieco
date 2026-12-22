@@ -178,6 +178,31 @@ by_rowsum <- function (x, g, labels) {
 #})
 
 
+#test_that("a rank of an object's taxonomy; explicit zeros", {
+
+  # An rbiom object (a stand-in, with its fields): features by samples, and
+  # a taxonomy named by feature.
+  tc  <- matrix(1:12, 4, 3, dimnames = list(paste0('F', 1:4), paste0('S', 1:3)))
+  tax <- data.frame(Phylum = c('p1', 'p1', 'p2', 'p2'), Genus = c('g1', 'g2', 'g3', 'g4'), row.names = rownames(tc))
+  rb  <- structure(list(counts = tc, taxonomy = tax), class = 'rbiom')
+  expect_identical(plain(count_rollup(rb, 'phylum')), t(plain(count_rollup(tc, c(F1 = 'p1', F2 = 'p1', F3 = 'p2', F4 = 'p2'), margin = 2))))
+  expect_error(count_rollup(rb, 'Order'), 'must name a rank of the taxonomy in `counts` ("Phylum", "Genus"), not "Order"', fixed = TRUE)
+  rb$taxonomy <- NULL
+  expect_error(count_rollup(rb, 'Phylum'), 'holds no taxonomy', fixed = TRUE)
+  rb$taxonomy <- unname(as.matrix(tax))
+  colnames(rb$taxonomy) <- names(tax)
+  expect_error(count_rollup(rb, 'Phylum'), 'has no feature names', fixed = TRUE)
+
+  # A slam table may store zeros: no zero sums are kept.
+  if (requireNamespace('slam', quietly = TRUE)) {
+    st <- slam::simple_triplet_matrix(c(1, 1, 2), c(1, 2, 2), c(0, 3, 4), 2, 2, dimnames = list(c('S1', 'S2'), c('F1', 'F2')))
+    r  <- count_rollup(st, c(F1 = 'a', F2 = 'b'))
+    expect_identical(length(r$v), 2L)
+    expect_identical(plain(r), plain(count_rollup(as.matrix(st), c(F1 = 'a', F2 = 'b'))))
+  }
+#})
+
+
 #test_that("objects and sparse classes", {
 
   exit_if_not(requireNamespace('Matrix', quietly = TRUE))
