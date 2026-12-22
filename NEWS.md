@@ -3523,6 +3523,25 @@
   gemelli 0.0.13 to about 1e-15, and its results are identical for any
   number of `cpus`.
 
+* New `ctf()` runs compositional tensor factorization (CTF; Martino et al.
+  2021), gemelli's `ctf()`, for repeated measures: the samples arranged
+  as subjects x features x states (time points or conditions), robust-clr
+  transformed and factorized with zeros and missing samples treated as
+  missing values. It returns a subject biplot (rows are subjects, with
+  feature loadings), the state loadings, each sample's trajectory
+  (`plot(x, type = "curve")` draws each subject's over the states,
+  coloured by groups given per subject or per sample), the feature
+  trajectories, distances between samples and the factorization itself;
+  `as.data.frame()` has the parts `state_loadings`, `trajectories` and
+  `feature_trajectories`. A C port that never forms the tensor, it matches
+  gemelli 0.0.13 to about 1e-14 (its random starts come from numpy's
+  Mersenne Twister, as `random_forest()`'s parity mode), and its results
+  are identical for any number of `cpus`. It corrects gemelli's subject
+  and feature labels in the biplot, the pairing of its eigenvalues with
+  the components, its proportion explained, the order of its state
+  loadings, its averaging of repeated samples, and its failure when a
+  filter removes a sample (see "Differences from gemelli" in `?ctf`).
+
 * New `philr()` computes the phylogenetic isometric log-ratio transform
   (PhILR; Silverman et al. 2017): one balance per internal node of a tree,
   between its two child clades, with philr's part weights (`'uniform'`,

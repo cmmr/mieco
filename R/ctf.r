@@ -278,12 +278,14 @@
 #'     ord
 #'     attr(ord, 'state_loadings')
 #'
-#'     # The subjects, coloured by group (one value per subject).
-#'     grp <- tapply(meta$group, meta$subject, unique)
-#'     plot(ord, groups = grp[rownames(ord)])
+#'     # The subjects, coloured by group: `data` may have a row per sample.
+#'     plot(ord, groups = 'group', data = meta)
 #'
 #'     # Each subject's trajectory on the first component.
-#'     plot(ord, type = 'curve', groups = grp)
+#'     plot(ord, type = 'curve', groups = 'group', data = meta)
+#'
+#'     # Distances between samples, from their trajectories.
+#'     permanova(attr(ord, 'dm'), 'group', meta, permutations = 99, seed = 1, cpus = 1)
 #'
 ctf <- function (
     counts,
@@ -580,4 +582,17 @@ ctf_finish <- function (res, tensor, cpus) {
   m$plots <- c(m$plots, 'curve')
   attr(x, '.mieco') <- m
   x
+}
+
+
+
+# ctf()'s state loadings as a data frame: `state` (as given: a number
+# stays a number) and one column per component.
+ctf_state_frame <- function (x) {
+  sl <- attr(x, 'state_loadings', exact = TRUE)
+  df <- id_frame(sl, 'state')
+  ft <- attr(x, 'feature_trajectories', exact = TRUE)
+  st <- if (is.data.frame(ft)) unique(ft$state)
+  if (length(st) == nrow(df)) df$state <- st
+  df
 }

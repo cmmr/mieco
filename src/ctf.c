@@ -37,40 +37,6 @@
 //   LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
 //   NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 //   SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-//
-// The Mersenne Twister (MT19937) below is written from Matsumoto and
-// Nishimura (1998) and follows the seeding (init_genrand()) of their 2002
-// reference code mt19937ar.c, which carries this notice:
-//
-//   Copyright (C) 1997 - 2002, Makoto Matsumoto and Takuji Nishimura,
-//   All rights reserved.
-//
-//   Redistribution and use in source and binary forms, with or without
-//   modification, are permitted provided that the following conditions
-//   are met:
-//
-//     1. Redistributions of source code must retain the above copyright
-//        notice, this list of conditions and the following disclaimer.
-//
-//     2. Redistributions in binary form must reproduce the above copyright
-//        notice, this list of conditions and the following disclaimer in the
-//        documentation and/or other materials provided with the distribution.
-//
-//     3. The names of its contributors may not be used to endorse or promote
-//        products derived from this software without specific prior written
-//        permission.
-//
-//   THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
-//   "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
-//   LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
-//   A PARTICULAR PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL THE COPYRIGHT OWNER OR
-//   CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
-//   EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
-//   PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
-//   PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
-//   LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
-//   NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
-//   SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 /*
  * Compositional tensor factorization (gemelli's ctf(): TensorFactorization
@@ -84,16 +50,17 @@
  *   1. Robust tensor power method (robust_tensor_power_method()). The
  *      factors A, B, C start as ones and the eigenvalues lambda as ones.
  *      For each component r: n_starts random starts (u0, v0, w0) from
- *      numpy's RandomState(42), re-seeded for every component, each drawn
- *      as subjects, features, states and normalised; power iterations
- *      x <- normalise(D x x x) of all three modes from the previous ones,
- *      on D = T - (sum lambda) u0 (x) v0 (x) w0 (gemelli's construct_tensor()
- *      of the start: every component's eigenvalue times the start's own
- *      outer product), until the summed change of the vectors is below
- *      1e-5 or max_power_iters; the start with the largest |T' . (a, b, c)|,
- *      T' = T - sum_c lambda_c A_c (x) B_c (x) C_c (over all R columns, the
- *      ones not found yet still ones), is column r, and its eigenvalue is
- *      T' . (A_r, B_r, C_r) with lambda_r still 1.
+ *      numpy's RandomState(42) (random_forest.c's MT19937), re-seeded for
+ *      every component, each drawn as subjects, features, states and
+ *      normalised; power iterations x <- normalise(D x x x) of all three
+ *      modes from the previous ones, on D = T - (sum lambda) u0 (x) v0 (x)
+ *      w0 (gemelli's construct_tensor() of the start: every component's
+ *      eigenvalue times the start's own outer product), until the summed
+ *      change of the vectors is below 1e-5 or max_power_iters; the start
+ *      with the largest |T' . (a, b, c)|, T' = T - sum_c lambda_c A_c (x)
+ *      B_c (x) C_c (over all R columns, the ones not found yet still
+ *      ones), is column r, and its eigenvalue is T' . (A_r, B_r, C_r) with
+ *      lambda_r still 1.
  *   2. Masked ALS (tenals()). For each component c: lambda_c = 0; E = T -
  *      the other components, on the observed entries; a = (E x b x c) /
  *      (mask x b^2 x c^2), then b with the new a, then c with both (zero
@@ -120,62 +87,6 @@
 #define CTF_MIN_WORK    65536
 #define CTF_TOL_RTPM    1e-5   // gemelli's tol_rtpm, which ctf() doesn't expose.
 #define CTF_FILLNA      1.0    // gemelli's fillna.
-
-
-//======================================================
-// MT19937, as numpy's legacy RandomState(seed): seeded
-// by init_genrand(seed), doubles from two draws as
-// ((a >> 5) * 2^26 + (b >> 6)) / 2^53.
-//======================================================
-#define MT_N 624
-#define MT_M 397
-
-typedef struct {
-  uint32_t mt[MT_N];
-  int      mti;
-} mt19937_t;
-
-static void mt_seed(mt19937_t *s, uint32_t seed) {
-  s->mt[0] = seed;
-  for (int i = 1; i < MT_N; i++)
-    s->mt[i] = 1812433253U * (s->mt[i - 1] ^ (s->mt[i - 1] >> 30)) + (uint32_t) i;
-  s->mti = MT_N;
-}
-
-static uint32_t mt_next(mt19937_t *s) {
-  if (s->mti >= MT_N) {
-    for (int i = 0; i < MT_N; i++) {
-      uint32_t y = (s->mt[i] & 0x80000000U) | (s->mt[(i + 1) % MT_N] & 0x7fffffffU);
-      uint32_t v = s->mt[(i + MT_M) % MT_N] ^ (y >> 1);
-      if (y & 1U) v ^= 0x9908b0dfU;
-      s->mt[i] = v;
-    }
-    s->mti = 0;
-  }
-  uint32_t y = s->mt[s->mti++];
-  y ^= (y >> 11);
-  y ^= (y << 7)  & 0x9d2c5680U;
-  y ^= (y << 15) & 0xefc60000U;
-  y ^= (y >> 18);
-  return y;
-}
-
-static double mt_double(mt19937_t *s) {
-  uint32_t a = mt_next(s) >> 5, b = mt_next(s) >> 6;
-  return ((double) a * 67108864.0 + (double) b) / 9007199254740992.0;
-}
-
-// The first n doubles of numpy's RandomState(seed).random_sample(), for
-// the tests.
-SEXP C_ctf_mt(SEXP sexp_seed, SEXP sexp_n) {
-  int       n = asInteger(sexp_n);
-  mt19937_t s;
-  mt_seed(&s, (uint32_t) asReal(sexp_seed));
-  SEXP res = PROTECT(allocVector(REALSXP, n));
-  for (int i = 0; i < n; i++) REAL(res)[i] = mt_double(&s);
-  UNPROTECT(1);
-  return res;
-}
 
 
 //======================================================
@@ -316,32 +227,26 @@ static void *w_power(void *arg) {
 
 
 //------------------------------------------------------
-// The residual at each entry without component a_c,
-// whose eigenvalue is 0.
+// Subjects, and the residual: E at each entry, the
+// tensor without the components other than c (whose
+// eigenvalue is 0, so all of them), and per subject
+// num_i = sum E y_j z_k, den_i = sum y_j^2 z_k^2.
 //------------------------------------------------------
-static void *w_resid(void *arg) {
-  int R = c_R;
-  FOREACH_BLOCK(c_neb) {
-    for (int e = c_eb[blk]; e < c_eb[blk + 1]; e++) {
-      const double *a = c_A + (size_t) c_ei[e] * R;
-      const double *b = c_B + (size_t) c_ej[e] * R;
-      const double *c = c_C + (size_t) c_ek[e] * R;
-      double s = 0;
-      for (int q = 0; q < R; q++) s += c_lam[q] * a[q] * b[q] * c[q];
-      a_res[e] = c_ev[e] - s;
-    }
-  }
-  return NULL;
-}
-
-// Subjects: num_i = sum E y_j z_k, den_i = sum y_j^2 z_k^2.
 static void *w_mode0(void *arg) {
+  int R = c_R;
   FOREACH_BLOCK(c_nsb) {
     for (int i = c_sb[blk]; i < c_sb[blk + 1]; i++) {
+      const double *a = c_A + (size_t) i * R;
       double num = 0, den = 0;
       for (int e = c_spos[i]; e < c_spos[i + 1]; e++) {
-        double yz = a_y[c_ej[e]] * a_z[c_ek[e]];
-        num += a_res[e] * yz;
+        const double *b = c_B + (size_t) c_ej[e] * R;
+        const double *c = c_C + (size_t) c_ek[e] * R;
+        double s = 0;
+        for (int q = 0; q < R; q++) s += c_lam[q] * a[q] * b[q] * c[q];
+        double res = c_ev[e] - s;
+        double yz  = a_y[c_ej[e]] * a_z[c_ek[e]];
+        a_res[e] = res;
+        num += res * yz;
         den += yz * yz;
       }
       a_num[i] = num;
@@ -522,10 +427,10 @@ SEXP C_ctf(
   double *starts = (double *) R_alloc((size_t) n_starts * L, sizeof(double));
   {
     mt19937_t rng;
-    mt_seed(&rng, 42U);
+    mt19937_seed(&rng, 42U);
     for (int st = 0; st < n_starts; st++) {
       double *x = starts + (size_t) st * L;
-      for (int t = 0; t < L; t++) x[t] = mt_double(&rng);
+      for (int t = 0; t < L; t++) x[t] = mt19937_double(&rng);
       double n1 = vnorm(x, I), n2 = vnorm(x + I, J), n3 = vnorm(x + I + J, K);
       for (int t = 0; t < I; t++) x[t]         /= n1;
       for (int t = 0; t < J; t++) x[I + t]     /= n2;
@@ -603,13 +508,13 @@ SEXP C_ctf(
     for (int c = 0; c < R; c++) {
 
       c_lam[c] = 0;
-      run_parallel(w_resid, nt_pass, nnz);
 
       for (int t = 0; t < I; t++) a_x[t] = c_A[(size_t) t * R + c];
       for (int t = 0; t < J; t++) a_y[t] = c_B[(size_t) t * R + c];
       for (int t = 0; t < K; t++) a_z[t] = c_C[(size_t) t * R + c];
 
-      // Subjects (gemelli divides by the eigenvalue, 0 and so filled to 1).
+      // Subjects, with the residual (gemelli divides by the eigenvalue,
+      // 0 and so filled to 1).
       run_parallel(w_mode0, nt_pass, nnz);
       for (int t = 0; t < I; t++) {
         a_x[t] = a_num[t] / (a_den[t] == 0 ? CTF_FILLNA : a_den[t]);

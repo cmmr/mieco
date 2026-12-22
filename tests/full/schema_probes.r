@@ -141,6 +141,7 @@ SCHEMA_PROBES <- list(
   conqur_tune = quote(conqur_tune(counts, 'grp', data = meta, prevalence = c(0, 1), quantile_type = 'standard', taus = c(0.25, 0.5, 0.75), cpus = cpus)),
   core_abundance = quote(core_abundance(counts, cpus = cpus)),
   core_features = quote(core_features(counts, cpus = cpus)),
+  ctf = quote(ctf(cz, 'subj', 'day', meta, cpus = cpus)),
   core_occupancy = quote(core_occupancy(counts, cpus = cpus)),
   corncob = quote(corncob(xd, groups = g12, variability = TRUE, cpus = cpus)),
   count_ord = quote(count_ord(counts, 'pca', cpus = cpus)),

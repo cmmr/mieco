@@ -227,7 +227,7 @@ RESULT_TITLES <- list(
   cross_assoc = 'Cross-Table Associations', halla = 'HAllA Blocks', envfit = 'Fitted Variables', ord_biplot = 'Biplot Arrows',
   procrustes = 'Procrustes Analysis', procrustes_test = 'Procrustes Test (PROTEST)',
   coinertia = 'Co-inertia Analysis',
-  rpca_joint = 'Joint Robust Aitchison PCA',
+  rpca_joint = 'Joint Robust Aitchison PCA', ctf = 'Compositional Tensor Factorization',
   bioenv = 'BIO-ENV', forward_select = 'Forward Selection', backward_select = 'Backward Elimination', varpart = 'Variation Partitioning',
   varpart_hierarchical = 'Hierarchical Partitioning',
   vif = 'Variance Inflation Factors', ord_surface = 'Smooth Surface',

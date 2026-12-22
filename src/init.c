@@ -192,7 +192,6 @@ extern SEXP C_rpca(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, S
 extern SEXP C_rpca_phylo(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_ctf(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_ctf_dist(SEXP, SEXP);
-extern SEXP C_ctf_mt(SEXP, SEXP);
 extern SEXP C_rpca_joint(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_rpca_joint_split(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_rpca_joint_table(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
@@ -474,7 +473,6 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_rpca_phylo", (DL_FUNC) &C_rpca_phylo, 18},
   {"C_ctf", (DL_FUNC) &C_ctf, 12},
   {"C_ctf_dist", (DL_FUNC) &C_ctf_dist, 2},
-  {"C_ctf_mt", (DL_FUNC) &C_ctf_mt, 2},
   {"C_rpca_joint", (DL_FUNC) &C_rpca_joint, 8},
   {"C_rpca_joint_split", (DL_FUNC) &C_rpca_joint_split, 4},
   {"C_rpca_joint_table", (DL_FUNC) &C_rpca_joint_table, 9},
