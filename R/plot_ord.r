@@ -370,8 +370,8 @@
 #' Its scatter plot draws the test samples, projected onto the axes, as
 #' triangles (open, or filled with `groups`) unless `pch` is given (they
 #' are on a scale of their own: see "Method" in [rpca_joint()]), and
-#' colours the loadings' arrows by the table they come from, with a key in
-#' the top left corner. It also has [plot_curve()]
+#' draws the loadings' arrows with one line type per table (solid, dashed,
+#' dotted, ...), which the caption names. It also has [plot_curve()]
 #' (`plot(x, type = "curve")`): the cross-validation error after each
 #' iteration, the mean over the tables with bars of one standard deviation;
 #' the arguments other than `...` don't apply to it.
@@ -544,7 +544,8 @@ plot_mieco_ord <- function (
   load <- sc$cols
   ov   <- plot_overlays(pts, g, look, col, kind, conf_level, hulls, spiders, w)
   sub  <- plot_join_notes(c(sub, sc$sub))
-  cap  <- plot_join_notes(c(cap, sc$caption, plot_overlay_caption(
+  tl   <- if (sc$style == 'arrows' && !is.null(load) && nrow(load)) ord_plot_table_lty(x, rownames(load))
+  cap  <- plot_join_notes(c(cap, sc$caption, tl$caption, plot_overlay_caption(
     kind, conf_level, hulls, spiders, !is.null(w))))
 
   arr_con  <- if (biplot) ord_plot_biplot(att$biplot, axes, if (centroids) att$centroids)
@@ -604,12 +605,7 @@ plot_mieco_ord <- function (
       ord_plot_rays(load, sc$col, sc$label)
     }
     else {
-      tc <- ord_plot_table_cols(x, rownames(load))
-      plot_arrows(load, col = if (is.null(tc)) PLOT_MUTED else tc$col)
-      if (!is.null(tc))
-        graphics::legend(
-          'topleft', legend = tc$levels, col = tc$pal, lty = 1, bty = 'n',
-          cex = 0.75, inset = 0.01, title = 'Loadings' )
+      plot_arrows(load, col = PLOT_MUTED, lty = if (is.null(tl)) 1 else tl$lty)
     }
   }
 
@@ -645,15 +641,23 @@ ord_plot_test <- function (x, look, pch) {
 }
 
 
-# The colours of the loadings `rows` of an ordination whose loadings carry
-# a `table` attribute (rpca_joint(): the table of each feature), by table;
-# NULL when there is one table or none. Returns list(col, pal, levels).
-ord_plot_table_cols <- function (x, rows) {
+# The line types of the arrows of the loadings `rows` of an ordination
+# whose loadings carry a `table` attribute (rpca_joint(): the table of each
+# feature), one per table, and the caption that names them (the legend
+# outside the plot is the samples'). NULL when there is one table or none,
+# or when `rows` aren't the loadings (`arrows`). Returns list(lty, caption).
+ORD_TABLE_LTY <- c('solid', 'dashed', 'dotted', 'dotdash', 'longdash', 'twodash')
+ord_plot_table_lty <- function (x, rows) {
   ld  <- attr(x, 'loadings', exact = TRUE)
   tab <- attr(ld, 'table', exact = TRUE)
   if (!is.factor(tab) || nlevels(tab) < 2L || length(tab) != NROW(ld)) return (NULL)
-  pal <- grDevices::hcl.colors(nlevels(tab), 'Dark 3')
-  list(col = pal[as.integer(tab)[match(rows, rownames(ld))]], pal = pal, levels = levels(tab))
+  i <- match(rows, rownames(ld))
+  if (anyNA(i)) return (NULL)
+  t <- as.integer(tab)[i]
+  lty <- ORD_TABLE_LTY[(t - 1L) %% length(ORD_TABLE_LTY) + 1L]
+  u <- sort(unique(t))
+  list(lty = lty, caption = paste0(
+    'Arrows: ', paste0(levels(tab)[u], ' (', ORD_TABLE_LTY[(u - 1L) %% length(ORD_TABLE_LTY) + 1L], ')', collapse = ', ')))
 }
 
 

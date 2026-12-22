@@ -196,8 +196,10 @@ Follows [README.md](README.md) § "Result attributes and plots".
   bars of one SD), which only results with a `cv_error` attribute list in
   their `.mieco$plots` (`c('scatter', 'rank', 'curve')` here). In the
   scatter plot the test samples are triangles (unless `pch` is given) and
-  the loadings' arrows are coloured by table (`hcl.colors(, 'Dark 3')`, so
-  as not to look like the samples' Okabe-Ito groups), with a key. It is
+  the loadings' arrows have a line type per table (solid, dashed, dotted,
+  ...), named in the caption: a key inside the plot would break the rule
+  that legends go outside it (`test-plot_legend.r` checks every probe), and
+  the legend outside is the samples' groups'. It is
   **not** in `ORD_PCA_FAMILY`: only the form biplot as stored, no
   `scaling = 'covariance'` / `'contribution'` or `links` (their messages
   and tests name the three single-table methods).

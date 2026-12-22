@@ -317,12 +317,12 @@ plot_arrow_keep <- function (x0, y0, x1, y1) {
 
 # Draws arrows from the origin to the rows of `a` (already scaled), with
 # their row names at their tips. Arrows too short to draw are left out.
-plot_arrows <- function (a, col, cex = 0.8) {
+plot_arrows <- function (a, col, cex = 0.8, lty = 1) {
   keep <- plot_arrow_keep(0, 0, a[, 1], a[, 2])
   a    <- a[keep, , drop = FALSE]
-  if (length(col) > 1L) col <- col[keep]
+  if (length(lty) > 1L) lty <- lty[keep]
   if (nrow(a) == 0) return (invisible())
-  graphics::arrows(0, 0, a[, 1], a[, 2], length = 0.08, col = col)
+  graphics::arrows(0, 0, a[, 1], a[, 2], length = 0.08, col = col, lty = lty)
   plot_label(a[, 1] * 1.08, a[, 2] * 1.08, rownames(a), col = col, cex = cex)
   invisible()
 }

@@ -116,7 +116,11 @@
   expect_identical(plot_curve(ord), ord)
   expect_identical(plot(ord, type = 'curve', xaxt = 'n'), ord)
   one <- rpca_joint(tabs['a'], test_samples = test, cpus = 1)
-  expect_identical(plot_scatter(one), one)   # one table: arrows in one colour
+  expect_identical(plot_scatter(one), one)   # one table: one line type
+  expect_identical(ord_plot_table_lty(ord, c('b1', 'a1'))$lty, c('dashed', 'solid'))
+  expect_identical(ord_plot_table_lty(ord, 'b1')$caption, 'Arrows: b (dashed)')
+  expect_null(ord_plot_table_lty(ord, 'not a feature'))
+  expect_null(ord_plot_table_lty(one, 'a1'))
   expect_identical(plot_curve(one), one)     # one table: no bars
   expect_error(plot_curve(pca(tabs$a, cpus = 1)), 'cannot draw')
   expect_error(ord_plot_cv(pca(tabs$a, cpus = 1), list()), 'has none')

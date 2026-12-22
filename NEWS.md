@@ -3398,10 +3398,11 @@
   (attribute `cv_error`, drawn by `plot_curve()`, and `as.data.frame(x,
   part = "cv_error")`), and are then projected onto the axes. The loadings
   of all the tables are stacked, with an attribute naming each one's table;
-  the scatter plot colours their arrows by table and draws the test samples
-  as triangles. With one table it is gemelli's `rpca_with_cv()`. A C port
-  on `rpca()`'s OptSpace code, it matches gemelli 0.0.13 to about 1e-15,
-  and its results are identical for any number of `cpus`.
+  the scatter plot draws their arrows with a line type per table and the
+  test samples as triangles. With one table it is gemelli's
+  `rpca_with_cv()`. A C port on `rpca()`'s OptSpace code, it matches
+  gemelli 0.0.13 to about 1e-15, and its results are identical for any
+  number of `cpus`.
 
 * New `philr()` computes the phylogenetic isometric log-ratio transform
   (PhILR; Silverman et al. 2017): one balance per internal node of a tree,
