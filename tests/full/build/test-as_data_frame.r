@@ -46,3 +46,17 @@ local(envir = fx, {
   expect_identical(names(dr), c('draw', 'turnover', 'nestedness', 'total'))
   expect_identical(dr$draw, 1:5)
 })
+
+
+# The helpers' corners, called directly.
+expect_identical(names(id_frame(matrix(1:4, 2), 'id')), c('id', 'V1', 'V2'))
+expect_identical(id_frame(matrix(0, 0, 0), 'id'), data.frame(id = character(0), stringsAsFactors = FALSE))
+expect_identical(one_row(list(1, c('a', 'b'))), data.frame(V1 = 1, V2 = 'a, b', stringsAsFactors = FALSE))
+lr <- structure(list(m = matrix(1:4, 2, dimnames = list(c('a', 'b'), c('x', 'y')))), class = 'mieco')
+expect_identical(names(list_part(lr, 'm')), c('name', 'x', 'y'))
+expect_error(list_part(lr, 'z'), 'This result has no part "z".', fixed = TRUE)
+expect_identical(names(as_data_frame_mieco_log_ratio(c(a = 1, b = 2))), c('sample', 'log_ratio'))
+expect_identical(names(as_data_frame_mieco_log_ratio(structure(c(a = 1), method = 'alr'))), c('sample', 'alr'))
+# `optional = TRUE` of a vector result: its values as a column.
+expect_identical(nrow(as.data.frame(fx$shan, optional = TRUE)), 20L)
+expect_identical(as.data.frame(structure(c(a = 1, b = 2), class = 'mieco', .mieco = list(kind = 'zz')), optional = TRUE)[[1]], c(1, 2))
