@@ -98,8 +98,9 @@
 // samples `rows` (1-based, in that order; NULL: all)
 // and the features `cols` (logical; NULL: all), and
 // filtered as rpca()'s, dropping samples with a
-// single non-zero feature. With `sexp_rclr`, also the
-// robust clr values of the kept samples and features,
+// single non-zero feature. With `sexp_rclr` TRUE (1),
+// also the robust clr values of the kept samples and
+// features (with 2, for ctf(), their counts instead),
 // as CSR (row k's entries at rpos[k] .. rpos[k+1]-1, at
 // 0-based columns ridx, values rval).
 //
@@ -117,7 +118,7 @@ SEXP C_rpca_joint_table(
   double msc       = asReal(sexp_msc);
   double mfc       = asReal(sexp_mfc);
   double mff       = asReal(sexp_mff);
-  int    want_rclr = asLogical(sexp_rclr);
+  int    want_rclr = asInteger(sexp_rclr); // 0, 1 (rclr) or 2 (counts)
   int    n_threads = asInteger(sexp_n_threads);
 
   init_n_ptrs(10);
@@ -210,13 +211,16 @@ SEXP C_rpca_joint_table(
     sexp_rpos = PROTECT(allocVector(INTSXP,  n + 1)); nprot++;
     sexp_ridx = PROTECT(allocVector(INTSXP,  nnz));   nprot++;
     sexp_rval = PROTECT(allocVector(REALSXP, nnz));   nprot++;
-    if (n > 0 && nnz > 0) {
+    if (want_rclr == 1 && n > 0 && nnz > 0) {
       ecomatrix_t fem = {
         .n_samples = n, .n_otus = m, .nnz = nnz,
         .pos_vec = rpos, .otu_vec = ridx, .val_vec = rval };
       int nt = threads_for(n_threads, (double) nnz * 4, 65536);
       normalize(&fem, RPCA_NORM_RCLR, nt, 0, NULL);
       memcpy(REAL(sexp_rval), fem.val_vec, nnz_z * sizeof(double));
+    }
+    else if (nnz > 0) {
+      memcpy(REAL(sexp_rval), rval, nnz_z * sizeof(double));
     }
     memcpy(INTEGER(sexp_rpos), rpos, ((size_t) n + 1) * sizeof(int));
     if (nnz > 0) memcpy(INTEGER(sexp_ridx), ridx, nnz_z * sizeof(int));
