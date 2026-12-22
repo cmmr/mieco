@@ -94,9 +94,12 @@
 
   # -----------------------------------------------------------------------
   # Known mixtures recovered. Mean absolute error over all proportions
-  # (known and unknown) of 6 sinks x 3 simulations, in each regime; the
-  # bounds are about twice what mieco reached when these tests were
-  # written (2026-12-22).
+  # (known and unknown) of 6 sinks x 10 simulations, in each regime. The
+  # start was chosen on seeds 1 to 3 of this simulator, so other seeds are
+  # used here. The bounds are 1.3 to 4 times the errors when these tests
+  # were written (2026-12-22): 0.005 to 0.007 without an unknown source,
+  # 0.01 to 0.06 with one. The more the unknown source resembles the known
+  # ones, the more its share is underestimated.
   # -----------------------------------------------------------------------
 
   regimes <- list(
@@ -111,7 +114,7 @@
   for (nm in names(regimes)) {
     g   <- regimes[[nm]]
     err <- unk <- NULL
-    for (seed in 1:3) {
+    for (seed in 101:110) {
       s  <- do.call(sim, c(list(seed = seed), g[setdiff(names(g), 'bound')]))
       fe <- feast(s$counts, s$labels)
       err <- c(err, abs(unclass(fe)[, ] - s$alpha))

@@ -544,14 +544,21 @@ is stored anywhere in the repository (owner's decision, 2026-12-21).
    at 0 wherever it starts at 0, so the start decides how much the unknown
    gets. In simulated mixtures with known proportions (mieco's own
    simulations; truth, not FEAST, as the yardstick), the literal fallback
-   (residual against the uniform mixture) left mean absolute errors of
-   0.06 to 0.25 and credited the unknown with the sinks' sampling noise
-   (0.3 to 0.6 where there was no unknown component); the refined start
-   gave 0.007 to 0.07 across the same regimes. The residual against the
-   fitted mixture without the noise allowance was in between (0.01 to
-   0.17). Three standard deviations with both variances was best on
-   average over sparse, deep-sink and shallow-sink regimes (two was
-   marginally better when an unknown component was present). The
+   (residual against the uniform mixture) did much worse. The variants
+   tried, on seeds 1 to 3 of the validation tests' simulator: the literal
+   fallback; the residual against the fitted mixture with no noise
+   allowance; only the features no source has; allowances of 1, 2 and 3
+   standard deviations of the sink's count; and of 2 and 3 with the
+   sources' variance too. Two and three were close (three better without
+   an unknown component, two marginally better with one). On **seeds not
+   used for the choice** (101 to 110, eight regimes), the chosen start's
+   mean absolute error was 0.005 to 0.057 against the literal fallback's
+   0.07 to 0.17; on mixtures of GlobalPatterns' samples (10,000 reads),
+   0.012 to 0.015 against 0.16 to 0.22, where the literal fallback gave
+   the unknown 0.66 on average when there was none.
+   **Its weakness:** an unknown source that resembles the known ones is
+   underestimated (by 0.09 on average with 30% of the composition shared,
+   0.14 with 60%); the help page says so. The
    unknown's starting share itself makes no difference (tried: residual
    mass, half of it, uniform): the EM reaches the same point. When no read
    is in excess, the unknown starts (and stays) at 0 and the known sources
@@ -607,30 +614,34 @@ is stored anywhere in the repository (owner's decision, 2026-12-21).
     iteration counts, on dense, sparse and unknown-free tables), the
     likelihood itself (`dmultinom()`), exact mixtures (recovered to 1e-6,
     with the unknown exactly 0), known simulated mixtures over eight
-    regimes (bounds about twice the errors reached), EM monotonicity,
+    regimes (bounds 1.3 to 4 times the errors reached), EM monotonicity,
     permutation of sources, pooling against summing by hand, a sink's
     independence of the others, agreement with `sourcetracker()` on
     distinct sources, and identical results for any `cpus`.
 11. **Comparison with FEAST in scratch.** FEAST 0.1.0 (cozygene/FEAST) was
     installed in a scratch library and run on simulated tables of equal
-    depth with `COVERAGE` at that depth. Its results vary between runs
+    depth with `COVERAGE` at that depth. Its results can vary between runs
     even then. Where the sources were distinct and the sinks had no
-    unknown component, mieco and FEAST agreed closely (to about a
-    thousandth on average); elsewhere they differed by a few hundredths on
-    average, single proportions by up to about a third, because the starts
-    differ. Measured against the known proportions, mieco was on average
-    as close as FEAST or closer, most clearly where sources overlapped and
-    the sinks had no unknown component. mieco ran tens of times faster on
-    one thread. None of these outputs or numbers from FEAST are kept in the
-    repository.
-12. **Run times** (one thread unless said, on a 4-core machine shared with
-    other jobs, so elapsed times are pessimistic). GlobalPatterns (26
+    unknown component, the two agreed closely (to about a thousandth on
+    average). Elsewhere **they do not agree closely**: they differ by a few
+    hundredths on average, and by much more for single proportions; the
+    plan's 0.02 is not met there. The likely reason is the start, which
+    the paper leaves open; FEAST's was not looked up. Measured against the
+    known proportions (on seeds not used to choose the start), mieco was on
+    average as close as FEAST or closer, but FEAST underestimated an
+    unknown source that resembles the known ones less than mieco does.
+    FEAST's outputs were seen while the start was being chosen; the choice
+    was made on the known truth. mieco ran tens of times faster on one
+    thread. None of FEAST's outputs are kept in the repository.
+12. **Run times** (CPU time, on a 4-core machine busy with other jobs. The
+    gain from threads could not be measured: a known-parallel function,
+    `bray()`, gained nothing from `cpus = 4` at the time either; on a
+    quieter moment 48 sinks ran twice as fast with 4). GlobalPatterns (26
     samples, 18,988 features, 58,688 to 2.4 million reads; 15 source
     samples of five environments, 11 sinks): 0.4 s, 0.2 s with
     `environments = TRUE`. Tables resampled from it at 20,000 reads: 50
     samples (10 sources, 40 sinks) 0.6 s, 0.2 s pooled; 1,000 samples (100
-    source samples, 900 sinks) 140 s of CPU (160 s elapsed with `cpus = 4`
-    on the busy machine) per sample, where the EM reaches `max_iters` for
-    most sinks because replicate sources are nearly identical, and 15 s of
-    CPU pooled into five environments. The cost per sink is iterations
+    source samples, 900 sinks) about 150 s, where the EM reaches
+    `max_iters` for most sinks because replicate sources are nearly
+    identical, and 15 s pooled into five environments. The cost per sink is iterations
     times the sources' non-zero entries in the sink's features.

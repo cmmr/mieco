@@ -132,6 +132,13 @@ mixtures this start recovered the known proportions far better than an
 unknown source started from the sink's excess over an equal mixture of
 the sources, which credits the unknown source with sampling noise.)
 
+\strong{The unknown source is a lower bound where it resembles the known
+ones.} Reads that the known sources could have given are credited to
+them. In simulated mixtures the unknown source's share was recovered to
+about 0.02 when it was distinct, and was underestimated by about 0.09 to
+0.14 on average when it shared 30\% to 60\% of its composition with the
+known sources.
+
 \strong{Sinks, sources and the unknown source.} A \emph{sink} is a community whose
 origins are in question; the \emph{sources} are samples of where it may have
 come from. The model assumes that a sink is a mixture of its sources (and

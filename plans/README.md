@@ -518,7 +518,7 @@ can't be mistaken for one another:
 | Compositional plots | ✓ `plot_ternary`, ✓ `variation_array`, ✓ `zero_pattern`, ✓ `plot_composition`, ✓ `coda_dendrogram` (item 102), ✓ `plot_tree` (item 92) (plus new `plot()` types and `scaling`; see [compositional.md](compositional.md)) |
 | Spatial | ✓ `moran_i`, ✓ `dbmem`, ✓ `geo_dist` (item 131: great-circle and geodesic distances from longitudes and latitudes) |
 | Compositional regression | ✓ `coda_lasso`, ✓ `coda_lasso_pairwise` |
-| Source tracking | ✓ `sourcetracker`, `feast` |
+| Source tracking | ✓ `sourcetracker`, ✓ `feast` (item 108) |
 | Quality control | ✓ `decontam`, ✓ `decontam_not` |
 | Batch correction (`batch_correct`) | ✓ `mmuphin`, ✓ `combat`, ✓ `combat_seq`, ✓ `conqur`, ✓ `conqur_tune`, `percentile_norm` (item 114) |
 | Longitudinal | ✓ `first_differences`, ✓ `first_distances`, ✓ `volatility`, ✓ `nmit`, ✓ `feature_volatility`, ✓ `subject_summary` |
