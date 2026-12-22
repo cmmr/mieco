@@ -522,16 +522,15 @@ earlier 352 to 359 s).
 | Large inputs only (Lanczos's threaded block products, PCoA's thick restart): the validation tier runs them; a build test would take seconds | 5 |
 | No input found (a degenerate vertex of the composite quantile solver) | 1 |
 | Unreachable from R (coverage rows of an empty sample) | 1 |
-| Possibly dead (below) | 1 |
 
 **Found on the way** (not hidden under `nocov`):
 
 - src/feature_lm.c: the HC0 and HC3 standard errors (flm_se(se_type 1, 2)) have no caller but the test entry C_feature_lm(); linda, maaslin2, maaslin3 use the classical ones only. Unused code, kept tested (kernel test now in build).
-- src/hill_extrapolation.c hx_sample(): the branch for a coverage row given both its level and its depth (point estimate) has no caller: hill_extrapolation() gives depths only, hill_standardize() levels only. Possibly dead; marked nocov.
+- src/hill_extrapolation.c hx_sample(): the branch for a coverage row given both its level and its depth (point estimate) had no caller: hill_extrapolation() gives depths only, hill_standardize() levels only. Deleted.
 - R/deseq2.r: a `# nocov` on the last line of a multi-line stop_input() did not exclude the call (covr counts its first line); fixed with start/end.
 - tests/full/build/test-topics.r and test-schema_conditions.r: after the move into tests/full/build/ their path to the repository root was one level short, so the README / pkgdown comparison silently stopped running (fixed).
-- R/plot.r plot_legend(): no caller in R/ or in any test (test-result_contract.r only names it); its body is the only never-run function found. Dead code: delete, or say what should call it. Left uncovered (not nocov'd).
-- src/pca.c pca_mult(): declared in mieco.h, never called (pca_mult_ws() is). Dead code: delete. Left uncovered.
+- R/plot.r plot_legend(): no caller in R/ or in any test (test-result_contract.r only named it); the only never-run function found. Deleted (plot_legend_spec() and plot_do(legend =) draw every legend).
+- src/pca.c pca_mult(): declared in mieco.h, never called (pca_mult_ws() is). Deleted.
 - Functions in R/ that only tests call (kept, they are covered by build tests): composition_xmcupo(), schema_rules(), nodf_null_tables(), niche_null_tables(), ord_overlays(), tree_children(), tree_preorder(), secom_perms(), and the C entry points C_feature_lm(), C_rq_simplex(), C_cqr_composite(), C_se_lasso_gram(), C_rng_binom(), C_rng_multinom(), C_combat_seq_glm().
 
 ## CI

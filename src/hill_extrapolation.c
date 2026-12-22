@@ -458,10 +458,8 @@ static void hx_sample (hx_t *h, int s, int point, double *A, double *vals,
 
   for (int c = c0; c < c1; c++) {
     double d;
-    if (point && !isnan(cov_given[c]) && !isnan(cov_level[c])) {
-      d = cov_given[c];   // # nocov: no caller gives a level and its depth both (see the report in plans/testing.md)
-    }
-    else if (point && !isnan(cov_given[c]) && cov_given[c] >= h->N) {
+    // A row gives its level or its depth, never both.
+    if (point && !isnan(cov_given[c]) && cov_given[c] >= h->N) {
       d = cov_given[c];   // the level is this depth's coverage, reached here first
     }
     else {

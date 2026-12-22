@@ -543,7 +543,6 @@ local({
     p2 <- rc_png(plot_network(net, isolated = TRUE))
     expect_true(all(lone %in% rc_strings(p2$dl)))
   }
-  expect_identical(formals(plot_legend)$lwd, 1)
   src <- paste(deparse(body(plot_mieco_network)), collapse = ' ')
   expect_true(grepl('lwd = 2.5', src, fixed = TRUE))
 })

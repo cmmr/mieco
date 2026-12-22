@@ -696,7 +696,6 @@ double pca_table_init(SEXP counts, SEXP margin, int norm, double pseudocount,
                       int scale, int n_threads, pca_table_t *t);
 void   pca_gram_mult(const double *V, double *W, int m, void *ctx);
 void   pca_cross(const pca_table_t *t, const double *U, int m, double *L, int n_threads);
-void   pca_mult(const pca_table_t *t, const double *V, int m, double *S, int n_threads);
 size_t pca_scratch_size(const pca_table_t *t);
 void   pca_cross_ws(const pca_table_t *t, const double *U, int m, double *L,
                     int n_threads, double *scratch);

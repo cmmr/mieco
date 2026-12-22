@@ -149,7 +149,7 @@ row, its two child groups, and the leaf order (preorder, numerator first).
   that axes line up. Say so in the docs.
 - Title "CoDa-dendrogram"; subtitle "Partition: Ward clustering of
   log-ratio variances" / "from the tree" / "given"; legend by
-  `plot_legend()`. `plot_do()` passes `...` (`main`, `xlab`, `cex`, ...).
+  `plot_legend_spec()`. `plot_do()` passes `...` (`main`, `xlab`, `cex`, ...).
 
 ### Value
 

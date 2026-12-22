@@ -302,14 +302,11 @@ plain_alpha_metrics()
   r20 <- mieco:::hx_run(x, 1L, lapply(1:4, function (i) numeric(0)), lapply(1:4, function (i) numeric(0)), lapply(1:4, function (i) numeric(0)), 0:2, 20L, 4L, 2L)
   expect_true(all(is.finite(r20$asy_sd[, c(1, 3)])))
 
-  # A coverage row given both its level and its depth (which no exported
-  # function asks for) is estimated at that depth; an empty sample's
-  # coverage rows are NA.
+  # An empty sample's coverage rows are NA.
   x2 <- rbind(a = c(10, 5, 3, 1, 1), b = 0)
-  rb <- mieco:::hx_run(x2, 1L, list(c(10, 15), numeric(0)), list(0.5, 0.7), list(15, NA_real_), 0:2, 0L, 0L, 1L)
-  expect_identical(rb$cov_depth, c(15, NA))
-  expect_identical(rb$cov_level, c(0.5, 0.7))
-  expect_identical(rb$cov[1, ], rb$size[2, 1:3])
+  rb <- mieco:::hx_run(x2, 1L, list(c(10, 15), numeric(0)), list(NA_real_, 0.7), list(20, NA_real_), 0:2, 0L, 0L, 1L)
+  expect_identical(rb$cov_depth, c(20, NA))
+  expect_identical(rb$cov_level[2], 0.7)
   expect_identical(rb$cov[2, ], rep(NA_real_, 3))
 
   # Sparse and dense, and margin = 2.
