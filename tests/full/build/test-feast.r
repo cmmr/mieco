@@ -38,8 +38,9 @@
       dmultinom(x, prob = b, log = TRUE) +
         sum(vapply(seq_len(K), function (i) dmultinom(Y[i, ], prob = G[i, ], log = TRUE), 0))
     }
+    # The likelihood is checked every 10 iterations, and at max_iters.
     L <- loglik(a, G); trace <- L
-    it <- 0L; conv <- FALSE
+    it <- 0L; last <- 0L; conv <- FALSE
     while (it < max_iters) {
       b  <- colSums(a * G)
       E  <- t(t(a * G) * ifelse(b > 0, x / b, 0))      # x_j p(i | j)
@@ -47,8 +48,9 @@
       Gn <- E; Gn[1:K, ] <- Gn[1:K, ] + Y
       G  <- Gn / pmax(rowSums(Gn), .Machine$double.xmin)
       it <- it + 1L
+      if (it %% 10L != 0L && it < max_iters) { trace <- c(trace, NA); next }
       L1 <- loglik(a, G); trace <- c(trace, L1)
-      gain <- L1 - L; L <- L1
+      gain <- (L1 - L) / (it - last); L <- L1; last <- it
       if (gain < tol) { conv <- TRUE; break }
     }
     list(alpha = unname(a), n_iters = it, converged = conv, log_lik = L, trace = trace)
@@ -87,7 +89,7 @@
       expect_equal(unname(attr(a, 'log_lik')[k]), r$log_lik, tolerance = 1e-12)
       expect_equal(unname(fe$trace[[k]]), r$trace, tolerance = 1e-12)
       # EM never lowers the likelihood.
-      expect_true(all(diff(fe$trace[[k]]) > -1e-9))
+      expect_true(all(diff(as.vector(na.omit(fe$trace[[k]]))) > -1e-9))
     }
   }
 
@@ -188,6 +190,9 @@
     tm2 <- tm; tm2$v[k] <- tm$v[k] - 1
     tm2$i <- c(tm2$i, tm$i[k]); tm2$j <- c(tm2$j, tm$j[k]); tm2$v <- c(tm2$v, rep(1, 2))
     expect_equal(no_mieco(feast(tm2, s$labels)), no_mieco(f0), tolerance = 1e-12)
+    # Integer triplets, rarefied.
+    ti <- slam::as.simple_triplet_matrix(xi)
+    expect_identical(no_mieco(feast(ti, s$labels, depth = 1500L, seed = 3L)), no_mieco(feast(s$counts, s$labels, depth = 1500L, seed = 3L)))
   }
   # Logical input: presence counts as one read.
   expect_true(is_mieco(feast(s$counts > 5, s$labels), 'source'))
@@ -273,6 +278,8 @@
   # -----------------------------------------------------------------------
 
   expect_error(feast(small, sl, depth = 101L), '4 source samples have fewer than `depth` \\(101\\) reads \\(the shallowest has 100\\)')
+  s7 <- small; s7['a1', ] <- s7['a1', ] * 2
+  expect_error(feast(s7[c(1, 3, 5, 6), ], c('a', 'b', NA, NA), depth = 150L), "1 source sample has fewer than `depth` \\(150\\) reads \\(the shallowest has 100\\): 'b1'")
   w <- tryCatch(feast(small, sl, depth = 101L), error = identity)
   expect_identical(w$samples, c('a1', 'a2', 'b1', 'b2'))
   s6 <- small; s6['s1', ] <- s6['s1', ] / 5

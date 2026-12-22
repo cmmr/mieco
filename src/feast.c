@@ -43,9 +43,10 @@
  *      the unknown source starts (and so stays) at 0, the known sources at
  *      1 / K each.
  *
- * Stopping: when an iteration raises the log-likelihood by less than `tol`,
- * or after `max_iters` iterations. The log-likelihood includes the
- * multinomial coefficients, so it is the model's own.
+ * Stopping: when the log-likelihood rises by less than `tol` per iteration
+ * (checked every FE_CHECK iterations), or after `max_iters` iterations.
+ * The log-likelihood includes the multinomial coefficients, so it is the
+ * model's own.
  *
  * Each sink is an independent unit, written to its own outputs: the result
  * is the same for any number of threads.
@@ -54,6 +55,7 @@
 #include "mieco.h"
 
 #define FE_Z 3.0
+#define FE_CHECK 10
 
 
 // The known sources, by feature (CSC): source fe_csrc[p], count fe_cval[p],
@@ -72,7 +74,10 @@ static const double *fe_scnt;
 
 // Per-thread scratch, and outputs.
 static double  *fe_buf;
-static size_t   fe_buf_size;
+static int     *fe_ibuf;
+static size_t   fe_buf_size, fe_ibuf_size;
+static int      fe_max_n;
+static size_t   fe_max_nnz;    // the most source entries in one sink's features
 static int      fe_unit0, fe_unit1, fe_n_sinks;
 static double  *fe_alpha;         // n_sinks x (K + 1)
 static int     *fe_iters, *fe_conv;
@@ -81,7 +86,43 @@ static double  *fe_trace;         // n_sinks x (max_iters + 1), or NULL
 
 
 //======================================================
-// One sink: EM, as described above.
+// sum_j w_j log p_j over w_j > 0, for whole-number
+// weights w and 0 < p_j <= 1. Logarithms dominate the
+// EM's cost, so small powers are multiplied together,
+// with the binary exponent kept apart (frexp) so that the
+// product never underflows, and one logarithm is taken
+// at the end; large weights or tiny p take a log each.
+//======================================================
+static double fe_sum_wlog (const double *w, const double *p, int n) {
+  double s = 0, m = 1;
+  int    e = 0;
+  for (int j = 0; j < n; j++) {
+    double wj = w[j];
+    if (!(wj > 0)) continue;
+    double pj = p[j];
+    if (wj <= 16 && pj >= 0x1p-30) {
+      // pj^wj >= 2^-480; m stays >= 2^-500 before it.
+      unsigned k = (unsigned) wj;
+      double r = 1, b = pj;
+      while (k) { if (k & 1u) r *= b; b *= b; k >>= 1; }
+      m *= r;
+      if (m < 0x1p-500) { int ex; m = frexp(m, &ex); e += ex; }
+    }
+    else s += wj * log(pj);
+  }
+  return s + log(m) + e * M_LN2;
+}
+
+
+//======================================================
+// One sink: EM, as described above. A known source's
+// distribution stays 0 wherever it starts at 0 (where the
+// source has no reads), so each known source is kept as
+// its non-zero entries among the sink's features: entry
+// q of source i (q in pos[i] .. pos[i + 1] - 1) is the
+// sink's feature col[q], with count yv[q] and current
+// gamma (or responsibility) gv[q]. The unknown source is
+// kept dense over the sink's features.
 //======================================================
 static void fe_sink (int s, int thread) {
 
@@ -90,13 +131,18 @@ static void fe_sink (int s, int thread) {
   const int    *feat = fe_sfeat + fe_spos[s];
   const double *x    = fe_scnt  + fe_spos[s];
 
-  double *Y     = fe_buf + (size_t) thread * fe_buf_size;  // K x n, by source
-  double *G     = Y + (size_t) K * n;                      // V x n
-  double *b     = G + (size_t) V * n;                      // n
-  double *a     = b + n;                                   // V
+  double *buf   = fe_buf + (size_t) thread * fe_buf_size;
+  double *yv    = buf;                                     // nnz
+  double *gv    = yv + fe_max_nnz;                          // nnz
+  double *Gu    = gv + fe_max_nnz;                          // n
+  double *b     = Gu + fe_max_n;                           // n
+  double *bn    = b  + fe_max_n;                           // n
+  double *a     = bn + fe_max_n;                           // V
   double *D     = a + V;                                   // K
   double *yin   = D + K;                                   // K: sum_{j in S} y_ij
   double *ylin  = yin + K;                                 // K: sum_{j in S} y log y
+  int    *col   = fe_ibuf + (size_t) thread * fe_ibuf_size; // nnz
+  int    *pos   = col + fe_max_nnz;                         // K + 1
   double *trace = fe_trace ? fe_trace + (size_t) s * (fe_max_iters + 1) : NULL;
 
   // The sink's reads and its multinomial coefficient.
@@ -104,21 +150,36 @@ static void fe_sink (int s, int thread) {
   for (int j = 0; j < n; j++) { C += x[j]; xconst -= lgamma(x[j] + 1); }
   xconst += lgamma(C + 1);
 
-  // The sources' counts in the sink's features.
-  memset(Y, 0, (size_t) K * n * sizeof(double));
+  // The sources' counts in the sink's features, by source (a counting
+  // sort of the features' entries).
+  memset(pos, 0, ((size_t) K + 1) * sizeof(int));
   for (int j = 0; j < n; j++) {
     int f = feat[j];
-    for (int p = fe_cpos[f]; p < fe_cpos[f + 1]; p++)
-      Y[(size_t) fe_csrc[p] * n + j] = fe_cval[p];
+    for (int p = fe_cpos[f]; p < fe_cpos[f + 1]; p++) pos[fe_csrc[p] + 1]++;
   }
+  for (int i = 0; i < K; i++) pos[i + 1] += pos[i];
+  for (int i = 0; i < K; i++) D[i] = pos[i];               // D as the fill pointer
+  for (int j = 0; j < n; j++) {
+    int f = feat[j];
+    for (int p = fe_cpos[f]; p < fe_cpos[f + 1]; p++) {
+      int q = (int) D[fe_csrc[p]]++;
+      col[q] = j;
+      yv[q]  = fe_cval[p];
+    }
+  }
+  int nnz = pos[K];
   for (int i = 0; i < K; i++) {
-    const double *y = Y + (size_t) i * n;
     double s1 = 0, s2 = 0;
-    for (int j = 0; j < n; j++)
-      if (y[j] > 0) { s1 += y[j]; s2 += y[j] * log(y[j]); }
+    for (int q = pos[i]; q < pos[i + 1]; q++) { s1 += yv[q]; s2 += yv[q] * log(yv[q]); }
     yin[i]  = s1;
     ylin[i] = s2;
   }
+  // Whether some source has each of the sink's features (in b).
+  for (int j = 0; j < n; j++) b[j] = 0;
+  for (int q = 0; q < nnz; q++) b[col[q]] = 1;
+  // The observed distributions, y_ij / C_i.
+  for (int i = 0; i < K; i++)
+    for (int q = pos[i]; q < pos[i + 1]; q++) gv[q] = yv[q] / fe_ctot[i];
 
 
   //--------------------------------------------------------
@@ -126,52 +187,43 @@ static void fe_sink (int s, int thread) {
   // fixed, over the sink's reads in features they have.
   //--------------------------------------------------------
   double X = 0;
-  for (int j = 0; j < n; j++) {
-    double m = 0;
-    for (int i = 0; i < K; i++) m += Y[(size_t) i * n + j];
-    b[j] = m;                    // > 0: a feature some source has
-    if (m > 0) X += x[j];
-  }
+  for (int j = 0; j < n; j++) if (b[j] > 0) X += x[j];
   for (int i = 0; i < K; i++) a[i] = 1.0 / K;
 
   if (X > 0) {
+    // The sink's counts where some source has the feature (in Gu, as
+    // scratch), and the mixture (in bn; 1 elsewhere).
+    for (int j = 0; j < n; j++) Gu[j] = b[j] > 0 ? x[j] : 0;
     double L_prev = -INFINITY;
     for (int it = 0; it < fe_max_iters; it++) {
-      double L = 0;
-      for (int j = 0; j < n; j++) {
-        if (!(b[j] > 0)) continue;
-        double m = 0;
-        for (int i = 0; i < K; i++) m += a[i] * Y[(size_t) i * n + j] / fe_ctot[i];
-        G[j] = m;                // the mixture, row 0 of G as scratch
-        L += x[j] * log(m);
-      }
+      for (int j = 0; j < n; j++) bn[j] = b[j] > 0 ? 0 : 1;
+      for (int i = 0; i < K; i++)
+        for (int q = pos[i]; q < pos[i + 1]; q++) bn[col[q]] += a[i] * gv[q];
+      double L = fe_sum_wlog(Gu, bn, n);
       if (L - L_prev < fe_tol) break;
       L_prev = L;
       for (int i = 0; i < K; i++) {
-        const double *y = Y + (size_t) i * n;
         double e = 0;
-        for (int j = 0; j < n; j++)
-          if (y[j] > 0) e += x[j] * y[j] / fe_ctot[i] / G[j];
-        D[i] = a[i] * e / X;     // D as scratch for the new alpha
+        for (int q = pos[i]; q < pos[i + 1]; q++) e += x[col[q]] * gv[q] / bn[col[q]];
+        a[i] *= e / X;
       }
-      for (int i = 0; i < K; i++) a[i] = D[i];
     }
   }
 
 
   //--------------------------------------------------------
   // Step 2: the unknown source's start, the sink's reads
-  // in excess of that mixture (G's last row).
+  // in excess of that mixture.
   //--------------------------------------------------------
-  double *Gu = G + (size_t) K * n, rsum = 0;
+  for (int j = 0; j < n; j++) { bn[j] = 0; Gu[j] = 0; }   // m and v
+  for (int i = 0; i < K; i++)
+    for (int q = pos[i]; q < pos[i + 1]; q++) {
+      bn[col[q]] += a[i] * gv[q];
+      Gu[col[q]] += a[i] * a[i] * gv[q] / fe_ctot[i];
+    }
+  double rsum = 0;
   for (int j = 0; j < n; j++) {
-    double m = 0, v = 0;
-    if (b[j] > 0)
-      for (int i = 0; i < K; i++) {
-        double g = Y[(size_t) i * n + j] / fe_ctot[i];
-        m += a[i] * g;
-        v += a[i] * a[i] * g / fe_ctot[i];
-      }
+    double m = bn[j], v = Gu[j];
     double r = x[j] - X * m - FE_Z * sqrt(X * m + X * X * v);
     Gu[j] = r > 0 ? r : 0;
     rsum += Gu[j];
@@ -182,73 +234,67 @@ static void fe_sink (int s, int thread) {
   //--------------------------------------------------------
   // Step 3: EM from uniform alpha.
   //--------------------------------------------------------
-  for (int i = 0; i < K; i++) {
-    const double *y = Y + (size_t) i * n;
-    double *g = G + (size_t) i * n;
-    for (int j = 0; j < n; j++) g[j] = y[j] / fe_ctot[i];
-    D[i] = fe_ctot[i];
-  }
+  for (int i = 0; i < K; i++) D[i] = fe_ctot[i];
   // Without a start for the unknown source, it starts (and stays) at 0.
   for (int i = 0; i < K; i++) a[i] = rsum > 0 ? 1.0 / V : 1.0 / K;
   a[K] = rsum > 0 ? 1.0 / V : 0;
 
-  // The log-likelihood at (a, G, D); fills b with x_j over the mixture,
-  // for the next E-step.
-  #define FE_LOGLIK(L) {                                              \
-    L = xconst;                                                       \
-    for (int j = 0; j < n; j++) b[j] = 0;                             \
-    for (int i = 0; i < V; i++) {                                     \
-      const double *g = G + (size_t) i * n;                           \
-      for (int j = 0; j < n; j++) b[j] += a[i] * g[j];                \
-    }                                                                 \
-    for (int j = 0; j < n; j++) {                                     \
-      L += x[j] * log(b[j]);                                          \
-      b[j] = x[j] / b[j];                                             \
-    }                                                                 \
-    for (int i = 0; i < K; i++) {                                     \
-      const double *y = Y + (size_t) i * n, *g = G + (size_t) i * n;  \
-      double t = fe_cconst[i] + (fe_cylogy[i] - ylin[i]) -            \
-                 (fe_ctot[i] - yin[i]) * log(D[i]);                   \
-      for (int j = 0; j < n; j++) if (y[j] > 0) t += y[j] * log(g[j]);\
-      L += t;                                                         \
-    }                                                                 \
+  // The log-likelihood at (a, gamma, D), given the mixture m.
+  #define FE_LOGLIK(m, L) {                                           \
+    L = xconst + fe_sum_wlog(x, m, n);                                \
+    for (int i = 0; i < K; i++)                                       \
+      L += fe_cconst[i] + (fe_cylogy[i] - ylin[i]) -                  \
+           (fe_ctot[i] - yin[i]) * log(D[i]) +                        \
+           fe_sum_wlog(yv + pos[i], gv + pos[i], pos[i + 1] - pos[i]);\
   }
 
+  // b: x_j over the mixture, for the E-step.
+  for (int j = 0; j < n; j++) bn[j] = a[K] * Gu[j];
+  for (int i = 0; i < K; i++)
+    for (int q = pos[i]; q < pos[i + 1]; q++) bn[col[q]] += a[i] * gv[q];
   double L;
-  FE_LOGLIK(L);
+  FE_LOGLIK(bn, L);
   if (trace) trace[0] = L;
+  for (int j = 0; j < n; j++) b[j] = x[j] / bn[j];
 
-  int it = 0, conv = 0;
+  // The log-likelihood (whose logarithms cost far more than the EM's
+  // steps) is checked every FE_CHECK iterations, and at max_iters: the EM
+  // stops when it rose by less than tol per iteration since the last check.
+  int it = 0, conv = 0, last = 0;
   while (it < fe_max_iters) {
 
-    // E and M: responsibilities x_j p(i | j) into G, then
-    // alpha and the distributions.
-    for (int i = 0; i < V; i++) {
-      double *g = G + (size_t) i * n, e = 0;
-      for (int j = 0; j < n; j++) {
-        g[j] *= a[i] * b[j];
-        e += g[j];
-      }
-      a[i] = e / C;
+    // The unknown source first, then source by source: the E-step
+    // (x_j p(i | j), and alpha_i), the M-step (the distribution),
+    // and the new mixture, summed in bn.
+    {
+      double e = 0;
+      for (int j = 0; j < n; j++) { Gu[j] *= a[K] * b[j]; e += Gu[j]; }
+      a[K] = e / C;
+      double inv = e > 0 ? 1 / e : 0;
+      for (int j = 0; j < n; j++) { Gu[j] *= inv; bn[j] = a[K] * Gu[j]; }
     }
     for (int i = 0; i < K; i++) {
-      const double *y = Y + (size_t) i * n;
-      double *g = G + (size_t) i * n;
-      D[i] = C * a[i] + fe_ctot[i];
+      double e = 0;
+      for (int q = pos[i]; q < pos[i + 1]; q++) { gv[q] *= a[i] * b[col[q]]; e += gv[q]; }
+      a[i] = e / C;
+      D[i] = e + fe_ctot[i];
       double inv = 1 / D[i];
-      for (int j = 0; j < n; j++) g[j] = (g[j] + y[j]) * inv;
-    }
-    {
-      double e = C * a[K];
-      for (int j = 0; j < n; j++) Gu[j] = e > 0 ? Gu[j] / e : 0;
+      for (int q = pos[i]; q < pos[i + 1]; q++) {
+        gv[q] = (gv[q] + yv[q]) * inv;
+        bn[col[q]] += a[i] * gv[q];
+      }
     }
     it++;
 
-    double L_new;
-    FE_LOGLIK(L_new);
+    int check = it % FE_CHECK == 0 || it == fe_max_iters;
+    double L_new = L;
+    if (check) FE_LOGLIK(bn, L_new);
+    for (int j = 0; j < n; j++) b[j] = x[j] / bn[j];
+    if (!check) continue;
     if (trace) trace[it] = L_new;
-    double gain = L_new - L;
-    L = L_new;
+    double gain = (L_new - L) / (it - last);
+    L    = L_new;
+    last = it;
     if (gain < fe_tol) { conv = 1; break; }
   }
   #undef FE_LOGLIK
@@ -429,12 +475,23 @@ SEXP C_feast (
   // 200 iterations of a few ns per source and feature.
   //--------------------------------------------------------
   double work = 0;
-  for (int k = 0; k < n_sinks; k++) work += (double) (spos[k + 1] - spos[k]) * V * 200 * 3;
+  size_t max_nnz = 1;
+  for (int k = 0; k < n_sinks; k++) {
+    size_t e = 0;
+    for (int t = spos[k]; t < spos[k + 1]; t++) e += (size_t) (cpos[sfeat[t] + 1] - cpos[sfeat[t]]);
+    if (e > max_nnz) max_nnz = e;
+    work += ((double) e + (spos[k + 1] - spos[k])) * 200 * 3;
+  }
+  if (max_nnz > INT_MAX / 2) error("Too many sources and features for one sink."); // # nocov
   int nt = threads_for(n_thr, work, 1e6);
   if (nt > n_sinks) nt = n_sinks < 1 ? 1 : n_sinks;
 
-  fe_buf_size = (size_t) (2 * K + 1) * max_n + (size_t) max_n + V + 3 * (size_t) K;
-  fe_buf      = (double *) R_alloc((size_t) nt * fe_buf_size, sizeof(double));
+  fe_max_n     = max_n;
+  fe_max_nnz   = max_nnz;
+  fe_buf_size  = 2 * max_nnz + 3 * (size_t) max_n + V + 3 * (size_t) K;
+  fe_ibuf_size = max_nnz + K + 1;
+  fe_buf       = (double *) R_alloc((size_t) nt * fe_buf_size, sizeof(double));
+  fe_ibuf      = (int *)    R_alloc((size_t) nt * fe_ibuf_size, sizeof(int));
 
   double unit_work = n_sinks ? work / n_sinks : 0;
   int    block     = unit_work > 0 ? (int) (1e9 / unit_work) : n_sinks;

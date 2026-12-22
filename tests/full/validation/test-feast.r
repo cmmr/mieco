@@ -38,7 +38,7 @@
         sum(vapply(seq_len(K), function (i) dmultinom(Y[i, ], prob = G[i, ], log = TRUE), 0))
     }
     L <- loglik(a, G)
-    it <- 0L
+    it <- 0L; last <- 0L
     while (it < max_iters) {
       b  <- colSums(a * G)
       E  <- t(t(a * G) * ifelse(b > 0, x / b, 0))
@@ -46,7 +46,8 @@
       Gn <- E; Gn[1:K, ] <- Gn[1:K, ] + Y
       G  <- Gn / pmax(rowSums(Gn), .Machine$double.xmin)
       it <- it + 1L
-      L1 <- loglik(a, G); gain <- L1 - L; L <- L1
+      if (it %% 10L != 0L && it < max_iters) next     # checked every 10
+      L1 <- loglik(a, G); gain <- (L1 - L) / (it - last); L <- L1; last <- it
       if (gain < tol) break
     }
     list(alpha = unname(a), n_iters = it, log_lik = L)
@@ -154,9 +155,11 @@
   s <- sim(41, overlap = 0.5, n_sinks = 10L)
   d <- feast_details(s$counts, s$labels, tol = 1e-10, max_iters = 5000L)
   for (k in seq_along(d$trace)) {
-    expect_true(all(diff(d$trace[[k]]) > -1e-9), info = paste('monotone', k))
-    n <- length(d$trace[[k]])
-    expect_true(diff(d$trace[[k]])[n - 1] < 1e-10)
+    at <- which(!is.na(d$trace[[k]]))
+    tr <- d$trace[[k]][at]
+    expect_true(all(diff(tr) > -1e-9), info = paste('monotone', k))
+    n  <- length(at)
+    expect_true((tr[n] - tr[n - 1]) / (at[n] - at[n - 1]) < 1e-10)
   }
   # Tighter tolerances move the estimates less and less.
   f6  <- feast(s$counts, s$labels, tol = 1e-6)

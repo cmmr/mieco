@@ -211,7 +211,8 @@ source_tracker_name <- function (method) {
 #' @section Same names in other packages:
 #' SourceTracker 1's R script defines `sourcetracker()`, the same method
 #' (it isn't a package on CRAN). FEAST (Shenhav et al. 2019; package
-#' 'FEAST' on GitHub) is the other common source-tracking method.
+#' 'FEAST' on GitHub) is the other common source-tracking method: see
+#' [feast()].
 #'
 #' @references
 #' `r mieco_refs('knights2011', 'shenhav2019')`

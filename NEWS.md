@@ -2135,6 +2135,24 @@
   matrix of proportions (class `mieco_source`) with their standard
   deviations, and `plot()` draws the usual stacked bar chart.
 
+* New `feast()`: microbial source tracking by FEAST's expectation-maximization
+  (Shenhav et al. 2019), the other standard method beside `sourcetracker()`.
+  Each sink is fitted as a mixture of the sources and an unknown source,
+  re-estimating the sources' distributions with the mixing proportions.
+  The same `sources` vector as `sourcetracker()` (`NA` for sinks); each
+  source sample is a source of its own, as in FEAST, or with `environments
+  = TRUE` each environment's samples are pooled. No rarefaction unless
+  `depth` is given (FEAST rarefies by default), so results are
+  deterministic; the EM stops at `tol` (a rise in the log-likelihood) or
+  `max_iters`. Written from the paper alone (FEAST is CC BY-NC-SA, so its
+  code was not read and its outputs are not stored); the paper gives no
+  start, and mieco's (the unknown source as the sink's reads beyond what
+  the known sources explain) is documented. A result of kind `source`, as
+  `sourcetracker()`'s: `plot_bar()` draws the stacked bars, and
+  `as.data.frame(part = 'fit')` gives each sink's iterations, convergence
+  and log-likelihood. Threaded C over sinks, on each sink's own features
+  only; the same for any `cpus`.
+
 * New `decontam()` and `decontam_not()` identify contaminant features with
   decontam's frequency and prevalence tests (Davis et al. 2018), ported
   from decontam 1.32.0's `isContaminant()` and `isNotContaminant()`

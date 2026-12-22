@@ -38,8 +38,9 @@
 #' @param max_iters  The most EM iterations for each sink. Default: `1000`,
 #'        as FEAST's `EM_iterations`.
 #'
-#' @param tol  The EM stops when an iteration raises the log-likelihood by
-#'        less than this. Default: `1e-6`, FEAST's convergence threshold.
+#' @param tol  The EM stops when the log-likelihood rises by less than this
+#'        per iteration (checked every 10 iterations). Default: `1e-6`,
+#'        FEAST's convergence threshold.
 #'
 #' @param seed  Random seed for the rarefaction (used only with `depth`):
 #'        any integer. Default: `0`.
@@ -83,10 +84,12 @@
 #' \deqn{\alpha_i \leftarrow \textstyle\sum_j x_j\,p(i \mid j) / C, \quad
 #'   \gamma_{ij} \leftarrow (x_j\,p(i \mid j) + y_{ij}) /
 #'   \textstyle\sum_j (x_j\,p(i \mid j) + y_{ij}),}
-#' the unknown source having no \eqn{y} term. It stops when an iteration
-#' raises the log-likelihood by less than `tol` (the paper's threshold
-#' doesn't say of what), or after `max_iters` iterations. Each sink is fitted
-#' on its own.
+#' the unknown source having no \eqn{y} term. It stops when the
+#' log-likelihood rises by less than `tol` per iteration (the paper's
+#' threshold doesn't say of what), or after `max_iters` iterations. The
+#' likelihood, whose logarithms cost far more than the EM's steps, is checked
+#' every 10 iterations (and at `max_iters`), so `n_iters` is a multiple of
+#' 10 unless it reached `max_iters`. Each sink is fitted on its own.
 #'
 #' **The start.** The paper doesn't give one. mieco starts from equal
 #' proportions (\eqn{1/(K+1)} each) and the sources' observed distributions
@@ -97,13 +100,14 @@
 #' the reads above that by more than three standard deviations (of the
 #' sink's sampling and of the sources' estimates), normalised; every read of
 #' a feature no source has counts. Without such reads the unknown source
-#' starts, and stays, at 0. EM keeps a source's distribution at 0 wherever
-#' it starts at 0, so the unknown source can only take features where it
-#' starts. (The model's likelihood is highest with everything from the
-#' unknown source, whose distribution is free; the start is what keeps it to
-#' what the sources can't explain. In simulated mixtures it recovered the
-#' known proportions far better than a start from equal proportions, which
-#' credits the unknown source with the sink's sampling noise.)
+#' starts, and stays, at 0 (and the known sources at \eqn{1/K} each). EM
+#' keeps a distribution at 0 wherever it starts at 0, so the unknown source
+#' can only take the features where it starts. (The model's likelihood is
+#' highest with everything from the unknown source, whose distribution is
+#' free; the start keeps it to what the sources can't explain. In simulated
+#' mixtures this start recovered the known proportions far better than an
+#' unknown source started from the sink's excess over an equal mixture of
+#' the sources, which credits the unknown source with sampling noise.)
 #'
 #' **Sinks, sources and the unknown source.** A *sink* is a community whose
 #' origins are in question; the *sources* are samples of where it may have
@@ -194,8 +198,8 @@ feast <- function (
 
 
 # feast() for the tests: returns list(result, trace, counts): each sink's
-# log-likelihood at the start and after every iteration, and the table the
-# EM used (rarefied with `depth`).
+# log-likelihood at the start and at every check (NA after the iterations
+# between checks), and the table the EM used (rarefied with `depth`).
 feast_details <- function (
     counts, sources, data = NULL, margin = 1L, environments = FALSE,
     depth = NULL, max_iters = 1000L, tol = 1e-6, seed = 0L, cpus = n_cpus() ) {

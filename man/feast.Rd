@@ -50,8 +50,9 @@ warning.}
 \item{max_iters}{The most EM iterations for each sink. Default: \code{1000},
 as FEAST's \code{EM_iterations}.}
 
-\item{tol}{The EM stops when an iteration raises the log-likelihood by
-less than this. Default: \code{1e-6}, FEAST's convergence threshold.}
+\item{tol}{The EM stops when the log-likelihood rises by less than this
+per iteration (checked every 10 iterations). Default: \code{1e-6},
+FEAST's convergence threshold.}
 
 \item{seed}{Random seed for the rarefaction (used only with \code{depth}):
 any integer. Default: \code{0}.}
@@ -106,10 +107,12 @@ the sink's. The EM alternates
 \deqn{\alpha_i \leftarrow \textstyle\sum_j x_j\,p(i \mid j) / C, \quad
   \gamma_{ij} \leftarrow (x_j\,p(i \mid j) + y_{ij}) /
   \textstyle\sum_j (x_j\,p(i \mid j) + y_{ij}),}
-the unknown source having no \eqn{y} term. It stops when an iteration
-raises the log-likelihood by less than \code{tol} (the paper's threshold
-doesn't say of what), or after \code{max_iters} iterations. Each sink is fitted
-on its own.
+the unknown source having no \eqn{y} term. It stops when the
+log-likelihood rises by less than \code{tol} per iteration (the paper's
+threshold doesn't say of what), or after \code{max_iters} iterations. The
+likelihood, whose logarithms cost far more than the EM's steps, is checked
+every 10 iterations (and at \code{max_iters}), so \code{n_iters} is a multiple of
+10 unless it reached \code{max_iters}. Each sink is fitted on its own.
 
 \strong{The start.} The paper doesn't give one. mieco starts from equal
 proportions (\eqn{1/(K+1)} each) and the sources' observed distributions
@@ -120,13 +123,14 @@ gives each feature an expected count, and the unknown source starts as
 the reads above that by more than three standard deviations (of the
 sink's sampling and of the sources' estimates), normalised; every read of
 a feature no source has counts. Without such reads the unknown source
-starts, and stays, at 0. EM keeps a source's distribution at 0 wherever
-it starts at 0, so the unknown source can only take features where it
-starts. (The model's likelihood is highest with everything from the
-unknown source, whose distribution is free; the start is what keeps it to
-what the sources can't explain. In simulated mixtures it recovered the
-known proportions far better than a start from equal proportions, which
-credits the unknown source with the sink's sampling noise.)
+starts, and stays, at 0 (and the known sources at \eqn{1/K} each). EM
+keeps a distribution at 0 wherever it starts at 0, so the unknown source
+can only take the features where it starts. (The model's likelihood is
+highest with everything from the unknown source, whose distribution is
+free; the start keeps it to what the sources can't explain. In simulated
+mixtures this start recovered the known proportions far better than an
+unknown source started from the sink's excess over an equal mixture of
+the sources, which credits the unknown source with sampling noise.)
 
 \strong{Sinks, sources and the unknown source.} A \emph{sink} is a community whose
 origins are in question; the \emph{sources} are samples of where it may have
