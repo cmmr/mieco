@@ -37,6 +37,17 @@ particular), **the per-method plans and this README win.**
   - Sum in a fixed order; no shared floating-point accumulators.
   - Random parts take `seed = 0L` and use PCG (`src/pcg_basic.c`), never
     R's RNG. mieco never touches `.Random.seed`.
+  - **On every platform, where last bits get amplified** (2026-12-22):
+    `mieco.h` turns off fused multiply-adds, but C's maths libraries
+    differ in the last bit of `exp()`, `log()`, `pow()` and `hypot()`
+    between glibc's builds, Apple and Microsoft, and R's `sum()`,
+    `mean()` and `scale()` use long double, which macOS on Arm lacks. An
+    iteration that amplifies that (the embeddings: `tsne()`, `umap()`,
+    `pacmap()`, and `lanczos.c`, which starts them) takes its functions
+    from `src/fixed_math.h` and sums in plain double. A choice or a rank
+    must not turn on whether two numbers that are equal but for rounding
+    come out equal: allow a tolerance (`bsel_worst()`, `BE_TIE` in
+    `bioenv.c`).
 - **No new dependencies, with one exception** (the owner's rule,
   2026-12-16): mieco may list in **Suggests** a package that is one of R's
   "recommended" packages, which ship with the standard R distributions

@@ -45,7 +45,7 @@
  * pca.c).
  */
 
-#include "mieco.h"
+#include "fixed_math.h" // mieco.h, fx_hypot()
 
 #include <float.h> // DBL_EPSILON
 
@@ -424,7 +424,7 @@ static int sym_eigen_impl(const double *A, int s, double *vals, double *vecs,
         // Compute the implicit shift.
         double g = d[l];
         double p = (d[l + 1] - g) / (2 * e[l]);
-        double r = hypot(p, 1);
+        double r = fx_hypot(p, 1);
         if (p < 0) r = -r;
         d[l]       = e[l] / (p + r);
         d[l + 1]   = e[l] * (p + r);
@@ -443,7 +443,7 @@ static int sym_eigen_impl(const double *A, int s, double *vals, double *vecs,
           s2 = sn;
           g  = c * e[i];
           h  = c * p;
-          r  = hypot(p, e[i]);
+          r  = fx_hypot(p, e[i]);
           e[i + 1] = sn * r;
           sn = e[i] / r;
           c  = p / r;

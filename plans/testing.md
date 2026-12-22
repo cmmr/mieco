@@ -291,6 +291,21 @@ validation tier, stays at about 1e-10. mgcv's model objects (class
 `gam`) are not stored at all: their QR factors' signs are the BLAS
 library's.
 
+No function is exempt from the rule. The second CI round (2026-12-22)
+left three over it, and each was the package's to fix, not the probe's:
+`tsne()` (another layout on every platform) and `umap()` (1e-6), whose
+inputs differed in the last bit with the maths library, and now don't
+(`src/fixed_math.h`); and `bioenv()` on macOS, whose tied distances
+rounding broke. Before exempting a probe, find the bit that differs. A
+maths library that differs in the last bit is easily had on Linux: an
+`LD_PRELOAD`ed library that wraps `exp()`, `log()`, `pow()`, `hypot()` and
+the rest and moves their results by an ulp, by a hash of the argument.
+With one, eight ways, every probe holds but `coda_lasso_pairwise()`,
+`edger()`, `edger_exact()`, `edger_lrt()`, `limma_voom()` and
+`core_features()`, whose small designs have near-ties (in
+cross-validation, in the trimming of TMM, at a detection threshold): they
+pass on every platform so far, but may be the next to differ.
+
 ### Coverage
 
 covr 4.1.0 with `-fprofile-update=atomic` (as `test-coverage.yaml`),
