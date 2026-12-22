@@ -798,8 +798,10 @@
 #'
 #'     # Chi-square tests of the terms: likelihood ratios (as drop1(test =
 #'     # 'Chisq')), and Wald's (as car::Anova()); z-tests of the pairs.
-#'     alpha_lm(adiv, ~ diet + age + (1 | subject), meta, by = 'margin', statistic = 'lrt', reml = FALSE)
-#'     alpha_lm(adiv, ~ diet + age + (1 | subject), meta, by = 'margin', statistic = 'wald', reml = FALSE)
+#'     alpha_lm(adiv, ~ diet + age + (1 | subject), meta, by = 'margin',
+#'              statistic = 'lrt', reml = FALSE)
+#'     alpha_lm(adiv, ~ diet + age + (1 | subject), meta, by = 'margin',
+#'              statistic = 'wald', reml = FALSE)
 #'     res <- alpha_lm(adiv, ~ diet + age + (1 | subject), meta, term = 'diet',
 #'                     pairwise = TRUE, statistic = 'wald')
 #'     attr(res, 'pairwise')

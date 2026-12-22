@@ -247,11 +247,12 @@ reference:
   - splsda
   - splsda_tune
 - subtitle: Multi-omics integration
-  desc: Several tables measured on the same samples (a microbiome, a metabolome, a host transcriptome), analysed together. DIABLO's components separate known groups and agree across tables; validate them by cross-validation with diablo_tune().
+  desc: Several tables measured on the same samples (a microbiome, a metabolome, a host transcriptome), analysed together. DIABLO's components separate known groups and agree across tables; validate them by cross-validation with diablo_tune(). Joint-RPCA ordinates the tables together without groups, treating zeros as missing, with held-out samples to check the fit.
   contents:
   - diablo
   - diablo_tune
   - diablo_plots
+  - rpca_joint
 
 - title: Hypothesis Tests
   desc: Test whether sample metadata explain beta diversity distances, or alpha diversity values. dist_test() runs any test of a distance matrix by name, and alpha_test() any test of alpha diversity.

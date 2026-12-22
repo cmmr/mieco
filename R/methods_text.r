@@ -228,6 +228,7 @@ METHODS_FNS <- list(
   envfit        = mf('Variables were fitted onto the ordination, with permutation tests', 'dargie1984'),
   ord_surface   = mf('Smooth surfaces of variables over the ordination were fitted with generalized additive models (thin plate regression splines)', c('wood2003', 'wood2011'), c('family', 'method')),
   ord_biplot    = mf('The features of a table were fitted onto the axes of the ordination by least squares, for the arrows of a biplot', c('legendre1998', 'dargie1984')),
+  rpca_joint    = mf('The tables were ordinated together by joint robust Aitchison PCA (Joint-RPCA), with the cross-validated reconstruction error of held-out test samples', c('cordazzovargas2026', 'martino2019a'), c('n_axes', 'max_iters')),
   procrustes    = mf('One ordination was rotated onto the other by Procrustes analysis', c('gower1975', 'peresneto2001'), 'symmetric'),
   procrustes_test = mf('The agreement of two ordinations was tested by a Procrustes randomization test (PROTEST)', c('jackson1995', 'peresneto2001')),
   coinertia     = mf(function (a) paste0(

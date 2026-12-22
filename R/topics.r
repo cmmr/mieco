@@ -49,7 +49,7 @@ TOPIC_SECTIONS <- data.frame(
     'Distance measures based on phylogenetic branch lengths (the UniFrac family, and the compositional PhILR distance).',
     'Place samples on a few axes for plotting. dist_ord() runs the methods that take beta diversity distances, and count_ord() the methods that take the count table.',
     'Ordinations that look for the axes that separate known groups. They always find some, so validate them with a permutation test such as permanova().',
-    'Several tables measured on the same samples (a microbiome, a metabolome, a host transcriptome), analysed together. DIABLO\'s components separate known groups and agree across tables; validate them by cross-validation with diablo_tune().',
+    'Several tables measured on the same samples (a microbiome, a metabolome, a host transcriptome), analysed together. DIABLO\'s components separate known groups and agree across tables; validate them by cross-validation with diablo_tune(). Joint-RPCA ordinates the tables together without groups, treating zeros as missing, with held-out samples to check the fit.',
     'Test whether sample metadata explain beta diversity distances, or alpha diversity values. dist_test() runs any test of a distance matrix by name, and alpha_test() any test of alpha diversity.',
     'How many samples a study needs, from a pilot study or an effect size. Power by subsampling a pilot distance matrix for PERMANOVA, in closed form or by resampling for tests of alpha diversity, and by Dirichlet-multinomial simulation for mean compositions.',
     'Which features\' abundances differ between groups. da_test() runs any method by name; the classical per-feature tests compare normalized values, the others log ratios or clr values, so that the samples\' totals don\'t matter.',
@@ -273,6 +273,7 @@ TOPICS <- utils::read.csv(
     diablo,                           diablo,                           ordination/multi_omics_integration,                     \"Multi-omics integration\",     1, \"DIABLO: multi-block sparse PLS-DA\"
     diablo_tune,                      diablo_tune,                      ordination/multi_omics_integration,                     \"Multi-omics integration\",     2, 
     diablo_plots,                     diablo_plots,                     ordination/multi_omics_integration,                     ,                                0, 
+    rpca_joint,                       rpca_joint,                       ordination/multi_omics_integration,                     \"Multi-omics integration\",     3, \"Joint-RPCA: joint robust Aitchison PCA\"
     dist_test,                        dist_test,                        hypothesis_tests,                                       \"Statistical tests\",           0, 
     permanova,                        permanova,                        hypothesis_tests,                                       \"Statistical tests\",           1, 
     mantel,                           mantel,                           hypothesis_tests,                                       \"Statistical tests\",           5, 

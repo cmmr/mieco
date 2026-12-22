@@ -47,7 +47,7 @@ with large datasets. `mieco` addresses this by providing:
 | Beta diversity           | `beta_div()`      | `bray()`, `jaccard()`, `aitchison()`, `weighted_unifrac()`, `beta_mntd()`, and 54 more |
 | Ordination               | `dist_ord()`      | `pcoa()`, `mds()`, `nmds()`, `isomap()`, `tsne()`, `umap()`, `pacmap()`, `diffusion_map()`, `dbrda()`, `capscale()`, `capda()` |
 | Ordination of counts     | `count_ord()`     | `pca()`, `rpca()`, `rpca_phylo()`, `dpcoa()`, `rda()`, `cca()`, `ca()`, `lda()`, `plsda()`, `oplsda()`, `splsda()`, and 1 more |
-| Multi-omics integration  |                   | `diablo()` (DIABLO: multi-block sparse PLS-DA), `diablo_tune()` |
+| Multi-omics integration  |                   | `diablo()` (DIABLO: multi-block sparse PLS-DA), `diablo_tune()`, `rpca_joint()` (Joint-RPCA: joint robust Aitchison PCA) |
 | Biplots                  |                   | `ord_biplot()`, `envfit()`, `ord_surface()` |
 | Comparing ordinations    |                   | `procrustes()`, `procrustes_test()`, `coinertia()` (CoIA, RV coefficient) |
 | Model building           |                   | `varpart()`, `forward_select()`, `bioenv()`, `principal_response_curves()`, `mantel_regression()`, `vif()`, `backward_select()`, `varpart_hierarchical()` |

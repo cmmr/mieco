@@ -6,7 +6,7 @@
 # zeros (data-raw/expected/percentile_norm.r and .py), the percentiles are
 # identical; with its own generator, those of the non-zero values are.
 
-exit_if_not(requireNamespace("Matrix", quietly = TRUE))
+if (!requireNamespace('Matrix', quietly = TRUE)) exit_file('Matrix is not installed')
 plain  <- function (x) { m <- unclass(x); attributes(m) <- attributes(x)[c('dim', 'dimnames')]; m }
 grDevices::pdf(NULL)
 grDevices::dev.off()

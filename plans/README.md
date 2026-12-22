@@ -567,8 +567,10 @@ the environment variable `MIECO_TESTS` says how far:
 
 `tests/full/` also holds what both of its tiers share: `helper.r` (sourced
 by the runner), the fixtures `expected/<name>.rds`, and the probe tables
-`schema_probes.r`, `schema_needs.r` and `regression.r`. A test reads them
-as `'../expected/<name>.rds'` and `source('../schema_probes.r')`.
+`schema_probes.r`, `schema_needs.r` and `regression.r`, and
+`alpha_gam_mgcv.r` (mgcv's own fits of `alpha_gam()`'s cases). A test
+reads them as `'../expected/<name>.rds'` and
+`source('../schema_probes.r')`.
 `^tests/full$` in `.Rbuildignore` keeps all of it out of the tarball; the
 workflows delete that line before building.
 
@@ -583,7 +585,13 @@ in this configuration"*: validation. Concretely:
   - its **probe** in `tests/full/schema_probes.r` (the schema tests need
     it anyway), then `Rscript data-raw/expected/regression.r` to store
     what it returns: `test-regression.r` then checks that every probe
-    returns those values, to 1e-8. That is the method's regression check;
+    returns those values, to 1e-6 of each value, or of 1/1000 of the
+    largest value in its vector where that is more (2026-12-22: the
+    check is for changes, not for numerics across BLAS and maths
+    libraries, which moved an iterative fit by 1e-7 on Windows and a
+    near-zero difference by 1e-10 of its vector's scale with OpenBLAS;
+    `regression_diff()` in `tests/full/regression.r`). That is the
+    method's regression check;
     re-run the script, after the validation tier passes, whenever a
     result is meant to change, and commit `expected/regression.rds` with
     the change;
@@ -602,6 +610,13 @@ in this configuration"*: validation. Concretely:
     the method's R and C code (below).
   Each block small: under 0.25 s and at most a few dozen checks. No
   reference fixture is needed here; if one is read, keep it small.
+  Nothing here compares with a reference's stored output at 1e-8 unless
+  the reference gives that output on every platform: a function that
+  calls a recommended package (`alpha_gam()`, with mgcv) is compared
+  with that package called in the test, on the same machine
+  (`alpha_gam_mgcv.r`), because mgcv's smoothing parameters and some of
+  its statistics move by 1e-7 to 1e-2 between BLAS libraries
+  (2026-12-21).
 - **validation**, in `tests/full/validation/test-<name>.r`: the evidence
   that the method is right.
   - fixtures from the reference (`data-raw/expected/<name>.r`, matched at
@@ -636,6 +651,11 @@ in this configuration"*: validation. Concretely:
   the run with a message: split it with `data-raw/split_tests.r`
   (testing.md, "Moving a file into the tiers").
 - `devtools::test()` runs nothing: mieco uses tinytest.
+- R 3.6's CI job gets tinytest 1.4.1: package tests there have no
+  `expect_match()` (write `expect_true(grepl(..., fixed = TRUE))`), and
+  its `exit_if_not()` always exits, skipping the rest of the file (write
+  `if (!requireNamespace('slam', quietly = TRUE)) exit_file('...')`).
+  `test-test_files.r` refuses both.
 
 
 ## Tooling gotchas

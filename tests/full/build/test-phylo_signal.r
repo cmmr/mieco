@@ -216,6 +216,56 @@
                'Every pair of taxa is at the same phylogenetic distance')
   expect_error(phylo_signal(small, site, ~ pH, taxa_dm = dist(1:5)), 'one row per taxon')
 
+  # A variable that isn't numeric is an error about `formula`, naming the
+  # column, as bioenv()'s.
+  e <- tryCatch(phylo_signal(small, site2, c('pH', 'kind'), small_tree), mieco_input_error = function (e) e)
+  expect_identical(e$arg, 'formula')
+  expect_identical(e$columns, 'kind')
+  e <- tryCatch(phylo_signal(small, site2, ~ pH + log(t) + nope, small_tree), mieco_input_error = function (e) e)
+  expect_identical(e$arg, 'formula')
+  expect_true(grepl("Not found in `data`: 'nope'", conditionMessage(e)))
+  e <- tryCatch(phylo_signal(small, cbind(site, k = 1), ~ pH + k, small_tree), mieco_input_error = function (e) e)
+  expect_identical(c(e$arg, e$columns), c('formula', 'k'))
+  e <- tryCatch(phylo_signal(small, cbind(site, k = c(1:5, Inf)), ~ pH + k, small_tree), mieco_input_error = function (e) e)
+  expect_identical(c(e$arg, e$columns), c('data', 'k'))
+
+
+
+  # The schema: column names for `formula`, as phylo_signal() takes them;
+  # a tree needed, as for mpd_ses(). ====
+
+  r <- mieco_resolve('phylo_signal', list(formula = c('pH', 't')), site)
+  expect_identical(r$problems, list())
+  expect_identical(r$args$formula, '~pH + t')
+  expect_identical(mieco_resolve('phylo_signal', list(formula = list('pH', 't')), site)$args$formula, '~pH + t')
+  expect_identical(mieco_check('phylo_signal', list(formula = c('pH', 't')), site)$formula, '~pH + t')
+  r <- mieco_resolve('phylo_signal', list(formula = c('pH', 'nope')), site)
+  expect_identical(r$problems[[1]]$arg, 'formula')
+  expect_true(grepl("doesn't have: nope", r$problems[[1]]$message))
+  expect_true(grepl('column names', mieco_resolve('phylo_signal', list(formula = c('pH', '~ t')), site)$problems[[1]]$message))
+  expect_error(mieco_check('permanova', list(formula = c('pH', 't')), site), 'must be a formula, or its parts')
+  expect_true(isTRUE(mieco_schema('phylo_signal')$needs$tree))
+
+
+
+  # The plot's title: the result's own, not mantel_correlogram()'s. ====
+
+  titles <- function (x, ...) {
+    grDevices::pdf(NULL)
+    on.exit(grDevices::dev.off())
+    grDevices::dev.control('enable')
+    plot_correlogram(x, ...)
+    txt <- unlist(lapply(grDevices::recordPlot()[[1]], function (op) {
+      a <- unlist(op[[2]], recursive = TRUE)
+      a[vapply(a, is.character, logical(1))]
+    }))
+    unique(unlist(txt))
+  }
+  expect_true('Phylogenetic Signal in Niche Preferences' %in% titles(res))
+  expect_false('Mantel correlogram' %in% titles(res))
+  expect_true('Mine' %in% titles(res, main = 'Mine'))
+  expect_true('Mine' %in% titles(set_mieco(res, title = 'Mine')))
+
 
 
   # cpus. ====
