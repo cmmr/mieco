@@ -160,7 +160,7 @@ exception: it is historical and uses the survey's own numbering.
 | 115 | [ ] `coinertia()` | [coinertia.md](coinertia.md) | clean room (RV from hoggorm, BSD-2) | Multi-omics; medium effort. |
 | 116 | [ ] `corncob()` (joins `da_test()`) | [corncob.md](corncob.md) | **clean room** (corncob GPL) | Beta-binomial regression of abundance and variability; in the main DA benchmarks (286 citations, 160 mentions); medium effort. |
 | 117 | [ ] `icamp()` | [icamp.md](icamp.md) | **clean room** (iCAMP GPL-2) | The fastest-rising assembly method (Ning 2020: 1,462 citations, 124 → 440 a year; 320 mentions); high effort, but every kernel exists from item 73. After item 111 (its within-bin signal check). |
-| 118 | [x] `rpca_joint()` (e2e3786, 9300116, 3440514, 09dc6c1, 1aa480d) | [rpca_joint.md](rpca_joint.md) | port (gemelli, BSD-3) | Multi-omics; a large port (~1,000 C lines) on `rpca()`'s OptSpace code. |
+| 118 | [x] `rpca_joint()` (e2e3786, 9300116, 3440514, 09dc6c1, 1aa480d, 51da398) | [rpca_joint.md](rpca_joint.md) | port (gemelli, BSD-3) | Multi-omics; a large port (~1,000 C lines) on `rpca()`'s OptSpace code. |
 | 119 | [ ] `halla()` (hierarchical all-against-all association testing) | [halla.md](halla.md) | port (HAllA, MIT; SciPy linkage, BSD-3) | Small but rising use (88 citations, 5 → 28 a year); turns item 39's pairwise table into blocks of associated features; medium effort. Needs item 39. |
 | 120 | [ ] `ctf()` | [ctf.md](ctf.md) | port (gemelli, BSD-3) | Longitudinal designs; the largest gemelli port, with reference quirks to settle with the user first. |
 | 121 | [ ] `phate()` | [phate.md](phate.md) | clean room; the reference's license is non-commercial | Single-cell crossover; legal care needed even for fixtures. |
