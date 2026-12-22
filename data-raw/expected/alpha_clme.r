@@ -4,14 +4,14 @@
 #
 #   R_LIBS=<scratch library with CLME> Rscript data-raw/expected/alpha_clme.r
 #
-# Run from the repository root; about 10 minutes. Writes
+# Run from the repository root; about 20 minutes. Writes
 # tests/full/expected/alpha_clme.rds: list(cases, boot, monte_carlo).
 #
-# Models without a random effect. CLME's iteration stops when the mean of
-# |change| / (old value, signed) is below em.eps, which a negative
-# coefficient can meet after one step; em.eps = -1e10 runs all em.iter
-# steps, to the constrained least squares fit that alpha_clme() computes.
-# Models with a random intercept: CLME's defaults, stopping rule included.
+# CLME's iteration stops when the mean of |change| / (old value, signed) is
+# below em.eps, which a negative coefficient can meet after one step.
+# alpha_clme() does not reproduce that: it computes where the iteration
+# ends. em.eps = -1e10 makes CLME run all em.iter steps, to that point
+# (but for m_singular, whose variance goes to 0 as 1 / steps).
 
 suppressPackageStartupMessages(library(CLME))
 stopifnot(packageVersion('CLME') == '2.0.13')
@@ -63,7 +63,9 @@ spec <- list(
   m_peak      = list(sim(26, 5, 80, 16, c(0, .5, .3, 1, .1)), 'g + x + (1 | s)', con('umbrella', TRUE, 2:4), 'umbrella'),
   m_tree      = list(sim(27, 4, 60, 12, c(.4, .8, .1, 1)), 'g + x + (1 | s)', con('simple.tree', FALSE, 1), 'tree'),
   m_w         = list(sim(28, 4, 60, 12, c(0, .6, .2, 1)), 'g + x + (1 | s)', con('simple', FALSE), 'increasing', NULL, 'w'),
-  m_v         = list(sim(29, 4, 70, 12, c(0, .6, .2, 1), ratio = 2), 'g + x + (1 | s)', con('simple', FALSE), 'increasing', NULL, 'lrt', TRUE) )
+  # (No levels are pooled: where they are, alpha_clme() fits a model with
+  # both by the paper's equation A5, CLME by its own projection.)
+  m_v         = list(sim(29, 4, 70, 12, c(0, 1.5, 3, 4.5), ratio = 2), 'g + x + (1 | s)', con('simple', FALSE), 'increasing', NULL, 'lrt', TRUE) )
 
 run <- function (sp, ..., data = NULL) {
   d <- if (is.null(data)) sp[[1]] else data
@@ -74,15 +76,19 @@ run <- function (sp, ..., data = NULL) {
   quiet(do.call(clme, a))
 }
 
-cases <- list(); boot <- list()
-B <- 40L
+# ONLY=m_v,...: those designs alone, put into the stored file.
+only <- strsplit(Sys.getenv('ONLY'), ',')[[1]]
+out  <- 'tests/full/expected/alpha_clme.rds'
+old  <- if (length(only) && file.exists(out)) readRDS(out)
+if (length(only)) spec <- spec[only]
+cases <- as.list(old$cases); boot <- as.list(old$boot); mc <- as.list(old$monte_carlo)
 for (id in names(spec)) {
   sp    <- spec[[id]]
   mixed <- grepl('|', sp[[2]], fixed = TRUE)
   own_v <- length(sp) >= 7 && sp[[7]]
   if (own_v) sp[[1]] <- sp[[1]][order(sp[[1]]$g), ]   # gfix: sorted rows
   d  <- sp[[1]]
-  f  <- if (mixed) run(sp) else run(sp, em.eps = -1e10, em.iter = 800)
+  f  <- run(sp, em.eps = -1e10, em.iter = if (mixed) 3000 else 800)
   if (id == 'pooled') stopifnot(diff(range(f$theta[1:4])) < 1e-9)
   cases[[id]] <- list(
     data = d, rhs = sp[[2]], patterns = sp[[4]],
@@ -92,37 +98,34 @@ for (id in names(spec)) {
     ssq = unname(f$ssq), tsq = unname(f$tsq), stat = unname(f$ts.glb), ind = unname(f$ts.ind),
     ci = unname(confint(f)) )
 
-  # The bootstrap on given draws. With a random intercept: summary()'s own
-  # p-values, and its draws (the subjects', then the samples', from the
-  # same seed). Without: the samples of the paper's algorithm, from the
-  # same residuals (clme_resids()), refitted to convergence.
+  # The bootstrap on given draws (the subjects', then the samples'): the
+  # samples of the paper's algorithm, from the residuals, random effects
+  # and variances CLME takes them from (clme_resids()), refitted to
+  # convergence. (Drawn in this order from one seed, they are summary()'s
+  # own samples.)
   n  <- nrow(d)
-  Q  <- if (mixed) nlevels(droplevels(d$s)) else 0L
+  B  <- if (mixed) 12L else 8L
+  s  <- droplevels(d$s)
+  Q  <- if (mixed) nlevels(s) else 0L
   set.seed(1)
   idx <- vapply(seq_len(B), function (b) c(if (Q) sample.int(Q, Q, TRUE), sample.int(n, n, TRUE)), integer(Q + n))
-  if (mixed) {
-    s <- summary(f, nsim = B, seed = 1)
-    boot[[id]] <- list(index = idx, p = unname(s$p.value), p_ind = unname(s$p.value.ind))
-  }
-  else {
-    cr <- quiet(if (own_v) clme_resids(fixed(sp[[2]]), d, gfix = d$g) else clme_resids(fixed(sp[[2]]), d))
-    gr <- if (own_v) as.integer(d$g) else rep(1L, n)
-    nu <- as.vector(unsplit(lapply(split(as.vector(cr$PA), gr), function (v) v / sd(v)), gr))
-    X  <- with(quiet(model_terms_clme(fixed(sp[[2]]), d)), cbind(X1, X2))
-    mu <- as.vector(X %*% f$theta.null)
-    st <- vapply(seq_len(8L), function (b) {
-      db   <- d
-      db$y <- mu + sqrt(cr$ssq[gr]) * nu[idx[, b]]
-      run(sp, em.eps = -1e10, em.iter = 500, data = db)$ts.glb
-    }, 0)
-    boot[[id]] <- list(index = idx[, 1:8], stat = unname(st))
-  }
+  cr <- quiet(if (own_v) clme_resids(fixed(sp[[2]]), d, gfix = d$g) else clme_resids(fixed(sp[[2]]), d))
+  gr <- if (own_v) as.integer(d$g) else rep(1L, n)
+  nu <- as.vector(unsplit(lapply(split(as.vector(cr$PA), gr), function (v) v / sd(v)), gr))
+  X  <- with(quiet(model_terms_clme(fixed(sp[[2]]), d)), cbind(X1, X2))
+  mu <- as.vector(X %*% f$theta.null)
+  st <- vapply(seq_len(B), function (b) {
+    db   <- d
+    db$y <- mu + sqrt(cr$ssq[gr]) * nu[idx[Q + seq_len(n), b]]
+    if (Q) db$y <- db$y + sqrt(cr$tsq) * (cr$xi / sd(cr$xi))[idx[seq_len(Q), b]][as.integer(s)]
+    run(sp, em.eps = -1e10, em.iter = if (mixed) 1500 else 500, data = db)$ts.glb
+  }, 0)
+  boot[[id]] <- list(index = idx, stat = unname(st))
   cat(id, '')
 }
 
-# p-values with each package's own random numbers.
-mc <- list()
-for (id in c('w_dec', 'inc', 'm_alone')) {
+# p-values with each package's own random numbers (CLME at its defaults).
+for (id in intersect(c('w_dec', 'inc', 'm_alone'), names(spec))) {
   set.seed(1)
   s <- summary(run(spec[[id]]), nsim = 10000, seed = 1)
   mc[[id]] <- list(p = unname(s$p.value), p_ind = unname(s$p.value.ind))
@@ -130,5 +133,4 @@ for (id in c('w_dec', 'inc', 'm_alone')) {
 }
 cat('\n')
 
-saveRDS(list(cases = cases, boot = boot, monte_carlo = mc),
-        'tests/full/expected/alpha_clme.rds', version = 2)
+saveRDS(list(cases = cases, boot = boot, monte_carlo = mc), out, version = 2)

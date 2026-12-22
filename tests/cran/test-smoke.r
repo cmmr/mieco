@@ -626,7 +626,7 @@
   z <- alpha_lm(adiv, ~ a3 + x, ameta, by = 'onedf', statistic = 'wald', cpus = cpus)
   expect_true(all(is.finite(z$z)) && is.null(z$dof))
   z <- alpha_clme(adiv, ~ a3 + x + (1 | subj), transform(ameta, a3 = factor(a3)), n_bootstraps = 50, cpus = cpus)
-  expect_true(is_mieco(z, 'alpha_clme') && nrow(z) == 2L && all(z$lrt >= 0) && all(z$p_value >= 0 & z$p_value <= 1) &&
+  expect_true(is_mieco(z, 'alpha_clme') && nrow(z) == 2L && all(z$w >= 0) && all(z$p_value >= 0 & z$p_value <= 1) &&
               nrow(attr(z, 'means')) == 6L && all(is.finite(attr(z, 'means')$se)) && nrow(attr(z, 'constraints')) == 4L)
   if (requireNamespace('mgcv', quietly = TRUE)) {
     z <- alpha_gam(adiv, ~ grp + s(x, k = 4) + (1 | subj), ameta, term = 'grp', pairwise = TRUE)

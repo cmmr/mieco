@@ -3555,12 +3555,13 @@
   Jelsema & Peddada 2016), with covariates, a random intercept, residual
   variances per level, and residual-bootstrap p-values, global and for
   each constraint. Also `alpha_test(x, 'clme', ...)`. Written from the
-  papers and CLME 2.0-13's outputs, and equal to CLME to rounding, except
-  that fits without a random intercept are exact (CLME's iteration can
-  stop short) and that p = 1, not rounding noise, when the data
-  contradict the pattern everywhere. CLME's default statistic does not
-  hold its false positive rate; `statistic = 'williams'` does
-  (`?alpha_clme`, "Which statistic").
+  papers and CLME 2.0-13's outputs. It differs from CLME on purpose in
+  three ways: Williams' statistic is the default, because CLME's own
+  (`statistic = 'lrt'`) does not hold its false positive rate; fits are
+  run to convergence, where CLME's stopping rule can end them after one
+  step when a coefficient is negative (CLME run to convergence gives the
+  same numbers); and p = 1, not rounding noise, when the data contradict
+  the pattern everywhere.
 
 * `mieco_check()` refuses random slopes written in a formula for the
   methods that take a random intercept only (`linda()`, `dirmult_lm()`,

@@ -18,23 +18,28 @@ fit <- function (cs, ..., patterns = cs$patterns) {
 
 
 #--------------------------------------------------
-# Estimates and statistics. Without a random effect, CLME run to
-# convergence.
+# Estimates and statistics, against CLME run to convergence (its own
+# stopping rule can end after one step: ?alpha_clme, "Differences").
+# `m_singular`'s subject variance goes to 0, in CLME as 1 / steps, so CLME
+# is still on its way there after its 3,000; below, that fit is checked
+# against the model without subjects.
 #--------------------------------------------------
 for (id in names(ref$cases)) {
   cs  <- ref$cases[[id]]
   r   <- fit(cs, n_bootstraps = 1)
   m   <- attr(r, 'means')
   co  <- attr(r, 'coef')
-  tol <- 1e-10
+  tol <- if (id == 'm_singular') 5e-3 else if (cs$mixed) 1e-8 else 1e-10
   K   <- nrow(m)
   expect_equal(c(m$estimate, co$estimate), cs$theta, tolerance = tol, info = id)
   expect_equal(m$null, cs$null[1:K], tolerance = tol, info = id)
   expect_equal(c(m$se, co$se), cs$se, tolerance = tol, info = id)
   # (confint() rounds to 3 decimals.)
-  expect_true(max(abs(cbind(m$ci_lower, m$ci_upper) - cs$ci[1:K, ])) < 5.01e-4, info = id)
+  if (id != 'm_singular')
+    expect_true(max(abs(cbind(m$ci_lower, m$ci_upper) - cs$ci[1:K, ])) < 5.01e-4, info = id)
   expect_equal(as.vector(attr(r, 'resid_var')), cs$ssq, tolerance = tol, info = id)
-  if (cs$mixed) expect_equal(unname(attr(r, 'random_var')), cs$tsq, tolerance = tol, info = id)
+  if (cs$mixed && id != 'm_singular')
+    expect_equal(unname(attr(r, 'random_var')), cs$tsq, tolerance = tol, info = id)
   # (With two levels CLME returns its one statistic twice.)
   ind <- if (K == 2L) unique(cs$ind) else cs$ind
   expect_equal(attr(r, 'constraints')$w, ind, tolerance = 10 * tol, info = id)
@@ -45,34 +50,33 @@ for (id in names(ref$cases)) {
   }
   else expect_equal(r[[3]], cs$stat, tolerance = 10 * tol, info = id)
 }
+cs <- ref$cases$m_singular
+r  <- fit(cs, n_bootstraps = 1)
+cs$rhs <- 'g + x'
+expect_identical(attr(r, 'random_var')[[1]], 0)
+expect_equal(attr(r, 'means'), attr(fit(cs, n_bootstraps = 1), 'means'), tolerance = 1e-10)
+expect_true(ref$cases$m_singular$tsq < 1e-2)
 
 
 #--------------------------------------------------
-# The bootstrap on CLME's draws: summary()'s own p-values with a random
-# intercept, each sample's statistic without.
+# The bootstrap on given draws: CLME's converged statistic of each sample.
+# p = the share of the samples at least as large as the observed
+# statistic, so one sample at a time says on which side each falls.
 #--------------------------------------------------
 for (id in names(ref$boot)) {
-  cs <- ref$cases[[id]]
-  bt <- ref$boot[[id]]
-  B  <- ncol(bt$index)
-  if (cs$mixed) {
-    r <- fit(cs, n_bootstraps = B, boot_index = bt$index)
-    expect_equal(r$p_value, bt$p, info = id)
-    expect_equal(attr(r, 'constraints')$p_value, bt$p_ind, info = id)
-  }
-  else {
-    # p = the share of the samples at least as large as the observed
-    # statistic, so one sample at a time says on which side each falls.
-    side <- vapply(seq_len(B), function (b)
-      fit(cs, n_bootstraps = 1, boot_index = bt$index[, b, drop = FALSE])$p_value, 0)
-    if (id == 'pooled') expect_identical(side, rep(1, B))
-    else expect_identical(side, as.numeric(bt$stat >= cs$stat), info = id)
-  }
+  cs   <- ref$cases[[id]]
+  bt   <- ref$boot[[id]]
+  side <- vapply(seq_len(ncol(bt$index)), function (b)
+    fit(cs, n_bootstraps = 1, boot_index = bt$index[, b, drop = FALSE])$p_value, 0)
+  if (id == 'pooled') expect_identical(side, rep(1, length(side)))
+  else expect_identical(side, as.numeric(bt$stat >= cs$stat), info = id)
 }
 
 
 #--------------------------------------------------
-# Each package's own random numbers, 10,000 samples each.
+# Each package's own random numbers, 10,000 samples each (CLME at its
+# defaults, whose earlier stop changes these p-values by less than their
+# Monte Carlo error).
 #--------------------------------------------------
 for (id in names(ref$monte_carlo)) {
   mc <- ref$monte_carlo[[id]]
@@ -99,9 +103,9 @@ for (f in list(~ g + x, ~ g + x + (1 | s))) for (ve in c(TRUE, FALSE)) {
 
 
 #--------------------------------------------------
-# The size of the test with Williams' statistic: data without differences.
-# (The LRT-type statistic doesn't hold its level: ?alpha_clme, "Which
-# statistic", and plans/clme.md.)
+# The size of the test with Williams' statistic, the default: data without
+# differences. (The LRT-type statistic doesn't hold its level: ?alpha_clme,
+# "Which statistic", and plans/clme.md.)
 #--------------------------------------------------
 set.seed(4)
 n <- 48
@@ -111,7 +115,7 @@ E <- matrix(10 + rnorm(n * M), n)
 U <- matrix(rnorm(12 * M), 12)[d$s, ]
 for (mixed in c(FALSE, TRUE)) {
   p <- alpha_clme(if (mixed) E + U else E, if (mixed) ~ g + (1 | s) else ~ g, d,
-                  statistic = 'williams', n_bootstraps = 400)$p_value
+                  n_bootstraps = 400)$p_value
   expect_true(abs(mean(p <= 0.05) - 0.05) < 0.03, info = mixed)
   expect_true(abs(mean(p <= 0.5) - 0.5) < 0.07, info = mixed)
 }

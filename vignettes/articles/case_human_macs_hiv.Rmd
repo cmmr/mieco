@@ -282,13 +282,14 @@ from G1 to G4, with constrained linear models (CLME): the groups' means are
 estimated under the constraint that they are in order, and a residual
 bootstrap gives the p-value. `alpha_clme()` runs the same test. The groups'
 order is that of the factor's levels; the paper tested the two directions
-separately.
+separately, with CLME's default statistic, of likelihood-ratio type
+(`statistic = 'lrt'`).
 
 ```{r clme, fig.width = 8, fig.height = 4}
 adiv$group <- factor(adiv$group, levels = c('G1', 'G2', 'G3', 'G4'))
-clme_test <- function (pattern, ...)
+clme_test <- function (pattern, statistic = 'lrt')
   alpha_clme(adiv[, c('Observed', 'Shannon')], ~ group + abx_use, adiv, term = 'group',
-             patterns = pattern, n_bootstraps = 10000, ...)
+             patterns = pattern, statistic = statistic, n_bootstraps = 10000)
 up   <- clme_test('increasing')
 down <- clme_test('decreasing')
 
@@ -335,13 +336,12 @@ With its default settings CLME stops a little earlier (richness 22.449,
 22.449, 22.202 and 21.363): its stopping rule counts the change of a
 negative coefficient, here that of antibiotic use, as negative.
 
-A remark on the statistic: the paper used CLME's default, of
-likelihood-ratio type, which does not hold its false positive rate in
-small samples. Williams' statistic does (see `?alpha_clme`), and changes
-nothing here:
+A remark on the statistic: CLME's default does not hold its false positive
+rate in small samples. Williams' statistic does, so it is `alpha_clme()`'s
+default (see `?alpha_clme`); it changes nothing here:
 
 ```{r clme-williams}
-clme_test('decreasing', statistic = 'williams')[, 1:4]
+clme_test('decreasing', 'williams')[, 1:4]
 ```
 
 

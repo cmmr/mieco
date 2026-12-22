@@ -37,6 +37,11 @@ These settle every "ask the user" in this plan; where the text below
 still says to ask, this section wins.
 
 - Owner, 2026-12-21: build `alpha_clme()` (open question 1).
+- **Owner, 2026-12-22 (changes two decisions below, after the findings in
+  "Decisions made while implementing"): "Yes for williams as default. Fix
+  the sign error."** `statistic = 'williams'` is the default, not `'lrt'`;
+  and fits with a random intercept are run to convergence too, instead of
+  reproducing CLME's stopping rule.
 - Owner, 2026-12-21: stage 3 is **(a), CLME's own mixed-model estimator** (open question 2): the I-MINQUE start, Algorithm A.1's EM and the EBLUP bootstrap, pinned from the appendix and from CLME's outputs. Where parity cannot be reached, say exactly where and by how much in "Differences from CLME".
 - Open questions 3 to 7 (supervisor's choice, the plan's recommendations where it gives one): the pooled case reports p = 1; defaults `patterns = c('increasing', 'decreasing')`, `n_bootstraps = 1000`, p as count / B (as CLME and `ancombc_trend()`); the LRT-type statistic stays the default, Williams' offered; the cytokines are not added to the case study; a Jonckheere-Terpstra test is not part of this item (listed in TODO.md as a candidate for the owner).
 
@@ -88,27 +93,47 @@ differs, this section is right.
   by up to 0.08 residual SDs in 40 simulated data sets, and by 0.07
   species for the case study's richness (`em.eps = -1e10` makes it run all
   `em.iter` steps, to the same numbers as mieco's).
-- *With a random intercept, CLME's iteration as it is*, stopping rule
-  included (the owner's decision for stage 3 (a)): its results are CLME's
-  to rounding. The help page warns that estimates then depend on the sign
-  of the covariates' coefficients. Running it to convergence instead would
-  be one line (`CL_EPS`), and an owner's question if anyone asks.
-- *The default statistic stays `'lrt'`* (the decision above), but **it
-  does not hold its level**, a finding this plan did not have. See the
-  table in `?alpha_clme`, "Which statistic": in null data with four groups,
-  p <= 0.05 for about 19% of data sets of 24 samples and 10% of 48, and
-  with a random intercept almost never. `'williams'` holds 5% throughout.
-  mieco's statistic and bootstrap are CLME's draw for draw, and CLME run
-  by itself gave 19.7% (300 data sets of 24 samples, 200 draws), so this
-  is the method's. The page recommends `'williams'`. **For the owner: make
-  `'williams'` the default?**
+- *With a random intercept, the same point of convergence* (the owner,
+  2026-12-22; CLME's rule was reproduced before that). Algorithm A.1's step
+  repeated with a correct criterion (relative changes by absolute value)
+  takes 200 to 600 iterations to 1e-10, and never ends when tau^2 goes to 0,
+  so the limit is computed directly, in 5 to 15 rounds: theta given the
+  variances (the equations of the levels' pooled sets) and the variances
+  given theta (their maximum likelihood, tau^2 >= 0, by Fisher scoring).
+  Checked: against the repeated step in plain R on 50 random designs
+  (1e-6 or better, but for 6 whose tau^2 the step was still taking to 0);
+  against CLME run to convergence (the fixtures); in the build tests,
+  that a step from the result stays there, that shifting the values changes
+  nothing but the means, that it is `alpha_lm(reml = FALSE)`'s fit where the
+  order holds, and the fixed-effects fit when tau^2 is 0.
+- *With a random intercept and `var_equal = FALSE`*, equation (A5), the
+  constrained GLS fit, takes the place of the projection in the diagonal
+  metric, whose equations for a pooled set can then be singular: the
+  iteration, CLME's included, ran away in one of 50 random designs (its
+  variances past 1e5). The two agree where no levels are pooled (fixture
+  `m_v`). Where levels are pooled they don't: in the earlier `m_v` design,
+  by 0.27 in a mean (residual SD about 1.4).
+- *The p-values*, on CLME's own 40 draws, before (its rule) and after: the
+  same in 5 of 9 mixed designs; 0.40 to 0.375, 0.20 to 0.225 and 0.625 to
+  0.575 in three; 0.10 to 0.35 for the tree design, which CLME had stopped
+  after one step. Individual tests changed in 2 of 9 (0.325 to 0.2; 0.125
+  to 0.1).
+- *The default statistic is `'williams'`* (the owner, 2026-12-22), because
+  **CLME's own, `'lrt'`, does not hold its level**, a finding this plan did
+  not have. See the table in `?alpha_clme`, "Which statistic": in null
+  data with four groups, `'lrt'` gives p <= 0.05 for about 19% of data sets
+  of 24 samples and 10% of 48, and with a random intercept almost never;
+  `'williams'` gives 5% to 6% throughout. mieco's statistic and bootstrap
+  are CLME's draw for draw, and CLME run by itself gave 19.7% (300 data
+  sets of 24 samples, 200 draws), so this is the method's. `'lrt'` is for
+  reproducing CLME analyses.
 - `patterns` as matrices take rows of one 1 and one -1 (CLME's own
   format), not general constraints: the exact pooling relies on it.
 - `nodes` given without a pattern that has nodes is an error. An umbrella
   of unknown peak tries the inner levels only (at an end it is a monotone
   order); CLME's own search differs in this.
 - `var_equal = FALSE` needs two samples per level, and a residual variance
-  is kept above 1e-10 of the overall one (a resampled level can have
+  is kept above 1e-6 of the overall one (a resampled level can have
   identical residuals).
 - `n_bootstraps` is 1 to 1e5.
 - A character or logical term is refused, as planned, so the schema gained

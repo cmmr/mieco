@@ -16,34 +16,50 @@
 // block-diagonal by subject, so Psi^-1 v is computed a subject at a time
 // (Sherman-Morrison), never as an n x n matrix.
 //
-//   Step 0      theta = OLS; sigma^2_g = RSS_g / n_g; tau^2 = I-MINQUE's.
-//   Iteration   sigma^2_g += sigma^4_g / n_g tr[(Psi^-1 r r' Psi^-1 -
-//               Psi^-1)_gg] (Psi at the old variances; r = y - X theta);
-//               then, Psi at the new sigma^2 and the old tau^2:
-//               theta1 += (X1' Sigma^-1 X1)^-1 X1' Psi^-1 r,
-//               theta2 += (X2' Sigma^-1 X2)^-1 X2' Psi^-1 r,
-//               tau^2 += tau^4 / Q tr[U'(Psi^-1 r r' Psi^-1 - Psi^-1) U],
-//               theta1 = the projection of theta1 onto the pattern's cone
-//               in the metric diag(X1' Psi^-1 X1).
-//   Stop        when mean(|theta - theta_old| / theta_old) < 1e-4, the
-//               old values signed (CLME's rule), or after 500.
-//   Results     cov = (X' Psi^-1 X)^-1 and the null estimate (theta1 all
-//               equal to its weighted mean, weights diag(X1' Psi^-1 X1)),
-//               at the last iteration's Psi; LRT-type T = 2 d' cov d,
-//               d = theta - theta0; Williams-type W = (theta_b - theta_a) /
-//               se(theta_b - theta_a) per contrast.
+// Algorithm A.1's iteration, from theta = OLS, sigma^2_g = RSS_g / n_g and
+// tau^2 = I-MINQUE's, with r = y - X theta:
 //
-// Without a random effect the iteration's limit is the constrained least
-// squares fit (sigma^2_g = RSS_g / n_g; with several groups, weighted by
-// 1 / sigma^2_g), which cl_exact() computes to convergence. CLME's rule can
-// stop short of it, after one iteration when a coefficient is negative.
-// With a random effect the fit is CLME's own, stopping rule included (the
-// owner's decision, plans/clme.md).
+//   sigma^2_g += sigma^4_g / n_g tr[(Psi^-1 r r' Psi^-1 - Psi^-1)_gg],
+//   tau^2     += tau^4 / Q tr[U'(Psi^-1 r r' Psi^-1 - Psi^-1) U],
+//   theta2    += (X2' Sigma^-1 X2)^-1 X2' Psi^-1 r,
+//   theta1     = the projection of theta1 + (X1' Sigma^-1 X1)^-1 X1'
+//                Psi^-1 r onto the pattern's cone, in the metric
+//                diag(X1' Psi^-1 X1).
+//
+// alpha_clme() computes the point where it stops changing. CLME's rule
+// stops it earlier: when mean(|theta - theta_old| / theta_old) < 1e-4 with
+// the old values signed, so that a negative coefficient can stop it after
+// one step (the owner's decision of 2026-12-22: don't reproduce that).
+// Repeating the step takes hundreds of iterations, and does not end when
+// tau^2 goes to 0, so the limit is computed directly:
+//
+//   cl_exact()  Without a random effect: the constrained least squares fit,
+//               by the QP, sigma^2_g = RSS_g / n_g (several groups:
+//               weighted by 1 / sigma^2_g, repeated to convergence).
+//   cl_mixed()  With one: in turn, theta given the variances (cl_theta():
+//               the levels' sets that the projection pools, then the
+//               linear equations of those sets; with several residual
+//               variances, cl_gls(), below) and the variances given
+//               theta (cl_var(): the updates' fixed point is the maximum
+//               of the likelihood, by Fisher scoring, tau^2 >= 0).
+//
+// With a random effect and a residual variance per level, the projection in
+// the diagonal metric is not sound: the iteration's equations for a pooled
+// set can be singular, and the iteration (CLME's too) can run away. There
+// the paper's alternative to it is used, equation (A5): theta minimises (y -
+// X theta)' Psi^-1 (y - X theta) subject to the pattern, which is the same
+// where no levels are pooled, and without a random effect.
+//
+// Results: cov = (X' Psi^-1 X)^-1 and the null estimate (theta1 all equal
+// to its weighted mean, weights diag(X1' Psi^-1 X1)); LRT-type T = 2 d' cov
+// d, d = theta - theta0; Williams-type W = (theta_b - theta_a) /
+// se(theta_b - theta_a) per contrast.
 //
 // I-MINQUE (Rao 1972): phi = (tau^2, sigma^2_g), from (1, OLS RSS_g / n_g),
 // solving S phi = z with R = W^-1 - W^-1 X (X' W^-1 X)^-1 X' W^-1, S_ij =
 // tr(R F_i R F_j), z_i = y' R F_i R y, F = U U' and D_g; values below
-// sqrt(DBL_EPSILON) are raised to it; stopping as above, on phi.
+// sqrt(DBL_EPSILON) are raised to it; it stops, as CLME's, when
+// mean(|phi - phi_old| / phi_old) < 1e-4.
 //
 // The bootstrap (Algorithm A.2): the residuals PA = y - X b of the
 // unconstrained (generalised least squares) fit at tau^2 = MINQUE's and
@@ -51,8 +67,8 @@
 // U' Psi^-1 PA, each standardised by its sample standard deviation
 // (the residuals within their variance group), resampled with replacement
 // (the residuals pooled), rescaled by sqrt(tau^2) and sqrt(sigma^2_g) of
-// those same fits, added to X theta0. Each sample is refitted from Step 0
-// with the observed MINQUE tau^2. Every (metric, sample) has its own PCG
+// those same fits, added to X theta0. Each sample is refitted, starting
+// at the observed MINQUE tau^2. Every (metric, sample) has its own PCG
 // stream, so results are the same for any number of threads.
 //======================================================================
 
@@ -150,8 +166,7 @@ static int cl_inv (const double *A, int k, double *out, double *w) {
 
 
 //======================================================
-// Psi = tau2 U U' + diag(ssq[vg]): Psi^-1 v, its diagonal,
-// and X' Psi^-1 X, a subject at a time. Without a random
+// Psi = tau2 U U' + diag(ssq[vg]): Psi^-1 v and X' Psi^-1 X, a subject at a time. Without a random
 // effect (Q == 0) Psi is diagonal.
 //======================================================
 static void psi_solve (const cl_metric *m, const double *ssq, double tau2, const double *v, double *out) {
@@ -171,22 +186,6 @@ static void psi_solve (const cl_metric *m, const double *ssq, double tau2, const
       int i = m->sord[e];
       out[i] = (v[i] - c * a) / ssq[m->vg[i]];
     }
-  }
-}
-
-// With a random effect: the diagonal of Psi^-1 (dg), and per subject
-// 1' Psi_s^-1 1 (one, Q; may be NULL).
-static void psi_diag (const cl_metric *m, const double *ssq, double tau2, double *dg, double *one) {
-  for (int s = 0; s < m->Q; s++) {
-    double S = 0;
-    for (int e = m->sstart[s]; e < m->sstart[s + 1]; e++) S += 1 / ssq[m->vg[m->sord[e]]];
-    double c = tau2 / (1 + tau2 * S);
-    for (int e = m->sstart[s]; e < m->sstart[s + 1]; e++) {
-      int i = m->sord[e];
-      double d = ssq[m->vg[i]];
-      dg[i] = 1 / d - c / (d * d);
-    }
-    if (one) one[s] = S / (1 + tau2 * S);
   }
 }
 
@@ -311,38 +310,34 @@ static void cl_null (const double *theta, const double *wt, double *null) {
 
 
 //======================================================
-// One constrained fit (CLME's EM; cl_exact() without a
-// random effect): y, the pattern, the
-// starting tau^2 (MINQUE's; 0 without a random effect).
-// Returns 1, with theta, theta0 (null), cov, unconstrained
-// estimate (unc, at the same Psi), ssq (kv), tau2, the
-// iterations; 0 if a step failed.
+// One constrained fit: y, the pattern, the starting tau^2
+// (MINQUE's). Returns 1, with theta, theta0 (null), cov,
+// unconstrained estimate (unc, at the same Psi), ssq (kv),
+// tau2, the iterations; 0 if a step failed.
 //======================================================
-#define CL_EPS   1e-4
+#define CL_EPS   1e-4      // I-MINQUE's
 #define CL_ITERS 500
-#define CL_TOL   1e-12     // cl_exact()'s relative change of theta
+#define CL_TOL   1e-12     // the relative change of theta at convergence
 #define CL_EXACT_ITERS 5000
-#define CL_FLOOR 1e-10     // the smallest share of the overall residual variance
+#define CL_FLOOR 1e-6      // the smallest share of the overall residual variance
 
-// The fit without a random effect: theta minimises the residual sum of
-// squares, weighted by 1 / sigma^2_g, subject to the pattern (the
+// theta given the variances, as the constrained generalised least squares
+// fit (equation A5 of Farnan et al.): the minimum of theta' M theta - 2 h'
+// theta subject to the pattern, M = X' Psi^-1 X and h = X' Psi^-1 y, by the
 // active-set QP, then an exact refit with each set of pooled levels as one
-// column); with several variance groups, repeated with sigma^2_g = RSS_g /
-// n_g until theta stays the same. On entry ssq holds the OLS fit's; on
-// return the constrained fit's.
-static int cl_exact (
-    const cl_metric *m, const double *y, const cl_pattern *pt,
-    double *theta, double *null, double *cov, double *unc, double *ssq,
-    int *iters, double *w, int *iw ) {
+// column. unc: the unconstrained one. w: cl_gls_wlen() doubles; iw: 2 r +
+// 2 K ints.
+static size_t cl_gls_wlen (void) {
+  size_t P = cl_P;
+  return 2 * P + 3 * P * P + (size_t) cl_rmax * P + (size_t) qp_wlen(cl_rmax, cl_P) + P * P + P;
+}
 
-  int n = m->n, P = cl_P, K = cl_K, p2 = cl_p2, kv = cl_kv, r = pt->r;
-  double *u   = w;               // n
-  double *old = u + n;           // P
-  double *t   = old + P;         // P: X' Sigma^-1 y
-  double *c   = t + P;           // P
+static int cl_gls (const cl_pattern *pt, const double *M, const double *h,
+                   double *theta, double *unc, double *w, int *iw) {
+  int P = cl_P, K = cl_K, p2 = cl_p2, r = pt->r;
+  double *c   = w;               // P
   double *b   = c + P;           // P
-  double *Mx  = b + P;           // P P
-  double *Mi  = Mx + P * P;      // P P
+  double *Mi  = b + P;           // P P
   double *R   = Mi + P * P;      // P P: the pooled model's
   double *Ri  = R + P * P;       // P P
   double *C   = Ri + P * P;      // r P: the constraints, over all of theta
@@ -350,8 +345,57 @@ static int cl_exact (
   int    *par = iw + 2 * r;      // K
   int    *col = par + K;         // K: each level's column in the pooled model
 
-  for (int i = 0; i < r * P; i++) C[i] = 0;
-  for (int i = 0; i < r * K; i++) C[i] = pt->C[i];
+  for (int i = 0; i < r * P; i++) C[i] = (i < r * K) ? pt->C[i] : 0;
+  if (!cl_inv(M, P, Mi, tmp)) return 0;  // # nocov: X has full rank (checked in R)
+  double big = 0;
+  for (int a = 0; a < P; a++) {
+    c[a] = -h[a];
+    double s = 0;
+    for (int q = 0; q < P; q++) s += Mi[a + q * P] * h[q];
+    unc[a] = s;
+    if (a < K && fabs(s) > big) big = fabs(s);
+  }
+  if (!qp_solve(M, Mi, c, C, r, P, theta, tmp, iw)) return 0;  // # nocov: a convex QP over a cone, always feasible
+
+  cl_sets(pt, theta, 1e-9 * big, par);
+  int nb = 0;
+  for (int j = 0; j < K; j++) if (cl_find(par, j) == j) col[j] = nb++;
+  int p = nb + p2;
+  #define CL_COL(a) ((a) < K ? col[cl_find(par, (a))] : nb + (a) - K)
+  for (int i = 0; i < p * p; i++) R[i] = 0;
+  for (int i = 0; i < p; i++) c[i] = 0;
+  for (int a = 0; a < P; a++) {
+    c[CL_COL(a)] += h[a];
+    for (int q = 0; q < P; q++) R[CL_COL(a) + CL_COL(q) * p] += M[a + q * P];
+  }
+  if (!cl_inv(R, p, Ri, tmp)) return 0;  // # nocov
+  for (int i = 0; i < p; i++) {
+    double s = 0;
+    for (int q = 0; q < p; q++) s += Ri[i + q * p] * c[q];
+    b[i] = s;
+  }
+  for (int a = 0; a < P; a++) theta[a] = b[CL_COL(a)];
+  #undef CL_COL
+  return 1;
+}
+
+// The fit without a random effect: theta minimises the residual sum of
+// squares, weighted by 1 / sigma^2_g, subject to the pattern; with several
+// variance groups, repeated with sigma^2_g = RSS_g / n_g until theta stays
+// the same. On entry ssq holds the OLS fit's; on return the constrained
+// fit's.
+static int cl_exact (
+    const cl_metric *m, const double *y, const cl_pattern *pt,
+    double *theta, double *null, double *cov, double *unc, double *ssq,
+    int *iters, double *w, int *iw ) {
+
+  int n = m->n, P = cl_P, K = cl_K, kv = cl_kv;
+  double *u   = w;               // n
+  double *old = u + n;           // P
+  double *t   = old + P;         // P: X' Sigma^-1 y
+  double *Mx  = t + P;           // P P
+  double *c   = Mx + P * P;      // K
+  double *tmp = c + K;           // cl_gls_wlen()
 
   double all = 0;
   for (int g = 0; g < kv; g++) all += ssq[g] * m->nv[g] / n;
@@ -365,36 +409,7 @@ static int cl_exact (
     psi_xtx(m, sg, 0, Mx, tmp);
     psi_solve(m, sg, 0, y, u);
     xt_vec(m, u, t);
-    if (!cl_inv(Mx, P, Mi, tmp)) return 0;  // # nocov: X has full rank (checked in R)
-    double big = 0;
-    for (int a = 0; a < P; a++) {
-      c[a] = -t[a];
-      double s = 0;
-      for (int q = 0; q < P; q++) s += Mi[a + q * P] * t[q];
-      unc[a] = s;
-      if (a < K && fabs(s) > big) big = fabs(s);
-    }
-    if (!qp_solve(Mx, Mi, c, C, r, P, theta, tmp, iw)) return 0;  // # nocov: a convex QP over a cone, always feasible
-
-    cl_sets(pt, theta, 1e-9 * big, par);
-    int nb = 0;
-    for (int j = 0; j < K; j++) if (cl_find(par, j) == j) col[j] = nb++;
-    int p = nb + p2;
-    #define CL_COL(a) ((a) < K ? col[cl_find(par, (a))] : nb + (a) - K)
-    for (int i = 0; i < p * p; i++) R[i] = 0;
-    for (int i = 0; i < p; i++) c[i] = 0;
-    for (int a = 0; a < P; a++) {
-      c[CL_COL(a)] += t[a];
-      for (int q = 0; q < P; q++) R[CL_COL(a) + CL_COL(q) * p] += Mx[a + q * P];
-    }
-    if (!cl_inv(R, p, Ri, tmp)) return 0;  // # nocov
-    for (int i = 0; i < p; i++) {
-      double s = 0;
-      for (int q = 0; q < p; q++) s += Ri[i + q * p] * c[q];
-      b[i] = s;
-    }
-    for (int a = 0; a < P; a++) theta[a] = b[CL_COL(a)];
-    #undef CL_COL
+    if (!cl_gls(pt, Mx, t, theta, unc, tmp, iw)) return 0;  // # nocov
 
     x_vec(m, theta, u);
     for (int g = 0; g < kv; g++) ssq[g] = 0;
@@ -412,10 +427,9 @@ static int cl_exact (
 
   // The covariance and the null estimate's weights (n_j / sigma^2_j) at
   // the constrained fit's variances; the unconstrained estimate likewise.
-  if (kv == 1) for (int i = 0; i < P * P; i++) cov[i] = Mi[i] * ssq[0];
-  else {
-    psi_xtx(m, ssq, 0, Mx, tmp);
-    if (!cl_inv(Mx, P, cov, tmp)) return 0;  // # nocov
+  psi_xtx(m, ssq, 0, Mx, tmp);
+  if (!cl_inv(Mx, P, cov, tmp)) return 0;  // # nocov
+  if (kv > 1) {
     psi_solve(m, ssq, 0, y, u);
     xt_vec(m, u, t);
     for (int a = 0; a < P; a++) {
@@ -429,28 +443,302 @@ static int cl_exact (
   return 1;
 }
 
+// Solve the k x k system A x = b (A, b overwritten) by Gaussian elimination
+// with partial pivoting; 0 if singular.
+static int cl_solve (double *A, double *b, int k) {
+  for (int c = 0; c < k; c++) {
+    int piv = c;
+    for (int r = c + 1; r < k; r++) if (fabs(A[r + c * k]) > fabs(A[piv + c * k])) piv = r;
+    if (A[piv + c * k] == 0) return 0;  // # nocov: a principal block of a positive definite matrix, rows scaled
+    for (int j = 0; j < k; j++) { double t = A[c + j * k]; A[c + j * k] = A[piv + j * k]; A[piv + j * k] = t; }
+    double t = b[c]; b[c] = b[piv]; b[piv] = t;
+    for (int r = c + 1; r < k; r++) {
+      double f = A[r + c * k] / A[c + c * k];
+      for (int j = c; j < k; j++) A[r + j * k] -= f * A[c + j * k];
+      b[r] -= f * b[c];
+    }
+  }
+  for (int i = k - 1; i >= 0; i--) {
+    for (int j = i + 1; j < k; j++) b[i] -= A[i + j * k] * b[j];
+    b[i] /= A[i + i * k];
+  }
+  return 1;
+}
+
+
+//======================================================
+// theta given the variances: the fixed point of the
+// iteration's theta updates. With M = X' Psi^-1 X, h =
+// X' Psi^-1 y and S_j the sum of 1 / sigma^2 over level j,
+// one step is theta1 -> the projection of theta1 +
+// (h - M theta)_j / S_j in the metric M_jj, theta2 solving
+// its own equations. At the fixed point each pooled set of
+// levels B has sum_B (M_jj / S_j) (h - M theta)_j = 0. So:
+// take a step, solve the equations of the sets it pools,
+// and accept them once a further step stays there. w:
+// 2 P P + 3 P + 2 K + max(cl_inv(P), cl_iso()) doubles.
+//======================================================
+static int cl_theta (const cl_pattern *pt, const double *M, const double *h, const double *S,
+                     double *theta, double *w, int *iw) {
+  int P = cl_P, K = cl_K, p2 = cl_p2;
+  double *D  = w;                // K
+  double *t  = D + K;            // K
+  double *x  = t + K;            // P
+  double *b  = x + P;            // P
+  double *R  = b + P;            // P P
+  double *Mi = R + P * P;        // P P: (M22)^-1
+  double *tmp = Mi + P * P;
+  int *par = iw + 2 * pt->r, *col = par + K;
+
+  for (int j = 0; j < K; j++) D[j] = M[j + j * P];
+  if (p2 > 0) {
+    for (int a = 0; a < p2; a++) for (int q = 0; q < p2; q++) R[a + q * p2] = M[(K + a) + (K + q) * P];
+    if (!cl_inv(R, p2, Mi, tmp)) return 0;  // # nocov: X has full rank (checked in R)
+  }
+
+  for (int it = 0; it < CL_EXACT_ITERS; it++) {
+
+    // One step from theta1 (theta2 at its solution for it).
+    for (int a = 0; a < p2; a++) {
+      double s = h[K + a];
+      for (int j = 0; j < K; j++) s -= M[(K + a) + j * P] * theta[j];
+      b[a] = s;
+    }
+    for (int a = 0; a < p2; a++) {
+      double s = 0;
+      for (int q = 0; q < p2; q++) s += Mi[a + q * p2] * b[q];
+      theta[K + a] = s;
+    }
+    double big = 0, move = 0;
+    for (int j = 0; j < K; j++) {
+      double g = h[j];
+      for (int q = 0; q < P; q++) g -= M[j + q * P] * theta[q];
+      t[j] = theta[j] + g / S[j];
+    }
+    if (!cl_iso(pt, t, D, x, tmp, iw)) return 0;  // # nocov
+    for (int j = 0; j < K; j++) {
+      if (fabs(x[j]) > big) big = fabs(x[j]);
+      if (fabs(x[j] - theta[j]) > move) move = fabs(x[j] - theta[j]);
+      theta[j] = x[j];
+    }
+    if (move <= CL_TOL * big) return 1;
+
+    // The equations of the sets the step pooled (for the first 50
+    // steps; plain steps after that, should the sets alternate).
+    if (it >= 50) continue;  // # nocov: not seen
+    int nb = 0;
+    for (int j = 0; j < K; j++) if (cl_find(par, j) == j) col[j] = nb++;
+    int p = nb + p2;
+    #define CL_COL(a) ((a) < K ? col[cl_find(par, (a))] : nb + (a) - K)
+    for (int i = 0; i < p * p; i++) R[i] = 0;
+    for (int i = 0; i < p; i++) b[i] = 0;
+    for (int a = 0; a < P; a++) {
+      double wa = (a < K) ? D[a] / S[a] : 1;
+      b[CL_COL(a)] += wa * h[a];
+      for (int q = 0; q < P; q++) R[CL_COL(a) + CL_COL(q) * p] += wa * M[a + q * P];
+    }
+    if (!cl_solve(R, b, p)) continue;  // # nocov
+    for (int j = 0; j < K; j++) x[j] = b[CL_COL(j)];
+    #undef CL_COL
+    int ok = 1;
+    for (int i = 0; i < pt->r; i++) if (x[pt->A[i + pt->r]] < x[pt->A[i]]) ok = 0;
+    if (ok) for (int j = 0; j < K; j++) theta[j] = x[j];
+  }
+  return 1;  // # nocov
+}
+
+
+//======================================================
+// The variances given the residuals r: phi = (tau^2,
+// sigma^2_g), the maximum of the likelihood (where the
+// iteration's variance updates stop changing), by projected
+// Fisher scoring from the values given: tau^2 >= 0, sigma^2_g
+// >= floor. N: the count of each subject's rows in each group
+// (Q x kv). w: Q kv + 3 c c + 5 c, c = 1 + kv.
+//======================================================
+
+// -2 log-likelihood, up to a constant. The residual part is summed as
+// sum_i r_i (r_i - k_s) / sigma^2, k_s the subject's predicted effect.
+static double cl_loglik (const cl_metric *m, const double *r, const double *phi, const double *N) {
+  int Q = m->Q, kv = cl_kv;
+  double v = 0;
+  for (int g = 0; g < kv; g++) v += m->nv[g] * log(phi[1 + g]);
+  for (int s = 0; s < Q; s++) {
+    double S = 0, a = 0;
+    for (int g = 0; g < kv; g++) S += N[s + g * Q] / phi[1 + g];
+    for (int e = m->sstart[s]; e < m->sstart[s + 1]; e++) { int i = m->sord[e]; a += r[i] / phi[1 + m->vg[i]]; }
+    double k = phi[0] * a / (1 + phi[0] * S);
+    v += log1p(phi[0] * S);
+    for (int e = m->sstart[s]; e < m->sstart[s + 1]; e++) {
+      int i = m->sord[e];
+      v += r[i] * (r[i] - k) / phi[1 + m->vg[i]];
+    }
+  }
+  return v;
+}
+
+static int cl_var (const cl_metric *m, const double *r, double floor, double *phi, double *w) {
+  int Q = m->Q, kv = cl_kv, c = 1 + kv;
+  double *N   = w;                      // Q kv
+  double *I   = N + (size_t) Q * kv;    // c c
+  double *Ii  = I + c * c;              // c c
+  double *sc  = Ii + c * c;             // c: the score
+  double *nw  = sc + c;                 // c
+  double *d   = nw + c;                 // c
+  double *lo  = d + c;                  // c: the bounds
+  double *tmp = lo + c;                 // c c + c
+
+  for (int i = 0; i < Q * kv; i++) N[i] = 0;
+  for (int i = 0; i < m->n; i++) N[m->sub[i] + m->vg[i] * Q] += 1;
+  for (int i = 0; i < c; i++) lo[i] = (i == 0) ? 0 : floor;
+
+  double ll = cl_loglik(m, r, phi, N);
+  for (int it = 0; it < CL_ITERS; it++) {
+
+    // Twice the score, z_i = r' Psi^-1 F_i Psi^-1 r - tr(Psi^-1
+    // F_i), and the expected information, I_ij = tr(Psi^-1 F_i
+    // Psi^-1 F_j).
+    for (int i = 0; i < c * c; i++) I[i] = 0;
+    sc[0] = 0;
+    for (int g = 0; g < kv; g++) sc[1 + g] = 0;
+    for (int s = 0; s < Q; s++) {
+      double S = 0, a = 0;
+      for (int g = 0; g < kv; g++) S += N[s + g * Q] / phi[1 + g];
+      for (int e = m->sstart[s]; e < m->sstart[s + 1]; e++) { int i = m->sord[e]; a += r[i] / phi[1 + m->vg[i]]; }
+      double e1 = 1 / (1 + phi[0] * S), k = phi[0] * a * e1;
+      sc[0] += a * a * e1 * e1 - S * e1;
+      I[0]  += S * S * e1 * e1;
+      for (int e = m->sstart[s]; e < m->sstart[s + 1]; e++) {
+        int i = m->sord[e];
+        double u = (r[i] - k) / phi[1 + m->vg[i]];
+        sc[1 + m->vg[i]] += u * u;
+      }
+      for (int g = 0; g < kv; g++) {
+        // q: the subject's sum over group g of a row of Psi^-1
+        // against phi_g: c_s / sigma^2_g, at most 1 / n.
+        double ng = N[s + g * Q], v = phi[1 + g], q = phi[0] * e1 / v;
+        sc[1 + g] -= ng * (1 - q) / v;
+        I[1 + g]  += ng * e1 * e1 / (v * v);
+        I[(1 + g) * (c + 1)] += ng * (1 - 2 * q) / (v * v);
+        for (int l = 0; l < kv; l++) {
+          double vl = phi[1 + l];
+          I[(1 + g) + (1 + l) * c] += q * (phi[0] * e1 / vl) * ng * N[s + l * Q] / (v * vl);
+        }
+      }
+    }
+    for (int g = 0; g < kv; g++) I[(1 + g) * c] = I[1 + g];
+
+    // The step d = I^-1 sc of the variances that are free: not
+    // those at their bound that the score, or the step, would
+    // take below it. (Solved scaled, sigma^2_g differing in size.)
+    for (int i = 0; i < c; i++) nw[i] = (phi[i] <= lo[i] && sc[i] <= 0) ? 0 : 1;   // free
+    for (int again = 1; again; ) {
+      again = 0;
+      for (int i = 0; i < c; i++)
+        for (int q = 0; q < c; q++)
+          Ii[i + q * c] = (nw[i] && nw[q]) ? I[i + q * c] / sqrt(I[i * (c + 1)] * I[q * (c + 1)]) : (i == q);
+      double *V = d;   // the scaled inverse goes to Ii through tmp
+      if (!cl_chol(Ii, c, tmp)) return 0;  // # nocov: the components can be told apart (checked in R)
+      for (int i = 0; i < c; i++) {
+        double t = nw[i] ? sc[i] / sqrt(I[i * (c + 1)]) : 0;
+        for (int q = 0; q < i; q++) t -= tmp[i + q * c] * V[q];
+        V[i] = t / tmp[i * (c + 1)];
+      }
+      for (int i = c - 1; i >= 0; i--) {
+        double t = V[i];
+        for (int q = i + 1; q < c; q++) t -= tmp[q + i * c] * V[q];
+        V[i] = t / tmp[i * (c + 1)];
+      }
+      for (int i = 0; i < c; i++) d[i] = nw[i] ? V[i] / sqrt(I[i * (c + 1)]) : 0;
+      for (int i = 0; i < c; i++) if (nw[i] && phi[i] <= lo[i] && d[i] < 0) { nw[i] = 0; again = 1; }
+    }
+
+    // Shortened, within the bounds, until the likelihood is no
+    // lower (to rounding); a residual variance falls by at most
+    // 90% at a time.
+    double size = 0, move = 0, al = 1;
+    int up = 0;
+    for (int half = 0; half < 40 && !up; half++, al /= 2) {
+      size = move = 0;
+      for (int i = 0; i < c; i++) {
+        nw[i] = phi[i] + al * d[i];
+        if (i > 0 && nw[i] < 0.1 * phi[i]) nw[i] = 0.1 * phi[i];
+        if (nw[i] < lo[i]) nw[i] = lo[i];
+        size += phi[i]; move += fabs(nw[i] - phi[i]);
+      }
+      double ln = cl_loglik(m, r, nw, N);
+      up = ln <= ll + 1e-13 * (fabs(ll) + m->n);
+      if (up) ll = ln;
+    }
+    if (!up) break;  // # nocov: at the maximum already, to rounding
+    for (int i = 0; i < c; i++) phi[i] = nw[i];
+    if (move <= 1e-13 * size) break;
+  }
+  return 1;
+}
+
+
+// The fit with a random effect (see the top). phi's start: tau0 and the
+// OLS fit's residual variances (ssq); theta's: OLS.
+static int cl_mixed (
+    const cl_metric *m, const double *y, const cl_pattern *pt, double tau0, double floor,
+    double *theta, double *null, double *cov, double *unc, double *ssq, double *tau2_out,
+    int *iters, double *w, int *iw ) {
+
+  int n = m->n, P = cl_P, K = cl_K, kv = cl_kv;
+  double *r   = w;              // n
+  double *old = r + n;          // P
+  double *h   = old + P;        // P
+  double *M   = h + P;          // P P
+  double *S   = M + P * P;      // K
+  double *phi = S + K;          // 1 + kv
+  double *tmp = phi + 1 + kv;
+
+  phi[0] = tau0;
+  for (int g = 0; g < kv; g++) phi[1 + g] = ssq[g];
+
+  int it;
+  for (it = 1; it <= CL_ITERS; it++) {
+    for (int a = 0; a < P; a++) old[a] = theta[a];
+    x_vec(m, theta, r);
+    for (int i = 0; i < n; i++) r[i] = y[i] - r[i];
+    if (!cl_var(m, r, floor, phi, tmp)) return 0;  // # nocov
+
+    psi_xtx(m, phi + 1, phi[0], M, tmp);
+    psi_solve(m, phi + 1, phi[0], y, r);
+    xt_vec(m, r, h);
+    for (int j = 0; j < K; j++) S[j] = 0;
+    for (int i = 0; i < n; i++) S[m->lev[i]] += 1 / phi[1 + m->vg[i]];
+    if (!(kv == 1 ? cl_theta(pt, M, h, S, theta, tmp, iw) : cl_gls(pt, M, h, theta, unc, tmp, iw))) return 0;  // # nocov
+
+    double ch = 0, sc = 0;
+    for (int a = 0; a < P; a++) { ch += fabs(theta[a] - old[a]); sc += fabs(theta[a]); }
+    if (ch <= CL_TOL * sc) break;
+  }
+  *iters = it > CL_ITERS ? CL_ITERS : it;
+  *tau2_out = phi[0];
+  for (int g = 0; g < kv; g++) ssq[g] = phi[1 + g];
+
+  if (!cl_inv(M, P, cov, tmp)) return 0;  // # nocov: X has full rank (checked in R)
+  for (int a = 0; a < P; a++) {
+    double s = 0;
+    for (int b = 0; b < P; b++) s += cov[a + b * P] * h[b];
+    unc[a] = s;
+  }
+  for (int j = 0; j < K; j++) S[j] = M[j + j * P];
+  cl_null(theta, S, null);
+  return 1;
+}
+
+
+// One fit: OLS, then cl_exact() or cl_mixed().
 static int cl_em (
     const cl_metric *m, const double *y, const cl_pattern *pt, double tau0,
     double *theta, double *null, double *cov, double *unc, double *ssq, double *tau2_out,
     int *iters, double *w, int *iw ) {
 
-  int n = m->n, P = cl_P, K = cl_K, p2 = cl_p2, kv = cl_kv, Q = m->Q;
-  double *r    = w;              // n
-  double *u    = r + n;          // n
-  double *dg   = u + n;          // n
-  double *old  = dg + n;         // P
-  double *t    = old + P;        // P
-  double *Mx   = t + P;          // P P
-  double *A22  = Mx + P * P;     // p2 p2
-  double *A22i = A22 + p2 * p2;  // p2 p2
-  double *wt   = A22i + p2 * p2; // K
-  double *x1   = wt + K;         // K
-  double *ssq1 = x1 + K;         // kv
-  double *one  = ssq1 + kv;      // Q
-  double *tmp  = one + (Q > 0 ? Q : 1);  // P P + 2 P + K K * 2 + K + qp
-  double  tau2 = (Q > 0) ? tau0 : 0;
-
-  // Step 0: OLS, and the residual variances.
+  int n = m->n, P = cl_P, kv = cl_kv;
+  double *r = w, *t = r + n;
   xt_vec(m, y, t);
   for (int a = 0; a < P; a++) {
     double s = 0;
@@ -466,101 +754,14 @@ static int cl_em (
   // same in a group): a share of the overall one.
   double all = 0;
   for (int g = 0; g < kv; g++) all += ssq[g] * m->nv[g] / n;
+  double yy = 0;
+  for (int i = 0; i < n; i++) yy += y[i] * y[i] / n;
+  if (!(all > 1e-28 * yy)) all = 1e-28 * yy + DBL_MIN;   // a perfect fit
   for (int g = 0; g < kv; g++) if (!(ssq[g] > CL_FLOOR * all)) ssq[g] = CL_FLOOR * all;
 
-  if (Q == 0) {
-    *tau2_out = 0;
-    return cl_exact(m, y, pt, theta, null, cov, unc, ssq, iters, w, iw);
-  }
-
-  int it;
-  double tau_last = tau2;
-  for (it = 1; it <= CL_ITERS; it++) {
-
-    for (int a = 0; a < P; a++) old[a] = theta[a];
-    x_vec(m, theta, r);
-    for (int i = 0; i < n; i++) r[i] = y[i] - r[i];
-
-    // Step 1: the residual variances, Psi at the old ones.
-    psi_solve(m, ssq, tau2, r, u);
-    psi_diag(m, ssq, tau2, dg, NULL);
-    for (int g = 0; g < kv; g++) ssq1[g] = 0;
-    for (int i = 0; i < n; i++) ssq1[m->vg[i]] += u[i] * u[i] - dg[i];
-    for (int g = 0; g < kv; g++) {
-      ssq1[g] = ssq[g] + ssq[g] * ssq[g] / m->nv[g] * ssq1[g];
-      if (!(ssq1[g] > 0)) ssq1[g] = sqrt(DBL_EPSILON);  // # nocov: RSS_g / n_g without a random effect; not seen with one
-    }
-
-    // Step 2a: theta1, theta2 and tau^2, Psi at the new
-    // residual variances and the old tau^2.
-    psi_solve(m, ssq1, tau2, r, u);
-    xt_vec(m, u, t);
-    for (int j = 0; j < K; j++) x1[j] = 0;
-    for (int i = 0; i < n; i++) x1[m->lev[i]] += 1 / ssq1[m->vg[i]];
-    for (int j = 0; j < K; j++) x1[j] = old[j] + t[j] / x1[j];
-    if (p2 > 0) {
-      for (int a = 0; a < p2; a++)
-        for (int b = 0; b <= a; b++) {
-          const double *xa = m->X + (size_t) (K + a) * n, *xb = m->X + (size_t) (K + b) * n;
-          double s = 0;
-          for (int i = 0; i < n; i++) s += xa[i] * xb[i] / ssq1[m->vg[i]];
-          A22[a + b * p2] = A22[b + a * p2] = s;
-        }
-      if (!cl_inv(A22, p2, A22i, tmp)) return 0;  // # nocov: X has full rank (checked in R)
-      for (int a = 0; a < p2; a++) {
-        double s = 0;
-        for (int b = 0; b < p2; b++) s += A22i[a + b * p2] * t[K + b];
-        theta[K + a] = old[K + a] + s;
-      }
-    }
-    double tau1 = 0;
-    if (Q > 0) {
-      psi_diag(m, ssq1, tau2, dg, one);
-      double tr = 0;
-      for (int s = 0; s < Q; s++) {
-        double a = 0;
-        for (int e = m->sstart[s]; e < m->sstart[s + 1]; e++) a += u[m->sord[e]];
-        tr += a * a - one[s];
-      }
-      tau1 = tau2 + tau2 * tau2 / Q * tr;
-      if (!(tau1 > 0)) tau1 = sqrt(DBL_EPSILON);  // # nocov: not seen; CLME's MINQUE floor
-    }
-
-    // Step 2b: theta1 projected onto the pattern, weights
-    // diag(X1' Psi^-1 X1).
-    psi_xtx(m, ssq1, tau2, Mx, tmp);
-    for (int j = 0; j < K; j++) wt[j] = Mx[j + j * P];
-    if (!cl_iso(pt, x1, wt, theta, tmp, iw)) return 0;  // # nocov
-
-    for (int g = 0; g < kv; g++) ssq[g] = ssq1[g];
-    tau_last = tau2;
-    tau2 = tau1;
-
-    // CLME's rule: the mean of |change| / old, each signed
-    // as its old value (NaN, from a 0, carries on).
-    double crit = 0;
-    for (int a = 0; a < P; a++) crit += fabs(theta[a] - old[a]) / old[a];
-    crit /= P;
-    if (crit < CL_EPS) break;
-  }
-  if (it > CL_ITERS) it = CL_ITERS;
-  *iters = it;
-  *tau2_out = tau2;
-
-  // The covariance and the unconstrained estimate at the last
-  // iteration's Psi (its new residual variances and the tau^2
-  // it started with).
-  if (!cl_inv(Mx, P, cov, tmp)) return 0;  // # nocov: X has full rank (checked in R)
-  psi_solve(m, ssq, tau_last, y, u);
-  xt_vec(m, u, t);
-  for (int a = 0; a < P; a++) {
-    double s = 0;
-    for (int b = 0; b < P; b++) s += cov[a + b * P] * t[b];
-    unc[a] = s;
-  }
-
-  cl_null(theta, wt, null);
-  return 1;
+  *tau2_out = 0;
+  if (m->Q == 0) return cl_exact(m, y, pt, theta, null, cov, unc, ssq, iters, w, iw);
+  return cl_mixed(m, y, pt, tau0, CL_FLOOR * all, theta, null, cov, unc, ssq, tau2_out, iters, w, iw);
 }
 
 
@@ -571,7 +772,8 @@ static double cl_wrow (const double *th, const double *cov, int a, int b) {
   int P = cl_P;
   double v = cov[a + a * P] + cov[b + b * P] - 2 * cov[a + b * P];
   double d = th[b] - th[a];
-  return (d == 0) ? 0 : d / sqrt(v);
+  // (Rounding error is no difference, should the fit be perfect.)
+  return (fabs(d) <= 1e-11 * (fabs(th[a]) + fabs(th[b]))) ? 0 : d / sqrt(v);
 }
 
 static double cl_statistic (const cl_pattern *pt, const double *th, const double *null, const double *cov, double *ind) {
@@ -767,9 +969,13 @@ static int cl_minque (const cl_metric *m, double *phi, double *w) {
 // cl_iscr_len ints.
 //======================================================
 static size_t cl_em_wlen (int n, int Q) {
-  int P = cl_P, K = cl_K, p2 = cl_p2;
-  return (size_t) 3 * n + 2 * P + 2 * (size_t) P * P + 2 * (size_t) p2 * p2 + 2 * K + cl_kv +
-         (Q > 0 ? Q : 1) + 4 * (size_t) P * P + 4 * P + (size_t) cl_rmax * P + qp_wlen(cl_rmax, P) + 8;
+  size_t P = cl_P, K = cl_K, kv = cl_kv, c = 1 + kv;
+  size_t inv   = P * P + P, iso = 2 * K * K + K + qp_wlen(cl_rmax, cl_K);
+  size_t gls   = cl_gls_wlen(), exact = n + 2 * P + P * P + K + gls;
+  size_t th    = 2 * P * P + 2 * P + 2 * K + inv + iso;
+  size_t var   = (size_t) Q * kv + 3 * c * c + 5 * c;
+  size_t mixed = n + 2 * P + P * P + K + c + th + var + gls;
+  return (exact > mixed ? exact : mixed) + P + 8;
 }
 
 // Per fit: theta, null, cov, unc (P each, cov P P), ssq (kv).
