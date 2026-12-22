@@ -623,3 +623,14 @@ is stored anywhere in the repository (owner's decision, 2026-12-21).
     the sinks had no unknown component. mieco ran tens of times faster on
     one thread. None of these outputs or numbers from FEAST are kept in the
     repository.
+12. **Run times** (one thread unless said, on a 4-core machine shared with
+    other jobs, so elapsed times are pessimistic). GlobalPatterns (26
+    samples, 18,988 features, 58,688 to 2.4 million reads; 15 source
+    samples of five environments, 11 sinks): 0.4 s, 0.2 s with
+    `environments = TRUE`. Tables resampled from it at 20,000 reads: 50
+    samples (10 sources, 40 sinks) 0.6 s, 0.2 s pooled; 1,000 samples (100
+    source samples, 900 sinks) 140 s of CPU (160 s elapsed with `cpus = 4`
+    on the busy machine) per sample, where the EM reaches `max_iters` for
+    most sinks because replicate sources are nearly identical, and 15 s of
+    CPU pooled into five environments. The cost per sink is iterations
+    times the sources' non-zero entries in the sink's features.
