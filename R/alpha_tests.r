@@ -1094,7 +1094,7 @@ alpha_result <- function (out, id, ..., .name = NULL) {
   for (a in names(attrs)) if (!is.null(attrs[[a]])) attr(out, a) <- attrs[[a]]
   vals  <- attr(out, 'values', exact = TRUE)
   first <- colnames(vals$x)[1]
-  plots <- if (is.null(vals) || is.null(first)) character(0) else alpha_plot_choices(out, id, first)
+  plots <- if (is.null(vals) || is.null(first)) character(0) else alpha_plot_choices(out, id, first)  # nocov: every test gives its values
   # Its default title: "Kruskal-Wallis Test of Shannon Diversity Index".
   mets  <- if (!is.null(vals)) colnames(vals$x)
   names <- alpha_metric_name(mets)

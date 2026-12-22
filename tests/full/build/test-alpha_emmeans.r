@@ -148,5 +148,6 @@
   expect_identical(attr(r, 'means')$day, rep(stats::median(meta$day), 4))
   r <- alpha_lm(x, ~ group + day + (1 | subject), meta, term = 'group', pairwise = TRUE, statistic = 'wald', alternative = 'less', cpus = 1)
   expect_true(all(attr(r, 'pairwise')$ci_lower == -Inf))
+  expect_true(any(grepl('Model means, tested against 0 (less)', capture.output(print(r)), fixed = TRUE)))
 
 #})
