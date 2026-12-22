@@ -148,32 +148,6 @@ static int cl_inv (const double *A, int k, double *out, double *w) {
   return 1;
 }
 
-// Solve the k x k system A x = b by Gaussian elimination with partial
-// pivoting (A, b overwritten); 0 if singular.
-static int cl_gauss (double *A, double *b, int k, double *x) {
-  for (int c = 0; c < k; c++) {
-    int piv = c;
-    for (int r = c + 1; r < k; r++) if (fabs(A[r + c * k]) > fabs(A[piv + c * k])) piv = r;
-    if (A[piv + c * k] == 0) return 0;
-    if (piv != c) {
-      for (int j = 0; j < k; j++) { double t = A[c + j * k]; A[c + j * k] = A[piv + j * k]; A[piv + j * k] = t; }
-      double t = b[c]; b[c] = b[piv]; b[piv] = t;
-    }
-    for (int r = c + 1; r < k; r++) {
-      double f = A[r + c * k] / A[c + c * k];
-      if (f == 0) continue;
-      for (int j = c; j < k; j++) A[r + j * k] -= f * A[c + j * k];
-      b[r] -= f * b[c];
-    }
-  }
-  for (int i = k - 1; i >= 0; i--) {
-    double t = b[i];
-    for (int j = i + 1; j < k; j++) t -= A[i + j * k] * x[j];
-    x[i] = t / A[i + i * k];
-  }
-  return 1;
-}
-
 
 //======================================================
 // Psi = tau2 U U' + diag(ssq[vg]): Psi^-1 v, its diagonal,
@@ -200,12 +174,9 @@ static void psi_solve (const cl_metric *m, const double *ssq, double tau2, const
   }
 }
 
-// The diagonal of Psi^-1 (dg), and per subject 1' Psi_s^-1 1 (one, Q).
+// With a random effect: the diagonal of Psi^-1 (dg), and per subject
+// 1' Psi_s^-1 1 (one, Q; may be NULL).
 static void psi_diag (const cl_metric *m, const double *ssq, double tau2, double *dg, double *one) {
-  if (m->Q == 0) {
-    for (int i = 0; i < m->n; i++) dg[i] = 1 / ssq[m->vg[i]];
-    return;
-  }
   for (int s = 0; s < m->Q; s++) {
     double S = 0;
     for (int e = m->sstart[s]; e < m->sstart[s + 1]; e++) S += 1 / ssq[m->vg[m->sord[e]]];
@@ -632,7 +603,7 @@ static double cl_statistic (const cl_pattern *pt, const double *th, const double
 static size_t cl_mq_wlen (int n, int Q, int P, int kv) {
   int c = 1 + kv;
   return (size_t) 2 * n * P + 3 * (size_t) n + (size_t) P * Q + 4 * (size_t) P * P +
-         2 * (size_t) c * c + 4 * (size_t) c + 2 * (size_t) Q + 2 * (size_t) P + 8;
+         3 * (size_t) c * c + 4 * (size_t) c + 2 * (size_t) Q + 2 * (size_t) P + 8;
 }
 
 static int cl_minque (const cl_metric *m, double *phi, double *w) {
@@ -650,9 +621,9 @@ static int cl_minque (const cl_metric *m, double *phi, double *w) {
   double *S   = tmp + 2 * P * P;         // c c
   double *S2  = S + c * c;               // c c
   double *z   = S2 + c * c;              // c
-  double *z2  = z + c;                   // c
-  double *nw  = z2 + c;                  // c
-  double *one = nw + c;                  // Q
+  double *nw  = z + c;                   // c
+  double *si  = nw + c;                  // c c + c
+  double *one = si + c * c + c;          // Q
   double *cs  = one + Q;                 // Q
   double *pv  = cs + Q;                  // P
 
@@ -771,9 +742,14 @@ static int cl_minque (const cl_metric *m, double *phi, double *w) {
     for (int a = 0; a < c; a++)
       for (int b = 0; b < a; b++) S[b + a * c] = S[a + b * c];
 
-    for (int i = 0; i < c * c; i++) S2[i] = S[i];
-    for (int i = 0; i < c; i++) z2[i] = z[i];
-    if (!cl_gauss(S2, z2, c, nw)) return 0;  // # nocov: needs a design with a variance component it can't separate (checked in R)
+    // S is a Gram matrix (of the R F_i), so positive definite when the
+    // components can be told apart.
+    if (!cl_inv(S, c, S2, si)) return 0;  // # nocov: checked in R (a subject with several samples)
+    for (int i = 0; i < c; i++) {
+      double t = 0;
+      for (int q = 0; q < c; q++) t += S2[i + q * c] * z[q];
+      nw[i] = t;
+    }
     double crit = 0;
     for (int i = 0; i < c; i++) {
       if (!(nw[i] >= sqrt(DBL_EPSILON))) nw[i] = sqrt(DBL_EPSILON);

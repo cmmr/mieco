@@ -79,11 +79,13 @@ Several nodes are several patterns. \code{NULL} (the default): every
 level between the first and the last for umbrellas and valleys
 (an unknown peak), the first level for trees.}
 
-\item{statistic}{The global statistic: \code{'lrt'} (the default), CLME's
-likelihood-ratio-type statistic, or \code{'williams'}, Williams' type,
-the largest constrained difference over its standard error (see
-"Statistics"). The individual tests of the constraints are always
-of Williams' type.}
+\item{statistic}{The global statistic: \code{'lrt'} (the default, as
+CLME's), CLME's likelihood-ratio-type statistic, or \code{'williams'},
+Williams' type, the largest constrained difference over its
+standard error. \strong{\code{'williams'} is the safer choice}: the default
+rejects too often in small samples, and too rarely with a random
+intercept (see "Which statistic"). The individual tests of the
+constraints are always of Williams' type.}
 
 \item{var_equal}{\code{FALSE} gives each level of the term a residual
 variance of its own (CLME's \code{gfix} set to the term), as Welch's
@@ -153,8 +155,9 @@ residual variance; with \code{var_equal = FALSE} a matrix, metrics by
 levels), \code{random_var} (with a random intercept: its variance) and
 \code{n_iters} (the iterations of the tested pattern's fit). \code{random}
 names the random intercept's variable.
-\item \code{values}: the values tested and the term's values, for
-\link[=alpha_clme_plots]{plot()}.
+\item \code{values}: the values tested, the term's values, and (\code{offset}, with
+covariates) what to add to each metric's means to have them at the
+covariates' averages, for \link[=alpha_clme_plots]{plot()}.
 }
 }
 \description{
@@ -236,6 +239,29 @@ level for a monotone order, the node against each end for an umbrella or
 valley, every level against the root for a tree, every row for a matrix.
 Each constraint has the same ratio as its individual statistic.
 
+\strong{Which statistic.} \code{'lrt'} is the default because it is CLME's, and
+the published analyses use it, but its false positive rate is not the
+one asked for: having no scale, its distribution depends on the
+variances, which the bootstrap can only estimate. In data without any
+difference (four groups of equal size, normal values, both directions
+tested, 2,000 data sets), p <= 0.05 came out this often (it should be
+5\%):\tabular{rrrrr}{
+   Samples \tab \code{'lrt'} \tab \code{'williams'} \tab \code{'lrt'}, random intercept \tab \code{'williams'}, random intercept \cr
+   24 \tab 19\% \tab 5\% \tab 2\% \tab 5\% \cr
+   48 \tab 10\% \tab 5\% \tab 0.2\% \tab 4\% \cr
+   96 \tab 8\% \tab 6\% \tab 0.1\% \tab 5\% \cr
+   192 \tab 6\% \tab 5\% \tab 0\% \tab 4\% \cr
+}
+
+
+(The random intercept has the residual's variance, and four samples per
+subject.) Use \code{'williams'} unless you are reproducing a CLME analysis.
+
+The individual tests are one-sided tests of the pattern that fits best,
+so with both directions in \code{patterns} each has twice its nominal false
+positive rate; with one direction fixed in advance, they hold it. Read
+them only after a significant global test.
+
 \strong{The bootstrap} (Farnan et al. 2014, Algorithm A.2; Jelsema & Peddada
 2016, section 3.2): the residuals of the unconstrained generalised least
 squares fit at \eqn{\tau^2} (MINQUE) and the residual variances of the
@@ -312,7 +338,7 @@ the same models.
     attr(res, 'constraints')
     plot(res)
 
-    # One direction, fixed in advance, with Williams' statistic.
+    # Williams' statistic, and one direction, fixed in advance.
     alpha_clme(shannon, groups = meta$group, patterns = 'decreasing',
                statistic = 'williams', n_bootstraps = 500)
 

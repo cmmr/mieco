@@ -96,10 +96,11 @@ differs, this section is right.
 - *The default statistic stays `'lrt'`* (the decision above), but **it
   does not hold its level**, a finding this plan did not have. See the
   table in `?alpha_clme`, "Which statistic": in null data with four groups,
-  p <= 0.05 for about 17% of data sets of 24 samples and 10% of 48, and
+  p <= 0.05 for about 19% of data sets of 24 samples and 10% of 48, and
   with a random intercept almost never. `'williams'` holds 5% throughout.
-  mieco's statistic and bootstrap are CLME's draw for draw, so this is
-  the method's. The page recommends `'williams'`. **For the owner: make
+  mieco's statistic and bootstrap are CLME's draw for draw, and CLME run
+  by itself gave 19.7% (300 data sets of 24 samples, 200 draws), so this
+  is the method's. The page recommends `'williams'`. **For the owner: make
   `'williams'` the default?**
 - `patterns` as matrices take rows of one 1 and one -1 (CLME's own
   format), not general constraints: the exact pooling relies on it.

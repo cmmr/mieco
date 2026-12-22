@@ -10,7 +10,9 @@
 \code{plot()} of an \code{\link[=alpha_clme]{alpha_clme()}} result draws one metric with
 \code{\link[=plot_box]{plot_box()}}: the values of each level of the ordered term as a box, as
 for the other tests of alpha diversity (\link{alpha_test_plots}), with the
-constrained means drawn over the boxes as points joined by a line. A
+constrained means drawn over the boxes as points joined by a line (with
+covariates, at the covariates' averages over the samples; the result's
+\code{means} are at covariates of zero, as CLME's). A
 stretch of the line between neighbouring levels is solid where the
 tested pattern's constraint between them has an (adjusted) p-value of
 0.05 or less, and dashed otherwise (and where no constraint joins them,

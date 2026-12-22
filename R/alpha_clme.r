@@ -206,15 +206,18 @@
 #'
 #' **Which statistic.** `'lrt'` is the default because it is CLME's, and
 #' the published analyses use it, but its false positive rate is not the
-#' one asked for: having no scale, it carries the sample's own variance
-#' estimates, which the bootstrap samples don't share. In data without any
+#' one asked for: having no scale, its distribution depends on the
+#' variances, which the bootstrap can only estimate. In data without any
 #' difference (four groups of equal size, normal values, both directions
-#' tested, 5,000 data sets), p <= 0.05 came out this often (it should be
+#' tested, 2,000 data sets), p <= 0.05 came out this often (it should be
 #' 5%):
 #'
 #' | Samples | `'lrt'` | `'williams'` | `'lrt'`, random intercept | `'williams'`, random intercept |
 #' | ---: | ---: | ---: | ---: | ---: |
-#' | TABLE |
+#' | 24 | 19% | 5% | 2% | 5% |
+#' | 48 | 10% | 5% | 0.2% | 4% |
+#' | 96 | 8% | 6% | 0.1% | 5% |
+#' | 192 | 6% | 5% | 0% | 4% |
 #'
 #' (The random intercept has the residual's variance, and four samples per
 #' subject.) Use `'williams'` unless you are reproducing a CLME analysis.
@@ -483,15 +486,12 @@ alpha_clme_fit <- function (env, xname, boot_index) {
       'variables into one factor and give `patterns` as a matrix.', arg = 'formula' )
 
   vars <- intersect(unique(c(fvars, rnd$random)), names(al))
-  vna  <- vars[vapply(al[vars], anyNA, logical(1))]
-  miss <- if (length(vna)) !stats::complete.cases(al[vna]) else logical(n)
-  keep <- alpha_keep(miss, paste0('`data` column', if (length(vna) > 1) 's', ' ', name_list(vna)))
+  # (na_rule() has left out the samples with NA in them.)
+  if (anyNA(al[vars]))
+    stop_input('Missing values (NA) in the variables of `formula`.', arg = 'data', class = 'mieco_na_error')  # nocov
 
-  Y  <- vals$X[keep, , drop = FALSE]
-  al <- al[keep, , drop = FALSE]
-  ss <- if (!is.null(samples)) samples[keep]
-  rownames(al) <- ss
-  nk <- nrow(Y)
+  Y  <- vals$X
+  rownames(al) <- samples
 
 
   #--------------------------------------------------------
@@ -515,7 +515,7 @@ alpha_clme_fit <- function (env, xname, boot_index) {
 
   # Its warning of a rank deficient design is an error here, below.
   des <- withCallingHandlers(
-    da_design(formula, al, groups, ss, nk, 'An order-restricted test'),
+    da_design(formula, al, groups, samples, n, 'An order-restricted test'),
     warning = function (w)
       if (grepl('rank deficient', conditionMessage(w), fixed = TRUE)) invokeRestart('muffleWarning') )
   asg <- attr(des$X, 'assign')
@@ -587,7 +587,7 @@ alpha_clme_fit <- function (env, xname, boot_index) {
 
   if (!is.null(boot_index)) {
     storage.mode(boot_index) <- 'integer'
-    stopifnot(length(metrics) == 1L, !anyNA(Y), ncol(boot_index) == B, nrow(boot_index) == Q + nk)
+    stopifnot(length(metrics) == 1L, !anyNA(Y), ncol(boot_index) == B, nrow(boot_index) == Q + n)
   }
 
 
@@ -685,7 +685,7 @@ alpha_clme_fit <- function (env, xname, boot_index) {
 
   alpha_result(
     out, 'alpha_clme',
-    n_samples    = nk,
+    n_samples    = n,
     formula      = if (!is.null(rnd$random)) formula_with_random(des$formula, rnd$random) else des$formula,
     term         = groups,
     statistic    = statistic,
@@ -897,7 +897,6 @@ has_parts_mieco_alpha_clme <- function (x, part)
 # with the constrained means over the boxes.
 #------------------------------------------------------------------------------
 plot_mieco_alpha_clme <- function (x, metric = NULL, type = 'box', ...) {
-  if (missing(type)) type <- NULL
   args <- list(...)
   vals <- attr(x, 'values', exact = TRUE)
   mets <- colnames(vals$x)
@@ -917,7 +916,7 @@ plot_mieco_alpha_clme <- function (x, metric = NULL, type = 'box', ...) {
   if (!nrow(mn) || !all(is.finite(mn$estimate))) return (invisible(x))
   cs  <- attr(x, 'constraints', exact = TRUE)
   cs  <- cs[cs$metric == mets[[j]], , drop = FALSE]
-  p   <- if (!is.null(cs$p_adjusted)) cs$p_adjusted else cs$p_value
+  p   <- cs$p_adjusted
   lev <- mn$group
   est <- mn$estimate + if (is.null(vals$offset)) 0 else vals$offset[[j]]
   col <- '#B2182B'
