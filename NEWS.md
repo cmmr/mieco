@@ -334,6 +334,30 @@
       `batch = NULL`. `batch_correct()`'s other methods need `batch`, and
       `mieco_resolve()` now says so ("`batch` is needed when `method` is
       not \"percentile_norm\"") rather than passing the call.
+    * `phylo_signal()`'s `formula` may be column names
+      (`c("Age", "BMI")`, or a JSON array of them), as the function and its
+      help take it; it was refused ("must be a formula, or its parts").
+      The schema's `model` says so with `columns = TRUE`.
+    * `phylo_signal()` and `beta_nti()` need a tree of the features (or
+      `taxa_dm`), as `mpd_ses()` does, and `philr()` a tree, as
+      `philr_distance()` does: their schemas' `needs` now say so.
+  * `phylo_signal()`'s and `bioenv()`'s errors about their variables are
+    about the argument to change, with the columns: "Not numeric",
+    "Not found in `data`" and "The same value for every sample" about
+    `formula`, infinite values and variables too large to standardize
+    about `data`, and `bioenv()`'s constant distances about `dm` or
+    `given`. They had no `arg`.
+  * `plot_correlogram()` of a `phylo_signal()` result is titled
+    "Phylogenetic Signal in Niche Preferences", the result's own title; it
+    was "Mantel correlogram".
+  * When `assoc_rmt()` tested no cutoff (none left 11 features with an
+    edge), its plots' error says why, with how many features the lowest
+    cutoff left, and what to change (lower `thresholds`, or more
+    features); it said only "There is nothing to plot".
+    `assoc_network(threshold = 'rmt')`'s error when the scan finds no
+    cutoff, about `threshold`, says to give `threshold` a number, which a
+    form can offer as well as R, and no longer suggests `thresholds`,
+    which it doesn't take.
   * `distance_decay()`'s error for pairs of similarity 0 under a
     least-squares exponential or power fit is an input error about `fit`
     (it was about `dm`), the setting to change, with the pair's samples,
@@ -1551,6 +1575,26 @@
   variables matrix. It agrees with SciPy, `cor.test()`, Hmisc, psych, ppcor
   and microeco to about 1e-14. Sparse tables stay sparse, and the
   correlations run in parallel in C, identical for any `cpus`.
+
+* New `halla()`: hierarchical all-against-all association testing (HAllA,
+  Ghazi et al. 2022), ported from HAllA 0.8.40 (MIT). Every pair of
+  features of two tables is correlated as by `cross_assoc()` (Spearman or
+  Pearson, adjusted over all pairs), each table's features are clustered
+  on 1 - |r| (a C port of SciPy's `linkage()`, so that tied distances merge
+  as in SciPy), and the two trees are descended together to the blocks in
+  which at least 1 - `fnr` of the pairs are significant, splitting the side
+  whose split is purer (Gini impurity). A data frame of kind `halla`, a
+  row per block (its features, size, best or mean adjusted p-value, share
+  of significant pairs and mean correlation), with parts `members` and
+  `associations`, and the two trees as `hclust` objects; `plot()` draws the
+  hallagram (`plot_heatmap()`). On HAllA's synthetic data, zero-inflated
+  taxa and clinical variables with `NA`s, across `fnr`, `rank_by`,
+  `gini_tolerance`, the four linkages, `alpha`, `max_freq` and Pearson,
+  the correlations and p-values match HAllA to 1e-13 and the significant
+  pairs, trees and blocks (members and ranks) exactly. The block search
+  counts a block's significant pairs in constant time from prefix sums in
+  tree order; the correlations and clusterings run in parallel in C, the
+  same for any `cpus`.
 
 * New `spiec_easi_mb()` and `spiec_easi_glasso()` estimate sparse
   networks of conditional dependence between taxa with SPIEC-EASI (Kurtz et
@@ -3486,6 +3530,22 @@
   non-zero tips, without a dense table. It joins `count_ord()`
   (`count_ord(counts, "rpca_phylo", tree = tree)`), and its results are
   identical for any number of `cpus`.
+
+* New `rpca_joint()` runs Joint-RPCA (Cordazzo Vargas et al. 2026),
+  gemelli's `joint_rpca()`: several tables of the same samples (16S,
+  metagenomics, metabolomics, ...) ordinated together by one robust
+  Aitchison PCA model with shared sample factors and a feature factor per
+  table, zeros missing. Held-out test samples (given, or chosen as gemelli
+  chooses them, spread along the first axis of `rpca()` of the first table)
+  give the cross-validated reconstruction error after each iteration
+  (attribute `cv_error`, drawn by `plot_curve()`, and `as.data.frame(x,
+  part = "cv_error")`), and are then projected onto the axes. The loadings
+  of all the tables are stacked, with an attribute naming each one's table;
+  the scatter plot draws their arrows with a line type per table and the
+  test samples as triangles. With one table it is gemelli's
+  `rpca_with_cv()`. A C port on `rpca()`'s OptSpace code, it matches
+  gemelli 0.0.13 to about 1e-15, and its results are identical for any
+  number of `cpus`.
 
 * New `philr()` computes the phylogenetic isometric log-ratio transform
   (PhILR; Silverman et al. 2017): one balance per internal node of a tree,

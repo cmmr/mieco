@@ -6,7 +6,7 @@
 # zeros (data-raw/expected/percentile_norm.r and .py), the percentiles are
 # identical; with its own generator, those of the non-zero values are.
 
-exit_if_not(requireNamespace("Matrix", quietly = TRUE))
+if (!requireNamespace('Matrix', quietly = TRUE)) exit_file('Matrix is not installed')
 
 fx <- readRDS(file.path('..', 'expected', 'percentile_norm.rds'))
 

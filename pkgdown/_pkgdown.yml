@@ -247,11 +247,12 @@ reference:
   - splsda
   - splsda_tune
 - subtitle: Multi-omics integration
-  desc: Several tables measured on the same samples (a microbiome, a metabolome, a host transcriptome), analysed together. DIABLO's components separate known groups and agree across tables; validate them by cross-validation with diablo_tune().
+  desc: Several tables measured on the same samples (a microbiome, a metabolome, a host transcriptome), analysed together. DIABLO's components separate known groups and agree across tables; validate them by cross-validation with diablo_tune(). Joint-RPCA ordinates the tables together without groups, treating zeros as missing, with held-out samples to check the fit.
   contents:
   - diablo
   - diablo_tune
   - diablo_plots
+  - rpca_joint
 
 - title: Hypothesis Tests
   desc: Test whether sample metadata explain beta diversity distances, or alpha diversity values. dist_test() runs any test of a distance matrix by name, and alpha_test() any test of alpha diversity.
@@ -354,10 +355,12 @@ reference:
   - assoc_network_random
   - assoc_cohesion
 - subtitle: Between tables
-  desc: Correlations between the features of one table (taxa) and the variables of another measured on the same samples (environmental factors, metabolites), with adjusted p-values and a starred heatmap.
+  desc: Correlations between the features of one table (taxa) and the variables of another measured on the same samples (environmental factors, metabolites), with adjusted p-values and a starred heatmap; and the blocks of associated features that HAllA finds among them.
   contents:
   - cross_assoc
   - cross_assoc_plots
+  - halla
+  - halla_plots
 
 - title: Community Ecology
   desc: What structures a community, from its types, and the processes that assembled it to how widely its taxa range and where its members came from.

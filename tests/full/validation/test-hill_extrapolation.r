@@ -14,7 +14,7 @@ plain_alpha_metrics()
   # binomial sampler; edge cases, errors, printing and plotting.
   # Fixtures: data-raw/expected/hill_extrapolation.r.
 
-  exit_if_not(requireNamespace("Matrix", quietly = TRUE))
+  if (!requireNamespace('Matrix', quietly = TRUE)) exit_file('Matrix is not installed')
 
   fx <- readRDS('../expected/hill_extrapolation.rds')
   ex_counts <- mieco::ex_counts

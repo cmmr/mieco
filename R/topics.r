@@ -49,7 +49,7 @@ TOPIC_SECTIONS <- data.frame(
     'Distance measures based on phylogenetic branch lengths (the UniFrac family, and the compositional PhILR distance).',
     'Place samples on a few axes for plotting. dist_ord() runs the methods that take beta diversity distances, and count_ord() the methods that take the count table.',
     'Ordinations that look for the axes that separate known groups. They always find some, so validate them with a permutation test such as permanova().',
-    'Several tables measured on the same samples (a microbiome, a metabolome, a host transcriptome), analysed together. DIABLO\'s components separate known groups and agree across tables; validate them by cross-validation with diablo_tune().',
+    'Several tables measured on the same samples (a microbiome, a metabolome, a host transcriptome), analysed together. DIABLO\'s components separate known groups and agree across tables; validate them by cross-validation with diablo_tune(). Joint-RPCA ordinates the tables together without groups, treating zeros as missing, with held-out samples to check the fit.',
     'Test whether sample metadata explain beta diversity distances, or alpha diversity values. dist_test() runs any test of a distance matrix by name, and alpha_test() any test of alpha diversity.',
     'How many samples a study needs, from a pilot study or an effect size. Power by subsampling a pilot distance matrix for PERMANOVA, in closed form or by resampling for tests of alpha diversity, and by Dirichlet-multinomial simulation for mean compositions.',
     'Which features\' abundances differ between groups. da_test() runs any method by name; the classical per-feature tests compare normalized values, the others log ratios or clr values, so that the samples\' totals don\'t matter.',
@@ -59,7 +59,7 @@ TOPIC_SECTIONS <- data.frame(
     'Which features keep a constant ratio across samples, the compositionally valid alternative to correlation. A dist over the features.',
     'First looks at a composition before analysing it. variation_array() summarizes every pair of features\' log ratios and each feature\'s share of the total variance; zero_pattern() shows which features are zero together, before choosing a pseudocount or replace_zeros() method.',
     'Plain Spearman and Pearson correlations between features, with p-values; correlations between their absolute abundances, estimated from relative abundances (a dist over the features) or after removing the samples\' sequencing biases (SECOM), sparse networks of conditional dependence (SPIEC-EASI), the pairs above a cutoff, the networks they make (with Zi-Pi roles), their robustness and vulnerability, and cohesion. feature_assoc() runs any association measure by name.',
-    'Correlations between the features of one table (taxa) and the variables of another measured on the same samples (environmental factors, metabolites), with adjusted p-values and a starred heatmap.',
+    'Correlations between the features of one table (taxa) and the variables of another measured on the same samples (environmental factors, metabolites), with adjusted p-values and a starred heatmap; and the blocks of associated features that HAllA finds among them.',
     'What structures a community, from its types, and the processes that assembled it to how widely its taxa range and where its members came from.',
     'Assign each sample to one of a few community types. The types come back as a data frame whose `type` column can be used as `groups` in any test or ordination plot.',
     'How far drift and dispersal alone explain a community\'s composition (Sloan\'s neutral community model).',
@@ -273,6 +273,7 @@ TOPICS <- utils::read.csv(
     diablo,                           diablo,                           ordination/multi_omics_integration,                     \"Multi-omics integration\",     1, \"DIABLO: multi-block sparse PLS-DA\"
     diablo_tune,                      diablo_tune,                      ordination/multi_omics_integration,                     \"Multi-omics integration\",     2, 
     diablo_plots,                     diablo_plots,                     ordination/multi_omics_integration,                     ,                                0, 
+    rpca_joint,                       rpca_joint,                       ordination/multi_omics_integration,                     \"Multi-omics integration\",     3, \"Joint-RPCA: joint robust Aitchison PCA\"
     dist_test,                        dist_test,                        hypothesis_tests,                                       \"Statistical tests\",           0, 
     permanova,                        permanova,                        hypothesis_tests,                                       \"Statistical tests\",           1, 
     mantel,                           mantel,                           hypothesis_tests,                                       \"Statistical tests\",           5, 
@@ -368,6 +369,8 @@ TOPICS <- utils::read.csv(
     assoc_cohesion,                   assoc_cohesion,                   associations_and_networks,                              \"Feature associations\",       14, 
     cross_assoc,                      cross_assoc,                      associations_and_networks/between_tables,               \"Feature associations\",       15, 
     cross_assoc_plots,                cross_assoc_plots,                associations_and_networks/between_tables,               ,                                0, 
+    halla,                            halla,                            associations_and_networks/between_tables,               \"Feature associations\",       16, \"blocks of associated features, HAllA\"
+    halla_plots,                      halla_plots,                      associations_and_networks/between_tables,               ,                                0, 
     enterotype,                       enterotype,                       community_ecology/community_types,                      \"Community types\",             1, 
     valencia,                         valencia,                         community_ecology/community_types,                      \"Community types\",             2, 
     valencia_centroids,               valencia_centroids,               community_ecology/community_types,                      ,                                0, 

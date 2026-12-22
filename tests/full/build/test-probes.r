@@ -2,7 +2,8 @@
 #
 # 1. Regression. Each result, and the tables as.data.frame() makes of it,
 #    hold the values stored in ../expected/regression.rds (see
-#    ../regression.r), to 1e-8. A difference is a change in a result. If
+#    ../regression.r), to 1e-6 of each value or of its vector's scale (see
+#    regression_diff() there). A difference is a change in a result. If
 #    the change is intended (a fix, a new default), run the validation tier,
 #    then
 #
@@ -30,10 +31,35 @@ expect_identical(setdiff(names(results), names(stored)), character(0),
 expect_identical(setdiff(names(stored), names(results)), character(0),
                  info = 'stored values of functions without a probe: run data-raw/expected/regression.r')
 
-for (fn in intersect(names(results), names(stored))) {
+# alpha_gam() and ord_surface() give mgcv's numbers, stored from mgcv 1.9;
+# 1.8 (R 3.6 has 1.8-31) computes the smooth terms' p-values otherwise, so
+# they are compared only from 1.9.
+mgcv_fns <- c('alpha_gam', 'ord_surface')
+mgcv19   <- !requireNamespace('mgcv', quietly = TRUE) || utils::packageVersion('mgcv') >= '1.9'
+for (fn in setdiff(intersect(names(results), names(stored)), if (!mgcv19) mgcv_fns)) {
   d <- regression_diff(regression_entry(results[[fn]]), stored[[fn]])
   expect_null(d, info = paste0(fn, '(): ', d))
 }
+
+# The rule: 1e-6 of each value, floored at 1/1000 of its vector's scale.
+# Platform differences seen on CI pass (deseq2()'s lfc_se on Windows, 1e-7
+# relative; ancombc2()'s near-zero log_fc with OpenBLAS); changes don't.
+st <- list(v = c(0.0419, -0.416, -0.000859002136725643, 0.2259), w = c(0.348184005939187, 0.41))
+mv <- function (v, w = st$w) list(v = v, w = w)
+expect_null(regression_diff(mv(c(0.0419, -0.416, -0.000859002102229062, 0.2259)), st))
+expect_null(regression_diff(mv(st$v, c(0.348184041806898, 0.41)), st))
+expect_true(grepl('^v\\[3\\]', regression_diff(mv(c(0.0419, -0.416, -0.00086, 0.2259)), st)))
+expect_true(grepl('^w\\[1\\]', regression_diff(mv(st$v, c(0.3481845, 0.41)), st)))
+expect_true(grepl('^v\\[2\\]', regression_diff(mv(c(0.0419, -0.41601, -0.000859002136725643, 0.2259)), st)))
+expect_null(regression_diff(list(z = c(0, 1e-12)), list(z = c(0, 0))))
+expect_true(grepl('^z', regression_diff(list(z = c(0, 1e-10)), list(z = c(0, 0)))))
+
+# mgcv's model objects are not stored: their QR factors differ in sign
+# between BLAS libraries (Windows, OpenBLAS). ord_surface()'s probe keeps
+# them (keep_gam = TRUE); its own results are stored.
+expect_true(inherits(attr(results$ord_surface, 'gam')[[1]], 'gam'))
+expect_false(any(grepl('@gam', names(stored$ord_surface), fixed = TRUE)))
+expect_true(any(startsWith(names(stored$ord_surface), 'x$result$edf')))
 
 
 # 2. The result contract. ====

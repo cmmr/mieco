@@ -8,8 +8,8 @@
   # prop.test() and fisher.test(); and the rules for inputs, threads and
   # table classes.
 
-  exit_if_not(requireNamespace("Matrix", quietly = TRUE))
-  exit_if_not(requireNamespace("slam",   quietly = TRUE))
+  if (!requireNamespace('Matrix', quietly = TRUE)) exit_file('Matrix is not installed')
+  if (!requireNamespace('slam', quietly = TRUE)) exit_file('slam is not installed')
 
   f <- readRDS(file.path('..', 'expected', 'decontam.rds'))
   q <- function (expr) suppressWarnings(expr)

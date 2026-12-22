@@ -28,6 +28,10 @@
   # with the mgcv that made the fixtures); 1e-8 leaves room for other mgcv
   # versions' optimizers.
   tol <- 1e-8
+  # The smooth terms' p-values come from mgcv 1.9's summary.gam(); 1.8
+  # (R 3.6 has 1.8-31) computes them otherwise, so they are compared only
+  # from 1.9.
+  mgcv19 <- utils::packageVersion('mgcv') >= '1.9'
 
 
 
@@ -53,7 +57,7 @@
     if (!is.na(ex$stat_name)) {
       expect_equal(r$edf, ex$edf, tolerance = tol, info = nm)
       expect_equal(r$ref_df, ex$ref_df, tolerance = tol, info = nm)
-      expect_equal(r$p_value, ex$p_value, tolerance = tol, info = nm)
+      if (mgcv19) expect_equal(r$p_value, ex$p_value, tolerance = tol, info = nm)
       if (ex$stat_name == 'F') {
         expect_equal(r$F, ex$stat, tolerance = tol, info = nm)
         expect_true(is.na(r$chisq), info = nm)

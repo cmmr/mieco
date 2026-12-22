@@ -172,6 +172,7 @@ CALLS <- list(
   quote(mantel_regression(dm, formula = ~ x + grp, data = meta, permutations = 9)),
   quote(distance_decay(dm, c('x', 'day'), 'grp', meta, strata = 'g3', permutations = 9, n_draws = 9)),
   quote(core_occupancy(counts, 'g3', meta, max_rank = 8)),
+  quote(halla(counts, c('x', 'day', 'load'), meta)),
   quote(stochasticity_ratio(counts, 'grp', meta, n_draws = 9, n_bootstraps = 9)),
   quote(phylo_signal(counts, meta, ~ x + day + load, taxa_dm = dist(seq_len(12)), n_classes = 4, permutations = 9)),
   quote(coinertia(counts, meta[c('x', 'day', 'load')], 'ca', 'pca_scaled', permutations = 9)),

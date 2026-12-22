@@ -231,6 +231,9 @@
   # Associations between two tables.
   z <- cross_assoc(counts[1:10, 1:5], data.frame(a = 1:10, b = (1:10)^2, c = c(5:1, 1:5)), cpus = cpus)
   expect_true(is_mieco(z, 'cross_assoc') && nrow(z) == 15L && all(abs(z$association) <= 1) && all(z$p_value >= 0 & z$p_value <= 1))
+  z <- halla(counts[, 1:5], counts[, 6:10] + counts[, 1:5], cpus = cpus)
+  expect_true(is_mieco(z, 'halla') && nrow(attr(z, 'associations')) == 25L && all(z$n_x >= 1L & z$n_y >= 1L) &&
+              all(z$fraction_significant >= 0.8) && all(z$best_q >= 0 & z$best_q <= 0.05))
 
   # Contaminant identification.
   dc_conc <- exp(seq(0, 3, length.out = 20))
@@ -696,6 +699,8 @@
   expect_true(is_ord(pca(counts, cpus = cpus), 'PC'))
   expect_true(is_ord(rpca(counts, cpus = cpus), 'RPCA'))
   expect_true(is_ord(rpca_phylo(mieco::ex_counts, mieco::ex_tree, cpus = cpus), 'RPCA', n = 4L))
+  rj <- rpca_joint(list(a = counts[, 1:6], b = counts[, 7:12]), n_test_samples = 3, cpus = cpus)
+  expect_true(is_ord(rj, 'RPCA') && sum(attr(rj, 'test')) == 3L && nrow(attr(rj, 'cv_error')) == 5L && drawn_by('curve', rj))
   expect_true(is_ord(dpcoa(mieco::ex_counts, mieco::ex_tree, cpus = cpus), 'DPCoA', n = 4L))
   expect_true(is_ord(rda(counts, 'grp', meta, norm = 'hellinger', cpus = cpus), 'RDA'))
   expect_true(is_ord(cca(counts, 'grp', meta, permutations = 9, cpus = cpus), 'CCA'))

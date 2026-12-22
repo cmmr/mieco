@@ -56,7 +56,8 @@
   expect_identical(names(v)[1:3], c('Moisture.L', 'Moisture.Q', 'Moisture.C'))
 
   # groups: one variable.
-  expect_identical(plain(vif(rda(y, 'A1', env))), c(A1 = 1))
+  # (1 to rounding: on macOS, not exactly.)
+  expect_equal(plain(vif(rda(y, 'A1', env))), c(A1 = 1), tolerance = 1e-14)
   two <- plain(vif(rda(y, 'Management', env)))
   expect_identical(names(two), c('ManagementHF', 'ManagementNM', 'ManagementSF'))
   expect_true(all(two > 1))
