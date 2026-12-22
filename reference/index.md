@@ -890,6 +890,8 @@ source environments, and from an unknown source.
 
 - [`sourcetracker()`](https://cmmr.github.io/mieco/reference/sourcetracker.md)
   : Microbial source tracking (SourceTracker)
+- [`feast()`](https://cmmr.github.io/mieco/reference/feast.md) :
+  Microbial source tracking (FEAST)
 
 ## Longitudinal
 

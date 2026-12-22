@@ -82,8 +82,9 @@ And three that are not errors:
   class `mieco_na_error`.
 
 - In
-  [`sourcetracker()`](https://cmmr.github.io/mieco/reference/sourcetracker.md),
-  `NA` in `sources` isn't missing: it marks a sink.
+  [`sourcetracker()`](https://cmmr.github.io/mieco/reference/sourcetracker.md)
+  and [`feast()`](https://cmmr.github.io/mieco/reference/feast.md), `NA`
+  in `sources` isn't missing: it marks a sink.
 
 - Functions that only draw
   ([`plot_composition()`](https://cmmr.github.io/mieco/reference/plot_composition.md),

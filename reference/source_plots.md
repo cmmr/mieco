@@ -2,7 +2,8 @@
 
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) of a
 [`sourcetracker()`](https://cmmr.github.io/mieco/reference/sourcetracker.md)
-result draws
+or [`feast()`](https://cmmr.github.io/mieco/reference/feast.md) result
+draws
 [`plot_bar()`](https://cmmr.github.io/mieco/reference/mieco_plots.md),
 its only plot: the usual stacked bar chart of a source-tracking result,
 one bar per sink, divided into its estimated proportions from each
@@ -31,6 +32,7 @@ after `x`:
 ## See also
 
 [`sourcetracker()`](https://cmmr.github.io/mieco/reference/sourcetracker.md),
+[`feast()`](https://cmmr.github.io/mieco/reference/feast.md),
 [mieco_plots](https://cmmr.github.io/mieco/reference/mieco_plots.md)
 
 ## Examples
