@@ -699,6 +699,8 @@
   expect_true(is_ord(pca(counts, cpus = cpus), 'PC'))
   expect_true(is_ord(rpca(counts, cpus = cpus), 'RPCA'))
   expect_true(is_ord(rpca_phylo(mieco::ex_counts, mieco::ex_tree, cpus = cpus), 'RPCA', n = 4L))
+  rj <- rpca_joint(list(a = counts[, 1:6], b = counts[, 7:12]), n_test_samples = 3, cpus = cpus)
+  expect_true(is_ord(rj, 'RPCA') && sum(attr(rj, 'test')) == 3L && nrow(attr(rj, 'cv_error')) == 5L && drawn_by('curve', rj))
   expect_true(is_ord(dpcoa(mieco::ex_counts, mieco::ex_tree, cpus = cpus), 'DPCoA', n = 4L))
   expect_true(is_ord(rda(counts, 'grp', meta, norm = 'hellinger', cpus = cpus), 'RDA'))
   expect_true(is_ord(cca(counts, 'grp', meta, permutations = 9, cpus = cpus), 'CCA'))

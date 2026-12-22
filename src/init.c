@@ -190,6 +190,9 @@ extern SEXP C_rarefaction_curve(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_coverage_depth(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_rpca(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_rpca_phylo(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_rpca_joint(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_rpca_joint_split(SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_rpca_joint_table(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_simper(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_size_factors(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_secom_assoc(SEXP, SEXP, SEXP, SEXP, SEXP);
@@ -466,6 +469,9 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_sourcetracker", (DL_FUNC) &C_sourcetracker, 16},
   {"C_rpca",      (DL_FUNC) &C_rpca,     12},
   {"C_rpca_phylo", (DL_FUNC) &C_rpca_phylo, 18},
+  {"C_rpca_joint", (DL_FUNC) &C_rpca_joint, 8},
+  {"C_rpca_joint_split", (DL_FUNC) &C_rpca_joint_split, 4},
+  {"C_rpca_joint_table", (DL_FUNC) &C_rpca_joint_table, 9},
   {"C_simper",    (DL_FUNC) &C_simper,    7},
   {"C_size_factors", (DL_FUNC) &C_size_factors, 5},
   {"C_secom_assoc", (DL_FUNC) &C_secom_assoc, 5},
