@@ -483,6 +483,53 @@ build time. The rest needs small, deliberate tests. In order of yield:
   November. None of these was marked `nocov` in this change: every one
   read so far is reachable.
 
+## The coverage pass (2026-12-22, in progress)
+
+Toward 100% of `R/` and `src/` for cran + build (GeographicLib excluded),
+with short build tests for reachable lines and `# nocov` with a reason
+for the rest. Measured with covr as `test-coverage.yaml` does
+(`-fprofile-update=atomic`); the figures are in the hand-back of each
+step and @@COVNUMBERS@@.
+
+**Build tests added** (each checks what the line does):
+
+- `test-argument_errors.r` (new): argument and drawing errors no method's
+  file made (the groups-or-formula shorthand, non-finite values, unfit
+  ordinations, TITAN's limits, results that can't be drawn as asked).
+- `test-as_data_frame.r` (new): as.data.frame()'s corners (`optional`,
+  unnamed rows, results stripped of attributes, one-sample distances,
+  beta_partition_multi()'s draws).
+- In the methods' build files: SPIEC-EASI's whole-path StARS and its
+  failure, the Gram-matrix lasso; the OLS kernel (moved from validation);
+  hill_extrapolation()'s iNEXT-draws hook, sampler, empty samples and
+  replicates; ConQuR's quantile solvers (moved from validation), its
+  hooks and a collinear covariate; ComBat-seq's GLM kernel; long-line
+  NODF/WNODF; the random-slopes kernel at lme4's theta; row medians;
+  distance_decay()'s density plot; coda_lasso() and titan() on sparse,
+  logical and unnamed tables; methods_text()'s fallbacks and printing;
+  the topic tables.
+
+**`# nocov`, by reason** (each marker says it):
+
+| Reason | Markers |
+|:--|--:|
+| A check behind an earlier one: `na_rule()` or `da_design()` has already left out samples with NA, or stopped when none is left; a count or argument already refused | 24 |
+| Run when the package is built (the schema's tables, `methods_text()`'s table): before covr traces | 10 |
+| Large inputs only (Lanczos's threaded block products, PCoA's thick restart): the validation tier runs them; a build test would take seconds | 5 |
+| No input found (a degenerate vertex of the composite quantile solver) | 1 |
+| Unreachable from R (coverage rows of an empty sample) | 1 |
+| Possibly dead (below) | 1 |
+
+**Found on the way** (not hidden under `nocov`):
+
+- src/feature_lm.c: the HC0 and HC3 standard errors (flm_se(se_type 1, 2)) have no caller but the test entry C_feature_lm(); linda, maaslin2, maaslin3 use the classical ones only. Unused code, kept tested (kernel test now in build).
+- src/hill_extrapolation.c hx_sample(): the branch for a coverage row given both its level and its depth (point estimate) has no caller: hill_extrapolation() gives depths only, hill_standardize() levels only. Possibly dead; marked nocov.
+- R/deseq2.r: a `# nocov` on the last line of a multi-line stop_input() did not exclude the call (covr counts its first line); fixed with start/end.
+- tests/full/build/test-topics.r and test-schema_conditions.r: after the move into tests/full/build/ their path to the repository root was one level short, so the README / pkgdown comparison silently stopped running (fixed).
+- R/plot.r plot_legend(): no caller in R/ or in any test (test-result_contract.r only names it); its body is the only never-run function found. Dead code: delete, or say what should call it. Left uncovered (not nocov'd).
+- src/pca.c pca_mult(): declared in mieco.h, never called (pca_mult_ws() is). Dead code: delete. Left uncovered.
+- Functions in R/ that only tests call (kept, they are covered by build tests): composition_xmcupo(), schema_rules(), nodf_null_tables(), niche_null_tables(), ord_overlays(), tree_children(), tree_preorder(), secom_perms(), and the C entry points C_feature_lm(), C_rq_simplex(), C_cqr_composite(), C_se_lasso_gram(), C_rng_binom(), C_rng_multinom(), C_combat_seq_glm().
+
 ## CI
 
 - **R CMD check** (`R-CMD-check.yaml`, 14 platforms): pushes to main and
