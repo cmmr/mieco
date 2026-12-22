@@ -244,6 +244,7 @@ RESULT_TITLES <- list(
   ancombc_dunnett = 'ANCOM-BC Dunnett Tests', ancombc_trend = 'ANCOM-BC Trend Test',
   da_sensitivity = 'Differential Abundance Sensitivity', decontam = 'Contaminants (decontam)',
   decontam_not = 'Non-Contaminants (decontam)', sourcetracker = 'Source Tracking (SourceTracker)',
+  feast = 'Source Tracking (FEAST)',
   conqur_tune = 'ConQuR Tuning', dmm = 'Dirichlet-Multinomial Mixtures', enterotype = 'Enterotypes',
   random_forest = 'Random Forest', coda_lasso = 'Compositional Lasso',
   coda_lasso_pairwise = 'Pairwise Log-Ratio Lasso', elastic_net = 'Elastic Net',

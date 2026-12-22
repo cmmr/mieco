@@ -59,7 +59,7 @@ plain errors, as R's own are.
    Class \tab Raised when \tab Fields \cr
    \code{mieco_warning} \tab The parent of mieco's classed warnings. \tab \code{message} \cr
    \code{mieco_na_dropped} \tab Samples with a missing value in a variable the call uses were left out (see \link{mieco_missing}). A \code{mieco_warning}. \tab \code{samples}, \code{columns}, \code{n_dropped}, \code{n_used} \cr
-   \code{mieco_sinks_dropped} \tab Sinks with fewer reads than \code{\link[=sourcetracker]{sourcetracker()}}'s \code{sink_depth} were left out. A \code{mieco_warning}. \tab \code{samples} \cr
+   \code{mieco_sinks_dropped} \tab Sinks with fewer reads than \code{\link[=sourcetracker]{sourcetracker()}}'s \code{sink_depth} or \code{\link[=feast]{feast()}}'s \code{depth} (or with no reads) were left out. A \code{mieco_warning}. \tab \code{samples} \cr
    \code{mieco_invalid_distances} \tab Distances computed by a metric (see \code{\link[=beta_div]{beta_div()}}) are not finite (NaN or infinite), or are negative for a metric that can't be: the metric isn't defined for some of the values, as an abundance metric isn't for negative ones. A \code{mieco_warning}. \tab \code{samples} \cr
 }
 

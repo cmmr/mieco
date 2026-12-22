@@ -427,6 +427,7 @@ reference:
   desc: What share of each sink sample's community came from each of several source environments, and from an unknown source.
   contents:
   - sourcetracker
+  - feast
 
 - title: Longitudinal
   desc: Repeated measures of the same subjects over time (q2-longitudinal). One number per subject (its mean, slope, area under the curve or change from baseline), for an ordinary test of the subjects. Each subject's change from one time point to the next or from a baseline, a control chart of a variable over time, distances between subjects in how their features vary together (NMIT, then tested with permanova()), and the features that change most predictably over time (feature volatility, with random_forest()). Compositional tensor factorization (CTF) ordinates the subjects from all their samples at once, with a trajectory over time for each.

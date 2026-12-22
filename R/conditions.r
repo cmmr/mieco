@@ -53,7 +53,7 @@
 #' | :---- | :---------- | :----- |
 #' | `mieco_warning` | The parent of mieco's classed warnings. | `message` |
 #' | `mieco_na_dropped` | Samples with a missing value in a variable the call uses were left out (see [mieco_missing]). A `mieco_warning`. | `samples`, `columns`, `n_dropped`, `n_used` |
-#' | `mieco_sinks_dropped` | Sinks with fewer reads than [sourcetracker()]'s `sink_depth` were left out. A `mieco_warning`. | `samples` |
+#' | `mieco_sinks_dropped` | Sinks with fewer reads than [sourcetracker()]'s `sink_depth` or [feast()]'s `depth` (or with no reads) were left out. A `mieco_warning`. | `samples` |
 #' | `mieco_invalid_distances` | Distances computed by a metric (see [beta_div()]) are not finite (NaN or infinite), or are negative for a metric that can't be: the metric isn't defined for some of the values, as an abundance metric isn't for negative ones. A `mieco_warning`. | `samples` |
 #'
 #' `samples` are the samples left out, `columns` the variables (columns of
@@ -331,7 +331,8 @@ auto_line <- function (arg, value, why = NULL)
 is_auto <- function (x) is.null(x) || identical(x, 'auto')
 
 
-# Sinks too shallow for sourcetracker()'s `sink_depth`, left out.
+# Sinks too shallow for sourcetracker()'s `sink_depth` or feast()'s `depth`,
+# or empty, left out.
 warn_sinks_dropped <- function (samples, why) {
   n <- length(samples)
   warning(mieco_condition(

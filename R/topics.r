@@ -419,6 +419,7 @@ TOPICS <- utils::read.csv(
     dbmem,                            dbmem,                            community_ecology/spatial_structure,                    \"Spatial\",                     2, 
     dbmem_plots,                      dbmem_plots,                      community_ecology/spatial_structure,                    ,                                0, 
     sourcetracker,                    sourcetracker,                    community_ecology/source_tracking,                      \"Source tracking\",             1, 
+    feast,                            feast,                            community_ecology/source_tracking,                      \"Source tracking\",             2, 
     first_differences,                first_differences,                longitudinal,                                           \"Longitudinal\",                1, 
     first_distances,                  first_distances,                  longitudinal,                                           \"Longitudinal\",                2, 
     volatility,                       volatility,                       longitudinal,                                           \"Longitudinal\",                3, 
