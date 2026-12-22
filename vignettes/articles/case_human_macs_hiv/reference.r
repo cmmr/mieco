@@ -202,6 +202,15 @@ for (v in c('Observed', 'Shannon')) {
   cat('\n', v, ': estimate, std. error, p (lm)\n', sep = '')
   print(signif(coef(s)[, c(1, 2, 4)], 10))
 }
+# CLME, decreasing trend: at its default settings, and run until nothing
+# changes (its rule never met).
+for (v in c('Observed', 'Shannon')) for (eps in c(1e-4, -1e10)) {
+  d <- data.frame(y = if (v == 'Observed') obs else sha, g = factor(g, ordered = TRUE), abx = abx)
+  f <- clme(y ~ g + abx, data = d, em.eps = eps, em.iter = if (eps > 0) 500 else 2000,
+            constraints = list(order = 'simple', decreasing = TRUE, node = 1))
+  cat(v, 'CLME decreasing,', if (eps > 0) 'default' else 'converged', ': theta', format(f$theta, digits = 12),
+      ' statistic', format(f$ts.glb, digits = 12), '\n')
+}
 bc <- vegdist(rar, 'bray')
 pc <- ape::pcoa(bc)
 cat('\nape::pcoa relative eigenvalues (%):', sprintf('%.10f', 100 * pc$values$Relative_eig[1:3]), '\n')

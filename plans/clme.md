@@ -4,7 +4,7 @@
 mixed effects models planned? "Investigate it further and add to
 `plans/`", with advice on a separate function such as `alpha_clme()`
 against an add-on to `alpha_lm()`). Added out of score order. **Status:**
-planned 2026-12-16; nothing built. **Tier:** **clean room**: the reference,
+built 2026-12-22 (all three stages): see "Decisions made while implementing". **Tier:** **clean room**: the reference,
 the CRAN package CLME 2.0-13, is GPL-3 (and calls isotone, GPL-2), so it is
 output-only. Work from Jelsema & Peddada (2016), Farnan, Ivanova & Peddada
 (2014) with its Appendix S1, the papers they cite, CLME's help pages and
@@ -39,6 +39,88 @@ still says to ask, this section wins.
 - Owner, 2026-12-21: build `alpha_clme()` (open question 1).
 - Owner, 2026-12-21: stage 3 is **(a), CLME's own mixed-model estimator** (open question 2): the I-MINQUE start, Algorithm A.1's EM and the EBLUP bootstrap, pinned from the appendix and from CLME's outputs. Where parity cannot be reached, say exactly where and by how much in "Differences from CLME".
 - Open questions 3 to 7 (supervisor's choice, the plan's recommendations where it gives one): the pooled case reports p = 1; defaults `patterns = c('increasing', 'decreasing')`, `n_bootstraps = 1000`, p as count / B (as CLME and `ancombc_trend()`); the LRT-type statistic stays the default, Williams' offered; the cytokines are not added to the case study; a Jonckheere-Terpstra test is not part of this item (listed in TODO.md as a candidate for the owner).
+
+
+## Decisions made while implementing (2026-12-22)
+
+Everything about CLME below was found from the papers, its help pages and
+its outputs (2.0-13); its source was not read. Where section 1 or 6
+differs, this section is right.
+
+**How CLME fits (pinned; `src/alpha_clme.c` has the whole algorithm).**
+
+- *I-MINQUE*: starts at 1 for tau^2 and the OLS RSS_g / n_g for the
+  residual variances (not converged to REML: it stops at the rule below),
+  values below sqrt(machine epsilon) raised to it.
+- *The EM* is Algorithm A.1 with one step of each update per iteration:
+  (A1) at the old variances, then (A2) to (A4) together at the new residual
+  variances, the old tau^2 and the old coefficients, then the projection of
+  theta1 with weights diag(X1' Psi^-1 X1). It starts from OLS and RSS / n
+  (not MINQUE's residual variances).
+- *The stopping rule*, for both: mean(|new - old| / old) < 1e-4, **the old
+  value with its sign**. For the coefficients this is a bug: a negative
+  coefficient makes the mean negative, and the iteration stops, sometimes
+  after one step, whatever `em.eps` is. It explains section 1.3's "neither
+  a constrained GLS fit nor ..." (0.04).
+- *Covariance and null estimate* use the last iteration's Psi: its new
+  residual variances with the tau^2 it began with (so section 1.3's
+  "mixture", MINQUE tau^2 with EM sigma^2, is what one iteration gives).
+- *The bootstrap*: residuals y - Xb (not minus the random effects) and
+  predicted random effects of the GLS fit at (MINQUE tau^2, OLS RSS_g /
+  n_g), standardised (residuals within their variance group, then pooled),
+  rescaled by those same variances (not the EM's), added to X theta0;
+  refits start from the observed MINQUE tau^2. The draws of the subjects
+  come first, then the samples'. With this, the p-values of
+  `summary(seed =)` are reproduced exactly, the global one included: the "2
+  of 100 samples" of sections 1.5 and 8 were a wrong rescaling.
+- *Several orders*: the global p-value takes each sample's largest
+  statistic; the individual ones, the observed winner's contrasts.
+- `confint()` rounds to 3 decimals. With two levels `ts.ind` repeats its
+  one statistic.
+
+**Decisions.**
+
+- *Without a random intercept, exact fits* (section 6's choice): the
+  constrained least squares fit by the QP, then a refit with each pooled
+  set as one column (so pooled means are identical, and a fully pooled fit
+  has a statistic of exactly 0). With `var_equal = FALSE`, repeated with
+  sigma_j^2 = RSS_j / n_j to convergence. CLME at its defaults stops short:
+  by up to 0.08 residual SDs in 40 simulated data sets, and by 0.07
+  species for the case study's richness (`em.eps = -1e10` makes it run all
+  `em.iter` steps, to the same numbers as mieco's).
+- *With a random intercept, CLME's iteration as it is*, stopping rule
+  included (the owner's decision for stage 3 (a)): its results are CLME's
+  to rounding. The help page warns that estimates then depend on the sign
+  of the covariates' coefficients. Running it to convergence instead would
+  be one line (`CL_EPS`), and an owner's question if anyone asks.
+- *The default statistic stays `'lrt'`* (the decision above), but **it
+  does not hold its level**, a finding this plan did not have. See the
+  table in `?alpha_clme`, "Which statistic": in null data with four groups,
+  p <= 0.05 for about 17% of data sets of 24 samples and 10% of 48, and
+  with a random intercept almost never. `'williams'` holds 5% throughout.
+  mieco's statistic and bootstrap are CLME's draw for draw, so this is
+  the method's. The page recommends `'williams'`. **For the owner: make
+  `'williams'` the default?**
+- `patterns` as matrices take rows of one 1 and one -1 (CLME's own
+  format), not general constraints: the exact pooling relies on it.
+- `nodes` given without a pattern that has nodes is an error. An umbrella
+  of unknown peak tries the inner levels only (at an end it is a monotone
+  order); CLME's own search differs in this.
+- `var_equal = FALSE` needs two samples per level, and a residual variance
+  is kept above 1e-10 of the overall one (a resampled level can have
+  identical residuals).
+- `n_bootstraps` is 1 to 1e5.
+- `qp_solve()` stays in `src/ancombc.c`, declared in `src/mieco.h` (its
+  helpers are used there), not moved to a file of its own.
+- The plot's line is solid where a step is significant and dashed where
+  not (section 5.1 had it the other way round), and with covariates is
+  drawn at their averages (CLME's means, at covariates of zero, can lie far
+  from the boxes).
+- `as.data.frame(part =)`: `tests`, `means`, `constraints`, `coef`.
+- The fixtures are simulated: CLME's own data sets (rat.blood, fibroid;
+  GPL-3) are not copied into mieco.
+- The case study's article has its CLME section (section 7, steps 1 to 4;
+  not the cytokines, as decided).
 
 
 ## 1. What CLME does

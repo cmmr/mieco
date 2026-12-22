@@ -3531,6 +3531,27 @@
   (`count_ord(counts, "rpca_phylo", tree = tree)`), and its results are
   identical for any number of `cpus`.
 
+* New `alpha_clme()` tests whether the means of ordered groups (doses,
+  stages) rise, fall, peak at a known or unknown level, or lie at or above
+  a control: the order-restricted trend tests of CLME (Farnan et al. 2014;
+  Jelsema & Peddada 2016), with covariates, a random intercept, residual
+  variances per level, and residual-bootstrap p-values, global and for
+  each constraint. Also `alpha_test(x, 'clme', ...)`. Written from the
+  papers and CLME 2.0-13's outputs, and equal to CLME to rounding, except
+  that fits without a random intercept are exact (CLME's iteration can
+  stop short) and that p = 1, not rounding noise, when the data
+  contradict the pattern everywhere. CLME's default statistic does not
+  hold its false positive rate; `statistic = 'williams'` does
+  (`?alpha_clme`, "Which statistic").
+
+* `mieco_check()` refuses random slopes written in a formula for the
+  methods that take a random intercept only (`linda()`, `dirmult_lm()`,
+  `maaslin2()`, `maaslin3()`), as the methods themselves do; it already
+  refused them in a formula given as parts.
+
+* `alpha_table()` reads `alpha_lm()`'s `lrt` column (`statistic = 'lrt'`)
+  as the statistic, which was `NA`.
+
 * New `rpca_joint()` runs Joint-RPCA (Cordazzo Vargas et al. 2026),
   gemelli's `joint_rpca()`: several tables of the same samples (16S,
   metagenomics, metabolomics, ...) ordinated together by one robust

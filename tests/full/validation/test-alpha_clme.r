@@ -19,22 +19,25 @@ fit <- function (cs, ..., patterns = cs$patterns) {
 
 #--------------------------------------------------
 # Estimates and statistics. Without a random effect, CLME run to
-# convergence, whose last steps still change by about 1e-9.
+# convergence.
 #--------------------------------------------------
 for (id in names(ref$cases)) {
   cs  <- ref$cases[[id]]
   r   <- fit(cs, n_bootstraps = 1)
   m   <- attr(r, 'means')
   co  <- attr(r, 'coef')
-  tol <- if (cs$mixed) 1e-10 else 1e-7
+  tol <- 1e-10
   K   <- nrow(m)
   expect_equal(c(m$estimate, co$estimate), cs$theta, tolerance = tol, info = id)
   expect_equal(m$null, cs$null[1:K], tolerance = tol, info = id)
   expect_equal(c(m$se, co$se), cs$se, tolerance = tol, info = id)
-  expect_equal(unname(cbind(m$ci_lower, m$ci_upper)), unname(cs$ci[1:K, ]), tolerance = tol, info = id)
+  # (confint() rounds to 3 decimals.)
+  expect_true(max(abs(cbind(m$ci_lower, m$ci_upper) - cs$ci[1:K, ])) < 5.01e-4, info = id)
   expect_equal(as.vector(attr(r, 'resid_var')), cs$ssq, tolerance = tol, info = id)
   if (cs$mixed) expect_equal(unname(attr(r, 'random_var')), cs$tsq, tolerance = tol, info = id)
-  expect_equal(attr(r, 'constraints')$w, cs$ind, tolerance = 10 * tol, info = id)
+  # (With two levels CLME returns its one statistic twice.)
+  ind <- if (K == 2L) unique(cs$ind) else cs$ind
+  expect_equal(attr(r, 'constraints')$w, ind, tolerance = 10 * tol, info = id)
   if (id == 'pooled') {
     # CLME's rounding noise, where every level is pooled: 0 here.
     expect_true(cs$stat < 1e-15)
@@ -96,15 +99,19 @@ for (f in list(~ g + x, ~ g + x + (1 | s))) for (ve in c(TRUE, FALSE)) {
 
 
 #--------------------------------------------------
-# The test's size: data without differences.
+# The size of the test with Williams' statistic: data without differences.
+# (The LRT-type statistic doesn't hold its level: ?alpha_clme, "Which
+# statistic", and plans/clme.md.)
 #--------------------------------------------------
 set.seed(4)
 n <- 48
+M <- 1000
 d <- data.frame(g = factor(rep(1:4, 12)), s = rep(1:12, each = 4))
-Y <- matrix(10 + rnorm(n * 400), n) + matrix(rnorm(12 * 400), 12)[d$s, ]
-colnames(Y) <- paste0('y', 1:400)
-for (f in list(~ g, ~ g + (1 | s))) {
-  p <- alpha_clme(if (length(all.vars(f)) == 1L) matrix(rnorm(n * 400, 10), n) else Y, f, d, n_bootstraps = 400)$p_value
-  expect_true(mean(p <= 0.05) < 0.1 && mean(p <= 0.05) > 0.01)
-  expect_true(mean(p <= 0.5) < 0.62 && mean(p <= 0.5) > 0.4)
+E <- matrix(10 + rnorm(n * M), n)
+U <- matrix(rnorm(12 * M), 12)[d$s, ]
+for (mixed in c(FALSE, TRUE)) {
+  p <- alpha_clme(if (mixed) E + U else E, if (mixed) ~ g + (1 | s) else ~ g, d,
+                  statistic = 'williams', n_bootstraps = 400)$p_value
+  expect_true(abs(mean(p <= 0.05) - 0.05) < 0.03, info = mixed)
+  expect_true(abs(mean(p <= 0.5) - 0.5) < 0.07, info = mixed)
 }

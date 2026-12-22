@@ -216,6 +216,12 @@ expect_identical(attr(run(Y[, 1], patterns = An, n_bootstraps = 1), 'constraints
 # 'increasing' as a matrix is 'increasing'.
 inc <- cbind(-diag(3), 0) + cbind(0, diag(3))
 expect_equal(run(Y[, 1], patterns = inc)$lrt, up$lrt)
+# With covariates, the plot's means are at the covariates' averages.
+expect_equal(attr(up, 'values')$offset, c(x = mean(d$age) * want$b))
+expect_null(attr(r2 <- run(Y[, 1], formula = ~ dose, n_bootstraps = 1), 'values')$offset)
+# alpha_table() reads alpha_lm()'s likelihood ratios too.
+lr <- alpha_lm(Y, ~ dose + age, d, statistic = 'lrt', cpus = 1L)
+expect_identical(alpha_table(lr)$statistic, lr$lrt)
 # An umbrella and a tree satisfy their constraints.
 e <- attr(run(Y[, 2], patterns = 'umbrella', nodes = 'mid'), 'means')$estimate
 expect_true(e[[1]] <= e[[2]] && e[[2]] <= e[[3]] && e[[3]] >= e[[4]])

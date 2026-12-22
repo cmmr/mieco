@@ -310,6 +310,11 @@ generalized additive models with the same arguments, such as
 'diet')`, and `plot()` draws each group's curve with its band; its tests
 of smooth terms are approximate (`?alpha_gam`).
 
+For ordered groups, such as doses, `alpha_clme(adiv, groups = 'dose', data
+= meta, statistic = 'williams')` tests whether the means rise or fall
+across them, with `dose` a factor whose levels are in order; other
+patterns, such as a peak, are `patterns` (`?alpha_clme`).
+
 
 ## Phylogenetic Metrics
 

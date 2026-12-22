@@ -164,6 +164,10 @@ temperature, marine_gradient's along temperature, plant_timeseries' along
 age); the guides keep their `ns()` steps and may show `alpha_gam()`
 beside them.
 
+Trends across ordered groups: `alpha_clme()` (item 135, 2026-12-22), for
+the human_macs_hiv case study's CLME tests (still to be added to the
+article: plans/clme.md, section 7).
+
 Out of scope (general statistics or excluded by TODO.md's history), so
 the guides leave these out or use base R: logistic and Bayesian GLMMs
 (community_typing, coral_phylosymbiosis cophylogeny), beta regression

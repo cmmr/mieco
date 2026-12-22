@@ -56,11 +56,13 @@
 #'        level between the first and the last for umbrellas and valleys
 #'        (an unknown peak), the first level for trees.
 #'
-#' @param statistic  The global statistic: `'lrt'` (the default), CLME's
-#'        likelihood-ratio-type statistic, or `'williams'`, Williams' type,
-#'        the largest constrained difference over its standard error (see
-#'        "Statistics"). The individual tests of the constraints are always
-#'        of Williams' type.
+#' @param statistic  The global statistic: `'lrt'` (the default, as
+#'        CLME's), CLME's likelihood-ratio-type statistic, or `'williams'`,
+#'        Williams' type, the largest constrained difference over its
+#'        standard error. **`'williams'` is the safer choice**: the default
+#'        rejects too often in small samples, and too rarely with a random
+#'        intercept (see "Which statistic"). The individual tests of the
+#'        constraints are always of Williams' type.
 #'
 #' @param var_equal  `FALSE` gives each level of the term a residual
 #'        variance of its own (CLME's `gfix` set to the term), as Welch's
@@ -129,8 +131,9 @@
 #'     levels), `random_var` (with a random intercept: its variance) and
 #'     `n_iters` (the iterations of the tested pattern's fit). `random`
 #'     names the random intercept's variable.
-#'   * `values`: the values tested and the term's values, for
-#'     [plot()][alpha_clme_plots].
+#'   * `values`: the values tested, the term's values, and (`offset`, with
+#'     covariates) what to add to each metric's means to have them at the
+#'     covariates' averages, for [plot()][alpha_clme_plots].
 #'
 #' @details
 #' **Which test.** The common "test for trend" across ordered groups gives
@@ -200,6 +203,26 @@
 #' level for a monotone order, the node against each end for an umbrella or
 #' valley, every level against the root for a tree, every row for a matrix.
 #' Each constraint has the same ratio as its individual statistic.
+#'
+#' **Which statistic.** `'lrt'` is the default because it is CLME's, and
+#' the published analyses use it, but its false positive rate is not the
+#' one asked for: having no scale, it carries the sample's own variance
+#' estimates, which the bootstrap samples don't share. In data without any
+#' difference (four groups of equal size, normal values, both directions
+#' tested, 5,000 data sets), p <= 0.05 came out this often (it should be
+#' 5%):
+#'
+#' | Samples | `'lrt'` | `'williams'` | `'lrt'`, random intercept | `'williams'`, random intercept |
+#' | ---: | ---: | ---: | ---: | ---: |
+#' | TABLE |
+#'
+#' (The random intercept has the residual's variance, and four samples per
+#' subject.) Use `'williams'` unless you are reproducing a CLME analysis.
+#'
+#' The individual tests are one-sided tests of the pattern that fits best,
+#' so with both directions in `patterns` each has twice its nominal false
+#' positive rate; with one direction fixed in advance, they hold it. Read
+#' them only after a significant global test.
 #'
 #' **The bootstrap** (Farnan et al. 2014, Algorithm A.2; Jelsema & Peddada
 #' 2016, section 3.2): the residuals of the unconstrained generalised least
@@ -286,7 +309,7 @@
 #'     attr(res, 'constraints')
 #'     plot(res)
 #'
-#'     # One direction, fixed in advance, with Williams' statistic.
+#'     # Williams' statistic, and one direction, fixed in advance.
 #'     alpha_clme(shannon, groups = meta$group, patterns = 'decreasing',
 #'                statistic = 'williams', n_bootstraps = 500)
 #'
@@ -313,7 +336,9 @@ alpha_clme <- function (
 #' `plot()` of an [alpha_clme()] result draws one metric with
 #' [plot_box()]: the values of each level of the ordered term as a box, as
 #' for the other tests of alpha diversity ([alpha_test_plots]), with the
-#' constrained means drawn over the boxes as points joined by a line. A
+#' constrained means drawn over the boxes as points joined by a line (with
+#' covariates, at the covariates' averages over the samples; the result's
+#' `means` are at covariates of zero, as CLME's). A
 #' stretch of the line between neighbouring levels is solid where the
 #' tested pattern's constraint between them has an (adjusted) p-value of
 #' 0.05 or less, and dashed otherwise (and where no constraint joins them,
@@ -630,8 +655,10 @@ alpha_clme_fit <- function (env, xname, boot_index) {
   cons$p_adjusted <- alpha_adjust(cons$p_value, match(cons$metric, metrics), p_method)
   rownames(cons) <- NULL
 
-  # The covariates' estimates.
-  coef <- NULL
+  # The covariates' estimates; what they add to the means at the
+  # covariates' averages, where the plot draws them.
+  coef   <- NULL
+  offset <- NULL
   if (length(cov_names)) {
     p2 <- length(cov_names)
     mi <- rep(seq_len(M), each = p2)
@@ -642,6 +669,8 @@ alpha_clme_fit <- function (env, xname, boot_index) {
       estimate  = res$theta[cbind(mi, ci)],
       se        = res$se[cbind(mi, ci)],
       stringsAsFactors = FALSE )
+    offset <- vapply(seq_len(M), function (j)
+      sum(colMeans(X2[!is.na(Y[, j]), , drop = FALSE]) * res$theta[j, K + seq_len(p2)]), 0)
   }
 
   nm <- function (v) stats::setNames(v, metrics)
@@ -677,7 +706,8 @@ alpha_clme_fit <- function (env, xname, boot_index) {
     values       = list(
       x      = alpha_x(Y, metrics),
       groups = al[[groups]],
-      name   = groups ))
+      name   = groups,
+      offset = if (!is.null(offset)) nm(offset) ))
 }
 
 
@@ -874,7 +904,8 @@ plot_mieco_alpha_clme <- function (x, metric = NULL, type = 'box', ...) {
   pa   <- attr(x, 'p_adjust', exact = TRUE)
   if (!'caption' %in% names(args))
     args$caption <- paste0(
-      'Line: the constrained means; solid where the constraint between ',
+      'Line: the constrained means', if (!is.null(vals$offset)) " at the covariates' averages",
+      '; solid where the constraint between ',
       'neighbouring levels has p <= 0.05',
       if (!is.null(pa) && pa != 'none') paste0(' (', p_adjust_name(pa), ')'), ', dashed where not' )
   do.call(alpha_plot, c(list(x, metric, type), args))
@@ -888,13 +919,14 @@ plot_mieco_alpha_clme <- function (x, metric = NULL, type = 'box', ...) {
   cs  <- cs[cs$metric == mets[[j]], , drop = FALSE]
   p   <- if (!is.null(cs$p_adjusted)) cs$p_adjusted else cs$p_value
   lev <- mn$group
+  est <- mn$estimate + if (is.null(vals$offset)) 0 else vals$offset[[j]]
   col <- '#B2182B'
   for (k in seq_len(length(lev) - 1L)) {
     hit <- cs$contrast %in% c(paste(lev[[k + 1L]], '-', lev[[k]]), paste(lev[[k]], '-', lev[[k + 1L]]))
     sig <- any(hit) && any(!is.na(p[hit]) & p[hit] <= 0.05)
-    graphics::segments(k, mn$estimate[[k]], k + 1L, mn$estimate[[k + 1L]],
+    graphics::segments(k, est[[k]], k + 1L, est[[k + 1L]],
                        col = col, lwd = 2, lty = if (sig) 1 else 2)
   }
-  graphics::points(seq_along(lev), mn$estimate, pch = 18, cex = 1.4, col = col)
+  graphics::points(seq_along(lev), est, pch = 18, cex = 1.4, col = col)
   invisible(x)
 }
