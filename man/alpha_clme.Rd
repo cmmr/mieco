@@ -12,7 +12,7 @@ alpha_clme(
   term = NULL,
   patterns = c("increasing", "decreasing"),
   nodes = NULL,
-  statistic = c("lrt", "williams"),
+  statistic = c("williams", "lrt"),
   var_equal = TRUE,
   n_bootstraps = 1000L,
   p_adjust = "holm",
@@ -79,13 +79,13 @@ Several nodes are several patterns. \code{NULL} (the default): every
 level between the first and the last for umbrellas and valleys
 (an unknown peak), the first level for trees.}
 
-\item{statistic}{The global statistic: \code{'lrt'} (the default, as
-CLME's), CLME's likelihood-ratio-type statistic, or \code{'williams'},
+\item{statistic}{The global statistic: \code{'williams'} (the default),
 Williams' type, the largest constrained difference over its
-standard error. \strong{\code{'williams'} is the safer choice}: the default
-rejects too often in small samples, and too rarely with a random
-intercept (see "Which statistic"). The individual tests of the
-constraints are always of Williams' type.}
+standard error, or \code{'lrt'}, CLME's own default, its
+likelihood-ratio-type statistic, which is there to reproduce CLME
+analyses: it does not hold its false positive rate (see "Which
+statistic"). The individual tests of the constraints are always
+of Williams' type.}
 
 \item{var_equal}{\code{FALSE} gives each level of the term a residual
 variance of its own (CLME's \code{gfix} set to the term), as Welch's
@@ -117,8 +117,8 @@ available CPU cores (\code{\link[=n_cpus]{n_cpus()}}).}
 \value{
 A data frame with a row per metric (in the order of \code{x}'s
 columns): \code{metric}, \code{pattern} (the pattern tested: the one with the
-largest statistic, such as \code{"decreasing"} or \code{"umbrella (G3)"}), \code{lrt}
-or \code{w} (the global statistic, by \code{statistic}) and \code{p_value} (the share
+largest statistic, such as \code{"decreasing"} or \code{"umbrella (G3)"}), \code{w}
+or \code{lrt} (the global statistic, by \code{statistic}) and \code{p_value} (the share
 of bootstrap samples whose statistic is at least as large). It is a
 mieco result (see \link{mieco}) of kinds \code{c("alpha_clme", "alpha_test")}
 (see \link{mieco_kinds}), whose plot is \code{\link[=plot_box]{plot_box()}} (\link{alpha_clme_plots}).
@@ -167,7 +167,7 @@ or above a control. The means are estimated under the pattern's
 inequality constraints, with covariates and an optional random
 intercept, and the p-value comes from a residual bootstrap: the
 constrained linear mixed effects model (CLME) of Farnan, Ivanova &
-Peddada (2014), as the R package CLME computes it (Jelsema & Peddada
+Peddada (2014), the method of the R package CLME (Jelsema & Peddada
 2016), for each metric (column) of \code{x} (see "Differences from CLME").
 }
 \details{
@@ -195,18 +195,25 @@ null hypothesis is \eqn{\theta_{11} = \dots = \theta_{1K}}.
 ordinary least squares fit, then in turn updates the residual variances,
 the coefficients and \eqn{\tau^2}, and projects \eqn{\theta_1} onto the
 pattern, which pools levels that violate it into their weighted mean
-(Robertson, Wright & Dykstra 1988).
+(Robertson, Wright & Dykstra 1988). \code{alpha_clme()} gives the point where
+these updates no longer change anything:
 \itemize{
-\item \emph{Without a random intercept}, \code{alpha_clme()} gives the exact end point
-of that iteration: the least-squares fit among those that satisfy the
-pattern, with residual variance \eqn{RSS / n}. With \code{var_equal = FALSE}, each level's variance is its own \eqn{RSS_j / n_j}, and the
-fit is weighted by their inverses (Hoferkamp & Peddada 2002).
-\item \emph{With a random intercept}, it is CLME's own iteration, step for step:
-\eqn{\tau^2} starts at the iterated MINQUE (Rao 1972); with \eqn{\Psi
-  = \tau^2UU' + \Sigma}, the projection weighs the levels by the
-diagonal of \eqn{X_1'\Psi^{-1}X_1}; and it stops when the
-coefficients' mean change, relative to their previous values, is
-below 1e-4, or after 500 iterations (see "Random intercepts" below).
+\item \emph{Without a random intercept}, the least-squares fit among those that
+satisfy the pattern, with residual variance \eqn{RSS / n}. With
+\code{var_equal = FALSE}, each level's variance is its own \eqn{RSS_j /
+  n_j}, and the fit is weighted by their inverses (Hoferkamp & Peddada
+2002).
+\item \emph{With a random intercept}, \eqn{\tau^2} and the residual variances have
+the largest likelihood given the coefficients (\eqn{\tau^2} can be 0),
+and the projection weighs the levels by the diagonal of
+\eqn{X_1'\Psi^{-1}X_1}, \eqn{\Psi = \tau^2UU' + \Sigma}. Where the
+means already satisfy the pattern, this is the maximum likelihood fit
+of the linear mixed model.
+\item \emph{With both a random intercept and \code{var_equal = FALSE}}, that projection
+is not sound: its updates may never settle. There the coefficients are
+the paper's alternative (its equation A5), the generalised least
+squares fit among those that satisfy the pattern, which is the same
+where no levels are pooled.
 }
 
 The covariance of \eqn{\hat\theta} is \eqn{(X'\Psi^{-1}X)^{-1}}, and the
@@ -214,33 +221,23 @@ null estimate puts every level at the weighted mean of
 \eqn{\tilde\theta_1} (weights: the diagonal of
 \eqn{X_1'\Psi^{-1}X_1}), the covariates as fitted.
 
-\strong{Random intercepts: a caution.} CLME's stopping rule divides each
-change by the previous value \emph{with its sign}, so a negative coefficient
-counts as a negative change and can stop the iteration early, even after
-one step. The estimates then depend a little on where the values and the
-covariates have their zero. \code{alpha_clme()} keeps the rule, so that its
-results are CLME's; \code{n_iters} shows how many iterations were run. The
-p-value stays that of a bootstrap whose samples are fitted by the same
-rule. With values above zero, such as alpha diversity, negative
-coefficients are the covariates': another reference level, or a
-numeric covariate with its sign reversed, avoids them.
+\strong{Statistics.} Williams' type (\code{'williams'}; Williams 1971, 1977) is
+the largest of \eqn{(\tilde\theta_b - \tilde\theta_a) /
+\sqrt{\widehat{\mathrm{Var}}(\hat\theta_b - \hat\theta_a)}} over the
+pattern's widest contrasts: last minus first level for a monotone order,
+the node against each end for an umbrella or valley, every level against
+the root for a tree, every row for a matrix. Each constraint has the same
+ratio as its individual statistic. CLME's likelihood-ratio type
+(\code{'lrt'}) is \eqn{T = 2 (\tilde\theta - \tilde\theta_0)'
+\widehat{\mathrm{Cov}}(\hat\theta) (\tilde\theta - \tilde\theta_0)}. It
+multiplies by the covariance, not by its inverse, so it is not a
+likelihood ratio and has no scale: it grows with the fourth power of the
+values' units, and weighs imprecise means more, and statistics of
+different metrics are not comparable.
 
-\strong{Statistics.} The likelihood-ratio type (\code{'lrt'}) is CLME's: \eqn{T =
-2 (\tilde\theta - \tilde\theta_0)' \widehat{\mathrm{Cov}}(\hat\theta)
-(\tilde\theta - \tilde\theta_0)}. It multiplies by the covariance, not by
-its inverse, so it is not a likelihood ratio and has no scale: it grows
-with the fourth power of the values' units, and weighs imprecise means
-more. Its p-value is unaffected (every bootstrap statistic scales the
-same way), but statistics of different metrics are not comparable.
-Williams' type (\code{'williams'}; Williams 1971, 1977) is the largest of
-\eqn{(\tilde\theta_b - \tilde\theta_a) / \sqrt{\widehat{\mathrm{Var}}(\hat\theta_b -
-\hat\theta_a)}} over the pattern's widest contrasts: last minus first
-level for a monotone order, the node against each end for an umbrella or
-valley, every level against the root for a tree, every row for a matrix.
-Each constraint has the same ratio as its individual statistic.
-
-\strong{Which statistic.} \code{'lrt'} is the default because it is CLME's, and
-the published analyses use it, but its false positive rate is not the
+\strong{Which statistic.} \code{'williams'} is the default because it holds its
+false positive rate. \code{'lrt'}, CLME's default and the statistic of most
+published CLME analyses, is for reproducing those: its rate is not the
 one asked for: having no scale, its distribution depends on the
 variances, which the bootstrap can only estimate. In data without any
 difference (four groups of equal size, normal values, both directions
@@ -248,14 +245,14 @@ tested, 2,000 data sets), p <= 0.05 came out this often (it should be
 5\%):\tabular{rrrrr}{
    Samples \tab \code{'lrt'} \tab \code{'williams'} \tab \code{'lrt'}, random intercept \tab \code{'williams'}, random intercept \cr
    24 \tab 19\% \tab 5\% \tab 2\% \tab 5\% \cr
-   48 \tab 10\% \tab 5\% \tab 0.2\% \tab 4\% \cr
-   96 \tab 8\% \tab 6\% \tab 0.1\% \tab 5\% \cr
-   192 \tab 6\% \tab 5\% \tab 0\% \tab 4\% \cr
+   48 \tab 10\% \tab 5\% \tab 0.2\% \tab 5\% \cr
+   96 \tab 8\% \tab 6\% \tab 0.1\% \tab 6\% \cr
+   192 \tab 6\% \tab 5\% \tab 0\% \tab 5\% \cr
 }
 
 
 (The random intercept has the residual's variance, and four samples per
-subject.) Use \code{'williams'} unless you are reproducing a CLME analysis.
+subject.)
 
 The individual tests are one-sided tests of the pattern that fits best,
 so with both directions in \code{patterns} each has twice its nominal false
@@ -293,14 +290,19 @@ about 0.8 for the richness of the case study of Lin et al. (2024).
 
 \strong{Differences from CLME} (version 2.0-13).
 \itemize{
-\item Without a random intercept, the estimates are the exact constrained
-least-squares fit. CLME's iteration, with its default settings, stops
-short of it (a relative change of 1e-4, or its sign rule, above): the
-means usually differ by less than 0.001, and by up to 0.08 in
-simulated data of 40 samples with a residual standard deviation of 1.
-Run to convergence, CLME gives the same estimates and statistics.
-\item With a random intercept, the estimates, statistics, standard errors
-and bootstrap samples (given the same draws) are CLME's to rounding.
+\item \strong{The fits are run to convergence.} CLME's stopping rule averages the
+coefficients' relative changes, dividing each by the previous value
+\emph{with its sign}, so a negative coefficient can stop the iteration
+early, even after one step, wherever it then is; and its tolerance is
+1e-4 otherwise. \code{alpha_clme()} does not reproduce this. The means
+usually differ from CLME's by less than 0.001 of a residual standard
+deviation, and by up to 0.08 in simulated data of 40 samples. Run to
+convergence (\code{em.eps = -1e10} and a large \code{em.iter}), CLME gives the
+same estimates, statistics and standard errors, with or without a
+random intercept (but for a random intercept with \code{var_equal = FALSE}
+where levels are pooled: see "The estimator").
+\item The default statistic is \code{'williams'} (\code{tsf = w.stat} in CLME), not
+\code{'lrt'}.
 \item p = 1 when every level is pooled (above).
 \item The bootstrap draws come from \code{seed} by PCG, not from R's generator,
 so p-values agree to Monte Carlo error only. R's \code{.Random.seed} is
@@ -317,8 +319,8 @@ no custom statistics.
 
 \strong{Speed.} The fits are in C, and the bootstrap samples are spread over
 the threads. The default 1,000 samples of two patterns take, per metric
-of 200 samples on one core, about 0.02 seconds without a random
-intercept and 0.3 seconds with one (0.07 and 0.7 seconds for 1,000
+of 200 samples on one core, about 0.04 seconds without a random
+intercept and 0.3 seconds with one (0.15 and 0.9 seconds for 1,000
 samples). CLME takes seconds to minutes.
 
 \strong{Same names in other packages.} None is masked. CLME's \code{clme()} fits
@@ -338,9 +340,8 @@ the same models.
     attr(res, 'constraints')
     plot(res)
 
-    # Williams' statistic, and one direction, fixed in advance.
-    alpha_clme(shannon, groups = meta$group, patterns = 'decreasing',
-               statistic = 'williams', n_bootstraps = 500)
+    # One direction, fixed in advance.
+    alpha_clme(shannon, groups = meta$group, patterns = 'decreasing', n_bootstraps = 500)
 
     # A peak at an unknown level, and the same through alpha_test().
     alpha_test(shannon, 'clme', 'group', meta, given = 'age',

@@ -175,8 +175,9 @@ generator two 32-bit seeds per sample per epoch, for each sample's
 stream of negative samples, and the jitter of spectral starts. \code{umap()}
 makes those from \code{seed} instead, with the same streams of negative
 samples (PCG) from the same seeds; given the same seeds and starting
-coordinates, the two give the same coordinates (to the last bit, for
-the same compiler and math library).
+coordinates, the two give the same coordinates (to the last bit, where
+uwot is compiled for x86-64 with the GNU C library, whose \code{powf()}
+\code{umap()} uses on every platform).
 \item The spectral start's eigenvectors are computed by block Lanczos
 iteration, the same solver as \code{\link[=pcoa]{pcoa()}}'s, to relative residuals of
 \eqn{10^{-14}} (at worst \eqn{10^{-10}}) rather than \code{RSpectra}'s
@@ -200,7 +201,9 @@ compute the spectral start, and compute each epoch's gradients.
 
 \strong{Reproducibility}
 
-Results are identical from run to run and for any number of \code{cpus}.
+Results are identical from run to run, for any number of \code{cpus}, and,
+from the same \code{dm}, on any platform (to rounding: the exponentials and
+powers are mieco's own, not those of the system's math library).
 }
 \section{Ordination result}{
 

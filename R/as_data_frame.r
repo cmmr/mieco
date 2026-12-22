@@ -312,7 +312,7 @@ pairs_frame <- function (d, name = 'distance', extra = list()) {
   lab <- attr(d, 'Labels')
   if (is.null(lab)) lab <- as.character(seq_len(n))
   if (n < 2L) {
-    out <- data.frame(item1 = character(0), item2 = character(0), value = numeric(0))
+    out <- data.frame(item1 = character(0), item2 = character(0), value = numeric(0), stringsAsFactors = FALSE)
     names(out)[[3L]] <- name
     return (out)
   }

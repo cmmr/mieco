@@ -115,9 +115,9 @@ differs, this section is right.
   by 0.27 in a mean (residual SD about 1.4).
 - *The p-values*, on CLME's own 40 draws, before (its rule) and after: the
   same in 5 of 9 mixed designs; 0.40 to 0.375, 0.20 to 0.225 and 0.625 to
-  0.575 in three; 0.10 to 0.35 for the tree design, which CLME had stopped
-  after one step. Individual tests changed in 2 of 9 (0.325 to 0.2; 0.125
-  to 0.1).
+  0.6 in three; 0.10 to 0.35 for the tree design, which CLME had stopped
+  after one step. One individual test changed in 3 of the 9
+  (0.325 to 0.2, 0.125 to 0.1, 0.125 to 0.15).
 - *The default statistic is `'williams'`* (the owner, 2026-12-22), because
   **CLME's own, `'lrt'`, does not hold its level**, a finding this plan did
   not have. See the table in `?alpha_clme`, "Which statistic": in null

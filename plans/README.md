@@ -41,6 +41,17 @@ particular), **the per-method plans and this README win.**
     those draws: `ctf()` starts from `RandomState(42)`, as gemelli does
     (no `seed` argument), with `random_forest.c`'s MT19937
     (`mt19937_seed()`, `mt19937_double()`).
+  - **On every platform, where last bits get amplified** (2026-12-22):
+    `mieco.h` turns off fused multiply-adds, but C's maths libraries
+    differ in the last bit of `exp()`, `log()`, `pow()` and `hypot()`
+    between glibc's builds, Apple and Microsoft, and R's `sum()`,
+    `mean()` and `scale()` use long double, which macOS on Arm lacks. An
+    iteration that amplifies that (the embeddings: `tsne()`, `umap()`,
+    `pacmap()`, and `lanczos.c`, which starts them) takes its functions
+    from `src/fixed_math.h` and sums in plain double. A choice or a rank
+    must not turn on whether two numbers that are equal but for rounding
+    come out equal: allow a tolerance (`bsel_worst()`, `BE_TIE` in
+    `bioenv.c`).
 - **No new dependencies, with one exception** (the owner's rule,
   2026-12-16): mieco may list in **Suggests** a package that is one of R's
   "recommended" packages, which ship with the standard R distributions
@@ -655,6 +666,10 @@ in this configuration"*: validation. Concretely:
   the run with a message: split it with `data-raw/split_tests.r`
   (testing.md, "Moving a file into the tiers").
 - `devtools::test()` runs nothing: mieco uses tinytest.
+- **R 3.6** is supported: no function or argument that R's own packages
+  gained since (`sequence(from = )`, `deparse1()`, `%||%` is mieco's own).
+  `test-r36_api.r` reads mieco's code and the test files for them, from
+  the list `data-raw/expected/r36_api.r` makes with the two versions of R.
 - R 3.6's CI job gets tinytest 1.4.1: package tests there have no
   `expect_match()` (write `expect_true(grepl(..., fixed = TRUE))`), and
   its `exit_if_not()` always exits, skipping the rest of the file (write

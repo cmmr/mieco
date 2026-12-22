@@ -84,7 +84,7 @@ zero-length branches, the lowest on the climbing side becomes the root.
 
 \strong{A root with three children.} When the midpoint is an existing node,
 that node keeps all its neighbours as children, so the root can have
-three or more (\code{\link[ape:is.rooted]{ape::is.rooted()}} then says \code{FALSE}, as with scikit-bio's
+three or more (\code{ape::is.rooted()} then says \code{FALSE}, as with scikit-bio's
 result). mieco's functions use it as the root all the same, and don't
 warn about it, because it is at the midpoint. \code{ape::multi2di()} adds a
 zero-length branch if a two-child root is needed.

@@ -36,7 +36,11 @@ expect_identical(setdiff(names(stored), names(results)), character(0),
 # they are compared only from 1.9.
 mgcv_fns <- c('alpha_gam', 'ord_surface')
 mgcv19   <- !requireNamespace('mgcv', quietly = TRUE) || utils::packageVersion('mgcv') >= '1.9'
-for (fn in setdiff(intersect(names(results), names(stored)), if (!mgcv19) mgcv_fns)) {
+# combat_seq() maps counts with R's qnbinom(), which before R 4.2 can be one
+# off (in R 3.6, qnbinom(pnbinom(k)) isn't k for one count in seven).
+qnbinom_fns <- c('batch_correct', 'combat_seq')
+skip <- c(if (!mgcv19) mgcv_fns, if (getRversion() < '4.2') qnbinom_fns)
+for (fn in setdiff(intersect(names(results), names(stored)), skip)) {
   d <- regression_diff(regression_entry(results[[fn]]), stored[[fn]])
   expect_null(d, info = paste0(fn, '(): ', d))
 }
