@@ -232,4 +232,17 @@
   expect_error(plot_forest(mb, n_features = 0), 'n_features')
   grDevices::dev.off()
 
+# Other tables: sparse (slam, Matrix) and logical tables, and an unnamed
+# one, give the same change points as the dense, named table.
+local({
+  fx <- local({ source('../schema_probes.r', local = TRUE); schema_fixtures() })
+  t0 <- titan(fx$counts, 'x', fx$meta, permutations = 9, n_bootstraps = 0, cpus = 1L)
+  for (tb in list(slam::as.simple_triplet_matrix(fx$counts), Matrix::Matrix(fx$counts, sparse = TRUE)))
+    expect_identical(no_mieco(titan(tb, 'x', fx$meta, permutations = 9, n_bootstraps = 0, cpus = 1L)), no_mieco(t0))
+  tu <- titan(unname(fx$counts), fx$meta$x, permutations = 9, n_bootstraps = 0, cpus = 1L)
+  expect_identical(tu$z, t0$z)
+  expect_identical(tu$p_value, t0$p_value)
+  tl <- titan(fx$counts > 4, 'x', fx$meta, permutations = 9, n_bootstraps = 0, cpus = 1L)
+  expect_true(is_mieco(tl, 'titan'))
+})
 #})

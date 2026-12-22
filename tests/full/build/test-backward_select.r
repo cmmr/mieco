@@ -109,7 +109,10 @@
   expect_null(attr(res, 'alpha_random'))
   res <- run(ref$cases$tie)
   tab <- alpha_lm(values(dat$dt, 'y'), ~ g + u + v + (1 | s), dat$dt, by = 'margin', statistic = 'f', reml = FALSE)
-  expect_identical(tab$p_value[tab$term == 'u'], tab$p_value[tab$term == 'v'])
+  # u and v tie (to rounding: on macOS the p-values differ in the last
+  # bits, so not identical()); backward_select() calls p-values within a
+  # relative 1e-8 a tie, and gives it to the term listed first.
+  expect_equal(tab$p_value[tab$term == 'u'], tab$p_value[tab$term == 'v'], tolerance = 1e-12)
   expect_identical(res$term[res$dropped], c('u', 'v'))
   # In the other order, the tie goes to v, the first.
   res <- backward_select(values(dat$dt, 'y'), ~ g + v + u + (1 | s), dat$dt, reml = FALSE)

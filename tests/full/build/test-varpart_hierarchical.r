@@ -123,7 +123,7 @@
   expect_silent(mieco_check('varpart_hierarchical', last(h1)$args, meta))
   rerun <- do.call(varpart_hierarchical, c(list(mite, data = meta), last(hn)$args))
   expect_equal(no_mieco(rerun)[names(hn)], no_mieco(hn)[names(hn)], tolerance = 1e-14)
-  expect_match(methods_text(hn)[[1]], "sets = list(env = ~SubsDens + log(WatrCont), topo = 'Topo')", fixed = TRUE)
+  expect_true(grepl("sets = list(env = ~SubsDens + log(WatrCont), topo = 'Topo')", methods_text(hn)[[1]], fixed = TRUE))
   expect_error(mieco_check('varpart_hierarchical', list(sets = list(a = '~ nope + SubsDens')), meta), 'no column "nope"')
 
   hf <- varpart_hierarchical(bray(mite), sets = list(a = ~ SubsDens + WatrCont, b = 'Topo'), data = meta)
@@ -165,7 +165,7 @@
                              test_permutations = 19, adjusted = FALSE)
   expect_equal(no_mieco(t5)[names(h7)], no_mieco(h7)[names(h7)], tolerance = 1e-14)
   expect_true(all(t5$p_value <= 0.1))
-  expect_match(methods_text(t5)[[1]], 'with 19 permutations', fixed = TRUE)
+  expect_true(grepl('with 19 permutations', methods_text(t5)[[1]], fixed = TRUE))
   expect_false(grepl('permutations', methods_text(h1)[[1]], fixed = TRUE))
 
   # Permutation i of set j is the generator's (i - 1) * k + j.

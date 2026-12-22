@@ -120,8 +120,8 @@ METHODS_WRAPPER_LEADS <- c(
 # not: the method's key settings. tests/full/build/test-methods_text.r checks
 # that every export that returns a result is here or in a registry, and
 # that each key is one that the function's help page cites.
-mf <- function (lead, keys = character(0), show = character(0))
-  list(lead = lead, keys = keys, show = show)
+mf <- function (lead, keys = character(0), show = character(0))  # nocov start: run when the package is built
+  list(lead = lead, keys = keys, show = show)                     # nocov end
 
 # For a lead or keys function: whether argument `nm` was given a value
 # that isn't NULL, small (in `a`) or not (named in the step's `omitted`,
@@ -222,11 +222,13 @@ METHODS_FNS <- list(
   cross_assoc   = mf('Features were correlated with the variables of a second table', function (a) {
                        m <- if (is.null(a$method)) 'spearman' else a$method
                        switch(m, kendall = 'kendall1970', pearson = character(0), 'spearman1904') }, c('method', 'p_adjust')),
+  halla         = mf('Blocks of associated features between the two tables were found by hierarchical all-against-all association testing (HAllA): every pair of features was correlated, each table\'s features were clustered hierarchically, and the two trees were descended together to the blocks in which the share of significant pairs reached 1 - FNR', c('ghazi2022', 'benjamini1995'), c('method', 'alpha', 'fnr', 'linkage', 'max_freq')),
 
   # Ordination, regression and tests on distances.
   envfit        = mf('Variables were fitted onto the ordination, with permutation tests', 'dargie1984'),
   ord_surface   = mf('Smooth surfaces of variables over the ordination were fitted with generalized additive models (thin plate regression splines)', c('wood2003', 'wood2011'), c('family', 'method')),
   ord_biplot    = mf('The features of a table were fitted onto the axes of the ordination by least squares, for the arrows of a biplot', c('legendre1998', 'dargie1984')),
+  rpca_joint    = mf('The tables were ordinated together by joint robust Aitchison PCA (Joint-RPCA), with the cross-validated reconstruction error of held-out test samples', c('cordazzovargas2026', 'martino2019a'), c('n_axes', 'max_iters')),
   procrustes    = mf('One ordination was rotated onto the other by Procrustes analysis', c('gower1975', 'peresneto2001'), 'symmetric'),
   procrustes_test = mf('The agreement of two ordinations was tested by a Procrustes randomization test (PROTEST)', c('jackson1995', 'peresneto2001')),
   coinertia     = mf(function (a) paste0(
@@ -369,7 +371,7 @@ methods_sentence <- function (step, prev = NA_character_) {
   # normalize() names its method in `norm`.
   if (identical(fn, 'normalize')) {
     norm <- step$args$norm
-    if (is.null(norm)) norm <- tryCatch(eval(formals(normalize)$norm), error = function (e) NULL)
+    if (is.null(norm)) norm <- tryCatch(eval(formals(normalize)$norm), error = function (e) NULL)  # nocov: `norm` is required
     id   <- tryCatch(match_norm(norm[[1L]])$id, error = function (e) NA_character_)
     key  <- paste0('normalize:', id)
   }

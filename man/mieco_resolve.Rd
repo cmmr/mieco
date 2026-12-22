@@ -172,8 +172,9 @@ function raises when it runs keep R's words.
 
     # In a form's words.
     z <- mieco_resolve('maaslin2', list(groups = 'treatment', norm = 'clr'), meta,
-                       labels = list(norm = 'Normalization',
-                                     transform = list(label = 'Transform', choices = c(log = 'Log'))))
+                       labels = list(
+                         norm      = 'Normalization',
+                         transform = list(label = 'Transform', choices = c(log = 'Log')) ))
     z$problems[[1]]$message
 
 }

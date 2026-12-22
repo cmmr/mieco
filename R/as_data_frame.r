@@ -38,7 +38,7 @@
 #' | Kind of result | Parts, the default first |
 #' | :--- | :--- |
 #' | tests (`test`) | `test`, `table` (with `by`), `pairwise` (with `pairwise = TRUE`) |
-#' | ordinations (`ord`) | `scores`, `axes` (eigenvalues), `loadings`, `biplot` |
+#' | ordinations (`ord`) | `scores`, `axes` (eigenvalues), `loadings`, `biplot`, `cv_error` ([rpca_joint()]) |
 #' | [assoc_network()] | `nodes`, `edges`, `global` |
 #' | [assoc_network_compare()] | `nodes`, `global`, `jaccard`, `clusters`, `edges_x`, `edges_y`, `ari` |
 #' | [beta_partition_multi()] | `value`, `draws` (with `n_sites`) |
@@ -157,7 +157,7 @@ result_parts <- function (x) {
 # parts), the default first.
 RESULT_PARTS <- list(
   test               = c('test', 'table', 'pairwise'),
-  ord                = c('scores', 'axes', 'loadings', 'biplot'),
+  ord                = c('scores', 'axes', 'loadings', 'biplot', 'cv_error'),
   network            = c('nodes', 'edges', 'global'),
   network_compare    = c('nodes', 'global', 'jaccard', 'clusters', 'edges_x', 'edges_y', 'ari'),
   beta_partition_multi = c('value', 'draws'),
@@ -174,6 +174,7 @@ RESULT_PARTS <- list(
   zero_pattern       = c('samples', 'patterns', 'features'),
   distance_decay     = c('fits', 'comparisons', 'pairs'),
   core_occupancy     = c('features', 'curve'),
+  halla              = c('blocks', 'members', 'associations'),
   phylo_signal       = c('classes', 'optima'),
   coinertia          = c('axes', 'x_scores', 'y_scores', 'x_loadings', 'y_loadings', 'test'),
   stochasticity_ratio = c('groups', 'pairs', 'bootstrap', 'comparisons'),
@@ -347,8 +348,8 @@ as_data_frame_mieco_variation_array <- function (x, part = 'pairs', ...) {
   }
   n   <- nrow(m)
   lab <- rownames(m) %||% as.character(seq_len(n))
-  if (n < 2L) return (data.frame(feature1 = character(0), feature2 = character(0),
-                                 log_ratio_variance = numeric(0), log_ratio_mean = numeric(0)))
+  if (n < 2L) return (data.frame(feature1 = character(0), feature2 = character(0),  # nocov start: variation_array() refuses fewer than 2 features
+                                 log_ratio_variance = numeric(0), log_ratio_mean = numeric(0)))  # nocov end
   a   <- rep(seq_len(n - 1L), (n - 1L):1)
   b   <- unlist(lapply(seq_len(n - 1L), function (k) (k + 1L):n))
   # Above the diagonal, the variances; below, the means of
@@ -399,7 +400,7 @@ as_data_frame_mieco_methods_text <- function (x, ...) {
 as_data_frame_mieco_ord <- function (x, part = 'scores', ...) {
   switch(
     part,
-    scores = id_frame(unclass(mieco_plain(x)), 'sample'),
+    scores = ord_scores_frame(x),
     axes   = {
       eig  <- attr(x, 'eig', exact = TRUE)
       prop <- attr(x, 'prop', exact = TRUE)
@@ -410,13 +411,37 @@ as_data_frame_mieco_ord <- function (x, part = 'scores', ...) {
         proportion = if (length(prop) >= k) prop[seq_len(k)] else rep(NA_real_, k),
         stringsAsFactors = FALSE )
     },
-    loadings = id_frame(attr(x, 'loadings', exact = TRUE), 'feature'),
-    biplot   = id_frame(attr(x, 'biplot', exact = TRUE), 'variable') )
+    loadings = ord_loadings_frame(attr(x, 'loadings', exact = TRUE)),
+    biplot   = id_frame(attr(x, 'biplot', exact = TRUE), 'variable'),
+    cv_error = attr(x, 'cv_error', exact = TRUE) )
 }
 has_parts_mieco_ord <- function (x, part) {
   if (part %in% c('scores', 'axes')) return (TRUE)
   m <- attr(x, part, exact = TRUE)
+  if (part == 'cv_error') return (is.data.frame(m))
   is.matrix(m) && nrow(m) > 0L
+}
+
+# An ordination's scores, with a column `test` after the samples when it
+# has test samples (rpca_joint()).
+ord_scores_frame <- function (x) {
+  m    <- unclass(mieco_plain(x))
+  test <- attr(x, 'test', exact = TRUE)
+  attributes(m) <- attributes(m)[c('dim', 'dimnames')]
+  df <- id_frame(m, 'sample')
+  if (is.logical(test) && length(test) == nrow(df))
+    df <- cbind(df[1L], test = test, df[-1L])
+  df
+}
+
+# The loadings, with a column `table` after the features when they come
+# from several tables (rpca_joint()).
+ord_loadings_frame <- function (ld) {
+  tab <- attr(ld, 'table', exact = TRUE)
+  df  <- id_frame(ld, 'feature')
+  if (is.factor(tab) && length(tab) == nrow(df))
+    df <- cbind(df[1L], table = as.character(tab), df[-1L], stringsAsFactors = FALSE)
+  df
 }
 
 as_data_frame_mieco_dbmem <- function (x, ...) id_frame(unclass(mieco_plain(x)), 'sample')

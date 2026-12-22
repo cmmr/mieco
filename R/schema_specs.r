@@ -63,15 +63,18 @@
 #   note       Anything else a caller needs to know.
 #------------------------------------------------------------------------------
 
+# nocov start: run when the package is built, to make the schema's tables (before covr traces)
 arg <- function (type, ...) {
   x <- list(type = type, ...)
   x[!vapply(x, is.null, logical(1))]
 }
+# nocov end
 
 # Choices read from the formal's default, c('a', 'b'), the first the
 # effective default.
 FORMALS <- quote(formals)
 
+# nocov start: run when the package is built, to make the schema's tables (before covr traces)
 when_is  <- function (param, ...) list(param = param, is     = c(...))
 when_not <- function (param, ...) list(param = param, not    = c(...))
 when_set <- function (param)      list(param = param, not_null = TRUE)
@@ -100,6 +103,7 @@ when_min <- function (param, min, exclusive = FALSE)
   c(list(param = param, min = min), if (exclusive) list(exclusive_min = TRUE))
 when_max <- function (param, max, exclusive = FALSE)
   c(list(param = param, max = max), if (exclusive) list(exclusive_max = TRUE))
+# nocov end
 
 # Common shapes.
 LGL      <- arg('logical')
@@ -138,7 +142,9 @@ FUN      <- arg('function', r_only = TRUE)
 ALPHA_VALUES <- arg('alpha', r_only = TRUE)
 CORR     <- arg('choice', choices = c('pearson', 'spearman', 'kendall'))
 LINKAGE  <- c('average', 'complete', 'single', 'ward.D', 'ward.D2', 'mcquitty', 'median', 'centroid')
+# nocov start: run when the package is built, to make the schema's tables (before covr traces)
 SAMPLES  <- function (class = 'any', ...) arg('samples', class = class, ...)
+# nocov end
 FEATURES <- arg('features', max_n = NA)
 FEATURE1 <- arg('features', max_n = 1)
 # The control samples: a value of `groups` (dysbiosis_score(); also
@@ -304,6 +310,9 @@ PARAM_SPECS <- list(
   pch          = PCH,
   labels       = arg('integer', min = 0, forms = c('integer', 'logical')),
   key          = LGL,
+  n_blocks     = INT1,
+  mask         = LGL,
+  dots         = LGL,
   n_features   = INT1,
   group        = arg('string', max_n = NA, forms = c('string', 'integer')),
   samples      = arg('string', max_n = NA, forms = c('string', 'integer')),
@@ -466,6 +475,11 @@ PARAM_SPECS <- list(
   min_replicates = INT1,
   min_sample_count = NUM0,
   min_samples  = arg('integer', min = 3),
+  fnr          = arg('number', min = 0, max = 1, exclusive_max = TRUE),
+  rank_by      = arg('choice', choices = c('best', 'average')),
+  gini_tolerance = arg('number', min = 0),
+  linkage      = arg('choice', choices = c('average', 'complete', 'single', 'weighted')),
+  max_freq     = arg('number', min = 0, max = 1, exclusive_min = TRUE),
   min_samples_leaf = arg('integer', min = 1, max_n = NA),
   min_samples_split = INT2,
   min_sites    = INT1,
@@ -486,6 +500,7 @@ PARAM_SPECS <- list(
   n_splits     = INT1,
   n_subsamples = INT2,
   n_swaps      = INT0,
+  n_test_samples = INT0,
   n_thresholds = INT1,
   n_trees      = INT1,
   n_types      = arg('integer', min = 1, max_n = NA),
@@ -559,6 +574,8 @@ PARAM_SPECS <- list(
   tau          = PROB_OPEN,
   taus         = arg('number', min = 0, max = 1, exclusive_min = TRUE, exclusive_max = TRUE, max_n = NA),
   test_permutations = arg('integer', min = 0, forms = c('integer', 'matrix')),
+  test_samples = SAMPLES('categorical', forms = c('string', 'values'),
+                         note = 'A column of `data` holding "train" or "test" for each sample; from R, also the test samples\' names, or a logical vector over the samples used.'),
   test_size    = arg('number', min = 0, max = 1, exclusive_max = TRUE),
   thin         = INT1,
   threshold    = PROB,
@@ -598,7 +615,9 @@ MODEL_SLOPES    <- list(random = 'slopes', condition = FALSE, splines = TRUE)
 # alpha_gam(): mgcv's smooth terms, and random effects as its smooths.
 MODEL_GAM       <- list(random = 'intercept', condition = FALSE, splines = TRUE, smooths = TRUE)
 
+# nocov start: run when the package is built, to make the schema's tables (before covr traces)
 model_arg <- function (model, ...) arg('model', model = model, ...)
+# nocov end
 
 ALPHA_TEST_IDS <- c('alpha_wilcoxon', 'alpha_kruskal', 'alpha_ttest', 'alpha_lm', 'alpha_gam', 'alpha_cor')
 
@@ -780,7 +799,7 @@ FN_PARAMS <- list(
     n_draws    = arg('integer', min = 2, max = 1e7, when = list(when_set('groups'), when_is('compare', TRUE))),
     p_adjust   = arg('choice', choices = stats::p.adjust.methods, when = list(when_set('groups'), when_is('compare', TRUE)))),
   phylo_signal       = list(
-    formula   = model_arg(MODEL_PLAIN, note = 'Numeric variables of `data` only: their niche optima are taken.'),
+    formula   = model_arg(c(MODEL_PLAIN, columns = TRUE), note = 'Numeric variables of `data` only: their niche optima are taken.'),
     n_classes = arg('integer', min = 1, forms = c('integer', 'string'), note = '"auto" (or NULL): Sturges\' rule.'),
     p_adjust  = arg('choice', choices = c(stats::p.adjust.methods, 'sidak')),
     permutations = arg('integer', min = 0, forms = c('integer', 'matrix'),
@@ -819,6 +838,12 @@ FN_PARAMS <- list(
                             scale = arg('logical', max_n = NA, forms = c('logical', 'list'))),
   diablo_tune        = list(counts = arg('list', r_only = TRUE), n_features = arg('list', r_only = TRUE),
                             scale = arg('logical', max_n = NA, forms = c('logical', 'list'))),
+  rpca_joint         = list(counts = arg('list', r_only = TRUE),
+                            norm = arg('choice', choices = c('rclr', 'none')),
+                            n_test_samples = list(when = list(when_null('test_samples'))),
+                            min_sample_count = list(when = list(when_is('norm', 'rclr'))),
+                            min_feature_count = list(when = list(when_is('norm', 'rclr'))),
+                            min_feature_frequency = list(when = list(when_is('norm', 'rclr')))),
   procrustes         = list(ord = arg('object', r_only = TRUE, forms = c('ordination', 'dist')),
                             target = arg('object', r_only = TRUE, forms = c('ordination', 'dist'))),
   procrustes_test    = list(ord = arg('object', r_only = TRUE, forms = c('ordination', 'dist')),
@@ -863,6 +888,8 @@ FN_PARAMS <- list(
   shared_features    = list(detection = FR_DETECTION, prevalence = FR_PREVALENCE),
   cross_assoc        = list(x = arg('counts', r_only = TRUE), y = TABLE,
                             given = arg('columns', class = 'any', max_n = NA, forms = c('columns', 'formula', 'table'))),
+  halla              = list(x = arg('counts', r_only = TRUE), y = TABLE,
+                            method = arg('choice', choices = c('spearman', 'pearson'))),
   coda_lasso         = list(y = SAMPLES('any'),
                             given = arg('columns', class = 'any', max_n = NA, forms = c('columns', 'formula', 'table'))),
   coda_lasso_pairwise = list(y = SAMPLES('any'),
@@ -945,6 +972,7 @@ FN_PARAMS <- list(
   # `when` on `type` names the plots an argument is for.
   plot_mieco_dist    = list(col = GRADIENT),
   plot_mieco_cross_assoc = list(col = GRADIENT),
+  plot_mieco_halla   = list(col = GRADIENT),
   plot_mieco_ancombc_pairwise = list(col = GRADIENT),
   plot_mieco_ancombc_dunnett = list(col = GRADIENT),
   plot_mieco_indicator_species = list(col = GRADIENT),
@@ -1058,7 +1086,9 @@ PLOT_PAGES <- list(
 # test-mieco_schema.r breaks each rule in the function's probe call, and
 # expects the function to refuse the call.
 #------------------------------------------------------------------------------
+# nocov start: run when the package is built, to make the schema's tables (before covr traces)
 at_most_one <- function (a, b) list(when = list(when_set(a)), forbids = b)
+# nocov end
 
 # The functions that take a tree or the features' distances.
 TREE_OR_TAXA_DM <- c(
@@ -1263,12 +1293,12 @@ FN_COUNT_VALUES <- list(
     'balance', 'beta_nti', 'beta_partition', 'beta_partition_multi',
     'coda_dendrogram', 'coda_lasso', 'coda_lasso_pairwise',
     'composition_power', 'core_abundance', 'core_features', 'core_occupancy', 'cross_assoc',
-    'decontam', 'decontam_not', 'elastic_net', 'enterotype', 'feature_volatility', 'ilr',
+    'decontam', 'decontam_not', 'elastic_net', 'enterotype', 'feature_volatility', 'halla', 'ilr',
     'log_ratio', 'mntd_ses', 'mpd_ses', 'niche_breadth',
     'niche_breadth_community', 'nmit', 'nodf', 'nodf_test', 'philr', 'phylo_signal',
     'mieco_data', 'plot_composition', 'plot_frequency', 'plot_ternary',
     'principal_response_curves', 'qmp_scale', 'random_forest',
-    'raup_crick_null', 'shared_features', 'species_accumulation',
+    'raup_crick_null', 'rpca_joint', 'shared_features', 'species_accumulation',
     'species_pool', 'species_pool_accumulation', 'valencia',
     'variation_array', 'varpart', 'varpart_hierarchical', 'weighted_nodf', 'zero_pattern' ),
   abundances = c(
@@ -1372,6 +1402,7 @@ FN_RETURNS <- list(
   count_rollup = list(class = c('mieco', 'matrix', 'array'), kind = 'table'),
   filter_features = list(class = c('mieco', 'matrix', 'array'), kind = 'table'),
   cross_assoc = list(class = c('mieco', 'data.frame'), kind = 'cross_assoc'),
+  halla = list(class = c('mieco', 'data.frame'), kind = 'halla'),
   da_lm = list(class = c('mieco', 'data.frame'), kind = c('da_lm', 'da', 'features'), plots_depend = TRUE),
   da_sensitivity = list(class = c('mieco', 'data.frame'), kind = 'da_sensitivity', plots_depend = TRUE),
   da_table = list(class = 'data.frame'),
@@ -1568,6 +1599,7 @@ FN_RETURNS <- list(
   robust_aitchison = list(class = c('mieco', 'dist'), kind = 'dist'),
   root_midpoint = list(class = 'phylo'),
   rpca = list(class = c('mieco', 'matrix', 'array'), kind = 'ord'),
+  rpca_joint = list(class = c('mieco', 'matrix', 'array'), kind = 'ord', plots = c('scatter', 'rank', 'curve')),
   rpca_phylo = list(class = c('mieco', 'matrix', 'array'), kind = 'ord'),
   secom_dcor = list(class = c('mieco', 'dist'), kind = 'dist'),
   secom_pearson = list(class = c('mieco', 'dist'), kind = 'dist'),
@@ -1733,13 +1765,17 @@ NORMS_PERCENT      <- c('none', 'percent')
 NORMS_SAMPLEWISE   <- c('none', 'percent', 'chord', 'hellinger', 'binary', 'clr', 'rclr', 'log')
 NORMS_SIZE_FACTORS <- c('css', 'tmm', 'rle', 'rle_poscounts', 'gmpr')
 # All but these (a function, so that NORMS is read when the schema is built).
+# nocov start: run when the package is built, to make the schema's tables (before covr traces)
 norms_but <- function (...) {
   ex <- c(...)
   function () setdiff(NORMS$id, ex)
 }
+# nocov end
 # The norms whose values are never negative (no logs): list_norms()'s
 # `negative`.
+# nocov start: run when the package is built, to make the schema's tables (before covr traces)
 NORMS_NONNEG <- function () NORMS$id[!NORMS$negative]
+# nocov end
 # The metrics that take a `norm` and need non-negative values (METRICS
 # `values` "nonneg"): they refuse the others (metric_values_check()).
 # tests/full/{build,validation}/test-metric_values.r checks this list against the registry.
@@ -1806,6 +1842,7 @@ BETA_METRIC_NORMS <- c(METRICS_NONNEG_NORM, 'bray_balanced', 'bray_gradient', 's
                        'soergel_gradient', 'mahalanobis_distance')
 # `rarefied`: rarefied samples all add up to the depth, so the Mahalanobis
 # distance of their counts (`norm = "none"`) is singular too.
+# nocov start: run when the package is built, to make the schema's tables (before covr traces)
 beta_norm_rules <- function (rarefied = FALSE) {
   lapply(BETA_METRIC_NORMS, function (m) {
     ids <- FN_NORMS[[m]]
@@ -1816,6 +1853,7 @@ beta_norm_rules <- function (rarefied = FALSE) {
          why     = metric_norm_why(m))
   })
 }
+# nocov end
 FN_RULES$beta_div          <- c(FN_RULES$beta_div, beta_norm_rules())
 FN_RULES$beta_div_rarefied <- c(FN_RULES$beta_div_rarefied, beta_norm_rules(rarefied = TRUE))
 
@@ -1842,7 +1880,8 @@ PLOT_ARG_PLOTS <- list(
   icamp         = list(group = 'heatmap', n_bins = 'heatmap', col = 'heatmap'),
   titan         = list(filter = 'curve', n_features = 'forest'),
   ord = list(
-    numerator = 'rank', denominator = 'rank',
+    numerator = 'rank', denominator = 'rank', axes = c('scatter', 'rank'),
+    loadings = c('scatter', 'rank'), legend = c('scatter', 'rank'), arrows = 'scatter',
     groups = 'scatter', data = 'scatter', biplot = 'scatter', centroids = 'scatter',
     target = 'scatter', col = 'scatter', pch = 'scatter', scaling = 'scatter', links = 'scatter',
     ellipses = 'scatter', conf_level = 'scatter', hulls = 'scatter', spiders = 'scatter',
@@ -2106,10 +2145,15 @@ FN_NEEDS <- list(
   mahalanobis_distance = list(more_samples_than_features = TRUE, values = c('counts', 'abundances')),
   neutral_model        = list(min_samples = 2L),
   core_occupancy       = list(min_samples = 2L),
+  # A tree of the features (or, for those that take one, `taxa_dm`): those
+  # that take one but no registry choice that says so.
   mpd_ses              = list(tree = TRUE),
   mntd_ses             = list(tree = TRUE),
   assembly_processes   = list(tree = TRUE),
-  icamp                = list(tree = TRUE) )
+  icamp                = list(tree = TRUE),
+  beta_nti             = list(tree = TRUE),
+  phylo_signal         = list(tree = TRUE),
+  philr                = list(tree = TRUE) )
 
 # Categorical groups: a method of two groups reads numbers as levels, and
 # refuses as many.
@@ -2125,7 +2169,9 @@ TWO_CLASSES <- list(
   list(requires = list(when_max_levels('y', 2), when_min_levels('y', 2))),
   list(when = list(when_is('family', 'gaussian')), requires = list(when_class('y', 'numeric'))) )
 # Longitudinal: every sample paired with its subject's others.
+# nocov start: run when the package is built, to make the schema's tables (before covr traces)
 NO_MISSING <- function (...) list(list(requires = lapply(c(...), when_complete)))
+# nocov end
 
 DATA_RULES <- list(
   alpha_wilcoxon     = TWO_GROUPS_PAIRWISE,

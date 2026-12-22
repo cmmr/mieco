@@ -390,4 +390,16 @@ expect_error(plot_mieco_coda_lasso(fn, type = 'path'), 'single lambda')
 expect_error(plot(fa, n_features = 0), 'n_features')
 expect_identical(par('mfrow'), mfrow)
 
+# Other inputs, on the probes' data: sparse tables give the dense table's
+# fit; a logical `y`, and 0/1 with family = 'binomial', are two classes.
+local({
+  fx <- local({ source('../schema_probes.r', local = TRUE); schema_fixtures() })
+  f0 <- suppressMessages(coda_lasso(fx$counts, 'x', fx$meta, n_folds = 3, cpus = 1L))
+  for (sp in list(slam::as.simple_triplet_matrix(fx$counts), Matrix::Matrix(fx$counts, sparse = TRUE)))
+    expect_identical(no_mieco(suppressMessages(coda_lasso(sp, 'x', fx$meta, n_folds = 3, cpus = 1L))), no_mieco(f0))
+  fl <- suppressMessages(coda_lasso(fx$counts, fx$meta$grp == 'a', n_folds = 3, cpus = 1L))
+  expect_identical(attr(fl, 'family'), 'binomial')
+  fb <- suppressMessages(coda_lasso(fx$counts, as.numeric(fx$meta$grp == 'a'), family = 'binomial', n_folds = 3, cpus = 1L))
+  expect_identical(attr(fb, 'family'), 'binomial')
+})
 #})

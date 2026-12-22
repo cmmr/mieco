@@ -9,8 +9,8 @@
   # median against pandas (q2-diversity's summary). And rarefy(coverage =).
   # Fixtures: data-raw/expected/rarefaction_curve.r.
 
-  exit_if_not(requireNamespace("Matrix", quietly = TRUE))
-  exit_if_not(requireNamespace("slam",   quietly = TRUE))
+  if (!requireNamespace('Matrix', quietly = TRUE)) exit_file('Matrix is not installed')
+  if (!requireNamespace('slam', quietly = TRUE)) exit_file('slam is not installed')
 
   fx <- readRDS('../expected/rarefaction_curve.rds')
   ex_counts <- mieco::ex_counts

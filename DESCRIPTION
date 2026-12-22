@@ -39,7 +39,7 @@ Authors@R: c(
     person(
       "Cameron", "Martino",
       role    = c("ctb", "cph"),
-      comment = "'gemelli' robust Aitchison PCA and phylogenetic robust Aitchison PCA"),
+      comment = "'gemelli' robust Aitchison PCA, phylogenetic robust Aitchison PCA and Joint-RPCA"),
     person(
       "Daniel", "McDonald",
       role    = c("ctb", "cph"),
@@ -47,7 +47,7 @@ Authors@R: c(
     person(
       "The SciPy developers",
       role    = c("ctb", "cph"),
-      comment = "Procrustes analysis and a Nelder-Mead minimiser, following SciPy"),
+      comment = "Procrustes analysis and a Nelder-Mead minimiser, following SciPy; hierarchical clustering (halla()), ported from SciPy"),
     person(
       "Nathan", "Lemoine",
       role    = c("ctb", "cph"),
@@ -139,7 +139,7 @@ Authors@R: c(
     person(
       "Harvard School of Public Health",
       role    = c("ctb", "cph"),
-      comment = "'MMUPHin', from which mmuphin() is ported; multivariable abundance and prevalence models with a median comparison (maaslin3()), ported from 'maaslin3'; per-feature linear models (maaslin2()), ported from 'Maaslin2'"),
+      comment = "'MMUPHin', from which mmuphin() is ported; multivariable abundance and prevalence models with a median comparison (maaslin3()), ported from 'maaslin3'; per-feature linear models (maaslin2()), ported from 'Maaslin2'; hierarchical all-against-all association testing (halla()), ported from 'HAllA'"),
     person(
       "sva authors",
       role    = c("ctb", "cph"),

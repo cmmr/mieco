@@ -14,7 +14,7 @@ plain_alpha_metrics()
   # binomial sampler; edge cases, errors, printing and plotting.
   # Fixtures: data-raw/expected/hill_extrapolation.r.
 
-  exit_if_not(requireNamespace("Matrix", quietly = TRUE))
+  if (!requireNamespace('Matrix', quietly = TRUE)) exit_file('Matrix is not installed')
 
   fx <- readRDS('../expected/hill_extrapolation.rds')
   ex_counts <- mieco::ex_counts
@@ -264,5 +264,37 @@ plain_alpha_metrics()
   hc$coverage <- hc$coverage[hc$coverage$sample != hc$info$sample[[1]], ]
   expect_true(invisibly(hc, by = 'coverage'))
   grDevices::dev.off()
+
+
+  # The bootstrap with iNEXT's own draws (the `boot` hook): exact standard
+  # errors at sizes. (The validation tier checks coverages and asymptotes.)
+  bt <- fx$boot
+  xg <- fx$tables$spider['Girdled', , drop = FALSE]
+  sz <- as.double(bt$sizes)
+  r1 <- hx_run(xg, 1L, list(sz), list(rep(NA_real_, length(sz))), list(sz), 0:2, 200L, 0L, cpus, boot = list(bt$draws1))
+  k  <- which(bt$size$q == 1 & bt$size$depth > 1)
+  expect_true(rel(r1$size_sd[match(bt$size$depth[k], sz), 2], bt$size$se[k]) < 1e-10)
+
+  # The binomial and multinomial sampler: the ends of p, BTPE's rejected
+  # proposals beyond n (about 2e-6 of draws for n = 61, p = 0.5), and
+  # multinomial columns that add up.
+  expect_identical(.Call(C_rng_binom, 5L, 10, 0, 1L), rep(0, 5))
+  expect_identical(.Call(C_rng_binom, 5L, 10, 1, 1L), rep(10, 5))
+  v <- .Call(C_rng_binom, 1e5L, 1e6, 30.01e-6, 5L)
+  expect_true(all(v >= 0 & v == floor(v)) && abs(mean(v) - 30.01) < 5 * sqrt(30.01 / 1e5))
+  v <- .Call(C_rng_binom, 3e6L, 61, 0.5, 5L)
+  expect_true(all(v >= 0 & v <= 61 & v == floor(v)) && abs(mean(v) - 30.5) < 5 * sqrt(15.25 / 3e6))
+  m <- .Call(C_rng_multinom, 50L, 1000, c(0.5, 0.2, 0.2, 0.05, 0.05), 9L)
+  expect_true(all(colSums(m) == 1000))
+
+  # An empty sample, at a coverage: no estimates, with a warning.
+  xe <- rbind(matrix(c(5, 3, 0, 0, 0, 0, 2, 1, 0, 0), 2, dimnames = list(c('a', 'b'), paste0('f', 1:5))), c = 0)
+  expect_warning(he <- hill_standardize(xe, coverage = 0.9, n_bootstraps = 0, cpus = 1L), '1 empty sample [(]c[)]')
+  expect_true(all(is.na(he['c', ])) && !anyNA(he[c('a', 'b'), ]))
+  # Incidence data with a single incidence in ten units: bootstrap
+  # replicates with no incidence at all have no diversity.
+  xi <- matrix(0L, 10, 3, dimnames = list(paste0('u', 1:10), paste0('f', 1:3))); xi[1, 1] <- 1L
+  hi <- suppressWarnings(hill_extrapolation(xi, incidence = TRUE, n_depths = 3L, n_bootstraps = 20L, cpus = 1L))
+  expect_true(is_mieco(hi))
 
 #})

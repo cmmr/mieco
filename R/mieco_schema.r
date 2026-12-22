@@ -1083,8 +1083,10 @@ schema_wrapper <- function (fn) {
 #' `Condition()` terms, partialled out first, are accepted) and `splines`
 #' (whether natural spline terms, `splines::ns(day, 3)`, are), and for
 #' [alpha_gam()] `smooths` (mgcv's smooth terms, such as `s(day, by =
-#' group)`, are accepted; given in the formula only). A web form can give
-#' [mieco_check()] the parts instead of a formula:
+#' group)`, are accepted; given in the formula only), and for
+#' [phylo_signal()] `columns` (column names, `c("pH", "depth")`, are
+#' accepted for the formula of those columns, `~ pH + depth`). A web form
+#' can give [mieco_check()] the parts instead of a formula:
 #'
 #' ```
 #' list(
@@ -1584,6 +1586,19 @@ schema_model <- function (name, spec, value, cols) {
   bad  <- function (...) stop_input(msg_arg(name), ' ', ..., arg = name)
   caps <- spec$model
   bt   <- name_code
+
+  # Column names (`c("pH", "Body Site")`, or a JSON array of them), where
+  # the function takes them for the formula of those columns.
+  if (isTRUE(caps$columns) && is.list(value) && !inherits(value, 'formula') && is.null(names(value)) &&
+      length(value) && all(vapply(value, function (v) is.character(v) && length(v) == 1L, logical(1))))
+    value <- unlist(value, use.names = FALSE)
+  if (isTRUE(caps$columns) && is.character(value) && length(value) > 1L) {
+    if (anyNA(value) || any(grepl('~', value, fixed = TRUE)))
+      bad('must be a formula, its text, or column names of `data`.')
+    if (!is.null(cols) && length(miss <- setdiff(value, names(cols))))
+      bad('names columns that `data` doesn\'t have: ', paste(miss, collapse = ', '), '.')
+    value <- paste('~', paste(bt(value), collapse = ' + '))
+  }
 
   if (is.list(value) && !inherits(value, 'formula')) {
 

@@ -1515,8 +1515,9 @@ resolve_choices <- function (fn, specs, mspecs, rules_all, sel, out, st, info, b
 #'
 #'     # In a form's words.
 #'     z <- mieco_resolve('maaslin2', list(groups = 'treatment', norm = 'clr'), meta,
-#'                        labels = list(norm = 'Normalization',
-#'                                      transform = list(label = 'Transform', choices = c(log = 'Log'))))
+#'                        labels = list(
+#'                          norm      = 'Normalization',
+#'                          transform = list(label = 'Transform', choices = c(log = 'Log')) ))
 #'     z$problems[[1]]$message
 #'
 mieco_resolve <- function (fn, args = list(), data = NULL, kind = NULL, supplies = NULL, labels = NULL) {

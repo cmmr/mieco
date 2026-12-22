@@ -252,6 +252,20 @@
   expect_error(bioenv(dm, env, given = dm), 'perfectly correlated')
   big <- env; big$b <- c(1e308, -1e308, big$b[-(1:2)])
   expect_error(bioenv(dm, big, metric = 'manhattan'), 'too large or small to standardize')
+  # The errors about the variables name the argument to change, and the
+  # columns.
+  arg_of <- function (expr) {
+    e <- tryCatch(expr, mieco_input_error = function (e) e)
+    c(e$arg, e$columns)
+  }
+  expect_identical(arg_of(bioenv(dm, mixed, ~ a + f)), c('formula', 'f'))
+  expect_identical(arg_of(bioenv(dm, mixed, ~ a + log(f))), 'formula')
+  expect_identical(arg_of(bioenv(dm, env, ~ a + nope)), 'formula')
+  expect_identical(arg_of(bioenv(dm, inf)), c('data', 'b'))
+  expect_identical(arg_of(bioenv(dm, cst, ~ a + b)), c('formula', 'b'))
+  expect_identical(arg_of(bioenv(dm, env, given = dist(rep(1, n)))), 'given')
+  expect_identical(arg_of(bioenv(dist(rep(1, n)), env)), 'dm')
+  expect_identical(arg_of(bioenv(dm, big, metric = 'manhattan')), 'data')
   set.seed(2)
   wide <- as.data.frame(matrix(stats::rnorm(n * 60), n, 60))
   expect_error(bioenv(dm, wide), 'Too many subsets')

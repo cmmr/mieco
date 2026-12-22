@@ -882,7 +882,9 @@ plot_mieco_cross_assoc <- function (
   mai <- graphics::par('mai')
   mai[2L] <- max(mai[2L], max(graphics::strwidth(rownames(r), 'inch', cex = 0.7), 0, na.rm = TRUE) + 0.25)
   mai[1L] <- max(mai[1L], max(graphics::strwidth(colnames(r), 'inch', cex = 0.7), 0, na.rm = TRUE) + 0.6)
-  if (key) mai[4L] <- max(mai[4L], 1)
+  # The key sits 4% to 8% of the plot's width right of it, its labels
+  # after (as composition_barplot()'s): room for all of that.
+  if (key) mai[4L] <- max(mai[4L], (0.1 * (graphics::par('fin')[[1L]] - mai[2L]) + 0.55) / 1.1)
 
   cap <- c(
     if (P > p) sprintf('%d of %d features shown', p, P),

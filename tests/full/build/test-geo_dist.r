@@ -104,7 +104,11 @@ expect_null(attr(geo_dist(c('lon', 'lat'), data = data.frame(lon = sites[, 1], l
 expect_null(attr(geo_dist(unname(sites)), 'Labels'))
 
 # Integer coordinates.
-expect_identical(plain(geo_dist(cbind(c(0L, 90L), c(0L, 0L)))), pi / 2 * R)
+# (Integers give what the same doubles give; a quarter of the equator,
+# to rounding: the trigonometry of macOS's maths library differs in the
+# last bits.)
+expect_identical(plain(geo_dist(cbind(c(0L, 90L), c(0L, 0L)))), plain(geo_dist(cbind(c(0, 90), c(0, 0)))))
+expect_equal(plain(geo_dist(cbind(c(0L, 90L), c(0L, 0L)))), pi / 2 * R, tolerance = 1e-14)
 
 
 #--------------------------------------------------------
