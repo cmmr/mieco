@@ -139,4 +139,17 @@
   expect_error(alpha_lm(x, ~ group + (const | subject), mc), 'vary too little')
   expect_error(linda(counts, ~ group + (day | subject), dmeta), 'one random intercept')
 
+  # The kernel at lme4's theta (a given `theta`, the tests' entry), one
+  # model and metric: lme4's deviance, sigma and coefficients. (The
+  # validation tier runs every model and metric.)
+  r  <- ref$fits[[paste('lin', colnames(ref$x)[[1]], sep = '_')]]
+  d  <- ref$meta[r$rows, ]
+  X  <- stats::model.matrix(~ group * day, d)
+  fit <- .Call(C_alpha_lmm_slopes, unname(X) + 0, cbind(ref$x[r$rows, 1]), as.integer(factor(d$subject)),
+               cbind(1, d$day) + 0, FALSE, matrix(r$theta, 1), TRUE, 1L)
+  expect_true(abs(fit$deviance - r$remlcrit) < 1e-9)
+  expect_true(maxrel(fit$sigma, r$sigma) < 1e-10)
+  expect_true(maxrel(fit$coef, r$fixef, floor = 1e-6) < 1e-9)
+  expect_identical(fit$singular, r$singular)
+
 #})
