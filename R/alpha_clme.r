@@ -12,8 +12,7 @@
 #' intercept, and the p-value comes from a residual bootstrap: the
 #' constrained linear mixed effects model (CLME) of Farnan, Ivanova &
 #' Peddada (2014), as the R package CLME computes it (Jelsema & Peddada
-#' 2016), for each metric (column) of `x`. Results are CLME's to rounding
-#' (see "Differences from CLME").
+#' 2016), for each metric (column) of `x` (see "Differences from CLME").
 #'
 #' @inheritParams alpha_wilcoxon
 #'
@@ -70,7 +69,7 @@
 #'
 #' @param n_bootstraps  How many bootstrap samples (resamples with
 #'        replacement of the residuals, and of the random effects) give the
-#'        p-values: a whole number from 1 to 1e6. Default: `1000`, CLME's.
+#'        p-values: a whole number from 1 to 1e5. Default: `1000`, CLME's.
 #'        A p-value near 0.05 has a Monte Carlo error of about 0.007 with
 #'        1,000 samples: use 10,000 to report one.
 #'
@@ -99,6 +98,9 @@
 #'   (see [mieco_kinds]), whose plot is [plot_box()] ([alpha_clme_plots]).
 #'   A metric that can't be fitted (a level without values, a single value)
 #'   has `NaN` results, with a warning.
+#'
+#'   `as.data.frame(x, part = )` gives the global tests (`"tests"`, the
+#'   default), or the `"means"`, `"constraints"` or `"coef"` table below.
 #'
 #'   Attributes: `method` (`"alpha_clme"`), `n_samples`, `formula` (the
 #'   model, random intercept included), `term`, `statistic`, `patterns` (a
@@ -151,21 +153,39 @@
 #' pattern is a set of constraints \eqn{\theta_{1b} \ge \theta_{1a}}; the
 #' null hypothesis is \eqn{\theta_{11} = \dots = \theta_{1K}}.
 #'
-#' **The estimator** is CLME's (Farnan et al. 2014, Algorithm A.1): from the
-#' ordinary least squares fit, residual variances of RSS / n (per group),
-#' and \eqn{\tau^2} by iterated MINQUE (Rao 1972), an EM-type iteration
-#' updates the residual variances, the coefficients and \eqn{\tau^2}, and
-#' projects \eqn{\theta_1} onto the pattern's cone in the metric of the
-#' diagonal of \eqn{X_1'\Psi^{-1}X_1} (\eqn{\Psi = \tau^2UU' + \Sigma}),
-#' which pools violating levels into their weighted mean (Robertson,
-#' Wright & Dykstra 1988). It stops, as CLME does, when the mean of the
-#' coefficients' changes relative to their previous values falls below
-#' 1e-4, those values keeping their signs, or after 500 iterations. Without
-#' a random intercept and with one variance this converges to the
-#' constrained least-squares fit. The covariance of \eqn{\hat\theta},
-#' \eqn{(X'\Psi^{-1}X)^{-1}}, and the null estimate (the levels' weighted
-#' mean, weights \eqn{X_1'\Psi^{-1}X_1}'s diagonal, covariates as fitted)
-#' are taken at the last iteration's \eqn{\Psi}.
+#' **The estimator** of Farnan et al. (2014, Algorithm A.1) starts from the
+#' ordinary least squares fit, then in turn updates the residual variances,
+#' the coefficients and \eqn{\tau^2}, and projects \eqn{\theta_1} onto the
+#' pattern, which pools levels that violate it into their weighted mean
+#' (Robertson, Wright & Dykstra 1988).
+#'
+#' * *Without a random intercept*, `alpha_clme()` gives the exact end point
+#'   of that iteration: the least-squares fit among those that satisfy the
+#'   pattern, with residual variance \eqn{RSS / n}. With `var_equal =
+#'   FALSE`, each level's variance is its own \eqn{RSS_j / n_j}, and the
+#'   fit is weighted by their inverses (Hoferkamp & Peddada 2002).
+#' * *With a random intercept*, it is CLME's own iteration, step for step:
+#'   \eqn{\tau^2} starts at the iterated MINQUE (Rao 1972); with \eqn{\Psi
+#'   = \tau^2UU' + \Sigma}, the projection weighs the levels by the
+#'   diagonal of \eqn{X_1'\Psi^{-1}X_1}; and it stops when the
+#'   coefficients' mean change, relative to their previous values, is
+#'   below 1e-4, or after 500 iterations (see "Random intercepts" below).
+#'
+#' The covariance of \eqn{\hat\theta} is \eqn{(X'\Psi^{-1}X)^{-1}}, and the
+#' null estimate puts every level at the weighted mean of
+#' \eqn{\tilde\theta_1} (weights: the diagonal of
+#' \eqn{X_1'\Psi^{-1}X_1}), the covariates as fitted.
+#'
+#' **Random intercepts: a caution.** CLME's stopping rule divides each
+#' change by the previous value *with its sign*, so a negative coefficient
+#' counts as a negative change and can stop the iteration early, even after
+#' one step. The estimates then depend a little on where the values and the
+#' covariates have their zero. `alpha_clme()` keeps the rule, so that its
+#' results are CLME's; `n_iters` shows how many iterations were run. The
+#' p-value stays that of a bootstrap whose samples are fitted by the same
+#' rule. With values above zero, such as alpha diversity, negative
+#' coefficients are the covariates': another reference level, or a
+#' numeric covariate with its sign reversed, avoids them.
 #'
 #' **Statistics.** The likelihood-ratio type (`'lrt'`) is CLME's: \eqn{T =
 #' 2 (\tilde\theta - \tilde\theta_0)' \widehat{\mathrm{Cov}}(\hat\theta)
@@ -211,31 +231,34 @@
 #' and its p-value counts the bootstrap samples whose noise exceeds it:
 #' about 0.8 for the richness of the case study of Lin et al. (2024).
 #'
-#' **Differences from CLME.** The estimates, statistics, covariances and
-#' iterations are CLME 2.0-13's to rounding, as are its bootstrap samples
-#' when given the same draws (validated). Then:
+#' **Differences from CLME** (version 2.0-13).
 #'
-#' * The draws come from PCG with `seed`, not R's generator: p-values agree
-#'   with CLME's to Monte Carlo error, not exactly. R's `.Random.seed` is
-#'   never read or changed (CLME's `summary(seed =)` calls [set.seed()]).
+#' * Without a random intercept, the estimates are the exact constrained
+#'   least-squares fit. CLME's iteration, with its default settings, stops
+#'   short of it (a relative change of 1e-4, or its sign rule, above): the
+#'   means usually differ by less than 0.001, and by up to 0.08 in
+#'   simulated data of 40 samples with a residual standard deviation of 1.
+#'   Run to convergence, CLME gives the same estimates and statistics.
+#' * With a random intercept, the estimates, statistics, standard errors
+#'   and bootstrap samples (given the same draws) are CLME's to rounding.
 #' * p = 1 when every level is pooled (above).
-#' * The order is the factor's levels (CLME guesses it from an ordered
-#'   factor's, with a warning for others), and a numeric term's sorted
-#'   values; the term need not come first in `formula`.
-#' * The individual p-values are also adjusted (`p_adjusted`); CLME's
-#'   printout shows the global p-value in their place (2.0-13): read its
-#'   object's `p.value.ind`.
-#' * No `all_pair` mode: compare all pairs with [alpha_lm()] and
-#'   `pairwise = TRUE`. No custom test statistics.
-#' * With `var_equal = FALSE` and a random intercept, CLME's bootstrap p-values
-#'   were not reproduced draw for draw (one or two samples in 60 differ in
-#'   the probes); the estimates and statistics are its own.
+#' * The bootstrap draws come from `seed` by PCG, not from R's generator,
+#'   so p-values agree to Monte Carlo error only. R's `.Random.seed` is
+#'   never read or changed (CLME's `summary(seed = )` calls [set.seed()]).
+#' * A factor's levels give the order, whether or not it is an ordered
+#'   factor, and the term need not come first in `formula`.
+#' * `p_adjusted` is added to the individual tests. (CLME 2.0-13 prints the
+#'   global p-value beside each of them; the right ones are in its
+#'   `p.value.ind`.)
+#' * There is no `all_pair` mode (use [alpha_lm()] with `pairwise = TRUE`),
+#'   one random intercept at most, `gfix` for the term's levels only, and
+#'   no custom statistics.
 #'
-#' **Speed.** The fits are in C, threaded over the bootstrap samples. A
-#' fixed-effects model of 200 samples and 4 levels takes about a
-#' millisecond per bootstrap sample and pattern; a random intercept adds
-#' the EM's iterations (often 10 to 50). CLME takes about 4 ms (fixed) and
-#' 13 to 35 ms (mixed) per sample in R.
+#' **Speed.** The fits are in C, and the bootstrap samples are spread over
+#' the threads. The default 1,000 samples of two patterns take, per metric
+#' of 200 samples on one core, about 0.02 seconds without a random
+#' intercept and 0.3 seconds with one (0.07 and 0.7 seconds for 1,000
+#' samples). CLME takes seconds to minutes.
 #'
 #' **Same names in other packages.** None is masked. CLME's `clme()` fits
 #' the same models.
@@ -414,8 +437,9 @@ alpha_clme_fit <- function (env, xname, boot_index) {
   f <- formula
   if (is.character(f) && length(f) == 1L && !is.na(f)) f <- formula_lang(f, names(al))
   fvars <- tryCatch(all.vars(f), error = function (e) character(0))
+  tm <- tryCatch(stats::terms(eval(f)), error = function (e) NULL)
+  tl <- attr(tm, 'term.labels')
   if (is.null(groups)) {
-    tl <- tryCatch(attr(stats::terms(eval(f)), 'term.labels'), error = function (e) character(0))
     if (length(tl) && label_name(tl[[1]]) %in% names(al)) groups <- label_name(tl[[1]])
     else
       stop_input(
@@ -424,6 +448,14 @@ alpha_clme_fit <- function (env, xname, boot_index) {
   }
   if (!groups %in% fvars)
     stop_input('`term` must be a variable of `formula`: `', groups, '` is not.', arg = 'term')
+  tcode <- name_code(groups)
+  if (!is.null(tm) && !tcode %in% tl)
+    stop_input('`', groups, '` must be a main effect of `formula`, as `~ ', tcode, ' + ...`.', arg = 'formula')
+  if (!is.null(tm) && sum(attr(tm, 'factors')[tcode, ] > 0) > 1L)
+    stop_input(
+      '`', groups, '` must not be in an interaction: its levels\' means are ',
+      'what the order constrains. For an order within groups, combine the ',
+      'variables into one factor and give `patterns` as a matrix.', arg = 'formula' )
 
   vars <- intersect(unique(c(fvars, rnd$random)), names(al))
   vna  <- vars[vapply(al[vars], anyNA, logical(1))]
@@ -444,8 +476,10 @@ alpha_clme_fit <- function (env, xname, boot_index) {
   #--------------------------------------------------------
   tv  <- al[[groups]]
   lev <- clme_levels(tv, groups)
-  al[[groups]] <- factor(clme_level_labels(tv, lev), levels = lev)
+  al[[groups]] <- factor(as.character(tv), levels = lev)
   K   <- length(lev)
+  if (K < 2L)
+    stop_input('`', groups, '` needs at least two levels; it has ', K, '.', arg = 'term')
   code <- as.integer(al[[groups]])
   empty <- lev[tabulate(code, K) == 0L]
   if (length(empty))
@@ -454,21 +488,13 @@ alpha_clme_fit <- function (env, xname, boot_index) {
       '` ha', if (length(empty) > 1) 've' else 's', ' no samples: every level of the ',
       'order needs some. Drop unused levels (droplevels()) first.', arg = 'term' )
 
-  des <- da_design(formula, al, groups, ss, nk, 'An order-restricted test')
-  tt  <- attr(des$X, 'term.labels')
-  fac <- attr(des$terms, 'factors')
-  tcode <- name_code(groups)
-  if (!tcode %in% tt)
-    stop_input(
-      '`', groups, '` must be a main effect of `formula`, as `~ ', tcode,
-      ' + ...`.', arg = 'formula' )
-  if (!is.null(fac) && tcode %in% rownames(fac) && sum(fac[tcode, ] > 0) > 1L)
-    stop_input(
-      '`', groups, '` must not be in an interaction: its levels\' means are ',
-      'what the order constrains. For an order within groups, combine the ',
-      'variables into one factor and give `patterns` as a matrix.', arg = 'formula' )
+  # Its warning of a rank deficient design is an error here, below.
+  des <- withCallingHandlers(
+    da_design(formula, al, groups, ss, nk, 'An order-restricted test'),
+    warning = function (w)
+      if (grepl('rank deficient', conditionMessage(w), fixed = TRUE)) invokeRestart('muffleWarning') )
   asg <- attr(des$X, 'assign')
-  ti  <- match(tcode, tt)
+  ti  <- match(tcode, attr(des$X, 'term.labels'))
   X2  <- des$X[, asg != 0L & asg != ti, drop = FALSE]
   cov_names <- colnames(X2)
   X2  <- unname(X2)
@@ -669,8 +695,8 @@ clme_statistic <- function (v) {
 
 
 clme_n_bootstraps <- function (v) {
-  if (!is.numeric(v) || length(v) != 1L || is.na(v) || v %% 1 != 0 || v < 1 || v > 1e6)
-    stop_input('`n_bootstraps` must be a whole number from 1 to 1e6.', arg = 'n_bootstraps')
+  if (!is.numeric(v) || length(v) != 1L || is.na(v) || v %% 1 != 0 || v < 1 || v > 1e5)
+    stop_input('`n_bootstraps` must be a whole number from 1 to 1e5.', arg = 'n_bootstraps')
   as.integer(v)
 }
 
@@ -697,11 +723,6 @@ clme_levels <- function (v, name) {
     'numeric; it is ', class(v)[[1]], '. Make it a factor with its levels in ',
     'order, such as `factor(dose, levels = c("none", "low", "high"))`.', arg = 'term' )
 }
-
-clme_level_labels <- function (v, lev) {
-  if (is.factor(v)) as.character(v) else as.character(v)
-}
-
 
 #------------------------------------------------------------------------------
 # The patterns: names, constraint matrices, or a list of either. Returns
@@ -745,6 +766,13 @@ clme_patterns <- function (patterns, nodes, lev) {
         'numbers, 1 to ', K, '.', arg = 'nodes' )
     node_idx <- unique(node_idx)
   }
+
+  # `nodes` with patterns that have none is a mistake.
+  nodal <- vapply(items, function (p) is.character(p) && any(p %in% CLME_PATTERNS[-(1:2)]), logical(1))
+  if (!is.null(nodes) && !any(nodal))
+    stop_input(
+      '`nodes` is only used with the patterns "umbrella", "valley", "tree" ',
+      'and "tree_decreasing".', arg = 'nodes' )
 
   out <- list(); labels <- character(0)
   add <- function (A, B, label) {
@@ -819,6 +847,19 @@ clme_patterns <- function (patterns, nodes, lev) {
   })
   list(list = out, labels = labels, matrices = matrices)
 }
+
+
+# as.data.frame(x, part = ): the global tests, and the tables beside them.
+as_data_frame_mieco_alpha_clme <- function (x, part = 'tests', ...) {
+  if (part != 'tests') return (attr(x, part, exact = TRUE))
+  df <- x
+  attributes(df) <- attributes(df)[c('names', 'row.names')]
+  class(df) <- 'data.frame'
+  df
+}
+
+has_parts_mieco_alpha_clme <- function (x, part)
+  part == 'tests' || is.data.frame(attr(x, part, exact = TRUE))
 
 
 #------------------------------------------------------------------------------

@@ -92,7 +92,7 @@ samples. Default: \code{TRUE}, one residual variance.}
 
 \item{n_bootstraps}{How many bootstrap samples (resamples with
 replacement of the residuals, and of the random effects) give the
-p-values: a whole number from 1 to 1e6. Default: \code{1000}, CLME's.
+p-values: a whole number from 1 to 1e5. Default: \code{1000}, CLME's.
 A p-value near 0.05 has a Monte Carlo error of about 0.007 with
 1,000 samples: use 10,000 to report one.}
 
@@ -122,6 +122,9 @@ mieco result (see \link{mieco}) of kinds \code{c("alpha_clme", "alpha_test")}
 (see \link{mieco_kinds}), whose plot is \code{\link[=plot_box]{plot_box()}} (\link{alpha_clme_plots}).
 A metric that can't be fitted (a level without values, a single value)
 has \code{NaN} results, with a warning.
+
+\code{as.data.frame(x, part = )} gives the global tests (\code{"tests"}, the
+default), or the \code{"means"}, \code{"constraints"} or \code{"coef"} table below.
 
 Attributes: \code{method} (\code{"alpha_clme"}), \code{n_samples}, \code{formula} (the
 model, random intercept included), \code{term}, \code{statistic}, \code{patterns} (a
@@ -162,8 +165,7 @@ inequality constraints, with covariates and an optional random
 intercept, and the p-value comes from a residual bootstrap: the
 constrained linear mixed effects model (CLME) of Farnan, Ivanova &
 Peddada (2014), as the R package CLME computes it (Jelsema & Peddada
-2016), for each metric (column) of \code{x}. Results are CLME's to rounding
-(see "Differences from CLME").
+2016), for each metric (column) of \code{x} (see "Differences from CLME").
 }
 \details{
 \strong{Which test.} The common "test for trend" across ordered groups gives
@@ -186,21 +188,39 @@ diagonal with one variance, or one per level (\code{var_equal = FALSE}). A
 pattern is a set of constraints \eqn{\theta_{1b} \ge \theta_{1a}}; the
 null hypothesis is \eqn{\theta_{11} = \dots = \theta_{1K}}.
 
-\strong{The estimator} is CLME's (Farnan et al. 2014, Algorithm A.1): from the
-ordinary least squares fit, residual variances of RSS / n (per group),
-and \eqn{\tau^2} by iterated MINQUE (Rao 1972), an EM-type iteration
-updates the residual variances, the coefficients and \eqn{\tau^2}, and
-projects \eqn{\theta_1} onto the pattern's cone in the metric of the
-diagonal of \eqn{X_1'\Psi^{-1}X_1} (\eqn{\Psi = \tau^2UU' + \Sigma}),
-which pools violating levels into their weighted mean (Robertson,
-Wright & Dykstra 1988). It stops, as CLME does, when the mean of the
-coefficients' changes relative to their previous values falls below
-1e-4, those values keeping their signs, or after 500 iterations. Without
-a random intercept and with one variance this converges to the
-constrained least-squares fit. The covariance of \eqn{\hat\theta},
-\eqn{(X'\Psi^{-1}X)^{-1}}, and the null estimate (the levels' weighted
-mean, weights \eqn{X_1'\Psi^{-1}X_1}'s diagonal, covariates as fitted)
-are taken at the last iteration's \eqn{\Psi}.
+\strong{The estimator} of Farnan et al. (2014, Algorithm A.1) starts from the
+ordinary least squares fit, then in turn updates the residual variances,
+the coefficients and \eqn{\tau^2}, and projects \eqn{\theta_1} onto the
+pattern, which pools levels that violate it into their weighted mean
+(Robertson, Wright & Dykstra 1988).
+\itemize{
+\item \emph{Without a random intercept}, \code{alpha_clme()} gives the exact end point
+of that iteration: the least-squares fit among those that satisfy the
+pattern, with residual variance \eqn{RSS / n}. With \code{var_equal = FALSE}, each level's variance is its own \eqn{RSS_j / n_j}, and the
+fit is weighted by their inverses (Hoferkamp & Peddada 2002).
+\item \emph{With a random intercept}, it is CLME's own iteration, step for step:
+\eqn{\tau^2} starts at the iterated MINQUE (Rao 1972); with \eqn{\Psi
+  = \tau^2UU' + \Sigma}, the projection weighs the levels by the
+diagonal of \eqn{X_1'\Psi^{-1}X_1}; and it stops when the
+coefficients' mean change, relative to their previous values, is
+below 1e-4, or after 500 iterations (see "Random intercepts" below).
+}
+
+The covariance of \eqn{\hat\theta} is \eqn{(X'\Psi^{-1}X)^{-1}}, and the
+null estimate puts every level at the weighted mean of
+\eqn{\tilde\theta_1} (weights: the diagonal of
+\eqn{X_1'\Psi^{-1}X_1}), the covariates as fitted.
+
+\strong{Random intercepts: a caution.} CLME's stopping rule divides each
+change by the previous value \emph{with its sign}, so a negative coefficient
+counts as a negative change and can stop the iteration early, even after
+one step. The estimates then depend a little on where the values and the
+covariates have their zero. \code{alpha_clme()} keeps the rule, so that its
+results are CLME's; \code{n_iters} shows how many iterations were run. The
+p-value stays that of a bootstrap whose samples are fitted by the same
+rule. With values above zero, such as alpha diversity, negative
+coefficients are the covariates': another reference level, or a
+numeric covariate with its sign reversed, avoids them.
 
 \strong{Statistics.} The likelihood-ratio type (\code{'lrt'}) is CLME's: \eqn{T =
 2 (\tilde\theta - \tilde\theta_0)' \widehat{\mathrm{Cov}}(\hat\theta)
@@ -245,32 +265,35 @@ p-value is 1. CLME computes a statistic of rounding noise there (1e-29),
 and its p-value counts the bootstrap samples whose noise exceeds it:
 about 0.8 for the richness of the case study of Lin et al. (2024).
 
-\strong{Differences from CLME.} The estimates, statistics, covariances and
-iterations are CLME 2.0-13's to rounding, as are its bootstrap samples
-when given the same draws (validated). Then:
+\strong{Differences from CLME} (version 2.0-13).
 \itemize{
-\item The draws come from PCG with \code{seed}, not R's generator: p-values agree
-with CLME's to Monte Carlo error, not exactly. R's \code{.Random.seed} is
-never read or changed (CLME's \code{summary(seed =)} calls \code{\link[=set.seed]{set.seed()}}).
+\item Without a random intercept, the estimates are the exact constrained
+least-squares fit. CLME's iteration, with its default settings, stops
+short of it (a relative change of 1e-4, or its sign rule, above): the
+means usually differ by less than 0.001, and by up to 0.08 in
+simulated data of 40 samples with a residual standard deviation of 1.
+Run to convergence, CLME gives the same estimates and statistics.
+\item With a random intercept, the estimates, statistics, standard errors
+and bootstrap samples (given the same draws) are CLME's to rounding.
 \item p = 1 when every level is pooled (above).
-\item The order is the factor's levels (CLME guesses it from an ordered
-factor's, with a warning for others), and a numeric term's sorted
-values; the term need not come first in \code{formula}.
-\item The individual p-values are also adjusted (\code{p_adjusted}); CLME's
-printout shows the global p-value in their place (2.0-13): read its
-object's \code{p.value.ind}.
-\item No \code{all_pair} mode: compare all pairs with \code{\link[=alpha_lm]{alpha_lm()}} and
-\code{pairwise = TRUE}. No custom test statistics.
-\item With \code{var_equal = FALSE} and a random intercept, CLME's bootstrap p-values
-were not reproduced draw for draw (one or two samples in 60 differ in
-the probes); the estimates and statistics are its own.
+\item The bootstrap draws come from \code{seed} by PCG, not from R's generator,
+so p-values agree to Monte Carlo error only. R's \code{.Random.seed} is
+never read or changed (CLME's \code{summary(seed = )} calls \code{\link[=set.seed]{set.seed()}}).
+\item A factor's levels give the order, whether or not it is an ordered
+factor, and the term need not come first in \code{formula}.
+\item \code{p_adjusted} is added to the individual tests. (CLME 2.0-13 prints the
+global p-value beside each of them; the right ones are in its
+\code{p.value.ind}.)
+\item There is no \code{all_pair} mode (use \code{\link[=alpha_lm]{alpha_lm()}} with \code{pairwise = TRUE}),
+one random intercept at most, \code{gfix} for the term's levels only, and
+no custom statistics.
 }
 
-\strong{Speed.} The fits are in C, threaded over the bootstrap samples. A
-fixed-effects model of 200 samples and 4 levels takes about a
-millisecond per bootstrap sample and pattern; a random intercept adds
-the EM's iterations (often 10 to 50). CLME takes about 4 ms (fixed) and
-13 to 35 ms (mixed) per sample in R.
+\strong{Speed.} The fits are in C, and the bootstrap samples are spread over
+the threads. The default 1,000 samples of two patterns take, per metric
+of 200 samples on one core, about 0.02 seconds without a random
+intercept and 0.3 seconds with one (0.07 and 0.7 seconds for 1,000
+samples). CLME takes seconds to minutes.
 
 \strong{Same names in other packages.} None is masked. CLME's \code{clme()} fits
 the same models.

@@ -25,13 +25,20 @@
 //               tau^2 += tau^4 / Q tr[U'(Psi^-1 r r' Psi^-1 - Psi^-1) U],
 //               theta1 = the projection of theta1 onto the pattern's cone
 //               in the metric diag(X1' Psi^-1 X1).
-//   Stop        when mean((|theta - theta_old|) / theta_old) < 1e-4 (as
-//               signed by theta_old: CLME's rule), or after 500.
+//   Stop        when mean(|theta - theta_old| / theta_old) < 1e-4, the
+//               old values signed (CLME's rule), or after 500.
 //   Results     cov = (X' Psi^-1 X)^-1 and the null estimate (theta1 all
 //               equal to its weighted mean, weights diag(X1' Psi^-1 X1)),
 //               at the last iteration's Psi; LRT-type T = 2 d' cov d,
 //               d = theta - theta0; Williams-type W = (theta_b - theta_a) /
 //               se(theta_b - theta_a) per contrast.
+//
+// Without a random effect the iteration's limit is the constrained least
+// squares fit (sigma^2_g = RSS_g / n_g; with several groups, weighted by
+// 1 / sigma^2_g), which cl_exact() computes to convergence. CLME's rule can
+// stop short of it, after one iteration when a coefficient is negative.
+// With a random effect the fit is CLME's own, stopping rule included (the
+// owner's decision, plans/clme.md).
 //
 // I-MINQUE (Rao 1972): phi = (tau^2, sigma^2_g), from (1, OLS RSS_g / n_g),
 // solving S phi = z with R = W^-1 - W^-1 X (X' W^-1 X)^-1 X' W^-1, S_ij =
@@ -51,7 +58,6 @@
 
 #include "mieco.h"
 #include <float.h>   // DBL_EPSILON
-#include <limits.h>  // INT_MAX
 
 
 //======================================================
@@ -82,8 +88,8 @@ typedef struct {
   double       *C;        // r x K: the constraints as rows of C x >= 0
 } cl_pattern;
 
+static int64_t     cl_from, cl_to;   // the bootstrap tasks of this round
 static int         cl_K, cl_P, cl_p2, cl_kv, cl_M, cl_nfull, cl_npat, cl_rmax, cl_stat, cl_B;
-static int         cl_has_re;
 static uint64_t    cl_seed;
 static const double *cl_Yfull, *cl_X2full;
 static const int   *cl_levfull, *cl_subfull, *cl_vgfull, *cl_index, *cl_valid;
@@ -279,6 +285,20 @@ static int cl_find (int *par, int i) {
   return i;
 }
 
+// The sets of levels (par: a union-find forest) that constraints join
+// whose two levels are within `tol` of each other in x.
+static void cl_sets (const cl_pattern *pt, const double *x, double tol, int *par) {
+  int r = pt->r;
+  for (int j = 0; j < cl_K; j++) par[j] = j;
+  for (int i = 0; i < r; i++) {
+    int a = pt->A[i], b = pt->A[i + r];
+    if (fabs(x[b] - x[a]) <= tol) {
+      int ra = cl_find(par, a), rb = cl_find(par, b);
+      if (ra != rb) par[ra] = rb;
+    }
+  }
+}
+
 static int cl_iso (const cl_pattern *pt, const double *t, const double *wt, double *x, double *w, int *iw) {
   int K = cl_K, r = pt->r;
   double *G = w, *Gi = G + K * K, *c = Gi + K * K, *qw = c + K;
@@ -290,17 +310,8 @@ static int cl_iso (const cl_pattern *pt, const double *t, const double *wt, doub
   }
   if (!qp_solve(G, Gi, c, pt->C, r, K, x, qw, iw)) return 0;  // # nocov: the cone's projection always converges
 
-  // The level sets.
   int *par = iw + 2 * r;
-  for (int j = 0; j < K; j++) par[j] = j;
-  double tol = 1e-10 * (big + 1e-300);
-  for (int i = 0; i < r; i++) {
-    int a = pt->A[i], b = pt->A[i + r];
-    if (fabs(x[b] - x[a]) <= tol) {
-      int ra = cl_find(par, a), rb = cl_find(par, b);
-      if (ra != rb) par[ra] = rb;
-    }
-  }
+  cl_sets(pt, x, 1e-10 * big, par);
   double *sw = G, *st = Gi;   // reused: K each
   for (int j = 0; j < K; j++) { sw[j] = 0; st[j] = 0; }
   for (int j = 0; j < K; j++) {
@@ -315,8 +326,22 @@ static int cl_iso (const cl_pattern *pt, const double *t, const double *wt, doub
 }
 
 
+// The null estimate: theta1's weighted mean in every level (exactly
+// theta1 when all its levels are pooled), the covariates as fitted.
+static void cl_null (const double *theta, const double *wt, double *null) {
+  int K = cl_K, pooled = 1;
+  for (int a = 0; a < cl_P; a++) null[a] = theta[a];
+  for (int j = 1; j < K; j++) if (theta[j] != theta[0]) pooled = 0;
+  if (pooled) return;
+  double sw = 0, st = 0;
+  for (int j = 0; j < K; j++) { sw += wt[j]; st += wt[j] * theta[j]; }
+  for (int j = 0; j < K; j++) null[j] = st / sw;
+}
+
+
 //======================================================
-// One constrained fit (CLME's EM): y, the pattern, the
+// One constrained fit (CLME's EM; cl_exact() without a
+// random effect): y, the pattern, the
 // starting tau^2 (MINQUE's; 0 without a random effect).
 // Returns 1, with theta, theta0 (null), cov, unconstrained
 // estimate (unc, at the same Psi), ssq (kv), tau2, the
@@ -324,6 +349,114 @@ static int cl_iso (const cl_pattern *pt, const double *t, const double *wt, doub
 //======================================================
 #define CL_EPS   1e-4
 #define CL_ITERS 500
+#define CL_TOL   1e-12     // cl_exact()'s relative change of theta
+#define CL_EXACT_ITERS 5000
+#define CL_FLOOR 1e-10     // the smallest share of the overall residual variance
+
+// The fit without a random effect: theta minimises the residual sum of
+// squares, weighted by 1 / sigma^2_g, subject to the pattern (the
+// active-set QP, then an exact refit with each set of pooled levels as one
+// column); with several variance groups, repeated with sigma^2_g = RSS_g /
+// n_g until theta stays the same. On entry ssq holds the OLS fit's; on
+// return the constrained fit's.
+static int cl_exact (
+    const cl_metric *m, const double *y, const cl_pattern *pt,
+    double *theta, double *null, double *cov, double *unc, double *ssq,
+    int *iters, double *w, int *iw ) {
+
+  int n = m->n, P = cl_P, K = cl_K, p2 = cl_p2, kv = cl_kv, r = pt->r;
+  double *u   = w;               // n
+  double *old = u + n;           // P
+  double *t   = old + P;         // P: X' Sigma^-1 y
+  double *c   = t + P;           // P
+  double *b   = c + P;           // P
+  double *Mx  = b + P;           // P P
+  double *Mi  = Mx + P * P;      // P P
+  double *R   = Mi + P * P;      // P P: the pooled model's
+  double *Ri  = R + P * P;       // P P
+  double *C   = Ri + P * P;      // r P: the constraints, over all of theta
+  double *tmp = C + r * P;       // qp_wlen(r, P), or P P + P
+  int    *par = iw + 2 * r;      // K
+  int    *col = par + K;         // K: each level's column in the pooled model
+
+  for (int i = 0; i < r * P; i++) C[i] = 0;
+  for (int i = 0; i < r * K; i++) C[i] = pt->C[i];
+
+  double all = 0;
+  for (int g = 0; g < kv; g++) all += ssq[g] * m->nv[g] / n;
+  int it;
+  for (it = 1; it <= CL_EXACT_ITERS; it++) {
+
+    // One group: its variance does not change theta.
+    double one = 1;
+    const double *sg = (kv == 1) ? &one : ssq;
+    for (int a = 0; a < P; a++) old[a] = theta[a];
+    psi_xtx(m, sg, 0, Mx, tmp);
+    psi_solve(m, sg, 0, y, u);
+    xt_vec(m, u, t);
+    if (!cl_inv(Mx, P, Mi, tmp)) return 0;  // # nocov: X has full rank (checked in R)
+    double big = 0;
+    for (int a = 0; a < P; a++) {
+      c[a] = -t[a];
+      double s = 0;
+      for (int q = 0; q < P; q++) s += Mi[a + q * P] * t[q];
+      unc[a] = s;
+      if (a < K && fabs(s) > big) big = fabs(s);
+    }
+    if (!qp_solve(Mx, Mi, c, C, r, P, theta, tmp, iw)) return 0;  // # nocov: a convex QP over a cone, always feasible
+
+    cl_sets(pt, theta, 1e-9 * big, par);
+    int nb = 0;
+    for (int j = 0; j < K; j++) if (cl_find(par, j) == j) col[j] = nb++;
+    int p = nb + p2;
+    #define CL_COL(a) ((a) < K ? col[cl_find(par, (a))] : nb + (a) - K)
+    for (int i = 0; i < p * p; i++) R[i] = 0;
+    for (int i = 0; i < p; i++) c[i] = 0;
+    for (int a = 0; a < P; a++) {
+      c[CL_COL(a)] += t[a];
+      for (int q = 0; q < P; q++) R[CL_COL(a) + CL_COL(q) * p] += Mx[a + q * P];
+    }
+    if (!cl_inv(R, p, Ri, tmp)) return 0;  // # nocov
+    for (int i = 0; i < p; i++) {
+      double s = 0;
+      for (int q = 0; q < p; q++) s += Ri[i + q * p] * c[q];
+      b[i] = s;
+    }
+    for (int a = 0; a < P; a++) theta[a] = b[CL_COL(a)];
+    #undef CL_COL
+
+    x_vec(m, theta, u);
+    for (int g = 0; g < kv; g++) ssq[g] = 0;
+    for (int i = 0; i < n; i++) { double e = y[i] - u[i]; ssq[m->vg[i]] += e * e; }
+    for (int g = 0; g < kv; g++) {
+      ssq[g] /= m->nv[g];
+      if (kv > 1 && !(ssq[g] > CL_FLOOR * all)) ssq[g] = CL_FLOOR * all;
+    }
+    if (kv == 1) break;
+    double ch = 0, sc = 0;
+    for (int a = 0; a < P; a++) { ch += fabs(theta[a] - old[a]); sc += fabs(theta[a]); }
+    if (ch <= CL_TOL * sc) break;
+  }
+  *iters = it > CL_EXACT_ITERS ? CL_EXACT_ITERS : it;
+
+  // The covariance and the null estimate's weights (n_j / sigma^2_j) at
+  // the constrained fit's variances; the unconstrained estimate likewise.
+  if (kv == 1) for (int i = 0; i < P * P; i++) cov[i] = Mi[i] * ssq[0];
+  else {
+    psi_xtx(m, ssq, 0, Mx, tmp);
+    if (!cl_inv(Mx, P, cov, tmp)) return 0;  // # nocov
+    psi_solve(m, ssq, 0, y, u);
+    xt_vec(m, u, t);
+    for (int a = 0; a < P; a++) {
+      double s = 0;
+      for (int q = 0; q < P; q++) s += cov[a + q * P] * t[q];
+      unc[a] = s;
+    }
+  }
+  for (int j = 0; j < K; j++) c[j] = Mx[j + j * P];
+  cl_null(theta, c, null);
+  return 1;
+}
 
 static int cl_em (
     const cl_metric *m, const double *y, const cl_pattern *pt, double tau0,
@@ -337,8 +470,7 @@ static int cl_em (
   double *old  = dg + n;         // P
   double *t    = old + P;        // P
   double *Mx   = t + P;          // P P
-  double *Mi   = Mx + P * P;     // P P
-  double *A22  = Mi + P * P;     // p2 p2
+  double *A22  = Mx + P * P;     // p2 p2
   double *A22i = A22 + p2 * p2;  // p2 p2
   double *wt   = A22i + p2 * p2; // K
   double *x1   = wt + K;         // K
@@ -358,6 +490,17 @@ static int cl_em (
   for (int g = 0; g < kv; g++) ssq[g] = 0;
   for (int i = 0; i < n; i++) { double e = y[i] - r[i]; ssq[m->vg[i]] += e * e; }
   for (int g = 0; g < kv; g++) ssq[g] /= m->nv[g];
+
+  // No residual variance of zero (resampled residuals that are all the
+  // same in a group): a share of the overall one.
+  double all = 0;
+  for (int g = 0; g < kv; g++) all += ssq[g] * m->nv[g] / n;
+  for (int g = 0; g < kv; g++) if (!(ssq[g] > CL_FLOOR * all)) ssq[g] = CL_FLOOR * all;
+
+  if (Q == 0) {
+    *tau2_out = 0;
+    return cl_exact(m, y, pt, theta, null, cov, unc, ssq, iters, w, iw);
+  }
 
   int it;
   double tau_last = tau2;
@@ -445,16 +588,7 @@ static int cl_em (
     unc[a] = s;
   }
 
-  // The null estimate: theta1's weighted mean in every level
-  // (exactly theta1 when all its levels are pooled).
-  for (int a = 0; a < P; a++) null[a] = theta[a];
-  int pooled = 1;
-  for (int j = 1; j < K; j++) if (theta[j] != theta[0]) pooled = 0;
-  if (!pooled) {
-    double sw = 0, st = 0;
-    for (int j = 0; j < K; j++) { sw += wt[j]; st += wt[j] * theta[j]; }
-    for (int j = 0; j < K; j++) null[j] = st / sw;
-  }
+  cl_null(theta, wt, null);
   return 1;
 }
 
@@ -465,7 +599,8 @@ static int cl_em (
 static double cl_wrow (const double *th, const double *cov, int a, int b) {
   int P = cl_P;
   double v = cov[a + a * P] + cov[b + b * P] - 2 * cov[a + b * P];
-  return (th[b] - th[a]) / sqrt(v);
+  double d = th[b] - th[a];
+  return (d == 0) ? 0 : d / sqrt(v);
 }
 
 static double cl_statistic (const cl_pattern *pt, const double *th, const double *null, const double *cov, double *ind) {
@@ -658,7 +793,7 @@ static int cl_minque (const cl_metric *m, double *phi, double *w) {
 static size_t cl_em_wlen (int n, int Q) {
   int P = cl_P, K = cl_K, p2 = cl_p2;
   return (size_t) 3 * n + 2 * P + 2 * (size_t) P * P + 2 * (size_t) p2 * p2 + 2 * K + cl_kv +
-         (Q > 0 ? Q : 1) + (size_t) P * P + 2 * P + 2 * (size_t) K * K + K + qp_wlen(cl_rmax, K) + 8;
+         (Q > 0 ? Q : 1) + 4 * (size_t) P * P + 4 * P + (size_t) cl_rmax * P + qp_wlen(cl_rmax, P) + 8;
 }
 
 // Per fit: theta, null, cov, unc (P each, cov P P), ssq (kv).
@@ -669,7 +804,7 @@ static void *cl_obs_worker (void *arg) {
   worker_t *wk = (worker_t *) arg;
   double *w  = cl_scr + (size_t) wk->i * cl_scr_len;
   int    *iw = cl_iscr + (size_t) wk->i * cl_iscr_len;
-  int P = cl_P, K = cl_K, kv = cl_kv, M = cl_M, np = cl_npat;
+  int P = cl_P, kv = cl_kv, M = cl_M, np = cl_npat;
 
   for (int j = wk->i; j < M; j += wk->n) {
 
@@ -679,9 +814,7 @@ static void *cl_obs_worker (void *arg) {
 
     double *phi  = w;                     // 1 + kv
     double *fit  = phi + 1 + kv;          // np fits
-    double *best = fit + (size_t) np * (cl_fit_len() + 2);
-    double *ew   = best + P;              // em scratch (also MINQUE's)
-    (void) best;
+    double *ew   = fit + (size_t) np * (cl_fit_len() + 2);  // em scratch (also MINQUE's)
 
     m->tau_mq = 0;
     if (Q > 0) {
@@ -785,7 +918,6 @@ static void *cl_obs_worker (void *arg) {
       for (int i = 0; i < n; i++) if (m->vg[i] == g) m->nu[i] = (sd > 0) ? pa[i] / sd : 0;
     }
   }
-  (void) K;
   return NULL;
 }
 
@@ -799,9 +931,8 @@ static void *cl_boot_worker (void *arg) {
   double *w  = cl_scr + (size_t) wk->i * cl_scr_len;
   int    *iw = cl_iscr + (size_t) wk->i * cl_iscr_len;
   int P = cl_P, M = cl_M, B = cl_B, np = cl_npat, rmax = cl_rmax;
-  int64_t total = (int64_t) M * B;
 
-  for (int64_t task = wk->i; task < total; task += wk->n) {
+  for (int64_t task = cl_from + wk->i; task < cl_to; task += wk->n) {
 
     int j = (int) (task / B), b = (int) (task % B);
     cl_metric *m = cl_met + j;
@@ -817,7 +948,7 @@ static void *cl_boot_worker (void *arg) {
     double *sq = un + P;          // kv
     double *ind = sq + cl_kv;     // rmax
     double *ew = ind + rmax;
-    int *jx = iw + 2 * rmax + cl_K + 8;   // Q
+    int *jx = iw + 2 * rmax + 2 * cl_K + 8;   // Q
 
     rng_t rng;
     rng_seed(&rng, cl_seed, (uint64_t) task);
@@ -880,7 +1011,6 @@ SEXP C_alpha_clme (
   int Qfull = INTEGER(sexp_dims)[1];
   cl_kv = INTEGER(sexp_dims)[2];
   cl_P  = cl_K + cl_p2;
-  cl_has_re = cl_subfull != NULL;
   cl_stat = asInteger(sexp_stat);
   cl_B = asInteger(sexp_B);
   cl_seed = (uint64_t) (uint32_t) asInteger(sexp_seed);
@@ -932,8 +1062,13 @@ SEXP C_alpha_clme (
     m->s0   = (double *) R_alloc((size_t) kv, sizeof(double));
     m->mu0  = (double *) R_alloc((size_t) n, sizeof(double));
     m->nu   = (double *) R_alloc((size_t) n, sizeof(double));
+    // The subjects present, numbered in the order of their codes.
     int q = 0;
-    for (int s = 0; s < Qfull; s++) smap[s] = -1;
+    for (int s = 0; s < Qfull; s++) smap[s] = 0;
+    if (cl_subfull) {
+      for (int i = 0; i < nfull; i++) if (!ISNAN(y[i])) smap[cl_subfull[i]] = 1;
+      for (int s = 0; s < Qfull; s++) if (smap[s]) smap[s] = q++;
+    }
     for (int g = 0; g < kv; g++) m->nv[g] = 0;
     for (int i = 0, k = 0; i < nfull; i++) {
       if (ISNAN(y[i])) continue;
@@ -941,11 +1076,7 @@ SEXP C_alpha_clme (
       m->lev[k] = cl_levfull[i];
       m->vg[k]  = cl_vgfull ? cl_vgfull[i] : 0;
       m->nv[m->vg[k]]++;
-      if (cl_subfull) {
-        int s = cl_subfull[i];
-        if (smap[s] < 0) smap[s] = q++;
-        m->sub[k] = smap[s];
-      } else m->sub[k] = 0;
+      m->sub[k] = cl_subfull ? smap[cl_subfull[i]] : 0;
       for (int a = 0; a < K; a++) m->X[k + (size_t) a * n] = (cl_levfull[i] == a) ? 1 : 0;
       for (int a = 0; a < cl_p2; a++) m->X[k + (size_t) (K + a) * n] = cl_X2full[i + (size_t) a * nfull];
       k++;
@@ -980,7 +1111,7 @@ SEXP C_alpha_clme (
   size_t obs = 1 + kv + (size_t) cl_npat * (cl_fit_len() + 2) + P + (em > mq ? em : mq) + 2 * (size_t) nmax + 3 * (size_t) P * P + 2 * P;
   size_t bt  = (size_t) nmax + cl_fit_len() + cl_rmax + em;
   cl_scr_len  = (obs > bt ? obs : bt) + 8;
-  cl_iscr_len = 2 * (size_t) cl_rmax + K + 8 + Qmax;
+  cl_iscr_len = 2 * (size_t) cl_rmax + 2 * K + 8 + Qmax;
 
   // Outputs.
   SEXP r_theta = PROTECT(allocMatrix(REALSXP, M, P));
@@ -1018,7 +1149,13 @@ SEXP C_alpha_clme (
   cl_iscr = (int *) R_alloc((size_t) ntm * cl_iscr_len, sizeof(int));
 
   run_parallel(cl_obs_worker, nt, M);
-  if (cl_B > 0) run_parallel(cl_boot_worker, nt2, (int) ((int64_t) M * cl_B > INT_MAX ? INT_MAX : (int64_t) M * cl_B));
+  // In rounds, so that a long bootstrap can be interrupted.
+  int64_t total = (int64_t) M * cl_B;
+  for (cl_from = 0; cl_from < total; cl_from = cl_to) {
+    cl_to = cl_from + 5000 < total ? cl_from + 5000 : total;
+    run_parallel(cl_boot_worker, nt2, (int) (cl_to - cl_from));
+    R_CheckUserInterrupt();
+  }
 
   // Which metrics were fitted.
   SEXP r_ok = PROTECT(allocVector(LGLSXP, M));

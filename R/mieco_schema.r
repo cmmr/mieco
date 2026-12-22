@@ -1579,6 +1579,15 @@ schema_choice <- function (name, spec, value) {
 }
 
 
+# Whether an expression has a random term other than an intercept,
+# `(1 | id)`.
+has_random_slope <- function (e) {
+  if (!is.call(e)) return (FALSE)
+  if (as.character(e[[1L]])[[1L]] %in% c('|', '||') && !identical(e[[2L]], 1)) return (TRUE)
+  any(vapply(as.list(e)[-1L], has_random_slope, logical(1)))
+}
+
+
 # A model: a formula (or its string), or its parts. Returns the formula
 # as a string.
 schema_model <- function (name, spec, value, cols) {
@@ -1659,6 +1668,9 @@ schema_model <- function (name, spec, value, cols) {
   txt   <- paste(deparse(f, width.cutoff = 500L), collapse = ' ')
   calls <- all.names(f)
   if (any(calls %in% c('|', '||')) && identical(caps$random, 'none')) bad('takes no random effects here.')
+  # (alpha_gam() makes smooths of lme4's slopes.)
+  if (identical(caps$random, 'intercept') && !isTRUE(caps$smooths) && has_random_slope(f))
+    bad('takes a random intercept only, not random slopes.')
   if ('Condition' %in% calls && !isTRUE(caps$condition)) bad('takes no `Condition()` terms here.')
   if ('ns' %in% calls && !isTRUE(caps$splines)) bad('takes no spline terms here.')
   if (length(gam_smooth_calls(f)) && !isTRUE(caps$smooths))

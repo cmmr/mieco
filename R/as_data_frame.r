@@ -56,6 +56,7 @@
 #' | [distance_decay()] | `fits`, `comparisons` (with groups), `pairs` |
 #' | [core_occupancy()] | `features`, `curve` |
 #' | [phylo_signal()] | `classes`, `optima` |
+#' | [alpha_clme()] | `tests`, `means`, `constraints`, `coef` (with covariates) |
 #' | [coinertia()] | `axes`, `x_scores`, `y_scores`, `x_loadings`, `y_loadings`, `test` (with permutations) |
 #' | [stochasticity_ratio()] | `groups`, `pairs`, `bootstrap` and `comparisons` (with `compare`) |
 #' | [icamp()] | `pairs`, `groups`, `bins`, `contributions`, `taxa` |
@@ -175,6 +176,7 @@ RESULT_PARTS <- list(
   core_occupancy     = c('features', 'curve'),
   halla              = c('blocks', 'members', 'associations'),
   phylo_signal       = c('classes', 'optima'),
+  alpha_clme         = c('tests', 'means', 'constraints', 'coef'),
   coinertia          = c('axes', 'x_scores', 'y_scores', 'x_loadings', 'y_loadings', 'test'),
   stochasticity_ratio = c('groups', 'pairs', 'bootstrap', 'comparisons'),
   icamp              = c('pairs', 'groups', 'bins', 'contributions', 'taxa') )

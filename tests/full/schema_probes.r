@@ -68,6 +68,7 @@ SCHEMA_PROBES <- list(
   aitchison = quote(aitchison(counts, cpus = cpus)),
   alpha_cor = quote(alpha_cor(adiv, 'x', meta, cpus = cpus)),
   alpha_div = quote(alpha_div(ec, 'shannon', tree = tree, cpus = cpus)),
+  alpha_clme = quote(alpha_clme(adiv, ~ day + x, meta, term = 'day', n_bootstraps = 100L, cpus = cpus)),
   alpha_gam = quote(alpha_gam(adiv[, 'simpson'], ~ grp + s(x, k = 5), meta, term = 'grp', cpus = cpus)),
   alpha_div_rarefied = quote(alpha_div_rarefied(ec, 'shannon', depth = 40, tree = tree, times = 3, cpus = cpus)),
   alpha_kruskal = quote(alpha_kruskal(adiv, 'g3', meta, cpus = cpus)),

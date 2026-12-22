@@ -707,7 +707,7 @@ FN_PARAMS <- list(
                                            note = 'Several: the one with the largest statistic is tested, each bootstrap sample taking its own largest. From R, also constraint matrices (a column per level; each row one 1, the larger level, and one -1).'),
                             nodes = arg('string', max_n = NA, forms = c('string', 'integer'),
                                         note = 'Levels of the term of interest, by name or number: the peak of an umbrella, the lowest level of a valley, the root of a tree.'),
-                            n_bootstraps = arg('integer', min = 1, max = 1e6)),
+                            n_bootstraps = arg('integer', min = 1, max = 1e5)),
   backward_select    = list(
     x = ALPHA_VALUES, formula = model_arg(MODEL_SLOPES),
     statistic = arg('choice', choices = FORMALS, when = list(when_is('criterion', 'p_value'))),
