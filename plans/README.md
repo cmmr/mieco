@@ -36,7 +36,11 @@ particular), **the per-method plans and this README win.**
   - Split work into pieces that don't depend on the thread count.
   - Sum in a fixed order; no shared floating-point accumulators.
   - Random parts take `seed = 0L` and use PCG (`src/pcg_basic.c`), never
-    R's RNG. mieco never touches `.Random.seed`.
+    R's RNG. mieco never touches `.Random.seed`. One exception: where a reference's
+    results depend on numpy's legacy generator with a fixed seed, port
+    those draws: `ctf()` starts from `RandomState(42)`, as gemelli does
+    (no `seed` argument), with `random_forest.c`'s MT19937
+    (`mt19937_seed()`, `mt19937_double()`).
 - **No new dependencies, with one exception** (the owner's rule,
   2026-12-16): mieco may list in **Suggests** a package that is one of R's
   "recommended" packages, which ship with the standard R distributions
@@ -488,7 +492,7 @@ can't be mistaken for one another:
 | Wrappers | ✓ `dist_ord`, ✓ `count_ord`, ✓ `dist_test`, ✓ `replace_zeros`, ✓ `da_test`, ✓ `feature_assoc`, ✓ `alpha_test`, ✓ `batch_correct` (+ `list_*` / `match_*`) |
 | Unconstrained, distances | ✓ `pcoa`, ✓ `mds`, ✓ `nmds`, ✓ `isomap`, ✓ `tsne`, ✓ `umap`, ✓ `diffusion_map`, ✓ `pacmap` (item 88), `phate`, `largevis` |
 | Unconstrained, counts | ✓ `pca`, ✓ `rpca`, ✓ `rpca_phylo`, ✓ `ca`, `dca`, ✓ `dpcoa` |
-| Unconstrained, several tables or time series | `rpca_joint`, `ctf` |
+| Unconstrained, several tables or time series | ✓ `rpca_joint`, ✓ `ctf` |
 | Constrained | ✓ `dbrda`, ✓ `capscale`, ✓ `rda`, ✓ `cca`, ✓ `principal_response_curves` |
 | Discriminant (`*da`) | ✓ `lda`, ✓ `plsda`, ✓ `oplsda`, ✓ `splsda` (+ ✓ `splsda_tune`, item 85), ✓ `capda`, ✓ `diablo` (+ ✓ `diablo_tune`; DIABLO, mixOmics' `block.splsda`, item 95) |
 | Fitting onto ordinations | ✓ `envfit`, ✓ `pcoa_biplot`, ✓ `vif` (item 107), ✓ `ord_surface` (item 133: vegan's `ordisurf()`, with mgcv) |

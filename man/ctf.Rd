@@ -131,7 +131,7 @@ confounds.
 \item \strong{Filtering}, as by \code{\link[=rpca]{rpca()}} (including dropping samples with a
 single non-zero feature, with a warning).
 \item \strong{The tensor.} Samples of the same subject at the same state are
-averaged (their counts), with a warning. Each sample is robust-clr
+averaged (their counts, after filtering), with a warning. Each sample is robust-clr
 transformed (zeros are missing) and becomes the subject's fiber at
 its state; subjects without a sample at a state have that fiber
 missing. Features are ordered by decreasing total count (ties by
@@ -216,8 +216,9 @@ order; \code{ctf()} orders both by decreasing eigenvalue.
 means to average them, but replaces the first one's counts by their
 mean truncated to whole numbers, keeps the others in the counts it
 orders subjects and states by, and names the cell after the last one.
-\code{ctf()} averages their counts, and gives each of them the cell's
-trajectory (so they are at distance 0).
+\code{ctf()} averages their counts, as if the table had one sample with the
+mean counts, and gives each of them the cell's trajectory (so they are
+at distance 0).
 \item \strong{Filtering.} gemelli fails (\code{ValueError}) when its filters remove a
 sample; \code{ctf()} leaves the sample out.
 \item A value is missing exactly when its count is 0 (a robust clr value of

@@ -15,6 +15,63 @@ still says to ask, this section wins.
 - The reference's quirks: confirm each in a sandbox run of gemelli first, then follow the plan's recommendation (supervisor's choice): **fix** 1 to 4 and 6, documented under "Differences from gemelli"; **replicate** 5; handle 7 by filtering the metadata with the table. Phylogenetic CTF stays unplanned.
 
 
+## Decisions made while implementing (2026-12-22)
+
+- **The quirks, confirmed by running gemelli 0.0.13** on small tables
+  (two planted groups of subjects, distinct features): (1) the subject
+  biplot puts subjects of both groups on both sides of PC1 and gives the
+  planted features' loadings to noise features, where the same factors
+  with their rows kept separate the groups; (2) reversing the returned
+  eigenvalues fits the tensor better than taking them as paired; (3) the
+  proportions are `s / sum(s)`; (4) state `PC1` is the last of the
+  trajectories' components; (5) a reimplementation with the deflation as
+  read matches `robust_tensor_power_method()` to 3e-16, one that deflates
+  by the components found does not; (6) means are truncated, the table
+  and metadata keep the repeated samples, and the cell is named after the
+  last of them; (7) `ValueError: ... is not in list`. The validation tests
+  also run gemelli's mistakes 1 to 3 on `ctf()`'s factors and get
+  gemelli's published biplot to 1e-10, so nothing else differs.
+- **Eigenvalues.** The CP eigenvalues are all about 1 (ALS normalizes
+  only the state factor; the subject and feature factors carry the size),
+  so quirk 2 changes little, and the components' order means little. The
+  docs say so. The biplot's `PC1` is not the components' `PC1`; both keep
+  gemelli's names.
+- **Repeated samples** are averaged after filtering, before the features,
+  subjects and states are ordered: the result is that of a table with one
+  sample holding the mean counts (tested against gemelli on that table).
+  Each of them has a row in `trajectories` and `dm`, at distance 0.
+- **Missing metadata:** `NA` in `subjects` or `states` leaves the sample
+  out (the usual rule, `?mieco_missing`): a missing cell is what CTF is
+  for, so it is not one of the longitudinal exceptions.
+- **`states` of any type**, not only numbers. Subjects and states are in
+  the results in `long_levels()`' order (levels, or sorted); gemelli's
+  orders (by total count) are used inside, where they decide the random
+  starts. Ties: the results' order (gemelli's sort is not stable).
+- **Missing values** as `rpca()`: a count of 0, not a robust clr of 0; and
+  samples with a single non-zero feature are dropped with a warning.
+- **Units** as `rpca()`: scores `u * s`, `eig = s^2 / (n - 1)`,
+  `prop = s^2 / sum(s^2)`.
+- **Few subjects:** the rank stays `n_axes`, as in gemelli (only refused
+  above the largest dimension); biplot axes at rounding-error level are
+  dropped with a warning. No third axis of zeros at rank 2.
+- **Also returned:** `factors` (the CP decomposition) and `cost` (the
+  relative error after each iteration).
+- **MT19937** was already in `random_forest.c` (item 62); it is shared
+  through `mieco.h` rather than written again. No `seed` argument.
+- **C.** `C_rpca_joint_table()` can return the filtered counts (mode 2);
+  the tensor's entries are built in R (vectorized). The power method
+  gives each start to one thread; ALS makes three passes per component
+  (subjects with the residual, features, states). About 630 lines of C.
+- **Plots.** `plot_curve()` draws each subject's trajectory on component
+  `axes[[1]]`. `groups` may be per subject, or per sample (a column of the
+  samples' metadata), when a subject takes its first sample's value.
+- **Section.** Longitudinal, as [longitudinal.md](longitudinal.md)
+  planned, not Ordination: users with repeated measures look there.
+- **Schema.** `count_values` is `abundances`: the robust clr ignores a
+  sample's total, but the totals order the subjects and so choose their
+  random starts, which moves results slightly.
+
+
 ## What it is
 
 CTF (Martino et al. 2021) is RPCA for **repeated measures**: samples are
