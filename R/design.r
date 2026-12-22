@@ -525,7 +525,7 @@ per_sample <- function (v, arg, data, idx, labels, n, ref = '`dm`') {
 #'   default) samples with a missing value in `ord`, `data` or `strata` are
 #'   left out, with the same warning; with `na.rm = FALSE`, a missing value
 #'   is an error of class `mieco_na_error`.
-#' * In [sourcetracker()], `NA` in `sources` isn't missing: it marks a sink.
+#' * In [sourcetracker()] and [feast()], `NA` in `sources` isn't missing: it marks a sink.
 #' * Functions that only draw ([plot_composition()], [plot_abundance()],
 #'   [plot_ternary()], [coda_dendrogram()], and `plot()` of ordinations and
 #'   distances) draw the

@@ -237,6 +237,7 @@ extern SEXP C_rf_shuffle(SEXP, SEXP, SEXP);
 extern SEXP C_volatility_ci(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_st_collapse(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_st_cond_prob(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_feast(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_sourcetracker(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_ternary_means(SEXP, SEXP, SEXP);
 extern SEXP C_ternary_sums(SEXP, SEXP, SEXP);
@@ -457,6 +458,7 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_volatility_ci", (DL_FUNC) &C_volatility_ci, 4},
   {"C_st_collapse",   (DL_FUNC) &C_st_collapse,   4},
   {"C_st_cond_prob",  (DL_FUNC) &C_st_cond_prob,  9},
+  {"C_feast",         (DL_FUNC) &C_feast,          9},
   {"C_sourcetracker", (DL_FUNC) &C_sourcetracker, 16},
   {"C_rpca",      (DL_FUNC) &C_rpca,     12},
   {"C_rpca_phylo", (DL_FUNC) &C_rpca_phylo, 18},

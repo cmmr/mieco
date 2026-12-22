@@ -357,6 +357,7 @@ SCHEMA_PROBES <- list(
   sorensen_nestedness = quote(sorensen_nestedness(counts, cpus = cpus)),
   sorensen_turnover = quote(sorensen_turnover(counts, cpus = cpus)),
   sourcetracker = quote(sourcetracker(counts, ifelse(meta$x < 0.8, meta$grp, NA), depth = 20L, n_restarts = 1L, n_burnin = 5L, cpus = cpus)),
+  feast = quote(feast(counts, ifelse(meta$x < 0.8, meta$grp, NA), cpus = cpus)),
   sparcc = quote(sparcc(counts[, 1:10], n_draws = 5L, cpus = cpus)),
   species_accumulation = quote(species_accumulation(counts, cpus = cpus)),
   species_pool = quote(species_pool(counts, cpus = cpus)),

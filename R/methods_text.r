@@ -277,6 +277,7 @@ METHODS_FNS <- list(
   decontam         = mf('Contaminant features were identified with decontam', 'davis2018', c('method', 'threshold')),
   decontam_not     = mf('Non-contaminant features were identified with decontam\'s prevalence method', 'davis2018', 'threshold'),
   sourcetracker    = mf('The sources of each sink community were estimated with SourceTracker', 'knights2011', c('depth', 'sink_depth', 'n_restarts')),
+  feast            = mf('The sources of each sink community were estimated with FEAST', 'shenhav2019', c('environments', 'depth')),
   conqur_tune      = mf('The reference batch and fitting strategy of ConQuR were chosen by tuning', 'ling2022'),
 
   # Community types.

@@ -50,6 +50,7 @@
 #' | [splsda_tune()] | `error`, `n_features`, `error_class` |
 #' | [diablo_tune()] | `error`, `performance`, `n_features`, `error_class` |
 #' | [sourcetracker()] | `proportions`, `sd` |
+#' | [feast()] | `proportions`, `fit` (each sink's `n_iters`, `converged` and `log_lik`) |
 #' | [variation_array()] | `pairs`, `features` |
 #' | [varpart_hierarchical()] | `sets`, `commonalities`, `unions` |
 #' | [zero_pattern()] | `samples`, `patterns`, `features` |
@@ -167,7 +168,7 @@ RESULT_PARTS <- list(
   prc                = c('coefficients', 'weights', 'axes', 'test'),
   splsda_tune        = c('error', 'n_features', 'error_class'),
   diablo_tune        = c('error', 'performance', 'n_features', 'error_class'),
-  source             = c('proportions', 'sd'),
+  source             = c('proportions', 'sd', 'fit'),
   variation_array    = c('pairs', 'features'),
   varpart_hierarchical = c('sets', 'commonalities', 'unions'),
   zero_pattern       = c('samples', 'patterns', 'features'),
@@ -422,11 +423,25 @@ as_data_frame_mieco_dbmem <- function (x, ...) id_frame(unclass(mieco_plain(x)),
 
 as_data_frame_mieco_source <- function (x, part = 'proportions', ...) {
   if (part == 'sd') return (id_frame(attr(x, 'sd', exact = TRUE), 'sample'))
+  if (part == 'fit') {
+    m <- unclass(mieco_plain(x))
+    out <- data.frame(
+      sample    = if (is.null(rownames(m))) as.character(seq_len(nrow(m))) else rownames(m),
+      n_iters   = unname(attr(x, 'n_iters', exact = TRUE)),
+      converged = unname(attr(x, 'converged', exact = TRUE)),
+      log_lik   = unname(attr(x, 'log_lik', exact = TRUE)),
+      stringsAsFactors = FALSE )
+    return (out)
+  }
   m <- unclass(mieco_plain(x))
   attributes(m) <- attributes(m)[c('dim', 'dimnames')]
   id_frame(m, 'sample')
 }
-has_parts_mieco_source <- function (x, part) part == 'proportions' || is.matrix(attr(x, 'sd', exact = TRUE))
+has_parts_mieco_source <- function (x, part) switch(
+  part,
+  proportions = TRUE,
+  sd          = is.matrix(attr(x, 'sd', exact = TRUE)),
+  fit         = !is.null(attr(x, 'log_lik', exact = TRUE)) )
 
 as_data_frame_mieco_hill_standardize <- function (x, ...) {
   m   <- unclass(mieco_plain(x))

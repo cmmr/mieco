@@ -471,6 +471,8 @@
   st <- sourcetracker(counts, ifelse(meta$x < 0.8, meta$grp, NA), depth = 20L, n_restarts = 1L, n_burnin = 5L, cpus = cpus)
   expect_true(is_mieco(st, 'source') && identical(dim(st), c(4L, 3L)) && all(is.finite(st)))
   expect_true(all(abs(rowSums(st) - 1) < 1e-12) && identical(colnames(st), c('a', 'b', 'Unknown')))
+  fe <- feast(counts, ifelse(meta$x < 0.8, meta$grp, NA), environments = TRUE, cpus = cpus)
+  expect_true(is_mieco(fe, 'source') && identical(dim(fe), c(4L, 3L)) && all(is.finite(fe)) && all(abs(rowSums(fe) - 1) < 1e-12))
   cz <- counts; cz[cz < 3] <- 0L
   z <- ancombc2(cz, 'grp', meta, cpus = cpus)
   expect_true(is_mieco(z, 'ancombc') && nrow(z) == 24L && identical(attr(z, 'method'), 'ancombc2'))
@@ -917,6 +919,7 @@
   expect_true(drawn(sc))   # secom_dcor()
   expect_true(drawn(se, type = 'curve'))   # stability
   expect_true(drawn(st))   # sourcetracker()
+  expect_true(drawn(fe))   # feast()
   expect_true(drawn(dc))   # decontam()
   expect_true(drawn(dc, 'scatter'))   # prevalence
   expect_true(drawn(nmod))   # neutral_model()

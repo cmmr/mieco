@@ -60,7 +60,7 @@ with large datasets. `mieco` addresses this by providing:
 | Feature associations     | `feature_assoc()` | `vlr()`, `rho_p()`, `phi_s()`, `sparcc()`, `spiec_easi_mb()`, `spiec_easi_glasso()`, `secom_pearson()`, `secom_spearman()`, `secom_dcor()`, `assoc_pairs()`, `assoc_network()`, `assoc_network_robustness()`, `assoc_network_vulnerability()`, `assoc_cohesion()`, `cross_assoc()`, and 6 more |
 | Absolute abundance       |                   | `qmp_scale()`, `qmp_rarefy()` |
 | Community types          |                   | `enterotype()`, `valencia()`, `dmm()` |
-| Source tracking          |                   | `sourcetracker()` |
+| Source tracking          |                   | `sourcetracker()`, `feast()` |
 | Quality control          |                   | `decontam()`, and 2 more |
 | Core and shared features |                   | `core_features()`, `core_abundance()`, `shared_features()` (Venn and UpSet plots), `abundance_classes()` (abundant and rare sub-communities), `core_occupancy()` (abundance-occupancy core) |
 | Community assembly       |                   | `neutral_model()`, `mpd_ses()` (NRI), `mntd_ses()` (NTI), `beta_nti()`, `raup_crick_bray()`, `raup_crick_null()`, `assembly_processes()` (QPEN), `icamp()` (iCAMP), `phylo_signal()` (phylogenetic signal in niche preferences), `niche_breadth()`, `niche_breadth_test()`, `niche_breadth_community()`, `nodf()`, `weighted_nodf()`, `nodf_test()` (nestedness), `stochasticity_ratio()` (NST, MST), and 5 more |
