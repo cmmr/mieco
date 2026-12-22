@@ -1052,7 +1052,8 @@ schema_wrapper <- function (fn) {
 #'   holds),
 #'   `class` (`"categorical"` or `"numeric"`), `min_per_level` (every
 #'   level has at least this many samples), `complete` (`TRUE`: no missing
-#'   values; on `data`, in no column of it) and `levels_below_samples`
+#'   values; on `data`, in no column of it), `ordered` (`TRUE`: numeric, or
+#'   a factor, whose levels have an order) and `levels_below_samples`
 #'   (fewer levels, or a numeric column's distinct values, than this share
 #'   of the samples, rounded down: a number,
 #'   or the name of the argument that holds it, such as [lefse()]'s
@@ -1158,8 +1159,8 @@ mieco_schema <- function (fn = NULL) {
 #'        data frame of sample metadata; or a list, which can come from
 #'        JSON, as [mieco_data()] makes it, with any of `columns` (named by
 #'        column, each a list with `class`, `"numeric"` or `"categorical"`;
-#'        for a categorical column its `levels` and `n`, the samples of
-#'        each level; for a numeric column `n_distinct`, its number of
+#'        for a categorical column its `levels`, `n`, the samples of
+#'        each level, and `factor`, whether its levels have an order; for a numeric column `n_distinct`, its number of
 #'        distinct values; and `n_missing`, the samples without a value),
 #'        `features` (the feature names) and `n_features`, `tips` (the
 #'        tree's tip labels) and `tree` (whether there is a tree), `ranks`

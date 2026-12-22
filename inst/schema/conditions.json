@@ -1926,6 +1926,171 @@
       "holds": false
     },
     {
+      "name": "ordered: a factor",
+      "condition": {
+        "param": "groups",
+        "ordered": true
+      },
+      "values": {
+        "groups": "site"
+      },
+      "data": {
+        "columns": {
+          "site": {
+            "class": "categorical",
+            "levels": ["x", "y"],
+            "factor": true
+          }
+        }
+      },
+      "holds": true
+    },
+    {
+      "name": "ordered: categories without an order",
+      "condition": {
+        "param": "groups",
+        "ordered": true
+      },
+      "values": {
+        "groups": "site"
+      },
+      "data": {
+        "columns": {
+          "site": {
+            "class": "categorical",
+            "levels": ["x", "y"],
+            "factor": false
+          }
+        }
+      },
+      "holds": false
+    },
+    {
+      "name": "ordered: a numeric column",
+      "condition": {
+        "param": "groups",
+        "ordered": true
+      },
+      "values": {
+        "groups": "dose"
+      },
+      "data": {
+        "columns": {
+          "status": {
+            "class": "categorical",
+            "levels": ["a", "b"],
+            "n": [6, 6],
+            "n_missing": 0
+          },
+          "site": {
+            "class": "categorical",
+            "levels": ["x", "y", "z"],
+            "n": [5, 5, 1],
+            "n_missing": 1
+          },
+          "age": {
+            "class": "numeric",
+            "n_distinct": 12,
+            "n_missing": 0
+          },
+          "dose": {
+            "class": "numeric",
+            "n_distinct": 2,
+            "n_missing": 0
+          },
+          "weight": {
+            "class": "numeric",
+            "n_missing": 0
+          },
+          "subject": {
+            "class": "categorical",
+            "levels": ["s1", "s2", "s3", "s4"],
+            "n": [3, 3, 3, 3],
+            "n_missing": 0
+          }
+        },
+        "n_samples": 12
+      },
+      "holds": true
+    },
+    {
+      "name": "ordered: values",
+      "condition": {
+        "param": "groups",
+        "ordered": true
+      },
+      "values": {
+        "groups": ["a", "b", "a"]
+      },
+      "data": {},
+      "holds": false
+    },
+    {
+      "name": "ordered: not known",
+      "condition": {
+        "param": "groups",
+        "ordered": true
+      },
+      "values": {
+        "groups": "site"
+      },
+      "data": {
+        "columns": {
+          "site": {
+            "class": "categorical",
+            "levels": ["x", "y"]
+          }
+        }
+      },
+      "holds": true
+    },
+    {
+      "name": "ordered: no value",
+      "condition": {
+        "param": "groups",
+        "ordered": true
+      },
+      "values": [],
+      "data": {
+        "columns": {
+          "status": {
+            "class": "categorical",
+            "levels": ["a", "b"],
+            "n": [6, 6],
+            "n_missing": 0
+          },
+          "site": {
+            "class": "categorical",
+            "levels": ["x", "y", "z"],
+            "n": [5, 5, 1],
+            "n_missing": 1
+          },
+          "age": {
+            "class": "numeric",
+            "n_distinct": 12,
+            "n_missing": 0
+          },
+          "dose": {
+            "class": "numeric",
+            "n_distinct": 2,
+            "n_missing": 0
+          },
+          "weight": {
+            "class": "numeric",
+            "n_missing": 0
+          },
+          "subject": {
+            "class": "categorical",
+            "levels": ["s1", "s2", "s3", "s4"],
+            "n": [3, 3, 3, 3],
+            "n_missing": 0
+          }
+        },
+        "n_samples": 12
+      },
+      "holds": true
+    },
+    {
       "name": "complete: of all of `data`, none missing",
       "condition": {
         "param": "data",

@@ -111,6 +111,9 @@ differs, this section is right.
   is kept above 1e-10 of the overall one (a resampled level can have
   identical residuals).
 - `n_bootstraps` is 1 to 1e5.
+- A character or logical term is refused, as planned, so the schema gained
+  a data condition, `ordered` (numeric, or a factor), and `mieco_data()`'s
+  columns a `factor` field: a front end can tell before running.
 - `qp_solve()` stays in `src/ancombc.c`, declared in `src/mieco.h` (its
   helpers are used there), not moved to a file of its own.
 - The plot's line is solid where a step is significant and dashed where

@@ -19,7 +19,8 @@ DATA_FIELDS <- c('columns', 'features', 'tips', 'ranks', 'n_samples', 'n_feature
 
 # A column of sample metadata, as the summary describes it: its class, and
 # for a categorical column its levels and the samples in each (`n`, in the
-# order of the levels), for a numeric one its number of distinct values
+# order of the levels) and whether it is a factor (`factor`: its levels
+# then have an order), for a numeric one its number of distinct values
 # (`n_distinct`); the samples whose value is missing (`n_missing`).
 data_column <- function (v) {
   miss <- sum(is.na(v))
@@ -27,7 +28,7 @@ data_column <- function (v) {
     return (list(class = 'numeric', n_distinct = length(unique(v[!is.na(v)])), n_missing = miss))
   lev <- if (is.factor(v)) levels(v) else sort(unique(as.character(v[!is.na(v)])))
   n   <- as.numeric(table(factor(as.character(v[!is.na(v)]), levels = lev)))
-  list(class = 'categorical', levels = lev, n = n, n_missing = miss)
+  list(class = 'categorical', levels = lev, n = n, n_missing = miss, factor = is.factor(v))
 }
 
 
@@ -67,6 +68,11 @@ schema_data <- function (data) {
                                      !is.na(unlist(k$n_distinct)) && unlist(k$n_distinct) >= 0))
       stop_input('`data$columns$', nm, '$n_distinct` must be a number.', arg = 'data')
     if (!is.null(k$n_distinct)) k$n_distinct <- as.numeric(unlist(k$n_distinct))
+    if (!is.null(k$factor)) {
+      k$factor <- unlist(k$factor)
+      if (!isTRUE(k$factor) && !isFALSE(k$factor))
+        stop_input('`data$columns$', nm, '$factor` must be TRUE or FALSE.', arg = 'data')
+    }
     cols[[nm]] <- k
   }
 
@@ -125,8 +131,9 @@ schema_data <- function (data) {
 #'
 #' @return A list with `columns` (named by column, each `class`,
 #'   `"numeric"` or `"categorical"`, and `n_missing`, the samples without a
-#'   value; for a categorical column, its `levels` and `n`, the samples of
-#'   each; for a numeric one, `n_distinct`, its number of distinct values),
+#'   value; for a categorical column, its `levels`, `n`, the samples of
+#'   each, and `factor`, whether it is a factor, whose levels have an order;
+#'   for a numeric one, `n_distinct`, its number of distinct values),
 #'   `n_samples`, `features`, `n_features`, `tips` and `tree`
 #'   (whether there is a tree), `ranks` (the ranks of the taxonomy that a
 #'   phyloseq, rbiom or SummarizedExperiment `counts` holds, which
@@ -207,7 +214,7 @@ mieco_data <- function (counts = NULL, data = NULL, tree = NULL) {
 # of DATA_CONDITIONS) that the summary can't settle is taken to hold.
 #------------------------------------------------------------------------------
 DATA_CONDITIONS <- c('class', 'n_levels', 'max_levels', 'min_levels', 'min_per_level',
-                     'complete', 'levels_below_samples')
+                     'complete', 'levels_below_samples', 'ordered')
 
 is_data_cond <- function (c) is.list(c) && any(names(c) %in% DATA_CONDITIONS)
 
@@ -224,7 +231,8 @@ samples_facts <- function (v, info) {
     if (is.null(col)) return (list(name = v))
     return (list(
       name = v, class = col$class, levels = if (identical(col$class, 'categorical')) col$levels,
-      n = col[['n']], n_distinct = col$n_distinct, n_missing = col$n_missing, n_samples = info$n_samples ))
+      n = col[['n']], n_distinct = col$n_distinct, n_missing = col$n_missing, n_samples = info$n_samples,
+      factor = col$factor ))
   }
   if (!is.atomic(v) || !length(v)) return (list())
   k <- data_column(v)
@@ -295,6 +303,10 @@ rule_holds <- function (c, v, info = list(), value = NULL) {
   if (isTRUE(c[['complete']])) {
     f <- samples_facts(v, info)
     return (is.null(f$n_missing) || f$n_missing == 0)
+  }
+  if (isTRUE(c[['ordered']])) {
+    f <- samples_facts(v, info)
+    return (!identical(f$class, 'categorical') || !isFALSE(f$factor))
   }
   if (!is.null(c[['levels_below_samples']])) {
     room <- levels_room(c, v, info, value)
@@ -454,6 +466,7 @@ rule_text <- function (c) {
   if (!is.null(c[['min_per_level']]))
     return (paste(p, 'has at least', c[['min_per_level']], 'samples in every level'))
   if (isTRUE(c[['complete']])) return (paste(p, 'has no missing values'))
+  if (isTRUE(c[['ordered']])) return (paste(p, 'is a factor (its levels in order) or numeric'))
   if (!is.null(c[['levels_below_samples']]))
     return (paste(p, 'has fewer levels than', share_text(c[['levels_below_samples']])))
   paste(p, 'is', '')
@@ -472,6 +485,7 @@ rule_must <- function (c, negate = FALSE) {
   if (!is.null(c[['min_per_level']]))
     return (paste0(p, 'must have at least ', c[['min_per_level']], ' samples in every level'))
   if (isTRUE(c[['complete']])) return (paste0(p, 'must have no missing values'))
+  if (isTRUE(c[['ordered']])) return (paste0(p, 'must be a factor, its levels in order, or numeric'))
   if (!is.null(c[['levels_below_samples']]))
     return (paste0(p, 'must have fewer levels than ', share_text(c[['levels_below_samples']])))
   if (!is.null(c[['any']])) return (paste0(if (negate) 'Not ' else '', rule_text(c)))
@@ -500,6 +514,7 @@ cond_fact <- function (c, v, info, value = NULL) {
   }
   if (isTRUE(c[['complete']]) && !is.null(f$n_missing))
     return (paste(who, 'has', f$n_missing, if (f$n_missing == 1) 'missing value' else 'missing values'))
+  if (isTRUE(c[['ordered']])) return (paste(who, 'has categories without an order'))
   if (!is.null(c[['levels_below_samples']])) {
     r <- levels_room(c, v, info, value)
     if (is.null(r)) return (NULL)
@@ -1449,8 +1464,10 @@ resolve_choices <- function (fn, specs, mspecs, rules_all, sel, out, st, info, b
 #' `data` may say, as [mieco_data()] makes it: `columns`, named by column of
 #' the sample metadata, each with `class` (`"categorical"` or
 #' `"numeric"`), and for a categorical column its `levels`, `n` (the
-#' samples of each level, in the order of `levels`) and `n_missing` (the
-#' samples without a value); for a numeric column, `n_distinct` (its
+#' samples of each level, in the order of `levels`), `n_missing` (the
+#' samples without a value) and `factor` (`TRUE` for a factor, or any
+#' column whose `levels` are in an order that means something, as
+#' [alpha_clme()] needs; `FALSE` for other text); for a numeric column, `n_distinct` (its
 #' number of distinct values: a function that reads numbers as groups has
 #' as many, so `n_levels` and `levels_below_samples` count them) and
 #' `n_missing`; `features` and `n_features`; `tips` (the

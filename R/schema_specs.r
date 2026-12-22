@@ -96,6 +96,8 @@ when_class <- function (param, class) list(param = param, class = class)
 when_min_per_level <- function (param, n) list(param = param, min_per_level = n)
 # For samples: no missing values.
 when_complete <- function (param) list(param = param, complete = TRUE)
+# For samples: numeric, or a factor (levels in an order).
+when_ordered <- function (param) list(param = param, ordered = TRUE)
 # For samples: fewer distinct values than this share of the samples
 # (rounded down), a number or the name of the argument that holds it.
 when_levels_below <- function (param, share) list(param = param, levels_below_samples = share)
@@ -2185,6 +2187,10 @@ NO_MISSING <- function (...) list(list(requires = lapply(c(...), when_complete))
 DATA_RULES <- list(
   alpha_wilcoxon     = TWO_GROUPS_PAIRWISE,
   alpha_ttest        = TWO_GROUPS_PAIRWISE,
+  alpha_clme         = list(
+    list(requires = list(when_ordered('groups'), when_ordered('term'), when_min_levels('groups', 2), when_min_levels('term', 2))),
+    list(when = list(when_is('var_equal', FALSE)),
+         requires = list(when_min_per_level('groups', 2), when_min_per_level('term', 2))) ),
   edger_exact        = TWO_GROUPS_CONTRAST,
   metagenomeseq      = TWO_GROUPS_CONTRAST,
   oplsda             = TWO_GROUPS,

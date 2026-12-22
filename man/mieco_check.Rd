@@ -26,8 +26,8 @@ nothing, so that only the arguments themselves are checked; a
 data frame of sample metadata; or a list, which can come from
 JSON, as \code{\link[=mieco_data]{mieco_data()}} makes it, with any of \code{columns} (named by
 column, each a list with \code{class}, \code{"numeric"} or \code{"categorical"};
-for a categorical column its \code{levels} and \code{n}, the samples of
-each level; for a numeric column \code{n_distinct}, its number of
+for a categorical column its \code{levels}, \code{n}, the samples of
+each level, and \code{factor}, whether its levels have an order; for a numeric column \code{n_distinct}, its number of
 distinct values; and \code{n_missing}, the samples without a value),
 \code{features} (the feature names) and \code{n_features}, \code{tips} (the
 tree's tip labels) and \code{tree} (whether there is a tree), \code{ranks}

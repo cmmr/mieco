@@ -3549,6 +3549,10 @@
   `maaslin2()`, `maaslin3()`), as the methods themselves do; it already
   refused them in a formula given as parts.
 
+* The schema's data conditions gain `ordered` (numeric, or a factor), which
+  `alpha_clme()` needs, and the column summaries of `mieco_data()` say
+  whether a categorical column is a `factor`.
+
 * `alpha_table()` reads `alpha_lm()`'s `lrt` column (`statistic = 'lrt'`)
   as the statistic, which was `NA`.
 

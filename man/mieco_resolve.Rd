@@ -107,8 +107,10 @@ problem.
 \code{data} may say, as \code{\link[=mieco_data]{mieco_data()}} makes it: \code{columns}, named by column of
 the sample metadata, each with \code{class} (\code{"categorical"} or
 \code{"numeric"}), and for a categorical column its \code{levels}, \code{n} (the
-samples of each level, in the order of \code{levels}) and \code{n_missing} (the
-samples without a value); for a numeric column, \code{n_distinct} (its
+samples of each level, in the order of \code{levels}), \code{n_missing} (the
+samples without a value) and \code{factor} (\code{TRUE} for a factor, or any
+column whose \code{levels} are in an order that means something, as
+\code{\link[=alpha_clme]{alpha_clme()}} needs; \code{FALSE} for other text); for a numeric column, \code{n_distinct} (its
 number of distinct values: a function that reads numbers as groups has
 as many, so \code{n_levels} and \code{levels_below_samples} count them) and
 \code{n_missing}; \code{features} and \code{n_features}; \code{tips} (the

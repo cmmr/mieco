@@ -232,7 +232,8 @@ many levels), \code{min_levels} (at least this many levels; a numeric column
 holds),
 \code{class} (\code{"categorical"} or \code{"numeric"}), \code{min_per_level} (every
 level has at least this many samples), \code{complete} (\code{TRUE}: no missing
-values; on \code{data}, in no column of it) and \code{levels_below_samples}
+values; on \code{data}, in no column of it), \code{ordered} (\code{TRUE}: numeric, or
+a factor, whose levels have an order) and \code{levels_below_samples}
 (fewer levels, or a numeric column's distinct values, than this share
 of the samples, rounded down: a number,
 or the name of the argument that holds it, such as \code{\link[=lefse]{lefse()}}'s
