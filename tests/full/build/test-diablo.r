@@ -132,6 +132,11 @@
   # The whole fit records a norm only when every block had it.
   expect_null(attr(r1, '.mieco')$norm)
   rc <- diablo(list(a = bl$micro, b = bl$micro[, 1:10]), grp, n_features = 3, norm = 'clr', pseudocount = 1)
+  # A block with its samples in another order, or a data frame; settings
+  # NULL; the "auto" pseudocount of each block said once.
+  ro <- diablo(list(micro = bl$micro, metab = as.data.frame(bl$metab[48:1, ])), grp, n_features = 4, margin = NULL)
+  expect_equal(no_mieco_fit(ro), no_mieco_fit(diablo(bl[1:2], grp, n_features = 4)), tolerance = 1e-12)
+  expect_message(diablo(list(a = bl$micro, b = bl$micro[, 1:10]), grp, n_features = 3, norm = 'clr'), 'of each block')
   expect_identical(attr(rc, '.mieco')$norm, 'clr')
   expect_identical(attr(r1, '.mieco')$kind, c('diablo', 'model'))
   expect_identical(attr(r1, '.mieco')$fn, 'diablo')
@@ -388,6 +393,11 @@
   expect_identical(nrow(tc$error), 4L)
   expect_identical(names(tc$n_features), c('metab', 'micro'))
   td <- diablo_tune(cvx[2], grp, n_features = 3, n_folds = 4, n_repeats = 1)
+  # Leave-one-out, and the default folds.
+  sm <- c(1:6, 25:30)
+  lo <- diablo_tune(lapply(cvx, function (b) b[sm, ]), grp[sm], n_features = 2, n_axes = 1, n_folds = 12)
+  expect_identical(ncol(lo$folds), 1L)
+  expect_identical(dim(diablo_tune(cvx[2], grp, n_features = 3, n_axes = 1, n_folds = 'auto', n_repeats = 1)$folds), c(48L, 1L))
   expect_identical(ncol(td$error_repeats), 2L)
 
   # Components that a fold can't fit count as errors.
@@ -488,6 +498,8 @@
   expect_identical(plot(res, type = 'circos', axis = 1, blocks = c('host', 'micro'), col = 1:3), res)
   expect_identical(plot(res, type = 'scatter', axes = c(2, 1), blocks = 'metab', main = 'x', col = 2:4), res)
   expect_identical(plot_scatter(res, blocks = 'metab'), res)
+  expect_identical(plot_scatter(res, blocks = 'metab', legend = 'bottom'), res)
+  expect_identical(plot_scatter(res, blocks = 'metab', legend = NULL), res)
   expect_identical(plot_bar(res, blocks = 'micro'), res)
   r1 <- diablo(bl[2:3], grp, n_features = 3, n_axes = 1)
   expect_identical(plot(r1), r1)
