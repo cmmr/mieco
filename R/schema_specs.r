@@ -1285,7 +1285,7 @@ FN_COUNT_VALUES <- list(
     'niche_breadth_community', 'nmit', 'nodf', 'nodf_test', 'philr', 'phylo_signal',
     'mieco_data', 'plot_composition', 'plot_frequency', 'plot_ternary',
     'principal_response_curves', 'qmp_scale', 'random_forest',
-    'raup_crick_null', 'shared_features', 'species_accumulation',
+    'raup_crick_null', 'rpca_joint', 'shared_features', 'species_accumulation',
     'species_pool', 'species_pool_accumulation', 'valencia',
     'variation_array', 'varpart', 'varpart_hierarchical', 'weighted_nodf', 'zero_pattern' ),
   abundances = c(

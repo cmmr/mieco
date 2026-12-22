@@ -361,7 +361,7 @@
   ord <- e$kinds$ord
   expect_identical(ord$page, 'ord_plots')
   expect_true(ord$default)
-  expect_identical(ord$plots, c('scatter', 'rank'))
+  expect_identical(ord$plots, c('scatter', 'rank', 'curve'))
   a <- stats::setNames(ord$args, vapply(ord$args, `[[`, '', 'name'))
   expect_true(all(c('groups', 'data', 'axes', 'ellipses', 'hulls', 'spiders', 'legend', '...') %in% names(a)))
   expect_false(any(c('type', 'x', 'numerator', 'denominator') %in% names(a)))

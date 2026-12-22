@@ -823,6 +823,7 @@ SCHEMA_PROBE_SKIP <- list(
   'random_forest$criterion'       = '"squared_error"',
   'rpca$min_feature_frequency'    = 'max',
   'rpca_phylo$min_feature_frequency' = 'max',
+  'rpca_joint$min_feature_frequency' = 'max',
   'plot_tree$axes'                = 'below min',
   'plot_mieco_ord$scaling'        = '"contribution"',
   'plot_mieco_random_forest$importance' = '"permutation"',
