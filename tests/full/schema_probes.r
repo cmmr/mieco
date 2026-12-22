@@ -829,7 +829,7 @@ SCHEMA_PROBE_SKIP <- list(
   'beta_div_rarefied$norm'        = c('"rle"', '"gmpr"'),
   'beta_div_rarefied$metric'      = '"bhattacharyya"',
   'cross_assoc$y_norm'            = '"gmpr"',
-  'halla$y_norm'                  = '"gmpr"',
+  'halla$y_norm'                  = c('"gmpr"', '"binary"'),
   'da_ttest$norm'                 = c('"rle"', '"gmpr"'),
   'da_wilcoxon$norm'              = c('"rle"', '"gmpr"'),
   'nmit$norm'                     = c('"rle"', '"gmpr"'),
@@ -838,6 +838,7 @@ SCHEMA_PROBE_SKIP <- list(
   'splsda$norm'                   = c('"rle"', '"gmpr"'),
   'forward_select$norm'           = '"binary"',
   'lda$norm'                      = '"binary"',
+  'halla$norm'                    = '"binary"',
   'mahalanobis_distance$norm'     = '"binary"',
   # (For the wrappers' norms with each metric: "<metric>$<choice>".)
   'beta_div$metric'               = 'mahalanobis_distance$"binary"',

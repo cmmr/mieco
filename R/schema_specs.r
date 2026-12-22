@@ -1232,7 +1232,7 @@ FN_COUNT_VALUES <- list(
     'balance', 'beta_nti', 'beta_partition', 'beta_partition_multi',
     'coda_dendrogram', 'coda_lasso', 'coda_lasso_pairwise',
     'composition_power', 'core_abundance', 'core_features', 'core_occupancy', 'cross_assoc',
-    'decontam', 'decontam_not', 'elastic_net', 'enterotype', 'feature_volatility', 'ilr',
+    'decontam', 'decontam_not', 'elastic_net', 'enterotype', 'feature_volatility', 'halla', 'ilr',
     'log_ratio', 'mntd_ses', 'mpd_ses', 'niche_breadth',
     'niche_breadth_community', 'nmit', 'nodf', 'nodf_test', 'philr', 'phylo_signal',
     'mieco_data', 'plot_composition', 'plot_frequency', 'plot_ternary',

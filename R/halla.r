@@ -329,9 +329,9 @@ halla <- function (
   #--------------------------------------------------
   # The blocks.
   #--------------------------------------------------
-  rm <- matrix(as.integer(rej), p, q, byrow = TRUE)[tx$order, ty$order, drop = FALSE]
+  ro <- matrix(as.integer(rej), p, q, byrow = TRUE)[tx$order, ty$order, drop = FALSE]
   bl <- .Call(
-    C_halla_blocks, rm,
+    C_halla_blocks, ro,
     tx$left, tx$right, tx$lo, tx$hi, tx$root,
     ty$left, ty$right, ty$lo, ty$hi, ty$root,
     fnr, gini_tolerance )

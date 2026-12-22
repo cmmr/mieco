@@ -42,6 +42,7 @@ AUTO_CASES <- list(
   list('coda_lasso_pairwise',  'pseudocount', quote(coda_lasso_pairwise(cz, 'x', meta, n_folds = 3, cpus = cpus))),
   list('combat',               'pseudocount', quote(combat(cz, 'grp', ~ x, meta, norm = 'clr', cpus = cpus)), ignore = 'pseudocount'),
   list('cross_assoc',          'pseudocount', quote(cross_assoc(cz, meta['x'], norm = 'clr', cpus = cpus))),
+  list('halla',                'pseudocount', quote(halla(cz, meta['x'], norm = 'clr', cpus = cpus))),
   list('da_lm',                'pseudocount', quote(da_lm(cz, ~ grp, meta, cpus = cpus))),
   list('da_ttest',             'pseudocount', quote(da_ttest(cz, 'grp', meta, cpus = cpus))),
   list('da_wilcoxon',          'pseudocount', quote(da_wilcoxon(cz, 'grp', meta, cpus = cpus))),
