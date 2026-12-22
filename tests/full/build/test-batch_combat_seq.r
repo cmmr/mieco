@@ -109,4 +109,13 @@
   z <- matrix(c(1, 0, 2, 1, 10, 12, 9, 11, 0, 1, 1, 0, 8, 9, 13, 10), 8, 2)
   expect_error(combat_seq(z, rep(c('a', 'b'), each = 4)), "Batch 'a' has no feature with 5 or more counts")
 
+  # The GLM kernel against edgeR's glmFit() (C_combat_seq_glm(), the tests'
+  # entry): coefficients and fitted values.
+  e <- fx$edger
+  k <- fx$results$group$keep
+  y <- t(fx$counts)[k, ]
+  g <- .Call(C_combat_seq_glm, y, e$design, e$phi, log(colSums(y)))
+  expect_true(max(abs(g[[1]] - e$coefficients)) < 2e-4)
+  expect_true(rel_diff(g[[2]], e$fitted) < 2e-4)
+
 #})
