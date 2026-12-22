@@ -540,7 +540,7 @@ for a rarefied comparison.
 #>   ..- attr(*, "dimnames")=List of 2
 #>   .. ..$ : chr [1:4] "Sepal.Length" "Sepal.Width" "Petal.Length" "Petal.Width"
 #>   .. ..$ : chr [1:3] "RPCA1" "RPCA2" "RPCA3"
-#>  - attr(*, "cost")= num [1:2] 3.92e-15 3.99e-15
+#>  - attr(*, "cost")= num [1:2] 3.95e-15 3.95e-15
 #>  - attr(*, "n_iters")= int 1
 #>  - attr(*, ".mieco")=List of 5
 #>   ..$ fn     : chr "rpca"

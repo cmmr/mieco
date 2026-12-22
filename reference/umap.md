@@ -221,8 +221,9 @@ same.
   the jitter of spectral starts. `umap()` makes those from `seed`
   instead, with the same streams of negative samples (PCG) from the same
   seeds; given the same seeds and starting coordinates, the two give the
-  same coordinates (to the last bit, for the same compiler and math
-  library).
+  same coordinates (to the last bit, where uwot is compiled for x86-64
+  with the GNU C library, whose `powf()` `umap()` uses on every
+  platform).
 
 - The spectral start's eigenvectors are computed by block Lanczos
   iteration, the same solver as
@@ -250,7 +251,9 @@ graph, compute the spectral start, and compute each epoch's gradients.
 
 **Reproducibility**
 
-Results are identical from run to run and for any number of `cpus`.
+Results are identical from run to run, for any number of `cpus`, and,
+from the same `dm`, on any platform (to rounding: the exponentials and
+powers are mieco's own, not those of the system's math library).
 
 ## Ordination result
 

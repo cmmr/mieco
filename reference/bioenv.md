@@ -144,6 +144,12 @@ a size are compared in the order of
 variables), and the first of equally good ones is kept, as in scikit-bio
 and vegan.
 
+For the rank correlations (`'spearman'` and `'kendall'`), distances
+within \\10^{-10}\\ of each other are tied (the variables are
+standardized, so distances are of order 1): those between evenly spaced
+values, say, are equal but for rounding, which would otherwise break the
+ties, differently on different platforms.
+
 With `given`, each correlation is the partial correlation of `dm`
 (\\x\\) and the subset's distances (\\y\\) given those distances
 (\\z\\), \$\$r\_{xy.z} = \frac{r\_{xy} - r\_{xz} r\_{yz}}{\sqrt{1 -
@@ -181,6 +187,12 @@ parallel. Results are identical for any number of `cpus`.
 - `given` may also be one value per sample, or a column name of `data`.
 
 - Samples are matched by name between `dm`, `data`, and `given`.
+
+- Distances that are equal but for rounding are tied, for the rank
+  correlations. vegan ranks them as they come, so its correlations can
+  differ slightly for variables with many equal differences, such as
+  evenly spaced or rounded values (by up to \\6 \times 10^{-5}\\ for
+  `varechem`'s; more in small data on a regular design).
 
 - The result is the table that
   [`summary()`](https://rdrr.io/r/base/summary.html) of vegan's result

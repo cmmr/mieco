@@ -526,7 +526,7 @@ of each ASV’s share of its sample), both sites together.
 <span><span class="co">## 6       AMF    2       8.3  8.279479  8.279479</span></span></code></pre>
 <div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">pcoa_pct</span><span class="op">$</span><span class="va">mieco</span> <span class="op">-</span> <span class="va">pcoa_pct</span><span class="op">$</span><span class="va">ape_5.8.1</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">## [1] 3.774048e-11</span></span></code></pre>
+<pre><code><span><span class="co">## [1] 3.772982e-11</span></span></code></pre>
 <p>All six percentages match the figures, and mieco matches ape to
 rounding. The plots, in the paper’s colours (an axis may be mirrored
 relative to the paper’s, as the sign of a principal coordinate is
@@ -1004,7 +1004,7 @@ statistics agree to about four significant digits:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">pd_tab</span>, digits <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">##   community  site     OSF Pasture     YSF max_diff_vs_vegan  F_vegan  F_mieco</span></span>
 <span><span class="co">## 1  Bacteria Moist 0.47991 0.50808 0.50532        1.7248e-09  0.80348  0.80340</span></span>
-<span><span class="co">## 2  Bacteria   Dry 0.52936 0.48364 0.46728        2.7771e-10  2.69025  2.69036</span></span>
+<span><span class="co">## 2  Bacteria   Dry 0.52936 0.48364 0.46728        2.7770e-10  2.69025  2.69036</span></span>
 <span><span class="co">## 3     Fungi Moist 0.62977 0.62995 0.64543        1.1566e-09  0.59493  0.59496</span></span>
 <span><span class="co">## 4     Fungi   Dry 0.64352 0.66388 0.58882        1.2691e-09 14.55498 14.55416</span></span>
 <span><span class="co">## 5       AMF Moist 0.48947 0.51646 0.54472        1.1383e-08  3.76289  3.76277</span></span>

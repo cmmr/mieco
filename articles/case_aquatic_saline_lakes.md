@@ -276,7 +276,7 @@ ref_fit_pc <- c(Salinity = 0.2349948189, pH = 0.2822583218, Na = 0.4293108953,
   SamplingDepth = 0, Temperature = 0.3430848916, DO = 0.0218605234,
   Chl.a = 0.0540405563, TOC = 0.1391738213, DOC = 0.0329090209)
 max(abs(fit_pc$r2 - ref_fit_pc))
-#> [1] 4.806466e-11
+#> [1] 4.80645e-11
 ```
 
 The r² values agree with vegan to the 10 digits printed.
@@ -365,7 +365,7 @@ mieco_surf_pc <- c(n = sal_pc$n, edf = sal_pc$edf, F = sal_pc$F,
   score = sal_pc$score, scale = sal_pc$scale,
   fitted_min = min(sal_fitted, na.rm = TRUE), fitted_max = max(sal_fitted, na.rm = TRUE))
 max(abs(mieco_surf_pc / ref_surf_pc - 1))
-#> [1] 6.632683e-11
+#> [1] 6.632817e-11
 ```
 
 Every number agrees with vegan’s to the 10 digits printed.

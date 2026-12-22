@@ -292,16 +292,20 @@ trustworthiness are as good as `Rtsne()`'s on the same data.
 **Reproducibility**
 
 The result, including its attributes, is bit-for-bit identical from run
-to run, in the same or a new R session, and for any number of `cpus`:
-each quantity is computed by one thread in a fixed order, sums over
-samples are taken in sample order, and all of it is in double precision
-(not R's long double, whose precision varies between platforms). Random
+to run, in the same or a new R session, for any number of `cpus`, and on
+any platform: each quantity is computed by one thread in a fixed order,
+sums over samples are taken in sample order, all of it is in double
+precision (not R's long double, whose precision varies between
+platforms), and the exponentials and logarithms are mieco's own, not
+those of the system's math library, whose last bits differ. Random
 starts come from a PCG random number generator seeded with `seed`, not
 from R's, so [`set.seed()`](https://rdrr.io/r/base/Random.html) has no
-effect and R's random number stream is left untouched. Different
-compilers, processors, or math libraries can change the last bits of a
-result, which t-SNE amplifies, so other platforms can give a different
-(but equally good) layout.
+effect and R's random number stream is left untouched.
+
+That takes the same `dm`, to the last bit: t-SNE's early iterations
+amplify any difference, so distances computed another way (by another
+package, or by a metric that takes logarithms, on another platform) can
+give a different (but equally good) layout.
 
 ## Ordination result
 
@@ -420,30 +424,30 @@ Pedregosa, F., et al. (2011). Scikit-learn: Machine learning in Python.
     ord
 #> # A matrix: 150 samples × 2 axes
 #> # t-distributed Stochastic Neighbor Embedding of Bray-Curtis Dissimilarity
-#>    TSNE1  TSNE2
-#>  1  26.3 -0.108
-#>  2  25.5 -2.41
-#>  3  26.6 -2.84
-#>  4  26.3 -2.93
-#>  5  25.9 -0.219
-#>  6  26.7  1.9
-#>  7  27.2 -2.45
-#>  8  26.6 -0.819
-#>  9  25.9 -3.7
-#> 10  25.6 -2.13
+#>    TSNE1   TSNE2
+#>  1  26.1 -2.17
+#>  2  25.2  0.0761
+#>  3  26.2  0.561
+#>  4  25.9  0.629
+#>  5  25.7 -2.08
+#>  6  26.6 -4.14
+#>  7  26.9  0.203
+#>  8  26.3 -1.45
+#>  9  25.5  1.38
+#> 10  25.3 -0.203
 #> # … 140 more samples
 #> # Use print(x, n = ...) to see more samples
 #> # Attributes: method, eig, prop, kl_divergence, perplexity, init, n_iters,
 #> #   learning_rate, gradient
     str(ord)
-#>  'mieco' num [1:150, 1:2] 26.3 25.5 26.6 26.3 25.9 ...
+#>  'mieco' num [1:150, 1:2] 26.1 25.2 26.2 25.9 25.7 ...
 #>  - attr(*, "dimnames")=List of 2
 #>   ..$ : NULL
 #>   ..$ : chr [1:2] "TSNE1" "TSNE2"
 #>  - attr(*, "method")= chr "tsne"
 #>  - attr(*, "eig")= num [1:2] NA NA
 #>  - attr(*, "prop")= num [1:2] NA NA
-#>  - attr(*, "kl_divergence")= num 0.142
+#>  - attr(*, "kl_divergence")= num 0.145
 #>  - attr(*, "perplexity")= num 30
 #>  - attr(*, "init")= chr "pcoa"
 #>  - attr(*, "n_iters")= int 1000

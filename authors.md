@@ -55,6 +55,9 @@
 - **Wright State University**. Contributor, copyright holder.  
   OPLS-DA, from 'pyopls'
 
+- **Arm Limited**. Copyright holder.  
+  exp() and powf(), ported from Arm's Optimized Routines
+
 - **Raes Lab**. Contributor, copyright holder.  
   quantitative microbiome profiling, following 'QMP.R'
 

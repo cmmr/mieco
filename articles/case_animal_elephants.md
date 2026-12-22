@@ -473,7 +473,7 @@ disp_tab
 #>             relative_difference_betadisper relative_difference_exact
 #> Bray-Curtis                        4.1e-05                   6.3e-11
 #> Jaccard                            2.4e-04                  -5.9e-11
-#> UniFrac                            1.3e-05                  -4.9e-12
+#> UniFrac                            1.3e-05                  -4.8e-12
 ```
 
 Here the agreement with `betadisper()` is only to about 4 significant

@@ -501,7 +501,7 @@ pcoa_pct
 max(abs(pcoa_pct$mieco - pcoa_pct$ape_5.8.1))
 ```
 
-    ## [1] 3.774048e-11
+    ## [1] 3.772982e-11
 
 All six percentages match the figures, and mieco matches ape to
 rounding. The plots, in the paper’s colours (an axis may be mirrored
@@ -1061,7 +1061,7 @@ print(pd_tab, digits = 5)
 
     ##   community  site     OSF Pasture     YSF max_diff_vs_vegan  F_vegan  F_mieco
     ## 1  Bacteria Moist 0.47991 0.50808 0.50532        1.7248e-09  0.80348  0.80340
-    ## 2  Bacteria   Dry 0.52936 0.48364 0.46728        2.7771e-10  2.69025  2.69036
+    ## 2  Bacteria   Dry 0.52936 0.48364 0.46728        2.7770e-10  2.69025  2.69036
     ## 3     Fungi Moist 0.62977 0.62995 0.64543        1.1566e-09  0.59493  0.59496
     ## 4     Fungi   Dry 0.64352 0.66388 0.58882        1.2691e-09 14.55498 14.55416
     ## 5       AMF Moist 0.48947 0.51646 0.54472        1.1383e-08  3.76289  3.76277

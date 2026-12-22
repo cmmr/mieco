@@ -179,6 +179,11 @@ pairs of samples, as in <code><a href="mantel.html">mantel()</a></code>. For eac
 with the highest correlation is kept. Subsets of a size are compared in
 the order of <code><a href="https://rdrr.io/r/utils/combn.html" class="external-link">utils::combn()</a></code> (the order of the variables), and the first
 of equally good ones is kept, as in scikit-bio and vegan.</p>
+<p>For the rank correlations (<code>'spearman'</code> and <code>'kendall'</code>), distances
+within \(10^{-10}\) of each other are tied (the variables are
+standardized, so distances are of order 1): those between evenly spaced
+values, say, are equal but for rounding, which would otherwise break the
+ties, differently on different platforms.</p>
 <p>With <code>given</code>, each correlation is the partial correlation of <code>dm</code> (\(x\))
 and the subset's distances (\(y\)) given those distances (\(z\)),
 $$r_{xy.z} = \frac{r_{xy} - r_{xz} r_{yz}}{\sqrt{1 - r_{xz}^2}
@@ -204,6 +209,11 @@ columns, rather than being a separate <code>env</code> table. Factors aren't
 searched, even with <code>'gower'</code>.</p></li>
 <li><p><code>given</code> may also be one value per sample, or a column name of <code>data</code>.</p></li>
 <li><p>Samples are matched by name between <code>dm</code>, <code>data</code>, and <code>given</code>.</p></li>
+<li><p>Distances that are equal but for rounding are tied, for the rank
+correlations. vegan ranks them as they come, so its correlations can
+differ slightly for variables with many equal differences, such as
+evenly spaced or rounded values (by up to \(6 \times 10^{-5}\) for
+<code>varechem</code>'s; more in small data on a regular design).</p></li>
 <li><p>The result is the table that <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> of vegan's result gives.</p></li>
 </ul><p><strong>Same names in other packages</strong></p>
 <p><code>vegan::bioenv()</code> has the same name. When both packages are attached,
