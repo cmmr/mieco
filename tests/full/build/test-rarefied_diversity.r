@@ -103,6 +103,20 @@
     suppressWarnings(beta_div_rarefied(x, 'bray', depth = max(rowSums(x)))),
     'at least two are needed' )
   expect_error(alpha_div_rarefied(x, 'shannon', depth = 1000), 'at least one is needed')
+
+  # sd = TRUE for alpha diversity; one draw (no sd); clustered distances
+  # with their sd in the same order; the default depth; unnamed samples.
+  sa <- suppressWarnings(alpha_div_rarefied(x, 'shannon', depth = dd, times = 3, seed = 5L, sd = TRUE))
+  expect_identical(names(attr(sa, 'sd')), names(sa))
+  s1 <- suppressWarnings(beta_div_rarefied(x, 'bray', depth = dd, times = 1, seed = 5L, sd = TRUE))
+  expect_true(all(is.na(attr(s1, 'sd'))))
+  sc <- suppressWarnings(beta_div_rarefied(x, 'bray', depth = dd, times = 2, seed = 5L, sd = TRUE, clust = 'average'))
+  expect_identical(attr(attr(sc, 'sd'), 'order'), attr(sc, 'order'))
+  expect_true(is.numeric(attr(suppressMessages(suppressWarnings(alpha_div_rarefied(x, 'shannon', times = 2, seed = 5L))), 'depth')))
+  x0 <- unname(x); x0[1, ] <- 0L; x0[1, 1] <- 1L
+  expect_true(1L %in% attr(suppressWarnings(alpha_div_rarefied(x0, 'shannon', depth = dd, times = 2)), 'dropped'))
+  # A table with no pair left to compute: none asked for.
+  expect_true(all(is.na(suppressWarnings(beta_div_rarefied(x, 'bray', depth = dd, times = 2, average = 'median', pairs = integer(0))))))
   x2 <- x; x2[12, ] <- 0L; x2[12, 1] <- 10L
   expect_warning(
     beta_div_rarefied(x2, 'bray', depth = dd, times = 2),
