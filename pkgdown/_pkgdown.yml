@@ -233,6 +233,8 @@ reference:
   - principal_response_curves
   - procrustes
   - procrustes_test
+  - coinertia
+  - coinertia_plots
   - list_dist_ords
   - list_count_ords
 - subtitle: Supervised
@@ -303,6 +305,7 @@ reference:
   - edger
   - edger_lrt
   - metagenomeseq
+  - corncob
   - maaslin2
   - maaslin3
   - lefse
@@ -372,6 +375,8 @@ reference:
   contents:
   - neutral_model
   - neutral_model_plots
+  - stochasticity_ratio
+  - stochasticity_ratio_plots
 - subtitle: Phylogenetic community structure
   desc: How closely related the taxa in each sample are along a phylogeny (mean pairwise and nearest taxon distances), and whether more or less than in random communities (NRI and NTI). See also Faith's PD, faith().
   contents:
@@ -385,6 +390,8 @@ reference:
   - beta_mpd
   - raup_crick_bray
   - phylo_signal
+  - icamp
+  - icamp_plots
 - subtitle: Niche breadth
   desc: How evenly each taxon spreads over samples or habitats (Levins' niche breadth and relatives), habitat generalists and specialists against null tables, and each sample's community-level breadth.
   contents:
@@ -471,6 +478,7 @@ reference:
   - edger_plots
   - edger_lrt_plots
   - metagenomeseq_plots
+  - corncob_plots
   - maaslin2_plots
   - maaslin3_plots
   - lefse_plots

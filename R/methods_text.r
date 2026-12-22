@@ -62,7 +62,7 @@ methods_text <- function (x, format = c('text', 'markdown')) {
       'outside mieco (see ?mieco).', arg = 'x' )
 
   steps <- methods_flatten(history)
-  parts <- lapply(steps, methods_sentence)
+  parts <- Map(methods_sentence, steps, attr(steps, 'prev'))
   keys  <- unique(unlist(lapply(parts, `[[`, 'keys')))
   cites <- methods_cite(keys)
 
@@ -120,8 +120,8 @@ METHODS_WRAPPER_LEADS <- c(
 # not: the method's key settings. tests/full/build/test-methods_text.r checks
 # that every export that returns a result is here or in a registry, and
 # that each key is one that the function's help page cites.
-mf <- function (lead, keys = character(0), show = character(0))
-  list(lead = lead, keys = keys, show = show)
+mf <- function (lead, keys = character(0), show = character(0))  # nocov start: run when the package is built
+  list(lead = lead, keys = keys, show = show)                     # nocov end
 
 # For a lead or keys function: whether argument `nm` was given a value
 # that isn't NULL, small (in `a`) or not (named in the step's `omitted`,
@@ -198,6 +198,12 @@ METHODS_FNS <- list(
   raup_crick_bray = mf('Raup-Crick dissimilarities on Bray-Curtis were computed from null communities', c('chase2011', 'stegen2013'), 'n_draws'),
   raup_crick_null = mf('The Bray-Curtis dissimilarities of null communities were drawn for the Raup-Crick dissimilarity', c('chase2011', 'stegen2013'), 'n_draws'),
   assembly_processes = mf('The community assembly process behind each pair of samples was estimated by quantitative process estimation (QPEN)', c('stegen2013', 'stegen2015'), c('nti_threshold', 'rc_threshold')),
+  stochasticity_ratio = mf(function (a) paste0(
+                             'The stochasticity of community assembly was estimated by the normalized and modified stochasticity ratios (NST, MST) against null communities',
+                             if (!isFALSE(a$compare)) ', with bootstrap comparisons of the groups'),
+                           keys = c('ning2019', 'liang2020'),
+                           show = c('metric', 'null_model', 'abundance_weighted', 'n_draws')),
+  icamp    = mf('The relative importance of selection, dispersal and drift in the turnover between samples was estimated by phylogenetic bin-based null model analysis (iCAMP), with betaMPD against taxa shuffled within each bin and Bray-Curtis against null communities', c('ning2020', 'stegen2015'), c('max_distance', 'min_bin_size', 'index', 'n_draws')),
 
   # Associations and networks.
   assoc_network = mf('An association network of the features was built and its centralities, hubs and clusters analysed', c('peschel2021', 'clauset2004', 'guimera2005'), c('threshold', 'alpha', 'clusters', 'hubs')),
@@ -224,6 +230,11 @@ METHODS_FNS <- list(
   rpca_joint    = mf('The tables were ordinated together by joint robust Aitchison PCA (Joint-RPCA), with the cross-validated reconstruction error of held-out test samples', c('cordazzovargas2026', 'martino2019a'), c('n_axes', 'max_iters')),
   procrustes    = mf('One ordination was rotated onto the other by Procrustes analysis', c('gower1975', 'peresneto2001'), 'symmetric'),
   procrustes_test = mf('The agreement of two ordinations was tested by a Procrustes randomization test (PROTEST)', c('jackson1995', 'peresneto2001')),
+  coinertia     = mf(function (a) paste0(
+                       'The structure shared by the two tables was analysed by co-inertia analysis',
+                       if (!identical(a$permutations, 0) && !identical(a$permutations, 0L)) ', with a permutation test of the RV coefficient'),
+                     keys = c('doledec1994', 'dray2003', 'robert1976'),
+                     show = c('x_method', 'y_method')),
   bioenv        = mf('The subset of environmental variables that best matches the community dissimilarities was found by BIOENV', 'clarke1993b', c('method', 'metric')),
   forward_select = mf('Explanatory variables were selected by forward selection with a double stopping criterion', 'blanchet2008', 'alpha'),
   backward_select = mf('Model terms were selected by backward elimination, the random term first, by a likelihood ratio test, then the fixed terms', 'kuznetsova2017', c('criterion', 'alpha', 'alpha_random')),
@@ -298,16 +309,25 @@ METHODS_FN_LEADS <- METHODS_FN_LEADS[!is.na(METHODS_FN_LEADS)]
 
 # The steps of `history` in the order to describe them: before each step,
 # the steps of its further inputs (`inputs`); each distinct step once.
+# Attribute `prev`: for each step, the function of the step before it in
+# its own history (the one that made its first input), or NA.
 methods_flatten <- function (history) {
-  out <- list()
+  out  <- list()
+  prev <- character(0)
   add <- function (steps) {
+    last <- NA_character_
     for (s in steps) {
       if (!is.list(s) || !is.character(s$fn)) next
       for (h in s$inputs) add(h)
-      if (!any(vapply(out, identical, logical(1), s))) out[[length(out) + 1L]] <<- s
+      if (!any(vapply(out, identical, logical(1), s))) {
+        out[[length(out) + 1L]] <<- s
+        prev[[length(out)]]     <<- last
+      }
+      last <- s$fn
     }
   }
   add(history)
+  attr(out, 'prev') <- prev
   out
 }
 
@@ -338,8 +358,9 @@ methods_registry <- function () {
 
 # One step's sentence, in parts: `lead` (the text before the parenthesis),
 # `call` (the call, as code), `keys` (its references) and `tail` (the text
-# after the parenthesis).
-methods_sentence <- function (step) {
+# after the parenthesis). `prev`: the function of the step before it in its
+# history, or NA.
+methods_sentence <- function (step, prev = NA_character_) {
 
   fn  <- step$fn
   reg <- methods_registry()
@@ -348,7 +369,7 @@ methods_sentence <- function (step) {
   # normalize() names its method in `norm`.
   if (identical(fn, 'normalize')) {
     norm <- step$args$norm
-    if (is.null(norm)) norm <- tryCatch(eval(formals(normalize)$norm), error = function (e) NULL)
+    if (is.null(norm)) norm <- tryCatch(eval(formals(normalize)$norm), error = function (e) NULL)  # nocov: `norm` is required
     id   <- tryCatch(match_norm(norm[[1L]])$id, error = function (e) NA_character_)
     key  <- paste0('normalize:', id)
   }
@@ -356,7 +377,7 @@ methods_sentence <- function (step) {
   keys <- character(0)
   if (key %in% rownames(reg)) {
     row  <- reg[key, ]
-    lead <- paste(METHODS_WRAPPER_LEADS[[row$wrapper]], methods_variant(fn, step, row$name))
+    lead <- paste(methods_lead(row$wrapper, prev), methods_variant(fn, step, row$name))
     keys <- strsplit(trimws(row$citation), '\\s+')[[1L]]
     keys <- keys[nzchar(keys) & keys %in% names(REFERENCES)]
   }
@@ -397,6 +418,20 @@ methods_sentence <- function (step) {
   if (!is.null(n)) tail <- paste0(tail, ', with ', n, ' permutations')
 
   list(lead = lead, call = call, keys = keys, tail = tail)
+}
+
+
+# The lead of a wrapper's method. A test of alpha_test() of the values of a
+# function that are not a diversity (kind `alpha`, not a metric:
+# dysbiosis_score(), core_abundance()) names them by their results' title:
+# "Dysbiosis Score was tested by".
+methods_lead <- function (wrapper, prev = NA_character_) {
+  lead <- METHODS_WRAPPER_LEADS[[wrapper]]
+  if (identical(wrapper, 'alpha_test') && is.character(prev) && length(prev) == 1L && !is.na(prev) &&
+      !prev %in% c(METRICS$id, 'alpha_div', 'alpha_div_rarefied') && prev %in% kind_fns('alpha') &&
+      !is.null(RESULT_TITLES[[prev]]))
+    lead <- paste(RESULT_TITLES[[prev]], 'was tested by')
+  lead
 }
 
 

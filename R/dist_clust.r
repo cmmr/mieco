@@ -192,8 +192,11 @@ dist_reorder <- function (d, ord) {
 
 
 # Arithmetic on a distance matrix gives new values, which the metric's title
-# and ID no longer describe; `clust` and `order` still hold (see ?mieco).
+# and ID, and geo_dist()'s `radius` and `units`, no longer describe; `clust`
+# and `order` still hold (see ?mieco).
 after_math_mieco_dist <- function (res) {
   attr(res, 'method') <- NULL
+  attr(res, 'radius') <- NULL
+  attr(res, 'units')  <- NULL
   set_mieco(res, title = NULL)
 }

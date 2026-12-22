@@ -320,6 +320,24 @@
       method of one grouping, and for the model methods of `dist_test()`,
       `dist_ord()` and `count_ord()` (`mirkat`, whose formula is of
       covariates, needs `groups`), as the functions do.
+    * A wrapper's method takes, through `...`, every argument of its own
+      that the wrapper neither has nor sets itself:
+      `batch_correct(method = "percentile_norm", groups = , control = )`
+      was refused ("`batch_correct()` has no argument `groups`"), though
+      `batch_correct()` passes `groups` on and `percentile_norm()` needs
+      it. Only the arguments a wrapper gives its method itself (its own,
+      the method's input, and `alpha_test()`'s and `da_test()`'s `term`,
+      which `groups` gives with a `formula`) are still the wrapper's.
+    * `percentile_norm()`'s `batch` defaults to `NULL` (all the samples
+      one batch), as its help said and the function did when it was left
+      out; the schema had it required, and `mieco_resolve()` refused
+      `batch = NULL`. `batch_correct()`'s other methods need `batch`, and
+      `mieco_resolve()` now says so ("`batch` is needed when `method` is
+      not \"percentile_norm\"") rather than passing the call.
+  * `distance_decay()`'s error for pairs of similarity 0 under a
+    least-squares exponential or power fit is an input error about `fit`
+    (it was about `dm`), the setting to change, with the pair's samples,
+    so that a form can show it at that control.
   * A one-term formula of a column whose name needs backticks, such as
     `` ~ `Body Site` ``, is that column for the one-grouping methods of
     `alpha_test()` and `da_test()` (it was refused), and for `fastancom()`
@@ -2069,6 +2087,25 @@
   page warns that fitZig had badly inflated false discovery rates in
   benchmarks.
 
+* New `corncob()`: corncob's beta-binomial regression (Martin, Witten &
+  Willis 2020), written clean room from the paper, corncob's documentation
+  and its outputs. Each feature's count out of its sample's total is
+  beta-binomial, its mean relative abundance a logistic-linear model of
+  `formula` and its over-dispersion one of `phi_formula` (by default the
+  same model), so differential abundance is tested while differential
+  variability is modelled, and with `variability = TRUE` tested too
+  (columns `phi_*`). Wald tests from the observed information, or
+  likelihood ratio tests (`lrt = TRUE`), of every coefficient; a parametric
+  bootstrap with `n_draws`. Features whose presence a design separates
+  (corncob's discriminant taxa) are found exactly beforehand and get `NA`.
+  Estimates and standard errors equal corncob 0.4.2's to about 1e-7 (its
+  optimizer's tolerance), likelihood ratio p-values to about 1e-9.
+  Threaded C over a sparse table, the same for any `cpus` (200 samples x
+  100 features, `~ g + age`: 0.26 s on one core, corncob 9.8 s). A
+  method of `da_test()` (`'corncob'`, `'bbdml'`, `'beta-binomial'`), with
+  volcano, MA, forest and rank plots of either model; `da_sensitivity()`
+  reruns it with `phi_formula = "~1"`.
+
 * New `mirkat()`: the microbiome regression-based kernel association test
   (MiRKAT; Zhao et al. 2015), written clean-room from the papers and from a
   mathematical specification of MiRKAT 1.2.3's p-values. It tests whether
@@ -2712,7 +2749,11 @@
   (`quantile`) as the cut-off above which a sample is dysbiotic. The
   scores are sample values (kinds `dysbiosis_score` and `alpha`), so
   `alpha_test()` and `alpha_lm()` (with `(1 | subject)` over time) test them
-  as they do alpha diversity; attributes `cutoff` and `dysbiotic`;
+  as they do alpha diversity, under its own name: their titles read
+  "Kruskal-Wallis Test of Dysbiosis Score", and `methods_text()` says
+  "Dysbiosis Score was tested by ..." (likewise for `core_abundance()`'s
+  values, "Core Abundance"; the wording for diversity metrics is
+  unchanged); attributes `cutoff` and `dysbiotic`;
   `plot()` draws a box per group with the cut-off. Read from the packed
   triangle of any `dist`, without the full matrix. Gevers et al.'s (2014)
   microbial dysbiosis index is `log_ratio()`, as its help page shows.
@@ -2886,7 +2927,8 @@
   reproduces), or geodesic distances on the WGS84 ellipsoid by Karney's
   algorithm (`method = 'geodesic'`), with GeographicLib's own C code (MIT),
   as `geosphere::distGeo()` and `geodist(measure = 'geodesic')`. In km
-  (or `units = 'm'`). The haversine is written
+  (or `units = 'm'`), recorded as the attribute `units`, which arithmetic
+  on the distances drops, with `radius` and `method`. The haversine is written
   without cancellation, so it keeps full precision from identical points to
   antipodes (where geosphere's is off by up to 0.1 m). It matches
   geosphere's and geodist's haversine to about 1e-15 (relative) away from
@@ -2915,8 +2957,10 @@
   betapart's `zdep()` (its standard errors and Z agree with betapart's
   within their sampling error), with `p_adjust`. A data frame of kind
   `distance_decay`, with parts `comparisons` and `pairs`; `plot()` draws
-  the pairs and the fitted curves with `plot_scatter()`. The same for any
-  `cpus`.
+  the pairs and the fitted curves with `plot_scatter()`. Distances that
+  record their units, as `geo_dist()`'s do, keep them as the result's
+  `units`, which label the plot's x axis ("Distance (km)") and the
+  printout. The same for any `cpus`.
 
 * New `phylo_signal()`: phylogenetic signal in the taxa's niche
   preferences, the check behind beta NTI and iCAMP (Stegen et al. 2012,
@@ -2969,6 +3013,61 @@
   within Monte Carlo error, and the observed values match igraph's to
   rounding. Threaded C, one random stream per network, the same for any
   `cpus`.
+* New `stochasticity_ratio()`: the normalized and modified stochasticity
+  ratios (NST, Ning et al. 2019; MST, Liang et al. 2020) and ST of each
+  group of samples, as the NST package's `tNST()`, from the observed
+  similarities within the group (`metric = 'jaccard'`, Ruzicka with
+  abundances, or `'bray'`) against those of null tables (`null_model`
+  `'pf'`, `'pe'` or `'ff'`, NST's codes, with or without abundances). With
+  `compare = TRUE`, each group's samples are bootstrapped and every pair of
+  groups compared, as `nst.boot()` does, with `p_adjust`. Written from the
+  paper and NST's documentation and outputs (NST is GPL-2): given the same
+  null tables it agrees with NST's `cNST()` to 1e-15, and its null
+  expectations and bootstrap with `tNST()`'s and `nst.boot()`'s within
+  their Monte Carlo error. A data frame of kind `stochasticity_ratio`,
+  with parts `pairs`, `bootstrap` and `comparisons`; `plot_bar()` of the
+  ratios and `plot_box()` of the bootstrap values. Threaded C, the same for
+  any `cpus`; 'pe' is a new null model of the presence-absence models
+  `nodf_test()` uses.
+
+* New `coinertia()`: co-inertia analysis of two tables of the same samples
+  (Doledec & Chessel 1994; Dray et al. 2003), such as taxa and metabolites
+  or a community and its environment, with the RV coefficient (Robert &
+  Escoufier 1976) and its permutation test. Each table is analysed by
+  `x_method` / `y_method`: `'pca'` (the default for a table or an
+  ordination), `'pca_scaled'`, `'ca'` (whose sample weights the other
+  table then takes) or `'pcoa'` (the default for a `dist` object). Written
+  from the papers and ade4's documentation and outputs (ade4 is GPL): its
+  eigenvalues, scores (`lX`, `lY`), loadings (`c1`, `l1`), summary and RV
+  coefficient agree with `ade4::coinertia()` to 1e-13 for PCA, scaled PCA,
+  CA and weighted PCoA analyses; the RV coefficient with hoggorm's
+  `RVcoeff()` and FactoMineR's `coeffRV()`, and two centred PCAs with
+  scikit-learn's `PLSSVD`. A list of kind `coinertia`, with ordinations
+  `x_scores` and `y_scores` (biplots with their loadings), `x_loadings`,
+  `y_loadings`, an `axes` table (covariances, correlations, inertia
+  ratios), `rv`, and `test` (kind `rv_test`); parts `axes`, `x_scores`,
+  `y_scores`, `x_loadings`, `y_loadings` and `test`. `plot_scatter()`
+  draws each sample's arrow from its place in `x` to its place in `y`,
+  and `plot_null()` the test. The permutations run in threaded C, the
+  same for any `cpus`.
+
+* New `icamp()`: iCAMP, community assembly by phylogenetic bin (Ning et al.
+  2020). The taxa are binned by the tree (cut at `max_distance`, bins of at
+  least `min_bin_size` taxa, small ones merged with their nearest
+  relatives: the bins of iCAMP's `taxa.binphy.big()`), and within each bin
+  and pair of samples beta MPD is tested against taxa shuffled within the
+  bin and Bray-Curtis against null communities, by iCAMP's confidence index
+  (`index = 'confidence'`) or by beta NRI and RC bray (`'ses_rc'`); each
+  bin's process is weighted by its abundance in the pair, giving the
+  relative importance of homogeneous and heterogeneous selection,
+  homogenizing dispersal, dispersal limitation and drift in each pair, per
+  group, and per bin. Matches iCAMP 1.9.1's bins, observed values and
+  weights exactly and its null values within Monte Carlo error, in threaded
+  C (on a 10-sample, 40-taxon table, iCAMP's `icamp.big()` took 5 minutes
+  for 200 draws, `icamp()` under a second for 4,000). A list of kind `icamp` with parts
+  `pairs`, `groups`, `bins`, `contributions` and `taxa`; `plot()` draws the
+  processes' importance per group with `plot_bar()`, and the bins with
+  `plot_heatmap()`. The same for any `cpus`.
 
 * New `lefse()`: LEfSe, LDA effect size biomarker discovery (Segata et al.
   2011), ported from LEfSe 1.1.2: a Kruskal-Wallis test of each feature, the

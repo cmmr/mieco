@@ -207,6 +207,8 @@ Ning, D., Yuan, M., Wu, L., Zhang, Y., Guo, X., Zhou, X., Yang, Y., Arkin, A. P.
 
 Other Community assembly:
 \code{\link[=assembly_processes]{assembly_processes()}},
-\code{\link[=beta_nti]{beta_nti()}}
+\code{\link[=beta_nti]{beta_nti()}},
+\code{\link[=icamp]{icamp()}},
+\code{\link[=stochasticity_ratio]{stochasticity_ratio()}}
 }
 \concept{Community assembly}

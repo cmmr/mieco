@@ -278,7 +278,9 @@
 #' @inheritSection ordination_section Ordination result
 #' @inheritSection documentation Input Types
 #'
-#' @seealso [rpca()], for one table; [procrustes()] and [procrustes_test()],
+#' @seealso [rpca()], for one table; [coinertia()], the classical
+#'   co-inertia analysis of two tables of the same samples, with the RV
+#'   coefficient and its test; [procrustes()] and [procrustes_test()],
 #'   which compare ordinations of two tables of the same samples;
 #'   [diablo()], which integrates tables to separate known groups.
 #'

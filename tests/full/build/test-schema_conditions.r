@@ -7,7 +7,7 @@
   # sends it; and the cases must cover every kind of condition.
 
   path <- system.file('schema', 'conditions.json', package = 'mieco')
-  if (!nzchar(path)) path <- file.path('..', '..', 'inst', 'schema', 'conditions.json')
+  if (!nzchar(path)) path <- file.path('..', '..', '..', 'inst', 'schema', 'conditions.json')
   if (!file.exists(path)) path <- file.path('inst', 'schema', 'conditions.json')
   expect_true(file.exists(path))
 

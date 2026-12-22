@@ -535,6 +535,7 @@ static struct {
   int           n, s, ldy, m, sub;
 } cb;
 
+// # nocov start: threads only for over ~2e6 multiply-adds (large inputs: the validation tier's)
 static void *combine_worker(void *arg) {
   int thread_i  = ((worker_t *) arg)->i;
   int n_threads = ((worker_t *) arg)->n;
@@ -546,6 +547,7 @@ static void *combine_worker(void *arg) {
   }
   return NULL;
 }
+// # nocov end
 
 static void combine_ld(
     const double *V, int n, int s, const double *Y, int ldy, int m,
@@ -555,9 +557,11 @@ static void combine_ld(
   int nt = lz_threads((double) n * s * m);
   if (nt <= 1) { combine_rows(V, n, s, Y, ldy, m, X, sub, 0, n); return; }
 
+  // # nocov start: threads only for over ~2e6 multiply-adds (large inputs: the validation tier's)
   cb.V = V; cb.n = n; cb.s = s; cb.Y = Y; cb.ldy = ldy; cb.m = m;
   cb.X = X; cb.sub = sub;
   run_parallel(combine_worker, nt, 100);
+  // # nocov end
 }
 
 
@@ -579,6 +583,7 @@ static struct {
   int            n, nd;
 } dt;
 
+// # nocov start: threads only for over ~2e6 multiply-adds (large inputs: the validation tier's)
 static void *dots_worker(void *arg) {
   int thread_i  = ((worker_t *) arg)->i;
   int n_threads = ((worker_t *) arg)->n;
@@ -586,13 +591,16 @@ static void *dots_worker(void *arg) {
     dt.out[t] = dot(dt.a[t], dt.b[t], dt.n);
   return NULL;
 }
+// # nocov end
 
 static void dots(const double **a, const double **b, double *out, int nd, int n) {
   int nt = lz_threads((double) n * nd);
   if (nt > nd) nt = nd;
   if (nt <= 1) { for (int t = 0; t < nd; t++) out[t] = dot(a[t], b[t], n); return; }
+  // # nocov start: threads only for over ~2e6 multiply-adds (large inputs: the validation tier's)
   dt.a = a; dt.b = b; dt.out = out; dt.n = n; dt.nd = nd;
   run_parallel(dots_worker, nt, 100);
+  // # nocov end
 }
 
 // Room for the dot products of one step (set by lanczos()).

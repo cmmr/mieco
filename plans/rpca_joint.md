@@ -210,7 +210,7 @@ Follows [README.md](README.md) § "Result attributes and plots".
   DIABLO (added after this plan was written), not a new "Several tables or
   time series" subtitle: it is exactly that section's case. `ctf()` (one
   table, repeated measures) is not multi-omics; item 120 decides its own
-  place. `coinertia()` is not linked (it doesn't exist yet).
+  place. `coinertia()` (item 115, merged later) is linked under See also.
 - **Filtering as gemelli.** Pass 2 filters the pass-1-filtered tables cut
   to the shared samples, so a feature dropped in pass 1 stays dropped even
   if the frequency filter over fewer samples would keep it (gemelli

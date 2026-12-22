@@ -108,5 +108,9 @@
     beta_div_rarefied(x2, 'bray', depth = dd, times = 2),
     '2 of the 13 samples have fewer than 60 observations and were dropped' )
 
+# Row medians (C_row_medians(), which the rarefied averages use) as
+# apply(M, 1, median) gives them, with an odd and an even number of draws.
+M <- matrix(c(3, 1, 2, 9, 5, 4, 8, 6, 7, 0, 2, 1), 3)
+for (k in 3:4) expect_identical(.Call(C_row_medians, M[, seq_len(k), drop = FALSE], 1L), apply(M[, seq_len(k), drop = FALSE], 1, stats::median))
 
 #})

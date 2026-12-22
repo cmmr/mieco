@@ -203,6 +203,11 @@ expect_error(distance_decay(dm, xy0, log_space = TRUE), 'distance 0.*log_space =
 
 dz <- fx$dm   # one pair has nothing in common
 expect_error(distance_decay(dz, fx$xy, model = 'exponential'), 'similarity 0.*fit = "glm"')
+# An input error about `fit`, the setting to change, with the pair's samples.
+e <- tryCatch(distance_decay(dz, fx$xy, model = 'power'), mieco_input_error = function (e) e)
+expect_identical(e$arg, 'fit')
+expect_identical(length(e$samples), 2L)
+expect_true(grepl('least-squares fit (`fit = "ols"`) of the power model', conditionMessage(e), fixed = TRUE))
 expect_true(is.finite(distance_decay(dz, fx$xy, model = 'exponential', fit = 'glm', permutations = 0)$slope))
 expect_true(is.finite(distance_decay(dz, fx$xy, permutations = 0)$slope))
 
@@ -317,6 +322,13 @@ expect_identical(plot(res), res)
 expect_silent(plot_scatter(res, points = FALSE, legend = FALSE, col = c('red', 'blue')))
 expect_silent(plot(distance_decay(dm, xy, model = 'power', permutations = 0)))
 expect_silent(plot(distance_decay(dm, xy, log_space = TRUE, permutations = 9)))
+# Over 50,000 pairs, the points are drawn as their density, and the
+# caption says so.
+set.seed(2)
+xb <- matrix(runif(320 * 2), 320, dimnames = list(paste0('s', 1:320), NULL))
+cb <- matrix(rpois(320 * 6, 5) + 1L, 320, dimnames = list(rownames(xb), paste0('f', 1:6)))
+db <- distance_decay(bray(cb, cpus = 1L), xb + 0.01, log_space = TRUE, permutations = 0, cpus = 1L)
+expect_identical(plot(db), db)
 expect_silent(plot(distance_decay(dm, xy, g, permutations = 0, compare = FALSE)))
 expect_silent(plot(distance_decay(dm, xy, similarity = FALSE, permutations = 0)))
 expect_error(plot_scatter(res, points = NA), '`points` must be TRUE or FALSE')
@@ -326,6 +338,24 @@ expect_error(mieco:::plot_mieco_distance_decay(bad), 'distance_decay\\(\\) resul
 bad <- res
 attr(bad, 'pairs')$distance[] <- NA
 expect_error(mieco:::plot_mieco_distance_decay(bad), 'no pairs')
+grDevices::dev.off()
+
+# Distances that carry their units (geo_dist()'s): on the x axis, and in
+# the printout; arithmetic on the distances drops them.
+gd  <- geo_dist(cbind(lon = xy[, 1] / 10, lat = 40 + xy[, 2] / 10))
+res <- distance_decay(dm, gd, permutations = 0)
+expect_identical(attr(res, 'units'), 'km')
+expect_identical(decay_xlab(res), 'Distance (km)')
+expect_identical(decay_xlab(distance_decay(dm, geo_dist(cbind(xy[, 1] / 10, 40 + xy[, 2] / 10), units = 'm'),
+                                           log_space = TRUE, permutations = 0)), 'Distance (m, log scale)')
+expect_true(any(grepl('Distances in km', capture.output(print(res)), fixed = TRUE)))
+expect_null(attr(distance_decay(dm, xy, permutations = 0), 'units'))
+expect_identical(decay_xlab(distance_decay(dm, xy, log_space = TRUE, permutations = 0)), 'Distance (log scale)')
+expect_identical(decay_xlab(distance_decay(dm, xy, permutations = 0)), 'Distance')
+expect_null(attr(gd * 1000, 'units'))
+expect_null(attr(distance_decay(dm, gd * 1000, permutations = 0), 'units'))
+grDevices::pdf(NULL)
+expect_identical(plot(res), res)
 grDevices::dev.off()
 
 

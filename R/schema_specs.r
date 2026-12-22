@@ -63,15 +63,18 @@
 #   note       Anything else a caller needs to know.
 #------------------------------------------------------------------------------
 
+# nocov start: run when the package is built, to make the schema's tables (before covr traces)
 arg <- function (type, ...) {
   x <- list(type = type, ...)
   x[!vapply(x, is.null, logical(1))]
 }
+# nocov end
 
 # Choices read from the formal's default, c('a', 'b'), the first the
 # effective default.
 FORMALS <- quote(formals)
 
+# nocov start: run when the package is built, to make the schema's tables (before covr traces)
 when_is  <- function (param, ...) list(param = param, is     = c(...))
 when_not <- function (param, ...) list(param = param, not    = c(...))
 when_set <- function (param)      list(param = param, not_null = TRUE)
@@ -100,6 +103,7 @@ when_min <- function (param, min, exclusive = FALSE)
   c(list(param = param, min = min), if (exclusive) list(exclusive_min = TRUE))
 when_max <- function (param, max, exclusive = FALSE)
   c(list(param = param, max = max), if (exclusive) list(exclusive_max = TRUE))
+# nocov end
 
 # Common shapes.
 LGL      <- arg('logical')
@@ -138,7 +142,9 @@ FUN      <- arg('function', r_only = TRUE)
 ALPHA_VALUES <- arg('alpha', r_only = TRUE)
 CORR     <- arg('choice', choices = c('pearson', 'spearman', 'kendall'))
 LINKAGE  <- c('average', 'complete', 'single', 'ward.D', 'ward.D2', 'mcquitty', 'median', 'centroid')
+# nocov start: run when the package is built, to make the schema's tables (before covr traces)
 SAMPLES  <- function (class = 'any', ...) arg('samples', class = class, ...)
+# nocov end
 FEATURES <- arg('features', max_n = NA)
 FEATURE1 <- arg('features', max_n = 1)
 # The control samples: a value of `groups` (dysbiosis_score(); also
@@ -201,6 +207,7 @@ PARAM_SPECS <- list(
   alpha        = PROB_OPEN,
   p_adjust     = arg('choice', choices = stats::p.adjust.methods),
   conf_level   = PROB_OPEN,
+  conf_threshold = PROB,
   permutations = arg('integer', min = 0, forms = c('integer', 'matrix')),
   strata       = SAMPLES('categorical', null = 'Permute freely.'),
   pairwise     = LGL,
@@ -227,6 +234,7 @@ PARAM_SPECS <- list(
   depths       = arg('integer', min = 1, max_n = NA),
   n_depths     = INT2,
   max_depth    = INT1,
+  max_distance = arg('number', min = 0, note = 'In the units of the tree\'s branch lengths (or `taxa_dm`).'),
   coverage     = arg('number', min = 0, max = 1, exclusive_min = TRUE),
   q            = arg('number', min = 0),
   theta        = PROB,
@@ -458,6 +466,7 @@ PARAM_SPECS <- list(
   min_reliability = PROB,
   min_split    = INT1,
   min_prevalence = PROB,
+  min_bin_size = INT1,
   min_controls = INT1,
   min_replicates = INT1,
   min_sample_count = NUM0,
@@ -597,7 +606,9 @@ MODEL_SLOPES    <- list(random = 'slopes', condition = FALSE, splines = TRUE)
 # alpha_gam(): mgcv's smooth terms, and random effects as its smooths.
 MODEL_GAM       <- list(random = 'intercept', condition = FALSE, splines = TRUE, smooths = TRUE)
 
+# nocov start: run when the package is built, to make the schema's tables (before covr traces)
 model_arg <- function (model, ...) arg('model', model = model, ...)
+# nocov end
 
 ALPHA_TEST_IDS <- c('alpha_wilcoxon', 'alpha_kruskal', 'alpha_ttest', 'alpha_lm', 'alpha_gam', 'alpha_cor')
 
@@ -729,6 +740,12 @@ FN_PARAMS <- list(
   limma              = list(groups = SAMPLES('any'), formula = model_arg(MODEL_PLAIN)),
   limma_voom         = list(groups = SAMPLES('any'), formula = model_arg(MODEL_PLAIN)),
   metagenomeseq_zig  = list(groups = SAMPLES('any'), formula = model_arg(MODEL_PLAIN)),
+  corncob            = list(groups = SAMPLES('any'), formula = model_arg(MODEL_PLAIN),
+                            phi_formula = model_arg(MODEL_PLAIN, null = 'The abundance model, `formula`.'),
+                            lrt = LGL, variability = LGL,
+                            n_draws = arg('integer', min = 0),
+                            seed = arg('integer', min = -2147483647, max = 2147483647,
+                                       when = list(when_min('n_draws', 0, exclusive = TRUE)))),
   log_ratio_features = x_result,
 
   # Distances, ordinations and their tests.
@@ -778,6 +795,16 @@ FN_PARAMS <- list(
     p_adjust  = arg('choice', choices = c(stats::p.adjust.methods, 'sidak')),
     permutations = arg('integer', min = 0, forms = c('integer', 'matrix'),
                        note = 'A matrix has one permutation of the taxa used (present in some sample) per row.')),
+  stochasticity_ratio = list(
+    groups       = SAMPLES('categorical', null = 'One group of all the samples.'),
+    metric       = arg('choice', choices = c('jaccard', 'bray'),
+                       note = 'With abundances, Ruzicka (jaccard) or 1 - Bray-Curtis (bray); without, Jaccard or Sorensen.'),
+    null_model   = arg('choice', choices = c('pf', 'pe', 'ff')),
+    abundance_weighted = LGL,
+    n_draws      = arg('integer', min = 1, max = 1e5),
+    compare      = LGL,
+    n_bootstraps = arg('integer', min = 1, max = 1e5, when = list(when_is('compare', TRUE))),
+    p_adjust     = arg('choice', choices = stats::p.adjust.methods, when = list(when_set('groups'), when_is('compare', TRUE)))),
   ord_surface        = list(
     y         = arg('columns', class = 'numeric', max_n = NA, forms = c('columns', 'values')),
     axes      = arg('integer', min = 1, max_n = 2, forms = c('integer', 'string'), note = 'Exactly two axes.'),
@@ -812,6 +839,17 @@ FN_PARAMS <- list(
                             target = arg('object', r_only = TRUE, forms = c('ordination', 'dist'))),
   procrustes_test    = list(ord = arg('object', r_only = TRUE, forms = c('ordination', 'dist')),
                             target = arg('object', r_only = TRUE, forms = c('ordination', 'dist'))),
+  coinertia          = list(
+    x        = arg('counts', r_only = TRUE, forms = c('counts', 'table', 'dist', 'ordination'),
+                   note = 'Any numeric table, samples in rows (counts, metabolites, environmental variables), a dist object, or an ordination.'),
+    y        = arg('counts', r_only = TRUE, forms = c('counts', 'table', 'dist', 'ordination'),
+                   note = 'As `x`, with the same samples (matched by name).'),
+    x_method = arg('choice', choices = c('pca', 'pca_scaled', 'ca', 'pcoa'),
+                   null = "'pcoa' when `x` is a dist object, 'pca' otherwise.",
+                   note = "'pcoa' only, for a dist object; 'pca' or 'pca_scaled' for an ordination; 'ca' needs non-negative values, and only one of the two can be 'ca'."),
+    y_method = arg('choice', choices = c('pca', 'pca_scaled', 'ca', 'pcoa'),
+                   null = "'pcoa' when `y` is a dist object, 'pca' otherwise.",
+                   note = "As `x_method`, for `y`.")),
 
   # Associations and networks.
   assoc_network      = list(x = DIST, threshold = arg('number', min = 0, forms = c('number', 'choice'), choices = 'rmt',
@@ -857,6 +895,12 @@ FN_PARAMS <- list(
   beta_partition     = list(index = arg('choice', choices = c('sorensen', 'jaccard', 'bray', 'ruzicka'))),
   beta_partition_multi = list(index = arg('choice', choices = c('sorensen', 'jaccard', 'bray', 'ruzicka'))),
   niche_breadth      = list(index = arg('choice', choices = c('levins_std', 'levins', 'shannon', 'hurlbert', 'feinsinger', 'occurrence'))),
+  icamp              = list(
+    index          = arg('choice', choices = c('confidence', 'ses_rc')),
+    n_draws        = INT2,
+    nti_threshold  = list(when = list(when_is('index', 'ses_rc'))),
+    rc_threshold   = list(when = list(when_is('index', 'ses_rc'))),
+    conf_threshold = list(when = list(when_is('index', 'confidence')))),
   niche_breadth_community = list(index = arg('choice', choices = c('levins_std', 'levins', 'shannon', 'hurlbert', 'feinsinger', 'occurrence'))),
   niche_breadth_test = list(index = arg('choice', choices = c('levins_std', 'levins', 'shannon', 'hurlbert', 'feinsinger', 'occurrence')),
                             null_model = arg('choice', choices = c('quasiswap_count', 'r2dtable'))),
@@ -919,6 +963,7 @@ FN_PARAMS <- list(
   plot_mieco_ancombc_pairwise = list(col = GRADIENT),
   plot_mieco_ancombc_dunnett = list(col = GRADIENT),
   plot_mieco_indicator_species = list(col = GRADIENT),
+  plot_mieco_icamp = list(group = arg('string', note = 'A value of the `group` column of the `bins` part: "all", or a group.'), n_bins = INT1, col = GRADIENT),
   plot_mieco_core_features = list(col = GRADIENT),
   plot_mieco_core_occupancy = list(
     neutral = arg('result', r_only = TRUE, made_by = 'neutral_model', null = 'No neutral model.',
@@ -959,6 +1004,7 @@ FN_PARAMS <- list(
   plot_mieco_mantel_regression  = list(alpha = PROB),
   plot_mieco_distance_decay     = list(points = LGL),
   plot_mieco_phylo_signal       = list(alpha = PROB),
+  plot_mieco_stochasticity_ratio = list(p_max = PROB),
   titan = list(
     gradient     = SAMPLES('numeric'),
     permutations = arg('integer', min = 2, forms = c('integer', 'matrix')),
@@ -1027,12 +1073,14 @@ PLOT_PAGES <- list(
 # test-mieco_schema.r breaks each rule in the function's probe call, and
 # expects the function to refuse the call.
 #------------------------------------------------------------------------------
+# nocov start: run when the package is built, to make the schema's tables (before covr traces)
 at_most_one <- function (a, b) list(when = list(when_set(a)), forbids = b)
+# nocov end
 
 # The functions that take a tree or the features' distances.
 TREE_OR_TAXA_DM <- c(
   'assembly_processes', 'beta_mntd', 'beta_mpd',
-  'beta_nti', 'dpcoa', 'mntd', 'mntd_ses', 'mpd', 'mpd_ses',
+  'beta_nti', 'dpcoa', 'icamp', 'mntd', 'mntd_ses', 'mpd', 'mpd_ses',
   'weighted_beta_mntd', 'weighted_beta_mpd', 'weighted_mntd', 'weighted_mpd' )
 
 # The differential abundance and alpha diversity models: `groups` alone is
@@ -1040,7 +1088,7 @@ TREE_OR_TAXA_DM <- c(
 DA_MODELS <- c(
   'alpha_gam', 'alpha_lm', 'ancombc', 'ancombc2', 'da_lm', 'deseq2', 'deseq2_lrt',
   'dirmult_lm', 'edger', 'edger_lrt', 'fastancom', 'limma', 'limma_voom',
-  'linda', 'maaslin2', 'maaslin3', 'metagenomeseq_zig' )
+  'linda', 'maaslin2', 'maaslin3', 'metagenomeseq_zig', 'corncob' )
 MODEL_RULES <- list(
   list(any_of = c('groups', 'formula')),
   at_most_one('formula', 'groups'),
@@ -1121,6 +1169,8 @@ FN_RULES <- c(
     dist_test          = c(WRAPPER_RULES, list(
       list(when = list(when_is('test', 'mirkat')), requires = list(when_max_levels('groups', 2))),
       list(when = list(when_is('test', 'mantel_partial')), requires = 'given') )),
+    # Every batch correction but percentile_norm() needs the batches.
+    batch_correct      = list(list(when = list(when_not('method', 'percentile_norm')), requires = 'batch')),
     dist_ord           = WRAPPER_RULES,
     count_ord          = WRAPPER_RULES ) )
 
@@ -1221,10 +1271,10 @@ for (fn in c('beta_partition', 'beta_partition_multi'))
 FN_COUNT_VALUES <- list(
   counts = c(
     'alpha_div_rarefied', 'assembly_processes', 'assoc_network_compare',
-    'beta_div_rarefied', 'conqur_tune', 'dmm', 'hill_extrapolation',
+    'beta_div_rarefied', 'conqur_tune', 'dmm', 'hill_extrapolation', 'icamp',
     'hill_standardize', 'neutral_model', 'niche_breadth_test',
     'qmp_rarefy', 'rarefaction_curve', 'rarefy', 'raup_crick_bray',
-    'sourcetracker' ),
+    'sourcetracker', 'stochasticity_ratio' ),
   proportions = c(
     'abundance_classes', 'alr', 'assoc_cohesion', 'assoc_network_robustness',
     'balance', 'beta_nti', 'beta_partition', 'beta_partition_multi',
@@ -1239,7 +1289,7 @@ FN_COUNT_VALUES <- list(
     'species_pool', 'species_pool_accumulation', 'valencia',
     'variation_array', 'varpart', 'varpart_hierarchical', 'weighted_nodf', 'zero_pattern' ),
   abundances = c(
-    'count_rollup', 'diablo', 'diablo_tune', 'envfit', 'filter_features', 'first_differences',
+    'coinertia', 'count_rollup', 'diablo', 'diablo_tune', 'envfit', 'filter_features', 'first_differences',
     'forward_select', 'ord_biplot', 'plot_abundance', 'simper',
     'size_factors', 'splsda_tune', 'structural_zeros', 'titan' ) )
 
@@ -1282,6 +1332,7 @@ FN_RETURNS <- list(
   ancombc_trend = list(class = c('mieco', 'data.frame'), kind = 'ancombc_trend'),
   anosim = list(class = 'mieco', kind = c('anosim', 'test')),
   assembly_processes = list(class = c('mieco', 'data.frame'), kind = 'assembly'),
+  icamp = list(class = 'mieco', kind = 'icamp'),
   assoc_cohesion = list(class = c('mieco', 'data.frame'), kind = 'cohesion'),
   assoc_network = list(class = 'mieco', kind = 'network', plots_depend = TRUE),
   assoc_network_compare = list(class = 'mieco', kind = 'network_compare'),
@@ -1434,6 +1485,7 @@ FN_RETURNS <- list(
   mantel_correlogram = list(class = c('mieco', 'data.frame'), kind = 'mantel_correlogram'),
   distance_decay = list(class = c('mieco', 'data.frame'), kind = 'distance_decay'),
   phylo_signal = list(class = c('mieco', 'data.frame'), kind = c('phylo_signal', 'mantel_correlogram')),
+  stochasticity_ratio = list(class = c('mieco', 'data.frame'), kind = 'stochasticity_ratio', plots_depend = TRUE),
   mantel_partial = list(class = 'mieco', kind = c('mantel', 'test')),
   mantel_regression = list(class = 'mieco', kind = 'mantel_regression'),
   margalef = list(class = 'mieco', kind = 'alpha'),
@@ -1454,6 +1506,7 @@ FN_RETURNS <- list(
   menhinick = list(class = 'mieco', kind = 'alpha'),
   metagenomeseq = list(class = c('mieco', 'data.frame'), kind = c('metagenomeseq', 'da', 'features')),
   metagenomeseq_zig = list(class = c('mieco', 'data.frame'), kind = c('metagenomeseq_zig', 'da', 'features')),
+  corncob = list(class = c('mieco', 'data.frame'), kind = c('corncob', 'da', 'features')),
   mieco_check = list(class = 'list'),
   mieco_data = list(class = 'list'),
   mieco_resolve = list(class = 'list'),
@@ -1507,6 +1560,7 @@ FN_RETURNS <- list(
   principal_response_curves = list(class = 'mieco', kind = 'prc'),
   procrustes = list(class = c('mieco', 'matrix', 'array'), kind = 'ord', plots = 'scatter'),
   procrustes_test = list(class = 'mieco', kind = c('procrustes_test', 'test')),
+  coinertia = list(class = 'mieco', kind = 'coinertia', plots_depend = TRUE),
   prune_tree = list(class = 'phylo'),
   titan = list(class = c('mieco', 'data.frame'), kind = c('titan', 'features')),
   psym_chisq = list(class = c('mieco', 'dist'), kind = 'dist'),
@@ -1696,13 +1750,17 @@ NORMS_PERCENT      <- c('none', 'percent')
 NORMS_SAMPLEWISE   <- c('none', 'percent', 'chord', 'hellinger', 'binary', 'clr', 'rclr', 'log')
 NORMS_SIZE_FACTORS <- c('css', 'tmm', 'rle', 'rle_poscounts', 'gmpr')
 # All but these (a function, so that NORMS is read when the schema is built).
+# nocov start: run when the package is built, to make the schema's tables (before covr traces)
 norms_but <- function (...) {
   ex <- c(...)
   function () setdiff(NORMS$id, ex)
 }
+# nocov end
 # The norms whose values are never negative (no logs): list_norms()'s
 # `negative`.
+# nocov start: run when the package is built, to make the schema's tables (before covr traces)
 NORMS_NONNEG <- function () NORMS$id[!NORMS$negative]
+# nocov end
 # The metrics that take a `norm` and need non-negative values (METRICS
 # `values` "nonneg"): they refuse the others (metric_values_check()).
 # tests/full/{build,validation}/test-metric_values.r checks this list against the registry.
@@ -1769,6 +1827,7 @@ BETA_METRIC_NORMS <- c(METRICS_NONNEG_NORM, 'bray_balanced', 'bray_gradient', 's
                        'soergel_gradient', 'mahalanobis_distance')
 # `rarefied`: rarefied samples all add up to the depth, so the Mahalanobis
 # distance of their counts (`norm = "none"`) is singular too.
+# nocov start: run when the package is built, to make the schema's tables (before covr traces)
 beta_norm_rules <- function (rarefied = FALSE) {
   lapply(BETA_METRIC_NORMS, function (m) {
     ids <- FN_NORMS[[m]]
@@ -1779,6 +1838,7 @@ beta_norm_rules <- function (rarefied = FALSE) {
          why     = metric_norm_why(m))
   })
 }
+# nocov end
 FN_RULES$beta_div          <- c(FN_RULES$beta_div, beta_norm_rules())
 FN_RULES$beta_div_rarefied <- c(FN_RULES$beta_div_rarefied, beta_norm_rules(rarefied = TRUE))
 
@@ -1800,7 +1860,9 @@ DA_PLOT_ARGS <- list(
 PLOT_ARG_PLOTS <- list(
   alpha_test    = list(p_max = 'box', letters = 'box'),
   alpha_gam     = list(p_max = 'box', letters = 'box'),
+  stochasticity_ratio = list(p_max = 'box', col = 'bar'),
   indicator_species = list(col = 'heatmap'),
+  icamp         = list(group = 'heatmap', n_bins = 'heatmap', col = 'heatmap'),
   titan         = list(filter = 'curve', n_features = 'forest'),
   ord = list(
     numerator = 'rank', denominator = 'rank', axes = c('scatter', 'rank'),
@@ -1843,7 +1905,8 @@ DA_KIND_ARGS <- list(
   maaslin2          = c('covariate', 'labels', 'n_features', 'conf_level'),
   maaslin3          = c('covariate', 'model', 'labels', 'n_features', 'conf_level'),
   metagenomeseq     = c('labels', 'n_features', 'conf_level'),
-  metagenomeseq_zig = c('covariate', 'labels', 'n_features', 'conf_level') )
+  metagenomeseq_zig = c('covariate', 'labels', 'n_features', 'conf_level'),
+  corncob           = c('covariate', 'model', 'labels', 'n_features', 'conf_level') )
 for (k in names(DA_KIND_ARGS))
   PLOT_ARG_PLOTS[[k]] <- DA_PLOT_ARGS[c('numerator', 'denominator', DA_KIND_ARGS[[k]])]
 PLOT_ARG_PLOTS$fastancom$n_features <- c('forest', 'dotchart')
@@ -2068,7 +2131,8 @@ FN_NEEDS <- list(
   core_occupancy       = list(min_samples = 2L),
   mpd_ses              = list(tree = TRUE),
   mntd_ses             = list(tree = TRUE),
-  assembly_processes   = list(tree = TRUE) )
+  assembly_processes   = list(tree = TRUE),
+  icamp                = list(tree = TRUE) )
 
 # Categorical groups: a method of two groups reads numbers as levels, and
 # refuses as many.
@@ -2084,7 +2148,9 @@ TWO_CLASSES <- list(
   list(requires = list(when_max_levels('y', 2), when_min_levels('y', 2))),
   list(when = list(when_is('family', 'gaussian')), requires = list(when_class('y', 'numeric'))) )
 # Longitudinal: every sample paired with its subject's others.
+# nocov start: run when the package is built, to make the schema's tables (before covr traces)
 NO_MISSING <- function (...) list(list(requires = lapply(c(...), when_complete)))
+# nocov end
 
 DATA_RULES <- list(
   alpha_wilcoxon     = TWO_GROUPS_PAIRWISE,

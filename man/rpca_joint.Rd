@@ -368,7 +368,9 @@ Schloss, P. D. (2026). Rarefaction is better than robust Aitchison PCA and other
 Schloss, P. D. (2024). Rarefaction is currently the best approach to control for uneven sequencing effort in amplicon sequence analyses. \emph{mSphere}, 9, e00354-23. \doi{10.1128/msphere.00354-23}
 }
 \seealso{
-\code{\link[=rpca]{rpca()}}, for one table; \code{\link[=procrustes]{procrustes()}} and \code{\link[=procrustes_test]{procrustes_test()}},
+\code{\link[=rpca]{rpca()}}, for one table; \code{\link[=coinertia]{coinertia()}}, the classical
+co-inertia analysis of two tables of the same samples, with the RV
+coefficient and its test; \code{\link[=procrustes]{procrustes()}} and \code{\link[=procrustes_test]{procrustes_test()}},
 which compare ordinations of two tables of the same samples;
 \code{\link[=diablo]{diablo()}}, which integrates tables to separate known groups.
 }
