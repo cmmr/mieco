@@ -126,3 +126,13 @@
   expect_identical(e$arg, 'counts')
 
 #})
+
+
+# The messages' corners, called directly.
+expect_true(grepl("such as 'percent'", metric_values_instead('log'), fixed = TRUE))
+expect_true(grepl('needs non-negative values', metric_norm_why('bray'), fixed = TRUE))
+expect_null(metric_values_check('bray', list2env(list(norm = NULL, counts = matrix(1)))))
+expect_null(dist_values_check(structure(numeric(0), Size = 1L, class = 'dist'), 'bray'))
+d1 <- structure(c(1, NaN, 2), Size = 3L, Labels = c('a', 'b', 'c'), class = 'dist')
+expect_warning(dist_values_check(d1, 'no_such_metric'), "1 distance of the metric is not finite (NaN or infinite), between 'a' and 'c'", fixed = TRUE)
+expect_error(dist_finite_check(d1), '1 distance is not finite', fixed = TRUE)
