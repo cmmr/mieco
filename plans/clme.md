@@ -112,7 +112,8 @@ differs, this section is right.
   iteration, CLME's included, ran away in one of 50 random designs (its
   variances past 1e5). The two agree where no levels are pooled (fixture
   `m_v`). Where levels are pooled they don't: in the earlier `m_v` design,
-  by 0.27 in a mean (residual SD about 1.4).
+  by 0.27 in a mean (residual SD about 1.4). There Williams' statistic
+  gave p <= 0.05 for 5% and 6% of 1,500 null data sets of 48 and 96.
 - *The p-values*, on CLME's own 40 draws, before (its rule) and after: the
   same in 5 of 9 mixed designs; 0.40 to 0.375, 0.20 to 0.225 and 0.625 to
   0.6 in three; 0.10 to 0.35 for the tree design, which CLME had stopped

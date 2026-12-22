@@ -592,7 +592,9 @@ static int cl_var (const cl_metric *m, const double *r, double floor, double *ph
   for (int i = 0; i < m->n; i++) N[m->sub[i] + m->vg[i] * Q] += 1;
   for (int i = 0; i < c; i++) lo[i] = (i == 0) ? 0 : floor;
 
-  double ll = cl_loglik(m, r, phi, N);
+  // Near the maximum the likelihood is flat to rounding, and scoring can
+  // overshoot there: steps that don't get smaller are halved (`damp`).
+  double ll = cl_loglik(m, r, phi, N), damp = 1, last = R_PosInf;
   for (int it = 0; it < CL_ITERS; it++) {
 
     // Twice the score, z_i = r' Psi^-1 F_i Psi^-1 r - tr(Psi^-1
@@ -656,7 +658,7 @@ static int cl_var (const cl_metric *m, const double *r, double floor, double *ph
     // Shortened, within the bounds, until the likelihood is no
     // lower (to rounding); a residual variance falls by at most
     // 90% at a time.
-    double size = 0, move = 0, al = 1;
+    double size = 0, move = 0, al = damp;
     int up = 0;
     for (int half = 0; half < 40 && !up; half++, al /= 2) {
       size = move = 0;
@@ -672,7 +674,9 @@ static int cl_var (const cl_metric *m, const double *r, double floor, double *ph
     }
     if (!up) break;  // # nocov: at the maximum already, to rounding
     for (int i = 0; i < c; i++) phi[i] = nw[i];
-    if (move <= 1e-13 * size) break;
+    if (move <= 1e-14 * size) break;
+    if (move > 0.7 * last && damp > 0.05) damp /= 2;
+    last = move;
   }
   return 1;
 }

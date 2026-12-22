@@ -244,10 +244,10 @@ difference (four groups of equal size, normal values, both directions
 tested, 2,000 data sets), p <= 0.05 came out this often (it should be
 5\%):\tabular{rrrrr}{
    Samples \tab \code{'lrt'} \tab \code{'williams'} \tab \code{'lrt'}, random intercept \tab \code{'williams'}, random intercept \cr
-   24 \tab 19\% \tab 5\% \tab 2\% \tab 5\% \cr
-   48 \tab 10\% \tab 5\% \tab 0.2\% \tab 5\% \cr
-   96 \tab 8\% \tab 6\% \tab 0.1\% \tab 6\% \cr
-   192 \tab 6\% \tab 5\% \tab 0\% \tab 5\% \cr
+   24 \tab 19\% \tab 5\% \tab 3\% \tab 5\% \cr
+   48 \tab 10\% \tab 5\% \tab 0.6\% \tab 5\% \cr
+   96 \tab 8\% \tab 6\% \tab 0.1\% \tab 5\% \cr
+   192 \tab 6\% \tab 5\% \tab 0.1\% \tab 6\% \cr
 }
 
 
@@ -320,7 +320,7 @@ no custom statistics.
 \strong{Speed.} The fits are in C, and the bootstrap samples are spread over
 the threads. The default 1,000 samples of two patterns take, per metric
 of 200 samples on one core, about 0.04 seconds without a random
-intercept and 0.3 seconds with one (0.15 and 0.9 seconds for 1,000
+intercept and 0.2 seconds with one (0.15 and 0.6 seconds for 1,000
 samples). CLME takes seconds to minutes.
 
 \strong{Same names in other packages.} None is masked. CLME's \code{clme()} fits

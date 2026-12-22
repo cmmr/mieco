@@ -210,10 +210,10 @@
 #'
 #' | Samples | `'lrt'` | `'williams'` | `'lrt'`, random intercept | `'williams'`, random intercept |
 #' | ---: | ---: | ---: | ---: | ---: |
-#' | 24 | 19% | 5% | 2% | 5% |
-#' | 48 | 10% | 5% | 0.2% | 5% |
-#' | 96 | 8% | 6% | 0.1% | 6% |
-#' | 192 | 6% | 5% | 0% | 5% |
+#' | 24 | 19% | 5% | 3% | 5% |
+#' | 48 | 10% | 5% | 0.6% | 5% |
+#' | 96 | 8% | 6% | 0.1% | 5% |
+#' | 192 | 6% | 5% | 0.1% | 6% |
 #'
 #' (The random intercept has the residual's variance, and four samples per
 #' subject.)
@@ -284,7 +284,7 @@
 #' **Speed.** The fits are in C, and the bootstrap samples are spread over
 #' the threads. The default 1,000 samples of two patterns take, per metric
 #' of 200 samples on one core, about 0.04 seconds without a random
-#' intercept and 0.3 seconds with one (0.15 and 0.9 seconds for 1,000
+#' intercept and 0.2 seconds with one (0.15 and 0.6 seconds for 1,000
 #' samples). CLME takes seconds to minutes.
 #'
 #' **Same names in other packages.** None is masked. CLME's `clme()` fits
