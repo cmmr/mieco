@@ -358,6 +358,11 @@
     cutoff, about `threshold`, says to give `threshold` a number, which a
     form can offer as well as R, and no longer suggests `thresholds`,
     which it doesn't take.
+  * `bioenv()` ties distances that are equal but for rounding (such as
+    those between evenly spaced values) in its Spearman and Kendall
+    correlations. Rounding decided which tied, differently on macOS, and
+    moved the correlations (from -0.0214 to -0.0184 in a design of 20
+    samples; both are now the -0.0173 of the exact distances).
   * `rpca_joint()` works in R 3.6 (it called `sequence()` with an argument
     of R 4.0's).
   * `distance_decay()`'s error for pairs of similarity 0 under a

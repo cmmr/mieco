@@ -106,6 +106,15 @@ QIIME 2 (`diversity bioenv`) and vegan (`bioenv()`).
     Kendall the size-1 correlation differs from vegan's by about 5e-5;
     every best subset is the same, and the other sizes and Pearson match at
     1e-14. The tests check size 1 against Euclidean's on the same variable.
+  - Since 2026-12-22, distances within 1e-10 of each other are tied for
+    the rank correlations (`BE_TIE`), for every metric. Which of the
+    distances that are equal but for rounding came out equal depended on
+    the last bits of `scale()`'s long double sums, so on the platform
+    (correlations moved by 0.003 on macOS in a regular design). vegan's
+    default metric still matches at 1e-15 on varechem's own variables, at
+    every size; with Manhattan and Gower, size 1 differs from vegan's by
+    5e-5, as Mahalanobis', and the tests check it against the variable's
+    exact distances (varechem's values are tenths).
   - Linearly dependent variables (a Cholesky pivot ≤ 1e-10 of the variance)
     have no Mahalanobis distances: that subset's correlation is undefined
     and never best; a size with no defined subset has `NA`.
