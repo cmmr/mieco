@@ -31,7 +31,12 @@ expect_identical(setdiff(names(results), names(stored)), character(0),
 expect_identical(setdiff(names(stored), names(results)), character(0),
                  info = 'stored values of functions without a probe: run data-raw/expected/regression.r')
 
-for (fn in intersect(names(results), names(stored))) {
+# alpha_gam() and ord_surface() give mgcv's numbers, stored from mgcv 1.9;
+# 1.8 (R 3.6 has 1.8-31) computes the smooth terms' p-values otherwise, so
+# they are compared only from 1.9.
+mgcv_fns <- c('alpha_gam', 'ord_surface')
+mgcv19   <- !requireNamespace('mgcv', quietly = TRUE) || utils::packageVersion('mgcv') >= '1.9'
+for (fn in setdiff(intersect(names(results), names(stored)), if (!mgcv19) mgcv_fns)) {
   d <- regression_diff(regression_entry(results[[fn]]), stored[[fn]])
   expect_null(d, info = paste0(fn, '(): ', d))
 }
