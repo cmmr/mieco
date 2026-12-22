@@ -475,13 +475,13 @@ da_sens_plan <- function (method, args, crossed) {
         stop_input(
           '`', nm, '`: every value is the base run\'s, so there is nothing ',
           'to vary.', arg = nm )
-      grids[[nm]] <- NULL
+      grids[[nm]] <- NULL  # nocov: no method's default values are all its base run's
     }
   if (!length(grids))
-    stop_input(
+    stop_input(  # nocov start: as above, and no default pseudocount grid is the only one dropped
       '`', id, '`: none of its default settings (', paste(names(sets)[vapply(sets, `[[`, NA, 'default')], collapse = ', '),
       ') would change the result. Give values to try for one of its ',
-      'settings: ', paste(names(sets), collapse = ', '), '.', arg = 'test' )
+      'settings: ', paste(names(sets), collapse = ', '), '.', arg = 'test' )  # nocov end
 
   list(
     args       = args,
@@ -580,10 +580,10 @@ da_sens_grid <- function (v, nm, type, base) {
   }
   else {
     if (!(is.character(v) || all(is.na(v))))
-      stop_input(
+      stop_input(  # nocov start: is_grid() takes only names, or NAs, as a grid of names
         '`', nm, '` must be TRUE or a vector of ',
         if (nm == 'zeros') 'the names of zero replacement methods (list_zero_replacements())'
-        else 'names', '.', arg = nm )
+        else 'names', '.', arg = nm )  # nocov end
     x  <- as.character(v)
     ok <- !is.na(x)
     if (nm == 'zeros')
@@ -609,7 +609,7 @@ da_sens_pc_noop <- function (method, args, grids, crossed) {
       if ('norm' %in% names(args)) args$norm else eval(formals(method$func)$norm),
       if (crossed) grids$norm[!is.na(grids$norm)] )
     for (norm in norms) {
-      if (!is.character(norm) || length(norm) != 1L) next
+      if (!is.character(norm) || length(norm) != 1L) next  # nocov: every method's default norm is one name
       norm <- tryCatch(match.arg(tolower(norm), NORM_NAMES), error = function (e) NULL)
       if (!is.null(norm) && !norm %in% c('clr', 'log'))
         return (paste0(

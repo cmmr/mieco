@@ -194,6 +194,14 @@
   res <- da_sensitivity(x, 'dirmult_lm', 'grp', meta, n_draws = 16L, scale_model = c('clr', 'tss'), cpus = 1)
   expect_identical(attr(res, 'runs')$setting, c('base', 'scale_model = tss'))
   expect_identical(attr(res, 'fits')[[2]], dirmult_lm(x, data = meta, groups = 'grp', n_draws = 16L, scale_model = 'tss', cpus = 1))
+  grDevices::pdf(NULL)
+  expect_silent(plot(res, 'curve', parameter = 'scale_model'))
+  grDevices::dev.off()
+  # Arguments all unnamed; samples in columns: the default pseudocounts,
+  # on the samples' margin.
+  r1 <- suppressWarnings(da_sensitivity(x, 'da_ttest', meta$grp))
+  r2 <- suppressWarnings(da_sensitivity(t(x), 'da_ttest', meta$grp, margin = 2L, cpus = 1))
+  expect_identical(attr(r2, 'runs'), attr(r1, 'runs'))
 
   # MaAsLin 3: its norm only; its prevalence model needs the zeros.
   expect_error(da_sensitivity(x, 'maaslin3', 'grp', meta, pseudocount = TRUE), "can't vary it")

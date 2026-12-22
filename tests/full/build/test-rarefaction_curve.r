@@ -90,6 +90,15 @@
   expect_error(rarefaction_curve(ex_counts, times = 0), '`times` must be a whole number of at least 1')
   expect_identical(no_mieco(rarefaction_curve(ex_counts, analytic = TRUE)), no_mieco(rarefaction_curve(ex_counts)))
 
+  # The median of the draws, with their sd; one draw has none. A table
+  # with no counts has no curve.
+  md <- rarefaction_curve(ex_counts, 'shannon', n_depths = 4, times = 3, average = 'median', cpus = cpus)
+  expect_true(all(is.finite(md$sd)))
+  m1 <- rarefaction_curve(ex_counts, 'shannon', n_depths = 4, times = 1, average = 'median', cpus = cpus)
+  expect_true(all(is.na(m1$sd)))
+  expect_identical(m1$depth, md$depth)
+  expect_identical(nrow(rarefaction_curve(matrix(0, 2, 3, dimnames = list(c('a', 'b'), NULL)), c('observed', 'shannon'))), 0L)
+
 
   # rarefy(coverage =). ====
 
