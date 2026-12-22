@@ -460,7 +460,7 @@ methods_shown <- function (fn, args, show) {
     d <- fmls[[nm]]
     if (!is_literal(d) || is.null(d)) next
     v <- tryCatch(literal_value(d), error = function (e) NULL)
-    if (is.null(v)) next
+    if (is.null(v)) next  # nocov: no shown argument's literal default fails or is NULL
     if (is.character(v) && length(v) > 1L) v <- v[[1L]]
     args[nm] <- list(v)
   }
