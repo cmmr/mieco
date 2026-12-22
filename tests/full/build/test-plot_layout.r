@@ -241,6 +241,10 @@
   expect_identical(fr$xcat$font, 2)
   fr <- plot_frame(xlab = 'X', xlim = c(1, 1000), log = 'x', args = list(las = 2))
   expect_true(fr$xtick_h > 0)
+  # The same through plot_do(), whose `log` is read where the tick labels lie
+  # across the axis: with one, and without.
+  plot_do(graphics::plot, list(c(1, 1000), c(1, 2), log = 'x', las = 2), list(), frame = TRUE)
+  plot_do(graphics::plot, list(c(1, 1000), c(1, 2), las = 2), list(), frame = TRUE)
   graphics::par(mai = c(1, 1, 1, 1))
   fr <- plot_frame(xcat = list(at = 1:12, labels = c('Lactobacillus crispatus group', paste0('Taxon', 2:12))), ylab = 'Y')
   expect_identical(fr$xfit$srt, 45)

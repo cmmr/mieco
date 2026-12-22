@@ -49,6 +49,7 @@ local(envir = fx, {
 
   expect_identical(bare(core_features(counts, 'grp', m0)), bare(core_features(counts, 'grp', meta)))
   expect_identical(bare(species_accumulation(counts, groups = 'grp', data = m0)), bare(species_accumulation(counts, groups = 'grp', data = meta)))
+  expect_identical(bare(species_accumulation(counts, groups = factor(meta$grp, c('a', 'b', 'c')))), bare(species_accumulation(counts, groups = meta$grp)))
   expect_identical(splsda_data_rows(m0, 20L, rownames(counts)), 1:20)
 
 
@@ -214,16 +215,22 @@ local(envir = fx, {
   expect_true(has(capture.output(print(lo)), 'sPLS-DA tuning: 1 component, 8 folds, 1 repeat;'))
   ff <- quiet(filter_features(un, prevalence = 30, other = TRUE))
   expect_identical(dim(ff), c(20L, 1L))
-  if (requireNamespace('slam', quietly = TRUE)) {
-    fs <- filter_features(slam::as.simple_triplet_matrix(un), total = 95, other = TRUE)
-    fd <- filter_features(un, total = 95, other = TRUE)
-    expect_equal(as.vector(as.matrix(fs)), as.vector(fd))
-    expect_identical(colnames(fs), colnames(fd))
-    expect_null(filter_features(slam::as.simple_triplet_matrix(un), total = 95)$dimnames)
+  # A threshold that drops some features, of named and unnamed tables.
+  cut <- stats::median(colSums(counts)) + 0.5
+  for (x in list(counts, un)) for (other in c(TRUE, FALSE)) {
+    fd <- filter_features(x, total = cut, other = other)
+    if (requireNamespace('slam', quietly = TRUE)) {
+      fs <- filter_features(slam::as.simple_triplet_matrix(x), total = cut, other = other)
+      expect_equal(as.vector(as.matrix(fs)), as.vector(fd))
+      expect_identical(colnames(fs), colnames(fd))
+    }
+    if (requireNamespace('Matrix', quietly = TRUE)) {
+      fm <- filter_features(Matrix::Matrix(x * 1, sparse = FALSE), total = cut, other = other)
+      expect_equal(as.vector(as.matrix(fm)), as.vector(fd))
+      expect_identical(colnames(fm), colnames(fd))
+    }
   }
   if (requireNamespace('Matrix', quietly = TRUE)) {
-    fm <- filter_features(Matrix::Matrix(un * 1, sparse = FALSE), total = 95)
-    expect_identical(as.matrix(fm), unname(matrix(as.numeric(filter_features(un, total = 95)), 20)))
     expect_true(is_mieco(quiet(feature_volatility(Matrix::Matrix(un * 1, sparse = TRUE), 'subj', 'day', 'grp', m0, n_trees = 10L, n_bootstraps = 20L, cpus = 1L))))
   }
   expect_true(is_mieco(quiet(feature_volatility(t(counts), 'subj', 'day', 'grp', meta, margin = 2L, n_trees = 10L, n_bootstraps = 20L, cpus = 1L))))

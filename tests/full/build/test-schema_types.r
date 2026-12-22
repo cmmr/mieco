@@ -93,11 +93,14 @@
 #test_that("the schema reads the help pages' text", {
 
   # Rd markup as plain text.
-  rd <- tools::parse_Rd(textConnection(c(
+  txt <- c(
     '\\name{zz}', '\\alias{zz}', '\\title{Z}',
     '\\description{\\R, \\dots\\cr \\sQuote{a} \\dQuote{b} \\href{https://example.org}{c} % a comment',
     '}',
-    '\\section{Arguments}{', '\\itemize{', '\\item No argument named here.', '\\item \\code{k}: the k.', '}}' )))
+    '\\section{Arguments}{', '\\itemize{', '\\item No argument named here.', '\\item \\code{k}: the k.', '}}' )
+  con <- textConnection(txt)
+  rd  <- tools::parse_Rd(con)
+  close(con)
   desc <- rd[vapply(rd, function (x) identical(attr(x, 'Rd_tag'), '\\description'), logical(1))][[1L]]
   expect_identical(trimws(gsub('\\s+', ' ', rd_text(desc))), 'R, ... \'a\' "b" c')
   expect_identical(rd_text(structure(list('x'), Rd_tag = '\\dontrun')), '')

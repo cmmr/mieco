@@ -87,7 +87,7 @@ local(envir = fx, {
   w <- mom(1e5, 0.9)[1, ]
   expect_true(all(is.finite(w)) && w[1] > 0.9 && w[1] < 1.3)
 
-  # The trend of prior variances, between the features that made it.
+  # The trend of prior variances, at features without a variance too.
   set.seed(4)
   v  <- stats::rchisq(60, 5) / 5; df <- rep(5, 60); v[seq(3, 57, 6)] <- NaN; cv <- as.numeric(1:60)
   sq <- quiet(ebayes_squeeze(v, df, cv, method = 'unequal'))

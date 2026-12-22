@@ -478,7 +478,7 @@ ff_table <- function (x, pkg, margin, keep, other) {
 
     x@x        <- as.vector(out)
     x@Dim      <- dim(out)
-    x@Dimnames <- if (is.null(dimnames(out))) list(NULL, NULL) else dimnames(out)
+    x@Dimnames <- dimnames(out) %||% list(NULL, NULL)
     x@factors  <- list()
     return (x)
   }
