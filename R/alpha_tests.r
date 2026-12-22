@@ -1012,10 +1012,10 @@ alpha_variable <- function (groups, data, n, samples) {
 # logical vector of samples kept.
 alpha_keep <- function (miss, what) {
   if (any(miss))
-    warning(
+    warning(  # nocov start: na_rule() has left out the samples with NA before
       sum(miss), ' sample', if (sum(miss) > 1) 's', ' with a missing value ',
       '(NA) in ', what, if (sum(miss) > 1) ' were' else ' was', ' left out.',
-      call. = FALSE )
+      call. = FALSE )  # nocov end
   !miss
 }
 
@@ -1118,7 +1118,7 @@ alpha_group_input <- function (env, xname, categorical = TRUE, extra = character
     sample_values(env[[v]], v, env$data, n, vals$samples, '`x`') )
 
   keep <- alpha_keep(is.na(var$values),
-    if (is.null(var$name)) '`groups`' else paste0('`data` column ', name_list(var$name)) )
+    if (is.null(var$name)) '`groups`' else paste0('`data` column ', name_list(var$name)) )  # nocov: read only for alpha_keep()'s warning, which na_rule() forestalls
   for (v in extra) if (!is.null(ex[[v]]))
     keep <- keep & alpha_keep(is.na(ex[[v]]) & keep, paste0('`', v, '`'))
   ex <- lapply(ex, function (v) if (!is.null(v)) v[keep])
@@ -1424,7 +1424,7 @@ two_sample_mode <- function (env) {
 # A per-sample argument (`subjects`, `strata`) in the samples' order, by
 # per_sample()'s rule, or NULL.
 sample_values <- function (v, arg, data, n, samples, ref) {
-  if (is.null(v)) return (NULL)
+  if (is.null(v)) return (NULL)  # nocov: its callers pass only arguments given
   data <- alpha_data(data)
   idx  <- NULL
   if (!is.null(data)) {
@@ -1833,8 +1833,8 @@ alpha_lm_fit <- function (env, xname) {
     f <- formula_lang(f, names(al))
   vars <- intersect(unique(c(tryCatch(all.vars(f), error = function (e) character(0)), rnd$random, all.vars(rnd$rhs))), names(al))
   vna  <- vars[vapply(al[vars], anyNA, logical(1))]
-  miss <- if (length(vna)) !stats::complete.cases(al[vna]) else logical(n)
-  keep <- alpha_keep(miss, paste0('`data` column', if (length(vna) > 1) 's', ' ', name_list(vna)))
+  miss <- if (length(vna)) !stats::complete.cases(al[vna]) else logical(n)                           # nocov: na_rule() has left out the samples with NA
+  keep <- alpha_keep(miss, paste0('`data` column', if (length(vna) > 1) 's', ' ', name_list(vna)))  # nocov: as above
 
   Y  <- vals$X[keep, , drop = FALSE]
   al <- al[keep, , drop = FALSE]
@@ -1995,7 +1995,7 @@ lm_statistic_check <- function (statistic, by, emm_used) {
 #------------------------------------------------------------------------------
 lm_models <- function (Y, labels, des, random, by, conf_level, pairwise, p_method, cpus, unit, emm = NULL, reml = TRUE, statistic = 'f') {
 
-  if (is.null(emm)) emm <- list(at = NULL, trend = NULL, mu = 0, alternative = 'two.sided')
+  if (is.null(emm)) emm <- list(at = NULL, trend = NULL, mu = 0, alternative = 'two.sided')  # nocov: both callers pass `emm`
 
   metrics <- labels
   m   <- length(labels)
@@ -2025,7 +2025,7 @@ lm_models <- function (Y, labels, des, random, by, conf_level, pairwise, p_metho
       stop_input('Not found in `data`: ', name_list(v))
     idv <- des$data[[v]]
     if (anyNA(idv))
-      stop_input('Missing values (NA) in `data` column ', name_list(v), arg = 'data', columns = v, class = 'mieco_na_error')
+      stop_input('Missing values (NA) in `data` column ', name_list(v), arg = 'data', columns = v, class = 'mieco_na_error')  # nocov: na_rule() has left out the samples with NA
     codes <- as.integer(factor(as.character(idv)))
     J <- max(codes)
     if (J < 2L)
