@@ -43,7 +43,7 @@ static inline long double *alloc_ldouble (size_t n) {
 
 static inline uint32_t pcg32_bounded(pcg32_random_t *rng, uint32_t bound) {
   uint32_t threshold = (0u - bound) % bound;
-  for (;;) {
+  for (;;) {  // # nocov: gcov counts no run of the loop's own line
     uint32_t r = pcg32_random_r(rng);
     if (r >= threshold) return r % bound;
   }

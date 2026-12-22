@@ -684,7 +684,7 @@ double bnull_ws_bytes (int model, int n, int D, int F) {
     case BNULL_R00:        b += nD;                                   break;
     case BNULL_R1:
     case BNULL_R2:         b += 8.0 * D;                              break;
-    case BNULL_PE:         b += nD + 8.0 * D;                         break;
+    case BNULL_PE:         b += nD + 8.0 * D;                         break;  // # nocov: nestedness.c, the caller, has no such model
     case BNULL_CURVEBALL:  b += 4.0 * F + 8.0 * D;                    break;
     case BNULL_QUASISWAP:  b += cnull_ws_bytes(CNULL_QUASISWAP_BIN, n, D); break;
     case BNULL_IND_SWAP:
