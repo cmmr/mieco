@@ -207,4 +207,49 @@
   expect_true(graphics::par('mai')[[1]] < 1.2)
   grDevices::dev.off()
 
+  # The helpers' corners. ====
+
+  grDevices::pdf(NULL, width = 7, height = 5)
+  expect_identical(plot_text_w(character(0)), numeric(0))
+  expect_identical(plot_n_lines(character(0)), integer(0))
+  expect_identical(strsplit(plot_fit_text('short\nA line of several words to wrap here', 1.5), '\n')[[1]][1], 'short')
+  expect_equal(plot_fit_ylabels('a', numeric(0))$cex, 1)
+  expect_true(plot_fit_ylabels(c('a', 'b'), 0.05)$cex < 1)
+  expect_identical(plot_text_par(list(cex.main = 2), 'main')$cex, 2)
+  expect_identical(plot_tick_w(1), 0)
+  expect_true(plot_tick_w(c(1, 1000), log = TRUE) > 0)
+  expect_identical(plot_heads_h(NULL, 'a', NULL, list(cex = 1), 0.2), plot_line_h(1))
+  expect_identical(plot_title_room(list(main = 'a'), list(ann = FALSE)), list())
+  expect_null(plot_top_text('a', 'b', 5, list(ann = FALSE))$main)
+
+  # Labels on every side, level, at 45 and at 90 degrees; none.
+  graphics::plot(1:3)
+  expect_null(plot_draw_labels(1, numeric(0), list()))
+  expect_null(plot_axis(1, numeric(0), character(0)))
+  for (side in 1:4) for (srt in c(0, 45, 90))
+    plot_draw_labels(side, 1:3, list(labels = c('a', 'b', 'c'), srt = srt, cex = 1))
+  expect_identical(plot_cell_cex('', 2, 2, 1), 1)
+  expect_null(plot_title_left(list(main = 'a'), list(ann = FALSE)))
+
+  # Frames with category axes in their own type, a log axis, wide labels
+  # that push the left margin, and limits given.
+  fr <- plot_frame(
+    main = 'T', ylab = 'Y', xcat = list(at = 1:2, labels = c('A very long label indeed', 'B'), font = 2, cex = 0.8),
+    ycat = list(at = 1:3, labels = c('a', 'b', 'c'), font = 3), xlim = c(0, 3) )
+  graphics::plot.window(c(0, 3), c(0, 4))
+  plot_annotate(fr)
+  expect_identical(fr$xcat$font, 2)
+  fr <- plot_frame(xlab = 'X', xlim = c(1, 1000), log = 'x', args = list(las = 2))
+  expect_true(fr$xtick_h > 0)
+  graphics::par(mai = c(1, 1, 1, 1))
+  fr <- plot_frame(xcat = list(at = 1:12, labels = c('Lactobacillus crispatus group', paste0('Taxon', 2:12))), ylab = 'Y')
+  expect_identical(fr$xfit$srt, 45)
+  fr <- plot_frame(xcat = list(at = 1:12, labels = c('Lactobacillus crispatus group', paste0('Taxon', 2:12))))
+  expect_true(graphics::par('mai')[[2]] > 1)
+  fr <- plot_frame(ylim = c(0, 10), args = list(las = 1, xaxt = 'n'))
+  expect_false(fr$xaxis)
+  fr <- plot_frame(args = list(yaxt = 'n'))
+  expect_false(fr$yaxis)
+  grDevices::dev.off()
+
 #})
