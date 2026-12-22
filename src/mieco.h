@@ -298,6 +298,11 @@ static inline uint64_t rng_below (rng_t *rng, uint64_t bound) {
   return m >> 32;
 }
 
+/* --- ancombc.c: a small dense QP, min 0.5 x'Gx + c'x s.t. Cx >= 0 (also alpha_clme.c) --- */
+int qp_solve(const double *G, const double *Gi, const double *c, const double *C,
+             int m, int k, double *x, double *w, int *iw);
+int qp_wlen(int m, int k);
+
 /* --- null_models.c: null models for count and presence-absence tables --- */
 #define CNULL_R2DTABLE      0
 #define CNULL_QUASISWAP     1

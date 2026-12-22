@@ -1626,9 +1626,10 @@ static int gj_inverse (const double *A, int k, double *out, double *w) {
 // so it is the solution SLSQP (scikit-bio) and
 // quadprog::solve.QP (ANCOMBC) approximate. Returns 1 on
 // success (x set), 0 if it didn't converge.
-// w: qp_wlen(m, k) doubles, iw: 2 m ints.
+// w: qp_wlen(m, k) doubles, iw: 2 m ints. Shared with
+// alpha_clme() (src/alpha_clme.c; declared in mieco.h).
 //======================================================
-static int qp_solve (
+int qp_solve (
     const double *G, const double *Gi, const double *c, const double *C,
     int m, int k, double *x, double *w, int *iw ) {
 
@@ -1745,7 +1746,7 @@ static int qp_solve (
   return 0;
 }
 
-static int qp_wlen (int m, int k) { return 4 * k + 3 * m + 4 * m * m + 4; }
+int qp_wlen (int m, int k) { return 4 * k + 3 * m + 4 * m * m + 4; }
 
 
 
