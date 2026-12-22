@@ -619,7 +619,7 @@ mrm_values_dist <- function (v, arg, n) {
 
   if (is.factor(v) || is.character(v) || is.logical(v)) {
     if (anyNA(v))
-      stop_input('Term ', name_list(arg), ' must not contain NAs.', arg = 'formula', class = 'mieco_na_error')
+      stop_input('Term ', name_list(arg), ' must not contain NAs.', arg = 'formula', class = 'mieco_na_error')  # nocov: na_rule() has left out samples with NA in the formula's columns
     v <- as.character(v)
     return (as.double(v[i] != v[j]))
   }

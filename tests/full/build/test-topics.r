@@ -39,9 +39,16 @@
   for (i in which(nzchar(TOPICS$task)))
     expect_true(TOPICS$name[[i]] %in% page_of(TOPICS$page[[i]]), info = TOPICS$name[[i]])
 
-  # The README's table and the pkgdown index are as data-raw/topics.r writes
-  # them (from a source checkout).
-  root <- normalizePath(file.path('..', '..'), mustWork = FALSE)
+  # The README's table and the pkgdown index, as data-raw/topics.r writes
+  # them: a row per task, and an index entry per section.
+  tab <- topics_readme_table()
+  expect_true(startsWith(tab[[1]], '| Task') && startsWith(tab[[2]], '| :-'))
+  expect_identical(length(tab), 2L + sum(TOPIC_TASKS$task %in% TOPICS$task))
+  yml <- topics_pkgdown()
+  expect_identical(yml[[1]], 'reference:')
+  expect_identical(sum(grepl('^- (title|subtitle): ', yml)), nrow(TOPIC_SECTIONS))
+  # And, from a source checkout, what the files hold.
+  root <- normalizePath(file.path('..', '..', '..'), mustWork = FALSE)
   if (file.exists(file.path(root, 'README.md')) && file.exists(file.path(root, 'pkgdown', '_pkgdown.yml'))) {
     readme <- readLines(file.path(root, 'README.md'), encoding = 'UTF-8')
     start  <- grep('<!-- topics:start', readme, fixed = TRUE)

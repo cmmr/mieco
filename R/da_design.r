@@ -347,7 +347,7 @@ random_slope_z <- function (rnd, data) {
       'Random slopes are of a numeric variable: `', v, '` is ', class(x)[[1]],
       '. For a random intercept per level, use `(1 | ', v, ')`.', arg = 'formula' )
   if (anyNA(x))
-    stop_input('Missing values (NA) in `data` column ', name_list(v), arg = 'data', columns = v, class = 'mieco_na_error')
+    stop_input('Missing values (NA) in `data` column ', name_list(v), arg = 'data', columns = v, class = 'mieco_na_error')  # nocov: na_rule() has left out samples with NA in the random slopes' column
   Z <- tryCatch(
     stats::model.matrix(stats::as.formula(call('~', rnd$rhs), env = if (is.null(rnd$env)) globalenv() else rnd$env), data),
     error = function (e) stop_input('Random slopes `', paste(deparse(rnd$term), collapse = ' '), '`: ', conditionMessage(e), arg = 'formula') )

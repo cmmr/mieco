@@ -322,6 +322,13 @@ expect_identical(plot(res), res)
 expect_silent(plot_scatter(res, points = FALSE, legend = FALSE, col = c('red', 'blue')))
 expect_silent(plot(distance_decay(dm, xy, model = 'power', permutations = 0)))
 expect_silent(plot(distance_decay(dm, xy, log_space = TRUE, permutations = 9)))
+# Over 50,000 pairs, the points are drawn as their density, and the
+# caption says so.
+set.seed(2)
+xb <- matrix(runif(320 * 2), 320, dimnames = list(paste0('s', 1:320), NULL))
+cb <- matrix(rpois(320 * 6, 5) + 1L, 320, dimnames = list(rownames(xb), paste0('f', 1:6)))
+db <- distance_decay(bray(cb, cpus = 1L), xb + 0.01, log_space = TRUE, permutations = 0, cpus = 1L)
+expect_identical(plot(db), db)
 expect_silent(plot(distance_decay(dm, xy, g, permutations = 0, compare = FALSE)))
 expect_silent(plot(distance_decay(dm, xy, similarity = FALSE, permutations = 0)))
 expect_error(plot_scatter(res, points = NA), '`points` must be TRUE or FALSE')

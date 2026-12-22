@@ -623,7 +623,7 @@ splsda_tune <- function (
     }
     if (length(fm) < 1) stop_input('`folds` must have at least one column.', arg = 'folds')
     fold <- vapply(fm, function (f) {
-      if (anyNA(f)) stop_input('`folds` must not contain NAs.', arg = 'folds', class = 'mieco_na_error')
+      if (anyNA(f)) stop_input('`folds` must not contain NAs.', arg = 'folds', class = 'mieco_na_error')  # nocov: na_rule() has left out samples with NA in `folds`
       ff <- factor(f, levels = sort(unique(f), method = 'radix'))
       if (nlevels(ff) < 2) stop_input('`folds` must have at least two folds.', arg = 'folds')
       as.integer(ff)

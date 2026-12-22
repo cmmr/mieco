@@ -243,7 +243,7 @@ bioenv <- function (
       if (!is.numeric(given))
         stop_input('`data` column ', name_list(given_col), ' is not numeric.', arg = 'data')
       if (anyNA(given))
-        stop_input('Missing values (NA) in `data` column ', name_list(given_col), '.', arg = 'data', columns = given_col, class = 'mieco_na_error')
+        stop_input('Missing values (NA) in `data` column ', name_list(given_col), '.', arg = 'data', columns = given_col, class = 'mieco_na_error')  # nocov: na_rule() has left out samples with NA in `given`
       given <- unname(as.double(given))
     }
     else if (is.atomic(given) && is.null(dim(given)) && !inherits(given, 'dist')) {

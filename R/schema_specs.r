@@ -63,15 +63,18 @@
 #   note       Anything else a caller needs to know.
 #------------------------------------------------------------------------------
 
+# nocov start: run when the package is built, to make the schema's tables (before covr traces)
 arg <- function (type, ...) {
   x <- list(type = type, ...)
   x[!vapply(x, is.null, logical(1))]
 }
+# nocov end
 
 # Choices read from the formal's default, c('a', 'b'), the first the
 # effective default.
 FORMALS <- quote(formals)
 
+# nocov start: run when the package is built, to make the schema's tables (before covr traces)
 when_is  <- function (param, ...) list(param = param, is     = c(...))
 when_not <- function (param, ...) list(param = param, not    = c(...))
 when_set <- function (param)      list(param = param, not_null = TRUE)
@@ -100,6 +103,7 @@ when_min <- function (param, min, exclusive = FALSE)
   c(list(param = param, min = min), if (exclusive) list(exclusive_min = TRUE))
 when_max <- function (param, max, exclusive = FALSE)
   c(list(param = param, max = max), if (exclusive) list(exclusive_max = TRUE))
+# nocov end
 
 # Common shapes.
 LGL      <- arg('logical')
@@ -138,7 +142,9 @@ FUN      <- arg('function', r_only = TRUE)
 ALPHA_VALUES <- arg('alpha', r_only = TRUE)
 CORR     <- arg('choice', choices = c('pearson', 'spearman', 'kendall'))
 LINKAGE  <- c('average', 'complete', 'single', 'ward.D', 'ward.D2', 'mcquitty', 'median', 'centroid')
+# nocov start: run when the package is built, to make the schema's tables (before covr traces)
 SAMPLES  <- function (class = 'any', ...) arg('samples', class = class, ...)
+# nocov end
 FEATURES <- arg('features', max_n = NA)
 FEATURE1 <- arg('features', max_n = 1)
 # The control samples: a value of `groups` (dysbiosis_score(); also
@@ -597,7 +603,9 @@ MODEL_SLOPES    <- list(random = 'slopes', condition = FALSE, splines = TRUE)
 # alpha_gam(): mgcv's smooth terms, and random effects as its smooths.
 MODEL_GAM       <- list(random = 'intercept', condition = FALSE, splines = TRUE, smooths = TRUE)
 
+# nocov start: run when the package is built, to make the schema's tables (before covr traces)
 model_arg <- function (model, ...) arg('model', model = model, ...)
+# nocov end
 
 ALPHA_TEST_IDS <- c('alpha_wilcoxon', 'alpha_kruskal', 'alpha_ttest', 'alpha_lm', 'alpha_gam', 'alpha_cor')
 
@@ -1056,7 +1064,9 @@ PLOT_PAGES <- list(
 # test-mieco_schema.r breaks each rule in the function's probe call, and
 # expects the function to refuse the call.
 #------------------------------------------------------------------------------
+# nocov start: run when the package is built, to make the schema's tables (before covr traces)
 at_most_one <- function (a, b) list(when = list(when_set(a)), forbids = b)
+# nocov end
 
 # The functions that take a tree or the features' distances.
 TREE_OR_TAXA_DM <- c(
@@ -1730,13 +1740,17 @@ NORMS_PERCENT      <- c('none', 'percent')
 NORMS_SAMPLEWISE   <- c('none', 'percent', 'chord', 'hellinger', 'binary', 'clr', 'rclr', 'log')
 NORMS_SIZE_FACTORS <- c('css', 'tmm', 'rle', 'rle_poscounts', 'gmpr')
 # All but these (a function, so that NORMS is read when the schema is built).
+# nocov start: run when the package is built, to make the schema's tables (before covr traces)
 norms_but <- function (...) {
   ex <- c(...)
   function () setdiff(NORMS$id, ex)
 }
+# nocov end
 # The norms whose values are never negative (no logs): list_norms()'s
 # `negative`.
+# nocov start: run when the package is built, to make the schema's tables (before covr traces)
 NORMS_NONNEG <- function () NORMS$id[!NORMS$negative]
+# nocov end
 # The metrics that take a `norm` and need non-negative values (METRICS
 # `values` "nonneg"): they refuse the others (metric_values_check()).
 # tests/full/{build,validation}/test-metric_values.r checks this list against the registry.
@@ -1803,6 +1817,7 @@ BETA_METRIC_NORMS <- c(METRICS_NONNEG_NORM, 'bray_balanced', 'bray_gradient', 's
                        'soergel_gradient', 'mahalanobis_distance')
 # `rarefied`: rarefied samples all add up to the depth, so the Mahalanobis
 # distance of their counts (`norm = "none"`) is singular too.
+# nocov start: run when the package is built, to make the schema's tables (before covr traces)
 beta_norm_rules <- function (rarefied = FALSE) {
   lapply(BETA_METRIC_NORMS, function (m) {
     ids <- FN_NORMS[[m]]
@@ -1813,6 +1828,7 @@ beta_norm_rules <- function (rarefied = FALSE) {
          why     = metric_norm_why(m))
   })
 }
+# nocov end
 FN_RULES$beta_div          <- c(FN_RULES$beta_div, beta_norm_rules())
 FN_RULES$beta_div_rarefied <- c(FN_RULES$beta_div_rarefied, beta_norm_rules(rarefied = TRUE))
 
@@ -2121,7 +2137,9 @@ TWO_CLASSES <- list(
   list(requires = list(when_max_levels('y', 2), when_min_levels('y', 2))),
   list(when = list(when_is('family', 'gaussian')), requires = list(when_class('y', 'numeric'))) )
 # Longitudinal: every sample paired with its subject's others.
+# nocov start: run when the package is built, to make the schema's tables (before covr traces)
 NO_MISSING <- function (...) list(list(requires = lapply(c(...), when_complete)))
+# nocov end
 
 DATA_RULES <- list(
   alpha_wilcoxon     = TWO_GROUPS_PAIRWISE,

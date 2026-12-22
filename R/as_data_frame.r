@@ -346,8 +346,8 @@ as_data_frame_mieco_variation_array <- function (x, part = 'pairs', ...) {
   }
   n   <- nrow(m)
   lab <- rownames(m) %||% as.character(seq_len(n))
-  if (n < 2L) return (data.frame(feature1 = character(0), feature2 = character(0),
-                                 log_ratio_variance = numeric(0), log_ratio_mean = numeric(0)))
+  if (n < 2L) return (data.frame(feature1 = character(0), feature2 = character(0),  # nocov start: variation_array() refuses fewer than 2 features
+                                 log_ratio_variance = numeric(0), log_ratio_mean = numeric(0)))  # nocov end
   a   <- rep(seq_len(n - 1L), (n - 1L):1)
   b   <- unlist(lapply(seq_len(n - 1L), function (k) (k + 1L):n))
   # Above the diagonal, the variances; below, the means of

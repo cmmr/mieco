@@ -392,9 +392,11 @@ deseq2_fit <- function (env, inject = NULL) {
   if (!is.numeric(lfc_t) || length(lfc_t) != 1L || !is.finite(lfc_t) || lfc_t < 0)
     stop_input('`lfc_threshold` must be a single non-negative number.', arg = 'lfc_threshold')
   if (test == 'lrt' && (lfc_t > 0 || alternative != 'two.sided'))
+    # nocov start: deseq2_lrt() takes neither `lfc_threshold` nor `alternative`
     stop_input(
       '`lfc_threshold` and `alternative` apply to the Wald test, not to ',
-      '`deseq2_lrt()`.', arg = 'lfc_threshold' )  # nocov: deseq2_lrt() takes neither
+      '`deseq2_lrt()`.', arg = 'lfc_threshold' )
+    # nocov end
   if (alternative == 'equivalence' && lfc_t == 0)
     stop_input('`alternative = "equivalence"` needs a positive `lfc_threshold`.', arg = 'alternative')
 

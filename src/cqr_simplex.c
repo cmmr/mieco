@@ -406,8 +406,11 @@ int cqr_fit_composite (
       if (!(fabs(cq) > ctol)) continue;
       double two = (q < K * n) ? 1 : 2;   // w+ + w-: tau + (1 - tau), or 1 + 1
       if (r[q] == 0) {
+        // # nocov start: a row outside the basis with a residual of exactly 0
+        // (a degenerate vertex): no input found, the stored degenerate case included
         bp[nb].t = 0; bp[nb].w = fabs(cq) * (cq > 0 ? WM(q) : WP(q)); bp[nb].r = q; nb++;
         continue;
+        // # nocov end
       }
       double t = r[q] / cq;
       if (t > 0) { bp[nb].t = t; bp[nb].w = fabs(cq) * two; bp[nb].r = q; nb++; }
