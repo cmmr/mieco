@@ -1,5 +1,12 @@
 # Code coverage of the full test suite
 
+> **Since 2026-12-21** the goal is 100% for the CRAN and build tiers
+> together (`tests/cran/`, `tests/full/build/`), not for the whole suite:
+> see [testing.md](testing.md). What follows is the record of the
+> November work on the old full suite; its measuring recipe still works,
+> with `tests/full/build/` and `MIECO_TESTS` (`tests/tinytest.r`) in place
+> of `tests/full/`.
+
 The full suite (`tests/full/`) aims at 100% line coverage of `R/` and
 `src/` (see [README.md](README.md), "Tests"). Lines that tests can't
 reasonably reach are tagged `# nocov` (or wrapped in `# nocov start` /

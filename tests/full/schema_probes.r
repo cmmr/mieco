@@ -142,6 +142,7 @@ SCHEMA_PROBES <- list(
   core_abundance = quote(core_abundance(counts, cpus = cpus)),
   core_features = quote(core_features(counts, cpus = cpus)),
   core_occupancy = quote(core_occupancy(counts, cpus = cpus)),
+  corncob = quote(corncob(xd, groups = g12, variability = TRUE, cpus = cpus)),
   count_ord = quote(count_ord(counts, 'pca', cpus = cpus)),
   count_rollup = quote(count_rollup(counts, rep(c('a', 'b', 'c'), 4), cpus = cpus)),
   filter_features = quote(filter_features(counts, detection = 0.1, prevalence = 3, cpus = cpus)),
@@ -243,6 +244,7 @@ SCHEMA_PROBES <- list(
   mantel_correlogram = quote(mantel_correlogram(dm, cbind(meta$x, rep(1:4, 5)), permutations = 9, cpus = cpus)),
   stochasticity_ratio = quote(stochasticity_ratio(counts, 'grp', meta, n_draws = 9, n_bootstraps = 9, cpus = cpus)),
   distance_decay = quote(distance_decay(dm, cbind(meta$x, rep(1:4, 5)), 'grp', meta, permutations = 9, n_draws = 9, cpus = cpus)),
+  icamp = quote(icamp(ec, tree, min_bin_size = 2L, n_draws = 9L, cpus = cpus)),
   phylo_signal = quote(phylo_signal(ec, data.frame(row.names = rownames(ec), ox = c(5, 6, 8, 1), t = c(1, 4, 2, 3)), tree = tree, n_classes = 3, permutations = 9, cpus = cpus)),
   mantel_partial = quote(mantel_partial(dm, 'x', rep(1:4, 5), meta, permutations = 9, cpus = cpus)),
   mantel_regression = quote(mantel_regression(dm ~ x + grp, data = meta, permutations = 9, cpus = cpus)),
@@ -580,6 +582,7 @@ SCHEMA_RULE_SETUP <- list(
   'limma'       = list(groups = NULL, formula = quote(~ g), data = quote(data.frame(row.names = rownames(xd), g = g12))),
   'limma_voom'  = list(groups = NULL, formula = quote(~ g), data = quote(data.frame(row.names = rownames(xd), g = g12))),
   'metagenomeseq_zig' = list(groups = NULL, formula = quote(~ g), data = quote(data.frame(row.names = rownames(xm), g = g12))),
+  'corncob'     = list(groups = NULL, formula = quote(~ g), data = quote(data.frame(row.names = rownames(xd), g = g12))),
   'composition_power#3' = list(counts = NULL, groups = NULL, data = NULL),
   'dist_ord'    = list(method = 'dbrda', groups = 'grp', data = quote(meta)),
   'count_ord'   = list(method = 'rda', groups = 'grp', data = quote(meta)),
@@ -596,7 +599,7 @@ SCHEMA_RULE_SETUP <- list(
   'varpart#2'   = list('...' = NULL, sets = quote(list(a = 'grp', b = 'x'))),
   'varpart_hierarchical#2' = list('...' = NULL, sets = quote(list(a = 'grp', b = 'x'))),
   'mantel_regression' = list(dm = quote(dm), formula = quote(~ x + grp)) )
-for (f in c('deseq2', 'deseq2_lrt', 'edger', 'edger_lrt', 'limma', 'limma_voom', 'metagenomeseq_zig')) {
+for (f in c('deseq2', 'deseq2_lrt', 'edger', 'edger_lrt', 'limma', 'limma_voom', 'metagenomeseq_zig', 'corncob')) {
   SCHEMA_RULE_VALUES[[paste0(f, '$groups')]]  <- quote(g12)
   SCHEMA_RULE_VALUES[[paste0(f, '$term')]]    <- 'g'
   SCHEMA_RULE_VALUES[[paste0(f, '$formula')]] <- quote(~ g)

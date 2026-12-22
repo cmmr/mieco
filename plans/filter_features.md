@@ -276,7 +276,7 @@ margins) and slam, and the fractional cases on the table of relative
 abundances too.
 
 
-## Tests (`tests/full/test-filter_features.r`)
+## Tests (`tests/full/{build,validation}/test-filter_features.r`)
 
 - Every fixture case, on every class and margin above: the kept features
   identical to the reference's, the pruned tables equal, the attributes.

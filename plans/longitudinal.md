@@ -721,7 +721,7 @@ Made while implementing:
   `baseline`. It is input for other functions (values plus metadata per
   subject), as alpha diversity values and count tables stay plain; none
   of the kinds in README's table fits.
-- **Tests:** `tests/full/test-subject_summary.r` (88): every measure
+- **Tests:** `tests/full/build/test-subject_summary.r` (88): every measure
   against base R per subject (`mean()`, `lm()`, the trapezoidal rule,
   differences) at 1e-12; a constant and a straight line; baselines;
   input types and matching; factor order; replicates; missing values in

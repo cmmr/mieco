@@ -1,4 +1,4 @@
-# Expected results for tests/full/test-assembly_processes.r. Run from
+# Expected results for tests/full/{build,validation}/test-assembly_processes.r. Run from
 # the package root:
 #
 #     Rscript data-raw/expected/assembly_processes.r

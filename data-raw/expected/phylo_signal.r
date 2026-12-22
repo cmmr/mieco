@@ -1,4 +1,4 @@
-# Expected results for tests/full/test-phylo_signal.r, from ape 5.8-1,
+# Expected results for tests/full/{build,validation}/test-phylo_signal.r, from ape 5.8-1,
 # vegan 2.7-8 and iCAMP 1.9.1 (GPL: run for their outputs only), on a
 # simulated table whose taxa's pH optima follow a random tree. Run from the
 # package root:

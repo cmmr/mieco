@@ -183,7 +183,7 @@ sparse input, many features), `cpus` 1, 2, 4 identical, and the default
 calls (a script under the scratchpad, run before and after).
 
 
-## Tests (`tests/full/test-alpha_lmm_ml.r`)
+## Tests (`tests/full/{build,validation}/test-alpha_lmm_ml.r`)
 
 The fixtures above; `by = 'random'` for every random form and both
 criteria, including the singular fit (p = 1); `n_params`, `aic`, `bic`
@@ -246,7 +246,7 @@ As planned, with these details:
   of lme4's default fit (`ranova()` refits by `update()`, which a call
   with `start` breaks), and the reduced models' likelihoods from polished
   fits.
-- **Agreement** (`tests/full/test-alpha_lmm_ml.r`, 1,488 tests):
+- **Agreement** (`tests/full/{build,validation}/test-alpha_lmm_ml.r`, 1,488 tests):
   log-likelihoods 2e-14 (random intercept) and 1e-10 (random slopes)
   from the polished fits'; reduced models' 6e-14; ranova p 3e-11;
   coefficients 8e-8, standard errors 1e-8, Satterthwaite df 4e-8, F and

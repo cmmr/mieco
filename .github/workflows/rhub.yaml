@@ -38,11 +38,13 @@ jobs:
         config: ${{ github.event.inputs.config }}
       id: rhub-setup
 
-    # The full test suite takes about ten hours under valgrind, and GitHub
-    # stops a job after six. Run valgrind as five jobs, each with a fifth of
-    # the full suite's test files (MIECO_TEST_SHARD, read by
-    # tests/tinytest.r). Every other container runs all of it. (Keep this
-    # step, and the MIECO_TEST_SHARD line below, if rhub::rhub_setup()
+    # R-hub runs every tier, validation included (MIECO_TESTS below): the
+    # sanitizers and valgrind find most where the most code runs. Under
+    # valgrind that takes many hours, and GitHub stops a job after six. Run
+    # valgrind as five jobs, each with a fifth of the build and validation
+    # tiers' test files (MIECO_TEST_SHARD, read by tests/tinytest.r). Every
+    # other container runs all of them. (Keep this step, and the
+    # MIECO_TESTS and MIECO_TEST_SHARD lines below, if rhub::rhub_setup()
     # rewrites the file.)
     - name: Split valgrind into five jobs
       id: shards
@@ -83,17 +85,19 @@ jobs:
       R_LIBS_USER: /github/home/R/library/${{ matrix.config.container }}
       OPENBLAS_CORETYPE: Haswell
       OPENBLAS_NUM_THREADS: '1'
+      MIECO_TESTS: validation
       MIECO_TEST_SHARD: ${{ matrix.config.shard }}
 
     steps:
       - uses: r-hub/actions/checkout@v1
 
-      # .Rbuildignore keeps the full test suite (tests/full) out of the CRAN
-      # tarball. Delete that line so this build includes it and R CMD check
-      # runs it under R-hub's sanitizers and compilers. The step fails if the
-      # line is missing, rather than test less. (Keep this step, and the one
-      # in other-platforms, if rhub::rhub_setup() rewrites the file.)
-      - name: Include the full test suite
+      # .Rbuildignore keeps the build and validation tiers (tests/full) out
+      # of the CRAN tarball. Delete that line so this build includes them and
+      # R CMD check runs them under R-hub's sanitizers and compilers. The step
+      # fails if the line is missing, rather than test less. (Keep this step,
+      # and the one in other-platforms, if rhub::rhub_setup() rewrites the
+      # file.)
+      - name: Include the build and validation tiers
         run: |
           grep -qxF '^tests/full$' .Rbuildignore
           grep -vxF '^tests/full$' .Rbuildignore > .Rbuildignore.tmp
@@ -131,11 +135,13 @@ jobs:
       fail-fast: false
       matrix:
         config: ${{ fromJson(needs.setup.outputs.platforms) }}
+    env:
+      MIECO_TESTS: validation
     steps:
       - uses: r-hub/actions/checkout@v1
 
-      # The full test suite, as above.
-      - name: Include the full test suite
+      # The build and validation tiers, as above.
+      - name: Include the build and validation tiers
         run: |
           grep -qxF '^tests/full$' .Rbuildignore
           grep -vxF '^tests/full$' .Rbuildignore > .Rbuildignore.tmp

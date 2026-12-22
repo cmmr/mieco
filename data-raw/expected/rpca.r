@@ -1,4 +1,4 @@
-# Expected results for tests/full/test-rpca.r, from gemelli 0.0.13's
+# Expected results for tests/full/{build,validation}/test-rpca.r, from gemelli 0.0.13's
 # rpca(). Run from the package root:
 #
 #     Rscript data-raw/expected/rpca.r

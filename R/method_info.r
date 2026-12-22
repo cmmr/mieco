@@ -6,7 +6,7 @@
 #------------------------------------------------------------------------------
 # What a program needs to know to offer a method, beyond its registry's own
 # columns (plans/fn_schema.md, Part B). One row per method of every wrapper
-# (list_methods()); tests/full/test-method_info.r checks that every method
+# (list_methods()); tests/full/{build,validation}/test-method_info.r checks that every method
 # has exactly one, and that `input` still describes what the function does.
 #
 #   input     What values the method takes:
@@ -202,6 +202,7 @@ METHOD_INFO <- utils::read.csv(
     da_test,       indicator_species,         counts,      n p, dufrene1997 decaceres2010
     da_test,       metagenomeseq,             counts,      n p, paulson2013
     da_test,       metagenomeseq_zig,         counts,      n p, paulson2013
+    da_test,       corncob,                   counts,      n p, martin2020
     dist_ord,      capda,                     distances,   n^2, anderson2003
     dist_ord,      capscale,                  distances,   n^3, legendre1999
     dist_ord,      dbrda,                     distances,   n^2, mcardle2001 legendre1999

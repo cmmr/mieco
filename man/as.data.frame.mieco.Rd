@@ -82,6 +82,7 @@ would be: \code{data.frame(shannon = shannon(counts))}.
    \code{\link[=phylo_signal]{phylo_signal()}} \tab \code{classes}, \code{optima} \cr
    \code{\link[=coinertia]{coinertia()}} \tab \code{axes}, \code{x_scores}, \code{y_scores}, \code{x_loadings}, \code{y_loadings}, \code{test} (with permutations) \cr
    \code{\link[=stochasticity_ratio]{stochasticity_ratio()}} \tab \code{groups}, \code{pairs}, \code{bootstrap} and \code{comparisons} (with \code{compare}) \cr
+   \code{\link[=icamp]{icamp()}} \tab \code{pairs}, \code{groups}, \code{bins}, \code{contributions}, \code{taxa} \cr
 }
 
 

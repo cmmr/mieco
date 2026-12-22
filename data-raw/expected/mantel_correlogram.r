@@ -1,4 +1,4 @@
-# Expected results for tests/full/test-mantel_correlogram.r, from
+# Expected results for tests/full/{build,validation}/test-mantel_correlogram.r, from
 # vegan::mantel.correlog() on the oribatid mites (vegan's `mite` and
 # `mite.xy`). Run from the package root:
 #

@@ -84,6 +84,9 @@ extern SEXP C_envfit(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP,
 extern SEXP C_isomap(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_helmert_basis(SEXP);
 extern SEXP C_lda(SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_corncob(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_corncob_scan(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_corncob_summary(SEXP, SEXP, SEXP);
 extern SEXP C_deseq2_columns(SEXP, SEXP, SEXP);
 extern SEXP C_deseq2_nonzero(SEXP, SEXP, SEXP);
 extern SEXP C_deseq2_shrink(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
@@ -129,6 +132,8 @@ extern SEXP C_decay_refit(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_coord_dist(SEXP);
 extern SEXP C_ps_optima(SEXP, SEXP, SEXP);
 extern SEXP C_patristic(SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_icamp_bins(SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_icamp(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_geo_dist(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_moran_perm(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_moran_weights(SEXP, SEXP, SEXP, SEXP);
@@ -330,6 +335,9 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_envfit",    (DL_FUNC) &C_envfit,   12},
   {"C_isomap",    (DL_FUNC) &C_isomap,    7},
   {"C_lda",       (DL_FUNC) &C_lda,       5},
+  {"C_corncob",      (DL_FUNC) &C_corncob,      12},
+  {"C_corncob_scan", (DL_FUNC) &C_corncob_scan,  6},
+  {"C_corncob_summary", (DL_FUNC) &C_corncob_summary, 3},
   {"C_deseq2_columns", (DL_FUNC) &C_deseq2_columns, 3},
   {"C_deseq2_nonzero", (DL_FUNC) &C_deseq2_nonzero, 3},
   {"C_deseq2_shrink", (DL_FUNC) &C_deseq2_shrink, 10},
@@ -376,6 +384,8 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_coord_dist", (DL_FUNC) &C_coord_dist, 1},
   {"C_ps_optima",  (DL_FUNC) &C_ps_optima,  3},
   {"C_patristic",  (DL_FUNC) &C_patristic,  5},
+  {"C_icamp_bins", (DL_FUNC) &C_icamp_bins, 5},
+  {"C_icamp",      (DL_FUNC) &C_icamp,     15},
   {"C_geo_dist",   (DL_FUNC) &C_geo_dist,   5},
   {"C_moran_perm",    (DL_FUNC) &C_moran_perm,    4},
   {"C_moran_weights", (DL_FUNC) &C_moran_weights, 4},

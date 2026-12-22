@@ -1,4 +1,4 @@
-# Expected results for tests/full/test-mantel_regression.r, from
+# Expected results for tests/full/{build,validation}/test-mantel_regression.r, from
 # ecodist::MRM() (ecodist 2.1.3) on the oribatid mites (vegan's `mite`,
 # `mite.env` and `mite.xy`). Run from the package root:
 #

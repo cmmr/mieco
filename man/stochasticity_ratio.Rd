@@ -305,6 +305,7 @@ Stegen, J. C., Lin, X., Fredrickson, J. K., Chen, X., Kennedy, D. W., Murray, C.
 Other Community assembly:
 \code{\link[=assembly_processes]{assembly_processes()}},
 \code{\link[=beta_nti]{beta_nti()}},
+\code{\link[=icamp]{icamp()}},
 \code{\link[=raup_crick_bray]{raup_crick_bray()}}
 }
 \concept{Community assembly}

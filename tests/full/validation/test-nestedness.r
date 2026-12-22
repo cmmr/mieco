@@ -1,0 +1,213 @@
+# (Validation tier. The build tier's tests/full/build/test-nestedness.r has the rest.)
+
+# nodf(), weighted_nodf() and nodf_test(): NODF and WNODF, and their null
+# models.
+#
+# References (data-raw/expected/nestedness.r and nestedness.py, folded into
+# expected/nestedness.rds):
+#   * vegan's nestednodf() on seven tables, both orders, NODF and WNODF
+#     (with and without wbinary);
+#   * FALCON's NODF() and WNODF() (the table's order), and
+#     nestedness_calculator's NODF / 100 (order-free);
+#   * oecosimu()'s null tables for every named null model, with its z,
+#     means and p for each alternative, given to mieco through the
+#     internal hook; and its null means and sds over 999 tables.
+
+E <- readRDS(file.path('..', 'expected', 'nestedness.rds'))
+
+rel  <- function (a, b) {
+  a <- unname(a); b <- unname(b)
+  if (!identical(is.na(a), is.na(b))) return (Inf)
+  if (all(is.na(a))) return (0)
+  max(abs(a - b) / pmax(abs(b), 1), na.rm = TRUE)
+}
+A    <- function (x, nm) attr(x, nm, exact = TRUE)
+core <- mieco:::nodf_test_core
+ntab <- mieco:::nodf_null_tables
+vec  <- function (x) { v <- unclass(x); attributes(v) <- NULL; stats::setNames(v, names(x)) }
+veg  <- function (s) unname(s[c('NODF', 'N.rows', 'N.columns')])
+BIN  <- c('r00', 'r0', 'r1', 'r2', 'c0', 'curveball', 'quasiswap', 'independent_swap', 'trial_swap')
+
+# Plain-R NODF / WNODF by a double loop over pairs, in the table's order
+# (order = TRUE: sorted by fill first).
+ref_nodf <- function (x, weighted = FALSE, order = TRUE, wbinary = FALSE) {
+  one <- function (m) {
+    f <- rowSums(m > 0)
+    if (order) { o <- order(-f); m <- m[o, , drop = FALSE]; f <- f[o] }
+    n <- nrow(m); s <- 0
+    if (n > 1) for (a in 1:(n - 1)) for (b in (a + 1):n) if (f[a] > f[b] && f[b] > 0) {
+      k <- if (!weighted) sum(m[a, ] > 0 & m[b, ] > 0)
+           else if (wbinary) sum(m[b, ] > 0 & m[a, ] >= m[b, ])
+           else sum(m[b, ] > 0 & m[a, ] > m[b, ])
+      s <- s + 100 * k / f[b]
+    }
+    c(s, n * (n - 1) / 2)
+  }
+  r <- one(x); cc <- one(t(x))
+  c(nodf = (r[1] + cc[1]) / (r[2] + cc[2]), nodf_samples = r[1] / r[2],
+    nodf_features = cc[1] / cc[2])
+}
+
+
+#--------------------------------------------------
+# vegan, FALCON, nestedness_calculator.
+#--------------------------------------------------
+for (nm in names(E$tables)) {
+  x <- E$tables[[nm]]
+  for (o in c(TRUE, FALSE)) {
+    key <- function (w, wb) sprintf('%s_%s_%s%s', nm, if (o) 'sorted' else 'given',
+                                     if (w) 'weighted' else 'binary', if (wb) '_wbinary' else '')
+    expect_true(rel(vec(nodf(x, order = o)), veg(E$vegan[[key(FALSE, FALSE)]])) < 1e-12, info = key(FALSE, FALSE))
+    expect_true(rel(vec(weighted_nodf(x, order = o)), veg(E$vegan[[key(TRUE, FALSE)]])) < 1e-12, info = key(TRUE, FALSE))
+    expect_true(rel(vec(weighted_nodf(x, order = o, wbinary = TRUE)), veg(E$vegan[[key(TRUE, TRUE)]])) < 1e-12, info = key(TRUE, TRUE))
+  }
+  expect_equal(A(nodf(x), 'fill'), E$vegan_fill[[nm]], tolerance = 1e-14, info = nm)
+}
+
+
+#--------------------------------------------------
+# A plain-R double loop, on tables whose lines take
+# every counting path (short and long lines, ties).
+#--------------------------------------------------
+set.seed(5)
+for (it in 1:12) {
+  n <- sample(c(3, 30, 45), 1); D <- sample(c(4, 40, 70), 1)
+  x <- matrix(rpois(n * D, 2) * (runif(n * D) < runif(1, 0.2, 0.9)), n, D)
+  if (it %% 2) x[x > 0] <- sample(1:3, sum(x > 0), TRUE)
+  for (o in c(TRUE, FALSE)) {
+    expect_true(rel(vec(nodf(x, order = o)), ref_nodf(x, order = o)) < 1e-12)
+    expect_true(rel(vec(weighted_nodf(x, order = o)), ref_nodf(x, TRUE, o)) < 1e-12)
+    expect_true(rel(vec(weighted_nodf(x, order = o, wbinary = TRUE)), ref_nodf(x, TRUE, o, TRUE)) < 1e-12)
+  }
+}
+
+# order = TRUE doesn't depend on the table's order; margin = 2 reads it
+# transposed; sparse and slam tables give the same; logical tables work.
+x <- E$tables$dune
+p <- x[sample(nrow(x)), sample(ncol(x))]
+expect_true(rel(vec(nodf(p)), vec(nodf(x))) < 1e-13)
+expect_true(rel(vec(weighted_nodf(p)), vec(weighted_nodf(x))) < 1e-13)
+if (requireNamespace('Matrix', quietly = TRUE)) {
+  expect_identical(weighted_nodf(Matrix::Matrix(x, sparse = TRUE)), weighted_nodf(x))
+  expect_identical(nodf_test(Matrix::Matrix(x, sparse = TRUE), n_draws = 20),
+                   nodf_test(x, n_draws = 20))
+}
+
+
+#--------------------------------------------------
+# The result.
+#--------------------------------------------------
+
+
+grDevices::pdf(NULL)
+big <- matrix(rpois(150 * 100, 0.5), 150, 100)
+expect_silent(plot(nodf(big)))
+grDevices::dev.off()
+
+
+#--------------------------------------------------
+# Null models: what each keeps.
+#--------------------------------------------------
+sp <- E$tables$sipoo
+for (m in BIN) {
+  tb <- ntab(sp, m, n_draws = 5, seed = 3)
+  for (t in tb) {
+    expect_true(all(t %in% c(0, 1)), info = m)
+    expect_equal(sum(t), sum(sp), info = m)
+    if (m %in% c('r0', 'r1', 'r2', 'curveball', 'quasiswap', 'independent_swap', 'trial_swap'))
+      expect_equal(rowSums(t), unname(rowSums(sp)), info = m)
+    if (m %in% c('c0', 'curveball', 'quasiswap', 'independent_swap', 'trial_swap'))
+      expect_equal(colSums(t), unname(colSums(sp)), info = m)
+  }
+  expect_false(identical(tb[[1]], tb[[2]]), info = m)
+}
+
+# quasiswap's greedy steps (forced from the start by the internal `stall`):
+# still both margins, 0/1; none needed on sipoo.
+tb <- ntab(sp, 'quasiswap', n_draws = 20, stall = 1)
+for (t in tb) {
+  expect_true(all(t %in% c(0, 1)))
+  expect_equal(rowSums(t), unname(rowSums(sp)))
+  expect_equal(colSums(t), unname(colSums(sp)))
+}
+
+# r00 on a table more than half full (the absent cells are drawn).
+dense <- 1 * (matrix(runif(200), 10, 20) < 0.8)
+for (t in ntab(dense, 'r00', n_draws = 3)) expect_equal(sum(t), sum(dense))
+
+# WNODF's values: dealt freely, within rows or within columns.
+du <- E$tables$dune
+srt <- function (v) unname(sort(v[v > 0]))
+for (m in BIN) {
+  for (t in ntab(du, m, n_draws = 3, weighted = TRUE, seed = 2)) {
+    expect_equal(srt(t), srt(du), info = m)
+    if (m %in% c('r0', 'r1', 'r2'))
+      for (i in seq_len(nrow(du))) expect_equal(srt(t[i, ]), srt(du[i, ]), info = m)
+    if (m == 'c0')
+      for (j in seq_len(ncol(du))) expect_equal(srt(t[, j]), srt(du[, j]), info = m)
+  }
+}
+key  <- function (tb) table(vapply(tb, paste, '', collapse = ''))
+for (qe in E$qs_exact) {
+  pa <- qe$p
+  k  <- key(ntab(qe$table, 'quasiswap', n_draws = 20000, seed = 4))
+  expect_true(all(names(k) %in% names(pa)))
+  obs <- as.vector(k[names(pa)]); obs[is.na(obs)] <- 0
+  expect_true(stats::chisq.test(obs, p = pa)$p.value > 1e-4)
+}
+
+
+#--------------------------------------------------
+# Given vegan's null tables: oecosimu()'s z, means
+# and p.
+#--------------------------------------------------
+vmod <- c(r00 = 'r00', r0 = 'r0', r1 = 'r1', r2 = 'r2', c0 = 'c0', curveball = 'curveball',
+          quasiswap = 'quasiswap', swap = 'independent_swap', tswap = 'trial_swap')
+check_hook <- function (h, x, info, ...) {
+  for (alt in c('greater', 'less', 'two.sided')) {
+    res <- core(x, null_tables = h$tables, alternative = alt, ...)
+    got <- list(res, res$nodf_samples, res$nodf_features)
+    for (k in 1:3) {
+      j  <- c(3L, 2L, 1L)[[k]]   # vegan's order: N.columns, N.rows, NODF
+      g  <- got[[k]]
+      expect_true(rel(g$statistic[[1]], h$statistic[[j]]) < 1e-12, info = info)
+      expect_true(rel(g$null_mean, h$means[[j]]) < 1e-12, info = info)
+      expect_true(rel(g$z, h$z[[j]]) < 1e-12, info = info)
+      expect_equal(g$p_value, h$pval[[alt]][[j]], tolerance = 1e-14, info = paste(info, alt, j))
+    }
+    expect_equal(A(res, 'nodf_perm'), unname(h$simulated[3, ]), tolerance = 1e-12)
+    expect_equal(unname(A(res, 'parts_perm')), unname(t(h$simulated[2:1, ])), tolerance = 1e-12)
+  }
+}
+for (m in names(vmod)) check_hook(E$hook[[m]], sp, m, null_model = vmod[[m]])
+for (m in c('r00_samp', 'r0_samp', 'c0_samp', 'swsh_samp')) {
+  check_hook(E$hook[[m]], du, m, weighted = TRUE, null_model = m)
+  check_hook(E$hook[[paste0(m, '_wbinary')]], du, m, weighted = TRUE, wbinary = TRUE, null_model = m)
+}
+
+
+#--------------------------------------------------
+# With mieco's own draws: null means within 4.5
+# Monte Carlo SE of vegan's (999 tables each).
+#--------------------------------------------------
+dz <- function (res, d, info) {
+  got <- list(res, res$nodf_samples, res$nodf_features)
+  for (k in 1:3) {
+    j  <- c(3L, 2L, 1L)[[k]]   # vegan's order: N.columns, N.rows, NODF
+    se <- sqrt(d['sd', j]^2 / 999 + got[[k]]$null_sd^2 / 999)
+    if (se > 1e-9) expect_true(abs(got[[k]]$null_mean - d['mean', j]) < 4.5 * se, info = paste(info, j))
+    expect_true(abs(got[[k]]$null_sd / d['sd', j] - 1) < 0.2, info = paste(info, j))
+  }
+}
+for (m in names(vmod)) dz(nodf_test(sp, null_model = vmod[[m]], n_draws = 999, seed = 1), E$dist[[m]], m)
+
+
+#--------------------------------------------------
+# Determinism: any cpus, the seed.
+#--------------------------------------------------
+for (m in BIN) for (w in c(FALSE, TRUE)) {
+  a <- nodf_test(du, weighted = w, null_model = m, n_draws = 40, cpus = 1)
+  expect_identical(nodf_test(du, weighted = w, null_model = m, n_draws = 40, cpus = 2), a, info = m)
+  expect_identical(nodf_test(du, weighted = w, null_model = m, n_draws = 40, cpus = 4), a, info = m)
+  expect_false(identical(nodf_test(du, weighted = w, null_model = m, n_draws = 40, seed = 1)$null_mean, a$null_mean), info = m)
+}

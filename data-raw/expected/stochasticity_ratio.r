@@ -1,4 +1,4 @@
-# Expected results for tests/full/test-stochasticity_ratio.r, from NST
+# Expected results for tests/full/{build,validation}/test-stochasticity_ratio.r, from NST
 # 3.1.10 (GPL-2: run for its outputs only; its code was not read). Run from
 # the package root:
 #

@@ -249,7 +249,7 @@ plot(x, metric = NULL, groups = NULL, data = NULL,
   through `plot_do()` (R/plot.r), so `main`, `col`, `lty` ... override.
 
 
-## Tests (`tests/full/test-rarefaction_curve.r`)
+## Tests (`tests/full/{build,validation}/test-rarefaction_curve.r`)
 
 - **Closed forms:** `value` and `sd` for `'observed'` equal vegan's
   `rarefy(se = TRUE)` fixture at 1e-10 (✱ Heck's pair terms cancel; relax

@@ -1,4 +1,4 @@
-# Expected results for tests/full/test-procrustes.r, from
+# Expected results for tests/full/{build,validation}/test-procrustes.r, from
 # vegan::procrustes() and vegan::protest() (GPL: outputs only), and from
 # scipy.spatial.procrustes() (BSD-3). Run from the package root:
 #

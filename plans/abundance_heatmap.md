@@ -489,7 +489,7 @@ Made while implementing:
   docs), merged with main in 2d1e034 (no conflicts); this note and the
   ticks in a follow-up commit.
 - **Tests:** CRAN suite 597 (596 + 1 smoke line), full suite 41,358
-  (41,090 + 268 in `tests/full/test-abundance_heatmap.r`), all passing on
+  (41,090 + 268 in `tests/full/{build,validation}/test-abundance_heatmap.r`), all passing on
   an `-O2` install of the merged tree; `R CMD check --no-manual
   --ignore-vignettes` with `LANG=C.UTF-8`: 1 NOTE (installed size, as
   before). covr: 100% of `R/abundance_heatmap.r`, `R/plot_heatmap.r` and

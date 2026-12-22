@@ -1,7 +1,7 @@
 # Writes the README's "What's Included" table and pkgdown's reference index
 # from the topics registry (R/topics.r). Run from the package root after
 # changing TOPICS, TOPIC_TASKS or TOPIC_SECTIONS, with the changed package
-# installed; tests/full/test-topics.r fails until the files match.
+# installed; tests/full/{build,validation}/test-topics.r fails until the files match.
 
 ns <- asNamespace('mieco')
 

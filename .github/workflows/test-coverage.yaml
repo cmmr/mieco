@@ -20,15 +20,18 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      # Coverage is of the CRAN and build tiers, which together must reach
+      # every line of R/ and src/ (plans/testing.md).
+      MIECO_TESTS: build
 
     steps:
       - uses: actions/checkout@v4
 
-      # .Rbuildignore keeps the full test suite (tests/full) out of the CRAN
-      # tarball. Delete that line so coverage counts the full suite, whether
-      # or not covr builds the package first. The step fails if the line is
-      # missing, rather than test less.
-      - name: Include the full test suite
+      # .Rbuildignore keeps the build and validation tiers (tests/full) out
+      # of the CRAN tarball. Delete that line so coverage counts the build
+      # tier, whether or not covr builds the package first. The step fails if
+      # the line is missing, rather than test less.
+      - name: Include the build and validation tiers
         run: |
           grep -qxF '^tests/full$' .Rbuildignore
           grep -vxF '^tests/full$' .Rbuildignore > .Rbuildignore.tmp

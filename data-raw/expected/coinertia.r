@@ -1,5 +1,6 @@
 # Writes tests/full/expected/coinertia.rds: inputs and reference results
-# for test-coinertia.r, so that the tests need no reference package.
+# for tests/full/{build,validation}/test-coinertia.r, so that the tests
+# need no reference package.
 #
 # Run from the package root:
 #

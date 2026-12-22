@@ -360,7 +360,7 @@ pattern of the grid exactly. The script prints the largest differences
 it finds: **0 in all 22 cases** (bit for bit) with mgcv 1.9.1.
 
 
-## Tests (`tests/full/test-ord_surface.r`)
+## Tests (`tests/full/{build,validation}/test-ord_surface.r`)
 
 The whole file is skipped (`exit_file()`) without mgcv; it never calls
 vegan.

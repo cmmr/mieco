@@ -8,7 +8,7 @@
 # sentence on when to use it (plans/fn_schema.md, Part B). Approved by the
 # owner on 2026-12-03, as proposed on the review page (the reasons for each
 # tier are there and in the plan). method_info_cols() adds them to every
-# lister; tests/full/test-method_info.r checks that every method has both.
+# lister; tests/full/{build,validation}/test-method_info.r checks that every method has both.
 #
 #   tier      'recommended': a good first choice, widely used and well
 #             understood; 'standard': established, for when its particular
@@ -209,6 +209,7 @@ METHOD_GUIDE <- list(
   guide_row('da_test', 'maaslin2', 'recommended', "Find features associated with several metadata variables at once."),
   guide_row('da_test', 'ancom', 'standard', "Find features whose log ratios to most others differ between groups, without effect sizes."),
   guide_row('da_test', 'ancombc', 'standard', "Find differentially abundant features with bias correction (the original ANCOM-BC)."),
+  guide_row('da_test', 'corncob', 'standard', "Test each feature's counts for differences in abundance and in variability, with beta-binomial models."),
   guide_row('da_test', 'da_ttest', 'standard', "Compare each feature's mean transformed value between two groups."),
   guide_row('da_test', 'deseq2', 'standard', "Test raw counts with negative binomial models, as in RNA-seq."),
   guide_row('da_test', 'dirmult_lm', 'standard', "Model features with Dirichlet-multinomial uncertainty and a scale model (ALDEx3)."),

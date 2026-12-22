@@ -502,7 +502,7 @@ Made while implementing:
     simulated planes. mieco's `cca()` axes have the opposite signs from
     vegan's on dune (checked: the plot overlays then match with signs
     flipped), so the tests run on the stored coordinates.
-16. **Tests** (`tests/full/test-ord_ellipses.r`, 740 expectations): the
+16. **Tests** (`tests/full/{build,validation}/test-ord_ellipses.r`, 740 expectations): the
     references; the old `tp_ellipse()` bit for bit; the r² formulas;
     simulated coverage of the confidence and prediction regions (2,000
     groups of 10, within 95% ± 1.5%); intervals against `t.test()` and

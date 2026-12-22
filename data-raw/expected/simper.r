@@ -1,4 +1,4 @@
-# Expected results for tests/full/test-simper.r, from vegan::simper()
+# Expected results for tests/full/{build,validation}/test-simper.r, from vegan::simper()
 # and summary() of it. vegan is GPL: only its outputs are used. Run from the
 # package root:
 #

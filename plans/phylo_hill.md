@@ -562,7 +562,7 @@ Made while implementing:
   `raosquadraticentropy`, `quadraticentropy`; `theta` added to
   `alpha_div()`, `alpha_div_rarefied()`, `rarefaction_curve()`. Files:
   `R/alpha_div.r`, `src/alpha_div.c` (the `pw_*` walk),
-  `tests/full/test-phylo_hill.r` (237 results),
+  `tests/full/{build,validation}/test-phylo_hill.r` (237 results),
   `data-raw/expected/phylo_hill.r` and `.py`, and a 5 KB `.rds`.
 - **Tests:** 53,953 full / 676 CRAN before the merge (baseline 53,715 /
   670); 55,801 / 700 on the merged tree, all OK. 100% line coverage of the

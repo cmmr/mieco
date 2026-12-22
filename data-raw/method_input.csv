@@ -155,6 +155,7 @@
 "da_test","indicator_species",TRUE,FALSE,TRUE,TRUE,"counts",""
 "da_test","metagenomeseq",TRUE,FALSE,TRUE,TRUE,"counts",""
 "da_test","metagenomeseq_zig",TRUE,FALSE,TRUE,FALSE,"counts",""
+"da_test","corncob",TRUE,TRUE,TRUE,FALSE,"counts",""
 "dist_ord","capda",TRUE,NA,NA,NA,"distances",""
 "dist_ord","capscale",TRUE,NA,NA,NA,"distances",""
 "dist_ord","dbrda",TRUE,NA,NA,NA,"distances",""

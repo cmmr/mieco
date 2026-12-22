@@ -1,4 +1,4 @@
-# Expected results for tests/full/test-abundance_heatmap.r. Output-only
+# Expected results for tests/full/{build,validation}/test-abundance_heatmap.r. Output-only
 # references (nothing of them is copied into mieco; this script only runs
 # them):
 #

@@ -1,4 +1,4 @@
-# Expected results for tests/full/test-isomap.r, from scikit-learn's
+# Expected results for tests/full/{build,validation}/test-isomap.r, from scikit-learn's
 # Isomap. Run from the package root:
 #
 #     Rscript data-raw/expected/isomap.r

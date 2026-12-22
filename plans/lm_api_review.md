@@ -302,7 +302,7 @@ da_lm(counts, formula = NULL, data = NULL, groups = NULL, term = NULL,
   `at` value), as `ancombc_pairwise()`'s.
 - Schema: `da_lm`'s `trend` is a numeric column (as `alpha_lm`'s); the
   `mu`/`alternative` and `statistic = 'lrt'` rules of `alpha_lm` apply.
-- Tests (`tests/full/test-da_lm_pairs.r`): the tables equal
+- Tests (`tests/full/{build,validation}/test-da_lm_pairs.r`): the tables equal
   `alpha_lm()`'s of the transformed values (reference-verified against
   emmeans in `alpha_emmeans.rds`, `alpha_curves.rds`, `alpha_slopes.rds`,
   `alpha_lm_statistic.rds`): linear, random intercept and random slopes,

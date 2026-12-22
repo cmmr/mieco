@@ -3,8 +3,21 @@
 
 name: R CMD check
 
+# Pushes and pull requests run the CRAN and build tiers of the tests
+# (tests/tinytest.r, plans/testing.md). The validation tier runs too on the
+# weekly schedule, and when the workflow is started by hand with `tiers`
+# set to "validation" (do that before a release).
 on:
   workflow_dispatch:
+    inputs:
+      tiers:
+        description: 'Test tiers: build (cran + build) or validation (all three).'
+        type: choice
+        options: [build, validation]
+        default: build
+  schedule:
+    # Mondays, 09:17 UTC: the validation tier.
+    - cron: '17 9 * * 1'
   pull_request:
   push:
     branches: [main]
@@ -23,7 +36,7 @@ permissions: read-all
 jobs:
   R-CMD-check:
     
-    timeout-minutes: 60
+    timeout-minutes: ${{ (github.event_name == 'schedule' || inputs.tiers == 'validation') && 150 || 60 }}
     
     runs-on: ${{ matrix.config.os }}
 
@@ -56,14 +69,16 @@ jobs:
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       NOT_CRAN: true
+      MIECO_TESTS: ${{ (github.event_name == 'schedule' || inputs.tiers == 'validation') && 'validation' || 'build' }}
 
     steps:
       - uses: actions/checkout@v5
 
-      # .Rbuildignore keeps the full test suite (tests/full) out of the CRAN
-      # tarball. Delete that line so this build includes it and R CMD check
-      # runs it. The step fails if the line is missing, rather than test less.
-      - name: Include the full test suite
+      # .Rbuildignore keeps the build and validation tiers (tests/full) out
+      # of the CRAN tarball. Delete that line so this build includes them and
+      # R CMD check runs the tiers MIECO_TESTS names. The step fails if the
+      # line is missing, rather than test less.
+      - name: Include the build and validation tiers
         run: |
           grep -qxF '^tests/full$' .Rbuildignore
           grep -vxF '^tests/full$' .Rbuildignore > .Rbuildignore.tmp

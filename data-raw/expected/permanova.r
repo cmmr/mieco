@@ -1,4 +1,4 @@
-# Expected results for tests/full/test-permanova.r, from
+# Expected results for tests/full/{build,validation}/test-permanova.r, from
 # vegan::adonis2() and vegan::anova.cca() on vegan::dbrda(). Run from the
 # package root:
 #

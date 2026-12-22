@@ -1,4 +1,4 @@
-# Reference solution quality for tests/full/test-nmds.r, from
+# Reference solution quality for tests/full/{build,validation}/test-nmds.r, from
 # vegan::metaMDS(), which also uses Kruskal's primary approach to ties. Run
 # from the package root:
 #

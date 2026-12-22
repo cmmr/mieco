@@ -124,7 +124,7 @@ logit; say so). The existing DA plots (volcano, forest) apply.
 - Fixtures; a taxon present in one sample; all-zero taxon; a separated
   design; `phi_formula = ~ 1`; `variability = TRUE`; LRT vs Wald on the
   same fit; `da_test(counts, 'corncob', groups, data)` routes here;
-  `tests/full/test-wrapper_args.r` passes; `da_sensitivity()` runs it.
+  `tests/full/build/test-wrapper_args.r` passes; `da_sensitivity()` runs it.
 - `identical()` for cpus 1, 2, 4; smoke line.
 
 
@@ -146,3 +146,83 @@ scaffolding.
 - Yang, L., & Chen, J. (2022). A comprehensive evaluation of microbial
   differential abundance analysis methods: current status and potential
   solutions. *Microbiome*, 10, 130.
+
+
+## Decisions made while implementing (2026-12-21)
+
+Settled from corncob 0.4.2's documentation and outputs (its code was not
+read), and by the package's conventions:
+
+- **Signature in the family's order**: `corncob(counts, formula = NULL,
+  data = NULL, groups = NULL, term = NULL, phi_formula = NULL, lrt =
+  FALSE, variability = FALSE, n_draws = 0L, margin = 1L, alpha = 0.05,
+  p_adjust = 'BH', max_iters = 100L, tol = 1e-10, seed = 0L, cpus)`, as
+  `deseq2()` and `edger()` (the plan's `given` is `da_test()`'s; the
+  methods take `formula` and `term`). The bootstrap count is `n_draws`
+  (the glossary's name for draws from a model), not `n_boot`.
+- **`phi_formula = NULL` is the abundance model** (confirmed: corncob's
+  examples and vignette pass the same formula to both); `~ 1` and any
+  other one-sided formula over `data` are accepted, as text too.
+- **One row per feature and covariate**: every abundance design column but
+  the intercept is tested on its own (Wald, or a likelihood ratio refit
+  without that column), as `deseq2()` reports. corncob's
+  `differentialTest()` compares two nested models (one p-value per
+  feature); for a term of one column (a two-level factor or a number) the
+  two are the same test, which the fixtures check. With `variability =
+  TRUE` the variability coefficients get `phi_*` columns, and variability
+  covariates the abundance model lacks get rows of their own.
+- **Wald tests are normal** (`waldchisq()`, and `differentialTest(test =
+  "Wald")`, give exactly the normal p-values); corncob's `summary()` /
+  `waldt()` use a t-distribution on `n - p - q` df, which mieco does not
+  offer. Standard errors from the inverse observed information: corncob's
+  `hessian()` page says so, and they agree to 1e-7.
+- **The bootstrap p-value is `(b + 1) / (B + 1)`**: `pbLRT()` with `B = 20`
+  on a strongly significant taxon gives exactly 1/21. Draws come from the
+  fit without the tested coefficient, from PCG stream `f * T + t` (feature
+  `f`, test `t`), so results are the same for any `cpus`. A draw whose
+  presence pattern leaves a design rank deficient over the samples with
+  `0 < W < M` (possible separation) is left out; `n_draws_used` counts the
+  draws used.
+- **Separation** (corncob's discriminant taxa; corncob 0.4.2 sets their
+  Wald p-values to `NA`, but not its LRT p-values): found exactly before
+  fitting. A scan in C flags the features whose abundance (variability)
+  design, restricted to the samples with `0 < W < M`, has lower rank; for
+  those, a direction d of the coefficients with `X_int d = 0` that lowers
+  the mean where `W = 0` and raises it where `W = M` (raises the
+  over-dispersion at both, for the variability design) exists unless some
+  `y > 0` has `V'y = 0` (Stiemke's lemma), checked by non-negative least
+  squares (Lawson-Hanson) in R. Separated features get `NA` estimates and
+  tests in every column and `reason = "separated"`, for Wald and LRT alike
+  (a documented difference). On the fixtures the separated features are
+  exactly corncob's discriminant taxa.
+- **The total `M`** is each sample's sum over the table given (corncob's
+  `M` from a phyloseq object's sample sums); a sample with no counts is an
+  error.
+- **The optimizer**: Newton on the observed information, damped as
+  Marquardt (lambda times each parameter's own curvature: the abundance
+  and over-dispersion curvatures differ by orders of magnitude, and plain
+  `lambda I` damping crawled for hundreds of iterations), steps capped at
+  10 in any coefficient, starting from a binomial GLM and a moment
+  estimate of phi no smaller than `0.1 / mean(M)` (from nearer the binomial
+  limit, a fit with an interior maximum drifted to phi = 0). It stops when
+  the Newton step's predicted gain is below `tol` (default `1e-10`) and
+  takes that step. Estimates match corncob's to about 2e-7 (corncob's own
+  tolerance), likelihood ratio p-values to about 1e-9.
+- **Near the binomial limit** (no over-dispersion, `tau = 1/phi - 1` much
+  larger than the counts) the over-dispersion terms cancel to leading
+  order; they are summed as series in 1/x of power sums, so such fits
+  converge (about 20 iterations) with phi going to 0. corncob stops short
+  there (logit phi about -15), so on Poisson data its p-values differ from
+  mieco's by up to about 1e-4 relative; mieco's likelihood is never lower.
+- **`da_sensitivity()`** varies `phi_formula` (`"~1"` against the base
+  run's model): whether modelling variability changes the abundance calls.
+  corncob has no normalization or zero treatment to vary.
+- **Registry**: effect column `estimate`, `base = "logit"` (a new value:
+  log odds ratios, not log fold changes; `log_base` attribute `NA`, so
+  plots say "Log odds ratio"); aliases `bbdml`, `betabinomial`,
+  `betabinomialregression`; `zero_free_ok = FALSE` (it models counts).
+- **Plots**: volcano, MA (x: log10 mean relative abundance), forest (Wald
+  intervals) and rank, with `model = "variability"` for the `phi_*`
+  columns, as `maaslin3()`'s `model`.
+- **Not done**: robust (sandwich) standard errors, Rao tests,
+  `contrastsTest()`, other links, non-integer counts.

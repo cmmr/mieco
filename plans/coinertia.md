@@ -199,6 +199,12 @@ the RV formula is the textbook one, so no code was copied from either.
 - **Elsewhere:** `plot_scatter()` of `procrustes_test()` gave its title to
   a wrapper function, so the margins had no room for it and it was cut
   off; it now gives it to `plot_route()` directly, as coinertia's does.
+- **Tests:** `tests/full/build/test-coinertia.r` (the result contract,
+  every input error, supplied permutations against the RV in R, cpus 1 vs
+  2) and `tests/full/validation/test-coinertia.r` (ade4, hoggorm,
+  FactoMineR, PLSSVD, RV.rtest parity; cpus 1/2/4; n = 600), split from
+  the old single file at its validation line; the names sweep's call is in
+  `tests/full/validation/test-nonsyntactic_names.r`.
 - **Run time** (999 permutations, cpus = 2, R's reference BLAS, a shared
   machine): 0.1 s at 50 samples, 0.5 s at 200, about 10 s at 1,000
   samples x 1,000 features, most of it the SVD of the 1,000 x 1,000

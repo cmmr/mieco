@@ -414,7 +414,7 @@ in the session's scratch scripts; the decisive ones are re-run by
 - **Files:** `R/indicator_species.r`, `src/indicator_species.c`,
   `data-raw/expected/indicator_species.r`,
   `tests/full/expected/indicator_species.rds` (34 KB),
-  `tests/full/test-indicator_species.r` (512 tests); a `DA_TESTS`
+  `tests/full/{build,validation}/test-indicator_species.r` (512 tests); a `DA_TESTS`
   row, NAMESPACE, print label, NEWS, pkgdown, smoke line,
   `parameter_names.md`.
 - **Reference agreement** (indicspecies 1.8.0, labdsv 2.3.1; 33 multipatt

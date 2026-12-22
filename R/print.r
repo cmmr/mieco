@@ -309,6 +309,7 @@ print_df_label <- function (x) {
     limma_voom    = ,
     metagenomeseq = ,
     metagenomeseq_zig = ,
+    corncob       = ,
     fastancom     = ,
     linda         = ,
     maaslin2      = ,
@@ -402,6 +403,7 @@ print_mieco_limma            <- print_table_result
 print_mieco_limma_voom       <- print_table_result
 print_mieco_metagenomeseq    <- print_table_result
 print_mieco_metagenomeseq_zig <- print_table_result
+print_mieco_corncob          <- print_table_result
 print_mieco_maaslin2         <- print_table_result
 print_mieco_maaslin3         <- print_table_result
 print_mieco_da_sensitivity   <- print_table_result

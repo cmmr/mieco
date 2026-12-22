@@ -62,7 +62,7 @@ methods_text <- function (x, format = c('text', 'markdown')) {
       'outside mieco (see ?mieco).', arg = 'x' )
 
   steps <- methods_flatten(history)
-  parts <- lapply(steps, methods_sentence)
+  parts <- Map(methods_sentence, steps, attr(steps, 'prev'))
   keys  <- unique(unlist(lapply(parts, `[[`, 'keys')))
   cites <- methods_cite(keys)
 
@@ -117,7 +117,7 @@ METHODS_WRAPPER_LEADS <- c(
 # string, or a function of the step's arguments), its references (`keys`,
 # from those its help page cites; a function of the arguments, or empty),
 # and `show`, the arguments whose values the call always shows, given or
-# not: the method's key settings. tests/full/test-methods_text.r checks
+# not: the method's key settings. tests/full/build/test-methods_text.r checks
 # that every export that returns a result is here or in a registry, and
 # that each key is one that the function's help page cites.
 mf <- function (lead, keys = character(0), show = character(0))
@@ -203,6 +203,7 @@ METHODS_FNS <- list(
                              if (!isFALSE(a$compare)) ', with bootstrap comparisons of the groups'),
                            keys = c('ning2019', 'liang2020'),
                            show = c('metric', 'null_model', 'abundance_weighted', 'n_draws')),
+  icamp    = mf('The relative importance of selection, dispersal and drift in the turnover between samples was estimated by phylogenetic bin-based null model analysis (iCAMP), with betaMPD against taxa shuffled within each bin and Bray-Curtis against null communities', c('ning2020', 'stegen2015'), c('max_distance', 'min_bin_size', 'index', 'n_draws')),
 
   # Associations and networks.
   assoc_network = mf('An association network of the features was built and its centralities, hubs and clusters analysed', c('peschel2021', 'clauset2004', 'guimera2005'), c('threshold', 'alpha', 'clusters', 'hubs')),
@@ -307,16 +308,25 @@ METHODS_FN_LEADS <- METHODS_FN_LEADS[!is.na(METHODS_FN_LEADS)]
 
 # The steps of `history` in the order to describe them: before each step,
 # the steps of its further inputs (`inputs`); each distinct step once.
+# Attribute `prev`: for each step, the function of the step before it in
+# its own history (the one that made its first input), or NA.
 methods_flatten <- function (history) {
-  out <- list()
+  out  <- list()
+  prev <- character(0)
   add <- function (steps) {
+    last <- NA_character_
     for (s in steps) {
       if (!is.list(s) || !is.character(s$fn)) next
       for (h in s$inputs) add(h)
-      if (!any(vapply(out, identical, logical(1), s))) out[[length(out) + 1L]] <<- s
+      if (!any(vapply(out, identical, logical(1), s))) {
+        out[[length(out) + 1L]] <<- s
+        prev[[length(out)]]     <<- last
+      }
+      last <- s$fn
     }
   }
   add(history)
+  attr(out, 'prev') <- prev
   out
 }
 
@@ -347,8 +357,9 @@ methods_registry <- function () {
 
 # One step's sentence, in parts: `lead` (the text before the parenthesis),
 # `call` (the call, as code), `keys` (its references) and `tail` (the text
-# after the parenthesis).
-methods_sentence <- function (step) {
+# after the parenthesis). `prev`: the function of the step before it in its
+# history, or NA.
+methods_sentence <- function (step, prev = NA_character_) {
 
   fn  <- step$fn
   reg <- methods_registry()
@@ -365,7 +376,7 @@ methods_sentence <- function (step) {
   keys <- character(0)
   if (key %in% rownames(reg)) {
     row  <- reg[key, ]
-    lead <- paste(METHODS_WRAPPER_LEADS[[row$wrapper]], methods_variant(fn, step, row$name))
+    lead <- paste(methods_lead(row$wrapper, prev), methods_variant(fn, step, row$name))
     keys <- strsplit(trimws(row$citation), '\\s+')[[1L]]
     keys <- keys[nzchar(keys) & keys %in% names(REFERENCES)]
   }
@@ -406,6 +417,20 @@ methods_sentence <- function (step) {
   if (!is.null(n)) tail <- paste0(tail, ', with ', n, ' permutations')
 
   list(lead = lead, call = call, keys = keys, tail = tail)
+}
+
+
+# The lead of a wrapper's method. A test of alpha_test() of the values of a
+# function that are not a diversity (kind `alpha`, not a metric:
+# dysbiosis_score(), core_abundance()) names them by their results' title:
+# "Dysbiosis Score was tested by".
+methods_lead <- function (wrapper, prev = NA_character_) {
+  lead <- METHODS_WRAPPER_LEADS[[wrapper]]
+  if (identical(wrapper, 'alpha_test') && is.character(prev) && length(prev) == 1L && !is.na(prev) &&
+      !prev %in% c(METRICS$id, 'alpha_div', 'alpha_div_rarefied') && prev %in% kind_fns('alpha') &&
+      !is.null(RESULT_TITLES[[prev]]))
+    lead <- paste(RESULT_TITLES[[prev]], 'was tested by')
+  lead
 }
 
 

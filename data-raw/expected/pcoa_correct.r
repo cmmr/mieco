@@ -1,4 +1,4 @@
-# Expected results for tests/full/test-pcoa_correct.r: the Lingoes and
+# Expected results for tests/full/{build,validation}/test-pcoa_correct.r: the Lingoes and
 # Cailliez corrections from ape::pcoa() and vegan::wcmdscale(), whose
 # definitions match pcoa()'s, and the "ring" distance profiles from
 # data-raw/expected/cailliez_rings.r. Run from the package root:

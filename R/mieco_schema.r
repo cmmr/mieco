@@ -759,7 +759,7 @@ schema_returns <- function (fn) {
 # A wrapper's depends on the method chosen: "method", with
 # `count_values_by` naming the argument whose choice's row says. Every other
 # function's is observed by data-raw/fn_count_values.r and stored in
-# FN_COUNT_VALUES; tests/full/test-mieco_schema.r observes it again.
+# FN_COUNT_VALUES; tests/full/{build,validation}/test-mieco_schema.r observes it again.
 #------------------------------------------------------------------------------
 
 # The argument that takes the count table: the first that is one, or may
