@@ -1203,7 +1203,8 @@ diablo_performance <- function (fits, best, n, R, grp, lev, h, measure, bn) {
       prediction = pr,
       vote       = c(bn, 'majority', 'weighted'),
       error      = rowMeans(e),
-      error_sd   = if (R > 1) apply(e, 1, stats::sd) else NA_real_ ))
+      error_sd   = if (R > 1) apply(e, 1, stats::sd) else NA_real_,
+      stringsAsFactors = FALSE ))
   }
   rows
 }
@@ -1274,7 +1275,7 @@ as_data_frame_mieco_diablo <- function (x, row.names = NULL, optional = FALSE, .
   out <- do.call(rbind, rows)
   if (is.null(out))
     out <- data.frame(block = character(0), component = character(0),
-                      feature = character(0), weight = numeric(0))
+                      feature = character(0), weight = numeric(0), stringsAsFactors = FALSE)
   rownames(out) <- NULL
   out
 }

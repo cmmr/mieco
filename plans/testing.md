@@ -291,7 +291,10 @@ validation tier, stays at about 1e-10. mgcv's model objects (class
 `gam`) are not stored at all: their QR factors' signs are the BLAS
 library's.
 
-No function is exempt from the rule. The second CI round (2026-12-22)
+Four functions are compared only where the package they call is the one
+the values were stored from: `alpha_gam()` and `ord_surface()` (mgcv from
+1.9), `combat_seq()` and `batch_correct()` (R's `qnbinom()` from 4.2). No
+other is exempt. The second CI round (2026-12-22)
 left three over it, and each was the package's to fix, not the probe's:
 `tsne()` (another layout on every platform) and `umap()` (1e-6), whose
 inputs differed in the last bit with the maths library, and now don't

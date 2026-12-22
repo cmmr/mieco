@@ -383,7 +383,7 @@ props <- x / rowSums(x)
       oth <- filter_features(tab, detection = 0.01, prevalence = 3, margin = margin, other = TRUE)
       lab <- paste(cls, margin)
 
-      expect_identical(class(res)[[length(class(res))]], class(tab)[[length(class(tab))]], info = lab)
+      expect_true(inherits(res, class(tab)[[1]]), info = lab)   # (A matrix isn't of class "array" before R 4.0.)
       expect_identical(filter_features(tab, detection = 0.01, prevalence = 3, margin = margin, value = 'logical'),
                        keep, info = lab)
       m  <- plain(if (margin == 1L) res else tr(res))
