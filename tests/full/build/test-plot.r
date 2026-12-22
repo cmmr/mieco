@@ -804,6 +804,18 @@
   expect_identical(heads(ak)$caption, 'Brackets for p <= 0.05 only')
   expect_identical(heads(ak, p_max = 1e-4, caption = 'mine')$caption, 'mine')
   expect_error(plot_box(ak, p_max = 2), '`p_max`', class = 'mieco_input_error')
+  # Every pair asked for, in too small a plot for their brackets: those
+  # with p <= 0.05 only.
+  grDevices::pdf(NULL, width = 4, height = 3)
+  grDevices::dev.control('enable')
+  plot(ak, p_max = 1)
+  txt <- unlist(lapply(grDevices::recordPlot()[[1]], function (cl) Filter(is.character, cl[[2]])))
+  grDevices::dev.off()
+  expect_true('Brackets for p <= 0.05 only' %in% txt)
+  # The drawing function's default plot.
+  grDevices::pdf(NULL)
+  expect_identical(plot_mieco_alpha_test(ak), ak)
+  grDevices::dev.off()
   aw <- alpha_wilcoxon(ax, 'g', am, contrast = c('a', 'b'), cpus = cpus)
   expect_identical(heads(aw, p_max = 0)$caption, 'Brackets for p <= 0 only')
   expect_null(heads(aw, p_max = 1)$caption)
