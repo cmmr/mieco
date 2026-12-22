@@ -824,6 +824,7 @@ SCHEMA_PROBE_SKIP <- list(
   'coinertia$x_method'            = '"pcoa"',
   'coinertia$y_method'            = '"pcoa"',
   'random_forest$criterion'       = '"squared_error"',
+  'ctf$min_feature_frequency'     = 'max',
   'rpca$min_feature_frequency'    = 'max',
   'rpca_phylo$min_feature_frequency' = 'max',
   'rpca_joint$min_feature_frequency' = 'max',
