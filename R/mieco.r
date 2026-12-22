@@ -296,8 +296,8 @@ mieco_plain <- function (x) {
 #          ('rarefy', 'clr', ...), added to what the input recorded.
 #   ...    Other values for the `.mieco` list (such as `clust`).
 #   base   The classes after 'mieco'. By default those `x` has (without
-#          any 'mieco'), or else 'data.frame', 'dist', or
-#          c('matrix', 'array') by what `x` is; none for a list or vector.
+#          any 'mieco'), or else c('matrix', 'array') for a matrix; none
+#          for a list or vector.
 #   step   The calling function's record (mieco_begin()).
 #
 # The class becomes c('mieco', base), and `.mieco` is set last among the
@@ -309,10 +309,8 @@ new_mieco <- function (
   if (is.null(base)) {
     base <- as.character(setdiff(oldClass(x), 'mieco'))
     base <- base[!startsWith(base, 'mieco_')]
-    if (!length(base))
-      base <- if (is.data.frame(x)) 'data.frame'
-              else if (inherits(x, 'dist')) 'dist'
-              else if (is.matrix(x)) c('matrix', 'array')
+    # (A data frame or dist has its class already.)
+    if (!length(base) && is.matrix(x)) base <- c('matrix', 'array')
   }
   oldClass(x) <- c('mieco', base)
 
