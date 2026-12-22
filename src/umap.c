@@ -68,7 +68,7 @@
  * number of threads.
  */
 
-#include "mieco.h"
+#include "fixed_math.h" // mieco.h, fx_exp(), fx_powf(), ...
 
 #include <float.h>  // FLT_EPSILON, DBL_MAX
 #include <limits.h> // INT_MAX
@@ -124,12 +124,13 @@ static double *sk_w;        // n x k, row-major.
 static int    *sk_fails;    // n: 1 where the search failed.
 
 
-// Welford mean in long double, as uwot's mean_average().
+// Welford mean, as uwot's mean_average(), but in double:
+// uwot's long double differs in precision between platforms.
 static double mean_average(const double *v, size_t len) {
-  long double mean = 0.0;
+  double mean = 0.0;
   for (size_t i = 0; i < len; i++)
-    mean += (v[i] - mean) / (long double) (i + 1);
-  return (double) mean;
+    mean += (v[i] - mean) / (double) (i + 1);
+  return mean;
 }
 
 
@@ -177,7 +178,7 @@ static void *sknn_worker(void *arg) {
       double val = 0.0;
       for (int j = 1; j < k; j++) {
         double rj = nd[j] - rho;
-        val += (rj <= 0.0) ? 1.0 : exp(-rj / sigma);
+        val += (rj <= 0.0) ? 1.0 : fx_exp(-rj / sigma);
       }
 
       double adiff = fabs(val - sk_target);
@@ -206,7 +207,7 @@ static void *sknn_worker(void *arg) {
 
     for (int j = 0; j < k; j++) {
       double rj = nd[j] - rho;
-      w[j] = (rj <= 0.0) ? 1.0 : exp(-rj / sigma);
+      w[j] = (rj <= 0.0) ? 1.0 : fx_exp(-rj / sigma);
     }
 
     sk_sigma[i] = sigma;
@@ -648,6 +649,8 @@ SEXP C_umap_spectral(SEXP sexp_graph, SEXP sexp_k, SEXP sexp_n_threads) {
 // result is the same for any number of threads. Tasks are
 // independent of each other (they read the sampling
 // schedule from one buffer and write it to another).
+// fixed_math.h's fx_powf() (glibc's, on every platform)
+// makes it the same on any platform.
 //======================================================
 
 // Vertices per SGD task.
@@ -723,7 +726,7 @@ static void *sgd_worker(void *arg) {
         }
         if (!(FLT_EPSILON < d2)) d2 = FLT_EPSILON;
 
-        float pd2b  = powf(d2, b);
+        float pd2b  = fx_powf(d2, b);
         float coeff = (float) ((sg_a_b_m2 * pd2b) / (d2 * (a * pd2b + 1.0)));
 
         for (int d = 0; d < ndim; d++)
@@ -748,7 +751,7 @@ static void *sgd_worker(void *arg) {
           }
           if (!(FLT_EPSILON < d2)) d2 = FLT_EPSILON;
 
-          coeff = (float) (sg_gamma_b_2 / ((0.001 + d2) * (a * powf(d2, b) + 1.0)));
+          coeff = (float) (sg_gamma_b_2 / ((0.001 + d2) * (a * fx_powf(d2, b) + 1.0)));
 
           for (int d = 0; d < ndim; d++)
             grad[d] += clamp4(coeff * disp[d]);
@@ -970,9 +973,10 @@ SEXP C_umap_rand(SEXP sexp_len, SEXP sexp_kind, SEXP sexp_seed) {
     } else {
       double u1 = 1 - unif53(&rng); // (0, 1]
       double u2 = unif53(&rng);
-      double r  = sqrt(-2 * log(u1));
-      res[i] = r * cos(2 * M_PI * u2);
-      if (++i < len) res[i] = r * sin(2 * M_PI * u2);
+      double r  = sqrt(-2 * fx_log(u1)), sn, cs;
+      fx_sincos_turn(u2, &sn, &cs);
+      res[i] = r * cs;
+      if (++i < len) res[i] = r * sn;
     }
   }
 
@@ -1005,7 +1009,7 @@ static double ab_eval(
     const double *x, const double *y, double p, double q,
     double *JtJ, double *Jtr ) {
 
-  double b  = exp(q);
+  double b  = fx_exp(q);
   double ss = 0;
 
   if (JtJ) { JtJ[0] = JtJ[1] = JtJ[2] = Jtr[0] = Jtr[1] = 0; }
@@ -1016,9 +1020,9 @@ static double ab_eval(
 
     if (x[i] > 0) {
       // f = logistic(-t), with t = log(a * x^(2b)).
-      double lx = log(x[i]);
+      double lx = fx_log(x[i]);
       double t  = p + 2 * b * lx;
-      double et = exp(-fabs(t));
+      double et = fx_exp(-fabs(t));
       double s  = 1 / (1 + et); // logistic(|t|)
       double omf;
       if (t >= 0) { f = 1 - s; omf = s;     }
@@ -1061,7 +1065,7 @@ SEXP C_umap_ab(SEXP sexp_spread, SEXP sexp_min_dist) {
   double x[AB_POINTS], y[AB_POINTS];
   for (int i = 0; i < AB_POINTS; i++) {
     x[i] = 3 * i / (AB_POINTS - 1.0);
-    y[i] = (x[i] < ratio) ? 1 : exp(-(x[i] - ratio));
+    y[i] = (x[i] < ratio) ? 1 : fx_exp(-(x[i] - ratio));
   }
 
   double p = 0, q = 0, lambda = 1e-3;
@@ -1099,8 +1103,8 @@ SEXP C_umap_ab(SEXP sexp_spread, SEXP sexp_min_dist) {
     }
   }
 
-  double b = exp(q);
-  double a = exp(p - 2 * b * log(spread));
+  double b = fx_exp(q);
+  double a = fx_exp(p - 2 * b * fx_log(spread));
 
   // The layout computes in floats.
   if (!(a >= FLT_MIN && a <= FLT_MAX && b >= FLT_MIN && b <= FLT_MAX))

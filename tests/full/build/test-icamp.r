@@ -141,7 +141,7 @@
   }
 
   # Groups from `data`, and a missing group: that sample is left out.
-  meta <- data.frame(row.names = rownames(cm7), site = grp)
+  meta <- data.frame(row.names = rownames(cm7), site = grp, stringsAsFactors = FALSE)
   expect_identical(
     icamp(cm7, tree7, groups = 'site', data = meta, max_distance = 2.2, min_bin_size = 2, n_draws = 9, cpus = 1)$pairs,
     icamp(cm7, tree7, groups = grp, max_distance = 2.2, min_bin_size = 2, n_draws = 9, cpus = 1)$pairs )

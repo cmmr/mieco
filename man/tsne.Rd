@@ -251,15 +251,20 @@ trustworthiness are as good as \code{Rtsne()}'s on the same data.
 \strong{Reproducibility}
 
 The result, including its attributes, is bit-for-bit identical from run
-to run, in the same or a new R session, and for any number of \code{cpus}:
-each quantity is computed by one thread in a fixed order, sums over
-samples are taken in sample order, and all of it is in double precision
-(not R's long double, whose precision varies between platforms). Random
+to run, in the same or a new R session, for any number of \code{cpus}, and on
+any platform: each quantity is computed by one thread in a fixed order,
+sums over samples are taken in sample order, all of it is in double
+precision (not R's long double, whose precision varies between
+platforms), and the exponentials and logarithms are mieco's own, not
+those of the system's math library, whose last bits differ. Random
 starts come from a PCG random number generator seeded with \code{seed}, not
 from R's, so \code{set.seed()} has no effect and R's random number stream is
-left untouched. Different compilers, processors, or math libraries can
-change the last bits of a result, which t-SNE amplifies, so other
-platforms can give a different (but equally good) layout.
+left untouched.
+
+That takes the same \code{dm}, to the last bit: t-SNE's early iterations
+amplify any difference, so distances computed another way (by another
+package, or by a metric that takes logarithms, on another platform) can
+give a different (but equally good) layout.
 }
 \section{Ordination result}{
 

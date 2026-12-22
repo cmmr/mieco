@@ -512,6 +512,7 @@ SEXP C_pacmap_layout (
   n_threads = threads_for(n_threads, (double) n_pairs * 2 * (dim * 4 + 10), 2e5);
 
   const double beta1 = 0.9, beta2 = 0.999;
+  double beta1t = 1, beta2t = 1;  // Their powers: by products, as pow() differs between platforms.
 
   for (int itr = 0; itr < total; itr++) {
 
@@ -535,7 +536,9 @@ SEXP C_pacmap_layout (
     run_parallel(grad_worker, n_threads, n);
 
     // update_embedding_adam().
-    double lr_t = lr * sqrt(1.0 - pow(beta2, itr + 1)) / (1.0 - pow(beta1, itr + 1));
+    beta1t *= beta1;
+    beta2t *= beta2;
+    double lr_t = lr * sqrt(1.0 - beta2t) / (1.0 - beta1t);
     for (size_t i = 0; i < nk; i++) {
       m1[i] += (1 - beta1) * (grad[i] - m1[i]);
       v2[i] += (1 - beta2) * (grad[i] * grad[i] - v2[i]);

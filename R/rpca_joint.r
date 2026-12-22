@@ -577,7 +577,7 @@ rpca_joint_tables <- function (counts, margin, norm, msc, mfc, mff, cpus) {
     p <- pass2[[q]]
     rows <- match(s2, kept2[[q]])
     len  <- diff(p$rpos)[rows]
-    e    <- sequence(len, p$rpos[rows] + 1L)
+    e    <- rep.int(p$rpos[rows], len) + sequence(len)   # sequence(from = ) needs R 4.0
     list(rpos = c(0L, as.integer(cumsum(len))), ridx = p$ridx[e], rval = p$rval[e],
          m = length(p$features)) })
   fea_kept <- lapply(seq_len(Q), function (q) tabs[[q]]$features[pass2[[q]]$features])

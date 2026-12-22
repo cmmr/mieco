@@ -358,6 +358,22 @@
     cutoff, about `threshold`, says to give `threshold` a number, which a
     form can offer as well as R, and no longer suggests `thresholds`,
     which it doesn't take.
+  * `tsne()`, `umap()` and `pacmap()` give the same coordinates on every
+    platform, as they did for any `cpus`. t-SNE amplifies a difference in
+    the last bit of an affinity or of the start into another layout, and
+    the system's math libraries (Linux distributions', Apple's,
+    Microsoft's) differ there. The exponentials, logarithms and powers
+    behind them, and the square roots of sums of squares in the eigensolver
+    of their starts (and of `pcoa()` and the like), are now mieco's own.
+    Coordinates of `tsne()` change from the previous version's; `umap()`'s
+    don't on Linux, and other results change by rounding only.
+  * `bioenv()` ties distances that are equal but for rounding (such as
+    those between evenly spaced values) in its Spearman and Kendall
+    correlations. Rounding decided which tied, differently on macOS, and
+    moved the correlations (from -0.0214 to -0.0184 in a design of 20
+    samples; both are now the -0.0173 of the exact distances).
+  * `rpca_joint()` works in R 3.6 (it called `sequence()` with an argument
+    of R 4.0's).
   * `distance_decay()`'s error for pairs of similarity 0 under a
     least-squares exponential or power fit is an input error about `fit`
     (it was about `dm`), the setting to change, with the pair's samples,

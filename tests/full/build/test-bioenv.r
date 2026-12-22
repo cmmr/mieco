@@ -46,23 +46,11 @@
 
   ref <- readRDS(file.path('..', 'expected', 'bioenv.rds'))
 
-  # The variables are scale()d, whose sums R takes in long double. Where
-  # that is no wider than double (Apple silicon; R built without long
-  # double, as R-hub's nold; valgrind, which computes x87's 80-bit long
-  # double in 64 bits), they differ in the last bits from x86-64's,
-  # some distances that tie there come apart, and rank correlations move
-  # (by up to 4e-4, as vegan's would on the same R). There, ranks are
-  # compared with base R on the same R (bioenv_ref(), on the small cases)
-  # and only loosely with the stored x86-64 values. .Machine's digits are
-  # measured when R starts, so they see valgrind's 53 bits; its sizeof
-  # (16) does not.
-  ld_ext <- isTRUE(.Machine$longdouble.digits > 53)
-
   # scikit-bio, on its defaults.
   b <- bioenv(ref$dm, ref$env, cpus = max_cpus)
   expect_identical(b$size, ref$skbio$size)
   expect_identical(b$variables, ref$skbio$variables)
-  expect_equal(b$correlation, ref$skbio$correlation, tolerance = if (ld_ext) 1e-10 else 1e-3)
+  expect_equal(b$correlation, ref$skbio$correlation, tolerance = 1e-10)
   expect_identical(attr(b, 'best'), c('N', 'P', 'Al', 'Mn', 'Baresoil'))
   expect_identical(attr(b, 'n_subsets'), 16383)
 
@@ -77,6 +65,28 @@
   expect_identical(bioenv(as.matrix(ref$dm), ref$env, given = unname(as.matrix(gd)), max_vars = 3, cpus = 1), exp)
   o <- rev(seq_len(24))
   expect_identical(no_mieco(bioenv(ref$dm, env2[o, ], given = 'depth', max_vars = 3, cpus = 1)), no_mieco(exp))
+
+
+
+  # Distances equal but for rounding are tied. ====
+
+  # Evenly spaced values, whose standardized distances differ in the last
+  # bits, differently where R has no long double (macOS): the rank
+  # correlations are those of the exact distances, of whole numbers.
+  even <- data.frame(row.names = attr(ref$dm, 'Labels'), step = (0:23) / 23, day = rep(c(0, 3, 7, 14), 6))
+  z2   <- outer(0:23, 0:23, `-`)^2 * sum((even$day - mean(even$day))^2) +
+    outer(even$day, even$day, `-`)^2 * sum((0:23 - 11.5)^2)
+  for (method in c('spearman', 'kendall')) {
+    exact <- function (d) stats::cor(ref$dm, d, method = method)
+    for (metric in c('euclidean', 'mahalanobis', 'manhattan', 'gower'))
+      expect_equal(bioenv(ref$dm, even['step'], method = method, metric = metric, cpus = 1)$correlation,
+                   exact(stats::dist(0:23)), tolerance = 1e-12, info = paste(method, metric))
+    b <- bioenv(ref$dm, even, method = method, cpus = 1)
+    expect_equal(b$correlation[2], exact(stats::as.dist(round(z2))), tolerance = 1e-12, info = method)
+    # The same values on another scale.
+    e2 <- transform(even, step = 0.7 + 0.1 * step, day = day / 3)
+    expect_equal(bioenv(ref$dm, e2, method = method, cpus = 1)$correlation, b$correlation, tolerance = 1e-12)
+  }
 
 
 

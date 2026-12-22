@@ -57,6 +57,10 @@ Authors@R: c(
       role    = c("ctb", "cph"),
       comment = "OPLS-DA, from 'pyopls'"),
     person(
+      "Arm Limited",
+      role    = "cph",
+      comment = "exp() and powf(), ported from Arm's Optimized Routines"),
+    person(
       "Raes Lab",
       role    = c("ctb", "cph"),
       comment = "quantitative microbiome profiling, following 'QMP.R'"),
