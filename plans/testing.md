@@ -488,8 +488,12 @@ build time. The rest needs small, deliberate tests. In order of yield:
 Toward 100% of `R/` and `src/` for cran + build (GeographicLib excluded),
 with short build tests for reachable lines and `# nocov` with a reason
 for the rest. Measured with covr as `test-coverage.yaml` does
-(`-fprofile-update=atomic`); the figures are in the hand-back of each
-step and @@COVNUMBERS@@.
+(`-fprofile-update=atomic`); cran + build went from 97.26% of `R/` and 99.22% of `src/`
+(bf507a5) to 97.65% and 99.80% (40d8c69): 957 R lines and 81 C lines
+left, 131 of them in `R/alpha_gam.r`, left alone while another change
+works there. The pass added about 270 checks and a few seconds of CPU to
+cran + build (356 s of CPU at a load of 6 to 7, within the noise of the
+earlier 352 to 359 s).
 
 **Build tests added** (each checks what the line does):
 
