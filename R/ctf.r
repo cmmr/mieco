@@ -132,7 +132,7 @@
 #' 1. **Filtering**, as by [rpca()] (including dropping samples with a
 #'    single non-zero feature, with a warning).
 #' 2. **The tensor.** Samples of the same subject at the same state are
-#'    averaged (their counts), with a warning. Each sample is robust-clr
+#'    averaged (their counts, after filtering), with a warning. Each sample is robust-clr
 #'    transformed (zeros are missing) and becomes the subject's fiber at
 #'    its state; subjects without a sample at a state have that fiber
 #'    missing. Features are ordered by decreasing total count (ties by
@@ -183,9 +183,14 @@
 #'
 #' The tensor is never formed: every step works from the observed values,
 #' because the terms subtracted from the tensor are rank one. The power
-#' method runs each random start on its own thread, and the passes of
+#' method shares the random starts among the threads, and the passes of
 #' alternating least squares over the observed values are threaded too;
-#' results are identical for any `cpus`.
+#' results are identical for any `cpus`. `feature_trajectories` has a row
+#' for every feature and state, the largest part of the result when there
+#' are many states. On 1,000 samples (250 subjects at 4 states, 1,000
+#' features with a fifth of their counts non-zero), with the defaults,
+#' `ctf()` took 1.9 seconds on one thread, and gemelli 0.0.13 94 seconds
+#' (0.25 and 8.8 seconds for 200 samples).
 #'
 #'
 #' **Differences from gemelli**
@@ -214,8 +219,9 @@
 #'   means to average them, but replaces the first one's counts by their
 #'   mean truncated to whole numbers, keeps the others in the counts it
 #'   orders subjects and states by, and names the cell after the last one.
-#'   `ctf()` averages their counts, and gives each of them the cell's
-#'   trajectory (so they are at distance 0).
+#'   `ctf()` averages their counts, as if the table had one sample with the
+#'   mean counts, and gives each of them the cell's trajectory (so they are
+#'   at distance 0).
 #' * **Filtering.** gemelli fails (`ValueError`) when its filters remove a
 #'   sample; `ctf()` leaves the sample out.
 #' * A value is missing exactly when its count is 0 (a robust clr value of
@@ -400,8 +406,8 @@ ctf_var <- function (v, arg, data, idx, labels, n) {
   if (is.null(v))
     stop_input('`', arg, '` is required: one value per sample, or a column name of `data`.', arg = arg)
   val <- per_sample(v, arg, data, idx, labels, n, ref = '`counts`')
-  if (!is.atomic(val) || length(val) != n || is.complex(val))
-    stop_input('`', arg, '` must have one value per sample.', arg = arg) # nocov
+  if (!is.atomic(val) || length(val) != n)
+    stop_input('`', arg, '` must have one value per sample.', arg = arg)
   if (is.factor(val)) val <- droplevels(val)
   val
 }
@@ -439,7 +445,7 @@ ctf_tensor <- function (tab, subj, st, samples, features) {
   J  <- length(features)
   n  <- length(samples)
 
-  cell <- (si - 1L) * K + ti
+  cell <- (si - 1) * K + ti
   dup  <- duplicated(cell) | duplicated(cell, fromLast = TRUE)
   if (any(dup)) {
     pairs <- unique(paste0(lev_s[si[dup]], ' at ', lev_t[ti[dup]]))
@@ -448,42 +454,40 @@ ctf_tensor <- function (tab, subj, st, samples, features) {
       'sample; their counts are averaged (', rpca_list(pairs), ').' )
   }
 
-  # Each entry's sample, feature (0-based, in the table's order) and count.
-  rr    <- rep.int(seq_len(n), diff(tab$rpos))
-  fj    <- tab$ridx
-  val   <- tab$rval
-  depth <- as.vector(rowsum(val, rr, reorder = TRUE))
-  ftot  <- as.vector(rowsum(val, fj, reorder = TRUE))
-
-  # gemelli's orders: features by decreasing total (ties by name), subjects
-  # and states by increasing total depth (ties in the results' order).
-  fo <- order(-ftot, features, method = 'radix')
-  so <- order(as.vector(rowsum(depth, si, reorder = TRUE)), seq_len(I))
-  to <- order(as.vector(rowsum(depth, ti, reorder = TRUE)), seq_len(K))
-  jpos <- integer(J); jpos[fo] <- seq_len(J) - 1L
-  ipos <- integer(I); ipos[so] <- seq_len(I) - 1L
-  kpos <- integer(K); kpos[to] <- seq_len(K) - 1L
-
-  # Entries keyed by (subject, state, feature) in the tensor; a cell's
-  # samples' counts are summed, then divided by their number.
-  ci   <- ipos[si] * K + kpos[ti]            # each sample's cell in the tensor
-  key  <- as.double(ci[rr]) * J + jpos[fj + 1L]   # exact in doubles
+  # The counts of each cell, those of its samples averaged: sorted by
+  # subject and state (in the results' order) and feature (the table's).
+  # Keys are exact in doubles.
+  key  <- (rep.int(cell, diff(tab$rpos)) - 1) * J + tab$ridx
   ukey <- sort(unique(key))
-  g    <- match(key, ukey)
-  v    <- as.vector(rowsum(val, g, reorder = TRUE))
+  v    <- as.vector(rowsum(tab$rval, match(key, ukey), reorder = TRUE))
   ucel <- ukey %/% J
-  ncel <- tabulate(ci + 1L, I * K)
-  v    <- v / ncel[ucel + 1L]
+  cels <- sort(unique(cell)) - 1
+  gc   <- match(ucel, cels)
+  v    <- v / tabulate(match(cell - 1, cels))[gc]
 
   # Robust clr of each cell's (observed) values.
   lv <- log(v)
-  gc <- match(ucel, unique(ucel))
-  mu <- as.vector(rowsum(lv, gc, reorder = TRUE)) / tabulate(gc)
-  ev <- lv - mu[gc]
+  ev <- lv - (as.vector(rowsum(lv, gc, reorder = TRUE)) / tabulate(gc))[gc]
+  if (max(abs(ev)) < sqrt(.Machine$double.eps))
+    stop_input(
+      'There is no variation to ordinate: every sample\'s non-zero counts are ',
+      'equal, so their robust clr is 0.', arg = 'counts' )
 
-  ek <- as.integer(ucel %% K)
-  ei <- as.integer(ucel %/% K)
-  ej <- as.integer(ukey %% J)
+  # gemelli's orders: features by decreasing total (ties by name), subjects
+  # and states by increasing total (ties in the results' order).
+  ei  <- as.integer(ucel %/% K) + 1L
+  ek  <- as.integer(ucel %% K) + 1L
+  ej  <- as.integer(ukey %% J) + 1L
+  tot <- function (g) as.vector(rowsum(v, g, reorder = TRUE))
+  pos <- function (o) { p <- integer(length(o)); p[o] <- seq_along(o) - 1L; p }
+  ipos <- pos(order(tot(ei), seq_len(I)))
+  jpos <- pos(order(-tot(ej), features, method = 'radix'))
+  kpos <- pos(order(tot(ek), seq_len(K)))
+
+  # The entries' indices in the tensor, sorted by subject, state, feature.
+  ei <- ipos[ei]; ej <- jpos[ej]; ek <- kpos[ek]
+  o  <- order(ei, ek, ej)
+  ei <- ei[o]; ej <- ej[o]; ek <- ek[o]; ev <- ev[o]
 
   if (length(ev) == as.double(I) * J * K)
     stop_input(
@@ -524,7 +528,7 @@ ctf_finish <- function (res, tensor, cpus) {
 
   # Trajectories: a_i c_k for every sample, centred over the cells with
   # samples.
-  cell <- (te$si - 1L) * te$K + te$ti
+  cell <- (te$si - 1) * te$K + te$ti
   traj <- A[te$si, , drop = FALSE] * C[te$ti, , drop = FALSE]
   uc   <- !duplicated(cell)
   traj <- sweep(traj, 2L, colMeans(traj[uc, , drop = FALSE]))

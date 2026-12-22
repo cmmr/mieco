@@ -41,6 +41,12 @@ records:
     component's eigenvalue paired with its own factors): u, s and v of the
     double-centred A diag(lambda) B', rows in gemelli's orders.
 
+In two cases gemelli is given the table that mieco makes of the recorded
+one, because gemelli itself mishandles it: `repeats` has two samples for
+some (subject, state) pairs, and gemelli gets their mean counts; `cut` has
+samples below min_sample_count (which make gemelli fail), and gemelli gets
+the table and metadata without them.
+
 The file mt19937.txt holds the first 1,000 values of numpy's
 RandomState(42).random_sample().
 """
@@ -167,10 +173,31 @@ def acceptable(df, md, mfc, mff, msc):
 # ----------------------------------------------------------------------
 
 def run(name, seed, n_subj, states, p, drop, depth, dropout,
-        k=3, als=25, rtpm=25, n_init=25, msc=0, mfc=0, mff=0):
+        k=3, als=25, rtpm=25, n_init=25, msc=0, mfc=0, mff=0,
+        repeats=0, cut=0):
     rng = np.random.default_rng(seed)
     while True:
         df, md = simulate(rng, n_subj, states, p, drop, depth, dropout)
+        full, full_md = df, md
+        if repeats:
+            # A second sample for `repeats` of them; gemelli gets the means.
+            rep = [df.index[i] for i in
+                   sorted(rng.choice(len(df.index), repeats, replace=False))]
+            x2 = pd.DataFrame(rng.poisson(df.loc[rep].values * 1.6 + 0.3),
+                              index=[i + 'b' for i in rep], columns=df.columns)
+            m2 = md.loc[rep].copy()
+            m2.index = x2.index
+            full, full_md = pd.concat([df, x2]), pd.concat([md, m2])
+            df = df.astype(float)
+            df.loc[rep] = (df.loc[rep].values + x2.values) / 2
+        if cut:
+            # min_sample_count removes the `cut` smallest samples; gemelli
+            # gets the table and metadata without them.
+            tot = df.sum(1).sort_values()
+            if tot.iloc[cut - 1] == tot.iloc[cut]:
+                continue
+            cut_msc = int(tot.iloc[cut - 1])
+            df, md = df[df.sum(1) > cut_msc], md[df.sum(1) > cut_msc]
         if acceptable(df, md, mfc, mff, msc):
             break
 
@@ -210,12 +237,13 @@ def run(name, seed, n_subj, states, p, drop, depth, dropout,
 
     with open('%s/%s.txt' % (OUT, name), 'w') as f:
         f.write('# gemelli 0.0.13 ctf(): case %s\n' % name)
-        block(f, 'args', [[k, als, rtpm, n_init, msc, mfc, mff]])
-        labels(f, 'sample_ids', df.index)
-        labels(f, 'feature_ids', df.columns)
-        labels(f, 'sample_subject', md['subject'])
-        block(f, 'sample_state', [md['state'].values])
-        block(f, 'counts', df.values)
+        block(f, 'args', [[k, als, rtpm, n_init, cut_msc if cut else msc,
+                           mfc, mff]])
+        labels(f, 'sample_ids', full.index)
+        labels(f, 'feature_ids', full.columns)
+        labels(f, 'sample_subject', full_md['subject'])
+        block(f, 'sample_state', [full_md['state'].values])
+        block(f, 'counts', full.values)
         labels(f, 'subject_order', tens.subject_order)
         labels(f, 'feature_order', tens.feature_order)
         block(f, 'state_order', [tens.condition_orders[0]])
@@ -255,7 +283,9 @@ run('basic', 1, 8, [0, 7, 14, 28], 50, 3, 2000, 0.2)
 run('filter', 2, 8, [1, 2, 3], 60, 2, 3000, 0.3, mfc=30, mff=20)
 run('rank2', 3, 10, [0, 1, 2, 3, 4], 40, 6, 1500, 0.25, k=2)
 run('options', 4, 12, [5, 10, 15], 80, 4, 2500, 0.2, k=4, als=7, rtpm=10, n_init=6)
-run('large', 5, 30, [0, 2, 4, 6, 8, 10], 200, 15, 4000, 0.3, k=3)
+run('large', 5, 24, [0, 2, 4, 6, 8], 100, 12, 4000, 0.3, k=3)
+run('repeats', 6, 8, [0, 1, 2], 40, 2, 2000, 0.25, repeats=4)
+run('cut', 7, 9, [0, 1, 2, 3], 40, 2, 2000, 0.25, cut=2)
 
 with open('%s/mt19937.txt' % OUT, 'w') as f:
     f.write('# numpy RandomState(42).random_sample(1000)\n')

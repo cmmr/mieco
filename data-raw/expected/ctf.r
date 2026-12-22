@@ -97,7 +97,7 @@ case <- function (name) {
     fix_u = b$fix_u, fix_s = b$fix_s[1, ], fix_v = b$fix_v )
 }
 
-out <- lapply(c('basic', 'filter', 'rank2', 'options', 'large'), case)
+out <- lapply(c('basic', 'filter', 'rank2', 'options', 'large', 'repeats', 'cut'), case)
 names(out) <- vapply(out, `[[`, '', 'name')
 out$mt <- read_case('data-raw/expected/ctf/mt19937.txt')$mt[1, ]
 

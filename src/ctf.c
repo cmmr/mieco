@@ -554,12 +554,10 @@ SEXP C_ctf(
     if (cost[it] < tol) break;
   }
 
-  for (size_t t = 0; t < (size_t) I * R; t++)
-    if (ISNAN(c_A[t])) error("The factorization did not converge (it gave NaN)."); // # nocov
-  for (size_t t = 0; t < (size_t) J * R; t++)
-    if (ISNAN(c_B[t])) error("The factorization did not converge (it gave NaN)."); // # nocov
-  for (size_t t = 0; t < (size_t) K * R; t++)
-    if (ISNAN(c_C[t])) error("The factorization did not converge (it gave NaN)."); // # nocov
+  // # nocov start: ctf.r refuses the tensors that give NaN (all 0).
+  if (ISNAN(cost[n_iters - 1]))
+    error("The factorization did not converge (it gave NaN).");
+  // # nocov end
 
 
   //--------------------------------------------------
