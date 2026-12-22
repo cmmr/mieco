@@ -687,8 +687,7 @@ cld_matrix <- function (D, sweep = TRUE) {
   # Insert and absorb, pair by pair.
   for (j in seq_len(k)[-1L]) for (i in seq_len(j - 1L)) {
     if (!D[i, j]) next
-    hit <- M[i, ] & M[j, ]
-    if (!any(hit)) next
+    hit <- M[i, ] & M[j, ]   # at least one: only this step parts i and j
     a <- M[, hit, drop = FALSE]
     b <- a
     a[i, ] <- FALSE

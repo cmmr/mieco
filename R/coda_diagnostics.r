@@ -681,8 +681,7 @@ plot_mieco_zero_pattern <- function (x, n_patterns = 30, n_features = 50, ...) {
     '%d of %d patterns shown (%s%% of samples)%s',
     np, P, plot_num(100 * sum(ns[pp]) / n),
     if (hidden == 0) ''
-    else sprintf('; %d feature%s hidden%s', hidden, if (hidden == 1) '' else 's',
-                 if (length(parts)) paste0(' (', paste(parts, collapse = ', '), ')') else '') )
+    else sprintf('; %d feature%s hidden (%s)', hidden, if (hidden == 1) '' else 's', paste(parts, collapse = ', ')) )
   main <- plot_arg(args, 'main', plot_title(x, 'Zero patterns'))
   sub  <- plot_arg(args, 'sub', NULL)
   cap  <- plot_arg(args, 'caption', cap)

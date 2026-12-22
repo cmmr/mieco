@@ -11,10 +11,10 @@
 
 
 # The source-tracking methods: their IDs (the results' `method`) and display
-# names, for plot titles and print() headers. feast() joins it later.
+# names, for plot titles and print() headers.
 SOURCE_TRACKERS <- data.frame(
-  id   = 'sourcetracker',
-  name = 'SourceTracker',
+  id   = c('sourcetracker', 'feast'),
+  name = c('SourceTracker', 'FEAST'),
   stringsAsFactors = FALSE )
 
 source_tracker_name <- function (method) {
@@ -211,7 +211,8 @@ source_tracker_name <- function (method) {
 #' @section Same names in other packages:
 #' SourceTracker 1's R script defines `sourcetracker()`, the same method
 #' (it isn't a package on CRAN). FEAST (Shenhav et al. 2019; package
-#' 'FEAST' on GitHub) is the other common source-tracking method.
+#' 'FEAST' on GitHub) is the other common source-tracking method: see
+#' [feast()].
 #'
 #' @references
 #' `r mieco_refs('knights2011', 'shenhav2019')`
@@ -287,40 +288,13 @@ st_draw_passes <- function (n_burnin, n_draws, thin) {
 
 sourcetracker_fit <- function (env, details = FALSE) {
 
-  validate_counts(env)
-  validate_margin(env)
-  validate_cpus(env)
-  validate_seed(env)
-
-  counts <- env$counts
-  margin <- env$margin
-
-  if (is.logical(counts) && is.matrix(counts)) {
-    storage.mode(counts) <- 'double'
-    env$counts <- counts
-  }
-
-  pkg  <- get_matrix_package(counts)
-  vals <- switch(pkg, base = counts, slam = counts$v, Matrix = counts@x)
-  if (!is.numeric(vals))
-    stop_input('`counts` must be numeric.', arg = 'counts')
-  if (!all(is.finite(vals)))
-    stop_input('`counts` must not contain NA, NaN, or infinite values.', arg = 'counts')
-  if (any(vals < 0))
-    stop_input('`counts` must not contain negative values.', arg = 'counts')
-  if (!all(vals %% 1 == 0))
-    stop_input('`counts` must be whole numbers (integers).', arg = 'counts')
-  remove('vals')
-
-  switch(
-    EXPR = pkg,
-    'base'   = { dims <- dim(counts);                 dn <- dimnames(counts) },
-    'slam'   = { dims <- c(counts$nrow, counts$ncol); dn <- counts$dimnames  },
-    'Matrix' = { dims <- counts@Dim;                  dn <- counts@Dimnames  } )
-  n        <- as.integer(dims[[margin]])
-  F        <- as.integer(dims[[3L - margin]])
-  samples  <- if (length(dn[[margin]]))      as.character(dn[[margin]])
-  features <- if (length(dn[[3L - margin]])) as.character(dn[[3L - margin]])
+  inp      <- source_counts(env)
+  counts   <- inp$counts
+  margin   <- inp$margin
+  n        <- inp$n
+  F        <- inp$F
+  samples  <- inp$samples
+  features <- inp$features
 
 
   #--------------------------------------------------------
@@ -379,30 +353,9 @@ sourcetracker_fit <- function (env, details = FALSE) {
   #--------------------------------------------------------
   # Sources and sinks.
   #--------------------------------------------------------
-  data <- env$data
-  idx  <- NULL
-  if (!is.null(data)) {
-    if (!is.data.frame(data) && !is.matrix(data))
-      stop_input('`data` must be a data.frame.', arg = 'data')
-    data <- as.data.frame(data, stringsAsFactors = FALSE)
-    dn_data <- if (.row_names_info(data) > 0) rownames(data) else NULL
-    idx  <- match_rows(samples, n, dn_data, nrow(data), ref = '`counts`')
-  }
-  if (is.null(env$sources))
-    stop_input('`sources` is required: one value per sample (NA for sinks), or a column name of `data`.', arg = 'sources')
-  lab <- per_sample(env$sources, 'sources', data, idx, samples, n, ref = '`counts`')
-
-  if (is.factor(lab)) {
-    envs <- levels(droplevels(lab[!is.na(lab)]))
-    lab  <- as.character(lab)
-  }
-  else {
-    lab  <- as.character(lab)
-    envs <- sort(unique(lab[!is.na(lab)]), method = 'radix')
-  }
-  E <- length(envs)
-  if (E == 0L)
-    stop_input('`sources` has no source samples: give each source sample its environment, and NA for sinks.', arg = 'sources')
+  lab  <- source_labels(env, samples, n)
+  envs <- attr(lab, 'envs')
+  E    <- length(envs)
   if ('Unknown' %in% envs)
     stop_input('"Unknown" can\'t be a source environment: it names the unknown source.')
 
@@ -522,9 +475,91 @@ sourcetracker_fit <- function (env, details = FALSE) {
 
 
 
+# Checks a source-tracking function's `counts`, `margin`, `cpus` and `seed`
+# (in env, as validate_*() do): whole, finite, non-negative numbers. Returns
+# list(counts, margin, n (samples), F (features), samples, features (names
+# or NULL)).
+source_counts <- function (env) {
+
+  validate_counts(env)
+  validate_margin(env)
+  validate_cpus(env)
+  validate_seed(env)
+
+  counts <- env$counts
+  margin <- env$margin
+
+  if (is.logical(counts) && is.matrix(counts)) {
+    storage.mode(counts) <- 'double'
+    env$counts <- counts
+  }
+
+  pkg  <- get_matrix_package(counts)
+  vals <- switch(pkg, base = counts, slam = counts$v, Matrix = counts@x)
+  if (!is.numeric(vals))
+    stop_input('`counts` must be numeric.', arg = 'counts')
+  if (!all(is.finite(vals)))
+    stop_input('`counts` must not contain NA, NaN, or infinite values.', arg = 'counts')
+  if (any(vals < 0))
+    stop_input('`counts` must not contain negative values.', arg = 'counts')
+  if (!all(vals %% 1 == 0))
+    stop_input('`counts` must be whole numbers (integers).', arg = 'counts')
+  remove('vals')
+
+  switch(
+    EXPR = pkg,
+    'base'   = { dims <- dim(counts);                 dn <- dimnames(counts) },
+    'slam'   = { dims <- c(counts$nrow, counts$ncol); dn <- counts$dimnames  },
+    'Matrix' = { dims <- counts@Dim;                  dn <- counts@Dimnames  } )
+  list(
+    counts   = counts,
+    margin   = margin,
+    n        = as.integer(dims[[margin]]),
+    F        = as.integer(dims[[3L - margin]]),
+    samples  = if (length(dn[[margin]]))      as.character(dn[[margin]]),
+    features = if (length(dn[[3L - margin]])) as.character(dn[[3L - margin]]) )
+}
+
+
+
+# A source-tracking function's `sources` (in env, with `data`): each
+# sample's label as a character vector, NA for sinks, with attribute `envs`,
+# the environments in order (a factor's levels, unused ones dropped, else
+# sorted in the C locale). An error when no sample is a source.
+source_labels <- function (env, samples, n) {
+
+  data <- env$data
+  idx  <- NULL
+  if (!is.null(data)) {
+    if (!is.data.frame(data) && !is.matrix(data))
+      stop_input('`data` must be a data.frame.', arg = 'data')
+    data <- as.data.frame(data, stringsAsFactors = FALSE)
+    dn_data <- if (.row_names_info(data) > 0) rownames(data) else NULL
+    idx  <- match_rows(samples, n, dn_data, nrow(data), ref = '`counts`')
+  }
+  if (is.null(env$sources))
+    stop_input('`sources` is required: one value per sample (NA for sinks), or a column name of `data`.', arg = 'sources')
+  lab <- per_sample(env$sources, 'sources', data, idx, samples, n, ref = '`counts`')
+
+  if (is.factor(lab)) {
+    envs <- levels(droplevels(lab[!is.na(lab)]))
+    lab  <- as.character(lab)
+  }
+  else {
+    lab  <- as.character(lab)
+    envs <- sort(unique(lab[!is.na(lab)]), method = 'radix')
+  }
+  if (length(envs) == 0L)
+    stop_input('`sources` has no source samples: give each source sample its environment, and NA for sinks.', arg = 'sources')
+  attr(lab, 'envs') <- envs
+  lab
+}
+
+
+
 #------------------------------------------------------------------------------
 # Printing and plotting: shared by every source-tracking method (method
-# `sourcetracker`, and later `feast`).
+# `sourcetracker` and `feast`).
 #------------------------------------------------------------------------------
 
 print_mieco_source <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
@@ -556,8 +591,8 @@ print_mieco_source <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
 
 #' Plots of Source Contributions
 #'
-#' `plot()` of a [sourcetracker()] result draws [plot_bar()], its only
-#' plot: the usual stacked bar chart of a source-tracking result, one bar
+#' `plot()` of a [sourcetracker()] or [feast()] result draws [plot_bar()],
+#' its only plot: the usual stacked bar chart of a source-tracking result, one bar
 #' per sink, divided into its estimated proportions from each source, with
 #' the unknown source last, in grey.
 #'
@@ -571,7 +606,7 @@ print_mieco_source <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
 #'
 #' @return `x`, invisibly.
 #'
-#' @seealso [sourcetracker()], [mieco_plots]
+#' @seealso [sourcetracker()], [feast()], [mieco_plots]
 #'
 #' @name source_plots
 #' @examples

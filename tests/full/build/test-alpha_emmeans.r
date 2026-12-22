@@ -136,5 +136,18 @@
   expect_error(alpha_lm(x, ~ diet * group + day, meta, term = 'diet', pairwise = TRUE, at = list(group = 'trt')), 'column name of the result')
   expect_error(alpha_lm(x, ~ group + day, meta, pairwise = TRUE), 'needs `groups`')
   expect_error(alpha_lm(x, ~ group + day, meta, term = 'day', pairwise = TRUE), 'numeric')
+  m2 <- meta; m2$diet2 <- rev(m2$diet)
+  expect_error(alpha_lm(x, ~ group * diet + group * diet2 + day, m2, term = 'group', pairwise = TRUE),
+               'depend on their levels: choose them with `at`', fixed = TRUE)
+
+  # A numeric term's means at positions along it; a trend through a spline,
+  # at the middle of the variable; z-tests against one side.
+  r <- alpha_lm(x, ~ group + day, meta, term = 'day', at = c(3, 7), cpus = 1)
+  expect_identical(attr(r, 'means')$day, c(3, 7, 3, 7))
+  r <- alpha_lm(x, ~ group * splines::ns(day, 2), meta, term = 'group', trend = 'day', cpus = 1)
+  expect_identical(attr(r, 'means')$day, rep(stats::median(meta$day), 4))
+  r <- alpha_lm(x, ~ group + day + (1 | subject), meta, term = 'group', pairwise = TRUE, statistic = 'wald', alternative = 'less', cpus = 1)
+  expect_true(all(attr(r, 'pairwise')$ci_lower == -Inf))
+  expect_true(any(grepl('Model means, tested against 0 (less)', capture.output(print(r)), fixed = TRUE)))
 
 #})

@@ -108,6 +108,23 @@
   expect_error(mmuphin(x, b, tol = 0), '`tol`')
   expect_error(mmuphin(x, b, max_iters = 1.5), '`max_iters`')
   expect_error(mmuphin(x, b, pseudocount = -1), '`pseudocount`')
+
+  # Missing values in `batch` or a covariate: an error, as a correction
+  # returns every sample; samples without names by number.
+  bn <- b; bn[c(2, 5)] <- NA
+  expect_error(mmuphin(unname(x), bn), 'missing values (NA) for 2 samples: ', fixed = TRUE)
+  mdn <- md; mdn$cond[3] <- NA; mdn$age[4] <- NA
+  expect_error(mmuphin(x, 'batch', ~ cond + age, mdn), "columns: 'cond', 'age', for 2 samples", fixed = TRUE)
+  rownames(mdn) <- NULL
+  expect_error(mmuphin(unname(x), 'batch', ~ cond, mdn), 'for 1 sample: ', fixed = TRUE)
+
+  # An object's table (an rbiom stand-in), and samples in columns.
+  rb <- structure(list(counts = t(x)), class = 'rbiom')
+  expect_identical(plain(suppressMessages(mmuphin(rb, b))), plain(suppressMessages(mmuphin(x, b))))
+  out <- capture.output(print(suppressMessages(mmuphin(t(x), b, margin = 2))))
+  expect_true(any(grepl('30 features', out, fixed = TRUE)))
+  out <- capture.output(print(suppressMessages(mmuphin(unname(x), b))))
+  expect_true(any(grepl('[,1]', out, fixed = TRUE)))
   expect_error(mmuphin(x, b, zero_inflation = FALSE, pseudocount = 0), 'needs `zero_inflation = TRUE`')
   expect_error(mmuphin(x, b, max_iters = 1), 'did not converge in 1 iterations')
 
@@ -239,6 +256,8 @@
   expect_identical(rownames(list_batch_corrections(nm = 'id')), list_batch_corrections('id'))
   expect_identical(names(list_batch_corrections('list')), list_batch_corrections('id'))
   expect_identical(list_batch_corrections('name', 'id')[['conqur']], 'ConQuR')
+  expect_null(names(list_batch_corrections('func', NA_character_)))
+  expect_identical(names(list_batch_corrections('func')), list_batch_corrections('id'))
   expect_error(match_batch_correction('comb'), 'matches multiple options: combat, combat_seq')
   expect_error(match_batch_correction('xyz'), 'does not match any option')
   expect_error(match_batch_correction(1), '`method` must be a character vector')

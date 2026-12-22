@@ -228,6 +228,7 @@ METHODS_FNS <- list(
   envfit        = mf('Variables were fitted onto the ordination, with permutation tests', 'dargie1984'),
   ord_surface   = mf('Smooth surfaces of variables over the ordination were fitted with generalized additive models (thin plate regression splines)', c('wood2003', 'wood2011'), c('family', 'method')),
   ord_biplot    = mf('The features of a table were fitted onto the axes of the ordination by least squares, for the arrows of a biplot', c('legendre1998', 'dargie1984')),
+  ctf           = mf('The subjects were ordinated by compositional tensor factorization (CTF) of their samples, arranged by subject, feature and state, with zeros and missing samples treated as missing values', c('martino2021', 'martino2019a'), c('n_axes', 'max_iters')),
   rpca_joint    = mf('The tables were ordinated together by joint robust Aitchison PCA (Joint-RPCA), with the cross-validated reconstruction error of held-out test samples', c('cordazzovargas2026', 'martino2019a'), c('n_axes', 'max_iters')),
   procrustes    = mf('One ordination was rotated onto the other by Procrustes analysis', c('gower1975', 'peresneto2001'), 'symmetric'),
   procrustes_test = mf('The agreement of two ordinations was tested by a Procrustes randomization test (PROTEST)', c('jackson1995', 'peresneto2001')),
@@ -279,6 +280,7 @@ METHODS_FNS <- list(
   decontam         = mf('Contaminant features were identified with decontam', 'davis2018', c('method', 'threshold')),
   decontam_not     = mf('Non-contaminant features were identified with decontam\'s prevalence method', 'davis2018', 'threshold'),
   sourcetracker    = mf('The sources of each sink community were estimated with SourceTracker', 'knights2011', c('depth', 'sink_depth', 'n_restarts')),
+  feast            = mf('The sources of each sink community were estimated with FEAST', 'shenhav2019', c('environments', 'depth')),
   conqur_tune      = mf('The reference batch and fitting strategy of ConQuR were chosen by tuning', 'ling2022'),
 
   # Community types.
@@ -462,7 +464,7 @@ methods_shown <- function (fn, args, show) {
     d <- fmls[[nm]]
     if (!is_literal(d) || is.null(d)) next
     v <- tryCatch(literal_value(d), error = function (e) NULL)
-    if (is.null(v)) next
+    if (is.null(v)) next  # nocov: no shown argument's literal default fails or is NULL
     if (is.character(v) && length(v) > 1L) v <- v[[1L]]
     args[nm] <- list(v)
   }

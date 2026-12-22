@@ -262,9 +262,9 @@ varpart_hierarchical <- function (
           'The test of the individual importances is for at most 13 sets; got ', k,
           '. Set `test_permutations = 0`.', arg = 'test_permutations' )
       if (k > 13)
-        warning(
+        warning(  # nocov start: 14 or more sets, 16,383 or more fits
           k, ' sets: ', format(2^k - 1, big.mark = ','), ' unions of sets are ',
-          'fitted, which may take long.', call. = FALSE )
+          'fitted, which may take long.', call. = FALSE )  # nocov end
     })
 
   k     <- s$k

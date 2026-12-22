@@ -297,4 +297,34 @@ plain_alpha_metrics()
   hi <- suppressWarnings(hill_extrapolation(xi, incidence = TRUE, n_depths = 3L, n_bootstraps = 20L, cpus = 1L))
   expect_true(is_mieco(hi))
 
+  # print(): incidence data, one group, intervals, more rows than shown;
+  # hill_standardize()'s heads, at a number of units or a depth. Groups of
+  # one sample can't be extrapolated.
+  pr <- function (x) paste(capture.output(print(x)), collapse = '\n')
+  expect_true(grepl('(incidence data)\n1 group;', pr(hi), fixed = TRUE))
+  set.seed(5)
+  xa <- matrix(rpois(4 * 8, 3), 4, 8, dimnames = list(paste0('s', 1:4), paste0('f', 1:8)))
+  ha <- hill_extrapolation(xa, n_depths = 3L, n_bootstraps = 5L, cpus = 1L)
+  expect_true(grepl('95% intervals from 5 bootstrap replicates', pr(ha), fixed = TRUE))
+  expect_true(grepl('# ... 3 more rows', pr(ha), fixed = TRUE))
+  ha1 <- hill_extrapolation(xa[1, , drop = FALSE], q = 0, depths = sum(xa[1, ]), n_bootstraps = 0L, cpus = 1L)
+  expect_true(grepl('1 sample; q = 0; 1 depth by size; no intervals', pr(ha1), fixed = TRUE))
+  expect_true(grepl('Hill numbers at depth 10', pr(hill_standardize(xa, depth = 10, n_bootstraps = 0L, cpus = 1L)), fixed = TRUE))
+  xg <- rbind(xa > 0, xa[1:2, ] > 0) * 1
+  gg <- c('a', 'a', 'b', 'b', 'a', 'b')
+  expect_true(grepl('Hill numbers at 1 sampling unit\n', pr(hill_standardize(xg, incidence = TRUE, groups = gg, depth = 1, n_bootstraps = 0L, cpus = 1L)), fixed = TRUE))
+  expect_true(grepl('Hill numbers at 2 sampling units', pr(hill_standardize(xg, incidence = TRUE, groups = gg, depth = 2, n_bootstraps = 0L, cpus = 1L)), fixed = TRUE))
+  expect_warning(hill_extrapolation(xg[1:3, ], incidence = TRUE, groups = c('a', 'b', 'c'), n_bootstraps = 0L, cpus = 1L),
+                 "3 groups of one sample ('a', 'b', 'c')", fixed = TRUE)
+  xz <- rbind(xg[1:3, ], 0)
+  w  <- character(0)
+  withCallingHandlers(hill_extrapolation(xz, incidence = TRUE, groups = c('a', 'a', 'b', 'c'), n_bootstraps = 0L, cpus = 1L),
+                      warning = function (e) { w <<- c(w, conditionMessage(e)); invokeRestart('muffleWarning') })
+  expect_true(any(grepl("1 group of one sample ('b')", w, fixed = TRUE)))
+  expect_true(any(grepl("1 group with no incidences ('c')", w, fixed = TRUE)))
+  expect_warning(hill_extrapolation(rbind(xz, 0), incidence = TRUE, groups = c('a', 'a', 'a', 'c', 'd'), n_bootstraps = 0L, cpus = 1L),
+                 "2 groups with no incidences ('c', 'd')", fixed = TRUE)
+  expect_error(hill_extrapolation(xa, incidence = NA), '`incidence` must be TRUE or FALSE.', fixed = TRUE)
+  expect_error(hill_extrapolation(xa, groups = gg[1:4]), '`groups` and `data` are used only with `incidence = TRUE`.', fixed = TRUE)
+
 #})

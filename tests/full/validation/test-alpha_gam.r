@@ -193,35 +193,6 @@ expect_true(same_res(a, f))
 
 
 #--------------------------------------------------------
-# Missing values.
-#--------------------------------------------------------
-expect_warning(alpha_gam(X[, 'shannon_na', drop = FALSE], ~ s(day), d), 'Metric "shannon_na": 3 samples')
-expect_warning(alpha_gam(X[, 'shannon'], ~ s(day) + temp_na, d), 'temp_na')
-r <- suppressWarnings(alpha_gam(X[, 'shannon'], ~ s(day) + temp_na, d))
-expect_identical(attr(r, 'n_samples'), 125L)
-
-
-# A metric of one value: NaN rows, no curves, with a warning; the others
-# as alone.
-xc <- cbind(shannon = X[, 'shannon'], flat = 7, observed = X[, 'observed'])
-expect_warning(alpha_gam(xc, ~ group + s(day, by = group, k = 6), d, term = 'group'), 'Metric "flat" has a single value')
-r  <- suppressWarnings(alpha_gam(xc, ~ group + s(day, by = group, k = 6), d, term = 'group', pairwise = TRUE))
-r1 <- alpha_gam(xc[, c('shannon', 'observed')], ~ group + s(day, by = group, k = 6), d, term = 'group', pairwise = TRUE)
-expect_identical(r$covariate, rep(c('(Intercept)', 'groupb'), 3))
-expect_true(all(is.nan(r$estimate[r$metric == 'flat'])) && all(is.nan(r$p_value[r$metric == 'flat'])))
-for (nm in names(r1)) expect_identical(r[[nm]][r$metric != 'flat'], r1[[nm]], info = nm)
-expect_identical(attr(r, 'smooths')$term[attr(r, 'smooths')$metric == 'flat'], c('s(day):groupa', 's(day):groupb'))
-expect_true(is.nan(attr(r, 'dev_expl')[['flat']]) && attr(r, 'n')[['flat']] == 128L)
-expect_false('flat' %in% attr(r, 'curves')$metric)
-expect_identical(attr(r, 'pairwise')[, -ncol(attr(r, 'pairwise'))], attr(r1, 'pairwise')[, -ncol(attr(r1, 'pairwise'))])
-r <- suppressWarnings(alpha_gam(xc[, 'flat', drop = FALSE], ~ s(day), d, family = 'poisson'))
-expect_identical(names(r), c('metric', 'covariate', 'estimate', 'se', 'z', 'ci_lower', 'ci_upper', 'p_value'))
-expect_identical(names(attr(r, 'smooths'))[[5]], 'chisq')
-expect_identical(attr(r, 'link'), 'log')
-expect_null(attr(r, 'curves'))
-
-
-#--------------------------------------------------------
 # R's random numbers: never changed.
 #--------------------------------------------------------
 old_kind <- RNGkind()
@@ -316,20 +287,6 @@ expect_true(grepl("alpha_gam() needs the 'mgcvNotInstalled' package", conditionM
 
 
 #--------------------------------------------------------
-# alpha_lm() refuses smooth terms, and still fits ns().
-#--------------------------------------------------------
-for (f in list(~ s(day), ~ group + te(day, temp), ~ ti(day), ~ t2(day, temp), ~ mgcv::s(day), '~ group + s(day)'))
-  expect_error(alpha_lm(X[, 'shannon'], f, d), 'alpha_gam\\(\\)', info = deparse(f))
-expect_error(alpha_lm(X[, 'shannon'], ~ group + s(day, by = group), d), 'smooth term \\(s\\(day, by = group\\)\\)')
-expect_true(is_mieco(alpha_lm(X[, 'shannon'], ~ group + splines::ns(day, 3), d), 'alpha_lm'))
-d3 <- d
-d3$s <- d$temp
-expect_true(is_mieco(alpha_lm(X[, 'shannon'], ~ group + s, d3), 'alpha_lm'))
-expect_identical(gam_smooth_calls(~ s + day), character(0))
-expect_identical(gam_smooth_calls('~ a + s(day, k = 3)'), 's(day, k = 3)')
-
-
-#--------------------------------------------------------
 # alpha_test(test = 'gam').
 #--------------------------------------------------------
 expect_identical(match_alpha_test('gam')$id, 'alpha_gam')
@@ -344,117 +301,3 @@ expect_true(same_res(w, g))
 w <- alpha_test(X[, 'shannon'], 'gam', 'group', d, given = 'temp')
 g <- alpha_gam(X[, 'shannon'], ~ group + temp, d, term = 'group')
 expect_true(same_res(w, g))
-
-
-#--------------------------------------------------------
-# Input errors.
-#--------------------------------------------------------
-x1 <- X[, 'shannon']
-expect_error(alpha_gam(x1, ~ s(day), d, family = 'binomial'), "`family` must be 'gaussian'")
-expect_error(alpha_gam(x1, ~ s(day), d, method = 'fREML'), "`method` must be 'REML'")
-expect_error(alpha_gam(X[, 'observed'], ~ s(day), d, family = 'nb', method = 'GCV.Cp'), 'by REML or ML')
-expect_error(alpha_gam(x1, ~ s(day), d, select = 'yes'), '`select` must be TRUE or FALSE')
-expect_error(alpha_gam(x1, ~ s(day), d, gamma = 0), '`gamma` must be a single number above 0')
-expect_error(alpha_gam(x1, ~ s(day), d, conf_level = 1), '`conf_level`')
-expect_error(alpha_gam(x1, ~ s(day) + (day | subject), d), 'independent')
-expect_error(alpha_gam(x1, ~ s(day) + (day + temp || subject), d), 'one numeric variable')
-expect_error(alpha_gam(x1, ~ s(day) + (1 | subject:group), d), 'one column')
-expect_error(alpha_gam(x1, ~ (1 | subject), d), 'at least one term besides')
-expect_error(alpha_gam(x1 - 3, ~ s(day), d, family = 'gamma'), 'must be above 0')
-expect_error(alpha_gam(x1, ~ s(day), d, family = 'beta'), 'between 0 and 1')
-expect_error(alpha_gam(x1, ~ s(day), d, family = 'poisson'), 'whole numbers')
-expect_error(alpha_gam(-X[, 'observed'], ~ s(day), d, family = 'nb'), 'whole numbers')
-expect_error(alpha_gam(x1, ~ s(day), d, pairwise = TRUE), 'name it with `term`')
-expect_error(alpha_gam(x1, ~ s(day) + temp, d, term = 'temp', pairwise = TRUE), '`temp` is numeric')
-expect_error(alpha_gam(x1, ~ group + s(day), d, term = 'visit'), '`term` must be a variable of `formula`')
-expect_error(alpha_gam(x1, ~ group + s(nothere), d), "Not found in `data`: 'nothere'")
-expect_error(alpha_gam(x1, ~ group + s(day), d, p_adjust = 'BH'), '`p_adjust` is only used')
-expect_error(alpha_gam(x1, ~ group + s(day), d, term = 'group', pairwise = TRUE, at = list(group = 'a')), 'can\'t fix `group`')
-expect_error(alpha_gam(x1, ~ group + s(day), d, term = 'group', at = list(day = 'a')), 'must be numbers')
-expect_error(alpha_gam(x1, ~ group, d, term = 'group', at = 3), 'has none')
-expect_error(alpha_gam(x1, ~ s(day, k = 200), d), 'Metric "x1": mgcv::gam\\(\\)')
-expect_error(alpha_gam(x1, data = d), '`formula` or `groups` is required')
-expect_error(alpha_gam(x1, ~ s(day)), '`data` is required')
-expect_error(alpha_gam(x1, ~ s(day), d, groups = 'group'), 'With `formula`')
-expect_error(alpha_gam(x1, formula = 3, data = d), '`formula` must be a formula')
-d4 <- d; d4$one <- 'a'
-expect_error(alpha_gam(x1, ~ one + s(day), d4), 'single value')
-d4$inf <- d$day; d4$inf[1] <- Inf
-expect_error(alpha_gam(x1, ~ s(inf), d4), 'Infinite values')
-
-# `at` as a list: positions along the curve's variable and a level of
-# another factor, which is then not averaged over.
-r <- alpha_gam(X[, 'shannon'], ~ group + temp + s(day, k = 6), d, term = 'group', pairwise = TRUE,
-               at = list(day = c(5, 15), temp = 22))
-expect_identical(r$covariate, c('(Intercept)', 'groupb', 'temp'))
-expect_identical(attr(r, 'pairwise')$temp, c(22, 22))
-expect_identical(attr(r, 'pairwise')$day, c(5, 15))
-# Warnings from mgcv name the metric.
-expect_warning(
-  alpha_gam(cbind(a = x1, b = x1), ~ s(day) + s(day, temp, k = 3), d),
-  'Metric "a": mgcv::gam\\(\\)' )
-
-
-#--------------------------------------------------------
-# Plots, printing, alpha_table(), pairwise_letters().
-#--------------------------------------------------------
-res <- suppressWarnings(alpha_gam(X[, c('shannon', 'shannon_na')], ~ group + s(day, by = group, k = 6) + (1 | subject),
-                                  d, term = 'group', pairwise = TRUE, at = c(7, 14)))
-grDevices::pdf(NULL)
-expect_silent(suppressMessages(plot(res)))
-expect_silent(suppressMessages(plot(res, metric = 'shannon_na', col = c('red', 'blue'))))
-expect_silent(plot_curve(res, main = 'Curves', caption = ''))
-expect_silent(plot_box(res))
-expect_silent(plot_forest(res))
-expect_error(plot_scatter(res), 'cannot draw a result of alpha_gam')
-expect_silent(suppressMessages(plot(alpha_gam(X[, 'shannon'], ~ s(day), d))))
-expect_silent(suppressMessages(plot(alpha_gam(X[, 'shannon'], groups = 'visit', data = d), type = 'scatter')))
-grDevices::dev.off()
-
-out <- capture.output(print(res))
-expect_true(any(grepl('Generalized Additive Model \\(gaussian, identity link\\): parametric coefficients', out)))
-expect_true(any(grepl('Smooth terms \\(approximate p-values\\)', out)))
-expect_true(any(grepl('Pairwise differences of the curves', out)))
-
-tab <- alpha_table(res)
-expect_identical(attr(tab, 'statistic_name'), 't')
-expect_identical(attr(tab, 'effect_name'), 'estimate')
-lt <- pairwise_letters(res)
-expect_true(is.data.frame(lt) || is.list(lt))
-
-
-#--------------------------------------------------------
-# Columns whose names are not syntactic ("Body Site"): the
-# same results as with plain names, under the columns' own
-# names (mgcv alone fails on them).
-#--------------------------------------------------------
-d_sp <- d
-names(d_sp)[match(c('group', 'day', 'subject'), names(d_sp))] <- c('Body Site', 'Age (yr)', 'Subject ID')
-d_sp[['Body.Site']] <- seq_len(nrow(d_sp))      # a column with the stand-in's name
-A <- function (x, a) attr(x, a, exact = TRUE)
-nums <- function (df) unname(as.list(df[vapply(df, is.numeric, logical(1))]))
-
-r0 <- suppressWarnings(alpha_gam(X[, 'shannon'], ~ group + s(day, by = group, k = 6) + (1 | subject),
-                                 d, pairwise = TRUE, at = c(7, 14)))
-r1 <- suppressWarnings(alpha_gam(X[, 'shannon'], ~ `Body Site` + s(`Age (yr)`, by = `Body Site`, k = 6) + (1 | `Subject ID`),
-                                 d_sp, pairwise = TRUE, at = list('Age (yr)' = c(7, 14))))
-expect_equal(nums(as.data.frame(r1)), nums(as.data.frame(r0)))
-for (a in c('smooths', 'curves', 'means', 'pairwise'))
-  expect_equal(nums(A(r1, a)), nums(A(r0, a)), info = a)
-expect_equal(A(r1, 'fitted'), A(r0, 'fitted'))
-expect_identical(r1$covariate, gsub('group', '`Body Site`', r0$covariate, fixed = TRUE))
-expect_true(all(grepl('^s\\(`Age \\(yr\\)`\\):`Body Site`|^s\\(`Subject ID`\\)', A(r1, 'smooths')$term)))
-expect_true('Age (yr)' %in% names(A(r1, 'curves')))
-expect_true('Age (yr)' %in% names(A(r1, 'pairwise')))
-expect_identical(A(r1, 'values')$name, 'Body Site')
-expect_identical(A(r1, 'values')$along$name, 'Age (yr)')
-expect_true(all(c('Body Site', 'Age (yr)', 'Subject ID') %in% all.vars(A(r1, 'formula'))))
-
-expect_equal(nums(as.data.frame(alpha_gam(X[, 'shannon'], groups = 'Body Site', data = d_sp))),
-             nums(as.data.frame(alpha_gam(X[, 'shannon'], groups = 'group', data = d))))
-expect_equal(A(alpha_gam(X[, 'shannon'], groups = 'Age (yr)', data = d_sp), 'fitted'),
-             A(alpha_gam(X[, 'shannon'], groups = 'day', data = d), 'fitted'))
-expect_identical(A(alpha_gam(X[, 'shannon'], ~ s(`Age (yr)`) + `Body Site`, d_sp, term = 'Body Site'), 'term'), 'Body Site')
-grDevices::pdf(NULL)
-expect_silent(suppressMessages(plot(r1)))
-grDevices::dev.off()

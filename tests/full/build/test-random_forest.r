@@ -715,6 +715,10 @@ expect_identical(fe$rfe$ranking, 1L)
 expect_identical(fe$rfe$scores$fold_1, 0)
 fe <- suppressWarnings(rf_run(rfe_env(xr[1:20, 1, drop = FALSE], rep(1, 20)), rfe = list(step = 1, n_folds = 2L)))
 expect_identical(fe$rfe$scores$fold_1, 1)
+# The same on a sparse table.
+fd <- suppressWarnings(rf_run(rfe_env(xr[1:20, 1:3], yc), rfe = list(step = 1, n_folds = 2L)))
+fs <- suppressWarnings(rf_run(rfe_env(slam_or_matrix(xr[1:20, 1:3]), yc), rfe = list(step = 1, n_folds = 2L)))
+expect_identical(fs$rfe, fd$rfe)
 
 # The scoring helpers' edge cases.
 expect_identical(rf_r2(c(2, 2), c(2, 2)), 1)

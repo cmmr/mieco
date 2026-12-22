@@ -469,7 +469,7 @@ rule_text <- function (c) {
   if (isTRUE(c[['ordered']])) return (paste(p, 'is a factor (its levels in order) or numeric'))
   if (!is.null(c[['levels_below_samples']]))
     return (paste(p, 'has fewer levels than', share_text(c[['levels_below_samples']])))
-  paste(p, 'is', '')
+  paste(p, 'is', '')  # nocov: every condition is one of the above
 }
 
 # What a condition asks of its argument: "`lfc_threshold` must be greater
@@ -634,11 +634,11 @@ method_rules <- function (wrapper, row) {
   fn <- row$fn
   if (is.null(fn) || is.na(fn)) return (list())
   map <- wrapper_names(wrapper, row$id)
-  ren <- function (nm) if (nm %in% names(map)) map[[nm]] else nm
+  ren <- function (nm) if (nm %in% names(map)) map[[nm]] else nm  # nocov: no method has a rule on an argument renamed yet
   rename <- function (x) {
     if (!is.list(x)) return (ren(x))
     if (!is.null(x$param)) x$param <- ren(x$param)
-    if (!is.null(x$any)) x$any <- lapply(x$any, rename)
+    if (!is.null(x$any)) x$any <- lapply(x$any, rename)  # nocov: no method of a wrapper has such a rule yet
     x
   }
   rules <- lapply(schema_entry(fn)$rules, function (r) {
@@ -1002,7 +1002,6 @@ schema_resolve_ <- function (fn, args = list(), data = NULL, kind = NULL, full =
     if (length(id) == 1L) {
       row    <- registry_row(specs[[sel]], id)
       method <- registry_fn(specs[[sel]]$from, id)
-      if (is.na(method)) method <- NULL
     }
     if (!is.null(method)) {
       own    <- c(names(specs), wrapper_own(wfn, method), names(wrapper_names(wfn, id)))
@@ -1018,7 +1017,11 @@ schema_resolve_ <- function (fn, args = list(), data = NULL, kind = NULL, full =
       for (nm in intersect(extra, names(mspecs))) specs[[nm]] <- mspecs[[nm]]
       extra <- setdiff(extra, names(mspecs))
     }
-    else if (sel_bad) extra <- character(0)
+    else if (sel_bad) {
+      # Arguments of a method that isn't known can't be checked.
+      args  <- args[setdiff(names(args), extra)]
+      extra <- character(0)
+    }
   }
   for (nm in extra) add(nm, paste0('`', fn, '()` has no argument ', msg_arg(nm), '.'))
   args <- args[setdiff(names(args), extra)]
@@ -1159,7 +1162,7 @@ design_problems <- function (fn, sel, row, st, info = list()) {
 
   id     <- row$id
   design <- row$design
-  random <- if (!is.null(row$random)) row$random else 'none'
+  random <- row$random
   given  <- function (nm) st$given(nm)
   out_v  <- function (nm) st$value(nm)
   f      <- if (given('formula')) paste(out_v('formula'), collapse = ' ') else NULL
@@ -1247,7 +1250,7 @@ resolve_needs <- function (entry, specs, st, info, sel) {
 param_activity <- function (fn, p, row, st, info) {
 
   if (!is.null(row) && !is.na(DESIGN_WRAPPERS[fn]) && p$name %in% c('groups', 'given', 'formula')) {
-    nm <- if (!is.null(row$name)) row$name else row$id
+    nm <- row$name
     if (identical(row$design, 'none'))
       return (list(active = FALSE, why = paste0(nm, ' has no model of the samples.')))
     if (identical(row$design, 'groups') && (p$name == 'given' || (p$name == 'formula' && !fn %in% c('alpha_test', 'da_test'))))
@@ -1341,11 +1344,11 @@ resolve_choices <- function (fn, specs, mspecs, rules_all, sel, out, st, info, b
       args2[nm] <- list(if (reg) ch$id else s$choices[[i]])
       if (identical(nm, sel)) {
         # The candidate method, with the arguments it shares.
-        m2 <- if (!is.na(ch$fn)) schema_entry(ch$fn)$params else list()
+        m2 <- schema_entry(ch$fn)$params
         takes <- c(names(specs), vapply(m2, `[[`, '', 'name'))
         args2 <- args2[intersect(names(args2), takes)]
         ms2 <- stats::setNames(m2, vapply(m2, `[[`, '', 'name'))
-        ms2 <- if (!is.na(ch$fn)) ms2[setdiff(names(ms2), c(names(specs), wrapper_own(fn, ch$fn), names(wrapper_names(fn, ch$id))))] else ms2
+        ms2 <- ms2[setdiff(names(ms2), c(names(specs), wrapper_own(fn, ch$fn), names(wrapper_names(fn, ch$id))))]
         st2 <- resolve_state(args2, specs, ms2, fn, ch, supplies)
         rr  <- c(rules, method_rules(fn, ch))
       } else {

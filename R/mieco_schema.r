@@ -23,14 +23,14 @@ rd_pages <- function () {
   db <- tryCatch(tools::Rd_db('mieco'), error = function (e) list())
 
   # A source checkout (pkgload) has man/ instead.
-  if (!length(db)) {
+  if (!length(db)) {  # nocov start: pkgload::load_all() only; an installed package has its Rd database
     pkg <- system.file(package = 'mieco')
     for (d in c(pkg, dirname(pkg)))
       if (dir.exists(file.path(d, 'man'))) {
         db <- tryCatch(tools::Rd_db(dir = d), error = function (e) list())
         break
       }
-  }
+  }  # nocov end
 
   pages <- list()
   for (rd in db) {
@@ -530,7 +530,7 @@ REGISTRY_LISTS <- c('settings', 'default_settings', 'colors')
 registry_choices <- function (from, subset = NULL) {
   df <- registry_rows(from, subset)
   lapply(seq_len(nrow(df)), function (i) {
-    row <- lapply(df[i, , drop = FALSE], function (v) if (is.factor(v)) as.character(v) else v)
+    row <- lapply(df[i, , drop = FALSE], function (v) if (is.factor(v)) as.character(v) else v)  # nocov: factors under R < 4.0's stringsAsFactors only
     row <- lapply(row, unname)
     for (nm in intersect(REGISTRY_LISTS, names(row)))
       row[[nm]] <- if (is.na(row[[nm]])) character(0) else trimws(strsplit(row[[nm]], ',', fixed = TRUE)[[1L]])
@@ -612,7 +612,7 @@ schema_param <- function (fn, name, fml, plot = NULL, text = NULL) {
   if (!is.null(plot) && length(spec$when)) {
     on_type <- vapply(spec$when, function (w) identical(w$param, 'type'), logical(1))
     for (w in spec$when[on_type]) if (!plot %in% w$is) return (NULL)
-    spec$when <- if (any(!on_type)) spec$when[!on_type]
+    spec$when <- if (any(!on_type)) spec$when[!on_type]  # nocov: no argument has a condition on `type` and another
   }
 
   out  <- list(name = name, type = spec$type)
@@ -637,8 +637,8 @@ schema_param <- function (fn, name, fml, plot = NULL, text = NULL) {
   # effective default.
   if (identical(spec$choices, FORMALS)) {
     if (!is.atomic(default) || length(default) < 2L)
-      stop_mieco('Internal error: `', name, '` of `', fn, '()` takes its choices ',
-                 'from a default that is not a vector of them.')
+      stop_mieco('Internal error: `', name, '` of `', fn, '()` takes its choices ',  # nocov start: internal error; the validation tier's schema sweep builds every entry
+                 'from a default that is not a vector of them.')                     # nocov end
     spec$choices <- default
     if (is.null(spec$max_n) || identical(as.integer(spec$max_n), 1L))
       out['default'] <- list(default[[1L]])
@@ -655,7 +655,7 @@ schema_param <- function (fn, name, fml, plot = NULL, text = NULL) {
     note <- if (is.character(spec$null)) spec$null else null_sentence(text)
     if (is.null(note)) note <- NULL_NOTES[[paste0(fn, '$', name)]]
     if (is.null(note)) note <- NULL_NOTES[[name]]
-    out$null <- if (is.null(note)) 'Allowed.' else note
+    out$null <- if (is.null(note)) 'Allowed.' else note  # nocov: no current function reaches this fallback (the validation sweep builds every entry)
   }
 
   # `pseudocount` is used only where a log is taken, where a function has
@@ -673,10 +673,10 @@ schema_param <- function (fn, name, fml, plot = NULL, text = NULL) {
 
   # "auto": the function chooses from the data; the help text says how.
   if (identical(out[['default']], 'auto')) {
-    out$auto <- if (is.character(spec$auto)) spec$auto else auto_sentence(text)
+    out$auto <- if (is.character(spec$auto)) spec$auto else auto_sentence(text)  # nocov: no current function reaches this fallback (the validation sweep builds every entry)
     if (is.null(out$auto))
-      stop_mieco('Internal error: `', name, '` of `', fn, '()` defaults to "auto", but its help ',
-                 'does not say what "auto" chooses.')
+      stop_mieco('Internal error: `', name, '` of `', fn, '()` defaults to "auto", but its help ',  # nocov start: internal error; the validation tier's schema sweep builds every entry
+                 'does not say what "auto" chooses.')                                              # nocov end
   }
 
   for (f in setdiff(SCHEMA_FIELDS, c(names(out), 'null', 'auto')))
@@ -696,7 +696,7 @@ schema_entry <- function (fn) {
   plot   <- schema_plot(fn)
   rules  <- c(FN_RULES[[fn]], DATA_RULES[[fn]])
 
-  first  <- if (length(params)) params[[1L]] else NULL
+  first  <- if (length(params)) params[[1L]] else NULL  # nocov: no current function reaches this fallback (the validation sweep builds every entry)
   values <- schema_count_values(fn, params)
   wrap   <- schema_wrapper(fn)
   entry  <- list(
@@ -726,7 +726,7 @@ schema_returns <- function (fn) {
 
   ret <- FN_RETURNS[[fn]]
   if (!is.null(schema_plot(fn)) && is.null(ret)) return (list(figure = TRUE))
-  if (is.null(ret)) return (NULL)
+  if (is.null(ret)) return (NULL)  # nocov: no current function reaches this fallback (the validation sweep builds every entry)
 
   cls   <- ret[['class']]
   kind  <- ret[['kind']]
@@ -808,7 +808,7 @@ schema_count_values <- function (fn, params) {
   v <- unname(method_values()[fn])
   if (is.na(v))
     for (k in names(FN_COUNT_VALUES)) if (fn %in% FN_COUNT_VALUES[[k]]) v <- k
-  if (is.na(v)) return (list())
+  if (is.na(v)) return (list())  # nocov: no current function reaches this fallback (the validation sweep builds every entry)
   list(count_values = v)
 }
 
@@ -1277,8 +1277,8 @@ schema_plot_kind <- function (entry, kind) {
   }
   if (!is.null(have) && !entry$plot %in% have)
     stop_input(
-      fn, ' cannot draw this result: its plots are ', plot_fn_names(have),
-      if (!length(have)) 'none', '.', arg = 'kind' )
+      fn, ' cannot draw this result: its plots are ', if (length(have)) plot_fn_names(have) else 'none',
+      '.', arg = 'kind' )
   k
 }
 

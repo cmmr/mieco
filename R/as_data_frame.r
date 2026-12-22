@@ -38,7 +38,7 @@
 #' | Kind of result | Parts, the default first |
 #' | :--- | :--- |
 #' | tests (`test`) | `test`, `table` (with `by`), `pairwise` (with `pairwise = TRUE`) |
-#' | ordinations (`ord`) | `scores`, `axes` (eigenvalues), `loadings`, `biplot`, `cv_error` ([rpca_joint()]) |
+#' | ordinations (`ord`) | `scores`, `axes` (eigenvalues), `loadings`, `biplot`, `cv_error` ([rpca_joint()]), `state_loadings`, `trajectories`, `feature_trajectories` ([ctf()]) |
 #' | [assoc_network()] | `nodes`, `edges`, `global` |
 #' | [assoc_network_compare()] | `nodes`, `global`, `jaccard`, `clusters`, `edges_x`, `edges_y`, `ari` |
 #' | [beta_partition_multi()] | `value`, `draws` (with `n_sites`) |
@@ -50,6 +50,7 @@
 #' | [splsda_tune()] | `error`, `n_features`, `error_class` |
 #' | [diablo_tune()] | `error`, `performance`, `n_features`, `error_class` |
 #' | [sourcetracker()] | `proportions`, `sd` |
+#' | [feast()] | `proportions`, `fit` (each sink's `n_iters`, `converged` and `log_lik`) |
 #' | [variation_array()] | `pairs`, `features` |
 #' | [varpart_hierarchical()] | `sets`, `commonalities`, `unions` |
 #' | [zero_pattern()] | `samples`, `patterns`, `features` |
@@ -157,7 +158,7 @@ result_parts <- function (x) {
 # parts), the default first.
 RESULT_PARTS <- list(
   test               = c('test', 'table', 'pairwise'),
-  ord                = c('scores', 'axes', 'loadings', 'biplot', 'cv_error'),
+  ord                = c('scores', 'axes', 'loadings', 'biplot', 'cv_error', 'state_loadings', 'trajectories', 'feature_trajectories'),
   network            = c('nodes', 'edges', 'global'),
   network_compare    = c('nodes', 'global', 'jaccard', 'clusters', 'edges_x', 'edges_y', 'ari'),
   beta_partition_multi = c('value', 'draws'),
@@ -168,7 +169,7 @@ RESULT_PARTS <- list(
   prc                = c('coefficients', 'weights', 'axes', 'test'),
   splsda_tune        = c('error', 'n_features', 'error_class'),
   diablo_tune        = c('error', 'performance', 'n_features', 'error_class'),
-  source             = c('proportions', 'sd'),
+  source             = c('proportions', 'sd', 'fit'),
   variation_array    = c('pairs', 'features'),
   varpart_hierarchical = c('sets', 'commonalities', 'unions'),
   zero_pattern       = c('samples', 'patterns', 'features'),
@@ -414,12 +415,15 @@ as_data_frame_mieco_ord <- function (x, part = 'scores', ...) {
     },
     loadings = ord_loadings_frame(attr(x, 'loadings', exact = TRUE)),
     biplot   = id_frame(attr(x, 'biplot', exact = TRUE), 'variable'),
-    cv_error = attr(x, 'cv_error', exact = TRUE) )
+    cv_error = attr(x, 'cv_error', exact = TRUE),
+    state_loadings       = ctf_state_frame(x),
+    trajectories         = attr(x, 'trajectories', exact = TRUE),
+    feature_trajectories = attr(x, 'feature_trajectories', exact = TRUE) )
 }
 has_parts_mieco_ord <- function (x, part) {
   if (part %in% c('scores', 'axes')) return (TRUE)
   m <- attr(x, part, exact = TRUE)
-  if (part == 'cv_error') return (is.data.frame(m))
+  if (part %in% c('cv_error', 'trajectories', 'feature_trajectories')) return (is.data.frame(m))
   is.matrix(m) && nrow(m) > 0L
 }
 
@@ -449,11 +453,25 @@ as_data_frame_mieco_dbmem <- function (x, ...) id_frame(unclass(mieco_plain(x)),
 
 as_data_frame_mieco_source <- function (x, part = 'proportions', ...) {
   if (part == 'sd') return (id_frame(attr(x, 'sd', exact = TRUE), 'sample'))
+  if (part == 'fit') {
+    m <- unclass(mieco_plain(x))
+    out <- data.frame(
+      sample    = if (is.null(rownames(m))) as.character(seq_len(nrow(m))) else rownames(m),
+      n_iters   = unname(attr(x, 'n_iters', exact = TRUE)),
+      converged = unname(attr(x, 'converged', exact = TRUE)),
+      log_lik   = unname(attr(x, 'log_lik', exact = TRUE)),
+      stringsAsFactors = FALSE )
+    return (out)
+  }
   m <- unclass(mieco_plain(x))
   attributes(m) <- attributes(m)[c('dim', 'dimnames')]
   id_frame(m, 'sample')
 }
-has_parts_mieco_source <- function (x, part) part == 'proportions' || is.matrix(attr(x, 'sd', exact = TRUE))
+has_parts_mieco_source <- function (x, part) switch(
+  part,
+  proportions = TRUE,
+  sd          = is.matrix(attr(x, 'sd', exact = TRUE)),
+  fit         = !is.null(attr(x, 'log_lik', exact = TRUE)) )
 
 as_data_frame_mieco_hill_standardize <- function (x, ...) {
   m   <- unclass(mieco_plain(x))

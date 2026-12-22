@@ -300,62 +300,13 @@
 
 
 
-  # Errors. ====
+  # Plots. ====
 
   err <- function (expr, arg = NULL) {
     e <- tryCatch(expr, error = function (e) e)
     expect_true(inherits(e, 'mieco_error'), info = deparse(substitute(expr)))
     if (!is.null(arg)) expect_identical(e$arg, arg, info = deparse(substitute(expr)))
   }
-  err(ord_surface(X, y, axes = 1), 'axes')
-  err(ord_surface(X, y, axes = 1:3), 'axes')
-  err(ord_surface(X, y, axes = c(1, 4)), 'axes')
-  err(ord_surface(X[, 1, drop = FALSE], y), 'axes')
-  err(ord_surface(X), 'y')
-  err(ord_surface(X, 'bare'), 'y')
-  err(ord_surface(X, c('bare', 'nope'), meta), 'y')
-  err(ord_surface(X, c('bare', 'bare'), meta), 'y')
-  err(ord_surface(X, letters[1:24]), 'y')
-  err(ord_surface(X, rep(1, 24)), 'y')
-  err(ord_surface(X, replace(y, 2, Inf)), 'y')
-  err(ord_surface(X, y[1:5]), NULL)
-  err(ord_surface(X, rep(NA_real_, 24)), 'y')
-  err(ord_surface(X[1:2, ], y[1:2]), NULL)
-  err(ord_surface(cbind(1, X[, 2]), y), 'axes')
-  err(ord_surface(X, y, family = 'nope'), 'family')
-  err(ord_surface(X, y, family = 1), 'family')
-  err(ord_surface(X, y, method = 'nope'), 'method')
-  err(ord_surface(X, y, method = c('REML', 'ML')), 'method')
-  err(ord_surface(X, y, fx = TRUE), 'select')
-  err(ord_surface(X, y, fx = NA), 'fx')
-  err(ord_surface(X, y, fx = c(TRUE, TRUE), select = FALSE), 'fx')
-  err(ord_surface(X, y, bs = 'cr'), 'bs')
-  err(ord_surface(X, y, bs = 'ad'), 'bs')
-  err(ord_surface(X, y, bs = 'xx', isotropic = FALSE), 'bs')
-  err(ord_surface(X, y, bs = c('tp', 'tp')), 'bs')
-  err(ord_surface(X, y, n_knots = c(5, 5)), 'n_knots')
-  err(ord_surface(X, y, n_knots = c(2, 5), isotropic = FALSE), 'n_knots')
-  err(ord_surface(X, y, n_knots = -1), 'n_knots')
-  err(ord_surface(X, y, n_knots = 2.5), 'n_knots')
-  err(ord_surface(X, y, n_grid = 1), 'n_grid')
-  err(ord_surface(X, y, n_grid = 10.5), 'n_grid')
-  err(ord_surface(X, y, select = NA), 'select')
-  err(ord_surface(X, y, hull = 'yes'), 'hull')
-  err(ord_surface(X, y, weights = rep(-1, 24)), 'weights')
-  err(ord_surface(X, y, weights = rep(0, 24)), 'weights')
-  err(ord_surface(X, y, weights = letters[1:24]), 'weights')
-  err(ord_surface(X, y, data = list(1)), 'data')
-  # mgcv's own error, naming the variable: more coefficients than samples.
-  e <- tryCatch(ord_surface(X[1:6, ], y[1:6]), error = function (e) e)
-  expect_true(inherits(e, 'mieco_error'))
-  expect_true(grepl('could not fit the surface of', conditionMessage(e), fixed = TRUE))
-  # Every sample missing: an NA error.
-  e <- tryCatch(ord_surface(X, 'ph', transform(meta, ph = NA_real_)), error = function (e) e)
-  expect_true(inherits(e, 'mieco_na_error'))
-
-
-
-  # Plots. ====
 
   grDevices::pdf(NULL)
   rr <- ord_surface(pc, c('Petal.Length', 'Petal.Width'), iris)

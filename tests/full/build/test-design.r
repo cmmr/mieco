@@ -112,4 +112,34 @@
       bonferroni = 'Bonferroni', BH = 'Benjamini-Hochberg', fdr = 'Benjamini-Hochberg',
       BY = 'Benjamini-Yekutieli', none = 'none') )
 
+
+  # A formula as text; sample metadata from phyloseq and
+  # SummarizedExperiment objects (stand-ins with their slots); a call
+  # without counts takes no metadata from them; default_columns(). ====
+
+  expect_identical(model_design(d, '~ g', n = 8)$term_labels, 'g')
+  expect_error(model_design(d, 'g', n = 8), '`formula` must be a formula')
+
+  cls  <- new.env()
+  setClass('mock_sd', contains = 'data.frame', where = cls)
+  setClass('mock_cd', representation(listData = 'list', rownames = 'ANY'), where = cls)
+  setClass('phyloseq', representation(sam_data = 'ANY'), where = cls)
+  setClass('SummarizedExperiment', representation(colData = 'ANY'), where = cls)
+  mock <- function (name, ...) new(getClass(name, where = cls), ...)
+  ps <- mock('phyloseq', sam_data = mock('mock_sd', data.frame(n = 1:2, g = c('a', 'b'), row.names = c('s1', 's2'))))
+  expect_identical(sample_data(ps), data.frame(n = 1:2, g = c('a', 'b'), row.names = c('s1', 's2')))
+  se <- mock('SummarizedExperiment', colData = mock('mock_cd', listData = list(n = 1:2), rownames = c('s1', 's2')))
+  expect_identical(sample_data(se), data.frame(n = 1:2, row.names = c('s1', 's2')))
+  for (k in c('SummarizedExperiment', 'phyloseq', 'mock_cd', 'mock_sd')) removeClass(k, where = cls)
+  expect_false(data_from_counts(list2env(list(data = NULL)), 'pcoa'))
+
+  dd <- data.frame(a = c(1, 2, NA, NA), b = c(NA, NA, 3, 4), c = NA, k = 1, row.names = paste0('s', 1:4))
+  xx <- matrix(1:8, 4, dimnames = list(paste0('s', 1:4), NULL))
+  expect_identical(default_columns(dd, c('a', 'b'), list(), 'x'), c('a', 'b'))
+  expect_identical(default_columns(dd, c('a', 'b'), xx, 'x', margin = 1L), c('a', 'b'))
+  expect_message(expect_identical(default_columns(dd, c('a', 'c'), xx, 'x', margin = 1L), 'a'), 'with no values: c')
+  expect_message(expect_identical(default_columns(dd, c('a', 'c', 'k'), xx, 'x', margin = 1L), 'a'), 'with one value or none: c, k')
+  dd$k2 <- 2; dd$k3 <- 3
+  expect_message(default_columns(dd, c('a', 'c', 'k', 'k2', 'k3'), xx, 'x', margin = 1L), 'c, k, k2, and 1 more')
+
 #})

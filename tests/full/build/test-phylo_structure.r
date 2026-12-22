@@ -264,3 +264,176 @@ for (w in c(FALSE, TRUE)) {
     expect_true(max(abs(r$null_sd / e$null_sd - 1)) < 0.05, info = paste(model, w))
   }
 }
+
+
+#--------------------------------------------------------------------
+# Edge cases.
+#--------------------------------------------------------------------
+e3 <- matrix(c(0, 0, 0, 0,  0, 2, 0, 0,  1, 1, 0, 0,  1, 1, 1, 1), 4, 4, byrow = TRUE,
+             dimnames = list(c('S0', 'S1', 'S2', 'S4'), c('A', 'B', 'C', 'D')))
+t4 <- read_tree('((A:1,B:2):1,(C:1,D:3):0.5);')
+expect_identical(is.na(mpd(e3, t4)), c(S0 = TRUE, S1 = TRUE, S2 = FALSE, S4 = FALSE))
+expect_identical(is.na(weighted_mntd(e3, t4)), c(S0 = TRUE, S1 = TRUE, S2 = FALSE, S4 = FALSE))
+expect_equal(mpd(e3, t4)[['S2']], 3)
+expect_equal(mntd(e3, t4)[["S4"]], mean(c(3, 3, 3.5, 4)))  # C is nearest A
+for (model in c(models, 'exact')) {
+  r <- suppressWarnings(mpd_ses(e3, t4, null_model = model, n_draws = 20L, n_swaps = 20L))
+  expect_identical(r$n_taxa, c(0L, 1L, 2L, 4L), info = model)
+  expect_true(all(is.na(r[1:2, c('obs', 'z', 'nri', 'rank', 'p_value')])), info = model)
+}
+r <- mpd_ses(e3, t4, n_draws = 20L)
+expect_true(all(is.na(r$null_mean[1:2])) && all(r$n_draws[1:2] == 0L))
+# Every draw of a sample with all the taxa is the observed one: sd 0.
+r <- mpd_ses(e3, t4, null_model = 'richness', n_draws = 20L)
+expect_identical(r$null_sd[[4]], 0)
+expect_true(is.nan(r$z[[4]]))
+expect_identical(r$rank[[4]], 11)   # ties averaged: 1 + 20 / 2
+# n_draws = 1: no sd.
+r <- mntd_ses(e3, t4, n_draws = 1L)
+expect_true(all(is.na(r$null_sd)) && all(r$n_draws[3:4] == 1L))
+# A zero-length tree.
+z0 <- t4; z0$edge.length[] <- 0
+expect_identical(unname(mpd(e3, z0)[3:4]), c(0, 0))
+# Identical samples.
+idn <- rbind(a = c(A = 1, B = 2, C = 0, D = 1), b = c(A = 1, B = 2, C = 0, D = 1))
+r <- mpd_ses(idn, t4, null_model = 'taxa_labels', n_draws = 30L)
+expect_identical(r$null_mean[[1]], r$null_mean[[2]])
+# Nested tables: no swap is possible.
+nest <- rbind(a = c(A = 1, B = 1, C = 1, D = 0), b = c(A = 1, B = 1, C = 0, D = 0))
+expect_warning(r <- mpd_ses(nest, t4, null_model = 'independent_swap', n_draws = 5L), 'No swap is possible')
+expect_identical(r$null_mean, r$obs)
+expect_warning(mpd_ses(nest, t4, null_model = 'trial_swap', n_draws = 5L), 'nested')
+# frequency: draws with fewer than two taxa are left out.
+fq <- rbind(a = c(A = 1, B = 1, C = 0, D = 0), b = c(A = 0, B = 0, C = 1, D = 0), c = c(A = 0, B = 0, C = 0, D = 1))
+r <- mpd_ses(fq, t4, null_model = 'frequency', n_draws = 200L)
+expect_true(all(r$n_draws < 200L) && all(r$n_draws > 0L))
+expect_identical(r$p_value, r$rank / (r$n_draws + 1))
+# One taxon in all: every value NA.
+r <- mpd_ses(e3[, 'A', drop = FALSE], read_tree('(A:1,B:2);'), null_model = 'richness', n_draws = 3L)
+expect_true(all(is.na(r$obs)) && all(is.na(r$z)))
+expect_identical(r$n_taxa, c(0L, 0L, 1L, 1L))
+
+# Errors.
+expect_error(mpd(samp), '`tree` or `taxa_dm` is required')
+expect_error(mpd(samp, tree, taxa_dm = dis), 'not both')
+bad <- samp; colnames(bad)[1] <- 'nope'
+expect_error(mpd(bad, tree), 'not in `tree`')
+expect_error(mpd(bad, taxa_dm = dis), 'not in `taxa_dm`')
+nl <- tree; nl$edge.length <- NULL
+expect_error(mpd(samp, nl), 'branch lengths')
+ng <- tree; ng$edge.length[1] <- -1
+expect_error(mpd(samp, ng), 'negative')
+expect_error(mpd(samp, taxa_dm = -dis), "negative")
+expect_error(mpd(unname(samp), tree), 'taxa names')
+expect_error(mpd_ses(samp, tree, null_model = 'nope'), "`null_model` must be one of 'taxa_labels', 'richness', 'frequency', 'sample_pool', 'phylogeny_pool', 'independent_swap', 'trial_swap', 'exact'")
+expect_error(mpd_ses(samp, tree, n_draws = 0), '`n_draws`')
+expect_error(mpd_ses(samp, tree, n_swaps = -1), '`n_swaps`')
+expect_error(mpd_ses(samp, tree, weighted = NA), '`weighted`')
+expect_error(mpd_ses(samp, tree, seed = 1.5), '`seed`')
+neg <- samp; neg[1, 1] <- -1
+expect_error(mpd(neg, tree), 'negative')
+# Unlabelled taxa_dm: rows in the order of the taxa.
+expect_identical(mpd(samp, taxa_dm = unname(dis[colnames(samp), colnames(samp)])), mpd(samp, taxa_dm = dis))
+expect_error(mpd(samp, taxa_dm = unname(dis)), 'one row per taxon')
+
+
+#--------------------------------------------------------------------
+# print() and plot().
+#--------------------------------------------------------------------
+r  <- mpd_ses(samp, tree, n_draws = 99L)
+rt <- mntd_ses(samp, tree, n_draws = 99L)
+out <- utils::capture.output(print(r))
+expect_true(any(grepl('Net Relatedness Index (NRI)', out, fixed = TRUE)))
+out <- utils::capture.output(print(rt[1:3, ]))
+expect_true(any(grepl('Nearest Taxon Index (NTI)', out, fixed = TRUE)))
+
+drawn <- function (x, ...) {
+  v <- withVisible(plot(x, ...))
+  identical(v$value, x) && !v$visible
+}
+grDevices::pdf(NULL)
+expect_true(drawn(r))
+expect_true(drawn(rt, groups = c('a', 'a', 'b', 'b', 'c', 'c'), main = 'x', cex = 0.8))
+expect_true(drawn(mpd_ses(samp, tree, null_model = 'exact')))
+expect_error(plot(r, groups = 1:2), 'one value per row')
+expect_error(plot(r[0, ]), 'no `nri` values')
+expect_true(identical(withVisible(plot_dotchart(rt))$value, rt))
+expect_true(identical(withVisible(plot_dotchart(r2))$value, r2))
+expect_error(plot_box(rt), 'cannot draw')
+grDevices::dev.off()
+
+titles <- function (x, ...) {
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  grDevices::dev.control('enable')
+  plot(x, ...)
+  txt <- unlist(lapply(grDevices::recordPlot()[[1]], function (op) {
+    a <- unlist(op[[2]], recursive = TRUE)
+    a[vapply(a, is.character, logical(1))]
+  }))
+  gsub('\n', ' ', unique(unlist(txt)))
+}
+expect_true('Net Relatedness Index (NRI)' %in% titles(r))
+expect_true('Nearest Taxon Index (NTI)' %in% titles(rt))
+expect_true('Null model: taxa_labels, 99 draws' %in% titles(r))
+y <- r; attr(y, '.mieco')$title <- 'Mine'
+expect_true('Mine' %in% titles(y))
+
+
+# Inputs at the edges. ====
+
+tr3 <- read_tree('((a:1,b:2):1,c:3);')
+x3  <- matrix(c(5, 3, 0, 2, 4, 6, 1, 1, 8), 3, dimnames = list(paste0('s', 1:3), c('a', 'b', 'c')))
+expect_error(
+  mpd_ses(matrix(as.character(x3), 3, dimnames = dimnames(x3)), tr3, n_draws = 9),
+  '`counts` must be numeric' )
+expect_error(mpd_ses(x3, tree = list(tip.label = 'a'), n_draws = 9), '`tree` is not a valid phylo object')
+# One taxon: no distances, and every MPD is NA; also with samples in columns.
+xz <- x3[, 1, drop = FALSE]
+colnames(xz) <- 'zz'
+expect_error(mpd_ses(xz, tr3, null_model = 'richness', n_draws = 9), 'is not in `tree`')
+r1 <- mpd_ses(t(x3[, 1, drop = FALSE]), tr3, null_model = 'richness', margin = 2, n_draws = 9)
+expect_true(all(is.na(r1$nri)))
+expect_identical(r1$n_taxa, c(1L, 1L, 0L))
+# taxa_dm with duplicated labels, or counts with duplicated taxa.
+dmt <- as.matrix(stats::dist(1:3))
+dimnames(dmt) <- list(c('a', 'b', 'c'), c('a', 'b', 'c'))
+d3 <- dmt
+dimnames(d3) <- list(c('a', 'a', 'c'), c('a', 'a', 'c'))
+expect_error(mpd_ses(x3, taxa_dm = d3, n_draws = 9), '`taxa_dm` has duplicated labels: "a"')
+x4 <- x3
+colnames(x4) <- c('a', 'a', 'c')
+expect_error(mpd_ses(x4, taxa_dm = dmt, n_draws = 9), '`counts` has duplicated taxa names: "a"')
+# plot() with nothing to plot.
+r3 <- mpd_ses(x3, tr3, n_draws = 9)
+r3$nri <- NA_real_
+grDevices::pdf(NULL)
+expect_error(plot(r3), '`x` has no finite `nri` values to plot')
+grDevices::dev.off()
+
+
+# More edges. ====
+
+# Unnamed samples and taxa, with an unlabelled taxa_dm: numbered.
+du <- unname(dis[colnames(samp), colnames(samp)])
+r  <- mpd_ses(unname(samp), taxa_dm = du, n_draws = 9L)
+expect_identical(r$sample, as.character(seq_len(nrow(samp))))
+expect_equal(r$obs, unname(mpd(samp, taxa_dm = dis)))
+# Six or more taxa missing from taxa_dm: the first five are listed.
+x7 <- matrix(1, 2, 7, dimnames = list(NULL, paste0('T', 1:7)))
+expect_error(
+  mpd(x7, taxa_dm = dmt),
+  '7 taxa of `counts` are not in `taxa_dm`: "T1", "T2", "T3", "T4", "T5", and 2 more.', fixed = TRUE )
+# plot() of a result without sample names, p-values or null model.
+y <- mpd_ses(samp, tree, n_draws = 99L)
+y$sample <- NULL; y$p_value <- NULL; attr(y, 'null_model') <- NULL
+grDevices::pdf(NULL)
+expect_true(drawn(y))
+grDevices::dev.off()
+# Sparse tables, by slam and Matrix.
+if (requireNamespace('slam', quietly = TRUE)) {
+  expect_identical(mpd(slam::as.simple_triplet_matrix(samp), tree), mpd(samp, tree))
+}
+if (requireNamespace('Matrix', quietly = TRUE)) {
+  expect_identical(mntd(Matrix::Matrix(samp, sparse = TRUE), tree), mntd(samp, tree))
+}

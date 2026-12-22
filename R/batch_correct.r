@@ -493,7 +493,7 @@ batch_covariates <- function (formula, data, idx, n) {
   na <- vars[vapply(data[vars], anyNA, logical(1))]
   if (length(na)) {
     miss <- !stats::complete.cases(data[na])
-    bad  <- if (.row_names_info(data) > 0) rownames(data)[miss] else which(miss)
+    bad  <- if (.row_names_info(data) > 0) rownames(data)[miss] else which(miss)  # nocov: data[idx, ] above always has row names
     stop_input(
       'Missing values (NA) in `data` column', if (length(na) > 1) 's', ': ',
       name_list(na), ', for ', length(bad), ' sample', if (length(bad) > 1) 's',

@@ -43,7 +43,7 @@ static inline long double *alloc_ldouble (size_t n) {
 
 static inline uint32_t pcg32_bounded(pcg32_random_t *rng, uint32_t bound) {
   uint32_t threshold = (0u - bound) % bound;
-  for (;;) {
+  for (;;) {  // # nocov: gcov counts no run of the loop's own line
     uint32_t r = pcg32_random_r(rng);
     if (r >= threshold) return r % bound;
   }
@@ -679,6 +679,12 @@ double lmm_fit_crit(const lmm_design_t *d, const double *y, double theta, int re
                     double *mem, double *coef, double *vcov, double *df,
                     double *sigma, double *dev, double *dev0, double *dvdt, double *amat);
 
+/* --- random_forest.c: MT19937 as numpy's legacy RandomState(seed) uses
+ * it; mt19937_double() is its random_sample(). Shared with ctf.c. --- */
+typedef struct { uint32_t key[624]; int pos; } mt19937_t;
+void   mt19937_seed(mt19937_t *m, uint32_t seed);
+double mt19937_double(mt19937_t *m);
+
 /* --- rpca.c: shared with rpca_phylo.c --- */
 void rpca_filter(int N0, int P0, const int *tpos, const int *tidx, const double *tval,
                  double msc, double mfc, double mff, int drop_single,
@@ -729,7 +735,6 @@ double pca_table_init(SEXP counts, SEXP margin, int norm, double pseudocount,
                       int scale, int n_threads, pca_table_t *t);
 void   pca_gram_mult(const double *V, double *W, int m, void *ctx);
 void   pca_cross(const pca_table_t *t, const double *U, int m, double *L, int n_threads);
-void   pca_mult(const pca_table_t *t, const double *V, int m, double *S, int n_threads);
 size_t pca_scratch_size(const pca_table_t *t);
 void   pca_cross_ws(const pca_table_t *t, const double *U, int m, double *L,
                     int n_threads, double *scratch);

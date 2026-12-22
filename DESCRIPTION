@@ -27,11 +27,11 @@ Authors@R: c(
     person(
       "Makoto", "Matsumoto",
       role    = "cph",
-      comment = "MT19937, in random_forest()'s parity mode"),
+      comment = "MT19937, in random_forest()'s parity mode and ctf()"),
     person(
       "Takuji", "Nishimura",
       role    = "cph",
-      comment = "MT19937, in random_forest()'s parity mode"),
+      comment = "MT19937, in random_forest()'s parity mode and ctf()"),
     person(
       "NumPy Developers",
       role    = "cph",
@@ -39,7 +39,7 @@ Authors@R: c(
     person(
       "Cameron", "Martino",
       role    = c("ctb", "cph"),
-      comment = "'gemelli' robust Aitchison PCA, phylogenetic robust Aitchison PCA and Joint-RPCA"),
+      comment = "'gemelli' robust Aitchison PCA, phylogenetic robust Aitchison PCA, Joint-RPCA and compositional tensor factorization"),
     person(
       "Daniel", "McDonald",
       role    = c("ctb", "cph"),

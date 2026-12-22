@@ -125,6 +125,19 @@
 expect_identical(methods_sentence(list(fn = 'not_a_function', args = list()))$lead, 'A further step was run')
 expect_identical(methods_title('pcoa'), 'Principal Coordinates Analysis (PCoA)')
 expect_null(methods_title('not_a_function'))
+expect_true(startsWith(methods_sentence(list(fn = 'plot_histogram', args = list()))$lead, 'The step "'))
+old <- SCHEMA_CACHE$rd
+SCHEMA_CACHE$rd <- c(old, list(zz = list(structure(list('zz'), Rd_tag = '\\name'))))
+expect_null(methods_title('zz'))
+SCHEMA_CACHE$rd <- old
+expect_identical(methods_flatten(list(1, list(fn = 'pcoa', args = list())))[[1]]$fn, 'pcoa')
+expect_identical(methods_shown('pcoa', list(), 'not_an_argument'), list())
+# The two-sample tests: paired, stratified (with its method), or not.
+expect_false(identical(methods_variant('alpha_wilcoxon', list(args = list(subjects = 's')), 'x'), 'x'))
+expect_false(identical(methods_variant('alpha_wilcoxon', list(args = list(strata = 's', strata_method = 'nope')), 'x'), 'x'))
+expect_identical(methods_variant('alpha_wilcoxon', list(args = list()), 'x'), methods_variant('alpha_wilcoxon', list(args = list(strata_method = 1)), 'x'))
+# A reference without authors is cited by its key.
+expect_identical(unname(methods_cite('vegan')), 'vegan')
 expect_null(methods_permutations(list(fn = 'not_a_function', args = list())))
 expect_null(methods_permutations(list(fn = 'varpart', args = list(chisquare = TRUE, adjusted = FALSE))))
 # Printing wraps to the console's width.

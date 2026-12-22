@@ -136,6 +136,9 @@
     '1 subject with a sample in only one of "a" and "b" was left out' )
   rt <- suppressMessages(suppressWarnings(
     alpha_ttest(x, 'g', meta, pairwise = TRUE, subjects = 'subj', cpus = 1) ))
+  # `data` without row names: rows in the samples' order.
+  m0 <- meta; rownames(m0) <- NULL
+  expect_identical(no_mieco(suppressMessages(suppressWarnings(alpha_ttest(x, 'g', m0, pairwise = TRUE, subjects = 'subj', cpus = 1)))), no_mieco(rt))
   expect_identical(names(r), c('metric', 'group1', 'group2', 'n_pairs', 'v', 'median_diff',
                                'pseudo_median', 'ci_lower', 'ci_upper', 'p_value', 'p_adjusted'))
   expect_identical(names(rt), c('metric', 'group1', 'group2', 'n_pairs', 'mean1', 'mean2', 'diff',

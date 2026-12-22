@@ -106,6 +106,21 @@
   expect_error(alpha_lm(y, full$int, st$meta, by = 'overall', cpus = 1), "or 'wald'")
   expect_error(alpha_lm(y, full$int, st$meta, by = 'margin', mu = 1, statistic = 'wald', cpus = 1), 'tests of whole terms only')
   expect_error(alpha_lm(y, ~ 1 + (1 | subject), st$meta, by = 'overall', statistic = 'lrt', cpus = 1), 'no terms to test')
+  expect_error(alpha_lm(y, ~ 1 + (1 | subject), st$meta, by = 'overall', statistic = 'wald', cpus = 1), 'no terms to test')
+  expect_error(alpha_lm(y, ~ 1 + (1 | subject), st$meta, by = 'terms', statistic = 'lrt', cpus = 1), 'no terms to test')
+  # The Wald test of the whole mixed model: every coefficient but the
+  # intercept, the margin's tests together.
+  wo <- alpha_lm(y, full$main, st$meta, by = 'overall', statistic = 'wald', cpus = 1)
+  wj <- alpha_lm(y, full$main, st$meta, by = 'margin', statistic = 'wald', cpus = 1)
+  expect_identical(names(wo), c('metric', 'df', 'chisq', 'p_value'))
+  expect_identical(wo$df, sum(wj$df))
+  # A failed fit's tests are NaN: coefficients missing, contrasts whose
+  # variance is singular, or no finite Kenward-Roger df.
+  P1 <- array(diag(2), c(2, 2, 1))
+  expect_identical(lmm_wald(diag(1), NA_real_, diag(1)), NaN)
+  expect_identical(lmm_ftest_kr(diag(2), c(NA, 1), diag(2), diag(2), P1, diag(1)), c(NaN, NaN))
+  expect_identical(lmm_ftest_kr(rbind(c(1, 0), c(1, 0)), c(1, 1), diag(2), diag(2), P1, diag(1)), c(NaN, NaN))
+  expect_identical(lmm_ftest_kr(diag(2), c(1, 1), diag(2), diag(2), 0 * P1, diag(1)), c(NaN, NaN))
   # Random slopes by ML: F- and t-tests still need REML (Kenward-Roger), the
   # chi-square and z-tests don't.
   expect_error(alpha_lm(y, full$lin, st$meta, by = 'margin', reml = FALSE, cpus = 1), "statistic = 'lrt'` or 'wald'")

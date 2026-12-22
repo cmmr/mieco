@@ -165,6 +165,24 @@
   expect_identical(unname(attr(rk, 'stop')), 'only kept terms left')
   expect_identical(rk$term, c('x1', 'x2'))
 
+  # AIC; metadata and values without names; terms never dropped and a
+  # random term kept, in print(); each statistic's name there.
+  d0 <- d; rownames(d0) <- NULL
+  ra <- backward_select(unname(y), ~ x1 + x2 + x3, d0, criterion = 'aic')
+  expect_identical(ra$term, backward_select(y, ~ x1 + x2 + x3, d, criterion = 'aic')$term)
+  expect_stdout(print(rk), 'Never dropped: x1, x2')
+  expect_stdout(print(backward_select(y, ~ x1 + (1 | s), d, alpha_random = NULL)), 'Random term: kept')
+  expect_stdout(print(backward_select(y, ~ x1 + (1 | s), d)), 'likelihood ratio test (REML)', fixed = TRUE)
+  expect_stdout(print(backward_select(y, ~ x1 + x2, d, statistic = 'lrt')), 'likelihood ratio tests')
+  expect_stdout(print(backward_select(y, ~ x1 + x2, d, statistic = 'wald')), 'Wald chi-square tests')
+  # Random slopes that aren't needed: a random intercept is left.
+  rs <- backward_select(y, ~ x1 + (x1 | s), d, alpha_random = 1e-300)
+  expect_true('(1 | s)' %in% rs$term)
+  # A term without a p-value goes first; a constant outcome is no error.
+  expect_identical(bsel_worst(c(0.2, NA, 0.9)), 2L)
+  rc <- suppressWarnings(backward_select(0 * y + 1, ~ x1 + x2, d, criterion = 'aic'))
+  expect_true(is_mieco(rc))
+
   # A random term only: tested, and the intercept left.
   ro <- backward_select(y, ~ 1 + (1 | s), d, reml = FALSE)
 

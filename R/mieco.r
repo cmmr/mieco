@@ -227,7 +227,7 @@ RESULT_TITLES <- list(
   cross_assoc = 'Cross-Table Associations', halla = 'HAllA Blocks', envfit = 'Fitted Variables', ord_biplot = 'Biplot Arrows',
   procrustes = 'Procrustes Analysis', procrustes_test = 'Procrustes Test (PROTEST)',
   coinertia = 'Co-inertia Analysis',
-  rpca_joint = 'Joint Robust Aitchison PCA',
+  rpca_joint = 'Joint Robust Aitchison PCA', ctf = 'Compositional Tensor Factorization',
   bioenv = 'BIO-ENV', forward_select = 'Forward Selection', backward_select = 'Backward Elimination', varpart = 'Variation Partitioning',
   varpart_hierarchical = 'Hierarchical Partitioning',
   vif = 'Variance Inflation Factors', ord_surface = 'Smooth Surface',
@@ -244,6 +244,7 @@ RESULT_TITLES <- list(
   ancombc_dunnett = 'ANCOM-BC Dunnett Tests', ancombc_trend = 'ANCOM-BC Trend Test',
   da_sensitivity = 'Differential Abundance Sensitivity', decontam = 'Contaminants (decontam)',
   decontam_not = 'Non-Contaminants (decontam)', sourcetracker = 'Source Tracking (SourceTracker)',
+  feast = 'Source Tracking (FEAST)',
   conqur_tune = 'ConQuR Tuning', dmm = 'Dirichlet-Multinomial Mixtures', enterotype = 'Enterotypes',
   random_forest = 'Random Forest', coda_lasso = 'Compositional Lasso',
   coda_lasso_pairwise = 'Pairwise Log-Ratio Lasso', elastic_net = 'Elastic Net',
@@ -297,8 +298,8 @@ mieco_plain <- function (x) {
 #          ('rarefy', 'clr', ...), added to what the input recorded.
 #   ...    Other values for the `.mieco` list (such as `clust`).
 #   base   The classes after 'mieco'. By default those `x` has (without
-#          any 'mieco'), or else 'data.frame', 'dist', or
-#          c('matrix', 'array') by what `x` is; none for a list or vector.
+#          any 'mieco'), or else c('matrix', 'array') for a matrix; none
+#          for a list or vector.
 #   step   The calling function's record (mieco_begin()).
 #
 # The class becomes c('mieco', base), and `.mieco` is set last among the
@@ -310,10 +311,8 @@ new_mieco <- function (
   if (is.null(base)) {
     base <- as.character(setdiff(oldClass(x), 'mieco'))
     base <- base[!startsWith(base, 'mieco_')]
-    if (!length(base))
-      base <- if (is.data.frame(x)) 'data.frame'
-              else if (inherits(x, 'dist')) 'dist'
-              else if (is.matrix(x)) c('matrix', 'array')
+    # (A data frame or dist has its class already.)
+    if (!length(base) && is.matrix(x)) base <- c('matrix', 'array')
   }
   oldClass(x) <- c('mieco', base)
 

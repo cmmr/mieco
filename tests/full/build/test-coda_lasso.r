@@ -184,6 +184,20 @@ expect_error(predict(fit, x[, 1:3]), 'lacks')
 
 # print() and the family from y.
 expect_stdout(print(fit), 'Compositional Lasso')
+expect_stdout(print(fit, n = 1), 'and [0-9]+ more')
+expect_stdout(print(elastic_net(x, y, n_folds = 5, cpus = 1)), 'Positive')
+# predict() of a fit that adjusted for `given`: the new samples' covariates
+# are needed, one row each.
+expect_error(predict(fg, x), "supply the new samples' `data`", fixed = TRUE)
+expect_error(predict(fg, x, data = ref$small$z[1:3, ]), 'one row per new sample')
+gv <- ref$c4m$gaussian_covar$covar
+fv <- coda_lasso_pairwise(x, y, given = gv, n_folds = 5, cpus = 1)
+expect_error(predict(fv, x), 'supply the new samples\' `given` (or `data`)', fixed = TRUE)
+expect_equal(unname(predict(fv, x, given = gv)), attr(fv, 'fitted')$link, tolerance = 1e-12)
+# `data` without row names: rows in the samples' order.
+z0 <- ref$small$z; rownames(z0) <- NULL
+expect_equal(attr(coda_lasso_pairwise(x, y, data = z0, given = ~ age + sex, n_folds = 5, cpus = 1), 'fitted')$link,
+             attr(fg, 'fitted')$link, tolerance = 1e-12)
 
 
 # --- Edge cases and errors -----------------------------------------------------

@@ -780,7 +780,7 @@ int eb_fit_fdist_unequal_df1 (
       while (a < b - 1) { int c = (a + b) / 2; if (v < sx[c]) b = c; else a = c; }
       if (v == sx[b]) tr[g] = sf[b];
       else if (v == sx[a]) tr[g] = sf[a];
-      else tr[g] = sf[a] + (sf[b] - sf[a]) * ((v - sx[a]) / (sx[b] - sx[a]));
+      else tr[g] = sf[a] + (sf[b] - sf[a]) * ((v - sx[a]) / (sx[b] - sx[a]));  // # nocov: every finite covariate was fitted, as e is finite
     }
 
     // Each informative value's location.

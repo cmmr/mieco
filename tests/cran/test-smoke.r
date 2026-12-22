@@ -346,6 +346,10 @@
               all(is.finite(fvo$features$importance)) && nrow(fvo$means) == 8L * nrow(fvo$features))
   dys <- dysbiosis_score(dm, 'grp', 'a', lm_meta, subjects = 'subj')
   expect_true(is_mieco(dys, 'alpha') && length(dys) == 20L && all(dys >= 0, na.rm = TRUE) && is.logical(attr(dys, 'dysbiotic')))
+  cz <- counts; cz[cz < 3] <- 0
+  ct <- ctf(cz, 'subj', 'day', lm_meta, cpus = cpus)
+  expect_true(is_mieco(ct, 'ord') && nrow(ct) == 5L && all(is.finite(ct)) &&
+              nrow(attr(ct, 'trajectories')) == 20L && drawn_by('curve', ct))
   nm <- nmit(counts, 'subj', lm_meta, cpus = cpus)
   expect_true(is_mieco(nm, 'dist') && attr(nm, 'Size') == 5L && all(is.finite(nm)) && all(nm >= 0))
 
@@ -474,6 +478,8 @@
   st <- sourcetracker(counts, ifelse(meta$x < 0.8, meta$grp, NA), depth = 20L, n_restarts = 1L, n_burnin = 5L, cpus = cpus)
   expect_true(is_mieco(st, 'source') && identical(dim(st), c(4L, 3L)) && all(is.finite(st)))
   expect_true(all(abs(rowSums(st) - 1) < 1e-12) && identical(colnames(st), c('a', 'b', 'Unknown')))
+  fe <- feast(counts, ifelse(meta$x < 0.8, meta$grp, NA), environments = TRUE, cpus = cpus)
+  expect_true(is_mieco(fe, 'source') && identical(dim(fe), c(4L, 3L)) && all(is.finite(fe)) && all(abs(rowSums(fe) - 1) < 1e-12))
   cz <- counts; cz[cz < 3] <- 0L
   z <- ancombc2(cz, 'grp', meta, cpus = cpus)
   expect_true(is_mieco(z, 'ancombc') && nrow(z) == 24L && identical(attr(z, 'method'), 'ancombc2'))
@@ -925,6 +931,7 @@
   expect_true(drawn(sc))   # secom_dcor()
   expect_true(drawn(se, type = 'curve'))   # stability
   expect_true(drawn(st))   # sourcetracker()
+  expect_true(drawn(fe))   # feast()
   expect_true(drawn(dc))   # decontam()
   expect_true(drawn(dc, 'scatter'))   # prevalence
   expect_true(drawn(nmod))   # neutral_model()

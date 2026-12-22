@@ -142,6 +142,7 @@ SCHEMA_PROBES <- list(
   conqur_tune = quote(conqur_tune(counts, 'grp', data = meta, prevalence = c(0, 1), quantile_type = 'standard', taus = c(0.25, 0.5, 0.75), cpus = cpus)),
   core_abundance = quote(core_abundance(counts, cpus = cpus)),
   core_features = quote(core_features(counts, cpus = cpus)),
+  ctf = quote(ctf(cz, 'subj', 'day', meta, cpus = cpus)),
   core_occupancy = quote(core_occupancy(counts, cpus = cpus)),
   corncob = quote(corncob(xd, groups = g12, variability = TRUE, cpus = cpus)),
   count_ord = quote(count_ord(counts, 'pca', cpus = cpus)),
@@ -360,6 +361,7 @@ SCHEMA_PROBES <- list(
   sorensen_nestedness = quote(sorensen_nestedness(counts, cpus = cpus)),
   sorensen_turnover = quote(sorensen_turnover(counts, cpus = cpus)),
   sourcetracker = quote(sourcetracker(counts, ifelse(meta$x < 0.8, meta$grp, NA), depth = 20L, n_restarts = 1L, n_burnin = 5L, cpus = cpus)),
+  feast = quote(feast(counts, ifelse(meta$x < 0.8, meta$grp, NA), environments = TRUE, cpus = cpus)),
   sparcc = quote(sparcc(counts[, 1:10], n_draws = 5L, cpus = cpus)),
   species_accumulation = quote(species_accumulation(counts, cpus = cpus)),
   species_pool = quote(species_pool(counts, cpus = cpus)),
@@ -423,6 +425,7 @@ SCHEMA_PLOT_PROBES <- list(
 # For the functions whose probe above gives them no count table, a call
 # that does, to observe what values it may hold (`count_values`).
 SCHEMA_VALUES_PROBES <- list(
+  ctf               = quote(ctf(counts[-1, ], 'subj', 'day', meta, cpus = cpus)),   # it needs a zero or a missing sample
   assoc_network_compare = quote(assoc_network_compare(net, net2, permutations = 9L, counts = counts[, 1:10], groups = 'grp', data = meta, cpus = cpus)),
   envfit            = quote(envfit(ord, meta[, c('x', 'grp')], counts = counts, permutations = 9, cpus = cpus)),
   first_differences = quote(first_differences(counts, 'subj', 'day', meta)) )
@@ -823,6 +826,7 @@ SCHEMA_PROBE_SKIP <- list(
   'coinertia$x_method'            = '"pcoa"',
   'coinertia$y_method'            = '"pcoa"',
   'random_forest$criterion'       = '"squared_error"',
+  'ctf$min_feature_frequency'     = 'max',
   'rpca$min_feature_frequency'    = 'max',
   'rpca_phylo$min_feature_frequency' = 'max',
   'rpca_joint$min_feature_frequency' = 'max',

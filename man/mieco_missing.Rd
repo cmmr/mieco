@@ -69,7 +69,7 @@ And three that are not errors:
 default) samples with a missing value in \code{ord}, \code{data} or \code{strata} are
 left out, with the same warning; with \code{na.rm = FALSE}, a missing value
 is an error of class \code{mieco_na_error}.
-\item In \code{\link[=sourcetracker]{sourcetracker()}}, \code{NA} in \code{sources} isn't missing: it marks a sink.
+\item In \code{\link[=sourcetracker]{sourcetracker()}} and \code{\link[=feast]{feast()}}, \code{NA} in \code{sources} isn't missing: it marks a sink.
 \item Functions that only draw (\code{\link[=plot_composition]{plot_composition()}}, \code{\link[=plot_abundance]{plot_abundance()}},
 \code{\link[=plot_ternary]{plot_ternary()}}, \code{\link[=coda_dendrogram]{coda_dendrogram()}}, and \code{plot()} of ordinations and
 distances) draw the

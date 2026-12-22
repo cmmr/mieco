@@ -136,7 +136,7 @@ DA results instead. The `labels` most abundant features are named.
   on the edges, labelled as before. Subtitle: "Centred: perturbed by the
   inverse of the geometric mean (a, b, c)".
 - Points (`ord_plot_look()` colours/symbols), ellipses (`lines()` in the
-  group colour), legend via `plot_legend()`. Title: "Ternary plot of a, b,
+  group colour), legend via `plot_legend_spec()`. Title: "Ternary plot of a, b,
   c" / "Mean relative abundance in A, B, C". All through `plot_do()`, so
   `main`, `sub`, `cex` ... in `...` override.
 

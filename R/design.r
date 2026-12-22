@@ -525,7 +525,7 @@ per_sample <- function (v, arg, data, idx, labels, n, ref = '`dm`') {
 #'   default) samples with a missing value in `ord`, `data` or `strata` are
 #'   left out, with the same warning; with `na.rm = FALSE`, a missing value
 #'   is an error of class `mieco_na_error`.
-#' * In [sourcetracker()], `NA` in `sources` isn't missing: it marks a sink.
+#' * In [sourcetracker()] and [feast()], `NA` in `sources` isn't missing: it marks a sink.
 #' * Functions that only draw ([plot_composition()], [plot_abundance()],
 #'   [plot_ternary()], [coda_dendrogram()], and `plot()` of ordinations and
 #'   distances) draw the
@@ -880,14 +880,15 @@ na_input_samples <- function (x, nm, env, margin) {
         x <- env$counts
       }
       else {
-        e <- new.env(parent = emptyenv())
+        # validate_counts() evaluates in `e`, so it needs base's functions.
+        e <- new.env(parent = baseenv())
         e$counts <- x
         e$margin <- margin
         validate_counts(e)
         x      <- e$counts
         margin <- e$margin
       }
-      if (!inherits(x, mclass)) return (NULL)
+      if (!inherits(x, mclass)) return (NULL)  # nocov: validate_counts() gives one of these classes or stops
     }
     if (is.null(margin)) margin <- env$margin
     if (!identical(margin, 1L) && !identical(margin, 2L) &&

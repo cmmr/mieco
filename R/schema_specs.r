@@ -218,6 +218,7 @@ PARAM_SPECS <- list(
   alternative  = arg('choice', choices = c('two.sided', 'less', 'greater')),
   tol          = POS,
   max_iters    = INT1,
+  max_power_iters = INT1,
   n_starts     = INT0,
   n_axes       = INT1,
   axes         = arg('integer', min = 1, max_n = NA, forms = c('integer', 'string')),
@@ -447,6 +448,7 @@ PARAM_SPECS <- list(
   local_connectivity = POS,
   logistic_lasso = LGL,
   loo          = LGL,
+  environments = LGL,
   matrix_norm  = arg('choice', choices = c('frobenius', 'nuclear')),
   max_bias_corr = arg('number', min = 0, note = '`Inf` turns the filter off.'),
   max_exclusions = INT0,
@@ -848,6 +850,7 @@ FN_PARAMS <- list(
                             scale = arg('logical', max_n = NA, forms = c('logical', 'list'))),
   diablo_tune        = list(counts = arg('list', r_only = TRUE), n_features = arg('list', r_only = TRUE),
                             scale = arg('logical', max_n = NA, forms = c('logical', 'list'))),
+  ctf                = list(states = SAMPLES('any', note = 'Time points, or other conditions: numbers, text or a factor.')),
   rpca_joint         = list(counts = arg('list', r_only = TRUE),
                             norm = arg('choice', choices = c('rclr', 'none')),
                             n_test_samples = list(when = list(when_null('test_samples'))),
@@ -955,6 +958,7 @@ FN_PARAMS <- list(
   decontam           = list(method = CHOICE, threshold = arg('number', min = 0, max = 1, max_n = 2)),
   decontam_not       = list(threshold = PROB),
   sourcetracker      = list(features = LGL),
+  feast              = list(seed = list(when = list(when_set('depth')))),
   first_differences  = list(x = SAMPLES('numeric', forms = c('string', 'values', 'counts'))),
   volatility         = list(x = SAMPLES('numeric', forms = c('string', 'values'))),
   percentile_norm    = list(control = CONTROL_OF_GROUPS,
@@ -1297,7 +1301,7 @@ FN_COUNT_VALUES <- list(
     'beta_div_rarefied', 'conqur_tune', 'dmm', 'hill_extrapolation', 'icamp',
     'hill_standardize', 'neutral_model', 'niche_breadth_test',
     'qmp_rarefy', 'rarefaction_curve', 'rarefy', 'raup_crick_bray',
-    'sourcetracker', 'stochasticity_ratio' ),
+    'sourcetracker', 'feast', 'stochasticity_ratio' ),
   proportions = c(
     'abundance_classes', 'alr', 'assoc_cohesion', 'assoc_network_robustness',
     'balance', 'beta_nti', 'beta_partition', 'beta_partition_multi',
@@ -1312,7 +1316,7 @@ FN_COUNT_VALUES <- list(
     'species_pool', 'species_pool_accumulation', 'valencia',
     'variation_array', 'varpart', 'varpart_hierarchical', 'weighted_nodf', 'zero_pattern' ),
   abundances = c(
-    'coinertia', 'count_rollup', 'diablo', 'diablo_tune', 'envfit', 'filter_features', 'first_differences',
+    'coinertia', 'count_rollup', 'ctf', 'diablo', 'diablo_tune', 'envfit', 'filter_features', 'first_differences',
     'forward_select', 'ord_biplot', 'plot_abundance', 'simper',
     'size_factors', 'splsda_tune', 'structural_zeros', 'titan' ) )
 
@@ -1414,6 +1418,7 @@ FN_RETURNS <- list(
   filter_features = list(class = c('mieco', 'matrix', 'array'), kind = 'table'),
   cross_assoc = list(class = c('mieco', 'data.frame'), kind = 'cross_assoc'),
   halla = list(class = c('mieco', 'data.frame'), kind = 'halla'),
+  ctf = list(class = c('mieco', 'matrix', 'array'), kind = 'ord', plots = c('scatter', 'rank', 'curve')),
   da_lm = list(class = c('mieco', 'data.frame'), kind = c('da_lm', 'da', 'features'), plots_depend = TRUE),
   da_sensitivity = list(class = c('mieco', 'data.frame'), kind = 'da_sensitivity', plots_depend = TRUE),
   da_table = list(class = 'data.frame'),
@@ -1629,6 +1634,7 @@ FN_RETURNS <- list(
   sorensen_nestedness = list(class = c('mieco', 'dist'), kind = 'dist'),
   sorensen_turnover = list(class = c('mieco', 'dist'), kind = 'dist'),
   sourcetracker = list(class = c('mieco', 'matrix', 'array'), kind = 'source'),
+  feast = list(class = c('mieco', 'matrix', 'array'), kind = 'source'),
   sparcc = list(class = c('mieco', 'dist'), kind = 'dist'),
   species_accumulation = list(class = c('mieco', 'data.frame'), kind = 'species_accumulation', plots_depend = TRUE),
   species_pool = list(class = c('mieco', 'data.frame'), kind = 'species_pool'),
@@ -1677,6 +1683,9 @@ FN_RETURNS <- list(
 PAIRWISE_ONLY <- list(when = list(when_is('pairwise', TRUE)))
 ALPHA_LEFT_OPEN <- arg('number', min = 0, max = 1, exclusive_min = TRUE)
 
+# The gemelli methods fit at most 10 axes.
+UP_TO_10_AXES <- arg('integer', min = 1, max = 10)
+
 FN_PARAMS_CHECKED <- list(
   alpha_div          = list(cutoff = list(when = list(when_is('metric', 'ace'))),
                             q      = list(when = list(when_is('metric', 'hill'))),
@@ -1717,8 +1726,10 @@ FN_PARAMS_CHECKED <- list(
   dmm                = list(n_starts = INT1, tol = NUM0),
   mds                = list(max_iters = INT0, tol = NUM0),
   nmds               = list(max_iters = INT0, tol = NUM0),
-  rpca               = list(tol = NUM0),
-  rpca_phylo         = list(tol = NUM0),
+  ctf                = list(tol = NUM0, n_starts = INT1, n_axes = UP_TO_10_AXES),
+  rpca               = list(tol = NUM0, n_axes = UP_TO_10_AXES),
+  rpca_joint         = list(n_axes = UP_TO_10_AXES),
+  rpca_phylo         = list(tol = NUM0, n_axes = UP_TO_10_AXES),
   metagenomeseq_zig  = list(tol = NUM0),
   enterotype         = list(n_types = arg('integer', min = 2, max_n = NA)),
   maaslin3           = list(n_draws = INT2),
@@ -2078,6 +2089,7 @@ NULL_NOTES <- list(
   'alpha_clme$nodes'              = 'Umbrellas and valleys: every level between the first and the last, each a pattern of its own; trees: the first level.',
   'hill_standardize$coverage'     = 'With no `depth` either: the smallest coverage the samples reach at twice their size.',
   'hill_standardize$depth'        = 'Standardized to a coverage instead.',
+  'feast$depth'                   = 'No rarefaction.',
   'count_ord$groups'              = 'No variables: an unconstrained ordination.',
   'dist_ord$groups'               = 'No variables: an unconstrained ordination.',
   'plot_mieco_ancombc$covariate'  = 'The first covariate other than the intercept.',
@@ -2210,6 +2222,7 @@ DATA_RULES <- list(
   coda_lasso_pairwise = TWO_CLASSES,
   elastic_net        = TWO_CLASSES,
   neutral_model      = list(list(when = list(when_set('groups')), requires = list(when_min_per_level('groups', 2)))),
+  ctf                = list(list(requires = list(when_min_levels('subjects', 2), when_min_levels('states', 2)))),
   first_differences  = NO_MISSING('subjects', 'states'),
   first_distances    = NO_MISSING('subjects', 'states'),
   nmit               = NO_MISSING('subjects'),
