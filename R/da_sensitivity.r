@@ -123,6 +123,7 @@
 #' | [deseq2()], [deseq2_lrt()] | **`norm`** (`"rle_poscounts"`, `"tmm"`, `"css"`, `"gmpr"`), `fit_type` (`"parametric"`, `"local"`, `"mean"`) |
 #' | [edger()], [edger_lrt()], [edger_exact()], [limma_voom()] | **`norm`** (`"tmm"`, `"rle_poscounts"`, `"css"`, `"gmpr"`, `"none"`) |
 #' | [metagenomeseq()] | **`norm`** (`"css"`, `"tmm"`, `"rle_poscounts"`, `"gmpr"`, `"percent"`) |
+#' | [corncob()] | **`phi_formula`** (`"~1"`) |
 #'
 #' Any of a setting's values can be given, not just these. The defaults
 #' leave out a pseudocount that would change nothing: with a `norm` that
@@ -174,6 +175,12 @@
 #' * `norm`: the normalization, an assumption about each sample's total
 #'   load (its scale): size factors for the count models, the log-ratio
 #'   transform for the others.
+#' * `phi_formula`: [corncob()]'s model of each feature's variability:
+#'   the base run's (by default the abundance model, so that the
+#'   variability may differ with the same covariates) against `"~1"`, the
+#'   same variability in every sample, which is what the other count
+#'   models assume. Any formulas of the variables in `data` can be given
+#'   as strings.
 #' * `zero_handling`, `transform`, `scale_model`, `fit_type`: as in
 #'   [linda()], [maaslin2()], [dirmult_lm()] and [deseq2()].
 #'

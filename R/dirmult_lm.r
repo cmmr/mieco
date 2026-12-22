@@ -383,7 +383,7 @@ dirmult_lm_fit <- function (
       stop_input('Not found in `data`: ', name_list(v))
     idv <- des$data[[v]]
     if (anyNA(idv))
-      stop_input('Missing values (NA) in `data` column ', name_list(v), arg = 'data', columns = v, class = 'mieco_na_error')
+      stop_input('Missing values (NA) in `data` column ', name_list(v), arg = 'data', columns = v, class = 'mieco_na_error')  # nocov: da_design() has left out samples with NA in the formula's columns
     codes <- as.integer(factor(as.character(idv)))
     J <- max(codes)
     if (J < 2L)

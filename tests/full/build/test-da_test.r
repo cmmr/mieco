@@ -402,7 +402,7 @@
   expect_identical(df$id[!df$signed], c('ancom', 'lefse', 'indicator_species'))
   expect_identical(sort(df$id), sort(c('ancom', 'ancombc', 'ancombc2', 'dirmult_ttest', 'dirmult_lm',
                                        'da_wilcoxon', 'da_ttest', 'da_lm', 'deseq2', 'deseq2_lrt', 'fastancom', 'linda', 'maaslin2', 'maaslin3', 'limma_voom', 'limma', 'edger', 'edger_lrt', 'edger_exact', 'metagenomeseq', 'metagenomeseq_zig',
-                                       'lefse', 'indicator_species')))
+                                       'lefse', 'indicator_species', 'corncob')))
   expect_true(all(df$design %in% c('groups', 'model')) && is.logical(df$zero_free_ok))
   expect_identical(rownames(list_da_tests(nm = 'id')), df$id)
   expect_identical(names(list_da_tests('func')), df$id)
@@ -538,3 +538,42 @@ local({
   expect_error(da_table(simper(x, g, permutations = 0)), 'result of da_test')
   expect_error(da_table(mieco_plain(da_ttest(x, g, cpus = 1))), 'result of da_test')
 })
+
+
+  # -----------------------------------------------------------------------
+  # The OLS kernel: classical, HC0 and HC3 standard errors, missing values
+  # and aliased columns.
+  # -----------------------------------------------------------------------
+
+  set.seed(3)
+  X <- cbind(1, rnorm(30), rep(0:1, 15), rnorm(30))
+  Y <- matrix(rnorm(30 * 5), 30, 5)
+  Y[c(2, 9), 2] <- NaN
+  Y[X[, 3] == 1, 3] <- NaN            # column 3 aliased for this response
+  for (st in 0:2) {
+    k <- .Call(C_feature_lm, X, Y, 1e-7, st)
+    for (j in 1:5) {
+      ok <- !is.na(Y[, j])
+      Xo <- X[ok, , drop = FALSE]
+      m  <- stats::lm(Y[ok, j] ~ Xo - 1)
+      cf <- unname(stats::coef(m)); cf[is.na(cf)] <- NaN
+      expect_true(maxrel(k$coef[j, ], cf) < 1e-11, info = paste(st, j))
+      expect_identical(k$rank[[j]], m$rank, info = paste(st, j))
+      expect_true(maxrel(k$rss[[j]], sum(stats::resid(m)^2)) < 1e-11, info = paste(st, j))
+      keep <- !is.na(stats::coef(m))
+      if (st == 0) {
+        se <- rep(NaN, 4); se[keep] <- summary(m)$coefficients[, 2]
+      }
+      else {
+        Xk <- Xo[, keep, drop = FALSE]
+        e  <- stats::resid(m)
+        h  <- stats::hatvalues(m)
+        w  <- if (st == 1) e^2 else e^2 / (1 - h)^2
+        B  <- solve(crossprod(Xk))
+        V  <- B %*% crossprod(Xk * w, Xk) %*% B
+        se <- rep(NaN, 4); se[keep] <- sqrt(diag(V))
+        expect_true(maxrel(k$resid[ok, j], unname(e), floor = 1e-8) < 1e-10, info = paste(st, j))
+      }
+      expect_true(maxrel(k$se[j, ], se) < 1e-10, info = paste(st, j))
+    }
+  }

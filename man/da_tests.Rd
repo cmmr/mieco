@@ -35,8 +35,8 @@ A \code{list} with the following elements.
 \item \code{effect} : The result's column of effect sizes, e.g. \code{"log2_fc"}, or
 \code{NA} (ANCOM gives none)
 \item \code{base} : The base of the effect sizes' logs: \code{"e"}, \code{"2"}, or \code{"norm"}
-(natural logs for a log-ratio \code{norm}, no logs otherwise); \code{NA} without
-effect sizes
+(natural logs for a log-ratio \code{norm}, no logs otherwise); \code{"logit"}
+for log odds ratios (\code{\link[=corncob]{corncob()}}); \code{NA} without effect sizes
 \item \code{zero_free_ok} : Whether the method may be given a table with its zeros
 replaced (\code{\link[=replace_zeros]{replace_zeros()}}): \code{FALSE} for the methods that model counts
 \item \code{signed} : Whether the effect sizes have a direction, so that they rank

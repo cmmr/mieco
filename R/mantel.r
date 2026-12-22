@@ -650,7 +650,7 @@ mantel_column <- function (v, arg, data) {
       'anosim().', arg = 'data' )
 
   if (anyNA(col))
-    stop_input('Missing values (NA) in `data` column ', name_list(v), '.', arg = 'data', columns = v, class = 'mieco_na_error')
+    stop_input('Missing values (NA) in `data` column ', name_list(v), '.', arg = 'data', columns = v, class = 'mieco_na_error')  # nocov: na_rule() has left out samples with NA in the column
 
   unname(as.double(col))
 }

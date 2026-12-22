@@ -28,6 +28,37 @@ qw   <- function (expr) suppressWarnings(expr)
 vec  <- function (x) { v <- unclass(x); attributes(v) <- NULL; stats::setNames(v, names(x)) }
 
 
+# Plain-R NODF / WNODF by a double loop over pairs (as the validation
+# tier's), for the long lines' counting path (24 entries or more), with
+# ties, every order and weighting.
+ref_nodf <- function (x, weighted = FALSE, order = TRUE, wbinary = FALSE) {
+  one <- function (m) {
+    f <- rowSums(m > 0)
+    if (order) { o <- order(-f); m <- m[o, , drop = FALSE]; f <- f[o] }
+    n <- nrow(m); s <- 0
+    if (n > 1) for (a in 1:(n - 1)) for (b in (a + 1):n) if (f[a] > f[b] && f[b] > 0) {
+      k <- if (!weighted) sum(m[a, ] > 0 & m[b, ] > 0)
+           else if (wbinary) sum(m[b, ] > 0 & m[a, ] >= m[b, ])
+           else sum(m[b, ] > 0 & m[a, ] > m[b, ])
+      s <- s + 100 * k / f[b]
+    }
+    c(s, n * (n - 1) / 2)
+  }
+  r <- one(x); cc <- one(t(x))
+  c(nodf = (r[1] + cc[1]) / (r[2] + cc[2]), nodf_samples = r[1] / r[2],
+    nodf_features = cc[1] / cc[2])
+}
+
+set.seed(5)
+xl <- matrix(rpois(30 * 40, 2) * (runif(30 * 40) < 0.6), 30, 40)
+xl[xl > 0] <- sample(1:3, sum(xl > 0), TRUE)
+for (o in c(TRUE, FALSE)) {
+  expect_true(rel(vec(weighted_nodf(xl, order = o)), ref_nodf(xl, TRUE, o)) < 1e-12, info = o)
+  expect_true(rel(vec(weighted_nodf(xl, order = o, wbinary = TRUE)), ref_nodf(xl, TRUE, o, TRUE)) < 1e-12, info = o)
+  expect_true(rel(vec(nodf(xl, order = o)), ref_nodf(xl, order = o)) < 1e-12, info = o)
+}
+
+
 #--------------------------------------------------
 # vegan, FALCON, nestedness_calculator.
 #--------------------------------------------------

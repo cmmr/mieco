@@ -360,7 +360,7 @@ add_graphics <- function (u, stream = FALSE) {
   u
 }
 
-SEPARATOR <- '^#\\s*-{2,}\\s*validation\\s*-{2,}\\s*$'
+SEPARATOR <- '^\\s*#\\s*-{2,}\\s*validation\\s*-{2,}\\s*$'
 
 split_file <- function (path, full = dirname(path), stream = FALSE, whole = NULL) {
   f  <- basename(path)

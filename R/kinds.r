@@ -27,8 +27,9 @@
 #' | Model | A fitted predictor, for `predict()` | `model` | [random_forest()], [coda_lasso()], [elastic_net()], [splsda()], [diablo()] |
 #'
 #' Some results are of a kind of their own, outside these: [mantel_correlogram()]
-#' (a row per distance class; [phylo_signal()]'s is one too) and [distance_decay()] (a row per group's fit,
-#' so not a `test`, which promises one row), among others.
+#' (a row per distance class; [phylo_signal()]'s is one too), [distance_decay()] (a row per group's fit,
+#' so not a `test`, which promises one row) and [coinertia()] (a list holding two ordinations and
+#' an RV test, kind `rv_test`), among others.
 #'
 #' Every result has the one class `mieco`, ahead of the class of what it
 #' is (`matrix`, `dist`, `data.frame`). Its kinds are in its `.mieco`

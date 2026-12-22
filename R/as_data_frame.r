@@ -56,7 +56,9 @@
 #' | [distance_decay()] | `fits`, `comparisons` (with groups), `pairs` |
 #' | [core_occupancy()] | `features`, `curve` |
 #' | [phylo_signal()] | `classes`, `optima` |
+#' | [coinertia()] | `axes`, `x_scores`, `y_scores`, `x_loadings`, `y_loadings`, `test` (with permutations) |
 #' | [stochasticity_ratio()] | `groups`, `pairs`, `bootstrap` and `comparisons` (with `compare`) |
+#' | [icamp()] | `pairs`, `groups`, `bins`, `contributions`, `taxa` |
 #'
 #' A part that a result doesn't have (a random forest fitted without
 #' cross-validation has no `roc`) is an error that names those it has.
@@ -172,7 +174,9 @@ RESULT_PARTS <- list(
   distance_decay     = c('fits', 'comparisons', 'pairs'),
   core_occupancy     = c('features', 'curve'),
   phylo_signal       = c('classes', 'optima'),
-  stochasticity_ratio = c('groups', 'pairs', 'bootstrap', 'comparisons') )
+  coinertia          = c('axes', 'x_scores', 'y_scores', 'x_loadings', 'y_loadings', 'test'),
+  stochasticity_ratio = c('groups', 'pairs', 'bootstrap', 'comparisons'),
+  icamp              = c('pairs', 'groups', 'bins', 'contributions', 'taxa') )
 
 kind_parts <- function (kind) {
   for (k in kind) if (!is.null(RESULT_PARTS[[k]])) return (RESULT_PARTS[[k]])
@@ -342,8 +346,8 @@ as_data_frame_mieco_variation_array <- function (x, part = 'pairs', ...) {
   }
   n   <- nrow(m)
   lab <- rownames(m) %||% as.character(seq_len(n))
-  if (n < 2L) return (data.frame(feature1 = character(0), feature2 = character(0),
-                                 log_ratio_variance = numeric(0), log_ratio_mean = numeric(0)))
+  if (n < 2L) return (data.frame(feature1 = character(0), feature2 = character(0),  # nocov start: variation_array() refuses fewer than 2 features
+                                 log_ratio_variance = numeric(0), log_ratio_mean = numeric(0)))  # nocov end
   a   <- rep(seq_len(n - 1L), (n - 1L):1)
   b   <- unlist(lapply(seq_len(n - 1L), function (k) (k + 1L):n))
   # Above the diagonal, the variances; below, the means of

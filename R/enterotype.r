@@ -313,7 +313,7 @@ types_proportions <- function (x, margin) {
 validate_n_types <- function (n_types, n, default = FALSE) {
   if (default) {
     k <- min(10L, n - 1L)
-    if (k < 2L) stop_input('`n_types`: at least 3 samples are needed for 2 types.', arg = 'n_types')
+    if (k < 2L) stop_input('`n_types`: at least 3 samples are needed for 2 types.', arg = 'n_types')  # nocov: enterotype() stops on fewer than 3 samples before
     return (say_auto('n_types', seq.int(2L, k), sprintf(
       'n_types = 2 to %d%s.', k, if (k < 10L) sprintf(': there are %d samples', n) else '' )))
   }

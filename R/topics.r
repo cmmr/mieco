@@ -258,6 +258,8 @@ TOPICS <- utils::read.csv(
     principal_response_curves,        principal_response_curves,        ordination,                                             \"Model building\",              4, 
     procrustes,                       procrustes,                       ordination,                                             \"Comparing ordinations\",       1, 
     procrustes_test,                  procrustes_test,                  ordination,                                             \"Comparing ordinations\",       2, 
+    coinertia,                        coinertia,                        ordination,                                             \"Comparing ordinations\",       3, \"CoIA, RV coefficient\"
+    coinertia_plots,                  coinertia_plots,                  ordination,                                             ,                                0, 
     list_dist_ords,                   list_dist_ords,                   ordination,                                             \"Programmatic access\",         0, 
     match_dist_ord,                   list_dist_ords,                   ordination,                                             \"Programmatic access\",         0, 
     list_count_ords,                  list_count_ords,                  ordination,                                             \"Programmatic access\",         0, 
@@ -329,6 +331,7 @@ TOPICS <- utils::read.csv(
     edger_exact,                      edger_lrt,                        differential_abundance,                                 \"Differential abundance\",     12, 
     metagenomeseq,                    metagenomeseq,                    differential_abundance,                                 \"Differential abundance\",     13, 
     metagenomeseq_zig,                metagenomeseq,                    differential_abundance,                                 \"Differential abundance\",     14, 
+    corncob,                          corncob,                          differential_abundance,                                 \"Differential abundance\",      0, 
     maaslin2,                         maaslin2,                         differential_abundance,                                 \"Differential abundance\",      5, 
     maaslin3,                         maaslin3,                         differential_abundance,                                 \"Differential abundance\",      6, 
     lefse,                            lefse,                            differential_abundance,                                 \"Differential abundance\",     17, 
@@ -389,6 +392,8 @@ TOPICS <- utils::read.csv(
     raup_crick_bray,                  raup_crick_bray,                  community_ecology/stegen_s_framework,                   \"Community assembly\",          5, 
     phylo_signal,                     phylo_signal,                     community_ecology/stegen_s_framework,                   \"Community assembly\",          8, \"phylogenetic signal in niche preferences\"
     raup_crick_null,                  raup_crick_bray,                  community_ecology/stegen_s_framework,                   \"Community assembly\",          6, 
+    icamp,                            icamp,                            community_ecology/stegen_s_framework,                   \"Community assembly\",          7, \"iCAMP\"
+    icamp_plots,                      icamp_plots,                      community_ecology/stegen_s_framework,                   ,                                0, 
     niche_breadth,                    niche_breadth,                    community_ecology/niche_breadth,                        \"Community assembly\",          8, 
     niche_breadth_test,               niche_breadth,                    community_ecology/niche_breadth,                        \"Community assembly\",          9, 
     niche_breadth_community,          niche_breadth,                    community_ecology/niche_breadth,                        \"Community assembly\",         10, 
@@ -453,6 +458,7 @@ TOPICS <- utils::read.csv(
     edger_plots,                      edger_plots,                      plotting_and_printing,                                  ,                                0, 
     edger_lrt_plots,                  edger_lrt_plots,                  plotting_and_printing,                                  ,                                0, 
     metagenomeseq_plots,              metagenomeseq_plots,              plotting_and_printing,                                  ,                                0, 
+    corncob_plots,                    corncob_plots,                    plotting_and_printing,                                  ,                                0, 
     maaslin2_plots,                   maaslin2_plots,                   plotting_and_printing,                                  ,                                0, 
     maaslin3_plots,                   maaslin3_plots,                   plotting_and_printing,                                  ,                                0, 
     lefse_plots,                      lefse_plots,                      plotting_and_printing,                                  ,                                0, 

@@ -120,8 +120,8 @@ METHODS_WRAPPER_LEADS <- c(
 # not: the method's key settings. tests/full/build/test-methods_text.r checks
 # that every export that returns a result is here or in a registry, and
 # that each key is one that the function's help page cites.
-mf <- function (lead, keys = character(0), show = character(0))
-  list(lead = lead, keys = keys, show = show)
+mf <- function (lead, keys = character(0), show = character(0))  # nocov start: run when the package is built
+  list(lead = lead, keys = keys, show = show)                     # nocov end
 
 # For a lead or keys function: whether argument `nm` was given a value
 # that isn't NULL, small (in `a`) or not (named in the step's `omitted`,
@@ -203,6 +203,7 @@ METHODS_FNS <- list(
                              if (!isFALSE(a$compare)) ', with bootstrap comparisons of the groups'),
                            keys = c('ning2019', 'liang2020'),
                            show = c('metric', 'null_model', 'abundance_weighted', 'n_draws')),
+  icamp    = mf('The relative importance of selection, dispersal and drift in the turnover between samples was estimated by phylogenetic bin-based null model analysis (iCAMP), with betaMPD against taxa shuffled within each bin and Bray-Curtis against null communities', c('ning2020', 'stegen2015'), c('max_distance', 'min_bin_size', 'index', 'n_draws')),
 
   # Associations and networks.
   assoc_network = mf('An association network of the features was built and its centralities, hubs and clusters analysed', c('peschel2021', 'clauset2004', 'guimera2005'), c('threshold', 'alpha', 'clusters', 'hubs')),
@@ -228,6 +229,11 @@ METHODS_FNS <- list(
   ord_biplot    = mf('The features of a table were fitted onto the axes of the ordination by least squares, for the arrows of a biplot', c('legendre1998', 'dargie1984')),
   procrustes    = mf('One ordination was rotated onto the other by Procrustes analysis', c('gower1975', 'peresneto2001'), 'symmetric'),
   procrustes_test = mf('The agreement of two ordinations was tested by a Procrustes randomization test (PROTEST)', c('jackson1995', 'peresneto2001')),
+  coinertia     = mf(function (a) paste0(
+                       'The structure shared by the two tables was analysed by co-inertia analysis',
+                       if (!identical(a$permutations, 0) && !identical(a$permutations, 0L)) ', with a permutation test of the RV coefficient'),
+                     keys = c('doledec1994', 'dray2003', 'robert1976'),
+                     show = c('x_method', 'y_method')),
   bioenv        = mf('The subset of environmental variables that best matches the community dissimilarities was found by BIOENV', 'clarke1993b', c('method', 'metric')),
   forward_select = mf('Explanatory variables were selected by forward selection with a double stopping criterion', 'blanchet2008', 'alpha'),
   backward_select = mf('Model terms were selected by backward elimination, the random term first, by a likelihood ratio test, then the fixed terms', 'kuznetsova2017', c('criterion', 'alpha', 'alpha_random')),
@@ -362,7 +368,7 @@ methods_sentence <- function (step, prev = NA_character_) {
   # normalize() names its method in `norm`.
   if (identical(fn, 'normalize')) {
     norm <- step$args$norm
-    if (is.null(norm)) norm <- tryCatch(eval(formals(normalize)$norm), error = function (e) NULL)
+    if (is.null(norm)) norm <- tryCatch(eval(formals(normalize)$norm), error = function (e) NULL)  # nocov: `norm` is required
     id   <- tryCatch(match_norm(norm[[1L]])$id, error = function (e) NA_character_)
     key  <- paste0('normalize:', id)
   }

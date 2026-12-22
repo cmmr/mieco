@@ -2111,6 +2111,25 @@
   page warns that fitZig had badly inflated false discovery rates in
   benchmarks.
 
+* New `corncob()`: corncob's beta-binomial regression (Martin, Witten &
+  Willis 2020), written clean room from the paper, corncob's documentation
+  and its outputs. Each feature's count out of its sample's total is
+  beta-binomial, its mean relative abundance a logistic-linear model of
+  `formula` and its over-dispersion one of `phi_formula` (by default the
+  same model), so differential abundance is tested while differential
+  variability is modelled, and with `variability = TRUE` tested too
+  (columns `phi_*`). Wald tests from the observed information, or
+  likelihood ratio tests (`lrt = TRUE`), of every coefficient; a parametric
+  bootstrap with `n_draws`. Features whose presence a design separates
+  (corncob's discriminant taxa) are found exactly beforehand and get `NA`.
+  Estimates and standard errors equal corncob 0.4.2's to about 1e-7 (its
+  optimizer's tolerance), likelihood ratio p-values to about 1e-9.
+  Threaded C over a sparse table, the same for any `cpus` (200 samples x
+  100 features, `~ g + age`: 0.26 s on one core, corncob 9.8 s). A
+  method of `da_test()` (`'corncob'`, `'bbdml'`, `'beta-binomial'`), with
+  volcano, MA, forest and rank plots of either model; `da_sensitivity()`
+  reruns it with `phi_formula = "~1"`.
+
 * New `mirkat()`: the microbiome regression-based kernel association test
   (MiRKAT; Zhao et al. 2015), written clean-room from the papers and from a
   mathematical specification of MiRKAT 1.2.3's p-values. It tests whether
@@ -3034,6 +3053,45 @@
   ratios and `plot_box()` of the bootstrap values. Threaded C, the same for
   any `cpus`; 'pe' is a new null model of the presence-absence models
   `nodf_test()` uses.
+
+* New `coinertia()`: co-inertia analysis of two tables of the same samples
+  (Doledec & Chessel 1994; Dray et al. 2003), such as taxa and metabolites
+  or a community and its environment, with the RV coefficient (Robert &
+  Escoufier 1976) and its permutation test. Each table is analysed by
+  `x_method` / `y_method`: `'pca'` (the default for a table or an
+  ordination), `'pca_scaled'`, `'ca'` (whose sample weights the other
+  table then takes) or `'pcoa'` (the default for a `dist` object). Written
+  from the papers and ade4's documentation and outputs (ade4 is GPL): its
+  eigenvalues, scores (`lX`, `lY`), loadings (`c1`, `l1`), summary and RV
+  coefficient agree with `ade4::coinertia()` to 1e-13 for PCA, scaled PCA,
+  CA and weighted PCoA analyses; the RV coefficient with hoggorm's
+  `RVcoeff()` and FactoMineR's `coeffRV()`, and two centred PCAs with
+  scikit-learn's `PLSSVD`. A list of kind `coinertia`, with ordinations
+  `x_scores` and `y_scores` (biplots with their loadings), `x_loadings`,
+  `y_loadings`, an `axes` table (covariances, correlations, inertia
+  ratios), `rv`, and `test` (kind `rv_test`); parts `axes`, `x_scores`,
+  `y_scores`, `x_loadings`, `y_loadings` and `test`. `plot_scatter()`
+  draws each sample's arrow from its place in `x` to its place in `y`,
+  and `plot_null()` the test. The permutations run in threaded C, the
+  same for any `cpus`.
+
+* New `icamp()`: iCAMP, community assembly by phylogenetic bin (Ning et al.
+  2020). The taxa are binned by the tree (cut at `max_distance`, bins of at
+  least `min_bin_size` taxa, small ones merged with their nearest
+  relatives: the bins of iCAMP's `taxa.binphy.big()`), and within each bin
+  and pair of samples beta MPD is tested against taxa shuffled within the
+  bin and Bray-Curtis against null communities, by iCAMP's confidence index
+  (`index = 'confidence'`) or by beta NRI and RC bray (`'ses_rc'`); each
+  bin's process is weighted by its abundance in the pair, giving the
+  relative importance of homogeneous and heterogeneous selection,
+  homogenizing dispersal, dispersal limitation and drift in each pair, per
+  group, and per bin. Matches iCAMP 1.9.1's bins, observed values and
+  weights exactly and its null values within Monte Carlo error, in threaded
+  C (on a 10-sample, 40-taxon table, iCAMP's `icamp.big()` took 5 minutes
+  for 200 draws, `icamp()` under a second for 4,000). A list of kind `icamp` with parts
+  `pairs`, `groups`, `bins`, `contributions` and `taxa`; `plot()` draws the
+  processes' importance per group with `plot_bar()`, and the bins with
+  `plot_heatmap()`. The same for any `cpus`.
 
 * New `lefse()`: LEfSe, LDA effect size biomarker discovery (Segata et al.
   2011), ported from LEfSe 1.1.2: a Kruskal-Wallis test of each feature, the

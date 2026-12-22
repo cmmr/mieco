@@ -320,6 +320,9 @@
   expect_true(is_mieco(asm, 'assembly') && nrow(asm) == 6L && is.factor(asm$process))
   nst <- stochasticity_ratio(counts, rep(c('a', 'b'), each = 10), n_draws = 9L, n_bootstraps = 9L, cpus = cpus)
   expect_true(is_mieco(nst, 'stochasticity_ratio') && nrow(nst) == 2L && all(is.finite(nst$mst)))
+  icp <- icamp(mieco::ex_counts, mieco::ex_tree, min_bin_size = 2L, n_draws = 9L, cpus = cpus)
+  expect_true(is_mieco(icp, 'icamp') && nrow(icp$pairs) == 6L)
+  expect_true(all(abs(rowSums(icp$pairs[, 3:7]) - 1) < 1e-9))
 
   # Longitudinal: 5 subjects at 4 states.
   lm_meta <- data.frame(
@@ -560,6 +563,9 @@
   z <- metagenomeseq_zig(xm, groups = rep(c('a', 'b'), each = 6), cpus = cpus)
   expect_true(is_mieco(z, 'metagenomeseq_zig') && nrow(z) == 30L && identical(attr(z, 'method'), 'metagenomeseq_zig'))
   expect_true(all(z$p_value >= 0 & z$p_value <= 1, na.rm = TRUE) && !anyNA(z$reject))
+  z <- corncob(xd, groups = rep(c('a', 'b'), each = 6), variability = TRUE, cpus = cpus)
+  expect_true(is_mieco(z, 'corncob') && nrow(z) == 30L && identical(attr(z, 'method'), 'corncob'))
+  expect_true(all(z$p_value >= 0 & z$p_value <= 1, na.rm = TRUE) && !anyNA(z$reject) && !anyNA(z$phi_reject))
   z <- maaslin2(cz, ~ grp + x, meta, min_prevalence = 0, cpus = cpus)
   expect_true(is_mieco(z, 'maaslin2') && nrow(z) == 24L && !anyNA(z$reject) && identical(attr(z, 'method'), 'maaslin2'))
   for (nm in c('css', 'tmm')) {
@@ -740,6 +746,9 @@
   pr <- procrustes(o, pcoa(dm, n_axes = 2, cpus = cpus), cpus = cpus)
   expect_true(is_ord(pr, 'PCoA'))
   expect_true(is.finite(attr(pr, 'ss')))
+  ci <- coinertia(counts, cbind(meta['x'], y = sin(1:20)), 'ca', 'pca_scaled', permutations = 9, cpus = cpus)
+  expect_true(is_mieco(ci, 'coinertia') && ci$rv >= 0 && ci$rv <= 1 && is_mieco(ci$test, 'test'))
+  expect_identical(dim(ci$x_scores), c(20L, 2L))
 
   expect_true(any(grepl('PCoA1', capture.output(print(o)))))
 
@@ -927,6 +936,8 @@
   expect_true(drawn(bnt))    # beta_nti()
   expect_true(drawn(asm))    # assembly_processes()
   expect_true(drawn(asm, type = 'scatter'))
+  expect_true(drawn(icp))    # icamp()
+  expect_true(drawn(icp, type = 'heatmap'))
   expect_true(drawn(fdi))    # first_differences()
   expect_true(drawn(fdt))    # first_distances()
   expect_true(drawn(dys))    # dysbiosis_score()
@@ -955,6 +966,7 @@
   expect_true(drawn(edger_exact(xd * 3, groups = rep(c('a', 'b'), each = 6), cpus = cpus)))
   expect_true(drawn(metagenomeseq(xm, rep(c('a', 'b'), each = 6), cpus = cpus)))
   expect_true(drawn(metagenomeseq_zig(xm, groups = rep(c('a', 'b'), each = 6), cpus = cpus), type = 'ma'))
+  expect_true(drawn(corncob(xd, groups = rep(c('a', 'b'), each = 6), cpus = cpus), type = 'forest'))
   expect_true(drawn(fastancom(counts, ~ grp + x, meta, term = 'grp', cpus = cpus)))
   expect_true(drawn(fastancom(counts, 'grp', meta, cpus = cpus), type = 'volcano'))
   expect_true(drawn(maaslin3(cz, ~ grp + x, meta, n_draws = 200L, cpus = cpus)))

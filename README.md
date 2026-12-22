@@ -49,13 +49,13 @@ with large datasets. `mieco` addresses this by providing:
 | Ordination of counts     | `count_ord()`     | `pca()`, `rpca()`, `rpca_phylo()`, `dpcoa()`, `rda()`, `cca()`, `ca()`, `lda()`, `plsda()`, `oplsda()`, `splsda()`, and 1 more |
 | Multi-omics integration  |                   | `diablo()` (DIABLO: multi-block sparse PLS-DA), `diablo_tune()` |
 | Biplots                  |                   | `ord_biplot()`, `envfit()`, `ord_surface()` |
-| Comparing ordinations    |                   | `procrustes()`, `procrustes_test()` |
+| Comparing ordinations    |                   | `procrustes()`, `procrustes_test()`, `coinertia()` (CoIA, RV coefficient) |
 | Model building           |                   | `varpart()`, `forward_select()`, `bioenv()`, `principal_response_curves()`, `mantel_regression()`, `vif()`, `backward_select()`, `varpart_hierarchical()` |
 | Statistical tests        | `dist_test()`     | `permanova()`, `permdisp()`, `anosim()`, `mrpp()`, `mantel()`, `mantel_partial()`, `mirkat()`, `pairwise_letters()` |
 | Power analysis           |                   | `permanova_power()`, `alpha_power()`, `composition_power()` |
 | Interpreting differences |                   | `simper()`, `titan()` (TITAN: change points along a gradient) |
 | Spatial                  |                   | `moran_i()`, `dbmem()`, `mantel_correlogram()`, `geo_dist()` (great-circle and geodesic distances), `distance_decay()` (distance-decay slopes, compared between groups) |
-| Differential abundance   | `da_test()`       | `ancom()`, `ancombc()`, `fastancom()`, `linda()`, `maaslin2()`, `maaslin3()`, `deseq2()`, `limma_voom()`, `limma()`, `edger()`, `edger_lrt()`, `edger_exact()`, `metagenomeseq()`, `metagenomeseq_zig()`, `dirmult_ttest()`, `dirmult_lm()`, `lefse()`, `indicator_species()`, `da_wilcoxon()`, `da_sensitivity()`, and 10 more |
+| Differential abundance   | `da_test()`       | `ancom()`, `ancombc()`, `fastancom()`, `linda()`, `maaslin2()`, `maaslin3()`, `deseq2()`, `limma_voom()`, `limma()`, `edger()`, `edger_lrt()`, `edger_exact()`, `metagenomeseq()`, `metagenomeseq_zig()`, `dirmult_ttest()`, `dirmult_lm()`, `lefse()`, `indicator_species()`, `da_wilcoxon()`, `da_sensitivity()`, and 11 more |
 | Compositional data       | `replace_zeros()` | `replace_zeros_mult()`, `replace_zeros_gbm()`, `replace_zeros_sq()`, `replace_zeros_bl()`, `replace_zeros_czm()`, `alr()`, `ilr()`, `philr()`, `log_ratio()`, `balance()`, `log_ratio_features()`, `variation_array()`, `zero_pattern()`, `coda_dendrogram()` |
 | Feature associations     | `feature_assoc()` | `vlr()`, `rho_p()`, `phi_s()`, `sparcc()`, `spiec_easi_mb()`, `spiec_easi_glasso()`, `secom_pearson()`, `secom_spearman()`, `secom_dcor()`, `assoc_pairs()`, `assoc_network()`, `assoc_network_robustness()`, `assoc_network_vulnerability()`, `assoc_cohesion()`, `cross_assoc()`, and 6 more |
 | Absolute abundance       |                   | `qmp_scale()`, `qmp_rarefy()` |
@@ -63,7 +63,7 @@ with large datasets. `mieco` addresses this by providing:
 | Source tracking          |                   | `sourcetracker()` |
 | Quality control          |                   | `decontam()`, and 2 more |
 | Core and shared features |                   | `core_features()`, `core_abundance()`, `shared_features()` (Venn and UpSet plots), `abundance_classes()` (abundant and rare sub-communities), `core_occupancy()` (abundance-occupancy core) |
-| Community assembly       |                   | `neutral_model()`, `mpd_ses()` (NRI), `mntd_ses()` (NTI), `beta_nti()`, `raup_crick_bray()`, `raup_crick_null()`, `assembly_processes()` (QPEN), `phylo_signal()` (phylogenetic signal in niche preferences), `niche_breadth()`, `niche_breadth_test()`, `niche_breadth_community()`, `nodf()`, `weighted_nodf()`, `nodf_test()` (nestedness), `stochasticity_ratio()` (NST, MST), and 5 more |
+| Community assembly       |                   | `neutral_model()`, `mpd_ses()` (NRI), `mntd_ses()` (NTI), `beta_nti()`, `raup_crick_bray()`, `raup_crick_null()`, `assembly_processes()` (QPEN), `icamp()` (iCAMP), `phylo_signal()` (phylogenetic signal in niche preferences), `niche_breadth()`, `niche_breadth_test()`, `niche_breadth_community()`, `nodf()`, `weighted_nodf()`, `nodf_test()` (nestedness), `stochasticity_ratio()` (NST, MST), and 5 more |
 | Longitudinal             |                   | `first_differences()`, `first_distances()`, `volatility()`, `nmit()`, `feature_volatility()`, `subject_summary()`, `dysbiosis_score()` (distance to the controls) |
 | Batch correction         | `batch_correct()` | `mmuphin()`, `combat()`, `combat_seq()`, `conqur()`, `conqur_tune()`, `percentile_norm()` (percentiles of the controls) |
 | Prediction               |                   | `random_forest()`, `coda_lasso()`, `coda_lasso_pairwise()`, `elastic_net()` |

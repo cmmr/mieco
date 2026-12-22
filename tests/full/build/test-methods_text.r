@@ -120,4 +120,14 @@
   expect_error(methods_text(sqrt(shannon(ex_counts))), 'no history', class = 'mieco_input_error')
   expect_error(methods_text(ord, 'html'))
 
+# Steps no registry or entry describes: their help page's title, else a
+# generic sentence; and the internals' corners.
+expect_identical(methods_sentence(list(fn = 'not_a_function', args = list()))$lead, 'A further step was run')
+expect_identical(methods_title('pcoa'), 'Principal Coordinates Analysis (PCoA)')
+expect_null(methods_title('not_a_function'))
+expect_null(methods_permutations(list(fn = 'not_a_function', args = list())))
+expect_null(methods_permutations(list(fn = 'varpart', args = list(chisquare = TRUE, adjusted = FALSE))))
+# Printing wraps to the console's width.
+expect_stdout(print(methods_text(pcoa(bray(mieco::ex_counts, cpus = 1L), cpus = 1L))), 'References')
+
 #})

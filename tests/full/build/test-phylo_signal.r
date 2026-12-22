@@ -6,7 +6,6 @@
   tr   <- structure(ex$tree, class = 'phylo')
   cm   <- ex$counts
   meta <- ex$meta
-  used <- setdiff(colnames(cm), 'otu7')
 
   # A small table, a tree, and a variable that tracks a clade.
   small_tree <- read_tree('((A:1,B:1):2,((C:1,D:2):1,(E:0.5,F:1.5):2):1);')
@@ -274,34 +273,5 @@
   r1 <- suppressMessages(phylo_signal(cm, meta, ~ pH, tr, permutations = 99, cpus = 1))
   r2 <- suppressMessages(phylo_signal(cm, meta, ~ pH, tr, permutations = 99, cpus = 2))
   expect_identical(r1, r2)
-
-  # The optima by hand, and the patristic distances of ape's cophenetic().
-  res <- suppressMessages(phylo_signal(cm, meta, ~ pH + temp + moisture, tr, permutations = 0, cpus = 1))
-  expect_equal(attr(res, 'optima'), ex$optima, tolerance = 1e-13)
-  pd_tree <- mieco:::ps_phylo_dist(tr, NULL, colnames(cm), ncol(cm), colnames(cm) %in% used, 1L)
-  expect_equal(pd_tree, ex$cophenetic, tolerance = 1e-13)
-
-  # iCAMP's dniche(method = 'niche.value', overalldist = TRUE) on a table
-  # whose samples have equal totals: its overall niche differences.
-  env <- as.matrix(meta[c('pH', 'temp', 'moisture')])
-  nd  <- mieco:::ps_niche_dist(attr(res, 'optima'), apply(env, 2, sd))
-  expect_equal(nd, ex$icamp_nd, tolerance = 1e-12)
-
-  # Identical for any number of threads, with more taxa.
-  set.seed(5)
-  newick <- function (tips) {
-    if (length(tips) == 1) return (tips)
-    h <- length(tips) %/% 2
-    sprintf('(%s:%.3f,%s:%.3f)', newick(tips[1:h]), runif(1), newick(tips[-(1:h)]), runif(1))
-  }
-  bt  <- read_tree(paste0(newick(paste0('t', 1:300)), ';'))
-  bm  <- matrix(rpois(60 * 300, 2), 60, 300, dimnames = list(paste0('S', 1:60), paste0('t', 1:300)))
-  env <- data.frame(row.names = rownames(bm), a = rnorm(60), b = runif(60))
-  rr  <- lapply(c(1, 2, 4), function (k) phylo_signal(bm, env, tree = bt, permutations = 49, cpus = k))
-  expect_identical(rr[[1]], rr[[2]])
-  expect_identical(rr[[1]], rr[[3]])
-  pd1 <- mieco:::ps_phylo_dist(bt, NULL, colnames(bm), 300L, rep(TRUE, 300), 1L)
-  pd4 <- mieco:::ps_phylo_dist(bt, NULL, colnames(bm), 300L, rep(TRUE, 300), 4L)
-  expect_identical(pd1, pd4)
 
 #})

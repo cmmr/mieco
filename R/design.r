@@ -101,7 +101,7 @@ model_design <- function (
 
   if (!is.null(strata)) {
     strata <- strata[idx]
-    if (anyNA(strata)) stop_input('`strata` must not contain NAs.', arg = 'strata', class = 'mieco_na_error')
+    if (anyNA(strata)) stop_input('`strata` must not contain NAs.', arg = 'strata', class = 'mieco_na_error')  # nocov: na_rule() has left out samples with NA in `strata`
     strata <- as.integer(factor(strata, exclude = NULL)) - 1L
   }
 

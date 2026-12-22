@@ -742,6 +742,7 @@ ord_method_name <- function (method) {
   i   <- match(method, tab$id)
   if (!is.na(i)) return (tab$name[[i]])
   if (identical(method, 'procrustes')) return ('Procrustes Rotation')
+  if (identical(method, 'coinertia')) return ('Co-inertia Analysis')
   as.character(method)
 }
 
@@ -791,6 +792,8 @@ ord_subtitle <- function (x) {
       'Procrustes sum of squares = %s%s', plot_num(a('ss')),
       if (isTRUE(a('symmetric'))) ' (symmetric)' else '' ),
 
+    coinertia = if (!is.null(a('rv'))) sprintf('RV = %s', plot_num(a('rv'))),
+
     NULL )
 }
 
@@ -809,6 +812,10 @@ ord_caption <- function (x) {
 
     pcoa = if (!is.null(a('correction')) && !identical(a('correction'), 'none'))
       sprintf('%s correction, constant %s', plot_cap(a('correction')), plot_num(a('constant'))),
+
+    # plot_scatter() of a coinertia() result (plot_mieco_coinertia()).
+    coinertia = if (!is.null(a('target')))
+      'Arrows: from each sample\'s scores from x to those from y, at unit variance',
 
     isomap = if (!is.null(a('radius')) && !is.na(a('radius')))
       sprintf('Neighbours within a radius of %s', plot_num(a('radius')))
