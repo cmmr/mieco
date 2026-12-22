@@ -585,7 +585,13 @@ in this configuration"*: validation. Concretely:
   - its **probe** in `tests/full/schema_probes.r` (the schema tests need
     it anyway), then `Rscript data-raw/expected/regression.r` to store
     what it returns: `test-regression.r` then checks that every probe
-    returns those values, to 1e-8. That is the method's regression check;
+    returns those values, to 1e-6 of each value, or of 1/1000 of the
+    largest value in its vector where that is more (2026-12-22: the
+    check is for changes, not for numerics across BLAS and maths
+    libraries, which moved an iterative fit by 1e-7 on Windows and a
+    near-zero difference by 1e-10 of its vector's scale with OpenBLAS;
+    `regression_diff()` in `tests/full/regression.r`). That is the
+    method's regression check;
     re-run the script, after the validation tier passes, whenever a
     result is meant to change, and commit `expected/regression.rds` with
     the change;

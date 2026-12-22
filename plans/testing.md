@@ -279,6 +279,18 @@ Bioconductor references, for no gain in the build tier's time. The one
 new fixture, `expected/regression.rds` (330 kB), holds every probe's
 values.
 
+`test-probes.r` compares them with what the probes return to 1e-6 of
+each value, its magnitude floored at 1/1000 of the largest in its vector
+(and at 1e-5): `|got - stored| <= 1e-6 * max(|stored|, scale / 1000,
+1e-5)`. It was 1e-8, floored at 1e-3, which the first CI runs
+(2026-12-21) showed is finer than platforms agree: `deseq2()`'s `lfc_se`
+on Windows (1e-7 relative, an iterative fit) and `ancombc2()`'s `log_fc`
+of -8.6e-4 with OpenBLAS (3.4e-11 off, a difference of numbers of scale
+0.4). The stored values catch changes; reference parity, in the
+validation tier, stays at about 1e-10. mgcv's model objects (class
+`gam`) are not stored at all: their QR factors' signs are the BLAS
+library's.
+
 ### Coverage
 
 covr 4.1.0 with `-fprofile-update=atomic` (as `test-coverage.yaml`),
