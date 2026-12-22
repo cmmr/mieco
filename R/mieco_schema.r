@@ -612,7 +612,7 @@ schema_param <- function (fn, name, fml, plot = NULL, text = NULL) {
   if (!is.null(plot) && length(spec$when)) {
     on_type <- vapply(spec$when, function (w) identical(w$param, 'type'), logical(1))
     for (w in spec$when[on_type]) if (!plot %in% w$is) return (NULL)
-    spec$when <- if (any(!on_type)) spec$when[!on_type]
+    spec$when <- if (any(!on_type)) spec$when[!on_type]  # nocov: no argument has a condition on `type` and another
   }
 
   out  <- list(name = name, type = spec$type)

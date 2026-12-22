@@ -14,7 +14,10 @@
   # More values than the spec takes.
   bad(schema_value('a', list(type = 'integer', max_n = 1L), c(1, 2), list(), list()), 'takes at most 1 value, not 2.')
 
+  bad(schema_value('a', list(type = 'integer', max_n = 2L), 1:3, list(), list()), 'takes at most 2 values, not 3.')
+
   bad(st('values', list()), 'must be a vector of values.')
+  bad(st('samples', c('x', 'g', 'x'), list(max_n = 2L), info = list(columns = cols)), 'names at most 2 columns.')
   bad(st('samples', c('x', 'g'), list(max_n = 1L), info = list(columns = cols)), 'names at most 1 column.')
 
   # Features: names, indices, or one logical per feature.
@@ -79,6 +82,7 @@
 
   # Formulas.
   expect_identical(sm(~ x + g), '~x + g')
+  expect_identical(sm(y ~ x), 'y ~ x')
   bad(sm(~ x + Condition(g)), 'takes no `Condition()` terms here.')
   bad(sm(~ splines::ns(x, 3)), 'takes no spline terms here.')
   bad(sm(~ s(x)), 'takes no smooth terms (s(), te(), ti(), t2()) here.')
@@ -140,6 +144,8 @@
 
   entry <- list(fn = 'plot_scatter', plot = 'scatter', kinds = list(ord = list()))
   expect_error(schema_plot_kind(entry, 'no_such_kind'), 'kind "no_such_kind", which has no plot.', fixed = TRUE)
+  expect_error(schema_plot_kind(entry, 'dist'), 'kind "dist", whose plots are plot_', fixed = TRUE)
+  expect_error(schema_plot_kind(entry, bray(mieco::ex_counts, cpus = 1L)), 'whose plots are plot_heatmap()', fixed = TRUE)
   none <- structure(list(), class = 'mieco', .mieco = list(kind = 'ord', plots = character(0)))
   expect_error(schema_plot_kind(entry, none), 'its plots are none.', fixed = TRUE)
 #})

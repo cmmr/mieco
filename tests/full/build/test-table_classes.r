@@ -54,6 +54,7 @@ for (fn in names(SCHEMA_PROBES)) {
 
 # Functions whose probe takes distances, or an earlier fit.
 cm <- sparse(fx$counts)
+ct <- slam::as.simple_triplet_matrix(fx$counts)
 g  <- fx$meta$grp
 expect_equal(bare(plsda(cm, g, cpus = 1)), bare(plsda(fx$counts, g, cpus = 1)), tolerance = 1e-8)
 expect_equal(bare(plsda(slam::as.simple_triplet_matrix(t(fx$counts)), g, margin = 2, cpus = 1)), bare(plsda(fx$counts, g, cpus = 1)), tolerance = 1e-8)
@@ -66,4 +67,20 @@ expect_equal(predict(en, cm), predict(en, fx$counts), tolerance = 1e-10)
 e  <- list2env(list(counts = cm, g = replace(g, 2, NA)))
 quiet(na_rule(e, 'counts', 'g', margin = 1L))
 expect_identical(as.matrix(e$counts), fx$counts[-2, ] * 1)
-expect_error(cca(cm * 0), 'no observations')
+e  <- list2env(list(counts = Matrix::t(cm), g = replace(g, 2, NA)))
+quiet(na_rule(e, 'counts', 'g', margin = 2L))
+expect_identical(as.matrix(e$counts), t(fx$counts)[, -2] * 1)
+expect_equal(css_size_factors_stat(ct, cpus = 1), css_size_factors_stat(fx$counts, cpus = 1))
+expect_identical(bare(structural_zeros(slam::as.simple_triplet_matrix(fx$cz), g)), bare(structural_zeros(fx$cz, g)))
+expect_equal(predict(en, ct), predict(en, fx$counts), tolerance = 1e-10)
+for (z in list(fx$counts, cm, ct)) {
+  expect_error(cca_empty_check(z * 0, 1L, 's1'), 'has 1 sample with no observations')
+  expect_silent(cca_empty_check(z, 1L, 's1'))
+}
+expect_equal(bare(quiet(envfit(fx$ord, counts = cm, permutations = 9))), bare(quiet(envfit(fx$ord, counts = fx$counts, permutations = 9))))
+expect_equal(as.matrix(quiet(rarefy(Matrix::t(cm), 50, margin = 2L))), as.matrix(quiet(rarefy(t(fx$counts), 50, margin = 2L))), check.attributes = FALSE)
+
+# ancombc2()'s bias table: logical, or an object with samples in columns.
+a2 <- function (b) bare(quiet(ancombc2(fx$counts, ~ grp, fx$meta, bias_counts = b, cpus = 1)))
+expect_equal(a2(fx$cz > 0), a2((fx$cz > 0) * 1))
+expect_equal(a2(structure(list(counts = t(fx$nc)), class = 'rbiom')), a2(fx$nc))

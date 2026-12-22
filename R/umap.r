@@ -260,7 +260,7 @@ umap <- function (
     # Nothing to arrange for fewer than 2 samples, so nothing to say.
     if (n >= 2)
       say_auto('n_epochs', n_epochs, auto_line(
-        'n_epochs', n_epochs, if (n <= 10000) 'up to 10,000 samples' else 'over 10,000 samples' ))
+        'n_epochs', n_epochs, if (n <= 10000) 'up to 10,000 samples' else 'over 10,000 samples' ))  # nocov (as above)
   }
 
   ab <- umap_ab(spread, min_dist)

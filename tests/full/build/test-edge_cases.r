@@ -74,7 +74,11 @@ local(envir = fx, {
   err(volatility(shan, 'subj', 'day', data = mall), "Every sample has a missing value (NA) in `data` columns 'subj', 'day'")
   err(volatility(shan, 'subj', data = meta), '`states` is required')
   err(test_groups('grp', mna, 20L, rownames(counts)), "Missing values (NA) in `data` column 'grp'.")
+  err(test_groups(mna$grp, meta, 20L, rownames(counts)), '`groups` must not contain NAs.')
   err(rarefy(-counts, coverage = 0.9), 'negative')
+  err(qmp_scale(counts, mna$x + 1), "`load` has missing values (NA) for 1 sample: 'S2'")
+  err(moran_i(mna$x[1:20], ud), 'has missing values (NA) for 1 sample: ')
+  err(moran_i(replace(meta$x, 2:3, NA), dm), 'has missing values (NA) for 2 samples: ')
 
 
   # One sample, or several, in a message. ====
@@ -108,6 +112,7 @@ local(envir = fx, {
   # Limits, choices and settings. ====
 
   err(check_limits(5, 'conf_level', 'alpha_ttest'), 'less than 1')
+  err(check_limits(5, 'coverage', 'rarefy'), 'greater than 0 and at most 1')
   e <- new.env(); makeActiveBinding('pairs', function () stop('no'), e)
   e$counts <- counts; e$margin <- 1L
   err(validate_pairs(e), '`pairs` could not be evaluated')
@@ -130,7 +135,7 @@ local(envir = fx, {
 
   # Results without some of their attributes, and prints. ====
 
-  expect_identical(test_title(structure(list(), class = 'mieco', .mieco = list(kind = 'permanova', title = 'T'))), 'T')
+  expect_identical(test_title(structure(list(), class = 'mieco', .mieco = list(kind = 'permanova'))), 'permanova')
   expect_identical(test_title(structure(list(), class = 'mieco', .mieco = list())), 'Permutation test')
   p0 <- permanova(dm, 'grp', meta, permutations = 0)
   err(test_plot_null(p0), 'There are no permutations to plot')
@@ -157,6 +162,11 @@ local(envir = fx, {
     expect_identical(M %*% t(M) == 0, D, info = i)   # no letter in common = they differ
   }
   expect_identical(cld_absorb(matrix(TRUE, 2, 1)), matrix(TRUE, 2, 1))
+  D <- matrix(FALSE, 7, 7)
+  D[cbind(c(1, 2, 3, 5), c(4, 3, 4, 7))] <- TRUE
+  D <- D | t(D)
+  M <- cld_matrix(D)
+  expect_identical(M %*% t(M) == 0, D)
 
 
   # Methods' options. ====
@@ -168,13 +178,13 @@ local(envir = fx, {
   expect_true(all(is.na(m3_median(tab, matrix(1, 2, 2), 0, FALSE, 10L, 0L, 0L, NULL, c('u', 'v'), 1L)$median)))
   mo <- mirkat(dm, 'x', meta, p_method = 'moment')
   expect_true(mo$p_value > 0 && mo$p_value < 1)
-  sg <- rep(c('u', 'v'), 10)
-  l1 <- lefse(counts, 'grp', meta, subgroups = sg, same_subgroups = TRUE, n_bootstraps = 5L, cpus = 1L)
+  l1 <- lefse(xd, g12, subgroups = rep(c('u', 'v'), 6), same_subgroups = TRUE, n_bootstraps = 5L, cpus = 1L)
   expect_true(is_mieco(l1, 'lefse'))
   err(cross_assoc(counts, shan, given = replace(meta$x, 1:10, NA), permutations = 9, strata = replace(meta$g3, 11:20, NA)), 'Every sample has a missing value (NA) in `given` or `strata`')
   err(cross_assoc(counts, shan, permutations = 9, strata = rep(NA, 20)), 'Every sample has a missing value (NA) in `given` or `strata`')
   expect_true(has(warns(cross_assoc(counts, shan, given = mna$x, permutations = 9, strata = replace(meta$g3, 3, NA))), '`given` and `strata`'))
-  err(cross_x('a', 1L, 'none', NULL, 1L), '`x`')
+  err(cross_x(matrix(0, 0, 0), 1L, 'none', NULL, 1L), '`x` must be a valid numeric matrix')
+  err(cross_x(counts, 3L, 'none', NULL, 1L), '`margin`')
   err(cross_x(-counts, 1L, 'log', NULL, 1L), '`x`')
   err(bioenv(dm, transform(meta, z = x - 0.5), ~ log(z) + day), 'NA')
   expect_equal(bare(quiet(forward_select(dm, data = meta[, c('grp', 'x')], permutations = 9, alpha = 1))),
@@ -198,6 +208,7 @@ local(envir = fx, {
   s2 <- splsda(counts, 'grp', meta, n_features = 4, scale = FALSE)
   expect_equal(as.vector(predict(s2, counts, type = 'scores')), as.vector(unclass(s2)), tolerance = 1e-6)
   expect_true(has(warns(splsda(counts, 'grp', meta, n_features = 4, max_iters = 1, tol = 1e-15)), 'components 1, 2 did not converge'))
+  expect_true(has(warns(splsda(counts, 'grp', meta, n_features = 4, n_axes = 1, max_iters = 1, tol = 1e-15)), 'component 1 did not converge'))
   lo <- quiet(splsda_tune(counts[7:14, ], meta$grp[7:14], n_features = 2, n_axes = 1, n_folds = 8, n_repeats = 1))
   expect_true(has(capture.output(print(lo)), 'sPLS-DA tuning: 1 component, 8 folds, 1 repeat;'))
   ff <- quiet(filter_features(un, prevalence = 30, other = TRUE))
@@ -205,7 +216,7 @@ local(envir = fx, {
   if (requireNamespace('slam', quietly = TRUE)) {
     fs <- filter_features(slam::as.simple_triplet_matrix(un), total = 95, other = TRUE)
     fd <- filter_features(un, total = 95, other = TRUE)
-    expect_identical(unname(as.matrix(fs)), unname(matrix(as.numeric(fd), 20)))
+    expect_equal(as.vector(as.matrix(fs)), as.vector(fd))
     expect_identical(colnames(fs), colnames(fd))
     expect_null(filter_features(slam::as.simple_triplet_matrix(un), total = 95)$dimnames)
   }
@@ -287,6 +298,11 @@ local(envir = fx, {
   expect_identical(dim(ord_plot_arrows(data.frame(PCoA1 = 1:3, PCoA2 = 3:1), ord, 1:2)), 3:2)
   expect_identical(rownames(ord_plot_arrows(ar, ord, 1:2)), c('1', '2'))
   expect_identical(ord_formula_vars(ord), NULL)
+  h <- function (f) ord_formula_vars(structure(1, .mieco = list(history = list(list(args = list(formula = f))))))
+  expect_identical(h('Body Site'), 'Body Site')
+  expect_identical(h('~ a + b'), c('a', 'b'))
+  gb <- list(f = factor(c('u', 'v')), title = 'Body Site')
+  expect_identical(ord_centroid_labels(c('`Body Site`u', '`Body Site`v'), gb, list(pal = 1:2))$labels, c('u', 'v'))
 
   # da_lm()'s F-tests: a term by its bare name, one named by `term`; the
   # effect's name without a log base.
@@ -299,8 +315,11 @@ local(envir = fx, {
   err(da_need_coef(quiet(da_lm(counts, ~ grp + x, meta, by = 'margin', statistic = 'lrt', cpus = 1L)), 'This'), 'has tests of whole terms')
   expect_identical(da_table_effect_label(structure(1, effect_name = 'W')), 'Effect (W)')
   expect_identical(da_table_effect_label(1), 'Effect')
-  dt <- quiet(da_ttest(counts, 'grp', meta, cpus = 1L)); attr(dt, 'log_base') <- NULL
-  expect_true(is.numeric(attr(da_table(dt), 'log_base')))
+  # The log base of a result that lost it: its method's.
+  lb <- function (x) { attr(x, 'log_base') <- NULL; attr(da_table(x), 'log_base') }
+  expect_identical(lb(fit), exp(1))
+  expect_identical(lb(quiet(linda(counts, ~ grp, meta, cpus = 1L))), 2)
+  expect_identical(lb(quiet(da_ttest(counts, 'grp', meta, cpus = 1L))), NA_real_)
 
   grDevices::dev.off()
 

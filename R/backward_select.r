@@ -396,7 +396,7 @@ backward_select <- function (
         d[is.na(d)] <- -Inf
         w    <- cand[bsel_worst(-d, scale = max(1, abs(crit0)))]
         drop <- !(tab$delta[w] > 1e-7)
-        if (is.na(drop)) drop <- TRUE
+        if (is.na(drop)) drop <- TRUE  # nocov: no input found that gives no criterion
         if (!drop) reason <- 'no term lowers the criterion'
       }
 
