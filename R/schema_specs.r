@@ -1302,7 +1302,7 @@ FN_COUNT_VALUES <- list(
     'species_pool', 'species_pool_accumulation', 'valencia',
     'variation_array', 'varpart', 'varpart_hierarchical', 'weighted_nodf', 'zero_pattern' ),
   abundances = c(
-    'coinertia', 'count_rollup', 'diablo', 'diablo_tune', 'envfit', 'filter_features', 'first_differences',
+    'coinertia', 'count_rollup', 'ctf', 'diablo', 'diablo_tune', 'envfit', 'filter_features', 'first_differences',
     'forward_select', 'ord_biplot', 'plot_abundance', 'simper',
     'size_factors', 'splsda_tune', 'structural_zeros', 'titan' ) )
 
@@ -1667,6 +1667,9 @@ FN_RETURNS <- list(
 PAIRWISE_ONLY <- list(when = list(when_is('pairwise', TRUE)))
 ALPHA_LEFT_OPEN <- arg('number', min = 0, max = 1, exclusive_min = TRUE)
 
+# The gemelli methods fit at most 10 axes.
+UP_TO_10_AXES <- arg('integer', min = 1, max = 10)
+
 FN_PARAMS_CHECKED <- list(
   alpha_div          = list(cutoff = list(when = list(when_is('metric', 'ace'))),
                             q      = list(when = list(when_is('metric', 'hill'))),
@@ -1707,9 +1710,10 @@ FN_PARAMS_CHECKED <- list(
   dmm                = list(n_starts = INT1, tol = NUM0),
   mds                = list(max_iters = INT0, tol = NUM0),
   nmds               = list(max_iters = INT0, tol = NUM0),
-  ctf                = list(tol = NUM0, n_starts = INT1),
-  rpca               = list(tol = NUM0),
-  rpca_phylo         = list(tol = NUM0),
+  ctf                = list(tol = NUM0, n_starts = INT1, n_axes = UP_TO_10_AXES),
+  rpca               = list(tol = NUM0, n_axes = UP_TO_10_AXES),
+  rpca_joint         = list(n_axes = UP_TO_10_AXES),
+  rpca_phylo         = list(tol = NUM0, n_axes = UP_TO_10_AXES),
   metagenomeseq_zig  = list(tol = NUM0),
   enterotype         = list(n_types = arg('integer', min = 2, max_n = NA)),
   maaslin3           = list(n_draws = INT2),
@@ -2195,6 +2199,7 @@ DATA_RULES <- list(
   coda_lasso_pairwise = TWO_CLASSES,
   elastic_net        = TWO_CLASSES,
   neutral_model      = list(list(when = list(when_set('groups')), requires = list(when_min_per_level('groups', 2)))),
+  ctf                = list(list(requires = list(when_min_levels('subjects', 2), when_min_levels('states', 2)))),
   first_differences  = NO_MISSING('subjects', 'states'),
   first_distances    = NO_MISSING('subjects', 'states'),
   nmit               = NO_MISSING('subjects'),

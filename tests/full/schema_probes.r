@@ -423,6 +423,7 @@ SCHEMA_PLOT_PROBES <- list(
 # For the functions whose probe above gives them no count table, a call
 # that does, to observe what values it may hold (`count_values`).
 SCHEMA_VALUES_PROBES <- list(
+  ctf               = quote(ctf(counts[-1, ], 'subj', 'day', meta, cpus = cpus)),   # it needs a zero or a missing sample
   assoc_network_compare = quote(assoc_network_compare(net, net2, permutations = 9L, counts = counts[, 1:10], groups = 'grp', data = meta, cpus = cpus)),
   envfit            = quote(envfit(ord, meta[, c('x', 'grp')], counts = counts, permutations = 9, cpus = cpus)),
   first_differences = quote(first_differences(counts, 'subj', 'day', meta)) )

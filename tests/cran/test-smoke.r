@@ -346,6 +346,10 @@
               all(is.finite(fvo$features$importance)) && nrow(fvo$means) == 8L * nrow(fvo$features))
   dys <- dysbiosis_score(dm, 'grp', 'a', lm_meta, subjects = 'subj')
   expect_true(is_mieco(dys, 'alpha') && length(dys) == 20L && all(dys >= 0, na.rm = TRUE) && is.logical(attr(dys, 'dysbiotic')))
+  cz <- counts; cz[cz < 3] <- 0
+  ct <- ctf(cz, 'subj', 'day', lm_meta, cpus = cpus)
+  expect_true(is_mieco(ct, 'ord') && nrow(ct) == 5L && all(is.finite(ct)) &&
+              nrow(attr(ct, 'trajectories')) == 20L && drawn_by('curve', ct))
   nm <- nmit(counts, 'subj', lm_meta, cpus = cpus)
   expect_true(is_mieco(nm, 'dist') && attr(nm, 'Size') == 5L && all(is.finite(nm)) && all(nm >= 0))
 
