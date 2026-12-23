@@ -156,7 +156,20 @@ name that one, the function can't draw the result. A kind's <code>rules</code>,
 when it has any, are rules between those arguments, as the entry's
 own <code>rules</code> are (<code><a href="mieco_plots.html">plot_curve()</a></code> of a <code><a href="rarefaction_curve.html">rarefaction_curve()</a></code> can't
 take <code>depth</code> with <code>by = "coverage"</code>); <code><a href="mieco_check.html">mieco_check()</a></code> applies them
-when given the <code>kind</code>.</p></li>
+when given the <code>kind</code>. A kind that can be the result of a <code>split</code>
+(see <a href="mieco_split.html">mieco_split</a>) has <code>split</code>, when this plot can show one: <code>shows</code>,
+<code>"panels"</code> (a panel per level) or <code>"combined"</code> (one figure with the
+levels inside it); <code>shared_axes</code>, the axes that panels share by default;
+and <code>args</code>, the arguments that it takes beside the others for a split
+result. Without <code>split</code>, the plot of a split result is an error. The
+last of a split result's kinds is <code>"split"</code>: <code><a href="mieco_check.html">mieco_check()</a></code> takes the
+arguments of <code>split$args</code> when the <code>kind</code> has it.</p></li>
+<li><p><code>split</code>: For a function that can run within each level of a column (its
+argument <code>split</code>, see <a href="mieco_split.html">mieco_split</a>): <code>max_columns</code>, the most columns it
+takes; <code>adjust</code>, whether it has p-values to adjust over the levels
+(<code>split_adjust</code>); and <code>plots</code>, how each plot of its results shows the
+levels, <code>"panels"</code> or <code>"combined"</code>, named by plot; those not named
+can't. A form offers the split only where this is present.</p></li>
 <li><p><code>rules</code>: Constraints between arguments, when there are any: a list of
 rules, each with <code>when</code> (conditions, as for an argument, all of which
 must hold for the rule to apply; absent, it always applies) and one
@@ -442,7 +455,7 @@ runs.</p></div>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Every function described.</span></span></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="fu">mieco_schema</span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 385</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 386</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

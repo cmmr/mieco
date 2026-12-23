@@ -105,7 +105,11 @@ The rules:
 | [`distance_decay()`](https://cmmr.github.io/mieco/reference/distance_decay.md) | `fits`, `comparisons` (with groups), `pairs` |
 | [`core_occupancy()`](https://cmmr.github.io/mieco/reference/core_occupancy.md) | `features`, `curve` |
 | [`phylo_signal()`](https://cmmr.github.io/mieco/reference/phylo_signal.md) | `classes`, `optima` |
+| [`alpha_kruskal()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md) | `tests`, `pairwise` (with `pairwise = TRUE`) |
+| [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md) | `tests`, `pairwise` (with `pairwise = TRUE`), `means` (with `pairwise`, `at` or `trend`), `random_effects` (with random slopes) |
+| [`alpha_gam()`](https://cmmr.github.io/mieco/reference/alpha_gam.md) | `tests` (the parametric coefficients), `smooths`, `pairwise` (with `pairwise = TRUE`), `means`, `curves` |
 | [`alpha_clme()`](https://cmmr.github.io/mieco/reference/alpha_clme.md) | `tests`, `means`, `constraints`, `coef` (with covariates) |
+| a result made with `split` ([mieco_split](https://cmmr.github.io/mieco/reference/mieco_split.md)) | those of the same result without it, each with a column for the level (`tests` first, of a result that has one table), and `levels` |
 | [`coinertia()`](https://cmmr.github.io/mieco/reference/coinertia.md) | `axes`, `x_scores`, `y_scores`, `x_loadings`, `y_loadings`, `test` (with permutations) |
 | [`stochasticity_ratio()`](https://cmmr.github.io/mieco/reference/stochasticity_ratio.md) | `groups`, `pairs`, `bootstrap` and `comparisons` (with `compare`) |
 | [`icamp()`](https://cmmr.github.io/mieco/reference/icamp.md) | `pairs`, `groups`, `bins`, `contributions`, `taxa` |

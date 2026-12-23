@@ -39,7 +39,12 @@ A data frame with a row per row of `x`, in the same order:
 - `statistic`: the test statistic.
 
 - `p_value`, `p_adjusted`: the p-value, and its adjustment over pairwise
-  comparisons (`NA` when the result has none).
+  comparisons, and over the levels of a `split` (`NA` when the result
+  has none).
+
+A result made with `split`
+([mieco_split](https://cmmr.github.io/mieco/reference/mieco_split.md))
+has the split column first.
 
 Attributes: `method` (the test's id), `effect_name` and `statistic_name`
 (the names of those columns in `x`, or `NA`), and for

@@ -184,6 +184,19 @@ result on its taxonomy), and the plots of a table of counts,
 and
 [`plot_ternary()`](https://cmmr.github.io/mieco/reference/plot_ternary.md).
 
+## Split results
+
+A result made with `split` (one analysis per level of a column) is drawn
+with a panel per level, under one title, legend and caption; or, for
+some plots, such as `plot_forest()` of an alpha diversity test, as one
+figure with the levels inside it. The arguments `panels` (which levels),
+`max_panels` (at most 12) and `shared_axes` choose what is drawn. A plot
+that can't show the levels stops with an error that names those that
+can;
+[`split_level()`](https://cmmr.github.io/mieco/reference/mieco_split.md)
+takes one level's result out, for any plot. See
+[mieco_split](https://cmmr.github.io/mieco/reference/mieco_split.md).
+
 ## Colors
 
 Groups, samples and other categories take, by default, the Okabe-Ito

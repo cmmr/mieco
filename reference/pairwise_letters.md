@@ -23,8 +23,10 @@ pairwise_letters(
 
 - x:
 
-  The pairwise comparisons: a mieco result with pairs, a named list of
-  them, or plain p-values (see "Input").
+  The pairwise comparisons: a mieco result with pairs (one made with
+  `split` gives letters for each level, see
+  [mieco_split](https://cmmr.github.io/mieco/reference/mieco_split.md)),
+  a named list of them, or plain p-values (see "Input").
 
 - alpha:
 

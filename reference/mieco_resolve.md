@@ -208,15 +208,15 @@ to summarize data.
     x$ok
 #> [1] FALSE
     x$problems[[1]]$message
-#> [1] "`groups` must have exactly 2 levels when `contrast` is not given and `pairwise` is FALSE: \"treatment\" has 6 levels."
+#> [1] "`groups` must have exactly 2 levels when `contrast` is not given and `pairwise` is FALSE and `split` is not given: \"treatment\" has 6 levels."
 
     # The tests these data allow.
     Filter(Negate(is.null), x$choices$test)
 #> $alpha_wilcoxon
-#> [1] "`groups` must have exactly 2 levels when `contrast` is not given and `pairwise` is FALSE: \"treatment\" has 6 levels."
+#> [1] "`groups` must have exactly 2 levels when `contrast` is not given and `pairwise` is FALSE and `split` is not given: \"treatment\" has 6 levels."
 #> 
 #> $alpha_ttest
-#> [1] "`groups` must have exactly 2 levels when `contrast` is not given and `pairwise` is FALSE: \"treatment\" has 6 levels."
+#> [1] "`groups` must have exactly 2 levels when `contrast` is not given and `pairwise` is FALSE and `split` is not given: \"treatment\" has 6 levels."
 #> 
 #> $alpha_cor
 #> [1] "`groups` must be numeric: \"treatment\" is categorical."
@@ -229,7 +229,7 @@ to summarize data.
     x$params$contrast$active
 #> [1] TRUE
     x$params$p_adjust$why
-#> [1] "Only used when `pairwise` is TRUE."
+#> [1] "Only used when `pairwise` is TRUE or `split` is given."
 
     # A DA test needs whole-number counts.
     y <- mieco_resolve('da_test', list(test = 'deseq2', groups = 'treatment'),

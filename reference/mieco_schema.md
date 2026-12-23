@@ -110,7 +110,26 @@ Each entry has:
   [`rarefaction_curve()`](https://cmmr.github.io/mieco/reference/rarefaction_curve.md)
   can't take `depth` with `by = "coverage"`);
   [`mieco_check()`](https://cmmr.github.io/mieco/reference/mieco_check.md)
-  applies them when given the `kind`.
+  applies them when given the `kind`. A kind that can be the result of a
+  `split` (see
+  [mieco_split](https://cmmr.github.io/mieco/reference/mieco_split.md))
+  has `split`, when this plot can show one: `shows`, `"panels"` (a panel
+  per level) or `"combined"` (one figure with the levels inside it);
+  `shared_axes`, the axes that panels share by default; and `args`, the
+  arguments that it takes beside the others for a split result. Without
+  `split`, the plot of a split result is an error. The last of a split
+  result's kinds is `"split"`:
+  [`mieco_check()`](https://cmmr.github.io/mieco/reference/mieco_check.md)
+  takes the arguments of `split$args` when the `kind` has it.
+
+- `split`: For a function that can run within each level of a column
+  (its argument `split`, see
+  [mieco_split](https://cmmr.github.io/mieco/reference/mieco_split.md)):
+  `max_columns`, the most columns it takes; `adjust`, whether it has
+  p-values to adjust over the levels (`split_adjust`); and `plots`, how
+  each plot of its results shows the levels, `"panels"` or `"combined"`,
+  named by plot; those not named can't. A form offers the split only
+  where this is present.
 
 - `rules`: Constraints between arguments, when there are any: a list of
   rules, each with `when` (conditions, as for an argument, all of which
@@ -486,5 +505,5 @@ for the methods each wrapper runs.
 
     # Every function described.
     length(mieco_schema())
-#> [1] 385
+#> [1] 386
 ```

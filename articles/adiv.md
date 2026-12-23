@@ -351,6 +351,24 @@ rise or fall across them, with `dose` a factor whose levels are in
 order; other patterns, such as a peak, are `patterns`
 ([`?alpha_clme`](https://cmmr.github.io/mieco/reference/alpha_clme.md)).
 
+To see one comparison in each of several body sites, time points or
+other subsets, give any of these tests a column to `split` by:
+
+``` r
+
+res <- alpha_kruskal(adiv, 'diet', meta, pairwise = TRUE, split = 'site')
+plot_box(res)              # a panel per site
+plot_forest(res)           # one chart, with each site's pairs under its name
+split_level(res, 'gut')    # one site's own result
+```
+
+The test runs once within each site, on that site’s samples alone. The
+result is one table with the site in its first column, and p-values
+adjusted over all the sites. Finding a difference in the gut and none in
+the mouth doesn’t show that the two sites differ: for that, test the
+interaction, `alpha_lm(adiv, ~ diet * site, meta)`
+([`?mieco_split`](https://cmmr.github.io/mieco/reference/mieco_split.md)).
+
 ### Phylogenetic Metrics
 
 Phylogenetic metrics use a phylogenetic tree to incorporate evolutionary

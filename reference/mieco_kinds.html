@@ -69,6 +69,9 @@ each other.</p>
 (a row per distance class; <code><a href="phylo_signal.html">phylo_signal()</a></code>'s is one too), <code><a href="distance_decay.html">distance_decay()</a></code> (a row per group's fit,
 so not a <code>test</code>, which promises one row) and <code><a href="coinertia.html">coinertia()</a></code> (a list holding two ordinations and
 an RV test, kind <code>rv_test</code>), among others.</p>
+<p>A result made with <code>split</code> (one analysis per level of a column, see
+<a href="mieco_split.html">mieco_split</a>) keeps the kinds that it has without, and has a last one,
+<code>split</code>.</p>
 <p>Every result has the one class <code>mieco</code>, ahead of the class of what it
 is (<code>matrix</code>, <code>dist</code>, <code>data.frame</code>). Its kinds are in its <code>.mieco</code>
 attribute (see <a href="mieco.html">mieco</a>), the most specific first: the function or

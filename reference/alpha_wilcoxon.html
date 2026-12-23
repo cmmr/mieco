@@ -99,6 +99,8 @@ mixed models those of lmerTest and emmeans, computed in parallel C.
 <span>  strata_method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"coin"</span>, <span class="st">"within"</span>, <span class="st">"van_elteren"</span><span class="op">)</span>,</span>
 <span>  p_adjust <span class="op">=</span> <span class="st">"holm"</span>,</span>
 <span>  conf_level <span class="op">=</span> <span class="fl">0.95</span>,</span>
+<span>  split <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  split_adjust <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"all"</span>, <span class="st">"level"</span><span class="op">)</span>,</span>
 <span>  cpus <span class="op">=</span> <span class="fu"><a href="n_cpus.html">n_cpus</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -112,6 +114,8 @@ mixed models those of lmerTest and emmeans, computed in parallel C.
 <span>  subjects <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  p_adjust <span class="op">=</span> <span class="st">"holm"</span>,</span>
 <span>  conf_level <span class="op">=</span> <span class="fl">0.95</span>,</span>
+<span>  split <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  split_adjust <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"all"</span>, <span class="st">"level"</span><span class="op">)</span>,</span>
 <span>  cpus <span class="op">=</span> <span class="fu"><a href="n_cpus.html">n_cpus</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -122,6 +126,8 @@ mixed models those of lmerTest and emmeans, computed in parallel C.
 <span>  pairwise <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  posthoc <span class="op">=</span> <span class="st">"dunn"</span>,</span>
 <span>  p_adjust <span class="op">=</span> <span class="st">"holm"</span>,</span>
+<span>  split <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  split_adjust <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"all"</span>, <span class="st">"level"</span><span class="op">)</span>,</span>
 <span>  cpus <span class="op">=</span> <span class="fu"><a href="n_cpus.html">n_cpus</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -141,6 +147,8 @@ mixed models those of lmerTest and emmeans, computed in parallel C.
 <span>  conf_level <span class="op">=</span> <span class="fl">0.95</span>,</span>
 <span>  statistic <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"f"</span>, <span class="st">"lrt"</span>, <span class="st">"wald"</span><span class="op">)</span>,</span>
 <span>  reml <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  split <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  split_adjust <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"all"</span>, <span class="st">"level"</span><span class="op">)</span>,</span>
 <span>  cpus <span class="op">=</span> <span class="fu"><a href="n_cpus.html">n_cpus</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -150,6 +158,9 @@ mixed models those of lmerTest and emmeans, computed in parallel C.
 <span>  data <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  method <span class="op">=</span> <span class="st">"spearman"</span>,</span>
 <span>  conf_level <span class="op">=</span> <span class="fl">0.95</span>,</span>
+<span>  p_adjust <span class="op">=</span> <span class="st">"holm"</span>,</span>
+<span>  split <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  split_adjust <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"all"</span>, <span class="st">"level"</span><span class="op">)</span>,</span>
 <span>  cpus <span class="op">=</span> <span class="fu"><a href="n_cpus.html">n_cpus</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -242,7 +253,7 @@ strata more. See "Paired and stratified tests" below.</p></dd>
 
 
 <dt id="arg-p-adjust">p_adjust<a class="anchor" aria-label="anchor" href="#arg-p-adjust"></a></dt>
-<dd><p>How to adjust the pairs' p-values (only with <code>pairwise = TRUE</code>): any method of <code><a href="https://rdrr.io/r/stats/p.adjust.html" class="external-link">stats::p.adjust()</a></code> (<code>'holm'</code>, the default;
+<dd><p>How to adjust the p-values of the pairs (<code>pairwise = TRUE</code>), and of the levels (<code>split</code>); only with one of them: any method of <code><a href="https://rdrr.io/r/stats/p.adjust.html" class="external-link">stats::p.adjust()</a></code> (<code>'holm'</code>, the default;
 <code>'BH'</code>; <code>'bonferroni'</code>; <code>'none'</code>; ...). Each metric's pairs (for
 <code>alpha_lm()</code>, at every <code>at</code> value) are one family; to adjust
 across metrics too, call <code><a href="https://rdrr.io/r/stats/p.adjust.html" class="external-link">stats::p.adjust()</a></code> on the table's
@@ -252,6 +263,21 @@ across metrics too, call <code><a href="https://rdrr.io/r/stats/p.adjust.html" c
 <dt id="arg-conf-level">conf_level<a class="anchor" aria-label="anchor" href="#arg-conf-level"></a></dt>
 <dd><p>The confidence level of the intervals (<code>ci_lower</code>,
 <code>ci_upper</code>). Strictly between 0 and 1. Default: <code>0.95</code>.</p></dd>
+
+
+<dt id="arg-split">split<a class="anchor" aria-label="anchor" href="#arg-split"></a></dt>
+<dd><p>To run the test separately within each level of a column of
+<code>data</code> (each body site, say): its name, or one value per sample, as
+<code>groups</code>. The result then has the rows of every level, with p-values
+adjusted over all of them, and its plots a panel per level: see
+"Splitting" below. Not the same as <code>strata</code>. <code>NULL</code> (the default)
+for one analysis of all the samples.</p></dd>
+
+
+<dt id="arg-split-adjust">split_adjust<a class="anchor" aria-label="anchor" href="#arg-split-adjust"></a></dt>
+<dd><p>With <code>split</code>: <code>'all'</code> (the default) adjusts the
+p-values by <code>p_adjust</code> over all the levels together, <code>'level'</code>
+within each level alone.</p></dd>
 
 
 <dt id="arg-cpus">cpus<a class="anchor" aria-label="anchor" href="#arg-cpus"></a></dt>
@@ -493,6 +519,9 @@ per metric, <code>log_lik</code> (<code><a href="https://rdrr.io/r/stats/logLik.
 REML fit, the REML log-likelihood), <code>n_params</code> (its number of
 parameters, <code>attr(logLik(), 'df')</code>), <code>aic</code> and <code>bic</code> (<code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code>,
 <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code>); and mixed models <code>reml</code> (<code>TRUE</code> for REML fits).</p>
+<p>With <code>split</code>, the same table for every level, with the split column
+first, <code>p_adjusted</code> after <code>p_value</code>, and <code>reason</code> last (why a level
+couldn't be tested): see "Splitting" below and <a href="mieco_split.html">mieco_split</a>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -867,6 +896,39 @@ Hodges-Lehmann order statistics, selected from the \(n_1 n_2\)
 differences without forming them, and the least-squares and REML
 fits), so results are identical for any number of <code>cpus</code>. The p-values
 are those of base R to rounding (about \(10^{-12}\)).</p>
+    </div>
+    <div class="section level2">
+    <h2 id="splitting">Splitting<a class="anchor" aria-label="anchor" href="#splitting"></a></h2>
+
+
+
+<p><code>split = "Body Site"</code> runs the function within each level of that column,
+as if it were called on each level's samples alone, and combines what
+it returns:</p><ul><li><p><strong>One result, of the same kind.</strong> Every table has the split column
+first, a factor in the order of the levels (a factor's own, else
+sorted), and a column <code>reason</code> last. <code><a href="mieco_split.html">split_level()</a></code> gives one level's
+ordinary result.</p></li>
+<li><p><strong>P-values are adjusted over all the levels</strong> (<code>split_adjust = "all"</code>,
+by <code>p_adjust</code>): <code>p_adjusted</code> corrects for every level tested, within
+each metric (and model term). Where a pairwise test compares several
+pairs, over every pair of every level. With <code>split_adjust = "level"</code>,
+each level is adjusted alone. <code>p_value</code> is never adjusted.</p></li>
+<li><p><strong>A level that can't be tested</strong> (one group only, too few samples) is a
+row of <code>NA</code>s, with the <code>reason</code>, and doesn't count in the adjustment.</p></li>
+<li><p><strong>Plots</strong> draw a panel per level, or one figure with the levels inside
+it. A plot that can do neither is an error that names those that can.</p></li>
+</ul><p><strong><code>split</code> is not <code>strata</code>.</strong> <code>strata</code> belongs to one test of all the
+samples, which compares only samples of the same block (a subject, a
+study): one p-value, for "does the effect hold, given that the blocks
+differ?". <code>split</code> makes a separate analysis in each level: a p-value per
+level, for "what is the effect in each level?". Both can be given, for
+different columns.</p>
+<p><strong>Separate tests don't compare the levels.</strong> An effect that is
+significant in the gut and not in the mouth is not evidence that the two
+sites differ: the difference between significant and not significant may
+itself be far from significant. To ask whether the effect differs
+between levels, fit one model with the interaction, such as <code>alpha_lm(x, ~ diet * site, data)</code>. <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> ends with that call, in your columns'
+names. See <a href="mieco_split.html">mieco_split</a> for an example.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

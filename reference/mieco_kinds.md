@@ -34,6 +34,10 @@ is one too),
 list holding two ordinations and an RV test, kind `rv_test`), among
 others.
 
+A result made with `split` (one analysis per level of a column, see
+[mieco_split](https://cmmr.github.io/mieco/reference/mieco_split.md))
+keeps the kinds that it has without, and has a last one, `split`.
+
 Every result has the one class `mieco`, ahead of the class of what it is
 (`matrix`, `dist`, `data.frame`). Its kinds are in its `.mieco`
 attribute (see

@@ -193,6 +193,19 @@ result on its taxonomy), and the plots of a table of counts,
 <code><a href="plot_ternary.html">plot_ternary()</a></code>.</p>
     </div>
     <div class="section level2">
+    <h2 id="split-results">Split results<a class="anchor" aria-label="anchor" href="#split-results"></a></h2>
+
+
+<p>A result made with <code>split</code> (one analysis per level of a column) is drawn
+with a panel per level, under one title, legend and caption; or, for some
+plots, such as <code>plot_forest()</code> of an alpha diversity test, as one
+figure with the levels inside it. The arguments <code>panels</code> (which levels),
+<code>max_panels</code> (at most 12) and <code>shared_axes</code> choose what is drawn. A plot
+that can't show the levels stops with an error that names those that
+can; <code><a href="mieco_split.html">split_level()</a></code> takes one level's result out, for any plot. See
+<a href="mieco_split.html">mieco_split</a>.</p>
+    </div>
+    <div class="section level2">
     <h2 id="colors">Colors<a class="anchor" aria-label="anchor" href="#colors"></a></h2>
 
 

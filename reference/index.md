@@ -1125,6 +1125,8 @@ than every value.
   [`plot_variables()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
   [`plot_circos()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
   : mieco's Plots
+- [`split_level()`](https://cmmr.github.io/mieco/reference/mieco_split.md)
+  : Splitting an Analysis by a Column
 - [`mieco_norm`](https://cmmr.github.io/mieco/reference/mieco_norm.md) :
   Record of Normalizations
 - [`print(`*`<mieco>`*`)`](https://cmmr.github.io/mieco/reference/print_mieco.md)

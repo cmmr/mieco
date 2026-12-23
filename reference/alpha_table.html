@@ -84,8 +84,10 @@ pattern; <code>NA</code> for a test of one variable as a whole
 <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>).</p></li>
 <li><p><code>statistic</code>: the test statistic.</p></li>
 <li><p><code>p_value</code>, <code>p_adjusted</code>: the p-value, and its adjustment over
-pairwise comparisons (<code>NA</code> when the result has none).</p></li>
-</ul><p>Attributes: <code>method</code> (the test's id), <code>effect_name</code> and
+pairwise comparisons, and over the levels of a <code>split</code> (<code>NA</code> when the
+result has none).</p></li>
+</ul><p>A result made with <code>split</code> (<a href="mieco_split.html">mieco_split</a>) has the split column first.</p>
+<p>Attributes: <code>method</code> (the test's id), <code>effect_name</code> and
 <code>statistic_name</code> (the names of those columns in <code>x</code>, or <code>NA</code>), and
 for <code><a href="alpha_clme.html">alpha_clme()</a></code> <code>p_value_bound</code>, what a p-value of 0 is below.</p>
     </div>

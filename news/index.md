@@ -5712,3 +5712,43 @@
   [`splsda()`](https://cmmr.github.io/mieco/reference/splsda.md),
   [`oplsda()`](https://cmmr.github.io/mieco/reference/oplsda.md) and
   [`diablo()`](https://cmmr.github.io/mieco/reference/diablo.md).
+
+- **`split`**, to run an analysis separately within each level of a
+  column of the sample metadata (each body site, each sex, each time
+  point) and see the results side by side. It starts with the tests of
+  alpha diversity:
+  [`alpha_test()`](https://cmmr.github.io/mieco/reference/alpha_test.md)
+  and each test it runs.
+
+  - `alpha_kruskal(adiv, 'diet', meta, split = 'Body Site')` returns one
+    result, of the same kind as without `split`: every table has the
+    split column first, and a last column, `reason`, says why a level
+    couldn’t be tested (its row is `NA`). `split_level(res, 'gut')`
+    gives one level’s ordinary result.
+  - P-values are adjusted by `p_adjust` over all the levels, within each
+    metric; `split_adjust = 'level'` adjusts within each level alone.
+    [`alpha_cor()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)
+    has gained `p_adjust` for it.
+  - [`plot_box()`](https://cmmr.github.io/mieco/reference/mieco_plots.md),
+    [`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+    and
+    [`plot_curve()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+    draw a panel per level, with shared axes and one title, legend and
+    caption;
+    [`plot_forest()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+    draws the pairs of each level under its name. `panels`, `max_panels`
+    and `shared_axes` choose what is drawn. A plot that can’t show the
+    levels is an error that says which can.
+  - [`print()`](https://rdrr.io/r/base/print.html) names the model that
+    tests whether an effect differs between the levels, which separate
+    tests don’t. `split` is not `strata`: see
+    [`?mieco_split`](https://cmmr.github.io/mieco/reference/mieco_split.md).
+  - [`mieco_schema()`](https://cmmr.github.io/mieco/reference/mieco_schema.md)
+    says which functions take `split`, and how each plot shows its
+    levels.
+  - `as.data.frame(x, part = )` gives the other tables of
+    [`alpha_kruskal()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md),
+    [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)
+    and
+    [`alpha_gam()`](https://cmmr.github.io/mieco/reference/alpha_gam.md)
+    results (`"pairwise"`, `"means"`, …).

@@ -115,6 +115,13 @@ Each step of `history` is a list:
   the levels of the ordered variable in the order tested: a list of one
   character vector, named by the variable.
 
+- `split`: for a function run with `split` (see
+  [mieco_split](https://cmmr.github.io/mieco/reference/mieco_split.md)),
+  the column (`by`), the number of levels and of those tested
+  (`n_levels`, `n_tested`), what the p-values were adjusted over
+  (`adjust`) and how (`p_adjust`); for the result of one level, `by` and
+  its `level`.
+
 The steps of the first argument that is a mieco result come first, so a
 PCoA of Bray-Curtis distances of rarefied counts has three steps:
 `rarefy`, `bray`, `pcoa`. The record follows a result only while mieco

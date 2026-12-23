@@ -589,6 +589,20 @@
 <li>Messages speak of the metadata, not of <code>data</code>, and say what else a value may be (“It may also be TRUE or FALSE.”) only for what a form can give.</li>
 </ul></li>
 <li><p>Errors that only the data can cause (a batch of one sample, a random intercept with as many values as there are samples, folds that leave no samples to train on, a source called “Unknown”, …) name the argument to change in <code>arg</code>: some 160 of them did not. An ordination with fewer axes than asked for says “<code>n_axes</code> reduced from 5 to 1: the other axes show no variation”, in place of “only 1 of the first 5 eigenvalues are &gt; 0”; the same goes for the components of <code><a href="../reference/plsda.html">plsda()</a></code>, <code><a href="../reference/splsda.html">splsda()</a></code>, <code><a href="../reference/oplsda.html">oplsda()</a></code> and <code><a href="../reference/diablo.html">diablo()</a></code>.</p></li>
+<li>
+<p><strong><code>split</code></strong>, to run an analysis separately within each level of a column of the sample metadata (each body site, each sex, each time point) and see the results side by side. It starts with the tests of alpha diversity: <code><a href="../reference/alpha_test.html">alpha_test()</a></code> and each test it runs.</p>
+<ul><li>
+<code>alpha_kruskal(adiv, 'diet', meta, split = 'Body Site')</code> returns one result, of the same kind as without <code>split</code>: every table has the split column first, and a last column, <code>reason</code>, says why a level couldn’t be tested (its row is <code>NA</code>). <code>split_level(res, 'gut')</code> gives one level’s ordinary result.</li>
+<li>P-values are adjusted by <code>p_adjust</code> over all the levels, within each metric; <code>split_adjust = 'level'</code> adjusts within each level alone. <code><a href="../reference/alpha_wilcoxon.html">alpha_cor()</a></code> has gained <code>p_adjust</code> for it.</li>
+<li>
+<code><a href="../reference/mieco_plots.html">plot_box()</a></code>, <code><a href="../reference/mieco_plots.html">plot_scatter()</a></code> and <code><a href="../reference/mieco_plots.html">plot_curve()</a></code> draw a panel per level, with shared axes and one title, legend and caption; <code><a href="../reference/mieco_plots.html">plot_forest()</a></code> draws the pairs of each level under its name. <code>panels</code>, <code>max_panels</code> and <code>shared_axes</code> choose what is drawn. A plot that can’t show the levels is an error that says which can.</li>
+<li>
+<code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> names the model that tests whether an effect differs between the levels, which separate tests don’t. <code>split</code> is not <code>strata</code>: see <code><a href="../reference/mieco_split.html">?mieco_split</a></code>.</li>
+<li>
+<code><a href="../reference/mieco_schema.html">mieco_schema()</a></code> says which functions take <code>split</code>, and how each plot shows its levels.</li>
+<li>
+<code>as.data.frame(x, part = )</code> gives the other tables of <code><a href="../reference/alpha_wilcoxon.html">alpha_kruskal()</a></code>, <code><a href="../reference/alpha_wilcoxon.html">alpha_lm()</a></code> and <code><a href="../reference/alpha_gam.html">alpha_gam()</a></code> results (<code>"pairwise"</code>, <code>"means"</code>, …).</li>
+</ul></li>
 </ul></div>
   </main></div>
 

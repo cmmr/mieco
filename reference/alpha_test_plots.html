@@ -121,7 +121,11 @@ two-group tests, and the <code>pairwise = TRUE</code> results of
 <li><p><code><a href="mieco_plots.html">plot_scatter()</a></code>: each sample's value against the variable, with the
 correlation and its p-value in the subtitle (<code><a href="alpha_wilcoxon.html">alpha_cor()</a></code>). For
 <code><a href="alpha_wilcoxon.html">alpha_cor()</a></code>, and <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code> whose term of interest is numeric.</p></li>
-</ul></div>
+</ul><p>For a result made with <code>split</code>, <code><a href="mieco_plots.html">plot_box()</a></code> and <code><a href="mieco_plots.html">plot_scatter()</a></code> draw a
+panel per level, and <code><a href="mieco_plots.html">plot_forest()</a></code> one forest with the pairs of each
+level under its name; their further arguments (<code>panels</code>, <code>max_panels</code>,
+<code>shared_axes</code>) are at <a href="mieco_split.html">mieco_split</a>.</p>
+    </div>
     <div class="section level2">
     <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
 
@@ -145,7 +149,7 @@ defaults made from <code>x</code>. <code>sub</code> is the subtitle, under the t
 </ul></div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="alpha_test.html">alpha_test()</a></code>, <a href="mieco_plots.html">mieco_plots</a></p></div>
+    <div class="dont-index"><p><code><a href="alpha_test.html">alpha_test()</a></code>, <a href="mieco_plots.html">mieco_plots</a>, <a href="mieco_split.html">mieco_split</a></p></div>
     </div>
 
     <div class="section level2">

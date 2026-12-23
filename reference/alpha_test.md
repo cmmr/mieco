@@ -15,7 +15,8 @@ alpha_test(
   data = NULL,
   given = NULL,
   ...,
-  formula = NULL
+  formula = NULL,
+  split = NULL
 )
 ```
 
@@ -110,6 +111,16 @@ alpha_test(
   covariates and at most one random intercept. Give it by name. The
   other tests take a formula of one variable, `~ treatment`, as
   `groups = "treatment"`. Default: `NULL`.
+
+- split:
+
+  To run the test separately within each level of a column of `data`
+  (each body site, say): its name, or one value per sample. The result
+  then has the rows of every level, with p-values adjusted over all of
+  them (`split_adjust = "level"`, in `...`, for each level alone), and
+  its plots a panel per level: see "Splitting" below. Give it by name.
+  Not the same as `strata`. `NULL` (the default) for one analysis of all
+  the samples.
 
 ## Value
 
@@ -206,6 +217,49 @@ ambiguity with future additions to the list of tests.
 
 None known.
 
+## Splitting
+
+`split = "Body Site"` runs the function within each level of that
+column, as if it were called on each level's samples alone, and combines
+what it returns:
+
+- **One result, of the same kind.** Every table has the split column
+  first, a factor in the order of the levels (a factor's own, else
+  sorted), and a column `reason` last.
+  [`split_level()`](https://cmmr.github.io/mieco/reference/mieco_split.md)
+  gives one level's ordinary result.
+
+- **P-values are adjusted over all the levels** (`split_adjust = "all"`,
+  by `p_adjust`): `p_adjusted` corrects for every level tested, within
+  each metric (and model term). Where a pairwise test compares several
+  pairs, over every pair of every level. With `split_adjust = "level"`,
+  each level is adjusted alone. `p_value` is never adjusted.
+
+- **A level that can't be tested** (one group only, too few samples) is
+  a row of `NA`s, with the `reason`, and doesn't count in the
+  adjustment.
+
+- **Plots** draw a panel per level, or one figure with the levels inside
+  it. A plot that can do neither is an error that names those that can.
+
+**`split` is not `strata`.** `strata` belongs to one test of all the
+samples, which compares only samples of the same block (a subject, a
+study): one p-value, for "does the effect hold, given that the blocks
+differ?". `split` makes a separate analysis in each level: a p-value per
+level, for "what is the effect in each level?". Both can be given, for
+different columns.
+
+**Separate tests don't compare the levels.** An effect that is
+significant in the gut and not in the mouth is not evidence that the two
+sites differ: the difference between significant and not significant may
+itself be far from significant. To ask whether the effect differs
+between levels, fit one model with the interaction, such as
+`alpha_lm(x, ~ diet * site, data)`.
+[`print()`](https://rdrr.io/r/base/print.html) ends with that call, in
+your columns' names. See
+[mieco_split](https://cmmr.github.io/mieco/reference/mieco_split.md) for
+an example.
+
 ## See also
 
 [`alpha_wilcoxon()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md),
@@ -285,4 +339,25 @@ tests of distances and of count tables.
 #> 1 shannon     30  0.00245      4480    28      NaN      NaN   0.99
 #> 2 observed    30  0.0243       4390    28      NaN      NaN   0.899
 #> # Attributes: method, n_samples, correlation, conf_level, values
+
+    # Separately in each sex, with p-values adjusted over both.
+    meta$sex <- rep(c('F', 'M'), 15)
+    res <- alpha_test(adiv, 'kruskal', 'treatment', meta, split = 'sex')
+    res
+#> # A data.frame: 4 × 9
+#> # Kruskal-Wallis Test
+#> # Split by sex: 2 levels
+#>   sex   metric       n n_groups     h   dof epsilon_squared p_value p_adjusted
+#>   <fct> <chr>    <int>    <int> <dbl> <dbl>           <dbl>   <dbl>      <dbl>
+#> 1 F     shannon     15        3  9.62     2           0.687 0.00815    0.0163
+#> 2 F     observed    15        3  9.96     2           0.712 0.00686    0.00686
+#> 3 M     shannon     15        3  9.5      2           0.679 0.00865    0.0163
+#> 4 M     observed    15        3 11.8      2           0.84  0.00279    0.00557
+#> # Attributes: method, n_samples, p_adjust, split, fits
+#> 
+#> # P-values adjusted by Holm's method over the 2 levels.
+#> # These tests don't say whether the effect differs between the levels of sex.
+#> #   For that, test the interaction: alpha_lm(x, ~ treatment * sex, data).
+    plot(res)
+
 ```

@@ -86,6 +86,16 @@ given. One metric is plotted at a time.
   [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)
   whose term of interest is numeric.
 
+For a result made with `split`,
+[`plot_box()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+and
+[`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+draw a panel per level, and
+[`plot_forest()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+one forest with the pairs of each level under its name; their further
+arguments (`panels`, `max_panels`, `shared_axes`) are at
+[mieco_split](https://cmmr.github.io/mieco/reference/mieco_split.md).
+
 ## Arguments
 
 Given to [`plot()`](https://rdrr.io/r/graphics/plot.default.html) or to
@@ -124,7 +134,8 @@ the `plot_*()` function, after `x`:
 ## See also
 
 [`alpha_test()`](https://cmmr.github.io/mieco/reference/alpha_test.md),
-[mieco_plots](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+[mieco_plots](https://cmmr.github.io/mieco/reference/mieco_plots.md),
+[mieco_split](https://cmmr.github.io/mieco/reference/mieco_split.md)
 
 ## Examples
 

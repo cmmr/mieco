@@ -68,7 +68,8 @@ numeric variable, explain differences in alpha diversity?</p>
 <span>  data <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  given <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span>,</span>
-<span>  formula <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  formula <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  split <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -142,6 +143,16 @@ Give it by name. The other
 tests take a formula of one variable, <code>~ treatment</code>, as
 <code>groups = "treatment"</code>. Default: <code>NULL</code>.</p></dd>
 
+
+<dt id="arg-split">split<a class="anchor" aria-label="anchor" href="#arg-split"></a></dt>
+<dd><p>To run the test separately within each level of a column of
+<code>data</code> (each body site, say): its name, or one value per sample.
+The result then has the rows of every level, with p-values adjusted
+over all of them (<code>split_adjust = "level"</code>, in <code>...</code>, for each
+level alone), and its plots a panel per level: see "Splitting"
+below. Give it by name. Not the same as <code>strata</code>. <code>NULL</code> (the
+default) for one analysis of all the samples.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -196,6 +207,39 @@ per-feature tests share some of these names; each wrapper finds its own.</p>
 ambiguity with future additions to the list of tests.</p>
 <p><strong>Same names in other packages</strong></p>
 <p>None known.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="splitting">Splitting<a class="anchor" aria-label="anchor" href="#splitting"></a></h2>
+
+
+
+<p><code>split = "Body Site"</code> runs the function within each level of that column,
+as if it were called on each level's samples alone, and combines what
+it returns:</p><ul><li><p><strong>One result, of the same kind.</strong> Every table has the split column
+first, a factor in the order of the levels (a factor's own, else
+sorted), and a column <code>reason</code> last. <code><a href="mieco_split.html">split_level()</a></code> gives one level's
+ordinary result.</p></li>
+<li><p><strong>P-values are adjusted over all the levels</strong> (<code>split_adjust = "all"</code>,
+by <code>p_adjust</code>): <code>p_adjusted</code> corrects for every level tested, within
+each metric (and model term). Where a pairwise test compares several
+pairs, over every pair of every level. With <code>split_adjust = "level"</code>,
+each level is adjusted alone. <code>p_value</code> is never adjusted.</p></li>
+<li><p><strong>A level that can't be tested</strong> (one group only, too few samples) is a
+row of <code>NA</code>s, with the <code>reason</code>, and doesn't count in the adjustment.</p></li>
+<li><p><strong>Plots</strong> draw a panel per level, or one figure with the levels inside
+it. A plot that can do neither is an error that names those that can.</p></li>
+</ul><p><strong><code>split</code> is not <code>strata</code>.</strong> <code>strata</code> belongs to one test of all the
+samples, which compares only samples of the same block (a subject, a
+study): one p-value, for "does the effect hold, given that the blocks
+differ?". <code>split</code> makes a separate analysis in each level: a p-value per
+level, for "what is the effect in each level?". Both can be given, for
+different columns.</p>
+<p><strong>Separate tests don't compare the levels.</strong> An effect that is
+significant in the gut and not in the mouth is not evidence that the two
+sites differ: the difference between significant and not significant may
+itself be far from significant. To ask whether the effect differs
+between levels, fit one model with the interaction, such as <code>alpha_lm(x, ~ diet * site, data)</code>. <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> ends with that call, in your columns'
+names. See <a href="mieco_split.html">mieco_split</a> for an example.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -267,6 +311,27 @@ of count tables.</p></div>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 shannon     30  0.00245      4480    28      NaN      NaN   0.99</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 observed    30  0.0243       4390    28      NaN      NaN   0.899</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, n_samples, correlation, conf_level, values</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span>    <span class="co"># Separately in each sex, with p-values adjusted over both.</span></span></span>
+<span class="r-in"><span>    <span class="va">meta</span><span class="op">$</span><span class="va">sex</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'F'</span>, <span class="st">'M'</span><span class="op">)</span>, <span class="fl">15</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="va">res</span> <span class="op">&lt;-</span> <span class="fu">alpha_test</span><span class="op">(</span><span class="va">adiv</span>, <span class="st">'kruskal'</span>, <span class="st">'treatment'</span>, <span class="va">meta</span>, split <span class="op">=</span> <span class="st">'sex'</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="va">res</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 4 × 9</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Kruskal-Wallis Test</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Split by sex: 2 levels</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   sex   metric       n n_groups     h   dof epsilon_squared p_value p_adjusted</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   &lt;fct&gt; &lt;chr&gt;    &lt;int&gt;    &lt;int&gt; &lt;dbl&gt; &lt;dbl&gt;           &lt;dbl&gt;   &lt;dbl&gt;      &lt;dbl&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 F     shannon     15        3  9.62     2           0.687 0.00815    0.0163</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 F     observed    15        3  9.96     2           0.712 0.00686    0.00686</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 M     shannon     15        3  9.5      2           0.679 0.00865    0.0163</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 M     observed    15        3 11.8      2           0.84  0.00279    0.00557</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, n_samples, p_adjust, split, fits</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # P-values adjusted by Holm's method over the 2 levels.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # These tests don't say whether the effect differs between the levels of sex.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   For that, test the interaction: alpha_lm(x, ~ treatment * sex, data).</span>
+<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="alpha_test-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

@@ -384,6 +384,20 @@ tests of smooth terms are approximate (<code><a href="../reference/alpha_gam.htm
 whether the means rise or fall across them, with <code>dose</code> a
 factor whose levels are in order; other patterns, such as a peak, are
 <code>patterns</code> (<code><a href="../reference/alpha_clme.html">?alpha_clme</a></code>).</p>
+<p>To see one comparison in each of several body sites, time points or
+other subsets, give any of these tests a column to <code>split</code>
+by:</p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/alpha_wilcoxon.html">alpha_kruskal</a></span><span class="op">(</span><span class="va">adiv</span>, <span class="st">'diet'</span>, <span class="va">meta</span>, pairwise <span class="op">=</span> <span class="cn">TRUE</span>, split <span class="op">=</span> <span class="st">'site'</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/mieco_plots.html">plot_box</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span>              <span class="co"># a panel per site</span></span>
+<span><span class="fu"><a href="../reference/mieco_plots.html">plot_forest</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span>           <span class="co"># one chart, with each site's pairs under its name</span></span>
+<span><span class="fu"><a href="../reference/mieco_split.html">split_level</a></span><span class="op">(</span><span class="va">res</span>, <span class="st">'gut'</span><span class="op">)</span>    <span class="co"># one site's own result</span></span></code></pre></div>
+<p>The test runs once within each site, on that site’s samples alone.
+The result is one table with the site in its first column, and p-values
+adjusted over all the sites. Finding a difference in the gut and none in
+the mouth doesn’t show that the two sites differ: for that, test the
+interaction, <code>alpha_lm(adiv, ~ diet * site, meta)</code>
+(<code><a href="../reference/mieco_split.html">?mieco_split</a></code>).</p>
 </div>
 <div class="section level3">
 <h3 id="phylogenetic-metrics">Phylogenetic Metrics<a class="anchor" aria-label="anchor" href="#phylogenetic-metrics"></a>
@@ -392,7 +406,7 @@ factor whose levels are in order; other patterns, such as a peak, are
 evolutionary distance. <strong>Faith’s Phylogenetic Diversity
 (PD)</strong> calculates the total branch length spanned by the features
 present in a sample.</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># ex_tree:</span></span>
 <span><span class="co">#</span></span>
 <span><span class="co">#       +----------44---------- Haemophilus</span></span>
@@ -430,7 +444,7 @@ to rarefy to. <code><a href="../reference/rarefaction_curve.html">rarefaction_cu
 standard deviation), and any other metric by rarefying
 <code>times</code> times at each depth. Every row also has the expected
 sample coverage at that depth. Use the unrarefied counts:</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/rarefaction_curve.html">rarefaction_curve</a></span><span class="op">(</span><span class="va">ex_counts</span>, n_depths <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span>
 <span><span class="co">#&gt; # A data.frame: 17 × 6</span></span>
 <span><span class="co">#&gt; # Rarefaction curves</span></span>
