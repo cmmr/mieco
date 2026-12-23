@@ -118,7 +118,14 @@ p  <- function (...) permanova(dm, data = l$meta, permutations = 9999, cpus = 2,
 r  <- p(groups = 'trt', plots = 'subject')
 expect_true(abs(r$p_value - l$plots) < 0.025)
 expect_true(abs(p(groups = 'trt')$p_value - l$free) < 0.003 && l$free < 0.01)
-expect_true(all(abs(p(formula = ~ time + trt, by = 'terms', plots = 'subject')$table[['Pr(>F)']][1:2] - l$terms) < 0.025))
+# With the time accounted for: as adonis2()'s term after it. (adonis2() tests
+# the time too, by the same permutations; permanova() refuses that, but gives
+# its p-value when handed them as a matrix.)
+expect_true(abs(p(formula = ~ trt + Condition(time), plots = 'subject')$p_value - l$terms[[2]]) < 0.025)
+expect_error(p(formula = ~ time + trt, by = 'terms', plots = 'subject'), '"time" changes within plot', fixed = TRUE)
+whole <- t(plot_perms(l$meta$subject, 9999L, 0L)$perms) + 1L
+both  <- permanova(dm, ~ time + trt, l$meta, by = 'terms', permutations = whole, cpus = 2)$table[['Pr(>F)']][1:2]
+expect_true(all(abs(both - l$terms) < 0.025))
 for (cpus in c(1, 4))
   expect_identical(no_mieco(permanova(dm, 'trt', l$meta, permutations = 9999, plots = 'subject', cpus = cpus)), no_mieco(r))
 

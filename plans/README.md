@@ -313,6 +313,11 @@ first (`R/plot_layout.r`); the user's decisions, 2026-12-02:
   `plot_do()`, which blanks `main` and `sub` in the call and draws them
   after with `plot_title_left()`; a direct `graphics::title()` or outer
   `mtext()` title in new code passes `adj = 0`. Axis titles stay centred.
+- **Names of points and arrows inside a plot** (2026-12-23) go through
+  `plot_place_labels()` and `plot_draw_placed()` (`R/plot.r`): inside the
+  plot region, clear of each other and of the boxes `taken`, beyond an
+  arrow's tip, on two lines or smaller or cut short when long. In a small
+  panel, leave out what has no room (`ord_loading_room()`).
 - Plots drawn this way **leave their margins set**, so that `abline()`,
   `points()` and the like added afterwards land where they should; the
   heatmaps, which change `layout()` and draw keys outside the plot, still
