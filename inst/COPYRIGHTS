@@ -3021,7 +3021,7 @@ License:
    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
    SOFTWARE.
 
-Files: src/moxi/zstddeclib.c src/moxi/zstd.h src/moxi/zstd_errors.h src/moxi_zstd.c
+Files: src/moxi/zstd.tar.gz src/moxi_zstd.c
 Copyright: Meta Platforms, Inc. and affiliates
 Comment: The decoder of Zstandard 1.6.0 (github.com/facebook/zstd), which moxi
  files are compressed with, as the single file that Zstandard's own

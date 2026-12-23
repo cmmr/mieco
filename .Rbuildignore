@@ -18,3 +18,4 @@
 ^tests/full$
 ^\.Rproj\.user$
 ^CLAUDE.md$
+^src/moxi/zstd.*\.[ch]$
