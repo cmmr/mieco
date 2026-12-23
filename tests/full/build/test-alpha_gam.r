@@ -216,6 +216,41 @@ r <- suppressWarnings(alpha_gam(X[, 'shannon'], ~ s(day) + temp_na, d))
 expect_identical(attr(r, 'n_samples'), 125L)
 
 
+# A metric without values in one of only two groups: as with three, that
+# group's rows are NaN, and the rest is the model of the other group alone.
+two  <- cbind(full = X[, 'shannon'], half = ifelse(d$group == 'b', NA, X[, 'shannon']))
+ga   <- d$group == 'a'
+fit2 <- function (f, x = two, ...) suppressWarnings(alpha_gam(x, f, d, term = 'group', ...))
+expect_warning(alpha_gam(two, ~ group + s(day, k = 6), d, term = 'group'),
+               "Metric \"half\" has no values where `group` is 'b': what depends on them is NaN")
+r  <- fit2(~ group * temp + s(day, by = group, k = 6), pairwise = TRUE)
+r1 <- suppressWarnings(alpha_gam(two[ga, 'half'], ~ temp + s(day, k = 6), d[ga, ], at = list(day = stats::median(d$day))))
+h  <- r[r$metric == 'half', ]
+expect_identical(h$covariate, r$covariate[r$metric == 'full'])
+expect_identical(is.nan(h$estimate), h$covariate %in% c('groupb', 'groupb:temp'))
+expect_equal(h$estimate[!is.nan(h$estimate)], r1$estimate)
+expect_equal(h$p_value[!is.nan(h$p_value)], r1$p_value)
+sm <- attr(r, 'smooths'); sm <- sm[sm$metric == 'half', ]
+expect_identical(sm$term, c('s(day):groupa', 's(day):groupb'))
+expect_equal(sm$p_value, c(attr(r1, 'smooths')$p_value, NaN))
+expect_identical(is.nan(attr(r, 'means')$estimate), c(FALSE, FALSE, FALSE, TRUE))
+expect_identical(is.nan(attr(r, 'pairwise')$estimate), c(FALSE, TRUE))
+expect_identical(attr(r, 'n')[['half']], sum(ga))
+# With nothing else in the model, its intercept; an offset stays.
+r <- fit2(~ group)
+expect_equal(r$estimate[3:4], c(mean(X[ga, 'shannon']), NaN))
+r <- fit2(~ group + offset(temp))
+expect_equal(r$estimate[3:4], c(mean((X[, 'shannon'] - d$temp)[ga]), NaN))
+# Models that need the group's contrast, or a random effect of one level.
+d$pair <- d$group
+for (f in list(~ 0 + group, ~ group:temp, ~ temp + (1 | pair))) {
+  e <- tryCatch(suppressWarnings(alpha_gam(two, f, d)), error = identity)
+  expect_true(inherits(e, 'mieco_input_error') && identical(e$arg, 'x'), info = deparse(f))
+  expect_true(grepl("Metric \"half\" has values for only one level of '(group|pair)'", conditionMessage(e)), info = deparse(f))
+}
+expect_warning(alpha_gam(cbind(two, none = NA_real_), ~ group, d), 'Metric "none" has no values')
+
+
 # A metric of one value: NaN rows, no curves, with a warning; the others
 # as alone.
 xc <- cbind(shannon = X[, 'shannon'], flat = 7, observed = X[, 'observed'])

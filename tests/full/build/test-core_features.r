@@ -154,9 +154,9 @@ expect_identical(A(core_features(x, prevalence = 0.25), '.mieco')$history[[1]]$a
 expect_identical(names(r), c('feature', 'n_present', 'prevalence', 'mean_abundance', 'median_abundance', 'core'))
 # The default grid: 0, then 19 values log-spaced from 0.001 to the
 # largest relative abundance.
-expect_equal(A(r, 'detections'), c(0, 10 ^ seq(-3, log10(max(P)), length.out = 19)), tolerance = 1e-15)
+expect_equal(A(r, 'detections'), c(0, 10 ^ seq(-3, log10(max(P)), length.out = 19)), tolerance = 1e-9)
 rc <- core_features(x, detection = 1)
-expect_equal(A(rc, 'detections'), c(0, 10 ^ seq(0, log10(max(x)), length.out = 19)), tolerance = 1e-15)
+expect_equal(A(rc, 'detections'), c(0, 10 ^ seq(0, log10(max(x)), length.out = 19)), tolerance = 1e-9)
 expect_identical(by_feature(rc, 'n_present', colnames(x)), by_feature(r, 'n_present', colnames(x)))
 # The summaries are of relative abundances whatever the kind of `detection`
 # (a count here: the kernel's second pass).
@@ -362,7 +362,7 @@ expect_identical(A(r, 'prevalences'), c(0.2, 0.3, 1))
 # and `detection`.
 expect_identical(A(core_features(x > 0, detection = 1), 'detections'), c(0, 1))
 # Shares of 1 are counts: the grid ends below 1.
-expect_identical(A(core_features(diag(2000)[1:3, ]), 'detections'), c(0, 10 ^ seq(-3, log10(mieco:::ac_below(1)), length.out = 19)))
+expect_equal(A(core_features(diag(2000)[1:3, ]), 'detections'), c(0, 10 ^ seq(-3, log10(mieco:::ac_below(1)), length.out = 19)), tolerance = 1e-9)
 
 
 #--------------------------------------------------
@@ -488,3 +488,15 @@ ka  <- alpha_kruskal(ca, grp)
 expect_identical(get_mieco(ka, 'title'), 'Kruskal-Wallis Test of Core Abundance')
 expect_true(grepl('Core Abundance was tested by Kruskal-Wallis Test', methods_text(ka)[['text']], fixed = TRUE))
 expect_identical(get_mieco(alpha_test(ca, 'wilcoxon', grp), 'title'), 'Wilcoxon Rank-Sum Test of Core Abundance')
+
+
+# The default grid ends exactly at the largest relative abundance, which
+# is then present at it (10 ^ log10() missed it by a rounding).
+for (s in 1:12) {
+  set.seed(s)
+  x  <- matrix(rpois(20 * 8, 6) + 1, 20)
+  a  <- attributes(core_features(x, cpus = 1L))
+  pr <- x / rowSums(x)
+  expect_identical(a$detections[c(1, 2, 20)], c(0, 0.001, max(pr)))
+  expect_identical(sum(a$n_present_grid[, 20]), sum(pr == max(pr)))
+}

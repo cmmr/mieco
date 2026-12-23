@@ -147,6 +147,8 @@
   expect_identical(attr(procrustes_test(Y, X, permutations = 0, cpus = 1), '.mieco')$plots, 'scatter')
   grDevices::pdf(NULL)
   expect_identical(plot_scatter(pt), pt)
+  expect_identical(plot_scatter(pt, rep_len(c('a', 'b'), n), ellipses = 'sd', target = FALSE), pt)
+  expect_error(plot_scatter(pt, ellipses = 'round'), '`ellipses`')
   expect_identical(plot_null(pt), pt)
   expect_identical(plot_scatter(res), res)
   expect_message(plot(pt), 'plot_scatter')

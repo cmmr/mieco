@@ -425,15 +425,15 @@
                       n_bootstraps = 10L, cpus = 1L)
   expect_identical(attr(t2, 'nodes'), c(up = 2L, down = 1L))
 
-  # Coefficients that are all estimable; and ones that aren't finite (a fit
-  # of identical features, with zero variances) are left out.
+  # Coefficients that are all estimable; and ones that aren't finite, with
+  # zero variances, are left out.
   fe <- fit_of('sparse_bc2')
   est <- attr(fe, 'estimable'); est[] <- TRUE
   fa <- fe; attr(fa, 'estimable') <- est
   fn <- fe; attr(fn, 'estimable') <- NULL
   expect_identical(ancombc_global(fa), ancombc_global(fn))
-  xi <- ref$tables$doc3$counts[, c(1, 1)] + 1L; colnames(xi) <- c('A', 'B')
-  fi <- ancombc2(xi, ~ status, ref$tables$doc3$data, term = 'status', sensitivity = FALSE, cpus = 1L)
+  fi <- ancombc2(ref$tables$doc3$counts[, 1:2] + 1L, ~ status, ref$tables$doc3$data, term = 'status', sensitivity = FALSE, cpus = 1L)
+  for (a in c('coef', 'var', 'vcov')) attr(fi, a)[] <- if (a == 'coef') NaN else 0
   for (r in list(ancombc_global(fi), ancombc_trend(fi, n_bootstraps = 10L, cpus = 1L)))
     expect_true(all(is.nan(r$w)) && all(r$p_value == 1) && !any(r$reject))
 

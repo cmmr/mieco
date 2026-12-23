@@ -61,7 +61,11 @@ the \code{mean} column (\code{\link[=da_wilcoxon]{da_wilcoxon()}}, \code{\link[=
 (\code{\link[=da_lm]{da_lm()}}).
 \item \strong{Forest plot.} Points at the effects, bars over their confidence
 intervals (\code{ci_lower}, \code{ci_upper}, at the result's \code{conf_level}, not
-adjusted for testing many features).
+adjusted for testing many features). An interval more than 20 times as
+wide as the median one shown, from a fit that says next to nothing of
+its feature, would squash the rest: the axis is fitted to the others,
+the interval is cut off at its ends with arrows, and the caption names
+the feature. \code{xlim} sets the axis by hand.
 }
 
 The F-tests of \code{\link[=da_lm]{da_lm()}} (\code{by} other than \code{"onedf"}) have no coefficient,

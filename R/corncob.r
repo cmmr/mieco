@@ -341,8 +341,9 @@ corncob_fit <- function (env) {
     stop_input('`formula` must have at least one term besides the intercept.', arg = 'formula')
   if (variability && !length(zi))
     stop_input(
-      '`variability = TRUE` tests the coefficients of `phi_formula`, which ',
-      'has none besides the intercept.', arg = 'variability' )
+      'There is nothing to test in the model of variability: it has no term ',
+      'besides the intercept. Give `phi_formula` a term, leave it out to use ',
+      'the abundance model, or turn off `variability`.', arg = 'phi_formula' )
 
   # The tests: each abundance coefficient, then each variability one.
   tests <- cbind(model = rep(0L, length(xi)), col = xi - 1L)
@@ -638,8 +639,8 @@ plot_mieco_corncob <- function (
   ab    <- model == 'abundance'
   if (!ab && !isTRUE(attr(x, 'variability', exact = TRUE)))
     stop_input(
-      '`model = "variability"` plots the tests of variability: fit with ',
-      '`variability = TRUE`.', arg = 'model' )
+      'This result has no tests of variability to plot, only of abundance: ',
+      'they are made when corncob() runs with `variability` turned on.', arg = 'model' )
 
   if (!is.numeric(conf_level) || length(conf_level) != 1L || is.na(conf_level) ||
       !(conf_level > 0 && conf_level < 1))

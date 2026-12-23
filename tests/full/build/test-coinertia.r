@@ -137,7 +137,7 @@ expect_identical(nrow(ci(tx, ty, n_axes = 1, permutations = 0)$axes), 1L)
 #--------------------------------------------------------
 # Scaled PCA, CA, PCoA and ordinations.
 #--------------------------------------------------------
-s1 <- ci(tx, ty, 'pca_scaled', 'pca_scaled', permutations = 0)
+s1 <- ci(tx, ty, x_method = 'pca_scaled', y_method = 'pca_scaled', permutations = 0)
 expect_equal(s1$rv, rv_pca(scale(tx), scale(ty)))
 expect_identical(s1$x_method, 'pca_scaled')
 k0 <- ty; k0[, 4] <- 3
@@ -148,19 +148,19 @@ expect_equal(ci(tx, k0, permutations = 0)$rv, rv_pca(tx, k0[, 1:3]))
 
 # CA: the samples' weights are the table's row shares, and the other
 # table's PCA takes them.
-ca1 <- ci(tx, ty, 'ca', permutations = 9)
+ca1 <- ci(tx, ty, x_method = 'ca', permutations = 9)
 w   <- unname(rowSums(tx)) / sum(tx)
 expect_equal(unname(A(ca1$x_scores, 'weights')), w)
 expect_identical(names(A(ca1$y_scores, 'weights')), rownames(tx))
 expect_equal(ca1$axes$covariance, colSums(w * plain(ca1$x_scores) * plain(ca1$y_scores)))
 expect_equal(unname(colSums(w * plain(ca1$y_scores))), rep(0, 3))
-ca2 <- ci(ty, tx, 'pca', 'ca', permutations = 0)
+ca2 <- ci(ty, tx, x_method = 'pca', y_method = 'ca', permutations = 0)
 expect_equal(ca2$rv, ca1$rv)
 expect_equal(ca2$eig, ca1$eig)
 # Features with no observations are left out of the CA.
 tz <- cbind(tx, z = 0)
-expect_identical(rownames(ci(tz, ty, 'ca', permutations = 0)$x_loadings), colnames(tx))
-expect_equal(ci(tz, ty, 'ca', permutations = 0)$eig, ca1$eig)
+expect_identical(rownames(ci(tz, ty, x_method = 'ca', permutations = 0)$x_loadings), colnames(tx))
+expect_equal(ci(tz, ty, x_method = 'ca', permutations = 0)$eig, ca1$eig)
 
 # PCoA of distances: Euclidean distances give the PCA's results.
 p1 <- ci(dist(tx), ty, permutations = 99)
@@ -181,7 +181,7 @@ expect_identical(attr(bt$test, '.mieco')$title,
                  'RV Test of Bray-Curtis Dissimilarity and Euclidean Distance')
 expect_equal(ci(euclidean(ty), bray(tx), permutations = 0)$rv, bt$rv)
 # A weighted PCoA, with a CA.
-cw <- ci(tx, euclidean(ty), 'ca', permutations = 0)
+cw <- ci(tx, euclidean(ty), x_method = 'ca', permutations = 0)
 expect_equal(cw$rv, ca1$rv)
 expect_equal(cw$eig, ca1$eig)
 # A distance matrix ordered by clustering.
@@ -195,7 +195,7 @@ expect_equal(o1$rv, rv_pca(plain(pc), ty))
 expect_identical(rownames(o1$x_loadings), paste0('PCoA', 1:4))
 expect_identical(attr(o1$x_scores, '.mieco')$title,
                  'Co-inertia Analysis of Principal Coordinates Analysis of Bray-Curtis Dissimilarity')
-o2 <- ci(pc, ty, 'pca_scaled', permutations = 0)
+o2 <- ci(pc, ty, x_method = 'pca_scaled', permutations = 0)
 expect_equal(o2$rv, rv_pca(scale(plain(pc)), ty))
 un <- pc; dimnames(un) <- list(rownames(pc), NULL)
 expect_identical(rownames(ci(un, ty, permutations = 0)$x_loadings), paste0('Dim', 1:4))
@@ -205,13 +205,13 @@ expect_identical(rownames(ci(un, ty, permutations = 0)$x_loadings), paste0('Dim'
 #--------------------------------------------------------
 # Errors.
 #--------------------------------------------------------
-expect_error(ci(tx, ty, 'pcx'), "`x_method` must be 'pca', 'pca_scaled', 'ca' or 'pcoa'", class = 'mieco_input_error')
+expect_error(ci(tx, ty, x_method = 'pcx'), "`x_method` must be 'pca', 'pca_scaled', 'ca' or 'pcoa'", class = 'mieco_input_error')
 expect_error(ci(tx, ty, y_method = 1), "`y_method` must be", class = 'mieco_input_error')
-expect_error(ci(dist(tx), ty, 'pca'), "`x` is a distance matrix, so `x_method` must be 'pcoa'", class = 'mieco_input_error')
+expect_error(ci(dist(tx), ty, x_method = 'pca'), "`x` is a distance matrix, so `x_method` must be 'pcoa'", class = 'mieco_input_error')
 expect_error(ci(tx, ty, y_method = 'pcoa'), "`y_method = 'pcoa'` needs distances", class = 'mieco_input_error')
-expect_error(ci(pc, ty, 'ca'), "`x` is an ordination, so `x_method` must be 'pca' or 'pca_scaled'", class = 'mieco_input_error')
-expect_error(ci(tx, tx, 'ca', 'ca'), "Only one of `x_method` and `y_method` can be 'ca'", class = 'mieco_input_error')
-expect_error(ci(tx, ty, 'ca', permutations = -1), '`permutations` must be', class = 'mieco_input_error')
+expect_error(ci(pc, ty, x_method = 'ca'), "`x` is an ordination, so `x_method` must be 'pca' or 'pca_scaled'", class = 'mieco_input_error')
+expect_error(ci(tx, tx, x_method = 'ca', y_method = 'ca'), "Only one of `x_method` and `y_method` can be 'ca'", class = 'mieco_input_error')
+expect_error(ci(tx, ty, x_method = 'ca', permutations = -1), '`permutations` must be', class = 'mieco_input_error')
 expect_error(ci(tx, ty, n_axes = 0), '`n_axes` must be a whole number', class = 'mieco_input_error')
 expect_error(ci(tx, ty, seed = 'a'), '`seed`', class = 'mieco_input_error')
 expect_error(coinertia(tx, ty, cpus = 0), '`cpus` must be an integer')
@@ -228,9 +228,9 @@ expect_error(ci(tx, data.frame(a = letters[1:n], b = 1:n, row.names = rownames(t
 expect_error(ci(tx, matrix(letters[1:n], n, dimnames = list(rownames(tx), 'a'))), '`y` must be numeric', class = 'mieco_input_error')
 expect_error(ci(tx, list(1, 2)), '`y` must be numeric', class = 'mieco_input_error')
 expect_error(ci(tx, ty, permutations = matrix(1L, 2, n)), 'permutation of 1 to 25', class = 'mieco_input_error')
-expect_error(ci(-tx, ty, 'ca'), "`x` has negative values, which correspondence analysis \\(`x_method = 'ca'`\\) cannot take", class = 'mieco_input_error')
+expect_error(ci(-tx, ty, x_method = 'ca'), "`x` has negative values, which correspondence analysis \\(`x_method = 'ca'`\\) cannot take", class = 'mieco_input_error')
 t0 <- tx; t0[c(2, 5), ] <- 0
-expect_error(ci(t0, ty, 'ca'), "`x` has 2 samples with no observations \\(all zero\\).*'S2', 'S5'\\. Remove them first", class = 'mieco_input_error')
+expect_error(ci(t0, ty, x_method = 'ca'), "`x` has 2 samples with no observations \\(all zero\\).*'S2', 'S5'\\. Remove them first", class = 'mieco_input_error')
 t0 <- tx; t0[2, ] <- 0
 expect_error(ci(ty, unname(t0), y_method = 'ca'), "`y` has 1 sample with no observations.*: '2'\\. Remove it first", class = 'mieco_input_error')
 expect_error(ci(matrix(1, n, 3, dimnames = list(rownames(tx), NULL)), ty), '`x` has no variation', class = 'mieco_input_error')
@@ -260,7 +260,7 @@ big <- matrix(rnorm(n * 20), n, 20, dimnames = list(rownames(tx), NULL))
 sbg <- ci(big, tx, permutations = pm)
 expect_equal(A(sbg$test, 'rv_perm'), apply(pm, 1, function (p) rv_pca(big, tx[p, ])))
 # A CA's weights: the weighted tables' rows are permuted.
-cap <- ci(tx, ty, 'ca', permutations = pm)
+cap <- ci(tx, ty, x_method = 'ca', permutations = pm)
 wf  <- function (m) { m <- sweep(m, 2, colSums(w * m)); sqrt(w) * m }
 P   <- tx / sum(tx)
 cc  <- colSums(P)
@@ -293,9 +293,9 @@ expect_true(grepl('^RV coefficient: [0-9.]+, p = [0-9.]+ \\(99 permutations\\), 
 expect_true(any(grepl('CoIA3', out)))
 out <- capture.output(print(bt))
 expect_identical(out[[2]], 'x: 14 PCoA axes; y: 4 PCoA axes')
-out <- capture.output(print(ci(tx, ty[, 1, drop = FALSE], 'ca', 'pca_scaled', permutations = 0)))
+out <- capture.output(print(ci(tx, ty[, 1, drop = FALSE], x_method = 'ca', y_method = 'pca_scaled', permutations = 0)))
 expect_identical(out[[2]], 'x: 8 columns (CA); y: 1 column (scaled PCA)')
-expect_identical(out[[3]], sprintf('RV coefficient: %s', format(signif(ci(tx, ty[, 1, drop = FALSE], 'ca', permutations = 0)$rv, 4))))
+expect_identical(out[[3]], sprintf('RV coefficient: %s', format(signif(ci(tx, ty[, 1, drop = FALSE], x_method = 'ca', permutations = 0)$rv, 4))))
 
 expect_identical(result_parts(res), c('axes', 'x_scores', 'y_scores', 'x_loadings', 'y_loadings', 'test'))
 expect_identical(result_parts(sw), c('axes', 'x_scores', 'y_scores', 'x_loadings', 'y_loadings'))
@@ -310,7 +310,25 @@ expect_error(as.data.frame(sw, part = 'test'), 'no part "test"', class = 'mieco_
 grDevices::pdf(NULL)
 expect_identical(plot(res), res)
 expect_identical(plot_scatter(res, groups = rep(c('a', 'b'), length.out = n), axes = c(1, 3), main = 'M'), res)
-expect_identical(plot_null(res), res)
+expect_identical(plot_null(res, col = 'grey40', axes = FALSE), res)
+# Its arguments are an ordination's, and its schema says so.
+dg <- data.frame(g = rep(c('a', 'b'), length.out = n), row.names = rownames(tx))[n:1, , drop = FALSE]
+expect_identical(plot_scatter(res, 'g', dg, ellipses = 'confidence', hulls = TRUE, spiders = TRUE, fill = 0.2, target = FALSE), res)
+expect_error(plot_scatter(res, 'zz', dg), "'zz' is not one", class = 'mieco_input_error')
+expect_error(plot_scatter(res, target = 'a'), '`target` must be TRUE or FALSE', class = 'mieco_input_error')
+own  <- c('groups', 'data', 'axes', 'target', 'legend', 'col', 'pch', 'ellipses', 'conf_level', 'hulls', 'spiders', 'fill')
+for (k in c('coinertia', 'procrustes_test')) {
+  a <- mieco_schema('plot_scatter')$kinds[[k]]$args
+  names(a) <- vapply(a, `[[`, '', 'name')
+  expect_identical(names(a), c(own, '...'), info = k)
+  o <- Filter(function (p) p$name == 'ellipses', mieco_schema('plot_scatter')$kinds$ord$args)[[1]]
+  expect_identical(a$ellipses, o, info = k)
+  expect_true(grepl('each sample', a$target$desc), info = k)
+  b <- mieco_schema('plot_null')$kinds[[k]]$args
+  expect_identical(vapply(b, `[[`, '', 'name'), '...', info = k)
+}
+expect_identical(mieco_check('plot_scatter', list(groups = 'g', ellipses = 'conf'), dg, kind = res),
+                 list(groups = 'g', ellipses = 'confidence'))
 expect_identical(plot_scatter(cap), cap)
 expect_identical(plot(res$x_scores), res$x_scores)
 expect_identical(plot_rank(res$y_scores), res$y_scores)
@@ -319,6 +337,8 @@ expect_error(mieco:::plot_mieco_coinertia(sw, type = 'null'), 'no RV test to plo
 grDevices::dev.off()
 expect_identical(mieco:::ord_subtitle(res$x_scores), sprintf('RV = %s', mieco:::plot_num(res$rv)))
 expect_null(mieco:::ord_caption(res$x_scores))
+expect_identical(mieco:::ord_caption(structure(res$x_scores, unit_variance = TRUE)),
+                 "Each sample's scores from x, at unit variance")
 
 txt <- methods_text(res)[['text']]
 expect_true(grepl('co-inertia analysis, with a permutation test of the RV coefficient', txt, fixed = TRUE))
@@ -326,3 +346,29 @@ expect_true(grepl('Robert & Escoufier 1976', txt, fixed = TRUE))
 txt <- methods_text(sw)[['text']]
 expect_false(grepl('permutation test', txt, fixed = TRUE))
 expect_true(grepl("x_method|y_method", methods_text(ca1)[['text']]))
+
+
+#--------------------------------------------------------
+# `y` as columns of `data`, and as an object.
+#--------------------------------------------------------
+dat <- data.frame(ty, hi = ty[, 3] > 0, g = 'a')[n:1, ]
+r0  <- ci(tx, ty[, c('e1', 'e4')], permutations = 9)
+r1  <- ci(tx, c('e1', 'e4'), data = dat, permutations = 9)
+expect_equal(r1$eig, r0$eig)
+expect_equal(r1$x_scores, r0$x_scores, check.attributes = FALSE)
+expect_identical(dimnames(r1$y_scores), dimnames(r0$y_scores))
+expect_identical(rownames(r1$y_loadings), c('e1', 'e4'))
+expect_identical(attr(r1, '.mieco')$history[[1]]$args$y, c('e1', 'e4'))
+# Logical columns are 0 and 1; `x` may be distances, or without names.
+expect_equal(ci(euclidean(tx), 'hi', data = dat, permutations = 0)$rv,
+             ci(tx, ifelse(ty[, 3] > 0, 1, 0), permutations = 0)$rv)
+expect_equal(ci(unname(tx), 'e1', data = dat[n:1, ], permutations = 0)$rv, ci(tx, ty[, 'e1'], permutations = 0)$rv)
+expect_error(ci(tx, 'e1'), '`y` names columns, but `data` is not given', class = 'mieco_input_error')
+expect_error(ci(tx, 'nope', data = dat), "'nope', not column of `data`", class = 'mieco_input_error')
+expect_error(ci(tx, 'g', data = dat), "`y` column 'g' is not numeric", class = 'mieco_input_error')
+expect_error(ci(tx, 'e1', data = 1), '`data` must be a data frame', class = 'mieco_input_error')
+expect_error(ci(tx, 'e1', data = dat[-1, ]), 'has no row in `data`', class = 'mieco_input_error')
+dat$e1[3] <- NA
+expect_error(ci(tx, 'e1', data = dat), '`y` must not contain NA', class = 'mieco_input_error')
+# (A stand-in rbiom object: validate_counts() reads its `$counts`.)
+expect_equal(ci(tx, structure(list(counts = t(tx[n:1, ] + 1)), class = 'rbiom'), permutations = 0)$rv, 1)

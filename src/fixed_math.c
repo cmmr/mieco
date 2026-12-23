@@ -181,6 +181,76 @@ double fx_log(double x) {
 
 
 //------------------------------------------------------
+// The base-2 logarithm, correctly rounded (in all of 4 million
+// arguments compared with libquadmath's): carried in pairs of
+// doubles, a value and its rest. glibc's log2() gives the same
+// bits for all but one argument in a thousand.
+//
+// With x = 2^k m, m from sqrt(1/2) to sqrt(2), and s = (m - 1)
+// / (m + 1), log2(m) = (2 / ln(2)) atanh(s) = (2 / ln(2)) s (1 +
+// s^2 / 3 + s^4 / 5 + ...).
+//------------------------------------------------------
+typedef struct { double h, l; } fx_pair_t;
+
+// a + b, exactly.
+static inline fx_pair_t fx_add2(double a, double b) {
+  double s = a + b, v = s - a;
+  return (fx_pair_t) { s, (a - (s - v)) + (b - v) };
+}
+
+// a b, exactly (Dekker 1971).
+static inline fx_pair_t fx_mul2(double a, double b) {
+  double p  = a * b;
+  double t  = 134217729.0 * a, ah = t - (t - a), al = a - ah;
+  double u  = 134217729.0 * b, bh = u - (u - b), bl = b - bh;
+  return (fx_pair_t) { p, ((ah * bh - p) + ah * bl + al * bh) + al * bl };
+}
+
+static inline fx_pair_t fx_mul(fx_pair_t a, fx_pair_t b) {
+  fx_pair_t p = fx_mul2(a.h, b.h);
+  return fx_add2(p.h, p.l + (a.h * b.l + a.l * b.h));
+}
+
+static inline fx_pair_t fx_add(fx_pair_t a, fx_pair_t b) {
+  fx_pair_t s = fx_add2(a.h, b.h);
+  return fx_add2(s.h, s.l + (a.l + b.l));
+}
+
+double fx_log2(double x) {
+
+  if (!(x > 0))    return (x == 0) ? -INFINITY : NAN;
+  if (isinf(x))    return x;
+
+  int      k = 0;
+  uint64_t u = fx_bits(x);
+  if ((u >> 52) == 0) { u = fx_bits(x * 0x1p54); k = -54; }  // Subnormal.
+  k += (int) (u >> 52) - 1023;
+  double   m = fx_double((u & 0xfffffffffffffull) | ((uint64_t) 1023 << 52));
+  if (m > 0x1.6a09e667f3bcdp0) { m *= 0.5; k++; }
+  if (m == 1) return k;
+
+  // s = f / d, f = m - 1 (exact) and d = m + 1.
+  double    f = m - 1;
+  fx_pair_t d = fx_add2(m, 1);
+  double    q = f / d.h;
+  fx_pair_t e = fx_mul2(q, d.h);
+  fx_pair_t s = fx_add2(q, (((f - e.h) - e.l) - q * d.l) / d.h);
+  fx_pair_t z = fx_mul(s, s);
+
+  double R = 0;
+  for (int i = 25; i >= 7; i -= 2) R = z.h * R + 1.0 / i;
+
+  const fx_pair_t third = { 0x1.5555555555555p-2,  0x1.5555555555555p-56 };
+  const fx_pair_t fifth = { 0x1.999999999999ap-3, -0x1.999999999999ap-57 };
+  const fx_pair_t scale = { 0x1.71547652b82fep+1,  0x1.777d0ffda0d24p-55 };  // 2 / ln(2)
+  fx_pair_t r = fx_mul(z, fx_add(third, fx_mul(z, fx_add(fifth, fx_mul2(z.h, R)))));
+  r = fx_mul(scale, fx_add(s, fx_mul(s, r)));
+  fx_pair_t y = fx_add2(k, r.h);
+  return y.h + (y.l + r.l);
+}
+
+
+//------------------------------------------------------
 // The sine and cosine of 2 pi u, for u in [0, 1): of the
 // angle left after taking off the nearest quarter of a
 // turn (exactly), at most pi / 4, by their Taylor series.
@@ -210,7 +280,7 @@ void fx_sincos_turn(double u, double *s, double *c) {
 //======================================================
 // R interface, for the tests alone: the function `which`
 // (0 fx_exp(), 1 fx_log(), 2 fx_powf(), 3 fx_hypot(),
-// 4 and 5 fx_sincos_turn()'s sine and cosine) of each of
+// 4 and 5 fx_sincos_turn()'s sine and cosine, 6 fx_log2()) of each of
 // `x` and, for 2 and 3, `y`.
 //======================================================
 SEXP C_fixed_math(SEXP sexp_which, SEXP sexp_x, SEXP sexp_y) {
@@ -229,6 +299,7 @@ SEXP C_fixed_math(SEXP sexp_which, SEXP sexp_x, SEXP sexp_y) {
       case 1:  r[i] = fx_log(x[i]); break;
       case 2:  r[i] = fx_powf((float) x[i], (float) y[i]); break;
       case 3:  r[i] = fx_hypot(x[i], y[i]); break;
+      case 6:  r[i] = fx_log2(x[i]); break;
       default: fx_sincos_turn(x[i], &s, &c); r[i] = (which == 4) ? s : c;
     }
   }

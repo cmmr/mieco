@@ -256,7 +256,16 @@
   expect_error(corncob(a, ~ g + (1 | x), meta), 'fixed effects only')
   expect_error(corncob(a, ~ g, meta, phi_formula = ~ g + (1 | x)), 'fixed effects only')
   expect_error(corncob(a, ~ 1, meta), 'at least one term')
-  expect_error(corncob(a, ~ g, meta, phi_formula = ~ 1, variability = TRUE), 'has none besides the intercept')
+  e <- tryCatch(corncob(a, ~ g, meta, phi_formula = ~ 1, variability = TRUE), error = identity)
+  expect_true(inherits(e, 'mieco_input_error') && identical(e$arg, 'phi_formula'))
+  expect_true(grepl('nothing to test in the model of variability', conditionMessage(e), fixed = TRUE))
+  # (mieco_check() says so before the call, in the caller's words.)
+  ask <- list(formula = '~ g', phi_formula = '~ 1', variability = TRUE)
+  p   <- mieco_resolve('corncob', ask, meta, labels = list(phi_formula = 'Variability model', variability = 'Test variability'))$problems
+  expect_identical(p[[1]][c('arg', 'message')], list(
+    arg = 'phi_formula',
+    message = 'Variability model can\'t be "~1" when Test variability is TRUE: the model of variability then has no term to test.' ))
+  expect_true(mieco_resolve('corncob', list(formula = '~ g', variability = TRUE), meta)$ok)
   meta2 <- meta; meta2$h <- meta2$g
   expect_error(corncob(a, ~ g + h, meta2), 'rank deficient')
   expect_error(corncob(a, ~ g, meta2, phi_formula = ~ g + h), '`phi_formula` is rank deficient')
@@ -268,9 +277,36 @@
   expect_silent(plot(v))
   for (tp in c('ma', 'forest', 'rank')) expect_silent(plot(v, type = tp))
   expect_silent(plot(v, model = 'variability', type = 'forest'))
-  expect_error(plot(r, model = 'variability'), 'variability = TRUE')
+  e <- tryCatch(plot(r, model = 'variability'), error = identity)
+  expect_true(inherits(e, 'mieco_input_error') && identical(e$arg, 'model'))
+  expect_true(grepl('no tests of variability to plot', conditionMessage(e), fixed = TRUE))
   expect_error(plot(r, conf_level = 2), 'conf_level')
   dev.off()
+
+  # One nearly flat fit doesn't squash the forest plot: its interval is cut
+  # off, and the caption says whose.
+  vw <- v
+  vw$phi_se[which(!is.na(vw$phi_se) & vw$covariate == vw$covariate[[1]])[1]] <- 1e5
+  bad  <- vw$feature[!is.na(vw$phi_se) & vw$phi_se == 1e5]
+  span <- function (...) { plot_forest(..., model = 'variability'); diff(graphics::par('usr')[1:2]) }
+  grDevices::pdf(NULL)
+  expect_true(span(vw) < 3 * span(v))
+  expect_true(span(vw, xlim = c(-1e6, 1e6)) > 1e6)
+  grDevices::dev.off()
+  ax <- function (est, half, ...) mieco:::forest_axis(est, est - half, est + half, letters[seq_along(est)], ...)
+  a1 <- ax(c(1, -1, 2, 0), c(1, 1, 2, 1e5))
+  expect_identical(a1$xlim, c(-2, 4))
+  expect_identical(a1$wide, c(FALSE, FALSE, FALSE, TRUE))
+  expect_identical(a1$note, "cut off at the arrows, more than 20 times as wide as most: 'd'")
+  # Its estimate counts, unless it is far off; one of two can be wide.
+  expect_identical(ax(c(1, -8), c(1, 1e5))$xlim, c(0, 2))
+  expect_identical(ax(c(1, -3), c(1, 1e5))$xlim, c(-3, 2))
+  # Nothing is cut off: similar bars, no bars, an axis that holds them.
+  for (a0 in list(ax(c(1, 2, 3), c(1, 5, 19)), ax(c(1, 2), c(NA, NA)), ax(c(1, 2), c(0, 1)),
+                  ax(c(1, 2, 3), c(1, 1, 500), c(-1e3, 1e3)))) {
+    expect_false(any(a0$wide))
+    expect_null(a0$note)
+  }
 
   # da_sensitivity() reruns it without a variability model.
   s <- da_sensitivity(a[, 1:6], 'corncob', 'g', meta, cpus = 1)

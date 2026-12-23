@@ -152,6 +152,18 @@
   chk(bad, 'A sample has only zeros in `bias_counts`')
   expect_true(all(is.finite(ancombc2(sums, ~ site, meta, pseudocount = 1, sensitivity = FALSE, bias_counts = bad, cpus = 1L)$log_fc)))
 
+  # Features that don't vary within the groups say nothing of the biases:
+  # an error, where every estimate was NaN (or rounding noise).
+  flat <- matrix(rep(c(5, 10, 20), each = nrow(x)), nrow(x), 3)
+  same <- flat; same[meta$site == meta$site[[1]], 1] <- 9
+  for (b in list(flat, same, flat * seq_len(nrow(x))))
+    chk(b, 'No feature of `bias_counts` varies among samples that are alike in the model')
+  e <- tryCatch(ancombc2(flat, ~ site, meta, cpus = 1L), error = identity)
+  expect_true(inherits(e, 'mieco_input_error') && identical(e$arg, 'counts'))
+  # One feature that varies is enough.
+  flat[1, 1] <- 6
+  expect_true(all(is.finite(ancombc2(sums, ~ site, meta, sensitivity = FALSE, bias_counts = flat, cpus = 1L)$log_fc)))
+
   # The default sensitivity pseudocounts are on the scale of counts.
   expect_warning(ancombc2(sums, ~ site, meta, bias_counts = x / rowSums(x), cpus = 1L), '`bias_counts` are not whole numbers')
   expect_silent(ancombc2(sums, ~ site, meta, sensitivity = c(1e-4, 1e-3), bias_counts = x / rowSums(x), cpus = 1L))

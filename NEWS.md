@@ -3743,5 +3743,83 @@
   `tree`, which failed when samples were columns (`margin = 2`) and the tree
   had tips that were not in the table.
 
+* The second table of `cross_assoc()`, `halla()` and `coinertia()`, `y`:
+  `coinertia()` takes `data`, and `y` as the names of its columns, as the
+  other two do (`data` is its third argument, before `x_method`); all three
+  take an rbiom, phyloseq or SummarizedExperiment object, or any other
+  table `x` may be, as `y`. `mieco_schema()` describes `y` as columns of
+  `data` (type `"columns"`, no longer `r_only`), so `mieco_check()` and
+  `mieco_resolve()` check the columns named and say when `y` is missing.
+  Their `supplies` may name any argument the caller gives the function
+  itself, such as a `y` that is a table.
 
+* `plot_scatter()` of a `coinertia()` or `procrustes_test()` result has an
+  ordination plot's arguments by name (`groups`, `ellipses`, `hulls`,
+  `spiders`, ..., and `target = FALSE` to leave out the arrows), and
+  `mieco_schema()` lists them, so that a form can offer colouring by group.
+  It also lists the `groups`, `data`, `axes`, `legend` and `col` of
+  `plot_curve()`, for `ctf()`'s trajectories.
 
+* `mieco_schema()`: the `group` of `plot_heatmap()` for `icamp()` results
+  says where its choices are, `choices_in` with the new `choices_part` (the
+  `group` column of the `bins` part); `metric` of the plots of `alpha_gam()`
+  and `alpha_clme()` has its `choices_in` too.
+
+* `corncob()`'s messages about its tests of variability say what is missing
+  in words that also suit a form, and name the argument to change
+  (`phi_formula`, or the plot's `model`); `mieco_check()` refuses
+  `variability = TRUE` with `phi_formula = "~ 1"` before the call.
+
+* Forest plots of differential abundance results are fitted to the
+  intervals that can be read: one more than 20 times as wide as the median
+  one (a nearly flat fit of `corncob()`'s over-dispersion can have a
+  standard error of 1e5) is cut off with arrows, and the caption names its
+  feature.
+
+* `ancombc()` and `ancombc2()` stop with a clear error when no feature of
+  the table that the biases are estimated from (`counts`, or `bias_counts`)
+  varies among samples that are alike in the model, where every estimate
+  was NaN with a standard error of 0.
+
+* `alpha_gam()`: a metric without values in one of only two groups no
+  longer stops the call with mgcv's "contrasts can be applied only to
+  factors with 2 or more levels": as with three groups, the rest is
+  fitted, what depends on the missing group is `NaN` (its coefficients and
+  smooths have rows now, as `alpha_lm()`'s do), and one warning names the
+  metric and the group.
+
+* `rpca_joint()`, `diablo()` and `diablo_tune()` record how each of their
+  tables was prepared: the history has the `tables`' names, and each
+  table's own history in `inputs`. `methods_text()` names the tables and
+  says which of them each earlier step (rarefying, summing to a rank,
+  transforming) prepared.
+
+* `rpca_joint()` gains `shared_names`: feature names that several tables
+  have are an error (`"error"`, the default, as before), or take their
+  table's name (`"suffix"`: `"Prevotella:taxa"`).
+
+* `alpha_clme(var_equal = FALSE)` in very small designs with many covariates,
+  where the covariates can fit a level's few samples exactly: two faults of
+  rounding are fixed. The fits no longer run on to their cap of 5,000 steps
+  (18 samples in 6 levels with 4 covariates took a minute per metric, now 2
+  seconds); and the bootstrap samples whose fit was given up (half of them,
+  in such designs) are fitted, where they counted as below the observed
+  statistic, so that p-values were too small. Other designs' results are
+  unchanged. The help page says which designs are slow, and why.
+
+* TMM factors (`size_factors()`, `norm = "tmm"`, `edger()`, `limma_voom()`,
+  `maaslin2()`) are the same on every platform: which of the features with
+  equal ratios of counts are trimmed turned on the last bit of the maths
+  library's `log2()`, moving a factor by up to about 1e-3 in tables of small
+  counts. mieco's own logarithm gives the bits that edgeR gets on Linux. Of
+  two samples, the first is always the reference.
+
+* `coda_lasso_pairwise()` and `elastic_net()` select nothing at the largest
+  `lambda`: there the largest gradient is at the threshold but for rounding,
+  which could give a feature a coefficient of 1e-17, `selected`, and the
+  constant fit an R-squared of rounding noise, on some platforms and not
+  others.
+
+* `core_features()`'s default grid of detection limits ends exactly at the
+  largest relative abundance, so that the feature with it is counted there
+  on every platform (`10 ^ log10(x)` can miss `x` by a rounding).

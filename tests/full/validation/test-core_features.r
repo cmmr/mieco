@@ -53,7 +53,7 @@ for (nm in names(subsets)) {
 
   # mieco's default grid is the one the references were run at.
   res <- core_features(x)
-  expect_true(rel(A(res, 'detections'), M$detections) < 1e-14, info = nm)
+  expect_true(rel(A(res, 'detections'), M$detections) < 1e-9, info = nm)
   expect_identical(A(res, 'n_absent'), sum(colSums(x) == 0), info = nm)
 
   # prevalence() at each detection: the grid, as ratios of integers.

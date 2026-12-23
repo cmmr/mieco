@@ -65,7 +65,7 @@
     # The initial factors (svds()'s order, smallest singular value first)
     # and S, with the training samples in gemelli's order.
     tb  <- suppressWarnings(rpca_joint_tables(
-      tabs, 1L, norm, fx$filters[1], fx$filters[2], fx$filters[3], 1L ))
+      tabs, 1L, norm, fx$filters[1], fx$filters[2], fx$filters[3], 'error', 1L ))
     res <- .Call(C_rpca_joint, tb$csr, tb$samples %in% fx$test, fx$k, fx$iters, 1e4, FALSE, TRUE, 1L)
     d   <- res$debug
     tr  <- tb$samples[!tb$samples %in% fx$test]

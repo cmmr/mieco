@@ -86,6 +86,29 @@
   expect_identical(attr(ord, '.mieco')$plots, c('scatter', 'rank', 'curve'))
   expect_true(grepl('Joint-RPCA', methods_text(ord)[['text']]))
   expect_true('cordazzovargas2026' %in% names(methods_text(ord)))
+  # How each table was prepared is in the history, by table, and in the text.
+  prep <- list(
+    taxa  = rarefy(tabs$a, depth = 500, seed = 1),
+    genes = normalize(rarefy(tabs$b, depth = 400, seed = 1), 'percent'),
+    raw   = `colnames<-`(tabs$b, paste0('r', 1:10)) )
+  op <- suppressWarnings(rpca_joint(prep, n_test_samples = 4, cpus = 1))   # (S20 has too few features left)
+  js <- attr(op, '.mieco')$history
+  expect_identical(length(js), 1L)
+  expect_identical(js[[1]][c('fn', 'omitted', 'tables')], list(fn = 'rpca_joint', omitted = 'counts', tables = c('taxa', 'genes', 'raw')))
+  expect_identical(js[[1]]$inputs, list(taxa = attr(prep$taxa, '.mieco')$history, genes = attr(prep$genes, '.mieco')$history))
+  tx <- methods_text(op)[['text']]
+  for (s in c('(rarefy(depth = 500, seed = 1)), for the table taxa.', '(rarefy(depth = 400, seed = 1)), for the table genes.',
+              "(normalize(norm = 'percent')), for the table genes.",
+              'The tables taxa, genes and raw were ordinated together by joint'))
+    expect_true(grepl(s, tx, fixed = TRUE), info = paste(s, tx))
+  expect_false(grepl('with `?taxa`? from', tx))
+  # Two tables prepared alike: one sentence for both.
+  both <- lapply(tabs, rarefy, depth = 400, seed = 1)
+  tx <- methods_text(rpca_joint(unname(both), n_test_samples = 4, cpus = 1))[['text']]
+  expect_true(grepl('for the tables table1 and table2.', tx, fixed = TRUE))
+  # diablo()'s blocks too.
+  db <- methods_text(diablo(both, rep(c('x', 'y'), 12), norm = 'clr', pseudocount = 0.5, cpus = 1))[['text']]
+  expect_true(grepl('for the tables a and b. The data blocks a and b were integrated by DIABLO', db, fixed = TRUE))
 
   # Tables.
   df <- as.data.frame(ord)
@@ -116,6 +139,7 @@
   expect_identical(plot_curve(ord), ord)
   expect_identical(plot(ord, type = 'curve', xaxt = 'n'), ord)
   one <- rpca_joint(tabs['a'], test_samples = test, cpus = 1)
+  expect_true(grepl('The tables were ordinated together', methods_text(one)[['text']], fixed = TRUE))
   expect_identical(plot_scatter(one), one)   # one table: one line type
   expect_identical(ord_plot_table_lty(ord, c('b1', 'a1'))$lty, c('dashed', 'solid'))
   expect_identical(ord_plot_table_lty(ord, 'b1')$caption, 'Arrows: b (dashed)')
@@ -136,6 +160,21 @@
 
   same <- function (o) expect_identical(plain(o), plain(ord))
   args <- list(test_samples = test, distances = TRUE, cpus = 1)
+
+  # Feature names that the tables share: an error, or with the table's name.
+  sh <- tabs; colnames(sh$b)[2:3] <- c('a4', 'a9')
+  e  <- tryCatch(rpca_joint(sh, cpus = 1), error = identity)
+  expect_true(inherits(e, 'mieco_input_error') && identical(e$arg, 'counts'))
+  expect_true(grepl("unique across the tables in `counts`; 'a4', 'a9' are repeated: with `shared_names` \"suffix\"", conditionMessage(e), fixed = TRUE))
+  su <- do.call(rpca_joint, c(list(sh, shared_names = 'suffix'), args))
+  fn <- rownames(attr(su, 'loadings'))
+  expect_identical(fn, c(replace(paste0('a', 1:15), c(4, 9), c('a4:a', 'a9:a')), replace(paste0('b', 1:10), 2:3, c('a4:b', 'a9:b'))))
+  expect_identical(plain(su)[, ], plain(ord)[, ])
+  same(do.call(rpca_joint, c(list(tabs, shared_names = 'suffix'), args)))
+  # Names repeated within a table are not made unique.
+  colnames(sh$b)[2:3] <- 'b1'
+  expect_error(rpca_joint(sh, shared_names = 'suffix', cpus = 1), "'b1' is repeated.", fixed = TRUE)
+  expect_error(rpca_joint(sh, shared_names = 'prefix', cpus = 1), '`shared_names` must be "error" or "suffix"', class = 'mieco_input_error')
 
   # Rows in another order, transposed tables, sparse tables, proportions.
   t2 <- tabs; t2$b <- t2$b[24:1, ]
@@ -330,7 +369,7 @@
   # The C function's intermediate results, and divergence.
   # ====================================================================
 
-  tb <- rpca_joint_tables(tabs, 1L, 'rclr', 0, 0, 0, 1L)
+  tb <- rpca_joint_tables(tabs, 1L, 'rclr', 0, 0, 0, 'error', 1L)
   is_t <- tb$samples %in% test
   res <- .Call(C_rpca_joint, tb$csr, is_t, 3L, 5L, 1e4, FALSE, TRUE, 1L)
   d   <- res$debug

@@ -127,7 +127,9 @@ sub- and superscripts), never as markup.
 \item \code{"samples"}: one value per sample, given as the name of a column of
 \code{data} (whose kind \code{class} gives: \code{"categorical"}, \code{"numeric"} or
 \code{"any"}) or as the values;
-\item \code{"columns"}: names of columns of \code{data};
+\item \code{"columns"}: names of columns of \code{data} (where \code{forms} has
+\code{"counts"}, the columns make a second table, and logical ones, read
+as 0 and 1, pass for \code{"numeric"});
 \item \code{"features"}: features of the count table, by name, (1-based)
 index, or a logical vector;
 \item \code{"levels"}: values of the column that the argument named in \code{of}
@@ -179,7 +181,10 @@ by \code{null} (such as \code{\link[=random_forest]{random_forest()}}'s \code{cr
 \item \code{choices_in}: For an argument of a plot whose choices are in the
 result drawn: the column of \code{as.data.frame(x)} whose distinct values
 they are, such as \code{"pair"} for the pairs of groups of \code{\link[=simper]{simper()}}
-(\code{unique(as.data.frame(x)$pair)}).
+(\code{unique(as.data.frame(x)$pair)}); or, with \code{choices_part}, the
+column of that part of the result, such as \code{"bins"} for the groups
+whose bins \code{\link[=icamp]{icamp()}}'s \code{\link[=plot_heatmap]{plot_heatmap()}} shows
+(\code{unique(as.data.frame(x, part = "bins")$group)}).
 \item \code{choices_attr}: For an argument of a plot whose choices are the names
 of an attribute of the result drawn: that attribute, such as
 \code{"settings"} for the settings \code{\link[=da_sensitivity]{da_sensitivity()}} varied
@@ -247,7 +252,9 @@ draws the constraints of \code{dbrda}, \code{capscale}, \code{rda} and \code{cca
 \code{links} joins features of \code{pca}, \code{rpca} and \code{rpca_phylo}; \code{target}, a
 \code{\link[=procrustes]{procrustes()}} result's, none of \code{\link[=dist_ord]{dist_ord()}}'s or \code{\link[=count_ord]{count_ord()}}'s;
 \code{arrows} takes the \code{\link[=ord_biplot]{ord_biplot()}} of every method but the embeddings
-(\code{tsne}, \code{umap}, \code{pacmap}, \code{phate}, \code{isomap} and \code{diffusion_map}).
+(\code{tsne}, \code{umap}, \code{pacmap}, \code{phate}, \code{isomap} and \code{diffusion_map}); and in
+\code{\link[=plot_curve]{plot_curve()}}, \code{groups}, \code{data}, \code{axes}, \code{legend} and \code{col} apply to
+\code{\link[=ctf]{ctf()}}'s trajectories alone.
 \item \code{made_by}: For an argument of type \code{"result"}: the functions whose
 results it takes, which a program runs as a step before, such as
 \code{"ord_biplot"} for the \code{arrows} of an ordination's \code{\link[=plot_scatter]{plot_scatter()}}.

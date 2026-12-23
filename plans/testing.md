@@ -303,11 +303,13 @@ rounding broke. Before exempting a probe, find the bit that differs. A
 maths library that differs in the last bit is easily had on Linux: an
 `LD_PRELOAD`ed library that wraps `exp()`, `log()`, `pow()`, `hypot()` and
 the rest and moves their results by an ulp, by a hash of the argument.
-With one, eight ways, every probe holds but `coda_lasso_pairwise()`,
-`edger()`, `edger_exact()`, `edger_lrt()`, `limma_voom()` and
-`core_features()`, whose small designs have near-ties (in
-cross-validation, in the trimming of TMM, at a detection threshold): they
-pass on every platform so far, but may be the next to differ.
+With one, eight ways, six probes moved, and each was the package's to fix
+too (2026-12-23): `edger()`, `edger_exact()`, `edger_lrt()` and
+`limma_voom()`, by TMM's trimming of features with equal ratios of counts
+(`fx_log2()`, whose bits are the same everywhere, and glibc's);
+`coda_lasso_pairwise()`, by a gradient that is at the threshold but for
+rounding; and `core_features()`, by a last detection limit of `10 ^
+log10(max)`. Now every probe holds, for every seed tried (13).
 
 ### Coverage
 

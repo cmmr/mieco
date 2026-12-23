@@ -30,8 +30,9 @@ objects listed under \strong{Input Types}, or any numeric table
 
 \item{y}{The second table, with \strong{samples in rows}: a numeric matrix,
 a data frame of numeric or logical columns, a numeric vector (one
-variable), or a count table. Or, with \code{data}, the names of columns
-of \code{data}. Logical columns become 0/1; factor and character columns
+variable), or a count table of any type listed under \strong{Input
+Types}, such as another rbiom or phyloseq object of the same
+samples. Or, with \code{data}, the names of columns of \code{data}. Logical columns become 0/1; factor and character columns
 are an error. May contain \code{NA}s (see \strong{Missing values}). Samples
 are matched to \code{x}'s by name when both have names, otherwise taken
 in the same order.}

@@ -57,6 +57,9 @@
 #   when       Conditions under which it has any effect (see when_is()).
 #              mieco_schema() adds those of the function's rules that
 #              forbid it (rule_as_when()).
+#   choices_in, choices_part, choices_attr
+#              For an argument of a kind's drawing function: where in the
+#              result drawn its choices are (CHOICES_IN, CHOICES_ATTR).
 #   methods    For an argument of a kind's drawing function that only the
 #              results of some methods use: their ids (PLOT_ARG_METHODS).
 #   made_by    For a result: the functions whose results it takes.
@@ -148,6 +151,10 @@ LINKAGE  <- c('average', 'complete', 'single', 'ward.D', 'ward.D2', 'mcquitty', 
 SAMPLES  <- function (class = 'any', ...) arg('samples', class = class, ...)
 # nocov end
 FEATURES <- arg('features', max_n = NA)
+# A second table (`y` of cross_assoc(), halla() and coinertia()): numeric
+# columns of `data` by name, which a web form can give, or, from R, a table.
+SECOND_TABLE <- arg('columns', class = 'numeric', max_n = NA, forms = c('columns', 'values', 'table', 'counts'),
+                    note = 'Numeric columns of `data`; or, from R, a table of the same samples.')
 FEATURE1 <- arg('features', max_n = 1)
 # The control samples: a value of `groups` (dysbiosis_score(); also
 # percentile_norm()'s, item 114). PARAM_SPECS' `control` is a level of
@@ -304,7 +311,7 @@ PARAM_SPECS <- list(
   n            = INT1,
   fn           = arg('string', note = 'A name from `names(mieco_schema())`.'),
   args         = arg('list', r_only = TRUE),
-  supplies     = arg('string', max_n = NA, note = 'Names of arguments that only an R caller gives.'),
+  supplies     = arg('string', max_n = NA, note = 'Names of arguments that the caller gives the function itself.'),
   keys         = arg('string', max_n = NA, note = 'Keys of list_references().'),
 
   # Plots.
@@ -853,6 +860,7 @@ FN_PARAMS <- list(
                             scale = arg('logical', max_n = NA, forms = c('logical', 'list'))),
   ctf                = list(states = SAMPLES('any', note = 'Time points, or other conditions: numbers, text or a factor.')),
   rpca_joint         = list(counts = arg('list', r_only = TRUE),
+                            shared_names = arg('choice', choices = c('error', 'suffix')),
                             norm = arg('choice', choices = c('rclr', 'none')),
                             n_test_samples = list(when = list(when_null('test_samples'))),
                             min_sample_count = list(when = list(when_is('norm', 'rclr'))),
@@ -865,8 +873,8 @@ FN_PARAMS <- list(
   coinertia          = list(
     x        = arg('counts', r_only = TRUE, forms = c('counts', 'table', 'dist', 'ordination'),
                    note = 'Any numeric table, samples in rows (counts, metabolites, environmental variables), a dist object, or an ordination.'),
-    y        = arg('counts', r_only = TRUE, forms = c('counts', 'table', 'dist', 'ordination'),
-                   note = 'As `x`, with the same samples (matched by name).'),
+    y        = arg('columns', class = 'numeric', max_n = NA, forms = c('columns', 'values', 'table', 'counts', 'dist', 'ordination'),
+                   note = 'Numeric columns of `data`; or, from R, any of the types `x` may be, of the same samples.'),
     x_method = arg('choice', choices = c('pca', 'pca_scaled', 'ca', 'pcoa'),
                    null = "'pcoa' when `x` is a dist object, 'pca' otherwise.",
                    note = "'pcoa' only, for a dist object; 'pca' or 'pca_scaled' for an ordination; 'ca' needs non-negative values, and only one of the two can be 'ca'."),
@@ -900,9 +908,9 @@ FN_PARAMS <- list(
                             prevalences = arg('number', min = 0, max_n = NA, note = 'Each as `prevalence`: fractions, numbers of samples, or both.')),
   core_abundance     = list(detection = FR_DETECTION, prevalence = FR_PREVALENCE),
   shared_features    = list(detection = FR_DETECTION, prevalence = FR_PREVALENCE),
-  cross_assoc        = list(x = arg('counts', r_only = TRUE), y = TABLE,
+  cross_assoc        = list(x = arg('counts', r_only = TRUE), y = SECOND_TABLE,
                             given = arg('columns', class = 'any', max_n = NA, forms = c('columns', 'formula', 'table'))),
-  halla              = list(x = arg('counts', r_only = TRUE), y = TABLE,
+  halla              = list(x = arg('counts', r_only = TRUE), y = SECOND_TABLE,
                             method = arg('choice', choices = c('spearman', 'pearson'))),
   coda_lasso         = list(y = SAMPLES('any'),
                             given = arg('columns', class = 'any', max_n = NA, forms = c('columns', 'formula', 'table'))),
@@ -1002,6 +1010,11 @@ FN_PARAMS <- list(
                                          null = 'The ordination\'s own loadings, if it has any.',
                                          note = 'Made by ord_biplot() from this ordination and a count table (such as count_rollup(counts, rank)), as a step before the plot.'),
                             scaling = arg('choice', choices = c('form', 'covariance', 'contribution', 'sites', 'species', 'symmetric'), forms = c('choice', 'integer'))),
+  # Both draw an ordination, with its arguments.
+  plot_mieco_coinertia       = list(groups = SAMPLES('any'), target = LGL,
+                                    legend = arg('choice', choices = c('right', 'bottom'), forms = c('choice', 'logical'))),
+  plot_mieco_procrustes_test = list(groups = SAMPLES('any'), target = LGL,
+                                    legend = arg('choice', choices = c('right', 'bottom'), forms = c('choice', 'logical'))),
   plot_mieco_diablo  = list(cutoff = PROB),
   plot_mieco_lefse   = list(layout = CHOICE),
   plot_mieco_hill_extrapolation = list(by = arg('choice', choices = c('depth', 'size', 'completeness', 'coverage')),
@@ -1245,6 +1258,11 @@ for (fn in DA_PSEUDOCOUNT_ZEROS)
 # ancombc2()'s `zeros` closes `counts` to proportions, on another scale
 # than `bias_counts`.
 FN_RULES$ancombc2 <- c(FN_RULES$ancombc2, list(at_most_one('zeros', 'bias_counts')))
+# corncob()'s tests of variability need a term to test. (A formula is judged
+# as mieco_check() returns it, deparsed: "~1".)
+FN_RULES$corncob <- c(FN_RULES$corncob, list(
+  list(when = list(when_is('variability', TRUE)), forbids = list(when_is('phi_formula', '~1')),
+       why = 'the model of variability then has no term to test') ))
 FN_RULES$dirmult_lm <- c(FN_RULES$dirmult_lm, list(
   list(when = list(when_set('load_sd')), requires = 'load'),
   list(when = list(when_set('load')), requires = 'load_sd') ))
@@ -1895,6 +1913,13 @@ DA_PLOT_ARGS <- list(
   labels = c('volcano', 'effect', 'ma', 'rank'),
   covariate = DA_COEF, model = DA_COEF, shrunk = DA_COEF )
 
+# The arguments of plot_mieco_ord() that the drawing functions which draw an
+# ordination of their own (coinertia(), procrustes_test()) pass on to it.
+ORD_SCATTER_ARGS <- list(
+  groups = 'scatter', data = 'scatter', axes = 'scatter', target = 'scatter', legend = 'scatter',
+  col = 'scatter', pch = 'scatter', ellipses = 'scatter', conf_level = 'scatter',
+  hulls = 'scatter', spiders = 'scatter', fill = 'scatter' )
+
 PLOT_ARG_PLOTS <- list(
   alpha_test    = list(p_max = 'box', letters = 'box'),
   alpha_gam     = list(p_max = 'box', letters = 'box'),
@@ -1903,12 +1928,14 @@ PLOT_ARG_PLOTS <- list(
   icamp         = list(group = 'heatmap', n_bins = 'heatmap', col = 'heatmap'),
   titan         = list(filter = 'curve', n_features = 'forest'),
   ord = list(
-    numerator = 'rank', denominator = 'rank', axes = c('scatter', 'rank'),
-    loadings = c('scatter', 'rank'), legend = c('scatter', 'rank'), arrows = 'scatter',
-    groups = 'scatter', data = 'scatter', biplot = 'scatter', centroids = 'scatter',
-    target = 'scatter', col = 'scatter', pch = 'scatter', scaling = 'scatter', links = 'scatter',
+    numerator = 'rank', denominator = 'rank', axes = c('scatter', 'rank', 'curve'),
+    loadings = c('scatter', 'rank'), legend = c('scatter', 'rank', 'curve'), arrows = 'scatter',
+    groups = c('scatter', 'curve'), data = c('scatter', 'curve'), biplot = 'scatter', centroids = 'scatter',
+    target = 'scatter', col = c('scatter', 'curve'), pch = 'scatter', scaling = 'scatter', links = 'scatter',
     ellipses = 'scatter', conf_level = 'scatter', hulls = 'scatter', spiders = 'scatter',
     fill = 'scatter' ),
+  coinertia       = ORD_SCATTER_ARGS,
+  procrustes_test = ORD_SCATTER_ARGS,
   dist          = list(groups = 'heatmap', data = 'heatmap', col = 'heatmap', key = 'heatmap'),
   network       = list(layout = 'network', isolated = 'network', curved = 'network'),
   random_forest = list(n_features = 'bar', importance = 'bar', col = 'heatmap'),
@@ -1964,7 +1991,9 @@ rm(fn, nm, k, over)
 
 #------------------------------------------------------------------------------
 # Arguments of drawing functions whose choices are in the result drawn: the
-# distinct values of a column of as.data.frame(x) (`choices_in`). Checked by
+# distinct values of a column of as.data.frame(x) (`choices_in`), or, where
+# CHOICES_PART names one, of as.data.frame(x, part = ) (`choices_part`).
+# Checked by
 # tests/full/{build,validation}/test-result_contract.r against each kind's probe result.
 #------------------------------------------------------------------------------
 CHOICES_IN <- c(
@@ -1974,10 +2003,14 @@ CHOICES_IN <- c(
     da_sensitivity    = c(covariate = 'covariate'),
     simper            = c(pairs = 'pair'),
     alpha_test        = c(metric = 'metric'),
+    alpha_gam         = c(metric = 'metric'),
+    alpha_clme        = c(metric = 'metric'),
+    icamp             = c(group = 'group'),
     rarefaction_curve = c(metric = 'metric'),
     hill_extrapolation = c(q = 'q'),
     species_pool_accumulation = c(estimators = 'estimator'),
     diablo            = c(blocks = 'block') ) )
+CHOICES_PART <- list(icamp = c(group = 'bins'))
 
 for (k in names(CHOICES_IN)) {
   fn <- paste0('plot_mieco_', k)
@@ -1985,6 +2018,7 @@ for (k in names(CHOICES_IN)) {
     over <- FN_PARAMS[[fn]][[nm]]
     if (is.null(over)) over <- list()
     over$choices_in <- CHOICES_IN[[k]][[nm]]
+    if (nm %in% names(CHOICES_PART[[k]])) over$choices_part <- CHOICES_PART[[k]][[nm]]
     FN_PARAMS[[fn]][[nm]] <- over
   }
 }
@@ -2119,6 +2153,10 @@ NULL_NOTES <- list(
 # wrappers makes. `arrows` takes the ord_biplot() of an ordination, which
 # refuses the embeddings (ORD_BIPLOT_EMBEDDINGS). Checked by
 # tests/full/validation/test-schema_needs.r against each method's result.
+#
+# `<kind>:<plot>` is for one of the kind's plots (read by schema_param()):
+# an ordination's plot_curve() draws ctf()'s trajectories, which take
+# these, or rpca_joint()'s cross-validation error, which doesn't.
 #------------------------------------------------------------------------------
 PLOT_ARG_METHODS <- list(
   ord = list(
@@ -2128,9 +2166,10 @@ PLOT_ARG_METHODS <- list(
     target    = character(0),
     arrows    = c('capda', 'capscale', 'dbrda', 'mds', 'nmds', 'pcoa',
                   'ca', 'cca', 'dpcoa', 'lda', 'oplsda', 'pca', 'plsda', 'rda',
-                  'rpca', 'rpca_phylo', 'splsda') ) )
+                  'rpca', 'rpca_phylo', 'splsda') ),
+  'ord:curve' = list(groups = 'ctf', data = 'ctf', axes = 'ctf', legend = 'ctf', col = 'ctf') )
 
-for (k in names(PLOT_ARG_METHODS)) {
+for (k in grep(':', names(PLOT_ARG_METHODS), fixed = TRUE, value = TRUE, invert = TRUE)) {
   fn <- paste0('plot_mieco_', k)
   for (nm in names(PLOT_ARG_METHODS[[k]])) {
     over <- FN_PARAMS[[fn]][[nm]]

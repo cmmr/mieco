@@ -416,4 +416,22 @@ local({
   fb <- suppressMessages(coda_lasso(fx$counts, as.numeric(fx$meta$grp == 'a'), family = 'binomial', n_folds = 3, cpus = 1L))
   expect_identical(attr(fb, 'family'), 'binomial')
 })
+
+
+#------------------------------------------------------------------------------
+# At the largest lambda nothing is selected: the largest gradient is at the
+# threshold but for rounding, which used to give some features a coefficient
+# of 1e-17 (and the constant fit an R^2 of rounding noise).
+#------------------------------------------------------------------------------
+for (s in c(1:8, 14)) {
+  set.seed(s)
+  y0 <- rnorm(20)
+  x0 <- matrix(rpois(20 * 8, 6) + 1, 20)
+  for (fn in list(coda_lasso_pairwise, elastic_net, coda_lasso)) {
+    r0 <- suppressMessages(fn(x0, y0, n_folds = 3, n_lambdas = 5, lambda_min_ratio = 0.5, cpus = 1L))
+    expect_identical(attr(r0, 'path')$n_selected[1], 0)
+    if (!any(r0$selected)) expect_identical(attr(r0, 'performance')[['r_squared']], 0)
+  }
+}
+
 #})

@@ -948,7 +948,8 @@ static void en_update (en_fit_t *E, int j) {
   if (!(den > 0.0)) return;
   double bj = E->beta[j];
   double u  = g + aj * bj;
-  double t  = fabs(u) - E->l1[j];
+  // At the threshold, to rounding, is 0 (as PW_AT in coda_lasso_pairwise.c).
+  double t  = fabs(u) <= E->l1[j] * (1 + 1e-12) ? 0.0 : fabs(u) - E->l1[j];
   double bn = t > 0.0 ? (u > 0.0 ? t : -t) / den : 0.0;
   double d  = bn - bj;
   if (d == 0.0) return;

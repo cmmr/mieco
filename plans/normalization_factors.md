@@ -408,4 +408,12 @@ true: these are scalings, not log ratios.)
   `attr(, 'lib_size')`; effective library size = their product = sf ×
   1e6). `cumNormStat()` and `cumNormStatFast()` chose the same
   percentile on every table tried; they differ only in what they refuse.
+- **TMM's ties (2026-12-23).** Features with the same ratio of counts have M
+  values that are equal but for rounding, and edgeR ranks them as they
+  come, so which are trimmed can turn on the last bit of `log2()`: in 16 of
+  60 random tables of small counts, moving factors by about 1e-3. Ranking
+  them as ties (within 1e-10) gives other factors than edgeR's in 4 of the
+  fixture tables, so mieco keeps edgeR's rule and takes the logarithm from
+  `src/fixed_math.h` (`fx_log2()`): the same on every platform, and edgeR's
+  on Linux.
 - **Open:** none known. Wrench, TMMwsp and upper-quartile stay unplanned.

@@ -2,7 +2,7 @@
 // Licensed under the MIT License: https://opensource.org/license/mit
 
 /*
- * exp(), log(), powf(), hypot(), and the sine and cosine of a turn, that
+ * exp(), log(), log2(), powf(), hypot(), and the sine and cosine of a turn, that
  * give the same bits on every platform.
  *
  * C's maths library isn't the same everywhere: glibc's, Apple's and
@@ -16,7 +16,8 @@
  * sqrt(), which IEEE 754 rounds one way; so with these functions, their
  * coordinates are the same bits on every IEEE platform, but for the last
  * centering. Use them where a result feeds an iteration that amplifies
- * it; math.h's elsewhere.
+ * it, or where a choice turns on whether two of them are equal (the ranks of
+ * TMM's log ratios, in size_factors.c); math.h's elsewhere.
  *
  * fx_exp() and fx_powf() are ports of exp() (math/exp.c, math/exp_data.c)
  * and powf() (math/powf.c, math/powf_log2_data.c, math/exp2f_data.c) from
@@ -47,9 +48,9 @@
  *   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  *   SOFTWARE.
  *
- * fx_log(), fx_hypot() and fx_sincos_turn() are mieco's own: the first and
- * last are series, after reducing the argument exactly. The errors are
- * about 1 ulp at most.
+ * fx_log(), fx_log2(), fx_hypot() and fx_sincos_turn() are mieco's own: all
+ * but fx_hypot() are series, after reducing the argument exactly. The errors
+ * are about 1 ulp at most; fx_log2()'s is 0.5, the correct rounding.
  */
 
 #ifndef MIECO_FIXED_MATH_H
@@ -68,6 +69,7 @@ static inline float    fx_float(uint32_t u)   { float    x; memcpy(&x, &u, 4); r
 
 double fx_exp_edge(double x);
 double fx_log(double x);
+double fx_log2(double x);
 void   fx_sincos_turn(double u, double *s, double *c);
 
 

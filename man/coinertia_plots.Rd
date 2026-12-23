@@ -31,6 +31,9 @@ Given to \code{plot()} or to the \verb{plot_*()} function, after \code{x}:
 \item \code{groups}, \code{data}, \code{axes}, \code{legend}, \code{col}, \code{pch}, \code{ellipses},
 \code{conf_level}, \code{hulls}, \code{spiders}, \code{fill}: As for an ordination (see
 \link{ord_plots}), for the samples' places in \code{x}.
+\item \code{target}: Whether to draw an arrow from each sample's place in \code{x} to
+its place in \code{y}. Default: \code{TRUE}; without them, the samples' places in
+\code{x} alone are drawn.
 \item \code{...}: Passed on to \code{\link[graphics:plot.default]{graphics::plot.default()}}, such as \code{main}, \code{sub}
 or \code{xlim}; and \code{caption}, which replaces the caption.
 }

@@ -853,25 +853,31 @@ schema_rules <- function (rules, args, specs, info = list()) {
 # here (SUPPLIED); the others it names none of are not given. NULL: the
 # caller doesn't say, so that whether one is given is not known
 # (`r_only(nm)`), and a rule that depends on it is left to the function;
-# but `...`, which a web caller can't give, is never given. `offer(nm)`:
-# whether the caller can give the argument at all.
+# but `...`, which a web caller can't give, is never given. An argument
+# that others can give too, and that `supplies` names, has a value not
+# known here, unless `args` has one. `offer(nm)`: whether the caller can
+# give the argument at all.
 SUPPLIED <- structure(list(), class = 'mieco_supplied')
 schema_state <- function (args, specs, supplies = NULL) {
   # "auto", which the function resolves itself, is not a value given.
   auto   <- function (nm) !is.null(specs[[nm]]$auto) && (!utils::hasName(args, nm) || is_auto(args[[nm]]))
   r_arg  <- function (nm) isTRUE(specs[[nm]]$r_only)
   known  <- function (nm) !is.null(supplies) || nm == '...'
+  extra  <- function (nm) !r_arg(nm) && nm %in% supplies && !utils::hasName(args, nm)
   list(
     value  = function (nm) {
       if (r_arg(nm) && known(nm)) return (if (nm %in% supplies) SUPPLIED)
+      if (extra(nm)) return (SUPPLIED)
       if (utils::hasName(args, nm)) args[[nm]] else specs[[nm]][['default']]
     },
     given  = function (nm) {
       if (r_arg(nm) && known(nm)) return (nm %in% supplies)
+      if (extra(nm)) return (TRUE)
       utils::hasName(args, nm) && !is.null(args[[nm]]) && !auto(nm)
     },
     set    = function (nm) {
       if (r_arg(nm) && known(nm)) return (nm %in% supplies)
+      if (extra(nm)) return (TRUE)
       if (auto(nm)) return (FALSE)
       if (utils::hasName(args, nm)) return (!is.null(args[[nm]]))
       !is.null(specs[[nm]][['default']]) || !is.null(specs[[nm]]$default_expr)
@@ -927,7 +933,7 @@ schema_resolve_ <- function (fn, args = list(), data = NULL, kind = NULL, full =
   if (is.null(info)) info <- list()
 
   if (!is.null(supplies) && (!is.character(supplies) || anyNA(supplies))) {
-    add('supplies', '`supplies` must name the arguments only an R caller gives that it will give, such as "counts".')
+    add('supplies', '`supplies` must name the arguments that the caller will give itself, such as "counts".')
     supplies <- NULL
   }
 
@@ -1034,12 +1040,12 @@ schema_resolve_ <- function (fn, args = list(), data = NULL, kind = NULL, full =
 
   for (nm in names(specs)) {
     s <- specs[[nm]]
-    if (isTRUE(s$required) && !isTRUE(s$r_only) && !utils::hasName(args, nm) && !nm %in% names(union))
+    if (isTRUE(s$required) && !isTRUE(s$r_only) && !utils::hasName(args, nm) && !nm %in% c(names(union), supplies))
       add(nm, paste0('`', fn, '()` needs ', msg_arg(nm), '.'), 'missing')
   }
   for (nm in setdiff(names(mspecs), names(specs))) {
     s <- mspecs[[nm]]
-    if (isTRUE(s$required) && !isTRUE(s$r_only) && !utils::hasName(args, nm))
+    if (isTRUE(s$required) && !isTRUE(s$r_only) && !utils::hasName(args, nm) && !nm %in% supplies)
       add(nm, paste0('`', method, '()` needs ', msg_arg(nm), '.'), 'missing')
   }
 
@@ -1091,7 +1097,9 @@ schema_resolve_ <- function (fn, args = list(), data = NULL, kind = NULL, full =
     for (nm in intersect(names(res$params), names(specs))) {
       col <- specs[[nm]]$choices_in
       if (is.null(col) || !isTRUE(res$params[[nm]]$active)) next
-      vals <- tryCatch(unique(as.data.frame(kind)[[col]]), error = function (e) NULL)
+      part <- specs[[nm]]$choices_part
+      tab  <- tryCatch(if (is.null(part)) as.data.frame(kind) else as.data.frame(kind, part = part), error = function (e) NULL)
+      vals <- unique(tab[[col]])
       if (length(vals) == 1L)
         res$params[[nm]][c('active', 'why')] <- list(FALSE, paste0(
           'The result has one ', col, ', "', vals[[1L]], '": there is nothing to choose.'))
@@ -1402,10 +1410,12 @@ resolve_choices <- function (fn, specs, mspecs, rules_all, sel, out, st, info, b
 #'        default) judges each argument against every kind that the
 #'        function draws.
 #'
-#' @param supplies  The arguments only an R caller gives (`r_only` in the
-#'        schema) that the caller will give the function itself, such as
-#'        `c("counts", "data", "tree")`; the others are taken as not
-#'        given. A rule that needs one of a set (`any_of`, `one_of`) then
+#' @param supplies  The arguments that the caller will give the function
+#'        itself, not in `args`: those only an R caller gives (`r_only` in
+#'        the schema), such as `c("counts", "data", "tree")`, the others of
+#'        which are taken as not given; and any other whose value is not
+#'        for `args`, such as a second table for [cross_assoc()]'s `y`,
+#'        which is then not missing. A rule that needs one of a set (`any_of`, `one_of`) then
 #'        asks for one the caller can give, and a rule on one of them is
 #'        judged. `NULL` (the default): whether such an argument is given is
 #'        not known, and a rule that depends on one is left to the function;

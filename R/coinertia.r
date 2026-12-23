@@ -33,15 +33,24 @@ COINERTIA_METHODS <- c(
 #'
 #' @inheritParams documentation
 #'
-#' @param x,y  The two tables, with the same samples: each a numeric matrix
-#'        or data frame with one row per sample (a count table, or other
-#'        measurements such as metabolites or environmental variables), any
-#'        table type that [bray()] takes (see **Input Types** there), a
-#'        `dist` object such as from [beta_div()], or an ordination such as
-#'        from [pcoa()] or [umap()], whose coordinates are used as a table.
-#'        A numeric vector, one value per sample, is a table of one column.
-#'        When both have sample names, `y`'s samples are matched to `x`'s
-#'        by name; otherwise they must be in the same order.
+#' @param x  The first table: a numeric matrix or data frame with one row
+#'        per sample (a count table, or other measurements such as
+#'        metabolites or environmental variables), any table type that
+#'        [bray()] takes (see **Input Types** there), a `dist` object such
+#'        as from [beta_div()], or an ordination such as from [pcoa()] or
+#'        [umap()], whose coordinates are used as a table. A numeric vector,
+#'        one value per sample, is a table of one column.
+#'
+#' @param y  The second table, of the same samples: any of the types `x`
+#'        may be. Or, with `data`, the names of columns of `data` (numeric
+#'        or logical, `TRUE` as 1). When both tables have sample names,
+#'        `y`'s samples are matched to `x`'s by name; otherwise they must be
+#'        in the same order.
+#'
+#' @param data  A data frame of sample metadata, with one row per sample,
+#'        for `y` given as the names of its columns. Rows are matched to
+#'        `x`'s samples by name when it has row names, otherwise taken in
+#'        the same order. Default: `NULL`.
 #'
 #' @param x_method,y_method  The analysis of each table, which gives it
 #'        its row and column weights:
@@ -202,24 +211,37 @@ COINERTIA_METHODS <- c(
 #'     plot(res)
 #'     plot(res$y_scores)
 #'
+#'     # The second table as columns of the sample metadata.
+#'     coinertia(taxa, c('m1', 'm2'), data = as.data.frame(metab), permutations = 0)
+#'
 #'     # A CA of the counts, or a PCoA of their distances.
 #'     coinertia(taxa, metab, x_method = 'ca', y_method = 'pca_scaled')
 #'     coinertia(bray(taxa), metab, y_method = 'pca_scaled', permutations = 0)
 #'
 coinertia <- function (
-    x, y, x_method = NULL, y_method = NULL, n_axes = 3L,
+    x, y, data = NULL, x_method = NULL, y_method = NULL, n_axes = 3L,
     permutations = 999L, seed = 0L, cpus = n_cpus() ) {
   mieco_begin('coinertia')
 
   validate_seed()
   validate_cpus()
   k <- ord_k(n_axes)
+  if (!is.null(data) && !is.data.frame(data))
+    stop_input('`data` must be a data frame.', arg = 'data')
 
 
   #--------------------------------------------------------
   # The two tables, on x's samples.
   #--------------------------------------------------------
   sx <- coin_input(x, 'x', x_method, cpus)
+
+  # y as columns of `data`: their table, as cross_assoc() makes it.
+  idx <- if (!is.null(data))
+    match_rows(sx$labels, sx$n, cross_row_names(data), nrow(data), ref = '`x`', what = '`data`')
+  if (is.character(y) && is.null(dim(y))) {
+    y <- cross_y(y, data, idx, sx$labels, sx$n)
+    rownames(y) <- sx$labels
+  }
   sy <- coin_input(y, 'y', y_method, cpus)
 
   if (sx$method == 'ca' && sy$method == 'ca')
@@ -746,6 +768,9 @@ has_parts_mieco_coinertia <- function (x, part) part != 'test' || !is.null(x$tes
 #' * `groups`, `data`, `axes`, `legend`, `col`, `pch`, `ellipses`,
 #'   `conf_level`, `hulls`, `spiders`, `fill`: As for an ordination (see
 #'   [ord_plots]), for the samples' places in `x`.
+#' * `target`: Whether to draw an arrow from each sample's place in `x` to
+#'   its place in `y`. Default: `TRUE`; without them, the samples' places in
+#'   `x` alone are drawn.
 #' * `...`: Passed on to [graphics::plot.default()], such as `main`, `sub`
 #'   or `xlim`; and `caption`, which replaces the caption.
 #'
@@ -773,17 +798,22 @@ has_parts_mieco_coinertia <- function (x, part) part != 'test' || !is.null(x$tes
 NULL
 
 
-# Draws a coinertia() result: plot_scatter() (the samples, x to y), or
-# plot_null() (the RV test).
-plot_mieco_coinertia <- function (x, type = c('scatter', 'null'), ...) {
+# Draws a coinertia() result: plot_scatter() (the samples, x to y, with an
+# ordination's arguments), or plot_null() (the RV test).
+plot_mieco_coinertia <- function (
+    x, type = c('scatter', 'null'), groups = NULL, data = NULL, axes = c(1, 2),
+    target = TRUE, legend = 'right', col = NULL, pch = NULL, ellipses = 'none',
+    conf_level = 0.95, hulls = FALSE, spiders = FALSE, fill = 0, ... ) {
 
   type <- test_plot_type(type, c('scatter', 'null'))
   if (type == 'null') {
     if (is.null(x$test))
       stop_input('There is no RV test to plot: run coinertia() with `permutations` above 0.', arg = 'x')
-    test_plot_null(x$test, ...)
+    do.call(test_plot_null, c(list(x$test), null_plot_args(col, axes), list(...)))
     return (invisible(x))
   }
+  if (!isTRUE(target) && !isFALSE(target))
+    stop_input('`target` must be TRUE or FALSE.', arg = 'target')
 
   # Both tables' scores at unit variance (with the samples' weights).
   sx <- x$x_scores
@@ -799,7 +829,7 @@ plot_mieco_coinertia <- function (x, type = c('scatter', 'null'), ...) {
 
   ord <- ord_result(
     mx, 'coinertia', rownames(mx), cols = colnames(mx),
-    eig = attr(sx, 'eig'), prop = attr(sx, 'prop'), target = my )
+    eig = attr(sx, 'eig'), prop = attr(sx, 'prop'), target = if (target) my, unit_variance = TRUE )
 
   sub <- sprintf('RV = %s', plot_num(x$rv))
   if (!is.null(x$test)) {
@@ -810,7 +840,12 @@ plot_mieco_coinertia <- function (x, type = c('scatter', 'null'), ...) {
   # plot_route() itself, so that the margins are sized for them; the
   # caption is ord_caption()'s.)
   args <- utils::modifyList(list(main = mieco_title(x), sub = sub), list(...))
-  do.call(plot_route, c(list('scatter', ord), args))
+  do.call(plot_route, c(
+    list(
+      'scatter', ord, groups = groups, data = data, axes = axes, legend = legend, col = col,
+      pch = pch, ellipses = ellipses, conf_level = conf_level, hulls = hulls,
+      spiders = spiders, fill = fill ),
+    args ))
 
   invisible(x)
 }

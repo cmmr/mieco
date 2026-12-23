@@ -761,7 +761,7 @@
   pr <- procrustes(o, pcoa(dm, n_axes = 2, cpus = cpus), cpus = cpus)
   expect_true(is_ord(pr, 'PCoA'))
   expect_true(is.finite(attr(pr, 'ss')))
-  ci <- coinertia(counts, cbind(meta['x'], y = sin(1:20)), 'ca', 'pca_scaled', permutations = 9, cpus = cpus)
+  ci <- coinertia(counts, cbind(meta['x'], y = sin(1:20)), x_method = 'ca', y_method = 'pca_scaled', permutations = 9, cpus = cpus)
   expect_true(is_mieco(ci, 'coinertia') && ci$rv >= 0 && ci$rv <= 1 && is_mieco(ci$test, 'test'))
   expect_identical(dim(ci$x_scores), c(20L, 2L))
 

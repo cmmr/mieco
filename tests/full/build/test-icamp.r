@@ -325,6 +325,22 @@
 
 
 
+  # The heat map's `group`: its choices are in the `bins` part. ====
+
+  for (r in list(list(rf, FALSE), list(base, TRUE))) {
+    g <- Filter(function (p) p$name == 'group', mieco_schema('plot_heatmap')$kinds$icamp$args)[[1]]
+    expect_identical(g[c('choices_in', 'choices_part')], list(choices_in = 'group', choices_part = 'bins'))
+    one <- unique(as.data.frame(r[[1]], part = g$choices_part)[[g$choices_in]])
+    expect_identical(sort(one), if (r[[2]]) 'all' else c('a', 'all', 'b'))
+    p <- mieco_resolve('plot_heatmap', list(), kind = r[[1]])$params$group
+    expect_identical(p$active, !r[[2]])
+    if (r[[2]]) expect_true(grepl('one group, "all"', p$why))
+  }
+  # alpha_gam()'s and alpha_clme()'s `metric`, as alpha_test()'s.
+  for (k in c('alpha_test', 'alpha_gam', 'alpha_clme'))
+    expect_identical(Filter(function (p) p$name == 'metric', mieco_schema('plot_box')$kinds[[k]]$args)[[1]]$choices_in, 'metric', info = k)
+
+
   # cpus. ====
 
   expect_identical(

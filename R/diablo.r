@@ -281,6 +281,7 @@ diablo <- function (
     margin = 1L, norm = 'none', pseudocount = 'auto', scale = TRUE,
     n_axes = 2L, max_iters = 500L, tol = 1e-6, cpus = n_cpus() ) {
   mieco_begin('diablo')
+  mieco_step_tables(counts, 'block')
 
   if (missing(groups)) groups <- NULL
   validate_cpus()
@@ -980,6 +981,7 @@ diablo_tune <- function (
     n_folds = 'auto', folds = NULL, n_repeats = 10L, alpha = 0.01,
     max_iters = 500L, tol = 1e-6, seed = 0L, cpus = n_cpus() ) {
   mieco_begin('diablo_tune')
+  mieco_step_tables(counts, 'block')
 
   if (missing(groups)) groups <- NULL
   validate_cpus()

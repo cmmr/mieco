@@ -506,13 +506,38 @@ plot_da_scatter <- function (
 }
 
 
+# The x axis of a forest plot of the estimates `est` and bars `lo` to `hi`:
+# list(xlim, wide (the bars it cuts off), note (for the caption, or NULL)).
+# It is fitted to all but the bars that are more than FOREST_WIDE times as
+# wide as the median one (the lower median, so that one of two can be
+# wide), and the estimates in them, unless those are far off. `given` is the
+# user's own `xlim`, or NULL.
+FOREST_WIDE <- 20
+forest_axis <- function (est, lo, hi, feature, given = NULL) {
+  bar   <- is.finite(lo) & is.finite(hi)
+  width <- ifelse(bar, hi - lo, NA_real_)
+  mid   <- c(sort(width), 0)[max(1L, (sum(bar) + 1L) %/% 2L)]
+  wide  <- bar & mid > 0 & width > FOREST_WIDE * mid
+  xlim  <- range(0, est[!wide], lo[!wide], hi[!wide], finite = TRUE)
+  far   <- 2 * diff(xlim)
+  e     <- est[wide]
+  xlim  <- range(xlim, e[e > xlim[[1]] - far & e < xlim[[2]] + far])
+  lim   <- if (is.numeric(given) && length(given) == 2L) range(given) else xlim
+  wide  <- wide & (lo < lim[[1]] | hi > lim[[2]])
+  list(xlim = xlim, wide = wide, note = if (any(wide)) sprintf(
+    'cut off at the arrows, more than %d times as wide as most: %s', FOREST_WIDE, name_list(feature[wide]) ))
+}
+
+
 # A forest plot: for the `n` features with the smallest `p` (ties in their
 # order), a point at `est` and a bar from `lo` to `hi`, one row each,
 # sorted by `est` (largest at the top) and labelled with `feature`, with
 # the features that `reject` highlighted (robust ones filled) and a dotted
 # line at 0. Features whose `est` is NaN are left out; a bar whose ends are
-# NaN isn't drawn. `bars` says what the bars are, for the caption, which
-# also gets the notes `caption` and how many features are shown. Like
+# NaN isn't drawn. A bar far wider than the rest (a fit that says next to
+# nothing of its feature) is cut off with arrows, and named in the caption
+# (forest_axis()). `bars` says what the bars are, for the caption,
+# which also gets the notes `caption` and how many features are shown. Like
 # dotchart(), it widens the left margin to fit the names, and restores it
 # after.
 draw_forest <- function (
@@ -528,8 +553,11 @@ draw_forest <- function (
   idx <- top[order(est[top])]         # bottom to top
   k   <- length(idx)
   mk  <- da_plot_marks(reject[idx], if (!is.null(robust)) robust[idx])
+  bar <- is.finite(lo[idx]) & is.finite(hi[idx])
+  ax  <- forest_axis(est[idx], lo[idx], hi[idx], feature[idx], args$xlim)
   caption <- plot_join_notes(c(
     if (length(bars)) paste('bars:', bars), caption,
+    ax$note,
     if (k < length(ok)) sprintf('top %d shown', k) ))
 
   opar <- graphics::par('mai', 'mar')
@@ -539,20 +567,27 @@ draw_forest <- function (
   mai[2L] <- max(mai[2L], linch + 0.3)
   graphics::par(mai = mai)
 
-  xlim <- range(0, est[idx], lo[idx], hi[idx], finite = TRUE)
-  y    <- seq_len(k)
+  y <- seq_len(k)
 
   plot_do(
     graphics::plot.default, c(list(est[idx], y), args),
     list(
-      type = 'n', yaxt = 'n', xlim = xlim, ylim = c(0.5, max(k, 1) + 0.5),
+      type = 'n', yaxt = 'n', xlim = ax$xlim, ylim = c(0.5, max(k, 1) + 0.5),
       main = main, xlab = xlab, ylab = '', sub = sub, caption = caption, las = 1 ))
 
   graphics::abline(v = 0, lty = 3, col = 'grey70')
   graphics::abline(h = y, lty = 3, col = 'grey90')
-  bar <- is.finite(lo[idx]) & is.finite(hi[idx])
+  usr <- sort(graphics::par('usr')[1:2])
+  x0  <- pmax(lo[idx], usr[[1]])
+  x1  <- pmin(hi[idx], usr[[2]])
   if (any(bar))
-    graphics::segments(lo[idx][bar], y[bar], hi[idx][bar], y[bar], col = mk$col[bar], lwd = 1.5)
+    graphics::segments(x0[bar], y[bar], x1[bar], y[bar], col = mk$col[bar], lwd = 1.5)
+  for (i in which(ax$wide)) {
+    if (lo[idx][[i]] < usr[[1]])
+      graphics::arrows(x0[[i]] + diff(usr) / 50, y[[i]], x0[[i]], y[[i]], length = 0.07, col = mk$col[[i]], lwd = 1.5)
+    if (hi[idx][[i]] > usr[[2]])
+      graphics::arrows(x1[[i]] - diff(usr) / 50, y[[i]], x1[[i]], y[[i]], length = 0.07, col = mk$col[[i]], lwd = 1.5)
+  }
   graphics::points(est[idx], y, pch = mk$pch, col = mk$col, bg = 'white')
   if (k) plot_axis(2, at = y, labels = feature[idx], tick = FALSE, las = 1, cex.axis = 0.8)
 

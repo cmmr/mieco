@@ -561,6 +561,18 @@ ancombc_fit <- function (env, v2) {
       'No estimable features remain for covariate ', name_list(covariates[bad]),
       '. Consider a simpler model or a positive `pseudocount`.' )
 
+  # The biases come from how the features vary around the model. When none
+  # does (its variance zero, or rounding noise), there is nothing to
+  # estimate them from: NaN, or noise. (A saturated model has no variance
+  # either, and gives NaN p-values, as its `dof`.)
+  if (n > P && all(is.na(res$bias[, 1]) | res$bias[, 3] < 1e-20))
+    stop_input(
+      'No feature of `', if (is.null(bias_in)) 'counts' else 'bias_counts', '` varies among samples ',
+      'that are alike in the model, apart from the samples\' totals, so ', what, ' cannot ',
+      'estimate the bias of each sample from it. Give a table of measured counts, ',
+      'not one of group means or repeated values.',
+      arg = if (is.null(bias_in)) 'counts' else 'bias_counts' )
+
 
   #--------------------------------------------------------
   # Bias correction, variances and degrees of freedom.

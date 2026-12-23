@@ -279,6 +279,12 @@
   vis <- ctf(counts, meta$subject, visit, cpus = 1)
   expect_identical(plot(vis, type = 'curve', main = 'Visits'), vis)
   expect_true(all(levels(visit) %in% drawn()))
+  # The schema lists them, as ctf()'s alone (rpca_joint()'s curve takes none).
+  ca <- mieco_schema('plot_curve')$kinds$ord$args
+  expect_identical(vapply(ca, `[[`, '', 'name'), c('groups', 'data', 'axes', 'legend', 'col', '...'))
+  for (a in ca[1:5]) expect_identical(a$methods, 'ctf', info = a$name)
+  expect_null(mieco_schema('plot_scatter')$kinds$ord$args[[1]]$methods)
+  expect_identical(mieco_check('plot_curve', list(groups = 'group'), meta, kind = ord), list(groups = 'group'))
   expect_error(plot_curve(ord, axes = 4), 'component number from 1 to 3')
   expect_error(plot_curve(ord, axes = 'PC1'), 'component number')
   invisible(grDevices::dev.off())
