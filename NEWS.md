@@ -3763,3 +3763,8 @@
   one (a nearly flat fit of `corncob()`'s over-dispersion can have a
   standard error of 1e5) is cut off with arrows, and the caption names its
   feature.
+
+* `ancombc()` and `ancombc2()` stop with a clear error when no feature of
+  the table that the biases are estimated from (`counts`, or `bias_counts`)
+  varies among samples that are alike in the model, where every estimate
+  was NaN with a standard error of 0.
