@@ -51,6 +51,7 @@
   expect_identical(st('counts', list(1)), list(1))
   expect_error(st('counts', 5), 'must be a count table')
   expect_error(st('ordination', 'x'), 'must be an ordination')
+  expect_identical(st('tree', 'x'), 'x')
   expect_error(st('no_such_type', 1), 'unknown schema type "no_such_type"', fixed = TRUE)
 
   # Limits on one side only, exclusive or not.

@@ -1718,6 +1718,7 @@ int qp_solve (
     double pn = 0, xn = 0;
     for (int i = 0; i < k; i++) { pn += p[i] * p[i]; xn += x[i] * x[i]; }
     pn = sqrt(pn);
+    if (!R_FINITE(pn)) return 0;   // no solution: a NaN in c, G or Gi
 
     if (full >= 3 || pn <= 1e-12 * (scale + sqrt(xn))) {
       if (nW == 0) return 1;
@@ -1751,7 +1752,7 @@ int qp_solve (
     else full++;
   }
 
-  return 0;
+  return 0;  // # nocov: a working set that never settles; not seen
 }
 
 int qp_wlen (int m, int k) { return 4 * k + 3 * m + 4 * m * m + 4; }

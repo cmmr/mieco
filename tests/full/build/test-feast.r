@@ -227,6 +227,8 @@
   ft <- as.data.frame(f0, part = 'fit')
   expect_identical(names(ft), c('sample', 'n_iters', 'converged', 'log_lik'))
   expect_identical(ft$n_iters, unname(attr(f0, 'n_iters')))
+  fn <- f0; dimnames(fn) <- list(NULL, colnames(f0))
+  expect_identical(as.data.frame(fn, part = 'fit')$sample, as.character(1:4))
   mt <- paste(methods_text(f0), collapse = ' ')
   expect_true(grepl('estimated with FEAST', mt) && grepl('Shenhav', mt))
   expect_identical(attr(feast(s$counts, s$labels, environments = TRUE), '.mieco')$history[[1]]$args$environments, TRUE)

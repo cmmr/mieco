@@ -875,5 +875,7 @@ SCHEMA_PROBE_SKIP <- list(
   'plot_mieco_diablo$axes'        = 'min',
   'plot_mieco_envfit$axes'        = 'min',
   'ord_surface$axes'              = 'min',
-  'plot_mieco_ord$axes'           = 'min'
+  'plot_mieco_ord$axes'           = 'min',
+  'plot_mieco_coinertia$axes'     = 'min',
+  'plot_mieco_procrustes_test$axes' = 'min'
 )

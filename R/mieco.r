@@ -527,7 +527,7 @@ mieco_step_record <- function (name, value, drop = character(0)) {
     if (length(args))      list(args = args),
     if (length(omit))      list(omitted = omit),
     if (length(st$inputs)) list(inputs = st$inputs),
-    if (length(st$tables)) list(tables = st$tables) )
+    st[names(st) == 'tables'] )
   assign('.mieco_step', rec, envir = env)
   invisible()
 }

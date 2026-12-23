@@ -139,6 +139,7 @@
   expect_identical(plot_curve(ord), ord)
   expect_identical(plot(ord, type = 'curve', xaxt = 'n'), ord)
   one <- rpca_joint(tabs['a'], test_samples = test, cpus = 1)
+  expect_true(grepl('The tables were ordinated together', methods_text(one)[['text']], fixed = TRUE))
   expect_identical(plot_scatter(one), one)   # one table: one line type
   expect_identical(ord_plot_table_lty(ord, c('b1', 'a1'))$lty, c('dashed', 'solid'))
   expect_identical(ord_plot_table_lty(ord, 'b1')$caption, 'Arrows: b (dashed)')
