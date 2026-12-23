@@ -409,7 +409,7 @@ expect_identical(e$split, list(max_columns = 1L, adjust = FALSE, plots = list(sc
 expect_true(mieco_schema('capda')$split$adjust)
 expect_false(mieco_schema('dist_ord')$split$adjust)
 expect_identical(mieco_schema('envfit')$split, list(follows = 'ord', max_columns = 0L, adjust = TRUE, plots = list(envfit = 'panels')))
-expect_identical(mieco_schema('ord_biplot')$split$plots, list())
+expect_identical(length(mieco_schema('ord_biplot')$split$plots), 0L)
 k <- mieco_schema('plot_scatter')$kinds$ord$split
 expect_identical(k[c('shows', 'shared_axes')], list(shows = 'panels', shared_axes = 'none'))
 expect_true(mieco_resolve('count_ord', list(method = 'cca', groups = 'diet', split = 'Body Site'), meta)$ok)
