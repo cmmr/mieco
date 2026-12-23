@@ -313,7 +313,9 @@ static double dca_axis(double *v, int a, int *ok) {
     }
 
     if (theta > 0) lz_combine(V, n, s, y, 1, v);
-    else           memcpy(v, w, (size_t) n * sizeof(double));
+    // 40 vectors without a sign of a positive eigenvalue: go on from
+    // the last. No table is known to do it.
+    else memcpy(v, w, (size_t) n * sizeof(double)); // # nocov
 
     vmaxset(vmax);
     if (done) return theta;

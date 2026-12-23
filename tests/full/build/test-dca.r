@@ -133,17 +133,16 @@
   expect_identical(suppressWarnings(dca(big_mtx, cpus = 1)), suppressWarnings(dca(big_mtx, cpus = 2)))
 
 
-  # Slow convergence: two gradients of nearly the same length, for which the
-  # solver restarts. ====
+  # Slow convergence: noise alone, whose eigenvalues are close together, for
+  # which the solver restarts. The first axis is still ca()'s. ====
 
   set.seed(4)
-  g2 <- cbind(runif(130, 0, 5), runif(130, 0, 5))
-  s2 <- cbind(runif(90, -1, 6), runif(90, -1, 6))
-  y2 <- matrix(rpois(130 * 90, 20 * exp(-(outer(g2[, 1], s2[, 1], '-') ^ 2 + outer(g2[, 2], s2[, 2], '-') ^ 2) / 2)), 130)
-  o2 <- dca(y2, n_axes = 6, cpus = 1)
-  expect_identical(ncol(o2), 6L)
-  expect_true(all(attr(o2, 'eig') > 0))
-  expect_true(abs(cor(o2[, 1], g2[, 1])) + abs(cor(o2[, 1], g2[, 2])) > 0.9)
+  y2 <- matrix(rpois(300 * 200, 2), 300)
+  o2 <- dca(y2, n_axes = 3, cpus = 1)
+  c2 <- ca(y2, n_axes = 1, cpus = 1)
+  expect_equal(attr(o2, 'eig')[[1]], attr(c2, 'eig'), tolerance = 1e-10)
+  expect_true(all(diff(attr(o2, 'eig')) < 0))
+  expect_equal(plain(o2), (y2 / rowSums(y2)) %*% attr(o2, 'loadings'), tolerance = 1e-9)
 
 
   # Edge cases. ====
