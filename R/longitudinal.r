@@ -1242,7 +1242,7 @@ long_pairs <- function (subj, st, baseline, replicates, seed) {
       paste0('Detected replicate samples for subject %s at state %s (%d samples). ',
              'Remove the replicate samples, or set `replicates` to "drop" or "random" ',
              'to select how replicates are handled.'),
-      lev[[s1]], format(st_u[[t1]]), cnt[[c1]]))
+      lev[[s1]], format(st_u[[t1]]), cnt[[c1]]), arg = 'replicates')
   }
 
   members <- if (length(rep_cells)) split(seq_along(cell), factor(cell, levels = rep_cells))
@@ -1280,7 +1280,7 @@ long_empty <- function () {
   stop_input(
     'No pairs of samples: no subject has samples at two states that are ',
     'compared (or they were dropped as replicates, or their values are NA). ',
-    'Check `subjects`, `states`, `baseline` and `replicates`.' )
+    'Check `subjects`, `states`, `baseline` and `replicates`.', arg = 'states' )
 }
 
 

@@ -456,7 +456,7 @@ maaslin3_fit <- function (env, sims = NULL) {
   if (mixed) {
     v <- rnd$random
     if (!v %in% names(des$data))
-      stop_input('Not found in `data`: ', name_list(v))
+      stop_input('Not found in `data`: ', name_list(v), arg = 'formula')
     idv <- des$data[[v]]
     if (anyNA(idv))
       stop_input('Missing values (NA) in `data` column ', name_list(v), arg = 'data', columns = v, class = 'mieco_na_error')  # nocov: da_design() has left out samples with NA in the formula's columns
@@ -464,11 +464,11 @@ maaslin3_fit <- function (env, sims = NULL) {
     codes <- as.integer(idf)
     J <- max(codes)
     if (J < 2L)
-      stop_input('The random intercept\'s `', v, '` must have at least two values.')
+      stop_input('The random intercept\'s `', v, '` must have at least two values.', arg = 'formula')
     if (J >= n)
       stop_input(
         'The random intercept\'s `', v, '` must have fewer values than there ',
-        'are samples (', J, ' values, ', n, ' samples).' )
+        'are samples (', J, ' values, ', n, ' samples).', arg = 'formula' )
     small <- env$small_random_effects
   }
   else if (env$small_random_effects) {

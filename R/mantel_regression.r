@@ -366,14 +366,14 @@ mantel_regression <- function (
   if (df < 1)
     stop_input(
       'There are too few pairs of samples (', N, ') for ', p, ' term',
-      if (p > 1) 's', ': at least ', p + 2, ' are needed.' )
+      if (p > 1) 's', ': at least ', p + 2, ' are needed.', arg = 'formula' )
 
   pm <- perm_matrix(permutations, n)
   if (!is.null(pm$perms) && !is.null(strata))
     stop_input('Give `strata` or a `permutations` matrix, not both.')
   if (backward && pm$n_perm == 0)
     stop_input('Backward elimination needs permutations: its decisions use the ',
-         'permutation p-values.')
+         'permutation p-values.', arg = 'permutations')
 
 
   #--------------------------------------------------------
@@ -397,7 +397,7 @@ mantel_regression <- function (
     stop_input(
       'Collinear terms: ', name_list(bad), ' ', if (length(bad) > 1) 'are' else 'is',
       ' a linear combination of the other terms (or the same for every ',
-      'pair of samples).' )
+      'pair of samples).', arg = 'formula' )
   }
 
 

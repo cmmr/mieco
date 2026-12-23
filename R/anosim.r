@@ -204,7 +204,7 @@ anosim <- function (
   if (length(lev) < 2)
     stop_input('`groups` must have at least 2 different values.', arg = 'groups')
   if (n_w == 0)
-    stop_input('Every group has only one sample: ANOSIM needs groups with replicates.')
+    stop_input('Every group has only one sample: ANOSIM needs groups with replicates.', arg = 'groups')
 
 
   #--------------------------------------------------------

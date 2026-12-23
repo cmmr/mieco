@@ -450,7 +450,7 @@ rpca_keep_axes <- function (s2, ss) {
       'There is no variation to ordinate: after the robust clr transform, ',
       'all samples are the same (to within rounding error).' )
   if (!all(keep))
-    warning(sprintf('only %d of the first %d eigenvalues are > 0', sum(keep), length(keep)), call. = FALSE)
+    axes_warning(sum(keep), length(keep))
   keep
 }
 

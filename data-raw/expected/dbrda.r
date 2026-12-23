@@ -95,7 +95,7 @@ for (i in seq_along(cases)) {
   # dbrda() warns when fewer than min(k, n - 1) axes have positive
   # eigenvalues.
   k1      <- min(cs$k, attr(dm, 'Size') - 1)
-  cs$warn <- if (k < k1) sprintf('only %d of the first %d', k, k1)
+  cs$warn <- if (k < k1) sprintf('reduced from %d to %d', k1, k)
 
   cs$x <- if (!is.null(cs$constraints))
     model.matrix(as.formula(paste('~', cs$constraints)), cs$data)[, -1, drop = FALSE]

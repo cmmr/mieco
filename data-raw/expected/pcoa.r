@@ -45,7 +45,7 @@ case <- function (name, k, counts = NULL, pts = NULL) {
 
   # pcoa() warns when it returns fewer than min(k, n - 1) axes.
   k1   <- min(k, attr(d, 'Size') - 1)
-  warn <- if (length(j) < k1) sprintf('only %d of the first %d', length(j), k1)
+  warn <- if (length(j) < k1) sprintf('reduced from %d to %d', k1, length(j))
 
   list(
     name = name, counts = counts, pts = pts, k = k, warn = warn,

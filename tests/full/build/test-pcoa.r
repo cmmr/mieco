@@ -162,12 +162,12 @@
 
   # Points on a plane have only two positive eigenvalues.
   pts <- cbind(x = sin(1:120), y = cos(1:120 / 2) * 3)
-  expect_warning(ord <- pcoa(dist(pts)), 'only 2 of the first 3 eigenvalues')
+  expect_warning(ord <- pcoa(dist(pts)), '`n_axes` reduced from 3 to 2')
   expect_identical(ncol(ord), 2L)
   expect_true(coord_diff(ord, cmdscale(dist(pts), k = 2)) < 1e-9)
 
   # All distances zero.
-  expect_warning(ord <- pcoa(as.dist(matrix(0, 5, 5))), 'only 0 of the first 3')
+  expect_warning(ord <- pcoa(as.dist(matrix(0, 5, 5))), 'The result has no axes')
   expect_identical(dim(ord), c(5L, 0L))
   expect_identical(attr(ord, 'trace'), 0)
 

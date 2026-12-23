@@ -260,7 +260,7 @@ pacmap <- function (
     if (!all(is.finite(x)))
       stop_input(
         'PaCMAP diverged: coordinates became infinite or NaN. ',
-        'Try a smaller `learning_rate`.' )
+        'Try a smaller `learning_rate`.', arg = 'learning_rate' )
     if (n > 0) x <- ord_flip(scale(x, center = TRUE, scale = FALSE))
     ord_result(
       matrix(x, n, k), 'pacmap', labels, prefix = 'PaCMAP', from = dv$title,
@@ -324,12 +324,12 @@ pacmap_phases <- function (n_iters) {
 
   msg <- '`n_iters` must be a whole number of at least 0, or three of them.'
   if (!is.numeric(n_iters) || !length(n_iters) %in% c(1L, 3L))
-    stop_input(msg)
+    stop_input(msg, arg = 'n_iters')
   n_iters <- vapply(n_iters, ord_arg, integer(1), msg = msg, whole = TRUE)
 
   if (length(n_iters) == 3) {
     total <- sum(as.double(n_iters))
-    if (total > .Machine$integer.max) stop_input(msg)
+    if (total > .Machine$integer.max) stop_input(msg, arg = 'n_iters')
     return (c(n_iters, as.integer(total)))
   }
 
@@ -367,7 +367,7 @@ pacmap_counts <- function (n, n_neighbors, mn_ratio, fp_ratio) {
     stop_input(
       'Too few samples (', n, ') for PaCMAP: with these `n_neighbors`, ',
       '`mn_ratio` and `fp_ratio`, each sample would get no ',
-      if (n_nb < 1) 'neighbour' else 'further', ' pairs.' )
+      if (n_nb < 1) 'neighbour' else 'further', ' pairs.', arg = 'n_neighbors' )
 
   n_mn <- max(min(n_mn, n - 6), 0)
 

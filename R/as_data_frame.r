@@ -21,8 +21,8 @@
 #' * A result made of several tables (a random forest's importances and
 #'   its predictions, say) gives its first table by default, and each
 #'   other with `part`: `as.data.frame(x, part = "predictions")`. The
-#'   parts a kind of result can have are in [mieco_schema()]'s
-#'   `returns$parts` (see **Parts**), and those a result has in
+#'   parts a function's results can have are in its [mieco_schema()]
+#'   entry's `returns$parts` (see **Parts**), and those a result has in
 #'   `result_parts(x)`. A table of one row holds a result's single values (such as
 #'   a random forest's accuracy).
 #' * Count tables ([rarefy()], [normalize()], [batch_correct()] and the

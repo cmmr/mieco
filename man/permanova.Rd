@@ -14,6 +14,7 @@ permanova(
   p_adjust = "holm",
   permutations = 999L,
   strata = NULL,
+  plots = NULL,
   seed = 0L,
   cpus = n_cpus()
 )
@@ -92,6 +93,14 @@ its columns, or a vector with one value per row of \code{data}. Without
 by name when it has names, otherwise in the same order. Default:
 \code{NULL} (free permutation).}
 
+\item{plots}{Permute whole plots, the units that were sampled repeatedly
+(subjects, cages, ponds), in place of samples: the name of a column
+of \code{data}, such as \code{'subject'}, or one value per sample, given as
+\code{strata} is. For a variable that is the same in all the samples of a
+plot, such as each subject's treatment. Give at most one of
+\code{strata}, \code{plots} and a \code{permutations} matrix. See \strong{Repeated
+samples}. Default: \code{NULL}: samples are permuted, not whole plots.}
+
 \item{seed}{An integer seed for the random permutations. The same seed
 gives the same p-values. Default: \code{0}}
 
@@ -133,7 +142,7 @@ Otherwise \code{NULL}.
 \item \code{p_adjust}: With \code{pairwise = TRUE}, the \code{p_adjust} method used.
 Otherwise \code{NULL}.
 \item \code{permutation}: How samples were permuted: \code{'free'}, \code{'within strata'},
-or \code{'supplied matrix'}.
+\code{'whole plots'}, or \code{'supplied matrix'}.
 }
 
 Attribute \code{f_perm} holds the model's \eqn{F} for each permutation,
@@ -176,6 +185,33 @@ residuals of a separate reduced model for each term (Freedman & Lane
 1983), which can give slightly different p-values for terms after the
 first.
 
+\strong{Repeated samples}
+
+Several samples of one subject are alike, and are not independent. Freely
+permuted, they make groups of subjects look different when they are not:
+with 5 samples of each of 20 subjects, a test at 5\% can be wrong most of the
+time. Which permutation is right depends on the variable tested:
+\itemize{
+\item \emph{The same in all of a subject's samples} (treatment, sex, disease): the
+subjects are the replicates. \code{plots = 'subject'} exchanges whole
+subjects, each one's samples kept together and in their order in \code{dm},
+as \code{permute::how(plots = Plots(strata = subject, type = "free"), within = Within(type = "none"))} does for \code{adonis2()}.
+\item \emph{Changing within subjects} (time point, body site): \code{strata = 'subject'} permutes the samples of each subject among themselves.
+}
+
+A \code{formula} can hold both kinds of variables, but each call tests one
+kind: the p-values of the other kind's terms mean nothing. Where the
+\code{formula} has a variable that changes within subjects, sort each
+subject's samples the same way (by time, say), as exchanged subjects
+swap their first samples, their second ones, and so on.
+
+Only plots with the same number of samples can be exchanged. \code{permute}
+refuses a design whose plots differ in that; \code{permanova()} exchanges each
+plot with those of its own size, with a warning, as the test is then
+still right, but has less power. With few plots, there are few different
+permutations: two groups of 3 subjects can be split in 20 ways, of which
+2 are the observed one, so that p can't be below 0.1.
+
 \strong{Speed and memory}
 
 With \eqn{Q} an orthonormal basis of the model matrix, \eqn{trace(HGH) =
@@ -207,8 +243,9 @@ statistics (\code{F.perm}) are \code{attr(res$table, 'f_perm')}.
 \item A term with no degrees of freedom left (aliased with the terms before
 it) has no \eqn{F} or p-value (\code{NA}), where \code{adonis2()} reports an
 infinite or undefined \eqn{F}.
-\item \code{strata} permutes freely within strata. For other restricted designs,
-pass a \code{permutations} matrix from \code{permute::shuffleSet()}.
+\item \code{strata} permutes freely within strata, and \code{plots} permutes whole
+plots. For other restricted designs, pass a \code{permutations} matrix from
+\code{permute::shuffleSet()}.
 \item When there are fewer possible permutations than requested, \code{adonis2()}
 (via \code{permute}) runs each of them once instead. \code{permanova()} always
 draws random permutations.
@@ -291,6 +328,12 @@ names the method, and \code{print()} shows both.
 
     # pH, after removing the effect of treatment.
     permanova(dm, ~ ph + Condition(treatment), meta)
+
+    # Two samples of each of 15 subjects: the treatment is the subjects',
+    # so whole subjects are permuted.
+    meta$subject <- rep(1:15, each = 2)
+    meta$group   <- rep(c('a', 'b', 'c'), each = 10)
+    permanova(dm, 'group', meta, plots = 'subject')
 
     # Which treatments differ? Each pair of groups, with Holm-adjusted
     # p-values.

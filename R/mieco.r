@@ -59,6 +59,9 @@
 #'   ([rpca_joint()], [diablo()]), named by table: each table's history,
 #'   when it has one.
 #' * `tables`: for such a function, the tables' names.
+#' * `levels`: for [alpha_clme()], the levels of the ordered variable in
+#'   the order tested: a list of one character vector, named by the
+#'   variable.
 #'
 #' The steps of the first argument that is a mieco result come first, so a
 #' PCoA of Bray-Curtis distances of rarefied counts has three steps:
@@ -532,7 +535,7 @@ mieco_step_record <- function (name, value, drop = character(0)) {
     if (length(args))      list(args = args),
     if (length(omit))      list(omitted = omit),
     if (length(st$inputs)) list(inputs = st$inputs),
-    st[names(st) == 'tables'] )
+    st[names(st) %in% c('tables', 'levels')] )
   assign('.mieco_step', rec, envir = env)
   invisible()
 }
@@ -557,6 +560,19 @@ mieco_step_tables <- function (tabs, prefix) {
     st[setdiff(names(st), 'inputs')],
     if (length(st$inputs) || length(past)) list(inputs = c(st$inputs, past)),
     list(tables = nms) )
+  assign('.mieco_step', rec, envir = env)
+  invisible()
+}
+
+
+# Records the levels `lev` of the ordered variable `name`, in the order
+# tested, in the history step of the exported function now running
+# (alpha_clme()).
+mieco_step_levels <- function (name, lev) {
+  env <- mieco_step_env()
+  if (is.null(env)) return (invisible())
+  rec <- get('.mieco_step', envir = env, inherits = FALSE)
+  rec$step$levels <- stats::setNames(list(lev), name)
   assign('.mieco_step', rec, envir = env)
   invisible()
 }

@@ -477,7 +477,7 @@ cl_run <- function (env, pairwise, zero_sum = TRUE) {
   if (!is.null(fv)) {
     ff <- if (is.factor(fv)) fv else factor(fv, levels = sort(unique(fv), method = 'radix'))
     if (any(tabulate(as.integer(ff), nlevels(ff)) == 0))
-      stop_input('Every fold in `folds` must have samples.')
+      stop_input('Every fold in `folds` must have samples.', arg = 'folds')
     if (nlevels(ff) < 2) stop_input('`folds` must have at least two folds.', arg = 'folds')
     fold <- as.integer(ff)
     K    <- nlevels(ff)
@@ -493,14 +493,14 @@ cl_run <- function (env, pairwise, zero_sum = TRUE) {
     for (f in seq_len(K)) {
       tr <- fold != f
       if (sum(tr) < 2)
-        stop_input('Each fold must leave at least two samples to train on.')
+        stop_input('Each fold must leave at least two samples to train on.', arg = 'n_folds')
       if (binom && length(unique(ycode[tr])) < 2)
-        stop_input('The training samples of fold ', f, ' all have one class; use fewer folds.')
+        stop_input('The training samples of fold ', f, ' all have one class; use fewer folds.', arg = 'n_folds')
     }
   }
   else if (is.null(lambda) || length(lambda) > 1) {
     stop_input('Choosing `lambda` needs cross-validation (`n_folds` of 2 or more), ',
-         'or give a single `lambda`.')
+         'or give a single `lambda`.', arg = 'lambda')
   }
 
 

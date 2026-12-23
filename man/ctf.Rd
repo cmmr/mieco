@@ -363,8 +363,10 @@ For large datasets, standard matrix operations may be slow. See
     # Each subject's trajectory on the first component.
     plot(ord, type = 'curve', groups = 'group', data = meta)
 
-    # Distances between samples, from their trajectories.
-    permanova(attr(ord, 'dm'), 'group', meta, permutations = 99, seed = 1, cpus = 1)
+    # Distances between samples, from their trajectories. The groups are of
+    # subjects, so whole subjects are permuted (p2, a sample short, stays
+    # where it is, as a warning says).
+    permanova(attr(ord, 'dm'), 'group', meta, plots = 'subject', permutations = 99, cpus = 1)
 
 }
 \references{

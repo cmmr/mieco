@@ -223,7 +223,7 @@
   ord <- mieco_schema('plot_scatter')$kinds$ord$args
   ord <- stats::setNames(ord, vapply(ord, `[[`, '', 'name'))
   expect_identical(ord$biplot$methods, c('dbrda', 'capscale', 'rda', 'cca'))
-  expect_identical(ord$target$methods, character(0))
+  expect_identical(ord$target$methods, 'procrustes')
   expect_true('oplsda' %in% ord$centroids$methods)
 
   # The conditions, in words; `any` and the conditions on the data.
@@ -302,7 +302,7 @@
     expect_true(mieco_resolve(fn, list(), yd, supplies = 'x')$params$y$required, info = fn)
     expect_identical(mieco_check(fn, list(y = list('ph', 'warm')), yd)$y, c('ph', 'warm'), info = fn)
     expect_error(mieco_check(fn, list(y = 'site'), yd), '`y` must name numeric columns: site is not', class = 'mieco_input_error')
-    expect_error(mieco_check(fn, list(y = c('ph', 'pH')), yd), '`y`: `data` has no column "pH"', class = 'mieco_input_error')
+    expect_error(mieco_check(fn, list(y = c('ph', 'pH')), yd), '`y`: the metadata has no column "pH"', class = 'mieco_input_error')
     # From R, a table, or a vector of numbers.
     expect_identical(mieco_check(fn, list(y = yd[1:2]), yd)$y, yd[1:2], info = fn)
     expect_identical(mieco_check(fn, list(y = c(1, 5, 2)), yd)$y, c(1, 5, 2), info = fn)

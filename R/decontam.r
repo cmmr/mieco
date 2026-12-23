@@ -737,7 +737,7 @@ decontam_core <- function (info, conc, neg, batch, do_freq, do_prev, batch_combi
   if (!is.null(neg)) {
     v <- decontam_values(neg, 'neg', info)
     if (!is.logical(v$val))
-      stop_input(v$what, ' must be logical: TRUE for a negative control, FALSE for a true sample.')
+      stop_input(v$what, ' must be logical: TRUE for a negative control, FALSE for a true sample.', arg = 'neg')
     neg_code <- ifelse(is.na(v$val), -1L, as.integer(v$val))
   }
 
@@ -746,12 +746,12 @@ decontam_core <- function (info, conc, neg, batch, do_freq, do_prev, batch_combi
   if (do_freq) {
     v <- decontam_values(conc, 'conc', info)
     if (!is.numeric(v$val))
-      stop_input(v$what, ' must be numeric: each sample\'s DNA concentration.')
+      stop_input(v$what, ' must be numeric: each sample\'s DNA concentration.', arg = 'conc')
     bad <- which(keep & (is.na(v$val) | !is.finite(v$val) | v$val <= 0))
     if (length(bad))
       stop_input(
         v$what, ' must be finite and greater than 0, but is not for ',
-        decontam_samples(bad, info$labels) )
+        decontam_samples(bad, info$labels), arg = 'conc' )
     logc <- ifelse(keep, log(as.double(v$val)), 0)
   }
 
@@ -772,7 +772,7 @@ decontam_core <- function (info, conc, neg, batch, do_freq, do_prev, batch_combi
     if (any(tab < 2))
       stop_input(
         'Every batch needs at least 2 samples, but ', name_list(names(tab)[tab < 2]),
-        if (sum(tab < 2) == 1) ' has' else ' have', ' fewer.' )
+        if (sum(tab < 2) == 1) ' has' else ' have', ' fewer.', arg = 'batch' )
     if (any(tab <= 4))
       warning(
         'Some batches have very few (<= 4) samples: ', name_list(names(tab)[tab <= 4]), '.',
@@ -1166,18 +1166,18 @@ plot_frequency <- function (
 
   v <- decontam_values(conc, 'conc', info)
   if (!is.numeric(v$val))
-    stop_input(v$what, ' must be numeric: each sample\'s DNA concentration.')
+    stop_input(v$what, ' must be numeric: each sample\'s DNA concentration.', arg = 'conc')
   bad <- which(keep & (is.na(v$val) | !is.finite(v$val) | v$val <= 0))
   if (length(bad))
     stop_input(v$what, ' must be finite and greater than 0, but is not for ',
-         decontam_samples(bad, info$labels))
+         decontam_samples(bad, info$labels), arg = 'conc')
   cval <- as.double(v$val)
 
   negv <- rep(FALSE, info$n)
   if (!is.null(neg)) {
     v <- decontam_values(neg, 'neg', info)
     if (!is.logical(v$val))
-      stop_input(v$what, ' must be logical: TRUE for a negative control, FALSE for a true sample.')
+      stop_input(v$what, ' must be logical: TRUE for a negative control, FALSE for a true sample.', arg = 'neg')
     negv <- v$val
   }
 

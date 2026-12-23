@@ -299,7 +299,7 @@ maaslin2 <- function (
     stop_input(
       'AST transform is only valid for values between -1 and 1. Please ',
       'select an appropriate normalization option or normalize your data ',
-      'prior to running.' )
+      'prior to running.', arg = 'transform' )
   remove('vals')
 
   for (a in c('min_abundance', 'min_variance')) {
@@ -341,7 +341,7 @@ maaslin2 <- function (
   if (mixed) {
     v <- rnd$random
     if (!v %in% names(des$data))
-      stop_input('Not found in `data`: ', name_list(v))
+      stop_input('Not found in `data`: ', name_list(v), arg = 'formula')
     idv <- des$data[[v]]
     if (anyNA(idv))
       stop_input('Missing values (NA) in `data` column ', name_list(v), arg = 'data', columns = v, class = 'mieco_na_error')  # nocov: da_design() has left out samples with NA in the formula's columns
@@ -349,15 +349,15 @@ maaslin2 <- function (
     codes <- as.integer(idf)
     J <- max(codes)
     if (J < 2L)
-      stop_input('The random intercept\'s `', v, '` must have at least two values.')
+      stop_input('The random intercept\'s `', v, '` must have at least two values.', arg = 'formula')
     if (J >= n)
       stop_input(
         'The random intercept\'s `', v, '` must have fewer values than there ',
-        'are samples (', J, ' values, ', n, ' samples).' )
+        'are samples (', J, ' values, ', n, ' samples).', arg = 'formula' )
     if (qr(dX)$rank < P)
       stop_input(
         'With a random intercept, the design must be of full rank: no column ',
-        'may be a combination of others.' )
+        'may be a combination of others.', arg = 'formula' )
   }
 
 
@@ -378,12 +378,12 @@ maaslin2 <- function (
     stop_input(
       'No feature passes the filters (min_abundance = ', min_abundance,
       ', min_prevalence = ', min_prevalence, ', min_variance = ', min_variance,
-      '): lower them.' )
+      '): lower them.', arg = 'min_prevalence' )
   if (any(st == 5L))  # nocov start: the R checks above catch these
     stop_input(
       'AST transform is only valid for values between -1 and 1. Please ',
       'select an appropriate normalization option or normalize your data ',
-      'prior to running.' )  # nocov end
+      'prior to running.', arg = 'transform' )  # nocov end
 
   coef <- fit$coef[, keep, drop = FALSE]
   se   <- fit$se[, keep, drop = FALSE]
@@ -594,8 +594,8 @@ m2_sample_error <- function (e, norm, samples) {
     stop_input(
       'Sample ', nm, ' has no counts in the features kept by the filters; ',
       "MaAsLin 2's ", toupper(norm), ' normalization needs some. Remove it, ',
-      'or lower `min_abundance`, `min_prevalence` or `min_variance`.' )
+      'or lower `min_abundance`, `min_prevalence` or `min_variance`.', arg = 'min_prevalence' )
   stop_input(
     'Sample ', nm, "'s values are too small for CSS normalization (its ",
-    'factor is not positive). Scale them up, or choose another `norm`.' )
+    'factor is not positive). Scale them up, or choose another `norm`.', arg = 'norm' )
 }

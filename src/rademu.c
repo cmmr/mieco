@@ -1442,7 +1442,8 @@ static void sw_group (const re_t *c, test_ws_t *w, int k, const int *js, int m) 
         re_solve(L, q, u[a]);
       }
       if (good) break;
-      if (lam > 1e6) return;  // every mean is 0
+      // Every mean of the group is 0 (exp() underflowed in all its taxa).
+      if (lam > 1e6) return;  // # nocov: takes estimates below -745 in three taxa at once
     }
     for (int a = 0; a < m; a++) {
       const basis_t *bs = a < m - 1 ? &c->all : bt;

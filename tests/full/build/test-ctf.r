@@ -196,7 +196,7 @@
 
   # No more subjects than axes: fewer axes, all the components.
   few <- meta$subject %in% sub[1:3]
-  expect_warning(o2 <- ctf(counts[few, ], 'subject', 'day', meta, cpus = 1), 'only 2 of the first 3 eigenvalues')
+  expect_warning(o2 <- ctf(counts[few, ], 'subject', 'day', meta, cpus = 1), '`n_axes` reduced from 3 to 2')
   expect_identical(dim(o2), c(3L, 2L))
   expect_identical(ncol(attr(o2, 'state_loadings')), 3L)
 

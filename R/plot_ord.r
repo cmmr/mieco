@@ -991,9 +991,9 @@ ord_caption <- function (x) {
 
     # plot_scatter() of a coinertia() result (plot_mieco_coinertia()).
     coinertia = if (!is.null(a('target')))
-      'Arrows: from each sample\'s scores from x to those from y, at unit variance'
+      'Arrows: from each sample\'s place in the first table to its place in the second, at unit variance'
     else if (isTRUE(a('unit_variance')))
-      'Each sample\'s scores from x, at unit variance',
+      'Each sample\'s place in the first table, at unit variance',
 
     isomap = if (!is.null(a('radius')) && !is.na(a('radius')))
       sprintf('Neighbours within a radius of %s', plot_num(a('radius')))

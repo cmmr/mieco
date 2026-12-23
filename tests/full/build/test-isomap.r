@@ -213,7 +213,7 @@
     no_mieco(suppressWarnings(isomap(d, n_axes = 9,    n_neighbors = 9))) )
 
   # All distances zero: no axes.
-  expect_warning(ord <- isomap(as.dist(matrix(0, 5, 5))), 'only 0 of the first 3')
+  expect_warning(ord <- isomap(as.dist(matrix(0, 5, 5))), 'The result has no axes')
   expect_identical(dim(ord), c(5L, 0L))
   expect_identical(attr(ord, 'trace'), 0)
   expect_identical(attr(ord, 'prop'), numeric(0))

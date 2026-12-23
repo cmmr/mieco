@@ -321,9 +321,9 @@ diablo <- function (
   if (kk < k_max)
     warning(sprintf(
       paste(
-        'only %d of the first %d components could be fitted:',
-        'the rest of the blocks have no covariance with `groups`' ),
-      kk, k_max ), call. = FALSE )
+        '`n_axes` reduced from %d to %d:',
+        'the rest of the blocks have no covariance with `groups`.' ),
+      k_max, kk ), call. = FALSE )
 
   if (!all(res$converged))
     warning(sprintf(

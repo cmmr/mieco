@@ -24,7 +24,7 @@
     }
     as_cond <- function (c) {
       if (!is.null(c$any)) c$any <- lapply(c$any, as_cond)
-      for (k in c('is', 'not')) if (!is.null(c[[k]])) c[[k]] <- vec(c[[k]])
+      for (k in c('is', 'not', 'some', 'none')) if (!is.null(c[[k]])) c[[k]] <- vec(c[[k]])
       c
     }
 
@@ -37,7 +37,7 @@
     }
 
     # Every kind of condition, holding and not.
-    kinds <- c('is', 'not', 'not_null', 'is_null', 'min', 'max', 'exclusive_min', 'exclusive_max', 'any', DATA_CONDITIONS)
+    kinds <- c('is', 'not', 'some', 'none', 'above', 'not_null', 'is_null', 'min', 'max', 'exclusive_min', 'exclusive_max', 'any', DATA_CONDITIONS)
     for (k in kinds) {
       of <- Filter(function (cs) k %in% names(cs$condition), cases)
       expect_true(any(vapply(of, function (cs) isTRUE(cs$holds), logical(1))), info = paste(k, 'holds'))

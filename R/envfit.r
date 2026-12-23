@@ -565,7 +565,7 @@ envfit_env <- function (data, x, strata, has_counts = FALSE) {
   inf <- names(data)[vapply(data, function (v) is.numeric(v) && any(is.infinite(v)), logical(1))]
   if (length(inf))
     stop_input('Infinite values in `data` column', if (length(inf) > 1) 's', ': ',
-         name_list(inf))
+         name_list(inf), arg = 'data')
 
   list(data = data, strata = strata)
 }

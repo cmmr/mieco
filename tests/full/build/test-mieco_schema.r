@@ -81,3 +81,31 @@
   expect_silent(mieco_check('mpd', list()))
 
 #})
+
+
+# An ordination plot's `target` and `scaling` are listed for the methods that
+# use them, and the plots do (the validation tier's test-schema_needs.r
+# tries every method).
+args <- mieco_schema('plot_scatter')$kinds$ord$args
+args <- stats::setNames(args, vapply(args, `[[`, '', 'name'))
+expect_identical(sort(args$scaling$methods), c('ca', 'cca', 'pca', 'rda', 'rpca', 'rpca_phylo'))
+expect_identical(args$target$methods, 'procrustes')
+drawn <- function (expr) {
+  f <- tempfile(fileext = '.pdf')
+  grDevices::pdf(f, compress = FALSE)
+  on.exit(unlink(f))
+  force(expr)
+  grDevices::dev.off()
+  length(readLines(f, warn = FALSE))
+}
+d  <- bray(mieco::ex_counts)
+pr <- procrustes(pcoa(d, cpus = 1), pcoa(jaccard(mieco::ex_counts), cpus = 1), cpus = 1)
+expect_identical(attr(pr, 'method'), 'procrustes')
+expect_true(drawn(plot_scatter(pr, target = FALSE)) < drawn(plot_scatter(pr)))
+expect_true(mieco_check('plot_scatter', list(target = FALSE), kind = pr)$target == FALSE)
+
+# The parts of a function's own results, not of every result of their kind
+# (test-probes.r compares them with each probe's result).
+expect_identical(mieco_schema('pcoa')$returns$parts, c('scores', 'axes'))
+expect_identical(mieco_schema('mantel')$returns$parts, 'test')
+expect_identical(mieco_schema('sourcetracker')$returns$parts, c('proportions', 'sd'))

@@ -549,8 +549,11 @@ SCHEMA_RULE_VALUES <- list(
   zeros        = 'mult',
   pseudocount  = 0.5,
   'principal_response_curves$strata' = quote(rep(1:4, 5)),
+  'permanova$strata'                 = quote(rep(1:4, 5)),
+  'permanova$plots'                  = quote(rep(1:10, each = 2)),
   'backward_select$keep'             = 'x',
   'backward_select$statistic'        = 'lrt',
+  'alpha_clme$nodes'                 = 2L,
   'alpha_lm$at'                      = 0.5,
   'alpha_gam$at'                     = 0.5,
   'alpha_lm$trend'                   = 'x',
@@ -603,6 +606,7 @@ SCHEMA_RULE_SETUP <- list(
   'dist_test#3' = list(groups = 'day'),
   'envfit#3'    = list(counts = quote(t(counts))),
   'plot_tree'   = list(tree = quote(philr(ec, tree))),
+  'largevis'    = list(perplexity = 4),
   # Mahalanobis distances need more samples than features (their rule, the
   # last of beta_norm_rules()).
   'beta_div#15' = list(counts = quote(counts), tree = NULL),
@@ -648,7 +652,7 @@ schema_rule_calls <- function (fn, i, cl, entry, fx_env = globalenv(), keep = NU
     if (!is.null(s$from)) vapply(s$choices, `[[`, '', 'id') else s$choices
   }
   # A value that meets condition `c`, or (`meet = FALSE`) breaks it.
-  value_for <- function (c, meet = TRUE) {
+  value_for <- function (c, meet = TRUE, b = cl) {
     if (!is.null(c[['is']])) {
       if (meet) return (c[['is']][[1L]])
       if (is.logical(c[['is']])) return (!c[['is']][[1L]])
@@ -663,6 +667,10 @@ schema_rule_calls <- function (fn, i, cl, entry, fx_env = globalenv(), keep = NU
     }
     if (isTRUE(c[['not_null']])) return (if (meet) example(c$param))
     if (isTRUE(c[['is_null']]))  return (if (!meet) example(c$param))
+    # Among several values; above another argument's.
+    if (!is.null(c[['some']])) return (if (meet) c[['some']][[1L]] else setdiff(choices(c$param), c[['some']])[[1L]])
+    if (!is.null(c[['none']])) return (if (meet) setdiff(choices(c$param), c[['none']])[[1L]] else c[['none']][[1L]])
+    if (!is.null(c[['above']])) return (as.integer(eval(current(b, c[['above']]), fx_env)) + meet)
     # So many levels, or one more.
     if (!is.null(c[['n_levels']]))
       return (bquote(rep(letters[seq_len(.(c[['n_levels']] + !meet))], length.out = nrow(counts))))
@@ -686,9 +694,9 @@ schema_rule_calls <- function (fn, i, cl, entry, fx_env = globalenv(), keep = NU
     b[nm] <- list(v)
     b
   }
-  meet    <- function (b, x) if (is.list(x)) set_arg(b, x$param, value_for(x)) else
+  meet    <- function (b, x) if (is.list(x)) set_arg(b, x$param, value_for(x, b = b)) else
     if (is.null(current(b, x))) set_arg(b, x, example(x)) else b
-  unmeet  <- function (b, x) if (is.list(x)) set_arg(b, x$param, value_for(x, FALSE)) else set_arg(b, x, NULL)
+  unmeet  <- function (b, x) if (is.list(x)) set_arg(b, x$param, value_for(x, FALSE, b)) else set_arg(b, x, NULL)
 
   # The base: the probe with the changes for this function and this rule,
   # the conditions met, and the rule kept.
@@ -700,7 +708,7 @@ schema_rule_calls <- function (fn, i, cl, entry, fx_env = globalenv(), keep = NU
     v <- tryCatch(eval(current(b, nm), fx_env), error = function (e) NULL)
     if (identical(v, 'auto') && !is.null(specs[[nm]]$auto)) NULL else v
   }
-  holds <- function (b, x) if (is.list(x)) rule_holds(x, given(b, x$param)) else
+  holds <- function (b, x) if (is.list(x)) rule_holds(x, given(b, x$param), value = function (nm) given(b, nm)) else
     !is.null(current(b, x)) && !(identical(current(b, x), 'auto') && !is.null(specs[[x]]$auto))
   name  <- function (x) if (is.list(x)) x$param else x
   asked <- vapply(c(as.list(rule$one_of), as.list(rule$any_of), as.list(rule$requires), as.list(rule$forbids)), name, '')
@@ -759,7 +767,7 @@ schema_rule_broken <- function (fn, r, b, fx_env) {
     v <- if (nm %in% names(b)) b[[nm]] else fmls[[nm]]
     if (!is.null(v)) tryCatch(eval(v, fx_env), error = function (e) NULL)
   }
-  holds <- function (x) if (is.list(x)) rule_holds(x, val(x$param)) else !is.null(val(x))
+  holds <- function (x) if (is.list(x)) rule_holds(x, val(x$param), value = val) else !is.null(val(x))
   given <- function (x) if (is.list(x)) holds(x) else x %in% names(b) && !is.null(b[[x]])
   if (!all(vapply(r$when, holds, logical(1)))) return (FALSE)
   if (length(r$one_of) && sum(vapply(as.list(r$one_of), holds, logical(1))) != 1L) return (TRUE)

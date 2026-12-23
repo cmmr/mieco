@@ -357,7 +357,7 @@ sourcetracker_fit <- function (env, details = FALSE) {
   envs <- attr(lab, 'envs')
   E    <- length(envs)
   if ('Unknown' %in% envs)
-    stop_input('"Unknown" can\'t be a source environment: it names the unknown source.')
+    unknown_source_error()
 
   env_idx <- match(lab, envs) - 1L
   env_idx[is.na(env_idx)] <- -1L
@@ -370,7 +370,7 @@ sourcetracker_fit <- function (env, details = FALSE) {
 
   n_sinks <- if (loo) E else length(sink_rows)
   if (as.double(n_sinks) * n_restarts * n_draws * (E + 1) > .Machine$integer.max)
-    stop_input('Too many sinks and draws: reduce `n_restarts` or `n_draws`.')
+    stop_input('Too many sinks and draws: lower `n_restarts` or `n_draws`.', arg = 'n_restarts')
 
 
   #--------------------------------------------------------
@@ -386,13 +386,13 @@ sourcetracker_fit <- function (env, details = FALSE) {
     stop_input(sprintf(
       '%d source environment%s %s fewer than `depth` (%d) reads after pooling (the shallowest has %s): %s',
       length(low), if (length(low) == 1) '' else 's', if (length(low) == 1) 'has' else 'have',
-      depth, format(min(env_sums)), name_list(low) ))
+      depth, format(min(env_sums)), name_list(low) ), arg = 'depth')
   }
   if (any(env_sums == 0) && (loo || alpha1 == 0))
     stop_input(
       'Source environment', if (sum(env_sums == 0) == 1) ' ' else 's ',
       name_list(envs[env_sums == 0]), ' ha', if (sum(env_sums == 0) == 1) 's' else 've',
-      ' no reads after pooling', if (!loo) ', so `alpha1` must be positive', '.' )
+      ' no reads after pooling', if (!loo) ', so `alpha1` must be positive', '.', arg = 'sources' )
 
   if (!loo) {
     sums <- sample_sums(counts, margin)[sink_rows]
@@ -520,6 +520,13 @@ source_counts <- function (env) {
     features = if (length(dn[[3L - margin]])) as.character(dn[[3L - margin]]) )
 }
 
+
+
+# A source with the name that results give to the unknown source: `where`
+# says what to rename.
+unknown_source_error <- function (where = 'it in `sources`') stop_input(
+  'A source can\'t be called "Unknown": the result gives that name to the unknown ',
+  'source. Rename ', where, '.', arg = 'sources' )
 
 
 # A source-tracking function's `sources` (in env, with `data`): each

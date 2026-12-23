@@ -406,7 +406,7 @@ tsne <- function (
   if (res$diverged)
     stop_input(
       't-SNE diverged: coordinates became infinite or NaN. ',
-      'Try a smaller `learning_rate` or `early_exaggeration`.' )
+      'Try a smaller `learning_rate` or `early_exaggeration`.', arg = 'learning_rate' )
 
   result(res$points, res$kl, res$n_iter)
 }

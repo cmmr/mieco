@@ -10,6 +10,7 @@
 library(mieco)
 ns <- asNamespace('mieco')
 attach(ns, name = 'mieco_internals')
+rm(list = '.__NAMESPACE__.', envir = as.environment('mieco_internals'))  # (see tests/tinytest.r)
 source('tests/full/schema_probes.r')
 
 fx     <- schema_fixtures()

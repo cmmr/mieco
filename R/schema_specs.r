@@ -81,6 +81,13 @@ FORMALS <- quote(formals)
 when_is  <- function (param, ...) list(param = param, is     = c(...))
 when_not <- function (param, ...) list(param = param, not    = c(...))
 when_set <- function (param)      list(param = param, not_null = TRUE)
+# For an argument of several values: at least one of them (or none) is
+# one of these.
+when_some <- function (param, ...) list(param = param, some = c(...))
+when_none <- function (param, ...) list(param = param, none = c(...))
+# A number greater than another argument's; it holds when either isn't a
+# number (such as "auto", which the function resolves itself).
+when_above <- function (param, other) list(param = param, above = other)
 # Any one of these conditions (for an argument's `when`, whose conditions
 # must otherwise all hold).
 when_any <- function (...)        list(any = list(...))
@@ -723,7 +730,7 @@ FN_PARAMS <- list(
                             patterns = arg('choice', choices = c('increasing', 'decreasing', 'umbrella', 'valley', 'tree', 'tree_decreasing'),
                                            max_n = NA, forms = c('choice', 'matrix', 'list'),
                                            note = 'Several: the one with the largest statistic is tested, each bootstrap sample taking its own largest. From R, also constraint matrices (a column per level; each row one 1, the larger level, and one -1).'),
-                            nodes = arg('string', max_n = NA, forms = c('string', 'integer'),
+                            nodes = arg('levels', of = 'groups', max_n = NA, forms = c('levels', 'integer'), min = 1,
                                         note = 'Levels of the term of interest, by name or number: the peak of an umbrella, the lowest level of a valley, the root of a tree.'),
                             n_bootstraps = arg('integer', min = 1, max = 1e5)),
   backward_select    = list(
@@ -1168,6 +1175,8 @@ FN_RULES <- c(
   list(
     alpha_ttest        = list(list(when = list(when_set('contrast')), forbids = list(when_is('pairwise', TRUE))),
                               list(when = list(when_set('subjects')), forbids = list(when_is('var_equal', TRUE)))),
+    # It counts the sample itself, which the perplexity doesn't.
+    largevis           = list(list(requires = list(when_above('n_neighbors', 'perplexity')))),
     alpha_wilcoxon     = list(list(when = list(when_set('contrast')), forbids = list(when_is('pairwise', TRUE))),
                               at_most_one('subjects', 'strata')),
     da_ttest           = list(list(when = list(when_set('subjects')), forbids = list(when_is('var_equal', TRUE)))),
@@ -1203,7 +1212,7 @@ FN_RULES <- c(
     distance_decay     = list(
       list(when = list(when_is('model', 'linear')), forbids = list(when_is('fit', 'glm'))),
       list(when = list(when_not('model', 'linear')), forbids = list(when_is('log_space', TRUE), when_is('similarity', FALSE))) ),
-    permanova          = list(list(one_of = c('groups', 'formula'))),
+    permanova          = list(list(one_of = c('groups', 'formula')), at_most_one('strata', 'plots')),
     plot_abundance     = list(
       list(when = list(when_is('group_means', TRUE)), requires = 'groups', forbids = 'dm'),
       list(when = list(when_is('norm', 'clr')), forbids = list('col_scale', when_is('other', TRUE))) ),
@@ -1260,6 +1269,10 @@ FN_RULES$da_lm <- c(FN_RULES$da_lm, list(
 # parameter by REML or ML.
 FN_RULES$alpha_gam <- c(FN_RULES$alpha_gam, list(
   list(when = list(when_is('family', 'beta', 'nb')), forbids = list(when_is('method', 'GCV.Cp'))) ))
+# alpha_clme(): only these patterns have a node.
+CLME_NODAL <- c('umbrella', 'valley', 'tree', 'tree_decreasing')
+FN_RULES$alpha_clme <- c(FN_RULES$alpha_clme, list(
+  list(when = list(do.call(when_none, as.list(c('patterns', CLME_NODAL)))), forbids = 'nodes') ))
 # backward_select(): `statistic` chooses the tests of criterion = 'p_value'.
 FN_RULES$backward_select <- list(
   list(when = list(when_is('criterion', 'aic', 'bic')), forbids = 'statistic') )
@@ -1364,7 +1377,8 @@ FN_COUNT_VALUES <- list(
 # can have, the default first, where they aren't those of MIECO_PLOTS for
 # its kind. `plots_depend`: the result's constructor chooses its plots, and
 # their order, from what it holds (a result's own `.mieco$plots` says),
-# among those of MIECO_PLOTS. The plot_<type>() functions that draw results
+# among those of MIECO_PLOTS. The tables of a result, where they are not
+# all those of its kind (RESULT_PARTS), are in FN_PARTS, below. The plot_<type>() functions that draw results
 # are not listed: they return their input (see ?mieco_plots).
 #------------------------------------------------------------------------------
 FN_RETURNS <- list(
@@ -1713,6 +1727,31 @@ FN_RETURNS <- list(
   zero_pattern = list(class = 'mieco', kind = 'zero_pattern')
 )
 
+
+
+
+#------------------------------------------------------------------------------
+# The tables (as.data.frame()'s `part`) that a function's results can have,
+# for the kinds whose functions differ: tests, ordinations and source
+# tracking. RESULT_PARTS has every part of a kind. Checked by
+# tests/full/build/test-probes.r against each function's probe result.
+#------------------------------------------------------------------------------
+# nocov start: run when the package is built, to make the schema's tables (before covr traces)
+parts_of <- function (fns, ...) stats::setNames(rep(list(c(...)), length(fns)), fns)
+# nocov end
+FN_PARTS <- c(
+  parts_of(c('mantel', 'mantel_partial', 'mirkat', 'moran_i', 'nodf_test', 'procrustes_test'), 'test'),
+  parts_of(c('anosim', 'mrpp'), 'test', 'pairwise'),
+  parts_of(c('capda', 'diffusion_map', 'dpcoa', 'isomap', 'largevis', 'lda', 'mds', 'nmds', 'pacmap', 'pcoa',
+             'phate', 'procrustes', 'tsne', 'umap'), 'scores', 'axes'),
+  parts_of(c('ca', 'dca', 'oplsda', 'pca', 'plsda', 'rpca', 'rpca_phylo', 'splsda'), 'scores', 'axes', 'loadings'),
+  # `biplot`: of the constraints, when there are any.
+  parts_of(c('dbrda', 'capscale', 'dist_ord'), 'scores', 'axes', 'biplot'),
+  parts_of(c('rda', 'cca', 'count_ord'), 'scores', 'axes', 'loadings', 'biplot'),
+  parts_of('rpca_joint', 'scores', 'axes', 'loadings', 'cv_error'),
+  parts_of('ctf', 'scores', 'axes', 'loadings', 'state_loadings', 'trajectories', 'feature_trajectories'),
+  parts_of('sourcetracker', 'proportions', 'sd'),
+  parts_of('feast', 'proportions', 'fit') )
 
 
 
@@ -2173,9 +2212,10 @@ NULL_NOTES <- list(
 # ordination's `biplot` draws its `biplot` attribute (the constraints of
 # a constrained ordination), `centroids` its `centroids` (those, and the
 # groups of a supervised one), `links` joins features in a covariance
-# biplot (whose features carry loadings in the clr space), and `target`
-# draws a procrustes() result's `target`, which no method of the two
-# wrappers makes. `arrows` takes the ord_biplot() of an ordination, which
+# biplot (whose features carry loadings in the clr space), `scaling`
+# rescales the biplots of ORD_PCA_FAMILY and ORD_VEGAN_FAMILY, and `target`
+# draws the `target` of procrustes(), which is no method of the two
+# wrappers: its own name stands for it. `arrows` takes the ord_biplot() of an ordination, which
 # refuses the embeddings (ORD_BIPLOT_EMBEDDINGS). Checked by
 # tests/full/validation/test-schema_needs.r against each method's result.
 #
@@ -2187,8 +2227,9 @@ PLOT_ARG_METHODS <- list(
   ord = list(
     biplot    = c('dbrda', 'capscale', 'rda', 'cca'),
     centroids = c('dbrda', 'capscale', 'rda', 'cca', 'plsda', 'splsda', 'oplsda'),
-    links     = c('pca', 'rpca', 'rpca_phylo'),
-    target    = character(0),
+    links     = ORD_PCA_FAMILY,
+    scaling   = c(ORD_PCA_FAMILY, ORD_VEGAN_FAMILY),
+    target    = 'procrustes',
     arrows    = c('capda', 'capscale', 'dbrda', 'mds', 'nmds', 'pcoa',
                   'ca', 'cca', 'dca', 'dpcoa', 'lda', 'oplsda', 'pca', 'plsda', 'rda',
                   'rpca', 'rpca_phylo', 'splsda') ),
@@ -2268,7 +2309,11 @@ DATA_RULES <- list(
   alpha_clme         = list(
     list(requires = list(when_ordered('groups'), when_ordered('term'), when_min_levels('groups', 2), when_min_levels('term', 2))),
     list(when = list(when_is('var_equal', FALSE)),
-         requires = list(when_min_per_level('groups', 2), when_min_per_level('term', 2))) ),
+         requires = list(when_min_per_level('groups', 2), when_min_per_level('term', 2))),
+    # An umbrella's or valley's node, unless given, is a level between the
+    # first and the last.
+    list(when = list(when_some('patterns', 'umbrella', 'valley'), when_null('nodes')),
+         requires = list(when_min_levels('groups', 3), when_min_levels('term', 3))) ),
   edger_exact        = TWO_GROUPS_CONTRAST,
   metagenomeseq      = TWO_GROUPS_CONTRAST,
   oplsda             = TWO_GROUPS,
@@ -2287,6 +2332,7 @@ DATA_RULES <- list(
   coda_lasso         = TWO_CLASSES,
   coda_lasso_pairwise = TWO_CLASSES,
   elastic_net        = TWO_CLASSES,
+  permanova          = list(list(when = list(when_set('plots')), requires = list(when_min_levels('plots', 2)))),
   neutral_model      = list(list(when = list(when_set('groups')), requires = list(when_min_per_level('groups', 2)))),
   ctf                = list(list(requires = list(when_min_levels('subjects', 2), when_min_levels('states', 2)))),
   first_differences  = NO_MISSING('subjects', 'states'),

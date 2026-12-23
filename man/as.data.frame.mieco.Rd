@@ -45,8 +45,8 @@ diversity and distances (\code{"shannon"}, \code{"bray"}), \code{"log_ratio"} or
 \item A result made of several tables (a random forest's importances and
 its predictions, say) gives its first table by default, and each
 other with \code{part}: \code{as.data.frame(x, part = "predictions")}. The
-parts a kind of result can have are in \code{\link[=mieco_schema]{mieco_schema()}}'s
-\code{returns$parts} (see \strong{Parts}), and those a result has in
+parts a function's results can have are in its \code{\link[=mieco_schema]{mieco_schema()}}
+entry's \code{returns$parts} (see \strong{Parts}), and those a result has in
 \code{result_parts(x)}. A table of one row holds a result's single values (such as
 a random forest's accuracy).
 \item Count tables (\code{\link[=rarefy]{rarefy()}}, \code{\link[=normalize]{normalize()}}, \code{\link[=batch_correct]{batch_correct()}} and the

@@ -321,7 +321,7 @@ principal_response_curves <- function (
       if (startsWith(conditionMessage(m), 'Dropped model columns')) invokeRestart('muffleMessage')
     },
     warning = function (w) {
-      if (grepl('eigenvalues are > 0', conditionMessage(w), fixed = TRUE)) invokeRestart('muffleWarning')
+      if (grepl(AXES_LEFT_OUT, conditionMessage(w), fixed = TRUE)) invokeRestart('muffleWarning')
     })
 
   n_con <- length(attr(ord, 'constrained_eig'))
@@ -540,14 +540,7 @@ prc_plot_perms <- function (plots, tim, n_perm, seed) {
   if (np < 2)  # nocov start: one plot's treatments vary only with time, so the fit fails first
     stop_input('`plots` must have at least two plots to permute.', arg = 'plots')  # nocov end
 
-  if (n_perm == 0) return (list(n_perm = 0L, perms = NULL))
-
-  pp    <- .Call(C_perm_indices, np, n_perm, NULL, seed) # np x n_perm, 1-based
-  perms <- matrix(0L, n, n_perm)
-  for (k in seq_len(n_perm))
-    perms[pos, k] <- pos[pp[, k], ] - 1L
-
-  list(n_perm = as.integer(n_perm), perms = perms)
+  block_perms(list(pos), n, n_perm, seed)
 }
 
 

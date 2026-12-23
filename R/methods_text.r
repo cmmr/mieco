@@ -16,7 +16,9 @@
 #' * Count tables, metadata, trees and other large arguments are not in
 #'   the history, so the text does not say what they were.
 #' * For a function of several tables ([rpca_joint()], [diablo()]), the text
-#'   names them, and says which table each step before it prepared.
+#'   names them, in quotes, and says which table each step before it
+#'   prepared.
+#' * The sentence of [alpha_clme()] gives the levels in the order tested.
 #' * What was done to the data outside mieco, or before a result passed
 #'   through another package, is not in it either.
 #' * Arguments left at their defaults are not shown, apart from the number
@@ -132,11 +134,16 @@ methods_given <- function (a, nm) {
   !is.null(a[[nm]]) || nm %in% setdiff(attr(a, 'given', exact = TRUE), names(a))
 }
 
-# "The tables taxa and metabolites were", from a step's `tables` (in `a`).
+# Names that a user chose (of tables, columns or levels) in a sentence:
+# quoted, as they can hold commas and full stops. (A backtick is kept from
+# methods_text(), which reads those as code.)
+methods_names <- function (nms) methods_list(paste0('"', gsub('`', '\002', nms, fixed = TRUE), '"'))
+
+# "The tables "taxa" and "metabolites" were", from a step's `tables` (in `a`).
 methods_tables <- function (a, what) {
   nms <- attr(a, 'tables', exact = TRUE)
   if (length(nms) < 2L) return (paste('The', what, 'were'))
-  paste('The', what, methods_list(nms), 'were')
+  paste('The', what, methods_names(nms), 'were')
 }
 
 METHODS_FNS <- list(
@@ -436,7 +443,7 @@ methods_sentence <- function (step, prev = NA_character_, tables = character(0))
 
   # A step that prepared tables of a list says which; the step that takes
   # the list doesn't repeat it.
-  tail <- if (length(tables)) paste0(', for the table', if (length(tables) > 1L) 's', ' ', methods_list(tables)) else ''
+  tail <- if (length(tables)) paste0(', for the table', if (length(tables) > 1L) 's', ' ', methods_names(tables)) else ''
   from <- vapply(step$inputs[setdiff(names(step$inputs), step$tables)], function (h) {
     last <- h[[length(h)]]$fn
     if (is.character(last)) paste0(last, '()') else NA_character_
@@ -446,6 +453,11 @@ methods_sentence <- function (step, prev = NA_character_, tables = character(0))
     tail <- paste0(tail, ', with ', paste0(
       ifelse(startsWith(names(from), '..'), 'an input', paste0('`', names(from), '`')),
       ' from `', from, '`', collapse = ' and '))
+
+  # The order that was tested (alpha_clme()).
+  if (is.list(step$levels))
+    tail <- paste0(tail, ', with the levels of ', methods_names(names(step$levels)), ' in the order ',
+                   methods_names(step$levels[[1L]]))
 
   n <- methods_permutations(step)
   if (!is.null(n)) tail <- paste0(tail, ', with ', n, ' permutations')

@@ -407,7 +407,7 @@ cord_result <- function (
 
   # Axes with eigenvalues that aren't positive have no coordinates.
   if (m < min(k, n - 1L))
-    warning(sprintf('only %d of the first %d eigenvalues are > 0', m, min(k, n - 1L)), call. = FALSE)
+    axes_warning(m, min(k, n - 1L))
 
   cols <- c(sprintf('%s%d', prefix, seq_len(kc)), sprintf('%s%d', prefix_u, seq_len(m - kc)))
 

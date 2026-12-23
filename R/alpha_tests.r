@@ -2028,26 +2028,26 @@ lm_models <- function (Y, labels, des, random, by, conf_level, pairwise, p_metho
   if (mixed) {
     v <- random$random
     if (!v %in% names(des$data))
-      stop_input('Not found in `data`: ', name_list(v))
+      stop_input('Not found in `data`: ', name_list(v), arg = 'formula')
     idv <- des$data[[v]]
     if (anyNA(idv))
       stop_input('Missing values (NA) in `data` column ', name_list(v), arg = 'data', columns = v, class = 'mieco_na_error')  # nocov: na_rule() has left out the samples with NA
     codes <- as.integer(factor(as.character(idv)))
     J <- max(codes)
     if (J < 2L)
-      stop_input('The random intercept\'s `', v, '` must have at least two values.')
+      stop_input('The random intercept\'s `', v, '` must have at least two values.', arg = 'formula')
     if (J >= nk)
       stop_input(
         'The random intercept\'s `', v, '` must have fewer values than there ',
-        'are samples (', J, ' values, ', nk, ' samples).' )
+        'are samples (', J, ' values, ', nk, ' samples).', arg = 'formula' )
     if (qr(dX)$rank < P)
-      stop_input('A mixed model needs a design of full rank.')
+      stop_input('A mixed model needs a design of full rank.', arg = 'formula')
     Z <- outer(codes, seq_len(J), '==') + 0
     if (qr(cbind(dX, Z))$rank == P)
       stop_input(
         'The random intercept\'s `', v, '` is confounded with the fixed ',
         'effects (they fix each of its values\' mean), so its variance ',
-        'can\'t be estimated.' )
+        'can\'t be estimated.', arg = 'formula' )
 
     if (slopes) {
       rz <- random_slope_z(random, des$data)
@@ -2055,7 +2055,7 @@ lm_models <- function (Y, labels, des, random, by, conf_level, pairwise, p_metho
       if (nk <= J * q)
         stop_input(
           'Random slopes `', paste(deparse(random$term), collapse = ' '), '` need more samples ',
-          'than random effects (', J, ' subjects x ', q, ' = ', J * q, '; ', nk, ' samples).' )
+          'than random effects (', J, ' subjects x ', q, ' = ', J * q, '; ', nk, ' samples).', arg = 'formula' )
       if (!reml && statistic == 'f' && (by != 'random' || pairwise || !is.null(emm$at) || !is.null(emm$trend)))
         stop_input(
           "With random slopes, F- and t-tests use Kenward & Roger's degrees ",
@@ -2676,7 +2676,7 @@ print_alpha_test <- function (x, n = NULL, width = NULL, digits = 3L) {
     print_table_lines(
       df,
       c(sprintf('A data.frame: %d %s %d', nrow(df), sym$times, length(df)), alpha_print_label(x)),
-      n = n, width = width, digits = digits,
+      n = n, width = width, digits = digits, below = clme_p_bounds(x, df),
       attrs = print_attrs(x, c('names', 'row.names', 'class')) ),
     sep = '\n' )
   gam  <- identical(attr(x, 'method', exact = TRUE), 'alpha_gam')
@@ -2728,7 +2728,7 @@ print_alpha_test <- function (x, n = NULL, width = NULL, digits = 3L) {
         cs,
         c(sprintf('A data.frame: %d %s %d', nrow(cs), sym$times, length(cs)),
           paste0("The winning pattern's constraints, by Williams-type tests", adj)),
-        n = n, width = width, digits = digits ),
+        n = n, width = width, digits = digits, below = clme_p_bounds(x, cs) ),
       sep = '\n' )
   }
   cf <- if (clme) attr(x, 'coef', exact = TRUE)

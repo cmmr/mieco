@@ -273,7 +273,7 @@ umap <- function (
     if (!all(is.finite(x)))
       stop_input(
         'UMAP diverged: coordinates became infinite or NaN. ',
-        'Try a smaller `learning_rate` or `repulsion_strength`.' )
+        'Try a smaller `learning_rate` or `repulsion_strength`.', arg = 'learning_rate' )
     if (n > 0) x <- ord_flip(scale(x, center = TRUE, scale = FALSE))
     ord_result(
       matrix(x, n, k), 'umap', labels, prefix = 'UMAP', from = dv$title,

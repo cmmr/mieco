@@ -405,7 +405,7 @@ deseq2_fit <- function (env, inject = NULL) {
   # The design (and the reduced one, for the LRT).
   #--------------------------------------------------------
   if (!is.null(formula_random(env$formula)$random))
-    stop_input('deseq2() fits fixed effects only: `formula` must not have `(1 | ...)`.')
+    stop_input('deseq2() fits fixed effects only: `formula` must not have `(1 | ...)`.', arg = 'formula')
   des <- withCallingHandlers(
     da_design(env$formula, env$data, env$groups, samples, n, 'DESeq2'),
     warning = function (w)
@@ -418,9 +418,9 @@ deseq2_fit <- function (env, inject = NULL) {
   if (qr(Xd)$rank < P)
     stop_input(
       'The design is rank deficient: some of its columns are combinations ',
-      'of others. Remove the redundant terms from `formula`.' )
+      'of others. Remove the redundant terms from `formula`.', arg = 'formula' )
   if (n - P < 1)  # nocov: da_design() needs more samples than columns
-    stop_input('DESeq2 needs more samples than design columns.')  # nocov
+    stop_input('DESeq2 needs more samples than design columns.', arg = 'formula')  # nocov
 
   cells  <- deseq2_cells(Xd)
   cell_n <- tabulate(cells)
@@ -894,7 +894,7 @@ deseq2_reduced <- function (reduced, des, samples, n) {
   tt <- stats::terms(reduced, data = data)
   miss <- setdiff(all.vars(tt), names(data))
   if (length(miss))
-    stop_input('Not found in `data`: ', name_list(miss), backtick_hint(reduced, names(data), '.'))
+    stop_input('Not found in `data`: ', name_list(miss), backtick_hint(reduced, names(data), '.'), arg = 'reduced')
   mf <- stats::model.frame(tt, data, na.action = stats::na.pass)
   is_fac <- vapply(mf, is.factor, logical(1))
   ctr <- stats::setNames(rep(list('contr.treatment'), sum(is_fac)), names(mf)[is_fac])
@@ -908,7 +908,7 @@ deseq2_reduced <- function (reduced, des, samples, n) {
   if (P0 >= ncol(X))
     stop_input('`reduced` must have fewer design columns than `formula`.', arg = 'reduced')
   if (qr(X0)$rank < P0)
-    stop_input('The reduced design is rank deficient.')
+    stop_input('The reduced design is rank deficient.', arg = 'reduced')
   if (qr(cbind(X, X0))$rank > ncol(X))
     stop_input('`reduced` must be nested in `formula`.', arg = 'reduced')
   attr(X0, 'formula') <- reduced
@@ -1041,7 +1041,7 @@ deseq2_relevel <- function (des, ct) {
 deseq2_iterate_sf <- function (counts, margin, fit_type, cpus) {
 
   if (any(.Call(C_deseq2_sample_totals, counts, margin) <= 0))
-    stop_input("norm = 'iterate' needs every sample to have a non-zero count.")
+    stop_input("norm = 'iterate' needs every sample to have a non-zero count.", arg = 'norm')
   n   <- count_samples(counts, margin)$n
   X1  <- matrix(1, n, 1)
   ctl <- c(1e-8, max(10, n), 0.5, 1e-6 / log(2)^2, 1e-8, 100, 1)
