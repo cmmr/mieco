@@ -217,7 +217,10 @@ The null fits stop at radEmu's tolerances, and some have more than one
 solution, so a score p-value is less exact than its digits: fitting the
 same null models by radEmu's different algorithms (which one runs depends
 on the design and the number of features) moved most p-values by less than
-0.01 but some by up to 0.14. Do not read much into 0.04 against 0.06.
+0.01 but some by up to 0.14. Do not read much into 0.04 against 0.06. A
+null fit that doesn't settle at all gives a cruder p-value still: a warning
+says how many of the tests those are, and names some; the attribute
+\code{converged} marks them.
 
 \strong{Run time.} One test is one fit of the whole model, so \code{score_tests = TRUE} fits it once per feature and covariate. What matters most is the
 design. With groups only, every sample of a group has the same expected

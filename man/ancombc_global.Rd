@@ -115,8 +115,8 @@ Attributes: \code{method} (the fit's), \code{term} (\code{groups}, the term
 compared), \code{alpha}, \code{p_adjust}, for
 \code{ancombc_pairwise()} and \code{ancombc_dunnett()} \code{log_base} (\code{exp(1)}:
 \code{log_fc} is a natural log), for the bootstrapped tests \code{n_bootstraps}
-and \code{seed}, and with the sensitivity analysis \code{sensitivity} (its
-pseudocounts).
+and \code{seed}, for \code{ancombc_trend()} \code{p_value_bound} (1 / \code{n_bootstraps}),
+and with the sensitivity analysis \code{sensitivity} (its pseudocounts).
 }
 \description{
 Multigroup tests on a fit from \code{\link[=ancombc]{ancombc()}} or \code{\link[=ancombc2]{ancombc2()}}, for a
@@ -165,6 +165,16 @@ same way and scaled by the standard errors) whose statistic exceeds
 
 Features whose coefficients can't be estimated get \code{NaN} statistics and a
 p-value of 1.
+
+\strong{P-values of 0.} A trend test's p-value of 0 says that none of the
+\code{n_bootstraps} draws exceeded \eqn{W}, not that the probability is 0:
+report it as below 1 / \code{n_bootstraps} (p < 0.01 with 100 draws), or draw
+more. The number is kept as scikit-bio and ANCOMBC give it, and so are
+\code{p_adjusted} and \code{reject}, which take it for 0. \code{\link[=print]{print()}} shows the bound
+(\verb{<0.01}), and beside it that of the adjusted p-value: what it would be at
+1 / \code{n_bootstraps}. Where that is above \code{alpha}, the draws were too few to
+decide, and the feature's dot in the plot is hollow. \code{as.data.frame()} has
+both bounds as columns, \code{p_value_bound} and \code{p_adjusted_bound}.
 
 \strong{Random numbers.} The bootstraps use mieco's own generator (PCG),
 with \code{seed}: one stream per feature, so results are identical for any

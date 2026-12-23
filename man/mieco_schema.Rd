@@ -272,11 +272,15 @@ holds),
 \code{class} (\code{"categorical"} or \code{"numeric"}), \code{min_per_level} (every
 level has at least this many samples), \code{complete} (\code{TRUE}: no missing
 values; on \code{data}, in no column of it), \code{ordered} (\code{TRUE}: numeric, or
-a factor, whose levels have an order) and \code{levels_below_samples}
+a factor, whose levels have an order), \code{levels_below_samples}
 (fewer levels, or a numeric column's distinct values, than this share
 of the samples, rounded down: a number,
 or the name of the argument that holds it, such as \code{\link[=lefse]{lefse()}}'s
-\code{boot_fraction}). A condition about the data that a summary of the
+\code{boot_fraction}) and \code{constant_within} (the same in all the samples of
+each level of the column that the argument it names holds, by that
+column's \code{constant}, such as the \code{groups} of \code{\link[=permanova]{permanova()}} in each of
+its \code{plots}; of a \code{formula}, no tested term, outside \code{Condition()}, has
+only variables that change). A condition about the data that a summary of the
 data can't settle holds. \code{inst/schema/conditions.json} holds test
 cases of every kind (see \code{\link[=mieco_resolve]{mieco_resolve()}}).
 \item \code{methods}: For an argument of a kind's drawing function that only the

@@ -314,7 +314,12 @@ Drawn as arrows for \code{\link[=pca]{pca()}}, \code{\link[=rpca]{rpca()}}, \cod
 of \code{\link[=ca]{ca()}}, \code{\link[=cca]{cca()}} and \code{\link[=dca]{dca()}}. With \code{scaling = 'contribution'}, those
 contributing most to the plane first. With \code{arrows}, how many of them
 to draw.
-In the small panels of a split ordination the default is fewer.
+In the panels of a split ordination, the default is those among the
+first 10 whose names have room in the panel, beside their arrows and
+clear of each other; a number draws that many.
+Names stay inside the plot and are moved to clear each other (a thin
+line leads back to the arrow); long ones are drawn on two lines, or
+smaller, or cut short.
 \item \code{arrows}: Features of a table to draw as arrows in place of the
 loadings: the result of \code{\link[=ord_biplot]{ord_biplot()}} for this
 ordination, such as \code{ord_biplot(ord, count_rollup(counts, "Genus"))}

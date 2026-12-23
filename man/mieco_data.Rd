@@ -27,7 +27,10 @@ A list with \code{columns} (named by column, each \code{class},
 \code{"numeric"} or \code{"categorical"}, and \code{n_missing}, the samples without a
 value; for a categorical column, its \code{levels}, \code{n}, the samples of
 each, and \code{factor}, whether it is a factor, whose levels have an order;
-for a numeric one, \code{n_distinct}, its number of distinct values),
+for a numeric one, \code{n_distinct}, its number of distinct values; and
+for a column of categories or whole numbers that repeat, \code{constant},
+the other columns that are the same in all the samples of each of its
+values, such as the treatment for a \code{subject} column),
 \code{n_samples}, \code{features}, \code{n_features}, \code{tips} and \code{tree}
 (whether there is a tree), \code{ranks} (the ranks of the taxonomy that a
 phyloseq, rbiom, SummarizedExperiment or moxi \code{counts} holds, which

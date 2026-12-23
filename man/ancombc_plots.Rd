@@ -28,7 +28,8 @@ change (\code{\link[=plot_rank]{plot_rank()}}, see \strong{Rank plots}).
 change of each feature (rows) in each comparison (columns), with the
 significant ones in bold.
 \item \code{\link[=ancombc_global]{ancombc_global()}}, \code{\link[=ancombc_trend]{ancombc_trend()}}: a dot chart of each feature's
-test statistic \eqn{W}, largest first.
+test statistic \eqn{W}, largest first. A trend whose p-value of 0 comes
+from too few bootstrap samples to say that it is significant is hollow.
 }
 
 Features declared differentially abundant (\code{reject = TRUE}) are

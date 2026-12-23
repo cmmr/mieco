@@ -113,7 +113,7 @@ ponds or ditches sampled at each time point) instead of samples:
 the name of a column of \code{data}, or a vector with one value per
 sample. Each permutation shuffles the plots, keeping each plot's
 series of samples together, as \code{permute::how(plots = Plots(strata = plots, type = "free"), within = Within(type = "none"))} does in \code{vegan}. Every plot must have one sample at each
-time point. Default: \code{NULL}.}
+time point, all of one treatment. Default: \code{NULL}.}
 
 \item{seed}{The random seed for the permutations: an integer. Default:
 \code{0}.}

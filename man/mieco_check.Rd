@@ -28,7 +28,9 @@ JSON, as \code{\link[=mieco_data]{mieco_data()}} makes it, with any of \code{col
 column, each a list with \code{class}, \code{"numeric"} or \code{"categorical"};
 for a categorical column its \code{levels}, \code{n}, the samples of
 each level, and \code{factor}, whether its levels have an order; for a numeric column \code{n_distinct}, its number of
-distinct values; and \code{n_missing}, the samples without a value),
+distinct values; \code{n_missing}, the samples without a value; and
+\code{constant}, the columns that are the same in all the samples of
+each of its values),
 \code{features} (the feature names) and \code{n_features}, \code{tips} (the
 tree's tip labels) and \code{tree} (whether there is a tree), \code{ranks}
 (the ranks of the counts' taxonomy, for an argument of type

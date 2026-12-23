@@ -100,7 +100,8 @@ by name when it has names, otherwise in the same order. Default:
 of \code{data}, such as \code{'subject'}, or one value per sample, given as
 \code{strata} is. For a variable that is the same in all the samples of a
 plot, such as each subject's treatment. Give at most one of
-\code{strata}, \code{plots} and a \code{permutations} matrix. See \strong{Repeated
+\code{strata}, \code{plots} and a \code{permutations} matrix. A tested variable that
+changes within plots is an error. See \strong{Repeated
 samples}. Default: \code{NULL}: samples are permuted, not whole plots.}
 
 \item{seed}{An integer seed for the random permutations. The same seed
@@ -212,11 +213,14 @@ as \code{permute::how(plots = Plots(strata = subject, type = "free"), within = W
 \item \emph{Changing within subjects} (time point, body site): \code{strata = 'subject'} permutes the samples of each subject among themselves.
 }
 
-A \code{formula} can hold both kinds of variables, but each call tests one
-kind: the p-values of the other kind's terms mean nothing. Where the
-\code{formula} has a variable that changes within subjects, sort each
-subject's samples the same way (by time, say), as exchanged subjects
-swap their first samples, their second ones, and so on.
+Each call tests one kind of variable. With \code{plots}, a tested term whose
+variables all change within plots is an error, as its p-value would mean
+nothing: account for such a variable in \code{Condition()}, as in \code{~ treatment + Condition(time)}. Its interaction with one that is the same within plots
+can be tested: \code{~ treatment + treatment:time + Condition(time)}. Then sort
+each subject's samples the same way (by time, say), as exchanged subjects
+swap their first samples, their second ones, and so on. With \code{strata},
+nothing is checked: the p-value of a variable that is the same in all of
+a subject's samples is 1.
 
 Only plots with the same number of samples can be exchanged. \code{permute}
 refuses a design whose plots differ in that; \code{permanova()} exchanges each

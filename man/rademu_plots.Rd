@@ -34,13 +34,18 @@ Given to \code{plot()} or to the \verb{plot_*()} function, after \code{x}:
 \itemize{
 \item \code{covariate}: Which covariate's coefficients to plot, as named in the
 result's \code{covariate} column. Defaults to the first column of the term
-of interest (the \code{term} attribute), or else to the first covariate.
+of interest (the \code{term} attribute), or else to the first covariate; the
+first that was tested, if \code{score_tests} left that one out. A covariate
+that wasn't tested has no volcano plot (an error says so): the others
+show its estimates.
 \item \code{labels}: How many of the differentially abundant features to name (in
 the volcano and MA plots), those with the smallest adjusted p-values.
 In the rank plot, the highlighted features with the largest effects.
 Default \code{10}; \code{0} for none.
 \item \code{n_features}: For \code{\link[=plot_forest]{plot_forest()}}: how many features to show, those
-with the smallest adjusted p-values. Default \code{30}; \code{Inf} for all.
+with the smallest adjusted p-values, or for a covariate that wasn't
+tested, the largest estimates for their standard errors. Default \code{30};
+\code{Inf} for all.
 \item \code{numerator}, \code{denominator}: For \code{\link[=plot_rank]{plot_rank()}}: the features to
 highlight as the numerator (red) and denominator (blue) of a log ratio
 (see \link{da_plots}).
