@@ -777,6 +777,15 @@ FN_PARAMS <- list(
                             n_draws = arg('integer', min = 0),
                             seed = arg('integer', min = -2147483647, max = 2147483647,
                                        when = list(when_min('n_draws', 0, exclusive = TRUE)))),
+  rademu             = list(groups = SAMPLES('any'), formula = model_arg(MODEL_PLAIN),
+                            subjects = SAMPLES('categorical', null = 'Independent samples.'),
+                            penalize = LGL,
+                            score_tests = arg('logical', forms = c('logical', 'string', 'table'),
+                                              note = 'Slow with many features: a fit of the whole model per test. FALSE: robust Wald tests. From R, also the names of the covariates or terms to test, or a table of pairs to test (`covariate`, `feature`).'),
+                            constraint_param = arg('number', min = 0.001, max = 1000),
+                            max_iters = arg('integer', min = 1, max = 10000),
+                            tol = arg('number', min = 1e-8, max = 1),
+                            max_abs_coef = arg('number', min = 10, max = 1000)),
   log_ratio_features = x_result,
 
   # Distances, ordinations and their tests.
@@ -1132,7 +1141,7 @@ TREE_OR_TAXA_DM <- c(
 DA_MODELS <- c(
   'alpha_clme', 'alpha_gam', 'alpha_lm', 'ancombc', 'ancombc2', 'da_lm', 'deseq2', 'deseq2_lrt',
   'dirmult_lm', 'edger', 'edger_lrt', 'fastancom', 'limma', 'limma_voom',
-  'linda', 'maaslin2', 'maaslin3', 'metagenomeseq_zig', 'corncob' )
+  'linda', 'maaslin2', 'maaslin3', 'metagenomeseq_zig', 'corncob', 'rademu' )
 MODEL_RULES <- list(
   list(any_of = c('groups', 'formula')),
   at_most_one('formula', 'groups'),
@@ -1560,6 +1569,7 @@ FN_RETURNS <- list(
   metagenomeseq = list(class = c('mieco', 'data.frame'), kind = c('metagenomeseq', 'da', 'features')),
   metagenomeseq_zig = list(class = c('mieco', 'data.frame'), kind = c('metagenomeseq_zig', 'da', 'features')),
   corncob = list(class = c('mieco', 'data.frame'), kind = c('corncob', 'da', 'features')),
+  rademu = list(class = c('mieco', 'data.frame'), kind = c('rademu', 'da', 'features')),
   mieco_check = list(class = 'list'),
   mieco_data = list(class = 'list'),
   mieco_resolve = list(class = 'list'),
@@ -1975,7 +1985,8 @@ DA_KIND_ARGS <- list(
   maaslin3          = c('covariate', 'model', 'labels', 'n_features', 'conf_level'),
   metagenomeseq     = c('labels', 'n_features', 'conf_level'),
   metagenomeseq_zig = c('covariate', 'labels', 'n_features', 'conf_level'),
-  corncob           = c('covariate', 'model', 'labels', 'n_features', 'conf_level') )
+  corncob           = c('covariate', 'model', 'labels', 'n_features', 'conf_level'),
+  rademu            = c('covariate', 'labels', 'n_features') )
 for (k in names(DA_KIND_ARGS))
   PLOT_ARG_PLOTS[[k]] <- DA_PLOT_ARGS[c('numerator', 'denominator', DA_KIND_ARGS[[k]])]
 PLOT_ARG_PLOTS$fastancom$n_features <- c('forest', 'dotchart')

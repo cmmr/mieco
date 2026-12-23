@@ -309,6 +309,7 @@ reference:
   - edger_lrt
   - metagenomeseq
   - corncob
+  - rademu
   - maaslin2
   - maaslin3
   - lefse
@@ -487,6 +488,7 @@ reference:
   - edger_lrt_plots
   - metagenomeseq_plots
   - corncob_plots
+  - rademu_plots
   - maaslin2_plots
   - maaslin3_plots
   - lefse_plots

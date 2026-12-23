@@ -228,7 +228,8 @@ METHOD_GUIDE <- list(
   guide_row('da_test', 'edger_exact', 'specialist', "Compare two groups of counts with edgeR's exact test."),
   guide_row('da_test', 'edger_lrt', 'specialist', "Test negative binomial models with likelihood ratio tests."),
   guide_row('da_test', 'metagenomeseq', 'specialist', "Test features with a zero-inflated log-normal model."),
-  guide_row('da_test', 'metagenomeseq_zig', 'specialist', "Test features with a zero-inflated Gaussian mixture model.")
+  guide_row('da_test', 'metagenomeseq_zig', 'specialist', "Test features with a zero-inflated Gaussian mixture model."),
+  guide_row('da_test', 'rademu', 'specialist', "Estimate fold differences relative to the typical feature, without pseudocounts, with robust score tests (radEmu; slow).")
 )
 METHOD_GUIDE <- data.frame(
   wrapper  = vapply(METHOD_GUIDE, `[[`, '', 'wrapper'),

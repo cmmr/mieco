@@ -204,6 +204,7 @@ METHOD_INFO <- utils::read.csv(
     da_test,       metagenomeseq,             counts,      n p, paulson2013
     da_test,       metagenomeseq_zig,         counts,      n p, paulson2013
     da_test,       corncob,                   counts,      n p, martin2020
+    da_test,       rademu,                    counts,      n p^2, clausen2026
     dist_ord,      capda,                     distances,   n^2, anderson2003
     dist_ord,      capscale,                  distances,   n^3, legendre1999
     dist_ord,      dbrda,                     distances,   n^2, mcardle2001 legendre1999
