@@ -13,7 +13,7 @@
   graphical lasso and coordinate descent code ported from scikit-learn
 
 - **James Melville**. Copyright holder.  
-  uwot's C++ header library, followed by the UMAP code
+  uwot's C++ header library, followed by the UMAP and LargeVis code
 
 - **scikit-bio development team**. Contributor, copyright holder.  
   phylogenetic tree pruning and node numbering (rpca_phylo()), midpoint

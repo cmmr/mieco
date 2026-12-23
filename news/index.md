@@ -1397,6 +1397,23 @@
   neighbour graph is in separate pieces; threaded C, the same for any
   `cpus`; `dist_ord(dm, "phate")` runs it.
 
+- New [`largevis()`](https://cmmr.github.io/mieco/reference/largevis.md)
+  runs LargeVis (Tang, Liu, Zhang & Mei 2016) from `dm`: t-SNE’s weights
+  over near neighbours, laid out by negative sampling. UMAP has
+  superseded it; it is there for comparison with earlier work. The
+  gradient follows uwot’s C++ headers (BSD-2), in
+  [`umap()`](https://cmmr.github.io/mieco/reference/umap.md)’s
+  optimizer: from the same start and seeds, the weights (to rounding)
+  and the layout are those of `uwot::lvish(batch = TRUE)`, and the same
+  for any `cpus`, which the paper’s asynchronous optimization isn’t.
+  `n_epochs = "auto"` samples the paper’s 10,000 neighbour pairs per
+  sample. `dist_ord(dm, "largevis")` (or `"lvish"`) runs it.
+
+- [`umap()`](https://cmmr.github.io/mieco/reference/umap.md) centres and
+  scales its PCoA start (`init = "pcoa"`, or an unconnected neighbour
+  graph) in plain double precision, not R’s long double, so that these
+  layouts too are the same on every platform.
+
 - New [`pacmap()`](https://cmmr.github.io/mieco/reference/pacmap.md)
   runs Pairwise Controlled Manifold Approximation (PaCMAP; Wang, Huang,
   Rudin & Shaposhnik 2021), a neighbour embedding that pulls each

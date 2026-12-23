@@ -68,6 +68,7 @@ plot(dm, 'Species', iris)
 | [`umap()`](https://cmmr.github.io/mieco/reference/umap.md) | Uniform Manifold Approximation and Projection | `dm` | Clusters, with more of the global layout kept than t-SNE. |
 | [`pacmap()`](https://cmmr.github.io/mieco/reference/pacmap.md) | Pairwise Controlled Manifold Approximation (PaCMAP) | `dm` | Clusters, kept in place relative to each other by mid-near pairs. |
 | [`phate()`](https://cmmr.github.io/mieco/reference/phate.md) | Potential of Heat-diffusion for Affinity-based Trajectory Embedding (PHATE) | `dm` | Branching trajectories and gradients, with the noise around them smoothed away. |
+| [`largevis()`](https://cmmr.github.io/mieco/reference/largevis.md) | LargeVis | `dm` | Clusters, as earlier work with LargeVis showed them; [`umap()`](https://cmmr.github.io/mieco/reference/umap.md) has superseded it. |
 | [`diffusion_map()`](https://cmmr.github.io/mieco/reference/diffusion_map.md) | Diffusion Map | `dm` | Gradients and trajectories, by a random walk among near neighbours. |
 | [`dbrda()`](https://cmmr.github.io/mieco/reference/dbrda.md) | Distance-based Redundancy Analysis (db-RDA) | `dm` | Axes that sample metadata explain (a constrained ordination). |
 | [`capscale()`](https://cmmr.github.io/mieco/reference/capscale.md) | Constrained Analysis of Principal Coordinates | `dm` | The same, as `vegan::capscale()` computes it. |
@@ -211,65 +212,70 @@ list_dist_ords()
 #> 3          dbrda
 #> 4  diffusion_map
 #> 5         isomap
-#> 6            mds
-#> 7           nmds
-#> 8         pacmap
-#> 9           pcoa
-#> 10         phate
-#> 11          tsne
-#> 12          umap
+#> 6       largevis
+#> 7            mds
+#> 8           nmds
+#> 9         pacmap
+#> 10          pcoa
+#> 11         phate
+#> 12          tsne
+#> 13          umap
 #>                                                                   name design
 #> 1             Discriminant Canonical Analysis of Principal Coordinates groups
 #> 2                        Constrained Analysis of Principal Coordinates  model
 #> 3                                   Distance-based Redundancy Analysis  model
 #> 4                                                        Diffusion Map   none
 #> 5                                            Isometric Feature Mapping   none
-#> 6                                      Metric Multidimensional Scaling   none
-#> 7                                  Non-metric Multidimensional Scaling   none
-#> 8                           Pairwise Controlled Manifold Approximation   none
-#> 9                                       Principal Coordinates Analysis   none
-#> 10 Potential of Heat-diffusion for Affinity-based Trajectory Embedding   none
-#> 11                         t-distributed Stochastic Neighbor Embedding   none
-#> 12                       Uniform Manifold Approximation and Projection   none
+#> 6                                                             LargeVis   none
+#> 7                                      Metric Multidimensional Scaling   none
+#> 8                                  Non-metric Multidimensional Scaling   none
+#> 9                           Pairwise Controlled Manifold Approximation   none
+#> 10                                      Principal Coordinates Analysis   none
+#> 11 Potential of Heat-diffusion for Affinity-based Trajectory Embedding   none
+#> 12                         t-distributed Stochastic Neighbor Embedding   none
+#> 13                       Uniform Manifold Approximation and Projection   none
 #>        input continuous covariates blocked random cost draws cpus
 #> 1  distances      FALSE      FALSE    TRUE   none  n^2  TRUE TRUE
 #> 2  distances       TRUE       TRUE   FALSE   none  n^3 FALSE TRUE
 #> 3  distances       TRUE       TRUE   FALSE   none  n^2 FALSE TRUE
 #> 4  distances      FALSE      FALSE   FALSE   none    n FALSE TRUE
 #> 5  distances      FALSE      FALSE   FALSE   none  n^2 FALSE TRUE
-#> 6  distances      FALSE      FALSE   FALSE   none  n^2  TRUE TRUE
+#> 6  distances      FALSE      FALSE   FALSE   none    n FALSE TRUE
 #> 7  distances      FALSE      FALSE   FALSE   none  n^2  TRUE TRUE
-#> 8  distances      FALSE      FALSE   FALSE   none    n FALSE TRUE
-#> 9  distances      FALSE      FALSE   FALSE   none  n^2 FALSE TRUE
-#> 10 distances      FALSE      FALSE   FALSE   none  n^3 FALSE TRUE
-#> 11 distances      FALSE      FALSE   FALSE   none  n^2 FALSE TRUE
-#> 12 distances      FALSE      FALSE   FALSE   none    n FALSE TRUE
+#> 8  distances      FALSE      FALSE   FALSE   none  n^2  TRUE TRUE
+#> 9  distances      FALSE      FALSE   FALSE   none    n FALSE TRUE
+#> 10 distances      FALSE      FALSE   FALSE   none  n^2 FALSE TRUE
+#> 11 distances      FALSE      FALSE   FALSE   none  n^3 FALSE TRUE
+#> 12 distances      FALSE      FALSE   FALSE   none  n^2 FALSE TRUE
+#> 13 distances      FALSE      FALSE   FALSE   none    n FALSE TRUE
 #>                    citation        tier
 #> 1              anderson2003    standard
 #> 2              legendre1999    standard
 #> 3  mcardle2001 legendre1999 recommended
 #> 4               coifman2006  specialist
 #> 5             tenenbaum2000  specialist
-#> 6                 leeuw1977    standard
-#> 7               kruskal1964 recommended
-#> 8                  wang2021  specialist
-#> 9                 gower1966 recommended
-#> 10                 moon2019  specialist
-#> 11               maaten2008    standard
-#> 12              mcinnes2018    standard
-#>                                                                                  use_when
-#> 1        Find axes of distances that best separate known groups, and test the separation.
-#> 2                       Run a constrained ordination of distances, as vegan's capscale().
-#> 3           Show how much of the distances metadata explain, on axes constrained by them.
-#> 4              Show samples along continuous trajectories, such as development over time.
-#> 5         Show samples along a curved gradient, by distances along their neighbour graph.
-#> 6                Show samples with metric MDS (SMACOF), keeping the distances themselves.
-#> 7      Show samples so that their rank order of distances is preserved, for any distance.
-#> 8                Show both local and global structure in two dimensions, for exploration.
-#> 9                Show samples in a few axes that preserve their beta diversity distances.
-#> 10 Show branching trajectories and gradients in two dimensions, with noise smoothed away.
-#> 11                Show local clusters of samples in two dimensions, for exploration only.
-#> 12            Show clusters and some global structure in two dimensions, for exploration.
+#> 6                  tang2016  specialist
+#> 7                 leeuw1977    standard
+#> 8               kruskal1964 recommended
+#> 9                  wang2021  specialist
+#> 10                gower1966 recommended
+#> 11                 moon2019  specialist
+#> 12               maaten2008    standard
+#> 13              mcinnes2018    standard
+#>                                                                                    use_when
+#> 1          Find axes of distances that best separate known groups, and test the separation.
+#> 2                         Run a constrained ordination of distances, as vegan's capscale().
+#> 3             Show how much of the distances metadata explain, on axes constrained by them.
+#> 4                Show samples along continuous trajectories, such as development over time.
+#> 5           Show samples along a curved gradient, by distances along their neighbour graph.
+#> 6  Show clusters in two dimensions as earlier work with LargeVis did; UMAP has replaced it.
+#> 7                  Show samples with metric MDS (SMACOF), keeping the distances themselves.
+#> 8        Show samples so that their rank order of distances is preserved, for any distance.
+#> 9                  Show both local and global structure in two dimensions, for exploration.
+#> 10                 Show samples in a few axes that preserve their beta diversity distances.
+#> 11   Show branching trajectories and gradients in two dimensions, with noise smoothed away.
+#> 12                  Show local clusters of samples in two dimensions, for exploration only.
+#> 13              Show clusters and some global structure in two dimensions, for exploration.
 #>     seed  tree added
 #> 1   TRUE FALSE 0.1.0
 #> 2  FALSE FALSE 0.1.0
@@ -279,10 +285,11 @@ list_dist_ords()
 #> 6   TRUE FALSE 0.1.0
 #> 7   TRUE FALSE 0.1.0
 #> 8   TRUE FALSE 0.1.0
-#> 9  FALSE FALSE 0.1.0
+#> 9   TRUE FALSE 0.1.0
 #> 10 FALSE FALSE 0.1.0
-#> 11  TRUE FALSE 0.1.0
+#> 11 FALSE FALSE 0.1.0
 #> 12  TRUE FALSE 0.1.0
+#> 13  TRUE FALSE 0.1.0
 ```
 
 ## Non-Euclidean distances
@@ -1044,9 +1051,10 @@ fewer. Results are identical for any number of threads. Methods with
 random starts ([`mds()`](https://cmmr.github.io/mieco/reference/mds.md),
 [`nmds()`](https://cmmr.github.io/mieco/reference/nmds.md),
 [`tsne()`](https://cmmr.github.io/mieco/reference/tsne.md),
-[`umap()`](https://cmmr.github.io/mieco/reference/umap.md), and
-[`pacmap()`](https://cmmr.github.io/mieco/reference/pacmap.md)) take a
-`seed`, so a seed always gives the same result.
+[`umap()`](https://cmmr.github.io/mieco/reference/umap.md),
+[`pacmap()`](https://cmmr.github.io/mieco/reference/pacmap.md), and
+[`largevis()`](https://cmmr.github.io/mieco/reference/largevis.md)) take
+a `seed`, so a seed always gives the same result.
 
 ``` r
 

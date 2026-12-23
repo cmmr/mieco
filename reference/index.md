@@ -403,6 +403,8 @@ take the count table.
 - [`phate()`](https://cmmr.github.io/mieco/reference/phate.md) :
   Potential of Heat-diffusion for Affinity-based Trajectory Embedding
   (PHATE)
+- [`largevis()`](https://cmmr.github.io/mieco/reference/largevis.md) :
+  LargeVis
 - [`diffusion_map()`](https://cmmr.github.io/mieco/reference/diffusion_map.md)
   : Diffusion Map
 - [`dbrda()`](https://cmmr.github.io/mieco/reference/dbrda.md) :

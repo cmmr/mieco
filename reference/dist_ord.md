@@ -38,9 +38,9 @@ dist_ord(
 - method:
 
   The name of an ordination method: `"capda"`, `"capscale"`, `"dbrda"`,
-  `"diffusion_map"`, `"isomap"`, `"mds"`, `"nmds"`, `"pacmap"`,
-  `"pcoa"`, `"phate"`, `"tsne"`, or `"umap"`. Flexible matching is
-  supported (see below). Programmatic access via
+  `"diffusion_map"`, `"isomap"`, `"largevis"`, `"mds"`, `"nmds"`,
+  `"pacmap"`, `"pcoa"`, `"phate"`, `"tsne"`, or `"umap"`. Flexible
+  matching is supported (see below). Programmatic access via
   [`list_dist_ords()`](https://cmmr.github.io/mieco/reference/dist_ords.md).
 
 - groups:
@@ -76,6 +76,7 @@ dist_ord(
   [`dbrda()`](https://cmmr.github.io/mieco/reference/dbrda.md),
   [`diffusion_map()`](https://cmmr.github.io/mieco/reference/diffusion_map.md),
   [`isomap()`](https://cmmr.github.io/mieco/reference/isomap.md),
+  [`largevis()`](https://cmmr.github.io/mieco/reference/largevis.md),
   [`mds()`](https://cmmr.github.io/mieco/reference/mds.md),
   [`nmds()`](https://cmmr.github.io/mieco/reference/nmds.md),
   [`pacmap()`](https://cmmr.github.io/mieco/reference/pacmap.md),
@@ -111,6 +112,7 @@ The method's result, as described in "Ordination result" below.
 | `dbrda` | Distance-based Redundancy Analysis (db-RDA) |
 | `diffusion_map` | Diffusion Map |
 | `isomap` | Isometric Feature Mapping (Isomap) |
+| `largevis` | LargeVis (superseded by UMAP) |
 | `mds` | Metric Multidimensional Scaling (MDS) |
 | `nmds` | Non-metric Multidimensional Scaling (NMDS) |
 | `pacmap` | Pairwise Controlled Manifold Approximation (PaCMAP) |
@@ -141,7 +143,7 @@ have eigenvalues (`capscale`, `dbrda`, `diffusion_map`, `isomap`,
 [`rpca()`](https://cmmr.github.io/mieco/reference/rpca.md); `capda`
 returns up to 3, and at most one fewer than the number of groups), and
 `n_axes = 2` for those that fit a layout in a fixed number of dimensions
-(`mds`, `nmds`, `pacmap`, `phate`, `tsne`, and `umap`).
+(`largevis`, `mds`, `nmds`, `pacmap`, `phate`, `tsne`, and `umap`).
 
 **The design**
 
@@ -170,10 +172,11 @@ other names also work: `'PCO'`, `'cmdscale'`, or `'classical MDS'` for
 `pcoa`; `'MDS'` or `'metric MDS'` for `mds`; `'non-metric MDS'`,
 `'metaMDS'`, `'monoMDS'`, or `'isoMDS'` for `nmds`;
 `'isometric mapping'` for `isomap`; `'Rtsne'`, `'bhtsne'`, or
-`'Barnes-Hut t-SNE'` for `tsne`; `'uwot'` for `umap`; `'PaCMAP'` for
-`pacmap`; and `'diffusion map'`, `'diffmap'` (scanpy's name) or `'dmap'`
-for `diffusion_map`. `'dbRDA'` or `'distance-based RDA'` select `dbrda`,
-and `'CAP'` selects `capscale` (but `'CA'` names
+`'Barnes-Hut t-SNE'` for `tsne`; `'uwot'` for `umap`; `'lvish'` (uwot's
+name) for `largevis`; `'PaCMAP'` for `pacmap`; and `'diffusion map'`,
+`'diffmap'` (scanpy's name) or `'dmap'` for `diffusion_map`. `'dbRDA'`
+or `'distance-based RDA'` select `dbrda`, and `'CAP'` selects `capscale`
+(but `'CA'` names
 [`ca()`](https://cmmr.github.io/mieco/reference/ca.md), which takes a
 count table). `'CAPdiscrim'` (BiodiversityR's name) or
 `'discriminant CAP'` select `capda`, Anderson & Willis's discriminant
@@ -206,6 +209,7 @@ Every ordination function
 [`tsne()`](https://cmmr.github.io/mieco/reference/tsne.md),
 [`umap()`](https://cmmr.github.io/mieco/reference/umap.md),
 [`phate()`](https://cmmr.github.io/mieco/reference/phate.md),
+[`largevis()`](https://cmmr.github.io/mieco/reference/largevis.md),
 [`diffusion_map()`](https://cmmr.github.io/mieco/reference/diffusion_map.md),
 and so `dist_ord()`) returns the same kind of object: a numeric matrix
 with one row per sample and one column per axis, so that it can go
@@ -271,6 +275,7 @@ plain matrix or data frame without the attributes.
 [`dbrda()`](https://cmmr.github.io/mieco/reference/dbrda.md),
 [`diffusion_map()`](https://cmmr.github.io/mieco/reference/diffusion_map.md),
 [`isomap()`](https://cmmr.github.io/mieco/reference/isomap.md),
+[`largevis()`](https://cmmr.github.io/mieco/reference/largevis.md),
 [`mds()`](https://cmmr.github.io/mieco/reference/mds.md),
 [`nmds()`](https://cmmr.github.io/mieco/reference/nmds.md),
 [`pacmap()`](https://cmmr.github.io/mieco/reference/pacmap.md),

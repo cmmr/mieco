@@ -346,7 +346,7 @@ sub- and superscripts), never as markup.
   `arrows` takes the
   [`ord_biplot()`](https://cmmr.github.io/mieco/reference/ord_biplot.md)
   of every method but the embeddings (`tsne`, `umap`, `pacmap`, `phate`,
-  `isomap` and `diffusion_map`); and in
+  `largevis`, `isomap` and `diffusion_map`); and in
   [`plot_curve()`](https://cmmr.github.io/mieco/reference/mieco_plots.md),
   `groups`, `data`, `axes`, `legend` and `col` apply to
   [`ctf()`](https://cmmr.github.io/mieco/reference/ctf.md)'s
@@ -476,5 +476,5 @@ for the methods each wrapper runs.
 
     # Every function described.
     length(mieco_schema())
-#> [1] 382
+#> [1] 383
 ```

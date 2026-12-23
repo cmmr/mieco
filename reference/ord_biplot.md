@@ -55,6 +55,7 @@ ord_biplot(
   [`umap()`](https://cmmr.github.io/mieco/reference/umap.md),
   [`pacmap()`](https://cmmr.github.io/mieco/reference/pacmap.md),
   [`phate()`](https://cmmr.github.io/mieco/reference/phate.md),
+  [`largevis()`](https://cmmr.github.io/mieco/reference/largevis.md),
   [`isomap()`](https://cmmr.github.io/mieco/reference/isomap.md) or
   [`diffusion_map()`](https://cmmr.github.io/mieco/reference/diffusion_map.md):
   see **Embeddings** below.
@@ -269,6 +270,7 @@ have weights.
 [`umap()`](https://cmmr.github.io/mieco/reference/umap.md),
 [`pacmap()`](https://cmmr.github.io/mieco/reference/pacmap.md),
 [`phate()`](https://cmmr.github.io/mieco/reference/phate.md),
+[`largevis()`](https://cmmr.github.io/mieco/reference/largevis.md),
 [`isomap()`](https://cmmr.github.io/mieco/reference/isomap.md) and
 [`diffusion_map()`](https://cmmr.github.io/mieco/reference/diffusion_map.md)
 place samples by their neighbours, along curved, stretched axes whose

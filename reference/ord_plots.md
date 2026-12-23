@@ -38,6 +38,7 @@ plot of every ordination: from
 [`umap()`](https://cmmr.github.io/mieco/reference/umap.md),
 [`pacmap()`](https://cmmr.github.io/mieco/reference/pacmap.md),
 [`phate()`](https://cmmr.github.io/mieco/reference/phate.md),
+[`largevis()`](https://cmmr.github.io/mieco/reference/largevis.md),
 [`diffusion_map()`](https://cmmr.github.io/mieco/reference/diffusion_map.md),
 [`dbrda()`](https://cmmr.github.io/mieco/reference/dbrda.md),
 [`capscale()`](https://cmmr.github.io/mieco/reference/capscale.md),
@@ -107,10 +108,11 @@ The plot is made of what `x` holds:
   [`isomap()`](https://cmmr.github.io/mieco/reference/isomap.md),
   [`tsne()`](https://cmmr.github.io/mieco/reference/tsne.md),
   [`umap()`](https://cmmr.github.io/mieco/reference/umap.md),
-  [`pacmap()`](https://cmmr.github.io/mieco/reference/pacmap.md) and
-  [`phate()`](https://cmmr.github.io/mieco/reference/phate.md); the
-  biplot's `scaling`, when one is given; and the `ellipses`, `hulls` and
-  `spiders` drawn.
+  [`pacmap()`](https://cmmr.github.io/mieco/reference/pacmap.md),
+  [`phate()`](https://cmmr.github.io/mieco/reference/phate.md) and
+  [`largevis()`](https://cmmr.github.io/mieco/reference/largevis.md);
+  the biplot's `scaling`, when one is given; and the `ellipses`, `hulls`
+  and `spiders` drawn.
 
 The axes have the same scale (`asp = 1`), so that distances on the plot
 are true to the ordination; give `asp = NA` to let each axis fill the
