@@ -1171,7 +1171,7 @@
   # Function descriptions for other programs. ====
 
   sch <- mieco_schema('da_test')
-  expect_true(is.list(sch) && identical(sch$fn, 'da_test') && length(sch$params) == 7L)
+  expect_true(is.list(sch) && identical(sch$fn, 'da_test') && length(sch$params) == 8L)
   expect_identical(mieco_check('da_test', list(test = 'Mann-Whitney', groups = 'grp'), meta)$test, 'da_wilcoxon')
   expect_error(mieco_check('pcoa', list(n_axes = 0)), class = 'mieco_input_error')
   res <- mieco_resolve('da_test', list(test = 'deseq2', groups = 'grp'), list(values = 'proportions'))
