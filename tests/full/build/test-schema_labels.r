@@ -43,7 +43,7 @@
   expect_identical(msgs(mieco_resolve('da_test', list(test = 'edger_exact'))), c(
     paste0("`edger_exact` needs `groups` (or a `formula` of one variable): it compares the samples by one ",
            "variable (see the `design` column of the methods' list)."),
-    "`groups` must have exactly 2 levels when `contrast` is not given." ))
+    "`groups` must have exactly 2 levels when `contrast` is not given and `split` is not given." ))
   expect_identical(msgs(mieco_resolve('da_test', list(test = 'linda', groups = 'treatment', zeros = 'mult', pseudocount = 0.5))),
                    "`pseudocount` can't be given when `zeros` is given.")
   l <- mieco_resolve('count_ord', list(method = 'lda', groups = 'g'), wide)
@@ -56,12 +56,12 @@
   expect_identical(mieco_resolve('varpart', list(chisquare = TRUE))$choices$norm$hellinger,
                    "`norm` must be \"none\" when `chisquare` is TRUE.")
   expect_identical(msgs(mieco_resolve('lefse', list(groups = 'subject'), meta)), paste0(
-    "`groups` must have fewer levels than `boot_fraction` of the samples: \"subject\" has 23 levels, ",
+    "`groups` must have fewer levels than `boot_fraction` of the samples when `split` is not given: \"subject\" has 23 levels, ",
     "and `boot_fraction` (0.67) of 24 samples is 16."))
   expect_identical(msgs(mieco_resolve('first_differences', list(x = 'age', subjects = 'subject', states = 'age'), meta)),
                    "`subjects` must have no missing values: \"subject\" has 1 missing value.")
   expect_identical(mieco_resolve('dist_test', list(groups = 'treatment'), meta)$choices$test$mirkat,
-                   "`groups` must be numeric or have at most 2 levels when `test` is \"mirkat\": \"treatment\" has 6 levels.")
+                   "`groups` must be numeric or have at most 2 levels when `test` is \"mirkat\" and `split` is not given: \"treatment\" has 6 levels.")
   expect_identical(mieco_resolve('alpha_test', list(test = 'alpha_wilcoxon', groups = 'status'), meta)$params$strata_method$why,
                    "Only used when `strata` is given.")
   expect_identical(msgs(mieco_resolve('alpha_lm', list(groups = 'status', alternative = 'less'), meta)), paste0(
