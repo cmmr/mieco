@@ -51,6 +51,18 @@
 #'        `'BH'`, as edgeR's `topTags()` (mieco's other DA methods
 #'        default to `'holm'`).
 #'
+#' @param split  To run the method separately within each level of a column
+#'        of `data` (each body site, say): its name, or one value per sample,
+#'        as `groups`. The result then has the rows of every level, with
+#'        p-values adjusted over all of them, and volcano and MA plots with a
+#'        panel per level: see "Splitting" below, and [mieco_split], also for
+#'        what it takes to run and for the features that a level lacks.
+#'        `NULL` (the default) for one analysis of all the samples.
+#'
+#' @param split_adjust  With `split`: `'all'` (the default) adjusts the
+#'        p-values by `p_adjust` over the features of all the levels
+#'        together, `'level'` within each level alone.
+#'
 #' @return A mieco result (see [mieco]): a data frame of kind
 #'   `c("edger", "da", "features")` (see [mieco_kinds]; its plots are
 #'   described in [edger_plots]) with a row per feature and
@@ -169,6 +181,8 @@
 #'
 #' @inheritSection documentation Input Types
 #'
+#' @inheritSection mieco_split Splitting
+#'
 #' @references
 #' `r mieco_refs('chen2025', 'lund2012', 'mccarthy2012', 'chen2016a', 'robinson2010a', 'robinson2010b', 'nearing2022', 'hawinkel2019', 'yang2022', 'pelto2025')`
 #'
@@ -193,8 +207,10 @@
 edger <- function (
     counts, formula = NULL, data = NULL, groups = NULL, term = NULL, contrast = NULL,
     margin = 1L, norm = 'tmm', filter = TRUE, abundance_trend = TRUE,
-    robust = FALSE, alpha = 0.05, p_adjust = 'BH', cpus = n_cpus() ) {
+    robust = FALSE, alpha = 0.05, p_adjust = 'BH',
+    split = NULL, split_adjust = c('all', 'level'), cpus = n_cpus() ) {
   mieco_begin('edger')
+  if (split_given(split, split_adjust)) return (split_run(environment()))
   groups <- da_term(formula, groups, term)
 
   edger_fit(environment())

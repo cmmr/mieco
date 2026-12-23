@@ -64,6 +64,17 @@
 #' @param seed  An integer seed for the random permutations. The same seed
 #'        gives the same p-values. Default: `0`
 #'
+#' @param split  To run the test separately within each level of a column of
+#'        `data` (each body site, say), on the distances between that level's
+#'        samples: its name, or one value per sample, as `groups`. The result
+#'        then has a row per level, with p-values adjusted over all of them,
+#'        and a chart of them: see "Splitting" below, and [mieco_split] (which says how it differs from `strata`).
+#'        `NULL` (the default) for one test of all the samples.
+#'
+#' @param split_adjust  With `split`: `'all'` (the default) adjusts the
+#'        p-values by `p_adjust` over all the levels together, `'level'`
+#'        within each level alone.
+#'
 #' @return A mieco result (see [mieco]) of kind `c("permdisp", "test")`:
 #'   a list with these fields:
 #'
@@ -196,6 +207,8 @@
 #' * `betadisper()`'s `sqrt.dist` and `add` options transform the distances
 #'   first: pass `sqrt(dm)` instead, for instance.
 #'
+#' @inheritSection mieco_split Splitting
+#'
 #' @references
 #' `r mieco_refs('anderson2006a', 'anderson2006b', 'stier2013', 'vardi2000')`
 #'
@@ -231,8 +244,10 @@
 permdisp <- function (
     dm, groups, data = NULL, type = 'centroid', bias_adjust = FALSE,
     pairwise = FALSE, p_adjust = 'holm', permutations = 999L,
-    strata = NULL, seed = 0L, cpus = n_cpus() ) {
+    strata = NULL, seed = 0L,
+    split = NULL, split_adjust = c('all', 'level'), cpus = n_cpus() ) {
   mieco_begin('permdisp')
+  if (split_given(split, split_adjust)) return (split_run(environment()))
 
   validate_seed()
   validate_cpus()

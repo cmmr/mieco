@@ -79,6 +79,12 @@ DIST_TESTS <- local({
 #'        own defaults. For `mantel` and `mantel_partial`, `groups` is
 #'        passed as the function's `y`.
 #'
+#' @param split  To run the test separately within each level of a column of
+#'        `data` (each body site, say): its name, or one value per sample, as
+#'        `groups`; `split_adjust`, in `...`, says how the p-values are
+#'        adjusted. See [mieco_split]. Give it by name. `NULL` (the default)
+#'        for one analysis of all the samples.
+#'
 #' @return The method's result: a mieco result (see [mieco]) of kind `test`
 #'   after its own kind (such as `c("mrpp", "test")`; see [mieco_kinds]), a
 #'   list whose first fields are `statistic`, `p_value`, `z`, and `n_perm`.
@@ -181,10 +187,11 @@ DIST_TESTS <- local({
 #'     # Treatment, after removing the effect of pH.
 #'     dist_test(dm, 'permanova', 'treatment', meta, given = 'ph')
 #'
-dist_test <- function (dm, test, groups = NULL, data = NULL, given = NULL, ..., formula = NULL) {
+dist_test <- function (dm, test, groups = NULL, data = NULL, given = NULL, ..., formula = NULL, split = NULL) {
   mieco_begin('dist_test')
 
   test <- match_dist_test(test)
+  test$split <- !is.null(split)
   args <- list(...)
 
   # mantel() and mantel_partial() call the variable `y`; the latter's
@@ -204,6 +211,7 @@ dist_test <- function (dm, test, groups = NULL, data = NULL, given = NULL, ..., 
       style = if (test$id == 'mirkat') 'covariates' else 'condition' )
     if (!is.null(model$groups)) test_group_type(model$groups, data, test)
   }
+  if (!is.null(split)) args <- c(args, list(split = split))
 
   # quote(dm), so that a large `dm` isn't copied into the call.
   do.call(test$func, c(list(quote(dm)), model, args))
@@ -240,8 +248,9 @@ test_group_type <- function (groups, data, test, lister = list_dist_tests) {
 
   ok <- strsplit(test$groups, ' ', fixed = TRUE)[[1]]
 
-  # mirkat() tests a binary outcome, not more categories.
-  if (identical(test$id, 'mirkat') && type == 'categorical') {
+  # mirkat() tests a binary outcome, not more categories (with `split`, of
+  # each level).
+  if (identical(test$id, 'mirkat') && type == 'categorical' && !isTRUE(test$split)) {
     k <- length(unique(stats::na.omit(if (is.factor(vals)) as.character(droplevels(vals)) else vals)))
     if (k != 2)
       stop_input(

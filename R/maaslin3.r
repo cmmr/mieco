@@ -108,6 +108,20 @@
 #' @param seed  An integer seed for the median comparison's Monte Carlo
 #'        draws. Default `0`.
 #'
+#' @param split  To run the method separately within each level of a column
+#'        of `data` (each body site, say): its name, or one value per sample,
+#'        as `groups`. The result then has the rows of every level, with
+#'        p-values adjusted over all of them, and volcano and MA plots with a
+#'        panel per level: see "Splitting" below, and [mieco_split], also for
+#'        what it takes to run and for the features that a level lacks.
+#'        `NULL` (the default) for one analysis of all the samples.
+#'
+#' @param split_adjust  With `split`: `'all'` (the default) adjusts the
+#'        p-values by `p_adjust` over the features of all the levels
+#'        together, `'level'` within each level alone.
+#'        With `'all'`, the abundance and prevalence models' p-values are
+#'        adjusted together over the levels, as they are within one.
+#'
 #' @return A mieco result (see [mieco]): a data frame of kind
 #'   `c("maaslin3", "da", "features")` (see [mieco_kinds]; its plots are
 #'   described in [maaslin3_plots]) with
@@ -289,6 +303,8 @@
 #'
 #' @inheritSection documentation Input Types
 #'
+#' @inheritSection mieco_split Splitting
+#'
 #' @references
 #' `r mieco_refs('nickols2026', 'mallick2021', 'bates2015', 'kuznetsova2017')`
 #'
@@ -326,8 +342,10 @@ maaslin3 <- function (
     median_comparison_abundance_threshold = 0,
     median_comparison_prevalence_threshold = 0, subtract_median = FALSE,
     warn_prevalence = TRUE, small_random_effects = FALSE, n_draws = 10000L,
-    alpha = 0.05, p_adjust = 'BH', seed = 0L, cpus = n_cpus() ) {
+    alpha = 0.05, p_adjust = 'BH', seed = 0L,
+    split = NULL, split_adjust = c('all', 'level'), cpus = n_cpus() ) {
   mieco_begin('maaslin3')
+  if (split_given(split, split_adjust)) return (split_run(environment()))
   groups <- da_term(formula, groups, term)
 
   maaslin3_fit(environment())$result

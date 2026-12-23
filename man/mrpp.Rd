@@ -14,6 +14,8 @@ mrpp(
   permutations = 999L,
   strata = NULL,
   seed = 0L,
+  split = NULL,
+  split_adjust = c("all", "level"),
   cpus = n_cpus()
 )
 }
@@ -54,11 +56,11 @@ the two groups' samples, for every pair, and adjust the pairs'
 p-values for multiple testing with \code{p_adjust}. See \strong{Pairwise
 comparisons}. Default: \code{FALSE}.}
 
-\item{p_adjust}{With \code{pairwise = TRUE}, how to adjust the pairs'
+\item{p_adjust}{With \code{pairwise = TRUE} (or \code{split}), how to adjust the pairs'
 p-values for multiple testing: one of \code{stats::p.adjust.methods}
 (\code{'holm'}, \code{'hochberg'}, \code{'hommel'}, \code{'bonferroni'}, \code{'BH'},
 \code{'BY'}, \code{'fdr'}, or \code{'none'}), matched as \code{stats::p.adjust()}
-matches them. Giving it without \code{pairwise = TRUE} is an error.
+matches them. Giving it without either is an error.
 Default: \code{'holm'}.}
 
 \item{permutations}{The number of permutations. Default: \code{999}.
@@ -74,6 +76,17 @@ by name when it has names, otherwise in the same order. Default:
 
 \item{seed}{An integer seed for the random permutations. The same seed
 gives the same p-values. Default: \code{0}}
+
+\item{split}{To run the test separately within each level of a column of
+\code{data} (each body site, say), on the distances between that level's
+samples: its name, or one value per sample, as \code{groups}. The result
+then has a row per level, with p-values adjusted over all of them,
+and a chart of them: see "Splitting" below, and \link{mieco_split} (which says how it differs from \code{strata}).
+\code{NULL} (the default) for one test of all the samples.}
+
+\item{split_adjust}{With \code{split}: \code{'all'} (the default) adjusts the
+p-values by \code{p_adjust} over all the levels together, \code{'level'}
+within each level alone.}
 
 \item{cpus}{How many parallel processing threads should be used. The
 default, \code{n_cpus()}, is the CPU cores this R process may use,
@@ -221,6 +234,44 @@ of groups, named like \code{"a-b"}, in the order of the groups' factor levels
 statistics for the pair, \code{z}, \code{n} (the pair's number of samples),
 \code{n_perm}, \code{p_value} (unadjusted) and \code{p_adjusted}. The \code{p_adjust} field
 names the method, and \code{print()} shows both.
+}
+
+\section{Splitting}{
+
+
+\code{split = "Body Site"} runs the function within each level of that column,
+as if it were called on each level's samples alone, and combines what
+it returns:
+\itemize{
+\item \strong{One result, of the same kind.} Every table has the split column
+first, a factor in the order of the levels (a factor's own, else
+sorted), and a column \code{reason} last. \code{\link[=split_level]{split_level()}} gives one level's
+ordinary result.
+\item \strong{P-values are adjusted over all the levels} (\code{split_adjust = "all"},
+by \code{p_adjust}): \code{p_adjusted} corrects for every level tested, within
+each metric (and model term), and for differential abundance for every
+feature of every level. Where a pairwise test compares several
+pairs, over every pair of every level. With \code{split_adjust = "level"},
+each level is adjusted alone. \code{p_value} is never adjusted.
+\item \strong{A level that can't be tested} (one group only, too few samples) is a
+row of \code{NA}s, with the \code{reason}, and doesn't count in the adjustment.
+\item \strong{Plots} draw a panel per level, or one figure with the levels inside
+it. A plot that can do neither is an error that names those that can.
+}
+
+\strong{\code{split} is not \code{strata}.} \code{strata} belongs to one test of all the
+samples, which compares only samples of the same block (a subject, a
+study): one p-value, for "does the effect hold, given that the blocks
+differ?". \code{split} makes a separate analysis in each level: a p-value per
+level, for "what is the effect in each level?". Both can be given, for
+different columns.
+
+\strong{Separate tests don't compare the levels.} An effect that is
+significant in the gut and not in the mouth is not evidence that the two
+sites differ: the difference between significant and not significant may
+itself be far from significant. To ask whether the effect differs
+between levels, fit one model with the interaction, such as \code{alpha_lm(x, ~ diet * site, data)}, \code{permanova(dm, ~ diet * site, data, by = "margin")} or \code{da_lm(counts, ~ diet * site, data)}. \code{\link[=print]{print()}} ends with
+that call, in your columns' names. See \link{mieco_split} for an example.
 }
 
 \examples{

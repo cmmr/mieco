@@ -398,8 +398,19 @@ term_label <- function (x) {
 # The subtitle of a DA plot: the comparison `what` (or NULL), the number of
 # features rejected out of all of them, and with a sensitivity analysis
 # (`robust`) the number robust to the pseudocount.
-da_plot_sub <- function (what, reject, robust = NULL) {
+# In a panel of a split result's figure (of the result `x`), the count alone:
+# the figure's subtitle has the comparison.
+da_plot_sub <- function (what, reject, robust = NULL, x = NULL) {
   what <- term_label(what)
+  if (plot_in_panel() && PANEL$now$pass != 'plain') {
+    ct <- attr(x, 'contrast', exact = TRUE)
+    # (A contrast's own label has the level's numbers of samples.)
+    if (is.null(x[['covariate']]) && length(ct) == 2L)
+      what <- paste(ct[[1L]], 'vs', if (is.na(ct[[2L]])) 'all others' else ct[[2L]])
+    panel_about(what)
+    return (paste0(sum(reject %in% TRUE), ' of ', length(reject), ' significant',
+                   if (!is.null(robust)) paste0(', ', sum(robust %in% TRUE), ' robust')))
+  }
   s <- sprintf(
     '%d of %d features differentially abundant', sum(reject %in% TRUE),
     length(reject) )
@@ -435,9 +446,42 @@ da_plot_marks <- function (reject, robust, pch = 16) {
 da_plot_labels <- function (x, y, p, feature, named, labels) {
   if (labels > 0 && any(named)) {
     i <- which(named)
-    i <- utils::head(i[order(p[i])], labels)
+    i <- i[order(p[i])]
+    if (plot_in_panel() && PANEL$now$pass != 'plain')
+      return (panel_point_labels(x[i], y[i], feature[i], labels))
+    i <- utils::head(i, labels)
     graphics::text(x[i], y[i], feature[i], pos = 3, cex = 0.75, xpd = NA)
   }
+}
+
+
+# The names of up to `n` points of a panel, the first ones that have room:
+# each above its point, within the plot region, cut short when it is wider
+# than it, and clear of the names before it.
+panel_point_labels <- function (x, y, name, n, cex = 0.75) {
+  usr  <- graphics::par('usr')
+  pin  <- graphics::par('pin')
+  px   <- diff(usr[1:2]) / pin[[1L]]
+  py   <- diff(usr[3:4]) / pin[[2L]]
+  h    <- plot_line_h(cex) * py
+  used <- NULL
+  for (i in seq_along(x)) {
+    if (n < 1 || !is.finite(x[[i]]) || !is.finite(y[[i]])) next
+    s  <- plot_ellipsize(name[[i]], 0.9 * pin[[1L]], cex)
+    w  <- plot_text_w(s, cex) * px
+    x0 <- min(max(x[[i]] - w / 2, usr[[1L]] + 0.03 * px), usr[[2L]] - w - 0.03 * px)
+    # (Below the point, when there is no room above it.)
+    y0 <- y[[i]] + 0.05 * py
+    if (y0 + h > usr[[4L]]) y0 <- y[[i]] - 0.05 * py - h
+    if (any(used[, 1L] < x0 + w & used[, 2L] > x0 & used[, 3L] < y0 + h & used[, 4L] > y0)) next
+    # (With a white edge, to be read over other points.)
+    for (a in seq(0, 2 * pi, length.out = 9L)[-1L])
+      graphics::text(x0 + 0.012 * px * cos(a), y0 + 0.012 * py * sin(a), s, adj = c(0, 0), cex = cex, col = 'white')
+    graphics::text(x0, y0, s, adj = c(0, 0), cex = cex)
+    used <- rbind(used, c(x0, x0 + w, y0, y0 + h))
+    n    <- n - 1
+  }
+  invisible()
 }
 
 
@@ -456,6 +500,7 @@ draw_volcano <- function (
   # The most significant features are named above their points, at the
   # top of the plot: room for a line of names there, clear of the
   # subtitle.
+  panel_shows_p()
   ylim <- range(0, y, finite = TRUE)
   if (labels > 0 && any(mk$named)) ylim[[2]] <- ylim[[2]] + 0.12 * diff(ylim)
 
@@ -464,7 +509,8 @@ draw_volcano <- function (
     list(
       col  = mk$col, pch = mk$pch, las = 1,
       ylim = ylim, main = main, xlab = xlab, sub = sub,
-      caption = caption, ylab = expression(-log[10] ~ (adjusted ~ italic(p))) ))
+      caption = caption,
+      ylab = if (plot_in_panel()) '-log10(adjusted p)' else expression(-log[10] ~ (adjusted ~ italic(p))) ))
 
   graphics::abline(v = 0, lty = 3, col = 'grey70')
   if (length(alpha) && is.finite(alpha) && alpha > 0)
@@ -485,6 +531,7 @@ plot_da_scatter <- function (
     guides = c('effect', 'ma'), robust = NULL, caption = NULL ) {
 
   guides <- match.arg(guides)
+  panel_shows_p()
   mk     <- da_plot_marks(reject, robust)
   xlim   <- if (guides == 'effect') range(0, x, finite = TRUE) else range(x, finite = TRUE)
 

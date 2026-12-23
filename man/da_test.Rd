@@ -11,7 +11,8 @@ da_test(
   data = NULL,
   given = NULL,
   ...,
-  formula = NULL
+  formula = NULL,
+  split = NULL
 )
 }
 \arguments{
@@ -68,6 +69,12 @@ transformed variables or random effects: a one-sided formula over
 the columns of \code{data}, such as \code{~ status * age}. Give it by name.
 A group method takes a formula of one variable, \code{~ status}, as
 \code{groups = "status"}. Default: \code{NULL}.}
+
+\item{split}{To run the method separately within each level of a column of
+\code{data} (each body site, say): its name, or one value per sample, as
+\code{groups}; \code{split_adjust}, in \code{...}, says how the p-values are
+adjusted. See \link{mieco_split}. Give it by name. \code{NULL} (the default)
+for one analysis of all the samples.}
 }
 \value{
 The method's result, unchanged: \code{da_test(counts, 'ancombc2', ...)} is identical to \code{ancombc2(counts, ...)}, attributes included.

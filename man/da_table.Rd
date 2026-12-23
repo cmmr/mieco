@@ -28,6 +28,10 @@ Wald tests of terms (\code{statistic = "wald"}), the chi-square (\code{chisq}).
 \item \code{reject}: the method's own decision.
 }
 
+Of a result made with \code{split} (\link{mieco_split}), the rows of every level,
+with the split column first and \code{reason} last. (Such a table has several
+rows per feature: draw the split result itself, not its \code{da_table()}.)
+
 Attributes: \code{method} (the method's id), \code{effect_name} (the name of the
 effect's column in \code{x}, or \code{NA}), \code{log_base} (the base of the effect's
 logs, or \code{NA}), \code{alpha} and \code{p_adjust}.

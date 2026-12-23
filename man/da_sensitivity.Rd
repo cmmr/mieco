@@ -21,6 +21,7 @@ arguments (\code{alpha}, \code{p_adjust}, \code{seed}, \code{cpus}, ...). A sett
 the method (see \strong{Settings}) given several values, or \code{TRUE}, is
 varied instead: \code{pseudocount = c(0.1, 0.5, 1)}, \code{norm = c("tmm", "css")}, \code{zeros = TRUE}. \code{NA} among the values stands for the base
 run's value. Given one value, a setting is part of the base run.
+Not \code{split}: give one level's samples instead.
 With no setting varied, the method's default settings are (see
 \strong{Settings}).}
 

@@ -37,7 +37,7 @@
 #'
 #' | Kind of result | Parts, the default first |
 #' | :--- | :--- |
-#' | tests (`test`) | `test`, `table` (with `by`), `pairwise` (with `pairwise = TRUE`) |
+#' | tests (`test`) | `test`, `table` (with `by`), `pairwise` (with `pairwise = TRUE`), `kernels` ([mirkat()]: each distance matrix) |
 #' | ordinations (`ord`) | `scores`, `axes` (eigenvalues; gradient lengths for [dca()]), `loadings`, `biplot`, `cv_error` ([rpca_joint()]), `state_loadings`, `trajectories`, `feature_trajectories` ([ctf()]) |
 #' | [assoc_network()] | `nodes`, `edges`, `global` |
 #' | [assoc_network_compare()] | `nodes`, `global`, `jaccard`, `clusters`, `edges_x`, `edges_y`, `ari` |
@@ -61,6 +61,9 @@
 #' | [alpha_lm()] | `tests`, `pairwise` (with `pairwise = TRUE`), `means` (with `pairwise`, `at` or `trend`), `random_effects` (with random slopes) |
 #' | [alpha_gam()] | `tests` (the parametric coefficients), `smooths`, `pairwise` (with `pairwise = TRUE`), `means`, `curves` |
 #' | [alpha_clme()] | `tests`, `means`, `constraints`, `coef` (with covariates) |
+#' | [da_lm()] | `tests`, `pairwise` (with `pairwise = TRUE`), `means` (with `pairwise`, `at` or `trend`) |
+#' | [limma()], [limma_voom()], [edger()] | `tests`, `f_test` (of all the contrasts together) |
+#' | [edger_lrt()] | `tests`, `lr_test` (of all the contrasts together) |
 #' | a result made with `split` ([mieco_split]) | those of the same result without it, each with a column for the level (`tests` first, of a result that has one table), and `levels` |
 #' | [coinertia()] | `axes`, `x_scores`, `y_scores`, `x_loadings`, `y_loadings`, `test` (with permutations) |
 #' | [stochasticity_ratio()] | `groups`, `pairs`, `bootstrap` and `comparisons` (with `compare`) |
@@ -162,7 +165,7 @@ result_parts <- function (x) {
 # The parts a result of these kinds can have (the first kind that has
 # parts), the default first.
 RESULT_PARTS <- list(
-  test               = c('test', 'table', 'pairwise'),
+  test               = c('test', 'table', 'pairwise', 'kernels'),
   ord                = c('scores', 'axes', 'loadings', 'biplot', 'cv_error', 'state_loadings', 'trajectories', 'feature_trajectories'),
   network            = c('nodes', 'edges', 'global'),
   network_compare    = c('nodes', 'global', 'jaccard', 'clusters', 'edges_x', 'edges_y', 'ari'),
@@ -188,7 +191,12 @@ RESULT_PARTS <- list(
   alpha_clme         = c('tests', 'means', 'constraints', 'coef'),
   coinertia          = c('axes', 'x_scores', 'y_scores', 'x_loadings', 'y_loadings', 'test'),
   stochasticity_ratio = c('groups', 'pairs', 'bootstrap', 'comparisons'),
-  icamp              = c('pairs', 'groups', 'bins', 'contributions', 'taxa') )
+  icamp              = c('pairs', 'groups', 'bins', 'contributions', 'taxa'),
+  da_lm              = c('tests', 'pairwise', 'means'),
+  limma              = c('tests', 'f_test'),
+  limma_voom         = c('tests', 'f_test'),
+  edger              = c('tests', 'f_test'),
+  edger_lrt          = c('tests', 'lr_test') )
 
 kind_parts <- function (kind) {
   for (k in kind) if (!is.null(RESULT_PARTS[[k]])) return (RESULT_PARTS[[k]])
@@ -527,6 +535,7 @@ as_data_frame_mieco_test <- function (x, part = 'test', row.names = NULL, option
     return (tab)
   }
   if (part == 'pairwise') return (plain_rows(x$pairwise, 'pair'))
+  if (part == 'kernels')  return (plain_rows(x$kernels, 'metric'))
   # One row of the core fields, with the same columns for every test, so
   # that results from different tests can be rbind()-ed.
   data.frame(
@@ -606,4 +615,15 @@ as_data_frame_mieco_alpha_test <- function (x, part = 'tests', ...) {
 }
 
 has_parts_mieco_alpha_test <- function (x, part)
+  part == 'tests' || is.data.frame(attr(x, part, exact = TRUE))
+
+
+#------------------------------------------------------------------------------
+# Differential abundance: the result's own table, and those beside it.
+#------------------------------------------------------------------------------
+as_data_frame_mieco_da <- function (x, part = 'tests', ...) {
+  if (is.null(part) || part == 'tests') as.data.frame(mieco_plain(x)) else attr(x, part, exact = TRUE)
+}
+
+has_parts_mieco_da <- function (x, part)
   part == 'tests' || is.data.frame(attr(x, part, exact = TRUE))

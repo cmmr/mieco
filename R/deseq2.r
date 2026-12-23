@@ -93,6 +93,18 @@
 #'        changes shrunk with apeglm's adaptive Cauchy prior (see
 #'        **Shrinkage**). The tests are unchanged.
 #'
+#' @param split  To run the method separately within each level of a column
+#'        of `data` (each body site, say): its name, or one value per sample,
+#'        as `groups`. The result then has the rows of every level, with
+#'        p-values adjusted over all of them, and volcano and MA plots with a
+#'        panel per level: see "Splitting" below, and [mieco_split], also for
+#'        what it takes to run and for the features that a level lacks.
+#'        `NULL` (the default) for one analysis of all the samples.
+#'
+#' @param split_adjust  With `split`: `'all'` (the default) adjusts the
+#'        p-values by `p_adjust` over the features of all the levels
+#'        together, `'level'` within each level alone.
+#'
 #' @return A mieco result (see [mieco]): a data frame of kind
 #'   `c("deseq2", "da", "features")` (see [mieco_kinds]; its plots are
 #'   described in [deseq2_plots]) with a
@@ -255,6 +267,8 @@
 #'
 #' @inheritSection documentation Input Types
 #'
+#' @inheritSection mieco_split Splitting
+#'
 #' @references
 #' `r mieco_refs('love2014', 'muzellec2023', 'mccarthy2012', 'zhu2019', 'bourgon2010', 'cleveland1979', 'mcmurdie2014', 'weiss2017', 'hawinkel2019', 'nearing2022', 'wirbel2024', 'pelto2025')`
 #'
@@ -283,8 +297,10 @@ deseq2 <- function (
     cooks = TRUE, refit_outliers = TRUE, min_replicates = 7L,
     independent_filter = TRUE, alpha = 0.05, p_adjust = 'BH',
     lfc_threshold = 0, alternative = 'two.sided',
-    shrink = 'none', cpus = n_cpus() ) {
+    shrink = 'none',
+    split = NULL, split_adjust = c('all', 'level'), cpus = n_cpus() ) {
   mieco_begin('deseq2')
+  if (split_given(split, split_adjust)) return (split_run(environment()))
   groups <- da_term(formula, groups, term)
 
   test    <- 'wald'
@@ -301,8 +317,10 @@ deseq2_lrt <- function (
     contrast = NULL, margin = 1L, norm = 'rle_poscounts',
     fit_type = 'parametric', cooks = TRUE, refit_outliers = TRUE,
     min_replicates = 7L, independent_filter = TRUE, alpha = 0.05,
-    p_adjust = 'BH', shrink = 'none', cpus = n_cpus() ) {
+    p_adjust = 'BH', shrink = 'none',
+    split = NULL, split_adjust = c('all', 'level'), cpus = n_cpus() ) {
   mieco_begin('deseq2_lrt')
+  if (split_given(split, split_adjust)) return (split_run(environment()))
 
   groups <- da_term(formula, groups, term)
 

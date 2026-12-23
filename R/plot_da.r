@@ -47,7 +47,8 @@
 #' * `labels`: How many of the differentially abundant features to name (in
 #'   the volcano, effect and MA plots), those with the smallest adjusted
 #'   p-values. In the rank plot, the highlighted features with the largest
-#'   effects. Default `10`; `0` for none.
+#'   effects. Default `10` (`3` in each panel of a result made with `split`,
+#'   see [mieco_split]); `0` for none.
 #' * `n_features`: For [plot_forest()]: how many features to show, those
 #'   with the smallest adjusted p-values (ties in the table's order).
 #'   Default `30`; `Inf` for all.
@@ -338,7 +339,7 @@ da_plot <- function (
   if (type == 'rank')
     return (da_plot_rank(x, est, reject, feature, labels, args, num, den, what, est_lab, extra))
   main   <- da_plot_title(x, type)
-  sub    <- da_plot_sub(what, reject, robust)
+  sub    <- da_plot_sub(what, reject, robust, x)
   cap    <- da_plot_caption(robust, extra)
   rob    <- function (i) if (!is.null(robust)) robust[i]
 

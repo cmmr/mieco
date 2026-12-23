@@ -287,6 +287,18 @@
 #'        [stats::p.adjust()]. Default `'BH'`, as metagenomeSeq's
 #'        `MRcoefs()` (`"fdr"`).
 #'
+#' @param split  To run the method separately within each level of a column
+#'        of `data` (each body site, say): its name, or one value per sample,
+#'        as `groups`. The result then has the rows of every level, with
+#'        p-values adjusted over all of them, and volcano and MA plots with a
+#'        panel per level: see "Splitting" below, and [mieco_split], also for
+#'        what it takes to run and for the features that a level lacks.
+#'        `NULL` (the default) for one analysis of all the samples.
+#'
+#' @param split_adjust  With `split`: `'all'` (the default) adjusts the
+#'        p-values by `p_adjust` over the features of all the levels
+#'        together, `'level'` within each level alone.
+#'
 #' @return
 #' A mieco result (see [mieco]); its plots are described in
 #' [metagenomeseq_plots].
@@ -441,6 +453,8 @@
 #'
 #' @inheritSection documentation Input Types
 #'
+#' @inheritSection mieco_split Splitting
+#'
 #' @references
 #' `r mieco_refs('paulson2013', 'smyth2004', 'friedman2010', 'weiss2017', 'hawinkel2019', 'mallick2021', 'nearing2022', 'yang2022', 'wirbel2024', 'pelto2025')`
 #'
@@ -467,8 +481,10 @@
 metagenomeseq <- function (
     counts, groups, data = NULL, contrast = NULL, margin = 1L, norm = 'css',
     shrink_positive = TRUE, shrink_zero = FALSE, alpha = 0.05,
-    p_adjust = 'BH', cpus = n_cpus() ) {
+    p_adjust = 'BH',
+    split = NULL, split_adjust = c('all', 'level'), cpus = n_cpus() ) {
   mieco_begin('metagenomeseq')
+  if (split_given(split, split_adjust)) return (split_run(environment()))
 
   if (missing(groups)) groups <- NULL
   mgs_ffm_fit(environment())
@@ -480,8 +496,10 @@ metagenomeseq <- function (
 metagenomeseq_zig <- function (
     counts, formula = NULL, data = NULL, groups = NULL, term = NULL, margin = 1L,
     css_offset = TRUE, df_method = 'modified', max_iters = 10L, tol = 1e-4,
-    alpha = 0.05, p_adjust = 'BH', cpus = n_cpus() ) {
+    alpha = 0.05, p_adjust = 'BH',
+    split = NULL, split_adjust = c('all', 'level'), cpus = n_cpus() ) {
   mieco_begin('metagenomeseq_zig')
+  if (split_given(split, split_adjust)) return (split_run(environment()))
   groups <- da_term(formula, groups, term)
 
   mgs_zig_fit(environment())

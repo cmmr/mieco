@@ -53,6 +53,17 @@
 #' @param seed  An integer seed for the random permutations. The same seed
 #'        gives the same p-values. Default: `0`
 #'
+#' @param split  To run the test separately within each level of a column of
+#'        `data` (each body site, say), on the distances between that level's
+#'        samples: its name, or one value per sample, as `groups`. The result
+#'        then has a row per level, with p-values adjusted over all of them,
+#'        and a chart of them: see "Splitting" below, and [mieco_split] (which says how it differs from `strata`).
+#'        `NULL` (the default) for one test of all the samples.
+#'
+#' @param split_adjust  With `split`: `'all'` (the default) adjusts the
+#'        p-values by `p_adjust` over all the levels together, `'level'`
+#'        within each level alone.
+#'
 #' @return A mieco result (see [mieco]) of kind `c("mrpp", "test")`: a
 #'   list, which prints as a summary. `as.data.frame()` gives its first
 #'   four fields as one row, with the same columns as mieco's other
@@ -151,6 +162,8 @@
 #' * `strata` permutes freely within strata. For other restricted designs,
 #'   pass a `permutations` matrix from `permute::shuffleSet()`.
 #'
+#' @inheritSection mieco_split Splitting
+#'
 #' @references
 #' `r mieco_refs('mccune2002', 'mielke1976', 'mielke2001')`
 #'
@@ -193,8 +206,9 @@
 mrpp <- function (
     dm, groups, data = NULL, weights = 'n', pairwise = FALSE,
     p_adjust = 'holm', permutations = 999L, strata = NULL, seed = 0L,
-    cpus = n_cpus() ) {
+    split = NULL, split_adjust = c('all', 'level'), cpus = n_cpus() ) {
   mieco_begin('mrpp')
+  if (split_given(split, split_adjust)) return (split_run(environment()))
 
   validate_seed()
   validate_cpus()

@@ -148,6 +148,7 @@ MIECO_PLOTS <- list(
 #
 # Every plot of MIECO_PLOTS is here, for functions that don't take `split`
 # yet too (SPLIT_FNS has those that do, and the schema shows only theirs).
+# A plot that is here and not there is one that only split results have.
 #------------------------------------------------------------------------------
 # nocov start: run when the package is built
 split_tiers <- function (panels = NULL, combined = NULL, none = NULL)
@@ -175,9 +176,12 @@ SPLIT_PLOTS <- local({
     envfit              = P('envfit'),
     ord_surface         = P('contour'),
 
-    # Tests of distances.
-    mrpp                = c(P('bar'), N('null')),
-    permdisp            = c(P('bar'), N('null')),
+    # Tests of distances: a dot chart with a row per level, which a result
+    # without a split doesn't have.
+    test                = c(C('dotchart'), P('null')),
+    mrpp                = c(C('dotchart'), P('bar', 'null')),
+    permdisp            = c(C('dotchart'), P('bar', 'null')),
+    mirkat              = c(C('dotchart'), P('bar', 'null')),
 
     # Features against abundance, and curves.
     core_features       = c(P('detection', 'curve', 'scatter'), N('groups')),
@@ -234,10 +238,17 @@ split_plot_tier <- function (kind, plot) {
   'none'
 }
 
+# The plots that only a split result of kinds `kind` has: the first.
+split_own_plots <- function (kind) {
+  k <- Find(function (k) !is.null(SPLIT_PLOTS[[k]]), kind)
+  if (is.null(k)) character(0) else setdiff(names(SPLIT_PLOTS[[k]]), MIECO_PLOTS[[k]])
+}
+
 # The axes that the panels of a plot share by default: both, except the
 # axes of separate ordinations, which can't be compared.
 SPLIT_FREE_AXES <- c('ord', 'envfit', 'ord_surface')
-split_axes <- function (kind, plot) if (any(kind %in% SPLIT_FREE_AXES)) 'none' else 'both'
+# (Counts of permutations, in bins of each panel's own width, neither.)
+split_axes <- function (kind, plot) if (any(kind %in% SPLIT_FREE_AXES)) 'none' else if (identical(plot, 'null')) 'x' else 'both'
 
 
 # The plots of a result of kinds `kind`: those of the first kind that has
@@ -304,7 +315,8 @@ plot.mieco <- function (x, type = NULL, ...) {
   if (!length(plots))
     stop_input(
       'This result has no plot',
-      if (!length(mieco_kind(x))) ': its `.mieco` attribute is missing (see ?mieco)', '.',
+      if (!length(mieco_kind(x))) ': its `.mieco` attribute is missing (see ?mieco)'
+      else if (is_mieco(x, 'split')) ' that shows every level: take one out with split_level(), and plot that', '.',
       arg = 'x' )
 
   named <- 'type' %in% names(match.call(function (...) NULL, sys.call(), envir = parent.frame()))
@@ -460,6 +472,10 @@ plot_input <- function (type, x) {
 
   # A table with a row per feature: da_table()'s columns.
   if (type %in% c('volcano', 'rank')) {
+    if (is.data.frame(x) && is.character(attr(x, 'split', exact = TRUE)))
+      stop_input(
+        fn, ' draws one test per feature, and `x` has every level of "', attr(x, 'split', exact = TRUE), '": plot the ',
+        'split result itself, or the rows of one level.', arg = 'x' )
     if (is.data.frame(x) && all(c('feature', 'effect', 'p_value') %in% names(x))) {
       if (!'p_adjusted' %in% names(x)) x$p_adjusted <- stats::p.adjust(x$p_value, 'BH')
       if (!'reject' %in% names(x))     x$reject     <- !is.na(x$p_adjusted) & x$p_adjusted <= 0.05

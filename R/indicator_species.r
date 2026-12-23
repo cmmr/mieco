@@ -91,6 +91,18 @@
 #' @param seed  An integer seed for the random permutations. The same seed
 #'        gives the same p-values. Default: `0`.
 #'
+#' @param split  To run the method separately within each level of a column
+#'        of `data` (each body site, say): its name, or one value per sample,
+#'        as `groups`. The result then has the rows of every level, with
+#'        p-values adjusted over all of them: see "Splitting" below, and [mieco_split], also for
+#'        what it takes to run and for the features that a level lacks.
+#'        Not the same as `strata`.
+#'        `NULL` (the default) for one analysis of all the samples.
+#'
+#' @param split_adjust  With `split`: `'all'` (the default) adjusts the
+#'        p-values by `p_adjust` over the features of all the levels
+#'        together, `'level'` within each level alone.
+#'
 #' @return A data frame with one row per feature, in the order of `counts`,
 #'   a mieco result (see [mieco]) of kind `c("indicator_species", "da",
 #'   "features")` (see [mieco_kinds]; its plots are described in
@@ -257,6 +269,8 @@
 #'   [da_test()] runs this function as `"indicator_species"`, and also
 #'   as `"indval"` or `"multipatt"`.
 #'
+#' @inheritSection mieco_split Splitting
+#'
 #' @references
 #' `r mieco_refs('decaceres2009', 'decaceres2010', 'dufrene1997', 'legendre2012', 'tichy2006')`
 #'
@@ -287,8 +301,10 @@ indicator_species <- function (
     index = c('indval_g', 'indval', 'r', 'r_g'),
     min_order = 1L, max_order = NULL, combinations = NULL,
     negative = FALSE, alpha = 0.05, p_adjust = 'BH',
-    permutations = 999L, strata = NULL, seed = 0L, cpus = n_cpus() ) {
+    permutations = 999L, strata = NULL, seed = 0L,
+    split = NULL, split_adjust = c('all', 'level'), cpus = n_cpus() ) {
   mieco_begin('indicator_species')
+  if (split_given(split, split_adjust)) return (split_run(environment()))
 
   if (missing(groups)) groups <- NULL
   indsp_run(environment())$result

@@ -232,7 +232,7 @@ PARAM_SPECS <- list(
   strata       = SAMPLES('categorical', null = 'Permute freely.'),
   pairwise     = LGL,
   # R/split.r: run within each level of a column.
-  split        = SAMPLES('categorical', note = 'A column that the call uses nowhere else (not in `groups`, `strata`, `subjects` or `formula`).'),
+  split        = SAMPLES('categorical', note = 'A column that the call uses nowhere else (not in `groups`, `strata`, `subjects`, `formula` or the like).'),
   split_adjust = arg('choice', choices = FORMALS, when = list(when_set('split'))),
   level        = arg('string', forms = c('string', 'integer'), note = 'A level of the result\'s split, by name or number.'),
   reml         = LGL,
@@ -1237,13 +1237,13 @@ FN_RULES <- c(
     mantel_regression  = list(list(any_of = c('...', 'formula'))),
     varpart            = list(list(any_of = c('...', 'sets'))),
     varpart_hierarchical = list(list(any_of = c('...', 'sets'))),
-    mirkat             = list(list(requires = list(when_max_levels('groups', 2)))),
+    mirkat             = list(list(when = list(when_null('split')), requires = list(when_max_levels('groups', 2)))),
     principal_response_curves = list(at_most_one('strata', 'plots')),
     rarefy             = list(at_most_one('depth', 'coverage')),
     alpha_test         = c(WRAPPER_RULES, list(GIVEN_NEEDS_GROUPS)),
     da_test            = c(WRAPPER_RULES, list(GIVEN_NEEDS_GROUPS)),
     dist_test          = c(WRAPPER_RULES, list(
-      list(when = list(when_is('test', 'mirkat')), requires = list(when_max_levels('groups', 2))),
+      list(when = list(when_is('test', 'mirkat'), when_null('split')), requires = list(when_max_levels('groups', 2))),
       list(when = list(when_is('test', 'mantel_partial')), requires = 'given') )),
     # Every batch correction but percentile_norm() needs the batches.
     batch_correct      = list(list(when = list(when_not('method', 'percentile_norm')), requires = 'batch')),
@@ -1751,8 +1751,10 @@ FN_RETURNS <- list(
 parts_of <- function (fns, ...) stats::setNames(rep(list(c(...)), length(fns)), fns)
 # nocov end
 FN_PARTS <- c(
-  parts_of(c('mantel', 'mantel_partial', 'mirkat', 'moran_i', 'nodf_test', 'procrustes_test'), 'test'),
+  parts_of(c('mantel', 'mantel_partial', 'moran_i', 'nodf_test', 'procrustes_test'), 'test'),
+  parts_of('mirkat', 'test', 'kernels'),
   parts_of(c('anosim', 'mrpp'), 'test', 'pairwise'),
+  parts_of(c('permanova', 'permdisp'), 'test', 'table', 'pairwise'),
   parts_of(c('capda', 'diffusion_map', 'dpcoa', 'isomap', 'largevis', 'lda', 'mds', 'nmds', 'pacmap', 'pcoa',
              'phate', 'procrustes', 'tsne', 'umap'), 'scores', 'axes'),
   parts_of(c('ca', 'dca', 'oplsda', 'pca', 'plsda', 'rpca', 'rpca_phylo', 'splsda'), 'scores', 'axes', 'loadings'),
@@ -1799,11 +1801,15 @@ FN_PARAMS_CHECKED <- list(
   alpha_gam          = list(p_adjust = PAIRWISE_OR_SPLIT),
   alpha_ttest        = list(p_adjust = PAIRWISE_OR_SPLIT),
   alpha_wilcoxon     = list(p_adjust = PAIRWISE_OR_SPLIT),
-  anosim             = list(p_adjust = PAIRWISE_ONLY),
-  mrpp               = list(p_adjust = PAIRWISE_ONLY),
-  permanova          = list(p_adjust = PAIRWISE_ONLY),
-  permdisp           = list(p_adjust = PAIRWISE_ONLY),
-  ancom              = list(p_adjust = arg('choice', choices = c('BH', 'holm', 'bonferroni', 'BY', 'fdr', 'none'))),
+  anosim             = list(p_adjust = PAIRWISE_OR_SPLIT),
+  mrpp               = list(p_adjust = PAIRWISE_OR_SPLIT),
+  permanova          = list(p_adjust = PAIRWISE_OR_SPLIT),
+  permdisp           = list(p_adjust = PAIRWISE_OR_SPLIT),
+  mirkat             = list(p_adjust = list(when = list(when_set('split')))),
+  mantel             = list(p_adjust = list(when = list(when_set('split')))),
+  mantel_partial     = list(p_adjust = list(when = list(when_set('split')))),
+  ancom              = list(p_adjust = arg('choice', choices = c('BH', 'holm', 'bonferroni', 'BY', 'fdr', 'none')),
+                            split_adjust = list(note = 'ANCOM decides within each level: "all" is an error.')),
   assoc_network      = list(alpha = ALPHA_LEFT_OPEN),
   assoc_pairs        = list(alpha = ALPHA_LEFT_OPEN),
   assoc_network_diff = list(alpha = ALPHA_LEFT_OPEN),
@@ -2305,7 +2311,7 @@ CATEGORICAL <- list(list(requires = list(when_class('groups', 'categorical'))))
 # picks two (or `pairwise` compares every pair, or with `split`, where each
 # level may have two of its own).
 TWO_GROUPS          <- c(CATEGORICAL, list(list(requires = list(when_levels('groups', 2)))))
-TWO_GROUPS_CONTRAST <- c(CATEGORICAL, list(list(when = list(when_null('contrast')), requires = list(when_levels('groups', 2)))))
+TWO_GROUPS_CONTRAST <- c(CATEGORICAL, list(list(when = list(when_null('contrast'), when_null('split')), requires = list(when_levels('groups', 2)))))
 TWO_GROUPS_PAIRWISE <- list(list(when = list(when_null('contrast'), when_is('pairwise', FALSE), when_null('split')),
                                  requires = list(when_levels('groups', 2))))
 # An outcome of two classes, or numbers.
@@ -2332,7 +2338,8 @@ DATA_RULES <- list(
   metagenomeseq      = TWO_GROUPS_CONTRAST,
   oplsda             = TWO_GROUPS,
   lda                = list(list(requires = list(when_levels_below('groups', 1)))),
-  lefse              = list(list(requires = list(when_min_levels('groups', 2), when_levels_below('groups', 'boot_fraction')))),
+  lefse              = list(list(requires = list(when_min_levels('groups', 2))),
+                            list(when = list(when_null('split')), requires = list(when_levels_below('groups', 'boot_fraction')))),
   alpha_power        = list(
     list(requires = list(when_class('groups', 'categorical'))),
     list(when = list(when_is('test', 'alpha_ttest', 'alpha_wilcoxon')), requires = list(when_levels('groups', 2))),

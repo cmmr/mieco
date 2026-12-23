@@ -25,6 +25,7 @@
 #'        varied instead: `pseudocount = c(0.1, 0.5, 1)`, `norm = c("tmm",
 #'        "css")`, `zeros = TRUE`. `NA` among the values stands for the base
 #'        run's value. Given one value, a setting is part of the base run.
+#'        Not `split`: give one level's samples instead.
 #'        With no setting varied, the method's default settings are (see
 #'        **Settings**).
 #'
@@ -246,6 +247,10 @@ da_sensitivity <- function (counts, test, ..., crossed = FALSE) {
   method <- match_da_test(test)
   id     <- method$id
   args   <- da_sens_args(list(...), method)
+  if (!is.null(args$split) || !is.null(args$split_adjust))
+    stop_input(
+      'da_sensitivity() takes no `split`: to see how sensitive one level\'s results are, give it ',
+      'that level\'s samples alone.', arg = 'split' )
 
   if (!(isTRUE(crossed) || isFALSE(crossed)))
     stop_input('`crossed` must be TRUE or FALSE.', arg = 'crossed')

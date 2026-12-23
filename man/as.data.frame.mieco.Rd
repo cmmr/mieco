@@ -61,7 +61,7 @@ would be: \code{data.frame(shannon = shannon(counts))}.
 \section{Parts}{
 \tabular{ll}{
    Kind of result \tab Parts, the default first \cr
-   tests (\code{test}) \tab \code{test}, \code{table} (with \code{by}), \code{pairwise} (with \code{pairwise = TRUE}) \cr
+   tests (\code{test}) \tab \code{test}, \code{table} (with \code{by}), \code{pairwise} (with \code{pairwise = TRUE}), \code{kernels} (\code{\link[=mirkat]{mirkat()}}: each distance matrix) \cr
    ordinations (\code{ord}) \tab \code{scores}, \code{axes} (eigenvalues; gradient lengths for \code{\link[=dca]{dca()}}), \code{loadings}, \code{biplot}, \code{cv_error} (\code{\link[=rpca_joint]{rpca_joint()}}), \code{state_loadings}, \code{trajectories}, \code{feature_trajectories} (\code{\link[=ctf]{ctf()}}) \cr
    \code{\link[=assoc_network]{assoc_network()}} \tab \code{nodes}, \code{edges}, \code{global} \cr
    \code{\link[=assoc_network_compare]{assoc_network_compare()}} \tab \code{nodes}, \code{global}, \code{jaccard}, \code{clusters}, \code{edges_x}, \code{edges_y}, \code{ari} \cr
@@ -85,6 +85,9 @@ would be: \code{data.frame(shannon = shannon(counts))}.
    \code{\link[=alpha_lm]{alpha_lm()}} \tab \code{tests}, \code{pairwise} (with \code{pairwise = TRUE}), \code{means} (with \code{pairwise}, \code{at} or \code{trend}), \code{random_effects} (with random slopes) \cr
    \code{\link[=alpha_gam]{alpha_gam()}} \tab \code{tests} (the parametric coefficients), \code{smooths}, \code{pairwise} (with \code{pairwise = TRUE}), \code{means}, \code{curves} \cr
    \code{\link[=alpha_clme]{alpha_clme()}} \tab \code{tests}, \code{means}, \code{constraints}, \code{coef} (with covariates) \cr
+   \code{\link[=da_lm]{da_lm()}} \tab \code{tests}, \code{pairwise} (with \code{pairwise = TRUE}), \code{means} (with \code{pairwise}, \code{at} or \code{trend}) \cr
+   \code{\link[=limma]{limma()}}, \code{\link[=limma_voom]{limma_voom()}}, \code{\link[=edger]{edger()}} \tab \code{tests}, \code{f_test} (of all the contrasts together) \cr
+   \code{\link[=edger_lrt]{edger_lrt()}} \tab \code{tests}, \code{lr_test} (of all the contrasts together) \cr
    a result made with \code{split} (\link{mieco_split}) \tab those of the same result without it, each with a column for the level (\code{tests} first, of a result that has one table), and \code{levels} \cr
    \code{\link[=coinertia]{coinertia()}} \tab \code{axes}, \code{x_scores}, \code{y_scores}, \code{x_loadings}, \code{y_loadings}, \code{test} (with permutations) \cr
    \code{\link[=stochasticity_ratio]{stochasticity_ratio()}} \tab \code{groups}, \code{pairs}, \code{bootstrap} and \code{comparisons} (with \code{compare}) \cr

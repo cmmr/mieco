@@ -243,6 +243,8 @@ test_details <- function (x, digits) {
 
 print_mieco_test <- function (x, digits = max(3L, getOption('digits') - 3L), ...) {
 
+  if (is.data.frame(x)) return (print_split_test(x, digits = if (missing(digits)) 3L else digits, ...))
+
   fmt <- function (v) if (is.na(v)) 'NA' else trimws(formatC(v, digits = digits, format = 'g'))
 
   title <- mieco_title(x)

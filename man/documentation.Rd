@@ -89,11 +89,11 @@ the two groups' samples, for every pair, and adjust the pairs'
 p-values for multiple testing with \code{p_adjust}. See \strong{Pairwise
 comparisons}. Default: \code{FALSE}.}
 
-\item{p_adjust}{With \code{pairwise = TRUE}, how to adjust the pairs'
+\item{p_adjust}{With \code{pairwise = TRUE} (or \code{split}), how to adjust the pairs'
 p-values for multiple testing: one of \code{stats::p.adjust.methods}
 (\code{'holm'}, \code{'hochberg'}, \code{'hommel'}, \code{'bonferroni'}, \code{'BH'},
 \code{'BY'}, \code{'fdr'}, or \code{'none'}), matched as \code{stats::p.adjust()}
-matches them. Giving it without \code{pairwise = TRUE} is an error.
+matches them. Giving it without either is an error.
 Default: \code{'holm'}.}
 
 \item{power}{Scaling factor for the magnitude of differences between

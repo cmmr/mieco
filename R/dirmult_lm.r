@@ -95,6 +95,18 @@
 #' @param seed  An integer seed for the random draws. The same `seed` gives
 #'        the same results, for any number of `cpus`.
 #'
+#' @param split  To run the method separately within each level of a column
+#'        of `data` (each body site, say): its name, or one value per sample,
+#'        as `groups`. The result then has the rows of every level, with
+#'        p-values adjusted over all of them, and volcano and MA plots with a
+#'        panel per level: see "Splitting" below, and [mieco_split], also for
+#'        what it takes to run and for the features that a level lacks.
+#'        `NULL` (the default) for one analysis of all the samples.
+#'
+#' @param split_adjust  With `split`: `'all'` (the default) adjusts the
+#'        p-values by `p_adjust` over the features of all the levels
+#'        together, `'level'` within each level alone.
+#'
 #' @return A mieco result (see [mieco]): a data frame of kind
 #'   `c("dirmult_lm", "da", "features")` (see [mieco_kinds]; its plots are
 #'   described in [dirmult_lm_plots])
@@ -253,6 +265,8 @@
 #'
 #' @inheritSection documentation Input Types
 #'
+#' @inheritSection mieco_split Splitting
+#'
 #' @references
 #' `r mieco_refs('mcgovern2026', 'nixon2025', 'dossantos2026', 'nishijima2025', 'long2000')`
 #'
@@ -284,8 +298,10 @@ dirmult_lm <- function (
     pseudocount = 0.5, scale_model = c('clr', 'tss'), scale_sd = 0.5,
     load = NULL, load_sd = NULL, n_draws = 1000L,
     se_type = c('hc3', 'hc0', 'classical'), alpha = 0.05, p_adjust = 'BH',
-    seed = 0L, cpus = n_cpus() ) {
+    seed = 0L,
+    split = NULL, split_adjust = c('all', 'level'), cpus = n_cpus() ) {
   mieco_begin('dirmult_lm')
+  if (split_given(split, split_adjust)) return (split_run(environment()))
   groups <- da_term(formula, groups, term)
 
   dirmult_lm_fit(environment(), given = c(

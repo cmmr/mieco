@@ -92,8 +92,8 @@ when given the \code{kind}. A kind that can be the result of a \code{split}
 \code{"panels"} (a panel per level) or \code{"combined"} (one figure with the
 levels inside it); \code{shared_axes}, the axes that panels share by default;
 and \code{args}, the arguments that it takes beside the others for a split
-result. Without \code{split}, the plot of a split result is an error. The
-last of a split result's kinds is \code{"split"}: \code{\link[=mieco_check]{mieco_check()}} takes the
+result. Without \code{split}, the plot of a split result is an error; with
+\code{split_only} (\code{TRUE}), only split results have the plot. The last of a split result's kinds is \code{"split"}: \code{\link[=mieco_check]{mieco_check()}} takes the
 arguments of \code{split$args} when the \code{kind} has it.
 \item \code{split}: For a function that can run within each level of a column (its
 argument \code{split}, see \link{mieco_split}): \code{max_columns}, the most columns it

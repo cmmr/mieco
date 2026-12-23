@@ -28,6 +28,9 @@ without lists only its other plots (in \code{attr(x, ".mieco")$plots}, see
 \link{mieco}). Nothing is recomputed: the plots are made from the stored
 results.
 
+A result made with \code{split} (\link{mieco_split}) has \code{\link[=plot_dotchart]{plot_dotchart()}} by
+default: see \strong{Split results}.
+
 The title is the test's title (see \link{mieco}): its name, and the metric of
 the distances it tested, as printed. The subtitle is its statistic,
 p-value and standardized effect size \eqn{z}, as printed; for
@@ -54,6 +57,24 @@ matrix's p-value (its \code{kernels} table), with a dashed line at p = 0.05
 and, for several, a line at the omnibus p-value.
 }
 }
+\section{Split results}{
+
+\code{\link[=plot_dotchart]{plot_dotchart()}} of a distance test made with \code{split} draws a row per
+level: a dot at its effect size, filled when its p-value (adjusted over the
+levels, unless \code{split_adjust = "level"}) is at most 0.05; behind it, in
+grey, the range of 95\% of its permutations, those that a test at 5\% doesn't
+reject; and at the right the level's number of samples and its p-value. A
+level that couldn't be tested has the reason in place of the dot. The
+effect size is \eqn{R^2} for \code{\link[=permanova]{permanova()}}, ANOSIM's \eqn{R}, MRPP's
+\eqn{A}, the Mantel correlation, and PERMDISP's \eqn{F}; \code{\link[=mirkat]{mirkat()}}, whose
+statistic has no scale to compare levels by, shows \eqn{-\log_{10}} of the
+p-value. It takes \code{panels} (which levels to draw), \code{max_panels} (at most
+how many; default 50), and \code{\link[graphics:plot.default]{graphics::plot.default()}}'s arguments, \code{col},
+\code{pch} and \code{cex} for the dots.
+
+\code{\link[=plot_null]{plot_null()}} and \code{\link[=plot_bar]{plot_bar()}} draw a panel per level.
+}
+
 \section{Arguments}{
 
 Given to \code{plot()} or to the \verb{plot_*()} function, after \code{x}:
@@ -86,6 +107,9 @@ made from \code{x}.
 
     # PERMDISP: the dispersion of each species.
     plot_bar(permdisp(dm, 'Species', iris, permutations = 199))
+
+    # A test in each half of the samples: a row for each.
+    plot(permanova(dm, 'Species', iris, permutations = 199, split = rep(c('odd', 'even'), 75)))
 
     # PROTEST: the Procrustes fit of two ordinations.
     res <- procrustes_test(pcoa(dm, n_axes = 2), pca(iris[, 1:4], n_axes = 2))

@@ -1260,9 +1260,9 @@ design_problems <- function (fn, sel, row, st, info = list()) {
 split_problems <- function (st) {
   s <- st$value('split')
   if (!is.character(s) || length(s) != 1L) return (list())
-  for (nm in intersect(c('groups', 'given', 'term', 'strata', 'subjects', 'formula'), names(st$specs))) {
+  for (nm in intersect(c('groups', 'given', 'term', 'strata', 'subjects', 'formula', 'y', 'plots', 'subgroups', 'phi_formula'), names(st$specs))) {
     v <- st$value(nm)
-    if (nm == 'formula') v <- if (is.character(v)) tryCatch(all.vars(stats::as.formula(v, env = baseenv())), error = function (e) NULL)
+    if (nm %in% c('formula', 'phi_formula')) v <- if (is.character(v)) tryCatch(all.vars(stats::as.formula(v, env = baseenv())), error = function (e) NULL)
     if (s %in% v) return (list(list(arg = 'split', type = 'invalid', message = paste0(
       msg_arg('split'), ' and ', msg_arg(nm), ' both use "', s, '", which has one value in each level of the split.'))))
   }

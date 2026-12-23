@@ -62,6 +62,21 @@
 #' @param seed  An integer seed for the random permutations. The same seed
 #'        gives the same p-values. Default: `0`
 #'
+#' @param p_adjust  With `split`, how to adjust the levels' p-values: any
+#'        method of [stats::p.adjust()]. Giving it without `split` is an
+#'        error. Default: `'holm'`.
+#'
+#' @param split  To run the test separately within each level of a column of
+#'        `data` (each body site, say), on the distances between that level's
+#'        samples: its name, or one value per sample, as `groups`. The result
+#'        then has a row per level, with p-values adjusted over all of them,
+#'        and a chart of them: see "Splitting" below, and [mieco_split] (which says how it differs from `strata`).
+#'        `NULL` (the default) for one test of all the samples.
+#'
+#' @param split_adjust  With `split`: `'all'` (the default) adjusts the
+#'        p-values by `p_adjust` over all the levels together, `'level'`
+#'        within each level alone.
+#'
 #' @return A mieco result (see [mieco]) of kind `c("mirkat", "test")`: a
 #'   list with:
 #'
@@ -202,6 +217,8 @@
 #'   (\eqn{10^{-10}} of it), where MiRKAT uses an absolute \eqn{10^{-10}}, so
 #'   that rescaling the distances doesn't change the p-values.
 #'
+#' @inheritSection mieco_split Splitting
+#'
 #' @references
 #' `r mieco_refs('chen2016b', 'davies1980', 'lee2012', 'liu2009', 'liu2020', 'zhao2015')`
 #'
@@ -238,8 +255,12 @@
 mirkat <- function (
     dm, groups, data = NULL, formula = NULL, p_method = 'davies',
     omnibus = 'permutation', permutations = 999L, strata = NULL,
-    seed = 0L, cpus = n_cpus() ) {
+    seed = 0L,
+    p_adjust = 'holm', split = NULL, split_adjust = c('all', 'level'), cpus = n_cpus() ) {
   mieco_begin('mirkat')
+  if (split_given(split, split_adjust)) return (split_run(environment()))
+  if (!missing(p_adjust))
+    stop_input('`p_adjust` is only used with `split`.', arg = 'p_adjust')
 
   validate_seed()
   validate_cpus()
@@ -770,23 +791,27 @@ plot_mieco_mirkat <- function (x, type = c('bar', 'null'), ...) {
   type <- test_plot_type(type, c('bar', 'null'))
   if (type == 'null') return (test_plot_null(x, ...))
 
-  p   <- x$kernels$p_value
+  # (Of a level of a split, the p-values adjusted over the levels.)
+  adj <- !is.null(x$p_adjusted)
+  p   <- if (adj) x$kernels$p_adjusted else x$kernels$p_value
+  all <- if (adj) x$p_adjusted else x$p_value
   lp  <- -log10(pmax(p, 1e-300))
-  top <- max(c(lp, -log10(0.05), if (!is.na(x$p_value)) -log10(max(x$p_value, 1e-300))), na.rm = TRUE)
+  top <- max(c(lp, -log10(0.05), if (!is.na(all)) -log10(max(all, 1e-300))), na.rm = TRUE)
 
+  b <- panel_bars(stats::setNames(lp, x$kernels$metric))
   plot_do(
-    graphics::barplot, c(list(stats::setNames(lp, x$kernels$metric)), list(...)),
+    graphics::barplot, c(list(b$values), list(...)), xcat = b$xcat,
     list(
       main = test_title(x), sub = test_subtitle(x),
-      ylab = '-log10(p-value)', col = 'grey85',
+      ylab = if (adj) '-log10(adjusted p-value)' else '-log10(p-value)', col = 'grey85',
       ylim = c(0, 1.15 * top), las = 1 ),
-    legend = if (nrow(x$kernels) > 1 && !is.na(x$p_value)) plot_legend_spec(
+    legend = if (nrow(x$kernels) > 1 && !is.na(all)) plot_legend_spec(
       'right', c('Omnibus p-value', 'p = 0.05'), col = c(PLOT_HIGHLIGHT, 'black'),
       lty = c(1, 2), lwd = c(2, 1) ))
 
   graphics::abline(h = -log10(0.05), lty = 2)
-  if (nrow(x$kernels) > 1 && !is.na(x$p_value)) {
-    graphics::abline(h = -log10(max(x$p_value, 1e-300)), col = PLOT_HIGHLIGHT, lwd = 2)
+  if (nrow(x$kernels) > 1 && !is.na(all)) {
+    graphics::abline(h = -log10(max(all, 1e-300)), col = PLOT_HIGHLIGHT, lwd = 2)
   }
 
   invisible(x)

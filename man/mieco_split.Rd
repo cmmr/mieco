@@ -30,8 +30,11 @@ panel per level. \code{split_level()} takes one level's result back out.
 \details{
 The functions that take \code{split}: \code{\link[=alpha_test]{alpha_test()}} and each of its tests
 (\code{\link[=alpha_wilcoxon]{alpha_wilcoxon()}}, \code{\link[=alpha_ttest]{alpha_ttest()}}, \code{\link[=alpha_kruskal]{alpha_kruskal()}}, \code{\link[=alpha_lm]{alpha_lm()}},
-\code{\link[=alpha_cor]{alpha_cor()}}, \code{\link[=alpha_gam]{alpha_gam()}} and \code{\link[=alpha_clme]{alpha_clme()}}). \code{\link[=mieco_schema]{mieco_schema()}}'s
-entries say so for a program (\code{split}).
+\code{\link[=alpha_cor]{alpha_cor()}}, \code{\link[=alpha_gam]{alpha_gam()}} and \code{\link[=alpha_clme]{alpha_clme()}}); \code{\link[=dist_test]{dist_test()}} and each
+of its tests (\code{\link[=permanova]{permanova()}}, \code{\link[=anosim]{anosim()}}, \code{\link[=mrpp]{mrpp()}}, \code{\link[=permdisp]{permdisp()}},
+\code{\link[=mirkat]{mirkat()}}, \code{\link[=mantel]{mantel()}} and \code{\link[=mantel_partial]{mantel_partial()}}); and \code{\link[=da_test]{da_test()}} and every
+differential abundance method that it runs. \code{\link[=mieco_schema]{mieco_schema()}}'s entries say
+so for a program (\code{split}).
 }
 \section{Splitting}{
 
@@ -46,7 +49,8 @@ sorted), and a column \code{reason} last. \code{\link[=split_level]{split_level(
 ordinary result.
 \item \strong{P-values are adjusted over all the levels} (\code{split_adjust = "all"},
 by \code{p_adjust}): \code{p_adjusted} corrects for every level tested, within
-each metric (and model term). Where a pairwise test compares several
+each metric (and model term), and for differential abundance for every
+feature of every level. Where a pairwise test compares several
 pairs, over every pair of every level. With \code{split_adjust = "level"},
 each level is adjusted alone. \code{p_value} is never adjusted.
 \item \strong{A level that can't be tested} (one group only, too few samples) is a
@@ -66,8 +70,8 @@ different columns.
 significant in the gut and not in the mouth is not evidence that the two
 sites differ: the difference between significant and not significant may
 itself be far from significant. To ask whether the effect differs
-between levels, fit one model with the interaction, such as \code{alpha_lm(x, ~ diet * site, data)}. \code{\link[=print]{print()}} ends with that call, in your columns'
-names. See \link{mieco_split} for an example.
+between levels, fit one model with the interaction, such as \code{alpha_lm(x, ~ diet * site, data)}, \code{permanova(dm, ~ diet * site, data, by = "margin")} or \code{da_lm(counts, ~ diet * site, data)}. \code{\link[=print]{print()}} ends with
+that call, in your columns' names. See \link{mieco_split} for an example.
 }
 
 \section{Details of the split}{
@@ -89,7 +93,9 @@ own \code{seed}. Levels run one after another, each with all the threads of
 
 \strong{Adjustment.} Which tests are adjusted together: each metric's, over all
 levels, apart from the other metrics; of a model, each term's; the pairs
-of groups apart from the overall tests. Adjusting over the levels keeps the
+of groups apart from the overall tests; for differential abundance, the
+features of all levels, for each coefficient (as each method does within
+one table: \code{\link[=maaslin2]{maaslin2()}} and \code{\link[=maaslin3]{maaslin3()}} over the coefficients too). Adjusting over the levels keeps the
 chance of any false positive in the figure as low as promised;
 adjusting within each level suits levels that are separate studies, each
 read by itself. With \code{p_adjust = "none"}, nothing is adjusted.
@@ -114,6 +120,89 @@ it was \code{tested}, and the \code{reason} when not), \code{adjust} (\code{"all
 \code{\link[=result_parts]{result_parts()}} lists the others.
 }
 
+\section{Tests of distances}{
+
+
+Each level's test is of the distances between its own samples, a part of
+\code{dm}: an ordinary test of that level. \code{strata} and \code{plots} keep their
+meaning within it: \code{permanova(dm, 'treatment', meta, plots = 'subject', split = 'site')} permutes whole subjects in each site.
+
+The result of a test is a list, but a split result is a data frame, with
+a row per level: the columns that \code{as.data.frame()} gives of the test,
+\code{p_adjusted}, and the effect size where it isn't the statistic
+(\code{r_squared} of \code{\link[=permanova]{permanova()}}, \code{a} of \code{\link[=mrpp]{mrpp()}}). \code{as.data.frame(x, part = )} gives the other tables of all levels, \code{"table"} (the model's terms, each
+adjusted over the levels), \code{"pairwise"} and \code{\link[=mirkat]{mirkat()}}'s \code{"kernels"}; other
+fields, such as \code{\link[=anosim]{anosim()}}'s \code{ranks}, are in each level's own result
+(\code{\link[=split_level]{split_level()}}).
+
+\strong{Permutations.} The smallest p-value that a permutation test can give
+is 1 / (\code{permutations} + 1), so that adjusted (by Holm's method or
+Bonferroni's) over \code{m} tests, nothing is below \code{m} / (\code{permutations} + 1):
+with the default 999, more than 50 tests can't reach 0.05, and ten levels
+of four groups already have 60 pairs. A warning then says how many
+permutations are needed. A \code{permutations} matrix, which is for all the
+samples, can't be split.
+
+\strong{Levels of different sizes.} An \eqn{R^2} is larger by chance in a level
+of few samples. The chart of a split test shows, behind each level's dot,
+the range that 95\% of its permutations are in: compare the dot with that
+before comparing it with another level's.
+}
+
+\section{Differential abundance}{
+
+
+\strong{Over all levels, or within each?} The two answer different questions.
+Over all levels (the default), the table is one list of findings, of
+which a share of at most \code{alpha} is expected to be false: "which features
+differ somewhere?". One threshold then serves every level, and one line
+every volcano plot. But the Benjamini-Hochberg adjustment (the default
+\code{p_adjust}) shares it out: a level full of real differences lowers the bar
+for the others, among whose findings more than \code{alpha} may be false, and a
+level without any raises it. \code{split_adjust = "level"} keeps the promise
+within each level, "which features differ in the gut?", as if it were a
+study of its own, and says nothing of the whole: over many levels without
+any true difference, some will have findings. Choose before looking at
+the results. (Holm's and Bonferroni's methods don't share out: over all
+levels, they are only stricter.)
+
+\strong{Features that a level lacks.} A feature with no counts in any of a
+level's samples is left out of its analysis, as it is not in the table of
+a study of that level alone. (A method that replaces zeros would test it,
+on nothing but the samples' depths.) It has a row all the same, last among
+the level's, with \code{NA}s and the \code{reason}, as have the features that the
+method itself couldn't test there, or filtered. A level's result
+(\code{\link[=split_level]{split_level()}}) is therefore that of the same call on its samples and the
+features they have. A \code{pseudocount} of \code{"auto"}, size factors, dispersions
+and the like are each level's own.
+
+\strong{What a coefficient compares.} Models take the first group as the
+reference; in a level that has no sample of it, that is the next one, and
+the coefficients of that level are other comparisons than those of the
+rest. A warning says so. Tests of two groups compare the first with the
+others, or the two of a level: give \code{contrast} to compare the same two
+everywhere.
+
+\strong{Methods whose decisions are not an adjusted p-value.} \code{\link[=ancom]{ancom()}} counts
+rejected log ratios, so it decides within each level, and \code{split_adjust = "all"} is an error. The \code{reject} of \code{\link[=fastancom]{fastancom()}} and \code{\link[=lefse]{lefse()}} is each
+level's own too, while \code{p_adjusted} is adjusted as you ask.
+\code{\link[=dirmult_ttest]{dirmult_ttest()}}, whose interval must also exclude 0, \code{\link[=maaslin3]{maaslin3()}} and
+the sensitivity analysis of \code{\link[=ancombc2]{ancombc2()}} decide again from the p-values
+adjusted over the levels. The features that \code{\link[=deseq2]{deseq2()}}'s independent
+filter leaves out, by a cutoff that it chooses in each level, stay out.
+\code{\link[=ancombc_pairwise]{ancombc_pairwise()}} and the other post-hoc tests take one level's result.
+
+\strong{What it takes.} One fit of the method per level, one after another,
+each with all the threads of \code{cpus}. As a level has fewer samples than the
+whole, this is often no slower than the unsplit analysis for the methods
+whose time grows with the samples, but it takes as many times longer as
+there are levels for those whose time goes to resampling per feature
+(\code{\link[=dirmult_lm]{dirmult_lm()}}, \code{\link[=maaslin3]{maaslin3()}}, \code{\link[=lefse]{lefse()}}) or to small, hard fits
+(\code{\link[=corncob]{corncob()}}, \code{\link[=rademu]{rademu()}}). Filter rare features first
+(\code{\link[=filter_features]{filter_features()}}): there are more of them within a level. The result
+keeps every level's fit.
+}
+
 \section{Plots}{
 
 
@@ -126,6 +215,14 @@ compared: every panel keeps a place for every group. A level that
 couldn't be tested has a panel too, with the reason.
 \item \code{\link[=plot_forest]{plot_forest()}} draws one forest, with the pairs of each level under
 its name.
+\item \code{\link[=plot_dotchart]{plot_dotchart()}}, the default for tests of distances, draws a row per
+level, with its effect size and adjusted p-value (see \link{test_plots}).
+\code{\link[=plot_bar]{plot_bar()}} and \code{\link[=plot_null]{plot_null()}} draw a panel per level.
+\item \code{\link[=plot_volcano]{plot_volcano()}} and \code{\link[=plot_ma]{plot_ma()}} of differential abundance draw a panel
+per level, with \code{alpha}'s line in each. They name the 3 most significant
+features of each panel (\code{labels}), as many as have room. A model's panels
+show one coefficient (\code{covariate}), by default the first of the term of
+interest. Their other plots, with a row per feature, are for one level.
 }
 
 P-values shown are the adjusted ones, over all the levels, as the caption
@@ -137,10 +234,11 @@ The figure takes the whole page. Beside the plot's own arguments:
 default) for all.
 \item \code{max_panels}: the most levels to draw, the first ones; the caption
 says how many are left out. Fewer are drawn where the page is too
-small for that many. Default: \code{12}.
+small for that many. Default: \code{12} (for \code{\link[=plot_dotchart]{plot_dotchart()}}, which takes
+a row per level, \code{50}).
 \item \code{shared_axes}: which axes the panels share: \code{"both"}, \code{"x"}, \code{"y"} or
 \code{"none"}. \code{NULL} (the default) for the plot's own choice, \code{"both"} for
-those of alpha diversity.
+those of alpha diversity and differential abundance.
 }
 }
 
@@ -169,6 +267,20 @@ those of alpha diversity.
     as.data.frame(res, part = 'pairwise')
     plot_forest(res)
 
+    # Do the communities differ with diet, in each site? Tests of the
+    # distances, a row per site.
+    counts <- matrix(rpois(72 * 20, 20), 72, 20, dimnames = list(NULL, paste0('f', 1:20)))
+    gut_high <- meta$site == 'gut' & meta$diet == 'high'
+    counts[gut_high, 1:4] <- counts[gut_high, 1:4] * 3
+    res <- permanova(bray(counts), 'diet', meta, split = 'site')
+    res
+    plot(res)
+
+    # Which features? A volcano plot per site.
+    res <- linda(counts, groups = 'diet', data = meta, split = 'site')
+    head(res)
+    plot_volcano(res)
+
 }
 \references{
 Gelman, A., & Stern, H. (2006). The difference between "significant" and "not significant" is not itself statistically significant. \emph{The American Statistician}, 60(4), 328-331. \doi{10.1198/000313006X152649}
@@ -176,5 +288,5 @@ Gelman, A., & Stern, H. (2006). The difference between "significant" and "not si
 Nieuwenhuis, S., Forstmann, B. U., & Wagenmakers, E.-J. (2011). Erroneous analyses of interactions in neuroscience: a problem of significance. \emph{Nature Neuroscience}, 14(9), 1105-1107. \doi{10.1038/nn.2886}
 }
 \seealso{
-\code{\link[=alpha_test]{alpha_test()}}, \link{mieco_plots}
+\code{\link[=alpha_test]{alpha_test()}}, \code{\link[=dist_test]{dist_test()}}, \code{\link[=da_test]{da_test()}}, \link{mieco_plots}
 }

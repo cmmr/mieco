@@ -295,6 +295,12 @@ da_zeros <- function (env) {
 #'        [dirmult_ttest()], [indicator_species()], [lefse()] and
 #'        [maaslin3()]; [corncob()]'s only with `n_draws`).
 #'
+#' @param split  To run the method separately within each level of a column of
+#'        `data` (each body site, say): its name, or one value per sample, as
+#'        `groups`; `split_adjust`, in `...`, says how the p-values are
+#'        adjusted. See [mieco_split]. Give it by name. `NULL` (the default)
+#'        for one analysis of all the samples.
+#'
 #' @return The method's result, unchanged: `da_test(counts, 'ancombc2',
 #'   ...)` is identical to `ancombc2(counts, ...)`, attributes included.
 #'   Every result is a mieco result (see [mieco]): a data frame with a row
@@ -424,7 +430,7 @@ da_zeros <- function (env) {
 #'       if ('covariate' %in% names(res)) res <- res[res$covariate != '(Intercept)', ]
 #'       res$reject })
 #'
-da_test <- function (counts, test, groups = NULL, data = NULL, given = NULL, ..., formula = NULL) {
+da_test <- function (counts, test, groups = NULL, data = NULL, given = NULL, ..., formula = NULL, split = NULL) {
   mieco_begin('da_test')
 
   method <- match_da_test(test)
@@ -454,6 +460,7 @@ da_test <- function (counts, test, groups = NULL, data = NULL, given = NULL, ...
     }
     args <- c(list(quote(counts)), model, args)
   }
+  if (!is.null(split)) args <- c(args, list(split = split))
 
   # quote(counts), so that a large table isn't copied into the call.
   do.call(method$func, args)
@@ -737,6 +744,10 @@ da_method_name <- function (id) {
 #'     [ancom()], which has neither).
 #'   * `reject`: the method's own decision.
 #'
+#'   Of a result made with `split` ([mieco_split]), the rows of every level,
+#'   with the split column first and `reason` last. (Such a table has several
+#'   rows per feature: draw the split result itself, not its `da_table()`.)
+#'
 #'   Attributes: `method` (the method's id), `effect_name` (the name of the
 #'   effect's column in `x`, or `NA`), `log_base` (the base of the effect's
 #'   logs, or `NA`), `alpha` and `p_adjust`.
@@ -795,6 +806,14 @@ da_table <- function (x) {
     p_adjusted = num('p_adjusted'),
     reject     = as.logical(x[['reject']][keep]),
     stringsAsFactors = FALSE )
+
+  # A split result: which level each row is of, and why it wasn't tested.
+  if (is_mieco(x, 'split')) {
+    by  <- split_info(x)$column
+    out <- cbind(mieco_plain(x)[keep, by, drop = FALSE], out, reason = x[['reason']][keep], stringsAsFactors = FALSE)
+    rownames(out) <- NULL
+    attr(out, 'split') <- by
+  }
 
   log_base <- if (ftest) NA_real_ else attr(x, 'log_base', exact = TRUE)
   if (is.null(log_base))

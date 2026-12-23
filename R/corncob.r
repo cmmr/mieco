@@ -76,6 +76,18 @@
 #' @param seed  An integer seed for the bootstrap draws. The same `seed`
 #'        gives the same results, for any number of `cpus`.
 #'
+#' @param split  To run the method separately within each level of a column
+#'        of `data` (each body site, say): its name, or one value per sample,
+#'        as `groups`. The result then has the rows of every level, with
+#'        p-values adjusted over all of them, and volcano and MA plots with a
+#'        panel per level: see "Splitting" below, and [mieco_split], also for
+#'        what it takes to run and for the features that a level lacks.
+#'        `NULL` (the default) for one analysis of all the samples.
+#'
+#' @param split_adjust  With `split`: `'all'` (the default) adjusts the
+#'        p-values by `p_adjust` over the features of all the levels
+#'        together, `'level'` within each level alone.
+#'
 #' @return A mieco result (see [mieco]): a data frame of kind
 #'   `c("corncob", "da", "features")` (see [mieco_kinds]; its plots are
 #'   described in [corncob_plots]) with a row per feature and covariate (every
@@ -185,6 +197,8 @@
 #'
 #' @inheritSection documentation Input Types
 #'
+#' @inheritSection mieco_split Splitting
+#'
 #' @references
 #' `r mieco_refs('martin2020', 'nearing2022', 'yang2022', 'pelto2025')`
 #'
@@ -217,8 +231,10 @@ corncob <- function (
     counts, formula = NULL, data = NULL, groups = NULL, term = NULL,
     phi_formula = NULL, lrt = FALSE, variability = FALSE, n_draws = 0L,
     margin = 1L, alpha = 0.05, p_adjust = 'BH', max_iters = 100L,
-    tol = 1e-10, seed = 0L, cpus = n_cpus() ) {
+    tol = 1e-10, seed = 0L,
+    split = NULL, split_adjust = c('all', 'level'), cpus = n_cpus() ) {
   mieco_begin('corncob')
+  if (split_given(split, split_adjust)) return (split_run(environment()))
   groups <- da_term(formula, groups, term)
   corncob_fit(environment())
 }

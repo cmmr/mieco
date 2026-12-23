@@ -70,6 +70,18 @@
 #'        `'BH'`, as limma's `topTable()` (mieco's other DA methods
 #'        default to `'holm'`).
 #'
+#' @param split  To run the method separately within each level of a column
+#'        of `data` (each body site, say): its name, or one value per sample,
+#'        as `groups`. The result then has the rows of every level, with
+#'        p-values adjusted over all of them, and volcano and MA plots with a
+#'        panel per level: see "Splitting" below, and [mieco_split], also for
+#'        what it takes to run and for the features that a level lacks.
+#'        `NULL` (the default) for one analysis of all the samples.
+#'
+#' @param split_adjust  With `split`: `'all'` (the default) adjusts the
+#'        p-values by `p_adjust` over the features of all the levels
+#'        together, `'level'` within each level alone.
+#'
 #' @return A mieco result (see [mieco]): a data frame of kind
 #'   `c("limma_voom", "da", "features")` or `c("limma", "da", "features")`
 #'   (see [mieco_kinds]; its plots are described in [limma_voom_plots])
@@ -206,6 +218,8 @@
 #'
 #' @inheritSection documentation Input Types
 #'
+#' @inheritSection mieco_split Splitting
+#'
 #' @references
 #' `r mieco_refs('smyth2004', 'law2014', 'ritchie2015', 'phipson2016', 'chen2016a', 'robinson2010b', 'nearing2022', 'hawinkel2019', 'wirbel2024')`
 #'
@@ -232,8 +246,10 @@
 limma_voom <- function (
     counts, formula = NULL, data = NULL, groups = NULL, term = NULL, contrast = NULL,
     margin = 1L, norm = 'tmm', filter = TRUE, span = 'auto', conf_level = 0.95,
-    alpha = 0.05, p_adjust = 'BH', cpus = n_cpus() ) {
+    alpha = 0.05, p_adjust = 'BH',
+    split = NULL, split_adjust = c('all', 'level'), cpus = n_cpus() ) {
   mieco_begin('limma_voom')
+  if (split_given(split, split_adjust)) return (split_run(environment()))
   groups <- da_term(formula, groups, term)
 
   limma_fit(environment(), voom = TRUE)
@@ -246,8 +262,10 @@ limma <- function (
     counts, formula = NULL, data = NULL, groups = NULL, term = NULL, contrast = NULL,
     margin = 1L, norm = 'log', pseudocount = 'auto', zeros = NULL,
     trend = FALSE,
-    conf_level = 0.95, alpha = 0.05, p_adjust = 'BH', cpus = n_cpus() ) {
+    conf_level = 0.95, alpha = 0.05, p_adjust = 'BH',
+    split = NULL, split_adjust = c('all', 'level'), cpus = n_cpus() ) {
   mieco_begin('limma')
+  if (split_given(split, split_adjust)) return (split_run(environment()))
   groups <- da_term(formula, groups, term)
   da_zeros(environment())
 

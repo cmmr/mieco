@@ -59,6 +59,17 @@
 #'        the Kruskal-Wallis rank sum test, which the original ANCOM paper
 #'        used.
 #'
+#' @param split  To run ANCOM separately within each level of a column of
+#'        `data` (each body site, say): its name, or one value per sample, as
+#'        `groups`. The result then has the rows of every level: see
+#'        "Splitting" below, and [mieco_split]. `NULL` (the default) for one
+#'        analysis of all the samples.
+#'
+#' @param split_adjust  With `split`: ANCOM decides within each level
+#'        (`'level'`), as a feature's \eqn{W} is a count of its rejected log
+#'        ratios there and not a p-value, so `'all'` is an error, unless it
+#'        is left at the default.
+#'
 #' @return A mieco result (see [mieco]): a data frame of kind
 #'   `c("ancom", "da", "features")` (see [mieco_kinds]; [plot_dotchart()] draws it,
 #'   see [ancom_plots]), one row per feature, in the order of `counts`, with columns:
@@ -158,6 +169,8 @@
 #'
 #' @inheritSection documentation Input Types
 #'
+#' @inheritSection mieco_split Splitting
+#'
 #' @references
 #' `r mieco_refs('mandal2015', 'kaul2017')`
 #'
@@ -186,8 +199,10 @@
 ancom <- function (
     counts, groups, data = NULL, margin = 1L, pseudocount = 'auto',
     zeros = NULL, alpha = 0.05, tau = 0.02, theta = 0.1, p_adjust = 'BH',
-    sig_test = 'anova', cpus = n_cpus() ) {
+    sig_test = 'anova',
+    split = NULL, split_adjust = c('all', 'level'), cpus = n_cpus() ) {
   mieco_begin('ancom')
+  if (split_given(split, split_adjust)) return (split_run(environment()))
 
   if (missing(groups)) groups <- NULL
   da_zeros(environment())

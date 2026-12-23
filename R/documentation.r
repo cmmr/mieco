@@ -91,11 +91,11 @@
 #'        p-values for multiple testing with `p_adjust`. See **Pairwise
 #'        comparisons**. Default: `FALSE`.
 #'
-#' @param p_adjust  With `pairwise = TRUE`, how to adjust the pairs'
+#' @param p_adjust  With `pairwise = TRUE` (or `split`), how to adjust the pairs'
 #'        p-values for multiple testing: one of `stats::p.adjust.methods`
 #'        (`'holm'`, `'hochberg'`, `'hommel'`, `'bonferroni'`, `'BH'`,
 #'        `'BY'`, `'fdr'`, or `'none'`), matched as `stats::p.adjust()`
-#'        matches them. Giving it without `pairwise = TRUE` is an error.
+#'        matches them. Giving it without either is an error.
 #'        Default: `'holm'`.
 #'
 #' @param power   Scaling factor for the magnitude of differences between

@@ -53,6 +53,21 @@
 #' @param seed  An integer seed for the random permutations. The same seed
 #'        gives the same p-values. Default: `0`
 #'
+#' @param p_adjust  With `split`, how to adjust the levels' p-values: any
+#'        method of [stats::p.adjust()]. Giving it without `split` is an
+#'        error. Default: `'holm'`.
+#'
+#' @param split  To run the test separately within each level of a column of
+#'        `data` (each body site, say), on the distances between that level's
+#'        samples: its name, or one value per sample, as `y`. The result
+#'        then has a row per level, with p-values adjusted over all of them,
+#'        and a chart of them: see "Splitting" below, and [mieco_split] (which says how it differs from `strata`).
+#'        `NULL` (the default) for one test of all the samples.
+#'
+#' @param split_adjust  With `split`: `'all'` (the default) adjusts the
+#'        p-values by `p_adjust` over all the levels together, `'level'`
+#'        within each level alone.
+#'
 #' @return A mieco result (see [mieco]) of kind `c("mantel", "test")`: a
 #'   list with:
 #'
@@ -120,6 +135,8 @@
 #'   `vegan::mantel()` (via `permute`) runs each of them once instead.
 #'   `mantel()` always draws random permutations.
 #'
+#' @inheritSection mieco_split Splitting
+#'
 #' @references
 #' `r mieco_refs('knight1966', 'legendre2012_s10_5', 'mantel1967')`
 #'
@@ -156,8 +173,12 @@
 mantel <- function (
     dm, y, data = NULL, method = 'pearson',
     permutations = 999L, strata = NULL, alternative = 'greater',
-    seed = 0L, cpus = n_cpus() ) {
+    seed = 0L,
+    p_adjust = 'holm', split = NULL, split_adjust = c('all', 'level'), cpus = n_cpus() ) {
   mieco_begin('mantel')
+  if (split_given(split, split_adjust)) return (split_run(environment()))
+  if (!missing(p_adjust))
+    stop_input('`p_adjust` is only used with `split`.', arg = 'p_adjust')
 
   mantel_core(
     dm, y, data = data, given = NULL, method = method,
@@ -257,6 +278,8 @@ mantel <- function (
 #' * `alternative` adds lower-tail and two-sided tests.
 #' * There's no `na.rm`: distances must not be `NA`.
 #'
+#' @inheritSection mieco_split Splitting
+#'
 #' @references
 #' `r mieco_refs('guillot2013', 'legendre2010', 'legendre2012_s10_5', 'smouse1986')`
 #'
@@ -292,8 +315,12 @@ mantel <- function (
 mantel_partial <- function (
     dm, y, given, data = NULL, method = 'pearson',
     permutations = 999L, strata = NULL, alternative = 'greater',
-    seed = 0L, cpus = n_cpus() ) {
+    seed = 0L,
+    p_adjust = 'holm', split = NULL, split_adjust = c('all', 'level'), cpus = n_cpus() ) {
   mieco_begin('mantel_partial')
+  if (split_given(split, split_adjust)) return (split_run(environment()))
+  if (!missing(p_adjust))
+    stop_input('`p_adjust` is only used with `split`.', arg = 'p_adjust')
 
   if (missing(given) || is.null(given))
     stop_input(

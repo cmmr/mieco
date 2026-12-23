@@ -95,7 +95,8 @@ than one covariate: one of them (default: the first).
 \item \code{labels}: How many of the differentially abundant features to name (in
 the volcano, effect and MA plots), those with the smallest adjusted
 p-values. In the rank plot, the highlighted features with the largest
-effects. Default \code{10}; \code{0} for none.
+effects. Default \code{10} (\code{3} in each panel of a result made with \code{split},
+see \link{mieco_split}); \code{0} for none.
 \item \code{n_features}: For \code{\link[=plot_forest]{plot_forest()}}: how many features to show, those
 with the smallest adjusted p-values (ties in the table's order).
 Default \code{30}; \code{Inf} for all.

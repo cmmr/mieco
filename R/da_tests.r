@@ -184,6 +184,19 @@
 #'        `'hommel'`, `'bonferroni'`, `'BY'`, `'fdr'`, `'none'`). `NaN`
 #'        p-values are left out of the family.
 #'
+#' @param split  To run the method separately within each level of a column
+#'        of `data` (each body site, say): its name, or one value per sample,
+#'        as `groups`. The result then has the rows of every level, with
+#'        p-values adjusted over all of them, and volcano and MA plots with a
+#'        panel per level: see "Splitting" below, and [mieco_split], also for
+#'        what it takes to run and for the features that a level lacks.
+#'        Not the same as `strata`.
+#'        `NULL` (the default) for one analysis of all the samples.
+#'
+#' @param split_adjust  With `split`: `'all'` (the default) adjusts the
+#'        p-values by `p_adjust` over the features of all the levels
+#'        together, `'level'` within each level alone.
+#'
 #' @return A mieco result (see [mieco]): a data frame with a row per
 #'   feature (`da_lm()`: per feature and covariate, or term), in the order
 #'   of `counts`, of kind `c("da_wilcoxon", "da", "features")`,
@@ -381,6 +394,8 @@
 #'
 #' @inheritSection documentation Input Types
 #'
+#' @inheritSection mieco_split Splitting
+#'
 #' @references
 #' `r mieco_refs('streitberg1986', 'vanelteren1960', 'wirbel2019', 'wirbel2021', 'wirbel2024', 'pelto2025')`
 #'
@@ -454,8 +469,10 @@ da_wilcoxon <- function (
     strata = NULL, strata_method = c('coin', 'within', 'van_elteren'), margin = 1L,
     norm = 'clr', pseudocount = 'auto', zeros = NULL,
     gfc_probs = seq(0.1, 0.9, 0.05),
-    alpha = 0.05, p_adjust = 'BH', cpus = n_cpus() ) {
+    alpha = 0.05, p_adjust = 'BH',
+    split = NULL, split_adjust = c('all', 'level'), cpus = n_cpus() ) {
   mieco_begin('da_wilcoxon')
+  if (split_given(split, split_adjust)) return (split_run(environment()))
 
   if (missing(groups)) groups <- NULL
   da_zeros(environment())
@@ -470,8 +487,10 @@ da_ttest <- function (
     counts, groups, data = NULL, contrast = NULL, subjects = NULL,
     margin = 1L, norm = 'clr', pseudocount = 'auto', zeros = NULL,
     var_equal = FALSE,
-    conf_level = 0.95, alpha = 0.05, p_adjust = 'BH', cpus = n_cpus() ) {
+    conf_level = 0.95, alpha = 0.05, p_adjust = 'BH',
+    split = NULL, split_adjust = c('all', 'level'), cpus = n_cpus() ) {
   mieco_begin('da_ttest')
+  if (split_given(split, split_adjust)) return (split_run(environment()))
 
   if (missing(groups)) groups <- NULL
   da_zeros(environment())
@@ -486,8 +505,10 @@ da_lm <- function (
     by = 'onedf', pairwise = FALSE, at = NULL, trend = NULL, mu = 0,
     alternative = 'two.sided', margin = 1L, norm = 'clr', pseudocount = 'auto',
     zeros = NULL, conf_level = 0.95, alpha = 0.05, p_adjust = 'BH',
-    statistic = c('f', 'lrt', 'wald'), reml = TRUE, cpus = n_cpus() ) {
+    statistic = c('f', 'lrt', 'wald'), reml = TRUE,
+    split = NULL, split_adjust = c('all', 'level'), cpus = n_cpus() ) {
   mieco_begin('da_lm')
+  if (split_given(split, split_adjust)) return (split_run(environment()))
   groups <- da_term(formula, groups, term)
   da_zeros(environment())
 

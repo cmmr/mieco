@@ -341,8 +341,12 @@ kind_plots <- function (kind) {
 
 # The kinds that `plot` (a name of PLOT_NAMES) draws.
 plot_kinds_of <- function (plot) {
-  plot_kinds()[vapply(plot_kinds(), function (k) plot %in% kind_plots(k), logical(1))]
+  plot_kinds()[vapply(plot_kinds(), function (k) plot %in% kind_plots(k) || plot_split_only(k, plot), logical(1))]
 }
+
+# Whether `plot` draws only split results of kind `kind` (the dot chart of
+# distance tests).
+plot_split_only <- function (kind, plot) kind %in% split_kinds() && plot %in% split_own_plots(kind)
 
 
 # The plot that an exported function draws for results: 'scatter' for
@@ -411,7 +415,8 @@ plot_entry_kinds <- function (plot) {
     plots   = kind_plots(k),
     args    = rules_as_when(KIND_RULES[[k]], plot_kind_args(k, plot)),
     rules   = KIND_RULES[[k]],
-    split   = schema_kind_split(k, plot) ))), kinds)
+    split   = schema_kind_split(k, plot),
+    split_only = if (plot_split_only(k, plot)) TRUE ))), kinds)
 }
 
 
@@ -440,11 +445,11 @@ schema_kind_split <- function (kind, plot) {
 schema_split <- function (fn) {
   if (!'split' %in% names(formals(schema_fun(fn)))) return (NULL)
   kind  <- FN_RETURNS[[fn]]$kind
-  plots <- plots_of(kind)
-  shows <- vapply(plots, function (p) split_plot_tier(kind, p), '')
+  plots <- c(split_own_plots(kind), plots_of(kind))
+  shows <- vapply(stats::setNames(nm = plots), function (p) split_plot_tier(kind, p), '')
   list(
     max_columns = 1L,
-    adjust      = !is.null(SPLIT_FNS[[fn]]$tables) || fn %in% names(WRAPPER_REGISTRY),
+    adjust      = length(SPLIT_FNS[[fn]]$tables) > 0L || fn %in% names(WRAPPER_REGISTRY),
     plots       = as.list(shows[shows != 'none']) )
 }
 
@@ -959,8 +964,8 @@ schema_wrapper <- function (fn) {
 #'   `"panels"` (a panel per level) or `"combined"` (one figure with the
 #'   levels inside it); `shared_axes`, the axes that panels share by default;
 #'   and `args`, the arguments that it takes beside the others for a split
-#'   result. Without `split`, the plot of a split result is an error. The
-#'   last of a split result's kinds is `"split"`: [mieco_check()] takes the
+#'   result. Without `split`, the plot of a split result is an error; with
+#'   `split_only` (`TRUE`), only split results have the plot. The last of a split result's kinds is `"split"`: [mieco_check()] takes the
 #'   arguments of `split$args` when the `kind` has it.
 #' * `split`: For a function that can run within each level of a column (its
 #'   argument `split`, see [mieco_split]): `max_columns`, the most columns it
@@ -1353,6 +1358,8 @@ schema_plot_kind <- function (entry, kind) {
       if (length(plots)) paste0(', whose plots are ', plot_fn_names(plots)) else ', which has no plot',
       '.', arg = 'kind' )
   }
+  if (is.null(have) && !'split' %in% chain && isTRUE(entry$kinds[[k]]$split_only))
+    stop_input(fn, ' draws a result of kind "', chain[[1L]], '" only when it was made with `split`.', arg = 'kind')
   if (is.null(have) && 'split' %in% chain && is.null(entry$kinds[[k]]$split))
     stop_input(fn, ' can\'t show a split result: take one level out with split_level().', arg = 'kind')
   if (!is.null(have) && !entry$plot %in% have)

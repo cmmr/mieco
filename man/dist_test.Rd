@@ -11,7 +11,8 @@ dist_test(
   data = NULL,
   given = NULL,
   ...,
-  formula = NULL
+  formula = NULL,
+  split = NULL
 )
 }
 \arguments{
@@ -56,6 +57,12 @@ passed as the function's \code{y}.}
 \code{\link[=permanova]{permanova()}} with interactions or transformed variables, such
 as \code{~ treatment * site}; or instead of \code{given}, \code{\link[=mirkat]{mirkat()}}'s
 covariates. Give it by name. Default: \code{NULL}.}
+
+\item{split}{To run the test separately within each level of a column of
+\code{data} (each body site, say): its name, or one value per sample, as
+\code{groups}; \code{split_adjust}, in \code{...}, says how the p-values are
+adjusted. See \link{mieco_split}. Give it by name. \code{NULL} (the default)
+for one analysis of all the samples.}
 }
 \value{
 The method's result: a mieco result (see \link{mieco}) of kind \code{test}

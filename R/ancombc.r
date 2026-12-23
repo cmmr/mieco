@@ -125,6 +125,20 @@
 #'        per pseudocount. Not with `zeros`, which turns off `ancombc2()`'s
 #'        default.
 #'
+#' @param split  To run the method separately within each level of a column
+#'        of `data` (each body site, say): its name, or one value per sample,
+#'        as `groups`. The result then has the rows of every level, with
+#'        p-values adjusted over all of them, and volcano and MA plots with a
+#'        panel per level: see "Splitting" below, and [mieco_split], also for
+#'        what it takes to run and for the features that a level lacks.
+#'        `NULL` (the default) for one analysis of all the samples.
+#'
+#' @param split_adjust  With `split`: `'all'` (the default) adjusts the
+#'        p-values by `p_adjust` over the features of all the levels
+#'        together, `'level'` within each level alone.
+#'        With `'all'`, the sensitivity analysis adjusts each pseudocount's
+#'        p-values over the levels too.
+#'
 #' @return A mieco result (see [mieco]): a data frame of kind
 #'   `c("ancombc", "da", "features")` (see [mieco_kinds]; its plots are
 #'   described in [ancombc_plots]), one
@@ -360,6 +374,8 @@
 #'
 #' @inheritSection documentation Input Types
 #'
+#' @inheritSection mieco_split Splitting
+#'
 #' @references
 #' `r mieco_refs('lin2020', 'lin2024', 'pelto2025', 'da_benchmark2026')`
 #'
@@ -413,8 +429,10 @@
 ancombc <- function (
     counts, formula = NULL, data = NULL, groups = NULL, term = NULL, margin = 1L, pseudocount = 'auto',
     zeros = NULL, max_iters = 100L, tol = 1e-5, alpha = 0.05, p_adjust = 'BH',
-    sensitivity = FALSE, cpus = n_cpus() ) {
+    sensitivity = FALSE,
+    split = NULL, split_adjust = c('all', 'level'), cpus = n_cpus() ) {
   mieco_begin('ancombc')
+  if (split_given(split, split_adjust)) return (split_run(environment()))
   groups <- da_term(formula, groups, term)
   da_zeros(environment())
   ancombc_zeros(environment())
@@ -429,8 +447,10 @@ ancombc <- function (
 ancombc2 <- function (
     counts, formula = NULL, data = NULL, groups = NULL, term = NULL, margin = 1L, pseudocount = 0,
     zeros = NULL, bias_counts = NULL, var_quantile = 0.05, max_iters = 100L, tol = 1e-5,
-    alpha = 0.05, p_adjust = 'BH', sensitivity = TRUE, cpus = n_cpus() ) {
+    alpha = 0.05, p_adjust = 'BH', sensitivity = TRUE,
+    split = NULL, split_adjust = c('all', 'level'), cpus = n_cpus() ) {
   mieco_begin('ancombc2')
+  if (split_given(split, split_adjust)) return (split_run(environment()))
   groups <- da_term(formula, groups, term)
   if (!is.null(zeros) && !is.null(bias_counts))
     stop_input(
