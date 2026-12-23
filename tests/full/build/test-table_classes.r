@@ -80,7 +80,9 @@ for (z in list(fx$counts, cm, ct)) {
 expect_equal(bare(quiet(envfit(fx$ord, counts = cm, permutations = 9))), bare(quiet(envfit(fx$ord, counts = fx$counts, permutations = 9))))
 expect_equal(as.matrix(quiet(rarefy(Matrix::t(cm), 50, margin = 2L))), as.matrix(quiet(rarefy(t(fx$counts), 50, margin = 2L))), check.attributes = FALSE)
 
-# ancombc2()'s bias table: logical, or an object with samples in columns.
-a2 <- function (b) bare(quiet(ancombc2(fx$counts, ~ grp, fx$meta, bias_counts = b, cpus = 1)))
-expect_equal(a2(fx$cz > 0), a2((fx$cz > 0) * 1))
+# ancombc2()'s bias table: logical (with a pseudocount: its zeros as
+# missing values leave ones alone, with no variation), or an object with
+# samples in columns.
+a2 <- function (b, ...) bare(quiet(ancombc2(fx$counts, ~ grp, fx$meta, bias_counts = b, cpus = 1, ...)))
+expect_equal(a2(fx$cz > 0, pseudocount = 1), a2((fx$cz > 0) * 1, pseudocount = 1))
 expect_equal(a2(structure(list(counts = t(fx$nc)), class = 'rbiom')), a2(fx$nc))
