@@ -20,7 +20,9 @@
 #' @param ord  An ordination: a numeric matrix with one row per sample and
 #'        one column per axis, such as from [pcoa()], [pca()], [nmds()],
 #'        [dbrda()], [tsne()], or [umap()]. A data frame of numeric columns
-#'        also works.
+#'        also works. An ordination made with `split` ([mieco_split]) has the
+#'        variables fitted within each level, to that level's axes: a split
+#'        result, without the split column among the variables.
 #'
 #' @param data  Sample metadata to fit: a data frame with one row per
 #'        sample. Numeric columns are fitted as vectors (arrows), and factor,
@@ -73,6 +75,15 @@
 #'        them (see [mieco_missing]). `FALSE` stops with an error of class
 #'        `mieco_na_error` if there are any. `counts` must not have any.
 #'        Default: `TRUE`.
+#'
+#' @param p_adjust  When `ord` is a split ordination (see [mieco_split]),
+#'        which fits the variables within each level: how to adjust each
+#'        variable's p-values over the levels, any method of
+#'        [stats::p.adjust()] (`'holm'`, the default; `'BH'`; `'none'`; ...).
+#'
+#' @param split_adjust  When `ord` is a split ordination: `'all'` (the
+#'        default) adjusts over the levels, `'level'` leaves each level's
+#'        p-values as they are.
 #'
 #' @return A data frame with one row per numeric variable and per level of
 #'   each factor of `data`, in the order of its columns, followed by one row

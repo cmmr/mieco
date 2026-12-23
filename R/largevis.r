@@ -21,6 +21,7 @@
 #' and random seeds.
 #'
 #' @inheritParams documentation
+#' @inheritParams split_ordination
 #'
 #' @param dm  A `dist` object, such as from [beta_div()] or [bray()], or a
 #'        symmetric numeric matrix of distances. Must not contain `NA`s or
@@ -204,6 +205,8 @@
 #' `r mieco_refs('tang2016', 'melville2020')`
 #'
 #' @inheritSection ordination_section Ordination result
+#'
+#' @inheritSection mieco_split Splitting an ordination
 #'
 #' @seealso [umap()], [tsne()], [pacmap()], [pcoa()], [dist_ord()],
 #'   [beta_div()]

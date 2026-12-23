@@ -15,6 +15,10 @@
 #' [alpha_cor()], [alpha_gam()] and [alpha_clme()]). [mieco_schema()]'s
 #' entries say so for a program (`split`).
 #'
+#' Of ordinations: [dist_ord()], [count_ord()] and each of their methods
+#' (see "Splitting an ordination"). Of plots of a count table:
+#' [plot_composition()].
+#'
 #' @section Splitting:
 #'
 #' `split = "Body Site"` runs the function within each level of that column,
@@ -85,11 +89,44 @@
 #'   table has a column of that name; `"split"` for values), `levels` (a data
 #'   frame with a row per level: its number of samples, `n_samples`, whether
 #'   it was `tested`, and the `reason` when not), `adjust` (`"all"` or
-#'   `"level"`), and `p_adjust` (the method).
+#'   `"level"`) and `p_adjust` (the method), both `NULL` for an analysis without
+#'   p-values, `samples` (each sample's level, in the order of the input, `NA`
+#'   for those left out), and `fn` (the function).
 #' * `fits`: the levels' own results, named by level.
 #'
 #' `as.data.frame(x, part = "levels")` gives the levels' table;
 #' [result_parts()] lists the others.
+#'
+#' @section Splitting an ordination:
+#'
+#' `split = "Body Site"` ordinates each level of that column of `data` on its
+#' own: the distances between the level's samples, or its part of the count
+#' table, as if there were no others. (A feature that none of its samples has
+#' stays in the table, as zeros.)
+#'
+#' * **The result** is a table of every level's scores, with the split
+#'   column first. `as.data.frame(x, part = )` gives the other tables of
+#'   every level too: the `axes` and their share of the variance, the
+#'   `loadings`, the constraints (`biplot`), and `fit`, which has a row per
+#'   level (R-squared, stress, ...). [split_level()] gives one level's
+#'   ordination.
+#' * **The axes of different levels are not the same axes.** Each ordination
+#'   finds the directions in which its own samples differ, and their signs
+#'   and (for [nmds()], [tsne()], [umap()] and the like) rotation are
+#'   arbitrary. What can be compared is the picture: how well groups separate,
+#'   which samples stand apart, how much the first axes explain. To place the
+#'   samples of every level on the same axes, ordinate them together, without
+#'   `split`, and colour them by it.
+#' * **A level with too few samples** for the method, or whose samples don't
+#'   differ, has the `reason` in place of scores.
+#' * **What is fitted to it follows.** [envfit()], [ord_surface()] and
+#'   [ord_biplot()] of a split ordination fit each level's variables or
+#'   features to that level's axes, and give a split result, with p-values
+#'   adjusted over the levels.
+#' * **The plot** ([plot_scatter()]) is a panel per level, with axes of its
+#'   own, one colour per group in all, and one legend. `ellipses`, `hulls`,
+#'   `spiders` and biplot arrows are each level's, and [plot_envfit()] and
+#'   [plot_contour()] with `add = TRUE` draw over the panels.
 #'
 #' @section Plots:
 #'
@@ -102,6 +139,11 @@
 #'   couldn't be tested has a panel too, with the reason.
 #' * [plot_forest()] draws one forest, with the pairs of each level under
 #'   its name.
+#' * [plot_scatter()] of an ordination, [plot_envfit()] and [plot_contour()]
+#'   draw a panel per level, each with axes of its own. The functions' other
+#'   plot, [plot_rank()], is for one level: it names features, by loadings on
+#'   axes that differ between the levels.
+#' * [plot_composition()] with `split` draws its bars in a panel per level.
 #'
 #' P-values shown are the adjusted ones, over all the levels, as the caption
 #' says. A single level is drawn as an ordinary plot.
@@ -115,7 +157,7 @@
 #'   small for that many. Default: `12`.
 #' * `shared_axes`: which axes the panels share: `"both"`, `"x"`, `"y"` or
 #'   `"none"`. `NULL` (the default) for the plot's own choice, `"both"` for
-#'   those of alpha diversity.
+#'   those of alpha diversity, `"none"` for those of ordinations.
 #'
 #' @param x  A result made with `split`.
 #'
@@ -160,6 +202,13 @@
 #'     as.data.frame(res, part = 'pairwise')
 #'     plot_forest(res)
 #'
+#'     # An ordination of each site's samples, in panels.
+#'     counts <- matrix(rpois(72 * 10, 20), 72)
+#'     counts[meta$diet == 'high', 1:3] <- 2 * counts[meta$diet == 'high', 1:3]
+#'     ord <- pcoa(bray(counts), data = meta, split = 'site')
+#'     plot_scatter(ord, 'diet', meta, ellipses = 'data')
+#'     as.data.frame(ord, part = 'axes')
+#'
 split_level <- function (x, level) {
 
   if (!is_mieco(x, 'split'))
@@ -173,6 +222,24 @@ split_level <- function (x, level) {
   attr(x, 'fits', exact = TRUE)[[split_names(info)[[i]]]]
 }
 
+
+
+#' Splitting an Ordination
+#'
+#' @name split_ordination
+#' @keywords internal
+#'
+#' @param split  To make a separate ordination of each level of a column of
+#'        `data` (each body site, say): its name, or one value per sample. The
+#'        result then has the scores of every level, and its plot a panel per
+#'        level: see "Splitting an ordination" below. `NULL` (the default) for
+#'        one ordination of all the samples.
+#'
+#' @param data  Only for `split`: a data frame of sample metadata with the
+#'        column that it names, whose rows are matched to the samples by row
+#'        name (else in their order).
+#'
+NULL
 
 
 #------------------------------------------------------------------------------
@@ -416,7 +483,7 @@ split_run <- function (env) {
     p_adjust = method,
     orders   = split_orders(scan),
     samples  = if (is.null(src)) split_samples(before, kept, names(before)) else src$info$samples )
-  split_floor_warning(env, spec, tables, column, scope, method)
+  if (length(spec$tables)) split_floor_warning(env, spec, tables, column, scope, method)
 
 
   #--------------------------------------------------------
@@ -549,11 +616,11 @@ split_error <- function (why, n) list(error = mieco_condition(
   why, c('mieco_input_error', 'mieco_error', 'error', 'condition') ), n = n)
 
 
-# An ordination without axes shows nothing: why (`refuse`, above).
+# An ordination of one sample, or without axes, shows nothing: why (`refuse`,
+# above).
 split_no_axes <- function (fit) {
-  if (ncol(fit)) return (NULL)
-  if (nrow(fit) < 2L) 'It has one sample, and an ordination needs at least two.'
-  else 'Its samples don\'t differ, so the ordination has no axes.'
+  if (nrow(fit) < 2L) return ('It has one sample, and an ordination needs at least two.')
+  if (!ncol(fit)) 'Its samples don\'t differ, so the ordination has no axes.'
 }
 
 
@@ -767,10 +834,11 @@ split_p_adjust <- function (tb, family, column, scope, method, repeats = NULL) {
   tb
 }
 
-# Each row's family, a number: the rows that agree in the columns `family`
-# (all of them, without any).
+# Each row's family, a number: one for all without `family` columns.
 split_families <- function (tb, family) {
-  key <- do.call(paste, c(list(rep('', nrow(tb))), lapply(intersect(family, names(tb)), function (v) as.character(tb[[v]])), sep = '\r'))
+  family <- intersect(family, names(tb))
+  if (!length(family)) return (rep(1L, nrow(tb)))
+  key <- do.call(paste, c(lapply(family, function (v) as.character(tb[[v]])), sep = '\r'))
   match(key, unique(key))
 }
 
@@ -793,33 +861,29 @@ split_orders <- function (scan) {
 }
 
 
-# With too few draws behind each p-value, none that the test can give is
-# small enough once adjusted over the levels: a warning that names the draws
-# needed. (Holm's and Bonferroni's smallest adjusted p-value is the smallest
-# p-value times the number of tests.) The smallest p-value of a permutation
-# test is 1 / (permutations + 1), as the samples' own order counts as one;
-# that of a bootstrap, above 0, 1 / draws.
+# With too few draws behind each p-value, no p-value above 0 that the
+# test can give is small enough once adjusted over the levels: a warning
+# that names the draws needed. (Holm's and Bonferroni's smallest adjusted
+# p-value is the smallest p-value times the number of tests.) A permutation
+# test's smallest p-value is 1 / (permutations + 1), as the data are one of
+# the permutations; a bootstrap's above 0, 1 / draws.
 split_floor_warning <- function (env, spec, tables, column, scope, method) {
-  if (is.null(spec$draws) || !identical(scope, 'all') || !method %in% c('holm', 'bonferroni')) return (invisible())
-  B    <- env[[spec$draws[[1L]]]]
+  if (is.null(spec$draws) || scope != 'all' || !method %in% c('holm', 'bonferroni')) return (invisible())
   perm <- spec$draws[[1L]] == 'permutations'
+  B    <- env[[spec$draws[[1L]]]]
   m <- max(vapply(intersect(names(spec$tables), names(tables)), function (p) {
-    tb <- tables[[p]]
-    ok <- !is.na(tb$p_value)
-    if (!is.null(spec$repeats[[p]])) ok <- ok & !duplicated(split_families(tb, c(column, spec$repeats[[p]])))
-    max(tabulate(split_families(tb, spec$tables[[p]])[ok]), 0L)
+    tb   <- tables[[p]]
+    same <- spec$repeats[[p]]
+    once <- if (is.null(same)) TRUE else !duplicated(split_families(tb, c(column, same)))
+    max(tabulate(split_families(tb, spec$tables[[p]])[once & !is.na(tb$p_value)]), 0L)
   }, 0L))
-  draws <- if (perm) B + 1 else B
-  if (m / draws <= 0.05) return (invisible())
-  # (1e-9: m / 0.05 can be a hair above the whole number that it is.)
-  need  <- ceiling(m / 0.05 - 1e-9) - perm
-  floor <- format(1 / draws, digits = 2)
+  low <- 1 / (B + perm)
+  if (m * low <= 0.05 * (1 + 1e-9)) return (invisible())
+  need <- ceiling(m / 0.05 - 1e-9) - perm
   warning(
-    'With ', B, ' ', spec$draws[[2L]], ', ',
-    if (perm) paste0('no p-value is below ', floor, ': adjusted over ', m, ' tests, none can be 0.05 or less. ')
-    else paste0('p-values are known to ', floor, ' at best: adjusted over ', m, ' tests, none above 0 is below 0.05. '),
-    'Give at least `', spec$draws[[1L]], ' = ', format(need, scientific = FALSE),
-    '`, or `split_adjust = "level"`.', call. = FALSE )
+    'With ', B, ' ', spec$draws[[2L]], ', p-values are known to ', format(low, digits = 2),
+    ' at best: adjusted over ', m, ' tests, none ', if (!perm) 'above 0 ', 'is below 0.05. Give at least `',
+    spec$draws[[1L]], ' = ', format(need, scientific = FALSE), '`, or `split_adjust = "level"`.', call. = FALSE )
 }
 
 

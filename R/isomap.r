@@ -49,6 +49,7 @@
 #' `metric = "precomputed"`.
 #'
 #' @inheritParams documentation
+#' @inheritParams split_ordination
 #'
 #' @param dm  A `dist` object, such as from [beta_div()] or [bray()], or a
 #'        symmetric numeric matrix of distances. Must not contain `NA`s or
@@ -228,6 +229,8 @@
 #' `r mieco_refs('tenenbaum2000', 'dijkstra1959', 'pedregosa2011', 'gower1966')`
 #'
 #' @inheritSection ordination_section Ordination result
+#'
+#' @inheritSection mieco_split Splitting an ordination
 #'
 #' @seealso [pcoa()], [nmds()], [dist_ord()]
 #'

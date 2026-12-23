@@ -20,7 +20,9 @@
 #'
 #' @param ord  An ordination: a result of any mieco ordination (such as
 #'        [pcoa()], [nmds()], [pca()], [rda()] or [dist_ord()]), or a numeric
-#'        matrix or data frame of coordinates with one row per sample.
+#'        matrix or data frame of coordinates with one row per sample. An
+#'        ordination made with `split` ([mieco_split]) has a surface fitted to
+#'        each level: a split result.
 #'
 #' @param y  The variables to fit: names of numeric (or logical) columns of
 #'        `data`, each fitted on its own; or one numeric vector with a value
@@ -99,6 +101,15 @@
 #' @param keep_gam  Keep each fitted `gam` object in the result (attribute
 #'        `gam`), to inspect it or predict from it with \pkg{mgcv}. Default:
 #'        `TRUE`.
+#'
+#' @param p_adjust  When `ord` is a split ordination (see [mieco_split]),
+#'        which fits the variables within each level: how to adjust each
+#'        variable's p-values over the levels, any method of
+#'        [stats::p.adjust()] (`'holm'`, the default; `'BH'`; `'none'`; ...).
+#'
+#' @param split_adjust  When `ord` is a split ordination: `'all'` (the
+#'        default) adjusts over the levels, `'level'` leaves each level's
+#'        p-values as they are.
 #'
 #' @return A data frame with one row per variable, and the columns (named
 #'   after `mgcv::summary.gam()`'s):

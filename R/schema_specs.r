@@ -1772,6 +1772,10 @@ FN_PARTS <- c(
 #------------------------------------------------------------------------------
 PAIRWISE_ONLY <- list(when = list(when_is('pairwise', TRUE)))
 PAIRWISE_OR_SPLIT <- list(when = list(when_any(when_is('pairwise', TRUE), when_set('split'))))
+# Of functions that go through the levels of a split `ord`.
+OF_SPLIT_ORD <- list(
+  p_adjust     = list(note = 'Only for an `ord` made with `split`.'),
+  split_adjust = arg('choice', choices = FORMALS, note = 'Only for an `ord` made with `split`.') )
 ALPHA_LEFT_OPEN <- arg('number', min = 0, max = 1, exclusive_min = TRUE)
 
 # The gemelli methods fit at most 10 axes.
@@ -1799,6 +1803,9 @@ FN_PARAMS_CHECKED <- list(
   alpha_gam          = list(p_adjust = PAIRWISE_OR_SPLIT),
   alpha_ttest        = list(p_adjust = PAIRWISE_OR_SPLIT),
   alpha_wilcoxon     = list(p_adjust = PAIRWISE_OR_SPLIT),
+  capda              = list(p_adjust = list(when = list(when_set('split')))),
+  envfit             = OF_SPLIT_ORD,
+  ord_surface        = OF_SPLIT_ORD,
   anosim             = list(p_adjust = PAIRWISE_ONLY),
   mrpp               = list(p_adjust = PAIRWISE_ONLY),
   permanova          = list(p_adjust = PAIRWISE_ONLY),
@@ -1861,6 +1868,10 @@ FN_PARAMS_CHECKED <- list(
   feature_volatility = list(n_features = INT1, importance = arg('choice', choices = c('impurity', 'permutation')))
 )
 
+# Methods without a model of the samples need `data` for `split` alone.
+for (fn in c('ca', 'dca', 'diffusion_map', 'dpcoa', 'isomap', 'largevis', 'mds', 'nmds', 'pacmap', 'pca', 'pcoa', 'phate',
+             'rpca', 'rpca_phylo', 'tsne', 'umap'))
+  FN_PARAMS_CHECKED[[fn]]$data <- list(when = list(when_set('split')))
 for (fn in names(FN_PARAMS_CHECKED))
   for (nm in names(FN_PARAMS_CHECKED[[fn]]))
     FN_PARAMS[[fn]][[nm]] <- FN_PARAMS_CHECKED[[fn]][[nm]]

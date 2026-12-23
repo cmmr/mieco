@@ -16,6 +16,7 @@
 #'
 #' @inheritParams anosim
 #' @inheritParams documentation
+#' @inheritParams split_ordination
 #'
 #' @param groups  Each sample's group, which the axes separate: a vector or
 #'        factor with one value per sample, matched to the samples in `dm` by
@@ -48,6 +49,14 @@
 #'        trace statistic. Default: `999`. Alternatively, a matrix with one
 #'        permutation of `1:n` per row, as from `permute::shuffleSet()`, to
 #'        use instead of random ones. `0` skips the test.
+#'
+#' @param p_adjust  With `split`: how to adjust the p-values over the
+#'        levels: any method of [stats::p.adjust()] (`'holm'`, the default;
+#'        `'BH'`; `'none'`; ...).
+#'
+#' @param split_adjust  With `split`: `'all'` (the default) adjusts
+#'        the p-values by `p_adjust` over all the levels, `'level'`
+#'        leaves each level's own p-value as it is.
 #'
 #' @return A numeric matrix with one row per sample and one column per
 #'   canonical axis, named `"CAP1"`, `"CAP2"`, etc., as described in
@@ -176,6 +185,8 @@
 #' `r mieco_refs('anderson2003', 'anderson2008')`
 #'
 #' @inheritSection ordination_section Ordination result
+#'
+#' @inheritSection mieco_split Splitting an ordination
 #'
 #' @seealso [lda()], [pcoa()], [plsda()], [permanova()], [dist_ord()]
 #'

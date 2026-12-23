@@ -23,6 +23,8 @@
 #'        [plsda()], [oplsda()], [splsda()] or [procrustes()] (or of
 #'        [dist_ord()] or [count_ord()] with one of those methods), or a
 #'        numeric matrix with one row per sample and one column per axis.
+#'        One made with `split` ([mieco_split]) has the features fitted to each
+#'        level's axes: a split result, for the `arrows` of its plot.
 #'        Not [tsne()], [umap()], [pacmap()], [phate()], [largevis()], [isomap()] or
 #'        [diffusion_map()]: see **Embeddings** below.
 #'

@@ -150,18 +150,16 @@ plot_split <- function (x, type, args, panels = NULL, max_panels = 12L, shared_a
     f    <- mieco_method('plot', x)
     args <- plot_name_args(f, args)
     each <- list()
+    skip <- NULL
     # split_args_mieco_<kind>(x, levels, args): list(args, those that every
-    # panel takes; each, by level, those of its own; why, by level, why this
-    # plot can't show it, or NA).
+    # panel takes; each, by level (its number), those of its own; skip, as
+    # plot_panels()'s).
     own <- mieco_method('split_args', x)
     if (!is.null(own)) {
       res  <- own(x, shown, args)
       args <- res$args
       each <- res$each
-      no   <- !is.na(res$why)
-      info$levels$tested[shown[no]] <- FALSE
-      info$levels$reason[shown[no]] <- res$why[no]
-      info$not_drawn <- shown[no]
+      skip <- res$skip
     }
     draw <- function (i, a) {
       if ('type' %in% names(formals(f))) a$type <- a$type %||% type
@@ -169,8 +167,11 @@ plot_split <- function (x, type, args, panels = NULL, max_panels = 12L, shared_a
       do.call(f, c(list(split_fit(x, i)), a))
     }
     if (any(kind %in% SPLIT_FREE_AXES)) info$note <- 'each panel is an ordination of its own, whose axes have an arbitrary direction'
-    if (isTRUE(args$add)) panel_add(info, shown, draw, args)
-    else plot_panels(info, shown, n, draw, args, shared)
+    if (isTRUE(args$add)) {
+      if (!is.null(skip)) info$levels$tested <- info$levels$tested & is.na(skip)
+      panel_add(info, shown, draw, args)
+    }
+    else plot_panels(info, shown, n, draw, args, shared, skip)
   }
   invisible(x)
 }
@@ -221,12 +222,19 @@ panel_left_out <- function (info, n, of) {
 #   args    The user's arguments: `main`, `sub` and `caption` are the
 #           figure's.
 #   shared  'both', 'x', 'y' or 'none'.
+#   skip    By level, why its result has nothing to draw here (a text to
+#           show in its panel), else NA; or NULL.
 #------------------------------------------------------------------------------
-plot_panels <- function (info, shown, of, draw, args, shared) {
+plot_panels <- function (info, shown, of, draw, args, shared, skip = NULL) {
 
   nms  <- split_names(info)
   ok   <- info$levels$tested
   note <- split_adjust_text(info)
+  why  <- paste0(split_untested(info), ': ', info$levels$reason)
+  if (!is.null(skip)) {
+    why[ok] <- skip[ok]
+    ok      <- ok & is.na(skip)
+  }
 
   # Several levels, one after another, share R's graphical state.
   op <- graphics::par(no.readonly = TRUE)
@@ -403,9 +411,7 @@ plot_panels <- function (info, shown, of, draw, args, shared) {
     rect <- c(x - m[[2L]], y - ph - m[[1L]], x + pw + rgt, y + m[[3L]])
     panel_cell(rect, page, cex)
     if (ok[[shown[[k]]]]) draw(shown[[k]], c(inner, lim))
-    else panel_reason(
-      paste0(if (shown[[k]] %in% info$not_drawn) 'Not drawn' else split_untested(info), ': ', info$levels$reason[[shown[[k]]]]),
-      inner, lim, places, tidy_x, tidy_y )
+    else panel_reason(why[[shown[[k]]]], inner, lim, places, tidy_x, tidy_y)
     last[[nms[[shown[[k]]]]]] <- list(
       rect = rect, mai = graphics::par('mai'), usr = graphics::par('usr'), ok = ok[[shown[[k]]]] )
   }

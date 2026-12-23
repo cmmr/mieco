@@ -18,6 +18,7 @@
 #' (`kernel = "adaptive"` or `"umap"`).
 #'
 #' @inheritParams documentation
+#' @inheritParams split_ordination
 #'
 #' @param dm  A `dist` object, such as from [beta_div()] or [bray()], or a
 #'        symmetric numeric matrix of distances. Must not contain `NA`s or
@@ -238,6 +239,8 @@
 #' `r mieco_refs('coifman2006', 'berry2015', 'haghverdi2016', 'wolf2018')`
 #'
 #' @inheritSection ordination_section Ordination result
+#'
+#' @inheritSection mieco_split Splitting an ordination
 #'
 #' @seealso [isomap()], [umap()], [pcoa()], [dist_ord()]
 #'

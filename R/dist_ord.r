@@ -45,6 +45,8 @@ ORDINATIONS <- local({
 #' metric's own function, such as [bray()]), then pass them to `dist_ord()`
 #' and `dist_test()`.
 #'
+#' @inheritParams split_ordination
+#'
 #' @param dm   The distances to ordinate: a `dist` object such as from
 #'        [beta_div()], or a symmetric matrix of distances. Every method
 #'        listed by `list_dist_ords()` takes distances.
@@ -165,6 +167,8 @@ ORDINATIONS <- local({
 #' `dist_ord()`, which always runs mieco's, to be sure.
 #'
 #' @inheritSection ordination_section Ordination result
+#'
+#' @inheritSection mieco_split Splitting an ordination
 #'
 #' @seealso [capda()], [capscale()], [dbrda()], [diffusion_map()], [isomap()], [largevis()], [mds()], [nmds()],
 #'   [pacmap()], [pcoa()], [phate()], [tsne()], [umap()], [list_dist_ords()]; [count_ord()] for [pca()],

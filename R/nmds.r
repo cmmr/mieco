@@ -16,6 +16,7 @@
 #' `dm` directly, with far less time and memory.
 #'
 #' @inheritParams documentation
+#' @inheritParams split_ordination
 #'
 #' @param dm  A `dist` object, such as from [beta_div()] or [bray()], or a
 #'        symmetric numeric matrix of distances. Must not contain `NA`s or
@@ -266,6 +267,8 @@
 #' The C code of `nmds()` is ported from scikit-learn 1.9.1's `sklearn.manifold.smacof()` and `sklearn.isotonic`, under scikit-learn's BSD-3-Clause license (Copyright (c) 2007-2026 The scikit-learn developers).
 #'
 #' @inheritSection ordination_section Ordination result
+#'
+#' @inheritSection mieco_split Splitting an ordination
 #'
 #' @seealso [pcoa()], [mds()], [beta_div()]
 #'

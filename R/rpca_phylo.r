@@ -51,6 +51,7 @@
 #'
 #' @inheritParams rpca
 #' @inheritParams documentation
+#' @inheritParams split_ordination
 #'
 #' @param counts   A numeric matrix of count data (samples \eqn{\times}
 #'        features), or any of the other objects listed in "Input Types".
@@ -197,6 +198,8 @@
 #' @inheritSection rpca Sequencing depth
 #' @inheritSection ordination_section Ordination result
 #' @inheritSection documentation Input Types
+#'
+#' @inheritSection mieco_split Splitting an ordination
 #'
 #' @seealso [rpca()], the same without a tree; [count_ord()]; the UniFrac
 #'   family ([unweighted_unifrac()], [weighted_unifrac()], ...), the

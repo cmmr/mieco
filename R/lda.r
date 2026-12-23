@@ -14,6 +14,7 @@
 #'
 #' @inherit pseudocount_section
 #' @inheritParams plsda
+#' @inheritParams split_ordination
 #'
 #' @param counts  A numeric matrix of feature values (samples \eqn{\times}
 #'        features), or any of the table types listed under "Input Types".
@@ -139,6 +140,8 @@
 #'
 #' @inheritSection ordination_section Ordination result
 #' @inheritSection documentation Input Types
+#'
+#' @inheritSection mieco_split Splitting an ordination
 #'
 #' @seealso [capda()], [plsda()], [pca()], [pcoa()], [permanova()], [count_ord()]
 #'

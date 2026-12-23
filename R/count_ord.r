@@ -41,6 +41,7 @@ COUNT_ORDS <- local({
 #' as [dist_ord()] does for the methods that take distances.
 #'
 #' @inheritParams documentation
+#' @inheritParams split_ordination
 #'
 #' @param method   The name of an ordination method: `"ca"`, `"cca"`, `"dca"`, `"dpcoa"`,
 #'        `"lda"`, `"oplsda"`, `"pca"`, `"plsda"`, `"rda"`, `"rpca"`, `"rpca_phylo"`, or
@@ -169,6 +170,8 @@ COUNT_ORDS <- local({
 #' always runs mieco's, to be sure.
 #'
 #' @inheritSection ordination_section Ordination result
+#'
+#' @inheritSection mieco_split Splitting an ordination
 #'
 #' @seealso [ca()], [cca()], [dca()], [dpcoa()], [lda()], [oplsda()], [pca()], [plsda()], [rda()], [rpca()], [rpca_phylo()], [splsda()], [list_count_ords()]; [dist_ord()] for
 #'   the methods that take distances.

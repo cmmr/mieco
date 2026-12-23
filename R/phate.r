@@ -28,6 +28,7 @@
 #' trends, [pcoa()] is simpler and shows the distances themselves.
 #'
 #' @inheritParams documentation
+#' @inheritParams split_ordination
 #'
 #' @param dm  A `dist` object, such as from [beta_div()] or [bray()], or a
 #'        symmetric numeric matrix of distances. Must not contain `NA`s or
@@ -224,6 +225,8 @@
 #' `r mieco_refs('moon2019', 'leeuw1977', 'borg2005')`
 #'
 #' @inheritSection ordination_section Ordination result
+#'
+#' @inheritSection mieco_split Splitting an ordination
 #'
 #' @seealso [diffusion_map()], [umap()], [mds()], [pcoa()], [dist_ord()]
 #'

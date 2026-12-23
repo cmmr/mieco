@@ -38,7 +38,7 @@
 #' | Kind of result | Parts, the default first |
 #' | :--- | :--- |
 #' | tests (`test`) | `test`, `table` (with `by`), `pairwise` (with `pairwise = TRUE`) |
-#' | ordinations (`ord`) | `scores`, `axes` (eigenvalues; gradient lengths for [dca()]), `loadings`, `biplot`, `cv_error` ([rpca_joint()]), `state_loadings`, `trajectories`, `feature_trajectories` ([ctf()]) |
+#' | ordinations (`ord`) | `scores`, `axes` (eigenvalues; gradient lengths for [dca()]), `loadings`, `biplot`, `fit` (one row: stress, R-squared, [capda()]'s test, ..., of the methods that have them), `cv_error` ([rpca_joint()]), `state_loadings`, `trajectories`, `feature_trajectories` ([ctf()]) |
 #' | [assoc_network()] | `nodes`, `edges`, `global` |
 #' | [assoc_network_compare()] | `nodes`, `global`, `jaccard`, `clusters`, `edges_x`, `edges_y`, `ari` |
 #' | [beta_partition_multi()] | `value`, `draws` (with `n_sites`) |

@@ -16,10 +16,12 @@
 #'
 #' * `add`: Whether to add to the current plot, such as `plot(ord)` of the
 #'   ordination that `x` was fitted to (`TRUE`), or start a new one
-#'   (`FALSE`, the default).
+#'   (`FALSE`, the default). For a split result, to each panel of the split
+#'   ordination.
 #' * `axes`: Which two of `x`'s axes to draw, by number among them. Default
 #'   `c(1, 2)`.
-#' * `p_max`: Draw only the variables with a `p_value` at most `p_max`.
+#' * `p_max`: Draw only the variables with a `p_value` at most `p_max` (of a
+#'   split result, [mieco_split], a `p_adjusted`).
 #'   Default `1`: all of them (including those with no p-value).
 #' * `col`: The colour of the arrows and labels.
 #' * `...`: With `add = FALSE`, passed on to [graphics::plot.default()],
@@ -54,6 +56,19 @@ NULL
 
 
 
+# A level of a split result whose ordination has fewer axes than are drawn.
+split_args_mieco_envfit <- function (x, levels, args) {
+  info <- split_info(x)
+  nms  <- split_names(info)
+  fits <- attr(x, 'fits', exact = TRUE)
+  k    <- vapply(seq_along(nms), function (i) if (i %in% levels && !is.null(f <- fits[[nms[[i]]]])) length(envfit_axes(f)) else NA_integer_, 0L)
+  list(args = args, each = list(), skip = split_few_axes(k, info, args$axes))
+}
+
+# The names of an envfit() result's columns that are axes.
+envfit_axes <- function (x) setdiff(names(x), c('variable', 'level', 'r2', 'p_value', 'p_adjusted', 'z'))
+
+
 # The plot of envfit() results (?envfit_plots).
 plot_mieco_envfit <- function (
     x, add = FALSE, axes = c(1, 2), p_max = 1, col = 'blue3', ... ) {
@@ -62,7 +77,7 @@ plot_mieco_envfit <- function (
     stop_input('`add` must be TRUE or FALSE.', arg = 'add')
   p_max <- check_limits(p_max, 'p_max', 'plot_mieco_envfit')
 
-  cols <- setdiff(names(x), c('variable', 'level', 'r2', 'p_value', 'p_adjusted', 'z'))
+  cols <- envfit_axes(x)
   if (length(cols) < 2)
     stop_input('`x` has only one axis: there is nothing to draw in two dimensions.', arg = 'x')
   cols <- cols[plot_axes(axes, length(cols))]

@@ -17,6 +17,7 @@
 #' gradients, that never copies `dm` into an \eqn{n \times n} matrix.
 #'
 #' @inheritParams documentation
+#' @inheritParams split_ordination
 #'
 #' @param dm  A `dist` object, such as from [beta_div()] or [bray()], or a
 #'        symmetric numeric matrix of distances. Must not contain `NA`s or
@@ -262,6 +263,8 @@
 #' `r mieco_refs('maaten2008', 'maaten2014', 'belkina2019', 'kobak2021', 'pedregosa2011')`
 #'
 #' @inheritSection ordination_section Ordination result
+#'
+#' @inheritSection mieco_split Splitting an ordination
 #'
 #' @seealso [umap()], [pcoa()], [nmds()], [dist_ord()], [beta_div()]
 #'

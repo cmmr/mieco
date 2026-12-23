@@ -12,6 +12,7 @@
 #' the same results as [dbrda()].
 #'
 #' @inheritParams dbrda
+#' @inheritParams split_ordination
 #'
 #' @return A numeric matrix with one row per sample and one column per axis,
 #'   as described in "Ordination result" below. Constrained axes come first,
@@ -125,6 +126,8 @@
 #' `r mieco_refs('legendre1999', 'anderson2003', 'legendre2012')`
 #'
 #' @inheritSection ordination_section Ordination result
+#'
+#' @inheritSection mieco_split Splitting an ordination
 #'
 #' @seealso [dbrda()], [pcoa()], [permanova()], [dist_ord()], [beta_div()]
 #'

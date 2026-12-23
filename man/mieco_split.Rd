@@ -32,6 +32,10 @@ The functions that take \code{split}: \code{\link[=alpha_test]{alpha_test()}} an
 (\code{\link[=alpha_wilcoxon]{alpha_wilcoxon()}}, \code{\link[=alpha_ttest]{alpha_ttest()}}, \code{\link[=alpha_kruskal]{alpha_kruskal()}}, \code{\link[=alpha_lm]{alpha_lm()}},
 \code{\link[=alpha_cor]{alpha_cor()}}, \code{\link[=alpha_gam]{alpha_gam()}} and \code{\link[=alpha_clme]{alpha_clme()}}). \code{\link[=mieco_schema]{mieco_schema()}}'s
 entries say so for a program (\code{split}).
+
+Of ordinations: \code{\link[=dist_ord]{dist_ord()}}, \code{\link[=count_ord]{count_ord()}} and each of their methods
+(see "Splitting an ordination"). Of plots of a count table:
+\code{\link[=plot_composition]{plot_composition()}}.
 }
 \section{Splitting}{
 
@@ -114,6 +118,40 @@ it was \code{tested}, and the \code{reason} when not), \code{adjust} (\code{"all
 \code{\link[=result_parts]{result_parts()}} lists the others.
 }
 
+\section{Splitting an ordination}{
+
+
+\code{split = "Body Site"} ordinates each level of that column of \code{data} on its
+own: the distances between the level's samples, or its part of the count
+table, as if there were no others. (A feature that none of its samples has
+stays in the table, as zeros.)
+\itemize{
+\item \strong{The result} is a table of every level's scores, with the split
+column first. \code{as.data.frame(x, part = )} gives the other tables of
+every level too: the \code{axes} and their share of the variance, the
+\code{loadings}, the constraints (\code{biplot}), and \code{fit}, which has a row per
+level (R-squared, stress, ...). \code{\link[=split_level]{split_level()}} gives one level's
+ordination.
+\item \strong{The axes of different levels are not the same axes.} Each ordination
+finds the directions in which its own samples differ, and their signs
+and (for \code{\link[=nmds]{nmds()}}, \code{\link[=tsne]{tsne()}}, \code{\link[=umap]{umap()}} and the like) rotation are
+arbitrary. What can be compared is the picture: how well groups separate,
+which samples stand apart, how much the first axes explain. To place the
+samples of every level on the same axes, ordinate them together, without
+\code{split}, and colour them by it.
+\item \strong{A level with too few samples} for the method, or whose samples don't
+differ, has the \code{reason} in place of scores.
+\item \strong{What is fitted to it follows.} \code{\link[=envfit]{envfit()}}, \code{\link[=ord_surface]{ord_surface()}} and
+\code{\link[=ord_biplot]{ord_biplot()}} of a split ordination fit each level's variables or
+features to that level's axes, and give a split result, with p-values
+adjusted over the levels.
+\item \strong{The plot} (\code{\link[=plot_scatter]{plot_scatter()}}) is a panel per level, with axes of its
+own, one colour per group in all, and one legend. \code{ellipses}, \code{hulls},
+\code{spiders} and biplot arrows are each level's, and \code{\link[=plot_envfit]{plot_envfit()}} and
+\code{\link[=plot_contour]{plot_contour()}} with \code{add = TRUE} draw over the panels.
+}
+}
+
 \section{Plots}{
 
 
@@ -126,6 +164,8 @@ compared: every panel keeps a place for every group. A level that
 couldn't be tested has a panel too, with the reason.
 \item \code{\link[=plot_forest]{plot_forest()}} draws one forest, with the pairs of each level under
 its name.
+\item \code{\link[=plot_scatter]{plot_scatter()}} of an ordination, \code{\link[=plot_envfit]{plot_envfit()}} and \code{\link[=plot_contour]{plot_contour()}}
+draw a panel per level, each with axes of its own.
 }
 
 P-values shown are the adjusted ones, over all the levels, as the caption
@@ -140,7 +180,7 @@ says how many are left out. Fewer are drawn where the page is too
 small for that many. Default: \code{12}.
 \item \code{shared_axes}: which axes the panels share: \code{"both"}, \code{"x"}, \code{"y"} or
 \code{"none"}. \code{NULL} (the default) for the plot's own choice, \code{"both"} for
-those of alpha diversity.
+those of alpha diversity, \code{"none"} for those of ordinations.
 }
 }
 
@@ -168,6 +208,13 @@ those of alpha diversity.
     res <- alpha_kruskal(shannon, 'dose', meta, pairwise = TRUE, split = 'site')
     as.data.frame(res, part = 'pairwise')
     plot_forest(res)
+
+    # An ordination of each site's samples, in panels.
+    counts <- matrix(rpois(72 * 10, 20), 72)
+    counts[meta$diet == 'high', 1:3] <- 2 * counts[meta$diet == 'high', 1:3]
+    ord <- pcoa(bray(counts), data = meta, split = 'site')
+    plot_scatter(ord, 'diet', meta, ellipses = 'data')
+    as.data.frame(ord, part = 'axes')
 
 }
 \references{

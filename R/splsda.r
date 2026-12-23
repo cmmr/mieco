@@ -15,6 +15,7 @@
 #'
 #' @inherit pseudocount_section
 #' @inheritParams plsda
+#' @inheritParams split_ordination
 #'
 #' @param n_features  The number of features each component keeps
 #'        (`mixOmics`' `keepX`): one whole number for every component, or
@@ -185,6 +186,8 @@
 #'
 #' @inheritSection ordination_section Ordination result
 #' @inheritSection documentation Input Types
+#'
+#' @inheritSection mieco_split Splitting an ordination
 #'
 #' @seealso [splsda_tune()], [predict.mieco()], [plsda()],
 #'   [oplsda()], [permanova()], [count_ord()]

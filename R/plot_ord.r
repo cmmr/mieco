@@ -24,6 +24,14 @@
 #' and the target of a Procrustes rotation. Groups of samples can be
 #' outlined with ellipses, convex hulls or spiders. Nothing else is
 #' recomputed: this is a quick look at results already in hand.
+#'
+#' An ordination of each level of a column (`split`, see [mieco_split]) is
+#' drawn as a panel per level: `groups`, `data` and the other arguments are for
+#' the samples of all the levels, as without a split, and so are the colours
+#' and the legend. A level whose ordination has fewer axes than are drawn says
+#' so in its panel. `arrows` are then the [ord_biplot()] of the split
+#' ordination.
+#'
 #' [plot_scatter()] also draws a numeric matrix from anywhere, with a row
 #' per sample and two or more columns, as an ordination.
 #'
@@ -61,6 +69,7 @@
 #'   of [ca()], [cca()] and [dca()]. With `scaling = 'contribution'`, those
 #'   contributing most to the plane first. With `arrows`, how many of them
 #'   to draw.
+#'   In the small panels of a split ordination the default is fewer.
 #' * `arrows`: Features of a table to draw as arrows in place of the
 #'   loadings: the result of [ord_biplot()] for this
 #'   ordination, such as `ord_biplot(ord, count_rollup(counts, "Genus"))`
@@ -1083,17 +1092,25 @@ split_args_mieco_ord <- function (x, levels, args) {
     for (i in ids) each[[i]]['arrows'] <- list(own[[nms[[as.integer(i)]]]])
   }
 
-  # A level with fewer axes than are drawn.
-  why  <- rep(NA_character_, length(ids))
-  axes <- args$axes %||% c(1, 2)
-  k    <- vapply(fits[nms[levels[ok]]], ncol, 0L)
-  if (is.numeric(axes) && any(k > 1L)) {
-    few <- k < max(axes, na.rm = TRUE)
-    n   <- vapply(fits[nms[levels[ok]]], nrow, 0L)
-    why[ok][few] <- sprintf('its %d samples give %d ax%s.', n, k, ifelse(k == 1L, 'is', 'es'))[few]
-  }
+  # (Of one axis each, every level is drawn as strips.)
+  k <- rep(NA_integer_, length(nms))
+  k[levels[ok]] <- vapply(fits[nms[levels[ok]]], ncol, 0L)
+  list(
+    args = args[!names(args) %in% c('groups', 'data')], each = each,
+    skip = if (any(k > 1L, na.rm = TRUE)) split_few_axes(k, info, args$axes) )
+}
 
-  list(args = args[!names(args) %in% c('groups', 'data')], each = each, why = why)
+
+# Why the levels whose ordination has `k` axes (NA for one not drawn) can't
+# be drawn on `axes`, or NA: plot_panels()'s `skip`.
+split_few_axes <- function (k, info, axes) {
+  axes <- axes %||% c(1, 2)
+  out  <- rep(NA_character_, length(k))
+  if (!is.numeric(axes)) return (out)  # the drawing function's error
+  few  <- !is.na(k) & k < max(axes, 2, na.rm = TRUE)
+  out[few] <- sprintf(
+    'Not drawn: its %d samples give %d ax%s.', info$levels$n_samples, k, ifelse(k == 1L, 'is', 'es') )[few]
+  out
 }
 
 

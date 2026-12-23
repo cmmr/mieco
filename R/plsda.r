@@ -14,6 +14,7 @@
 #'
 #' @inherit pseudocount_section
 #' @inheritParams documentation
+#' @inheritParams split_ordination
 #'
 #' @param counts  A numeric matrix of feature abundances (samples
 #'        \eqn{\times} features), or any of the table types listed under
@@ -175,6 +176,8 @@
 #'
 #' @inheritSection ordination_section Ordination result
 #' @inheritSection documentation Input Types
+#'
+#' @inheritSection mieco_split Splitting an ordination
 #'
 #' @seealso [oplsda()], [splsda()], [pca()], [rda()], [permanova()], [count_ord()]
 #'

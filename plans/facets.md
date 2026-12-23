@@ -321,6 +321,26 @@ Arguments of the plots of split results:
 | `max_panels` | 12 | the most drawn, the first in level order; the caption says how many were left out |
 | `shared_axes` | per plot (`split_axes()`: `'both'`, but `'none'` for ordinations) | `'both'`, `'x'`, `'y'` or `'none'` |
 
+Since phase 2:
+
+- **What differs between the panels stays in them.** An axis title that is not
+  the same in every panel (`PCoA1 (35.3%)`) is each panel's own, and the
+  margins are measured with it.
+- **Each panel its own arguments** (`split_args_mieco_<kind>()`). A drawing
+  function that takes something for every sample (`groups`, `data`, `col`) or
+  for every level (`arrows`) can't be given the same by every panel. This hook
+  returns `args` (what all take), `each` (by level, its own) and `skip` (by
+  level, why this plot can't draw it: a panel with that text).
+- **`add = TRUE`** (`panel_add()`): `plot_panels()` leaves in `PANEL$last` where
+  its panels are and their coordinates, and the plot of a split result with
+  `add = TRUE` draws over them, level by level. It checks that they are still
+  the last thing drawn on the device (its size and `par('usr')`).
+- **A function that draws without making a result** calls
+  `plot_split_panels(info, draw, args, share)` itself, with an `info` like
+  `split_info()`'s (`plot_composition()`).
+- **The legend** goes on the side asked for even if a cell alone had no room
+  for it there, and the measuring pass leaves it its room.
+
 - **Grid** (`panel_grid()`): the rows and columns that give the largest
   panels on this page, a little wider than high, filled by rows. (Two split
   columns, later: the first across, the second down, as rbiom.)
@@ -329,7 +349,8 @@ Arguments of the plots of split results:
 - **Small pages:** as many panels as fit at 1.4 × 1.3 inches (`PANEL_MIN`),
   the caption saying so; type shrinks with the cell, to 0.65.
 
-**`plot_divide()` is not built.** No plot of phase 1 divides the page. A plot
+**`plot_divide()` is not built.** No plot of phases 1 and 2 divides the page
+(`plot_composition(heatmap = TRUE)`, which does, is an error with `split`). A plot
 that does (`layout()`, `par(mfrow)`, `par(oma)`) needs `plot_divide(mat, widths,
 heights, oma = )` in their place: inside a cell it adds its `oma` to the
 cell's and sets `par(mfg = c(1, 1))`, so that the first sub-figure doesn't
@@ -337,7 +358,7 @@ start a page. In the trial the `mfg` half alone fixed 6 of the 14 above; the
 other 8 set `oma` themselves. `par('din')` in `zero_pattern`,
 `feature_volatility` and `plot_legend_outer_draw()` becomes the cell's size.
 Of the plots with a tier of `panels`, `neutral_model()`'s with `groups` need
-it (phase 4), and `plot_composition(heatmap = TRUE)` (phase 2); the others that
+it (phase 4), as would `plot_composition(heatmap = TRUE)`; the others that
 divide the page have the tier `none`.
 
 ### Work and risk by plot family
@@ -346,8 +367,8 @@ divide the page have the tier `none`.
 |:--|:--|:--|
 | Alpha box, scatter, curve, forest | done in phase 1 | |
 | Distance tests | the `dotchart`; nothing for `null`, `bar` | low |
-| Ordination scatter | subset the drawn rows and row-wise attributes (`weights`, `target`, `test`); colours from all groups | medium: many overlays |
-| Composition | selection and colours before the panels, one legend; `heatmap = TRUE` through `plot_divide()` | medium: `cb_draw()` lays out its own margins |
+| Ordination scatter, envfit, contours | done in phase 2 | |
+| Composition | done in phase 2, without `heatmap = TRUE` | |
 | DA plots | `alpha`, effect and p columns differ by method, but `da_plot()` is shared | low |
 | Forest and rank with many features | fewer rows per panel (`plot_rows_fit()`) | low |
 | Heatmaps with keys | each panel its key, or one shared key with a joined colour range | medium |
@@ -395,27 +416,40 @@ divide the page have the tier `none`.
    Splitting`; name the function in `?mieco_split`. The section is worded for
    the alpha tests' metrics; widen it.
 9. **Tests:** a call in `SPLIT_PROBES`; the family in the loops of
-   `test-split.r` (both tiers) and `test-plot_panels.r`.
+   `test-split.r` (both tiers) and `test-plot_panels.r`, or files of its own
+   (`test-split_ord.r`, `test-split_composition.r`).
+
+More cases, from phase 2:
+
+- **A function without p-values** has no `tables` in its row (`split_ord()`), and
+  takes `split` alone. `split$adjust` and `split$p_adjust` are then `NULL`, and a
+  level without a result is "No result", not "Not tested"
+  (`split_untested()`).
+- **A function that didn't take `data`** gains it, for `split`, before `split`;
+  its schema `when` is `when_set('split')`.
+- **A function of a result** (`envfit()` of an ordination) has no `split`: it
+  follows its input's. Its row has `follows = TRUE`, and its first line is
+  `if (split_follows(ord, missing(p_adjust), split_adjust)) return
+  (split_run(environment()))`. `split_follow()` puts the levels' own results in
+  place of the input and matches the other arguments to the samples, which
+  `split$samples` keeps in their order. Every other function that is given a
+  split result stops (`stop_split_input()`, from `mieco_begin()`), unless
+  `SPLIT_READERS` names it.
+- **`dm ~ terms`** is taken apart by `split_run()` (`split_lhs()`). The line that
+  calls it comes after the lines that sort out `groups` and `formula`.
 
 What `split_run()` doesn't do yet, because no alpha test needs it:
 
-- **Results that aren't data frames** (tests, a list; ordinations, a matrix).
-  The combined table is `as.data.frame()`'s; a split `permanova()` is then a
-  data frame of kind `c('permanova', 'test', 'split')`, whose readers must not
-  expect `x$statistic`. Phase 3 checks every reader of kind `test`. For an
-  ordination (phase 2) the scores stack as `as.data.frame()` gives them.
-- **Functions with `...`** (their arguments must join `given`), and inputs
-  other than `x`: `sample_subset()` handles distances and count tables on
-  either margin, but `margin` must be among the arguments passed on. Count
-  tables also drop the features that are 0 throughout a level.
-- **A `permutations` matrix**, which can't follow the split: an error, as
-  `na_rule()`'s.
+- **Results that are lists** (tests). The combined table is
+  `as.data.frame()`'s; a split `permanova()` is then a data frame of kind
+  `c('permanova', 'test', 'split')`, whose readers must not expect
+  `x$statistic`. Phase 3 checks every reader of kind `test`. (Matrices, the
+  ordinations, are done.)
+- **Functions with `...`** (their arguments must join `given`).
 - **`reject`** (made again from the pooled `p_adjusted`), several adjusted
   columns (`permdisp()`, `maaslin3()`), and functions whose procedure can't be
   pooled (a field for the `'own'` rows of the adjustment table, with the error
   for `split_adjust = 'all'`).
-- **The floor of permutation p-values** is 1 / (permutations + 1):
-  `split_floor_warning()` uses 1 / draws, `alpha_clme()`'s.
 - **`strata`** and other rows of the design: `split_check()` reads the
   arguments in `vars`.
 - **"auto" settings** are said and recorded per level (`say_auto()` treats each
@@ -445,7 +479,11 @@ or more than 30 are shown disabled.
    type, driven by the registry; `split_level()`; schema fields;
    `methods_text()`, `print()`, `as.data.frame()`; and the alpha tests, with
    box and scatter panels and the combined forest. Usable by itself.
-2. **Ordination per level,** and `plot_composition()`.
+2. **Ordination per level,** and `plot_composition()` (done 2026-12-23):
+   `dist_ord()`, `count_ord()` and all 25 of their methods; `envfit()`,
+   `ord_surface()` and `ord_biplot()` of a split ordination; panels of the
+   scatter, envfit and contour plots, also with `add = TRUE`; bars of
+   `plot_composition()`.
 3. **Distance tests** (the combined chart) and `da_test()` (volcano, MA).
 4. **The rest:** curves, correlograms, ecology scatters, group bars, source
    tracking; `dysbiosis_score()` and `first_differences()`.
@@ -518,6 +556,56 @@ Phase 1, 2026-12-23.
     attributes; the first is `tests`, as `alpha_clme()`'s.
 15. **`plot_box(sub = )`** and the like never worked for the alpha tests: `sub`
     matched an argument of the drawing function and shifted the rest. Fixed.
+
+
+Phase 2, 2026-12-23.
+
+1. **`split` on the 25 methods of `dist_ord()` and `count_ord()`.** Left out:
+   `rpca_joint()` and `ctf()`, whose inputs are not one table of independent
+   samples (several tables with test samples held out; subjects by states, of
+   which a level may hold only some states); `coinertia()`, `procrustes()` and
+   `procrustes_test()`, which compare two configurations of the same samples:
+   what they give per level is a statistic and a p-value, a row of a combined
+   chart, as `mantel()`'s, not a picture. They can follow phase 3's tests.
+2. **A result is a table of scores,** a data frame, as every split result, not
+   a matrix with every level's rows: their axes are not the same axes. The
+   functions that read an ordination stop with an error that names
+   `split_level()`, or follow the split.
+3. **Following, rather than splitting again:** `envfit(ord, meta)` of a split
+   ordination is split by the same column. Asking for `split` again would let
+   the two disagree. The split column itself, constant in each level, is left
+   out of the variables.
+4. **`p_adjust` and `split_adjust` of `envfit()` and `ord_surface()`:** each
+   variable's tests over the levels. A factor's rows (one per level of the
+   factor) are one test.
+5. **Features that no sample of a level has stay in its table, as zeros,** as
+   the direct call on those samples has them. All the methods take them but
+   `lda()`, for which a constant feature makes the covariance singular: its
+   levels then have that as their reason. (The differential abundance methods
+   drop them: there each feature is a test.)
+6. **A level of one sample has no result** in any method, though some
+   (`tsne()`, `umap()`) place a single point. A level of two has one axis: it
+   is in the tables, and its panel of a two-axis figure says so.
+7. **The part `fit`,** for plain results too: the numbers that say how good an
+   ordination is had no table, and comparing them between levels is one of the
+   uses of a split.
+8. **Not in panels:** `rank` (a name per feature in every panel, of loadings on
+   axes that differ between levels), and `curve`, which only `rpca_joint()` and
+   `ctf()` have.
+9. **Loadings in a panel:** 3 to 10 names by the panel's size, where a plot of
+   its own has 10.
+10. **`plot_composition()`** chooses features and colours from every level's
+    samples, and orders the samples by one ordering of all of them (the first
+    axis of one PCoA), so that the panels read the same way. Whether the
+    samples' names are drawn is decided for all the panels, by the fullest.
+    `split` with `heatmap = TRUE` is an error: the heatmap would need
+    `plot_divide()`, and its rows' names again in every panel. The value
+    gains `level` and `split`; `x` is within each panel.
+11. **`split$fn` and `split$samples`** are new fields of every split result:
+    the function whose row of `SPLIT_FNS` applies, and each sample's level in
+    the input's order, for arguments given by position at plotting time.
+12. **A bug of phase 1:** arguments given by position alone to the plot of a
+    split result were dropped (`plot_box(res, 'observed')`).
 
 
 ## References

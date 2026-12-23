@@ -29,6 +29,7 @@
 #' longer than `pcoa()`.
 #'
 #' @inheritParams nmds
+#' @inheritParams split_ordination
 #'
 #' @param n_starts The number of random starts to run after the start from the
 #'        PCoA solution, from 0 to 1000. Default: `4`
@@ -173,6 +174,8 @@
 #' The C code of `mds()` is ported from scikit-learn 1.9.1's `sklearn.manifold.smacof()`, under scikit-learn's BSD-3-Clause license (Copyright (c) 2007-2026 The scikit-learn developers).
 #'
 #' @inheritSection ordination_section Ordination result
+#'
+#' @inheritSection mieco_split Splitting an ordination
 #'
 #' @seealso [pcoa()], [nmds()], [beta_div()]
 #'

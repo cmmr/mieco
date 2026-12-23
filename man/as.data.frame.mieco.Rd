@@ -62,7 +62,7 @@ would be: \code{data.frame(shannon = shannon(counts))}.
 \tabular{ll}{
    Kind of result \tab Parts, the default first \cr
    tests (\code{test}) \tab \code{test}, \code{table} (with \code{by}), \code{pairwise} (with \code{pairwise = TRUE}) \cr
-   ordinations (\code{ord}) \tab \code{scores}, \code{axes} (eigenvalues; gradient lengths for \code{\link[=dca]{dca()}}), \code{loadings}, \code{biplot}, \code{cv_error} (\code{\link[=rpca_joint]{rpca_joint()}}), \code{state_loadings}, \code{trajectories}, \code{feature_trajectories} (\code{\link[=ctf]{ctf()}}) \cr
+   ordinations (\code{ord}) \tab \code{scores}, \code{axes} (eigenvalues; gradient lengths for \code{\link[=dca]{dca()}}), \code{loadings}, \code{biplot}, \code{fit} (one row: stress, R-squared, \code{\link[=capda]{capda()}}'s test, ..., of the methods that have them), \code{cv_error} (\code{\link[=rpca_joint]{rpca_joint()}}), \code{state_loadings}, \code{trajectories}, \code{feature_trajectories} (\code{\link[=ctf]{ctf()}}) \cr
    \code{\link[=assoc_network]{assoc_network()}} \tab \code{nodes}, \code{edges}, \code{global} \cr
    \code{\link[=assoc_network_compare]{assoc_network_compare()}} \tab \code{nodes}, \code{global}, \code{jaccard}, \code{clusters}, \code{edges_x}, \code{edges_y}, \code{ari} \cr
    \code{\link[=beta_partition_multi]{beta_partition_multi()}} \tab \code{value}, \code{draws} (with \code{n_sites}) \cr

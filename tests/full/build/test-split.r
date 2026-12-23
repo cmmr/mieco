@@ -421,7 +421,8 @@ expect_identical(mieco_schema('alpha_clme')$split$plots, list(box = 'panels'))
 expect_true(mieco_schema('alpha_test')$split$adjust)
 expect_null(mieco_schema('permanova')$split)
 takes <- names(Filter(function (f) 'split' %in% names(formals(f)), mget(getNamespaceExports('mieco'), ns, mode = 'function', ifnotfound = NA)))
-expect_identical(sort(takes), sort(c('alpha_test', names(ns$SPLIT_FNS))))
+follow <- names(Filter(function (s) isTRUE(s$follows), ns$SPLIT_FNS))   # their `ord` is what is split
+expect_identical(sort(takes), sort(c('alpha_test', 'dist_ord', 'count_ord', 'plot_composition', setdiff(names(ns$SPLIT_FNS), follow))))
 s <- mieco_schema('plot_box')$kinds
 expect_identical(s$alpha_test$split$shows, 'panels')
 expect_identical(s$alpha_test$split$shared_axes, 'both')

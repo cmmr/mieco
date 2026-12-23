@@ -137,7 +137,7 @@ expect_identical(sum(w == 'Kruskal-Wallis Test of Shannon Diversity Index, Split
 expect_true(all(sprintf('L%02d', 1:8) %in% w))
 expect_identical(sum(w == 'Shannon Diversity Index'), 1L)         # one axis title
 expect_true(has(w, "p-values adjusted by Holm's method over the 7 levels tested"))
-expect_true(has(w, 'Not tested.'))
+expect_true(has(w, 'Not tested:'))
 
 w <- words(plot_box(kw, max_panels = 3))
 expect_true(has(w, 'the first 3 of 8 levels of site') && !'L04' %in% w)
@@ -150,11 +150,11 @@ expect_false(has(words(plot_box(kw, panels = 'L02', main = '')), 'L02'))
 
 # A level that wasn't tested: with the shared axes, or none; its reason cut
 # to what the panel holds.
-expect_true(has(words(plot_box(kw, shared_axes = 'none')), 'Not tested.'))
+expect_true(has(words(plot_box(kw, shared_axes = 'none')), 'Not tested:'))
 few <- alpha_cor(adiv[1:37, ], 'age', meta[1:37, ], split = 'site', cpus = 1)
 expect_identical(as.data.frame(few, part = 'levels')$tested, c(TRUE, TRUE, TRUE, FALSE))
-for (a in c('both', 'x', 'none')) expect_true(has(words(plot_scatter(few, shared_axes = a)), 'Not tested.'), info = a)
-expect_true('Not tested. ...' %in% words(plot_scatter(few), 3, 3.5) || has(words(plot_scatter(few), 3, 3.5), '...'))
+for (a in c('both', 'x', 'none')) expect_true(has(words(plot_scatter(few, shared_axes = a)), 'Not tested:'), info = a)
+expect_true('Not tested: ...' %in% words(plot_scatter(few), 3, 3.5) || has(words(plot_scatter(few), 3, 3.5), '...'))
 
 # One level: an ordinary plot, titled with it.
 w <- words(plot_box(kw, panels = 'L02'))

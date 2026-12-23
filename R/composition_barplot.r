@@ -84,12 +84,24 @@
 #'        stack order (bottom to top), or named by segment (see Value) to
 #'        replace only those.
 #'
+#' @param split  Draws a panel per level of a column of `data` (each body site,
+#'        say), with one legend: its name, or one value per sample, as
+#'        `groups`, which can then arrange the bars within each panel. The
+#'        features, their colours and the order of the samples are chosen
+#'        once, from the samples of every level, so that the panels can be
+#'        compared. Samples with a missing value (`NA`) in it are left out.
+#'        `NULL` (the default) for one plot. See [mieco_split]. Not with
+#'        `heatmap = TRUE`, which divides the page itself.
+#'
 #' @param ...  Passed on to [graphics::barplot()], such as `ylab` or
 #'        `cex.names`. `main` replaces the title (by default, such as
 #'        "Composition of 49 Samples by site": the number of samples drawn,
 #'        and `groups` when it names a column of `data`); `sub` adds a
 #'        subtitle under it, and `caption` replaces the caption under the
-#'        plot (`caption = ""` drops it).
+#'        plot (`caption = ""` drops it). With `split`, also which levels to
+#'        draw (`panels`), how many at most (`max_panels`) and which axes they
+#'        share (`shared_axes`: `"y"`, the default, or `"both"` for bars of one
+#'        width): see "Plots" in [mieco_split].
 #'
 #' @details
 #' **Which features.** Each sample's counts are divided by their sum, and
@@ -172,6 +184,10 @@
 #'   order.
 #' * `x`: the bars' positions on the x axis, as [graphics::barplot()]
 #'   returns them.
+#' * `level` and `split` (with `split`): each drawn sample's level, a factor,
+#'   and what was split (`by`, `levels` and `samples`, as in [mieco_split]).
+#'   The samples are in the order of the levels, and `x` is within each
+#'   one's panel (`NA` for a level that wasn't drawn).
 #' * `clr`: with `heatmap = TRUE`, the heatmap's values (drawn features by
 #'   drawn samples).
 #'

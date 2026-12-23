@@ -100,7 +100,13 @@ argument \code{split}, see \link{mieco_split}): \code{max_columns}, the most col
 takes; \code{adjust}, whether it has p-values to adjust over the levels
 (\code{split_adjust}); and \code{plots}, how each plot of its results shows the
 levels, \code{"panels"} or \code{"combined"}, named by plot; those not named
-can't. A form offers the split only where this is present.
+can't. A form offers the split only where this is present, with a
+\code{max_columns} above 0. It is 0 for a function that has no argument
+\code{split} but goes through the levels of its input when that is a split
+result: \code{follows} is then the input's name (\code{\link[=envfit]{envfit()}}'s \code{"ord"}). A
+wrapper's \code{adjust} is for all its methods; one that only some have is in
+those methods' own entries. \code{\link[=plot_composition]{plot_composition()}}, which draws the panels
+itself, has the arguments for them as \code{args}, described as in \code{kinds}.
 \item \code{rules}: Constraints between arguments, when there are any: a list of
 rules, each with \code{when} (conditions, as for an argument, all of which
 must hold for the rule to apply; absent, it always applies) and one

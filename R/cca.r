@@ -19,6 +19,7 @@
 #'
 #' @inheritParams rda
 #' @inheritParams permanova
+#' @inheritParams split_ordination
 #'
 #' @param counts  A numeric matrix of non-negative feature abundances
 #'        (samples \eqn{\times} features), or any of the table types listed
@@ -206,6 +207,8 @@
 #' @inheritSection ordination_section Ordination result
 #' @inheritSection documentation Input Types
 #'
+#' @inheritSection mieco_split Splitting an ordination
+#'
 #' @seealso [ca()], [rda()], [dbrda()], [pca()], [count_ord()]
 #'
 #' @export
@@ -344,6 +347,7 @@ cca_row_weights <- function (w, labels) {
 #' correspondence analysis.
 #'
 #' @inheritParams cca
+#' @inheritParams split_ordination
 #'
 #' @param counts  A numeric matrix of non-negative feature abundances
 #'        (samples \eqn{\times} features), or any of the table types listed
@@ -439,6 +443,8 @@ cca_row_weights <- function (w, labels) {
 #'
 #' @inheritSection ordination_section Ordination result
 #' @inheritSection documentation Input Types
+#'
+#' @inheritSection mieco_split Splitting an ordination
 #'
 #' @seealso [cca()], [dca()], [pca()], [count_ord()]
 #'
