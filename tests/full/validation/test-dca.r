@@ -11,7 +11,7 @@
   #--------------------------------------------------
   # The method written out in R, with a dense matrix for each step, to
   # check the solver and the rescaling apart from decorana(), which stops
-  # at 6 to 9 digits.
+  # at 5 to 9 digits.
   #--------------------------------------------------
 
   # The matrix that detrends sample scores against an axis `a`.

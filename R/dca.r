@@ -154,8 +154,8 @@
 #' `dca()` gives the same sample and species scores, decorana values,
 #' eigenvalues (`dispersion`) and axis lengths as `vegan::decorana()`, which
 #' is DECORANA with the corrections of Oksanen & Minchin (1997), signs of
-#' the axes included. The decorana values agree to about 12 digits, and the
-#' scores to between 6 and 9, which is as far as `decorana()`'s own iteration
+#' the axes included. The decorana values agree to 10 digits or more, and the
+#' scores to between 5 and 9, which is as far as `decorana()`'s own iteration
 #' goes before it stops; `dca()` goes on to rounding. The differences:
 #'
 #' * `n_axes` can be any number; `decorana()` always gives 4 axes. Axes with

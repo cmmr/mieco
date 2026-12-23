@@ -173,8 +173,8 @@ abundances multiplied by their share of that fifth (Hill 1979), as
 \code{dca()} gives the same sample and species scores, decorana values,
 eigenvalues (\code{dispersion}) and axis lengths as \code{vegan::decorana()}, which
 is DECORANA with the corrections of Oksanen & Minchin (1997), signs of
-the axes included. The decorana values agree to about 12 digits, and the
-scores to between 6 and 9, which is as far as \code{decorana()}'s own iteration
+the axes included. The decorana values agree to 10 digits or more, and the
+scores to between 5 and 9, which is as far as \code{decorana()}'s own iteration
 goes before it stops; \code{dca()} goes on to rounding. The differences:
 \itemize{
 \item \code{n_axes} can be any number; \code{decorana()} always gives 4 axes. Axes with
