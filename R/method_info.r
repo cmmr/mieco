@@ -212,6 +212,7 @@ METHOD_INFO <- utils::read.csv(
     dist_ord,      nmds,                      distances,   n^2, kruskal1964
     dist_ord,      pacmap,                    distances,   n, wang2021
     dist_ord,      pcoa,                      distances,   n^2, gower1966
+    dist_ord,      phate,                     distances,   n^3, moon2019
     dist_ord,      tsne,                      distances,   n^2, maaten2008
     dist_ord,      umap,                      distances,   n, mcinnes2018
     dist_test,     anosim,                    distances,   n^2, clarke1993a

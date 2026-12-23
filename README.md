@@ -45,7 +45,7 @@ with large datasets. `mieco` addresses this by providing:
 | Alpha diversity          | `alpha_div()`     | `shannon()`, `simpson()`, `chao1()`, `faith()`, `pielou()`, `hill()`, `mpd()`, `mntd()`, `hill_phylo()`, `bwpd()`, `hill_extrapolation()`, `hill_standardize()`, `species_accumulation()`, `species_pool()`, `species_pool_accumulation()`, and 21 more |
 | Alpha diversity tests    | `alpha_test()`    | `alpha_wilcoxon()`, `alpha_kruskal()`, `alpha_ttest()`, `alpha_lm()`, `alpha_cor()`, `alpha_gam()` (GAMs with mgcv), `alpha_clme()` (CLME's order-restricted trend tests), and 1 more |
 | Beta diversity           | `beta_div()`      | `bray()`, `jaccard()`, `aitchison()`, `weighted_unifrac()`, `beta_mntd()`, and 54 more |
-| Ordination               | `dist_ord()`      | `pcoa()`, `mds()`, `nmds()`, `isomap()`, `tsne()`, `umap()`, `pacmap()`, `diffusion_map()`, `dbrda()`, `capscale()`, `capda()` |
+| Ordination               | `dist_ord()`      | `pcoa()`, `mds()`, `nmds()`, `isomap()`, `tsne()`, `umap()`, `pacmap()`, `phate()`, `diffusion_map()`, `dbrda()`, `capscale()`, `capda()` |
 | Ordination of counts     | `count_ord()`     | `pca()`, `rpca()`, `rpca_phylo()`, `dpcoa()`, `rda()`, `cca()`, `ca()`, `lda()`, `plsda()`, `oplsda()`, `splsda()`, and 1 more |
 | Multi-omics integration  |                   | `diablo()` (DIABLO: multi-block sparse PLS-DA), `diablo_tune()`, `rpca_joint()` (Joint-RPCA: joint robust Aitchison PCA) |
 | Biplots                  |                   | `ord_biplot()`, `envfit()`, `ord_surface()` |
@@ -305,7 +305,7 @@ list_metrics('beta', 'id')
 list_dist_ords('id')
 #>  [1] "capda"         "capscale"      "dbrda"         "diffusion_map"
 #>  [5] "isomap"        "mds"           "nmds"          "pacmap"       
-#>  [9] "pcoa"          "tsne"          "umap"         
+#>  [9] "pcoa"          "phate"         "tsne"          "umap"         
 
 # Statistical tests
 list_dist_tests('id')

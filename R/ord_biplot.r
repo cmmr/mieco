@@ -23,7 +23,7 @@
 #'        [plsda()], [oplsda()], [splsda()] or [procrustes()] (or of
 #'        [dist_ord()] or [count_ord()] with one of those methods), or a
 #'        numeric matrix with one row per sample and one column per axis.
-#'        Not [tsne()], [umap()], [pacmap()], [isomap()] or
+#'        Not [tsne()], [umap()], [pacmap()], [phate()], [isomap()] or
 #'        [diffusion_map()]: see **Embeddings** below.
 #'
 #' @param counts   A table of the samples in `ord` (samples \eqn{\times}
@@ -162,7 +162,7 @@
 #'
 #' **Embeddings**
 #'
-#' [tsne()], [umap()], [pacmap()], [isomap()] and [diffusion_map()] place
+#' [tsne()], [umap()], [pacmap()], [phate()], [isomap()] and [diffusion_map()] place
 #' samples by their neighbours, along curved, stretched axes whose
 #' directions mean nothing across the plot: a straight arrow would show a
 #' trend the embedding doesn't have. They are refused. Colour the samples
@@ -239,7 +239,7 @@ ord_biplot <- function (
 
 
 # The embeddings that ord_biplot() refuses: their axes are not linear.
-ORD_BIPLOT_EMBEDDINGS <- c('tsne', 'umap', 'pacmap', 'isomap', 'diffusion_map')
+ORD_BIPLOT_EMBEDDINGS <- c('tsne', 'umap', 'pacmap', 'phate', 'isomap', 'diffusion_map')
 
 
 # envfit()'s regressions of the features of `counts` on the axes `x` (from

@@ -363,6 +363,7 @@ REFERENCES <- c(
   miklos2004 = "Mikl\u00f3s, I., & Podani, J. (2004). Randomization of presence-absence matrices: comments and new algorithms. *Ecology*, 85(1), 86-92. \\doi{10.1890/03-0101}",
   minkowski1896 = "Minkowski, H. (1896). *Geometrie der Zahlen*. Teubner.",
   montesinosnavarro2017 = "Montesinos-Navarro, A., Hiraldo, F., Tella, J. L., & Blanco, G. (2017). Network structure embracing mutualism\u2013antagonism continuums increases community robustness. *Nature Ecology & Evolution*, 1, 1661\u20131669.",
+  moon2019 = "Moon, K. R., van Dijk, D., Wang, Z., Gigante, S., Burkhardt, D. B., Chen, W. S., Yim, K., van den Elzen, A., Hirn, M. J., Coifman, R. R., Ivanova, N. B., Wolf, G., & Krishnaswamy, S. (2019). Visualizing structure and transitions in high-dimensional biological data. *Nature Biotechnology*, 37(12), 1482-1492. \\doi{10.1038/s41587-019-0336-3}",
   moore1986 = "Moore, D. S. (1986). Tests of chi-squared type. In R. B. D'Agostino & M. A. Stephens (Eds.), *Goodness-of-Fit Techniques* (pp. 63-95). Marcel Dekker.",
   moran1950 = "Moran, P. A. P. (1950). Notes on continuous stochastic phenomena. *Biometrika*, 37(1/2), 17-23. \\doi{10.2307/2332142}",
   morisita1959 = "Morisita, M. (1959). Measuring of interspecific association and similarity between communities. *Memoirs of the Faculty of Science, Kyushu University, Series E (Biology)*, 3, 65-80.",

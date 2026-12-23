@@ -80,7 +80,7 @@
  * for each axis's unit vector u.
  */
 
-#include "mieco.h"
+#include "fixed_math.h" // mieco.h, fx_hypot()
 
 #include <float.h>  // DBL_EPSILON
 #include <stdlib.h> // qsort
@@ -374,6 +374,10 @@ static void td_run(
     double *B, int ld, int m, const double *pv, const double *pw,
     const double *v, double *p, int n_threads ) {
 
+  // Neither, when two columns in a row need no reflection (a matrix in
+  // blocks, such as phate()'s with separate groups of samples).
+  if (!pv && !v) return;
+
   td_B = B; td_ld = ld; td_m = m; td_pv = pv; td_pw = pw; td_v = v;
 
   int tasks = (m + TD_BLOCK - 1) / TD_BLOCK;
@@ -480,7 +484,7 @@ static int tri_eigenvalues(double *d, double *e, int n) {
 
         double g = d[l];
         double p = (d[l + 1] - g) / (2 * e[l]);
-        double r = hypot(p, 1);
+        double r = fx_hypot(p, 1);
         if (p < 0) r = -r;
         d[l]       = e[l] / (p + r);
         d[l + 1]   = e[l] * (p + r);
@@ -498,7 +502,7 @@ static int tri_eigenvalues(double *d, double *e, int n) {
           s2 = sn;
           g  = c * e[i];
           h  = c * p;
-          r  = hypot(p, e[i]);
+          r  = fx_hypot(p, e[i]);
           e[i + 1] = sn * r;
           sn = e[i] / r;
           c  = p / r;
@@ -524,6 +528,20 @@ static int tri_eigenvalues(double *d, double *e, int n) {
 static int cmp_double(const void *a, const void *b) {
   double x = *(const double *) a, y = *(const double *) b;
   return (x > y) - (x < y);
+}
+
+
+// All eigenvalues of the symmetric n x n matrix A (n >= 2;
+// column-major, its lower triangle read; overwritten), in
+// increasing order, to w: lz_sym_eigenvalues() with threads,
+// for larger n. Returns 1 if one failed to converge.
+int sym_eigenvalues(double *A, int n, double *w, int n_threads) {
+  double *e   = (double *) R_alloc(n, sizeof(double));
+  double *tau = (double *) R_alloc(n, sizeof(double));
+  tridiagonalize(A, n, w, e, tau, n_threads);
+  int failed = tri_eigenvalues(w, e, n);
+  qsort(w, n, sizeof(double), cmp_double);
+  return failed;
 }
 
 

@@ -238,6 +238,7 @@ TOPICS <- utils::read.csv(
     tsne,                             tsne,                             ordination,                                             \"Ordination\",                  5, 
     umap,                             umap,                             ordination,                                             \"Ordination\",                  6, 
     pacmap,                           pacmap,                           ordination,                                             \"Ordination\",                  7, 
+    phate,                            phate,                            ordination,                                             \"Ordination\",                 11, 
     diffusion_map,                    diffusion_map,                    ordination,                                             \"Ordination\",                  8, 
     dbrda,                            dbrda,                            ordination,                                             \"Ordination\",                  9, 
     capscale,                         capscale,                         ordination,                                             \"Ordination\",                 10, 

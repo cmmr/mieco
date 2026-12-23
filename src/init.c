@@ -255,6 +255,7 @@ extern SEXP C_tsne_p(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_tsne_run(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_pacmap_layout(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_pacmap_pairs(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_phate(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_umap_ab(SEXP, SEXP);
 extern SEXP C_umap_graph(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_umap_rand(SEXP, SEXP, SEXP);
@@ -518,6 +519,7 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_tsne_run",  (DL_FUNC) &C_tsne_run,  4},
   {"C_pacmap_layout", (DL_FUNC) &C_pacmap_layout, 5},
   {"C_pacmap_pairs",  (DL_FUNC) &C_pacmap_pairs,  6},
+  {"C_phate",         (DL_FUNC) &C_phate,         8},
   {"C_umap_ab",       (DL_FUNC) &C_umap_ab,       2},
   {"C_umap_graph",    (DL_FUNC) &C_umap_graph,    5},
   {"C_umap_rand",     (DL_FUNC) &C_umap_rand,     3},

@@ -109,6 +109,8 @@ AUTO_CASES <- list(
   list('umap',          'n_epochs',      quote(umap(dm, n_neighbors = 5, cpus = cpus))),
   list('isomap',        'n_neighbors',   quote(isomap(bray(counts[1:4, ]), cpus = cpus))),
   list('diffusion_map', 'n_neighbors',   quote(diffusion_map(dm, cpus = cpus))),
+  list('phate',         'n_neighbors',   quote(phate(bray(counts[1:4, ]), cpus = cpus))),
+  list('phate',         't',             quote(phate(dm, cpus = cpus)), ignore = 'entropy'),
   list('dmm',           'n_types',       quote(dmm(counts[1:4, ], cpus = cpus))),
   list('enterotype',    'n_types',       quote(enterotype(counts, cpus = cpus))),
   list('rarefy',        'depth',         quote(rarefy(ec))),

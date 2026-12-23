@@ -310,6 +310,7 @@ SCHEMA_PROBES <- list(
   permanova_power = quote(permanova_power(dm, 'grp', meta, sizes = c(3, 5), n_draws = 10, permutations = 29, cpus = cpus)),
   permdisp = quote(permdisp(dm, 'grp', meta, permutations = 9, cpus = cpus)),
   phi_s = quote(phi_s(counts, cpus = cpus)),
+  phate = quote(phate(dm, cpus = cpus)),
   philr = quote(philr(ec, tree, cpus = cpus)),
   philr_distance = quote(philr_distance(ec, tree, cpus = cpus)),
   pielou = quote(pielou(counts, cpus = cpus)),
