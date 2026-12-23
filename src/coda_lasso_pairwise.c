@@ -62,6 +62,12 @@ typedef struct {
 static pw_shared_t pw;
 
 
+// A gradient within 1e-12 of the threshold is at it, and its coefficient
+// 0: the largest gradient at the largest lambda is, but for rounding, and a
+// feature must not be selected (with a coefficient of 1e-17) on some
+// platforms only.
+#define PW_AT (1 + 1e-12)
+
 typedef struct {
   int j, k;
   double t;     // the coefficient
@@ -212,7 +218,7 @@ static int pw_cd (pw_fit_t *F, double lambda) {
       double g = 0.0;
       for (int i = 0; i < n; i++) g += F->W[i] * F->xc[i] * F->r[i];
       double u = g + q->xv * q->t;
-      double thrs = l1 * q->a;
+      double thrs = l1 * q->a * PW_AT;
       double tn = fabs(u) <= thrs ? 0.0 : (u > 0 ? u - thrs : u + thrs) / (q->xv + l2 * q->a * q->a);
       double d = tn - q->t;
       if (d != 0.0) {
@@ -280,7 +286,7 @@ static int pw_fit_lambda (pw_fit_t *F, double lambda, double lambda_prev) {
       for (int k = j + 1; k < p; k++) {
         if (F->ever[j + (size_t) k * p]) continue;
         double a = pw_a(F, j, k);
-        if (a > 0 && fabs(F->G[j] - F->G[k]) > l1 * a) {
+        if (a > 0 && fabs(F->G[j] - F->G[k]) > l1 * a * PW_AT) {
           int s = pw_add(F, j, k);
           if (s < 0) return -1;
           added += s;

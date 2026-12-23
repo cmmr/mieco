@@ -3801,3 +3801,9 @@
   library's `log2()`, moving a factor by up to about 1e-3 in tables of small
   counts. mieco's own logarithm gives the bits that edgeR gets on Linux. Of
   two samples, the first is always the reference.
+
+* `coda_lasso_pairwise()` and `elastic_net()` select nothing at the largest
+  `lambda`: there the largest gradient is at the threshold but for rounding,
+  which could give a feature a coefficient of 1e-17, `selected`, and the
+  constant fit an R-squared of rounding noise, on some platforms and not
+  others.
