@@ -3757,3 +3757,9 @@
   in words that also suit a form, and name the argument to change
   (`phi_formula`, or the plot's `model`); `mieco_check()` refuses
   `variability = TRUE` with `phi_formula = "~ 1"` before the call.
+
+* Forest plots of differential abundance results are fitted to the
+  intervals that can be read: one more than 20 times as wide as the median
+  one (a nearly flat fit of `corncob()`'s over-dispersion can have a
+  standard error of 1e5) is cut off with arrows, and the caption names its
+  feature.

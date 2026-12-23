@@ -102,7 +102,11 @@
 #'   ([da_lm()]).
 #' * **Forest plot.** Points at the effects, bars over their confidence
 #'   intervals (`ci_lower`, `ci_upper`, at the result's `conf_level`, not
-#'   adjusted for testing many features).
+#'   adjusted for testing many features). An interval more than 20 times as
+#'   wide as the median one shown, from a fit that says next to nothing of
+#'   its feature, would squash the rest: the axis is fitted to the others,
+#'   the interval is cut off at its ends with arrows, and the caption names
+#'   the feature. `xlim` sets the axis by hand.
 #'
 #' The F-tests of [da_lm()] (`by` other than `"onedf"`) have no coefficient,
 #' direction or interval: they have the volcano and MA plots only, with the
