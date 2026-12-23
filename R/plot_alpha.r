@@ -70,9 +70,14 @@
 #'   correlation and its p-value in the subtitle ([alpha_cor()]). For
 #'   [alpha_cor()], and [alpha_lm()] whose term of interest is numeric.
 #'
+#' For a result made with `split`, [plot_box()] and [plot_scatter()] draw a
+#' panel per level, and [plot_forest()] one forest with the pairs of each
+#' level under its name; their further arguments (`panels`, `max_panels`,
+#' `shared_axes`) are at [mieco_split].
+#'
 #' @return `x`, invisibly.
 #'
-#' @seealso [alpha_test()], [mieco_plots]
+#' @seealso [alpha_test()], [mieco_plots], [mieco_split]
 #'
 #' @name alpha_test_plots
 #' @examples
@@ -287,7 +292,8 @@ alpha_fmt_p <- function (p) {
 }
 
 
-alpha_plot_box <- function (y, g, pairs, title, mname, sub, p_max = 0.05, letters = FALSE, points = TRUE, ...) {
+# (`stats` is the subtitle; the user's own `sub` comes in `...`.)
+alpha_plot_box <- function (y, g, pairs, title, mname, stats, p_max = 0.05, letters = FALSE, points = TRUE, ...) {
 
   g <- droplevels(as.factor(g))
   if (!is.null(pairs) && (!is.null(pairs$at) || !is.null(attr(pairs, 'trend')))) pairs <- NULL
@@ -336,7 +342,7 @@ alpha_plot_box <- function (y, g, pairs, title, mname, sub, p_max = 0.05, letter
   defs <- list(col = 'grey90', outline = FALSE, las = 1)
   all  <- c(args, defs[setdiff(names(defs), names(args))])
   fr   <- plot_frame(
-    main, plot_arg(args, 'sub', sub), plot_arg(args, 'xlab', ''), ylab, all,
+    main, plot_arg(args, 'sub', stats), plot_arg(args, 'xlab', ''), ylab, all,
     caption = if ('caption' %in% names(args)) args$caption else note, xlim = c(0.5, k + 0.5), ylim = rng,
     xcat = list(at = seq_len(k), labels = lev) )
 
@@ -585,10 +591,10 @@ alpha_metric_index <- function (metric, metrics) {
 }
 
 
-alpha_plot_scatter <- function (y, v, title, mname, vname, sub, ...) {
+alpha_plot_scatter <- function (y, v, title, mname, vname, stats, ...) {
   args <- list(...)
   defs <- list(
-    main = title, sub = sub, xlab = if (is.null(vname)) 'groups' else vname,
+    main = title, sub = stats, xlab = if (is.null(vname)) 'groups' else vname,
     ylab = mname, pch = 16, las = 1 )
   plot_do(graphics::plot.default, c(list(v, y), args), defs)
 }

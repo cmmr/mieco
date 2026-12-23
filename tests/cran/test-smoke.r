@@ -644,6 +644,9 @@
   expect_true(is_mieco(z, 'alpha_cor') && all(abs(z$estimate) <= 1) && all(z$ci_lower <= z$estimate))
   at <- alpha_table(z)
   expect_true(is.data.frame(at) && nrow(at) == nrow(z) && identical(at$metric, as.character(z$metric)))
+  z <- alpha_kruskal(adiv, 'a3', ameta, split = 'grp', cpus = cpus)
+  expect_true(is_mieco(z, 'split') && identical(names(z)[1:2], c('grp', 'metric')) && all(is.finite(z$p_adjusted)))
+  expect_true(is_mieco(split_level(z, 1), 'alpha_kruskal') && nrow(split_level(z, 1)) == 2L)
   z <- pairwise_letters(alpha_kruskal(adiv, 'a3', ameta, pairwise = TRUE, cpus = cpus), order_by = 'mean')
   expect_true(is_mieco(z, 'pairwise_letters') && nrow(z) == 6L && all(nzchar(z$letters)))
 

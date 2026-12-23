@@ -18,6 +18,8 @@ alpha_gam(
   at = NULL,
   p_adjust = "holm",
   conf_level = 0.95,
+  split = NULL,
+  split_adjust = c("all", "level"),
   cpus = n_cpus()
 )
 }
@@ -100,12 +102,24 @@ variable, such as \code{at = c(7, 28)} for days 7 and 28, or a list
 naming variables, such as \code{at = list(day = c(7, 28))}. \code{NULL} (the
 default): with \code{pairwise}, at the variable's median.}
 
-\item{p_adjust}{How to adjust the pairs' p-values (only with \code{pairwise = TRUE}): any method of \code{\link[stats:p.adjust]{stats::p.adjust()}} (\code{'holm'}, the default;
+\item{p_adjust}{How to adjust the pairs' p-values (with \code{pairwise = TRUE}), and
+those of the levels (with \code{split}): any method of \code{\link[stats:p.adjust]{stats::p.adjust()}} (\code{'holm'}, the default;
 \code{'BH'}; \code{'none'}; ...), over each metric's pairs (at every \code{at}
 value).}
 
 \item{conf_level}{The confidence level of the intervals and the curves'
 bands. Strictly between 0 and 1. Default: \code{0.95}.}
+
+\item{split}{To run the test separately within each level of a column of
+\code{data} (each body site, say): its name, or one value per sample, as
+\code{groups}. The result then has the rows of every level, with p-values
+adjusted over all of them, and its plots a panel per level: see
+"Splitting" below. Not the same as \code{strata}. \code{NULL} (the default)
+for one analysis of all the samples.}
+
+\item{split_adjust}{With \code{split}: \code{'all'} (the default) adjusts the
+p-values by \code{p_adjust} over all the levels together, \code{'level'}
+within each level alone.}
 
 \item{cpus}{Accepted, as by every test \code{\link[=alpha_test]{alpha_test()}} runs, and checked;
 it changes nothing: mgcv fits each metric's model on one thread
@@ -290,6 +304,43 @@ REML when given \code{method = 'GCV.Cp'}; here that is an error.
 \strong{Same names in other packages.} None is masked. mgcv's \code{gam()},
 gratia's and itsadug's functions fit and draw GAMs under other names.
 }
+\section{Splitting}{
+
+
+\code{split = "Body Site"} runs the function within each level of that column,
+as if it were called on each level's samples alone, and combines what
+it returns:
+\itemize{
+\item \strong{One result, of the same kind.} Every table has the split column
+first, a factor in the order of the levels (a factor's own, else
+sorted), and a column \code{reason} last. \code{\link[=split_level]{split_level()}} gives one level's
+ordinary result.
+\item \strong{P-values are adjusted over all the levels} (\code{split_adjust = "all"},
+by \code{p_adjust}): \code{p_adjusted} corrects for every level tested, within
+each metric (and model term). Where a pairwise test compares several
+pairs, over every pair of every level. With \code{split_adjust = "level"},
+each level is adjusted alone. \code{p_value} is never adjusted.
+\item \strong{A level that can't be tested} (one group only, too few samples) is a
+row of \code{NA}s, with the \code{reason}, and doesn't count in the adjustment.
+\item \strong{Plots} draw a panel per level, or one figure with the levels inside
+it. A plot that can do neither is an error that names those that can.
+}
+
+\strong{\code{split} is not \code{strata}.} \code{strata} belongs to one test of all the
+samples, which compares only samples of the same block (a subject, a
+study): one p-value, for "does the effect hold, given that the blocks
+differ?". \code{split} makes a separate analysis in each level: a p-value per
+level, for "what is the effect in each level?". Both can be given, for
+different columns.
+
+\strong{Separate tests don't compare the levels.} An effect that is
+significant in the gut and not in the mouth is not evidence that the two
+sites differ: the difference between significant and not significant may
+itself be far from significant. To ask whether the effect differs
+between levels, fit one model with the interaction, such as \code{alpha_lm(x, ~ diet * site, data)}. \code{\link[=print]{print()}} ends with that call, in your columns'
+names. See \link{mieco_split} for an example.
+}
+
 \examples{
 \dontshow{if (requireNamespace('mgcv', quietly = TRUE)) withAutoprint(\{ # examplesIf}
     # Shannon diversity of 12 subjects in two groups, each sampled on 8

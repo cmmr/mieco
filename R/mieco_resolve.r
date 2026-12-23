@@ -968,10 +968,13 @@ schema_resolve_ <- function (fn, args = list(), data = NULL, kind = NULL, full =
       kspecs <- entry$kinds[[k]]$args
       kspecs <- stats::setNames(kspecs, vapply(kspecs, `[[`, '', 'name'))
       for (nm in setdiff(names(kspecs), c(names(specs), '...'))) specs[[nm]] <- kspecs[[nm]]
+      # For a split result, the panels' arguments too.
+      if ('split' %in% if (is.character(kind) && !is_mieco(kind)) kind else mieco_kind(kind))
+        for (p in entry$kinds[[k]]$split$args) specs[[p$name]] <- p
     } else if (is.null(kind)) {
       union <- list()
       for (ks in entry$kinds)
-        for (s in ks$args)
+        for (s in c(ks$args, ks$split$args))
           if (s$name %in% extra) union[[s$name]] <- c(union[[s$name]], list(s))
       for (nm in names(union)) specs[[nm]] <- union[[nm]][[1L]]
     }
@@ -1077,6 +1080,8 @@ schema_resolve_ <- function (fn, args = list(), data = NULL, kind = NULL, full =
   for (p in rule_problems(rules, st$value, st$given, st$set, st$r_only, info, skip = bad, offer = st$offer))
     add(p$arg, p$message, p$type)
   for (p in design_problems(wfn, sel, row, st, info)) add(p$arg, p$message, p$type)
+  if (!is.null(entry$split) && !'split' %in% bad)
+    for (p in split_problems(st)) add(p$arg, p$message, p$type)
   if (!is.null(row))
     for (p in rule_problems(method_rules(wfn, row), st$value, st$given, st$set, st$r_only, info, skip = bad, offer = st$offer))
       add(p$arg, p$message, p$type)
@@ -1230,6 +1235,21 @@ design_problems <- function (fn, sel, row, st, info = list()) {
     }
   }
   out
+}
+
+
+# A `split` by a column that the call uses otherwise, as split_check()
+# refuses it.
+split_problems <- function (st) {
+  s <- st$value('split')
+  if (!is.character(s) || length(s) != 1L) return (list())
+  for (nm in intersect(c('groups', 'given', 'term', 'strata', 'subjects', 'formula'), names(st$specs))) {
+    v <- st$value(nm)
+    if (nm == 'formula') v <- if (is.character(v)) tryCatch(all.vars(stats::as.formula(v, env = baseenv())), error = function (e) NULL)
+    if (s %in% v) return (list(list(arg = 'split', type = 'invalid', message = paste0(
+      msg_arg('split'), ' and ', msg_arg(nm), ' both use "', s, '", which has one value in each level of the split.'))))
+  }
+  list()
 }
 
 

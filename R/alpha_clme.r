@@ -78,7 +78,7 @@
 #' @param p_adjust  How to adjust the individual tests' p-values, over
 #'        each metric's constraints: any method of [stats::p.adjust()]
 #'        (`'holm'`, the default; `'BH'`; `'none'`; ...). The global test's
-#'        p-value is not adjusted.
+#'        p-value is not adjusted, unless over the levels of a `split`.
 #'
 #' @param conf_level  The confidence level of the levels' intervals in
 #'        the `means` attribute. Strictly between 0 and 1. Default: `0.95`.
@@ -86,6 +86,8 @@
 #' @param seed  The random seed of the bootstrap: the same seed gives the
 #'        same p-values, for any `cpus`. R's own random numbers are not used
 #'        or changed. Default: `0`.
+#'
+#' @inheritSection mieco_split Splitting
 #'
 #' @param cpus  How many threads to use: the bootstrap samples are spread
 #'        over them. Results are identical for any number. Default: all

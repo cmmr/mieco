@@ -52,6 +52,11 @@ two-group tests, and the \code{pairwise = TRUE} results of
 correlation and its p-value in the subtitle (\code{\link[=alpha_cor]{alpha_cor()}}). For
 \code{\link[=alpha_cor]{alpha_cor()}}, and \code{\link[=alpha_lm]{alpha_lm()}} whose term of interest is numeric.
 }
+
+For a result made with \code{split}, \code{\link[=plot_box]{plot_box()}} and \code{\link[=plot_scatter]{plot_scatter()}} draw a
+panel per level, and \code{\link[=plot_forest]{plot_forest()}} one forest with the pairs of each
+level under its name; their further arguments (\code{panels}, \code{max_panels},
+\code{shared_axes}) are at \link{mieco_split}.
 }
 \section{Arguments}{
 
@@ -96,5 +101,5 @@ defaults made from \code{x}. \code{sub} is the subtitle, under the title;
 
 }
 \seealso{
-\code{\link[=alpha_test]{alpha_test()}}, \link{mieco_plots}
+\code{\link[=alpha_test]{alpha_test()}}, \link{mieco_plots}, \link{mieco_split}
 }

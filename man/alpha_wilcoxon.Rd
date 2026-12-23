@@ -19,6 +19,8 @@ alpha_wilcoxon(
   strata_method = c("coin", "within", "van_elteren"),
   p_adjust = "holm",
   conf_level = 0.95,
+  split = NULL,
+  split_adjust = c("all", "level"),
   cpus = n_cpus()
 )
 
@@ -32,6 +34,8 @@ alpha_ttest(
   subjects = NULL,
   p_adjust = "holm",
   conf_level = 0.95,
+  split = NULL,
+  split_adjust = c("all", "level"),
   cpus = n_cpus()
 )
 
@@ -42,6 +46,8 @@ alpha_kruskal(
   pairwise = FALSE,
   posthoc = "dunn",
   p_adjust = "holm",
+  split = NULL,
+  split_adjust = c("all", "level"),
   cpus = n_cpus()
 )
 
@@ -61,6 +67,8 @@ alpha_lm(
   conf_level = 0.95,
   statistic = c("f", "lrt", "wald"),
   reml = TRUE,
+  split = NULL,
+  split_adjust = c("all", "level"),
   cpus = n_cpus()
 )
 
@@ -70,6 +78,9 @@ alpha_cor(
   data = NULL,
   method = "spearman",
   conf_level = 0.95,
+  p_adjust = "holm",
+  split = NULL,
+  split_adjust = c("all", "level"),
   cpus = n_cpus()
 )
 }
@@ -141,7 +152,7 @@ stratum's statistic weighted by \eqn{1 / (N_b + 1)}, \eqn{N_b} its
 number of samples, van Elteren's (1960) test, which weighs small
 strata more. See "Paired and stratified tests" below.}
 
-\item{p_adjust}{How to adjust the pairs' p-values (only with \code{pairwise = TRUE}): any method of \code{\link[stats:p.adjust]{stats::p.adjust()}} (\code{'holm'}, the default;
+\item{p_adjust}{How to adjust the p-values of the pairs (\code{pairwise = TRUE}), and of the levels (\code{split}); only with one of them: any method of \code{\link[stats:p.adjust]{stats::p.adjust()}} (\code{'holm'}, the default;
 \code{'BH'}; \code{'bonferroni'}; \code{'none'}; ...). Each metric's pairs (for
 \code{alpha_lm()}, at every \code{at} value) are one family; to adjust
 across metrics too, call \code{\link[stats:p.adjust]{stats::p.adjust()}} on the table's
@@ -149,6 +160,17 @@ across metrics too, call \code{\link[stats:p.adjust]{stats::p.adjust()}} on the 
 
 \item{conf_level}{The confidence level of the intervals (\code{ci_lower},
 \code{ci_upper}). Strictly between 0 and 1. Default: \code{0.95}.}
+
+\item{split}{To run the test separately within each level of a column of
+\code{data} (each body site, say): its name, or one value per sample, as
+\code{groups}. The result then has the rows of every level, with p-values
+adjusted over all of them, and its plots a panel per level: see
+"Splitting" below. Not the same as \code{strata}. \code{NULL} (the default)
+for one analysis of all the samples.}
+
+\item{split_adjust}{With \code{split}: \code{'all'} (the default) adjusts the
+p-values by \code{p_adjust} over all the levels together, \code{'level'}
+within each level alone.}
 
 \item{cpus}{How many threads to use. Results are identical for any
 number. Default: all available CPU cores (\code{\link[=n_cpus]{n_cpus()}}).}
@@ -366,6 +388,10 @@ per metric, \code{log_lik} (\code{logLik()} of its \code{lm()} or \code{lmer()} 
 REML fit, the REML log-likelihood), \code{n_params} (its number of
 parameters, \code{attr(logLik(), 'df')}), \code{aic} and \code{bic} (\code{AIC()},
 \code{BIC()}); and mixed models \code{reml} (\code{TRUE} for REML fits).
+
+With \code{split}, the same table for every level, with the split column
+first, \code{p_adjusted} after \code{p_value}, and \code{reason} last (why a level
+couldn't be tested): see "Splitting" below and \link{mieco_split}.
 }
 \description{
 Classical tests of whether alpha diversity differs between groups of
@@ -801,6 +827,43 @@ differences without forming them, and the least-squares and REML
 fits), so results are identical for any number of \code{cpus}. The p-values
 are those of base R to rounding (about \eqn{10^{-12}}).
 }
+\section{Splitting}{
+
+
+\code{split = "Body Site"} runs the function within each level of that column,
+as if it were called on each level's samples alone, and combines what
+it returns:
+\itemize{
+\item \strong{One result, of the same kind.} Every table has the split column
+first, a factor in the order of the levels (a factor's own, else
+sorted), and a column \code{reason} last. \code{\link[=split_level]{split_level()}} gives one level's
+ordinary result.
+\item \strong{P-values are adjusted over all the levels} (\code{split_adjust = "all"},
+by \code{p_adjust}): \code{p_adjusted} corrects for every level tested, within
+each metric (and model term). Where a pairwise test compares several
+pairs, over every pair of every level. With \code{split_adjust = "level"},
+each level is adjusted alone. \code{p_value} is never adjusted.
+\item \strong{A level that can't be tested} (one group only, too few samples) is a
+row of \code{NA}s, with the \code{reason}, and doesn't count in the adjustment.
+\item \strong{Plots} draw a panel per level, or one figure with the levels inside
+it. A plot that can do neither is an error that names those that can.
+}
+
+\strong{\code{split} is not \code{strata}.} \code{strata} belongs to one test of all the
+samples, which compares only samples of the same block (a subject, a
+study): one p-value, for "does the effect hold, given that the blocks
+differ?". \code{split} makes a separate analysis in each level: a p-value per
+level, for "what is the effect in each level?". Both can be given, for
+different columns.
+
+\strong{Separate tests don't compare the levels.} An effect that is
+significant in the gut and not in the mouth is not evidence that the two
+sites differ: the difference between significant and not significant may
+itself be far from significant. To ask whether the effect differs
+between levels, fit one model with the interaction, such as \code{alpha_lm(x, ~ diet * site, data)}. \code{\link[=print]{print()}} ends with that call, in your columns'
+names. See \link{mieco_split} for an example.
+}
+
 \examples{
     # Shannon diversity and richness of 24 samples in three groups.
     set.seed(1)

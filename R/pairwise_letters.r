@@ -16,7 +16,8 @@
 #' only if their comparison is not significant**: the compact letter display
 #' (CLD) that papers put above box plots and in tables of group means.
 #'
-#' @param x  The pairwise comparisons: a mieco result with pairs, a named
+#' @param x  The pairwise comparisons: a mieco result with pairs (one made
+#'        with `split` gives letters for each level, see [mieco_split]), a named
 #'        list of them, or plain p-values (see "Input").
 #'
 #' @param alpha  The significance level: a pair differs when its p-value is

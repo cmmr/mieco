@@ -22,8 +22,11 @@ pattern; \code{NA} for a test of one variable as a whole
 \code{\link[=alpha_lm]{alpha_lm()}}).
 \item \code{statistic}: the test statistic.
 \item \code{p_value}, \code{p_adjusted}: the p-value, and its adjustment over
-pairwise comparisons (\code{NA} when the result has none).
+pairwise comparisons, and over the levels of a \code{split} (\code{NA} when the
+result has none).
 }
+
+A result made with \code{split} (\link{mieco_split}) has the split column first.
 
 Attributes: \code{method} (the test's id), \code{effect_name} and
 \code{statistic_name} (the names of those columns in \code{x}, or \code{NA}).

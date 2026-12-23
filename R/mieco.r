@@ -59,6 +59,10 @@
 #'   ([rpca_joint()], [diablo()]), named by table: each table's history,
 #'   when it has one.
 #' * `tables`: for such a function, the tables' names.
+#' * `split`: for a function run with `split` (see [mieco_split]), the
+#'   column (`by`), the number of levels and of those tested (`n_levels`,
+#'   `n_tested`), what the p-values were adjusted over (`adjust`) and how
+#'   (`p_adjust`); for the result of one level, `by` and its `level`.
 #'
 #' The steps of the first argument that is a mieco result come first, so a
 #' PCoA of Bray-Curtis distances of rarefied counts has three steps:

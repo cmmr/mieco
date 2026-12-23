@@ -134,6 +134,9 @@ plot_split <- function (x, type, args, panels = NULL, max_panels = 12L, shared_a
   shown <- if (is.null(panels)) seq_along(nms) else split_pick(panels, info, 'panels')
   if (!is.numeric(max_panels) || length(max_panels) != 1L || is.na(max_panels) || max_panels < 1)
     stop_input('`max_panels` must be a number of at least 1.', arg = 'max_panels')
+  tier   <- split_plot_tier(kind, type)
+  if (tier == 'combined' && !is.null(shared_axes))
+    stop_input('`shared_axes` is for plots with a panel per level: plot_', type, '() draws one figure.', arg = 'shared_axes')
   shared <- shared_axes
   if (is.null(shared)) shared <- split_axes(kind, type)
   if (!is.character(shared) || length(shared) != 1L || !shared %in% c('both', 'x', 'y', 'none'))
@@ -142,12 +145,11 @@ plot_split <- function (x, type, args, panels = NULL, max_panels = 12L, shared_a
   n     <- length(shown)
   shown <- shown[seq_len(min(n, floor(max_panels)))]
 
-  if (split_plot_tier(kind, type) == 'combined')
+  if (tier == 'combined')
     do.call(mieco_method('plot_combined', x), c(list(x, type = type, .levels = shown, .of = n), args))
   else {
-    draw <- function (i, more) {
+    draw <- function (i, a) {
       f <- mieco_method('plot', x)
-      a <- c(args[setdiff(names(args), names(more))], more)
       if ('type' %in% names(formals(f))) a$type <- type
       do.call(f, c(list(split_fit(x, i)), a))
     }
@@ -168,7 +170,7 @@ panel_left_out <- function (info, n, of) {
 #
 #   info    split_info() of the result.
 #   shown   The levels to draw (positions), of the `of` asked for.
-#   draw    function (i, more): draws level i, with the arguments `more`.
+#   draw    function (i, a): draws level i, with the arguments `a`.
 #   args    The user's arguments: `main`, `sub` and `caption` are the
 #           figure's.
 #   shared  'both', 'x', 'y' or 'none'.
@@ -189,7 +191,7 @@ plot_panels <- function (info, shown, of, draw, args, shared) {
     PANEL$now <- list(
       pass  = 'plain', p_note = note, note = panel_left_out(info, 1L, of),
       title = paste0(', ', if (is.null(info$by)) '' else paste0(info$by, ': '), nms[[shown]]) )
-    return (draw(shown, list()))
+    return (draw(shown, args))
   }
   own    <- args[intersect(names(args), names(none))]
   inner  <- args[setdiff(names(args), names(none))]

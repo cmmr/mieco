@@ -220,6 +220,10 @@ PARAM_SPECS <- list(
   permutations = arg('integer', min = 0, forms = c('integer', 'matrix')),
   strata       = SAMPLES('categorical', null = 'Permute freely.'),
   pairwise     = LGL,
+  # R/split.r: run within each level of a column.
+  split        = SAMPLES('categorical', note = 'A column that the call uses nowhere else (not in `groups`, `strata`, `subjects` or `formula`).'),
+  split_adjust = arg('choice', choices = FORMALS, when = list(when_set('split'))),
+  level        = arg('string', forms = c('string', 'integer'), note = 'A level of the result\'s split, by name or number.'),
   reml         = LGL,
   statistic    = CHOICE,
   alternative  = arg('choice', choices = c('two.sided', 'less', 'greater')),
@@ -1050,6 +1054,11 @@ FN_PARAMS <- list(
     labels   = LGL,
     levels   = arg('number', max_n = NA),
     col      = COL ),
+  # The arguments of every plot of a split result (plot_split()).
+  plot_split            = list(
+    panels      = arg('string', max_n = NA, forms = c('string', 'integer'), note = 'Levels of the split, by name or number.'),
+    max_panels  = INT1,
+    shared_axes = arg('choice', choices = c('both', 'x', 'y', 'none')) ),
   plot_mieco_alpha_test = list(metric = arg('string', forms = c('string', 'integer')), letters = LGL),
   plot_mieco_alpha_gam  = list(metric = arg('string', forms = c('string', 'integer')), letters = LGL),
   plot_mieco_alpha_clme = list(metric = arg('string', forms = c('string', 'integer'))),
@@ -1538,6 +1547,7 @@ FN_RETURNS <- list(
   log_ratio = list(class = 'mieco', kind = 'log_ratio'),
   methods_text = list(class = 'mieco', kind = 'methods_text'),
   log_ratio_features = list(class = 'list'),
+  split_level = list(class = 'mieco'),
   lorentzian = list(class = c('mieco', 'dist'), kind = 'dist'),
   maaslin2 = list(class = c('mieco', 'data.frame'), kind = c('maaslin2', 'da', 'features')),
   maaslin3 = list(class = c('mieco', 'data.frame'), kind = c('maaslin3', 'da', 'features')),
@@ -1716,6 +1726,7 @@ FN_RETURNS <- list(
 # of tests/full/{build,validation}/test-mieco_schema.r). Merged into FN_PARAMS.
 #------------------------------------------------------------------------------
 PAIRWISE_ONLY <- list(when = list(when_is('pairwise', TRUE)))
+PAIRWISE_OR_SPLIT <- list(when = list(when_any(when_is('pairwise', TRUE), when_set('split'))))
 ALPHA_LEFT_OPEN <- arg('number', min = 0, max = 1, exclusive_min = TRUE)
 
 # The gemelli methods fit at most 10 axes.
@@ -1737,11 +1748,12 @@ FN_PARAMS_CHECKED <- list(
     seed         = list(when = list(when_is('method', 'random'))),
     conditioned  = list(when = list(when_is('method', 'exact'))),
     gamma        = list(when = list(when_is('method', 'exact'), when_is('conditioned', FALSE)))),
-  alpha_kruskal      = list(p_adjust = PAIRWISE_ONLY, posthoc = PAIRWISE_ONLY),
-  alpha_lm           = list(p_adjust = PAIRWISE_ONLY),
-  alpha_gam          = list(p_adjust = PAIRWISE_ONLY),
-  alpha_ttest        = list(p_adjust = PAIRWISE_ONLY),
-  alpha_wilcoxon     = list(p_adjust = PAIRWISE_ONLY),
+  alpha_kruskal      = list(p_adjust = PAIRWISE_OR_SPLIT, posthoc = PAIRWISE_ONLY),
+  alpha_lm           = list(p_adjust = PAIRWISE_OR_SPLIT),
+  alpha_cor          = list(p_adjust = list(when = list(when_set('split')))),
+  alpha_gam          = list(p_adjust = PAIRWISE_OR_SPLIT),
+  alpha_ttest        = list(p_adjust = PAIRWISE_OR_SPLIT),
+  alpha_wilcoxon     = list(p_adjust = PAIRWISE_OR_SPLIT),
   anosim             = list(p_adjust = PAIRWISE_ONLY),
   mrpp               = list(p_adjust = PAIRWISE_ONLY),
   permanova          = list(p_adjust = PAIRWISE_ONLY),
@@ -2243,10 +2255,11 @@ FN_NEEDS <- list(
 # refuses as many.
 CATEGORICAL <- list(list(requires = list(when_class('groups', 'categorical'))))
 # A test of two groups: `groups` of exactly two levels, unless `contrast`
-# picks two (or `pairwise` compares every pair).
+# picks two (or `pairwise` compares every pair, or with `split`, where each
+# level may have two of its own).
 TWO_GROUPS          <- c(CATEGORICAL, list(list(requires = list(when_levels('groups', 2)))))
 TWO_GROUPS_CONTRAST <- c(CATEGORICAL, list(list(when = list(when_null('contrast')), requires = list(when_levels('groups', 2)))))
-TWO_GROUPS_PAIRWISE <- list(list(when = list(when_null('contrast'), when_is('pairwise', FALSE)),
+TWO_GROUPS_PAIRWISE <- list(list(when = list(when_null('contrast'), when_is('pairwise', FALSE), when_null('split')),
                                  requires = list(when_levels('groups', 2))))
 # An outcome of two classes, or numbers.
 TWO_CLASSES <- list(

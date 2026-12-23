@@ -3873,3 +3873,28 @@
 * `core_features()`'s default grid of detection limits ends exactly at the
   largest relative abundance, so that the feature with it is counted there
   on every platform (`10 ^ log10(x)` can miss `x` by a rounding).
+
+* **`split`**, to run an analysis separately within each level of a column
+  of the sample metadata (each body site, each sex, each time point) and
+  see the results side by side. It starts with the tests of alpha
+  diversity: `alpha_test()` and each test it runs.
+  * `alpha_kruskal(adiv, 'diet', meta, split = 'Body Site')` returns one
+    result, of the same kind as without `split`: every table has the split
+    column first, and a last column, `reason`, says why a level couldn't be
+    tested (its row is `NA`). `split_level(res, 'gut')` gives one level's
+    ordinary result.
+  * P-values are adjusted by `p_adjust` over all the levels, within each
+    metric; `split_adjust = 'level'` adjusts within each level alone.
+    `alpha_cor()` has gained `p_adjust` for it.
+  * `plot_box()`, `plot_scatter()` and `plot_curve()` draw a panel per level,
+    with shared axes and one title, legend and caption; `plot_forest()` draws
+    the pairs of each level under its name. `panels`, `max_panels` and
+    `shared_axes` choose what is drawn. A plot that can't show the levels is
+    an error that says which can.
+  * `print()` names the model that tests whether an effect differs between
+    the levels, which separate tests don't. `split` is not `strata`: see
+    `?mieco_split`.
+  * `mieco_schema()` says which functions take `split`, and how each plot
+    shows its levels.
+  * `as.data.frame(x, part = )` gives the other tables of `alpha_kruskal()`,
+    `alpha_lm()` and `alpha_gam()` results (`"pairwise"`, `"means"`, ...).

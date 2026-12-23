@@ -303,6 +303,7 @@ SCHEMA_PROBES <- list(
   ochiai = quote(ochiai(counts, cpus = cpus)),
   oplsda = quote(oplsda(dm, "grp", meta, cpus = cpus)),
   pacmap = quote(pacmap(dm, n_neighbors = 5, n_iters = 20, cpus = cpus)),
+  split_level = quote(split_level(alpha_kruskal(adiv, 'g3', meta, split = 'grp', cpus = cpus), 'b')),
   pairwise_letters = quote(pairwise_letters(alpha_kruskal(adiv, 'g3', meta, pairwise = TRUE, cpus = cpus))),
   pca = quote(pca(counts, cpus = cpus)),
   pcoa = quote(pcoa(dm, cpus = cpus)),
@@ -405,6 +406,19 @@ SCHEMA_PROBES <- list(
   weighted_unifrac = quote(weighted_unifrac(ec, tree, cpus = cpus)),
   zero_pattern = quote(zero_pattern(counts))
 )
+
+
+# A split call (?mieco_split) of functions that take `split`: regression.r
+# stores their results too, as "<function>:split". (Not alpha_gam()'s: few
+# samples per level leave mgcv's smoothing to the BLAS.)
+SPLIT_PROBES <- list(
+  alpha_wilcoxon = quote(alpha_wilcoxon(adiv, 'grp', meta, split = 'g3', cpus = cpus)),
+  alpha_ttest    = quote(alpha_ttest(adiv, 'grp', meta, split = 'g3', split_adjust = 'level', cpus = cpus)),
+  alpha_kruskal  = quote(alpha_kruskal(adiv, 'g3', meta, pairwise = TRUE, split = 'grp', cpus = cpus)),
+  alpha_cor      = quote(alpha_cor(adiv, 'x', meta, p_adjust = 'BH', split = 'grp', cpus = cpus)),
+  alpha_lm       = quote(alpha_lm(adiv, ~ g3 + x, meta, term = 'g3', pairwise = TRUE, split = 'grp', cpus = cpus)),
+  alpha_clme     = quote(alpha_clme(adiv, groups = 'day', data = meta, n_bootstraps = 100L, split = 'grp', cpus = cpus)),
+  alpha_test     = quote(alpha_test(adiv, 'kruskal', 'g3', meta, split = c(rep('u', 8), rep('v', 11), 'w'), cpus = cpus)) )
 
 
 # Results for the plots of kinds that SCHEMA_PROBES's results don't have:

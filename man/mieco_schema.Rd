@@ -86,7 +86,20 @@ name that one, the function can't draw the result. A kind's \code{rules},
 when it has any, are rules between those arguments, as the entry's
 own \code{rules} are (\code{plot_curve()} of a \code{\link[=rarefaction_curve]{rarefaction_curve()}} can't
 take \code{depth} with \code{by = "coverage"}); \code{\link[=mieco_check]{mieco_check()}} applies them
-when given the \code{kind}.
+when given the \code{kind}. A kind that can be the result of a \code{split}
+(see \link{mieco_split}) has \code{split}, when this plot can show one: \code{shows},
+\code{"panels"} (a panel per level) or \code{"combined"} (one figure with the
+levels inside it); \code{shared_axes}, the axes that panels share by default;
+and \code{args}, the arguments that it takes beside the others for a split
+result. Without \code{split}, the plot of a split result is an error. The
+last of a split result's kinds is \code{"split"}: \code{\link[=mieco_check]{mieco_check()}} takes the
+arguments of \code{split$args} when the \code{kind} has it.
+\item \code{split}: For a function that can run within each level of a column (its
+argument \code{split}, see \link{mieco_split}): \code{max_columns}, the most columns it
+takes; \code{adjust}, whether it has p-values to adjust over the levels
+(\code{split_adjust}); and \code{plots}, how each plot of its results shows the
+levels, \code{"panels"} or \code{"combined"}, named by plot; those not named
+can't. A form offers the split only where this is present.
 \item \code{rules}: Constraints between arguments, when there are any: a list of
 rules, each with \code{when} (conditions, as for an argument, all of which
 must hold for the rule to apply; absent, it always applies) and one

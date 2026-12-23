@@ -410,7 +410,42 @@ plot_entry_kinds <- function (plot) {
     default = identical(kind_plots(k)[[1L]], plot),
     plots   = kind_plots(k),
     args    = rules_as_when(KIND_RULES[[k]], plot_kind_args(k, plot)),
-    rules   = KIND_RULES[[k]] ))), kinds)
+    rules   = KIND_RULES[[k]],
+    split   = schema_kind_split(k, plot) ))), kinds)
+}
+
+
+# The kinds of result of the functions that take `split`.
+split_kinds <- function () unique(unlist(lapply(FN_RETURNS[names(SPLIT_FNS)], `[[`, 'kind')))
+
+# How `plot` shows a split result of kind `kind` (`shows`: 'panels' or
+# 'combined'), the axes its panels share by default, and the arguments it
+# takes for it. NULL when it can't, or when no function makes one yet.
+schema_kind_split <- function (kind, plot) {
+  tier <- if (kind %in% split_kinds()) split_plot_tier(kind, plot) else 'none'
+  if (tier == 'none') return (NULL)
+  fmls <- formals(plot_split)[SPLIT_PLOT_ARGS]
+  if (tier == 'combined') fmls$shared_axes <- NULL
+  text <- rd_section_items('mieco_split', 'Plots')
+  list(
+    shows       = tier,
+    shared_axes = if (tier == 'panels') split_axes(kind, plot),
+    args        = unname(lapply(stats::setNames(nm = names(fmls)), function (nm)
+      schema_param('plot_split', nm, fmls[[nm]], plot = plot, text = text[[nm]]))) )
+}
+
+# A function's `split`: how many columns it takes, whether it has p-values
+# to adjust over the levels, and how each plot of its results shows them.
+# NULL for a function that doesn't take it.
+schema_split <- function (fn) {
+  if (!'split' %in% names(formals(schema_fun(fn)))) return (NULL)
+  kind  <- FN_RETURNS[[fn]]$kind
+  plots <- plots_of(kind)
+  shows <- vapply(plots, function (p) split_plot_tier(kind, p), '')
+  list(
+    max_columns = 1L,
+    adjust      = !is.null(SPLIT_FNS[[fn]]$tables) || fn %in% names(WRAPPER_REGISTRY),
+    plots       = as.list(shows[shows != 'none']) )
 }
 
 
@@ -719,6 +754,7 @@ schema_entry <- function (fn) {
     wrapper = wrap,
     plot    = plot,
     kinds   = if (!is.null(plot)) plot_entry_kinds(plot),
+    split   = schema_split(fn),
     rules   = rules,
     params  = rules_as_when(rules, params) )
   entry <- entry[!vapply(entry, is.null, logical(1))]
@@ -917,7 +953,20 @@ schema_wrapper <- function (fn) {
 #'   when it has any, are rules between those arguments, as the entry's
 #'   own `rules` are (`plot_curve()` of a [rarefaction_curve()] can't
 #'   take `depth` with `by = "coverage"`); [mieco_check()] applies them
-#'   when given the `kind`.
+#'   when given the `kind`. A kind that can be the result of a `split`
+#'   (see [mieco_split]) has `split`, when this plot can show one: `shows`,
+#'   `"panels"` (a panel per level) or `"combined"` (one figure with the
+#'   levels inside it); `shared_axes`, the axes that panels share by default;
+#'   and `args`, the arguments that it takes beside the others for a split
+#'   result. Without `split`, the plot of a split result is an error. The
+#'   last of a split result's kinds is `"split"`: [mieco_check()] takes the
+#'   arguments of `split$args` when the `kind` has it.
+#' * `split`: For a function that can run within each level of a column (its
+#'   argument `split`, see [mieco_split]): `max_columns`, the most columns it
+#'   takes; `adjust`, whether it has p-values to adjust over the levels
+#'   (`split_adjust`); and `plots`, how each plot of its results shows the
+#'   levels, `"panels"` or `"combined"`, named by plot; those not named
+#'   can't. A form offers the split only where this is present.
 #' * `rules`: Constraints between arguments, when there are any: a list of
 #'   rules, each with `when` (conditions, as for an argument, all of which
 #'   must hold for the rule to apply; absent, it always applies) and one
@@ -1294,6 +1343,8 @@ schema_plot_kind <- function (entry, kind) {
       if (length(plots)) paste0(', whose plots are ', plot_fn_names(plots)) else ', which has no plot',
       '.', arg = 'kind' )
   }
+  if (is.null(have) && 'split' %in% chain && is.null(entry$kinds[[k]]$split))
+    stop_input(fn, ' can\'t show a split result: take one level out with split_level().', arg = 'kind')
   if (!is.null(have) && !entry$plot %in% have)
     stop_input(
       fn, ' cannot draw this result: its plots are ', if (length(have)) plot_fn_names(have) else 'none',

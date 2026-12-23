@@ -80,13 +80,15 @@
 #'        naming variables, such as `at = list(day = c(7, 28))`. `NULL` (the
 #'        default): with `pairwise`, at the variable's median.
 #'
-#' @param p_adjust  How to adjust the pairs' p-values (only with `pairwise =
-#'        TRUE`): any method of [stats::p.adjust()] (`'holm'`, the default;
+#' @param p_adjust  How to adjust the pairs' p-values (with `pairwise = TRUE`), and
+#'        those of the levels (with `split`): any method of [stats::p.adjust()] (`'holm'`, the default;
 #'        `'BH'`; `'none'`; ...), over each metric's pairs (at every `at`
 #'        value).
 #'
 #' @param conf_level  The confidence level of the intervals and the curves'
 #'        bands. Strictly between 0 and 1. Default: `0.95`.
+#'
+#' @inheritSection mieco_split Splitting
 #'
 #' @param cpus  Accepted, as by every test [alpha_test()] runs, and checked;
 #'        it changes nothing: mgcv fits each metric's model on one thread
@@ -1262,7 +1264,7 @@ plot_mieco_alpha_gam <- function (x, metric = NULL, type = c('curve', 'box', 'fo
 
 # One metric's curves: the samples' values as points, each group's curve
 # and its band.
-alpha_gam_plot_curve <- function (x, mname, y, title, label, sub, ...) {
+alpha_gam_plot_curve <- function (x, mname, y, title, label, stats, ...) {
 
   vals  <- attr(x, 'values', exact = TRUE)
   along <- vals$along
@@ -1291,7 +1293,7 @@ alpha_gam_plot_curve <- function (x, mname, y, title, label, sub, ...) {
   yr <- range(c(y[ok], cv$ci_lower, cv$ci_upper), finite = TRUE)
   plot_do(
     graphics::plot.default, c(list(xv[ok], y[ok]), args),
-    list(type = 'n', ylim = yr, main = title, sub = sub, caption = cap,
+    list(type = 'n', ylim = yr, main = title, sub = stats, caption = cap,
          xlab = along$name, ylab = label, las = 1),
     legend = if (grp) plot_legend_spec('right', lev, col = cols, lty = 1, lwd = 2, title = term) )
 

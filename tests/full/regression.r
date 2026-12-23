@@ -67,6 +67,11 @@ probe_results <- function (fns = regression_fns(), fx = schema_fixtures()) {
   on.exit(grDevices::dev.off())
   res <- lapply(fns, function (fn) suppressWarnings(suppressMessages(eval(SCHEMA_PROBES[[fn]], fx))))
   names(res) <- fns
+  # The split calls of those that take `split` (SPLIT_PROBES).
+  if (identical(fns, regression_fns())) {
+    split <- lapply(SPLIT_PROBES, function (cl) suppressWarnings(suppressMessages(eval(cl, fx))))
+    res   <- c(res, stats::setNames(split, paste0(names(split), ':split')))
+  }
   res
 }
 

@@ -29,11 +29,12 @@
     expect_true(is.function(get(w$matcher[i], asNamespace('mieco'))))
   }
 
-  # The wrappers with a design all have the same arguments after the second.
+  # The wrappers with a design all have the same arguments after the second,
+  # then `split` where their methods take it (?mieco_split).
   for (id in w$wrapper[w$design])
     expect_identical(
       names(formals(get(id, asNamespace('mieco'))))[-(1:2)],
-      c('groups', 'data', 'given', '...', 'formula') )
+      c('groups', 'data', 'given', '...', 'formula', if (id == 'alpha_test') 'split') )
   expect_error(list_methods('pcoa'), 'must be one of')
   expect_error(list_methods(c('dist_ord', 'da_test')), 'must be one of')
 

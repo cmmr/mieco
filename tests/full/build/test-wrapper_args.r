@@ -29,7 +29,7 @@
   expect_identical(shadowed(replace_zeros, list_zero_replacements('func')), character(0))
   expect_identical(shadowed(da_test, list_da_tests('func'), passed = c('groups', 'data', 'given', 'formula')), character(0))
   expect_identical(shadowed(feature_assoc, list_feature_assocs('func')), character(0))
-  expect_identical(shadowed(alpha_test, list_alpha_tests('func'), passed = c('groups', 'data', 'given', 'formula')), character(0))
+  expect_identical(shadowed(alpha_test, list_alpha_tests('func'), passed = c('groups', 'data', 'given', 'formula', 'split', 'split_adjust')), character(0))
   expect_identical(shadowed(batch_correct, list_batch_corrections('func'), passed = c('batch', 'formula', 'data')), character(0))
 
   # da_sensitivity() passes `...` to da_test(), its settings to vary
@@ -50,7 +50,7 @@
   expect_identical(names(formals(replace_zeros)), c('counts', 'method', '...'))
   expect_identical(names(formals(da_test)), c('counts', 'test', 'groups', 'data', 'given', '...', 'formula'))
   expect_identical(names(formals(feature_assoc)), c('counts', 'method', '...'))
-  expect_identical(names(formals(alpha_test)), c('x', 'test', 'groups', 'data', 'given', '...', 'formula'))
+  expect_identical(names(formals(alpha_test)), c('x', 'test', 'groups', 'data', 'given', '...', 'formula', 'split'))
   expect_identical(names(formals(batch_correct)), c('counts', 'method', 'batch', 'formula', 'data', '...'))
 
   # The check itself catches exact names and prefixes, and allows the

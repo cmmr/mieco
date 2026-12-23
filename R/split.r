@@ -291,7 +291,7 @@ split_run <- function (env) {
   # Each level's own run.
   #--------------------------------------------------------
   runs <- lapply(lev, function (l) {
-    kept <- as.character(sv) == l
+    kept <- sv %in% l
     if (!any(kept))
       return (list(error = mieco_condition(
         'None of its samples are left: each has a missing value.',
@@ -399,17 +399,17 @@ split_check <- function (env, spec) {
 }
 
 
-# Each sample's level of `split`, a factor: a factor's own levels (those
-# with samples), else the sorted values.
+# Each sample's level of `split`, a factor, as the group tests read
+# `groups`: a factor's own levels (those with samples), else the sorted
+# values.
 split_values <- function (env, spec) {
   s <- na_input_samples(env[[spec$input]], spec$input, env, NULL)
   if (is.null(s))
     # Not an input of samples: the function's own error for it.
     stop_input('`', spec$input, '` can\'t be split: it must hold values of the samples.', arg = spec$input)
   v <- sample_values(env$split, 'split', env$data, s$n, s$labels, paste0('`', spec$input, '`'))
-  if (is.factor(v) && anyNA(levels(v))) v <- factor(v, exclude = NA)
   if (all(is.na(v))) stop_input('`split` has no values: all are missing (NA).', arg = 'split')
-  alpha_factor(v)
+  alpha_factor(alpha_na_level(v))
 }
 
 
@@ -701,6 +701,19 @@ print_split_label <- function (info) {
   if (is.null(info)) return (NULL)
   k <- nrow(info$levels)
   paste0('Split by ', if (is.null(info$by)) '`split`' else info$by, ': ', k, ' level', if (k != 1L) 's')
+}
+
+
+# A split result without the column `reason` of the tables where it says
+# nothing, for print().
+print_split_tables <- function (x) {
+  quiet <- function (tb) is.data.frame(tb) && 'reason' %in% names(tb) && all(is.na(tb$reason))
+  for (a in setdiff(names(attributes(x)), c('names', 'row.names', 'class', 'split', 'fits', '.mieco'))) {
+    tb <- attr(x, a, exact = TRUE)
+    if (quiet(tb)) { tb$reason <- NULL; attr(x, a) <- tb }
+  }
+  if (quiet(x)) x$reason <- NULL
+  x
 }
 
 

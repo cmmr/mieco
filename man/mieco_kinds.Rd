@@ -31,6 +31,10 @@ Some results are of a kind of their own, outside these: \code{\link[=mantel_corr
 so not a \code{test}, which promises one row) and \code{\link[=coinertia]{coinertia()}} (a list holding two ordinations and
 an RV test, kind \code{rv_test}), among others.
 
+A result made with \code{split} (one analysis per level of a column, see
+\link{mieco_split}) keeps the kinds that it has without, and has a last one,
+\code{split}.
+
 Every result has the one class \code{mieco}, ahead of the class of what it
 is (\code{matrix}, \code{dist}, \code{data.frame}). Its kinds are in its \code{.mieco}
 attribute (see \link{mieco}), the most specific first: the function or

@@ -77,6 +77,10 @@ result's history. For a function that takes several tables as a list
 (\code{\link[=rpca_joint]{rpca_joint()}}, \code{\link[=diablo]{diablo()}}), named by table: each table's history,
 when it has one.
 \item \code{tables}: for such a function, the tables' names.
+\item \code{split}: for a function run with \code{split} (see \link{mieco_split}), the
+column (\code{by}), the number of levels and of those tested (\code{n_levels},
+\code{n_tested}), what the p-values were adjusted over (\code{adjust}) and how
+(\code{p_adjust}); for the result of one level, \code{by} and its \code{level}.
 }
 
 The steps of the first argument that is a mieco result come first, so a

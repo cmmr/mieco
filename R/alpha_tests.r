@@ -132,12 +132,23 @@
 #'        One-sided tests get one-sided p-values and confidence intervals
 #'        (one end infinite), as [stats::t.test()].
 #'
-#' @param p_adjust  How to adjust the pairs' p-values (only with `pairwise =
-#'        TRUE`): any method of [stats::p.adjust()] (`'holm'`, the default;
+#' @param p_adjust  How to adjust the p-values of the pairs (`pairwise =
+#'        TRUE`), and of the levels (`split`); only with one of them: any method of [stats::p.adjust()] (`'holm'`, the default;
 #'        `'BH'`; `'bonferroni'`; `'none'`; ...). Each metric's pairs (for
 #'        `alpha_lm()`, at every `at` value) are one family; to adjust
 #'        across metrics too, call [stats::p.adjust()] on the table's
 #'        `p_value` column.
+#'
+#' @param split  To run the test separately within each level of a column of
+#'        `data` (each body site, say): its name, or one value per sample, as
+#'        `groups`. The result then has the rows of every level, with p-values
+#'        adjusted over all of them, and its plots a panel per level: see
+#'        "Splitting" below. Not the same as `strata`. `NULL` (the default)
+#'        for one analysis of all the samples.
+#'
+#' @param split_adjust  With `split`: `'all'` (the default) adjusts the
+#'        p-values by `p_adjust` over all the levels together, `'level'`
+#'        within each level alone.
 #'
 #' @param conf_level  The confidence level of the intervals (`ci_lower`,
 #'        `ci_upper`). Strictly between 0 and 1. Default: `0.95`.
@@ -317,6 +328,12 @@
 #'   REML fit, the REML log-likelihood), `n_params` (its number of
 #'   parameters, `attr(logLik(), 'df')`), `aic` and `bic` (`AIC()`,
 #'   `BIC()`); and mixed models `reml` (`TRUE` for REML fits).
+#'
+#'   With `split`, the same table for every level, with the split column
+#'   first, `p_adjusted` after `p_value`, and `reason` last (why a level
+#'   couldn't be tested): see "Splitting" below and [mieco_split].
+#'
+#' @inheritSection mieco_split Splitting
 #'
 #' @details
 #' **The tests.** For each metric:
@@ -1013,14 +1030,20 @@ alpha_variable <- function (groups, data, n, samples) {
   name <- if (!is.null(data) && is.character(groups) && length(groups) == 1L &&
               groups %in% names(data)) groups
 
-  # A factor's NA level (from addNA()) is a group like any other.
+  val <- alpha_na_level(val)
+
+  list(values = val, name = name, data = if (!is.null(data)) data[idx, , drop = FALSE])
+}
+
+
+# A factor's NA level (from addNA()) is a group like any other: "NA".
+alpha_na_level <- function (val) {
   if (is.factor(val) && anyNA(levels(val))) {
     lev <- levels(val)
     lev[is.na(lev)] <- make.unique(c(lev[!is.na(lev)], 'NA'))[[sum(!is.na(lev)) + 1L]]
     levels(val) <- lev
   }
-
-  list(values = val, name = name, data = if (!is.null(data)) data[idx, , drop = FALSE])
+  val
 }
 
 
@@ -2683,7 +2706,10 @@ print_alpha_test <- function (x, n = NULL, width = NULL, digits = 3L) {
   df  <- mieco_plain(x)
   sym <- print_sym()
   parts <- if (is_mieco(x, 'split')) attr(x, 'split', exact = TRUE)
-  if (!is.null(parts) && all(is.na(df$reason))) df$reason <- NULL
+  if (!is.null(parts)) {
+    x  <- print_split_tables(x)
+    df <- mieco_plain(x)
+  }
   cat(
     print_table_lines(
       df,

@@ -90,7 +90,7 @@
   expect_true(p$x$required)
   expect_true(p$contrast$active)
   expect_false(p$p_adjust$active)
-  expect_identical(p$p_adjust$why, 'Only used when `pairwise` is TRUE.')
+  expect_identical(p$p_adjust$why, 'Only used when `pairwise` is TRUE or `split` is given.')
   expect_false(p$given$active)
   expect_true(grepl('one variable', p$given$why))
   expect_identical(p$p_adjust$default, 'holm')

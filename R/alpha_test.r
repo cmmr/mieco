@@ -92,6 +92,14 @@ ALPHA_TESTS <- local({
 #'        tests take a formula of one variable, `~ treatment`, as
 #'        `groups = "treatment"`. Default: `NULL`.
 #'
+#' @param split  To run the test separately within each level of a column of
+#'        `data` (each body site, say): its name, or one value per sample.
+#'        The result then has the rows of every level, with p-values adjusted
+#'        over all of them (`split_adjust = "level"`, in `...`, for each
+#'        level alone), and its plots a panel per level: see "Splitting"
+#'        below. Give it by name. Not the same as `strata`. `NULL` (the
+#'        default) for one analysis of all the samples.
+#'
 #' @param ...  Further arguments for the test's function, such as
 #'        `pairwise`, `p_adjust`, `conf_level`, `cpus`, `contrast` and
 #'        `subjects` ([alpha_wilcoxon()], [alpha_ttest()]), `strata`
@@ -101,6 +109,8 @@ ALPHA_TESTS <- local({
 #'        `gamma`, `at` ([alpha_gam()]), `patterns`, `nodes`, `statistic`,
 #'        `var_equal`, `n_bootstraps`, `seed` ([alpha_clme()]), or `method`
 #'        ([alpha_cor()]). Each test keeps its own defaults.
+#'
+#' @inheritSection mieco_split Splitting
 #'
 #' @return The test's result, unchanged: `alpha_test(x, 'alpha_kruskal',
 #'   ...)` is identical to `alpha_kruskal(x, ...)`, attributes included. Every
@@ -208,6 +218,12 @@ ALPHA_TESTS <- local({
 #'
 #'     # A numeric variable.
 #'     alpha_test(adiv, 'spearman', 'age', meta)
+#'
+#'     # Separately in each sex, with p-values adjusted over both.
+#'     meta$sex <- rep(c('F', 'M'), 15)
+#'     res <- alpha_test(adiv, 'kruskal', 'treatment', meta, split = 'sex')
+#'     res
+#'     plot(res)
 #'
 alpha_test <- function (x, test, groups = NULL, data = NULL, given = NULL, ..., formula = NULL, split = NULL) {
   mieco_begin('alpha_test')
@@ -458,7 +474,10 @@ alpha_method_name <- function (id) {
 #'     [alpha_lm()]).
 #'   * `statistic`: the test statistic.
 #'   * `p_value`, `p_adjusted`: the p-value, and its adjustment over
-#'     pairwise comparisons (`NA` when the result has none).
+#'     pairwise comparisons, and over the levels of a `split` (`NA` when the
+#'     result has none).
+#'
+#'   A result made with `split` ([mieco_split]) has the split column first.
 #'
 #'   Attributes: `method` (the test's id), `effect_name` and
 #'   `statistic_name` (the names of those columns in `x`, or `NA`).

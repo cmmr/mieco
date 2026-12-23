@@ -211,6 +211,18 @@ result on its taxonomy), and the plots of a table of counts,
 \code{\link[=plot_abundance]{plot_abundance()}}, \code{\link[=plot_composition]{plot_composition()}}, \code{\link[=plot_frequency]{plot_frequency()}} and
 \code{\link[=plot_ternary]{plot_ternary()}}.
 }
+\section{Split results}{
+
+A result made with \code{split} (one analysis per level of a column) is drawn
+with a panel per level, under one title, legend and caption; or, for some
+plots, such as \code{\link[=plot_forest]{plot_forest()}} of an alpha diversity test, as one
+figure with the levels inside it. The arguments \code{panels} (which levels),
+\code{max_panels} (at most 12) and \code{shared_axes} choose what is drawn. A plot
+that can't show the levels stops with an error that names those that
+can; \code{\link[=split_level]{split_level()}} takes one level's result out, for any plot. See
+\link{mieco_split}.
+}
+
 \section{Colors}{
 
 Groups, samples and other categories take, by default, the Okabe-Ito

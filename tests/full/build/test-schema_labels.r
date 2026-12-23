@@ -37,8 +37,8 @@
                    "`norm` must be \"percent\" or \"none\" when `transform` is \"logit\" or \"ast\".")
   w <- mieco_resolve('alpha_test', list(test = 'alpha_wilcoxon', groups = 'treatment'), meta)
   expect_identical(msgs(w), paste0("`groups` must have exactly 2 levels when `contrast` is not given and ",
-                                   "`pairwise` is FALSE: \"treatment\" has 6 levels."))
-  expect_identical(w$params$p_adjust$why, "Only used when `pairwise` is TRUE.")
+                                   "`pairwise` is FALSE and `split` is not given: \"treatment\" has 6 levels."))
+  expect_identical(w$params$p_adjust$why, "Only used when `pairwise` is TRUE or `split` is given.")
   expect_identical(w$choices$test$alpha_cor, "`groups` must be numeric: \"treatment\" is categorical.")
   expect_identical(msgs(mieco_resolve('da_test', list(test = 'edger_exact'))), c(
     paste0("`edger_exact` needs `groups` (or a `formula` of one variable): it compares the samples by one ",
@@ -92,8 +92,8 @@
                    "Normalization must be one of: None, Percent, not \"clr\".")
   w <- mieco_resolve('alpha_test', list(test = 'alpha_wilcoxon', groups = 'treatment'), meta, labels = labs)
   expect_identical(msgs(w), paste0("Groups must have exactly 2 levels when Contrast is not given and ",
-                                   "Pairwise is FALSE: \"treatment\" has 6 levels."))
-  expect_identical(w$params$p_adjust$why, "Only used when Pairwise is TRUE.")
+                                   "Pairwise is FALSE and `split` is not given: \"treatment\" has 6 levels."))
+  expect_identical(w$params$p_adjust$why, "Only used when Pairwise is TRUE or `split` is given.")
   # A registry's choices: its names, unless the labels give one.
   expect_identical(msgs(mieco_resolve('da_test', list(test = 'deseq2', groups = 'treatment'),
                                       list(values = 'proportions'), labels = labs)),

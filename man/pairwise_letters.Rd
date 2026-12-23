@@ -14,7 +14,8 @@ pairwise_letters(
 )
 }
 \arguments{
-\item{x}{The pairwise comparisons: a mieco result with pairs, a named
+\item{x}{The pairwise comparisons: a mieco result with pairs (one made
+with \code{split} gives letters for each level, see \link{mieco_split}), a named
 list of them, or plain p-values (see "Input").}
 
 \item{alpha}{The significance level: a pair differs when its p-value is

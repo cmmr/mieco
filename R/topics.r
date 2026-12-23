@@ -540,6 +540,7 @@ TOPICS <- utils::read.csv(
     plot_diablo,                      mieco_plots,                      plotting_and_printing,                                  \"Plotting\",                  0, 
     plot_variables,                   mieco_plots,                      plotting_and_printing,                                  \"Plotting\",                  0, 
     plot_circos,                      mieco_plots,                      plotting_and_printing,                                  \"Plotting\",                  0, 
+    split_level,                      mieco_split,                      plotting_and_printing,                                  \"Programmatic access\",         0, 
     mieco_norm,                       mieco_norm,                       plotting_and_printing,                                  ,                              0, 
     print_mieco,                      print_mieco,                      plotting_and_printing,                                  ,                                0, 
     plot_composition,                 plot_composition,                 plotting_and_printing/compositional_displays,           \"Plotting\",                    2, 

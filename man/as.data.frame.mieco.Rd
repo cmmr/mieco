@@ -81,7 +81,11 @@ would be: \code{data.frame(shannon = shannon(counts))}.
    \code{\link[=distance_decay]{distance_decay()}} \tab \code{fits}, \code{comparisons} (with groups), \code{pairs} \cr
    \code{\link[=core_occupancy]{core_occupancy()}} \tab \code{features}, \code{curve} \cr
    \code{\link[=phylo_signal]{phylo_signal()}} \tab \code{classes}, \code{optima} \cr
+   \code{\link[=alpha_kruskal]{alpha_kruskal()}} \tab \code{tests}, \code{pairwise} (with \code{pairwise = TRUE}) \cr
+   \code{\link[=alpha_lm]{alpha_lm()}} \tab \code{tests}, \code{pairwise} (with \code{pairwise = TRUE}), \code{means} (with \code{pairwise}, \code{at} or \code{trend}), \code{random_effects} (with random slopes) \cr
+   \code{\link[=alpha_gam]{alpha_gam()}} \tab \code{tests} (the parametric coefficients), \code{smooths}, \code{pairwise} (with \code{pairwise = TRUE}), \code{means}, \code{curves} \cr
    \code{\link[=alpha_clme]{alpha_clme()}} \tab \code{tests}, \code{means}, \code{constraints}, \code{coef} (with covariates) \cr
+   a result made with \code{split} (\link{mieco_split}) \tab those of the same result without it, each with a column for the level (\code{tests} first, of a result that has one table), and \code{levels} \cr
    \code{\link[=coinertia]{coinertia()}} \tab \code{axes}, \code{x_scores}, \code{y_scores}, \code{x_loadings}, \code{y_loadings}, \code{test} (with permutations) \cr
    \code{\link[=stochasticity_ratio]{stochasticity_ratio()}} \tab \code{groups}, \code{pairs}, \code{bootstrap} and \code{comparisons} (with \code{compare}) \cr
    \code{\link[=icamp]{icamp()}} \tab \code{pairs}, \code{groups}, \code{bins}, \code{contributions}, \code{taxa} \cr
