@@ -46,7 +46,7 @@ with large datasets. `mieco` addresses this by providing:
 | Alpha diversity tests    | `alpha_test()`    | `alpha_wilcoxon()`, `alpha_kruskal()`, `alpha_ttest()`, `alpha_lm()`, `alpha_cor()`, `alpha_gam()` (GAMs with mgcv), `alpha_clme()` (CLME's order-restricted trend tests), and 1 more |
 | Beta diversity           | `beta_div()`      | `bray()`, `jaccard()`, `aitchison()`, `weighted_unifrac()`, `beta_mntd()`, and 54 more |
 | Ordination               | `dist_ord()`      | `pcoa()`, `mds()`, `nmds()`, `isomap()`, `tsne()`, `umap()`, `pacmap()`, `phate()`, `diffusion_map()`, `dbrda()`, `capscale()`, `capda()` |
-| Ordination of counts     | `count_ord()`     | `pca()`, `rpca()`, `rpca_phylo()`, `dpcoa()`, `rda()`, `cca()`, `ca()`, `lda()`, `plsda()`, `oplsda()`, `splsda()`, and 1 more |
+| Ordination of counts     | `count_ord()`     | `pca()`, `rpca()`, `rpca_phylo()`, `dpcoa()`, `rda()`, `cca()`, `ca()`, `dca()`, `lda()`, `plsda()`, `oplsda()`, `splsda()`, and 1 more |
 | Multi-omics integration  |                   | `diablo()` (DIABLO: multi-block sparse PLS-DA), `diablo_tune()`, `rpca_joint()` (Joint-RPCA: joint robust Aitchison PCA) |
 | Biplots                  |                   | `ord_biplot()`, `envfit()`, `ord_surface()` |
 | Comparing ordinations    |                   | `procrustes()`, `procrustes_test()`, `coinertia()` (CoIA, RV coefficient) |
@@ -178,7 +178,7 @@ weighted_unifrac(counts, tree = ex_tree)
 ### Ordination
 
 Ordinations place samples on a few axes for plotting. Most start from beta
-diversity distances; `pca()`, `rpca()`, `rda()`, `cca()`, `ca()`, `lda()`, `plsda()`, `oplsda()` and `splsda()` start from the counts. With only
+diversity distances; `pca()`, `rpca()`, `rda()`, `cca()`, `ca()`, `dca()`, `lda()`, `plsda()`, `oplsda()` and `splsda()` start from the counts. With only
 four samples, `ex_counts` is too small to ordinate, so these examples use
 R's built-in `iris` data: 150 flowers from three species.
 

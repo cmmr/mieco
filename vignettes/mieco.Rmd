@@ -281,7 +281,7 @@ mtx['Saliva', 'Nose']
 
 An ordination turns a distance matrix into coordinates for a plot. mieco
 has nine methods that take distances, run by name with `dist_ord()` or
-directly by their own functions, and nine (`pca()`, `rpca()`, `rda()`, `cca()`, `ca()`, `lda()`, `plsda()`, `oplsda()` and `splsda()`)
+directly by their own functions, and ten (`pca()`, `rpca()`, `rda()`, `cca()`, `ca()`, `dca()`, `lda()`, `plsda()`, `oplsda()` and `splsda()`)
 that take the count table itself, run by name with `count_ord()`.
 
 | Function     | Method                                          |
@@ -302,6 +302,7 @@ that take the count table itself, run by name with `count_ord()`.
 | `rda()`      | Redundancy Analysis (RDA)                       |
 | `cca()`      | Canonical Correspondence Analysis (CCA)         |
 | `ca()`       | Correspondence Analysis (CA)                    |
+| `dca()`      | Detrended Correspondence Analysis (DCA)         |
 | `lda()`      | Linear Discriminant Analysis (LDA)              |
 | `plsda()`    | Partial Least Squares Discriminant Analysis     |
 | `oplsda()`   | Orthogonal PLS Discriminant Analysis (OPLS-DA)  |

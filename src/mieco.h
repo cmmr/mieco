@@ -771,9 +771,12 @@ int    spls_soft_threshold(double *v, int p, int keep, double *work);
 void   spls_project(const ecomatrix_t *em, const double *mu, const double *w,
                     const double *Ws, int p, int k, double *out, double *a);
 
-/* --- cca.c: the chi-square table of cca() --- */
+/* --- cca.c: the chi-square table of cca(), ca() and dca() --- */
 double        cca_table_init(SEXP counts, SEXP margin, int n_threads, int *n,
                              int *p, int **empty);
+double        cca_table_init_down(SEXP counts, SEXP margin, int n_threads, int *n,
+                                  int *p, int **empty, int downweight, double **down);
+void          cca_table_rows(const int **pos, const int **idx, const double **val);
 const double *cca_sqrt_r(void);
 const double *cca_sqrt_c(void);
 void          cca_gram_mult(const double *V, double *W, int m, void *ctx);

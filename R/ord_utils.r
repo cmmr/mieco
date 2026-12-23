@@ -266,8 +266,13 @@ ord_result <- function (
 
 
 
+# dca()'s gradient lengths, in SD units, as text.
+ord_lengths <- function (x) paste(format(round(x, 2), nsmall = 2, trim = TRUE), collapse = ', ')
+
+
 # An ordination prints its first rows of coordinates (see ?print_mieco),
-# under a header: its size, title and the axes' % of variance; and in the
+# under a header: its size, title and the axes' % of variance (or, for
+# dca(), their gradient lengths); and in the
 # footer, the names of its other attributes, rather than every attribute in
 # full (such as pca()'s loadings).
 print_mieco_ord <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
@@ -281,6 +286,8 @@ print_mieco_ord <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
     sprintf('A matrix: %d sample%s %s %d ax%s', nrow(x), if (nrow(x) == 1) '' else 's',
             sym$times, k, if (k == 1) 'is' else 'es'),
     mieco_title(x),
+    if (k > 0 && !is.null(att$axis_lengths))
+      sprintf('Gradient lengths: %s SD', ord_lengths(att$axis_lengths)),
     if (k > 0 && !anyNA(prop)) sprintf('%% of variance: %s',
       paste(format(round(100 * prop, 1), nsmall = 1, trim = TRUE), collapse = ', ')) )
 

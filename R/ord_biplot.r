@@ -19,7 +19,7 @@
 #' @param ord   An ordination of samples: a result of [pcoa()] (with any
 #'        `correction`), [mds()],
 #'        [nmds()], [dbrda()], [capscale()], [capda()], [pca()], [rpca()],
-#'        [rpca_phylo()], [rda()], [cca()], [ca()], [dpcoa()], [lda()],
+#'        [rpca_phylo()], [rda()], [cca()], [ca()], [dca()], [dpcoa()], [lda()],
 #'        [plsda()], [oplsda()], [splsda()] or [procrustes()] (or of
 #'        [dist_ord()] or [count_ord()] with one of those methods), or a
 #'        numeric matrix with one row per sample and one column per axis.

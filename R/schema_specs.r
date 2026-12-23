@@ -221,6 +221,9 @@ PARAM_SPECS <- list(
   max_power_iters = INT1,
   n_starts     = INT0,
   n_axes       = INT1,
+  n_segments   = arg('integer', min = 10, max = 46),
+  n_rescales   = arg('integer', min = 0, max = 20),
+  downweight   = LGL,
   axes         = arg('integer', min = 1, max_n = NA, forms = c('integer', 'string')),
   axis         = INT1,
   n_draws      = INT1,
@@ -837,7 +840,7 @@ FN_PARAMS <- list(
     isotropic = LGL,
     bs        = arg('choice', choices = c('tp', 'ts', 'ds', 'cr', 'cs', 'ps'), note = '"cr", "cs" and "ps" only with `isotropic = FALSE`.'),
     fx        = arg('logical', max_n = 2, note = 'Two values (one per axis) only with `isotropic = FALSE`.'),
-    weights   = SAMPLES('numeric', null = 'The ordination\'s own sample weights (cca(), ca()), else equal weights.'),
+    weights   = SAMPLES('numeric', null = 'The ordination\'s own sample weights (cca(), ca(), dca()), else equal weights.'),
     n_grid    = INT2,
     hull      = LGL ),
   diffusion_map      = list(alpha = PROB),
@@ -1428,6 +1431,7 @@ FN_RETURNS <- list(
   da_wilcoxon = list(class = c('mieco', 'data.frame'), kind = c('da_wilcoxon', 'da', 'features')),
   dbmem = list(class = c('mieco', 'matrix', 'array'), kind = 'dbmem'),
   dbrda = list(class = c('mieco', 'matrix', 'array'), kind = 'ord', plots = 'scatter'),
+  dca = list(class = c('mieco', 'matrix', 'array'), kind = 'ord'),
   decontam = list(class = c('mieco', 'data.frame'), kind = c('decontam', 'features'), plots_depend = TRUE),
   decontam_not = list(class = c('mieco', 'data.frame'), kind = c('decontam_not', 'features'), plots_depend = TRUE),
   deseq2 = list(class = c('mieco', 'data.frame'), kind = c('deseq2', 'da', 'features')),
@@ -2127,7 +2131,7 @@ PLOT_ARG_METHODS <- list(
     links     = c('pca', 'rpca', 'rpca_phylo'),
     target    = character(0),
     arrows    = c('capda', 'capscale', 'dbrda', 'mds', 'nmds', 'pcoa',
-                  'ca', 'cca', 'dpcoa', 'lda', 'oplsda', 'pca', 'plsda', 'rda',
+                  'ca', 'cca', 'dca', 'dpcoa', 'lda', 'oplsda', 'pca', 'plsda', 'rda',
                   'rpca', 'rpca_phylo', 'splsda') ) )
 
 for (k in names(PLOT_ARG_METHODS)) {
