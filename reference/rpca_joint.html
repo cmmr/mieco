@@ -94,6 +94,7 @@ then projected onto the ordination. With one table, it is gemelli's
 <span>  min_sample_count <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  min_feature_count <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  min_feature_frequency <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  shared_names <span class="op">=</span> <span class="st">"error"</span>,</span>
 <span>  distances <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  cpus <span class="op">=</span> <span class="fu"><a href="n_cpus.html">n_cpus</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -112,7 +113,7 @@ tables are called <code>"table1"</code>, <code>"table2"</code>, etc. Samples are
 by name; only those in every table are used (see "Method"). Without
 sample names in any table, the tables must have the same samples in
 the same order. Feature names must be unique across the tables
-(prefix them with their table's name if they are not); a table
+(see <code>shared_names</code>); a table
 without feature names has them made from its name: <code>"taxa:1"</code>,
 <code>"taxa:2"</code>, etc.</p></dd>
 
@@ -168,6 +169,15 @@ missing values, and the filters are not applied (as gemelli's
 <dt id="arg-min-sample-count-min-feature-count-min-feature-frequency">min_sample_count, min_feature_count, min_feature_frequency<a class="anchor" aria-label="anchor" href="#arg-min-sample-count-min-feature-count-min-feature-frequency"></a></dt>
 <dd><p><code><a href="rpca.html">rpca()</a></code>'s
 filters, applied to each table. Default: <code>0</code></p></dd>
+
+
+<dt id="arg-shared-names">shared_names<a class="anchor" aria-label="anchor" href="#arg-shared-names"></a></dt>
+<dd><p>What to do with feature names that more than one
+table has (a genus in a 16S and in a metagenomic table):
+<code>"error"</code> (the default) stops, naming them; <code>"suffix"</code> adds the
+table's name to each of them, in every table that has it
+(<code>"Prevotella:taxa"</code> and <code>"Prevotella:genes"</code>). The features stay
+apart in the model either way.</p></dd>
 
 
 <dt id="arg-distances">distances<a class="anchor" aria-label="anchor" href="#arg-distances"></a></dt>
@@ -333,7 +343,7 @@ axis, so that it can go straight into a data frame. Rows are
 named after the samples, when the input has names. Columns are named
 after the method: <code>"PCoA1"</code>, <code>"PC1"</code>, <code>"RPCA1"</code>, <code>"dbRDA1"</code> or <code>"CAP1"</code>
 (then <code>"MDS1"</code> for unconstrained axes), <code>"MDS1"</code>, <code>"NMDS1"</code>,
-<code>"Isomap1"</code>, <code>"TSNE1"</code>, <code>"UMAP1"</code>, <code>"DC1"</code>, and so on.</p>
+<code>"Isomap1"</code>, <code>"DCA1"</code>, <code>"TSNE1"</code>, <code>"UMAP1"</code>, <code>"DC1"</code>, and so on.</p>
 <p>Its attributes always begin with these three, in this order, each with
 one value per column:</p><ul><li><p><code>method</code>: The method's ID, e.g. <code>"pcoa"</code> or <code>"nmds"</code>.</p></li>
 <li><p><code>eig</code>: Each axis's eigenvalue, on the method's own scale: <code><a href="pcoa.html">pcoa()</a></code>

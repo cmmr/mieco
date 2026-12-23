@@ -17,6 +17,7 @@ eigenvalues, scores, loadings and RV coefficient as `ade4::coinertia()`.
 coinertia(
   x,
   y,
+  data = NULL,
   x_method = NULL,
   y_method = NULL,
   n_axes = 3L,
@@ -28,11 +29,11 @@ coinertia(
 
 ## Arguments
 
-- x, y:
+- x:
 
-  The two tables, with the same samples: each a numeric matrix or data
-  frame with one row per sample (a count table, or other measurements
-  such as metabolites or environmental variables), any table type that
+  The first table: a numeric matrix or data frame with one row per
+  sample (a count table, or other measurements such as metabolites or
+  environmental variables), any table type that
   [`bray()`](https://cmmr.github.io/mieco/reference/bray.md) takes (see
   **Input Types** there), a `dist` object such as from
   [`beta_div()`](https://cmmr.github.io/mieco/reference/beta_div.md), or
@@ -40,9 +41,21 @@ coinertia(
   [`pcoa()`](https://cmmr.github.io/mieco/reference/pcoa.md) or
   [`umap()`](https://cmmr.github.io/mieco/reference/umap.md), whose
   coordinates are used as a table. A numeric vector, one value per
-  sample, is a table of one column. When both have sample names, `y`'s
-  samples are matched to `x`'s by name; otherwise they must be in the
-  same order.
+  sample, is a table of one column.
+
+- y:
+
+  The second table, of the same samples: any of the types `x` may be.
+  Or, with `data`, the names of columns of `data` (numeric or logical,
+  `TRUE` as 1). When both tables have sample names, `y`'s samples are
+  matched to `x`'s by name; otherwise they must be in the same order.
+
+- data:
+
+  A data frame of sample metadata, with one row per sample, for `y`
+  given as the names of its columns. Rows are matched to `x`'s samples
+  by name when it has row names, otherwise taken in the same order.
+  Default: `NULL`.
 
 - x_method, y_method:
 
@@ -278,6 +291,20 @@ Royal Statistical Society, Series C (Applied Statistics)*, 25, 257-265.
     plot(res$y_scores)
 #> Plotting with plot_scatter(). Also available for this object: plot_rank().
 
+
+    # The second table as columns of the sample metadata.
+    coinertia(taxa, c('m1', 'm2'), data = as.data.frame(metab), permutations = 0)
+#> Co-inertia Analysis: 30 samples
+#> x: 12 columns (PCA); y: 2 columns (PCA)
+#> RV coefficient: 0.2395
+#> Total co-inertia: 31.59, over 2 axes
+#> 
+#>   axis eigenvalue proportion covariance  sd_x  sd_y correlation x_inertia_ratio
+#>  CoIA1      18.51      0.586      4.302 3.522 1.685       0.725          0.4657
+#>  CoIA2      13.08      0.414      3.616 4.603 1.198       0.656          0.7920
+#>  y_inertia_ratio
+#>           0.9963
+#>           1.0000
 
     # A CA of the counts, or a PCoA of their distances.
     coinertia(taxa, metab, x_method = 'ca', y_method = 'pca_scaled')

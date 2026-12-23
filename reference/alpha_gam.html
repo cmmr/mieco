@@ -342,8 +342,11 @@ is shrunk to (nearly) zero instead (Marra &amp; Wood 2011).</p>
 the model are left out, with a warning (see <a href="mieco_missing.html">mieco_missing</a>); a metric's
 values that are not finite leave that sample out of that metric's
 model, with a warning; a metric with a single value (after those are
-left out) has <code>NaN</code> results and no curves, with a warning. Values
-outside a family's range (<code>'gamma'</code>: not
+left out) has <code>NaN</code> results and no curves, with a warning. A metric
+without a value in one group is modelled in the others, and what
+depends on that group is <code>NaN</code>, with a warning, as <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code> does (an
+error for the few models that can't be fitted when that leaves one group,
+such as one without an intercept). Values outside a family's range (<code>'gamma'</code>: not
 above 0; <code>'beta'</code>: outside [0, 1]; <code>'poisson'</code>, <code>'nb'</code>: not a whole
 number of 0 or more) are an error naming the metric.</p>
 <p><strong>R's random numbers.</strong> mgcv's thin plate splines use a random subset of

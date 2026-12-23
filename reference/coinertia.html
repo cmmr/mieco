@@ -88,6 +88,7 @@ the same eigenvalues, scores, loadings and RV coefficient as
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">coinertia</span><span class="op">(</span></span>
 <span>  <span class="va">x</span>,</span>
 <span>  <span class="va">y</span>,</span>
+<span>  data <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  x_method <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  y_method <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  n_axes <span class="op">=</span> <span class="fl">3L</span>,</span>
@@ -101,16 +102,29 @@ the same eigenvalues, scores, loadings and RV coefficient as
     <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
 
 
-<dl><dt id="arg-x-y">x, y<a class="anchor" aria-label="anchor" href="#arg-x-y"></a></dt>
-<dd><p>The two tables, with the same samples: each a numeric matrix
-or data frame with one row per sample (a count table, or other
-measurements such as metabolites or environmental variables), any
-table type that <code><a href="bray.html">bray()</a></code> takes (see <strong>Input Types</strong> there), a
-<code>dist</code> object such as from <code><a href="beta_div.html">beta_div()</a></code>, or an ordination such as
-from <code><a href="pcoa.html">pcoa()</a></code> or <code><a href="umap.html">umap()</a></code>, whose coordinates are used as a table.
-A numeric vector, one value per sample, is a table of one column.
-When both have sample names, <code>y</code>'s samples are matched to <code>x</code>'s
-by name; otherwise they must be in the same order.</p></dd>
+<dl><dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
+<dd><p>The first table: a numeric matrix or data frame with one row
+per sample (a count table, or other measurements such as
+metabolites or environmental variables), any table type that
+<code><a href="bray.html">bray()</a></code> takes (see <strong>Input Types</strong> there), a <code>dist</code> object such
+as from <code><a href="beta_div.html">beta_div()</a></code>, or an ordination such as from <code><a href="pcoa.html">pcoa()</a></code> or
+<code><a href="umap.html">umap()</a></code>, whose coordinates are used as a table. A numeric vector,
+one value per sample, is a table of one column.</p></dd>
+
+
+<dt id="arg-y">y<a class="anchor" aria-label="anchor" href="#arg-y"></a></dt>
+<dd><p>The second table, of the same samples: any of the types <code>x</code>
+may be. Or, with <code>data</code>, the names of columns of <code>data</code> (numeric
+or logical, <code>TRUE</code> as 1). When both tables have sample names,
+<code>y</code>'s samples are matched to <code>x</code>'s by name; otherwise they must be
+in the same order.</p></dd>
+
+
+<dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
+<dd><p>A data frame of sample metadata, with one row per sample,
+for <code>y</code> given as the names of its columns. Rows are matched to
+<code>x</code>'s samples by name when it has row names, otherwise taken in
+the same order. Default: <code>NULL</code>.</p></dd>
 
 
 <dt id="arg-x-method-y-method">x_method, y_method<a class="anchor" aria-label="anchor" href="#arg-x-method-y-method"></a></dt>
@@ -306,6 +320,20 @@ packages are attached, the one attached last masks the other: call
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span><span class="op">$</span><span class="va">y_scores</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Plotting with plot_scatter(). Also available for this object: plot_rank().</span>
 <span class="r-plt img"><img src="coinertia-2.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span>    <span class="co"># The second table as columns of the sample metadata.</span></span></span>
+<span class="r-in"><span>    <span class="fu">coinertia</span><span class="op">(</span><span class="va">taxa</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'m1'</span>, <span class="st">'m2'</span><span class="op">)</span>, data <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">metab</span><span class="op">)</span>, permutations <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Co-inertia Analysis: 30 samples</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x: 12 columns (PCA); y: 2 columns (PCA)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> RV coefficient: 0.2395</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Total co-inertia: 31.59, over 2 axes</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   axis eigenvalue proportion covariance  sd_x  sd_y correlation x_inertia_ratio</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  CoIA1      18.51      0.586      4.302 3.522 1.685       0.725          0.4657</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  CoIA2      13.08      0.414      3.616 4.603 1.198       0.656          0.7920</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  y_inertia_ratio</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           0.9963</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           1.0000</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># A CA of the counts, or a PCoA of their distances.</span></span></span>
 <span class="r-in"><span>    <span class="fu">coinertia</span><span class="op">(</span><span class="va">taxa</span>, <span class="va">metab</span>, x_method <span class="op">=</span> <span class="st">'ca'</span>, y_method <span class="op">=</span> <span class="st">'pca_scaled'</span><span class="op">)</span></span></span>

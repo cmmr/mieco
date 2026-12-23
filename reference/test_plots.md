@@ -92,6 +92,20 @@ the caption gives the number of permutations and how they were made.
 Given to [`plot()`](https://rdrr.io/r/graphics/plot.default.html) or to
 the `plot_*()` function, after `x`:
 
+- `groups`, `data`, `axes`, `legend`, `col`, `pch`, `ellipses`,
+  `conf_level`, `hulls`, `spiders`, `fill`: As for an ordination (see
+  [ord_plots](https://cmmr.github.io/mieco/reference/ord_plots.md)), for
+  [`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  of
+  [`procrustes_test()`](https://cmmr.github.io/mieco/reference/procrustes_test.md).
+
+- `target`: Whether to draw an arrow from each sample to its place in
+  the target ordination, for
+  [`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  of
+  [`procrustes_test()`](https://cmmr.github.io/mieco/reference/procrustes_test.md).
+  Default: `TRUE`.
+
 - `...`: passed on to the plotting function:
   [`graphics::hist()`](https://rdrr.io/r/graphics/hist.html) for
   [`plot_null()`](https://cmmr.github.io/mieco/reference/mieco_plots.md),

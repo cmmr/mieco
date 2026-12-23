@@ -135,7 +135,10 @@ up to eight values.</p></li>
 (count tables, metadata, trees, one value per sample).</p></li>
 <li><p><code>inputs</code>: for each further argument that was itself a mieco result
 (the second matrix of <code><a href="mantel.html">mantel()</a></code>, the ordination of <code><a href="envfit.html">envfit()</a></code>), that
-result's history.</p></li>
+result's history. For a function that takes several tables as a list
+(<code><a href="rpca_joint.html">rpca_joint()</a></code>, <code><a href="diablo.html">diablo()</a></code>), named by table: each table's history,
+when it has one.</p></li>
+<li><p><code>tables</code>: for such a function, the tables' names.</p></li>
 </ul><p>The steps of the first argument that is a mieco result come first, so a
 PCoA of Bray-Curtis distances of rarefied counts has three steps:
 <code>rarefy</code>, <code>bray</code>, <code>pcoa</code>. The record follows a result only while mieco

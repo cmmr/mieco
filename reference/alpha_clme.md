@@ -372,7 +372,14 @@ about 0.8 for the richness of the case study of Lin et al. (2024).
 the threads. The default 1,000 samples of two patterns take, per metric
 of 200 samples on one core, about 0.04 seconds without a random
 intercept and 0.2 seconds with one (0.15 and 0.6 seconds for 1,000
-samples). CLME takes seconds to minutes.
+samples). With `var_equal = FALSE`, very small designs with many
+covariates are the slow ones, a few seconds per metric (18 samples in 6
+levels with 4 covariates: 2.4 seconds, against 0.8 for 200 samples):
+when the covariates can fit a level's few samples exactly, that level's
+residual variance goes to its floor, a millionth of the overall one, and
+the fits take many more steps. Such a level outweighs all the others, so
+use `var_equal = TRUE`, or fewer covariates, there. CLME takes seconds
+to minutes.
 
 **Same names in other packages.** None is masked. CLME's `clme()` fits
 the same models.

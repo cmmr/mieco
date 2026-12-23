@@ -159,7 +159,9 @@ sub- and superscripts), never as markup.
     `data` (whose kind `class` gives: `"categorical"`, `"numeric"` or
     `"any"`) or as the values;
 
-  - `"columns"`: names of columns of `data`;
+  - `"columns"`: names of columns of `data` (where `forms` has
+    `"counts"`, the columns make a second table, and logical ones, read
+    as 0 and 1, pass for `"numeric"`);
 
   - `"features"`: features of the count table, by name, (1-based) index,
     or a logical vector;
@@ -238,7 +240,11 @@ sub- and superscripts), never as markup.
   result drawn: the column of `as.data.frame(x)` whose distinct values
   they are, such as `"pair"` for the pairs of groups of
   [`simper()`](https://cmmr.github.io/mieco/reference/simper.md)
-  (`unique(as.data.frame(x)$pair)`).
+  (`unique(as.data.frame(x)$pair)`); or, with `choices_part`, the column
+  of that part of the result, such as `"bins"` for the groups whose bins
+  [`icamp()`](https://cmmr.github.io/mieco/reference/icamp.md)'s
+  [`plot_heatmap()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  shows (`unique(as.data.frame(x, part = "bins")$group)`).
 
 - `choices_attr`: For an argument of a plot whose choices are the names
   of an attribute of the result drawn: that attribute, such as
@@ -340,7 +346,11 @@ sub- and superscripts), never as markup.
   `arrows` takes the
   [`ord_biplot()`](https://cmmr.github.io/mieco/reference/ord_biplot.md)
   of every method but the embeddings (`tsne`, `umap`, `pacmap`, `phate`,
-  `isomap` and `diffusion_map`).
+  `isomap` and `diffusion_map`); and in
+  [`plot_curve()`](https://cmmr.github.io/mieco/reference/mieco_plots.md),
+  `groups`, `data`, `axes`, `legend` and `col` apply to
+  [`ctf()`](https://cmmr.github.io/mieco/reference/ctf.md)'s
+  trajectories alone.
 
 - `made_by`: For an argument of type `"result"`: the functions whose
   results it takes, which a program runs as a step before, such as
@@ -466,5 +476,5 @@ for the methods each wrapper runs.
 
     # Every function described.
     length(mieco_schema())
-#> [1] 381
+#> [1] 382
 ```

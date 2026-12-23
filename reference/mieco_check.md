@@ -68,14 +68,18 @@ mieco_check(
 
 - supplies:
 
-  The arguments only an R caller gives (`r_only` in the schema) that the
-  caller will give the function itself, such as
-  `c("counts", "data", "tree")`; the others are taken as not given. A
-  rule that needs one of a set (`any_of`, `one_of`) then asks for one
-  the caller can give, and a rule on one of them is judged. `NULL` (the
-  default): whether such an argument is given is not known, and a rule
-  that depends on one is left to the function; but `...`, which a web
-  caller can't give, is never given (so
+  The arguments that the caller will give the function itself, not in
+  `args`: those only an R caller gives (`r_only` in the schema), such as
+  `c("counts", "data", "tree")`, the others of which are taken as not
+  given; and any other whose value is not for `args`, such as a second
+  table for
+  [`cross_assoc()`](https://cmmr.github.io/mieco/reference/cross_assoc.md)'s
+  `y`, which is then not missing. A rule that needs one of a set
+  (`any_of`, `one_of`) then asks for one the caller can give, and a rule
+  on one of them is judged. `NULL` (the default): whether such an
+  argument is given is not known, and a rule that depends on one is left
+  to the function; but `...`, which a web caller can't give, is never
+  given (so
   [`mantel_regression()`](https://cmmr.github.io/mieco/reference/mantel_regression.md)
   needs `formula`).
 

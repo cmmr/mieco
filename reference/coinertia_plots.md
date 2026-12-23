@@ -41,6 +41,10 @@ the `plot_*()` function, after `x`:
   [ord_plots](https://cmmr.github.io/mieco/reference/ord_plots.md)), for
   the samples' places in `x`.
 
+- `target`: Whether to draw an arrow from each sample's place in `x` to
+  its place in `y`. Default: `TRUE`; without them, the samples' places
+  in `x` alone are drawn.
+
 - `...`: Passed on to
   [`graphics::plot.default()`](https://rdrr.io/r/graphics/plot.default.html),
   such as `main`, `sub` or `xlim`; and `caption`, which replaces the

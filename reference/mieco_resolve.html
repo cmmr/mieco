@@ -117,10 +117,12 @@ function draws.</p></dd>
 
 
 <dt id="arg-supplies">supplies<a class="anchor" aria-label="anchor" href="#arg-supplies"></a></dt>
-<dd><p>The arguments only an R caller gives (<code>r_only</code> in the
-schema) that the caller will give the function itself, such as
-<code>c("counts", "data", "tree")</code>; the others are taken as not
-given. A rule that needs one of a set (<code>any_of</code>, <code>one_of</code>) then
+<dd><p>The arguments that the caller will give the function
+itself, not in <code>args</code>: those only an R caller gives (<code>r_only</code> in
+the schema), such as <code>c("counts", "data", "tree")</code>, the others of
+which are taken as not given; and any other whose value is not
+for <code>args</code>, such as a second table for <code><a href="cross_assoc.html">cross_assoc()</a></code>'s <code>y</code>,
+which is then not missing. A rule that needs one of a set (<code>any_of</code>, <code>one_of</code>) then
 asks for one the caller can give, and a rule on one of them is
 judged. <code>NULL</code> (the default): whether such an argument is given is
 not known, and a rule that depends on one is left to the function;

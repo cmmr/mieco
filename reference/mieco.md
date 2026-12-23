@@ -103,7 +103,12 @@ Each step of `history` is a list:
   [`mantel()`](https://cmmr.github.io/mieco/reference/mantel.md), the
   ordination of
   [`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md)), that
-  result's history.
+  result's history. For a function that takes several tables as a list
+  ([`rpca_joint()`](https://cmmr.github.io/mieco/reference/rpca_joint.md),
+  [`diablo()`](https://cmmr.github.io/mieco/reference/diablo.md)), named
+  by table: each table's history, when it has one.
+
+- `tables`: for such a function, the tables' names.
 
 The steps of the first argument that is a mieco result come first, so a
 PCoA of Bray-Curtis distances of rarefied counts has three steps:

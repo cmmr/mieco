@@ -14,6 +14,7 @@ loadings (those of
 [`rda()`](https://cmmr.github.io/mieco/reference/rda.md),
 [`cca()`](https://cmmr.github.io/mieco/reference/cca.md),
 [`ca()`](https://cmmr.github.io/mieco/reference/ca.md),
+[`dca()`](https://cmmr.github.io/mieco/reference/dca.md),
 [`plsda()`](https://cmmr.github.io/mieco/reference/plsda.md),
 [`oplsda()`](https://cmmr.github.io/mieco/reference/oplsda.md) and
 [`splsda()`](https://cmmr.github.io/mieco/reference/splsda.md)) also has
@@ -44,6 +45,7 @@ plot of every ordination: from
 [`rda()`](https://cmmr.github.io/mieco/reference/rda.md),
 [`cca()`](https://cmmr.github.io/mieco/reference/cca.md),
 [`ca()`](https://cmmr.github.io/mieco/reference/ca.md),
+[`dca()`](https://cmmr.github.io/mieco/reference/dca.md),
 [`pca()`](https://cmmr.github.io/mieco/reference/pca.md),
 [`rpca()`](https://cmmr.github.io/mieco/reference/rpca.md),
 [`rpca_phylo()`](https://cmmr.github.io/mieco/reference/rpca_phylo.md),
@@ -84,8 +86,9 @@ The plot is made of what `x` holds:
 - **Axis labels**: the axes' names, with the percentage of the variance
   each explains (the `prop` attribute), for methods that have one.
 
-- **Subtitle**: how well the method fit, for methods that measure it:
-  the `stress` of
+- **Subtitle**: how well the method fit, for methods that measure it
+  (and for [`dca()`](https://cmmr.github.io/mieco/reference/dca.md), its
+  gradient lengths): the `stress` of
   [`mds()`](https://cmmr.github.io/mieco/reference/mds.md),
   [`nmds()`](https://cmmr.github.io/mieco/reference/nmds.md) and
   [`phate()`](https://cmmr.github.io/mieco/reference/phate.md), the
@@ -119,9 +122,9 @@ meaning. Loadings and constraints are scaled separately. Centroids, and
 the species scores of
 [`ca()`](https://cmmr.github.io/mieco/reference/ca.md) and
 [`cca()`](https://cmmr.github.io/mieco/reference/cca.md) (`vegan`'s
-scaling 2), are drawn where they are. The covariance and contribution
-biplots below draw the features as rays from the origin, at their own
-coordinates.
+scaling 2) and [`dca()`](https://cmmr.github.io/mieco/reference/dca.md),
+are drawn where they are. The covariance and contribution biplots below
+draw the features as rays from the origin, at their own coordinates.
 
 **Compositional biplots**
 
@@ -291,8 +294,9 @@ centre itself is not marked: the `centroids` of a constrained ordination
 are different points (fitted, not averaged in the plane).
 
 **Weights.** The results of
-[`cca()`](https://cmmr.github.io/mieco/reference/cca.md) and
-[`ca()`](https://cmmr.github.io/mieco/reference/ca.md) carry each
+[`cca()`](https://cmmr.github.io/mieco/reference/cca.md),
+[`ca()`](https://cmmr.github.io/mieco/reference/ca.md) and
+[`dca()`](https://cmmr.github.io/mieco/reference/dca.md) carry each
 sample's `weights`, its share of the table's total, and `vegan` uses
 them by default: so do the means, covariances and medians here, for
 every kind but `"data_t"` and `"ehull"` (and for hulls, which have
@@ -432,8 +436,9 @@ the `plot_*()` function, after `x`:
   [`plsda()`](https://cmmr.github.io/mieco/reference/plsda.md) and
   [`oplsda()`](https://cmmr.github.io/mieco/reference/oplsda.md), and as
   labelled points for the species scores of
-  [`ca()`](https://cmmr.github.io/mieco/reference/ca.md) and
-  [`cca()`](https://cmmr.github.io/mieco/reference/cca.md). With
+  [`ca()`](https://cmmr.github.io/mieco/reference/ca.md),
+  [`cca()`](https://cmmr.github.io/mieco/reference/cca.md) and
+  [`dca()`](https://cmmr.github.io/mieco/reference/dca.md). With
   `scaling = 'contribution'`, those contributing most to the plane
   first. With `arrows`, how many of them to draw.
 

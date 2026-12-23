@@ -27,6 +27,7 @@ rpca_joint(
   min_sample_count = 0,
   min_feature_count = 0,
   min_feature_frequency = 0,
+  shared_names = "error",
   distances = FALSE,
   cpus = n_cpus()
 )
@@ -43,9 +44,9 @@ rpca_joint(
   `"table1"`, `"table2"`, etc. Samples are matched by name; only those
   in every table are used (see "Method"). Without sample names in any
   table, the tables must have the same samples in the same order.
-  Feature names must be unique across the tables (prefix them with their
-  table's name if they are not); a table without feature names has them
-  made from its name: `"taxa:1"`, `"taxa:2"`, etc.
+  Feature names must be unique across the tables (see `shared_names`); a
+  table without feature names has them made from its name: `"taxa:1"`,
+  `"taxa:2"`, etc.
 
 - margin:
 
@@ -99,6 +100,15 @@ rpca_joint(
 
   [`rpca()`](https://cmmr.github.io/mieco/reference/rpca.md)'s filters,
   applied to each table. Default: `0`
+
+- shared_names:
+
+  What to do with feature names that more than one table has (a genus in
+  a 16S and in a metagenomic table): `"error"` (the default) stops,
+  naming them; `"suffix"` adds the table's name to each of them, in
+  every table that has it (`"Prevotella:taxa"` and
+  `"Prevotella:genes"`). The features stay apart in the model either
+  way.
 
 - distances:
 
@@ -331,7 +341,8 @@ sample and one column per axis, so that it can go straight into a data
 frame. Rows are named after the samples, when the input has names.
 Columns are named after the method: `"PCoA1"`, `"PC1"`, `"RPCA1"`,
 `"dbRDA1"` or `"CAP1"` (then `"MDS1"` for unconstrained axes), `"MDS1"`,
-`"NMDS1"`, `"Isomap1"`, `"TSNE1"`, `"UMAP1"`, `"DC1"`, and so on.
+`"NMDS1"`, `"Isomap1"`, `"DCA1"`, `"TSNE1"`, `"UMAP1"`, `"DC1"`, and so
+on.
 
 Its attributes always begin with these three, in this order, each with
 one value per column:

@@ -115,7 +115,11 @@ the <code>mean</code> column (<code><a href="da_wilcoxon.html">da_wilcoxon()</a>
 (<code><a href="da_wilcoxon.html">da_lm()</a></code>).</p></li>
 <li><p><strong>Forest plot.</strong> Points at the effects, bars over their confidence
 intervals (<code>ci_lower</code>, <code>ci_upper</code>, at the result's <code>conf_level</code>, not
-adjusted for testing many features).</p></li>
+adjusted for testing many features). An interval more than 20 times as
+wide as the median one shown, from a fit that says next to nothing of
+its feature, would squash the rest: the axis is fitted to the others,
+the interval is cut off at its ends with arrows, and the caption names
+the feature. <code>xlim</code> sets the axis by hand.</p></li>
 </ul><p>The F-tests of <code><a href="da_wilcoxon.html">da_lm()</a></code> (<code>by</code> other than <code>"onedf"</code>) have no coefficient,
 direction or interval: they have the volcano and MA plots only, with the
 F statistic as the effect (it is never negative); its likelihood-ratio

@@ -123,7 +123,13 @@ every sample of `counts`.
   proportion; 30% of the \\M\\ values and 5% of the \\A\\ values are
   trimmed from each end, and \\\log_2 f_n\\ is the mean of the rest,
   weighted by their inverse asymptotic variances. The \\f_n\\ are scaled
-  to a product of 1.
+  to a product of
+
+  1.  (Features with the same ratio of counts have \\M\\ values that are
+      equal but for rounding, so which of them are trimmed can turn on
+      the last bit of [`log2()`](https://rdrr.io/r/base/Log.html), in
+      edgeR too, by about 1e-3 of a factor. mieco's logarithm has the
+      same bits on every platform, those that edgeR gets on Linux.)
 
 - **RLE**: \\d_n = \exp(\mathrm{median}\_f(\log x\_{nf} - \overline{\log
   x\_{\cdot f}}))\\.

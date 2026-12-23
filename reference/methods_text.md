@@ -43,6 +43,11 @@ what the history holds:
 - Count tables, metadata, trees and other large arguments are not in the
   history, so the text does not say what they were.
 
+- For a function of several tables
+  ([`rpca_joint()`](https://cmmr.github.io/mieco/reference/rpca_joint.md),
+  [`diablo()`](https://cmmr.github.io/mieco/reference/diablo.md)), the
+  text names them, and says which table each step before it prepared.
+
 - What was done to the data outside mieco, or before a result passed
   through another package, is not in it either.
 

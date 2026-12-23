@@ -206,15 +206,16 @@ and columns may be added, and `name` may change: use `id` in code and
 #>            id design  tree
 #> 1          ca   none FALSE
 #> 2         cca  model FALSE
-#> 3       dpcoa   none  TRUE
-#> 4         lda groups FALSE
-#> 5      oplsda groups FALSE
-#> 6         pca   none FALSE
-#> 7       plsda groups FALSE
-#> 8         rda  model FALSE
-#> 9        rpca   none FALSE
-#> 10 rpca_phylo   none  TRUE
-#> 11     splsda groups FALSE
+#> 3         dca   none FALSE
+#> 4       dpcoa   none  TRUE
+#> 5         lda groups FALSE
+#> 6      oplsda groups FALSE
+#> 7         pca   none FALSE
+#> 8       plsda groups FALSE
+#> 9         rda  model FALSE
+#> 10       rpca   none FALSE
+#> 11 rpca_phylo   none  TRUE
+#> 12     splsda groups FALSE
 
     # Run every distance test that takes a model, the same way.
     dm   <- bray(ex_counts)

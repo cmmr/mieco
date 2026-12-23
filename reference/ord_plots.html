@@ -3,7 +3,7 @@
 with the title, axis labels, subtitle and caption taken from the
 result's attributes. An ordination with feature loadings (those of
 pca(), rpca(), rpca_phylo(), rpca_joint(), ctf(), rda(), cca(),
-ca(), plsda(), oplsda() and splsda()) also has plot_rank(), a rank plot of the
+ca(), dca(), plsda(), oplsda() and splsda()) also has plot_rank(), a rank plot of the
 loadings on one axis (see Rank plots below), and one of
 rpca_joint() or ctf() also plot_curve() (see Several tables
 and Repeated measures); the plots a result has
@@ -11,12 +11,12 @@ are listed in attr(x, &quot;.mieco&quot;)$plots (see mieco). That is the plot
 of every ordination: from dist_ord(), count_ord(), pcoa(), mds(),
 nmds(), isomap(), tsne(), umap(), pacmap(), phate(),
 diffusion_map(), dbrda(), capscale(), capda(), rda(), cca(),
-ca(), pca(), rpca(), rpca_phylo(), rpca_joint(), ctf(),
+ca(), dca(), pca(), rpca(), rpca_phylo(), rpca_joint(), ctf(),
 dpcoa(), lda(), plsda(), oplsda(), or procrustes()."><meta property="og:description" content="plot() of an ordination calls plot_scatter(): the samples on two axes,
 with the title, axis labels, subtitle and caption taken from the
 result's attributes. An ordination with feature loadings (those of
 pca(), rpca(), rpca_phylo(), rpca_joint(), ctf(), rda(), cca(),
-ca(), plsda(), oplsda() and splsda()) also has plot_rank(), a rank plot of the
+ca(), dca(), plsda(), oplsda() and splsda()) also has plot_rank(), a rank plot of the
 loadings on one axis (see Rank plots below), and one of
 rpca_joint() or ctf() also plot_curve() (see Several tables
 and Repeated measures); the plots a result has
@@ -24,7 +24,7 @@ are listed in attr(x, &quot;.mieco&quot;)$plots (see mieco). That is the plot
 of every ordination: from dist_ord(), count_ord(), pcoa(), mds(),
 nmds(), isomap(), tsne(), umap(), pacmap(), phate(),
 diffusion_map(), dbrda(), capscale(), capda(), rda(), cca(),
-ca(), pca(), rpca(), rpca_phylo(), rpca_joint(), ctf(),
+ca(), dca(), pca(), rpca(), rpca_phylo(), rpca_joint(), ctf(),
 dpcoa(), lda(), plsda(), oplsda(), or procrustes()."><meta property="og:image" content="https://cmmr.github.io/mieco/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
@@ -80,7 +80,7 @@ dpcoa(), lda(), plsda(), oplsda(), or procrustes()."><meta property="og:image" c
 with the title, axis labels, subtitle and caption taken from the
 result's attributes. An ordination with feature loadings (those of
 <code><a href="pca.html">pca()</a></code>, <code><a href="rpca.html">rpca()</a></code>, <code><a href="rpca_phylo.html">rpca_phylo()</a></code>, <code><a href="rpca_joint.html">rpca_joint()</a></code>, <code><a href="ctf.html">ctf()</a></code>, <code><a href="rda.html">rda()</a></code>, <code><a href="cca.html">cca()</a></code>,
-<code><a href="ca.html">ca()</a></code>, <code><a href="plsda.html">plsda()</a></code>, <code><a href="oplsda.html">oplsda()</a></code> and <code><a href="splsda.html">splsda()</a></code>) also has <code><a href="mieco_plots.html">plot_rank()</a></code>, a rank plot of the
+<code><a href="ca.html">ca()</a></code>, <code><a href="dca.html">dca()</a></code>, <code><a href="plsda.html">plsda()</a></code>, <code><a href="oplsda.html">oplsda()</a></code> and <code><a href="splsda.html">splsda()</a></code>) also has <code><a href="mieco_plots.html">plot_rank()</a></code>, a rank plot of the
 loadings on one axis (see <strong>Rank plots</strong> below), and one of
 <code><a href="rpca_joint.html">rpca_joint()</a></code> or <code><a href="ctf.html">ctf()</a></code> also <code><a href="mieco_plots.html">plot_curve()</a></code> (see <strong>Several tables</strong>
 and <strong>Repeated measures</strong>); the plots a result has
@@ -88,7 +88,7 @@ are listed in <code>attr(x, ".mieco")$plots</code> (see <a href="mieco.html">mie
 of every ordination: from <code><a href="dist_ord.html">dist_ord()</a></code>, <code><a href="count_ord.html">count_ord()</a></code>, <code><a href="pcoa.html">pcoa()</a></code>, <code><a href="mds.html">mds()</a></code>,
 <code><a href="nmds.html">nmds()</a></code>, <code><a href="isomap.html">isomap()</a></code>, <code><a href="tsne.html">tsne()</a></code>, <code><a href="umap.html">umap()</a></code>, <code><a href="pacmap.html">pacmap()</a></code>, <code><a href="phate.html">phate()</a></code>,
 <code><a href="diffusion_map.html">diffusion_map()</a></code>, <code><a href="dbrda.html">dbrda()</a></code>, <code><a href="capscale.html">capscale()</a></code>, <code><a href="capda.html">capda()</a></code>, <code><a href="rda.html">rda()</a></code>, <code><a href="cca.html">cca()</a></code>,
-<code><a href="ca.html">ca()</a></code>, <code><a href="pca.html">pca()</a></code>, <code><a href="rpca.html">rpca()</a></code>, <code><a href="rpca_phylo.html">rpca_phylo()</a></code>, <code><a href="rpca_joint.html">rpca_joint()</a></code>, <code><a href="ctf.html">ctf()</a></code>,
+<code><a href="ca.html">ca()</a></code>, <code><a href="dca.html">dca()</a></code>, <code><a href="pca.html">pca()</a></code>, <code><a href="rpca.html">rpca()</a></code>, <code><a href="rpca_phylo.html">rpca_phylo()</a></code>, <code><a href="rpca_joint.html">rpca_joint()</a></code>, <code><a href="ctf.html">ctf()</a></code>,
 <code><a href="dpcoa.html">dpcoa()</a></code>, <code><a href="lda.html">lda()</a></code>, <code><a href="plsda.html">plsda()</a></code>, <code><a href="oplsda.html">oplsda()</a></code>, or <code><a href="procrustes.html">procrustes()</a></code>.</p>
     </div>
 
@@ -112,7 +112,8 @@ and for an ordination of distances, the distances' metric, such as
 "Principal Coordinates Analysis of Bray-Curtis Dissimilarity".</p></li>
 <li><p><strong>Axis labels</strong>: the axes' names, with the percentage of the variance
 each explains (the <code>prop</code> attribute), for methods that have one.</p></li>
-<li><p><strong>Subtitle</strong>: how well the method fit, for methods that measure it: the
+<li><p><strong>Subtitle</strong>: how well the method fit, for methods that measure it (and
+for <code><a href="dca.html">dca()</a></code>, its gradient lengths): the
 <code>stress</code> of <code><a href="mds.html">mds()</a></code>, <code><a href="nmds.html">nmds()</a></code> and <code><a href="phate.html">phate()</a></code>, the <code>kl_divergence</code> of <code><a href="tsne.html">tsne()</a></code>, the
 \(R^2\) (<code>r_squared</code> and <code>adj_r_squared</code>) of a constrained
 ordination, <code>r2x</code> and <code>r2y</code> of <code><a href="oplsda.html">oplsda()</a></code>, and the <code>ss</code> of
@@ -127,7 +128,7 @@ plot.</p>
 <p>Arrows (loadings and constraints) are scaled to fit among the samples, as
 in any biplot: only their directions and relative lengths have meaning.
 Loadings and constraints are scaled separately. Centroids, and the
-species scores of <code><a href="ca.html">ca()</a></code> and <code><a href="cca.html">cca()</a></code> (<code>vegan</code>'s scaling 2), are drawn
+species scores of <code><a href="ca.html">ca()</a></code> and <code><a href="cca.html">cca()</a></code> (<code>vegan</code>'s scaling 2) and <code><a href="dca.html">dca()</a></code>, are drawn
 where they are. The covariance and contribution biplots below draw the
 features as rays from the origin, at their own coordinates.</p>
 <p><strong>Compositional biplots</strong></p>
@@ -234,7 +235,7 @@ group's samples (Vardi &amp; Zhang 2000), found to full precision as in
 <code><a href="permdisp.html">permdisp()</a></code>. The centre itself is not marked: the <code>centroids</code> of a
 constrained ordination are different points (fitted, not averaged in
 the plane).</p>
-<p><strong>Weights.</strong> The results of <code><a href="cca.html">cca()</a></code> and <code><a href="ca.html">ca()</a></code> carry each sample's
+<p><strong>Weights.</strong> The results of <code><a href="cca.html">cca()</a></code>, <code><a href="ca.html">ca()</a></code> and <code><a href="dca.html">dca()</a></code> carry each sample's
 <code>weights</code>, its share of the table's total, and <code>vegan</code> uses them by
 default: so do the means, covariances and medians here, for every kind
 but <code>"data_t"</code> and <code>"ehull"</code> (and for hulls, which have none). The
@@ -330,7 +331,7 @@ Default <code>10</code>. In a rank plot, how many features to name, those with t
 largest loadings (among <code>numerator</code> and <code>denominator</code>, when given).
 Drawn as arrows for <code><a href="pca.html">pca()</a></code>, <code><a href="rpca.html">rpca()</a></code>, <code><a href="rpca_phylo.html">rpca_phylo()</a></code>, <code><a href="rda.html">rda()</a></code>,
 <code><a href="plsda.html">plsda()</a></code> and <code><a href="oplsda.html">oplsda()</a></code>, and as labelled points for the species scores
-of <code><a href="ca.html">ca()</a></code> and <code><a href="cca.html">cca()</a></code>. With <code>scaling = 'contribution'</code>, those
+of <code><a href="ca.html">ca()</a></code>, <code><a href="cca.html">cca()</a></code> and <code><a href="dca.html">dca()</a></code>. With <code>scaling = 'contribution'</code>, those
 contributing most to the plane first. With <code>arrows</code>, how many of them
 to draw.</p></li>
 <li><p><code>arrows</code>: Features of a table to draw as arrows in place of the

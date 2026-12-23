@@ -76,6 +76,7 @@ plot(dm, 'Species', iris)
 | [`cca()`](https://cmmr.github.io/mieco/reference/cca.md) | Canonical Correspondence Analysis (CCA) | counts | The same in the chi-square metric, for species with unimodal responses. |
 | [`pca()`](https://cmmr.github.io/mieco/reference/pca.md) | Principal Component Analysis (PCA) | counts | Euclidean geometry of (transformed) counts, with feature loadings. |
 | [`ca()`](https://cmmr.github.io/mieco/reference/ca.md) | Correspondence Analysis (CA) | counts | The chi-square geometry of species profiles, for unimodal responses. |
+| [`dca()`](https://cmmr.github.io/mieco/reference/dca.md) | Detrended Correspondence Analysis (DCA) | counts | How long the main gradient is, to choose between linear and unimodal methods. |
 | [`rpca()`](https://cmmr.github.io/mieco/reference/rpca.md) | Robust Aitchison PCA | counts | Sparse compositional data, such as microbiome counts. |
 | [`dpcoa()`](https://cmmr.github.io/mieco/reference/dpcoa.md) | Double Principal Coordinate Analysis (DPCoA) | counts | Samples and taxa together, in a space shaped by the phylogeny. |
 | [`lda()`](https://cmmr.github.io/mieco/reference/lda.md) | Linear Discriminant Analysis (LDA) | counts | Axes that best separate known groups, from a few features (supervised). |
@@ -279,7 +280,7 @@ list_dist_ords()
 #> 7   TRUE FALSE 0.1.0
 #> 8   TRUE FALSE 0.1.0
 #> 9  FALSE FALSE 0.1.0
-#> 10  TRUE FALSE 0.1.0
+#> 10 FALSE FALSE 0.1.0
 #> 11  TRUE FALSE 0.1.0
 #> 12  TRUE FALSE 0.1.0
 ```
@@ -673,6 +674,24 @@ attr(ord, 'prop')
 #> [1] 0.95585403 0.03431714
 ```
 
+How long is long?
+[`dca()`](https://cmmr.github.io/mieco/reference/dca.md), detrended
+correspondence analysis, measures gradients in units of species turnover
+(SD): samples 4 units apart have hardly any species in common. By the
+usual rule of thumb, a first axis longer than 4 calls for a unimodal
+method, and one shorter than 3 for a linear one. That is the use
+[`dca()`](https://cmmr.github.io/mieco/reference/dca.md) still has. To
+show the samples, prefer
+[`nmds()`](https://cmmr.github.io/mieco/reference/nmds.md): detrending
+can distort their positions (Minchin 1987).
+
+``` r
+
+attr(dca(round(iris[, 1:4] * 10)), 'axis_lengths')
+#>      DCA1      DCA2      DCA3 
+#> 0.6895975 0.2158671 0.1884618
+```
+
 ## Supervised ordination
 
 [`plsda()`](https://cmmr.github.io/mieco/reference/plsda.md), partial
@@ -690,7 +709,7 @@ plot(ord)
 #> Plotting with plot_scatter(). Also available for this object: plot_rank().
 ```
 
-![](ordination_files/figure-html/unnamed-chunk-24-1.png)
+![](ordination_files/figure-html/unnamed-chunk-25-1.png)
 
 ``` r
 
@@ -760,7 +779,7 @@ plot(ord)
 #> Plotting with plot_scatter(). Also available for this object: plot_rank().
 ```
 
-![](ordination_files/figure-html/unnamed-chunk-27-1.png)
+![](ordination_files/figure-html/unnamed-chunk-28-1.png)
 
 ``` r
 
@@ -816,6 +835,7 @@ permanova(euclidean(scale(iris[, 1:4])), grp, permutations = 199)$p_value
 [`rda()`](https://cmmr.github.io/mieco/reference/rda.md),
 [`cca()`](https://cmmr.github.io/mieco/reference/cca.md),
 [`ca()`](https://cmmr.github.io/mieco/reference/ca.md),
+[`dca()`](https://cmmr.github.io/mieco/reference/dca.md),
 [`lda()`](https://cmmr.github.io/mieco/reference/lda.md),
 [`plsda()`](https://cmmr.github.io/mieco/reference/plsda.md),
 [`oplsda()`](https://cmmr.github.io/mieco/reference/oplsda.md) and
@@ -849,7 +869,7 @@ plot(ord, 'Species', iris)
 #> Plotting with plot_scatter(). Also available for this object: plot_rank().
 ```
 
-![](ordination_files/figure-html/unnamed-chunk-30-1.png)
+![](ordination_files/figure-html/unnamed-chunk-31-1.png)
 
 PCA is PCoA of Euclidean distances: both give the same scores, up to
 each axis’s sign.
@@ -934,7 +954,7 @@ scores
 plot(ord, 'Species', iris, arrows = scores)
 ```
 
-![](ordination_files/figure-html/unnamed-chunk-34-1.png)
+![](ordination_files/figure-html/unnamed-chunk-35-1.png)
 
 [`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md) fits
 sample metadata, or a feature table, onto any ordination. Numeric
@@ -965,7 +985,7 @@ plot(ord, 'Species', iris)
 plot(fit, add = TRUE)
 ```
 
-![](ordination_files/figure-html/unnamed-chunk-35-1.png)
+![](ordination_files/figure-html/unnamed-chunk-36-1.png)
 
 ## Comparing two ordinations
 
@@ -1015,7 +1035,7 @@ two metrics disagree.
 plot(fit)
 ```
 
-![](ordination_files/figure-html/unnamed-chunk-37-1.png)
+![](ordination_files/figure-html/unnamed-chunk-38-1.png)
 
 ## Speed and reproducibility
 

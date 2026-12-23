@@ -425,9 +425,9 @@ pm
 ``` r
 
 max(abs(pm_tab$R2_mieco - pm_tab$R2_vegan))
-#> [1] 4.059009e-11
+#> [1] 4.058986e-11
 max(abs(pm_tab$F_mieco - pm_tab$F_vegan), na.rm = TRUE)
-#> [1] 4.940315e-11
+#> [1] 4.940581e-11
 ```
 
 Every R², sum of squares and F statistic agrees with vegan to about
@@ -525,7 +525,7 @@ vif_all
 #> # Above 10: Na, K, Ca, Mg, Cl, SO4, HCO3_CO3.
 ```
 
-    #> [1] 3.726597e-11
+    #> [1] 3.726552e-11
 
 As the paper reports for these 115 samples, the environmental variables
 are not collinear (all VIF below 4), while the ion percentages are

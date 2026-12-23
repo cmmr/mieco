@@ -80,8 +80,8 @@ proportions are also accepted.</p></dd>
 
 
 <dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>
-<dd><p>The name of an ordination method: <code>"ca"</code>, <code>"cca"</code>, <code>"dpcoa"</code>, <code>"lda"</code>,
-<code>"oplsda"</code>, <code>"pca"</code>, <code>"plsda"</code>, <code>"rda"</code>, <code>"rpca"</code>, <code>"rpca_phylo"</code>, or
+<dd><p>The name of an ordination method: <code>"ca"</code>, <code>"cca"</code>, <code>"dca"</code>, <code>"dpcoa"</code>,
+<code>"lda"</code>, <code>"oplsda"</code>, <code>"pca"</code>, <code>"plsda"</code>, <code>"rda"</code>, <code>"rpca"</code>, <code>"rpca_phylo"</code>, or
 <code>"splsda"</code>.
 Flexible matching is supported (see below). Programmatic access via
 <code><a href="count_ords.html">list_count_ords()</a></code>.</p></dd>
@@ -116,7 +116,7 @@ formula, <code>Condition()</code>). For the methods whose design is
 <code>margin</code>, <code>cpus</code>, <code><a href="pca.html">pca()</a></code>'s <code>norm</code>, <code>pseudocount</code>, and <code>scale</code>,
 <code><a href="splsda.html">splsda()</a></code>'s <code>n_features</code>, <code><a href="rpca_phylo.html">rpca_phylo()</a></code>'s <code>tree</code>, or <code><a href="dpcoa.html">dpcoa()</a></code>'s
 <code>tree</code> or <code>taxa_dm</code>. Each method keeps its own defaults; see <code><a href="ca.html">ca()</a></code>,
-<code><a href="cca.html">cca()</a></code>, <code><a href="dpcoa.html">dpcoa()</a></code>, <code><a href="lda.html">lda()</a></code>, <code><a href="oplsda.html">oplsda()</a></code>, <code><a href="pca.html">pca()</a></code>, <code><a href="plsda.html">plsda()</a></code>, <code><a href="rda.html">rda()</a></code>,
+<code><a href="cca.html">cca()</a></code>, <code><a href="dca.html">dca()</a></code>, <code><a href="dpcoa.html">dpcoa()</a></code>, <code><a href="lda.html">lda()</a></code>, <code><a href="oplsda.html">oplsda()</a></code>, <code><a href="pca.html">pca()</a></code>, <code><a href="plsda.html">plsda()</a></code>, <code><a href="rda.html">rda()</a></code>,
 <code><a href="rpca.html">rpca()</a></code>, <code><a href="rpca_phylo.html">rpca_phylo()</a></code>, and <code><a href="splsda.html">splsda()</a></code>. <code>seed</code> is ignored by the
 methods that have no random parts (all but <code><a href="cca.html">cca()</a></code>, whose adjusted
 \(R^2\) is found by permutation), so the same further arguments
@@ -137,7 +137,7 @@ Give it by name. Default: <code>NULL</code>.</p></dd>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p><strong>List of Ordination Methods</strong></p><table class="table table"><tr><td>Option / Function Name</td><td>Method Name</td></tr><tr><td><code>ca</code></td><td>Correspondence Analysis (CA)</td></tr><tr><td><code>cca</code></td><td>Canonical Correspondence Analysis (CCA), constrained</td></tr><tr><td><code>dpcoa</code></td><td>Double Principal Coordinate Analysis (DPCoA) (needs <code>tree</code> or <code>taxa_dm</code>)</td></tr><tr><td><code>lda</code></td><td>Linear Discriminant Analysis (LDA), supervised</td></tr><tr><td><code>oplsda</code></td><td>Orthogonal PLS Discriminant Analysis (OPLS-DA), supervised</td></tr><tr><td><code>pca</code></td><td>Principal Component Analysis (PCA)</td></tr><tr><td><code>plsda</code></td><td>Partial Least Squares Discriminant Analysis (PLS-DA), supervised</td></tr><tr><td><code>rda</code></td><td>Redundancy Analysis (RDA), constrained</td></tr><tr><td><code>rpca</code></td><td>Robust Aitchison PCA</td></tr><tr><td><code>rpca_phylo</code></td><td>Phylogenetic Robust Aitchison PCA (needs <code>tree</code>)</td></tr><tr><td><code>splsda</code></td><td>Sparse PLS Discriminant Analysis (sPLS-DA), supervised</td></tr></table><p><code>rda</code> is constrained by sample metadata, given as further arguments:
+    <p><strong>List of Ordination Methods</strong></p><table class="table table"><tr><td>Option / Function Name</td><td>Method Name</td></tr><tr><td><code>ca</code></td><td>Correspondence Analysis (CA)</td></tr><tr><td><code>cca</code></td><td>Canonical Correspondence Analysis (CCA), constrained</td></tr><tr><td><code>dca</code></td><td>Detrended Correspondence Analysis (DCA); prefer <code><a href="nmds.html">nmds()</a></code></td></tr><tr><td><code>dpcoa</code></td><td>Double Principal Coordinate Analysis (DPCoA) (needs <code>tree</code> or <code>taxa_dm</code>)</td></tr><tr><td><code>lda</code></td><td>Linear Discriminant Analysis (LDA), supervised</td></tr><tr><td><code>oplsda</code></td><td>Orthogonal PLS Discriminant Analysis (OPLS-DA), supervised</td></tr><tr><td><code>pca</code></td><td>Principal Component Analysis (PCA)</td></tr><tr><td><code>plsda</code></td><td>Partial Least Squares Discriminant Analysis (PLS-DA), supervised</td></tr><tr><td><code>rda</code></td><td>Redundancy Analysis (RDA), constrained</td></tr><tr><td><code>rpca</code></td><td>Robust Aitchison PCA</td></tr><tr><td><code>rpca_phylo</code></td><td>Phylogenetic Robust Aitchison PCA (needs <code>tree</code>)</td></tr><tr><td><code>splsda</code></td><td>Sparse PLS Discriminant Analysis (sPLS-DA), supervised</td></tr></table><p><code>rda</code> is constrained by sample metadata, given as further arguments:
 <code>count_ord(counts, 'rda', 'treatment', meta)</code> is
 <code>rda(counts, 'treatment', meta)</code>. Without them, it is a PCA. <code>cca</code> is
 constrained the same way; without constraints, it is a correspondence
@@ -152,7 +152,7 @@ than <code>n_axes</code>. <code>rpca_phylo</code> needs a phylogenetic tree:
 by <code><a href="dist_ord.html">dist_ord()</a></code>.</p>
 <p><strong>The design</strong></p>
 <p>Each method's <code>design</code>, in <code><a href="count_ords.html">list_count_ords()</a></code>, says what it needs to know
-about the samples, so that code can run any method without knowing it.</p><ul><li><p><code>"none"</code> : No <code>groups</code> or <code>given</code> (<code>pca</code>, <code>ca</code>, <code>rpca</code>, <code>rpca_phylo</code>, <code>dpcoa</code>).</p></li>
+about the samples, so that code can run any method without knowing it.</p><ul><li><p><code>"none"</code> : No <code>groups</code> or <code>given</code> (<code>pca</code>, <code>ca</code>, <code>dca</code>, <code>rpca</code>, <code>rpca_phylo</code>, <code>dpcoa</code>).</p></li>
 <li><p><code>"groups"</code> : One grouping, as <code>groups</code> (<code>lda</code>, <code>plsda</code>, <code>oplsda</code>, <code>splsda</code>).</p></li>
 <li><p><code>"model"</code> : One or more variables as <code>groups</code>, and optionally
 <code>given</code> (<code>rda</code>, <code>cca</code>).
@@ -172,8 +172,8 @@ or <code>'gemelli'</code> for <code>rpca</code>; <code>'phylogenetic RPCA'</code
 <code>'phylogenetic DEICODE'</code> for <code>rpca_phylo</code>; <code>'DPCoA'</code> or <code>'double principal coordinate analysis'</code> for <code>dpcoa</code>; and <code>'PLS-DA'</code>, <code>'PLS'</code>, or <code>'partial least squares discriminant analysis'</code> for <code>plsda</code>; and <code>'LDA'</code> or <code>'linear discriminant analysis'</code> for <code>lda</code>; and <code>'OPLS-DA'</code>, <code>'OPLS'</code>, or
 <code>'orthogonal PLS-DA'</code> for <code>oplsda</code>; and <code>'sPLS-DA'</code>, <code>'sparse PLS-DA'</code>,
 or <code>'sparse partial least squares discriminant analysis'</code> for <code>splsda</code>.
-<code>'CA'</code> selects <code>ca</code>, and
-<code>'CCA'</code> selects <code>cca</code>.</p>
+<code>'CA'</code> selects <code>ca</code>,
+<code>'CCA'</code> selects <code>cca</code>, and <code>'DCA'</code> or <code>'decorana'</code> selects <code>dca</code>.</p>
 <p>Finished code should always use the full primary option name to avoid
 ambiguity with future additions to the list of methods.</p>
 <p><strong>Same names in other packages</strong></p>
@@ -197,7 +197,7 @@ axis, so that it can go straight into a data frame. Rows are
 named after the samples, when the input has names. Columns are named
 after the method: <code>"PCoA1"</code>, <code>"PC1"</code>, <code>"RPCA1"</code>, <code>"dbRDA1"</code> or <code>"CAP1"</code>
 (then <code>"MDS1"</code> for unconstrained axes), <code>"MDS1"</code>, <code>"NMDS1"</code>,
-<code>"Isomap1"</code>, <code>"TSNE1"</code>, <code>"UMAP1"</code>, <code>"DC1"</code>, and so on.</p>
+<code>"Isomap1"</code>, <code>"DCA1"</code>, <code>"TSNE1"</code>, <code>"UMAP1"</code>, <code>"DC1"</code>, and so on.</p>
 <p>Its attributes always begin with these three, in this order, each with
 one value per column:</p><ul><li><p><code>method</code>: The method's ID, e.g. <code>"pcoa"</code> or <code>"nmds"</code>.</p></li>
 <li><p><code>eig</code>: Each axis's eigenvalue, on the method's own scale: <code><a href="pcoa.html">pcoa()</a></code>
@@ -226,7 +226,7 @@ matrix or data frame without the attributes.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="ca.html">ca()</a></code>, <code><a href="cca.html">cca()</a></code>, <code><a href="dpcoa.html">dpcoa()</a></code>, <code><a href="lda.html">lda()</a></code>, <code><a href="oplsda.html">oplsda()</a></code>, <code><a href="pca.html">pca()</a></code>, <code><a href="plsda.html">plsda()</a></code>, <code><a href="rda.html">rda()</a></code>, <code><a href="rpca.html">rpca()</a></code>, <code><a href="rpca_phylo.html">rpca_phylo()</a></code>, <code><a href="splsda.html">splsda()</a></code>, <code><a href="count_ords.html">list_count_ords()</a></code>; <code><a href="dist_ord.html">dist_ord()</a></code> for
+    <div class="dont-index"><p><code><a href="ca.html">ca()</a></code>, <code><a href="cca.html">cca()</a></code>, <code><a href="dca.html">dca()</a></code>, <code><a href="dpcoa.html">dpcoa()</a></code>, <code><a href="lda.html">lda()</a></code>, <code><a href="oplsda.html">oplsda()</a></code>, <code><a href="pca.html">pca()</a></code>, <code><a href="plsda.html">plsda()</a></code>, <code><a href="rda.html">rda()</a></code>, <code><a href="rpca.html">rpca()</a></code>, <code><a href="rpca_phylo.html">rpca_phylo()</a></code>, <code><a href="splsda.html">splsda()</a></code>, <code><a href="count_ords.html">list_count_ords()</a></code>; <code><a href="dist_ord.html">dist_ord()</a></code> for
 the methods that take distances.</p></div>
     </div>
 
@@ -284,12 +284,15 @@ the methods that take distances.</p></div>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.4572664 0.4438732</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [[3]]</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.5428410 0.3713532</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] NA NA</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [[4]]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.5428410 0.3713532</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [[5]]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.5428410 0.3713532</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [[6]]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.5737685 0.4262315</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span></span></span>

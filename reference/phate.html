@@ -77,7 +77,6 @@ smoothed away (Moon et al. 2019).</p>
 <span>  decay <span class="op">=</span> <span class="fl">40</span>,</span>
 <span>  t <span class="op">=</span> <span class="st">"auto"</span>,</span>
 <span>  gamma <span class="op">=</span> <span class="fl">1</span>,</span>
-<span>  seed <span class="op">=</span> <span class="fl">0L</span>,</span>
 <span>  cpus <span class="op">=</span> <span class="fu"><a href="n_cpus.html">n_cpus</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -101,9 +100,9 @@ negative values.</p></dd>
 <dd><p>Which neighbour's distance sets how far each
 sample's kernel reaches: that of its <code>n_neighbors</code>-th nearest (not
 counting the sample itself). Larger values link more samples and
-smooth more. Values larger than \(n - 1\) are reduced to
-\(n - 1\), with a warning. <code>"auto"</code> uses 5, or \(n - 1\) when
-that is smaller, and says which (see <a href="mieco_conditions.html">mieco_conditions</a>).
+smooth more. Values larger than \(n - 2\) are reduced to
+\(n - 2\), with a warning, as in PHATE. <code>"auto"</code> uses 5, or
+\(n - 2\) when that is smaller, and says which (see <a href="mieco_conditions.html">mieco_conditions</a>).
 Default: <code>"auto"</code></p></dd>
 
 
@@ -118,7 +117,7 @@ sample to its <code>n_neighbors</code> nearest, equally. Default: <code>40</code
 <dd><p>The diffusion time: how many steps the random walk takes. A
 whole number of at least 1. More steps smooth away more: first
 noise, then real structure. <code>"auto"</code> (the default) chooses it from
-1 to 100, by the knee of the von Neumann entropy (see "Diffusion
+1 to 98, by the knee of the von Neumann entropy (see "Diffusion
 time" below), and says which.</p></dd>
 
 
@@ -128,14 +127,8 @@ from <code>-1</code> to <code>1</code>: <code>1</code> (the default) compares th
 (PHATE's potential distance), <code>0</code> their square roots (the
 Hellinger distance), and <code>-1</code> the probabilities themselves. Lower
 values give more weight to near neighbours, and less to the
-overall shape.</p></dd>
-
-
-<dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
-<dd><p>An integer seed. Only used when the potential distances
-have fewer than <code>n_axes</code> dimensions, for the starting coordinates
-of the axes that are left over; otherwise the result is the same
-for any seed. Default: <code>0</code></p></dd>
+overall shape. Values between <code>0.99</code> and <code>1</code> are taken as <code>0.99</code>,
+with a warning, as in PHATE.</p></dd>
 
 
 <dt id="arg-cpus">cpus<a class="anchor" aria-label="anchor" href="#arg-cpus"></a></dt>
@@ -151,17 +144,18 @@ dimension, named <code>"PHATE1"</code>, <code>"PHATE2"</code>, etc., as describe
 "Ordination result" below. <code>method</code> is <code>"phate"</code>; <code>eig</code> and <code>prop</code> are
 <code>NA</code>, as metric MDS has no eigenvalues. Then come:</p><ul><li><p><code>t</code>: The diffusion time used.</p></li>
 <li><p><code>n_neighbors</code>, <code>decay</code>, <code>gamma</code>: The settings used.</p></li>
-<li><p><code>stress</code>: How well the coordinates' distances fit the potential
-distances, from 0 (a perfect fit) to 1, as <code><a href="mds.html">mds()</a></code>'s.</p></li>
+<li><p><code>stress</code>: How well the plot's distances, before the coordinates were
+rescaled, fit the potential distances, from 0 (a perfect fit) to 1,
+as <code><a href="mds.html">mds()</a></code>'s.</p></li>
 <li><p><code>converged</code>, <code>n_iters</code>: Whether the last step's fit had converged,
 and in how many iterations.</p></li>
 <li><p><code>components</code>: The number of connected components of the kernel's
 graph. <code>1</code> if it is connected (see below).</p></li>
 <li><p><code>membership</code>: Each sample's component, an integer vector named by
 sample. Components are numbered in order of their first sample.</p></li>
-<li><p><code>entropy</code>: With <code>t = "auto"</code>, the von Neumann entropy at each
-diffusion time from 1 to 100. <code>plot(attr(x, 'entropy'), type = 'l')</code>
-shows the curve whose knee was chosen.</p></li>
+<li><p><code>entropy</code>: With <code>t = "auto"</code>, the von Neumann entropy after each
+number of steps from 1 to 100. <code>plot(attr(x, 'entropy'), type = 'l')</code>
+shows the curve; its knee is at <code>t + 1</code> (see "Diffusion time").</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -178,33 +172,42 @@ $$K_{ij} = \frac{1}{2} \exp(-(d_{ij} / \varepsilon_i)^\alpha) +
      \frac{1}{2} \exp(-(d_{ij} / \varepsilon_j)^\alpha),$$
 where \(\alpha\) is <code>decay</code>. The kernel is wide where samples are
 sparse, and narrow where they are dense. An exponential below
-\(10^{-4}\) counts as 0.</p></li>
+\(10^{-4}\) counts as 0. A sample with at least <code>n_neighbors</code>
+exact duplicates (\(\varepsilon_i = 0\)) reaches only those.</p></li>
 <li><p><strong>Random walk.</strong> \(P_{ij} = K_{ij} / \sum_l K_{il}\) is the
 probability of a step from \(i\) to \(j\), and row \(i\) of
 \(P^t\) holds the probabilities \(p^t_i\) of where a walk from
 \(i\) is after \(t\) steps.</p></li>
 <li><p><strong>Potential distances.</strong> \(V_{ij} = \| U_i - U_j \|\), the Euclidean
-distance between the potentials \(U_i = -\log p^t_i\). The logarithm
-makes them as sensitive to the chances of getting to far-away samples
-as to near ones, which is what shows the overall shape. For other
-values of <code>gamma</code>, \(U_i = (p^t_i)^h / h\), where
-\(h = (1 - \gamma) / 2\).</p></li>
+distance between the potentials
+\(U_i = -\log(p^t_i + 10^{-7})\). The logarithm makes them as
+sensitive to the chances of getting to far-away samples as to near
+ones, which is what shows the overall shape; the constant stands for
+samples that a walk of \(t\) steps can't reach. For other values of
+<code>gamma</code>, \(U_i = (p^t_i)^h / h\), where
+\(h = (1 - \gamma) / 2\), with no constant.</p></li>
 <li><p><strong>Embedding.</strong> Metric MDS of \(V\), by the SMACOF algorithm of
-<code><a href="mds.html">mds()</a></code>, from the PCoA solution alone (as <code>mds(V, n_starts = 0)</code>), for
-at most 1000 iterations. The coordinates are centered and rotated to
-their principal axes, and each axis is flipped so that its largest
-absolute coordinate is positive.</p></li>
-</ol><p>Distances on the plot are in units of the potential, not of <code>dm</code>, and
-<code>dm</code> times a constant gives the same result.</p>
+<code><a href="mds.html">mds()</a></code> with plain steps, from one start: the PCoA axes of \(V\),
+each multiplied by the square root of its eigenvalue. It stops when a
+step lowers the raw stress by less than \(10^{-6}\) times the sum of
+squared distances on the plot, or after 3000 steps.</p></li>
+<li><p><strong>Orientation and scale.</strong> The coordinates are centered, rotated (and
+reflected) to fit that start by the least-squares Procrustes fit, both
+scaled to unit sum of squares, and multiplied by that fit's
+correlation (at most 1).</p></li>
+</ol><p>So the plot has no units: only relative distances mean anything, and <code>dm</code>
+times a constant gives the same result. When \(V\) has fewer
+dimensions than <code>n_axes</code>, the axes left over are 0.</p>
 <p><strong>Diffusion time</strong></p>
-<p>The von Neumann entropy at time \(t\) is the Shannon entropy of the
-eigenvalues of \(P^t\), \(|\lambda_i|^t\), scaled to sum to 1: about
-the logarithm of how many dimensions the walk still tells apart. It falls
-fast while noise is smoothed away, then slowly, as structure is. With
-<code>t = "auto"</code>, <code>phate()</code> computes it for \(t\) from 1 to 100 and takes
-the knee between the two: the \(t\) for which two straight lines, fitted
-by least squares to the curve up to \(t\) and from \(t\) on, leave the
-smallest sum of absolute errors.</p>
+<p>The von Neumann entropy after \(x\) steps is the Shannon entropy of
+\(s_i^x\), scaled to sum to 1, where \(s_i\) are the singular values
+of \(P\): about the logarithm of how many dimensions the walk still
+tells apart. It falls fast while noise is smoothed away, then slowly, as
+structure is. With <code>t = "auto"</code>, <code>phate()</code> computes it for 1 to 100 steps
+and finds the knee between the two: the point for which two straight
+lines, fitted by least squares to the curve before and after it, leave the
+smallest sum of absolute errors. <code>t</code> is one less than the number of steps
+there, since PHATE numbers the curve's points from 0.</p>
 <p>The plot is usually much the same over a range of times around the knee;
 try a few. If it looks noisy, raise <code>t</code>; if branches have merged, lower
 it.</p>
@@ -215,27 +218,42 @@ how far apart those groups are placed only reflects the constant that
 stands in for a probability of 0, not how far apart they are in <code>dm</code>,
 while the structure within each is shown as usual. <code>phate()</code> warns about
 it. Raise <code>n_neighbors</code> to connect the graph.</p>
-<p><strong>Differences from PHATE</strong></p>
-<p><code>phate()</code> is mieco's own implementation, written from the paper; it
-contains no code of the <code>phate</code> Python package or of <code>phateR</code>. It is the
-exact method of the paper's Table S1. In comparison with the Python
-package:</p><ul><li><p>It takes distances. PHATE takes a feature table, replaces one with many
-features by its first 100 principal components, and finds neighbours by
-Euclidean distance unless told otherwise (<code>knn_dist = "precomputed"</code>
-takes distances there).</p></li>
-<li><p>PHATE's faster approximation for many samples, by landmarks (from 2000
-samples, by default), is not offered.</p></li>
-<li><p>The logarithm of a probability of 0 is infinite, and the paper doesn't
-say what to do with it. <code>phate()</code> adds \(2^{-26}\) (about
-\(1.5 \times 10^{-8}\), the square root of the machine precision) to
-the probabilities first. The choice changes the largest potential
-distances, those between samples that a walk of <code>t</code> steps hardly ever
-links, and with them the scale of the plot and slightly its shape.</p></li>
-<li><p>The automatic <code>t</code> follows the paper's description, and can come out a
-step or two from PHATE's.</p></li>
-<li><p>PHATE fits the last step by stochastic gradient descent by default,
-which is faster for many samples but ends with a somewhat higher stress;
-<code>phate()</code> uses SMACOF, as the paper did (<code>mds_solver = "smacof"</code>).</p></li>
+<p><strong>PHATE and the paper</strong></p>
+<p><code>phate()</code> is mieco's own implementation, and contains no code of the
+<code>phate</code> Python package or of <code>phateR</code>. It was written from the paper, and
+from a description of what the Python package (version 2.0.0) computes
+where that settles what the paper leaves open, or departs from it. Given
+the same distances and settings, it gives the package's kernel, potential
+distances and automatic <code>t</code>, and its coordinates to about six digits.
+These points follow the package rather than the paper:</p><ul><li><p>The kernel's threshold of \(10^{-4}\), which the paper only mentions
+for its approximation with landmarks.</p></li>
+<li><p>The constant \(10^{-7}\): the paper takes the logarithm of the
+probabilities as they are, and doesn't say what to do with zeros.</p></li>
+<li><p>The singular values of \(P\) in the entropy; the paper uses its
+eigenvalues.</p></li>
+<li><p><code>t</code> one less than the number of steps at the knee; and the line after
+the knee is fitted from the point before it (its errors are counted
+from the knee). Neither is in the paper, and both may be unintended.
+With the singular values, they make the automatic <code>t</code> usually one step
+smaller than the paper's description gives.</p></li>
+<li><p>The start of the MDS: the paper's is the PCoA solution, whose axes are
+multiplied by the square root of their eigenvalues once, not twice.</p></li>
+<li><p>Step 5, so that the coordinates have no units.</p></li>
+</ul><p>And <code>phate()</code> differs from the package in these:</p><ul><li><p>It takes distances. PHATE takes a feature table, replaces one of more
+than 100 samples and features by its first 100 principal components, and
+measures Euclidean distances. Give it distances with
+<code>knn_dist = "precomputed_distance"</code> to compare.</p></li>
+<li><p>It always uses SMACOF, as the paper did. PHATE's default is now
+stochastic gradient descent, which is faster for many samples, and
+depends on random numbers; <code>mds_solver = "smacof"</code> gives SMACOF.</p></li>
+<li><p>PHATE's approximation by landmarks, its default above 2000 samples, is
+not offered (<code>n_landmark = None</code> turns it off).</p></li>
+<li><p><code>n_axes</code> above \(n - 1\) is reduced; PHATE allows \(n\).</p></li>
+<li><p>Missing values are an error, not a full link; and a <code>t</code> after which the
+walk has forgotten where it started is an error too, rather than a plot
+of rounding errors.</p></li>
+<li><p>PHATE finds the MDS's start by a randomised method; <code>phate()</code> finds it
+exactly, so there is no <code>seed</code>.</p></li>
 </ul><p><strong>Speed and memory</strong></p>
 <p>The kernel is sparse (except for a small <code>decay</code>), so that <code>t</code> steps of
 the walk take time in proportion to \(t n\) times the number of links.
@@ -268,7 +286,7 @@ axis, so that it can go straight into a data frame. Rows are
 named after the samples, when the input has names. Columns are named
 after the method: <code>"PCoA1"</code>, <code>"PC1"</code>, <code>"RPCA1"</code>, <code>"dbRDA1"</code> or <code>"CAP1"</code>
 (then <code>"MDS1"</code> for unconstrained axes), <code>"MDS1"</code>, <code>"NMDS1"</code>,
-<code>"Isomap1"</code>, <code>"TSNE1"</code>, <code>"UMAP1"</code>, <code>"DC1"</code>, and so on.</p>
+<code>"Isomap1"</code>, <code>"DCA1"</code>, <code>"TSNE1"</code>, <code>"UMAP1"</code>, <code>"DC1"</code>, and so on.</p>
 <p>Its attributes always begin with these three, in this order, each with
 one value per column:</p><ul><li><p><code>method</code>: The method's ID, e.g. <code>"pcoa"</code> or <code>"nmds"</code>.</p></li>
 <li><p><code>eig</code>: Each axis's eigenvalue, on the method's own scale: <code><a href="pcoa.html">pcoa()</a></code>
@@ -317,25 +335,25 @@ matrix or data frame without the attributes.</p>
 <span class="r-in"><span>    <span class="va">ord</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # A matrix: 150 samples × 2 axes</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Potential of Heat-diffusion for Affinity-based Trajectory Embedding of Bray-Curtis Dissimilarity</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    PHATE1 PHATE2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  1   84.3 -0.443</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  2   85.3 -1.14</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  3   86.6 -2.12</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  4   86.7 -2.13</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  5   85.2 -1.05</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  6   83.1  0.467</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  7   85.8 -1.51</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  8   84.4 -0.462</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  9   86.8 -2.23</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10   84.3 -0.401</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    PHATE1   PHATE2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  1 -0.114 0.00059</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  2 -0.115 0.000932</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  3 -0.117 0.00121</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  4 -0.117 0.00122</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  5 -0.115 0.000817</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  6 -0.113 0.000202</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  7 -0.116 0.00107</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  8 -0.114 0.000585</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  9 -0.117 0.00126</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10 -0.114 0.000657</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # … 140 more samples</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Use print(x, n = ...) to see more samples</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, eig, prop, t, n_neighbors, decay, gamma, stress,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   converged, n_iters, components, membership, entropy</span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span>    <span class="co"># The entropy curve, and the time chosen at its knee.</span></span></span>
+<span class="r-in"><span>    <span class="co"># The entropy curve, and its knee, at t + 1.</span></span></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">ord</span>, <span class="st">'entropy'</span><span class="op">)</span>, type <span class="op">=</span> <span class="st">'l'</span>, xlab <span class="op">=</span> <span class="st">'t'</span>, ylab <span class="op">=</span> <span class="st">'Entropy'</span><span class="op">)</span></span></span>
-<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/abline.html" class="external-link">abline</a></span><span class="op">(</span>v <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">ord</span>, <span class="st">'t'</span><span class="op">)</span>, lty <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/abline.html" class="external-link">abline</a></span><span class="op">(</span>v <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">ord</span>, <span class="st">'t'</span><span class="op">)</span> <span class="op">+</span> <span class="fl">1</span>, lty <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="phate-2.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

@@ -338,10 +338,14 @@ the model are left out, with a warning (see
 [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md));
 a metric's values that are not finite leave that sample out of that
 metric's model, with a warning; a metric with a single value (after
-those are left out) has `NaN` results and no curves, with a warning.
-Values outside a family's range (`'gamma'`: not above 0; `'beta'`:
-outside \[0, 1\]; `'poisson'`, `'nb'`: not a whole number of 0 or more)
-are an error naming the metric.
+those are left out) has `NaN` results and no curves, with a warning. A
+metric without a value in one group is modelled in the others, and what
+depends on that group is `NaN`, with a warning, as
+[`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)
+does (an error for the few models that can't be fitted when that leaves
+one group, such as one without an intercept). Values outside a family's
+range (`'gamma'`: not above 0; `'beta'`: outside \[0, 1\]; `'poisson'`,
+`'nb'`: not a whole number of 0 or more) are an error naming the metric.
 
 **R's random numbers.** mgcv's thin plate splines use a random subset of
 the values when a smooth has more than 2000 different ones. mgcv uses a

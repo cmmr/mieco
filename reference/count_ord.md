@@ -28,10 +28,10 @@ count_ord(
 
 - method:
 
-  The name of an ordination method: `"ca"`, `"cca"`, `"dpcoa"`, `"lda"`,
-  `"oplsda"`, `"pca"`, `"plsda"`, `"rda"`, `"rpca"`, `"rpca_phylo"`, or
-  `"splsda"`. Flexible matching is supported (see below). Programmatic
-  access via
+  The name of an ordination method: `"ca"`, `"cca"`, `"dca"`, `"dpcoa"`,
+  `"lda"`, `"oplsda"`, `"pca"`, `"plsda"`, `"rda"`, `"rpca"`,
+  `"rpca_phylo"`, or `"splsda"`. Flexible matching is supported (see
+  below). Programmatic access via
   [`list_count_ords()`](https://cmmr.github.io/mieco/reference/count_ords.md).
 
 - groups:
@@ -72,6 +72,7 @@ count_ord(
   or `taxa_dm`. Each method keeps its own defaults; see
   [`ca()`](https://cmmr.github.io/mieco/reference/ca.md),
   [`cca()`](https://cmmr.github.io/mieco/reference/cca.md),
+  [`dca()`](https://cmmr.github.io/mieco/reference/dca.md),
   [`dpcoa()`](https://cmmr.github.io/mieco/reference/dpcoa.md),
   [`lda()`](https://cmmr.github.io/mieco/reference/lda.md),
   [`oplsda()`](https://cmmr.github.io/mieco/reference/oplsda.md),
@@ -107,6 +108,7 @@ The method's result, as described in "Ordination result" below.
 | Option / Function Name | Method Name |
 | `ca` | Correspondence Analysis (CA) |
 | `cca` | Canonical Correspondence Analysis (CCA), constrained |
+| `dca` | Detrended Correspondence Analysis (DCA); prefer [`nmds()`](https://cmmr.github.io/mieco/reference/nmds.md) |
 | `dpcoa` | Double Principal Coordinate Analysis (DPCoA) (needs `tree` or `taxa_dm`) |
 | `lda` | Linear Discriminant Analysis (LDA), supervised |
 | `oplsda` | Orthogonal PLS Discriminant Analysis (OPLS-DA), supervised |
@@ -142,8 +144,8 @@ Each method's `design`, in
 says what it needs to know about the samples, so that code can run any
 method without knowing it.
 
-- `"none"` : No `groups` or `given` (`pca`, `ca`, `rpca`, `rpca_phylo`,
-  `dpcoa`).
+- `"none"` : No `groups` or `given` (`pca`, `ca`, `dca`, `rpca`,
+  `rpca_phylo`, `dpcoa`).
 
 - `"groups"` : One grouping, as `groups` (`lda`, `plsda`, `oplsda`,
   `splsda`).
@@ -176,7 +178,8 @@ and `'LDA'` or `'linear discriminant analysis'` for `lda`; and
 `'OPLS-DA'`, `'OPLS'`, or `'orthogonal PLS-DA'` for `oplsda`; and
 `'sPLS-DA'`, `'sparse PLS-DA'`, or
 `'sparse partial least squares discriminant analysis'` for `splsda`.
-`'CA'` selects `ca`, and `'CCA'` selects `cca`.
+`'CA'` selects `ca`, `'CCA'` selects `cca`, and `'DCA'` or `'decorana'`
+selects `dca`.
 
 Finished code should always use the full primary option name to avoid
 ambiguity with future additions to the list of methods.
@@ -224,7 +227,8 @@ sample and one column per axis, so that it can go straight into a data
 frame. Rows are named after the samples, when the input has names.
 Columns are named after the method: `"PCoA1"`, `"PC1"`, `"RPCA1"`,
 `"dbRDA1"` or `"CAP1"` (then `"MDS1"` for unconstrained axes), `"MDS1"`,
-`"NMDS1"`, `"Isomap1"`, `"TSNE1"`, `"UMAP1"`, `"DC1"`, and so on.
+`"NMDS1"`, `"Isomap1"`, `"DCA1"`, `"TSNE1"`, `"UMAP1"`, `"DC1"`, and so
+on.
 
 Its attributes always begin with these three, in this order, each with
 one value per column:
@@ -279,6 +283,7 @@ plain matrix or data frame without the attributes.
 
 [`ca()`](https://cmmr.github.io/mieco/reference/ca.md),
 [`cca()`](https://cmmr.github.io/mieco/reference/cca.md),
+[`dca()`](https://cmmr.github.io/mieco/reference/dca.md),
 [`dpcoa()`](https://cmmr.github.io/mieco/reference/dpcoa.md),
 [`lda()`](https://cmmr.github.io/mieco/reference/lda.md),
 [`oplsda()`](https://cmmr.github.io/mieco/reference/oplsda.md),
@@ -347,12 +352,15 @@ the methods that take distances.
 #> [1] 0.4572664 0.4438732
 #> 
 #> [[3]]
-#> [1] 0.5428410 0.3713532
+#> [1] NA NA
 #> 
 #> [[4]]
 #> [1] 0.5428410 0.3713532
 #> 
 #> [[5]]
+#> [1] 0.5428410 0.3713532
+#> 
+#> [[6]]
 #> [1] 0.5737685 0.4262315
 #> 
 

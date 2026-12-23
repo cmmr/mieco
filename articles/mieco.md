@@ -278,12 +278,13 @@ mtx['Saliva', 'Nose']
 An ordination turns a distance matrix into coordinates for a plot. mieco
 has nine methods that take distances, run by name with
 [`dist_ord()`](https://cmmr.github.io/mieco/reference/dist_ord.md) or
-directly by their own functions, and nine
+directly by their own functions, and ten
 ([`pca()`](https://cmmr.github.io/mieco/reference/pca.md),
 [`rpca()`](https://cmmr.github.io/mieco/reference/rpca.md),
 [`rda()`](https://cmmr.github.io/mieco/reference/rda.md),
 [`cca()`](https://cmmr.github.io/mieco/reference/cca.md),
 [`ca()`](https://cmmr.github.io/mieco/reference/ca.md),
+[`dca()`](https://cmmr.github.io/mieco/reference/dca.md),
 [`lda()`](https://cmmr.github.io/mieco/reference/lda.md),
 [`plsda()`](https://cmmr.github.io/mieco/reference/plsda.md),
 [`oplsda()`](https://cmmr.github.io/mieco/reference/oplsda.md) and
@@ -309,6 +310,7 @@ take the count table itself, run by name with
 | [`rda()`](https://cmmr.github.io/mieco/reference/rda.md) | Redundancy Analysis (RDA) |
 | [`cca()`](https://cmmr.github.io/mieco/reference/cca.md) | Canonical Correspondence Analysis (CCA) |
 | [`ca()`](https://cmmr.github.io/mieco/reference/ca.md) | Correspondence Analysis (CA) |
+| [`dca()`](https://cmmr.github.io/mieco/reference/dca.md) | Detrended Correspondence Analysis (DCA) |
 | [`lda()`](https://cmmr.github.io/mieco/reference/lda.md) | Linear Discriminant Analysis (LDA) |
 | [`plsda()`](https://cmmr.github.io/mieco/reference/plsda.md) | Partial Least Squares Discriminant Analysis |
 | [`oplsda()`](https://cmmr.github.io/mieco/reference/oplsda.md) | Orthogonal PLS Discriminant Analysis (OPLS-DA) |

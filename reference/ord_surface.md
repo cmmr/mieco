@@ -129,10 +129,11 @@ ord_surface(
   Prior weights, one per sample: a column name of `data`, or values
   (matched as `y`). Default `NULL`: the ordination's own sample weights
   when it has them (those of
-  [`cca()`](https://cmmr.github.io/mieco/reference/cca.md) and
-  [`ca()`](https://cmmr.github.io/mieco/reference/ca.md), its `weights`
-  attribute, as vegan uses them), and otherwise equal weights. Give
-  `rep(1, nrow(ord))` for equal weights with a
+  [`cca()`](https://cmmr.github.io/mieco/reference/cca.md),
+  [`ca()`](https://cmmr.github.io/mieco/reference/ca.md) and
+  [`dca()`](https://cmmr.github.io/mieco/reference/dca.md), its
+  `weights` attribute, as vegan uses them), and otherwise equal weights.
+  Give `rep(1, nrow(ord))` for equal weights with a
   [`cca()`](https://cmmr.github.io/mieco/reference/cca.md).
 
 - n_grid:

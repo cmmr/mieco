@@ -155,8 +155,12 @@ over the features with counts in both, \(M\) is the log2 ratio of
 their proportions and \(A\) their mean log2 proportion; 30% of the
 \(M\) values and 5% of the \(A\) values are trimmed from each end,
 and \(\log_2 f_n\) is the mean of the rest, weighted by their
-inverse asymptotic variances. The \(f_n\) are scaled to a product of
-1.</p></li>
+inverse asymptotic variances. The \(f_n\) are scaled to a product of</p><ol><li><p>(Features with the same ratio of counts have \(M\) values that
+are equal but for rounding, so which of them are trimmed can turn on
+the last bit of <code><a href="https://rdrr.io/r/base/Log.html" class="external-link">log2()</a></code>, in edgeR too, by about 1e-3 of a factor.
+mieco's logarithm has the same bits on every platform, those that
+edgeR gets on Linux.)</p></li>
+</ol></li>
 <li><p><strong>RLE</strong>: \(d_n = \exp(\mathrm{median}_f(\log x_{nf} - \overline{\log
   x_{\cdot f}}))\).</p></li>
 <li><p><strong>GMPR</strong>: for each pair of samples sharing at least 4 features that

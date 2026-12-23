@@ -39,6 +39,7 @@ ord_biplot(
   [`rda()`](https://cmmr.github.io/mieco/reference/rda.md),
   [`cca()`](https://cmmr.github.io/mieco/reference/cca.md),
   [`ca()`](https://cmmr.github.io/mieco/reference/ca.md),
+  [`dca()`](https://cmmr.github.io/mieco/reference/dca.md),
   [`dpcoa()`](https://cmmr.github.io/mieco/reference/dpcoa.md),
   [`lda()`](https://cmmr.github.io/mieco/reference/lda.md),
   [`plsda()`](https://cmmr.github.io/mieco/reference/plsda.md),

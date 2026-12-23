@@ -42,10 +42,12 @@ cross_assoc(
 
   The second table, with **samples in rows**: a numeric matrix, a data
   frame of numeric or logical columns, a numeric vector (one variable),
-  or a count table. Or, with `data`, the names of columns of `data`.
-  Logical columns become 0/1; factor and character columns are an error.
-  May contain `NA`s (see **Missing values**). Samples are matched to
-  `x`'s by name when both have names, otherwise taken in the same order.
+  or a count table of any type listed under **Input Types**, such as
+  another rbiom or phyloseq object of the same samples. Or, with `data`,
+  the names of columns of `data`. Logical columns become 0/1; factor and
+  character columns are an error. May contain `NA`s (see **Missing
+  values**). Samples are matched to `x`'s by name when both have names,
+  otherwise taken in the same order.
 
 - data:
 

@@ -1384,12 +1384,16 @@
   gradients in two dimensions: a random walk of `t` steps among near
   neighbours, distances between the logarithms of where the walks end
   (`gamma = 1`; or their square roots, `0`, or the probabilities, `-1`),
-  and metric MDS of those, by
-  [`mds()`](https://cmmr.github.io/mieco/reference/mds.md)’s SMACOF.
-  `t = "auto"` takes the knee of the von Neumann entropy (the `entropy`
-  attribute). Written from the paper alone: the reference implementation
-  is under a non-commercial licence, so its code was not read and its
-  outputs are not stored. Works from `dm`, with a warning when the
+  and metric MDS of those by SMACOF. `t = "auto"` takes the knee of the
+  von Neumann entropy (the `entropy` attribute). mieco’s own code: the
+  reference implementation is under a non-commercial licence, so
+  [`phate()`](https://cmmr.github.io/mieco/reference/phate.md) was
+  written from the paper and from a specification of what the reference
+  computes, by a two-team clean room, and none of its outputs are
+  stored. Given the same distances and settings (with its SMACOF solver)
+  it gives the reference’s potential distances and automatic `t`, and
+  its coordinates to at least six digits; the help page says where these
+  depart from the paper. Works from `dm`, with a warning when the
   neighbour graph is in separate pieces; threaded C, the same for any
   `cpus`; `dist_ord(dm, "phate")` runs it.
 
@@ -1733,6 +1737,30 @@
   number of `cpus`. Also available as `count_ord(counts, "ca")`; `"CA"`
   selects it, and `dist_ord(dm, "ca")` points to
   [`count_ord()`](https://cmmr.github.io/mieco/reference/count_ord.md).
+
+- New [`dca()`](https://cmmr.github.io/mieco/reference/dca.md) runs a
+  detrended correspondence analysis (Hill & Gauch 1980):
+  [`ca()`](https://cmmr.github.io/mieco/reference/ca.md) with the arch
+  flattened out of its later axes, and its axes stretched to units of
+  species turnover (SD). Its first axis’s gradient length
+  (`axis_lengths`, in the header that
+  [`print()`](https://rdrr.io/r/base/print.html) gives, on plots, and in
+  `as.data.frame(x, part = "axes")`) is the usual guide to choosing
+  between linear methods
+  ([`rda()`](https://cmmr.github.io/mieco/reference/rda.md),
+  [`pca()`](https://cmmr.github.io/mieco/reference/pca.md)) and unimodal
+  ones ([`cca()`](https://cmmr.github.io/mieco/reference/cca.md),
+  [`ca()`](https://cmmr.github.io/mieco/reference/ca.md)); for showing
+  samples, prefer
+  [`nmds()`](https://cmmr.github.io/mieco/reference/nmds.md). It gives
+  the same scores, species scores, decorana values, eigenvalues and axis
+  lengths as `vegan::decorana()`, signs included, as closely as that
+  function converges, with `n_segments`, `n_rescales` and `downweight`
+  for its `mk`, `iresc` and `iweigh`. Written from descriptions of the
+  method and `decorana()`’s outputs, not its code. Axes come from
+  Arnoldi iteration on the sparse table, the same for any number of
+  `cpus`. Also available as `count_ord(counts, "dca")` (or
+  `"decorana"`).
 
 - New [`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md)
   fits sample metadata (`data`) and feature tables (`counts`, such as
@@ -5424,3 +5452,131 @@
   the UniFrac family and every other function taking a `tree`, which
   failed when samples were columns (`margin = 2`) and the tree had tips
   that were not in the table.
+
+- The second table of
+  [`cross_assoc()`](https://cmmr.github.io/mieco/reference/cross_assoc.md),
+  [`halla()`](https://cmmr.github.io/mieco/reference/halla.md) and
+  [`coinertia()`](https://cmmr.github.io/mieco/reference/coinertia.md),
+  `y`:
+  [`coinertia()`](https://cmmr.github.io/mieco/reference/coinertia.md)
+  takes `data`, and `y` as the names of its columns, as the other two do
+  (`data` is its third argument, before `x_method`); all three take an
+  rbiom, phyloseq or SummarizedExperiment object, or any other table `x`
+  may be, as `y`.
+  [`mieco_schema()`](https://cmmr.github.io/mieco/reference/mieco_schema.md)
+  describes `y` as columns of `data` (type `"columns"`, no longer
+  `r_only`), so
+  [`mieco_check()`](https://cmmr.github.io/mieco/reference/mieco_check.md)
+  and
+  [`mieco_resolve()`](https://cmmr.github.io/mieco/reference/mieco_resolve.md)
+  check the columns named and say when `y` is missing. Their `supplies`
+  may name any argument the caller gives the function itself, such as a
+  `y` that is a table.
+
+- [`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  of a
+  [`coinertia()`](https://cmmr.github.io/mieco/reference/coinertia.md)
+  or
+  [`procrustes_test()`](https://cmmr.github.io/mieco/reference/procrustes_test.md)
+  result has an ordination plot’s arguments by name (`groups`,
+  `ellipses`, `hulls`, `spiders`, …, and `target = FALSE` to leave out
+  the arrows), and
+  [`mieco_schema()`](https://cmmr.github.io/mieco/reference/mieco_schema.md)
+  lists them, so that a form can offer colouring by group. It also lists
+  the `groups`, `data`, `axes`, `legend` and `col` of
+  [`plot_curve()`](https://cmmr.github.io/mieco/reference/mieco_plots.md),
+  for [`ctf()`](https://cmmr.github.io/mieco/reference/ctf.md)’s
+  trajectories.
+
+- [`mieco_schema()`](https://cmmr.github.io/mieco/reference/mieco_schema.md):
+  the `group` of
+  [`plot_heatmap()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  for [`icamp()`](https://cmmr.github.io/mieco/reference/icamp.md)
+  results says where its choices are, `choices_in` with the new
+  `choices_part` (the `group` column of the `bins` part); `metric` of
+  the plots of
+  [`alpha_gam()`](https://cmmr.github.io/mieco/reference/alpha_gam.md)
+  and
+  [`alpha_clme()`](https://cmmr.github.io/mieco/reference/alpha_clme.md)
+  has its `choices_in` too.
+
+- [`corncob()`](https://cmmr.github.io/mieco/reference/corncob.md)’s
+  messages about its tests of variability say what is missing in words
+  that also suit a form, and name the argument to change (`phi_formula`,
+  or the plot’s `model`);
+  [`mieco_check()`](https://cmmr.github.io/mieco/reference/mieco_check.md)
+  refuses `variability = TRUE` with `phi_formula = "~ 1"` before the
+  call.
+
+- Forest plots of differential abundance results are fitted to the
+  intervals that can be read: one more than 20 times as wide as the
+  median one (a nearly flat fit of
+  [`corncob()`](https://cmmr.github.io/mieco/reference/corncob.md)’s
+  over-dispersion can have a standard error of 1e5) is cut off with
+  arrows, and the caption names its feature.
+
+- [`ancombc()`](https://cmmr.github.io/mieco/reference/ancombc.md) and
+  [`ancombc2()`](https://cmmr.github.io/mieco/reference/ancombc.md) stop
+  with a clear error when no feature of the table that the biases are
+  estimated from (`counts`, or `bias_counts`) varies among samples that
+  are alike in the model, where every estimate was NaN with a standard
+  error of 0.
+
+- [`alpha_gam()`](https://cmmr.github.io/mieco/reference/alpha_gam.md):
+  a metric without values in one of only two groups no longer stops the
+  call with mgcv’s “contrasts can be applied only to factors with 2 or
+  more levels”: as with three groups, the rest is fitted, what depends
+  on the missing group is `NaN` (its coefficients and smooths have rows
+  now, as
+  [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)’s
+  do), and one warning names the metric and the group.
+
+- [`rpca_joint()`](https://cmmr.github.io/mieco/reference/rpca_joint.md),
+  [`diablo()`](https://cmmr.github.io/mieco/reference/diablo.md) and
+  [`diablo_tune()`](https://cmmr.github.io/mieco/reference/diablo_tune.md)
+  record how each of their tables was prepared: the history has the
+  `tables`’ names, and each table’s own history in `inputs`.
+  [`methods_text()`](https://cmmr.github.io/mieco/reference/methods_text.md)
+  names the tables and says which of them each earlier step (rarefying,
+  summing to a rank, transforming) prepared.
+
+- [`rpca_joint()`](https://cmmr.github.io/mieco/reference/rpca_joint.md)
+  gains `shared_names`: feature names that several tables have are an
+  error (`"error"`, the default, as before), or take their table’s name
+  (`"suffix"`: `"Prevotella:taxa"`).
+
+- `alpha_clme(var_equal = FALSE)` in very small designs with many
+  covariates, where the covariates can fit a level’s few samples
+  exactly: two faults of rounding are fixed. The fits no longer run on
+  to their cap of 5,000 steps (18 samples in 6 levels with 4 covariates
+  took a minute per metric, now 2 seconds); and the bootstrap samples
+  whose fit was given up (half of them, in such designs) are fitted,
+  where they counted as below the observed statistic, so that p-values
+  were too small. Other designs’ results are unchanged. The help page
+  says which designs are slow, and why.
+
+- TMM factors
+  ([`size_factors()`](https://cmmr.github.io/mieco/reference/size_factors.md),
+  `norm = "tmm"`,
+  [`edger()`](https://cmmr.github.io/mieco/reference/edger.md),
+  [`limma_voom()`](https://cmmr.github.io/mieco/reference/limma_voom.md),
+  [`maaslin2()`](https://cmmr.github.io/mieco/reference/maaslin2.md))
+  are the same on every platform: which of the features with equal
+  ratios of counts are trimmed turned on the last bit of the maths
+  library’s [`log2()`](https://rdrr.io/r/base/Log.html), moving a factor
+  by up to about 1e-3 in tables of small counts. mieco’s own logarithm
+  gives the bits that edgeR gets on Linux. Of two samples, the first is
+  always the reference.
+
+- [`coda_lasso_pairwise()`](https://cmmr.github.io/mieco/reference/coda_lasso.md)
+  and
+  [`elastic_net()`](https://cmmr.github.io/mieco/reference/elastic_net.md)
+  select nothing at the largest `lambda`: there the largest gradient is
+  at the threshold but for rounding, which could give a feature a
+  coefficient of 1e-17, `selected`, and the constant fit an R-squared of
+  rounding noise, on some platforms and not others.
+
+- [`core_features()`](https://cmmr.github.io/mieco/reference/core_features.md)’s
+  default grid of detection limits ends exactly at the largest relative
+  abundance, so that the feature with it is counted there on every
+  platform (`10 ^ log10(x)` can miss `x` by a rounding).

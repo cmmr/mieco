@@ -415,6 +415,8 @@ take the count table.
   Correspondence Analysis (CCA)
 - [`ca()`](https://cmmr.github.io/mieco/reference/ca.md) :
   Correspondence Analysis (CA)
+- [`dca()`](https://cmmr.github.io/mieco/reference/dca.md) : Detrended
+  Correspondence Analysis (DCA)
 - [`pca()`](https://cmmr.github.io/mieco/reference/pca.md) : Principal
   Component Analysis (PCA)
 - [`rpca()`](https://cmmr.github.io/mieco/reference/rpca.md) : Robust

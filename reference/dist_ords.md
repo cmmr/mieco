@@ -162,7 +162,7 @@ will be applied to the
 #> 7   TRUE FALSE 0.1.0
 #> 8   TRUE FALSE 0.1.0
 #> 9  FALSE FALSE 0.1.0
-#> 10  TRUE FALSE 0.1.0
+#> 10 FALSE FALSE 0.1.0
 #> 11  TRUE FALSE 0.1.0
 #> 12  TRUE FALSE 0.1.0
 

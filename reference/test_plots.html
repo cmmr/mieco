@@ -108,7 +108,13 @@ and, for several, a line at the omnibus p-value.</p></li>
     <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
 
 
-<p>Given to <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> or to the <code>plot_*()</code> function, after <code>x</code>:</p><ul><li><p><code>...</code>: passed on to the plotting function: <code><a href="https://rdrr.io/r/graphics/hist.html" class="external-link">graphics::hist()</a></code> for
+<p>Given to <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> or to the <code>plot_*()</code> function, after <code>x</code>:</p><ul><li><p><code>groups</code>, <code>data</code>, <code>axes</code>, <code>legend</code>, <code>col</code>, <code>pch</code>, <code>ellipses</code>,
+<code>conf_level</code>, <code>hulls</code>, <code>spiders</code>, <code>fill</code>: As for an ordination (see
+<a href="ord_plots.html">ord_plots</a>), for <code><a href="mieco_plots.html">plot_scatter()</a></code> of <code><a href="procrustes_test.html">procrustes_test()</a></code>.</p></li>
+<li><p><code>target</code>: Whether to draw an arrow from each sample to its place in
+the target ordination, for <code><a href="mieco_plots.html">plot_scatter()</a></code> of <code><a href="procrustes_test.html">procrustes_test()</a></code>.
+Default: <code>TRUE</code>.</p></li>
+<li><p><code>...</code>: passed on to the plotting function: <code><a href="https://rdrr.io/r/graphics/hist.html" class="external-link">graphics::hist()</a></code> for
 <code><a href="mieco_plots.html">plot_null()</a></code>, <code><a href="https://rdrr.io/r/graphics/barplot.html" class="external-link">graphics::barplot()</a></code> for <code><a href="mieco_plots.html">plot_bar()</a></code>, and the
 ordination plot (see <a href="ord_plots.html">ord_plots</a>) for <code><a href="mieco_plots.html">plot_scatter()</a></code>. Such as
 <code>main</code>, <code>sub</code>, <code>xlab</code>, <code>col</code> or <code>breaks</code>; they replace the defaults
