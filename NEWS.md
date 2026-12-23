@@ -3768,3 +3768,10 @@
   the table that the biases are estimated from (`counts`, or `bias_counts`)
   varies among samples that are alike in the model, where every estimate
   was NaN with a standard error of 0.
+
+* `alpha_gam()`: a metric without values in one of only two groups no
+  longer stops the call with mgcv's "contrasts can be applied only to
+  factors with 2 or more levels": as with three groups, the rest is
+  fitted, what depends on the missing group is `NaN` (its coefficients and
+  smooths have rows now, as `alpha_lm()`'s do), and one warning names the
+  metric and the group.

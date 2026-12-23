@@ -226,8 +226,11 @@
 #' the model are left out, with a warning (see [mieco_missing]); a metric's
 #' values that are not finite leave that sample out of that metric's
 #' model, with a warning; a metric with a single value (after those are
-#' left out) has `NaN` results and no curves, with a warning. Values
-#' outside a family's range (`'gamma'`: not
+#' left out) has `NaN` results and no curves, with a warning. A metric
+#' without a value in one group is modelled in the others, and what
+#' depends on that group is `NaN`, with a warning, as [alpha_lm()] does (an
+#' error for the few models that can't be fitted when that leaves one group,
+#' such as one without an intercept). Values outside a family's range (`'gamma'`: not
 #' above 0; `'beta'`: outside \[0, 1\]; `'poisson'`, `'nb'`: not a whole
 #' number of 0 or more) are an error naming the metric.
 #'
@@ -547,31 +550,62 @@ alpha_gam_fit <- function (env, xname) {
   fitted <- matrix(NA_real_, nrow(Y), M, dimnames = list(
     if (!is.null(samples)) samples[keep], metrics ))
 
+  # mgcv's setup of the model with every sample: its coefficients' and
+  # smooths' names.
+  setup <- function (m) {
+    d <- gd
+    d[[resp]] <- if (family %in% c('poisson', 'nb')) 1 else 0.5
+    gam_call(m, fml, fam, d, method, select, gamma, fit = FALSE)
+  }
+
   for (j in seq_along(metrics)) {
     m  <- metrics[[j]]
     ok <- !is.na(Y[, j])
     y  <- Y[ok, j]
     gam_family_check(y, family, m)
-    dj <- gd[ok, , drop = FALSE]
-    dj[[resp]] <- y
 
     # A metric of one value has nothing to model: NaN, as alpha_lm()'s.
     if (length(unique(y)) < 2L) {
-      warning('Metric "', m, '" has a single value: its results are NaN.', call. = FALSE)
-      G <- gam_call(m, fml, fam, dj, method, select, gamma, fit = FALSE)
-      coef_rows[[j]]   <- gam_nan_tables(m, G, family)$coef
-      smooth_rows[[j]] <- gam_nan_tables(m, G, family)$smooths
+      warning('Metric "', m, '" has ', if (length(y)) 'a single value' else 'no values', ': its results are NaN.', call. = FALSE)
+      nan <- gam_nan_tables(m, setup(m), family)
+      coef_rows[[j]]   <- nan$coef
+      smooth_rows[[j]] <- nan$smooths
       stat$n[[j]] <- length(y)
       for (k in setdiff(names(stat), 'n')) if (!is.null(stat[[k]])) stat[[k]][[j]] <- NaN
       next
     }
 
-    fit <- gam_call(m, fml, fam, dj, method, select, gamma)
+    # Levels with no value of this metric: what depends on them is NaN.
+    dj   <- gam_model_levels(gd[ok, , drop = FALSE])
+    lost <- names(gd)[vapply(names(gd), function (v) nlevels(dj[[v]]) < nlevels(gd[[v]]), logical(1))]
+    one  <- lost[vapply(dj[lost], nlevels, 1L) < 2L]
+    fmlj <- gam_without(fml, one, specs)
+    if (is.null(fmlj))
+      stop_input(
+        'Metric "', m, '" has values for only one level of ', name_list(own(one)),
+        ', which `formula` can\'t be fitted to: leave out the metric or the term.', arg = 'x' )
+    lost <- setdiff(lost, hide)
+    if (length(lost)) {
+      gone <- vapply(lost, function (v) paste0(
+        '`', own(v), '` is ', name_list(setdiff(levels(gd[[v]]), levels(dj[[v]]))) ), '')
+      warning(
+        'Metric "', m, '" has no values where ', paste(gone, collapse = ' or '),
+        ': what depends on them is NaN.', call. = FALSE )
+    }
+    dj[[resp]] <- y
+
+    fit <- gam_call(m, fmlj, fam, dj, method, select, gamma)
     sm  <- mgcv::summary.gam(fit)
     fitted[ok, j] <- as.vector(stats::fitted(fit))
 
     coef_rows[[j]]   <- gam_coef_table(m, sm, conf_level)
     smooth_rows[[j]] <- gam_smooth_table(m, sm)
+    if (length(lost)) {
+      nan <- gam_nan_tables(m, setup(m), family)
+      coef_rows[[j]]     <- gam_fill(coef_rows[[j]], nan$coef, 'covariate')
+      coef_rows[[j]]$dof <- coef_rows[[j]]$dof[1L]
+      smooth_rows[[j]]   <- gam_fill(smooth_rows[[j]], nan$smooths, 'term')
+    }
 
     stat$n[[j]]             <- as.integer(sm$n)
     stat$dev_expl[[j]]      <- as.double(sm$dev.expl)
@@ -837,6 +871,62 @@ gam_model_data <- function (d, re_groups) {
     d[[v]] <- x
   }
   d
+}
+
+
+# A metric's rows of gam_model_data()'s columns, without the levels that
+# none of them has.
+gam_model_levels <- function (d) {
+  for (v in names(d)) {
+    x <- d[[v]]
+    if (!is.factor(x) || all(levels(x) %in% x)) next
+    x <- droplevels(x)
+    if (nlevels(x) > 1L) stats::contrasts(x) <- 'contr.treatment'
+    d[[v]] <- x
+  }
+  d
+}
+
+
+# The formula `fml` without the parametric terms of the factors `one`, which
+# have one level left (R makes no contrasts of one): each such term is
+# then the intercept, or the term without them (`g:day` is `day`), which
+# must be in the model too. A smooth may be `by` them, or a factor smooth
+# of them, but not a random effect of one level. `specs` are the
+# smooths' (mgcv's interpret.gam()). NULL for a model that this doesn't
+# give.
+gam_without <- function (fml, one, specs) {
+  if (!length(one)) return (fml)
+  tt <- stats::terms(fml)
+  if (attr(tt, 'intercept') != 1L) return (NULL)
+  for (s in specs)
+    if (any(s$term %in% one) && !inherits(s, 'fs.smooth.spec')) return (NULL)
+
+  f    <- attr(tt, 'factors') > 0
+  vars <- lapply(rownames(f), function (v) all.vars(str2lang(v)))
+  hit  <- vapply(vars, function (v) length(v) > 0L && all(v %in% one), logical(1))
+  sets <- lapply(seq_len(ncol(f)), function (j) which(f[, j]))
+  drop <- vapply(sets, function (s) any(hit[s]), logical(1))
+  for (s in sets[drop]) {
+    rest <- s[!hit[s]]
+    if (length(rest) && !any(vapply(sets, function (o) identical(unname(o), unname(rest)), logical(1)))) return (NULL)
+  }
+
+  parts <- lapply(attr(tt, 'term.labels')[!drop], str2lang)
+  off   <- attr(tt, 'offset')
+  if (length(off)) parts <- c(parts, as.list(attr(tt, 'variables'))[off + 1L])
+  rhs   <- if (length(parts)) Reduce(function (a, b) call('+', a, b), parts) else 1
+  stats::as.formula(call('~', fml[[2L]], rhs), env = environment(fml))
+}
+
+
+# The rows of `nan` (gam_nan_tables()'s) with those of `tab` in their
+# places, matched by column `key`.
+gam_fill <- function (tab, nan, key) {
+  if (is.null(nan) || is.null(tab)) return (nan)
+  i <- match(nan[[key]], tab[[key]])
+  nan[!is.na(i), names(tab)] <- tab[i[!is.na(i)], ]
+  nan
 }
 
 

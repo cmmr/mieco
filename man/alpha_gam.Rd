@@ -256,8 +256,11 @@ is shrunk to (nearly) zero instead (Marra & Wood 2011).
 the model are left out, with a warning (see \link{mieco_missing}); a metric's
 values that are not finite leave that sample out of that metric's
 model, with a warning; a metric with a single value (after those are
-left out) has \code{NaN} results and no curves, with a warning. Values
-outside a family's range (\code{'gamma'}: not
+left out) has \code{NaN} results and no curves, with a warning. A metric
+without a value in one group is modelled in the others, and what
+depends on that group is \code{NaN}, with a warning, as \code{\link[=alpha_lm]{alpha_lm()}} does (an
+error for the few models that can't be fitted when that leaves one group,
+such as one without an intercept). Values outside a family's range (\code{'gamma'}: not
 above 0; \code{'beta'}: outside [0, 1]; \code{'poisson'}, \code{'nb'}: not a whole
 number of 0 or more) are an error naming the metric.
 
