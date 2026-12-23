@@ -58,6 +58,12 @@ and, for several, a line at the omnibus p-value.
 
 Given to \code{plot()} or to the \verb{plot_*()} function, after \code{x}:
 \itemize{
+\item \code{groups}, \code{data}, \code{axes}, \code{legend}, \code{col}, \code{pch}, \code{ellipses},
+\code{conf_level}, \code{hulls}, \code{spiders}, \code{fill}: As for an ordination (see
+\link{ord_plots}), for \code{\link[=plot_scatter]{plot_scatter()}} of \code{\link[=procrustes_test]{procrustes_test()}}.
+\item \code{target}: Whether to draw an arrow from each sample to its place in
+the target ordination, for \code{\link[=plot_scatter]{plot_scatter()}} of \code{\link[=procrustes_test]{procrustes_test()}}.
+Default: \code{TRUE}.
 \item \code{...}: passed on to the plotting function: \code{\link[graphics:hist]{graphics::hist()}} for
 \code{\link[=plot_null]{plot_null()}}, \code{\link[graphics:barplot]{graphics::barplot()}} for \code{\link[=plot_bar]{plot_bar()}}, and the
 ordination plot (see \link{ord_plots}) for \code{\link[=plot_scatter]{plot_scatter()}}. Such as

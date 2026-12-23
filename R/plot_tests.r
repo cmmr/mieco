@@ -25,6 +25,12 @@
 #' @section Arguments:
 #' Given to `plot()` or to the `plot_*()` function, after `x`:
 #'
+#' * `groups`, `data`, `axes`, `legend`, `col`, `pch`, `ellipses`,
+#'   `conf_level`, `hulls`, `spiders`, `fill`: As for an ordination (see
+#'   [ord_plots]), for [plot_scatter()] of [procrustes_test()].
+#' * `target`: Whether to draw an arrow from each sample to its place in
+#'   the target ordination, for [plot_scatter()] of [procrustes_test()].
+#'   Default: `TRUE`.
 #' * `...`: passed on to the plotting function: [graphics::hist()] for
 #'   [plot_null()], [graphics::barplot()] for [plot_bar()], and the
 #'   ordination plot (see [ord_plots]) for [plot_scatter()]. Such as
@@ -138,17 +144,33 @@ plot_mieco_permdisp <- function (x, type = c('bar', 'null'), ...) {
 
 
 # Draws a procrustes_test() result: plot_scatter() (its rotation, drawn as
-# an ordination) or plot_null().
-plot_mieco_procrustes_test <- function (x, type = c('scatter', 'null'), ...) {
+# an ordination, with that plot's arguments) or plot_null().
+plot_mieco_procrustes_test <- function (
+    x, type = c('scatter', 'null'), groups = NULL, data = NULL, axes = c(1, 2),
+    target = TRUE, legend = 'right', col = NULL, pch = NULL, ellipses = 'none',
+    conf_level = 0.95, hulls = FALSE, spiders = FALSE, fill = 0, ... ) {
 
   type <- test_plot_type(type, c('scatter', 'null'))
-  if (type == 'null') return (test_plot_null(x, ...))
+  if (type == 'null') return (do.call(test_plot_null, c(list(x), null_plot_args(col, axes), list(...))))
 
-  plot_do(
-    function (...) plot_route('scatter', x$procrustes, ...), list(...),
-    list(main = test_title(x), sub = test_subtitle(x)) )
+  # The defaults, which the user's own `main` and `sub` replace. (Given to
+  # plot_route() itself, so that the margins are sized for them.)
+  args <- utils::modifyList(list(main = test_title(x), sub = test_subtitle(x)), list(...))
+  do.call(plot_route, c(
+    list(
+      'scatter', x$procrustes, groups = groups, data = data, axes = axes, target = target,
+      legend = legend, col = col, pch = pch, ellipses = ellipses, conf_level = conf_level,
+      hulls = hulls, spiders = spiders, fill = fill ),
+    args ))
 
   invisible(x)
+}
+
+
+# hist()'s own `col` and `axes`, for plot_null() of a result whose drawing
+# function has arguments of those names for its other plot.
+null_plot_args <- function (col, axes) {
+  c(if (!is.null(col)) list(col = col), if (is.logical(axes)) list(axes = axes))
 }
 
 

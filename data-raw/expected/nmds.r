@@ -1,4 +1,4 @@
-# Expected results for tests/full/test-nmds.r, from scikit-learn's
+# Expected results for tests/full/{build,validation}/test-nmds.r, from scikit-learn's
 # non-metric SMACOF. Run from the package root:
 #
 #     Rscript data-raw/expected/nmds.r

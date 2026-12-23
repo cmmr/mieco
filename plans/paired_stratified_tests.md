@@ -61,7 +61,7 @@ and `da_test()`, which pass them through `...`).
   fit; the docs say so.
 - `subjects` and `strata` together: an error (no standard test).
 - `da_sensitivity()` forbids nothing new (`strata`, `subjects` are not
-  among its own argument names); check `tests/full/test-wrapper_args.r`.
+  among its own argument names); check `tests/full/build/test-wrapper_args.r`.
 - New result column `gfc` on `da_wilcoxon()` (always, in `norm` units; see
   below). No new argument unless the quantile grid must be one (**ask the
   user**: SIAMCAT's `probs.fc`, ✱ believed `seq(0.1, 0.9, 0.05)`).

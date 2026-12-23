@@ -1,4 +1,4 @@
-# Expected results for tests/full/test-pcoa_biplot.r, from scikit-bio's
+# Expected results for tests/full/{build,validation}/test-pcoa_biplot.r, from scikit-bio's
 # pcoa() and pcoa_biplot(). There is no Python here: data-raw/expected/
 # pcoa_biplot.py wrote the CSV files in data-raw/expected/pcoa_biplot/ (inputs
 # and outputs, with 17 significant digits), which are committed, and this

@@ -173,7 +173,7 @@ nothing is random or threaded.
   and no group is left without one.
 
 
-## Tests (`tests/full/test-pairwise_letters.r`)
+## Tests (`tests/full/{build,validation}/test-pairwise_letters.r`)
 
 The above; every input form gives the same letters for the same pattern;
 each mieco result type (alpha tests with several metrics, `at` groups,

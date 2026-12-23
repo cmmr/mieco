@@ -1,4 +1,4 @@
-# Expected results for tests/full/test-titan.r, from TITAN2 2.4.4
+# Expected results for tests/full/{build,validation}/test-titan.r, from TITAN2 2.4.4
 # (titan(), and its internal env.part() as a black box). TITAN2 is GPL-2:
 # only its outputs are used (clean room; see plans/titan.md). Simulated
 # data only: TITAN2's own data (glades.*) are GPL package data, compared in

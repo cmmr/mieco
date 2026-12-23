@@ -5,7 +5,7 @@
 # name), a summary of the data (as mieco_data() makes it, or {}), and
 # whether the condition holds, as mieco's own evaluator (rule_holds())
 # says. Run by hand from the package root with mieco installed;
-# tests/full/test-schema_conditions.r checks the file against the
+# tests/full/build/test-schema_conditions.r checks the file against the
 # evaluator, and that it covers every kind of condition.
 
 library(mieco)
@@ -107,6 +107,15 @@ cases <- list(
   case('complete: not counted', when_complete('subjects'), list(subjects = 'site'),
        list(columns = list(site = list(class = 'categorical', levels = c('x', 'y'))))),
   case('complete: of all of `data`', when_complete('data'), list(), meta),
+  case('ordered: a factor', when_ordered('groups'), list(groups = 'site'),
+       list(columns = list(site = list(class = 'categorical', levels = c('x', 'y'), factor = TRUE)))),
+  case('ordered: categories without an order', when_ordered('groups'), list(groups = 'site'),
+       list(columns = list(site = list(class = 'categorical', levels = c('x', 'y'), factor = FALSE)))),
+  case('ordered: a numeric column', when_ordered('groups'), list(groups = 'dose'), meta),
+  case('ordered: values', when_ordered('groups'), list(groups = c('a', 'b', 'a'))),
+  case('ordered: not known', when_ordered('groups'), list(groups = 'site'),
+       list(columns = list(site = list(class = 'categorical', levels = c('x', 'y'))))),
+  case('ordered: no value', when_ordered('groups'), list(), meta),
   case('complete: of all of `data`, none missing', when_complete('data'), list(),
        list(columns = meta$columns[c('status', 'age')])),
   case('levels_below_samples: a share, room', when_levels_below('groups', 1), list(groups = 'site'), meta),

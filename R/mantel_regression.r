@@ -619,7 +619,7 @@ mrm_values_dist <- function (v, arg, n) {
 
   if (is.factor(v) || is.character(v) || is.logical(v)) {
     if (anyNA(v))
-      stop_input('Term ', name_list(arg), ' must not contain NAs.', arg = 'formula', class = 'mieco_na_error')
+      stop_input('Term ', name_list(arg), ' must not contain NAs.', arg = 'formula', class = 'mieco_na_error')  # nocov: na_rule() has left out samples with NA in the formula's columns
     v <- as.character(v)
     return (as.double(v[i] != v[j]))
   }
@@ -720,11 +720,7 @@ print_mieco_mantel_regression <- function (x, digits = max(3L, getOption('digits
 
 
 #------------------------------------------------------------------------------
-as_data_frame_mieco_mantel_regression <- function (x, row.names = NULL, optional = FALSE, ...) {
-  df <- x$coefficients
-  if (!is.null(row.names)) rownames(df) <- row.names
-  df
-}
+as_data_frame_mieco_mantel_regression <- function (x, ...) x$coefficients
 
 
 

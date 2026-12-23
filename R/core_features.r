@@ -442,9 +442,11 @@ core_input <- function (env = parent.frame(), grids = TRUE) {
     g <- per_sample(groups, 'groups', data, idx, smp$labels, n, ref = '`counts`')
     f <- if (is.factor(g)) droplevels(g) else factor(g)
     if (nlevels(f) == 0)
+      # nocov start: na_rule() stops when every sample's group is NA
       stop_input(
         if (is.null(src)) '`groups`' else paste0('`data` column ', name_list(src)),
         ' has no groups: every value is NA.' )
+      # nocov end
     lev  <- levels(f)
     code <- ifelse(is.na(f), -1L, as.integer(f) - 1L)
   }
@@ -480,7 +482,11 @@ core_input <- function (env = parent.frame(), grids = TRUE) {
     top <- max(tr$x[code[s + 1L] >= 0L])
     lo  <- if (shares) 0.001 else 1
     if (shares) top <- min(top, ac_below(1))
-    detections <- if (top > lo) c(0, 10 ^ seq(log10(lo), log10(top), length.out = 19L)) else 0
+    # The ends exactly (the largest value is at the last limit, and counts),
+    # and the rest to 10 digits: a limit that should be 10, or 1%, must not
+    # miss it by a rounding that differs between maths libraries.
+    detections <- if (top > lo)
+      c(0, lo, signif(10 ^ seq(log10(lo), log10(top), length.out = 19L)[2:18], 10), top) else 0
   }
   detections <- sort(unique(c(as.double(detections), detection)))
 
@@ -909,7 +915,7 @@ core_plot_size <- function (x, lev, args) {
 
   # Each prevalence as the share of the samples it asks for (a fraction or
   # a number of samples: fr_need()), by group.
-  share <- function (n) if (n > 0) fr_need(prev, n) / n else rep(NA_real_, length(prev))
+  share <- function (n) if (n > 0) fr_need(prev, n) / n else rep(NA_real_, length(prev))  # nocov: every group has a sample
 
   if (is.null(lev)) {
     # Up to 5 detection limits spread over the grid, with `detection`.
@@ -931,7 +937,7 @@ core_plot_size <- function (x, lev, args) {
   }
   cols <- plot_palette(ncol(Y))
   xr   <- range(X, na.rm = TRUE)
-  if (!all(is.finite(xr))) xr <- c(0, 1)
+  if (!all(is.finite(xr))) xr <- c(0, 1)  # nocov: as above
 
   plot_do(
     graphics::plot.default, c(list(xr, c(0, max(Y, 1))), args),

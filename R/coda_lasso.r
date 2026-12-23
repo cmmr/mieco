@@ -26,6 +26,7 @@
 #' @inherit pseudocount_section
 #' @inheritParams documentation
 #' @inheritSection ml_section Machine learning
+#' @inheritSection pr_section Precision and recall
 #' @inheritSection documentation Input Types
 #'
 #' @param counts  A numeric matrix of feature values (samples
@@ -252,7 +253,14 @@
 #'   \item{`performance`}{Gaussian: `r_squared` (the squared correlation of
 #'     the fitted and observed values), `cv_mse` and `cv_mse_se`. Binomial:
 #'     `auc` (apparent), `cv_auc` and `cv_auc_se` (the folds' AUCs averaged
-#'     as glmnet does, at the chosen \eqn{\lambda}).}
+#'     as glmnet does, at the chosen \eqn{\lambda}), and `auprc`,
+#'     `cv_auprc` and `cv_auprc_se`, the same for the average precision
+#'     (see "Precision and recall").}
+#'   \item{`pr`}{Binomial, cross-validated: the precision-recall curve of
+#'     the second class from the cross-validated linear predictors of all
+#'     the folds together (`cv_link`), a data frame `class`, `recall`,
+#'     `precision`, `threshold`, as [random_forest()]'s `pr`, with
+#'     attribute `prevalence`.}
 #'   \item{`y`}{The outcome as fitted (a factor for binomial `y`).}
 #'   \item{`pairs`}{`coda_lasso_pairwise()` only: the non-zero
 #'     \eqn{\theta_{jk}}, a data frame of `numerator`, `denominator` and
@@ -260,11 +268,12 @@
 #' }
 #'
 #' `plot()` draws the signature ([plot_signature()]); [plot_path()] (with
-#' more than one \eqn{\lambda}) and [plot_cv()] (when cross-validated) are
-#' also available: see [coda_lasso_plots].
+#' more than one \eqn{\lambda}), [plot_cv()] (when cross-validated) and
+#' [plot_pr()] (binomial, cross-validated) are also available: see
+#' [coda_lasso_plots].
 #'
 #' @references
-#' `r mieco_refs('aitchison1984', 'lin2014', 'altenbuchinger2017', 'calle2023', 'susin2020', 'friedman2010', 'tibshirani2012')`
+#' `r mieco_refs('aitchison1984', 'lin2014', 'altenbuchinger2017', 'calle2023', 'susin2020', 'friedman2010', 'tibshirani2012', 'davis2006', 'saito2015', 'wirbel2021', 'keilwagen2014')`
 #'
 #' @seealso [predict.mieco()], [coda_lasso_plots], [log_ratio()],
 #'   [random_forest()]
@@ -401,21 +410,25 @@ cl_run <- function (env, pairwise, zero_sum = TRUE) {
 
   keep <- !is.na(yv)
   if (!all(keep))
+    # nocov start: na_rule() has left out samples whose `y` is NA
     warning(sprintf('Left out %d sample%s whose `y` is NA.', sum(!keep),
                     if (sum(!keep) == 1) '' else 's'), call. = FALSE)
+    # nocov end
   if (!is.null(gm)) {
     gok <- stats::complete.cases(gm$mm)
     if (!all(gok[keep]))
+      # nocov start: na_rule() has left out samples with NA in `given`
       warning(sprintf('Left out %d sample%s with NA in `given`.', sum(!gok[keep]),
                       if (sum(!gok[keep]) == 1) '' else 's'), call. = FALSE)
+      # nocov end
     keep <- keep & gok
   }
   keep <- which(keep)
-  if (length(keep) < 3) stop_input('Fewer than three samples are left to fit.')
+  if (length(keep) < 3) stop_input('Fewer than three samples are left to fit.')  # nocov: na_rule() has left out the NAs, and three samples were required
   yv <- yv[keep]
   if (!is.null(fv)) {
     fv <- fv[keep]
-    if (anyNA(fv)) stop_input('`folds` must not contain NAs.', arg = 'folds', class = 'mieco_na_error')
+    if (anyNA(fv)) stop_input('`folds` must not contain NAs.', arg = 'folds', class = 'mieco_na_error')  # nocov: na_rule() has left out samples with NA in `folds`
   }
   sam_out <- if (is.null(sams)) as.character(keep) else sams[keep]
   nk <- length(keep)
@@ -536,11 +549,18 @@ cl_run <- function (env, pairwise, zero_sum = TRUE) {
   fitted <- data.frame(sample = sam_out, link = link, stringsAsFactors = FALSE)
   if (binom) fitted$probability <- stats::plogis(link)
 
+  prc <- NULL
   if (binom) {
-    perf <- c(auc = cl_auc(link, ycode), cv_auc = NA_real_, cv_auc_se = NA_real_)
+    perf <- c(auc = cl_auc(link, ycode), cv_auc = NA_real_, cv_auc_se = NA_real_,
+              auprc = cl_ap(link, ycode), cv_auprc = NA_real_, cv_auprc_se = NA_real_)
     if (K >= 2) {
       a <- cl_fold_auc(fit$cv_link[, s, drop = FALSE], ycode, fold, K)
       perf[['cv_auc']] <- a$m; perf[['cv_auc_se']] <- a$se
+      a <- cl_fold_auc(fit$cv_link[, s, drop = FALSE], ycode, fold, K, cl_ap)
+      perf[['cv_auprc']] <- a$m; perf[['cv_auprc_se']] <- a$se
+      # The precision-recall curve of the pooled cross-validated predictions.
+      prc <- pr_frame(stats::setNames(list(rf_pr_curve(ycode, cvl)), levels(y_out)[[2]]),
+                      stats::setNames(mean(ycode), levels(y_out)[[2]]))
     }
   }
   else {
@@ -575,6 +595,7 @@ cl_run <- function (env, pairwise, zero_sum = TRUE) {
   attr(res, 'coef_path')   <- coef_path
   attr(res, 'fitted')      <- fitted
   attr(res, 'cv_link')     <- if (K >= 2) cvl else NULL
+  attr(res, 'pr')          <- prc
   attr(res, 'performance') <- perf
   attr(res, 'y')           <- y_out
   if (pairwise) {
@@ -587,7 +608,7 @@ cl_run <- function (env, pairwise, zero_sum = TRUE) {
   # The plots: the path needs more than one lambda, the CV curve folds.
   plots <- c(
     'signature', if (length(fit$lambda) >= 2) 'path',
-    if (K >= 2 && !all(is.na(fit$cv_error))) 'cv' )
+    if (K >= 2 && !all(is.na(fit$cv_error))) 'cv', if (!is.null(prc)) 'pr' )
   new_mieco(res, c(method, 'model', 'features'), base = 'data.frame', plots = plots,
             norm = if (en) norm_arg_id(norm))
 }
@@ -686,6 +707,14 @@ cl_auc <- function (score, y) {
 }
 
 
+# Average precision (scikit-learn's average_precision_score(), see
+# rf_pr_curve()) of `score` for 0/1 `y`; NA without positives.
+cl_ap <- function (score, y) {
+  r <- rf_pr_curve(y, score)
+  rf_ap(r$recall, r$precision)
+}
+
+
 # Per-fold errors (K x L) averaged as cv.glmnet: weighted by fold size, with
 # SE sqrt(weighted variance / (K - 1)).
 cl_fold_summary <- function (fm, w) {
@@ -696,10 +725,12 @@ cl_fold_summary <- function (fm, w) {
   list(m = m, se = se)
 }
 
-cl_fold_auc <- function (link, y, fold, K) {
+# The folds' AUCs (or another measure `fun(score, y)`, such as cl_ap()) of
+# each column of `link`, averaged as cv.glmnet.
+cl_fold_auc <- function (link, y, fold, K, fun = cl_auc) {
   fm <- t(vapply(seq_len(K), function (f) {
     i <- fold == f
-    apply(link[i, , drop = FALSE], 2, cl_auc, y = y[i])
+    apply(link[i, , drop = FALSE], 2, fun, y = y[i])
   }, numeric(ncol(link))))
   if (ncol(link) == 1) fm <- matrix(fm, ncol = 1)
   cl_fold_summary(fm, tabulate(fold, K))
@@ -917,9 +948,9 @@ cl_pairwise <- function (L, y, Z, fold, K, binom, alpha, lambda, n_lambdas, lmr,
     s <- cl_fold_summary(fm, w)
     cvm <- s$m; cvse <- s$se
     if (!any(is.finite(cvm)))
-      stop_input(
+      stop_input(  # nocov start: no input found; folds cut short predict from their last fit (C)
         '`max_iters` was reached in every cross-validation fold before any ',
-        '`lambda` could be compared: raise `max_iters`.', arg = 'max_iters' )
+        '`lambda` could be compared: raise `max_iters`.', arg = 'max_iters' )  # nocov end
     if (measure == 'auc') {
       imin <- which.max(cvm)
       sel  <- if (select == 'min') imin else min(which(cvm >= cvm[imin] - cvse[imin]))
@@ -1115,8 +1146,9 @@ print_mieco_elastic_net         <- print_mieco_coda_lasso
 cl_perf_text <- function (perf, fam) {
   f <- function (v) formatC(v, digits = 3, format = 'f')
   if (fam == 'binomial')
-    sprintf('Apparent AUC %s; cross-validated AUC %s +/- %s', f(perf[['auc']]),
-            f(perf[['cv_auc']]), f(perf[['cv_auc_se']]))
+    sprintf('Apparent AUC %s; cross-validated AUC %s +/- %s, AUPRC %s +/- %s', f(perf[['auc']]),
+            f(perf[['cv_auc']]), f(perf[['cv_auc_se']]), f(perf[['cv_auprc']]),
+            f(perf[['cv_auprc_se']]))
   else
     sprintf('Apparent R^2 %s; cross-validated MSE %s +/- %s', f(perf[['r_squared']]),
             formatC(perf[['cv_mse']], digits = 3, format = 'g'),
@@ -1141,7 +1173,12 @@ cl_perf_text <- function (perf, fam) {
 #' coefficients along the \eqn{\lambda} path (for a fit with more than one
 #' \eqn{\lambda}), and [plot_cv()] the cross-validated error with its
 #' standard errors (for a cross-validated fit); both mark the chosen
-#' \eqn{\lambda}.
+#' \eqn{\lambda}. [plot_pr()] draws the precision-recall curve of the
+#' cross-validated linear predictors (binomial, cross-validated), as steps
+#' (the average precision is the area under them), with the prevalence of
+#' the second class (a random classifier's precision) dashed; the
+#' subtitle gives the average precision of the pooled predictions and the
+#' folds' mean and standard error (`cv_auprc`).
 #'
 #' coda4microbiome rescales the coefficients to \eqn{\sum|\beta| = 2}
 #' before drawing them; that changes neither their signs nor their order.
@@ -1166,12 +1203,16 @@ cl_perf_text <- function (perf, fam) {
 #'     plot(fit)
 #'     plot(fit, type = 'path')
 #'     plot_cv(fit)
+#'
+#'     # Two classes: the precision-recall curve.
+#'     group <- ifelse(counts[, 'A'] > counts[, 'B'], 'high', 'low')
+#'     plot_pr(coda_lasso(counts, group, n_folds = 5, cpus = 1))
 NULL
 
 
 # Draws a coda_lasso(), coda_lasso_pairwise() or elastic_net() result (see
 # ?coda_lasso_plots).
-plot_mieco_coda_lasso <- function (x, type = c('signature', 'path', 'cv'),
+plot_mieco_coda_lasso <- function (x, type = c('signature', 'path', 'cv', 'pr'),
                                      n_features = 30, ...) {
   type <- match.arg(type)
   args <- list(...)
@@ -1183,7 +1224,8 @@ plot_mieco_coda_lasso <- function (x, type = c('signature', 'path', 'cv'),
   switch(type,
     signature = cl_plot_signature(x, as.integer(n_features), main, args),
     path      = cl_plot_path(x, main, args),
-    cv        = cl_plot_cv(x, main, args) )
+    cv        = cl_plot_cv(x, main, args),
+    pr        = cl_plot_pr(x, main, args) )
   invisible(x)
 }
 
@@ -1294,4 +1336,17 @@ cl_plot_cv <- function (x, main, args) {
   graphics::abline(v = log(attr(x, 'lambda', exact = TRUE)), lty = 2, col = 'grey40')
   graphics::axis(3, at = ll, labels = path$n_selected, tick = FALSE, cex.axis = 0.7,
                  line = -0.8)
+}
+
+
+cl_plot_pr <- function (x, main, args) {
+  pr <- attr(x, 'pr', exact = TRUE)
+  if (is.null(pr))
+    stop_input('The fit has no cross-validated predictions of two classes to plot.')
+  perf <- attr(x, 'performance', exact = TRUE)
+  sub  <- sprintf('AP = %s (pooled); folds %s +/- %s', plot_num(pr_curve_aps(pr)[[1]]),
+                  plot_num(perf[['cv_auprc']]), plot_num(perf[['cv_auprc_se']]))
+  cap  <- sprintf('Cross-validated linear predictors, %d folds',
+                  max(attr(x, 'folds', exact = TRUE)))
+  plot_pr_curves(pr, paste(main, 'Precision-Recall'), sub, cap, args)
 }

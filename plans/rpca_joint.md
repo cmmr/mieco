@@ -6,6 +6,14 @@
 the conventions the compositional plans share.
 
 
+## Decisions (2026-12-21)
+
+These settle every "ask the user" in this plan; where the text below
+still says to ask, this section wins.
+
+- No open questions. Built as planned.
+
+
 ## What it is
 
 Joint-RPCA (Martino et al., gemelli) ordinates the **same samples measured
@@ -178,3 +186,90 @@ Follows [README.md](README.md) § "Result attributes and plots".
 - Keshavan, R. H., Montanari, A., & Oh, S. (2010). Matrix completion from
   a few entries. *IEEE Transactions on Information Theory*, 56,
   2980–2998.
+
+
+## Decisions made while implementing (2026-12-21)
+
+- **Kind and plots.** The result is an ordinary `ord` (no kind of its
+  own), so every ordination tool takes it. `plot_mieco_ord()` gains
+  `type = 'curve'` (the cross-validation error, mean over the tables with
+  bars of one SD), which only results with a `cv_error` attribute list in
+  their `.mieco$plots` (`c('scatter', 'rank', 'curve')` here). In the
+  scatter plot the test samples are triangles (unless `pch` is given) and
+  the loadings' arrows have a line type per table (solid, dashed, dotted,
+  ...), named in the caption: a key inside the plot would break the rule
+  that legends go outside it (`test-plot_legend.r` checks every probe), and
+  the legend outside is the samples' groups'. It is
+  **not** in `ORD_PCA_FAMILY`: only the form biplot as stored, no
+  `scaling = 'covariance'` / `'contribution'` or `links` (their messages
+  and tests name the three single-table methods).
+- **Tables.** `as.data.frame()` parts for every ordination: `scores` gains
+  a `test` column and `loadings` a `table` column when the result has
+  those attributes; new part `cv_error`.
+- **Section.** In the existing "Multi-omics integration" subtitle, with
+  DIABLO (added after this plan was written), not a new "Several tables or
+  time series" subtitle: it is exactly that section's case. `ctf()` (one
+  table, repeated measures) is not multi-omics; item 120 decides its own
+  place. `coinertia()` (item 115, merged later) is linked under See also.
+- **Filtering as gemelli.** Pass 2 filters the pass-1-filtered tables cut
+  to the shared samples, so a feature dropped in pass 1 stays dropped even
+  if the frequency filter over fewer samples would keep it (gemelli
+  replaces `tables[n]` with the filtered table). The samples used are
+  those in every table after pass 2; features of pass 2 are kept even
+  when only observed in samples dropped there (gemelli keeps them too).
+- **Single-feature samples** are dropped per table with a warning, as
+  `rpca()` does (gemelli keeps them, with rclr 0 that its OptSpace reads as
+  missing in training but as an observed 0 in test).
+- **Missing values:** count 0 (`norm = 'rclr'`) or `NA` (`norm = 'none'`);
+  an exact 0 in a pre-transformed table is an observed value (gemelli:
+  missing in training, observed in test). Infinite values are an error.
+- **Units.** Training scores are `u * s` as `rpca()`'s; test samples are
+  gemelli's projection (`x v / ||s||`) times each axis's `s`, so that
+  `sweep(ord, 2, s, '/')` is gemelli's `samples` for every row. `eig` is
+  `s^2 / (n_train - 1)`. The two sets are not on one scale (the model's
+  size is not the data's: gemelli normalizes S every iteration, and the
+  test samples are projected from their data and divided by `||s||`); the
+  docs and the plot's caption say so. `dm` is gemelli's: Euclidean between
+  those gemelli-unit rows, test samples included.
+- **Rounding-error axes** are judged against the first axis only
+  (`rpca_keep_axes(s2, 0)`): gemelli normalizes S at every iteration, so
+  the model's scale is not the data's and `rpca()`'s comparison with the
+  rclr values' sum of squares would drop real axes.
+- **`cv_error`** iterations are numbered from 1 (gemelli: 0); all `NA`
+  without test samples (`n_test_samples = 0` is allowed, and gemelli gives
+  NaN there). `sd` is the population SD over tables (numpy's `std`).
+- **`n_axes`**: 1 to 10, reduced with a warning to
+  `min(n_train - 1, min_t(m_t) - 1)` (gemelli errors).
+- **Automatic split**: `rpca_core()` on the first table (all used samples)
+  with gemelli's OptSpace defaults (5 iterations, tol 1e-5) at
+  `min(n_axes, n - 1, m_1 - 1)`; samples ordered by `order()` of the first
+  axis (stable); positions `round((i - 1) (n - 1) / (k - 1))` with the last
+  `n - 1` (numpy's `linspace`), R's `round()` halving to even as numpy's.
+  mieco's axis sign (largest score positive) may be the reverse of
+  gemelli's; it matters only when a position is exactly halfway (docs).
+  Matches gemelli's own choice on the fixture.
+- **`test_samples`**: names (unknown names are an error; known ones not
+  used, a warning), a logical over the samples used, or a column of `data`
+  that must hold only `"train"` / `"test"` (gemelli drops samples with
+  other labels from both sets; mieco refuses them). `data` is matched by
+  row name, or else in the first table's order. With `test_samples`
+  given, `n_test_samples` is ignored (schema `when`).
+- **Names**: tables without names are `table1`, ...; samples are matched
+  by name, or by position when no table has sample names (then all must
+  have the same number); a table without feature names gets
+  `<table>:<j>`; feature names must be unique across tables (error naming
+  them). One `margin` for all tables.
+- **C**: rpca.c's OptSpace became functions on a table (`rpca_tab_t`;
+  `rpca()` and `rpca_phylo()` bit-identical before and after). The initial
+  SVD is `rpca()`'s Lanczos (its other side, orthonormalized in order, is
+  the singular vectors to rounding), columns reversed to `svds()`'s
+  ascending order. The eigenvalues of `mean_t(U_t U_t')` come from the
+  `kT x kT` Gram matrix of `[U_1 ... U_T]` (`lz_sym_eigenvalues()`).
+  About 760 C lines, 450 R lines.
+- **Not done** (the plan's "Later, if asked"): projecting new samples
+  (`transform()`), `feature_covariance_table()`.
+- **Fixtures**: `data-raw/expected/rpca_joint.py` needs pandas < 3 (gemelli
+  0.0.13 writes into `.values`, read-only under pandas 3's copy-on-write).
+  Five cases (two and three tables with partly shared samples, one table,
+  filters, pre-transformed tables), matched to about 1e-15; gemelli's own
+  automatic test samples on "two" are reproduced.

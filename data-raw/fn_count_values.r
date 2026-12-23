@@ -4,7 +4,7 @@
 # registry (whose `input` comes from METHOD_INFO, see method_input.r) nor a
 # wrapper (whose method decides). Run by hand from the package root with
 # mieco installed; prints FN_COUNT_VALUES for R/schema_specs.r.
-# tests/full/test-mieco_schema.r observes the same functions again, with
+# tests/full/{build,validation}/test-mieco_schema.r observes the same functions again, with
 # the same code (schema_observe_values() in tests/full/schema_probes.r).
 
 library(mieco)

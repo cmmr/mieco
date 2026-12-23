@@ -29,10 +29,12 @@ to draw, or the result (see \code{\link[=mieco_check]{mieco_check()}}). \code{NU
 default) judges each argument against every kind that the
 function draws.}
 
-\item{supplies}{The arguments only an R caller gives (\code{r_only} in the
-schema) that the caller will give the function itself, such as
-\code{c("counts", "data", "tree")}; the others are taken as not
-given. A rule that needs one of a set (\code{any_of}, \code{one_of}) then
+\item{supplies}{The arguments that the caller will give the function
+itself, not in \code{args}: those only an R caller gives (\code{r_only} in
+the schema), such as \code{c("counts", "data", "tree")}, the others of
+which are taken as not given; and any other whose value is not
+for \code{args}, such as a second table for \code{\link[=cross_assoc]{cross_assoc()}}'s \code{y},
+which is then not missing. A rule that needs one of a set (\code{any_of}, \code{one_of}) then
 asks for one the caller can give, and a rule on one of them is
 judged. \code{NULL} (the default): whether such an argument is given is
 not known, and a rule that depends on one is left to the function;
@@ -107,8 +109,10 @@ problem.
 \code{data} may say, as \code{\link[=mieco_data]{mieco_data()}} makes it: \code{columns}, named by column of
 the sample metadata, each with \code{class} (\code{"categorical"} or
 \code{"numeric"}), and for a categorical column its \code{levels}, \code{n} (the
-samples of each level, in the order of \code{levels}) and \code{n_missing} (the
-samples without a value); for a numeric column, \code{n_distinct} (its
+samples of each level, in the order of \code{levels}), \code{n_missing} (the
+samples without a value) and \code{factor} (\code{TRUE} for a factor, or any
+column whose \code{levels} are in an order that means something, as
+\code{\link[=alpha_clme]{alpha_clme()}} needs; \code{FALSE} for other text); for a numeric column, \code{n_distinct} (its
 number of distinct values: a function that reads numbers as groups has
 as many, so \code{n_levels} and \code{levels_below_samples} count them) and
 \code{n_missing}; \code{features} and \code{n_features}; \code{tips} (the
@@ -172,8 +176,9 @@ function raises when it runs keep R's words.
 
     # In a form's words.
     z <- mieco_resolve('maaslin2', list(groups = 'treatment', norm = 'clr'), meta,
-                       labels = list(norm = 'Normalization',
-                                     transform = list(label = 'Transform', choices = c(log = 'Log'))))
+                       labels = list(
+                         norm      = 'Normalization',
+                         transform = list(label = 'Transform', choices = c(log = 'Log')) ))
     z$problems[[1]]$message
 
 }

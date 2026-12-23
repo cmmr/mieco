@@ -7,15 +7,17 @@
 #' `plot()` of an ordination calls [plot_scatter()]: the samples on two axes,
 #' with the title, axis labels, subtitle and caption taken from the
 #' result's attributes. An ordination with feature loadings (those of
-#' [pca()], [rpca()], [rpca_phylo()], [rda()], [cca()], [ca()], [plsda()],
-#' [oplsda()] and [splsda()]) also has [plot_rank()], a rank plot of the
-#' loadings on one axis (see **Rank plots** below); the plots a result has
+#' [pca()], [rpca()], [rpca_phylo()], [rpca_joint()], [ctf()], [rda()], [cca()],
+#' [ca()], [dca()], [plsda()], [oplsda()] and [splsda()]) also has [plot_rank()], a rank plot of the
+#' loadings on one axis (see **Rank plots** below), and one of
+#' [rpca_joint()] or [ctf()] also [plot_curve()] (see **Several tables**
+#' and **Repeated measures**); the plots a result has
 #' are listed in `attr(x, ".mieco")$plots` (see [mieco]). That is the plot
 #' of every ordination: from [dist_ord()], [count_ord()], [pcoa()], [mds()],
-#' [nmds()], [isomap()], [tsne()], [umap()], [pacmap()],
+#' [nmds()], [isomap()], [tsne()], [umap()], [pacmap()], [phate()], [largevis()],
 #' [diffusion_map()], [dbrda()], [capscale()], [capda()], [rda()], [cca()],
-#' [ca()], [pca()], [rpca()], [rpca_phylo()], [dpcoa()], [lda()],
-#' [plsda()], [oplsda()], or [procrustes()].
+#' [ca()], [dca()], [pca()], [rpca()], [rpca_phylo()], [rpca_joint()], [ctf()],
+#' [dpcoa()], [lda()], [plsda()], [oplsda()], or [procrustes()].
 #'
 #' The overlays the result holds are drawn on top of the samples: feature
 #' loadings, the arrows of numeric constraints, factor or group centroids,
@@ -56,7 +58,7 @@
 #'   largest loadings (among `numerator` and `denominator`, when given).
 #'   Drawn as arrows for [pca()], [rpca()], [rpca_phylo()], [rda()],
 #'   [plsda()] and [oplsda()], and as labelled points for the species scores
-#'   of [ca()] and [cca()]. With `scaling = 'contribution'`, those
+#'   of [ca()], [cca()] and [dca()]. With `scaling = 'contribution'`, those
 #'   contributing most to the plane first. With `arrows`, how many of them
 #'   to draw.
 #' * `arrows`: Features of a table to draw as arrows in place of the
@@ -159,14 +161,15 @@
 #'   "Principal Coordinates Analysis of Bray-Curtis Dissimilarity".
 #' * **Axis labels**: the axes' names, with the percentage of the variance
 #'   each explains (the `prop` attribute), for methods that have one.
-#' * **Subtitle**: how well the method fit, for methods that measure it: the
-#'   `stress` of [mds()] and [nmds()], the `kl_divergence` of [tsne()], the
+#' * **Subtitle**: how well the method fit, for methods that measure it (and
+#'   for [dca()], its gradient lengths): the
+#'   `stress` of [mds()], [nmds()] and [phate()], the `kl_divergence` of [tsne()], the
 #'   \eqn{R^2} (`r_squared` and `adj_r_squared`) of a constrained
 #'   ordination, `r2x` and `r2y` of [oplsda()], and the `ss` of
 #'   [procrustes()]; and for a covariance biplot, the share of the variance
 #'   the plane explains.
 #' * **Caption**, under the plot: the method's settings, for [pcoa()],
-#'   [isomap()], [tsne()], [umap()] and [pacmap()]; the biplot's `scaling`,
+#'   [isomap()], [tsne()], [umap()], [pacmap()], [phate()] and [largevis()]; the biplot's `scaling`,
 #'   when one is given; and the `ellipses`, `hulls` and `spiders` drawn.
 #'
 #' The axes have the same scale (`asp = 1`), so that distances on the plot
@@ -176,7 +179,7 @@
 #' Arrows (loadings and constraints) are scaled to fit among the samples, as
 #' in any biplot: only their directions and relative lengths have meaning.
 #' Loadings and constraints are scaled separately. Centroids, and the
-#' species scores of [ca()] and [cca()] (`vegan`'s scaling 2), are drawn
+#' species scores of [ca()] and [cca()] (`vegan`'s scaling 2) and [dca()], are drawn
 #' where they are. The covariance and contribution biplots below draw the
 #' features as rays from the origin, at their own coordinates.
 #'
@@ -318,7 +321,7 @@
 #' constrained ordination are different points (fitted, not averaged in
 #' the plane).
 #'
-#' **Weights.** The results of [cca()] and [ca()] carry each sample's
+#' **Weights.** The results of [cca()], [ca()] and [dca()] carry each sample's
 #' `weights`, its share of the table's total, and `vegan` uses them by
 #' default: so do the means, covariances and medians here, for every kind
 #' but `"data_t"` and `"ehull"` (and for hulls, which have none). The
@@ -363,6 +366,30 @@
 #' features that the component keeps (its `selected` features). `scaling` and `links` don't apply: each scaling
 #' multiplies an axis's loadings by one positive number, which leaves their
 #' ranking unchanged.
+#'
+#' **Several tables:** [rpca_joint()]
+#'
+#' Its scatter plot draws the test samples, projected onto the axes, as
+#' triangles (open, or filled with `groups`) unless `pch` is given (they
+#' are on a scale of their own: see "Method" in [rpca_joint()]), and
+#' draws the loadings' arrows with one line type per table (solid, dashed,
+#' dotted, ...), which the caption names. It also has [plot_curve()]
+#' (`plot(x, type = "curve")`): the cross-validation error after each
+#' iteration, the mean over the tables with bars of one standard deviation;
+#' the arguments other than `...` don't apply to it.
+#'
+#' **Repeated measures:** [ctf()]
+#'
+#' Its rows are subjects, so `groups` has one value per subject (named by
+#' subject, or in the rows' order), or is a column of `data` with a row per
+#' subject; or else one value per sample, or a column of `data` with a row
+#' per sample (the samples of its `trajectories`), when each subject takes
+#' its first sample's value. Its [plot_curve()] (`plot(x, type = "curve")`)
+#' draws each subject's trajectory on component `axes[[1]]` of the
+#' factorization (a column of `trajectories`, not an axis of the subject
+#' biplot): its samples against their states, joined in order of state,
+#' coloured by `groups`; numeric states are placed at their values, others
+#' in order. `col` and `legend` apply as to the scatter plot.
 #'
 #' @return `x`, invisibly.
 #'
@@ -431,11 +458,11 @@ NULL
 plot_mieco_ord <- function (
     x, groups = NULL, data = NULL, axes = c(1, 2), loadings = 10,
     biplot = TRUE, centroids = TRUE, target = TRUE, legend = 'right',
-    col = NULL, pch = NULL, scaling = NULL, links = NULL, type = c('scatter', 'rank'),
+    col = NULL, pch = NULL, scaling = NULL, links = NULL, type = c('scatter', 'rank', 'curve'),
     numerator = NULL, denominator = NULL, ellipses = 'none',
     conf_level = 0.95, hulls = FALSE, spiders = FALSE, fill = 0, arrows = NULL, ... ) {
 
-  if (identical(type, c('scatter', 'rank'))) type <- 'scatter'
+  if (identical(type, c('scatter', 'rank', 'curve')) || identical(type, c('scatter', 'rank'))) type <- 'scatter'
   args     <- list(...)
   att      <- attributes(x)
   loadings <- plot_count(loadings, 'loadings')
@@ -444,6 +471,13 @@ plot_mieco_ord <- function (
   spiders  <- plot_spiders_arg(spiders)
   fill     <- plot_fill_arg(fill)
   overlays <- kind != 'none' || hulls || !is.null(spiders)
+
+  # ctf()'s trajectories, or rpca_joint()'s cross-validation error.
+  if (identical(type, 'curve')) {
+    if (is.data.frame(att$trajectories))
+      return (ord_plot_trajectories(x, groups, data, axes, col, legend, args))
+    return (ord_plot_cv(x, args))
+  }
 
   # The rank plot of the loadings on axes[[1]], or else any other `type`
   # is plot.default()'s, such as type = "n".
@@ -473,16 +507,18 @@ plot_mieco_ord <- function (
 
   g    <- ord_plot_groups(x, groups, data)
   look <- ord_plot_look(g, col, pch)
+  test <- ord_plot_test(x, look, pch)
+  look <- test$look
   # The legend, outside the plot: of the groups, or of a gradient's values.
   lay  <- if (!is.null(g$f) || !is.null(g$values))
     plot_legend_layout(side, look$legend, g$title)
 
   main <- plot_title(x, ord_method_name(att$method))
   sub  <- ord_subtitle(x)
-  cap  <- ord_caption(x)
+  cap  <- plot_join_notes(c(ord_caption(x), test$caption))
   labs <- ord_axis_labels(x)
 
-  # The weights of the samples (cca() and ca(): their shares of the
+  # The weights of the samples (cca(), ca() and dca(): their shares of the
   # total), for the centres and covariances of groups, as in vegan.
   w <- ord_plot_weights(x, kind, spiders)
 
@@ -527,7 +563,8 @@ plot_mieco_ord <- function (
   load <- sc$cols
   ov   <- plot_overlays(pts, g, look, col, kind, conf_level, hulls, spiders, w)
   sub  <- plot_join_notes(c(sub, sc$sub))
-  cap  <- plot_join_notes(c(cap, sc$caption, plot_overlay_caption(
+  tl   <- if (sc$style == 'arrows' && !is.null(load) && nrow(load)) ord_plot_table_lty(x, rownames(load))
+  cap  <- plot_join_notes(c(cap, sc$caption, tl$caption, plot_overlay_caption(
     kind, conf_level, hulls, spiders, !is.null(w))))
 
   arr_con  <- if (biplot) ord_plot_biplot(att$biplot, axes, if (centroids) att$centroids)
@@ -587,7 +624,7 @@ plot_mieco_ord <- function (
       ord_plot_rays(load, sc$col, sc$label)
     }
     else {
-      plot_arrows(load, col = PLOT_MUTED)
+      plot_arrows(load, col = PLOT_MUTED, lty = if (is.null(tl)) 1 else tl$lty)
     }
   }
 
@@ -601,6 +638,138 @@ plot_mieco_ord <- function (
     ord_plot_centroids(cen, g, look, ord_formula_vars(x))
 
   plot_legend_outside(lay, look$legend_col, look$legend_pch)
+
+  invisible(x)
+}
+
+
+
+# The test samples of an rpca_joint() result (attribute `test`): drawn as
+# triangles (open, or filled with groups) unless `pch` is given, with a
+# caption. Returns list(look, caption).
+ord_plot_test <- function (x, look, pch) {
+  test <- attr(x, 'test', exact = TRUE)
+  if (!is.logical(test) || length(test) != nrow(x) || !any(test, na.rm = TRUE) || !is.null(pch))
+    return (list(look = look))
+  p <- rep_len(look$pch, nrow(x))
+  p[test & p == 1]  <- 2
+  p[test & p == 16] <- 17
+  look$pch <- p
+  list(look = look, caption = sprintf(
+    'Triangles: the %d test samples, projected on a scale of their own', sum(test)))
+}
+
+
+# The line types of the arrows of the loadings `rows` of an ordination
+# whose loadings carry a `table` attribute (rpca_joint(): the table of each
+# feature), one per table, and the caption that names them (the legend
+# outside the plot is the samples'). NULL when there is one table or none,
+# or when `rows` aren't the loadings (`arrows`). Returns list(lty, caption).
+ORD_TABLE_LTY <- c('solid', 'dashed', 'dotted', 'dotdash', 'longdash', 'twodash')
+ord_plot_table_lty <- function (x, rows) {
+  ld  <- attr(x, 'loadings', exact = TRUE)
+  tab <- attr(ld, 'table', exact = TRUE)
+  if (!is.factor(tab) || nlevels(tab) < 2L || length(tab) != NROW(ld)) return (NULL)
+  i <- match(rows, rownames(ld))
+  if (anyNA(i)) return (NULL)
+  t <- as.integer(tab)[i]
+  lty <- ORD_TABLE_LTY[(t - 1L) %% length(ORD_TABLE_LTY) + 1L]
+  u <- sort(unique(t))
+  list(lty = lty, caption = paste0(
+    'Arrows: ', paste0(levels(tab)[u], ' (', ORD_TABLE_LTY[(u - 1L) %% length(ORD_TABLE_LTY) + 1L], ')', collapse = ', ')))
+}
+
+
+# The trajectories of a ctf() result's subjects on component axes[[1]]:
+# each subject's samples against their states, joined in state order,
+# coloured by `groups` (one value per subject, or per sample: see
+# ctf_subject_groups()).
+ord_plot_trajectories <- function (x, groups, data, axes, col, legend, args) {
+
+  tr  <- attr(x, 'trajectories', exact = TRUE)
+  sl  <- attr(x, 'state_loadings', exact = TRUE)
+  pcs <- colnames(sl)
+  if (!is.numeric(axes) || length(axes) < 1L || !is.finite(axes[[1]]) ||
+      !axes[[1]] %in% seq_along(pcs))
+    stop_input(sprintf('`axes` must be a component number from 1 to %d.', length(pcs)), arg = 'axes')
+  pc <- pcs[[axes[[1]]]]
+
+  side <- plot_legend_side(legend)
+  g    <- ord_plot_groups(x, groups, data)
+  look <- ord_plot_look(g, col, NULL)
+  lay  <- if (!is.null(g$f) || !is.null(g$values))
+    plot_legend_layout(side, look$legend, g$title)
+
+  lev  <- rownames(sl)
+  num  <- is.numeric(tr$state) && !is.factor(tr$state)
+  xs   <- if (num) as.double(tr$state) else match(as.character(tr$state), lev)
+  ys   <- tr[[pc]]
+  si   <- match(as.character(tr$subject), rownames(x))
+  cols <- rep_len(look$col, nrow(x))[si]
+
+  plot_do(
+    graphics::plot.default, c(list(xs, ys), args),
+    list(
+      type = 'n', las = 1,
+      main = sub('Compositional Tensor Factorization', 'CTF Subject Trajectories',
+                 plot_title(x, 'CTF Subject Trajectories'), fixed = TRUE),
+      caption = sprintf(
+        'One line per subject (%d), through its samples in order of state; component %s of the factorization, not the biplot\'s axis',
+        nrow(x), pc ),
+      xlab = 'State', ylab = sprintf('%s trajectory', pc) ),
+    xcat  = if (!num) list(at = seq_along(lev), labels = lev),
+    frame = TRUE,
+    right  = if (identical(lay$side, 'right')) lay$w else 0,
+    bottom = if (identical(lay$side, 'bottom')) lay$h else 0 )
+
+  for (s in unique(si)) {
+    w <- which(si == s)
+    w <- w[order(xs[w])]
+    graphics::lines(xs[w], ys[w], col = cols[w[[1]]])
+  }
+  graphics::points(xs, ys, col = cols, pch = 16, cex = 0.7)
+  plot_legend_outside(lay, look$legend_col, look$legend_pch)
+
+  invisible(x)
+}
+
+
+# The curve of rpca_joint()'s cross-validation error (attribute
+# `cv_error`): its mean over the tables after each iteration, with bars of
+# one standard deviation.
+ord_plot_cv <- function (x, args) {
+
+  cv <- attr(x, 'cv_error', exact = TRUE)
+  if (!is.data.frame(cv) || !nrow(cv))
+    stop_input('plot_curve() draws the cross-validation error of rpca_joint(); this ordination has none.', arg = 'x')
+  if (!any(is.finite(cv$mean)))
+    stop_input('There were no test samples, so there is no cross-validation error to draw.', arg = 'x')
+
+  it <- cv$iteration
+  lo <- cv$mean - ifelse(is.na(cv$sd), 0, cv$sd)
+  hi <- cv$mean + ifelse(is.na(cv$sd), 0, cv$sd)
+  nt <- nlevels(attr(attr(x, 'loadings', exact = TRUE), 'table', exact = TRUE))
+  last <- utils::tail(which(is.finite(cv$mean)), 1L)
+
+  plot_do(
+    graphics::plot.default, c(list(it, cv$mean), args),
+    list(
+      type = 'b', pch = 16, xaxt = 'n', las = 1,
+      ylim = range(c(lo, hi), finite = TRUE),
+      main = sprintf('Cross-validation error of %s', plot_title(x, 'Joint-RPCA')),
+      sub  = sprintf('After iteration %d: %s', it[[last]], plot_num(cv$mean[[last]])),
+      caption = paste0(
+        'Root mean squared error of the test samples\' reconstruction',
+        if (nt > 1L) sprintf(', mean over %d tables with bars of 1 SD', nt), '; ',
+        sum(attr(x, 'test', exact = TRUE)), ' test samples, ', ncol(x), ' axes'),
+      xlab = 'Iteration', ylab = 'Cross-validation error' ))
+
+  if (plot_x_axis(args)) graphics::axis(1, at = it)
+  if (nt > 1L) {
+    ok <- is.finite(lo) & is.finite(hi) & hi > lo
+    if (any(ok))
+      graphics::arrows(it[ok], lo[ok], it[ok], hi[ok], angle = 90, code = 3, length = 0.04, col = PLOT_MUTED)
+  }
 
   invisible(x)
 }
@@ -742,6 +911,9 @@ ord_method_name <- function (method) {
   i   <- match(method, tab$id)
   if (!is.na(i)) return (tab$name[[i]])
   if (identical(method, 'procrustes')) return ('Procrustes Rotation')
+  if (identical(method, 'coinertia')) return ('Co-inertia Analysis')
+  if (identical(method, 'rpca_joint')) return ('Joint Robust Aitchison PCA')
+  if (identical(method, 'ctf')) return ('Compositional Tensor Factorization')
   as.character(method)
 }
 
@@ -772,8 +944,9 @@ ord_subtitle <- function (x) {
   switch(
     method,
 
-    mds  = ,
-    nmds = sprintf('Stress = %s', plot_num(a('stress'))),
+    mds   = ,
+    phate = ,
+    nmds  = sprintf('Stress = %s', plot_num(a('stress'))),
 
     tsne = sprintf('KL divergence = %s', plot_num(a('kl_divergence'))),
 
@@ -785,11 +958,15 @@ ord_subtitle <- function (x) {
         'R-squared = %s, adj. R-squared = %s',
         plot_num(a('r_squared')), plot_num(a('adj_r_squared')) ),
 
+    dca = sprintf('Gradient lengths = %s SD', ord_lengths(a('axis_lengths'))),
+
     oplsda = sprintf('R2X = %s, R2Y = %s', plot_num(a('r2x')), plot_num(a('r2y'))),
 
     procrustes = sprintf(
       'Procrustes sum of squares = %s%s', plot_num(a('ss')),
       if (isTRUE(a('symmetric'))) ' (symmetric)' else '' ),
+
+    coinertia = if (!is.null(a('rv'))) sprintf('RV = %s', plot_num(a('rv'))),
 
     NULL )
 }
@@ -810,12 +987,23 @@ ord_caption <- function (x) {
     pcoa = if (!is.null(a('correction')) && !identical(a('correction'), 'none'))
       sprintf('%s correction, constant %s', plot_cap(a('correction')), plot_num(a('constant'))),
 
+    dca = if (!is.null(a('downweights'))) 'Rare features downweighted',
+
+    # plot_scatter() of a coinertia() result (plot_mieco_coinertia()).
+    coinertia = if (!is.null(a('target')))
+      'Arrows: from each sample\'s scores from x to those from y, at unit variance'
+    else if (isTRUE(a('unit_variance')))
+      'Each sample\'s scores from x, at unit variance',
+
     isomap = if (!is.null(a('radius')) && !is.na(a('radius')))
       sprintf('Neighbours within a radius of %s', plot_num(a('radius')))
     else if (!is.null(a('n_neighbors')))
       sprintf('%d nearest neighbours', a('n_neighbors')),
 
     tsne = if (!is.null(a('perplexity'))) sprintf('Perplexity = %s', plot_num(a('perplexity'))),
+
+    largevis = if (!is.null(a('perplexity')))
+      sprintf('Perplexity = %s, %d nearest neighbours', plot_num(a('perplexity')), a('n_neighbors')),
 
     umap = if (!is.null(a('n_neighbors')))
       sprintf('%d nearest neighbours', a('n_neighbors')),
@@ -824,6 +1012,11 @@ ord_caption <- function (x) {
       sprintf(
         '%d nearest neighbours, %d mid-near and %d further pairs',
         a('n_neighbors'), a('n_mid_near'), a('n_further') ),
+
+    phate = if (!is.null(a('n_neighbors')))
+      sprintf(
+        '%d nearest neighbours, decay %s, %s diffusion steps',
+        a('n_neighbors'), plot_num(a('decay')), a('t') ),
 
     NULL )
 }
@@ -835,7 +1028,41 @@ ord_caption <- function (x) {
 # level, if any), or NULL; values = numeric values, for a gradient, or NULL;
 # numeric; title = the legend's title, or NULL).
 ord_plot_groups <- function (x, groups, data) {
+  sg <- ctf_subject_groups(x, groups, data)
+  if (!is.null(sg)) { groups <- sg; data <- NULL }
   draw_groups(nrow(x), rownames(x), groups, data, attr(x, 'groups', exact = TRUE))
+}
+
+
+# The groups of a ctf() result's subjects (its rows) given per sample:
+# `groups` with a value per sample of its trajectories (by name, or in
+# their order), or a column of `data` whose rows are those samples. Each
+# subject takes its first sample's value. NULL when `groups` is not per
+# sample (or not of a ctf() result): draw_groups() then reads it per
+# subject.
+ctf_subject_groups <- function (x, groups, data) {
+  tr <- attr(x, 'trajectories', exact = TRUE)
+  if (!is.data.frame(tr) || is.null(groups)) return (NULL)
+  subj <- rownames(x)
+  smp  <- as.character(tr$sample)
+  n    <- length(smp)
+  if (!is.null(data)) {
+    if (!is.data.frame(data) && !is.matrix(data)) return (NULL)
+    data <- as.data.frame(data, stringsAsFactors = FALSE)
+    rn   <- if (.row_names_info(data) > 0) rownames(data)
+    if (is.null(rn) || all(subj %in% rn) || !all(smp %in% rn)) return (NULL)
+    v <- per_sample(groups, 'groups', data, match(smp, rn), smp, n, ref = '`x`')
+  }
+  else {
+    if (!is.atomic(groups) || !is.null(dim(groups)) || length(groups) != n || n == nrow(x))
+      return (NULL)
+    nms <- names(groups)
+    if (!is.null(nms) && all(subj %in% nms)) return (NULL)
+    v <- if (!is.null(nms) && all(smp %in% nms)) groups[smp] else groups
+  }
+  v <- v[match(subj, as.character(tr$subject))]
+  names(v) <- subj
+  v
 }
 
 
@@ -1081,7 +1308,7 @@ ord_plot_scaling <- function (x, axes, scaling = NULL, n_load = 10, links = NULL
   rows <- sweep(rows, 2, rmul, '*')
 
   style <- if (!is.null(arrows)) 'arrows'
-           else if (veg_f && method != 'rda') 'points'
+           else if ((veg_f && method != 'rda') || identical(method, 'dca')) 'points'
            else if (pca_f && s != 'form') 'rays'
            else 'arrows'
 

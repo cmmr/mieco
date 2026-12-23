@@ -2,7 +2,7 @@
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
 // The smooth-kNN calibration, fuzzy union, and batch-mode optimizer
-// (gradients, edge sampling and Adam) follow the C++ header library of the
+// (UMAP's and LargeVis's gradients, edge sampling and Adam) follow the C++ header library of the
 // uwot R package (inst/include/uwot/*.h: smooth_knn.h, gradient.h,
 // sampler.h, epoch.h, update.h, optimize.h), which carries this notice:
 //
@@ -56,8 +56,12 @@
  *                      same random number scheme, so that given
  *                      the same seeds the result is the same as
  *                      uwot's batch = TRUE.
+ *   C_largevis_sgd()   The same optimization with LargeVis's
+ *                      gradient (gradient.h), for largevis(),
+ *                      from the affinities of C_tsne_p().
  *   C_umap_rand()      Uniform or normal deviates from PCG,
  *                      for random starts and jitter.
+ *   C_umap_scale()     Centres and scales a PCoA start.
  *
  * Determinism: the kNN, smooth-kNN, graph and Laplacian
  * products are split into fixed tasks (per point or block of
@@ -68,7 +72,7 @@
  * number of threads.
  */
 
-#include "mieco.h"
+#include "fixed_math.h" // mieco.h, fx_exp(), fx_powf(), ...
 
 #include <float.h>  // FLT_EPSILON, DBL_MAX
 #include <limits.h> // INT_MAX
@@ -124,12 +128,13 @@ static double *sk_w;        // n x k, row-major.
 static int    *sk_fails;    // n: 1 where the search failed.
 
 
-// Welford mean in long double, as uwot's mean_average().
+// Welford mean, as uwot's mean_average(), but in double:
+// uwot's long double differs in precision between platforms.
 static double mean_average(const double *v, size_t len) {
-  long double mean = 0.0;
+  double mean = 0.0;
   for (size_t i = 0; i < len; i++)
-    mean += (v[i] - mean) / (long double) (i + 1);
-  return (double) mean;
+    mean += (v[i] - mean) / (double) (i + 1);
+  return mean;
 }
 
 
@@ -177,7 +182,7 @@ static void *sknn_worker(void *arg) {
       double val = 0.0;
       for (int j = 1; j < k; j++) {
         double rj = nd[j] - rho;
-        val += (rj <= 0.0) ? 1.0 : exp(-rj / sigma);
+        val += (rj <= 0.0) ? 1.0 : fx_exp(-rj / sigma);
       }
 
       double adiff = fabs(val - sk_target);
@@ -206,7 +211,7 @@ static void *sknn_worker(void *arg) {
 
     for (int j = 0; j < k; j++) {
       double rj = nd[j] - rho;
-      w[j] = (rj <= 0.0) ? 1.0 : exp(-rj / sigma);
+      w[j] = (rj <= 0.0) ? 1.0 : fx_exp(-rj / sigma);
     }
 
     sk_sigma[i] = sigma;
@@ -648,13 +653,21 @@ SEXP C_umap_spectral(SEXP sexp_graph, SEXP sexp_k, SEXP sexp_n_threads) {
 // result is the same for any number of threads. Tasks are
 // independent of each other (they read the sampling
 // schedule from one buffer and write it to another).
+// fixed_math.h's fx_powf() (glibc's, on every platform)
+// makes it the same on any platform.
+//
+// LargeVis (sg_largevis) differs only in the gradient
+// (uwot's largevis_gradient): the similarity of two points
+// is 1 / (1 + d^2), so that attraction is -2 / (1 + d^2)
+// and repulsion 2 gamma / ((0.1 + d^2) (1 + d^2)), clipped
+// to [-5, 5].
 //======================================================
 
 // Vertices per SGD task.
 #define UMAP_SGD_ROWS 64
 
-static inline float clamp4(float g) {
-  return (g < -4.0f) ? -4.0f : (4.0f < g) ? 4.0f : g;
+static inline float clampf(float g, float lim) {
+  return (g < -lim) ? -lim : (lim < g) ? lim : g;
 }
 
 
@@ -674,6 +687,8 @@ static float          *sg_grad;   // n x ndim, point-major.
 static float          *sg_disp;   // ndim per thread.
 static float           sg_epoch;
 static float           sg_a, sg_b, sg_a_b_m2, sg_gamma_b_2;
+static int             sg_largevis;  // LargeVis's gradient, not UMAP's?
+static float           sg_gamma_2;   // LargeVis: 2 * gamma.
 
 
 static void *sgd_worker(void *arg) {
@@ -687,6 +702,8 @@ static void *sgd_worker(void *arg) {
   const float *x    = sg_x;
   float       *disp = sg_disp + (size_t) thread_i * ndim;
   float        a    = sg_a, b = sg_b, fepoch = sg_epoch;
+  const int    lv   = sg_largevis;
+  const float  lim  = lv ? 5.0f : 4.0f;
 
   for (int task = thread_i; task < n_tasks; task += n_threads) {
 
@@ -723,11 +740,16 @@ static void *sgd_worker(void *arg) {
         }
         if (!(FLT_EPSILON < d2)) d2 = FLT_EPSILON;
 
-        float pd2b  = powf(d2, b);
-        float coeff = (float) ((sg_a_b_m2 * pd2b) / (d2 * (a * pd2b + 1.0)));
+        float coeff;
+        if (lv) {
+          coeff = (float) (-2.0 / (d2 + 1.0));
+        } else {
+          float pd2b = fx_powf(d2, b);
+          coeff = (float) ((sg_a_b_m2 * pd2b) / (d2 * (a * pd2b + 1.0)));
+        }
 
         for (int d = 0; d < ndim; d++)
-          grad[d] = (float) (grad[d] + 2.0 * clamp4(coeff * disp[d]));
+          grad[d] = (float) (grad[d] + 2.0 * clampf(coeff * disp[d], lim));
 
         // Repulsion from negative samples.
         // For extreme rates the quotient can round to -1 or be NaN;
@@ -748,10 +770,12 @@ static void *sgd_worker(void *arg) {
           }
           if (!(FLT_EPSILON < d2)) d2 = FLT_EPSILON;
 
-          coeff = (float) (sg_gamma_b_2 / ((0.001 + d2) * (a * powf(d2, b) + 1.0)));
+          coeff = (float) (lv
+            ? sg_gamma_2   / ((0.1   + d2) * (d2 + 1.0))
+            : sg_gamma_b_2 / ((0.001 + d2) * (a * fx_powf(d2, b) + 1.0)) );
 
           for (int d = 0; d < ndim; d++)
-            grad[d] += clamp4(coeff * disp[d]);
+            grad[d] += clampf(coeff * disp[d], lim);
         }
 
         sg_eons1[e] = sg_eons0[e] + sg_eps[e];
@@ -765,23 +789,19 @@ static void *sgd_worker(void *arg) {
 
 
 //======================================================
-// R interface. `sexp_graph` is C_umap_graph()'s result,
-// `sexp_init` the n x k starting coordinates, `sexp_dbl`
-// c(a, b, gamma, learning_rate, negative_sample_rate,
-// beta1, beta2, eps) (the last three for Adam),
-// `sexp_seeds` either an integer seed or the
-// 2 * n * n_epochs per-vertex seeds (doubles in
-// [0, 2^32)), epoch by epoch. Returns the n x k
-// coordinates (not centered).
+// The optimization, for C_umap_sgd() and C_largevis_sgd(),
+// which set the gradient's parameters. The symmetric graph
+// is given by rows (0-based offsets, column indices, and
+// weights), and `opt` is c(learning_rate,
+// negative_sample_rate, beta1, beta2, eps).
 //======================================================
-SEXP C_umap_sgd(
-    SEXP sexp_graph, SEXP sexp_init, SEXP sexp_n_epochs, SEXP sexp_dbl,
-    SEXP sexp_seeds, SEXP sexp_n_threads ) {
+static SEXP sgd_layout(
+    SEXP sexp_p, SEXP sexp_j, SEXP sexp_x, SEXP sexp_init, SEXP sexp_n_epochs,
+    const double *opt, SEXP sexp_seeds, SEXP sexp_n_threads ) {
 
-  SEXP sexp_p = VECTOR_ELT(sexp_graph, 5);
   const int    *gp = INTEGER(sexp_p);
-  const int    *gj = INTEGER(VECTOR_ELT(sexp_graph, 6));
-  const double *gx = REAL(VECTOR_ELT(sexp_graph, 7));
+  const int    *gj = INTEGER(sexp_j);
+  const double *gx = REAL(sexp_x);
 
   int n         = (int) XLENGTH(sexp_p) - 1;
   int n_epochs  = asInteger(sexp_n_epochs);
@@ -791,16 +811,13 @@ SEXP C_umap_sgd(
   if (n < 1 || ndim < 1 || n_epochs < 0 || n_threads < 1 ||
       (size_t) XLENGTH(sexp_init) != (size_t) n * ndim ||
       (isReal(sexp_seeds) && (size_t) XLENGTH(sexp_seeds) != 2 * (size_t) n * n_epochs))
-    error("Invalid arguments to C_umap_sgd()."); // # nocov
+    error("Invalid arguments to sgd_layout()."); // # nocov
 
-  float a      = (float) REAL(sexp_dbl)[0];
-  float b      = (float) REAL(sexp_dbl)[1];
-  float gamma  = (float) REAL(sexp_dbl)[2];
-  float alpha0 = (float) REAL(sexp_dbl)[3];
-  float nsr_in = (float) REAL(sexp_dbl)[4];
-  float beta1  = (float) REAL(sexp_dbl)[5];
-  float beta2  = (float) REAL(sexp_dbl)[6];
-  float eps    = (float) REAL(sexp_dbl)[7];
+  float alpha0 = (float) opt[0];
+  float nsr_in = (float) opt[1];
+  float beta1  = (float) opt[2];
+  float beta2  = (float) opt[3];
+  float eps    = (float) opt[4];
 
 
   //--------------------------------------------------
@@ -892,10 +909,6 @@ SEXP C_umap_sgd(
   sg_x         = x;
   sg_grad      = grad;
   sg_disp      = (float *) R_alloc((size_t) n_threads * ndim, sizeof(float));
-  sg_a         = a;
-  sg_b         = b;
-  sg_a_b_m2    = (float) (-2.0 * a * b);
-  sg_gamma_b_2 = (float) (2.0 * gamma * b);
 
   for (int epoch = 0; epoch < n_epochs; epoch++) {
 
@@ -937,6 +950,88 @@ SEXP C_umap_sgd(
 }
 
 
+//======================================================
+// R interface. `sexp_graph` is C_umap_graph()'s result,
+// `sexp_init` the n x k starting coordinates, `sexp_dbl`
+// c(a, b, gamma, learning_rate, negative_sample_rate,
+// beta1, beta2, eps) (the last three for Adam),
+// `sexp_seeds` either an integer seed or the
+// 2 * n * n_epochs per-vertex seeds (doubles in
+// [0, 2^32)), epoch by epoch. Returns the n x k
+// coordinates (not centered).
+//======================================================
+SEXP C_umap_sgd(
+    SEXP sexp_graph, SEXP sexp_init, SEXP sexp_n_epochs, SEXP sexp_dbl,
+    SEXP sexp_seeds, SEXP sexp_n_threads ) {
+
+  float a     = (float) REAL(sexp_dbl)[0];
+  float b     = (float) REAL(sexp_dbl)[1];
+  float gamma = (float) REAL(sexp_dbl)[2];
+
+  sg_largevis  = 0;
+  sg_a         = a;
+  sg_b         = b;
+  sg_a_b_m2    = (float) (-2.0 * a * b);
+  sg_gamma_b_2 = (float) (2.0 * gamma * b);
+
+  return sgd_layout(
+    VECTOR_ELT(sexp_graph, 5), VECTOR_ELT(sexp_graph, 6), VECTOR_ELT(sexp_graph, 7),
+    sexp_init, sexp_n_epochs, REAL(sexp_dbl) + 3, sexp_seeds, sexp_n_threads );
+}
+
+
+//======================================================
+// R interface. LargeVis's layout: as C_umap_sgd(), but
+// `sexp_graph` is C_tsne_p()'s sparse affinities, and
+// `sexp_dbl` c(gamma, learning_rate, negative_sample_rate,
+// beta1, beta2, eps).
+//======================================================
+SEXP C_largevis_sgd(
+    SEXP sexp_graph, SEXP sexp_init, SEXP sexp_n_epochs, SEXP sexp_dbl,
+    SEXP sexp_seeds, SEXP sexp_n_threads ) {
+
+  sg_largevis = 1;
+  sg_gamma_2  = (float) ((float) REAL(sexp_dbl)[0] * 2.0);
+
+  return sgd_layout(
+    VECTOR_ELT(sexp_graph, 0), VECTOR_ELT(sexp_graph, 1), VECTOR_ELT(sexp_graph, 2),
+    sexp_init, sexp_n_epochs, REAL(sexp_dbl) + 1, sexp_seeds, sexp_n_threads );
+}
+
+
+//======================================================
+// R interface. A copy of the matrix `sexp_x`, each column
+// centred and scaled to standard deviation `sexp_sdev`, as
+// R's scale() does, but summed in plain double: R's mean()
+// and sd() use long double, which differs between
+// platforms, and the layout amplifies the last bit. No
+// column may be constant.
+//======================================================
+SEXP C_umap_scale(SEXP sexp_x, SEXP sexp_sdev) {
+
+  int    n = nrows(sexp_x), k = ncols(sexp_x);
+  double sdev = asReal(sexp_sdev);
+
+  SEXP sexp_result = PROTECT(allocMatrix(REALSXP, n, k));
+  for (int c = 0; c < k; c++) {
+
+    const double *in  = REAL(sexp_x)      + (size_t) c * n;
+    double       *out = REAL(sexp_result) + (size_t) c * n;
+
+    double mean = 0, ss = 0;
+    for (int i = 0; i < n; i++) mean += in[i];
+    mean /= n;
+    for (int i = 0; i < n; i++) ss += (in[i] - mean) * (in[i] - mean);
+
+    double unit = sqrt(ss / (n - 1)) / sdev;
+    for (int i = 0; i < n; i++) out[i] = (in[i] - mean) / unit;
+  }
+
+  UNPROTECT(1);
+  return sexp_result;
+}
+
+
 
 // A 53-bit uniform deviate on [0, 1).
 static inline double unif53(pcg32_random_t *rng) {
@@ -970,9 +1065,10 @@ SEXP C_umap_rand(SEXP sexp_len, SEXP sexp_kind, SEXP sexp_seed) {
     } else {
       double u1 = 1 - unif53(&rng); // (0, 1]
       double u2 = unif53(&rng);
-      double r  = sqrt(-2 * log(u1));
-      res[i] = r * cos(2 * M_PI * u2);
-      if (++i < len) res[i] = r * sin(2 * M_PI * u2);
+      double r  = sqrt(-2 * fx_log(u1)), sn, cs;
+      fx_sincos_turn(u2, &sn, &cs);
+      res[i] = r * cs;
+      if (++i < len) res[i] = r * sn;
     }
   }
 
@@ -1005,7 +1101,7 @@ static double ab_eval(
     const double *x, const double *y, double p, double q,
     double *JtJ, double *Jtr ) {
 
-  double b  = exp(q);
+  double b  = fx_exp(q);
   double ss = 0;
 
   if (JtJ) { JtJ[0] = JtJ[1] = JtJ[2] = Jtr[0] = Jtr[1] = 0; }
@@ -1016,9 +1112,9 @@ static double ab_eval(
 
     if (x[i] > 0) {
       // f = logistic(-t), with t = log(a * x^(2b)).
-      double lx = log(x[i]);
+      double lx = fx_log(x[i]);
       double t  = p + 2 * b * lx;
-      double et = exp(-fabs(t));
+      double et = fx_exp(-fabs(t));
       double s  = 1 / (1 + et); // logistic(|t|)
       double omf;
       if (t >= 0) { f = 1 - s; omf = s;     }
@@ -1061,7 +1157,7 @@ SEXP C_umap_ab(SEXP sexp_spread, SEXP sexp_min_dist) {
   double x[AB_POINTS], y[AB_POINTS];
   for (int i = 0; i < AB_POINTS; i++) {
     x[i] = 3 * i / (AB_POINTS - 1.0);
-    y[i] = (x[i] < ratio) ? 1 : exp(-(x[i] - ratio));
+    y[i] = (x[i] < ratio) ? 1 : fx_exp(-(x[i] - ratio));
   }
 
   double p = 0, q = 0, lambda = 1e-3;
@@ -1099,8 +1195,8 @@ SEXP C_umap_ab(SEXP sexp_spread, SEXP sexp_min_dist) {
     }
   }
 
-  double b = exp(q);
-  double a = exp(p - 2 * b * log(spread));
+  double b = fx_exp(q);
+  double a = fx_exp(p - 2 * b * fx_log(spread));
 
   // The layout computes in floats.
   if (!(a >= FLT_MIN && a <= FLT_MAX && b >= FLT_MIN && b <= FLT_MAX))

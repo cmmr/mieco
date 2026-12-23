@@ -305,7 +305,7 @@ Follows [README.md](README.md) § "Result attributes and plots" (no
 - Base graphics through `plot_do()`; reads only columns and attributes.
 
 
-## Tests (`tests/full/test-niche_breadth.r`)
+## Tests (`tests/full/{build,validation}/test-niche_breadth.r`)
 
 - Indices against spaa, MicroNiche and EcoNiche fixtures at 1e-12 (with
   the matching `norm` and grouping); against a plain-R computation in the
@@ -600,7 +600,7 @@ My own calls:
   `niche_breadth_community()`, with `print()` and `plot()` for the first
   two. Files: `R/niche_breadth.r`, `src/niche_breadth.c`,
   `src/null_models.c` (count null models), the hypergeometric port in
-  `src/rng_binomial.c`, `tests/full/test-niche_breadth.r` (267 results),
+  `src/rng_binomial.c`, `tests/full/{build,validation}/test-niche_breadth.r` (267 results),
   `data-raw/expected/niche_breadth.r` and its 33 KB `.rds`.
 - **Tests:** 655 in the CRAN suite and 48,278 in the full suite on the
   merged tree, all OK (baseline 635 / 46,517 before items 77, 81 and 82).

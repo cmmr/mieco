@@ -43,31 +43,31 @@ with large datasets. `mieco` addresses this by providing:
 | Task                     | Wrapper           | Functions |
 | :----------------------- | :---------------- | :-------- |
 | Alpha diversity          | `alpha_div()`     | `shannon()`, `simpson()`, `chao1()`, `faith()`, `pielou()`, `hill()`, `mpd()`, `mntd()`, `hill_phylo()`, `bwpd()`, `hill_extrapolation()`, `hill_standardize()`, `species_accumulation()`, `species_pool()`, `species_pool_accumulation()`, and 21 more |
-| Alpha diversity tests    | `alpha_test()`    | `alpha_wilcoxon()`, `alpha_kruskal()`, `alpha_ttest()`, `alpha_lm()`, `alpha_cor()`, `alpha_gam()` (GAMs with mgcv), and 1 more |
+| Alpha diversity tests    | `alpha_test()`    | `alpha_wilcoxon()`, `alpha_kruskal()`, `alpha_ttest()`, `alpha_lm()`, `alpha_cor()`, `alpha_gam()` (GAMs with mgcv), `alpha_clme()` (CLME's order-restricted trend tests), and 1 more |
 | Beta diversity           | `beta_div()`      | `bray()`, `jaccard()`, `aitchison()`, `weighted_unifrac()`, `beta_mntd()`, and 54 more |
-| Ordination               | `dist_ord()`      | `pcoa()`, `mds()`, `nmds()`, `isomap()`, `tsne()`, `umap()`, `pacmap()`, `diffusion_map()`, `dbrda()`, `capscale()`, `capda()` |
-| Ordination of counts     | `count_ord()`     | `pca()`, `rpca()`, `rpca_phylo()`, `dpcoa()`, `rda()`, `cca()`, `ca()`, `lda()`, `plsda()`, `oplsda()`, `splsda()`, and 1 more |
-| Multi-omics integration  |                   | `diablo()` (DIABLO: multi-block sparse PLS-DA), `diablo_tune()` |
+| Ordination               | `dist_ord()`      | `pcoa()`, `mds()`, `nmds()`, `isomap()`, `tsne()`, `umap()`, `pacmap()`, `phate()`, `largevis()`, `diffusion_map()`, `dbrda()`, `capscale()`, `capda()` |
+| Ordination of counts     | `count_ord()`     | `pca()`, `rpca()`, `rpca_phylo()`, `dpcoa()`, `rda()`, `cca()`, `ca()`, `dca()`, `lda()`, `plsda()`, `oplsda()`, `splsda()`, and 1 more |
+| Multi-omics integration  |                   | `diablo()` (DIABLO: multi-block sparse PLS-DA), `diablo_tune()`, `rpca_joint()` (Joint-RPCA: joint robust Aitchison PCA) |
 | Biplots                  |                   | `ord_biplot()`, `envfit()`, `ord_surface()` |
-| Comparing ordinations    |                   | `procrustes()`, `procrustes_test()` |
-| Model building           |                   | `varpart()`, `forward_select()`, `bioenv()`, `principal_response_curves()`, `mantel_regression()`, `vif()`, `backward_select()` |
+| Comparing ordinations    |                   | `procrustes()`, `procrustes_test()`, `coinertia()` (CoIA, RV coefficient) |
+| Model building           |                   | `varpart()`, `forward_select()`, `bioenv()`, `principal_response_curves()`, `mantel_regression()`, `vif()`, `backward_select()`, `varpart_hierarchical()` |
 | Statistical tests        | `dist_test()`     | `permanova()`, `permdisp()`, `anosim()`, `mrpp()`, `mantel()`, `mantel_partial()`, `mirkat()`, `pairwise_letters()` |
 | Power analysis           |                   | `permanova_power()`, `alpha_power()`, `composition_power()` |
 | Interpreting differences |                   | `simper()`, `titan()` (TITAN: change points along a gradient) |
-| Spatial                  |                   | `moran_i()`, `dbmem()`, `mantel_correlogram()`, `geo_dist()` (great-circle and geodesic distances) |
-| Differential abundance   | `da_test()`       | `ancom()`, `ancombc()`, `fastancom()`, `linda()`, `maaslin2()`, `maaslin3()`, `deseq2()`, `limma_voom()`, `limma()`, `edger()`, `edger_lrt()`, `edger_exact()`, `metagenomeseq()`, `metagenomeseq_zig()`, `dirmult_ttest()`, `dirmult_lm()`, `lefse()`, `indicator_species()`, `da_wilcoxon()`, `da_sensitivity()`, and 10 more |
+| Spatial                  |                   | `moran_i()`, `dbmem()`, `mantel_correlogram()`, `geo_dist()` (great-circle and geodesic distances), `distance_decay()` (distance-decay slopes, compared between groups) |
+| Differential abundance   | `da_test()`       | `ancom()`, `ancombc()`, `fastancom()`, `linda()`, `maaslin2()`, `maaslin3()`, `deseq2()`, `limma_voom()`, `limma()`, `edger()`, `edger_lrt()`, `edger_exact()`, `metagenomeseq()`, `metagenomeseq_zig()`, `dirmult_ttest()`, `dirmult_lm()`, `lefse()`, `indicator_species()`, `da_wilcoxon()`, `da_sensitivity()`, and 12 more |
 | Compositional data       | `replace_zeros()` | `replace_zeros_mult()`, `replace_zeros_gbm()`, `replace_zeros_sq()`, `replace_zeros_bl()`, `replace_zeros_czm()`, `alr()`, `ilr()`, `philr()`, `log_ratio()`, `balance()`, `log_ratio_features()`, `variation_array()`, `zero_pattern()`, `coda_dendrogram()` |
-| Feature associations     | `feature_assoc()` | `vlr()`, `rho_p()`, `phi_s()`, `sparcc()`, `spiec_easi_mb()`, `spiec_easi_glasso()`, `secom_pearson()`, `secom_spearman()`, `secom_dcor()`, `assoc_pairs()`, `assoc_network()`, `assoc_network_robustness()`, `assoc_network_vulnerability()`, `assoc_cohesion()`, `cross_assoc()`, and 4 more |
+| Feature associations     | `feature_assoc()` | `vlr()`, `rho_p()`, `phi_s()`, `sparcc()`, `spiec_easi_mb()`, `spiec_easi_glasso()`, `secom_pearson()`, `secom_spearman()`, `secom_dcor()`, `assoc_pairs()`, `assoc_network()`, `assoc_network_robustness()`, `assoc_network_vulnerability()`, `assoc_cohesion()`, `cross_assoc()`, `halla()` (blocks of associated features, HAllA), and 6 more |
 | Absolute abundance       |                   | `qmp_scale()`, `qmp_rarefy()` |
 | Community types          |                   | `enterotype()`, `valencia()`, `dmm()` |
-| Source tracking          |                   | `sourcetracker()` |
+| Source tracking          |                   | `sourcetracker()`, `feast()` |
 | Quality control          |                   | `decontam()`, and 2 more |
-| Core and shared features |                   | `core_features()`, `core_abundance()`, `shared_features()` (Venn and UpSet plots), `abundance_classes()` (abundant and rare sub-communities) |
-| Community assembly       |                   | `neutral_model()`, `mpd_ses()` (NRI), `mntd_ses()` (NTI), `beta_nti()`, `raup_crick_bray()`, `raup_crick_null()`, `assembly_processes()` (QPEN), `niche_breadth()`, `niche_breadth_test()`, `niche_breadth_community()`, `nodf()`, `weighted_nodf()`, `nodf_test()` (nestedness), and 5 more |
-| Longitudinal             |                   | `first_differences()`, `first_distances()`, `volatility()`, `nmit()`, `feature_volatility()`, `subject_summary()` |
-| Batch correction         | `batch_correct()` | `mmuphin()`, `combat()`, `combat_seq()`, `conqur()`, `conqur_tune()` |
+| Core and shared features |                   | `core_features()`, `core_abundance()`, `shared_features()` (Venn and UpSet plots), `abundance_classes()` (abundant and rare sub-communities), `core_occupancy()` (abundance-occupancy core) |
+| Community assembly       |                   | `neutral_model()`, `mpd_ses()` (NRI), `mntd_ses()` (NTI), `beta_nti()`, `raup_crick_bray()`, `raup_crick_null()`, `assembly_processes()` (QPEN), `icamp()` (iCAMP), `phylo_signal()` (phylogenetic signal in niche preferences), `niche_breadth()`, `niche_breadth_test()`, `niche_breadth_community()`, `nodf()`, `weighted_nodf()`, `nodf_test()` (nestedness), `stochasticity_ratio()` (NST, MST), and 5 more |
+| Longitudinal             |                   | `first_differences()`, `first_distances()`, `volatility()`, `nmit()`, `feature_volatility()`, `subject_summary()`, `dysbiosis_score()` (distance to the controls), `ctf()` (compositional tensor factorization) |
+| Batch correction         | `batch_correct()` | `mmuphin()`, `combat()`, `combat_seq()`, `conqur()`, `conqur_tune()`, `percentile_norm()` (percentiles of the controls) |
 | Prediction               |                   | `random_forest()`, `coda_lasso()`, `coda_lasso_pairwise()`, `elastic_net()` |
-| Plotting                 |                   | `plot()` and the `plot_*()` functions for distance matrices, ordinations (with ellipses, hulls and spiders), tests, and the other results, `plot_composition()`, `plot_abundance()`, `plot_ternary()`, `plot_tree()`, and 41 more |
+| Plotting                 |                   | `plot()` and the `plot_*()` functions for distance matrices, ordinations (with ellipses, hulls and spiders), tests, and the other results, `plot_composition()`, `plot_abundance()`, `plot_ternary()`, `plot_tree()`, and 42 more |
 | Programmatic access      |                   | `list_wrappers()`, `list_methods()`, `mieco_schema()`, `mieco_check()`, `list_references()`, `methods_text()`, and 27 more |
 | Data preparation         |                   | `rarefy()`, `rarefaction_curve()`, `normalize()` (also CSS, TMM, RLE and GMPR), `size_factors()`, `read_moxi()`, `read_tree()`, `root_midpoint()`, `prune_tree()`, `count_rollup()`, `filter_features()` |
 <!-- topics:end -->
@@ -305,8 +305,9 @@ list_metrics('beta', 'id')
 # Ordination methods that take distances
 list_dist_ords('id')
 #>  [1] "capda"         "capscale"      "dbrda"         "diffusion_map"
-#>  [5] "isomap"        "mds"           "nmds"          "pacmap"       
-#>  [9] "pcoa"          "tsne"          "umap"         
+#>  [5] "isomap"        "largevis"      "mds"           "nmds"         
+#>  [9] "pacmap"        "pcoa"          "phate"         "tsne"         
+#> [13] "umap"         
 
 # Statistical tests
 list_dist_tests('id')

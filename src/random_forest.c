@@ -133,11 +133,10 @@ static double np_sum (const double *a, int n) {
 
 
 //======================================================
-// MT19937 as numpy's legacy RandomState uses it.
+// MT19937 as numpy's legacy RandomState uses it (mt19937_t
+// is in mieco.h: ctf.c draws from it too).
 //======================================================
-typedef struct { uint32_t key[624]; int pos; } mt_t;
-
-static void mt_seed (mt_t *m, uint32_t seed) {
+void mt19937_seed (mt19937_t *m, uint32_t seed) {
   for (int pos = 0; pos < 624; pos++) {
     m->key[pos] = seed;
     seed = (uint32_t) (1812433253UL * (seed ^ (seed >> 30)) + (uint32_t) pos + 1);
@@ -145,7 +144,7 @@ static void mt_seed (mt_t *m, uint32_t seed) {
   m->pos = 624;
 }
 
-static void mt_gen (mt_t *m) {
+static void mt_gen (mt19937_t *m) {
   uint32_t y;
   int i;
   uint32_t *k = m->key;
@@ -162,7 +161,7 @@ static void mt_gen (mt_t *m) {
   m->pos = 0;
 }
 
-static uint32_t mt_next (mt_t *m) {
+static uint32_t mt_next (mt19937_t *m) {
   if (m->pos == 624) mt_gen(m);
   uint32_t y = m->key[m->pos++];
   y ^= (y >> 11);
@@ -173,7 +172,7 @@ static uint32_t mt_next (mt_t *m) {
 }
 
 // randint(0, n): the masked rejection method, for n <= 2^32.
-static uint32_t mt_randint (mt_t *m, uint64_t n) {
+static uint32_t mt_randint (mt19937_t *m, uint64_t n) {
   uint64_t rng = n - 1;
   if (rng == 0) return 0;
   if (rng == 0xFFFFFFFFULL) return mt_next(m);
@@ -186,7 +185,7 @@ static uint32_t mt_randint (mt_t *m, uint64_t n) {
 }
 
 // random_sample(): 53 bits in [0, 1).
-static double mt_double (mt_t *m) {
+double mt19937_double (mt19937_t *m) {
   int32_t a = (int32_t) (mt_next(m) >> 5), b = (int32_t) (mt_next(m) >> 6);
   return (a * 67108864.0 + b) / 9007199254740992.0;
 }
@@ -210,7 +209,7 @@ static inline uint32_t our_rand_r (uint32_t *seed) {
 typedef struct {
   int      numpy;
   uint32_t xs;    // numpy mode: our_rand_r()'s state
-  mt_t     mt;    // numpy mode: the bootstrap's MT19937
+  mt19937_t mt;   // numpy mode: the bootstrap's MT19937
   rng_t    pcg;   // PCG mode
 } tree_rng_t;
 
@@ -226,7 +225,7 @@ static inline uint32_t boot_int (tree_rng_t *r, int n) {
 }
 
 static inline double boot_unif (tree_rng_t *r) {
-  if (r->numpy) return mt_double(&r->mt);
+  if (r->numpy) return mt19937_double(&r->mt);
   return rng_unif(&r->pcg);
 }
 
@@ -1058,10 +1057,10 @@ static void grow_one (int t, split_t *s, double *w, double *cdf) {
   if (gf.numpy_seeds) {
     rng.numpy = 1;
     uint32_t ts = (uint32_t) gf.numpy_seeds[t];
-    mt_t m2;
-    mt_seed(&m2, ts);
+    mt19937_t m2;
+    mt19937_seed(&m2, ts);
     rng.xs = mt_randint(&m2, 2147483647ULL);   // randint(0, RAND_R_MAX)
-    mt_seed(&rng.mt, ts);
+    mt19937_seed(&rng.mt, ts);
   }
   else {
     rng_seed(&rng.pcg, gf.seed, gf.stream_base + (uint64_t) t);
@@ -1807,8 +1806,8 @@ SEXP C_rf_rng_test (SEXP sexp_kind, SEXP sexp_seed, SEXP sexp_n, SEXP sexp_count
   double   n    = asReal(sexp_n);
   SEXP res = PROTECT(allocVector(REALSXP, count));
   double *out = REAL(res);
-  mt_t m;
-  mt_seed(&m, seed);
+  mt19937_t m;
+  mt19937_seed(&m, seed);
   uint32_t xs = seed;
   if (kind == 5) {
     for (int i = 0; i < count; i++) out[i] = i;
@@ -1821,7 +1820,7 @@ SEXP C_rf_rng_test (SEXP sexp_kind, SEXP sexp_seed, SEXP sexp_n, SEXP sexp_count
   }
   for (int i = 0; i < count; i++) {
     switch (kind) {
-      case 0:  out[i] = mt_double(&m); break;
+      case 0:  out[i] = mt19937_double(&m); break;
       case 1:  out[i] = (double) mt_randint(&m, (uint64_t) n); break;
       case 2:  out[i] = (double) our_rand_r(&xs); break;
       default: out[i] = (double) mt_randint(&m, 2147483647ULL); break;

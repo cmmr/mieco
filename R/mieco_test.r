@@ -36,8 +36,7 @@
 #------------------------------------------------------------------------------
 # Builds a test result.
 #
-#   kind         The method's kind, e.g. 'mrpp' (`class`, this argument's
-#                old name, still works).
+#   kind         The method's kind, e.g. 'mrpp'.
 #   title        The test's name. With `from`, the title of the distances
 #                tested (dist_vector()'s `title`), it makes the result's
 #                title, "<title> of <from>" (?mieco), which print() shows
@@ -53,9 +52,8 @@
 #------------------------------------------------------------------------------
 new_mieco_test <- function (
     kind, title, statistic, p_value, z, n_perm, n_samples, ..., perm,
-    permutation = 'free', from = NULL, plots = NULL, class = NULL ) {
+    permutation = 'free', from = NULL, plots = NULL ) {
 
-  if (missing(kind)) kind <- class
   stopifnot(
     is.character(kind), length(kind) >= 1,
     is.numeric(statistic), length(statistic) == 1, !is.null(names(statistic)) )

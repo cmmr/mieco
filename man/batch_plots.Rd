@@ -9,8 +9,8 @@
 \description{
 \code{plot()} of a \code{\link[=batch_correct]{batch_correct()}}, \code{\link[=mmuphin]{mmuphin()}}, \code{\link[=combat]{combat()}} or
 \code{\link[=combat_seq]{combat_seq()}} result draws \code{\link[=plot_shrinkage]{plot_shrinkage()}} by default;
-\code{\link[=plot_means]{plot_means()}} is also available. A \code{\link[=conqur]{conqur()}} result has only
-\code{\link[=plot_means]{plot_means()}}: ConQuR estimates no batch effects. Together they are
+\code{\link[=plot_means]{plot_means()}} is also available. A \code{\link[=conqur]{conqur()}} or \code{\link[=percentile_norm]{percentile_norm()}}
+result has only \code{\link[=plot_means]{plot_means()}}: neither estimates batch effects. Together they are
 MMUPHin's diagnostic figure for a corrected table, in base graphics.
 }
 \details{
@@ -28,7 +28,10 @@ feature), its mean in each batch (y) against its mean over all samples
 with the 1:1 line. A batch effect spreads a feature's batch means away
 from the line; the correction draws them together. \code{\link[=mmuphin]{mmuphin()}}'s
 means are of relative abundances; \code{\link[=combat]{combat()}}'s are of the values it
-corrected; \code{\link[=combat_seq]{combat_seq()}}'s and \code{\link[=conqur]{conqur()}}'s are of counts.
+corrected; \code{\link[=combat_seq]{combat_seq()}}'s and \code{\link[=conqur]{conqur()}}'s are of counts;
+\code{\link[=percentile_norm]{percentile_norm()}}'s are of percentiles, before against the controls
+of every batch pooled, after against the batch's own (so its controls'
+mean is 50).
 }
 
 The plot reads only the attributes stored with the result, so a table
@@ -60,5 +63,5 @@ Given to \code{plot()} or to the \verb{plot_*()} function, after \code{x}:
 }
 \seealso{
 \code{\link[=batch_correct]{batch_correct()}}, \code{\link[=mmuphin]{mmuphin()}}, \code{\link[=combat]{combat()}},
-\code{\link[=combat_seq]{combat_seq()}}, \code{\link[=conqur]{conqur()}}; \link{mieco_plots}.
+\code{\link[=combat_seq]{combat_seq()}}, \code{\link[=conqur]{conqur()}}, \code{\link[=percentile_norm]{percentile_norm()}}; \link{mieco_plots}.
 }

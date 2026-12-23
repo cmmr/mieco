@@ -1,4 +1,4 @@
-# Expected results for tests/full/test-abundance_heatmap.r, from seaborn's
+# Expected results for tests/full/{build,validation}/test-abundance_heatmap.r, from seaborn's
 # clustermap as q2-feature-table's heatmap visualizer calls it
 # (q2_feature_table/_heatmap/_visualizer.py, BSD-3): log10(count + 1) of
 # the table (features as rows, samples as columns), Euclidean distances,

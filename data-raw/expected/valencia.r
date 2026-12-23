@@ -1,4 +1,4 @@
-# Expected results for tests/full/test-valencia.r, from VALENCIA's own
+# Expected results for tests/full/{build,validation}/test-valencia.r, from VALENCIA's own
 # Valencia.py. Run from the package root, in three steps:
 #
 #     Rscript data-raw/expected/valencia.r inputs <all_samples_csv>

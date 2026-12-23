@@ -85,7 +85,7 @@ abundances (\code{pca(counts, norm = 'hellinger')}) is often preferred
 (Legendre & Gallagher 2001). The chi-square metric gives rare species a
 large weight, so CA can be sensitive to them. CA axes of long gradients
 can also show an "arch" (the second axis a curved function of the
-first).
+first), which \code{\link[=dca]{dca()}} flattens out.
 
 \strong{Matching other software}
 
@@ -116,14 +116,14 @@ it. Results are identical from run to run and for any number of \code{cpus}.
 
 Every ordination function (\code{\link[=pcoa]{pcoa()}}, \code{\link[=pca]{pca()}}, \code{\link[=rpca]{rpca()}}, \code{\link[=dbrda]{dbrda()}}, \code{\link[=capda]{capda()}},
 \code{\link[=capscale]{capscale()}}, \code{\link[=mds]{mds()}}, \code{\link[=nmds]{nmds()}}, \code{\link[=isomap]{isomap()}}, \code{\link[=tsne]{tsne()}}, \code{\link[=umap]{umap()}},
-\code{\link[=diffusion_map]{diffusion_map()}}, and so
+\code{\link[=phate]{phate()}}, \code{\link[=largevis]{largevis()}}, \code{\link[=diffusion_map]{diffusion_map()}}, and so
 \code{\link[=dist_ord]{dist_ord()}}) returns the same kind of
 object: a numeric matrix with one row per sample and one column per
 axis, so that it can go straight into a data frame. Rows are
 named after the samples, when the input has names. Columns are named
 after the method: \code{"PCoA1"}, \code{"PC1"}, \code{"RPCA1"}, \code{"dbRDA1"} or \code{"CAP1"}
 (then \code{"MDS1"} for unconstrained axes), \code{"MDS1"}, \code{"NMDS1"},
-\code{"Isomap1"}, \code{"TSNE1"}, \code{"UMAP1"}, \code{"DC1"}, and so on.
+\code{"Isomap1"}, \code{"DCA1"}, \code{"TSNE1"}, \code{"UMAP1"}, \code{"DC1"}, and so on.
 
 Its attributes always begin with these three, in this order, each with
 one value per column:
@@ -216,5 +216,5 @@ Legendre, P., & Legendre, L. (2012). \emph{Numerical Ecology} (3rd ed.). Elsevie
 Greenacre, M. (2007). \emph{Correspondence Analysis in Practice} (2nd ed.). Chapman & Hall/CRC.
 }
 \seealso{
-\code{\link[=cca]{cca()}}, \code{\link[=pca]{pca()}}, \code{\link[=count_ord]{count_ord()}}
+\code{\link[=cca]{cca()}}, \code{\link[=dca]{dca()}}, \code{\link[=pca]{pca()}}, \code{\link[=count_ord]{count_ord()}}
 }

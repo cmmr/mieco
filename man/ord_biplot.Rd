@@ -19,11 +19,11 @@ ord_biplot(
 \item{ord}{An ordination of samples: a result of \code{\link[=pcoa]{pcoa()}} (with any
 \code{correction}), \code{\link[=mds]{mds()}},
 \code{\link[=nmds]{nmds()}}, \code{\link[=dbrda]{dbrda()}}, \code{\link[=capscale]{capscale()}}, \code{\link[=capda]{capda()}}, \code{\link[=pca]{pca()}}, \code{\link[=rpca]{rpca()}},
-\code{\link[=rpca_phylo]{rpca_phylo()}}, \code{\link[=rda]{rda()}}, \code{\link[=cca]{cca()}}, \code{\link[=ca]{ca()}}, \code{\link[=dpcoa]{dpcoa()}}, \code{\link[=lda]{lda()}},
+\code{\link[=rpca_phylo]{rpca_phylo()}}, \code{\link[=rda]{rda()}}, \code{\link[=cca]{cca()}}, \code{\link[=ca]{ca()}}, \code{\link[=dca]{dca()}}, \code{\link[=dpcoa]{dpcoa()}}, \code{\link[=lda]{lda()}},
 \code{\link[=plsda]{plsda()}}, \code{\link[=oplsda]{oplsda()}}, \code{\link[=splsda]{splsda()}} or \code{\link[=procrustes]{procrustes()}} (or of
 \code{\link[=dist_ord]{dist_ord()}} or \code{\link[=count_ord]{count_ord()}} with one of those methods), or a
 numeric matrix with one row per sample and one column per axis.
-Not \code{\link[=tsne]{tsne()}}, \code{\link[=umap]{umap()}}, \code{\link[=pacmap]{pacmap()}}, \code{\link[=isomap]{isomap()}} or
+Not \code{\link[=tsne]{tsne()}}, \code{\link[=umap]{umap()}}, \code{\link[=pacmap]{pacmap()}}, \code{\link[=phate]{phate()}}, \code{\link[=largevis]{largevis()}}, \code{\link[=isomap]{isomap()}} or
 \code{\link[=diffusion_map]{diffusion_map()}}: see \strong{Embeddings} below.}
 
 \item{counts}{A table of the samples in \code{ord} (samples \eqn{\times}
@@ -187,7 +187,7 @@ fitted (\code{axes}). The regression is unweighted, also for \code{\link[=cca]{c
 
 \strong{Embeddings}
 
-\code{\link[=tsne]{tsne()}}, \code{\link[=umap]{umap()}}, \code{\link[=pacmap]{pacmap()}}, \code{\link[=isomap]{isomap()}} and \code{\link[=diffusion_map]{diffusion_map()}} place
+\code{\link[=tsne]{tsne()}}, \code{\link[=umap]{umap()}}, \code{\link[=pacmap]{pacmap()}}, \code{\link[=phate]{phate()}}, \code{\link[=largevis]{largevis()}}, \code{\link[=isomap]{isomap()}} and \code{\link[=diffusion_map]{diffusion_map()}} place
 samples by their neighbours, along curved, stretched axes whose
 directions mean nothing across the plot: a straight arrow would show a
 trend the embedding doesn't have. They are refused. Colour the samples

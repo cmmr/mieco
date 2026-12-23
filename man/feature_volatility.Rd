@@ -330,6 +330,7 @@ Breiman, L. (2001). Random forests. \emph{Machine Learning}, 45, 5-32. \doi{10.1
 \code{\link[=volatility]{volatility()}}
 
 Other longitudinal:
+\code{\link[=dysbiosis_score]{dysbiosis_score()}},
 \code{\link[=first_differences]{first_differences()}},
 \code{\link[=first_distances]{first_distances()}},
 \code{\link[=nmit]{nmit()}},

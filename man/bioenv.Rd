@@ -113,6 +113,12 @@ with the highest correlation is kept. Subsets of a size are compared in
 the order of \code{utils::combn()} (the order of the variables), and the first
 of equally good ones is kept, as in scikit-bio and vegan.
 
+For the rank correlations (\code{'spearman'} and \code{'kendall'}), distances
+within \eqn{10^{-10}} of each other are tied (the variables are
+standardized, so distances are of order 1): those between evenly spaced
+values, say, are equal but for rounding, which would otherwise break the
+ties, differently on different platforms.
+
 With \code{given}, each correlation is the partial correlation of \code{dm} (\eqn{x})
 and the subset's distances (\eqn{y}) given those distances (\eqn{z}),
 \deqn{r_{xy.z} = \frac{r_{xy} - r_{xz} r_{yz}}{\sqrt{1 - r_{xz}^2}
@@ -145,6 +151,11 @@ columns, rather than being a separate \code{env} table. Factors aren't
 searched, even with \code{'gower'}.
 \item \code{given} may also be one value per sample, or a column name of \code{data}.
 \item Samples are matched by name between \code{dm}, \code{data}, and \code{given}.
+\item Distances that are equal but for rounding are tied, for the rank
+correlations. vegan ranks them as they come, so its correlations can
+differ slightly for variables with many equal differences, such as
+evenly spaced or rounded values (by up to \eqn{6 \times 10^{-5}} for
+\code{varechem}'s; more in small data on a regular design).
 \item The result is the table that \code{summary()} of vegan's result gives.
 }
 

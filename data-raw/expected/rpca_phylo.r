@@ -1,4 +1,4 @@
-# Expected results for tests/full/test-rpca_phylo.r, from gemelli
+# Expected results for tests/full/{build,validation}/test-rpca_phylo.r, from gemelli
 # 0.0.13's phylogenetic_rpca(). Run from the package root:
 #
 #     Rscript data-raw/expected/rpca_phylo.r

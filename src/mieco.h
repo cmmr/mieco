@@ -43,7 +43,7 @@ static inline long double *alloc_ldouble (size_t n) {
 
 static inline uint32_t pcg32_bounded(pcg32_random_t *rng, uint32_t bound) {
   uint32_t threshold = (0u - bound) % bound;
-  for (;;) {
+  for (;;) {  // # nocov: gcov counts no run of the loop's own line
     uint32_t r = pcg32_random_r(rng);
     if (r >= threshold) return r % bound;
   }
@@ -168,6 +168,9 @@ int    lz_orthonormalize(const double *V, int s, double *R, int m, int n,
 void   lz_extend_h(const double *V, const double *W, double *H, int M, int s_w, int s_v, int n);
 void   lz_restart_h(const double *V, const double *W, double *H, int M, int keep, int n);
 
+/* --- dbrda.c --- */
+int    sym_eigenvalues(double *A, int n, double *w, int n_threads);
+
 /* --- dist objects --- */
 // Offset of element (j + 1, j) in a dist object's packed
 // lower triangle for n samples. Column j's elements, rows
@@ -272,6 +275,7 @@ void   ptree_ws_init(ptree_ws_t *ws, int cap);
 int    ptree_vtree(const ptree_t *pt, ptree_ws_t *ws, int S, const int *tips,
                    const double *wt);
 double ptree_pair_sum(ptree_ws_t *ws, int m);
+double ptree_dist(const ptree_t *pt, int a, int b);
 
 /* --- rng_binomial.c: binomial and multinomial draws (NumPy's sampler) --- */
 int64_t rng_binom(rng_t *rng, int64_t n, double p);
@@ -296,6 +300,11 @@ static inline uint64_t rng_below (rng_t *rng, uint64_t bound) {
   }
   return m >> 32;
 }
+
+/* --- ancombc.c: a small dense QP, min 0.5 x'Gx + c'x s.t. Cx >= 0 (also alpha_clme.c) --- */
+int qp_solve(const double *G, const double *Gi, const double *c, const double *C,
+             int m, int k, double *x, double *w, int *iw);
+int qp_wlen(int m, int k);
 
 /* --- null_models.c: null models for count and presence-absence tables --- */
 #define CNULL_R2DTABLE      0
@@ -341,6 +350,7 @@ int    cnull_draw(const cnull_t *cn, cnull_ws_t *ws, uint64_t seed, uint64_t str
 #define BNULL_QUASISWAP  6
 #define BNULL_IND_SWAP   7
 #define BNULL_TRIAL_SWAP 8
+#define BNULL_PE         9   // stochasticity_ratio()'s 'pe': F cells, prop. to column counts
 
 typedef struct {
   int            model, n, D, F;   // BNULL_*; rows; columns; presences
@@ -349,7 +359,7 @@ typedef struct {
   const int     *cpos;             // column starts, from csum
   int            n_swaps;          // curveball trades; swaps
   int            nested;           // swaps: no other table has the margins
-  const int64_t *w;                // r1, r2: column weights
+  const int64_t *w;                // r1, r2, pe: column weights
   cnull_t        cn;               // quasiswap: the r2dtable start
 } bnull_t;
 
@@ -358,8 +368,8 @@ typedef struct {
   int           *arr, *rec;        // max(n, D): null_draw_k()'s scratch
   int           *feat;             // F: columns in the rows' CSR layout
   int           *map;              // swaps: n x D entry map, -1 if absent
-  unsigned char *bits;             // r00: n x D cells
-  int64_t       *fen;              // r1, r2: Fenwick tree of column weights
+  unsigned char *bits;             // r00, pe: n x D cells
+  int64_t       *fen;              // r1, r2, pe: Fenwick tree of column weights
   int           *mark, *pool;      // curveball: D each
   cnull_ws_t     cws;              // quasiswap
 } bnull_ws_t;
@@ -672,6 +682,12 @@ double lmm_fit_crit(const lmm_design_t *d, const double *y, double theta, int re
                     double *mem, double *coef, double *vcov, double *df,
                     double *sigma, double *dev, double *dev0, double *dvdt, double *amat);
 
+/* --- random_forest.c: MT19937 as numpy's legacy RandomState(seed) uses
+ * it; mt19937_double() is its random_sample(). Shared with ctf.c. --- */
+typedef struct { uint32_t key[624]; int pos; } mt19937_t;
+void   mt19937_seed(mt19937_t *m, uint32_t seed);
+double mt19937_double(mt19937_t *m);
+
 /* --- rpca.c: shared with rpca_phylo.c --- */
 void rpca_filter(int N0, int P0, const int *tpos, const int *tidx, const double *tval,
                  double msc, double mfc, double mff, int drop_single,
@@ -680,6 +696,34 @@ SEXP rpca_core(int n, int m, int *rpos, int *ridx, double *rval,
                int r, int max_iter, double tol, int want_dm, int debug,
                double step, int n_threads, const char *no_var);
 SEXP rpca_list_append(SEXP x, const char **names, SEXP *vals, int k);
+
+/* --- rpca.c: OptSpace's pieces, shared with rpca_joint.c. A table of
+ * observed entries is set up by rpca_tab_init() and made the current one
+ * by rpca_tab_use(); the other functions work on the current table, at
+ * the rank given to rpca_tab_use(). Factors are row-major. --- */
+typedef struct {
+  int     n, m, nnz;               // Rows, columns, observed entries.
+  int    *rpos, *ridx;  double *rval;   // CSR.
+  int    *cpos, *cidx;  double *cval;   // CSC.
+  int     n_rb, n_cb;  int *rb, *cb;    // Blocks of rows / columns.
+  int     nt_rows, nt_cols;        // Threads for row / column passes.
+} rpca_tab_t;
+
+void   rpca_tab_init(rpca_tab_t *t, int n, int m, int *rpos, int *ridx,
+                     double *rval, int r, int n_threads);
+void   rpca_tab_use(const rpca_tab_t *t, int r);
+void   rpca_ws_init(int r, int max_rb, double step);
+int    rpca_init_svd(int r, int n_threads, double *U, double *V, double *sv,
+                     int *steps);
+void   rpca_solve_s(const double *U, const double *V, double *S);
+double rpca_grad(const double *U, const double *V, const double *S,
+                 double *US, double *VS, double *RVS);
+double rpca_line(const double *U, const double *V, const double *S,
+                 const double *US, const double *RVS, double rho,
+                 double *RUS, double *dU, double *dV, double *dUS);
+void   rpca_pca(const double *U, const double *S, const double *V, int n,
+                int m, int r, double *scores, double *loadings, double *eig);
+SEXP   rpca_dist(const double *U, int n, int r, int n_threads);
 
 /* --- pca.c: the centred (scaled) table, shared with rda(), plsda(), oplsda(),
  * splsda() and diablo(). Each pca_table_init() sets up a table of its own (a
@@ -694,7 +738,6 @@ double pca_table_init(SEXP counts, SEXP margin, int norm, double pseudocount,
                       int scale, int n_threads, pca_table_t *t);
 void   pca_gram_mult(const double *V, double *W, int m, void *ctx);
 void   pca_cross(const pca_table_t *t, const double *U, int m, double *L, int n_threads);
-void   pca_mult(const pca_table_t *t, const double *V, int m, double *S, int n_threads);
 size_t pca_scratch_size(const pca_table_t *t);
 void   pca_cross_ws(const pca_table_t *t, const double *U, int m, double *L,
                     int n_threads, double *scratch);
@@ -728,9 +771,12 @@ int    spls_soft_threshold(double *v, int p, int keep, double *work);
 void   spls_project(const ecomatrix_t *em, const double *mu, const double *w,
                     const double *Ws, int p, int k, double *out, double *a);
 
-/* --- cca.c: the chi-square table of cca() --- */
+/* --- cca.c: the chi-square table of cca(), ca() and dca() --- */
 double        cca_table_init(SEXP counts, SEXP margin, int n_threads, int *n,
                              int *p, int **empty);
+double        cca_table_init_down(SEXP counts, SEXP margin, int n_threads, int *n,
+                                  int *p, int **empty, int downweight, double **down);
+void          cca_table_rows(const int **pos, const int **idx, const double **val);
 const double *cca_sqrt_r(void);
 const double *cca_sqrt_c(void);
 void          cca_gram_mult(const double *V, double *W, int m, void *ctx);
@@ -751,6 +797,7 @@ typedef struct {
 } nw_graph_t;
 
 void nw_build(nw_graph_t *g, int n, SEXP sexp_from, SEXP sexp_to, SEXP sexp_val);
+int  nw_greedy_core(const nw_graph_t *g, int *mem, double *q);
 
 /* --- parallel.c --- */
 void run_parallel(pthread_func_t func, int n_threads, int n_tasks);

@@ -90,10 +90,13 @@
  * (Z, the KL divergence, the sum of P, the gradient norm) are
  * taken afterwards on the main thread, in sample order. The
  * tree is built on the main thread. Ties between equal
- * distances are broken by sample index.
+ * distances are broken by sample index. The exponentials and
+ * logarithms are fixed_math.h's, so results are the same bits
+ * on every platform too: the early iterations amplify a last-bit
+ * difference in P into another layout.
  */
 
-#include "mieco.h"
+#include "fixed_math.h" // mieco.h, fx_exp(), fx_log(), ...
 
 #include <float.h>  // DBL_EPSILON, DBL_MAX
 #include <limits.h> // INT_MAX
@@ -226,7 +229,7 @@ static double entropy_at(
   double sum_p = 0;
   for (int j = 0; j < m; j++) {
     if (j == self) continue;
-    p[j]   = exp(-(sq[j] - shift) * beta);
+    p[j]   = fx_exp(-(sq[j] - shift) * beta);
     sum_p += p[j];
   }
   if (sum_p == 0.0) sum_p = TS_PERP_EPS;
@@ -238,7 +241,7 @@ static double entropy_at(
   }
 
   *sum_out = sum_p;
-  return log(sum_p) + beta * sum_dp;
+  return fx_log(sum_p) + beta * sum_dp;
 }
 
 
@@ -441,7 +444,7 @@ static void *dense_worker(void *arg) {
     for (int t = 0; t < n - j - 1; t++) {
       int    i = j + 1 + t;
       double s = sqd(d[t]);
-      double v = exp(-(s - pp_shift[i]) * pp_beta[i]) / pp_sum[i] + exp(-(s - hj) * bj) / sj;
+      double v = fx_exp(-(s - pp_shift[i]) * pp_beta[i]) / pp_sum[i] + fx_exp(-(s - hj) * bj) / sj;
       v /= pp_total;
       out[t] = (v > TS_MACHINE_EPSILON) ? v : TS_MACHINE_EPSILON;
     }
@@ -517,6 +520,8 @@ static void *scale_worker(void *arg) {
 // `sexp_f32` rounds squared distances to single precision
 // as scikit-learn does; tsne() passes FALSE, and only the
 // tests, which compare P with scikit-learn's, pass TRUE.
+// Either rounds the perplexity to single precision, as
+// scikit-learn does; NA, from largevis(), doesn't.
 // Each distance is first
 // multiplied by `sexp_scale`, a power of 2, so that the
 // largest is about 1. Returns the packed lower triangle of
@@ -558,7 +563,8 @@ SEXP C_tsne_p(SEXP sexp_dist, SEXP sexp_n, SEXP sexp_perplexity,
   pp_f32    = asLogical(sexp_f32) == 1;
   pp_scale  = asReal(sexp_scale);
   pp_dist   = REAL(sexp_dist);
-  pp_target = log((double) (float) perplexity);
+  pp_target = fx_log(
+    asLogical(sexp_f32) == NA_LOGICAL ? perplexity : (double) (float) perplexity );
 
   // Work per row: reading n distances, then the binary
   // search over K (or n) of them.
@@ -710,7 +716,7 @@ static int           gr_threads;
 // so each sample's terms can be summed before Z is known.
 //------------------------------------------------------
 static inline double kl_term(double pe, double w) {
-  return (pe > 0) ? pe * log(pe / w) : 0;
+  return (pe > 0) ? pe * fx_log(pe / w) : 0;
 }
 
 
@@ -1160,7 +1166,7 @@ static double gradient(double *grad) {
 
   double kl = 0, ps = 0;
   for (int i = 0; i < n; i++) { kl += gr_klv[i]; ps += gr_ps[i]; }
-  return kl + ps * log(Z);
+  return kl + ps * fx_log(Z);
 }
 
 
@@ -1252,10 +1258,11 @@ static void random_start(double *y, int n, int k, int seed) {
       uint64_t b = pcg32_random_r(&rng) >> 6;
       u[t] = ((double) a * 67108864.0 + (double) b + 0.5) / 9007199254740992.0;
     }
-    double r = sqrt(-2 * log(u[0]));
+    double r = sqrt(-2 * fx_log(u[0])), sn, cs;
+    fx_sincos_turn(u[1], &sn, &cs);
     for (int t = 0; t < 2 && e + t < nk; t++) {
       size_t c = e + t, i = c % (size_t) n, d = c / (size_t) n;
-      y[i * k + d] = r * (t ? sin(2 * M_PI * u[1]) : cos(2 * M_PI * u[1])) * 1e-4;
+      y[i * k + d] = r * (t ? sn : cs) * 1e-4;
     }
   }
 }

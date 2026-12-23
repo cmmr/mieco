@@ -1,4 +1,4 @@
-# Expected results for tests/full/test-pairwise.r: pairwise = TRUE in
+# Expected results for tests/full/{build,validation}/test-pairwise.r: pairwise = TRUE in
 # permanova(), anosim() and mrpp(), from vegan's adonis2(), anosim() and
 # mrpp() run on each pair of groups' samples (as pairwiseAdonis'
 # pairwise.adonis2() and q2-diversity do). Run from the package root:

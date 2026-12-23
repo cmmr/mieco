@@ -206,6 +206,15 @@ static inline int ptree_lca (const ptree_t *pt, int a, int b) {
 }
 
 
+// The patristic distance between tips a and b (tip ids, a != b): the path
+// lengths from each up to their LCA.
+double ptree_dist (const ptree_t *pt, int a, int b) {
+  int ra = pt->tpos[a], rb = pt->tpos[b];
+  int q  = (ra < rb) ? ptree_lca(pt, ra, rb) : ptree_lca(pt, rb, ra);
+  return (pt->dep[pt->tpre[ra]] - pt->dep[q]) + (pt->dep[pt->tpre[rb]] - pt->dep[q]);
+}
+
+
 //======================================================
 // Per-thread workspace for one sample's virtual tree.
 //======================================================

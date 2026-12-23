@@ -101,7 +101,7 @@ model_design <- function (
 
   if (!is.null(strata)) {
     strata <- strata[idx]
-    if (anyNA(strata)) stop_input('`strata` must not contain NAs.', arg = 'strata', class = 'mieco_na_error')
+    if (anyNA(strata)) stop_input('`strata` must not contain NAs.', arg = 'strata', class = 'mieco_na_error')  # nocov: na_rule() has left out samples with NA in `strata`
     strata <- as.integer(factor(strata, exclude = NULL)) - 1L
   }
 
@@ -516,7 +516,7 @@ per_sample <- function (v, arg, data, idx, labels, n, ref = '`dm`') {
 #' | Functions | Why |
 #' | :-------- | :-- |
 #' | [first_differences()], [first_distances()], [nmit()] | Longitudinal: each sample is paired with its subject's other samples, so leaving one out would unbalance the pairs. |
-#' | [batch_correct()] and its methods ([combat()], [combat_seq()], [conqur()], [conqur_tune()], [mmuphin()]) | A corrected table has every sample of the input. |
+#' | [batch_correct()] and its methods ([combat()], [combat_seq()], [conqur()], [conqur_tune()], [mmuphin()], [percentile_norm()]) | A corrected table has every sample of the input. |
 #' | [qmp_scale()], [qmp_rarefy()] | Absolute abundances are returned for every sample of the input. |
 #' | [procrustes_test()] | It compares two ordinations of the same samples, which were computed with every sample. |
 #' | [moran_i()], [dbmem()] | Spatial: leaving out a site changes its neighbours' weights. |
@@ -528,7 +528,7 @@ per_sample <- function (v, arg, data, idx, labels, n, ref = '`dm`') {
 #'   default) samples with a missing value in `ord`, `data` or `strata` are
 #'   left out, with the same warning; with `na.rm = FALSE`, a missing value
 #'   is an error of class `mieco_na_error`.
-#' * In [sourcetracker()], `NA` in `sources` isn't missing: it marks a sink.
+#' * In [sourcetracker()] and [feast()], `NA` in `sources` isn't missing: it marks a sink.
 #' * Functions that only draw ([plot_composition()], [plot_abundance()],
 #'   [plot_ternary()], [coda_dendrogram()], and `plot()` of ordinations and
 #'   distances) draw the
@@ -883,14 +883,15 @@ na_input_samples <- function (x, nm, env, margin) {
         x <- env$counts
       }
       else {
-        e <- new.env(parent = emptyenv())
+        # validate_counts() evaluates in `e`, so it needs base's functions.
+        e <- new.env(parent = baseenv())
         e$counts <- x
         e$margin <- margin
         validate_counts(e)
         x      <- e$counts
         margin <- e$margin
       }
-      if (!inherits(x, mclass)) return (NULL)
+      if (!inherits(x, mclass)) return (NULL)  # nocov: validate_counts() gives one of these classes or stops
     }
     if (is.null(margin)) margin <- env$margin
     if (!identical(margin, 1L) && !identical(margin, 2L) &&
@@ -1076,14 +1077,14 @@ design_basis <- function (x, qz = NULL, tol = 1e-7) {
 # 1 .. n per row. Returns list(n_perm, perms), where perms is NULL (random
 # permutations) or an n x n_perm integer matrix of 0-based indices.
 #------------------------------------------------------------------------------
-perm_matrix <- function (permutations, n) {
+perm_matrix <- function (permutations, n, unit = 'sample') {
 
   if (is.matrix(permutations)) {
 
     p <- permutations
     if (!is.numeric(p) || anyNA(p) || ncol(p) != n || any(p != round(p)) ||
         any(p < 1 | p > n))
-      stop_input('A `permutations` matrix must have ', n, ' columns (one per sample) ',
+      stop_input('A `permutations` matrix must have ', n, ' columns (one per ', unit, ') ',
            'of whole numbers, with one permutation of 1 to ', n, ' per row.')
 
     storage.mode(p) <- 'integer'

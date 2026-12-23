@@ -263,9 +263,12 @@ print_df_label <- function (x) {
   # Its header line counts the core, under its title.
   if (is_mieco(x, 'core_features')) return (core_features_label(x))
   if (is_mieco(x, 'abundance_classes')) return (abundance_classes_label(x))
+  if (is_mieco(x, 'core_occupancy')) return (core_occupancy_label(x))
   if (is_mieco(x, 'shared_features')) return (shared_features_label(x))
   if (is_mieco(x, 'network_vulnerability')) return (network_vulnerability_label(x))
   if (is_mieco(x, 'network_robustness')) return (network_robustness_label(x))
+  if (is_mieco(x, 'assoc_rmt')) return (assoc_rmt_label(x))
+  if (is_mieco(x, 'network_random')) return (network_random_label(x))
   if (is_mieco(x, 'cohesion')) return (cohesion_label(x))
   if (is_mieco(x, 'power')) return (power_label(x))
 
@@ -306,6 +309,8 @@ print_df_label <- function (x) {
     limma_voom    = ,
     metagenomeseq = ,
     metagenomeseq_zig = ,
+    corncob       = ,
+    rademu        = ,
     fastancom     = ,
     linda         = ,
     maaslin2      = ,
@@ -339,6 +344,7 @@ print_df_label <- function (x) {
     first_differences = 'First Differences',
     first_distances   = 'First Distances',
     mantel_correlogram = 'Mantel correlogram',
+    phylo_signal  = 'Phylogenetic signal (Mantel correlogram)',
     bioenv        = if (isTRUE(attr(x, 'partial', exact = TRUE))) 'BIO-ENV (partial)' else 'BIO-ENV',
     decontam      = ,
     decontam_not  = {
@@ -373,6 +379,8 @@ print_mieco_cross_assoc      <- print_table_result
 print_mieco_network_diff     <- print_table_result
 print_mieco_network_robustness    <- print_table_result
 print_mieco_network_vulnerability <- print_table_result
+print_mieco_assoc_rmt        <- print_table_result
+print_mieco_network_random   <- print_table_result
 print_mieco_cohesion         <- print_table_result
 print_mieco_ancombc          <- print_table_result
 print_mieco_ancombc_global   <- print_table_result
@@ -396,6 +404,8 @@ print_mieco_limma            <- print_table_result
 print_mieco_limma_voom       <- print_table_result
 print_mieco_metagenomeseq    <- print_table_result
 print_mieco_metagenomeseq_zig <- print_table_result
+print_mieco_corncob          <- print_table_result
+print_mieco_rademu           <- print_table_result
 print_mieco_maaslin2         <- print_table_result
 print_mieco_maaslin3         <- print_table_result
 print_mieco_da_sensitivity   <- print_table_result

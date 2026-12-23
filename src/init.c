@@ -15,6 +15,7 @@ extern SEXP C_alpha_lm(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_alpha_lmm(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_alpha_lmm_slopes(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_alpha_ranks(SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_alpha_clme(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_ancom(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_fastancom(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_ancombc(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
@@ -32,12 +33,13 @@ extern SEXP C_blas_settable(void);
 extern SEXP C_blas_threads(SEXP);
 extern SEXP C_capda_trace(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_cca(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_dca(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_coda_lasso(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_coda_lasso_pairwise(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_cpu_info(SEXP);
 extern SEXP C_comp_bar_means(SEXP, SEXP, SEXP);
 extern SEXP C_comp_bar_segments(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
-extern SEXP C_cord_cross(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_cord_cross(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_dbrda(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_dpcoa(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_decontam(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
@@ -51,6 +53,7 @@ extern SEXP C_nodf_test(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SE
 extern SEXP C_nodf_null_tables(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_rng_hypergeom(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_feature_prevalence(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_occupancy_bc(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_batch_combat(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_rq_simplex(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_combat_seq_glm(SEXP, SEXP, SEXP, SEXP);
@@ -58,6 +61,7 @@ extern SEXP C_batch_conqur(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP,
 extern SEXP C_cqr_composite(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_batch_combat_seq(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_batch_mmuphin(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_percentile_norm(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_da_tests(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_da_gfc(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_paired_tests(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
@@ -82,6 +86,12 @@ extern SEXP C_envfit(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP,
 extern SEXP C_isomap(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_helmert_basis(SEXP);
 extern SEXP C_lda(SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_corncob(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_corncob_scan(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_corncob_summary(SEXP, SEXP, SEXP);
+extern SEXP C_rademu_center(SEXP, SEXP);
+extern SEXP C_rademu_group_sums(SEXP, SEXP, SEXP);
+extern SEXP C_rademu(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_deseq2_columns(SEXP, SEXP, SEXP);
 extern SEXP C_deseq2_nonzero(SEXP, SEXP, SEXP);
 extern SEXP C_deseq2_shrink(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
@@ -116,13 +126,23 @@ extern SEXP C_lda_loo(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_log_ratio(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_log_ratio_coords(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_cross_assoc(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_halla_linkage(SEXP, SEXP, SEXP);
+extern SEXP C_halla_pairwise(SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_halla_blocks(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_mantel(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_mantel_classes(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_dbmem(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_diffmap_eigen(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_diffmap_kernel(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_mantel_regression(SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_decay_fit(SEXP, SEXP, SEXP);
+extern SEXP C_decay_refit(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_coord_dist(SEXP);
+extern SEXP C_ps_optima(SEXP, SEXP, SEXP);
+extern SEXP C_patristic(SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_icamp_bins(SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_icamp(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_fixed_math(SEXP, SEXP, SEXP);
 extern SEXP C_geo_dist(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_moran_perm(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_moran_weights(SEXP, SEXP, SEXP, SEXP);
@@ -143,6 +163,7 @@ extern SEXP C_philr_tree(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_phylo_structure(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_beta_phylo(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_raup_crick(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_stochasticity_ratio(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_proportionality(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_oplsda(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_plsda(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
@@ -163,6 +184,7 @@ extern SEXP C_composition_power(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_xmcupo(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_permdisp(SEXP, SEXP, SEXP);
 extern SEXP C_protest(SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_coinertia_rv(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_permdisp_perm(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_spatial_median(SEXP, SEXP);
 extern SEXP C_pair_seed(SEXP, SEXP);
@@ -174,6 +196,11 @@ extern SEXP C_rarefaction_curve(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_coverage_depth(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_rpca(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_rpca_phylo(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_ctf(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_ctf_dist(SEXP, SEXP);
+extern SEXP C_rpca_joint(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_rpca_joint_split(SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_rpca_joint_table(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_simper(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_size_factors(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_secom_assoc(SEXP, SEXP, SEXP, SEXP, SEXP);
@@ -201,6 +228,8 @@ extern SEXP C_feature_rel_dense(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_cohesion_null(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_network_efficiency(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_network_robustness(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_assoc_rmt(SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_network_random(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_perm_indices(SEXP, SEXP, SEXP, SEXP);
 extern SEXP moxi_r_directory(SEXP, SEXP, SEXP);
 extern SEXP moxi_r_matrix(SEXP, SEXP, SEXP);
@@ -225,6 +254,7 @@ extern SEXP C_rf_shuffle(SEXP, SEXP, SEXP);
 extern SEXP C_volatility_ci(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_st_collapse(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_st_cond_prob(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_feast(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_sourcetracker(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_ternary_means(SEXP, SEXP, SEXP);
 extern SEXP C_ternary_sums(SEXP, SEXP, SEXP);
@@ -232,9 +262,12 @@ extern SEXP C_tsne_p(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_tsne_run(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_pacmap_layout(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_pacmap_pairs(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_phate(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_largevis_sgd(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_umap_ab(SEXP, SEXP);
 extern SEXP C_umap_graph(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_umap_rand(SEXP, SEXP, SEXP);
+extern SEXP C_umap_scale(SEXP, SEXP);
 extern SEXP C_umap_sgd(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_umap_spectral(SEXP, SEXP, SEXP);
 extern SEXP C_unifrac(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
@@ -255,6 +288,7 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_alpha_lmm",   (DL_FUNC) &C_alpha_lmm,   5},
   {"C_alpha_lmm_slopes", (DL_FUNC) &C_alpha_lmm_slopes, 8},
   {"C_alpha_ranks", (DL_FUNC) &C_alpha_ranks, 4},
+  {"C_alpha_clme",  (DL_FUNC) &C_alpha_clme,  13},
   {"C_ancom",     (DL_FUNC) &C_ancom,     11},
   {"C_fastancom", (DL_FUNC) &C_fastancom, 8},
   {"C_ancombc",   (DL_FUNC) &C_ancombc,   15},
@@ -272,12 +306,13 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_blas_threads",  (DL_FUNC) &C_blas_threads,  1},
   {"C_capda_trace", (DL_FUNC) &C_capda_trace, 6},
   {"C_cca",       (DL_FUNC) &C_cca,      10},
+  {"C_dca",       (DL_FUNC) &C_dca,       7},
   {"C_coda_lasso", (DL_FUNC) &C_coda_lasso, 15},
   {"C_coda_lasso_pairwise", (DL_FUNC) &C_coda_lasso_pairwise, 13},
   {"C_cpu_info",  (DL_FUNC) &C_cpu_info,  1},
   {"C_comp_bar_means",    (DL_FUNC) &C_comp_bar_means,     3},
   {"C_comp_bar_segments", (DL_FUNC) &C_comp_bar_segments, 10},
-  {"C_cord_cross", (DL_FUNC) &C_cord_cross, 8},
+  {"C_cord_cross", (DL_FUNC) &C_cord_cross, 9},
   {"C_dbrda",     (DL_FUNC) &C_dbrda,     8},
   {"C_dpcoa",     (DL_FUNC) &C_dpcoa,     8},
   {"C_decontam",  (DL_FUNC) &C_decontam,  8},
@@ -291,6 +326,7 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_nodf_null_tables", (DL_FUNC) &C_nodf_null_tables, 9},
   {"C_rng_hypergeom", (DL_FUNC) &C_rng_hypergeom, 5},
   {"C_feature_prevalence", (DL_FUNC) &C_feature_prevalence, 8},
+  {"C_occupancy_bc", (DL_FUNC) &C_occupancy_bc, 5},
   {"C_batch_combat",  (DL_FUNC) &C_batch_combat,  13},
   {"C_batch_combat_seq", (DL_FUNC) &C_batch_combat_seq, 14},
   {"C_rq_simplex", (DL_FUNC) &C_rq_simplex, 5},
@@ -298,6 +334,7 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_batch_conqur", (DL_FUNC) &C_batch_conqur, 16},
   {"C_cqr_composite", (DL_FUNC) &C_cqr_composite, 4},
   {"C_batch_mmuphin", (DL_FUNC) &C_batch_mmuphin, 11},
+  {"C_percentile_norm", (DL_FUNC) &C_percentile_norm, 9},
   {"C_da_tests",      (DL_FUNC) &C_da_tests,      7},
   {"C_da_gfc",        (DL_FUNC) &C_da_gfc,        4},
   {"C_paired_tests",  (DL_FUNC) &C_paired_tests,  6},
@@ -321,6 +358,12 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_envfit",    (DL_FUNC) &C_envfit,   12},
   {"C_isomap",    (DL_FUNC) &C_isomap,    7},
   {"C_lda",       (DL_FUNC) &C_lda,       5},
+  {"C_corncob",      (DL_FUNC) &C_corncob,      12},
+  {"C_corncob_scan", (DL_FUNC) &C_corncob_scan,  6},
+  {"C_corncob_summary", (DL_FUNC) &C_corncob_summary, 3},
+  {"C_rademu",       (DL_FUNC) &C_rademu,       9},
+  {"C_rademu_center", (DL_FUNC) &C_rademu_center, 2},
+  {"C_rademu_group_sums", (DL_FUNC) &C_rademu_group_sums, 3},
   {"C_deseq2_columns", (DL_FUNC) &C_deseq2_columns, 3},
   {"C_deseq2_nonzero", (DL_FUNC) &C_deseq2_nonzero, 3},
   {"C_deseq2_shrink", (DL_FUNC) &C_deseq2_shrink, 10},
@@ -356,13 +399,23 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_log_ratio", (DL_FUNC) &C_log_ratio, 5},
   {"C_log_ratio_coords", (DL_FUNC) &C_log_ratio_coords, 6},
   {"C_cross_assoc", (DL_FUNC) &C_cross_assoc, 7},
+  {"C_halla_linkage",  (DL_FUNC) &C_halla_linkage,  3},
+  {"C_halla_pairwise", (DL_FUNC) &C_halla_pairwise, 4},
+  {"C_halla_blocks",   (DL_FUNC) &C_halla_blocks,  13},
   {"C_mantel",    (DL_FUNC) &C_mantel,    7},
   {"C_mantel_classes", (DL_FUNC) &C_mantel_classes, 5},
   {"C_dbmem",         (DL_FUNC) &C_dbmem,         5},
   {"C_diffmap_eigen",  (DL_FUNC) &C_diffmap_eigen,  6},
   {"C_diffmap_kernel", (DL_FUNC) &C_diffmap_kernel, 6},
   {"C_mantel_regression", (DL_FUNC) &C_mantel_regression, 5},
+  {"C_decay_fit",   (DL_FUNC) &C_decay_fit,   3},
+  {"C_decay_refit", (DL_FUNC) &C_decay_refit, 5},
   {"C_coord_dist", (DL_FUNC) &C_coord_dist, 1},
+  {"C_ps_optima",  (DL_FUNC) &C_ps_optima,  3},
+  {"C_patristic",  (DL_FUNC) &C_patristic,  5},
+  {"C_icamp_bins", (DL_FUNC) &C_icamp_bins, 5},
+  {"C_icamp",      (DL_FUNC) &C_icamp,     15},
+  {"C_fixed_math", (DL_FUNC) &C_fixed_math, 3},
   {"C_geo_dist",   (DL_FUNC) &C_geo_dist,   5},
   {"C_moran_perm",    (DL_FUNC) &C_moran_perm,    4},
   {"C_moran_weights", (DL_FUNC) &C_moran_weights, 4},
@@ -383,6 +436,7 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_phylo_structure", (DL_FUNC) &C_phylo_structure, 15},
   {"C_beta_phylo",      (DL_FUNC) &C_beta_phylo,      13},
   {"C_raup_crick",      (DL_FUNC) &C_raup_crick,       8},
+  {"C_stochasticity_ratio", (DL_FUNC) &C_stochasticity_ratio, 7},
   {"C_proportionality", (DL_FUNC) &C_proportionality, 8},
   {"C_oplsda",    (DL_FUNC) &C_oplsda,    8},
   {"C_plsda",     (DL_FUNC) &C_plsda,     8},
@@ -405,6 +459,7 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_permdisp_perm", (DL_FUNC) &C_permdisp_perm, 6},
   {"C_spatial_median", (DL_FUNC) &C_spatial_median, 2},
   {"C_protest",   (DL_FUNC) &C_protest,   5},
+  {"C_coinertia_rv", (DL_FUNC) &C_coinertia_rv, 6},
   {"C_pair_seed",     (DL_FUNC) &C_pair_seed,     2},
   {"C_pthreads",  (DL_FUNC) &C_pthreads,  0},
   {"C_stop_thread_pool", (DL_FUNC) &C_stop_thread_pool, 0},
@@ -435,9 +490,15 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_volatility_ci", (DL_FUNC) &C_volatility_ci, 4},
   {"C_st_collapse",   (DL_FUNC) &C_st_collapse,   4},
   {"C_st_cond_prob",  (DL_FUNC) &C_st_cond_prob,  9},
+  {"C_feast",         (DL_FUNC) &C_feast,          9},
   {"C_sourcetracker", (DL_FUNC) &C_sourcetracker, 16},
   {"C_rpca",      (DL_FUNC) &C_rpca,     12},
   {"C_rpca_phylo", (DL_FUNC) &C_rpca_phylo, 18},
+  {"C_ctf", (DL_FUNC) &C_ctf, 12},
+  {"C_ctf_dist", (DL_FUNC) &C_ctf_dist, 2},
+  {"C_rpca_joint", (DL_FUNC) &C_rpca_joint, 8},
+  {"C_rpca_joint_split", (DL_FUNC) &C_rpca_joint_split, 4},
+  {"C_rpca_joint_table", (DL_FUNC) &C_rpca_joint_table, 9},
   {"C_simper",    (DL_FUNC) &C_simper,    7},
   {"C_size_factors", (DL_FUNC) &C_size_factors, 5},
   {"C_secom_assoc", (DL_FUNC) &C_secom_assoc, 5},
@@ -465,6 +526,8 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_cohesion_null",      (DL_FUNC) &C_cohesion_null,      6},
   {"C_network_efficiency", (DL_FUNC) &C_network_efficiency, 6},
   {"C_network_robustness", (DL_FUNC) &C_network_robustness, 11},
+  {"C_assoc_rmt",          (DL_FUNC) &C_assoc_rmt,          4},
+  {"C_network_random",     (DL_FUNC) &C_network_random,     10},
   {"C_perm_indices",   (DL_FUNC) &C_perm_indices,   4},
   {"C_ternary_means", (DL_FUNC) &C_ternary_means, 3},
   {"C_ternary_sums",  (DL_FUNC) &C_ternary_sums,  3},
@@ -472,9 +535,12 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_tsne_run",  (DL_FUNC) &C_tsne_run,  4},
   {"C_pacmap_layout", (DL_FUNC) &C_pacmap_layout, 5},
   {"C_pacmap_pairs",  (DL_FUNC) &C_pacmap_pairs,  6},
+  {"C_phate",         (DL_FUNC) &C_phate,         8},
+  {"C_largevis_sgd",  (DL_FUNC) &C_largevis_sgd,  6},
   {"C_umap_ab",       (DL_FUNC) &C_umap_ab,       2},
   {"C_umap_graph",    (DL_FUNC) &C_umap_graph,    5},
   {"C_umap_rand",     (DL_FUNC) &C_umap_rand,     3},
+  {"C_umap_scale",    (DL_FUNC) &C_umap_scale,    2},
   {"C_umap_sgd",      (DL_FUNC) &C_umap_sgd,      6},
   {"C_umap_spectral", (DL_FUNC) &C_umap_spectral, 3},
   {"C_unifrac",   (DL_FUNC) &C_unifrac,   7},

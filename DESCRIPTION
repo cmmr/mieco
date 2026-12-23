@@ -19,7 +19,7 @@ Authors@R: c(
     person(
       "James", "Melville",
       role    = "cph",
-      comment = "uwot's C++ header library, followed by the UMAP code"),
+      comment = "uwot's C++ header library, followed by the UMAP and LargeVis code"),
     person(
       "scikit-bio development team",
       role    = c("ctb", "cph"),
@@ -27,11 +27,11 @@ Authors@R: c(
     person(
       "Makoto", "Matsumoto",
       role    = "cph",
-      comment = "MT19937, in random_forest()'s parity mode"),
+      comment = "MT19937, in random_forest()'s parity mode and ctf()"),
     person(
       "Takuji", "Nishimura",
       role    = "cph",
-      comment = "MT19937, in random_forest()'s parity mode"),
+      comment = "MT19937, in random_forest()'s parity mode and ctf()"),
     person(
       "NumPy Developers",
       role    = "cph",
@@ -39,7 +39,7 @@ Authors@R: c(
     person(
       "Cameron", "Martino",
       role    = c("ctb", "cph"),
-      comment = "'gemelli' robust Aitchison PCA and phylogenetic robust Aitchison PCA"),
+      comment = "'gemelli' robust Aitchison PCA, phylogenetic robust Aitchison PCA, Joint-RPCA and compositional tensor factorization"),
     person(
       "Daniel", "McDonald",
       role    = c("ctb", "cph"),
@@ -47,7 +47,7 @@ Authors@R: c(
     person(
       "The SciPy developers",
       role    = c("ctb", "cph"),
-      comment = "Procrustes analysis and a Nelder-Mead minimiser, following SciPy"),
+      comment = "Procrustes analysis and a Nelder-Mead minimiser, following SciPy; hierarchical clustering (halla()), ported from SciPy"),
     person(
       "Nathan", "Lemoine",
       role    = c("ctb", "cph"),
@@ -56,6 +56,10 @@ Authors@R: c(
       "Wright State University",
       role    = c("ctb", "cph"),
       comment = "OPLS-DA, from 'pyopls'"),
+    person(
+      "Arm Limited",
+      role    = "cph",
+      comment = "exp() and powf(), ported from Arm's Optimized Routines"),
     person(
       "Raes Lab",
       role    = c("ctb", "cph"),
@@ -72,6 +76,10 @@ Authors@R: c(
       "HMP authors",
       role    = c("ctb", "cph"),
       comment = "Patricio S. La Rosa, Elena Deych, Sharina Carter, Berkley Shands, Dake Yang and William D. Shannon: Dirichlet-multinomial power of mean compositions (composition_power()), ported from 'HMP'"),
+    person(
+      "radEmu authors",
+      role    = c("ctb", "cph"),
+      comment = "David Clausen, Amy D. Willis and Sarah Teichman: log fold differences and robust score tests (rademu()), ported from 'radEmu'"),
     person(
       "ALDEx3 authors",
       role    = c("ctb", "cph"),
@@ -139,7 +147,7 @@ Authors@R: c(
     person(
       "Harvard School of Public Health",
       role    = c("ctb", "cph"),
-      comment = "'MMUPHin', from which mmuphin() is ported; multivariable abundance and prevalence models with a median comparison (maaslin3()), ported from 'maaslin3'; per-feature linear models (maaslin2()), ported from 'Maaslin2'"),
+      comment = "'MMUPHin', from which mmuphin() is ported; multivariable abundance and prevalence models with a median comparison (maaslin3()), ported from 'maaslin3'; per-feature linear models (maaslin2()), ported from 'Maaslin2'; hierarchical all-against-all association testing (halla()), ported from 'HAllA'"),
     person(
       "sva authors",
       role    = c("ctb", "cph"),
@@ -268,6 +276,18 @@ Authors@R: c(
       "Meta Platforms, Inc. and affiliates",
       role    = c("ctb", "cph"),
       comment = "the decoder of the Zstandard library (read_moxi())"),
+    person(
+      "Claire", "Duvallet",
+      role    = c("ctb", "cph"),
+      comment = "percentile normalization (percentile_norm()), ported from 'q2-perc-norm'"),
+    person(
+      "ShadeLab",
+      role    = c("ctb", "cph"),
+      comment = "the abundance-occupancy core prioritization of core_occupancy(), ported from 'Core_prioritizing_script.R'"),
+    person(
+      "NetworkX Developers",
+      role    = c("ctb", "cph"),
+      comment = "random networks by rewiring and G(n, m) (assoc_network_random()), ported from 'NetworkX'"),
     person(
       "Alkek Center for Metagenomics and Microbiome Research", 
       role = c("cph", "fnd") ))

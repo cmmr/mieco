@@ -330,10 +330,26 @@ smacof_fit <- function (dm, k, n_starts, max_iters, tol, seed, cpus, method, tie
   if (method == 'nmds' && n > 65536)
     stop_input('nmds() supports at most 65,536 samples.') # nocov
 
-  # dist_vector() has rejected NA, negative, and huge distances.
-  mx <- max(dm)
-  if (mx <= 0)
+  if (max(dm) <= 0)
     stop_input('`dm` must have at least one distance greater than 0.', arg = 'dm')
+
+  res <- smacof_solve(dm, n, k, n_starts, max_iters, tol, seed, cpus, method == 'mds', ties)
+
+  result(
+    res$points, res$stress, res$converged, res$iters, n_starts, res$best,
+    sum(res$stress_all <= res$stress * (1 + 1e-3)) )
+}
+
+
+# SMACOF from the PCoA start and `n_starts` random ones, for checked
+# arguments and `dm` (packed, from dist_vector(), with a distance above 0),
+# in 1 <= k <= n - 1 dimensions. Returns C_nmds()'s list. phate() uses it
+# too, on its potential distances, from an `init` (n x k) of its own in
+# place of the PCoA start, and without relaxed steps (`relax`).
+smacof_solve <- function (
+    dm, n, k, n_starts, max_iters, tol, seed, cpus, metric, ties = NULL, init = NULL, relax = TRUE ) {
+
+  mx <- max(dm)
 
   # The C code reads dm as dm * dscale: a power of 2 (so exact) that brings
   # the largest distance to (1/2, 1], so that no squares overflow or
@@ -343,16 +359,14 @@ smacof_fit <- function (dm, k, n_starts, max_iters, tol, seed, cpus, method, tie
   # overflow): then from a scaled copy of dm.
   dscale <- 2^-max(min(ceiling(log2(mx)), 1023), -1022)
 
-  init <- if (mx >= 2^-200 && mx <= 2^200) {
+  init <- if (!is.null(init)) {
+    init * dscale
+  } else if (mx >= 2^-200 && mx <= 2^200) {
     .Call(C_pcoa, dm, n, k, cpus)$points * dscale
   } else {
     .Call(C_pcoa, dm * dscale, n, k, cpus)$points
   }
   opts <- c(n_starts, seed, max_iters, cpus, 0L, identical(ties, 'primary'),
-            1024L, 1L, method == 'mds', 2^26, 2^18)
-  res  <- .Call(C_nmds, dm, n, k, init, as.integer(opts), c(tol, dscale))
-
-  result(
-    res$points, res$stress, res$converged, res$iters, n_starts, res$best,
-    sum(res$stress_all <= res$stress * (1 + 1e-3)) )
+            1024L, relax, metric, 2^26, 2^18)
+  .Call(C_nmds, dm, n, k, init, as.integer(opts), c(tol, dscale))
 }

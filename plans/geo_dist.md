@@ -248,7 +248,7 @@ as enumerators, which R's headers already define.)
   algorithm; at most rounding).
 
 
-## Tests (`tests/full/test-geo_dist.r`)
+## Tests (`tests/full/{build,validation}/test-geo_dist.r`)
 
 - Parity on every fixture case and both methods; `units = 'm'`;
   `radius`.

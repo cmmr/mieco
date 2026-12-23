@@ -207,7 +207,7 @@ order on every design. The elephant article's four selections are a
 further check (its `stopifnot()` block).
 
 
-## Tests (tests/full/test-backward_select.r)
+## Tests (tests/full/{build,validation}/test-backward_select.r)
 
 Every fixture design; `cpus` 1, 2, 4 identical; a matrix equal to its
 columns run one at a time; `keep`; `alpha_random = NULL`; `alpha = 1`
@@ -224,7 +224,7 @@ rows for `alpha_random` and `keep` (and `criterion`'s second sense).
   'random'`, `'margin'`, `'onedf'`, with `by` and `statistic` always
   given), so results are identical for any `cpus`. The API, rules and
   result are as above.
-- Agreement (tests/full/test-backward_select.r, 32 selections): the same
+- Agreement (tests/full/{build,validation}/test-backward_select.r, 32 selections): the same
   terms dropped in the same order, the same terms kept and the same final
   model in every case, against lmerTest's `step()` (13 designs, ML and
   REML; the tie went to the first term in both), a matrix of four

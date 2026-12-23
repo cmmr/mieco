@@ -1,4 +1,4 @@
-# Expected results for tests/full/test-permdisp.r, from
+# Expected results for tests/full/{build,validation}/test-permdisp.r, from
 # vegan::betadisper() and vegan::permutest(). Run from the package root:
 #
 #     Rscript data-raw/expected/permdisp.r

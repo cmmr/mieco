@@ -117,6 +117,7 @@ Satyanarayan, A., Russell, R., Hoffswell, J., & Heer, J. (2016). Reactive Vega: 
 }
 \seealso{
 Other longitudinal:
+\code{\link[=dysbiosis_score]{dysbiosis_score()}},
 \code{\link[=feature_volatility]{feature_volatility()}},
 \code{\link[=first_differences]{first_differences()}},
 \code{\link[=first_distances]{first_distances()}},

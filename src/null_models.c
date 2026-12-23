@@ -50,6 +50,13 @@
 //                     enumerated, the frequencies of vegan's final tables
 //                     matched this rule's exact absorption probabilities and
 //                     rejected stricter and looser ones (plans/nestedness.md).
+//   pe                F distinct cells drawn one at a time, each with
+//                     probability proportional to its column's count among
+//                     the cells not yet drawn, as R's sample(prob =)
+//                     without replacement over the n x D cells: NST's "PE"
+//                     null model (frequencies proportional, richness
+//                     equiprobable; checked on NST 3.1.10's taxo.null()
+//                     outputs only), for stochasticity_ratio().
 //   independent_swap  n_swaps successful checkerboard swaps, and
 //   trial_swap        n_swaps attempted ones (Gotelli & Entsminger 2001;
 //                     Miklos & Podani 2004): swap_attempt() below, adapted
@@ -657,10 +664,10 @@ void bnull_init (bnull_t *bn, int model, int n, int D, const int *rpos,
   if (model == BNULL_IND_SWAP || model == BNULL_TRIAL_SWAP)
     bn->nested = null_all_nested(n, D, rpos, ridx);
 
-  if (model == BNULL_R1 || model == BNULL_R2) {
+  if (model == BNULL_R1 || model == BNULL_R2 || model == BNULL_PE) {
     int64_t *w = (int64_t *) R_alloc((size_t) D + 1, sizeof(int64_t));
     for (int f = 0; f < D; f++)
-      w[f] = model == BNULL_R1 ? csum[f] : (int64_t) csum[f] * csum[f];
+      w[f] = model == BNULL_R2 ? (int64_t) csum[f] * csum[f] : csum[f];
     bn->w = w;
   }
 
@@ -677,6 +684,7 @@ double bnull_ws_bytes (int model, int n, int D, int F) {
     case BNULL_R00:        b += nD;                                   break;
     case BNULL_R1:
     case BNULL_R2:         b += 8.0 * D;                              break;
+    case BNULL_PE:         b += nD + 8.0 * D;                         break;  // # nocov: nestedness.c, the caller, has no such model
     case BNULL_CURVEBALL:  b += 4.0 * F + 8.0 * D;                    break;
     case BNULL_QUASISWAP:  b += cnull_ws_bytes(CNULL_QUASISWAP_BIN, n, D); break;
     case BNULL_IND_SWAP:
@@ -725,6 +733,13 @@ void bnull_ws_init (const bnull_t *bn, bnull_ws_t *ws) {
       ws->fen = (int64_t *) R_alloc((size_t) D + 1, sizeof(int64_t));
       memset(ws->fen, 0, ((size_t) D + 1) * sizeof(int64_t));
       for (int f = 0; f < D; f++) fen64_add(ws->fen, D, f, bn->w[f]);
+      break;
+    case BNULL_PE:
+      ws->bits = (unsigned char *) R_alloc(nD + 1, sizeof(unsigned char));
+      memset(ws->bits, 0, nD + 1);
+      ws->fen = (int64_t *) R_alloc((size_t) D + 1, sizeof(int64_t));
+      memset(ws->fen, 0, ((size_t) D + 1) * sizeof(int64_t));
+      for (int f = 0; f < D; f++) fen64_add(ws->fen, D, f, bn->w[f] * n);
       break;
     case BNULL_CURVEBALL:
       ws->feat = (int *) R_alloc((size_t) F + 1, sizeof(int));
@@ -850,6 +865,31 @@ int bnull_draw (const bnull_t *bn, bnull_ws_t *ws, uint64_t seed, uint64_t strea
           left -= bn->w[f];
         }
         for (int t = 0; t < k; t++) fen64_add(fen, D, col[e0 + t], bn->w[col[e0 + t]]);
+      }
+      return 0;
+    }
+
+    case BNULL_PE: {
+      // A column by its free cells' total weight (Fenwick tree), then a
+      // free row of it, uniformly (rejection): together, a cell with
+      // probability proportional to its column's count.
+      int64_t *fen = ws->fen, tot = 0;
+      unsigned char *bits = ws->bits;
+      for (int f = 0; f < D; f++) tot += bn->w[f] * n;
+      int top = 1;
+      while (top * 2 <= D) top *= 2;
+      for (int e = 0; e < F; e++) {
+        int f = fen64_find(fen, D, top, (int64_t) rng_below(&rng, (uint64_t) tot));
+        int i;
+        do i = (int) rng_below(&rng, (uint64_t) n); while (bits[(size_t) i * D + f]);
+        bits[(size_t) i * D + f] = 1;
+        row[e] = i; col[e] = f;
+        fen64_add(fen, D, f, -bn->w[f]);
+        tot -= bn->w[f];
+      }
+      for (int e = 0; e < F; e++) {
+        bits[(size_t) row[e] * D + col[e]] = 0;
+        fen64_add(fen, D, col[e], bn->w[col[e]]);
       }
       return 0;
     }

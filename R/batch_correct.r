@@ -3,7 +3,7 @@
 
 
 # Batch correction: the batch_correct() wrapper, and what mmuphin(),
-# combat(), combat_seq() and conqur() share.
+# combat(), combat_seq(), conqur() and percentile_norm() share.
 #
 #   BATCH_CORRECTIONS   Facts about each method, keyed by `method` (the id):
 #                       its display name (plot titles), its aliases for
@@ -30,6 +30,7 @@ BATCH_CORRECTIONS <- local({
       ComBat,                     combat,     value,
       ComBat-seq,                 combat_seq, count,              combatseq
       ConQuR,                     conqur,     count,              conditionalquantileregression
+      Percentile Normalization,   percentile_norm, percentile,    percentilenormalization percnorm
   " )
 
   return (df)
@@ -47,20 +48,23 @@ BATCH_CORRECTIONS <- local({
 #' @param counts  The table to correct (samples \eqn{\times} features), or
 #'        any of the objects listed under **Input Types**: counts for
 #'        `mmuphin`, `combat_seq` and `conqur`; continuous values (or counts
-#'        with `norm`) for `combat`.
+#'        with `norm`) for `combat`; any non-negative abundances for
+#'        `percentile_norm`.
 #'
 #' @param method  The name of a batch correction method: `"mmuphin"`,
-#'        `"combat"`, `"combat_seq"` or `"conqur"`. Flexible matching is
+#'        `"combat"`, `"combat_seq"`, `"conqur"` or `"percentile_norm"`. Flexible matching is
 #'        supported (see below). Programmatic access via
 #'        `list_batch_corrections()`. Required: there is no default.
 #'
 #' @param batch  The batch of each sample: one value per sample (matched to
 #'        the samples by name when both are named), or the name of a column
-#'        of `data`.
+#'        of `data`. `NULL` is an error, except for `percentile_norm`, whose
+#'        samples are then one batch.
 #'
 #' @param formula  A one-sided formula over the columns of `data` naming the
 #'        covariates whose effects are **kept**, such as `~ disease + age`.
-#'        Default `NULL`: none.
+#'        Default `NULL`: none. `percentile_norm` keeps none, and refuses
+#'        one.
 #'
 #' @param data  A data.frame of sample metadata, with the columns that
 #'        `batch` and `formula` name. Rows are matched to the samples by
@@ -69,8 +73,9 @@ BATCH_CORRECTIONS <- local({
 #'        left out: see [mieco_missing].
 #'
 #' @param ...  Further arguments for the method's function, such as
-#'        `margin`, `cpus`, [combat()]'s `norm`, or [conqur()]'s
-#'        `ref_batch`. Each method keeps its own defaults.
+#'        `margin`, `cpus`, [combat()]'s `norm`, [conqur()]'s
+#'        `ref_batch`, or [percentile_norm()]'s `groups` and `control`
+#'        (required). Each method keeps its own defaults.
 #'
 #' @return The method's result: the corrected table, a mieco result of
 #'   kind `batch` (see [mieco]), with the method's attributes.
@@ -86,6 +91,7 @@ BATCH_CORRECTIONS <- local({
 #' | `combat`               | ComBat, for continuous values ([combat()]) |
 #' | `combat_seq`           | ComBat-seq, negative binomial ([combat_seq()]) |
 #' | `conqur`               | ConQuR, conditional quantile regression ([conqur()]) |
+#' | `percentile_norm`      | Percentiles of each batch's controls, for case-control studies ([percentile_norm()]) |
 #'
 #' `mmuphin` and `conqur` were designed for zero-inflated microbiome counts;
 #' `combat` for continuous, roughly normal values (log intensities, clr
@@ -93,14 +99,18 @@ BATCH_CORRECTIONS <- local({
 #' batches must be named in `formula`, or their effects are removed with the
 #' batches'. Corrected tables are for exploration and pooled analyses
 #' (ordination, PERMANOVA, prediction); differential abundance across
-#' batches is better tested with batch as a covariate.
+#' batches is better tested with batch as a covariate. `percentile_norm`
+#' fits no model: it turns each case-control study's values into
+#' percentiles of its own controls, for a pooled rank test of cases
+#' against controls.
 #'
 #' **Flexible name matching**
 #'
 #' Case insensitive and partial matching, ignoring anything but letters.
 #' E.g. `method = 'ComBat-seq'` or `'combatseq'` selects `combat_seq`.
 #' MMUPHin's function name `'adjust_batch'` and `'zicombat'` select
-#' `mmuphin`; `'conditional quantile regression'` selects `conqur`.
+#' `mmuphin`; `'conditional quantile regression'` selects `conqur`;
+#' `'percnorm'` selects `percentile_norm`.
 #'
 #' Finished code should always use the full primary option name to avoid
 #' ambiguity with future additions to the list of methods.
@@ -112,7 +122,7 @@ BATCH_CORRECTIONS <- local({
 #' @inheritSection documentation Input Types
 #'
 #' @seealso [mmuphin()], [combat()], [combat_seq()],
-#'   [conqur()], [list_batch_corrections()]; [batch_plots].
+#'   [conqur()], [percentile_norm()], [list_batch_corrections()]; [batch_plots].
 #'
 #' @export
 #' @examples
@@ -141,11 +151,19 @@ batch_correct <- function (counts, method, batch = NULL, formula = NULL, data = 
 
   method <- match_batch_correction(method)
 
+  # percentile_norm() keeps no covariates: it takes no `formula`.
+  takes_formula <- 'formula' %in% method$params
+  if (!takes_formula && !is.null(formula))
+    stop_input(
+      '`formula` is not used by ', method$name, ' (`method = "', method$id,
+      '"`), which keeps no covariates: leave it out.', arg = 'formula' )
+
   # quote(counts), so that a large table isn't copied into the call.
   do.call(
     method$func,
-    c(list(quote(counts), batch = quote(batch), formula = quote(formula),
-           data = quote(data)), list(...)) )
+    c(list(quote(counts), batch = quote(batch)),
+      if (takes_formula) list(formula = quote(formula)),
+      list(data = quote(data)), list(...)) )
 }
 
 
@@ -345,12 +363,13 @@ batch_input <- function (env = parent.frame(), nonneg = TRUE, steps = 'batch') {
 #             samples by name, else by position).
 #   info      batch_input()'s result.
 #   min_size  The fewest samples a batch may have.
+#   min_batches  The fewest batches (percentile_norm() takes one).
 #
 # Returns list(batch (a factor, one value per sample), levels, codes
 # (0-based), sizes, mod (n x q covariates, no intercept), X (n x (B + q):
 # the batch indicators, then mod)).
 #------------------------------------------------------------------------------
-batch_design <- function (batch, formula, data, info, min_size = 2L) {
+batch_design <- function (batch, formula, data, info, min_size = 2L, min_batches = 2L) {
 
   n      <- info$n
   labels <- info$labels
@@ -389,7 +408,7 @@ batch_design <- function (batch, formula, data, info, min_size = 2L) {
 
   lev <- levels(fac)
   B   <- length(lev)
-  if (B < 2)
+  if (B < min_batches)
     stop_input('`batch` must have at least two batches; it has one: ', name_list(lev), '.', arg = 'batch')
 
   sizes <- tabulate(fac, B)
@@ -474,7 +493,7 @@ batch_covariates <- function (formula, data, idx, n) {
   na <- vars[vapply(data[vars], anyNA, logical(1))]
   if (length(na)) {
     miss <- !stats::complete.cases(data[na])
-    bad  <- if (.row_names_info(data) > 0) rownames(data)[miss] else which(miss)
+    bad  <- if (.row_names_info(data) > 0) rownames(data)[miss] else which(miss)  # nocov: data[idx, ] above always has row names
     stop_input(
       'Missing values (NA) in `data` column', if (length(na) > 1) 's', ': ',
       name_list(na), ', for ', length(bad), ' sample', if (length(bad) > 1) 's',
@@ -651,8 +670,8 @@ print_mieco_batch <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
 #'
 #' `plot()` of a [batch_correct()], [mmuphin()], [combat()] or
 #' [combat_seq()] result draws [plot_shrinkage()] by default;
-#' [plot_means()] is also available. A [conqur()] result has only
-#' [plot_means()]: ConQuR estimates no batch effects. Together they are
+#' [plot_means()] is also available. A [conqur()] or [percentile_norm()]
+#' result has only [plot_means()]: neither estimates batch effects. Together they are
 #' MMUPHin's diagnostic figure for a corrected table, in base graphics.
 #'
 #' * [plot_shrinkage()]: each feature's location effect in each batch,
@@ -668,7 +687,10 @@ print_mieco_batch <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
 #'   with the 1:1 line. A batch effect spreads a feature's batch means away
 #'   from the line; the correction draws them together. [mmuphin()]'s
 #'   means are of relative abundances; [combat()]'s are of the values it
-#'   corrected; [combat_seq()]'s and [conqur()]'s are of counts.
+#'   corrected; [combat_seq()]'s and [conqur()]'s are of counts;
+#'   [percentile_norm()]'s are of percentiles, before against the controls
+#'   of every batch pooled, after against the batch's own (so its controls'
+#'   mean is 50).
 #'
 #' @section Arguments:
 #' Given to `plot()` or to the `plot_*()` function, after `x`:
@@ -687,7 +709,7 @@ print_mieco_batch <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
 #' before and after (see the examples of [mmuphin()]).
 #'
 #' @seealso [batch_correct()], [mmuphin()], [combat()],
-#'   [combat_seq()], [conqur()]; [mieco_plots].
+#'   [combat_seq()], [conqur()], [percentile_norm()]; [mieco_plots].
 #'
 #' @name batch_plots
 #' @examples
@@ -715,7 +737,8 @@ plot_mieco_batch <- function (x, type = c('shrinkage', 'means'), legend = 'right
       '`x` has lost the attributes of its correction (parts taken with `[` ',
       'drop them): plot the whole result.', arg = 'x' )
 
-  # ConQuR estimates no batch effects: its default is the means.
+  # ConQuR and percentile normalization estimate no batch effects: their
+  # default is the means.
   if (missing(type) && is.null(eff)) type <- 'means'
   type <- test_plot_type(type, c('shrinkage', 'means'))
   pos  <- plot_legend_pos(legend)
@@ -778,6 +801,8 @@ plot_mieco_batch <- function (x, type = c('shrinkage', 'means'), legend = 'right
       graphics::plot, c(list(xx[ok], yy[ok]), plot_drop(args, 'col')),
       list(
         main = main, type = 'n', las = 1,
+        caption = if (identical(method, 'percentile_norm'))
+          'Original: percentiles against the controls of every batch pooled; adjusted: against the batch\'s own',
         xlab = paste('Overall mean', what),
         ylab = paste('Batch mean', what) ),
       legend = plot_legend_spec(pos, c('Original', 'Adjusted'), col = col, pch = 16) )

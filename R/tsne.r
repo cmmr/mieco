@@ -243,15 +243,20 @@
 #' **Reproducibility**
 #'
 #' The result, including its attributes, is bit-for-bit identical from run
-#' to run, in the same or a new R session, and for any number of `cpus`:
-#' each quantity is computed by one thread in a fixed order, sums over
-#' samples are taken in sample order, and all of it is in double precision
-#' (not R's long double, whose precision varies between platforms). Random
+#' to run, in the same or a new R session, for any number of `cpus`, and on
+#' any platform: each quantity is computed by one thread in a fixed order,
+#' sums over samples are taken in sample order, all of it is in double
+#' precision (not R's long double, whose precision varies between
+#' platforms), and the exponentials and logarithms are mieco's own, not
+#' those of the system's math library, whose last bits differ. Random
 #' starts come from a PCG random number generator seeded with `seed`, not
 #' from R's, so `set.seed()` has no effect and R's random number stream is
-#' left untouched. Different compilers, processors, or math libraries can
-#' change the last bits of a result, which t-SNE amplifies, so other
-#' platforms can give a different (but equally good) layout.
+#' left untouched.
+#'
+#' That takes the same `dm`, to the last bit: t-SNE's early iterations
+#' amplify any difference, so distances computed another way (by another
+#' package, or by a metric that takes logarithms, on another platform) can
+#' give a different (but equally good) layout.
 #'
 #' @references
 #' `r mieco_refs('maaten2008', 'maaten2014', 'belkina2019', 'kobak2021', 'pedregosa2011')`
@@ -372,9 +377,7 @@ tsne <- function (
   # t-SNE doesn't depend on the scale of `dm`, but its arithmetic does: the
   # affinities' binary search starts at a precision of 1. So distances are
   # multiplied by a power of 2 (exactly) to make the largest one from 1 to 2.
-  top   <- max(dm)
-  e     <- if (top > 0) floor(log2(top)) else 0
-  scale <- 2^-min(max(e, -1000), 1000)
+  scale <- tsne_scale(dm)
 
 
   # Starting layout: 0 = given, 1 = PCoA (scaled in C), 2 = random.
@@ -406,6 +409,16 @@ tsne <- function (
       'Try a smaller `learning_rate` or `early_exaggeration`.' )
 
   result(res$points, res$kl, res$n_iter)
+}
+
+
+
+# The power of 2 that brings the largest distance to from 1 to 2, for
+# C_tsne_p() (tsne() and largevis()).
+tsne_scale <- function (dm) {
+  top <- max(dm)
+  e   <- if (top > 0) floor(log2(top)) else 0
+  2^-min(max(e, -1000), 1000)
 }
 
 

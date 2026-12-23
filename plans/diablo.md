@@ -263,7 +263,7 @@ block_splsda(counts, groups, data = NULL, n_features = NULL,
 ### C and threads
 
 - **Fit** (`src/block_splsda.c`): a block's products X⁽q⁾ᵀz and X⁽q⁾a
-  are threaded inside `pca_mult()` / `pca_cross()`, as in `plsda()`.
+  are threaded inside `pca_mult_ws()` / `pca_cross()`, as in `plsda()`.
   Blocks are updated in a fixed order. Results are identical for any
   `cpus` because those products use fixed-order sums.
 - **Tuning:**
@@ -654,7 +654,7 @@ Made while implementing:
 
 18. **`pca.c` is re-entrant.** Its statics became a per-table state
     (`pca_state_t`, reached through `pca_table_t$ctx`); `pca_cross()`,
-    `pca_mult()` and `pca_table_stats()` take the table; `pca_cross_ws()` /
+    `pca_mult_ws()` and `pca_table_stats()` take the table; `pca_cross_ws()` /
     `pca_mult_ws()` take caller scratch, and with one thread touch nothing
     static, so threads can share a table. Workers get the table through a
     per-call job struct. New: `pca_scratch_size()`, `pca_table_ss()`

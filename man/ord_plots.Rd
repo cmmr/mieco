@@ -10,15 +10,17 @@
 \code{plot()} of an ordination calls \code{\link[=plot_scatter]{plot_scatter()}}: the samples on two axes,
 with the title, axis labels, subtitle and caption taken from the
 result's attributes. An ordination with feature loadings (those of
-\code{\link[=pca]{pca()}}, \code{\link[=rpca]{rpca()}}, \code{\link[=rpca_phylo]{rpca_phylo()}}, \code{\link[=rda]{rda()}}, \code{\link[=cca]{cca()}}, \code{\link[=ca]{ca()}}, \code{\link[=plsda]{plsda()}},
-\code{\link[=oplsda]{oplsda()}} and \code{\link[=splsda]{splsda()}}) also has \code{\link[=plot_rank]{plot_rank()}}, a rank plot of the
-loadings on one axis (see \strong{Rank plots} below); the plots a result has
+\code{\link[=pca]{pca()}}, \code{\link[=rpca]{rpca()}}, \code{\link[=rpca_phylo]{rpca_phylo()}}, \code{\link[=rpca_joint]{rpca_joint()}}, \code{\link[=ctf]{ctf()}}, \code{\link[=rda]{rda()}}, \code{\link[=cca]{cca()}},
+\code{\link[=ca]{ca()}}, \code{\link[=dca]{dca()}}, \code{\link[=plsda]{plsda()}}, \code{\link[=oplsda]{oplsda()}} and \code{\link[=splsda]{splsda()}}) also has \code{\link[=plot_rank]{plot_rank()}}, a rank plot of the
+loadings on one axis (see \strong{Rank plots} below), and one of
+\code{\link[=rpca_joint]{rpca_joint()}} or \code{\link[=ctf]{ctf()}} also \code{\link[=plot_curve]{plot_curve()}} (see \strong{Several tables}
+and \strong{Repeated measures}); the plots a result has
 are listed in \code{attr(x, ".mieco")$plots} (see \link{mieco}). That is the plot
 of every ordination: from \code{\link[=dist_ord]{dist_ord()}}, \code{\link[=count_ord]{count_ord()}}, \code{\link[=pcoa]{pcoa()}}, \code{\link[=mds]{mds()}},
-\code{\link[=nmds]{nmds()}}, \code{\link[=isomap]{isomap()}}, \code{\link[=tsne]{tsne()}}, \code{\link[=umap]{umap()}}, \code{\link[=pacmap]{pacmap()}},
+\code{\link[=nmds]{nmds()}}, \code{\link[=isomap]{isomap()}}, \code{\link[=tsne]{tsne()}}, \code{\link[=umap]{umap()}}, \code{\link[=pacmap]{pacmap()}}, \code{\link[=phate]{phate()}}, \code{\link[=largevis]{largevis()}},
 \code{\link[=diffusion_map]{diffusion_map()}}, \code{\link[=dbrda]{dbrda()}}, \code{\link[=capscale]{capscale()}}, \code{\link[=capda]{capda()}}, \code{\link[=rda]{rda()}}, \code{\link[=cca]{cca()}},
-\code{\link[=ca]{ca()}}, \code{\link[=pca]{pca()}}, \code{\link[=rpca]{rpca()}}, \code{\link[=rpca_phylo]{rpca_phylo()}}, \code{\link[=dpcoa]{dpcoa()}}, \code{\link[=lda]{lda()}},
-\code{\link[=plsda]{plsda()}}, \code{\link[=oplsda]{oplsda()}}, or \code{\link[=procrustes]{procrustes()}}.
+\code{\link[=ca]{ca()}}, \code{\link[=dca]{dca()}}, \code{\link[=pca]{pca()}}, \code{\link[=rpca]{rpca()}}, \code{\link[=rpca_phylo]{rpca_phylo()}}, \code{\link[=rpca_joint]{rpca_joint()}}, \code{\link[=ctf]{ctf()}},
+\code{\link[=dpcoa]{dpcoa()}}, \code{\link[=lda]{lda()}}, \code{\link[=plsda]{plsda()}}, \code{\link[=oplsda]{oplsda()}}, or \code{\link[=procrustes]{procrustes()}}.
 }
 \details{
 The overlays the result holds are drawn on top of the samples: feature
@@ -37,14 +39,15 @@ and for an ordination of distances, the distances' metric, such as
 "Principal Coordinates Analysis of Bray-Curtis Dissimilarity".
 \item \strong{Axis labels}: the axes' names, with the percentage of the variance
 each explains (the \code{prop} attribute), for methods that have one.
-\item \strong{Subtitle}: how well the method fit, for methods that measure it: the
-\code{stress} of \code{\link[=mds]{mds()}} and \code{\link[=nmds]{nmds()}}, the \code{kl_divergence} of \code{\link[=tsne]{tsne()}}, the
+\item \strong{Subtitle}: how well the method fit, for methods that measure it (and
+for \code{\link[=dca]{dca()}}, its gradient lengths): the
+\code{stress} of \code{\link[=mds]{mds()}}, \code{\link[=nmds]{nmds()}} and \code{\link[=phate]{phate()}}, the \code{kl_divergence} of \code{\link[=tsne]{tsne()}}, the
 \eqn{R^2} (\code{r_squared} and \code{adj_r_squared}) of a constrained
 ordination, \code{r2x} and \code{r2y} of \code{\link[=oplsda]{oplsda()}}, and the \code{ss} of
 \code{\link[=procrustes]{procrustes()}}; and for a covariance biplot, the share of the variance
 the plane explains.
 \item \strong{Caption}, under the plot: the method's settings, for \code{\link[=pcoa]{pcoa()}},
-\code{\link[=isomap]{isomap()}}, \code{\link[=tsne]{tsne()}}, \code{\link[=umap]{umap()}} and \code{\link[=pacmap]{pacmap()}}; the biplot's \code{scaling},
+\code{\link[=isomap]{isomap()}}, \code{\link[=tsne]{tsne()}}, \code{\link[=umap]{umap()}}, \code{\link[=pacmap]{pacmap()}}, \code{\link[=phate]{phate()}} and \code{\link[=largevis]{largevis()}}; the biplot's \code{scaling},
 when one is given; and the \code{ellipses}, \code{hulls} and \code{spiders} drawn.
 }
 
@@ -55,7 +58,7 @@ plot.
 Arrows (loadings and constraints) are scaled to fit among the samples, as
 in any biplot: only their directions and relative lengths have meaning.
 Loadings and constraints are scaled separately. Centroids, and the
-species scores of \code{\link[=ca]{ca()}} and \code{\link[=cca]{cca()}} (\code{vegan}'s scaling 2), are drawn
+species scores of \code{\link[=ca]{ca()}} and \code{\link[=cca]{cca()}} (\code{vegan}'s scaling 2) and \code{\link[=dca]{dca()}}, are drawn
 where they are. The covariance and contribution biplots below draw the
 features as rays from the origin, at their own coordinates.
 
@@ -198,7 +201,7 @@ group's samples (Vardi & Zhang 2000), found to full precision as in
 constrained ordination are different points (fitted, not averaged in
 the plane).
 
-\strong{Weights.} The results of \code{\link[=cca]{cca()}} and \code{\link[=ca]{ca()}} carry each sample's
+\strong{Weights.} The results of \code{\link[=cca]{cca()}}, \code{\link[=ca]{ca()}} and \code{\link[=dca]{dca()}} carry each sample's
 \code{weights}, its share of the table's total, and \code{vegan} uses them by
 default: so do the means, covariances and medians here, for every kind
 but \code{"data_t"} and \code{"ehull"} (and for hulls, which have none). The
@@ -243,6 +246,30 @@ tree's internal nodes. For \code{\link[=splsda]{splsda()}}, the bars are the wei
 features that the component keeps (its \code{selected} features). \code{scaling} and \code{links} don't apply: each scaling
 multiplies an axis's loadings by one positive number, which leaves their
 ranking unchanged.
+
+\strong{Several tables:} \code{\link[=rpca_joint]{rpca_joint()}}
+
+Its scatter plot draws the test samples, projected onto the axes, as
+triangles (open, or filled with \code{groups}) unless \code{pch} is given (they
+are on a scale of their own: see "Method" in \code{\link[=rpca_joint]{rpca_joint()}}), and
+draws the loadings' arrows with one line type per table (solid, dashed,
+dotted, ...), which the caption names. It also has \code{\link[=plot_curve]{plot_curve()}}
+(\code{plot(x, type = "curve")}): the cross-validation error after each
+iteration, the mean over the tables with bars of one standard deviation;
+the arguments other than \code{...} don't apply to it.
+
+\strong{Repeated measures:} \code{\link[=ctf]{ctf()}}
+
+Its rows are subjects, so \code{groups} has one value per subject (named by
+subject, or in the rows' order), or is a column of \code{data} with a row per
+subject; or else one value per sample, or a column of \code{data} with a row
+per sample (the samples of its \code{trajectories}), when each subject takes
+its first sample's value. Its \code{\link[=plot_curve]{plot_curve()}} (\code{plot(x, type = "curve")})
+draws each subject's trajectory on component \code{axes[[1]]} of the
+factorization (a column of \code{trajectories}, not an axis of the subject
+biplot): its samples against their states, joined in order of state,
+coloured by \code{groups}; numeric states are placed at their values, others
+in order. \code{col} and \code{legend} apply as to the scatter plot.
 }
 \section{Arguments}{
 
@@ -276,7 +303,7 @@ Default \code{10}. In a rank plot, how many features to name, those with the
 largest loadings (among \code{numerator} and \code{denominator}, when given).
 Drawn as arrows for \code{\link[=pca]{pca()}}, \code{\link[=rpca]{rpca()}}, \code{\link[=rpca_phylo]{rpca_phylo()}}, \code{\link[=rda]{rda()}},
 \code{\link[=plsda]{plsda()}} and \code{\link[=oplsda]{oplsda()}}, and as labelled points for the species scores
-of \code{\link[=ca]{ca()}} and \code{\link[=cca]{cca()}}. With \code{scaling = 'contribution'}, those
+of \code{\link[=ca]{ca()}}, \code{\link[=cca]{cca()}} and \code{\link[=dca]{dca()}}. With \code{scaling = 'contribution'}, those
 contributing most to the plane first. With \code{arrows}, how many of them
 to draw.
 \item \code{arrows}: Features of a table to draw as arrows in place of the

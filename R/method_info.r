@@ -6,7 +6,7 @@
 #------------------------------------------------------------------------------
 # What a program needs to know to offer a method, beyond its registry's own
 # columns (plans/fn_schema.md, Part B). One row per method of every wrapper
-# (list_methods()); tests/full/test-method_info.r checks that every method
+# (list_methods()); tests/full/{build,validation}/test-method_info.r checks that every method
 # has exactly one, and that `input` still describes what the function does.
 #
 #   input     What values the method takes:
@@ -156,6 +156,7 @@ METHOD_INFO <- utils::read.csv(
     batch_correct, combat,                    abundances,  n p, johnson2007
     batch_correct, combat_seq,                counts,      n p, zhang2020
     batch_correct, conqur,                    counts,      n p, ling2022
+    batch_correct, percentile_norm,           proportions, n p, gibbons2018
     feature_assoc, vlr,                       proportions, n p^2, aitchison1986 lovell2015
     feature_assoc, rho_p,                     proportions, n p^2, erb2016 lovell2015
     feature_assoc, phi_s,                     proportions, n p^2, lovell2015
@@ -169,6 +170,7 @@ METHOD_INFO <- utils::read.csv(
     feature_assoc, assoc_pearson,             proportions, n p^2, pearson1896
     count_ord,     ca,                        abundances,  n p, greenacre2007
     count_ord,     cca,                       abundances,  n p, braak1986
+    count_ord,     dca,                       abundances,  n p, hill1980
     count_ord,     dpcoa,                     abundances,  n p, pavoine2004
     count_ord,     lda,                       abundances,  n p^2, fisher1936
     count_ord,     oplsda,                    abundances,  n p, trygg2002
@@ -201,15 +203,19 @@ METHOD_INFO <- utils::read.csv(
     da_test,       indicator_species,         counts,      n p, dufrene1997 decaceres2010
     da_test,       metagenomeseq,             counts,      n p, paulson2013
     da_test,       metagenomeseq_zig,         counts,      n p, paulson2013
+    da_test,       corncob,                   counts,      n p, martin2020
+    da_test,       rademu,                    counts,      n p^3, clausen2026
     dist_ord,      capda,                     distances,   n^2, anderson2003
     dist_ord,      capscale,                  distances,   n^3, legendre1999
     dist_ord,      dbrda,                     distances,   n^2, mcardle2001 legendre1999
     dist_ord,      diffusion_map,             distances,   n, coifman2006
     dist_ord,      isomap,                    distances,   n^2, tenenbaum2000
+    dist_ord,      largevis,                  distances,   n, tang2016
     dist_ord,      mds,                       distances,   n^2, leeuw1977
     dist_ord,      nmds,                      distances,   n^2, kruskal1964
     dist_ord,      pacmap,                    distances,   n, wang2021
     dist_ord,      pcoa,                      distances,   n^2, gower1966
+    dist_ord,      phate,                     distances,   n^3, moon2019
     dist_ord,      tsne,                      distances,   n^2, maaten2008
     dist_ord,      umap,                      distances,   n, mcinnes2018
     dist_test,     anosim,                    distances,   n^2, clarke1993a
@@ -224,6 +230,7 @@ METHOD_INFO <- utils::read.csv(
     alpha_test,    alpha_ttest,               values,      n, 
     alpha_test,    alpha_lm,                  values,      n, kuznetsova2017
     alpha_test,    alpha_gam,                 values,      n, wood2011 wood2017
+    alpha_test,    alpha_clme,                values,      n, jelsema2016 farnan2014
     alpha_test,    alpha_cor,                 values,      n, 
   " )
 

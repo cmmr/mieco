@@ -195,7 +195,7 @@ Follows [README.md](README.md) § "Result attributes and plots".
 - Tests: the link check follows `method`, `norm` and `scale`, not the
   result's column names.
 
-## Tests (`tests/full/test-plot.r`, section "Biplot scalings")
+## Tests (`tests/full/{build,validation}/test-plot.r`, section "Biplot scalings")
 
 Numeric helpers, exactly (at 1e-12):
 

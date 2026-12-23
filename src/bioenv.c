@@ -82,6 +82,15 @@
 // Merge sort: insertion-sorted runs of this length.
 #define BE_RUN 32
 
+// Distances this close are tied (Spearman and Kendall). The
+// variables are standardized, so distances are of order 1,
+// and distances that are equal but for rounding (between
+// evenly spaced values, say) differ by about 1e-15. Which of
+// those come out equal depends on the last bits of scale()'s
+// means, which R sums in long double: more precise than
+// double on x86-64, not on Apple silicon.
+#define BE_TIE 1e-10
+
 static int           be_n;       // Samples.
 static size_t        be_np;      // Pairs, n(n - 1) / 2.
 static int           be_p;       // Variables.
@@ -315,7 +324,7 @@ static double subset_cor(const int *comb, int k, double *d, double *w, int *iw) 
     double n1 = 0;
     size_t run = 1;
     for (size_t s = 1; s <= N; s++) {
-      if (s < N && d[ord[s]] == d[ord[s - 1]]) { run++; continue; }
+      if (s < N && d[ord[s]] - d[ord[s - 1]] <= BE_TIE) { run++; continue; }
       n1 += (double) run * (double) (run - 1) / 2;
       run = 1;
     }
@@ -333,7 +342,7 @@ static double subset_cor(const int *comb, int k, double *d, double *w, int *iw) 
       double n3 = 0;
       size_t lo = 0;
       for (size_t s = 1; s <= N; s++) {
-        if (s < N && d[ord[s]] == d[ord[s - 1]]) continue;
+        if (s < N && d[ord[s]] - d[ord[s - 1]] <= BE_TIE) continue;
         if (s - lo > 1) {
           kendall_sort_count(seq + lo, buf, s - lo);
           n3 += kendall_tied_sorted(seq + lo, s - lo);
@@ -357,7 +366,7 @@ static double subset_cor(const int *comb, int k, double *d, double *w, int *iw) 
       order_by(d, ord, buf, N);
       size_t lo = 0;
       for (size_t s = 1; s <= N; s++) {
-        if (s < N && d[ord[s]] == d[ord[s - 1]]) continue;
+        if (s < N && d[ord[s]] - d[ord[s - 1]] <= BE_TIE) continue;
         double rk = ((double) lo + (double) s + 1) / 2;
         for (size_t t = lo; t < s; t++) d[ord[t]] = rk;
         lo = s;

@@ -225,7 +225,8 @@ leave-one-out) isn't provided.
 
 SourceTracker 1's R script defines \code{sourcetracker()}, the same method
 (it isn't a package on CRAN). FEAST (Shenhav et al. 2019; package
-'FEAST' on GitHub) is the other common source-tracking method.
+'FEAST' on GitHub) is the other common source-tracking method: see
+\code{\link[=feast]{feast()}}.
 }
 
 \section{Input Types}{

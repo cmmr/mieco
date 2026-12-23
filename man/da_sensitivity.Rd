@@ -124,6 +124,8 @@ none; \code{list_da_tests()} lists them in \code{settings}, \code{default_settin
    \code{\link[=deseq2]{deseq2()}}, \code{\link[=deseq2_lrt]{deseq2_lrt()}} \tab \strong{\code{norm}} (\code{"rle_poscounts"}, \code{"tmm"}, \code{"css"}, \code{"gmpr"}), \code{fit_type} (\code{"parametric"}, \code{"local"}, \code{"mean"}) \cr
    \code{\link[=edger]{edger()}}, \code{\link[=edger_lrt]{edger_lrt()}}, \code{\link[=edger_exact]{edger_exact()}}, \code{\link[=limma_voom]{limma_voom()}} \tab \strong{\code{norm}} (\code{"tmm"}, \code{"rle_poscounts"}, \code{"css"}, \code{"gmpr"}, \code{"none"}) \cr
    \code{\link[=metagenomeseq]{metagenomeseq()}} \tab \strong{\code{norm}} (\code{"css"}, \code{"tmm"}, \code{"rle_poscounts"}, \code{"gmpr"}, \code{"percent"}) \cr
+   \code{\link[=corncob]{corncob()}} \tab \strong{\code{phi_formula}} (\code{"~1"}) \cr
+   \code{\link[=rademu]{rademu()}} \tab \strong{\code{constraint_param}} (0.01, 0.1, 1) \cr
 }
 
 
@@ -177,6 +179,16 @@ puts them, larger values allow more variation and give wider intervals
 \item \code{norm}: the normalization, an assumption about each sample's total
 load (its scale): size factors for the count models, the log-ratio
 transform for the others.
+\item \code{phi_formula}: \code{\link[=corncob]{corncob()}}'s model of each feature's variability:
+the base run's (by default the abundance model, so that the
+variability may differ with the same covariates) against \code{"~1"}, the
+same variability in every sample, which is what the other count
+models assume. Any formulas of the variables in \code{data} can be given
+as strings.
+\item \code{constraint_param}: what \code{\link[=rademu]{rademu()}}'s estimates are relative to: the
+median of the features' log fold differences, smoothed over this
+distance. Each run repeats every score test, so start with a
+\code{score_tests} that names what you want to know.
 \item \code{zero_handling}, \code{transform}, \code{scale_model}, \code{fit_type}: as in
 \code{\link[=linda]{linda()}}, \code{\link[=maaslin2]{maaslin2()}}, \code{\link[=dirmult_lm]{dirmult_lm()}} and \code{\link[=deseq2]{deseq2()}}.
 }

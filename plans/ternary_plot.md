@@ -136,7 +136,7 @@ DA results instead. The `labels` most abundant features are named.
   on the edges, labelled as before. Subtitle: "Centred: perturbed by the
   inverse of the geometric mean (a, b, c)".
 - Points (`ord_plot_look()` colours/symbols), ellipses (`lines()` in the
-  group colour), legend via `plot_legend()`. Title: "Ternary plot of a, b,
+  group colour), legend via `plot_legend_spec()`. Title: "Ternary plot of a, b,
   c" / "Mean relative abundance in A, B, C". All through `plot_do()`, so
   `main`, `sub`, `cex` ... in `...` override.
 
@@ -297,7 +297,7 @@ Follows [README.md](README.md) § "Result attributes and plots".
 ## Outcome (from the implementing session's final report)
 
 - **Commit:** `468d309` (`R/ternary_plot.r`, `src/ternary_plot.c`,
-  `tests/full/test-ternary_plot.r`, `man/plot_ternary.Rd`, and the
+  `tests/full/build/test-ternary_plot.r`, `man/plot_ternary.Rd`, and the
   shared files).
 - **Tests:** 160 new in `test-ternary_plot.r`, plus 1 smoke line. Full
   suite on an `-O2` install (R 4.3.3): 33,020 at home (baseline 32,859)

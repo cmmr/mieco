@@ -154,8 +154,9 @@
 #'   stream of negative samples, and the jitter of spectral starts. `umap()`
 #'   makes those from `seed` instead, with the same streams of negative
 #'   samples (PCG) from the same seeds; given the same seeds and starting
-#'   coordinates, the two give the same coordinates (to the last bit, for
-#'   the same compiler and math library).
+#'   coordinates, the two give the same coordinates (to the last bit, where
+#'   uwot is compiled for x86-64 with the GNU C library, whose `powf()`
+#'   `umap()` uses on every platform).
 #' * The spectral start's eigenvectors are computed by block Lanczos
 #'   iteration, the same solver as [pcoa()]'s, to relative residuals of
 #'   \eqn{10^{-14}} (at worst \eqn{10^{-10}}) rather than `RSpectra`'s
@@ -180,7 +181,9 @@
 #'
 #' **Reproducibility**
 #'
-#' Results are identical from run to run and for any number of `cpus`.
+#' Results are identical from run to run, for any number of `cpus`, and,
+#' from the same `dm`, on any platform (to rounding: the exponentials and
+#' powers are mieco's own, not those of the system's math library).
 #'
 #' @references
 #' `r mieco_refs('mcinnes2018', 'melville2020', 'wu2000')`
@@ -260,7 +263,7 @@ umap <- function (
     # Nothing to arrange for fewer than 2 samples, so nothing to say.
     if (n >= 2)
       say_auto('n_epochs', n_epochs, auto_line(
-        'n_epochs', n_epochs, if (n <= 10000) 'up to 10,000 samples' else 'over 10,000 samples' ))
+        'n_epochs', n_epochs, if (n <= 10000) 'up to 10,000 samples' else 'over 10,000 samples' ))  # nocov (as above)
   }
 
   ab <- umap_ab(spread, min_dist)
@@ -357,9 +360,10 @@ umap_ab <- function (spread, min_dist) {
 
 
 # PCoA starting coordinates, each axis centered and scaled to standard
-# deviation `sdev`, as uwot's "spca". NULL if there are fewer than k axes.
+# deviation `sdev`, as uwot's "spca", for umap() and largevis(). NULL if
+# there are fewer than k axes.
 umap_pcoa_init <- function (dm, n, k, sdev, cpus) {
   x <- pcoa_start(dm, n, k, cpus)
   if (is.null(x)) return (NULL)
-  scale(x, scale = apply(x, 2, stats::sd) / sdev)
+  .Call(C_umap_scale, x, sdev)
 }

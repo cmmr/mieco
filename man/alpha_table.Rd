@@ -15,8 +15,9 @@ A data frame with a row per row of \code{x}, in the same order:
 \itemize{
 \item \code{metric}: the alpha diversity metric.
 \item \code{comparison}: what the row tests: the two groups compared
-(\code{"a vs b"}), or the model's term; \code{NA} for a test of one variable
-as a whole (\code{\link[=alpha_kruskal]{alpha_kruskal()}}, \code{\link[=alpha_cor]{alpha_cor()}}).
+(\code{"a vs b"}), the model's term, or \code{\link[=alpha_clme]{alpha_clme()}}'s winning
+pattern; \code{NA} for a test of one variable as a whole
+(\code{\link[=alpha_kruskal]{alpha_kruskal()}}, \code{\link[=alpha_cor]{alpha_cor()}}).
 \item \code{effect}: the test's effect size (\code{NA} if it has none: the terms of
 \code{\link[=alpha_lm]{alpha_lm()}}).
 \item \code{statistic}: the test statistic.

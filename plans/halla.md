@@ -12,6 +12,14 @@ are not ported (see "Scope"). Read [README.md](README.md) first, then
 [cross_assoc.md](cross_assoc.md), whose pairwise code this item reuses.
 
 
+## Decisions (2026-12-21)
+
+These settle every "ask the user" in this plan; where the text below
+still says to ask, this section wins.
+
+- New argument names accepted: `fnr`, `rank_by`, `gini_tolerance`, `linkage`, `max_freq` (supervisor's choice). Add them to parameter_names.md.
+
+
 ## What it is
 
 HAllA (Ghazi et al. 2022) finds **blocks of associated features** between
@@ -294,3 +302,66 @@ cheap.
   rate. *JRSS B*, 57, 289–300. doi:10.1111/j.2517-6161.1995.tb02031.x
 - Breiman, L., Friedman, J., Olshen, R., & Stone, C. (1984).
   *Classification and Regression Trees*. Wadsworth (Gini impurity).
+
+
+## Decisions made while implementing (2026-12-21)
+
+- **Source read:** the 0.8.40 sdist from PyPI (`setup.py` says 0.8.40 there;
+  GitHub `master` still says 0.8.30). Its `config.yaml` defaults are the
+  ones in the table above. Two things the plan didn't know: 0.8.40's
+  `similarity.py` imports the R package XICOR through rpy2 at load (as
+  `stats.py` imports eva), so the fixture environment needs both; and
+  `logger.py` imports `pkg_resources`, so setuptools < 81.
+- **The result is a data frame of blocks**, kind `halla`, not a list of
+  class `mieco_halla` (the 2026-12-03 rules: one class `mieco` ahead of a
+  base class, no `mieco_<kind>` classes, results that are tables are data
+  frames). The pairs (a `cross_assoc` result), the two trees (`hclust`)
+  and the settings are attributes. Parts: `blocks` (default; the member
+  lists as `"; "`-separated text), `members` (one row per block, table and
+  feature: the unambiguous flat form for a front end), `associations`.
+- **Arguments:** `pseudocount = 'auto'` as `cross_assoc()` now has it (the
+  plan's `NULL` predates "auto"). `fnr` in [0, 1): with `fnr = 1` every
+  block, the root included, would be "dense". `max_freq` in (0, 1].
+  `linkage`: SciPy's `'average'`, `'complete'`, `'single'`, `'weighted'`
+  (the methods HAllA would accept on 1 - |r| that SciPy computes by
+  `nn_chain()` or the MST; centroid, median and ward need Euclidean
+  distances).
+- **max_freq** is applied to the values correlated, i.e. after `norm`
+  (HAllA has no `norm`: it is given the table it correlates). A missing
+  value counts as one value, as `np.unique()` counts NaN.
+- **Pairs without a correlation** (a feature constant over the pair's
+  samples, or fewer than 3 samples) get similarity 0, statistic 0 and
+  p = 1, as HAllA's `spearman()` / `pearson()`, and count in the
+  adjustment; `halla()` does not warn about them as `cross_assoc()` does.
+- **q-values** are `p.adjust()`'s; statsmodels' `fdr_bh` agrees to about
+  1e-16 relative and its rejects exactly on every fixture (including no
+  q exactly at `alpha`; the plan's "confirm" holds as far as the fixtures
+  reach). `rank_by = 'average'` uses R's `mean()` (NumPy's pairwise sum can
+  differ in the last bit; documented).
+- **Tables with NAs:** within-table correlations pair by pair on the
+  shared samples in C (`C_halla_pairwise()`, threaded over features),
+  since `cross_assoc()`'s kernel takes NAs only in `y`. `x` still can't
+  have NAs (as `cross_assoc()`).
+- **The block search is in C** (`C_halla_blocks()`), not R: with few
+  significant pairs scattered over a large table, HAllA's recursion visits
+  up to p x q blocks, too many for an R loop. It uses 2-D prefix sums in
+  tree order and an explicit stack in HAllA's order, and stops at a block
+  with no significant pair (no sub-block can be dense when fnr < 1; the
+  blocks are unchanged, which the tests check against a plain R port of
+  the recursion without that shortcut).
+- **A table of one feature** works (HAllA's `linkage()` fails on it): its
+  tree is `NULL` in the result, a single leaf in the search.
+- **At least 3 samples** are required.
+- **Hallagram:** `x`'s features label the rows on the left and the key is
+  on the right, as `cross_assoc()`'s heatmap (the plan said x labels on the
+  right, as HAllA's figure). The clustermap variant (`dendrograms = TRUE`)
+  was not added: `plot(attr(res, 'x_tree'))` draws a tree.
+- **Fixtures:** `data-raw/expected/halla.py` runs 15 HAllA configurations
+  on four table pairs and SciPy's `linkage()` on four tie cases; every
+  similarity, p and q matches to 1e-13, and rejects, kept features, merge
+  orders and blocks (members and rank) exactly. Text outputs are committed
+  under `data-raw/expected/halla/` (460 KB with the inputs; each pair's
+  values are written once per table pair, metric and `max_freq`).
+- **Found elsewhere:** `cross_assoc()`'s heatmap key lost its tick labels
+  off the device's edge in wide figures (fixed: the right margin grows with
+  the plot, as `composition_barplot()`'s).

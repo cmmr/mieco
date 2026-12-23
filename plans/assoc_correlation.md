@@ -146,7 +146,7 @@ is then the whole Hmisc recipe; the example in the docs shows it.
 - Edge cases: 3 samples, ties, a constant feature, NAs (pairwise
   complete), `min_samples` excluding pairs, two features.
 - `identical()` for cpus 1, 2, 4, with and without permutations.
-- `feature_assoc(counts, 'spearman')` routes here; `tests/full/test-wrapper_args.r`
+- `feature_assoc(counts, 'spearman')` routes here; `tests/full/build/test-wrapper_args.r`
   passes for the new rows; smoke lines.
 
 

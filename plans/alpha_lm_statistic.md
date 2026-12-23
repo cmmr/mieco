@@ -230,7 +230,7 @@ its transformed table (dense, sparse, many features); `cpus` 1, 2, 4
 identical; `reml = TRUE` and `FALSE` give identical `'lrt'` tables.
 
 
-## Tests (`tests/full/test-alpha_lm_statistic.r`)
+## Tests (`tests/full/{build,validation}/test-alpha_lm_statistic.r`)
 
 The fixtures above; every refusal with its message (`'lrt'` with
 `'onedf'`, pairs, `at`, `trend`; `'wald'` with `'random'`; `'wald'` with
@@ -291,7 +291,7 @@ As planned, with these details:
   `drop1()`/`anova()` of default fits are compared for random intercepts
   only: with random slopes lme4's default refits stop short (by 0.015 in
   one LRT); the polished likelihoods are the reference there.
-- **Agreement** (`tests/full/test-alpha_lm_statistic.r`, 5,389 tests):
+- **Agreement** (`tests/full/{build,validation}/test-alpha_lm_statistic.r`, 5,389 tests):
   LR 2e-7 absolute (slopes 2e-6), reduced models' log-likelihoods never
   below the polished ones (−1e-9); Wald chi-squares, z, se, intervals 1e-6
   relative (slopes 1e-5), p-values 1e-5 (slopes 1e-4); lme4's default

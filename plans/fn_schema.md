@@ -104,7 +104,7 @@ per-function override of `choices`, `min`, `max` or `max_n`.
 |:--|:--|
 | The specs: by name, the per-function overrides, rules, returns | `R/schema_specs.r` |
 | `mieco_schema()`, `mieco_check()`, the Rd reader, the model-term builder | `R/mieco_schema.r` |
-| Tests | `tests/full/test-mieco_schema.r` (coverage and drift), `tests/full/test-mieco_check.r`; one smoke line each in `tests/cran/test-smoke.r` |
+| Tests | `tests/full/{build,validation}/test-mieco_schema.r` (coverage and drift), `tests/full/{build,validation}/test-mieco_check.r`; one smoke line each in `tests/cran/test-smoke.r` |
 | Reference index | `pkgdown/_pkgdown.yml`, beside `list_wrappers()` |
 
 ### One spec per name (design point 1)
@@ -280,7 +280,7 @@ checked exactly as before, and nothing slows down.
 
 ### The schema can't drift from the code (design point 3)
 
-Tests in `tests/full/test-mieco_schema.r`:
+Tests in `tests/full/{build,validation}/test-mieco_schema.r`:
 
 1. **Coverage.** Every export (and every covered `plot()` method) has an
    entry; every formal resolves to a spec; no spec names a formal that
@@ -377,8 +377,8 @@ change to Part A.
 | `mieco_schema()`, `mieco_check()`, the help-page reader, the checks | `R/mieco_schema.r` |
 | The specs: `PARAM_SPECS` (by name), `FN_PARAMS` (per function), `FN_RULES`, `FN_RETURNS` | `R/schema_specs.r` |
 | One probe call per export, and the checks a probe can't make (`SCHEMA_PROBE_SKIP`, with reasons) | `tests/full/schema_probes.r` |
-| Coverage and drift tests (about 14,000 expectations, under a minute) | `tests/full/test-mieco_schema.r` |
-| `mieco_check()` tests | `tests/full/test-mieco_check.r` |
+| Coverage and drift tests (about 14,000 expectations, under a minute) | `tests/full/{build,validation}/test-mieco_schema.r` |
+| `mieco_check()` tests | `tests/full/{build,validation}/test-mieco_check.r` |
 | Glossary rows for the second meanings | [parameter_names.md](parameter_names.md) §1 |
 
 - **389 functions** are described: the 300 exports (the 298 surveyed,
@@ -483,7 +483,7 @@ The owner reviewed Part A and asked for Part B.
   pages gave two titles (the longer was kept; **check it**).
 - `list_references(keys)` (exported) gives the table, each text parsed
   into authors, year, title, source and DOI.
-  `tests/full/test-references.r` checks that every reference is cited by
+  `tests/full/{build,validation}/test-references.r` checks that every reference is cited by
   some page, and that every dated one parses.
 
 ### Registry columns
@@ -494,7 +494,7 @@ before `seed`, `tree`, `added`:
 
 | Column | Source |
 |:--|:--|
-| `input` | `METHOD_INFO` (`R/method_info.r`), observed by `data-raw/method_input.r`, and checked again by `tests/full/test-method_info.r` |
+| `input` | `METHOD_INFO` (`R/method_info.r`), observed by `data-raw/method_input.r`, and checked again by `tests/full/{build,validation}/test-method_info.r` |
 | `continuous`, `covariates`, `blocked`, `random` | computed from the functions and the schema (`groups`'s class, `design`, `strata` / `subjects`, the `formula` model's random effects) |
 | `cost` | `METHOD_INFO`, measured by `data-raw/method_cost.r` |
 | `draws`, `cpus` | computed from the functions' formals |
@@ -542,7 +542,7 @@ registered method has both.
   (between `<!-- topics:start -->` and `<!-- topics:end -->`) and
   `_pkgdown.yml`'s `reference:` block. The index now lists pages instead
   of `has_concept()` selectors; the pages are the same.
-- `tests/full/test-topics.r` checks that every export is placed under a
+- `tests/full/{build,validation}/test-topics.r` checks that every export is placed under a
   task, every index entry is a page, and both files are as generated.
 - One new README task, "Programmatic access", for the listers,
   `mieco_schema()`, `mieco_check()` and `list_references()`.
@@ -805,9 +805,9 @@ had offered as valid. What changed:
 |:--|:--|
 | `mieco_resolve()`, `mieco_data()`, the evaluator (conditions, rules, needs, the wrappers' design) shared with `mieco_check()` | `R/mieco_resolve.r` |
 | `FN_NEEDS`, `DATA_RULES`, `PLOT_ARG_METHODS` | `R/schema_specs.r` |
-| The needs against the functions, on datasets that each fail one need | `tests/full/schema_needs.r`, `tests/full/test-schema_needs.r`, `data-raw/schema_needs.r` |
-| The conditions' test vectors | `inst/schema/conditions.json`, made by `data-raw/schema_conditions.r`, checked by `tests/full/test-schema_conditions.r` |
-| `mieco_resolve()` and the rest | `tests/full/test-mieco_resolve.r` |
+| The needs against the functions, on datasets that each fail one need | `tests/full/schema_needs.r`, `tests/full/validation/test-schema_needs.r`, `data-raw/schema_needs.r` |
+| The conditions' test vectors | `inst/schema/conditions.json`, made by `data-raw/schema_conditions.r`, checked by `tests/full/build/test-schema_conditions.r` |
+| `mieco_resolve()` and the rest | `tests/full/{build,validation}/test-mieco_resolve.r` |
 
 - **The data summary** (`data` of `mieco_check()` and `mieco_resolve()`)
   gains, all optional: per column `n` (samples per level, in the order of
@@ -1029,7 +1029,7 @@ argument set to each of its values.
   `analytic` refusal now name their argument; `clust` refuses infinite
   distances with an input error (Bray-Curtis of clr values gave R's
   `hclust()` error).
-- **The test**: `tests/full/test-schema_choices.r` runs every offered
+- **The test**: `tests/full/{build,validation}/test-schema_choices.r` runs every offered
   choice, and every registry row left out, through the probes, and the
   wrappers' `norm` with every metric. A choice refused must be ruled out
   by `mieco_resolve()` for the same call, or listed in
@@ -1052,7 +1052,7 @@ A form labels its controls ("Normalization", "Transform") and its choices
 `mieco_check()` take `labels`:
 
 - `NULL` (the default): every message is word for word as before;
-  `tests/full/test-schema_labels.r` pins a representative set (problems of
+  `tests/full/{build,validation}/test-schema_labels.r` pins a representative set (problems of
   each kind, `params`' `why`, `choices`' reasons, the needs of the data).
 - A list named by argument, each a label (`"Normalization"`) or
   `list(label = , choices = c(<id> = <label>, ...))`. Then an argument is

@@ -272,7 +272,7 @@ principal_response_curves <- function (
     if (is.null(v))
       stop_input('`', arg, '` is NULL (a misspelled column, such as meta$tretment?).', arg = arg)
     if (anyNA(v))
-      stop_input('`', arg, '` must not contain NAs.', arg = arg, class = 'mieco_na_error')
+      stop_input('`', arg, '` must not contain NAs.', arg = arg, class = 'mieco_na_error')  # nocov: na_rule() has left out samples with NA in `treatment` and `time`
     v
   }
 
@@ -293,7 +293,7 @@ principal_response_curves <- function (
 
   st <- per_sample(strata, 'strata', data, idx, labels, n, ref = '`counts`')
   pl <- per_sample(plots,  'plots',  data, idx, labels, n, ref = '`counts`')
-  if (!is.null(pl) && anyNA(pl)) stop_input('`plots` must not contain NAs.', arg = 'plots', class = 'mieco_na_error')
+  if (!is.null(pl) && anyNA(pl)) stop_input('`plots` must not contain NAs.', arg = 'plots', class = 'mieco_na_error')  # nocov: na_rule() has left out samples with NA in `plots`
 
   pm <- perm_matrix(permutations, n)
   if (sum(!is.null(st), !is.null(pl), !is.null(pm$perms)) > 1)

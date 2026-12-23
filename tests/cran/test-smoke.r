@@ -231,6 +231,9 @@
   # Associations between two tables.
   z <- cross_assoc(counts[1:10, 1:5], data.frame(a = 1:10, b = (1:10)^2, c = c(5:1, 1:5)), cpus = cpus)
   expect_true(is_mieco(z, 'cross_assoc') && nrow(z) == 15L && all(abs(z$association) <= 1) && all(z$p_value >= 0 & z$p_value <= 1))
+  z <- halla(counts[, 1:5], counts[, 6:10] + counts[, 1:5], cpus = cpus)
+  expect_true(is_mieco(z, 'halla') && nrow(attr(z, 'associations')) == 25L && all(z$n_x >= 1L & z$n_y >= 1L) &&
+              all(z$fraction_significant >= 0.8) && all(z$best_q >= 0 & z$best_q <= 0.05))
 
   # Contaminant identification.
   dc_conc <- exp(seq(0, 3, length.out = 20))
@@ -279,6 +282,11 @@
   acl <- abundance_classes(counts, 'grp', meta, cpus = cpus)
   expect_true(is_mieco(acl, 'abundance_classes') && nrow(acl) == 24L && is.factor(acl$class))
 
+  # The abundance-occupancy core.
+  cocc <- suppressWarnings(core_occupancy(counts, 'grp', meta, cpus = cpus))
+  expect_true(is_mieco(cocc, 'core_occupancy') && nrow(cocc) == ncol(counts) && is.logical(cocc$core) && any(cocc$core))
+  expect_true(is.data.frame(attr(cocc, 'curve')) && all(is.finite(attr(cocc, 'curve')$mean_bc)))
+
   # Shared features of groups.
   sf <- shared_features(mieco::ex_counts, c('oral', 'oral', 'skin', 'gut'), cpus = cpus)
   expect_true(is_mieco(sf, 'shared_features') && nrow(sf) == 3L && sum(sf$n_features) == 6L)
@@ -313,6 +321,11 @@
   expect_true(is_mieco(rcn, 'dist') && all(rcn > 0 & rcn <= 1))
   asm <- assembly_processes(mieco::ex_counts, mieco::ex_tree, n_draws = 9L, cpus = cpus)
   expect_true(is_mieco(asm, 'assembly') && nrow(asm) == 6L && is.factor(asm$process))
+  nst <- stochasticity_ratio(counts, rep(c('a', 'b'), each = 10), n_draws = 9L, n_bootstraps = 9L, cpus = cpus)
+  expect_true(is_mieco(nst, 'stochasticity_ratio') && nrow(nst) == 2L && all(is.finite(nst$mst)))
+  icp <- icamp(mieco::ex_counts, mieco::ex_tree, min_bin_size = 2L, n_draws = 9L, cpus = cpus)
+  expect_true(is_mieco(icp, 'icamp') && nrow(icp$pairs) == 6L)
+  expect_true(all(abs(rowSums(icp$pairs[, 3:7]) - 1) < 1e-9))
 
   # Longitudinal: 5 subjects at 4 states.
   lm_meta <- data.frame(
@@ -331,6 +344,12 @@
   fvo <- feature_volatility(counts, 'subj', 'day', 'grp', lm_meta, n_trees = 10L, n_bootstraps = 50L, cpus = cpus)
   expect_true(is_mieco(fvo, 'feature_volatility') && nrow(fvo$predictions) == 4L &&
               all(is.finite(fvo$features$importance)) && nrow(fvo$means) == 8L * nrow(fvo$features))
+  dys <- dysbiosis_score(dm, 'grp', 'a', lm_meta, subjects = 'subj')
+  expect_true(is_mieco(dys, 'alpha') && length(dys) == 20L && all(dys >= 0, na.rm = TRUE) && is.logical(attr(dys, 'dysbiotic')))
+  cz <- counts; cz[cz < 3] <- 0
+  ct <- ctf(cz, 'subj', 'day', lm_meta, cpus = cpus)
+  expect_true(is_mieco(ct, 'ord') && nrow(ct) == 5L && all(is.finite(ct)) &&
+              nrow(attr(ct, 'trajectories')) == 20L && drawn_by('curve', ct))
   nm <- nmit(counts, 'subj', lm_meta, cpus = cpus)
   expect_true(is_mieco(nm, 'dist') && attr(nm, 'Size') == 5L && all(is.finite(nm)) && all(nm >= 0))
 
@@ -355,6 +374,8 @@
   expect_identical(batch_correct(counts, 'combat_seq', 'grp', ~ x, meta, cpus = cpus), bs)
   expect_true(all(c('mmuphin', 'combat', 'combat_seq', 'conqur') %in% list_batch_corrections('id')))
   expect_identical(match_batch_correction('ConQuR')$id, 'conqur')
+  pn <- percentile_norm(counts, 'grp', rep(c('h', 'd'), 10), 'h', meta, min_controls = 5L, cpus = cpus)
+  expect_true(is_mieco(pn, 'batch') && identical(dimnames(pn), dimnames(counts)) && all(pn >= 0 & pn <= 100))
 
   # Associations: SparCC.
   z <- sparcc(counts[, 1:10], n_draws = 5L, permutations = 9L, cpus = cpus)
@@ -411,6 +432,10 @@
   expect_true(all(is.finite(as.matrix(an$nodes[2:5]))) && is.logical(an$nodes$hub))
   expect_true(is.factor(an$nodes$role) && is.numeric(an$nodes$within_module) && is.numeric(an$nodes$participation))
   expect_true(is.finite(an$global[['natural_connectivity']]))
+  rm <- suppressWarnings(assoc_rmt(assoc_spearman(counts, cpus = cpus), thresholds = c(0.1, 0.2), cpus = cpus))
+  expect_true(is_mieco(rm, 'assoc_rmt') && nrow(rm) == 2L && all(rm$n_nodes <= 12L))
+  rn <- assoc_network_random(an, n_random = 5L, n_swaps = 2L, cpus = cpus)
+  expect_true(is_mieco(rn, 'network_random') && nrow(rn) == 4L && all(rn$p_value > 0 & rn$p_value <= 1))
   av <- assoc_network_vulnerability(an, cpus = cpus)
   expect_true(is_mieco(av, 'network_vulnerability') && nrow(av) == 10L)
   expect_identical(names(av), c('feature', 'vulnerability'))
@@ -453,6 +478,8 @@
   st <- sourcetracker(counts, ifelse(meta$x < 0.8, meta$grp, NA), depth = 20L, n_restarts = 1L, n_burnin = 5L, cpus = cpus)
   expect_true(is_mieco(st, 'source') && identical(dim(st), c(4L, 3L)) && all(is.finite(st)))
   expect_true(all(abs(rowSums(st) - 1) < 1e-12) && identical(colnames(st), c('a', 'b', 'Unknown')))
+  fe <- feast(counts, ifelse(meta$x < 0.8, meta$grp, NA), environments = TRUE, cpus = cpus)
+  expect_true(is_mieco(fe, 'source') && identical(dim(fe), c(4L, 3L)) && all(is.finite(fe)) && all(abs(rowSums(fe) - 1) < 1e-12))
   cz <- counts; cz[cz < 3] <- 0L
   z <- ancombc2(cz, 'grp', meta, cpus = cpus)
   expect_true(is_mieco(z, 'ancombc') && nrow(z) == 24L && identical(attr(z, 'method'), 'ancombc2'))
@@ -545,6 +572,12 @@
   z <- metagenomeseq_zig(xm, groups = rep(c('a', 'b'), each = 6), cpus = cpus)
   expect_true(is_mieco(z, 'metagenomeseq_zig') && nrow(z) == 30L && identical(attr(z, 'method'), 'metagenomeseq_zig'))
   expect_true(all(z$p_value >= 0 & z$p_value <= 1, na.rm = TRUE) && !anyNA(z$reject))
+  z <- corncob(xd, groups = rep(c('a', 'b'), each = 6), variability = TRUE, cpus = cpus)
+  expect_true(is_mieco(z, 'corncob') && nrow(z) == 30L && identical(attr(z, 'method'), 'corncob'))
+  expect_true(all(z$p_value >= 0 & z$p_value <= 1, na.rm = TRUE) && !anyNA(z$reject) && !anyNA(z$phi_reject))
+  z <- rademu(xd, groups = rep(c('a', 'b'), each = 6), score_tests = FALSE, cpus = cpus)
+  expect_true(is_mieco(z, 'rademu') && nrow(z) == 30L && identical(attr(z, 'method'), 'rademu'))
+  expect_true(all(is.finite(z$estimate) & z$p_value >= 0 & z$p_value <= 1) && !anyNA(z$reject))
   z <- maaslin2(cz, ~ grp + x, meta, min_prevalence = 0, cpus = cpus)
   expect_true(is_mieco(z, 'maaslin2') && nrow(z) == 24L && !anyNA(z$reject) && identical(attr(z, 'method'), 'maaslin2'))
   for (nm in c('css', 'tmm')) {
@@ -595,6 +628,9 @@
   expect_true(nrow(z) == 6L && all(z$lrt[z$term != '<none>'] >= 0) && identical(attr(z, 'statistic'), 'lrt'))
   z <- alpha_lm(adiv, ~ a3 + x, ameta, by = 'onedf', statistic = 'wald', cpus = cpus)
   expect_true(all(is.finite(z$z)) && is.null(z$dof))
+  z <- alpha_clme(adiv, ~ a3 + x + (1 | subj), transform(ameta, a3 = factor(a3)), n_bootstraps = 50, cpus = cpus)
+  expect_true(is_mieco(z, 'alpha_clme') && nrow(z) == 2L && all(z$w >= 0) && all(z$p_value >= 0 & z$p_value <= 1) &&
+              nrow(attr(z, 'means')) == 6L && all(is.finite(attr(z, 'means')$se)) && nrow(attr(z, 'constraints')) == 4L)
   if (requireNamespace('mgcv', quietly = TRUE)) {
     z <- alpha_gam(adiv, ~ grp + s(x, k = 4) + (1 | subj), ameta, term = 'grp', pairwise = TRUE)
     expect_true(is_mieco(z, 'alpha_gam') && nrow(z) == 4L && all(is.finite(z$se)) &&
@@ -674,6 +710,8 @@
   expect_true(is_ord(tsne(dm, perplexity = 5, max_iters = 50, cpus = cpus), 'TSNE'))
   expect_true(is_ord(umap(dm, n_neighbors = 5, n_epochs = 20, cpus = cpus), 'UMAP'))
   expect_true(is_ord(pacmap(dm, n_neighbors = 5, n_iters = 20, cpus = cpus), 'PaCMAP'))
+  expect_true(is_ord(phate(dm, cpus = cpus), 'PHATE'))
+  expect_true(is_ord(largevis(dm, n_epochs = 20, cpus = cpus), 'LargeVis'))
   expect_true(is_ord(isomap(dm, cpus = cpus), 'Isomap'))
   expect_true(is_ord(diffusion_map(dm, n_neighbors = 5, cpus = cpus), 'DC'))
   expect_true(is_ord(dbrda(dm, 'grp', meta, cpus = cpus), 'dbRDA'))
@@ -682,10 +720,13 @@
   expect_true(is_ord(pca(counts, cpus = cpus), 'PC'))
   expect_true(is_ord(rpca(counts, cpus = cpus), 'RPCA'))
   expect_true(is_ord(rpca_phylo(mieco::ex_counts, mieco::ex_tree, cpus = cpus), 'RPCA', n = 4L))
+  rj <- rpca_joint(list(a = counts[, 1:6], b = counts[, 7:12]), n_test_samples = 3, cpus = cpus)
+  expect_true(is_ord(rj, 'RPCA') && sum(attr(rj, 'test')) == 3L && nrow(attr(rj, 'cv_error')) == 5L && drawn_by('curve', rj))
   expect_true(is_ord(dpcoa(mieco::ex_counts, mieco::ex_tree, cpus = cpus), 'DPCoA', n = 4L))
   expect_true(is_ord(rda(counts, 'grp', meta, norm = 'hellinger', cpus = cpus), 'RDA'))
   expect_true(is_ord(cca(counts, 'grp', meta, permutations = 9, cpus = cpus), 'CCA'))
   expect_true(is_ord(ca(counts, cpus = cpus), 'CA'))
+  expect_true(is_ord(dca(counts, cpus = cpus), 'DCA'))
   expect_true(is_ord(lda(counts, 'grp', meta, norm = 'hellinger', cpus = cpus), 'LD'))
   expect_true(is_ord(plsda(counts, 'grp', meta, norm = 'clr', pseudocount = 1, cpus = cpus), 'PLSDA'))
   expect_true(is_ord(oplsda(counts, 'grp', meta, norm = 'clr', pseudocount = 1, cpus = cpus), 'p1'))
@@ -709,7 +750,7 @@
   expect_true(all(c('pcoa', 'nmds', 'umap') %in% list_dist_ords('id')))
   expect_identical(match_dist_ord('cmdscale')$id, 'pcoa')
   expect_true(is_ord(count_ord(counts, 'pca', cpus = cpus), 'PC'))
-  expect_identical(list_count_ords('id'), c('ca', 'cca', 'dpcoa', 'lda', 'oplsda', 'pca', 'plsda', 'rda', 'rpca', 'rpca_phylo', 'splsda'))
+  expect_identical(list_count_ords('id'), c('ca', 'cca', 'dca', 'dpcoa', 'lda', 'oplsda', 'pca', 'plsda', 'rda', 'rpca', 'rpca_phylo', 'splsda'))
   expect_identical(match_count_ord('prcomp')$id, 'pca')
 
   o  <- pcoa(dm, cpus = cpus)
@@ -732,6 +773,9 @@
   pr <- procrustes(o, pcoa(dm, n_axes = 2, cpus = cpus), cpus = cpus)
   expect_true(is_ord(pr, 'PCoA'))
   expect_true(is.finite(attr(pr, 'ss')))
+  ci <- coinertia(counts, cbind(meta['x'], y = sin(1:20)), x_method = 'ca', y_method = 'pca_scaled', permutations = 9, cpus = cpus)
+  expect_true(is_mieco(ci, 'coinertia') && ci$rv >= 0 && ci$rv <= 1 && is_mieco(ci$test, 'test'))
+  expect_identical(dim(ci$x_scores), c(20L, 2L))
 
   expect_true(any(grepl('PCoA1', capture.output(print(o)))))
 
@@ -750,6 +794,17 @@
   expect_identical(ncol(mc), 7L)
   expect_true(any(is.finite(mc$r)) && all(abs(mc$r) <= 1, na.rm = TRUE))
   expect_true(all(mc$p_adjusted >= 0 & mc$p_adjusted <= 1, na.rm = TRUE))
+
+  dd <- distance_decay(dm, cbind(meta$x, rep(1:4, 5)), 'grp', meta, permutations = 9, n_draws = 9, cpus = cpus)
+  expect_true(is_mieco(dd, 'distance_decay') && is.data.frame(dd))
+  expect_identical(nrow(dd), 2L)
+  expect_true(all(is.finite(dd$slope)) && all(dd$p_value > 0 & dd$p_value <= 1))
+
+  ps <- phylo_signal(mieco::ex_counts, data.frame(row.names = rownames(mieco::ex_counts), ox = c(5, 6, 8, 1)),
+                     tree = mieco::ex_tree, n_classes = 3, permutations = 9, cpus = cpus)
+  expect_true(is_mieco(ps, 'phylo_signal') && is.data.frame(ps))
+  expect_identical(nrow(ps), 3L)
+  expect_identical(dim(attr(ps, 'optima')), c(6L, 1L))
 
   mr <- mantel_regression(dm ~ x + grp, data = meta, z = rep(1:4, 5), permutations = 9, cpus = cpus)
   expect_true(is_mieco(mr, 'mantel_regression'))
@@ -779,6 +834,11 @@
   expect_identical(dim(vp), c(4L, 5L))
   expect_true(all(is.finite(vp$adj_r_squared)))
   expect_true(any(grepl('[a]', capture.output(print(vp)), fixed = TRUE)))
+
+  hp <- varpart_hierarchical(counts, ~ grp + x, data = meta, norm = 'hellinger', test_permutations = 9, cpus = cpus)
+  expect_true(is_mieco(hp, 'varpart_hierarchical') && is.data.frame(hp))
+  expect_identical(dim(hp), c(2L, 7L))
+  expect_true(all(is.finite(hp$individual)) && all(hp$p_value > 0 & hp$p_value <= 1))
 
   fs <- forward_select(counts, ~ grp + x, meta, norm = 'hellinger', permutations = 9, alpha = 1, cpus = cpus)
   expect_true(is_mieco(fs, 'forward_select') && is.data.frame(fs))
@@ -884,12 +944,14 @@
   expect_true(drawn(sc))   # secom_dcor()
   expect_true(drawn(se, type = 'curve'))   # stability
   expect_true(drawn(st))   # sourcetracker()
+  expect_true(drawn(fe))   # feast()
   expect_true(drawn(dc))   # decontam()
   expect_true(drawn(dc, 'scatter'))   # prevalence
   expect_true(drawn(nmod))   # neutral_model()
   expect_true(drawn(nbr))    # niche_breadth()
   expect_true(drawn(nbt))    # niche_breadth_test()
   expect_true(drawn(acl))    # abundance_classes()
+  expect_true(drawn(cocc))   # core_occupancy()
   expect_true(drawn(nod))    # nodf()
   expect_true(drawn(ndt))    # nodf_test()
   expect_true(drawn(cf))     # core_features()
@@ -902,14 +964,18 @@
   expect_true(drawn(bnt))    # beta_nti()
   expect_true(drawn(asm))    # assembly_processes()
   expect_true(drawn(asm, type = 'scatter'))
+  expect_true(drawn(icp))    # icamp()
+  expect_true(drawn(icp, type = 'heatmap'))
   expect_true(drawn(fdi))    # first_differences()
   expect_true(drawn(fdt))    # first_distances()
+  expect_true(drawn(dys))    # dysbiosis_score()
   expect_true(drawn(vol))    # volatility()
   expect_true(drawn(fvo))    # feature_volatility()
   expect_true(drawn(bm))   # mmuphin()
   expect_true(drawn(bc, type = 'means'))   # combat()
   expect_true(drawn(bs))   # combat_seq()
   expect_true(drawn(bq))   # conqur()
+  expect_true(drawn(pn))   # percentile_norm()
   expect_true(is.data.frame(plot_frequency(counts, 'F1', dc_conc, dc_neg)))
   expect_true(drawn(fit))   # ancombc2()
   expect_true(drawn(ancombc_global(fit, cpus = cpus)))
@@ -928,6 +994,8 @@
   expect_true(drawn(edger_exact(xd * 3, groups = rep(c('a', 'b'), each = 6), cpus = cpus)))
   expect_true(drawn(metagenomeseq(xm, rep(c('a', 'b'), each = 6), cpus = cpus)))
   expect_true(drawn(metagenomeseq_zig(xm, groups = rep(c('a', 'b'), each = 6), cpus = cpus), type = 'ma'))
+  expect_true(drawn(corncob(xd, groups = rep(c('a', 'b'), each = 6), cpus = cpus), type = 'forest'))
+  expect_true(drawn(rademu(xd, groups = rep(c('a', 'b'), each = 6), score_tests = FALSE, cpus = cpus)))
   expect_true(drawn(fastancom(counts, ~ grp + x, meta, term = 'grp', cpus = cpus)))
   expect_true(drawn(fastancom(counts, 'grp', meta, cpus = cpus), type = 'volcano'))
   expect_true(drawn(maaslin3(cz, ~ grp + x, meta, n_draws = 200L, cpus = cpus)))
@@ -972,6 +1040,7 @@
   expect_true(drawn_by('scatter', o))
   expect_true(drawn_by('scatter', bpt))     # beta_partition()
   expect_true(drawn_by('scatter', acl))     # abundance_classes()
+  expect_true(drawn_by('curve', cocc))      # core_occupancy()
   expect_true(drawn_by('heatmap', dm))
   expect_true(drawn_by('bar', tests$mrpp))
   expect_true(drawn_by('dotchart', sp))     # simper()
@@ -1022,6 +1091,7 @@
               nrow(rf$importance) == 12L && is.factor(predict(rf, counts, cpus = cpus)))
   grDevices::pdf(NULL)
   expect_true(drawn_by('roc', rf))
+  expect_true(drawn_by('pr', rf))
   expect_true(drawn_by('bar', rf))       # importance
   expect_true(drawn_by('heatmap', rf))   # confusion
   grDevices::dev.off()

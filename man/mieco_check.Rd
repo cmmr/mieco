@@ -26,8 +26,8 @@ nothing, so that only the arguments themselves are checked; a
 data frame of sample metadata; or a list, which can come from
 JSON, as \code{\link[=mieco_data]{mieco_data()}} makes it, with any of \code{columns} (named by
 column, each a list with \code{class}, \code{"numeric"} or \code{"categorical"};
-for a categorical column its \code{levels} and \code{n}, the samples of
-each level; for a numeric column \code{n_distinct}, its number of
+for a categorical column its \code{levels}, \code{n}, the samples of
+each level, and \code{factor}, whether its levels have an order; for a numeric column \code{n_distinct}, its number of
 distinct values; and \code{n_missing}, the samples without a value),
 \code{features} (the feature names) and \code{n_features}, \code{tips} (the
 tree's tip labels) and \code{tree} (whether there is a tree), \code{ranks}
@@ -44,10 +44,12 @@ error. \code{NULL} (the default) checks each argument against every
 kind of result that the function draws, and accepts it when one
 accepts it.}
 
-\item{supplies}{The arguments only an R caller gives (\code{r_only} in the
-schema) that the caller will give the function itself, such as
-\code{c("counts", "data", "tree")}; the others are taken as not
-given. A rule that needs one of a set (\code{any_of}, \code{one_of}) then
+\item{supplies}{The arguments that the caller will give the function
+itself, not in \code{args}: those only an R caller gives (\code{r_only} in
+the schema), such as \code{c("counts", "data", "tree")}, the others of
+which are taken as not given; and any other whose value is not
+for \code{args}, such as a second table for \code{\link[=cross_assoc]{cross_assoc()}}'s \code{y},
+which is then not missing. A rule that needs one of a set (\code{any_of}, \code{one_of}) then
 asks for one the caller can give, and a rule on one of them is
 judged. \code{NULL} (the default): whether such an argument is given is
 not known, and a rule that depends on one is left to the function;

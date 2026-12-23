@@ -105,7 +105,7 @@ plot_lim <- function (all, xy) {
 plot_fit_title <- function (main) {
   if (!is.character(main) || length(main) != 1 || is.na(main)) return (main)
   avail <- tryCatch(plot_title_w(), error = function (e) NA_real_)
-  if (!isTRUE(avail > 0)) return (main)
+  if (!isTRUE(avail > 0)) return (main)  # nocov: plot_title_w() is at least 0.1 inch; NA only if the device fails
   tryCatch(
     plot_fit_text(main, avail, graphics::par('cex.main'), graphics::par('font.main')),
     error = function (e) main )
@@ -317,11 +317,12 @@ plot_arrow_keep <- function (x0, y0, x1, y1) {
 
 # Draws arrows from the origin to the rows of `a` (already scaled), with
 # their row names at their tips. Arrows too short to draw are left out.
-plot_arrows <- function (a, col, cex = 0.8) {
+plot_arrows <- function (a, col, cex = 0.8, lty = 1) {
   keep <- plot_arrow_keep(0, 0, a[, 1], a[, 2])
   a    <- a[keep, , drop = FALSE]
+  if (length(lty) > 1L) lty <- lty[keep]
   if (nrow(a) == 0) return (invisible())
-  graphics::arrows(0, 0, a[, 1], a[, 2], length = 0.08, col = col)
+  graphics::arrows(0, 0, a[, 1], a[, 2], length = 0.08, col = col, lty = lty)
   plot_label(a[, 1] * 1.08, a[, 2] * 1.08, rownames(a), col = col, cex = cex)
   invisible()
 }
@@ -403,20 +404,6 @@ plot_spread_labels <- function (x, y, labels, col, cex = 0.85, font = 1) {
 # does.
 plot_outer_left <- function () {
   graphics::grconvertX(graphics::par('usr')[[1]], 'user', 'nic')
-}
-
-
-# A legend for colours `col` with names `labels`. `title` may be NULL.
-# Lines (`lty`) are `lwd` wide: as wide as what they stand for. Without
-# `lty`, the keys are the points alone: graphics::legend() draws a line
-# through them whenever it is given `lwd`.
-plot_legend <- function (pos, labels, col, pch, title = NULL, lty = NULL, lwd = 1) {
-  if (is.null(pos) || length(labels) == 0) return (invisible())
-  lines <- if (!is.null(lty)) list(lty = lty, lwd = lwd)
-  do.call(graphics::legend, c(
-    list(pos, legend = labels, col = col, pch = pch), lines,
-    list(title = title, bg = 'white', cex = 0.8, inset = 0.01) ))
-  invisible()
 }
 
 

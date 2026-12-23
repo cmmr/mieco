@@ -1,4 +1,4 @@
-# Expected results for tests/full/test-envfit.r, from vegan::envfit().
+# Expected results for tests/full/{build,validation}/test-envfit.r, from vegan::envfit().
 # Run from the package root:
 #
 #     Rscript data-raw/expected/envfit.r

@@ -74,6 +74,8 @@ plot(dm, 'Species', iris)
 | `tsne()`     | t-distributed Stochastic Neighbor Embedding    | `dm`   | Separating clusters; distances between clusters mean little.            |
 | `umap()`     | Uniform Manifold Approximation and Projection  | `dm`   | Clusters, with more of the global layout kept than t-SNE.               |
 | `pacmap()`   | Pairwise Controlled Manifold Approximation (PaCMAP) | `dm` | Clusters, kept in place relative to each other by mid-near pairs.   |
+| `phate()`    | Potential of Heat-diffusion for Affinity-based Trajectory Embedding (PHATE) | `dm` | Branching trajectories and gradients, with the noise around them smoothed away. |
+| `largevis()` | LargeVis                                       | `dm`   | Clusters, as earlier work with LargeVis showed them; `umap()` has superseded it. |
 | `diffusion_map()` | Diffusion Map                             | `dm`   | Gradients and trajectories, by a random walk among near neighbours.     |
 | `dbrda()`    | Distance-based Redundancy Analysis (db-RDA)    | `dm`   | Axes that sample metadata explain (a constrained ordination).           |
 | `capscale()` | Constrained Analysis of Principal Coordinates  | `dm`   | The same, as `vegan::capscale()` computes it.                           |
@@ -82,6 +84,7 @@ plot(dm, 'Species', iris)
 | `cca()`      | Canonical Correspondence Analysis (CCA)        | counts | The same in the chi-square metric, for species with unimodal responses. |
 | `pca()`      | Principal Component Analysis (PCA)             | counts | Euclidean geometry of (transformed) counts, with feature loadings.      |
 | `ca()`       | Correspondence Analysis (CA)                   | counts | The chi-square geometry of species profiles, for unimodal responses.    |
+| `dca()`      | Detrended Correspondence Analysis (DCA)        | counts | How long the main gradient is, to choose between linear and unimodal methods. |
 | `rpca()`     | Robust Aitchison PCA                           | counts | Sparse compositional data, such as microbiome counts.                   |
 | `dpcoa()`    | Double Principal Coordinate Analysis (DPCoA)   | counts | Samples and taxa together, in a space shaped by the phylogeny.          |
 | `lda()`      | Linear Discriminant Analysis (LDA)             | counts | Axes that best separate known groups, from a few features (supervised). |
@@ -263,6 +266,23 @@ permanova(
   formula = ~ Sepal.Length + Sepal.Width + Condition(Species), permutations = 99 )
 ```
 
+Shared fractions multiply with more sets (\(2^k - 1\) of them for \(k\)
+sets), and can be negative. `varpart_hierarchical()` instead gives each set
+one number, its individual importance: its own fraction plus an equal share
+of each fraction it shares, so that the importances add up to the adjusted
+\(R^2\) of all the sets (hierarchical partitioning, Lai et al. 2022, as
+the rdacca.hp package computes it). Any number of sets, up to 20, can be
+compared; a single formula is split into one set per term, to rank the
+variables themselves, with a permutation test of each:
+
+```{r}
+hp <- varpart_hierarchical(
+  iris[, 3:4], ~ Species + Sepal.Length + Sepal.Width,
+  data = iris, norm = 'hellinger', test_permutations = 99 )
+hp
+plot(hp)
+```
+
 Before partitioning, `forward_select()` can choose which variables of a
 set to keep (Blanchet et al. 2008), as `vegan::ordiR2step()` does: at each
 step it adds the variable that raises the adjusted \(R^2\) most, if a
@@ -348,6 +368,17 @@ to ask how much of the variation metadata explain, and an unconstrained one
 ```{r}
 ord <- ca(round(iris[, 1:4] * 10), n_axes = 2)
 attr(ord, 'prop')
+```
+
+How long is long? `dca()`, detrended correspondence analysis, measures
+gradients in units of species turnover (SD): samples 4 units apart have hardly
+any species in common. By the usual rule of thumb, a first axis longer than 4
+calls for a unimodal method, and one shorter than 3 for a linear one. That is
+the use `dca()` still has. To show the samples, prefer `nmds()`: detrending
+can distort their positions (Minchin 1987).
+
+```{r}
+attr(dca(round(iris[, 1:4] * 10)), 'axis_lengths')
 ```
 
 
@@ -437,7 +468,7 @@ permanova(euclidean(scale(iris[, 1:4])), grp, permutations = 199)$p_value
 
 ## Ordinating counts directly
 
-`pca()`, `rpca()`, `dpcoa()`, `rda()`, `cca()`, `ca()`, `lda()`, `plsda()`, `oplsda()` and `splsda()` take the count table rather than distances.
+`pca()`, `rpca()`, `dpcoa()`, `rda()`, `cca()`, `ca()`, `dca()`, `lda()`, `plsda()`, `oplsda()` and `splsda()` take the count table rather than distances.
 `count_ord()` runs them by name, as `dist_ord()` does for the methods that
 take distances: `count_ord(counts, 'pca')` is `pca(counts)`. PCA
 works on any of mieco's transformations, such as `norm = 'clr'` (centered
@@ -556,8 +587,8 @@ plot(fit)
 
 Every method runs on all available cores by default; set `cpus` to use
 fewer. Results are identical for any number of threads. Methods with random
-starts (`mds()`, `nmds()`, `tsne()`, `umap()`, and `pacmap()`) take a `seed`, so a seed
-always gives the same result.
+starts (`mds()`, `nmds()`, `tsne()`, `umap()`, `pacmap()`, and `largevis()`)
+take a `seed`, so a seed always gives the same result.
 
 ```{r}
 identical(nmds(dm, seed = 1, cpus = 1), nmds(dm, seed = 1, cpus = 2))

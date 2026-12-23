@@ -18,6 +18,7 @@ COUNT_ORDS <- local({
       name,                                id, design,   alt_ids
       Correspondence Analysis,             ca, none,   correspondenceanalysis
       Canonical Correspondence Analysis,   cca, model,  canonicalcorrespondenceanalysis constrainedcorrespondenceanalysis
+      Detrended Correspondence Analysis,   dca, none,   decorana detrendedcorrespondenceanalysis
       Double Principal Coordinate Analysis, dpcoa, none, doubleprincipalcoordinateanalysis doubleprincipalcoordinatesanalysis
       Linear Discriminant Analysis,        lda, groups,  lineardiscriminantanalysis
       Orthogonal Partial Least Squares Discriminant Analysis, oplsda, groups, opls orthogonalplsda orthogonalpartialleastsquaresda orthogonalpartialleastsquaresdiscriminantanalysis
@@ -41,8 +42,8 @@ COUNT_ORDS <- local({
 #'
 #' @inheritParams documentation
 #'
-#' @param method   The name of an ordination method: `"ca"`, `"cca"`, `"dpcoa"`, `"lda"`,
-#'        `"oplsda"`, `"pca"`, `"plsda"`, `"rda"`, `"rpca"`, `"rpca_phylo"`, or
+#' @param method   The name of an ordination method: `"ca"`, `"cca"`, `"dca"`, `"dpcoa"`,
+#'        `"lda"`, `"oplsda"`, `"pca"`, `"plsda"`, `"rda"`, `"rpca"`, `"rpca_phylo"`, or
 #'        `"splsda"`.
 #'        Flexible matching is supported (see below). Programmatic access via
 #'        `list_count_ords()`.
@@ -74,7 +75,7 @@ COUNT_ORDS <- local({
 #'        `margin`, `cpus`, [pca()]'s `norm`, `pseudocount`, and `scale`,
 #'        [splsda()]'s `n_features`, [rpca_phylo()]'s `tree`, or [dpcoa()]'s
 #'        `tree` or `taxa_dm`. Each method keeps its own defaults; see [ca()],
-#'        [cca()], [dpcoa()], [lda()], [oplsda()], [pca()], [plsda()], [rda()],
+#'        [cca()], [dca()], [dpcoa()], [lda()], [oplsda()], [pca()], [plsda()], [rda()],
 #'        [rpca()], [rpca_phylo()], and [splsda()]. `seed` is ignored by the
 #'        methods that have no random parts (all but [cca()], whose adjusted
 #'        \eqn{R^2} is found by permutation), so the same further arguments
@@ -91,6 +92,7 @@ COUNT_ORDS <- local({
 #' | :--------------------- | :----------------------------------------- |
 #' | `ca`                   | Correspondence Analysis (CA)               |
 #' | `cca`                  | Canonical Correspondence Analysis (CCA), constrained |
+#' | `dca`                  | Detrended Correspondence Analysis (DCA); prefer [nmds()] |
 #' | `dpcoa`                | Double Principal Coordinate Analysis (DPCoA) (needs `tree` or `taxa_dm`) |
 #' | `lda`                  | Linear Discriminant Analysis (LDA), supervised |
 #' | `oplsda`               | Orthogonal PLS Discriminant Analysis (OPLS-DA), supervised |
@@ -122,7 +124,7 @@ COUNT_ORDS <- local({
 #' Each method's `design`, in `list_count_ords()`, says what it needs to know
 #' about the samples, so that code can run any method without knowing it.
 #'
-#' * `"none"` : No `groups` or `given` (`pca`, `ca`, `rpca`, `rpca_phylo`, `dpcoa`).
+#' * `"none"` : No `groups` or `given` (`pca`, `ca`, `dca`, `rpca`, `rpca_phylo`, `dpcoa`).
 #' * `"groups"` : One grouping, as `groups` (`lda`, `plsda`, `oplsda`, `splsda`).
 #' * `"model"` : One or more variables as `groups`, and optionally
 #'   `given` (`rda`, `cca`).
@@ -150,8 +152,8 @@ COUNT_ORDS <- local({
 #' discriminant analysis'` for `lda`; and `'OPLS-DA'`, `'OPLS'`, or
 #' `'orthogonal PLS-DA'` for `oplsda`; and `'sPLS-DA'`, `'sparse PLS-DA'`,
 #' or `'sparse partial least squares discriminant analysis'` for `splsda`.
-#' `'CA'` selects `ca`, and
-#' `'CCA'` selects `cca`.
+#' `'CA'` selects `ca`,
+#' `'CCA'` selects `cca`, and `'DCA'` or `'decorana'` selects `dca`.
 #'
 #' Finished code should always use the full primary option name to avoid
 #' ambiguity with future additions to the list of methods.
@@ -168,7 +170,7 @@ COUNT_ORDS <- local({
 #'
 #' @inheritSection ordination_section Ordination result
 #'
-#' @seealso [ca()], [cca()], [dpcoa()], [lda()], [oplsda()], [pca()], [plsda()], [rda()], [rpca()], [rpca_phylo()], [splsda()], [list_count_ords()]; [dist_ord()] for
+#' @seealso [ca()], [cca()], [dca()], [dpcoa()], [lda()], [oplsda()], [pca()], [plsda()], [rda()], [rpca()], [rpca_phylo()], [splsda()], [list_count_ords()]; [dist_ord()] for
 #'   the methods that take distances.
 #'
 #' @export

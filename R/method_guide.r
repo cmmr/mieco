@@ -8,7 +8,7 @@
 # sentence on when to use it (plans/fn_schema.md, Part B). Approved by the
 # owner on 2026-12-03, as proposed on the review page (the reasons for each
 # tier are there and in the plan). method_info_cols() adds them to every
-# lister; tests/full/test-method_info.r checks that every method has both.
+# lister; tests/full/{build,validation}/test-method_info.r checks that every method has both.
 #
 #   tier      'recommended': a good first choice, widely used and well
 #             understood; 'standard': established, for when its particular
@@ -143,6 +143,7 @@ METHOD_GUIDE <- list(
   guide_row('batch_correct', 'mmuphin', 'recommended', "Remove study or batch effects from microbiome tables before pooling them (meta-analysis)."),
   guide_row('batch_correct', 'combat', 'standard', "Remove batch effects from continuous values, such as log-transformed abundances."),
   guide_row('batch_correct', 'combat_seq', 'standard', "Remove batch effects from counts with a negative binomial model."),
+  guide_row('batch_correct', 'percentile_norm', 'specialist', "Pool case-control studies without a model, as percentiles of each study's own controls, for a rank test of cases against controls."),
 
   # feature_assoc
   guide_row('feature_assoc', 'sparcc', 'recommended', "Estimate correlations between features' underlying abundances from relative data."),
@@ -168,13 +169,16 @@ METHOD_GUIDE <- list(
   guide_row('dist_ord', 'umap', 'standard', "Show clusters and some global structure in two dimensions, for exploration."),
   guide_row('dist_ord', 'diffusion_map', 'specialist', "Show samples along continuous trajectories, such as development over time."),
   guide_row('dist_ord', 'isomap', 'specialist', "Show samples along a curved gradient, by distances along their neighbour graph."),
+  guide_row('dist_ord', 'largevis', 'specialist', "Show clusters in two dimensions as earlier work with LargeVis did; UMAP has replaced it."),
   guide_row('dist_ord', 'pacmap', 'specialist', "Show both local and global structure in two dimensions, for exploration."),
+  guide_row('dist_ord', 'phate', 'specialist', "Show branching trajectories and gradients in two dimensions, with noise smoothed away."),
 
   # count_ord
   guide_row('count_ord', 'pca', 'recommended', "Show the main axes of variation in a transformed table, such as clr (Aitchison PCA), with biplots."),
   guide_row('count_ord', 'rda', 'recommended', "Show how much of the table metadata explain, on axes constrained by them."),
   guide_row('count_ord', 'rpca', 'recommended', "Show compositional variation in sparse tables, with feature loadings (robust Aitchison PCA)."),
   guide_row('count_ord', 'ca', 'standard', "Show samples and features together along unimodal gradients."),
+  guide_row('count_ord', 'dca', 'specialist', "Measure how long the main gradient is, to choose between linear and unimodal methods."),
   guide_row('count_ord', 'cca', 'standard', "Relate a count table to environmental variables along unimodal gradients."),
   guide_row('count_ord', 'lda', 'standard', "Find the linear combinations of features that best separate groups, with more samples than features."),
   guide_row('count_ord', 'plsda', 'standard', "Find axes of the features that separate known groups, for classification."),
@@ -199,6 +203,7 @@ METHOD_GUIDE <- list(
   guide_row('alpha_test', 'alpha_cor', 'standard', "Test whether alpha diversity rises or falls with a numeric variable."),
   guide_row('alpha_test', 'alpha_gam', 'standard', "Fit smooth curves of alpha diversity over time or a gradient, their smoothness chosen from the data (mgcv)."),
   guide_row('alpha_test', 'alpha_ttest', 'standard', "Compare mean alpha diversity between two groups."),
+  guide_row('alpha_test', 'alpha_clme', 'specialist', "Test whether alpha diversity rises, falls or peaks across ordered groups, such as doses or stages (one-sided, CLME)."),
 
   # da_test
   guide_row('da_test', 'ancombc2', 'recommended', "Find differentially abundant features with bias correction, covariates and repeated measures."),
@@ -208,6 +213,7 @@ METHOD_GUIDE <- list(
   guide_row('da_test', 'maaslin2', 'recommended', "Find features associated with several metadata variables at once."),
   guide_row('da_test', 'ancom', 'standard', "Find features whose log ratios to most others differ between groups, without effect sizes."),
   guide_row('da_test', 'ancombc', 'standard', "Find differentially abundant features with bias correction (the original ANCOM-BC)."),
+  guide_row('da_test', 'corncob', 'standard', "Test each feature's counts for differences in abundance and in variability, with beta-binomial models."),
   guide_row('da_test', 'da_ttest', 'standard', "Compare each feature's mean transformed value between two groups."),
   guide_row('da_test', 'deseq2', 'standard', "Test raw counts with negative binomial models, as in RNA-seq."),
   guide_row('da_test', 'dirmult_lm', 'standard', "Model features with Dirichlet-multinomial uncertainty and a scale model (ALDEx3)."),
@@ -223,7 +229,8 @@ METHOD_GUIDE <- list(
   guide_row('da_test', 'edger_exact', 'specialist', "Compare two groups of counts with edgeR's exact test."),
   guide_row('da_test', 'edger_lrt', 'specialist', "Test negative binomial models with likelihood ratio tests."),
   guide_row('da_test', 'metagenomeseq', 'specialist', "Test features with a zero-inflated log-normal model."),
-  guide_row('da_test', 'metagenomeseq_zig', 'specialist', "Test features with a zero-inflated Gaussian mixture model.")
+  guide_row('da_test', 'metagenomeseq_zig', 'specialist', "Test features with a zero-inflated Gaussian mixture model."),
+  guide_row('da_test', 'rademu', 'specialist', "Estimate fold differences relative to the typical feature, without pseudocounts, with robust score tests (radEmu; slow).")
 )
 METHOD_GUIDE <- data.frame(
   wrapper  = vapply(METHOD_GUIDE, `[[`, '', 'wrapper'),

@@ -38,20 +38,29 @@
 #' | Kind of result | Parts, the default first |
 #' | :--- | :--- |
 #' | tests (`test`) | `test`, `table` (with `by`), `pairwise` (with `pairwise = TRUE`) |
-#' | ordinations (`ord`) | `scores`, `axes` (eigenvalues), `loadings`, `biplot` |
+#' | ordinations (`ord`) | `scores`, `axes` (eigenvalues; gradient lengths for [dca()]), `loadings`, `biplot`, `cv_error` ([rpca_joint()]), `state_loadings`, `trajectories`, `feature_trajectories` ([ctf()]) |
 #' | [assoc_network()] | `nodes`, `edges`, `global` |
 #' | [assoc_network_compare()] | `nodes`, `global`, `jaccard`, `clusters`, `edges_x`, `edges_y`, `ari` |
 #' | [beta_partition_multi()] | `value`, `draws` (with `n_sites`) |
 #' | [hill_extrapolation()] | `size`, `coverage`, `asymptotic`, `info` |
-#' | [random_forest()] | `importance`, `predictions`, `performance`, `confusion`, `roc` |
+#' | [random_forest()] | `importance`, `predictions`, `performance`, `confusion`, `roc`, `pr` |
 #' | [feature_volatility()] | `features`, `means`, `samples`, `predictions`, `performance` |
 #' | [volatility()] | `means`, `trajectories`, `global` |
 #' | [principal_response_curves()] | `coefficients`, `weights`, `axes`, `test` |
 #' | [splsda_tune()] | `error`, `n_features`, `error_class` |
 #' | [diablo_tune()] | `error`, `performance`, `n_features`, `error_class` |
 #' | [sourcetracker()] | `proportions`, `sd` |
+#' | [feast()] | `proportions`, `fit` (each sink's `n_iters`, `converged` and `log_lik`) |
 #' | [variation_array()] | `pairs`, `features` |
+#' | [varpart_hierarchical()] | `sets`, `commonalities`, `unions` |
 #' | [zero_pattern()] | `samples`, `patterns`, `features` |
+#' | [distance_decay()] | `fits`, `comparisons` (with groups), `pairs` |
+#' | [core_occupancy()] | `features`, `curve` |
+#' | [phylo_signal()] | `classes`, `optima` |
+#' | [alpha_clme()] | `tests`, `means`, `constraints`, `coef` (with covariates) |
+#' | [coinertia()] | `axes`, `x_scores`, `y_scores`, `x_loadings`, `y_loadings`, `test` (with permutations) |
+#' | [stochasticity_ratio()] | `groups`, `pairs`, `bootstrap` and `comparisons` (with `compare`) |
+#' | [icamp()] | `pairs`, `groups`, `bins`, `contributions`, `taxa` |
 #'
 #' A part that a result doesn't have (a random forest fitted without
 #' cross-validation has no `roc`) is an error that names those it has.
@@ -149,20 +158,29 @@ result_parts <- function (x) {
 # parts), the default first.
 RESULT_PARTS <- list(
   test               = c('test', 'table', 'pairwise'),
-  ord                = c('scores', 'axes', 'loadings', 'biplot'),
+  ord                = c('scores', 'axes', 'loadings', 'biplot', 'cv_error', 'state_loadings', 'trajectories', 'feature_trajectories'),
   network            = c('nodes', 'edges', 'global'),
   network_compare    = c('nodes', 'global', 'jaccard', 'clusters', 'edges_x', 'edges_y', 'ari'),
   beta_partition_multi = c('value', 'draws'),
   hill_extrapolation = c('size', 'coverage', 'asymptotic', 'info'),
-  random_forest      = c('importance', 'predictions', 'performance', 'confusion', 'roc'),
+  random_forest      = c('importance', 'predictions', 'performance', 'confusion', 'roc', 'pr'),
   feature_volatility = c('features', 'means', 'samples', 'predictions', 'performance'),
   volatility         = c('means', 'trajectories', 'global'),
   prc                = c('coefficients', 'weights', 'axes', 'test'),
   splsda_tune        = c('error', 'n_features', 'error_class'),
   diablo_tune        = c('error', 'performance', 'n_features', 'error_class'),
-  source             = c('proportions', 'sd'),
+  source             = c('proportions', 'sd', 'fit'),
   variation_array    = c('pairs', 'features'),
-  zero_pattern       = c('samples', 'patterns', 'features') )
+  varpart_hierarchical = c('sets', 'commonalities', 'unions'),
+  zero_pattern       = c('samples', 'patterns', 'features'),
+  distance_decay     = c('fits', 'comparisons', 'pairs'),
+  core_occupancy     = c('features', 'curve'),
+  halla              = c('blocks', 'members', 'associations'),
+  phylo_signal       = c('classes', 'optima'),
+  alpha_clme         = c('tests', 'means', 'constraints', 'coef'),
+  coinertia          = c('axes', 'x_scores', 'y_scores', 'x_loadings', 'y_loadings', 'test'),
+  stochasticity_ratio = c('groups', 'pairs', 'bootstrap', 'comparisons'),
+  icamp              = c('pairs', 'groups', 'bins', 'contributions', 'taxa') )
 
 kind_parts <- function (kind) {
   for (k in kind) if (!is.null(RESULT_PARTS[[k]])) return (RESULT_PARTS[[k]])
@@ -294,7 +312,7 @@ pairs_frame <- function (d, name = 'distance', extra = list()) {
   lab <- attr(d, 'Labels')
   if (is.null(lab)) lab <- as.character(seq_len(n))
   if (n < 2L) {
-    out <- data.frame(item1 = character(0), item2 = character(0), value = numeric(0))
+    out <- data.frame(item1 = character(0), item2 = character(0), value = numeric(0), stringsAsFactors = FALSE)
     names(out)[[3L]] <- name
     return (out)
   }
@@ -332,8 +350,8 @@ as_data_frame_mieco_variation_array <- function (x, part = 'pairs', ...) {
   }
   n   <- nrow(m)
   lab <- rownames(m) %||% as.character(seq_len(n))
-  if (n < 2L) return (data.frame(feature1 = character(0), feature2 = character(0),
-                                 log_ratio_variance = numeric(0), log_ratio_mean = numeric(0)))
+  if (n < 2L) return (data.frame(feature1 = character(0), feature2 = character(0),  # nocov start: variation_array() refuses fewer than 2 features
+                                 log_ratio_variance = numeric(0), log_ratio_mean = numeric(0)))  # nocov end
   a   <- rep(seq_len(n - 1L), (n - 1L):1)
   b   <- unlist(lapply(seq_len(n - 1L), function (k) (k + 1L):n))
   # Above the diagonal, the variances; below, the means of
@@ -384,35 +402,83 @@ as_data_frame_mieco_methods_text <- function (x, ...) {
 as_data_frame_mieco_ord <- function (x, part = 'scores', ...) {
   switch(
     part,
-    scores = id_frame(unclass(mieco_plain(x)), 'sample'),
+    scores = ord_scores_frame(x),
     axes   = {
       eig  <- attr(x, 'eig', exact = TRUE)
       prop <- attr(x, 'prop', exact = TRUE)
       k    <- ncol(x)
-      data.frame(
+      out  <- data.frame(
         axis       = colnames(x) %||% as.character(seq_len(k)),
         eigenvalue = if (length(eig) >= k) eig[seq_len(k)] else rep(NA_real_, k),
         proportion = if (length(prop) >= k) prop[seq_len(k)] else rep(NA_real_, k),
         stringsAsFactors = FALSE )
+      # dca()'s gradient lengths.
+      len  <- attr(x, 'axis_lengths', exact = TRUE)
+      if (!is.null(len)) {
+        out$dispersion <- unname(attr(x, 'dispersion', exact = TRUE))
+        out$length     <- unname(len)
+      }
+      out
     },
-    loadings = id_frame(attr(x, 'loadings', exact = TRUE), 'feature'),
-    biplot   = id_frame(attr(x, 'biplot', exact = TRUE), 'variable') )
+    loadings = ord_loadings_frame(attr(x, 'loadings', exact = TRUE)),
+    biplot   = id_frame(attr(x, 'biplot', exact = TRUE), 'variable'),
+    cv_error = attr(x, 'cv_error', exact = TRUE),
+    state_loadings       = ctf_state_frame(x),
+    trajectories         = attr(x, 'trajectories', exact = TRUE),
+    feature_trajectories = attr(x, 'feature_trajectories', exact = TRUE) )
 }
 has_parts_mieco_ord <- function (x, part) {
   if (part %in% c('scores', 'axes')) return (TRUE)
   m <- attr(x, part, exact = TRUE)
+  if (part %in% c('cv_error', 'trajectories', 'feature_trajectories')) return (is.data.frame(m))
   is.matrix(m) && nrow(m) > 0L
+}
+
+# An ordination's scores, with a column `test` after the samples when it
+# has test samples (rpca_joint()).
+ord_scores_frame <- function (x) {
+  m    <- unclass(mieco_plain(x))
+  test <- attr(x, 'test', exact = TRUE)
+  attributes(m) <- attributes(m)[c('dim', 'dimnames')]
+  df <- id_frame(m, 'sample')
+  if (is.logical(test) && length(test) == nrow(df))
+    df <- cbind(df[1L], test = test, df[-1L])
+  df
+}
+
+# The loadings, with a column `table` after the features when they come
+# from several tables (rpca_joint()).
+ord_loadings_frame <- function (ld) {
+  tab <- attr(ld, 'table', exact = TRUE)
+  df  <- id_frame(ld, 'feature')
+  if (is.factor(tab) && length(tab) == nrow(df))
+    df <- cbind(df[1L], table = as.character(tab), df[-1L], stringsAsFactors = FALSE)
+  df
 }
 
 as_data_frame_mieco_dbmem <- function (x, ...) id_frame(unclass(mieco_plain(x)), 'sample')
 
 as_data_frame_mieco_source <- function (x, part = 'proportions', ...) {
   if (part == 'sd') return (id_frame(attr(x, 'sd', exact = TRUE), 'sample'))
+  if (part == 'fit') {
+    m <- unclass(mieco_plain(x))
+    out <- data.frame(
+      sample    = if (is.null(rownames(m))) as.character(seq_len(nrow(m))) else rownames(m),
+      n_iters   = unname(attr(x, 'n_iters', exact = TRUE)),
+      converged = unname(attr(x, 'converged', exact = TRUE)),
+      log_lik   = unname(attr(x, 'log_lik', exact = TRUE)),
+      stringsAsFactors = FALSE )
+    return (out)
+  }
   m <- unclass(mieco_plain(x))
   attributes(m) <- attributes(m)[c('dim', 'dimnames')]
   id_frame(m, 'sample')
 }
-has_parts_mieco_source <- function (x, part) part == 'proportions' || is.matrix(attr(x, 'sd', exact = TRUE))
+has_parts_mieco_source <- function (x, part) switch(
+  part,
+  proportions = TRUE,
+  sd          = is.matrix(attr(x, 'sd', exact = TRUE)),
+  fit         = !is.null(attr(x, 'log_lik', exact = TRUE)) )
 
 as_data_frame_mieco_hill_standardize <- function (x, ...) {
   m   <- unclass(mieco_plain(x))

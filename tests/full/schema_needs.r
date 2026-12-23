@@ -182,7 +182,7 @@ needs_numeric_skip <- function (cl) {
 # reason the need stands: by "fn(method)@variant".
 NEEDS_LENIENT <- c(
   'hill_extrapolation(grp)@props' = 'With `incidence = TRUE` it reads presence alone; it models counts otherwise.' )
-for (m in c('dirmult_ttest', 'dirmult_lm', 'maaslin3', 'indicator_species', 'metagenomeseq', 'metagenomeseq_zig'))
+for (m in c('dirmult_ttest', 'dirmult_lm', 'maaslin3', 'indicator_species', 'metagenomeseq', 'metagenomeseq_zig', 'rademu'))
   NEEDS_LENIENT[[paste0('da_test(', m, ')@props')]] <- 'Models whole-number counts, but reads other values without refusing them.'
 rm(m)
 

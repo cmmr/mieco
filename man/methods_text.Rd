@@ -33,6 +33,8 @@ what the history holds:
 \itemize{
 \item Count tables, metadata, trees and other large arguments are not in
 the history, so the text does not say what they were.
+\item For a function of several tables (\code{\link[=rpca_joint]{rpca_joint()}}, \code{\link[=diablo]{diablo()}}), the text
+names them, and says which table each step before it prepared.
 \item What was done to the data outside mieco, or before a result passed
 through another package, is not in it either.
 \item Arguments left at their defaults are not shown, apart from the number

@@ -385,7 +385,7 @@ Differences, each for the function's purpose:
   matches.
 - Tests: the total cases on every class and margin; `rule` texts;
   invalid `total`; a cross-function test file
-  (`tests/full/test-feature_rule.r`): for a grid of (`detection`,
+  (`tests/full/{build,validation}/test-feature_rule.r`): for a grid of (`detection`,
   `prevalence`) pairs, the features `filter_features()` keeps equal those
   `core_features()` calls core and those `shared_features()` puts in a
   group, with and without groups (per group: the filter of the group's

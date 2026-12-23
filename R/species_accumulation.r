@@ -677,9 +677,11 @@ sa_input <- function (env, integer = FALSE) {
     g <- per_sample(groups, 'groups', data, idx, labels, n, ref = '`counts`')
     f <- if (is.factor(g)) droplevels(g) else factor(g)
     if (nlevels(f) == 0)
+      # nocov start: na_rule() stops when every sample's group is NA
       stop_input(
         if (is.null(src)) '`groups`' else paste0('`data` column ', name_list(src)),
         ' has no groups: every value is NA.' )
+      # nocov end
     lev  <- levels(f)
     code <- ifelse(is.na(f), -1L, as.integer(f) - 1L)
   }

@@ -396,7 +396,7 @@ backward_select <- function (
         d[is.na(d)] <- -Inf
         w    <- cand[bsel_worst(-d, scale = max(1, abs(crit0)))]
         drop <- !(tab$delta[w] > 1e-7)
-        if (is.na(drop)) drop <- TRUE
+        if (is.na(drop)) drop <- TRUE  # nocov: no input found that gives no criterion
         if (!drop) reason <- 'no term lowers the criterion'
       }
 
@@ -453,8 +453,7 @@ backward_select <- function (
   attr(out, 'keep')          <- keep
   attr(out, 'reml')          <- if (!is.null(rterm)) reml
 
-  names <- METRICS$name[match(metrics, METRICS$id)]
-  names[is.na(names)] <- metrics[is.na(names)]
+  names <- alpha_metric_name(metrics)
   new_mieco(
     out, 'backward_select', base = 'data.frame',
     auto_title = title_of('Backward Elimination', paste(names, collapse = ', ')) )

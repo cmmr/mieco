@@ -8,20 +8,46 @@ if (requireNamespace("tinytest", quietly = TRUE)) {
     # Guarantee detachment when this local block finishes or fails
     on.exit(detach(env_name, character.only = TRUE))
 
-    # Two test suites.
+    # Print every failure in full, not tinytest's first 7 (3 in full): R CMD
+    # check shows only the end of the output, and CI logs are all there is
+    # of a platform we can't run.
+    op <- options(tt.pr.limit = 200L, tt.pr.nlong = 200L)
+    on.exit(options(op), add = TRUE)
+
+    # Three tiers (plans/testing.md):
     #  - cran/: the CRAN suite. It ships in the package and runs everywhere.
     #    Every exported function runs on a small input and returns a result
     #    of the right class and shape. It compares nothing with stored
     #    results or with references computed by R, whose BLAS/LAPACK and
     #    math library differ between CRAN's machines.
-    #  - full/: the full suite, with the stored reference results in
-    #    full/expected/. .Rbuildignore keeps it out of the package tarball,
-    #    so CRAN never has it. It runs wherever it exists: from a source
-    #    checkout, and on GitHub CI, whose workflows delete that
-    #    .Rbuildignore line before building.
+    #  - full/build/: runs on every push and pull request, on every
+    #    platform: regression checks against small stored values, argument
+    #    checks and their messages, the result contract, the schema, one
+    #    threads-agree check per threaded method. With cran/, it covers all
+    #    of R/ and src/. A few minutes in all.
+    #  - full/validation/: the evidence that each method is right: parity
+    #    with the reference implementations across datasets and options,
+    #    option sweeps, large inputs, thread-count identity matrices. Runs
+    #    only when MIECO_TESTS is "validation": on demand, weekly, before a
+    #    release, and under R-hub's sanitizers and valgrind.
+    # full/ also holds what both of its tiers share: helper.r (sourced
+    # here), the fixtures in expected/ (a test reads them as
+    # '../expected/<name>.rds') and the probe tables (schema_*.r).
+    # .Rbuildignore keeps full/ out of the package tarball, so CRAN never
+    # has it. It runs wherever it exists: from a source checkout, and on
+    # GitHub CI, whose workflows delete that .Rbuildignore line before
+    # building.
+    #
+    # MIECO_TESTS: "cran" runs cran/ alone; unset or "build", cran/ and
+    # full/build/; "validation", all three.
     test_dir <- if (dir.exists("cran")) "." else "tests"
     cran_dir <- file.path(test_dir, "cran")
     full_dir <- file.path(test_dir, "full")
+
+    tiers <- tolower(Sys.getenv("MIECO_TESTS", "build"))
+    if (!nzchar(tiers)) tiers <- "build"
+    if (!tiers %in% c("cran", "build", "validation"))
+      stop("MIECO_TESTS must be \"cran\", \"build\" or \"validation\", not \"", tiers, "\".")
 
     # The CRAN suite runs with at most 2 threads, as on CRAN, even off
     # CRAN's machines or without --as-cran (n_cpus() follows this variable).
@@ -34,32 +60,52 @@ if (requireNamespace("tinytest", quietly = TRUE)) {
     print(results)
     passed <- as.logical(results)
 
-    if (dir.exists(full_dir)) {
-      source(file = file.path(full_dir, 'helper.r'))
-      # MIECO_TEST_SHARD = "i/n" runs every n-th test file of the full
-      # suite, starting at the i-th in sorted order, so that n jobs
-      # together run each file once. R-hub's valgrind builder is split this
-      # way (.github/workflows/rhub.yaml): the whole suite takes about ten
-      # hours under valgrind, and a GitHub job is stopped after six.
+    if (dir.exists(full_dir) && tiers != "cran") {
       pattern <- "^test.*\\.[rR]$"
-      shard   <- Sys.getenv("MIECO_TEST_SHARD", "")
+
+      # A test file belongs to a tier: full/build/ or full/validation/.
+      stray <- list.files(full_dir, pattern = pattern)
+      if (length(stray))
+        stop("Test files in tests/full/ itself: ", paste(stray, collapse = ", "),
+             ". Split each into full/build/ and full/validation/ with ",
+             "Rscript data-raw/split_tests.r tests/full/<file> (plans/testing.md).")
+
+      source(file = file.path(full_dir, 'helper.r'))
+
+      dirs <- file.path(full_dir, if (tiers == "validation") c("build", "validation") else "build")
+      dirs <- dirs[dir.exists(dirs)]
+      files <- unlist(lapply(dirs, function (d)
+        file.path(basename(d), sort(list.files(d, pattern = pattern), method = "radix")) ))
+
+      # MIECO_TEST_SHARD = "i/n" runs every n-th of these test files (build
+      # first, then validation, each sorted), starting at the i-th, so that
+      # n jobs together run each file once. R-hub's valgrind builder is
+      # split this way (.github/workflows/rhub.yaml): a GitHub job is
+      # stopped after six hours.
+      shard <- Sys.getenv("MIECO_TEST_SHARD", "")
       if (nzchar(shard)) {
         if (!grepl("^[1-9][0-9]*/[1-9][0-9]*$", shard))
           stop("MIECO_TEST_SHARD must be like \"2/5\", not \"", shard, "\".")
         shard <- as.integer(strsplit(shard, "/", fixed = TRUE)[[1]])
         if (shard[1] > shard[2])
           stop("MIECO_TEST_SHARD: part ", shard[1], " of ", shard[2], ".")
-        files <- sort(list.files(full_dir, pattern = pattern), method = "radix")
         files <- files[(seq_along(files) - 1L) %% shard[2] == shard[1] - 1L]
         cat("MIECO_TEST_SHARD ", shard[1], "/", shard[2], ": ",
             length(files), " test files\n", sep = "")
         if (!length(files)) stop("MIECO_TEST_SHARD: no test files to run.")
-        pattern <- paste0(
-          "^(", paste(gsub(".", "\\.", files, fixed = TRUE), collapse = "|"), ")$")
       }
-      results <- tinytest::run_test_dir(full_dir, pattern = pattern, at_home = TRUE)
-      print(results)
-      passed <- c(passed, as.logical(results))
+
+      # The build tier runs as CRAN's machines would see at_home() (FALSE);
+      # the validation tier, at home.
+      for (d in dirs) {
+        mine <- basename(files[dirname(files) == basename(d)])
+        if (!length(mine)) next
+        results <- tinytest::run_test_dir(
+          d, at_home = basename(d) == "validation",
+          pattern = paste0("^(", paste(gsub(".", "\\.", mine, fixed = TRUE), collapse = "|"), ")$") )
+        print(results)
+        passed <- c(passed, as.logical(results))
+      }
     }
 
     if (!all(passed)) {

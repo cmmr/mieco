@@ -73,7 +73,10 @@ up to eight values.
 (count tables, metadata, trees, one value per sample).
 \item \code{inputs}: for each further argument that was itself a mieco result
 (the second matrix of \code{\link[=mantel]{mantel()}}, the ordination of \code{\link[=envfit]{envfit()}}), that
-result's history.
+result's history. For a function that takes several tables as a list
+(\code{\link[=rpca_joint]{rpca_joint()}}, \code{\link[=diablo]{diablo()}}), named by table: each table's history,
+when it has one.
+\item \code{tables}: for such a function, the tables' names.
 }
 
 The steps of the first argument that is a mieco result come first, so a

@@ -1,4 +1,4 @@
-# Expected results for tests/full/test-indicator_species.r, from
+# Expected results for tests/full/{build,validation}/test-indicator_species.r, from
 # indicspecies 1.8.0 (multipatt(), strassoc()) and labdsv 2.3.1 (indval()).
 # Both are GPL: only their outputs are used (clean room; see
 # plans/indicator_species.md). Run from the package root, with mieco

@@ -36,7 +36,24 @@ particular), **the per-method plans and this README win.**
   - Split work into pieces that don't depend on the thread count.
   - Sum in a fixed order; no shared floating-point accumulators.
   - Random parts take `seed = 0L` and use PCG (`src/pcg_basic.c`), never
-    R's RNG. mieco never touches `.Random.seed`.
+    R's RNG. mieco never touches `.Random.seed`. One exception: where a reference's
+    results depend on numpy's legacy generator with a fixed seed, port
+    those draws: `ctf()` starts from `RandomState(42)`, as gemelli does
+    (no `seed` argument), with `random_forest.c`'s MT19937
+    (`mt19937_seed()`, `mt19937_double()`).
+  - **On every platform, where last bits get amplified** (2026-12-22):
+    `mieco.h` turns off fused multiply-adds, but C's maths libraries
+    differ in the last bit of `exp()`, `log()`, `pow()` and `hypot()`
+    between glibc's builds, Apple and Microsoft, and R's `sum()`,
+    `mean()` and `scale()` use long double, which macOS on Arm lacks. An
+    iteration that amplifies that (the embeddings: `tsne()`, `umap()`,
+    `pacmap()`, and `lanczos.c`, which starts them) takes its functions
+    from `src/fixed_math.h` and sums in plain double. A choice or a rank
+    must not turn on whether two numbers that are equal but for rounding
+    come out equal: allow a tolerance (`bsel_worst()`, `BE_TIE` in
+    `bioenv.c`), or, where the reference itself turns on the last bit and
+    must be matched, take the function from `src/fixed_math.h` (TMM's
+    ranks: `fx_log2()`, glibc's bits).
 - **No new dependencies, with one exception** (the owner's rule,
   2026-12-16): mieco may list in **Suggests** a package that is one of R's
   "recommended" packages, which ship with the standard R distributions
@@ -63,8 +80,8 @@ particular), **the per-method plans and this README win.**
   for that column. Match a column's name to a term label with `label_name()` and the other way
   with `name_code()` (`R/names.r`), never by pasting it into code; a
   function that must hand names to code that re-parses them (mgcv) fits
-  with stand-ins (`alpha_gam()`). `tests/full/test-nonsyntactic_names.r`
-  sweeps the functions that take metadata.
+  with stand-ins (`alpha_gam()`). `test-nonsyntactic_names.r` sweeps the
+  functions that take metadata (the sweep is in the validation tier).
 
 
 ## Licensing (read before porting anything)
@@ -116,8 +133,8 @@ particular), **the per-method plans and this README win.**
 | Reference index | `pkgdown/_pkgdown.yml` (the Ordination or Hypothesis Tests section) |
 | News | `NEWS.md`, under the version being developed |
 | Fixture generators | `data-raw/expected/<name>.r`, plus `<name>.py` for Python references, whose text outputs are committed under `data-raw/expected/<name>/` |
-| Fixtures | `tests/full/expected/<name>.rds`, written with `saveRDS(version = 2)` and kept small |
-| Tests | `tests/full/test-<name>.r`, plus one line per new export in `tests/cran/test-smoke.r` |
+| Fixtures | `tests/full/expected/<name>.rds`, written with `saveRDS(version = 2)` and kept small; read as `'../expected/<name>.rds'` |
+| Tests | `tests/full/build/test-<name>.r` and `tests/full/validation/test-<name>.r`, a probe in `tests/full/schema_probes.r` (then `Rscript data-raw/expected/regression.r`), and one line per new export in `tests/cran/test-smoke.r`: see "Tests" |
 
 
 ## Internals worth reusing
@@ -363,7 +380,7 @@ first (`R/plot_layout.r`); the user's decisions, 2026-12-02:
   the next item). Tests may take a `method` argument (as
   `mantel()` does, for the correlation), because `dist_test()` names its
   selector `test`. Plain functions with no wrapper are free of this
-  constraint. `tests/full/test-wrapper_args.r` enforces the rule for
+  constraint. `tests/full/build/test-wrapper_args.r` enforces the rule for
   every registered method, so adding a registry row whose function breaks
   it fails the tests.
 - **One design for the wrappers** (2026-12-01): `dist_ord()`,
@@ -486,44 +503,44 @@ can't be mistaken for one another:
 | Family | Functions |
 |:-------|:----------|
 | Wrappers | ✓ `dist_ord`, ✓ `count_ord`, ✓ `dist_test`, ✓ `replace_zeros`, ✓ `da_test`, ✓ `feature_assoc`, ✓ `alpha_test`, ✓ `batch_correct` (+ `list_*` / `match_*`) |
-| Unconstrained, distances | ✓ `pcoa`, ✓ `mds`, ✓ `nmds`, ✓ `isomap`, ✓ `tsne`, ✓ `umap`, ✓ `diffusion_map`, ✓ `pacmap` (item 88), `phate`, `largevis` |
-| Unconstrained, counts | ✓ `pca`, ✓ `rpca`, ✓ `rpca_phylo`, ✓ `ca`, `dca`, ✓ `dpcoa` |
-| Unconstrained, several tables or time series | `rpca_joint`, `ctf` |
+| Unconstrained, distances | ✓ `pcoa`, ✓ `mds`, ✓ `nmds`, ✓ `isomap`, ✓ `tsne`, ✓ `umap`, ✓ `diffusion_map`, ✓ `pacmap` (item 88), ✓ `phate` (item 121), ✓ `largevis` (item 124) |
+| Unconstrained, counts | ✓ `pca`, ✓ `rpca`, ✓ `rpca_phylo`, ✓ `ca`, ✓ `dca` (item 123), ✓ `dpcoa` |
+| Unconstrained, several tables or time series | ✓ `rpca_joint`, ✓ `ctf` |
 | Constrained | ✓ `dbrda`, ✓ `capscale`, ✓ `rda`, ✓ `cca`, ✓ `principal_response_curves` |
 | Discriminant (`*da`) | ✓ `lda`, ✓ `plsda`, ✓ `oplsda`, ✓ `splsda` (+ ✓ `splsda_tune`, item 85), ✓ `capda`, ✓ `diablo` (+ ✓ `diablo_tune`; DIABLO, mixOmics' `block.splsda`, item 95) |
 | Fitting onto ordinations | ✓ `envfit`, ✓ `pcoa_biplot`, ✓ `vif` (item 107), ✓ `ord_surface` (item 133: vegan's `ordisurf()`, with mgcv) |
-| Comparing ordinations | ✓ `procrustes`, ✓ `procrustes_test`, `coinertia` |
-| Model building | ✓ `varpart`, ✓ `forward_select`, ✓ `bioenv`, `varpart_hierarchical` (item 104), `backward_select` (item 129: backward elimination of `alpha_lm()`'s terms, as `lmerTest::step()`) |
+| Comparing ordinations | ✓ `procrustes`, ✓ `procrustes_test`, ✓ `coinertia` (item 115) |
+| Model building | ✓ `varpart`, ✓ `forward_select`, ✓ `bioenv`, ✓ `varpart_hierarchical` (item 104), `backward_select` (item 129: backward elimination of `alpha_lm()`'s terms, as `lmerTest::step()`) |
 | Tests of `dm` against one variable (`dist_test`) | ✓ `permanova`, ✓ `permdisp`, ✓ `anosim`, ✓ `mrpp`, ✓ `mantel`, ✓ `mantel_partial`, ✓ `mirkat` (item 97) |
-| Other distance tests and models | ✓ `mantel_correlogram`, ✓ `mantel_regression`, `distance_decay` (item 105), `dysbiosis_score` (item 106) |
+| Other distance tests and models | ✓ `mantel_correlogram`, ✓ `mantel_regression`, ✓ `distance_decay` (item 105), `dysbiosis_score` (item 106) |
 | Composition | ✓ `simper`, ✓ `indicator_species`, ✓ `titan` (item 125) |
 | Alpha metrics (`alpha_div`) | ✓ `pielou`, ✓ `heip`, ✓ `simpson_evenness`, ✓ `mcintosh_evenness`, ✓ `goods_coverage`, ✓ `hill`, ✓ `renyi`, ✓ `tsallis`, ✓ `dominance`, ✓ `strong`, ✓ `gini` (id `gini`, not `gini_index`: the user's choice, 2026-11-24), ✓ `mpd`, ✓ `mntd`, ✓ `weighted_mpd`, ✓ `weighted_mntd` (item 72), ✓ `hill_phylo`, ✓ `shannon_phylo`, ✓ `bwpd` (item 91; Rao's Q is `weighted_mpd`'s aliases `raoq`, `raosquadraticentropy`, `quadraticentropy`) |
-| Alpha diversity tests (`alpha_test`) | ✓ `alpha_wilcoxon`, ✓ `alpha_kruskal`, ✓ `alpha_ttest`, ✓ `alpha_lm`, ✓ `alpha_cor`, ✓ `alpha_gam` (item 134: GAMs with mgcv) |
+| Alpha diversity tests (`alpha_test`) | ✓ `alpha_wilcoxon`, ✓ `alpha_kruskal`, ✓ `alpha_ttest`, ✓ `alpha_lm`, ✓ `alpha_cor`, ✓ `alpha_gam` (item 134: GAMs with mgcv), ✓ `alpha_clme` (item 135: order-restricted trend tests) |
 | Presenting pairwise tests | ✓ `pairwise_letters` (item 126: compact letter displays; not `cld`, to leave `multcomp::cld()` unmasked) |
 | Sampling effort | ✓ `rarefaction_curve`, ✓ `hill_extrapolation`, ✓ `hill_standardize` (both with ✓ `incidence = TRUE`, item 89), ✓ `species_accumulation`, ✓ `species_pool`, ✓ `species_pool_accumulation` (item 75) |
 | Beta metrics (`beta_div`) | ✓ `beta_mpd`, ✓ `beta_mntd`, ✓ `weighted_beta_mpd`, ✓ `weighted_beta_mntd` (item 73), ✓ `philr_distance`, ✓ `sorensen_turnover`, ✓ `sorensen_nestedness`, ✓ `jaccard_turnover`, ✓ `jaccard_nestedness`, ✓ `bray_balanced`, ✓ `bray_gradient`, ✓ `soergel_balanced`, ✓ `soergel_gradient`, ✓ `kulczynski`, ✓ `mountford`, ✓ `raup_crick`, ✓ `binomial_deviance`, ✓ `chao_jaccard`, ✓ `cao`, ✓ `mahalanobis_distance`, ✓ `alt_gower`, ✓ `chisq_distance` |
 | Beta partitioning | ✓ `beta_partition`, ✓ `beta_partition_multi` |
-| Community assembly | ✓ `mpd`, ✓ `mntd`, ✓ `weighted_mpd`, ✓ `weighted_mntd` (also alpha metrics), ✓ `mpd_ses`, ✓ `mntd_ses`, ✓ `beta_mntd`, ✓ `beta_mpd`, ✓ `weighted_beta_mntd`, ✓ `weighted_beta_mpd` (also beta metrics; item 73), ✓ `beta_nti`, ✓ `raup_crick_bray`, ✓ `raup_crick_null`, ✓ `assembly_processes`, ✓ `neutral_model`, `stochasticity_ratio` (item 110), `phylo_signal` (item 111), `icamp` (item 117) |
+| Community assembly | ✓ `mpd`, ✓ `mntd`, ✓ `weighted_mpd`, ✓ `weighted_mntd` (also alpha metrics), ✓ `mpd_ses`, ✓ `mntd_ses`, ✓ `beta_mntd`, ✓ `beta_mpd`, ✓ `weighted_beta_mntd`, ✓ `weighted_beta_mpd` (also beta metrics; item 73), ✓ `beta_nti`, ✓ `raup_crick_bray`, ✓ `raup_crick_null`, ✓ `assembly_processes`, ✓ `neutral_model`, ✓ `stochasticity_ratio` (item 110), ✓ `phylo_signal` (item 111), ✓ `icamp` (item 117) |
 | Zero replacement (`replace_zeros`) | ✓ `replace_zeros_mult`, ✓ `replace_zeros_czm`, ✓ `replace_zeros_gbm`, ✓ `replace_zeros_sq`, ✓ `replace_zeros_bl` |
 | Log-ratio transforms | ✓ `alr`, ✓ `ilr`, ✓ `philr` (clr and rclr stay `norm` choices) |
 | Log ratios | ✓ `log_ratio`, ✓ `balance`, ✓ `log_ratio_features` |
 | Proportionality | ✓ `vlr`, ✓ `rho_p`, ✓ `phi_s` |
-| Differential abundance (`da_test`) | ✓ `ancom`, ✓ `ancombc`, ✓ `ancombc2`, ✓ `ancombc_global`, ✓ `ancombc_pairwise`, ✓ `ancombc_dunnett`, ✓ `ancombc_trend`, ✓ `structural_zeros`, ✓ `dirmult_ttest`, ✓ `dirmult_lm`, ✓ `da_wilcoxon`, ✓ `da_ttest`, ✓ `da_lm`, ✓ `linda`, ✓ `maaslin3`, ✓ `fastancom`, `rademu`, ✓ `lefse`, ✓ `deseq2` (item 84), ✓ `maaslin2`, ✓ `limma_voom`, ✓ `limma` (item 87), ✓ `edger` (item 93), ✓ `metagenomeseq`, ✓ `metagenomeseq_zig` (item 94), ✓ `da_sensitivity`, `corncob` (item 116) |
+| Differential abundance (`da_test`) | ✓ `ancom`, ✓ `ancombc`, ✓ `ancombc2`, ✓ `ancombc_global`, ✓ `ancombc_pairwise`, ✓ `ancombc_dunnett`, ✓ `ancombc_trend`, ✓ `structural_zeros`, ✓ `dirmult_ttest`, ✓ `dirmult_lm`, ✓ `da_wilcoxon`, ✓ `da_ttest`, ✓ `da_lm`, ✓ `linda`, ✓ `maaslin3`, ✓ `fastancom`, ✓ `rademu` (item 122), ✓ `lefse`, ✓ `deseq2` (item 84), ✓ `maaslin2`, ✓ `limma_voom`, ✓ `limma` (item 87), ✓ `edger` (item 93), ✓ `metagenomeseq`, ✓ `metagenomeseq_zig` (item 94), ✓ `da_sensitivity`, `corncob` (item 116) |
 | Absolute abundance | ✓ `qmp_scale`, ✓ `qmp_rarefy` |
 | Rarefied diversity | ✓ `beta_div_rarefied`, ✓ `alpha_div_rarefied` |
 | Normalization | ✓ `normalize`, ✓ `size_factors` (✓ `norm` choices `css`, `tmm`, `rle`, `rle_poscounts`, `gmpr`: see [normalization_factors.md](normalization_factors.md)) |
-| Associations and networks (`feature_assoc`) | ✓ `vlr`, ✓ `rho_p`, ✓ `phi_s`, ✓ `sparcc`, ✓ `assoc_pairs`, ✓ `spiec_easi_mb`, ✓ `spiec_easi_glasso`, ✓ `secom_pearson`, ✓ `secom_spearman`, ✓ `secom_dcor` (item 96), ✓ `assoc_network`, ✓ `assoc_network_compare`, ✓ `assoc_network_diff`, ✓ `assoc_network_robustness`, ✓ `assoc_network_vulnerability`, ✓ `assoc_cohesion`, ✓ `assoc_spearman`, ✓ `assoc_pearson` (item 86), `assoc_rmt` (item 109), `assoc_network_random` (item 112) |
+| Associations and networks (`feature_assoc`) | ✓ `vlr`, ✓ `rho_p`, ✓ `phi_s`, ✓ `sparcc`, ✓ `assoc_pairs`, ✓ `spiec_easi_mb`, ✓ `spiec_easi_glasso`, ✓ `secom_pearson`, ✓ `secom_spearman`, ✓ `secom_dcor` (item 96), ✓ `assoc_network`, ✓ `assoc_network_compare`, ✓ `assoc_network_diff`, ✓ `assoc_network_robustness`, ✓ `assoc_network_vulnerability`, ✓ `assoc_cohesion`, ✓ `assoc_spearman`, ✓ `assoc_pearson` (item 86), ✓ `assoc_rmt` (item 109), ✓ `assoc_network_random` (item 112) |
 | Associations between two tables | ✓ `cross_assoc`, `halla` |
 | Community types | ✓ `enterotype`, ✓ `valencia`, ✓ `dmm` |
 | Compositional plots | ✓ `plot_ternary`, ✓ `variation_array`, ✓ `zero_pattern`, ✓ `plot_composition`, ✓ `coda_dendrogram` (item 102), ✓ `plot_tree` (item 92) (plus new `plot()` types and `scaling`; see [compositional.md](compositional.md)) |
 | Spatial | ✓ `moran_i`, ✓ `dbmem`, ✓ `geo_dist` (item 131: great-circle and geodesic distances from longitudes and latitudes) |
 | Compositional regression | ✓ `coda_lasso`, ✓ `coda_lasso_pairwise` |
-| Source tracking | ✓ `sourcetracker`, `feast` |
+| Source tracking | ✓ `sourcetracker`, ✓ `feast` (item 108) |
 | Quality control | ✓ `decontam`, ✓ `decontam_not` |
 | Batch correction (`batch_correct`) | ✓ `mmuphin`, ✓ `combat`, ✓ `combat_seq`, ✓ `conqur`, ✓ `conqur_tune`, `percentile_norm` (item 114) |
 | Longitudinal | ✓ `first_differences`, ✓ `first_distances`, ✓ `volatility`, ✓ `nmit`, ✓ `feature_volatility`, ✓ `subject_summary` |
 | Prediction | ✓ `random_forest`, `elastic_net` (item 100) |
-| Summaries and figures | ✓ `core_features` (and `core_abundance`), `core_occupancy` (item 113), `abundance_classes` (item 103), ✓ `shared_features`, ✓ `plot_abundance` (and ✓ ellipses, hulls and spiders on `plot()` of ordinations, item 68) |
+| Summaries and figures | ✓ `core_features` (and `core_abundance`), ✓ `core_occupancy` (item 113), `abundance_classes` (item 103), ✓ `shared_features`, ✓ `plot_abundance` (and ✓ ellipses, hulls and spiders on `plot()` of ordinations, item 68) |
 | Nestedness and niche breadth | ✓ `nodf`, ✓ `weighted_nodf`, ✓ `nodf_test` (item 90), ✓ `niche_breadth`, ✓ `niche_breadth_test`, ✓ `niche_breadth_community` (item 82) |
 | Power analysis | ✓ `permanova_power`, ✓ `alpha_power`, ✓ `composition_power` (item 83) |
 | Trees | ✓ `read_tree`, ✓ `root_midpoint` (item 81), ✓ `prune_tree` (2026-12-15, from the animal_elephants case study) |
@@ -555,43 +572,111 @@ for (reg in c('METRICS', 'ORDINATIONS', 'COUNT_ORDS', 'DIST_TESTS', 'ZERO_REPLAC
 
 ## Tests
 
-- **Two suites** (set by the user, 2026-11-28), run by `tests/tinytest.r`:
-  - **CRAN suite**, `tests/cran/test-smoke.r`: the only tests in the
-    package tarball. Very lightweight: every exported function runs without
-    error on a small dataset, with at most 2 threads. Class, shape and
-    finiteness checks at most; no comparisons with stored or BLAS-computed
-    values. It runs everywhere.
-  - **Full suite**, `tests/full/` (`helper.r`, `test-<name>.r`, fixtures in
-    `expected/`): `^tests/full$` in `.Rbuildignore` keeps it out of the
-    tarball, so CRAN never has it. The runner runs it whenever the
-    directory exists: from a source checkout, and on GitHub CI, whose
-    R-CMD-check, R-hub, Alpine and coverage workflows delete that
-    `.Rbuildignore` line before building (so R-hub's sanitizers and
-    valgrind run it too). Aim for 100% coverage of `R/` and `src/`; mark
-    what tests can't reasonably reach with `# nocov start` / `# nocov end`
-    (in C, inside a comment: `// # nocov start`).
-  - If you rename `tests/full`, change `.Rbuildignore` and every
-    "Include the full test suite" step in `.github/workflows/` together.
-- Every method needs, in the full suite:
-  - fixtures from the reference (matched at about 1e-10 where
-    deterministic);
-  - edge cases (n = 2 or 3, ties, duplicates, zero rows or columns, a
-    singleton group, NA handling, invalid arguments with their messages);
-  - a check that results are `identical()` for `cpus` 1, 2 and 4 (more at
-    home);
-  - and a smoke-test line in the CRAN suite.
-- Run the suites against an `-O2` install, not `load_all()`:
+Three tiers (set 2026-12-21; the reasons, measurements and a table of
+every file are in [testing.md](testing.md)). `tests/tinytest.r` runs them;
+the environment variable `MIECO_TESTS` says how far:
+
+| Tier | Where | Runs | Budget |
+|:-----|:------|:-----|:-------|
+| **cran** | `tests/cran/test-smoke.r` | everywhere, CRAN included (the only tier in the tarball) | ~10 s |
+| **build** | `tests/full/build/test-<name>.r` | every push and pull request, every platform (`MIECO_TESTS` unset or `build`) | under 5 min: 284 s of CPU here (2026-12-21); keep it there |
+| **validation** | `tests/full/validation/test-<name>.r` | `MIECO_TESTS=validation`: weekly, by hand (R CMD check workflow, `tiers: validation`), before every release, and on R-hub (sanitizers, valgrind) | no limit; ~17 min of CPU now |
+
+`tests/full/` also holds what both of its tiers share: `helper.r` (sourced
+by the runner), the fixtures `expected/<name>.rds`, and the probe tables
+`schema_probes.r`, `schema_needs.r` and `regression.r`, and
+`alpha_gam_mgcv.r` (mgcv's own fits of `alpha_gam()`'s cases). A test
+reads them as `'../expected/<name>.rds'` and
+`source('../schema_probes.r')`.
+`^tests/full$` in `.Rbuildignore` keeps all of it out of the tarball; the
+workflows delete that line before building.
+
+**Which tier?** Ask what a failure would mean. *"This change broke
+something"*: build. *"The method may not match its reference, or be right,
+in this configuration"*: validation. Concretely:
+
+- **cran**: one line per new export in `test-smoke.r`: it runs on the
+  small data there, with at most 2 threads, and returns the right class
+  and shape with finite values. No stored or BLAS-computed values.
+- **build**, in `tests/full/build/test-<name>.r`, for each new export:
+  - its **probe** in `tests/full/schema_probes.r` (the schema tests need
+    it anyway), then `Rscript data-raw/expected/regression.r` to store
+    what it returns: `test-regression.r` then checks that every probe
+    returns those values, to 1e-6 of each value, or of 1/1000 of the
+    largest value in its vector where that is more (2026-12-22: the
+    check is for changes, not for numerics across BLAS and maths
+    libraries, which moved an iterative fit by 1e-7 on Windows and a
+    near-zero difference by 1e-10 of its vector's scale with OpenBLAS;
+    `regression_diff()` in `tests/full/regression.r`). That is the
+    method's regression check;
+    re-run the script, after the validation tier passes, whenever a
+    result is meant to change, and commit `expected/regression.rds` with
+    the change;
+  - its **argument checks and their messages** (`expect_error(...,
+    'message')`), and the warnings and messages it gives;
+  - its **result contract**: class, the `.mieco` list, `as.data.frame()`,
+    `methods_text()`, each plot draws without error;
+  - **behaviour users rely on**: edge cases (n = 2 or 3, ties, zero rows or
+    columns, a singleton group, NA handling), metadata alignment, names
+    kept;
+  - where it runs threads: **one** check that `cpus = 1` and `cpus = 2`
+    give `identical()` results, on an input large enough to start threads
+    (`run_parallel()` starts them at 100 tasks: e.g. `big_mtx` in
+    `helper.r`, 104 samples);
+  - whatever else it takes for **cran + build to reach every line** of
+    the method's R and C code (below).
+  Each block small: under 0.25 s and at most a few dozen checks. No
+  reference fixture is needed here; if one is read, keep it small.
+  Nothing here compares with a reference's stored output at 1e-8 unless
+  the reference gives that output on every platform: a function that
+  calls a recommended package (`alpha_gam()`, with mgcv) is compared
+  with that package called in the test, on the same machine
+  (`alpha_gam_mgcv.r`), because mgcv's smoothing parameters and some of
+  its statistics move by 1e-7 to 1e-2 between BLAS libraries
+  (2026-12-21).
+- **validation**, in `tests/full/validation/test-<name>.r`: the evidence
+  that the method is right.
+  - fixtures from the reference (`data-raw/expected/<name>.r`, matched at
+    about 1e-10 where deterministic), across datasets and options;
+  - option sweeps, large inputs, identities over many configurations;
+  - `identical()` results for `cpus` 1, 2 and 4 (more at home: the tier
+    runs with `at_home()` TRUE);
+  - long permutation and bootstrap checks.
+- A method usually has a file in each tier with the same name. Top-level
+  code a file's tests need (reading the fixture, making the input) is
+  repeated in each file that needs it.
+- **Coverage**: cran + build must cover 100% of `R/` and `src/`
+  (`test-coverage.yaml` measures exactly that). Mark what no test can
+  reasonably reach (allocation failures, "can't happen" branches,
+  interrupts, platform-specific code) with `# nocov start` / `# nocov end`
+  (in C, inside a comment: `// # nocov start`), with a few words on why.
+  Don't mark lines a short test could reach.
+- **Run** against an `-O2` install, not `load_all()`:
 
   ```sh
   rm -f src/*.o src/*.dll src/*.so
   R CMD INSTALL --preclean --library=<scratch lib> .
-  cd tests && R_LIBS=<scratch lib> Rscript tinytest.r   # CRAN suite, then full suite
+  cd tests && R_LIBS=<scratch lib> Rscript tinytest.r                          # cran + build
+  cd tests && R_LIBS=<scratch lib> MIECO_TESTS=validation Rscript tinytest.r   # all three
   ```
 
-  For the CRAN suite alone, run `tinytest.r` from the `tests/` directory of
-  an extracted `R CMD build` tarball, which has no `full/`.
-
+  For the CRAN suite alone, `MIECO_TESTS=cran`, or run `tinytest.r` from
+  the `tests/` directory of an extracted `R CMD build` tarball, which has
+  no `full/`. One file: `tinytest::run_test_file('tests/full/build/test-<name>.r')`
+  after `source('tests/full/helper.r')` with the namespace attached.
+- A test file directly in `tests/full/` (the layout before 2026-12-21) stops
+  the run with a message: split it with `data-raw/split_tests.r`
+  (testing.md, "Moving a file into the tiers").
 - `devtools::test()` runs nothing: mieco uses tinytest.
+- **R 3.6** is supported: no function or argument that R's own packages
+  gained since (`sequence(from = )`, `deparse1()`, `%||%` is mieco's own).
+  `test-r36_api.r` reads mieco's code and the test files for them, from
+  the list `data-raw/expected/r36_api.r` makes with the two versions of R.
+- R 3.6's CI job gets tinytest 1.4.1: package tests there have no
+  `expect_match()` (write `expect_true(grepl(..., fixed = TRUE))`), and
+  its `exit_if_not()` always exits, skipping the rest of the file (write
+  `if (!requireNamespace('slam', quietly = TRUE)) exit_file('...')`).
+  `test-test_files.r` refuses both.
 
 
 ## Tooling gotchas

@@ -170,7 +170,7 @@ Made while implementing:
    person).
 6. **Matrix-free, sparse.** X is never centred, scaled or deflated in
    memory. `pca_table_init()` sets up A = JZD⁻¹ (any table type, every
-   `norm`, CLR's dense-zero trick); a new `pca_mult()` in `src/pca.c`
+   `norm`, CLR's dense-zero trick); a new `pca_mult_ws()` in `src/pca.c`
    gives AV next to the existing `pca_cross()` (AᵀU). Deflation is
    implicit: X_a v = Av − T(Pᵀv), X_aᵀu = Aᵀu − P(Tᵀu). Y (n × g) is
    dense and deflated in place. 1,000 samples × 5,000 taxa, 3 components:

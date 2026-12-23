@@ -94,7 +94,11 @@
 #'   \eqn{M} values and 5% of the \eqn{A} values are trimmed from each end,
 #'   and \eqn{\log_2 f_n} is the mean of the rest, weighted by their
 #'   inverse asymptotic variances. The \eqn{f_n} are scaled to a product of
-#'   1.
+#'   1. (Features with the same ratio of counts have \eqn{M} values that
+#'   are equal but for rounding, so which of them are trimmed can turn on
+#'   the last bit of `log2()`, in edgeR too, by about 1e-3 of a factor.
+#'   mieco's logarithm has the same bits on every platform, those that
+#'   edgeR gets on Linux.)
 #' * **RLE**: \eqn{d_n = \exp(\mathrm{median}_f(\log x_{nf} - \overline{\log
 #'   x_{\cdot f}}))}.
 #' * **GMPR**: for each pair of samples sharing at least 4 features that

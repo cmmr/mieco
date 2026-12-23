@@ -671,7 +671,7 @@ lefse_groups <- function (env, n, samples) {
   }
   sv <- per_sample(env$subgroups, 'subgroups', data, idx, samples, n, ref = ref)
   if (anyNA(sv))
-    stop_input('`subgroups` must not contain NAs.', arg = 'subgroups', class = 'mieco_na_error')
+    stop_input('`subgroups` must not contain NAs.', arg = 'subgroups', class = 'mieco_na_error')  # nocov: na_rule() has left out samples with NA in `subgroups`
 
   slev <- if (is.factor(sv)) levels(droplevels(sv)) else sort(unique(sv), method = 'radix')
   scode <- match(sv, slev)

@@ -123,6 +123,8 @@
 #' | [deseq2()], [deseq2_lrt()] | **`norm`** (`"rle_poscounts"`, `"tmm"`, `"css"`, `"gmpr"`), `fit_type` (`"parametric"`, `"local"`, `"mean"`) |
 #' | [edger()], [edger_lrt()], [edger_exact()], [limma_voom()] | **`norm`** (`"tmm"`, `"rle_poscounts"`, `"css"`, `"gmpr"`, `"none"`) |
 #' | [metagenomeseq()] | **`norm`** (`"css"`, `"tmm"`, `"rle_poscounts"`, `"gmpr"`, `"percent"`) |
+#' | [corncob()] | **`phi_formula`** (`"~1"`) |
+#' | [rademu()] | **`constraint_param`** (0.01, 0.1, 1) |
 #'
 #' Any of a setting's values can be given, not just these. The defaults
 #' leave out a pseudocount that would change nothing: with a `norm` that
@@ -174,6 +176,16 @@
 #' * `norm`: the normalization, an assumption about each sample's total
 #'   load (its scale): size factors for the count models, the log-ratio
 #'   transform for the others.
+#' * `phi_formula`: [corncob()]'s model of each feature's variability:
+#'   the base run's (by default the abundance model, so that the
+#'   variability may differ with the same covariates) against `"~1"`, the
+#'   same variability in every sample, which is what the other count
+#'   models assume. Any formulas of the variables in `data` can be given
+#'   as strings.
+#' * `constraint_param`: what [rademu()]'s estimates are relative to: the
+#'   median of the features' log fold differences, smoothed over this
+#'   distance. Each run repeats every score test, so start with a
+#'   `score_tests` that names what you want to know.
 #' * `zero_handling`, `transform`, `scale_model`, `fit_type`: as in
 #'   [linda()], [maaslin2()], [dirmult_lm()] and [deseq2()].
 #'
@@ -468,13 +480,13 @@ da_sens_plan <- function (method, args, crossed) {
         stop_input(
           '`', nm, '`: every value is the base run\'s, so there is nothing ',
           'to vary.', arg = nm )
-      grids[[nm]] <- NULL
+      grids[[nm]] <- NULL  # nocov: no method's default values are all its base run's
     }
   if (!length(grids))
-    stop_input(
+    stop_input(  # nocov start: as above, and no default pseudocount grid is the only one dropped
       '`', id, '`: none of its default settings (', paste(names(sets)[vapply(sets, `[[`, NA, 'default')], collapse = ', '),
       ') would change the result. Give values to try for one of its ',
-      'settings: ', paste(names(sets), collapse = ', '), '.', arg = 'test' )
+      'settings: ', paste(names(sets), collapse = ', '), '.', arg = 'test' )  # nocov end
 
   list(
     args       = args,
@@ -573,10 +585,10 @@ da_sens_grid <- function (v, nm, type, base) {
   }
   else {
     if (!(is.character(v) || all(is.na(v))))
-      stop_input(
+      stop_input(  # nocov start: is_grid() takes only names, or NAs, as a grid of names
         '`', nm, '` must be TRUE or a vector of ',
         if (nm == 'zeros') 'the names of zero replacement methods (list_zero_replacements())'
-        else 'names', '.', arg = nm )
+        else 'names', '.', arg = nm )  # nocov end
     x  <- as.character(v)
     ok <- !is.na(x)
     if (nm == 'zeros')
@@ -602,7 +614,7 @@ da_sens_pc_noop <- function (method, args, grids, crossed) {
       if ('norm' %in% names(args)) args$norm else eval(formals(method$func)$norm),
       if (crossed) grids$norm[!is.na(grids$norm)] )
     for (norm in norms) {
-      if (!is.character(norm) || length(norm) != 1L) next
+      if (!is.character(norm) || length(norm) != 1L) next  # nocov: every method's default norm is one name
       norm <- tryCatch(match.arg(tolower(norm), NORM_NAMES), error = function (e) NULL)
       if (!is.null(norm) && !norm %in% c('clr', 'log'))
         return (paste0(

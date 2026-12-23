@@ -68,6 +68,7 @@ SCHEMA_PROBES <- list(
   aitchison = quote(aitchison(counts, cpus = cpus)),
   alpha_cor = quote(alpha_cor(adiv, 'x', meta, cpus = cpus)),
   alpha_div = quote(alpha_div(ec, 'shannon', tree = tree, cpus = cpus)),
+  alpha_clme = quote(alpha_clme(adiv, ~ day + x, meta, term = 'day', n_bootstraps = 100L, cpus = cpus)),
   alpha_gam = quote(alpha_gam(adiv[, 'simpson'], ~ grp + s(x, k = 5), meta, term = 'grp', cpus = cpus)),
   alpha_div_rarefied = quote(alpha_div_rarefied(ec, 'shannon', depth = 40, tree = tree, times = 3, cpus = cpus)),
   alpha_kruskal = quote(alpha_kruskal(adiv, 'g3', meta, cpus = cpus)),
@@ -94,6 +95,8 @@ SCHEMA_PROBES <- list(
   assoc_network_diff = quote(assoc_network_diff(assoc, assoc2)),
   assoc_network_robustness = quote(assoc_network_robustness(net, counts, fractions = c(0.2, 0.5), n_draws = 5L, cpus = cpus)),
   assoc_network_vulnerability = quote(assoc_network_vulnerability(net, cpus = cpus)),
+  assoc_network_random = quote(assoc_network_random(net, n_random = 5L, n_swaps = 2L, cpus = cpus)),
+  assoc_rmt = quote(assoc_rmt(assoc_spearman(counts), thresholds = c(0.05, 0.1), cpus = cpus)),
   assoc_pairs = quote(assoc_pairs(assoc, threshold = 0)),
   assoc_pearson = quote(assoc_pearson(counts, pseudocount = 1, permutations = 9L, cpus = cpus)),
   assoc_spearman = quote(assoc_spearman(counts, cpus = cpus)),
@@ -139,10 +142,15 @@ SCHEMA_PROBES <- list(
   conqur_tune = quote(conqur_tune(counts, 'grp', data = meta, prevalence = c(0, 1), quantile_type = 'standard', taus = c(0.25, 0.5, 0.75), cpus = cpus)),
   core_abundance = quote(core_abundance(counts, cpus = cpus)),
   core_features = quote(core_features(counts, cpus = cpus)),
+  ctf = quote(ctf(cz, 'subj', 'day', meta, cpus = cpus)),
+  core_occupancy = quote(core_occupancy(counts, cpus = cpus)),
+  corncob = quote(corncob(xd, groups = g12, variability = TRUE, cpus = cpus)),
+  rademu = quote(rademu(xd, groups = g12, cpus = cpus)),
   count_ord = quote(count_ord(counts, 'pca', cpus = cpus)),
   count_rollup = quote(count_rollup(counts, rep(c('a', 'b', 'c'), 4), cpus = cpus)),
   filter_features = quote(filter_features(counts, detection = 0.1, prevalence = 3, cpus = cpus)),
   cross_assoc = quote(cross_assoc(counts[1:10, 1:5], data.frame(a = 1:10, b = (1:10)^2, c = c(5:1, 1:5)), cpus = cpus)),
+  halla = quote(halla(counts[, 1:5], counts[, 6:10] + counts[, 1:5], cpus = cpus)),
   da_lm = quote(da_lm(cz, ~ grp + x, meta, term = 'grp', cpus = cpus)),
   da_sensitivity = quote(da_sensitivity(counts, 'da_ttest', groups = 'grp', data = meta, pseudocount = TRUE, cpus = cpus)),
   da_table = quote(da_table(da_ttest(counts, 'grp', meta, cpus = cpus))),
@@ -151,6 +159,7 @@ SCHEMA_PROBES <- list(
   da_wilcoxon = quote(da_wilcoxon(dm, "grp", meta, cpus = cpus)),
   dbmem = quote(dbmem(counts, cpus = cpus)),
   dbrda = quote(dbrda(dm, "grp", meta, cpus = cpus)),
+  dca = quote(dca(counts, cpus = cpus)),
   decontam = quote(decontam(counts, conc, neg, cpus = cpus)),
   decontam_not = quote(decontam_not(counts, neg, cpus = cpus)),
   deseq2 = quote(deseq2(xd, groups = g12, fit_type = 'mean', cpus = cpus)),
@@ -179,6 +188,7 @@ SCHEMA_PROBES <- list(
   feature_volatility = quote(feature_volatility(counts, 'subj', 'day', 'grp', meta, n_trees = 10L, n_bootstraps = 20L, cpus = cpus)),
   first_differences = quote(first_differences(shan, 'subj', 'day', meta)),
   first_distances = quote(first_distances(dm, 'subj', 'day', meta, baseline = 0)),
+  dysbiosis_score = quote(dysbiosis_score(dm, 'grp', 'a', meta, subjects = 'subj')),
   fisher = quote(fisher(counts, cpus = cpus)),
   backward_select = quote(backward_select(adiv, ~ grp + x + (1 | subj), meta, cpus = cpus)),
   forward_select = quote(forward_select(counts, ~ grp + x, meta, norm = 'hellinger', permutations = 9, alpha = 1, cpus = cpus)),
@@ -208,6 +218,7 @@ SCHEMA_PROBES <- list(
   jensen = quote(jensen(counts, cpus = cpus)),
   jsd = quote(jsd(counts, cpus = cpus)),
   kulczynski = quote(kulczynski(counts, cpus = cpus)),
+  largevis = quote(largevis(dm, n_epochs = 20, cpus = cpus)),
   lda = quote(lda(counts, "grp", meta, cpus = cpus)),
   lefse = quote(lefse(cz, 'grp', meta, n_bootstraps = 5L, cpus = cpus)),
   limma = quote(limma(xd, groups = g12, cpus = cpus)),
@@ -237,6 +248,10 @@ SCHEMA_PROBES <- list(
   manhattan = quote(manhattan(counts, cpus = cpus)),
   mantel = quote(mantel(dm, 'x', meta, permutations = 9, cpus = cpus)),
   mantel_correlogram = quote(mantel_correlogram(dm, cbind(meta$x, rep(1:4, 5)), permutations = 9, cpus = cpus)),
+  stochasticity_ratio = quote(stochasticity_ratio(counts, 'grp', meta, n_draws = 9, n_bootstraps = 9, cpus = cpus)),
+  distance_decay = quote(distance_decay(dm, cbind(meta$x, rep(1:4, 5)), 'grp', meta, permutations = 9, n_draws = 9, cpus = cpus)),
+  icamp = quote(icamp(ec, tree, min_bin_size = 2L, n_draws = 9L, cpus = cpus)),
+  phylo_signal = quote(phylo_signal(ec, data.frame(row.names = rownames(ec), ox = c(5, 6, 8, 1), t = c(1, 4, 2, 3)), tree = tree, n_classes = 3, permutations = 9, cpus = cpus)),
   mantel_partial = quote(mantel_partial(dm, 'x', rep(1:4, 5), meta, permutations = 9, cpus = cpus)),
   mantel_regression = quote(mantel_regression(dm ~ x + grp, data = meta, permutations = 9, cpus = cpus)),
   margalef = quote(margalef(counts, cpus = cpus)),
@@ -293,10 +308,12 @@ SCHEMA_PROBES <- list(
   pcoa = quote(pcoa(dm, cpus = cpus)),
   ord_biplot = quote(ord_biplot(ord, counts, cpus = cpus)),
   ord_surface = quote(ord_surface(ord, 'F1', as.data.frame(counts), n_knots = 4L, n_grid = 11L)),
+  percentile_norm = quote(percentile_norm(counts, 'grp', 'g3', 'a', meta, min_controls = 2L, cpus = cpus)),
   permanova = quote(permanova(dm, 'grp', meta, permutations = 9, cpus = cpus)),
   permanova_power = quote(permanova_power(dm, 'grp', meta, sizes = c(3, 5), n_draws = 10, permutations = 29, cpus = cpus)),
   permdisp = quote(permdisp(dm, 'grp', meta, permutations = 9, cpus = cpus)),
   phi_s = quote(phi_s(counts, cpus = cpus)),
+  phate = quote(phate(dm, cpus = cpus)),
   philr = quote(philr(ec, tree, cpus = cpus)),
   philr_distance = quote(philr_distance(ec, tree, cpus = cpus)),
   pielou = quote(pielou(counts, cpus = cpus)),
@@ -304,6 +321,7 @@ SCHEMA_PROBES <- list(
   principal_response_curves = quote(principal_response_curves(counts, rep(c('c', 'd1', 'd2', 'c'), 5), rep(1:5, each = 4), norm = 'hellinger', n_axes = 2, permutations = 9, cpus = cpus)),
   procrustes = quote(procrustes(ord, pcoa(dm, n_axes = 2), cpus = cpus)),
   procrustes_test = quote(procrustes_test(ord, pcoa(dm, n_axes = 2), permutations = 9, cpus = cpus)),
+  coinertia = quote(coinertia(counts, meta[c('x', 'day')] + 1, permutations = 9, cpus = cpus)),
   psym_chisq = quote(psym_chisq(counts, cpus = cpus)),
   qmp_rarefy = quote(qmp_rarefy(counts, seq(1, 2, length.out = 20) * 1e9, cpus = cpus)),
   qmp_scale = quote(qmp_scale(counts, seq(1, 2, length.out = 20) * 1e9, cpus = cpus)),
@@ -329,6 +347,7 @@ SCHEMA_PROBES <- list(
   robust_aitchison = quote(robust_aitchison(counts, cpus = cpus)),
   root_midpoint = quote(root_midpoint(tree)),
   rpca = quote(rpca(counts, cpus = cpus)),
+  rpca_joint = quote(rpca_joint(list(a = counts[, 1:6], b = counts[, 7:12]), n_test_samples = 3L, cpus = cpus)),
   rpca_phylo = quote(rpca_phylo(ec, tree, cpus = cpus)),
   secom_dcor = quote(suppressWarnings(secom_dcor(counts, permutations = 9L, cpus = cpus))),
   secom_pearson = quote(suppressWarnings(secom_pearson(counts, n_splits = 2L, cpus = cpus))),
@@ -347,6 +366,7 @@ SCHEMA_PROBES <- list(
   sorensen_nestedness = quote(sorensen_nestedness(counts, cpus = cpus)),
   sorensen_turnover = quote(sorensen_turnover(counts, cpus = cpus)),
   sourcetracker = quote(sourcetracker(counts, ifelse(meta$x < 0.8, meta$grp, NA), depth = 20L, n_restarts = 1L, n_burnin = 5L, cpus = cpus)),
+  feast = quote(feast(counts, ifelse(meta$x < 0.8, meta$grp, NA), environments = TRUE, cpus = cpus)),
   sparcc = quote(sparcc(counts[, 1:10], n_draws = 5L, cpus = cpus)),
   species_accumulation = quote(species_accumulation(counts, cpus = cpus)),
   species_pool = quote(species_pool(counts, cpus = cpus)),
@@ -373,6 +393,7 @@ SCHEMA_PROBES <- list(
   variance_adjusted_unifrac = quote(variance_adjusted_unifrac(ec, tree, cpus = cpus)),
   variation_array = quote(variation_array(counts, cpus = cpus)),
   varpart = quote(varpart(counts, ~ grp, ~ x, data = meta, norm = 'hellinger', cpus = cpus)),
+  varpart_hierarchical = quote(varpart_hierarchical(counts, ~ grp + x, data = meta, norm = 'hellinger', cpus = cpus)),
   vif = quote(vif(rda(counts, ~ grp + x, data = meta, cpus = cpus))),
   vlr = quote(vlr(counts, cpus = cpus)),
   volatility = quote(volatility(shan, 'subj', 'day', 'grp', meta, n_bootstraps = 20L)),
@@ -398,6 +419,9 @@ SCHEMA_PLOT_PROBES <- list(
   mirkat_null   = quote(mirkat(dm, 'x', meta, p_method = 'permutation', permutations = 9, cpus = cpus)),
   forest_reg    = quote(random_forest(counts, 'x', meta, n_trees = 25, n_folds = 2, cpus = cpus)),
   forest_tuned  = quote(random_forest(counts, 'grp', meta, n_trees = 10, n_folds = 2, max_features = c(1, 'sqrt'), cpus = cpus)),
+  lasso_binom   = quote(coda_lasso(counts, 'grp', meta, n_folds = 3, cpus = cpus)),
+  lasso_pw_binom = quote(coda_lasso_pairwise(counts, 'grp', meta, n_folds = 3, cpus = cpus)),
+  enet_binom    = quote(elastic_net(counts, 'grp', meta, n_folds = 3, cpus = cpus)),
   accum_random  = quote(species_accumulation(counts, method = 'random', permutations = 9, cpus = cpus)),
   gam_pairs     = quote(alpha_gam(adiv[, 'simpson'], ~ grp + s(x, k = 5), meta, term = 'grp', pairwise = TRUE)),
   gam_numeric   = quote(alpha_gam(adiv[, 'simpson'], groups = 'x', data = meta))
@@ -406,6 +430,7 @@ SCHEMA_PLOT_PROBES <- list(
 # For the functions whose probe above gives them no count table, a call
 # that does, to observe what values it may hold (`count_values`).
 SCHEMA_VALUES_PROBES <- list(
+  ctf               = quote(ctf(counts[-1, ], 'subj', 'day', meta, cpus = cpus)),   # it needs a zero or a missing sample
   assoc_network_compare = quote(assoc_network_compare(net, net2, permutations = 9L, counts = counts[, 1:10], groups = 'grp', data = meta, cpus = cpus)),
   envfit            = quote(envfit(ord, meta[, c('x', 'grp')], counts = counts, permutations = 9, cpus = cpus)),
   first_differences = quote(first_differences(counts, 'subj', 'day', meta)) )
@@ -568,6 +593,8 @@ SCHEMA_RULE_SETUP <- list(
   'limma'       = list(groups = NULL, formula = quote(~ g), data = quote(data.frame(row.names = rownames(xd), g = g12))),
   'limma_voom'  = list(groups = NULL, formula = quote(~ g), data = quote(data.frame(row.names = rownames(xd), g = g12))),
   'metagenomeseq_zig' = list(groups = NULL, formula = quote(~ g), data = quote(data.frame(row.names = rownames(xm), g = g12))),
+  'corncob'     = list(groups = NULL, formula = quote(~ g), data = quote(data.frame(row.names = rownames(xd), g = g12))),
+  'rademu'      = list(groups = NULL, formula = quote(~ g), data = quote(data.frame(row.names = rownames(xd), g = g12))),
   'composition_power#3' = list(counts = NULL, groups = NULL, data = NULL),
   'dist_ord'    = list(method = 'dbrda', groups = 'grp', data = quote(meta)),
   'count_ord'   = list(method = 'rda', groups = 'grp', data = quote(meta)),
@@ -582,8 +609,9 @@ SCHEMA_RULE_SETUP <- list(
   'beta_div_rarefied#14' = list(counts = quote(counts), tree = NULL),
   # The sets as a web form gives them (mieco_check() can't give `...`).
   'varpart#2'   = list('...' = NULL, sets = quote(list(a = 'grp', b = 'x'))),
+  'varpart_hierarchical#2' = list('...' = NULL, sets = quote(list(a = 'grp', b = 'x'))),
   'mantel_regression' = list(dm = quote(dm), formula = quote(~ x + grp)) )
-for (f in c('deseq2', 'deseq2_lrt', 'edger', 'edger_lrt', 'limma', 'limma_voom', 'metagenomeseq_zig')) {
+for (f in c('deseq2', 'deseq2_lrt', 'edger', 'edger_lrt', 'limma', 'limma_voom', 'metagenomeseq_zig', 'corncob', 'rademu')) {
   SCHEMA_RULE_VALUES[[paste0(f, '$groups')]]  <- quote(g12)
   SCHEMA_RULE_VALUES[[paste0(f, '$term')]]    <- 'g'
   SCHEMA_RULE_VALUES[[paste0(f, '$formula')]] <- quote(~ g)
@@ -800,9 +828,14 @@ SCHEMA_PROBE_SKIP <- list(
   'morisita$clust'                = '"pcoa"',
   'procrustes$n_axes'             = 'below min',
   'procrustes_test$n_axes'        = 'below min',
+  # 'pcoa' is for a dist object; the probe's tables are tables.
+  'coinertia$x_method'            = '"pcoa"',
+  'coinertia$y_method'            = '"pcoa"',
   'random_forest$criterion'       = '"squared_error"',
+  'ctf$min_feature_frequency'     = 'max',
   'rpca$min_feature_frequency'    = 'max',
   'rpca_phylo$min_feature_frequency' = 'max',
+  'rpca_joint$min_feature_frequency' = 'max',
   'plot_tree$axes'                = 'below min',
   'plot_mieco_ord$scaling'        = '"contribution"',
   'plot_mieco_random_forest$importance' = '"permutation"',
@@ -817,6 +850,7 @@ SCHEMA_PROBE_SKIP <- list(
   'beta_div_rarefied$norm'        = c('"rle"', '"gmpr"'),
   'beta_div_rarefied$metric'      = '"bhattacharyya"',
   'cross_assoc$y_norm'            = '"gmpr"',
+  'halla$y_norm'                  = c('"gmpr"', '"binary"'),
   'da_ttest$norm'                 = c('"rle"', '"gmpr"'),
   'da_wilcoxon$norm'              = c('"rle"', '"gmpr"'),
   'nmit$norm'                     = c('"rle"', '"gmpr"'),
@@ -825,10 +859,12 @@ SCHEMA_PROBE_SKIP <- list(
   'splsda$norm'                   = c('"rle"', '"gmpr"'),
   'forward_select$norm'           = '"binary"',
   'lda$norm'                      = '"binary"',
+  'halla$norm'                    = '"binary"',
   'mahalanobis_distance$norm'     = '"binary"',
   # (For the wrappers' norms with each metric: "<metric>$<choice>".)
   'beta_div$metric'               = 'mahalanobis_distance$"binary"',
   'varpart$norm'                  = '"binary"',
+  'varpart_hierarchical$norm'     = '"binary"',
   'principal_response_curves$norm' = '"binary"',
   'da_test$test'                  = c('"limma_voom"', '"edger"', '"edger_lrt"', '"edger_exact"'),
   # Counts: the probe's values are a proportion.
@@ -845,5 +881,7 @@ SCHEMA_PROBE_SKIP <- list(
   'plot_mieco_diablo$axes'        = 'min',
   'plot_mieco_envfit$axes'        = 'min',
   'ord_surface$axes'              = 'min',
-  'plot_mieco_ord$axes'           = 'min'
+  'plot_mieco_ord$axes'           = 'min',
+  'plot_mieco_coinertia$axes'     = 'min',
+  'plot_mieco_procrustes_test$axes' = 'min'
 )

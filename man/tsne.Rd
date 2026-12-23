@@ -251,28 +251,33 @@ trustworthiness are as good as \code{Rtsne()}'s on the same data.
 \strong{Reproducibility}
 
 The result, including its attributes, is bit-for-bit identical from run
-to run, in the same or a new R session, and for any number of \code{cpus}:
-each quantity is computed by one thread in a fixed order, sums over
-samples are taken in sample order, and all of it is in double precision
-(not R's long double, whose precision varies between platforms). Random
+to run, in the same or a new R session, for any number of \code{cpus}, and on
+any platform: each quantity is computed by one thread in a fixed order,
+sums over samples are taken in sample order, all of it is in double
+precision (not R's long double, whose precision varies between
+platforms), and the exponentials and logarithms are mieco's own, not
+those of the system's math library, whose last bits differ. Random
 starts come from a PCG random number generator seeded with \code{seed}, not
 from R's, so \code{set.seed()} has no effect and R's random number stream is
-left untouched. Different compilers, processors, or math libraries can
-change the last bits of a result, which t-SNE amplifies, so other
-platforms can give a different (but equally good) layout.
+left untouched.
+
+That takes the same \code{dm}, to the last bit: t-SNE's early iterations
+amplify any difference, so distances computed another way (by another
+package, or by a metric that takes logarithms, on another platform) can
+give a different (but equally good) layout.
 }
 \section{Ordination result}{
 
 Every ordination function (\code{\link[=pcoa]{pcoa()}}, \code{\link[=pca]{pca()}}, \code{\link[=rpca]{rpca()}}, \code{\link[=dbrda]{dbrda()}}, \code{\link[=capda]{capda()}},
 \code{\link[=capscale]{capscale()}}, \code{\link[=mds]{mds()}}, \code{\link[=nmds]{nmds()}}, \code{\link[=isomap]{isomap()}}, \code{\link[=tsne]{tsne()}}, \code{\link[=umap]{umap()}},
-\code{\link[=diffusion_map]{diffusion_map()}}, and so
+\code{\link[=phate]{phate()}}, \code{\link[=largevis]{largevis()}}, \code{\link[=diffusion_map]{diffusion_map()}}, and so
 \code{\link[=dist_ord]{dist_ord()}}) returns the same kind of
 object: a numeric matrix with one row per sample and one column per
 axis, so that it can go straight into a data frame. Rows are
 named after the samples, when the input has names. Columns are named
 after the method: \code{"PCoA1"}, \code{"PC1"}, \code{"RPCA1"}, \code{"dbRDA1"} or \code{"CAP1"}
 (then \code{"MDS1"} for unconstrained axes), \code{"MDS1"}, \code{"NMDS1"},
-\code{"Isomap1"}, \code{"TSNE1"}, \code{"UMAP1"}, \code{"DC1"}, and so on.
+\code{"Isomap1"}, \code{"DCA1"}, \code{"TSNE1"}, \code{"UMAP1"}, \code{"DC1"}, and so on.
 
 Its attributes always begin with these three, in this order, each with
 one value per column:

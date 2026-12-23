@@ -200,7 +200,7 @@ match_norm <- function (norm) {
 #' | `"zeros"` | [replace_zeros()], [replace_zeros_mult()], [replace_zeros_gbm()], [replace_zeros_sq()], [replace_zeros_bl()], [replace_zeros_czm()] |
 #' | `"qmp"` | [qmp_scale()], [qmp_rarefy()] |
 #' | `"alr"`, `"ilr"`, `"philr"` | [alr()], [ilr()], [philr()]; [philr_distance()] records `"philr"` on its distances |
-#' | `"batch"` | [batch_correct()], [mmuphin()], [combat()], [combat_seq()], [conqur()] ([combat()] records its own `norm` first) |
+#' | `"batch"` | [batch_correct()], [mmuphin()], [combat()], [combat_seq()], [conqur()], [percentile_norm()] ([combat()] records its own `norm` first) |
 #'
 #' A transformed base `matrix` has the class `c("mieco", "matrix",
 #' "array")`, and prints as a plain matrix. A \pkg{Matrix} or \pkg{slam}

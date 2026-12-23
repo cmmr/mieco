@@ -21,10 +21,15 @@
 #' | Ordination | Coordinates of the samples on a few axes | `ord` (a matrix) | [dist_ord()], [count_ord()] and their methods |
 #' | Test | One hypothesis, tested by permutation | `test` (a list) | [dist_test()] and its methods; [moran_i()], [nodf_test()], [procrustes_test()] |
 #' | Alpha test | A row per metric (and comparison) | `alpha_test` (a data frame) | [alpha_test()] and its tests |
-#' | Feature table | A row per feature, with a `feature` column | `features` (a data frame) | [da_test()] and its methods (also `da`); [simper()], [core_features()], [decontam()], [niche_breadth()], [neutral_model()], [coda_lasso()], [elastic_net()] |
+#' | Feature table | A row per feature, with a `feature` column | `features` (a data frame) | [da_test()] and its methods (also `da`); [simper()], [core_features()], [core_occupancy()], [decontam()], [niche_breadth()], [neutral_model()], [coda_lasso()], [elastic_net()] |
 #' | Types | A community type for each sample | `types` (a data frame) | [dmm()], [enterotype()] |
 #' | Network | Features joined by their associations | `network` (a list) | [assoc_network()] |
 #' | Model | A fitted predictor, for `predict()` | `model` | [random_forest()], [coda_lasso()], [elastic_net()], [splsda()], [diablo()] |
+#'
+#' Some results are of a kind of their own, outside these: [mantel_correlogram()]
+#' (a row per distance class; [phylo_signal()]'s is one too), [distance_decay()] (a row per group's fit,
+#' so not a `test`, which promises one row) and [coinertia()] (a list holding two ordinations and
+#' an RV test, kind `rv_test`), among others.
 #'
 #' Every result has the one class `mieco`, ahead of the class of what it
 #' is (`matrix`, `dist`, `data.frame`). Its kinds are in its `.mieco`

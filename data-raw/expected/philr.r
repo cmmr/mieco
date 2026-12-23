@@ -1,4 +1,4 @@
-# Expected results for tests/full/test-philr.r. Run from the package
+# Expected results for tests/full/{build,validation}/test-philr.r. Run from the package
 # root, after data-raw/expected/philr.py:
 #
 #     Rscript data-raw/expected/philr.r

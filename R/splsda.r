@@ -623,7 +623,7 @@ splsda_tune <- function (
     }
     if (length(fm) < 1) stop_input('`folds` must have at least one column.', arg = 'folds')
     fold <- vapply(fm, function (f) {
-      if (anyNA(f)) stop_input('`folds` must not contain NAs.', arg = 'folds', class = 'mieco_na_error')
+      if (anyNA(f)) stop_input('`folds` must not contain NAs.', arg = 'folds', class = 'mieco_na_error')  # nocov: na_rule() has left out samples with NA in `folds`
       ff <- factor(f, levels = sort(unique(f), method = 'radix'))
       if (nlevels(ff) < 2) stop_input('`folds` must have at least two folds.', arg = 'folds')
       as.integer(ff)
@@ -737,8 +737,8 @@ print_mieco_splsda_tune <- function (x, ...) {
   meas <- if (attr(x, 'measure') == 'ber') 'balanced error rate' else 'overall error rate'
 
   cat(sprintf(
-    'sPLS-DA tuning: %d component%s, %d fold%s, %d repeat%s; %s, "%s" prediction\n',
-    H, if (H == 1) '' else 's', max(x$folds[, 1]), if (max(x$folds[, 1]) == 1) '' else 's',
+    'sPLS-DA tuning: %d component%s, %d folds, %d repeat%s; %s, "%s" prediction\n',
+    H, if (H == 1) '' else 's', max(x$folds[, 1]),
     R, if (R == 1) '' else 's', meas, attr(x, 'prediction') ))
 
   err <- x$error

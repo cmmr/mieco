@@ -314,7 +314,7 @@ is a count table, so there is no `display` beyond the test's title.
   columns sorted by totals, presences dark (vegan's `plot.nestednodf()`).
 
 
-## Tests (`tests/full/test-nestedness.r`)
+## Tests (`tests/full/{build,validation}/test-nestedness.r`)
 
 - `nodf()` and `weighted_nodf()` equal vegan's `nestednodf()` (both
   `order` settings) and FALCON's functions at 1e-12 on every fixture
@@ -595,7 +595,7 @@ My own calls:
   `print()` and `plot()` of the packed table), `nodf_test()` (an
   `mieco_test` with `test_details()` and `plot()`). Files:
   `R/nestedness.r`, `src/nestedness.c`, the binary null models in
-  `src/null_models.c`, `tests/full/test-nestedness.r` (1,669 results),
+  `src/null_models.c`, `tests/full/{build,validation}/test-nestedness.r` (1,669 results),
   `data-raw/expected/nestedness.r` and `.py`, and a 53 KB `.rds`.
 - **Tests:** 670 in the CRAN suite and 53,713 in the full suite on the
   merged tree, all OK (baseline 659 / 48,533 before items 84, 88, 89 and

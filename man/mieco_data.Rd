@@ -25,8 +25,9 @@ its columns.}
 \value{
 A list with \code{columns} (named by column, each \code{class},
 \code{"numeric"} or \code{"categorical"}, and \code{n_missing}, the samples without a
-value; for a categorical column, its \code{levels} and \code{n}, the samples of
-each; for a numeric one, \code{n_distinct}, its number of distinct values),
+value; for a categorical column, its \code{levels}, \code{n}, the samples of
+each, and \code{factor}, whether it is a factor, whose levels have an order;
+for a numeric one, \code{n_distinct}, its number of distinct values),
 \code{n_samples}, \code{features}, \code{n_features}, \code{tips} and \code{tree}
 (whether there is a tree), \code{ranks} (the ranks of the taxonomy that a
 phyloseq, rbiom, SummarizedExperiment or moxi \code{counts} holds, which

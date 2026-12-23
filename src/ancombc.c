@@ -1625,10 +1625,15 @@ static int gj_inverse (const double *A, int k, double *out, double *w) {
 // Gi; C is m x k (column-major). The minimiser is unique,
 // so it is the solution SLSQP (scikit-bio) and
 // quadprog::solve.QP (ANCOMBC) approximate. Returns 1 on
-// success (x set), 0 if it didn't converge.
-// w: qp_wlen(m, k) doubles, iw: 2 m ints.
+// success (x set), 0 if it didn't converge. A full step ends at
+// the working set's minimiser; it is repeated until the step is
+// rounding, at most 3 times: with a badly conditioned G (weights
+// a million apart) the step's own rounding is above the
+// tolerance, and more of them would not end.
+// w: qp_wlen(m, k) doubles, iw: 2 m ints. Shared with
+// alpha_clme() (src/alpha_clme.c; declared in mieco.h).
 //======================================================
-static int qp_solve (
+int qp_solve (
     const double *G, const double *Gi, const double *c, const double *C,
     int m, int k, double *x, double *w, int *iw ) {
 
@@ -1643,7 +1648,7 @@ static int qp_solve (
   double *sw  = Si + m * m;   // 2 m m + m: small_pinv() scratch
   int    *act = iw;           // working set, nW entries
   int    *inW = iw + m;       // m flags
-  int     nW  = 0;
+  int     nW  = 0, full = 0;
 
   // Scale for the tolerances: the unconstrained solution's size.
   double scale = 0;
@@ -1713,16 +1718,20 @@ static int qp_solve (
     double pn = 0, xn = 0;
     for (int i = 0; i < k; i++) { pn += p[i] * p[i]; xn += x[i] * x[i]; }
     pn = sqrt(pn);
+    if (!R_FINITE(pn)) return 0;   // no solution: a NaN in c, G or Gi
 
-    if (pn <= 1e-12 * (scale + sqrt(xn))) {
+    if (full >= 3 || pn <= 1e-12 * (scale + sqrt(xn))) {
       if (nW == 0) return 1;
       int    worst = -1;
-      double lmin  = -1e-12 * (1 + fabs(lam[0]));
+      double lmax  = 0;
+      for (int a = 0; a < nW; a++) if (fabs(lam[a]) > lmax) lmax = fabs(lam[a]);
+      double lmin  = -1e-12 * (1 + lmax);
       for (int a = 0; a < nW; a++) if (lam[a] < lmin) { lmin = lam[a]; worst = a; }
       if (worst < 0) return 1;
       inW[act[worst]] = 0;
       for (int a = worst; a < nW - 1; a++) act[a] = act[a + 1];
       nW--;
+      full = 0;
       continue;
     }
 
@@ -1739,13 +1748,14 @@ static int qp_solve (
       }
     }
     for (int i = 0; i < k; i++) x[i] += alpha * p[i];
-    if (block >= 0) { inW[block] = 1; act[nW++] = block; }
+    if (block >= 0) { inW[block] = 1; act[nW++] = block; full = 0; }
+    else full++;
   }
 
-  return 0;
+  return 0;  // # nocov: a working set that never settles; not seen
 }
 
-static int qp_wlen (int m, int k) { return 4 * k + 3 * m + 4 * m * m + 4; }
+int qp_wlen (int m, int k) { return 4 * k + 3 * m + 4 * m * m + 4; }
 
 
 

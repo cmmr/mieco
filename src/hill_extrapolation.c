@@ -458,10 +458,8 @@ static void hx_sample (hx_t *h, int s, int point, double *A, double *vals,
 
   for (int c = c0; c < c1; c++) {
     double d;
-    if (point && !isnan(cov_given[c]) && !isnan(cov_level[c])) {
-      d = cov_given[c];
-    }
-    else if (point && !isnan(cov_given[c]) && cov_given[c] >= h->N) {
+    // A row gives its level or its depth, never both.
+    if (point && !isnan(cov_given[c]) && cov_given[c] >= h->N) {
       d = cov_given[c];   // the level is this depth's coverage, reached here first
     }
     else {
@@ -523,10 +521,10 @@ static void *point_worker (void *arg) {
     if (N < 1 || S < 1) {
       info[3] = NA_REAL;
       for (int r = 0; r < nr; r++) for (int j = 0; j < 4; j++) o_size[4 * (size_pos[s] + r) + j] = NA_REAL;
-      for (int c = 0; c < nc; c++) {
+      for (int c = 0; c < nc; c++) {  // # nocov start: R gives empty samples no coverage rows
         for (int j = 0; j < 4; j++) o_cov[4 * (cov_pos[s] + c) + j] = NA_REAL;
         o_cdepth[cov_pos[s] + c] = NA_REAL;
-      }
+      }                                // # nocov end
       for (int j = 0; j < 3; j++) o_asy[3 * s + j] = NA_REAL;
       continue;
     }

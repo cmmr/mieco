@@ -62,20 +62,29 @@ would be: \code{data.frame(shannon = shannon(counts))}.
 \tabular{ll}{
    Kind of result \tab Parts, the default first \cr
    tests (\code{test}) \tab \code{test}, \code{table} (with \code{by}), \code{pairwise} (with \code{pairwise = TRUE}) \cr
-   ordinations (\code{ord}) \tab \code{scores}, \code{axes} (eigenvalues), \code{loadings}, \code{biplot} \cr
+   ordinations (\code{ord}) \tab \code{scores}, \code{axes} (eigenvalues; gradient lengths for \code{\link[=dca]{dca()}}), \code{loadings}, \code{biplot}, \code{cv_error} (\code{\link[=rpca_joint]{rpca_joint()}}), \code{state_loadings}, \code{trajectories}, \code{feature_trajectories} (\code{\link[=ctf]{ctf()}}) \cr
    \code{\link[=assoc_network]{assoc_network()}} \tab \code{nodes}, \code{edges}, \code{global} \cr
    \code{\link[=assoc_network_compare]{assoc_network_compare()}} \tab \code{nodes}, \code{global}, \code{jaccard}, \code{clusters}, \code{edges_x}, \code{edges_y}, \code{ari} \cr
    \code{\link[=beta_partition_multi]{beta_partition_multi()}} \tab \code{value}, \code{draws} (with \code{n_sites}) \cr
    \code{\link[=hill_extrapolation]{hill_extrapolation()}} \tab \code{size}, \code{coverage}, \code{asymptotic}, \code{info} \cr
-   \code{\link[=random_forest]{random_forest()}} \tab \code{importance}, \code{predictions}, \code{performance}, \code{confusion}, \code{roc} \cr
+   \code{\link[=random_forest]{random_forest()}} \tab \code{importance}, \code{predictions}, \code{performance}, \code{confusion}, \code{roc}, \code{pr} \cr
    \code{\link[=feature_volatility]{feature_volatility()}} \tab \code{features}, \code{means}, \code{samples}, \code{predictions}, \code{performance} \cr
    \code{\link[=volatility]{volatility()}} \tab \code{means}, \code{trajectories}, \code{global} \cr
    \code{\link[=principal_response_curves]{principal_response_curves()}} \tab \code{coefficients}, \code{weights}, \code{axes}, \code{test} \cr
    \code{\link[=splsda_tune]{splsda_tune()}} \tab \code{error}, \code{n_features}, \code{error_class} \cr
    \code{\link[=diablo_tune]{diablo_tune()}} \tab \code{error}, \code{performance}, \code{n_features}, \code{error_class} \cr
    \code{\link[=sourcetracker]{sourcetracker()}} \tab \code{proportions}, \code{sd} \cr
+   \code{\link[=feast]{feast()}} \tab \code{proportions}, \code{fit} (each sink's \code{n_iters}, \code{converged} and \code{log_lik}) \cr
    \code{\link[=variation_array]{variation_array()}} \tab \code{pairs}, \code{features} \cr
+   \code{\link[=varpart_hierarchical]{varpart_hierarchical()}} \tab \code{sets}, \code{commonalities}, \code{unions} \cr
    \code{\link[=zero_pattern]{zero_pattern()}} \tab \code{samples}, \code{patterns}, \code{features} \cr
+   \code{\link[=distance_decay]{distance_decay()}} \tab \code{fits}, \code{comparisons} (with groups), \code{pairs} \cr
+   \code{\link[=core_occupancy]{core_occupancy()}} \tab \code{features}, \code{curve} \cr
+   \code{\link[=phylo_signal]{phylo_signal()}} \tab \code{classes}, \code{optima} \cr
+   \code{\link[=alpha_clme]{alpha_clme()}} \tab \code{tests}, \code{means}, \code{constraints}, \code{coef} (with covariates) \cr
+   \code{\link[=coinertia]{coinertia()}} \tab \code{axes}, \code{x_scores}, \code{y_scores}, \code{x_loadings}, \code{y_loadings}, \code{test} (with permutations) \cr
+   \code{\link[=stochasticity_ratio]{stochasticity_ratio()}} \tab \code{groups}, \code{pairs}, \code{bootstrap} and \code{comparisons} (with \code{compare}) \cr
+   \code{\link[=icamp]{icamp()}} \tab \code{pairs}, \code{groups}, \code{bins}, \code{contributions}, \code{taxa} \cr
 }
 
 

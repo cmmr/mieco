@@ -77,7 +77,7 @@ lm_grid <- function (des, at, trend) {
   tt    <- stats::terms(des$formula)
   fm    <- attr(tt, 'factors')
   ord   <- attr(tt, 'order')
-  if (!length(fm)) fm <- matrix(0L, 0L, 0L)
+  if (!length(fm)) fm <- matrix(0L, 0L, 0L)  # nocov: a grid needs a term, trend or `at` variable of the formula
   vars  <- all.vars(des$formula)
   isnum <- vapply(data[vars], is.numeric, logical(1))
   nums  <- vars[isnum]
@@ -242,7 +242,7 @@ lm_contrast <- function (l, coef, V, fit, dfres, mixed) {
   m  <- nrow(coef)
   nz <- which(l != 0)
   k  <- length(nz)
-  if (!k) return (list(est = numeric(m), se = numeric(m), dof = if (mixed) rep(NaN, m) else dfres))
+  if (!k) return (list(est = numeric(m), se = numeric(m), dof = if (mixed) rep(NaN, m) else dfres))  # nocov: no two levels of a grid share a design row
 
   ln  <- l[nz]
   quad <- function (A) drop(matrix(matrix(A[, nz, nz, drop = FALSE], m * k, k) %*% ln, m, k) %*% ln)
@@ -272,7 +272,7 @@ lmm_kr_df <- function (l, fit) {
   nz <- which(l != 0)
   k  <- length(nz)
   m  <- nrow(fit$coef)
-  if (!k) return (rep(NaN, m))
+  if (!k) return (rep(NaN, m))  # nocov: as lm_contrast()
   ln   <- l[nz]
   quad <- function (A) drop(matrix(matrix(A[, nz, nz, drop = FALSE], m * k, k) %*% ln, m, k) %*% ln)
   v <- quad(fit$vcov)

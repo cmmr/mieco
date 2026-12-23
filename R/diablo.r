@@ -281,6 +281,7 @@ diablo <- function (
     margin = 1L, norm = 'none', pseudocount = 'auto', scale = TRUE,
     n_axes = 2L, max_iters = 500L, tol = 1e-6, cpus = n_cpus() ) {
   mieco_begin('diablo')
+  mieco_step_tables(counts, 'block')
 
   if (missing(groups)) groups <- NULL
   validate_cpus()
@@ -502,10 +503,10 @@ diablo_blocks <- function (counts, margin, norm, pseudocount, scale, cpus, need_
   blocks <- quiet_auto(lapply(seq_len(Q), function (q) tryCatch(
     diablo_block(counts[[q]], margin[[q]], norm[[q]], pseudocount[[q]], scale[[q]]),
     error = function (e) restate_error(e, sprintf('Block "%s": %s', bn[[q]], conditionMessage(e))),
-    warning = function (w) {
+    warning = function (w) {  # nocov start: none of the block's checks warns at present
       warning(sprintf('Block "%s": %s', bn[[q]], conditionMessage(w)), call. = FALSE)
       suppressWarnings(diablo_block(counts[[q]], margin[[q]], norm[[q]], pseudocount[[q]], scale[[q]]))
-    })))
+    })))  # nocov end
   names(blocks) <- bn
 
   pcs <- vapply(blocks, function (b) as.double(b$pseudocount), numeric(1))
@@ -980,6 +981,7 @@ diablo_tune <- function (
     n_folds = 'auto', folds = NULL, n_repeats = 10L, alpha = 0.01,
     max_iters = 500L, tol = 1e-6, seed = 0L, cpus = n_cpus() ) {
   mieco_begin('diablo_tune')
+  mieco_step_tables(counts, 'block')
 
   if (missing(groups)) groups <- NULL
   validate_cpus()
@@ -1132,7 +1134,7 @@ diablo_folds <- function (folds, data, n, n_folds, n_repeats, grp, seed, sams) {
     }
     if (length(fm) < 1) stop_input('`folds` must have at least one column.', arg = 'folds')
     fold <- vapply(fm, function (f) {
-      if (anyNA(f)) stop_input('`folds` must not contain NAs.', arg = 'folds', class = 'mieco_na_error')
+      if (anyNA(f)) stop_input('`folds` must not contain NAs.', arg = 'folds', class = 'mieco_na_error')  # nocov: na_rule() has left out samples with NA in `folds`
       ff <- factor(f, levels = sort(unique(f), method = 'radix'))
       if (nlevels(ff) < 2) stop_input('`folds` must have at least two folds.', arg = 'folds')
       as.integer(ff)
@@ -1203,7 +1205,8 @@ diablo_performance <- function (fits, best, n, R, grp, lev, h, measure, bn) {
       prediction = pr,
       vote       = c(bn, 'majority', 'weighted'),
       error      = rowMeans(e),
-      error_sd   = if (R > 1) apply(e, 1, stats::sd) else NA_real_ ))
+      error_sd   = if (R > 1) apply(e, 1, stats::sd) else NA_real_,
+      stringsAsFactors = FALSE ))
   }
   rows
 }
@@ -1274,7 +1277,7 @@ as_data_frame_mieco_diablo <- function (x, row.names = NULL, optional = FALSE, .
   out <- do.call(rbind, rows)
   if (is.null(out))
     out <- data.frame(block = character(0), component = character(0),
-                      feature = character(0), weight = numeric(0))
+                      feature = character(0), weight = numeric(0), stringsAsFactors = FALSE)
   rownames(out) <- NULL
   out
 }

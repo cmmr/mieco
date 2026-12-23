@@ -268,7 +268,7 @@ rollup_output <- function (res, counts, pkg, margin, n, K, snames, labels) {
   }
 
   keep <- is.na(v) | v != 0
-  if (!all(keep)) { si <- si[keep]; gj <- gj[keep]; v <- v[keep] }
+  if (!all(keep)) { si <- si[keep]; gj <- gj[keep]; v <- v[keep] }  # nocov: C_lefse_clades() gives non-zero sums only
 
   # Rows and columns of the result, 1-based.
   if (margin == 1L) { ri <- si; cj <- gj; nr <- n; nc <- K }

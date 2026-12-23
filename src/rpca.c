@@ -797,89 +797,45 @@ SEXP rpca_list_append(SEXP x, const char **names, SEXP *vals, int k) {
 
 
 //======================================================
-// OptSpace and PCA (steps 3 and 4 above) of an n x m
-// table of robust clr values, given as CSR: row k's
-// observed entries are rpos[k] .. rpos[k+1]-1, at
-// columns ridx[] (increasing) with values rval[]. All
-// three are R_alloc'd by the caller; rval is rescaled
-// in place. Rows and columns may have no observed
-// entries (rpca_phylo()'s all-missing columns and
-// rows): m counts every column, and they all take part
-// in OptSpace's scaling, its updates of U and V, and
-// the final centering, as in gemelli. r is the rank,
-// at most min(n, m) - 1. `no_var` is the error message
-// for a table whose observed values are all 0.
-//
-// `step` is OptSpace's step_size (gemelli: 10000;
-// tests use a smaller value to exercise its penalty).
-//
-// Returns list(scores, loadings, eig, k, cost, n_iters,
-// dist, u0, v0, u, s, v, ss, lanczos_steps,
-// lanczos_converged, threads): scores n x r (u * s),
-// loadings m x r (v), eig the r values s^2 (largest
-// first), the rank r, the fit error after each
-// iteration, and the robust clr values' sum of squares.
-// dist, u0, v0, u, s and v are NULL unless asked for.
+// Tables of observed entries (rpca_tab_t, mieco.h).
+// rpca_tab_init() splits a table's rows and columns
+// into blocks, picks the threads for passes over it,
+// and makes its CSC copy, of the values as they are
+// then; rpca_tab_use() makes it the current table, at
+// rank r. rpca_core() has one table; rpca_joint.c has
+// one per input table and their side-by-side stack.
 //======================================================
-SEXP rpca_core(
-    int n, int m, int *rpos, int *ridx, double *rval,
-    int r, int max_iter, double tol, int want_dm, int debug,
-    double step, int n_threads, const char *no_var ) {
+void rpca_tab_init(rpca_tab_t *t, int n, int m, int *rpos, int *ridx,
+                   double *rval, int r, int n_threads) {
 
-  if (r < 1 || r > RPCA_MAX_K || r > n - 1 || r > m - 1 || max_iter < 1 ||
-      n_threads < 1 || !(step > 0))
-    error("Invalid arguments to rpca_core()."); // # nocov
-
-  step_size    = step;
   int    nnz   = rpos[n];
   size_t nnz_z = (size_t) nnz;
 
-  n_rows = n; n_cols = m; rnk = r;
-  r_pos = rpos; r_idx = ridx; r_val = rval;
+  t->n = n; t->m = m; t->nnz = nnz;
+  t->rpos = rpos; t->ridx = ridx; t->rval = rval;
 
-  double ss = 0;
-  for (int e = 0; e < nnz; e++) ss += rval[e] * rval[e];
-
-  if (!(ss > 0)) error("%s", no_var);
-
-
-  //--------------------------------------------------
   // Blocks, and threads: enough work for each, and no
   // more than there are blocks.
-  //--------------------------------------------------
   size_t target_z = (nnz_z + RPCA_MAX_BLOCKS - 2) / (RPCA_MAX_BLOCKS - 1);
   int    target   = (target_z < RPCA_MIN_BLOCK) ? RPCA_MIN_BLOCK : (int) target_z;
 
-  rb   = (int *) R_alloc((size_t) n + 1, sizeof(int));
-  n_rb = make_blocks(rpos, n, target, rb);
+  t->rb   = (int *) R_alloc((size_t) n + 1, sizeof(int));
+  t->n_rb = make_blocks(rpos, n, target, t->rb);
 
   int *cpos = (int *) R_alloc((size_t) m + 1, sizeof(int));
   for (int l = 0; l <= m; l++) cpos[l] = 0;
   for (int e = 0; e < nnz; e++) cpos[ridx[e] + 1]++;
   for (int l = 0; l < m; l++) cpos[l + 1] += cpos[l];
-  cb   = (int *) R_alloc((size_t) m + 1, sizeof(int));
-  n_cb = make_blocks(cpos, m, target, cb);
+  t->cb   = (int *) R_alloc((size_t) m + 1, sizeof(int));
+  t->n_cb = make_blocks(cpos, m, target, t->cb);
 
-  int nt  = threads_for(n_threads, (double) nnz * (r + 1), RPCA_MIN_WORK);
-  nt_rows = (n_rb < nt) ? n_rb : nt;
-  nt_cols = (n_cb < nt) ? n_cb : nt;
-  n_tasks = nnz;
-  int nt_max = (nt_rows > nt_cols) ? nt_rows : nt_cols;
+  int nt     = threads_for(n_threads, (double) nnz * (r + 1), RPCA_MIN_WORK);
+  t->nt_rows = (t->n_rb < nt) ? t->n_rb : nt;
+  t->nt_cols = (t->n_cb < nt) ? t->n_cb : nt;
 
-  int nprot = 0;
-
-  double rescal = sqrt((double) nnz * r / ss);
-  double eps    = nnz / sqrt((double) m * n);
-  double rho    = eps * n;
-
-  for (int e = 0; e < nnz; e++) rval[e] *= rescal;
-
-
-  //--------------------------------------------------
   // CSC copy, rows in increasing order in each column.
-  //--------------------------------------------------
-  int    *cidx = (int *)    R_alloc(nnz_z, sizeof(int));
-  double *cval = (double *) R_alloc(nnz_z, sizeof(double));
+  int    *cidx = (int *)    R_alloc(nnz_z > 0 ? nnz_z : 1, sizeof(int));
+  double *cval = (double *) R_alloc(nnz_z > 0 ? nnz_z : 1, sizeof(double));
   int    *fill = (int *)    R_alloc(m, sizeof(int));
 
   for (int l = 0; l < m; l++) fill[l] = cpos[l];
@@ -890,222 +846,201 @@ SEXP rpca_core(
       cval[at] = rval[e];
     }
 
-  c_pos = cpos; c_idx = cidx; c_val = cval;
+  t->cpos = cpos; t->cidx = cidx; t->cval = cval;
+}
+
+void rpca_tab_use(const rpca_tab_t *t, int r) {
+  n_rows = t->n;     n_cols = t->m;     rnk = r;
+  r_pos  = t->rpos;  r_idx  = t->ridx;  r_val = t->rval;
+  c_pos  = t->cpos;  c_idx  = t->cidx;  c_val = t->cval;
+  n_rb   = t->n_rb;  n_cb   = t->n_cb;  rb    = t->rb;  cb = t->cb;
+  nt_rows = t->nt_rows; nt_cols = t->nt_cols; n_tasks = t->nnz;
+}
 
 
-  //--------------------------------------------------
-  // Work space for solve_s(), the gradient, and the
-  // line search.
-  //--------------------------------------------------
+//------------------------------------------------------
+// Work space for rank r and tables of up to max_rb row
+// blocks, and OptSpace's step_size.
+//------------------------------------------------------
+void rpca_ws_init(int r, int max_rb, double step) {
   int    np  = r * (r + 1) / 2, r2 = r * r;
-  size_t part_len = (size_t) n_rb * ((size_t) np * np + (size_t) r2);
-  if (part_len < (size_t) n_rb * 4) part_len = (size_t) n_rb * 4;
+  size_t part_len = (size_t) max_rb * ((size_t) np * np + (size_t) r2);
+  if (part_len < (size_t) max_rb * 4) part_len = (size_t) max_rb * 4;
   sv_part = (double *) R_alloc(part_len, sizeof(double));
   sv_T    = (double *) R_alloc((size_t) np * np, sizeof(double));
   sv_A    = (double *) R_alloc((size_t) r2 * r2, sizeof(double));
   sv_vecs = (double *) R_alloc((size_t) r2 * r2, sizeof(double));
   sv_vals = (double *) R_alloc(r2, sizeof(double));
   sv_tmp  = (double *) R_alloc((size_t) 2 * r2, sizeof(double));
+  step_size = step;
+}
 
 
-  //--------------------------------------------------
-  // Initial factors: bases of the top singular
-  // subspaces, scaled by sqrt(n) and sqrt(m).
-  //--------------------------------------------------
+void rpca_solve_s(const double *U, const double *V, double *S) { solve_s(U, V, S); }
+
+
+//------------------------------------------------------
+// Initial factors, from the current table M (n x m):
+// its top r singular vectors (largest first), scaled by
+// sqrt(n) (U, n x r) and sqrt(m) (V, m x r). With `sv`,
+// also the singular values. The eigenvectors of B come
+// from lanczos(); the other side is M Y or M' Y,
+// orthonormalized in order, which are the other
+// singular vectors to rounding error. Returns whether
+// Lanczos converged; its steps go to *steps.
+//------------------------------------------------------
+int rpca_init_svd(int r, int n_threads, double *U, double *V, double *sv, int *steps) {
+
+  int n = n_rows, m = n_cols, nnz = r_pos[n_rows];
+
+  int right = (m <= n);
+  int d     = right ? m : n;
+  int other = right ? n : m;
+
+  op_ctx_t octx = {
+    .right = right,
+    .xr    = (double *) R_alloc((size_t) d     * RPCA_MAX_K, sizeof(double)),
+    .tr    = (double *) R_alloc((size_t) other * RPCA_MAX_K, sizeof(double)),
+    .yr    = (double *) R_alloc((size_t) d     * RPCA_MAX_K, sizeof(double)) };
+
+  double *top = (double *) R_alloc((size_t) d * r, sizeof(double));
+  double *oth = (double *) R_alloc((size_t) other * r, sizeof(double));
+
+  // trace(B) = ||M||_F^2 = nnz * r after the rescaling. A basis of
+  // at least 8 blocks (of max(r, 4) vectors): for larger r, fewer
+  // restarts save more products with B (each two passes over the
+  // observed entries) than the larger basis costs.
+  int basis = 8 * ((r > 4) ? r : 4);
+  lanczos_t lz = {
+    .n = d, .k = r, .dims = d, .deflate = 0, .scale = (double) nnz * r,
+    .max_basis = (basis > 60) ? basis : 0,
+    .op = op_b, .ctx = &octx, .n_threads = n_threads, .vecs = top,
+    .vals  = (double *) R_alloc(r, sizeof(double)),
+    .resid = (double *) R_alloc(r, sizeof(double)) };
+  lanczos(&lz);
+  *steps = lz.steps;
+
+  // The other side: M Y or M' Y, orthonormalized.
+  for (int i = 0; i < d; i++)
+    for (int a = 0; a < r; a++)
+      octx.xr[(size_t) i * r + a] = top[(size_t) a * d + i];
+  p_w = r; p_x = octx.xr; p_y = octx.tr;
+  if (right) run_rows(w_mult_rows); else run_cols(w_mult_cols);
+  for (int i = 0; i < other; i++)
+    for (int a = 0; a < r; a++)
+      oth[(size_t) a * other + i] = octx.tr[(size_t) i * r + a];
+
+  if (sv)
+    for (int a = 0; a < r; a++)
+      sv[a] = sqrt(lz_dot(oth + (size_t) a * other, oth + (size_t) a * other, other));
+
+  // Keeps all r columns: other > r, so the random
+  // replacement for a dependent column fits.
+  pcg32_random_t rng;
+  pcg32_srandom_r(&rng, 20261117u, 52u);
+  int kept = lz_orthonormalize(NULL, 0, oth, r, other, 0, NULL, 0, &rng);
+  if (kept < r)
+    error("Robust PCA could not initialize OptSpace."); // # nocov
+
+  const double *cu = right ? oth : top;
+  const double *cv = right ? top : oth;
+  double        fu = sqrt((double) n), fv = sqrt((double) m);
+  for (int k = 0; k < n; k++)
+    for (int a = 0; a < r; a++)
+      U[(size_t) k * r + a] = cu[(size_t) a * n + k] * fu;
+  for (int l = 0; l < m; l++)
+    for (int a = 0; a < r; a++)
+      V[(size_t) l * r + a] = cv[(size_t) a * m + l] * fv;
+
+  return lz.converged;
+}
+
+
+//------------------------------------------------------
+// With R = P(M - U S V') on the current table: US = U S,
+// VS = V S', RVS = R VS. Returns the sum of R^2.
+//------------------------------------------------------
+double rpca_grad(const double *U, const double *V, const double *S,
+                 double *US, double *VS, double *RVS) {
+  mult_s(U, S, n_rows, 0, US);
+  mult_s(V, S, n_cols, 1, VS);
+  p_US = US; p_V = V; p_VS = VS; p_y = RVS; p_part = sv_part;
+  run_rows(w_grad_rows);
+  double sq = 0;
+  for (int blk = 0; blk < n_rb; blk++) sq += sv_part[blk];
+  return sq;
+}
+
+
+//------------------------------------------------------
+// One step of gemelli's gradient descent from U, V, S
+// on the current table, given rpca_grad()'s US and RVS:
+// the descent directions dU and dV (gemelli's
+// gradient_decent()) and the step length (its
+// line_search()), which is returned. The caller moves
+// U and V by the step times dU and dV. RUS and dUS are
+// work space (m x r and n x r).
+//------------------------------------------------------
+double rpca_line(const double *U, const double *V, const double *S,
+                 const double *US, const double *RVS, double rho,
+                 double *RUS, double *dU, double *dV, double *dUS) {
+
+  int    n = n_rows, m = n_cols;
+  size_t nr_ = (size_t) n * rnk, mr_ = (size_t) m * rnk;
+
+  p_US = US; p_V = V; p_y = RUS;
+  run_cols(w_grad_cols);
+
+  direction(U, RVS, n, rho, dU);
+  direction(V, RUS, m, rho, dV);
+
+  double norm_update = 0;
+  for (size_t i = 0; i < nr_; i++) norm_update += dU[i] * dU[i];
+  {
+    double t = 0;
+    for (size_t i = 0; i < mr_; i++) t += dV[i] * dV[i];
+    norm_update += t;
+  }
+
+  // Line search, as gemelli's line_search().
+  mult_s(dU, S, n, 0, dUS);
+  p_US = US; p_dUS = dUS; p_V = V; p_dV = dV; p_part = sv_part;
+  run_rows(w_line_rows);
+
+  double c1 = 0, c2 = 0, c3 = 0, c4 = 0;
+  for (int blk = 0; blk < n_rb; blk++) {
+    c1 += sv_part[4 * blk + 0];
+    c2 += sv_part[4 * blk + 1];
+    c3 += sv_part[4 * blk + 2];
+    c4 += sv_part[4 * blk + 3];
+  }
+
+  double g0   = penalty(U, dU, 0, n) + penalty(V, dV, 0, m);
+  double line = -1e-1;
+  for (int i = 0; i < RPCA_RES_LIMIT; i++) {
+    double t  = line;
+    double dc = t * c1 + 0.5 * t * t * c2 + t * t * t * c3 + 0.5 * t * t * t * t * c4 +
+      rho * (penalty(U, dU, t, n) + penalty(V, dV, t, m) - g0);
+    if (dc <= 0.5 * line * norm_update) break;
+    line /= 2;
+  }
+  return line;
+}
+
+
+//------------------------------------------------------
+// PCA of J_n U S V' J_m = Qu (Ru S Rv') Qv', for U
+// (n x r), S (r x r) and V (m x r), all row-major:
+// scores (n x r, u * s), loadings (m x r, v), both
+// column-major, and eig (s^2, largest first). Each
+// axis's largest score (the first, if tied) is
+// positive.
+//------------------------------------------------------
+void rpca_pca(const double *U, const double *S, const double *V, int n,
+              int m, int r, double *scores, double *loadings, double *eig) {
+
   size_t nr_ = (size_t) n * r, mr_ = (size_t) m * r;
 
-  double *U    = (double *) R_alloc(nr_, sizeof(double)); // row-major
-  double *V    = (double *) R_alloc(mr_, sizeof(double));
-  double *US   = (double *) R_alloc(nr_, sizeof(double));
-  double *VS   = (double *) R_alloc(mr_, sizeof(double));
-  double *RVS  = (double *) R_alloc(nr_, sizeof(double));
-  double *RUS  = (double *) R_alloc(mr_, sizeof(double));
-  double *dU   = (double *) R_alloc(nr_, sizeof(double));
-  double *dV   = (double *) R_alloc(mr_, sizeof(double));
-  double *dUS  = (double *) R_alloc(nr_, sizeof(double));
-  double  S[RPCA_MAX_K * RPCA_MAX_K];
-
-  int lz_conv, lz_steps;
-  {
-    int right = (m <= n);
-    int d     = right ? m : n;
-    int other = right ? n : m;
-
-    op_ctx_t octx = {
-      .right = right,
-      .xr    = (double *) R_alloc((size_t) d     * RPCA_MAX_K, sizeof(double)),
-      .tr    = (double *) R_alloc((size_t) other * RPCA_MAX_K, sizeof(double)),
-      .yr    = (double *) R_alloc((size_t) d     * RPCA_MAX_K, sizeof(double)) };
-
-    double *top = (double *) R_alloc((size_t) d * r, sizeof(double));
-    double *oth = (double *) R_alloc((size_t) other * r, sizeof(double));
-
-    // trace(B) = ||M||_F^2 = nnz * r after the rescaling. A basis of
-    // at least 8 blocks (of max(r, 4) vectors): for larger r, fewer
-    // restarts save more products with B (each two passes over the
-    // observed entries) than the larger basis costs.
-    int basis = 8 * ((r > 4) ? r : 4);
-    lanczos_t lz = {
-      .n = d, .k = r, .dims = d, .deflate = 0, .scale = (double) nnz * r,
-      .max_basis = (basis > 60) ? basis : 0,
-      .op = op_b, .ctx = &octx, .n_threads = n_threads, .vecs = top,
-      .vals  = (double *) R_alloc(r, sizeof(double)),
-      .resid = (double *) R_alloc(r, sizeof(double)) };
-    lanczos(&lz);
-    lz_conv  = lz.converged;
-    lz_steps = lz.steps;
-
-    // The other side: M Y or M' Y, orthonormalized.
-    for (int i = 0; i < d; i++)
-      for (int a = 0; a < r; a++)
-        octx.xr[(size_t) i * r + a] = top[(size_t) a * d + i];
-    p_w = r; p_x = octx.xr; p_y = octx.tr;
-    if (right) run_rows(w_mult_rows); else run_cols(w_mult_cols);
-    for (int i = 0; i < other; i++)
-      for (int a = 0; a < r; a++)
-        oth[(size_t) a * other + i] = octx.tr[(size_t) i * r + a];
-
-    // Keeps all r columns: other > r, so the random
-    // replacement for a dependent column fits.
-    pcg32_random_t rng;
-    pcg32_srandom_r(&rng, 20261117u, 52u);
-    int kept = lz_orthonormalize(NULL, 0, oth, r, other, 0, NULL, 0, &rng);
-    if (kept < r)
-      error("Robust PCA could not initialize OptSpace."); // # nocov
-
-    const double *cu = right ? oth : top;
-    const double *cv = right ? top : oth;
-    double        fu = sqrt((double) n), fv = sqrt((double) m);
-    for (int k = 0; k < n; k++)
-      for (int a = 0; a < r; a++)
-        U[(size_t) k * r + a] = cu[(size_t) a * n + k] * fu;
-    for (int l = 0; l < m; l++)
-      for (int a = 0; a < r; a++)
-        V[(size_t) l * r + a] = cv[(size_t) a * m + l] * fv;
-  }
-
-  SEXP sexp_u0 = R_NilValue, sexp_v0 = R_NilValue;
-  if (debug) {
-    sexp_u0 = PROTECT(allocMatrix(REALSXP, n, r)); nprot++;
-    sexp_v0 = PROTECT(allocMatrix(REALSXP, m, r)); nprot++;
-    for (int k = 0; k < n; k++) for (int a = 0; a < r; a++)
-      REAL(sexp_u0)[(size_t) a * n + k] = U[(size_t) k * r + a];
-    for (int l = 0; l < m; l++) for (int a = 0; a < r; a++)
-      REAL(sexp_v0)[(size_t) a * m + l] = V[(size_t) l * r + a];
-  }
-
-
-  //--------------------------------------------------
-  // OptSpace's gradient descent. Only R_alloc'd memory
-  // is in use from here on, so interrupts are safe.
-  //--------------------------------------------------
-  double *cost = (double *) R_alloc((size_t) max_iter + 1, sizeof(double));
-  int     iter = 0;
-
-  #define GRADIENT() do {                                          \
-    mult_s(U, S, n, 0, US);                                        \
-    mult_s(V, S, m, 1, VS);                                        \
-    p_US = US; p_V = V; p_VS = VS; p_y = RVS; p_part = sv_part;    \
-    run_rows(w_grad_rows);                                         \
-    double sq = 0;                                                 \
-    for (int blk = 0; blk < n_rb; blk++) sq += sv_part[blk];       \
-    cost[iter] = sqrt(sq) / sqrt((double) nnz);                    \
-    if (!R_FINITE(cost[iter]))                                     \
-      error("Robust PCA diverged (non-finite values in OptSpace)."); \
-  } while (0)
-
-  solve_s(U, V, S);
-  GRADIENT();
-
-  for (iter = 1; iter <= max_iter; ) {
-
-    R_CheckUserInterrupt();
-
-    p_US = US; p_y = RUS;
-    run_cols(w_grad_cols);
-
-    direction(U, RVS, n, rho, dU);
-    direction(V, RUS, m, rho, dV);
-
-    double norm_update = 0;
-    for (size_t i = 0; i < nr_; i++) norm_update += dU[i] * dU[i];
-    {
-      double t = 0;
-      for (size_t i = 0; i < mr_; i++) t += dV[i] * dV[i];
-      norm_update += t;
-    }
-
-    // Line search, as gemelli's line_search().
-    mult_s(dU, S, n, 0, dUS);
-    p_US = US; p_dUS = dUS; p_V = V; p_dV = dV; p_part = sv_part;
-    run_rows(w_line_rows);
-
-    double c1 = 0, c2 = 0, c3 = 0, c4 = 0;
-    for (int blk = 0; blk < n_rb; blk++) {
-      c1 += sv_part[4 * blk + 0];
-      c2 += sv_part[4 * blk + 1];
-      c3 += sv_part[4 * blk + 2];
-      c4 += sv_part[4 * blk + 3];
-    }
-
-    double g0   = penalty(U, dU, 0, n) + penalty(V, dV, 0, m);
-    double line = -1e-1;
-    for (int i = 0; i < RPCA_RES_LIMIT; i++) {
-      double t  = line;
-      double dc = t * c1 + 0.5 * t * t * c2 + t * t * t * c3 + 0.5 * t * t * t * t * c4 +
-        rho * (penalty(U, dU, t, n) + penalty(V, dV, t, m) - g0);
-      if (dc <= 0.5 * line * norm_update) break;
-      line /= 2;
-    }
-
-    for (size_t i = 0; i < nr_; i++) U[i] += line * dU[i];
-    for (size_t i = 0; i < mr_; i++) V[i] += line * dV[i];
-
-    solve_s(U, V, S);
-    GRADIENT();
-
-    if (cost[iter] < tol) { iter++; break; }
-    iter++;
-  }
-  int n_iters = iter - 1; // Iterations run; cost[0 .. n_iters].
-
-  #undef GRADIENT
-
-
-  //--------------------------------------------------
-  // Undo the rescaling, and sort by S's diagonal, as
-  // gemelli's svd_sort().
-  //--------------------------------------------------
-  for (int i = 0; i < r2; i++) S[i] /= rescal;
-
-  int ord[RPCA_MAX_K];
-  for (int a = 0; a < r; a++) ord[a] = a;
-  for (int a = 0; a < r - 1; a++) {
-    int best = a;
-    for (int b = a + 1; b < r; b++)
-      if (S[ord[b] * r + ord[b]] > S[ord[best] * r + ord[best]]) best = b;
-    int t = ord[a]; ord[a] = ord[best]; ord[best] = t;
-  }
-  {
-    double S2[RPCA_MAX_K * RPCA_MAX_K], row[RPCA_MAX_K];
-    for (int a = 0; a < r; a++)
-      for (int b = 0; b < r; b++)
-        S2[a * r + b] = S[ord[a] * r + ord[b]];
-    memcpy(S, S2, sizeof(double) * r2);
-    for (int k = 0; k < n; k++) {
-      for (int a = 0; a < r; a++) row[a] = U[(size_t) k * r + ord[a]];
-      memcpy(U + (size_t) k * r, row, sizeof(double) * r);
-    }
-    for (int l = 0; l < m; l++) {
-      for (int a = 0; a < r; a++) row[a] = V[(size_t) l * r + ord[a]];
-      memcpy(V + (size_t) l * r, row, sizeof(double) * r);
-    }
-  }
-
-
-  //--------------------------------------------------
-  // PCA of J_n U S V' J_m = Qu (Ru S Rv') Qv'.
-  //--------------------------------------------------
   double *Qu = (double *) R_alloc(nr_, sizeof(double)); // column-major
   double *Qv = (double *) R_alloc(mr_, sizeof(double));
   double  Ru[RPCA_MAX_K * RPCA_MAX_K], Rv[RPCA_MAX_K * RPCA_MAX_K];
@@ -1141,12 +1076,6 @@ SEXP rpca_core(
 
   small_svd(K, r, Z, sv); // K Z = G (in K)
 
-  SEXP sexp_scores   = PROTECT(allocMatrix(REALSXP, n, r)); nprot++;
-  SEXP sexp_loadings = PROTECT(allocMatrix(REALSXP, m, r)); nprot++;
-  SEXP sexp_eig      = PROTECT(allocVector(REALSXP, r));    nprot++;
-  double *scores   = REAL(sexp_scores);
-  double *loadings = REAL(sexp_loadings);
-
   // scores = Qu G = u * s; loadings = Qv Z = v.
   for (int j = 0; j < r; j++) {
     for (int i = 0; i < n; i++) {
@@ -1172,31 +1101,206 @@ SEXP rpca_core(
       for (int i = 0; i < m; i++) y[i] = -y[i];
     }
 
-    REAL(sexp_eig)[j] = sv[j] * sv[j];
+    eig[j] = sv[j] * sv[j];
+  }
+}
+
+
+//------------------------------------------------------
+// Euclidean distances between the rows of U (n x r,
+// row-major), as a dist object's values, in chunks of
+// about 2^24, checking for interrupts between them.
+//------------------------------------------------------
+SEXP rpca_dist(const double *U, int n, int r, int n_threads) {
+  SEXP sexp_dist = PROTECT(allocVector(REALSXP, (R_xlen_t) n * (n - 1) / 2));
+  n_rows = n; rnk = r;
+  p_dist = REAL(sexp_dist);
+  p_U_dm = U;
+  p_j0 = 0;
+  while (p_j0 < n - 1) {
+    double left = 0;
+    p_j1 = p_j0;
+    while (p_j1 < n - 1 && left < 16777216.0) left += n - 1 - p_j1++;
+    int ntd = threads_for(n_threads, left * r, RPCA_MIN_WORK);
+    run_parallel(w_dist, ntd, p_j1 - p_j0);
+    p_j0 = p_j1;
+    R_CheckUserInterrupt();
+  }
+  UNPROTECT(1);
+  return sexp_dist;
+}
+
+
+//======================================================
+// OptSpace and PCA (steps 3 and 4 above) of an n x m
+// table of robust clr values, given as CSR: row k's
+// observed entries are rpos[k] .. rpos[k+1]-1, at
+// columns ridx[] (increasing) with values rval[]. All
+// three are R_alloc'd by the caller; rval is rescaled
+// in place. Rows and columns may have no observed
+// entries (rpca_phylo()'s all-missing columns and
+// rows): m counts every column, and they all take part
+// in OptSpace's scaling, its updates of U and V, and
+// the final centering, as in gemelli. r is the rank,
+// at most min(n, m) - 1. `no_var` is the error message
+// for a table whose observed values are all 0.
+//
+// `step` is OptSpace's step_size (gemelli: 10000;
+// tests use a smaller value to exercise its penalty).
+//
+// Returns list(scores, loadings, eig, k, cost, n_iters,
+// dist, u0, v0, u, s, v, ss, lanczos_steps,
+// lanczos_converged, threads): scores n x r (u * s),
+// loadings m x r (v), eig the r values s^2 (largest
+// first), the rank r, the fit error after each
+// iteration, and the robust clr values' sum of squares.
+// dist, u0, v0, u, s and v are NULL unless asked for.
+//======================================================
+SEXP rpca_core(
+    int n, int m, int *rpos, int *ridx, double *rval,
+    int r, int max_iter, double tol, int want_dm, int debug,
+    double step, int n_threads, const char *no_var ) {
+
+  if (r < 1 || r > RPCA_MAX_K || r > n - 1 || r > m - 1 || max_iter < 1 ||
+      n_threads < 1 || !(step > 0))
+    error("Invalid arguments to rpca_core()."); // # nocov
+
+  int nnz = rpos[n];
+
+  double ss = 0;
+  for (int e = 0; e < nnz; e++) ss += rval[e] * rval[e];
+
+  if (!(ss > 0)) error("%s", no_var);
+
+  int nprot = 0;
+
+  double rescal = sqrt((double) nnz * r / ss);
+  double eps    = nnz / sqrt((double) m * n);
+  double rho    = eps * n;
+
+  for (int e = 0; e < nnz; e++) rval[e] *= rescal;
+
+  rpca_tab_t tab;
+  rpca_tab_init(&tab, n, m, rpos, ridx, rval, r, n_threads);
+  rpca_tab_use(&tab, r);
+  rpca_ws_init(r, tab.n_rb, step);
+  int nt_max = (nt_rows > nt_cols) ? nt_rows : nt_cols;
+
+
+  //--------------------------------------------------
+  // Initial factors: bases of the top singular
+  // subspaces, scaled by sqrt(n) and sqrt(m).
+  //--------------------------------------------------
+  size_t nr_ = (size_t) n * r, mr_ = (size_t) m * r;
+
+  double *U    = (double *) R_alloc(nr_, sizeof(double)); // row-major
+  double *V    = (double *) R_alloc(mr_, sizeof(double));
+  double *US   = (double *) R_alloc(nr_, sizeof(double));
+  double *VS   = (double *) R_alloc(mr_, sizeof(double));
+  double *RVS  = (double *) R_alloc(nr_, sizeof(double));
+  double *RUS  = (double *) R_alloc(mr_, sizeof(double));
+  double *dU   = (double *) R_alloc(nr_, sizeof(double));
+  double *dV   = (double *) R_alloc(mr_, sizeof(double));
+  double *dUS  = (double *) R_alloc(nr_, sizeof(double));
+  double  S[RPCA_MAX_K * RPCA_MAX_K];
+
+  int lz_steps;
+  int lz_conv = rpca_init_svd(r, n_threads, U, V, NULL, &lz_steps);
+
+  SEXP sexp_u0 = R_NilValue, sexp_v0 = R_NilValue;
+  if (debug) {
+    sexp_u0 = PROTECT(allocMatrix(REALSXP, n, r)); nprot++;
+    sexp_v0 = PROTECT(allocMatrix(REALSXP, m, r)); nprot++;
+    for (int k = 0; k < n; k++) for (int a = 0; a < r; a++)
+      REAL(sexp_u0)[(size_t) a * n + k] = U[(size_t) k * r + a];
+    for (int l = 0; l < m; l++) for (int a = 0; a < r; a++)
+      REAL(sexp_v0)[(size_t) a * m + l] = V[(size_t) l * r + a];
   }
 
 
   //--------------------------------------------------
-  // gemelli's distances: between rows of OptSpace's U,
-  // in chunks of about 2^24, checking for interrupts
-  // between them.
+  // OptSpace's gradient descent. Only R_alloc'd memory
+  // is in use from here on, so interrupts are safe.
   //--------------------------------------------------
-  SEXP sexp_dist = R_NilValue;
-  if (want_dm) {
-    sexp_dist = PROTECT(allocVector(REALSXP, (R_xlen_t) n * (n - 1) / 2)); nprot++;
-    p_dist = REAL(sexp_dist);
-    p_U_dm = U;
-    p_j0 = 0;
-    while (p_j0 < n - 1) {
-      double left = 0;
-      p_j1 = p_j0;
-      while (p_j1 < n - 1 && left < 16777216.0) left += n - 1 - p_j1++;
-      int ntd = threads_for(n_threads, left * r, RPCA_MIN_WORK);
-      run_parallel(w_dist, ntd, p_j1 - p_j0);
-      p_j0 = p_j1;
-      R_CheckUserInterrupt();
+  double *cost = (double *) R_alloc((size_t) max_iter + 1, sizeof(double));
+  int     iter = 0;
+
+  #define GRADIENT() do {                                          \
+    double sq = rpca_grad(U, V, S, US, VS, RVS);                   \
+    cost[iter] = sqrt(sq) / sqrt((double) nnz);                    \
+    if (!R_FINITE(cost[iter]))                                     \
+      error("Robust PCA diverged (non-finite values in OptSpace)."); \
+  } while (0)
+
+  solve_s(U, V, S);
+  GRADIENT();
+
+  for (iter = 1; iter <= max_iter; ) {
+
+    R_CheckUserInterrupt();
+
+    double line = rpca_line(U, V, S, US, RVS, rho, RUS, dU, dV, dUS);
+
+    for (size_t i = 0; i < nr_; i++) U[i] += line * dU[i];
+    for (size_t i = 0; i < mr_; i++) V[i] += line * dV[i];
+
+    solve_s(U, V, S);
+    GRADIENT();
+
+    if (cost[iter] < tol) { iter++; break; }
+    iter++;
+  }
+  int n_iters = iter - 1; // Iterations run; cost[0 .. n_iters].
+
+  #undef GRADIENT
+
+
+  //--------------------------------------------------
+  // Undo the rescaling, and sort by S's diagonal, as
+  // gemelli's svd_sort().
+  //--------------------------------------------------
+  int r2 = r * r;
+  for (int i = 0; i < r2; i++) S[i] /= rescal;
+
+  int ord[RPCA_MAX_K];
+  for (int a = 0; a < r; a++) ord[a] = a;
+  for (int a = 0; a < r - 1; a++) {
+    int best = a;
+    for (int b = a + 1; b < r; b++)
+      if (S[ord[b] * r + ord[b]] > S[ord[best] * r + ord[best]]) best = b;
+    int t = ord[a]; ord[a] = ord[best]; ord[best] = t;
+  }
+  {
+    double S2[RPCA_MAX_K * RPCA_MAX_K], row[RPCA_MAX_K];
+    for (int a = 0; a < r; a++)
+      for (int b = 0; b < r; b++)
+        S2[a * r + b] = S[ord[a] * r + ord[b]];
+    memcpy(S, S2, sizeof(double) * r2);
+    for (int k = 0; k < n; k++) {
+      for (int a = 0; a < r; a++) row[a] = U[(size_t) k * r + ord[a]];
+      memcpy(U + (size_t) k * r, row, sizeof(double) * r);
+    }
+    for (int l = 0; l < m; l++) {
+      for (int a = 0; a < r; a++) row[a] = V[(size_t) l * r + ord[a]];
+      memcpy(V + (size_t) l * r, row, sizeof(double) * r);
     }
   }
+
+
+  //--------------------------------------------------
+  // PCA of J_n U S V' J_m.
+  //--------------------------------------------------
+  SEXP sexp_scores   = PROTECT(allocMatrix(REALSXP, n, r)); nprot++;
+  SEXP sexp_loadings = PROTECT(allocMatrix(REALSXP, m, r)); nprot++;
+  SEXP sexp_eig      = PROTECT(allocVector(REALSXP, r));    nprot++;
+  rpca_pca(U, S, V, n, m, r, REAL(sexp_scores), REAL(sexp_loadings), REAL(sexp_eig));
+
+
+  //--------------------------------------------------
+  // gemelli's distances: between rows of OptSpace's U.
+  //--------------------------------------------------
+  SEXP sexp_dist = R_NilValue;
+  if (want_dm) { sexp_dist = PROTECT(rpca_dist(U, n, r, n_threads)); nprot++; }
 
 
   //--------------------------------------------------

@@ -55,7 +55,10 @@
 #'   (count tables, metadata, trees, one value per sample).
 #' * `inputs`: for each further argument that was itself a mieco result
 #'   (the second matrix of [mantel()], the ordination of [envfit()]), that
-#'   result's history.
+#'   result's history. For a function that takes several tables as a list
+#'   ([rpca_joint()], [diablo()]), named by table: each table's history,
+#'   when it has one.
+#' * `tables`: for such a function, the tables' names.
 #'
 #' The steps of the first argument that is a mieco result come first, so a
 #' PCoA of Bray-Curtis distances of rarefied counts has three steps:
@@ -209,7 +212,7 @@ RESULT_TITLES <- list(
   batch_correct = 'Batch-Corrected Counts',
   log_ratio = 'Log Ratio', balance = 'Balance', variation_array = 'Variation Array',
   zero_pattern = 'Zero Patterns', core_features = 'Core Features', core_abundance = 'Core Abundance',
-  abundance_classes = 'Abundance Classes',
+  abundance_classes = 'Abundance Classes', core_occupancy = 'Abundance-Occupancy Core',
   shared_features = 'Shared Features',
   alpha_div_rarefied = 'Rarefied Alpha Diversity', beta_div_rarefied = 'Rarefied Dissimilarity',
   rarefaction_curve = 'Rarefaction Curves', hill_extrapolation = 'Interpolated and Extrapolated Hill Numbers',
@@ -222,16 +225,24 @@ RESULT_TITLES <- list(
   mpd_ses = 'Net Relatedness Index (SES of MPD)', mntd_ses = 'Nearest Taxon Index (SES of MNTD)',
   beta_nti = 'Beta Nearest Taxon Index', raup_crick_bray = 'Raup-Crick (Bray-Curtis)',
   raup_crick_null = 'Raup-Crick Null Distances', assembly_processes = 'Community Assembly Processes',
+  stochasticity_ratio = 'Stochasticity Ratios',
+  icamp = 'Community Assembly by Phylogenetic Bin (iCAMP)',
   assoc_network = 'Association Network', assoc_pairs = 'Associated Pairs',
   assoc_network_compare = 'Comparison of Association Networks',
   assoc_network_diff = 'Differential Associations', assoc_network_robustness = 'Robustness',
   assoc_network_vulnerability = 'Vulnerability', assoc_cohesion = 'Cohesion',
-  cross_assoc = 'Cross-Table Associations', envfit = 'Fitted Variables', ord_biplot = 'Biplot Arrows',
+  assoc_rmt = 'RMT Threshold', assoc_network_random = 'Random Networks',
+  cross_assoc = 'Cross-Table Associations', halla = 'HAllA Blocks', envfit = 'Fitted Variables', ord_biplot = 'Biplot Arrows',
   procrustes = 'Procrustes Analysis', procrustes_test = 'Procrustes Test (PROTEST)',
+  coinertia = 'Co-inertia Analysis',
+  rpca_joint = 'Joint Robust Aitchison PCA', ctf = 'Compositional Tensor Factorization',
   bioenv = 'BIO-ENV', forward_select = 'Forward Selection', backward_select = 'Backward Elimination', varpart = 'Variation Partitioning',
+  varpart_hierarchical = 'Hierarchical Partitioning',
   vif = 'Variance Inflation Factors', ord_surface = 'Smooth Surface',
   pairwise_letters = 'Compact Letter Display',
   mantel_correlogram = 'Mantel Correlogram', mantel_regression = 'Multiple Regression on Distance Matrices',
+  distance_decay = 'Distance Decay',
+  phylo_signal = 'Phylogenetic Signal in Niche Preferences',
   moran_i = "Moran's I", dbmem = 'Moran\'s Eigenvector Maps (dbMEM)',
   principal_response_curves = 'Principal Response Curves', simper = 'SIMPER',
   titan = 'Threshold Indicator Taxa Analysis (TITAN)',
@@ -241,6 +252,7 @@ RESULT_TITLES <- list(
   ancombc_dunnett = 'ANCOM-BC Dunnett Tests', ancombc_trend = 'ANCOM-BC Trend Test',
   da_sensitivity = 'Differential Abundance Sensitivity', decontam = 'Contaminants (decontam)',
   decontam_not = 'Non-Contaminants (decontam)', sourcetracker = 'Source Tracking (SourceTracker)',
+  feast = 'Source Tracking (FEAST)',
   conqur_tune = 'ConQuR Tuning', dmm = 'Dirichlet-Multinomial Mixtures', enterotype = 'Enterotypes',
   random_forest = 'Random Forest', coda_lasso = 'Compositional Lasso',
   coda_lasso_pairwise = 'Pairwise Log-Ratio Lasso', elastic_net = 'Elastic Net',
@@ -248,7 +260,7 @@ RESULT_TITLES <- list(
   diablo = 'DIABLO', diablo_tune = 'DIABLO Tuning',
   first_differences = 'First Differences', first_distances = 'First Distances',
   volatility = 'Volatility', feature_volatility = 'Feature Volatility', nmit = 'NMIT Distances',
-  geo_dist = 'Geographic Distance' )
+  geo_dist = 'Geographic Distance', dysbiosis_score = 'Dysbiosis Score' )
 
 
 # The title for plot(): the title of `x`, or else `fallback`.
@@ -294,8 +306,8 @@ mieco_plain <- function (x) {
 #          ('rarefy', 'clr', ...), added to what the input recorded.
 #   ...    Other values for the `.mieco` list (such as `clust`).
 #   base   The classes after 'mieco'. By default those `x` has (without
-#          any 'mieco'), or else 'data.frame', 'dist', or
-#          c('matrix', 'array') by what `x` is; none for a list or vector.
+#          any 'mieco'), or else c('matrix', 'array') for a matrix; none
+#          for a list or vector.
 #   step   The calling function's record (mieco_begin()).
 #
 # The class becomes c('mieco', base), and `.mieco` is set last among the
@@ -307,10 +319,8 @@ new_mieco <- function (
   if (is.null(base)) {
     base <- as.character(setdiff(oldClass(x), 'mieco'))
     base <- base[!startsWith(base, 'mieco_')]
-    if (!length(base))
-      base <- if (is.data.frame(x)) 'data.frame'
-              else if (inherits(x, 'dist')) 'dist'
-              else if (is.matrix(x)) c('matrix', 'array')
+    # (A data frame or dist has its class already.)
+    if (!length(base) && is.matrix(x)) base <- c('matrix', 'array')
   }
   oldClass(x) <- c('mieco', base)
 
@@ -412,6 +422,7 @@ STEP_MAX_LEN <- 8L
 #   omitted  The names of the other arguments given.
 #   inputs   The histories of the arguments that are mieco results, after
 #            the first.
+#   tables   The names of the tables of a list (mieco_step_tables()).
 #   prior    The history of the first argument that is a mieco result.
 #   norm     Its `norm`.
 #
@@ -497,6 +508,56 @@ mieco_begin <- function (fn) {
              c('rbiom', 'phyloseq', 'SummarizedExperiment', 'moxi'))
 
   assign('.mieco_step', list(fn = fn, step = step, prior = prior, norm = norm, object = object), envir = env)
+  invisible()
+}
+
+
+# Records argument `name` of the exported function now running as `value`
+# in its history step, in place of what mieco_begin() recorded: for an
+# argument that the function itself puts in a form history can keep (such
+# as varpart()'s sets, a list); among the omitted arguments when `value` is
+# NULL. The arguments named in `drop` are forgotten (sets in `...` that
+# `name` now holds).
+mieco_step_record <- function (name, value, drop = character(0)) {
+  env <- mieco_step_env()
+  if (is.null(env)) return (invisible())  # nocov: called from exported functions only
+  rec  <- get('.mieco_step', envir = env, inherits = FALSE)
+  st   <- rec$step
+  args <- st$args[setdiff(names(st$args), c(name, drop))]
+  omit <- setdiff(st$omitted, c(name, drop))
+  if (is.null(value)) omit <- c(omit, name)
+  else                args[name] <- list(value)
+  rec$step <- c(
+    list(fn = st$fn),
+    if (length(args))      list(args = args),
+    if (length(omit))      list(omitted = omit),
+    if (length(st$inputs)) list(inputs = st$inputs),
+    st[names(st) == 'tables'] )
+  assign('.mieco_step', rec, envir = env)
+  invisible()
+}
+
+
+# Records the tables of the list `tabs`, the argument of the exported
+# function now running (rpca_joint(), diablo()), in its history step: their
+# names (`tables`; `prefix` and a number for a list without), and the
+# history of each that mieco made (`inputs`, named by table). A list that
+# the function will refuse is not recorded.
+mieco_step_tables <- function (tabs, prefix) {
+  env <- mieco_step_env()
+  if (is.null(env) || !is.list(tabs) || is.object(tabs) || !length(tabs)) return (invisible())
+  nms <- names(tabs)
+  if (is.null(nms)) nms <- paste0(prefix, seq_along(tabs))
+  if (anyNA(nms) || !all(nzchar(nms)) || anyDuplicated(nms)) return (invisible())
+  past <- stats::setNames(lapply(tabs, function (x) mieco_attr(x)$history), nms)
+  past <- past[lengths(past) > 0L]
+  rec  <- get('.mieco_step', envir = env, inherits = FALSE)
+  st   <- rec$step
+  rec$step <- c(
+    st[setdiff(names(st), 'inputs')],
+    if (length(st$inputs) || length(past)) list(inputs = c(st$inputs, past)),
+    list(tables = nms) )
+  assign('.mieco_step', rec, envir = env)
   invisible()
 }
 

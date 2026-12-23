@@ -7,8 +7,8 @@
 \code{x}, invisibly.
 }
 \description{
-\code{plot()} of a \code{\link[=sourcetracker]{sourcetracker()}} result draws \code{\link[=plot_bar]{plot_bar()}}, its only
-plot: the usual stacked bar chart of a source-tracking result, one bar
+\code{plot()} of a \code{\link[=sourcetracker]{sourcetracker()}} or \code{\link[=feast]{feast()}} result draws \code{\link[=plot_bar]{plot_bar()}},
+its only plot: the usual stacked bar chart of a source-tracking result, one bar
 per sink, divided into its estimated proportions from each source, with
 the unknown source last, in grey.
 }
@@ -34,5 +34,5 @@ Given to \code{plot()} or to \code{\link[=plot_bar]{plot_bar()}}, after \code{x}
     plot_bar(st, horiz = TRUE)
 }
 \seealso{
-\code{\link[=sourcetracker]{sourcetracker()}}, \link{mieco_plots}
+\code{\link[=sourcetracker]{sourcetracker()}}, \code{\link[=feast]{feast()}}, \link{mieco_plots}
 }

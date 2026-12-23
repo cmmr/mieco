@@ -99,6 +99,12 @@
 #' the order of `utils::combn()` (the order of the variables), and the first
 #' of equally good ones is kept, as in scikit-bio and vegan.
 #'
+#' For the rank correlations (`'spearman'` and `'kendall'`), distances
+#' within \eqn{10^{-10}} of each other are tied (the variables are
+#' standardized, so distances are of order 1): those between evenly spaced
+#' values, say, are equal but for rounding, which would otherwise break the
+#' ties, differently on different platforms.
+#'
 #' With `given`, each correlation is the partial correlation of `dm` (\eqn{x})
 #' and the subset's distances (\eqn{y}) given those distances (\eqn{z}),
 #' \deqn{r_{xy.z} = \frac{r_{xy} - r_{xz} r_{yz}}{\sqrt{1 - r_{xz}^2}
@@ -134,6 +140,11 @@
 #'   searched, even with `'gower'`.
 #' * `given` may also be one value per sample, or a column name of `data`.
 #' * Samples are matched by name between `dm`, `data`, and `given`.
+#' * Distances that are equal but for rounding are tied, for the rank
+#'   correlations. vegan ranks them as they come, so its correlations can
+#'   differ slightly for variables with many equal differences, such as
+#'   evenly spaced or rounded values (by up to \eqn{6 \times 10^{-5}} for
+#'   `varechem`'s; more in small data on a regular design).
 #' * The result is the table that `summary()` of vegan's result gives.
 #'
 #'
@@ -243,7 +254,7 @@ bioenv <- function (
       if (!is.numeric(given))
         stop_input('`data` column ', name_list(given_col), ' is not numeric.', arg = 'data')
       if (anyNA(given))
-        stop_input('Missing values (NA) in `data` column ', name_list(given_col), '.', arg = 'data', columns = given_col, class = 'mieco_na_error')
+        stop_input('Missing values (NA) in `data` column ', name_list(given_col), '.', arg = 'data', columns = given_col, class = 'mieco_na_error')  # nocov: na_rule() has left out samples with NA in `given`
       given <- unname(as.double(given))
     }
     else if (is.atomic(given) && is.null(dim(given)) && !inherits(given, 'dist')) {
@@ -290,7 +301,7 @@ bioenv <- function (
   storage.mode(z) <- 'double'
 
   if (!all(is.finite(z)))
-    stop_input('The variables are too large or small to standardize.')
+    stop_input('The variables are too large or small to standardize.', arg = 'data')
 
 
   #--------------------------------------------------------
@@ -299,7 +310,7 @@ bioenv <- function (
   for (v in list(list(x$dm, 'dm'), list(given, 'given')))
     if (!is.null(v[[1]]) && all(v[[1]] == v[[1]][[1]]))
       stop_input('`', v[[2]], '` has the same distance between every pair of ',
-           'samples, so it has no correlation with anything.')
+           'samples, so it has no correlation with anything.', arg = v[[2]])
 
   targets <- if (is.null(given)) list(x$dm) else list(x$dm, given)
   ties    <- NULL
@@ -360,7 +371,7 @@ bioenv <- function (
 # `given`'s; otherwise one per term of the one-sided formula, each of which
 # must be numeric.
 #------------------------------------------------------------------------------
-bioenv_vars <- function (data, formula, given_col) {
+bioenv_vars <- function (data, formula, given_col, why = 'BIOENV standardizes numeric variables; leave factors out of `formula`.') {
 
   if (is.null(formula)) {
 
@@ -409,7 +420,8 @@ bioenv_vars <- function (data, formula, given_col) {
       obj <- get0(v, envir = environment(formula), inherits = TRUE)
       !is.null(obj) && !is.function(obj) && length(obj) == 1 }, logical(1))]
     if (length(missing))
-      stop_input('Not found in `data`: ', name_list(missing), backtick_hint(formula, names(data), '.'))
+      stop_input('Not found in `data`: ', name_list(missing), backtick_hint(formula, names(data), '.'),
+                 arg = 'formula')
 
     mf <- tryCatch(
       stats::model.frame(tt, data, na.action = stats::na.pass),
@@ -420,8 +432,8 @@ bioenv_vars <- function (data, formula, given_col) {
     labs <- label_name(labs)
     bad  <- labs[!vapply(mf[labs], function (v) is.numeric(v) && is.null(dim(v)), logical(1))]
     if (length(bad))
-      stop_input('Not numeric: ', name_list(bad), '. BIOENV standardizes ',
-           'numeric variables; leave factors out of `formula`.')
+      stop_input('Not numeric: ', name_list(bad), '. ', why, arg = 'formula',
+                 columns = bioenv_columns(bad, data))
 
     env <- as.data.frame(lapply(mf[labs], as.double), optional = TRUE)
     names(env) <- labs
@@ -433,12 +445,19 @@ bioenv_vars <- function (data, formula, given_col) {
 
   inf <- names(env)[vapply(env, function (v) any(is.infinite(v)), logical(1))]
   if (length(inf))
-    stop_input('Infinite values in ', name_list(inf), '.')
+    stop_input('Infinite values in ', name_list(inf), '.', arg = 'data', columns = bioenv_columns(inf, data))
 
   const <- names(env)[vapply(env, function (v) all(v == v[[1]]), logical(1))]
   if (length(const))
     stop_input('The same value for every sample, so it cannot be standardized: ',
-         name_list(const), '.')
+         name_list(const), '.', arg = 'formula', columns = bioenv_columns(const, data))
 
   env
+}
+
+# The columns of `data` among the variables `v` (a term such as log(N) is
+# none), for an error's `columns`.
+bioenv_columns <- function (v, data) {
+  v <- intersect(v, names(data))
+  if (length(v)) v
 }

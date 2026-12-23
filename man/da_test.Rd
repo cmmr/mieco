@@ -20,13 +20,13 @@ da_test(
 Types}.}
 
 \item{test}{The name of a DA method: \code{"ancom"}, \code{"ancombc"},
-\code{"ancombc2"}, \code{"da_lm"}, \code{"da_ttest"}, \code{"da_wilcoxon"}, \code{"deseq2"},
-\code{"deseq2_lrt"},
+\code{"ancombc2"}, \code{"corncob"}, \code{"da_lm"}, \code{"da_ttest"},
+\code{"da_wilcoxon"}, \code{"deseq2"}, \code{"deseq2_lrt"},
 \code{"dirmult_lm"}, \code{"dirmult_ttest"}, \code{"edger"}, \code{"edger_exact"},
 \code{"edger_lrt"}, \code{"fastancom"}, \code{"indicator_species"}, \code{"lefse"},
 \code{"limma"}, \code{"limma_voom"},
-\code{"linda"}, \code{"maaslin2"}, \code{"maaslin3"}, \code{"metagenomeseq"}, or
-\code{"metagenomeseq_zig"}. Flexible matching is supported
+\code{"linda"}, \code{"maaslin2"}, \code{"maaslin3"}, \code{"metagenomeseq"},
+\code{"metagenomeseq_zig"}, or \code{"rademu"}. Flexible matching is supported
 (see below). Programmatic access via \code{list_da_tests()}.}
 
 \item{groups}{The grouping to compare: the name of a column of \code{data},
@@ -50,17 +50,18 @@ term of interest. Default: \code{NULL}.}
 \item{...}{Further arguments for the method's function, such as
 \code{margin}, \code{alpha}, \code{p_adjust}, \code{cpus}, \code{contrast} (\code{\link[=da_ttest]{da_ttest()}},
 \code{\link[=da_wilcoxon]{da_wilcoxon()}}, \code{\link[=dirmult_ttest]{dirmult_ttest()}}), \code{subjects} (\code{\link[=da_ttest]{da_ttest()}},
-\code{\link[=da_wilcoxon]{da_wilcoxon()}}), \code{strata} (\code{\link[=da_wilcoxon]{da_wilcoxon()}}), \code{norm}, \code{pseudocount}
+\code{\link[=da_wilcoxon]{da_wilcoxon()}}, \code{\link[=rademu]{rademu()}}), \code{strata} (\code{\link[=da_wilcoxon]{da_wilcoxon()}}), \code{norm}, \code{pseudocount}
 and \code{zeros} (the methods that take a table without zeros). Each
 method keeps its own defaults; see \code{\link[=ancom]{ancom()}}, \code{\link[=ancombc]{ancombc()}},
-\code{\link[=ancombc2]{ancombc2()}}, \code{\link[=da_lm]{da_lm()}}, \code{\link[=da_ttest]{da_ttest()}}, \code{\link[=da_wilcoxon]{da_wilcoxon()}}, \code{\link[=deseq2]{deseq2()}},
+\code{\link[=ancombc2]{ancombc2()}}, \code{\link[=corncob]{corncob()}}, \code{\link[=da_lm]{da_lm()}}, \code{\link[=da_ttest]{da_ttest()}}, \code{\link[=da_wilcoxon]{da_wilcoxon()}}, \code{\link[=deseq2]{deseq2()}},
 \code{\link[=dirmult_lm]{dirmult_lm()}}, \code{\link[=dirmult_ttest]{dirmult_ttest()}}, \code{\link[=edger]{edger()}}, \code{\link[=edger_exact]{edger_exact()}},
 \code{\link[=edger_lrt]{edger_lrt()}}, \code{\link[=fastancom]{fastancom()}},
 \code{\link[=indicator_species]{indicator_species()}}, \code{\link[=lefse]{lefse()}}, \code{\link[=limma]{limma()}}, \code{\link[=limma_voom]{limma_voom()}},
-\code{\link[=linda]{linda()}}, \code{\link[=maaslin2]{maaslin2()}}, \code{\link[=maaslin3]{maaslin3()}}, \code{\link[=metagenomeseq]{metagenomeseq()}}, and
-\code{\link[=metagenomeseq_zig]{metagenomeseq_zig()}}. \code{seed} is ignored by the methods that
-have no random parts (all but \code{\link[=dirmult_lm]{dirmult_lm()}}, \code{\link[=dirmult_ttest]{dirmult_ttest()}},
-\code{\link[=indicator_species]{indicator_species()}}, \code{\link[=lefse]{lefse()}} and \code{\link[=maaslin3]{maaslin3()}}).}
+\code{\link[=linda]{linda()}}, \code{\link[=maaslin2]{maaslin2()}}, \code{\link[=maaslin3]{maaslin3()}}, \code{\link[=metagenomeseq]{metagenomeseq()}},
+\code{\link[=metagenomeseq_zig]{metagenomeseq_zig()}}, and \code{\link[=rademu]{rademu()}}. \code{seed} is ignored by the methods that
+have no random parts (all but \code{\link[=corncob]{corncob()}}, \code{\link[=dirmult_lm]{dirmult_lm()}},
+\code{\link[=dirmult_ttest]{dirmult_ttest()}}, \code{\link[=indicator_species]{indicator_species()}}, \code{\link[=lefse]{lefse()}} and
+\code{\link[=maaslin3]{maaslin3()}}; \code{\link[=corncob]{corncob()}}'s only with \code{n_draws}).}
 
 \item{formula}{Instead of \code{given}, for a model with interactions,
 transformed variables or random effects: a one-sided formula over
@@ -91,6 +92,7 @@ or model to compare.
    \code{ancom} \tab Analysis of Composition of Microbiomes (ANCOM) \tab groups \cr
    \code{ancombc} \tab ANCOM with bias correction (ANCOM-BC) \tab model \cr
    \code{ancombc2} \tab ANCOM-BC2 \tab model \cr
+   \code{corncob} \tab Beta-binomial regression of abundance and variability (corncob) \tab model \cr
    \code{da_lm} \tab Linear model per feature \tab model \cr
    \code{da_ttest} \tab Welch t-test per feature \tab groups \cr
    \code{da_wilcoxon} \tab Wilcoxon rank-sum test per feature \tab groups \cr
@@ -111,6 +113,7 @@ or model to compare.
    \code{maaslin3} \tab Abundance and prevalence models with a median comparison (MaAsLin 3) \tab model \cr
    \code{metagenomeseq} \tab Zero-inflated log-normal model (metagenomeSeq's \code{fitFeatureModel()}) \tab groups \cr
    \code{metagenomeseq_zig} \tab Zero-inflated Gaussian mixture model (metagenomeSeq's \code{fitZig()}) \tab model \cr
+   \code{rademu} \tab Fold differences relative to the typical feature, with robust score tests (radEmu) \tab model \cr
 }
 
 
@@ -153,7 +156,8 @@ ambiguous, an error); \code{'voom'} or \code{'limma-voom'} selects \code{limma_v
 \code{'edgeR-QL'} selects \code{edger} (\code{'glmLRT'} selects \code{edger_lrt} and
 \code{'exactTest'} \code{edger_exact}); \code{'metagenomeSeq'} or \code{'fitFeatureModel'}
 selects \code{metagenomeseq}, and \code{'fitZIG'} or \code{'ZIG'} selects
-\code{metagenomeseq_zig}.
+\code{metagenomeseq_zig}; \code{'bbdml'} or \code{'beta-binomial'} selects \code{corncob};
+\code{'emuFit'} selects \code{rademu}.
 
 Finished code should always use the full primary option name to avoid
 ambiguity with future additions to the list of methods.
@@ -233,8 +237,8 @@ Wirbel, J., Essex, M., Forslund, S. K., & Zeller, G. (2024). A realistic benchma
 Pelto, J., Auranen, K., Kujala, J. V., & Lahti, L. (2025). Elementary methods provide more replicable results in microbial differential abundance analysis. \emph{Briefings in Bioinformatics}, 26, bbaf130. \doi{10.1093/bib/bbaf130}
 }
 \seealso{
-\code{\link[=ancom]{ancom()}}, \code{\link[=ancombc]{ancombc()}}, \code{\link[=da_lm]{da_lm()}}, \code{\link[=da_ttest]{da_ttest()}},
-\code{\link[=da_wilcoxon]{da_wilcoxon()}}, \code{\link[=deseq2]{deseq2()}}, \code{\link[=deseq2_lrt]{deseq2_lrt()}}, \code{\link[=dirmult_lm]{dirmult_lm()}}, \code{\link[=dirmult_ttest]{dirmult_ttest()}}, \code{\link[=edger]{edger()}}, \code{\link[=edger_exact]{edger_exact()}}, \code{\link[=edger_lrt]{edger_lrt()}}, \code{\link[=fastancom]{fastancom()}}, \code{\link[=indicator_species]{indicator_species()}}, \code{\link[=lefse]{lefse()}}, \code{\link[=limma]{limma()}}, \code{\link[=limma_voom]{limma_voom()}}, \code{\link[=linda]{linda()}}, \code{\link[=maaslin2]{maaslin2()}}, \code{\link[=maaslin3]{maaslin3()}}, \code{\link[=metagenomeseq]{metagenomeseq()}}, \code{\link[=metagenomeseq_zig]{metagenomeseq_zig()}}, \code{\link[=list_da_tests]{list_da_tests()}};
+\code{\link[=ancom]{ancom()}}, \code{\link[=ancombc]{ancombc()}}, \code{\link[=corncob]{corncob()}}, \code{\link[=da_lm]{da_lm()}}, \code{\link[=da_ttest]{da_ttest()}},
+\code{\link[=da_wilcoxon]{da_wilcoxon()}}, \code{\link[=deseq2]{deseq2()}}, \code{\link[=deseq2_lrt]{deseq2_lrt()}}, \code{\link[=dirmult_lm]{dirmult_lm()}}, \code{\link[=dirmult_ttest]{dirmult_ttest()}}, \code{\link[=edger]{edger()}}, \code{\link[=edger_exact]{edger_exact()}}, \code{\link[=edger_lrt]{edger_lrt()}}, \code{\link[=fastancom]{fastancom()}}, \code{\link[=indicator_species]{indicator_species()}}, \code{\link[=lefse]{lefse()}}, \code{\link[=limma]{limma()}}, \code{\link[=limma_voom]{limma_voom()}}, \code{\link[=linda]{linda()}}, \code{\link[=maaslin2]{maaslin2()}}, \code{\link[=maaslin3]{maaslin3()}}, \code{\link[=metagenomeseq]{metagenomeseq()}}, \code{\link[=metagenomeseq_zig]{metagenomeseq_zig()}}, \code{\link[=rademu]{rademu()}}, \code{\link[=list_da_tests]{list_da_tests()}};
 \code{\link[=replace_zeros]{replace_zeros()}} for the zeros; \code{\link[=da_sensitivity]{da_sensitivity()}} to rerun a method
 over pseudocounts, zero replacements, normalizations and scale
 uncertainties.

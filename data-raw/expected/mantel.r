@@ -1,4 +1,4 @@
-# Expected results for tests/full/test-mantel.r and
+# Expected results for tests/full/{build,validation}/test-mantel.r and
 # test-mantel_partial.r, from vegan::mantel() and vegan::mantel.partial().
 # Run from the package root:
 #

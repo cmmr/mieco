@@ -1,4 +1,4 @@
-# Expected results for tests/full/test-mirkat.r, from MiRKAT 1.2.3
+# Expected results for tests/full/{build,validation}/test-mirkat.r, from MiRKAT 1.2.3
 # (MiRKAT(), D2K()) and CompQuadForm 1.4.4 (davies(), imhof(), liu()).
 # Both are GPL: they are run here for their outputs only. Run from the
 # package root, with both installed:

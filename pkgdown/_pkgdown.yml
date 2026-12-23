@@ -51,7 +51,7 @@ reference:
   - decontam_plots
   - plot_frequency
 - subtitle: Batch correction
-  desc: Remove batch effects (study, sequencing run, extraction kit) from a table while keeping the effects of named covariates (MMUPHin, ComBat, ComBat-seq, ConQuR).
+  desc: Remove batch effects (study, sequencing run, extraction kit) from a table while keeping the effects of named covariates (MMUPHin, ComBat, ComBat-seq, ConQuR), or pool case-control studies as percentiles of the controls of each study.
   contents:
   - batch_correct
   - mmuphin
@@ -59,6 +59,7 @@ reference:
   - combat_seq
   - conqur
   - conqur_tune
+  - percentile_norm
   - batch_plots
   - list_batch_corrections
 - subtitle: Trees
@@ -213,12 +214,15 @@ reference:
   - tsne
   - umap
   - pacmap
+  - phate
+  - largevis
   - diffusion_map
   - dbrda
   - capscale
   - rda
   - cca
   - ca
+  - dca
   - pca
   - rpca
   - rpca_phylo
@@ -228,10 +232,13 @@ reference:
   - bioenv
   - varpart
   - forward_select
+  - varpart_hierarchical
   - vif
   - principal_response_curves
   - procrustes
   - procrustes_test
+  - coinertia
+  - coinertia_plots
   - list_dist_ords
   - list_count_ords
 - subtitle: Supervised
@@ -244,11 +251,12 @@ reference:
   - splsda
   - splsda_tune
 - subtitle: Multi-omics integration
-  desc: Several tables measured on the same samples (a microbiome, a metabolome, a host transcriptome), analysed together. DIABLO's components separate known groups and agree across tables; validate them by cross-validation with diablo_tune().
+  desc: Several tables measured on the same samples (a microbiome, a metabolome, a host transcriptome), analysed together. DIABLO's components separate known groups and agree across tables; validate them by cross-validation with diablo_tune(). Joint-RPCA ordinates the tables together without groups, treating zeros as missing, with held-out samples to check the fit.
   contents:
   - diablo
   - diablo_tune
   - diablo_plots
+  - rpca_joint
 
 - title: Hypothesis Tests
   desc: Test whether sample metadata explain beta diversity distances, or alpha diversity values. dist_test() runs any test of a distance matrix by name, and alpha_test() any test of alpha diversity.
@@ -259,6 +267,7 @@ reference:
   - mantel_partial
   - mantel_correlogram
   - mantel_regression
+  - distance_decay
   - mirkat
   - mrpp
   - anosim
@@ -267,6 +276,7 @@ reference:
   - alpha_test
   - alpha_wilcoxon
   - alpha_gam
+  - alpha_clme
   - backward_select
   - list_alpha_tests
   - alpha_table
@@ -300,6 +310,8 @@ reference:
   - edger
   - edger_lrt
   - metagenomeseq
+  - corncob
+  - rademu
   - maaslin2
   - maaslin3
   - lefse
@@ -341,16 +353,20 @@ reference:
   - list_feature_assocs
   - assoc_pairs
   - assoc_network
+  - assoc_rmt
   - assoc_network_compare
   - assoc_network_diff
   - assoc_network_robustness
   - assoc_network_vulnerability
+  - assoc_network_random
   - assoc_cohesion
 - subtitle: Between tables
-  desc: Correlations between the features of one table (taxa) and the variables of another measured on the same samples (environmental factors, metabolites), with adjusted p-values and a starred heatmap.
+  desc: Correlations between the features of one table (taxa) and the variables of another measured on the same samples (environmental factors, metabolites), with adjusted p-values and a starred heatmap; and the blocks of associated features that HAllA finds among them.
   contents:
   - cross_assoc
   - cross_assoc_plots
+  - halla
+  - halla_plots
 
 - title: Community Ecology
   desc: What structures a community, from its types, and the processes that assembled it to how widely its taxa range and where its members came from.
@@ -367,6 +383,8 @@ reference:
   contents:
   - neutral_model
   - neutral_model_plots
+  - stochasticity_ratio
+  - stochasticity_ratio_plots
 - subtitle: Phylogenetic community structure
   desc: How closely related the taxa in each sample are along a phylogeny (mean pairwise and nearest taxon distances), and whether more or less than in random communities (NRI and NTI). See also Faith's PD, faith().
   contents:
@@ -379,6 +397,9 @@ reference:
   - beta_nti
   - beta_mpd
   - raup_crick_bray
+  - phylo_signal
+  - icamp
+  - icamp_plots
 - subtitle: Niche breadth
   desc: How evenly each taxon spreads over samples or habitats (Levins' niche breadth and relatives), habitat generalists and specialists against null tables, and each sample's community-level breadth.
   contents:
@@ -399,6 +420,8 @@ reference:
   - shared_features_plots
   - abundance_classes
   - abundance_classes_plots
+  - core_occupancy
+  - core_occupancy_plots
 - subtitle: Spatial structure
   desc: Spatial structure among samples from their positions (coordinates, geographic distances or spatial weights). Great-circle and geodesic distances come from longitudes and latitudes; Moran's I tests whether a variable is more alike at nearby sites; Moran's eigenvector maps turn positions into spatial variables for constrained ordination and variation partitioning.
   contents:
@@ -410,9 +433,10 @@ reference:
   desc: What share of each sink sample's community came from each of several source environments, and from an unknown source.
   contents:
   - sourcetracker
+  - feast
 
 - title: Longitudinal
-  desc: Repeated measures of the same subjects over time (q2-longitudinal). One number per subject (its mean, slope, area under the curve or change from baseline), for an ordinary test of the subjects. Each subject's change from one time point to the next or from a baseline, a control chart of a variable over time, distances between subjects in how their features vary together (NMIT, then tested with permanova()), and the features that change most predictably over time (feature volatility, with random_forest()).
+  desc: Repeated measures of the same subjects over time (q2-longitudinal). One number per subject (its mean, slope, area under the curve or change from baseline), for an ordinary test of the subjects. Each subject's change from one time point to the next or from a baseline, a control chart of a variable over time, distances between subjects in how their features vary together (NMIT, then tested with permanova()), and the features that change most predictably over time (feature volatility, with random_forest()). Compositional tensor factorization (CTF) ordinates the subjects from all their samples at once, with a trajectory over time for each.
   contents:
   - first_differences
   - first_distances
@@ -422,6 +446,8 @@ reference:
   - feature_volatility
   - feature_volatility_plots
   - subject_summary
+  - dysbiosis_score
+  - ctf
 
 - title: Prediction
   desc: Predict each sample's class or a number from its features with a random forest (q2-sample-classifier's workflow on scikit-learn's trees), with cross-validated and out-of-bag accuracy, ROC curves and feature importances; or with a compositional lasso (penalized log-contrast regression, zeroSum's and coda4microbiome's), which picks out the features whose log ratio predicts the outcome; or with the lasso or elastic net on log or CLR abundances (the default classifier of SIAMCAT).
@@ -440,6 +466,8 @@ reference:
   - dist_plots
   - network_plots
   - network_robustness_plots
+  - assoc_rmt_plots
+  - network_random_plots
   - assoc_pairs_plots
   - cohesion_plots
   - envfit_plots
@@ -447,6 +475,7 @@ reference:
   - test_plots
   - alpha_test_plots
   - alpha_gam_plots
+  - alpha_clme_plots
   - simper_plots
   - dirmult_ttest_plots
   - dirmult_lm_plots
@@ -460,6 +489,8 @@ reference:
   - edger_plots
   - edger_lrt_plots
   - metagenomeseq_plots
+  - corncob_plots
+  - rademu_plots
   - maaslin2_plots
   - maaslin3_plots
   - lefse_plots
@@ -468,6 +499,7 @@ reference:
   - da_sensitivity_plots
   - varpart_plots
   - forward_select_plots
+  - varpart_hierarchical_plots
   - prc_plots
   - bioenv_plots
   - types_plots
@@ -475,6 +507,8 @@ reference:
   - rarefaction_curve_plots
   - mantel_correlogram_plots
   - mantel_regression_plots
+  - distance_decay_plots
+  - phylo_signal_plots
   - log_ratio_plots
   - variation_array_plots
   - zero_pattern_plots

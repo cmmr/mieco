@@ -231,7 +231,7 @@ existing metrics, no attributes.
 None: the results are plain vectors, as for the existing metrics.
 
 
-## Tests (`tests/full/test-alpha_div.r`, extended)
+## Tests (`tests/full/{build,validation}/test-alpha_div.r`, extended)
 
 - Every new metric equals the scikit-bio fixture at 1e-12 (relative), dense
   input, `margin = 1` and `2`, `Matrix` and `slam` input.

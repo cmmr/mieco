@@ -1,4 +1,4 @@
-# Expected results for tests/full/test-tsne.r. Run from the package
+# Expected results for tests/full/{build,validation}/test-tsne.r. Run from the package
 # root:
 #
 #     Rscript data-raw/expected/tsne.r

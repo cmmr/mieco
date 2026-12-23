@@ -108,7 +108,7 @@
 #'
 #' **A root with three children.** When the midpoint is an existing node,
 #' that node keeps all its neighbours as children, so the root can have
-#' three or more ([ape::is.rooted()] then says `FALSE`, as with scikit-bio's
+#' three or more (`ape::is.rooted()` then says `FALSE`, as with scikit-bio's
 #' result). mieco's functions use it as the root all the same, and don't
 #' warn about it, because it is at the midpoint. `ape::multi2di()` adds a
 #' zero-length branch if a two-child root is needed.

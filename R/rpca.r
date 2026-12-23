@@ -406,15 +406,8 @@ rpca_finish <- function (res, k, method, samples, features, what, distances, ...
   s2    <- res$eig    # s^2, largest first
   total <- sum(s2)
 
-  # Axes with rounding-error variance, measured against the variance in
-  # the data (the rclr values' sum of squares) or on the first axis.
-  keep <- s2 > sqrt(.Machine$double.eps) * max(res$ss, s2[[1]])
-  if (!any(keep))
-    stop_input(
-      'There is no variation to ordinate: after the robust clr transform, ',
-      'all samples are the same (to within rounding error).' )
-  if (!all(keep))
-    warning(sprintf('only %d of the first %d eigenvalues are > 0', sum(keep), length(keep)), call. = FALSE)
+  # Axes with rounding-error variance (rpca_keep_axes(), rpca_joint.r).
+  keep <- rpca_keep_axes(s2, res$ss)
 
   s2       <- s2[keep]
   loadings <- res$loadings[, keep, drop = FALSE]
