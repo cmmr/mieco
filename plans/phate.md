@@ -26,7 +26,7 @@ the PHATE implementation in mieco."
   with graphtools 2.1.0, scikit-learn 1.10.0, scipy 1.18.1 and numpy 2.5.5.
 - **The implementation team** (the agent that wrote `phate()`) never opened
   the source of PHATE or graphtools, nor the specification team's scripts.
-- **The clean-room specification** (kept outside the repository) is the only
+- **The clean-room specification** ([phate_cleanroom_spec.md](phate_cleanroom_spec.md), archived 2026-12-23 at the owner's instruction) is the only
   material that crossed.
 - No PHATE output is committed: that rule of 2026-12-21 stands.
 
