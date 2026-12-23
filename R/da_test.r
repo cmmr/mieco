@@ -75,6 +75,7 @@ DA_SETTINGS <- local({
       lefse,         zeros,         TRUE,    ", zs, "
       metagenomeseq, norm,          TRUE,    css tmm rle_poscounts gmpr percent
       corncob,       phi_formula,   TRUE,    ~1
+      rademu,        constraint_param, TRUE, 0.01 0.1 1
   " ))
 
   df$default <- as.logical(df$default)
@@ -157,6 +158,7 @@ DA_TESTS <- local({
       metagenomeSeq (zero-inflated log-normal), metagenomeseq, groups, log_fc,    e,    FALSE,        TRUE,   fitfeaturemodel zeroinflatedlognormal
       metagenomeSeq (zero-inflated Gaussian),  metagenomeseq_zig, model,   log2_fc, 2,  FALSE,        TRUE,   fitzig zig zeroinflatedgaussian
       corncob,                                 corncob,       model,   estimate,    logit, FALSE,       TRUE,   bbdml betabinomial betabinomialregression
+      radEmu,                                  rademu,        model,   estimate,    e,    FALSE,        TRUE,   emu emufit
   " )
 
   df$zero_free_ok <- as.logical(df$zero_free_ok)
@@ -248,8 +250,8 @@ da_zeros <- function (env) {
 #'        `"dirmult_lm"`, `"dirmult_ttest"`, `"edger"`, `"edger_exact"`,
 #'        `"edger_lrt"`, `"fastancom"`, `"indicator_species"`, `"lefse"`,
 #'        `"limma"`, `"limma_voom"`,
-#'        `"linda"`, `"maaslin2"`, `"maaslin3"`, `"metagenomeseq"`, or
-#'        `"metagenomeseq_zig"`. Flexible matching is supported
+#'        `"linda"`, `"maaslin2"`, `"maaslin3"`, `"metagenomeseq"`,
+#'        `"metagenomeseq_zig"`, or `"rademu"`. Flexible matching is supported
 #'        (see below). Programmatic access via `list_da_tests()`.
 #'
 #' @param groups  The grouping to compare: the name of a column of `data`,
@@ -280,15 +282,15 @@ da_zeros <- function (env) {
 #' @param ...   Further arguments for the method's function, such as
 #'        `margin`, `alpha`, `p_adjust`, `cpus`, `contrast` ([da_ttest()],
 #'        [da_wilcoxon()], [dirmult_ttest()]), `subjects` ([da_ttest()],
-#'        [da_wilcoxon()]), `strata` ([da_wilcoxon()]), `norm`, `pseudocount`
+#'        [da_wilcoxon()], [rademu()]), `strata` ([da_wilcoxon()]), `norm`, `pseudocount`
 #'        and `zeros` (the methods that take a table without zeros). Each
 #'        method keeps its own defaults; see [ancom()], [ancombc()],
 #'        [ancombc2()], [corncob()], [da_lm()], [da_ttest()], [da_wilcoxon()], [deseq2()],
 #'        [dirmult_lm()], [dirmult_ttest()], [edger()], [edger_exact()],
 #'        [edger_lrt()], [fastancom()],
 #'        [indicator_species()], [lefse()], [limma()], [limma_voom()],
-#'        [linda()], [maaslin2()], [maaslin3()], [metagenomeseq()], and
-#'        [metagenomeseq_zig()]. `seed` is ignored by the methods that
+#'        [linda()], [maaslin2()], [maaslin3()], [metagenomeseq()],
+#'        [metagenomeseq_zig()], and [rademu()]. `seed` is ignored by the methods that
 #'        have no random parts (all but [corncob()], [dirmult_lm()],
 #'        [dirmult_ttest()], [indicator_species()], [lefse()] and
 #'        [maaslin3()]; [corncob()]'s only with `n_draws`).
@@ -335,6 +337,7 @@ da_zeros <- function (env) {
 #' | `maaslin3`             | Abundance and prevalence models with a median comparison (MaAsLin 3) | model   |
 #' | `metagenomeseq`        | Zero-inflated log-normal model (metagenomeSeq's `fitFeatureModel()`) | groups |
 #' | `metagenomeseq_zig`    | Zero-inflated Gaussian mixture model (metagenomeSeq's `fitZig()`) | model   |
+#' | `rademu`               | Fold differences relative to the typical feature, with robust score tests (radEmu) | model   |
 #'
 #' **Groups and models.** *Group methods* (`design = "groups"` in
 #' `list_da_tests()`) compare the samples of one categorical variable:
@@ -377,7 +380,8 @@ da_zeros <- function (env) {
 #' `'edgeR-QL'` selects `edger` (`'glmLRT'` selects `edger_lrt` and
 #' `'exactTest'` `edger_exact`); `'metagenomeSeq'` or `'fitFeatureModel'`
 #' selects `metagenomeseq`, and `'fitZIG'` or `'ZIG'` selects
-#' `metagenomeseq_zig`; `'bbdml'` or `'beta-binomial'` selects `corncob`.
+#' `metagenomeseq_zig`; `'bbdml'` or `'beta-binomial'` selects `corncob`;
+#' `'emuFit'` selects `rademu`.
 #'
 #' Finished code should always use the full primary option name to avoid
 #' ambiguity with future additions to the list of methods.
@@ -393,7 +397,7 @@ da_zeros <- function (env) {
 #' `r mieco_refs('nearing2022', 'wirbel2024', 'pelto2025')`
 #'
 #' @seealso [ancom()], [ancombc()], [corncob()], [da_lm()], [da_ttest()],
-#'   [da_wilcoxon()], [deseq2()], [deseq2_lrt()], [dirmult_lm()], [dirmult_ttest()], [edger()], [edger_exact()], [edger_lrt()], [fastancom()], [indicator_species()], [lefse()], [limma()], [limma_voom()], [linda()], [maaslin2()], [maaslin3()], [metagenomeseq()], [metagenomeseq_zig()], [list_da_tests()];
+#'   [da_wilcoxon()], [deseq2()], [deseq2_lrt()], [dirmult_lm()], [dirmult_ttest()], [edger()], [edger_exact()], [edger_lrt()], [fastancom()], [indicator_species()], [lefse()], [limma()], [limma_voom()], [linda()], [maaslin2()], [maaslin3()], [metagenomeseq()], [metagenomeseq_zig()], [rademu()], [list_da_tests()];
 #'   [replace_zeros()] for the zeros; [da_sensitivity()] to rerun a method
 #'   over pseudocounts, zero replacements, normalizations and scale
 #'   uncertainties.

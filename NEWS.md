@@ -2211,6 +2211,23 @@
   volcano, MA, forest and rank plots of either model; `da_sensitivity()`
   reruns it with `phi_formula = "~1"`.
 
+* New `rademu()`: radEmu's log fold differences and robust score tests
+  (Clausen, Teichman & Willis 2026), ported from radEmu 2.3.2.0. Each
+  feature's change with each covariate is estimated relative to the typical
+  feature's (the smoothed median, `constraint_param`), with no pseudocount
+  and no reference feature, with Firth's penalty (`penalize`), robust
+  confidence intervals, and a robust score test that fits the model again
+  for each coefficient. `score_tests` chooses the coefficients to test, or
+  `FALSE` for Wald tests, which take no time but reject too often in small
+  samples; `subjects` allows for repeated measures. Estimates equal
+  radEmu's to about 1e-8 and score statistics to about 1e-6, but for a few
+  with a numeric covariate, up to 1% apart, where radEmu's own depend as
+  much on the order of the samples. Hundreds of times as fast (20 samples x 24
+  features, `~ g + age`, all 48 tests: 0.1 s on one core, radEmu 82 s), in
+  threaded C, the same for any `cpus`. A method of `da_test()`
+  (`'rademu'`, `'emuFit'`), with forest, volcano, MA and rank plots;
+  `da_sensitivity()` varies its `constraint_param`.
+
 * New `mirkat()`: the microbiome regression-based kernel association test
   (MiRKAT; Zhao et al. 2015), written clean-room from the papers and from a
   mathematical specification of MiRKAT 1.2.3's p-values. It tests whether

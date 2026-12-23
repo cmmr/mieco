@@ -210,3 +210,85 @@ radEmu" (adjusted p-values added; design coding as `ancombc()`). Glossary:
   abundances and dysbiosis with beta-binomial regression. *Annals of
   Applied Statistics*, 14, 94–115. doi:10.1214/19-aoas1283 (corncob,
   GPL; context only).
+
+
+## Decisions made while implementing (2026-12-23)
+
+From radEmu 2.3.2.0's source (MIT) and its outputs. The scalability
+follow-up named above was not looked for again: this is a port of the CRAN
+version.
+
+- **Same path, not only the same solution.** radEmu's null fits stop early
+  (the constraint sandwich when the likelihood has changed by less than
+  1e-5 of itself and the statistic by less than 1% for four rounds), so its
+  statistics are those of a point on the way. `src/rademu.c` therefore
+  takes the same starts, steps, line searches and stopping rules, with its
+  own linear algebra.
+- **Which null algorithm** is radEmu's rule as the code has it, not as its
+  documentation does: fewer than 20 taxa, always the augmented Lagrangian;
+  else, a design with as many distinct rows as columns and fewer than 150
+  taxa, the "discrete" Fisher scoring; else the constraint sandwich. Where
+  the last two fail, the augmented Lagrangian, up to four times.
+- **The arrow, and one more saving.** The information is solved as the plan
+  proposed (p x p blocks per taxon, a Schur complement for the samples'
+  effects). Given its total, a sample's fitted composition depends only on
+  its design row, so all but the scores' covariance is computed on the
+  distinct design rows (2 for two groups, whatever the number of samples).
+  The score tests solve the Schur complement by conjugate gradients; the
+  penalty and the standard errors form its inverse. The null fits for
+  groups are solved as a bordered arrow instead of radEmu's dense
+  p(J - 1)-square system.
+- **radEmu's smoothed median in the sandwich, the exact one elsewhere.**
+  radEmu's iteration stops within about 1e-8 of the median. That is
+  invisible except in the sandwich, where steps along directions that do
+  not lower the objective are halved until rounding lets one through, and
+  the difference grew to 1% of a statistic. There radEmu's own iteration is
+  used; it is most of the run time.
+- **Agreement** (`data-raw/expected/rademu.r`, 13 cases; radEmu took from 2
+  s to 14 minutes a case, mieco under 1.5 s): estimates to 1e-8, standard
+  errors to 1e-6 (relative), score statistics to 1e-5 for the first two
+  algorithms and 1e-6 for most tests of the third. In the sandwich, 4 of 106
+  statistics differed by 1e-4 to 0.4%. That is radEmu's own
+  reproducibility: run on the same samples in another order, 4 of its 24
+  statistics of the `sandwich_param` case moved by 1e-4 to 0.9%.
+- **How approximate the p-values are.** Several of the null problems have
+  more than one local optimum (the smoothed median is not convex in the
+  coefficients), and the algorithms stop at different distances from one:
+  the same nulls fitted by radEmu's different algorithms gave statistics
+  that differed by 0.04% to 5% (median, by data set), p-values by up to
+  0.14, and a different decision at 0.05 for 6 of 416 tests. An
+  independent fit in R (`optim()`, dense matrices) of 16 tests gave the
+  statistics to 4 digits for 15 and another optimum for one.
+- **Error rates** (no differences, 20 samples, 40 overdispersed taxa): the
+  score test rejected 4.4% at 0.05, the Wald test 11.6%; with 10 samples
+  6.7% and 18.7%; with 50, 4.2% and 7.8%.
+- **`constraint_param` applies to every fit.** radEmu's discrete null fits
+  call the smoothed median with its default of 0.1 whatever
+  `constraint_param` is, while the statistic uses the value given: a bug.
+  mieco's agree with the independent fit for 0.5. The other constraints
+  (`constraint_fn`: a reference taxon, a set of taxa) are not offered: the
+  plan has none.
+- **Zero in every sample:** such features are left out and get `NA`, as in
+  the other DA methods, instead of the error the plan's tests list. A table
+  loses features this way whenever samples with missing metadata are left
+  out, and radEmu asks for the same thing (that they be removed).
+- **Covariates far from 0.** radEmu refuses a calendar year (its rank check
+  is of X'X). Columns whose mean is more than 100 standard deviations from
+  0 are centred for the fit, and the intercept put back.
+- **`score_tests = FALSE` gives Wald p-values** (`attr(x, "test")` is
+  `"wald"`), so that the result can be plotted and tabulated; the page says
+  that they reject too often. `score_tests` also takes the names of
+  covariates or terms, since adjusting covariates rarely need a test and
+  each costs as much as the one of interest. `TRUE` is every covariate, as
+  planned.
+- **Not whole numbers:** accepted, as radEmu accepts any non-negative
+  values (coverages).
+- **Without the penalty,** a feature with no finite estimate gets no
+  standard error or test, and does not spoil the others' (radEmu stops with
+  a singular matrix). `max_abs_coef` applies there too (radEmu: always 50).
+- **Columns:** `statistic` rather than `score_stat`, the family's name, and
+  `se`. No `conf_level` for the forest plot: the intervals are the
+  result's.
+- **`da_sensitivity()`** varies `constraint_param` (0.01, 0.1, 1), the one
+  setting with no right value.
+- **Plots:** forest first, as planned, then volcano, MA and rank.

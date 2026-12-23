@@ -79,8 +79,8 @@
   # `zeros` for exactly the methods that take it, with every replacement.
   expect_identical(sort(DA_SETTINGS$id[DA_SETTINGS$setting == 'zeros']), sort(zf))
   for (v in DA_SETTINGS$values[DA_SETTINGS$setting == 'zeros']) expect_identical(v, zs)
-  expect_identical(unique(DA_SETTINGS$type[DA_SETTINGS$setting %in% c('pseudocount', 'scale_sd')]), 'number')
-  expect_identical(unique(DA_SETTINGS$type[!DA_SETTINGS$setting %in% c('pseudocount', 'scale_sd')]), 'name')
+  expect_identical(unique(DA_SETTINGS$type[DA_SETTINGS$setting %in% c('pseudocount', 'scale_sd', 'constraint_param')]), 'number')
+  expect_identical(unique(DA_SETTINGS$type[!DA_SETTINGS$setting %in% c('pseudocount', 'scale_sd', 'constraint_param')]), 'name')
   # Every method but two has a default setting; list_da_tests() lists them.
   li <- list_da_tests()
   expect_identical(li$id[is.na(li$default_settings)], c('indicator_species', 'metagenomeseq_zig'))

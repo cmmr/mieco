@@ -52,6 +52,7 @@ MIECO_PLOTS <- list(
   metagenomeseq       = c('volcano', 'ma', 'forest', 'rank'),
   metagenomeseq_zig   = c('volcano', 'ma', 'forest', 'rank'),
   corncob             = c('volcano', 'ma', 'forest', 'rank'),
+  rademu              = c('forest', 'volcano', 'ma', 'rank'),
   maaslin2            = c('volcano', 'ma', 'forest', 'rank'),
   maaslin3            = c('volcano', 'ma', 'forest', 'rank'),
   lefse               = c('bar', 'tree'),

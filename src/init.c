@@ -89,6 +89,9 @@ extern SEXP C_lda(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_corncob(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_corncob_scan(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_corncob_summary(SEXP, SEXP, SEXP);
+extern SEXP C_rademu_center(SEXP, SEXP);
+extern SEXP C_rademu_group_sums(SEXP, SEXP, SEXP);
+extern SEXP C_rademu(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_deseq2_columns(SEXP, SEXP, SEXP);
 extern SEXP C_deseq2_nonzero(SEXP, SEXP, SEXP);
 extern SEXP C_deseq2_shrink(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
@@ -355,6 +358,9 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_corncob",      (DL_FUNC) &C_corncob,      12},
   {"C_corncob_scan", (DL_FUNC) &C_corncob_scan,  6},
   {"C_corncob_summary", (DL_FUNC) &C_corncob_summary, 3},
+  {"C_rademu",       (DL_FUNC) &C_rademu,       9},
+  {"C_rademu_center", (DL_FUNC) &C_rademu_center, 2},
+  {"C_rademu_group_sums", (DL_FUNC) &C_rademu_group_sums, 3},
   {"C_deseq2_columns", (DL_FUNC) &C_deseq2_columns, 3},
   {"C_deseq2_nonzero", (DL_FUNC) &C_deseq2_nonzero, 3},
   {"C_deseq2_shrink", (DL_FUNC) &C_deseq2_shrink, 10},

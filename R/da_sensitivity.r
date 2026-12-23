@@ -124,6 +124,7 @@
 #' | [edger()], [edger_lrt()], [edger_exact()], [limma_voom()] | **`norm`** (`"tmm"`, `"rle_poscounts"`, `"css"`, `"gmpr"`, `"none"`) |
 #' | [metagenomeseq()] | **`norm`** (`"css"`, `"tmm"`, `"rle_poscounts"`, `"gmpr"`, `"percent"`) |
 #' | [corncob()] | **`phi_formula`** (`"~1"`) |
+#' | [rademu()] | **`constraint_param`** (0.01, 0.1, 1) |
 #'
 #' Any of a setting's values can be given, not just these. The defaults
 #' leave out a pseudocount that would change nothing: with a `norm` that
@@ -181,6 +182,10 @@
 #'   same variability in every sample, which is what the other count
 #'   models assume. Any formulas of the variables in `data` can be given
 #'   as strings.
+#' * `constraint_param`: what [rademu()]'s estimates are relative to: the
+#'   median of the features' log fold differences, smoothed over this
+#'   distance. Each run repeats every score test, so start with a
+#'   `score_tests` that names what you want to know.
 #' * `zero_handling`, `transform`, `scale_model`, `fit_type`: as in
 #'   [linda()], [maaslin2()], [dirmult_lm()] and [deseq2()].
 #'

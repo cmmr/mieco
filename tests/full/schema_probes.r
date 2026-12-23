@@ -145,6 +145,7 @@ SCHEMA_PROBES <- list(
   ctf = quote(ctf(cz, 'subj', 'day', meta, cpus = cpus)),
   core_occupancy = quote(core_occupancy(counts, cpus = cpus)),
   corncob = quote(corncob(xd, groups = g12, variability = TRUE, cpus = cpus)),
+  rademu = quote(rademu(xd, groups = g12, cpus = cpus)),
   count_ord = quote(count_ord(counts, 'pca', cpus = cpus)),
   count_rollup = quote(count_rollup(counts, rep(c('a', 'b', 'c'), 4), cpus = cpus)),
   filter_features = quote(filter_features(counts, detection = 0.1, prevalence = 3, cpus = cpus)),
@@ -592,6 +593,7 @@ SCHEMA_RULE_SETUP <- list(
   'limma_voom'  = list(groups = NULL, formula = quote(~ g), data = quote(data.frame(row.names = rownames(xd), g = g12))),
   'metagenomeseq_zig' = list(groups = NULL, formula = quote(~ g), data = quote(data.frame(row.names = rownames(xm), g = g12))),
   'corncob'     = list(groups = NULL, formula = quote(~ g), data = quote(data.frame(row.names = rownames(xd), g = g12))),
+  'rademu'      = list(groups = NULL, formula = quote(~ g), data = quote(data.frame(row.names = rownames(xd), g = g12))),
   'composition_power#3' = list(counts = NULL, groups = NULL, data = NULL),
   'dist_ord'    = list(method = 'dbrda', groups = 'grp', data = quote(meta)),
   'count_ord'   = list(method = 'rda', groups = 'grp', data = quote(meta)),
@@ -608,7 +610,7 @@ SCHEMA_RULE_SETUP <- list(
   'varpart#2'   = list('...' = NULL, sets = quote(list(a = 'grp', b = 'x'))),
   'varpart_hierarchical#2' = list('...' = NULL, sets = quote(list(a = 'grp', b = 'x'))),
   'mantel_regression' = list(dm = quote(dm), formula = quote(~ x + grp)) )
-for (f in c('deseq2', 'deseq2_lrt', 'edger', 'edger_lrt', 'limma', 'limma_voom', 'metagenomeseq_zig', 'corncob')) {
+for (f in c('deseq2', 'deseq2_lrt', 'edger', 'edger_lrt', 'limma', 'limma_voom', 'metagenomeseq_zig', 'corncob', 'rademu')) {
   SCHEMA_RULE_VALUES[[paste0(f, '$groups')]]  <- quote(g12)
   SCHEMA_RULE_VALUES[[paste0(f, '$term')]]    <- 'g'
   SCHEMA_RULE_VALUES[[paste0(f, '$formula')]] <- quote(~ g)
