@@ -14,7 +14,7 @@
 #' and **Repeated measures**); the plots a result has
 #' are listed in `attr(x, ".mieco")$plots` (see [mieco]). That is the plot
 #' of every ordination: from [dist_ord()], [count_ord()], [pcoa()], [mds()],
-#' [nmds()], [isomap()], [tsne()], [umap()], [pacmap()], [phate()],
+#' [nmds()], [isomap()], [tsne()], [umap()], [pacmap()], [phate()], [largevis()],
 #' [diffusion_map()], [dbrda()], [capscale()], [capda()], [rda()], [cca()],
 #' [ca()], [dca()], [pca()], [rpca()], [rpca_phylo()], [rpca_joint()], [ctf()],
 #' [dpcoa()], [lda()], [plsda()], [oplsda()], or [procrustes()].
@@ -169,7 +169,7 @@
 #'   [procrustes()]; and for a covariance biplot, the share of the variance
 #'   the plane explains.
 #' * **Caption**, under the plot: the method's settings, for [pcoa()],
-#'   [isomap()], [tsne()], [umap()], [pacmap()] and [phate()]; the biplot's `scaling`,
+#'   [isomap()], [tsne()], [umap()], [pacmap()], [phate()] and [largevis()]; the biplot's `scaling`,
 #'   when one is given; and the `ellipses`, `hulls` and `spiders` drawn.
 #'
 #' The axes have the same scale (`asp = 1`), so that distances on the plot
@@ -1001,6 +1001,9 @@ ord_caption <- function (x) {
       sprintf('%d nearest neighbours', a('n_neighbors')),
 
     tsne = if (!is.null(a('perplexity'))) sprintf('Perplexity = %s', plot_num(a('perplexity'))),
+
+    largevis = if (!is.null(a('perplexity')))
+      sprintf('Perplexity = %s, %d nearest neighbours', plot_num(a('perplexity')), a('n_neighbors')),
 
     umap = if (!is.null(a('n_neighbors')))
       sprintf('%d nearest neighbours', a('n_neighbors')),

@@ -22,6 +22,7 @@ ORDINATIONS <- local({
       Distance-based Redundancy Analysis,  dbrda, model, distancebasedrda
       Diffusion Map,                       diffusion_map, none, diffusionmap diffmap dmap
       Isometric Feature Mapping,           isomap, none, isometricmapping
+      LargeVis,                            largevis, none, lvish
       Metric Multidimensional Scaling,     mds, none,  metricmds
       Non-metric Multidimensional Scaling, nmds, none, nonmetricmds metamds monomds isomds
       Pairwise Controlled Manifold Approximation, pacmap, none, pairwisecontrolledmanifoldapproximation
@@ -49,7 +50,7 @@ ORDINATIONS <- local({
 #'        listed by `list_dist_ords()` takes distances.
 #'
 #' @param method   The name of an ordination method: `"capda"`, `"capscale"`,
-#'        `"dbrda"`, `"diffusion_map"`, `"isomap"`, `"mds"`, `"nmds"`,
+#'        `"dbrda"`, `"diffusion_map"`, `"isomap"`, `"largevis"`, `"mds"`, `"nmds"`,
 #'        `"pacmap"`, `"pcoa"`, `"phate"`, `"tsne"`, or `"umap"`. Flexible
 #'        matching is supported (see below).
 #'        Programmatic access via `list_dist_ords()`.
@@ -80,7 +81,7 @@ ORDINATIONS <- local({
 #' @param ...   Further arguments for the method's function, such as `n_axes`,
 #'        `seed`, `cpus`, or `pcoa`'s `correction`. Each method keeps its own
 #'        defaults; see [capda()], [capscale()], [dbrda()], [diffusion_map()],
-#'        [isomap()], [mds()], [nmds()], [pacmap()], [pcoa()], [phate()], [tsne()], and
+#'        [isomap()], [largevis()], [mds()], [nmds()], [pacmap()], [pcoa()], [phate()], [tsne()], and
 #'        [umap()]. `seed` is ignored by the methods that have no random parts
 #'        (`capscale`, `dbrda`, `diffusion_map`, `isomap` and `pcoa`), so the
 #'        same further arguments can be given to every method.
@@ -99,6 +100,7 @@ ORDINATIONS <- local({
 #' | `dbrda`                | Distance-based Redundancy Analysis (db-RDA)           |
 #' | `diffusion_map`        | Diffusion Map                                         |
 #' | `isomap`               | Isometric Feature Mapping (Isomap)                    |
+#' | `largevis`             | LargeVis (superseded by UMAP)                         |
 #' | `mds`                  | Metric Multidimensional Scaling (MDS)                 |
 #' | `nmds`                 | Non-metric Multidimensional Scaling (NMDS)            |
 #' | `pacmap`               | Pairwise Controlled Manifold Approximation (PaCMAP)   |
@@ -118,7 +120,7 @@ ORDINATIONS <- local({
 #' have eigenvalues (`capscale`, `dbrda`, `diffusion_map`, `isomap`, `pcoa`, and [pca()] and
 #' [rpca()]; `capda` returns up to 3, and at most one fewer than the number
 #' of groups), and `n_axes = 2` for those that fit a layout in a fixed number
-#' of dimensions (`mds`, `nmds`, `pacmap`, `phate`, `tsne`, and `umap`).
+#' of dimensions (`largevis`, `mds`, `nmds`, `pacmap`, `phate`, `tsne`, and `umap`).
 #'
 #'
 #' **The design**
@@ -144,7 +146,7 @@ ORDINATIONS <- local({
 #' `'MDS'` or `'metric MDS'` for `mds`; `'non-metric MDS'`, `'metaMDS'`,
 #' `'monoMDS'`, or `'isoMDS'` for `nmds`; `'isometric mapping'` for `isomap`;
 #' `'Rtsne'`, `'bhtsne'`, or `'Barnes-Hut t-SNE'` for `tsne`; `'uwot'`
-#' for `umap`; `'PaCMAP'` for `pacmap`; and `'diffusion map'`, `'diffmap'` (scanpy's name) or
+#' for `umap`; `'lvish'` (uwot's name) for `largevis`; `'PaCMAP'` for `pacmap`; and `'diffusion map'`, `'diffmap'` (scanpy's name) or
 #' `'dmap'` for `diffusion_map`. `'dbRDA'` or `'distance-based RDA'` select `dbrda`, and `'CAP'`
 #' selects `capscale` (but `'CA'` names [ca()], which takes a count table).
 #' `'CAPdiscrim'` (BiodiversityR's name) or `'discriminant CAP'` select
@@ -164,7 +166,7 @@ ORDINATIONS <- local({
 #'
 #' @inheritSection ordination_section Ordination result
 #'
-#' @seealso [capda()], [capscale()], [dbrda()], [diffusion_map()], [isomap()], [mds()], [nmds()],
+#' @seealso [capda()], [capscale()], [dbrda()], [diffusion_map()], [isomap()], [largevis()], [mds()], [nmds()],
 #'   [pacmap()], [pcoa()], [phate()], [tsne()], [umap()], [list_dist_ords()]; [count_ord()] for [pca()],
 #'   [rda()], [cca()], [ca()] and [rpca()], which take a count table; [dist_test()] for
 #'   mieco's tests.

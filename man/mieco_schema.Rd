@@ -252,7 +252,7 @@ draws the constraints of \code{dbrda}, \code{capscale}, \code{rda} and \code{cca
 \code{links} joins features of \code{pca}, \code{rpca} and \code{rpca_phylo}; \code{target}, a
 \code{\link[=procrustes]{procrustes()}} result's, none of \code{\link[=dist_ord]{dist_ord()}}'s or \code{\link[=count_ord]{count_ord()}}'s;
 \code{arrows} takes the \code{\link[=ord_biplot]{ord_biplot()}} of every method but the embeddings
-(\code{tsne}, \code{umap}, \code{pacmap}, \code{phate}, \code{isomap} and \code{diffusion_map}); and in
+(\code{tsne}, \code{umap}, \code{pacmap}, \code{phate}, \code{largevis}, \code{isomap} and \code{diffusion_map}); and in
 \code{\link[=plot_curve]{plot_curve()}}, \code{groups}, \code{data}, \code{axes}, \code{legend} and \code{col} apply to
 \code{\link[=ctf]{ctf()}}'s trajectories alone.
 \item \code{made_by}: For an argument of type \code{"result"}: the functions whose

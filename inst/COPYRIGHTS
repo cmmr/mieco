@@ -323,9 +323,10 @@ License:
 Files: src/umap.c
 Copyright: 2020-2021 James Melville
 Comment: The smooth-kNN calibration, fuzzy union and batch-mode layout
-   optimizer (gradients, edge sampling and Adam) in src/umap.c follow the C++
-   header library of the uwot R package (inst/include/uwot/*.h), whose files
-   carry this BSD 2-Clause notice. No code from uwot's GPL-licensed R or src/
+   optimizer (UMAP's and LargeVis's gradients, edge sampling and Adam) in
+   src/umap.c, for umap() and largevis(), follow the C++ header library of
+   the uwot R package (inst/include/uwot/*.h), whose files carry this BSD
+   2-Clause notice. No code from uwot's GPL-licensed R or src/
    files is included. The rest of the file is Copyright 2026 mieco authors,
    under the MIT license above.
 License:

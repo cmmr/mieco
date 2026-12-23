@@ -209,6 +209,7 @@ METHOD_INFO <- utils::read.csv(
     dist_ord,      dbrda,                     distances,   n^2, mcardle2001 legendre1999
     dist_ord,      diffusion_map,             distances,   n, coifman2006
     dist_ord,      isomap,                    distances,   n^2, tenenbaum2000
+    dist_ord,      largevis,                  distances,   n, tang2016
     dist_ord,      mds,                       distances,   n^2, leeuw1977
     dist_ord,      nmds,                      distances,   n^2, kruskal1964
     dist_ord,      pacmap,                    distances,   n, wang2021

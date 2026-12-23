@@ -360,9 +360,10 @@ umap_ab <- function (spread, min_dist) {
 
 
 # PCoA starting coordinates, each axis centered and scaled to standard
-# deviation `sdev`, as uwot's "spca". NULL if there are fewer than k axes.
+# deviation `sdev`, as uwot's "spca", for umap() and largevis(). NULL if
+# there are fewer than k axes.
 umap_pcoa_init <- function (dm, n, k, sdev, cpus) {
   x <- pcoa_start(dm, n, k, cpus)
   if (is.null(x)) return (NULL)
-  scale(x, scale = apply(x, 2, stats::sd) / sdev)
+  .Call(C_umap_scale, x, sdev)
 }

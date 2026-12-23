@@ -377,9 +377,7 @@ tsne <- function (
   # t-SNE doesn't depend on the scale of `dm`, but its arithmetic does: the
   # affinities' binary search starts at a precision of 1. So distances are
   # multiplied by a power of 2 (exactly) to make the largest one from 1 to 2.
-  top   <- max(dm)
-  e     <- if (top > 0) floor(log2(top)) else 0
-  scale <- 2^-min(max(e, -1000), 1000)
+  scale <- tsne_scale(dm)
 
 
   # Starting layout: 0 = given, 1 = PCoA (scaled in C), 2 = random.
@@ -411,6 +409,16 @@ tsne <- function (
       'Try a smaller `learning_rate` or `early_exaggeration`.' )
 
   result(res$points, res$kl, res$n_iter)
+}
+
+
+
+# The power of 2 that brings the largest distance to from 1 to 2, for
+# C_tsne_p() (tsne() and largevis()).
+tsne_scale <- function (dm) {
+  top <- max(dm)
+  e   <- if (top > 0) floor(log2(top)) else 0
+  2^-min(max(e, -1000), 1000)
 }
 
 
