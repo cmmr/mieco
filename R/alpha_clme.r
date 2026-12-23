@@ -519,6 +519,7 @@ alpha_clme_fit <- function (env, xname, boot_index) {
       'Level', if (length(empty) > 1) 's', ' ', name_list(empty), ' of `', groups,
       '` ha', if (length(empty) > 1) 've' else 's', ' no samples: every level of the ',
       'order needs some. Drop unused levels (droplevels()) first.', arg = 'term' )
+  mieco_step_levels(groups, lev)
 
   # Its warning of a rank deficient design is an error here, below.
   des <- withCallingHandlers(

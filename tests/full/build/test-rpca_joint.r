@@ -97,18 +97,21 @@
   expect_identical(js[[1]][c('fn', 'omitted', 'tables')], list(fn = 'rpca_joint', omitted = 'counts', tables = c('taxa', 'genes', 'raw')))
   expect_identical(js[[1]]$inputs, list(taxa = attr(prep$taxa, '.mieco')$history, genes = attr(prep$genes, '.mieco')$history))
   tx <- methods_text(op)[['text']]
-  for (s in c('(rarefy(depth = 500, seed = 1)), for the table taxa.', '(rarefy(depth = 400, seed = 1)), for the table genes.',
-              "(normalize(norm = 'percent')), for the table genes.",
-              'The tables taxa, genes and raw were ordinated together by joint'))
+  for (s in c('(rarefy(depth = 500, seed = 1)), for the table "taxa".', '(rarefy(depth = 400, seed = 1)), for the table "genes".',
+              "(normalize(norm = 'percent')), for the table \"genes\".",
+              'The tables "taxa", "genes" and "raw" were ordinated together by joint'))
     expect_true(grepl(s, tx, fixed = TRUE), info = paste(s, tx))
   expect_false(grepl('with `?taxa`? from', tx))
   # Two tables prepared alike: one sentence for both.
   both <- lapply(tabs, rarefy, depth = 400, seed = 1)
   tx <- methods_text(rpca_joint(unname(both), n_test_samples = 4, cpus = 1))[['text']]
-  expect_true(grepl('for the tables table1 and table2.', tx, fixed = TRUE))
+  expect_true(grepl('for the tables "table1" and "table2".', tx, fixed = TRUE))
+  # Names that hold commas, full stops or backticks, such as titles.
+  odd <- stats::setNames(tabs, c('Gut, 2024. Pilot', 'the `B` set'))
+  expect_true(grepl('The tables "Gut, 2024. Pilot" and "the `B` set" were ordinated', methods_text(rpca_joint(odd, n_test_samples = 4, cpus = 1))[['text']], fixed = TRUE))
   # diablo()'s blocks too.
   db <- methods_text(diablo(both, rep(c('x', 'y'), 12), norm = 'clr', pseudocount = 0.5, cpus = 1))[['text']]
-  expect_true(grepl('for the tables a and b. The data blocks a and b were integrated by DIABLO', db, fixed = TRUE))
+  expect_true(grepl('for the tables "a" and "b". The data blocks "a" and "b" were integrated by DIABLO', db, fixed = TRUE))
 
   # Tables.
   df <- as.data.frame(ord)
