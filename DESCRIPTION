@@ -77,6 +77,10 @@ Authors@R: c(
       role    = c("ctb", "cph"),
       comment = "Patricio S. La Rosa, Elena Deych, Sharina Carter, Berkley Shands, Dake Yang and William D. Shannon: Dirichlet-multinomial power of mean compositions (composition_power()), ported from 'HMP'"),
     person(
+      "radEmu authors",
+      role    = c("ctb", "cph"),
+      comment = "David Clausen, Amy D. Willis and Sarah Teichman: log fold differences and robust score tests (rademu()), ported from 'radEmu'"),
+    person(
       "ALDEx3 authors",
       role    = c("ctb", "cph"),
       comment = "the scale model and effect sizes of dirmult_ttest(), and dirmult_lm(), following 'ALDEx3'"),

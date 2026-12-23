@@ -84,11 +84,11 @@ add('sandwich_subject', Y2, d1, '~ age', cluster = d1$id)
 add('sandwich_param', Y2, d1, '~ age', constraint_param = 0.5)
 
 # The same for groups with 150 taxa or more, and for three groups and a
-# numeric covariate far from 0: a few tests each.
+# numeric covariate: a few tests each. (radEmu refuses the calendar years.)
 Y4 <- make_counts(20, 160, 4, d1$g == 'b', depth = 3000, zeros = 0.3)
 Y4 <- Y4[, colSums(Y4) > 0]
 add('sandwich_groups', Y4, d1, '~ g', tests = data.frame(j = c(1, 40, 90, 150), k = 2))
-d5 <- data.frame(g = d3$g, year = 2000 + rep(0:6, 3))
+d5 <- data.frame(g = d3$g, year = rep(-3:3, 3))
 Y5 <- make_counts(21, 30, 5, d3$g == 'b')
 add('sandwich_year', Y5, d5, '~ g + year', tests = data.frame(j = c(1, 2, 10, 20, 30, 5), k = c(2, 3, 4, 2, 3, 4)))
 

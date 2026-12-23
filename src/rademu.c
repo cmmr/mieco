@@ -181,6 +181,22 @@ static void re_solve (const double *L, int k, double *b) {
   }
 }
 
+// The Cholesky factor of a taxon's block A of the information, to L. A
+// block without an inverse (a taxon whose means vanish in some rows, its
+// coefficients running off to infinity without the penalty) gets a ridge
+// too small to matter for the other taxa, and returns 0: there is nothing
+// to say about the taxon itself.
+static int re_factor (const double *A, int k, double *L) {
+  double top = 0, add = 0;
+  for (int i = 0; i < k; i++) if (A[i + k * i] > top) top = A[i + k * i];
+  for (int it = 0; ; it++) {
+    memcpy(L, A, (size_t) k * k * sizeof(double));
+    for (int i = 0; i < k; i++) L[i + k * i] += add;
+    if (re_chol(L, k)) return it == 0;
+    add = it == 0 ? (top > 1e-290 ? 1e-10 * top : 1) : 10 * add;
+  }
+}
+
 static inline double dot_p (const double *a, const double *b, int p) {
   double s = 0;
   for (int k = 0; k < p; k++) s += a[k] * b[k];
@@ -469,7 +485,7 @@ static double re_loglik (const re_t *c, const double *B, const double *lse) {
 
 //======================================================
 // All of the information's inverse: the Cholesky factors
-// L_j of Q'M_jQ (0 in `ok` where singular) and the
+// L_j of Q'M_jQ (`ok`: see re_factor()) and the
 // inverse Si of S (G x G), taxon `aref` left out. The sums
 // run in a fixed order: by chunks of taxa, each row of S
 // to one thread.
@@ -489,15 +505,15 @@ static void *ar_factor (void *arg) {
   const re_t *c = AR.c;
   int G = c->G, p = c->p;
   for (int j = AR.j0 + t; j < AR.j1; j += nt) {
-    double *Lj = AR.L + (size_t) p * p * j, e[RE_MAXP];
+    double *Lj = AR.L + (size_t) p * p * j, e[RE_MAXP], A[RE_MAXP * RE_MAXP];
     const double *mu = AR.mu + (size_t) G * j;
-    re_gram(c->all.Q, p, G, mu, Lj);
-    AR.ok[j] = re_chol(Lj, p);
+    re_gram(c->all.Q, p, G, mu, A);
+    AR.ok[j] = re_factor(A, p, Lj);
     int o = (j - AR.j0) * p, w = RE_CHUNK * p;
     double *hd = AR.hd + (size_t) G * (j - AR.j0);
     for (int g = 0; g < G; g++) {
       double *wg = AR.W + (size_t) w * g + o, h = 0;
-      if (j == c->aref || !AR.ok[j]) {
+      if (j == c->aref) {
         for (int k = 0; k < p; k++) wg[k] = 0;
         hd[g] = mu[g];
         continue;
@@ -587,8 +603,7 @@ static int re_arrow (
     run_parallel(ar_sum, threads_for(n_thr, m * G * G * p / 2, 1e6), G < 100 ? 100 : G);
   }
   int good = 1;
-  for (int j = 0; j < J; j++) if (!ok[j] && j != c->aref) good = 0;
-  for (int k = 0; k < G && good; k++) {
+  for (int k = 0; k < G; k++) {
     double *Sk = Si + (size_t) G * k, s = Sk[k] - dot_p(Sk, Sk, k);
     if (!(s > 0) || !R_FINITE(s)) { good = 0; break; }  // # nocov: S has the means of `aref` on its diagonal
     Sk[k] = sqrt(s);
@@ -764,7 +779,7 @@ static void *mi_worker (void *arg) {
         s += (m - mu[g]) - y;
         a += m + mu[g] + fabs(y);
       }
-      if (s <= -ARMIJO * step * slope + RE_NOISE * a) break;
+      if (R_FINITE(s) && s <= -ARMIJO * step * slope + RE_NOISE * a) break;
     }
     re_back(&c->all, u, x);
     for (int k = 0; k < p; k++) b[k] += step * x[k];
@@ -956,7 +971,7 @@ typedef struct {
 // J) and row k `row`: (U'I^-1 H)^2 / (H'I^-1 D I^-1 H), D
 // the covariance of the scores of the samples (of their
 // clusters, when `by_cluster`), H the constraint's
-// gradient. NaN where the information is singular.
+// gradient. NaN where the tested taxon's information is singular.
 //======================================================
 
 // out = S v, S the information's system in the rows' totals.
@@ -983,7 +998,7 @@ static double re_score_stat (
 
   int G = c->G, J = c->J, p = c->p, n = c->n;
   const double *Q = c->all.Q;
-  double s3, rho[RE_MAXP], s[RE_MAXP];
+  double s3, rho[RE_MAXP], s[RE_MAXP], A[RE_MAXP * RE_MAXP];
   double y = re_center(row, J, -1, c->d, row[js], &s3);
   for (int l = 0; l < p; l++) rho[l] = c->all.Ri[k + p * l];
 
@@ -994,9 +1009,10 @@ static double re_score_stat (
     if (j == c->aref) continue;
     const double *m = mu + (size_t) G * j;
     double *L = w->L + (size_t) p * p * j, *t = w->t + (size_t) p * j;
-    re_gram(Q, p, G, m, L);
-    if (!re_chol(L, p)) return R_NaN;
-    double h = re_w3(row[j], y, c->d) / s3 - (j == js);
+    re_gram(Q, p, G, m, A);
+    int ok = re_factor(A, p, L);
+    if (!ok && j == js) return R_NaN;
+    double h = ok ? re_w3(row[j], y, c->d) / s3 - (j == js) : 0;
     for (int l = 0; l < p; l++) t[l] = h * rho[l];
     re_solve(L, p, t);
     for (int g = 0; g < G; g++) {
@@ -1171,7 +1187,7 @@ static int re_null_lagrange (const re_t *c, test_ws_t *w, int k, int js, double 
         double v0 = u * gap + rho / 2 * gap * gap, v1 = u * gap1 + rho / 2 * gap1 * gap1;
         s += v1 - v0;
         a += fabs(v1) + fabs(v0);
-        if (s <= ARMIJO * armijo * step + RE_NOISE * a) break;
+        if (R_FINITE(s) && s <= ARMIJO * armijo * step + RE_NOISE * a) break;
       }
       diff = 0;
       for (size_t e = 0; e < pJ; e++) {
@@ -1689,7 +1705,7 @@ static int re_wald (
   for (int k = 0; k < p; k++) {
     re_get_row(c, B, k, row);
     double y = re_center(row, J, -1, c->d, 0, &s3);
-    for (int j = 0; j < J; j++) W3[j + (size_t) J * k] = re_w3(row[j], y, c->d) / s3;
+    for (int j = 0; j < J; j++) W3[j + (size_t) J * k] = ok[j] ? re_w3(row[j], y, c->d) / s3 : 0;
   }
 
   int nb = (nc + WA_BLOCK - 1) / WA_BLOCK;
@@ -1703,7 +1719,7 @@ static int re_wald (
   for (size_t e = 0; e < (size_t) J * (p - 1); e++) {
     double s = 0;
     for (int b = 0; b < nb; b++) s += WA.out[e + (size_t) J * (p - 1) * b];
-    se[e] = sqrt(s);
+    se[e] = ok[e % J] ? sqrt(s) : R_NaN;
   }
   vmaxset(vmax);
   return 1;
@@ -1829,7 +1845,7 @@ SEXP C_rademu (
     for (iters = 0; ; iters++) {
       if (iters) {
         memcpy(old, B, pJ * sizeof(double));
-        if (!re_firth(c, B, mu, lse, L, ok, Si, n_thr)) break;
+        if (!re_firth(c, B, mu, lse, L, ok, Si, n_thr)) break;  // # nocov: see re_arrow()
       }
       if (G == p) re_saturated(c, B);
       else if (re_micro(c, B, 5, mu, lse, n_thr) < 0) break;
@@ -1844,8 +1860,8 @@ SEXP C_rademu (
   SET_VECTOR_ELT(result, 3, ScalarLogical(converged));
   SET_VECTOR_ELT(result, 4, ScalarInteger(iters));
 
-  if (!re_wald(c, B, mu, lse, L, ok, Si, se, n_thr))
-    for (size_t e = 0; e < (size_t) J * (p - 1); e++) se[e] = R_NaN;
+  if (!re_wald(c, B, mu, lse, L, ok, Si, se, n_thr))              // # nocov start: see re_arrow()
+    for (size_t e = 0; e < (size_t) J * (p - 1); e++) se[e] = R_NaN;  // # nocov end
   for (int i = 0; i < n; i++) REAL(s_z)[i] = fx_log(c->TA[i]) - lse[c->grp[i]];
 
 
@@ -1899,9 +1915,11 @@ SEXP C_rademu (
     TE.conv  = LOGICAL(s_nc);
     TE.niter = INTEGER(s_ni);
     TE.used  = INTEGER(s_al);
+    // In rounds, between which the user can interrupt.
+    int round = ((double) GJ * J < 1e6 ? 32 : 4) * nt;
     for (int t0 = 0; t0 < T; t0 = TE.t1) {
       TE.next = t0;
-      TE.t1   = t0 + 16 * nt < T ? t0 + 16 * nt : T;
+      TE.t1   = t0 + round < T ? t0 + round : T;
       run_parallel(te_worker, nt, 100);
       R_CheckUserInterrupt();
     }
@@ -1909,6 +1927,13 @@ SEXP C_rademu (
 
   UNPROTECT(1);
   return result;
+}
+
+
+// The smoothed median of x.
+SEXP C_rademu_center (SEXP sexp_x, SEXP sexp_d) {
+  double s3;
+  return ScalarReal(re_center(REAL(sexp_x), length(sexp_x), -1, asReal(sexp_d), 0, &s3));
 }
 
 

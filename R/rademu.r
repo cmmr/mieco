@@ -45,7 +45,9 @@
 #' @param penalize  `TRUE` (the default) for estimates with Firth's bias
 #'        reduction, which are finite even for a feature that is absent
 #'        from a group; `FALSE` for maximum likelihood, where such a
-#'        feature's estimate runs off to `max_abs_coef`.
+#'        feature has no finite estimate (the one given is where the fit
+#'        stopped) and no standard error or test, and the tests of the
+#'        others can take long.
 #'
 #' @param score_tests  Which coefficients get a robust score test, the
 #'        slow part: each test fits the whole model again without the
@@ -318,6 +320,13 @@ rademu_fit <- function (env) {
   if (p > 64L)
     stop_input('rademu() fits designs of at most 64 columns; this one has ', p, '.', arg = 'formula')
 
+  # A covariate far from 0 (a year) would need intercepts beyond
+  # `max_abs_coef`: such columns are centred, which leaves their own
+  # coefficients and tests as they are, and the intercept is put back below.
+  shift <- colMeans(X)
+  shift[1L] <- 0
+  shift[abs(shift) <= 100 * apply(X, 2L, stats::sd)] <- 0
+  X   <- sweep(X, 2L, shift)
   key <- do.call(paste, lapply(seq_len(p), function (k) sprintf('%.17g', X[, k] + 0)))
   grp <- match(key, unique(key))
   Xg  <- t(X[!duplicated(key), , drop = FALSE])
@@ -339,7 +348,7 @@ rademu_fit <- function (env) {
   #--------------------------------------------------------
   covs   <- xcols[-1L]
   tested <- rademu_tests(env$score_tests, covs, des$X, features)
-  score  <- any(tested) || !isFALSE(env$score_tests)
+  score  <- !isFALSE(env$score_tests)
   tests  <- which(tested[feats, , drop = FALSE], arr.ind = TRUE, useNames = FALSE)
   tests  <- cbind(tests[, 2L], tests[, 1L] - 1L)   # the design column and the feature, 0-based
   storage.mode(tests) <- 'integer'
@@ -352,12 +361,16 @@ rademu_fit <- function (env) {
     warning(
       'The estimates did not converge in ', max_iters, ' iterations: raise ',
       '`max_iters`.', call. = FALSE )
-  if (max(abs(fit$B)) >= 0.9 * max_abs)
+  open <- features[feats][rowSums(!is.finite(fit$se)) > 0]
+  if (length(open))
+    warning(
+      'No finite estimate for ', name_list(open), ', and so no standard error ',
+      'or test. Without the penalty, that is so for any feature absent from ',
+      'a group.', call. = FALSE )
+  else if (max(abs(fit$B)) >= 0.9 * max_abs)
     warning(
       'Some coefficients are within 10% of `max_abs_coef`, the largest ',
-      'allowed: ', if (penalize) 'raise it.' else
-      'a feature absent from a group has no finite estimate without the penalty.',
-      call. = FALSE )
+      'allowed: raise it.', call. = FALSE )
   lost <- sum(!fit$null_converged)
   if (lost)
     warning(
@@ -415,6 +428,13 @@ rademu_fit <- function (env) {
 
   coef <- matrix(NA_real_, p, D, dimnames = list(xcols, features))
   coef[, feats] <- fit$B
+  z <- fit$z
+  if (any(shift != 0)) {
+    b0 <- fit$B[1L, ] - drop(shift %*% fit$B)
+    g0 <- .Call(C_rademu_center, b0, param)
+    coef[1L, feats] <- b0 - g0
+    z <- z + g0
+  }
   mean <- .Call(C_corncob_summary, counts, margin, depth)$mean
 
   attr(out, 'method')           <- 'rademu'
@@ -430,7 +450,7 @@ rademu_fit <- function (env) {
   attr(out, 'p_adjust')         <- p_adjust
   attr(out, 'log_base')         <- exp(1)
   attr(out, 'coef')             <- coef
-  attr(out, 'sample_effects')   <- stats::setNames(fit$z, samples)
+  attr(out, 'sample_effects')   <- stats::setNames(z, samples)
   attr(out, 'fit_converged')    <- fit$converged
   attr(out, 'converged')        <- conv
   attr(out, 'mean')             <- stats::setNames(ifelse(mean > 0, log10(mean), NaN), features)
@@ -441,11 +461,11 @@ rademu_fit <- function (env) {
 
 
 # `score_tests` as a logical matrix, features x covariates.
-rademu_tests <- function (which, covs, X, features) {
+rademu_tests <- function (tests, covs, X, features) {
 
   out <- matrix(FALSE, length(features), length(covs))
-  if (isTRUE(which) || isFALSE(which)) {
-    out[] <- which
+  if (isTRUE(tests) || isFALSE(tests)) {
+    out[] <- tests
     return (out)
   }
 
@@ -453,7 +473,7 @@ rademu_tests <- function (which, covs, X, features) {
   # a term's columns.
   term <- label_name(attr(X, 'term.labels'))[attr(X, 'assign')[-1L]]
   cols <- function (nm) {
-    hit <- lapply(nm, function (v) if (v %in% covs) base::which(covs == v) else base::which(term == label_name(v)))
+    hit <- lapply(nm, function (v) if (v %in% covs) which(covs == v) else which(term == label_name(v)))
     bad <- unique(nm[lengths(hit) == 0L])
     if (length(bad))
       stop_input(
@@ -463,18 +483,18 @@ rademu_tests <- function (which, covs, X, features) {
     hit
   }
 
-  if (is.character(which) && length(which) && !anyNA(which)) {
-    out[, unlist(cols(which))] <- TRUE
+  if (is.character(tests) && length(tests) && !anyNA(tests)) {
+    out[, unlist(cols(tests))] <- TRUE
     return (out)
   }
 
-  if (is.data.frame(which) && all(c('covariate', 'feature') %in% names(which)) && nrow(which)) {
-    k   <- cols(as.character(which$covariate))
-    f   <- match(as.character(which$feature), features)
+  if (is.data.frame(tests) && all(c('covariate', 'feature') %in% names(tests)) && nrow(tests)) {
+    k   <- cols(as.character(tests$covariate))
+    f   <- match(as.character(tests$feature), features)
     if (anyNA(f))
       stop_input(
         '`score_tests` has features that are not in `counts`: ',
-        name_list(unique(as.character(which$feature)[is.na(f)])), '.', arg = 'score_tests' )
+        name_list(unique(as.character(tests$feature)[is.na(f)])), '.', arg = 'score_tests' )
     for (i in seq_along(f)) out[f[[i]], k[[i]]] <- TRUE
     return (out)
   }
