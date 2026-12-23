@@ -270,6 +270,25 @@
   expect_identical(r5$p_value[[2]], 0)
   expect_identical(r5$statistic[[2]], Inf)
 
+  # `y` may be any count table that `x` may be: an rbiom object (a
+  # stand-in: validate_counts() reads its `$counts`), a sparse matrix.
+  cy   <- cnt[nrow(cnt):1, 1:4] + 0
+  want <- cross_assoc(cnt[, 1:3], cy)
+  biom <- structure(list(counts = t(cy)), class = 'rbiom')
+  expect_identical(cross_assoc(cnt[, 1:3], biom)$association, want$association)
+  expect_identical(unique(cross_assoc(cnt[, 1:3], biom)$y), colnames(cy))
+  expect_identical(as.data.frame(attr(halla(cnt[, 1:3], biom), 'associations'))$association,
+                   as.data.frame(attr(halla(cnt[, 1:3], cy), 'associations'))$association)
+  if (requireNamespace('Matrix', quietly = TRUE))
+    expect_identical(cross_assoc(cnt[, 1:3], methods::as(methods::as(cy, 'CsparseMatrix'), 'RsparseMatrix'))$association,
+                     want$association)
+  e <- tryCatch(cross_assoc(cnt[, 1:3], structure(list(counts = cy[, 0]), class = 'rbiom')), error = identity)
+  expect_true(inherits(e, 'mieco_input_error') && identical(e$arg, 'y'))
+  expect_true(grepl('`y` must be a valid numeric matrix', conditionMessage(e), fixed = TRUE))
+  expect_error(cross_assoc(cnt[, 1:3], mean), '`y` must be a numeric matrix or data frame', class = 'mieco_input_error')
+  e <- tryCatch(cross_assoc(cnt, data.frame(site = letters[1:40])), error = identity)
+  expect_identical(e$arg, 'y')
+
   # Logical columns are 0/1; a plain vector; columns of `data`.
   yl <- data.frame(hi = env$ph > 0)
   expect_equal(cross_assoc(cnt[, 1:3], yl)$association,

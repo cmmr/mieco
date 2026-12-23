@@ -32,8 +32,9 @@ CA_METHOD_CODES <- c(pearson = 0L, spearman = 1L, kendall = 2L)
 #'
 #' @param y  The second table, with **samples in rows**: a numeric matrix,
 #'        a data frame of numeric or logical columns, a numeric vector (one
-#'        variable), or a count table. Or, with `data`, the names of columns
-#'        of `data`. Logical columns become 0/1; factor and character columns
+#'        variable), or a count table of any type listed under **Input
+#'        Types**, such as another rbiom or phyloseq object of the same
+#'        samples. Or, with `data`, the names of columns of `data`. Logical columns become 0/1; factor and character columns
 #'        are an error. May contain `NA`s (see **Missing values**). Samples
 #'        are matched to `x`'s by name when both have names, otherwise taken
 #'        in the same order.
@@ -505,10 +506,18 @@ cross_y <- function (y, data, idx, labels, n) {
 
   if (is.null(y)) stop_input('`y` is required.', arg = 'y')
 
-  if (inherits(y, c('dgCMatrix', 'dgTMatrix', 'dgeMatrix')))
-    y <- as.matrix(y)
-  else if (inherits(y, 'simple_triplet_matrix'))
-    y <- as.matrix(y)
+  # A count table of any other type that `x` may be: an rbiom, phyloseq or
+  # SummarizedExperiment object's table, or a sparse matrix.
+  if (inherits(y, c('rbiom', 'phyloseq', 'SummarizedExperiment', 'Matrix', 'simple_triplet_matrix'))) {
+    env <- new.env()
+    env$counts <- y
+    env$margin <- 1L
+    tryCatch(
+      validate_counts(env),
+      error = function (e) restate_error(e, sub('`counts`', '`y`', conditionMessage(e), fixed = TRUE), arg = 'y') )
+    y <- as.matrix(env$counts)
+    if (env$margin == 2L) y <- t(y)
+  }
 
   if (is.atomic(y) && is.null(dim(y))) {
     nm <- names(y)
@@ -519,7 +528,7 @@ cross_y <- function (y, data, idx, labels, n) {
 
   if (!is.data.frame(y) && !is.matrix(y))
     stop_input('`y` must be a numeric matrix or data frame, a numeric vector, ',
-         'or the names of columns of `data`.', arg = 'y')
+         'a count table, or the names of columns of `data`.', arg = 'y')
 
   rn <- cross_row_names(y)
   if (!is.null(rn) && (anyNA(rn) || anyDuplicated(rn))) rn <- NULL
@@ -530,10 +539,11 @@ cross_y <- function (y, data, idx, labels, n) {
 
 
 # A data frame or matrix as a double matrix with column names; factor and
-# character columns are an error.
+# character columns are an error (`what`, the argument's name in backticks).
 cross_numeric <- function (d, what) {
 
-  if (ncol(d) == 0) stop_input(what, ' has no columns.')
+  arg <- gsub('`', '', what, fixed = TRUE)
+  if (ncol(d) == 0) stop_input(what, ' has no columns.', arg = arg)
   nms <- colnames(d)
   if (is.null(nms)) nms <- as.character(seq_len(ncol(d)))
 
@@ -541,19 +551,19 @@ cross_numeric <- function (d, what) {
     for (k in seq_along(d)) {
       v <- d[[k]]
       if (!(is.numeric(v) || is.logical(v)) || !is.null(dim(v)))
-        stop_input(what, " column '", nms[[k]], "' is not numeric; use da_test() for groups.")
+        stop_input(what, " column '", nms[[k]], "' is not numeric; use da_test() for groups.", arg = arg)
     }
     m <- matrix(as.double(unlist(lapply(d, as.double), use.names = FALSE)), nrow(d), ncol(d))
   }
   else {
     if (!(is.numeric(d) || is.logical(d)))
-      stop_input(what, ' is not numeric; use da_test() for groups.')
+      stop_input(what, ' is not numeric; use da_test() for groups.', arg = arg)
     m <- matrix(as.double(d), nrow(d), ncol(d))
   }
 
   m[is.nan(m)] <- NA_real_
   if (any(is.infinite(m)))
-    stop_input(what, ' must not contain infinite values.')
+    stop_input(what, ' must not contain infinite values.', arg = arg)
   dimnames(m) <- list(NULL, as.character(nms))
   m
 }
