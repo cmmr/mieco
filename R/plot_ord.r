@@ -1150,7 +1150,6 @@ split_ord_groups <- function (x, groups, data, rows) {
 
   drawn <- unlist(rows, use.names = FALSE)
   if (!is.null(all$f)) {
-    if (anyNA(all$f[drawn]) && !anyNA(levels(all$f))) all$f <- addNA(all$f)
     all$used <- tabulate(as.integer(all$f)[drawn], nlevels(all$f)) > 0L
   }
   else {

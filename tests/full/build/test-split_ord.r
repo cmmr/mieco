@@ -111,6 +111,8 @@ expect_identical(bare(split_level(w, 'gut')), bare(split_level(res$pcoa, 'gut'))
 w <- count_ord(counts, 'rda', 'diet', meta, split = site, norm = 'hellinger', cpus = 1)
 expect_identical(names(w)[1], 'split')
 expect_identical(bare(split_level(w, 'gut')), bare(split_level(res$rda, 'gut')))
+w <- count_ord(counts[, 1:4], 'ca', data = meta, split = 'Body Site', cpus = 1)
+expect_identical(bare(split_level(w, 'gut')), bare(ca(counts[site == 'gut', 1:4], cpus = 1)))
 w <- dist_ord(dm, 'dbrda', 'diet', meta, given = 'ph', split = 'Body Site', cpus = 1)
 expect_identical(bare(split_level(w, 'oral')), bare(dbrda(dsub(site == 'oral'), ~ diet + Condition(ph), meta, cpus = 1)))
 
@@ -357,6 +359,9 @@ expect_error(plot_scatter(x, axes = 'a'), '`axes`')
 one <- nmds(dm, n_axes = 1, n_starts = 0, data = meta, split = 'Body Site')
 expect_identical(pages(plot_scatter(one, 'diet', meta)), 1L)
 expect_true(has(drawn(plot_scatter(s)), 'No result: It has one sample'))
+expect_error(plot_scatter(s, panels = 'oral'), "None of these levels has a result to plot: 'oral'", fixed = TRUE)
+o1 <- pcoa(dm, split = rep('all', n))                                         # one level: nothing to note
+expect_false(any(grepl('Each level', utils::capture.output(print(o1)))))
 
 # Arrows: the loadings, fewer in a panel; the constraints; ord_biplot()'s.
 w <- drawn(plot_scatter(res$pca, 'diet', meta, loadings = 2))

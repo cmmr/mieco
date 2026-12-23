@@ -845,6 +845,12 @@ SCHEMA_PROBE_SKIP <- list(
   # n_knots = 4 (kept small for the tensor product of 20 samples).
   'ord_surface$family'            = c('"binomial"', '"quasibinomial"', '"betar"'),
   'ord_surface$bs'                = '"ds"',
+  # Only for an `ord` made with `split`, which the probe's isn't; the
+  # function refuses them for another (tests/full/build/test-split_ord.r).
+  'envfit$p_adjust'               = 'all',
+  'envfit$split_adjust'           = 'all',
+  'ord_surface$p_adjust'          = 'all',
+  'ord_surface$split_adjust'      = 'all',
   'combat$max_iters'              = 'min',
   'coda_lasso_pairwise$max_iters' = 'min',
   'elastic_net$max_iters'         = 'min',
