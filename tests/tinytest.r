@@ -5,6 +5,13 @@ if (requireNamespace("tinytest", quietly = TRUE)) {
     env_name <- "all_mieco"
     attach(loadNamespace("mieco"), name = env_name)
 
+    # Without the namespace's own record, by which R would take the copy
+    # attached for a namespace: its byte compiler then stops at every
+    # function of a test ("namespace found within global environments"),
+    # each time one is called, with full garbage collections, whose time
+    # grows with what the tests so far have left in memory.
+    rm(list = ".__NAMESPACE__.", envir = as.environment(env_name))
+
     # Guarantee detachment when this local block finishes or fails
     on.exit(detach(env_name, character.only = TRUE))
 
