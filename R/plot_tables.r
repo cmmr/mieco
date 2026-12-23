@@ -744,10 +744,11 @@ plot_mieco_ancom <- function (x, n_features = 30, ...) {
 # dashed line at `line` (if not NULL). `args` are the user's arguments for
 # graphics::dotchart(). The subtitle counts the features rejected; the
 # caption says what filled points mean (with `robust`) and how many
-# features are shown.
+# features are shown. `unsure` marks rejected features to draw hollow too,
+# for the reason `why`.
 plot_ranked <- function (
     stat, labels, reject, n, args, main, xlab, xlim = NULL, line = NULL,
-    robust = NULL ) {
+    robust = NULL, unsure = FALSE, why = NULL ) {
 
   n <- plot_count(n, 'n_features')
   if (n < 1)
@@ -759,10 +760,14 @@ plot_ranked <- function (
   rej <- reject[idx] %in% TRUE
 
   sub <- da_plot_sub(NULL, reject, robust)
-  cap <- da_plot_caption(robust, if (length(ord) < D) sprintf('top %d shown', length(ord)))
+  hollow <- rep_len(unsure, D)[idx] & rej
+  cap <- da_plot_caption(robust, c(
+    if (any(hollow)) why,
+    if (length(ord) < D) sprintf('top %d shown', length(ord)) ))
 
   # With a sensitivity analysis, significant but not robust: hollow.
-  pch <- if (is.null(robust)) 19 else ifelse(rej & !(robust[idx] %in% TRUE), 1, 19)
+  if (!is.null(robust)) hollow <- hollow | (rej & !(robust[idx] %in% TRUE))
+  pch <- ifelse(hollow, 1, 19)
 
   if (is.null(xlim)) xlim <- range(0, stat[idx], finite = TRUE)
 

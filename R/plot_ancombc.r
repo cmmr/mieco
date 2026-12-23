@@ -23,7 +23,8 @@
 #'   change of each feature (rows) in each comparison (columns), with the
 #'   significant ones in bold.
 #' * [ancombc_global()], [ancombc_trend()]: a dot chart of each feature's
-#'   test statistic \eqn{W}, largest first.
+#'   test statistic \eqn{W}, largest first. A trend whose p-value of 0 comes
+#'   from too few bootstrap samples to say that it is significant is hollow.
 #'
 #' Features declared differentially abundant (`reject = TRUE`) are
 #' highlighted in all of them. When the fit was made with a sensitivity
@@ -216,7 +217,16 @@ plot_mieco_ancombc_global <- function (x, n_features = 30, ...) {
 
 
 plot_mieco_ancombc_trend <- function (x, n_features = 30, ...) {
+  # A p-value of 0 is below its bound: whether it is significant is known only
+  # if that, adjusted, is.
+  bound  <- trend_p_bounds(x)
+  unsure <- if (is.null(bound)) FALSE else x$p_value %in% 0 & bound$p_adjusted > attr(x, 'alpha', exact = TRUE)
   plot_ranked(
+    unsure = unsure,
+    why    = if (any(unsure)) sprintf(
+      'hollow: p < %s, but adjusted known only to be < %s (%s bootstrap samples are too few)',
+      format(bound$p_value[[1L]], digits = 2), format(max(bound$p_adjusted[unsure]), digits = 2),
+      format(attr(x, 'n_bootstraps', exact = TRUE), scientific = FALSE) ),
     x$w, sprintf('%s (%s)', x$feature, x$pattern), x$reject, n_features, list(...),
     robust = x$reject_robust,
     main = plot_title(x, sprintf('%s trend test', ancombc_plot_name(x))),

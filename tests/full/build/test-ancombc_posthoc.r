@@ -389,6 +389,33 @@
 
 
   # -----------------------------------------------------------------------
+  # A trend test's p-value of 0 is below 1 / n_bootstraps: the number is
+  # kept, and print(), as.data.frame() and the plot say the bound.
+  # -----------------------------------------------------------------------
+  tr <- ancombc_trend(fit_of('doc3'), n_bootstraps = 20L, cpus = 1L)
+  z  <- which(tr$p_value == 0)
+  expect_true(length(z) > 0L && all(tr$reject[z]))
+  expect_equal(attr(tr, 'p_value_bound'), 0.05)
+  td <- as.data.frame(tr)
+  expect_identical(names(td), c(names(tr), 'p_value_bound', 'p_adjusted_bound'))
+  expect_equal(td$p_value_bound, rep(0.05, nrow(tr)))
+  expect_equal(td$p_adjusted_bound, stats::p.adjust(pmax(tr$p_value, 0.05), attr(tr, 'p_adjust')))
+  out <- capture.output(print(tr))
+  expect_identical(sum(grepl(' <0.05 +<0[.]', out)), length(z))
+  # Some of the rows: plain numbers.
+  expect_null(trend_p_bounds(tr[z, ]))
+  grDevices::pdf(NULL)
+  grDevices::dev.control('enable')
+  notes <- function (x) {
+    plot(x)
+    unlist(lapply(grDevices::recordPlot()[[1]], function (op) Filter(is.character, as.list(op[[2]])[-1])))
+  }
+  expect_true(any(grepl('^Hollow: p < 0.05, but adjusted known only to be < 0', gsub('\n', ' ', notes(tr), fixed = TRUE))))
+  expect_false(any(grepl('ollow: p <', notes(ancombc_trend(fit_of('doc3'), n_bootstraps = 4000L, seed = 5L, cpus = 1L)))))
+  grDevices::dev.off()
+
+
+  # -----------------------------------------------------------------------
   # Argument checks
   # -----------------------------------------------------------------------
 

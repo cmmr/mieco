@@ -363,6 +363,7 @@ print_df_label <- function (x) {
 print_table_result <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
   if (is_mieco(x, 'split') && is.list(attr(x, 'split', exact = TRUE)))
     return (print_split_result(x, split_print_label(x), n, width, digits))
+  below <- if (is_mieco(x, 'ancombc_trend')) trend_p_bounds(x)
   df <- x
   class(df) <- 'data.frame'
   sym  <- print_sym()
@@ -371,7 +372,7 @@ print_table_result <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
     print_df_label(x) )
   cat(
     print_table_lines(
-      df, head, n = n, width = width, digits = digits,
+      df, head, n = n, width = width, digits = digits, below = below,
       attrs = print_attrs(x, c('names', 'row.names', 'class')) ),
     sep = '\n' )
   invisible(x)

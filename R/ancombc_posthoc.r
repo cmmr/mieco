@@ -104,8 +104,8 @@
 #'   compared), `alpha`, `p_adjust`, for
 #'   `ancombc_pairwise()` and `ancombc_dunnett()` `log_base` (`exp(1)`:
 #'   `log_fc` is a natural log), for the bootstrapped tests `n_bootstraps`
-#'   and `seed`, and with the sensitivity analysis `sensitivity` (its
-#'   pseudocounts).
+#'   and `seed`, for `ancombc_trend()` `p_value_bound` (1 / `n_bootstraps`),
+#'   and with the sensitivity analysis `sensitivity` (its pseudocounts).
 #'
 #' @details
 #' With \eqn{\hat\beta_f} the feature's \eqn{k} coefficients of `groups`
@@ -135,6 +135,16 @@
 #'
 #' Features whose coefficients can't be estimated get `NaN` statistics and a
 #' p-value of 1.
+#'
+#' **P-values of 0.** A trend test's p-value of 0 says that none of the
+#' `n_bootstraps` draws exceeded \eqn{W}, not that the probability is 0:
+#' report it as below 1 / `n_bootstraps` (p < 0.01 with 100 draws), or draw
+#' more. The number is kept as scikit-bio and ANCOMBC give it, and so are
+#' `p_adjusted` and `reject`, which take it for 0. [print()] shows the bound
+#' (`<0.01`), and beside it that of the adjusted p-value: what it would be at
+#' 1 / `n_bootstraps`. Where that is above `alpha`, the draws were too few to
+#' decide, and the feature's dot in the plot is hollow. `as.data.frame()` has
+#' both bounds as columns, `p_value_bound` and `p_adjusted_bound`.
 #'
 #' **Random numbers.** The bootstraps use mieco's own generator (PCG),
 #' with `seed`: one stream per feature, so results are identical for any
@@ -404,6 +414,7 @@ ancombc_trend_fit <- function (env, null_draws) {
   glob <- function (f) ancombc_global(f, ph$groups, ph$alpha, ph$p_adjust, ph$cpus)
   if (!is.null(ph$sensitivity))
     out <- posthoc_sensitivity(out, ph, glob, main_reject = glob(ph$fit)$reject)
+  attr(out, 'p_value_bound') <- 1 / ph$n_bootstraps
   attr(out, 'patterns') <- patterns
   attr(out, 'nodes')    <- stats::setNames(as.integer(nodes), nms)
   beta <- res$beta
@@ -412,6 +423,26 @@ ancombc_trend_fit <- function (env, null_draws) {
   out
 }
 
+
+
+# What the p-values of an ancombc_trend() table are below, when they are 0
+# (as alpha_clme()'s, clme_p_bounds()): list(p_value, p_adjusted), a value
+# per row, the adjusted ones what `p_adjust` makes of p-values of
+# 1 / n_bootstraps in place of 0. NULL for some rows of a result (whose family
+# isn't known), and for one that lost its attributes.
+trend_p_bounds <- function (x) {
+  b <- attr(x, 'p_value_bound', exact = TRUE)
+  if (is.null(b) || nrow(x) != NROW(attr(x, 'coef', exact = TRUE))) return (NULL)
+  list(p_value    = rep(b, nrow(x)),
+       p_adjusted = posthoc_adjust_global(pmax(x$p_value, b), attr(x, 'p_adjust', exact = TRUE), attr(x, 'alpha', exact = TRUE))$q)
+}
+
+as_data_frame_mieco_ancombc_trend <- function (x, ...) {
+  df     <- as.data.frame(mieco_plain(x))
+  bounds <- trend_p_bounds(x)
+  for (nm in names(bounds)) df[[paste0(nm, '_bound')]] <- bounds[[nm]]
+  df
+}
 
 
 #------------------------------------------------------------------------------

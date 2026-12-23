@@ -4085,3 +4085,10 @@
   * with `split`, `reason` says that `score_tests` left it out.
 * `rademu()`'s warning about null fits that did not converge says how many
   tests are approximate, which, and what that means for their p-values.
+
+* `ancombc_trend()`: a bootstrap p-value of 0 means below 1 / `n_bootstraps`,
+  and is shown so, as `alpha_clme()`'s: `print()` gives `<0.01` and the bound
+  of the adjusted p-value, and in the plot a feature is hollow where that
+  bound is above `alpha`, so that more bootstrap samples are needed to decide.
+  The numbers and `reject` are unchanged. The attribute `p_value_bound` has the
+  bound, and `as.data.frame()` a column of each.
