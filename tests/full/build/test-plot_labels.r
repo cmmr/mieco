@@ -118,3 +118,44 @@
   untrace('text.default', where = asNamespace('graphics'))
 
 #})
+
+
+#--------------------------------------------------
+# Rank plots: the names of the bars stay inside the plot, clear of each
+# other and of the bars, cut short with "..." only when longer than the
+# room beside their bar.
+#--------------------------------------------------
+# Over the bars above 0, under those below, each a step from the last.
+expect_equal(rank_label_y(c(-3, -2.9, 1, 1.1, 5), 0.5, 1), c(-4.4, -3.4, 1.5, 2.5, 5.5))
+expect_equal(rank_label_y(c(0, 0), 0.5, 1), c(0.5, 1.5))
+# The range that holds them in 2 inches, at 0.2 inches a line.
+eff <- c(-3, -2.9, 4, 4.1, 4.2)
+lim <- rank_label_fit(eff, range(0, eff), 2, 0.2)
+u   <- diff(lim) / 2
+y   <- rank_label_y(eff, u * 0.1, u * 0.2)
+expect_equal(lim, c(min(y) - u * 0.1, max(y) + u * 0.1), tolerance = 1e-6)
+# With more names than lines the bars keep 30% of the height.
+lim <- rank_label_fit(seq(1, 2, length.out = 60), c(0, 2), 2, 0.2)
+expect_true(2 / diff(lim) > 0.2)
+
+grDevices::pdf(NULL, width = 5, height = 5)
+long <- paste0('Lachnospiraceae_NK4A136_group:Metabolites of the gut, project ', 1:12)
+bars <- rank_layout(c(-6:-1, 1:5, 5.01), long, name_any = TRUE, labels = 12)
+plot_rank_bars(bars, list(), 'main', 'ylab')
+usr  <- graphics::par('usr')
+at   <- rank_draw_labels(bars, 0.7)
+expect_true(all(at$x - at$w / 2 >= usr[1] - 1e-9) && all(at$x + at$w / 2 <= usr[2] + 1e-9))
+expect_true(all(at$y > usr[3]) && all(at$y < usr[4]))
+expect_true(all(endsWith(at$labels[at$labels != long], '...')) && any(at$labels != long) && any(at$labels == long))
+expect_true(all(diff(sort(at$y)) >= plot_line_h(0.7) * diff(usr[3:4]) / graphics::par('pin')[2] - 1e-6))
+# Short names are drawn whole.
+bars <- rank_layout(c(-1, 2, 3), c('a', 'b', 'c'), name_any = TRUE)
+plot_rank_bars(bars, list(), 'main', 'ylab')
+expect_identical(rank_draw_labels(bars, 0.7)$labels, c('a', 'b', 'c'))
+# With a legend below the plot.
+cn <- matrix(rep_len(c(3, 9, 1, 4, 12, 7, 2), 80), 10, 8, dimnames = list(NULL, paste0('F', 1:8)))
+o  <- pca(cn, cpus = 1)
+expect_silent(plot_rank(o, numerator = 'F1', denominator = 'F2', legend = 'bottom'))
+expect_silent(plot_rank(o, loadings = 0))
+grDevices::dev.off()
+expect_identical(plot_ellipsize(character(0), 1), character(0))
