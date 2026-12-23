@@ -223,7 +223,7 @@
   ord <- mieco_schema('plot_scatter')$kinds$ord$args
   ord <- stats::setNames(ord, vapply(ord, `[[`, '', 'name'))
   expect_identical(ord$biplot$methods, c('dbrda', 'capscale', 'rda', 'cca'))
-  expect_identical(ord$target$methods, character(0))
+  expect_identical(ord$target$methods, 'procrustes')
   expect_true('oplsda' %in% ord$centroids$methods)
 
   # The conditions, in words; `any` and the conditions on the data.

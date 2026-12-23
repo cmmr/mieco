@@ -1079,8 +1079,9 @@ schema_wrapper <- function (fn) {
 #'   results of some methods use, their ids: of an ordination, `biplot`
 #'   draws the constraints of `dbrda`, `capscale`, `rda` and `cca`;
 #'   `centroids` theirs and the groups of `plsda`, `splsda` and `oplsda`;
-#'   `links` joins features of `pca`, `rpca` and `rpca_phylo`; `target`, a
-#'   [procrustes()] result's, none of [dist_ord()]'s or [count_ord()]'s;
+#'   `links` joins features of `pca`, `rpca` and `rpca_phylo`; `scaling`
+#'   rescales the biplots of those and of `rda`, `cca` and `ca`; `target`
+#'   is for `procrustes`, the [procrustes()] function's own results;
 #'   `arrows` takes the [ord_biplot()] of every method but the embeddings
 #'   (`tsne`, `umap`, `pacmap`, `phate`, `largevis`, `isomap` and `diffusion_map`); and in
 #'   [plot_curve()], `groups`, `data`, `axes`, `legend` and `col` apply to

@@ -2168,9 +2168,10 @@ NULL_NOTES <- list(
 # ordination's `biplot` draws its `biplot` attribute (the constraints of
 # a constrained ordination), `centroids` its `centroids` (those, and the
 # groups of a supervised one), `links` joins features in a covariance
-# biplot (whose features carry loadings in the clr space), and `target`
-# draws a procrustes() result's `target`, which no method of the two
-# wrappers makes. `arrows` takes the ord_biplot() of an ordination, which
+# biplot (whose features carry loadings in the clr space), `scaling`
+# rescales the biplots of ORD_PCA_FAMILY and ORD_VEGAN_FAMILY, and `target`
+# draws the `target` of procrustes(), which is no method of the two
+# wrappers: its own name stands for it. `arrows` takes the ord_biplot() of an ordination, which
 # refuses the embeddings (ORD_BIPLOT_EMBEDDINGS). Checked by
 # tests/full/validation/test-schema_needs.r against each method's result.
 #
@@ -2182,8 +2183,9 @@ PLOT_ARG_METHODS <- list(
   ord = list(
     biplot    = c('dbrda', 'capscale', 'rda', 'cca'),
     centroids = c('dbrda', 'capscale', 'rda', 'cca', 'plsda', 'splsda', 'oplsda'),
-    links     = c('pca', 'rpca', 'rpca_phylo'),
-    target    = character(0),
+    links     = ORD_PCA_FAMILY,
+    scaling   = c(ORD_PCA_FAMILY, ORD_VEGAN_FAMILY),
+    target    = 'procrustes',
     arrows    = c('capda', 'capscale', 'dbrda', 'mds', 'nmds', 'pcoa',
                   'ca', 'cca', 'dca', 'dpcoa', 'lda', 'oplsda', 'pca', 'plsda', 'rda',
                   'rpca', 'rpca_phylo', 'splsda') ),
