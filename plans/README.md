@@ -220,6 +220,9 @@ users read about it at `?mieco`.
      `list(fn, args, omitted, inputs)`: the arguments given a non-default
      small value, the names of the other arguments given, and the
      histories of further mieco inputs. Never tables, trees or metadata.
+     A step of a function run with `split` also has `split`: `by`,
+     `n_levels`, `n_tested`, `adjust`, `p_adjust`; that of one level's
+     result, `by` and `level`.
      `methods_text()` writes a methods paragraph from it.
    - plot-only extras, such as `clust` on a distance matrix.
 
@@ -246,6 +249,23 @@ Rules:
   `<kind>_plots`, which has no usage. Plot functions cater to mieco
   results first; `plot_input()` turns plain data of the right shape into
   a result where that is cheap.
+- **A split result** (`split =`, 2026-12-23; [facets.md](facets.md)) keeps
+  the kinds of the same result without it, plus a last kind, `split`:
+  `is_mieco(x, 'split')`. It is a data frame of every level's rows, the split
+  column first and `reason` last, with the attributes `split` (what was
+  split, its levels, the adjustment) and `fits` (each level's own result).
+  Code that reads a kind's result must take a split one (by its rows, or level
+  by level with `split_fit()`, as `alpha_table()` and `pairwise_letters()`
+  do) or stop with an error that names `split_level()`. Functions opt in with
+  one line and a row of `SPLIT_FNS` (`R/split.r`); facets.md has the recipe.
+- **Every plot of every kind has a row in `SPLIT_PLOTS`**
+  (`R/plot_types.r`): what it draws for a split result, `panels`,
+  `combined` or `none`. A new kind without one gets `none`, which is an
+  error that names the plots that can; give it a tier when you add the plot.
+  A drawing function that uses `plot_do()` or `plot_frame()` draws in panels
+  as it is; one with categories on its x axis or a legend of groups takes
+  them through `panel_places()` and `panel_keys()`, and one that shows
+  p-values says so with `panel_shows_p()` (`R/plot_panels.r`).
 - **`print()` never shows `.mieco`.** `print_attrs()` skips it; anything
   printed by a base printer goes through `mieco_plain()`.
 - **Facts about a method live in a registry keyed by `method`**, never as
@@ -358,6 +378,8 @@ first (`R/plot_layout.r`); the user's decisions, 2026-12-02:
   - `given` (what is partialled out), `space` (sample positions:
     coordinates, geographic distances or spatial weights);
   - `margin`, `norm`, `pseudocount`;
+  - `split` (one analysis per level of a column; not `strata`),
+    `split_adjust`;
   - `max_iters` (a cap), `n_iters` (attribute: the number run), `tol`,
     `n_starts`.
 - **Arguments must pass cleanly through the wrappers.** R matches named
@@ -374,6 +396,11 @@ first (`R/plot_layout.r`); the user's decisions, 2026-12-02:
   | `da_sensitivity()` | `counts`, `test`, then (after `...`, so matched only exactly) `crossed`; the settings it varies are the methods' own arguments, in `...` | what `da_test()` forbids, and an argument named exactly `crossed` |
   | `feature_assoc()` | `counts`, `method` | an argument named `method`, or any prefix of `method` or `counts` (`m`, `c`, `co`, ...) |
   | `alpha_test()` | `x`, `test`, `groups`, `data`, `given`, then (after `...`) `formula` | an argument named `test`, or any prefix of `test`, `groups`, `data`, `given` or `formula` other than the pass-through `groups`, `data`, `given`, `formula` themselves (`t`, `te`, `g`, `gr`, `d`, `da`, `f`, `fo`, ...) |
+
+  `alpha_test()` also has `split`, after `formula` (matched only exactly),
+  which it passes on as it is; `split_adjust` goes through its `...`. The
+  other wrappers with a design get it with their family
+  ([facets.md](facets.md)).
 
   `groups`, `data`, `given` and `formula` themselves are fine in the five
   wrappers that have a design: they pass them through on purpose (see
@@ -416,6 +443,7 @@ first (`R/plot_layout.r`); the user's decisions, 2026-12-02:
   | Feature table | `features` | a data frame with a `feature` column (never `taxon`, `otu`, ...) |
   | Differential abundance | `da`, then `features` | as registered in `DA_TESTS`; read by `da_table()` |
   | Types | `types` | a data frame with a type per sample |
+  | Split | the kinds of the same result without `split`, then `split` | every level's rows, the split column first, `reason` last; `split_level()` gives a level's own result |
   | Model | `model` | `predict()` works on it (`predict_mieco_<name>()`) |
 
   Count tables that mieco transformed carry `.mieco` with a `norm` record
@@ -516,6 +544,7 @@ can't be mistaken for one another:
 | Composition | ✓ `simper`, ✓ `indicator_species`, ✓ `titan` (item 125) |
 | Alpha metrics (`alpha_div`) | ✓ `pielou`, ✓ `heip`, ✓ `simpson_evenness`, ✓ `mcintosh_evenness`, ✓ `goods_coverage`, ✓ `hill`, ✓ `renyi`, ✓ `tsallis`, ✓ `dominance`, ✓ `strong`, ✓ `gini` (id `gini`, not `gini_index`: the user's choice, 2026-11-24), ✓ `mpd`, ✓ `mntd`, ✓ `weighted_mpd`, ✓ `weighted_mntd` (item 72), ✓ `hill_phylo`, ✓ `shannon_phylo`, ✓ `bwpd` (item 91; Rao's Q is `weighted_mpd`'s aliases `raoq`, `raosquadraticentropy`, `quadraticentropy`) |
 | Alpha diversity tests (`alpha_test`) | ✓ `alpha_wilcoxon`, ✓ `alpha_kruskal`, ✓ `alpha_ttest`, ✓ `alpha_lm`, ✓ `alpha_cor`, ✓ `alpha_gam` (item 134: GAMs with mgcv), ✓ `alpha_clme` (item 135: order-restricted trend tests) |
+| Splitting by a column | ✓ `split_level` (item 138: one level of a result made with `split`) |
 | Presenting pairwise tests | ✓ `pairwise_letters` (item 126: compact letter displays; not `cld`, to leave `multcomp::cld()` unmasked) |
 | Sampling effort | ✓ `rarefaction_curve`, ✓ `hill_extrapolation`, ✓ `hill_standardize` (both with ✓ `incidence = TRUE`, item 89), ✓ `species_accumulation`, ✓ `species_pool`, ✓ `species_pool_accumulation` (item 75) |
 | Beta metrics (`beta_div`) | ✓ `beta_mpd`, ✓ `beta_mntd`, ✓ `weighted_beta_mpd`, ✓ `weighted_beta_mntd` (item 73), ✓ `philr_distance`, ✓ `sorensen_turnover`, ✓ `sorensen_nestedness`, ✓ `jaccard_turnover`, ✓ `jaccard_nestedness`, ✓ `bray_balanced`, ✓ `bray_gradient`, ✓ `soergel_balanced`, ✓ `soergel_gradient`, ✓ `kulczynski`, ✓ `mountford`, ✓ `raup_crick`, ✓ `binomial_deviance`, ✓ `chao_jaccard`, ✓ `cao`, ✓ `mahalanobis_distance`, ✓ `alt_gower`, ✓ `chisq_distance` |

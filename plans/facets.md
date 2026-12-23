@@ -274,47 +274,44 @@ plots, with groups), `feature_volatility`, `assoc_network_compare`,
 `plot_composition(heatmap = TRUE)` and `plot_frequency()` of several
 features. None is in phases 1 to 3's main cases.
 
-### The mechanism
+### The mechanism (as built, `R/plot_panels.r`)
 
-`R/plot_panels.r`, internal. A cell is made with **outer margins**, not
-`par(fig)`: `par(mfrow = c(1, 1))`, then `par(omi = <what lies outside the
-cell>)`, then `par(new = TRUE)`, then the kind's ordinary drawing function.
+A cell is made with **outer margins**, not `par(fig)`: `par(mfrow =
+c(1, 1))`, then `par(omi = <what lies outside the cell>)`, then `par(new =
+TRUE)`, then the kind's ordinary drawing function (`panel_cell()`).
 `layout()` and `par(mfrow)` divide the area inside the outer margins, so a
 plot that divides its figure can do so within a cell; with `par(fig)` they
 would take the whole device back.
 
-Those plots need one change each: `plot_divide(mat, widths, heights, oma =
-)` in place of `layout()`, `par(mfrow)` and `par(oma)`. Inside a cell it
-adds its `oma` to the cell's and sets `par(mfg = c(1, 1))`, so that the
-first sub-figure doesn't start a page. A trial with only the `mfg` half
-fixed 6 of the 14; the other 8 set `oma` themselves, which is the other
-half. `par('din')` in `zero_pattern`, `feature_volatility` and
-`plot_legend_outer_draw()` becomes the cell's size.
+`plot_route()` hands a split result to `plot_split()`, which looks up the
+plot's tier. `plot_panels()` draws the figure twice: a measuring pass on a
+null device of the page's size (three rounds: each panel as it would be;
+with every panel's categories; with the shared limits, for the margins), then
+the page. What the panels share is drawn around them.
 
-`plot_panels(draw, levels, args, ...)` then:
-
-1. **Figure text, once.** Title, subtitle (statistics that hold for the
-   whole figure, if any) and caption, by the README's rules, with
-   `plot_top_text()` and `plot_caption_text()`; the caption states the
-   adjustment, e.g. "p-values adjusted by Holm's method over 15 pairs in 5
-   levels of Body Site".
-2. **Strips.** The panel's title is the level (`main = "gut"`), drawn by
-   the plot itself, which measures and wraps it already. Its subtitle stays
-   the level's own statistics. No strip code is needed.
-3. **Legend, once,** when every panel has the same (`legend = NULL` to the
-   panels, `plot_legend_spec()` outside the grid). Colours come from the
-   groups of all levels, so a group has one colour everywhere.
-4. **Shared axes** without touching the plots: a measuring pass draws the
-   panels to `pdf(NULL)` at the same size and reads `par('usr')`; the
-   second pass gives the joined range as `xlim` / `ylim`, which every plot
-   accepts. (Tried on the alpha box plots: the brackets' room is kept.) A category axis
-   needs its levels instead: `alpha_plot_box()` gains an internal argument
-   for the groups to keep places for.
-5. **Values adjusted over all levels.** Brackets, letters, filled points
-   and colours use the pooled `p_adjusted`: before drawing, a level's fit
-   gets the main table's values.
-6. **Not drawn:** a level that wasn't tested gets its panel, with the reason as text, so a
-   gap is never a mystery. Unused cells of the grid stay empty.
+1. **The drawing functions hardly change.** The state of the panel being
+   drawn is `PANEL$now`, which `plot_frame()` and `plot_do()` read: the title
+   becomes the level's name; the caption, the axis titles and the legend are
+   kept for the figure; the margins are the ones all panels share. A plot
+   that uses neither function draws in a cell too, but with its own texts.
+2. **Figure text, once:** the title is the plot's own with ", Split by <column>";
+   captions are joined; the adjustment is explained when a panel shows a
+   p-value (`panel_shows_p()`).
+3. **Legend, once,** from the panel with the most entries. `panel_keys()` gives
+   a drawing the groups of every panel, so a group has one colour everywhere.
+4. **Shared axes:** numeric limits are the joined range of `par('usr')`,
+   passed as `xlim` / `ylim`; a category axis keeps a place for the categories
+   of every panel (`panel_places()`). Room above the data that is fixed in
+   inches (brackets) is reported with `panel_above()`, and solved for in
+   `panel_ylim()`. With a shared axis only the panels at its edge have tick
+   labels, which gives the plots the space.
+5. **Values adjusted over all levels:** `split_fit()` gives a level's fit with
+   the combined result's `p_adjusted`, so brackets, letters, filled points and
+   subtitles show those.
+6. **A level that wasn't tested** gets its panel, with the reason as text and
+   the shared axes. Unused cells stay empty.
+7. **Combined figures** are drawn by `plot_combined_mieco_<kind>(x, type,
+   .levels, .of, ...)`.
 
 Arguments of the plots of split results:
 
@@ -322,24 +319,32 @@ Arguments of the plots of split results:
 |:--|:--|:--|
 | `panels` | all | which levels to draw, by name or number |
 | `max_panels` | 12 | the most drawn, the first in level order; the caption says how many were left out |
-| `shared_axes` | per plot | `'both'`, `'x'`, `'y'` or `'none'` |
+| `shared_axes` | per plot (`split_axes()`: `'both'`, but `'none'` for ordinations) | `'both'`, `'x'`, `'y'` or `'none'` |
 
-- **Grid:** one column: `ncol = ceiling(sqrt(n))`, filled by rows. Two
-  columns: the first across, the second down, as rbiom; a combination
-  that has no samples is an empty cell.
-- **One level:** drawn as the plain plot, titled with the level.
-- **Small cells:** the plots already shrink type and margins
-  (`plot_squash_mai()`). Below about 1.8 × 1.5 inches a cell is not
-  legible; `plot_panels()` then draws as many as fit and the caption says so,
-  as `plot_mieco_simper()` does.
-- **More than two columns:** an error that suggests
-  `interaction()`.
+- **Grid** (`panel_grid()`): the rows and columns that give the largest
+  panels on this page, a little wider than high, filled by rows. (Two split
+  columns, later: the first across, the second down, as rbiom.)
+- **One level:** drawn as the plain plot, its title ending in the column and
+  level.
+- **Small pages:** as many panels as fit at 1.4 × 1.3 inches (`PANEL_MIN`),
+  the caption saying so; type shrinks with the cell, to 0.65.
+
+**`plot_divide()` is not built.** No plot of phase 1 divides the page. A plot
+that does (`layout()`, `par(mfrow)`, `par(oma)`) needs `plot_divide(mat, widths,
+heights, oma = )` in their place: inside a cell it adds its `oma` to the
+cell's and sets `par(mfg = c(1, 1))`, so that the first sub-figure doesn't
+start a page. In the trial the `mfg` half alone fixed 6 of the 14 above; the
+other 8 set `oma` themselves. `par('din')` in `zero_pattern`,
+`feature_volatility` and `plot_legend_outer_draw()` becomes the cell's size.
+Of the plots with a tier of `panels`, `neutral_model()`'s with `groups` need
+it (phase 4), and `plot_composition(heatmap = TRUE)` (phase 2); the others that
+divide the page have the tier `none`.
 
 ### Work and risk by plot family
 
 | Family | Work | Risk |
 |:--|:--|:--|
-| Alpha box, scatter, forest | category places; pooled p-values | low: tried, below |
+| Alpha box, scatter, curve, forest | done in phase 1 | |
 | Distance tests | the `dotchart`; nothing for `null`, `bar` | low |
 | Ordination scatter | subset the drawn rows and row-wise attributes (`weights`, `target`, `test`); colours from all groups | medium: many overlays |
 | Composition | selection and colours before the panels, one legend; `heatmap = TRUE` through `plot_divide()` | medium: `cb_draw()` lays out its own margins |
@@ -349,9 +354,73 @@ Arguments of the plots of split results:
 | The 17 drawing paths that divide the device | `plot_divide()`, 12 files | medium: visual checks |
 | Trees, circos | shrink poorly | low demand; last |
 
-The alpha box plot of a Kruskal-Wallis test in five body sites was drawn
-this way as a trial, on the unchanged code: title, strips, statistics
-and brackets fit at 10 × 7.5 inches.
+
+## How to add `split` to a family
+
+1. **Arguments.** `split = NULL, split_adjust = c('all', 'level')` just before
+   `cpus` (or last), and as the first line after `mieco_begin()`:
+
+   ```r
+   if (split_given(split, split_adjust)) return (split_run(environment()))
+   ```
+
+   A function without p-values takes `split` only: `if (!is.null(split))
+   return (split_run(environment()))`. If the function refuses `p_adjust`
+   without `pairwise = TRUE`, leave it so: `split_run()` keeps `p_adjust` for
+   the levels and passes it on only with `pairwise = TRUE`. A function
+   without `p_adjust` gets one, refused without `split` (`alpha_cor()`).
+2. **A row of `SPLIT_FNS`** (`R/split.r`, whose comment explains the fields):
+   `input` and `vars` as the function gives them to `na_rule()`; `tables`, the
+   parts with p-values and the columns that tell their families apart (the
+   adjustment table above); `unit`; `keep`, the attributes that are settings;
+   `draws` for a permutation or bootstrap test; `model`, whose interaction
+   compares the levels.
+3. **The wrapper:** `split = NULL` after `formula`, added to the method's
+   arguments when it isn't `NULL` (`alpha_test()`).
+4. **Parts:** `as.data.frame(x, part = )` must give every table of the plain
+   result (`RESULT_PARTS`, `as_data_frame_mieco_<kind>()`): they are what is
+   stacked. The combined result keeps the tables as attributes.
+5. **Printing:** the kind's `print` method shows the header
+   `print_split_label()`, drops empty `reason`s with `print_split_tables()`, and
+   ends with `print_split_notes()`.
+6. **Plots:** check the kind's row of `SPLIT_PLOTS`; a kind that a function
+   in `SPLIT_FNS` returns is shown by the schema from then on. Look at each
+   plot in 5 and 12 panels. Pass category axes through `panel_places()`, legend
+   groups through `panel_keys()`, p-values through `panel_shows_p()`. A
+   `combined` plot needs `plot_combined_mieco_<kind>()`.
+7. **Schema:** nothing for `split` itself (`schema_split()` reads the
+   registry); rules on the number of groups get `when_null('split')`, and
+   `p_adjust`'s `when` becomes `PAIRWISE_OR_SPLIT`.
+8. **Docs:** `@param split, split_adjust` and `@inheritSection mieco_split
+   Splitting`; name the function in `?mieco_split`. The section is worded for
+   the alpha tests' metrics; widen it.
+9. **Tests:** a call in `SPLIT_PROBES`; the family in the loops of
+   `test-split.r` (both tiers) and `test-plot_panels.r`.
+
+What `split_run()` doesn't do yet, because no alpha test needs it:
+
+- **Results that aren't data frames** (tests, a list; ordinations, a matrix).
+  The combined table is `as.data.frame()`'s; a split `permanova()` is then a
+  data frame of kind `c('permanova', 'test', 'split')`, whose readers must not
+  expect `x$statistic`. Phase 3 checks every reader of kind `test`. For an
+  ordination (phase 2) the scores stack as `as.data.frame()` gives them.
+- **Functions with `...`** (their arguments must join `given`), and inputs
+  other than `x`: `sample_subset()` handles distances and count tables on
+  either margin, but `margin` must be among the arguments passed on. Count
+  tables also drop the features that are 0 throughout a level.
+- **A `permutations` matrix**, which can't follow the split: an error, as
+  `na_rule()`'s.
+- **`reject`** (made again from the pooled `p_adjusted`), several adjusted
+  columns (`permdisp()`, `maaslin3()`), and functions whose procedure can't be
+  pooled (a field for the `'own'` rows of the adjustment table, with the error
+  for `split_adjust = 'all'`).
+- **The floor of permutation p-values** is 1 / (permutations + 1):
+  `split_floor_warning()` uses 1 / draws, `alpha_clme()`'s.
+- **`strata`** and other rows of the design: `split_check()` reads the
+  arguments in `vars`.
+- **"auto" settings** are said and recorded per level (`say_auto()` treats each
+  level as a call of its own); two levels that choose differently give two
+  lines.
 
 
 ## atima
@@ -371,7 +440,7 @@ or more than 30 are shown disabled.
 
 ## Phases
 
-1. **Core:** this plan; the shared helper; the panel layout
+1. **Core** (done 2026-12-23): this plan; the shared helper; the panel layout
    (`R/plot_panels.r`); the panels / combined / error rule for every plot
    type, driven by the registry; `split_level()`; schema fields;
    `methods_text()`, `print()`, `as.data.frame()`; and the alpha tests, with
@@ -401,6 +470,56 @@ where both adjust over the whole table ✱; simulated nulls: the family-wise
 error of `'all'` with Holm.
 
 
+## Decisions made while implementing
+
+Phase 1, 2026-12-23.
+
+1. **`split_adjust`**, not the first plan's `adjust_over`: it sorts beside
+   `split`, and says what it needs.
+2. **The last kind is `split`**, so that `is_mieco(x, 'split')` works and a
+   program that passes a result's kinds to `mieco_check()` says that it is
+   split. Dispatch goes by the first kind that has a method, as before.
+3. **One seed for every level,** the call's own, instead of a stream derived
+   per level: only so is `split_level()` identical to the call on that
+   level's samples, which is also what makes a level's numbers independent of
+   the others. Levels with the same number of samples then share their
+   resampling pattern, which Holm allows (any dependence).
+4. **Levels one after another,** threads inside each: `run_parallel()`'s pool
+   is never nested, and results don't depend on `cpus`.
+5. **Missing values** in the split column leave the sample out, with the
+   usual one warning (`mieco_na_dropped`). A level whose samples all go this
+   way stays in the result, untested, with that reason. A factor's `NA` level
+   (`addNA()`) is a level, as it is a group.
+6. **Numbers can be split by** (days, doses), as they can be `groups`; the
+   first plan made them an error. What is refused is a `split` with more than
+   one level per two samples, whatever its type.
+7. **Any error of one level is that level's `reason`,** not only mieco's: a
+   formula's `poly()` fails in a level with too few values. Those that aren't
+   mieco's are warnings too, so that a bug is seen.
+8. **Every table has the `NA` rows and `reason`,** the pairs too; one row per
+   metric.
+9. **`p_adjusted` is in every table with p-values,** for both scopes. With
+   `split_adjust = 'level'`, where the function adjusts nothing itself (one
+   test per level and metric; the model's means), it equals `p_value`.
+10. **Subtitles show adjusted p-values** in the panels, as the brackets do; the
+    caption says so.
+11. **The two-group forest** (every level compares the same pair) has a row per
+    level and names the pair on the axis.
+12. **`dysbiosis_score()` and `first_differences()` are in phase 4.** They
+    compute one value per sample (or pair), not a test: their values can be
+    given to the alpha tests with `split` now, and what splitting them changes
+    (the controls of each level; subjects sampled in one level only) belongs
+    with the other functions of that shape. `backward_select()` and
+    `alpha_power()` don't take `split`.
+13. **`alpha_gam()`'s curves** are drawn in panels already, being its default
+    plot.
+14. **Parts for plain results:** `alpha_kruskal()`, `alpha_lm()` and
+    `alpha_gam()` results have their tables as parts, named as their
+    attributes; the first is `tests`, as `alpha_clme()`'s.
+15. **`plot_box(sub = )`** and the like never worked for the alpha tests: `sub`
+    matched an argument of the drawing function and shifted the rest. Fixed.
+
+
 ## References
 
 - Efron, B. (2008). Simultaneous inference: When should hypothesis testing
@@ -408,10 +527,10 @@ error of `'all'` with Holm.
   doi:10.1214/07-AOAS141
 - Gelman, A., & Stern, H. (2006). The difference between "significant" and
   "not significant" is not itself statistically significant. *The American
-  Statistician*, 60(4), 328–331. ✱
+  Statistician*, 60(4), 328–331. doi:10.1198/000313006X152649
 - Nieuwenhuis, S., Forstmann, B. U., & Wagenmakers, E.-J. (2011). Erroneous
   analyses of interactions in neuroscience: a problem of significance.
-  *Nature Neuroscience*, 14, 1105–1107. ✱
+  *Nature Neuroscience*, 14(9), 1105–1107. doi:10.1038/nn.2886
 - Sun, L., Craiu, R. V., Paterson, A. D., & Bull, S. B. (2006). Stratified
   false discovery control for large-scale hypothesis testing with
   application to genome-wide association studies. *Genetic Epidemiology*,
