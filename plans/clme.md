@@ -45,6 +45,13 @@ still says to ask, this section wins.
 - Owner, 2026-12-21: stage 3 is **(a), CLME's own mixed-model estimator** (open question 2): the I-MINQUE start, Algorithm A.1's EM and the EBLUP bootstrap, pinned from the appendix and from CLME's outputs. Where parity cannot be reached, say exactly where and by how much in "Differences from CLME".
 - Open questions 3 to 7 (supervisor's choice, the plan's recommendations where it gives one): the pooled case reports p = 1; defaults `patterns = c('increasing', 'decreasing')`, `n_bootstraps = 1000`, p as count / B (as CLME and `ancombc_trend()`); the LRT-type statistic stays the default, Williams' offered; the cytokines are not added to the case study; a Jonckheere-Terpstra test is not part of this item (listed in TODO.md as a candidate for the owner).
 
+- 2026-12-23: with p as count / B, a p-value of 0 means below 1 / B. The
+  number is kept; `print()`, the plot's subtitle and line, and
+  `as.data.frame()` (`p_value_bound`, `p_adjusted_bound`) say the bound
+  (attribute `p_value_bound`), and the plot's line is solid only where the
+  adjusted bound is 0.05 or less. The methods sentence gives the levels in
+  the order tested (`levels` in the history's step).
+
 
 ## Decisions made while implementing (2026-12-22)
 

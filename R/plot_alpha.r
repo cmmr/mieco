@@ -253,7 +253,8 @@ alpha_plot_sub <- function (x, id, mname) {
     return (sprintf(
       '%s: %s = %s, %s', row$pattern[[1]],
       if (!is.null(row$lrt)) 'LRT-type statistic' else "Williams' W",
-      alpha_fmt(if (!is.null(row$lrt)) row$lrt[[1]] else row$w[[1]]), alpha_fmt_p(row$p_value[[1]]) ))
+      alpha_fmt(if (!is.null(row$lrt)) row$lrt[[1]] else row$w[[1]]),
+      alpha_fmt_p(row$p_value[[1]], attr(x, 'p_value_bound', exact = TRUE)) ))
   if (id == 'alpha_gam') {
     de <- attr(x, 'dev_expl', exact = TRUE)[[mname]]
     r2 <- attr(x, 'adj_r_squared', exact = TRUE)[[mname]]
@@ -285,8 +286,10 @@ alpha_plot_sub <- function (x, id, mname) {
 
 alpha_fmt <- function (v) trimws(formatC(v, digits = 3, format = 'g'))
 
-alpha_fmt_p <- function (p) {
+# `bound`: what a p-value of 0 is below (alpha_clme()'s bootstrap).
+alpha_fmt_p <- function (p, bound = NULL) {
   if (is.na(p)) return ('p = NA')
+  if (p == 0 && !is.null(bound) && bound > 0.001) return (paste('p <', formatC(bound, digits = 2, format = 'g')))
   if (p < 0.001) return ('p < 0.001')
   paste('p =', formatC(p, digits = 2, format = 'g'))
 }

@@ -2676,7 +2676,7 @@ print_alpha_test <- function (x, n = NULL, width = NULL, digits = 3L) {
     print_table_lines(
       df,
       c(sprintf('A data.frame: %d %s %d', nrow(df), sym$times, length(df)), alpha_print_label(x)),
-      n = n, width = width, digits = digits,
+      n = n, width = width, digits = digits, below = clme_p_bounds(x, df),
       attrs = print_attrs(x, c('names', 'row.names', 'class')) ),
     sep = '\n' )
   gam  <- identical(attr(x, 'method', exact = TRUE), 'alpha_gam')
@@ -2728,7 +2728,7 @@ print_alpha_test <- function (x, n = NULL, width = NULL, digits = 3L) {
         cs,
         c(sprintf('A data.frame: %d %s %d', nrow(cs), sym$times, length(cs)),
           paste0("The winning pattern's constraints, by Williams-type tests", adj)),
-        n = n, width = width, digits = digits ),
+        n = n, width = width, digits = digits, below = clme_p_bounds(x, cs) ),
       sep = '\n' )
   }
   cf <- if (clme) attr(x, 'coef', exact = TRUE)
