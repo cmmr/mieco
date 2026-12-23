@@ -59,14 +59,15 @@ and, for several, a line at the omnibus p-value.
 }
 \section{Split results}{
 
-\code{\link[=plot_dotchart]{plot_dotchart()}} of a distance test made with \code{split} draws a row per
-level: a dot at its effect size, filled when its p-value (adjusted over the
+\code{\link[=plot_dotchart]{plot_dotchart()}} of a distance test, \code{\link[=procrustes_test]{procrustes_test()}} or \code{\link[=coinertia]{coinertia()}}
+made with \code{split} draws a row per level: a dot at its effect size, filled when its p-value (adjusted over the
 levels, unless \code{split_adjust = "level"}) is at most 0.05; behind it, in
 grey, the range of 95\% of its permutations, those that a test at 5\% doesn't
 reject; and at the right the level's number of samples and its p-value. A
 level that couldn't be tested has the reason in place of the dot. The
 effect size is \eqn{R^2} for \code{\link[=permanova]{permanova()}}, ANOSIM's \eqn{R}, MRPP's
-\eqn{A}, the Mantel correlation, and PERMDISP's \eqn{F}; \code{\link[=mirkat]{mirkat()}}, whose
+\eqn{A}, the Mantel correlation, the Procrustes \eqn{r}, the RV coefficient,
+and PERMDISP's \eqn{F}; \code{\link[=mirkat]{mirkat()}}, whose
 statistic has no scale to compare levels by, shows \eqn{-\log_{10}} of the
 p-value. It takes \code{panels} (which levels to draw), \code{max_panels} (at most
 how many; default 50), and \code{\link[graphics:plot.default]{graphics::plot.default()}}'s arguments, \code{col},

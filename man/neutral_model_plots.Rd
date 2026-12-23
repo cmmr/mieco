@@ -26,6 +26,7 @@ Given to \code{plot()} or to the \verb{plot_*()} function, after \code{x}:
 \itemize{
 \item \code{group}: with \code{groups}, which groups to draw (names or positions), one
 panel each. Default: \code{NULL}, all of them.
+With \code{split}, one group, which each level's panel shows.
 \item \code{legend}: where the legend goes, outside the plot: \code{"right"} (the default) or \code{"bottom"}, or \code{NULL} (or \code{FALSE}) for none.
 \item \code{...}: passed on to \code{\link[graphics:plot]{graphics::plot()}}, such as \code{main}, \code{pch}, \code{cex}
 or \code{xlim}.

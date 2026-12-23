@@ -26,14 +26,15 @@
 #' default: see **Split results**.
 #'
 #' @section Split results:
-#' [plot_dotchart()] of a distance test made with `split` draws a row per
-#' level: a dot at its effect size, filled when its p-value (adjusted over the
+#' [plot_dotchart()] of a distance test, [procrustes_test()] or [coinertia()]
+#' made with `split` draws a row per level: a dot at its effect size, filled when its p-value (adjusted over the
 #' levels, unless `split_adjust = "level"`) is at most 0.05; behind it, in
 #' grey, the range of 95% of its permutations, those that a test at 5% doesn't
 #' reject; and at the right the level's number of samples and its p-value. A
 #' level that couldn't be tested has the reason in place of the dot. The
 #' effect size is \eqn{R^2} for [permanova()], ANOSIM's \eqn{R}, MRPP's
-#' \eqn{A}, the Mantel correlation, and PERMDISP's \eqn{F}; [mirkat()], whose
+#' \eqn{A}, the Mantel correlation, the Procrustes \eqn{r}, the RV coefficient,
+#' and PERMDISP's \eqn{F}; [mirkat()], whose
 #' statistic has no scale to compare levels by, shows \eqn{-\log_{10}} of the
 #' p-value. It takes `panels` (which levels to draw), `max_panels` (at most
 #' how many; default 50), and [graphics::plot.default()]'s arguments, `col`,
