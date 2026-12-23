@@ -416,6 +416,8 @@ plot_place_labels <- function (x, y, labels, cex = 0.85, font = 1, tips = FALSE,
   inside <- function (v, r, m) if (2 * m >= diff(r)) mean(r) else min(max(v, r[[1]] + m), r[[2]] - m)
 
   for (i in if (tips) seq_len(n) else order(-iy)) {
+    # (A point without a place has no label.)
+    if (!is.finite(ix[[i]]) || !is.finite(iy[[i]])) { cx[[i]] <- cy[[i]] <- NA; next }
     up    <- h[[i]] / 2 + gap
     side  <- w[[i]] / 2 + gap
     steps <- rep(1:6, each = 2) * c(1, -1) * h[[i]]

@@ -191,6 +191,7 @@ expect_true(clear(rbind(box, plot_place_labels(0.3, 0, 'a', tips = TRUE, taken =
 pl <- plot_place_labels(rep(0, 12), rep(0, 12), rep('Prevotella', 12))
 expect_true(all(pl$clear) && any(pl$far) && !all(pl$far))
 expect_silent(plot_draw_placed(pl, 'black'))
+expect_identical(is.na(plot_place_labels(c(NaN, 0), c(0, 0), c('a', 'b'))$x), c(TRUE, FALSE))
 # Sizes: whole, on two lines, smaller, cut short.
 expect_identical(plot_fit_names('Gut', 2, 0.8), list(labels = 'Gut', cex = 0.8))
 expect_identical(plot_fit_names('Fasting glucose', 0.7, 0.8)$labels, 'Fasting\nglucose')
