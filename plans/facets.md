@@ -409,9 +409,13 @@ divide the page have the tier `none`.
     | Several adjusted columns, `reject` | `columns`: `c(<p>, <adjusted>, <reject>)` per part; `DA_REJECTS_BELOW` for `<` |
     | Decisions that need more than the adjusted p-value | `decide`, a function in `R/split_da.r` |
     | A procedure that can't be pooled | `own`, why: the default is `'level'`, `'all'` an error |
-    | Count tables | `input = 'counts'`: features that are 0 throughout a level are left out of it (`split_drop_features()`) and have rows with a `reason` (`split_da_rows()`); a `taxonomy` follows them; `margin` is the table's as read |
+    | Count tables of a differential abundance method | `absent = TRUE`: features that are 0 throughout a level are left out of it (`split_drop_features()`) and have rows with a `reason` (`split_da_rows()`); a `taxonomy` follows them; `margin` is the table's as read |
     | Permutation tests | `draws = c('permutations', 'permutations')`: the floor is 1 / (B + 1), and tests that used none don't warn |
     | A result with parts | an entry in `RESULT_PARTS`: the parts are found by it |
+
+    The arguments of a kind's plots in panels (the coefficient to draw, how many
+    names) and the levels with nothing to draw come from
+    `split_args_mieco_<kind>()`.
 
     A plot that only split results have is a row of `SPLIT_PLOTS` that
     `MIECO_PLOTS` lacks (`split_own_plots()`): it is the default, and the

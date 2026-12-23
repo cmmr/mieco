@@ -168,13 +168,13 @@ plot_split <- function (x, type, args, panels = NULL, max_panels = 12L, shared_a
     # statistic).
     has  <- vapply(attr(x, 'fits', exact = TRUE), function (f) type %in% mieco_plots(f), NA)
     skip <- if (!all(has)) ifelse(nms %in% names(has)[!has], 'It has nothing to draw here.', NA_character_)
-    # Fewer names in a panel than in a plot of its own; and one coefficient
-    # of a model, which a level may lack.
-    if (n > 1L && is_mieco(x, 'da') && !'labels' %in% names(args)) args$labels <- SPLIT_LABELS
-    if (is_mieco(x, 'da') && !is.null(x[['covariate']])) {
-      cov  <- split_covariate(x, args$covariate)
-      if ('covariate' %in% names(formals(mieco_method('plot', x)))) args$covariate <- cov$covariate
-      skip <- cov$skip
+    # split_args_mieco_<kind>(x, levels, args): list(args, those that every
+    # panel takes; skip, as plot_panels()'s).
+    own <- mieco_method('split_args', x)
+    if (!is.null(own)) {
+      res  <- own(x, shown, args)
+      args <- res$args
+      skip <- res$skip %||% skip
     }
     draw <- function (i, a) {
       f <- mieco_method('plot', x)
@@ -187,9 +187,8 @@ plot_split <- function (x, type, args, panels = NULL, max_panels = 12L, shared_a
 }
 
 # The most levels of a figure with a row for each (fewer where the page is too
-# small), and how many features a volcano or MA panel names.
+# small).
 SPLIT_MAX_ROWS <- 50L
-SPLIT_LABELS   <- 3L
 
 
 # The caption's words for the levels left out: `n` of `of` shown.

@@ -322,13 +322,15 @@ split_level <- function (x, level) {
 #            for one that has no adjusted p-values to pool.
 #   more     A function (fit) that gives columns to add to the function's own
 #            table, after its statistic.
+#   absent   TRUE to leave the features that are 0 throughout a level out of
+#            its count table, with rows that say so (R/split_da.r).
 #------------------------------------------------------------------------------
 split_fn <- function (vars, tables, input = 'x', main = 'tests', unit = 'metric', p_always = FALSE,  # nocov start: run when the package is built
                       keep = character(0), draws = NULL, model = 'alpha_lm',
-                      columns = NULL, decide = NULL, own = NULL, more = NULL)
+                      columns = NULL, decide = NULL, own = NULL, more = NULL, absent = FALSE)
   list(input = input, vars = vars, main = main, unit = unit, tables = tables,
        p_always = p_always, keep = keep, draws = draws, model = model,
-       columns = columns, decide = decide, own = own, more = more)  # nocov end
+       columns = columns, decide = decide, own = own, more = more, absent = absent)  # nocov end
 
 SPLIT_P_COLUMNS <- c('p_value', 'p_adjusted', 'reject')
 
@@ -379,7 +381,7 @@ SPLIT_FNS <- c(SPLIT_FNS, local({
 # coefficient of a model (R/split_da.r).
 SPLIT_FNS <- c(SPLIT_FNS, local({
   da <- function (vars, tables = list(tests = character(0)), ..., keep = character(0), model = 'da_lm')  # nocov start: run when the package is built
-    split_fn(vars, tables, input = 'counts', unit = c('feature', 'covariate', 'term'), p_always = TRUE,
+    split_fn(vars, tables, input = 'counts', unit = c('feature', 'covariate', 'term'), p_always = TRUE, absent = TRUE,
              keep = c('alpha', 'log_base', keep), model = model, ...)
   lm <- function (id, ..., vars = NULL, tables = NULL, keep = character(0))
     da(c('formula', 'groups', vars), c(list(tests = 'covariate'), tables), ..., keep = c('formula', 'term', keep), model = id)
@@ -483,7 +485,7 @@ split_run <- function (env) {
     stop_input(
       '`permutations` is a matrix for all the samples, which can\'t be used in each level of `split`: ',
       'give their number.', arg = 'permutations' )
-  tables_in <- spec$input == 'counts'
+  tables_in <- isTRUE(spec$absent)
   # (One value for all the samples isn't a per-sample argument.)
   one    <- function (v) is.numeric(v) && length(v) == 1L
   vars   <- c(Filter(function (nm) !one(na_env_value(env, nm)), spec$vars), 'split')
