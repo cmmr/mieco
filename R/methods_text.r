@@ -59,6 +59,7 @@
 methods_text <- function (x, format = c('text', 'markdown')) {
 
   format  <- match.arg(format)
+  stop_if_data(x)
   history <- get_mieco(x, 'history')
   if (!is.list(history) || !length(history))
     stop_input(

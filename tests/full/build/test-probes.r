@@ -83,7 +83,22 @@ PARTS_SOMETIMES <- list(
 
 for (fn in names(results)) {
   r <- results[[fn]]
-  if (!is_mieco(r) || inherits(r, 'moxi') || identical(fn, 'methods_text')) next
+  if (!is_mieco(r) || identical(fn, 'methods_text')) next
+
+  # read_moxi()'s object is data with the class `mieco` (so that it prints as
+  # a summary), not a result: the functions that read a result say so.
+  if (inherits(r, 'moxi')) {
+    expect_null(attr(r, '.mieco'), info = fn)
+    expect_identical(result_parts(r), character(0), info = fn)
+    expect_true(any(grepl('^<moxi>', utils::capture.output(print(r)))), info = fn)
+    for (f in list(as.data.frame, function (x) as.data.frame(x, part = 'table'), plot, methods_text,
+                   function (x) split_level(x, 'a'), stats::predict)) {
+      e <- tryCatch(f(r), error = function (e) e)
+      expect_inherits(e, 'mieco_input_error', info = fn)
+      expect_true(grepl('is a moxi object', conditionMessage(e), fixed = TRUE), info = fn)
+    }
+    next
+  }
 
   # The schema lists the parts that the function's results have, in order.
   # (A split call's, "<function>:split", are in test-split.r.)

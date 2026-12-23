@@ -378,6 +378,7 @@
 #'
 split_level <- function (x, level) {
 
+  stop_if_data(x)
   if (!is_mieco(x, 'split'))
     stop_input('`x` was not made with `split`: it has no levels to choose from.', arg = 'x')
   info <- split_info(x)
