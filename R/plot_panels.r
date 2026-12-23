@@ -267,7 +267,7 @@ plot_panels <- function (info, shown, of, draw, args, shared) {
   xlab <- same('xlab')
   ylab <- same('ylab')
   main <- same('main')
-  if (is.null(main)) main <- seen[[1L]]$main
+  if (is.null(main)) main <- seen[[1L]]$main  # nocov: every level of an alpha test has the same title
   left_out <- panel_left_out(info, n, of)
   caption  <- part('caption', panel_captions(c(
     unlist(lapply(seen, `[[`, 'caption')), if (any(unlist(lapply(seen, `[[`, 'p')))) note, left_out )))

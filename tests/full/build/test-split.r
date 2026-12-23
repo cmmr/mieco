@@ -216,8 +216,13 @@ m8$diet <- ifelse(site == 'gut', 'a', meta$diet)
 m8 <- m8[site == 'gut' | 1:n == 21 | 1:n == 1, ]
 expect_error(alpha_kruskal(adiv[rownames(m8), ], 'diet', m8[order(m8$`Body Site`), ], split = 'Body Site', cpus = 1),
              "None of the 2 levels of 'Body Site' could be tested. In 'gut'", fixed = TRUE)
-# Errors that the input didn't cause aren't caught.
-expect_error(alpha_lm(adiv, ~ nosuchfun(diet), meta, split = 'Body Site', cpus = 1))
+# An error that isn't mieco's: as it is when every level has it, else a
+# reason, and a warning.
+expect_error(alpha_lm(adiv, ~ nosuchfun(diet), meta, split = 'Body Site', cpus = 1), 'nosuchfun')
+m0 <- meta
+m0$age[site == 'gut'] <- 40
+expect_warning(p2 <- alpha_lm(adiv, ~ diet + poly(age, 2), m0, split = 'Body Site', cpus = 1), "('gut'): 'degree' must be", fixed = TRUE)
+expect_identical(as.data.frame(p2, part = 'levels')$tested, c(FALSE, TRUE, TRUE))
 
 # Warnings and messages: each once, naming the levels.
 x9 <- adiv
@@ -332,6 +337,21 @@ expect_identical(pl$letters[j], pairwise_letters(data.frame(pw[i, c('group1', 'g
 p1 <- pairwise_letters(alpha_kruskal(shan, 'diet', meta, pairwise = TRUE, split = 'Body Site', cpus = 1))
 expect_identical(names(p1), c('Body Site', 'group', 'letters'))
 
+# One level, and a level named by values: their messages.
+expect_warning(alpha_kruskal(x9, 'diet', cbind(meta, all = 'one'), split = 'all', cpus = 1), "In the level of 'all' ('one'): Metric", fixed = TRUE)
+none <- alpha_kruskal(shan, m5$diet, split = site, cpus = 1)
+expect_error(split_level(none, 'oral'), "Level 'oral' of `split` has no result", fixed = TRUE)
+
+# Tables that not every level has, or with other columns.
+st <- asNamespace('mieco')$split_stack
+z  <- st(list(a = data.frame(k = 'u', v = 1), b = data.frame(k = c('u', 'w'), z = 2:3), c = NULL), c('a', 'b', 'c', 'd'), 'by', c(NA, NA, NA, 'why'), 'k')
+expect_identical(names(z), c('by', 'k', 'v', 'z', 'reason'))
+expect_identical(as.character(z$by), c('a', 'b', 'b', 'd', 'd'))
+expect_identical(z$k, c('u', 'u', 'w', 'u', 'w'))
+expect_identical(z$v, c(1, NA, NA, NA, NA))
+expect_identical(z$z, c(NA, 2L, 3L, NA, NA))
+expect_identical(z$reason, c(NA, NA, NA, 'why', 'why'))
+
 # A setting that "auto" chooses is said for each level.
 auto <- function (level) { mieco_begin('alpha_kruskal'); say_auto('posthoc', level, paste0('posthoc = ', level, '.')) }
 ns   <- asNamespace('mieco')
@@ -359,6 +379,11 @@ if (requireNamespace('mgcv', quietly = TRUE)) {
   sh <- shan[k]; shan0 <- shan; shan <- sh
   expect_equal(bare(split_level(g, 'oral')), bare(alpha_gam(shan, ~ arm + s(age, k = 4), meta[k, ], term = 'arm', pairwise = TRUE)))
   shan <- shan0
+
+  # A level whose values are all the same has no curve.
+  y  <- replace(shan, site == 'skin', 3)
+  g2 <- suppressWarnings(alpha_gam(y, ~ arm + s(age, k = 4), meta, term = 'arm', split = 'Body Site'))
+  expect_identical(unique(as.character(as.data.frame(g2, part = 'curves')$`Body Site`)), c('gut', 'oral'))
 }
 
 

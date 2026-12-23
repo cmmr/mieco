@@ -74,6 +74,7 @@
 #' read by itself. With `p_adjust = "none"`, nothing is adjusted.
 #'
 #' **Warnings** that several levels give are given once, naming the levels.
+#' When no level can be tested, that is an error, the function's own.
 #'
 #' **The result's attributes** are those of the unsplit function that hold
 #' for every level (its settings and its other tables, such as `pairwise`),
@@ -438,9 +439,13 @@ split_one <- function (env, fn, given, scan, kept, input, label) {
     invokeRestart(restart)
   }
   res <- withCallingHandlers(
-    tryCatch(eval(cl, ev), mieco_error = identity),
+    tryCatch(eval(cl, ev), error = identity),
     warning = hear('muffleWarning'), message = hear('muffleMessage') )
-  c(if (inherits(res, 'mieco_error')) list(error = res) else list(fit = res), list(said = said))
+  if (!inherits(res, 'error')) return (list(fit = res, said = said))
+  # An error that isn't mieco's (of poly() in a formula, with too few
+  # values) is a warning too.
+  if (!inherits(res, 'mieco_error')) said <- c(said, list(simpleWarning(conditionMessage(res))))
+  list(error = res, said = said)
 }
 
 
@@ -460,7 +465,7 @@ split_droplevels <- function (sub, scan) {
 # once, naming the levels it came from.
 split_signal <- function (runs, lev, what) {
   said <- unlist(lapply(runs, `[[`, 'said'), recursive = FALSE)
-  if (!length(said)) return (invisible())
+  if (!length(said) || all(vapply(runs, function (r) !is.null(r$error), logical(1)))) return (invisible())
   from <- rep(lev, lengths(lapply(runs, `[[`, 'said')))
   text <- vapply(said, function (cnd) sub('\n$', '', conditionMessage(cnd)), '')
   key  <- paste(vapply(said, inherits, logical(1), 'message'), text, sep = '\r')
@@ -602,9 +607,8 @@ split_floor_warning <- function (env, spec, tables, column, scope, method) {
   if (is.null(spec$draws) || scope != 'all' || !method %in% c('holm', 'bonferroni')) return (invisible())
   B <- env[[spec$draws[[1L]]]]
   if (!is.numeric(B) || length(B) != 1L) return (invisible())  # nocov: a matrix of permutations, in functions that take one
-  m <- max(vapply(names(spec$tables), function (p) {
+  m <- max(vapply(intersect(names(spec$tables), names(tables)), function (p) {
     tb <- tables[[p]]
-    if (is.null(tb)) return (0L)
     max(tabulate(split_families(tb, spec$tables[[p]])[!is.na(tb$p_value)]), 0L)
   }, 0L))
   if (m / B <= 0.05) return (invisible())
@@ -720,8 +724,7 @@ print_split_tables <- function (x) {
 # The lines that end a printed split result: the adjustment, the levels
 # left out, and the model that compares the levels.
 print_split_notes <- function (x, width = NULL) {
-  info  <- attr(x, 'split', exact = TRUE)
-  if (!is.list(info)) return (invisible())
+  info  <- split_info(x)
   width <- print_width(width)
   bad   <- !info$levels$tested
   txt   <- split_adjust_text(info)

@@ -146,6 +146,15 @@ w <- words(plot_box(kw, panels = c('L05', 'L02'), main = 'My title', sub = 'Sub'
 expect_true(all(c('My title', 'Sub', 'Cap', 'Y', 'L05', 'L02') %in% w))
 expect_false('L01' %in% w || has(w, 'H =') || has(w, 'adjusted'))
 expect_false(has(words(plot_box(kw, ann = FALSE)), 'Kruskal'))
+expect_false(has(words(plot_box(kw, panels = 'L02', main = '')), 'L02'))
+
+# A level that wasn't tested: with the shared axes, or none; its reason cut
+# to what the panel holds.
+expect_true(has(words(plot_box(kw, shared_axes = 'none')), 'Not tested.'))
+few <- alpha_cor(adiv[1:37, ], 'age', meta[1:37, ], split = 'site', cpus = 1)
+expect_identical(as.data.frame(few, part = 'levels')$tested, c(TRUE, TRUE, TRUE, FALSE))
+for (a in c('both', 'x', 'none')) expect_true(has(words(plot_scatter(few, shared_axes = a)), 'Not tested.'), info = a)
+expect_true('Not tested. ...' %in% words(plot_scatter(few), 3, 3.5) || has(words(plot_scatter(few), 3, 3.5), '...'))
 
 # One level: an ordinary plot, titled with it.
 w <- words(plot_box(kw, panels = 'L02'))
@@ -211,7 +220,10 @@ if (requireNamespace('mgcv', quietly = TRUE)) {
   w <- words(plot_curve(gm))
   expect_identical(sum(w == 'arm'), 1L)
   expect_false(has(w, 'p-values'))                                  # none is shown
-  expect_identical(pages(plot_curve(gm), 3.4, 6), 1L)               # the legend below
+  m$arm <- ifelse(m$arm == 'x', 'the first of the arms', 'the second of the arms')
+  gl <- alpha_gam(adiv, ~ arm + s(age, k = 3), m, term = 'arm', split = 'half')
+  w  <- words(plot_curve(gl), 3.6, 6)                                # its legend goes below
+  expect_identical(length(w), length(words(plot_curve(gl), 9, 6)))
   expect_identical(pages(plot_curve(gm, panels = 'v')), 1L)
 }
 

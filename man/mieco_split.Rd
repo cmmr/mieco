@@ -95,6 +95,7 @@ adjusting within each level suits levels that are separate studies, each
 read by itself. With \code{p_adjust = "none"}, nothing is adjusted.
 
 \strong{Warnings} that several levels give are given once, naming the levels.
+When no level can be tested, that is an error, the function's own.
 
 \strong{The result's attributes} are those of the unsplit function that hold
 for every level (its settings and its other tables, such as \code{pairwise}),
