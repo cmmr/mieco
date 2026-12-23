@@ -153,7 +153,7 @@ What the paper leaves open, and what mieco does:
    probability, for `gamma = 1` only (the other potentials are finite at
    0). On simulated lines, stars and trees with known distances along them,
    the rank correlation of the plot's distances with those was near its best
-   from about 1e-7 down for three of the four shapes tried (for the fourth,
+   from about 1e-8 down for three of the four shapes tried (for the fourth,
    a tree with little noise, it kept rising with smaller constants), and
    lower for 1e-5 and more. **This is the one place where `phate()` differs from PHATE by more
    than rounding or the solver**, see below; it is one constant,
