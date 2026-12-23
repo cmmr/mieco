@@ -77,7 +77,7 @@
 #'        or more in a round of the penalized fit. Default `1e-4`; at least
 #'        `1e-8`.
 #'
-#' @param max_iters  The most rounds of that fit (cycles of the likelihood
+#' @param max_iters  The most rounds of the penalized fit (cycles of the likelihood
 #'        fit when `penalize = FALSE`). Default `1000`. The null fits of the
 #'        score tests keep radEmu's own limits and tolerances.
 #'

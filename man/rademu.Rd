@@ -106,7 +106,7 @@ covariate: \code{'BH'} (the default) or any other method of
 \item{conf_level}{The confidence level of \code{ci_lower} and \code{ci_upper}.
 Default \code{0.95}.}
 
-\item{max_iters}{The most rounds of that fit (cycles of the likelihood
+\item{max_iters}{The most rounds of the penalized fit (cycles of the likelihood
 fit when \code{penalize = FALSE}). Default \code{1000}. The null fits of the
 score tests keep radEmu's own limits and tolerances.}
 
