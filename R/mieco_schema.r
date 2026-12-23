@@ -378,6 +378,9 @@ plot_arg_text <- function (kind, arg, plot) {
   text <- rd_section_items(pg, 'Arguments')[[arg]]
   if (is.null(text)) text <- rd_section_items(pg, 'Plots')[[arg]]
   if (is.null(text)) text <- rd_param_texts(pg)[[arg]]
+  # "As for an ordination (see ord_plots)": that page's text.
+  if (!is.null(text) && startsWith(text, 'As for an ordination'))
+    text <- rd_section_items('ord_plots', 'Arguments')[[arg]]
   if (is.null(text) && arg == '...') return (rd_param_text(fn, '...'))
   rd_text_for(text, c(fn, kind_fns(kind)), arg)
 }
@@ -606,6 +609,13 @@ schema_param <- function (fn, name, fml, plot = NULL, text = NULL) {
   spec <- schema_spec(fn, name)
   if (is.null(spec))
     stop_mieco('Internal error: no schema spec for `', name, '` of `', fn, '()`.')
+
+  # What only some methods' results use in this plot (PLOT_ARG_METHODS'
+  # `<kind>:<plot>`).
+  if (!is.null(plot)) {
+    only <- PLOT_ARG_METHODS[[paste0(sub('^plot_mieco_', '', fn), ':', plot)]][[name]]
+    if (!is.null(only)) spec$methods <- only
+  }
 
   # A drawing function's `type` is the plot, which the plot_*() function
   # chose: conditions on it say which plots the argument is for.
@@ -1069,7 +1079,9 @@ schema_wrapper <- function (fn) {
 #'   `links` joins features of `pca`, `rpca` and `rpca_phylo`; `target`, a
 #'   [procrustes()] result's, none of [dist_ord()]'s or [count_ord()]'s;
 #'   `arrows` takes the [ord_biplot()] of every method but the embeddings
-#'   (`tsne`, `umap`, `pacmap`, `isomap` and `diffusion_map`).
+#'   (`tsne`, `umap`, `pacmap`, `isomap` and `diffusion_map`); and in
+#'   [plot_curve()], `groups`, `data`, `axes`, `legend` and `col` apply to
+#'   [ctf()]'s trajectories alone.
 #' * `made_by`: For an argument of type `"result"`: the functions whose
 #'   results it takes, which a program runs as a step before, such as
 #'   `"ord_biplot"` for the `arrows` of an ordination's [plot_scatter()].

@@ -3740,3 +3740,10 @@
   `mieco_resolve()` check the columns named and say when `y` is missing.
   Their `supplies` may name any argument the caller gives the function
   itself, such as a `y` that is a table.
+
+* `plot_scatter()` of a `coinertia()` or `procrustes_test()` result has an
+  ordination plot's arguments by name (`groups`, `ellipses`, `hulls`,
+  `spiders`, ..., and `target = FALSE` to leave out the arrows), and
+  `mieco_schema()` lists them, so that a form can offer colouring by group.
+  It also lists the `groups`, `data`, `axes`, `legend` and `col` of
+  `plot_curve()`, for `ctf()`'s trajectories.

@@ -1005,6 +1005,11 @@ FN_PARAMS <- list(
                                          null = 'The ordination\'s own loadings, if it has any.',
                                          note = 'Made by ord_biplot() from this ordination and a count table (such as count_rollup(counts, rank)), as a step before the plot.'),
                             scaling = arg('choice', choices = c('form', 'covariance', 'contribution', 'sites', 'species', 'symmetric'), forms = c('choice', 'integer'))),
+  # Both draw an ordination, with its arguments.
+  plot_mieco_coinertia       = list(groups = SAMPLES('any'), target = LGL,
+                                    legend = arg('choice', choices = c('right', 'bottom'), forms = c('choice', 'logical'))),
+  plot_mieco_procrustes_test = list(groups = SAMPLES('any'), target = LGL,
+                                    legend = arg('choice', choices = c('right', 'bottom'), forms = c('choice', 'logical'))),
   plot_mieco_diablo  = list(cutoff = PROB),
   plot_mieco_lefse   = list(layout = CHOICE),
   plot_mieco_hill_extrapolation = list(by = arg('choice', choices = c('depth', 'size', 'completeness', 'coverage')),
@@ -1897,6 +1902,13 @@ DA_PLOT_ARGS <- list(
   labels = c('volcano', 'effect', 'ma', 'rank'),
   covariate = DA_COEF, model = DA_COEF, shrunk = DA_COEF )
 
+# The arguments of plot_mieco_ord() that the drawing functions which draw an
+# ordination of their own (coinertia(), procrustes_test()) pass on to it.
+ORD_SCATTER_ARGS <- list(
+  groups = 'scatter', data = 'scatter', axes = 'scatter', target = 'scatter', legend = 'scatter',
+  col = 'scatter', pch = 'scatter', ellipses = 'scatter', conf_level = 'scatter',
+  hulls = 'scatter', spiders = 'scatter', fill = 'scatter' )
+
 PLOT_ARG_PLOTS <- list(
   alpha_test    = list(p_max = 'box', letters = 'box'),
   alpha_gam     = list(p_max = 'box', letters = 'box'),
@@ -1905,12 +1917,14 @@ PLOT_ARG_PLOTS <- list(
   icamp         = list(group = 'heatmap', n_bins = 'heatmap', col = 'heatmap'),
   titan         = list(filter = 'curve', n_features = 'forest'),
   ord = list(
-    numerator = 'rank', denominator = 'rank', axes = c('scatter', 'rank'),
-    loadings = c('scatter', 'rank'), legend = c('scatter', 'rank'), arrows = 'scatter',
-    groups = 'scatter', data = 'scatter', biplot = 'scatter', centroids = 'scatter',
-    target = 'scatter', col = 'scatter', pch = 'scatter', scaling = 'scatter', links = 'scatter',
+    numerator = 'rank', denominator = 'rank', axes = c('scatter', 'rank', 'curve'),
+    loadings = c('scatter', 'rank'), legend = c('scatter', 'rank', 'curve'), arrows = 'scatter',
+    groups = c('scatter', 'curve'), data = c('scatter', 'curve'), biplot = 'scatter', centroids = 'scatter',
+    target = 'scatter', col = c('scatter', 'curve'), pch = 'scatter', scaling = 'scatter', links = 'scatter',
     ellipses = 'scatter', conf_level = 'scatter', hulls = 'scatter', spiders = 'scatter',
     fill = 'scatter' ),
+  coinertia       = ORD_SCATTER_ARGS,
+  procrustes_test = ORD_SCATTER_ARGS,
   dist          = list(groups = 'heatmap', data = 'heatmap', col = 'heatmap', key = 'heatmap'),
   network       = list(layout = 'network', isolated = 'network', curved = 'network'),
   random_forest = list(n_features = 'bar', importance = 'bar', col = 'heatmap'),
@@ -2121,6 +2135,10 @@ NULL_NOTES <- list(
 # wrappers makes. `arrows` takes the ord_biplot() of an ordination, which
 # refuses the embeddings (ORD_BIPLOT_EMBEDDINGS). Checked by
 # tests/full/validation/test-schema_needs.r against each method's result.
+#
+# `<kind>:<plot>` is for one of the kind's plots (read by schema_param()):
+# an ordination's plot_curve() draws ctf()'s trajectories, which take
+# these, or rpca_joint()'s cross-validation error, which doesn't.
 #------------------------------------------------------------------------------
 PLOT_ARG_METHODS <- list(
   ord = list(
@@ -2130,9 +2148,10 @@ PLOT_ARG_METHODS <- list(
     target    = character(0),
     arrows    = c('capda', 'capscale', 'dbrda', 'mds', 'nmds', 'pcoa',
                   'ca', 'cca', 'dpcoa', 'lda', 'oplsda', 'pca', 'plsda', 'rda',
-                  'rpca', 'rpca_phylo', 'splsda') ) )
+                  'rpca', 'rpca_phylo', 'splsda') ),
+  'ord:curve' = list(groups = 'ctf', data = 'ctf', axes = 'ctf', legend = 'ctf', col = 'ctf') )
 
-for (k in names(PLOT_ARG_METHODS)) {
+for (k in grep(':', names(PLOT_ARG_METHODS), fixed = TRUE, value = TRUE, invert = TRUE)) {
   fn <- paste0('plot_mieco_', k)
   for (nm in names(PLOT_ARG_METHODS[[k]])) {
     over <- FN_PARAMS[[fn]][[nm]]

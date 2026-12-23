@@ -768,6 +768,9 @@ has_parts_mieco_coinertia <- function (x, part) part != 'test' || !is.null(x$tes
 #' * `groups`, `data`, `axes`, `legend`, `col`, `pch`, `ellipses`,
 #'   `conf_level`, `hulls`, `spiders`, `fill`: As for an ordination (see
 #'   [ord_plots]), for the samples' places in `x`.
+#' * `target`: Whether to draw an arrow from each sample's place in `x` to
+#'   its place in `y`. Default: `TRUE`; without them, the samples' places in
+#'   `x` alone are drawn.
 #' * `...`: Passed on to [graphics::plot.default()], such as `main`, `sub`
 #'   or `xlim`; and `caption`, which replaces the caption.
 #'
@@ -795,17 +798,22 @@ has_parts_mieco_coinertia <- function (x, part) part != 'test' || !is.null(x$tes
 NULL
 
 
-# Draws a coinertia() result: plot_scatter() (the samples, x to y), or
-# plot_null() (the RV test).
-plot_mieco_coinertia <- function (x, type = c('scatter', 'null'), ...) {
+# Draws a coinertia() result: plot_scatter() (the samples, x to y, with an
+# ordination's arguments), or plot_null() (the RV test).
+plot_mieco_coinertia <- function (
+    x, type = c('scatter', 'null'), groups = NULL, data = NULL, axes = c(1, 2),
+    target = TRUE, legend = 'right', col = NULL, pch = NULL, ellipses = 'none',
+    conf_level = 0.95, hulls = FALSE, spiders = FALSE, fill = 0, ... ) {
 
   type <- test_plot_type(type, c('scatter', 'null'))
   if (type == 'null') {
     if (is.null(x$test))
       stop_input('There is no RV test to plot: run coinertia() with `permutations` above 0.', arg = 'x')
-    test_plot_null(x$test, ...)
+    do.call(test_plot_null, c(list(x$test), null_plot_args(col, axes), list(...)))
     return (invisible(x))
   }
+  if (!isTRUE(target) && !isFALSE(target))
+    stop_input('`target` must be TRUE or FALSE.', arg = 'target')
 
   # Both tables' scores at unit variance (with the samples' weights).
   sx <- x$x_scores
@@ -821,7 +829,7 @@ plot_mieco_coinertia <- function (x, type = c('scatter', 'null'), ...) {
 
   ord <- ord_result(
     mx, 'coinertia', rownames(mx), cols = colnames(mx),
-    eig = attr(sx, 'eig'), prop = attr(sx, 'prop'), target = my )
+    eig = attr(sx, 'eig'), prop = attr(sx, 'prop'), target = if (target) my, unit_variance = TRUE )
 
   sub <- sprintf('RV = %s', plot_num(x$rv))
   if (!is.null(x$test)) {
@@ -832,7 +840,12 @@ plot_mieco_coinertia <- function (x, type = c('scatter', 'null'), ...) {
   # plot_route() itself, so that the margins are sized for them; the
   # caption is ord_caption()'s.)
   args <- utils::modifyList(list(main = mieco_title(x), sub = sub), list(...))
-  do.call(plot_route, c(list('scatter', ord), args))
+  do.call(plot_route, c(
+    list(
+      'scatter', ord, groups = groups, data = data, axes = axes, legend = legend, col = col,
+      pch = pch, ellipses = ellipses, conf_level = conf_level, hulls = hulls,
+      spiders = spiders, fill = fill ),
+    args ))
 
   invisible(x)
 }

@@ -310,7 +310,25 @@ expect_error(as.data.frame(sw, part = 'test'), 'no part "test"', class = 'mieco_
 grDevices::pdf(NULL)
 expect_identical(plot(res), res)
 expect_identical(plot_scatter(res, groups = rep(c('a', 'b'), length.out = n), axes = c(1, 3), main = 'M'), res)
-expect_identical(plot_null(res), res)
+expect_identical(plot_null(res, col = 'grey40', axes = FALSE), res)
+# Its arguments are an ordination's, and its schema says so.
+dg <- data.frame(g = rep(c('a', 'b'), length.out = n), row.names = rownames(tx))[n:1, , drop = FALSE]
+expect_identical(plot_scatter(res, 'g', dg, ellipses = 'confidence', hulls = TRUE, spiders = TRUE, fill = 0.2, target = FALSE), res)
+expect_error(plot_scatter(res, 'zz', dg), "'zz' is not one", class = 'mieco_input_error')
+expect_error(plot_scatter(res, target = 'a'), '`target` must be TRUE or FALSE', class = 'mieco_input_error')
+own  <- c('groups', 'data', 'axes', 'target', 'legend', 'col', 'pch', 'ellipses', 'conf_level', 'hulls', 'spiders', 'fill')
+for (k in c('coinertia', 'procrustes_test')) {
+  a <- mieco_schema('plot_scatter')$kinds[[k]]$args
+  names(a) <- vapply(a, `[[`, '', 'name')
+  expect_identical(names(a), c(own, '...'), info = k)
+  o <- Filter(function (p) p$name == 'ellipses', mieco_schema('plot_scatter')$kinds$ord$args)[[1]]
+  expect_identical(a$ellipses, o, info = k)
+  expect_true(grepl('each sample', a$target$desc), info = k)
+  b <- mieco_schema('plot_null')$kinds[[k]]$args
+  expect_identical(vapply(b, `[[`, '', 'name'), '...', info = k)
+}
+expect_identical(mieco_check('plot_scatter', list(groups = 'g', ellipses = 'conf'), dg, kind = res),
+                 list(groups = 'g', ellipses = 'confidence'))
 expect_identical(plot_scatter(cap), cap)
 expect_identical(plot(res$x_scores), res$x_scores)
 expect_identical(plot_rank(res$y_scores), res$y_scores)
@@ -319,6 +337,8 @@ expect_error(mieco:::plot_mieco_coinertia(sw, type = 'null'), 'no RV test to plo
 grDevices::dev.off()
 expect_identical(mieco:::ord_subtitle(res$x_scores), sprintf('RV = %s', mieco:::plot_num(res$rv)))
 expect_null(mieco:::ord_caption(res$x_scores))
+expect_identical(mieco:::ord_caption(structure(res$x_scores, unit_variance = TRUE)),
+                 "Each sample's scores from x, at unit variance")
 
 txt <- methods_text(res)[['text']]
 expect_true(grepl('co-inertia analysis, with a permutation test of the RV coefficient', txt, fixed = TRUE))
