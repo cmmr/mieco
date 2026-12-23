@@ -322,15 +322,18 @@ plot_arrow_keep <- function (x0, y0, x1, y1) {
 
 
 # Draws arrows from the origin to the rows of `a` (already scaled), with
-# their row names at their tips. Arrows too short to draw are left out.
-plot_arrows <- function (a, col, cex = 0.8, lty = 1) {
+# their row names at their tips (plot_place_labels(), clear of the labels
+# whose boxes are `taken`). Arrows too short to draw are left out. Returns,
+# invisibly, the boxes of the labels.
+plot_arrows <- function (a, col, cex = 0.8, lty = 1, taken = NULL) {
   keep <- plot_arrow_keep(0, 0, a[, 1], a[, 2])
   a    <- a[keep, , drop = FALSE]
   if (length(lty) > 1L) lty <- lty[keep]
   if (nrow(a) == 0) return (invisible())
   graphics::arrows(0, 0, a[, 1], a[, 2], length = 0.08, col = col, lty = lty)
-  plot_label(a[, 1] * 1.08, a[, 2] * 1.08, rownames(a), col = col, cex = cex)
-  invisible()
+  pl <- plot_place_labels(a[, 1], a[, 2], rownames(a), cex, tips = TRUE, taken = taken)
+  plot_draw_placed(pl, col)
+  invisible(pl$boxes)
 }
 
 
@@ -351,56 +354,138 @@ plot_label <- function (x, y, labels, col, pos = NULL, cex = 0.85, font = 1) {
 }
 
 
-# Labels `labels` for the points (x, y), each moved as little as it takes
-# to clear the labels placed before it: above its point, else below, right
-# or left, else further above or below. Draws them as plot_label() does,
-# with a thin line to a point whose label had to move further than beside
-# it. Returns, invisibly, the labels' centres (`x`, `y`, user coordinates)
-# and their boxes (`boxes`: x0, x1, y0, y1 in inches), in the input order.
-plot_spread_labels <- function (x, y, labels, col, cex = 0.85, font = 1) {
-  n <- length(x)
-  if (n == 0) return (invisible(NULL))
-  col <- rep_len(col, n)
+# Labels made to fit a plot region `room` inches wide, at `cex`: one wider
+# than that is split at a space onto two lines, or else all are drawn
+# smaller, down to `min_cex`, and what is still too wide is cut short with
+# "...". Returns list(labels, cex).
+plot_fit_names <- function (labels, room, cex, font = 1, min_cex = 0.6) {
+  labels  <- as.character(labels)
+  min_cex <- min(min_cex, cex)
+  repeat {
+    out <- labels
+    for (i in which(plot_text_w(labels, cex, font) > room)) {
+      two <- plot_split2(labels[[i]], cex, font)
+      if (!is.null(two)) out[[i]] <- two
+    }
+    if (cex <= min_cex || all(plot_text_w(out, cex, font) <= room)) break
+    cex <- max(min_cex, cex * 0.9)
+  }
+  for (i in which(plot_text_w(out, cex, font) > room))
+    out[[i]] <- paste(plot_ellipsize(strsplit(out[[i]], '\n', fixed = TRUE)[[1]], room, cex, font), collapse = '\n')
+  list(labels = out, cex = cex)
+}
+
+
+# Where the labels of the points (x, y) go, in the plot now open: inside the
+# plot region, and each moved as little as it takes to clear the labels
+# placed before it, and those whose boxes are `taken`. A label is above its
+# point, else below, right or left, else further above or below; with
+# `tips`, for arrows from the origin, beyond the arrow's tip first. Points
+# are taken from the top down, tips in their order.
+#
+# Returns a list: `px`, `py` (the points), `x`, `y` (the labels' centres),
+# all in user coordinates; `labels` and `cex` as they fit (plot_fit_names());
+# `far`, which are more than a line of text from their point; `clear`, which
+# overlap no other; and `boxes` (x0, x1, y0, y1 in inches).
+plot_place_labels <- function (x, y, labels, cex = 0.85, font = 1, tips = FALSE, taken = NULL) {
+
+  n   <- length(x)
+  usr <- graphics::par('usr')
   # Inches, for distances that mean the same along both axes.
-  ix  <- graphics::grconvertX(x, 'user', 'inches')
-  iy  <- graphics::grconvertY(y, 'user', 'inches')
-  w   <- plot_text_w(labels, cex, font) + 0.04
-  h   <- plot_n_lines(labels) * plot_line_h(cex) * 0.9 + 0.02
+  inx <- function (v) graphics::grconvertX(v, 'user', 'inches')
+  iny <- function (v) graphics::grconvertY(v, 'user', 'inches')
+  rx  <- sort(inx(usr[1:2])) + c(0.03, -0.03)
+  ry  <- sort(iny(usr[3:4])) + c(0.03, -0.03)
+  ix  <- inx(x)
+  iy  <- iny(y)
+  fit <- plot_fit_names(labels, 0.55 * diff(rx), cex, font)
+  cex <- fit$cex
+  w   <- plot_text_w(fit$labels, cex, font) + 0.04
+  h   <- plot_n_lines(fit$labels) * plot_line_h(cex) * 0.9 + 0.02
   gap <- 0.06
-  cx  <- cy <- numeric(n)
+  cx  <- cy <- over <- numeric(n)
   far <- logical(n)
-  placed <- matrix(numeric(0), 0, 4)   # x0, x1, y0, y1
+  placed <- if (is.null(taken)) matrix(numeric(0), 0, 4) else taken
+  boxes  <- matrix(0, n, 4)
   hits <- function (b) {
     if (!nrow(placed)) return (0)
     ox <- pmax(0, pmin(b[[2]], placed[, 2]) - pmax(b[[1]], placed[, 1]))
     oy <- pmax(0, pmin(b[[4]], placed[, 4]) - pmax(b[[3]], placed[, 3]))
     sum(ox * oy)
   }
-  for (i in order(-iy)) {
-    up <- h[[i]] / 2 + gap
-    side <- w[[i]] / 2 + gap
-    cand <- rbind(
+  # Inside `r`, as near `v` as a label of half-width `m` can be.
+  inside <- function (v, r, m) if (2 * m >= diff(r)) mean(r) else min(max(v, r[[1]] + m), r[[2]] - m)
+
+  for (i in if (tips) seq_len(n) else order(-iy)) {
+    up    <- h[[i]] / 2 + gap
+    side  <- w[[i]] / 2 + gap
+    steps <- rep(1:6, each = 2) * c(1, -1) * h[[i]]
+    more  <- rbind(cbind(0, steps + c(up, -up)), cbind(side, steps), cbind(-side, steps))
+    cand  <- rbind(
       c(0, up), c(0, -up), c(side, 0), c(-side, 0),
-      cbind(0, c(1, -1, 2, -2, 3, -3) * h[[i]] + rep(c(up, -up), 3)) )
+      more[order(rep(rep(1:6, each = 2), 3)), ] )   # the nearest first
+    if (tips) {
+      # Beyond the tip, the way it points, just clear of it.
+      d    <- c(ix[[i]] - inx(0), iy[[i]] - iny(0))
+      out  <- d * min(c(side, up) / pmax(abs(d), 1e-6))
+      cand <- rbind(out, cand)
+    }
     best <- NULL
     for (k in seq_len(nrow(cand))) {
-      px <- ix[[i]] + cand[k, 1]; py <- iy[[i]] + cand[k, 2]
+      px <- inside(ix[[i]] + cand[k, 1], rx, w[[i]] / 2)
+      py <- inside(iy[[i]] + cand[k, 2], ry, h[[i]] / 2)
       b  <- c(px - w[[i]] / 2, px + w[[i]] / 2, py - h[[i]] / 2, py + h[[i]] / 2)
       o  <- hits(b)
-      if (is.null(best) || o < best$o) best <- list(k = k, x = px, y = py, b = b, o = o)
-      if (o == 0) break
+      # (Moved in from the edge, a label could cover its own point.)
+      on <- ix[[i]] > b[[1]] && ix[[i]] < b[[2]] && iy[[i]] > b[[3]] && iy[[i]] < b[[4]]
+      p  <- o + on * w[[i]] * h[[i]] / 2
+      if (is.null(best) || p < best$p) best <- list(x = px, y = py, b = b, o = o, p = p)
+      if (p == 0) break
     }
-    cx[[i]]  <- best$x
-    cy[[i]]  <- best$y
-    far[[i]] <- best$k > 4L
-    placed   <- rbind(placed, best$b)
+    cx[[i]]    <- best$x
+    cy[[i]]    <- best$y
+    # (From its box to the point, in inches.)
+    off        <- pmax(best$b[c(1, 3)] - c(ix[[i]], iy[[i]]), c(ix[[i]], iy[[i]]) - best$b[c(2, 4)], 0)
+    far[[i]]   <- sqrt(sum(off ^ 2)) > plot_line_h(cex)
+    over[[i]]  <- best$o
+    boxes[i, ] <- best$b
+    placed     <- rbind(placed, best$b)
   }
-  ux <- graphics::grconvertX(cx, 'inches', 'user')
-  uy <- graphics::grconvertY(cy, 'inches', 'user')
+
+  list(
+    px = x, py = y,
+    x = graphics::grconvertX(cx, 'inches', 'user'), y = graphics::grconvertY(cy, 'inches', 'user'),
+    labels = fit$labels, cex = cex, font = font, far = far, clear = over == 0, boxes = boxes )
+}
+
+
+# The boxes (as plot_place_labels()'s) of plus signs at the points (x, y),
+# for labels to clear.
+plot_mark_boxes <- function (x, y, r = 0.06) {
+  ix <- graphics::grconvertX(x, 'user', 'inches')
+  iy <- graphics::grconvertY(y, 'user', 'inches')
+  cbind(ix - r, ix + r, iy - r, iy + r)
+}
+
+
+# Draws labels placed by plot_place_labels(), as plot_label() does, with a
+# thin line to a point whose label had to move far from it.
+plot_draw_placed <- function (pl, col) {
+  far <- pl$far
   if (any(far))
-    graphics::segments(x[far], y[far], ux[far], uy[far], col = PLOT_MUTED, lwd = 0.7, xpd = NA)
-  plot_label(ux, uy, labels, col = col, cex = cex, font = font)
-  invisible(list(x = ux, y = uy, boxes = placed[order(order(-iy)), , drop = FALSE]))
+    graphics::segments(pl$px[far], pl$py[far], pl$x[far], pl$y[far], col = PLOT_MUTED, lwd = 0.7, xpd = NA)
+  plot_label(pl$x, pl$y, pl$labels, col = rep_len(col, length(pl$x)), cex = pl$cex, font = pl$font)
+}
+
+
+# Labels for the points (x, y), placed and drawn so that they clear each
+# other and those whose boxes are `taken`. Returns, invisibly, the labels'
+# centres and boxes, as plot_place_labels() does.
+plot_spread_labels <- function (x, y, labels, col, cex = 0.85, font = 1, taken = NULL) {
+  if (length(x) == 0) return (invisible(NULL))
+  pl <- plot_place_labels(x, y, labels, cex, font, taken = taken)
+  plot_draw_placed(pl, col)
+  invisible(pl[c('x', 'y', 'boxes')])
 }
 
 

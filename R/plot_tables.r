@@ -124,12 +124,14 @@ plot_mieco_envfit <- function (
     mul <- if (nrow(arr)) plot_arrow_mul(arr, ext) else 1
   }
 
+  pl <- if (nrow(cen)) plot_place_labels(cen[, 1], cen[, 2], rownames(cen), font = 2)
+
   if (nrow(arr))
-    plot_arrows(arr * mul, col = col)
+    plot_arrows(arr * mul, col = col, taken = if (nrow(cen)) rbind(pl$boxes, plot_mark_boxes(cen[, 1], cen[, 2])))
 
   if (nrow(cen)) {
     graphics::points(cen[, 1], cen[, 2], pch = 3, col = col, cex = 1.2, lwd = 2)
-    plot_spread_labels(cen[, 1], cen[, 2], rownames(cen), col = col, font = 2)
+    plot_draw_placed(pl, col)
   }
 
   invisible(x)

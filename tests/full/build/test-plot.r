@@ -854,7 +854,9 @@
   colnames(pcn) <- NULL
   expect_true(invisibly(pcn, type = 'rank'))
   zero <- matrix(0, 3, 2)
-  expect_null(ord_plot_rays(zero, 'red', rep(TRUE, 3)))
+  # (Arrows too short to draw.)
+  none <- list(style = 'rays', col = rep('red', 3), label = rep(TRUE, 3))
+  expect_null(ord_plot_loadings(zero, none, 1, NULL, FALSE))
 
   # The shared helpers.
   expect_identical(plot_p(NA), 'NA')

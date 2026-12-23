@@ -363,10 +363,11 @@ expect_error(plot_scatter(s, panels = 'oral'), "None of these levels has a resul
 o1 <- pcoa(dm, split = rep('all', n))                                         # one level: nothing to note
 expect_false(any(grepl('Each level', utils::capture.output(print(o1)))))
 
-# Arrows: the loadings, fewer in a panel; the constraints; ord_biplot()'s.
+# Arrows: the loadings, in a panel by default those with room; the
+# constraints; ord_biplot()'s.
 w <- drawn(plot_scatter(res$pca, 'diet', meta, loadings = 2))
 expect_identical(sum(w$text %in% colnames(counts)), 6L)
-expect_true(sum(drawn(plot_scatter(res$pca, 'diet', meta))$text %in% colnames(counts)) <= 12L)
+expect_true(sum(drawn(plot_scatter(res$pca, 'diet', meta))$text %in% colnames(counts)) >= 3L)
 expect_identical(sum(drawn(plot_scatter(res$cca, 'diet', meta, loadings = 0))$text == 'ph'), 3L)
 w <- drawn(plot_scatter(x, 'diet', meta, arrows = ab, loadings = 3))
 expect_identical(sum(w$text %in% colnames(counts)), 9L)

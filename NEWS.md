@@ -4092,3 +4092,12 @@
   bound is above `alpha`, so that more bootstrap samples are needed to decide.
   The numbers and `reject` are unchanged. The attribute `p_value_bound` has the
   bound, and `as.data.frame()` a column of each.
+
+* Plots:
+  * `plot_null()` says what its red line is in the caption: "observed", over
+    the line, could cover the subtitle.
+  * `plot_scatter()` of an ordination and `plot_envfit()` keep the names of
+    arrows, centroids and species inside the plot and clear of each other, with
+    a thin line to those that had to move. Long names go on two lines, are
+    drawn smaller, or are cut short. In the panels of a split ordination, the
+    features drawn by default are those whose names have room.

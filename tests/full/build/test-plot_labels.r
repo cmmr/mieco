@@ -159,3 +159,72 @@ expect_silent(plot_rank(o, numerator = 'F1', denominator = 'F2', legend = 'botto
 expect_silent(plot_rank(o, loadings = 0))
 grDevices::dev.off()
 expect_identical(plot_ellipsize(character(0), 1), character(0))
+
+
+#--------------------------------------------------
+# The names of an ordination's arrows and centroids: inside the plot region,
+# clear of each other, near what they name; long ones on two lines, smaller
+# or cut short.
+#--------------------------------------------------
+grDevices::pdf(NULL, width = 5, height = 5)
+graphics::plot(c(-1, 1), c(-1, 1), type = 'n')
+rx  <- graphics::grconvertX(graphics::par('usr')[1:2], 'user', 'inches')
+ry  <- graphics::grconvertY(graphics::par('usr')[3:4], 'user', 'inches')
+inn <- function (b) all(b[, 1] >= rx[1] & b[, 2] <= rx[2] & b[, 3] >= ry[1] & b[, 4] <= ry[2])
+clear <- function (b) {
+  hit <- FALSE
+  for (i in seq_len(nrow(b) - 1)) for (j in (i + 1):nrow(b))
+    hit <- hit || (b[i, 1] < b[j, 2] && b[j, 1] < b[i, 2] && b[i, 3] < b[j, 4] && b[j, 3] < b[i, 4])
+  !hit
+}
+long <- c('g__[Eubacterium] coprostanoligenes group', 'Christensenellaceae R-7 group', 'Prevotella')
+a    <- cbind(c(-0.98, -0.95, 1), c(0.9, 0.88, -1))
+pl   <- plot_place_labels(a[, 1], a[, 2], long, 0.8, tips = TRUE)
+expect_true(inn(pl$boxes) && clear(pl$boxes) && all(pl$clear))
+expect_identical(pl$far, c(FALSE, FALSE, FALSE))
+# An arrow with room has its name beyond its tip, the way it points.
+pl <- plot_place_labels(c(0.3, 0), c(0, -0.3), c('a', 'b'), tips = TRUE)
+expect_true(pl$x[[1]] > 0.3 && abs(pl$y[[1]]) < 1e-9 && pl$y[[2]] < -0.3 && abs(pl$x[[2]]) < 1e-9)
+# Clear of the boxes that are taken; many at one place lead back to it.
+box <- plot_mark_boxes(0.34, 0, 0.2)
+expect_true(clear(rbind(box, plot_place_labels(0.3, 0, 'a', tips = TRUE, taken = box)$boxes)))
+pl <- plot_place_labels(rep(0, 12), rep(0, 12), rep('Prevotella', 12))
+expect_true(all(pl$clear) && any(pl$far) && !all(pl$far))
+expect_silent(plot_draw_placed(pl, 'black'))
+# Sizes: whole, on two lines, smaller, cut short.
+expect_identical(plot_fit_names('Gut', 2, 0.8), list(labels = 'Gut', cex = 0.8))
+expect_identical(plot_fit_names('Fasting glucose', 0.7, 0.8)$labels, 'Fasting\nglucose')
+expect_true(plot_fit_names('Lachnospiraceae', 0.75, 0.8)$cex < 0.8)
+tiny <- plot_fit_names(c(long[[1]], 'Lachnospiraceae_unclassified'), 0.6, 0.8)
+expect_true(tiny$cex == 0.6 && all(endsWith(tiny$labels, '...')) && all(plot_text_w(tiny$labels, 0.6) <= 0.6))
+# Taller than the plot: centred.
+graphics::par(pin = c(2, 0.1))
+graphics::plot(c(-1, 1), c(-1, 1), type = 'n')
+expect_equal(plot_place_labels(0, 0.9, 'x')$y, 0, tolerance = 1e-6)
+grDevices::dev.off()
+
+# In a small panel, the features whose names have room, the first first; as
+# many as asked for otherwise.
+set.seed(3)
+cn  <- matrix(rpois(60 * 12, rep(exp(rnorm(12, 3)), each = 60)), 60, 12, dimnames = list(paste0('s', 1:60), paste('Lachnospiraceae NK4A136 group', 1:12)))
+ds  <- data.frame(site = rep(c('a', 'b', 'c', 'd'), 15), row.names = rownames(cn))
+sp  <- pca(cn, data = ds, split = 'site', cpus = 1)
+arrows_drawn <- function (w, h, ...) {
+  grDevices::pdf(NULL, width = w, height = h)
+  on.exit(grDevices::dev.off())
+  grDevices::dev.control('enable')
+  plot_scatter(sp, ...)
+  txt <- unlist(lapply(grDevices::recordPlot()[[1]], function (op)
+    if (identical(op[[2]][[1]]$name, 'C_text')) Filter(is.character, as.list(op[[2]])[-1])))
+  sum(grepl('Lachno', txt)) / 13   # (each with its halo)
+}
+big <- arrows_drawn(14, 14)
+expect_true(arrows_drawn(5, 5) < big && big > 12L)
+expect_true(arrows_drawn(5, 5, loadings = 12) > 40L)   # (but arrows too short to draw)
+# (What fills more than a fifth of the plot is left out.)
+grDevices::pdf(NULL, width = 5, height = 5)
+graphics::plot(0:1, 0:1, type = 'n')
+pin <- graphics::par('pin')
+expect_identical(ord_loading_room(list(boxes = rbind(c(0, pin[1], 0, pin[2] * 0.1), c(0, 1, 0, 1), c(0, pin[1], 0, pin[2] * 0.09), c(0, pin[1], 0, pin[2] * 0.09)),
+                                       clear = c(TRUE, FALSE, TRUE, TRUE), far = rep(FALSE, 4))), c(TRUE, FALSE, TRUE, FALSE))
+grDevices::dev.off()

@@ -69,7 +69,12 @@
 #'   of [ca()], [cca()] and [dca()]. With `scaling = 'contribution'`, those
 #'   contributing most to the plane first. With `arrows`, how many of them
 #'   to draw.
-#'   In the small panels of a split ordination the default is fewer.
+#'   In the panels of a split ordination, the default is those among the
+#'   first 10 whose names have room in the panel, beside their arrows and
+#'   clear of each other; a number draws that many.
+#'   Names stay inside the plot and are moved to clear each other (a thin
+#'   line leads back to the arrow); long ones are drawn on two lines, or
+#'   smaller, or cut short.
 #' * `arrows`: Features of a table to draw as arrows in place of the
 #'   loadings: the result of [ord_biplot()] for this
 #'   ordination, such as `ord_biplot(ord, count_rollup(counts, "Genus"))`
@@ -474,8 +479,8 @@ plot_mieco_ord <- function (
   if (identical(type, c('scatter', 'rank', 'curve')) || identical(type, c('scatter', 'rank'))) type <- 'scatter'
   args     <- list(...)
   att      <- attributes(x)
-  # (A panel has room for fewer names.)
-  if (missing(loadings) && plot_in_panel()) loadings <- max(3, min(10, floor(1.5 * min(graphics::par('fin')))))
+  # (In a panel, of the 10, those whose names have room: ord_loading_room().)
+  few      <- missing(loadings) && plot_in_panel()
   loadings <- plot_count(loadings, 'loadings')
   kind     <- plot_ellipses_arg(ellipses, conf_level)
   hulls    <- plot_hulls_arg(hulls)
@@ -631,27 +636,35 @@ plot_mieco_ord <- function (
 
   ext <- plot_arrow_ext(pts)
 
-  if (!is.null(load) && nrow(load)) {
-    if (sc$style == 'points') {
-      graphics::points(load[, 1], load[, 2], pch = 4, col = PLOT_MUTED)
-      plot_label(load[, 1], load[, 2], rownames(load), col = PLOT_MUTED, pos = 3, cex = 0.8)
-    }
-    else if (sc$style == 'rays') {
-      ord_plot_rays(load, sc$col, sc$label)
-    }
-    else {
-      plot_arrows(load, col = PLOT_MUTED, lty = if (is.null(tl)) 1 else tl$lty)
-    }
+  # The names, each clear of the others: the centroids' first, then the
+  # constraints', then the features', where these leave room.
+  pl_cen <- pl_con <- NULL
+  if (!is.null(cen)) {
+    lc     <- ord_centroid_labels(rownames(cen), g, look, ord_formula_vars(x))
+    pl_cen <- plot_place_labels(cen[, 1], cen[, 2], lc$labels, font = 2)
   }
+  taken <- if (!is.null(cen)) rbind(pl_cen$boxes, plot_mark_boxes(cen[, 1], cen[, 2]))
+  if (!is.null(arr_con) && nrow(arr_con)) {
+    arr_con <- arr_con * plot_arrow_mul(arr_con, ext)
+    arr_con <- arr_con[plot_arrow_keep(0, 0, arr_con[, 1], arr_con[, 2]), , drop = FALSE]
+    pl_con  <- plot_place_labels(arr_con[, 1], arr_con[, 2], rownames(arr_con), 0.8, tips = TRUE, taken = taken)
+  }
+  taken <- rbind(taken, pl_con$boxes)
+
+  if (!is.null(load) && nrow(load))
+    ord_plot_loadings(load, sc, if (is.null(tl)) 1 else tl$lty, taken, few)
 
   if (!is.null(sc$links))
     ord_plot_links(load, sc$links)
 
-  if (!is.null(arr_con) && nrow(arr_con))
-    plot_arrows(arr_con * plot_arrow_mul(arr_con, ext), col = PLOT_HIGHLIGHT)
-
-  if (!is.null(cen))
-    ord_plot_centroids(cen, g, look, ord_formula_vars(x))
+  if (!is.null(pl_con)) {
+    if (nrow(arr_con)) graphics::arrows(0, 0, arr_con[, 1], arr_con[, 2], length = 0.08, col = PLOT_HIGHLIGHT)
+    plot_draw_placed(pl_con, PLOT_HIGHLIGHT)
+  }
+  if (!is.null(pl_cen)) {
+    graphics::points(cen[, 1], cen[, 2], pch = 3, col = lc$col, cex = 1.2, lwd = 2)
+    plot_draw_placed(pl_cen, lc$col)
+  }
 
   plot_legend_outside(lay)
 
@@ -858,14 +871,6 @@ ord_overlays <- function (
 
 # Marks each centroid with a cross, and labels it (see
 # ord_centroid_labels()), the labels spread so that none covers another.
-ord_plot_centroids <- function (cen, g, look, vars = NULL) {
-  lc <- ord_centroid_labels(rownames(cen), g, look, vars)
-  graphics::points(cen[, 1], cen[, 2], pch = 3, col = lc$col, cex = 1.2, lwd = 2)
-  plot_spread_labels(cen[, 1], cen[, 2], lc$labels, col = lc$col, font = 2)
-  invisible()
-}
-
-
 # The labels and colours of centroids named `nms`. The centroids of the
 # plotted groups are labelled with the group and coloured as its samples:
 # those of plsda() and oplsda() (named by group), and those of a
@@ -1643,15 +1648,39 @@ ord_link_pairs <- function (links, nms) {
 }
 
 
-# Rays from the origin to `cols`, coloured by `col`, labelled where `label`.
-ord_plot_rays <- function (cols, col, label) {
-  keep <- plot_arrow_keep(0, 0, cols[, 1], cols[, 2])
-  if (!any(keep)) return (invisible())
-  graphics::arrows(0, 0, cols[keep, 1], cols[keep, 2], length = 0.06, col = col[keep])
-  lab <- keep & label
-  if (any(lab))
-    plot_label(cols[lab, 1] * 1.08, cols[lab, 2] * 1.08, rownames(cols)[lab], col = col[lab], cex = 0.8)
+# The features `load` of a scatter (their coordinates, the most important
+# first), as `sc` (ord_plot_scaling()) draws them: points, or arrows from the
+# origin of line types `lty`, coloured by `sc$col` and named where `sc$label`.
+# Their names clear the labels whose boxes are `taken`. With `few`, only the
+# features whose names have room are drawn.
+ord_plot_loadings <- function (load, sc, lty, taken, few) {
+  tips <- sc$style != 'points'
+  lty  <- rep_len(lty, nrow(load))
+  keep <- !tips | plot_arrow_keep(0, 0, load[, 1], load[, 2])
+  at   <- which(keep & sc$label)
+  pl   <- plot_place_labels(load[at, 1], load[at, 2], rownames(load)[at], 0.8, tips = tips, taken = taken)
+  if (few) {
+    ok <- ord_loading_room(pl)
+    keep[at[!ok]] <- FALSE
+    at <- at[ok]
+    for (nm in c('px', 'py', 'x', 'y', 'labels', 'far')) pl[[nm]] <- pl[[nm]][ok]
+  }
+  if (any(keep)) {
+    if (tips) graphics::arrows(0, 0, load[keep, 1], load[keep, 2], length = if (sc$style == 'rays') 0.06 else 0.08, col = sc$col[keep], lty = lty[keep])
+    else graphics::points(load[keep, 1], load[keep, 2], pch = 4, col = sc$col[keep])
+  }
+  plot_draw_placed(pl, sc$col[at])
   invisible()
+}
+
+# Which of the features placed in `pl` (plot_place_labels()), the most
+# important first, a small panel has room for: those whose names clear the
+# others, beside their arrows' tips, and fill up to a fifth of the plot region
+# between them.
+ord_loading_room <- function (pl) {
+  area <- (pl$boxes[, 2] - pl$boxes[, 1]) * (pl$boxes[, 4] - pl$boxes[, 3])
+  ok   <- pl$clear & !pl$far
+  ok & cumsum(ifelse(ok, area, 0)) <= 0.2 * prod(graphics::par('pin'))
 }
 
 
