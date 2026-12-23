@@ -827,6 +827,17 @@ had offered as valid. What changed:
   samples, a number or an argument's name: `lefse()`'s `boot_fraction`).
   `DATA_RULES` holds the rules that use them; an entry's `rules` are its
   FN_RULES and its DATA_RULES. A condition the summary can't settle holds.
+- **Conditions about several values, and two arguments** (2026-12-23):
+  `some` and `none` for an argument that takes several values (at least one,
+  or none, of them is one of these; `is` never holds for several), and
+  `above`, a number greater than another argument's, which holds when
+  either isn't a number ("auto"). They are each other's negations (`some`,
+  `none`), so a rule with one turns round into a `when` with the other:
+  `alpha_clme()`'s `nodes`.
+- **Parts** (2026-12-23): `FN_PARTS` has the tables that a function's
+  results can have where they are not all those of its kind
+  (`RESULT_PARTS`): tests, ordinations, source tracking. `test-probes.r`
+  compares both with the probes' results.
 - **Under a wrapper**, the method's rules apply, with the wrapper's names
   (`WRAPPER_ARG_NAMES`: `dist_test()`'s `groups` is `mantel()`'s `y`),
   except those about how the method is called (`groups` / `formula` /

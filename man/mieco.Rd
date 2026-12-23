@@ -77,6 +77,9 @@ result's history. For a function that takes several tables as a list
 (\code{\link[=rpca_joint]{rpca_joint()}}, \code{\link[=diablo]{diablo()}}), named by table: each table's history,
 when it has one.
 \item \code{tables}: for such a function, the tables' names.
+\item \code{levels}: for \code{\link[=alpha_clme]{alpha_clme()}}, the levels of the ordered variable in
+the order tested: a list of one character vector, named by the
+variable.
 }
 
 The steps of the first argument that is a mieco result come first, so a

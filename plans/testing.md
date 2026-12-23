@@ -55,6 +55,18 @@ file says why, how the existing tests were moved, and what was measured.
 - In prose, `tests/full/{build,validation}/test-<name>.r` means the file of
   that name in each tier.
 
+- The runner attaches a copy of mieco's namespace, so that tests can call
+  internal functions, and removes the copy's `.__NAMESPACE__.` (2026-12-23).
+  With it, R took the copy for a namespace among the global environments, and
+  its byte compiler stopped with an error at every function a test defines,
+  each time one was called; and each failure ran full garbage collections,
+  whose time grows with what is in memory. `test-nonsyntactic_names.r` took
+  60 s alone, 50 of them in collections, and 10 minutes after
+  `test-mieco_schema.r` (which leaves 400 MB of results and cached schema) in
+  the same process; now 12 s and 10 s. `test-mieco_schema.r` went from 303 s
+  to 124 s. A script that attaches the namespace to run a test file should do
+  the same.
+
 
 ## Moving a file into the tiers
 
