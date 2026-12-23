@@ -261,6 +261,14 @@ Authors@R: c(
       role    = c("ctb", "cph"),
       comment = "GeographicLib's geodesic routines (geo_dist(method = 'geodesic'))"),
     person(
+      "moxi authors",
+      role    = "cph",
+      comment = "moxi's C library, which reads moxi files (read_moxi())"),
+    person(
+      "Meta Platforms, Inc. and affiliates",
+      role    = c("ctb", "cph"),
+      comment = "the decoder of the Zstandard library (read_moxi())"),
+    person(
       "Alkek Center for Metagenomics and Microbiome Research", 
       role = c("cph", "fnd") ))
 Description: A toolkit for microbial ecology, from a count table to figures
