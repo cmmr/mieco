@@ -3731,5 +3731,12 @@
   `tree`, which failed when samples were columns (`margin = 2`) and the tree
   had tips that were not in the table.
 
-
-
+* The second table of `cross_assoc()`, `halla()` and `coinertia()`, `y`:
+  `coinertia()` takes `data`, and `y` as the names of its columns, as the
+  other two do (`data` is its third argument, before `x_method`); all three
+  take an rbiom, phyloseq or SummarizedExperiment object, or any other
+  table `x` may be, as `y`. `mieco_schema()` describes `y` as columns of
+  `data` (type `"columns"`, no longer `r_only`), so `mieco_check()` and
+  `mieco_resolve()` check the columns named and say when `y` is missing.
+  Their `supplies` may name any argument the caller gives the function
+  itself, such as a `y` that is a table.

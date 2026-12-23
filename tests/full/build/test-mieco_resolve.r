@@ -292,6 +292,27 @@
   expect_true(mieco_resolve('assoc_network_compare', list(groups = 'Sex'), sm2, supplies = c('x', 'y', 'counts'))$ok)
   expect_identical(mieco_resolve('pcoa', list(), supplies = 1)$problems[[1]]$arg, 'supplies')
 
+  # The second table of two (`y`): by column names, it is judged; not
+  # given, it is missing, unless the caller supplies it itself.
+  yd <- data.frame(ph = c(1, 2, 4), warm = c(TRUE, FALSE, TRUE), site = c('a', 'b', 'c'))
+  for (fn in c('cross_assoc', 'halla', 'coinertia')) {
+    p <- mieco_resolve(fn, list(), yd)$problems
+    expect_identical(p, list(list(arg = 'y', message = paste0('`', fn, '()` needs `y`.'), type = 'missing')), info = fn)
+    expect_true(mieco_resolve(fn, list(), yd, supplies = c('x', 'y', 'data'))$ok, info = fn)
+    expect_true(mieco_resolve(fn, list(), yd, supplies = 'x')$params$y$required, info = fn)
+    expect_identical(mieco_check(fn, list(y = list('ph', 'warm')), yd)$y, c('ph', 'warm'), info = fn)
+    expect_error(mieco_check(fn, list(y = 'site'), yd), '`y` must name numeric columns: site is not', class = 'mieco_input_error')
+    expect_error(mieco_check(fn, list(y = c('ph', 'pH')), yd), '`y`: `data` has no column "pH"', class = 'mieco_input_error')
+    # From R, a table, or a vector of numbers.
+    expect_identical(mieco_check(fn, list(y = yd[1:2]), yd)$y, yd[1:2], info = fn)
+    expect_identical(mieco_check(fn, list(y = c(1, 5, 2)), yd)$y, c(1, 5, 2), info = fn)
+    expect_false(mieco_resolve(fn, list(y = 5), yd)$ok, info = fn)
+  }
+  # A `y` supplied by the caller is a value like any other to the rules.
+  expect_true(mieco_resolve('mantel', list(), supplies = c('dm', 'y'))$ok)
+  st <- mieco:::schema_state(list(), list(y = list(name = 'y')), supplies = 'y')
+  expect_true(st$given('y') && st$set('y') && inherits(st$value('y'), 'mieco_supplied'))
+
 #})
 
 

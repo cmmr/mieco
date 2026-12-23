@@ -945,7 +945,9 @@ schema_wrapper <- function (fn) {
 #'   - `"samples"`: one value per sample, given as the name of a column of
 #'     `data` (whose kind `class` gives: `"categorical"`, `"numeric"` or
 #'     `"any"`) or as the values;
-#'   - `"columns"`: names of columns of `data`;
+#'   - `"columns"`: names of columns of `data` (where `forms` has
+#'     `"counts"`, the columns make a second table, and logical ones, read
+#'     as 0 and 1, pass for `"numeric"`);
 #'   - `"features"`: features of the count table, by name, (1-based)
 #'     index, or a logical vector;
 #'   - `"levels"`: values of the column that the argument named in `of`
@@ -1177,10 +1179,12 @@ mieco_schema <- function (fn = NULL) {
 #'        kind of result that the function draws, and accepts it when one
 #'        accepts it.
 #'
-#' @param supplies  The arguments only an R caller gives (`r_only` in the
-#'        schema) that the caller will give the function itself, such as
-#'        `c("counts", "data", "tree")`; the others are taken as not
-#'        given. A rule that needs one of a set (`any_of`, `one_of`) then
+#' @param supplies  The arguments that the caller will give the function
+#'        itself, not in `args`: those only an R caller gives (`r_only` in
+#'        the schema), such as `c("counts", "data", "tree")`, the others of
+#'        which are taken as not given; and any other whose value is not
+#'        for `args`, such as a second table for [cross_assoc()]'s `y`,
+#'        which is then not missing. A rule that needs one of a set (`any_of`, `one_of`) then
 #'        asks for one the caller can give, and a rule on one of them is
 #'        judged. `NULL` (the default): whether such an argument is given is
 #'        not known, and a rule that depends on one is left to the function;
@@ -1378,6 +1382,8 @@ schema_type <- function (name, type, spec, value, args, info) {
 
     values = {
       if (!is.atomic(value) || !length(value)) bad('must be a vector of values.')
+      # Text given for numeric columns is their names.
+      if (spec$type == 'columns' && identical(spec$class, 'numeric') && is.character(value)) bad('must name columns of `data`, or be numbers.')
       if (!is.null(info$n_samples) && length(value) != info$n_samples)
         bad('must have one value per sample (', info$n_samples, '), not ', length(value), '.')
       value
@@ -1492,7 +1498,12 @@ schema_type <- function (name, type, spec, value, args, info) {
       if (!inherits(value, 'dist') && !is.matrix(value)) bad('must be distances.')
       value
     },
-    counts = , tree = , ordination = , result = , alpha = , object = , metadata = , dots = value,
+    counts = , ordination = {
+      if (is.atomic(value) && is.null(dim(value)))
+        bad(if (type == 'counts') 'must be a count table.' else 'must be an ordination.')
+      value
+    },
+    tree = , result = , alpha = , object = , metadata = , dots = value,
 
     stop_mieco('Internal error: unknown schema type "', type, '".')
   )
@@ -1530,7 +1541,11 @@ schema_columns <- function (name, spec, value, cols) {
       msg_arg(name), ': `data` has no column ', paste0('"', miss, '"', collapse = ', '),
       '. Its columns: ', paste(names(cols), collapse = ', '), '.', arg = name )
   if (identical(spec$class, 'numeric')) {
-    num <- vapply(cols[value], function (k) identical(k$class, 'numeric'), logical(1))
+    # Those of a second table (cross_assoc()'s `y`) may be logical, which
+    # it reads as 0 and 1.
+    lgl <- function (k) identical(spec$type, 'columns') && 'counts' %in% spec$forms && !isTRUE(k$factor) &&
+      length(k$levels) && all(k$levels %in% c('FALSE', 'TRUE'))
+    num <- vapply(cols[value], function (k) identical(k$class, 'numeric') || lgl(k), logical(1))
     if (!all(num))
       stop_input(msg_arg(name), ' must name numeric columns: ', paste(value[!num], collapse = ', '), ' is not.', arg = name)
   }

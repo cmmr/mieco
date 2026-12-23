@@ -148,6 +148,10 @@ LINKAGE  <- c('average', 'complete', 'single', 'ward.D', 'ward.D2', 'mcquitty', 
 SAMPLES  <- function (class = 'any', ...) arg('samples', class = class, ...)
 # nocov end
 FEATURES <- arg('features', max_n = NA)
+# A second table (`y` of cross_assoc(), halla() and coinertia()): numeric
+# columns of `data` by name, which a web form can give, or, from R, a table.
+SECOND_TABLE <- arg('columns', class = 'numeric', max_n = NA, forms = c('columns', 'values', 'table', 'counts'),
+                    note = 'Numeric columns of `data`; or, from R, a table of the same samples.')
 FEATURE1 <- arg('features', max_n = 1)
 # The control samples: a value of `groups` (dysbiosis_score(); also
 # percentile_norm()'s, item 114). PARAM_SPECS' `control` is a level of
@@ -304,7 +308,7 @@ PARAM_SPECS <- list(
   n            = INT1,
   fn           = arg('string', note = 'A name from `names(mieco_schema())`.'),
   args         = arg('list', r_only = TRUE),
-  supplies     = arg('string', max_n = NA, note = 'Names of arguments that only an R caller gives.'),
+  supplies     = arg('string', max_n = NA, note = 'Names of arguments that the caller gives the function itself.'),
   keys         = arg('string', max_n = NA, note = 'Keys of list_references().'),
 
   # Plots.
@@ -864,8 +868,8 @@ FN_PARAMS <- list(
   coinertia          = list(
     x        = arg('counts', r_only = TRUE, forms = c('counts', 'table', 'dist', 'ordination'),
                    note = 'Any numeric table, samples in rows (counts, metabolites, environmental variables), a dist object, or an ordination.'),
-    y        = arg('counts', r_only = TRUE, forms = c('counts', 'table', 'dist', 'ordination'),
-                   note = 'As `x`, with the same samples (matched by name).'),
+    y        = arg('columns', class = 'numeric', max_n = NA, forms = c('columns', 'values', 'table', 'counts', 'dist', 'ordination'),
+                   note = 'Numeric columns of `data`; or, from R, any of the types `x` may be, of the same samples.'),
     x_method = arg('choice', choices = c('pca', 'pca_scaled', 'ca', 'pcoa'),
                    null = "'pcoa' when `x` is a dist object, 'pca' otherwise.",
                    note = "'pcoa' only, for a dist object; 'pca' or 'pca_scaled' for an ordination; 'ca' needs non-negative values, and only one of the two can be 'ca'."),
@@ -899,9 +903,9 @@ FN_PARAMS <- list(
                             prevalences = arg('number', min = 0, max_n = NA, note = 'Each as `prevalence`: fractions, numbers of samples, or both.')),
   core_abundance     = list(detection = FR_DETECTION, prevalence = FR_PREVALENCE),
   shared_features    = list(detection = FR_DETECTION, prevalence = FR_PREVALENCE),
-  cross_assoc        = list(x = arg('counts', r_only = TRUE), y = TABLE,
+  cross_assoc        = list(x = arg('counts', r_only = TRUE), y = SECOND_TABLE,
                             given = arg('columns', class = 'any', max_n = NA, forms = c('columns', 'formula', 'table'))),
-  halla              = list(x = arg('counts', r_only = TRUE), y = TABLE,
+  halla              = list(x = arg('counts', r_only = TRUE), y = SECOND_TABLE,
                             method = arg('choice', choices = c('spearman', 'pearson'))),
   coda_lasso         = list(y = SAMPLES('any'),
                             given = arg('columns', class = 'any', max_n = NA, forms = c('columns', 'formula', 'table'))),

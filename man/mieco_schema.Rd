@@ -127,7 +127,9 @@ sub- and superscripts), never as markup.
 \item \code{"samples"}: one value per sample, given as the name of a column of
 \code{data} (whose kind \code{class} gives: \code{"categorical"}, \code{"numeric"} or
 \code{"any"}) or as the values;
-\item \code{"columns"}: names of columns of \code{data};
+\item \code{"columns"}: names of columns of \code{data} (where \code{forms} has
+\code{"counts"}, the columns make a second table, and logical ones, read
+as 0 and 1, pass for \code{"numeric"});
 \item \code{"features"}: features of the count table, by name, (1-based)
 index, or a logical vector;
 \item \code{"levels"}: values of the column that the argument named in \code{of}

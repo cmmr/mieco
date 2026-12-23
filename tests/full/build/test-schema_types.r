@@ -48,7 +48,9 @@
   d <- stats::dist(1:3)
   expect_identical(st('dist', d), d)
   bad(st('dist', 1:3), 'must be distances.')
-  expect_identical(st('counts', 5), 5)
+  expect_identical(st('counts', list(1)), list(1))
+  expect_error(st('counts', 5), 'must be a count table')
+  expect_error(st('ordination', 'x'), 'must be an ordination')
   expect_error(st('no_such_type', 1), 'unknown schema type "no_such_type"', fixed = TRUE)
 
   # Limits on one side only, exclusive or not.

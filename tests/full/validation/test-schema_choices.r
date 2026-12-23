@@ -34,6 +34,7 @@
       v <- ev(nm)
       if (inherits(v, 'formula')) v <- paste(deparse(v), collapse = ' ')
       if (is.atomic(v) && !is.null(v)) args[[nm]] <- v
+      else if (!is.null(v)) sup <- c(sup, nm)
     }
     tab  <- ev('counts')
     meta <- ev('data')
