@@ -9,7 +9,7 @@ rpca_joint() or ctf() also plot_curve() (see Several tables
 and Repeated measures); the plots a result has
 are listed in attr(x, &quot;.mieco&quot;)$plots (see mieco). That is the plot
 of every ordination: from dist_ord(), count_ord(), pcoa(), mds(),
-nmds(), isomap(), tsne(), umap(), pacmap(),
+nmds(), isomap(), tsne(), umap(), pacmap(), phate(),
 diffusion_map(), dbrda(), capscale(), capda(), rda(), cca(),
 ca(), pca(), rpca(), rpca_phylo(), rpca_joint(), ctf(),
 dpcoa(), lda(), plsda(), oplsda(), or procrustes()."><meta property="og:description" content="plot() of an ordination calls plot_scatter(): the samples on two axes,
@@ -22,7 +22,7 @@ rpca_joint() or ctf() also plot_curve() (see Several tables
 and Repeated measures); the plots a result has
 are listed in attr(x, &quot;.mieco&quot;)$plots (see mieco). That is the plot
 of every ordination: from dist_ord(), count_ord(), pcoa(), mds(),
-nmds(), isomap(), tsne(), umap(), pacmap(),
+nmds(), isomap(), tsne(), umap(), pacmap(), phate(),
 diffusion_map(), dbrda(), capscale(), capda(), rda(), cca(),
 ca(), pca(), rpca(), rpca_phylo(), rpca_joint(), ctf(),
 dpcoa(), lda(), plsda(), oplsda(), or procrustes()."><meta property="og:image" content="https://cmmr.github.io/mieco/logo.png"></head><body>
@@ -86,7 +86,7 @@ loadings on one axis (see <strong>Rank plots</strong> below), and one of
 and <strong>Repeated measures</strong>); the plots a result has
 are listed in <code>attr(x, ".mieco")$plots</code> (see <a href="mieco.html">mieco</a>). That is the plot
 of every ordination: from <code><a href="dist_ord.html">dist_ord()</a></code>, <code><a href="count_ord.html">count_ord()</a></code>, <code><a href="pcoa.html">pcoa()</a></code>, <code><a href="mds.html">mds()</a></code>,
-<code><a href="nmds.html">nmds()</a></code>, <code><a href="isomap.html">isomap()</a></code>, <code><a href="tsne.html">tsne()</a></code>, <code><a href="umap.html">umap()</a></code>, <code><a href="pacmap.html">pacmap()</a></code>,
+<code><a href="nmds.html">nmds()</a></code>, <code><a href="isomap.html">isomap()</a></code>, <code><a href="tsne.html">tsne()</a></code>, <code><a href="umap.html">umap()</a></code>, <code><a href="pacmap.html">pacmap()</a></code>, <code><a href="phate.html">phate()</a></code>,
 <code><a href="diffusion_map.html">diffusion_map()</a></code>, <code><a href="dbrda.html">dbrda()</a></code>, <code><a href="capscale.html">capscale()</a></code>, <code><a href="capda.html">capda()</a></code>, <code><a href="rda.html">rda()</a></code>, <code><a href="cca.html">cca()</a></code>,
 <code><a href="ca.html">ca()</a></code>, <code><a href="pca.html">pca()</a></code>, <code><a href="rpca.html">rpca()</a></code>, <code><a href="rpca_phylo.html">rpca_phylo()</a></code>, <code><a href="rpca_joint.html">rpca_joint()</a></code>, <code><a href="ctf.html">ctf()</a></code>,
 <code><a href="dpcoa.html">dpcoa()</a></code>, <code><a href="lda.html">lda()</a></code>, <code><a href="plsda.html">plsda()</a></code>, <code><a href="oplsda.html">oplsda()</a></code>, or <code><a href="procrustes.html">procrustes()</a></code>.</p>
@@ -113,13 +113,13 @@ and for an ordination of distances, the distances' metric, such as
 <li><p><strong>Axis labels</strong>: the axes' names, with the percentage of the variance
 each explains (the <code>prop</code> attribute), for methods that have one.</p></li>
 <li><p><strong>Subtitle</strong>: how well the method fit, for methods that measure it: the
-<code>stress</code> of <code><a href="mds.html">mds()</a></code> and <code><a href="nmds.html">nmds()</a></code>, the <code>kl_divergence</code> of <code><a href="tsne.html">tsne()</a></code>, the
+<code>stress</code> of <code><a href="mds.html">mds()</a></code>, <code><a href="nmds.html">nmds()</a></code> and <code><a href="phate.html">phate()</a></code>, the <code>kl_divergence</code> of <code><a href="tsne.html">tsne()</a></code>, the
 \(R^2\) (<code>r_squared</code> and <code>adj_r_squared</code>) of a constrained
 ordination, <code>r2x</code> and <code>r2y</code> of <code><a href="oplsda.html">oplsda()</a></code>, and the <code>ss</code> of
 <code><a href="procrustes.html">procrustes()</a></code>; and for a covariance biplot, the share of the variance
 the plane explains.</p></li>
 <li><p><strong>Caption</strong>, under the plot: the method's settings, for <code><a href="pcoa.html">pcoa()</a></code>,
-<code><a href="isomap.html">isomap()</a></code>, <code><a href="tsne.html">tsne()</a></code>, <code><a href="umap.html">umap()</a></code> and <code><a href="pacmap.html">pacmap()</a></code>; the biplot's <code>scaling</code>,
+<code><a href="isomap.html">isomap()</a></code>, <code><a href="tsne.html">tsne()</a></code>, <code><a href="umap.html">umap()</a></code>, <code><a href="pacmap.html">pacmap()</a></code> and <code><a href="phate.html">phate()</a></code>; the biplot's <code>scaling</code>,
 when one is given; and the <code>ellipses</code>, <code>hulls</code> and <code>spiders</code> drawn.</p></li>
 </ul><p>The axes have the same scale (<code>asp = 1</code>), so that distances on the plot
 are true to the ordination; give <code>asp = NA</code> to let each axis fill the

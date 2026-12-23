@@ -1378,6 +1378,21 @@
   block Lanczos, the same for any `cpus`;
   `dist_ord(dm, "diffusion_map")` (or `"diffmap"`) runs it.
 
+- New [`phate()`](https://cmmr.github.io/mieco/reference/phate.md) runs
+  PHATE (Potential of Heat-diffusion for Affinity-based Trajectory
+  Embedding; Moon et al. 2019), which shows trajectories, branches and
+  gradients in two dimensions: a random walk of `t` steps among near
+  neighbours, distances between the logarithms of where the walks end
+  (`gamma = 1`; or their square roots, `0`, or the probabilities, `-1`),
+  and metric MDS of those, by
+  [`mds()`](https://cmmr.github.io/mieco/reference/mds.md)’s SMACOF.
+  `t = "auto"` takes the knee of the von Neumann entropy (the `entropy`
+  attribute). Written from the paper alone: the reference implementation
+  is under a non-commercial licence, so its code was not read and its
+  outputs are not stored. Works from `dm`, with a warning when the
+  neighbour graph is in separate pieces; threaded C, the same for any
+  `cpus`; `dist_ord(dm, "phate")` runs it.
+
 - New [`pacmap()`](https://cmmr.github.io/mieco/reference/pacmap.md)
   runs Pairwise Controlled Manifold Approximation (PaCMAP; Wang, Huang,
   Rudin & Shaposhnik 2021), a neighbour embedding that pulls each

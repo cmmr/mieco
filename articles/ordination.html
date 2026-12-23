@@ -200,97 +200,105 @@ t-SNE.</td>
 mid-near pairs.</td>
 </tr>
 <tr class="even">
+<td align="left"><code><a href="../reference/phate.html">phate()</a></code></td>
+<td align="left">Potential of Heat-diffusion for Affinity-based
+Trajectory Embedding (PHATE)</td>
+<td align="left"><code>dm</code></td>
+<td align="left">Branching trajectories and gradients, with the noise
+around them smoothed away.</td>
+</tr>
+<tr class="odd">
 <td align="left"><code><a href="../reference/diffusion_map.html">diffusion_map()</a></code></td>
 <td align="left">Diffusion Map</td>
 <td align="left"><code>dm</code></td>
 <td align="left">Gradients and trajectories, by a random walk among near
 neighbours.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left"><code><a href="../reference/dbrda.html">dbrda()</a></code></td>
 <td align="left">Distance-based Redundancy Analysis (db-RDA)</td>
 <td align="left"><code>dm</code></td>
 <td align="left">Axes that sample metadata explain (a constrained
 ordination).</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left"><code><a href="../reference/capscale.html">capscale()</a></code></td>
 <td align="left">Constrained Analysis of Principal Coordinates</td>
 <td align="left"><code>dm</code></td>
 <td align="left">The same, as <code>vegan::capscale()</code> computes
 it.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left"><code><a href="../reference/capda.html">capda()</a></code></td>
 <td align="left">Discriminant CAP (Anderson &amp; Willis)</td>
 <td align="left"><code>dm</code></td>
 <td align="left">Axes that best separate known groups, from any
 distances (supervised).</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left"><code><a href="../reference/rda.html">rda()</a></code></td>
 <td align="left">Redundancy Analysis (RDA)</td>
 <td align="left">counts</td>
 <td align="left">Axes of (transformed) counts that sample metadata
 explain.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left"><code><a href="../reference/cca.html">cca()</a></code></td>
 <td align="left">Canonical Correspondence Analysis (CCA)</td>
 <td align="left">counts</td>
 <td align="left">The same in the chi-square metric, for species with
 unimodal responses.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left"><code><a href="../reference/pca.html">pca()</a></code></td>
 <td align="left">Principal Component Analysis (PCA)</td>
 <td align="left">counts</td>
 <td align="left">Euclidean geometry of (transformed) counts, with
 feature loadings.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left"><code><a href="../reference/ca.html">ca()</a></code></td>
 <td align="left">Correspondence Analysis (CA)</td>
 <td align="left">counts</td>
 <td align="left">The chi-square geometry of species profiles, for
 unimodal responses.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left"><code><a href="../reference/rpca.html">rpca()</a></code></td>
 <td align="left">Robust Aitchison PCA</td>
 <td align="left">counts</td>
 <td align="left">Sparse compositional data, such as microbiome
 counts.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left"><code><a href="../reference/dpcoa.html">dpcoa()</a></code></td>
 <td align="left">Double Principal Coordinate Analysis (DPCoA)</td>
 <td align="left">counts</td>
 <td align="left">Samples and taxa together, in a space shaped by the
 phylogeny.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left"><code><a href="../reference/lda.html">lda()</a></code></td>
 <td align="left">Linear Discriminant Analysis (LDA)</td>
 <td align="left">counts</td>
 <td align="left">Axes that best separate known groups, from a few
 features (supervised).</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left"><code><a href="../reference/plsda.html">plsda()</a></code></td>
 <td align="left">Partial Least Squares Discriminant Analysis</td>
 <td align="left">counts</td>
 <td align="left">Axes that best separate known groups (a supervised
 ordination).</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left"><code><a href="../reference/oplsda.html">oplsda()</a></code></td>
 <td align="left">Orthogonal PLS Discriminant Analysis (OPLS-DA)</td>
 <td align="left">counts</td>
 <td align="left">One axis that separates two groups, and others for the
 rest (supervised).</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left"><code><a href="../reference/splsda.html">splsda()</a></code></td>
 <td align="left">Sparse PLS Discriminant Analysis (sPLS-DA)</td>
 <td align="left">counts</td>
@@ -399,30 +407,45 @@ run them all.</p>
 names shown by <code>list_dist_ords('id')</code>.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/dist_ords.html">list_dist_ords</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="co">#&gt;               id                                                     name</span></span>
-<span><span class="co">#&gt; 1          capda Discriminant Canonical Analysis of Principal Coordinates</span></span>
-<span><span class="co">#&gt; 2       capscale            Constrained Analysis of Principal Coordinates</span></span>
-<span><span class="co">#&gt; 3          dbrda                       Distance-based Redundancy Analysis</span></span>
-<span><span class="co">#&gt; 4  diffusion_map                                            Diffusion Map</span></span>
-<span><span class="co">#&gt; 5         isomap                                Isometric Feature Mapping</span></span>
-<span><span class="co">#&gt; 6            mds                          Metric Multidimensional Scaling</span></span>
-<span><span class="co">#&gt; 7           nmds                      Non-metric Multidimensional Scaling</span></span>
-<span><span class="co">#&gt; 8         pacmap               Pairwise Controlled Manifold Approximation</span></span>
-<span><span class="co">#&gt; 9           pcoa                           Principal Coordinates Analysis</span></span>
-<span><span class="co">#&gt; 10          tsne              t-distributed Stochastic Neighbor Embedding</span></span>
-<span><span class="co">#&gt; 11          umap            Uniform Manifold Approximation and Projection</span></span>
-<span><span class="co">#&gt;    design     input continuous covariates blocked random cost draws cpus</span></span>
-<span><span class="co">#&gt; 1  groups distances      FALSE      FALSE    TRUE   none  n^2  TRUE TRUE</span></span>
-<span><span class="co">#&gt; 2   model distances       TRUE       TRUE   FALSE   none  n^3 FALSE TRUE</span></span>
-<span><span class="co">#&gt; 3   model distances       TRUE       TRUE   FALSE   none  n^2 FALSE TRUE</span></span>
-<span><span class="co">#&gt; 4    none distances      FALSE      FALSE   FALSE   none    n FALSE TRUE</span></span>
-<span><span class="co">#&gt; 5    none distances      FALSE      FALSE   FALSE   none  n^2 FALSE TRUE</span></span>
-<span><span class="co">#&gt; 6    none distances      FALSE      FALSE   FALSE   none  n^2  TRUE TRUE</span></span>
-<span><span class="co">#&gt; 7    none distances      FALSE      FALSE   FALSE   none  n^2  TRUE TRUE</span></span>
-<span><span class="co">#&gt; 8    none distances      FALSE      FALSE   FALSE   none    n FALSE TRUE</span></span>
-<span><span class="co">#&gt; 9    none distances      FALSE      FALSE   FALSE   none  n^2 FALSE TRUE</span></span>
-<span><span class="co">#&gt; 10   none distances      FALSE      FALSE   FALSE   none  n^2 FALSE TRUE</span></span>
-<span><span class="co">#&gt; 11   none distances      FALSE      FALSE   FALSE   none    n FALSE TRUE</span></span>
+<span><span class="co">#&gt;               id</span></span>
+<span><span class="co">#&gt; 1          capda</span></span>
+<span><span class="co">#&gt; 2       capscale</span></span>
+<span><span class="co">#&gt; 3          dbrda</span></span>
+<span><span class="co">#&gt; 4  diffusion_map</span></span>
+<span><span class="co">#&gt; 5         isomap</span></span>
+<span><span class="co">#&gt; 6            mds</span></span>
+<span><span class="co">#&gt; 7           nmds</span></span>
+<span><span class="co">#&gt; 8         pacmap</span></span>
+<span><span class="co">#&gt; 9           pcoa</span></span>
+<span><span class="co">#&gt; 10         phate</span></span>
+<span><span class="co">#&gt; 11          tsne</span></span>
+<span><span class="co">#&gt; 12          umap</span></span>
+<span><span class="co">#&gt;                                                                   name design</span></span>
+<span><span class="co">#&gt; 1             Discriminant Canonical Analysis of Principal Coordinates groups</span></span>
+<span><span class="co">#&gt; 2                        Constrained Analysis of Principal Coordinates  model</span></span>
+<span><span class="co">#&gt; 3                                   Distance-based Redundancy Analysis  model</span></span>
+<span><span class="co">#&gt; 4                                                        Diffusion Map   none</span></span>
+<span><span class="co">#&gt; 5                                            Isometric Feature Mapping   none</span></span>
+<span><span class="co">#&gt; 6                                      Metric Multidimensional Scaling   none</span></span>
+<span><span class="co">#&gt; 7                                  Non-metric Multidimensional Scaling   none</span></span>
+<span><span class="co">#&gt; 8                           Pairwise Controlled Manifold Approximation   none</span></span>
+<span><span class="co">#&gt; 9                                       Principal Coordinates Analysis   none</span></span>
+<span><span class="co">#&gt; 10 Potential of Heat-diffusion for Affinity-based Trajectory Embedding   none</span></span>
+<span><span class="co">#&gt; 11                         t-distributed Stochastic Neighbor Embedding   none</span></span>
+<span><span class="co">#&gt; 12                       Uniform Manifold Approximation and Projection   none</span></span>
+<span><span class="co">#&gt;        input continuous covariates blocked random cost draws cpus</span></span>
+<span><span class="co">#&gt; 1  distances      FALSE      FALSE    TRUE   none  n^2  TRUE TRUE</span></span>
+<span><span class="co">#&gt; 2  distances       TRUE       TRUE   FALSE   none  n^3 FALSE TRUE</span></span>
+<span><span class="co">#&gt; 3  distances       TRUE       TRUE   FALSE   none  n^2 FALSE TRUE</span></span>
+<span><span class="co">#&gt; 4  distances      FALSE      FALSE   FALSE   none    n FALSE TRUE</span></span>
+<span><span class="co">#&gt; 5  distances      FALSE      FALSE   FALSE   none  n^2 FALSE TRUE</span></span>
+<span><span class="co">#&gt; 6  distances      FALSE      FALSE   FALSE   none  n^2  TRUE TRUE</span></span>
+<span><span class="co">#&gt; 7  distances      FALSE      FALSE   FALSE   none  n^2  TRUE TRUE</span></span>
+<span><span class="co">#&gt; 8  distances      FALSE      FALSE   FALSE   none    n FALSE TRUE</span></span>
+<span><span class="co">#&gt; 9  distances      FALSE      FALSE   FALSE   none  n^2 FALSE TRUE</span></span>
+<span><span class="co">#&gt; 10 distances      FALSE      FALSE   FALSE   none  n^3 FALSE TRUE</span></span>
+<span><span class="co">#&gt; 11 distances      FALSE      FALSE   FALSE   none  n^2 FALSE TRUE</span></span>
+<span><span class="co">#&gt; 12 distances      FALSE      FALSE   FALSE   none    n FALSE TRUE</span></span>
 <span><span class="co">#&gt;                    citation        tier</span></span>
 <span><span class="co">#&gt; 1              anderson2003    standard</span></span>
 <span><span class="co">#&gt; 2              legendre1999    standard</span></span>
@@ -433,20 +456,22 @@ names shown by <code>list_dist_ords('id')</code>.</p>
 <span><span class="co">#&gt; 7               kruskal1964 recommended</span></span>
 <span><span class="co">#&gt; 8                  wang2021  specialist</span></span>
 <span><span class="co">#&gt; 9                 gower1966 recommended</span></span>
-<span><span class="co">#&gt; 10               maaten2008    standard</span></span>
-<span><span class="co">#&gt; 11              mcinnes2018    standard</span></span>
-<span><span class="co">#&gt;                                                                              use_when</span></span>
-<span><span class="co">#&gt; 1    Find axes of distances that best separate known groups, and test the separation.</span></span>
-<span><span class="co">#&gt; 2                   Run a constrained ordination of distances, as vegan's capscale().</span></span>
-<span><span class="co">#&gt; 3       Show how much of the distances metadata explain, on axes constrained by them.</span></span>
-<span><span class="co">#&gt; 4          Show samples along continuous trajectories, such as development over time.</span></span>
-<span><span class="co">#&gt; 5     Show samples along a curved gradient, by distances along their neighbour graph.</span></span>
-<span><span class="co">#&gt; 6            Show samples with metric MDS (SMACOF), keeping the distances themselves.</span></span>
-<span><span class="co">#&gt; 7  Show samples so that their rank order of distances is preserved, for any distance.</span></span>
-<span><span class="co">#&gt; 8            Show both local and global structure in two dimensions, for exploration.</span></span>
-<span><span class="co">#&gt; 9            Show samples in a few axes that preserve their beta diversity distances.</span></span>
-<span><span class="co">#&gt; 10            Show local clusters of samples in two dimensions, for exploration only.</span></span>
-<span><span class="co">#&gt; 11        Show clusters and some global structure in two dimensions, for exploration.</span></span>
+<span><span class="co">#&gt; 10                 moon2019  specialist</span></span>
+<span><span class="co">#&gt; 11               maaten2008    standard</span></span>
+<span><span class="co">#&gt; 12              mcinnes2018    standard</span></span>
+<span><span class="co">#&gt;                                                                                  use_when</span></span>
+<span><span class="co">#&gt; 1        Find axes of distances that best separate known groups, and test the separation.</span></span>
+<span><span class="co">#&gt; 2                       Run a constrained ordination of distances, as vegan's capscale().</span></span>
+<span><span class="co">#&gt; 3           Show how much of the distances metadata explain, on axes constrained by them.</span></span>
+<span><span class="co">#&gt; 4              Show samples along continuous trajectories, such as development over time.</span></span>
+<span><span class="co">#&gt; 5         Show samples along a curved gradient, by distances along their neighbour graph.</span></span>
+<span><span class="co">#&gt; 6                Show samples with metric MDS (SMACOF), keeping the distances themselves.</span></span>
+<span><span class="co">#&gt; 7      Show samples so that their rank order of distances is preserved, for any distance.</span></span>
+<span><span class="co">#&gt; 8                Show both local and global structure in two dimensions, for exploration.</span></span>
+<span><span class="co">#&gt; 9                Show samples in a few axes that preserve their beta diversity distances.</span></span>
+<span><span class="co">#&gt; 10 Show branching trajectories and gradients in two dimensions, with noise smoothed away.</span></span>
+<span><span class="co">#&gt; 11                Show local clusters of samples in two dimensions, for exploration only.</span></span>
+<span><span class="co">#&gt; 12            Show clusters and some global structure in two dimensions, for exploration.</span></span>
 <span><span class="co">#&gt;     seed  tree added</span></span>
 <span><span class="co">#&gt; 1   TRUE FALSE 0.1.0</span></span>
 <span><span class="co">#&gt; 2  FALSE FALSE 0.1.0</span></span>
@@ -458,7 +483,8 @@ names shown by <code>list_dist_ords('id')</code>.</p>
 <span><span class="co">#&gt; 8   TRUE FALSE 0.1.0</span></span>
 <span><span class="co">#&gt; 9  FALSE FALSE 0.1.0</span></span>
 <span><span class="co">#&gt; 10  TRUE FALSE 0.1.0</span></span>
-<span><span class="co">#&gt; 11  TRUE FALSE 0.1.0</span></span></code></pre></div>
+<span><span class="co">#&gt; 11  TRUE FALSE 0.1.0</span></span>
+<span><span class="co">#&gt; 12  TRUE FALSE 0.1.0</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="non-euclidean-distances">Non-Euclidean distances<a class="anchor" aria-label="anchor" href="#non-euclidean-distances"></a>

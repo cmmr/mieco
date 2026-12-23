@@ -339,8 +339,8 @@ sub- and superscripts), never as markup.
   [`count_ord()`](https://cmmr.github.io/mieco/reference/count_ord.md)'s;
   `arrows` takes the
   [`ord_biplot()`](https://cmmr.github.io/mieco/reference/ord_biplot.md)
-  of every method but the embeddings (`tsne`, `umap`, `pacmap`, `isomap`
-  and `diffusion_map`).
+  of every method but the embeddings (`tsne`, `umap`, `pacmap`, `phate`,
+  `isomap` and `diffusion_map`).
 
 - `made_by`: For an argument of type `"result"`: the functions whose
   results it takes, which a program runs as a step before, such as
@@ -466,5 +466,5 @@ for the methods each wrapper runs.
 
     # Every function described.
     length(mieco_schema())
-#> [1] 380
+#> [1] 381
 ```

@@ -300,6 +300,7 @@ take the count table itself, run by name with
 | [`tsne()`](https://cmmr.github.io/mieco/reference/tsne.md) | t-distributed Stochastic Neighbor Embedding |
 | [`umap()`](https://cmmr.github.io/mieco/reference/umap.md) | Uniform Manifold Approximation and Projection |
 | [`pacmap()`](https://cmmr.github.io/mieco/reference/pacmap.md) | Pairwise Controlled Manifold Approximation (PaCMAP) |
+| [`phate()`](https://cmmr.github.io/mieco/reference/phate.md) | Potential of Heat-diffusion for Affinity-based Trajectory Embedding (PHATE) |
 | [`dbrda()`](https://cmmr.github.io/mieco/reference/dbrda.md) | Distance-based Redundancy Analysis (db-RDA) |
 | [`capscale()`](https://cmmr.github.io/mieco/reference/capscale.md) | Constrained Analysis of Principal Coordinates |
 | [`capda()`](https://cmmr.github.io/mieco/reference/capda.md) | Discriminant Canonical Analysis of Principal Coordinates (CAP) |

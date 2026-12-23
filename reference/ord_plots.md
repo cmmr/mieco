@@ -36,6 +36,7 @@ plot of every ordination: from
 [`tsne()`](https://cmmr.github.io/mieco/reference/tsne.md),
 [`umap()`](https://cmmr.github.io/mieco/reference/umap.md),
 [`pacmap()`](https://cmmr.github.io/mieco/reference/pacmap.md),
+[`phate()`](https://cmmr.github.io/mieco/reference/phate.md),
 [`diffusion_map()`](https://cmmr.github.io/mieco/reference/diffusion_map.md),
 [`dbrda()`](https://cmmr.github.io/mieco/reference/dbrda.md),
 [`capscale()`](https://cmmr.github.io/mieco/reference/capscale.md),
@@ -85,8 +86,9 @@ The plot is made of what `x` holds:
 
 - **Subtitle**: how well the method fit, for methods that measure it:
   the `stress` of
-  [`mds()`](https://cmmr.github.io/mieco/reference/mds.md) and
-  [`nmds()`](https://cmmr.github.io/mieco/reference/nmds.md), the
+  [`mds()`](https://cmmr.github.io/mieco/reference/mds.md),
+  [`nmds()`](https://cmmr.github.io/mieco/reference/nmds.md) and
+  [`phate()`](https://cmmr.github.io/mieco/reference/phate.md), the
   `kl_divergence` of
   [`tsne()`](https://cmmr.github.io/mieco/reference/tsne.md), the
   \\R^2\\ (`r_squared` and `adj_r_squared`) of a constrained ordination,
@@ -101,8 +103,9 @@ The plot is made of what `x` holds:
   [`pcoa()`](https://cmmr.github.io/mieco/reference/pcoa.md),
   [`isomap()`](https://cmmr.github.io/mieco/reference/isomap.md),
   [`tsne()`](https://cmmr.github.io/mieco/reference/tsne.md),
-  [`umap()`](https://cmmr.github.io/mieco/reference/umap.md) and
-  [`pacmap()`](https://cmmr.github.io/mieco/reference/pacmap.md); the
+  [`umap()`](https://cmmr.github.io/mieco/reference/umap.md),
+  [`pacmap()`](https://cmmr.github.io/mieco/reference/pacmap.md) and
+  [`phate()`](https://cmmr.github.io/mieco/reference/phate.md); the
   biplot's `scaling`, when one is given; and the `ellipses`, `hulls` and
   `spiders` drawn.
 

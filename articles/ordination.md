@@ -67,6 +67,7 @@ plot(dm, 'Species', iris)
 | [`tsne()`](https://cmmr.github.io/mieco/reference/tsne.md) | t-distributed Stochastic Neighbor Embedding | `dm` | Separating clusters; distances between clusters mean little. |
 | [`umap()`](https://cmmr.github.io/mieco/reference/umap.md) | Uniform Manifold Approximation and Projection | `dm` | Clusters, with more of the global layout kept than t-SNE. |
 | [`pacmap()`](https://cmmr.github.io/mieco/reference/pacmap.md) | Pairwise Controlled Manifold Approximation (PaCMAP) | `dm` | Clusters, kept in place relative to each other by mid-near pairs. |
+| [`phate()`](https://cmmr.github.io/mieco/reference/phate.md) | Potential of Heat-diffusion for Affinity-based Trajectory Embedding (PHATE) | `dm` | Branching trajectories and gradients, with the noise around them smoothed away. |
 | [`diffusion_map()`](https://cmmr.github.io/mieco/reference/diffusion_map.md) | Diffusion Map | `dm` | Gradients and trajectories, by a random walk among near neighbours. |
 | [`dbrda()`](https://cmmr.github.io/mieco/reference/dbrda.md) | Distance-based Redundancy Analysis (db-RDA) | `dm` | Axes that sample metadata explain (a constrained ordination). |
 | [`capscale()`](https://cmmr.github.io/mieco/reference/capscale.md) | Constrained Analysis of Principal Coordinates | `dm` | The same, as `vegan::capscale()` computes it. |
@@ -203,30 +204,45 @@ by `list_dist_ords('id')`.
 ``` r
 
 list_dist_ords()
-#>               id                                                     name
-#> 1          capda Discriminant Canonical Analysis of Principal Coordinates
-#> 2       capscale            Constrained Analysis of Principal Coordinates
-#> 3          dbrda                       Distance-based Redundancy Analysis
-#> 4  diffusion_map                                            Diffusion Map
-#> 5         isomap                                Isometric Feature Mapping
-#> 6            mds                          Metric Multidimensional Scaling
-#> 7           nmds                      Non-metric Multidimensional Scaling
-#> 8         pacmap               Pairwise Controlled Manifold Approximation
-#> 9           pcoa                           Principal Coordinates Analysis
-#> 10          tsne              t-distributed Stochastic Neighbor Embedding
-#> 11          umap            Uniform Manifold Approximation and Projection
-#>    design     input continuous covariates blocked random cost draws cpus
-#> 1  groups distances      FALSE      FALSE    TRUE   none  n^2  TRUE TRUE
-#> 2   model distances       TRUE       TRUE   FALSE   none  n^3 FALSE TRUE
-#> 3   model distances       TRUE       TRUE   FALSE   none  n^2 FALSE TRUE
-#> 4    none distances      FALSE      FALSE   FALSE   none    n FALSE TRUE
-#> 5    none distances      FALSE      FALSE   FALSE   none  n^2 FALSE TRUE
-#> 6    none distances      FALSE      FALSE   FALSE   none  n^2  TRUE TRUE
-#> 7    none distances      FALSE      FALSE   FALSE   none  n^2  TRUE TRUE
-#> 8    none distances      FALSE      FALSE   FALSE   none    n FALSE TRUE
-#> 9    none distances      FALSE      FALSE   FALSE   none  n^2 FALSE TRUE
-#> 10   none distances      FALSE      FALSE   FALSE   none  n^2 FALSE TRUE
-#> 11   none distances      FALSE      FALSE   FALSE   none    n FALSE TRUE
+#>               id
+#> 1          capda
+#> 2       capscale
+#> 3          dbrda
+#> 4  diffusion_map
+#> 5         isomap
+#> 6            mds
+#> 7           nmds
+#> 8         pacmap
+#> 9           pcoa
+#> 10         phate
+#> 11          tsne
+#> 12          umap
+#>                                                                   name design
+#> 1             Discriminant Canonical Analysis of Principal Coordinates groups
+#> 2                        Constrained Analysis of Principal Coordinates  model
+#> 3                                   Distance-based Redundancy Analysis  model
+#> 4                                                        Diffusion Map   none
+#> 5                                            Isometric Feature Mapping   none
+#> 6                                      Metric Multidimensional Scaling   none
+#> 7                                  Non-metric Multidimensional Scaling   none
+#> 8                           Pairwise Controlled Manifold Approximation   none
+#> 9                                       Principal Coordinates Analysis   none
+#> 10 Potential of Heat-diffusion for Affinity-based Trajectory Embedding   none
+#> 11                         t-distributed Stochastic Neighbor Embedding   none
+#> 12                       Uniform Manifold Approximation and Projection   none
+#>        input continuous covariates blocked random cost draws cpus
+#> 1  distances      FALSE      FALSE    TRUE   none  n^2  TRUE TRUE
+#> 2  distances       TRUE       TRUE   FALSE   none  n^3 FALSE TRUE
+#> 3  distances       TRUE       TRUE   FALSE   none  n^2 FALSE TRUE
+#> 4  distances      FALSE      FALSE   FALSE   none    n FALSE TRUE
+#> 5  distances      FALSE      FALSE   FALSE   none  n^2 FALSE TRUE
+#> 6  distances      FALSE      FALSE   FALSE   none  n^2  TRUE TRUE
+#> 7  distances      FALSE      FALSE   FALSE   none  n^2  TRUE TRUE
+#> 8  distances      FALSE      FALSE   FALSE   none    n FALSE TRUE
+#> 9  distances      FALSE      FALSE   FALSE   none  n^2 FALSE TRUE
+#> 10 distances      FALSE      FALSE   FALSE   none  n^3 FALSE TRUE
+#> 11 distances      FALSE      FALSE   FALSE   none  n^2 FALSE TRUE
+#> 12 distances      FALSE      FALSE   FALSE   none    n FALSE TRUE
 #>                    citation        tier
 #> 1              anderson2003    standard
 #> 2              legendre1999    standard
@@ -237,20 +253,22 @@ list_dist_ords()
 #> 7               kruskal1964 recommended
 #> 8                  wang2021  specialist
 #> 9                 gower1966 recommended
-#> 10               maaten2008    standard
-#> 11              mcinnes2018    standard
-#>                                                                              use_when
-#> 1    Find axes of distances that best separate known groups, and test the separation.
-#> 2                   Run a constrained ordination of distances, as vegan's capscale().
-#> 3       Show how much of the distances metadata explain, on axes constrained by them.
-#> 4          Show samples along continuous trajectories, such as development over time.
-#> 5     Show samples along a curved gradient, by distances along their neighbour graph.
-#> 6            Show samples with metric MDS (SMACOF), keeping the distances themselves.
-#> 7  Show samples so that their rank order of distances is preserved, for any distance.
-#> 8            Show both local and global structure in two dimensions, for exploration.
-#> 9            Show samples in a few axes that preserve their beta diversity distances.
-#> 10            Show local clusters of samples in two dimensions, for exploration only.
-#> 11        Show clusters and some global structure in two dimensions, for exploration.
+#> 10                 moon2019  specialist
+#> 11               maaten2008    standard
+#> 12              mcinnes2018    standard
+#>                                                                                  use_when
+#> 1        Find axes of distances that best separate known groups, and test the separation.
+#> 2                       Run a constrained ordination of distances, as vegan's capscale().
+#> 3           Show how much of the distances metadata explain, on axes constrained by them.
+#> 4              Show samples along continuous trajectories, such as development over time.
+#> 5         Show samples along a curved gradient, by distances along their neighbour graph.
+#> 6                Show samples with metric MDS (SMACOF), keeping the distances themselves.
+#> 7      Show samples so that their rank order of distances is preserved, for any distance.
+#> 8                Show both local and global structure in two dimensions, for exploration.
+#> 9                Show samples in a few axes that preserve their beta diversity distances.
+#> 10 Show branching trajectories and gradients in two dimensions, with noise smoothed away.
+#> 11                Show local clusters of samples in two dimensions, for exploration only.
+#> 12            Show clusters and some global structure in two dimensions, for exploration.
 #>     seed  tree added
 #> 1   TRUE FALSE 0.1.0
 #> 2  FALSE FALSE 0.1.0
@@ -263,6 +281,7 @@ list_dist_ords()
 #> 9  FALSE FALSE 0.1.0
 #> 10  TRUE FALSE 0.1.0
 #> 11  TRUE FALSE 0.1.0
+#> 12  TRUE FALSE 0.1.0
 ```
 
 ## Non-Euclidean distances

@@ -291,6 +291,7 @@ Every ordination function
 [`isomap()`](https://cmmr.github.io/mieco/reference/isomap.md),
 [`tsne()`](https://cmmr.github.io/mieco/reference/tsne.md),
 [`umap()`](https://cmmr.github.io/mieco/reference/umap.md),
+[`phate()`](https://cmmr.github.io/mieco/reference/phate.md),
 `diffusion_map()`, and so
 [`dist_ord()`](https://cmmr.github.io/mieco/reference/dist_ord.md))
 returns the same kind of object: a numeric matrix with one row per

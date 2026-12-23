@@ -247,6 +247,7 @@ Every ordination function
 [`nmds()`](https://cmmr.github.io/mieco/reference/nmds.md), `isomap()`,
 [`tsne()`](https://cmmr.github.io/mieco/reference/tsne.md),
 [`umap()`](https://cmmr.github.io/mieco/reference/umap.md),
+[`phate()`](https://cmmr.github.io/mieco/reference/phate.md),
 [`diffusion_map()`](https://cmmr.github.io/mieco/reference/diffusion_map.md),
 and so
 [`dist_ord()`](https://cmmr.github.io/mieco/reference/dist_ord.md))

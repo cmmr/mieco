@@ -400,6 +400,9 @@ take the count table.
   Manifold Approximation and Projection (UMAP)
 - [`pacmap()`](https://cmmr.github.io/mieco/reference/pacmap.md) :
   Pairwise Controlled Manifold Approximation (PaCMAP)
+- [`phate()`](https://cmmr.github.io/mieco/reference/phate.md) :
+  Potential of Heat-diffusion for Affinity-based Trajectory Embedding
+  (PHATE)
 - [`diffusion_map()`](https://cmmr.github.io/mieco/reference/diffusion_map.md)
   : Diffusion Map
 - [`dbrda()`](https://cmmr.github.io/mieco/reference/dbrda.md) :

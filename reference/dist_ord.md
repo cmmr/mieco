@@ -39,8 +39,8 @@ dist_ord(
 
   The name of an ordination method: `"capda"`, `"capscale"`, `"dbrda"`,
   `"diffusion_map"`, `"isomap"`, `"mds"`, `"nmds"`, `"pacmap"`,
-  `"pcoa"`, `"tsne"`, or `"umap"`. Flexible matching is supported (see
-  below). Programmatic access via
+  `"pcoa"`, `"phate"`, `"tsne"`, or `"umap"`. Flexible matching is
+  supported (see below). Programmatic access via
   [`list_dist_ords()`](https://cmmr.github.io/mieco/reference/dist_ords.md).
 
 - groups:
@@ -80,6 +80,7 @@ dist_ord(
   [`nmds()`](https://cmmr.github.io/mieco/reference/nmds.md),
   [`pacmap()`](https://cmmr.github.io/mieco/reference/pacmap.md),
   [`pcoa()`](https://cmmr.github.io/mieco/reference/pcoa.md),
+  [`phate()`](https://cmmr.github.io/mieco/reference/phate.md),
   [`tsne()`](https://cmmr.github.io/mieco/reference/tsne.md), and
   [`umap()`](https://cmmr.github.io/mieco/reference/umap.md). `seed` is
   ignored by the methods that have no random parts (`capscale`, `dbrda`,
@@ -114,6 +115,7 @@ The method's result, as described in "Ordination result" below.
 | `nmds` | Non-metric Multidimensional Scaling (NMDS) |
 | `pacmap` | Pairwise Controlled Manifold Approximation (PaCMAP) |
 | `pcoa` | Principal Coordinates Analysis (PCoA) |
+| `phate` | Potential of Heat-diffusion for Affinity-based Trajectory Embedding (PHATE) |
 | `tsne` | t-distributed Stochastic Neighbor Embedding (t-SNE) |
 | `umap` | Uniform Manifold Approximation and Projection (UMAP) |
 
@@ -139,7 +141,7 @@ have eigenvalues (`capscale`, `dbrda`, `diffusion_map`, `isomap`,
 [`rpca()`](https://cmmr.github.io/mieco/reference/rpca.md); `capda`
 returns up to 3, and at most one fewer than the number of groups), and
 `n_axes = 2` for those that fit a layout in a fixed number of dimensions
-(`mds`, `nmds`, `pacmap`, `tsne`, and `umap`).
+(`mds`, `nmds`, `pacmap`, `phate`, `tsne`, and `umap`).
 
 **The design**
 
@@ -183,9 +185,9 @@ ambiguity with future additions to the list of methods.
 **Same names in other packages**
 
 `ape::pcoa()`, `vegan::pca()`, `vegan::dbrda()`, `vegan::capscale()`,
-`vegan::isomap()` (whose `k` is the number of neighbours, not axes), and
-`uwot::umap()` share names with mieco's functions, and whichever package
-was attached last masks the other's. Write
+`vegan::isomap()` (whose `k` is the number of neighbours, not axes),
+`uwot::umap()` and `phateR::phate()` share names with mieco's functions,
+and whichever package was attached last masks the other's. Write
 [`mieco::pcoa()`](https://cmmr.github.io/mieco/reference/pcoa.md) and so
 on, or use `dist_ord()`, which always runs mieco's, to be sure.
 
@@ -203,6 +205,7 @@ Every ordination function
 [`isomap()`](https://cmmr.github.io/mieco/reference/isomap.md),
 [`tsne()`](https://cmmr.github.io/mieco/reference/tsne.md),
 [`umap()`](https://cmmr.github.io/mieco/reference/umap.md),
+[`phate()`](https://cmmr.github.io/mieco/reference/phate.md),
 [`diffusion_map()`](https://cmmr.github.io/mieco/reference/diffusion_map.md),
 and so `dist_ord()`) returns the same kind of object: a numeric matrix
 with one row per sample and one column per axis, so that it can go
@@ -272,6 +275,7 @@ plain matrix or data frame without the attributes.
 [`nmds()`](https://cmmr.github.io/mieco/reference/nmds.md),
 [`pacmap()`](https://cmmr.github.io/mieco/reference/pacmap.md),
 [`pcoa()`](https://cmmr.github.io/mieco/reference/pcoa.md),
+[`phate()`](https://cmmr.github.io/mieco/reference/phate.md),
 [`tsne()`](https://cmmr.github.io/mieco/reference/tsne.md),
 [`umap()`](https://cmmr.github.io/mieco/reference/umap.md),
 [`list_dist_ords()`](https://cmmr.github.io/mieco/reference/dist_ords.md);
