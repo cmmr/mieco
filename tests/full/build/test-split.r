@@ -419,9 +419,9 @@ e <- mieco_schema('alpha_kruskal')$split
 expect_identical(e, list(max_columns = 1L, adjust = TRUE, plots = list(box = 'panels', forest = 'combined', scatter = 'panels')))
 expect_identical(mieco_schema('alpha_clme')$split$plots, list(box = 'panels'))
 expect_true(mieco_schema('alpha_test')$split$adjust)
-expect_null(mieco_schema('permanova')$split)
+expect_null(mieco_schema('pairwise_letters')$split)
 takes <- names(Filter(function (f) 'split' %in% names(formals(f)), mget(getNamespaceExports('mieco'), ns, mode = 'function', ifnotfound = NA)))
-expect_identical(sort(takes), sort(c('alpha_test', names(ns$SPLIT_FNS))))
+expect_identical(sort(takes), sort(c('alpha_test', 'dist_test', 'da_test', names(ns$SPLIT_FNS))))
 s <- mieco_schema('plot_box')$kinds
 expect_identical(s$alpha_test$split$shows, 'panels')
 expect_identical(s$alpha_test$split$shared_axes, 'both')
@@ -449,4 +449,4 @@ expect_silent(mieco_check('plot_box', list(shared_axes = 'y'), kind = attr(res, 
 expect_silent(mieco_check('plot_box', list(shared_axes = 'y')))
 expect_error(mieco_check('plot_box', list(shared_axes = 'z'), kind = res), 'shared_axes')
 expect_error(mieco_check('plot_box', list(panels = 'gut'), kind = split_level(res, 'gut')), 'has no argument')
-expect_error(mieco_check('plot_ma', list(), kind = c('da_ttest', 'da', 'split')), "can't show a split result", fixed = TRUE)
+expect_error(mieco_check('plot_rank', list(), kind = c('da_ttest', 'da', 'split')), "can't show a split result", fixed = TRUE)

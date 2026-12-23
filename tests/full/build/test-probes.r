@@ -74,9 +74,10 @@ NEEDS_MORE <- c('dbmem:map')
 grDevices::pdf(NULL)
 # Parts that a function's results can have, but its probe's doesn't.
 PARTS_SOMETIMES <- list(
-  anosim = 'pairwise', mrpp = 'pairwise', permanova = 'pairwise', permdisp = 'pairwise', dist_test = 'pairwise',
+  anosim = 'pairwise', mrpp = 'pairwise', permanova = 'pairwise', permdisp = 'pairwise', dist_test = c('pairwise', 'kernels'),
   count_ord = 'biplot', dist_ord = 'biplot', rda = 'biplot',  # with constraints
   beta_partition_multi = 'draws',                             # with `n_sites`
+  da_lm = c('pairwise', 'means'), da_test = c('pairwise', 'means'), edger = 'f_test', edger_lrt = 'lr_test',
   alpha_kruskal = 'pairwise', alpha_test = 'pairwise', split_level = 'pairwise',
   alpha_lm = c('pairwise', 'means', 'random_effects'), alpha_gam = c('pairwise', 'means') )
 

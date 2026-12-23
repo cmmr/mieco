@@ -419,7 +419,27 @@ SPLIT_PROBES <- list(
   alpha_cor      = quote(alpha_cor(adiv, 'x', meta, p_adjust = 'BH', split = 'grp', cpus = cpus)),
   alpha_lm       = quote(alpha_lm(adiv, ~ g3 + x, meta, term = 'g3', pairwise = TRUE, split = 'grp', cpus = cpus)),
   alpha_clme     = quote(alpha_clme(adiv, groups = 'day', data = meta, n_bootstraps = 100L, split = 'grp', cpus = cpus)),
-  alpha_test     = quote(alpha_test(adiv, 'kruskal', 'g3', meta, split = c(rep('u', 8), rep('v', 11), 'w'), cpus = cpus)) )
+  alpha_test     = quote(alpha_test(adiv, 'kruskal', 'g3', meta, split = c(rep('u', 8), rep('v', 11), 'w'), cpus = cpus)),
+
+  # Tests of distances.
+  permanova      = quote(permanova(dm, ~ grp + x, meta, by = 'terms', permutations = 99, split = rep(c('u', 'v'), 10), cpus = cpus)),
+  anosim         = quote(anosim(dm, 'g3', meta, pairwise = TRUE, permutations = 9, p_adjust = 'BH', split = 'grp', cpus = cpus)),
+  mrpp           = quote(mrpp(dm, 'g3', meta, permutations = 99, split = 'grp', cpus = cpus)),
+  permdisp       = quote(permdisp(dm, 'g3', meta, pairwise = TRUE, permutations = 9, split = 'grp', split_adjust = 'level', cpus = cpus)),
+  mirkat         = quote(mirkat(list(bray = dm, canberra = canberra(counts)), 'x', meta, permutations = 99, split = 'grp', cpus = cpus)),
+  mantel         = quote(mantel(dm, 'x', meta, permutations = 99, split = 'grp', cpus = cpus)),
+  mantel_partial = quote(mantel_partial(dm, 'x', 'day', meta, permutations = 99, split = 'grp', cpus = cpus)),
+  dist_test      = quote(dist_test(dm, 'permanova', 'x', meta, permutations = 99, split = c(rep('u', 8), rep('v', 11), 'w'), cpus = cpus)),
+
+  # Differential abundance: two groups, a model, and those that decide again.
+  da_ttest       = quote(da_ttest(cz, 'grp', meta, split = rep(c('u', 'v'), 10), cpus = cpus)),
+  da_lm          = quote(da_lm(cz, ~ grp * x, meta, term = 'grp', pairwise = TRUE, split = rep(c('u', 'v'), 10), cpus = cpus)),
+  linda          = quote(linda(cz, ~ x, meta, split = 'grp', split_adjust = 'level', cpus = cpus)),
+  deseq2         = quote(deseq2(xd, groups = g12, fit_type = 'mean', split = rep(c('u', 'v'), 6), cpus = cpus)),
+  ancombc2       = quote(ancombc2(cz, 'grp', meta, split = rep(c('u', 'v'), 10), cpus = cpus)),
+  maaslin3       = quote(maaslin3(cz, ~ x, meta, n_draws = 50L, split = 'grp', cpus = cpus)),
+  dirmult_ttest  = quote(dirmult_ttest(counts, 'grp', meta, n_draws = 8L, split = rep(c('u', 'v'), 10), cpus = cpus)),
+  da_test        = quote(da_test(cz, 'ancom', 'grp', meta, split = rep(c('u', 'v', 'v', 'w', 'w'), 4), cpus = cpus)) )
 
 
 # Results for the plots of kinds that SCHEMA_PROBES's results don't have:

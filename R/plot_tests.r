@@ -135,7 +135,7 @@ plot_mieco_mrpp <- function (x, type = c('bar', 'null'), ...) {
     list(
       main = test_title(x), sub = test_subtitle(x),
       ylab = 'Mean within-group distance', col = 'grey85',
-      ylim = c(0, 1.5 * top), las = 1 ), xcat = b$xcat,
+      xlim = b$xlim, ylim = c(0, 1.5 * top), las = 1 ), xcat = b$xcat,
     legend = plot_legend_spec(
       'right', c('Observed delta', 'Expected delta'),
       col = c(PLOT_HIGHLIGHT, 'black'), lty = c(1, 2), lwd = 2 ))
@@ -161,7 +161,7 @@ plot_mieco_permdisp <- function (x, type = c('bar', 'null'), ...) {
     list(
       main = test_title(x), sub = test_subtitle(x),
       ylab = sprintf('Mean distance to group %s', if (identical(x$type, 'median')) 'median' else 'centroid'),
-      col = 'grey85', ylim = c(0, 1.1 * max(d, na.rm = TRUE)), las = 1 ))
+      col = 'grey85', xlim = b$xlim, ylim = c(0, 1.1 * max(d, na.rm = TRUE)), las = 1 ))
 
   invisible(x)
 }
@@ -272,13 +272,14 @@ test_plot_null <- function (x, ...) {
 
 # The bars `v` (named) of a plot. In a panel of a split result's figure, with
 # a place for the bars of every panel, and their names as plot_frame()'s
-# categories. Returns list(values, xcat).
+# categories. Returns list(values, xcat, xlim).
 panel_bars <- function (v) {
   if (!plot_in_panel()) return (list(values = v))
   panel_exact()
   lev <- panel_places(names(v))
   at  <- 0.7 + 1.2 * (seq_along(lev) - 1)  # barplot()'s
-  list(values = stats::setNames(unname(v[lev]), lev), xcat = list(at = at, labels = lev, tick = FALSE))
+  list(values = stats::setNames(unname(v[lev]), lev), xcat = list(at = at, labels = lev, tick = FALSE),
+       xlim = c(0.2, 1.2 * length(lev)))
 }
 
 

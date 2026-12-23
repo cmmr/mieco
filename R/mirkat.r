@@ -804,7 +804,7 @@ plot_mieco_mirkat <- function (x, type = c('bar', 'null'), ...) {
     list(
       main = test_title(x), sub = test_subtitle(x),
       ylab = if (adj) '-log10(adjusted p-value)' else '-log10(p-value)', col = 'grey85',
-      ylim = c(0, 1.15 * top), las = 1 ),
+      xlim = b$xlim, ylim = c(0, 1.15 * top), las = 1 ),
     legend = if (nrow(x$kernels) > 1 && !is.na(all)) plot_legend_spec(
       'right', c('Omnibus p-value', 'p = 0.05'), col = c(PLOT_HIGHLIGHT, 'black'),
       lty = c(1, 2), lwd = c(2, 1) ))

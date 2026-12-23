@@ -232,18 +232,22 @@ if (requireNamespace('mgcv', quietly = TRUE)) {
 
 expect_identical(names(ns$SPLIT_PLOTS), names(MIECO_PLOTS))
 for (k in names(MIECO_PLOTS)) {
-  expect_true(setequal(names(ns$SPLIT_PLOTS[[k]]), MIECO_PLOTS[[k]]), info = k)
+  expect_true(all(MIECO_PLOTS[[k]] %in% names(ns$SPLIT_PLOTS[[k]])), info = k)
+  # (More are plots that only split results have.)
+  own <- ns$split_own_plots(k)
+  expect_identical(own, if (k %in% c('test', 'mrpp', 'permdisp', 'mirkat')) 'dotchart' else character(0), info = k)
   expect_true(all(ns$SPLIT_PLOTS[[k]] %in% c('panels', 'combined', 'none')), info = k)
 }
 expect_identical(ns$split_plot_tier(c('deseq2', 'da', 'features'), 'volcano'), 'panels')
 expect_identical(ns$split_plot_tier(c('deseq2', 'da', 'features'), 'rank'), 'none')
-expect_identical(ns$split_plot_tier(c('permanova', 'test'), 'null'), 'none')
+expect_identical(ns$split_plot_tier(c('permanova', 'test'), 'null'), 'panels')
+expect_identical(ns$split_plot_tier(c('permanova', 'test'), 'dotchart'), 'combined')
 expect_identical(ns$split_plot_tier('alpha_test', 'nope'), 'none')
 expect_identical(ns$split_plot_tier('methods_text', 'box'), 'none')
 expect_identical(ns$split_axes('ord', 'scatter'), 'none')
 # Those that a function makes now: a combined one has its drawing function.
 for (k in ns$split_kinds()) for (p in names(ns$SPLIT_PLOTS[[k]])[ns$SPLIT_PLOTS[[k]] == 'combined'])
-  expect_false(is.null(ns$mieco_method('plot_combined', structure(list(), .mieco = list(kind = c(k, 'alpha_test'))))), info = k)
+  expect_false(is.null(ns$mieco_method('plot_combined', structure(list(), .mieco = list(kind = if (startsWith(k, 'alpha')) c(k, 'alpha_test') else c(k, 'test'))))), info = k)
 
 # The grid: the largest panels, a little wider than high.
 expect_identical(ns$panel_grid(2, 10, 7), c(1, 2))
