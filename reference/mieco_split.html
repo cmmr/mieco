@@ -93,16 +93,23 @@ couldn't be tested, with the reason.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The functions that take <code>split</code>: <code><a href="alpha_test.html">alpha_test()</a></code> and each of its tests
-(<code><a href="alpha_wilcoxon.html">alpha_wilcoxon()</a></code>, <code><a href="alpha_wilcoxon.html">alpha_ttest()</a></code>, <code><a href="alpha_wilcoxon.html">alpha_kruskal()</a></code>, <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>,
-<code><a href="alpha_wilcoxon.html">alpha_cor()</a></code>, <code><a href="alpha_gam.html">alpha_gam()</a></code> and <code><a href="alpha_clme.html">alpha_clme()</a></code>); <code><a href="dist_test.html">dist_test()</a></code> and each
-of its tests (<code><a href="permanova.html">permanova()</a></code>, <code><a href="anosim.html">anosim()</a></code>, <code><a href="mrpp.html">mrpp()</a></code>, <code><a href="permdisp.html">permdisp()</a></code>,
-<code><a href="mirkat.html">mirkat()</a></code>, <code><a href="mantel.html">mantel()</a></code> and <code><a href="mantel_partial.html">mantel_partial()</a></code>); and <code><a href="da_test.html">da_test()</a></code> and every
-differential abundance method that it runs. <code><a href="mieco_schema.html">mieco_schema()</a></code>'s entries say
-so for a program (<code>split</code>).</p>
-<p>Of ordinations: <code><a href="dist_ord.html">dist_ord()</a></code>, <code><a href="count_ord.html">count_ord()</a></code> and each of their methods
-(see "Splitting an ordination"). Of plots of a count table:
-<code><a href="plot_composition.html">plot_composition()</a></code>.</p>
+    <p>What takes <code>split</code>, and which plots of its result show the levels, is in the
+table under "What can be split": tests of diversity, of distances and of
+differential abundance, ordinations, curves, models of the features and of
+the samples, source tracking, random forests, and two plots of a count
+table. <code><a href="mieco_schema.html">mieco_schema()</a></code>'s entries say so for a program (<code>split</code>).</p>
+    </div>
+    <div class="section level2">
+    <h2 id="what-can-be-split">What can be split<a class="anchor" aria-label="anchor" href="#what-can-be-split"></a></h2>
+
+
+
+<p>Every function that takes <code>split</code> (or, of <code><a href="envfit.html">envfit()</a></code>, <code><a href="ord_surface.html">ord_surface()</a></code> and
+<code><a href="ord_biplot.html">ord_biplot()</a></code>, that goes through the levels of a split ordination). A plot
+in the column "For one level only" is an error for a split result: take the
+level out with <code>split_level()</code>.</p><table class="table table"><tr><td>Functions</td><td>A panel per level</td><td>One figure with the levels in it</td><td>For one level only</td><td>P-values adjusted</td></tr><tr><td><code><a href="alpha_test.html">alpha_test()</a></code>, <code><a href="alpha_wilcoxon.html">alpha_wilcoxon()</a></code>, <code><a href="alpha_wilcoxon.html">alpha_ttest()</a></code>, <code><a href="alpha_wilcoxon.html">alpha_kruskal()</a></code>, <code><a href="alpha_wilcoxon.html">alpha_cor()</a></code>, <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code></td><td><code><a href="mieco_plots.html">plot_box()</a></code>, <code><a href="mieco_plots.html">plot_scatter()</a></code></td><td><code><a href="mieco_plots.html">plot_forest()</a></code></td><td></td><td>over all levels</td></tr><tr><td><code><a href="dist_test.html">dist_test()</a></code>, <code><a href="permanova.html">permanova()</a></code>, <code><a href="anosim.html">anosim()</a></code>, <code><a href="mantel.html">mantel()</a></code>, <code><a href="mantel_partial.html">mantel_partial()</a></code></td><td><code><a href="mieco_plots.html">plot_null()</a></code></td><td><code><a href="mieco_plots.html">plot_dotchart()</a></code></td><td></td><td>over all levels</td></tr><tr><td><code><a href="da_test.html">da_test()</a></code>, <code><a href="da_wilcoxon.html">da_wilcoxon()</a></code>, <code><a href="da_wilcoxon.html">da_ttest()</a></code>, <code><a href="da_wilcoxon.html">da_lm()</a></code>, <code><a href="linda.html">linda()</a></code>, <code><a href="limma_voom.html">limma()</a></code>, <code><a href="limma_voom.html">limma_voom()</a></code>, <code><a href="edger.html">edger()</a></code>, <code><a href="edger_lrt.html">edger_lrt()</a></code>, <code><a href="edger_lrt.html">edger_exact()</a></code>, <code><a href="deseq2.html">deseq2()</a></code>, <code><a href="deseq2.html">deseq2_lrt()</a></code>, <code><a href="maaslin2.html">maaslin2()</a></code>, <code><a href="maaslin3.html">maaslin3()</a></code>, <code><a href="ancombc.html">ancombc()</a></code>, <code><a href="ancombc.html">ancombc2()</a></code>, <code><a href="corncob.html">corncob()</a></code>, <code><a href="rademu.html">rademu()</a></code>, <code><a href="dirmult_lm.html">dirmult_lm()</a></code>, <code><a href="dirmult_ttest.html">dirmult_ttest()</a></code>, <code><a href="metagenomeseq.html">metagenomeseq()</a></code>, <code><a href="metagenomeseq.html">metagenomeseq_zig()</a></code>, <code><a href="fastancom.html">fastancom()</a></code></td><td><code><a href="mieco_plots.html">plot_volcano()</a></code>, <code><a href="mieco_plots.html">plot_ma()</a></code></td><td></td><td><code><a href="mieco_plots.html">plot_effect()</a></code>, <code><a href="mieco_plots.html">plot_forest()</a></code>, <code><a href="mieco_plots.html">plot_rank()</a></code>, <code><a href="mieco_plots.html">plot_voom()</a></code>, <code><a href="mieco_plots.html">plot_dispersion()</a></code>, <code><a href="mieco_plots.html">plot_dotchart()</a></code></td><td>over all levels</td></tr><tr><td><code><a href="dist_ord.html">dist_ord()</a></code>, <code><a href="count_ord.html">count_ord()</a></code>, <code><a href="capscale.html">capscale()</a></code>, <code><a href="dbrda.html">dbrda()</a></code>, <code><a href="diffusion_map.html">diffusion_map()</a></code>, <code><a href="isomap.html">isomap()</a></code>, <code><a href="largevis.html">largevis()</a></code>, <code><a href="mds.html">mds()</a></code>, <code><a href="nmds.html">nmds()</a></code>, <code><a href="pacmap.html">pacmap()</a></code>, <code><a href="pcoa.html">pcoa()</a></code>, <code><a href="phate.html">phate()</a></code>, <code><a href="tsne.html">tsne()</a></code>, <code><a href="umap.html">umap()</a></code>, <code><a href="ca.html">ca()</a></code>, <code><a href="cca.html">cca()</a></code>, <code><a href="dca.html">dca()</a></code>, <code><a href="dpcoa.html">dpcoa()</a></code>, <code><a href="lda.html">lda()</a></code>, <code><a href="oplsda.html">oplsda()</a></code>, <code><a href="pca.html">pca()</a></code>, <code><a href="plsda.html">plsda()</a></code>, <code><a href="rda.html">rda()</a></code>, <code><a href="rpca.html">rpca()</a></code>, <code><a href="rpca_phylo.html">rpca_phylo()</a></code>, <code><a href="splsda.html">splsda()</a></code>, <code><a href="procrustes.html">procrustes()</a></code></td><td><code><a href="mieco_plots.html">plot_scatter()</a></code></td><td></td><td><code><a href="mieco_plots.html">plot_rank()</a></code></td><td>none</td></tr><tr><td><code><a href="alpha_gam.html">alpha_gam()</a></code></td><td><code><a href="mieco_plots.html">plot_curve()</a></code>, <code><a href="mieco_plots.html">plot_box()</a></code>, <code><a href="mieco_plots.html">plot_scatter()</a></code></td><td><code><a href="mieco_plots.html">plot_forest()</a></code></td><td></td><td>over all levels</td></tr><tr><td><code><a href="alpha_clme.html">alpha_clme()</a></code></td><td><code><a href="mieco_plots.html">plot_box()</a></code></td><td></td><td></td><td>over all levels</td></tr><tr><td><code><a href="capda.html">capda()</a></code></td><td><code><a href="mieco_plots.html">plot_scatter()</a></code></td><td></td><td><code><a href="mieco_plots.html">plot_rank()</a></code></td><td>over all levels</td></tr><tr><td><code><a href="envfit.html">envfit()</a></code></td><td><code><a href="mieco_plots.html">plot_envfit()</a></code></td><td></td><td></td><td>over all levels</td></tr><tr><td><code><a href="ord_surface.html">ord_surface()</a></code></td><td><code><a href="mieco_plots.html">plot_contour()</a></code></td><td></td><td></td><td>over all levels</td></tr><tr><td><code><a href="ord_biplot.html">ord_biplot()</a></code></td><td></td><td></td><td></td><td>none</td></tr><tr><td><code><a href="mrpp.html">mrpp()</a></code>, <code><a href="permdisp.html">permdisp()</a></code>, <code><a href="mirkat.html">mirkat()</a></code></td><td><code><a href="mieco_plots.html">plot_bar()</a></code>, <code><a href="mieco_plots.html">plot_null()</a></code></td><td><code><a href="mieco_plots.html">plot_dotchart()</a></code></td><td></td><td>over all levels</td></tr><tr><td><code><a href="procrustes_test.html">procrustes_test()</a></code>, <code><a href="coinertia.html">coinertia()</a></code></td><td><code><a href="mieco_plots.html">plot_scatter()</a></code>, <code><a href="mieco_plots.html">plot_null()</a></code></td><td><code><a href="mieco_plots.html">plot_dotchart()</a></code></td><td></td><td>over all levels</td></tr><tr><td><code><a href="mantel_correlogram.html">mantel_correlogram()</a></code>, <code><a href="phylo_signal.html">phylo_signal()</a></code></td><td><code><a href="mieco_plots.html">plot_correlogram()</a></code></td><td></td><td></td><td>within each level, unless <code>progressive = FALSE</code></td></tr><tr><td><code><a href="rarefaction_curve.html">rarefaction_curve()</a></code>, <code><a href="species_pool.html">species_pool_accumulation()</a></code></td><td><code><a href="mieco_plots.html">plot_curve()</a></code></td><td></td><td></td><td>none</td></tr><tr><td><code><a href="species_accumulation.html">species_accumulation()</a></code></td><td><code><a href="mieco_plots.html">plot_curve()</a></code>, <code><a href="mieco_plots.html">plot_box()</a></code></td><td></td><td></td><td>none</td></tr><tr><td><code><a href="hill_extrapolation.html">hill_extrapolation()</a></code></td><td><code><a href="mieco_plots.html">plot_curve()</a></code></td><td></td><td></td><td>none</td></tr><tr><td><code><a href="permanova_power.html">permanova_power()</a></code>, <code><a href="alpha_power.html">alpha_power()</a></code></td><td><code><a href="mieco_plots.html">plot_curve()</a></code></td><td></td><td></td><td>none</td></tr><tr><td><code><a href="core_features.html">core_features()</a></code></td><td><code><a href="mieco_plots.html">plot_curve()</a></code>, <code><a href="mieco_plots.html">plot_scatter()</a></code></td><td></td><td><code><a href="mieco_plots.html">plot_detection()</a></code>, <code><a href="mieco_plots.html">plot_groups()</a></code></td><td>none</td></tr><tr><td><code><a href="abundance_classes.html">abundance_classes()</a></code></td><td><code><a href="mieco_plots.html">plot_occurrence()</a></code>, <code><a href="mieco_plots.html">plot_scatter()</a></code></td><td></td><td></td><td>none</td></tr><tr><td><code><a href="core_occupancy.html">core_occupancy()</a></code></td><td><code><a href="mieco_plots.html">plot_occurrence()</a></code>, <code><a href="mieco_plots.html">plot_curve()</a></code></td><td></td><td></td><td>none</td></tr><tr><td><code><a href="neutral_model.html">neutral_model()</a></code></td><td><code><a href="mieco_plots.html">plot_neutral()</a></code>, <code><a href="mieco_plots.html">plot_binomial()</a></code></td><td></td><td></td><td>none</td></tr><tr><td><code><a href="assoc_cohesion.html">assoc_cohesion()</a></code></td><td><code><a href="mieco_plots.html">plot_scatter()</a></code></td><td></td><td></td><td>none</td></tr><tr><td><code><a href="beta_partition.html">beta_partition()</a></code></td><td><code><a href="mieco_plots.html">plot_scatter()</a></code></td><td></td><td></td><td>none</td></tr><tr><td><code><a href="beta_partition_multi.html">beta_partition_multi()</a></code></td><td></td><td><code><a href="mieco_plots.html">plot_partition()</a></code></td><td></td><td>none</td></tr><tr><td><code><a href="distance_decay.html">distance_decay()</a></code></td><td><code><a href="mieco_plots.html">plot_scatter()</a></code></td><td></td><td></td><td>over all levels</td></tr><tr><td><code><a href="stochasticity_ratio.html">stochasticity_ratio()</a></code></td><td><code><a href="mieco_plots.html">plot_bar()</a></code>, <code><a href="mieco_plots.html">plot_box()</a></code></td><td></td><td></td><td>over all levels</td></tr><tr><td><code><a href="assembly_processes.html">assembly_processes()</a></code>, <code><a href="icamp.html">icamp()</a></code></td><td><code><a href="mieco_plots.html">plot_bar()</a></code></td><td></td><td><code><a href="mieco_plots.html">plot_scatter()</a></code>, <code><a href="mieco_plots.html">plot_heatmap()</a></code></td><td>none</td></tr><tr><td><code><a href="sourcetracker.html">sourcetracker()</a></code>, <code><a href="feast.html">feast()</a></code></td><td><code><a href="mieco_plots.html">plot_bar()</a></code></td><td></td><td></td><td>none</td></tr><tr><td><code><a href="dysbiosis_score.html">dysbiosis_score()</a></code></td><td><code><a href="mieco_plots.html">plot_box()</a></code></td><td></td><td></td><td>none</td></tr><tr><td><code><a href="first_differences.html">first_differences()</a></code>, <code><a href="first_distances.html">first_distances()</a></code></td><td><code><a href="mieco_plots.html">plot_box()</a></code></td><td></td><td></td><td>none</td></tr><tr><td><code><a href="volatility.html">volatility()</a></code></td><td><code><a href="mieco_plots.html">plot_volatility()</a></code></td><td></td><td></td><td>none</td></tr><tr><td><code><a href="random_forest.html">random_forest()</a></code></td><td><code><a href="mieco_plots.html">plot_scatter()</a></code></td><td><code><a href="mieco_plots.html">plot_roc()</a></code>, <code><a href="mieco_plots.html">plot_pr()</a></code></td><td><code><a href="mieco_plots.html">plot_bar()</a></code>, <code><a href="mieco_plots.html">plot_heatmap()</a></code>, <code><a href="mieco_plots.html">plot_curve()</a></code></td><td>none</td></tr><tr><td><code><a href="indicator_species.html">indicator_species()</a></code>, <code><a href="lefse.html">lefse()</a></code></td><td></td><td></td><td><code><a href="mieco_plots.html">plot_bar()</a></code>, <code><a href="mieco_plots.html">plot_heatmap()</a></code>, <code><a href="plot_tree.html">plot_tree()</a></code></td><td>over all levels</td></tr><tr><td><code><a href="ancom.html">ancom()</a></code></td><td></td><td></td><td><code><a href="mieco_plots.html">plot_dotchart()</a></code></td><td>within each level</td></tr><tr><td><code><a href="plot_composition.html">plot_composition()</a></code></td><td><code><a href="plot_composition.html">plot_composition()</a></code></td><td></td><td></td><td>none</td></tr><tr><td><code><a href="plot_abundance.html">plot_abundance()</a></code></td><td></td><td><code><a href="plot_abundance.html">plot_abundance()</a></code></td><td></td><td>none</td></tr></table><p><code><a href="alpha_table.html">alpha_table()</a></code>, <code><a href="da_table.html">da_table()</a></code> and <code><a href="pairwise_letters.html">pairwise_letters()</a></code> read every level of
+a split result. Any other function that is given one stops, and names
+<code>split_level()</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="splitting">Splitting<a class="anchor" aria-label="anchor" href="#splitting"></a></h2>
@@ -174,7 +181,8 @@ frame with a row per level: its number of samples, <code>n_samples</code>, wheth
 it was <code>tested</code>, and the <code>reason</code> when not), <code>adjust</code> (<code>"all"</code> or
 <code>"level"</code>) and <code>p_adjust</code> (the method), both <code>NULL</code> for an analysis without
 p-values, <code>samples</code> (each sample's level, in the order of the input, <code>NA</code>
-for those left out), and <code>fn</code> (the function).</p></li>
+for those left out), <code>fn</code> (the function), and, for a function whose
+decisions or adjustment stay each level's own, <code>own</code> (why).</p></li>
 <li><p><code>fits</code>: the levels' own results, named by level.</p></li>
 </ul><p><code>as.data.frame(x, part = "levels")</code> gives the levels' table;
 <code><a href="as.data.frame.mieco.html">result_parts()</a></code> lists the others.</p>
@@ -258,6 +266,34 @@ features, of which a level has more, cost time and power: leave them out
 first (<code><a href="filter_features.html">filter_features()</a></code>). The result keeps every level's own fit.</p>
     </div>
     <div class="section level2">
+    <h2 id="splitting-other-analyses">Splitting other analyses<a class="anchor" aria-label="anchor" href="#splitting-other-analyses"></a></h2>
+
+
+
+<p><code>split = "Body Site"</code> runs the function within each level of that column,
+as if it were called on each level's samples alone, and combines what it
+returns.</p><ul><li><p><strong>The result</strong> is a table of every level's rows, with the split column
+first, a factor in the order of the levels (a factor's own, else
+sorted), and a column <code>reason</code> last. <code>as.data.frame(x, part = )</code> gives
+its other tables in the same way (<code><a href="as.data.frame.mieco.html">result_parts()</a></code> lists them), and
+<code>part = "levels"</code> the levels with their numbers of samples. A result
+that is a list or a matrix without <code>split</code> is a table with it.</p></li>
+<li><p><strong><code>split_level()</code></strong> gives one level's ordinary result: exactly that of the
+same call on its samples. What the function chooses from the data
+(<code>"auto"</code>, the depths of a curve, the detection limits) or draws from
+it (a null model's pool) is each level's own.</p></li>
+<li><p><strong>A level that can't be analysed</strong> (too few samples, one group) is a row
+of <code>NA</code>s, with the <code>reason</code>.</p></li>
+<li><p><strong>Samples with a missing value</strong> in the split column are left out, with a
+warning.</p></li>
+<li><p><strong>Plots</strong> draw a panel per level, on shared axes, or one figure with the
+levels inside it. A plot that can do neither is an error that names those
+that can (see mieco_split).</p></li>
+</ul><p><code>split</code> or <code>groups</code>? <code>groups</code> are compared within one analysis and one plot
+(a curve for each); <code>split</code> makes an analysis, and a panel, for each level.
+Both can be given, for different columns.</p>
+    </div>
+    <div class="section level2">
     <h2 id="splitting-an-ordination">Splitting an ordination<a class="anchor" aria-label="anchor" href="#splitting-an-ordination"></a></h2>
 
 
@@ -313,19 +349,31 @@ interest. Their other plots, with a row per feature, are for one level.</p></li>
 draw a panel per level, each with axes of its own. The functions' other
 plot, <code><a href="mieco_plots.html">plot_rank()</a></code>, is for one level: it names features, by loadings on
 axes that differ between the levels.</p></li>
-<li><p><code><a href="plot_composition.html">plot_composition()</a></code> with <code>split</code> draws its bars in a panel per level.</p></li>
+<li><p><code><a href="mieco_plots.html">plot_curve()</a></code> of the accumulation curves and the like, <code><a href="mieco_plots.html">plot_correlogram()</a></code>
+and <code><a href="mieco_plots.html">plot_volatility()</a></code> draw a panel per level, on shared axes, with a
+colour for each group throughout.</p></li>
+<li><p>Bars, and strips of points: <code><a href="mieco_plots.html">plot_bar()</a></code>, <code><a href="mieco_plots.html">plot_box()</a></code> and <code><a href="mieco_plots.html">plot_scatter()</a></code>
+of <code><a href="stochasticity_ratio.html">stochasticity_ratio()</a></code>, <code><a href="assembly_processes.html">assembly_processes()</a></code>, <code><a href="icamp.html">icamp()</a></code> and
+<code><a href="core_features.html">core_features()</a></code> draw a panel per level when the result has <code>groups</code>;
+without, one figure with a bar (box, strip) per level. <code><a href="mieco_plots.html">plot_curve()</a></code> of
+<code><a href="core_features.html">core_features()</a></code> without <code>groups</code> has a curve per level, at <code>detection</code>.</p></li>
+<li><p><code><a href="mieco_plots.html">plot_roc()</a></code> and <code><a href="mieco_plots.html">plot_pr()</a></code> of <code><a href="random_forest.html">random_forest()</a></code> draw one curve per level:
+of two classes, that of the second; of more, the macro-average ROC
+curve and the micro-average precision-recall curve.</p></li>
+<li><p><code><a href="mieco_plots.html">plot_partition()</a></code> of <code><a href="beta_partition_multi.html">beta_partition_multi()</a></code> draws a bar per level.</p></li>
+<li><p><code><a href="plot_composition.html">plot_composition()</a></code> with <code>split</code> draws its bars in a panel per level;
+<code><a href="plot_abundance.html">plot_abundance()</a></code>, a block of columns per level of one heatmap.</p></li>
 </ul><p>P-values shown are the adjusted ones, over all the levels, as the caption
 says. A single level is drawn as an ordinary plot.</p>
 <p>The figure takes the whole page. Beside the plot's own arguments:</p><ul><li><p><code>panels</code>: which levels to draw, by name or by number. <code>NULL</code> (the
 default) for all.</p></li>
 <li><p><code>max_panels</code>: the most levels to draw, the first ones; the caption
 says how many are left out. Fewer are drawn where the page is too
-small for that many. Default: <code>12</code> (for <code><a href="mieco_plots.html">plot_dotchart()</a></code>, which takes
-a row per level, <code>50</code>).</p></li>
+small for that many. Default: <code>12</code> (<code>50</code> for <code><a href="mieco_plots.html">plot_dotchart()</a></code>, which
+takes a row per level, and for figures with a bar per level).</p></li>
 <li><p><code>shared_axes</code>: which axes the panels share: <code>"both"</code>, <code>"x"</code>, <code>"y"</code> or
-<code>"none"</code>. <code>NULL</code> (the default) for the plot's own choice, <code>"both"</code> for
-those of alpha diversity and differential abundance, <code>"none"</code> for those
-of ordinations.</p></li>
+<code>"none"</code>. <code>NULL</code> (the default) for the plot's own choice: <code>"both"</code>, but
+<code>"none"</code> for ordinations.</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -464,12 +512,20 @@ of ordinations.</p></li>
 <span class="r-in"><span>    <span class="fu"><a href="mieco_plots.html">plot_volcano</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="mieco_split-4.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
+<span class="r-in"><span>    <span class="co"># How many features would more samples of each site find?</span></span></span>
+<span class="r-in"><span>    <span class="fu"><a href="mieco_plots.html">plot_curve</a></span><span class="op">(</span><span class="fu"><a href="species_accumulation.html">species_accumulation</a></span><span class="op">(</span><span class="va">counts</span>, groups <span class="op">=</span> <span class="st">'diet'</span>, data <span class="op">=</span> <span class="va">meta</span>, split <span class="op">=</span> <span class="st">'site'</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="mieco_split-5.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span>    <span class="co"># A heatmap with a block of columns per site.</span></span></span>
+<span class="r-in"><span>    <span class="fu"><a href="plot_abundance.html">plot_abundance</a></span><span class="op">(</span><span class="va">counts</span>, <span class="st">'diet'</span>, <span class="va">meta</span>, split <span class="op">=</span> <span class="st">'site'</span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="mieco_split-6.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># An ordination of each site's samples, in panels.</span></span></span>
 <span class="r-in"><span>    <span class="va">counts</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Poisson.html" class="external-link">rpois</a></span><span class="op">(</span><span class="fl">72</span> <span class="op">*</span> <span class="fl">10</span>, <span class="fl">20</span><span class="op">)</span>, <span class="fl">72</span><span class="op">)</span></span></span>
 <span class="r-in"><span>    <span class="va">counts</span><span class="op">[</span><span class="va">meta</span><span class="op">$</span><span class="va">diet</span> <span class="op">==</span> <span class="st">'high'</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">3</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">2</span> <span class="op">*</span> <span class="va">counts</span><span class="op">[</span><span class="va">meta</span><span class="op">$</span><span class="va">diet</span> <span class="op">==</span> <span class="st">'high'</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">3</span><span class="op">]</span></span></span>
 <span class="r-in"><span>    <span class="va">ord</span> <span class="op">&lt;-</span> <span class="fu"><a href="pcoa.html">pcoa</a></span><span class="op">(</span><span class="fu"><a href="bray.html">bray</a></span><span class="op">(</span><span class="va">counts</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">meta</span>, split <span class="op">=</span> <span class="st">'site'</span><span class="op">)</span></span></span>
 <span class="r-in"><span>    <span class="fu"><a href="mieco_plots.html">plot_scatter</a></span><span class="op">(</span><span class="va">ord</span>, <span class="st">'diet'</span>, <span class="va">meta</span>, ellipses <span class="op">=</span> <span class="st">'data'</span><span class="op">)</span></span></span>
-<span class="r-plt img"><img src="mieco_split-5.png" alt="" width="700" height="433"></span>
+<span class="r-plt img"><img src="mieco_split-7.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">ord</span>, part <span class="op">=</span> <span class="st">'axes'</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   site  axis eigenvalue proportion reason</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1  gut PCoA1 0.16605120 0.49239357   &lt;NA&gt;</span>

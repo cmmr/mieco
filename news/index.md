@@ -5873,3 +5873,87 @@
     [`dbrda()`](https://cmmr.github.io/mieco/reference/dbrda.md),
     [`permanova()`](https://cmmr.github.io/mieco/reference/permanova.md),
     …) says so, in place of R’s error about contrasts.
+
+- **`split` for the rest: curves, ecology models, source tracking,
+  forests.**
+
+  - Curves:
+    [`rarefaction_curve()`](https://cmmr.github.io/mieco/reference/rarefaction_curve.md),
+    [`species_accumulation()`](https://cmmr.github.io/mieco/reference/species_accumulation.md),
+    [`species_pool_accumulation()`](https://cmmr.github.io/mieco/reference/species_pool.md),
+    [`hill_extrapolation()`](https://cmmr.github.io/mieco/reference/hill_extrapolation.md),
+    [`core_features()`](https://cmmr.github.io/mieco/reference/core_features.md),
+    [`permanova_power()`](https://cmmr.github.io/mieco/reference/permanova_power.md),
+    [`alpha_power()`](https://cmmr.github.io/mieco/reference/alpha_power.md)
+    and
+    [`volatility()`](https://cmmr.github.io/mieco/reference/volatility.md).
+    Correlograms:
+    [`mantel_correlogram()`](https://cmmr.github.io/mieco/reference/mantel_correlogram.md)
+    and
+    [`phylo_signal()`](https://cmmr.github.io/mieco/reference/phylo_signal.md),
+    whose progressive adjustment stays within each level. Models of
+    features and samples:
+    [`core_occupancy()`](https://cmmr.github.io/mieco/reference/core_occupancy.md),
+    [`abundance_classes()`](https://cmmr.github.io/mieco/reference/abundance_classes.md),
+    [`neutral_model()`](https://cmmr.github.io/mieco/reference/neutral_model.md),
+    [`assoc_cohesion()`](https://cmmr.github.io/mieco/reference/assoc_cohesion.md),
+    [`beta_partition()`](https://cmmr.github.io/mieco/reference/beta_partition.md),
+    [`beta_partition_multi()`](https://cmmr.github.io/mieco/reference/beta_partition_multi.md),
+    [`distance_decay()`](https://cmmr.github.io/mieco/reference/distance_decay.md),
+    [`stochasticity_ratio()`](https://cmmr.github.io/mieco/reference/stochasticity_ratio.md),
+    [`assembly_processes()`](https://cmmr.github.io/mieco/reference/assembly_processes.md)
+    and [`icamp()`](https://cmmr.github.io/mieco/reference/icamp.md).
+    Sources:
+    [`sourcetracker()`](https://cmmr.github.io/mieco/reference/sourcetracker.md)
+    and [`feast()`](https://cmmr.github.io/mieco/reference/feast.md),
+    each level’s sinks traced to its own sources. Each draws a panel per
+    level; where the levels have one bar, box or curve each, one figure
+    of them.
+  - [`dysbiosis_score()`](https://cmmr.github.io/mieco/reference/dysbiosis_score.md)
+    with `split` compares each sample with the controls of its own
+    level,
+    [`first_differences()`](https://cmmr.github.io/mieco/reference/first_differences.md)
+    and
+    [`first_distances()`](https://cmmr.github.io/mieco/reference/first_distances.md)
+    pair a subject’s samples within each level.
+  - [`coinertia()`](https://cmmr.github.io/mieco/reference/coinertia.md)
+    and
+    [`procrustes_test()`](https://cmmr.github.io/mieco/reference/procrustes_test.md)
+    give a row per level, with their p-values adjusted over the levels,
+    and the chart of the distance tests;
+    [`procrustes()`](https://cmmr.github.io/mieco/reference/procrustes.md)
+    a rotation per level.
+  - [`random_forest()`](https://cmmr.github.io/mieco/reference/random_forest.md)
+    trains a forest per level;
+    [`plot_roc()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+    and
+    [`plot_pr()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+    draw a curve for each in one figure.
+  - `plot_abundance(split = )` draws a block of columns per level, with
+    the features named once.
+  - [`?mieco_split`](https://cmmr.github.io/mieco/reference/mieco_split.md)
+    has a table of everything that can be split and how each plot shows
+    it. Every function that can’t use a split result says so and names
+    [`split_level()`](https://cmmr.github.io/mieco/reference/mieco_split.md);
+    [`mieco_schema()`](https://cmmr.github.io/mieco/reference/mieco_schema.md)
+    has a new field, `takes_split`, for those that can (`"reads"`,
+    `"follows"`).
+  - `as.data.frame(x, part = )` gives the other tables of
+    [`neutral_model()`](https://cmmr.github.io/mieco/reference/neutral_model.md)
+    (`"fit"`: the migration rate and the fits, a row per group),
+    [`assembly_processes()`](https://cmmr.github.io/mieco/reference/assembly_processes.md)
+    (`"proportions"`) and
+    [`assoc_cohesion()`](https://cmmr.github.io/mieco/reference/assoc_cohesion.md)
+    (`"connectedness"`).
+  - [`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+    of
+    [`assoc_cohesion()`](https://cmmr.github.io/mieco/reference/assoc_cohesion.md)
+    takes `data`, for `groups` to name a column of. The subtitle of a
+    volcano or MA plot of a model names the variable and its level
+    (“diet = fibre”), not the coefficient (“dietfibre”). `groups` given
+    by position to
+    [`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+    of a
+    [`coinertia()`](https://cmmr.github.io/mieco/reference/coinertia.md)
+    result is no longer read as its `type`. Panels too small for their
+    subtitles are drawn without them, or fewer.

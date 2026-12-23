@@ -32,6 +32,7 @@ plot_abundance(
   legend = "right",
   col = NULL,
   key = TRUE,
+  split = NULL,
   cpus = n_cpus(),
   ...
 )
@@ -194,6 +195,19 @@ plot_abundance(
 
   Draw the colour key on the right. Default: `TRUE`.
 
+- split:
+
+  Draws a block of columns per level of a column of `data` (each body
+  site, say), named beneath it: its name, or one value per sample, as
+  `groups`, which then orders and colours the samples within each block.
+  The features, named once, and the colours are those of all the levels.
+  Without `groups`, it is the same figure as `groups = `, without a
+  coloured bar for the blocks, and leaves out the samples that have no
+  value (`NA`), which `groups` draws in a block of their own. With
+  `group_means`, the groups' means within each level, or without
+  `groups`, the levels' means. `NULL` (the default) for no blocks. See
+  [mieco_split](https://cmmr.github.io/mieco/reference/mieco_split.md).
+
 - cpus:
 
   How many parallel processing threads should be used. The default,
@@ -212,7 +226,10 @@ plot_abundance(
   (`caption = ""` drops it); `zlim`, two values in the units drawn
   (percent, or clr), sets the colour scale's range: values outside it
   take the end colours (with `col_scale = "log"`, values below `zlim[1]`
-  take the lowest colour, as ampvis2's `min_abundance`).
+  take the lowest colour, as ampvis2's `min_abundance`). With `split`,
+  also which levels to draw (`panels`) and how many at most
+  (`max_panels`): see "Plots" in
+  [mieco_split](https://cmmr.github.io/mieco/reference/mieco_split.md).
 
 ## Value
 
@@ -236,6 +253,10 @@ Invisibly, a list of what was drawn:
 - `hclust_samples`, `hclust_features`: the
   [`stats::hclust()`](https://rdrr.io/r/stats/hclust.html) trees that
   ordered the samples and the features, or `NULL`.
+
+- `level` and `split` (with `split`): each drawn sample's level, a
+  factor, and what was split (`by`, `levels` and `samples`, as in
+  [mieco_split](https://cmmr.github.io/mieco/reference/mieco_split.md)).
 
 ## Details
 

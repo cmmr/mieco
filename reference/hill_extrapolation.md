@@ -28,6 +28,7 @@ hill_extrapolation(
   conf_level = 0.95,
   margin = 1L,
   seed = 0L,
+  split = NULL,
   cpus = n_cpus()
 )
 
@@ -120,6 +121,16 @@ hill_standardize(
 - seed:
 
   An integer seed for the bootstrap. Default: `0`.
+
+- split:
+
+  To estimate the curves separately within each level of a column of
+  `data` (each body site, say), on that level's samples alone: its name,
+  or one value per sample. The plot has a panel per level. (`data` is
+  then needed without `incidence` too.) See "Splitting other analyses"
+  below, and
+  [mieco_split](https://cmmr.github.io/mieco/reference/mieco_split.md).
+  `NULL` (the default) for one analysis of all the samples.
 
 - cpus:
 
@@ -381,6 +392,42 @@ knots: if \\M \> n\\, \\\lfloor K/2 \rfloor - 1\\ depths evenly from 1
 to \\n - 1\\, then \\n\\, then \\\lfloor K/2 \rfloor\\ from \\n + 1\\ to
 \\M\\; else \\K\\ from 1 to \\M\\. Each is rounded down, and duplicates
 dropped.
+
+## Splitting other analyses
+
+`split = "Body Site"` runs the function within each level of that
+column, as if it were called on each level's samples alone, and combines
+what it returns.
+
+- **The result** is a table of every level's rows, with the split column
+  first, a factor in the order of the levels (a factor's own, else
+  sorted), and a column `reason` last. `as.data.frame(x, part = )` gives
+  its other tables in the same way
+  ([`result_parts()`](https://cmmr.github.io/mieco/reference/as.data.frame.mieco.md)
+  lists them), and `part = "levels"` the levels with their numbers of
+  samples. A result that is a list or a matrix without `split` is a
+  table with it.
+
+- **[`split_level()`](https://cmmr.github.io/mieco/reference/mieco_split.md)**
+  gives one level's ordinary result: exactly that of the same call on
+  its samples. What the function chooses from the data (`"auto"`, the
+  depths of a curve, the detection limits) or draws from it (a null
+  model's pool) is each level's own.
+
+- **A level that can't be analysed** (too few samples, one group) is a
+  row of `NA`s, with the `reason`.
+
+- **Samples with a missing value** in the split column are left out,
+  with a warning.
+
+- **Plots** draw a panel per level, on shared axes, or one figure with
+  the levels inside it. A plot that can do neither is an error that
+  names those that can (see
+  [mieco_split](https://cmmr.github.io/mieco/reference/mieco_split.md)).
+
+`split` or `groups`? `groups` are compared within one analysis and one
+plot (a curve for each); `split` makes an analysis, and a panel, for
+each level. Both can be given, for different columns.
 
 ## References
 

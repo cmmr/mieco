@@ -24,6 +24,8 @@ mantel_correlogram(
   strata = NULL,
   alternative = "sign",
   seed = 0L,
+  split = NULL,
+  split_adjust = c("all", "level"),
   cpus = n_cpus()
 )
 ```
@@ -134,6 +136,24 @@ mantel_correlogram(
 
   An integer seed for the random permutations. The same seed gives the
   same p-values. Default: `0`
+
+- split:
+
+  To draw the correlogram separately within each level of a column of
+  `data` (each body site, say), on that level's samples alone: its name,
+  or one value per sample. With `progressive = TRUE`, the p-values of
+  each level are adjusted alone. The plot has a panel per level. See
+  "Splitting" below, and
+  [mieco_split](https://cmmr.github.io/mieco/reference/mieco_split.md).
+  `NULL` (the default) for one analysis of all the samples.
+
+- split_adjust:
+
+  With `split`, and `progressive = FALSE`: `'all'` (the default) adjusts
+  the p-values by `p_adjust` over the classes of all the levels
+  together, `'level'` within each level. With `progressive = TRUE`, each
+  class is adjusted with the nearer classes of its level, so that it can
+  only be `'level'`, which is then the default.
 
 - cpus:
 
@@ -254,6 +274,52 @@ error.
 
 - Permutations can be restricted to `strata`, or given as a matrix,
   which every class shares.
+
+## Splitting
+
+`split = "Body Site"` runs the function within each level of that
+column, as if it were called on each level's samples alone, and combines
+what it returns:
+
+- **One result, of the same kind.** Every table has the split column
+  first, a factor in the order of the levels (a factor's own, else
+  sorted), and a column `reason` last.
+  [`split_level()`](https://cmmr.github.io/mieco/reference/mieco_split.md)
+  gives one level's ordinary result.
+
+- **P-values are adjusted over all the levels** (`split_adjust = "all"`,
+  by `p_adjust`): `p_adjusted` corrects for every level tested, within
+  each metric (and model term), and for differential abundance for every
+  feature of every level. Where a pairwise test compares several pairs,
+  over every pair of every level. With `split_adjust = "level"`, each
+  level is adjusted alone. `p_value` is never adjusted.
+
+- **A level that can't be tested** (one group only, too few samples) is
+  a row of `NA`s, with the `reason`, and doesn't count in the
+  adjustment.
+
+- **Plots** draw a panel per level, or one figure with the levels inside
+  it. A plot that can do neither is an error that names those that can.
+
+**`split` is not `strata`.** `strata` belongs to one test of all the
+samples, which compares only samples of the same block (a subject, a
+study): one p-value, for "does the effect hold, given that the blocks
+differ?". `split` makes a separate analysis in each level: a p-value per
+level, for "what is the effect in each level?". Both can be given, for
+different columns.
+
+**Separate tests don't compare the levels.** An effect that is
+significant in the gut and not in the mouth is not evidence that the two
+sites differ: the difference between significant and not significant may
+itself be far from significant. To ask whether the effect differs
+between levels, fit one model with the interaction, such as
+`alpha_lm(x, ~ diet * site, data)`,
+`permanova(dm, ~ diet * site, data, by = "margin")` or
+`da_lm(counts, ~ diet * site, data)`.
+[`print()`](https://rdrr.io/r/base/print.html) ends with that call, in
+your columns' names. See
+[mieco_split](https://cmmr.github.io/mieco/reference/mieco_split.md) for
+an example.
 
 ## References
 

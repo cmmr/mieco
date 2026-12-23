@@ -110,14 +110,15 @@ and, for several, a line at the omnibus p-value.</p></li>
     <h2 id="split-results">Split results<a class="anchor" aria-label="anchor" href="#split-results"></a></h2>
 
 
-<p><code><a href="mieco_plots.html">plot_dotchart()</a></code> of a distance test made with <code>split</code> draws a row per
-level: a dot at its effect size, filled when its p-value (adjusted over the
+<p><code><a href="mieco_plots.html">plot_dotchart()</a></code> of a distance test, <code><a href="procrustes_test.html">procrustes_test()</a></code> or <code><a href="coinertia.html">coinertia()</a></code>
+made with <code>split</code> draws a row per level: a dot at its effect size, filled when its p-value (adjusted over the
 levels, unless <code>split_adjust = "level"</code>) is at most 0.05; behind it, in
 grey, the range of 95% of its permutations, those that a test at 5% doesn't
 reject; and at the right the level's number of samples and its p-value. A
 level that couldn't be tested has the reason in place of the dot. The
 effect size is \(R^2\) for <code><a href="permanova.html">permanova()</a></code>, ANOSIM's \(R\), MRPP's
-\(A\), the Mantel correlation, and PERMDISP's \(F\); <code><a href="mirkat.html">mirkat()</a></code>, whose
+\(A\), the Mantel correlation, the Procrustes \(r\), the RV coefficient,
+and PERMDISP's \(F\); <code><a href="mirkat.html">mirkat()</a></code>, whose
 statistic has no scale to compare levels by, shows \(-\log_{10}\) of the
 p-value. It takes <code>panels</code> (which levels to draw), <code>max_panels</code> (at most
 how many; default 50), and <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">graphics::plot.default()</a></code>'s arguments, <code>col</code>,

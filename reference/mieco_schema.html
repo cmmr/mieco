@@ -175,7 +175,13 @@ can't. A form offers the split only where this is present, with a
 result: <code>follows</code> is then the input's name (<code><a href="envfit.html">envfit()</a></code>'s <code>"ord"</code>). A
 wrapper's <code>adjust</code> is for all its methods; one that only some have is in
 those methods' own entries. <code><a href="plot_composition.html">plot_composition()</a></code>, which draws the panels
-itself, has the arguments for them as <code>args</code>, described as in <code>kinds</code>.</p></li>
+itself, has the arguments for them as <code>args</code>, described as in <code>kinds</code>.
+<code><a href="plot_abundance.html">plot_abundance()</a></code> too, which draws the levels as blocks of one figure.</p></li>
+<li><p><code>takes_split</code>: For a function that takes a split result as its input:
+<code>"follows"</code>, it goes through the levels and gives a split result
+(<code><a href="envfit.html">envfit()</a></code>); or <code>"reads"</code>, it reads every level into its own kind of
+answer (<code><a href="da_table.html">da_table()</a></code>). Absent, a split result is an error that names
+<code><a href="mieco_split.html">split_level()</a></code>; the plots say it by kind (<code>kinds</code>).</p></li>
 <li><p><code>rules</code>: Constraints between arguments, when there are any: a list of
 rules, each with <code>when</code> (conditions, as for an argument, all of which
 must hold for the rule to apply; absent, it always applies) and one

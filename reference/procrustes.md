@@ -20,6 +20,8 @@ procrustes(
   symmetric = FALSE,
   dilate = TRUE,
   n_axes = 3L,
+  data = NULL,
+  split = NULL,
   cpus = n_cpus()
 )
 ```
@@ -74,6 +76,22 @@ procrustes(
   compute from it, as in
   [`pcoa()`](https://cmmr.github.io/mieco/reference/pcoa.md). Ignored
   otherwise. Default: `3`.
+
+- data:
+
+  Only for `split`: a data frame of sample metadata with the column that
+  it names, whose rows are matched to the samples by row name (else in
+  their order).
+
+- split:
+
+  To rotate the ordination separately within each level of a column of
+  `data` (each body site, say), on that level's samples alone: its name,
+  or one value per sample. Give distances, which are ordinated within
+  each level; an ordination of all the samples is divided as it is. The
+  plot has a panel per level. See "Splitting other analyses" below, and
+  [mieco_split](https://cmmr.github.io/mieco/reference/mieco_split.md).
+  `NULL` (the default) for one analysis of all the samples.
 
 - cpus:
 
@@ -172,6 +190,42 @@ number from each ordination, as the default `axes` does.
 `vegan::procrustes()` takes its arguments the other way round (see
 above). When both packages are attached, the one attached last masks the
 other: call `mieco::procrustes()` to be sure.
+
+## Splitting other analyses
+
+`split = "Body Site"` runs the function within each level of that
+column, as if it were called on each level's samples alone, and combines
+what it returns.
+
+- **The result** is a table of every level's rows, with the split column
+  first, a factor in the order of the levels (a factor's own, else
+  sorted), and a column `reason` last. `as.data.frame(x, part = )` gives
+  its other tables in the same way
+  ([`result_parts()`](https://cmmr.github.io/mieco/reference/as.data.frame.mieco.md)
+  lists them), and `part = "levels"` the levels with their numbers of
+  samples. A result that is a list or a matrix without `split` is a
+  table with it.
+
+- **[`split_level()`](https://cmmr.github.io/mieco/reference/mieco_split.md)**
+  gives one level's ordinary result: exactly that of the same call on
+  its samples. What the function chooses from the data (`"auto"`, the
+  depths of a curve, the detection limits) or draws from it (a null
+  model's pool) is each level's own.
+
+- **A level that can't be analysed** (too few samples, one group) is a
+  row of `NA`s, with the `reason`.
+
+- **Samples with a missing value** in the split column are left out,
+  with a warning.
+
+- **Plots** draw a panel per level, on shared axes, or one figure with
+  the levels inside it. A plot that can do neither is an error that
+  names those that can (see
+  [mieco_split](https://cmmr.github.io/mieco/reference/mieco_split.md)).
+
+`split` or `groups`? `groups` are compared within one analysis and one
+plot (a curve for each); `split` makes an analysis, and a panel, for
+each level. Both can be given, for different columns.
 
 ## References
 

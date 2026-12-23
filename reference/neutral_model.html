@@ -83,6 +83,7 @@ against.</p>
 <span>  pool <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  margin <span class="op">=</span> <span class="fl">1L</span>,</span>
 <span>  conf_level <span class="op">=</span> <span class="fl">0.95</span>,</span>
+<span>  split <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  cpus <span class="op">=</span> <span class="fu"><a href="n_cpus.html">n_cpus</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -139,6 +140,17 @@ class (e.g. <code>phyloseq</code>). Default: <code>1</code></p></dd>
 <dd><p>The confidence level of the interval for \(m\) and
 of the Wilson band around the fit: a number strictly between 0
 and 1. Default: <code>0.95</code>, as Burns et al. and neufit.</p></dd>
+
+
+<dt id="arg-split">split<a class="anchor" aria-label="anchor" href="#arg-split"></a></dt>
+<dd><p>To fit the model separately within each level of a column of <code>data</code>
+(each body site, say), on that level's samples alone: its name, or
+one value per sample. Without <code>pool</code>, the source community is each
+level's own. <code>as.data.frame(x, part = "fit")</code> compares the levels'
+migration rates and fits. The plots have a panel per level, of one
+group with <code>groups</code> (its <code>group</code>). See "Splitting other analyses"
+below, and <a href="mieco_split.html">mieco_split</a>. <code>NULL</code> (the default) for one analysis of
+all the samples.</p></dd>
 
 
 <dt id="arg-cpus">cpus<a class="anchor" aria-label="anchor" href="#arg-cpus"></a></dt>
@@ -360,6 +372,34 @@ given as such keeps its orientation (<code>margin</code>).</p>
 <p>For large datasets, standard matrix operations may be slow. See
 <code><a href="../articles/performance.html">vignette('performance')</a></code> for details on using optimized formats
 (e.g. sparse matrices) and parallel processing.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="splitting-other-analyses">Splitting other analyses<a class="anchor" aria-label="anchor" href="#splitting-other-analyses"></a></h2>
+
+
+
+<p><code>split = "Body Site"</code> runs the function within each level of that column,
+as if it were called on each level's samples alone, and combines what it
+returns.</p><ul><li><p><strong>The result</strong> is a table of every level's rows, with the split column
+first, a factor in the order of the levels (a factor's own, else
+sorted), and a column <code>reason</code> last. <code>as.data.frame(x, part = )</code> gives
+its other tables in the same way (<code><a href="as.data.frame.mieco.html">result_parts()</a></code> lists them), and
+<code>part = "levels"</code> the levels with their numbers of samples. A result
+that is a list or a matrix without <code>split</code> is a table with it.</p></li>
+<li><p><strong><code><a href="mieco_split.html">split_level()</a></code></strong> gives one level's ordinary result: exactly that of the
+same call on its samples. What the function chooses from the data
+(<code>"auto"</code>, the depths of a curve, the detection limits) or draws from
+it (a null model's pool) is each level's own.</p></li>
+<li><p><strong>A level that can't be analysed</strong> (too few samples, one group) is a row
+of <code>NA</code>s, with the <code>reason</code>.</p></li>
+<li><p><strong>Samples with a missing value</strong> in the split column are left out, with a
+warning.</p></li>
+<li><p><strong>Plots</strong> draw a panel per level, on shared axes, or one figure with the
+levels inside it. A plot that can do neither is an error that names those
+that can (see <a href="mieco_split.html">mieco_split</a>).</p></li>
+</ul><p><code>split</code> or <code>groups</code>? <code>groups</code> are compared within one analysis and one plot
+(a curve for each); <code>split</code> makes an analysis, and a panel, for each level.
+Both can be given, for different columns.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

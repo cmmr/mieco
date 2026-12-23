@@ -92,6 +92,7 @@ second most common microbiome figure, after stacked bars.</p>
 <span>  legend <span class="op">=</span> <span class="st">"right"</span>,</span>
 <span>  col <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  key <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  split <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  cpus <span class="op">=</span> <span class="fu"><a href="n_cpus.html">n_cpus</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -253,6 +254,19 @@ palette, symmetric about 0, for <code>norm = "clr"</code>.</p></dd>
 <dd><p>Draw the colour key on the right. Default: <code>TRUE</code>.</p></dd>
 
 
+<dt id="arg-split">split<a class="anchor" aria-label="anchor" href="#arg-split"></a></dt>
+<dd><p>Draws a block of columns per level of a column of <code>data</code>
+(each body site, say), named beneath it: its name, or one value per
+sample, as <code>groups</code>, which then orders and colours the samples
+within each block. The features, named once, and the colours are
+those of all the levels. Without <code>groups</code>, it is the same figure as
+<code>groups = </code>, without a coloured bar for the blocks, and leaves out
+the samples that have no value (<code>NA</code>), which <code>groups</code> draws in a
+block of their own. With <code>group_means</code>, the groups' means within
+each level, or without <code>groups</code>, the levels' means. <code>NULL</code> (the
+default) for no blocks. See <a href="mieco_split.html">mieco_split</a>.</p></dd>
+
+
 <dt id="arg-cpus">cpus<a class="anchor" aria-label="anchor" href="#arg-cpus"></a></dt>
 <dd><p>How many parallel processing threads should be used. The
 default, <code><a href="n_cpus.html">n_cpus()</a></code>, is the CPU cores this R process may use,
@@ -269,7 +283,8 @@ plot (<code>caption = ""</code> drops it); <code>zlim</code>, two values in the
 units drawn (percent, or clr), sets the colour scale's range:
 values outside it take the end colours (with <code>col_scale = "log"</code>,
 values below <code>zlim[1]</code> take the lowest colour, as ampvis2's
-<code>min_abundance</code>).</p></dd>
+<code>min_abundance</code>). With <code>split</code>, also which levels to draw (<code>panels</code>)
+and how many at most (<code>max_panels</code>): see "Plots" in <a href="mieco_split.html">mieco_split</a>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -286,6 +301,8 @@ log10 percent for <code>col_scale = "log"</code>, the square root of percent for
 <li><p><code>col</code>: the colours between the <code>breaks</code>.</p></li>
 <li><p><code>hclust_samples</code>, <code>hclust_features</code>: the <code><a href="https://rdrr.io/r/stats/hclust.html" class="external-link">stats::hclust()</a></code> trees that
 ordered the samples and the features, or <code>NULL</code>.</p></li>
+<li><p><code>level</code> and <code>split</code> (with <code>split</code>): each drawn sample's level, a factor,
+and what was split (<code>by</code>, <code>levels</code> and <code>samples</code>, as in <a href="mieco_split.html">mieco_split</a>).</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

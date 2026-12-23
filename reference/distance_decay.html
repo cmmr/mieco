@@ -91,6 +91,8 @@ betapart's <code>decay.model()</code> and <code>zdep()</code> do.</p>
 <span>  n_draws <span class="op">=</span> <span class="fl">1000L</span>,</span>
 <span>  p_adjust <span class="op">=</span> <span class="st">"holm"</span>,</span>
 <span>  seed <span class="op">=</span> <span class="fl">0L</span>,</span>
+<span>  split <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  split_adjust <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"all"</span>, <span class="st">"level"</span><span class="op">)</span>,</span>
 <span>  cpus <span class="op">=</span> <span class="fu"><a href="n_cpus.html">n_cpus</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -216,6 +218,23 @@ Default: <code>'holm'</code>.</p></dd>
 The same seed gives the same results. Default: <code>0</code>.</p></dd>
 
 
+<dt id="arg-split">split<a class="anchor" aria-label="anchor" href="#arg-split"></a></dt>
+<dd><p>To fit the decay separately within each level of a column of <code>data</code>
+(each body site, say), on that level's samples alone: its name, or
+one value per sample. Unlike <code>groups</code>, whose slopes are compared, it
+makes an analysis of its own in each level, with its own <code>groups</code>.
+The slopes' p-values are then adjusted by <code>p_adjust</code> over the levels
+(and groups), and so are the comparisons'. The plot has a panel per
+level. See "Splitting" below, and <a href="mieco_split.html">mieco_split</a>. <code>NULL</code> (the
+default) for one analysis of all the samples.</p></dd>
+
+
+<dt id="arg-split-adjust">split_adjust<a class="anchor" aria-label="anchor" href="#arg-split-adjust"></a></dt>
+<dd><p>With <code>split</code>: <code>'all'</code> (the default) adjusts the p-values by
+<code>p_adjust</code> over all the levels together, <code>'level'</code> within each level
+alone.</p></dd>
+
+
 <dt id="arg-cpus">cpus<a class="anchor" aria-label="anchor" href="#arg-cpus"></a></dt>
 <dd><p>How many parallel processing threads should be used. The
 default, <code><a href="n_cpus.html">n_cpus()</a></code>, is the CPU cores this R process may use,
@@ -315,6 +334,40 @@ here it is for the slope, over <code>permutations</code>.</p></li>
 <li><p><code>zdep()</code> also compares the intercepts; here only the slopes are
 compared, for every pair of groups, with adjusted p-values.</p></li>
 </ul></div>
+    <div class="section level2">
+    <h2 id="splitting">Splitting<a class="anchor" aria-label="anchor" href="#splitting"></a></h2>
+
+
+
+<p><code>split = "Body Site"</code> runs the function within each level of that column,
+as if it were called on each level's samples alone, and combines what
+it returns:</p><ul><li><p><strong>One result, of the same kind.</strong> Every table has the split column
+first, a factor in the order of the levels (a factor's own, else
+sorted), and a column <code>reason</code> last. <code><a href="mieco_split.html">split_level()</a></code> gives one level's
+ordinary result.</p></li>
+<li><p><strong>P-values are adjusted over all the levels</strong> (<code>split_adjust = "all"</code>,
+by <code>p_adjust</code>): <code>p_adjusted</code> corrects for every level tested, within
+each metric (and model term), and for differential abundance for every
+feature of every level. Where a pairwise test compares several
+pairs, over every pair of every level. With <code>split_adjust = "level"</code>,
+each level is adjusted alone. <code>p_value</code> is never adjusted.</p></li>
+<li><p><strong>A level that can't be tested</strong> (one group only, too few samples) is a
+row of <code>NA</code>s, with the <code>reason</code>, and doesn't count in the adjustment.</p></li>
+<li><p><strong>Plots</strong> draw a panel per level, or one figure with the levels inside
+it. A plot that can do neither is an error that names those that can.</p></li>
+</ul><p><strong><code>split</code> is not <code>strata</code>.</strong> <code>strata</code> belongs to one test of all the
+samples, which compares only samples of the same block (a subject, a
+study): one p-value, for "does the effect hold, given that the blocks
+differ?". <code>split</code> makes a separate analysis in each level: a p-value per
+level, for "what is the effect in each level?". Both can be given, for
+different columns.</p>
+<p><strong>Separate tests don't compare the levels.</strong> An effect that is
+significant in the gut and not in the mouth is not evidence that the two
+sites differ: the difference between significant and not significant may
+itself be far from significant. To ask whether the effect differs
+between levels, fit one model with the interaction, such as <code>alpha_lm(x, ~ diet * site, data)</code>, <code>permanova(dm, ~ diet * site, data, by = "margin")</code> or <code>da_lm(counts, ~ diet * site, data)</code>. <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> ends with
+that call, in your columns' names. See <a href="mieco_split.html">mieco_split</a> for an example.</p>
+    </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Nekola, J. C., &amp; White, P. S. (1999). The distance decay of similarity in biogeography and ecology. <em>Journal of Biogeography</em>, 26, 867-878. <a href="https://doi.org/10.1046/j.1365-2699.1999.00305.x" class="external-link">doi:10.1046/j.1365-2699.1999.00305.x</a></p>

@@ -71,9 +71,12 @@ number of features.</p>
 
 
 <p>Given to <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> or to <code><a href="mieco_plots.html">plot_scatter()</a></code>, after <code>x</code>:</p><ul><li><p><code>groups</code>: optional, a vector with one value per sample (in the order
-of <code>x</code>) that colours the points. Used only for drawing.</p></li>
+of <code>x</code>), or with <code>data</code> the name of a column, that colours the points.
+Used only for drawing.</p></li>
 <li><p><code>labels</code>: whether to label the points with the samples' names.
 Default <code>FALSE</code>.</p></li>
+<li><p><code>data</code>: sample metadata, whose rows are matched to the samples by row
+name, for <code>groups</code> to name a column of. Default <code>NULL</code>.</p></li>
 <li><p><code>legend</code>: where to put the legend of <code>groups</code>, outside the plot: <code>"right"</code> (the default) or <code>"bottom"</code>, or <code>NULL</code> (or <code>FALSE</code>) for none.</p></li>
 <li><p><code>...</code>: passed on to <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">graphics::plot()</a></code>, such as <code>main</code> or <code>pch</code>.</p></li>
 </ul></div>

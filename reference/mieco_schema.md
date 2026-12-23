@@ -139,6 +139,17 @@ Each entry has:
   [`plot_composition()`](https://cmmr.github.io/mieco/reference/plot_composition.md),
   which draws the panels itself, has the arguments for them as `args`,
   described as in `kinds`.
+  [`plot_abundance()`](https://cmmr.github.io/mieco/reference/plot_abundance.md)
+  too, which draws the levels as blocks of one figure.
+
+- `takes_split`: For a function that takes a split result as its input:
+  `"follows"`, it goes through the levels and gives a split result
+  ([`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md)); or
+  `"reads"`, it reads every level into its own kind of answer
+  ([`da_table()`](https://cmmr.github.io/mieco/reference/da_table.md)).
+  Absent, a split result is an error that names
+  [`split_level()`](https://cmmr.github.io/mieco/reference/mieco_split.md);
+  the plots say it by kind (`kinds`).
 
 - `rules`: Constraints between arguments, when there are any: a list of
   rules, each with `when` (conditions, as for an argument, all of which

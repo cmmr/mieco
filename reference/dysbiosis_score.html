@@ -74,7 +74,8 @@ is above the 90th percentile of the controls' own scores.</p>
 <span>  data <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  subjects <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  quantile <span class="op">=</span> <span class="fl">0.9</span>,</span>
-<span>  average <span class="op">=</span> <span class="st">"median"</span></span>
+<span>  average <span class="op">=</span> <span class="st">"median"</span>,</span>
+<span>  split <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -132,6 +133,17 @@ Default: <code>0.9</code>, the 90th percentile, as in the paper.</p></dd>
 <dt id="arg-average">average<a class="anchor" aria-label="anchor" href="#arg-average"></a></dt>
 <dd><p>How a sample's dissimilarities to the controls are
 combined: <code>"median"</code> (the default, as in the paper) or <code>"mean"</code>.</p></dd>
+
+
+<dt id="arg-split">split<a class="anchor" aria-label="anchor" href="#arg-split"></a></dt>
+<dd><p>To score the samples separately within each level of a column of
+<code>data</code> (each body site, say), on that level's samples alone: its
+name, or one value per sample. Each sample is then compared with the
+controls of its own level, and the cut-off is a quantile of their
+scores: another quantity than the score against the controls of all
+levels (see "Controls of each level"). See "Splitting other
+analyses" below, and <a href="mieco_split.html">mieco_split</a>. <code>NULL</code> (the default) for one
+analysis of all the samples.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -198,6 +210,49 @@ whose score is <code>NA</code> are left out. Given to <code><a href="https://rdr
 after <code>x</code>:</p><ul><li><p><code>...</code>: graphical parameters for <code><a href="https://rdrr.io/r/graphics/boxplot.html" class="external-link">graphics::boxplot()</a></code>, such as
 <code>main</code>, <code>sub</code>, <code>caption</code>, <code>ylab</code> or <code>col</code>.</p></li>
 </ul></div>
+    <div class="section level2">
+    <h2 id="controls-of-each-level">Controls of each level<a class="anchor" aria-label="anchor" href="#controls-of-each-level"></a></h2>
+
+
+<p>With <code>split = "Body Site"</code>, a sample's score is its dissimilarity to the
+controls <strong>of its own site</strong>, and the cut-off is a quantile of the scores
+of that site's controls: how unusual it is among samples of its kind.
+Without <code>split</code>, the controls of every site are pooled: where the sites
+differ more than health does, every score is then large and says more of
+the site than of the sample. (Each score of the first kind is that of a
+call on the site's samples alone.) A level without controls has no scores,
+and the <code>reason</code>.</p>
+<p>The result is a table with a row per sample, not a vector: to test the
+scores, give its columns to a test, such as <code>x &lt;- as.data.frame(scores)</code> and <code>alpha_wilcoxon(x$dysbiosis_score, x$group, split = x[["Body Site"]])</code>.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="splitting-other-analyses">Splitting other analyses<a class="anchor" aria-label="anchor" href="#splitting-other-analyses"></a></h2>
+
+
+
+<p><code>split = "Body Site"</code> runs the function within each level of that column,
+as if it were called on each level's samples alone, and combines what it
+returns.</p><ul><li><p><strong>The result</strong> is a table of every level's rows, with the split column
+first, a factor in the order of the levels (a factor's own, else
+sorted), and a column <code>reason</code> last. <code>as.data.frame(x, part = )</code> gives
+its other tables in the same way (<code><a href="as.data.frame.mieco.html">result_parts()</a></code> lists them), and
+<code>part = "levels"</code> the levels with their numbers of samples. A result
+that is a list or a matrix without <code>split</code> is a table with it.</p></li>
+<li><p><strong><code><a href="mieco_split.html">split_level()</a></code></strong> gives one level's ordinary result: exactly that of the
+same call on its samples. What the function chooses from the data
+(<code>"auto"</code>, the depths of a curve, the detection limits) or draws from
+it (a null model's pool) is each level's own.</p></li>
+<li><p><strong>A level that can't be analysed</strong> (too few samples, one group) is a row
+of <code>NA</code>s, with the <code>reason</code>.</p></li>
+<li><p><strong>Samples with a missing value</strong> in the split column are left out, with a
+warning.</p></li>
+<li><p><strong>Plots</strong> draw a panel per level, on shared axes, or one figure with the
+levels inside it. A plot that can do neither is an error that names those
+that can (see <a href="mieco_split.html">mieco_split</a>).</p></li>
+</ul><p><code>split</code> or <code>groups</code>? <code>groups</code> are compared within one analysis and one plot
+(a curve for each); <code>split</code> makes an analysis, and a panel, for each level.
+Both can be given, for different columns.</p>
+    </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Lloyd-Price, J., Arze, C., Ananthakrishnan, A. N., et al. (2019). Multi-omics of the gut microbial ecosystem in inflammatory bowel diseases. <em>Nature</em>, 569, 655-662. <a href="https://doi.org/10.1038/s41586-019-1237-9" class="external-link">doi:10.1038/s41586-019-1237-9</a></p>

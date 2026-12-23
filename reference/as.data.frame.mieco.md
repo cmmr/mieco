@@ -112,10 +112,13 @@ The rules:
 | [`da_lm()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md) | `tests`, `pairwise` (with `pairwise = TRUE`), `means` (with `pairwise`, `at` or `trend`) |
 | [`limma()`](https://cmmr.github.io/mieco/reference/limma_voom.md), [`limma_voom()`](https://cmmr.github.io/mieco/reference/limma_voom.md), [`edger()`](https://cmmr.github.io/mieco/reference/edger.md) | `tests`, `f_test` (of all the contrasts together) |
 | [`edger_lrt()`](https://cmmr.github.io/mieco/reference/edger_lrt.md) | `tests`, `lr_test` (of all the contrasts together) |
-| a result made with `split` ([mieco_split](https://cmmr.github.io/mieco/reference/mieco_split.md)) | those of the same result without it, each with a column for the level (`tests` first, of a result that has one table), and `levels` |
+| a result made with `split` ([mieco_split](https://cmmr.github.io/mieco/reference/mieco_split.md)) | those of the same result without it, each with a column for the level (of a result that has one table, it has a name too, such as `tests`, `curves` or `features`), and `levels` |
 | [`coinertia()`](https://cmmr.github.io/mieco/reference/coinertia.md) | `axes`, `x_scores`, `y_scores`, `x_loadings`, `y_loadings`, `test` (with permutations) |
 | [`stochasticity_ratio()`](https://cmmr.github.io/mieco/reference/stochasticity_ratio.md) | `groups`, `pairs`, `bootstrap` and `comparisons` (with `compare`) |
 | [`icamp()`](https://cmmr.github.io/mieco/reference/icamp.md) | `pairs`, `groups`, `bins`, `contributions`, `taxa` |
+| [`assembly_processes()`](https://cmmr.github.io/mieco/reference/assembly_processes.md) | `pairs`, `proportions` (of each process, overall and in each group) |
+| [`assoc_cohesion()`](https://cmmr.github.io/mieco/reference/assoc_cohesion.md) | `samples`, `connectedness` (of each feature) |
+| [`neutral_model()`](https://cmmr.github.io/mieco/reference/neutral_model.md) | `features`, `fit` (a row per group: the migration rate, its interval, and the fit of each model) |
 
 A part that a result doesn't have (a random forest fitted without
 cross-validation has no `roc`) is an error that names those it has.

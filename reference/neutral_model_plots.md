@@ -28,7 +28,8 @@ Given to [`plot()`](https://rdrr.io/r/graphics/plot.default.html) or to
 the `plot_*()` function, after `x`:
 
 - `group`: with `groups`, which groups to draw (names or positions), one
-  panel each. Default: `NULL`, all of them.
+  panel each. Default: `NULL`, all of them. With `split`, one group,
+  which each level's panel shows.
 
 - `legend`: where the legend goes, outside the plot: `"right"` (the
   default) or `"bottom"`, or `NULL` (or `FALSE`) for none.

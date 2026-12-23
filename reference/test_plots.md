@@ -96,19 +96,23 @@ the caption gives the number of permutations and how they were made.
 ## Split results
 
 [`plot_dotchart()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
-of a distance test made with `split` draws a row per level: a dot at its
-effect size, filled when its p-value (adjusted over the levels, unless
+of a distance test,
+[`procrustes_test()`](https://cmmr.github.io/mieco/reference/procrustes_test.md)
+or [`coinertia()`](https://cmmr.github.io/mieco/reference/coinertia.md)
+made with `split` draws a row per level: a dot at its effect size,
+filled when its p-value (adjusted over the levels, unless
 `split_adjust = "level"`) is at most 0.05; behind it, in grey, the range
 of 95% of its permutations, those that a test at 5% doesn't reject; and
 at the right the level's number of samples and its p-value. A level that
 couldn't be tested has the reason in place of the dot. The effect size
 is \\R^2\\ for
 [`permanova()`](https://cmmr.github.io/mieco/reference/permanova.md),
-ANOSIM's \\R\\, MRPP's \\A\\, the Mantel correlation, and PERMDISP's
-\\F\\; [`mirkat()`](https://cmmr.github.io/mieco/reference/mirkat.md),
-whose statistic has no scale to compare levels by, shows \\-\log\_{10}\\
-of the p-value. It takes `panels` (which levels to draw), `max_panels`
-(at most how many; default 50), and
+ANOSIM's \\R\\, MRPP's \\A\\, the Mantel correlation, the Procrustes
+\\r\\, the RV coefficient, and PERMDISP's \\F\\;
+[`mirkat()`](https://cmmr.github.io/mieco/reference/mirkat.md), whose
+statistic has no scale to compare levels by, shows \\-\log\_{10}\\ of
+the p-value. It takes `panels` (which levels to draw), `max_panels` (at
+most how many; default 50), and
 [`graphics::plot.default()`](https://rdrr.io/r/graphics/plot.default.html)'s
 arguments, `col`, `pch` and `cex` for the dots.
 

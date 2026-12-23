@@ -77,7 +77,8 @@ The same as q2-longitudinal's <code>first-differences</code> action.</p>
 <span>  margin <span class="op">=</span> <span class="fl">1L</span>,</span>
 <span>  norm <span class="op">=</span> <span class="st">"none"</span>,</span>
 <span>  pseudocount <span class="op">=</span> <span class="st">"auto"</span>,</span>
-<span>  seed <span class="op">=</span> <span class="fl">0L</span></span>
+<span>  seed <span class="op">=</span> <span class="fl">0L</span>,</span>
+<span>  split <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -158,6 +159,16 @@ same. See <strong>Pseudocount</strong> section.</p></dd>
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
 <dd><p>An integer seed for <code>replicates = 'random'</code>. Default: <code>0</code>.</p></dd>
 
+
+<dt id="arg-split">split<a class="anchor" aria-label="anchor" href="#arg-split"></a></dt>
+<dd><p>To pair the samples separately within each level of a column of
+<code>data</code> (each body site, say), on that level's samples alone: its
+name, or one value per sample. A subject's samples are then paired
+within each level, so that one sampled at several sites at each time
+is not an error. The plot has a panel per level. See "Splitting
+other analyses" below, and <a href="mieco_split.html">mieco_split</a>. <code>NULL</code> (the default) for
+one analysis of all the samples.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -220,6 +231,34 @@ the samples of <code>x</code> alone.</p></li>
 <li><p><code>NA</code> in <code>subjects</code> or <code>states</code> is an error, as <code>groups</code> is
 elsewhere in mieco; q2 has no rule for it.</p></li>
 </ul></div>
+    <div class="section level2">
+    <h2 id="splitting-other-analyses">Splitting other analyses<a class="anchor" aria-label="anchor" href="#splitting-other-analyses"></a></h2>
+
+
+
+<p><code>split = "Body Site"</code> runs the function within each level of that column,
+as if it were called on each level's samples alone, and combines what it
+returns.</p><ul><li><p><strong>The result</strong> is a table of every level's rows, with the split column
+first, a factor in the order of the levels (a factor's own, else
+sorted), and a column <code>reason</code> last. <code>as.data.frame(x, part = )</code> gives
+its other tables in the same way (<code><a href="as.data.frame.mieco.html">result_parts()</a></code> lists them), and
+<code>part = "levels"</code> the levels with their numbers of samples. A result
+that is a list or a matrix without <code>split</code> is a table with it.</p></li>
+<li><p><strong><code><a href="mieco_split.html">split_level()</a></code></strong> gives one level's ordinary result: exactly that of the
+same call on its samples. What the function chooses from the data
+(<code>"auto"</code>, the depths of a curve, the detection limits) or draws from
+it (a null model's pool) is each level's own.</p></li>
+<li><p><strong>A level that can't be analysed</strong> (too few samples, one group) is a row
+of <code>NA</code>s, with the <code>reason</code>.</p></li>
+<li><p><strong>Samples with a missing value</strong> in the split column are left out, with a
+warning.</p></li>
+<li><p><strong>Plots</strong> draw a panel per level, on shared axes, or one figure with the
+levels inside it. A plot that can do neither is an error that names those
+that can (see <a href="mieco_split.html">mieco_split</a>).</p></li>
+</ul><p><code>split</code> or <code>groups</code>? <code>groups</code> are compared within one analysis and one plot
+(a curve for each); <code>split</code> makes an analysis, and a panel, for each level.
+Both can be given, for different columns.</p>
+    </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Bokulich, N. A., Dillon, M. R., Zhang, Y., Rideout, J. R., Bolyen, E., Li, H., Albert, P. S., &amp; Caporaso, J. G. (2018). q2-longitudinal: longitudinal and paired-sample analyses of microbiome data. <em>mSystems</em>, 3, e00219-18. <a href="https://doi.org/10.1128/mSystems.00219-18" class="external-link">doi:10.1128/mSystems.00219-18</a></p>

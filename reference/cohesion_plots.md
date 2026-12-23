@@ -23,10 +23,14 @@ Given to [`plot()`](https://rdrr.io/r/graphics/plot.default.html) or to
 after `x`:
 
 - `groups`: optional, a vector with one value per sample (in the order
-  of `x`) that colours the points. Used only for drawing.
+  of `x`), or with `data` the name of a column, that colours the points.
+  Used only for drawing.
 
 - `labels`: whether to label the points with the samples' names. Default
   `FALSE`.
+
+- `data`: sample metadata, whose rows are matched to the samples by row
+  name, for `groups` to name a column of. Default `NULL`.
 
 - `legend`: where to put the legend of `groups`, outside the plot:
   `"right"` (the default) or `"bottom"`, or `NULL` (or `FALSE`) for

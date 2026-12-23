@@ -33,36 +33,70 @@ tested, with the reason.
 
 ## Details
 
-The functions that take `split`:
-[`alpha_test()`](https://cmmr.github.io/mieco/reference/alpha_test.md)
-and each of its tests
-([`alpha_wilcoxon()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md),
-[`alpha_ttest()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md),
-[`alpha_kruskal()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md),
-[`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md),
-[`alpha_cor()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md),
-[`alpha_gam()`](https://cmmr.github.io/mieco/reference/alpha_gam.md) and
-[`alpha_clme()`](https://cmmr.github.io/mieco/reference/alpha_clme.md));
-[`dist_test()`](https://cmmr.github.io/mieco/reference/dist_test.md) and
-each of its tests
-([`permanova()`](https://cmmr.github.io/mieco/reference/permanova.md),
-[`anosim()`](https://cmmr.github.io/mieco/reference/anosim.md),
-[`mrpp()`](https://cmmr.github.io/mieco/reference/mrpp.md),
-[`permdisp()`](https://cmmr.github.io/mieco/reference/permdisp.md),
-[`mirkat()`](https://cmmr.github.io/mieco/reference/mirkat.md),
-[`mantel()`](https://cmmr.github.io/mieco/reference/mantel.md) and
-[`mantel_partial()`](https://cmmr.github.io/mieco/reference/mantel_partial.md));
-and [`da_test()`](https://cmmr.github.io/mieco/reference/da_test.md) and
-every differential abundance method that it runs.
+What takes `split`, and which plots of its result show the levels, is in
+the table under "What can be split": tests of diversity, of distances
+and of differential abundance, ordinations, curves, models of the
+features and of the samples, source tracking, random forests, and two
+plots of a count table.
 [`mieco_schema()`](https://cmmr.github.io/mieco/reference/mieco_schema.md)'s
 entries say so for a program (`split`).
 
-Of ordinations:
-[`dist_ord()`](https://cmmr.github.io/mieco/reference/dist_ord.md),
-[`count_ord()`](https://cmmr.github.io/mieco/reference/count_ord.md) and
-each of their methods (see "Splitting an ordination"). Of plots of a
-count table:
-[`plot_composition()`](https://cmmr.github.io/mieco/reference/plot_composition.md).
+## What can be split
+
+Every function that takes `split` (or, of
+[`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md),
+[`ord_surface()`](https://cmmr.github.io/mieco/reference/ord_surface.md)
+and
+[`ord_biplot()`](https://cmmr.github.io/mieco/reference/ord_biplot.md),
+that goes through the levels of a split ordination). A plot in the
+column "For one level only" is an error for a split result: take the
+level out with `split_level()`.
+
+|  |  |  |  |  |
+|----|----|----|----|----|
+| Functions | A panel per level | One figure with the levels in it | For one level only | P-values adjusted |
+| [`alpha_test()`](https://cmmr.github.io/mieco/reference/alpha_test.md), [`alpha_wilcoxon()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md), [`alpha_ttest()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md), [`alpha_kruskal()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md), [`alpha_cor()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md), [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md) | [`plot_box()`](https://cmmr.github.io/mieco/reference/mieco_plots.md), [`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) | [`plot_forest()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) |  | over all levels |
+| [`dist_test()`](https://cmmr.github.io/mieco/reference/dist_test.md), [`permanova()`](https://cmmr.github.io/mieco/reference/permanova.md), [`anosim()`](https://cmmr.github.io/mieco/reference/anosim.md), [`mantel()`](https://cmmr.github.io/mieco/reference/mantel.md), [`mantel_partial()`](https://cmmr.github.io/mieco/reference/mantel_partial.md) | [`plot_null()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) | [`plot_dotchart()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) |  | over all levels |
+| [`da_test()`](https://cmmr.github.io/mieco/reference/da_test.md), [`da_wilcoxon()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md), [`da_ttest()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md), [`da_lm()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md), [`linda()`](https://cmmr.github.io/mieco/reference/linda.md), [`limma()`](https://cmmr.github.io/mieco/reference/limma_voom.md), [`limma_voom()`](https://cmmr.github.io/mieco/reference/limma_voom.md), [`edger()`](https://cmmr.github.io/mieco/reference/edger.md), [`edger_lrt()`](https://cmmr.github.io/mieco/reference/edger_lrt.md), [`edger_exact()`](https://cmmr.github.io/mieco/reference/edger_lrt.md), [`deseq2()`](https://cmmr.github.io/mieco/reference/deseq2.md), [`deseq2_lrt()`](https://cmmr.github.io/mieco/reference/deseq2.md), [`maaslin2()`](https://cmmr.github.io/mieco/reference/maaslin2.md), [`maaslin3()`](https://cmmr.github.io/mieco/reference/maaslin3.md), [`ancombc()`](https://cmmr.github.io/mieco/reference/ancombc.md), [`ancombc2()`](https://cmmr.github.io/mieco/reference/ancombc.md), [`corncob()`](https://cmmr.github.io/mieco/reference/corncob.md), [`rademu()`](https://cmmr.github.io/mieco/reference/rademu.md), [`dirmult_lm()`](https://cmmr.github.io/mieco/reference/dirmult_lm.md), [`dirmult_ttest()`](https://cmmr.github.io/mieco/reference/dirmult_ttest.md), [`metagenomeseq()`](https://cmmr.github.io/mieco/reference/metagenomeseq.md), [`metagenomeseq_zig()`](https://cmmr.github.io/mieco/reference/metagenomeseq.md), [`fastancom()`](https://cmmr.github.io/mieco/reference/fastancom.md) | [`plot_volcano()`](https://cmmr.github.io/mieco/reference/mieco_plots.md), [`plot_ma()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) |  | [`plot_effect()`](https://cmmr.github.io/mieco/reference/mieco_plots.md), [`plot_forest()`](https://cmmr.github.io/mieco/reference/mieco_plots.md), [`plot_rank()`](https://cmmr.github.io/mieco/reference/mieco_plots.md), [`plot_voom()`](https://cmmr.github.io/mieco/reference/mieco_plots.md), [`plot_dispersion()`](https://cmmr.github.io/mieco/reference/mieco_plots.md), [`plot_dotchart()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) | over all levels |
+| [`dist_ord()`](https://cmmr.github.io/mieco/reference/dist_ord.md), [`count_ord()`](https://cmmr.github.io/mieco/reference/count_ord.md), [`capscale()`](https://cmmr.github.io/mieco/reference/capscale.md), [`dbrda()`](https://cmmr.github.io/mieco/reference/dbrda.md), [`diffusion_map()`](https://cmmr.github.io/mieco/reference/diffusion_map.md), [`isomap()`](https://cmmr.github.io/mieco/reference/isomap.md), [`largevis()`](https://cmmr.github.io/mieco/reference/largevis.md), [`mds()`](https://cmmr.github.io/mieco/reference/mds.md), [`nmds()`](https://cmmr.github.io/mieco/reference/nmds.md), [`pacmap()`](https://cmmr.github.io/mieco/reference/pacmap.md), [`pcoa()`](https://cmmr.github.io/mieco/reference/pcoa.md), [`phate()`](https://cmmr.github.io/mieco/reference/phate.md), [`tsne()`](https://cmmr.github.io/mieco/reference/tsne.md), [`umap()`](https://cmmr.github.io/mieco/reference/umap.md), [`ca()`](https://cmmr.github.io/mieco/reference/ca.md), [`cca()`](https://cmmr.github.io/mieco/reference/cca.md), [`dca()`](https://cmmr.github.io/mieco/reference/dca.md), [`dpcoa()`](https://cmmr.github.io/mieco/reference/dpcoa.md), [`lda()`](https://cmmr.github.io/mieco/reference/lda.md), [`oplsda()`](https://cmmr.github.io/mieco/reference/oplsda.md), [`pca()`](https://cmmr.github.io/mieco/reference/pca.md), [`plsda()`](https://cmmr.github.io/mieco/reference/plsda.md), [`rda()`](https://cmmr.github.io/mieco/reference/rda.md), [`rpca()`](https://cmmr.github.io/mieco/reference/rpca.md), [`rpca_phylo()`](https://cmmr.github.io/mieco/reference/rpca_phylo.md), [`splsda()`](https://cmmr.github.io/mieco/reference/splsda.md), [`procrustes()`](https://cmmr.github.io/mieco/reference/procrustes.md) | [`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) |  | [`plot_rank()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) | none |
+| [`alpha_gam()`](https://cmmr.github.io/mieco/reference/alpha_gam.md) | [`plot_curve()`](https://cmmr.github.io/mieco/reference/mieco_plots.md), [`plot_box()`](https://cmmr.github.io/mieco/reference/mieco_plots.md), [`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) | [`plot_forest()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) |  | over all levels |
+| [`alpha_clme()`](https://cmmr.github.io/mieco/reference/alpha_clme.md) | [`plot_box()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) |  |  | over all levels |
+| [`capda()`](https://cmmr.github.io/mieco/reference/capda.md) | [`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) |  | [`plot_rank()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) | over all levels |
+| [`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md) | [`plot_envfit()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) |  |  | over all levels |
+| [`ord_surface()`](https://cmmr.github.io/mieco/reference/ord_surface.md) | [`plot_contour()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) |  |  | over all levels |
+| [`ord_biplot()`](https://cmmr.github.io/mieco/reference/ord_biplot.md) |  |  |  | none |
+| [`mrpp()`](https://cmmr.github.io/mieco/reference/mrpp.md), [`permdisp()`](https://cmmr.github.io/mieco/reference/permdisp.md), [`mirkat()`](https://cmmr.github.io/mieco/reference/mirkat.md) | [`plot_bar()`](https://cmmr.github.io/mieco/reference/mieco_plots.md), [`plot_null()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) | [`plot_dotchart()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) |  | over all levels |
+| [`procrustes_test()`](https://cmmr.github.io/mieco/reference/procrustes_test.md), [`coinertia()`](https://cmmr.github.io/mieco/reference/coinertia.md) | [`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md), [`plot_null()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) | [`plot_dotchart()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) |  | over all levels |
+| [`mantel_correlogram()`](https://cmmr.github.io/mieco/reference/mantel_correlogram.md), [`phylo_signal()`](https://cmmr.github.io/mieco/reference/phylo_signal.md) | [`plot_correlogram()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) |  |  | within each level, unless `progressive = FALSE` |
+| [`rarefaction_curve()`](https://cmmr.github.io/mieco/reference/rarefaction_curve.md), [`species_pool_accumulation()`](https://cmmr.github.io/mieco/reference/species_pool.md) | [`plot_curve()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) |  |  | none |
+| [`species_accumulation()`](https://cmmr.github.io/mieco/reference/species_accumulation.md) | [`plot_curve()`](https://cmmr.github.io/mieco/reference/mieco_plots.md), [`plot_box()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) |  |  | none |
+| [`hill_extrapolation()`](https://cmmr.github.io/mieco/reference/hill_extrapolation.md) | [`plot_curve()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) |  |  | none |
+| [`permanova_power()`](https://cmmr.github.io/mieco/reference/permanova_power.md), [`alpha_power()`](https://cmmr.github.io/mieco/reference/alpha_power.md) | [`plot_curve()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) |  |  | none |
+| [`core_features()`](https://cmmr.github.io/mieco/reference/core_features.md) | [`plot_curve()`](https://cmmr.github.io/mieco/reference/mieco_plots.md), [`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) |  | [`plot_detection()`](https://cmmr.github.io/mieco/reference/mieco_plots.md), [`plot_groups()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) | none |
+| [`abundance_classes()`](https://cmmr.github.io/mieco/reference/abundance_classes.md) | [`plot_occurrence()`](https://cmmr.github.io/mieco/reference/mieco_plots.md), [`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) |  |  | none |
+| [`core_occupancy()`](https://cmmr.github.io/mieco/reference/core_occupancy.md) | [`plot_occurrence()`](https://cmmr.github.io/mieco/reference/mieco_plots.md), [`plot_curve()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) |  |  | none |
+| [`neutral_model()`](https://cmmr.github.io/mieco/reference/neutral_model.md) | [`plot_neutral()`](https://cmmr.github.io/mieco/reference/mieco_plots.md), [`plot_binomial()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) |  |  | none |
+| [`assoc_cohesion()`](https://cmmr.github.io/mieco/reference/assoc_cohesion.md) | [`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) |  |  | none |
+| [`beta_partition()`](https://cmmr.github.io/mieco/reference/beta_partition.md) | [`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) |  |  | none |
+| [`beta_partition_multi()`](https://cmmr.github.io/mieco/reference/beta_partition_multi.md) |  | [`plot_partition()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) |  | none |
+| [`distance_decay()`](https://cmmr.github.io/mieco/reference/distance_decay.md) | [`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) |  |  | over all levels |
+| [`stochasticity_ratio()`](https://cmmr.github.io/mieco/reference/stochasticity_ratio.md) | [`plot_bar()`](https://cmmr.github.io/mieco/reference/mieco_plots.md), [`plot_box()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) |  |  | over all levels |
+| [`assembly_processes()`](https://cmmr.github.io/mieco/reference/assembly_processes.md), [`icamp()`](https://cmmr.github.io/mieco/reference/icamp.md) | [`plot_bar()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) |  | [`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md), [`plot_heatmap()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) | none |
+| [`sourcetracker()`](https://cmmr.github.io/mieco/reference/sourcetracker.md), [`feast()`](https://cmmr.github.io/mieco/reference/feast.md) | [`plot_bar()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) |  |  | none |
+| [`dysbiosis_score()`](https://cmmr.github.io/mieco/reference/dysbiosis_score.md) | [`plot_box()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) |  |  | none |
+| [`first_differences()`](https://cmmr.github.io/mieco/reference/first_differences.md), [`first_distances()`](https://cmmr.github.io/mieco/reference/first_distances.md) | [`plot_box()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) |  |  | none |
+| [`volatility()`](https://cmmr.github.io/mieco/reference/volatility.md) | [`plot_volatility()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) |  |  | none |
+| [`random_forest()`](https://cmmr.github.io/mieco/reference/random_forest.md) | [`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) | [`plot_roc()`](https://cmmr.github.io/mieco/reference/mieco_plots.md), [`plot_pr()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) | [`plot_bar()`](https://cmmr.github.io/mieco/reference/mieco_plots.md), [`plot_heatmap()`](https://cmmr.github.io/mieco/reference/mieco_plots.md), [`plot_curve()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) | none |
+| [`indicator_species()`](https://cmmr.github.io/mieco/reference/indicator_species.md), [`lefse()`](https://cmmr.github.io/mieco/reference/lefse.md) |  |  | [`plot_bar()`](https://cmmr.github.io/mieco/reference/mieco_plots.md), [`plot_heatmap()`](https://cmmr.github.io/mieco/reference/mieco_plots.md), [`plot_tree()`](https://cmmr.github.io/mieco/reference/plot_tree.md) | over all levels |
+| [`ancom()`](https://cmmr.github.io/mieco/reference/ancom.md) |  |  | [`plot_dotchart()`](https://cmmr.github.io/mieco/reference/mieco_plots.md) | within each level |
+| [`plot_composition()`](https://cmmr.github.io/mieco/reference/plot_composition.md) | [`plot_composition()`](https://cmmr.github.io/mieco/reference/plot_composition.md) |  |  | none |
+| [`plot_abundance()`](https://cmmr.github.io/mieco/reference/plot_abundance.md) |  | [`plot_abundance()`](https://cmmr.github.io/mieco/reference/plot_abundance.md) |  | none |
+
+[`alpha_table()`](https://cmmr.github.io/mieco/reference/alpha_table.md),
+[`da_table()`](https://cmmr.github.io/mieco/reference/da_table.md) and
+[`pairwise_letters()`](https://cmmr.github.io/mieco/reference/pairwise_letters.md)
+read every level of a split result. Any other function that is given one
+stops, and names `split_level()`.
 
 ## Splitting
 
@@ -151,7 +185,9 @@ and:
   whether it was `tested`, and the `reason` when not), `adjust` (`"all"`
   or `"level"`) and `p_adjust` (the method), both `NULL` for an analysis
   without p-values, `samples` (each sample's level, in the order of the
-  input, `NA` for those left out), and `fn` (the function).
+  input, `NA` for those left out), `fn` (the function), and, for a
+  function whose decisions or adjustment stay each level's own, `own`
+  (why).
 
 - `fits`: the levels' own results, named by level.
 
@@ -262,6 +298,40 @@ level has more, cost time and power: leave them out first
 ([`filter_features()`](https://cmmr.github.io/mieco/reference/filter_features.md)).
 The result keeps every level's own fit.
 
+## Splitting other analyses
+
+`split = "Body Site"` runs the function within each level of that
+column, as if it were called on each level's samples alone, and combines
+what it returns.
+
+- **The result** is a table of every level's rows, with the split column
+  first, a factor in the order of the levels (a factor's own, else
+  sorted), and a column `reason` last. `as.data.frame(x, part = )` gives
+  its other tables in the same way
+  ([`result_parts()`](https://cmmr.github.io/mieco/reference/as.data.frame.mieco.md)
+  lists them), and `part = "levels"` the levels with their numbers of
+  samples. A result that is a list or a matrix without `split` is a
+  table with it.
+
+- **`split_level()`** gives one level's ordinary result: exactly that of
+  the same call on its samples. What the function chooses from the data
+  (`"auto"`, the depths of a curve, the detection limits) or draws from
+  it (a null model's pool) is each level's own.
+
+- **A level that can't be analysed** (too few samples, one group) is a
+  row of `NA`s, with the `reason`.
+
+- **Samples with a missing value** in the split column are left out,
+  with a warning.
+
+- **Plots** draw a panel per level, on shared axes, or one figure with
+  the levels inside it. A plot that can do neither is an error that
+  names those that can (see mieco_split).
+
+`split` or `groups`? `groups` are compared within one analysis and one
+plot (a curve for each); `split` makes an analysis, and a panel, for
+each level. Both can be given, for different columns.
+
 ## Splitting an ordination
 
 `split = "Body Site"` ordinates each level of that column of `data` on
@@ -355,8 +425,49 @@ with one title, legend and caption:
   is for one level: it names features, by loadings on axes that differ
   between the levels.
 
+- [`plot_curve()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  of the accumulation curves and the like,
+  [`plot_correlogram()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  and
+  [`plot_volatility()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  draw a panel per level, on shared axes, with a colour for each group
+  throughout.
+
+- Bars, and strips of points:
+  [`plot_bar()`](https://cmmr.github.io/mieco/reference/mieco_plots.md),
+  [`plot_box()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  and
+  [`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  of
+  [`stochasticity_ratio()`](https://cmmr.github.io/mieco/reference/stochasticity_ratio.md),
+  [`assembly_processes()`](https://cmmr.github.io/mieco/reference/assembly_processes.md),
+  [`icamp()`](https://cmmr.github.io/mieco/reference/icamp.md) and
+  [`core_features()`](https://cmmr.github.io/mieco/reference/core_features.md)
+  draw a panel per level when the result has `groups`; without, one
+  figure with a bar (box, strip) per level.
+  [`plot_curve()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  of
+  [`core_features()`](https://cmmr.github.io/mieco/reference/core_features.md)
+  without `groups` has a curve per level, at `detection`.
+
+- [`plot_roc()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  and
+  [`plot_pr()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  of
+  [`random_forest()`](https://cmmr.github.io/mieco/reference/random_forest.md)
+  draw one curve per level: of two classes, that of the second; of more,
+  the macro-average ROC curve and the micro-average precision-recall
+  curve.
+
+- [`plot_partition()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  of
+  [`beta_partition_multi()`](https://cmmr.github.io/mieco/reference/beta_partition_multi.md)
+  draws a bar per level.
+
 - [`plot_composition()`](https://cmmr.github.io/mieco/reference/plot_composition.md)
-  with `split` draws its bars in a panel per level.
+  with `split` draws its bars in a panel per level;
+  [`plot_abundance()`](https://cmmr.github.io/mieco/reference/plot_abundance.md),
+  a block of columns per level of one heatmap.
 
 P-values shown are the adjusted ones, over all the levels, as the
 caption says. A single level is drawn as an ordinary plot.
@@ -368,14 +479,13 @@ The figure takes the whole page. Beside the plot's own arguments:
 
 - `max_panels`: the most levels to draw, the first ones; the caption
   says how many are left out. Fewer are drawn where the page is too
-  small for that many. Default: `12` (for
+  small for that many. Default: `12` (`50` for
   [`plot_dotchart()`](https://cmmr.github.io/mieco/reference/mieco_plots.md),
-  which takes a row per level, `50`).
+  which takes a row per level, and for figures with a bar per level).
 
 - `shared_axes`: which axes the panels share: `"both"`, `"x"`, `"y"` or
-  `"none"`. `NULL` (the default) for the plot's own choice, `"both"` for
-  those of alpha diversity and differential abundance, `"none"` for
-  those of ordinations.
+  `"none"`. `NULL` (the default) for the plot's own choice: `"both"`,
+  but `"none"` for ordinations.
 
 ## References
 
@@ -522,6 +632,14 @@ significance. *Nature Neuroscience*, 14(9), 1105-1107.
 #> # These tests don't say whether the effect differs between the levels of site.
 #> #   For that, test the interaction: linda(counts, ~ diet * site, data).
     plot_volcano(res)
+
+
+    # How many features would more samples of each site find?
+    plot_curve(species_accumulation(counts, groups = 'diet', data = meta, split = 'site'))
+
+
+    # A heatmap with a block of columns per site.
+    plot_abundance(counts, 'diet', meta, split = 'site')
 
 
     # An ordination of each site's samples, in panels.
