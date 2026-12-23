@@ -3781,3 +3781,7 @@
   table's own history in `inputs`. `methods_text()` names the tables and
   says which of them each earlier step (rarefying, summing to a rank,
   transforming) prepared.
+
+* `rpca_joint()` gains `shared_names`: feature names that several tables
+  have are an error (`"error"`, the default, as before), or take their
+  table's name (`"suffix"`: `"Prevotella:taxa"`).

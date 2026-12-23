@@ -16,6 +16,7 @@ rpca_joint(
   min_sample_count = 0,
   min_feature_count = 0,
   min_feature_frequency = 0,
+  shared_names = "error",
   distances = FALSE,
   cpus = n_cpus()
 )
@@ -29,7 +30,7 @@ tables are called \code{"table1"}, \code{"table2"}, etc. Samples are matched
 by name; only those in every table are used (see "Method"). Without
 sample names in any table, the tables must have the same samples in
 the same order. Feature names must be unique across the tables
-(prefix them with their table's name if they are not); a table
+(see \code{shared_names}); a table
 without feature names has them made from its name: \code{"taxa:1"},
 \code{"taxa:2"}, etc.}
 
@@ -69,6 +70,13 @@ missing values, and the filters are not applied (as gemelli's
 
 \item{min_sample_count, min_feature_count, min_feature_frequency}{\code{\link[=rpca]{rpca()}}'s
 filters, applied to each table. Default: \code{0}}
+
+\item{shared_names}{What to do with feature names that more than one
+table has (a genus in a 16S and in a metagenomic table):
+\code{"error"} (the default) stops, naming them; \code{"suffix"} adds the
+table's name to each of them, in every table that has it
+(\code{"Prevotella:taxa"} and \code{"Prevotella:genes"}). The features stay
+apart in the model either way.}
 
 \item{distances}{If \code{TRUE}, also return gemelli's distances between
 samples, as a \code{dist} object in attribute \code{dm}. See "Distances"

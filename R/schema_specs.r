@@ -859,6 +859,7 @@ FN_PARAMS <- list(
                             scale = arg('logical', max_n = NA, forms = c('logical', 'list'))),
   ctf                = list(states = SAMPLES('any', note = 'Time points, or other conditions: numbers, text or a factor.')),
   rpca_joint         = list(counts = arg('list', r_only = TRUE),
+                            shared_names = arg('choice', choices = c('error', 'suffix')),
                             norm = arg('choice', choices = c('rclr', 'none')),
                             n_test_samples = list(when = list(when_null('test_samples'))),
                             min_sample_count = list(when = list(when_is('norm', 'rclr'))),

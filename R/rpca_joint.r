@@ -59,7 +59,7 @@
 #'        by name; only those in every table are used (see "Method"). Without
 #'        sample names in any table, the tables must have the same samples in
 #'        the same order. Feature names must be unique across the tables
-#'        (prefix them with their table's name if they are not); a table
+#'        (see `shared_names`); a table
 #'        without feature names has them made from its name: `"taxa:1"`,
 #'        `"taxa:2"`, etc.
 #'
@@ -99,6 +99,13 @@
 #'
 #' @param min_sample_count,min_feature_count,min_feature_frequency   [rpca()]'s
 #'        filters, applied to each table. Default: `0`
+#'
+#' @param shared_names   What to do with feature names that more than one
+#'        table has (a genus in a 16S and in a metagenomic table):
+#'        `"error"` (the default) stops, naming them; `"suffix"` adds the
+#'        table's name to each of them, in every table that has it
+#'        (`"Prevotella:taxa"` and `"Prevotella:genes"`). The features stay
+#'        apart in the model either way.
 #'
 #' @param distances   If `TRUE`, also return gemelli's distances between
 #'        samples, as a `dist` object in attribute `dm`. See "Distances"
@@ -339,12 +346,14 @@ rpca_joint <- function (
 
   if (!is.character(norm) || length(norm) != 1L || is.na(norm) || !norm %in% c('rclr', 'none'))
     stop_input('`norm` must be "rclr" or "none".', arg = 'norm')
+  if (!is.character(shared_names) || length(shared_names) != 1L || !shared_names %in% c('error', 'suffix'))
+    stop_input('`shared_names` must be "error" or "suffix".', arg = 'shared_names')
   if (!isTRUE(distances) && !isFALSE(distances))
     stop_input('`distances` must be TRUE or FALSE.', arg = 'distances')
 
   tabs <- rpca_joint_tables(
     counts, margin, norm, min_sample_count, min_feature_count,
-    min_feature_frequency, cpus )
+    min_feature_frequency, shared_names, cpus )
 
   samples <- tabs$samples
   n       <- length(samples)
@@ -457,7 +466,7 @@ rpca_keep_axes <- function (s2, ss) {
 # all_samples (every table's), first and n0_first (the first table's sample
 # names and number, before filtering).
 #------------------------------------------------------------------------------
-rpca_joint_tables <- function (counts, margin, norm, msc, mfc, mff, cpus) {
+rpca_joint_tables <- function (counts, margin, norm, msc, mfc, mff, shared_names, cpus) {
 
   if (!is.list(counts) || is.data.frame(counts) || isS4(counts) ||
       inherits(counts, c('simple_triplet_matrix', 'rbiom')) || length(counts) < 1L)
@@ -496,13 +505,24 @@ rpca_joint_tables <- function (counts, margin, norm, msc, mfc, mff, cpus) {
       stop_input(sprintf('Table "%s" has repeated sample names: %s.', tn[[q]],
         name_list(unique(tabs[[q]]$samples[duplicated(tabs[[q]]$samples)]))), arg = 'counts')
 
-  # Feature names, unique over all the tables.
+  # Feature names, unique over all the tables: those that several have take
+  # their table's name with `shared_names = "suffix"`.
+  own <- lapply(tabs, function (b) unique(b$features))
+  dup <- unlist(own, use.names = FALSE)
+  dup <- unique(dup[duplicated(dup)])
+  if (length(dup) && shared_names == 'suffix')
+    for (q in seq_len(Q)) {
+      i <- tabs[[q]]$features %in% dup
+      tabs[[q]]$features[i] <- paste0(tabs[[q]]$features[i], ':', tn[[q]])
+    }
   fea <- unlist(lapply(tabs, `[[`, 'features'), use.names = FALSE)
-  if (anyDuplicated(fea))
-    stop_input(sprintf(
-      'Feature names must be unique across the tables in `counts`; %s %s repeated.',
-      name_list(unique(fea[duplicated(fea)])),
-      if (length(unique(fea[duplicated(fea)])) == 1L) 'is' else 'are' ), arg = 'counts' )
+  if (anyDuplicated(fea)) {
+    bad <- unique(fea[duplicated(fea)])
+    stop_input(
+      'Feature names must be unique across the tables in `counts`; ', name_list(bad),
+      if (length(bad) == 1L) ' is' else ' are', ' repeated',
+      if (all(bad %in% dup)) ': with `shared_names` "suffix", each takes its table\'s name', '.', arg = 'counts' )
+  }
 
   # Every sample's name, and the first table's samples.
   ids <- list(
