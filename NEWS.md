@@ -3917,7 +3917,7 @@
 * Errors that only the data can cause (a batch of one sample, a random
   intercept with as many values as there are samples, folds that leave no
   samples to train on, a source called "Unknown", ...) name the argument to
-  change in `arg`: 150 of them did not. An ordination with fewer axes than
+  change in `arg`: some 160 of them did not. An ordination with fewer axes than
   asked for says "`n_axes` reduced from 5 to 1: the other axes show no
   variation", in place of "only 1 of the first 5 eigenvalues are > 0"; the
   same goes for the components of `plsda()`, `splsda()`, `oplsda()` and
