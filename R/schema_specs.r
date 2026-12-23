@@ -57,6 +57,9 @@
 #   when       Conditions under which it has any effect (see when_is()).
 #              mieco_schema() adds those of the function's rules that
 #              forbid it (rule_as_when()).
+#   choices_in, choices_part, choices_attr
+#              For an argument of a kind's drawing function: where in the
+#              result drawn its choices are (CHOICES_IN, CHOICES_ATTR).
 #   methods    For an argument of a kind's drawing function that only the
 #              results of some methods use: their ids (PLOT_ARG_METHODS).
 #   made_by    For a result: the functions whose results it takes.
@@ -1980,7 +1983,9 @@ rm(fn, nm, k, over)
 
 #------------------------------------------------------------------------------
 # Arguments of drawing functions whose choices are in the result drawn: the
-# distinct values of a column of as.data.frame(x) (`choices_in`). Checked by
+# distinct values of a column of as.data.frame(x) (`choices_in`), or, where
+# CHOICES_PART names one, of as.data.frame(x, part = ) (`choices_part`).
+# Checked by
 # tests/full/{build,validation}/test-result_contract.r against each kind's probe result.
 #------------------------------------------------------------------------------
 CHOICES_IN <- c(
@@ -1990,10 +1995,14 @@ CHOICES_IN <- c(
     da_sensitivity    = c(covariate = 'covariate'),
     simper            = c(pairs = 'pair'),
     alpha_test        = c(metric = 'metric'),
+    alpha_gam         = c(metric = 'metric'),
+    alpha_clme        = c(metric = 'metric'),
+    icamp             = c(group = 'group'),
     rarefaction_curve = c(metric = 'metric'),
     hill_extrapolation = c(q = 'q'),
     species_pool_accumulation = c(estimators = 'estimator'),
     diablo            = c(blocks = 'block') ) )
+CHOICES_PART <- list(icamp = c(group = 'bins'))
 
 for (k in names(CHOICES_IN)) {
   fn <- paste0('plot_mieco_', k)
@@ -2001,6 +2010,7 @@ for (k in names(CHOICES_IN)) {
     over <- FN_PARAMS[[fn]][[nm]]
     if (is.null(over)) over <- list()
     over$choices_in <- CHOICES_IN[[k]][[nm]]
+    if (nm %in% names(CHOICES_PART[[k]])) over$choices_part <- CHOICES_PART[[k]][[nm]]
     FN_PARAMS[[fn]][[nm]] <- over
   }
 }

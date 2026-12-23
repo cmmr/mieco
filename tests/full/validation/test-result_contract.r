@@ -161,6 +161,8 @@ local({
 #------------------------------------------------------------------------------
 local({
   arg_of <- function (plot, kind, nm) Filter(function (p) p$name == nm, mieco_schema(plot)$kinds[[kind]]$args)[[1]]
+  # The first of the kind's plots that takes the argument.
+  plot_of <- function (k, nm) Find(function (p) nm %in% vapply(plot_kind_args(k, p), `[[`, '', 'name'), kind_plots(k))
   expect_identical(arg_of('plot_dotchart', 'simper', 'pairs')$choices_in, 'pair')
   expect_identical(arg_of('plot_box', 'alpha_test', 'metric')$choices_in, 'metric')
   expect_identical(arg_of('plot_volcano', 'deseq2', 'covariate')$choices_in, 'covariate')
@@ -182,7 +184,9 @@ local({
       col <- CHOICES_IN[[k]][[nm]]
       res <- Filter(function (r) is_mieco(r) && k %in% mieco_kind(r), fx_res)
       if (!length(res)) next
-      expect_true(col %in% names(as.data.frame(res[[1]])), info = paste(k, nm))
+      part <- arg_of(paste0('plot_', plot_of(k, nm)), k, nm)$choices_part
+      tab  <- if (is.null(part)) as.data.frame(res[[1]]) else as.data.frame(res[[1]], part = part)
+      expect_true(col %in% names(tab), info = paste(k, nm))
       checked <- checked + 1L
     }
   }

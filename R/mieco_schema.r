@@ -576,7 +576,7 @@ pseudocount_when <- function (fn) {
 # The order of an argument's fields in an entry.
 SCHEMA_FIELDS <- c(
   'name', 'type', 'desc', 'required', 'default', 'default_expr', 'default_note',
-  'null', 'auto', 'choices', 'from', 'choices_in', 'choices_attr', 'min', 'max', 'exclusive_min', 'exclusive_max',
+  'null', 'auto', 'choices', 'from', 'choices_in', 'choices_part', 'choices_attr', 'min', 'max', 'exclusive_min', 'exclusive_max',
   'min_n', 'max_n', 'class', 'of', 'forms', 'model', 'to', 'vary', 'via', 'r_only', 'when', 'methods', 'made_by', 'note' )
 
 SCALAR_TYPES <- c('logical', 'integer', 'number', 'string', 'choice')
@@ -1009,7 +1009,10 @@ schema_wrapper <- function (fn) {
 #' * `choices_in`: For an argument of a plot whose choices are in the
 #'   result drawn: the column of `as.data.frame(x)` whose distinct values
 #'   they are, such as `"pair"` for the pairs of groups of [simper()]
-#'   (`unique(as.data.frame(x)$pair)`).
+#'   (`unique(as.data.frame(x)$pair)`); or, with `choices_part`, the
+#'   column of that part of the result, such as `"bins"` for the groups
+#'   whose bins [icamp()]'s [plot_heatmap()] shows
+#'   (`unique(as.data.frame(x, part = "bins")$group)`).
 #' * `choices_attr`: For an argument of a plot whose choices are the names
 #'   of an attribute of the result drawn: that attribute, such as
 #'   `"settings"` for the settings [da_sensitivity()] varied

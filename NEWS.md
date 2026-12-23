@@ -3747,3 +3747,8 @@
   `mieco_schema()` lists them, so that a form can offer colouring by group.
   It also lists the `groups`, `data`, `axes`, `legend` and `col` of
   `plot_curve()`, for `ctf()`'s trajectories.
+
+* `mieco_schema()`: the `group` of `plot_heatmap()` for `icamp()` results
+  says where its choices are, `choices_in` with the new `choices_part` (the
+  `group` column of the `bins` part); `metric` of the plots of `alpha_gam()`
+  and `alpha_clme()` has its `choices_in` too.

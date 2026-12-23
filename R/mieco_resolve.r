@@ -1097,7 +1097,9 @@ schema_resolve_ <- function (fn, args = list(), data = NULL, kind = NULL, full =
     for (nm in intersect(names(res$params), names(specs))) {
       col <- specs[[nm]]$choices_in
       if (is.null(col) || !isTRUE(res$params[[nm]]$active)) next
-      vals <- tryCatch(unique(as.data.frame(kind)[[col]]), error = function (e) NULL)
+      part <- specs[[nm]]$choices_part
+      tab  <- tryCatch(if (is.null(part)) as.data.frame(kind) else as.data.frame(kind, part = part), error = function (e) NULL)
+      vals <- unique(tab[[col]])
       if (length(vals) == 1L)
         res$params[[nm]][c('active', 'why')] <- list(FALSE, paste0(
           'The result has one ', col, ', "', vals[[1L]], '": there is nothing to choose.'))

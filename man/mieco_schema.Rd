@@ -181,7 +181,10 @@ by \code{null} (such as \code{\link[=random_forest]{random_forest()}}'s \code{cr
 \item \code{choices_in}: For an argument of a plot whose choices are in the
 result drawn: the column of \code{as.data.frame(x)} whose distinct values
 they are, such as \code{"pair"} for the pairs of groups of \code{\link[=simper]{simper()}}
-(\code{unique(as.data.frame(x)$pair)}).
+(\code{unique(as.data.frame(x)$pair)}); or, with \code{choices_part}, the
+column of that part of the result, such as \code{"bins"} for the groups
+whose bins \code{\link[=icamp]{icamp()}}'s \code{\link[=plot_heatmap]{plot_heatmap()}} shows
+(\code{unique(as.data.frame(x, part = "bins")$group)}).
 \item \code{choices_attr}: For an argument of a plot whose choices are the names
 of an attribute of the result drawn: that attribute, such as
 \code{"settings"} for the settings \code{\link[=da_sensitivity]{da_sensitivity()}} varied
