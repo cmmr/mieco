@@ -287,6 +287,9 @@ ord_lengths <- function (x) paste(format(round(x, 2), nsmall = 2, trim = TRUE), 
 # full (such as pca()'s loadings).
 print_mieco_ord <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
 
+  # A split one is the table of the levels' scores.
+  if (is_mieco(x, 'split')) return (print_table_result(x, n = n, width = width, digits = digits, ...))
+
   att  <- attributes(x)
   sym  <- print_sym()
   k    <- ncol(x)

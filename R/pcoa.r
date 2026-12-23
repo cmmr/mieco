@@ -12,6 +12,7 @@
 #' less time and memory for large datasets.
 #'
 #' @inheritParams documentation
+#' @inheritParams split_ordination
 #'
 #' @param dm  A `dist` object, such as from [beta_div()] or [bray()], or a
 #'        symmetric numeric matrix of distances. Must not contain `NA`s or
@@ -172,6 +173,8 @@
 #'
 #' @inheritSection ordination_section Ordination result
 #'
+#' @inheritSection mieco_split Splitting an ordination
+#'
 #' @seealso [ord_biplot()], [pca()], [dbrda()], [nmds()], [dist_ord()],
 #'   [beta_div()], `stats::cmdscale()`
 #'
@@ -183,8 +186,11 @@
 #'     ord
 #'     str(ord)
 #'
-pcoa <- function (dm, n_axes = 3L, correction = 'none', cpus = n_cpus()) {
+pcoa <- function (
+    dm, n_axes = 3L, correction = 'none', data = NULL, split = NULL,
+    cpus = n_cpus() ) {
   mieco_begin('pcoa')
+  if (!is.null(split)) return (split_run(environment()))
 
   validate_cpus()
   k <- ord_k(n_axes)

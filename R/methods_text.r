@@ -477,8 +477,9 @@ methods_split <- function (s) {
   paste0(
     ', separately in each of ', s$n_levels, ' level', if (s$n_levels != 1L) 's', ' of ',
     if (is.null(s$by)) 'a grouping of the samples' else quote_name(s$by),
-    if (s$n_tested < s$n_levels) paste0(' (', s$n_tested, ' could be tested)'),
-    if (s$p_adjust == 'none') ', with p-values not adjusted'
+    if (s$n_tested < s$n_levels) paste0(' (', s$n_tested, if (is.null(s$p_adjust)) ' of which could be analysed)' else ' could be tested)'),
+    if (is.null(s$p_adjust)) ''
+    else if (s$p_adjust == 'none') ', with p-values not adjusted'
     else paste0(', with p-values adjusted by ', p_adjust_name(s$p_adjust), if (s$adjust == 'all') ' over all the levels' else ' within each level') )
 }
 

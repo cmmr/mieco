@@ -258,6 +258,8 @@ Rules:
   by level with `split_fit()`, as `alpha_table()` and `pairwise_letters()`
   do) or stop with an error that names `split_level()`. Functions opt in with
   one line and a row of `SPLIT_FNS` (`R/split.r`); facets.md has the recipe.
+  `mieco_begin()` stops a function given a split result as an argument unless
+  `SPLIT_READERS` names it.
 - **Every plot of every kind has a row in `SPLIT_PLOTS`**
   (`R/plot_types.r`): what it draws for a split result, `panels`,
   `combined` or `none`. A new kind without one gets `none`, which is an
@@ -398,8 +400,9 @@ first (`R/plot_layout.r`); the user's decisions, 2026-12-02:
   | `alpha_test()` | `x`, `test`, `groups`, `data`, `given`, then (after `...`) `formula` | an argument named `test`, or any prefix of `test`, `groups`, `data`, `given` or `formula` other than the pass-through `groups`, `data`, `given`, `formula` themselves (`t`, `te`, `g`, `gr`, `d`, `da`, `f`, `fo`, ...) |
 
   `alpha_test()` also has `split`, after `formula` (matched only exactly),
-  which it passes on as it is; `split_adjust` goes through its `...`. The
-  other wrappers with a design get it with their family
+  which it passes on as it is; `split_adjust` goes through its `...`. So do
+  `dist_ord()` and `count_ord()`, with `data` for the methods that have no
+  model. The other wrappers with a design get it with their family
   ([facets.md](facets.md)).
 
   `groups`, `data`, `given` and `formula` themselves are fine in the five

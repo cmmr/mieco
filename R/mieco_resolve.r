@@ -1005,6 +1005,10 @@ schema_resolve_ <- function (fn, args = list(), data = NULL, kind = NULL, full =
     extra <- character(0)
   }
 
+  # The panels' arguments of a function that draws them itself.
+  for (p in entry$split$args) specs[[p$name]] <- p
+  extra <- setdiff(extra, names(specs))
+
   # A wrapper whose `...` goes to the method chosen: that method's
   # arguments, and its registry row.
   dots   <- specs[['...']]

@@ -1042,6 +1042,11 @@ na_input_subset <- function (s, kept) {
 centred_model_matrix <- function (tt, data) {
 
   mf <- stats::model.frame(tt, data, na.action = stats::na.fail)
+  one <- vapply(mf, function (v) is.null(dim(v)) && !is.numeric(v) && nlevels(as.factor(v)) < 2L, NA)
+  if (any(one))
+    stop_input(
+      'The model needs categories to compare, and ', name_list(names(mf)[one]), if (sum(one) == 1L) ' has' else ' have',
+      ' only one.', arg = 'data', columns = intersect(names(mf)[one], names(data)) )
   mm <- stats::model.matrix(tt, mf)
 
   assign <- attr(mm, 'assign')

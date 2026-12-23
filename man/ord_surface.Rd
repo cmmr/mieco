@@ -19,13 +19,17 @@ ord_surface(
   weights = NULL,
   n_grid = 31L,
   hull = TRUE,
-  keep_gam = TRUE
+  keep_gam = TRUE,
+  p_adjust = "holm",
+  split_adjust = c("all", "level")
 )
 }
 \arguments{
 \item{ord}{An ordination: a result of any mieco ordination (such as
 \code{\link[=pcoa]{pcoa()}}, \code{\link[=nmds]{nmds()}}, \code{\link[=pca]{pca()}}, \code{\link[=rda]{rda()}} or \code{\link[=dist_ord]{dist_ord()}}), or a numeric
-matrix or data frame of coordinates with one row per sample.}
+matrix or data frame of coordinates with one row per sample. An
+ordination made with \code{split} (\link{mieco_split}) has a surface fitted to
+each level: a split result.}
 
 \item{y}{The variables to fit: names of numeric (or logical) columns of
 \code{data}, each fitted on its own; or one numeric vector with a value
@@ -103,6 +107,15 @@ extrapolated beyond them.}
 \item{keep_gam}{Keep each fitted \code{gam} object in the result (attribute
 \code{gam}), to inspect it or predict from it with \pkg{mgcv}. Default:
 \code{TRUE}.}
+
+\item{p_adjust}{When \code{ord} is a split ordination (see \link{mieco_split}),
+which fits the variables within each level: how to adjust each
+variable's p-values over the levels, any method of
+\code{\link[stats:p.adjust]{stats::p.adjust()}} (\code{'holm'}, the default; \code{'BH'}; \code{'none'}; ...).}
+
+\item{split_adjust}{When \code{ord} is a split ordination: \code{'all'} (the
+default) adjusts over the levels, \code{'level'} leaves each level's
+p-values as they are.}
 }
 \value{
 A data frame with one row per variable, and the columns (named

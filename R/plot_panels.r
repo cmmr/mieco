@@ -23,6 +23,10 @@
 #   panel_above()   The room above the data that a drawing needs in inches
 #                   (brackets), for a shared y axis.
 #
+# A drawing function whose arguments hold something for every sample or every
+# level (an ordination's `groups` and `data`) has a function
+# split_args_mieco_<kind>(), which gives each panel its own: see plot_split().
+#
 # The figure is drawn twice: first to a null device of the page's size (the
 # measuring pass), which finds the axes' ranges, the categories, the
 # margins and the texts; then on the page.
@@ -40,6 +44,7 @@
 PANEL <- new.env(parent = emptyenv())
 PANEL$now  <- NULL
 PANEL$seen <- NULL
+PANEL$last <- NULL   # the panels last drawn, for panel_add()
 
 plot_in_panel <- function () !is.null(PANEL$now)
 
@@ -72,7 +77,8 @@ panel_note <- function (caption) {
 
 panel_legend <- function (legend) {
   if (!plot_in_panel() || PANEL$now$pass == 'plain') return (legend)
-  panel_see('legend', legend)
+  # (plot_do() asks too, with none, after a drawing that has its own.)
+  if (!is.null(legend)) panel_see('legend', legend)
   NULL
 }
 
@@ -128,34 +134,76 @@ SPLIT_PLOT_ARGS <- c('panels', 'max_panels', 'shared_axes')
 
 plot_split <- function (x, type, args, panels = NULL, max_panels = 12L, shared_axes = NULL) {
 
-  info  <- split_info(x)
-  kind  <- mieco_kind(x)
-  nms   <- split_names(info)
-  shown <- if (is.null(panels)) seq_along(nms) else split_pick(panels, info, 'panels')
-  if (!is.numeric(max_panels) || length(max_panels) != 1L || is.na(max_panels) || max_panels < 1)
-    stop_input('`max_panels` must be a number of at least 1.', arg = 'max_panels')
+  info   <- split_info(x)
+  kind   <- mieco_kind(x)
+  shown  <- panel_choice(info, panels, max_panels)
+  n      <- attr(shown, 'of')
   tier   <- split_plot_tier(kind, type)
   if (tier == 'combined' && !is.null(shared_axes))
     stop_input('`shared_axes` is for plots with a panel per level: plot_', type, '() draws one figure.', arg = 'shared_axes')
-  shared <- shared_axes
-  if (is.null(shared)) shared <- split_axes(kind, type)
-  if (!is.character(shared) || length(shared) != 1L || !shared %in% c('both', 'x', 'y', 'none'))
-    stop_input("`shared_axes` must be 'both', 'x', 'y' or 'none'.", arg = 'shared_axes')
-
-  n     <- length(shown)
-  shown <- shown[seq_len(min(n, floor(max_panels)))]
+  shared <- panel_shared(shared_axes, split_axes(kind, type))
+  attr(shown, 'of') <- NULL
 
   if (tier == 'combined')
     do.call(mieco_method('plot_combined', x), c(list(x, type = type, .levels = shown, .of = n), args))
   else {
+    f    <- mieco_method('plot', x)
+    args <- plot_name_args(f, args)
+    each <- list()
+    skip <- NULL
+    # split_args_mieco_<kind>(x, levels, args): list(args, those that every
+    # panel takes; each, by level (its number), those of its own; skip, as
+    # plot_panels()'s).
+    own <- mieco_method('split_args', x)
+    if (!is.null(own)) {
+      res  <- own(x, shown, args)
+      args <- res$args
+      each <- res$each
+      skip <- res$skip
+    }
     draw <- function (i, a) {
-      f <- mieco_method('plot', x)
-      if ('type' %in% names(formals(f))) a$type <- type
+      if ('type' %in% names(formals(f))) a$type <- a$type %||% type
+      a[names(each[[as.character(i)]])] <- each[[as.character(i)]]
       do.call(f, c(list(split_fit(x, i)), a))
     }
-    plot_panels(info, shown, n, draw, args, shared)
+    if (any(kind %in% SPLIT_FREE_AXES)) info$note <- 'each panel is an ordination of its own, whose axes have an arbitrary direction'
+    if (isTRUE(args$add)) {
+      if (!is.null(skip)) info$levels$tested <- info$levels$tested & is.na(skip)
+      panel_add(info, shown, draw, args)
+    }
+    else plot_panels(info, shown, n, draw, args, shared, skip)
   }
   invisible(x)
+}
+
+
+# For a function that draws without making a result (plot_composition()): the
+# panels of the levels of `info`, which draw(i, args) draws. Their axes are
+# shared as `share` says, unless the user does.
+plot_split_panels <- function (info, draw, args, share, panels = NULL, max_panels = 12L, shared_axes = NULL) {
+  shown <- panel_choice(info, panels, max_panels)
+  n     <- attr(shown, 'of')
+  attr(shown, 'of') <- NULL
+  plot_panels(info, shown, n, draw, args, panel_shared(shared_axes, share))
+}
+
+
+# The levels to draw, for the user's `panels` and `max_panels`: their
+# positions, with the number asked for as attribute `of`.
+panel_choice <- function (info, panels, max_panels) {
+  shown <- if (is.null(panels)) seq_len(nrow(info$levels)) else split_pick(panels, info, 'panels')
+  if (!is.numeric(max_panels) || length(max_panels) != 1L || is.na(max_panels) || max_panels < 1)
+    stop_input('`max_panels` must be a number of at least 1.', arg = 'max_panels')
+  n <- length(shown)
+  structure(shown[seq_len(min(n, floor(max_panels)))], of = n)
+}
+
+# The user's `shared_axes`, or else `default`.
+panel_shared <- function (shared, default) {
+  if (is.null(shared)) return (default)
+  if (!is.character(shared) || length(shared) != 1L || !shared %in% c('both', 'x', 'y', 'none'))
+    stop_input("`shared_axes` must be 'both', 'x', 'y' or 'none'.", arg = 'shared_axes')
+  shared
 }
 
 
@@ -174,16 +222,24 @@ panel_left_out <- function (info, n, of) {
 #   args    The user's arguments: `main`, `sub` and `caption` are the
 #           figure's.
 #   shared  'both', 'x', 'y' or 'none'.
+#   skip    By level, why its result has nothing to draw here (a text to
+#           show in its panel), else NA; or NULL.
 #------------------------------------------------------------------------------
-plot_panels <- function (info, shown, of, draw, args, shared) {
+plot_panels <- function (info, shown, of, draw, args, shared, skip = NULL) {
 
   nms  <- split_names(info)
   ok   <- info$levels$tested
   note <- split_adjust_text(info)
+  why  <- paste0(split_untested(info), ': ', info$levels$reason)
+  if (!is.null(skip)) {
+    why[ok] <- skip[ok]
+    ok      <- ok & is.na(skip)
+  }
 
   # Several levels, one after another, share R's graphical state.
   op <- graphics::par(no.readonly = TRUE)
   on.exit({ PANEL$now <- PANEL$seen <- NULL })
+  PANEL$last <- NULL
   none <- list(main = NULL, sub = NULL, caption = NULL)
 
   # One level: an ordinary plot, titled with it.
@@ -194,7 +250,7 @@ plot_panels <- function (info, shown, of, draw, args, shared) {
     return (draw(shown, args))
   }
   own    <- args[intersect(names(args), names(none))]
-  inner  <- args[setdiff(names(args), names(none))]
+  inner  <- args[!names(args) %in% names(none)]
   silent <- isFALSE(args[['ann']])
   page   <- graphics::par('din')
 
@@ -209,7 +265,8 @@ plot_panels <- function (info, shown, of, draw, args, shared) {
   }
   if (length(shown) == 1L) grid <- c(1L, 1L)
   if (!any(ok[shown]))
-    stop_input('None of these levels could be tested: ', name_list(nms[shown]), '.', arg = 'panels')
+    stop_input('None of these levels ', if (split_untested(info) == 'Not tested') 'could be tested' else 'has a result to plot',
+               ': ', name_list(nms[shown]), '.', arg = 'panels')
   n    <- length(shown)
   nr   <- grid[[1L]]
   nc   <- grid[[2L]]
@@ -229,11 +286,12 @@ plot_panels <- function (info, shown, of, draw, args, shared) {
   panel_null_device(page, op, {
     places <- keys <- NULL
     lines  <- 0L
+    own_x  <- own_y <- FALSE
     for (pass in 1:3) for (k in which(ok[shown])) {
       # First as each panel would be; then with every panel's categories;
       # then with the axes' limits too, for the margins they need.
       PANEL$now <- list(pass = 'measure', title = nms[[shown[[k]]]], sub = !'sub' %in% names(own),
-                        xlab = FALSE, ylab = FALSE, xticks = TRUE, yticks = TRUE, places = places, keys = keys, lines = lines)
+                        xlab = own_x, ylab = own_y, xticks = TRUE, yticks = TRUE, places = places, keys = keys, lines = lines)
       PANEL$seen <- list()
       panel_cell(c(0, 0, cell), page, cex, first = pass == 1L && k == which(ok[shown])[[1L]])
       draw(shown[[k]], c(inner, lim))
@@ -244,6 +302,14 @@ plot_panels <- function (info, shown, of, draw, args, shared) {
       if (pass == 1L && k == max(which(ok[shown]))) {
         if (sx) places <- panel_union(lapply(sees, `[[`, 'places'), info$orders)
         keys <- panel_union(lapply(sees, `[[`, 'keys'), info$orders)
+        # Axis titles that differ between the panels are each panel's own.
+        own_x <- !panel_one(sees, 'xlab')
+        own_y <- !panel_one(sees, 'ylab')
+        # The legend takes its place beside the panels.
+        graphics::par(mfrow = c(1L, 1L), omi = numeric(4L), mai = numeric(4L), cex = 1)
+        leg <- panel_figure_legend(Filter(Negate(is.null), sees), page)
+        if (!is.null(leg) && leg$side == 'right')  cell[[1L]] <- (page[[1L]] - leg$w) / nc
+        if (!is.null(leg) && leg$side == 'bottom') cell[[2L]] <- (page[[2L]] - 0.8 - leg$h) / nr
       }
       if (pass == 2L && k == max(which(ok[shown]))) {
         got   <- sized <- Filter(Negate(is.null), sees)
@@ -261,7 +327,7 @@ plot_panels <- function (info, shown, of, draw, args, shared) {
   #--------------------------------------------------------
   # The texts around the panels.
   #--------------------------------------------------------
-  one  <- function (nm) length(unique(lapply(seen, `[[`, nm))) == 1L
+  one  <- function (nm) panel_one(seen, nm)
   same <- function (nm) if (one(nm)) seen[[1L]][[nm]]
   part <- function (nm, default) if (nm %in% names(own)) own[[nm]] else default
   xlab <- same('xlab')
@@ -270,7 +336,7 @@ plot_panels <- function (info, shown, of, draw, args, shared) {
   if (is.null(main)) main <- seen[[1L]]$main  # nocov: every level of an alpha test has the same title
   left_out <- panel_left_out(info, n, of)
   caption  <- part('caption', panel_captions(c(
-    unlist(lapply(seen, `[[`, 'caption')), if (any(unlist(lapply(seen, `[[`, 'p')))) note, left_out )))
+    unlist(lapply(seen, `[[`, 'caption')), if (any(unlist(lapply(seen, `[[`, 'p')))) note, if (n > 1L) info$note, left_out )))
 
   graphics::par(mfrow = c(1L, 1L), omi = numeric(4L), mai = numeric(4L), cex = 1)
   on.exit(graphics::par(op[c('mfrow', 'oma', 'mar', 'cex', 'mgp')]), add = TRUE)
@@ -332,6 +398,7 @@ plot_panels <- function (info, shown, of, draw, args, shared) {
     text(area[[1L]] - gap / 2, (y1[[1L]] + y1[[nr]] - ph) / 2, ylab, tl, adj = c(0.5, 0), srt = 90)
   if (!is.null(leg)) panel_draw_legend(leg, page, c(area[[2L]] + gap, y1[[1L]]), c((area[[1L]] + area[[2L]]) / 2, edge / 2 + cap$height))
 
+  last <- list()
   for (k in seq_len(n)) {
     m <- c(if (edge_x[[k]]) mai[[1L]] else bare, if (edge_y[[k]]) mai[[2L]] else bare, mai[[3L]], rgt)
     x <- x0[[col[[k]]]]
@@ -341,10 +408,48 @@ plot_panels <- function (info, shown, of, draw, args, shared) {
       xlab = !one('xlab'), ylab = !one('ylab'), xticks = edge_x[[k]], yticks = edge_y[[k]],
       places = places, keys = keys, lines = lines )
     PANEL$seen <- list()
-    panel_cell(c(x - m[[2L]], y - ph - m[[1L]], x + pw + rgt, y + m[[3L]]), page, cex)
+    rect <- c(x - m[[2L]], y - ph - m[[1L]], x + pw + rgt, y + m[[3L]])
+    panel_cell(rect, page, cex)
     if (ok[[shown[[k]]]]) draw(shown[[k]], c(inner, lim))
-    else panel_reason(info$levels$reason[[shown[[k]]]], inner, lim, places, tidy_x, tidy_y)
+    else panel_reason(why[[shown[[k]]]], inner, lim, places, tidy_x, tidy_y)
+    last[[nms[[shown[[k]]]]]] <- list(
+      rect = rect, mai = graphics::par('mai'), usr = graphics::par('usr'), ok = ok[[shown[[k]]]] )
   }
+  # What panel_add() needs to draw over these panels.
+  PANEL$last <- list(
+    panels = last, page = page, cex = cex, dev = grDevices::dev.cur(), usr = graphics::par('usr') )
+  invisible()
+}
+
+
+# Draws over the panels that are on the page (`add = TRUE`): over each
+# panel, the same level of this result, in the panel's coordinates.
+panel_add <- function (info, shown, draw, args) {
+  nms  <- split_names(info)
+  last <- PANEL$last
+  here <- !is.null(last) && identical(last$dev, grDevices::dev.cur()) &&
+    identical(last$page, graphics::par('din')) && identical(last$usr, graphics::par('usr'))
+
+  # Over an ordinary plot (of one level), one level.
+  if (!here && length(shown) == 1L && info$levels$tested[[shown]]) return (draw(shown, args))
+  at <- shown[nms[shown] %in% names(last$panels)]
+  if (!here || !length(at))
+    stop_input(
+      '`add = TRUE` draws over the panels of the same levels: draw those first, such as with ',
+      'plot_scatter() of the split ordination, or choose one level with `panels`.', arg = 'add' )
+
+  op <- graphics::par(no.readonly = TRUE)
+  on.exit(graphics::par(op[c('mfrow', 'oma', 'mar', 'cex', 'mgp')]))
+  for (i in at) {
+    p <- last$panels[[nms[[i]]]]
+    if (!p$ok || !info$levels$tested[[i]]) next
+    panel_cell(p$rect, last$page, last$cex)
+    graphics::par(mai = p$mai)
+    graphics::plot.new()
+    graphics::plot.window(p$usr[1:2], p$usr[3:4], xaxs = 'i', yaxs = 'i')
+    draw(i, args)
+  }
+  PANEL$last$usr <- graphics::par('usr')
   invisible()
 }
 
@@ -411,6 +516,10 @@ panel_ylim <- function (sees, ph) {
 }
 
 
+# Whether `nm` is the same in what the measuring pass saw of every panel.
+panel_one <- function (sees, nm) length(unique(lapply(Filter(Negate(is.null), sees), `[[`, nm))) == 1L
+
+
 # The categories of every panel, `sets` (NULL where a panel has none), in
 # their own order: the first of `orders` that has the most of them; those
 # it doesn't have last.
@@ -429,8 +538,9 @@ panel_figure_legend <- function (seen, page) {
   specs <- Filter(Negate(is.null), lapply(seen, `[[`, 'legend'))
   if (!length(specs)) return (NULL)
   s <- specs[[which.max(vapply(specs, function (s) length(s$labels), 0L))]]
+  # (On the side asked for: a cell may have had no room for it there.)
   do.call(plot_legend_spec, c(
-    list(s$side, s$labels, title = s$title, cex = s$cex), s$keys ))
+    list(s$asked %||% s$side, s$labels, title = s$title, cex = s$cex), s$keys ))
 }
 
 panel_draw_legend <- function (leg, page, right, bottom) {
@@ -443,12 +553,12 @@ panel_draw_legend <- function (leg, page, right, bottom) {
 }
 
 
-# The panel of a level that couldn't be tested: its title, and why, with
-# the axes that the panels share (`limits`, `places`).
+# The panel of a level that couldn't be tested: its title, and why (such as
+# "Not tested: `groups` must have ..."), with the axes that the panels share (`limits`, `places`).
 panel_reason <- function (reason, args, limits, places, share_x, share_y) {
   las  <- plot_arg(args, 'las', 1)
-  ylim <- if (share_y && !is.null(limits$ylim)) limits$ylim
-  xlim <- if (share_x && !is.null(places)) c(0.5, length(places) + 0.5) else if (share_x) limits$xlim
+  ylim <- if (share_y) limits$ylim %||% args$ylim
+  xlim <- if (share_x && !is.null(places)) c(0.5, length(places) + 0.5) else if (share_x) limits$xlim %||% args$xlim
   fr <- plot_frame(
     main = '', args = c(args[intersect(names(args), c('ann', 'axes', 'xaxt', 'yaxt', 'cex.main', 'font.main', 'col.main', 'cex.axis'))], list(las = las)),
     xlim = xlim, ylim = ylim, xaxis = !is.null(xlim), yaxis = !is.null(ylim),
@@ -460,7 +570,7 @@ panel_reason <- function (reason, args, limits, places, share_x, share_y) {
   pin <- graphics::par('pin')
   usr <- graphics::par('usr')
   cex <- 0.8
-  txt <- plot_fit_text(paste('Not tested.', gsub('`', '', reason, fixed = TRUE)), 0.88 * pin[[1L]], cex)
+  txt <- plot_fit_text(gsub('`', '', reason, fixed = TRUE), 0.88 * pin[[1L]], cex)
   # As much of the reason as the panel holds.
   most  <- max(1L, floor(0.94 * pin[[2L]] / plot_line_h(cex)))
   lines <- strsplit(txt, '\n', fixed = TRUE)[[1L]]

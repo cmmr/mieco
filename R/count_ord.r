@@ -41,6 +41,7 @@ COUNT_ORDS <- local({
 #' as [dist_ord()] does for the methods that take distances.
 #'
 #' @inheritParams documentation
+#' @inheritParams split_ordination
 #'
 #' @param method   The name of an ordination method: `"ca"`, `"cca"`, `"dca"`, `"dpcoa"`,
 #'        `"lda"`, `"oplsda"`, `"pca"`, `"plsda"`, `"rda"`, `"rpca"`, `"rpca_phylo"`, or
@@ -170,6 +171,8 @@ COUNT_ORDS <- local({
 #'
 #' @inheritSection ordination_section Ordination result
 #'
+#' @inheritSection mieco_split Splitting an ordination
+#'
 #' @seealso [ca()], [cca()], [dca()], [dpcoa()], [lda()], [oplsda()], [pca()], [plsda()], [rda()], [rpca()], [rpca_phylo()], [splsda()], [list_count_ords()]; [dist_ord()] for
 #'   the methods that take distances.
 #'
@@ -190,7 +193,9 @@ COUNT_ORDS <- local({
 #'
 #'     count_ord(ex_counts, 'plsda', c('a', 'a', 'b', 'b'), n_axes = 1)
 #'
-count_ord <- function (counts, method, groups = NULL, data = NULL, given = NULL, ..., formula = NULL) {
+count_ord <- function (
+    counts, method, groups = NULL, data = NULL, given = NULL, ..., formula = NULL,
+    split = NULL ) {
   mieco_begin('count_ord')
 
   method <- match_count_ord(method)
@@ -199,6 +204,10 @@ count_ord <- function (counts, method, groups = NULL, data = NULL, given = NULL,
   if (!'seed' %in% method$params) args$seed <- NULL
 
   model <- wrapper_design(method$id, method$design, groups, given, data, formula)
+  if (!is.null(split)) {
+    args['split'] <- list(split)
+    if (is.null(model$data)) model$data <- data
+  }
 
   # quote(counts), so that a large `counts` isn't copied into the call.
   do.call(method$func, c(list(quote(counts)), model, args))

@@ -14,6 +14,7 @@
 #'
 #' @inherit pseudocount_section
 #' @inheritParams plsda
+#' @inheritParams split_ordination
 #'
 #' @param counts  A numeric matrix of feature values (samples \eqn{\times}
 #'        features), or any of the table types listed under "Input Types".
@@ -140,6 +141,8 @@
 #' @inheritSection ordination_section Ordination result
 #' @inheritSection documentation Input Types
 #'
+#' @inheritSection mieco_split Splitting an ordination
+#'
 #' @seealso [capda()], [plsda()], [pca()], [pcoa()], [permanova()], [count_ord()]
 #'
 #' @export
@@ -161,8 +164,10 @@
 #'
 lda <- function (
     counts, groups, data = NULL, margin = 1L, norm = 'none',
-    pseudocount = 'auto', prior = NULL, n_axes = NULL, cpus = n_cpus() ) {
+    pseudocount = 'auto', prior = NULL, n_axes = NULL, split = NULL,
+    cpus = n_cpus() ) {
   mieco_begin('lda')
+  if (!is.null(split)) return (split_run(environment()))
 
   if (missing(groups)) groups <- NULL
 

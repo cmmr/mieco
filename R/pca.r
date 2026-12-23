@@ -14,6 +14,7 @@
 #'
 #' @inherit pseudocount_section
 #' @inheritParams documentation
+#' @inheritParams split_ordination
 #'
 #' @param norm   Normalize the incoming counts before the PCA. Options are:
 #'
@@ -135,6 +136,8 @@
 #' @inheritSection ordination_section Ordination result
 #' @inheritSection documentation Input Types
 #'
+#' @inheritSection mieco_split Splitting an ordination
+#'
 #' @seealso [pcoa()], [dbrda()], [dist_ord()], [aitchison()], `stats::prcomp()`
 #'
 #' @export
@@ -151,8 +154,11 @@ pca <- function (
     pseudocount = 'auto',
     n_axes      = 3L,
     scale       = FALSE,
+    data        = NULL,
+    split       = NULL,
     cpus        = n_cpus() ) {
   mieco_begin('pca')
+  if (!is.null(split)) return (split_run(environment()))
 
   validate_counts()
   validate_norm()

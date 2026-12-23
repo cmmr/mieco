@@ -17,6 +17,7 @@
 #' @inherit pseudocount_section
 #' @inheritParams pca
 #' @inheritParams dbrda
+#' @inheritParams split_ordination
 #'
 #' @param counts  A numeric matrix of feature abundances (samples
 #'        \eqn{\times} features), or any of the table types listed under
@@ -204,6 +205,8 @@
 #' @inheritSection ordination_section Ordination result
 #' @inheritSection documentation Input Types
 #'
+#' @inheritSection mieco_split Splitting an ordination
+#'
 #' @seealso [dbrda()], [capscale()], [pca()], [permanova()], [count_ord()]
 #'
 #' @export
@@ -227,7 +230,8 @@
 #'
 rda <- function (
     counts, formula = NULL, data = NULL, groups = NULL, margin = 1L, norm = 'none',
-    pseudocount = 'auto', scale = FALSE, n_axes = 3L, cpus = n_cpus() ) {
+    pseudocount = 'auto', scale = FALSE, n_axes = 3L, split = NULL,
+    cpus = n_cpus() ) {
   mieco_begin('rda')
 
   # The second argument takes a formula or, as shorthand, one variable
@@ -243,6 +247,7 @@ rda <- function (
       formula <- NULL
     }
   }
+  if (!is.null(split)) return (split_run(environment()))
 
   env       <- parent.frame()
   no_groups <- missing(groups)

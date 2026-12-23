@@ -28,6 +28,7 @@
 #' `PaCMAP` Python package (Wang et al. 2021) that works from `dm` directly.
 #'
 #' @inheritParams documentation
+#' @inheritParams split_ordination
 #'
 #' @param dm  A `dist` object, such as from [beta_div()] or [bray()], or a
 #'        symmetric numeric matrix of distances. Must not contain `NA`s.
@@ -202,6 +203,8 @@
 #'
 #' @inheritSection ordination_section Ordination result
 #'
+#' @inheritSection mieco_split Splitting an ordination
+#'
 #' @seealso [umap()], [tsne()], [pcoa()], [dist_ord()], [beta_div()]
 #'
 #' @export
@@ -218,8 +221,9 @@
 pacmap <- function (
     dm, n_axes = 2L, n_neighbors = 10L, mn_ratio = 0.5, fp_ratio = 2,
     n_iters = 450L, init = 'pcoa', learning_rate = 1, seed = 0L,
-    cpus = n_cpus() ) {
+    data = NULL, split = NULL, cpus = n_cpus() ) {
   mieco_begin('pacmap')
+  if (!is.null(split)) return (split_run(environment()))
 
   validate_cpus()
   validate_seed()

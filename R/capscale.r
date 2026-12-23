@@ -12,6 +12,7 @@
 #' the same results as [dbrda()].
 #'
 #' @inheritParams dbrda
+#' @inheritParams split_ordination
 #'
 #' @return A numeric matrix with one row per sample and one column per axis,
 #'   as described in "Ordination result" below. Constrained axes come first,
@@ -126,6 +127,8 @@
 #'
 #' @inheritSection ordination_section Ordination result
 #'
+#' @inheritSection mieco_split Splitting an ordination
+#'
 #' @seealso [dbrda()], [pcoa()], [permanova()], [dist_ord()], [beta_div()]
 #'
 #' @export
@@ -137,7 +140,8 @@
 #'     str(ord)
 #'
 capscale <- function (
-    dm, formula = NULL, data = NULL, groups = NULL, n_axes = 3L, cpus = n_cpus() ) {
+    dm, formula = NULL, data = NULL, groups = NULL, n_axes = 3L, split = NULL,
+    cpus = n_cpus() ) {
   mieco_begin('capscale')
 
   # The second argument takes a formula or, as shorthand, one variable
@@ -153,6 +157,7 @@ capscale <- function (
       formula <- NULL
     }
   }
+  if (!is.null(split)) return (split_run(environment()))
 
   validate_cpus()
   k <- ord_k(n_axes)

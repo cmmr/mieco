@@ -17,6 +17,7 @@
 #' gradients, that never copies `dm` into an \eqn{n \times n} matrix.
 #'
 #' @inheritParams documentation
+#' @inheritParams split_ordination
 #'
 #' @param dm  A `dist` object, such as from [beta_div()] or [bray()], or a
 #'        symmetric numeric matrix of distances. Must not contain `NA`s or
@@ -263,6 +264,8 @@
 #'
 #' @inheritSection ordination_section Ordination result
 #'
+#' @inheritSection mieco_split Splitting an ordination
+#'
 #' @seealso [umap()], [pcoa()], [nmds()], [dist_ord()], [beta_div()]
 #'
 #' @export
@@ -276,8 +279,10 @@
 tsne <- function (
     dm, n_axes = 2L, perplexity = 'auto', theta = 0.5, gradient = 'auto',
     init = 'pcoa', max_iters = 1000L, early_exaggeration = 12,
-    learning_rate = 'auto', seed = 0L, cpus = n_cpus() ) {
+    learning_rate = 'auto', seed = 0L, data = NULL,
+    split = NULL, cpus = n_cpus() ) {
   mieco_begin('tsne')
+  if (!is.null(split)) return (split_run(environment()))
 
   validate_cpus()
   validate_seed()

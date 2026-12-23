@@ -28,6 +28,7 @@
 #' trends, [pcoa()] is simpler and shows the distances themselves.
 #'
 #' @inheritParams documentation
+#' @inheritParams split_ordination
 #'
 #' @param dm  A `dist` object, such as from [beta_div()] or [bray()], or a
 #'        symmetric numeric matrix of distances. Must not contain `NA`s or
@@ -225,6 +226,8 @@
 #'
 #' @inheritSection ordination_section Ordination result
 #'
+#' @inheritSection mieco_split Splitting an ordination
+#'
 #' @seealso [diffusion_map()], [umap()], [mds()], [pcoa()], [dist_ord()]
 #'
 #' @export
@@ -241,8 +244,9 @@
 #'
 phate <- function (
     dm, n_axes = 2L, n_neighbors = 'auto', decay = 40, t = 'auto', gamma = 1,
-    cpus = n_cpus() ) {
+    data = NULL, split = NULL, cpus = n_cpus() ) {
   mieco_begin('phate')
+  if (!is.null(split)) return (split_run(environment()))
 
   validate_cpus()
 

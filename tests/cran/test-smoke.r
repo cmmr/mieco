@@ -647,6 +647,10 @@
   z <- alpha_kruskal(adiv, 'a3', ameta, split = 'grp', cpus = cpus)
   expect_true(is_mieco(z, 'split') && identical(names(z)[1:2], c('grp', 'metric')) && all(is.finite(z$p_adjusted)))
   expect_true(is_mieco(split_level(z, 1), 'alpha_kruskal') && nrow(split_level(z, 1)) == 2L)
+  z <- pcoa(dm, data = meta, split = 'grp', cpus = cpus)
+  expect_true(is_mieco(z, 'ord') && is_mieco(z, 'split') && nrow(z) == nrow(meta) && is_mieco(plot_scatter(z, 'grp', meta), 'split'))
+  expect_true(is_mieco(split_level(z, 1), 'ord') && is.matrix(split_level(z, 1)))
+  expect_identical(names(suppressMessages(plot_composition(counts, data = meta, split = 'grp', cpus = cpus))$split)[1:2], c('by', 'column'))
   z <- pairwise_letters(alpha_kruskal(adiv, 'a3', ameta, pairwise = TRUE, cpus = cpus), order_by = 'mean')
   expect_true(is_mieco(z, 'pairwise_letters') && nrow(z) == 6L && all(nzchar(z$letters)))
 

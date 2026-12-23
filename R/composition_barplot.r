@@ -84,12 +84,24 @@
 #'        stack order (bottom to top), or named by segment (see Value) to
 #'        replace only those.
 #'
+#' @param split  Draws a panel per level of a column of `data` (each body site,
+#'        say), with one legend: its name, or one value per sample, as
+#'        `groups`, which can then arrange the bars within each panel. The
+#'        features, their colours and the order of the samples are chosen
+#'        once, from the samples of every level, so that the panels can be
+#'        compared. Samples with a missing value (`NA`) in it are left out.
+#'        `NULL` (the default) for one plot. See [mieco_split]. Not with
+#'        `heatmap = TRUE`, which divides the page itself.
+#'
 #' @param ...  Passed on to [graphics::barplot()], such as `ylab` or
 #'        `cex.names`. `main` replaces the title (by default, such as
 #'        "Composition of 49 Samples by site": the number of samples drawn,
 #'        and `groups` when it names a column of `data`); `sub` adds a
 #'        subtitle under it, and `caption` replaces the caption under the
-#'        plot (`caption = ""` drops it).
+#'        plot (`caption = ""` drops it). With `split`, also which levels to
+#'        draw (`panels`), how many at most (`max_panels`) and which axes they
+#'        share (`shared_axes`: `"y"`, the default, or `"both"` for bars of one
+#'        width): see "Plots" in [mieco_split].
 #'
 #' @details
 #' **Which features.** Each sample's counts are divided by their sum, and
@@ -172,6 +184,10 @@
 #'   order.
 #' * `x`: the bars' positions on the x axis, as [graphics::barplot()]
 #'   returns them.
+#' * `level` and `split` (with `split`): each drawn sample's level, a factor,
+#'   and what was split (`by`, `levels` and `samples`, as in [mieco_split]).
+#'   The samples are in the order of the levels, and `x` is within each
+#'   one's panel (`NA` for a level that wasn't drawn).
 #' * `clr`: with `heatmap = TRUE`, the heatmap's values (drawn features by
 #'   drawn samples).
 #'
@@ -206,7 +222,7 @@ plot_composition <- function (
     counts, groups = NULL, data = NULL, feature_groups = NULL,
     n_features = NULL, n_feature_groups = 5L, clust = 'pcoa',
     heatmap = FALSE, margin = 1L, pseudocount = 'auto',
-    legend = 'right', col = NULL, cpus = n_cpus(), ... ) {
+    legend = 'right', col = NULL, split = NULL, cpus = n_cpus(), ... ) {
 
   args <- list(...)
   data_from_counts(environment(), 'plot_composition')  # an object's metadata, for a column named
@@ -221,6 +237,12 @@ plot_composition <- function (
 
   if (!isTRUE(heatmap) && !isFALSE(heatmap))
     stop_input('`heatmap` must be TRUE or FALSE.', arg = 'heatmap')
+  if (heatmap && !is.null(split))
+    stop_input(
+      '`heatmap = TRUE` can\'t be drawn in panels: leave out `heatmap`, or draw each level of ',
+      '`split` on its own.', arg = 'heatmap', class = 'mieco_split_plot_error' )
+  if (is.null(split) && length(own <- intersect(names(args), SPLIT_PLOT_ARGS)))
+    stop_input('`', own[[1L]], '` is only used with `split`.', arg = own[[1L]])
   legend <- cb_legend(legend)
 
   if (!is.null(n_features)) {
@@ -229,6 +251,10 @@ plot_composition <- function (
   }
   n_feature_groups <- plot_count(n_feature_groups, 'n_feature_groups')
   if (n_feature_groups < 1) stop_input('`n_feature_groups` must be at least 1.', arg = 'n_feature_groups')
+
+  # With `split`, the samples of its levels: `split` is each one's level, and
+  # those without one are left out.
+  parts <- if (!is.null(split)) cb_split(environment())
 
   vals <- stored_values(counts)
   if (!all(is.finite(vals)))
@@ -293,23 +319,15 @@ plot_composition <- function (
       } )
   }
 
-  g <- cb_groups(groups, data, n, snames)
-  panels <- NULL
-  ord    <- base
-  if (!is.null(g)) {
-    codes  <- as.integer(g)[keep]
-    ord    <- base[order(codes[base])]   # stable: keeps `base` within groups
-    runs   <- rle(codes[ord])
-    lev    <- levels(g)
-    panels <- list(
-      starts = cumsum(c(1L, utils::head(runs$lengths, -1L))),
-      ends   = cumsum(runs$lengths),
-      labels = ifelse(is.na(lev), 'NA', lev)[runs$values] )
-  }
+  g     <- cb_groups(groups, data, n, snames)
+  codes <- if (!is.null(g)) as.integer(g)[keep]
+  part  <- if (!is.null(parts)) as.integer(parts$level)[keep]
+  ord   <- base
+  if (!is.null(codes)) ord <- ord[order(codes[ord])]   # stable: keeps `base` within groups
+  if (!is.null(part))  ord <- ord[order(part[ord])]
   samples <- keep[ord]
   m       <- length(samples)
-  if (!'main' %in% names(args))
-    args$main <- paste0('Composition of ', plot_count_of(m, 'Sample'), plot_by(groups, data))
+  title   <- function (m) paste0('Composition of ', plot_count_of(m, 'Sample'), plot_by(groups, data))
 
 
   #--------------------------------------------------
@@ -337,11 +355,196 @@ plot_composition <- function (
   #--------------------------------------------------
   # Draw.
   #--------------------------------------------------
-  x <- cb_draw(P, cols, seg, clr, panels, clust, !is.null(g), legend, args)
+  if (!is.null(parts)) {
+    x <- cb_draw_split(P, cols, seg, codes[ord], levels(g), part[ord], parts$info, clust, legend, title, args)
+    return (invisible(list(
+      proportions = P, col = cols, order = parts$kept[samples], x = x,
+      level = parts$level[samples], split = parts$info )))
+  }
+  if (!'main' %in% names(args)) args$main <- title(m)
+  x <- cb_draw(P, cols, seg, clr, cb_runs(codes[ord], levels(g)), clust, !is.null(g), legend, args)
 
   out <- list(proportions = P, col = cols, order = samples, x = x)
   if (heatmap) out$clr <- clr
   invisible(out)
+}
+
+
+# The groups along the bars, whose samples' group codes (of `lev`) are
+# `codes`: where each starts and ends, and its label. NULL without groups.
+cb_runs <- function (codes, lev) {
+  if (is.null(codes)) return (NULL)
+  runs <- rle(codes)
+  list(
+    starts = cumsum(c(1L, utils::head(runs$lengths, -1L))),
+    ends   = cumsum(runs$lengths),
+    labels = ifelse(is.na(lev), 'NA', lev)[runs$values] )
+}
+
+
+# The `split` of plot_composition(), whose environment is `env`: each
+# sample's `level` (a factor), `info` as split_info() gives it for a result,
+# and which samples are `kept`. Those with a missing value in `split` are left
+# out of `env`'s counts, `groups` and `data`, with the usual warning.
+cb_split <- function (env) {
+
+  spec <- list(input = 'counts', vars = 'groups')
+  split_check(env, spec)
+  v    <- split_values(env, spec)
+  split_check_levels(levels(v), length(v))
+  by   <- if (is.character(env$split) && length(env$split) == 1L && env$split %in% data_cols(env$data)) env$split
+  labs <- names(v)
+  miss <- unname(is.na(v))
+  if (any(miss)) {
+    scan <- sample_scan(env, 'counts', c('groups', 'split'))
+    sample_subset(env, scan, !miss)
+    na_drop_warning(miss, labs, if (is.null(by)) '`split`' else paste0("`data` column '", by, "'"), by %||% 'split')
+  }
+
+  lev   <- levels(v)
+  info  <- list(
+    by      = by,
+    column  = by %||% 'split',
+    levels  = split_levels_table(lev, by %||% 'split', tabulate(v, length(lev)), rep(TRUE, length(lev)), rep(NA_character_, length(lev))),
+    samples = v )
+  list(level = unname(v)[!miss], info = info, kept = which(!miss))
+}
+
+
+# Draws the bars of each level of a split in a panel of its own
+# (plot_panels()): the samples of level code `part`, whose group codes are
+# `codes` (of `lev`); `title(m)` is the title of `m` samples. Returns the
+# bars' x positions, each in its panel; NA for the levels not drawn.
+cb_draw_split <- function (P, cols, seg, codes, lev, part, info, clust, legend, title, args) {
+
+  # A level whose samples were all left out.
+  none <- !seq_len(nrow(info$levels)) %in% part
+  info$levels$tested[none] <- FALSE
+  info$levels$reason[none] <- 'None of its samples has counts above 0.'
+
+  # The caption is of all the samples: they were ordered together.
+  caption <- cb_caption(P, seg, clust, !is.null(codes), over = info)
+
+  # Whether there is room for the samples' names is the same in every panel:
+  # that of the level with the most samples and the widest.
+  at   <- lapply(seq_len(nrow(info$levels)), function (i) which(part == i))
+  runs <- lapply(at, function (j) cb_runs(codes[j], lev))
+  full <- list(
+    most = max(lengths(at)),
+    wide = max(vapply(which(!none), function (i) diff(cb_bars(length(at[[i]]), runs[[i]])$xlim), 0)) )
+
+  x    <- rep(NA_real_, ncol(P))
+  draw <- function (i, a) {
+    p <- P[, at[[i]], drop = FALSE]
+    x[at[[i]]] <<- if (PANEL$now$pass == 'plain') cb_draw_level(p, cols, seg, runs[[i]], clust, legend, title(ncol(p)), caption, a)
+                   else cb_draw_panel(p, cols, seg, runs[[i]], full, legend, title(ncol(P)), caption, a)
+  }
+
+  if (!'ylim' %in% names(args)) args$ylim <- c(0, 1)
+  own <- names(args) %in% SPLIT_PLOT_ARGS
+  do.call(plot_split_panels, c(list(info, draw, args[!own], 'y'), args[own]))
+  x
+}
+
+
+# The bars of the only level drawn, as an ordinary plot titled with it.
+cb_draw_level <- function (P, cols, seg, panels, clust, legend, main, caption, args) {
+  now <- PANEL$now
+  tt  <- panel_text(list(
+    main    = if ('main' %in% names(args)) args$main else main,
+    caption = if ('caption' %in% names(args)) args$caption else caption ))
+  args[c('main', 'caption')] <- list(tt$main, tt$caption)
+  PANEL$now <- NULL
+  on.exit(PANEL$now <- now)
+  cb_draw(P, cols, seg, NULL, panels, clust, !is.null(panels), legend, args)
+}
+
+
+# One panel: its bars, and under them the samples' names, where the panel of
+# the fullest level (`full`) has room for them, and the groups'. Returns the
+# bars' x positions.
+cb_draw_panel <- function (P, cols, seg, panels, full, legend, main, caption, args) {
+
+  bars <- cb_bars(ncol(P), panels)
+  ent  <- cb_legend_entries(seg, cols)
+  leg  <- plot_legend_spec(
+    legend, ent$text, fill = ent$fill, border = ifelse(is.na(ent$fill), NA, 'grey40'),
+    text.font = ent$font, cex = 0.7 )
+
+  side <- if (is.null(PANEL$now$mai)) c(0.6, 0.2) else PANEL$now$mai[c(2L, 4L)]
+  xlim <- if (is.numeric(args$xlim)) args$xlim else bars$xlim
+  pw   <- max(graphics::par('fin')[[1L]] - sum(side), 0.2)
+  fit  <- cb_fit_names(colnames(P), bars, pw / diff(xlim) / 1.08, panels)
+  fit$names_on <- fit$names_on && cb_names_cex(full$most, 1.1, pw / max(full$wide, diff(xlim)) / 1.08) >= 0.35
+  namew <- if (fit$names_on) fit$namew else 0
+
+  plot_do(
+    graphics::barplot, c(list(height = P), args),
+    list(
+      space = bars$space, width = 1, col = cols, border = NA, xlim = bars$xlim,
+      ylim = c(0, 1), names.arg = colnames(P), axisnames = FALSE, las = 1, xaxt = 'n',
+      ylab = 'Proportion', main = main, caption = caption ),
+    legend = leg, bottom = namew + fit$grph )
+  if (fit$names_on) plot_draw_labels(1, bars$mids, list(labels = colnames(P), srt = 90, cex = fit$ncex), 0.05)
+  if (!is.null(panels))
+    plot_draw_labels(1, bars$centres, fit$gfit, namew + 0.1, font = 2, col = graphics::par('fg'))
+  bars$mids
+}
+
+
+# The places of `m` bars of width 1: 0.1 apart (none above 60 samples), and
+# one more bar width before each group of `panels` (cb_runs()) but the first.
+cb_bars <- function (m, panels) {
+  space <- rep(if (m > 60) 0 else 0.1, m)
+  if (!is.null(panels)) {
+    st <- panels$starts[-1L]
+    space[st] <- space[st] + 1
+  }
+  right <- cumsum(space + 1)
+  left  <- right - 1
+  list(
+    space = space, left = left, right = right, mids = left + 0.5, xlim = c(min(left), max(right)),
+    centres = (left[panels$starts] + right[panels$ends]) / 2 )
+}
+
+
+# The size of the names of `m` samples, at 90 degrees, as large as the bars'
+# spacing (`pitch` bar widths of `per` inches) allows, up to 0.6; 0 above 60
+# samples.
+cb_names_cex <- function (m, pitch, per) {
+  if (m > 60) return (0)
+  min(0.6, per * pitch / (1.05 * plot_line_h(1)))
+}
+
+
+# What goes under the bars: whether the samples have their names
+# (`names_on`; not when they would be too small to read), at which size
+# (`ncex`) and how high (`namew`, inches), and under those the groups' names,
+# fitted to their groups' widths (`gfit`, plot_fit_labels(), and `grph`).
+cb_fit_names <- function (nms, bars, per, panels) {
+  m     <- length(nms)
+  ncex  <- cb_names_cex(m, if (m > 1) min(1 + bars$space[-1L]) else 1.1, per)
+  on    <- ncex >= 0.35
+  gfit  <- NULL
+  if (!is.null(panels)) {
+    span <- (bars$right[panels$ends] - bars$left[panels$starts] + 1) * per
+    gfit <- plot_fit_labels(panels$labels, span, cex = 0.8, font = 2, max_h = 0.25 * graphics::par('fin')[[2]])
+  }
+  list(
+    names_on = on, ncex = ncex,
+    namew = if (on) max(graphics::strwidth(nms, 'inch', cex = ncex), 0) + 0.1 else 0,
+    gfit = gfit, grph = if (is.null(gfit)) 0 else gfit$height + 0.1 )
+}
+
+
+# The caption: how the samples are ordered, and how much 'Other' holds.
+# `over`: the split whose levels were ordered together.
+cb_caption <- function (P, seg, clust, grouped, over = NULL) {
+  s <- cb_order_name(clust, grouped)
+  if (!is.null(s) && !is.null(over)) s <- paste0(s, ', over every level of ', split_label(over))
+  if (any(seg$kind == 'other'))
+    s <- c(s, paste0("'Other' holds ", plot_num(100 * mean(P[seg$kind == 'other', ]), 2), '% of the total'))
+  if (length(s)) paste(s, collapse = '; ')
 }
 
 
@@ -580,30 +783,18 @@ cb_draw <- function (P, cols, seg, clr, panels, clust, grouped, legend, args) {
   m <- ncol(P)
   heatmap <- !is.null(clr)
 
-  # Bars of width 1; 0.1 apart (none above 60 samples), and one more bar
-  # width before each group but the first.
-  space <- rep(if (m > 60) 0 else 0.1, m)
-  if (!is.null(panels)) {
-    st <- panels$starts[-1L]
-    space[st] <- space[st] + 1
-  }
-  right <- cumsum(space + 1)
-  left  <- right - 1
-  mids  <- left + 0.5
-  xlim  <- c(min(left), max(right))
-
-  names_on <- m <= 60
-  lcex     <- 0.7
+  bars  <- cb_bars(m, panels)
+  space <- bars$space
+  right <- bars$right
+  left  <- bars$left
+  mids  <- bars$mids
+  xlim  <- bars$xlim
+  lcex  <- 0.7
 
   # No statistics for a subtitle; the caption says how the samples are
   # ordered, and how much 'Other' holds.
   sub     <- args[['sub']]
-  caption <- if ('caption' %in% names(args)) args[['caption']] else {
-    s <- cb_order_name(clust, grouped)
-    if (any(seg$kind == 'other'))
-      s <- c(s, paste0("'Other' holds ", plot_num(100 * mean(P[seg$kind == 'other', ]), 2), '% of the total'))
-    if (length(s)) paste(s, collapse = '; ')
-  }
+  caption <- if ('caption' %in% names(args)) args[['caption']] else cb_caption(P, seg, clust, grouped)
   args <- plot_drop(args, c('sub', 'caption'))
 
 
@@ -639,16 +830,12 @@ cb_draw <- function (P, cols, seg, clr, panels, clust, grouped, legend, args) {
   # and the groups' names under them, fitted to their groups' widths.
   pw    <- max(fin[[1]] - mai[[2]] - mai[[4]], 0.2)
   per   <- pw / diff(xlim) / 1.08          # barplot() pads xlim by 4% each side
-  pitch <- if (m > 1) min(1 + space[-1L]) else 1.1
-  ncex  <- min(0.6, per * pitch / (1.05 * plot_line_h(1)))
-  names_on <- names_on && ncex >= 0.35
-  namew <- if (names_on) max(graphics::strwidth(colnames(P), 'inch', cex = ncex), 0) + 0.1 else 0
-  gfit  <- NULL
-  if (!is.null(panels)) {
-    span <- (right[panels$ends] - left[panels$starts] + 1) * per
-    gfit <- plot_fit_labels(panels$labels, span, cex = 0.8, font = 2, max_h = 0.25 * fin[[2]])
-  }
-  grph  <- if (is.null(gfit)) 0 else gfit$height + 0.1
+  fit   <- cb_fit_names(colnames(P), bars, per, panels)
+  names_on <- fit$names_on
+  ncex  <- fit$ncex
+  namew <- fit$namew
+  gfit  <- fit$gfit
+  grph  <- fit$grph
 
   # The title and subtitle, above the plot and clear of the top y label
   # (level, so half a line of it stands above the plot).
@@ -689,10 +876,8 @@ cb_draw <- function (P, cols, seg, clr, panels, clust, grouped, legend, args) {
     cb_draw_legend(ent, lcex, 'right', 0)
 
   bottom_panel <- function (offset) {
-    if (!is.null(panels)) {
-      gm <- (left[panels$starts] + right[panels$ends]) / 2
-      plot_draw_labels(1, gm, gfit, offset + 0.1, font = 2, col = graphics::par('fg'))
-    }
+    if (!is.null(panels))
+      plot_draw_labels(1, bars$centres, gfit, offset + 0.1, font = 2, col = graphics::par('fg'))
     if (identical(legend, 'bottom'))
       cb_draw_legend(ent, lcex, 'bottom', namew + grph + 0.15, lcols)
     plot_draw_caption(cap$caption, cap$tc, plot_region()[[3]] - (bot - 0.15) - legh)

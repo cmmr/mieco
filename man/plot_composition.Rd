@@ -17,6 +17,7 @@ plot_composition(
   pseudocount = "auto",
   legend = "right",
   col = NULL,
+  split = NULL,
   cpus = n_cpus(),
   ...
 )
@@ -87,6 +88,15 @@ default), \code{"bottom"}, or \code{NULL} (or \code{FALSE}) for none.}
 stack order (bottom to top), or named by segment (see Value) to
 replace only those.}
 
+\item{split}{Draws a panel per level of a column of \code{data} (each body site,
+say), with one legend: its name, or one value per sample, as
+\code{groups}, which can then arrange the bars within each panel. The
+features, their colours and the order of the samples are chosen
+once, from the samples of every level, so that the panels can be
+compared. Samples with a missing value (\code{NA}) in it are left out.
+\code{NULL} (the default) for one plot. See \link{mieco_split}. Not with
+\code{heatmap = TRUE}, which divides the page itself.}
+
 \item{cpus}{How many parallel processing threads should be used. The
 default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
@@ -96,7 +106,10 @@ within any limits set on it. Results are the same for any \code{cpus}.}
 "Composition of 49 Samples by site": the number of samples drawn,
 and \code{groups} when it names a column of \code{data}); \code{sub} adds a
 subtitle under it, and \code{caption} replaces the caption under the
-plot (\code{caption = ""} drops it).}
+plot (\code{caption = ""} drops it). With \code{split}, also which levels to
+draw (\code{panels}), how many at most (\code{max_panels}) and which axes they
+share (\code{shared_axes}: \code{"y"}, the default, or \code{"both"} for bars of one
+width): see "Plots" in \link{mieco_split}.}
 }
 \value{
 Invisibly, a list of what was drawn:
@@ -109,6 +122,10 @@ samples (columns, in their drawn order). Each column sums to 1.
 order.
 \item \code{x}: the bars' positions on the x axis, as \code{\link[graphics:barplot]{graphics::barplot()}}
 returns them.
+\item \code{level} and \code{split} (with \code{split}): each drawn sample's level, a factor,
+and what was split (\code{by}, \code{levels} and \code{samples}, as in \link{mieco_split}).
+The samples are in the order of the levels, and \code{x} is within each
+one's panel (\code{NA} for a level that wasn't drawn).
 \item \code{clr}: with \code{heatmap = TRUE}, the heatmap's values (drawn features by
 drawn samples).
 }

@@ -45,6 +45,8 @@ ORDINATIONS <- local({
 #' metric's own function, such as [bray()]), then pass them to `dist_ord()`
 #' and `dist_test()`.
 #'
+#' @inheritParams split_ordination
+#'
 #' @param dm   The distances to ordinate: a `dist` object such as from
 #'        [beta_div()], or a symmetric matrix of distances. Every method
 #'        listed by `list_dist_ords()` takes distances.
@@ -166,6 +168,8 @@ ORDINATIONS <- local({
 #'
 #' @inheritSection ordination_section Ordination result
 #'
+#' @inheritSection mieco_split Splitting an ordination
+#'
 #' @seealso [capda()], [capscale()], [dbrda()], [diffusion_map()], [isomap()], [largevis()], [mds()], [nmds()],
 #'   [pacmap()], [pcoa()], [phate()], [tsne()], [umap()], [list_dist_ords()]; [count_ord()] for [pca()],
 #'   [rda()], [cca()], [ca()] and [rpca()], which take a count table; [dist_test()] for
@@ -184,7 +188,9 @@ ORDINATIONS <- local({
 #'     ord  <- dist_ord(dm, 'dbrda', 'Species', meta, given = 'size')
 #'     attr(ord, 'prop')
 #'
-dist_ord <- function (dm, method, groups = NULL, data = NULL, given = NULL, ..., formula = NULL) {
+dist_ord <- function (
+    dm, method, groups = NULL, data = NULL, given = NULL, ..., formula = NULL,
+    split = NULL ) {
   mieco_begin('dist_ord')
 
   method <- match_dist_ord(method)
@@ -193,6 +199,10 @@ dist_ord <- function (dm, method, groups = NULL, data = NULL, given = NULL, ...,
   if (!'seed' %in% method$params) args$seed <- NULL
 
   model <- wrapper_design(method$id, method$design, groups, given, data, formula)
+  if (!is.null(split)) {
+    args['split'] <- list(split)
+    if (is.null(model$data)) model$data <- data
+  }
 
   # quote(dm), so that a large `dm` isn't copied into the call.
   do.call(method$func, c(list(quote(dm)), model, args))
