@@ -616,6 +616,7 @@ SCHEMA_RULE_VALUES <- list(
   dm           = quote(dm),
   counts       = quote(counts),
   data         = quote(meta),
+  split        = quote(rep(c('u', 'v'), 10)),
   theta        = 0.1,
   zeros        = 'mult',
   pseudocount  = 0.5,
