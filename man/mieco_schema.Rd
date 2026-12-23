@@ -91,6 +91,10 @@ when given the \code{kind}. A kind that can be the result of a \code{split}
 (see \link{mieco_split}) has \code{split}, when this plot can show one: \code{shows},
 \code{"panels"} (a panel per level) or \code{"combined"} (one figure with the
 levels inside it); \code{shared_axes}, the axes that panels share by default;
+\code{one_figure}, when present, conditions (as an argument's \code{when}) on the
+arguments of the call that made the result: when all hold, the panels
+are one figure with a bar, box or curve per level, unless \code{shared_axes}
+is given (\code{\link[=stochasticity_ratio]{stochasticity_ratio()}} without \code{groups});
 and \code{args}, the arguments that it takes beside the others for a split
 result. Without \code{split}, the plot of a split result is an error; with
 \code{split_only} (\code{TRUE}), only split results have the plot. The last of a split result's kinds is \code{"split"}: \code{\link[=mieco_check]{mieco_check()}} takes the

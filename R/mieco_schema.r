@@ -429,10 +429,11 @@ split_kinds <- function () unique(unlist(lapply(FN_RETURNS[names(SPLIT_FNS)], `[
 schema_kind_split <- function (kind, plot) {
   tier <- if (kind %in% split_kinds()) split_plot_tier(kind, plot) else 'none'
   if (tier == 'none') return (NULL)
-  list(
+  Filter(Negate(is.null), list(
     shows       = tier,
     shared_axes = if (tier == 'panels') split_axes(kind, plot),
-    args        = schema_split_args(plot, tier == 'combined') )
+    one_figure  = if (tier == 'panels') SPLIT_ONE_FIGURE[[kind]],
+    args        = schema_split_args(plot, tier == 'combined') ))
 }
 
 # A function's `split`: how many columns it takes, whether it has p-values
@@ -734,6 +735,12 @@ schema_param <- function (fn, name, fml, plot = NULL, text = NULL) {
   if (spec$type == 'choice' && identical(spec$max_n, 1L) && is.atomic(default) && length(default) > 1L)
     out['default'] <- list(default[[1L]])
   if (identical(spec$max_n, NA)) spec$max_n <- NULL
+  # One that the function works out, whatever its formal says (the spec's).
+  if (!is.null(spec$default)) out['default'] <- list(spec$default)
+  if (!is.null(spec$default_expr)) {
+    out['default'] <- list(NULL)
+    out$default_expr <- spec$default_expr
+  }
 
   # "auto": the function chooses from the data; the help text says how.
   if (identical(out[['default']], 'auto')) {
@@ -978,6 +985,10 @@ schema_wrapper <- function (fn) {
 #'   (see [mieco_split]) has `split`, when this plot can show one: `shows`,
 #'   `"panels"` (a panel per level) or `"combined"` (one figure with the
 #'   levels inside it); `shared_axes`, the axes that panels share by default;
+#'   `one_figure`, when present, conditions (as an argument's `when`) on the
+#'   arguments of the call that made the result: when all hold, the panels
+#'   are one figure with a bar, box or curve per level, unless `shared_axes`
+#'   is given ([stochasticity_ratio()] without `groups`);
 #'   and `args`, the arguments that it takes beside the others for a split
 #'   result. Without `split`, the plot of a split result is an error; with
 #'   `split_only` (`TRUE`), only split results have the plot. The last of a split result's kinds is `"split"`: [mieco_check()] takes the

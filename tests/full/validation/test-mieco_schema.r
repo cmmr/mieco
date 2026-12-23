@@ -79,6 +79,14 @@
     expect_true(nzchar(p$desc), info = info)
     if (p$name == '...') return (invisible())
     if (identical(fml, quote(expr = ))) { expect_true(isTRUE(p$required), info = info); return (invisible()) }
+    # (Where `split_adjust = 'all'` is refused, the default is what the
+    # function takes in its place.)
+    if (info == 'ancom$split_adjust') { expect_identical(p$default, 'level'); return (invisible()) }
+    if (info %in% c('mantel_correlogram$split_adjust', 'phylo_signal$split_adjust')) {
+      expect_identical(p$default_expr, "if (progressive) 'level' else 'all'", info = info)
+      expect_null(p$default, info = info)
+      return (invisible())
+    }
     if (!is.null(p$default_expr)) {
       expect_identical(p$default_expr, paste(deparse(fml), collapse = ' '), info = info)
       return (invisible())

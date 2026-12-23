@@ -4113,3 +4113,18 @@
     subtitle for each group, unless one line holds them all; in the panels of a
     split result, long group names are cut short to fit. Subtitles and
     captions no longer break a line inside "p = 0.01".
+
+* Split results, for a form and its plots:
+  * `plot_neutral()` and `plot_binomial()` of a split `neutral_model()` with
+    `groups` draw the group chosen in every level that has it; a level without
+    it has a panel that says so (it was an error for the whole figure).
+  * The panels of split power curves (`alpha_power()`, `permanova_power()`)
+    share the y axis only: the sample sizes are chosen for each level, and can
+    be a hundred times as many in one as in another.
+  * `mieco_schema()`: a plot's `split` has `one_figure`, the conditions on the
+    call under which the panels are one figure (`stochasticity_ratio()`,
+    `assembly_processes()`, `icamp()` and `core_features()` without `groups`);
+    and `split_adjust = "all"` where it is refused (`ancom()`, and the
+    correlograms while `progressive` is `TRUE`) is a rule, which
+    `mieco_check()` and `mieco_resolve()` report before the run, and whose
+    default is no longer given as `"all"` there.

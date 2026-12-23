@@ -327,7 +327,7 @@ Arguments of the plots of split results:
 |:--|:--|:--|
 | `panels` | all | which levels to draw, by name or number |
 | `max_panels` | 12 | the most drawn, the first in level order; the caption says how many were left out |
-| `shared_axes` | per plot (`split_axes()`: `'both'`, but `'none'` for ordinations) | `'both'`, `'x'`, `'y'` or `'none'` |
+| `shared_axes` | per plot (`split_axes()`: `'both'`, but `'none'` for ordinations and `'y'` for power curves) | `'both'`, `'x'`, `'y'` or `'none'` |
 
 Since phase 2:
 
@@ -396,6 +396,10 @@ stays an error. The others that divide the page have the tier `none`:
    ```r
    if (split_given(split, split_adjust)) return (split_run(environment()))
    ```
+
+   (One whose decisions can't be pooled, `own` in `SPLIT_FNS`, needs a rule in
+   `FN_RULES` that forbids `split_adjust = 'all'`, as `ancom()`'s; and a kind with
+   a `split_merge_mieco_<kind>()`, its condition in `SPLIT_ONE_FIGURE`.)
 
    A function without p-values takes `split` only: `if (!is.null(split))
    return (split_run(environment()))`. If the function refuses `p_adjust`

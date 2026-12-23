@@ -138,3 +138,27 @@ if (!is.null(rd <- db[['mieco_split.Rd']])) {
 
 options(op)
 grDevices::dev.off()
+
+
+# What a form asks of a split before the run: which panels are one figure
+# instead (the kinds that have a function for it, by the call's arguments),
+# and where `split_adjust = 'all'` is refused (SPLIT_FNS' `own`).
+merges <- sub('^split_merge_mieco_', '', ls(ns, pattern = '^split_merge_mieco_'))
+expect_identical(sort(names(ns$SPLIT_ONE_FIGURE)), sort(merges))
+for (k in merges) for (p in names(ns$SPLIT_PLOTS[[k]])) {
+  s <- mieco_schema(paste0('plot_', p))$kinds[[k]]$split
+  expect_identical(s$one_figure, if (identical(ns$split_plot_tier(k, p), 'panels')) ns$SPLIT_ONE_FIGURE[[k]], info = paste(k, p))
+}
+expect_null(mieco_schema('plot_volcano')$kinds$da_ttest$split$one_figure)
+for (fn in names(specs)[!vapply(specs, function (s) is.null(s$own), NA)]) {
+  given <- list(split = 'site', split_adjust = 'all')
+  says  <- function (args) unlist(lapply(mieco_resolve(fn, args)$problems, function (p) if (identical(p$arg, 'split_adjust')) p$message))
+  expect_true(grepl("`split_adjust` can't be \"all\" when `split` is given", says(given), fixed = TRUE), info = fn)
+  # The default isn't it, and the choice says why it is off.
+  expect_null(says(given['split']), info = fn)
+  expect_true(is.character(mieco_resolve(fn, given['split'])$choices$split_adjust$all), info = fn)
+  expect_null(mieco_resolve(fn, given['split'])$choices$split_adjust$level, info = fn)
+}
+expect_error(mieco_check('da_test', list(test = 'ancom', groups = 'arm', split = 'site', split_adjust = 'all')), 'ANCOM decides within each level')
+expect_silent(mieco_check('phylo_signal', list(formula = '~ ph', split = 'site', split_adjust = 'all', progressive = FALSE)))
+expect_identical(mieco_schema('plot_curve')$kinds$power$split$shared_axes, 'y')

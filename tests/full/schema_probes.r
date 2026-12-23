@@ -661,6 +661,11 @@ SCHEMA_RULE_VALUES <- list(
   'ancombc2$bias_counts'             = quote(counts) )
 
 SCHEMA_RULE_SETUP <- list(
+  # (More samples than the probe's four, for levels to be made of.)
+  'phylo_signal#3' = list(
+    counts = quote(local({ e <- as.matrix(ec)[rep(1:4, 4), ] + 0:15; rownames(e) <- paste0('r', 1:16); e })),
+    data   = quote(data.frame(row.names = paste0('r', 1:16), ox = c(5, 6, 8, 1) + 1:16, t = c(1, 4, 2, 3) + 16:1, lev = rep(c('u', 'v'), each = 8))),
+    split  = 'lev' ),
   'deseq2'      = list(groups = NULL, formula = quote(~ g), data = quote(data.frame(row.names = rownames(xd), g = g12))),
   'deseq2_lrt'  = list(groups = NULL, formula = quote(~ g), data = quote(data.frame(row.names = rownames(xd), g = g12))),
   'edger'       = list(groups = NULL, formula = quote(~ g), data = quote(data.frame(row.names = rownames(xd), g = g12))),

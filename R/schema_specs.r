@@ -1263,6 +1263,15 @@ FN_RULES <- c(
 KIND_RULES <- list(
   rarefaction_curve = list(list(when = list(when_is('by', 'coverage')), forbids = 'depth')) )
 
+# When the panels of a split result are one figure instead, with the levels as
+# its bars, boxes or curves: conditions on the arguments of the call that made
+# the result, by kind (a kind's split_merge_mieco_<kind>() makes the figure).
+SPLIT_ONE_FIGURE <- list(
+  assembly            = list(when_null('groups')),
+  core_features       = list(when_null('groups')),
+  icamp               = list(when_null('groups')),
+  stochasticity_ratio = list(when_null('groups')) )
+
 # Rules of single models, after those they share. alpha_lm(), da_lm(): `mu` and
 # `alternative` are for its t-tests, of the coefficients and of the model's
 # means.
@@ -1290,6 +1299,14 @@ FN_RULES$alpha_gam <- c(FN_RULES$alpha_gam, list(
 CLME_NODAL <- c('umbrella', 'valley', 'tree', 'tree_decreasing')
 FN_RULES$alpha_clme <- c(FN_RULES$alpha_clme, list(
   list(when = list(do.call(when_none, as.list(c('patterns', CLME_NODAL)))), forbids = 'nodes') ))
+# `split_adjust = 'all'` where the decisions are more than an adjustment of
+# p-values. (The default is then 'level': FN_PARAMS_CHECKED.)
+for (fn in c('mantel_correlogram', 'phylo_signal'))
+  FN_RULES[[fn]] <- c(FN_RULES[[fn]], list(
+    list(when = list(when_set('split'), when_is('progressive', TRUE)), forbids = list(when_is('split_adjust', 'all')),
+         why = 'each class is then adjusted with the nearer classes of its level') ))
+FN_RULES$ancom <- c(FN_RULES$ancom, list(
+  list(when = list(when_set('split')), forbids = list(when_is('split_adjust', 'all')), why = 'ANCOM decides within each level') ))
 # backward_select(): `statistic` chooses the tests of criterion = 'p_value'.
 FN_RULES$backward_select <- list(
   list(when = list(when_is('criterion', 'aic', 'bic')), forbids = 'statistic') )
@@ -1783,7 +1800,8 @@ FN_PARTS <- c(
 PAIRWISE_ONLY <- list(when = list(when_is('pairwise', TRUE)))
 PAIRWISE_OR_SPLIT <- list(when = list(when_any(when_is('pairwise', TRUE), when_set('split'))))
 OF_GROUPS_OR_SPLIT <- list(when = list(when_any(when_set('groups'), when_set('split')), when_any(when_is('compare', TRUE), when_set('split'))))
-PROGRESSIVE_SPLIT  <- list(note = 'With `progressive = TRUE`, each level is adjusted alone: "all" is an error.')
+PROGRESSIVE_SPLIT  <- list(default_expr = "if (progressive) 'level' else 'all'",
+                           note = 'With `progressive = TRUE`, each level is adjusted alone: "all" is an error.')
 # Of functions that go through the levels of a split `ord`.
 OF_SPLIT_ORD <- list(
   p_adjust     = list(note = 'Only for an `ord` made with `split`.'),
@@ -1833,7 +1851,7 @@ FN_PARAMS_CHECKED <- list(
   mantel             = list(p_adjust = list(when = list(when_set('split')))),
   mantel_partial     = list(p_adjust = list(when = list(when_set('split')))),
   ancom              = list(p_adjust = arg('choice', choices = c('BH', 'holm', 'bonferroni', 'BY', 'fdr', 'none')),
-                            split_adjust = list(note = 'ANCOM decides within each level: "all" is an error.')),
+                            split_adjust = list(default = 'level', note = 'ANCOM decides within each level: "all" is an error.')),
   assoc_network      = list(alpha = ALPHA_LEFT_OPEN),
   assoc_pairs        = list(alpha = ALPHA_LEFT_OPEN),
   assoc_network_diff = list(alpha = ALPHA_LEFT_OPEN),
