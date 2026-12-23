@@ -155,9 +155,9 @@ What the paper leaves open, and what mieco does:
    the rank correlation of the plot's distances with those was near its best
    from about 1e-8 down for three of the four shapes tried (for the fourth,
    a tree with little noise, it kept rising with smaller constants), and
-   lower for 1e-5 and more. **This is the one place where `phate()` differs from PHATE by more
-   than rounding or the solver**, see below; it is one constant,
-   `PH_FLOOR` in `src/phate.c`.
+   lower for 1e-5 and more. **For a given `t`, this is the one place where
+   `phate()` differs from PHATE by more than rounding or the MDS solver**
+   (see below); it is one constant, `PH_FLOOR` in `src/phate.c`.
 7. **MDS** starts from the PCoA solution alone, as Table S1 says, not from
    random starts too as `mds()` does. Random starts sometimes find a lower
    stress for branching data; not offered, to stay with the paper.
