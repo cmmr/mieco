@@ -1227,8 +1227,8 @@ FN_RULES <- c(
       list(when = list(when_not('model', 'linear')), forbids = list(when_is('log_space', TRUE), when_is('similarity', FALSE))) ),
     permanova          = list(list(one_of = c('groups', 'formula')), at_most_one('strata', 'plots')),
     plot_abundance     = list(
-      list(when = list(when_is('group_means', TRUE)), forbids = 'dm'),
-      list(when = list(when_is('group_means', TRUE), when_null('split')), requires = 'groups'),
+      list(when = list(when_is('group_means', TRUE), when_null('split')), requires = 'groups', forbids = 'dm'),
+      list(when = list(when_is('group_means', TRUE), when_set('split')), forbids = 'dm'),
       list(when = list(when_is('norm', 'clr')), forbids = list('col_scale', when_is('other', TRUE))) ),
     plot_ternary       = list(
       list(when = list(when_is('center', TRUE)), requires = 'parts'),

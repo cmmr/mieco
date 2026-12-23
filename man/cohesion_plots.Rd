@@ -19,9 +19,12 @@ number of features.
 Given to \code{plot()} or to \code{\link[=plot_scatter]{plot_scatter()}}, after \code{x}:
 \itemize{
 \item \code{groups}: optional, a vector with one value per sample (in the order
-of \code{x}) that colours the points. Used only for drawing.
+of \code{x}), or with \code{data} the name of a column, that colours the points.
+Used only for drawing.
 \item \code{labels}: whether to label the points with the samples' names.
 Default \code{FALSE}.
+\item \code{data}: sample metadata, whose rows are matched to the samples by row
+name, for \code{groups} to name a column of. Default \code{NULL}.
 \item \code{legend}: where to put the legend of \code{groups}, outside the plot: \code{"right"} (the default) or \code{"bottom"}, or \code{NULL} (or \code{FALSE}) for none.
 \item \code{...}: passed on to \code{\link[graphics:plot]{graphics::plot()}}, such as \code{main} or \code{pch}.
 }

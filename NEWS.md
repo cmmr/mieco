@@ -4022,3 +4022,41 @@
     (`plot_box(res, 'observed')`) are no longer lost.
   * A model whose variable has one category only (`rda()`, `dbrda()`,
     `permanova()`, ...) says so, in place of R's error about contrasts.
+
+* **`split` for the rest: curves, ecology models, source tracking, forests.**
+  * Curves: `rarefaction_curve()`, `species_accumulation()`,
+    `species_pool_accumulation()`, `hill_extrapolation()`,
+    `core_features()`, `permanova_power()`, `alpha_power()` and
+    `volatility()`. Correlograms: `mantel_correlogram()` and
+    `phylo_signal()`, whose progressive adjustment stays within each level.
+    Models of features and samples: `core_occupancy()`,
+    `abundance_classes()`, `neutral_model()`, `assoc_cohesion()`,
+    `beta_partition()`, `beta_partition_multi()`, `distance_decay()`,
+    `stochasticity_ratio()`, `assembly_processes()` and `icamp()`. Sources:
+    `sourcetracker()` and `feast()`, each level's sinks traced to its own
+    sources. Each draws a panel per level; where the levels have one bar,
+    box or curve each, one figure of them.
+  * `dysbiosis_score()` with `split` compares each sample with the controls
+    of its own level, `first_differences()` and `first_distances()` pair a
+    subject's samples within each level.
+  * `coinertia()` and `procrustes_test()` give a row per level, with their
+    p-values adjusted over the levels, and the chart of the distance tests;
+    `procrustes()` a rotation per level.
+  * `random_forest()` trains a forest per level; `plot_roc()` and `plot_pr()`
+    draw a curve for each in one figure.
+  * `plot_abundance(split = )` draws a block of columns per level, with the
+    features named once.
+  * `?mieco_split` has a table of everything that can be split and how each
+    plot shows it. Every function that can't use a split result says so and
+    names `split_level()`; `mieco_schema()` has a new field, `takes_split`, for
+    those that can (`"reads"`, `"follows"`).
+  * `as.data.frame(x, part = )` gives the other tables of `neutral_model()`
+    (`"fit"`: the migration rate and the fits, a row per group),
+    `assembly_processes()` (`"proportions"`) and `assoc_cohesion()`
+    (`"connectedness"`).
+  * `plot_scatter()` of `assoc_cohesion()` takes `data`, for `groups` to name a
+    column of. The subtitle of a volcano or MA plot of a model names the
+    variable and its level ("diet = fibre"), not the coefficient
+    ("dietfibre"). `groups` given by position to `plot_scatter()` of a
+    `coinertia()` result is no longer read as its `type`. Panels too small for
+    their subtitles are drawn without them, or fewer.

@@ -852,7 +852,8 @@ sample_subset <- function (env, scan, kept) {
   idx <- scan$idx
   if (!is.null(df)) {
     dfa <- env[[scan$data]]
-    if (is.null(dim(dfa)) && is.atomic(dfa)) {
+    # (NULL is atomic before R 4.4: `data` that isn't passed on.)
+    if (!is.null(dfa) && is.null(dim(dfa)) && is.atomic(dfa)) {
       out <- dfa[idx[kept]]
       names(out) <- new_labels
     }
@@ -960,7 +961,7 @@ na_input_samples <- function (x, nm, env, margin) {
       x = x, kind = 'rows', n = nrow(x),
       labels = if (!is.data.frame(x) || .row_names_info(x) > 0) rownames(x) ))
 
-  if (is.atomic(x) && is.null(dim(x)))
+  if (!is.null(x) && is.atomic(x) && is.null(dim(x)))
     return (list(x = x, kind = 'vector', n = length(x), labels = names(x)))
 
   NULL

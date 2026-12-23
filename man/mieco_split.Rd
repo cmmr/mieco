@@ -164,7 +164,8 @@ frame with a row per level: its number of samples, \code{n_samples}, whether
 it was \code{tested}, and the \code{reason} when not), \code{adjust} (\code{"all"} or
 \code{"level"}) and \code{p_adjust} (the method), both \code{NULL} for an analysis without
 p-values, \code{samples} (each sample's level, in the order of the input, \code{NA}
-for those left out), and \code{fn} (the function).
+for those left out), \code{fn} (the function), and, for a function whose
+decisions or adjustment stay each level's own, \code{own} (why).
 \item \code{fits}: the levels' own results, named by level.
 }
 

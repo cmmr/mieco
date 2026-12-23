@@ -259,7 +259,10 @@ Rules:
   do) or stop with an error that names `split_level()`. Functions opt in with
   one line and a row of `SPLIT_FNS` (`R/split.r`); facets.md has the recipe.
   `mieco_begin()` stops a function given a split result as an argument unless
-  `SPLIT_READERS` names it.
+  `SPLIT_READERS` names it; `validate_counts()` does for those that begin
+  without it. **A new function either takes `split` or does nothing about it**:
+  `tests/full/build/test-split_contract.r` checks every export, and that the
+  table in `?mieco_split`, made from the registries, is up to date.
 - **Every plot of every kind has a row in `SPLIT_PLOTS`**
   (`R/plot_types.r`): what it draws for a split result, `panels`,
   `combined` or `none`. A new kind without one gets `none`, which is an

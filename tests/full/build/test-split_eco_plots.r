@@ -183,6 +183,16 @@ expect_identical(length(ns$PANEL$last$panels), 4L)
 two <- quiet(assembly_processes(x[c(1:12, 25), ], tree, data = meta[c(1:12, 25), ], n_draws = 9, split = 'site', cpus = 1))
 expect_error(ns$plot_split_merged(two, 'bar', identity, 2L, 2L, list()), 'None of these levels has a result to plot')
 
+# A level without counts has a place, and no points.
+zero <- x
+zero[site == 'nose', ] <- 0
+z <- quiet(core_features(zero, data = meta, split = 'site', cpus = 1))
+expect_identical(as.data.frame(z, part = 'levels')$tested, c(TRUE, TRUE, FALSE, TRUE))
+for (p in c('curve', 'scatter')) expect_true('nose' %in% words(quiet(get(paste0('plot_', p))(z))), info = p)
+# The plain plots say what a panel leaves out.
+expect_true(has(words(plot_occurrence(split_level(res$class, 'nose'))), '1 sample;'))
+expect_true(has(words(plot_occurrence(split_level(res$class, 'gut'))), '12 samples;'))
+
 # Neutral models of several groups: one of them.
 g <- quiet(neutral_model(x, 'arm', meta, split = rep(c('a', 'b', 'c'), c(12, 13, 12)), cpus = 1))
 expect_error(plot(g), 'choose it with `group`, such as `group = "x"`', fixed = TRUE)
@@ -197,6 +207,7 @@ for (f in list(function (...) plot_curve(res$rare, ...), function (...) plot_sca
 }
 ch <- assoc_cohesion(x, n_draws = 3, cpus = 1)
 expect_identical(pages(plot_scatter(ch, 'arm', data = meta)), 1L)
+expect_identical(pages(plot_scatter(ch, meta$arm)), 1L)
 expect_identical(pages(plot_scatter(ch, 'day', data = meta)), 1L)
 expect_error(plot_scatter(ch, 1:3), 'must have one value per sample')
 
@@ -243,8 +254,6 @@ gone$site[1:2] <- NA
 expect_warning(r <- plot_abundance(x, data = gone, split = 'site', annotations = meta['age'], dm = dm, cpus = 1), '2 samples with a missing value')
 expect_identical(length(r$samples), 35L)
 expect_true(all(r$samples > 2L))
-zero <- x
-zero[site == 'nose', ] <- 0
 expect_true(has(quiet(words(plot_abundance(zero, data = meta, split = 'site', cpus = 1))), "No sample with counts: 'nose'"))
 expect_error(quiet(plot_abundance(zero, data = meta, split = 'site', panels = 'nose', cpus = 1)), 'None of these levels has a sample with counts')
 expect_error(plot_abundance(x, data = meta, panels = 1), '`panels` is only used with `split`')

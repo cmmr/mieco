@@ -165,6 +165,10 @@ rbiom, whose whole table includes the metrics.
 | `envfit` | per variable, over levels (it reports no adjustment alone) | | none |
 | `mantel_correlogram` (progressive), `halla`, `titan`, ANCOM-BC's post-hoc tests | `'own'`: the procedure is not `p.adjust()` of a column; `split_adjust = 'all'` given by the user is an error that says so, and the default falls back to `'level'` with a note | | the function's own |
 | ordinations, networks, `core_features`, `random_forest` and others without p-values | nothing to adjust | | |
+| `mantel_correlogram`, `phylo_signal` with `progressive = FALSE` | over levels × classes | | over the classes |
+| `distance_decay` | slopes: over levels × groups (it adjusts none alone) | comparisons: over levels × pairs | slopes: none; comparisons: the function's own |
+| `stochasticity_ratio` | (no p-values) | comparisons: per index, over levels × pairs | the function's own |
+| `coinertia`, `procrustes_test` | over levels | | none |
 
 **DESeq2.** Independent filtering chooses its cut-off per level; the
 filtered features (`p_adjusted` `NA`) stay `NA` and are left out of the
@@ -351,7 +355,7 @@ Since phase 2:
 - **Small pages:** as many panels as fit at 1.4 × 1.3 inches (`PANEL_MIN`),
   the caption saying so; type shrinks with the cell, to 0.65.
 
-**`plot_divide()` is not built.** No plot of phases 1 to 3 divides the page
+**`plot_divide()` is not built.** No plot of phases 1 to 4 divides the page
 (`plot_composition(heatmap = TRUE)`, which does, is an error with `split`). A plot
 that does (`layout()`, `par(mfrow)`, `par(oma)`) needs `plot_divide(mat, widths,
 heights, oma = )` in their place: inside a cell it adds its `oma` to the
@@ -359,9 +363,13 @@ cell's and sets `par(mfg = c(1, 1))`, so that the first sub-figure doesn't
 start a page. In the trial the `mfg` half alone fixed 6 of the 14 above; the
 other 8 set `oma` themselves. `par('din')` in `zero_pattern`,
 `feature_volatility` and `plot_legend_outer_draw()` becomes the cell's size.
-Of the plots with a tier of `panels`, `neutral_model()`'s with `groups` need
-it (phase 4), as would `plot_composition(heatmap = TRUE)`; the others that
-divide the page have the tier `none`.
+Of the plots with a tier of `panels`, `neutral_model()`'s with `groups` would
+need it: in a split figure they draw one group (`group`), and without it stop
+with an error that says so (decision 48). `plot_composition(heatmap = TRUE)`
+stays an error. The others that divide the page have the tier `none`:
+`coda_lasso()`, `coda_lasso_pairwise()`, `elastic_net()` (`signature`),
+`feature_volatility()`, the network comparisons, `diablo()`, `shared_features()`
+(`upset`), `zero_pattern()`, `dbmem()` (`map`).
 
 ### Work and risk by plot family
 
@@ -466,6 +474,29 @@ the alpha tests (its comment has the details):
 | Permutation tests | `draws = c('permutations', 'permutations')`: the floor is 1 / (B + 1), and tests that used none don't warn; a matrix of permutations is refused (`split_check()`). `repeats`, where one test fills several rows |
 | A result with parts | an entry in `RESULT_PARTS`: the parts are found by it |
 
+From phase 4:
+
+| What | How |
+|:--|:--|
+| A function without p-values | `split_plain(vars, main, keep, ...)`; name its table (`main`), and the further tables that `print()` shows (`show`) |
+| A result that is a list or a matrix | nothing: it needs `as.data.frame(x, part = )` for each of its tables, the first of which is `main`. `makes` names a function that builds the main table where none of its tables has a row per level (`coinertia()`'s RV test) |
+| `x` may be a column of `data` | `input = split_x_input`: the rows of `data` are then the samples. `table_x` when it may be a table with a `margin` |
+| A missing value that means something (`sources`), or that the function refuses itself | `na_ok` |
+| An argument for all the samples at once (`pairs`) | `whole`: an error with `split` |
+| `data` that the function refuses without another argument | `alone`: not passed on |
+| A level with nothing in its table, and only a warning | `empty = TRUE`: untested, for that reason |
+| A procedure that can be pooled in some calls only | `own` as a function of the call |
+| Levels with one bar, box or curve each | `split_merge_mieco_<kind>(x, type)`: NULL when they have several groups, else a function of the levels' names that gives a plain result with the levels as its groups; the kind's own plot draws it, once (`plot_split_merged()`) |
+| What a drawing says that is only one panel's (its number of samples, counts in a legend's labels) | leave it out when `panel_is_one()` |
+| A number that every panel computes and that must agree (where 0 goes on a logarithmic axis) | `panel_least()` |
+| `groups` for all the samples, given at plotting time | `split_args_mieco_<kind>()` with `split_group_args()` |
+
+`tests/full/build/test-split_contract.r` fails for an export that neither takes
+`split` nor stops at a split result, for a plot without a tier, for a field of
+`SPLIT_FNS` it doesn't know (a field whose name begins another's is found by `$`
+in its place: `spec$row` finds `rows`), and when the help's table is not the
+registries' (run roxygen).
+
 A plot that only split results have is a row of `SPLIT_PLOTS` that
 `MIECO_PLOTS` lacks (`split_own_plots()`): it is the default, and the
 schema marks it `split_only`.
@@ -507,8 +538,10 @@ or more than 30 are shown disabled.
    `plot_composition()`.
 3. **Distance tests** (the combined chart) and `da_test()` (volcano, MA). Done
    2026-12-23.
-4. **The rest:** curves, correlograms, ecology scatters, group bars, source
-   tracking; `dysbiosis_score()` and `first_differences()`.
+4. **The rest** (done 2026-12-23): curves, correlograms, ecology scatters, group
+   bars, source tracking; `dysbiosis_score()` and `first_differences()`;
+   `coinertia()` and `procrustes_test()`; `random_forest()`; `plot_abundance()`;
+   and the contract enforced for every export.
 5. **atima:** the "Split by" control.
 
 
@@ -692,6 +725,88 @@ The merge of phases 2 and 3, 2026-12-23.
     panel (level, wrapped or turned), as the narrowest place of each needs.
     With `shared_axes = 'both'` or `'x'` every panel still has what is under
     its bars: the samples are the panel's own.
+
+
+Phase 4, 2026-12-23.
+
+41. **What takes `split` now, and what shows it,** is the table of `?mieco_split`,
+    made from the registries (`split_help_md()`) when the help is. The weighing,
+    where it wasn't settled above:
+    - `core_features()`: its **detection** heatmap is `none`, though "core
+      detection" is in the approved tier: it names up to 30 features at the
+      side of every panel, different ones in each, and has a colour key
+      and tick labels on a second side, like the other heatmaps that are not
+      supported. The **curve** (the core's size against prevalence) is the
+      panel plot. Without `groups` it draws several detection limits, which
+      are each level's own (their grid ends at its largest abundance) and so can't
+      have one legend: then the figure is one plot with a curve per level, at
+      `detection`.
+    - `random_forest()`: **predictions against observations** (`scatter`) are
+      panels: one square plot with a diagonal and shared axes. Without them the
+      split of a regression forest had no plot.
+    - `beta_partition()`'s scatter: panels. `beta_partition_multi()`: a bar per
+      level in one figure; its densities of draws become their means, which are
+      what compares levels of different sizes.
+    - `procrustes_test()`, `coinertia()`: the distance tests' chart (r, RV: both
+      are larger by chance in small levels, which the grey range shows), and
+      their scatter in panels with free axes.
+    - `permanova_power()`, `alpha_power()`: panels. (Decision 12 left
+      `alpha_power()` out; a pilot per body site is a plain use of it.)
+42. **Left out:** `feature_volatility()` (its figure divides the page, and its
+    fitted forest is what `random_forest()` splits); `niche_breadth()` and
+    `niche_breadth_test()`, `titan()`, `bioenv()`, `coda_lasso()` and
+    `elastic_net()` (not in the approved scope; they have tiers already where
+    their plots would suit); `species_pool()`, `core_abundance()`,
+    `hill_standardize()` (their `groups` already give a row, or a value per
+    sample, for each group on its own); `rpca_joint()`, `ctf()` (decision 16);
+    the networks; `backward_select()`, which is a search, not a test.
+43. **`dysbiosis_score(split = )` takes the controls of each level.** The other
+    reading, one set of controls with the scores shown by level, needs no
+    `split`: it is the plain score with `split` in the test of the scores. The
+    help has a section on the difference. The result is a table, not the vector
+    of the plain call, so a test takes its columns.
+44. **`first_differences()`, `first_distances()`:** a subject sampled at several
+    sites at each time is an error without `split` (replicates), and is what
+    `split` is for here.
+45. **Sources and sinks** are paired within the level, as FEAST's
+    `different_sources_flag`. A source that serves every level has no value in the
+    split column and would be left out; repeat its rows in each level.
+46. **One figure in place of panels with one bar.** `stochasticity_ratio()`,
+    `assembly_processes()`, `icamp()` and `core_features()` without `groups` have
+    one bar (box, strip, curve) per level, and a page of panels holding one bar
+    each compares nothing. Their split figure is the plain plot with the levels
+    as its groups. The registry still says `panels` (with `groups`, or an
+    explicit `shared_axes`, they are), and `panels` and `max_panels` work.
+47. **`split_adjust` of correlograms:** with `progressive = TRUE`, the default,
+    `'all'` is an error; with `FALSE` the adjustment is `p.adjust()` of a column
+    and is pooled like the others. Sidak's method, which only correlograms take,
+    is pooled too.
+48. **`neutral_model()` with `groups` and `split`** draws one group per panel,
+    named by `group`: the plot of several groups divides the page, and
+    `plot_divide()` for this one case isn't worth its risk.
+49. **`plot_abundance(split = )` and `groups`** are the same blocks. `split` alone
+    is the figure of `groups` without its coloured bar (each block's name is
+    under it), leaves out samples without a value, as `split` does everywhere
+    (`groups` draws them as a block "NA"), and takes `panels` and `max_panels`.
+    With both, `groups` orders and colours the samples within the blocks. The
+    features and the order of the samples are chosen once, as in
+    `plot_composition()` (decision 25).
+50. **ROC and precision-recall of several classes** have one curve per level: the
+    average that has a curve (macro for ROC, micro for precision-recall), as the
+    caption says.
+51. **Given to a model that needs them whole:** `procrustes()` and `coinertia()` of
+    an ordination of all the samples use the level's rows of it. The help asks
+    for distances, which are ordinated within the level. Split ordinations
+    aren't followed: two would have to agree on the split.
+52. **A small page** loses the panels' subtitles before it loses panels, and ends
+    with an ordinary plot of the first level; before, R stopped with "figure
+    margins too large".
+53. **A coefficient's name** in a volcano or MA plot's subtitle is
+    `term_label()`'s, with the model's levels: "diet = fibre", in panels and in
+    plain plots, which showed "dietfibre" too.
+54. **`mieco_schema()`'s `takes_split`** says which functions take a split result
+    as input. Its name doesn't begin with `split`, for `entry$split` would then
+    find it in an entry that has no `split`.
 
 
 ## References
