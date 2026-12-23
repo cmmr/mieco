@@ -433,7 +433,7 @@
   # The statistic in the subtitle; the permutations in the caption.
   h <- heads(res$permanova)
   expect_identical(h$sub, test_subtitle(res$permanova))
-  expect_identical(h$caption, '19 permutations, free')
+  expect_identical(h$caption, '19 permutations, free; red line: observed')
   h <- heads(res$mrpp)
   expect_identical(h$sub, test_subtitle(res$mrpp))
   expect_null(h$caption)

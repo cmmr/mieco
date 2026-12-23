@@ -446,6 +446,14 @@ says(r, ', with 99 permutations that exchanged whole plots, keeping together the
 says(permanova(dm, md$trt, plots = subj, permutations = 99, cpus = 1),
      ', with 99 permutations that exchanged whole plots, keeping the samples of each together.')
 says(permanova(dm, 'trt', md, permutations = 99, cpus = 1), ', with 99 permutations.')
+# The null distribution's plot says what its line is in the caption, where it
+# can't meet the subtitle.
+pdf(NULL)
+dev.control('enable')
+plot_null(r)
+txt <- unlist(lapply(recordPlot()[[1]], function (op) Filter(is.character, as.list(op[[2]])[-1])))
+dev.off()
+expect_true('99 permutations, whole plots; red line: observed' %in% gsub('\n', ' ', txt, fixed = TRUE) && !'observed' %in% txt)
 # (The .mieco record says how `plots` was given.)
 same <- function (a) expect_identical(no_mieco(a), no_mieco(r))
 same(permanova(dm, 'trt', md[24:1, ], plots = 'subject', permutations = 99, cpus = 1))

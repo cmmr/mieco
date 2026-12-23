@@ -256,20 +256,23 @@ test_plot_null <- function (x, ...) {
   # The x axis spans the histogram's breaks, and the observed statistic.
   brk  <- graphics::hist(perm, breaks = plot_arg(args, 'breaks', 'Sturges'), plot = FALSE)$breaks
 
+  # What the line is goes in the caption: beside the line, over the plot,
+  # it would meet the subtitle.
+  line <- if (is.finite(obs)) 'red line: observed'
+  own  <- plot_in_panel() && PANEL$now$pass != 'plain'
+
   plot_do(
     graphics::hist, c(list(perm), args),
     list(
       main = test_title(x), sub = test_subtitle(x),
       xlab = nm,
-      caption = sprintf('%d permutations, %s', x$n_perm, x$permutation),
+      caption = plot_join_notes(c(sprintf('%d permutations, %s', x$n_perm, x$permutation), if (!own) line)),
       xlim = range(brk, if (is.finite(obs)) obs),
       col = 'grey85', border = 'grey45', las = 1 ))
 
   if (is.finite(obs)) {
     graphics::abline(v = obs, col = PLOT_HIGHLIGHT, lwd = 2)
-    # (In a panel, its subtitle is there.)
-    if (plot_in_panel() && PANEL$now$pass != 'plain') panel_note('red line: observed')
-    else graphics::mtext('observed', side = 3, at = obs, line = 0.1, col = PLOT_HIGHLIGHT, cex = 0.8)
+    if (own) panel_note(line)
   }
 
   invisible(x)
