@@ -548,6 +548,8 @@ SCHEMA_RULE_VALUES <- list(
   zeros        = 'mult',
   pseudocount  = 0.5,
   'principal_response_curves$strata' = quote(rep(1:4, 5)),
+  'permanova$strata'                 = quote(rep(1:4, 5)),
+  'permanova$plots'                  = quote(rep(1:10, each = 2)),
   'backward_select$keep'             = 'x',
   'backward_select$statistic'        = 'lrt',
   'alpha_clme$nodes'                 = 2L,

@@ -424,3 +424,55 @@
   grDevices::dev.off()
 
 #})
+
+
+#--------------------------------------------------
+# `plots`: whole subjects are permuted. (The validation tier compares them
+# with permute's, and the p-values with adonis2()'s.)
+#--------------------------------------------------
+set.seed(1)
+subj <- rep(1:8, each = 3)[order(rep(1:3, 8))]
+own  <- matrix(exp(rnorm(8 * 6, 2, 0.5)), 8)
+cnt  <- matrix(rpois(24 * 6, own[subj, ]), 24, dimnames = list(paste0('s', 1:24), NULL))
+md   <- data.frame(row.names = rownames(cnt), subject = subj, trt = c('a', 'b')[1 + subj %% 2],
+                   arm = c('x', 'x', 'x', 'y', 'y', 'y', 'z', 'z')[subj], ph = rnorm(24))
+dm   <- bray(cnt, cpus = 1)
+r    <- permanova(dm, 'trt', md, plots = 'subject', permutations = 99, cpus = 1)
+expect_identical(r$permutation, 'whole plots')
+expect_true(any(grepl('whole plots', capture.output(print(r)))))
+expect_true(grepl("plots = 'subject'", methods_text(r)[['text']], fixed = TRUE))
+# (The .mieco record says how `plots` was given.)
+same <- function (a) expect_identical(no_mieco(a), no_mieco(r))
+same(permanova(dm, 'trt', md[24:1, ], plots = 'subject', permutations = 99, cpus = 1))
+same(permanova(dm, md$trt, plots = subj, permutations = 99, cpus = 1))
+same(permanova(dm, ~ trt, md, plots = stats::setNames(subj, rownames(md)), permutations = 99, cpus = 1))
+same(dist_test(dm, 'permanova', 'trt', md, plots = 'subject', permutations = 99, cpus = 1))
+# The permutations: every subject's samples go, in order, to another's.
+pm <- t(plot_perms(subj, 50L, 1L)$perms) + 1L
+expect_true(all(apply(pm, 1, function (p) all(table(subj, subj[p]) %in% c(0L, 3L)))))
+expect_true(all(apply(pm, 1, function (p) all(tapply(p, subj, function (v) !is.unsorted(v))))))
+expect_identical(attr(r, 'f_perm'),
+                 attr(permanova(dm, 'trt', md, permutations = t(plot_perms(subj, 99L, 0L)$perms) + 1L, cpus = 1), 'f_perm'))
+expect_identical(permanova(dm, 'trt', md, plots = 'subject', permutations = 0, cpus = 1)$n_perm, 0L)
+# Each pair of groups, its own subjects.
+w <- permanova(dm, 'arm', md, plots = 'subject', pairwise = TRUE, permutations = 99, cpus = 1)$pairwise
+i <- md$arm != 'z'
+expect_equal(w['x-y', 'p_value'],
+             permanova(as.dist(as.matrix(dm)[i, i]), md$arm[i], plots = subj[i], permutations = 99, seed = pair_seed(0L, 1L), cpus = 1)$p_value)
+# Subjects with different numbers of samples: exchanged with those of as many.
+odd <- c(1, 1, 1, 2, 2, 2, 3, 3, 4, 4, 5)
+expect_warning(pm <- t(plot_perms(odd, 40L, 1L)$perms) + 1L, '1 of 5 can\'t): the test has less power', fixed = TRUE)
+expect_true(all(pm[, 11] == 11L) && all(pm[, 1:6] <= 6L) && length(unique(pm[, 1])) == 2L && length(unique(pm[, 7])) == 2L)
+expect_warning(plot_perms(odd[1:10], 1L, 1L), 'change places: the test has less power', fixed = TRUE)
+i <- 1:23
+expect_warning(permanova(as.dist(as.matrix(dm)[i, i]), 'trt', md[i, ], plots = 'subject', permutations = 9, cpus = 1), 'less power')
+na <- md; na$subject[2] <- NA
+expect_warning(permanova(dm, 'trt', na, plots = 'subject', permutations = 9, cpus = 1), class = 'mieco_na_dropped')
+# What can't be permuted.
+err <- function (expr, msg) expect_error(expr, msg, fixed = TRUE, class = 'mieco_input_error')
+err(permanova(dm, 'trt', md, plots = 'arm', strata = 'subject'), 'Give only one of `strata`, `plots`')
+err(permanova(dm, 'trt', md, plots = 'subject', permutations = matrix(1:24, 1)), 'Give only one of `strata`, `plots`')
+err(permanova(dm, 'trt', md, plots = 'nope'), '`plots` must be the name of a column')
+err(permanova(dm, 'trt', md, plots = rep(1, 24)), 'at least two plots to permute')
+err(plot_perms(c(1, 2, 2), 9L, 1L), 'No two of the 2 `plots` have the same number of samples')
+expect_identical(mieco_resolve('permanova', list(groups = 'trt', plots = 'subject', strata = 'arm'))$problems[[1]]$arg, 'plots')

@@ -1208,7 +1208,7 @@ FN_RULES <- c(
     distance_decay     = list(
       list(when = list(when_is('model', 'linear')), forbids = list(when_is('fit', 'glm'))),
       list(when = list(when_not('model', 'linear')), forbids = list(when_is('log_space', TRUE), when_is('similarity', FALSE))) ),
-    permanova          = list(list(one_of = c('groups', 'formula'))),
+    permanova          = list(list(one_of = c('groups', 'formula')), at_most_one('strata', 'plots')),
     plot_abundance     = list(
       list(when = list(when_is('group_means', TRUE)), requires = 'groups', forbids = 'dm'),
       list(when = list(when_is('norm', 'clr')), forbids = list('col_scale', when_is('other', TRUE))) ),
@@ -2327,6 +2327,7 @@ DATA_RULES <- list(
   coda_lasso         = TWO_CLASSES,
   coda_lasso_pairwise = TWO_CLASSES,
   elastic_net        = TWO_CLASSES,
+  permanova          = list(list(when = list(when_set('plots')), requires = list(when_min_levels('plots', 2)))),
   neutral_model      = list(list(when = list(when_set('groups')), requires = list(when_min_per_level('groups', 2)))),
   ctf                = list(list(requires = list(when_min_levels('subjects', 2), when_min_levels('states', 2)))),
   first_differences  = NO_MISSING('subjects', 'states'),
