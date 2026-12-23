@@ -11,7 +11,6 @@ phate(
   decay = 40,
   t = "auto",
   gamma = 1,
-  seed = 0L,
   cpus = n_cpus()
 )
 }
@@ -26,9 +25,9 @@ negative values.}
 \item{n_neighbors}{Which neighbour's distance sets how far each
 sample's kernel reaches: that of its \code{n_neighbors}-th nearest (not
 counting the sample itself). Larger values link more samples and
-smooth more. Values larger than \eqn{n - 1} are reduced to
-\eqn{n - 1}, with a warning. \code{"auto"} uses 5, or \eqn{n - 1} when
-that is smaller, and says which (see \link{mieco_conditions}).
+smooth more. Values larger than \eqn{n - 2} are reduced to
+\eqn{n - 2}, with a warning, as in PHATE. \code{"auto"} uses 5, or
+\eqn{n - 2} when that is smaller, and says which (see \link{mieco_conditions}).
 Default: \code{"auto"}}
 
 \item{decay}{How sharply the kernel falls off around that distance: the
@@ -39,7 +38,7 @@ sample to its \code{n_neighbors} nearest, equally. Default: \code{40}}
 \item{t}{The diffusion time: how many steps the random walk takes. A
 whole number of at least 1. More steps smooth away more: first
 noise, then real structure. \code{"auto"} (the default) chooses it from
-1 to 100, by the knee of the von Neumann entropy (see "Diffusion
+1 to 98, by the knee of the von Neumann entropy (see "Diffusion
 time" below), and says which.}
 
 \item{gamma}{Which distance between the walks' probabilities to use,
@@ -47,12 +46,8 @@ from \code{-1} to \code{1}: \code{1} (the default) compares their logarithms
 (PHATE's potential distance), \code{0} their square roots (the
 Hellinger distance), and \code{-1} the probabilities themselves. Lower
 values give more weight to near neighbours, and less to the
-overall shape.}
-
-\item{seed}{An integer seed. Only used when the potential distances
-have fewer than \code{n_axes} dimensions, for the starting coordinates
-of the axes that are left over; otherwise the result is the same
-for any seed. Default: \code{0}}
+overall shape. Values between \code{0.99} and \code{1} are taken as \code{0.99},
+with a warning, as in PHATE.}
 
 \item{cpus}{How many parallel processing threads should be used. The
 default, \code{n_cpus()}, is the CPU cores this R process may use,
@@ -66,17 +61,18 @@ dimension, named \code{"PHATE1"}, \code{"PHATE2"}, etc., as described in
 \itemize{
 \item \code{t}: The diffusion time used.
 \item \code{n_neighbors}, \code{decay}, \code{gamma}: The settings used.
-\item \code{stress}: How well the coordinates' distances fit the potential
-distances, from 0 (a perfect fit) to 1, as \code{\link[=mds]{mds()}}'s.
+\item \code{stress}: How well the plot's distances, before the coordinates were
+rescaled, fit the potential distances, from 0 (a perfect fit) to 1,
+as \code{\link[=mds]{mds()}}'s.
 \item \code{converged}, \code{n_iters}: Whether the last step's fit had converged,
 and in how many iterations.
 \item \code{components}: The number of connected components of the kernel's
 graph. \code{1} if it is connected (see below).
 \item \code{membership}: Each sample's component, an integer vector named by
 sample. Components are numbered in order of their first sample.
-\item \code{entropy}: With \code{t = "auto"}, the von Neumann entropy at each
-diffusion time from 1 to 100. \code{plot(attr(x, 'entropy'), type = 'l')}
-shows the curve whose knee was chosen.
+\item \code{entropy}: With \code{t = "auto"}, the von Neumann entropy after each
+number of steps from 1 to 100. \code{plot(attr(x, 'entropy'), type = 'l')}
+shows the curve; its knee is at \code{t + 1} (see "Diffusion time").
 }
 }
 \description{
@@ -104,37 +100,46 @@ to its \code{n_neighbors}-th nearest neighbour, two samples at distance
      \frac{1}{2} \exp(-(d_{ij} / \varepsilon_j)^\alpha),}
 where \eqn{\alpha} is \code{decay}. The kernel is wide where samples are
 sparse, and narrow where they are dense. An exponential below
-\eqn{10^{-4}} counts as 0.
+\eqn{10^{-4}} counts as 0. A sample with at least \code{n_neighbors}
+exact duplicates (\eqn{\varepsilon_i = 0}) reaches only those.
 \item \strong{Random walk.} \eqn{P_{ij} = K_{ij} / \sum_l K_{il}} is the
 probability of a step from \eqn{i} to \eqn{j}, and row \eqn{i} of
 \eqn{P^t} holds the probabilities \eqn{p^t_i} of where a walk from
 \eqn{i} is after \eqn{t} steps.
 \item \strong{Potential distances.} \eqn{V_{ij} = \| U_i - U_j \|}, the Euclidean
-distance between the potentials \eqn{U_i = -\log p^t_i}. The logarithm
-makes them as sensitive to the chances of getting to far-away samples
-as to near ones, which is what shows the overall shape. For other
-values of \code{gamma}, \eqn{U_i = (p^t_i)^h / h}, where
-\eqn{h = (1 - \gamma) / 2}.
+distance between the potentials
+\eqn{U_i = -\log(p^t_i + 10^{-7})}. The logarithm makes them as
+sensitive to the chances of getting to far-away samples as to near
+ones, which is what shows the overall shape; the constant stands for
+samples that a walk of \eqn{t} steps can't reach. For other values of
+\code{gamma}, \eqn{U_i = (p^t_i)^h / h}, where
+\eqn{h = (1 - \gamma) / 2}, with no constant.
 \item \strong{Embedding.} Metric MDS of \eqn{V}, by the SMACOF algorithm of
-\code{\link[=mds]{mds()}}, from the PCoA solution alone (as \code{mds(V, n_starts = 0)}), for
-at most 1000 iterations. The coordinates are centered and rotated to
-their principal axes, and each axis is flipped so that its largest
-absolute coordinate is positive.
+\code{\link[=mds]{mds()}} with plain steps, from one start: the PCoA axes of \eqn{V},
+each multiplied by the square root of its eigenvalue. It stops when a
+step lowers the raw stress by less than \eqn{10^{-6}} times the sum of
+squared distances on the plot, or after 3000 steps.
+\item \strong{Orientation and scale.} The coordinates are centered, rotated (and
+reflected) to fit that start by the least-squares Procrustes fit, both
+scaled to unit sum of squares, and multiplied by that fit's
+correlation (at most 1).
 }
 
-Distances on the plot are in units of the potential, not of \code{dm}, and
-\code{dm} times a constant gives the same result.
+So the plot has no units: only relative distances mean anything, and \code{dm}
+times a constant gives the same result. When \eqn{V} has fewer
+dimensions than \code{n_axes}, the axes left over are 0.
 
 \strong{Diffusion time}
 
-The von Neumann entropy at time \eqn{t} is the Shannon entropy of the
-eigenvalues of \eqn{P^t}, \eqn{|\lambda_i|^t}, scaled to sum to 1: about
-the logarithm of how many dimensions the walk still tells apart. It falls
-fast while noise is smoothed away, then slowly, as structure is. With
-\code{t = "auto"}, \code{phate()} computes it for \eqn{t} from 1 to 100 and takes
-the knee between the two: the \eqn{t} for which two straight lines, fitted
-by least squares to the curve up to \eqn{t} and from \eqn{t} on, leave the
-smallest sum of absolute errors.
+The von Neumann entropy after \eqn{x} steps is the Shannon entropy of
+\eqn{s_i^x}, scaled to sum to 1, where \eqn{s_i} are the singular values
+of \eqn{P}: about the logarithm of how many dimensions the walk still
+tells apart. It falls fast while noise is smoothed away, then slowly, as
+structure is. With \code{t = "auto"}, \code{phate()} computes it for 1 to 100 steps
+and finds the knee between the two: the point for which two straight
+lines, fitted by least squares to the curve before and after it, leave the
+smallest sum of absolute errors. \code{t} is one less than the number of steps
+there, since PHATE numbers the curve's points from 0.
 
 The plot is usually much the same over a range of times around the knee;
 try a few. If it looks noisy, raise \code{t}; if branches have merged, lower
@@ -149,30 +154,49 @@ stands in for a probability of 0, not how far apart they are in \code{dm},
 while the structure within each is shown as usual. \code{phate()} warns about
 it. Raise \code{n_neighbors} to connect the graph.
 
-\strong{Differences from PHATE}
+\strong{PHATE and the paper}
 
-\code{phate()} is mieco's own implementation, written from the paper; it
-contains no code of the \code{phate} Python package or of \code{phateR}. It is the
-exact method of the paper's Table S1. In comparison with the Python
-package:
+\code{phate()} is mieco's own implementation, and contains no code of the
+\code{phate} Python package or of \code{phateR}. It was written from the paper, and
+from a description of what the Python package (version 2.0.0) computes
+where that settles what the paper leaves open, or departs from it. Given
+the same distances and settings, it gives the package's kernel, potential
+distances and automatic \code{t}, and its coordinates to about six digits.
+These points follow the package rather than the paper:
 \itemize{
-\item It takes distances. PHATE takes a feature table, replaces one with many
-features by its first 100 principal components, and finds neighbours by
-Euclidean distance unless told otherwise (\code{knn_dist = "precomputed"}
-takes distances there).
-\item PHATE's faster approximation for many samples, by landmarks (from 2000
-samples, by default), is not offered.
-\item The logarithm of a probability of 0 is infinite, and the paper doesn't
-say what to do with it. \code{phate()} adds \eqn{2^{-26}} (about
-\eqn{1.5 \times 10^{-8}}, the square root of the machine precision) to
-the probabilities first. The choice changes the largest potential
-distances, those between samples that a walk of \code{t} steps hardly ever
-links, and with them the scale of the plot and slightly its shape.
-\item The automatic \code{t} follows the paper's description, and can come out a
-step or two from PHATE's.
-\item PHATE fits the last step by stochastic gradient descent by default,
-which is faster for many samples but ends with a somewhat higher stress;
-\code{phate()} uses SMACOF, as the paper did (\code{mds_solver = "smacof"}).
+\item The kernel's threshold of \eqn{10^{-4}}, which the paper only mentions
+for its approximation with landmarks.
+\item The constant \eqn{10^{-7}}: the paper takes the logarithm of the
+probabilities as they are, and doesn't say what to do with zeros.
+\item The singular values of \eqn{P} in the entropy; the paper uses its
+eigenvalues.
+\item \code{t} one less than the number of steps at the knee; and the line after
+the knee is fitted from the point before it (its errors are counted
+from the knee). Neither is in the paper, and both may be unintended.
+With the singular values, they make the automatic \code{t} usually one step
+smaller than the paper's description gives.
+\item The start of the MDS: the paper's is the PCoA solution, whose axes are
+multiplied by the square root of their eigenvalues once, not twice.
+\item Step 5, so that the coordinates have no units.
+}
+
+And \code{phate()} differs from the package in these:
+\itemize{
+\item It takes distances. PHATE takes a feature table, replaces one of more
+than 100 samples and features by its first 100 principal components, and
+measures Euclidean distances. Give it distances with
+\code{knn_dist = "precomputed_distance"} to compare.
+\item It always uses SMACOF, as the paper did. PHATE's default is now
+stochastic gradient descent, which is faster for many samples, and
+depends on random numbers; \code{mds_solver = "smacof"} gives SMACOF.
+\item PHATE's approximation by landmarks, its default above 2000 samples, is
+not offered (\code{n_landmark = None} turns it off).
+\item \code{n_axes} above \eqn{n - 1} is reduced; PHATE allows \eqn{n}.
+\item Missing values are an error, not a full link; and a \code{t} after which the
+walk has forgotten where it started is an error too, rather than a plot
+of rounding errors.
+\item PHATE finds the MDS's start by a randomised method; \code{phate()} finds it
+exactly, so there is no \code{seed}.
 }
 
 \strong{Speed and memory}
@@ -250,9 +274,9 @@ matrix or data frame without the attributes.
     plot(ord, 'Species', iris)
     ord
 
-    # The entropy curve, and the time chosen at its knee.
+    # The entropy curve, and its knee, at t + 1.
     plot(attr(ord, 'entropy'), type = 'l', xlab = 't', ylab = 'Entropy')
-    abline(v = attr(ord, 't'), lty = 2)
+    abline(v = attr(ord, 't') + 1, lty = 2)
 
 }
 \references{

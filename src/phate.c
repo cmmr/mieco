@@ -4,34 +4,36 @@
 /*
  * The potential distances of phate(). Written from Moon et al. (2019),
  * its Online Methods (equations 1-6) and Supplementary Note 1 (equation
- * 20), alone: no code of PHATE's (or of the packages it uses) was read.
+ * 20), and from a functional specification of what the reference
+ * implementation, PHATE, computes, written by others (plans/phate.md):
+ * whoever wrote this file has not read code of PHATE's, or of the packages
+ * it uses. Where the two differ, this follows the specification, so that
+ * the numbers are PHATE's.
  *
  *   1. Kernel (equation 3). eps_i is the distance from i to its k-th
  *      nearest other sample, and
  *        K_ij = g(d_ij, eps_i) / 2 + g(d_ij, eps_j) / 2,
  *        g(d, eps) = exp(-(d / eps)^alpha),
- *      with g below PH_THRESH taken as 0, as the paper suggests, so that
- *      K is sparse for all but small alpha. eps_i = 0 (k duplicates of i)
+ *      with g below PH_THRESH taken as 0, before the two are averaged, so
+ *      that K is sparse for all but small alpha. eps_i = 0 (k duplicates of i)
  *      is the limit: g = 1 at d = 0, and 0 elsewhere.
  *
  *   2. Diffusion operator (equation 2). P_ij = K_ij / nu_i, with nu_i the
  *      row sums of K.
  *
- *   3. Von Neumann entropy (equation 5). P's eigenvalues are those of the
- *      symmetric A_ij = K_ij / sqrt(nu_i nu_j), and H(t) is the Shannon
- *      entropy of |lambda|^t, scaled to sum to 1. (The kernel need not be
- *      positive definite, so some lambda can be negative; the paper takes
- *      them as non-negative.) H(1) .. H(t_max) are computed, and t is the
- *      curve's knee: the point at which two least-squares lines, one
- *      through the points up to it and one through those from it on, leave
- *      the smallest sum of absolute errors.
+ *   3. Von Neumann entropy (equation 5): the Shannon entropy H of s^t,
+ *      scaled to sum to 1. The paper's s are P's eigenvalues; PHATE's, and
+ *      so these, are P's singular values, the square roots of the
+ *      eigenvalues of P P'. PH_EPS is added to each share. t is chosen at
+ *      the knee of H(1) .. H(t_max), by find_knee(), and as PHATE counts
+ *      the curve's points from 0, a knee at H(t + 1) gives t.
  *
  *   4. Row x of P^t is e_x P P ... P: t products of a row with the sparse
  *      P. All terms are >= 0, so nothing cancels, and small probabilities
  *      are as accurate as large ones.
  *
  *   5. Potentials and their distances (equations 6 and 20). With
- *      h = (1 - gamma) / 2, U_xz = p^h / h, or -log(p + PH_FLOOR) for
+ *      h = (1 - gamma) / 2, U_xz = p^h / h, or -log(p + PH_ZERO) for
  *      h = 0, and V_xy = sqrt(sum_z (U_xz - U_yz)^2).
  *
  * Determinism: each row, pair and dot product is computed by one thread,
@@ -42,19 +44,18 @@
 
 #include "fixed_math.h"
 
-// Kernel values below this count as 0 (the paper's "numerically
-// insignificant" affinities, Online Methods, "Scalability of PHATE").
+#include <float.h> // DBL_EPSILON, DBL_MIN
+
+// Values of g() below this count as 0.
 #define PH_THRESH 1e-4
 
-// Added to the probabilities before the logarithm, which is infinite for
+// Added to every probability before its logarithm, which is infinite for
 // the samples that a walk of t steps can't reach. The paper doesn't say
-// what it does with those. sqrt(DBL_EPSILON), mieco's usual line between
-// a number and none.
-#define PH_FLOOR 0x1p-26
+// what it does with those; this is PHATE's constant.
+#define PH_ZERO 1e-7
 
-// Probabilities below this become 0, before products of them get so small
-// that they are slow (denormal).
-#define PH_TINY 1e-200
+// Added to each singular value's share before its logarithm, as in PHATE.
+#define PH_EPS DBL_EPSILON
 
 // Rows of P^t computed together, and the side of the blocks of pairs
 // whose distances are computed together.
@@ -63,8 +64,9 @@
 
 #define JOB_COUNT 0
 #define JOB_FILL  1
-#define JOB_WALK  2
-#define JOB_DIST  3
+#define JOB_GRAM  2
+#define JOB_WALK  3
+#define JOB_DIST  4
 
 static int           ph_job;
 static int           ph_n;
@@ -76,6 +78,7 @@ static size_t       *ph_p;      // Row starts of K, n + 1.
 static int          *ph_j;      // Columns, ascending.
 static double       *ph_x;      // K's values.
 static double       *ph_nu;     // Row sums.
+static double       *ph_a;      // n x n, for P P'.
 static int           ph_t;
 static double        ph_h;
 static double       *ph_work;   // Per thread: 2 * n * PH_ROWS.
@@ -126,6 +129,26 @@ static void kernel_row(int i, int fill) {
 
 
 //------------------------------------------------------
+// Column i of P P', from its diagonal down: the products
+// of K's row i with the later rows, over nu_i nu_j.
+//------------------------------------------------------
+static void gram_col(int i) {
+
+  int     n = ph_n;
+  double *a = ph_a + (size_t) i * n;
+
+  for (int j = i; j < n; j++) a[j] = 0;
+  for (size_t e = ph_p[i]; e < ph_p[i + 1]; e++) {
+    int    l = ph_j[e];
+    double k = ph_x[e];
+    for (size_t f = ph_p[l]; f < ph_p[l + 1]; f++)
+      if (ph_j[f] >= i) a[ph_j[f]] += k * ph_x[f];
+  }
+  for (int j = i; j < n; j++) a[j] /= ph_nu[i] * ph_nu[j];
+}
+
+
+//------------------------------------------------------
 // Rows x0 .. of P^t, PH_ROWS at a time, and their
 // potentials. P_ij = K_ij / nu_i and K is symmetric, so
 // (v P)_j is the product of K's row j with v / nu.
@@ -151,7 +174,7 @@ static void walk_rows(int b, double *v) {
         for (int c = 0; c < PH_ROWS; c++) s[c] += k * vi[c];
       }
       for (int c = 0; c < PH_ROWS; c++)
-        w[(size_t) j * PH_ROWS + c] = (s[c] < PH_TINY) ? 0 : s[c];
+        w[(size_t) j * PH_ROWS + c] = s[c];
     }
     double *swap = v; v = w; w = swap;
   }
@@ -161,7 +184,7 @@ static void walk_rows(int b, double *v) {
     double *u = ph_u + (size_t) (x0 + c) * n;
     for (int j = 0; j < n; j++) {
       double p = v[(size_t) j * PH_ROWS + c];
-      if      (h == 0) u[j] = -fx_log(p + PH_FLOOR);
+      if      (h == 0) u[j] = -fx_log(p + PH_ZERO);
       else if (h == 1) u[j] = p;
       else             u[j] = (p == 0) ? 0 : fx_exp(h * fx_log(p)) / h;
     }
@@ -206,6 +229,7 @@ static void *phate_worker(void *arg) {
     switch (ph_job) {
       case JOB_COUNT: kernel_row(task, 0); break;
       case JOB_FILL:  kernel_row(task, 1); break;
+      case JOB_GRAM:  gram_col(task); break;
       case JOB_WALK:  walk_rows(task, ph_work + (size_t) ti * 2 * ph_n * PH_ROWS); break;
       default:        dist_block(task); // JOB_DIST
     }
@@ -251,10 +275,11 @@ static void find_components(int n, int *part, int *queue) {
 
 
 //------------------------------------------------------
-// The sum of absolute errors of the least-squares line
-// through (i, y[i]), i = lo .. hi (at least 2 points).
+// The sum of absolute errors, over i = from .. hi, of the
+// least-squares line through (i, y[i]), i = lo .. hi (at
+// least 2 points).
 //------------------------------------------------------
-static double line_error(const double *y, int lo, int hi) {
+static double line_error(const double *y, int lo, int hi, int from) {
   int    m  = hi - lo + 1;
   double mx = 0.5 * ((double) lo + hi), my = 0, sxx = 0, sxy = 0, err = 0;
   for (int i = lo; i <= hi; i++) my += y[i];
@@ -264,18 +289,21 @@ static double line_error(const double *y, int lo, int hi) {
     sxy += (i - mx) * (y[i] - my);
   }
   double slope = sxy / sxx;
-  for (int i = lo; i <= hi; i++) err += fabs((y[i] - my) - slope * (i - mx));
+  for (int i = from; i <= hi; i++) err += fabs((y[i] - my) - slope * (i - mx));
   return err;
 }
 
-// The index of the knee of y[0 .. m - 1]. Errors that are equal but for
-// rounding tie, and the first of them is the knee.
+// The index of the knee of y[0 .. m - 1]: the point at which two lines,
+// one through the points up to it and one through those after it, leave the
+// smallest error. As in PHATE, the second line is fitted from the point
+// *before* the knee, though its errors are counted from the knee. Errors
+// that are equal but for rounding tie, and the first of them is the knee.
 static int find_knee(const double *y, int m) {
   double least = R_PosInf, top = 0;
   int    knee  = 1;
   for (int i = 0; i < m; i++) if (fabs(y[i]) > top) top = fabs(y[i]);
   for (int i = 1; i < m - 1; i++) {
-    double err = line_error(y, 0, i) + line_error(y, i, m - 1);
+    double err = line_error(y, 0, i, 0) + line_error(y, i - 1, m - 1, i);
     if (err < least - 1e-9 * top) { least = err; knee = i; }
   }
   return knee;
@@ -283,20 +311,20 @@ static int find_knee(const double *y, int m) {
 
 
 //------------------------------------------------------
-// H(t), t = 1 .. t_max, for the eigenvalues `lam`.
+// H(t), t = 1 .. t_max, for the singular values `s`.
 //------------------------------------------------------
-static void entropies(const double *lam, int n, int t_max, double *H, double *pw) {
+static void entropies(const double *s, int n, int t_max, double *H, double *pw) {
   for (int i = 0; i < n; i++) pw[i] = 1;
   for (int t = 0; t < t_max; t++) {
     double sum = 0, h = 0;
     for (int i = 0; i < n; i++) {
-      pw[i] *= fabs(lam[i]);
-      if (pw[i] < PH_TINY) pw[i] = 0;
+      pw[i] *= s[i];
+      if (pw[i] < DBL_MIN) pw[i] = 0; // denormal numbers are slow
       sum += pw[i];
     }
     for (int i = 0; i < n; i++) {
-      double q = pw[i] / sum;
-      if (q > 0) h -= q * fx_log(q);
+      double q = pw[i] / sum + PH_EPS;
+      h -= q * fx_log(q);
     }
     H[t] = h;
   }
@@ -384,16 +412,16 @@ SEXP C_phate(
   int  vne_ok       = 1;
   if (!t) {
     void   *top = vmaxget();
-    double *A   = (double *) R_alloc((size_t) n * n, sizeof(double));
-    double *lam = (double *) R_alloc(n, sizeof(double));
+    double *s   = (double *) R_alloc(n, sizeof(double));
     double *pw  = (double *) R_alloc(n, sizeof(double));
-    memset(A, 0, (size_t) n * n * sizeof(double));
-    for (int i = 0; i < n; i++)
-      for (size_t e = ph_p[i]; e < ph_p[i + 1]; e++)
-        A[(size_t) i * n + ph_j[e]] = ph_x[e] / sqrt(ph_nu[i] * ph_nu[ph_j[e]]);
-    vne_ok = !sym_eigenvalues(A, n, lam, n_threads);
-    entropies(lam, n, t_max, REAL(sexp_entropy), pw);
-    t = find_knee(REAL(sexp_entropy), t_max) + 1;
+    ph_a = (double *) R_alloc((size_t) n * n, sizeof(double));
+    run_job(JOB_GRAM, n, (double) ph_p[n] / n * ph_p[n] / n + n, n_threads);
+    vne_ok = !sym_eigenvalues(ph_a, n, s, n_threads);
+    // Eigenvalues within rounding of 0 are 0 (a singular P: duplicates).
+    double none = n * DBL_EPSILON * s[n - 1];
+    for (int i = 0; i < n; i++) s[i] = (s[i] > none) ? sqrt(s[i]) : 0;
+    entropies(s, n, t_max, REAL(sexp_entropy), pw);
+    t = find_knee(REAL(sexp_entropy), t_max);
     vmaxset(top);
   }
 

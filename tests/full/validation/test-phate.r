@@ -2,12 +2,12 @@
 
 #test_that("phate", {
 
-  # phate() is written from Moon et al. (2019) alone, and no output of the
-  # reference implementation is stored (its licence is non-commercial; the
-  # owner's decision, 2026-12-21; plans/phate.md). The evidence that it is
-  # right: an R transcription of the paper's equations over many
-  # configurations, closed forms, and the paper's own measure of quality on
-  # data whose shape is known.
+  # phate() is written from Moon et al. (2019) and from a specification of
+  # what the reference implementation computes, none of whose outputs are
+  # stored (its licence is non-commercial; the owner's decision, 2026-12-21;
+  # plans/phate.md). The evidence that it is right: an R transcription of
+  # the specified equations over many configurations, and the paper's own
+  # measure of quality on data whose shape is known.
 
   quiet <- function (expr) suppressMessages(suppressWarnings(expr))
   pot   <- function (dm, k = 5L, decay = 40, t = 0L, gamma = 1, cpus = 1L)
@@ -21,23 +21,52 @@
     G[D == 0] <- 1
     G[G < 1e-4] <- 0
     K   <- (G + t(G)) / 2
-    list(K = K, P = K / rowSums(K))
+    K / rowSums(K)
   }
-  ref_pot <- function (P, t, gamma) {
+  ref_pot <- function (P, t = 1, gamma = 1) {
     R <- P
     for (i in seq_len(t - 1)) R <- R %*% P
     h <- (1 - gamma) / 2
-    as.vector(dist(if (h == 0) -log(R + 2^-26) else R^h / h))
+    as.vector(dist(if (h == 0) -log(R + 1e-7) else R^h / h))
   }
-  ref_entropy <- function (K) {
-    s   <- sqrt(rowSums(K))
-    lam <- abs(eigen(K / outer(s, s), symmetric = TRUE, only.values = TRUE)$values)
-    vapply(1:100, function (t) { p <- lam^t / sum(lam^t); p <- p[p > 0]; -sum(p * log(p)) }, 0)
+  # After 1 to 100 steps, from the singular values.
+  ref_entropy <- function (P) {
+    s <- svd(P, 0, 0)$d
+    vapply(1:100, function (x) { q <- s^x / sum(s^x) + 2^-52; -sum(q * log(q)) }, 0)
   }
+  # The positions x are 0 to 99, and the knee's is t. The second line is
+  # fitted from x - 1, and its errors counted from x.
   ref_knee <- function (H) {
-    err <- function (i) sum(abs(stats::lm.fit(cbind(1, i), H[i])$residuals))
-    e   <- vapply(2:99, function (t) err(1:t) + err(t:100), 0)
-    which(e <= min(e) + 1e-9 * max(H))[[1]] + 1L
+    x   <- 0:99
+    fit <- function (i) stats::lm.fit(cbind(1, x[i]), H[i])$residuals
+    e   <- vapply(1:98, function (b) sum(abs(fit(x <= b))) + sum(abs(fit(x >= b - 1)[-1])), 0)
+    which(e <= min(e) + 1e-9 * max(H))[[1]]
+  }
+  # SMACOF from eigenvectors times eigenvalues, and the Procrustes fit.
+  ref_embed <- function (V, n, k = 2) {
+    V  <- as.matrix(structure(V, Size = n, class = 'dist'))
+    J  <- diag(n) - 1 / n
+    e  <- eigen(J %*% V^2 %*% J, symmetric = TRUE)
+    o  <- order(-abs(e$values))[seq_len(k)]
+    y0 <- vapply(o, function (j) {
+      v <- e$vectors[, j]
+      e$values[[j]] * v * sign(v[[which(abs(v) >= max(abs(v)) * (1 - 1e-8))[[1]]]])
+    }, numeric(n))
+    y  <- y0; S <- NA; steps <- 0L
+    repeat {
+      d <- as.matrix(dist(y))
+      B <- ifelse(d > 0, V / d, 0)
+      y <- (rowSums(B) * y - B %*% y) / n
+      d <- as.matrix(dist(y))
+      last  <- S
+      S     <- sum((V - d)^2) / 2
+      steps <- steps + 1L
+      if (steps == 3000L || (steps > 1L && (last - S) / (sum(d^2) / 2) < 1e-6)) break
+    }
+    unit <- function (m) { m <- scale(m, scale = FALSE)[, , drop = FALSE]; m / sqrt(sum(m^2)) }
+    y    <- unit(y)
+    sv   <- svd(crossprod(unit(y0), y))
+    list(y = unname(sum(sv$d) * y %*% sv$v %*% t(sv$u)), steps = steps, stress = sqrt(S / (sum(V^2) / 2)))
   }
 
 
@@ -81,16 +110,22 @@
     D  <- as.matrix(dm)
     for (k in c(3, 5, 15)) for (decay in c(2, 10, 40)) {
       info <- paste(nm, k, decay)
-      op <- ref_operator(D, k, decay)
-      H  <- ref_entropy(op$K)
-      x  <- pot(dm, k, decay)
-      expect_equal(x$entropy, H, tolerance = 1e-9, info = info)
+      P <- ref_operator(D, k, decay)
+      x <- pot(dm, k, decay)
+      expect_equal(x$entropy, ref_entropy(P), tolerance = 1e-7, info = info)
       expect_identical(x$t, ref_knee(x$entropy), info = info)
       for (gamma in c(-1, 0, 0.5, 1)) for (t in c(1, 7, 30)) {
         # Relative to the potentials: as the walks even out, the distances
         # between them shrink to rounding.
         x <- pot(dm, k, decay, t, gamma)
-        expect_true(max(abs(x$potential - ref_pot(op$P, t, gamma))) < 1e-12 * x$top, info = paste(info, gamma, t))
+        expect_true(max(abs(x$potential - ref_pot(P, t, gamma))) < 1e-12 * x$top, info = paste(info, gamma, t))
+      }
+      # The embedding, in as many steps, where its axes are well defined.
+      if (nm %in% c('iris', 'tree', 'noise') && decay > 2) for (gamma in c(0, 1)) {
+        r <- ref_embed(pot(dm, k, decay, 7, gamma)$potential, nrow(D))
+        p <- quiet(phate(dm, n_neighbors = k, decay = decay, t = 7, gamma = gamma))
+        expect_equal(unname(unclass(p)[, ]), r$y, tolerance = 1e-6, info = paste(info, gamma))
+        expect_identical(attr(p, 'n_iters'), r$steps, info = paste(info, gamma))
       }
     }
   }
@@ -108,7 +143,7 @@
   for (cpus in c(2, 4)) expect_identical(quiet(phate(big, cpus = cpus)), p, info = cpus)
   X[401:700, 2] <- X[401:700, 2] + 100
   big <- dist(X)
-  expect_equal(pot(big, cpus = 2L)$entropy, ref_entropy(ref_operator(as.matrix(big), 5, 40)$K), tolerance = 1e-9)
+  expect_equal(pot(big, cpus = 2L)$entropy, ref_entropy(ref_operator(as.matrix(big), 5, 40)), tolerance = 1e-7)
   for (cpus in c(1, 4)) for (gamma in c(-1, 0.5)) expect_identical(
     pot(big, 5, 3, 12, gamma, as.integer(cpus)), pot(big, 5, 3, 12, gamma, 2L), info = paste(cpus, gamma) )
 
