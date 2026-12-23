@@ -40,7 +40,7 @@
 #' @inheritParams documentation
 #'
 #' @param counts  The pilot study's counts: a matrix of samples (rows) by
-#'        taxa, or a sparse matrix, phyloseq or rbiom object, as [dirmult_ttest()]
+#'        taxa, or a sparse matrix, phyloseq, rbiom or moxi object, as [dirmult_ttest()]
 #'        takes (see `margin`). Or
 #'        `NULL`, with `pi` and `theta`.
 #'

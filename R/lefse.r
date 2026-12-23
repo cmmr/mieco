@@ -67,8 +67,8 @@
 #'        taxonomy; its rows are matched to the features by row name, by an
 #'        `.otu` column, or else by position); a character vector of
 #'        `";"`-separated lineages, one per feature; or `TRUE`, for the table
-#'        held in a phyloseq, rbiom or (Tree)SummarizedExperiment `counts`.
-#'        See **Clades**. Default `NULL`: test the features.
+#'        held in a phyloseq, rbiom, (Tree)SummarizedExperiment or moxi
+#'        `counts`. See **Clades**. Default `NULL`: test the features.
 #'
 #' @param total  Each sample is rescaled to sum to `total` before testing:
 #'        the default, `1e6`, gives counts per million, as LEfSe's Galaxy

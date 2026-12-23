@@ -9,16 +9,16 @@ read_moxi(file, matrix = NULL, sparse = FALSE, verify = TRUE)
 \arguments{
 \item{file}{The name of a moxi file.}
 
-\item{matrix}{The name of the matrix to read, such as \code{"16s"}. With
-\code{NULL}, the matrix that the file names as its default, or else its
-only one. If there are several and no default, the error lists their
-names. Default: \code{NULL}.}
+\item{matrix}{The name of the matrix that mieco's functions are to use,
+such as \code{"16s"}. All matrices are read in any case: this sets the
+object's \code{attributes$default}. With \code{NULL}, that stays as the file
+has it. Default: \code{NULL}.}
 
-\item{sparse}{Return \code{counts} as a sparse matrix (a \code{dgCMatrix}), whether
-or not the file stores it as one? It takes less memory when most of
-the values are zero, and mieco's functions read it as it is. Needs the
-\pkg{Matrix} package, which comes with R. Default: \code{FALSE}, an
-ordinary matrix.}
+\item{sparse}{Return the matrices that the file stores as sparse as sparse
+matrices (\code{dgCMatrix}, or \code{lgCMatrix} for \code{TRUE} and \code{FALSE})? They
+take less memory when most of the values are zero, and mieco's
+functions read them as they are. Needs the \pkg{Matrix} package, which
+comes with R. Default: \code{FALSE}, ordinary matrices.}
 
 \item{verify}{Check the file first: every rule of the format, and the
 hash that covers all of its bytes, so that any damage is found.
@@ -26,105 +26,102 @@ hash that covers all of its bytes, so that any damage is found.
 before. Default: \code{TRUE}.}
 }
 \value{
-A list with the elements below. An element that the file has nothing
-for is \code{NULL}.
+An object of class \code{"moxi"}, the same as \code{moxi_read()} of the
+\pkg{moxi} R package (\url{https://github.com/cmmr/moxi}) returns, so it can
+be used with either package. It is a list, whose parts can be read and
+changed like those of any list:
 \itemize{
-\item \code{counts} : The matrix, with the samples in rows and the features in
-columns, both named, whichever way the file stores it. The values are
-as stored (\code{TRUE} and \code{FALSE} as 1 and 0): counts, or proportions or
-intensities if that is what the file holds. In an ordinary matrix, whole
-numbers are integers, unless the type they are stored as has values
-that R's integers can't hold.
-\item \code{data} : A data frame of sample metadata, with a row for each row of
-\code{counts}, in the same order, and the samples as row names. Categories
-are factors, dates are \code{Date}, and times are \code{POSIXct} in UTC.
-Metadata that belongs to this matrix only, such as its sequencing run,
-comes after the rest; a column whose name is already taken is named
-\verb{<matrix>.<name>}.
-\item \code{taxonomy} : A character matrix with a row for each column of \code{counts},
-in the same order, and a column for each rank, highest first. \code{NA}
-marks a rank that isn't assigned.
-\item \code{tree} : A \code{phylo} object, as \code{\link[=read_tree]{read_tree()}} returns.
-\item \code{features} : A data frame of all other metadata of the features, such
-as their sequences, with a row for each column of \code{counts}.
-\item \code{matrix} : The name of the matrix.
-\item \code{attributes} : A named list of what the file says about the dataset,
-such as \code{title}, \code{data_citation} and \code{data_license}.
-\item \code{matrix_attributes} : The same for the matrix, such as \code{value_type} and
-\code{normalization}.
+\item \code{version} : The version of the file format.
 \item \code{sha256} : The hash that identifies the file, as 64 hexadecimal digits.
 It is the one stored in the file, not the one that \code{sha256sum} gives.
+\item \code{attributes} : A named list of what the file says about the dataset,
+such as \code{title}, \code{data_citation} and \code{data_license}. \code{default} is the
+name of the matrix to use when none is named.
+\item \code{axes} : A named list of the samples and of each kind of feature. An
+axis has a \code{role} (\code{"sample"}, \code{"feature"} or \code{"other"}) and \code{fields}, a
+data frame of metadata with the names of the samples or features as
+row names.
+\item \code{matrices} : A named list. A matrix has \code{values}, with row and column
+names; \code{row_axis} and \code{col_axis}, the names of its axes; \code{row_fields}
+and \code{col_fields}, metadata that belong to this matrix only, such as its
+sequencing run; and its \code{attributes}, such as \code{value_type}.
+\item \code{trees} : A named list. A tree is kept as the file has it, with the
+number of each node's \code{parent}; it is not a \code{phylo} object.
+\item \code{hierarchies} : A named list of the taxonomies and other
+classifications. \code{levels} are names of columns of the axis's \code{fields}.
+\item \code{history}, \code{history_info} : The steps that made the data.
 }
+
+It prints as a summary of what it holds. The documentation of the
+\pkg{moxi} package describes every part.
 }
 \description{
 A moxi file (\url{https://github.com/cmmr/moxi}) holds a whole dataset: any
 number of matrices over one set of samples, the metadata of the samples
-and features, taxonomies and phylogenetic trees. \code{read_moxi()} reads one
-matrix and everything that goes with it, in the form that mieco's functions
-take: a count table, its sample metadata, its taxonomy and its tree.
+and features, taxonomies and phylogenetic trees. \code{read_moxi()} reads it into
+an object of class \code{"moxi"}, which mieco's functions take as they take an
+rbiom or phyloseq object: as \code{counts}, with its tree and taxonomy, and as
+\code{data}.
 }
-\section{Which matrices can be read}{
+\section{What mieco takes from the object}{
 
-One dimension of the matrix must be the samples, and the other must not
-be: features, or anything else, such as the axes of an ordination. A
-matrix of samples by samples (a distance matrix), or without samples, is
-an error of class \code{mieco_input_error}, as are a file that isn't a valid
-moxi file and a \code{matrix} that it doesn't have.
+Give the object as \code{counts} or \code{data} to any function that takes an rbiom
+or phyloseq object (see \strong{Input Types} in \code{\link[=bray]{bray()}}):
+\itemize{
+\item \strong{Counts:} the matrix named by \code{attributes$default}, or else the only
+one. With several matrices and no default, it is an error that lists
+their names: give one of them as \code{matrix}. The samples may be in its
+rows or its columns. A matrix of samples by samples (a distance
+matrix), or without samples, is an error.
+\item \strong{Sample metadata} (\code{data}): the \code{fields} of the samples of that matrix,
+then the metadata that belong to the matrix only; a column whose name
+is already taken is named \verb{<matrix>.<name>}.
+\item \strong{Taxonomy} (\code{taxonomy = TRUE}, and \code{feature_groups} naming a rank): the
+classification of the matrix's features named \code{"taxonomy"}, or else
+the only one.
+\item \strong{Tree} (\code{tree}, when it isn't given): the tree of the matrix's features
+named \code{"phylogeny"}, or else the only one, as a \code{phylo} object with
+its nodes numbered as \code{\link[=read_tree]{read_tree()}} numbers them. A branch without a
+length gets 0. Unlike with \code{read_tree()}, the length of the root is
+kept, as \code{root.edge}. A tree given as \code{tree} is used instead, such as
+the same one with another root (\code{\link[=root_midpoint]{root_midpoint()}}).
+}
+
+With several classifications or trees and none of the usual name, none is
+used, with a warning. Features that the file leaves out of its tree have
+no tip, and the functions that need a tree need one for every feature.
 }
 
 \section{Missing values}{
 
-A cell that the file marks as missing is \code{NA} in \code{counts}, which is not the
-same as zero. Sequence counts normally have none. Many of mieco's
-functions refuse a table with \code{NA}, and the results of others are \code{NA}
-for the samples that have one: first replace them, or leave out their
-features, as suits the data. Missing metadata are \code{NA} too; see
-\link{mieco_missing} for how they are handled.
+A cell that the file marks as missing is \code{NA}, which is not the same as
+zero. Sequence counts normally have none. Many of mieco's functions
+refuse a table with \code{NA}, and the results of others are \code{NA} for the
+samples that have one: first replace them, or leave out their features, as
+suits the data. Missing metadata are \code{NA} too; see \link{mieco_missing} for how
+they are handled.
 }
 
-\section{Taxonomy and tree}{
+\section{Writing files}{
 
-The taxonomy is the classification of the features named \code{"taxonomy"}, or
-else the only one, and the tree is the one named \code{"phylogeny"}, or else
-the only one. With several and none of that name, the element is \code{NULL},
-with a warning. The ranks of other classifications are columns of
-\code{features}.
-
-The features that the file leaves out of its tree have no tip, and the
-functions that need a tree need every feature to have one: give them
-\code{x$counts[, colnames(x$counts) \%in\% x$tree$tip.label]}. Tips are matched
-to the features by name; their order is the tree's.
-
-As \code{\link[=read_tree]{read_tree()}} does, a branch without a length gets 0, and
-\code{edge.length} is left out if every length is 0. Unlike there, the length of
-the root is kept, as \code{root.edge}. Support values are the \code{node.label} of a
-tree whose nodes have no labels. The results of \code{\link[=faith]{faith()}} and most
-UniFrac variants depend on where the tree is rooted: root an unrooted
-tree first, e.g. with \code{\link[=root_midpoint]{root_midpoint()}}.
-}
-
-\section{Everything else in the file}{
-
-The other matrices, the processing history, the units and descriptions of
-the metadata columns, and the reasons why values are missing are not
-returned. The \pkg{moxi} R package (\url{https://github.com/cmmr/moxi}) reads
-and writes whole files; mieco doesn't need it.
+mieco only reads moxi files. The \pkg{moxi} R package also writes them,
+makes such objects from matrices and data frames, and turns their trees
+into \code{phylo} objects; mieco doesn't need it.
 }
 
 \examples{
     # `ex_counts` and `ex_tree`, with made-up sample metadata.
     file <- system.file('extdata', 'example.moxi', package = 'mieco')
     x    <- read_moxi(file)
+    x
 
-    x$counts
-    x$data
-    x$taxonomy
+    x$matrices[['16s']]$values
+    x$axes$sample$fields
 
-    # The pieces go straight into mieco's functions.
-    faith(x$counts, x$tree)
-    dm <- bray(x$counts)
-    permanova(dm, ~ age, x$data)
-    count_rollup(x$counts, x$taxonomy[, 'Phylum'])
+    # The object goes straight into mieco's functions.
+    faith(x)
+    count_rollup(x, 'Phylum')
+    permanova(bray(x), ~ age, data = x)
 
 }
 \seealso{

@@ -1,15 +1,28 @@
-# read_moxi(): the example file against the datasets it was made from
-# (data-raw/example_moxi.r); a file with the format's other possibilities,
-# whose contents are written out here (data-raw/expected/read_moxi.r);
-# damaged files; and, in a checkout of github.com/cmmr/moxi next to
-# mieco's, moxi's real datasets against their plain-text dump.
+# read_moxi(): the same objects as the moxi package reads
+# (data-raw/expected/read_moxi.r). What mieco's functions take from one
+# (moxi_part()): of the example file, against the datasets it was made from
+# (data-raw/example_moxi.r); of a file with the format's other possibilities,
+# whose contents are written out here; and, in a checkout of
+# github.com/cmmr/moxi next to mieco's, of moxi's real datasets, against their
+# plain-text dump. Then the functions with an object, against the same with
+# its counts, metadata and tree; and damaged files.
 
 ex_counts <- mieco::ex_counts
 ex_tree   <- mieco::ex_tree
 
 example <- system.file('extdata', 'example.moxi', package = 'mieco')
 edge    <- file.path('expected', 'read_moxi.moxi')
-PARTS   <- c('counts', 'data', 'taxonomy', 'tree', 'features', 'matrix', 'attributes', 'matrix_attributes', 'sha256')
+types   <- file.path('expected', 'read_moxi_types.moxi')
+PARTS   <- c('version', 'sha256', 'attributes', 'axes', 'matrices', 'trees', 'hierarchies', 'history', 'history_info')
+
+has_matrix <- requireNamespace('Matrix', quietly = TRUE)
+
+# What mieco takes from an object, with the samples in rows.
+parts <- function (x) {
+  m <- moxi_part(x, 'counts')
+  if (moxi_part(x, 'margin') == 2L) m <- if (isS4(m)) Matrix::t(m) else t(m)
+  list(counts = m, data = sample_data(x), taxonomy = moxi_part(x, 'taxonomy'), tree = moxi_part(x, 'tree'))
+}
 
 # The sum of the branch lengths between each pair of tips (and from each tip
 # to the root, on the diagonal), by tip label: the same for two trees that
@@ -54,78 +67,74 @@ expect_preorder <- function (tree, info = '') {
 
 
 
+# The same objects as moxi::moxi_read() returns. ====
+
+ref <- readRDS(file.path('expected', 'read_moxi.rds'))
+for (f in c('example', 'edge', 'types')) {
+  path <- c(example = example, edge = edge, types = types)[[f]]
+  x    <- read_moxi(path)
+  expect_identical(x, ref[[f]]$object, info = f)
+  expect_identical(read_moxi(path, verify = FALSE), x, info = f)
+  if (has_matrix) expect_identical(read_moxi(path, sparse = TRUE), ref[[f]]$sparse, info = f)
+  # Printed as a summary, the same as the moxi package's.
+  expect_identical(utils::capture.output(print(x, width = 80)), ref[[f]]$lines, info = f)
+  expect_identical(utils::capture.output(print(x, width = 30)), ref[[f]]$narrow, info = f)
+}
+expect_identical(class(ref$types$sparse$matrices$counts$values)[[1]], 'dgCMatrix')
+expect_identical(class(ref$types$sparse$matrices$present$values)[[1]], 'lgCMatrix')
+expect_identical(attr(ref$types$object$axes$sample$fields$l_f32, 'moxi_type'), c('list', 'float32'))
+expect_null(attr(ref$types$object$axes$sample$fields$l_u16, 'moxi_type'))
+
+# `matrix` sets the default, and nothing else.
+x <- read_moxi(edge, matrix = 'part')
+expect_identical(x$attributes$default, 'part')
+x$attributes$default <- NULL
+expect_identical(x, ref$edge$object)
+expect_identical(read_moxi(types, 'present')$attributes$default, 'present')
+
+
+
 # The example file. ====
 
 x <- read_moxi(example)
+expect_identical(class(x), 'moxi')
 expect_identical(names(x), PARTS)
-expect_identical(typeof(x$counts), 'integer')
-expect_identical(x$counts + 0, ex_counts)
-expect_identical(x$matrix, '16s')
-expect_identical(read_moxi(example, '16s'), x)
-expect_identical(read_moxi(example, verify = FALSE), x)
+expect_identical(x$attributes$title, 'Genera on four human body sites')
+expect_identical(x$attributes$file_written, as.POSIXct('2026-12-22', tz = 'UTC'))
+expect_identical(x$matrices[['16s']]$attributes, list(normalization = 'none', value_type = 'count'))
+expect_true(grepl('^[0-9a-f]{64}$', x$sha256))
 
-expect_identical(x$data, data.frame(
+p <- parts(x)
+expect_identical(typeof(p$counts), 'integer')
+expect_identical(p$counts + 0, ex_counts)
+expect_identical(p$data, data.frame(
   row.names = rownames(ex_counts),
   habitat   = factor(c('oral', 'oral', 'nasal', 'gut'), levels = c('oral', 'nasal', 'gut')),
   age       = c(34L, 41L, 29L, 38L),
   collected = as.Date(c('2024-03-04', '2024-03-04', '2024-03-05', NA)) ))
-
-expect_identical(dimnames(x$taxonomy), list(colnames(ex_counts), c('Phylum', 'Class', 'Order', 'Family')))
-expect_identical(x$taxonomy[['Haemophilus', 'Family']], 'Pasteurellaceae')
-expect_identical(dimnames(x$features), list(colnames(ex_counts), 'gram_stain'))
-expect_identical(x$attributes$title, 'Genera on four human body sites')
-expect_identical(x$attributes$file_written, as.POSIXct('2026-12-22', tz = 'UTC'))
-expect_identical(x$matrix_attributes, list(normalization = 'none', value_type = 'count'))
-expect_true(grepl('^[0-9a-f]{64}$', x$sha256))
+expect_identical(dimnames(p$taxonomy), list(colnames(ex_counts), c('Phylum', 'Class', 'Order', 'Family')))
+expect_identical(p$taxonomy[['Haemophilus', 'Family']], 'Pasteurellaceae')
 
 # The tree: `ex_tree`, its clades in another order.
-expect_preorder(x$tree)
-expect_identical(names(x$tree), c('edge', 'Nnode', 'tip.label', 'edge.length'))
-expect_identical(tip_paths(x$tree), tip_paths(ex_tree))
+expect_preorder(p$tree)
+expect_identical(names(p$tree), c('edge', 'Nnode', 'tip.label', 'edge.length'))
+expect_identical(tip_paths(p$tree), tip_paths(ex_tree))
 
-# The pieces go into mieco's functions as they are.
-expect_identical(no_mieco(bray(x$counts)), no_mieco(bray(ex_counts)))
-expect_equal(no_mieco(faith(x$counts, x$tree)), no_mieco(faith(ex_counts, ex_tree)))
-expect_equal(no_mieco(unweighted_unifrac(x$counts, x$tree)), no_mieco(unweighted_unifrac(ex_counts, ex_tree)))
-expect_equal(no_mieco(weighted_unifrac(x$counts, x$tree)), no_mieco(weighted_unifrac(ex_counts, ex_tree)))
-r <- count_rollup(x$counts, x$taxonomy[, 'Phylum'])
-expect_identical(as.vector(r[, 'Firmicutes']), as.vector(rowSums(ex_counts[, c('Streptococcus', 'Staphylococcus')])))
-# (By name: any order of the features.)
-expect_equal(no_mieco(count_rollup(x$counts[, 6:1], x$taxonomy[, 'Phylum'])), no_mieco(r))
-tt <- taxonomy_tree(taxonomy_table(x$taxonomy, features = colnames(x$counts)))
-expect_identical(sum(tt$clades$rank == 1L), 4L)
-grDevices::pdf(NULL)
-expect_inherits(plot_tree(x$tree), 'data.frame')
-invisible(grDevices::dev.off())
-
-# Sparse: the same cells.
-has_matrix <- requireNamespace('Matrix', quietly = TRUE)
-dense      <- function (s) as.matrix(s$counts)
-if (has_matrix) {
-  s <- read_moxi(example, sparse = TRUE)
-  expect_identical(s[-1], x[-1])
-  expect_true(inherits(s$counts, 'dgCMatrix'))
-  expect_identical(dense(s), ex_counts)
-  expect_identical(length(s$counts@x), sum(ex_counts != 0))
-  expect_equal(no_mieco(bray(s$counts)), no_mieco(bray(ex_counts)))
-  expect_equal(no_mieco(shannon(s$counts)), no_mieco(shannon(ex_counts)))
-  expect_equal(no_mieco(faith(s$counts, s$tree)), no_mieco(faith(ex_counts, ex_tree)))
-}
 
 
 # Everything else a file can hold. ====
 
 rd  <- function (...) read_moxi(edge, ...)
+of  <- function (...) parts(rd(...))
 ids <- list(paste0('s', 1:4), paste0('asv', 1:5))
 
 # Some of the samples and features, in the matrix's own order.
-p <- rd('part')
+p <- of('part')
 expect_identical(p$counts, matrix(
   c(3L, 0L, 1L,  0L, 7L, 0L,  2L, 0L, 0L,  0L, 0L, 9L), nrow = 3,
   dimnames = list(c('s4', 's1', 's3'), c('asv4', 'asv1', 'asv5', 'asv2')) ))
 expect_identical(rownames(p$data), rownames(p$counts))
 expect_identical(rownames(p$taxonomy), colnames(p$counts))
-expect_identical(rownames(p$features), colnames(p$counts))
 
 # Metadata of every type; the matrix's own columns come last, renamed when
 # the name is taken.
@@ -139,17 +148,19 @@ expect_identical(p$data$control, c(NA, 's4', NA))
 expect_identical(p$data$runs, list(integer(0), 1:2, NULL))
 expect_identical(p$data$part.site, c('run1', 'run2', 'run2'))
 expect_identical(p$data$depth, c(5L, 7L, 10L))
-expect_identical(rd('present')$data, rd('missing')$data)
-expect_identical(names(rd('missing')$data), names(p$data)[1:7])
+expect_identical(of('present')$data, of('missing')$data)
+expect_identical(names(of('missing')$data), names(p$data)[1:7])
+# No trace of how a column was stored.
+d <- sample_data(read_moxi(types))
+expect_identical(names(d), c(names(ref$types$object$axes$sample$fields), 'run'))
+expect_identical(names(Filter(function (v) !is.null(attr(v, 'moxi_type', exact = TRUE)), d)), character(0))
+expect_identical(d$f32[1:3], ref$types$object$axes$sample$fields$f32[1:3])
+expect_identical(d$ref[1:3], c('s300', 's001', NA))
+expect_identical(d$l_ref[1:3], list(c('s001', 's002'), 's003', NULL))
 
 expect_identical(p$taxonomy, matrix(
   c('P2', 'P1', NA, 'P1',  'G2', 'G1', NA, NA), ncol = 2,
   dimnames = list(colnames(p$counts), c('Phylum', 'Genus')) ))
-expect_identical(p$features, data.frame(
-  row.names = colnames(p$counts), conf = c(0.75, 0.9, NA, 0.5), sequence = c('TTTA', 'ACGT', 'GGGG', 'ACGA'),
-  blank = c(TRUE, FALSE, FALSE, TRUE), stringsAsFactors = FALSE ))
-expect_identical(p$attributes$data_owner, c('A', 'B'))
-expect_identical(p$matrix_attributes, list(value_type = 'count'))
 
 # The tree named "phylogeny", without asv2: support values as labels, a
 # missing length as 0, and the root's length.
@@ -160,55 +171,161 @@ expect_identical(tr$node.label, c('0.5', '0.9'))
 expect_identical(tr$root.edge, 3)
 same <- read_tree('((asv1:2,asv4:1)0.9:0.25,asv3,asv5:0.5)0.5:3;')
 expect_identical(tr[names(same)], unclass(same)[names(same)])
-keep <- colnames(p$counts) %in% tr$tip.label
-expect_equal(no_mieco(faith(p$counts[, keep], tr)), no_mieco(faith(p$counts[, keep], same)))
-expect_error(faith(p$counts, tr), class = 'mieco_input_error')
+expect_error(faith(rd('part')), class = 'mieco_input_error')   # asv2 has no tip
+
+# A matrix that was changed: names are matched to the metadata.
+y <- rd('part')
+y$matrices$part$values <- y$matrices$part$values[c('s3', 's4'), c('asv5', 'asv4', 'asv1')]
+q <- parts(y)
+expect_identical(q$data, p$data[c('s3', 's4'), ])
+expect_identical(q$taxonomy, p$taxonomy[c('asv5', 'asv4', 'asv1'), ])
+expect_equal(suppressWarnings(no_mieco(faith(y))), suppressWarnings(no_mieco(faith(q$counts, tree = same))))   # (an unrooted tree)
+rownames(y$matrices$part$values)[[1]] <- 's9'
+expect_error(sample_data(y), "no metadata for 's9'", class = 'mieco_input_error')
 
 # Missing cells are NA, in both forms; logicals are 0 and 1.
 full <- matrix(0L, 4, 5, dimnames = ids)
 full[cbind(c(1, 2, 3, 4, 2), c(1, 3, 5, 2, 4))] <- c(4L, 1L, NA, 2L, 70000L)
-expect_identical(rd('missing')$counts, full + 0)   # stored as uint32
-expect_identical(rd('fraction')$counts, full / 8)
-expect_identical(rd('present')$counts, matrix(as.integer(!is.na(full) & full > 0), 4, dimnames = ids))
-if (has_matrix) for (m in c('part', 'missing', 'fraction', 'present'))
-  expect_identical(dense(rd(m, sparse = TRUE)), rd(m)$counts + 0, info = m)
-expect_null(rd('missing')$matrix_attributes)
+expect_identical(of('missing')$counts, full + 0)   # stored as uint32
+expect_identical(of('fraction')$counts, full / 8)
+expect_identical(of('present')$counts, matrix(as.integer(!is.na(full) & full > 0), 4, dimnames = ids))
+if (has_matrix) {
+  s <- parts(read_moxi(types, 'present', sparse = TRUE))$counts
+  expect_inherits(s, 'dgCMatrix')
+  expect_identical(as.matrix(s), parts(read_moxi(types, 'present'))$counts + 0)
+  expect_equal(as.vector(observed(read_moxi(types, 'present', sparse = TRUE)))[c(1, 50, 300)], c(1, 1, 1))
+  expect_identical(no_mieco(count_rollup(read_moxi(types, 'present', sparse = TRUE), 'Genus'))[c(1, 50), 'A'], c(s001 = 1, s050 = 0))
+}
 
 # Features in rows: turned around.
-expect_warning(g <- rd('genes'), '2 trees and none is named "phylogeny"')
-expect_warning(rd('genes'), '2 classifications and none is named "taxonomy", so none was read: \'pathway\', \'role\'')
+gx <- rd('genes')
+expect_warning(moxi_part(gx, 'tree'), '2 trees and none is named "phylogeny"')
+expect_warning(moxi_part(gx, 'taxonomy'), '2 classifications and none is named "taxonomy", so none was used: \'pathway\', \'role\'')
+g <- suppressWarnings(parts(gx))
 expect_identical(g$counts, matrix(
   c(1L, 0L, 7L,  0L, 0L, 0L,  2L, 5L, 0L), nrow = 3,
   dimnames = list(c('s3', 's1', 's2'), c('g1', 'g2', 'g3')) ))
-if (has_matrix) expect_identical(dense(suppressWarnings(rd('genes', sparse = TRUE))), g$counts + 0)
 expect_identical(rownames(g$data), rownames(g$counts))
 expect_identical(g$data$lane, c('l1', 'l2', 'l1'))
-expect_identical(g$features, data.frame(
-  row.names = c('g1', 'g2', 'g3'), a = c('x', 'y', NA), b = c('u', 'v', 'w'), length = c(100L, 200L, 300L),
-  stringsAsFactors = FALSE ))
 expect_null(g$taxonomy)
 expect_null(g$tree)
 
 # Samples by something other than features.
-o <- rd('pcoa')
+o <- of('pcoa')
 expect_identical(o$counts[, 'PC1'], c(s1 = -1, s2 = 0.5, s3 = 0.25, s4 = 0.25))
-expect_true(is.null(o$taxonomy) && is.null(o$tree) && is.null(o$features))
-expect_identical(names(o), PARTS)
+expect_true(is.null(o$taxonomy) && is.null(o$tree))
+
+
+
+# mieco's functions take the object: the same results as of its counts,
+# metadata, taxonomy and tree. ====
+
+arg_of <- function (expr) tryCatch({ expr; 'none' }, mieco_input_error = function (e) e$arg)
+
+p <- parts(x)
+expect_identical(no_mieco(bray(x)), no_mieco(bray(ex_counts)))
+expect_identical(no_mieco(shannon(x)), no_mieco(shannon(ex_counts)))
+expect_equal(no_mieco(faith(x)), no_mieco(faith(ex_counts, tree = ex_tree)))
+y <- ex_tree
+y$edge.length <- y$edge.length * 2
+expect_equal(no_mieco(faith(x, tree = y)), no_mieco(faith(ex_counts, tree = y)))   # a `tree` given is used
+expect_equal(no_mieco(alpha_div(x, 'faith')), no_mieco(alpha_div(ex_counts, 'faith', tree = ex_tree)))
+expect_equal(no_mieco(unweighted_unifrac(x)), no_mieco(unweighted_unifrac(ex_counts, tree = ex_tree)))
+expect_equal(no_mieco(weighted_unifrac(x)), no_mieco(weighted_unifrac(ex_counts, tree = ex_tree)))
+if (has_matrix) {
+  s <- x
+  s$matrices[['16s']]$values <- Matrix::Matrix(p$counts + 0, sparse = TRUE)
+  expect_equal(no_mieco(bray(s)), no_mieco(bray(ex_counts)))
+  expect_equal(no_mieco(faith(s)), no_mieco(faith(ex_counts, tree = ex_tree)))
+}
+
+# Its taxonomy, for a rank and for `taxonomy = TRUE`.
+expect_identical(no_mieco(count_rollup(x, 'phylum')), no_mieco(count_rollup(p$counts, p$taxonomy[, 'Phylum'])))
+expect_error(count_rollup(x, 'Genus'), 'must name a rank', class = 'mieco_input_error')
+expect_identical(taxonomy_table(TRUE, colnames(ex_counts), x), p$taxonomy)
+expect_error(taxonomy_table(TRUE, NULL, rd('pcoa')), 'needs a taxonomy table', class = 'mieco_input_error')
+expect_error(count_rollup(rd('pcoa'), 'Phylum'), 'holds no taxonomy', class = 'mieco_input_error')
+
+# Twelve samples of eight taxa, stored either way.
+set.seed(1)
+cts  <- matrix(
+  stats::rpois(12 * 8, 20) * rep(1:8, each = 12), 12, 8,
+  dimnames = list(paste0('S', 1:12), paste0('F', 1:8)) )
+meta <- data.frame(
+  row.names = rownames(cts), site = rep(c('a', 'b', 'c'), 4),
+  ph = c(5.1, 6.3, 5.8, 7.0, 6.1, 5.5, 6.8, 7.2, 5.3, 6.0, 6.6, 5.9), stringsAsFactors = FALSE )
+tax  <- data.frame(
+  row.names = colnames(cts), Phylum = rep(c('P1', 'P2'), each = 4), Genus = rep(c('G1', 'G2', 'G3', 'G4'), each = 2),
+  stringsAsFactors = FALSE )
+o    <- 12:1
+grDevices::pdf(NULL)
+for (flip in c(FALSE, TRUE)) {
+  m12  <- moxi_object(if (flip) t(cts) else cts, meta[o, ], tax[8:1, ], flip = flip)
+  same <- function (a, b) expect_equal(no_mieco(a), no_mieco(b), info = flip)
+  same(bray(m12), bray(cts))
+  same(shannon(m12), shannon(cts))
+  # A table comes back with the samples in rows, however the object has them.
+  same(as.matrix(normalize(m12, 'percent')), as.matrix(normalize(cts, 'percent')))
+  same(count_rollup(m12, 'Genus'), count_rollup(cts, tax$Genus))
+  same(lefse(m12, meta$site, taxonomy = TRUE), lefse(cts, meta$site, taxonomy = tax))
+  # `data` from the object: named as `data`, or because a formula, or
+  # another argument, names a column of its metadata.
+  dm <- bray(cts)
+  same(permanova(dm, ~ site + ph, m12, permutations = 99, seed = 1), permanova(dm, ~ site + ph, meta, permutations = 99, seed = 1))
+  same(da_lm(m12, formula = ~ site + ph), da_lm(cts, formula = ~ site + ph, data = meta))
+  a <- da_wilcoxon(m12, 'site', contrast = c('a', 'b'))
+  same(a, da_wilcoxon(cts, 'site', meta, contrast = c('a', 'b')))
+  expect_false('data' %in% c(names(attr(a, '.mieco')$history[[1]]$args), attr(a, '.mieco')$history[[1]]$omitted))
+  ord <- pcoa(dm)
+  expect_identical(plot_scatter(ord, groups = 'site', data = m12), ord)
+  expect_equal(plot_composition(m12, groups = 'site', feature_groups = 'Phylum'),
+               plot_composition(cts, groups = 'site', data = meta, feature_groups = tax$Phylum))
+  expect_equal(plot_heatmap(m12), plot_heatmap(cts))
+  md <- mieco_data(m12)
+  expect_identical(md$ranks, names(tax))
+  expect_identical(md[names(md) != 'ranks'], mieco_data(cts, meta), info = flip)
+}
+grDevices::dev.off()
+
+# The history of a table that mieco made, put into an object.
+rr <- suppressMessages(rarefy(cts, depth = 200))
+y  <- moxi_object(rr, meta)
+expect_equal(no_mieco(bray(y)), no_mieco(bray(rr)))
+expect_identical(vapply(attr(bray(y), '.mieco')$history, function (h) h$fn, ''), c('rarefy', 'bray'))
+
+# A list of objects as blocks; one object isn't a list of them.
+expect_equal(no_mieco(diablo(list(a = moxi_object(cts), b = moxi_object(sqrt(cts))), 'site', meta, n_features = 2)),
+             no_mieco(diablo(list(a = cts, b = sqrt(cts)), 'site', meta, n_features = 2)))
+expect_error(diablo(y, 'site', meta), 'must be a list of tables', class = 'mieco_input_error')
+
+# Which matrix: an error lists them, wherever the object is given.
+several <- '7 matrices and no default. Name the one to use with read_moxi(matrix = ): "part", "missing"'
+for (f in list(function (x) bray(x), function (x) faith(x), function (x) count_rollup(x, 'Phylum'), function (x) mieco_data(x),
+               function (x) normalize(x, 'percent'), function (x) da_wilcoxon(x, 'site')))
+  expect_error(f(rd()), several, fixed = TRUE, class = 'mieco_input_error')
+expect_error(permanova(dm, ~ site, rd()), '`data` is a moxi object with 7 matrices', class = 'mieco_input_error')
+expect_identical(arg_of(bray(rd())), 'counts')
+expect_identical(arg_of(permanova(dm, ~ site, rd())), 'data')
+y <- x
+y$attributes$default <- 'gone'
+expect_error(bray(y), 'default matrix, "gone", is not in it. It has: "16s"', class = 'mieco_input_error')
+y$attributes$default <- NULL
+y$matrices <- list()
+expect_error(bray(y), 'without matrices', class = 'mieco_input_error')
 
 # Samples by samples.
-expect_error(rd('distance'), '"distance" is a table of "sample" by "sample"', class = 'mieco_input_error')
+expect_error(bray(rd('distance')), 'the matrix "distance" is a table of "sample" by "sample"', class = 'mieco_input_error')
+expect_error(sample_data(rd('distance')), '`data`: the matrix "distance"', class = 'mieco_input_error')
+y <- x
+y$axes$sample$role <- 'other'
+expect_error(bray(y), 'must have the samples on one side', class = 'mieco_input_error')
 
 
 
 # Errors. ====
 
-arg_of <- function (expr) tryCatch({ expr; 'none' }, mieco_input_error = function (e) e$arg)
-
-expect_error(rd(), '7 matrices and names no default. Give one of them as `matrix`: "part", "missing"', class = 'mieco_input_error')
 expect_error(rd('nope'), 'no matrix "nope". It has: "part", "missing"', class = 'mieco_input_error')
-expect_identical(arg_of(rd()), 'matrix')
 expect_identical(arg_of(rd('nope')), 'matrix')
-expect_identical(arg_of(rd('distance')), 'matrix')
 for (bad in list(1, NA_character_, c('part', 'missing'), character(0))) expect_identical(arg_of(rd(bad)), 'matrix')
 for (bad in list(NULL, 1, NA, 0:1)) {
   expect_identical(arg_of(rd('part', sparse = bad)), 'sparse')
@@ -261,6 +378,7 @@ moxi_repo <- Sys.getenv('MIECO_MOXI_REPO', unset = file.path('..', '..', '..', '
 testdata  <- file.path(moxi_repo, 'testdata')
 if (dir.exists(file.path(testdata, 'moxi')) && dir.exists(file.path(testdata, 'source'))) {
 
+  n_sparse <- 0L
   for (path in list.files(file.path(testdata, 'moxi'), pattern = '[.]moxi$', full.names = TRUE)) {
 
     study <- sub('[.]moxi$', '', basename(path))
@@ -272,7 +390,8 @@ if (dir.exists(file.path(testdata, 'moxi')) && dir.exists(file.path(testdata, 's
 
       info <- paste0(study, '/', name)
       dir  <- file.path(from, name)
-      x    <- read_moxi(path, name)
+      obj  <- read_moxi(path, name)
+      x    <- parts(obj)
 
       # Counts.
       samples  <- readLines(file.path(dir, 'samples.txt'), encoding = 'UTF-8')
@@ -281,8 +400,9 @@ if (dir.exists(file.path(testdata, 'moxi')) && dir.exists(file.path(testdata, 's
       m        <- matrix(0, length(samples), nrow(features), dimnames = list(samples, features[, '.feature']))
       m[ijv[, 1:2] + 1] <- ijv[, 3]
       expect_true(identical(x$counts + 0, m), info = info)
-      if (has_matrix) {
-        s <- read_moxi(path, name, sparse = TRUE, verify = FALSE)$counts
+      s <- if (has_matrix) read_moxi(path, sparse = TRUE, verify = FALSE)$matrices[[name]]$values
+      if (isS4(s)) {   # not where the file has the matrix as dense
+        n_sparse <- n_sparse + 1L
         o <- order(ijv[, 2], ijv[, 1])   # by column, then row
         expect_true(identical(s@i, as.integer(ijv[o, 1])), info = info)
         expect_true(identical(diff(s@p), tabulate(ijv[, 2] + 1, ncol(m))), info = info)
@@ -310,7 +430,7 @@ if (dir.exists(file.path(testdata, 'moxi')) && dir.exists(file.path(testdata, 's
         expect_true(identical(x$taxonomy, want), info = info)
       } else expect_null(x$taxonomy, info = info)
       if ('.sequence' %in% colnames(features))
-        expect_true(identical(x$features$sequence, unname(features[, '.sequence'])), info = info)
+        expect_true(identical(obj$axes[[obj$matrices[[name]]$col_axis]]$fields$sequence, unname(features[, '.sequence'])), info = info)
 
       # The tree: the same as read_tree() gives for the dump's Newick file.
       nwk <- file.path(dir, 'tree.nwk')
@@ -328,4 +448,5 @@ if (dir.exists(file.path(testdata, 'moxi')) && dir.exists(file.path(testdata, 's
       }
     }
   }
+  if (has_matrix) expect_true(n_sparse > 0L)
 }

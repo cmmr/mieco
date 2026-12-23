@@ -132,6 +132,9 @@ validate_counts <- function (env = parent.frame()) {
         else if (inherits(counts, 'rbiom')) {
           tree <- counts$tree
         }
+        else if (inherits(counts, 'moxi')) {
+          tree <- moxi_part(counts, 'tree')
+        }
         else if (inherits(counts, 'TreeSummarizedExperiment')) {
           tree <- counts@rowTree[[1]]
         }
@@ -151,6 +154,11 @@ validate_counts <- function (env = parent.frame()) {
         else if (inherits(counts, 'phyloseq')) {
           margin <- ifelse(counts@otu_table@taxa_are_rows, 2L, 1L)
           counts <- counts@otu_table@.Data
+        }
+        
+        else if (inherits(counts, 'moxi')) {
+          margin <- moxi_part(counts, 'margin')
+          counts <- moxi_part(counts, 'counts')
         }
         
         else if (inherits(counts, 'TreeSummarizedExperiment')) {
@@ -183,8 +191,11 @@ validate_counts <- function (env = parent.frame()) {
       stopifnot(ncol(counts) > 0)
     }),
     
-    error = function (e) 
+    # An input error is moxi_part()'s, and says what the object lacks.
+    error = function (e) {
+      if (inherits(e, 'mieco_input_error')) stop(e)
       stop_input('`counts` must be a valid numeric matrix, with at least one sample and one feature.', arg = 'counts')
+    }
   )
 }
 

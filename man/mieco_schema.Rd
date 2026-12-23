@@ -135,7 +135,7 @@ names, such as \code{contrast}'s two groups;
 \item \code{"model"}: a model formula, which \code{\link[=mieco_check]{mieco_check()}} also builds from
 parts (see "Models");
 \item \code{"rank"}: the name of a rank of the taxonomy held by the counts (a
-phyloseq, rbiom or SummarizedExperiment object), such as
+phyloseq, rbiom, SummarizedExperiment or moxi object), such as
 \code{"Phylum"}; \code{\link[=mieco_check]{mieco_check()}} checks it against \code{data$ranks};
 \item \code{"column_sets"}: named sets of columns of \code{data}, as a list of
 character vectors, such as \code{list(env = c("ph", "temp"), space = c("x", "y"))} (a JSON object of arrays), at most \code{max_n} sets;

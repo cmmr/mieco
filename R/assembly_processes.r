@@ -598,8 +598,8 @@ bphylo_inputs <- function (env = parent.frame()) {
     if (is.null(tree))
       stop_input(
         '`tree` or `taxa_dm` is required: a phylo object whose tips are the ',
-        'taxa of `counts` (or a phyloseq, rbiom or TreeSummarizedExperiment ',
-        'object that holds one), or the dissimilarities among the taxa.', arg = 'tree' )
+        'taxa of `counts` (or a phyloseq, rbiom, TreeSummarizedExperiment or ',
+        'moxi object that holds one), or the dissimilarities among the taxa.', arg = 'tree' )
     if (!inherits(tree, 'phylo') || is.null(tree$tip.label))
       stop_input('`tree` is not a valid phylo object.', arg = 'tree')
     if (is.null(features))

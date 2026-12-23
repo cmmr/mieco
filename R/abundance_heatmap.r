@@ -46,9 +46,9 @@
 #'        phylum, drawn as a colour bar left of the rows: a vector with one
 #'        value per feature, matched to the features by name when its values
 #'        are named by every feature of `counts`, else by position. `NA` is
-#'        the group `"Unassigned"`. Or, when `counts` is a phyloseq, rbiom or
-#'        (Tree)SummarizedExperiment object with a taxonomy, the name of one
-#'        of its ranks, such as `"Phylum"` (ignoring case).
+#'        the group `"Unassigned"`. Or, when `counts` is a phyloseq, rbiom,
+#'        (Tree)SummarizedExperiment or moxi object with a taxonomy, the name
+#'        of one of its ranks, such as `"Phylum"` (ignoring case).
 #'        Default: `NULL`.
 #'
 #' @param n_features  How many features to draw: the `n_features` ranked

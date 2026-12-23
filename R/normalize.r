@@ -68,7 +68,7 @@
 #'   * A \pkg{Matrix} `dgCMatrix`, `dgTMatrix`, or `dgeMatrix` gives the
 #'     same class, and a \pkg{slam} `simple_triplet_matrix` gives a
 #'     `simple_triplet_matrix`. Zeros are not stored.
-#'   * A `phyloseq`, `rbiom`, or `SummarizedExperiment` object gives its
+#'   * A `phyloseq`, `rbiom`, `SummarizedExperiment` or `moxi` object gives its
 #'     normalized count matrix (not the object), with the samples in rows,
 #'     however the object stores them.
 #'

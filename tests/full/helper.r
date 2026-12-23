@@ -33,6 +33,29 @@ no_mieco <- function (x) {
 }
 
 
+# A "moxi" object, as read_moxi() returns, of one count table with the samples
+# in rows, or in columns with `flip = TRUE`; and of the samples' metadata and
+# the features' taxonomy, data frames with row names.
+moxi_object <- function (counts, data = NULL, taxonomy = NULL, flip = FALSE) {
+  ids    <- if (flip) rev(dimnames(counts)) else dimnames(counts)
+  none   <- function (id) structure(list(), names = character(0), row.names = id, class = 'data.frame')
+  axis   <- function (role, fields) list(role = role, fields = fields, field_info = list(), attributes = list())
+  sides  <- if (flip) c('taxon', 'sample') else c('sample', 'taxon')
+  structure(class = 'moxi', list(
+    version = '0.1', sha256 = NULL, attributes = list(),
+    axes = list(
+      sample = axis('sample',  if (is.null(data))     none(ids[[1]]) else data),
+      taxon  = axis('feature', if (is.null(taxonomy)) none(ids[[2]]) else taxonomy) ),
+    matrices = list(table = list(
+      row_axis = sides[[1]], col_axis = sides[[2]], values = counts, type = NULL, symmetric = FALSE,
+      row_fields = NULL, row_field_info = list(), col_fields = NULL, col_field_info = list(), attributes = list() )),
+    trees = list(),
+    hierarchies = if (is.null(taxonomy)) list() else list(taxonomy = list(
+      axis = 'taxon', levels = names(taxonomy), confidence = rep(NA_character_, length(taxonomy)), attributes = list() )),
+    history = NULL, history_info = list() ))
+}
+
+
 # For a test file comparing alpha diversity values with plain numbers:
 # alpha_div(), alpha_div_rarefied() and every alpha metric function (in
 # the calling file) give their values as plain named vectors, without the

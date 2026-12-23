@@ -2,100 +2,108 @@
 # Licensed under the MIT License: https://opensource.org/license/mit
 
 
+# read_moxi(). It returns the same object as moxi_read() of the moxi R package
+# (github.com/cmmr/moxi, folder r), which mieco doesn't use: the code that
+# builds it mirrors r/R/read.R there, with mark_type() and what it needs from
+# r/R/types.R. When those change, change this file too, then remake the
+# expected results (data-raw/expected/read_moxi.r). What mieco's functions
+# take from such an object is in moxi_object.r.
+
+
+
 #' Read a moxi file
 #'
 #' A moxi file (<https://github.com/cmmr/moxi>) holds a whole dataset: any
 #' number of matrices over one set of samples, the metadata of the samples
-#' and features, taxonomies and phylogenetic trees. `read_moxi()` reads one
-#' matrix and everything that goes with it, in the form that mieco's functions
-#' take: a count table, its sample metadata, its taxonomy and its tree.
+#' and features, taxonomies and phylogenetic trees. `read_moxi()` reads it into
+#' an object of class `"moxi"`, which mieco's functions take as they take an
+#' rbiom or phyloseq object: as `counts`, with its tree and taxonomy, and as
+#' `data`.
 #'
 #' @param file   The name of a moxi file.
 #'
-#' @param matrix   The name of the matrix to read, such as `"16s"`. With
-#'        `NULL`, the matrix that the file names as its default, or else its
-#'        only one. If there are several and no default, the error lists their
-#'        names. Default: `NULL`.
+#' @param matrix   The name of the matrix that mieco's functions are to use,
+#'        such as `"16s"`. All matrices are read in any case: this sets the
+#'        object's `attributes$default`. With `NULL`, that stays as the file
+#'        has it. Default: `NULL`.
 #'
-#' @param sparse   Return `counts` as a sparse matrix (a `dgCMatrix`), whether
-#'        or not the file stores it as one? It takes less memory when most of
-#'        the values are zero, and mieco's functions read it as it is. Needs the
-#'        \pkg{Matrix} package, which comes with R. Default: `FALSE`, an
-#'        ordinary matrix.
+#' @param sparse   Return the matrices that the file stores as sparse as sparse
+#'        matrices (`dgCMatrix`, or `lgCMatrix` for `TRUE` and `FALSE`)? They
+#'        take less memory when most of the values are zero, and mieco's
+#'        functions read them as they are. Needs the \pkg{Matrix} package, which
+#'        comes with R. Default: `FALSE`, ordinary matrices.
 #'
 #' @param verify   Check the file first: every rule of the format, and the
 #'        hash that covers all of its bytes, so that any damage is found.
 #'        `FALSE` saves the time this takes, for a file that was checked
 #'        before. Default: `TRUE`.
 #'
-#' @return A list with the elements below. An element that the file has nothing
-#'   for is `NULL`.
+#' @return An object of class `"moxi"`, the same as `moxi_read()` of the
+#'   \pkg{moxi} R package (<https://github.com/cmmr/moxi>) returns, so it can
+#'   be used with either package. It is a list, whose parts can be read and
+#'   changed like those of any list:
 #'
-#'   * `counts` : The matrix, with the samples in rows and the features in
-#'     columns, both named, whichever way the file stores it. The values are
-#'     as stored (`TRUE` and `FALSE` as 1 and 0): counts, or proportions or
-#'     intensities if that is what the file holds. In an ordinary matrix, whole
-#'     numbers are integers, unless the type they are stored as has values
-#'     that R's integers can't hold.
-#'   * `data` : A data frame of sample metadata, with a row for each row of
-#'     `counts`, in the same order, and the samples as row names. Categories
-#'     are factors, dates are `Date`, and times are `POSIXct` in UTC.
-#'     Metadata that belongs to this matrix only, such as its sequencing run,
-#'     comes after the rest; a column whose name is already taken is named
-#'     `<matrix>.<name>`.
-#'   * `taxonomy` : A character matrix with a row for each column of `counts`,
-#'     in the same order, and a column for each rank, highest first. `NA`
-#'     marks a rank that isn't assigned.
-#'   * `tree` : A `phylo` object, as [read_tree()] returns.
-#'   * `features` : A data frame of all other metadata of the features, such
-#'     as their sequences, with a row for each column of `counts`.
-#'   * `matrix` : The name of the matrix.
-#'   * `attributes` : A named list of what the file says about the dataset,
-#'     such as `title`, `data_citation` and `data_license`.
-#'   * `matrix_attributes` : The same for the matrix, such as `value_type` and
-#'     `normalization`.
+#'   * `version` : The version of the file format.
 #'   * `sha256` : The hash that identifies the file, as 64 hexadecimal digits.
 #'     It is the one stored in the file, not the one that `sha256sum` gives.
+#'   * `attributes` : A named list of what the file says about the dataset,
+#'     such as `title`, `data_citation` and `data_license`. `default` is the
+#'     name of the matrix to use when none is named.
+#'   * `axes` : A named list of the samples and of each kind of feature. An
+#'     axis has a `role` (`"sample"`, `"feature"` or `"other"`) and `fields`, a
+#'     data frame of metadata with the names of the samples or features as
+#'     row names.
+#'   * `matrices` : A named list. A matrix has `values`, with row and column
+#'     names; `row_axis` and `col_axis`, the names of its axes; `row_fields`
+#'     and `col_fields`, metadata that belong to this matrix only, such as its
+#'     sequencing run; and its `attributes`, such as `value_type`.
+#'   * `trees` : A named list. A tree is kept as the file has it, with the
+#'     number of each node's `parent`; it is not a `phylo` object.
+#'   * `hierarchies` : A named list of the taxonomies and other
+#'     classifications. `levels` are names of columns of the axis's `fields`.
+#'   * `history`, `history_info` : The steps that made the data.
 #'
-#' @section Which matrices can be read:
-#'   One dimension of the matrix must be the samples, and the other must not
-#'   be: features, or anything else, such as the axes of an ordination. A
-#'   matrix of samples by samples (a distance matrix), or without samples, is
-#'   an error of class `mieco_input_error`, as are a file that isn't a valid
-#'   moxi file and a `matrix` that it doesn't have.
+#'   It prints as a summary of what it holds. The documentation of the
+#'   \pkg{moxi} package describes every part.
+#'
+#' @section What mieco takes from the object:
+#'   Give the object as `counts` or `data` to any function that takes an rbiom
+#'   or phyloseq object (see **Input Types** in [bray()]):
+#'
+#'   * **Counts:** the matrix named by `attributes$default`, or else the only
+#'     one. With several matrices and no default, it is an error that lists
+#'     their names: give one of them as `matrix`. The samples may be in its
+#'     rows or its columns. A matrix of samples by samples (a distance
+#'     matrix), or without samples, is an error.
+#'   * **Sample metadata** (`data`): the `fields` of the samples of that matrix,
+#'     then the metadata that belong to the matrix only; a column whose name
+#'     is already taken is named `<matrix>.<name>`.
+#'   * **Taxonomy** (`taxonomy = TRUE`, and `feature_groups` naming a rank): the
+#'     classification of the matrix's features named `"taxonomy"`, or else
+#'     the only one.
+#'   * **Tree** (`tree`, when it isn't given): the tree of the matrix's features
+#'     named `"phylogeny"`, or else the only one, as a `phylo` object with
+#'     its nodes numbered as [read_tree()] numbers them. A branch without a
+#'     length gets 0. Unlike with `read_tree()`, the length of the root is
+#'     kept, as `root.edge`. A tree given as `tree` is used instead, such as
+#'     the same one with another root ([root_midpoint()]).
+#'
+#'   With several classifications or trees and none of the usual name, none is
+#'   used, with a warning. Features that the file leaves out of its tree have
+#'   no tip, and the functions that need a tree need one for every feature.
 #'
 #' @section Missing values:
-#'   A cell that the file marks as missing is `NA` in `counts`, which is not the
-#'   same as zero. Sequence counts normally have none. Many of mieco's
-#'   functions refuse a table with `NA`, and the results of others are `NA`
-#'   for the samples that have one: first replace them, or leave out their
-#'   features, as suits the data. Missing metadata are `NA` too; see
-#'   [mieco_missing] for how they are handled.
+#'   A cell that the file marks as missing is `NA`, which is not the same as
+#'   zero. Sequence counts normally have none. Many of mieco's functions
+#'   refuse a table with `NA`, and the results of others are `NA` for the
+#'   samples that have one: first replace them, or leave out their features, as
+#'   suits the data. Missing metadata are `NA` too; see [mieco_missing] for how
+#'   they are handled.
 #'
-#' @section Taxonomy and tree:
-#'   The taxonomy is the classification of the features named `"taxonomy"`, or
-#'   else the only one, and the tree is the one named `"phylogeny"`, or else
-#'   the only one. With several and none of that name, the element is `NULL`,
-#'   with a warning. The ranks of other classifications are columns of
-#'   `features`.
-#'
-#'   The features that the file leaves out of its tree have no tip, and the
-#'   functions that need a tree need every feature to have one: give them
-#'   `x$counts[, colnames(x$counts) %in% x$tree$tip.label]`. Tips are matched
-#'   to the features by name; their order is the tree's.
-#'
-#'   As [read_tree()] does, a branch without a length gets 0, and
-#'   `edge.length` is left out if every length is 0. Unlike there, the length of
-#'   the root is kept, as `root.edge`. Support values are the `node.label` of a
-#'   tree whose nodes have no labels. The results of [faith()] and most
-#'   UniFrac variants depend on where the tree is rooted: root an unrooted
-#'   tree first, e.g. with [root_midpoint()].
-#'
-#' @section Everything else in the file:
-#'   The other matrices, the processing history, the units and descriptions of
-#'   the metadata columns, and the reasons why values are missing are not
-#'   returned. The \pkg{moxi} R package (<https://github.com/cmmr/moxi>) reads
-#'   and writes whole files; mieco doesn't need it.
+#' @section Writing files:
+#'   mieco only reads moxi files. The \pkg{moxi} R package also writes them,
+#'   makes such objects from matrices and data frames, and turns their trees
+#'   into `phylo` objects; mieco doesn't need it.
 #'
 #' @seealso [read_tree()], for a tree in a file of its own; [count_rollup()].
 #'
@@ -104,16 +112,15 @@
 #'     # `ex_counts` and `ex_tree`, with made-up sample metadata.
 #'     file <- system.file('extdata', 'example.moxi', package = 'mieco')
 #'     x    <- read_moxi(file)
+#'     x
 #'
-#'     x$counts
-#'     x$data
-#'     x$taxonomy
+#'     x$matrices[['16s']]$values
+#'     x$axes$sample$fields
 #'
-#'     # The pieces go straight into mieco's functions.
-#'     faith(x$counts, x$tree)
-#'     dm <- bray(x$counts)
-#'     permanova(dm, ~ age, x$data)
-#'     count_rollup(x$counts, x$taxonomy[, 'Phylum'])
+#'     # The object goes straight into mieco's functions.
+#'     faith(x)
+#'     count_rollup(x, 'Phylum')
+#'     permanova(bray(x), ~ age, data = x)
 #'
 read_moxi <- function (file, matrix = NULL, sparse = FALSE, verify = TRUE) {
 
@@ -122,60 +129,100 @@ read_moxi <- function (file, matrix = NULL, sparse = FALSE, verify = TRUE) {
 
   # Everything but the cells. In `d`, records are numbered from 0 and entries
   # from 1 (see the top of src/moxi/moxi_r_read.c).
-  d  <- moxi_try(file, .Call(C_moxi_r_directory, file, verify, 2L))
-  no <- moxi_matrix_number(d, matrix)
-  m  <- d$matrices[[no + 1L]]
+  d    <- moxi_try(file, .Call(C_moxi_r_directory, file, verify, 2L))
+  axis <- moxi_members(d$axes,     'name', '')
+  mats <- moxi_members(d$matrices, 'name', '')
 
-  #________________________________________________________
-  # Which side of the matrix are the samples?
-  #________________________________________________________
-  axes <- c(m$row_axis, m$col_axis)
-  is_s <- vapply(d$axes[axes + 1L], `[[`, '', 'role') == 'sample'
-  if (sum(is_s) != 1L)
+  if (!is.null(matrix) && !enc2utf8(matrix) %in% mats)
     stop_input(
-      sprintf(
-        'The matrix "%s" is a table of "%s" by "%s". read_moxi() reads tables of samples by features: one dimension, and only one, must be the samples.',
-        m$name, d$axes[[axes[[1L]] + 1L]]$name, d$axes[[axes[[2L]] + 1L]]$name ),
+      '`file` has no matrix "', matrix, '". ',
+      if (length(mats)) paste0('It has: ', paste0('"', mats, '"', collapse = ', '), '.') else 'It has none.',
       arg = 'matrix' )
 
-  flip  <- is_s[[2L]]
-  sides <- list(
-    list(axis = m$row_axis, map = m$row_map, own = 'matrix_rows'),
-    list(axis = m$col_axis, map = m$col_map, own = 'matrix_cols') )
-  if (flip) sides <- rev(sides)
+  # The fields and attributes of one owner, such as matrix 0.
+  attrs  <- moxi_by_owner(d$attributes)
+  fields <- moxi_by_owner(d$fields)
+  for (i in seq_along(d$fields)) d$fields[[i]]$number <- i - 1L
+  table_of <- function (type, owner, ids)
+    moxi_read_table(d$fields[fields[[paste(type, owner)]]], ids, attrs, d$attributes)
+  attributes_of <- function (type, owner)
+    moxi_read_attributes(d$attributes[attrs[[paste(type, owner)]]])
 
-  ids <- lapply(sides, function (s) {
-    id <- d$axes[[s$axis + 1L]]$ids
-    if (is.null(s$map)) id else id[s$map]
+  x <- list(
+    version      = paste(d$version, collapse = '.'),
+    sha256       = d$sha256,
+    attributes   = attributes_of('file', 0L),
+    axes         = list(),
+    matrices     = list(),
+    trees        = list(),
+    hierarchies  = list(),
+    history      = NULL,
+    history_info = list() )
+
+  x$axes <- lapply(seq_along(d$axes), function (i) {
+    tab <- table_of('axis', i - 1L, d$axes[[i]]$ids)
+    list(
+      role       = d$axes[[i]]$role,
+      fields     = tab$fields,
+      field_info = tab$info,
+      attributes = attributes_of('axis', i - 1L) )
   })
+  names(x$axes) <- axis
 
+  x$matrices <- lapply(seq_along(d$matrices), function (i) {
+    m    <- d$matrices[[i]]
+    side <- function (axis, map) {
+      ids <- d$axes[[axis + 1L]]$ids
+      if (is.null(map)) ids else ids[map]
+    }
+    ids <- list(side(m$row_axis, m$row_map), side(m$col_axis, m$col_map))
+    row <- table_of('matrix_rows', i - 1L, ids[[1L]])
+    col <- table_of('matrix_cols', i - 1L, ids[[2L]])
+    list(
+      row_axis       = axis[[m$row_axis + 1L]],
+      col_axis       = axis[[m$col_axis + 1L]],
+      values         = moxi_read_cells(file, i - 1L, sparse && m$layout == 'sparse', ids),
+      type           = m$type,
+      symmetric      = m$symmetric,
+      row_fields     = if (length(row$fields)) row$fields,
+      row_field_info = row$info,
+      col_fields     = if (length(col$fields)) col$fields,
+      col_field_info = col$info,
+      attributes     = attributes_of('matrix', i - 1L) )
+  })
+  names(x$matrices) <- mats
 
-  #________________________________________________________
-  # The parts of the features' metadata with a place of their own
-  #________________________________________________________
-  s   <- sides[[2L]]
-  hie <- moxi_pick(d$hierarchies, s$axis, 'taxonomy',  'classification')
-  phy <- moxi_pick(d$trees,       s$axis, 'phylogeny', 'tree')
+  x$trees <- lapply(seq_along(d$trees), function (i) {
+    t <- d$trees[[i]]
+    list(
+      axis       = axis[[t$axis + 1L]],
+      rooted     = t$rooted,
+      parent     = if (t$parent_type == 'uint32') t$parent else structure(t$parent, moxi_type = t$parent_type),
+      length     = if (!is.null(t$length)) moxi_mark_type(t$length, t$length_type),
+      label      = t$label,
+      support    = if (!is.null(t$support)) moxi_mark_type(t$support, t$support_type),
+      attributes = attributes_of('tree', i - 1L) )
+  })
+  names(x$trees) <- moxi_members(d$trees, 'name', '')
 
-  taxonomy <- NULL
-  if (!is.null(hie)) {
-    ranks    <- d$fields[hie$fields + 1L]
-    taxonomy <- do.call(cbind, lapply(ranks, function (f) as.character(f$values)))
-    if (!is.null(s$map)) taxonomy <- taxonomy[s$map, , drop = FALSE]
-    dimnames(taxonomy) <- list(ids[[2L]], vapply(ranks, `[[`, '', 'name'))
-  }
+  field <- moxi_members(d$fields, 'name', '')
+  x$hierarchies <- lapply(seq_along(d$hierarchies), function (i) {
+    h <- d$hierarchies[[i]]
+    list(
+      axis       = axis[[h$axis + 1L]],
+      levels     = field[h$fields + 1L],
+      confidence = field[h$confidence + 1L],
+      attributes = attributes_of('hierarchy', i - 1L) )
+  })
+  names(x$hierarchies) <- moxi_members(d$hierarchies, 'name', '')
 
+  steps <- table_of('history', 0L, NULL)
+  if (length(steps$fields)) x['history'] <- list(steps$fields)
+  x$history_info <- steps$info
 
-  list(
-    counts            = moxi_counts(file, no, sparse, flip, ids),
-    data              = moxi_table(d, sides[[1L]], no, ids[[1L]], m$name),
-    taxonomy          = taxonomy,
-    tree              = if (!is.null(phy)) moxi_phylo(phy, d$axes[[s$axis + 1L]]$ids),
-    features          = moxi_table(d, s, no, ids[[2L]], m$name, skip = hie$fields),
-    matrix            = m$name,
-    attributes        = moxi_attributes(d, 'file', 0L),
-    matrix_attributes = moxi_attributes(d, 'matrix', no),
-    sha256            = d$sha256 )
+  if (!is.null(matrix)) x$attributes[['default']] <- enc2utf8(matrix)
+
+  structure(x, class = 'moxi')
 }
 
 
@@ -191,181 +238,112 @@ moxi_try <- function (file, expr) {
 }
 
 
-# The number, from 0, of the matrix named `name`; for NULL, the rule of the
-# format's section 15.1 (the file's default, else its only matrix).
-moxi_matrix_number <- function (d, name) {
+# One member of every record in a list.
+moxi_members <- function (records, name, template) vapply(records, `[[`, template, name)
 
-  names <- vapply(d$matrices, `[[`, '', 'name')
-  if (!length(names)) stop_input('`file` has no matrices.', arg = 'file')
-  have  <- paste0('"', names, '"', collapse = ', ')
 
-  if (is.null(name)) {
-    if (!is.na(d$default_matrix)) return (d$default_matrix)
-    stop_input(
-      '`file` has ', length(names), ' matrices and names no default. ',
-      'Give one of them as `matrix`: ', have, '.', arg = 'matrix' )
-  }
-
-  no <- match(enc2utf8(name), names)
-  if (is.na(no))
-    stop_input('`file` has no matrix "', name, '". It has: ', have, '.', arg = 'matrix')
-  no - 1L
+# The positions of each owner's records, named "<owner_type> <owner>".
+moxi_by_owner <- function (records) {
+  split(seq_along(records), paste(moxi_members(records, 'owner_type', ''), moxi_members(records, 'owner', 0L)))
 }
 
 
-# The tree or classification (`what`) in `records` for the entries of an
-# axis: the one with the format's usual name, else the only one, else NULL.
-moxi_pick <- function (records, axis, name, what) {
+# Attributes of the file whose value is a sequence by the format's rules, also
+# when it has one element (its section 15.1).
+MOXI_SEQUENCES <- c('data_owner', 'data_citation', 'file_author', 'derived_from')
 
-  records <- records[vapply(records, `[[`, 0L, 'axis') == axis]
-  if (length(records) <= 1L) return (if (length(records)) records[[1L]])
-
-  names <- vapply(records, `[[`, '', 'name')
-  if (name %in% names) return (records[[match(name, names)]])
-  warning(
-    'The features have ', length(names), ' ', what, 's and none is named "', name,
-    '", so none was read: ', name_list(names), '.', call. = FALSE )
-  NULL
-}
-
-
-# The matrix numbered `no`, samples in rows; `flip` when the file has them in
-# columns. `ids`: the names of the samples, then of the features.
-moxi_counts <- function (file, no, sparse, flip, ids) {
-
-  if (!sparse) {
-    x <- moxi_try(file, .Call(C_moxi_r_matrix, file, no, if (flip) 1L else 0L))
-    if (is.logical(x)) storage.mode(x) <- 'integer'
-    dimnames(x) <- ids
-    return (x)
-  }
-
-  # The file's rows, compressed; its columns are numbered from 0. Turned
-  # around, they are the compressed columns that a dgCMatrix keeps.
-  x   <- moxi_try(file, .Call(C_moxi_r_matrix, file, no, 2L))
-  val <- as.double(x$x)
-  n   <- lengths(ids)
-  if (flip) Matrix::sparseMatrix(i = x$j, p = x$p, x = val, dims = n, dimnames = ids, index1 = FALSE)
-  else      Matrix::sparseMatrix(j = x$j, p = x$p, x = val, dims = n, dimnames = ids, index1 = FALSE)
-}
-
-
-# The metadata of one side of the matrix numbered `no` (`side`: its axis,
-# the map from its rows to the axis's entries, and the owner of the matrix's
-# own columns), as a data frame with the rows `ids`; NULL when there is none.
-# `skip`: numbers of fields to leave out.
-moxi_table <- function (d, side, no, ids, matrix, skip = NULL) {
-
-  owner <- vapply(d$fields, `[[`, 0L, 'owner')
-  type  <- vapply(d$fields, `[[`, '', 'owner_type')
-  names <- vapply(d$fields, `[[`, '', 'name')
-
-  shared <- setdiff(which(type == 'axis' & owner == side$axis), skip + 1L)
-  own    <- which(type == side$own & owner == no)
-  if (!length(shared) && !length(own)) return (NULL)
-
-  taken        <- names[own] %in% names[shared]
-  own_names    <- names[own]
-  own_names[taken] <- paste(matrix, own_names[taken], sep = '.')
-
-  cols <- c(
-    lapply(d$fields[shared], function (f) {
-      v <- moxi_value(f$values, d$axes)
-      if (is.null(side$map)) v else v[side$map]
-    }),
-    lapply(d$fields[own], function (f) moxi_value(f$values, d$axes)) )
-  names(cols) <- make.unique(c(names[shared], own_names))
-
-  structure(cols, row.names = ids, class = 'data.frame')
-}
-
-
-# The attributes of the file or of a matrix as a named list, or NULL.
-moxi_attributes <- function (d, owner_type, owner) {
-  mine <- vapply(d$attributes, function (a) a$owner_type == owner_type && a$owner == owner, NA)
-  if (!any(mine)) return (NULL)
-  mine <- d$attributes[mine]
-  out  <- lapply(mine, function (a) moxi_value(a$value, d$axes))
-  names(out) <- vapply(mine, `[[`, '', 'key')
+# The attributes of one owner as a named list. Any other sequence of one
+# element is marked with I().
+moxi_read_attributes <- function (records) {
+  if (!length(records)) return (list())
+  out <- lapply(records, function (r) {
+    v <- moxi_mark_type(r$value, r$type)
+    if (!r$scalar && length(v) == 1L && !(r$owner_type == 'file' && r$key %in% MOXI_SEQUENCES)) v <- I(v)
+    v
+  })
+  names(out) <- moxi_members(records, 'key', '')
   out
 }
 
 
-# A metadata value, where numbers of entries of an axis (the format's type
-# "ref", such as each sample's control) become the entries' names.
-moxi_value <- function (v, axes) {
-  if (is.list(v)) return (lapply(v, moxi_value, axes))
-  axis <- attr(v, 'moxi_ref', exact = TRUE)
-  if (is.null(axis)) return (v)
-  axes[[match(axis, vapply(axes, `[[`, '', 'name'))]]$ids[as.vector(v)]
+# The fields of one owner: `fields`, a data frame with the row names `ids`;
+# and `info`, what doesn't fit in one, by field.
+moxi_read_table <- function (records, ids, attrs, attributes) {
+
+  columns <- lapply(records, function (r) moxi_mark_type(r$values, r$type))
+  info    <- lapply(records, function (r) {
+    out <- list()
+    if (!is.null(r$reason)) out$reason <- moxi_mark_type(r$reason, r$reason_type)
+    a <- attrs[[paste('field', r$number)]]
+    if (!is.null(a)) out$attributes <- moxi_read_attributes(attributes[a])
+    out
+  })
+  names(columns) <- names(info) <- moxi_members(records, 'name', '')
+
+  info <- info[lengths(info) > 0L]
+  if (!length(info)) info <- list()
+
+  rows <- if (!is.null(ids)) ids else .set_row_names(if (length(columns)) length(columns[[1L]]) else 0L)
+  list(fields = structure(columns, row.names = rows, class = 'data.frame'), info = info)
 }
 
 
-#------------------------------------------------------------------------------
-# A stored tree as a phylo object, numbered as read_tree() numbers its trees:
-# the edges in preorder, the tips 1..K and the internal nodes K + 1.. in the
-# order of their edges. The file has only each node's parent, and not an
-# order of siblings: they come in the order of their first tips among `ids`,
-# the names of the axis's entries.
-#
-# `t$parent`: nodes 1..n are the n entries of the axis, NA for one that isn't in
-# the tree; the internal nodes follow, each after its children, the root last.
-#------------------------------------------------------------------------------
-moxi_phylo <- function (t, ids) {
+# The cells of the matrix numbered `no`, with the dimnames `ids`.
+moxi_read_cells <- function (file, no, sparse, ids) {
 
-  n      <- length(ids)
-  parent <- as.integer(t$parent)
-  nodes  <- length(parent)
-  root   <- nodes
-  if (nodes <= n) return (NULL)   # no entry is in the tree
-
-  # Children before parents: each clade's first tip and its number of edges,
-  # its own included.
-  child <- which(!is.na(parent))
-  first <- c(seq_len(n), rep(nodes, nodes - n))
-  size  <- rep(1L, nodes)
-  for (i in child) {
-    p <- parent[[i]]
-    if (first[[i]] < first[[p]]) first[[p]] <- first[[i]]
-    size[[p]] <- size[[p]] + size[[i]]
+  if (!sparse) {
+    x <- moxi_try(file, .Call(C_moxi_r_matrix, file, no, 0L))
+    dimnames(x) <- ids
+    return (x)
   }
 
-  # Parents before children: each edge's row, so that a clade's edges are a
-  # run of rows after its own. `last`: the last row used so far in a clade.
-  row <- last <- integer(nodes)
-  for (i in child[order(-parent[child], first[child])]) {
-    p <- parent[[i]]
-    row[[i]]  <- last[[i]] <- last[[p]] + 1L
-    last[[p]] <- last[[p]] + size[[i]]
+  # The file's rows, compressed: the compressed columns of the transposed
+  # matrix. Columns are numbered from 0.
+  s <- moxi_try(file, .Call(C_moxi_r_matrix, file, no, 2L))
+  Matrix::t(Matrix::sparseMatrix(
+    i = s$j, p = s$p, x = if (is.logical(s$x)) s$x else as.double(s$x),
+    dims = rev(s$dim), dimnames = rev(ids), index1 = FALSE ))
+}
+
+
+# `x` with its stored type as the attribute `moxi_type`, when the moxi
+# package would write a vector like it as another type.
+moxi_mark_type <- function (x, type) {
+  if (!identical(moxi_default_type(x), type)) attr(x, 'moxi_type') <- type
+  x
+}
+
+
+# The type the moxi package writes a vector as when none is asked for.
+moxi_default_type <- function (x) {
+
+  if (is.factor(x)) return (if (nlevels(x) <= 256L) 'uint8' else if (nlevels(x) <= 65536L) 'uint16' else 'uint32')
+  if (inherits(x, 'Date'))    return ('int32')
+  if (inherits(x, 'POSIXct')) return ('int64')
+  if (!is.null(attr(x, 'moxi_ref', exact = TRUE))) return ('uint32')
+
+  # Lists hold vectors of one type, and NULL for a missing one. The type
+  # depends on all of their elements, end to end.
+  if (is.list(x)) {
+    x <- unname(x[!vapply(x, is.null, NA)])
+    if (!length(x)) return (c('list', 'string'))
+    of <- x[[1L]]
+    if (is.list(of)) of <- do.call(c, x)
+    else if (!is.object(of) && is.null(attr(of, 'moxi_ref', exact = TRUE))) of <- unlist(x, use.names = FALSE)
+    return (c('list', moxi_default_type(of)))
   }
-  child <- child[order(row[child])]
 
-  tips   <- child[child <= n]
-  inner  <- c(root, child[child > n])
-  number <- integer(nodes)
-  number[c(tips, inner)] <- seq_along(c(tips, inner))
+  if (is.logical(x))   return ('bool')
+  if (is.character(x)) return ('string')
+  if (is.double(x))    return ('float64')
 
-  tree <- list(
-    edge      = cbind(number[parent[child]], number[child], deparse.level = 0L),
-    Nnode     = length(inner),
-    tip.label = ids[tips] )
-
-  len <- t$length
-  if (!is.null(len)) {
-    len[is.na(len)] <- 0
-    if (any(len[child] != 0)) tree$edge.length <- len[child]
+  r <- range(0L, x, na.rm = TRUE)
+  if (r[[1L]] < 0L) {
+    if (r[[1L]] >= -128L   && r[[2L]] <= 127L)   'int8'
+    else if (r[[1L]] >= -32768L && r[[2L]] <= 32767L) 'int16'
+    else 'int32'
   }
-
-  lab <- if (!is.null(t$label)) t$label else if (!is.null(t$support)) as.character(t$support)
-  if (!is.null(lab)) {
-    lab <- lab[inner - n]
-    lab[is.na(lab)] <- ''
-    if (any(nzchar(lab))) tree$node.label <- lab
-  }
-
-  if (!is.null(len) && len[[root]] != 0) tree$root.edge <- len[[root]]
-
-  attr(tree, 'class') <- 'phylo'
-  attr(tree, 'order') <- 'cladewise'
-  tree
+  else if (r[[2L]] <= 255L)   'uint8'
+  else if (r[[2L]] <= 65535L) 'uint16'
+  else 'uint32'
 }

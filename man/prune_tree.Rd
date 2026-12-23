@@ -8,14 +8,14 @@ prune_tree(tree, tips, root = c("mrca", "keep"), margin = 1L)
 }
 \arguments{
 \item{tree}{A \code{phylo} object, as from \code{\link[=read_tree]{read_tree()}}: rooted or unrooted,
-with or without branch lengths. Not a phyloseq or rbiom object:
+with or without branch lengths. Not a phyloseq, rbiom or moxi object:
 replace the tree inside one yourself.}
 
 \item{tips}{The tips to keep: their labels, as a character vector or a
 factor (repeats are ignored), or a count table, whose feature names
 are used: any table that mieco's functions take, such as a matrix,
-a data frame, a sparse matrix, or a phyloseq, rbiom or
-(Tree)SummarizedExperiment object. Every feature of a table is
+a data frame, a sparse matrix, or a phyloseq, rbiom,
+(Tree)SummarizedExperiment or moxi object. Every feature of a table is
 kept, also one with no counts. Each must be a tip of \code{tree}.}
 
 \item{root}{Where the pruned tree is rooted. \code{"mrca"} (the default): at

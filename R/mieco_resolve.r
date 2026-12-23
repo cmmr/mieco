@@ -110,16 +110,16 @@ schema_data <- function (data) {
 #' [mieco_check()] and [mieco_resolve()] take as `data`: what a program that
 #' keeps its data elsewhere would send as JSON.
 #'
-#' @param counts  A count table (samples in rows; or a phyloseq, rbiom or
-#'        SummarizedExperiment object), or `NULL`.
+#' @param counts  A count table (samples in rows; or a phyloseq, rbiom,
+#'        SummarizedExperiment or moxi object), or `NULL`.
 #' @param data  A data frame of sample metadata, or `NULL`. When its row
 #'        names are the samples of `counts`, only those rows are described.
 #'        rbiom's metadata (`biom$metadata`), whose samples are a column
-#'        `.sample`, or an rbiom, phyloseq or SummarizedExperiment object,
-#'        whose metadata it is, serve too, as for every function's `data`.
-#'        Without `data`, an rbiom, phyloseq or SummarizedExperiment
-#'        `counts` gives its own metadata, as the functions take it when an
-#'        argument names one of its columns.
+#'        `.sample`, or an rbiom, phyloseq, SummarizedExperiment or moxi
+#'        object, whose metadata it is, serve too, as for every function's
+#'        `data`. Without `data`, such an object as `counts` gives its own
+#'        metadata, as the functions take it when an argument names one of
+#'        its columns.
 #' @param tree  A `phylo` tree of the features, or `NULL`: then the tree
 #'        `counts` carries, if any.
 #'
@@ -129,7 +129,7 @@ schema_data <- function (data) {
 #'   each; for a numeric one, `n_distinct`, its number of distinct values),
 #'   `n_samples`, `features`, `n_features`, `tips` and `tree`
 #'   (whether there is a tree), `ranks` (the ranks of the taxonomy that a
-#'   phyloseq, rbiom or SummarizedExperiment `counts` holds, which
+#'   phyloseq, rbiom, SummarizedExperiment or moxi `counts` holds, which
 #'   `feature_groups` can name), and `values`: what the table holds,
 #'   `"counts"` (whole numbers), `"proportions"` (each sample's values add
 #'   up to 1) or `"abundances"` (any other non-negative values). Fields that
@@ -150,7 +150,7 @@ mieco_data <- function (counts = NULL, data = NULL, tree = NULL) {
   data <- sample_data(data)  # rbiom's `.sample` column, or an object's metadata
   # Without `data`, an object's own metadata, which the functions use when
   # an argument names one of its columns (data_from_counts()).
-  if (is.null(data) && inherits(counts, c('rbiom', 'phyloseq', 'SummarizedExperiment'))) {
+  if (is.null(data) && inherits(counts, c('rbiom', 'phyloseq', 'SummarizedExperiment', 'moxi'))) {
     meta <- tryCatch(sample_data(counts), error = function (e) NULL)
     if (is.data.frame(meta) && ncol(meta)) data <- meta
   }
@@ -158,7 +158,7 @@ mieco_data <- function (counts = NULL, data = NULL, tree = NULL) {
   if (!is.null(counts)) {
     # The ranks of the taxonomy an object holds, which `feature_groups`
     # can name.
-    if (inherits(counts, c('phyloseq', 'rbiom', 'SummarizedExperiment'))) {
+    if (inherits(counts, c('phyloseq', 'rbiom', 'SummarizedExperiment', 'moxi'))) {
       tax <- tryCatch(taxonomy_embedded(counts), mieco_input_error = function (e) NULL)
       if (!is.null(tax))
         out$ranks <- tryCatch(colnames(taxonomy_table(tax)), mieco_input_error = function (e) NULL)

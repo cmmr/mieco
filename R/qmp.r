@@ -95,8 +95,8 @@
 #'   as [normalize()] returns it: the same orientation (an object's: samples in rows) and dimnames, a base
 #'   `matrix` for a base `matrix`, the same \pkg{Matrix} class (`dgCMatrix`,
 #'   `dgTMatrix`, `dgeMatrix`) or a \pkg{slam} `simple_triplet_matrix` for
-#'   those, with zeros not stored; and a `phyloseq`, `rbiom`, or
-#'   `SummarizedExperiment` object gives its count matrix. Each sample's
+#'   those, with zeros not stored; and a `phyloseq`, `rbiom`,
+#'   `SummarizedExperiment` or `moxi` object gives its count matrix. Each sample's
 #'   values sum to its `load`.
 #'
 #'   `qmp_rarefy()`'s result also has attributes `sampling_depth` (each

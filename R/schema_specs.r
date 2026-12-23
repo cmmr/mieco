@@ -1442,7 +1442,7 @@ FN_RETURNS <- list(
   raup_crick_bray = list(class = c('mieco', 'dist'), kind = 'dist'),
   raup_crick_null = list(class = c('mieco', 'dist'), kind = 'dist'),
   rda = list(class = c('mieco', 'matrix', 'array'), kind = 'ord'),
-  read_moxi = list(class = 'list'),
+  read_moxi = list(class = 'moxi'),
   read_tree = list(class = 'phylo'),
   renyi = list(class = 'mieco', kind = 'alpha'),
   replace_zeros = list(class = c('mieco', 'matrix', 'array'), kind = 'table'),
@@ -1889,7 +1889,7 @@ NULL_NOTES <- list(
   term           = 'The first term of `formula`.',
   theta          = 'Estimated from `counts`.',
   times          = 'One rarefaction, returned as a table (not a list).',
-  tree           = 'Taken from `counts` (a phyloseq, rbiom or TreeSummarizedExperiment object, or its `tree` attribute) where a tree is needed.',
+  tree           = 'Taken from `counts` (a phyloseq, rbiom, TreeSummarizedExperiment or moxi object, or its `tree` attribute) where a tree is needed.',
 
   'alpha_power$groups'            = 'No pilot groups: the analytic route, from `effect_size`.',
   'composition_power$groups'      = 'Needed with `counts`.',

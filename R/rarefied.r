@@ -30,8 +30,8 @@
 #' @inheritParams documentation
 #'
 #' @param counts  A count table (samples \eqn{\times} features) of whole
-#'        numbers; see **Input Types**. A `phyloseq`, `rbiom` or
-#'        `TreeSummarizedExperiment` object's tree is used for the
+#'        numbers; see **Input Types**. A `phyloseq`, `rbiom`,
+#'        `TreeSummarizedExperiment` or `moxi` object's tree is used for the
 #'        phylogenetic metrics.
 #'
 #' @param metric  The name of a diversity metric: for `beta_div_rarefied()`,
@@ -70,8 +70,8 @@
 #'        same result, for any `cpus`. Default: `0`.
 #'
 #' @param margin  The margin containing samples: `1` if samples are rows,
-#'        `2` if samples are columns. Ignored for `phyloseq`, `rbiom` and
-#'        `SummarizedExperiment` objects. Default: `1`.
+#'        `2` if samples are columns. Ignored for `phyloseq`, `rbiom`,
+#'        `SummarizedExperiment` and `moxi` objects. Default: `1`.
 #'
 #' @return
 #' `beta_div_rarefied()`: a distance matrix (a mieco result of kind

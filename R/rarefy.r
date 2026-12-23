@@ -51,7 +51,7 @@
 #' 
 #' @return A rarefied matrix. The output class (`matrix`, `dgCMatrix`, etc.)
 #'         matches the input class, and so does its orientation (`margin`);
-#'         a `phyloseq`, `rbiom` or `SummarizedExperiment` object gives its
+#'         a `phyloseq`, `rbiom`, `SummarizedExperiment` or `moxi` object gives its
 #'         rarefied count matrix with the samples in rows, however the
 #'         object stores them. (`rarefy(biom$counts, margin = 2)` keeps
 #'         rbiom's own taxa-by-samples layout.) It records `"rarefy"` in

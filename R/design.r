@@ -286,7 +286,7 @@ match_rows <- function (
 #   * A data frame without row names but with a column `.sample` of unique
 #     sample names, as rbiom keeps its metadata (`biom$metadata`, a tibble),
 #     becomes a plain data frame with those row names, without `.sample`.
-#   * An rbiom, phyloseq or (Tree)SummarizedExperiment object gives its
+#   * An rbiom, phyloseq, (Tree)SummarizedExperiment or moxi object gives its
 #     sample metadata, so `data = biom` serves as `data = biom$metadata`.
 #
 # Anything else is returned as it is, for the function's own checks.
@@ -308,6 +308,9 @@ sample_data <- function (data) {
     data <- as.data.frame(cd@listData, stringsAsFactors = FALSE, optional = TRUE)
     if (!is.null(cd@rownames)) attr(data, 'row.names') <- cd@rownames
   }
+  else if (inherits(data, 'moxi')) {
+    data <- moxi_part(data, 'data', arg = 'data')
+  }
 
   # Row names of its own are text: a tibble's are numbers, even when
   # .row_names_info() counts them as set.
@@ -327,7 +330,7 @@ sample_data <- function (data) {
 
 #------------------------------------------------------------------------------
 # `data` from `counts`: when a function's `data` is not given, its `counts`
-# is an rbiom, phyloseq or (Tree)SummarizedExperiment object with sample
+# is an rbiom, phyloseq, (Tree)SummarizedExperiment or moxi object with sample
 # metadata, and another argument names a column of that metadata (a
 # per-sample argument such as `groups = "Body Site"` or `y`, columns such
 # as `covariates = c("Age", "Sex")`, or a formula whose variables include
@@ -356,7 +359,7 @@ data_from_counts <- function (env, fn) {
   if (given('data') && !is.null(na_env_value(env, 'data'))) return (FALSE)
   if (!given('counts')) return (FALSE)
   counts <- na_env_value(env, 'counts')
-  if (!inherits(counts, c('rbiom', 'phyloseq', 'SummarizedExperiment'))) return (FALSE)
+  if (!inherits(counts, c('rbiom', 'phyloseq', 'SummarizedExperiment', 'moxi'))) return (FALSE)
   meta <- tryCatch(sample_data(counts), error = function (e) NULL)
   if (!is.data.frame(meta) || !ncol(meta)) return (FALSE)
   cols <- names(meta)
@@ -448,8 +451,8 @@ per_sample <- function (v, arg, data, idx, labels, n, ref = '`dm`') {
   if (one_name && n != 1)
     stop_input(
       '`', arg, '` names a column, but `data` is not given. Give the sample ',
-      'metadata as `data` (for a table made from an rbiom or phyloseq object, ',
-      'such as count_rollup()\'s, the object itself: `data = biom`).', arg = arg)
+      'metadata as `data` (for a table made from an rbiom, phyloseq or moxi ',
+      'object, such as count_rollup()\'s, the object itself: `data = biom`).', arg = arg)
 
   nms <- names(v)
   if (!is.null(nms) && (anyNA(nms) || anyDuplicated(nms))) nms <- NULL
@@ -840,7 +843,7 @@ na_input_samples <- function (x, nm, env, margin) {
   # Several distance matrices (mirkat()), with the first one's samples.
   # Or several count tables of the same samples (diablo()'s blocks).
   blocks <- nm == 'counts' && is.list(x) && !is.data.frame(x) && !isS4(x) &&
-    !inherits(x, c('simple_triplet_matrix', 'rbiom')) && length(x)
+    !inherits(x, c('simple_triplet_matrix', 'rbiom', 'moxi')) && length(x)
   if ((nm == 'dm' && is.list(x) && !is.data.frame(x) && !inherits(x, 'dist') && length(x)) || blocks) {
     m   <- if (blocks) { if (is.null(margin)) env$margin else margin }
     els <- lapply(x, na_input_samples, nm = if (blocks) 'x' else 'dm', env = env, margin = m)

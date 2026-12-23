@@ -37,7 +37,7 @@ order as \code{ord}. A matrix, or a single vector or factor (named
 feature is fitted as a vector. Accepts the same objects as
 \code{\link[=beta_div]{beta_div()}}: a numeric matrix (samples in rows, or in columns with
 \code{margin = 2}), a sparse matrix from \pkg{Matrix} or \pkg{slam}, or
-a \code{phyloseq}, \code{rbiom}, or \code{SummarizedExperiment} object. Sparse
+a \code{phyloseq}, \code{rbiom}, \code{SummarizedExperiment} or \code{moxi} object. Sparse
 tables are never made dense. Samples are matched by name to \code{ord}'s
 row names, and samples not in \code{ord} are ignored; without names,
 they must be in the same order as \code{ord}. Give \code{data}, \code{counts}, or

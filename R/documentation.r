@@ -143,10 +143,12 @@
 #'   * `rbiom`
 #'   * `SummarizedExperiment`
 #'   * `TreeSummarizedExperiment`
+#'   * `moxi`, as [read_moxi()] returns
 #'
 #'   From such an object mieco takes its count table (the samples are its
 #'   columns in rbiom and SummarizedExperiment objects; phyloseq's
-#'   `taxa_are_rows` says), its tree where a function takes `tree` and it
+#'   `taxa_are_rows` and a moxi object's axes say; [read_moxi()] tells which
+#'   matrix of a moxi object it is), its tree where a function takes `tree` and it
 #'   is not given, and its taxonomy where a function reads one
 #'   (`feature_groups` naming a rank, such as `"Phylum"`; `taxonomy =
 #'   TRUE`). Its sample metadata is `data` when `data` is not given and

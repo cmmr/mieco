@@ -64,7 +64,9 @@
 #' object, and what is made from that starts a new history. An rbiom
 #' object given as `counts` carries the record of its count table: the
 #' `.mieco` attribute of `biom$counts`, which `rbiom::rarefy()` keeps from
-#' [rarefy()], so a result made from it continues that history.
+#' [rarefy()], so a result made from it continues that history. So does a
+#' moxi object ([read_moxi()]) in which a matrix's `values` were replaced
+#' with a mieco result.
 #'
 #' @section Arithmetic and subsetting:
 #' Arithmetic on a distance matrix, such as `sqrt(d)` or `1 - d`, gives new
@@ -121,12 +123,15 @@ mieco_info <- function (x) {
 # history and its `norm` (mieco_begin()): its attribute; or, for an rbiom
 # object, the attribute of its count table (`x$counts`), where rbiom keeps
 # the record of the mieco steps that made the table (rbiom::rarefy() runs
-# mieco::rarefy()). NULL without one. (An rbiom object is not a mieco
-# result: mieco_info() and the plots don't read this.)
+# mieco::rarefy()); or, for a moxi object, the attribute of the matrix that
+# mieco's functions use. NULL without one. (An rbiom or moxi object is not a
+# mieco result: mieco_info() and the plots don't read this.)
 mieco_attr <- function (x) {
   info <- attr(x, '.mieco', exact = TRUE)
   if (is.null(info) && inherits(x, 'rbiom'))
     info <- tryCatch(attr(x$counts, '.mieco', exact = TRUE), error = function (e) NULL)
+  if (is.null(info) && inherits(x, 'moxi'))
+    info <- tryCatch(attr(x$matrices[[moxi_matrix_name(x)]]$values, '.mieco', exact = TRUE), error = function (e) NULL)
   info
 }
 
@@ -481,15 +486,15 @@ mieco_begin <- function (fn) {
   # are a column `.sample`, or an object's (sample_data()).
   if ('data' %in% names(fmls) && !eval(quote(missing(data)), env)) {
     d <- tryCatch(get('data', envir = env, inherits = FALSE), error = function (e) NULL)
-    if (inherits(d, c('data.frame', 'rbiom', 'phyloseq', 'SummarizedExperiment')))
+    if (inherits(d, c('data.frame', 'rbiom', 'phyloseq', 'SummarizedExperiment', 'moxi')))
       assign('data', sample_data(d), envir = env)
   }
 
-  # Whether `counts` is an object (rbiom, phyloseq, SummarizedExperiment):
+  # Whether `counts` is an object (rbiom, phyloseq, SummarizedExperiment, moxi):
   # a table made from it has its samples in rows (mieco_table()).
   object <- 'counts' %in% names(fmls) && !eval(quote(missing(counts)), env) &&
     inherits(tryCatch(get('counts', envir = env, inherits = FALSE), error = function (e) NULL),
-             c('rbiom', 'phyloseq', 'SummarizedExperiment'))
+             c('rbiom', 'phyloseq', 'SummarizedExperiment', 'moxi'))
 
   assign('.mieco_step', list(fn = fn, step = step, prior = prior, norm = norm, object = object), envir = env)
   invisible()
@@ -553,7 +558,7 @@ mieco_step_env <- function () {
 }
 
 
-# A table made from an object (rbiom, phyloseq, SummarizedExperiment,
+# A table made from an object (rbiom, phyloseq, SummarizedExperiment, moxi;
 # `step$object`) has its samples in rows, mieco's default orientation,
 # however the object stores them: `x`, made with the samples on the
 # function's `margin`, is transposed when that is 2, its other attributes

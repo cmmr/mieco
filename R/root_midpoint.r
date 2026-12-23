@@ -44,7 +44,7 @@
 #'
 #' @param tree  A `phylo` object with branch lengths, as from [read_tree()].
 #'        Rooted or unrooted; its root need not be node `Ntip + 1`. Not a
-#'        phyloseq or rbiom object: replace the tree inside one yourself.
+#'        phyloseq, rbiom or moxi object: replace the tree inside one yourself.
 #'
 #' @param edge_labels  How to treat node labels (`tree$node.label`). `FALSE`
 #'        (the default) keeps each label with its node, as QIIME 2 and

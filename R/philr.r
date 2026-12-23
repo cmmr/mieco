@@ -32,7 +32,7 @@ PHILR_ILR_WEIGHTS <- c('uniform', 'blw', 'blw.sqrt', 'mean.descendants')
 #'
 #' @param tree  A `phylo` object whose tips include every feature of
 #'        `counts`, or `NULL` to use the tree inside `counts` (a phyloseq,
-#'        rbiom or TreeSummarizedExperiment object, or `attr(counts,
+#'        rbiom, TreeSummarizedExperiment or moxi object, or `attr(counts,
 #'        'tree')`). See **The tree**.
 #'
 #' @param pseudocount  Added to every value before taking logs.
@@ -212,7 +212,7 @@ philr <- function (
 #'
 #' @param tree  A `phylo` object with branch lengths, whose tips include
 #'        every feature of `counts`, or `NULL` to use the tree inside
-#'        `counts` (a phyloseq, rbiom or TreeSummarizedExperiment object, or
+#'        `counts` (a phyloseq, rbiom, TreeSummarizedExperiment or moxi object, or
 #'        `attr(counts, 'tree')`).
 #'
 #' @param pseudocount  Added to every value before taking logs.
@@ -356,8 +356,8 @@ philr_tree <- function (tree, features) {
   if (is.null(tree))
     stop_input(
       '`tree` is required: a phylo object whose tips are the features of ',
-      '`counts` (or a phyloseq, rbiom or TreeSummarizedExperiment object ',
-      'that holds one).', arg = 'tree' )
+      '`counts` (or a phyloseq, rbiom, TreeSummarizedExperiment or moxi ',
+      'object that holds one).', arg = 'tree' )
 
   if (!inherits(tree, 'phylo') || !is.matrix(tree$edge) || ncol(tree$edge) != 2L ||
       is.null(tree$tip.label) || nrow(tree$edge) < 1L)

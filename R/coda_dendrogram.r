@@ -40,7 +40,7 @@
 #'        `tree$edge`) the numerator, as in [philr()]. The tree is pruned to
 #'        the features and resolved as [philr()] does it (see **The tree**
 #'        there). `NULL` (the default) uses the tree inside `counts` (a
-#'        phyloseq, rbiom or TreeSummarizedExperiment object, or
+#'        phyloseq, rbiom, TreeSummarizedExperiment or moxi object, or
 #'        `attr(counts, 'tree')`) when it has one; `FALSE`, or `NULL` with no
 #'        tree to be found, clusters the features instead (see **The
 #'        partition**).

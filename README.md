@@ -33,7 +33,7 @@ with large datasets. `mieco` addresses this by providing:
 
 * **Trusted Results:** Every method is tested against the established package it replaces, such as `vegan`, `ape`, `scikit-bio`, `scikit-learn`, `uwot`, and `gemelli`. Results are identical for any number of threads, and random methods take a `seed`.
 
-* **Ease of Use:** The API is simple and integrates seamlessly with popular bioinformatics packages like [`phyloseq`](http://joey711.github.io/phyloseq/) and [`rbiom`](https://cmmr.github.io/rbiom/).
+* **Ease of Use:** The API is simple and integrates seamlessly with popular bioinformatics packages like [`phyloseq`](http://joey711.github.io/phyloseq/) and [`rbiom`](https://cmmr.github.io/rbiom/), and reads multi-omics datasets from [`moxi`](https://github.com/cmmr/moxi) files.
 
 
 
@@ -101,8 +101,9 @@ pak::pak('cmmr/mieco')
 ### With `phyloseq` or `rbiom` objects
 
 The easiest way to use `mieco` is with a `phyloseq`, `rbiom`, or 
-`TreeSummarizedExperiment` object. These objects conveniently bundle 
-the count data and phylogenetic tree.
+`TreeSummarizedExperiment` object, or with a `moxi` file read by 
+`read_moxi()`. These objects conveniently bundle the count data and 
+phylogenetic tree.
 
 ``` r
 library(mieco)

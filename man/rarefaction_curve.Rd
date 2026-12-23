@@ -26,8 +26,8 @@ rarefaction_curve(
 }
 \arguments{
 \item{counts}{A count table (samples \eqn{\times} features) of whole
-numbers; see \strong{Input Types}. A \code{phyloseq}, \code{rbiom} or
-\code{TreeSummarizedExperiment} object's tree is used for the
+numbers; see \strong{Input Types}. A \code{phyloseq}, \code{rbiom},
+\code{TreeSummarizedExperiment} or \code{moxi} object's tree is used for the
 phylogenetic metrics.}
 
 \item{metric}{One or more alpha diversity metrics, such as

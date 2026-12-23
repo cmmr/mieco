@@ -953,7 +953,7 @@ schema_wrapper <- function (fn) {
 #'   - `"model"`: a model formula, which [mieco_check()] also builds from
 #'     parts (see "Models");
 #'   - `"rank"`: the name of a rank of the taxonomy held by the counts (a
-#'     phyloseq, rbiom or SummarizedExperiment object), such as
+#'     phyloseq, rbiom, SummarizedExperiment or moxi object), such as
 #'     `"Phylum"`; [mieco_check()] checks it against `data$ranks`;
 #'   - `"column_sets"`: named sets of columns of `data`, as a list of
 #'     character vectors, such as `list(env = c("ph", "temp"), space =

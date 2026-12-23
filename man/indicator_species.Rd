@@ -26,7 +26,7 @@ indicator_species(
 \item{counts}{A feature table, such as taxa abundances: a numeric matrix
 (samples in rows, or in columns with \code{margin = 2}), a sparse
 matrix from \pkg{Matrix} or \pkg{slam}, or a \code{phyloseq}, \code{rbiom},
-or \code{SummarizedExperiment} object. Sparse tables are never made
+\code{SummarizedExperiment} or \code{moxi} object. Sparse tables are never made
 dense. Values must be non-negative. They are used as given: see
 \strong{Normalization}.}
 

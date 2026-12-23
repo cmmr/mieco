@@ -261,7 +261,7 @@ are left out of the legend. By default, the groups that \code{\link[=lda]{lda()}
 \item \code{data}: A data frame of sample metadata, with one row per sample
 (matched by row name, else in order), when \code{groups} names one of its
 columns. rbiom's metadata (\code{biom$metadata}) is matched by its
-\code{.sample} column, and an rbiom or phyloseq object gives its metadata
+\code{.sample} column, and an rbiom, phyloseq or moxi object gives its metadata
 (see \strong{Input Types} in \code{\link[=bray]{bray()}}). Samples with a missing group (\code{NA})
 are drawn as a group of their own: see \link{mieco_missing}.
 \item \code{axes}: Which two axes to plot, by number, as in \code{\link[=envfit]{envfit()}}. Default

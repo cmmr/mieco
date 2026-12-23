@@ -20,8 +20,8 @@ species_accumulation(
 \arguments{
 \item{counts}{A table of non-negative values (samples \eqn{\times}
 features by default; see \code{margin}): a matrix, a \code{Matrix} or \code{slam}
-sparse matrix, or a \code{phyloseq}, \code{rbiom}, \code{SummarizedExperiment}
-or \code{TreeSummarizedExperiment} object. Sparse tables stay sparse.
+sparse matrix, or a \code{phyloseq}, \code{rbiom}, \code{SummarizedExperiment},
+\code{TreeSummarizedExperiment} or \code{moxi} object. Sparse tables stay sparse.
 Whole numbers are needed only by \code{method = "rarefaction"} (and by
 \code{species_pool_accumulation(abundance = TRUE)}).}
 

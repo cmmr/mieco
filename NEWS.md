@@ -2194,13 +2194,15 @@
   `"shan"`, `"p"` and `"r"` now match two or more alpha metrics each, and
   give an error; exact names and aliases are unaffected.
 
-* New `read_moxi(file, matrix)` reads one matrix of a moxi file
-  (<https://github.com/cmmr/moxi>), a binary format for datasets of several
-  matrices over one set of samples, with what goes with it: a list of
-  `counts` (samples in rows; `sparse = TRUE` for a `dgCMatrix`), the sample
-  metadata `data`, the `taxonomy`, the `tree` (a `phylo` object),
-  the features' other metadata, the file's and the matrix's attributes, and
-  the file's `sha256`. `verify` (`TRUE`) checks the whole file first. moxi's
+* New `read_moxi(file)` reads a moxi file (<https://github.com/cmmr/moxi>),
+  a binary format for datasets of several matrices over one set of samples,
+  with their metadata, taxonomies and trees. It returns an object of class
+  `"moxi"`, the same as the moxi R package's `moxi_read()` does, and mieco's
+  functions take such an object, from either package, wherever they take an
+  rbiom or phyloseq object: as `counts`, with its tree and taxonomy, and as
+  `data`. They use the matrix that the file names as its default, or its only
+  one; `matrix` chooses another. `sparse = TRUE` keeps sparse matrices
+  sparse, and `verify` (`TRUE`) checks the whole file first. moxi's
   C reader (MIT) and Zstandard's decoder (BSD-3-Clause) are included, so no
   other package is needed.
 

@@ -82,8 +82,8 @@
 #'     `dgeMatrix`, `simple_triplet_matrix` or `data.frame`), in the same
 #'     orientation, sparse tables built from their stored values and kept
 #'     sparse, with the names of `counts`. An object (`rbiom`, `phyloseq`,
-#'     `SummarizedExperiment`) gives its filtered count table with the
-#'     samples in rows, as every mieco function takes a table by default;
+#'     `SummarizedExperiment`, `moxi`) gives its filtered count table with
+#'     the samples in rows, as every mieco function takes a table by default;
 #'     to filter the object itself, give the names (`value = "names"`)
 #'     to its own function, such as phyloseq's `prune_taxa()`.
 #'   * the values of `counts`, unchanged (also with a fractional

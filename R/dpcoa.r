@@ -224,8 +224,8 @@ dpcoa <- function (
     if (is.null(tree))
       stop_input(
         '`tree` or `taxa_dm` is required: a phylo object whose tips are the ',
-        'taxa of `counts` (or a phyloseq, rbiom or TreeSummarizedExperiment ',
-        'object that holds one), or the dissimilarities among the taxa.', arg = 'tree' )
+        'taxa of `counts` (or a phyloseq, rbiom, TreeSummarizedExperiment or ',
+        'moxi object that holds one), or the dissimilarities among the taxa.', arg = 'tree' )
     tr <- philr_tree(tree, features)
     if (is.null(tree$edge.length) || anyNA(tr$edge_len))
       stop_input('`tree` must have branch lengths, with none missing.', arg = 'tree')

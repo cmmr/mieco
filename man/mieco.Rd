@@ -83,7 +83,9 @@ makes it: passing it through another package usually gives a plain
 object, and what is made from that starts a new history. An rbiom
 object given as \code{counts} carries the record of its count table: the
 \code{.mieco} attribute of \code{biom$counts}, which \code{rbiom::rarefy()} keeps from
-\code{\link[=rarefy]{rarefy()}}, so a result made from it continues that history.
+\code{\link[=rarefy]{rarefy()}}, so a result made from it continues that history. So does a
+moxi object (\code{\link[=read_moxi]{read_moxi()}}) in which a matrix's \code{values} were replaced
+with a mieco result.
 }
 
 \section{Arithmetic and subsetting}{
