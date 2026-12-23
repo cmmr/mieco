@@ -168,6 +168,9 @@ int    lz_orthonormalize(const double *V, int s, double *R, int m, int n,
 void   lz_extend_h(const double *V, const double *W, double *H, int M, int s_w, int s_v, int n);
 void   lz_restart_h(const double *V, const double *W, double *H, int M, int keep, int n);
 
+/* --- dbrda.c --- */
+int    sym_eigenvalues(double *A, int n, double *w, int n_threads);
+
 /* --- dist objects --- */
 // Offset of element (j + 1, j) in a dist object's packed
 // lower triangle for n samples. Column j's elements, rows

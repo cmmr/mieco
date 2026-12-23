@@ -17,7 +17,7 @@ loadings on one axis (see \strong{Rank plots} below), and one of
 and \strong{Repeated measures}); the plots a result has
 are listed in \code{attr(x, ".mieco")$plots} (see \link{mieco}). That is the plot
 of every ordination: from \code{\link[=dist_ord]{dist_ord()}}, \code{\link[=count_ord]{count_ord()}}, \code{\link[=pcoa]{pcoa()}}, \code{\link[=mds]{mds()}},
-\code{\link[=nmds]{nmds()}}, \code{\link[=isomap]{isomap()}}, \code{\link[=tsne]{tsne()}}, \code{\link[=umap]{umap()}}, \code{\link[=pacmap]{pacmap()}},
+\code{\link[=nmds]{nmds()}}, \code{\link[=isomap]{isomap()}}, \code{\link[=tsne]{tsne()}}, \code{\link[=umap]{umap()}}, \code{\link[=pacmap]{pacmap()}}, \code{\link[=phate]{phate()}},
 \code{\link[=diffusion_map]{diffusion_map()}}, \code{\link[=dbrda]{dbrda()}}, \code{\link[=capscale]{capscale()}}, \code{\link[=capda]{capda()}}, \code{\link[=rda]{rda()}}, \code{\link[=cca]{cca()}},
 \code{\link[=ca]{ca()}}, \code{\link[=pca]{pca()}}, \code{\link[=rpca]{rpca()}}, \code{\link[=rpca_phylo]{rpca_phylo()}}, \code{\link[=rpca_joint]{rpca_joint()}}, \code{\link[=ctf]{ctf()}},
 \code{\link[=dpcoa]{dpcoa()}}, \code{\link[=lda]{lda()}}, \code{\link[=plsda]{plsda()}}, \code{\link[=oplsda]{oplsda()}}, or \code{\link[=procrustes]{procrustes()}}.
@@ -40,13 +40,13 @@ and for an ordination of distances, the distances' metric, such as
 \item \strong{Axis labels}: the axes' names, with the percentage of the variance
 each explains (the \code{prop} attribute), for methods that have one.
 \item \strong{Subtitle}: how well the method fit, for methods that measure it: the
-\code{stress} of \code{\link[=mds]{mds()}} and \code{\link[=nmds]{nmds()}}, the \code{kl_divergence} of \code{\link[=tsne]{tsne()}}, the
+\code{stress} of \code{\link[=mds]{mds()}}, \code{\link[=nmds]{nmds()}} and \code{\link[=phate]{phate()}}, the \code{kl_divergence} of \code{\link[=tsne]{tsne()}}, the
 \eqn{R^2} (\code{r_squared} and \code{adj_r_squared}) of a constrained
 ordination, \code{r2x} and \code{r2y} of \code{\link[=oplsda]{oplsda()}}, and the \code{ss} of
 \code{\link[=procrustes]{procrustes()}}; and for a covariance biplot, the share of the variance
 the plane explains.
 \item \strong{Caption}, under the plot: the method's settings, for \code{\link[=pcoa]{pcoa()}},
-\code{\link[=isomap]{isomap()}}, \code{\link[=tsne]{tsne()}}, \code{\link[=umap]{umap()}} and \code{\link[=pacmap]{pacmap()}}; the biplot's \code{scaling},
+\code{\link[=isomap]{isomap()}}, \code{\link[=tsne]{tsne()}}, \code{\link[=umap]{umap()}}, \code{\link[=pacmap]{pacmap()}} and \code{\link[=phate]{phate()}}; the biplot's \code{scaling},
 when one is given; and the \code{ellipses}, \code{hulls} and \code{spiders} drawn.
 }
 

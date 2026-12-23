@@ -170,6 +170,7 @@ METHOD_GUIDE <- list(
   guide_row('dist_ord', 'diffusion_map', 'specialist', "Show samples along continuous trajectories, such as development over time."),
   guide_row('dist_ord', 'isomap', 'specialist', "Show samples along a curved gradient, by distances along their neighbour graph."),
   guide_row('dist_ord', 'pacmap', 'specialist', "Show both local and global structure in two dimensions, for exploration."),
+  guide_row('dist_ord', 'phate', 'specialist', "Show branching trajectories and gradients in two dimensions, with noise smoothed away."),
 
   # count_ord
   guide_row('count_ord', 'pca', 'recommended', "Show the main axes of variation in a transformed table, such as clr (Aitchison PCA), with biplots."),

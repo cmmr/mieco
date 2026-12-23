@@ -293,6 +293,7 @@ that take the count table itself, run by name with `count_ord()`.
 | `tsne()`     | t-distributed Stochastic Neighbor Embedding     |
 | `umap()`     | Uniform Manifold Approximation and Projection   |
 | `pacmap()`   | Pairwise Controlled Manifold Approximation (PaCMAP) |
+| `phate()`    | Potential of Heat-diffusion for Affinity-based Trajectory Embedding (PHATE) |
 | `dbrda()`    | Distance-based Redundancy Analysis (db-RDA)     |
 | `capscale()` | Constrained Analysis of Principal Coordinates   |
 | `capda()`    | Discriminant Canonical Analysis of Principal Coordinates (CAP) |

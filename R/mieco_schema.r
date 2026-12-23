@@ -1067,7 +1067,7 @@ schema_wrapper <- function (fn) {
 #'   `links` joins features of `pca`, `rpca` and `rpca_phylo`; `target`, a
 #'   [procrustes()] result's, none of [dist_ord()]'s or [count_ord()]'s;
 #'   `arrows` takes the [ord_biplot()] of every method but the embeddings
-#'   (`tsne`, `umap`, `pacmap`, `isomap` and `diffusion_map`).
+#'   (`tsne`, `umap`, `pacmap`, `phate`, `isomap` and `diffusion_map`).
 #' * `made_by`: For an argument of type `"result"`: the functions whose
 #'   results it takes, which a program runs as a step before, such as
 #'   `"ord_biplot"` for the `arrows` of an ordination's [plot_scatter()].

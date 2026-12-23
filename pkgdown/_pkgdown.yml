@@ -213,6 +213,7 @@ reference:
   - tsne
   - umap
   - pacmap
+  - phate
   - diffusion_map
   - dbrda
   - capscale

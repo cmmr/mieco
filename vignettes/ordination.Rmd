@@ -74,6 +74,7 @@ plot(dm, 'Species', iris)
 | `tsne()`     | t-distributed Stochastic Neighbor Embedding    | `dm`   | Separating clusters; distances between clusters mean little.            |
 | `umap()`     | Uniform Manifold Approximation and Projection  | `dm`   | Clusters, with more of the global layout kept than t-SNE.               |
 | `pacmap()`   | Pairwise Controlled Manifold Approximation (PaCMAP) | `dm` | Clusters, kept in place relative to each other by mid-near pairs.   |
+| `phate()`    | Potential of Heat-diffusion for Affinity-based Trajectory Embedding (PHATE) | `dm` | Branching trajectories and gradients, with the noise around them smoothed away. |
 | `diffusion_map()` | Diffusion Map                             | `dm`   | Gradients and trajectories, by a random walk among near neighbours.     |
 | `dbrda()`    | Distance-based Redundancy Analysis (db-RDA)    | `dm`   | Axes that sample metadata explain (a constrained ordination).           |
 | `capscale()` | Constrained Analysis of Principal Coordinates  | `dm`   | The same, as `vegan::capscale()` computes it.                           |

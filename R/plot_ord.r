@@ -14,7 +14,7 @@
 #' and **Repeated measures**); the plots a result has
 #' are listed in `attr(x, ".mieco")$plots` (see [mieco]). That is the plot
 #' of every ordination: from [dist_ord()], [count_ord()], [pcoa()], [mds()],
-#' [nmds()], [isomap()], [tsne()], [umap()], [pacmap()],
+#' [nmds()], [isomap()], [tsne()], [umap()], [pacmap()], [phate()],
 #' [diffusion_map()], [dbrda()], [capscale()], [capda()], [rda()], [cca()],
 #' [ca()], [pca()], [rpca()], [rpca_phylo()], [rpca_joint()], [ctf()],
 #' [dpcoa()], [lda()], [plsda()], [oplsda()], or [procrustes()].
@@ -162,13 +162,13 @@
 #' * **Axis labels**: the axes' names, with the percentage of the variance
 #'   each explains (the `prop` attribute), for methods that have one.
 #' * **Subtitle**: how well the method fit, for methods that measure it: the
-#'   `stress` of [mds()] and [nmds()], the `kl_divergence` of [tsne()], the
+#'   `stress` of [mds()], [nmds()] and [phate()], the `kl_divergence` of [tsne()], the
 #'   \eqn{R^2} (`r_squared` and `adj_r_squared`) of a constrained
 #'   ordination, `r2x` and `r2y` of [oplsda()], and the `ss` of
 #'   [procrustes()]; and for a covariance biplot, the share of the variance
 #'   the plane explains.
 #' * **Caption**, under the plot: the method's settings, for [pcoa()],
-#'   [isomap()], [tsne()], [umap()] and [pacmap()]; the biplot's `scaling`,
+#'   [isomap()], [tsne()], [umap()], [pacmap()] and [phate()]; the biplot's `scaling`,
 #'   when one is given; and the `ellipses`, `hulls` and `spiders` drawn.
 #'
 #' The axes have the same scale (`asp = 1`), so that distances on the plot
@@ -943,8 +943,9 @@ ord_subtitle <- function (x) {
   switch(
     method,
 
-    mds  = ,
-    nmds = sprintf('Stress = %s', plot_num(a('stress'))),
+    mds   = ,
+    phate = ,
+    nmds  = sprintf('Stress = %s', plot_num(a('stress'))),
 
     tsne = sprintf('KL divergence = %s', plot_num(a('kl_divergence'))),
 
@@ -1001,6 +1002,11 @@ ord_caption <- function (x) {
       sprintf(
         '%d nearest neighbours, %d mid-near and %d further pairs',
         a('n_neighbors'), a('n_mid_near'), a('n_further') ),
+
+    phate = if (!is.null(a('n_neighbors')))
+      sprintf(
+        '%d nearest neighbours, decay %s, %s diffusion steps',
+        a('n_neighbors'), plot_num(a('decay')), a('t') ),
 
     NULL )
 }
