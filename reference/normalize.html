@@ -151,7 +151,7 @@ same form where zeros stay zero:</p><ul><li><p>A base <code>matrix</code> gives 
 <li><p>A <span class="pkg">Matrix</span> <code>dgCMatrix</code>, <code>dgTMatrix</code>, or <code>dgeMatrix</code> gives the
 same class, and a <span class="pkg">slam</span> <code>simple_triplet_matrix</code> gives a
 <code>simple_triplet_matrix</code>. Zeros are not stored.</p></li>
-<li><p>A <code>phyloseq</code>, <code>rbiom</code>, or <code>SummarizedExperiment</code> object gives its
+<li><p>A <code>phyloseq</code>, <code>rbiom</code>, <code>SummarizedExperiment</code> or <code>moxi</code> object gives its
 normalized count matrix (not the object), with the samples in rows,
 however the object stores them.</p></li>
 </ul><p><code>norm = 'clr'</code> (and <code>'log'</code>) always gives a dense base <code>matrix</code>, since every zero

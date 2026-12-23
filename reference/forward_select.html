@@ -306,9 +306,11 @@ seamlessly supports objects from the following biological data packages:</p><ul>
 <li><p><code>rbiom</code></p></li>
 <li><p><code>SummarizedExperiment</code></p></li>
 <li><p><code>TreeSummarizedExperiment</code></p></li>
+<li><p><code>moxi</code>, as <code><a href="read_moxi.html">read_moxi()</a></code> returns</p></li>
 </ul><p>From such an object mieco takes its count table (the samples are its
 columns in rbiom and SummarizedExperiment objects; phyloseq's
-<code>taxa_are_rows</code> says), its tree where a function takes <code>tree</code> and it
+<code>taxa_are_rows</code> and a moxi object's axes say; <code><a href="read_moxi.html">read_moxi()</a></code> tells which
+matrix of a moxi object it is), its tree where a function takes <code>tree</code> and it
 is not given, and its taxonomy where a function reads one
 (<code>feature_groups</code> naming a rank, such as <code>"Phylum"</code>; <code>taxonomy = TRUE</code>). Its sample metadata is <code>data</code> when <code>data</code> is not given and
 another argument names a column of it, such as
@@ -400,7 +402,7 @@ Costea et al. (2014) for the impact on community clustering.</p>
 <span class="r-in"><span>    <span class="va">fs</span> <span class="op">&lt;-</span> <span class="fu">forward_select</span><span class="op">(</span><span class="fu"><a href="bray.html">bray</a></span><span class="op">(</span><span class="va">counts</span><span class="op">)</span>, <span class="op">~</span> <span class="va">ph</span> <span class="op">+</span> <span class="va">temp</span> <span class="op">+</span> <span class="va">depth</span> <span class="op">+</span> <span class="va">site</span>, <span class="va">meta</span><span class="op">)</span></span></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">fs</span>, <span class="st">'selected'</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ~ph + temp</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x5620305a5640&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x560b081b60f0&gt;</span>
 <span class="r-in"><span>    <span class="fu"><a href="varpart.html">varpart</a></span><span class="op">(</span><span class="fu"><a href="bray.html">bray</a></span><span class="op">(</span><span class="va">counts</span><span class="op">)</span>, env <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">fs</span>, <span class="st">'selected'</span><span class="op">)</span>, site <span class="op">=</span> <span class="op">~</span> <span class="va">site</span>, data <span class="op">=</span> <span class="va">meta</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Variation partitioning by db-RDA: 40 samples, 2 sets</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Total inertia: 1.5469</span>

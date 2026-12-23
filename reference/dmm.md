@@ -31,7 +31,8 @@ dmm(
 - counts:
 
   A table of raw counts (whole numbers), such as a matrix, a `dgCMatrix`
-  or a phyloseq object. Samples are rows unless `margin = 2`.
+  or a phyloseq, rbiom or moxi object. Samples are rows unless
+  `margin = 2`.
 
 - n_types:
 

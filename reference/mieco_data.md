@@ -17,18 +17,18 @@ mieco_data(counts = NULL, data = NULL, tree = NULL)
 
 - counts:
 
-  A count table (samples in rows; or a phyloseq, rbiom or
-  SummarizedExperiment object), or `NULL`.
+  A count table (samples in rows; or a phyloseq, rbiom,
+  SummarizedExperiment or moxi object), or `NULL`.
 
 - data:
 
   A data frame of sample metadata, or `NULL`. When its row names are the
   samples of `counts`, only those rows are described. rbiom's metadata
   (`biom$metadata`), whose samples are a column `.sample`, or an rbiom,
-  phyloseq or SummarizedExperiment object, whose metadata it is, serve
-  too, as for every function's `data`. Without `data`, an rbiom,
-  phyloseq or SummarizedExperiment `counts` gives its own metadata, as
-  the functions take it when an argument names one of its columns.
+  phyloseq, SummarizedExperiment or moxi object, whose metadata it is,
+  serve too, as for every function's `data`. Without `data`, such an
+  object as `counts` gives its own metadata, as the functions take it
+  when an argument names one of its columns.
 
 - tree:
 
@@ -43,9 +43,9 @@ categorical column, its `levels`, `n`, the samples of each, and
 `factor`, whether it is a factor, whose levels have an order; for a
 numeric one, `n_distinct`, its number of distinct values), `n_samples`,
 `features`, `n_features`, `tips` and `tree` (whether there is a tree),
-`ranks` (the ranks of the taxonomy that a phyloseq, rbiom or
-SummarizedExperiment `counts` holds, which `feature_groups` can name),
-and `values`: what the table holds, `"counts"` (whole numbers),
+`ranks` (the ranks of the taxonomy that a phyloseq, rbiom,
+SummarizedExperiment or moxi `counts` holds, which `feature_groups` can
+name), and `values`: what the table holds, `"counts"` (whole numbers),
 `"proportions"` (each sample's values add up to 1) or `"abundances"`
 (any other non-negative values). Fields that can't be known from what is
 given are left out.

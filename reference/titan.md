@@ -40,9 +40,9 @@ titan(
 
   A feature table, such as taxa abundances: a numeric matrix (samples in
   rows, or in columns with `margin = 2`), a sparse matrix from Matrix or
-  slam, or a `phyloseq`, `rbiom`, or `SummarizedExperiment` object.
-  Sparse tables are never made dense. Values must be non-negative, and
-  are used as given: see **Normalization**.
+  slam, or a `phyloseq`, `rbiom`, `SummarizedExperiment` or `moxi`
+  object. Sparse tables are never made dense. Values must be
+  non-negative, and are used as given: see **Normalization**.
 
 - gradient:
 

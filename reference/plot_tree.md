@@ -40,7 +40,9 @@ plot_tree(
 
   - a `phylo` tree
     ([`read_tree()`](https://cmmr.github.io/mieco/reference/read_tree.md),
-    ape, or the `tree` attribute of a result);
+    ape, or the `tree` attribute of a result), or a moxi object
+    ([`read_moxi()`](https://cmmr.github.io/mieco/reference/read_moxi.md)),
+    for the tree of its features;
 
   - an
     [`rpca_phylo()`](https://cmmr.github.io/mieco/reference/rpca_phylo.md)

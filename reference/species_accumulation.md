@@ -32,10 +32,10 @@ species_accumulation(
 
   A table of non-negative values (samples \\\times\\ features by
   default; see `margin`): a matrix, a `Matrix` or `slam` sparse matrix,
-  or a `phyloseq`, `rbiom`, `SummarizedExperiment` or
-  `TreeSummarizedExperiment` object. Sparse tables stay sparse. Whole
-  numbers are needed only by `method = "rarefaction"` (and by
-  `species_pool_accumulation(abundance = TRUE)`).
+  or a `phyloseq`, `rbiom`, `SummarizedExperiment`,
+  `TreeSummarizedExperiment` or `moxi` object. Sparse tables stay
+  sparse. Whole numbers are needed only by `method = "rarefaction"` (and
+  by `species_pool_accumulation(abundance = TRUE)`).
 
 - method:
 

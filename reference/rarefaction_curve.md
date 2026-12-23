@@ -36,8 +36,8 @@ rarefaction_curve(
 - counts:
 
   A count table (samples \\\times\\ features) of whole numbers; see
-  **Input Types**. A `phyloseq`, `rbiom` or `TreeSummarizedExperiment`
-  object's tree is used for the phylogenetic metrics.
+  **Input Types**. A `phyloseq`, `rbiom`, `TreeSummarizedExperiment` or
+  `moxi` object's tree is used for the phylogenetic metrics.
 
 - metric:
 
@@ -98,8 +98,10 @@ rarefaction_curve(
 
   A `phylo`-class object representing the phylogenetic tree for the OTUs
   in `counts`. The OTU identifiers given by `colnames(counts)` must be
-  present in `tree`. Can be omitted if a tree is embedded with the
-  `counts` object or as `attr(counts, 'tree')`. For
+  present in `tree`. A moxi object
+  ([`read_moxi()`](https://cmmr.github.io/mieco/reference/read_moxi.md))
+  stands for the tree of its features. Can be omitted if a tree is
+  embedded with the `counts` object or as `attr(counts, 'tree')`. For
   [`faith()`](https://cmmr.github.io/mieco/reference/faith.md),
   [`hill_phylo()`](https://cmmr.github.io/mieco/reference/hill_phylo.md),
   [`shannon_phylo()`](https://cmmr.github.io/mieco/reference/shannon_phylo.md)

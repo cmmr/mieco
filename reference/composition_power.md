@@ -35,7 +35,7 @@ composition_power(
 - counts:
 
   The pilot study's counts: a matrix of samples (rows) by taxa, or a
-  sparse matrix, phyloseq or rbiom object, as
+  sparse matrix, phyloseq, rbiom or moxi object, as
   [`dirmult_ttest()`](https://cmmr.github.io/mieco/reference/dirmult_ttest.md)
   takes (see `margin`). Or `NULL`, with `pi` and `theta`.
 

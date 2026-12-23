@@ -6,6 +6,8 @@ Get a count table and tree ready for analysis. Filter the features by
 abundance and prevalence, normalize or rarefy the counts, handle zeros,
 take log ratios, remove contaminants and batch effects.
 
+- [`read_moxi()`](https://cmmr.github.io/mieco/reference/read_moxi.md) :
+  Read a moxi file
 - [`normalize()`](https://cmmr.github.io/mieco/reference/normalize.md) :
   Normalize a Count Table
 - [`size_factors()`](https://cmmr.github.io/mieco/reference/size_factors.md)

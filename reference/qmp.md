@@ -64,8 +64,8 @@ returns it: the same orientation (an object's: samples in rows) and
 dimnames, a base `matrix` for a base `matrix`, the same Matrix class
 (`dgCMatrix`, `dgTMatrix`, `dgeMatrix`) or a slam
 `simple_triplet_matrix` for those, with zeros not stored; and a
-`phyloseq`, `rbiom`, or `SummarizedExperiment` object gives its count
-matrix. Each sample's values sum to its `load`.
+`phyloseq`, `rbiom`, `SummarizedExperiment` or `moxi` object gives its
+count matrix. Each sample's values sum to its `load`.
 
 `qmp_rarefy()`'s result also has attributes `sampling_depth` (each
 sample's \\s_i\\) and `target` (its \\t_i\\, the number of reads it was
@@ -191,15 +191,21 @@ packages:
 
 - `TreeSummarizedExperiment`
 
+- `moxi`, as
+  [`read_moxi()`](https://cmmr.github.io/mieco/reference/read_moxi.md)
+  returns
+
 From such an object mieco takes its count table (the samples are its
 columns in rbiom and SummarizedExperiment objects; phyloseq's
-`taxa_are_rows` says), its tree where a function takes `tree` and it is
-not given, and its taxonomy where a function reads one (`feature_groups`
-naming a rank, such as `"Phylum"`; `taxonomy = TRUE`). Its sample
-metadata is `data` when `data` is not given and another argument names a
-column of it, such as `random_forest(biom, y = "Body Site")` or a
-formula's variables; the call records no `data`, since the object
-carries it. Not for
+`taxa_are_rows` and a moxi object's axes say;
+[`read_moxi()`](https://cmmr.github.io/mieco/reference/read_moxi.md)
+tells which matrix of a moxi object it is), its tree where a function
+takes `tree` and it is not given, and its taxonomy where a function
+reads one (`feature_groups` naming a rank, such as `"Phylum"`;
+`taxonomy = TRUE`). Its sample metadata is `data` when `data` is not
+given and another argument names a column of it, such as
+`random_forest(biom, y = "Body Site")` or a formula's variables; the
+call records no `data`, since the object carries it. Not for
 [`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md),
 [`forward_select()`](https://cmmr.github.io/mieco/reference/forward_select.md)
 and [`bioenv()`](https://cmmr.github.io/mieco/reference/bioenv.md),

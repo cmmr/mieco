@@ -21,17 +21,19 @@ prune_tree(tree, tips, root = c("mrca", "keep"), margin = 1L)
 
   A `phylo` object, as from
   [`read_tree()`](https://cmmr.github.io/mieco/reference/read_tree.md):
-  rooted or unrooted, with or without branch lengths. Not a phyloseq or
-  rbiom object: replace the tree inside one yourself.
+  rooted or unrooted, with or without branch lengths. Or a moxi object
+  ([`read_moxi()`](https://cmmr.github.io/mieco/reference/read_moxi.md)),
+  for the tree of its features. Not a phyloseq or rbiom object: replace
+  the tree inside one yourself.
 
 - tips:
 
   The tips to keep: their labels, as a character vector or a factor
   (repeats are ignored), or a count table, whose feature names are used:
   any table that mieco's functions take, such as a matrix, a data frame,
-  a sparse matrix, or a phyloseq, rbiom or (Tree)SummarizedExperiment
-  object. Every feature of a table is kept, also one with no counts.
-  Each must be a tip of `tree`.
+  a sparse matrix, or a phyloseq, rbiom, (Tree)SummarizedExperiment or
+  moxi object. Every feature of a table is kept, also one with no
+  counts. Each must be a tip of `tree`.
 
 - root:
 

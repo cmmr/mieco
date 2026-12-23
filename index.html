@@ -92,7 +92,7 @@
 <li><p><strong>Comprehensive Metrics:</strong> It implements 29 alpha and 59 beta diversity metrics, including classic and phylogenetic-aware methods like <strong>Faith’s PD</strong>, the <strong>complete UniFrac family</strong> and the compositional <strong>PhILR distance</strong>.</p></li>
 <li><p><strong>Ordination and Statistics:</strong> Ten ordination methods (PCoA, NMDS, UMAP, t-SNE, db-RDA, robust Aitchison PCA, and more), biplots, and five permutation tests (PERMANOVA, PERMDISP, ANOSIM, MRPP, and Mantel), so a whole analysis needs no other package.</p></li>
 <li><p><strong>Trusted Results:</strong> Every method is tested against the established package it replaces, such as <code>vegan</code>, <code>ape</code>, <code>scikit-bio</code>, <code>scikit-learn</code>, <code>uwot</code>, and <code>gemelli</code>. Results are identical for any number of threads, and random methods take a <code>seed</code>.</p></li>
-<li><p><strong>Ease of Use:</strong> The API is simple and integrates seamlessly with popular bioinformatics packages like <a href="http://joey711.github.io/phyloseq/" class="external-link"><code>phyloseq</code></a> and <a href="https://cmmr.github.io/rbiom/" class="external-link"><code>rbiom</code></a>.</p></li>
+<li><p><strong>Ease of Use:</strong> The API is simple and integrates seamlessly with popular bioinformatics packages like <a href="http://joey711.github.io/phyloseq/" class="external-link"><code>phyloseq</code></a> and <a href="https://cmmr.github.io/rbiom/" class="external-link"><code>rbiom</code></a>, and reads multi-omics datasets from <a href="https://github.com/cmmr/moxi" class="external-link"><code>moxi</code></a> files.</p></li>
 </ul>
 </div>
 <div class="section level2">
@@ -287,7 +287,7 @@
 <td align="left">Data preparation</td>
 <td align="left"></td>
 <td align="left">
-<code><a href="reference/rarefy.html">rarefy()</a></code>, <code><a href="reference/rarefaction_curve.html">rarefaction_curve()</a></code>, <code><a href="reference/normalize.html">normalize()</a></code> (also CSS, TMM, RLE and GMPR), <code><a href="reference/size_factors.html">size_factors()</a></code>, <code><a href="reference/read_tree.html">read_tree()</a></code>, <code><a href="reference/root_midpoint.html">root_midpoint()</a></code>, <code><a href="reference/prune_tree.html">prune_tree()</a></code>, <code><a href="reference/count_rollup.html">count_rollup()</a></code>, <code><a href="reference/filter_features.html">filter_features()</a></code>
+<code><a href="reference/rarefy.html">rarefy()</a></code>, <code><a href="reference/rarefaction_curve.html">rarefaction_curve()</a></code>, <code><a href="reference/normalize.html">normalize()</a></code> (also CSS, TMM, RLE and GMPR), <code><a href="reference/size_factors.html">size_factors()</a></code>, <code><a href="reference/read_moxi.html">read_moxi()</a></code>, <code><a href="reference/read_tree.html">read_tree()</a></code>, <code><a href="reference/root_midpoint.html">root_midpoint()</a></code>, <code><a href="reference/prune_tree.html">prune_tree()</a></code>, <code><a href="reference/count_rollup.html">count_rollup()</a></code>, <code><a href="reference/filter_features.html">filter_features()</a></code>
 </td>
 </tr>
 </tbody>
@@ -312,7 +312,7 @@
 <div class="section level3">
 <h3 id="with-phyloseq-or-rbiom-objects">With <code>phyloseq</code> or <code>rbiom</code> objects<a class="anchor" aria-label="anchor" href="#with-phyloseq-or-rbiom-objects"></a>
 </h3>
-<p>The easiest way to use <code>mieco</code> is with a <code>phyloseq</code>, <code>rbiom</code>, or <code>TreeSummarizedExperiment</code> object. These objects conveniently bundle the count data and phylogenetic tree.</p>
+<p>The easiest way to use <code>mieco</code> is with a <code>phyloseq</code>, <code>rbiom</code>, or <code>TreeSummarizedExperiment</code> object, or with a <code>moxi</code> file read by <code><a href="reference/read_moxi.html">read_moxi()</a></code>. These objects conveniently bundle the count data and phylogenetic tree.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://cmmr.github.io/mieco/">mieco</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">esophagus</span>, package <span class="op">=</span> <span class="st">'phyloseq'</span><span class="op">)</span></span>

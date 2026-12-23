@@ -129,8 +129,8 @@ matrix or data frame, such as phyloseq's <code>tax_table()</code> or rbiom's
 taxonomy; its rows are matched to the features by row name, by an
 <code>.otu</code> column, or else by position); a character vector of
 <code>";"</code>-separated lineages, one per feature; or <code>TRUE</code>, for the table
-held in a phyloseq, rbiom or (Tree)SummarizedExperiment <code>counts</code>.
-See <strong>Clades</strong>. Default <code>NULL</code>: test the features.</p></dd>
+held in a phyloseq, rbiom, (Tree)SummarizedExperiment or moxi
+<code>counts</code>. See <strong>Clades</strong>. Default <code>NULL</code>: test the features.</p></dd>
 
 
 <dt id="arg-margin">margin<a class="anchor" aria-label="anchor" href="#arg-margin"></a></dt>
@@ -393,9 +393,11 @@ seamlessly supports objects from the following biological data packages:</p><ul>
 <li><p><code>rbiom</code></p></li>
 <li><p><code>SummarizedExperiment</code></p></li>
 <li><p><code>TreeSummarizedExperiment</code></p></li>
+<li><p><code>moxi</code>, as <code><a href="read_moxi.html">read_moxi()</a></code> returns</p></li>
 </ul><p>From such an object mieco takes its count table (the samples are its
 columns in rbiom and SummarizedExperiment objects; phyloseq's
-<code>taxa_are_rows</code> says), its tree where a function takes <code>tree</code> and it
+<code>taxa_are_rows</code> and a moxi object's axes say; <code><a href="read_moxi.html">read_moxi()</a></code> tells which
+matrix of a moxi object it is), its tree where a function takes <code>tree</code> and it
 is not given, and its taxonomy where a function reads one
 (<code>feature_groups</code> naming a rank, such as <code>"Phylum"</code>; <code>taxonomy = TRUE</code>). Its sample metadata is <code>data</code> when <code>data</code> is not given and
 another argument names a column of it, such as

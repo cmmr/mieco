@@ -3529,6 +3529,25 @@
     now match two or more alpha metrics each, and give an error; exact
     names and aliases are unaffected.
 
+- New `read_moxi(file)` reads a moxi file
+  (<https://github.com/cmmr/moxi>), a binary format for datasets of
+  several matrices over one set of samples, with their metadata,
+  taxonomies and trees. It returns an object of class `"moxi"` (and
+  `"mieco"`, which prints its summary), with the same contents as the
+  moxi R package’s `moxi_read()` gives, and mieco’s functions take such
+  an object, from either package, wherever they take an rbiom or
+  phyloseq object: as `counts`, with its tree and taxonomy, and as
+  `data`. Given as `tree`, also to
+  [`plot_tree()`](https://cmmr.github.io/mieco/reference/plot_tree.md),
+  [`prune_tree()`](https://cmmr.github.io/mieco/reference/prune_tree.md)
+  and
+  [`root_midpoint()`](https://cmmr.github.io/mieco/reference/root_midpoint.md),
+  it stands for the tree of its features. They use the matrix that the
+  file names as its default, or its only one; `matrix` chooses another.
+  `sparse = TRUE` keeps sparse matrices sparse, and `verify` (`TRUE`)
+  checks the whole file first. moxi’s C reader (MIT) and Zstandard’s
+  decoder (BSD-3-Clause) are included, so no other package is needed.
+
 - New
   [`root_midpoint()`](https://cmmr.github.io/mieco/reference/root_midpoint.md)
   roots a tree at its midpoint, halfway along the longest path between

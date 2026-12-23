@@ -146,7 +146,9 @@ makes it: passing it through another package usually gives a plain
 object, and what is made from that starts a new history. An rbiom
 object given as <code>counts</code> carries the record of its count table: the
 <code>.mieco</code> attribute of <code>biom$counts</code>, which <code>rbiom::rarefy()</code> keeps from
-<code><a href="rarefy.html">rarefy()</a></code>, so a result made from it continues that history.</p>
+<code><a href="rarefy.html">rarefy()</a></code>, so a result made from it continues that history. So does a
+moxi object (<code><a href="read_moxi.html">read_moxi()</a></code>) in which a matrix's <code>values</code> were replaced
+with a mieco result.</p>
     </div>
     <div class="section level2">
     <h2 id="arithmetic-and-subsetting">Arithmetic and subsetting<a class="anchor" aria-label="anchor" href="#arithmetic-and-subsetting"></a></h2>

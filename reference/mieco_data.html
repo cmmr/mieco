@@ -69,19 +69,19 @@ keeps its data elsewhere would send as JSON.</p>
 
 
 <dl><dt id="arg-counts">counts<a class="anchor" aria-label="anchor" href="#arg-counts"></a></dt>
-<dd><p>A count table (samples in rows; or a phyloseq, rbiom or
-SummarizedExperiment object), or <code>NULL</code>.</p></dd>
+<dd><p>A count table (samples in rows; or a phyloseq, rbiom,
+SummarizedExperiment or moxi object), or <code>NULL</code>.</p></dd>
 
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
 <dd><p>A data frame of sample metadata, or <code>NULL</code>. When its row
 names are the samples of <code>counts</code>, only those rows are described.
 rbiom's metadata (<code>biom$metadata</code>), whose samples are a column
-<code>.sample</code>, or an rbiom, phyloseq or SummarizedExperiment object,
-whose metadata it is, serve too, as for every function's <code>data</code>.
-Without <code>data</code>, an rbiom, phyloseq or SummarizedExperiment
-<code>counts</code> gives its own metadata, as the functions take it when an
-argument names one of its columns.</p></dd>
+<code>.sample</code>, or an rbiom, phyloseq, SummarizedExperiment or moxi
+object, whose metadata it is, serve too, as for every function's
+<code>data</code>. Without <code>data</code>, such an object as <code>counts</code> gives its own
+metadata, as the functions take it when an argument names one of
+its columns.</p></dd>
 
 
 <dt id="arg-tree">tree<a class="anchor" aria-label="anchor" href="#arg-tree"></a></dt>
@@ -98,7 +98,7 @@ each, and <code>factor</code>, whether it is a factor, whose levels have an orde
 for a numeric one, <code>n_distinct</code>, its number of distinct values),
 <code>n_samples</code>, <code>features</code>, <code>n_features</code>, <code>tips</code> and <code>tree</code>
 (whether there is a tree), <code>ranks</code> (the ranks of the taxonomy that a
-phyloseq, rbiom or SummarizedExperiment <code>counts</code> holds, which
+phyloseq, rbiom, SummarizedExperiment or moxi <code>counts</code> holds, which
 <code>feature_groups</code> can name), and <code>values</code>: what the table holds,
 <code>"counts"</code> (whole numbers), <code>"proportions"</code> (each sample's values add
 up to 1) or <code>"abundances"</code> (any other non-negative values). Fields that

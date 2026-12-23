@@ -118,8 +118,8 @@ gives the same result, for any <code>cpus</code>. Default: <code>0</code>.</p></
 as <code><a href="normalize.html">normalize()</a></code> returns it: the same orientation (an object's: samples in rows) and dimnames, a base
 <code>matrix</code> for a base <code>matrix</code>, the same <span class="pkg">Matrix</span> class (<code>dgCMatrix</code>,
 <code>dgTMatrix</code>, <code>dgeMatrix</code>) or a <span class="pkg">slam</span> <code>simple_triplet_matrix</code> for
-those, with zeros not stored; and a <code>phyloseq</code>, <code>rbiom</code>, or
-<code>SummarizedExperiment</code> object gives its count matrix. Each sample's
+those, with zeros not stored; and a <code>phyloseq</code>, <code>rbiom</code>,
+<code>SummarizedExperiment</code> or <code>moxi</code> object gives its count matrix. Each sample's
 values sum to its <code>load</code>.</p>
 <p><code>qmp_rarefy()</code>'s result also has attributes <code>sampling_depth</code> (each
 sample's \(s_i\)) and <code>target</code> (its \(t_i\), the number of reads
@@ -225,9 +225,11 @@ seamlessly supports objects from the following biological data packages:</p><ul>
 <li><p><code>rbiom</code></p></li>
 <li><p><code>SummarizedExperiment</code></p></li>
 <li><p><code>TreeSummarizedExperiment</code></p></li>
+<li><p><code>moxi</code>, as <code><a href="read_moxi.html">read_moxi()</a></code> returns</p></li>
 </ul><p>From such an object mieco takes its count table (the samples are its
 columns in rbiom and SummarizedExperiment objects; phyloseq's
-<code>taxa_are_rows</code> says), its tree where a function takes <code>tree</code> and it
+<code>taxa_are_rows</code> and a moxi object's axes say; <code><a href="read_moxi.html">read_moxi()</a></code> tells which
+matrix of a moxi object it is), its tree where a function takes <code>tree</code> and it
 is not given, and its taxonomy where a function reads one
 (<code>feature_groups</code> naming a rank, such as <code>"Phylum"</code>; <code>taxonomy = TRUE</code>). Its sample metadata is <code>data</code> when <code>data</code> is not given and
 another argument names a column of it, such as

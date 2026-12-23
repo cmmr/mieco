@@ -17,8 +17,11 @@ root_midpoint(tree, edge_labels = FALSE)
 
   A `phylo` object with branch lengths, as from
   [`read_tree()`](https://cmmr.github.io/mieco/reference/read_tree.md).
-  Rooted or unrooted; its root need not be node `Ntip + 1`. Not a
-  phyloseq or rbiom object: replace the tree inside one yourself.
+  Rooted or unrooted; its root need not be node `Ntip + 1`. Or a moxi
+  object
+  ([`read_moxi()`](https://cmmr.github.io/mieco/reference/read_moxi.md)),
+  for the tree of its features. Not a phyloseq or rbiom object: replace
+  the tree inside one yourself.
 
 - edge_labels:
 

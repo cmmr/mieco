@@ -311,15 +311,21 @@ packages:
 
 - `TreeSummarizedExperiment`
 
+- `moxi`, as
+  [`read_moxi()`](https://cmmr.github.io/mieco/reference/read_moxi.md)
+  returns
+
 From such an object mieco takes its count table (the samples are its
 columns in rbiom and SummarizedExperiment objects; phyloseq's
-`taxa_are_rows` says), its tree where a function takes `tree` and it is
-not given, and its taxonomy where a function reads one (`feature_groups`
-naming a rank, such as `"Phylum"`; `taxonomy = TRUE`). Its sample
-metadata is `data` when `data` is not given and another argument names a
-column of it, such as `random_forest(biom, y = "Body Site")` or a
-formula's variables; the call records no `data`, since the object
-carries it. Not for
+`taxa_are_rows` and a moxi object's axes say;
+[`read_moxi()`](https://cmmr.github.io/mieco/reference/read_moxi.md)
+tells which matrix of a moxi object it is), its tree where a function
+takes `tree` and it is not given, and its taxonomy where a function
+reads one (`feature_groups` naming a rank, such as `"Phylum"`;
+`taxonomy = TRUE`). Its sample metadata is `data` when `data` is not
+given and another argument names a column of it, such as
+`random_forest(biom, y = "Body Site")` or a formula's variables; the
+call records no `data`, since the object carries it. Not for
 [`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md),
 `forward_select()` and
 [`bioenv()`](https://cmmr.github.io/mieco/reference/bioenv.md), whose
@@ -423,7 +429,7 @@ of explanatory variables. *Ecology*, 89, 2623-2632.
     fs <- forward_select(bray(counts), ~ ph + temp + depth + site, meta)
     attr(fs, 'selected')
 #> ~ph + temp
-#> <environment: 0x5620305a5640>
+#> <environment: 0x560b081b60f0>
     varpart(bray(counts), env = attr(fs, 'selected'), site = ~ site, data = meta)
 #> Variation partitioning by db-RDA: 40 samples, 2 sets
 #> Total inertia: 1.5469

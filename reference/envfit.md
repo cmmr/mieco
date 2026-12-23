@@ -58,11 +58,11 @@ envfit(
   fitted as a vector. Accepts the same objects as
   [`beta_div()`](https://cmmr.github.io/mieco/reference/beta_div.md): a
   numeric matrix (samples in rows, or in columns with `margin = 2`), a
-  sparse matrix from Matrix or slam, or a `phyloseq`, `rbiom`, or
-  `SummarizedExperiment` object. Sparse tables are never made dense.
-  Samples are matched by name to `ord`'s row names, and samples not in
-  `ord` are ignored; without names, they must be in the same order as
-  `ord`. Give `data`, `counts`, or both.
+  sparse matrix from Matrix or slam, or a `phyloseq`, `rbiom`,
+  `SummarizedExperiment` or `moxi` object. Sparse tables are never made
+  dense. Samples are matched by name to `ord`'s row names, and samples
+  not in `ord` are ignored; without names, they must be in the same
+  order as `ord`. Give `data`, `counts`, or both.
 
 - margin:
 

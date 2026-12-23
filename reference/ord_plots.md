@@ -410,8 +410,8 @@ the `plot_*()` function, after `x`:
 - `data`: A data frame of sample metadata, with one row per sample
   (matched by row name, else in order), when `groups` names one of its
   columns. rbiom's metadata (`biom$metadata`) is matched by its
-  `.sample` column, and an rbiom or phyloseq object gives its metadata
-  (see **Input Types** in
+  `.sample` column, and an rbiom, phyloseq or moxi object gives its
+  metadata (see **Input Types** in
   [`bray()`](https://cmmr.github.io/mieco/reference/bray.md)). Samples
   with a missing group (`NA`) are drawn as a group of their own: see
   [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md).

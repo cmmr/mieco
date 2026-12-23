@@ -82,16 +82,17 @@ pruned tree.</p>
 
 <dl><dt id="arg-tree">tree<a class="anchor" aria-label="anchor" href="#arg-tree"></a></dt>
 <dd><p>A <code>phylo</code> object, as from <code><a href="read_tree.html">read_tree()</a></code>: rooted or unrooted,
-with or without branch lengths. Not a phyloseq or rbiom object:
-replace the tree inside one yourself.</p></dd>
+with or without branch lengths. Or a moxi object (<code><a href="read_moxi.html">read_moxi()</a></code>), for
+the tree of its features. Not a phyloseq or rbiom object: replace
+the tree inside one yourself.</p></dd>
 
 
 <dt id="arg-tips">tips<a class="anchor" aria-label="anchor" href="#arg-tips"></a></dt>
 <dd><p>The tips to keep: their labels, as a character vector or a
 factor (repeats are ignored), or a count table, whose feature names
 are used: any table that mieco's functions take, such as a matrix,
-a data frame, a sparse matrix, or a phyloseq, rbiom or
-(Tree)SummarizedExperiment object. Every feature of a table is
+a data frame, a sparse matrix, or a phyloseq, rbiom,
+(Tree)SummarizedExperiment or moxi object. Every feature of a table is
 kept, also one with no counts. Each must be a tip of <code>tree</code>.</p></dd>
 
 

@@ -118,7 +118,9 @@ object, and what is made from that starts a new history. An rbiom object
 given as `counts` carries the record of its count table: the `.mieco`
 attribute of `biom$counts`, which `rbiom::rarefy()` keeps from
 [`rarefy()`](https://cmmr.github.io/mieco/reference/rarefy.md), so a
-result made from it continues that history.
+result made from it continues that history. So does a moxi object
+([`read_moxi()`](https://cmmr.github.io/mieco/reference/read_moxi.md))
+in which a matrix's `values` were replaced with a mieco result.
 
 ## Arithmetic and subsetting
 

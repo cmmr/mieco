@@ -266,6 +266,13 @@
 - **Charles F. F. Karney**. Contributor, copyright holder.  
   GeographicLib's geodesic routines (geo_dist(method = 'geodesic'))
 
+- **moxi authors**. Copyright holder.  
+  moxi's C library, which reads moxi files (read_moxi())
+
+- **Meta Platforms, Inc. and affiliates**. Contributor, copyright
+  holder.  
+  the decoder of the Zstandard library (read_moxi())
+
 - **Claire Duvallet**. Contributor, copyright holder.  
   percentile normalization (percentile_norm()), ported from
   'q2-perc-norm'

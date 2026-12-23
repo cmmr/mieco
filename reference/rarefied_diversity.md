@@ -54,8 +54,8 @@ alpha_div_rarefied(
 - counts:
 
   A count table (samples \\\times\\ features) of whole numbers; see
-  **Input Types**. A `phyloseq`, `rbiom` or `TreeSummarizedExperiment`
-  object's tree is used for the phylogenetic metrics.
+  **Input Types**. A `phyloseq`, `rbiom`, `TreeSummarizedExperiment` or
+  `moxi` object's tree is used for the phylogenetic metrics.
 
 - metric:
 
@@ -99,8 +99,8 @@ alpha_div_rarefied(
 - margin:
 
   The margin containing samples: `1` if samples are rows, `2` if samples
-  are columns. Ignored for `phyloseq`, `rbiom` and
-  `SummarizedExperiment` objects. Default: `1`.
+  are columns. Ignored for `phyloseq`, `rbiom`, `SummarizedExperiment`
+  and `moxi` objects. Default: `1`.
 
 - norm:
 

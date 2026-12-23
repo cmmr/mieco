@@ -16,8 +16,9 @@ count_rollup(counts, feature_groups, margin = 1L, cpus = n_cpus())
 
   A count table: a numeric matrix, a sparse matrix (`dgCMatrix`,
   `dgTMatrix`, `dgeMatrix` or slam's `simple_triplet_matrix`), or an
-  object holding one (`phyloseq`, `rbiom`, `SummarizedExperiment`).
-  Proportions and other values that only rescale each sample (see
+  object holding one (`phyloseq`, `rbiom`, `SummarizedExperiment`,
+  `moxi`). Proportions and other values that only rescale each sample
+  (see
   [mieco_norm](https://cmmr.github.io/mieco/reference/mieco_norm.md))
   can be summed as well as counts.
 
@@ -27,9 +28,9 @@ count_rollup(counts, feature_groups, margin = 1L, cpus = n_cpus())
   or logical vector with one value per feature, matched to the features
   by name when its values are named by every feature of `counts`, else
   by position. `NA` is the group `"Unassigned"`. Or, when `counts` is a
-  phyloseq, rbiom or (Tree)SummarizedExperiment object with a taxonomy,
-  the name of one of its ranks, such as `"Phylum"` (ignoring case).
-  Required.
+  phyloseq, rbiom, (Tree)SummarizedExperiment or moxi object with a
+  taxonomy, the name of one of its ranks, such as `"Phylum"` (ignoring
+  case). Required.
 
 - margin:
 
@@ -49,12 +50,12 @@ count_rollup(counts, feature_groups, margin = 1L, cpus = n_cpus())
 The summed table, with a feature for each group: the same class
 (`matrix`, `dgCMatrix`, ...) as `counts`, with the same samples. A table
 keeps its orientation (`margin`). An object (`rbiom`, `phyloseq`,
-`SummarizedExperiment`) gives its summed count table with the samples in
-rows, as every mieco function takes a table by default, whichever way
-the object stores it: `bray(count_rollup(biom, "Genus"))` needs no
-`margin`. The table doesn't carry the object's sample metadata: give
-`data = biom` to the functions that read it. A base `matrix` has the
-class `c("mieco", "matrix", "array")` and prints as a plain matrix;
+`SummarizedExperiment`, `moxi`) gives its summed count table with the
+samples in rows, as every mieco function takes a table by default,
+whichever way the object stores it: `bray(count_rollup(biom, "Genus"))`
+needs no `margin`. The table doesn't carry the object's sample metadata:
+give `data = biom` to the functions that read it. A base `matrix` has
+the class `c("mieco", "matrix", "array")` and prints as a plain matrix;
 every result carries the `.mieco` record of the table it was made from
 (see
 [mieco_norm](https://cmmr.github.io/mieco/reference/mieco_norm.md)), and

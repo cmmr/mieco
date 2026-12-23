@@ -174,7 +174,8 @@ sub- and superscripts), never as markup.
     also builds from parts (see "Models");
 
   - `"rank"`: the name of a rank of the taxonomy held by the counts (a
-    phyloseq, rbiom or SummarizedExperiment object), such as `"Phylum"`;
+    phyloseq, rbiom, SummarizedExperiment or moxi object), such as
+    `"Phylum"`;
     [`mieco_check()`](https://cmmr.github.io/mieco/reference/mieco_check.md)
     checks it against `data$ranks`;
 
@@ -476,5 +477,5 @@ for the methods each wrapper runs.
 
     # Every function described.
     length(mieco_schema())
-#> [1] 384
+#> [1] 385
 ```

@@ -104,9 +104,9 @@ order, and every sample:
   `dgeMatrix`, `simple_triplet_matrix` or `data.frame`), in the same
   orientation, sparse tables built from their stored values and kept
   sparse, with the names of `counts`. An object (`rbiom`, `phyloseq`,
-  `SummarizedExperiment`) gives its filtered count table with the
-  samples in rows, as every mieco function takes a table by default; to
-  filter the object itself, give the names (`value = "names"`) to its
+  `SummarizedExperiment`, `moxi`) gives its filtered count table with
+  the samples in rows, as every mieco function takes a table by default;
+  to filter the object itself, give the names (`value = "names"`) to its
   own function, such as phyloseq's `prune_taxa()`.
 
 - the values of `counts`, unchanged (also with a fractional
@@ -294,15 +294,21 @@ packages:
 
 - `TreeSummarizedExperiment`
 
+- `moxi`, as
+  [`read_moxi()`](https://cmmr.github.io/mieco/reference/read_moxi.md)
+  returns
+
 From such an object mieco takes its count table (the samples are its
 columns in rbiom and SummarizedExperiment objects; phyloseq's
-`taxa_are_rows` says), its tree where a function takes `tree` and it is
-not given, and its taxonomy where a function reads one (`feature_groups`
-naming a rank, such as `"Phylum"`; `taxonomy = TRUE`). Its sample
-metadata is `data` when `data` is not given and another argument names a
-column of it, such as `random_forest(biom, y = "Body Site")` or a
-formula's variables; the call records no `data`, since the object
-carries it. Not for
+`taxa_are_rows` and a moxi object's axes say;
+[`read_moxi()`](https://cmmr.github.io/mieco/reference/read_moxi.md)
+tells which matrix of a moxi object it is), its tree where a function
+takes `tree` and it is not given, and its taxonomy where a function
+reads one (`feature_groups` naming a rank, such as `"Phylum"`;
+`taxonomy = TRUE`). Its sample metadata is `data` when `data` is not
+given and another argument names a column of it, such as
+`random_forest(biom, y = "Body Site")` or a formula's variables; the
+call records no `data`, since the object carries it. Not for
 [`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md),
 [`forward_select()`](https://cmmr.github.io/mieco/reference/forward_select.md)
 and [`bioenv()`](https://cmmr.github.io/mieco/reference/bioenv.md),

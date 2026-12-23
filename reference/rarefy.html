@@ -141,7 +141,7 @@ reaches it (see "Coverage-Based Rarefaction"). Give <code>depth</code> or
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A rarefied matrix. The output class (<code>matrix</code>, <code>dgCMatrix</code>, etc.)
 matches the input class, and so does its orientation (<code>margin</code>);
-a <code>phyloseq</code>, <code>rbiom</code> or <code>SummarizedExperiment</code> object gives its
+a <code>phyloseq</code>, <code>rbiom</code>, <code>SummarizedExperiment</code> or <code>moxi</code> object gives its
 rarefied count matrix with the samples in rows, however the
 object stores them. (<code>rarefy(biom$counts, margin = 2)</code> keeps
 rbiom's own taxa-by-samples layout.) It records <code>"rarefy"</code> in
@@ -212,9 +212,11 @@ seamlessly supports objects from the following biological data packages:</p><ul>
 <li><p><code>rbiom</code></p></li>
 <li><p><code>SummarizedExperiment</code></p></li>
 <li><p><code>TreeSummarizedExperiment</code></p></li>
+<li><p><code>moxi</code>, as <code><a href="read_moxi.html">read_moxi()</a></code> returns</p></li>
 </ul><p>From such an object mieco takes its count table (the samples are its
 columns in rbiom and SummarizedExperiment objects; phyloseq's
-<code>taxa_are_rows</code> says), its tree where a function takes <code>tree</code> and it
+<code>taxa_are_rows</code> and a moxi object's axes say; <code><a href="read_moxi.html">read_moxi()</a></code> tells which
+matrix of a moxi object it is), its tree where a function takes <code>tree</code> and it
 is not given, and its taxonomy where a function reads one
 (<code>feature_groups</code> naming a rank, such as <code>"Phylum"</code>; <code>taxonomy = TRUE</code>). Its sample metadata is <code>data</code> when <code>data</code> is not given and
 another argument names a column of it, such as

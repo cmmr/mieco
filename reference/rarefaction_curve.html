@@ -94,8 +94,8 @@ show which depth to rarefy to, and how many samples that depth keeps.</p>
 
 <dl><dt id="arg-counts">counts<a class="anchor" aria-label="anchor" href="#arg-counts"></a></dt>
 <dd><p>A count table (samples \(\times\) features) of whole
-numbers; see <strong>Input Types</strong>. A <code>phyloseq</code>, <code>rbiom</code> or
-<code>TreeSummarizedExperiment</code> object's tree is used for the
+numbers; see <strong>Input Types</strong>. A <code>phyloseq</code>, <code>rbiom</code>,
+<code>TreeSummarizedExperiment</code> or <code>moxi</code> object's tree is used for the
 phylogenetic metrics.</p></dd>
 
 
@@ -156,7 +156,8 @@ places. E.g. the default <code>digits=3</code> could return <code>6.392</code>.<
 <dt id="arg-tree">tree<a class="anchor" aria-label="anchor" href="#arg-tree"></a></dt>
 <dd><p>A <code>phylo</code>-class object representing the phylogenetic tree for
 the OTUs in <code>counts</code>. The OTU identifiers given by <code>colnames(counts)</code>
-must be present in <code>tree</code>. Can be omitted if a tree is embedded with
+must be present in <code>tree</code>. A moxi object (<code><a href="read_moxi.html">read_moxi()</a></code>) stands for
+the tree of its features. Can be omitted if a tree is embedded with
 the <code>counts</code> object or as <code>attr(counts, 'tree')</code>. For <code><a href="faith.html">faith()</a></code>,
 <code><a href="hill_phylo.html">hill_phylo()</a></code>, <code><a href="shannon_phylo.html">shannon_phylo()</a></code> and the UniFrac variants other
 than <code><a href="weighted_unifrac.html">weighted_unifrac()</a></code>, the result depends on where the tree is

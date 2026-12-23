@@ -264,7 +264,7 @@ identical from run to run and for any number of <code>cpus</code>.</p>
 
 <p>Every ordination function (<code><a href="pcoa.html">pcoa()</a></code>, <code><a href="pca.html">pca()</a></code>, <code><a href="rpca.html">rpca()</a></code>, <code><a href="dbrda.html">dbrda()</a></code>, <code><a href="capda.html">capda()</a></code>,
 <code><a href="capscale.html">capscale()</a></code>, <code><a href="mds.html">mds()</a></code>, <code><a href="nmds.html">nmds()</a></code>, <code><a href="isomap.html">isomap()</a></code>, <code><a href="tsne.html">tsne()</a></code>, <code><a href="umap.html">umap()</a></code>,
-<code><a href="phate.html">phate()</a></code>, <code><a href="diffusion_map.html">diffusion_map()</a></code>, and so
+<code><a href="phate.html">phate()</a></code>, <code><a href="largevis.html">largevis()</a></code>, <code><a href="diffusion_map.html">diffusion_map()</a></code>, and so
 <code><a href="dist_ord.html">dist_ord()</a></code>) returns the same kind of
 object: a numeric matrix with one row per sample and one column per
 axis, so that it can go straight into a data frame. Rows are
@@ -308,9 +308,11 @@ seamlessly supports objects from the following biological data packages:</p><ul>
 <li><p><code>rbiom</code></p></li>
 <li><p><code>SummarizedExperiment</code></p></li>
 <li><p><code>TreeSummarizedExperiment</code></p></li>
+<li><p><code>moxi</code>, as <code><a href="read_moxi.html">read_moxi()</a></code> returns</p></li>
 </ul><p>From such an object mieco takes its count table (the samples are its
 columns in rbiom and SummarizedExperiment objects; phyloseq's
-<code>taxa_are_rows</code> says), its tree where a function takes <code>tree</code> and it
+<code>taxa_are_rows</code> and a moxi object's axes say; <code><a href="read_moxi.html">read_moxi()</a></code> tells which
+matrix of a moxi object it is), its tree where a function takes <code>tree</code> and it
 is not given, and its taxonomy where a function reads one
 (<code>feature_groups</code> naming a rank, such as <code>"Phylum"</code>; <code>taxonomy = TRUE</code>). Its sample metadata is <code>data</code> when <code>data</code> is not given and
 another argument names a column of it, such as

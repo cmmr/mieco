@@ -72,7 +72,7 @@ there. The groups become the features of the result, named after them.</p>
 <dd><p>A count table: a numeric matrix, a sparse matrix
 (<code>dgCMatrix</code>, <code>dgTMatrix</code>, <code>dgeMatrix</code> or slam's
 <code>simple_triplet_matrix</code>), or an object holding one (<code>phyloseq</code>,
-<code>rbiom</code>, <code>SummarizedExperiment</code>). Proportions and other values
+<code>rbiom</code>, <code>SummarizedExperiment</code>, <code>moxi</code>). Proportions and other values
 that only rescale each sample (see <a href="mieco_norm.html">mieco_norm</a>) can be summed as
 well as counts.</p></dd>
 
@@ -82,9 +82,9 @@ well as counts.</p></dd>
 character, numeric, factor or logical vector with one value per
 feature, matched to the features by name when its values are
 named by every feature of <code>counts</code>, else by position. <code>NA</code> is the
-group <code>"Unassigned"</code>. Or, when <code>counts</code> is a phyloseq, rbiom or
-(Tree)SummarizedExperiment object with a taxonomy, the name of one
-of its ranks, such as <code>"Phylum"</code> (ignoring case).
+group <code>"Unassigned"</code>. Or, when <code>counts</code> is a phyloseq, rbiom,
+(Tree)SummarizedExperiment or moxi object with a taxonomy, the name
+of one of its ranks, such as <code>"Phylum"</code> (ignoring case).
 Required.</p></dd>
 
 
@@ -105,9 +105,9 @@ within any limits set on it. Results are the same for any <code>cpus</code>.</p>
     <p>The summed table, with a feature for each group: the same class
 (<code>matrix</code>, <code>dgCMatrix</code>, ...) as <code>counts</code>, with the same samples. A
 table keeps its orientation (<code>margin</code>). An object (<code>rbiom</code>,
-<code>phyloseq</code>, <code>SummarizedExperiment</code>) gives its summed count table with
-the samples in rows, as every mieco function takes a table by
-default, whichever way the object stores it: <code>bray(count_rollup(biom, "Genus"))</code> needs no <code>margin</code>. The table doesn't carry the object's
+<code>phyloseq</code>, <code>SummarizedExperiment</code>, <code>moxi</code>) gives its summed count
+table with the samples in rows, as every mieco function takes a table
+by default, whichever way the object stores it: <code>bray(count_rollup(biom, "Genus"))</code> needs no <code>margin</code>. The table doesn't carry the object's
 sample metadata: give <code>data = biom</code> to the functions that read it. A
 base <code>matrix</code> has the class <code>c("mieco", "matrix", "array")</code> and prints as a plain matrix; every result carries the
 <code>.mieco</code> record of the table it was made from (see <a href="mieco_norm.html">mieco_norm</a>), and

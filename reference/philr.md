@@ -35,9 +35,9 @@ philr(
 - tree:
 
   A `phylo` object whose tips include every feature of `counts`, or
-  `NULL` to use the tree inside `counts` (a phyloseq, rbiom or
-  TreeSummarizedExperiment object, or `attr(counts, 'tree')`). See **The
-  tree**.
+  `NULL` to use the tree inside `counts` (a phyloseq, rbiom,
+  TreeSummarizedExperiment or moxi object, or `attr(counts, 'tree')`).
+  See **The tree**.
 
 - margin:
 
@@ -225,15 +225,21 @@ packages:
 
 - `TreeSummarizedExperiment`
 
+- `moxi`, as
+  [`read_moxi()`](https://cmmr.github.io/mieco/reference/read_moxi.md)
+  returns
+
 From such an object mieco takes its count table (the samples are its
 columns in rbiom and SummarizedExperiment objects; phyloseq's
-`taxa_are_rows` says), its tree where a function takes `tree` and it is
-not given, and its taxonomy where a function reads one (`feature_groups`
-naming a rank, such as `"Phylum"`; `taxonomy = TRUE`). Its sample
-metadata is `data` when `data` is not given and another argument names a
-column of it, such as `random_forest(biom, y = "Body Site")` or a
-formula's variables; the call records no `data`, since the object
-carries it. Not for
+`taxa_are_rows` and a moxi object's axes say;
+[`read_moxi()`](https://cmmr.github.io/mieco/reference/read_moxi.md)
+tells which matrix of a moxi object it is), its tree where a function
+takes `tree` and it is not given, and its taxonomy where a function
+reads one (`feature_groups` naming a rank, such as `"Phylum"`;
+`taxonomy = TRUE`). Its sample metadata is `data` when `data` is not
+given and another argument names a column of it, such as
+`random_forest(biom, y = "Body Site")` or a formula's variables; the
+call records no `data`, since the object carries it. Not for
 [`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md),
 [`forward_select()`](https://cmmr.github.io/mieco/reference/forward_select.md)
 and [`bioenv()`](https://cmmr.github.io/mieco/reference/bioenv.md),

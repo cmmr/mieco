@@ -122,9 +122,9 @@ form where zeros stay zero:
   class, and a slam `simple_triplet_matrix` gives a
   `simple_triplet_matrix`. Zeros are not stored.
 
-- A `phyloseq`, `rbiom`, or `SummarizedExperiment` object gives its
-  normalized count matrix (not the object), with the samples in rows,
-  however the object stores them.
+- A `phyloseq`, `rbiom`, `SummarizedExperiment` or `moxi` object gives
+  its normalized count matrix (not the object), with the samples in
+  rows, however the object stores them.
 
 `norm = 'clr'` (and `'log'`) always gives a dense base `matrix`, since
 every zero becomes a (usually negative) value, which can take far more
