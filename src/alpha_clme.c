@@ -554,7 +554,7 @@ static int cl_theta (const cl_pattern *pt, const double *M, const double *h, con
 // iteration's variance updates stop changing), by projected
 // Fisher scoring from the values given: tau^2 >= 0, sigma^2_g
 // >= floor. N: the count of each subject's rows in each group
-// (Q x kv). w: Q kv + 3 c c + 5 c, c = 1 + kv.
+// (Q x kv). w: Q kv + 3 c c + 6 c, c = 1 + kv.
 //======================================================
 
 // -2 log-likelihood, up to a constant. The residual part is summed as
@@ -586,14 +586,16 @@ static int cl_var (const cl_metric *m, const double *r, double floor, double *ph
   double *nw  = sc + c;                 // c
   double *d   = nw + c;                 // c
   double *lo  = d + c;                  // c: the bounds
-  double *tmp = lo + c;                 // c c + c
+  double *prev = lo + c;                // c
+  double *tmp = prev + c;               // c c + c
 
   for (int i = 0; i < Q * kv; i++) N[i] = 0;
   for (int i = 0; i < m->n; i++) N[m->sub[i] + m->vg[i] * Q] += 1;
-  for (int i = 0; i < c; i++) lo[i] = (i == 0) ? 0 : floor;
+  for (int i = 0; i < c; i++) { lo[i] = (i == 0) ? 0 : floor; prev[i] = 0; }
 
   // Near the maximum the likelihood is flat to rounding, and scoring can
-  // overshoot there: steps that don't get smaller are halved (`damp`).
+  // overshoot there: when the score points back against the last move
+  // (`prev`) and the moves hardly get smaller, they are halved (`damp`).
   double ll = cl_loglik(m, r, phi, N), damp = 1, last = R_PosInf;
   for (int it = 0; it < CL_ITERS; it++) {
 
@@ -629,6 +631,9 @@ static int cl_var (const cl_metric *m, const double *r, double floor, double *ph
       }
     }
     for (int g = 0; g < kv; g++) I[(1 + g) * c] = I[1 + g];
+
+    double back = 0;
+    for (int i = 0; i < c; i++) back += sc[i] * prev[i];
 
     // The step d = I^-1 sc of the variances that are free: not
     // those at their bound that the score, or the step, would
@@ -673,9 +678,9 @@ static int cl_var (const cl_metric *m, const double *r, double floor, double *ph
       if (up) ll = ln;
     }
     if (!up) break;  // # nocov: at the maximum already, to rounding
-    for (int i = 0; i < c; i++) phi[i] = nw[i];
+    for (int i = 0; i < c; i++) { prev[i] = nw[i] - phi[i]; phi[i] = nw[i]; }
     if (move <= 1e-14 * size) break;
-    if (move > 0.7 * last && damp > 0.05) damp /= 2;
+    if (back < 0 && move > 0.5 * last) damp /= 2;
     last = move;
   }
   return 1;
@@ -977,7 +982,7 @@ static size_t cl_em_wlen (int n, int Q) {
   size_t inv   = P * P + P, iso = 2 * K * K + K + qp_wlen(cl_rmax, cl_K);
   size_t gls   = cl_gls_wlen(), exact = n + 2 * P + P * P + K + gls;
   size_t th    = 2 * P * P + 2 * P + 2 * K + inv + iso;
-  size_t var   = (size_t) Q * kv + 3 * c * c + 5 * c;
+  size_t var   = (size_t) Q * kv + 3 * c * c + 6 * c;
   size_t mixed = n + 2 * P + P * P + K + c + th + var + gls;
   return (exact > mixed ? exact : mixed) + P + 8;
 }
