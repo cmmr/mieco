@@ -110,7 +110,9 @@ and:
 table has a column of that name; \code{"split"} for values), \code{levels} (a data
 frame with a row per level: its number of samples, \code{n_samples}, whether
 it was \code{tested}, and the \code{reason} when not), \code{adjust} (\code{"all"} or
-\code{"level"}), and \code{p_adjust} (the method).
+\code{"level"}) and \code{p_adjust} (the method), both \code{NULL} for an analysis without
+p-values, \code{samples} (each sample's level, in the order of the input, \code{NA}
+for those left out), and \code{fn} (the function).
 \item \code{fits}: the levels' own results, named by level.
 }
 
@@ -165,7 +167,10 @@ couldn't be tested has a panel too, with the reason.
 \item \code{\link[=plot_forest]{plot_forest()}} draws one forest, with the pairs of each level under
 its name.
 \item \code{\link[=plot_scatter]{plot_scatter()}} of an ordination, \code{\link[=plot_envfit]{plot_envfit()}} and \code{\link[=plot_contour]{plot_contour()}}
-draw a panel per level, each with axes of its own.
+draw a panel per level, each with axes of its own. The functions' other
+plot, \code{\link[=plot_rank]{plot_rank()}}, is for one level: it names features, by loadings on
+axes that differ between the levels.
+\item \code{\link[=plot_composition]{plot_composition()}} with \code{split} draws its bars in a panel per level.
 }
 
 P-values shown are the adjusted ones, over all the levels, as the caption

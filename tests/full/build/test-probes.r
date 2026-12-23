@@ -75,7 +75,7 @@ grDevices::pdf(NULL)
 # Parts that a function's results can have, but its probe's doesn't.
 PARTS_SOMETIMES <- list(
   anosim = 'pairwise', mrpp = 'pairwise', permanova = 'pairwise', permdisp = 'pairwise', dist_test = 'pairwise',
-  count_ord = 'biplot', dist_ord = 'biplot', rda = 'biplot',  # with constraints
+  count_ord = c('biplot', 'fit'), dist_ord = c('biplot', 'fit'), rda = c('biplot', 'fit'),  # with constraints
   beta_partition_multi = 'draws',                             # with `n_sites`
   alpha_kruskal = 'pairwise', alpha_test = 'pairwise', split_level = 'pairwise',
   alpha_lm = c('pairwise', 'means', 'random_effects'), alpha_gam = c('pairwise', 'means') )

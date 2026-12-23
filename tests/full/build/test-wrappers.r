@@ -34,7 +34,7 @@
   for (id in w$wrapper[w$design])
     expect_identical(
       names(formals(get(id, asNamespace('mieco'))))[-(1:2)],
-      c('groups', 'data', 'given', '...', 'formula', if (id == 'alpha_test') 'split') )
+      c('groups', 'data', 'given', '...', 'formula', if (id %in% c('alpha_test', 'dist_ord', 'count_ord')) 'split') )
   expect_error(list_methods('pcoa'), 'must be one of')
   expect_error(list_methods(c('dist_ord', 'da_test')), 'must be one of')
 

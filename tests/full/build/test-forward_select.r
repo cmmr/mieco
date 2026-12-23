@@ -179,7 +179,7 @@
   expect_identical(no_mieco(f1), no_mieco(
     forward_select(counts[-n, ], ~ ph + temp + z1 + z2 + site + nas, m1, norm = 'hellinger', permutations = 99L) ))
   # A column named in `formula` still fails as before.
-  expect_error(forward_select(counts, ~ ph + kind, m1, permutations = 9L), 'contrasts')
+  expect_error(forward_select(counts, ~ ph + kind, m1, permutations = 9L), "'kind' has only one")
   expect_error(suppressMessages(forward_select(counts, data = m1[c('kind', 'one')], permutations = 9L)),
                'No column of `data` varies among the samples')
 
