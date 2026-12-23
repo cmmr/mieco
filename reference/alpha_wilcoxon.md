@@ -739,7 +739,11 @@ diversity depends on sequencing depth, so test values that are
 comparable across samples
 ([`alpha_div_rarefied()`](https://cmmr.github.io/mieco/reference/rarefied_diversity.md),
 [`hill_standardize()`](https://cmmr.github.io/mieco/reference/hill_extrapolation.md)),
-or add log depth to the model.
+or add log depth to the model. For ordered groups (doses, stages): a
+trend across them, whether the means rise, fall or peak, is
+[`alpha_clme()`](https://cmmr.github.io/mieco/reference/alpha_clme.md)'s
+one-sided test; slopes along a numeric variable are `alpha_lm()`'s
+`trend`.
 
 **Curves over time.** A numeric variable such as `day` enters a model as
 a straight line: diversity rising or falling at a steady rate. Diversity
@@ -1010,6 +1014,8 @@ Institute*, 37, 351-361.
 [alpha_test_plots](https://cmmr.github.io/mieco/reference/alpha_test_plots.md),
 [`alpha_gam()`](https://cmmr.github.io/mieco/reference/alpha_gam.md) for
 generalized additive models (mgcv),
+[`alpha_clme()`](https://cmmr.github.io/mieco/reference/alpha_clme.md)
+for order-restricted trend tests across ordered groups,
 [`da_wilcoxon()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md)
 for the same tests of each feature of a count table.
 

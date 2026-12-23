@@ -5206,6 +5206,44 @@
   identical for any number of `cpus`.
 
 - New
+  [`alpha_clme()`](https://cmmr.github.io/mieco/reference/alpha_clme.md)
+  tests whether the means of ordered groups (doses, stages) rise, fall,
+  peak at a known or unknown level, or lie at or above a control: the
+  order-restricted trend tests of CLME (Farnan et al. 2014; Jelsema &
+  Peddada 2016), with covariates, a random intercept, residual variances
+  per level, and residual-bootstrap p-values, global and for each
+  constraint. Also `alpha_test(x, 'clme', ...)`. Written from the papers
+  and CLME 2.0-13’s outputs. It differs from CLME on purpose in three
+  ways: Williams’ statistic is the default, because CLME’s own
+  (`statistic = 'lrt'`) does not hold its false positive rate; fits are
+  run to convergence, where CLME’s stopping rule can end them after one
+  step when a coefficient is negative (CLME run to convergence gives the
+  same numbers); and p = 1, not rounding noise, when the data contradict
+  the pattern everywhere.
+
+- [`mieco_check()`](https://cmmr.github.io/mieco/reference/mieco_check.md)
+  refuses random slopes written in a formula for the methods that take a
+  random intercept only
+  ([`linda()`](https://cmmr.github.io/mieco/reference/linda.md),
+  [`dirmult_lm()`](https://cmmr.github.io/mieco/reference/dirmult_lm.md),
+  [`maaslin2()`](https://cmmr.github.io/mieco/reference/maaslin2.md),
+  [`maaslin3()`](https://cmmr.github.io/mieco/reference/maaslin3.md)),
+  as the methods themselves do; it already refused them in a formula
+  given as parts.
+
+- The schema’s data conditions gain `ordered` (numeric, or a factor),
+  which
+  [`alpha_clme()`](https://cmmr.github.io/mieco/reference/alpha_clme.md)
+  needs, and the column summaries of
+  [`mieco_data()`](https://cmmr.github.io/mieco/reference/mieco_data.md)
+  say whether a categorical column is a `factor`.
+
+- [`alpha_table()`](https://cmmr.github.io/mieco/reference/alpha_table.md)
+  reads
+  [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)’s
+  `lrt` column (`statistic = 'lrt'`) as the statistic, which was `NA`.
+
+- New
   [`rpca_joint()`](https://cmmr.github.io/mieco/reference/rpca_joint.md)
   runs Joint-RPCA (Cordazzo Vargas et al. 2026), gemelli’s
   `joint_rpca()`: several tables of the same samples (16S, metagenomics,

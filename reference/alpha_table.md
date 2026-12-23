@@ -27,8 +27,9 @@ A data frame with a row per row of `x`, in the same order:
 - `metric`: the alpha diversity metric.
 
 - `comparison`: what the row tests: the two groups compared
-  (`"a vs b"`), or the model's term; `NA` for a test of one variable as
-  a whole
+  (`"a vs b"`), the model's term, or
+  [`alpha_clme()`](https://cmmr.github.io/mieco/reference/alpha_clme.md)'s
+  winning pattern; `NA` for a test of one variable as a whole
   ([`alpha_kruskal()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md),
   [`alpha_cor()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)).
 

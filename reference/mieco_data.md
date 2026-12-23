@@ -39,7 +39,8 @@ mieco_data(counts = NULL, data = NULL, tree = NULL)
 
 A list with `columns` (named by column, each `class`, `"numeric"` or
 `"categorical"`, and `n_missing`, the samples without a value; for a
-categorical column, its `levels` and `n`, the samples of each; for a
+categorical column, its `levels`, `n`, the samples of each, and
+`factor`, whether it is a factor, whose levels have an order; for a
 numeric one, `n_distinct`, its number of distinct values), `n_samples`,
 `features`, `n_features`, `tips` and `tree` (whether there is a tree),
 `ranks` (the ranks of the taxonomy that a phyloseq, rbiom or
@@ -63,11 +64,12 @@ given are left out.
     str(mieco_data(ex_counts, meta, ex_tree))
 #> List of 7
 #>  $ columns   :List of 1
-#>   ..$ site:List of 4
+#>   ..$ site:List of 5
 #>   .. ..$ class    : chr "categorical"
 #>   .. ..$ levels   : chr [1:2] "gut" "skin"
 #>   .. ..$ n        : num [1:2] 2 1
 #>   .. ..$ n_missing: int 1
+#>   .. ..$ factor   : logi FALSE
 #>  $ features  : chr [1:6] "Streptococcus" "Bacteroides" "Corynebacterium" "Haemophilus" ...
 #>  $ tips      : chr [1:6] "Haemophilus" "Bacteroides" "Streptococcus" "Staphylococcus" ...
 #>  $ n_samples : int 4

@@ -93,8 +93,9 @@ argument names one of its columns.</p></dd>
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A list with <code>columns</code> (named by column, each <code>class</code>,
 <code>"numeric"</code> or <code>"categorical"</code>, and <code>n_missing</code>, the samples without a
-value; for a categorical column, its <code>levels</code> and <code>n</code>, the samples of
-each; for a numeric one, <code>n_distinct</code>, its number of distinct values),
+value; for a categorical column, its <code>levels</code>, <code>n</code>, the samples of
+each, and <code>factor</code>, whether it is a factor, whose levels have an order;
+for a numeric one, <code>n_distinct</code>, its number of distinct values),
 <code>n_samples</code>, <code>features</code>, <code>n_features</code>, <code>tips</code> and <code>tree</code>
 (whether there is a tree), <code>ranks</code> (the ranks of the taxonomy that a
 phyloseq, rbiom or SummarizedExperiment <code>counts</code> holds, which
@@ -116,11 +117,12 @@ can't be known from what is given are left out.</p>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/utils/str.html" class="external-link">str</a></span><span class="op">(</span><span class="fu">mieco_data</span><span class="op">(</span><span class="va">ex_counts</span>, <span class="va">meta</span>, <span class="va">ex_tree</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> List of 7</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  $ columns   :List of 1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   ..$ site:List of 4</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   ..$ site:List of 5</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   .. ..$ class    : chr "categorical"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   .. ..$ levels   : chr [1:2] "gut" "skin"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   .. ..$ n        : num [1:2] 2 1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   .. ..$ n_missing: int 1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   .. ..$ factor   : logi FALSE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  $ features  : chr [1:6] "Streptococcus" "Bacteroides" "Corynebacterium" "Haemophilus" ...</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  $ tips      : chr [1:6] "Haemophilus" "Bacteroides" "Streptococcus" "Staphylococcus" ...</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  $ n_samples : int 4</span>

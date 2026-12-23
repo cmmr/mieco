@@ -700,7 +700,10 @@ intercept for repeated measures of the same subjects: their values are
 correlated, and testing them as independent gives p-values that are
 too small. Alpha diversity depends on sequencing depth, so test values
 that are comparable across samples (<code><a href="rarefied_diversity.html">alpha_div_rarefied()</a></code>,
-<code><a href="hill_extrapolation.html">hill_standardize()</a></code>), or add log depth to the model.</p>
+<code><a href="hill_extrapolation.html">hill_standardize()</a></code>), or add log depth to the model. For ordered
+groups (doses, stages): a trend across them, whether the means rise,
+fall or peak, is <code><a href="alpha_clme.html">alpha_clme()</a></code>'s one-sided test; slopes along a
+numeric variable are <code>alpha_lm()</code>'s <code>trend</code>.</p>
 <p><strong>Curves over time.</strong> A numeric variable such as <code>day</code> enters a model as
 a straight line: diversity rising or falling at a steady rate. Diversity
 often does something else, such as dropping after antibiotics and then
@@ -884,6 +887,7 @@ are those of base R to rounding (about \(10^{-12}\)).</p>
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="alpha_test.html">alpha_test()</a></code>, <code><a href="alpha_div.html">alpha_div()</a></code>, <a href="alpha_test_plots.html">alpha_test_plots</a>,
 <code><a href="alpha_gam.html">alpha_gam()</a></code> for generalized additive models (mgcv),
+<code><a href="alpha_clme.html">alpha_clme()</a></code> for order-restricted trend tests across ordered groups,
 <code><a href="da_wilcoxon.html">da_wilcoxon()</a></code> for the same tests of each feature of a count table.</p></div>
     </div>
 

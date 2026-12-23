@@ -43,13 +43,14 @@ mieco_check(
   [`mieco_data()`](https://cmmr.github.io/mieco/reference/mieco_data.md)
   makes it, with any of `columns` (named by column, each a list with
   `class`, `"numeric"` or `"categorical"`; for a categorical column its
-  `levels` and `n`, the samples of each level; for a numeric column
-  `n_distinct`, its number of distinct values; and `n_missing`, the
-  samples without a value), `features` (the feature names) and
-  `n_features`, `tips` (the tree's tip labels) and `tree` (whether there
-  is a tree), `ranks` (the ranks of the counts' taxonomy, for an
-  argument of type `"rank"`), `n_samples` and `values` (what the count
-  table holds: `"counts"`, `"proportions"` or `"abundances"`).
+  `levels`, `n`, the samples of each level, and `factor`, whether its
+  levels have an order; for a numeric column `n_distinct`, its number of
+  distinct values; and `n_missing`, the samples without a value),
+  `features` (the feature names) and `n_features`, `tips` (the tree's
+  tip labels) and `tree` (whether there is a tree), `ranks` (the ranks
+  of the counts' taxonomy, for an argument of type `"rank"`),
+  `n_samples` and `values` (what the count table holds: `"counts"`,
+  `"proportions"` or `"abundances"`).
 
 - kind:
 

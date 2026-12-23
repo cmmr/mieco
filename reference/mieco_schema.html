@@ -297,7 +297,8 @@ many levels), <code>min_levels</code> (at least this many levels; a numeric colu
 holds),
 <code>class</code> (<code>"categorical"</code> or <code>"numeric"</code>), <code>min_per_level</code> (every
 level has at least this many samples), <code>complete</code> (<code>TRUE</code>: no missing
-values; on <code>data</code>, in no column of it) and <code>levels_below_samples</code>
+values; on <code>data</code>, in no column of it), <code>ordered</code> (<code>TRUE</code>: numeric, or
+a factor, whose levels have an order) and <code>levels_below_samples</code>
 (fewer levels, or a numeric column's distinct values, than this share
 of the samples, rounded down: a number,
 or the name of the argument that holds it, such as <code><a href="lefse.html">lefse()</a></code>'s
@@ -426,7 +427,7 @@ runs.</p></div>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Every function described.</span></span></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="fu">mieco_schema</span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 379</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 380</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

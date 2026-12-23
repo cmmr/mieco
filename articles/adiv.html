@@ -379,6 +379,11 @@ fits mgcv’s generalized additive models with the same arguments, such as
 <code>alpha_gam(adiv, ~ diet + s(day, by = diet) + (1 | subject), meta, term = 'diet')</code>,
 and <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws each group’s curve with its band; its
 tests of smooth terms are approximate (<code><a href="../reference/alpha_gam.html">?alpha_gam</a></code>).</p>
+<p>For ordered groups, such as doses,
+<code>alpha_clme(adiv, groups = 'dose', data = meta)</code> tests
+whether the means rise or fall across them, with <code>dose</code> a
+factor whose levels are in order; other patterns, such as a peak, are
+<code>patterns</code> (<code><a href="../reference/alpha_clme.html">?alpha_clme</a></code>).</p>
 </div>
 <div class="section level3">
 <h3 id="phylogenetic-metrics">Phylogenetic Metrics<a class="anchor" aria-label="anchor" href="#phylogenetic-metrics"></a>

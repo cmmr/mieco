@@ -105,6 +105,7 @@ The rules:
 | [`distance_decay()`](https://cmmr.github.io/mieco/reference/distance_decay.md) | `fits`, `comparisons` (with groups), `pairs` |
 | [`core_occupancy()`](https://cmmr.github.io/mieco/reference/core_occupancy.md) | `features`, `curve` |
 | [`phylo_signal()`](https://cmmr.github.io/mieco/reference/phylo_signal.md) | `classes`, `optima` |
+| [`alpha_clme()`](https://cmmr.github.io/mieco/reference/alpha_clme.md) | `tests`, `means`, `constraints`, `coef` (with covariates) |
 | [`coinertia()`](https://cmmr.github.io/mieco/reference/coinertia.md) | `axes`, `x_scores`, `y_scores`, `x_loadings`, `y_loadings`, `test` (with permutations) |
 | [`stochasticity_ratio()`](https://cmmr.github.io/mieco/reference/stochasticity_ratio.md) | `groups`, `pairs`, `bootstrap` and `comparisons` (with `compare`) |
 | [`icamp()`](https://cmmr.github.io/mieco/reference/icamp.md) | `pairs`, `groups`, `bins`, `contributions`, `taxa` |

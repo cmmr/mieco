@@ -62,7 +62,7 @@ random permutations, so they agree only roughly in any case.
 | [Beta diversity](#beta) | PCoA and pairwise PERMANOVA, Bray-Curtis | yes, to the rarefaction draw; exactly on the same draw |
 | [ANCOM-BC2, HIV-1 status](#status) | taxa that differ between men who did and did not become infected | yes: the authors’ result, with the bias estimated from the ASVs (`bias_counts`), and ANCOMBC 2.4.0’s on the species table alone |
 | [ANCOM-BC2 trend test](#trend) | taxa that rise or fall from G1 to G4 | yes, to the bootstrap draws behind the p-values |
-| Trend tests of alpha diversity | constrained linear models (CLME) | not in mieco; the reference values are listed |
+| [Trend tests of alpha diversity](#clme) | constrained linear models (CLME) | yes, to the rarefaction draw and the bootstrap draws; estimates and statistics exactly on the same draw |
 | Cytokines, mediation, SECOM networks |  | not attempted |
 
 ## Download and read the data
@@ -354,11 +354,94 @@ max(abs(alm$se[k] - ref_exact$se) / ref_exact$se)
 
 Agreement to the printed digits.
 
-The paper also tests for a monotone trend across G1 to G4 with
-constrained linear models (CLME). mieco has no CLME. The reference
-script reproduces the published trend p-values (increasing: richness
-0.793, Shannon 0.806 against the published 0.804; decreasing: 0.121 and
-0.300), none of them significant.
+### Trend tests across the exposure groups
+
+The paper also asks whether richness or Shannon diversity rises, or
+falls, from G1 to G4, with constrained linear models (CLME): the groups’
+means are estimated under the constraint that they are in order, and a
+residual bootstrap gives the p-value.
+[`alpha_clme()`](https://cmmr.github.io/mieco/reference/alpha_clme.md)
+runs the same test. The groups’ order is that of the factor’s levels;
+the paper tested the two directions separately, with CLME’s default
+statistic, of likelihood-ratio type (`statistic = 'lrt'`).
+
+``` r
+
+adiv$group <- factor(adiv$group, levels = c('G1', 'G2', 'G3', 'G4'))
+clme_test <- function (pattern, statistic = 'lrt')
+  alpha_clme(adiv[, c('Observed', 'Shannon')], ~ group + abx_use, adiv, term = 'group',
+             patterns = pattern, statistic = statistic, n_bootstraps = 10000)
+up   <- clme_test('increasing')
+down <- clme_test('decreasing')
+
+ind <- function (res) tapply(sprintf('%.3f', attr(res, 'constraints')$p_value),
+                             attr(res, 'constraints')$metric, paste, collapse = ', ')
+clme_cmp <- data.frame(
+  metric    = rep(c('Observed', 'Shannon'), 2),
+  pattern   = rep(c('increasing', 'decreasing'), each = 2),
+  published = c('0.793', '0.804', '0.121 (1, 0.189, 0.098)', '0.3 (1, 0.096, 0.326)'),
+  mieco     = c(sprintf('%.3f', up$p_value), sprintf('%.3f (%s)', down$p_value, ind(down))) )
+clme_cmp
+#>     metric    pattern               published                       mieco
+#> 1 Observed increasing                   0.793                       1.000
+#> 2  Shannon increasing                   0.804                       1.000
+#> 3 Observed decreasing 0.121 (1, 0.189, 0.098) 0.153 (1.000, 0.219, 0.120)
+#> 4  Shannon decreasing   0.3 (1, 0.096, 0.326) 0.299 (1.000, 0.088, 0.333)
+
+par(mfrow = c(1, 2))
+plot(down, metric = 'Observed')
+plot(down, metric = 'Shannon')
+```
+
+![](case_human_macs_hiv_files/figure-html/clme-1.png)
+
+(In brackets, the tests of each step: G1 to G2, G2 to G3, G3 to G4.) No
+trend is significant, as in the paper. The decreasing tests agree to the
+rarefaction draw and the bootstrap draws. The increasing ones differ for
+a reason: in both metrics the group means contradict an increase
+everywhere, so the constrained estimate is a single mean for all four
+groups, the statistic is 0, and the p-value is 1. CLME gets a statistic
+of about 1e-29 there, from rounding, and its 0.79 to 0.81 is the share
+of bootstrap samples whose rounding error is larger still. The
+conclusion is the same.
+
+**The same subsample.** CLME 2.0-13 on mieco’s rarefied table, its
+iteration run until it no longer changes
+(`em.eps = -1e10, em.iter = 2000`):
+
+``` r
+
+clme_ref <- data.frame(
+  metric = c('Observed', 'Shannon'),
+  G1  = c(22.450521176724, 1.22920044923), G2 = c(22.450521176724, 1.22920044923),
+  G3  = c(22.204040446273, 1.19755167680), G4 = c(21.365373083359, 1.18817955787),
+  lrt = c(0.960362020156, 3.26553764458e-06) )
+clme_est  <- matrix(attr(down, 'means')$estimate, 2, byrow = TRUE)
+clme_diff <- c(means     = max(abs(clme_est / as.matrix(clme_ref[, 2:5]) - 1)),
+               statistic = max(abs(down$lrt / clme_ref$lrt - 1)))
+clme_diff
+#>        means    statistic 
+#> 2.547518e-12 7.418510e-13
+```
+
+With its default settings CLME stops a little earlier (richness 22.449,
+22.449, 22.202 and 21.363): its stopping rule counts the change of a
+negative coefficient, here that of antibiotic use, as negative.
+
+A remark on the statistic: CLME’s default does not hold its false
+positive rate in small samples. Williams’ statistic does, so it is
+[`alpha_clme()`](https://cmmr.github.io/mieco/reference/alpha_clme.md)’s
+default (see
+[`?alpha_clme`](https://cmmr.github.io/mieco/reference/alpha_clme.md));
+it changes nothing here:
+
+``` r
+
+clme_test('decreasing', 'williams')[, 1:4]
+#>     metric    pattern         w p_value
+#> 1 Observed decreasing 1.1372545  0.1973
+#> 2  Shannon decreasing 0.8313296  0.3247
+```
 
 ## Beta diversity
 
@@ -1445,7 +1528,7 @@ test depend on the draws for taxa this close to the edge.
 | Beta diversity | PCoA 68.1% and 8.1%; G1 vs G2, G3, G4: p = 0.66, 0.07, 0.09 | 68.1% and 8.0%; p = 0.648, 0.07, 0.083; F and R² identical to vegan on the same subsample |
 | ANCOM-BC2, HIV-1 status | 38 taxa with p \< 0.05 (30 genera and species), 10 after BY adjustment | with the ASVs as `bias_counts`, the authors’ saved result to 5e-07 (fold changes); 38 with p \< 0.05 (30 genera and species), 10 after BY, 10 of them the authors’; identical to ANCOMBC 2.4.0 on the species table alone |
 | ANCOM-BC2 trend test | 20 genera and species with p \< 0.05, 3 after BY | W within 4e-05 of the published values; 20 of the 20 with p \< 0.05, all in the same direction, and no others; 2 of the 3 after BY (the p-values are bootstrap estimates); W within 9e-05 of ANCOMBC 2.4.0 on the species table alone |
-| CLME trend tests | not significant | not in mieco |
+| CLME trend tests | not significant (decreasing: p = 0.121 and 0.3) | not significant (0.153 and 0.299); estimates and statistics identical to CLME’s on the same subsample |
 
 **What mieco can’t do here.** ANCOMBC’s preprocessing (`prv_cut`,
 `lib_cut`, `struc_zero`) is done by hand, as above, and `tax_level` is
@@ -1453,8 +1536,7 @@ test depend on the draws for taxa this close to the edge.
 [`count_rollup()`](https://cmmr.github.io/mieco/reference/count_rollup.md).
 ANCOMBC 2.4.0’s own sensitivity filter (pseudocounts in place of the
 species table’s zeros, with the sampling fractions kept) is not offered:
-mieco’s follows ANCOMBC 2.10.1 and later. The CLME trend tests of alpha
-diversity are not in mieco.
+mieco’s follows ANCOMBC 2.10.1 and later.
 
 The paper’s other analyses (cytokines, mediation analysis, SECOM
 correlation networks) were not attempted.
@@ -1476,6 +1558,7 @@ stopifnot(
   all.equal(alm$se[match(paste(ref_exact$metric, ref_exact$covariate),
                          paste(alm$metric, alm$covariate))],
             ref_exact$se, tolerance = 1e-6),
+  all(clme_diff < 1e-9),
   all.equal(mieco_beta$F, ref_beta$F, tolerance = 1e-7),
   all.equal(mieco_beta$R2, ref_beta$R2, tolerance = 1e-7),
   all.equal(unname(100 * attr(ord, 'prop')[1:3]), ref_prop, tolerance = 1e-9),

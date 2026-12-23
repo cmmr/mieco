@@ -345,6 +345,12 @@ and [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws each
 group’s curve with its band; its tests of smooth terms are approximate
 ([`?alpha_gam`](https://cmmr.github.io/mieco/reference/alpha_gam.md)).
 
+For ordered groups, such as doses,
+`alpha_clme(adiv, groups = 'dose', data = meta)` tests whether the means
+rise or fall across them, with `dose` a factor whose levels are in
+order; other patterns, such as a peak, are `patterns`
+([`?alpha_clme`](https://cmmr.github.io/mieco/reference/alpha_clme.md)).
+
 ### Phylogenetic Metrics
 
 Phylogenetic metrics use a phylogenetic tree to incorporate evolutionary

@@ -140,16 +140,20 @@ All sentences are plain text, ready to show; code is in backticks.
 [`mieco_data()`](https://cmmr.github.io/mieco/reference/mieco_data.md)
 makes it: `columns`, named by column of the sample metadata, each with
 `class` (`"categorical"` or `"numeric"`), and for a categorical column
-its `levels`, `n` (the samples of each level, in the order of `levels`)
-and `n_missing` (the samples without a value); for a numeric column,
-`n_distinct` (its number of distinct values: a function that reads
-numbers as groups has as many, so `n_levels` and `levels_below_samples`
-count them) and `n_missing`; `features` and `n_features`; `tips` (the
-tree's tip labels) and `tree` (whether there is a tree; `TRUE` when
-`tips` are given); `n_samples`; `ranks`; and `values`, what the count
-table holds: `"counts"` (whole numbers), `"proportions"` or
-`"abundances"`. A need or a condition that the summary can't settle, for
-want of the fact it is about, is taken to be met.
+its `levels`, `n` (the samples of each level, in the order of `levels`),
+`n_missing` (the samples without a value) and `factor` (`TRUE` for a
+factor, or any column whose `levels` are in an order that means
+something, as
+[`alpha_clme()`](https://cmmr.github.io/mieco/reference/alpha_clme.md)
+needs; `FALSE` for other text); for a numeric column, `n_distinct` (its
+number of distinct values: a function that reads numbers as groups has
+as many, so `n_levels` and `levels_below_samples` count them) and
+`n_missing`; `features` and `n_features`; `tips` (the tree's tip labels)
+and `tree` (whether there is a tree; `TRUE` when `tips` are given);
+`n_samples`; `ranks`; and `values`, what the count table holds:
+`"counts"` (whole numbers), `"proportions"` or `"abundances"`. A need or
+a condition that the summary can't settle, for want of the fact it is
+about, is taken to be met.
 
 ## Needs
 
@@ -212,6 +216,9 @@ to summarize data.
 #> 
 #> $alpha_cor
 #> [1] "`groups` must be numeric: \"treatment\" is categorical."
+#> 
+#> $alpha_clme
+#> [1] "`groups` must be a factor, its levels in order, or numeric: \"treatment\" has categories without an order."
 #> 
 
     # The method's own arguments, and which apply.

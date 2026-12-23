@@ -316,7 +316,8 @@ sub- and superscripts), never as markup.
   `min_levels` (at least this many levels; a numeric column holds),
   `class` (`"categorical"` or `"numeric"`), `min_per_level` (every level
   has at least this many samples), `complete` (`TRUE`: no missing
-  values; on `data`, in no column of it) and `levels_below_samples`
+  values; on `data`, in no column of it), `ordered` (`TRUE`: numeric, or
+  a factor, whose levels have an order) and `levels_below_samples`
   (fewer levels, or a numeric column's distinct values, than this share
   of the samples, rounded down: a number, or the name of the argument
   that holds it, such as
@@ -465,5 +466,5 @@ for the methods each wrapper runs.
 
     # Every function described.
     length(mieco_schema())
-#> [1] 379
+#> [1] 380
 ```

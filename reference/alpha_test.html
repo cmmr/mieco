@@ -87,7 +87,7 @@ is tested separately. Values that are not finite (<code>NA</code>, <code>NaN</co
 
 
 <dt id="arg-test">test<a class="anchor" aria-label="anchor" href="#arg-test"></a></dt>
-<dd><p>The name of a test: <code>"alpha_cor"</code>, <code>"alpha_gam"</code>,
+<dd><p>The name of a test: <code>"alpha_clme"</code>, <code>"alpha_cor"</code>, <code>"alpha_gam"</code>,
 <code>"alpha_kruskal"</code>, <code>"alpha_lm"</code>, <code>"alpha_ttest"</code>, or
 <code>"alpha_wilcoxon"</code>. Flexible
 matching is supported (see below). Programmatic access via
@@ -113,7 +113,7 @@ left out, with a warning: see <a href="mieco_missing.html">mieco_missing</a>.</p
 
 
 <dt id="arg-given">given<a class="anchor" aria-label="anchor" href="#arg-given"></a></dt>
-<dd><p>For <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code> and <code><a href="alpha_gam.html">alpha_gam()</a></code> (<code>design = "model"</code> in
+<dd><p>For <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>, <code><a href="alpha_gam.html">alpha_gam()</a></code> and <code><a href="alpha_clme.html">alpha_clme()</a></code> (<code>design = "model"</code> in
 <code><a href="alpha_tests.html">list_alpha_tests()</a></code>), the covariates to adjust for: column names
 of <code>data</code>. <code>alpha_test(x, 'alpha_lm', 'treatment', meta, given = 'age')</code> is the model <code>~ treatment + age</code>, with <code>treatment</code> the
 term of interest. Default: <code>NULL</code>.</p></dd>
@@ -126,7 +126,9 @@ term of interest. Default: <code>NULL</code>.</p></dd>
 (<code><a href="alpha_wilcoxon.html">alpha_wilcoxon()</a></code>), <code>posthoc</code>
 (<code><a href="alpha_wilcoxon.html">alpha_kruskal()</a></code>), <code>by</code>, <code>at</code>, <code>trend</code>, <code>mu</code>,
 <code>alternative</code> (<code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>), <code>family</code>, <code>method</code>, <code>select</code>,
-<code>gamma</code>, <code>at</code> (<code><a href="alpha_gam.html">alpha_gam()</a></code>), or <code>method</code> (<code><a href="alpha_wilcoxon.html">alpha_cor()</a></code>). Each test keeps its own defaults.</p></dd>
+<code>gamma</code>, <code>at</code> (<code><a href="alpha_gam.html">alpha_gam()</a></code>), <code>patterns</code>, <code>nodes</code>, <code>statistic</code>,
+<code>var_equal</code>, <code>n_bootstraps</code>, <code>seed</code> (<code><a href="alpha_clme.html">alpha_clme()</a></code>), or <code>method</code>
+(<code><a href="alpha_wilcoxon.html">alpha_cor()</a></code>). Each test keeps its own defaults.</p></dd>
 
 
 <dt id="arg-formula">formula<a class="anchor" aria-label="anchor" href="#arg-formula"></a></dt>
@@ -134,7 +136,8 @@ term of interest. Default: <code>NULL</code>.</p></dd>
 interactions or repeated measures: a one-sided formula over the
 columns of <code>data</code>, such as <code>~ treatment * age</code>, with at most one
 random intercept, <code>(1 | subject)</code>; for <code><a href="alpha_gam.html">alpha_gam()</a></code>, with mgcv's
-smooth terms, such as <code>~ treatment + s(day, by = treatment)</code>.
+smooth terms, such as <code>~ treatment + s(day, by = treatment)</code>;
+for <code><a href="alpha_clme.html">alpha_clme()</a></code>, covariates and at most one random intercept.
 Give it by name. The other
 tests take a formula of one variable, <code>~ treatment</code>, as
 <code>groups = "treatment"</code>. Default: <code>NULL</code>.</p></dd>
@@ -149,14 +152,17 @@ coefficient) and a <code>method</code> attribute, the test's id. See
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p><strong>List of Tests</strong></p><table class="table table"><tr><td>Option / Function Name</td><td>Test Name</td><td>Groups</td></tr><tr><td><code>alpha_cor</code></td><td>Spearman's or Pearson's correlation test</td><td>numeric</td></tr><tr><td><code>alpha_gam</code></td><td>Generalized additive model (mgcv's smooth curves, random effects, non-Gaussian families)</td><td>categorical or numeric</td></tr><tr><td><code>alpha_kruskal</code></td><td>Kruskal-Wallis test, with Dunn's post-hoc tests</td><td>categorical</td></tr><tr><td><code>alpha_lm</code></td><td>Linear model (ANOVA, regression, or a mixed model with <code>(1 \| subject)</code>)</td><td>categorical or numeric</td></tr><tr><td><code>alpha_ttest</code></td><td>Welch's (or Student's) t-test</td><td>categorical</td></tr><tr><td><code>alpha_wilcoxon</code></td><td>Wilcoxon rank-sum (Mann-Whitney) test</td><td>categorical</td></tr></table><p><strong>Which test.</strong> For two groups, <code><a href="alpha_wilcoxon.html">alpha_wilcoxon()</a></code> (or <code><a href="alpha_wilcoxon.html">alpha_ttest()</a></code>);
+    <p><strong>List of Tests</strong></p><table class="table table"><tr><td>Option / Function Name</td><td>Test Name</td><td>Groups</td></tr><tr><td><code>alpha_clme</code></td><td>Order-restricted trend test (CLME): are the levels' means ordered (increasing, decreasing, umbrella, tree)?</td><td>categorical or numeric (ordered levels)</td></tr><tr><td><code>alpha_cor</code></td><td>Spearman's or Pearson's correlation test</td><td>numeric</td></tr><tr><td><code>alpha_gam</code></td><td>Generalized additive model (mgcv's smooth curves, random effects, non-Gaussian families)</td><td>categorical or numeric</td></tr><tr><td><code>alpha_kruskal</code></td><td>Kruskal-Wallis test, with Dunn's post-hoc tests</td><td>categorical</td></tr><tr><td><code>alpha_lm</code></td><td>Linear model (ANOVA, regression, or a mixed model with <code>(1 \| subject)</code>)</td><td>categorical or numeric</td></tr><tr><td><code>alpha_ttest</code></td><td>Welch's (or Student's) t-test</td><td>categorical</td></tr><tr><td><code>alpha_wilcoxon</code></td><td>Wilcoxon rank-sum (Mann-Whitney) test</td><td>categorical</td></tr></table><p><strong>Which test.</strong> For two groups, <code><a href="alpha_wilcoxon.html">alpha_wilcoxon()</a></code> (or <code><a href="alpha_wilcoxon.html">alpha_ttest()</a></code>);
 for more, <code><a href="alpha_wilcoxon.html">alpha_kruskal()</a></code>, with <code>pairwise = TRUE</code> for Dunn's tests of
 each pair; for a numeric variable, <code><a href="alpha_wilcoxon.html">alpha_cor()</a></code>. With covariates, or
 repeated measures of the same subjects, use <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>: <code>formula = ~ treatment + age</code>, or <code>~ treatment + (1 | subject)</code>. Treating repeated
 samples of a subject as independent is the most common error in tests
 of alpha diversity: their values are correlated, so p-values come out
 too small. For curves over time or a gradient whose smoothness the data
-should choose, <code><a href="alpha_gam.html">alpha_gam()</a></code> (<code>test = 'gam'</code>) fits mgcv's GAMs.</p>
+should choose, <code><a href="alpha_gam.html">alpha_gam()</a></code> (<code>test = 'gam'</code>) fits mgcv's GAMs. Whether
+the means of ordered groups (doses, stages) rise, fall or peak:
+<code><a href="alpha_clme.html">alpha_clme()</a></code> (<code>test = 'clme'</code>), a one-sided test of the order;
+slopes along a numeric variable: <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code> with <code>trend</code>.</p>
 <p><strong>Sequencing depth.</strong> Alpha diversity depends on how deeply each sample
 was sequenced. Test values that are comparable: rarefied
 (<code><a href="rarefied_diversity.html">alpha_div_rarefied()</a></code>), standardized to the same coverage or depth
@@ -182,6 +188,7 @@ E.g. <code>test = 'Wilcoxon'</code>, <code>'Mann-Whitney'</code> or <code>'rank 
 <code>alpha_kruskal</code>; <code>'t-test'</code> or <code>'Welch'</code> selects <code>alpha_ttest</code>; <code>'lm'</code>,
 <code>'ANOVA'</code>, <code>'lmer'</code>, <code>'mixed model'</code> or <code>'emmeans'</code> selects <code>alpha_lm</code>;
 <code>'gam'</code>, <code>'mgcv'</code> or <code>'additive model'</code> selects <code>alpha_gam</code>;
+<code>'clme'</code> or <code>'order restricted'</code> selects <code>alpha_clme</code>;
 and <code>'Spearman'</code>, <code>'Pearson'</code> or <code>'correlation'</code> selects <code>alpha_cor</code>
 (whose <code>method</code> is still <code>'spearman'</code> unless given). <code><a href="da_test.html">da_test()</a></code>'s
 per-feature tests share some of these names; each wrapper finds its own.</p>
@@ -193,7 +200,7 @@ ambiguity with future additions to the list of tests.</p>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="alpha_wilcoxon.html">alpha_wilcoxon()</a></code>, <code><a href="alpha_wilcoxon.html">alpha_kruskal()</a></code>, <code><a href="alpha_wilcoxon.html">alpha_ttest()</a></code>,
-<code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>, <code><a href="alpha_gam.html">alpha_gam()</a></code>, <code><a href="alpha_wilcoxon.html">alpha_cor()</a></code>, <code><a href="alpha_tests.html">list_alpha_tests()</a></code>; <code><a href="alpha_div.html">alpha_div()</a></code> for
+<code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>, <code><a href="alpha_gam.html">alpha_gam()</a></code>, <code><a href="alpha_clme.html">alpha_clme()</a></code>, <code><a href="alpha_wilcoxon.html">alpha_cor()</a></code>, <code><a href="alpha_tests.html">list_alpha_tests()</a></code>; <code><a href="alpha_div.html">alpha_div()</a></code> for
 the values; <code><a href="dist_test.html">dist_test()</a></code> and <code><a href="da_test.html">da_test()</a></code> for tests of distances and
 of count tables.</p></div>
     </div>

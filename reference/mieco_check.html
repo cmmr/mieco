@@ -101,8 +101,8 @@ nothing, so that only the arguments themselves are checked; a
 data frame of sample metadata; or a list, which can come from
 JSON, as <code><a href="mieco_data.html">mieco_data()</a></code> makes it, with any of <code>columns</code> (named by
 column, each a list with <code>class</code>, <code>"numeric"</code> or <code>"categorical"</code>;
-for a categorical column its <code>levels</code> and <code>n</code>, the samples of
-each level; for a numeric column <code>n_distinct</code>, its number of
+for a categorical column its <code>levels</code>, <code>n</code>, the samples of
+each level, and <code>factor</code>, whether its levels have an order; for a numeric column <code>n_distinct</code>, its number of
 distinct values; and <code>n_missing</code>, the samples without a value),
 <code>features</code> (the feature names) and <code>n_features</code>, <code>tips</code> (the
 tree's tip labels) and <code>tree</code> (whether there is a tree), <code>ranks</code>

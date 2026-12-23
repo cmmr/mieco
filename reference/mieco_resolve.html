@@ -186,8 +186,10 @@ offered at all (see <code><a href="mieco_schema.html">mieco_schema()</a></code>)
 <p><code>data</code> may say, as <code><a href="mieco_data.html">mieco_data()</a></code> makes it: <code>columns</code>, named by column of
 the sample metadata, each with <code>class</code> (<code>"categorical"</code> or
 <code>"numeric"</code>), and for a categorical column its <code>levels</code>, <code>n</code> (the
-samples of each level, in the order of <code>levels</code>) and <code>n_missing</code> (the
-samples without a value); for a numeric column, <code>n_distinct</code> (its
+samples of each level, in the order of <code>levels</code>), <code>n_missing</code> (the
+samples without a value) and <code>factor</code> (<code>TRUE</code> for a factor, or any
+column whose <code>levels</code> are in an order that means something, as
+<code><a href="alpha_clme.html">alpha_clme()</a></code> needs; <code>FALSE</code> for other text); for a numeric column, <code>n_distinct</code> (its
 number of distinct values: a function that reads numbers as groups has
 as many, so <code>n_levels</code> and <code>levels_below_samples</code> count them) and
 <code>n_missing</code>; <code>features</code> and <code>n_features</code>; <code>tips</code> (the
@@ -257,6 +259,9 @@ a request; <code><a href="mieco_data.html">mieco_data()</a></code> to summarize 
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $alpha_cor</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "`groups` must be numeric: \"treatment\" is categorical."</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $alpha_clme</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "`groups` must be a factor, its levels in order, or numeric: \"treatment\" has categories without an order."</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># The method's own arguments, and which apply.</span></span></span>
