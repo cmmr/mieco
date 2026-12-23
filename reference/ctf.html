@@ -479,21 +479,22 @@ treatment groups over time.</p></div>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">ord</span>, type <span class="op">=</span> <span class="st">'curve'</span>, groups <span class="op">=</span> <span class="st">'group'</span>, data <span class="op">=</span> <span class="va">meta</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="ctf-2.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span>    <span class="co"># Distances between samples, from their trajectories.</span></span></span>
-<span class="r-in"><span>    <span class="fu"><a href="permanova.html">permanova</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">ord</span>, <span class="st">'dm'</span><span class="op">)</span>, <span class="st">'group'</span>, <span class="va">meta</span>, permutations <span class="op">=</span> <span class="fl">99</span>, seed <span class="op">=</span> <span class="fl">1</span>, cpus <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="co"># Distances between samples, from their trajectories. The groups are of</span></span></span>
+<span class="r-in"><span>    <span class="co"># subjects, so whole subjects are permuted (p2, a sample short, stays</span></span></span>
+<span class="r-in"><span>    <span class="co"># where it is, as a warning says).</span></span></span>
+<span class="r-in"><span>    <span class="fu"><a href="permanova.html">permanova</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">ord</span>, <span class="st">'dm'</span><span class="op">)</span>, <span class="st">'group'</span>, <span class="va">meta</span>, plots <span class="op">=</span> <span class="st">'subject'</span>, permutations <span class="op">=</span> <span class="fl">99</span>, cpus <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>The `plots` differ in their numbers of samples, and only those with the same number change places (1 of 8 can't): the test has less power.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Permutational multivariate analysis of variance (PERMANOVA) of CTF Trajectory Distance</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F = 4.523, p = 0.03, z = 3.35</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Permutations: 99 (free)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> F = 4.523, p = 0.22, z = 0.7611</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Permutations: 99 (whole plots)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Model R2 = 0.1349. Model tested as a whole:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>          Df SumOfSqs     R2     F Pr(&gt;F)  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Model     1    19.85 0.1349 4.523   0.03 *</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Residual 29   127.28 0.8651               </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Total    30   147.14 1.0000               </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ---</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          Df SumOfSqs     R2     F Pr(&gt;F)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Model     1    19.85 0.1349 4.523   0.22</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Residual 29   127.28 0.8651             </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Total    30   147.14 1.0000             </span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

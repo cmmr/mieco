@@ -110,6 +110,11 @@ Each step of `history` is a list:
 
 - `tables`: for such a function, the tables' names.
 
+- `levels`: for
+  [`alpha_clme()`](https://cmmr.github.io/mieco/reference/alpha_clme.md),
+  the levels of the ordered variable in the order tested: a list of one
+  character vector, named by the variable.
+
 The steps of the first argument that is a mieco result come first, so a
 PCoA of Bray-Curtis distances of rarefied counts has three steps:
 `rarefy`, `bray`, `pcoa`. The record follows a result only while mieco

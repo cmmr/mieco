@@ -108,8 +108,8 @@ diversity and distances (<code>"shannon"</code>, <code>"bray"</code>), <code>"lo
 <li><p>A result made of several tables (a random forest's importances and
 its predictions, say) gives its first table by default, and each
 other with <code>part</code>: <code>as.data.frame(x, part = "predictions")</code>. The
-parts a kind of result can have are in <code><a href="mieco_schema.html">mieco_schema()</a></code>'s
-<code>returns$parts</code> (see <strong>Parts</strong>), and those a result has in
+parts a function's results can have are in its <code><a href="mieco_schema.html">mieco_schema()</a></code>
+entry's <code>returns$parts</code> (see <strong>Parts</strong>), and those a result has in
 <code>result_parts(x)</code>. A table of one row holds a result's single values (such as
 a random forest's accuracy).</p></li>
 <li><p>Count tables (<code><a href="rarefy.html">rarefy()</a></code>, <code><a href="normalize.html">normalize()</a></code>, <code><a href="batch_correct.html">batch_correct()</a></code> and the

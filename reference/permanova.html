@@ -80,6 +80,7 @@ matrices that <code>adonis2()</code> builds for every permutation.</p>
 <span>  p_adjust <span class="op">=</span> <span class="st">"holm"</span>,</span>
 <span>  permutations <span class="op">=</span> <span class="fl">999L</span>,</span>
 <span>  strata <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  plots <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  seed <span class="op">=</span> <span class="fl">0L</span>,</span>
 <span>  cpus <span class="op">=</span> <span class="fu"><a href="n_cpus.html">n_cpus</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -178,6 +179,16 @@ by name when it has names, otherwise in the same order. Default:
 <code>NULL</code> (free permutation).</p></dd>
 
 
+<dt id="arg-plots">plots<a class="anchor" aria-label="anchor" href="#arg-plots"></a></dt>
+<dd><p>Permute whole plots, the units that were sampled repeatedly
+(subjects, cages, ponds), in place of samples: the name of a column
+of <code>data</code>, such as <code>'subject'</code>, or one value per sample, given as
+<code>strata</code> is. For a variable that is the same in all the samples of a
+plot, such as each subject's treatment. Give at most one of
+<code>strata</code>, <code>plots</code> and a <code>permutations</code> matrix. See <strong>Repeated
+samples</strong>. Default: <code>NULL</code>: samples are permuted, not whole plots.</p></dd>
+
+
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
 <dd><p>An integer seed for the random permutations. The same seed
 gives the same p-values. Default: <code>0</code></p></dd>
@@ -222,7 +233,7 @@ Otherwise <code>NULL</code>.</p></li>
 <li><p><code>p_adjust</code>: With <code>pairwise = TRUE</code>, the <code>p_adjust</code> method used.
 Otherwise <code>NULL</code>.</p></li>
 <li><p><code>permutation</code>: How samples were permuted: <code>'free'</code>, <code>'within strata'</code>,
-or <code>'supplied matrix'</code>.</p></li>
+<code>'whole plots'</code>, or <code>'supplied matrix'</code>.</p></li>
 </ul><p>Attribute <code>f_perm</code> holds the model's \(F\) for each permutation,
 which <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws with <code><a href="mieco_plots.html">plot_null()</a></code> (see <a href="test_plots.html">test_plots</a>).</p>
     </div>
@@ -252,6 +263,26 @@ distances, as in <code>adonis2()</code>. PERMANOVA+ for PRIMER instead permutes 
 residuals of a separate reduced model for each term (Freedman &amp; Lane
 1983), which can give slightly different p-values for terms after the
 first.</p>
+<p><strong>Repeated samples</strong></p>
+<p>Several samples of one subject are alike, and are not independent. Freely
+permuted, they make groups of subjects look different when they are not:
+with 5 samples of each of 20 subjects, a test at 5% can be wrong most of the
+time. Which permutation is right depends on the variable tested:</p><ul><li><p><em>The same in all of a subject's samples</em> (treatment, sex, disease): the
+subjects are the replicates. <code>plots = 'subject'</code> exchanges whole
+subjects, each one's samples kept together and in their order in <code>dm</code>,
+as <code>permute::how(plots = Plots(strata = subject, type = "free"), within = Within(type = "none"))</code> does for <code>adonis2()</code>.</p></li>
+<li><p><em>Changing within subjects</em> (time point, body site): <code>strata = 'subject'</code> permutes the samples of each subject among themselves.</p></li>
+</ul><p>A <code>formula</code> can hold both kinds of variables, but each call tests one
+kind: the p-values of the other kind's terms mean nothing. Where the
+<code>formula</code> has a variable that changes within subjects, sort each
+subject's samples the same way (by time, say), as exchanged subjects
+swap their first samples, their second ones, and so on.</p>
+<p>Only plots with the same number of samples can be exchanged. <code>permute</code>
+refuses a design whose plots differ in that; <code>permanova()</code> exchanges each
+plot with those of its own size, with a warning, as the test is then
+still right, but has less power. With few plots, there are few different
+permutations: two groups of 3 subjects can be split in 20 ways, of which
+2 are the observed one, so that p can't be below 0.1.</p>
 <p><strong>Speed and memory</strong></p>
 <p>With \(Q\) an orthonormal basis of the model matrix, \(trace(HGH) =
 \sum_c q_c^T G q_c\), and each \(q^T G q = -\sum_{i&lt;j} q_i q_j
@@ -277,8 +308,9 @@ statistics (<code>F.perm</code>) are <code>attr(res$table, 'f_perm')</code>.</p>
 <li><p>A term with no degrees of freedom left (aliased with the terms before
 it) has no \(F\) or p-value (<code>NA</code>), where <code>adonis2()</code> reports an
 infinite or undefined \(F\).</p></li>
-<li><p><code>strata</code> permutes freely within strata. For other restricted designs,
-pass a <code>permutations</code> matrix from <code>permute::shuffleSet()</code>.</p></li>
+<li><p><code>strata</code> permutes freely within strata, and <code>plots</code> permutes whole
+plots. For other restricted designs, pass a <code>permutations</code> matrix from
+<code>permute::shuffleSet()</code>.</p></li>
 <li><p>When there are fewer possible permutations than requested, <code>adonis2()</code>
 (via <code>permute</code>) runs each of them once instead. <code>permanova()</code> always
 draws random permutations.</p></li>
@@ -449,6 +481,25 @@ names the method, and <code><a href="https://rdrr.io/r/base/print.html" class="e
 <span class="r-out co"><span class="r-pr">#&gt;</span> Model        1   0.0131 0.0147 0.49  0.944</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Residual    26   0.6980 0.7821            </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Total       29   0.8924 1.0000            </span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span>    <span class="co"># Two samples of each of 15 subjects: the treatment is the subjects',</span></span></span>
+<span class="r-in"><span>    <span class="co"># so whole subjects are permuted.</span></span></span>
+<span class="r-in"><span>    <span class="va">meta</span><span class="op">$</span><span class="va">subject</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">15</span>, each <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="va">meta</span><span class="op">$</span><span class="va">group</span>   <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'a'</span>, <span class="st">'b'</span>, <span class="st">'c'</span><span class="op">)</span>, each <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="fu">permanova</span><span class="op">(</span><span class="va">dm</span>, <span class="st">'group'</span>, <span class="va">meta</span>, plots <span class="op">=</span> <span class="st">'subject'</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> F = 3.442, p = 0.002, z = 5.499</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Permutations: 999 (whole plots)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Model R2 = 0.2032. Model tested as a whole:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          Df SumOfSqs     R2     F Pr(&gt;F)   </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Model     2   0.1813 0.2032 3.442  0.002 **</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Residual 27   0.7111 0.7968                </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Total    29   0.8924 1.0000                </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ---</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Which treatments differ? Each pair of groups, with Holm-adjusted</span></span></span>
 <span class="r-in"><span>    <span class="co"># p-values.</span></span></span>

@@ -160,9 +160,10 @@ A data frame with a row per metric (in the order of `x`'s columns):
 `metric`, `pattern` (the pattern tested: the one with the largest
 statistic, such as `"decreasing"` or `"umbrella (G3)"`), `w` or `lrt`
 (the global statistic, by `statistic`) and `p_value` (the share of
-bootstrap samples whose statistic is at least as large). It is a mieco
-result (see [mieco](https://cmmr.github.io/mieco/reference/mieco.md)) of
-kinds `c("alpha_clme", "alpha_test")` (see
+bootstrap samples whose statistic is at least as large; 0 means below 1
+/ `n_bootstraps`, see "P-values of 0"). It is a mieco result (see
+[mieco](https://cmmr.github.io/mieco/reference/mieco.md)) of kinds
+`c("alpha_clme", "alpha_test")` (see
 [mieco_kinds](https://cmmr.github.io/mieco/reference/mieco_kinds.md)),
 whose plot is
 [`plot_box()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
@@ -171,13 +172,15 @@ A metric that can't be fitted (a level without values, a single value)
 has `NaN` results, with a warning.
 
 `as.data.frame(x, part = )` gives the global tests (`"tests"`, the
-default), or the `"means"`, `"constraints"` or `"coef"` table below.
+default), or the `"means"`, `"constraints"` or `"coef"` table below. The
+tests' and constraints' tables have a last column more, `p_value_bound`
+(see "P-values of 0"), and the constraints' also `p_adjusted_bound`.
 
 Attributes: `method` (`"alpha_clme"`), `n_samples`, `formula` (the
 model, random intercept included), `term`, `statistic`, `patterns` (a
 named list of the constraint matrices of every pattern tried, a column
-per level), `n_bootstraps`, `seed`, `p_adjust`, `conf_level`,
-`var_equal` (when `FALSE`), and:
+per level), `n_bootstraps`, `p_value_bound` (1 / `n_bootstraps`),
+`seed`, `p_adjust`, `conf_level`, `var_equal` (when `FALSE`), and:
 
 - `means`: a row per metric and level: `metric`, `group` (the level),
   `estimate` (the constrained mean, \\\tilde\theta\\), `unconstrained`
@@ -316,6 +319,19 @@ compare each constraint's statistic with the same samples'. Each metric
 and sample has its own stream of random numbers (PCG), so results don't
 depend on `cpus`.
 
+**P-values of 0.** A p-value of 0 says that no bootstrap sample's
+statistic reached the observed one, not that the probability is 0:
+report it as below 1 / `n_bootstraps` (p \< 0.001 with 1,000 samples),
+or run more samples. The number is kept as CLME gives it (mieco's
+permutation tests add 1 to both counts instead, so theirs are never 0).
+[`print()`](https://rdrr.io/r/base/print.html) and the plot's subtitle
+show the bound (`<0.001`), and so does the adjusted p-value of such a
+constraint, whose bound is the adjusted p-value it would have at 1 /
+`n_bootstraps`; the plot's line is solid only where that bound is 0.05
+or less. For other uses, the bound is the attribute `p_value_bound`, and
+a column of the tables of
+[`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html).
+
 **Several patterns.** With several patterns (or an umbrella of unknown
 peak, every inner level a pattern), each is fitted and the largest
 statistic is the tested pattern (the first of equal ones); every
@@ -446,10 +462,10 @@ for ordered patterns of each feature's abundance,
 #> # Order-Restricted Trend Test (CLME): Williams-type statistic, 500 bootstrap samples
 #>   metric  pattern        w p_value
 #>   <chr>   <chr>      <dbl>   <dbl>
-#> 1 shannon decreasing  4.26       0
+#> 1 shannon decreasing  4.26  <0.002
 #> # Attributes: method, n_samples, formula, term, statistic, patterns,
-#> #   n_bootstraps, seed, p_adjust, conf_level, means, constraints, coef, n,
-#> #   resid_var, n_iters, values
+#> #   n_bootstraps, p_value_bound, seed, p_adjust, conf_level, means,
+#> #   constraints, coef, n, resid_var, n_iters, values
 #> 
 #> # A data.frame: 4 × 8
 #> # The levels' means: constrained (estimate), unconstrained, and under the null
@@ -465,8 +481,8 @@ for ordered patterns of each feature's abundance,
 #>   metric  contrast estimate     w p_value p_adjusted
 #>   <chr>   <chr>       <dbl> <dbl>   <dbl>      <dbl>
 #> 1 shannon G1 - G2     0      0          1          1
-#> 2 shannon G2 - G3     0.277  2.19       0          0
-#> 3 shannon G3 - G4     0.263  2.06       0          0
+#> 2 shannon G2 - G3     0.277  2.19  <0.002     <0.006
+#> 3 shannon G3 - G4     0.263  2.06  <0.002     <0.006
 #> 
 #> # A data.frame: 1 × 4
 #> # Covariates, in the constrained fit
@@ -487,10 +503,10 @@ for ordered patterns of each feature's abundance,
 #> # Order-Restricted Trend Test (CLME): Williams-type statistic, 500 bootstrap samples
 #>   metric  pattern        w p_value
 #>   <chr>   <chr>      <dbl>   <dbl>
-#> 1 shannon decreasing  4.28       0
+#> 1 shannon decreasing  4.28  <0.002
 #> # Attributes: method, n_samples, formula, term, statistic, patterns,
-#> #   n_bootstraps, seed, p_adjust, conf_level, means, constraints, n,
-#> #   resid_var, n_iters, values
+#> #   n_bootstraps, p_value_bound, seed, p_adjust, conf_level, means,
+#> #   constraints, n, resid_var, n_iters, values
 #> 
 #> # A data.frame: 4 × 8
 #> # The levels' means: constrained (estimate), unconstrained, and under the null
@@ -507,7 +523,7 @@ for ordered patterns of each feature's abundance,
 #>   <chr>   <chr>       <dbl> <dbl>   <dbl>      <dbl>
 #> 1 shannon G1 - G2     0      0      1          1
 #> 2 shannon G2 - G3     0.255  1.96   0.004      0.008
-#> 3 shannon G3 - G4     0.303  2.32   0          0
+#> 3 shannon G3 - G4     0.303  2.32  <0.002     <0.006
 
     # A peak at an unknown level, and the same through alpha_test().
     alpha_test(shannon, 'clme', 'group', meta, given = 'age',
@@ -516,10 +532,10 @@ for ordered patterns of each feature's abundance,
 #> # Order-Restricted Trend Test (CLME): Williams-type statistic, 500 bootstrap samples
 #>   metric  pattern           w p_value
 #>   <chr>   <chr>         <dbl>   <dbl>
-#> 1 shannon umbrella (G2)   4.4       0
+#> 1 shannon umbrella (G2)   4.4  <0.002
 #> # Attributes: method, n_samples, formula, term, statistic, patterns,
-#> #   n_bootstraps, seed, p_adjust, conf_level, means, constraints, coef, n,
-#> #   resid_var, n_iters, values
+#> #   n_bootstraps, p_value_bound, seed, p_adjust, conf_level, means,
+#> #   constraints, coef, n, resid_var, n_iters, values
 #> 
 #> # A data.frame: 4 × 8
 #> # The levels' means: constrained (estimate), unconstrained, and under the null
@@ -535,7 +551,7 @@ for ordered patterns of each feature's abundance,
 #>   metric  contrast estimate     w p_value p_adjusted
 #>   <chr>   <chr>       <dbl> <dbl>   <dbl>      <dbl>
 #> 1 shannon G2 - G1    0.0334 0.265   0.484      0.484
-#> 2 shannon G2 - G3    0.294  2.32    0          0
+#> 2 shannon G2 - G3    0.294  2.32   <0.002     <0.006
 #> 3 shannon G3 - G4    0.263  2.06    0.002      0.004
 #> 
 #> # A data.frame: 1 × 4

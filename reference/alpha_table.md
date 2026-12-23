@@ -42,7 +42,9 @@ A data frame with a row per row of `x`, in the same order:
   comparisons (`NA` when the result has none).
 
 Attributes: `method` (the test's id), `effect_name` and `statistic_name`
-(the names of those columns in `x`, or `NA`).
+(the names of those columns in `x`, or `NA`), and for
+[`alpha_clme()`](https://cmmr.github.io/mieco/reference/alpha_clme.md)
+`p_value_bound`, what a p-value of 0 is below.
 
 ## See also
 

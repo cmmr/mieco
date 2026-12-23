@@ -537,19 +537,20 @@ which follows treatment groups over time.
     plot(ord, type = 'curve', groups = 'group', data = meta)
 
 
-    # Distances between samples, from their trajectories.
-    permanova(attr(ord, 'dm'), 'group', meta, permutations = 99, seed = 1, cpus = 1)
+    # Distances between samples, from their trajectories. The groups are of
+    # subjects, so whole subjects are permuted (p2, a sample short, stays
+    # where it is, as a warning says).
+    permanova(attr(ord, 'dm'), 'group', meta, plots = 'subject', permutations = 99, cpus = 1)
+#> Warning: The `plots` differ in their numbers of samples, and only those with the same number change places (1 of 8 can't): the test has less power.
 #> Permutational multivariate analysis of variance (PERMANOVA) of CTF Trajectory Distance
 #> 
-#> F = 4.523, p = 0.03, z = 3.35
-#> Permutations: 99 (free)
+#> F = 4.523, p = 0.22, z = 0.7611
+#> Permutations: 99 (whole plots)
 #> 
 #> Model R2 = 0.1349. Model tested as a whole:
 #> 
-#>          Df SumOfSqs     R2     F Pr(>F)  
-#> Model     1    19.85 0.1349 4.523   0.03 *
-#> Residual 29   127.28 0.8651               
-#> Total    30   147.14 1.0000               
-#> ---
-#> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+#>          Df SumOfSqs     R2     F Pr(>F)
+#> Model     1    19.85 0.1349 4.523   0.22
+#> Residual 29   127.28 0.8651             
+#> Total    30   147.14 1.0000             
 ```

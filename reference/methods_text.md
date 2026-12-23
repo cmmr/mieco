@@ -46,7 +46,12 @@ what the history holds:
 - For a function of several tables
   ([`rpca_joint()`](https://cmmr.github.io/mieco/reference/rpca_joint.md),
   [`diablo()`](https://cmmr.github.io/mieco/reference/diablo.md)), the
-  text names them, and says which table each step before it prepared.
+  text names them, in quotes, and says which table each step before it
+  prepared.
+
+- The sentence of
+  [`alpha_clme()`](https://cmmr.github.io/mieco/reference/alpha_clme.md)
+  gives the levels in the order tested.
 
 - What was done to the data outside mieco, or before a result passed
   through another package, is not in it either.

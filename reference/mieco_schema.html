@@ -112,8 +112,9 @@ suffixes, the default first: <code>"scatter"</code> is <code><a href="mieco_plot
 <code>as_data_frame</code> and <code>predict</code>, whether <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code> and
 <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> give more than the plain values; and <code>parts</code>, for a
 result made of several tables, the tables <code>as.data.frame(x, part = )</code>
-gives, the default first (see <code><a href="as.data.frame.mieco.html">as.data.frame.mieco()</a></code>: a result may
-lack some). Where <code>plots_depend</code> is
+gives, the default first (see <code><a href="as.data.frame.mieco.html">as.data.frame.mieco()</a></code>): those that
+the function's results can have, of which one may lack some
+(<code>"pairwise"</code> without <code>pairwise = TRUE</code>). Where <code>plots_depend</code> is
 <code>TRUE</code>, the function chooses a result's plots, and their order, from
 what it holds: <code>plots</code> lists every one it can have, and the result's
 own <code>attr(x, ".mieco")$plots</code> the ones it has, the default first. A
@@ -198,7 +199,9 @@ as 0 and 1, pass for <code>"numeric"</code>);</p></li>
 <li><p><code>"features"</code>: features of the count table, by name, (1-based)
 index, or a logical vector;</p></li>
 <li><p><code>"levels"</code>: values of the column that the argument named in <code>of</code>
-names, such as <code>contrast</code>'s two groups;</p></li>
+names, such as <code>contrast</code>'s two groups (where <code>groups</code> isn't given,
+of <code>term</code>, else of the first term of <code>formula</code>); by number too,
+where <code>forms</code> has <code>"integer"</code>;</p></li>
 <li><p><code>"model"</code>: a model formula, which <code><a href="mieco_check.html">mieco_check()</a></code> also builds from
 parts (see "Models");</p></li>
 <li><p><code>"rank"</code>: the name of a rank of the taxonomy held by the counts (a
@@ -260,7 +263,8 @@ inclusive unless the <code>exclusive_</code> field is <code>TRUE</code>.</p></li
 <li><p><code>min_n</code>: For <code>"column_sets"</code>, the fewest sets; absent, 2.</p></li>
 <li><p><code>max_n</code>: How many values may be given; absent, any number.</p></li>
 <li><p><code>class</code>: For <code>"samples"</code> and <code>"columns"</code>, the kind of column.</p></li>
-<li><p><code>of</code>: For <code>"levels"</code>, the argument whose column they are levels of.</p></li>
+<li><p><code>of</code>: For <code>"levels"</code>, the argument whose column they are levels of
+(see <code>type</code>).</p></li>
 <li><p><code>forms</code>: Other forms the argument accepts: <code>"logical"</code>, <code>"integer"</code>,
 <code>"number"</code>, <code>"string"</code>, <code>"choice"</code>, <code>"values"</code>, <code>"columns"</code>,
 <code>"features"</code>, <code>"matrix"</code>, <code>"table"</code>, <code>"list"</code>, <code>"function"</code>,
@@ -290,9 +294,14 @@ argument, turned round: <code><a href="isomap.html">isomap()</a></code>'s <code>
 and a rule that, when the argument is given, requires others to have
 some values. Each names a <code>param</code> and <code>is</code> (its value is one of
 these), <code>not</code> (it is none of these), <code>not_null</code> (it is not <code>NULL</code>),
-<code>is_null</code> (it is <code>NULL</code>), or <code>min</code> and <code>max</code> (it is a number within
+<code>is_null</code> (it is <code>NULL</code>), <code>min</code> and <code>max</code> (it is a number within
 these, inclusive unless <code>exclusive_min</code> or <code>exclusive_max</code> is
-<code>TRUE</code>). A condition <code>any</code> instead holds when any of its conditions
+<code>TRUE</code>), or, for an argument that takes several values, <code>some</code> (at
+least one of its values is one of these: the <code>patterns</code> for which
+<code><a href="alpha_clme.html">alpha_clme()</a></code> has <code>nodes</code>) or <code>none</code> (no value is). <code>above</code> names
+another argument, whose number it is greater than (<code><a href="largevis.html">largevis()</a></code>'s
+<code>n_neighbors</code>, than its <code>perplexity</code>); it holds when either isn't a
+number, such as <code>"auto"</code>. (<code>is</code> never holds for several values.) A condition <code>any</code> instead holds when any of its conditions
 does: <code>pseudocount</code> of <code><a href="beta_div.html">beta_div()</a></code> has an effect when <code>norm</code> takes
 logs or the <code>metric</code> does, <code>list(list(any = list(list(param = "norm", is = c("clr", "log")), list(param = "metric", is = c("aitchison", "philr_distance")))))</code>. Conditions about the data, for an argument of
 type <code>"samples"</code> (the column it names, as <code>data</code> describes it, or the
@@ -314,8 +323,9 @@ cases of every kind (see <code><a href="mieco_resolve.html">mieco_resolve()</a><
 results of some methods use, their ids: of an ordination, <code>biplot</code>
 draws the constraints of <code>dbrda</code>, <code>capscale</code>, <code>rda</code> and <code>cca</code>;
 <code>centroids</code> theirs and the groups of <code>plsda</code>, <code>splsda</code> and <code>oplsda</code>;
-<code>links</code> joins features of <code>pca</code>, <code>rpca</code> and <code>rpca_phylo</code>; <code>target</code>, a
-<code><a href="procrustes.html">procrustes()</a></code> result's, none of <code><a href="dist_ord.html">dist_ord()</a></code>'s or <code><a href="count_ord.html">count_ord()</a></code>'s;
+<code>links</code> joins features of <code>pca</code>, <code>rpca</code> and <code>rpca_phylo</code>; <code>scaling</code>
+rescales the biplots of those and of <code>rda</code>, <code>cca</code> and <code>ca</code>; <code>target</code>
+is for <code>procrustes</code>, the <code><a href="procrustes.html">procrustes()</a></code> function's own results;
 <code>arrows</code> takes the <code><a href="ord_biplot.html">ord_biplot()</a></code> of every method but the embeddings
 (<code>tsne</code>, <code>umap</code>, <code>pacmap</code>, <code>phate</code>, <code>largevis</code>, <code>isomap</code> and <code>diffusion_map</code>); and in
 <code><a href="mieco_plots.html">plot_curve()</a></code>, <code>groups</code>, <code>data</code>, <code>axes</code>, <code>legend</code> and <code>col</code> apply to
@@ -409,9 +419,7 @@ runs.</p></div>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $parts</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "scores"               "axes"                 "loadings"            </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [4] "biplot"               "cv_error"             "state_loadings"      </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [7] "trajectories"         "feature_trajectories"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "scores" "axes"  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $predict</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] FALSE</span>

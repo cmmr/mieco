@@ -224,18 +224,22 @@ available CPU cores (<code><a href="n_cpus.html">n_cpus()</a></code>).</p></dd>
 columns): <code>metric</code>, <code>pattern</code> (the pattern tested: the one with the
 largest statistic, such as <code>"decreasing"</code> or <code>"umbrella (G3)"</code>), <code>w</code>
 or <code>lrt</code> (the global statistic, by <code>statistic</code>) and <code>p_value</code> (the share
-of bootstrap samples whose statistic is at least as large). It is a
+of bootstrap samples whose statistic is at least as large; 0 means below
+1 / <code>n_bootstraps</code>, see "P-values of 0"). It is a
 mieco result (see <a href="mieco.html">mieco</a>) of kinds <code>c("alpha_clme", "alpha_test")</code>
 (see <a href="mieco_kinds.html">mieco_kinds</a>), whose plot is <code><a href="mieco_plots.html">plot_box()</a></code> (<a href="alpha_clme_plots.html">alpha_clme_plots</a>).
 A metric that can't be fitted (a level without values, a single value)
 has <code>NaN</code> results, with a warning.</p>
 <p><code>as.data.frame(x, part = )</code> gives the global tests (<code>"tests"</code>, the
-default), or the <code>"means"</code>, <code>"constraints"</code> or <code>"coef"</code> table below.</p>
+default), or the <code>"means"</code>, <code>"constraints"</code> or <code>"coef"</code> table below. The
+tests' and constraints' tables have a last column more,
+<code>p_value_bound</code> (see "P-values of 0"), and the constraints' also
+<code>p_adjusted_bound</code>.</p>
 <p>Attributes: <code>method</code> (<code>"alpha_clme"</code>), <code>n_samples</code>, <code>formula</code> (the
 model, random intercept included), <code>term</code>, <code>statistic</code>, <code>patterns</code> (a
 named list of the constraint matrices of every pattern tried, a column
-per level), <code>n_bootstraps</code>, <code>seed</code>, <code>p_adjust</code>, <code>conf_level</code>,
-<code>var_equal</code> (when <code>FALSE</code>), and:</p><ul><li><p><code>means</code>: a row per metric and level: <code>metric</code>, <code>group</code> (the level),
+per level), <code>n_bootstraps</code>, <code>p_value_bound</code> (1 / <code>n_bootstraps</code>),
+<code>seed</code>, <code>p_adjust</code>, <code>conf_level</code>, <code>var_equal</code> (when <code>FALSE</code>), and:</p><ul><li><p><code>means</code>: a row per metric and level: <code>metric</code>, <code>group</code> (the level),
 <code>estimate</code> (the constrained mean, \(\tilde\theta\)), <code>unconstrained</code>
 (the unconstrained estimate, \(\hat\theta\)), <code>null</code> (the estimate
 under the null hypothesis: one mean for every level), <code>se</code> (the
@@ -344,6 +348,16 @@ p-value can be 0, meaning below 1 / <code>n_bootstraps</code>. The individual te
 compare each constraint's statistic with the same samples'. Each metric
 and sample has its own stream of random numbers (PCG), so results don't
 depend on <code>cpus</code>.</p>
+<p><strong>P-values of 0.</strong> A p-value of 0 says that no bootstrap sample's
+statistic reached the observed one, not that the probability is 0: report
+it as below 1 / <code>n_bootstraps</code> (p &lt; 0.001 with 1,000 samples), or run more
+samples. The number is kept as CLME gives it (mieco's permutation tests
+add 1 to both counts instead, so theirs are never 0). <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> and the
+plot's subtitle show the bound (<code>&lt;0.001</code>), and so does the adjusted
+p-value of such a constraint, whose bound is the adjusted p-value it
+would have at 1 / <code>n_bootstraps</code>; the plot's line is solid only where that
+bound is 0.05 or less. For other uses, the bound is the attribute
+<code>p_value_bound</code>, and a column of the tables of <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code>.</p>
 <p><strong>Several patterns.</strong> With several patterns (or an umbrella of unknown
 peak, every inner level a pattern), each is fitted and the largest
 statistic is the tested pattern (the first of equal ones); every
@@ -431,10 +445,10 @@ feature's abundance, <code><a href="alpha_test.html">alpha_test()</a></code>, <a
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Order-Restricted Trend Test (CLME): Williams-type statistic, 500 bootstrap samples</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   metric  pattern        w p_value</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   &lt;chr&gt;   &lt;chr&gt;      &lt;dbl&gt;   &lt;dbl&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 shannon decreasing  4.26       0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 shannon decreasing  4.26  &lt;0.002</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, n_samples, formula, term, statistic, patterns,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> #   n_bootstraps, seed, p_adjust, conf_level, means, constraints, coef, n,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> #   resid_var, n_iters, values</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   n_bootstraps, p_value_bound, seed, p_adjust, conf_level, means,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   constraints, coef, n, resid_var, n_iters, values</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 4 × 8</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # The levels' means: constrained (estimate), unconstrained, and under the null</span>
@@ -450,8 +464,8 @@ feature's abundance, <code><a href="alpha_test.html">alpha_test()</a></code>, <a
 <span class="r-out co"><span class="r-pr">#&gt;</span>   metric  contrast estimate     w p_value p_adjusted</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   &lt;chr&gt;   &lt;chr&gt;       &lt;dbl&gt; &lt;dbl&gt;   &lt;dbl&gt;      &lt;dbl&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 shannon G1 - G2     0      0          1          1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 shannon G2 - G3     0.277  2.19       0          0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 shannon G3 - G4     0.263  2.06       0          0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 shannon G2 - G3     0.277  2.19  &lt;0.002     &lt;0.006</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 shannon G3 - G4     0.263  2.06  &lt;0.002     &lt;0.006</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 1 × 4</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Covariates, in the constrained fit</span>
@@ -472,10 +486,10 @@ feature's abundance, <code><a href="alpha_test.html">alpha_test()</a></code>, <a
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Order-Restricted Trend Test (CLME): Williams-type statistic, 500 bootstrap samples</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   metric  pattern        w p_value</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   &lt;chr&gt;   &lt;chr&gt;      &lt;dbl&gt;   &lt;dbl&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 shannon decreasing  4.28       0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 shannon decreasing  4.28  &lt;0.002</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, n_samples, formula, term, statistic, patterns,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> #   n_bootstraps, seed, p_adjust, conf_level, means, constraints, n,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> #   resid_var, n_iters, values</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   n_bootstraps, p_value_bound, seed, p_adjust, conf_level, means,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   constraints, n, resid_var, n_iters, values</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 4 × 8</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # The levels' means: constrained (estimate), unconstrained, and under the null</span>
@@ -492,7 +506,7 @@ feature's abundance, <code><a href="alpha_test.html">alpha_test()</a></code>, <a
 <span class="r-out co"><span class="r-pr">#&gt;</span>   &lt;chr&gt;   &lt;chr&gt;       &lt;dbl&gt; &lt;dbl&gt;   &lt;dbl&gt;      &lt;dbl&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 shannon G1 - G2     0      0      1          1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 shannon G2 - G3     0.255  1.96   0.004      0.008</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 shannon G3 - G4     0.303  2.32   0          0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 shannon G3 - G4     0.303  2.32  &lt;0.002     &lt;0.006</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># A peak at an unknown level, and the same through alpha_test().</span></span></span>
 <span class="r-in"><span>    <span class="fu"><a href="alpha_test.html">alpha_test</a></span><span class="op">(</span><span class="va">shannon</span>, <span class="st">'clme'</span>, <span class="st">'group'</span>, <span class="va">meta</span>, given <span class="op">=</span> <span class="st">'age'</span>,</span></span>
@@ -501,10 +515,10 @@ feature's abundance, <code><a href="alpha_test.html">alpha_test()</a></code>, <a
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Order-Restricted Trend Test (CLME): Williams-type statistic, 500 bootstrap samples</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   metric  pattern           w p_value</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   &lt;chr&gt;   &lt;chr&gt;         &lt;dbl&gt;   &lt;dbl&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 shannon umbrella (G2)   4.4       0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 shannon umbrella (G2)   4.4  &lt;0.002</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, n_samples, formula, term, statistic, patterns,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> #   n_bootstraps, seed, p_adjust, conf_level, means, constraints, coef, n,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> #   resid_var, n_iters, values</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   n_bootstraps, p_value_bound, seed, p_adjust, conf_level, means,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   constraints, coef, n, resid_var, n_iters, values</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 4 × 8</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # The levels' means: constrained (estimate), unconstrained, and under the null</span>
@@ -520,7 +534,7 @@ feature's abundance, <code><a href="alpha_test.html">alpha_test()</a></code>, <a
 <span class="r-out co"><span class="r-pr">#&gt;</span>   metric  contrast estimate     w p_value p_adjusted</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   &lt;chr&gt;   &lt;chr&gt;       &lt;dbl&gt; &lt;dbl&gt;   &lt;dbl&gt;      &lt;dbl&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 shannon G2 - G1    0.0334 0.265   0.484      0.484</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 shannon G2 - G3    0.294  2.32    0          0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 shannon G2 - G3    0.294  2.32   &lt;0.002     &lt;0.006</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3 shannon G3 - G4    0.263  2.06    0.002      0.004</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 1 × 4</span>

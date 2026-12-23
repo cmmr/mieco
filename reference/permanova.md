@@ -20,6 +20,7 @@ permanova(
   p_adjust = "holm",
   permutations = 999L,
   strata = NULL,
+  plots = NULL,
   seed = 0L,
   cpus = n_cpus()
 )
@@ -123,6 +124,16 @@ permanova(
   names, otherwise in the same order. Default: `NULL` (free
   permutation).
 
+- plots:
+
+  Permute whole plots, the units that were sampled repeatedly (subjects,
+  cages, ponds), in place of samples: the name of a column of `data`,
+  such as `'subject'`, or one value per sample, given as `strata` is.
+  For a variable that is the same in all the samples of a plot, such as
+  each subject's treatment. Give at most one of `strata`, `plots` and a
+  `permutations` matrix. See **Repeated samples**. Default: `NULL`:
+  samples are permuted, not whole plots.
+
 - seed:
 
   An integer seed for the random permutations. The same seed gives the
@@ -183,7 +194,7 @@ whatever `by` is (the `"Model"` row of `by = 'overall'`):
   Otherwise `NULL`.
 
 - `permutation`: How samples were permuted: `'free'`, `'within strata'`,
-  or `'supplied matrix'`.
+  `'whole plots'`, or `'supplied matrix'`.
 
 Attribute `f_perm` holds the model's \\F\\ for each permutation, which
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws with
@@ -219,6 +230,38 @@ distances, as in `adonis2()`. PERMANOVA+ for PRIMER instead permutes the
 residuals of a separate reduced model for each term (Freedman & Lane
 1983), which can give slightly different p-values for terms after the
 first.
+
+**Repeated samples**
+
+Several samples of one subject are alike, and are not independent.
+Freely permuted, they make groups of subjects look different when they
+are not: with 5 samples of each of 20 subjects, a test at 5% can be
+wrong most of the time. Which permutation is right depends on the
+variable tested:
+
+- *The same in all of a subject's samples* (treatment, sex, disease):
+  the subjects are the replicates. `plots = 'subject'` exchanges whole
+  subjects, each one's samples kept together and in their order in `dm`,
+  as
+  `permute::how(plots = Plots(strata = subject, type = "free"), within = Within(type = "none"))`
+  does for `adonis2()`.
+
+- *Changing within subjects* (time point, body site):
+  `strata = 'subject'` permutes the samples of each subject among
+  themselves.
+
+A `formula` can hold both kinds of variables, but each call tests one
+kind: the p-values of the other kind's terms mean nothing. Where the
+`formula` has a variable that changes within subjects, sort each
+subject's samples the same way (by time, say), as exchanged subjects
+swap their first samples, their second ones, and so on.
+
+Only plots with the same number of samples can be exchanged. `permute`
+refuses a design whose plots differ in that; `permanova()` exchanges
+each plot with those of its own size, with a warning, as the test is
+then still right, but has less power. With few plots, there are few
+different permutations: two groups of 3 subjects can be split in 20
+ways, of which 2 are the observed one, so that p can't be below 0.1.
 
 **Speed and memory**
 
@@ -259,8 +302,9 @@ both.
   it) has no \\F\\ or p-value (`NA`), where `adonis2()` reports an
   infinite or undefined \\F\\.
 
-- `strata` permutes freely within strata. For other restricted designs,
-  pass a `permutations` matrix from `permute::shuffleSet()`.
+- `strata` permutes freely within strata, and `plots` permutes whole
+  plots. For other restricted designs, pass a `permutations` matrix from
+  `permute::shuffleSet()`.
 
 - When there are fewer possible permutations than requested, `adonis2()`
   (via `permute`) runs each of them once instead. `permanova()` always
@@ -448,6 +492,25 @@ community data: a comment on distance-based redundancy analysis.
 #> Model        1   0.0131 0.0147 0.49  0.944
 #> Residual    26   0.6980 0.7821            
 #> Total       29   0.8924 1.0000            
+
+    # Two samples of each of 15 subjects: the treatment is the subjects',
+    # so whole subjects are permuted.
+    meta$subject <- rep(1:15, each = 2)
+    meta$group   <- rep(c('a', 'b', 'c'), each = 10)
+    permanova(dm, 'group', meta, plots = 'subject')
+#> Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity
+#> 
+#> F = 3.442, p = 0.002, z = 5.499
+#> Permutations: 999 (whole plots)
+#> 
+#> Model R2 = 0.2032. Model tested as a whole:
+#> 
+#>          Df SumOfSqs     R2     F Pr(>F)   
+#> Model     2   0.1813 0.2032 3.442  0.002 **
+#> Residual 27   0.7111 0.7968                
+#> Total    29   0.8924 1.0000                
+#> ---
+#> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 
     # Which treatments differ? Each pair of groups, with Holm-adjusted
     # p-values.

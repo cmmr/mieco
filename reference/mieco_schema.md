@@ -50,11 +50,12 @@ Each entry has:
   [`predict()`](https://rdrr.io/r/stats/predict.html) give more than the
   plain values; and `parts`, for a result made of several tables, the
   tables `as.data.frame(x, part = )` gives, the default first (see
-  [`as.data.frame.mieco()`](https://cmmr.github.io/mieco/reference/as.data.frame.mieco.md):
-  a result may lack some). Where `plots_depend` is `TRUE`, the function
-  chooses a result's plots, and their order, from what it holds: `plots`
-  lists every one it can have, and the result's own
-  `attr(x, ".mieco")$plots` the ones it has, the default first. A
+  [`as.data.frame.mieco()`](https://cmmr.github.io/mieco/reference/as.data.frame.mieco.md)):
+  those that the function's results can have, of which one may lack some
+  (`"pairwise"` without `pairwise = TRUE`). Where `plots_depend` is
+  `TRUE`, the function chooses a result's plots, and their order, from
+  what it holds: `plots` lists every one it can have, and the result's
+  own `attr(x, ".mieco")$plots` the ones it has, the default first. A
   function that draws has `figure`, `TRUE`.
 
 - `input`: The type of the first argument, when it is an R object:
@@ -167,7 +168,9 @@ sub- and superscripts), never as markup.
     or a logical vector;
 
   - `"levels"`: values of the column that the argument named in `of`
-    names, such as `contrast`'s two groups;
+    names, such as `contrast`'s two groups (where `groups` isn't given,
+    of `term`, else of the first term of `formula`); by number too,
+    where `forms` has `"integer"`;
 
   - `"model"`: a model formula, which
     [`mieco_check()`](https://cmmr.github.io/mieco/reference/mieco_check.md)
@@ -263,7 +266,8 @@ sub- and superscripts), never as markup.
 
 - `class`: For `"samples"` and `"columns"`, the kind of column.
 
-- `of`: For `"levels"`, the argument whose column they are levels of.
+- `of`: For `"levels"`, the argument whose column they are levels of
+  (see `type`).
 
 - `forms`: Other forms the argument accepts: `"logical"`, `"integer"`,
   `"number"`, `"string"`, `"choice"`, `"values"`, `"columns"`,
@@ -309,10 +313,19 @@ sub- and superscripts), never as markup.
   `radius` rules it out; and a rule that, when the argument is given,
   requires others to have some values. Each names a `param` and `is`
   (its value is one of these), `not` (it is none of these), `not_null`
-  (it is not `NULL`), `is_null` (it is `NULL`), or `min` and `max` (it
-  is a number within these, inclusive unless `exclusive_min` or
-  `exclusive_max` is `TRUE`). A condition `any` instead holds when any
-  of its conditions does: `pseudocount` of
+  (it is not `NULL`), `is_null` (it is `NULL`), `min` and `max` (it is a
+  number within these, inclusive unless `exclusive_min` or
+  `exclusive_max` is `TRUE`), or, for an argument that takes several
+  values, `some` (at least one of its values is one of these: the
+  `patterns` for which
+  [`alpha_clme()`](https://cmmr.github.io/mieco/reference/alpha_clme.md)
+  has `nodes`) or `none` (no value is). `above` names another argument,
+  whose number it is greater than
+  ([`largevis()`](https://cmmr.github.io/mieco/reference/largevis.md)'s
+  `n_neighbors`, than its `perplexity`); it holds when either isn't a
+  number, such as `"auto"`. (`is` never holds for several values.) A
+  condition `any` instead holds when any of its conditions does:
+  `pseudocount` of
   [`beta_div()`](https://cmmr.github.io/mieco/reference/beta_div.md) has
   an effect when `norm` takes logs or the `metric` does,
   `list(list(any = list(list(param = "norm", is = c("clr", "log")), list(param = "metric", is = c("aitchison", "philr_distance")))))`.
@@ -338,13 +351,11 @@ sub- and superscripts), never as markup.
   results of some methods use, their ids: of an ordination, `biplot`
   draws the constraints of `dbrda`, `capscale`, `rda` and `cca`;
   `centroids` theirs and the groups of `plsda`, `splsda` and `oplsda`;
-  `links` joins features of `pca`, `rpca` and `rpca_phylo`; `target`, a
+  `links` joins features of `pca`, `rpca` and `rpca_phylo`; `scaling`
+  rescales the biplots of those and of `rda`, `cca` and `ca`; `target`
+  is for `procrustes`, the
   [`procrustes()`](https://cmmr.github.io/mieco/reference/procrustes.md)
-  result's, none of
-  [`dist_ord()`](https://cmmr.github.io/mieco/reference/dist_ord.md)'s
-  or
-  [`count_ord()`](https://cmmr.github.io/mieco/reference/count_ord.md)'s;
-  `arrows` takes the
+  function's own results; `arrows` takes the
   [`ord_biplot()`](https://cmmr.github.io/mieco/reference/ord_biplot.md)
   of every method but the embeddings (`tsne`, `umap`, `pacmap`, `phate`,
   `largevis`, `isomap` and `diffusion_map`); and in
@@ -452,9 +463,7 @@ for the methods each wrapper runs.
 #> [1] TRUE
 #> 
 #> $parts
-#> [1] "scores"               "axes"                 "loadings"            
-#> [4] "biplot"               "cv_error"             "state_loadings"      
-#> [7] "trajectories"         "feature_trajectories"
+#> [1] "scores" "axes"  
 #> 
 #> $predict
 #> [1] FALSE

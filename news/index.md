@@ -5637,3 +5637,78 @@
   default grid of detection limits ends exactly at the largest relative
   abundance, so that the feature with it is counted there on every
   platform (`10 ^ log10(x)` can miss `x` by a rounding).
+
+- [`permanova()`](https://cmmr.github.io/mieco/reference/permanova.md)
+  gains `plots`, which permutes whole subjects (or cages, ponds, …) in
+  place of samples, as permute’s
+  `how(plots = Plots(strata = subject, type = "free"), within = Within(type = "none"))`:
+  the test for a variable that is the same in all of a subject’s
+  samples, such as its treatment. Permuting the samples themselves finds
+  differences that are not there (9 times in 10, with 5 samples of each
+  of 20 subjects), and `strata` can’t test such a variable. Subjects
+  with different numbers of samples are exchanged with those of as many,
+  with a warning.
+  [`dist_test()`](https://cmmr.github.io/mieco/reference/dist_test.md)
+  passes it on.
+
+- [`alpha_clme()`](https://cmmr.github.io/mieco/reference/alpha_clme.md):
+  a bootstrap p-value of 0 means below 1 / `n_bootstraps`, and is shown
+  so: [`print()`](https://rdrr.io/r/base/print.html) gives `<0.001`, the
+  plot’s subtitle `p < 0.001` (with 100 samples, `p < 0.01`: it said
+  `p < 0.001` whatever their number), and its line is solid only where
+  the adjusted bound is 0.05 or less. The number itself is unchanged.
+  The attribute `p_value_bound` has the bound, and
+  [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html) a
+  column of it.
+
+- [`methods_text()`](https://cmmr.github.io/mieco/reference/methods_text.md)
+  quotes the names of
+  [`rpca_joint()`](https://cmmr.github.io/mieco/reference/rpca_joint.md)’s
+  and [`diablo()`](https://cmmr.github.io/mieco/reference/diablo.md)’s
+  tables, which can hold commas and full stops, and says the order of
+  the levels that
+  [`alpha_clme()`](https://cmmr.github.io/mieco/reference/alpha_clme.md)
+  tested.
+
+- [`plot_rank()`](https://cmmr.github.io/mieco/reference/mieco_plots.md):
+  the features’ names stay inside the plot and clear of each other. They
+  were centred over their bars, so that long ones ran off the figure’s
+  edge; a name longer than the room beside its bar is now cut short with
+  “…”.
+
+- [`mieco_schema()`](https://cmmr.github.io/mieco/reference/mieco_schema.md),
+  [`mieco_check()`](https://cmmr.github.io/mieco/reference/mieco_check.md)
+  and
+  [`mieco_resolve()`](https://cmmr.github.io/mieco/reference/mieco_resolve.md):
+
+  - `returns$parts` lists the tables that the function’s own results can
+    have, not those of every result of their kind: a
+    [`pcoa()`](https://cmmr.github.io/mieco/reference/pcoa.md) no longer
+    lists [`ctf()`](https://cmmr.github.io/mieco/reference/ctf.md)’s
+    trajectories.
+  - [`largevis()`](https://cmmr.github.io/mieco/reference/largevis.md)’s
+    `n_neighbors` must be more than its `perplexity`, and
+    [`alpha_clme()`](https://cmmr.github.io/mieco/reference/alpha_clme.md)’s
+    `nodes`, now of type `"levels"`, are levels of the ordered variable,
+    for the `patterns` that have a node: refused before the call, as the
+    functions do. New conditions say so: `some` and `none`, of an
+    argument of several values, and `above`, of a number and another
+    argument’s.
+  - [`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)’s
+    `scaling` lists the six methods it is for, and its `target`
+    `procrustes`, whose arrows can then be left out.
+  - Messages speak of the metadata, not of `data`, and say what else a
+    value may be (“It may also be TRUE or FALSE.”) only for what a form
+    can give.
+
+- Errors that only the data can cause (a batch of one sample, a random
+  intercept with as many values as there are samples, folds that leave
+  no samples to train on, a source called “Unknown”, …) name the
+  argument to change in `arg`: some 160 of them did not. An ordination
+  with fewer axes than asked for says “`n_axes` reduced from 5 to 1: the
+  other axes show no variation”, in place of “only 1 of the first 5
+  eigenvalues are \> 0”; the same goes for the components of
+  [`plsda()`](https://cmmr.github.io/mieco/reference/plsda.md),
+  [`splsda()`](https://cmmr.github.io/mieco/reference/splsda.md),
+  [`oplsda()`](https://cmmr.github.io/mieco/reference/oplsda.md) and
+  [`diablo()`](https://cmmr.github.io/mieco/reference/diablo.md).
