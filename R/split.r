@@ -1642,7 +1642,7 @@ print_split_notes <- function (x, width = NULL) {
   if (any(bad))
     lines <- c(lines, paste0(split_untested(info), ': ', name_list(split_names(info)[bad]), ' (see `reason`).'))
   # The features that a level lacks, or that it couldn't test.
-  less <- if ('feature' %in% names(x)) sum(!is.na(x$reason) & !as.character(x[[info$column]]) %in% split_names(info)[bad]) else 0L
+  less <- if ('feature' %in% names(x)) sum(!is.na(x$reason) & x$reason != SPLIT_NOT_ASKED & !as.character(x[[info$column]]) %in% split_names(info)[bad]) else 0L
   if (less)
     lines <- c(lines, sprintf(
       '%d of the %d rows %s that %s level lacks, or has too little of to test (see `reason`).',

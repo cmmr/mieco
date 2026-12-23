@@ -423,10 +423,15 @@ term_label <- function (x, levels = NULL) {
 
 # The subtitle of a DA plot: the comparison `what` (or NULL), the number of
 # features rejected out of all of them, and with a sensitivity analysis
-# (`robust`) the number robust to the pseudocount.
+# (`robust`) the number robust to the pseudocount. `tested`: which features
+# had a test, when some may not have (NULL: all).
 # In a panel of a split result's figure (of the result `x`), the count alone:
 # the figure's subtitle has the comparison.
-da_plot_sub <- function (what, reject, robust = NULL, x = NULL) {
+da_plot_sub <- function (what, reject, robust = NULL, x = NULL, tested = NULL) {
+  # Of a model whose tests were of some features only, or of none.
+  none <- !is.null(tested) && !any(tested)
+  some <- !is.null(tested) && !none && !all(tested)
+  if (some) reject <- reject[tested]
   # (maaslin3()'s ends in the part of the model, ", abundance".)
   part <- if (is.character(what) && !is.null(x[['covariate']])) regmatches(what, regexpr(', (abundance|prevalence)$', what))
   if (length(part)) what <- substr(what, 1L, nchar(what) - nchar(part))
@@ -438,12 +443,13 @@ da_plot_sub <- function (what, reject, robust = NULL, x = NULL) {
     if (is.null(x[['covariate']]) && length(ct) == 2L)
       what <- paste(ct[[1L]], 'vs', if (is.na(ct[[2L]])) 'all others' else ct[[2L]])
     panel_about(what)
+    if (none) return ('Not tested')
     return (paste0(sum(reject %in% TRUE), ' of ', length(reject), ' significant',
                    if (!is.null(robust)) paste0(', ', sum(robust %in% TRUE), ' robust')))
   }
-  s <- sprintf(
-    '%d of %d features differentially abundant', sum(reject %in% TRUE),
-    length(reject) )
+  s <- if (none) 'not tested, estimates only'
+       else sprintf('%d of %d %sfeatures differentially abundant', sum(reject %in% TRUE),
+                    length(reject), if (some) 'tested ' else '')
   if (!is.null(robust))
     s <- sprintf('%s, %d robust to the pseudocount', s, sum(robust %in% TRUE))
   paste(c(if (length(what)) paste0(what, ':'), s), collapse = ' ')
@@ -562,7 +568,7 @@ plot_da_scatter <- function (
     guides = c('effect', 'ma'), robust = NULL, caption = NULL ) {
 
   guides <- match.arg(guides)
-  panel_shows_p()
+  if (!all(is.na(p))) panel_shows_p()
   mk     <- da_plot_marks(reject, robust)
   xlim   <- if (guides == 'effect') range(0, x, finite = TRUE) else range(x, finite = TRUE)
 

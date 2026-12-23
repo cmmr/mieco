@@ -120,6 +120,10 @@ split_da_rows <- function (tabs, fits, features, clades = FALSE) {
 }
 
 
+# The reason of a test that the call didn't ask for (rademu()'s
+# `score_tests`), which is no shortcoming of the level.
+SPLIT_NOT_ASKED <- 'Not tested, as `score_tests` leaves it out.'
+
 # Why a level's rows have no p-value, or none that was adjusted: what the
 # method says, where it does.
 split_da_reasons <- function (tb, fit) {
@@ -136,6 +140,10 @@ split_da_reasons <- function (tb, fit) {
   out <- ifelse(no & !is.na(flag), flag, out)
   out[no & of('filtered')]      <- 'Filtered: too few counts in this level.'
   out[no & of('cooks_outlier')] <- "It has an outlier (Cook's distance)."
+  if (is_mieco(fit, 'rademu')) {
+    out[no & tb$zero_comparison %in% TRUE] <- 'Neither of the groups compared has counts of it in this level.'
+    out[no & !rademu_was_tested(tb, attr(fit, 'converged', exact = TRUE))] <- SPLIT_NOT_ASKED
+  }
   out[!no & is.na(tb$p_adjusted)] <- 'Left out of the adjustment by independent filtering.'
   out
 }

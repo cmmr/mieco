@@ -322,12 +322,12 @@ rank_omitted <- function (lay, what = 'no estimate') {
 
 # A DA result's rank plot, from da_plot()'s per-feature vectors. `extra`
 # is added to the caption.
-da_plot_rank <- function (x, est, reject, feature, labels, args, num, den, what, est_lab, extra = NULL) {
+da_plot_rank <- function (x, est, reject, feature, labels, args, num, den, what, est_lab, extra = NULL, tested = NULL) {
   sel <- rank_selection(num, den, feature)
   lay <- rank_layout(est, feature, reject, sel$num, sel$den, labels)
   plot_rank_bars(
     lay, args, main = da_plot_title(x, 'rank'), ylab = est_lab,
-    sub     = da_plot_sub(what, reject[is.finite(est)]),
+    sub     = da_plot_sub(what, reject[is.finite(est)], tested = tested[is.finite(est)]),
     caption = plot_join_notes(c(rank_omitted(lay), extra)) )
   invisible()
 }

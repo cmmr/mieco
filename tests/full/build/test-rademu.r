@@ -226,7 +226,10 @@
   q <- rademu(few(43662, 6, 20), ~ g + x, sq(6), constraint_param = 0.01, score_tests = 'g', cpus = 1)
   expect_true(all(attr(q, 'converged')[, 'gb']) && !anyNA(by_cov(q, 'p_value', 'gb')))
   msg <- warned(q <- rademu(few(1461, 7, 5), ~ g + x, sq(7), constraint_param = 0.01, score_tests = 'g', cpus = 1))
-  expect_true(grepl('score tests did not converge', msg, fixed = TRUE))
+  lost <- which(!attr(q, 'converged')[, 'gb'])
+  expect_true(startsWith(msg, paste(length(lost), 'of the 5 score tests')), info = msg)
+  expect_true(grepl("where close to `alpha` (0.05): ", msg, fixed = TRUE), info = msg)
+  expect_true(grepl(paste0("'", names(lost)[[1]], " (gb)'"), msg, fixed = TRUE), info = msg)
   expect_false(all(attr(q, 'converged')[, 'gb']))
 
   # Missing metadata: those samples are left out.
@@ -278,7 +281,28 @@
   grDevices::pdf(NULL)
   expect_identical(get_mieco(d, 'plots'), c('forest', 'volcano', 'ma', 'rank'))
   for (type in get_mieco(d, 'plots')) expect_silent(plot(d, type = type), info = type)
-  expect_silent(plot(w, covariate = 'age'))
+  # A covariate without tests: its estimates, but no volcano plot; one of
+  # which some features were tested.
+  grDevices::dev.control('enable')
+  drawn <- function (expr) {
+    force(expr)
+    unlist(lapply(grDevices::recordPlot()[[1]], function (op) Filter(is.character, as.list(op[[2]])[-1])))
+  }
+  for (type in c('forest', 'ma', 'rank'))
+    expect_true('age: not tested, estimates only' %in% drawn(plot(w, covariate = 'age', type = type)), info = type)
+  e <- tryCatch(plot_volcano(w, covariate = 'age'), mieco_input_error = identity)
+  expect_identical(e$arg, 'covariate')
+  expect_true(grepl("\"age\" was not tested, so it has no p-values to plot; `score_tests` asked for 'gb' only. To test it, run", conditionMessage(e), fixed = TRUE))
+  expect_true(any(grepl('1 of 2 tested features|0 of 2 tested features', drawn(plot_volcano(p)))))
+  a <- rademu(L$Y, ~ g + age, L$data, cpus = 1, score_tests = data.frame(covariate = 'age', feature = 't3'))
+  expect_true(any(grepl('^age: . of 1 tested features', drawn(plot_volcano(a)))))
+  s <- rademu(L$Y, ~ g + age, L$data, cpus = 1, split = rep(c('u', 'v'), length.out = nrow(L$Y)), score_tests = 'g')
+  e <- tryCatch(plot_volcano(s, covariate = 'age'), mieco_input_error = identity)
+  expect_identical(e$arg, 'covariate')
+  texts <- drawn(plot_ma(s, covariate = 'age'))
+  expect_true('Not tested' %in% texts && !any(grepl('P-values adjusted', texts, fixed = TRUE)))
+  expect_identical(unique(by_cov(s, 'reason', 'age')), 'Not tested, as `score_tests` leaves it out.')
+  expect_false(any(grepl('too little of', utils::capture.output(print(s)))))
   expect_silent(plot_rank(d, numerator = 't1', denominator = 't9'))
   expect_error(plot(w, covariate = 'x'))
   grDevices::dev.off()

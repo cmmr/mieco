@@ -326,20 +326,22 @@ da_plot_ftests <- function (x, covariate, type, labels, args) {
 # `*_lab` are axis labels and `interval` describes the forest plot's bars
 # (in its caption). `num` and `den` are the rank plot's numerator and
 # denominator, as the user gave them. `extra` is added to the caption
-# (dirmult_lm()'s scale model, maaslin3()'s null value).
+# (dirmult_lm()'s scale model, maaslin3()'s null value). `tested`: which
+# features were tested, of a method that can leave some out (rademu()).
 # The title is da_plot_title()'s.
 da_plot <- function (
     x, type, labels, n_features, args, est, p, reject, feature,
     sd = NULL, mean = NULL, lo = NULL, hi = NULL, robust = NULL, what = NULL,
     est_lab = 'Log fold change', sd_lab = NULL, mean_lab = NULL,
-    interval = NULL, num = NULL, den = NULL, extra = NULL ) {
+    interval = NULL, num = NULL, den = NULL, extra = NULL,
+    tested = NULL ) {
 
   labels <- plot_count(labels, 'labels')
   rank_only(type, num, den)
   if (type == 'rank')
-    return (da_plot_rank(x, est, reject, feature, labels, args, num, den, what, est_lab, extra))
+    return (da_plot_rank(x, est, reject, feature, labels, args, num, den, what, est_lab, extra, tested))
   main   <- da_plot_title(x, type)
-  sub    <- da_plot_sub(what, reject, robust, x)
+  sub    <- da_plot_sub(what, reject, robust, x, tested)
   cap    <- da_plot_caption(robust, extra)
   rob    <- function (i) if (!is.null(robust)) robust[i]
 

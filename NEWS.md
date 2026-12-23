@@ -4074,3 +4074,14 @@
 * `methods_text()` says in words what `plots` does in `permanova()` and
   `principal_response_curves()`: "with 999 permutations that exchanged whole
   plots, keeping together the samples with the same "subject"".
+
+* `rademu(score_tests = )`, with a covariate that was not tested:
+  * its volcano plot, which was empty, is an error that says which
+    covariates were tested and how to test this one. The forest, MA and rank
+    plots show its estimates, with "not tested" in place of "0 of 69 features
+    differentially abundant"; where some features were tested, the count is
+    of those. By default plots show the term of interest, or the first
+    covariate tested.
+  * with `split`, `reason` says that `score_tests` left it out.
+* `rademu()`'s warning about null fits that did not converge says how many
+  tests are approximate, which, and what that means for their p-values.

@@ -176,7 +176,10 @@
 #' solution, so a score p-value is less exact than its digits: fitting the
 #' same null models by radEmu's different algorithms (which one runs depends
 #' on the design and the number of features) moved most p-values by less than
-#' 0.01 but some by up to 0.14. Do not read much into 0.04 against 0.06.
+#' 0.01 but some by up to 0.14. Do not read much into 0.04 against 0.06. A
+#' null fit that doesn't settle at all gives a cruder p-value still: a warning
+#' says how many of the tests those are, and names some; the attribute
+#' `converged` marks them.
 #'
 #' **Run time.** One test is one fit of the whole model, so `score_tests =
 #' TRUE` fits it once per feature and covariate. What matters most is the
@@ -406,12 +409,14 @@ rademu_fit <- function (env) {
     warning(
       'Some coefficients are within 10% of `max_abs_coef`, the largest ',
       'allowed: raise it.', call. = FALSE )
-  lost <- sum(!fit$null_converged)
-  if (lost)
+  lost <- which(!fit$null_converged)
+  if (length(lost))
     warning(
-      'The null fits of ', lost, ' of the ', nrow(tests), ' score tests did not ',
-      'converge, so their p-values are approximate: see the `converged` ',
-      'attribute.', call. = FALSE )
+      length(lost), ' of the ', nrow(tests), ' score tests ', if (length(lost) == 1L) 'is' else 'are',
+      ' approximate, as the fit of the model without the difference tested did not settle. Don\'t rely on ',
+      if (length(lost) == 1L) 'its p-value' else 'their p-values', ' where close to `alpha` (', alpha, '): ',
+      name_list(paste0(features[feats][tests[lost, 2L] + 1L], if (p > 2L) paste0(' (', covs[tests[lost, 1L]], ')'))),
+      '. In R, the attribute `converged` of the result marks them all.', call. = FALSE )
 
 
   #--------------------------------------------------------
@@ -586,13 +591,18 @@ rademu_zero_comparisons <- function (counts, margin, X, D) {
 #'
 #' * `covariate`: Which covariate's coefficients to plot, as named in the
 #'   result's `covariate` column. Defaults to the first column of the term
-#'   of interest (the `term` attribute), or else to the first covariate.
+#'   of interest (the `term` attribute), or else to the first covariate; the
+#'   first that was tested, if `score_tests` left that one out. A covariate
+#'   that wasn't tested has no volcano plot (an error says so): the others
+#'   show its estimates.
 #' * `labels`: How many of the differentially abundant features to name (in
 #'   the volcano and MA plots), those with the smallest adjusted p-values.
 #'   In the rank plot, the highlighted features with the largest effects.
 #'   Default `10`; `0` for none.
 #' * `n_features`: For [plot_forest()]: how many features to show, those
-#'   with the smallest adjusted p-values. Default `30`; `Inf` for all.
+#'   with the smallest adjusted p-values, or for a covariate that wasn't
+#'   tested, the largest estimates for their standard errors. Default `30`;
+#'   `Inf` for all.
 #' * `numerator`, `denominator`: For [plot_rank()]: the features to
 #'   highlight as the numerator (red) and denominator (blue) of a log ratio
 #'   (see [da_plots]).
@@ -625,18 +635,52 @@ plot_mieco_rademu <- function (
     labels = 10, n_features = 30, numerator = NULL, denominator = NULL, ... ) {
 
   type      <- test_plot_type(type, c('forest', 'volcano', 'ma', 'rank'))
+  tested    <- rademu_tested(x)
+  # By default the term of interest's, or if only others were tested, those.
+  if (is.null(covariate) && length(tested) && !da_rank_covariate(x, NULL) %in% tested) covariate <- tested[[1L]]
   covariate <- da_rank_covariate(x, covariate)
   r <- x[x$covariate == covariate, , drop = FALSE]
 
+  if (type == 'volcano' && !covariate %in% tested)
+    stop_input(
+      '`covariate` "', covariate, '" was not tested, so it has no p-values to plot',
+      if (length(tested)) paste0('; `score_tests` asked for ', name_list(tested), ' only'), '. To test it, run ',
+      '`rademu()` with "', covariate, '" in `score_tests`, or with `score_tests = TRUE` for every covariate. ',
+      'Its estimates alone are in the forest, MA and rank plots.', arg = 'covariate' )
+
+  # Untested, the features with the clearest estimates come first in the
+  # forest plot.
+  p     <- r$p_adjusted
+  extra <- NULL
+  if (type == 'forest' && !covariate %in% tested) {
+    p     <- -abs(r$estimate / r$se)
+    extra <- 'features with the largest estimates for their standard errors'
+  }
+
   da_plot(
     x, type, labels, n_features, list(...),
-    est = r$estimate, p = r$p_adjusted, reject = r$reject, feature = r$feature,
+    est = r$estimate, p = p, reject = r$reject, feature = r$feature,
     mean = attr(x, 'mean', exact = TRUE), lo = r$ci_lower, hi = r$ci_upper,
     what     = covariate,
     est_lab  = 'Log fold difference (natural log), relative to the typical feature',
     mean_lab = 'Mean relative abundance (log10)',
     interval = sprintf('robust Wald %s confidence intervals', plot_pct(attr(x, 'conf_level', exact = TRUE))),
-    num = numerator, den = denominator )
+    num = numerator, den = denominator, extra = extra,
+    tested = rademu_was_tested(r, attr(x, 'converged', exact = TRUE)) )
 
   invisible(x)
+}
+
+
+# Which rows of a rademu() table had a test: a score test (`converged`, its
+# attribute, is NA without one), or with `score_tests = FALSE` a Wald test.
+rademu_was_tested <- function (r, converged) {
+  k <- cbind(match(r$feature, rownames(converged)), match(r$covariate, colnames(converged)))
+  !is.na(r$statistic) | !is.na(converged[k])
+}
+
+# The covariates that were tested, of any feature.
+rademu_tested <- function (x) {
+  covs <- unique(as.character(x$covariate))
+  covs[covs %in% x$covariate[rademu_was_tested(x, attr(x, 'converged', exact = TRUE))]]
 }
