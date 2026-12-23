@@ -344,8 +344,10 @@ smacof_fit <- function (dm, k, n_starts, max_iters, tol, seed, cpus, method, tie
 # SMACOF from the PCoA start and `n_starts` random ones, for checked
 # arguments and `dm` (packed, from dist_vector(), with a distance above 0),
 # in 1 <= k <= n - 1 dimensions. Returns C_nmds()'s list. phate() uses it
-# too, on its potential distances.
-smacof_solve <- function (dm, n, k, n_starts, max_iters, tol, seed, cpus, metric, ties = NULL) {
+# too, on its potential distances, from an `init` (n x k) of its own in
+# place of the PCoA start, and without relaxed steps (`relax`).
+smacof_solve <- function (
+    dm, n, k, n_starts, max_iters, tol, seed, cpus, metric, ties = NULL, init = NULL, relax = TRUE ) {
 
   mx <- max(dm)
 
@@ -357,12 +359,14 @@ smacof_solve <- function (dm, n, k, n_starts, max_iters, tol, seed, cpus, metric
   # overflow): then from a scaled copy of dm.
   dscale <- 2^-max(min(ceiling(log2(mx)), 1023), -1022)
 
-  init <- if (mx >= 2^-200 && mx <= 2^200) {
+  init <- if (!is.null(init)) {
+    init * dscale
+  } else if (mx >= 2^-200 && mx <= 2^200) {
     .Call(C_pcoa, dm, n, k, cpus)$points * dscale
   } else {
     .Call(C_pcoa, dm * dscale, n, k, cpus)$points
   }
   opts <- c(n_starts, seed, max_iters, cpus, 0L, identical(ties, 'primary'),
-            1024L, 1L, metric, 2^26, 2^18)
+            1024L, relax, metric, 2^26, 2^18)
   .Call(C_nmds, dm, n, k, init, as.integer(opts), c(tol, dscale))
 }

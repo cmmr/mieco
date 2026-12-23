@@ -2,11 +2,12 @@
 
 #test_that("phate", {
 
-  # phate() is written from Moon et al. (2019) alone. The reference
-  # implementation is under a non-commercial licence, so none of its outputs
-  # are stored (the owner's decision, 2026-12-21; plans/phate.md): these
-  # tests rest on small cases worked out by hand, closed forms, an R
-  # transcription of the paper's equations, and invariants.
+  # phate() is written from Moon et al. (2019) and from a specification of
+  # what the reference implementation, PHATE, computes. PHATE is under a
+  # non-commercial licence, so none of its outputs are stored (the owner's
+  # decision, 2026-12-21; plans/phate.md): these tests rest on small cases
+  # worked out by hand, closed forms, an R transcription of the specified
+  # equations, and invariants.
 
   # The potential distances, straight from C: list(potential, t, entropy,
   # membership, top, vne_ok). t = 0 chooses it.
@@ -14,7 +15,7 @@
     .Call(C_phate, as.double(dm), attr(dm, 'Size'), as.integer(k), decay,
           as.integer(t), 100L, (1 - gamma) / 2, cpus)
 
-  # The same in R, from the paper's equations 1 to 6 and 20.
+  # The same in R, from the specified equations.
   ref_operator <- function (D, k, decay) {
     n   <- nrow(D)
     eps <- vapply(seq_len(n), function (i) sort(D[i, -i])[[k]], 0)
@@ -22,25 +23,52 @@
     G[D == 0] <- 1
     G[G < 1e-4] <- 0
     K   <- (G + t(G)) / 2
-    list(K = K, P = K / rowSums(K))
+    K / rowSums(K)
   }
-  ref_pot <- function (dm, k = 5, decay = 40, t = 1, gamma = 1) {
-    P <- ref_operator(as.matrix(dm), k, decay)$P
+  ref_pot <- function (P, t = 1, gamma = 1) {
     R <- P
     for (i in seq_len(t - 1)) R <- R %*% P
     h <- (1 - gamma) / 2
-    as.vector(dist(if (h == 0) -log(R + 2^-26) else R^h / h))
+    as.vector(dist(if (h == 0) -log(R + 1e-7) else R^h / h))
   }
-  ref_entropy <- function (dm, k = 5, decay = 40) {
-    K   <- ref_operator(as.matrix(dm), k, decay)$K
-    s   <- sqrt(rowSums(K))
-    lam <- abs(eigen(K / outer(s, s), symmetric = TRUE, only.values = TRUE)$values)
-    vapply(1:100, function (t) { p <- lam^t / sum(lam^t); p <- p[p > 0]; -sum(p * log(p)) }, 0)
+  # After 1 to 100 steps, from the singular values.
+  ref_entropy <- function (P) {
+    s <- svd(P, 0, 0)$d
+    vapply(1:100, function (x) { q <- s^x / sum(s^x) + 2^-52; -sum(q * log(q)) }, 0)
   }
+  # The positions x are 0 to 99, and the knee's is t. The second line is
+  # fitted from x - 1, and its errors counted from x.
   ref_knee <- function (H) {
-    err <- function (i) sum(abs(stats::lm.fit(cbind(1, i), H[i])$residuals))
-    e   <- vapply(2:99, function (t) err(1:t) + err(t:100), 0)
-    which(e <= min(e) + 1e-9 * max(H))[[1]] + 1L
+    x   <- 0:99
+    fit <- function (i) stats::lm.fit(cbind(1, x[i]), H[i])$residuals
+    e   <- vapply(1:98, function (b) sum(abs(fit(x <= b))) + sum(abs(fit(x >= b - 1)[-1])), 0)
+    which(e <= min(e) + 1e-9 * max(H))[[1]]
+  }
+  # SMACOF from eigenvectors times eigenvalues, and the Procrustes fit.
+  ref_embed <- function (V, n, k = 2) {
+    V  <- as.matrix(structure(V, Size = n, class = 'dist'))
+    J  <- diag(n) - 1 / n
+    e  <- eigen(J %*% V^2 %*% J, symmetric = TRUE)
+    o  <- order(-abs(e$values))[seq_len(k)]
+    y0 <- vapply(o, function (j) {
+      v <- e$vectors[, j]
+      e$values[[j]] * v * sign(v[[which(abs(v) >= max(abs(v)) * (1 - 1e-8))[[1]]]])
+    }, numeric(n))
+    y  <- y0; S <- NA; steps <- 0L
+    repeat {
+      d <- as.matrix(dist(y))
+      B <- ifelse(d > 0, V / d, 0)
+      y <- (rowSums(B) * y - B %*% y) / n
+      d <- as.matrix(dist(y))
+      last  <- S
+      S     <- sum((V - d)^2) / 2
+      steps <- steps + 1L
+      if (steps == 3000L || (steps > 1L && (last - S) / (sum(d^2) / 2) < 1e-6)) break
+    }
+    unit <- function (m) { m <- scale(m, scale = FALSE)[, , drop = FALSE]; m / sqrt(sum(m^2)) }
+    y    <- unit(y)
+    sv   <- svd(crossprod(unit(y0), y))
+    list(y = unname(sum(sv$d) * y %*% sv$v %*% t(sv$u)), steps = steps, stress = sqrt(S / (sum(V^2) / 2)))
   }
 
 
@@ -59,7 +87,7 @@
   # Two steps; square roots (twice the Hellinger distance, times sqrt(2)); logarithms.
   P2  <- P %*% P
   expect_equal(pot(dm3, 1, 2, 2,  0)$potential, 2 * as.vector(dist(sqrt(P2))), tolerance = 1e-14)
-  expect_equal(pot(dm3, 1, 2, 2,  1)$potential, as.vector(dist(log(P2 + 2^-26))), tolerance = 1e-14)
+  expect_equal(pot(dm3, 1, 2, 2,  1)$potential, as.vector(dist(log(P2 + 1e-7))), tolerance = 1e-14)
   rm(a, b, c)
 
 
@@ -82,7 +110,8 @@
 
   # The paper's full circle (Supplementary Figure 2A). Each sample is linked
   # to the one before and after it by a, so P's eigenvalues are
-  # (1 + 2 a cos(2 pi j / n)) / (1 + 2 a), and the embedding is a circle.
+  # (1 + 2 a cos(2 pi j / n)) / (1 + 2 a), and its singular values the same.
+  # The embedding is a circle.
   n    <- 100L
   th   <- 2 * pi * seq_len(n) / n
   ring <- cbind(cos(th), sin(th))
@@ -104,18 +133,30 @@
   # Against the R transcription, over the options.
   #--------------------------------------------------
   dm <- bray(iris[, 1:4])
-  expect_equal(pot(dm, 5, 40, 20)$potential, ref_pot(dm, 5, 40, 20), tolerance = 1e-12)
-  expect_equal(pot(dm, 12, 3, 4, 0.5)$potential, ref_pot(dm, 12, 3, 4, 0.5), tolerance = 1e-12)
+  D  <- as.matrix(dm)
+  expect_equal(pot(dm, 5, 40, 20)$potential, ref_pot(ref_operator(D, 5, 40), 20), tolerance = 1e-12)
+  expect_equal(pot(dm, 12, 3, 4, 0.5)$potential, ref_pot(ref_operator(D, 12, 3), 4, 0.5), tolerance = 1e-12)
   x <- pot(dm, 10)
-  expect_equal(x$entropy, ref_entropy(dm, 10), tolerance = 1e-10)
-  expect_identical(x$t, ref_knee(ref_entropy(dm, 10)))
+  H <- ref_entropy(ref_operator(D, 10, 40))
+  expect_equal(x$entropy, H, tolerance = 1e-7)
+  expect_identical(x$t, ref_knee(H))
   expect_true(x$vne_ok)
 
   # Duplicates: more of them than neighbours, so bandwidths of 0.
   dd <- dist(rep(c(1, 2, 3, 5, 8), each = 4))
   x  <- pot(dd, 3, 2, 3)
   expect_identical(x$membership, rep(1:5, each = 4))
-  expect_equal(x$potential, ref_pot(dd, 3, 2, 3), tolerance = 1e-12)
+  expect_equal(x$potential, ref_pot(ref_operator(as.matrix(dd), 3, 2), 3), tolerance = 1e-12)
+
+  # The embedding.
+  for (k in 2:3) {
+    x <- pot(dm, 30, 40, 5)
+    r <- ref_embed(x$potential, 150, k)
+    p <- phate(dm, n_axes = k, n_neighbors = 30, t = 5)
+    expect_equal(unname(unclass(p)[, ]), r$y, tolerance = 1e-8)
+    expect_identical(attr(p, 'n_iters'), r$steps)
+    expect_equal(attr(p, 'stress'), r$stress, tolerance = 1e-8)
+  }
 
 
   #--------------------------------------------------
@@ -140,16 +181,13 @@
   expect_identical(attr(p, 'gamma'), 1)
   expect_identical(attr(p, 'components'), 1L)
   expect_identical(attr(p, 'membership'), rep(1L, 150))
-  expect_equal(unname(colMeans(p)), c(0, 0))
+  expect_true(attr(p, 'converged'))
 
-  # The last step is mds() of the potential distances, from the PCoA start.
-  V <- structure(x$potential, Size = 150L, class = 'dist')
-  m <- mds(V, n_starts = 0)
-  expect_identical(as.vector(p), as.vector(m))
-  expect_identical(attr(p, 'stress'),    attr(m, 'stress'))
-  expect_identical(attr(p, 'converged'), attr(m, 'converged'))
-  expect_identical(attr(p, 'n_iters'),   attr(m, 'n_iters'))
-  expect_equal(attr(p, 'stress'), sqrt(sum((dist(p) - V)^2) / sum(V^2)), tolerance = 1e-6)
+  # Centered, without units, and signed so that each axis's largest
+  # coordinate is negative.
+  expect_equal(unname(colMeans(p)), c(0, 0))
+  expect_true(sum(p^2) <= 1 && sum(p^2) > 0.5)
+  expect_true(min(p[, 1]) < -max(p[, 1]))
 
   # A given t: no entropy, and the same as when it was chosen.
   pt <- phate(dm, n_neighbors = 30, t = x$t)
@@ -178,7 +216,7 @@
   expect_identical(rownames(p3), paste0('s', 1:12))
   expect_identical(names(attr(p3, 'membership')), paste0('s', 1:12))
   expect_identical(ncol(p3), 3L)
-  expect_identical(ncol(phate(dm3, n_axes = 5, t = 1)), 2L)
+  expect_identical(ncol(phate(dm3, n_axes = 5, n_neighbors = 1, t = 1)), 2L)
 
   # The scale of dm doesn't matter.
   expect_identical(as.vector(phate(dm * 1024, 2, 30, t = 5)), as.vector(phate(dm, 2, 30, t = 5)))
@@ -221,23 +259,26 @@
   expect_identical(dim(p0), c(0L, 0L))
   expect_identical(attr(p0, 'components'), 0L)
 
-  # Two samples: linked by exp(-1), and their coordinates half the
-  # potential distance from the center.
+  # Two samples: at unit sum of squares, around 0. One neighbour is the
+  # least there is.
   p2 <- phate(dist(1:2), t = 1)
-  q  <- log(c(1, exp(-1)) / (1 + exp(-1)) + 2^-26)
-  expect_equal(as.vector(p2), c(1, -1) * sqrt(2) * diff(rev(q)) / 2, tolerance = 1e-8)
+  expect_equal(as.vector(p2), c(-1, 1) / sqrt(2), tolerance = 1e-12)
+  expect_identical(attr(p2, 'n_neighbors'), 1L)
 
-  # Too few neighbours: said for "auto", a warning for a number.
-  expect_message(phate(dist(c(1, 2, 4, 8)), t = 1), 'n_neighbors = 3: there are 3 other samples.', fixed = TRUE)
-  expect_warning(phate(dist(c(1, 2, 4, 8)), n_neighbors = 9, t = 1), 'more than the 3 other samples; using 3')
+  # At most n - 2 neighbours: said for "auto", a warning for a number.
+  expect_message(phate(dist(c(1, 2, 4, 8)), t = 1), 'n_neighbors = 2: there are 4 samples.', fixed = TRUE)
+  expect_warning(phate(dist(c(1, 2, 4, 8)), n_neighbors = 3, t = 1), 'too many for 4 samples; using 2')
+  expect_silent(phate(dist(c(1, 2, 4, 8)), n_neighbors = 2, t = 1))
+
+  # `gamma` just below 1.
+  expect_warning(x <- phate(dm3, n_neighbors = 1, t = 2, gamma = 0.995), 'using 0.99')
+  expect_identical(attr(x, 'gamma'), 0.99)
+  expect_identical(as.vector(x), as.vector(phate(dm3, n_neighbors = 1, t = 2, gamma = 0.99)))
 
   # Potential distances with one dimension (two places, each with two
-  # samples): the second axis starts from random numbers, and shrinks.
-  d2  <- dist(c(1, 1, 2, 2))
-  s1  <- phate(d2, n_neighbors = 3, t = 1)
-  expect_identical(phate(d2, n_neighbors = 3, t = 1), s1)
-  expect_identical(ncol(s1), 2L)
-  expect_true(max(abs(s1[, 2])) < 0.01 * max(abs(s1[, 1])))
+  # samples): the second axis is 0.
+  s1 <- phate(dist(c(1, 1, 2, 2)), n_neighbors = 2, t = 1)
+  expect_equal(unname(unclass(s1)[, ]), cbind(c(-1, -1, 1, 1) / 2, 0), tolerance = 1e-12)
 
 
   #--------------------------------------------------
@@ -253,7 +294,6 @@
   expect_error(phate(dm, t = 'knee'),        '`t` must be')
   expect_error(phate(dm, gamma = 1.1),       '`gamma` must be')
   expect_error(phate(dm, gamma = -2),        '`gamma` must be')
-  expect_error(phate(dm, seed = 0.5))
   expect_error(phate(dm, cpus = 0))
   expect_error(phate(dist(c(1, 2, NA))),     '`dm` must not contain')
   expect_error(phate(dist(c(1, 1, 1))),      'at least one distance greater than 0')

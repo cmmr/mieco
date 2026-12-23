@@ -2,8 +2,10 @@
 # Licensed under the MIT License: https://opensource.org/license/mit
 #
 # phate() is written from Moon et al. (2019), its Online Methods and
-# Supplementary Notes, and from PHATE's public documentation. No code of
-# PHATE's, or of the packages it uses, was read. The computations up to the
+# Supplementary Notes, from PHATE's public documentation, and from a
+# functional specification of what PHATE computes, written by others who
+# read its code (plans/phate.md). Whoever wrote this file has not read code
+# of PHATE's, or of the packages it uses. The computations up to the
 # potential distances are in src/phate.c; their embedding is mds()'s
 # (src/nmds.c).
 
@@ -37,9 +39,9 @@
 #' @param n_neighbors   Which neighbour's distance sets how far each
 #'        sample's kernel reaches: that of its `n_neighbors`-th nearest (not
 #'        counting the sample itself). Larger values link more samples and
-#'        smooth more. Values larger than \eqn{n - 1} are reduced to
-#'        \eqn{n - 1}, with a warning. `"auto"` uses 5, or \eqn{n - 1} when
-#'        that is smaller, and says which (see [mieco_conditions]).
+#'        smooth more. Values larger than \eqn{n - 2} are reduced to
+#'        \eqn{n - 2}, with a warning, as in PHATE. `"auto"` uses 5, or
+#'        \eqn{n - 2} when that is smaller, and says which (see [mieco_conditions]).
 #'        Default: `"auto"`
 #'
 #' @param decay   How sharply the kernel falls off around that distance: the
@@ -50,7 +52,7 @@
 #' @param t   The diffusion time: how many steps the random walk takes. A
 #'        whole number of at least 1. More steps smooth away more: first
 #'        noise, then real structure. `"auto"` (the default) chooses it from
-#'        1 to 100, by the knee of the von Neumann entropy (see "Diffusion
+#'        1 to 98, by the knee of the von Neumann entropy (see "Diffusion
 #'        time" below), and says which.
 #'
 #' @param gamma   Which distance between the walks' probabilities to use,
@@ -58,12 +60,8 @@
 #'        (PHATE's potential distance), `0` their square roots (the
 #'        Hellinger distance), and `-1` the probabilities themselves. Lower
 #'        values give more weight to near neighbours, and less to the
-#'        overall shape.
-#'
-#' @param seed   An integer seed. Only used when the potential distances
-#'        have fewer than `n_axes` dimensions, for the starting coordinates
-#'        of the axes that are left over; otherwise the result is the same
-#'        for any seed. Default: `0`
+#'        overall shape. Values between `0.99` and `1` are taken as `0.99`,
+#'        with a warning, as in PHATE.
 #'
 #' @return A numeric matrix with one row per sample and one column per
 #'   dimension, named `"PHATE1"`, `"PHATE2"`, etc., as described in
@@ -72,17 +70,18 @@
 #'
 #'   * `t`: The diffusion time used.
 #'   * `n_neighbors`, `decay`, `gamma`: The settings used.
-#'   * `stress`: How well the coordinates' distances fit the potential
-#'     distances, from 0 (a perfect fit) to 1, as [mds()]'s.
+#'   * `stress`: How well the plot's distances, before the coordinates were
+#'     rescaled, fit the potential distances, from 0 (a perfect fit) to 1,
+#'     as [mds()]'s.
 #'   * `converged`, `n_iters`: Whether the last step's fit had converged,
 #'     and in how many iterations.
 #'   * `components`: The number of connected components of the kernel's
 #'     graph. `1` if it is connected (see below).
 #'   * `membership`: Each sample's component, an integer vector named by
 #'     sample. Components are numbered in order of their first sample.
-#'   * `entropy`: With `t = "auto"`, the von Neumann entropy at each
-#'     diffusion time from 1 to 100. `plot(attr(x, 'entropy'), type = 'l')`
-#'     shows the curve whose knee was chosen.
+#'   * `entropy`: With `t = "auto"`, the von Neumann entropy after each
+#'     number of steps from 1 to 100. `plot(attr(x, 'entropy'), type = 'l')`
+#'     shows the curve; its knee is at `t + 1` (see "Diffusion time").
 #'
 #' @details
 #'
@@ -95,37 +94,46 @@
 #'      \frac{1}{2} \exp(-(d_{ij} / \varepsilon_j)^\alpha),}
 #'    where \eqn{\alpha} is `decay`. The kernel is wide where samples are
 #'    sparse, and narrow where they are dense. An exponential below
-#'    \eqn{10^{-4}} counts as 0.
+#'    \eqn{10^{-4}} counts as 0. A sample with at least `n_neighbors`
+#'    exact duplicates (\eqn{\varepsilon_i = 0}) reaches only those.
 #' 2. **Random walk.** \eqn{P_{ij} = K_{ij} / \sum_l K_{il}} is the
 #'    probability of a step from \eqn{i} to \eqn{j}, and row \eqn{i} of
 #'    \eqn{P^t} holds the probabilities \eqn{p^t_i} of where a walk from
 #'    \eqn{i} is after \eqn{t} steps.
 #' 3. **Potential distances.** \eqn{V_{ij} = \| U_i - U_j \|}, the Euclidean
-#'    distance between the potentials \eqn{U_i = -\log p^t_i}. The logarithm
-#'    makes them as sensitive to the chances of getting to far-away samples
-#'    as to near ones, which is what shows the overall shape. For other
-#'    values of `gamma`, \eqn{U_i = (p^t_i)^h / h}, where
-#'    \eqn{h = (1 - \gamma) / 2}.
+#'    distance between the potentials
+#'    \eqn{U_i = -\log(p^t_i + 10^{-7})}. The logarithm makes them as
+#'    sensitive to the chances of getting to far-away samples as to near
+#'    ones, which is what shows the overall shape; the constant stands for
+#'    samples that a walk of \eqn{t} steps can't reach. For other values of
+#'    `gamma`, \eqn{U_i = (p^t_i)^h / h}, where
+#'    \eqn{h = (1 - \gamma) / 2}, with no constant.
 #' 4. **Embedding.** Metric MDS of \eqn{V}, by the SMACOF algorithm of
-#'    [mds()], from the PCoA solution alone (as `mds(V, n_starts = 0)`), for
-#'    at most 1000 iterations. The coordinates are centered and rotated to
-#'    their principal axes, and each axis is flipped so that its largest
-#'    absolute coordinate is positive.
+#'    [mds()] with plain steps, from one start: the PCoA axes of \eqn{V},
+#'    each multiplied by the square root of its eigenvalue. It stops when a
+#'    step lowers the raw stress by less than \eqn{10^{-6}} times the sum of
+#'    squared distances on the plot, or after 3000 steps.
+#' 5. **Orientation and scale.** The coordinates are centered, rotated (and
+#'    reflected) to fit that start by the least-squares Procrustes fit, both
+#'    scaled to unit sum of squares, and multiplied by that fit's
+#'    correlation (at most 1).
 #'
-#' Distances on the plot are in units of the potential, not of `dm`, and
-#' `dm` times a constant gives the same result.
+#' So the plot has no units: only relative distances mean anything, and `dm`
+#' times a constant gives the same result. When \eqn{V} has fewer
+#' dimensions than `n_axes`, the axes left over are 0.
 #'
 #'
 #' **Diffusion time**
 #'
-#' The von Neumann entropy at time \eqn{t} is the Shannon entropy of the
-#' eigenvalues of \eqn{P^t}, \eqn{|\lambda_i|^t}, scaled to sum to 1: about
-#' the logarithm of how many dimensions the walk still tells apart. It falls
-#' fast while noise is smoothed away, then slowly, as structure is. With
-#' `t = "auto"`, `phate()` computes it for \eqn{t} from 1 to 100 and takes
-#' the knee between the two: the \eqn{t} for which two straight lines, fitted
-#' by least squares to the curve up to \eqn{t} and from \eqn{t} on, leave the
-#' smallest sum of absolute errors.
+#' The von Neumann entropy after \eqn{x} steps is the Shannon entropy of
+#' \eqn{s_i^x}, scaled to sum to 1, where \eqn{s_i} are the singular values
+#' of \eqn{P}: about the logarithm of how many dimensions the walk still
+#' tells apart. It falls fast while noise is smoothed away, then slowly, as
+#' structure is. With `t = "auto"`, `phate()` computes it for 1 to 100 steps
+#' and finds the knee between the two: the point for which two straight
+#' lines, fitted by least squares to the curve before and after it, leave the
+#' smallest sum of absolute errors. `t` is one less than the number of steps
+#' there, since PHATE numbers the curve's points from 0.
 #'
 #' The plot is usually much the same over a range of times around the knee;
 #' try a few. If it looks noisy, raise `t`; if branches have merged, lower
@@ -142,30 +150,48 @@
 #' it. Raise `n_neighbors` to connect the graph.
 #'
 #'
-#' **Differences from PHATE**
+#' **PHATE and the paper**
 #'
-#' `phate()` is mieco's own implementation, written from the paper; it
-#' contains no code of the `phate` Python package or of `phateR`. It is the
-#' exact method of the paper's Table S1. In comparison with the Python
-#' package:
+#' `phate()` is mieco's own implementation, and contains no code of the
+#' `phate` Python package or of `phateR`. It was written from the paper, and
+#' from a description of what the Python package (version 2.0.0) computes
+#' where that settles what the paper leaves open, or departs from it. Given
+#' the same distances and settings, it gives the package's kernel, potential
+#' distances and automatic `t`, and its coordinates to about six digits.
+#' These points follow the package rather than the paper:
 #'
-#' * It takes distances. PHATE takes a feature table, replaces one with many
-#'   features by its first 100 principal components, and finds neighbours by
-#'   Euclidean distance unless told otherwise (`knn_dist = "precomputed"`
-#'   takes distances there).
-#' * PHATE's faster approximation for many samples, by landmarks (from 2000
-#'   samples, by default), is not offered.
-#' * The logarithm of a probability of 0 is infinite, and the paper doesn't
-#'   say what to do with it. `phate()` adds \eqn{2^{-26}} (about
-#'   \eqn{1.5 \times 10^{-8}}, the square root of the machine precision) to
-#'   the probabilities first. The choice changes the largest potential
-#'   distances, those between samples that a walk of `t` steps hardly ever
-#'   links, and with them the scale of the plot and slightly its shape.
-#' * The automatic `t` follows the paper's description, and can come out a
-#'   step or two from PHATE's.
-#' * PHATE fits the last step by stochastic gradient descent by default,
-#'   which is faster for many samples but ends with a somewhat higher stress;
-#'   `phate()` uses SMACOF, as the paper did (`mds_solver = "smacof"`).
+#' * The kernel's threshold of \eqn{10^{-4}}, which the paper only mentions
+#'   for its approximation with landmarks.
+#' * The constant \eqn{10^{-7}}: the paper takes the logarithm of the
+#'   probabilities as they are, and doesn't say what to do with zeros.
+#' * The singular values of \eqn{P} in the entropy; the paper uses its
+#'   eigenvalues.
+#' * `t` one less than the number of steps at the knee; and the line after
+#'   the knee is fitted from the point before it (its errors are counted
+#'   from the knee). Neither is in the paper, and both may be unintended.
+#'   With the singular values, they make the automatic `t` usually one step
+#'   smaller than the paper's description gives.
+#' * The start of the MDS: the paper's is the PCoA solution, whose axes are
+#'   multiplied by the square root of their eigenvalues once, not twice.
+#' * Step 5, so that the coordinates have no units.
+#'
+#' And `phate()` differs from the package in these:
+#'
+#' * It takes distances. PHATE takes a feature table, replaces one of more
+#'   than 100 samples and features by its first 100 principal components, and
+#'   measures Euclidean distances. Give it distances with
+#'   `knn_dist = "precomputed_distance"` to compare.
+#' * It always uses SMACOF, as the paper did. PHATE's default is now
+#'   stochastic gradient descent, which is faster for many samples, and
+#'   depends on random numbers; `mds_solver = "smacof"` gives SMACOF.
+#' * PHATE's approximation by landmarks, its default above 2000 samples, is
+#'   not offered (`n_landmark = None` turns it off).
+#' * `n_axes` above \eqn{n - 1} is reduced; PHATE allows \eqn{n}.
+#' * Missing values are an error, not a full link; and a `t` after which the
+#'   walk has forgotten where it started is an error too, rather than a plot
+#'   of rounding errors.
+#' * PHATE finds the MDS's start by a randomised method; `phate()` finds it
+#'   exactly, so there is no `seed`.
 #'
 #'
 #' **Speed and memory**
@@ -209,17 +235,16 @@
 #'     plot(ord, 'Species', iris)
 #'     ord
 #'
-#'     # The entropy curve, and the time chosen at its knee.
+#'     # The entropy curve, and its knee, at t + 1.
 #'     plot(attr(ord, 'entropy'), type = 'l', xlab = 't', ylab = 'Entropy')
-#'     abline(v = attr(ord, 't'), lty = 2)
+#'     abline(v = attr(ord, 't') + 1, lty = 2)
 #'
 phate <- function (
     dm, n_axes = 2L, n_neighbors = 'auto', decay = 40, t = 'auto', gamma = 1,
-    seed = 0L, cpus = n_cpus() ) {
+    cpus = n_cpus() ) {
   mieco_begin('phate')
 
   validate_cpus()
-  validate_seed()
 
   k <- ord_k(n_axes)
 
@@ -236,6 +261,10 @@ phate <- function (
 
   decay  <- ord_arg(decay, '`decay` must be a number greater than 0.', lo = .Machine$double.xmin)
   gamma  <- ord_arg(gamma, '`gamma` must be a number from -1 to 1.', lo = -1, hi = 1)
+  if (gamma > 0.99 && gamma < 1) {
+    warning('`gamma` = ', format(gamma), ' is between 0.99 and 1; using 0.99.', call. = FALSE)
+    gamma <- 0.99
+  }
 
 
   dv     <- dist_vector(dm)
@@ -245,17 +274,18 @@ phate <- function (
 
   k <- min(k, n - 1L)
 
-  if (n_neighbors > n - 1L && n >= 2) {
+  # PHATE's limit, but at least one neighbour (for two samples).
+  most <- max(n - 2L, 1L)
+  if (n_neighbors > most && n >= 2) {
     if (!nn_auto)
       warning(sprintf(
-        '`n_neighbors` = %s is more than the %d other samples; using %d.',
-        format(requested), n - 1L, n - 1L ), call. = FALSE)
-    n_neighbors <- n - 1L
+        '`n_neighbors` = %s is too many for %d samples; using %d.',
+        format(requested), n, most ), call. = FALSE)
+    n_neighbors <- most
   }
   if (nn_auto && n >= 2)
     say_auto('n_neighbors', n_neighbors, auto_line(
-      'n_neighbors', n_neighbors, if (n_neighbors < 5L)
-        sprintf(if (n == 2L) 'there is %d other sample' else 'there are %d other samples', n - 1L) ))
+      'n_neighbors', n_neighbors, if (n_neighbors < 5L) sprintf('there are %d samples', n) ))
 
 
   if (n < 2) {
@@ -282,7 +312,7 @@ phate <- function (
 
     # After enough steps, a walk is as likely to be anywhere wherever it
     # began, and what is left of the potential distances is rounding.
-    if (max(pot$potential) <= 1e-8 * pot$top)
+    if (max(pot$potential) <= 1e-12 * pot$top)
       stop_input(
         'After `t` = ', t, ' steps, the random walk no longer depends on where it ',
         'started, so all samples would be in one place. Use a smaller `t`.', arg = 't' )
@@ -293,14 +323,14 @@ phate <- function (
         'are placed is arbitrary. Increase `n_neighbors` to avoid this.' ),
         max(pot$membership) ), call. = FALSE)
 
-    fit <- smacof_solve(pot$potential, n, k, 0L, 1000L, 1e-7, seed, cpus, metric = TRUE)
+    fit <- phate_embed(pot$potential, n, k, cpus)
   }
 
   membership        <- pot$membership
   names(membership) <- labels
 
   ord_result(
-    ord_flip(fit$points), 'phate', labels, prefix = 'PHATE', from = dv$title,
+    fit$points, 'phate', labels, prefix = 'PHATE', from = dv$title,
     t           = t,
     n_neighbors = n_neighbors,
     decay       = decay,
@@ -311,4 +341,34 @@ phate <- function (
     components  = max(membership, 0L),
     membership  = membership,
     entropy     = pot$entropy )
+}
+
+
+# The metric MDS of the potential distances `V` (packed, n samples) in k
+# dimensions, as PHATE does it: SMACOF from Y0, the PCoA axes multiplied
+# again by the square roots of their eigenvalues; then the coordinates,
+# centered and at unit sum of squares, fitted to Y0 (likewise) by an
+# orthogonal rotation and dilation. V is Euclidean, so its PCoA has no
+# negative eigenvalues; axes with none above 0 would stay at 0, and are
+# left out until the end. PHATE signs each axis of Y0 so that its largest
+# coordinate is negative.
+phate_embed <- function (V, n, k, cpus) {
+
+  pc   <- .Call(C_pcoa, V, n, k, cpus)
+  keep <- which(pc$eig > sqrt(.Machine$double.eps) * pc$eig[[1]])
+  y0   <- sweep(-pc$points[, keep, drop = FALSE], 2L, sqrt(pc$eig[keep]), `*`)
+
+  fit  <- smacof_solve(V, n, length(keep), 0L, 3000L, 1e-6, 0L, cpus, metric = TRUE, init = y0, relax = FALSE)
+
+  unit <- function (m) {
+    m <- sweep(m, 2L, colMeans(m))
+    m / sqrt(sum(m * m))
+  }
+  y  <- unit(fit$points)
+  sv <- svd(crossprod(unit(y0), y))
+
+  points          <- matrix(0, n, k)
+  points[, keep]  <- sum(sv$d) * y %*% (sv$v %*% t(sv$u))
+  fit$points      <- points
+  fit
 }
