@@ -1,5 +1,5 @@
 {
-  "about": "The semantics of the conditions of mieco_schema(): for each case, whether `condition` holds, given the arguments' `values` (given or default, by name; absent or null: no value) and `data`, a summary of the data as mieco_data() makes it ({}: nothing known). A value that is an array has one value per sample, null for a missing one. Made by data-raw/schema_conditions.r from mieco's own evaluator.",
+  "about": "The semantics of the conditions of mieco_schema(): for each case, whether `condition` holds, given the arguments' `values` (given or default, by name; absent or null: no value) and `data`, a summary of the data as mieco_data() makes it ({}: nothing known). A value that is an array has one value per sample, null for a missing one (or, for `is`, `some` and `none`, is an argument of several values). Made by data-raw/schema_conditions.r from mieco's own evaluator.",
   "cases": [
     {
       "name": "is: one of the values",
@@ -84,6 +84,155 @@
       },
       "data": {},
       "holds": false
+    },
+    {
+      "name": "some: one of several values",
+      "condition": {
+        "param": "patterns",
+        "some": ["umbrella", "valley"]
+      },
+      "values": {
+        "patterns": ["increasing", "valley"]
+      },
+      "data": {},
+      "holds": true
+    },
+    {
+      "name": "some: one value",
+      "condition": {
+        "param": "patterns",
+        "some": ["umbrella", "valley"]
+      },
+      "values": {
+        "patterns": "umbrella"
+      },
+      "data": {},
+      "holds": true
+    },
+    {
+      "name": "some: none of them",
+      "condition": {
+        "param": "patterns",
+        "some": ["umbrella", "valley"]
+      },
+      "values": {
+        "patterns": ["increasing", "decreasing"]
+      },
+      "data": {},
+      "holds": false
+    },
+    {
+      "name": "some: no value",
+      "condition": {
+        "param": "patterns",
+        "some": ["umbrella", "valley"]
+      },
+      "values": {
+        "patterns": null
+      },
+      "data": {},
+      "holds": false
+    },
+    {
+      "name": "none: none of them",
+      "condition": {
+        "param": "patterns",
+        "none": ["umbrella", "valley"]
+      },
+      "values": {
+        "patterns": ["increasing", "decreasing"]
+      },
+      "data": {},
+      "holds": true
+    },
+    {
+      "name": "none: one of several values",
+      "condition": {
+        "param": "patterns",
+        "none": ["umbrella", "valley"]
+      },
+      "values": {
+        "patterns": ["increasing", "valley"]
+      },
+      "data": {},
+      "holds": false
+    },
+    {
+      "name": "none: no value",
+      "condition": {
+        "param": "patterns",
+        "none": ["umbrella", "valley"]
+      },
+      "values": {
+        "patterns": null
+      },
+      "data": {},
+      "holds": true
+    },
+    {
+      "name": "above: more",
+      "condition": {
+        "param": "n_neighbors",
+        "above": "perplexity"
+      },
+      "values": {
+        "n_neighbors": 16,
+        "perplexity": 15
+      },
+      "data": {},
+      "holds": true
+    },
+    {
+      "name": "above: as many",
+      "condition": {
+        "param": "n_neighbors",
+        "above": "perplexity"
+      },
+      "values": {
+        "n_neighbors": 15,
+        "perplexity": 15
+      },
+      "data": {},
+      "holds": false
+    },
+    {
+      "name": "above: \"auto\"",
+      "condition": {
+        "param": "n_neighbors",
+        "above": "perplexity"
+      },
+      "values": {
+        "n_neighbors": 5,
+        "perplexity": "auto"
+      },
+      "data": {},
+      "holds": true
+    },
+    {
+      "name": "above: \"auto\" itself",
+      "condition": {
+        "param": "n_neighbors",
+        "above": "perplexity"
+      },
+      "values": {
+        "n_neighbors": "auto",
+        "perplexity": 50
+      },
+      "data": {},
+      "holds": true
+    },
+    {
+      "name": "above: no value",
+      "condition": {
+        "param": "n_neighbors",
+        "above": "perplexity"
+      },
+      "values": {
+        "n_neighbors": null,
+        "perplexity": 50
+      },
+      "data": {},
+      "holds": true
     },
     {
       "name": "not: another value",

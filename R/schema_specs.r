@@ -81,6 +81,13 @@ FORMALS <- quote(formals)
 when_is  <- function (param, ...) list(param = param, is     = c(...))
 when_not <- function (param, ...) list(param = param, not    = c(...))
 when_set <- function (param)      list(param = param, not_null = TRUE)
+# For an argument of several values: at least one of them (or none) is
+# one of these.
+when_some <- function (param, ...) list(param = param, some = c(...))
+when_none <- function (param, ...) list(param = param, none = c(...))
+# A number greater than another argument's; it holds when either isn't a
+# number (such as "auto", which the function resolves itself).
+when_above <- function (param, other) list(param = param, above = other)
 # Any one of these conditions (for an argument's `when`, whose conditions
 # must otherwise all hold).
 when_any <- function (...)        list(any = list(...))
@@ -719,7 +726,7 @@ FN_PARAMS <- list(
                             patterns = arg('choice', choices = c('increasing', 'decreasing', 'umbrella', 'valley', 'tree', 'tree_decreasing'),
                                            max_n = NA, forms = c('choice', 'matrix', 'list'),
                                            note = 'Several: the one with the largest statistic is tested, each bootstrap sample taking its own largest. From R, also constraint matrices (a column per level; each row one 1, the larger level, and one -1).'),
-                            nodes = arg('string', max_n = NA, forms = c('string', 'integer'),
+                            nodes = arg('levels', of = 'groups', max_n = NA, forms = c('levels', 'integer'), min = 1,
                                         note = 'Levels of the term of interest, by name or number: the peak of an umbrella, the lowest level of a valley, the root of a tree.'),
                             n_bootstraps = arg('integer', min = 1, max = 1e5)),
   backward_select    = list(
@@ -1164,6 +1171,8 @@ FN_RULES <- c(
   list(
     alpha_ttest        = list(list(when = list(when_set('contrast')), forbids = list(when_is('pairwise', TRUE))),
                               list(when = list(when_set('subjects')), forbids = list(when_is('var_equal', TRUE)))),
+    # It counts the sample itself, which the perplexity doesn't.
+    largevis           = list(list(requires = list(when_above('n_neighbors', 'perplexity')))),
     alpha_wilcoxon     = list(list(when = list(when_set('contrast')), forbids = list(when_is('pairwise', TRUE))),
                               at_most_one('subjects', 'strata')),
     da_ttest           = list(list(when = list(when_set('subjects')), forbids = list(when_is('var_equal', TRUE)))),
@@ -1256,6 +1265,10 @@ FN_RULES$da_lm <- c(FN_RULES$da_lm, list(
 # parameter by REML or ML.
 FN_RULES$alpha_gam <- c(FN_RULES$alpha_gam, list(
   list(when = list(when_is('family', 'beta', 'nb')), forbids = list(when_is('method', 'GCV.Cp'))) ))
+# alpha_clme(): only these patterns have a node.
+CLME_NODAL <- c('umbrella', 'valley', 'tree', 'tree_decreasing')
+FN_RULES$alpha_clme <- c(FN_RULES$alpha_clme, list(
+  list(when = list(do.call(when_none, as.list(c('patterns', CLME_NODAL)))), forbids = 'nodes') ))
 # backward_select(): `statistic` chooses the tests of criterion = 'p_value'.
 FN_RULES$backward_select <- list(
   list(when = list(when_is('criterion', 'aic', 'bic')), forbids = 'statistic') )
@@ -2291,7 +2304,11 @@ DATA_RULES <- list(
   alpha_clme         = list(
     list(requires = list(when_ordered('groups'), when_ordered('term'), when_min_levels('groups', 2), when_min_levels('term', 2))),
     list(when = list(when_is('var_equal', FALSE)),
-         requires = list(when_min_per_level('groups', 2), when_min_per_level('term', 2))) ),
+         requires = list(when_min_per_level('groups', 2), when_min_per_level('term', 2))),
+    # An umbrella's or valley's node, unless given, is a level between the
+    # first and the last.
+    list(when = list(when_some('patterns', 'umbrella', 'valley'), when_null('nodes')),
+         requires = list(when_min_levels('groups', 3), when_min_levels('term', 3))) ),
   edger_exact        = TWO_GROUPS_CONTRAST,
   metagenomeseq      = TWO_GROUPS_CONTRAST,
   oplsda             = TWO_GROUPS,

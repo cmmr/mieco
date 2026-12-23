@@ -316,6 +316,16 @@ rule_holds <- function (c, v, info = list(), value = NULL) {
   if (!is.null(c[['is']]))  return (one && isTRUE(v %in% c[['is']]))
   if (!is.null(c[['not']])) return (!(one && isTRUE(v %in% c[['not']])))
   if (isTRUE(c[['not_null']])) return (!is.null(v))
+  # Of several values (from R also a list, or constraint matrices, which
+  # are none of the choices).
+  for (key in c('some', 'none'))
+    if (!is.null(c[[key]]))
+      return (any(unlist(Filter(is.character, as.list(v))) %in% c[[key]]) == (key == 'some'))
+  if (!is.null(c[['above']])) {
+    o   <- if (!is.null(value)) value(c[['above']])
+    num <- function (x) is.numeric(x) && length(x) == 1L && !is.na(x)
+    return (!num(v) || !num(o) || v > o)
+  }
   if (!is.null(c[['min']]) || !is.null(c[['max']])) {
     if (!one || !is.numeric(v) || is.na(v)) return (FALSE)
     if (!is.null(c[['min']]) && (if (isTRUE(c[['exclusive_min']])) v <= c[['min']] else v < c[['min']])) return (FALSE)
@@ -446,6 +456,7 @@ cond_pred <- function (c) {
   if (!is.null(c[['not']])) return (paste('not', rule_values(c[['not']], nm)))
   if (isTRUE(c[['not_null']])) return ('given')
   if (isTRUE(c[['is_null']]))  return ('not given')
+  if (!is.null(c[['above']]))  return (paste('more than', msg_arg(c[['above']])))
   if (is_data_cond(c)) return (NULL)
   rng <- c(
     if (!is.null(c[['min']])) paste(if (isTRUE(c[['exclusive_min']])) 'greater than' else 'at least', c[['min']]),
@@ -457,6 +468,8 @@ cond_pred <- function (c) {
 rule_text <- function (c) {
   if (!is.null(c[['any']])) return (paste(vapply(c[['any']], rule_text, ''), collapse = ' or '))
   p <- msg_arg(c[['param']])
+  if (!is.null(c[['some']])) return (paste(p, 'has', rule_values(c[['some']], c[['param']])))
+  if (!is.null(c[['none']])) return (paste(p, 'has none of', rule_values(c[['none']], c[['param']])))
   pred <- cond_pred(c)
   if (!is.null(pred)) return (paste(p, 'is', pred))
   if (!is.null(c[['n_levels']])) return (paste(p, 'has exactly', c[['n_levels']], 'levels'))
@@ -488,7 +501,8 @@ rule_must <- function (c, negate = FALSE) {
   if (isTRUE(c[['ordered']])) return (paste0(p, 'must be a factor, its levels in order, or numeric'))
   if (!is.null(c[['levels_below_samples']]))
     return (paste0(p, 'must have fewer levels than ', share_text(c[['levels_below_samples']])))
-  if (!is.null(c[['any']])) return (paste0(if (negate) 'Not ' else '', rule_text(c)))
+  if (!is.null(c[['any']]) || !is.null(c[['some']]) || !is.null(c[['none']]))
+    return (paste0(if (negate) 'Not ' else '', rule_text(c)))
   paste0(p, if (negate) 'can\'t be ' else 'must be ', cond_pred(c))
 }
 
@@ -680,6 +694,8 @@ cond_negate <- function (c) {
     return (parts)   # a list of conditions, all of which must hold
   }
   if (is_data_cond(c)) return (NULL)
+  if (!is.null(c[['some']])) return (list(param = p, none = c[['some']]))
+  if (!is.null(c[['none']])) return (list(param = p, some = c[['none']]))
   if (!is.null(c[['is']])) {
     if (is.logical(c[['is']]) && length(c[['is']]) == 1L && !is.na(c[['is']]))
       return (list(param = p, is = !c[['is']]))
@@ -777,7 +793,7 @@ rule_problems <- function (rules, value, given, set, r_only, info = list(), skip
   holds <- function (x) rule_holds(x, value(x$param), info, value)
   ok    <- function (x) if (is.list(x)) holds(x) else set(x)
   hit   <- function (x) if (is.list(x)) holds(x) else given(x)
-  names_of <- function (x) if (!is.list(x)) x else if (!is.null(x$any)) vapply(x$any, `[[`, '', 'param') else x$param
+  names_of <- function (x) if (!is.list(x)) x else if (!is.null(x$any)) vapply(x$any, `[[`, '', 'param') else c(x$param, x$above)
 
   for (r in rules) {
 
