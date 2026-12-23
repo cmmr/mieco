@@ -749,7 +749,7 @@ schema_returns <- function (fn) {
     plots         = if (length(plots)) as.character(plots),
     plots_depend  = if (isTRUE(ret[['plots_depend']])) TRUE,
     as_data_frame = 'data.frame' %in% cls || !is.null(mieco_method('as_data_frame', fake)),
-    parts         = if (length(kind_parts(kind))) kind_parts(kind),
+    parts         = FN_PARTS[[fn]] %||% (if (length(kind_parts(kind))) kind_parts(kind)),
     predict       = !is.null(mieco_method('predict', fake)),
     figure        = if (startsWith(fn, 'plot_')) TRUE )
   out[!vapply(out, is.null, logical(1))]
@@ -874,8 +874,9 @@ schema_wrapper <- function (fn) {
 #'   `as_data_frame` and `predict`, whether [as.data.frame()] and
 #'   [predict()] give more than the plain values; and `parts`, for a
 #'   result made of several tables, the tables `as.data.frame(x, part = )`
-#'   gives, the default first (see [as.data.frame.mieco()]: a result may
-#'   lack some). Where `plots_depend` is
+#'   gives, the default first (see [as.data.frame.mieco()]): those that
+#'   the function's results can have, of which one may lack some
+#'   (`"pairwise"` without `pairwise = TRUE`). Where `plots_depend` is
 #'   `TRUE`, the function chooses a result's plots, and their order, from
 #'   what it holds: `plots` lists every one it can have, and the result's
 #'   own `attr(x, ".mieco")$plots` the ones it has, the default first. A

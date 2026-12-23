@@ -1360,7 +1360,8 @@ FN_COUNT_VALUES <- list(
 # can have, the default first, where they aren't those of MIECO_PLOTS for
 # its kind. `plots_depend`: the result's constructor chooses its plots, and
 # their order, from what it holds (a result's own `.mieco$plots` says),
-# among those of MIECO_PLOTS. The plot_<type>() functions that draw results
+# among those of MIECO_PLOTS. The tables of a result, where they are not
+# all those of its kind (RESULT_PARTS), are in FN_PARTS, below. The plot_<type>() functions that draw results
 # are not listed: they return their input (see ?mieco_plots).
 #------------------------------------------------------------------------------
 FN_RETURNS <- list(
@@ -1708,6 +1709,31 @@ FN_RETURNS <- list(
   zero_pattern = list(class = 'mieco', kind = 'zero_pattern')
 )
 
+
+
+
+#------------------------------------------------------------------------------
+# The tables (as.data.frame()'s `part`) that a function's results can have,
+# for the kinds whose functions differ: tests, ordinations and source
+# tracking. RESULT_PARTS has every part of a kind. Checked by
+# tests/full/build/test-probes.r against each function's probe result.
+#------------------------------------------------------------------------------
+# nocov start: run when the package is built, to make the schema's tables (before covr traces)
+parts_of <- function (fns, ...) stats::setNames(rep(list(c(...)), length(fns)), fns)
+# nocov end
+FN_PARTS <- c(
+  parts_of(c('mantel', 'mantel_partial', 'mirkat', 'moran_i', 'nodf_test', 'procrustes_test'), 'test'),
+  parts_of(c('anosim', 'mrpp'), 'test', 'pairwise'),
+  parts_of(c('capda', 'diffusion_map', 'dpcoa', 'isomap', 'largevis', 'lda', 'mds', 'nmds', 'pacmap', 'pcoa',
+             'phate', 'procrustes', 'tsne', 'umap'), 'scores', 'axes'),
+  parts_of(c('ca', 'dca', 'oplsda', 'pca', 'plsda', 'rpca', 'rpca_phylo', 'splsda'), 'scores', 'axes', 'loadings'),
+  # `biplot`: of the constraints, when there are any.
+  parts_of(c('dbrda', 'capscale', 'dist_ord'), 'scores', 'axes', 'biplot'),
+  parts_of(c('rda', 'cca', 'count_ord'), 'scores', 'axes', 'loadings', 'biplot'),
+  parts_of('rpca_joint', 'scores', 'axes', 'loadings', 'cv_error'),
+  parts_of('ctf', 'scores', 'axes', 'loadings', 'state_loadings', 'trajectories', 'feature_trajectories'),
+  parts_of('sourcetracker', 'proportions', 'sd'),
+  parts_of('feast', 'proportions', 'fit') )
 
 
 
