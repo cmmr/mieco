@@ -498,6 +498,10 @@ says <- list(
   list('Its statistic is undefined.', 9L, 'Its statistic is undefined.'),
   list('the table has no covariance with `groups`, says lda()', 9L, "The table has no covariance with 'arm', says lda."),
   list('Group "a" has only 1 sample: the default sizes draw at least 2. Give `sizes`, or `replace = TRUE`.', 3L, 'Group "a" has only 1 sample: the default sizes draw at least 2.'),
+  list('With `plots`, whole plots are exchanged, so (...). "time" changes within plot "S1" ("1", "2"). To test it (...).', 9L,
+       "'time' changes within the plots, so it can't be tested by exchanging these as a whole."),
+  list('With `plots`, whole plots are exchanged, so (...). `groups` changes within plot "S1" ("1", "2"). To test it (...).', 9L,
+       "'arm' changes within the plots, so it can't be tested by exchanging these as a whole."),
   list('A sum of `counts` is odd', 9L, 'A sum of the table is odd.') )
 for (z in says) {
   expect_identical(why(z[[1]], z[[2]]), z[[3]], info = z[[1]])

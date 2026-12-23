@@ -182,7 +182,7 @@ expect_true(has(words(plot_box(six, p_max = 1), 5, 3.5), 'Brackets for p <= 0.05
 w <- words(plot_forest(kw), 9, 12)
 expect_identical(sum(w == 'high - low'), 7L)
 expect_true(all(sprintf('L%02d', 1:8) %in% w))
-expect_true(has(w, 'Not tested: groups must have'))
+expect_true(has(w, "Not tested: 'diet' is "))
 w <- words(plot_forest(two))
 expect_true(has(w, '(low - top)') && !'low - top' %in% w)          # one pair: a row per level
 expect_true(has(words(plot_forest(lmp)), 'high - low (age 40)'))

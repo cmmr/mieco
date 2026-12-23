@@ -110,6 +110,11 @@ split_why <- function (msg, facts) {
   if (n == 1L || (has('samples') && has('at least|Fewer than `min_sites`') && n < as.integer(need)))
     return (sprintf('%s, and at least %s are needed.', size, if (as.integer(need) <= 2L) 'two' else need))
 
+  if (has('^With `plots`, whole plots are exchanged')) {
+    v <- if (has('"[^"]+" changes within')) paste0("'", found('"([^"]+)" changes within'), "'") else facts$labels[['groups']]
+    return (sprintf('%s changes within %s, so it can\'t be tested by exchanging these as a whole.', plot_capitalise(v), facts$labels[['plots']]))
+  }
+
   # Samples that don't differ.
   if (has('distance greater than 0|All distances (in `dm` )?are 0|no PCoA axes with positive'))
     return ('Its samples don\'t differ: every distance between them is 0.')
