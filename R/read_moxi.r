@@ -63,8 +63,9 @@
 #'     classifications. `levels` are names of columns of the axis's `fields`.
 #'   * `history`, `history_info` : The steps that made the data.
 #'
-#'   It prints as a summary of what it holds. The documentation of the
-#'   \pkg{moxi} package describes every part.
+#'   The documentation of the \pkg{moxi} package describes every part. That
+#'   package prints the object as a short summary; without it, R shows the
+#'   whole list.
 #'
 #' @section What mieco takes from the object:
 #'   Give the object as `counts` or `data` to any function that takes an rbiom
@@ -112,8 +113,8 @@
 #'     # `ex_counts` and `ex_tree`, with made-up sample metadata.
 #'     file <- system.file('extdata', 'example.moxi', package = 'mieco')
 #'     x    <- read_moxi(file)
-#'     x
 #'
+#'     names(x$matrices)
 #'     x$matrices[['16s']]$values
 #'     x$axes$sample$fields
 #'
@@ -121,6 +122,9 @@
 #'     faith(x)
 #'     count_rollup(x, 'Phylum')
 #'     permanova(bray(x), ~ age, data = x)
+#'
+#'     # And wherever a tree is wanted, it stands for its tree.
+#'     root_midpoint(x)
 #'
 read_moxi <- function (file, matrix = NULL, sparse = FALSE, verify = TRUE) {
 

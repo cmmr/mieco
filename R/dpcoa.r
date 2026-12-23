@@ -226,7 +226,8 @@ dpcoa <- function (
         '`tree` or `taxa_dm` is required: a phylo object whose tips are the ',
         'taxa of `counts` (or a phyloseq, rbiom, TreeSummarizedExperiment or ',
         'moxi object that holds one), or the dissimilarities among the taxa.', arg = 'tree' )
-    tr <- philr_tree(tree, features)
+    tree <- moxi_tree(tree)
+    tr   <- philr_tree(tree, features)
     if (is.null(tree$edge.length) || anyNA(tr$edge_len))
       stop_input('`tree` must have branch lengths, with none missing.', arg = 'tree')
     epar <- tr$edge_par

@@ -2200,7 +2200,8 @@
   `"moxi"`, the same as the moxi R package's `moxi_read()` does, and mieco's
   functions take such an object, from either package, wherever they take an
   rbiom or phyloseq object: as `counts`, with its tree and taxonomy, and as
-  `data`. They use the matrix that the file names as its default, or its only
+  `data`. Given as `tree`, also to `plot_tree()`, `prune_tree()` and
+  `root_midpoint()`, it stands for the tree of its features. They use the matrix that the file names as its default, or its only
   one; `matrix` chooses another. `sparse = TRUE` keeps sparse matrices
   sparse, and `verify` (`TRUE`) checks the whole file first. moxi's
   C reader (MIT) and Zstandard's decoder (BSD-3-Clause) are included, so no

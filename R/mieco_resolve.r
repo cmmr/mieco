@@ -189,6 +189,7 @@ mieco_data <- function (counts = NULL, data = NULL, tree = NULL) {
   }
 
   if (!is.null(tree)) {
+    tree <- moxi_tree(tree)
     if (!inherits(tree, 'phylo')) stop_input('`tree` must be a phylo object.', arg = 'tree')
     out$tips <- tree$tip.label
     out$tree <- TRUE

@@ -21,7 +21,8 @@ proportions are also accepted.}
 
 \item{tree}{A \code{phylo}-class object representing the phylogenetic tree for
 the OTUs in \code{counts}. The OTU identifiers given by \code{colnames(counts)}
-must be present in \code{tree}. Can be omitted if a tree is embedded with
+must be present in \code{tree}. A moxi object (\code{\link[=read_moxi]{read_moxi()}}) stands for
+the tree of its features. Can be omitted if a tree is embedded with
 the \code{counts} object or as \code{attr(counts, 'tree')}. For \code{\link[=faith]{faith()}},
 \code{\link[=hill_phylo]{hill_phylo()}}, \code{\link[=shannon_phylo]{shannon_phylo()}} and the UniFrac variants other
 than \code{\link[=weighted_unifrac]{weighted_unifrac()}}, the result depends on where the tree is

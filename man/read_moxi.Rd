@@ -52,8 +52,9 @@ classifications. \code{levels} are names of columns of the axis's \code{fields}.
 \item \code{history}, \code{history_info} : The steps that made the data.
 }
 
-It prints as a summary of what it holds. The documentation of the
-\pkg{moxi} package describes every part.
+The documentation of the \pkg{moxi} package describes every part. That
+package prints the object as a short summary; without it, R shows the
+whole list.
 }
 \description{
 A moxi file (\url{https://github.com/cmmr/moxi}) holds a whole dataset: any
@@ -113,8 +114,8 @@ into \code{phylo} objects; mieco doesn't need it.
     # `ex_counts` and `ex_tree`, with made-up sample metadata.
     file <- system.file('extdata', 'example.moxi', package = 'mieco')
     x    <- read_moxi(file)
-    x
 
+    names(x$matrices)
     x$matrices[['16s']]$values
     x$axes$sample$fields
 
@@ -122,6 +123,9 @@ into \code{phylo} objects; mieco doesn't need it.
     faith(x)
     count_rollup(x, 'Phylum')
     permanova(bray(x), ~ age, data = x)
+
+    # And wherever a tree is wanted, it stands for its tree.
+    root_midpoint(x)
 
 }
 \seealso{

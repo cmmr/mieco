@@ -8,8 +8,9 @@ root_midpoint(tree, edge_labels = FALSE)
 }
 \arguments{
 \item{tree}{A \code{phylo} object with branch lengths, as from \code{\link[=read_tree]{read_tree()}}.
-Rooted or unrooted; its root need not be node \code{Ntip + 1}. Not a
-phyloseq, rbiom or moxi object: replace the tree inside one yourself.}
+Rooted or unrooted; its root need not be node \code{Ntip + 1}. Or a
+moxi object (\code{\link[=read_moxi]{read_moxi()}}), for the tree of its features. Not a
+phyloseq or rbiom object: replace the tree inside one yourself.}
 
 \item{edge_labels}{How to treat node labels (\code{tree$node.label}). \code{FALSE}
 (the default) keeps each label with its node, as QIIME 2 and

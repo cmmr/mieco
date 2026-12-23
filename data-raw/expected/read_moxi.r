@@ -12,7 +12,7 @@
 # reasons why a value is missing, attributes of everything, and a history.
 #
 # read_moxi.rds has the objects that moxi_read() returns for these two files
-# and the example, and how they print: read_moxi() must return the same.
+# and the example: read_moxi() must return the same.
 #
 # Run from the package root with the moxi R package
 # (github.com/cmmr/moxi, folder r) in MOXI_LIB:
@@ -190,6 +190,6 @@ files <- c(
 saveRDS(
   lapply(files, function (f) {
     x <- moxi_read(f)
-    list(object = x, sparse = moxi_read(f, sparse = TRUE), lines = format(x, width = 80), narrow = format(x, width = 30))
+    list(object = x, sparse = moxi_read(f, sparse = TRUE))
   }),
   'tests/full/expected/read_moxi.rds', version = 2, compress = 'xz' )

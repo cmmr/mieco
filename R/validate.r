@@ -123,6 +123,9 @@ validate_counts <- function (env = parent.frame()) {
   tryCatch(
     with(env, {
       
+      # A moxi object given as the tree stands for its tree.
+      if (exists('tree', inherits = FALSE)) tree <- moxi_tree(tree)
+      
       # Pull a tree from complex counts object.
       if (exists('tree', inherits = FALSE) && is.null(tree)) {
         

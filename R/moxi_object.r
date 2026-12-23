@@ -249,64 +249,15 @@ moxi_phylo <- function (t, ids) {
 }
 
 
-
 #------------------------------------------------------------------------------
-# A summary of what the object holds. The moxi package has a print.moxi() too,
-# which prints the same: whichever package was loaded last, the output doesn't
-# change.
+# A "moxi" object given where a tree is wanted stands for the tree of its
+# features: the one moxi_part() picks. Anything else is returned as it is,
+# for the function's own checks.
 #------------------------------------------------------------------------------
-print.moxi <- function (x, ...) {
-  cat(moxi_lines(x, ...), sep = '\n')
-  invisible(x)
-}
-
-
-moxi_lines <- function (x, width = getOption('width'), ...) {
-
-  dims <- function (v) if (isS4(v)) v@Dim else dim(v)
-  num  <- function (n) format(n, big.mark = ',', scientific = FALSE, trim = TRUE)
-  some <- function (n, one, many = paste0(one, 's')) paste(num(n), if (n == 1) one else many)
-  pad  <- function (s) paste0(s, strrep(' ', max(nchar(s, 'width'), 0L) - nchar(s, 'width')))
-
-  # A line for each of `parts`: its name, then `cols`, aligned, then f(part).
-  section <- function (title, parts, f, cols = NULL) {
-    if (!length(parts)) return (NULL)
-    text <- vapply(seq_along(parts), function (i) f(parts[[i]], names(parts)[[i]]), '')
-    c(paste0(title, ':'), do.call(paste, c(list(paste0('  ', pad(names(parts)))), lapply(cols, pad), list(text), sep = '  ')))
-  }
-
-  a     <- x$attributes
-  shown <- a[names(a) %in% c('title', 'identifier', 'description', 'file_written', 'file_writer')]
-  rest  <- length(a) - length(shown)
-  value <- function (v) {
-    v <- if (inherits(v, 'POSIXct')) format(v, '%Y-%m-%d %H:%M:%S', tz = 'UTC', usetz = TRUE) else format(as.vector(v))
-    paste(gsub('[[:space:]]+', ' ', v), collapse = '; ')
-  }
-
-  lines <- c(
-    paste0('<moxi>, format version ', x$version),
-    if (length(shown)) paste0(names(shown), ': ', vapply(shown, value, '')),
-    if (rest > 0L) paste0('(', some(rest, 'more attribute'), ')'),
-
-    section('axes', x$axes, cols = list(vapply(x$axes, `[[`, '', 'role')), f = function (a, name)
-      paste0(some(nrow(a$fields), 'entry', 'entries'), ', ', some(length(a$fields), 'field'))),
-
-    section('matrices', x$matrices, function (m, name) paste0(
-      paste(num(dims(m$values)), collapse = ' x '), '  (', m$row_axis, ' x ', m$col_axis, ')',
-      if (!is.null(m$type)) paste0(', ', m$type),
-      if (isTRUE(m$symmetric)) ', symmetric',
-      if (length(x$matrices) > 1L && identical(name, a[['default']])) ', default' )),
-
-    section('trees', x$trees, function (t, name) paste0(
-      'on ', t$axis, ', ', some(length(t$parent) - nrow(x$axes[[t$axis]]$fields), 'internal node'),
-      if (!t$rooted) ', unrooted' )),
-
-    section('hierarchies', x$hierarchies, function (h, name)
-      paste0('on ', h$axis, ': ', paste(h$levels, collapse = ' > '))),
-
-    if (length(x$history)) paste0('history: ', paste(names(x$history), collapse = ', ')) )
-
-  long <- nchar(lines, 'width') > width
-  lines[long] <- paste0(strtrim(lines[long], max(width - 3L, 1L)), '...')
-  lines
+moxi_tree <- function (tree, arg = 'tree') {
+  if (!inherits(tree, 'moxi')) return (tree)
+  out <- moxi_part(tree, 'tree', arg = arg)
+  if (is.null(out))
+    stop_input('`', arg, '`: the moxi object has no tree of its features to use.', arg = arg)
+  out
 }

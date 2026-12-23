@@ -8,8 +8,9 @@ prune_tree(tree, tips, root = c("mrca", "keep"), margin = 1L)
 }
 \arguments{
 \item{tree}{A \code{phylo} object, as from \code{\link[=read_tree]{read_tree()}}: rooted or unrooted,
-with or without branch lengths. Not a phyloseq, rbiom or moxi object:
-replace the tree inside one yourself.}
+with or without branch lengths. Or a moxi object (\code{\link[=read_moxi]{read_moxi()}}), for
+the tree of its features. Not a phyloseq or rbiom object: replace
+the tree inside one yourself.}
 
 \item{tips}{The tips to keep: their labels, as a character vector or a
 factor (repeats are ignored), or a count table, whose feature names

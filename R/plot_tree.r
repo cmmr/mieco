@@ -57,7 +57,8 @@
 #'
 #' @param tree  What to draw: a tree, or a [lefse()] result. One of:
 #'   * a `phylo` tree ([read_tree()], ape, or the `tree` attribute of a
-#'     result);
+#'     result), or a moxi object ([read_moxi()]), for the tree of its
+#'     features;
 #'   * an [rpca_phylo()] ordination: its tree, with the loadings on axis
 #'     `axes` as values;
 #'   * a [philr()] result: its tree, with the mean of each balance as
@@ -467,7 +468,8 @@ tree_layout <- function (tree, aligned = FALSE) {
 #------------------------------------------------------------------------------
 tree_plot_source <- function (tree, values, groups, data, axes) {
 
-  out <- list(
+  tree <- moxi_tree(tree)
+  out  <- list(
     tree = tree, values = values, kind = 'phylo', title = NULL, sub = NULL,
     caption = NULL, key = 'Value', size = NULL, name = NULL )
 

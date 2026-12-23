@@ -11,10 +11,6 @@ S3method(Math, mieco)
 S3method(as.data.frame, mieco)
 S3method(as.matrix, mieco)
 S3method("[", mieco)
-
-# "moxi" objects (moxi_object.r); the moxi package has a print method too,
-# which prints the same
-S3method(print, moxi)
 export(is_mieco)
 export(result_parts)
 export(plot_scatter)

@@ -359,6 +359,7 @@ philr_tree <- function (tree, features) {
       '`counts` (or a phyloseq, rbiom, TreeSummarizedExperiment or moxi ',
       'object that holds one).', arg = 'tree' )
 
+  tree <- moxi_tree(tree)
   if (!inherits(tree, 'phylo') || !is.matrix(tree$edge) || ncol(tree$edge) != 2L ||
       is.null(tree$tip.label) || nrow(tree$edge) < 1L)
     stop_input('`tree` is not a valid phylo object.', arg = 'tree')

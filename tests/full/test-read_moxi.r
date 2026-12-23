@@ -76,9 +76,6 @@ for (f in c('example', 'edge', 'types')) {
   expect_identical(x, ref[[f]]$object, info = f)
   expect_identical(read_moxi(path, verify = FALSE), x, info = f)
   if (has_matrix) expect_identical(read_moxi(path, sparse = TRUE), ref[[f]]$sparse, info = f)
-  # Printed as a summary, the same as the moxi package's.
-  expect_identical(utils::capture.output(print(x, width = 80)), ref[[f]]$lines, info = f)
-  expect_identical(utils::capture.output(print(x, width = 30)), ref[[f]]$narrow, info = f)
 }
 expect_identical(class(ref$types$sparse$matrices$counts$values)[[1]], 'dgCMatrix')
 expect_identical(class(ref$types$sparse$matrices$present$values)[[1]], 'lgCMatrix')
@@ -229,6 +226,26 @@ expect_equal(no_mieco(faith(x)), no_mieco(faith(ex_counts, tree = ex_tree)))
 y <- ex_tree
 y$edge.length <- y$edge.length * 2
 expect_equal(no_mieco(faith(x, tree = y)), no_mieco(faith(ex_counts, tree = y)))   # a `tree` given is used
+
+# An object where a tree is wanted: the tree of its features. mieco has no
+# print method of its own for the object.
+xt <- moxi_part(x, 'tree')
+expect_identical(moxi_tree(x), xt)
+expect_identical(moxi_tree(ex_tree), ex_tree)
+expect_equal(no_mieco(faith(ex_counts, tree = x)), no_mieco(faith(ex_counts, tree = ex_tree)))
+expect_equal(no_mieco(unweighted_unifrac(ex_counts, tree = x)), no_mieco(unweighted_unifrac(ex_counts, tree = ex_tree)))
+expect_equal(no_mieco(alpha_div(ex_counts, 'faith', tree = x)), no_mieco(alpha_div(ex_counts, 'faith', tree = ex_tree)))
+expect_equal(no_mieco(philr(ex_counts, tree = x)), no_mieco(philr(ex_counts, tree = xt)))
+expect_equal(no_mieco(dpcoa(ex_counts, tree = x)), no_mieco(dpcoa(ex_counts, tree = xt)))
+expect_equal(no_mieco(mpd(ex_counts, tree = x)), no_mieco(mpd(ex_counts, tree = xt)))
+expect_identical(root_midpoint(x), root_midpoint(xt))
+expect_identical(prune_tree(x, colnames(ex_counts)[1:4]), prune_tree(xt, colnames(ex_counts)[1:4]))
+expect_identical(mieco_resolve('faith', list(counts = ex_counts, tree = x)), mieco_resolve('faith', list(counts = ex_counts, tree = xt)))
+expect_silent({ grDevices::pdf(NULL); plot_tree(x); grDevices::dev.off() })
+no_tree <- x; no_tree$trees <- list()
+expect_error(faith(ex_counts, tree = no_tree), 'has no tree of its features', class = 'mieco_input_error')
+expect_error(root_midpoint(no_tree), 'has no tree of its features', class = 'mieco_input_error')
+expect_null(utils::getS3method('print', 'moxi', optional = TRUE, envir = asNamespace('mieco')))
 expect_equal(no_mieco(alpha_div(x, 'faith')), no_mieco(alpha_div(ex_counts, 'faith', tree = ex_tree)))
 expect_equal(no_mieco(unweighted_unifrac(x)), no_mieco(unweighted_unifrac(ex_counts, tree = ex_tree)))
 expect_equal(no_mieco(weighted_unifrac(x)), no_mieco(weighted_unifrac(ex_counts, tree = ex_tree)))

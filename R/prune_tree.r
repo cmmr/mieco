@@ -13,8 +13,9 @@
 #' pruned tree.
 #'
 #' @param tree  A `phylo` object, as from [read_tree()]: rooted or unrooted,
-#'        with or without branch lengths. Not a phyloseq, rbiom or moxi object:
-#'        replace the tree inside one yourself.
+#'        with or without branch lengths. Or a moxi object ([read_moxi()]), for
+#'        the tree of its features. Not a phyloseq or rbiom object: replace
+#'        the tree inside one yourself.
 #'
 #' @param tips  The tips to keep: their labels, as a character vector or a
 #'        factor (repeats are ignored), or a count table, whose feature names
