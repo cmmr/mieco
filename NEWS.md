@@ -3752,3 +3752,8 @@
   says where its choices are, `choices_in` with the new `choices_part` (the
   `group` column of the `bins` part); `metric` of the plots of `alpha_gam()`
   and `alpha_clme()` has its `choices_in` too.
+
+* `corncob()`'s messages about its tests of variability say what is missing
+  in words that also suit a form, and name the argument to change
+  (`phi_formula`, or the plot's `model`); `mieco_check()` refuses
+  `variability = TRUE` with `phi_formula = "~ 1"` before the call.

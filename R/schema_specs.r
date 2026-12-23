@@ -1256,6 +1256,11 @@ for (fn in DA_PSEUDOCOUNT_ZEROS)
 # ancombc2()'s `zeros` closes `counts` to proportions, on another scale
 # than `bias_counts`.
 FN_RULES$ancombc2 <- c(FN_RULES$ancombc2, list(at_most_one('zeros', 'bias_counts')))
+# corncob()'s tests of variability need a term to test. (A formula is judged
+# as mieco_check() returns it, deparsed: "~1".)
+FN_RULES$corncob <- c(FN_RULES$corncob, list(
+  list(when = list(when_is('variability', TRUE)), forbids = list(when_is('phi_formula', '~1')),
+       why = 'the model of variability then has no term to test') ))
 FN_RULES$dirmult_lm <- c(FN_RULES$dirmult_lm, list(
   list(when = list(when_set('load_sd')), requires = 'load'),
   list(when = list(when_set('load')), requires = 'load_sd') ))
