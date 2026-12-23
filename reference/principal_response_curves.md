@@ -164,8 +164,8 @@ principal_response_curves(
   permutation shuffles the plots, keeping each plot's series of samples
   together, as
   `permute::how(plots = Plots(strata = plots, type = "free"), within = Within(type = "none"))`
-  does in `vegan`. Every plot must have one sample at each time point.
-  Default: `NULL`.
+  does in `vegan`. Every plot must have one sample at each time point,
+  all of one treatment. Default: `NULL`.
 
 - seed:
 

@@ -160,6 +160,10 @@ when given the <code>kind</code>. A kind that can be the result of a <code>split
 (see <a href="mieco_split.html">mieco_split</a>) has <code>split</code>, when this plot can show one: <code>shows</code>,
 <code>"panels"</code> (a panel per level) or <code>"combined"</code> (one figure with the
 levels inside it); <code>shared_axes</code>, the axes that panels share by default;
+<code>one_figure</code>, when present, conditions (as an argument's <code>when</code>) on the
+arguments of the call that made the result: when all hold, the panels
+are one figure with a bar, box or curve per level, unless <code>shared_axes</code>
+is given (<code><a href="stochasticity_ratio.html">stochasticity_ratio()</a></code> without <code>groups</code>);
 and <code>args</code>, the arguments that it takes beside the others for a split
 result. Without <code>split</code>, the plot of a split result is an error; with
 <code>split_only</code> (<code>TRUE</code>), only split results have the plot. The last of a split result's kinds is <code>"split"</code>: <code><a href="mieco_check.html">mieco_check()</a></code> takes the
@@ -337,11 +341,15 @@ holds),
 <code>class</code> (<code>"categorical"</code> or <code>"numeric"</code>), <code>min_per_level</code> (every
 level has at least this many samples), <code>complete</code> (<code>TRUE</code>: no missing
 values; on <code>data</code>, in no column of it), <code>ordered</code> (<code>TRUE</code>: numeric, or
-a factor, whose levels have an order) and <code>levels_below_samples</code>
+a factor, whose levels have an order), <code>levels_below_samples</code>
 (fewer levels, or a numeric column's distinct values, than this share
 of the samples, rounded down: a number,
 or the name of the argument that holds it, such as <code><a href="lefse.html">lefse()</a></code>'s
-<code>boot_fraction</code>). A condition about the data that a summary of the
+<code>boot_fraction</code>) and <code>constant_within</code> (the same in all the samples of
+each level of the column that the argument it names holds, by that
+column's <code>constant</code>, such as the <code>groups</code> of <code><a href="permanova.html">permanova()</a></code> in each of
+its <code>plots</code>; of a <code>formula</code>, no tested term, outside <code>Condition()</code>, has
+only variables that change). A condition about the data that a summary of the
 data can't settle holds. <code>inst/schema/conditions.json</code> holds test
 cases of every kind (see <code><a href="mieco_resolve.html">mieco_resolve()</a></code>).</p></li>
 <li><p><code>methods</code>: For an argument of a kind's drawing function that only the

@@ -5957,3 +5957,112 @@
     [`coinertia()`](https://cmmr.github.io/mieco/reference/coinertia.md)
     result is no longer read as its `type`. Panels too small for their
     subtitles are drawn without them, or fewer.
+
+- Split results say why a level has no result (`reason` in the tables,
+  “Not tested: …” in the plots) in words for a reader who hasn’t seen
+  the call: “‘diet’ is ‘fibre’ in all of its samples, so there is
+  nothing to compare”, in place of “`groups` must have at least two
+  different values” or “A categorical variable in `formula` has a single
+  value: ‘diet’”; “It has 2 samples, and at least 3 are needed”. So do
+  the reasons of single features, which were the codes of the methods
+  (“Filtered: min_variance”).
+
+- `permanova(plots = )` and `principal_response_curves(plots = )` refuse
+  a tested variable that changes within the plots, whose p-value would
+  mean nothing: whole plots are exchanged, so what is tested must be the
+  same in all the samples of a plot. In a `formula`, such a variable
+  goes in `Condition()` (`~ treatment + Condition(time)`), and its
+  interaction with one that doesn’t change can be tested.
+  [`mieco_resolve()`](https://cmmr.github.io/mieco/reference/mieco_resolve.md)
+  and
+  [`mieco_check()`](https://cmmr.github.io/mieco/reference/mieco_check.md)
+  say so before the call:
+  [`mieco_data()`](https://cmmr.github.io/mieco/reference/mieco_data.md)
+  lists for each column those that are the same within its values
+  (`constant`), and the schema has the condition `constant_within`.
+
+- [`methods_text()`](https://cmmr.github.io/mieco/reference/methods_text.md)
+  says in words what `plots` does in
+  [`permanova()`](https://cmmr.github.io/mieco/reference/permanova.md)
+  and
+  [`principal_response_curves()`](https://cmmr.github.io/mieco/reference/principal_response_curves.md):
+  “with 999 permutations that exchanged whole plots, keeping together
+  the samples with the same”subject”“.
+
+- `rademu(score_tests = )`, with a covariate that was not tested:
+
+  - its volcano plot, which was empty, is an error that says which
+    covariates were tested and how to test this one. The forest, MA and
+    rank plots show its estimates, with “not tested” in place of “0 of
+    69 features differentially abundant”; where some features were
+    tested, the count is of those. By default plots show the term of
+    interest, or the first covariate tested.
+  - with `split`, its `reason` is “Not among the tests asked for.”
+
+- [`rademu()`](https://cmmr.github.io/mieco/reference/rademu.md)’s
+  warning about null fits that did not converge says how many tests are
+  approximate, which, and what that means for their p-values.
+
+- [`ancombc_trend()`](https://cmmr.github.io/mieco/reference/ancombc_global.md):
+  a bootstrap p-value of 0 means below 1 / `n_bootstraps`, and is shown
+  so, as
+  [`alpha_clme()`](https://cmmr.github.io/mieco/reference/alpha_clme.md)’s:
+  [`print()`](https://rdrr.io/r/base/print.html) gives `<0.01` and the
+  bound of the adjusted p-value, and in the plot a feature is hollow
+  where that bound is above `alpha`, so that more bootstrap samples are
+  needed to decide. The numbers and `reject` are unchanged. The
+  attribute `p_value_bound` has the bound, and
+  [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html) a
+  column of each.
+
+- Plots:
+
+  - [`plot_null()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+    says what its red line is in the caption: “observed”, over the line,
+    could cover the subtitle.
+  - [`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+    of an ordination and
+    [`plot_envfit()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+    keep the names of arrows, centroids and species inside the plot and
+    clear of each other, with a thin line to those that had to move.
+    Long names go on two lines, are drawn smaller, or are cut short. In
+    the panels of a split ordination, the features drawn by default are
+    those whose names have room.
+  - [`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+    of a
+    [`distance_decay()`](https://cmmr.github.io/mieco/reference/distance_decay.md)
+    with several groups: a line of the subtitle for each group, unless
+    one line holds them all; in the panels of a split result, long group
+    names are cut short to fit. Subtitles and captions no longer break a
+    line inside “p = 0.01”.
+
+- Split results, for a form and its plots:
+
+  - [`plot_neutral()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+    and
+    [`plot_binomial()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+    of a split
+    [`neutral_model()`](https://cmmr.github.io/mieco/reference/neutral_model.md)
+    with `groups` draw the group chosen in every level that has it; a
+    level without it has a panel that says so (it was an error for the
+    whole figure).
+  - The panels of split power curves
+    ([`alpha_power()`](https://cmmr.github.io/mieco/reference/alpha_power.md),
+    [`permanova_power()`](https://cmmr.github.io/mieco/reference/permanova_power.md))
+    share the y axis only: the sample sizes are chosen for each level,
+    and can be a hundred times as many in one as in another.
+  - [`mieco_schema()`](https://cmmr.github.io/mieco/reference/mieco_schema.md):
+    a plot’s `split` has `one_figure`, the conditions on the call under
+    which the panels are one figure
+    ([`stochasticity_ratio()`](https://cmmr.github.io/mieco/reference/stochasticity_ratio.md),
+    [`assembly_processes()`](https://cmmr.github.io/mieco/reference/assembly_processes.md),
+    [`icamp()`](https://cmmr.github.io/mieco/reference/icamp.md) and
+    [`core_features()`](https://cmmr.github.io/mieco/reference/core_features.md)
+    without `groups`); and `split_adjust = "all"` where it is refused
+    ([`ancom()`](https://cmmr.github.io/mieco/reference/ancom.md), and
+    the correlograms while `progressive` is `TRUE`) is a rule, which
+    [`mieco_check()`](https://cmmr.github.io/mieco/reference/mieco_check.md)
+    and
+    [`mieco_resolve()`](https://cmmr.github.io/mieco/reference/mieco_resolve.md)
+    report before the run, and whose default is no longer given as
+    `"all"` there.

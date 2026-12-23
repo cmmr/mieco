@@ -88,7 +88,8 @@ change (<code><a href="mieco_plots.html">plot_rank()</a></code>, see <strong>Ran
 change of each feature (rows) in each comparison (columns), with the
 significant ones in bold.</p></li>
 <li><p><code><a href="ancombc_global.html">ancombc_global()</a></code>, <code><a href="ancombc_global.html">ancombc_trend()</a></code>: a dot chart of each feature's
-test statistic \(W\), largest first.</p></li>
+test statistic \(W\), largest first. A trend whose p-value of 0 comes
+from too few bootstrap samples to say that it is significant is hollow.</p></li>
 </ul><p>Features declared differentially abundant (<code>reject = TRUE</code>) are
 highlighted in all of them. When the fit was made with a sensitivity
 analysis (<code>sensitivity</code>, see <code><a href="ancombc.html">ancombc()</a></code>), the robust decisions

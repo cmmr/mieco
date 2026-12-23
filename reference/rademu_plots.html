@@ -86,13 +86,18 @@ and the other way round.</p>
 
 <p>Given to <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> or to the <code>plot_*()</code> function, after <code>x</code>:</p><ul><li><p><code>covariate</code>: Which covariate's coefficients to plot, as named in the
 result's <code>covariate</code> column. Defaults to the first column of the term
-of interest (the <code>term</code> attribute), or else to the first covariate.</p></li>
+of interest (the <code>term</code> attribute), or else to the first covariate; the
+first that was tested, if <code>score_tests</code> left that one out. A covariate
+that wasn't tested has no volcano plot (an error says so): the others
+show its estimates.</p></li>
 <li><p><code>labels</code>: How many of the differentially abundant features to name (in
 the volcano and MA plots), those with the smallest adjusted p-values.
 In the rank plot, the highlighted features with the largest effects.
 Default <code>10</code>; <code>0</code> for none.</p></li>
 <li><p><code>n_features</code>: For <code><a href="mieco_plots.html">plot_forest()</a></code>: how many features to show, those
-with the smallest adjusted p-values. Default <code>30</code>; <code>Inf</code> for all.</p></li>
+with the smallest adjusted p-values, or for a covariate that wasn't
+tested, the largest estimates for their standard errors. Default <code>30</code>;
+<code>Inf</code> for all.</p></li>
 <li><p><code>numerator</code>, <code>denominator</code>: For <code><a href="mieco_plots.html">plot_rank()</a></code>: the features to
 highlight as the numerator (red) and denominator (blue) of a log ratio
 (see <a href="da_ttest_plots.html">da_plots</a>).</p></li>

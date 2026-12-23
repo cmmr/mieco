@@ -41,14 +41,16 @@ A list with `columns` (named by column, each `class`, `"numeric"` or
 `"categorical"`, and `n_missing`, the samples without a value; for a
 categorical column, its `levels`, `n`, the samples of each, and
 `factor`, whether it is a factor, whose levels have an order; for a
-numeric one, `n_distinct`, its number of distinct values), `n_samples`,
-`features`, `n_features`, `tips` and `tree` (whether there is a tree),
-`ranks` (the ranks of the taxonomy that a phyloseq, rbiom,
-SummarizedExperiment or moxi `counts` holds, which `feature_groups` can
-name), and `values`: what the table holds, `"counts"` (whole numbers),
-`"proportions"` (each sample's values add up to 1) or `"abundances"`
-(any other non-negative values). Fields that can't be known from what is
-given are left out.
+numeric one, `n_distinct`, its number of distinct values; and for a
+column of categories or whole numbers that repeat, `constant`, the other
+columns that are the same in all the samples of each of its values, such
+as the treatment for a `subject` column), `n_samples`, `features`,
+`n_features`, `tips` and `tree` (whether there is a tree), `ranks` (the
+ranks of the taxonomy that a phyloseq, rbiom, SummarizedExperiment or
+moxi `counts` holds, which `feature_groups` can name), and `values`:
+what the table holds, `"counts"` (whole numbers), `"proportions"` (each
+sample's values add up to 1) or `"abundances"` (any other non-negative
+values). Fields that can't be known from what is given are left out.
 
 ## See also
 
@@ -64,12 +66,13 @@ given are left out.
     str(mieco_data(ex_counts, meta, ex_tree))
 #> List of 7
 #>  $ columns   :List of 1
-#>   ..$ site:List of 5
+#>   ..$ site:List of 6
 #>   .. ..$ class    : chr "categorical"
 #>   .. ..$ levels   : chr [1:2] "gut" "skin"
 #>   .. ..$ n        : num [1:2] 2 1
 #>   .. ..$ n_missing: int 1
 #>   .. ..$ factor   : logi FALSE
+#>   .. ..$ constant : chr(0) 
 #>  $ features  : chr [1:6] "Streptococcus" "Bacteroides" "Corynebacterium" "Haemophilus" ...
 #>  $ tips      : chr [1:6] "Haemophilus" "Bacteroides" "Streptococcus" "Staphylococcus" ...
 #>  $ n_samples : int 4

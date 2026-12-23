@@ -485,7 +485,8 @@ The figure takes the whole page. Beside the plot's own arguments:
 
 - `shared_axes`: which axes the panels share: `"both"`, `"x"`, `"y"` or
   `"none"`. `NULL` (the default) for the plot's own choice: `"both"`,
-  but `"none"` for ordinations.
+  but `"none"` for ordinations, and `"y"` for power curves, whose sample
+  sizes are chosen from each level's.
 
 ## References
 

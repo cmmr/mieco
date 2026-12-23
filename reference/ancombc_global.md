@@ -141,8 +141,9 @@ the global test's decision, as in ANCOMBC) and `reject_robust`
 Attributes: `method` (the fit's), `term` (`groups`, the term compared),
 `alpha`, `p_adjust`, for `ancombc_pairwise()` and `ancombc_dunnett()`
 `log_base` (`exp(1)`: `log_fc` is a natural log), for the bootstrapped
-tests `n_bootstraps` and `seed`, and with the sensitivity analysis
-`sensitivity` (its pseudocounts).
+tests `n_bootstraps` and `seed`, for `ancombc_trend()` `p_value_bound`
+(1 / `n_bootstraps`), and with the sensitivity analysis `sensitivity`
+(its pseudocounts).
 
 ## Details
 
@@ -192,6 +193,18 @@ With \\\hat\beta_f\\ the feature's \\k\\ coefficients of `groups` and
 
 Features whose coefficients can't be estimated get `NaN` statistics and
 a p-value of 1.
+
+**P-values of 0.** A trend test's p-value of 0 says that none of the
+`n_bootstraps` draws exceeded \\W\\, not that the probability is 0:
+report it as below 1 / `n_bootstraps` (p \< 0.01 with 100 draws), or
+draw more. The number is kept as scikit-bio and ANCOMBC give it, and so
+are `p_adjusted` and `reject`, which take it for 0.
+[`print()`](https://rdrr.io/r/base/print.html) shows the bound
+(`<0.01`), and beside it that of the adjusted p-value: what it would be
+at 1 / `n_bootstraps`. Where that is above `alpha`, the draws were too
+few to decide, and the feature's dot in the plot is hollow.
+[`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html) has both
+bounds as columns, `p_value_bound` and `p_adjusted_bound`.
 
 **Random numbers.** The bootstraps use mieco's own generator (PCG), with
 `seed`: one stream per feature, so results are identical for any `cpus`
@@ -309,13 +322,13 @@ to gene expression data on ordered categories. *Biometrics*, 66,
 #>   feature pattern         w p_value p_adjusted reject passed_ss reject_robust
 #>   <chr>   <chr>       <dbl>   <dbl>      <dbl>  <lgl>     <lgl>         <lgl>
 #> 1 F1      increasing 0.513    0.278      0.445  FALSE      TRUE         FALSE
-#> 2 F2      increasing 1.88     0          0       TRUE      TRUE          TRUE
+#> 2 F2      increasing 1.88    <0.001     <0.004   TRUE      TRUE          TRUE
 #> 3 F3      decreasing 0.0314   0.988      0.988  FALSE      TRUE         FALSE
 #> 4 F4      increasing 0.833    0.119      0.317  FALSE      TRUE         FALSE
 #> 5 F5      decreasing 0.485    0.355      0.473  FALSE      TRUE         FALSE
-#> 6 F6      decreasing 1.73     0          0       TRUE     FALSE         FALSE
+#> 6 F6      decreasing 1.73    <0.001     <0.004   TRUE     FALSE         FALSE
 #> 7 F7      increasing 0.232    0.789      0.902  FALSE      TRUE         FALSE
 #> 8 F8      decreasing 0.539    0.228      0.445  FALSE      TRUE         FALSE
 #> # Attributes: method, term, alpha, p_adjust, n_bootstraps, seed, sensitivity,
-#> #   patterns, nodes, coef
+#> #   p_value_bound, patterns, nodes, coef
 ```

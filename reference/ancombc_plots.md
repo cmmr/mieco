@@ -57,7 +57,9 @@ result
 
 - [`ancombc_global()`](https://cmmr.github.io/mieco/reference/ancombc_global.md),
   [`ancombc_trend()`](https://cmmr.github.io/mieco/reference/ancombc_global.md):
-  a dot chart of each feature's test statistic \\W\\, largest first.
+  a dot chart of each feature's test statistic \\W\\, largest first. A
+  trend whose p-value of 0 comes from too few bootstrap samples to say
+  that it is significant is hollow.
 
 Features declared differentially abundant (`reject = TRUE`) are
 highlighted in all of them. When the fit was made with a sensitivity

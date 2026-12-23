@@ -45,12 +45,13 @@ mieco_check(
   `class`, `"numeric"` or `"categorical"`; for a categorical column its
   `levels`, `n`, the samples of each level, and `factor`, whether its
   levels have an order; for a numeric column `n_distinct`, its number of
-  distinct values; and `n_missing`, the samples without a value),
-  `features` (the feature names) and `n_features`, `tips` (the tree's
-  tip labels) and `tree` (whether there is a tree), `ranks` (the ranks
-  of the counts' taxonomy, for an argument of type `"rank"`),
-  `n_samples` and `values` (what the count table holds: `"counts"`,
-  `"proportions"` or `"abundances"`).
+  distinct values; `n_missing`, the samples without a value; and
+  `constant`, the columns that are the same in all the samples of each
+  of its values), `features` (the feature names) and `n_features`,
+  `tips` (the tree's tip labels) and `tree` (whether there is a tree),
+  `ranks` (the ranks of the counts' taxonomy, for an argument of type
+  `"rank"`), `n_samples` and `values` (what the count table holds:
+  `"counts"`, `"proportions"` or `"abundances"`).
 
 - kind:
 

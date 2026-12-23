@@ -188,8 +188,8 @@ the global test's decision, as in ANCOMBC) and <code>reject_robust</code>
 compared), <code>alpha</code>, <code>p_adjust</code>, for
 <code>ancombc_pairwise()</code> and <code>ancombc_dunnett()</code> <code>log_base</code> (<code>exp(1)</code>:
 <code>log_fc</code> is a natural log), for the bootstrapped tests <code>n_bootstraps</code>
-and <code>seed</code>, and with the sensitivity analysis <code>sensitivity</code> (its
-pseudocounts).</p>
+and <code>seed</code>, for <code>ancombc_trend()</code> <code>p_value_bound</code> (1 / <code>n_bootstraps</code>),
+and with the sensitivity analysis <code>sensitivity</code> (its pseudocounts).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -228,6 +228,15 @@ same way and scaled by the standard errors) whose statistic exceeds
 \(W\); then <code>p_adjust</code> across features.</p></li>
 </ul><p>Features whose coefficients can't be estimated get <code>NaN</code> statistics and a
 p-value of 1.</p>
+<p><strong>P-values of 0.</strong> A trend test's p-value of 0 says that none of the
+<code>n_bootstraps</code> draws exceeded \(W\), not that the probability is 0:
+report it as below 1 / <code>n_bootstraps</code> (p &lt; 0.01 with 100 draws), or draw
+more. The number is kept as scikit-bio and ANCOMBC give it, and so are
+<code>p_adjusted</code> and <code>reject</code>, which take it for 0. <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> shows the bound
+(<code>&lt;0.01</code>), and beside it that of the adjusted p-value: what it would be at
+1 / <code>n_bootstraps</code>. Where that is above <code>alpha</code>, the draws were too few to
+decide, and the feature's dot in the plot is hollow. <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code> has
+both bounds as columns, <code>p_value_bound</code> and <code>p_adjusted_bound</code>.</p>
 <p><strong>Random numbers.</strong> The bootstraps use mieco's own generator (PCG),
 with <code>seed</code>: one stream per feature, so results are identical for any
 <code>cpus</code> and a feature's results don't depend on the others.
@@ -338,15 +347,15 @@ the fit's.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   feature pattern         w p_value p_adjusted reject passed_ss reject_robust</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   &lt;chr&gt;   &lt;chr&gt;       &lt;dbl&gt;   &lt;dbl&gt;      &lt;dbl&gt;  &lt;lgl&gt;     &lt;lgl&gt;         &lt;lgl&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 F1      increasing 0.513    0.278      0.445  FALSE      TRUE         FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 F2      increasing 1.88     0          0       TRUE      TRUE          TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 F2      increasing 1.88    &lt;0.001     &lt;0.004   TRUE      TRUE          TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3 F3      decreasing 0.0314   0.988      0.988  FALSE      TRUE         FALSE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 4 F4      increasing 0.833    0.119      0.317  FALSE      TRUE         FALSE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 5 F5      decreasing 0.485    0.355      0.473  FALSE      TRUE         FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6 F6      decreasing 1.73     0          0       TRUE     FALSE         FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 F6      decreasing 1.73    &lt;0.001     &lt;0.004   TRUE     FALSE         FALSE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 7 F7      increasing 0.232    0.789      0.902  FALSE      TRUE         FALSE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 8 F8      decreasing 0.539    0.228      0.445  FALSE      TRUE         FALSE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, term, alpha, p_adjust, n_bootstraps, seed, sensitivity,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> #   patterns, nodes, coef</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   p_value_bound, patterns, nodes, coef</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

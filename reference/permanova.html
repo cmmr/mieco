@@ -187,7 +187,8 @@ by name when it has names, otherwise in the same order. Default:
 of <code>data</code>, such as <code>'subject'</code>, or one value per sample, given as
 <code>strata</code> is. For a variable that is the same in all the samples of a
 plot, such as each subject's treatment. Give at most one of
-<code>strata</code>, <code>plots</code> and a <code>permutations</code> matrix. See <strong>Repeated
+<code>strata</code>, <code>plots</code> and a <code>permutations</code> matrix. A tested variable that
+changes within plots is an error. See <strong>Repeated
 samples</strong>. Default: <code>NULL</code>: samples are permuted, not whole plots.</p></dd>
 
 
@@ -289,11 +290,14 @@ subjects are the replicates. <code>plots = 'subject'</code> exchanges whole
 subjects, each one's samples kept together and in their order in <code>dm</code>,
 as <code>permute::how(plots = Plots(strata = subject, type = "free"), within = Within(type = "none"))</code> does for <code>adonis2()</code>.</p></li>
 <li><p><em>Changing within subjects</em> (time point, body site): <code>strata = 'subject'</code> permutes the samples of each subject among themselves.</p></li>
-</ul><p>A <code>formula</code> can hold both kinds of variables, but each call tests one
-kind: the p-values of the other kind's terms mean nothing. Where the
-<code>formula</code> has a variable that changes within subjects, sort each
-subject's samples the same way (by time, say), as exchanged subjects
-swap their first samples, their second ones, and so on.</p>
+</ul><p>Each call tests one kind of variable. With <code>plots</code>, a tested term whose
+variables all change within plots is an error, as its p-value would mean
+nothing: account for such a variable in <code>Condition()</code>, as in <code>~ treatment + Condition(time)</code>. Its interaction with one that is the same within plots
+can be tested: <code>~ treatment + treatment:time + Condition(time)</code>. Then sort
+each subject's samples the same way (by time, say), as exchanged subjects
+swap their first samples, their second ones, and so on. With <code>strata</code>,
+nothing is checked: the p-value of a variable that is the same in all of
+a subject's samples is 1.</p>
 <p>Only plots with the same number of samples can be exchanged. <code>permute</code>
 refuses a design whose plots differ in that; <code>permanova()</code> exchanges each
 plot with those of its own size, with a warning, as the test is then

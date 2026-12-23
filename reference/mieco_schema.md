@@ -115,11 +115,16 @@ Each entry has:
   [mieco_split](https://cmmr.github.io/mieco/reference/mieco_split.md))
   has `split`, when this plot can show one: `shows`, `"panels"` (a panel
   per level) or `"combined"` (one figure with the levels inside it);
-  `shared_axes`, the axes that panels share by default; and `args`, the
-  arguments that it takes beside the others for a split result. Without
-  `split`, the plot of a split result is an error; with `split_only`
-  (`TRUE`), only split results have the plot. The last of a split
-  result's kinds is `"split"`:
+  `shared_axes`, the axes that panels share by default; `one_figure`,
+  when present, conditions (as an argument's `when`) on the arguments of
+  the call that made the result: when all hold, the panels are one
+  figure with a bar, box or curve per level, unless `shared_axes` is
+  given
+  ([`stochasticity_ratio()`](https://cmmr.github.io/mieco/reference/stochasticity_ratio.md)
+  without `groups`); and `args`, the arguments that it takes beside the
+  others for a split result. Without `split`, the plot of a split result
+  is an error; with `split_only` (`TRUE`), only split results have the
+  plot. The last of a split result's kinds is `"split"`:
   [`mieco_check()`](https://cmmr.github.io/mieco/reference/mieco_check.md)
   takes the arguments of `split$args` when the `kind` has it.
 
@@ -376,14 +381,19 @@ sub- and superscripts), never as markup.
   `class` (`"categorical"` or `"numeric"`), `min_per_level` (every level
   has at least this many samples), `complete` (`TRUE`: no missing
   values; on `data`, in no column of it), `ordered` (`TRUE`: numeric, or
-  a factor, whose levels have an order) and `levels_below_samples`
-  (fewer levels, or a numeric column's distinct values, than this share
-  of the samples, rounded down: a number, or the name of the argument
-  that holds it, such as
+  a factor, whose levels have an order), `levels_below_samples` (fewer
+  levels, or a numeric column's distinct values, than this share of the
+  samples, rounded down: a number, or the name of the argument that
+  holds it, such as
   [`lefse()`](https://cmmr.github.io/mieco/reference/lefse.md)'s
-  `boot_fraction`). A condition about the data that a summary of the
-  data can't settle holds. `inst/schema/conditions.json` holds test
-  cases of every kind (see
+  `boot_fraction`) and `constant_within` (the same in all the samples of
+  each level of the column that the argument it names holds, by that
+  column's `constant`, such as the `groups` of
+  [`permanova()`](https://cmmr.github.io/mieco/reference/permanova.md)
+  in each of its `plots`; of a `formula`, no tested term, outside
+  `Condition()`, has only variables that change). A condition about the
+  data that a summary of the data can't settle holds.
+  `inst/schema/conditions.json` holds test cases of every kind (see
   [`mieco_resolve()`](https://cmmr.github.io/mieco/reference/mieco_resolve.md)).
 
 - `methods`: For an argument of a kind's drawing function that only the

@@ -452,8 +452,12 @@ the `plot_*()` function, after `x`:
   [`cca()`](https://cmmr.github.io/mieco/reference/cca.md) and
   [`dca()`](https://cmmr.github.io/mieco/reference/dca.md). With
   `scaling = 'contribution'`, those contributing most to the plane
-  first. With `arrows`, how many of them to draw. In the small panels of
-  a split ordination the default is fewer.
+  first. With `arrows`, how many of them to draw. In the panels of a
+  split ordination, the default is those among the first 10 whose names
+  have room in the panel, beside their arrows and clear of each other; a
+  number draws that many. Names stay inside the plot and are moved to
+  clear each other (a thin line leads back to the arrow); long ones are
+  drawn on two lines, or smaller, or cut short.
 
 - `arrows`: Features of a table to draw as arrows in place of the
   loadings: the result of

@@ -1382,7 +1382,7 @@ trend[order(trend$p_value), ][1:10, ]
 #> 32  Order:YS2                  increasing 0.915   0.014      0.661  FALSE
 #> # … 2 more columns: passed_ss <lgl>, reject_robust <lgl>
 #> # Attributes: method, term, alpha, p_adjust, n_bootstraps, seed, sensitivity,
-#> #   patterns, nodes, coef
+#> #   p_value_bound, patterns, nodes, coef
 ```
 
 The paper reports the genus- and species-level taxa with an unadjusted

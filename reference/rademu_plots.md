@@ -45,7 +45,10 @@ the `plot_*()` function, after `x`:
 
 - `covariate`: Which covariate's coefficients to plot, as named in the
   result's `covariate` column. Defaults to the first column of the term
-  of interest (the `term` attribute), or else to the first covariate.
+  of interest (the `term` attribute), or else to the first covariate;
+  the first that was tested, if `score_tests` left that one out. A
+  covariate that wasn't tested has no volcano plot (an error says so):
+  the others show its estimates.
 
 - `labels`: How many of the differentially abundant features to name (in
   the volcano and MA plots), those with the smallest adjusted p-values.
@@ -54,8 +57,9 @@ the `plot_*()` function, after `x`:
 
 - `n_features`: For
   [`plot_forest()`](https://cmmr.github.io/mieco/reference/mieco_plots.md):
-  how many features to show, those with the smallest adjusted p-values.
-  Default `30`; `Inf` for all.
+  how many features to show, those with the smallest adjusted p-values,
+  or for a covariate that wasn't tested, the largest estimates for their
+  standard errors. Default `30`; `Inf` for all.
 
 - `numerator`, `denominator`: For
   [`plot_rank()`](https://cmmr.github.io/mieco/reference/mieco_plots.md):
