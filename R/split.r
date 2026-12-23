@@ -597,7 +597,9 @@ split_levels_table <- function (lev, column, n, ok, why) {
 # in what order the plots put groups that are not in every level.
 split_orders <- function (scan) {
   vars <- c(lapply(scan$datacols, function (col) scan$df[[col]][scan$idx]), unname(scan$values))
-  vars <- Filter(function (v) !is.null(v) && length(unique(v)) <= 100L, vars)
+  # Numbers are no groups: their text would also differ in its last digits
+  # between platforms.
+  vars <- Filter(function (v) (is.factor(v) || is.character(v) || is.logical(v)) && length(unique(v)) <= 100L, vars)
   unique(lapply(vars, function (v) levels(alpha_factor(v))))
 }
 

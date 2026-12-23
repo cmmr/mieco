@@ -370,7 +370,7 @@ expect_error(split_level(none, 'oral'), "Level 'oral' of `split` has no result",
 
 # Tables that not every level has, or with other columns.
 st <- asNamespace('mieco')$split_stack
-z  <- st(list(a = data.frame(k = 'u', v = 1), b = data.frame(k = c('u', 'w'), z = 2:3), c = NULL), c('a', 'b', 'c', 'd'), 'by', c(NA, NA, NA, 'why'), 'k')
+z  <- st(list(a = data.frame(k = 'u', v = 1, stringsAsFactors = FALSE), b = data.frame(k = c('u', 'w'), z = 2:3, stringsAsFactors = FALSE), c = NULL), c('a', 'b', 'c', 'd'), 'by', c(NA, NA, NA, 'why'), 'k')
 expect_identical(names(z), c('by', 'k', 'v', 'z', 'reason'))
 expect_identical(as.character(z$by), c('a', 'b', 'b', 'd', 'd'))
 expect_identical(z$k, c('u', 'u', 'w', 'u', 'w'))
