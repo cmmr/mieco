@@ -111,6 +111,9 @@ when_ordered <- function (param) list(param = param, ordered = TRUE)
 # For samples: fewer distinct values than this share of the samples
 # (rounded down), a number or the name of the argument that holds it.
 when_levels_below <- function (param, share) list(param = param, levels_below_samples = share)
+# For samples (or `formula`, of its tested terms): the same in all the
+# samples of each level of the column that another argument names.
+when_constant_within <- function (param, other) list(param = param, constant_within = other)
 when_min <- function (param, min, exclusive = FALSE)
   c(list(param = param, min = min), if (exclusive) list(exclusive_min = TRUE))
 when_max <- function (param, max, exclusive = FALSE)
@@ -2379,7 +2382,14 @@ DATA_RULES <- list(
   coda_lasso         = TWO_CLASSES,
   coda_lasso_pairwise = TWO_CLASSES,
   elastic_net        = TWO_CLASSES,
-  permanova          = list(list(when = list(when_set('plots')), requires = list(when_min_levels('plots', 2)))),
+  permanova          = list(
+    list(when = list(when_set('plots')), requires = list(when_min_levels('plots', 2))),
+    # (With `split`, each level of it has plots of its own.)
+    list(when = list(when_set('plots'), when_null('split')),
+         requires = list(when_constant_within('groups', 'plots'), when_constant_within('formula', 'plots'))) ),
+  principal_response_curves = list(
+    list(when = list(when_set('plots')),
+         requires = list(when_constant_within('treatment', 'plots'))) ),
   neutral_model      = list(list(when = list(when_set('groups'), when_null('split')), requires = list(when_min_per_level('groups', 2)))),
   ctf                = list(list(requires = list(when_min_levels('subjects', 2), when_min_levels('states', 2)))),
   first_differences  = NO_MISSING('subjects', 'states'),

@@ -1167,6 +1167,66 @@ perm_matrix <- function (permutations, n, unit = 'sample') {
 
 
 #------------------------------------------------------------------------------
+# A test that exchanges whole plots takes the plots as the replicates: what it
+# tests must be the same in all the samples of a plot. Of a variable that
+# changes within them, the permutations keep some or all of the effect, and
+# its p-value means nothing.
+#
+# changed_within():  the first plot in which `x` has more than one value, as
+#                    list(plot, values), or NULL. Missing values don't count.
+# changing_terms():  of the terms of a model (labels, as terms() gives them),
+#                    the variables of those made only of variables that
+#                    change within plots (`changes(name)`). In an
+#                    interaction with one that doesn't (treatment:time), the
+#                    plots are still what is compared.
+# check_whole_plots(): stops for such a variable of `vars` (a data frame, a
+#                    column each) or, with `labels`, of the tested terms.
+#                    `tip` says what to do about it.
+#------------------------------------------------------------------------------
+changed_within <- function (x, plots) {
+  ok    <- !is.na(x) & !is.na(plots)
+  x     <- x[ok]
+  plots <- plots[ok]
+  bad   <- which(x != x[match(plots, plots)])
+  if (!length(bad)) return (NULL)
+  at <- plots[[bad[[1]]]]
+  list(plot = as.character(at), values = unique(as.character(x[plots == at])))
+}
+
+changing_terms <- function (labels, changes) {
+  vars <- lapply(labels, function (l) all.vars(str2lang(l)))
+  bad  <- vapply(vars, function (v) length(v) > 0L && all(vapply(v, changes, logical(1))), logical(1))
+  unique(unlist(vars[bad]))
+}
+
+check_whole_plots <- function (vars, plots, arg, labels = NULL, tip = NULL) {
+
+  # One plot, or one sample in each: other errors say what is wrong.
+  if (length(unique(plots)) < 2L) return (invisible())
+
+  bad <- lapply(vars, changed_within, plots = plots)
+  bad <- bad[!vapply(bad, is.null, logical(1))]
+  if (!is.null(labels)) bad <- bad[changing_terms(labels, function (v) v %in% names(bad))]
+  if (!length(bad)) return (invisible())
+
+  b    <- bad[[1]]
+  vals <- paste0('"', utils::head(b$values, 3L), '"')
+  stop_input(
+    'With `plots`, whole plots are exchanged, so what is tested must be the same in all the ',
+    'samples of a plot. ',
+    if (is.null(names(bad))) paste0('`', arg, '`') else paste0('"', names(bad)[[1]], '"'),
+    ' changes within plot "', b$plot, '" (',
+    paste(vals, collapse = ', '), if (length(b$values) > 3L) ', ...', '). ',
+    tip %||% 'To test it, permute the samples within each plot: give `strata` in place of `plots`.',
+    if (!is.null(labels)) paste(
+      ' If it is not what you test, only something to account for, put it in `Condition()`',
+      '(with `dist_test()`, in `given`).' ),
+    arg = arg )
+}
+
+
+
+#------------------------------------------------------------------------------
 # Random permutations of whole plots (permute's Plots(type = "free") with
 # Within(type = "none")): each plot's samples go, in their order, to the
 # places of another plot's. As perm_matrix() returns them.

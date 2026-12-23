@@ -20,7 +20,8 @@ meta <- list(
     age     = list(class = 'numeric', n_distinct = 12, n_missing = 0),
     dose    = list(class = 'numeric', n_distinct = 2, n_missing = 0),
     weight  = list(class = 'numeric', n_missing = 0),
-    subject = list(class = 'categorical', levels = c('s1', 's2', 's3', 's4'), n = c(3, 3, 3, 3), n_missing = 0) ),
+    subject = list(class = 'categorical', levels = c('s1', 's2', 's3', 's4'), n = c(3, 3, 3, 3), n_missing = 0,
+                   constant = 'status') ),
   n_samples = 12 )
 nodata <- structure(list(), names = character(0))
 
@@ -140,7 +141,18 @@ cases <- list(
   case('levels_below_samples: no data', when_levels_below('groups', 1), list(groups = 'site')),
   case('levels_below_samples: numeric, too many values', when_levels_below('groups', 1), list(groups = 'age'), meta),
   case('levels_below_samples: numeric, few values', when_levels_below('groups', 1), list(groups = 'dose'), meta),
-  case('levels_below_samples: numeric, not counted', when_levels_below('groups', 1), list(groups = 'weight'), meta) )
+  case('levels_below_samples: numeric, not counted', when_levels_below('groups', 1), list(groups = 'weight'), meta),
+  case('constant_within: the same in each', when_constant_within('groups', 'plots'), list(groups = 'status', plots = 'subject'), meta),
+  case('constant_within: it changes', when_constant_within('groups', 'plots'), list(groups = 'age', plots = 'subject'), meta),
+  case('constant_within: one of several changes', when_constant_within('groups', 'plots'),
+       list(groups = c('status', 'age'), plots = 'subject'), meta),
+  case('constant_within: not known', when_constant_within('groups', 'plots'), list(groups = 'age', plots = 'site'), meta),
+  case('constant_within: no plots', when_constant_within('groups', 'plots'), list(groups = 'age', plots = NULL), meta),
+  case('constant_within: a formula', when_constant_within('formula', 'plots'), list(formula = '~ status', plots = 'subject'), meta),
+  case('constant_within: a formula, a term changes', when_constant_within('formula', 'plots'),
+       list(formula = '~ status + age', plots = 'subject'), meta),
+  case('constant_within: a formula, a condition changes', when_constant_within('formula', 'plots'),
+       list(formula = '~ status + status:age + Condition(age)', plots = 'subject'), meta) )
 
 for (i in seq_along(cases)) {
   cs <- cases[[i]]

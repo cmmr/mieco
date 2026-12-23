@@ -1158,11 +1158,15 @@ schema_wrapper <- function (fn) {
 #'   `class` (`"categorical"` or `"numeric"`), `min_per_level` (every
 #'   level has at least this many samples), `complete` (`TRUE`: no missing
 #'   values; on `data`, in no column of it), `ordered` (`TRUE`: numeric, or
-#'   a factor, whose levels have an order) and `levels_below_samples`
+#'   a factor, whose levels have an order), `levels_below_samples`
 #'   (fewer levels, or a numeric column's distinct values, than this share
 #'   of the samples, rounded down: a number,
 #'   or the name of the argument that holds it, such as [lefse()]'s
-#'   `boot_fraction`). A condition about the data that a summary of the
+#'   `boot_fraction`) and `constant_within` (the same in all the samples of
+#'   each level of the column that the argument it names holds, by that
+#'   column's `constant`, such as the `groups` of [permanova()] in each of
+#'   its `plots`; of a `formula`, no tested term, outside `Condition()`, has
+#'   only variables that change). A condition about the data that a summary of the
 #'   data can't settle holds. `inst/schema/conditions.json` holds test
 #'   cases of every kind (see [mieco_resolve()]).
 #' * `methods`: For an argument of a kind's drawing function that only the
@@ -1269,7 +1273,9 @@ mieco_schema <- function (fn = NULL) {
 #'        column, each a list with `class`, `"numeric"` or `"categorical"`;
 #'        for a categorical column its `levels`, `n`, the samples of
 #'        each level, and `factor`, whether its levels have an order; for a numeric column `n_distinct`, its number of
-#'        distinct values; and `n_missing`, the samples without a value),
+#'        distinct values; `n_missing`, the samples without a value; and
+#'        `constant`, the columns that are the same in all the samples of
+#'        each of its values),
 #'        `features` (the feature names) and `n_features`, `tips` (the
 #'        tree's tip labels) and `tree` (whether there is a tree), `ranks`
 #'        (the ranks of the counts' taxonomy, for an argument of type

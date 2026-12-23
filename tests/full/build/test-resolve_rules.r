@@ -236,3 +236,21 @@ expect_identical(vapply(mieco_resolve('alpha_test', list(test = 'alpha_clme', gr
 expect_identical(says(clme(groups = 'two', patterns = c('increasing', 'umbrella'))),
                  'groups: `groups` must have at least 3 levels when `patterns` has "umbrella" or "valley" and `nodes` is not given: "two" has 2 levels.')
 expect_true(clme(groups = 'two', patterns = 'umbrella', nodes = '1')$ok)
+
+
+# The columns that don't change within another's values.
+d <- data.frame(id = c(1, 1, 2, 2, NA), trt = c('a', 'a', 'b', NA, 'b'), day = c(0, 1, 0, 1, 0), w = c(0.5, 0.5, 1, 1, 1), key = letters[1:5])
+expect_identical(lapply(mieco_data(data = d)$columns, `[[`, 'constant'),
+                 list(id = c('trt', 'w'), trt = c('id', 'w'), day = character(0), w = NULL, key = NULL))
+cw  <- list(param = 'groups', constant_within = 'plots')
+i2  <- schema_data(mieco_data(data = d))
+chg <- function (v, by = 'id', i = i2, c = cw) changing_columns(c, v, i, function (nm) by)
+expect_identical(chg(c('day', 'trt')), 'day')
+expect_identical(chg(list('day'), i = schema_data(d)), 'day')
+expect_null(chg(c(1, 2)))
+expect_null(chg('day', 'nope'))
+expect_identical(length(chg('day', 'key')) + length(chg('nope')) + length(chg('id')), 0L)
+expect_null(chg('~ .', c = list(param = 'formula', constant_within = 'plots')))
+expect_identical(rule_text(cw), '`groups` is the same in all the samples of each of `plots`')
+expect_identical(rule_must(list(param = 'formula', constant_within = 'plots')), '`formula` must test what is the same in all the samples of each of `plots`')
+expect_identical(schema_data(list(columns = list(id = list(class = 'categorical', constant = list('trt')))))$columns$id$constant, 'trt')

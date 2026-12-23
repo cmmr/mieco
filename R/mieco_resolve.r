@@ -22,6 +22,7 @@ DATA_FIELDS <- c('columns', 'features', 'tips', 'ranks', 'n_samples', 'n_feature
 # order of the levels) and whether it is a factor (`factor`: its levels
 # then have an order), for a numeric one its number of distinct values
 # (`n_distinct`); the samples whose value is missing (`n_missing`).
+# mieco_data() adds `constant` (constant_columns()).
 data_column <- function (v) {
   miss <- sum(is.na(v))
   if (is.numeric(v) && !is.factor(v))
@@ -32,16 +33,30 @@ data_column <- function (v) {
 }
 
 
+# The columns of `data` that are the same in all the samples of each level of
+# column `nm`, but for missing values: of a subject's column, the treatment
+# and the sex, not the time. NULL (nothing to say) for a column without
+# repeated values, and for measurements (numbers that are not all whole, as
+# subjects' numbers are).
+constant_columns <- function (nm, data) {
+  by <- data[[nm]]
+  if ((is.numeric(by) && !is.factor(by) && any(by %% 1 != 0, na.rm = TRUE)) || !anyDuplicated(by[!is.na(by)]))
+    return (NULL)
+  others <- setdiff(names(data), nm)
+  others[vapply(others, function (x) is.null(changed_within(data[[x]], by)), logical(1))]
+}
+
+
 # What mieco_check() and mieco_resolve() know of the data: list(columns,
 # features, tips, ranks, n_samples, n_features, tree, values), each NULL
-# when unknown.
+# when unknown; and `frame`, the data frame itself where that was given.
 schema_data <- function (data) {
 
   if (is.null(data)) return (list())
   data <- sample_data(data)  # rbiom's `.sample` column, or an object's metadata
 
   if (is.data.frame(data))
-    return (list(columns = lapply(data, data_column), n_samples = nrow(data)))
+    return (list(columns = lapply(data, data_column), n_samples = nrow(data), frame = data))
 
   if (!is.list(data) || is.null(names(data)) || !all(names(data) %in% DATA_FIELDS))
     stop_input(
@@ -68,6 +83,7 @@ schema_data <- function (data) {
                                      !is.na(unlist(k$n_distinct)) && unlist(k$n_distinct) >= 0))
       stop_input('`data$columns$', nm, '$n_distinct` must be a number.', arg = 'data')
     if (!is.null(k$n_distinct)) k$n_distinct <- as.numeric(unlist(k$n_distinct))
+    if (!is.null(k$constant)) k$constant <- as.character(unlist(k$constant))
     if (!is.null(k$factor)) {
       k$factor <- unlist(k$factor)
       if (!isTRUE(k$factor) && !isFALSE(k$factor))
@@ -133,7 +149,10 @@ schema_data <- function (data) {
 #'   `"numeric"` or `"categorical"`, and `n_missing`, the samples without a
 #'   value; for a categorical column, its `levels`, `n`, the samples of
 #'   each, and `factor`, whether it is a factor, whose levels have an order;
-#'   for a numeric one, `n_distinct`, its number of distinct values),
+#'   for a numeric one, `n_distinct`, its number of distinct values; and
+#'   for a column of categories or whole numbers that repeat, `constant`,
+#'   the other columns that are the same in all the samples of each of its
+#'   values, such as the treatment for a `subject` column),
 #'   `n_samples`, `features`, `n_features`, `tips` and `tree`
 #'   (whether there is a tree), `ranks` (the ranks of the taxonomy that a
 #'   phyloseq, rbiom, SummarizedExperiment or moxi `counts` holds, which
@@ -192,6 +211,7 @@ mieco_data <- function (counts = NULL, data = NULL, tree = NULL) {
   if (!is.null(data)) {
     if (!is.data.frame(data)) stop_input('`data` must be a data frame.', arg = 'data')
     out$columns <- lapply(data, data_column)
+    for (nm in names(data)) out$columns[[nm]]$constant <- constant_columns(nm, data)
     if (is.null(out$n_samples)) out$n_samples <- nrow(data)
   }
 
@@ -215,7 +235,7 @@ mieco_data <- function (counts = NULL, data = NULL, tree = NULL) {
 # of DATA_CONDITIONS) that the summary can't settle is taken to hold.
 #------------------------------------------------------------------------------
 DATA_CONDITIONS <- c('class', 'n_levels', 'max_levels', 'min_levels', 'min_per_level',
-                     'complete', 'levels_below_samples', 'ordered')
+                     'complete', 'levels_below_samples', 'ordered', 'constant_within')
 
 is_data_cond <- function (c) is.list(c) && any(names(c) %in% DATA_CONDITIONS)
 
@@ -244,7 +264,7 @@ samples_facts <- function (v, info) {
 # Whether a condition holds for the value `v` of its `param`. `info` is the
 # data summary (schema_data()); `value`, a function of an argument's name
 # giving its value, for an `any` and for a condition that names another
-# argument (`levels_below_samples`).
+# argument (`levels_below_samples`, `constant_within`).
 rule_holds <- function (c, v, info = list(), value = NULL) {
 
   if (!is.null(c[['any']]))
@@ -313,6 +333,8 @@ rule_holds <- function (c, v, info = list(), value = NULL) {
     room <- levels_room(c, v, info, value)
     return (is.null(room) || room$levels < room$room)
   }
+  if (!is.null(c[['constant_within']]))
+    return (!length(changing_columns(c, v, info, value)))
 
   if (!is.null(c[['is']]))  return (one && isTRUE(v %in% c[['is']]))
   if (!is.null(c[['not']])) return (!(one && isTRUE(v %in% c[['not']])))
@@ -356,6 +378,32 @@ levels_room <- function (c, v, info, value = NULL) {
   n <- info$n_samples %||% f$n_samples %||% (if (!is.null(f[['n']])) sum(f[['n']]) + (f$n_missing %||% 0))
   if (is.null(n)) return (NULL)
   list(levels = lev, room = floor(n * share), n = n, share = share, arg = arg)
+}
+
+
+# For `constant_within`: of the columns that `v` names, the value of an
+# argument that takes columns or of `formula`, those known to change within
+# the levels of the column that the other argument names (of a formula, those
+# that changing_terms() gives of its tested terms). Without the data frame,
+# from the summary's `constant`.
+changing_columns <- function (c, v, info, value = NULL) {
+  by  <- if (!is.null(value)) value(c[['constant_within']])
+  one <- function (x) is.character(x) && length(x) == 1L && !is.na(x)
+  if (!one(by) || is.null(info$columns[[by]])) return (NULL)
+  known <- function (x) x != by && x %in% names(info$columns)
+  changes <- function (x) {
+    if (!known(x)) return (FALSE)
+    if (!is.null(info$frame)) return (!is.null(changed_within(info$frame[[x]], info$frame[[by]])))
+    const <- info$columns[[by]]$constant
+    !is.null(const) && !x %in% const
+  }
+  if (is.list(v)) v <- unlist(v)
+  if (!is.character(v)) return (NULL)
+  if (c[['param']] != 'formula') return (unique(Filter(changes, v)))
+  labels <- tryCatch(
+    attr(stats::terms(stats::as.formula(v, env = baseenv())), 'term.labels'),
+    error = function (e) NULL )
+  changing_terms(labels[!grepl('^Condition\\(', labels)], changes)
 }
 
 
@@ -483,6 +531,8 @@ rule_text <- function (c) {
   if (isTRUE(c[['ordered']])) return (paste(p, 'is a factor (its levels in order) or numeric'))
   if (!is.null(c[['levels_below_samples']]))
     return (paste(p, 'has fewer levels than', share_text(c[['levels_below_samples']])))
+  if (!is.null(c[['constant_within']]))
+    return (paste(p, 'is the same in all the samples of each of', msg_arg(c[['constant_within']])))
   paste(p, 'is', '')  # nocov: every condition is one of the above
 }
 
@@ -502,6 +552,9 @@ rule_must <- function (c, negate = FALSE) {
   if (isTRUE(c[['ordered']])) return (paste0(p, 'must be a factor, its levels in order, or numeric'))
   if (!is.null(c[['levels_below_samples']]))
     return (paste0(p, 'must have fewer levels than ', share_text(c[['levels_below_samples']])))
+  if (!is.null(c[['constant_within']]))
+    return (paste0(p, if (c[['param']] == 'formula') 'must test what is the same' else 'must be the same',
+                   ' in all the samples of each of ', msg_arg(c[['constant_within']])))
   if (!is.null(c[['any']]) || !is.null(c[['some']]) || !is.null(c[['none']]))
     return (paste0(if (negate) 'Not ' else '', rule_text(c)))
   paste0(p, if (negate) 'can\'t be ' else 'must be ', cond_pred(c))
@@ -537,6 +590,8 @@ cond_fact <- function (c, v, info, value = NULL) {
                    if (!is.null(r$arg)) paste0(msg_arg(r$arg), ' (', r$share, ') of ') else '',
                    r[['n']], ' samples is ', r$room))
   }
+  if (!is.null(c[['constant_within']]))
+    return (paste0('"', changing_columns(c, v, info, value)[[1L]], '" changes within "', value(c[['constant_within']]), '"'))
   NULL
 }
 
@@ -794,7 +849,7 @@ rule_problems <- function (rules, value, given, set, r_only, info = list(), skip
   holds <- function (x) rule_holds(x, value(x$param), info, value)
   ok    <- function (x) if (is.list(x)) holds(x) else set(x)
   hit   <- function (x) if (is.list(x)) holds(x) else given(x)
-  names_of <- function (x) if (!is.list(x)) x else if (!is.null(x$any)) vapply(x$any, `[[`, '', 'param') else c(x$param, x$above)
+  names_of <- function (x) if (!is.list(x)) x else if (!is.null(x$any)) vapply(x$any, `[[`, '', 'param') else c(x$param, x$above, x$constant_within)
 
   for (r in rules) {
 

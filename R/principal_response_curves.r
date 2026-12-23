@@ -77,7 +77,7 @@
 #'        series of samples together, as `permute::how(plots =
 #'        Plots(strata = plots, type = "free"), within = Within(type =
 #'        "none"))` does in `vegan`. Every plot must have one sample at each
-#'        time point. Default: `NULL`.
+#'        time point, all of one treatment. Default: `NULL`.
 #'
 #' @param seed  The random seed for the permutations: an integer. Default:
 #'        `0`.
@@ -487,7 +487,7 @@ prc_test <- function (
                  else if (!is.null(plots)) 'whole plots'
                  else 'free'
 
-  if (!is.null(plots)) pm <- prc_plot_perms(plots, tim, pm$n_perm, seed)
+  if (!is.null(plots)) pm <- prc_plot_perms(plots, tim, pm$n_perm, seed, trt)
 
   res <- .Call(
     C_prc_perm, counts, margin, norm, pseudocount, cols, qz, pm$perms,
@@ -522,8 +522,8 @@ prc_test <- function (
 
 
 # Permutations of whole plots: each plot's series moves to another plot,
-# keeping its time points. Returns perm_matrix()'s list.
-prc_plot_perms <- function (plots, tim, n_perm, seed) {
+# keeping its time points, and `trt`, one treatment. Returns perm_matrix()'s list.
+prc_plot_perms <- function (plots, tim, n_perm, seed, trt = NULL) {
 
   pf <- as.factor(plots)
   np <- nlevels(pf)
@@ -537,6 +537,9 @@ prc_plot_perms <- function (plots, tim, n_perm, seed) {
     stop_input(
       '`plots` must give each plot one sample at each time point, so that ',
       'whole plots can be permuted.', arg = 'plots' )
+  if (!is.null(trt)) check_whole_plots(
+    list(trt), plots, 'treatment',
+    tip = 'Give every sample of a plot the plot\'s own treatment, those taken before it was applied too.' )
   if (np < 2)  # nocov start: one plot's treatments vary only with time, so the fit fails first
     stop_input('`plots` must have at least two plots to permute.', arg = 'plots')  # nocov end
 

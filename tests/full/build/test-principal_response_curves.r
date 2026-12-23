@@ -313,6 +313,12 @@
   pna[3] <- NA
   expect_error(suppressWarnings(principal_response_curves(y6, d6, w6, plots = pna, permutations = 9)), '`plots` must give each plot one sample at each time point')
   expect_true(is.data.frame(principal_response_curves(y6, d6, w6, plots = p6, permutations = 0)$coefficients))
+  # A plot has one treatment.
+  d7 <- d6
+  d7[which(p6 == p6[[1]])[2]] <- setdiff(levels(d6), as.character(d6[[1]]))[[1]]
+  e  <- tryCatch(principal_response_curves(y6, d7, w6, plots = p6, permutations = 9), mieco_input_error = identity)
+  expect_identical(e$arg, 'treatment')
+  expect_true(grepl('`treatment` changes within plot', conditionMessage(e), fixed = TRUE))
 
   # One treated cell (treatment b at time 2 only): one constraint, whose
   # permuted eigenvalue is its sum of squares.

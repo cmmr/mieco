@@ -72,7 +72,8 @@
 #'        of `data`, such as `'subject'`, or one value per sample, given as
 #'        `strata` is. For a variable that is the same in all the samples of a
 #'        plot, such as each subject's treatment. Give at most one of
-#'        `strata`, `plots` and a `permutations` matrix. See **Repeated
+#'        `strata`, `plots` and a `permutations` matrix. A tested variable that
+#'        changes within plots is an error. See **Repeated
 #'        samples**. Default: `NULL`: samples are permuted, not whole plots.
 #'
 #' @param seed  An integer seed for the random permutations. The same seed
@@ -175,11 +176,15 @@
 #' * *Changing within subjects* (time point, body site): `strata =
 #'   'subject'` permutes the samples of each subject among themselves.
 #'
-#' A `formula` can hold both kinds of variables, but each call tests one
-#' kind: the p-values of the other kind's terms mean nothing. Where the
-#' `formula` has a variable that changes within subjects, sort each
-#' subject's samples the same way (by time, say), as exchanged subjects
-#' swap their first samples, their second ones, and so on.
+#' Each call tests one kind of variable. With `plots`, a tested term whose
+#' variables all change within plots is an error, as its p-value would mean
+#' nothing: account for such a variable in `Condition()`, as in `~ treatment +
+#' Condition(time)`. Its interaction with one that is the same within plots
+#' can be tested: `~ treatment + treatment:time + Condition(time)`. Then sort
+#' each subject's samples the same way (by time, say), as exchanged subjects
+#' swap their first samples, their second ones, and so on. With `strata`,
+#' nothing is checked: the p-value of a variable that is the same in all of
+#' a subject's samples is 1.
 #'
 #' Only plots with the same number of samples can be exchanged. `permute`
 #' refuses a design whose plots differ in that; `permanova()` exchanges each
@@ -391,7 +396,13 @@ permanova <- function (
 
   if (!is.null(pm$perms) && !is.null(des$strata))
     stop_input('Give `strata` or a `permutations` matrix, not both.')
-  if (!is.null(plots)) pm <- plot_perms(plots, pm$n_perm, seed)
+  if (!is.null(plots)) {
+    vars <- des$data[intersect(all.vars(des$terms), names(des$data))]
+    # One string as `groups` is the name of a column (n is at least 2).
+    if (is.null(groups)) check_whole_plots(vars, plots, 'formula', des$term_labels)
+    else check_whole_plots(if (length(groups) == 1L) vars else unname(vars), plots, 'groups')
+    pm <- plot_perms(plots, pm$n_perm, seed)
+  }
 
   # pairwise = TRUE: the one categorical variable whose groups are compared.
   pair_groups <- NULL

@@ -4060,3 +4060,13 @@
     ("dietfibre"). `groups` given by position to `plot_scatter()` of a
     `coinertia()` result is no longer read as its `type`. Panels too small for
     their subtitles are drawn without them, or fewer.
+
+* `permanova(plots = )` and `principal_response_curves(plots = )` refuse a
+  tested variable that changes within the plots, whose p-value would mean
+  nothing: whole plots are exchanged, so what is tested must be the same in
+  all the samples of a plot. In a `formula`, such a variable goes in
+  `Condition()` (`~ treatment + Condition(time)`), and its interaction with
+  one that doesn't change can be tested. `mieco_resolve()` and
+  `mieco_check()` say so before the call: `mieco_data()` lists for each
+  column those that are the same within its values (`constant`), and the
+  schema has the condition `constant_within`.

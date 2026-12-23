@@ -825,6 +825,10 @@ had offered as valid. What changed:
   `min_levels`, `class`, `min_per_level`, `complete` (on `data`: every
   column), `levels_below_samples` (fewer levels than a share of the
   samples, a number or an argument's name: `lefse()`'s `boot_fraction`).
+  `constant_within` (the same in all the samples of each value of another
+  argument's column: `permanova()`'s tested variables in its `plots`; read
+  from the summary's `constant` field of that column, which `mieco_data()`
+  gives; of a `formula`, about its tested terms).
   `DATA_RULES` holds the rules that use them; an entry's `rules` are its
   FN_RULES and its DATA_RULES. A condition the summary can't settle holds.
 - **Conditions about several values, and two arguments** (2026-12-23):

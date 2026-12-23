@@ -476,3 +476,27 @@ err(permanova(dm, 'trt', md, plots = 'nope'), '`plots` must be the name of a col
 err(permanova(dm, 'trt', md, plots = rep(1, 24)), 'at least two plots to permute')
 err(plot_perms(c(1, 2, 2), 9L, 1L), 'No two of the 2 `plots` have the same number of samples')
 expect_identical(mieco_resolve('permanova', list(groups = 'trt', plots = 'subject', strata = 'arm'))$problems[[1]]$arg, 'plots')
+# A tested variable that changes within plots: its p-value would mean nothing.
+md$visit <- factor(stats::ave(seq_len(24), subj, FUN = seq_along))
+pp <- function (...) permanova(dm, data = md, plots = 'subject', permutations = 9, cpus = 1, ...)
+at <- function (expr) tryCatch(expr, mieco_input_error = function (e) e$arg)
+expect_identical(at(pp(groups = 'visit')), 'groups')
+expect_identical(at(pp(~ trt * visit)), 'formula')
+err(pp(groups = 'visit'), '"visit" changes within plot "1" ("1", "2", "3"). To test it, permute the samples within each plot: give `strata`')
+err(permanova(dm, md$ph, plots = md$arm, cpus = 1), '`groups` changes within plot "x"')
+err(permanova(dm, md$ph, plots = md$arm, cpus = 1), ', ...). To test it')
+err(pp(~ trt + visit), 'only something to account for, put it in `Condition()`')
+err(pp(~ trt + visit:ph), '"visit" changes within plot')
+expect_identical(pp(~ trt + trt:visit + Condition(visit), by = 'terms')$n_perm, 9L)
+expect_identical(dist_test(dm, 'permanova', 'trt', md, given = 'visit', plots = 'subject', permutations = 9, cpus = 1)$n_perm, 9L)
+# So does the schema, before the call: from the data, or their summary.
+for (d in list(md, mieco_data(data = md))) {
+  arg <- function (...) vapply(mieco_resolve('permanova', list(plots = 'subject', ...), d)$problems, `[[`, '', 'arg')
+  expect_identical(arg(groups = 'visit'), 'groups')
+  expect_identical(arg(formula = '~ trt + visit'), 'formula')
+  expect_identical(length(arg(groups = 'trt')) + length(arg(formula = '~ trt * visit + Condition(visit)')), 1L)
+  expect_identical(length(arg(formula = '~ trt + trt:visit + Condition(visit)')), 0L)
+  expect_identical(length(arg(groups = 'visit', split = 'arm')), 0L)
+  expect_error(mieco_check('dist_test', list(test = 'permanova', groups = 'visit', plots = 'subject'), d),
+               '`groups` must be the same in all the samples of each of `plots`', fixed = TRUE)
+}
