@@ -99,6 +99,7 @@
 #'     result_parts(ord)
 as.data.frame.mieco <- function (x, row.names = NULL, optional = FALSE, ..., part = NULL) {
 
+  stop_if_data(x)
   parts <- result_parts(x)
   asked <- !is.null(part)
   if (asked) {

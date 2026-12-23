@@ -185,6 +185,22 @@ is_mieco <- function (x, kind = NULL) {
 }
 
 
+#------------------------------------------------------------------------------
+# read_moxi()'s object has the class "mieco" so that it prints as a summary,
+# but it is data for the functions, not a result of one: it has no kind, no
+# history, and none of a result's tables or plots. The functions that read
+# a result say so, where they would report a damaged result.
+#------------------------------------------------------------------------------
+stop_if_data <- function (x, arg = 'x') {
+  if (inherits(x, 'moxi'))
+    stop_input(
+      '`', arg, '` is a moxi object: the data that read_moxi() read, not a result, so it has no ',
+      'tables, plots or methods text of its own. Give it to a function as its ',
+      'counts, or take what it holds from its `matrices`, `axes`, `trees` and `hierarchies`.', arg = arg )
+  invisible(NULL)
+}
+
+
 # The title of `x`: a single non-empty string, or NULL. A default title
 # (`auto_title`, the method's name, given to a result that its function
 # didn't title) is NULL here, so that plots and the results made from `x`
@@ -791,6 +807,7 @@ as.matrix.mieco <- function (x, ...) {
 #'
 #' @export
 predict.mieco <- function (object, ...) {
+  stop_if_data(object, 'object')
   if (is_mieco(object, 'split')) stop_split_input(object, 'object')
   f <- mieco_method('predict', object)
   if (is.null(f))

@@ -328,6 +328,7 @@ plot_fn_names <- function (types) {
 #'     plot(ord, type = 'scatter', groups = 'Species', data = iris)
 plot.mieco <- function (x, type = NULL, ...) {
 
+  stop_if_data(x)
   plots <- mieco_plots(x)
   if (!length(plots))
     stop_input(
