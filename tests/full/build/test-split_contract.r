@@ -32,6 +32,9 @@ for (fn in names(specs)) {
   tests <- length(s$tables) > 0L || !is.null(s$own)
   expect_identical('split_adjust' %in% args, tests, info = fn)
   if (tests) expect_true('p_adjust' %in% args, info = fn)
+  # mieco_check() refuses a `split` that another argument uses, as the
+  # function does: all but tables and distances, which name no column.
+  expect_identical(setdiff(s$vars, c(ns$SPLIT_OTHER_ARGS, 'weights', 'load', 'load_sd', 'target', 'beta_nti', 'rc_bray')), character(0), info = fn)
   if (is.character(s$draws)) expect_true(s$draws[[1L]] %in% args, info = fn)
   # (`$` finds a field by the start of its name.)
   known <- c('input', 'vars', 'main', 'unit', 'tables', 'p_always', 'keep', 'draws', 'model', 'columns', 'decide', 'own',
@@ -71,6 +74,8 @@ for (fn in setdiff(fns, c(free, reads, drawn))) {
 expect_error(procrustes(counts, res), 'split_level(target', fixed = TRUE)
 expect_error(predict(res), 'split_level(object, "a")', fixed = TRUE)
 expect_true(length(format(res)) > 0)
+
+expect_error(mieco_check('feast', list(sources = 'site', split = 'site'), mieco_data(counts, meta)), 'both use "site"')
 
 expect_true(all(follows %in% reads))
 for (fn in fns) {

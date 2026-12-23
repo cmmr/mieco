@@ -829,7 +829,8 @@ plot_mieco_distance_decay <- function (x, col = NULL, points = TRUE, legend = 'r
     decay_model_line(x),
     if (isTRUE(n_perm > 0)) sprintf('; p-values from %d permutations', n_perm),
     if (!panel_is_one()) sprintf('; %s pairs of samples', format(sum(ok), big.mark = ',')),
-    if (many) ', drawn as their density' )
+    if (many) ', drawn as their density',
+    if (panel_is_one() && grouped && K <= 4L) "; over each panel: each group's slope" )
 
   plot_do(
     graphics::plot.default, plot_drop(args, 'col'),
@@ -843,7 +844,7 @@ plot_mieco_distance_decay <- function (x, col = NULL, points = TRUE, legend = 'r
       xlab = decay_xlab(x),
       ylab = if (sim) 'Similarity (1 - d)' else 'Dissimilarity',
       main = plot_title(x, 'Distance decay'),
-      sub  = if (panel_is_one() && K <= 4L) paste(stat, collapse = '\n')  # a line for each group
+      sub  = if (panel_is_one() && K <= 4L) paste(sub(': slope ', ': ', stat, fixed = TRUE), collapse = '\n')  # a line for each group
              else if (panel_is_one()) sprintf('%d of %d slopes with p <= 0.05', sum((x$p_adjusted %||% x$p_value) <= 0.05, na.rm = TRUE), K)
              else paste(stat, collapse = '; '),
       caption = cap ),

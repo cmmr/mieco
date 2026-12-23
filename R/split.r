@@ -364,7 +364,7 @@
 #'     plot_volcano(res)
 #'
 #'     # How many features would more samples of each site find?
-#'     plot_curve(species_accumulation(counts, 'diet', meta, split = 'site'))
+#'     plot_curve(species_accumulation(counts, groups = 'diet', data = meta, split = 'site'))
 #'
 #'     # A heatmap with a block of columns per site.
 #'     plot_abundance(counts, 'diet', meta, split = 'site')

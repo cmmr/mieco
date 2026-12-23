@@ -1261,10 +1261,11 @@ design_problems <- function (fn, sel, row, st, info = list()) {
 
 # A `split` by a column that the call uses otherwise, as split_check()
 # refuses it.
+SPLIT_OTHER_ARGS <- c('groups', 'given', 'term', 'strata', 'subjects', 'states', 'formula', 'y', 'space', 'sources', 'folds', 'plots', 'subgroups', 'phi_formula')
 split_problems <- function (st) {
   s <- st$value('split')
   if (!is.character(s) || length(s) != 1L) return (list())
-  for (nm in intersect(c('groups', 'given', 'term', 'strata', 'subjects', 'formula', 'y', 'plots', 'subgroups', 'phi_formula'), names(st$specs))) {
+  for (nm in intersect(SPLIT_OTHER_ARGS, names(st$specs))) {
     v <- st$value(nm)
     if (nm %in% c('formula', 'phi_formula')) v <- if (is.character(v)) tryCatch(all.vars(stats::as.formula(v, env = baseenv())), error = function (e) NULL)
     if (s %in% v) return (list(list(arg = 'split', type = 'invalid', message = paste0(
