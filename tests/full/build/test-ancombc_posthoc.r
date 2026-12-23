@@ -410,6 +410,7 @@
     plot(x)
     unlist(lapply(grDevices::recordPlot()[[1]], function (op) Filter(is.character, as.list(op[[2]])[-1])))
   }
+  expect_false(any(grepl('ollow: p <', notes(tr[1:3, ]))))
   expect_true(any(grepl('^Hollow: p < 0.05, but adjusted known only to be < 0', gsub('\n', ' ', notes(tr), fixed = TRUE))))
   expect_false(any(grepl('ollow: p <', notes(ancombc_trend(fit_of('doc3'), n_bootstraps = 4000L, seed = 5L, cpus = 1L)))))
   grDevices::dev.off()

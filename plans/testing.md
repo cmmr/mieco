@@ -549,6 +549,12 @@ A line counts as covered only when each of its parts ran: both sides of
 an `if (a) x else y` on one line, and an argument that the function
 called never reads (a promise) counts as not run.
 
+Measured again on 2026-12-23, with splitting (phases 1 to 4) and two rounds
+of fixes in between: still 100% of what is this project's own, 45,257 lines
+of `R/` and 43,916 of `src/` at 667c569. The moxi reader (`R/moxi_object.r`,
+`R/read_moxi.r`, `src/moxi/`), kept in step with its own repository, is
+apart: 18 of 303 lines of R and 341 of 2,024 of C are not reached.
+
 **New build files** (each checks what the line does):
 
 - `test-table_classes.r`: every function that takes a count table, by its

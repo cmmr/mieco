@@ -411,12 +411,9 @@ rademu_fit <- function (env) {
       'allowed: raise it.', call. = FALSE )
   lost <- which(!fit$null_converged)
   if (length(lost))
-    warning(
-      length(lost), ' of the ', nrow(tests), ' score tests ', if (length(lost) == 1L) 'is' else 'are',
-      ' approximate, as the fit of the model without the difference tested did not settle. Don\'t rely on ',
-      if (length(lost) == 1L) 'its p-value' else 'their p-values', ' where close to `alpha` (', alpha, '): ',
-      name_list(paste0(features[feats][tests[lost, 2L] + 1L], if (p > 2L) paste0(' (', covs[tests[lost, 1L]], ')'))),
-      '. In R, the attribute `converged` of the result marks them all.', call. = FALSE )
+    warning(rademu_lost_text(
+      paste0(features[feats][tests[lost, 2L] + 1L], if (p > 2L) paste0(' (', covs[tests[lost, 1L]], ')')),
+      nrow(tests), alpha ), call. = FALSE )
 
 
   #--------------------------------------------------------
@@ -498,6 +495,18 @@ rademu_fit <- function (env) {
   new_mieco(out, c('rademu', 'da', 'features'), base = 'data.frame')
 }
 
+
+
+# What the warning says of the score tests (named `which`, of `n`) whose null
+# fits did not converge.
+rademu_lost_text <- function (which, n, alpha) {
+  one <- length(which) == 1L
+  paste0(
+    length(which), ' of the ', n, ' score tests ', if (one) 'is' else 'are',
+    ' approximate, as the fit of the model without the difference tested did not settle. Don\'t rely on ',
+    if (one) 'its p-value' else 'their p-values', ' where close to `alpha` (', alpha, '): ', name_list(which),
+    '. In R, the attribute `converged` of the result marks them all.' )
+}
 
 
 # `score_tests` as a logical matrix, features x covariates.

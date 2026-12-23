@@ -325,12 +325,11 @@ plot_arrow_keep <- function (x0, y0, x1, y1) {
 # their row names at their tips (plot_place_labels(), clear of the labels
 # whose boxes are `taken`). Arrows too short to draw are left out. Returns,
 # invisibly, the boxes of the labels.
-plot_arrows <- function (a, col, cex = 0.8, lty = 1, taken = NULL) {
+plot_arrows <- function (a, col, cex = 0.8, taken = NULL) {
   keep <- plot_arrow_keep(0, 0, a[, 1], a[, 2])
   a    <- a[keep, , drop = FALSE]
-  if (length(lty) > 1L) lty <- lty[keep]
   if (nrow(a) == 0) return (invisible())
-  graphics::arrows(0, 0, a[, 1], a[, 2], length = 0.08, col = col, lty = lty)
+  graphics::arrows(0, 0, a[, 1], a[, 2], length = 0.08, col = col)
   pl <- plot_place_labels(a[, 1], a[, 2], rownames(a), cex, tips = TRUE, taken = taken)
   plot_draw_placed(pl, col)
   invisible(pl$boxes)

@@ -226,6 +226,10 @@
   q <- rademu(few(43662, 6, 20), ~ g + x, sq(6), constraint_param = 0.01, score_tests = 'g', cpus = 1)
   expect_true(all(attr(q, 'converged')[, 'gb']) && !anyNA(by_cov(q, 'p_value', 'gb')))
   msg <- warned(q <- rademu(few(1461, 7, 5), ~ g + x, sq(7), constraint_param = 0.01, score_tests = 'g', cpus = 1))
+  expect_true(startsWith(rademu_lost_text('F1', 5, 0.1), '1 of the 5 score tests is approximate, as') &&
+              grepl("Don't rely on its p-value where close to `alpha` (0.1): 'F1'. In R", rademu_lost_text('F1', 5, 0.1), fixed = TRUE))
+  expect_true(startsWith(rademu_lost_text(c('F1', 'F2'), 5, 0.1), '2 of the 5 score tests are approximate, as') &&
+              grepl("Don't rely on their p-values where close to `alpha` (0.1): 'F1', 'F2'. In R", rademu_lost_text(c('F1', 'F2'), 5, 0.1), fixed = TRUE))
   lost <- which(!attr(q, 'converged')[, 'gb'])
   expect_true(startsWith(msg, paste(length(lost), 'of the 5 score tests')), info = msg)
   expect_true(grepl("where close to `alpha` (0.05): ", msg, fixed = TRUE), info = msg)
