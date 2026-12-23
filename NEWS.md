@@ -3785,3 +3785,12 @@
 * `rpca_joint()` gains `shared_names`: feature names that several tables
   have are an error (`"error"`, the default, as before), or take their
   table's name (`"suffix"`: `"Prevotella:taxa"`).
+
+* `alpha_clme(var_equal = FALSE)` in very small designs with many covariates,
+  where the covariates can fit a level's few samples exactly: two faults of
+  rounding are fixed. The fits no longer run on to their cap of 5,000 steps
+  (18 samples in 6 levels with 4 covariates took a minute per metric, now 2
+  seconds); and the bootstrap samples whose fit was given up (half of them,
+  in such designs) are fitted, where they counted as below the observed
+  statistic, so that p-values were too small. Other designs' results are
+  unchanged. The help page says which designs are slow, and why.

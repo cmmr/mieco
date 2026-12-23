@@ -285,7 +285,14 @@
 #' the threads. The default 1,000 samples of two patterns take, per metric
 #' of 200 samples on one core, about 0.04 seconds without a random
 #' intercept and 0.2 seconds with one (0.15 and 0.6 seconds for 1,000
-#' samples). CLME takes seconds to minutes.
+#' samples). With `var_equal = FALSE`, very small designs with many
+#' covariates are the slow ones, a few seconds per metric (18 samples in 6
+#' levels with 4 covariates: 2.4 seconds, against 0.8 for 200 samples):
+#' when the covariates can fit a level's few samples exactly, that level's
+#' residual variance goes to its floor, a millionth of the overall one, and
+#' the fits take many more steps. Such a level outweighs all the others, so
+#' use `var_equal = TRUE`, or fewer covariates, there. CLME takes seconds
+#' to minutes.
 #'
 #' **Same names in other packages.** None is masked. CLME's `clme()` fits
 #' the same models.
@@ -610,7 +617,7 @@ alpha_clme_fit <- function (env, xname, boot_index) {
   tol  <- function (v) v - 1e-9 * abs(v)
   pval <- vapply(seq_len(M), function (j) {
     if (!valid[[j]]) return (NaN)
-    sum(res$boot_stat[j, ] >= tol(stat[[j]]), na.rm = TRUE) / B
+    mean(res$boot_stat[j, ] >= tol(stat[[j]]), na.rm = TRUE)
   }, 0)
 
   out <- data.frame(
@@ -643,7 +650,7 @@ alpha_clme_fit <- function (env, xname, boot_index) {
     r <- nrow(p$A)
     w <- if (valid[[j]]) res$ind[j, seq_len(r)] else rep(NaN, r)
     pv <- if (valid[[j]]) vapply(seq_len(r), function (i)
-      sum(res$boot_ind[j, , i] >= tol(w[[i]]), na.rm = TRUE) / B, 0) else rep(NaN, r)
+      mean(res$boot_ind[j, , i] >= tol(w[[i]]), na.rm = TRUE), 0) else rep(NaN, r)
     data.frame(
       metric   = rep(metrics[[j]], r),
       contrast = paste(lev[p$A[, 2]], '-', lev[p$A[, 1]]),

@@ -319,7 +319,23 @@ static void cl_null (const double *theta, const double *wt, double *null) {
 #define CL_ITERS 500
 #define CL_TOL   1e-12     // the relative change of theta at convergence
 #define CL_EXACT_ITERS 5000
+#define CL_STILL 1e-9      // a change this small that has stopped shrinking
+#define CL_STALL 50        // or growing for this many iterations is rounding
 #define CL_FLOOR 1e-6      // the smallest share of the overall residual variance
+
+// Whether theta has converged: its change `ch` is within CL_TOL of its
+// size `sc`, or is small and no longer shrinks (rounding). A group that the
+// covariates can fit exactly has its variance at the floor, a millionth of
+// the others', and theta then moves by rounding of about 1e-11 for ever.
+// best, stall: the smallest change so far, and the iterations since; start
+// them at R_PosInf and 0. (A change that has grown since is no rounding: the
+// iteration is leaving a flat stretch or a saddle point.)
+static int cl_done (double ch, double sc, double *best, int *stall) {
+  if (ch <= CL_TOL * sc) return 1;
+  if (ch < *best) { *best = ch; *stall = 0; }
+  else (*stall)++;
+  return ch <= CL_STILL * sc && *stall >= CL_STALL && ch <= 10 * *best;
+}
 
 // theta given the variances, as the constrained generalised least squares
 // fit (equation A5 of Farnan et al.): the minimum of theta' M theta - 2 h'
@@ -399,7 +415,8 @@ static int cl_exact (
 
   double all = 0;
   for (int g = 0; g < kv; g++) all += ssq[g] * m->nv[g] / n;
-  int it;
+  double best = R_PosInf;
+  int it, stall = 0;
   for (it = 1; it <= CL_EXACT_ITERS; it++) {
 
     // One group: its variance does not change theta.
@@ -421,7 +438,7 @@ static int cl_exact (
     if (kv == 1) break;
     double ch = 0, sc = 0;
     for (int a = 0; a < P; a++) { ch += fabs(theta[a] - old[a]); sc += fabs(theta[a]); }
-    if (ch <= CL_TOL * sc) break;
+    if (cl_done(ch, sc, &best, &stall)) break;
   }
   *iters = it > CL_EXACT_ITERS ? CL_EXACT_ITERS : it;
 
@@ -706,7 +723,8 @@ static int cl_mixed (
   phi[0] = tau0;
   for (int g = 0; g < kv; g++) phi[1 + g] = ssq[g];
 
-  int it;
+  double best = R_PosInf;
+  int it, stall = 0;
   for (it = 1; it <= CL_ITERS; it++) {
     for (int a = 0; a < P; a++) old[a] = theta[a];
     x_vec(m, theta, r);
@@ -722,7 +740,7 @@ static int cl_mixed (
 
     double ch = 0, sc = 0;
     for (int a = 0; a < P; a++) { ch += fabs(theta[a] - old[a]); sc += fabs(theta[a]); }
-    if (ch <= CL_TOL * sc) break;
+    if (cl_done(ch, sc, &best, &stall)) break;
   }
   *iters = it > CL_ITERS ? CL_ITERS : it;
   *tau2_out = phi[0];

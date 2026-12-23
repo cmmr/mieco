@@ -426,6 +426,25 @@ expect_error(run(seed = 'a'), '`seed` must be an integer')
 
 
 #--------------------------------------------------
+# var_equal = FALSE with a level that the covariates can fit exactly: its
+# variance is at the floor, the weights a million apart. The fits converge
+# to rounding (they ran to the 5,000-step cap: a minute per metric), and
+# every bootstrap sample is fitted (half were not, and were counted as
+# below the observed statistic).
+#--------------------------------------------------
+tiny <- function (n, seed) {
+  set.seed(seed)
+  s <- data.frame(dose = factor(rep_len(1:6, n)), x1 = rnorm(n), x2 = rnorm(n), x3 = rnorm(n), x4 = rnorm(n))
+  s$y <- rnorm(n) + as.integer(s$dose) / 10
+  alpha_clme(s$y, ~ dose + x1 + x2 + x3 + x4, s, term = 'dose', var_equal = FALSE, n_bootstraps = B, cpus = 1L)
+}
+r <- tiny(24, 3)
+expect_true(min(attr(r, 'resid_var')) < 1e-5 * max(attr(r, 'resid_var')))
+expect_true(attr(r, 'n_iters') < 500)
+expect_true(tiny(18, 3)$p_value > 0.5)   # (0.3 with the failed fits)
+
+
+#--------------------------------------------------
 # The schema: a good request and bad ones.
 #--------------------------------------------------
 ok <- mieco_check('alpha_clme', list(
