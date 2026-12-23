@@ -384,7 +384,8 @@ PLOT_YLAB_GAP <- 0.5
 # xlim, ylim  The axes' ranges, for the widths of numeric tick labels.
 # xcat, ycat  Category axes: list(at = user positions, labels =, cex =,
 #          font =, tick =) along x (drawn below) or y (drawn at the left);
-#          `tick = FALSE` draws no tick marks.
+#          `tick = FALSE` draws no tick marks. `heads` of a y axis: names in
+#          bold that the caller draws among the labels, to make room for.
 # xaxis, yaxis  Whether numeric axes are drawn (TRUE), not (FALSE).
 # right    Inches to keep at the right of the plot region (a legend).
 # bottom_extra, top_extra  Inches to add below the caption, or above the
@@ -402,6 +403,12 @@ plot_frame <- function (
   graphics::par(mai = c(0, 0, 0, 0))
   graphics::plot.new()
   graphics::par(new = TRUE)
+
+  # A panel of a split result's figure has its level's title, and margins
+  # that all its panels share (R/plot_panels.r).
+  tt <- panel_text(list(main = main, sub = sub, xlab = xlab, ylab = ylab, caption = caption))
+  main <- tt$main; sub <- tt$sub; xlab <- tt$xlab; ylab <- tt$ylab; caption <- tt$caption
+  now  <- PANEL$now
 
   ann <- !isFALSE(args[['ann']])
   if (!ann) main <- sub <- xlab <- ylab <- caption <- NULL
@@ -429,7 +436,8 @@ plot_frame <- function (
   ytw     <- 0
   if (!is.null(ycat)) {
     ycex <- if (is.null(ycat$cex)) cax else ycat$cex
-    ytw  <- max(c(0, plot_text_w(ycat$labels, ycex, if (is.null(ycat$font)) 1 else ycat$font)))
+    ytw  <- max(c(0, plot_text_w(ycat$labels, ycex, if (is.null(ycat$font)) 1 else ycat$font),
+                  plot_text_w(ycat$heads, ycex, 2)))
   }
   else if (yaxis) {
     ytw <- if (las %in% c(1, 2)) plot_tick_w(ylim, cax, grepl('y', log, fixed = TRUE))
@@ -439,6 +447,7 @@ plot_frame <- function (
     (if (ylab_on) PLOT_YLAB_GAP * lu + plot_n_lines(ylab) * plot_line_h(tl$cex) else 0)
   left <- max(left, 0.2)
   right <- max(right, 0) + 0.2
+  if (!is.null(now$mai)) { left <- now$mai[[2]]; right <- now$mai[[4]] }
 
   # x category labels: fitted to their slots, which depend on the width
   # left for the plot; a label at 45 degrees may reach left of the plot.
@@ -453,7 +462,7 @@ plot_frame <- function (
         xcat$labels, plot_slots(xcat$at, lim, pw), xcex, xfont, max_h = 0.3 * fin[[2]] )
       pos  <- (xcat$at - lim[[1]]) / diff(lim) * pw
       over <- max(xfit$left - pos) + pad
-      if (!(over > left - (if (ylab_on) PLOT_YLAB_GAP * lu + plot_line_h(tl$cex) else 0))) break
+      if (!is.null(now$mai) || !(over > left - (if (ylab_on) PLOT_YLAB_GAP * lu + plot_line_h(tl$cex) else 0))) break
       left <- over + (if (ylab_on) PLOT_YLAB_GAP * lu + plot_line_h(tl$cex) else 0)
     }
   }
@@ -464,6 +473,7 @@ plot_frame <- function (
   tw   <- plot_title_w(left)
   main <- if (plot_has_text(main)) plot_fit_text(main, tw, tm$cex, tm$font)
   sub  <- if (plot_has_text(sub))  plot_fit_text(sub, tw, ts$cex, ts$font)
+  sub  <- panel_sub_lines(sub)
   hh   <- plot_heads_h(main, sub, tm, ts, lu)
   top  <- pad + top_extra + (if (hh > 0) hh + 0.5 * lu else 0.1)
 
@@ -481,7 +491,7 @@ plot_frame <- function (
   bottom  <- max(bottom, 0.2)
 
   # Too small a figure: shrink the margins so that some plot remains.
-  mai  <- plot_squash_mai(c(bottom, left, top, right), fin)
+  mai  <- if (is.null(now$mai)) plot_squash_mai(c(bottom, left, top, right), fin) else now$mai
   vmar <- mai[c(1, 3)]
   graphics::par(mai = mai)
 
@@ -499,7 +509,8 @@ plot_frame <- function (
     xlab = if (xlab_on) xlab, ylab = if (ylab_on) ylab,
     tm = tm, ts = ts, tl = tl, tc = tc, xcat = xcat, ycat = ycat, xfit = xfit, yfit = yfit,
     tick_gap = tick_gap, xtick_h = xtick_h, ytick_w = ytw,
-    xaxis = xaxis, yaxis = yaxis, lu = lu )
+    xaxis = xaxis, yaxis = yaxis, lu = lu,
+    xbare = isFALSE(now$xticks), ybare = isFALSE(now$yticks) )
 }
 
 
@@ -509,8 +520,8 @@ plot_frame <- function (
 plot_frame_args <- function (args, frame) {
   args[c('main', 'sub', 'xlab', 'ylab')] <- list('', '', '', '')
   args$caption <- NULL
-  if (!is.null(frame$xcat)) args$xaxt <- 'n'
-  if (!is.null(frame$ycat)) args$yaxt <- 'n'
+  if (!is.null(frame$xcat) || frame$xbare) args$xaxt <- 'n'
+  if (!is.null(frame$ycat) || frame$ybare) args$yaxt <- 'n'
   args
 }
 
@@ -721,14 +732,18 @@ plot_annotate <- function (frame) {
 
   if (!is.null(frame$xcat)) {
     if (!isFALSE(frame$xcat$tick)) graphics::axis(1, at = frame$xcat$at, labels = FALSE)
-    plot_draw_labels(1, frame$xcat$at, frame$xfit, frame$tick_gap,
+    if (!frame$xbare) plot_draw_labels(1, frame$xcat$at, frame$xfit, frame$tick_gap,
                      if (is.null(frame$xcat$font)) 1 else frame$xcat$font)
   }
   if (!is.null(frame$ycat)) {
     if (!isFALSE(frame$ycat$tick)) graphics::axis(2, at = frame$ycat$at, labels = FALSE)
-    plot_draw_labels(2, frame$ycat$at, frame$yfit, frame$tick_gap,
+    if (!frame$ybare) plot_draw_labels(2, frame$ycat$at, frame$yfit, frame$tick_gap,
                      if (is.null(frame$ycat$font)) 1 else frame$ycat$font)
   }
+
+  # A panel's axis whose labels another panel shows: its tick marks.
+  if (frame$xbare && frame$xaxis && is.null(frame$xcat)) graphics::axis(1, labels = FALSE)
+  if (frame$ybare && frame$yaxis && is.null(frame$ycat)) graphics::axis(2, labels = FALSE)
 
   below <- rg[[3]] - (if (frame$xaxis || !is.null(frame$xfit)) frame$tick_gap + frame$xtick_h else 0)
   if (!is.null(frame$xlab)) {

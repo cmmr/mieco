@@ -306,8 +306,9 @@ alpha_gam <- function (
     x, formula = NULL, data = NULL, groups = NULL, term = NULL,
     family = 'gaussian', method = 'REML', select = FALSE, gamma = 1,
     pairwise = FALSE, at = NULL, p_adjust = 'holm', conf_level = 0.95,
-    cpus = n_cpus() ) {
+    split = NULL, split_adjust = c('all', 'level'), cpus = n_cpus() ) {
   mieco_begin('alpha_gam')
+  if (split_given(split, split_adjust)) return (split_run(environment()))
   groups <- da_term(formula, groups, term)
 
   p_given <- !missing(p_adjust)
@@ -1271,7 +1272,7 @@ alpha_gam_plot_curve <- function (x, mname, y, title, label, sub, ...) {
   ok    <- !is.na(y)
   g     <- vals$groups
   grp   <- 'group' %in% names(cv)
-  lev   <- if (grp) unique(cv$group) else NULL
+  lev   <- if (grp) panel_keys(unique(cv$group)) else NULL
   k     <- if (grp) length(lev) else 1L
 
   args <- list(...)

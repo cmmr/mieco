@@ -235,6 +235,9 @@ say_auto <- function (arg, value, line, columns = NULL, fn = NULL, record = valu
   for (i in seq_len(sys.nframe())) {
     env <- sys.frame(i)
     if (exists('.mieco_quiet_auto', envir = env, inherits = FALSE)) return (invisible(value))
+    # One level of a split analysis chooses for itself, and split_run()
+    # says what each chose.
+    if (exists('.mieco_split_level', envir = env, inherits = FALSE)) { frames <- list(); fnames <- character(0) }
     nm <- if (exists('.mieco_step', envir = env, inherits = FALSE))
             as.character(get('.mieco_step', envir = env, inherits = FALSE)$fn)[1L]
           else auto_export_name(sys.call(i), sys.function(i), ns)

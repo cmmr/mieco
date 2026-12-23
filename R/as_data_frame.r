@@ -57,7 +57,11 @@
 #' | [distance_decay()] | `fits`, `comparisons` (with groups), `pairs` |
 #' | [core_occupancy()] | `features`, `curve` |
 #' | [phylo_signal()] | `classes`, `optima` |
+#' | [alpha_kruskal()] | `tests`, `pairwise` (with `pairwise = TRUE`) |
+#' | [alpha_lm()] | `tests`, `pairwise` (with `pairwise = TRUE`), `means` (with `pairwise`, `at` or `trend`), `random_effects` (with random slopes) |
+#' | [alpha_gam()] | `tests` (the parametric coefficients), `smooths`, `pairwise` (with `pairwise = TRUE`), `means`, `curves` |
 #' | [alpha_clme()] | `tests`, `means`, `constraints`, `coef` (with covariates) |
+#' | a result made with `split` ([mieco_split]) | those of the same result without it, each with a column for the level (`tests` first, of a result that has one table), and `levels` |
 #' | [coinertia()] | `axes`, `x_scores`, `y_scores`, `x_loadings`, `y_loadings`, `test` (with permutations) |
 #' | [stochasticity_ratio()] | `groups`, `pairs`, `bootstrap` and `comparisons` (with `compare`) |
 #' | [icamp()] | `pairs`, `groups`, `bins`, `contributions`, `taxa` |
@@ -112,7 +116,7 @@ as.data.frame.mieco <- function (x, row.names = NULL, optional = FALSE, ..., par
     return (as.data.frame(v, row.names = row.names, optional = TRUE))
   }
 
-  f   <- mieco_method('as_data_frame', x)
+  f   <- if (is_mieco(x, 'split') && length(parts)) split_part else mieco_method('as_data_frame', x)
   out <- if (!is.null(f)) f(x, part = part, ...)
          else             as.data.frame(mieco_plain(x), optional = optional, ...)
 
@@ -147,6 +151,7 @@ tidy_rows <- function (df, kind) {
 #'   default first; `character(0)` for a result of one table.
 #' @export
 result_parts <- function (x) {
+  if (is_mieco(x, 'split') && is.list(attr(x, 'split', exact = TRUE))) return (split_parts(x))
   parts <- kind_parts(mieco_kind(x))
   if (!length(parts)) return (character(0))
   f <- mieco_method('has_parts', x)
@@ -177,6 +182,9 @@ RESULT_PARTS <- list(
   core_occupancy     = c('features', 'curve'),
   halla              = c('blocks', 'members', 'associations'),
   phylo_signal       = c('classes', 'optima'),
+  alpha_kruskal      = c('tests', 'pairwise'),
+  alpha_lm           = c('tests', 'pairwise', 'means', 'random_effects'),
+  alpha_gam          = c('tests', 'smooths', 'pairwise', 'means', 'curves'),
   alpha_clme         = c('tests', 'means', 'constraints', 'coef'),
   coinertia          = c('axes', 'x_scores', 'y_scores', 'x_loadings', 'y_loadings', 'test'),
   stochasticity_ratio = c('groups', 'pairs', 'bootstrap', 'comparisons'),
@@ -588,3 +596,14 @@ as_data_frame_mieco_splsda_tune <- function (x, part = 'error', ...) tune_part(x
 has_parts_mieco_splsda_tune <- has_list_part
 as_data_frame_mieco_diablo_tune <- function (x, part = 'error', ...) tune_part(x, part)
 has_parts_mieco_diablo_tune <- has_list_part
+
+
+#------------------------------------------------------------------------------
+# Alpha diversity tests: the result's own table, and those beside it.
+#------------------------------------------------------------------------------
+as_data_frame_mieco_alpha_test <- function (x, part = 'tests', ...) {
+  if (is.null(part) || part == 'tests') as.data.frame(mieco_plain(x)) else attr(x, part, exact = TRUE)
+}
+
+has_parts_mieco_alpha_test <- function (x, part)
+  part == 'tests' || is.data.frame(attr(x, part, exact = TRUE))

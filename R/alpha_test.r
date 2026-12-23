@@ -209,7 +209,7 @@ ALPHA_TESTS <- local({
 #'     # A numeric variable.
 #'     alpha_test(adiv, 'spearman', 'age', meta)
 #'
-alpha_test <- function (x, test, groups = NULL, data = NULL, given = NULL, ..., formula = NULL) {
+alpha_test <- function (x, test, groups = NULL, data = NULL, given = NULL, ..., formula = NULL, split = NULL) {
   mieco_begin('alpha_test')
 
   test <- match_alpha_test(test)
@@ -238,6 +238,7 @@ alpha_test <- function (x, test, groups = NULL, data = NULL, given = NULL, ..., 
     }
     args <- c(model, args)
   }
+  if (!is.null(split)) args <- c(args, list(split = split))
 
   # x's own expression, so that the test labels a vector by its name as a
   # direct call does (and a large `x` isn't copied into the call).
@@ -504,6 +505,9 @@ alpha_table <- function (x) {
     p_value    = num(first('p_value')),
     p_adjusted = num(first('p_adjusted')),
     stringsAsFactors = FALSE )
+
+  # A split result: which level each row is of.
+  if (is_mieco(x, 'split')) out <- cbind(mieco_plain(x)[split_info(x)$column], out)
 
   attr(out, 'method')         <- attr(x, 'method', exact = TRUE)
   attr(out, 'effect_name')    <- eff

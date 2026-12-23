@@ -332,8 +332,9 @@ alpha_clme <- function (
     patterns = c('increasing', 'decreasing'), nodes = NULL,
     statistic = c('williams', 'lrt'), var_equal = TRUE,
     n_bootstraps = 1000L, p_adjust = 'holm', conf_level = 0.95,
-    seed = 0L, cpus = n_cpus() ) {
+    seed = 0L, split = NULL, split_adjust = c('all', 'level'), cpus = n_cpus() ) {
   mieco_begin('alpha_clme')
+  if (split_given(split, split_adjust)) return (split_run(environment()))
   groups <- da_term(formula, groups, term)
 
   alpha_clme_fit(environment(), alpha_label(substitute(x)), NULL)
@@ -927,10 +928,11 @@ plot_mieco_alpha_clme <- function (x, metric = NULL, type = 'box', ...) {
   lev <- mn$group
   est <- mn$estimate + if (is.null(vals$offset)) 0 else vals$offset[[j]]
   col <- '#B2182B'
+  at  <- if (is.null(xk <- PANEL$seen$places)) seq_along(lev) else match(lev, PANEL$now$places %||% xk)
   for (k in seq_len(length(lev) - 1L)) {
     hit <- cs$contrast %in% c(paste(lev[[k + 1L]], '-', lev[[k]]), paste(lev[[k]], '-', lev[[k + 1L]]))
     sig <- any(hit) && any(!is.na(p[hit]) & p[hit] <= 0.05)
-    graphics::segments(k, est[[k]], k + 1L, est[[k + 1L]],
+    graphics::segments(at[[k]], est[[k]], at[[k + 1L]], est[[k + 1L]],
                        col = col, lwd = 2, lty = if (sig) 1 else 2)
   }
   graphics::points(seq_along(lev), est, pch = 18, cex = 1.4, col = col)

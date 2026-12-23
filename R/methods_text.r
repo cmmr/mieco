@@ -449,8 +449,25 @@ methods_sentence <- function (step, prev = NA_character_, tables = character(0))
 
   n <- methods_permutations(step)
   if (!is.null(n)) tail <- paste0(tail, ', with ', n, ' permutations')
+  if (is.list(step$split)) tail <- paste0(tail, methods_split(step$split))
 
   list(lead = lead, call = call, keys = keys, tail = tail)
+}
+
+
+# What a sentence says of a step's `split` (R/split.r): the levels that the
+# analysis was run in, and what the adjustment of the p-values spans; or,
+# for one level's result, which level it is.
+methods_split <- function (s) {
+  quote_name <- function (v) paste0('"', gsub('`', '\002', v, fixed = TRUE), '"')
+  if (!is.null(s$level))
+    return (paste0(', in the samples ', if (is.null(s$by)) 'of the group ' else paste('whose', quote_name(s$by), 'is '), quote_name(s$level)))
+  paste0(
+    ', separately in each of ', s$n_levels, ' level', if (s$n_levels != 1L) 's', ' of ',
+    if (is.null(s$by)) 'a grouping of the samples' else quote_name(s$by),
+    if (s$n_tested < s$n_levels) paste0(' (', s$n_tested, ' could be tested)'),
+    if (s$p_adjust == 'none') ', with p-values not adjusted'
+    else paste0(', with p-values adjusted by ', p_adjust_name(s$p_adjust), if (s$adjust == 'all') ' over all the levels' else ' within each level') )
 }
 
 

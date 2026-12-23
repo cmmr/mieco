@@ -116,15 +116,8 @@ alpha_plot <- function (x, metric, type, p_max = 0.05, letters = FALSE, ...) {
       'plot the result as returned.', arg = 'x' )
 
   metrics <- colnames(vals$x)
-  if (is.null(metric)) metric <- 1L
-  j <- if (is.character(metric) && length(metric) == 1L) match(metric, metrics)
-       else if (is.numeric(metric) && length(metric) == 1L && metric == round(metric)) as.integer(metric)
-       else NA_integer_
-  if (is.na(j) || j < 1L || j > length(metrics))
-    stop_input(
-      '`metric` must be one of ', paste0('"', metrics, '"', collapse = ', '),
-      ', or a number from 1 to ', length(metrics), '.', arg = 'metric' )
-  mname <- metrics[[j]]
+  j       <- alpha_metric_index(metric, metrics)
+  mname   <- metrics[[j]]
 
   g       <- vals$groups
   pairs   <- alpha_plot_pairs(x, id, mname)
@@ -242,6 +235,7 @@ alpha_plot_pairs <- function (x, id, mname) {
 alpha_plot_sub <- function (x, id, mname) {
   row <- x[x$metric == mname, , drop = FALSE]
   if (!nrow(row)) return (NULL)
+  if (!is.null(row$p_adjusted)) row$p_value <- row$p_adjusted  # a level of a split, adjusted over the levels
   if (id == 'alpha_kruskal')
     return (sprintf('H = %s, %s', alpha_fmt(row$h[[1]]), alpha_fmt_p(row$p_value[[1]])))
   if (id == 'alpha_cor')
@@ -286,9 +280,10 @@ alpha_plot_sub <- function (x, id, mname) {
 alpha_fmt <- function (v) trimws(formatC(v, digits = 3, format = 'g'))
 
 alpha_fmt_p <- function (p) {
+  panel_shows_p()
   if (is.na(p)) return ('p = NA')
   if (p < 0.001) return ('p < 0.001')
-  paste('p =', formatC(p, digits = 2, format = 'g'))
+  paste('p =', trimws(formatC(p, digits = 2, format = 'g')))
 }
 
 
@@ -309,10 +304,14 @@ alpha_plot_box <- function (y, g, pairs, title, mname, sub, p_max = 0.05, letter
     g <- droplevels(g[keep])
   }
 
-  lev <- levels(g)
+  if (!is.null(pairs)) panel_shows_p()
+  own <- levels(g)
+  lev <- panel_places(own)
+  g   <- factor(g, levels = lev)
   args <- list(...)
   # Letters instead of brackets (R/pairwise_letters.r), from all the pairs.
-  lt <- if (letters) box_letters(pairs, lev, p_max)
+  lt <- if (letters) box_letters(pairs, own, p_max)
+  if (!is.null(lt)) lt$letters <- replace(rep('', length(lev)), match(own, lev), lt$letters)
   # Brackets for the pairs with a p-value of at most `p_max`; the caption
   # says when some are left out.
   note <- NULL
@@ -350,15 +349,19 @@ alpha_plot_box <- function (y, g, pairs, title, mname, sub, p_max = 0.05, letter
   # with p <= 0.05 only, as the caption then says.
   if (br$squeezed && any(pairs$p > 0.05) && !'caption' %in% names(args)) {
     pairs <- pairs[pairs$p <= 0.05, , drop = FALSE]
-    fr$caption <- plot_fit_text(
-      'Brackets for p <= 0.05 only', plot_title_w(), fr$tc$cex, fr$tc$font )
-    mai    <- graphics::par('mai')
-    mai[[1]] <- mai[[1]] + plot_n_lines(fr$caption) * plot_line_h(fr$tc$cex) + 0.3 * fr$lu
-    mai[[1]] <- min(mai[[1]], 0.85 * graphics::par('fin')[[2]] - mai[[3]])
-    graphics::par(mai = mai)
+    if (plot_in_panel()) panel_note('Brackets for p <= 0.05 only')
+    else {
+      fr$caption <- plot_fit_text(
+        'Brackets for p <= 0.05 only', plot_title_w(), fr$tc$cex, fr$tc$font )
+      mai    <- graphics::par('mai')
+      mai[[1]] <- mai[[1]] + plot_n_lines(fr$caption) * plot_line_h(fr$tc$cex) + 0.3 * fr$lu
+      mai[[1]] <- min(mai[[1]], 0.85 * graphics::par('fin')[[2]] - mai[[3]])
+      graphics::par(mai = mai)
+    }
     rg <- plot_region()
     br <- alpha_bracket_layout(pairs, lev, rg[[2]] - rg[[1]], rg[[4]] - rg[[3]])
   }
+  panel_above(rng[[2]], br$height)
   if (!'ylim' %in% names(args)) {
     # boxplot() pads the y range by 4% at each end (yaxs = 'r'): solve for
     # the extra range E that leaves br$height inches above the data.
@@ -373,7 +376,7 @@ alpha_plot_box <- function (y, g, pairs, title, mname, sub, p_max = 0.05, letter
   # thousands of bootstrap values (stochasticity_ratio()).
   for (b in if (points) seq_along(lev)) {
     v <- y[g == lev[[b]]]
-    if (!length(v)) next  # nocov: g has no unused levels (droplevels() above)
+    if (!length(v)) next  # a group that only another panel has
     off <- if (length(v) > 1) seq(-0.15, 0.15, length.out = length(v))[rank(v, ties.method = 'first')] else 0
     graphics::points(b + off, v, pch = 16, cex = 0.6, col = '#00000099')
   }
@@ -458,8 +461,7 @@ alpha_bracket_layout <- function (pairs, lev, w, h) {
 alpha_plot_forest <- function (pairs, title, mname, ...) {
 
   k    <- nrow(pairs)
-  labs <- paste(pairs$group1, ifelse(is.na(pairs$group2), 'others', pairs$group2), sep = ' - ')
-  if (!is.null(pairs$at)) labs <- paste0(labs, ' (', pairs$at, ')')
+  labs <- alpha_pair_labels(pairs)
   tr   <- attr(pairs, 'trend')
   ci   <- !all(is.na(pairs$lower))
   xs   <- c(pairs$effect, if (ci) c(pairs$lower, pairs$upper), 0)
@@ -480,6 +482,106 @@ alpha_plot_forest <- function (pairs, title, mname, ...) {
   graphics::abline(v = 0, lty = 2, col = 'grey50')
   if (ci) graphics::segments(pairs$lower, yy, pairs$upper, yy)
   graphics::points(pairs$effect, yy, pch = ifelse(sig, 16, 1))
+}
+
+
+# The forest of a split result: one figure, with the pairs of each level
+# under its name; or, when every level compares the same two groups, a row
+# per level. `.levels` are the levels to draw, of the `.of` asked for
+# (plot_split()).
+plot_combined_mieco_alpha_test <- function (x, metric = NULL, type = 'forest', .levels, .of, p_max = 0.05, letters = FALSE, ...) {
+
+  info <- split_info(x)
+  id   <- attr(x, 'method', exact = TRUE)
+  nms  <- split_names(info)
+  fits <- lapply(.levels, function (i) if (info$levels$tested[[i]]) split_fit(x, i))
+  any1 <- Filter(Negate(is.null), fits)
+  if (!length(any1))
+    stop_input('None of these levels could be tested: ', name_list(nms[.levels]), '.', arg = 'panels')
+  metrics <- colnames(attr(any1[[1L]], 'values', exact = TRUE)$x)
+  mname   <- metrics[[alpha_metric_index(metric, metrics)]]
+
+  # Each level's rows, the pairs' labels among them.
+  pairs <- lapply(fits, function (f) if (!is.null(f)) alpha_plot_pairs(f, id, mname))
+  trend <- attr(Filter(Negate(is.null), pairs)[[1L]], 'trend')
+  labs  <- lapply(pairs, function (p) if (!is.null(p)) alpha_pair_labels(p))
+  same  <- unique(unlist(labs))
+  flat  <- length(same) == 1L
+
+  # From the top: a level's name, then its pairs, and a gap; `flat`, a row
+  # per level. As many levels as fit at a readable size.
+  rows_of <- function (k) if (flat) 1 else 1 + max(1L, length(labs[[k]])) + 0.5
+  n <- length(.levels)
+  while (n > 1L && !plot_rows_fit(sum(vapply(seq_len(n), rows_of, 0)), reserve = 1.8)) n <- n - 1L
+  top <- cumsum(c(0, vapply(seq_len(n), rows_of, 0)))
+  end <- top[[n + 1L]]
+
+  eff <- do.call(rbind, lapply(seq_len(n), function (k) {
+    p <- pairs[[k]]
+    if (is.null(p)) return (NULL)
+    data.frame(p[c('effect', 'lower', 'upper', 'p')], label = if (flat) nms[[.levels[[k]]]] else labs[[k]],
+               y = end - top[[k]] - if (flat) 0.5 else seq_len(nrow(p)) + 0.5, stringsAsFactors = FALSE)
+  }))
+  heads <- data.frame(label = nms[.levels[seq_len(n)]], y = end - top[seq_len(n)] - 0.5, stringsAsFactors = FALSE)
+  lost  <- which(vapply(fits[seq_len(n)], is.null, logical(1)))
+
+  ci   <- !all(is.na(eff$lower))
+  xs   <- c(eff$effect, if (ci) c(eff$lower, eff$upper), 0)
+  xs   <- range(xs[is.finite(xs)])
+  sig  <- !is.na(eff$p) & eff$p <= 0.05
+  name <- alpha_metric_name(mname)
+  what <- if (!is.null(trend)) paste0('Difference in the slope of ', name, ' along ', trend)
+          else if (ci) paste('Difference in', name) else "Dunn's z"
+  # Untested levels, among the row labels; the names of the groups, in bold
+  # over their pairs, are drawn after.
+  ycat <- if (flat) list(at = heads$y, labels = heads$label, cex = 0.8)
+          else list(at = c(eff$y, heads$y), labels = c(eff$label, rep('', nrow(heads))), cex = 0.8, tick = FALSE, heads = heads$label)
+
+  plot_do(
+    graphics::plot.default, c(list(xs, c(0, end)), list(...)),
+    list(
+      main = split_title(paste(alpha_print_label_short(any1[[1L]]), 'of', name), info),
+      caption = panel_captions(c(
+        if (any(sig)) 'Filled: p <= 0.05', split_adjust_text(info), panel_left_out(info, n, .of) )),
+      xlab = paste0(what, if (flat) paste0(' (', same, ')')), ylab = '',
+      xlim = xs, ylim = c(0, end), yaxs = 'i', type = 'n' ),
+    ycat = ycat )
+
+  graphics::abline(v = 0, lty = 2, col = 'grey50')
+  if (ci) graphics::segments(eff$lower, eff$y, eff$upper, eff$y)
+  graphics::points(eff$effect, eff$y, pch = ifelse(sig, 16, 1))
+  if (!flat) {
+    rg <- plot_region()
+    plot_fit <- plot_fit_ylabels(heads$label, 1 / end * (rg[[4]] - rg[[3]]), 0.8, 2)
+    graphics::text(plot_fx(0.08), heads$y, heads$label, adj = c(0, 0.5), cex = plot_fit$cex, font = 2, xpd = NA)
+    if (n > 1L) graphics::abline(h = (end - top + 0.25)[2:n], col = 'grey85')
+  }
+  for (k in lost)
+    graphics::text(graphics::par('usr')[[1L]], heads$y[[k]] - if (flat) 0 else 1, paste0(' Not tested: ', plot_ellipsize(
+      gsub('`', '', info$levels$reason[[.levels[[k]]]], fixed = TRUE), 0.75 * graphics::par('pin')[[1L]], 0.75)),
+      adj = c(0, 0.5), cex = 0.75, col = 'grey40')
+  invisible(x)
+}
+
+
+# "a - b", or "a - b (day 7)", for each of alpha_plot_pairs()'s rows.
+alpha_pair_labels <- function (pairs) {
+  labs <- paste(pairs$group1, ifelse(is.na(pairs$group2), 'others', pairs$group2), sep = ' - ')
+  if (is.null(pairs$at)) labs else paste0(labs, ' (', pairs$at, ')')
+}
+
+
+# Which of `metrics` the argument `metric` asks for: its position.
+alpha_metric_index <- function (metric, metrics) {
+  if (is.null(metric)) metric <- 1L
+  j <- if (is.character(metric) && length(metric) == 1L) match(metric, metrics)
+       else if (is.numeric(metric) && length(metric) == 1L && metric == round(metric)) as.integer(metric)
+       else NA_integer_
+  if (is.na(j) || j < 1L || j > length(metrics))
+    stop_input(
+      '`metric` must be one of ', paste0('"', metrics, '"', collapse = ', '),
+      ', or a number from 1 to ', length(metrics), '.', arg = 'metric' )
+  j
 }
 
 

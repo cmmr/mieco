@@ -31,6 +31,11 @@ plot_do <- function (fun, args, defaults, xcat = NULL, ycat = NULL,
   given <- names(args)
   if (is.null(given)) given <- character(0)
 
+  # A panel of a split result's figure (R/plot_panels.r): margins sized to
+  # its text, and one legend for all the panels.
+  if (plot_in_panel()) frame <- TRUE
+  legend <- panel_legend(legend)
+
   # The legend (plot_legend_spec()), outside the plot region: room for it
   # in the frame, or in the margins until the caller returns.
   if (!is.null(legend) && frame) {

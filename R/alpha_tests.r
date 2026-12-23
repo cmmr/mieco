@@ -841,8 +841,10 @@
 alpha_wilcoxon <- function (
     x, groups, data = NULL, contrast = NULL, pairwise = FALSE,
     subjects = NULL, strata = NULL, strata_method = c('coin', 'within', 'van_elteren'),
-    p_adjust = 'holm', conf_level = 0.95, cpus = n_cpus() ) {
+    p_adjust = 'holm', conf_level = 0.95, split = NULL,
+    split_adjust = c('all', 'level'), cpus = n_cpus() ) {
   mieco_begin('alpha_wilcoxon')
+  if (split_given(split, split_adjust)) return (split_run(environment()))
 
   if (missing(groups)) groups <- NULL
   p_given  <- !missing(p_adjust)
@@ -856,8 +858,9 @@ alpha_wilcoxon <- function (
 alpha_ttest <- function (
     x, groups, data = NULL, contrast = NULL, var_equal = FALSE,
     pairwise = FALSE, subjects = NULL, p_adjust = 'holm', conf_level = 0.95,
-    cpus = n_cpus() ) {
+    split = NULL, split_adjust = c('all', 'level'), cpus = n_cpus() ) {
   mieco_begin('alpha_ttest')
+  if (split_given(split, split_adjust)) return (split_run(environment()))
 
   if (missing(groups)) groups <- NULL
   p_given <- !missing(p_adjust)
@@ -869,8 +872,10 @@ alpha_ttest <- function (
 #' @export
 alpha_kruskal <- function (
     x, groups, data = NULL, pairwise = FALSE, posthoc = 'dunn',
-    p_adjust = 'holm', cpus = n_cpus() ) {
+    p_adjust = 'holm', split = NULL, split_adjust = c('all', 'level'),
+    cpus = n_cpus() ) {
   mieco_begin('alpha_kruskal')
+  if (split_given(split, split_adjust)) return (split_run(environment()))
 
   if (missing(groups)) groups <- NULL
   p_given  <- !missing(p_adjust)
@@ -885,8 +890,9 @@ alpha_lm <- function (
     x, formula = NULL, data = NULL, groups = NULL, term = NULL, by = 'margin',
     pairwise = FALSE, at = NULL, trend = NULL, p_adjust = 'holm', mu = 0,
     alternative = 'two.sided', conf_level = 0.95, statistic = c('f', 'lrt', 'wald'),
-    reml = TRUE, cpus = n_cpus() ) {
+    reml = TRUE, split = NULL, split_adjust = c('all', 'level'), cpus = n_cpus() ) {
   mieco_begin('alpha_lm')
+  if (split_given(split, split_adjust)) return (split_run(environment()))
   groups <- da_term(formula, groups, term)
 
   p_given  <- !missing(p_adjust)
@@ -898,8 +904,12 @@ alpha_lm <- function (
 #' @export
 alpha_cor <- function (
     x, groups, data = NULL, method = 'spearman', conf_level = 0.95,
+    p_adjust = 'holm', split = NULL, split_adjust = c('all', 'level'),
     cpus = n_cpus() ) {
   mieco_begin('alpha_cor')
+  if (split_given(split, split_adjust)) return (split_run(environment()))
+  if (!missing(p_adjust))
+    stop_input('`p_adjust` is only used with `split`.', arg = 'p_adjust')
 
   if (missing(groups)) groups <- NULL
   alpha_cor_fit(environment(), alpha_label(substitute(x)))
@@ -2672,10 +2682,12 @@ print_alpha_test <- function (x, n = NULL, width = NULL, digits = 3L) {
 
   df  <- mieco_plain(x)
   sym <- print_sym()
+  parts <- if (is_mieco(x, 'split')) attr(x, 'split', exact = TRUE)
+  if (!is.null(parts) && all(is.na(df$reason))) df$reason <- NULL
   cat(
     print_table_lines(
       df,
-      c(sprintf('A data.frame: %d %s %d', nrow(df), sym$times, length(df)), alpha_print_label(x)),
+      c(sprintf('A data.frame: %d %s %d', nrow(df), sym$times, length(df)), alpha_print_label(x), print_split_label(parts)),
       n = n, width = width, digits = digits,
       attrs = print_attrs(x, c('names', 'row.names', 'class')) ),
     sep = '\n' )
@@ -2761,6 +2773,7 @@ print_alpha_test <- function (x, n = NULL, width = NULL, digits = 3L) {
         n = n, width = width, digits = digits ),
       sep = '\n' )
   }
+  if (!is.null(parts)) print_split_notes(x, width)
   invisible(x)
 }
 

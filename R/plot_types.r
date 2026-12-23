@@ -138,6 +138,108 @@ MIECO_PLOTS <- list(
   diablo_tune         = 'curve' )
 
 
+#------------------------------------------------------------------------------
+# What each plot of each kind draws for a split result (R/split.r): the
+# levels in 'panels', one per level; 'combined', one figure with the levels
+# inside it, drawn by plot_combined_mieco_<kind>(); or 'none', an error that
+# names the plots that can. Weighed in plans/facets.md ("Which plots"): how
+# well panels compare at a glance, how much text each holds, whether the
+# plot divides the page already, whether one figure reads better.
+#
+# Every plot of MIECO_PLOTS is here, for functions that don't take `split`
+# yet too (SPLIT_FNS has those that do, and the schema shows only theirs).
+#------------------------------------------------------------------------------
+# nocov start: run when the package is built
+split_tiers <- function (panels = NULL, combined = NULL, none = NULL)
+  c(stats::setNames(rep('panels', length(panels)), panels),
+    stats::setNames(rep('combined', length(combined)), combined),
+    stats::setNames(rep('none', length(none)), none))
+# nocov end
+
+SPLIT_PLOTS <- local({
+
+  P <- function (...) split_tiers(panels = c(...))
+  C <- function (...) split_tiers(combined = c(...))
+  N <- function (...) split_tiers(none = c(...))
+
+  out <- list(
+
+    # Alpha diversity.
+    alpha_test          = c(P('box', 'scatter'), C('forest')),
+    alpha_gam           = c(P('curve', 'box', 'scatter'), C('forest')),
+    alpha_clme          = P('box'),
+    dysbiosis_score     = P('box'),
+
+    # Ordinations (free axes) and what is drawn over them.
+    ord                 = c(P('scatter'), N('rank')),
+    envfit              = P('envfit'),
+    ord_surface         = P('contour'),
+
+    # Tests of distances.
+    mrpp                = c(P('bar'), N('null')),
+    permdisp            = c(P('bar'), N('null')),
+
+    # Features against abundance, and curves.
+    core_features       = c(P('detection', 'curve', 'scatter'), N('groups')),
+    abundance_classes   = P('occurrence', 'scatter'),
+    core_occupancy      = P('occurrence', 'curve'),
+    neutral_model       = P('neutral', 'binomial'),
+    niche_breadth       = P('breadth'),
+    niche_breadth_test  = P('occurrence', 'breadth'),
+    rarefaction_curve   = P('curve'),
+    hill_extrapolation  = P('curve'),
+    species_accumulation      = P('curve', 'box'),
+    species_pool_accumulation = P('curve'),
+    power               = P('curve'),
+
+    # Samples and groups.
+    cohesion            = P('scatter'),
+    distance_decay      = P('scatter'),
+    mantel_correlogram  = P('correlogram'),
+    phylo_signal        = P('correlogram'),
+    assembly            = c(P('bar'), N('scatter')),
+    stochasticity_ratio = P('bar', 'box'),
+    icamp               = c(P('bar'), N('heatmap')),
+    source              = P('bar'),
+    first_differences   = P('box'),
+    first_distances     = P('box'),
+    volatility          = P('volatility'),
+
+    # Prediction.
+    random_forest       = c(C('roc', 'pr'), N('bar', 'heatmap', 'scatter', 'curve')),
+    coda_lasso          = c(C('pr'), N('signature', 'path', 'cv')),
+    coda_lasso_pairwise = c(C('pr'), N('signature', 'path', 'cv')),
+    elastic_net         = c(C('pr'), N('signature', 'path', 'cv')) )
+
+  # Differential abundance: volcano and MA plots of every method.
+  da <- names(MIECO_PLOTS)[vapply(MIECO_PLOTS, function (p) 'volcano' %in% p, logical(1))]
+  for (k in da) out[[k]] <- {
+    p <- MIECO_PLOTS[[k]]
+    c(P(intersect(p, c('volcano', 'ma'))), N(setdiff(p, c('volcano', 'ma'))))
+  }
+
+  # The rest: plots that divide the page, heatmaps labelled on two sides,
+  # networks, trees, and charts with a row per feature.
+  for (k in setdiff(names(MIECO_PLOTS), names(out))) out[[k]] <- N(MIECO_PLOTS[[k]])
+  out[names(MIECO_PLOTS)]
+})
+
+# What plot `plot` of a split result of kinds `kind` draws: 'panels',
+# 'combined' or 'none'.
+split_plot_tier <- function (kind, plot) {
+  for (k in kind) if (!is.null(SPLIT_PLOTS[[k]])) {
+    tier <- SPLIT_PLOTS[[k]][plot]
+    return (if (is.na(tier)) 'none' else unname(tier))
+  }
+  'none'
+}
+
+# The axes that the panels of a plot share by default: both, except the
+# axes of separate ordinations, which can't be compared.
+SPLIT_FREE_AXES <- c('ord', 'envfit', 'ord_surface')
+split_axes <- function (kind, plot) if (any(kind %in% SPLIT_FREE_AXES)) 'none' else 'both'
+
+
 # The plots of a result of kinds `kind`: those of the first kind that has
 # any, or NULL.
 plots_of <- function (kind) {
@@ -210,6 +312,9 @@ plot.mieco <- function (x, type = NULL, ...) {
 
   is_type <- is.character(type) && length(type) == 1 && !is.na(type) && type %in% plots
   if (!is_type && is.character(type) && length(type) == 1 && !is.na(type) &&
+      type %in% PLOT_NAMES && is_mieco(x, 'split'))
+    stop_split_plot(x, type, plots)
+  if (!is_type && is.character(type) && length(type) == 1 && !is.na(type) &&
       type %in% PLOT_NAMES)
     stop_input(
       'plot_', type, '() cannot draw a result of ', get_mieco(x, 'fn'), '(), which has ',
@@ -260,17 +365,38 @@ plot_route <- function (.plot, x, ...) {
   fn    <- paste0('plot_', type, '()')
   plots <- mieco_plots(x)
   f     <- mieco_method('plot', x)
+  parts <- is_mieco(x, 'split')
 
+  if (parts && !type %in% plots) stop_split_plot(x, type, plots)
   if (is.null(f) || !type %in% plots)
     stop_input(
       fn, ' cannot draw a result of ', get_mieco(x, 'fn'), '()',
       if (length(plots)) paste0(', which has ', plot_fn_names(plots)) else ', which has no plot',
       '.', arg = 'x' )
 
+  if (!parts && length(own <- intersect(names(list(...)), SPLIT_PLOT_ARGS)))
+    stop_input('`', own[[1L]], '` is for results made with `split`, and `x` is not one.', arg = own[[1L]])
+
   args <- plot_sample_data(f, list(...))
+  if (parts) {
+    own <- names(args) %in% SPLIT_PLOT_ARGS
+    return (invisible(do.call(plot_split, c(list(x, type, args[!own]), args[own]))))
+  }
   if ('type' %in% names(formals(f)) && !'type' %in% names(args)) args$type <- type
   res <- do.call(f, c(list(x), args))
   invisible(if (plain && identical(res, x)) given else res)
+}
+
+
+# The error for a plot that can't show the split result `x`: the plots that
+# can, and split_level().
+stop_split_plot <- function (x, type, plots) {
+  info <- split_info(x)
+  stop_input(
+    'plot_', type, '() can\'t show a split result of ', get_mieco(x, 'fn'), '(). ',
+    if (length(plots)) paste0('To see every level of ', name_list(split_label(info)), ', use ', plot_fn_names(plots), '. '),
+    'To plot one level, take its result out with split_level(), such as ',
+    'split_level(x, "', split_names(info)[info$levels$tested][[1L]], '").', arg = 'x', class = 'mieco_split_plot_error' )
 }
 
 

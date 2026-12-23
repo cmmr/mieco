@@ -251,6 +251,20 @@ pairwise_letters <- function (
 #------------------------------------------------------------------------------
 cld_tests <- function (x, column, alpha) {
 
+  # A split result: the letters of each level, from its p-values adjusted
+  # over the levels.
+  if (is_mieco(x, 'split')) {
+    info <- split_info(x)
+    out  <- lapply(which(info$levels$tested), function (i)
+      lapply(cld_tests(split_fit(x, i), column, alpha), function (t) {
+        key     <- stats::setNames(data.frame(split_names(info)[[i]], stringsAsFactors = FALSE), info$column)
+        t$keys  <- if (is.null(t$keys)) key else cbind(key, t$keys)
+        t$label <- cld_label(t$keys)
+        t
+      }))
+    return (unlist(out, recursive = FALSE))
+  }
+
   if (is_mieco(x, 'alpha_test'))       return (cld_alpha_tests(x, column, alpha))
   if (is_mieco(x, 'ancombc_pairwise')) return (cld_ancombc_tests(x, column, alpha))
   if (is_mieco(x, 'da_lm'))            return (cld_da_lm_tests(x, column, alpha))
