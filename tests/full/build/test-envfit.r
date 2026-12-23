@@ -333,7 +333,7 @@
   # The arguments' order: what to fit, how to prepare it, then the test.
   expect_identical(names(formals(envfit)), c(
     'ord', 'data', 'counts', 'margin', 'norm', 'pseudocount', 'axes', 'na.rm',
-    'permutations', 'strata', 'seed', 'cpus' ))
+    'permutations', 'strata', 'seed', 'p_adjust', 'split_adjust', 'cpus' ))
 
 
   # The result as mieco records it: titled for `ord`, with `norm` recorded

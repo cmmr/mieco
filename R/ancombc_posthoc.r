@@ -427,7 +427,6 @@ ancombc_trend_fit <- function (env, null_draws) {
 posthoc_setup <- function (env, boot = FALSE) {
 
   fit <- env$fit
-  stop_split_result(fit, 'A post-hoc test', 'fit')
   if (!is_mieco(fit, 'ancombc') || is.null(attr(fit, 'coef')) ||
       is.null(attr(attr(fit, 'design'), 'xlevels')))
     stop_input('`fit` must be a result of ancombc() or ancombc2().', arg = 'fit')

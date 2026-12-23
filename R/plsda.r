@@ -14,6 +14,7 @@
 #'
 #' @inherit pseudocount_section
 #' @inheritParams documentation
+#' @inheritParams split_ordination
 #'
 #' @param counts  A numeric matrix of feature abundances (samples
 #'        \eqn{\times} features), or any of the table types listed under
@@ -176,6 +177,8 @@
 #' @inheritSection ordination_section Ordination result
 #' @inheritSection documentation Input Types
 #'
+#' @inheritSection mieco_split Splitting an ordination
+#'
 #' @seealso [oplsda()], [splsda()], [pca()], [rda()], [permanova()], [count_ord()]
 #'
 #' @export
@@ -198,8 +201,10 @@
 #'
 plsda <- function (
     counts, groups, data = NULL, margin = 1L, norm = 'none',
-    pseudocount = 'auto', scale = TRUE, n_axes = 2L, cpus = n_cpus() ) {
+    pseudocount = 'auto', scale = TRUE, n_axes = 2L, split = NULL,
+    cpus = n_cpus() ) {
   mieco_begin('plsda')
+  if (!is.null(split)) return (split_run(environment()))
 
   if (missing(groups)) groups <- NULL
 

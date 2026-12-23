@@ -13,6 +13,7 @@
 #' `vegan::capscale()`.
 #'
 #' @inheritParams documentation
+#' @inheritParams split_ordination
 #'
 #' @param dm  A `dist` object, such as from [beta_div()] or [bray()], or a
 #'        symmetric numeric matrix of distances. Must not contain `NA`s or
@@ -180,6 +181,8 @@
 #'
 #' @inheritSection ordination_section Ordination result
 #'
+#' @inheritSection mieco_split Splitting an ordination
+#'
 #' @seealso [capscale()], [rda()], [pcoa()], [pca()], [permanova()],
 #'   [dist_ord()], [beta_div()]
 #'
@@ -192,7 +195,8 @@
 #'     str(ord)
 #'
 dbrda <- function (
-    dm, formula = NULL, data = NULL, groups = NULL, n_axes = 3L, cpus = n_cpus() ) {
+    dm, formula = NULL, data = NULL, groups = NULL, n_axes = 3L, split = NULL,
+    cpus = n_cpus() ) {
   mieco_begin('dbrda')
 
   # The second argument takes a formula or, as shorthand, one variable
@@ -208,6 +212,7 @@ dbrda <- function (
       formula <- NULL
     }
   }
+  if (!is.null(split)) return (split_run(environment()))
 
   validate_cpus()
   k <- ord_k(n_axes)

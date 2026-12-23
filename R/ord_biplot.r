@@ -23,6 +23,8 @@
 #'        [plsda()], [oplsda()], [splsda()] or [procrustes()] (or of
 #'        [dist_ord()] or [count_ord()] with one of those methods), or a
 #'        numeric matrix with one row per sample and one column per axis.
+#'        One made with `split` ([mieco_split]) has the features fitted to each
+#'        level's axes: a split result, for the `arrows` of its plot.
 #'        Not [tsne()], [umap()], [pacmap()], [phate()], [largevis()], [isomap()] or
 #'        [diffusion_map()]: see **Embeddings** below.
 #'
@@ -197,6 +199,7 @@ ord_biplot <- function (
     ord, counts, margin = 1L, norm = 'none', pseudocount = 'auto', axes = NULL,
     cpus = n_cpus() ) {
   mieco_begin('ord_biplot')
+  if (is_mieco(ord, 'split')) return (split_run(environment()))
 
   validate_cpus()
 

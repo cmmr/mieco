@@ -370,7 +370,7 @@ expect_error(split_level(none, 'oral'), "Level 'oral' of `split` has no result",
 
 # Tables that not every level has, or with other columns.
 st <- asNamespace('mieco')$split_stack
-z  <- st(list(a = data.frame(k = 'u', v = 1), b = data.frame(k = c('u', 'w'), z = 2:3), c = NULL), c('a', 'b', 'c', 'd'), 'by', c(NA, NA, NA, 'why'), 'k')
+z  <- st(list(a = data.frame(k = 'u', v = 1, stringsAsFactors = FALSE), b = data.frame(k = c('u', 'w'), z = 2:3, stringsAsFactors = FALSE), c = NULL), c('a', 'b', 'c', 'd'), 'by', c(NA, NA, NA, 'why'), 'k')
 expect_identical(names(z), c('by', 'k', 'v', 'z', 'reason'))
 expect_identical(as.character(z$by), c('a', 'b', 'b', 'd', 'd'))
 expect_identical(z$k, c('u', 'u', 'w', 'u', 'w'))
@@ -426,7 +426,8 @@ expect_identical(mieco_schema('alpha_clme')$split$plots, list(box = 'panels'))
 expect_true(mieco_schema('alpha_test')$split$adjust)
 expect_null(mieco_schema('pairwise_letters')$split)
 takes <- names(Filter(function (f) 'split' %in% names(formals(f)), mget(getNamespaceExports('mieco'), ns, mode = 'function', ifnotfound = NA)))
-expect_identical(sort(takes), sort(c('alpha_test', 'dist_test', 'da_test', names(ns$SPLIT_FNS))))
+follow <- names(Filter(function (s) isTRUE(s$follows), ns$SPLIT_FNS))   # their `ord` is what is split
+expect_identical(sort(takes), sort(c('alpha_test', 'dist_test', 'da_test', 'dist_ord', 'count_ord', 'plot_composition', setdiff(names(ns$SPLIT_FNS), follow))))
 s <- mieco_schema('plot_box')$kinds
 expect_identical(s$alpha_test$split$shows, 'panels')
 expect_identical(s$alpha_test$split$shared_axes, 'both')

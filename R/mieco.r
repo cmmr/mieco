@@ -473,6 +473,8 @@ mieco_begin <- function (fn) {
 
     info <- mieco_attr(val)
     if (is.list(info)) {
+      # A result with several levels, for a function that reads one.
+      if ('split' %in% info$kind && !fn %in% SPLIT_READERS) stop_split_input(val, nm)
       if (first) {
         prior <- info$history
         norm  <- info$norm

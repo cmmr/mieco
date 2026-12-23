@@ -16,6 +16,7 @@
 #' `dm` directly, with far less time and memory.
 #'
 #' @inheritParams documentation
+#' @inheritParams split_ordination
 #'
 #' @param dm  A `dist` object, such as from [beta_div()] or [bray()], or a
 #'        symmetric numeric matrix of distances. Must not contain `NA`s or
@@ -267,6 +268,8 @@
 #'
 #' @inheritSection ordination_section Ordination result
 #'
+#' @inheritSection mieco_split Splitting an ordination
+#'
 #' @seealso [pcoa()], [mds()], [beta_div()]
 #'
 #' @export
@@ -279,8 +282,9 @@
 #'
 nmds <- function (
     dm, n_axes = 2L, n_starts = 4L, max_iters = 1000L, tol = 1e-7,
-    ties = 'primary', seed = 0L, cpus = n_cpus() ) {
+    ties = 'primary', seed = 0L, data = NULL, split = NULL, cpus = n_cpus() ) {
   mieco_begin('nmds')
+  if (!is.null(split)) return (split_run(environment()))
 
   validate_cpus()
   validate_seed()

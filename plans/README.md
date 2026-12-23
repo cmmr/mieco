@@ -255,9 +255,11 @@ Rules:
   column first and `reason` last, with the attributes `split` (what was
   split, its levels, the adjustment) and `fits` (each level's own result).
   Code that reads a kind's result must take a split one (by its rows, or level
-  by level with `split_fit()`, as `alpha_table()` and `pairwise_letters()`
+  by level with `split_fit()`, as `alpha_table()`, `da_table()` and `pairwise_letters()`
   do) or stop with an error that names `split_level()`. Functions opt in with
   one line and a row of `SPLIT_FNS` (`R/split.r`); facets.md has the recipe.
+  `mieco_begin()` stops a function given a split result as an argument unless
+  `SPLIT_READERS` names it.
 - **Every plot of every kind has a row in `SPLIT_PLOTS`**
   (`R/plot_types.r`): what it draws for a split result, `panels`,
   `combined` or `none`. A new kind without one gets `none`, which is an
@@ -397,8 +399,9 @@ first (`R/plot_layout.r`); the user's decisions, 2026-12-02:
   | `feature_assoc()` | `counts`, `method` | an argument named `method`, or any prefix of `method` or `counts` (`m`, `c`, `co`, ...) |
   | `alpha_test()` | `x`, `test`, `groups`, `data`, `given`, then (after `...`) `formula` | an argument named `test`, or any prefix of `test`, `groups`, `data`, `given` or `formula` other than the pass-through `groups`, `data`, `given`, `formula` themselves (`t`, `te`, `g`, `gr`, `d`, `da`, `f`, `fo`, ...) |
 
-  `alpha_test()`, `dist_test()` and `da_test()` also have `split`, after
-  `formula` (matched only exactly), which they pass on as it is;
+  `alpha_test()`, `dist_test()`, `da_test()`, `dist_ord()` and `count_ord()`
+  also have `split`, after `formula` (matched only exactly), which they pass on
+  as it is (the last two with `data`, for the methods that have no model);
   `split_adjust` goes through their `...`. The
   other wrappers with a design get it with their family
   ([facets.md](facets.md)).

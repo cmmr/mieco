@@ -13,6 +13,7 @@ meta <- data.frame(
   diet = rep(c('b', 'a'), 30), dose = rep(c('lo', 'mid', 'hi', 'mid'), 15), age = round(runif(n, 20, 70)),
   subj = rep(paste0('p', 1:30), each = 2), batch = rep(rep(c('u', 'v'), each = 2), 15), check.names = FALSE, stringsAsFactors = FALSE )
 site <- meta$`Body Site`
+with_col <- function (nm, v) { meta[[nm]] <- v; meta }
 S    <- 'Body Site'
 D    <- 14
 cts  <- matrix(rnbinom(n * D, mu = rep(c(200, 120, 90, 80, 60, 50, 40, 40, 30, 30, 20, 20, 15, 10), each = n), size = 3), n, D,
@@ -169,7 +170,7 @@ sens <- lapply(1:2, function (k) {
 expect_identical(ab$passed_ss[i], sens[[1]] == ab$reject[i] & sens[[2]] == ab$reject[i])
 expect_identical(ab$reject_robust[i], ab$reject[i] & ab$passed_ss[i])
 expect_null(quiet(ancombc(cts, groups = 'diet', data = meta, split = S, cpus = 1))$passed_ss)
-expect_error(ancombc_global(ab), 'needs one level\'s result', fixed = TRUE)
+expect_error(ancombc_global(ab), 'is a split result', fixed = TRUE)
 expect_error(ancombc2(cts, groups = 'diet', data = meta, bias_counts = unname(cts), split = S), 'must both have sample names')
 bc <- quiet(ancombc2(cts, groups = 'diet', data = meta, bias_counts = cts, sensitivity = FALSE, split = S, cpus = 1))
 expect_equal(bc$p_value, ab$p_value)
@@ -253,7 +254,7 @@ expect_warning(da_ttest(cts, 'dose', m6, norm = 'log', pseudocount = 1, split = 
                "compare different groups: 'hi' with all others in 'gut', 'oral'; 'lo' with all others in 'skin'", fixed = TRUE)
 expect_null(attr(quiet(da_ttest(cts, 'dose', m6, split = S, cpus = 1)), 'contrast'))
 expect_silent(metagenomeseq(cts + 1, 'dose', m6, contrast = c('mid', 'lo'), split = S, cpus = 1))
-expect_warning(metagenomeseq(cts + 1, 'dose', transform(meta, dose = ifelse(site == 'gut' & dose == 'hi', 'mid', ifelse(site != 'gut' & dose == 'lo', 'mid', dose)), check.names = FALSE), split = S, cpus = 1),
+expect_warning(metagenomeseq(cts + 1, 'dose', with_col('dose', ifelse(site == 'gut' & meta$dose == 'hi', 'mid', ifelse(site != 'gut' & meta$dose == 'lo', 'mid', meta$dose))), split = S, cpus = 1),
                "'mid' with 'lo' in 'gut'|'lo' with 'mid' in 'gut'")
 expect_silent(suppressMessages(da_lm(cts, ~ dose, m6, by = 'terms', split = S, cpus = 1)))          # no coefficients
 
@@ -262,7 +263,7 @@ dt1 <- da_table(li)
 expect_identical(names(dt1), c(S, 'feature', 'covariate', 'effect', 'p_value', 'p_adjusted', 'reject', 'reason'))
 expect_identical(dt1$p_adjusted, li$p_adjusted)
 expect_error(plot_volcano(dt1), 'has every level of "Body Site"', fixed = TRUE)
-expect_error(log_ratio_features(li), 'A ranking of features needs one level\'s result', fixed = TRUE)
+expect_error(log_ratio_features(li), '`x` is a split result, with 3 levels', fixed = TRUE)
 expect_error(da_sensitivity(cts, 'linda', 'diet', meta, split = S), 'da_sensitivity() takes no `split`', fixed = TRUE)
 for (p in c('forest', 'rank', 'effect')) expect_error(get(paste0('plot_', p))(res), 'use plot_volcano(), plot_ma()', fixed = TRUE, info = p)
 

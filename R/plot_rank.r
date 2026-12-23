@@ -24,7 +24,7 @@
 # features' names, or their indices when unnamed.
 rank_source <- function (x, covariate = NULL, axes = 1L, has_cov = !is.null(covariate), has_axes = FALSE) {
 
-  stop_split_result(x, 'A ranking of features')
+  if (is_mieco(x, 'split')) stop_split_input(x, 'x')
 
   # Ordinations: a column of the loadings.
   if (is_mieco(x, 'ord')) {

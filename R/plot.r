@@ -510,6 +510,7 @@ plot_legend_reserve <- function (spec, envir = parent.frame()) {
 # NULL for no legend.
 plot_legend_layout <- function (side, labels, title = NULL, cex = 0.8, mai = c(1, 0.8, 0.8, 0.2), key = 3) {
   if (is.null(side) || !length(labels)) return (NULL)
+  asked <- side
   labels <- as.character(labels)
   fin   <- graphics::par('fin')
   cw    <- graphics::par('cin')[[1]] * cex             # a character's width
@@ -524,12 +525,12 @@ plot_legend_layout <- function (side, labels, title = NULL, cex = 0.8, mai = c(1
     w    <- max(ncol * colw, tw) + 0.15
     if (w > 0.45 * fin[[1]]) side <- 'bottom'
     else return (list(side = side, w = w, h = th + ceiling(n / ncol) * rh,
-                      ncol = ncol, cex = cex, labels = labels, title = title))
+                      ncol = ncol, cex = cex, labels = labels, title = title, asked = asked))
   }
   pw   <- max(fin[[1]] - mai[[2]] - mai[[4]], 0.5)
   ncol <- max(1L, min(n, floor(pw / colw)))
   list(side = 'bottom', w = max(ncol * colw, tw), h = th + ceiling(n / ncol) * rh + 0.15,
-       ncol = ncol, cex = cex, labels = labels, title = title)
+       ncol = ncol, cex = cex, labels = labels, title = title, asked = asked)
 }
 
 

@@ -13,6 +13,7 @@
 #' This is ade4's `dpcoa()` and phyloseq's `ordinate(method = "DPCoA")`.
 #'
 #' @inheritParams documentation
+#' @inheritParams split_ordination
 #'
 #' @param counts   A numeric matrix of non-negative abundances (samples
 #'        \eqn{\times} taxa, see `margin`), or any of the other objects
@@ -142,6 +143,8 @@
 #' @inheritSection ordination_section Ordination result
 #' @inheritSection documentation Input Types
 #'
+#' @inheritSection mieco_split Splitting an ordination
+#'
 #' @seealso [count_ord()]; [pcoa()] of a UniFrac distance
 #'   ([weighted_unifrac()]) for another phylogeny-aware ordination;
 #'   [rpca_phylo()]; [read_tree()].
@@ -172,8 +175,11 @@ dpcoa <- function (
     taxa_dm = NULL,
     margin  = 1L,
     n_axes  = 3L,
+    data    = NULL,
+    split   = NULL,
     cpus    = n_cpus() ) {
   mieco_begin('dpcoa')
+  if (!is.null(split)) return (split_run(environment()))
 
   if (!is.null(tree) && !is.null(taxa_dm))
     stop_input('Give either `tree` or `taxa_dm`, not both.')

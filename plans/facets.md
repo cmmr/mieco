@@ -323,6 +323,26 @@ Arguments of the plots of split results:
 | `max_panels` | 12 | the most drawn, the first in level order; the caption says how many were left out |
 | `shared_axes` | per plot (`split_axes()`: `'both'`, but `'none'` for ordinations) | `'both'`, `'x'`, `'y'` or `'none'` |
 
+Since phase 2:
+
+- **What differs between the panels stays in them.** An axis title that is not
+  the same in every panel (`PCoA1 (35.3%)`) is each panel's own, and the
+  margins are measured with it.
+- **Each panel its own arguments** (`split_args_mieco_<kind>()`). A drawing
+  function that takes something for every sample (`groups`, `data`, `col`) or
+  for every level (`arrows`) can't be given the same by every panel. This hook
+  returns `args` (what all take), `each` (by level, its own) and `skip` (by
+  level, why this plot can't draw it: a panel with that text).
+- **`add = TRUE`** (`panel_add()`): `plot_panels()` leaves in `PANEL$last` where
+  its panels are and their coordinates, and the plot of a split result with
+  `add = TRUE` draws over them, level by level. It checks that they are still
+  the last thing drawn on the device (its size and `par('usr')`).
+- **A function that draws without making a result** calls
+  `plot_split_panels(info, draw, args, share)` itself, with an `info` like
+  `split_info()`'s (`plot_composition()`).
+- **The legend** goes on the side asked for even if a cell alone had no room
+  for it there, and the measuring pass leaves it its room.
+
 - **Grid** (`panel_grid()`): the rows and columns that give the largest
   panels on this page, a little wider than high, filled by rows. (Two split
   columns, later: the first across, the second down, as rbiom.)
@@ -331,7 +351,8 @@ Arguments of the plots of split results:
 - **Small pages:** as many panels as fit at 1.4 × 1.3 inches (`PANEL_MIN`),
   the caption saying so; type shrinks with the cell, to 0.65.
 
-**`plot_divide()` is not built.** No plot of phase 1 divides the page. A plot
+**`plot_divide()` is not built.** No plot of phases 1 to 3 divides the page
+(`plot_composition(heatmap = TRUE)`, which does, is an error with `split`). A plot
 that does (`layout()`, `par(mfrow)`, `par(oma)`) needs `plot_divide(mat, widths,
 heights, oma = )` in their place: inside a cell it adds its `oma` to the
 cell's and sets `par(mfg = c(1, 1))`, so that the first sub-figure doesn't
@@ -339,7 +360,7 @@ start a page. In the trial the `mfg` half alone fixed 6 of the 14 above; the
 other 8 set `oma` themselves. `par('din')` in `zero_pattern`,
 `feature_volatility` and `plot_legend_outer_draw()` becomes the cell's size.
 Of the plots with a tier of `panels`, `neutral_model()`'s with `groups` need
-it (phase 4), and `plot_composition(heatmap = TRUE)` (phase 2); the others that
+it (phase 4), as would `plot_composition(heatmap = TRUE)`; the others that
 divide the page have the tier `none`.
 
 ### Work and risk by plot family
@@ -348,8 +369,8 @@ divide the page have the tier `none`.
 |:--|:--|:--|
 | Alpha box, scatter, curve, forest | done in phase 1 | |
 | Distance tests | done in phase 3: the `dotchart`; places and exact limits for `bar`, no label over the line for `null` | |
-| Ordination scatter | subset the drawn rows and row-wise attributes (`weights`, `target`, `test`); colours from all groups | medium: many overlays |
-| Composition | selection and colours before the panels, one legend; `heatmap = TRUE` through `plot_divide()` | medium: `cb_draw()` lays out its own margins |
+| Ordination scatter, envfit, contours | done in phase 2 | |
+| Composition | done in phase 2, without `heatmap = TRUE` | |
 | DA volcano, MA | done in phase 3 | |
 | Forest and rank with many features | fewer rows per panel (`plot_rows_fit()`) | low |
 | Heatmaps with keys | each panel its key, or one shared key with a joined colour range | medium |
@@ -382,14 +403,24 @@ divide the page have the tier `none`.
 4. **Parts:** `as.data.frame(x, part = )` must give every table of the plain
    result (`RESULT_PARTS`, `as_data_frame_mieco_<kind>()`): they are what is
    stacked. The combined result keeps the tables as attributes.
-5. **Printing:** the kind's `print` method shows the header
-   `print_split_label()`, drops empty `reason`s with `print_split_tables()`, and
-   ends with `print_split_notes()`.
+5. **Printing:** `print_split_result()` prints the header
+   (`print_split_label()`), the table without empty `reason`s
+   (`print_split_tables()`), the further tables with p-values and the notes
+   (`print_split_notes()`). A data frame kind whose `print` method ends in
+   `print_table_result()` gets it; a kind that is a list calls it
+   (`print_split_test()`). A new part with p-values needs its heading in
+   `SPLIT_PART_NAMES`.
 6. **Plots:** check the kind's row of `SPLIT_PLOTS`; a kind that a function
    in `SPLIT_FNS` returns is shown by the schema from then on. Look at each
    plot in 5 and 12 panels. Pass category axes through `panel_places()`, legend
    groups through `panel_keys()`, p-values through `panel_shows_p()`. A
    `combined` plot needs `plot_combined_mieco_<kind>()`.
+   Arguments that hold something for every sample or level (`groups`, a
+   coefficient), and levels with nothing to draw, go through
+   `split_args_mieco_<kind>(x, levels, args)`: a list of `args` (every
+   panel's), `each` (by level, its own) and `skip`. A function that draws
+   without making a result uses `plot_split_panels()`. What is under a shared x
+   axis but is the panel's own is said with `panel_see('names', TRUE)`.
 7. **Schema:** nothing for `split` itself (`schema_split()` reads the
    registry); rules on the number of groups get `when_null('split')`, and
    `p_adjust`'s `when` becomes `PAIRWISE_OR_SPLIT`.
@@ -397,34 +428,51 @@ divide the page have the tier `none`.
    Splitting`; name the function in `?mieco_split`. The section is worded for
    the alpha tests' metrics; widen it.
 9. **Tests:** a call in `SPLIT_PROBES`; the family in the loops of
-   `test-split.r` (both tiers) and `test-plot_panels.r`.
+   `test-split.r` (both tiers) and `test-plot_panels.r`, or files of its own
+   (`test-split_ord.r`, `test-split_composition.r`).
 
-10. **What a row of `SPLIT_FNS` can say, since phase 3,** for a family that isn't
-    like the alpha tests (its comment has the details):
+More cases, from phase 2:
 
-    | What | How |
-    |:--|:--|
-    | Results that are lists (tests) | `main = 'test'`, `unit = NULL`. The combined table is `as.data.frame()`'s, `more` adds columns (an effect size), `keep` reads fields (renamed by its names: `c(correlation = 'method')`), and `split_untestable()` makes a level whose statistic is undefined an untested one, its warning the `reason` |
-    | One family for the whole table | `character(0)` in `tables`; a function of the table for families that the call decides (`da_lm()`'s `at`) |
-    | Several adjusted columns, `reject` | `columns`: `c(<p>, <adjusted>, <reject>)` per part; `DA_REJECTS_BELOW` for `<` |
-    | Decisions that need more than the adjusted p-value | `decide`, a function in `R/split_da.r` |
-    | A procedure that can't be pooled | `own`, why: the default is `'level'`, `'all'` an error |
-    | Count tables of a differential abundance method | `absent = TRUE`: features that are 0 throughout a level are left out of it (`split_drop_features()`) and have rows with a `reason` (`split_da_rows()`); a `taxonomy` follows them; `margin` is the table's as read |
-    | Permutation tests | `draws = c('permutations', 'permutations')`: the floor is 1 / (B + 1), and tests that used none don't warn |
-    | A result with parts | an entry in `RESULT_PARTS`: the parts are found by it |
+- **A function without p-values** has no `tables` in its row (`split_ord()`), and
+  takes `split` alone. `split$adjust` and `split$p_adjust` are then `NULL`, and a
+  level without a result is "No result", not "Not tested"
+  (`split_untested()`).
+- **A function that didn't take `data`** gains it, for `split`, before `split`;
+  its schema `when` is `when_set('split')`.
+- **A function of a result** (`envfit()` of an ordination) has no `split`: it
+  follows its input's. Its row has `follows = TRUE`, and its first line is
+  `if (split_follows(ord, missing(p_adjust), split_adjust)) return
+  (split_run(environment()))`. `split_follow()` puts the levels' own results in
+  place of the input and matches the other arguments to the samples, which
+  `split$samples` keeps in their order. Every other function that is given a
+  split result stops (`stop_split_input()`, from `mieco_begin()`), unless
+  `SPLIT_READERS` names it: a function that reads a split result
+  (`da_table()`) goes there.
+- **`dm ~ terms`** is taken apart by `split_run()` (`split_lhs()`). The line that
+  calls it comes after the lines that sort out `groups` and `formula`.
 
-    The arguments of a kind's plots in panels (the coefficient to draw, how many
-    names) and the levels with nothing to draw come from
-    `split_args_mieco_<kind>()`.
+From phase 3, what a row of `SPLIT_FNS` can say for a family that isn't like
+the alpha tests (its comment has the details):
 
-    A plot that only split results have is a row of `SPLIT_PLOTS` that
-    `MIECO_PLOTS` lacks (`split_own_plots()`): it is the default, and the
-    schema marks it `split_only`.
+| What | How |
+|:--|:--|
+| Results that are lists (tests) | `main = 'test'`, `unit = NULL`. The combined table is `as.data.frame()`'s, `more` adds columns (an effect size), `keep` reads fields (renamed by its names: `c(correlation = 'method')`), and `split_untestable()` makes a level whose statistic is undefined an untested one, its warning the `reason` |
+| One family for the whole table | `character(0)` in `tables`; a function of the table for families that the call decides (`da_lm()`'s `at`) |
+| Several adjusted columns, `reject` | `columns`: `c(<p>, <adjusted>, <reject>)` per part; `DA_REJECTS_BELOW` for `<` |
+| Decisions that need more than the adjusted p-value | `decide`, a function in `R/split_da.r` |
+| A level that ran but shows nothing | `refuse`, a function that says why (`split_no_axes()`) |
+| A procedure that can't be pooled | `own`, why: the default is `'level'`, `'all'` an error |
+| Count tables of a differential abundance method | `absent = TRUE` (for these alone: an ordination keeps such features, as zeros): features that are 0 throughout a level are left out of it (`split_drop_features()`) and have rows with a `reason` (`split_da_rows()`); a `taxonomy` follows them; `margin` is the table's as read |
+| Permutation tests | `draws = c('permutations', 'permutations')`: the floor is 1 / (B + 1), and tests that used none don't warn; a matrix of permutations is refused (`split_check()`). `repeats`, where one test fills several rows |
+| A result with parts | an entry in `RESULT_PARTS`: the parts are found by it |
+
+A plot that only split results have is a row of `SPLIT_PLOTS` that
+`MIECO_PLOTS` lacks (`split_own_plots()`): it is the default, and the
+schema marks it `split_only`.
 
 What `split_run()` doesn't do yet:
 
 - **Functions with `...`** (their arguments must join `given`).
-- **Ordinations** (phase 2): the scores stack as `as.data.frame()` gives them.
 - **"auto" settings** are said and recorded per level (`say_auto()` treats each
   level as a call of its own); two levels that choose differently give two
   lines.
@@ -452,7 +500,11 @@ or more than 30 are shown disabled.
    type, driven by the registry; `split_level()`; schema fields;
    `methods_text()`, `print()`, `as.data.frame()`; and the alpha tests, with
    box and scatter panels and the combined forest. Usable by itself.
-2. **Ordination per level,** and `plot_composition()`.
+2. **Ordination per level,** and `plot_composition()` (done 2026-12-23):
+   `dist_ord()`, `count_ord()` and all 25 of their methods; `envfit()`,
+   `ord_surface()` and `ord_biplot()` of a split ordination; panels of the
+   scatter, envfit and contour plots, also with `add = TRUE`; bars of
+   `plot_composition()`.
 3. **Distance tests** (the combined chart) and `da_test()` (volcano, MA). Done
    2026-12-23.
 4. **The rest:** curves, correlograms, ecology scatters, group bars, source
@@ -527,28 +579,77 @@ Phase 1, 2026-12-23.
 15. **`plot_box(sub = )`** and the like never worked for the alpha tests: `sub`
     matched an argument of the drawing function and shifted the rest. Fixed.
 
+Phase 2, 2026-12-23.
+
+16. **`split` on the 25 methods of `dist_ord()` and `count_ord()`.** Left out:
+   `rpca_joint()` and `ctf()`, whose inputs are not one table of independent
+   samples (several tables with test samples held out; subjects by states, of
+   which a level may hold only some states); `coinertia()`, `procrustes()` and
+   `procrustes_test()`, which compare two configurations of the same samples:
+   what they give per level is a statistic and a p-value, a row of a combined
+   chart, as `mantel()`'s, not a picture. They can follow phase 3's tests.
+17. **A result is a table of scores,** a data frame, as every split result, not
+   a matrix with every level's rows: their axes are not the same axes. The
+   functions that read an ordination stop with an error that names
+   `split_level()`, or follow the split.
+18. **Following, rather than splitting again:** `envfit(ord, meta)` of a split
+   ordination is split by the same column. Asking for `split` again would let
+   the two disagree. The split column itself, constant in each level, is left
+   out of the variables.
+19. **`p_adjust` and `split_adjust` of `envfit()` and `ord_surface()`:** each
+   variable's tests over the levels. A factor's rows (one per level of the
+   factor) are one test.
+20. **Features that no sample of a level has stay in its table, as zeros,** as
+   the direct call on those samples has them. All the methods take them but
+   `lda()`, for which a constant feature makes the covariance singular: its
+   levels then have that as their reason. (The differential abundance methods
+   drop them: there each feature is a test.)
+21. **A level of one sample has no result** in any method, though some
+   (`tsne()`, `umap()`) place a single point. A level of two has one axis: it
+   is in the tables, and its panel of a two-axis figure says so.
+22. **The part `fit`,** for plain results too: the numbers that say how good an
+   ordination is had no table, and comparing them between levels is one of the
+   uses of a split.
+23. **Not in panels:** `rank` (a name per feature in every panel, of loadings on
+   axes that differ between levels), and `curve`, which only `rpca_joint()` and
+   `ctf()` have.
+24. **Loadings in a panel:** 3 to 10 names by the panel's size, where a plot of
+   its own has 10.
+25. **`plot_composition()`** chooses features and colours from every level's
+    samples, and orders the samples by one ordering of all of them (the first
+    axis of one PCoA), so that the panels read the same way. Whether the
+    samples' names are drawn is decided for all the panels, by the fullest.
+    `split` with `heatmap = TRUE` is an error: the heatmap would need
+    `plot_divide()`, and its rows' names again in every panel. The value
+    gains `level` and `split`; `x` is within each panel.
+26. **`split$fn` and `split$samples`** are new fields of every split result:
+    the function whose row of `SPLIT_FNS` applies, and each sample's level in
+    the input's order, for arguments given by position at plotting time.
+27. **A bug of phase 1:** arguments given by position alone to the plot of a
+    split result were dropped (`plot_box(res, 'observed')`).
+
 Phase 3, 2026-12-23.
 
-16. **Which distance tests:** those of `dist_test()`. `mantel_correlogram()` and
+28. **Which distance tests:** those of `dist_test()`. `mantel_correlogram()` and
     `phylo_signal()` are in phase 4 with their correlogram panels: their
     progressive adjustment stays per level. `mantel_regression()` and
     `distance_decay()` aren't tests of one variable, and aren't in
     `DIST_TESTS`.
-17. **The chart shows an effect size, not the statistic,** where the statistic
+29. **The chart shows an effect size, not the statistic,** where the statistic
     can't be compared between levels: R² for the pseudo-F, MRPP's A for delta.
     PERMDISP has none (F is shown), and MiRKAT's Q has no scale, so its row
     shows -log10 of the p-value. Behind each dot is the range of 95% of the
     permutations: R² is larger by chance in small levels, and without it the
     chart would invite the wrong comparison.
-18. **Permutation histograms are panels.** They were in the "later" tier with
+30. **Permutation histograms are panels.** They were in the "later" tier with
     other histograms; by the plan's weights they do well (one short axis, no
     legend, one number of text), and drawing them needed no more than leaving
     out the label over the line. They share the x axis only: the bins' widths
     differ, so the counts can't be compared.
-19. **A distance test whose statistic is undefined in a level** (one group,
+31. **A distance test whose statistic is undefined in a level** (one group,
     which `mrpp()` and `permdisp()` only warn of) is an untested level, with the
     warning as its reason, not a warning.
-20. **Absent features are left out of a level** before the method sees its table,
+32. **Absent features are left out of a level** before the method sees its table,
     for every method, not by each method's rules: those that replace zeros
     give such a feature a p-value (0.7 for ANCOM-BC in a trial of 24 samples),
     which only reflects depth and would count in the pooled family. So
@@ -556,26 +657,41 @@ Phase 3, 2026-12-23.
     have. Their rows come after the level's own. An untested level has a row
     for every feature and coefficient of the others, so that the table is
     rectangular.
-21. **Coefficients that differ between levels** (a level without the reference
+33. **Coefficients that differ between levels** (a level without the reference
     group) are kept, under the same name, with a warning that says which level
     compares with what. Dropping them, or making them NA, would hide a valid
     result of that level.
-22. **`maaslin3()`'s two columns of p-values are one family,** as MaAsLin 3's own
+34. **`maaslin3()`'s two columns of p-values are one family,** as MaAsLin 3's own
     adjustment is; the first plan had them apart. The rule "the function's own
     family, extended over the levels" wins.
-23. **`ancom()`** has no adjusted p-values to pool, so the default falls back to
+35. **`ancom()`** has no adjusted p-values to pool, so the default falls back to
     `'level'`, which `print()` says, and `'all'` given by the user is an error.
     `fastancom()` and `lefse()` have a `p_adjusted` that doesn't decide: it is
     pooled, and `print()` says that `reject` isn't made from it.
-24. **Volcano and MA panels** name 3 features each, the most significant that
+36. **Volcano and MA panels** name 3 features each, the most significant that
     have room, within the panel; the coefficient is the first of the term of
     interest that most levels have, and the panel of a level without it says
     so. What is compared is the figure's subtitle, said once
     (`panel_about()`).
-25. **The interaction line** names the method itself where it is a model
+37. **The interaction line** names the method itself where it is a model
     (`linda(counts, ~ diet * site, data)`), else `da_lm()`. The distance
     tests' has `by = "margin"`, which tests the interaction alone, and keeps
     `strata` or `plots`.
+
+
+The merge of phases 2 and 3, 2026-12-23.
+
+38. **One rule for a function given a split result:** `mieco_begin()` stops it
+    with `stop_split_input()` unless `SPLIT_READERS` names it; a function that
+    doesn't begin with `mieco_begin()` calls `stop_split_input()` itself
+    (`rank_source()`).
+39. **Zeros of a level:** kept in ordinations (decision 20), left out of
+    differential abundance (decision 32). The field `absent` decides, not the
+    input's name.
+40. **The names of `plot_composition()`'s groups** are written alike in every
+    panel (level, wrapped or turned), as the narrowest place of each needs.
+    With `shared_axes = 'both'` or `'x'` every panel still has what is under
+    its bars: the samples are the panel's own.
 
 
 ## References

@@ -13,6 +13,7 @@ cca(
   n_axes = 3L,
   permutations = 1000L,
   seed = 0L,
+  split = NULL,
   cpus = n_cpus()
 )
 }
@@ -71,6 +72,12 @@ an \code{adj_r_squared} of \code{NA}. Unused without constraints.}
 
 \item{seed}{An integer seed for the random permutations. The same seed
 gives the same \code{adj_r_squared}. Default: \code{0}}
+
+\item{split}{To make a separate ordination of each level of a column of
+\code{data} (each body site, say): its name, or one value per sample. The
+result then has the scores of every level, and its plot a panel per
+level: see "Splitting an ordination" below. \code{NULL} (the default) for
+one ordination of all the samples.}
 
 \item{cpus}{How many parallel processing threads should be used. The
 default, \code{n_cpus()}, is the CPU cores this R process may use,
@@ -309,6 +316,40 @@ given as such keeps its orientation (\code{margin}).
 For large datasets, standard matrix operations may be slow. See
 \code{vignette('performance')} for details on using optimized formats
 (e.g. sparse matrices) and parallel processing.
+}
+
+\section{Splitting an ordination}{
+
+
+\code{split = "Body Site"} ordinates each level of that column of \code{data} on its
+own: the distances between the level's samples, or its part of the count
+table, as if there were no others. (A feature that none of its samples has
+stays in the table, as zeros.)
+\itemize{
+\item \strong{The result} is a table of every level's scores, with the split
+column first. \code{as.data.frame(x, part = )} gives the other tables of
+every level too: the \code{axes} and their share of the variance, the
+\code{loadings}, the constraints (\code{biplot}), and \code{fit}, which has a row per
+level (R-squared, stress, ...). \code{\link[=split_level]{split_level()}} gives one level's
+ordination.
+\item \strong{The axes of different levels are not the same axes.} Each ordination
+finds the directions in which its own samples differ, and their signs
+and (for \code{\link[=nmds]{nmds()}}, \code{\link[=tsne]{tsne()}}, \code{\link[=umap]{umap()}} and the like) rotation are
+arbitrary. What can be compared is the picture: how well groups separate,
+which samples stand apart, how much the first axes explain. To place the
+samples of every level on the same axes, ordinate them together, without
+\code{split}, and colour them by it.
+\item \strong{A level with too few samples} for the method, or whose samples don't
+differ, has the \code{reason} in place of scores.
+\item \strong{What is fitted to it follows.} \code{\link[=envfit]{envfit()}}, \code{\link[=ord_surface]{ord_surface()}} and
+\code{\link[=ord_biplot]{ord_biplot()}} of a split ordination fit each level's variables or
+features to that level's axes, and give a split result, with p-values
+adjusted over the levels.
+\item \strong{The plot} (\code{\link[=plot_scatter]{plot_scatter()}}) is a panel per level, with axes of its
+own, one colour per group in all, and one legend. \code{ellipses}, \code{hulls},
+\code{spiders} and biplot arrows are each level's, and \code{\link[=plot_envfit]{plot_envfit()}} and
+\code{\link[=plot_contour]{plot_contour()}} with \code{add = TRUE} draw over the panels.
+}
 }
 
 \examples{

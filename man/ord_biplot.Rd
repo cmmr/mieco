@@ -23,6 +23,8 @@ ord_biplot(
 \code{\link[=plsda]{plsda()}}, \code{\link[=oplsda]{oplsda()}}, \code{\link[=splsda]{splsda()}} or \code{\link[=procrustes]{procrustes()}} (or of
 \code{\link[=dist_ord]{dist_ord()}} or \code{\link[=count_ord]{count_ord()}} with one of those methods), or a
 numeric matrix with one row per sample and one column per axis.
+One made with \code{split} (\link{mieco_split}) has the features fitted to each
+level's axes: a split result, for the \code{arrows} of its plot.
 Not \code{\link[=tsne]{tsne()}}, \code{\link[=umap]{umap()}}, \code{\link[=pacmap]{pacmap()}}, \code{\link[=phate]{phate()}}, \code{\link[=largevis]{largevis()}}, \code{\link[=isomap]{isomap()}} or
 \code{\link[=diffusion_map]{diffusion_map()}}: see \strong{Embeddings} below.}
 

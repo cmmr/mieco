@@ -35,6 +35,10 @@ of its tests (\code{\link[=permanova]{permanova()}}, \code{\link[=anosim]{anosim
 \code{\link[=mirkat]{mirkat()}}, \code{\link[=mantel]{mantel()}} and \code{\link[=mantel_partial]{mantel_partial()}}); and \code{\link[=da_test]{da_test()}} and every
 differential abundance method that it runs. \code{\link[=mieco_schema]{mieco_schema()}}'s entries say
 so for a program (\code{split}).
+
+Of ordinations: \code{\link[=dist_ord]{dist_ord()}}, \code{\link[=count_ord]{count_ord()}} and each of their methods
+(see "Splitting an ordination"). Of plots of a count table:
+\code{\link[=plot_composition]{plot_composition()}}.
 }
 \section{Splitting}{
 
@@ -112,7 +116,9 @@ and:
 table has a column of that name; \code{"split"} for values), \code{levels} (a data
 frame with a row per level: its number of samples, \code{n_samples}, whether
 it was \code{tested}, and the \code{reason} when not), \code{adjust} (\code{"all"} or
-\code{"level"}), and \code{p_adjust} (the method).
+\code{"level"}) and \code{p_adjust} (the method), both \code{NULL} for an analysis without
+p-values, \code{samples} (each sample's level, in the order of the input, \code{NA}
+for those left out), and \code{fn} (the function).
 \item \code{fits}: the levels' own results, named by level.
 }
 
@@ -203,6 +209,40 @@ features, of which a level has more, cost time and power: leave them out
 first (\code{\link[=filter_features]{filter_features()}}). The result keeps every level's own fit.
 }
 
+\section{Splitting an ordination}{
+
+
+\code{split = "Body Site"} ordinates each level of that column of \code{data} on its
+own: the distances between the level's samples, or its part of the count
+table, as if there were no others. (A feature that none of its samples has
+stays in the table, as zeros.)
+\itemize{
+\item \strong{The result} is a table of every level's scores, with the split
+column first. \code{as.data.frame(x, part = )} gives the other tables of
+every level too: the \code{axes} and their share of the variance, the
+\code{loadings}, the constraints (\code{biplot}), and \code{fit}, which has a row per
+level (R-squared, stress, ...). \code{\link[=split_level]{split_level()}} gives one level's
+ordination.
+\item \strong{The axes of different levels are not the same axes.} Each ordination
+finds the directions in which its own samples differ, and their signs
+and (for \code{\link[=nmds]{nmds()}}, \code{\link[=tsne]{tsne()}}, \code{\link[=umap]{umap()}} and the like) rotation are
+arbitrary. What can be compared is the picture: how well groups separate,
+which samples stand apart, how much the first axes explain. To place the
+samples of every level on the same axes, ordinate them together, without
+\code{split}, and colour them by it.
+\item \strong{A level with too few samples} for the method, or whose samples don't
+differ, has the \code{reason} in place of scores.
+\item \strong{What is fitted to it follows.} \code{\link[=envfit]{envfit()}}, \code{\link[=ord_surface]{ord_surface()}} and
+\code{\link[=ord_biplot]{ord_biplot()}} of a split ordination fit each level's variables or
+features to that level's axes, and give a split result, with p-values
+adjusted over the levels.
+\item \strong{The plot} (\code{\link[=plot_scatter]{plot_scatter()}}) is a panel per level, with axes of its
+own, one colour per group in all, and one legend. \code{ellipses}, \code{hulls},
+\code{spiders} and biplot arrows are each level's, and \code{\link[=plot_envfit]{plot_envfit()}} and
+\code{\link[=plot_contour]{plot_contour()}} with \code{add = TRUE} draw over the panels.
+}
+}
+
 \section{Plots}{
 
 
@@ -223,6 +263,11 @@ per level, with \code{alpha}'s line in each. They name the 3 most significant
 features of each panel (\code{labels}), as many as have room. A model's panels
 show one coefficient (\code{covariate}), by default the first of the term of
 interest. Their other plots, with a row per feature, are for one level.
+\item \code{\link[=plot_scatter]{plot_scatter()}} of an ordination, \code{\link[=plot_envfit]{plot_envfit()}} and \code{\link[=plot_contour]{plot_contour()}}
+draw a panel per level, each with axes of its own. The functions' other
+plot, \code{\link[=plot_rank]{plot_rank()}}, is for one level: it names features, by loadings on
+axes that differ between the levels.
+\item \code{\link[=plot_composition]{plot_composition()}} with \code{split} draws its bars in a panel per level.
 }
 
 P-values shown are the adjusted ones, over all the levels, as the caption
@@ -238,7 +283,8 @@ small for that many. Default: \code{12} (for \code{\link[=plot_dotchart]{plot_do
 a row per level, \code{50}).
 \item \code{shared_axes}: which axes the panels share: \code{"both"}, \code{"x"}, \code{"y"} or
 \code{"none"}. \code{NULL} (the default) for the plot's own choice, \code{"both"} for
-those of alpha diversity and differential abundance.
+those of alpha diversity and differential abundance, \code{"none"} for those
+of ordinations.
 }
 }
 
@@ -280,6 +326,13 @@ those of alpha diversity and differential abundance.
     res <- linda(counts, groups = 'diet', data = meta, split = 'site')
     head(res)
     plot_volcano(res)
+
+    # An ordination of each site's samples, in panels.
+    counts <- matrix(rpois(72 * 10, 20), 72)
+    counts[meta$diet == 'high', 1:3] <- 2 * counts[meta$diet == 'high', 1:3]
+    ord <- pcoa(bray(counts), data = meta, split = 'site')
+    plot_scatter(ord, 'diet', meta, ellipses = 'data')
+    as.data.frame(ord, part = 'axes')
 
 }
 \references{

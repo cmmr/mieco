@@ -429,28 +429,38 @@ split_kinds <- function () unique(unlist(lapply(FN_RETURNS[names(SPLIT_FNS)], `[
 schema_kind_split <- function (kind, plot) {
   tier <- if (kind %in% split_kinds()) split_plot_tier(kind, plot) else 'none'
   if (tier == 'none') return (NULL)
-  fmls <- formals(plot_split)[SPLIT_PLOT_ARGS]
-  if (tier == 'combined') fmls$shared_axes <- NULL
-  text <- rd_section_items('mieco_split', 'Plots')
   list(
     shows       = tier,
     shared_axes = if (tier == 'panels') split_axes(kind, plot),
-    args        = unname(lapply(stats::setNames(nm = names(fmls)), function (nm)
-      schema_param('plot_split', nm, fmls[[nm]], plot = plot, text = text[[nm]]))) )
+    args        = schema_split_args(plot, tier == 'combined') )
 }
 
 # A function's `split`: how many columns it takes, whether it has p-values
 # to adjust over the levels, and how each plot of its results shows them.
 # NULL for a function that doesn't take it.
 schema_split <- function (fn) {
-  if (!'split' %in% names(formals(schema_fun(fn)))) return (NULL)
+  # A function that goes through the levels of a split ordination.
+  follows <- isTRUE(SPLIT_FNS[[fn]]$follows)
+  if (!follows && !'split' %in% names(formals(schema_fun(fn)))) return (NULL)
   kind  <- FN_RETURNS[[fn]]$kind
+  # plot_composition(), which draws the panels itself.
+  if (is.null(kind))
+    return (list(max_columns = 1L, adjust = FALSE, plots = list(composition = 'panels'), args = schema_split_args('composition')))
   plots <- c(split_own_plots(kind), plots_of(kind))
   shows <- vapply(stats::setNames(nm = plots), function (p) split_plot_tier(kind, p), '')
-  list(
-    max_columns = 1L,
-    adjust      = length(SPLIT_FNS[[fn]]$tables) > 0L || fn %in% names(WRAPPER_REGISTRY),
-    plots       = as.list(shows[shows != 'none']) )
+  c(if (follows) list(follows = SPLIT_FNS[[fn]]$input), list(
+    max_columns = if (follows) 0L else 1L,
+    adjust      = length(SPLIT_FNS[[fn]]$tables) > 0L || fn %in% setdiff(names(WRAPPER_REGISTRY), c('dist_ord', 'count_ord')),
+    plots       = as.list(shows[shows != 'none']) ))
+}
+
+# The arguments that a figure of panels takes beside its plot's own.
+schema_split_args <- function (plot, combined = FALSE) {
+  fmls <- formals(plot_split)[SPLIT_PLOT_ARGS]
+  if (combined) fmls$shared_axes <- NULL
+  text <- rd_section_items('mieco_split', 'Plots')
+  unname(lapply(stats::setNames(nm = names(fmls)), function (nm)
+    schema_param('plot_split', nm, fmls[[nm]], plot = plot, text = text[[nm]])))
 }
 
 
@@ -972,7 +982,13 @@ schema_wrapper <- function (fn) {
 #'   takes; `adjust`, whether it has p-values to adjust over the levels
 #'   (`split_adjust`); and `plots`, how each plot of its results shows the
 #'   levels, `"panels"` or `"combined"`, named by plot; those not named
-#'   can't. A form offers the split only where this is present.
+#'   can't. A form offers the split only where this is present, with a
+#'   `max_columns` above 0. It is 0 for a function that has no argument
+#'   `split` but goes through the levels of its input when that is a split
+#'   result: `follows` is then the input's name ([envfit()]'s `"ord"`). A
+#'   wrapper's `adjust` is for all its methods; one that only some have is in
+#'   those methods' own entries. [plot_composition()], which draws the panels
+#'   itself, has the arguments for them as `args`, described as in `kinds`.
 #' * `rules`: Constraints between arguments, when there are any: a list of
 #'   rules, each with `when` (conditions, as for an argument, all of which
 #'   must hold for the rule to apply; absent, it always applies) and one

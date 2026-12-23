@@ -16,6 +16,8 @@ envfit(
   permutations = 999L,
   strata = NULL,
   seed = 0L,
+  p_adjust = "holm",
+  split_adjust = c("all", "level"),
   cpus = n_cpus()
 )
 }
@@ -23,7 +25,9 @@ envfit(
 \item{ord}{An ordination: a numeric matrix with one row per sample and
 one column per axis, such as from \code{\link[=pcoa]{pcoa()}}, \code{\link[=pca]{pca()}}, \code{\link[=nmds]{nmds()}},
 \code{\link[=dbrda]{dbrda()}}, \code{\link[=tsne]{tsne()}}, or \code{\link[=umap]{umap()}}. A data frame of numeric columns
-also works.}
+also works. An ordination made with \code{split} (\link{mieco_split}) has the
+variables fitted within each level, to that level's axes: a split
+result, without the split column among the variables.}
 
 \item{data}{Sample metadata to fit: a data frame with one row per
 sample. Numeric columns are fitted as vectors (arrows), and factor,
@@ -85,6 +89,15 @@ permutation).}
 
 \item{seed}{An integer seed for the random permutations. The same seed
 gives the same p-values. Default: \code{0}}
+
+\item{p_adjust}{When \code{ord} is a split ordination (see \link{mieco_split}),
+which fits the variables within each level: how to adjust each
+variable's p-values over the levels, any method of
+\code{\link[stats:p.adjust]{stats::p.adjust()}} (\code{'holm'}, the default; \code{'BH'}; \code{'none'}; ...).}
+
+\item{split_adjust}{When \code{ord} is a split ordination: \code{'all'} (the
+default) adjusts over the levels, \code{'level'} leaves each level's
+p-values as they are.}
 
 \item{cpus}{How many parallel processing threads should be used. The
 default, \code{n_cpus()}, is the CPU cores this R process may use,

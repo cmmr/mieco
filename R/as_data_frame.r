@@ -38,7 +38,7 @@
 #' | Kind of result | Parts, the default first |
 #' | :--- | :--- |
 #' | tests (`test`) | `test`, `table` (with `by`), `pairwise` (with `pairwise = TRUE`), `kernels` ([mirkat()]: each distance matrix) |
-#' | ordinations (`ord`) | `scores`, `axes` (eigenvalues; gradient lengths for [dca()]), `loadings`, `biplot`, `cv_error` ([rpca_joint()]), `state_loadings`, `trajectories`, `feature_trajectories` ([ctf()]) |
+#' | ordinations (`ord`) | `scores`, `axes` (eigenvalues; gradient lengths for [dca()]), `loadings`, `biplot`, `fit` (one row: stress, R-squared, [capda()]'s test, ..., of the methods that have them), `cv_error` ([rpca_joint()]), `state_loadings`, `trajectories`, `feature_trajectories` ([ctf()]) |
 #' | [assoc_network()] | `nodes`, `edges`, `global` |
 #' | [assoc_network_compare()] | `nodes`, `global`, `jaccard`, `clusters`, `edges_x`, `edges_y`, `ari` |
 #' | [beta_partition_multi()] | `value`, `draws` (with `n_sites`) |
@@ -166,7 +166,7 @@ result_parts <- function (x) {
 # parts), the default first.
 RESULT_PARTS <- list(
   test               = c('test', 'table', 'pairwise', 'kernels'),
-  ord                = c('scores', 'axes', 'loadings', 'biplot', 'cv_error', 'state_loadings', 'trajectories', 'feature_trajectories'),
+  ord                = c('scores', 'axes', 'loadings', 'biplot', 'fit', 'cv_error', 'state_loadings', 'trajectories', 'feature_trajectories'),
   network            = c('nodes', 'edges', 'global'),
   network_compare    = c('nodes', 'global', 'jaccard', 'clusters', 'edges_x', 'edges_y', 'ari'),
   beta_partition_multi = c('value', 'draws'),
@@ -438,6 +438,7 @@ as_data_frame_mieco_ord <- function (x, part = 'scores', ...) {
     },
     loadings = ord_loadings_frame(attr(x, 'loadings', exact = TRUE)),
     biplot   = id_frame(attr(x, 'biplot', exact = TRUE), 'variable'),
+    fit      = one_row(attributes(x)[ord_fit_names(x)]),
     cv_error = attr(x, 'cv_error', exact = TRUE),
     state_loadings       = ctf_state_frame(x),
     trajectories         = attr(x, 'trajectories', exact = TRUE),
@@ -445,9 +446,21 @@ as_data_frame_mieco_ord <- function (x, part = 'scores', ...) {
 }
 has_parts_mieco_ord <- function (x, part) {
   if (part %in% c('scores', 'axes')) return (TRUE)
+  if (part == 'fit') return (length(ord_fit_names(x)) > 0L)
   m <- attr(x, part, exact = TRUE)
   if (part %in% c('cv_error', 'trajectories', 'feature_trajectories')) return (is.data.frame(m))
   is.matrix(m) && nrow(m) > 0L
+}
+
+# How well the ordination fits, or separates the groups: the single numbers
+# of its method that say so, those it has.
+ORD_FIT <- c('stress', 'kl_divergence', 'r_squared', 'adj_r_squared', 'r2x', 'r2y', 'ss', 'rv', 'trace_stat', 'p_value', 'n_perm')
+ord_fit_names <- function (x) {
+  a  <- attributes(x)
+  nm <- intersect(ORD_FIT, names(a))
+  # (Without constraints, rda() and cca() explain nothing by them.)
+  if (!is.null(a$constrained_eig) && !length(a$constrained_eig)) nm <- setdiff(nm, c('r_squared', 'adj_r_squared'))
+  nm[vapply(a[nm], function (v) is.numeric(v) && length(v) == 1L, logical(1))]
 }
 
 # An ordination's scores, with a column `test` after the samples when it

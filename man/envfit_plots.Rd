@@ -31,10 +31,12 @@ Given to \code{plot()} or to \code{\link[=plot_envfit]{plot_envfit()}}, after \c
 \itemize{
 \item \code{add}: Whether to add to the current plot, such as \code{plot(ord)} of the
 ordination that \code{x} was fitted to (\code{TRUE}), or start a new one
-(\code{FALSE}, the default).
+(\code{FALSE}, the default). For a split result, to each panel of the split
+ordination.
 \item \code{axes}: Which two of \code{x}'s axes to draw, by number among them. Default
 \code{c(1, 2)}.
-\item \code{p_max}: Draw only the variables with a \code{p_value} at most \code{p_max}.
+\item \code{p_max}: Draw only the variables with a \code{p_value} at most \code{p_max} (of a
+split result, \link{mieco_split}, a \code{p_adjusted}).
 Default \code{1}: all of them (including those with no p-value).
 \item \code{col}: The colour of the arrows and labels.
 \item \code{...}: With \code{add = FALSE}, passed on to \code{\link[graphics:plot.default]{graphics::plot.default()}},

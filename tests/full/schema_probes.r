@@ -439,7 +439,16 @@ SPLIT_PROBES <- list(
   ancombc2       = quote(ancombc2(cz, 'grp', meta, split = rep(c('u', 'v'), 10), cpus = cpus)),
   maaslin3       = quote(maaslin3(cz, ~ x, meta, n_draws = 50L, split = 'grp', cpus = cpus)),
   dirmult_ttest  = quote(dirmult_ttest(counts, 'grp', meta, n_draws = 8L, split = rep(c('u', 'v'), 10), cpus = cpus)),
-  da_test        = quote(da_test(cz, 'ancom', 'grp', meta, split = rep(c('u', 'v', 'v', 'w', 'w'), 4), cpus = cpus)) )
+  da_test        = quote(da_test(cz, 'ancom', 'grp', meta, split = rep(c('u', 'v', 'v', 'w', 'w'), 4), cpus = cpus)),
+
+  # Ordinations, and what is fitted to them.
+  pcoa           = quote(pcoa(dm, data = meta, split = 'grp', cpus = cpus)),
+  capda          = quote(capda(dm, 'grp', meta, n_pcoa_axes = 2, permutations = 99, split = rep(c('u', 'v'), 10), cpus = cpus)),
+  dbrda          = quote(dbrda(dm, ~ g3 + x, meta, split = 'grp', cpus = cpus)),
+  pca            = quote(pca(counts, norm = 'clr', data = meta, split = 'grp', cpus = cpus)),
+  cca            = quote(cca(counts, 'g3', meta, permutations = 9, split = 'grp', cpus = cpus)),
+  envfit         = quote(envfit(pcoa(dm, data = meta, split = 'grp'), meta[, c('x', 'g3')], permutations = 99, cpus = cpus)),
+  ord_biplot     = quote(ord_biplot(pcoa(dm, data = meta, split = 'grp'), counts, cpus = cpus)) )
 
 
 # Results for the plots of kinds that SCHEMA_PROBES's results don't have:
@@ -857,6 +866,12 @@ SCHEMA_PROBE_SKIP <- list(
   # n_knots = 4 (kept small for the tensor product of 20 samples).
   'ord_surface$family'            = c('"binomial"', '"quasibinomial"', '"betar"'),
   'ord_surface$bs'                = '"ds"',
+  # Only for an `ord` made with `split`, which the probe's isn't; the
+  # function refuses them for another (tests/full/build/test-split_ord.r).
+  'envfit$p_adjust'               = 'all',
+  'envfit$split_adjust'           = 'all',
+  'ord_surface$p_adjust'          = 'all',
+  'ord_surface$split_adjust'      = 'all',
   'combat$max_iters'              = 'min',
   'coda_lasso_pairwise$max_iters' = 'min',
   'elastic_net$max_iters'         = 'min',

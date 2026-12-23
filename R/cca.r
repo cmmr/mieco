@@ -19,6 +19,7 @@
 #'
 #' @inheritParams rda
 #' @inheritParams permanova
+#' @inheritParams split_ordination
 #'
 #' @param counts  A numeric matrix of non-negative feature abundances
 #'        (samples \eqn{\times} features), or any of the table types listed
@@ -206,6 +207,8 @@
 #' @inheritSection ordination_section Ordination result
 #' @inheritSection documentation Input Types
 #'
+#' @inheritSection mieco_split Splitting an ordination
+#'
 #' @seealso [ca()], [rda()], [dbrda()], [pca()], [count_ord()]
 #'
 #' @export
@@ -225,7 +228,7 @@
 #'
 cca <- function (
     counts, formula = NULL, data = NULL, groups = NULL, margin = 1L, n_axes = 3L,
-    permutations = 1000L, seed = 0L, cpus = n_cpus() ) {
+    permutations = 1000L, seed = 0L, split = NULL, cpus = n_cpus() ) {
   mieco_begin('cca')
 
   # The second argument takes a formula or, as shorthand, one variable
@@ -241,6 +244,7 @@ cca <- function (
       formula <- NULL
     }
   }
+  if (!is.null(split)) return (split_run(environment()))
 
   env       <- parent.frame()
   no_groups <- missing(groups)
@@ -343,6 +347,7 @@ cca_row_weights <- function (w, labels) {
 #' correspondence analysis.
 #'
 #' @inheritParams cca
+#' @inheritParams split_ordination
 #'
 #' @param counts  A numeric matrix of non-negative feature abundances
 #'        (samples \eqn{\times} features), or any of the table types listed
@@ -439,6 +444,8 @@ cca_row_weights <- function (w, labels) {
 #' @inheritSection ordination_section Ordination result
 #' @inheritSection documentation Input Types
 #'
+#' @inheritSection mieco_split Splitting an ordination
+#'
 #' @seealso [cca()], [dca()], [pca()], [count_ord()]
 #'
 #' @export
@@ -452,8 +459,11 @@ cca_row_weights <- function (w, labels) {
 #'     # The same as cca() without constraints.
 #'     all.equal(unclass(ord), unclass(cca(ex_counts)), check.attributes = FALSE)
 #'
-ca <- function (counts, margin = 1L, n_axes = 3L, cpus = n_cpus()) {
+ca <- function (
+    counts, margin = 1L, n_axes = 3L, data = NULL, split = NULL,
+    cpus = n_cpus() ) {
   mieco_begin('ca')
+  if (!is.null(split)) return (split_run(environment()))
 
   validate_counts()
   validate_margin()

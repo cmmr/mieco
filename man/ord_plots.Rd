@@ -28,6 +28,14 @@ loadings, the arrows of numeric constraints, factor or group centroids,
 and the target of a Procrustes rotation. Groups of samples can be
 outlined with ellipses, convex hulls or spiders. Nothing else is
 recomputed: this is a quick look at results already in hand.
+
+An ordination of each level of a column (\code{split}, see \link{mieco_split}) is
+drawn as a panel per level: \code{groups}, \code{data} and the other arguments are for
+the samples of all the levels, as without a split, and so are the colours
+and the legend. A level whose ordination has fewer axes than are drawn says
+so in its panel. \code{arrows} are then the \code{\link[=ord_biplot]{ord_biplot()}} of the split
+ordination.
+
 \code{\link[=plot_scatter]{plot_scatter()}} also draws a numeric matrix from anywhere, with a row
 per sample and two or more columns, as an ordination.
 
@@ -306,6 +314,7 @@ Drawn as arrows for \code{\link[=pca]{pca()}}, \code{\link[=rpca]{rpca()}}, \cod
 of \code{\link[=ca]{ca()}}, \code{\link[=cca]{cca()}} and \code{\link[=dca]{dca()}}. With \code{scaling = 'contribution'}, those
 contributing most to the plane first. With \code{arrows}, how many of them
 to draw.
+In the small panels of a split ordination the default is fewer.
 \item \code{arrows}: Features of a table to draw as arrows in place of the
 loadings: the result of \code{\link[=ord_biplot]{ord_biplot()}} for this
 ordination, such as \code{ord_biplot(ord, count_rollup(counts, "Genus"))}

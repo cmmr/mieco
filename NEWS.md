@@ -3979,9 +3979,6 @@
   * `mirkat()`, `mantel()` and `mantel_partial()` have gained `p_adjust`, for
     `split` alone. `as.data.frame(x, part = 'kernels')` gives `mirkat()`'s
     table of distance matrices.
-  * A model whose only category is the same in every sample is an input
-    error that names the variable, in place of R's "contrasts can be applied
-    only to factors with 2 or more levels".
 
 * **`split` on differential abundance**: `da_test()` and every method it runs.
   * One table with the features of every level, their p-values adjusted over
@@ -4001,3 +3998,27 @@
     other tables of `da_lm()` (`"pairwise"`, `"means"`), `limma()`,
     `limma_voom()` and `edger()` (`"f_test"`) and `edger_lrt()`
     (`"lr_test"`).
+
+* **`split` for ordinations and composition plots.**
+  * `dist_ord()`, `count_ord()` and each of their methods take `split`:
+    `pcoa(dm, data = meta, split = 'Body Site')` ordinates each site's
+    samples on their own and returns one table of scores, with the axes,
+    loadings, constraints and fit of every level as its other parts. The
+    methods without a model of the samples have gained `data` for it, and
+    `capda()`, whose test's p-values are adjusted over the levels, `p_adjust`
+    and `split_adjust`.
+  * `plot_scatter()` draws a panel per level, each with its own axes and
+    percentages, every group in one colour throughout, and one legend.
+  * `envfit()`, `ord_surface()` and `ord_biplot()` of a split ordination fit
+    each level's variables or features to its own axes. `plot_envfit()` and
+    `plot_contour()` draw them in panels, or over the ordination's with `add =
+    TRUE`.
+  * `plot_composition(split = )` draws a panel per level, with the features,
+    colours, order of the samples and legend chosen once from all of them.
+  * `as.data.frame(ord, part = 'fit')` is new: an ordination's stress,
+    R-squared, or `capda()`'s test, as one row.
+  * In the panels of a level that has no result, a colon follows "Not
+    tested". Arguments given by position to the plot of a split result
+    (`plot_box(res, 'observed')`) are no longer lost.
+  * A model whose variable has one category only (`rda()`, `dbrda()`,
+    `permanova()`, ...) says so, in place of R's error about contrasts.

@@ -21,6 +21,7 @@
 #' and random seeds.
 #'
 #' @inheritParams documentation
+#' @inheritParams split_ordination
 #'
 #' @param dm  A `dist` object, such as from [beta_div()] or [bray()], or a
 #'        symmetric numeric matrix of distances. Must not contain `NA`s or
@@ -205,6 +206,8 @@
 #'
 #' @inheritSection ordination_section Ordination result
 #'
+#' @inheritSection mieco_split Splitting an ordination
+#'
 #' @seealso [umap()], [tsne()], [pacmap()], [pcoa()], [dist_ord()],
 #'   [beta_div()]
 #'
@@ -218,8 +221,9 @@
 largevis <- function (
     dm, n_axes = 2L, perplexity = 'auto', n_neighbors = 'auto', n_epochs = 'auto',
     learning_rate = 1, negative_sample_rate = 5, repulsion_strength = 7,
-    init = 'pcoa', seed = 0L, cpus = n_cpus() ) {
+    init = 'pcoa', seed = 0L, data = NULL, split = NULL, cpus = n_cpus() ) {
   mieco_begin('largevis')
+  if (!is.null(split)) return (split_run(environment()))
 
   validate_cpus()
   validate_seed()

@@ -23,8 +23,8 @@
     bad
   }
 
-  expect_identical(shadowed(dist_ord,  list_dist_ords('func'),  passed = c('groups', 'data', 'given', 'formula')), character(0))
-  expect_identical(shadowed(count_ord, list_count_ords('func'), passed = c('groups', 'data', 'given', 'formula')), character(0))
+  expect_identical(shadowed(dist_ord,  list_dist_ords('func'),  passed = c('groups', 'data', 'given', 'formula', 'split', 'split_adjust')), character(0))
+  expect_identical(shadowed(count_ord, list_count_ords('func'), passed = c('groups', 'data', 'given', 'formula', 'split', 'split_adjust')), character(0))
   expect_identical(shadowed(dist_test, list_dist_tests('func'), passed = c('groups', 'data', 'given', 'formula', 'split', 'split_adjust')), character(0))
   expect_identical(shadowed(replace_zeros, list_zero_replacements('func')), character(0))
   expect_identical(shadowed(da_test, list_da_tests('func'), passed = c('groups', 'data', 'given', 'formula', 'split', 'split_adjust')), character(0))
@@ -44,8 +44,8 @@
 
   # The wrappers' own arguments, which the rule protects. Changing them
   # changes what methods may take.
-  expect_identical(names(formals(dist_ord)),  c('dm', 'method', 'groups', 'data', 'given', '...', 'formula'))
-  expect_identical(names(formals(count_ord)), c('counts', 'method', 'groups', 'data', 'given', '...', 'formula'))
+  expect_identical(names(formals(dist_ord)),  c('dm', 'method', 'groups', 'data', 'given', '...', 'formula', 'split'))
+  expect_identical(names(formals(count_ord)), c('counts', 'method', 'groups', 'data', 'given', '...', 'formula', 'split'))
   expect_identical(names(formals(dist_test)), c('dm', 'test', 'groups', 'data', 'given', '...', 'formula', 'split'))
   expect_identical(names(formals(replace_zeros)), c('counts', 'method', '...'))
   expect_identical(names(formals(da_test)), c('counts', 'test', 'groups', 'data', 'given', '...', 'formula', 'split'))

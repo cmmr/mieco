@@ -37,7 +37,7 @@
   expect_equal(l$statistic, their(l, ref$lagrange_subject, 'stat'), tolerance = 1e-5)
   expect_equal(l$se,        their(l, ref$lagrange_subject, 'se'),   tolerance = 1e-6)
 
-  one <- data.frame(covariate = 'year', feature = ref$sandwich_year$coef$feature[c(5, 10)])
+  one <- data.frame(covariate = 'year', feature = ref$sandwich_year$coef$feature[c(5, 10)], stringsAsFactors = FALSE)
   s <- rademu(ref$sandwich_year$Y, ~ g + year, ref$sandwich_year$data, score_tests = one, cpus = 1)
   k <- !is.na(s$statistic)
   expect_identical(sum(k), 2L)

@@ -14,6 +14,7 @@ meta <- data.frame(
 meta$visit <- rep(c('v1', 'v2'), 36)
 meta$treat <- rep(rep(c('t', 'u'), each = 2), 18)
 site <- meta$`Body Site`
+with_col <- function (nm, v) { meta[[nm]] <- v; meta }
 cts  <- matrix(rpois(n * 12, 15), n, 12, dimnames = list(rownames(meta), paste0('F', 1:12)))
 cts[site == 'gut' & meta$arm == 'x', 1:4] <- cts[site == 'gut' & meta$arm == 'x', 1:4] * 3L
 dm   <- bray(cts, cpus = 1)
@@ -148,7 +149,7 @@ expect_silent(r <- permdisp(dm, 'diet', one, permutations = P, split = S, cpus =
 expect_true(grepl('only one group', r$reason[i]))
 u <- ns$split_untestable
 expect_identical(conditionMessage(u(list(fit = list(statistic = c(F = NaN)), said = list(), n = 3L))$error), 'Its statistic is undefined.')
-expect_error(permdisp(dm, 'diet', transform(meta, diet = 'a', check.names = FALSE), permutations = P, split = S, cpus = 1), 'only one group')
+expect_error(permdisp(dm, 'diet', with_col('diet', 'a'), permutations = P, split = S, cpus = 1), 'only one group')
 
 
 # Permutations: too few for so many tests; a matrix. ====
@@ -162,7 +163,7 @@ expect_warning(anosim(dm, 'diet', meta, pairwise = TRUE, permutations = P, split
 expect_silent(mirkat(dm, 'arm', meta, split = S, permutations = 9, cpus = 1))    # none are used
 expect_silent(z <- permanova(dm, 'arm', meta, permutations = 0, split = S, cpus = 1))
 expect_true(all(is.na(z$p_value)) && all(is.finite(z$statistic)))
-expect_error(permanova(dm, 'arm', meta, permutations = t(replicate(9, sample(n))), split = S), 'which can\'t be used in each level of `split`', fixed = TRUE)
+expect_error(permanova(dm, 'arm', meta, permutations = t(replicate(9, sample(n))), split = S), 'which can\'t follow the split', fixed = TRUE)
 
 
 # Arguments. ====
@@ -265,12 +266,12 @@ expect_true(has(words(plot(rm18), 4, 3), 'the first '))
 expect_true(has(words(plot(rm18, max_panels = 5)), 'the first 5 of 18 levels'))
 
 # Bars and histograms, in panels.
-mr <- mrpp(dm, 'diet', transform(meta, diet = ifelse(site == 'gut' & diet == 'c', 'a', diet), check.names = FALSE), permutations = P, split = S, cpus = 1)
+mr <- mrpp(dm, 'diet', with_col('diet', ifelse(site == 'gut' & meta$diet == 'c', 'a', meta$diet)), permutations = P, split = S, cpus = 1)
 w  <- words(plot_bar(mr))
 expect_true(all(c('a', 'b', 'c', 'gut', 'oral', 'skin') %in% w))            # a place for the group that one lacks
 expect_true(has(w, 'delta = ') && has(w, 'P-values adjusted'))
 w  <- words(plot_bar(suppressWarnings(permdisp(dm, 'diet', one, permutations = P, split = S, cpus = 1))))
-expect_true(has(w, 'Not tested. groups has only one group'))
+expect_true(has(w, 'Not tested: groups has only one group'))
 w  <- words(plot(res, main = '', xlab = ''))
 expect_true(!has(w, 'PERMANOVA') && 'gut' %in% w)
 nl <- res                                                                    # a level whose permutations gave no statistic

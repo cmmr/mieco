@@ -51,6 +51,7 @@
 #'
 #' @inheritParams rpca
 #' @inheritParams documentation
+#' @inheritParams split_ordination
 #'
 #' @param counts   A numeric matrix of count data (samples \eqn{\times}
 #'        features), or any of the other objects listed in "Input Types".
@@ -198,6 +199,8 @@
 #' @inheritSection ordination_section Ordination result
 #' @inheritSection documentation Input Types
 #'
+#' @inheritSection mieco_split Splitting an ordination
+#'
 #' @seealso [rpca()], the same without a tree; [count_ord()]; the UniFrac
 #'   family ([unweighted_unifrac()], [weighted_unifrac()], ...), the
 #'   phylogenetic distances whose compositional counterpart this is;
@@ -226,8 +229,11 @@ rpca_phylo <- function (
     min_depth             = 0L,
     distances             = FALSE,
     node_counts           = FALSE,
+    data                  = NULL,
+    split                 = NULL,
     cpus                  = n_cpus() ) {
   mieco_begin('rpca_phylo')
+  if (!is.null(split)) return (split_run(environment()))
 
   validate_counts()
   validate_margin()

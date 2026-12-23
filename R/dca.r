@@ -27,6 +27,7 @@
 #' the arch.
 #'
 #' @inheritParams ca
+#' @inheritParams split_ordination
 #'
 #' @param n_segments   How many segments the earlier axes are cut into to
 #'        detrend a later one: a whole number from 10 to 46. More segments
@@ -197,6 +198,8 @@
 #' @inheritSection ordination_section Ordination result
 #' @inheritSection documentation Input Types
 #'
+#' @inheritSection mieco_split Splitting an ordination
+#'
 #' @seealso [ca()], [cca()], [rda()], [nmds()], [count_ord()]
 #'
 #' @export
@@ -214,8 +217,9 @@
 #'
 dca <- function (
     counts, margin = 1L, n_axes = 3L, n_segments = 26L, n_rescales = 4L,
-    downweight = FALSE, cpus = n_cpus() ) {
+    downweight = FALSE, data = NULL, split = NULL, cpus = n_cpus() ) {
   mieco_begin('dca')
+  if (!is.null(split)) return (split_run(environment()))
 
   validate_counts()
   validate_margin()

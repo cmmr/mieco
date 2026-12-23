@@ -15,6 +15,7 @@
 #'
 #' @inherit pseudocount_section
 #' @inheritParams plsda
+#' @inheritParams split_ordination
 #'
 #' @param n_features  The number of features each component keeps
 #'        (`mixOmics`' `keepX`): one whole number for every component, or
@@ -186,6 +187,8 @@
 #' @inheritSection ordination_section Ordination result
 #' @inheritSection documentation Input Types
 #'
+#' @inheritSection mieco_split Splitting an ordination
+#'
 #' @seealso [splsda_tune()], [predict.mieco()], [plsda()],
 #'   [oplsda()], [permanova()], [count_ord()]
 #'
@@ -213,8 +216,9 @@
 splsda <- function (
     counts, groups, data = NULL, n_features = 10L, margin = 1L,
     norm = 'none', pseudocount = 'auto', scale = TRUE, n_axes = 2L,
-    max_iters = 500L, tol = 1e-6, cpus = n_cpus() ) {
+    max_iters = 500L, tol = 1e-6, split = NULL, cpus = n_cpus() ) {
   mieco_begin('splsda')
+  if (!is.null(split)) return (split_run(environment()))
 
   if (missing(groups)) groups <- NULL
 

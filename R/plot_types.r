@@ -391,7 +391,7 @@ plot_route <- function (.plot, x, ...) {
 
   args <- plot_sample_data(f, list(...))
   if (parts) {
-    own <- names(args) %in% SPLIT_PLOT_ARGS
+    own <- (names(args) %||% rep('', length(args))) %in% SPLIT_PLOT_ARGS
     return (invisible(do.call(plot_split, c(list(x, type, args[!own]), args[own]))))
   }
   if ('type' %in% names(formals(f)) && !'type' %in% names(args)) args$type <- type
@@ -426,15 +426,28 @@ plot_sample_data <- function (f, args) {
     return (args)
   }
   if (!'data' %in% names(formals(f))) return (args)
-  ph  <- lapply(seq_along(args), function (i) as.name(paste0('.arg', i)))
-  names(ph) <- nms
-  mc  <- tryCatch(
-    match.call(f, as.call(c(list(as.name('f'), as.name('.x')), ph))),
-    error = function (e) NULL )
-  at  <- if (!is.null(mc) && is.name(mc$data)) match(as.character(mc$data), paste0('.arg', seq_along(args)))
-  if (length(at) == 1L && !is.na(at) && !is.null(args[[at]]))
+  at <- match('data', names(plot_name_args(f, args)))
+  if (!is.na(at) && !is.null(args[[at]]))
     args[at] <- list(sample_data(args[[at]]))
   args
+}
+
+
+# The arguments `args` of the drawing function `f` (after `x`), with those
+# given by position named: '' for one that `f` has no name for (in its `...`).
+plot_name_args <- function (f, args) {
+  if (!length(args)) return (args)
+  nms <- names(args)
+  if (is.null(nms)) nms <- rep('', length(args))
+  ids <- paste0('.arg', seq_along(args))
+  mc  <- tryCatch(
+    match.call(f, as.call(c(list(as.name('f'), as.name('.x')), stats::setNames(lapply(ids, as.name), nms)))),
+    error = function (e) NULL )
+  for (nm in names(mc)[-1L]) {
+    at <- if (nzchar(nm) && is.name(mc[[nm]])) match(as.character(mc[[nm]]), ids) else NA
+    if (!is.na(at)) nms[[at]] <- nm
+  }
+  stats::setNames(args, nms)
 }
 
 

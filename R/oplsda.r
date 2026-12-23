@@ -16,6 +16,7 @@
 #'
 #' @inherit pseudocount_section
 #' @inheritParams plsda
+#' @inheritParams split_ordination
 #'
 #' @param groups  The known group of each sample: a vector or factor with
 #'        one value per sample, matched to the samples in `counts` by name
@@ -174,6 +175,8 @@
 #' @inheritSection ordination_section Ordination result
 #' @inheritSection documentation Input Types
 #'
+#' @inheritSection mieco_split Splitting an ordination
+#'
 #' @seealso [plsda()], [pca()], [permanova()], [count_ord()]
 #'
 #' @export
@@ -198,8 +201,10 @@
 #'
 oplsda <- function (
     counts, groups, data = NULL, margin = 1L, norm = 'none',
-    pseudocount = 'auto', scale = TRUE, n_orthogonal = 1L, cpus = n_cpus() ) {
+    pseudocount = 'auto', scale = TRUE, n_orthogonal = 1L, split = NULL,
+    cpus = n_cpus() ) {
   mieco_begin('oplsda')
+  if (!is.null(split)) return (split_run(environment()))
 
   if (missing(groups)) groups <- NULL
 
