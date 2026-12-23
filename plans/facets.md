@@ -156,9 +156,10 @@ rbiom, whose whole table includes the metrics.
 | `alpha_lm` | per metric and term, over levels | pairs, means: per metric, over levels × rows | as above |
 | `permanova`, `anosim`, `mrpp`, `permdisp`, `mirkat`, `mantel` | over levels | `table`: per term, over levels; `pairwise`: over levels × pairs (`permdisp`: both of its adjusted columns) | as above |
 | `da_test`: models | per covariate, over levels × features | `da_lm()` pairs and means: per pair or mean, over levels × features; F-tests over levels × features | per covariate, over features |
-| `maaslin2`, `maaslin3` | over levels × features × covariates, as MaAsLin adjusts; each of `maaslin3`'s p-value columns apart | | the function's own |
+| `maaslin2`, `maaslin3` | over levels × features × covariates, as MaAsLin adjusts; `maaslin3`'s abundance and prevalence p-values together (as MaAsLin 3 does in one table), its joint ones apart | | the function's own |
 | `da_wilcoxon`, `da_ttest`, `dirmult_ttest`, `edger_exact`, `metagenomeseq`, `indicator_species` | over levels × features | | the function's own |
-| `ancom`, `fastancom`, `lefse` | `reject` comes from W or the LDA score, so it stays each level's own; `p_adjusted`, where there is one, is pooled | | the function's own |
+| `fastancom`, `lefse` | `reject` comes from W or the LDA score, so it stays each level's own; `p_adjusted` is pooled | | the function's own |
+| `ancom` | no p-value per feature: `'own'`, as the next-to-last row | | the function's own |
 | `cross_assoc` | over levels × features × variables | | the function's own |
 | `simper` | per pair, over levels × taxa | | the function's own |
 | `envfit` | per variable, over levels (it reports no adjustment alone) | | none |
@@ -170,7 +171,8 @@ filtered features (`p_adjusted` `NA`) stay `NA` and are left out of the
 pooled family.
 **`dirmult_ttest()`** also requires its interval to exclude 0, and
 **`ancombc2()`** has `reject_robust`: both are made again from the pooled
-`p_adjusted` and the stored conditions.
+`p_adjusted`, the first with the stored interval, the second with the
+sensitivity analysis's p-values of each pseudocount pooled as well.
 **`NA`** p-values never count in a family's size.
 
 **Omnibus and post-hoc** tests are separate families, as they are without a split. The pairs are
@@ -235,8 +237,8 @@ every kind: `panels`, `combined`, or `none` (the error of decision 3).
 | Tier | Plots |
 |:--|:--|
 | **Panels** (one per level; one title, caption and legend for the figure; the level as each panel's title; at most 12, the caption saying how many were left out; a level that could not be analysed still gets its panel, with the reason as text) | box (alpha tests, dysbiosis score, first differences and distances, stochasticity ratios); ordination scatter with its contour and fitted-vector overlays (free axes); other scatters (alpha against a number, distance decay, cohesion, occurrence and neutral-model plots); `plot_composition()` bars; volcano and MA of every `da_test()` method; curves (rarefaction, accumulation, Hill extrapolation, GAM fits, core detection, power, volatility); correlograms; bars of groups or samples (dispersion by group, assembly processes, source proportions) |
-| **Combined** (one figure with the levels inside it) | distance tests: a row per level with its statistic (R² for PERMANOVA) and p-value; the forest of an alpha test: levels as row groups; ROC and precision-recall: a curve per level; the abundance heatmap: column blocks per level (it already draws blocks by group) |
-| **Later, with limits** (`none` until then; not in phases 1–4) | forest, rank, effect and dot charts of features; bars of features; ternary; histograms and model diagnostics |
+| **Combined** (one figure with the levels inside it) | distance tests: a row per level with its statistic (R² for PERMANOVA) and p-value (`dotchart`, a plot that only split results have); the forest of an alpha test: levels as row groups; ROC and precision-recall: a curve per level; the abundance heatmap: column blocks per level (it already draws blocks by group) |
+| **Later, with limits** (`none` until then; not in phases 1–4) | forest, rank, effect and dot charts of features; bars of features; ternary; histograms (but those of a distance test's permutations are panels, since phase 3) and model diagnostics |
 | **Not supported** (`none`) | plots that divide the page themselves (signature, path and cv plots of the lasso models, DIABLO's plots, UpSet, PRC, dbMEM maps); heatmaps labelled on two sides (associations, distances, HAllA); networks, circos, trees, Venn diagrams |
 
 
@@ -345,10 +347,10 @@ divide the page have the tier `none`.
 | Family | Work | Risk |
 |:--|:--|:--|
 | Alpha box, scatter, curve, forest | done in phase 1 | |
-| Distance tests | the `dotchart`; nothing for `null`, `bar` | low |
+| Distance tests | done in phase 3: the `dotchart`; places and exact limits for `bar`, no label over the line for `null` | |
 | Ordination scatter | subset the drawn rows and row-wise attributes (`weights`, `target`, `test`); colours from all groups | medium: many overlays |
 | Composition | selection and colours before the panels, one legend; `heatmap = TRUE` through `plot_divide()` | medium: `cb_draw()` lays out its own margins |
-| DA plots | `alpha`, effect and p columns differ by method, but `da_plot()` is shared | low |
+| DA volcano, MA | done in phase 3 | |
 | Forest and rank with many features | fewer rows per panel (`plot_rows_fit()`) | low |
 | Heatmaps with keys | each panel its key, or one shared key with a joined colour range | medium |
 | The 17 drawing paths that divide the device | `plot_divide()`, 12 files | medium: visual checks |
@@ -397,27 +399,28 @@ divide the page have the tier `none`.
 9. **Tests:** a call in `SPLIT_PROBES`; the family in the loops of
    `test-split.r` (both tiers) and `test-plot_panels.r`.
 
-What `split_run()` doesn't do yet, because no alpha test needs it:
+10. **What a row of `SPLIT_FNS` can say, since phase 3,** for a family that isn't
+    like the alpha tests (its comment has the details):
 
-- **Results that aren't data frames** (tests, a list; ordinations, a matrix).
-  The combined table is `as.data.frame()`'s; a split `permanova()` is then a
-  data frame of kind `c('permanova', 'test', 'split')`, whose readers must not
-  expect `x$statistic`. Phase 3 checks every reader of kind `test`. For an
-  ordination (phase 2) the scores stack as `as.data.frame()` gives them.
-- **Functions with `...`** (their arguments must join `given`), and inputs
-  other than `x`: `sample_subset()` handles distances and count tables on
-  either margin, but `margin` must be among the arguments passed on. Count
-  tables also drop the features that are 0 throughout a level.
-- **A `permutations` matrix**, which can't follow the split: an error, as
-  `na_rule()`'s.
-- **`reject`** (made again from the pooled `p_adjusted`), several adjusted
-  columns (`permdisp()`, `maaslin3()`), and functions whose procedure can't be
-  pooled (a field for the `'own'` rows of the adjustment table, with the error
-  for `split_adjust = 'all'`).
-- **The floor of permutation p-values** is 1 / (permutations + 1):
-  `split_floor_warning()` uses 1 / draws, `alpha_clme()`'s.
-- **`strata`** and other rows of the design: `split_check()` reads the
-  arguments in `vars`.
+    | What | How |
+    |:--|:--|
+    | Results that are lists (tests) | `main = 'test'`, `unit = NULL`. The combined table is `as.data.frame()`'s, `more` adds columns (an effect size), `keep` reads fields (renamed by its names: `c(correlation = 'method')`), and `split_untestable()` makes a level whose statistic is undefined an untested one, its warning the `reason` |
+    | One family for the whole table | `character(0)` in `tables`; a function of the table for families that the call decides (`da_lm()`'s `at`) |
+    | Several adjusted columns, `reject` | `columns`: `c(<p>, <adjusted>, <reject>)` per part; `DA_REJECTS_BELOW` for `<` |
+    | Decisions that need more than the adjusted p-value | `decide`, a function in `R/split_da.r` |
+    | A procedure that can't be pooled | `own`, why: the default is `'level'`, `'all'` an error |
+    | Count tables | `input = 'counts'`: features that are 0 throughout a level are left out of it (`split_drop_features()`) and have rows with a `reason` (`split_da_rows()`); a `taxonomy` follows them; `margin` is the table's as read |
+    | Permutation tests | `draws = c('permutations', 'permutations')`: the floor is 1 / (B + 1), and tests that used none don't warn |
+    | A result with parts | an entry in `RESULT_PARTS`: the parts are found by it |
+
+    A plot that only split results have is a row of `SPLIT_PLOTS` that
+    `MIECO_PLOTS` lacks (`split_own_plots()`): it is the default, and the
+    schema marks it `split_only`.
+
+What `split_run()` doesn't do yet:
+
+- **Functions with `...`** (their arguments must join `given`).
+- **Ordinations** (phase 2): the scores stack as `as.data.frame()` gives them.
 - **"auto" settings** are said and recorded per level (`say_auto()` treats each
   level as a call of its own); two levels that choose differently give two
   lines.
@@ -446,7 +449,8 @@ or more than 30 are shown disabled.
    `methods_text()`, `print()`, `as.data.frame()`; and the alpha tests, with
    box and scatter panels and the combined forest. Usable by itself.
 2. **Ordination per level,** and `plot_composition()`.
-3. **Distance tests** (the combined chart) and `da_test()` (volcano, MA).
+3. **Distance tests** (the combined chart) and `da_test()` (volcano, MA). Done
+   2026-12-23.
 4. **The rest:** curves, correlograms, ecology scatters, group bars, source
    tracking; `dysbiosis_score()` and `first_differences()`.
 5. **atima:** the "Split by" control.
@@ -518,6 +522,56 @@ Phase 1, 2026-12-23.
     attributes; the first is `tests`, as `alpha_clme()`'s.
 15. **`plot_box(sub = )`** and the like never worked for the alpha tests: `sub`
     matched an argument of the drawing function and shifted the rest. Fixed.
+
+Phase 3, 2026-12-23.
+
+16. **Which distance tests:** those of `dist_test()`. `mantel_correlogram()` and
+    `phylo_signal()` are in phase 4 with their correlogram panels: their
+    progressive adjustment stays per level. `mantel_regression()` and
+    `distance_decay()` aren't tests of one variable, and aren't in
+    `DIST_TESTS`.
+17. **The chart shows an effect size, not the statistic,** where the statistic
+    can't be compared between levels: R² for the pseudo-F, MRPP's A for delta.
+    PERMDISP has none (F is shown), and MiRKAT's Q has no scale, so its row
+    shows -log10 of the p-value. Behind each dot is the range of 95% of the
+    permutations: R² is larger by chance in small levels, and without it the
+    chart would invite the wrong comparison.
+18. **Permutation histograms are panels.** They were in the "later" tier with
+    other histograms; by the plan's weights they do well (one short axis, no
+    legend, one number of text), and drawing them needed no more than leaving
+    out the label over the line. They share the x axis only: the bins' widths
+    differ, so the counts can't be compared.
+19. **A distance test whose statistic is undefined in a level** (one group,
+    which `mrpp()` and `permdisp()` only warn of) is an untested level, with the
+    warning as its reason, not a warning.
+20. **Absent features are left out of a level** before the method sees its table,
+    for every method, not by each method's rules: those that replace zeros
+    give such a feature a p-value (0.7 for ANCOM-BC in a trial of 24 samples),
+    which only reflects depth and would count in the pooled family. So
+    `split_level()` is the call on the level's samples and the features they
+    have. Their rows come after the level's own. An untested level has a row
+    for every feature and coefficient of the others, so that the table is
+    rectangular.
+21. **Coefficients that differ between levels** (a level without the reference
+    group) are kept, under the same name, with a warning that says which level
+    compares with what. Dropping them, or making them NA, would hide a valid
+    result of that level.
+22. **`maaslin3()`'s two columns of p-values are one family,** as MaAsLin 3's own
+    adjustment is; the first plan had them apart. The rule "the function's own
+    family, extended over the levels" wins.
+23. **`ancom()`** has no adjusted p-values to pool, so the default falls back to
+    `'level'`, which `print()` says, and `'all'` given by the user is an error.
+    `fastancom()` and `lefse()` have a `p_adjusted` that doesn't decide: it is
+    pooled, and `print()` says that `reject` isn't made from it.
+24. **Volcano and MA panels** name 3 features each, the most significant that
+    have room, within the panel; the coefficient is the first of the term of
+    interest that most levels have, and the panel of a level without it says
+    so. What is compared is the figure's subtitle, said once
+    (`panel_about()`).
+25. **The interaction line** names the method itself where it is a model
+    (`linda(counts, ~ diet * site, data)`), else `da_lm()`. The distance
+    tests' has `by = "margin"`, which tests the interaction alone, and keeps
+    `strata` or `plots`.
 
 
 ## References

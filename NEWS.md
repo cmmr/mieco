@@ -3961,3 +3961,43 @@
     shows its levels.
   * `as.data.frame(x, part = )` gives the other tables of `alpha_kruskal()`,
     `alpha_lm()` and `alpha_gam()` results (`"pairwise"`, `"means"`, ...).
+
+* **`split` on the tests of distances**: `dist_test()` and each test it runs
+  (`permanova()`, `anosim()`, `mrpp()`, `permdisp()`, `mirkat()`, `mantel()`,
+  `mantel_partial()`), each level's on its own samples' distances.
+  * The result is a data frame with a row per level: the statistic, the
+    effect size where that is another number (`r_squared` for
+    `permanova()`), the p-value, and that adjusted over the levels.
+    `as.data.frame(x, part = )` gives the terms and the pairs of all levels,
+    each their own family. `strata` and `plots` work within each level.
+  * Its plot, `plot_dotchart()`, is one chart with a row per level: the effect
+    size, the range of 95% of its permutations behind it, the number of
+    samples and the adjusted p-value. `plot_bar()` and `plot_null()` draw
+    panels.
+  * With too few permutations for any adjusted p-value to reach 0.05, a
+    warning says how many are needed.
+  * `mirkat()`, `mantel()` and `mantel_partial()` have gained `p_adjust`, for
+    `split` alone. `as.data.frame(x, part = 'kernels')` gives `mirkat()`'s
+    table of distance matrices.
+  * A model whose only category is the same in every sample is an input
+    error that names the variable, in place of R's "contrasts can be applied
+    only to factors with 2 or more levels".
+
+* **`split` on differential abundance**: `da_test()` and every method it runs.
+  * One table with the features of every level, their p-values adjusted over
+    all of them for each coefficient, or within each level
+    (`split_adjust = 'level'`): `?mieco_split` says what each choice
+    answers. Decisions that are more than an adjusted p-value
+    (`dirmult_ttest()`'s interval, `maaslin3()`'s two models,
+    `ancombc2()`'s sensitivity analysis) are made again from the pooled
+    p-values; `ancom()` decides within each level, and `fastancom()`'s and
+    `lefse()`'s `reject` is each level's own.
+  * A feature that a level has no counts of is left out of its analysis, and
+    has a row with the `reason`.
+  * `plot_volcano()` and `plot_ma()` draw a panel per level.
+  * A warning says when a level's coefficients have another reference group,
+    or a test of two groups compares others, than in the other levels.
+  * `da_table()` takes a split result. `as.data.frame(x, part = )` gives the
+    other tables of `da_lm()` (`"pairwise"`, `"means"`), `limma()`,
+    `limma_voom()` and `edger()` (`"f_test"`) and `edger_lrt()`
+    (`"lr_test"`).

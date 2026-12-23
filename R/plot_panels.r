@@ -164,10 +164,13 @@ plot_split <- function (x, type, args, panels = NULL, max_panels = 12L, shared_a
   if (tier == 'combined')
     do.call(mieco_method('plot_combined', x), c(list(x, type = type, .levels = shown, .of = n), args))
   else {
+    # A level whose own result doesn't have the plot (no permutation gave a
+    # statistic).
+    has  <- vapply(attr(x, 'fits', exact = TRUE), function (f) type %in% mieco_plots(f), NA)
+    skip <- if (!all(has)) ifelse(nms %in% names(has)[!has], 'It has nothing to draw here.', NA_character_)
     # Fewer names in a panel than in a plot of its own; and one coefficient
     # of a model, which a level may lack.
     if (n > 1L && is_mieco(x, 'da') && !'labels' %in% names(args)) args$labels <- SPLIT_LABELS
-    skip <- NULL
     if (is_mieco(x, 'da') && !is.null(x[['covariate']])) {
       cov  <- split_covariate(x, args$covariate)
       if ('covariate' %in% names(formals(mieco_method('plot', x)))) args$covariate <- cov$covariate

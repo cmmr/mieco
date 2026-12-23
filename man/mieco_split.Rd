@@ -193,14 +193,14 @@ filter leaves out, by a cutoff that it chooses in each level, stay out.
 \code{\link[=ancombc_pairwise]{ancombc_pairwise()}} and the other post-hoc tests take one level's result.
 
 \strong{What it takes.} One fit of the method per level, one after another,
-each with all the threads of \code{cpus}. As a level has fewer samples than the
-whole, this is often no slower than the unsplit analysis for the methods
-whose time grows with the samples, but it takes as many times longer as
-there are levels for those whose time goes to resampling per feature
-(\code{\link[=dirmult_lm]{dirmult_lm()}}, \code{\link[=maaslin3]{maaslin3()}}, \code{\link[=lefse]{lefse()}}) or to small, hard fits
-(\code{\link[=corncob]{corncob()}}, \code{\link[=rademu]{rademu()}}). Filter rare features first
-(\code{\link[=filter_features]{filter_features()}}): there are more of them within a level. The result
-keeps every level's fit.
+each with all the threads of \code{cpus}. A level has fewer samples than the
+whole, so that a split takes less than as many times longer as there are
+levels for most methods: with 200 samples of 300 features in 5 levels, up
+to about 5 times the unsplit analysis, and still a second or less. The
+slow methods are slow here too: \code{\link[=dirmult_lm]{dirmult_lm()}} (1.5 times), and above all
+\code{\link[=rademu]{rademu()}}, whose fits are harder with few samples (8 times). Rare
+features, of which a level has more, cost time and power: leave them out
+first (\code{\link[=filter_features]{filter_features()}}). The result keeps every level's own fit.
 }
 
 \section{Plots}{

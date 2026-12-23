@@ -171,14 +171,14 @@
 #' [ancombc_pairwise()] and the other post-hoc tests take one level's result.
 #'
 #' **What it takes.** One fit of the method per level, one after another,
-#' each with all the threads of `cpus`. As a level has fewer samples than the
-#' whole, this is often no slower than the unsplit analysis for the methods
-#' whose time grows with the samples, but it takes as many times longer as
-#' there are levels for those whose time goes to resampling per feature
-#' ([dirmult_lm()], [maaslin3()], [lefse()]) or to small, hard fits
-#' ([corncob()], [rademu()]). Filter rare features first
-#' ([filter_features()]): there are more of them within a level. The result
-#' keeps every level's fit.
+#' each with all the threads of `cpus`. A level has fewer samples than the
+#' whole, so that a split takes less than as many times longer as there are
+#' levels for most methods: with 200 samples of 300 features in 5 levels, up
+#' to about 5 times the unsplit analysis, and still a second or less. The
+#' slow methods are slow here too: [dirmult_lm()] (1.5 times), and above all
+#' [rademu()], whose fits are harder with few samples (8 times). Rare
+#' features, of which a level has more, cost time and power: leave them out
+#' first ([filter_features()]). The result keeps every level's own fit.
 #'
 #' @section Plots:
 #'
@@ -414,7 +414,8 @@ SPLIT_FNS <- c(SPLIT_FNS, local({
     metagenomeseq_zig = lm('metagenomeseq_zig'),
     indicator_species = da(c('groups', 'strata'), keep = c('index', 'permutation'), draws = c('permutations', 'permutations')),
     # Decided by W, or the LDA score: `reject` stays each level's own.
-    fastancom   = lm('fastancom', columns = tests_of(c('p_value', 'p_adjusted')), keep = c('detect_rate', 'ref_rate')),
+    # (fastancom() tests a variable of its formula, not an interaction.)
+    fastancom   = lm('da_lm', columns = tests_of(c('p_value', 'p_adjusted')), keep = c('detect_rate', 'ref_rate')),
     lefse       = da(c('groups', 'subgroups'), keep = c('lda_threshold', 'wilcoxon_alpha', 'seed'),
                      columns = tests_of(c('p_value', 'p_adjusted'))),
     ancom       = da('groups', list(), keep = c('sig_test', 'tau', 'theta'),
