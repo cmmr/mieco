@@ -86,6 +86,7 @@ every drawn feature its own aligned row.</p>
 <span>  pseudocount <span class="op">=</span> <span class="st">"auto"</span>,</span>
 <span>  legend <span class="op">=</span> <span class="st">"right"</span>,</span>
 <span>  col <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  split <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  cpus <span class="op">=</span> <span class="fu"><a href="n_cpus.html">n_cpus</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -184,6 +185,17 @@ stack order (bottom to top), or named by segment (see Value) to
 replace only those.</p></dd>
 
 
+<dt id="arg-split">split<a class="anchor" aria-label="anchor" href="#arg-split"></a></dt>
+<dd><p>Draws a panel per level of a column of <code>data</code> (each body site,
+say), with one legend: its name, or one value per sample, as
+<code>groups</code>, which can then arrange the bars within each panel. The
+features, their colours and the order of the samples are chosen
+once, from the samples of every level, so that the panels can be
+compared. Samples with a missing value (<code>NA</code>) in it are left out.
+<code>NULL</code> (the default) for one plot. See <a href="mieco_split.html">mieco_split</a>. Not with
+<code>heatmap = TRUE</code>, which divides the page itself.</p></dd>
+
+
 <dt id="arg-cpus">cpus<a class="anchor" aria-label="anchor" href="#arg-cpus"></a></dt>
 <dd><p>How many parallel processing threads should be used. The
 default, <code><a href="n_cpus.html">n_cpus()</a></code>, is the CPU cores this R process may use,
@@ -196,7 +208,10 @@ within any limits set on it. Results are the same for any <code>cpus</code>.</p>
 "Composition of 49 Samples by site": the number of samples drawn,
 and <code>groups</code> when it names a column of <code>data</code>); <code>sub</code> adds a
 subtitle under it, and <code>caption</code> replaces the caption under the
-plot (<code>caption = ""</code> drops it).</p></dd>
+plot (<code>caption = ""</code> drops it). With <code>split</code>, also which levels to
+draw (<code>panels</code>), how many at most (<code>max_panels</code>) and which axes they
+share (<code>shared_axes</code>: <code>"y"</code>, the default, or <code>"both"</code> for bars of one
+width): see "Plots" in <a href="mieco_split.html">mieco_split</a>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -209,6 +224,10 @@ samples (columns, in their drawn order). Each column sums to 1.</p></li>
 order.</p></li>
 <li><p><code>x</code>: the bars' positions on the x axis, as <code><a href="https://rdrr.io/r/graphics/barplot.html" class="external-link">graphics::barplot()</a></code>
 returns them.</p></li>
+<li><p><code>level</code> and <code>split</code> (with <code>split</code>): each drawn sample's level, a factor,
+and what was split (<code>by</code>, <code>levels</code> and <code>samples</code>, as in <a href="mieco_split.html">mieco_split</a>).
+The samples are in the order of the levels, and <code>x</code> is within each
+one's panel (<code>NA</code> for a level that wasn't drawn).</p></li>
 <li><p><code>clr</code>: with <code>heatmap = TRUE</code>, the heatmap's values (drawn features by
 drawn samples).</p></li>
 </ul></div>

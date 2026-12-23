@@ -25,6 +25,8 @@ envfit(
   permutations = 999L,
   strata = NULL,
   seed = 0L,
+  p_adjust = "holm",
+  split_adjust = c("all", "level"),
   cpus = n_cpus()
 )
 ```
@@ -41,7 +43,10 @@ envfit(
   [`dbrda()`](https://cmmr.github.io/mieco/reference/dbrda.md),
   [`tsne()`](https://cmmr.github.io/mieco/reference/tsne.md), or
   [`umap()`](https://cmmr.github.io/mieco/reference/umap.md). A data
-  frame of numeric columns also works.
+  frame of numeric columns also works. An ordination made with `split`
+  ([mieco_split](https://cmmr.github.io/mieco/reference/mieco_split.md))
+  has the variables fitted within each level, to that level's axes: a
+  split result, without the split column among the variables.
 
 - data:
 
@@ -124,6 +129,20 @@ envfit(
 
   An integer seed for the random permutations. The same seed gives the
   same p-values. Default: `0`
+
+- p_adjust:
+
+  When `ord` is a split ordination (see
+  [mieco_split](https://cmmr.github.io/mieco/reference/mieco_split.md)),
+  which fits the variables within each level: how to adjust each
+  variable's p-values over the levels, any method of
+  [`stats::p.adjust()`](https://rdrr.io/r/stats/p.adjust.html)
+  (`'holm'`, the default; `'BH'`; `'none'`; ...).
+
+- split_adjust:
+
+  When `ord` is a split ordination: `'all'` (the default) adjusts over
+  the levels, `'level'` leaves each level's p-values as they are.
 
 - cpus:
 

@@ -79,6 +79,8 @@ This is ade4's <code>dpcoa()</code> and phyloseq's <code>ordinate(method = "DPCo
 <span>  taxa_dm <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  margin <span class="op">=</span> <span class="fl">1L</span>,</span>
 <span>  n_axes <span class="op">=</span> <span class="fl">3L</span>,</span>
+<span>  data <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  split <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  cpus <span class="op">=</span> <span class="fu"><a href="n_cpus.html">n_cpus</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -122,6 +124,20 @@ class (e.g. <code>phyloseq</code>). Default: <code>1</code></p></dd>
 
 <dt id="arg-n-axes">n_axes<a class="anchor" aria-label="anchor" href="#arg-n-axes"></a></dt>
 <dd><p>The number of axes to return. Default: <code>3</code></p></dd>
+
+
+<dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
+<dd><p>Only for <code>split</code>: a data frame of sample metadata with the
+column that it names, whose rows are matched to the samples by row
+name (else in their order).</p></dd>
+
+
+<dt id="arg-split">split<a class="anchor" aria-label="anchor" href="#arg-split"></a></dt>
+<dd><p>To make a separate ordination of each level of a column of
+<code>data</code> (each body site, say): its name, or one value per sample. The
+result then has the scores of every level, and its plot a panel per
+level: see "Splitting an ordination" below. <code>NULL</code> (the default) for
+one ordination of all the samples.</p></dd>
 
 
 <dt id="arg-cpus">cpus<a class="anchor" aria-label="anchor" href="#arg-cpus"></a></dt>
@@ -288,6 +304,38 @@ given as such keeps its orientation (<code>margin</code>).</p>
 <code><a href="../articles/performance.html">vignette('performance')</a></code> for details on using optimized formats
 (e.g. sparse matrices) and parallel processing.</p>
     </div>
+    <div class="section level2">
+    <h2 id="splitting-an-ordination">Splitting an ordination<a class="anchor" aria-label="anchor" href="#splitting-an-ordination"></a></h2>
+
+
+
+<p><code>split = "Body Site"</code> ordinates each level of that column of <code>data</code> on its
+own: the distances between the level's samples, or its part of the count
+table, as if there were no others. (A feature that none of its samples has
+stays in the table, as zeros.)</p><ul><li><p><strong>The result</strong> is a table of every level's scores, with the split
+column first. <code>as.data.frame(x, part = )</code> gives the other tables of
+every level too: the <code>axes</code> and their share of the variance, the
+<code>loadings</code>, the constraints (<code>biplot</code>), and <code>fit</code>, which has a row per
+level (R-squared, stress, ...). <code><a href="mieco_split.html">split_level()</a></code> gives one level's
+ordination.</p></li>
+<li><p><strong>The axes of different levels are not the same axes.</strong> Each ordination
+finds the directions in which its own samples differ, and their signs
+and (for <code><a href="nmds.html">nmds()</a></code>, <code><a href="tsne.html">tsne()</a></code>, <code><a href="umap.html">umap()</a></code> and the like) rotation are
+arbitrary. What can be compared is the picture: how well groups separate,
+which samples stand apart, how much the first axes explain. To place the
+samples of every level on the same axes, ordinate them together, without
+<code>split</code>, and colour them by it.</p></li>
+<li><p><strong>A level with too few samples</strong> for the method, or whose samples don't
+differ, has the <code>reason</code> in place of scores.</p></li>
+<li><p><strong>What is fitted to it follows.</strong> <code><a href="envfit.html">envfit()</a></code>, <code><a href="ord_surface.html">ord_surface()</a></code> and
+<code><a href="ord_biplot.html">ord_biplot()</a></code> of a split ordination fit each level's variables or
+features to that level's axes, and give a split result, with p-values
+adjusted over the levels.</p></li>
+<li><p><strong>The plot</strong> (<code><a href="mieco_plots.html">plot_scatter()</a></code>) is a panel per level, with axes of its
+own, one colour per group in all, and one legend. <code>ellipses</code>, <code>hulls</code>,
+<code>spiders</code> and biplot arrows are each level's, and <code><a href="mieco_plots.html">plot_envfit()</a></code> and
+<code><a href="mieco_plots.html">plot_contour()</a></code> with <code>add = TRUE</code> draw over the panels.</p></li>
+</ul></div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Pavoine, S., Dufour, A.-B., &amp; Chessel, D. (2004). From dissimilarities among species to dissimilarities among communities: a double principal coordinate analysis. <em>Journal of Theoretical Biology</em>, 228(4), 523-537. <a href="https://doi.org/10.1016/j.jtbi.2004.02.014" class="external-link">doi:10.1016/j.jtbi.2004.02.014</a></p>

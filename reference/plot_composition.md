@@ -24,6 +24,7 @@ plot_composition(
   pseudocount = "auto",
   legend = "right",
   col = NULL,
+  split = NULL,
   cpus = n_cpus(),
   ...
 )
@@ -125,6 +126,18 @@ plot_composition(
   (bottom to top), or named by segment (see Value) to replace only
   those.
 
+- split:
+
+  Draws a panel per level of a column of `data` (each body site, say),
+  with one legend: its name, or one value per sample, as `groups`, which
+  can then arrange the bars within each panel. The features, their
+  colours and the order of the samples are chosen once, from the samples
+  of every level, so that the panels can be compared. Samples with a
+  missing value (`NA`) in it are left out. `NULL` (the default) for one
+  plot. See
+  [mieco_split](https://cmmr.github.io/mieco/reference/mieco_split.md).
+  Not with `heatmap = TRUE`, which divides the page itself.
+
 - cpus:
 
   How many parallel processing threads should be used. The default,
@@ -140,7 +153,11 @@ plot_composition(
   as "Composition of 49 Samples by site": the number of samples drawn,
   and `groups` when it names a column of `data`); `sub` adds a subtitle
   under it, and `caption` replaces the caption under the plot
-  (`caption = ""` drops it).
+  (`caption = ""` drops it). With `split`, also which levels to draw
+  (`panels`), how many at most (`max_panels`) and which axes they share
+  (`shared_axes`: `"y"`, the default, or `"both"` for bars of one
+  width): see "Plots" in
+  [mieco_split](https://cmmr.github.io/mieco/reference/mieco_split.md).
 
 ## Value
 
@@ -158,6 +175,12 @@ Invisibly, a list of what was drawn:
 - `x`: the bars' positions on the x axis, as
   [`graphics::barplot()`](https://rdrr.io/r/graphics/barplot.html)
   returns them.
+
+- `level` and `split` (with `split`): each drawn sample's level, a
+  factor, and what was split (`by`, `levels` and `samples`, as in
+  [mieco_split](https://cmmr.github.io/mieco/reference/mieco_split.md)).
+  The samples are in the order of the levels, and `x` is within each
+  one's panel (`NA` for a level that wasn't drawn).
 
 - `clr`: with `heatmap = TRUE`, the heatmap's values (drawn features by
   drawn samples).

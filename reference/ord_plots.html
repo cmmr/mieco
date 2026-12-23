@@ -103,8 +103,14 @@ of every ordination: from <code><a href="dist_ord.html">dist_ord()</a></code>, <
 loadings, the arrows of numeric constraints, factor or group centroids,
 and the target of a Procrustes rotation. Groups of samples can be
 outlined with ellipses, convex hulls or spiders. Nothing else is
-recomputed: this is a quick look at results already in hand.
-<code><a href="mieco_plots.html">plot_scatter()</a></code> also draws a numeric matrix from anywhere, with a row
+recomputed: this is a quick look at results already in hand.</p>
+<p>An ordination of each level of a column (<code>split</code>, see <a href="mieco_split.html">mieco_split</a>) is
+drawn as a panel per level: <code>groups</code>, <code>data</code> and the other arguments are for
+the samples of all the levels, as without a split, and so are the colours
+and the legend. A level whose ordination has fewer axes than are drawn says
+so in its panel. <code>arrows</code> are then the <code><a href="ord_biplot.html">ord_biplot()</a></code> of the split
+ordination.</p>
+<p><code><a href="mieco_plots.html">plot_scatter()</a></code> also draws a numeric matrix from anywhere, with a row
 per sample and two or more columns, as an ordination.</p>
 <p>The plot is made of what <code>x</code> holds:</p><ul><li><p><strong>Title</strong>: the ordination's title (see <a href="mieco.html">mieco</a>): the
 method's name, as <code><a href="dist_ords.html">list_dist_ords()</a></code> and <code><a href="count_ords.html">list_count_ords()</a></code> give it,
@@ -333,7 +339,8 @@ Drawn as arrows for <code><a href="pca.html">pca()</a></code>, <code><a href="rp
 <code><a href="plsda.html">plsda()</a></code> and <code><a href="oplsda.html">oplsda()</a></code>, and as labelled points for the species scores
 of <code><a href="ca.html">ca()</a></code>, <code><a href="cca.html">cca()</a></code> and <code><a href="dca.html">dca()</a></code>. With <code>scaling = 'contribution'</code>, those
 contributing most to the plane first. With <code>arrows</code>, how many of them
-to draw.</p></li>
+to draw.
+In the small panels of a split ordination the default is fewer.</p></li>
 <li><p><code>arrows</code>: Features of a table to draw as arrows in place of the
 loadings: the result of <code><a href="ord_biplot.html">ord_biplot()</a></code> for this
 ordination, such as <code>ord_biplot(ord, count_rollup(counts, "Genus"))</code>

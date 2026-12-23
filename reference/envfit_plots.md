@@ -35,13 +35,17 @@ after `x`:
 
 - `add`: Whether to add to the current plot, such as `plot(ord)` of the
   ordination that `x` was fitted to (`TRUE`), or start a new one
-  (`FALSE`, the default).
+  (`FALSE`, the default). For a split result, to each panel of the split
+  ordination.
 
 - `axes`: Which two of `x`'s axes to draw, by number among them. Default
   `c(1, 2)`.
 
-- `p_max`: Draw only the variables with a `p_value` at most `p_max`.
-  Default `1`: all of them (including those with no p-value).
+- `p_max`: Draw only the variables with a `p_value` at most `p_max` (of
+  a split result,
+  [mieco_split](https://cmmr.github.io/mieco/reference/mieco_split.md),
+  a `p_adjusted`). Default `1`: all of them (including those with no
+  p-value).
 
 - `col`: The colour of the arrows and labels.
 

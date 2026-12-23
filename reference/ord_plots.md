@@ -69,6 +69,16 @@ loadings, the arrows of numeric constraints, factor or group centroids,
 and the target of a Procrustes rotation. Groups of samples can be
 outlined with ellipses, convex hulls or spiders. Nothing else is
 recomputed: this is a quick look at results already in hand.
+
+An ordination of each level of a column (`split`, see
+[mieco_split](https://cmmr.github.io/mieco/reference/mieco_split.md)) is
+drawn as a panel per level: `groups`, `data` and the other arguments are
+for the samples of all the levels, as without a split, and so are the
+colours and the legend. A level whose ordination has fewer axes than are
+drawn says so in its panel. `arrows` are then the
+[`ord_biplot()`](https://cmmr.github.io/mieco/reference/ord_biplot.md)
+of the split ordination.
+
 [`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
 also draws a numeric matrix from anywhere, with a row per sample and two
 or more columns, as an ordination.
@@ -442,7 +452,8 @@ the `plot_*()` function, after `x`:
   [`cca()`](https://cmmr.github.io/mieco/reference/cca.md) and
   [`dca()`](https://cmmr.github.io/mieco/reference/dca.md). With
   `scaling = 'contribution'`, those contributing most to the plane
-  first. With `arrows`, how many of them to draw.
+  first. With `arrows`, how many of them to draw. In the small panels of
+  a split ordination the default is fewer.
 
 - `arrows`: Features of a table to draw as arrows in place of the
   loadings: the result of

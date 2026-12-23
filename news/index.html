@@ -603,6 +603,21 @@
 <li>
 <code>as.data.frame(x, part = )</code> gives the other tables of <code><a href="../reference/alpha_wilcoxon.html">alpha_kruskal()</a></code>, <code><a href="../reference/alpha_wilcoxon.html">alpha_lm()</a></code> and <code><a href="../reference/alpha_gam.html">alpha_gam()</a></code> results (<code>"pairwise"</code>, <code>"means"</code>, …).</li>
 </ul></li>
+<li>
+<p><strong><code>split</code> for ordinations and composition plots.</strong></p>
+<ul><li>
+<code><a href="../reference/dist_ord.html">dist_ord()</a></code>, <code><a href="../reference/count_ord.html">count_ord()</a></code> and each of their methods take <code>split</code>: <code>pcoa(dm, data = meta, split = 'Body Site')</code> ordinates each site’s samples on their own and returns one table of scores, with the axes, loadings, constraints and fit of every level as its other parts. The methods without a model of the samples have gained <code>data</code> for it, and <code><a href="../reference/capda.html">capda()</a></code>, whose test’s p-values are adjusted over the levels, <code>p_adjust</code> and <code>split_adjust</code>.</li>
+<li>
+<code><a href="../reference/mieco_plots.html">plot_scatter()</a></code> draws a panel per level, each with its own axes and percentages, every group in one colour throughout, and one legend.</li>
+<li>
+<code><a href="../reference/envfit.html">envfit()</a></code>, <code><a href="../reference/ord_surface.html">ord_surface()</a></code> and <code><a href="../reference/ord_biplot.html">ord_biplot()</a></code> of a split ordination fit each level’s variables or features to its own axes. <code><a href="../reference/mieco_plots.html">plot_envfit()</a></code> and <code><a href="../reference/mieco_plots.html">plot_contour()</a></code> draw them in panels, or over the ordination’s with <code>add = TRUE</code>.</li>
+<li>
+<code>plot_composition(split = )</code> draws a panel per level, with the features, colours, order of the samples and legend chosen once from all of them.</li>
+<li>
+<code>as.data.frame(ord, part = 'fit')</code> is new: an ordination’s stress, R-squared, or <code><a href="../reference/capda.html">capda()</a></code>’s test, as one row.</li>
+<li>In the panels of a level that has no result, a colon follows “Not tested”. Arguments given by position to the plot of a split result (<code>plot_box(res, 'observed')</code>) are no longer lost.</li>
+<li>A model whose variable has one category only (<code><a href="../reference/rda.html">rda()</a></code>, <code><a href="../reference/dbrda.html">dbrda()</a></code>, <code><a href="../reference/permanova.html">permanova()</a></code>, …) says so, in place of R’s error about contrasts.</li>
+</ul></li>
 </ul></div>
   </main></div>
 

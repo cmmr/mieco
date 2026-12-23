@@ -46,6 +46,13 @@ and each of its tests
 [`mieco_schema()`](https://cmmr.github.io/mieco/reference/mieco_schema.md)'s
 entries say so for a program (`split`).
 
+Of ordinations:
+[`dist_ord()`](https://cmmr.github.io/mieco/reference/dist_ord.md),
+[`count_ord()`](https://cmmr.github.io/mieco/reference/count_ord.md) and
+each of their methods (see "Splitting an ordination"). Of plots of a
+count table:
+[`plot_composition()`](https://cmmr.github.io/mieco/reference/plot_composition.md).
+
 ## Splitting
 
 `split = "Body Site"` runs the function within each level of that
@@ -123,13 +130,62 @@ and:
   table has a column of that name; `"split"` for values), `levels` (a
   data frame with a row per level: its number of samples, `n_samples`,
   whether it was `tested`, and the `reason` when not), `adjust` (`"all"`
-  or `"level"`), and `p_adjust` (the method).
+  or `"level"`) and `p_adjust` (the method), both `NULL` for an analysis
+  without p-values, `samples` (each sample's level, in the order of the
+  input, `NA` for those left out), and `fn` (the function).
 
 - `fits`: the levels' own results, named by level.
 
 `as.data.frame(x, part = "levels")` gives the levels' table;
 [`result_parts()`](https://cmmr.github.io/mieco/reference/as.data.frame.mieco.md)
 lists the others.
+
+## Splitting an ordination
+
+`split = "Body Site"` ordinates each level of that column of `data` on
+its own: the distances between the level's samples, or its part of the
+count table, as if there were no others. (A feature that none of its
+samples has stays in the table, as zeros.)
+
+- **The result** is a table of every level's scores, with the split
+  column first. `as.data.frame(x, part = )` gives the other tables of
+  every level too: the `axes` and their share of the variance, the
+  `loadings`, the constraints (`biplot`), and `fit`, which has a row per
+  level (R-squared, stress, ...). `split_level()` gives one level's
+  ordination.
+
+- **The axes of different levels are not the same axes.** Each
+  ordination finds the directions in which its own samples differ, and
+  their signs and (for
+  [`nmds()`](https://cmmr.github.io/mieco/reference/nmds.md),
+  [`tsne()`](https://cmmr.github.io/mieco/reference/tsne.md),
+  [`umap()`](https://cmmr.github.io/mieco/reference/umap.md) and the
+  like) rotation are arbitrary. What can be compared is the picture: how
+  well groups separate, which samples stand apart, how much the first
+  axes explain. To place the samples of every level on the same axes,
+  ordinate them together, without `split`, and colour them by it.
+
+- **A level with too few samples** for the method, or whose samples
+  don't differ, has the `reason` in place of scores.
+
+- **What is fitted to it follows.**
+  [`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md),
+  [`ord_surface()`](https://cmmr.github.io/mieco/reference/ord_surface.md)
+  and
+  [`ord_biplot()`](https://cmmr.github.io/mieco/reference/ord_biplot.md)
+  of a split ordination fit each level's variables or features to that
+  level's axes, and give a split result, with p-values adjusted over the
+  levels.
+
+- **The plot**
+  ([`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md))
+  is a panel per level, with axes of its own, one colour per group in
+  all, and one legend. `ellipses`, `hulls`, `spiders` and biplot arrows
+  are each level's, and
+  [`plot_envfit()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  and
+  [`plot_contour()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  with `add = TRUE` draw over the panels.
 
 ## Plots
 
@@ -147,6 +203,20 @@ with one title, legend and caption:
 - [`plot_forest()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
   draws one forest, with the pairs of each level under its name.
 
+- [`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  of an ordination,
+  [`plot_envfit()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  and
+  [`plot_contour()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  draw a panel per level, each with axes of its own. The functions'
+  other plot,
+  [`plot_rank()`](https://cmmr.github.io/mieco/reference/mieco_plots.md),
+  is for one level: it names features, by loadings on axes that differ
+  between the levels.
+
+- [`plot_composition()`](https://cmmr.github.io/mieco/reference/plot_composition.md)
+  with `split` draws its bars in a panel per level.
+
 P-values shown are the adjusted ones, over all the levels, as the
 caption says. A single level is drawn as an ordinary plot.
 
@@ -161,7 +231,7 @@ The figure takes the whole page. Beside the plot's own arguments:
 
 - `shared_axes`: which axes the panels share: `"both"`, `"x"`, `"y"` or
   `"none"`. `NULL` (the default) for the plot's own choice, `"both"` for
-  those of alpha diversity.
+  those of alpha diversity, `"none"` for those of ordinations.
 
 ## References
 
@@ -257,4 +327,22 @@ significance. *Nature Neuroscience*, 14(9), 1105-1107.
 #> 9          1   <NA>
     plot_forest(res)
 
+
+    # An ordination of each site's samples, in panels.
+    counts <- matrix(rpois(72 * 10, 20), 72)
+    counts[meta$diet == 'high', 1:3] <- 2 * counts[meta$diet == 'high', 1:3]
+    ord <- pcoa(bray(counts), data = meta, split = 'site')
+    plot_scatter(ord, 'diet', meta, ellipses = 'data')
+
+    as.data.frame(ord, part = 'axes')
+#>   site  axis eigenvalue proportion reason
+#> 1  gut PCoA1 0.20350920  0.5428213   <NA>
+#> 2  gut PCoA2 0.05808141  0.1549209   <NA>
+#> 3  gut PCoA3 0.04120182  0.1098979   <NA>
+#> 4 oral PCoA1 0.14931667  0.4548649   <NA>
+#> 5 oral PCoA2 0.04192761  0.1277245   <NA>
+#> 6 oral PCoA3 0.03718001  0.1132618   <NA>
+#> 7 skin PCoA1 0.20780124  0.4925651   <NA>
+#> 8 skin PCoA2 0.06853562  0.1624545   <NA>
+#> 9 skin PCoA3 0.05471513  0.1296949   <NA>
 ```

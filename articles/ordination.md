@@ -292,6 +292,26 @@ list_dist_ords()
 #> 13  TRUE FALSE 0.1.0
 ```
 
+## One ordination per level
+
+To look at the samples of each body site, sex or time point on their
+own, give any method that column to `split` by:
+
+``` r
+
+ord <- pcoa(dm, data = meta, split = 'site')
+plot(ord, 'diet', meta)            # a panel per site, one colour per diet
+as.data.frame(ord, part = 'axes')  # what each site's axes explain
+split_level(ord, 'gut')            # one site's own ordination
+```
+
+Each site is ordinated from its own samples alone, so its axes are its
+own: compare how well the diets separate in each panel, not where a
+point lies
+([`?mieco_split`](https://cmmr.github.io/mieco/reference/mieco_split.md)).
+To place every sample on the same axes, leave `split` out and colour
+them by site.
+
 ## Non-Euclidean distances
 
 Many ecological distances, such as Bray-Curtis and unweighted UniFrac,

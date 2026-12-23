@@ -91,10 +91,12 @@ variables share a level's name.</p>
 
 <p>Given to <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> or to <code><a href="mieco_plots.html">plot_envfit()</a></code>, after <code>x</code>:</p><ul><li><p><code>add</code>: Whether to add to the current plot, such as <code>plot(ord)</code> of the
 ordination that <code>x</code> was fitted to (<code>TRUE</code>), or start a new one
-(<code>FALSE</code>, the default).</p></li>
+(<code>FALSE</code>, the default). For a split result, to each panel of the split
+ordination.</p></li>
 <li><p><code>axes</code>: Which two of <code>x</code>'s axes to draw, by number among them. Default
 <code>c(1, 2)</code>.</p></li>
-<li><p><code>p_max</code>: Draw only the variables with a <code>p_value</code> at most <code>p_max</code>.
+<li><p><code>p_max</code>: Draw only the variables with a <code>p_value</code> at most <code>p_max</code> (of a
+split result, <a href="mieco_split.html">mieco_split</a>, a <code>p_adjusted</code>).
 Default <code>1</code>: all of them (including those with no p-value).</p></li>
 <li><p><code>col</code>: The colour of the arrows and labels.</p></li>
 <li><p><code>...</code>: With <code>add = FALSE</code>, passed on to <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">graphics::plot.default()</a></code>,

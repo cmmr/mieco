@@ -17,6 +17,7 @@ capscale(
   data = NULL,
   groups = NULL,
   n_axes = 3L,
+  split = NULL,
   cpus = n_cpus()
 )
 ```
@@ -73,6 +74,14 @@ capscale(
   The number of axes to return. Default: `3`. Reduced, with a warning,
   to the number of axes with positive eigenvalues, which is at most
   \\n - 1\\ for \\n\\ samples.
+
+- split:
+
+  To make a separate ordination of each level of a column of `data`
+  (each body site, say): its name, or one value per sample. The result
+  then has the scores of every level, and its plot a panel per level:
+  see "Splitting an ordination" below. `NULL` (the default) for one
+  ordination of all the samples.
 
 - cpus:
 
@@ -289,6 +298,54 @@ loadings, constraints and centroids on top (see
 metadata. Subsetting with `[`, or
 [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html), gives a
 plain matrix or data frame without the attributes.
+
+## Splitting an ordination
+
+`split = "Body Site"` ordinates each level of that column of `data` on
+its own: the distances between the level's samples, or its part of the
+count table, as if there were no others. (A feature that none of its
+samples has stays in the table, as zeros.)
+
+- **The result** is a table of every level's scores, with the split
+  column first. `as.data.frame(x, part = )` gives the other tables of
+  every level too: the `axes` and their share of the variance, the
+  `loadings`, the constraints (`biplot`), and `fit`, which has a row per
+  level (R-squared, stress, ...).
+  [`split_level()`](https://cmmr.github.io/mieco/reference/mieco_split.md)
+  gives one level's ordination.
+
+- **The axes of different levels are not the same axes.** Each
+  ordination finds the directions in which its own samples differ, and
+  their signs and (for
+  [`nmds()`](https://cmmr.github.io/mieco/reference/nmds.md),
+  [`tsne()`](https://cmmr.github.io/mieco/reference/tsne.md),
+  [`umap()`](https://cmmr.github.io/mieco/reference/umap.md) and the
+  like) rotation are arbitrary. What can be compared is the picture: how
+  well groups separate, which samples stand apart, how much the first
+  axes explain. To place the samples of every level on the same axes,
+  ordinate them together, without `split`, and colour them by it.
+
+- **A level with too few samples** for the method, or whose samples
+  don't differ, has the `reason` in place of scores.
+
+- **What is fitted to it follows.**
+  [`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md),
+  [`ord_surface()`](https://cmmr.github.io/mieco/reference/ord_surface.md)
+  and
+  [`ord_biplot()`](https://cmmr.github.io/mieco/reference/ord_biplot.md)
+  of a split ordination fit each level's variables or features to that
+  level's axes, and give a split result, with p-values adjusted over the
+  levels.
+
+- **The plot**
+  ([`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md))
+  is a panel per level, with axes of its own, one colour per group in
+  all, and one legend. `ellipses`, `hulls`, `spiders` and biplot arrows
+  are each level's, and
+  [`plot_envfit()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  and
+  [`plot_contour()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  with `add = TRUE` draw over the panels.
 
 ## References
 

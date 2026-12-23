@@ -94,7 +94,9 @@ middle.</p>
 <span>  weights <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  n_grid <span class="op">=</span> <span class="fl">31L</span>,</span>
 <span>  hull <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  keep_gam <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span>  keep_gam <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  p_adjust <span class="op">=</span> <span class="st">"holm"</span>,</span>
+<span>  split_adjust <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"all"</span>, <span class="st">"level"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -105,7 +107,9 @@ middle.</p>
 <dl><dt id="arg-ord">ord<a class="anchor" aria-label="anchor" href="#arg-ord"></a></dt>
 <dd><p>An ordination: a result of any mieco ordination (such as
 <code><a href="pcoa.html">pcoa()</a></code>, <code><a href="nmds.html">nmds()</a></code>, <code><a href="pca.html">pca()</a></code>, <code><a href="rda.html">rda()</a></code> or <code><a href="dist_ord.html">dist_ord()</a></code>), or a numeric
-matrix or data frame of coordinates with one row per sample.</p></dd>
+matrix or data frame of coordinates with one row per sample. An
+ordination made with <code>split</code> (<a href="mieco_split.html">mieco_split</a>) has a surface fitted to
+each level: a split result.</p></dd>
 
 
 <dt id="arg-y">y<a class="anchor" aria-label="anchor" href="#arg-y"></a></dt>
@@ -211,6 +215,19 @@ extrapolated beyond them.</p></dd>
 <dd><p>Keep each fitted <code>gam</code> object in the result (attribute
 <code>gam</code>), to inspect it or predict from it with <span class="pkg">mgcv</span>. Default:
 <code>TRUE</code>.</p></dd>
+
+
+<dt id="arg-p-adjust">p_adjust<a class="anchor" aria-label="anchor" href="#arg-p-adjust"></a></dt>
+<dd><p>When <code>ord</code> is a split ordination (see <a href="mieco_split.html">mieco_split</a>),
+which fits the variables within each level: how to adjust each
+variable's p-values over the levels, any method of
+<code><a href="https://rdrr.io/r/stats/p.adjust.html" class="external-link">stats::p.adjust()</a></code> (<code>'holm'</code>, the default; <code>'BH'</code>; <code>'none'</code>; ...).</p></dd>
+
+
+<dt id="arg-split-adjust">split_adjust<a class="anchor" aria-label="anchor" href="#arg-split-adjust"></a></dt>
+<dd><p>When <code>ord</code> is a split ordination: <code>'all'</code> (the
+default) adjusts over the levels, <code>'level'</code> leaves each level's
+p-values as they are.</p></dd>
 
 </dl></div>
     <div class="section level2">

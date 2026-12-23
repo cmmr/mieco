@@ -30,7 +30,9 @@ ord_surface(
   weights = NULL,
   n_grid = 31L,
   hull = TRUE,
-  keep_gam = TRUE
+  keep_gam = TRUE,
+  p_adjust = "holm",
+  split_adjust = c("all", "level")
 )
 ```
 
@@ -45,7 +47,9 @@ ord_surface(
   [`rda()`](https://cmmr.github.io/mieco/reference/rda.md) or
   [`dist_ord()`](https://cmmr.github.io/mieco/reference/dist_ord.md)),
   or a numeric matrix or data frame of coordinates with one row per
-  sample.
+  sample. An ordination made with `split`
+  ([mieco_split](https://cmmr.github.io/mieco/reference/mieco_split.md))
+  has a surface fitted to each level: a split result.
 
 - y:
 
@@ -152,6 +156,20 @@ ord_surface(
 
   Keep each fitted `gam` object in the result (attribute `gam`), to
   inspect it or predict from it with mgcv. Default: `TRUE`.
+
+- p_adjust:
+
+  When `ord` is a split ordination (see
+  [mieco_split](https://cmmr.github.io/mieco/reference/mieco_split.md)),
+  which fits the variables within each level: how to adjust each
+  variable's p-values over the levels, any method of
+  [`stats::p.adjust()`](https://rdrr.io/r/stats/p.adjust.html)
+  (`'holm'`, the default; `'BH'`; `'none'`; ...).
+
+- split_adjust:
+
+  When `ord` is a split ordination: `'all'` (the default) adjusts over
+  the levels, `'level'` leaves each level's p-values as they are.
 
 ## Value
 

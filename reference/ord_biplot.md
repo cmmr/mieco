@@ -50,7 +50,10 @@ ord_biplot(
   [`dist_ord()`](https://cmmr.github.io/mieco/reference/dist_ord.md) or
   [`count_ord()`](https://cmmr.github.io/mieco/reference/count_ord.md)
   with one of those methods), or a numeric matrix with one row per
-  sample and one column per axis. Not
+  sample and one column per axis. One made with `split`
+  ([mieco_split](https://cmmr.github.io/mieco/reference/mieco_split.md))
+  has the features fitted to each level's axes: a split result, for the
+  `arrows` of its plot. Not
   [`tsne()`](https://cmmr.github.io/mieco/reference/tsne.md),
   [`umap()`](https://cmmr.github.io/mieco/reference/umap.md),
   [`pacmap()`](https://cmmr.github.io/mieco/reference/pacmap.md),

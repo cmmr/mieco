@@ -129,7 +129,15 @@ Each entry has:
   p-values to adjust over the levels (`split_adjust`); and `plots`, how
   each plot of its results shows the levels, `"panels"` or `"combined"`,
   named by plot; those not named can't. A form offers the split only
-  where this is present.
+  where this is present, with a `max_columns` above 0. It is 0 for a
+  function that has no argument `split` but goes through the levels of
+  its input when that is a split result: `follows` is then the input's
+  name ([`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md)'s
+  `"ord"`). A wrapper's `adjust` is for all its methods; one that only
+  some have is in those methods' own entries.
+  [`plot_composition()`](https://cmmr.github.io/mieco/reference/plot_composition.md),
+  which draws the panels itself, has the arguments for them as `args`,
+  described as in `kinds`.
 
 - `rules`: Constraints between arguments, when there are any: a list of
   rules, each with `when` (conditions, as for an argument, all of which

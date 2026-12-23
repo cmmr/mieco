@@ -5752,3 +5752,44 @@
     and
     [`alpha_gam()`](https://cmmr.github.io/mieco/reference/alpha_gam.md)
     results (`"pairwise"`, `"means"`, …).
+
+- **`split` for ordinations and composition plots.**
+
+  - [`dist_ord()`](https://cmmr.github.io/mieco/reference/dist_ord.md),
+    [`count_ord()`](https://cmmr.github.io/mieco/reference/count_ord.md)
+    and each of their methods take `split`:
+    `pcoa(dm, data = meta, split = 'Body Site')` ordinates each site’s
+    samples on their own and returns one table of scores, with the axes,
+    loadings, constraints and fit of every level as its other parts. The
+    methods without a model of the samples have gained `data` for it,
+    and [`capda()`](https://cmmr.github.io/mieco/reference/capda.md),
+    whose test’s p-values are adjusted over the levels, `p_adjust` and
+    `split_adjust`.
+  - [`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+    draws a panel per level, each with its own axes and percentages,
+    every group in one colour throughout, and one legend.
+  - [`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md),
+    [`ord_surface()`](https://cmmr.github.io/mieco/reference/ord_surface.md)
+    and
+    [`ord_biplot()`](https://cmmr.github.io/mieco/reference/ord_biplot.md)
+    of a split ordination fit each level’s variables or features to its
+    own axes.
+    [`plot_envfit()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+    and
+    [`plot_contour()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+    draw them in panels, or over the ordination’s with `add = TRUE`.
+  - `plot_composition(split = )` draws a panel per level, with the
+    features, colours, order of the samples and legend chosen once from
+    all of them.
+  - `as.data.frame(ord, part = 'fit')` is new: an ordination’s stress,
+    R-squared, or
+    [`capda()`](https://cmmr.github.io/mieco/reference/capda.md)’s test,
+    as one row.
+  - In the panels of a level that has no result, a colon follows “Not
+    tested”. Arguments given by position to the plot of a split result
+    (`plot_box(res, 'observed')`) are no longer lost.
+  - A model whose variable has one category only
+    ([`rda()`](https://cmmr.github.io/mieco/reference/rda.md),
+    [`dbrda()`](https://cmmr.github.io/mieco/reference/dbrda.md),
+    [`permanova()`](https://cmmr.github.io/mieco/reference/permanova.md),
+    …) says so, in place of R’s error about contrasts.
