@@ -122,12 +122,12 @@ split_da_rows <- function (tabs, fits, features, clades = FALSE) {
 
 # The reason of a test that the call didn't ask for (rademu()'s
 # `score_tests`), which is no shortcoming of the level.
-SPLIT_NOT_ASKED <- 'Not tested, as `score_tests` leaves it out.'
+SPLIT_NOT_ASKED <- 'Not among the tests asked for.'
 
 # Why a level's rows have no p-value, or none that was adjusted: what the
 # method says, where it does.
 split_da_reasons <- function (tb, fit) {
-  if (!is.null(tb$reason)) return (tb$reason)
+  if (!is.null(tb$reason)) return (split_flag_text(tb$reason))
   out <- rep(NA_character_, nrow(tb))
   if (is.null(tb$p_value)) return (out)
   no    <- is.na(tb$p_value)
@@ -136,8 +136,8 @@ split_da_reasons <- function (tb, fit) {
   flag2 <- tb$flag_prevalence %||% NA_character_
   out[no] <- if (is.null(tb$combination)) 'It could not be tested in this level.'
              else 'Its best combination is every group, which has no test.'
-  out <- ifelse(no & !is.na(flag2), flag2, out)
-  out <- ifelse(no & !is.na(flag), flag, out)
+  out <- ifelse(no & !is.na(flag2), split_flag_text(flag2), out)
+  out <- ifelse(no & !is.na(flag), split_flag_text(flag), out)
   out[no & of('filtered')]      <- 'Filtered: too few counts in this level.'
   out[no & of('cooks_outlier')] <- "It has an outlier (Cook's distance)."
   if (is_mieco(fit, 'rademu')) {

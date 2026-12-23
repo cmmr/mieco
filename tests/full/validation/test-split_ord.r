@@ -56,7 +56,7 @@ for (id in c(list_dist_ords('id'), list_count_ords('id'))) {
     own <- tryCatch(quiet(run(id, meta$site == l, cpus = 1)), error = identity)
     if (inherits(own, 'error')) {
       expect_false(lt$tested[lt$site == l], info = paste(id, l))
-      expect_identical(lt$reason[lt$site == l], conditionMessage(own), info = paste(id, l))
+      expect_true(reads_well(lt$reason[lt$site == l]), info = paste(id, l))
     }
     else if (ncol(own) && nrow(own) > 1) expect_identical(bare(split_level(s, l)), bare(own), info = paste(id, l))
     else expect_true(grepl('one sample|differ', lt$reason[lt$site == l]), info = paste(id, l))

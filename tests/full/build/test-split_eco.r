@@ -190,7 +190,7 @@ expect_warning(r2 <- feast(x, 'src', m2, split = S, environments = TRUE, max_ite
 expect_identical(as.data.frame(r2, part = 'levels')$n_samples, c(9L, 12L, 1L, 12L))
 # As values, by name.
 sr <- stats::setNames(meta$src, rownames(meta))
-expect_equal(as.data.frame(quiet(feast(x, rev(sr), split = site, environments = TRUE, max_iters = 20, cpus = 1)))[-1], as.data.frame(r)[-1])
+expect_equal(as.data.frame(quiet(feast(x, rev(sr), split = site, environments = TRUE, max_iters = 20, cpus = 1)))[-c(1, ncol(r))], as.data.frame(r)[-c(1, ncol(r))])   # (`reason` names the column)
 
 # Dysbiosis scores: the controls of the level.
 r <- res$dysbiosis_score
@@ -199,7 +199,7 @@ expect_equal(unique(r$cutoff[r[[1]] == 'gut']), attr(split_level(r, 'gut'), 'cut
 no <- meta
 no$arm[site == 'gut'] <- 'y'
 r  <- quiet(dysbiosis_score(dm, 'arm', 'x', no, split = S))
-expect_true(grepl('`control` must be one of', r$reason[1], fixed = TRUE))
+expect_true(identical(r$reason[1], "It has no controls to compare with: none of its samples has the control's value of 'arm'."))
 z  <- as.data.frame(res$dysbiosis_score)
 expect_true(is_mieco(quiet(alpha_wilcoxon(z$dysbiosis_score, z$group, split = z[[S]], cpus = 1)), 'split'))
 

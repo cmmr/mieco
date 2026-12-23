@@ -115,8 +115,10 @@ now, so a converted project loses them.
   leave the sample out, by the one rule ([mieco_missing]) with its one
   warning, before anything is split.
 - **A level that fails** with an input error (one group only, too few
-  samples, a constant covariate) is an `NA` row with the message as its
-  `reason`. When every level fails, the error is raised, so that a mistyped
+  samples, a constant covariate) is an `NA` row with a `reason`: what the
+  level lacks, in words that name columns, not arguments, made from the
+  message by `split_why()` (`R/split_reasons.r`; a new function's own
+  messages about few samples, one group or no counts may need a line there). When every level fails, the error is raised, so that a mistyped
   argument is reported as usual. An error that isn't mieco's (`poly()` of too few values, a bug)
   is a `reason` too, and a warning, so that it is seen. Warnings
   and messages are given once each, naming the levels.

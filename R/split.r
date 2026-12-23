@@ -865,7 +865,8 @@ split_run <- function (env) {
   #--------------------------------------------------------
   fits   <- stats::setNames(lapply(runs[ok], `[[`, 'fit'), lev[ok])
   why    <- rep(NA_character_, length(lev))
-  why[!ok] <- vapply(runs[!ok], function (r) conditionMessage(r$error), '')
+  why[!ok] <- vapply(which(!ok), function (i)
+    split_why(conditionMessage(runs[[i]]$error), split_facts(env, spec$vars, scan, sv %in% lev[[i]])), '')
   parts  <- unique(c(spec$main, unlist(lapply(fits, result_parts))))
   tables <- lapply(stats::setNames(parts, parts), function (p) lapply(fits, split_table, part = p, main = spec$main, more = spec$more, rows = spec$rows, makes = spec$makes))
   # (A level without a test still says which one it is.)

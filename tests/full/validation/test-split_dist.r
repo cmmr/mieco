@@ -56,7 +56,7 @@ for (id in names(tests)) {
     own <- tryCatch(quiet(f(d, droplevels(meta[k, ]), cpus = 1)), error = identity)
     if (inherits(own, 'error')) {
       # (dist objects of one sample are not matrices of one.)
-      if (sizes[[i]] > 1L) expect_identical(lt$reason[[i]], conditionMessage(own), info = paste(id, i))
+      if (sizes[[i]] > 1L) expect_true(reads_well(lt$reason[[i]]), info = paste(id, i))
       expect_false(lt$tested[[i]], info = paste(id, i))
     }
     else if (!lt$tested[[i]]) expect_true(is.na(own$statistic) || length(own$class_n) == 1L, info = paste(id, i))

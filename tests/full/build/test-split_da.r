@@ -184,7 +184,7 @@ expect_true(all(m3$reject[m3$reject_abundance %in% TRUE]) && any(m3$reject_abund
 expect_true(any(grepl('^All ', m3$reason) | is.na(m3$reason)))
 m2 <- quiet(maaslin2(cts, ~ diet + age, meta, split = S, cpus = 1))
 expect_equal(m2$p_adjusted[!is.na(m2$p_value)], p.adjust(m2$p_value[!is.na(m2$p_value)], 'BH'))
-expect_identical(m2$reason[m2[[S]] == 'gut' & m2$feature == 'F14' & m2$covariate == 'dietb'], 'Filtered: min_variance')
+expect_identical(m2$reason[m2[[S]] == 'gut' & m2$feature == 'F14' & m2$covariate == 'dietb'], 'Filtered: it varies too little in this level.')
 
 # corncob: its two models, each a family; its own reasons.
 cc <- quiet(corncob(cts, groups = 'diet', data = meta, phi_formula = ~ diet, variability = TRUE, split = S, cpus = 1))

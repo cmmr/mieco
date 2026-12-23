@@ -169,7 +169,7 @@ expect_silent(bad <- alpha_kruskal(adiv, 'diet', m5, pairwise = TRUE, split = 'B
 i <- bad$`Body Site` == 'oral'
 expect_identical(bad$metric[i], c('shannon', 'observed'))
 expect_true(all(is.na(bad$p_value[i])) && all(is.na(bad$p_adjusted[i])))
-expect_true(all(grepl('at least two different values', bad$reason[i])))
+expect_true(all(bad$reason[i] == "'diet' is 'a' in all of its samples, so there is nothing to compare."))
 expect_true(all(is.na(bad$reason[!i])))
 expect_equal(bad$p_adjusted[!i & bad$metric == 'shannon'], p.adjust(bad$p_value[!i & bad$metric == 'shannon'], 'holm'))
 bp <- attr(bad, 'pairwise')
@@ -193,7 +193,7 @@ expect_identical(length(w), 1L)
 expect_true(inherits(w[[1]], 'mieco_na_dropped'))
 lt <- as.data.frame(one, part = 'levels')
 expect_identical(lt$n_samples, c(39L, 1L, 0L))
-expect_true(grepl('at least two samples', lt$reason[2]))
+expect_true(identical(lt$reason[2], 'It has one sample, and at least two are needed.'))
 expect_true(grepl('missing value', lt$reason[3]))
 
 # Missing values of the split itself: one warning, that names its column.
@@ -456,3 +456,56 @@ expect_silent(mieco_check('plot_box', list(shared_axes = 'y')))
 expect_error(mieco_check('plot_box', list(shared_axes = 'z'), kind = res), 'shared_axes')
 expect_error(mieco_check('plot_box', list(panels = 'gut'), kind = split_level(res, 'gut')), 'has no argument')
 expect_error(mieco_check('plot_rank', list(), kind = c('da_ttest', 'da', 'split')), "can't show a split result", fixed = TRUE)
+
+
+# Why a level has no result, in words for someone who may not know the call
+# (R/split_reasons.r): from the messages that the functions give.
+facts <- list(labels = SPLIT_ARG_WORDS, same = c("'arm'" = "'x'", "'age'" = '50'), n = 12L)
+facts$labels[c('groups', 'y', 'sources')] <- c("'arm'", "'age'", "'src'")
+why <- function (msg, n = 12L, same = facts$same) split_why(msg, list(labels = facts$labels, same = same, n = n))
+x_only <- "'arm' is 'x' in all of its samples, so there is nothing to compare."
+for (m in c('`groups` must have at least two different values.', "A categorical variable in `formula` has a single value: 'arm'",
+            "The model needs categories to compare, and 'arm' has only one.", 'All samples are in one group, so there is nothing to test.',
+            'edger_exact() compares two groups, and `groups` has 1: choose two with `contrast = c(treatment, reference)`.'))
+  expect_identical(why(m), x_only, info = m)
+expect_identical(why('`y` has the same distance between every pair of samples, so it has no correlation with anything.'), "'age' is 50 in all of its samples, so there is nothing to compare.")
+expect_identical(why('`y` has the same distance between every pair of samples.', same = character(0)), 'Every pair of its samples is at the same distance, so there is nothing to compare.')
+says <- list(
+  list('limma needs more samples than design columns: 2 samples, 2 columns.', 2L, 'It has 2 samples, too few for this model: it needs more than 2, one for each of its coefficients.'),
+  list('lda() needs more samples than groups: 2 samples, 2 groups.', 2L, 'It has 2 samples in 2 groups, and more samples than groups are needed.'),
+  list('capda() needs at least two more samples than groups to choose `n_pcoa_axes` (3 samples, 2 groups); or give `n_pcoa_axes`.', 3L, 'It has 3 samples in 2 groups, and at least two more samples than groups are needed.'),
+  list('The model has no residual degrees of freedom, so it cannot be tested.', 2L, 'It has 2 samples, too few for this model: none are left over to measure the variation within groups.'),
+  list('Every group has only one sample: ANOSIM needs groups with replicates.', 2L, 'Each of its groups has one sample, and at least one needs two or more.'),
+  list('metagenomeseq() needs at least 4 samples in the two groups.', 2L, 'It has 2 samples in the two groups, and at least 4 are needed.'),
+  list('`n_folds` (2) is larger than every class.', 4L, 'None of its groups has a sample for each fold of the cross-validation.'),
+  list('`boot_fraction` leaves 1 samples per bootstrap subsample: it must leave more than the 2 groups.', 2L, 'It has 2 samples, too few for the bootstrap: a subsample must have more samples than there are groups.'),
+  list('`counts` has 12 samples with no observations (all zero), which CA cannot place: S1. Remove them first.', 12L, 'None of its samples has any counts.'),
+  list('`counts` has 2 samples with no observations (all zero), which CA cannot place: S1, S2. Remove them first.', 12L, '2 of its 12 samples have no counts: S1, S2: leave them out first.'),
+  list('Every sample in `counts` is empty (no counts).', 12L, 'None of its samples has any counts.'),
+  list('Fewer than `min_sites` (3) samples: no rows.', 2L, 'It has 2 samples, and at least 3 are needed.'),
+  list('`dm` must have at least 3 samples.', 1L, 'It has one sample, and at least 3 are needed.'),
+  list('`counts` must have at least two samples.', 1L, 'It has one sample, and at least two are needed.'),
+  list('All distances in `dm` are 0, so there is nothing to test.', 9L, "Its samples don't differ: every distance between them is 0."),
+  list('`ord` has no variation: every sample is at the same point.', 9L, "Its samples don't differ, so there is nothing to compare."),
+  list('`target` has no variation: every sample is at the same point.', 9L, "Its samples don't differ in what they are compared with, so there is nothing to compare."),
+  list('`x` must not contain NA, NaN, or infinite values.', 9L, 'Some of its values are missing or infinite.'),
+  list('Too few samples (2) for PaCMAP: with these `n_neighbors`, each sample would get no neighbour pairs.', 2L, 'It has 2 samples, too few for PaCMAP with these settings.'),
+  list('No pairs of samples: no subject has samples at two states that are compared.', 9L, 'None of its subjects has samples at two time points to compare.'),
+  list('The pooled within-group covariance is singular (9 samples): LDA needs more. Use fewer features, or capda().', 9L, 'The pooled within-group covariance is singular (9 samples): LDA needs more.'),
+  list('No feature passes the filters (min_abundance = 0): lower them.', 9L, 'No feature passes the filters in this level.'),
+  list('`axes` must be distinct column numbers or names of `ord`, between 1 and 1.', 2L, 'Its ordination has one axis, and two are needed.'),
+  list('`sources` has no sinks (NA values): give each sink NA.', 9L, "It has no sinks: every one of its samples has a value of 'src'."),
+  list('Its statistic is undefined.', 9L, 'Its statistic is undefined.'),
+  list('the table has no covariance with `groups`, says lda()', 9L, "The table has no covariance with 'arm', says lda."),
+  list('Group "a" has only 1 sample: the default sizes draw at least 2. Give `sizes`, or `replace = TRUE`.', 3L, 'Group "a" has only 1 sample: the default sizes draw at least 2.'),
+  list('A sum of `counts` is odd', 9L, 'A sum of the table is odd.') )
+for (z in says) {
+  expect_identical(why(z[[1]], z[[2]]), z[[3]], info = z[[1]])
+  expect_true(reads_well(why(z[[1]], z[[2]])), info = z[[1]])
+}
+expect_identical(split_flag_text(c('Filtered: min_variance', 'zero', NA, 'other')),
+                 c('Filtered: it varies too little in this level.', 'It is absent from every sample of this level.', NA, 'other'))
+expect_true(all(reads_well(SPLIT_FLAGS)))
+# Groups given as values have no column's name.
+r <- alpha_kruskal(adiv, m5$diet, split = site, cpus = 1)
+expect_identical(unique(r$reason[r$split == 'oral']), "All of its samples have the same value ('a'), so there is nothing to compare.")

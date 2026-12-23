@@ -4061,6 +4061,14 @@
     `coinertia()` result is no longer read as its `type`. Panels too small for
     their subtitles are drawn without them, or fewer.
 
+* Split results say why a level has no result (`reason` in the tables, "Not
+  tested: ..." in the plots) in words for a reader who hasn't seen the call:
+  "'diet' is 'fibre' in all of its samples, so there is nothing to compare",
+  in place of "`groups` must have at least two different values" or "A
+  categorical variable in `formula` has a single value: 'diet'"; "It has 2
+  samples, and at least 3 are needed". So do the reasons of single features,
+  which were the codes of the methods ("Filtered: min_variance").
+
 * `permanova(plots = )` and `principal_response_curves(plots = )` refuse a
   tested variable that changes within the plots, whose p-value would mean
   nothing: whole plots are exchanged, so what is tested must be the same in
@@ -4082,7 +4090,7 @@
     differentially abundant"; where some features were tested, the count is
     of those. By default plots show the term of interest, or the first
     covariate tested.
-  * with `split`, `reason` says that `score_tests` left it out.
+  * with `split`, its `reason` is "Not among the tests asked for."
 * `rademu()`'s warning about null fits that did not converge says how many
   tests are approximate, which, and what that means for their p-values.
 

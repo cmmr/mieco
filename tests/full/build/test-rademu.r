@@ -301,7 +301,7 @@
   expect_identical(e$arg, 'covariate')
   texts <- drawn(plot_ma(s, covariate = 'age'))
   expect_true('Not tested' %in% texts && !any(grepl('P-values adjusted', texts, fixed = TRUE)))
-  expect_identical(unique(by_cov(s, 'reason', 'age')), 'Not tested, as `score_tests` leaves it out.')
+  expect_identical(unique(by_cov(s, 'reason', 'age')), 'Not among the tests asked for.')
   expect_false(any(grepl('too little of', utils::capture.output(print(s)))))
   expect_silent(plot_rank(d, numerator = 't1', denominator = 't9'))
   expect_error(plot(w, covariate = 'x'))

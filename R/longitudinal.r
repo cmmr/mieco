@@ -1137,7 +1137,7 @@ long_meta <- function (inp, subjects, states, no_subjects, no_states, subjects_o
   st <- as.double(st)
 
   if (length(unique(st)) < 2)
-    stop_input('`states` must have at least two distinct values (it has only ',
+    stop_input('`states` must have at least two distinct values (every sample has ',
          format(st[[1]]), ').', arg = 'states')
 
   list(subjects = sv$val, states = st, states_col = tv$col)

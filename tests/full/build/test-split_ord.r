@@ -193,7 +193,7 @@ expect_error(split_level(s, 'oral'), 'has no result. It has one sample', fixed =
 expect_true(any(grepl("No result: 'oral' (see `reason`)", utils::capture.output(print(s)), fixed = TRUE)))
 expect_true(grepl('2 of which could be analysed', says(s), fixed = TRUE))
 s2 <- rda(counts, 'diet', m3, split = 'Body Site')
-expect_true(grepl("The model needs categories to compare, and 'diet' has only one", as.data.frame(s2, part = 'levels')$reason[3]))
+expect_true(grepl("'diet' is 'a' in all of its samples", as.data.frame(s2, part = 'levels')$reason[3], fixed = TRUE))
 expect_error(rda(counts[site == 'skin', ], 'diet', m3), "'diet' has only one", class = 'mieco_input_error')
 expect_error(cca(counts, ~ diet + arm, transform(meta, diet = 'a', arm = 'x')), "'diet', 'arm' have only one")
 same <- counts

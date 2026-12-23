@@ -80,3 +80,9 @@ plain_alpha_metrics <- function (envir = parent.frame()) {
   }
   invisible()
 }
+
+# Whether the reason a split result gives for a level without a result is a
+# sentence for a reader who may not know R (R/split_reasons.r): it starts and
+# ends as one, and has no code in it.
+reads_well <- function (reason)
+  !is.na(reason) & grepl("^['A-Z0-9]", reason) & grepl('[.]$', reason) & !grepl('`|[a-z0-9]\\(|::|NULL|TRUE|FALSE', reason)
