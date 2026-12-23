@@ -8,7 +8,7 @@
 #' with the title, axis labels, subtitle and caption taken from the
 #' result's attributes. An ordination with feature loadings (those of
 #' [pca()], [rpca()], [rpca_phylo()], [rpca_joint()], [ctf()], [rda()], [cca()],
-#' [ca()], [plsda()], [oplsda()] and [splsda()]) also has [plot_rank()], a rank plot of the
+#' [ca()], [dca()], [plsda()], [oplsda()] and [splsda()]) also has [plot_rank()], a rank plot of the
 #' loadings on one axis (see **Rank plots** below), and one of
 #' [rpca_joint()] or [ctf()] also [plot_curve()] (see **Several tables**
 #' and **Repeated measures**); the plots a result has
@@ -16,7 +16,7 @@
 #' of every ordination: from [dist_ord()], [count_ord()], [pcoa()], [mds()],
 #' [nmds()], [isomap()], [tsne()], [umap()], [pacmap()], [phate()],
 #' [diffusion_map()], [dbrda()], [capscale()], [capda()], [rda()], [cca()],
-#' [ca()], [pca()], [rpca()], [rpca_phylo()], [rpca_joint()], [ctf()],
+#' [ca()], [dca()], [pca()], [rpca()], [rpca_phylo()], [rpca_joint()], [ctf()],
 #' [dpcoa()], [lda()], [plsda()], [oplsda()], or [procrustes()].
 #'
 #' The overlays the result holds are drawn on top of the samples: feature
@@ -58,7 +58,7 @@
 #'   largest loadings (among `numerator` and `denominator`, when given).
 #'   Drawn as arrows for [pca()], [rpca()], [rpca_phylo()], [rda()],
 #'   [plsda()] and [oplsda()], and as labelled points for the species scores
-#'   of [ca()] and [cca()]. With `scaling = 'contribution'`, those
+#'   of [ca()], [cca()] and [dca()]. With `scaling = 'contribution'`, those
 #'   contributing most to the plane first. With `arrows`, how many of them
 #'   to draw.
 #' * `arrows`: Features of a table to draw as arrows in place of the
@@ -161,7 +161,8 @@
 #'   "Principal Coordinates Analysis of Bray-Curtis Dissimilarity".
 #' * **Axis labels**: the axes' names, with the percentage of the variance
 #'   each explains (the `prop` attribute), for methods that have one.
-#' * **Subtitle**: how well the method fit, for methods that measure it: the
+#' * **Subtitle**: how well the method fit, for methods that measure it (and
+#'   for [dca()], its gradient lengths): the
 #'   `stress` of [mds()], [nmds()] and [phate()], the `kl_divergence` of [tsne()], the
 #'   \eqn{R^2} (`r_squared` and `adj_r_squared`) of a constrained
 #'   ordination, `r2x` and `r2y` of [oplsda()], and the `ss` of
@@ -178,7 +179,7 @@
 #' Arrows (loadings and constraints) are scaled to fit among the samples, as
 #' in any biplot: only their directions and relative lengths have meaning.
 #' Loadings and constraints are scaled separately. Centroids, and the
-#' species scores of [ca()] and [cca()] (`vegan`'s scaling 2), are drawn
+#' species scores of [ca()] and [cca()] (`vegan`'s scaling 2) and [dca()], are drawn
 #' where they are. The covariance and contribution biplots below draw the
 #' features as rays from the origin, at their own coordinates.
 #'
@@ -320,7 +321,7 @@
 #' constrained ordination are different points (fitted, not averaged in
 #' the plane).
 #'
-#' **Weights.** The results of [cca()] and [ca()] carry each sample's
+#' **Weights.** The results of [cca()], [ca()] and [dca()] carry each sample's
 #' `weights`, its share of the table's total, and `vegan` uses them by
 #' default: so do the means, covariances and medians here, for every kind
 #' but `"data_t"` and `"ehull"` (and for hulls, which have none). The
@@ -517,7 +518,7 @@ plot_mieco_ord <- function (
   cap  <- plot_join_notes(c(ord_caption(x), test$caption))
   labs <- ord_axis_labels(x)
 
-  # The weights of the samples (cca() and ca(): their shares of the
+  # The weights of the samples (cca(), ca() and dca(): their shares of the
   # total), for the centres and covariances of groups, as in vegan.
   w <- ord_plot_weights(x, kind, spiders)
 
@@ -957,6 +958,8 @@ ord_subtitle <- function (x) {
         'R-squared = %s, adj. R-squared = %s',
         plot_num(a('r_squared')), plot_num(a('adj_r_squared')) ),
 
+    dca = sprintf('Gradient lengths = %s SD', ord_lengths(a('axis_lengths'))),
+
     oplsda = sprintf('R2X = %s, R2Y = %s', plot_num(a('r2x')), plot_num(a('r2y'))),
 
     procrustes = sprintf(
@@ -983,6 +986,8 @@ ord_caption <- function (x) {
 
     pcoa = if (!is.null(a('correction')) && !identical(a('correction'), 'none'))
       sprintf('%s correction, constant %s', plot_cap(a('correction')), plot_num(a('constant'))),
+
+    dca = if (!is.null(a('downweights'))) 'Rare features downweighted',
 
     # plot_scatter() of a coinertia() result (plot_mieco_coinertia()).
     coinertia = if (!is.null(a('target')))
@@ -1300,7 +1305,7 @@ ord_plot_scaling <- function (x, axes, scaling = NULL, n_load = 10, links = NULL
   rows <- sweep(rows, 2, rmul, '*')
 
   style <- if (!is.null(arrows)) 'arrows'
-           else if (veg_f && method != 'rda') 'points'
+           else if ((veg_f && method != 'rda') || identical(method, 'dca')) 'points'
            else if (pca_f && s != 'form') 'rays'
            else 'arrows'
 

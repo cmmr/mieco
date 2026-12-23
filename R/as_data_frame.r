@@ -38,7 +38,7 @@
 #' | Kind of result | Parts, the default first |
 #' | :--- | :--- |
 #' | tests (`test`) | `test`, `table` (with `by`), `pairwise` (with `pairwise = TRUE`) |
-#' | ordinations (`ord`) | `scores`, `axes` (eigenvalues), `loadings`, `biplot`, `cv_error` ([rpca_joint()]), `state_loadings`, `trajectories`, `feature_trajectories` ([ctf()]) |
+#' | ordinations (`ord`) | `scores`, `axes` (eigenvalues; gradient lengths for [dca()]), `loadings`, `biplot`, `cv_error` ([rpca_joint()]), `state_loadings`, `trajectories`, `feature_trajectories` ([ctf()]) |
 #' | [assoc_network()] | `nodes`, `edges`, `global` |
 #' | [assoc_network_compare()] | `nodes`, `global`, `jaccard`, `clusters`, `edges_x`, `edges_y`, `ari` |
 #' | [beta_partition_multi()] | `value`, `draws` (with `n_sites`) |
@@ -407,11 +407,18 @@ as_data_frame_mieco_ord <- function (x, part = 'scores', ...) {
       eig  <- attr(x, 'eig', exact = TRUE)
       prop <- attr(x, 'prop', exact = TRUE)
       k    <- ncol(x)
-      data.frame(
+      out  <- data.frame(
         axis       = colnames(x) %||% as.character(seq_len(k)),
         eigenvalue = if (length(eig) >= k) eig[seq_len(k)] else rep(NA_real_, k),
         proportion = if (length(prop) >= k) prop[seq_len(k)] else rep(NA_real_, k),
         stringsAsFactors = FALSE )
+      # dca()'s gradient lengths.
+      len  <- attr(x, 'axis_lengths', exact = TRUE)
+      if (!is.null(len)) {
+        out$dispersion <- unname(attr(x, 'dispersion', exact = TRUE))
+        out$length     <- unname(len)
+      }
+      out
     },
     loadings = ord_loadings_frame(attr(x, 'loadings', exact = TRUE)),
     biplot   = id_frame(attr(x, 'biplot', exact = TRUE), 'variable'),

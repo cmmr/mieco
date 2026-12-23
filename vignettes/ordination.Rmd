@@ -83,6 +83,7 @@ plot(dm, 'Species', iris)
 | `cca()`      | Canonical Correspondence Analysis (CCA)        | counts | The same in the chi-square metric, for species with unimodal responses. |
 | `pca()`      | Principal Component Analysis (PCA)             | counts | Euclidean geometry of (transformed) counts, with feature loadings.      |
 | `ca()`       | Correspondence Analysis (CA)                   | counts | The chi-square geometry of species profiles, for unimodal responses.    |
+| `dca()`      | Detrended Correspondence Analysis (DCA)        | counts | How long the main gradient is, to choose between linear and unimodal methods. |
 | `rpca()`     | Robust Aitchison PCA                           | counts | Sparse compositional data, such as microbiome counts.                   |
 | `dpcoa()`    | Double Principal Coordinate Analysis (DPCoA)   | counts | Samples and taxa together, in a space shaped by the phylogeny.          |
 | `lda()`      | Linear Discriminant Analysis (LDA)             | counts | Axes that best separate known groups, from a few features (supervised). |
@@ -368,6 +369,17 @@ ord <- ca(round(iris[, 1:4] * 10), n_axes = 2)
 attr(ord, 'prop')
 ```
 
+How long is long? `dca()`, detrended correspondence analysis, measures
+gradients in units of species turnover (SD): samples 4 units apart have hardly
+any species in common. By the usual rule of thumb, a first axis longer than 4
+calls for a unimodal method, and one shorter than 3 for a linear one. That is
+the use `dca()` still has. To show the samples, prefer `nmds()`: detrending
+can distort their positions (Minchin 1987).
+
+```{r}
+attr(dca(round(iris[, 1:4] * 10)), 'axis_lengths')
+```
+
 
 ## Supervised ordination
 
@@ -455,7 +467,7 @@ permanova(euclidean(scale(iris[, 1:4])), grp, permutations = 199)$p_value
 
 ## Ordinating counts directly
 
-`pca()`, `rpca()`, `dpcoa()`, `rda()`, `cca()`, `ca()`, `lda()`, `plsda()`, `oplsda()` and `splsda()` take the count table rather than distances.
+`pca()`, `rpca()`, `dpcoa()`, `rda()`, `cca()`, `ca()`, `dca()`, `lda()`, `plsda()`, `oplsda()` and `splsda()` take the count table rather than distances.
 `count_ord()` runs them by name, as `dist_ord()` does for the methods that
 take distances: `count_ord(counts, 'pca')` is `pca(counts)`. PCA
 works on any of mieco's transformations, such as `norm = 'clr'` (centered

@@ -86,7 +86,7 @@ Default: \code{FALSE}.}
 
 \item{weights}{Prior weights, one per sample: a column name of \code{data},
 or values (matched as \code{y}). Default \code{NULL}: the ordination's own
-sample weights when it has them (those of \code{\link[=cca]{cca()}} and \code{\link[=ca]{ca()}}, its
+sample weights when it has them (those of \code{\link[=cca]{cca()}}, \code{\link[=ca]{ca()}} and \code{\link[=dca]{dca()}}, its
 \code{weights} attribute, as vegan uses them), and otherwise equal
 weights. Give \code{rep(1, nrow(ord))} for equal weights with a
 \code{\link[=cca]{cca()}}.}

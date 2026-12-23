@@ -82,7 +82,7 @@
 #'
 #' @param weights  Prior weights, one per sample: a column name of `data`,
 #'        or values (matched as `y`). Default `NULL`: the ordination's own
-#'        sample weights when it has them (those of [cca()] and [ca()], its
+#'        sample weights when it has them (those of [cca()], [ca()] and [dca()], its
 #'        `weights` attribute, as vegan uses them), and otherwise equal
 #'        weights. Give `rep(1, nrow(ord))` for equal weights with a
 #'        [cca()].
@@ -714,7 +714,7 @@ surface_data <- function (y, data, weights, ord, x, y_label) {
     ys[[v]] <- as.double(val)
   }
 
-  # Prior weights: given, or the ordination's own (cca(), ca()).
+  # Prior weights: given, or the ordination's own (cca(), ca(), dca()).
   w <- NULL
   if (!is.null(weights)) {
     w <- per_sample(weights, 'weights', data, idx, labs, n, ref = '`ord`')

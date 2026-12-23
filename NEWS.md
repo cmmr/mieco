@@ -1122,6 +1122,20 @@
   `count_ord(counts, "ca")`; `"CA"` selects it, and `dist_ord(dm, "ca")`
   points to `count_ord()`.
 
+* New `dca()` runs a detrended correspondence analysis (Hill & Gauch 1980):
+  `ca()` with the arch flattened out of its later axes, and its axes
+  stretched to units of species turnover (SD). Its first axis's gradient
+  length (`axis_lengths`, in the header that `print()` gives, on plots, and in
+  `as.data.frame(x, part = "axes")`) is the usual guide to choosing between
+  linear methods (`rda()`, `pca()`) and unimodal ones (`cca()`, `ca()`); for
+  showing samples, prefer `nmds()`. It gives the same scores, species scores,
+  decorana values, eigenvalues and axis lengths as `vegan::decorana()`, signs
+  included, as closely as that function converges, with `n_segments`,
+  `n_rescales` and `downweight` for its `mk`, `iresc` and `iweigh`. Written
+  from descriptions of the method and `decorana()`'s outputs, not its code. Axes come
+  from Arnoldi iteration on the sparse table, the same for any number of
+  `cpus`. Also available as `count_ord(counts, "dca")` (or `"decorana"`).
+
 * New `envfit()` fits sample metadata (`data`) and feature tables
   (`counts`, such as taxa abundances) onto any ordination, for biplots: an
   arrow and r-squared for each numeric variable or feature, the centroid of

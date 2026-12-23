@@ -123,6 +123,7 @@
 "feature_assoc","secom_dcor",TRUE,FALSE,FALSE,FALSE,"abundances",""
 "count_ord","ca",TRUE,FALSE,FALSE,FALSE,"abundances",""
 "count_ord","cca",TRUE,FALSE,FALSE,FALSE,"abundances",""
+"count_ord","dca",TRUE,FALSE,FALSE,FALSE,"abundances",""
 "count_ord","dpcoa",TRUE,FALSE,FALSE,FALSE,"abundances",""
 "count_ord","lda",TRUE,FALSE,FALSE,FALSE,"abundances",""
 "count_ord","oplsda",TRUE,FALSE,FALSE,FALSE,"abundances",""

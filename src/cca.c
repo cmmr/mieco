@@ -3,7 +3,7 @@
 
 /*
  * The chi-square table of correspondence analysis, for
- * cca() (and the planned ca()), as in ter Braak (1986) and
+ * cca(), ca() and dca(), as in ter Braak (1986) and
  * Legendre & Legendre (2012, sections 9.2 and 11.2).
  *
  * With X the n x p table of non-negative abundances, N its
@@ -144,6 +144,22 @@ static void cca_t(const double *X, double *L, int m) {
 double cca_table_init(
     SEXP sexp_counts, SEXP sexp_margin, int n_threads, int *n_out,
     int *p_out, int **empty ) {
+  double *down;
+  return cca_table_init_down(sexp_counts, sexp_margin, n_threads, n_out, p_out, empty, 0, &down);
+}
+
+
+//======================================================
+// The same, for dca(): with `downweight`, the features
+// rarer than a fifth of the commonest are first multiplied
+// by their frequency over that fifth (Hill 1979), where a
+// feature's frequency is its effective number of samples,
+// (sum x)^2 / sum x^2. *down is set to the p weights, or to
+// NULL without downweighting.
+//======================================================
+double cca_table_init_down(
+    SEXP sexp_counts, SEXP sexp_margin, int n_threads, int *n_out,
+    int *p_out, int **empty, int downweight, double **down ) {
 
   ecomatrix_t *em = new_ecomatrix(sexp_counts, sexp_margin);
 
@@ -163,6 +179,25 @@ double cca_table_init(
 
   *n_out = n;
   *p_out = p;
+
+  *down = NULL;
+  if (downweight) {
+    double *v = (double *) R_alloc((size_t) p + 1, sizeof(double));
+    double *q = (double *) R_alloc((size_t) p + 1, sizeof(double));
+    double  top = 0, *x = rw_val_vec(em);
+    for (int j = 0; j < p; j++) v[j] = q[j] = 0;
+    for (int e = 0; e < nnz; e++) {
+      v[em->otu_vec[e]] += x[e];
+      q[em->otu_vec[e]] += x[e] * x[e];
+    }
+    for (int j = 0; j < p; j++) {
+      v[j] = q[j] > 0 ? v[j] * v[j] / q[j] : 0;
+      if (v[j] > top) top = v[j];
+    }
+    for (int j = 0; j < p; j++) v[j] = v[j] < top / 5 ? v[j] / (top / 5) : 1;
+    for (int e = 0; e < nnz; e++) x[e] *= v[em->otu_vec[e]];
+    *down = v;
+  }
 
   // Row sums, in order; the grand total from them.
   double *rs = (double *) R_alloc(n + 1, sizeof(double));
@@ -242,7 +277,15 @@ double cca_table_init(
 
 
 const double *cca_sqrt_r(void) { return sr; }
-const double *cca_sqrt_c(void) { return sc; }  // # nocov: no caller yet
+const double *cca_sqrt_c(void) { return sc; }
+
+// P by sample: row i's non-zero values are val[pos[i]] ..
+// val[pos[i + 1] - 1], in columns idx[].
+void cca_table_rows(const int **pos, const int **idx, const double **val) {
+  *pos = r_pos;
+  *idx = r_idx;
+  *val = raw_val;
+}
 
 
 // W = Qbar Qbar' V (n x m each): a lanczos_op_t.

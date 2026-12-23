@@ -177,6 +177,7 @@ METHOD_GUIDE <- list(
   guide_row('count_ord', 'rda', 'recommended', "Show how much of the table metadata explain, on axes constrained by them."),
   guide_row('count_ord', 'rpca', 'recommended', "Show compositional variation in sparse tables, with feature loadings (robust Aitchison PCA)."),
   guide_row('count_ord', 'ca', 'standard', "Show samples and features together along unimodal gradients."),
+  guide_row('count_ord', 'dca', 'specialist', "Measure how long the main gradient is, to choose between linear and unimodal methods."),
   guide_row('count_ord', 'cca', 'standard', "Relate a count table to environmental variables along unimodal gradients."),
   guide_row('count_ord', 'lda', 'standard', "Find the linear combinations of features that best separate groups, with more samples than features."),
   guide_row('count_ord', 'plsda', 'standard', "Find axes of the features that separate known groups, for classification."),

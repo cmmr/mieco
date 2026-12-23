@@ -170,6 +170,7 @@ METHOD_INFO <- utils::read.csv(
     feature_assoc, assoc_pearson,             proportions, n p^2, pearson1896
     count_ord,     ca,                        abundances,  n p, greenacre2007
     count_ord,     cca,                       abundances,  n p, braak1986
+    count_ord,     dca,                       abundances,  n p, hill1980
     count_ord,     dpcoa,                     abundances,  n p, pavoine2004
     count_ord,     lda,                       abundances,  n p^2, fisher1936
     count_ord,     oplsda,                    abundances,  n p, trygg2002
