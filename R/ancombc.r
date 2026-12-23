@@ -564,8 +564,12 @@ ancombc_fit <- function (env, v2) {
   # The biases come from how the features vary around the model. When none
   # does (its variance zero, or rounding noise), there is nothing to
   # estimate them from: NaN, or noise. (A saturated model has no variance
-  # either, and gives NaN p-values, as its `dof`.)
-  if (n > P && all(is.na(res$bias[, 1]) | res$bias[, 3] < 1e-20))
+  # either, and gives NaN p-values, as its `dof`.) Noise is judged against
+  # the coefficients' own scale: its size differs between platforms (about
+  # 1e-33 with x86's arithmetic for coefficients near 1), and a variance of
+  # the bias that is real is many orders above 1e-14 of that scale.
+  noise <- 1e-14 * max(1, res$beta^2, na.rm = TRUE)
+  if (n > P && all(is.na(res$bias[, 1]) | res$bias[, 3] < noise))
     stop_input(
       'No feature of `', if (is.null(bias_in)) 'counts' else 'bias_counts', '` varies among samples ',
       'that are alike in the model, apart from the samples\' totals, so ', what, ' cannot ',
