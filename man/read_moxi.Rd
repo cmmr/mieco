@@ -26,9 +26,9 @@ hash that covers all of its bytes, so that any damage is found.
 before. Default: \code{TRUE}.}
 }
 \value{
-An object of class \code{"moxi"}, the same as \code{moxi_read()} of the
-\pkg{moxi} R package (\url{https://github.com/cmmr/moxi}) returns, so it can
-be used with either package. It is a list, whose parts can be read and
+An object of class \code{"moxi"}, with the contents that \code{moxi_read()}
+of the \pkg{moxi} R package (\url{https://github.com/cmmr/moxi}) returns, so
+it can be used with either package. It is a list, whose parts can be read and
 changed like those of any list:
 \itemize{
 \item \code{version} : The version of the file format.
@@ -52,9 +52,9 @@ classifications. \code{levels} are names of columns of the axis's \code{fields}.
 \item \code{history}, \code{history_info} : The steps that made the data.
 }
 
-The documentation of the \pkg{moxi} package describes every part. That
-package prints the object as a short summary; without it, R shows the
-whole list.
+The documentation of the \pkg{moxi} package describes every part. The
+object also has the class \code{"mieco"}, after \code{"moxi"}, so that it prints as
+a summary of what it holds whether or not that package is loaded.
 }
 \description{
 A moxi file (\url{https://github.com/cmmr/moxi}) holds a whole dataset: any
@@ -114,8 +114,8 @@ into \code{phylo} objects; mieco doesn't need it.
     # `ex_counts` and `ex_tree`, with made-up sample metadata.
     file <- system.file('extdata', 'example.moxi', package = 'mieco')
     x    <- read_moxi(file)
+    x
 
-    names(x$matrices)
     x$matrices[['16s']]$values
     x$axes$sample$fields
 

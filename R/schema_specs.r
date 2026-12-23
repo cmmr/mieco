@@ -1442,7 +1442,7 @@ FN_RETURNS <- list(
   raup_crick_bray = list(class = c('mieco', 'dist'), kind = 'dist'),
   raup_crick_null = list(class = c('mieco', 'dist'), kind = 'dist'),
   rda = list(class = c('mieco', 'matrix', 'array'), kind = 'ord'),
-  read_moxi = list(class = 'moxi'),
+  read_moxi = list(class = c('moxi', 'mieco')),
   read_tree = list(class = 'phylo'),
   renyi = list(class = 'mieco', kind = 'alpha'),
   replace_zeros = list(class = c('mieco', 'matrix', 'array'), kind = 'table'),

@@ -2197,7 +2197,8 @@
 * New `read_moxi(file)` reads a moxi file (<https://github.com/cmmr/moxi>),
   a binary format for datasets of several matrices over one set of samples,
   with their metadata, taxonomies and trees. It returns an object of class
-  `"moxi"`, the same as the moxi R package's `moxi_read()` does, and mieco's
+  `"moxi"` (and `"mieco"`, which prints its summary), with the same contents
+  as the moxi R package's `moxi_read()` gives, and mieco's
   functions take such an object, from either package, wherever they take an
   rbiom or phyloseq object: as `counts`, with its tree and taxonomy, and as
   `data`. Given as `tree`, also to `plot_tree()`, `prune_tree()` and

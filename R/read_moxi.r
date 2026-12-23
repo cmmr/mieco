@@ -38,9 +38,9 @@
 #'        `FALSE` saves the time this takes, for a file that was checked
 #'        before. Default: `TRUE`.
 #'
-#' @return An object of class `"moxi"`, the same as `moxi_read()` of the
-#'   \pkg{moxi} R package (<https://github.com/cmmr/moxi>) returns, so it can
-#'   be used with either package. It is a list, whose parts can be read and
+#' @return An object of class `"moxi"`, with the contents that `moxi_read()`
+#'   of the \pkg{moxi} R package (<https://github.com/cmmr/moxi>) returns, so
+#'   it can be used with either package. It is a list, whose parts can be read and
 #'   changed like those of any list:
 #'
 #'   * `version` : The version of the file format.
@@ -63,9 +63,9 @@
 #'     classifications. `levels` are names of columns of the axis's `fields`.
 #'   * `history`, `history_info` : The steps that made the data.
 #'
-#'   The documentation of the \pkg{moxi} package describes every part. That
-#'   package prints the object as a short summary; without it, R shows the
-#'   whole list.
+#'   The documentation of the \pkg{moxi} package describes every part. The
+#'   object also has the class `"mieco"`, after `"moxi"`, so that it prints as
+#'   a summary of what it holds whether or not that package is loaded.
 #'
 #' @section What mieco takes from the object:
 #'   Give the object as `counts` or `data` to any function that takes an rbiom
@@ -113,8 +113,8 @@
 #'     # `ex_counts` and `ex_tree`, with made-up sample metadata.
 #'     file <- system.file('extdata', 'example.moxi', package = 'mieco')
 #'     x    <- read_moxi(file)
+#'     x
 #'
-#'     names(x$matrices)
 #'     x$matrices[['16s']]$values
 #'     x$axes$sample$fields
 #'
@@ -226,7 +226,7 @@ read_moxi <- function (file, matrix = NULL, sparse = FALSE, verify = TRUE) {
 
   if (!is.null(matrix)) x$attributes[['default']] <- enc2utf8(matrix)
 
-  structure(x, class = 'moxi')
+  structure(x, class = c('moxi', 'mieco'))
 }
 
 

@@ -17,6 +17,9 @@ PARTS   <- c('version', 'sha256', 'attributes', 'axes', 'matrices', 'trees', 'hi
 
 has_matrix <- requireNamespace('Matrix', quietly = TRUE)
 
+# The object as the moxi package returns it: read_moxi() adds the class "mieco".
+as_moxi <- function (x) structure(x, class = 'moxi')
+
 # What mieco takes from an object, with the samples in rows.
 parts <- function (x) {
   m <- moxi_part(x, 'counts')
@@ -73,9 +76,14 @@ ref <- readRDS(file.path('expected', 'read_moxi.rds'))
 for (f in c('example', 'edge', 'types')) {
   path <- c(example = example, edge = edge, types = types)[[f]]
   x    <- read_moxi(path)
-  expect_identical(x, ref[[f]]$object, info = f)
+  expect_identical(class(x), c('moxi', 'mieco'), info = f)
+  expect_identical(as_moxi(x), ref[[f]]$object, info = f)
   expect_identical(read_moxi(path, verify = FALSE), x, info = f)
-  if (has_matrix) expect_identical(read_moxi(path, sparse = TRUE), ref[[f]]$sparse, info = f)
+  if (has_matrix) expect_identical(as_moxi(read_moxi(path, sparse = TRUE)), ref[[f]]$sparse, info = f)
+  # Printed by print.mieco() as the moxi package prints it.
+  expect_identical(utils::capture.output(print(x, width = 80)), ref[[f]]$lines, info = f)
+  expect_identical(utils::capture.output(print(x, width = 30)), ref[[f]]$narrow, info = f)
+  expect_identical(utils::capture.output(print(as_moxi(x)))[[1]], '$version', info = f)   # no print.moxi() here
 }
 expect_identical(class(ref$types$sparse$matrices$counts$values)[[1]], 'dgCMatrix')
 expect_identical(class(ref$types$sparse$matrices$present$values)[[1]], 'lgCMatrix')
@@ -86,7 +94,7 @@ expect_null(attr(ref$types$object$axes$sample$fields$l_u16, 'moxi_type'))
 x <- read_moxi(edge, matrix = 'part')
 expect_identical(x$attributes$default, 'part')
 x$attributes$default <- NULL
-expect_identical(x, ref$edge$object)
+expect_identical(as_moxi(x), ref$edge$object)
 expect_identical(read_moxi(types, 'present')$attributes$default, 'present')
 
 
@@ -94,7 +102,7 @@ expect_identical(read_moxi(types, 'present')$attributes$default, 'present')
 # The example file. ====
 
 x <- read_moxi(example)
-expect_identical(class(x), 'moxi')
+expect_identical(class(x), c('moxi', 'mieco'))
 expect_identical(names(x), PARTS)
 expect_identical(x$attributes$title, 'Genera on four human body sites')
 expect_identical(x$attributes$file_written, as.POSIXct('2026-12-22', tz = 'UTC'))
@@ -227,8 +235,8 @@ y <- ex_tree
 y$edge.length <- y$edge.length * 2
 expect_equal(no_mieco(faith(x, tree = y)), no_mieco(faith(ex_counts, tree = y)))   # a `tree` given is used
 
-# An object where a tree is wanted: the tree of its features. mieco has no
-# print method of its own for the object.
+# An object where a tree is wanted: the tree of its features. mieco registers
+# no print method for "moxi": print.mieco() prints read_moxi()'s result.
 xt <- moxi_part(x, 'tree')
 expect_identical(moxi_tree(x), xt)
 expect_identical(moxi_tree(ex_tree), ex_tree)
@@ -246,6 +254,7 @@ no_tree <- x; no_tree$trees <- list()
 expect_error(faith(ex_counts, tree = no_tree), 'has no tree of its features', class = 'mieco_input_error')
 expect_error(root_midpoint(no_tree), 'has no tree of its features', class = 'mieco_input_error')
 expect_null(utils::getS3method('print', 'moxi', optional = TRUE, envir = asNamespace('mieco')))
+expect_equal(no_mieco(faith(as_moxi(x))), no_mieco(faith(x)))   # the moxi package's object
 expect_equal(no_mieco(alpha_div(x, 'faith')), no_mieco(alpha_div(ex_counts, 'faith', tree = ex_tree)))
 expect_equal(no_mieco(unweighted_unifrac(x)), no_mieco(unweighted_unifrac(ex_counts, tree = ex_tree)))
 expect_equal(no_mieco(weighted_unifrac(x)), no_mieco(weighted_unifrac(ex_counts, tree = ex_tree)))

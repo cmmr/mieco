@@ -640,6 +640,7 @@ mieco_method <- function (generic, x) {
 print.mieco <- function (x, ...) {
   f <- mieco_method('print', x)
   if (!is.null(f))           f(x, ...)
+  else if (inherits(x, 'moxi')) cat(moxi_lines(x, ...), sep = '\n')  # read_moxi()'s
   else if (is.data.frame(x)) print_table_result(x, ...)
   else                       print(mieco_plain(x), ...)
   invisible(x)

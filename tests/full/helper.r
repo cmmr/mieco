@@ -41,7 +41,7 @@ moxi_object <- function (counts, data = NULL, taxonomy = NULL, flip = FALSE) {
   none   <- function (id) structure(list(), names = character(0), row.names = id, class = 'data.frame')
   axis   <- function (role, fields) list(role = role, fields = fields, field_info = list(), attributes = list())
   sides  <- if (flip) c('taxon', 'sample') else c('sample', 'taxon')
-  structure(class = 'moxi', list(
+  structure(class = c('moxi', 'mieco'), list(
     version = '0.1', sha256 = NULL, attributes = list(),
     axes = list(
       sample = axis('sample',  if (is.null(data))     none(ids[[1]]) else data),
