@@ -374,7 +374,8 @@ small for that many. Default: \code{12} (\code{50} for \code{\link[=plot_dotchar
 takes a row per level, and for figures with a bar per level).
 \item \code{shared_axes}: which axes the panels share: \code{"both"}, \code{"x"}, \code{"y"} or
 \code{"none"}. \code{NULL} (the default) for the plot's own choice: \code{"both"}, but
-\code{"none"} for ordinations.
+\code{"none"} for ordinations, and \code{"y"} for power curves, whose sample sizes
+are chosen from each level's.
 }
 }
 

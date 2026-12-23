@@ -261,8 +261,11 @@ SPLIT_FREE_AXES <- c('ord', 'envfit', 'ord_surface')
 split_free <- function (kind, plot)
   any(kind %in% SPLIT_FREE_AXES) || (identical(plot, 'scatter') && any(kind %in% c('coinertia', 'procrustes_test')))
 # (Counts of permutations, in bins of each panel's own width, can't be compared.)
+# (Sample sizes are chosen from each level's own: from 20 samples in one to
+# thousands in another.)
 split_axes <- function (kind, plot) {
   if (split_free(kind, plot)) 'none'
+  else if ('power' %in% kind) 'y'
   else if (identical(plot, 'null')) 'x'
   else 'both'
 }

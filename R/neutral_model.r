@@ -821,6 +821,29 @@ NULL
 
 
 # Draws a neutral_model() result (see ?neutral_model_plots).
+# In a split result's figure, each panel shows one group: the same, and none for
+# a level that lacks it.
+split_args_mieco_neutral_model <- function (x, levels, args) {
+  fits <- attr(x, 'fits', exact = TRUE)
+  nms  <- split_names(split_info(x))
+  has  <- lapply(stats::setNames(nm = nms), function (l) if ('group' %in% names(fits[[l]])) names(attr(fits[[l]], 'm', exact = TRUE)))
+  all  <- unique(unlist(has))
+  g    <- args[['group']]
+  if (is.null(all)) return (list(args = args))  # (a `group` is the function's own error)
+  if (is.null(g)) {
+    if (all(lengths(has) < 2L)) return (list(args = args))
+    stop_input('Each panel shows one group: choose it in `group`, one of ', name_list(all), '.', arg = 'group')
+  }
+  if (is.numeric(g) && all(g %in% seq_along(all))) g <- all[g]
+  if (length(g) != 1L || !g %in% all)
+    stop_input('Each panel shows one group: `group` must be one of ', name_list(all), '.', arg = 'group')
+  args[['group']] <- g <- as.character(g)
+  lacks <- vapply(nms, function (l) !is.null(fits[[l]]) && !g %in% has[[l]], NA)
+  if (all(lacks[levels] | vapply(nms[levels], function (l) is.null(fits[[l]]), NA)))
+    stop_input("None of these levels has the group '", g, "': ", name_list(nms[levels]), '.', arg = 'group')
+  list(args = args, skip = if (any(lacks)) ifelse(lacks, sprintf("Not drawn: it has no samples of the group '%s'.", g), NA_character_))
+}
+
 plot_mieco_neutral_model <- function (
     x, type = c('neutral', 'binomial'), group = NULL, legend = 'right', ...) {
 
@@ -846,10 +869,6 @@ plot_mieco_neutral_model <- function (
   if (length(ks) == 0 || nrow(x) == 0)
     stop_input('`x` has no rows to plot.', arg = 'x')
 
-  if (length(ks) > 1L && plot_in_panel())
-    stop_input(
-      'With `split`, each panel shows one group of its level: choose it with `group`, ',
-      'such as `group = "', lev[ks][[1L]], '"`.', arg = 'group' )
   if (length(ks) > 1L) {
     old <- graphics::par(mfrow = rev(grDevices::n2mfrow(length(ks))))
     on.exit(graphics::par(old), add = TRUE)

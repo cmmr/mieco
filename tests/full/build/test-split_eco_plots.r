@@ -195,7 +195,29 @@ expect_true(has(words(plot_occurrence(split_level(res$class, 'gut'))), '12 sampl
 
 # Neutral models of several groups: one of them.
 g <- quiet(neutral_model(x, 'arm', meta, split = rep(c('a', 'b', 'c'), c(12, 13, 12)), cpus = 1))
-expect_error(plot(g), 'choose it with `group`, such as `group = "x"`', fixed = TRUE)
+expect_error(plot(g), "Each panel shows one group: choose it in `group`, one of 'x', 'y'.", fixed = TRUE)
+expect_error(plot(g, group = c('x', 'y')), "`group` must be one of 'x', 'y'.", fixed = TRUE)
+expect_error(plot(g, group = 'z'), "`group` must be one of 'x', 'y'.", fixed = TRUE)
+expect_error(plot(res$neutral, group = 'x'), '`group` is only for a result made with `groups`')
+# A level without it: a panel that says so. (Alone, an error.)
+lack <- transform(meta, arm = ifelse(site == 'gut', 'x', arm), stringsAsFactors = FALSE)
+g2   <- quiet(neutral_model(x[site != 'nose', ], 'arm', lack[site != 'nose', ], split = 'site', cpus = 1))
+w    <- words(plot(g2, group = 'y'))
+expect_true(has(w, "Not drawn: it has no samples of the group 'y'.") && sum(grepl('^m = ', w)) == 2L)
+expect_identical(words(plot(g2, group = 2)), w)
+expect_error(plot(g2, group = 'y', panels = 'gut'), "None of these levels has the group 'y': 'gut'.", fixed = TRUE)
+one <- quiet(neutral_model(x[site != 'nose', ], rep(c('u', 'v', 'w'), each = 12), split = site[site != 'nose'], cpus = 1))
+expect_identical(pages(plot(one)), 1L)                          # one group in each level: nothing to choose
+
+# Power: each panel its own sample sizes, from 2 to a few or to thousands.
+set.seed(2)
+val <- rnorm(60); ar <- rep(c('x', 'y'), 30); lv <- rep(c('big', 'small'), each = 30)
+val <- val + (ar == 'y') * ifelse(lv == 'big', 3, 0.1)
+pw  <- quiet(alpha_power(val, ar, split = lv, test = 'ttest', cpus = 1))
+quiet(plot(pw))
+usr <- lapply(ns$PANEL$last$panels, `[[`, 'usr')
+expect_true(usr$small[2] > 2 * usr$big[2])
+expect_equal(usr$small[3:4], usr$big[3:4])
 expect_identical(pages(plot(g, group = 'x')), 1L)
 
 # `groups` for all the samples: each panel its own, one colour for each.

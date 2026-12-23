@@ -304,7 +304,8 @@
 #'   takes a row per level, and for figures with a bar per level).
 #' * `shared_axes`: which axes the panels share: `"both"`, `"x"`, `"y"` or
 #'   `"none"`. `NULL` (the default) for the plot's own choice: `"both"`, but
-#'   `"none"` for ordinations.
+#'   `"none"` for ordinations, and `"y"` for power curves, whose sample sizes
+#'   are chosen from each level's.
 #'
 #' @param x  A result made with `split`.
 #'
