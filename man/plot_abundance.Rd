@@ -26,6 +26,7 @@ plot_abundance(
   legend = "right",
   col = NULL,
   key = TRUE,
+  split = NULL,
   cpus = n_cpus(),
   ...
 )
@@ -141,6 +142,17 @@ palette, symmetric about 0, for \code{norm = "clr"}.}
 
 \item{key}{Draw the colour key on the right. Default: \code{TRUE}.}
 
+\item{split}{Draws a block of columns per level of a column of \code{data}
+(each body site, say), named beneath it: its name, or one value per
+sample, as \code{groups}, which then orders and colours the samples
+within each block. The features, named once, and the colours are
+those of all the levels. Without \code{groups}, it is the same figure as
+\verb{groups = }, without a coloured bar for the blocks, and leaves out
+the samples that have no value (\code{NA}), which \code{groups} draws in a
+block of their own. With \code{group_means}, the groups' means within
+each level, or without \code{groups}, the levels' means. \code{NULL} (the
+default) for no blocks. See \link{mieco_split}.}
+
 \item{cpus}{How many parallel processing threads should be used. The
 default, \code{n_cpus()}, is the CPU cores this R process may use,
 within any limits set on it. Results are the same for any \code{cpus}.}
@@ -154,7 +166,8 @@ plot (\code{caption = ""} drops it); \code{zlim}, two values in the
 units drawn (percent, or clr), sets the colour scale's range:
 values outside it take the end colours (with \code{col_scale = "log"},
 values below \code{zlim[1]} take the lowest colour, as ampvis2's
-\code{min_abundance}).}
+\code{min_abundance}). With \code{split}, also which levels to draw (\code{panels})
+and how many at most (\code{max_panels}): see "Plots" in \link{mieco_split}.}
 }
 \value{
 Invisibly, a list of what was drawn:
@@ -171,6 +184,8 @@ log10 percent for \code{col_scale = "log"}, the square root of percent for
 \item \code{col}: the colours between the \code{breaks}.
 \item \code{hclust_samples}, \code{hclust_features}: the \code{\link[stats:hclust]{stats::hclust()}} trees that
 ordered the samples and the features, or \code{NULL}.
+\item \code{level} and \code{split} (with \code{split}): each drawn sample's level, a factor,
+and what was split (\code{by}, \code{levels} and \code{samples}, as in \link{mieco_split}).
 }
 }
 \description{

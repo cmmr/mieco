@@ -30,6 +30,13 @@
 #' sampling units, and only which features each sample holds matters (see
 #' "Incidence data").
 #'
+#' @param split  To estimate the curves separately within each level of a column of
+#'        `data` (each body site, say), on that level's samples alone: its
+#'        name, or one value per sample. The plot has a panel per level.
+#'        (`data` is then needed without `incidence` too.) See "Splitting
+#'        other analyses" below, and [mieco_split]. `NULL` (the default) for
+#'        one analysis of all the samples.
+#'
 #' @section Rarefaction, extrapolation and coverage:
 #' For a sample of \eqn{n} observations with \eqn{f_k} features seen
 #' \eqn{k} times:
@@ -260,6 +267,8 @@
 #' 1} to \eqn{M}; else \eqn{K} from 1 to \eqn{M}. Each is rounded down, and
 #' duplicates dropped.
 #'
+#' @inheritSection mieco_split Splitting other analyses
+#'
 #' @references
 #' `r mieco_refs('chao2014b', 'chao2012', 'chao2013', 'hsieh2016', 'chao2023', 'chao1984', 'chao1987', 'colwell2012')`
 #'
@@ -301,8 +310,10 @@ hill_extrapolation <- function (
     conf_level = 0.95,
     margin     = 1L,
     seed       = 0L,
+    split      = NULL,
     cpus       = n_cpus() ) {
   mieco_begin('hill_extrapolation')
+  if (!is.null(split)) return (split_run(environment()))
 
   asm        <- hx_assemblages(environment())
   counts     <- asm$counts
@@ -971,7 +982,9 @@ plot_mieco_hill_extrapolation <- function (
   keep <- keep[keep %in% x$size$sample]
   if (length(keep) == 0)
     stop_input('None of the samples has any rows to draw.')
-  k    <- length(keep)
+  # (In panels, the groups of every panel; samples are each panel's own.)
+  keys <- if (inc) panel_keys(keep) else keep
+  k    <- length(keys)
   cols <- if (is.null(col)) plot_palette(k) else rep_len(col, k)
 
   tab <- if (type == 'coverage') x$coverage else x$size
@@ -1001,12 +1014,12 @@ plot_mieco_hill_extrapolation <- function (
       type = 'n',
       ylim = yr,
       main = lab$main, caption = lab$caption, xlab = lab$xlab, ylab = lab$ylab ), cx$defaults),
-    legend = if (k <= 10) plot_legend_spec(pos, keep, col = cols, lty = 1, lwd = 2) )
+    legend = if (k <= 10 && (inc || !panel_is_one())) plot_legend_spec(pos, keys, col = cols, lty = 1, lwd = 2) )
   cx$axis()
 
   lwd <- plot_arg(args, 'lwd', 2)
   for (i in seq_len(k)) {
-    j <- which(tab$sample == keep[[i]])
+    j <- which(tab$sample == keys[[i]])
     j <- j[order(xv[j])]
     if (length(j) == 0) next
     if (bands) {

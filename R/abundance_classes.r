@@ -56,6 +56,13 @@
 #'        samples, into abundant (at least `abundant`), rare (below `rare`)
 #'        and moderate (the rest) only.
 #'
+#' @param split  To class the features separately within each level of a column of
+#'        `data` (each body site, say), on that level's samples alone: its
+#'        name, or one value per sample. A feature can be abundant in one
+#'        level and rare in another. The plots have a panel per level. See
+#'        "Splitting other analyses" below, and [mieco_split]. `NULL` (the
+#'        default) for one analysis of all the samples.
+#'
 #' @return A data frame, a mieco result (see [mieco]) of kinds
 #'   `c("abundance_classes", "features")` (its plots:
 #'   [abundance_classes_plots]), with one row per feature, in the table's
@@ -136,6 +143,8 @@
 #'
 #' @inheritSection documentation Input Types
 #'
+#' @inheritSection mieco_split Splitting other analyses
+#'
 #' @references
 #' `r mieco_refs('lynch2015', 'dai2016', 'xue2018', 'chen2019')`
 #'
@@ -158,8 +167,9 @@
 #'
 abundance_classes <- function (
     counts, groups = NULL, data = NULL, abundant = 0.01, rare = 1e-4,
-    rule = 'all_samples', margin = 1L, cpus = n_cpus() ) {
+    rule = 'all_samples', margin = 1L, split = NULL, cpus = n_cpus() ) {
   mieco_begin('abundance_classes')
+  if (!is.null(split)) return (split_run(environment()))
 
   # core_input() checks the table, groups and samples as core_features()
   # does; it reads these two, which here are fixed.
@@ -423,22 +433,23 @@ plot_mieco_abundance_classes <- function (
   cl  <- cl[ok]
   ng  <- ns[[k]]
 
+  one <- panel_is_one()  # what is only this panel's isn't for the figure's caption
   cap <- paste(c(
-    sprintf('%d sample%s', ng, if (ng == 1) '' else 's'),
+    if (!one) sprintf('%d sample%s', ng, if (ng == 1) '' else 's'),
     if (grouped) paste('group', lev[[k]]),
-    core_left_out(res),
+    if (!one) core_left_out(res),
     sprintf('dashed lines: %s and %s', core_pct(r), core_pct(a)),
-    if (n_absent) sprintf('%d absent feature%s not drawn', n_absent, if (n_absent == 1) '' else 's') ),
+    if (n_absent && !one) sprintf('%d absent feature%s not drawn', n_absent, if (n_absent == 1) '' else 's') ),
     collapse = '; ' )
 
   # The legend of the classes, outside the plot.
   leg <- NULL
   if (!is.null(pos)) {
     levs <- if (by == 'class') AC_CLASSES else AC_POOLED
-    levs <- levs[levs %in% cl]
+    levs <- if (one) levs[levs %in% panel_keys(levs[levs %in% cl])] else levs[levs %in% cl]
     tab  <- table(factor(cl, levels = levs))
-    lab  <- if (by == 'class') sprintf('%s (%d)', levs, as.integer(tab))
-            else sprintf('%s (%d)', plot_cap(levs), as.integer(tab))
+    lab  <- if (by == 'class') levs else plot_cap(levs)
+    if (!one) lab <- sprintf('%s (%d)', lab, as.integer(tab))
     leg  <- plot_legend_spec(pos, lab, col = AC_COLS[levs], pch = 16)
   }
 
@@ -446,7 +457,7 @@ plot_mieco_abundance_classes <- function (
     # log10 of the abundances on a linear axis, labelled in percent.
     xv   <- log10(x$mean)
     yv   <- x$n_present / ng
-    xlim <- range(xv, log10(c(r, a)))
+    xlim <- plot_arg(args, 'xlim', range(xv, log10(c(r, a))))  # (panels': shared)
     plot_do(
       graphics::plot.default, c(list(xv, yv), args),
       list(
@@ -461,11 +472,12 @@ plot_mieco_abundance_classes <- function (
     # Zeros (the smallest value is often 0) sit at a floor below the
     # smallest positive value, marked 0.
     pos_v <- c(x$min[x$min > 0], x$max, r)
-    flr   <- min(pos_v) / 4
+    flr   <- panel_least(min(pos_v) / 4)
     xv    <- log10(ifelse(x$min > 0, x$min, flr))
     yv    <- log10(x$max)
     xlim  <- log10(range(flr, pos_v, a))
-    ylim  <- c(min(yv, log10(r)), xlim[[2]])
+    ylim  <- plot_arg(args, 'ylim', c(min(yv, log10(r)), xlim[[2]]))
+    xlim  <- plot_arg(args, 'xlim', xlim)
     plot_do(
       graphics::plot.default, c(list(xv, yv), args),
       list(
@@ -473,7 +485,7 @@ plot_mieco_abundance_classes <- function (
         las = 1, pch = 16, xlim = xlim, ylim = ylim,
         col = grDevices::adjustcolor(AC_COLS[cl], 0.75),
         xlab = 'Smallest relative abundance', ylab = 'Largest relative abundance' ),
-      xcat = ac_pct_ticks(xlim, c(r, a), zero = if (any(x$min == 0)) log10(flr)),
+      xcat = ac_pct_ticks(xlim, c(r, a), zero = if (any(x$min == 0) || panel_is_one()) log10(flr)),
       ycat = ac_pct_ticks(ylim, c(r, a)), legend = leg )
     graphics::abline(v = log10(c(r, a)), h = log10(c(r, a)), lty = 2, col = PLOT_MUTED)
     graphics::abline(0, 1, col = 'grey80')

@@ -228,6 +228,7 @@ plot_curve_x <- function (x, x_max, x_scale, fn) {
   if (!any(ok)) stop_input('`x` has no values to draw on this axis.', arg = 'x_scale')
   lo <- min(x[ok])
   hi <- if (is.null(x_max)) max(x[ok]) else x_max
+  if (is.null(x_max) && hi <= lo && panel_is_one()) hi <- lo + 1  # one point: the other panels' curves give the axis
   if (hi <= lo)
     stop_input('`x_max` must be above the smallest x value drawn (', format(lo), ').', arg = 'x_max')
   f  <- if (x_scale == 'sqrt') sqrt else identity

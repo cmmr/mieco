@@ -382,11 +382,12 @@ cb_runs <- function (codes, lev) {
 }
 
 
-# The `split` of plot_composition(), whose environment is `env`: each
+# The `split` of plot_composition() or plot_abundance(), whose environment is `env`: each
 # sample's `level` (a factor), `info` as split_info() gives it for a result,
 # and which samples are `kept`. Those with a missing value in `split` are left
-# out of `env`'s counts, `groups` and `data`, with the usual warning.
-cb_split <- function (env) {
+# out of `env`'s counts, `data` and other arguments with a value per sample
+# (`vars`), with the usual warning.
+cb_split <- function (env, vars = 'groups') {
 
   spec <- list(input = 'counts', vars = 'groups')
   split_check(env, spec)
@@ -396,7 +397,7 @@ cb_split <- function (env) {
   labs <- names(v)
   miss <- unname(is.na(v))
   if (any(miss)) {
-    scan <- sample_scan(env, 'counts', c('groups', 'split'))
+    scan <- sample_scan(env, 'counts', c(vars, 'split'))
     sample_subset(env, scan, !miss)
     na_drop_warning(miss, labs, if (is.null(by)) '`split`' else paste0("`data` column '", by, "'"), by %||% 'split')
   }

@@ -415,6 +415,7 @@ plot_frame <- function (
   if (!ann) main <- sub <- xlab <- ylab <- caption <- NULL
   if (!plot_x_axis(args)) { xaxis <- FALSE; xcat <- NULL }
   if (isFALSE(args[['axes']]) || identical(args[['yaxt']], 'n')) { yaxis <- FALSE; ycat <- NULL }
+  panel_axes(xcat, ycat, log)
 
   fin  <- graphics::par('fin')
   lu   <- graphics::par('csi') * graphics::par('mex')   # a margin line
@@ -460,7 +461,8 @@ plot_frame <- function (
     for (pass in 1:2) {
       pw   <- max(fin[[1]] - left - right, 0.2)
       xfit <- plot_fit_labels(
-        xcat$labels, plot_slots(xcat$at, lim, pw), xcex, xfont, max_h = 0.3 * fin[[2]] )
+        xcat$labels, plot_slots(xcat$at, lim, pw), xcex, xfont,
+        max_h = min(0.3 * fin[[2]], if (length(now$mai)) max(now$mai[[1]] - pad - tick_gap, 0.01)) )
       pos  <- (xcat$at - lim[[1]]) / diff(lim) * pw
       over <- max(xfit$left - pos) + pad
       if (!is.null(now$mai) || !(over > left - (if (ylab_on) PLOT_YLAB_GAP * lu + plot_line_h(tl$cex) else 0))) break

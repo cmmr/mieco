@@ -74,6 +74,19 @@
 #'        permutation shuffles the samples of `y` (the distance classes),
 #'        with `dm` held fixed, as in `vegan::mantel.correlog()`.
 #'
+#' @param split  To draw the correlogram separately within each level of a column of
+#'        `data` (each body site, say), on that level's samples alone: its
+#'        name, or one value per sample. With `progressive = TRUE`, the
+#'        p-values of each level are adjusted alone. The plot has a panel per
+#'        level. See "Splitting" below, and [mieco_split]. `NULL` (the
+#'        default) for one analysis of all the samples.
+#'
+#' @param split_adjust  With `split`, and `progressive = FALSE`: `'all'` (the
+#'        default) adjusts the p-values by `p_adjust` over the classes of all
+#'        the levels together, `'level'` within each level. With `progressive
+#'        = TRUE`, each class is adjusted with the nearer classes of its
+#'        level, so that it can only be `'level'`, which is then the default.
+#'
 #' @return A mieco result (see [mieco]) of kind `mantel_correlogram`: a
 #'   data frame with one row per distance class, in order of distance:
 #'
@@ -171,6 +184,8 @@
 #' * Permutations can be restricted to `strata`, or given as a matrix,
 #'   which every class shares.
 #'
+#' @inheritSection mieco_split Splitting
+#'
 #' @references
 #' `r mieco_refs('borcard2012', 'legendre2012_s13_1', 'oden1986', 'sokal1986', 'sturges1926')`
 #'
@@ -203,8 +218,10 @@ mantel_correlogram <- function (
     dm, y, data = NULL, breaks = NULL, n_classes = 'auto', cutoff = TRUE,
     method = 'pearson', permutations = 999L, p_adjust = 'holm',
     progressive = TRUE, strata = NULL, alternative = 'sign', seed = 0L,
+    split = NULL, split_adjust = c('all', 'level'),
     cpus = n_cpus() ) {
   mieco_begin('mantel_correlogram')
+  if (split_given(split, split_adjust)) return (split_run(environment()))
 
   validate_seed()
   validate_cpus()
@@ -508,6 +525,9 @@ plot_mieco_mantel_correlogram <- function (x, alpha = 0.05, ...) {
   r   <- x$r[ok]
   p   <- if (any(!is.na(x$p_adjusted[ok]))) x$p_adjusted[ok] else x$p_value[ok]
   sig <- !is.na(p) & p <= alpha
+
+  # (In panels, what the filled points are, which the help says of one.)
+  if (panel_is_one()) { panel_note(sprintf('filled: p <= %s', format(alpha))); panel_shows_p() }
 
   args <- list(...)
   col  <- plot_arg(args, 'col', 'black')

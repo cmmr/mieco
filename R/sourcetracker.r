@@ -88,6 +88,14 @@ source_tracker_name <- function (method) {
 #'        integer. The same `seed` gives the same result for any `cpus`.
 #'        Default: `0`.
 #'
+#' @param split  To track the sources separately within each level of a column of
+#'        `data` (each body site, say), on that level's samples alone: its
+#'        name, or one value per sample. Each level's sinks are then traced to
+#'        the sources of the same level, which must have both; sources without
+#'        a level are left out. The plot has a panel per level. See "Splitting
+#'        other analyses" below, and [mieco_split]. `NULL` (the default) for
+#'        one analysis of all the samples.
+#'
 #' @return A numeric matrix, a mieco result of kind `source` (class
 #'   `c("mieco", "matrix", "array")`; see [mieco]): one row per sink, and
 #'   one column per source environment (in the order of `levels(sources)`
@@ -214,6 +222,8 @@ source_tracker_name <- function (method) {
 #' 'FEAST' on GitHub) is the other common source-tracking method: see
 #' [feast()].
 #'
+#' @inheritSection mieco_split Splitting other analyses
+#'
 #' @references
 #' `r mieco_refs('knights2011', 'shenhav2019')`
 #'
@@ -248,8 +258,10 @@ sourcetracker <- function (
     depth = 1000L, sink_depth = depth,
     alpha1 = 1e-3, alpha2 = 0.1, beta = 10,
     n_restarts = 10L, n_draws = 1L, n_burnin = 100L, thin = 1L,
-    loo = FALSE, features = FALSE, seed = 0L, cpus = n_cpus() ) {
+    loo = FALSE, features = FALSE, seed = 0L,
+    split = NULL, cpus = n_cpus() ) {
   mieco_begin('sourcetracker')
+  if (!is.null(split)) return (split_run(environment()))
 
   force(sink_depth)
   if (missing(sources)) sources <- NULL
@@ -642,11 +654,34 @@ plot_mieco_source <- function (x, horiz = FALSE, legend = 'right', ...) {
   col  <- if (unk) c(plot_palette(k - 1L), 'grey80') else plot_palette(k)
   col  <- plot_arg(args, 'col', col)
 
+  # In a panel of a split: the colours of the sources of every level, and the
+  # sinks' names, which are this panel's own.
+  if (panel_is_one()) {
+    keys <- panel_keys(setdiff(srcs, 'Unknown'))
+    if (!'col' %in% names(args)) col <- c(plot_palette(length(keys)), 'grey80')
+    keys <- c(keys, 'Unknown')
+    all  <- matrix(0, nrow(m), length(keys), dimnames = list(rownames(m), keys))
+    all[, srcs] <- m
+    m    <- all
+    srcs <- keys
+    k    <- length(keys)
+    panel_exact()
+    panel_see('names', TRUE)
+  }
+
   nm   <- source_tracker_name(attr(x, 'method', exact = TRUE))
   main <- plot_title(x, if (is.null(nm)) 'Source contributions' else sprintf('Source contributions (%s)', nm))
 
   # The legend of sources, outside the plot.
   leg <- plot_legend_spec(pos, rev(srcs), fill = rev(rep_len(col, k)))
+
+  # In a panel, every sink's name, or none where they would be too small.
+  xcat <- NULL
+  if (panel_is_one() && !horiz) {
+    fits <- nrow(m) * plot_line_h(0.4) <= graphics::par('fin')[[1L]]
+    xcat <- list(at = 0.7 + 1.2 * (seq_len(nrow(m)) - 1), labels = if (fits) rownames(m) else rep('', nrow(m)), tick = FALSE)
+    if (!'names.arg' %in% names(args)) args$axisnames <- FALSE
+  }
 
   plot_do(
     graphics::barplot, c(list(t(m)), plot_drop(args, 'col')),
@@ -657,7 +692,7 @@ plot_mieco_source <- function (x, horiz = FALSE, legend = 'right', ...) {
       ylab = if (horiz) '' else 'Proportion',
       xlim = if (horiz) c(0, 1),
       ylim = if (!horiz) c(0, 1) ),
-    legend = leg )
+    xcat = xcat, legend = leg )
 
   invisible(x)
 }

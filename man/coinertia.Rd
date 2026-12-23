@@ -13,6 +13,9 @@ coinertia(
   n_axes = 3L,
   permutations = 999L,
   seed = 0L,
+  p_adjust = "holm",
+  split = NULL,
+  split_adjust = c("all", "level"),
   cpus = n_cpus()
 )
 }
@@ -61,6 +64,21 @@ permutation of \code{1:n} per row, to use instead of random ones.}
 
 \item{seed}{An integer seed for the random permutations. The same seed
 gives the same p-value. Default: \code{0}.}
+
+\item{p_adjust}{With \code{split}, how to adjust the levels' p-values: any method of
+\code{\link[stats:p.adjust]{stats::p.adjust()}}. Giving it without \code{split} is an error. Default:
+\code{'holm'}.}
+
+\item{split}{To analyse the two tables separately within each level of a column
+of \code{data} (each body site, say), on that level's samples alone: its
+name, or one value per sample. The result is then a row per level
+with its RV coefficient and p-value, and a chart of them. See
+"Splitting" below, and \link{mieco_split}. \code{NULL} (the default) for one
+analysis of all the samples.}
+
+\item{split_adjust}{With \code{split}: \code{'all'} (the default) adjusts the p-values by
+\code{p_adjust} over all the levels together, \code{'level'} within each level
+alone.}
 
 \item{cpus}{How many parallel processing threads should be used. The
 default, \code{n_cpus()}, is the CPU cores this R process may use,
@@ -185,6 +203,44 @@ score from \code{x} on it has a positive score (ade4's are arbitrary).
 packages are attached, the one attached last masks the other: call
 \code{mieco::coinertia()} to be sure.
 }
+\section{Splitting}{
+
+
+\code{split = "Body Site"} runs the function within each level of that column,
+as if it were called on each level's samples alone, and combines what
+it returns:
+\itemize{
+\item \strong{One result, of the same kind.} Every table has the split column
+first, a factor in the order of the levels (a factor's own, else
+sorted), and a column \code{reason} last. \code{\link[=split_level]{split_level()}} gives one level's
+ordinary result.
+\item \strong{P-values are adjusted over all the levels} (\code{split_adjust = "all"},
+by \code{p_adjust}): \code{p_adjusted} corrects for every level tested, within
+each metric (and model term), and for differential abundance for every
+feature of every level. Where a pairwise test compares several
+pairs, over every pair of every level. With \code{split_adjust = "level"},
+each level is adjusted alone. \code{p_value} is never adjusted.
+\item \strong{A level that can't be tested} (one group only, too few samples) is a
+row of \code{NA}s, with the \code{reason}, and doesn't count in the adjustment.
+\item \strong{Plots} draw a panel per level, or one figure with the levels inside
+it. A plot that can do neither is an error that names those that can.
+}
+
+\strong{\code{split} is not \code{strata}.} \code{strata} belongs to one test of all the
+samples, which compares only samples of the same block (a subject, a
+study): one p-value, for "does the effect hold, given that the blocks
+differ?". \code{split} makes a separate analysis in each level: a p-value per
+level, for "what is the effect in each level?". Both can be given, for
+different columns.
+
+\strong{Separate tests don't compare the levels.} An effect that is
+significant in the gut and not in the mouth is not evidence that the two
+sites differ: the difference between significant and not significant may
+itself be far from significant. To ask whether the effect differs
+between levels, fit one model with the interaction, such as \code{alpha_lm(x, ~ diet * site, data)}, \code{permanova(dm, ~ diet * site, data, by = "margin")} or \code{da_lm(counts, ~ diet * site, data)}. \code{\link[=print]{print()}} ends with
+that call, in your columns' names. See \link{mieco_split} for an example.
+}
+
 \examples{
     # 30 samples: 12 taxa and 5 metabolites, two of which follow the
     # first taxa.

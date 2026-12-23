@@ -51,6 +51,18 @@
 #'        because `scale` means "standardise each feature" elsewhere in
 #'        mieco. Default: `TRUE`.
 #'
+#' @param data  Only for `split`: a data frame of sample metadata with the column
+#'        that it names, whose rows are matched to the samples by row name
+#'        (else in their order).
+#'
+#' @param split  To rotate the ordination separately within each level of a column
+#'        of `data` (each body site, say), on that level's samples alone: its
+#'        name, or one value per sample. Give distances, which are ordinated
+#'        within each level; an ordination of all the samples is divided as it
+#'        is. The plot has a panel per level. See "Splitting other analyses"
+#'        below, and [mieco_split]. `NULL` (the default) for one analysis of
+#'        all the samples.
+#'
 #' @return The rotated `ord`: a numeric matrix, a mieco result of kind `ord`
 #'   (see [mieco]), with
 #'   one row per sample and one column per axis (named for `target`'s axes),
@@ -129,6 +141,8 @@
 #' above). When both packages are attached, the one attached last masks the
 #' other: call `mieco::procrustes()` to be sure.
 #'
+#' @inheritSection mieco_split Splitting other analyses
+#'
 #' @references
 #' `r mieco_refs('gower1975', 'gower2004', 'peresneto2001')`
 #'
@@ -163,8 +177,9 @@
 #'
 procrustes <- function (
     ord, target, axes = NULL, symmetric = FALSE, dilate = TRUE,
-    n_axes = 3L, cpus = n_cpus() ) {
+    n_axes = 3L, data = NULL, split = NULL, cpus = n_cpus() ) {
   mieco_begin('procrustes')
+  if (!is.null(split)) return (split_run(environment()))
 
   validate_cpus()
 
@@ -197,6 +212,26 @@ procrustes <- function (
 #'        designs such as repeated measures: a vector with one value per
 #'        sample, matched to `ord`'s samples by name when it has names,
 #'        otherwise in the same order. Default: `NULL` (free permutation).
+#'
+#' @param p_adjust  With `split`, how to adjust the levels' p-values: any method of
+#'        [stats::p.adjust()]. Giving it without `split` is an error. Default:
+#'        `'holm'`.
+#'
+#' @param data  Only for `split`: a data frame of sample metadata with the column
+#'        that it names, whose rows are matched to the samples by row name
+#'        (else in their order).
+#'
+#' @param split  To test the agreement separately within each level of a column of
+#'        `data` (each body site, say), on that level's samples alone: its
+#'        name, or one value per sample. Give distances, which are ordinated
+#'        within each level; an ordination of all the samples is divided as it
+#'        is. The result is then a row per level, and a chart of them. See
+#'        "Splitting" below, and [mieco_split]. `NULL` (the default) for one
+#'        analysis of all the samples.
+#'
+#' @param split_adjust  With `split`: `'all'` (the default) adjusts the p-values by
+#'        `p_adjust` over all the levels together, `'level'` within each level
+#'        alone.
 #'
 #' @return A list, a mieco result of kind `c("procrustes_test", "test")`
 #'   (see [mieco_kinds]), with:
@@ -255,6 +290,8 @@ procrustes <- function (
 #'   are the same either way round.
 #' * The default `axes`, as for [procrustes()].
 #'
+#' @inheritSection mieco_split Splitting
+#'
 #' @references
 #' `r mieco_refs('jackson1995', 'peresneto2001')`
 #'
@@ -280,8 +317,12 @@ procrustes <- function (
 #'
 procrustes_test <- function (
     ord, target, axes = NULL, n_axes = 3L, permutations = 999L,
-    strata = NULL, seed = 0L, cpus = n_cpus() ) {
+    strata = NULL, seed = 0L, p_adjust = 'holm', data = NULL,
+    split = NULL, split_adjust = c('all', 'level'), cpus = n_cpus() ) {
   mieco_begin('procrustes_test')
+  if (split_given(split, split_adjust)) return (split_run(environment()))
+  if (!missing(p_adjust))
+    stop_input('`p_adjust` is only used with `split`.', arg = 'p_adjust')
 
   validate_seed()
   validate_cpus()
@@ -428,6 +469,8 @@ procrustes_inputs <- function (ord, target, axes, n_axes, cpus) {
 procrustes_coords <- function (v, arg, n_axes, cpus) {
 
   if (inherits(v, 'dist')) {
+    if (identical(as.integer(attr(v, 'Size', exact = TRUE)), 1L))
+      stop_input('`ord` and `target` must have at least 2 samples.', arg = arg)
     v <- tryCatch(
       pcoa(v, n_axes = n_axes, cpus = cpus),
       error = function (e) stop_input(

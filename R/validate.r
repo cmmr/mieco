@@ -120,6 +120,8 @@ validate_bias_corrected <- function (env = parent.frame()) {
 
 
 validate_counts <- function (env = parent.frame()) {
+  # (The plots of a count table don't begin with mieco_begin(), which says so.)
+  if (is_mieco(na_env_value(env, 'counts'), 'split')) stop_split_input(env$counts, 'counts')
   tryCatch(
     with(env, {
       

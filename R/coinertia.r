@@ -77,6 +77,21 @@ COINERTIA_METHODS <- c(
 #' @param seed  An integer seed for the random permutations. The same seed
 #'        gives the same p-value. Default: `0`.
 #'
+#' @param p_adjust  With `split`, how to adjust the levels' p-values: any method of
+#'        [stats::p.adjust()]. Giving it without `split` is an error. Default:
+#'        `'holm'`.
+#'
+#' @param split  To analyse the two tables separately within each level of a column
+#'        of `data` (each body site, say), on that level's samples alone: its
+#'        name, or one value per sample. The result is then a row per level
+#'        with its RV coefficient and p-value, and a chart of them. See
+#'        "Splitting" below, and [mieco_split]. `NULL` (the default) for one
+#'        analysis of all the samples.
+#'
+#' @param split_adjust  With `split`: `'all'` (the default) adjusts the p-values by
+#'        `p_adjust` over all the levels together, `'level'` within each level
+#'        alone.
+#'
 #' @return A list, a mieco result of kind `"coinertia"` (see [mieco]),
 #'   with:
 #'
@@ -184,6 +199,8 @@ COINERTIA_METHODS <- c(
 #' packages are attached, the one attached last masks the other: call
 #' `mieco::coinertia()` to be sure.
 #'
+#' @inheritSection mieco_split Splitting
+#'
 #' @references
 #' `r mieco_refs('doledec1994', 'dray2003', 'robert1976')`
 #'
@@ -220,8 +237,16 @@ COINERTIA_METHODS <- c(
 #'
 coinertia <- function (
     x, y, data = NULL, x_method = NULL, y_method = NULL, n_axes = 3L,
-    permutations = 999L, seed = 0L, cpus = n_cpus() ) {
+    permutations = 999L, seed = 0L, p_adjust = 'holm', split = NULL,
+    split_adjust = c('all', 'level'), cpus = n_cpus() ) {
   mieco_begin('coinertia')
+  if (split_given(split, split_adjust)) {
+    x <- coin_split_table(x, 'x', cpus)
+    y <- coin_split_table(y, 'y', cpus)
+    return (split_run(environment()))
+  }
+  if (!missing(p_adjust))
+    stop_input('`p_adjust` is only used with `split`.', arg = 'p_adjust')
 
   validate_seed()
   validate_cpus()
@@ -471,6 +496,17 @@ coin_input <- function (v, arg, method, cpus) {
     title = NULL, m = tb$m )
 }
 
+
+
+# A table that split_run() is to divide by sample: one that isn't a matrix, a
+# data frame, distances, column names or a vector (a sparse table, an object)
+# as a matrix with a row per sample.
+coin_split_table <- function (v, arg, cpus) {
+  if (is.null(v) || inherits(v, c('dist', 'data.frame')) || is.matrix(v) || (is.atomic(v) && is.null(dim(v)))) return (v)
+  tb <- coin_table(v, arg, cpus)
+  rownames(tb$m) <- tb$labels
+  tb$m
+}
 
 
 #------------------------------------------------------------------------------
@@ -800,6 +836,14 @@ NULL
 
 # Draws a coinertia() result: plot_scatter() (the samples, x to y, with an
 # ordination's arguments), or plot_null() (the RV test).
+# The panels of a split result: the arguments of its scatter, as an
+# ordination's; and its chart, a row per level (?test_plots).
+split_args_mieco_coinertia <- function (x, levels, args) {
+  attr(x, 'fits') <- lapply(attr(x, 'fits', exact = TRUE), function (f) f$x_scores)
+  split_args_mieco_ord(x, levels, args)
+}
+plot_combined_mieco_coinertia <- function (x, ...) plot_combined_mieco_test(x, ...)
+
 plot_mieco_coinertia <- function (
     x, type = c('scatter', 'null'), groups = NULL, data = NULL, axes = c(1, 2),
     target = TRUE, legend = 'right', col = NULL, pch = NULL, ellipses = 'none',
@@ -809,7 +853,9 @@ plot_mieco_coinertia <- function (
   if (type == 'null') {
     if (is.null(x$test))
       stop_input('There is no RV test to plot: run coinertia() with `permutations` above 0.', arg = 'x')
-    do.call(test_plot_null, c(list(x$test), null_plot_args(col, axes), list(...)))
+    test <- x$test
+    test['p_adjusted'] <- list(x$p_adjusted)  # (of a split, over the levels)
+    do.call(test_plot_null, c(list(test), null_plot_args(col, axes), list(...)))
     return (invisible(x))
   }
   if (!isTRUE(target) && !isFALSE(target))
@@ -833,7 +879,8 @@ plot_mieco_coinertia <- function (
 
   sub <- sprintf('RV = %s', plot_num(x$rv))
   if (!is.null(x$test)) {
-    sub <- sprintf('%s, p = %s', sub, plot_p(x$test$p_value))
+    panel_shows_p()
+    sub <- sprintf('%s, p = %s', sub, plot_p(x$p_adjusted %||% x$test$p_value))  # (of a split, over the levels)
   }
 
   # The defaults, which the user's own `main` and `sub` replace. (Given to

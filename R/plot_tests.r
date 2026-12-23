@@ -169,6 +169,11 @@ plot_mieco_permdisp <- function (x, type = c('bar', 'null'), ...) {
 
 # Draws a procrustes_test() result: plot_scatter() (its rotation, drawn as
 # an ordination, with that plot's arguments) or plot_null().
+split_args_mieco_procrustes_test <- function (x, levels, args) {
+  attr(x, 'fits') <- lapply(attr(x, 'fits', exact = TRUE), function (f) f$procrustes)
+  split_args_mieco_ord(x, levels, args)
+}
+
 plot_mieco_procrustes_test <- function (
     x, type = c('scatter', 'null'), groups = NULL, data = NULL, axes = c(1, 2),
     target = TRUE, legend = 'right', col = NULL, pch = NULL, ellipses = 'none',
@@ -273,13 +278,16 @@ test_plot_null <- function (x, ...) {
 # The bars `v` (named) of a plot. In a panel of a split result's figure, with
 # a place for the bars of every panel, and their names as plot_frame()'s
 # categories. Returns list(values, xcat, xlim).
+# (A matrix has a bar per column, of the parts in its rows.)
 panel_bars <- function (v) {
   if (!plot_in_panel()) return (list(values = v))
   panel_exact()
-  lev <- panel_places(names(v))
+  own <- if (is.matrix(v)) colnames(v) else names(v)
+  lev <- panel_places(own)
   at  <- 0.7 + 1.2 * (seq_along(lev) - 1)  # barplot()'s
-  list(values = stats::setNames(unname(v[lev]), lev), xcat = list(at = at, labels = lev, tick = FALSE),
-       xlim = c(0.2, 1.2 * length(lev)))
+  v   <- if (is.matrix(v)) v[, match(lev, own), drop = FALSE] else stats::setNames(unname(v[lev]), lev)
+  if (is.matrix(v)) { v[is.na(v)] <- 0; colnames(v) <- lev }
+  list(values = v, xcat = list(at = at, labels = lev, tick = FALSE), xlim = c(0.2, 1.2 * length(lev)))
 }
 
 
@@ -306,7 +314,7 @@ plot_combined_mieco_test <- function (x, type = 'dotchart', .levels, .of, ...) {
   fin  <- graphics::par('fin')
   for (nm in c('cex.main', 'cex.lab', 'cex.axis')) if (!nm %in% names(args))
     args[[nm]] <- graphics::par(nm) * max(0.65, min(1, fin / c(5.5, 4)))
-  main <- plot_arg(args, 'main', split_title(test_title(one), info))
+  main <- plot_arg(args, 'main', split_title(plot_title(one, test_title(one)), info))
   high <- function (s, w, pr) if (plot_has_text(s)) plot_n_lines(plot_fit_text(s, w, pr$cex, pr$font)) * plot_line_h(pr$cex) else 0
   tl   <- plot_text_par(args, 'lab')
   xlab <- plot_fit_text(split_test_label(x, id), 0.9 * fin[[1L]], tl$cex)
@@ -317,6 +325,7 @@ plot_combined_mieco_test <- function (x, type = 'dotchart', .levels, .of, ...) {
   y     <- rev(seq_len(n))
 
   fits <- lapply(shown, function (i) if (ok[[i]]) split_fit(x, i))
+  # (`p_adjusted` NA: a test without permutations.)
   pts  <- do.call(rbind, lapply(fits, function (f)
     if (is.null(f)) data.frame(value = NA_real_, lo = NA_real_, hi = NA_real_, p = NA_real_) else split_test_point(f, id)))
   sig  <- !is.na(pts$p) & pts$p <= 0.05
@@ -378,6 +387,11 @@ plot_combined_mieco_test <- function (x, type = 'dotchart', .levels, .of, ...) {
 # and delta, which depend on the number of samples and the distances' scale;
 # of MiRKAT, which has none, the p-value.
 split_test_point <- function (fit, id) {
+  if (id == 'coinertia') {
+    if (is.null(fit$test)) return (data.frame(value = fit$rv, lo = NA_real_, hi = NA_real_, p = NA_real_))
+    fit$test['p_adjusted'] <- list(fit$p_adjusted)
+    fit <- fit$test
+  }
   st   <- fit$statistic[[1L]]
   perm <- attr(fit, paste0(tolower(names(fit$statistic)), '_perm'), exact = TRUE)
   perm <- perm[is.finite(perm)]
@@ -413,6 +427,8 @@ split_test_label <- function (x, id) {
     permanova = paste0('R-squared: share of the variation explained', if (!is.null(g)) paste(' by', g)),
     anosim    = paste0('ANOSIM R', of),
     mrpp      = paste0("MRPP's A (agreement within groups, beyond chance)", of),
+    procrustes_test = 'Procrustes correlation r of the two configurations',
+    coinertia       = 'RV coefficient of the two tables',
     permdisp  = paste0('F: differences in dispersion between groups', of),
     mirkat    = paste0('-log10(', if (split_info(x)$p_adjust != 'none') 'adjusted ', 'p-value)', of),
     mantel    = paste0('Mantel correlation r', if (!is.null(g)) paste(' with', g)),

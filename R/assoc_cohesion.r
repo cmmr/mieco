@@ -59,6 +59,18 @@
 #' @param cpus  How many threads to use. Results are the same for any
 #'        number.
 #'
+#' @param data  Only for `split`: a data frame of sample metadata with the column
+#'        that it names, whose rows are matched to the samples by row name
+#'        (else in their order).
+#'
+#' @param split  To compute cohesion separately within each level of a column of
+#'        `data` (each body site, say), on that level's samples alone: its
+#'        name, or one value per sample. The correlations between features are
+#'        then those within the level (unless `x` gives them). The plot has a
+#'        panel per level. See "Splitting other analyses" below, and
+#'        [mieco_split]. `NULL` (the default) for one analysis of all the
+#'        samples.
+#'
 #' @return A data frame, a mieco result of kind `cohesion` (see [mieco]),
 #'   one row per sample (in the order of `counts`), with `sample`,
 #'   `positive` and `negative` (`NA` for a sample without counts). Its
@@ -128,6 +140,8 @@
 #' **Same names in other packages.** igraph's `cohesion()` is a different
 #' measure: a graph's vertex connectivity.
 #'
+#' @inheritSection mieco_split Splitting other analyses
+#'
 #' @references
 #' `r mieco_refs('herren2017')`
 #'
@@ -153,8 +167,9 @@
 assoc_cohesion <- function (
     counts, x = NULL, null_model = 'taxa_shuffle', n_draws = 200L,
     persistence = 0.05, min_abundance = 0, margin = 1L, seed = 0L,
-    cpus = n_cpus() ) {
+    data = NULL, split = NULL, cpus = n_cpus() ) {
   mieco_begin('assoc_cohesion')
+  if (!is.null(split)) return (split_run(environment()))
 
   #--------------------------------------------------------
   # Arguments.
@@ -306,9 +321,12 @@ cohesion_label <- function (x) {
 #' Given to `plot()` or to [plot_scatter()], after `x`:
 #'
 #' * `groups`: optional, a vector with one value per sample (in the order
-#'   of `x`) that colours the points. Used only for drawing.
+#'   of `x`), or with `data` the name of a column, that colours the points.
+#'   Used only for drawing.
 #' * `labels`: whether to label the points with the samples' names.
 #'   Default `FALSE`.
+#' * `data`: sample metadata, whose rows are matched to the samples by row
+#'   name, for `groups` to name a column of. Default `NULL`.
 #' * `legend`: where to put the legend of `groups`, outside the plot: `"right"` (the default) or `"bottom"`, or `NULL` (or `FALSE`) for none.
 #' * `...`: passed on to [graphics::plot()], such as `main` or `pch`.
 #'
@@ -331,7 +349,7 @@ NULL
 
 
 # Draws an assoc_cohesion() result (see ?cohesion_plots).
-plot_mieco_cohesion <- function (x, groups = NULL, labels = FALSE, legend = 'right', ...) {
+plot_mieco_cohesion <- function (x, groups = NULL, labels = FALSE, legend = 'right', data = NULL, ...) {
 
   args   <- list(...)
   legend <- plot_legend_pos(legend)
@@ -340,9 +358,10 @@ plot_mieco_cohesion <- function (x, groups = NULL, labels = FALSE, legend = 'rig
   col <- PLOT_HIGHLIGHT
   lev <- NULL
   if (!is.null(groups)) {
-    if (length(groups) != nrow(df))
+    if (is.null(data) && !inherits(groups, 'mieco_draw_groups') && length(groups) != nrow(df))
       stop_input('`groups` must have one value per sample.', arg = 'groups')
-    g   <- as.factor(groups)
+    g   <- if (is.null(data) && !inherits(groups, 'mieco_draw_groups')) as.factor(groups)
+           else { g <- draw_groups(nrow(df), df$sample, groups, data); g$f %||% factor(g$values) }
     lev <- levels(g)
     col <- plot_palette(length(lev))[as.integer(g)]
   }
@@ -354,7 +373,7 @@ plot_mieco_cohesion <- function (x, groups = NULL, labels = FALSE, legend = 'rig
     col = if (length(col) > 1L) col[ok] else col,
     xlab = 'Positive cohesion', ylab = 'Negative cohesion',
     main = plot_title(x, 'Cohesion'),
-    caption = if (is.null(conn)) NULL else sprintf('%d features', nrow(conn)) ),
+    caption = if (is.null(conn) || panel_is_one()) NULL else sprintf('%d features', nrow(conn)) ),
     legend = if (!is.null(lev)) plot_legend_spec(legend, lev, col = plot_palette(length(lev)), pch = 19))
 
   if (isTRUE(labels) && any(ok))

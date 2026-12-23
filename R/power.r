@@ -121,6 +121,14 @@
 #' @param seed  An integer seed for the draws and the permutations.
 #'        Default: `0`.
 #'
+#' @param split  To estimate the power separately within each level of a column of
+#'        `data` (each body site, say), on that level's samples alone: its
+#'        name, or one value per sample. Each level's samples are a pilot of
+#'        their own, with their own effect size and group sizes. The plot has
+#'        a panel per level. See "Splitting other analyses" below, and
+#'        [mieco_split]. `NULL` (the default) for one analysis of all the
+#'        samples.
+#'
 #' @return A data frame, a mieco result (see [mieco]) of kind `power`
 #'   (its plot: [power_plots]), with
 #'   one row per study size:
@@ -209,6 +217,8 @@
 #' * The random draws differ from both packages', so the power agrees with
 #'   theirs only up to Monte Carlo error.
 #'
+#' @inheritSection mieco_split Splitting other analyses
+#'
 #' @references
 #' `r mieco_refs('kelly2015', 'impactt2022')`
 #'
@@ -237,8 +247,9 @@
 permanova_power <- function (
     dm, groups, data = NULL, sizes = 'auto', n_draws = 500L, alpha = 0.05,
     permutations = 999L, replace = FALSE, conf_level = 0.95, seed = 0L,
-    cpus = n_cpus() ) {
+    split = NULL, cpus = n_cpus() ) {
   mieco_begin('permanova_power')
+  if (!is.null(split)) return (split_run(environment()))
 
   validate_seed()
   validate_cpus()
@@ -382,6 +393,14 @@ permanova_power <- function (
 #' @param seed  When resampling: an integer seed for the draws. Default:
 #'        `0`.
 #'
+#' @param split  To estimate the power separately within each level of a column of
+#'        `data` (each body site, say), on that level's samples alone: its
+#'        name, or one value per sample. Each level's samples are a pilot of
+#'        their own, with their own effect size; it needs `x`. The plot has a
+#'        panel per level. See "Splitting other analyses" below, and
+#'        [mieco_split]. `NULL` (the default) for one analysis of all the
+#'        samples.
+#'
 #' @return A data frame, a mieco result (see [mieco]) of kind `power`
 #'   (its plot: [power_plots]), with
 #'   one row per study size (and metric, when `x` has several: a leading
@@ -457,6 +476,8 @@ permanova_power <- function (
 #'   one run of `n_draws` draws, with Wilson's interval. Its grid of sizes
 #'   leaves out its upper end; the default `sizes` includes it.
 #'
+#' @inheritSection mieco_split Splitting other analyses
+#'
 #' @references
 #' `r mieco_refs('cohen1988', 'rahman2023')`
 #'
@@ -488,8 +509,10 @@ permanova_power <- function (
 alpha_power <- function (
     x = NULL, groups = NULL, data = NULL, test = 'auto', effect_size = NULL,
     sizes = 'auto', power = NULL, alpha = 0.05, analytic = NULL,
-    n_draws = 1000L, conf_level = 0.95, seed = 0L, cpus = n_cpus() ) {
+    n_draws = 1000L, conf_level = 0.95, seed = 0L,
+    split = NULL, cpus = n_cpus() ) {
   mieco_begin('alpha_power')
+  if (!is.null(split)) return (split_run(environment()))
 
   validate_seed()
   validate_cpus()
@@ -966,7 +989,7 @@ plot_mieco_power <- function (x, legend = 'right', col = NULL, ...) {
   xs    <- if ('size' %in% names(df)) df$size else df$n_total
   xlab  <- if ('size' %in% names(df)) 'Samples per group' else 'Samples in all'
   met   <- if ('metric' %in% names(df)) factor(df$metric, levels = unique(df$metric)) else factor(rep('all', nrow(df)))
-  lev   <- levels(met)
+  lev   <- panel_keys(levels(met))
   k     <- length(lev)
   cols  <- if (is.null(col)) plot_palette(k) else rep_len(col, k)
   alpha <- attr(x, 'alpha', exact = TRUE)
@@ -994,6 +1017,7 @@ plot_mieco_power <- function (x, legend = 'right', col = NULL, ...) {
   lwd <- plot_arg(args, 'lwd', 2)
   for (i in seq_len(k)) {
     j <- which(met == lev[[i]])
+    if (!length(j)) next  # nocov: every level has the call's metrics
     j <- j[order(xs[j])]
     if (length(j) > 1 && any(is.finite(df$lower[j])))
       graphics::polygon(

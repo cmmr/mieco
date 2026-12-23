@@ -54,6 +54,15 @@
 #' @param average  How a sample's dissimilarities to the controls are
 #'        combined: `"median"` (the default, as in the paper) or `"mean"`.
 #'
+#' @param split  To score the samples separately within each level of a column of
+#'        `data` (each body site, say), on that level's samples alone: its
+#'        name, or one value per sample. Each sample is then compared with the
+#'        controls of its own level, and the cut-off is a quantile of their
+#'        scores: another quantity than the score against the controls of all
+#'        levels (see "Controls of each level"). See "Splitting other
+#'        analyses" below, and [mieco_split]. `NULL` (the default) for one
+#'        analysis of all the samples.
+#'
 #' @return A named numeric vector, the score of each sample of `dm`: a
 #'   mieco result (see [mieco]) of kinds `dysbiosis_score` and `alpha`
 #'   (sample values, see [mieco_alpha]), so that [alpha_test()] and its
@@ -120,6 +129,23 @@
 #' * `...`: graphical parameters for [graphics::boxplot()], such as
 #'   `main`, `sub`, `caption`, `ylab` or `col`.
 #'
+#' @section Controls of each level:
+#' With `split = "Body Site"`, a sample's score is its dissimilarity to the
+#' controls **of its own site**, and the cut-off is a quantile of the scores
+#' of that site's controls: how unusual it is among samples of its kind.
+#' Without `split`, the controls of every site are pooled: where the sites
+#' differ more than health does, every score is then large and says more of
+#' the site than of the sample. (Each score of the first kind is that of a
+#' call on the site's samples alone.) A level without controls has no scores,
+#' and the `reason`.
+#'
+#' The result is a table with a row per sample, not a vector: to test the
+#' scores, give its columns to a test, such as `x <-
+#' as.data.frame(scores)` and `alpha_wilcoxon(x$dysbiosis_score, x$group,
+#' split = x[["Body Site"]])`.
+#'
+#' @inheritSection mieco_split Splitting other analyses
+#'
 #' @references
 #' `r mieco_refs('lloydprice2019', 'gevers2014')`
 #'
@@ -156,8 +182,9 @@
 #'
 dysbiosis_score <- function (
     dm, groups, control, data = NULL, subjects = NULL,
-    quantile = 0.9, average = 'median' ) {
+    quantile = 0.9, average = 'median', split = NULL ) {
   mieco_begin('dysbiosis_score')
+  if (!is.null(split)) return (split_run(environment()))
 
   quantile <- check_limits(quantile, 'quantile', 'dysbiosis_score')
   average  <- long_choice(average, 'average', c('median', 'mean'))

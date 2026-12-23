@@ -653,6 +653,17 @@
   expect_true(is_mieco(z, 'ord') && is_mieco(z, 'split') && nrow(z) == nrow(meta) && is_mieco(plot_scatter(z, 'grp', meta), 'split'))
   expect_true(is_mieco(split_level(z, 1), 'ord') && is.matrix(split_level(z, 1)))
   expect_identical(names(suppressMessages(plot_composition(counts, data = meta, split = 'grp', cpus = cpus))$split)[1:2], c('by', 'column'))
+  expect_identical(names(suppressMessages(plot_abundance(counts, data = meta, split = 'grp', cpus = cpus))$split)[1:2], c('by', 'column'))
+
+  # `split` of the curves, the models of features and samples, and forests.
+  z <- species_accumulation(counts, data = meta, split = 'grp', cpus = cpus)
+  expect_true(is_mieco(z, 'split') && identical(names(z), c('grp', 'sites', 'richness', 'sd', 'reason')) && is_mieco(plot(z), 'split'))
+  z <- first_distances(dm, rep(1:2, length.out = nrow(meta)), rep(1:4, each = 2, length.out = nrow(meta)), data = meta, replicates = 'drop', split = 'grp')
+  expect_true(is_mieco(z, 'first_distances') && is_mieco(z, 'split') && all(is.finite(z$distance)))
+  z <- coinertia(counts, 'x', meta, permutations = 39, split = 'grp', cpus = cpus)
+  expect_true(is_mieco(z, 'split') && all(is.finite(z$p_adjusted)))
+  z <- suppressMessages(random_forest(counts, 'x', meta, n_trees = 5, n_folds = 2, split = 'grp', cpus = cpus))
+  expect_true(is_mieco(z, 'split') && is_mieco(plot_scatter(z), 'split') && is_mieco(split_level(z, 1), 'random_forest'))
   z <- pairwise_letters(alpha_kruskal(adiv, 'a3', ameta, pairwise = TRUE, cpus = cpus), order_by = 'mean')
   expect_true(is_mieco(z, 'pairwise_letters') && nrow(z) == 6L && all(nzchar(z$letters)))
 

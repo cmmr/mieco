@@ -24,6 +24,15 @@
 #'
 #' @inherit pseudocount_section
 #' @inheritParams documentation
+#' @param split  To train a forest separately within each level of a column of
+#'        `data` (each body site, say), on that level's samples alone: its
+#'        name, or one value per sample. Each level has a forest of its own,
+#'        cross-validated on its own samples, and [plot_roc()] and [plot_pr()]
+#'        draw a curve for each. To predict from one, take it out with
+#'        [split_level()]. See "Splitting other analyses" below, and
+#'        [mieco_split]. `NULL` (the default) for one analysis of all the
+#'        samples.
+#'
 #' @inheritSection ml_section Machine learning
 #' @inheritSection pr_section Precision and recall
 #' @inheritSection documentation Input Types
@@ -310,6 +319,8 @@
 #' [plot_scatter()] of the predictions (regression) and [plot_curve()] of
 #' the tuning (with a grid) are also available: see [random_forest_plots].
 #'
+#' @inheritSection mieco_split Splitting other analyses
+#'
 #' @references
 #' `r mieco_refs('breiman2001', 'breiman1984', 'pedregosa2011', 'bokulich2018b', 'strobl2007', 'subramanian2014', 'yerke2024', 'fawcett2006', 'davis2006', 'saito2015', 'wirbel2021', 'keilwagen2014')`
 #'
@@ -332,8 +343,10 @@ random_forest <- function (
     min_samples_leaf = 1L, min_samples_split = 2L, max_depth = NULL,
     criterion = 'auto', class_weight = NULL, max_samples = NULL,
     importance = 'impurity', n_folds = 'auto', folds = NULL,
-    keep_forest = TRUE, seed = 0L, cpus = n_cpus() ) {
+    keep_forest = TRUE, seed = 0L, split = NULL,
+    cpus = n_cpus() ) {
   mieco_begin('random_forest')
+  if (!is.null(split)) return (split_run(environment()))
 
   if (missing(y)) y <- NULL
   rf_run(environment())
@@ -1564,6 +1577,54 @@ NULL
 
 
 # Draws a random_forest() result (see ?random_forest_plots).
+# The ROC or precision-recall curves of a split result, one per level: of the
+# second class of two, or else the average of the classes that has a curve
+# (the macro-average ROC curve; the micro-average precision-recall curve).
+plot_combined_mieco_random_forest <- function (x, type = 'roc', .levels, .of, ...) {
+
+  info <- split_info(x)
+  nms  <- split_names(info)[.levels]
+  fits <- attr(x, 'fits', exact = TRUE)[nms]
+  bad  <- vapply(fits, is.null, logical(1))
+  if (all(bad)) stop_input('None of these levels has a result to plot: ', name_list(nms), '.', arg = 'panels')
+  fits <- fits[!bad]
+  roc  <- type == 'roc'
+
+  # Each level's curve: x, y, and the area under it.
+  curves <- lapply(fits, function (f) {
+    tb <- unclass(f)[[type]]
+    of <- unique(tb$class)
+    cl <- if (length(of) == 1L) of else if (roc) 'macro' else 'micro'
+    tb <- tb[tb$class == cl, , drop = FALSE]
+    if (roc) list(x = tb$fpr, y = tb$tpr, area = rf_auc(tb$fpr, tb$tpr), class = cl)
+    else     list(x = tb$recall, y = tb$precision, area = rf_ap(tb$recall, tb$precision), class = cl)
+  })
+  of   <- unique(vapply(curves, `[[`, '', 'class'))
+  k    <- length(curves)
+  cols <- plot_palette(length(nms))[!bad]
+  labs <- sprintf('%s (%s = %s)', names(curves), if (roc) 'AUC' else 'AP', vapply(curves, function (v) plot_num(v$area), ''))
+  what <- if (length(of) > 1L) 'curves of the average of the classes, or of the second of two'
+          else if (of %in% c('macro', 'micro')) paste0(of, '-average of the classes') else sprintf("of the class '%s'", of)
+  cv   <- all(vapply(fits, function (f) attr(f, 'n_folds', exact = TRUE) >= 2, NA))
+
+  plot_do(
+    graphics::plot.default, c(list(c(0, 1), c(0, 1)), list(...)),
+    list(
+      type = 'n', xlim = c(0, 1), ylim = c(0, 1), xaxs = 'i', yaxs = 'i',
+      main = split_title(paste('Random Forest', if (roc) 'ROC' else 'Precision-Recall'), info),
+      xlab = if (roc) 'False positive rate' else 'Recall', ylab = if (roc) 'True positive rate' else 'Precision',
+      caption = panel_captions(c(
+        paste0(if (cv) 'cross-validated' else 'out-of-bag', ' predictions'), what,
+        if (roc) 'dashed: chance',
+        if (any(bad)) paste0('No result: ', name_list(nms[bad])), panel_left_out(info, length(nms), .of) )) ),
+    legend = plot_legend_spec('right', labs, col = cols, lty = 1, lwd = 2, title = info$by), frame = TRUE )
+  if (roc) graphics::abline(0, 1, col = PLOT_MUTED, lty = 2)
+  for (i in seq_len(k))
+    graphics::lines(curves[[i]]$x, curves[[i]]$y, type = if (roc) 'l' else 'S', col = cols[[i]], lwd = 2, xpd = NA)
+  invisible(x)
+}
+
+
 plot_mieco_random_forest <- function (
     x, type = c('bar', 'roc', 'pr', 'heatmap', 'scatter', 'curve'),
     n_features = 20, importance = NULL, col = NULL, ... ) {

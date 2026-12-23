@@ -421,6 +421,15 @@ raup_crick_null <- function (
 #'        to classify, instead of computing them. Compute them once to try
 #'        other thresholds.
 #'
+#' @param split  To find the processes separately within each level of a column of
+#'        `data` (each body site, say), on that level's samples alone: its
+#'        name, or one value per sample. The null models draw from the level's
+#'        own samples: its features are the regional pool. (Given `beta_nti`
+#'        and `rc_bray` are divided as they are.) The plot has a panel per
+#'        level, or, without `groups`, a bar for each. See "Splitting other
+#'        analyses" below, and [mieco_split]. `NULL` (the default) for one
+#'        analysis of all the samples.
+#'
 #' @return A data frame with one row per classified pair, a mieco result
 #'   (see [mieco]) of kind `assembly` (see "Plots" below), with columns:
 #'
@@ -465,6 +474,8 @@ raup_crick_null <- function (
 #' both observed dissimilarities; mieco's [beta_nti()] and
 #' [raup_crick_bray()] results hold them as attributes.
 #'
+#' @inheritSection mieco_split Splitting other analyses
+#'
 #' @references
 #' `r mieco_refs('stegen2013', 'stegen2015', 'zhou2017', 'ning2020')`
 #'
@@ -499,8 +510,9 @@ assembly_processes <- function (
     counts = NULL, tree = NULL, taxa_dm = NULL, groups = NULL, data = NULL,
     n_draws = 999L, nti_threshold = 2, rc_threshold = 0.95,
     beta_nti = NULL, rc_bray = NULL, margin = 1L, seed = 0L,
-    cpus = n_cpus() ) {
+    split = NULL, cpus = n_cpus() ) {
   mieco_begin('assembly_processes')
+  if (!is.null(split)) return (split_run(environment()))
   assembly_core(
     counts, tree, taxa_dm, groups, data, n_draws, nti_threshold,
     rc_threshold, beta_nti, rc_bray, margin, seed, cpus )
@@ -917,6 +929,18 @@ assembly_core <- function (
 # Draws an assembly_processes() result (see "Plots" in ?assembly_processes):
 # `type` 'bar', a stacked bar of the five proportions for each group (or
 # all pairs); or 'scatter', betaNTI against RC_bray for every pair.
+# (Of a split result without `groups`: a bar per level, plot_split_merged().)
+split_merge_mieco_assembly <- function (x, type) {
+  fits  <- attr(x, 'fits', exact = TRUE)
+  props <- lapply(fits, attr, 'proportions', exact = TRUE)
+  if (any(vapply(props, nrow, 0L) > 1L)) return (NULL)
+  function (nms) {
+    rows <- split_merge_rows(props, nms)
+    attr(fits[[1L]], 'proportions') <- rbind(rows[1L, ], rows)  # the first is for all the groups
+    fits[[1L]]
+  }
+}
+
 plot_mieco_assembly <- function (x, type = c('bar', 'scatter'), ...) {
 
   type <- match.arg(type)
@@ -932,14 +956,16 @@ plot_mieco_assembly <- function (x, type = c('bar', 'scatter'), ...) {
     m <- t(as.matrix(props[, gsub(' ', '_', ASSEMBLY_PROCESSES), drop = FALSE]))
     m[is.na(m)] <- 0
     colnames(m) <- props$group
-    nms <- if (ncol(m) == 1) 'All pairs' else colnames(m)
+    if (ncol(m) == 1) colnames(m) <- 'All pairs'
+    b   <- panel_bars(m)
+    nms <- colnames(b$values)
     mp  <- plot_do(
-      graphics::barplot, c(list(m), args),
-      list(col = cols, border = NA, ylim = c(0, 1), las = 1,
-           ylab = 'Proportion of pairs', main = main,
-           names.arg = nms, axisnames = FALSE),
-      legend = plot_legend_spec('right', rev(ASSEMBLY_PROCESSES), fill = rev(cols)) )
-    if (plot_x_axis(args)) plot_axis(1, at = mp, labels = nms, tick = FALSE)
+      graphics::barplot, c(list(b$values), args),
+      c(list(col = cols, border = NA, ylim = c(0, 1), las = 1,
+             ylab = 'Proportion of pairs', main = main,
+             names.arg = nms, axisnames = FALSE), if (!is.null(b$xlim)) list(xlim = b$xlim)),
+      xcat = b$xcat, legend = plot_legend_spec('right', rev(ASSEMBLY_PROCESSES), fill = rev(cols)) )
+    if (is.null(b$xcat) && plot_x_axis(args)) plot_axis(1, at = mp, labels = nms, tick = FALSE)
     return (invisible(x))
   }
 

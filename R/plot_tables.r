@@ -406,9 +406,16 @@ plot_pct <- function (level) {
 # A model term or coefficient as R names it, for a plot's text: a backticked
 # variable name is shown as it is written, and its level after " = "
 # ("`Body Site`Saliva" is "Body Site = Saliva", "`Body Site`" is "Body
-# Site"). Tables keep R's names, which `covariate` takes.
-term_label <- function (x) {
+# Site"). So is any other variable's level, where `levels` (a model's
+# `xlevels`: each categorical variable's levels) tells which it is: "dietfibre"
+# is "diet = fibre". Tables keep R's names, which `covariate` takes.
+term_label <- function (x, levels = NULL) {
   if (!is.character(x)) return (x)
+  if (length(levels) && length(x) == 1L && !grepl('`', x, fixed = TRUE)) {
+    known <- unlist(lapply(names(levels), function (v) stats::setNames(paste(v, '=', levels[[v]]), paste0(v, levels[[v]]))))
+    parts <- strsplit(x, ':', fixed = TRUE)[[1L]]
+    x     <- paste(ifelse(parts %in% names(known), known[parts], parts), collapse = ':')
+  }
   x <- gsub('(^|:)`([^`]+)`(?=[^`:])', '\\1\\2 = ', x, perl = TRUE)
   gsub('`', '', x, fixed = TRUE)
 }
@@ -420,7 +427,11 @@ term_label <- function (x) {
 # In a panel of a split result's figure (of the result `x`), the count alone:
 # the figure's subtitle has the comparison.
 da_plot_sub <- function (what, reject, robust = NULL, x = NULL) {
-  what <- term_label(what)
+  # (maaslin3()'s ends in the part of the model, ", abundance".)
+  part <- if (is.character(what) && !is.null(x[['covariate']])) regmatches(what, regexpr(', (abundance|prevalence)$', what))
+  if (length(part)) what <- substr(what, 1L, nchar(what) - nchar(part))
+  what <- term_label(what, attr(attr(x, 'design', exact = TRUE), 'xlevels', exact = TRUE))
+  if (length(part)) what <- paste0(what, part)
   if (plot_in_panel() && PANEL$now$pass != 'plain') {
     ct <- attr(x, 'contrast', exact = TRUE)
     # (A contrast's own label has the level's numbers of samples.)

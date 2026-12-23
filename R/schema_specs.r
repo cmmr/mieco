@@ -1212,7 +1212,10 @@ FN_RULES <- c(
       list(when = list(when_not('norm', 'none')), requires = 'counts'),
       list(when = list(when_not('margin', 1L)), requires = 'counts'),
       list(when = list(when_set('pseudocount'), when_not('pseudocount', 'auto')), requires = 'counts') ),
-    hill_extrapolation = list(list(when = list(when_is('incidence', FALSE)), forbids = c('groups', 'data'))),
+    # (`split` needs `data` too.)
+    hill_extrapolation = list(
+      list(when = list(when_is('incidence', FALSE)), forbids = 'groups'),
+      list(when = list(when_is('incidence', FALSE), when_null('split')), forbids = 'data') ),
     hill_standardize   = list(
       list(when = list(when_is('incidence', FALSE)), forbids = c('groups', 'data')),
       at_most_one('coverage', 'depth') ),
@@ -1224,7 +1227,8 @@ FN_RULES <- c(
       list(when = list(when_not('model', 'linear')), forbids = list(when_is('log_space', TRUE), when_is('similarity', FALSE))) ),
     permanova          = list(list(one_of = c('groups', 'formula')), at_most_one('strata', 'plots')),
     plot_abundance     = list(
-      list(when = list(when_is('group_means', TRUE)), requires = 'groups', forbids = 'dm'),
+      list(when = list(when_is('group_means', TRUE)), forbids = 'dm'),
+      list(when = list(when_is('group_means', TRUE), when_null('split')), requires = 'groups'),
       list(when = list(when_is('norm', 'clr')), forbids = list('col_scale', when_is('other', TRUE))) ),
     plot_ternary       = list(
       list(when = list(when_is('center', TRUE)), requires = 'parts'),
@@ -1775,6 +1779,8 @@ FN_PARTS <- c(
 #------------------------------------------------------------------------------
 PAIRWISE_ONLY <- list(when = list(when_is('pairwise', TRUE)))
 PAIRWISE_OR_SPLIT <- list(when = list(when_any(when_is('pairwise', TRUE), when_set('split'))))
+OF_GROUPS_OR_SPLIT <- list(when = list(when_any(when_set('groups'), when_set('split')), when_any(when_is('compare', TRUE), when_set('split'))))
+PROGRESSIVE_SPLIT  <- list(note = 'With `progressive = TRUE`, each level is adjusted alone: "all" is an error.')
 # Of functions that go through the levels of a split `ord`.
 OF_SPLIT_ORD <- list(
   p_adjust     = list(note = 'Only for an `ord` made with `split`.'),
@@ -1814,6 +1820,13 @@ FN_PARAMS_CHECKED <- list(
   permanova          = list(p_adjust = PAIRWISE_OR_SPLIT),
   permdisp           = list(p_adjust = PAIRWISE_OR_SPLIT),
   mirkat             = list(p_adjust = list(when = list(when_set('split')))),
+  coinertia          = list(p_adjust = list(when = list(when_set('split')))),
+  procrustes_test    = list(p_adjust = list(when = list(when_set('split')))),
+  # Of the comparisons of the groups; and of a split, of every table.
+  distance_decay      = list(p_adjust = OF_GROUPS_OR_SPLIT),
+  stochasticity_ratio = list(p_adjust = OF_GROUPS_OR_SPLIT),
+  mantel_correlogram  = list(split_adjust = PROGRESSIVE_SPLIT),
+  phylo_signal        = list(split_adjust = PROGRESSIVE_SPLIT),
   mantel             = list(p_adjust = list(when = list(when_set('split')))),
   mantel_partial     = list(p_adjust = list(when = list(when_set('split')))),
   ancom              = list(p_adjust = arg('choice', choices = c('BH', 'holm', 'bonferroni', 'BY', 'fdr', 'none')),
@@ -1877,7 +1890,8 @@ FN_PARAMS_CHECKED <- list(
 
 # Methods without a model of the samples need `data` for `split` alone.
 for (fn in c('ca', 'dca', 'diffusion_map', 'dpcoa', 'isomap', 'largevis', 'mds', 'nmds', 'pacmap', 'pca', 'pcoa', 'phate',
-             'rpca', 'rpca_phylo', 'tsne', 'umap'))
+             'rpca', 'rpca_phylo', 'tsne', 'umap',
+             'rarefaction_curve', 'assoc_cohesion', 'beta_partition', 'beta_partition_multi', 'procrustes', 'procrustes_test'))
   FN_PARAMS_CHECKED[[fn]]$data <- list(when = list(when_set('split')))
 for (fn in names(FN_PARAMS_CHECKED))
   for (nm in names(FN_PARAMS_CHECKED[[fn]]))
@@ -2354,19 +2368,19 @@ DATA_RULES <- list(
                             list(when = list(when_null('split')), requires = list(when_levels_below('groups', 'boot_fraction')))),
   alpha_power        = list(
     list(requires = list(when_class('groups', 'categorical'))),
-    list(when = list(when_is('test', 'alpha_ttest', 'alpha_wilcoxon')), requires = list(when_levels('groups', 2))),
+    list(when = list(when_is('test', 'alpha_ttest', 'alpha_wilcoxon'), when_null('split')), requires = list(when_levels('groups', 2))),
     # Resampling (the tests without a closed form, or `analytic = FALSE`)
     # draws studies of up to one sample fewer than the smallest group.
-    list(when = list(when_auto('sizes'), when_any(when_is('analytic', FALSE), when_is('test', 'alpha_wilcoxon', 'alpha_kruskal'))),
+    list(when = list(when_auto('sizes'), when_null('split'), when_any(when_is('analytic', FALSE), when_is('test', 'alpha_wilcoxon', 'alpha_kruskal'))),
          requires = list(when_min_per_level('groups', 3))) ),
   permanova_power    = list(
     list(requires = list(when_class('groups', 'categorical'))),
-    list(when = list(when_auto('sizes'), when_is('replace', FALSE)), requires = list(when_min_per_level('groups', 3))) ),
+    list(when = list(when_auto('sizes'), when_is('replace', FALSE), when_null('split')), requires = list(when_min_per_level('groups', 3))) ),
   coda_lasso         = TWO_CLASSES,
   coda_lasso_pairwise = TWO_CLASSES,
   elastic_net        = TWO_CLASSES,
   permanova          = list(list(when = list(when_set('plots')), requires = list(when_min_levels('plots', 2)))),
-  neutral_model      = list(list(when = list(when_set('groups')), requires = list(when_min_per_level('groups', 2)))),
+  neutral_model      = list(list(when = list(when_set('groups'), when_null('split')), requires = list(when_min_per_level('groups', 2)))),
   ctf                = list(list(requires = list(when_min_levels('subjects', 2), when_min_levels('states', 2)))),
   first_differences  = NO_MISSING('subjects', 'states'),
   first_distances    = NO_MISSING('subjects', 'states'),

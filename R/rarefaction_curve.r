@@ -88,6 +88,17 @@
 #'        "Nested rarefactions"). The same seed gives the same result, for
 #'        any `cpus`. Default: `0`.
 #'
+#' @param data  Only for `split`: a data frame of sample metadata with the column
+#'        that it names, whose rows are matched to the samples by row name
+#'        (else in their order).
+#'
+#' @param split  To compute the curves separately within each level of a column of
+#'        `data` (each body site, say), on that level's samples alone: its
+#'        name, or one value per sample. The plot has a panel per level; each
+#'        level has the depths of its own samples. See "Splitting other
+#'        analyses" below, and [mieco_split]. `NULL` (the default) for one
+#'        analysis of all the samples.
+#'
 #' @return
 #' A data frame, a mieco result (see [mieco]) of kind `rarefaction_curve`
 #' (see [mieco_kinds]) that [plot_curve()] draws ([rarefaction_curve_plots]),
@@ -152,6 +163,8 @@
 #' `vegan::rarefy()` gives their values), and `iNEXT::iNEXT()`'s
 #' interpolated sample coverage (`SC`) is the `coverage` column.
 #'
+#' @inheritSection mieco_split Splitting other analyses
+#'
 #' @references
 #' `r mieco_refs('hurlbert1971', 'heck1975', 'chao2012', 'chao2014b', 'bolyen2019')`
 #'
@@ -190,9 +203,12 @@ rarefaction_curve <- function (
     bias_corrected = TRUE,
     margin    = 1L,
     seed      = 0L,
+    data      = NULL,
+    split     = NULL,
     cpus      = n_cpus(),
     theta     = 0.5 ) {
   mieco_begin('rarefaction_curve')
+  if (!is.null(split)) return (split_run(environment()))
 
   # The metrics first, so that a misspelt metric is the error reported.
   metrics <- rc_match_metrics(metric)

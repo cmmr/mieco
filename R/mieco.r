@@ -722,7 +722,10 @@ mieco_method <- function (generic, x) {
 #' @export
 print.mieco <- function (x, ...) {
   f <- mieco_method('print', x)
-  if (!is.null(f))           f(x, ...)
+  # (Those three print more than the table, or its header.)
+  if (is_mieco(x, 'split') && is.list(attr(x, 'split', exact = TRUE)) && !any(mieco_kind(x) %in% c('alpha_test', 'ord', 'test')))
+                             print_table_result(x, ...)
+  else if (!is.null(f))      f(x, ...)
   else if (inherits(x, 'moxi')) cat(moxi_lines(x, ...), sep = '\n')  # read_moxi()'s
   else if (is.data.frame(x)) print_table_result(x, ...)
   else                       print(mieco_plain(x), ...)
@@ -732,7 +735,7 @@ print.mieco <- function (x, ...) {
 
 #' @export
 format.mieco <- function (x, ...) {
-  f <- mieco_method('format', x)
+  f <- if (!is_mieco(x, 'split')) mieco_method('format', x)
   if (!is.null(f)) return (f(x, ...))
   format(mieco_plain(x), ...)
 }
@@ -788,6 +791,7 @@ as.matrix.mieco <- function (x, ...) {
 #'
 #' @export
 predict.mieco <- function (object, ...) {
+  if (is_mieco(object, 'split')) stop_split_input(object, 'object')
   f <- mieco_method('predict', object)
   if (is.null(f))
     stop_input(

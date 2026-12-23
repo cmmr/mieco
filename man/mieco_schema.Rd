@@ -107,6 +107,12 @@ result: \code{follows} is then the input's name (\code{\link[=envfit]{envfit()}}
 wrapper's \code{adjust} is for all its methods; one that only some have is in
 those methods' own entries. \code{\link[=plot_composition]{plot_composition()}}, which draws the panels
 itself, has the arguments for them as \code{args}, described as in \code{kinds}.
+\code{\link[=plot_abundance]{plot_abundance()}} too, which draws the levels as blocks of one figure.
+\item \code{takes_split}: For a function that takes a split result as its input:
+\code{"follows"}, it goes through the levels and gives a split result
+(\code{\link[=envfit]{envfit()}}); or \code{"reads"}, it reads every level into its own kind of
+answer (\code{\link[=da_table]{da_table()}}). Absent, a split result is an error that names
+\code{\link[=split_level]{split_level()}}; the plots say it by kind (\code{kinds}).
 \item \code{rules}: Constraints between arguments, when there are any: a list of
 rules, each with \code{when} (conditions, as for an argument, all of which
 must hold for the rule to apply; absent, it always applies) and one

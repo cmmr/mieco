@@ -11,7 +11,8 @@ dysbiosis_score(
   data = NULL,
   subjects = NULL,
   quantile = 0.9,
-  average = "median"
+  average = "median",
+  split = NULL
 )
 }
 \arguments{
@@ -52,6 +53,15 @@ Default: \code{0.9}, the 90th percentile, as in the paper.}
 
 \item{average}{How a sample's dissimilarities to the controls are
 combined: \code{"median"} (the default, as in the paper) or \code{"mean"}.}
+
+\item{split}{To score the samples separately within each level of a column of
+\code{data} (each body site, say), on that level's samples alone: its
+name, or one value per sample. Each sample is then compared with the
+controls of its own level, and the cut-off is a quantile of their
+scores: another quantity than the score against the controls of all
+levels (see "Controls of each level"). See "Splitting other
+analyses" below, and \link{mieco_split}. \code{NULL} (the default) for one
+analysis of all the samples.}
 }
 \value{
 A named numeric vector, the score of each sample of \code{dm}: a
@@ -129,6 +139,52 @@ after \code{x}:
 \item \code{...}: graphical parameters for \code{\link[graphics:boxplot]{graphics::boxplot()}}, such as
 \code{main}, \code{sub}, \code{caption}, \code{ylab} or \code{col}.
 }
+}
+
+\section{Controls of each level}{
+
+With \code{split = "Body Site"}, a sample's score is its dissimilarity to the
+controls \strong{of its own site}, and the cut-off is a quantile of the scores
+of that site's controls: how unusual it is among samples of its kind.
+Without \code{split}, the controls of every site are pooled: where the sites
+differ more than health does, every score is then large and says more of
+the site than of the sample. (Each score of the first kind is that of a
+call on the site's samples alone.) A level without controls has no scores,
+and the \code{reason}.
+
+The result is a table with a row per sample, not a vector: to test the
+scores, give its columns to a test, such as \code{x <- as.data.frame(scores)} and \code{alpha_wilcoxon(x$dysbiosis_score, x$group, split = x[["Body Site"]])}.
+}
+
+\section{Splitting other analyses}{
+
+
+\code{split = "Body Site"} runs the function within each level of that column,
+as if it were called on each level's samples alone, and combines what it
+returns.
+\itemize{
+\item \strong{The result} is a table of every level's rows, with the split column
+first, a factor in the order of the levels (a factor's own, else
+sorted), and a column \code{reason} last. \code{as.data.frame(x, part = )} gives
+its other tables in the same way (\code{\link[=result_parts]{result_parts()}} lists them), and
+\code{part = "levels"} the levels with their numbers of samples. A result
+that is a list or a matrix without \code{split} is a table with it.
+\item \strong{\code{\link[=split_level]{split_level()}}} gives one level's ordinary result: exactly that of the
+same call on its samples. What the function chooses from the data
+(\code{"auto"}, the depths of a curve, the detection limits) or draws from
+it (a null model's pool) is each level's own.
+\item \strong{A level that can't be analysed} (too few samples, one group) is a row
+of \code{NA}s, with the \code{reason}.
+\item \strong{Samples with a missing value} in the split column are left out, with a
+warning.
+\item \strong{Plots} draw a panel per level, on shared axes, or one figure with the
+levels inside it. A plot that can do neither is an error that names those
+that can (see \link{mieco_split}).
+}
+
+\code{split} or \code{groups}? \code{groups} are compared within one analysis and one plot
+(a curve for each); \code{split} makes an analysis, and a panel, for each level.
+Both can be given, for different columns.
 }
 
 \examples{

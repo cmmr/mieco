@@ -110,6 +110,19 @@
 #' @param seed  An integer seed for the permutations and bootstrap draws.
 #'        The same seed gives the same results. Default: `0`.
 #'
+#' @param split  To fit the decay separately within each level of a column of `data`
+#'        (each body site, say), on that level's samples alone: its name, or
+#'        one value per sample. Unlike `groups`, whose slopes are compared, it
+#'        makes an analysis of its own in each level, with its own `groups`.
+#'        The slopes' p-values are then adjusted by `p_adjust` over the levels
+#'        (and groups), and so are the comparisons'. The plot has a panel per
+#'        level. See "Splitting" below, and [mieco_split]. `NULL` (the
+#'        default) for one analysis of all the samples.
+#'
+#' @param split_adjust  With `split`: `'all'` (the default) adjusts the p-values by
+#'        `p_adjust` over all the levels together, `'level'` within each level
+#'        alone.
+#'
 #' @return A mieco result (see [mieco]) of kind `distance_decay`: a data
 #'   frame with one row per fit (per group, or one row without `groups`):
 #'
@@ -213,6 +226,8 @@
 #' * `zdep()` also compares the intercepts; here only the slopes are
 #'   compared, for every pair of groups, with adjusted p-values.
 #'
+#' @inheritSection mieco_split Splitting
+#'
 #' @references
 #' `r mieco_refs('nekola1999', 'martiny2011', 'gomezrodriguez2018', 'martinezsantalla2022', 'martindevasa2022', 'baselga2012b')`
 #'
@@ -254,8 +269,10 @@ distance_decay <- function (
     dm, space, groups = NULL, data = NULL, model = 'linear', fit = 'ols',
     log_space = FALSE, similarity = TRUE, permutations = 999L, strata = NULL,
     compare = TRUE, n_draws = 1000L, p_adjust = 'holm', seed = 0L,
+    split = NULL, split_adjust = c('all', 'level'),
     cpus = n_cpus() ) {
   mieco_begin('distance_decay')
+  if (split_given(split, split_adjust)) return (split_run(environment()))
 
   validate_seed()
   validate_cpus()
@@ -779,8 +796,11 @@ plot_mieco_distance_decay <- function (x, col = NULL, points = TRUE, legend = 'r
   K   <- nrow(x)
   grouped <- !is.null(pr$levels)
 
-  if (is.null(col)) col <- if (grouped) plot_palette(K) else 'black'
-  col <- rep_len(col, K)
+  # The groups' colours: in panels, one for each group of any panel.
+  keys <- if (grouped) panel_keys(x$group) else 'all'
+  if (is.null(col)) col <- if (grouped) plot_palette(length(keys)) else 'black'
+  kcol <- rep_len(col, length(keys))
+  col  <- if (grouped) kcol[match(x$group, keys)] else kcol
 
   xv <- pr$distance
   yv <- pr$value
@@ -796,9 +816,11 @@ plot_mieco_distance_decay <- function (x, col = NULL, points = TRUE, legend = 'r
   # The subtitle: each fit's slope and p-value.
   fmt  <- function (v) formatC(v, digits = 3, format = 'g')
   stat <- vapply(seq_len(K), function (k) {
+    p <- (x$p_adjusted %||% x$p_value)[[k]]  # (of a split, adjusted over the levels)
+    if (!is.na(p)) panel_shows_p()
     s <- if (is.na(x$slope[[k]])) 'slope NA'
          else paste0('slope ', fmt(x$slope[[k]]),
-                     if (!is.na(x$p_value[[k]])) paste0(', p = ', format.pval(x$p_value[[k]], digits = 2)))
+                     if (!is.na(p)) paste0(', p = ', format.pval(p, digits = 2)))
     if (grouped) paste0(x$group[[k]], ': ', s) else s
   }, character(1))
 
@@ -806,7 +828,7 @@ plot_mieco_distance_decay <- function (x, col = NULL, points = TRUE, legend = 'r
   cap <- paste0(
     decay_model_line(x),
     if (isTRUE(n_perm > 0)) sprintf('; p-values from %d permutations', n_perm),
-    sprintf('; %s pairs of samples', format(sum(ok), big.mark = ',')),
+    if (!panel_is_one()) sprintf('; %s pairs of samples', format(sum(ok), big.mark = ',')),
     if (many) ', drawn as their density' )
 
   plot_do(
@@ -821,9 +843,11 @@ plot_mieco_distance_decay <- function (x, col = NULL, points = TRUE, legend = 'r
       xlab = decay_xlab(x),
       ylab = if (sim) 'Similarity (1 - d)' else 'Dissimilarity',
       main = plot_title(x, 'Distance decay'),
-      sub  = paste(stat, collapse = '; '),
+      sub  = if (panel_is_one() && K <= 4L) paste(stat, collapse = '\n')  # a line for each group
+             else if (panel_is_one()) sprintf('%d of %d slopes with p <= 0.05', sum((x$p_adjusted %||% x$p_value) <= 0.05, na.rm = TRUE), K)
+             else paste(stat, collapse = '; '),
       caption = cap ),
-    legend = if (grouped) plot_legend_spec(legend, x$group, col = col, lty = 1, lwd = 2) )
+    legend = if (grouped) plot_legend_spec(legend, keys, col = kcol, lty = 1, lwd = 2) )
 
   if (points && many) decay_density(xv[ok], yv[ok], lgx)
 

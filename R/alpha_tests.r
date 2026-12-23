@@ -1097,7 +1097,8 @@ alpha_adjust <- function (p, by, method) {
   out <- p
   for (k in unique(by)) {
     i  <- which(by == k & !is.na(p))
-    if (length(i)) out[i] <- stats::p.adjust(p[i], method)
+    # (Sidak's is the correlograms' own, not one of p.adjust()'s.)
+    if (length(i)) out[i] <- if (method == 'sidak') 1 - (1 - p[i]) ^ length(i) else stats::p.adjust(p[i], method)
   }
   out
 }

@@ -154,7 +154,8 @@ expect_true(has(words(plot_box(kw, shared_axes = 'none')), 'Not tested:'))
 few <- alpha_cor(adiv[1:37, ], 'age', meta[1:37, ], split = 'site', cpus = 1)
 expect_identical(as.data.frame(few, part = 'levels')$tested, c(TRUE, TRUE, TRUE, FALSE))
 for (a in c('both', 'x', 'none')) expect_true(has(words(plot_scatter(few, shared_axes = a)), 'Not tested:'), info = a)
-expect_true('Not tested: ...' %in% words(plot_scatter(few), 3, 3.5) || has(words(plot_scatter(few), 3, 3.5), '...'))
+attr(few, 'split')$levels$reason[4] <- paste(rep('for a very long reason', 20), collapse = ' ')
+expect_true(has(words(plot_scatter(few), 3, 3.5), '...'))
 
 # One level: an ordinary plot, titled with it.
 w <- words(plot_box(kw, panels = 'L02'))
@@ -235,7 +236,7 @@ for (k in names(MIECO_PLOTS)) {
   expect_true(all(MIECO_PLOTS[[k]] %in% names(ns$SPLIT_PLOTS[[k]])), info = k)
   # (More are plots that only split results have.)
   own <- ns$split_own_plots(k)
-  expect_identical(own, if (k %in% c('test', 'mrpp', 'permdisp', 'mirkat')) 'dotchart' else character(0), info = k)
+  expect_identical(own, if (k %in% c('test', 'mrpp', 'permdisp', 'mirkat', 'procrustes_test', 'coinertia')) 'dotchart' else character(0), info = k)
   expect_true(all(ns$SPLIT_PLOTS[[k]] %in% c('panels', 'combined', 'none')), info = k)
 }
 expect_identical(ns$split_plot_tier(c('deseq2', 'da', 'features'), 'volcano'), 'panels')

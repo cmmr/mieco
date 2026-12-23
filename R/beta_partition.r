@@ -368,6 +368,18 @@ soergel_gradient <- function (counts, margin = 1L, norm = 'none', pairs = NULL, 
 #'        that order, so that they stay aligned. `NULL` (the default) keeps
 #'        the input order.
 #'
+#' @param data  Only for `split`: a data frame of sample metadata with the column
+#'        that it names, whose rows are matched to the samples by row name
+#'        (else in their order).
+#'
+#' @param split  To partition the dissimilarities separately within each level of a
+#'        column of `data` (each body site, say), on that level's samples
+#'        alone: its name, or one value per sample. The result is then a table
+#'        of the pairs of samples within levels; [split_level()] gives a
+#'        level's three matrices. The plot has a panel per level. Not with
+#'        `pairs`. See "Splitting other analyses" below, and [mieco_split].
+#'        `NULL` (the default) for one analysis of all the samples.
+#'
 #' @details
 #' The three matrices are those of the family's three metrics:
 #'
@@ -396,6 +408,8 @@ soergel_gradient <- function (counts, margin = 1L, norm = 'none', pairs = NULL, 
 #'   [beta_partition_plots]).
 #'
 #' @family Partitioned metrics
+#' @inheritSection mieco_split Splitting other analyses
+#'
 #' @seealso [beta_partition_multi()] for whole sets of samples.
 #'
 #' @references
@@ -412,8 +426,10 @@ soergel_gradient <- function (counts, margin = 1L, norm = 'none', pairs = NULL, 
 #'     beta_partition(ex_counts, 'bray', norm = 'percent')
 beta_partition <- function (
     counts, index = 'sorensen', margin = 1L, norm = 'none',
-    pairs = NULL, clust = NULL, cpus = n_cpus() ) {
+    pairs = NULL, clust = NULL, data = NULL, split = NULL,
+    cpus = n_cpus() ) {
   mieco_begin('beta_partition')
+  if (!is.null(split)) return (split_run(environment()))
 
   fam <- part_index(index)
   part_norm(norm, fam$incidence)
@@ -480,6 +496,18 @@ beta_partition <- function (
 #' @param seed   Random seed for the draws: any integer. Results are the
 #'        same for a given seed, whatever `cpus`.
 #'
+#' @param data  Only for `split`: a data frame of sample metadata with the column
+#'        that it names, whose rows are matched to the samples by row name
+#'        (else in their order).
+#'
+#' @param split  To partition the dissimilarity separately within each level of a
+#'        column of `data` (each body site, say), on that level's samples
+#'        alone: its name, or one value per sample. The plot has a bar per
+#'        level. The dissimilarity of more samples is larger: give `n_sites`
+#'        to compare levels of different sizes. See "Splitting other analyses"
+#'        below, and [mieco_split]. `NULL` (the default) for one analysis of
+#'        all the samples.
+#'
 #' @details
 #' With \eqn{N} samples, \eqn{S_i} the number of features of sample
 #' \eqn{i}, \eqn{S_T} the number of features of all the samples together,
@@ -526,6 +554,8 @@ beta_partition <- function (
 #'   behind `value`; and with `n_sites`, `n_sites` and `n_draws`.
 #'
 #' @family Partitioned metrics
+#' @inheritSection mieco_split Splitting other analyses
+#'
 #' @seealso [beta_partition()] for every pair of samples.
 #'
 #' @references
@@ -541,8 +571,10 @@ beta_partition <- function (
 #'     plot(bm)
 beta_partition_multi <- function (
     counts, index = 'sorensen', margin = 1L, norm = 'none',
-    n_sites = NULL, n_draws = 100L, seed = 0L, cpus = n_cpus() ) {
+    n_sites = NULL, n_draws = 100L, seed = 0L, data = NULL,
+    split = NULL, cpus = n_cpus() ) {
   mieco_begin('beta_partition_multi')
+  if (!is.null(split)) return (split_run(environment()))
 
   fam <- part_index(index)
   part_norm(norm, fam$incidence)
@@ -726,8 +758,9 @@ plot_mieco_beta_partition <- function (x, groups = NULL, data = NULL, col = NULL
       xlab = fam$label1, ylab = fam$label2, pch = 19,
       col  = if (length(pcol) > 1) pcol[ok] else pcol,
       main = paste('Partition of', fam$name),
-      caption = sprintf('%d pairs of samples%s', sum(ok),
-                        if (any(!ok)) sprintf(' (%d undefined left out)', sum(!ok)) else '') ),
+      caption = if (panel_is_one()) 'Each point: a pair of samples; dashed: equal totals'
+                else sprintf('%d pairs of samples%s', sum(ok),
+                             if (any(!ok)) sprintf(' (%d undefined left out)', sum(!ok)) else '') ),
     legend = if (!is.null(pair_grp)) plot_legend_spec(
       legend, c(levels(pair_grp), 'Between groups'), col = c(col, PLOT_MUTED), pch = 19 ))
 
@@ -739,6 +772,41 @@ plot_mieco_beta_partition <- function (x, groups = NULL, data = NULL, col = NULL
 
 
 # Draws a beta_partition_multi() result (see ?beta_partition_plots).
+# The chart of a split result: a bar per level, of its two components, which
+# add up to the total. With `n_sites`, their means over the draws of that many
+# samples, by which levels of different sizes can be compared.
+plot_combined_mieco_beta_partition_multi <- function (x, type = 'partition', .levels, .of, col = NULL, legend = 'right', ...) {
+
+  info <- split_info(x)
+  nms  <- split_names(info)[.levels]
+  if (!any(info$levels$tested[.levels]))
+    stop_input('None of these levels has a result to plot: ', name_list(nms), '.', arg = 'panels')
+  fam  <- part_index(attr(x, 'index', exact = TRUE))
+  drawn <- !is.null(attr(x, 'n_sites', exact = TRUE))
+  cols <- paste0(c(fam$part1, fam$part2), if (drawn) '_mean')
+  v    <- t(as.matrix(as.data.frame(x)[.levels, cols]))
+  bad  <- is.na(v[1L, ]) | is.na(v[2L, ])
+  v[, bad] <- 0
+  colnames(v) <- nms
+  if (is.null(col)) col <- plot_palette(3L)
+  col  <- rep_len(col, 2L)
+  labs <- c(fam$label1, fam$label2)
+  mp <- plot_do(
+    graphics::barplot, c(list(v), plot_drop(list(...), 'col')),
+    list(
+      col = col, border = NA, las = 1, ylim = c(0, max(1, colSums(v))), ylab = 'Dissimilarity', axisnames = FALSE,
+      xlim = c(0.2, 1.2 * ncol(v)),
+      main = split_title(paste('Multiple-site partition of', fam$name), info),
+      caption = panel_captions(c(
+        if (drawn) sprintf('means over %d draws of %d samples', attr(x, 'n_draws', exact = TRUE), attr(x, 'n_sites', exact = TRUE))
+        else 'of all the samples of each level: larger with more samples',
+        if (any(!info$levels$tested[.levels])) paste0('No result: ', name_list(nms[!info$levels$tested[.levels]])),
+        panel_left_out(info, length(.levels), .of) )) ),
+    xcat = list(at = 0.7 + 1.2 * (seq_along(nms) - 1), labels = nms, tick = FALSE),
+    legend = plot_legend_spec(plot_legend_pos(legend), labs[2:1], col = col[2:1], pch = 15) )
+  invisible(x)
+}
+
 plot_mieco_beta_partition_multi <- function (x, col = NULL, legend = 'right', ...) {
 
   fam    <- part_index(attr(x, 'index', exact = TRUE))

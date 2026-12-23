@@ -254,7 +254,7 @@
   he <- mieco_resolve('hill_extrapolation', list(incidence = FALSE))$params
   expect_false(he$data$active)
   expect_true(he$data$r_only)
-  expect_identical(he$data$why, 'Only used when `incidence` is TRUE.')
+  expect_identical(he$data$why, 'Only used when `incidence` is TRUE or `split` is given.')
   expect_true(mieco_resolve('hill_extrapolation', list(incidence = TRUE))$params$data$active)
 
   # One grouping: `groups` or a formula of one variable, not both; a column

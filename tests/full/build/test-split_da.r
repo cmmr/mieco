@@ -304,7 +304,7 @@ words <- function (expr, w = 9, h = 7) {
 has <- function (w, s) any(grepl(s, w, fixed = TRUE))
 
 w <- words(plot(li))
-expect_true(all(c('gut', 'oral', 'skin', '-log10(adjusted p)', 'dietb', 'Volcano plot of LinDA, Split by Body Site') %in% w))
+expect_true(all(c('gut', 'oral', 'skin', '-log10(adjusted p)', 'diet = b', 'Volcano plot of LinDA, Split by Body Site') %in% w))
 expect_true(has(w, ' of 12 significant') && has(w, 'P-values adjusted by Benjamini-Hochberg over the 3 levels'))
 named <- function (w) length(unique(grep('^F[0-9]+$', w, value = TRUE)))
 expect_true(named(w) >= 1L && named(w) <= 3L)
@@ -325,7 +325,7 @@ expect_identical(ns$split_covariate(r6)$covariate, 'dosemid')
 sc <- ns$split_covariate(r6, 'doselo')
 expect_identical(sc$skip, c(NA, NA, 'No coefficient "doselo" in this level.'))
 expect_true(has(words(plot(r6, covariate = 'doselo')), 'No coefficient "doselo" in this level.'))
-expect_true(has(words(plot(r6)), 'dosemid'))
+expect_true(has(words(plot(r6)), 'dose = mid'))
 expect_true(all(is.na(ns$split_covariate(bad, 'age')$skip)))
 
 # Each method's plots draw on one page.

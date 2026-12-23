@@ -84,6 +84,19 @@
 #' @param seed   An integer seed for the null tables and the bootstrap. The
 #'        same seed gives the same results. Default: `0`.
 #'
+#' @param split  To estimate the ratios separately within each level of a column of
+#'        `data` (each body site, say), on that level's samples alone: its
+#'        name, or one value per sample. The null communities are drawn from
+#'        the level's own samples. The comparisons' p-values are adjusted by
+#'        `p_adjust` over the levels, for each ratio. The plots have a panel
+#'        per level; without `groups`, one figure with a bar (or box) for
+#'        each. See "Splitting" below, and [mieco_split]. `NULL` (the default)
+#'        for one analysis of all the samples.
+#'
+#' @param split_adjust  With `split`: `'all'` (the default) adjusts the p-values by
+#'        `p_adjust` over all the levels together, `'level'` within each level
+#'        alone.
+#'
 #' @return A mieco result (see [mieco]) of kind `stochasticity_ratio`: a
 #'   data frame with one row per group:
 #'
@@ -190,6 +203,8 @@
 #' * `nst.boot()`'s Wilcoxon tests are left out: NST's documentation
 #'   recommends `p.count`, the comparison above.
 #'
+#' @inheritSection mieco_split Splitting
+#'
 #' @references
 #' `r mieco_refs('ning2019', 'zhou2014', 'liang2020', 'zhou2017', 'gotelli2000', 'stegen2013')`
 #'
@@ -234,8 +249,10 @@ stochasticity_ratio <- function (
     counts, groups = NULL, data = NULL, metric = 'jaccard', null_model = 'pf',
     abundance_weighted = TRUE, n_draws = 1000L, compare = TRUE,
     n_bootstraps = 999L, p_adjust = 'holm', margin = 1L, seed = 0L,
+    split = NULL, split_adjust = c('all', 'level'),
     cpus = n_cpus() ) {
   mieco_begin('stochasticity_ratio')
+  if (split_given(split, split_adjust)) return (split_run(environment()))
   sr_core(
     counts, groups, data, metric, null_model, abundance_weighted, n_draws,
     compare, n_bootstraps, p_adjust, margin, seed, cpus )
@@ -596,6 +613,21 @@ NULL
 
 
 # Draws a stochasticity_ratio() result (?stochasticity_ratio_plots).
+# (Of a split result without `groups`: a bar, or a box, per level,
+# plot_split_merged().)
+split_merge_mieco_stochasticity_ratio <- function (x, type) {
+  fits <- attr(x, 'fits', exact = TRUE)
+  if (!all(is.na(x$group))) return (NULL)
+  function (nms) {
+    y  <- split_with_rows(fits[[1L]], split_merge_rows(lapply(fits, function (f) as.data.frame(f)), nms))
+    bv <- lapply(fits, attr, 'bootstrap_values', exact = TRUE)
+    if (is.list(bv[[1L]]))
+      attr(y, 'bootstrap_values') <- lapply(stats::setNames(nm = names(bv[[1L]])), function (ix)
+        do.call(cbind, lapply(nms, function (l) if (is.null(bv[[l]])) bv[[1L]][[ix]] * NA else bv[[l]][[ix]])) )
+    y
+  }
+}
+
 plot_mieco_stochasticity_ratio <- function (
     x, type = c('bar', 'box'), index = c('nst', 'mst', 'st'), col = 'grey70',
     p_max = 0.05, ... ) {
@@ -640,13 +672,15 @@ plot_mieco_stochasticity_ratio <- function (
   }
 
   v <- x[[index]]
+  b <- panel_bars(stats::setNames(v, grp))
   mp <- plot_do(
-    graphics::barplot, c(list(v), args),
-    list(col = col, border = NA, las = 1,
-         ylim = c(0, max(1, v, na.rm = TRUE)),
-         ylab = full, main = main, caption = cap,
-         names.arg = grp, axisnames = FALSE) )
-  if (plot_x_axis(args)) plot_axis(1, at = mp, labels = grp, tick = FALSE)
+    graphics::barplot, c(list(b$values), args),
+    c(list(col = col, border = NA, las = 1,
+           ylim = c(0, max(1, v, na.rm = TRUE)),
+           ylab = full, main = main, caption = cap,
+           names.arg = names(b$values), axisnames = FALSE), if (!is.null(b$xlim)) list(xlim = b$xlim)),
+    xcat = b$xcat )
+  if (is.null(b$xcat) && plot_x_axis(args)) plot_axis(1, at = mp, labels = grp, tick = FALSE)
   if (index != 'st') graphics::abline(h = 0.5, lty = 2, col = PLOT_MUTED)
   invisible(x)
 }

@@ -98,6 +98,14 @@
 #'
 #' @param seed  An integer seed for `replicates = 'random'`. Default: `0`.
 #'
+#' @param split  To pair the samples separately within each level of a column of
+#'        `data` (each body site, say), on that level's samples alone: its
+#'        name, or one value per sample. A subject's samples are then paired
+#'        within each level, so that one sampled at several sites at each time
+#'        is not an error. The plot has a panel per level. See "Splitting
+#'        other analyses" below, and [mieco_split]. `NULL` (the default) for
+#'        one analysis of all the samples.
+#'
 #' @return A data frame, a mieco result of kind `first_differences` (see
 #'   [mieco]), one row per pair of samples, ordered by pair of states
 #'   and then by subject (in the order of their factor levels, or sorted),
@@ -153,6 +161,8 @@
 #'     elsewhere in mieco; q2 has no rule for it.
 #' }
 #'
+#' @inheritSection mieco_split Splitting other analyses
+#'
 #' @references
 #' `r mieco_refs('bokulich2018a')`
 #'
@@ -182,8 +192,10 @@
 #'
 first_differences <- function (
     x, subjects, states, data = NULL, baseline = NULL, replicates = 'error',
-    margin = 1L, norm = 'none', pseudocount = 'auto', seed = 0L ) {
+    margin = 1L, norm = 'none', pseudocount = 'auto', seed = 0L,
+    split = NULL ) {
   mieco_begin('first_differences')
+  if (!is.null(split)) return (split_run(environment()))
 
   validate_seed()
   replicates <- long_choice(replicates, 'replicates', c('error', 'drop', 'random'))
@@ -236,6 +248,14 @@ first_differences <- function (
 #'        A missing value (`NA`) in a variable the call uses is an error, not
 #'        left out: see [mieco_missing].
 #'
+#' @param split  To pair the samples separately within each level of a column of
+#'        `data` (each body site, say), on that level's samples alone: its
+#'        name, or one value per sample. A subject's samples are then paired
+#'        within each level, so that one sampled at several sites at each time
+#'        is not an error. The plot has a panel per level. See "Splitting
+#'        other analyses" below, and [mieco_split]. `NULL` (the default) for
+#'        one analysis of all the samples.
+#'
 #' @return A data frame, a mieco result of kind `first_distances` (see
 #'   [mieco]), one row per pair of samples, ordered by pair of states
 #'   and then by subject, with columns `sample` (the later sample), `subject`,
@@ -253,6 +273,8 @@ first_differences <- function (
 #' and q2 reads the states from every row of its metadata, even samples
 #' that are not in the distance matrix (whose pairs it then skips); mieco
 #' takes them from the samples of `dm` alone.
+#'
+#' @inheritSection mieco_split Splitting other analyses
 #'
 #' @references
 #' `r mieco_refs('bokulich2018a')`
@@ -275,8 +297,9 @@ first_differences <- function (
 #'
 first_distances <- function (
     dm, subjects, states, data = NULL, baseline = NULL, replicates = 'error',
-    seed = 0L ) {
+    seed = 0L, split = NULL ) {
   mieco_begin('first_distances')
+  if (!is.null(split)) return (split_run(environment()))
 
   validate_seed()
   replicates <- long_choice(replicates, 'replicates', c('error', 'drop', 'random'))
@@ -348,6 +371,13 @@ first_distances <- function (
 #'
 #' @param seed  An integer seed for the bootstrap resamples. Default: `0`.
 #'
+#' @param split  To summarize the values separately within each level of a column of
+#'        `data` (each body site, say), on that level's samples alone: its
+#'        name, or one value per sample. The control limits are each level's
+#'        own. The plot has a panel per level. See "Splitting other analyses"
+#'        below, and [mieco_split]. `NULL` (the default) for one analysis of
+#'        all the samples.
+#'
 #' @return A list, a mieco result of kind `volatility` (see [mieco]):
 #'   \describe{
 #'     \item{`means`}{A data frame, one row per group and state (in the
@@ -387,6 +417,8 @@ first_distances <- function (
 #' prices) is unrelated; whichever package was attached last masks the
 #' other's, so write `mieco::volatility()` to be sure.
 #'
+#' @inheritSection mieco_split Splitting other analyses
+#'
 #' @references
 #' `r mieco_refs('bokulich2018a', 'efron1993', 'satyanarayan2016')`
 #'
@@ -405,8 +437,9 @@ first_distances <- function (
 #'
 volatility <- function (
     x, subjects, states, groups = NULL, data = NULL, conf_level = 0.95,
-    n_bootstraps = 1000L, seed = 0L ) {
+    n_bootstraps = 1000L, seed = 0L, split = NULL ) {
   mieco_begin('volatility')
+  if (!is.null(split)) return (split_run(environment()))
 
   validate_seed()
 
@@ -807,7 +840,7 @@ plot_mieco_volatility <- function (
   m    <- x$means
   gl   <- x$global
   tr   <- if (isTRUE(spaghetti)) x$trajectories
-  lev  <- levels(m$group)
+  lev  <- panel_keys(levels(m$group))
   k    <- length(lev)
   pal  <- if (is.null(col)) plot_palette(k) else rep_len(col, k)
 
@@ -850,7 +883,7 @@ plot_mieco_volatility <- function (
   }
 
   for (g in seq_len(k)) {
-    i <- which(as.integer(m$group) == g & is.finite(m$mean))
+    i <- which(as.character(m$group) == lev[[g]] & is.finite(m$mean))
     if (length(i) == 0) next
     graphics::lines(m$state[i], m$mean[i], col = pal[[g]], lwd = 2)
     graphics::points(m$state[i], m$mean[i], col = pal[[g]], pch = 19)

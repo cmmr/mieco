@@ -45,6 +45,15 @@
 #' @param seed  Random seed for the rarefaction (used only with `depth`):
 #'        any integer. Default: `0`.
 #'
+#' @param split  To track the sources separately within each level of a column of
+#'        `data` (each body site, say), on that level's samples alone: its
+#'        name, or one value per sample. Each level's sinks are then traced to
+#'        the sources of the same level (as with FEAST's
+#'        `different_sources_flag`), which must have both; sources without a
+#'        level are left out. The plot has a panel per level. See "Splitting
+#'        other analyses" below, and [mieco_split]. `NULL` (the default) for
+#'        one analysis of all the samples.
+#'
 #' @return A numeric matrix, a mieco result of kind `source` (class
 #'   `c("mieco", "matrix", "array")`; see [mieco]), as [sourcetracker()]'s:
 #'   one row per sink, and one column per source, then `"Unknown"`. Each
@@ -146,8 +155,8 @@
 #' * One `sources` vector, with `NA` for sinks, replaces FEAST's `Env`,
 #'   `SourceSink` and `id` metadata columns. Every sink is tracked against
 #'   the same sources; FEAST's `different_sources_flag` (each sink with its
-#'   own sources) isn't offered: subset `counts` and call `feast()` once per
-#'   group instead.
+#'   own sources) is `split`: a column with one value for the sinks and the
+#'   sources that belong together.
 #' * No rarefaction unless `depth` is given (FEAST rarefies to the smallest
 #'   depth by default), and the result is deterministic.
 #' * The EM stops at `tol` as well as at `max_iters` (FEAST's
@@ -160,6 +169,8 @@
 #' @section Same names in other packages:
 #' FEAST's package (cozygene/FEAST on GitHub, not on CRAN) exports
 #' `FEAST()`, the same method. See [sourcetracker()] for SourceTracker.
+#'
+#' @inheritSection mieco_split Splitting other analyses
 #'
 #' @references
 #' `r mieco_refs('shenhav2019')`
@@ -195,8 +206,10 @@
 #'     plot(fe)
 feast <- function (
     counts, sources, data = NULL, margin = 1L, environments = FALSE,
-    depth = NULL, max_iters = 1000L, tol = 1e-6, seed = 0L, cpus = n_cpus() ) {
+    depth = NULL, max_iters = 1000L, tol = 1e-6, seed = 0L,
+    split = NULL, cpus = n_cpus() ) {
   mieco_begin('feast')
+  if (!is.null(split)) return (split_run(environment()))
 
   if (missing(sources)) sources <- NULL
   feast_fit(environment())$result

@@ -443,9 +443,13 @@ schema_split <- function (fn) {
   follows <- isTRUE(SPLIT_FNS[[fn]]$follows)
   if (!follows && !'split' %in% names(formals(schema_fun(fn)))) return (NULL)
   kind  <- FN_RETURNS[[fn]]$kind
-  # plot_composition(), which draws the panels itself.
-  if (is.null(kind))
-    return (list(max_columns = 1L, adjust = FALSE, plots = list(composition = 'panels'), args = schema_split_args('composition')))
+  # The functions that draw the levels themselves.
+  if (is.null(kind)) {
+    shows <- SPLIT_DRAWERS[[fn]]
+    plot  <- sub('^plot_', '', fn)
+    return (list(max_columns = 1L, adjust = FALSE, plots = stats::setNames(list(shows), plot),
+                 args = schema_split_args(plot, shows == 'combined')))
+  }
   plots <- c(split_own_plots(kind), plots_of(kind))
   shows <- vapply(stats::setNames(nm = plots), function (p) split_plot_tier(kind, p), '')
   c(if (follows) list(follows = SPLIT_FNS[[fn]]$input), list(
@@ -770,6 +774,7 @@ schema_entry <- function (fn) {
     plot    = plot,
     kinds   = if (!is.null(plot)) plot_entry_kinds(plot),
     split   = schema_split(fn),
+    takes_split = takes_split(fn),
     rules   = rules,
     params  = rules_as_when(rules, params) )
   entry <- entry[!vapply(entry, is.null, logical(1))]
@@ -989,6 +994,12 @@ schema_wrapper <- function (fn) {
 #'   wrapper's `adjust` is for all its methods; one that only some have is in
 #'   those methods' own entries. [plot_composition()], which draws the panels
 #'   itself, has the arguments for them as `args`, described as in `kinds`.
+#'   [plot_abundance()] too, which draws the levels as blocks of one figure.
+#' * `takes_split`: For a function that takes a split result as its input:
+#'   `"follows"`, it goes through the levels and gives a split result
+#'   ([envfit()]); or `"reads"`, it reads every level into its own kind of
+#'   answer ([da_table()]). Absent, a split result is an error that names
+#'   [split_level()]; the plots say it by kind (`kinds`).
 #' * `rules`: Constraints between arguments, when there are any: a list of
 #'   rules, each with `when` (conditions, as for an argument, all of which
 #'   must hold for the rule to apply; absent, it always applies) and one

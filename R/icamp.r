@@ -81,6 +81,14 @@
 #' @param n_draws   The number of null draws: shuffles of each bin's taxa
 #'        across its tips, and null communities. Default: `1000`, as iCAMP.
 #'
+#' @param split  To find the processes separately within each level of a column of
+#'        `data` (each body site, say), on that level's samples alone: its
+#'        name, or one value per sample. The bins, and the pool of the null
+#'        models, are those of the level's own samples. The bar plot has a
+#'        panel per level, or, without `groups`, a bar for each. See
+#'        "Splitting other analyses" below, and [mieco_split]. `NULL` (the
+#'        default) for one analysis of all the samples.
+#'
 #' @return A mieco result (see [mieco]) of kind `icamp`: a list of data
 #'   frames.
 #'
@@ -212,6 +220,8 @@
 #' * iCAMP roots an unrooted tree itself; mieco warns, and
 #'   [root_midpoint()] roots it.
 #'
+#' @inheritSection mieco_split Splitting other analyses
+#'
 #' @references
 #' `r mieco_refs('ning2020', 'stegen2013', 'stegen2015', 'webb2002', 'kembel2009')`
 #'
@@ -232,8 +242,10 @@ icamp <- function (
     counts, tree = NULL, taxa_dm = NULL, groups = NULL, data = NULL,
     max_distance = 0.2, min_bin_size = 24L, index = 'confidence',
     nti_threshold = 1.96, rc_threshold = 0.95, conf_threshold = 0.975,
-    n_draws = 1000L, margin = 1L, seed = 0L, cpus = n_cpus() ) {
+    n_draws = 1000L, margin = 1L, seed = 0L, split = NULL,
+    cpus = n_cpus() ) {
   mieco_begin('icamp')
+  if (!is.null(split)) return (split_run(environment()))
   icamp_core(
     counts, tree, taxa_dm, groups, data, max_distance, min_bin_size,
     index, nti_threshold, rc_threshold, conf_threshold, n_draws, margin,
@@ -592,6 +604,21 @@ has_parts_mieco_icamp     <- has_list_part
 NULL
 
 
+# A split result without `groups`: a bar per level (plot_split_merged()).
+split_merge_mieco_icamp <- function (x, type) {
+  fits <- attr(x, 'fits', exact = TRUE)
+  tabs <- lapply(fits, function (f) f$groups)
+  if (any(vapply(tabs, nrow, 0L) > 1L)) return (NULL)
+  function (nms) {
+    rows <- split_merge_rows(tabs, nms)
+    y    <- fits[[1L]]
+    y$groups <- rbind(rows[1L, ], rows)  # the first is for all the groups
+    y['taxa'] <- list(NULL)
+    y
+  }
+}
+
+
 # The plots of icamp() results (?icamp_plots).
 plot_mieco_icamp <- function (
     x, type = c('bar', 'heatmap'), group = 'all', n_bins = 30, col = NULL, ...) {
@@ -608,15 +635,19 @@ plot_mieco_icamp <- function (
     m <- t(as.matrix(gr[, ICAMP_PROCESSES, drop = FALSE]))
     m[is.na(m)] <- 0
     colnames(m) <- gr$group
-    nms <- if (ncol(m) == 1) 'All pairs' else colnames(m)
+    if (ncol(m) == 1) colnames(m) <- 'All pairs'
+    b   <- panel_bars(m)
+    nms <- colnames(b$values)
+    # (The levels of a split have bins of their own.)
+    how <- icamp_index_note(x)
+    if (!is.null(x$taxa) && !panel_is_one()) how <- sprintf('%d bins; %s', max(c(0L, x$taxa$bin), na.rm = TRUE), how)
     mp  <- plot_do(
-      graphics::barplot, c(list(m), args),
-      list(col = cols, border = NA, ylim = c(0, 1), las = 1,
-           ylab = 'Relative importance', main = main,
-           names.arg = nms, axisnames = FALSE,
-           caption = sprintf('%d bins; %s', max(c(0L, x$taxa$bin), na.rm = TRUE), icamp_index_note(x))),
-      legend = plot_legend_spec('right', rev(labs), fill = rev(cols)) )
-    if (plot_x_axis(args)) plot_axis(1, at = mp, labels = nms, tick = FALSE)
+      graphics::barplot, c(list(b$values), args),
+      c(list(col = cols, border = NA, ylim = c(0, 1), las = 1,
+             ylab = 'Relative importance', main = main,
+             names.arg = nms, axisnames = FALSE, caption = how), if (!is.null(b$xlim)) list(xlim = b$xlim)),
+      xcat = b$xcat, legend = plot_legend_spec('right', rev(labs), fill = rev(cols)) )
+    if (is.null(b$xcat) && plot_x_axis(args)) plot_axis(1, at = mp, labels = nms, tick = FALSE)
     return (invisible(x))
   }
 

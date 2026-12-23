@@ -28,18 +28,64 @@ one table, with p-values adjusted over all the levels, and plots with a
 panel per level. \code{split_level()} takes one level's result back out.
 }
 \details{
-The functions that take \code{split}: \code{\link[=alpha_test]{alpha_test()}} and each of its tests
-(\code{\link[=alpha_wilcoxon]{alpha_wilcoxon()}}, \code{\link[=alpha_ttest]{alpha_ttest()}}, \code{\link[=alpha_kruskal]{alpha_kruskal()}}, \code{\link[=alpha_lm]{alpha_lm()}},
-\code{\link[=alpha_cor]{alpha_cor()}}, \code{\link[=alpha_gam]{alpha_gam()}} and \code{\link[=alpha_clme]{alpha_clme()}}); \code{\link[=dist_test]{dist_test()}} and each
-of its tests (\code{\link[=permanova]{permanova()}}, \code{\link[=anosim]{anosim()}}, \code{\link[=mrpp]{mrpp()}}, \code{\link[=permdisp]{permdisp()}},
-\code{\link[=mirkat]{mirkat()}}, \code{\link[=mantel]{mantel()}} and \code{\link[=mantel_partial]{mantel_partial()}}); and \code{\link[=da_test]{da_test()}} and every
-differential abundance method that it runs. \code{\link[=mieco_schema]{mieco_schema()}}'s entries say
-so for a program (\code{split}).
-
-Of ordinations: \code{\link[=dist_ord]{dist_ord()}}, \code{\link[=count_ord]{count_ord()}} and each of their methods
-(see "Splitting an ordination"). Of plots of a count table:
-\code{\link[=plot_composition]{plot_composition()}}.
+What takes \code{split}, and which plots of its result show the levels, is in the
+table under "What can be split": tests of diversity, of distances and of
+differential abundance, ordinations, curves, models of the features and of
+the samples, source tracking, random forests, and two plots of a count
+table. \code{\link[=mieco_schema]{mieco_schema()}}'s entries say so for a program (\code{split}).
 }
+\section{What can be split}{
+
+
+Every function that takes \code{split} (or, of \code{\link[=envfit]{envfit()}}, \code{\link[=ord_surface]{ord_surface()}} and
+\code{\link[=ord_biplot]{ord_biplot()}}, that goes through the levels of a split ordination). A plot
+in the column "For one level only" is an error for a split result: take the
+level out with \code{split_level()}.\tabular{lllll}{
+   Functions \tab A panel per level \tab One figure with the levels in it \tab For one level only \tab P-values adjusted \cr
+   \code{\link[=alpha_test]{alpha_test()}}, \code{\link[=alpha_wilcoxon]{alpha_wilcoxon()}}, \code{\link[=alpha_ttest]{alpha_ttest()}}, \code{\link[=alpha_kruskal]{alpha_kruskal()}}, \code{\link[=alpha_cor]{alpha_cor()}}, \code{\link[=alpha_lm]{alpha_lm()}} \tab \code{\link[=plot_box]{plot_box()}}, \code{\link[=plot_scatter]{plot_scatter()}} \tab \code{\link[=plot_forest]{plot_forest()}} \tab  \tab over all levels \cr
+   \code{\link[=dist_test]{dist_test()}}, \code{\link[=permanova]{permanova()}}, \code{\link[=anosim]{anosim()}}, \code{\link[=mantel]{mantel()}}, \code{\link[=mantel_partial]{mantel_partial()}} \tab \code{\link[=plot_null]{plot_null()}} \tab \code{\link[=plot_dotchart]{plot_dotchart()}} \tab  \tab over all levels \cr
+   \code{\link[=da_test]{da_test()}}, \code{\link[=da_wilcoxon]{da_wilcoxon()}}, \code{\link[=da_ttest]{da_ttest()}}, \code{\link[=da_lm]{da_lm()}}, \code{\link[=linda]{linda()}}, \code{\link[=limma]{limma()}}, \code{\link[=limma_voom]{limma_voom()}}, \code{\link[=edger]{edger()}}, \code{\link[=edger_lrt]{edger_lrt()}}, \code{\link[=edger_exact]{edger_exact()}}, \code{\link[=deseq2]{deseq2()}}, \code{\link[=deseq2_lrt]{deseq2_lrt()}}, \code{\link[=maaslin2]{maaslin2()}}, \code{\link[=maaslin3]{maaslin3()}}, \code{\link[=ancombc]{ancombc()}}, \code{\link[=ancombc2]{ancombc2()}}, \code{\link[=corncob]{corncob()}}, \code{\link[=rademu]{rademu()}}, \code{\link[=dirmult_lm]{dirmult_lm()}}, \code{\link[=dirmult_ttest]{dirmult_ttest()}}, \code{\link[=metagenomeseq]{metagenomeseq()}}, \code{\link[=metagenomeseq_zig]{metagenomeseq_zig()}}, \code{\link[=fastancom]{fastancom()}} \tab \code{\link[=plot_volcano]{plot_volcano()}}, \code{\link[=plot_ma]{plot_ma()}} \tab  \tab \code{\link[=plot_effect]{plot_effect()}}, \code{\link[=plot_forest]{plot_forest()}}, \code{\link[=plot_rank]{plot_rank()}}, \code{\link[=plot_voom]{plot_voom()}}, \code{\link[=plot_dispersion]{plot_dispersion()}}, \code{\link[=plot_dotchart]{plot_dotchart()}} \tab over all levels \cr
+   \code{\link[=dist_ord]{dist_ord()}}, \code{\link[=count_ord]{count_ord()}}, \code{\link[=capscale]{capscale()}}, \code{\link[=dbrda]{dbrda()}}, \code{\link[=diffusion_map]{diffusion_map()}}, \code{\link[=isomap]{isomap()}}, \code{\link[=largevis]{largevis()}}, \code{\link[=mds]{mds()}}, \code{\link[=nmds]{nmds()}}, \code{\link[=pacmap]{pacmap()}}, \code{\link[=pcoa]{pcoa()}}, \code{\link[=phate]{phate()}}, \code{\link[=tsne]{tsne()}}, \code{\link[=umap]{umap()}}, \code{\link[=ca]{ca()}}, \code{\link[=cca]{cca()}}, \code{\link[=dca]{dca()}}, \code{\link[=dpcoa]{dpcoa()}}, \code{\link[=lda]{lda()}}, \code{\link[=oplsda]{oplsda()}}, \code{\link[=pca]{pca()}}, \code{\link[=plsda]{plsda()}}, \code{\link[=rda]{rda()}}, \code{\link[=rpca]{rpca()}}, \code{\link[=rpca_phylo]{rpca_phylo()}}, \code{\link[=splsda]{splsda()}}, \code{\link[=procrustes]{procrustes()}} \tab \code{\link[=plot_scatter]{plot_scatter()}} \tab  \tab \code{\link[=plot_rank]{plot_rank()}} \tab none \cr
+   \code{\link[=alpha_gam]{alpha_gam()}} \tab \code{\link[=plot_curve]{plot_curve()}}, \code{\link[=plot_box]{plot_box()}}, \code{\link[=plot_scatter]{plot_scatter()}} \tab \code{\link[=plot_forest]{plot_forest()}} \tab  \tab over all levels \cr
+   \code{\link[=alpha_clme]{alpha_clme()}} \tab \code{\link[=plot_box]{plot_box()}} \tab  \tab  \tab over all levels \cr
+   \code{\link[=capda]{capda()}} \tab \code{\link[=plot_scatter]{plot_scatter()}} \tab  \tab \code{\link[=plot_rank]{plot_rank()}} \tab over all levels \cr
+   \code{\link[=envfit]{envfit()}} \tab \code{\link[=plot_envfit]{plot_envfit()}} \tab  \tab  \tab over all levels \cr
+   \code{\link[=ord_surface]{ord_surface()}} \tab \code{\link[=plot_contour]{plot_contour()}} \tab  \tab  \tab over all levels \cr
+   \code{\link[=ord_biplot]{ord_biplot()}} \tab  \tab  \tab  \tab none \cr
+   \code{\link[=mrpp]{mrpp()}}, \code{\link[=permdisp]{permdisp()}}, \code{\link[=mirkat]{mirkat()}} \tab \code{\link[=plot_bar]{plot_bar()}}, \code{\link[=plot_null]{plot_null()}} \tab \code{\link[=plot_dotchart]{plot_dotchart()}} \tab  \tab over all levels \cr
+   \code{\link[=procrustes_test]{procrustes_test()}}, \code{\link[=coinertia]{coinertia()}} \tab \code{\link[=plot_scatter]{plot_scatter()}}, \code{\link[=plot_null]{plot_null()}} \tab \code{\link[=plot_dotchart]{plot_dotchart()}} \tab  \tab over all levels \cr
+   \code{\link[=mantel_correlogram]{mantel_correlogram()}}, \code{\link[=phylo_signal]{phylo_signal()}} \tab \code{\link[=plot_correlogram]{plot_correlogram()}} \tab  \tab  \tab within each level, unless \code{progressive = FALSE} \cr
+   \code{\link[=rarefaction_curve]{rarefaction_curve()}}, \code{\link[=species_pool_accumulation]{species_pool_accumulation()}} \tab \code{\link[=plot_curve]{plot_curve()}} \tab  \tab  \tab none \cr
+   \code{\link[=species_accumulation]{species_accumulation()}} \tab \code{\link[=plot_curve]{plot_curve()}}, \code{\link[=plot_box]{plot_box()}} \tab  \tab  \tab none \cr
+   \code{\link[=hill_extrapolation]{hill_extrapolation()}} \tab \code{\link[=plot_curve]{plot_curve()}} \tab  \tab  \tab none \cr
+   \code{\link[=permanova_power]{permanova_power()}}, \code{\link[=alpha_power]{alpha_power()}} \tab \code{\link[=plot_curve]{plot_curve()}} \tab  \tab  \tab none \cr
+   \code{\link[=core_features]{core_features()}} \tab \code{\link[=plot_curve]{plot_curve()}}, \code{\link[=plot_scatter]{plot_scatter()}} \tab  \tab \code{\link[=plot_detection]{plot_detection()}}, \code{\link[=plot_groups]{plot_groups()}} \tab none \cr
+   \code{\link[=abundance_classes]{abundance_classes()}} \tab \code{\link[=plot_occurrence]{plot_occurrence()}}, \code{\link[=plot_scatter]{plot_scatter()}} \tab  \tab  \tab none \cr
+   \code{\link[=core_occupancy]{core_occupancy()}} \tab \code{\link[=plot_occurrence]{plot_occurrence()}}, \code{\link[=plot_curve]{plot_curve()}} \tab  \tab  \tab none \cr
+   \code{\link[=neutral_model]{neutral_model()}} \tab \code{\link[=plot_neutral]{plot_neutral()}}, \code{\link[=plot_binomial]{plot_binomial()}} \tab  \tab  \tab none \cr
+   \code{\link[=assoc_cohesion]{assoc_cohesion()}} \tab \code{\link[=plot_scatter]{plot_scatter()}} \tab  \tab  \tab none \cr
+   \code{\link[=beta_partition]{beta_partition()}} \tab \code{\link[=plot_scatter]{plot_scatter()}} \tab  \tab  \tab none \cr
+   \code{\link[=beta_partition_multi]{beta_partition_multi()}} \tab  \tab \code{\link[=plot_partition]{plot_partition()}} \tab  \tab none \cr
+   \code{\link[=distance_decay]{distance_decay()}} \tab \code{\link[=plot_scatter]{plot_scatter()}} \tab  \tab  \tab over all levels \cr
+   \code{\link[=stochasticity_ratio]{stochasticity_ratio()}} \tab \code{\link[=plot_bar]{plot_bar()}}, \code{\link[=plot_box]{plot_box()}} \tab  \tab  \tab over all levels \cr
+   \code{\link[=assembly_processes]{assembly_processes()}}, \code{\link[=icamp]{icamp()}} \tab \code{\link[=plot_bar]{plot_bar()}} \tab  \tab \code{\link[=plot_scatter]{plot_scatter()}}, \code{\link[=plot_heatmap]{plot_heatmap()}} \tab none \cr
+   \code{\link[=sourcetracker]{sourcetracker()}}, \code{\link[=feast]{feast()}} \tab \code{\link[=plot_bar]{plot_bar()}} \tab  \tab  \tab none \cr
+   \code{\link[=dysbiosis_score]{dysbiosis_score()}} \tab \code{\link[=plot_box]{plot_box()}} \tab  \tab  \tab none \cr
+   \code{\link[=first_differences]{first_differences()}}, \code{\link[=first_distances]{first_distances()}} \tab \code{\link[=plot_box]{plot_box()}} \tab  \tab  \tab none \cr
+   \code{\link[=volatility]{volatility()}} \tab \code{\link[=plot_volatility]{plot_volatility()}} \tab  \tab  \tab none \cr
+   \code{\link[=random_forest]{random_forest()}} \tab \code{\link[=plot_scatter]{plot_scatter()}} \tab \code{\link[=plot_roc]{plot_roc()}}, \code{\link[=plot_pr]{plot_pr()}} \tab \code{\link[=plot_bar]{plot_bar()}}, \code{\link[=plot_heatmap]{plot_heatmap()}}, \code{\link[=plot_curve]{plot_curve()}} \tab none \cr
+   \code{\link[=indicator_species]{indicator_species()}}, \code{\link[=lefse]{lefse()}} \tab  \tab  \tab \code{\link[=plot_bar]{plot_bar()}}, \code{\link[=plot_heatmap]{plot_heatmap()}}, \code{\link[=plot_tree]{plot_tree()}} \tab over all levels \cr
+   \code{\link[=ancom]{ancom()}} \tab  \tab  \tab \code{\link[=plot_dotchart]{plot_dotchart()}} \tab within each level \cr
+   \code{\link[=plot_composition]{plot_composition()}} \tab \code{\link[=plot_composition]{plot_composition()}} \tab  \tab  \tab none \cr
+   \code{\link[=plot_abundance]{plot_abundance()}} \tab  \tab \code{\link[=plot_abundance]{plot_abundance()}} \tab  \tab none \cr
+}
+
+
+\code{\link[=alpha_table]{alpha_table()}}, \code{\link[=da_table]{da_table()}} and \code{\link[=pairwise_letters]{pairwise_letters()}} read every level of
+a split result. Any other function that is given one stops, and names
+\code{split_level()}.
+}
+
 \section{Splitting}{
 
 
@@ -209,6 +255,37 @@ features, of which a level has more, cost time and power: leave them out
 first (\code{\link[=filter_features]{filter_features()}}). The result keeps every level's own fit.
 }
 
+\section{Splitting other analyses}{
+
+
+\code{split = "Body Site"} runs the function within each level of that column,
+as if it were called on each level's samples alone, and combines what it
+returns.
+\itemize{
+\item \strong{The result} is a table of every level's rows, with the split column
+first, a factor in the order of the levels (a factor's own, else
+sorted), and a column \code{reason} last. \code{as.data.frame(x, part = )} gives
+its other tables in the same way (\code{\link[=result_parts]{result_parts()}} lists them), and
+\code{part = "levels"} the levels with their numbers of samples. A result
+that is a list or a matrix without \code{split} is a table with it.
+\item \strong{\code{\link[=split_level]{split_level()}}} gives one level's ordinary result: exactly that of the
+same call on its samples. What the function chooses from the data
+(\code{"auto"}, the depths of a curve, the detection limits) or draws from
+it (a null model's pool) is each level's own.
+\item \strong{A level that can't be analysed} (too few samples, one group) is a row
+of \code{NA}s, with the \code{reason}.
+\item \strong{Samples with a missing value} in the split column are left out, with a
+warning.
+\item \strong{Plots} draw a panel per level, on shared axes, or one figure with the
+levels inside it. A plot that can do neither is an error that names those
+that can (see \link{mieco_split}).
+}
+
+\code{split} or \code{groups}? \code{groups} are compared within one analysis and one plot
+(a curve for each); \code{split} makes an analysis, and a panel, for each level.
+Both can be given, for different columns.
+}
+
 \section{Splitting an ordination}{
 
 
@@ -267,7 +344,20 @@ interest. Their other plots, with a row per feature, are for one level.
 draw a panel per level, each with axes of its own. The functions' other
 plot, \code{\link[=plot_rank]{plot_rank()}}, is for one level: it names features, by loadings on
 axes that differ between the levels.
-\item \code{\link[=plot_composition]{plot_composition()}} with \code{split} draws its bars in a panel per level.
+\item \code{\link[=plot_curve]{plot_curve()}} of the accumulation curves and the like, \code{\link[=plot_correlogram]{plot_correlogram()}}
+and \code{\link[=plot_volatility]{plot_volatility()}} draw a panel per level, on shared axes, with a
+colour for each group throughout.
+\item Bars, and strips of points: \code{\link[=plot_bar]{plot_bar()}}, \code{\link[=plot_box]{plot_box()}} and \code{\link[=plot_scatter]{plot_scatter()}}
+of \code{\link[=stochasticity_ratio]{stochasticity_ratio()}}, \code{\link[=assembly_processes]{assembly_processes()}}, \code{\link[=icamp]{icamp()}} and
+\code{\link[=core_features]{core_features()}} draw a panel per level when the result has \code{groups};
+without, one figure with a bar (box, strip) per level. \code{\link[=plot_curve]{plot_curve()}} of
+\code{\link[=core_features]{core_features()}} without \code{groups} has a curve per level, at \code{detection}.
+\item \code{\link[=plot_roc]{plot_roc()}} and \code{\link[=plot_pr]{plot_pr()}} of \code{\link[=random_forest]{random_forest()}} draw one curve per level:
+of two classes, that of the second; of more, the macro-average ROC
+curve and the micro-average precision-recall curve.
+\item \code{\link[=plot_partition]{plot_partition()}} of \code{\link[=beta_partition_multi]{beta_partition_multi()}} draws a bar per level.
+\item \code{\link[=plot_composition]{plot_composition()}} with \code{split} draws its bars in a panel per level;
+\code{\link[=plot_abundance]{plot_abundance()}}, a block of columns per level of one heatmap.
 }
 
 P-values shown are the adjusted ones, over all the levels, as the caption
@@ -279,12 +369,11 @@ The figure takes the whole page. Beside the plot's own arguments:
 default) for all.
 \item \code{max_panels}: the most levels to draw, the first ones; the caption
 says how many are left out. Fewer are drawn where the page is too
-small for that many. Default: \code{12} (for \code{\link[=plot_dotchart]{plot_dotchart()}}, which takes
-a row per level, \code{50}).
+small for that many. Default: \code{12} (\code{50} for \code{\link[=plot_dotchart]{plot_dotchart()}}, which
+takes a row per level, and for figures with a bar per level).
 \item \code{shared_axes}: which axes the panels share: \code{"both"}, \code{"x"}, \code{"y"} or
-\code{"none"}. \code{NULL} (the default) for the plot's own choice, \code{"both"} for
-those of alpha diversity and differential abundance, \code{"none"} for those
-of ordinations.
+\code{"none"}. \code{NULL} (the default) for the plot's own choice: \code{"both"}, but
+\code{"none"} for ordinations.
 }
 }
 
@@ -326,6 +415,12 @@ of ordinations.
     res <- linda(counts, groups = 'diet', data = meta, split = 'site')
     head(res)
     plot_volcano(res)
+
+    # How many features would more samples of each site find?
+    plot_curve(species_accumulation(counts, 'diet', meta, split = 'site'))
+
+    # A heatmap with a block of columns per site.
+    plot_abundance(counts, 'diet', meta, split = 'site')
 
     # An ordination of each site's samples, in panels.
     counts <- matrix(rpois(72 * 10, 20), 72)

@@ -182,9 +182,13 @@ SPLIT_PLOTS <- local({
     mrpp                = c(C('dotchart'), P('bar', 'null')),
     permdisp            = c(C('dotchart'), P('bar', 'null')),
     mirkat              = c(C('dotchart'), P('bar', 'null')),
+    # Two configurations of each level's samples: the same chart, and the
+    # samples' scatter (free axes).
+    procrustes_test     = c(C('dotchart'), P('scatter', 'null')),
+    coinertia           = c(C('dotchart'), P('scatter', 'null')),
 
     # Features against abundance, and curves.
-    core_features       = c(P('detection', 'curve', 'scatter'), N('groups')),
+    core_features       = c(P('curve', 'scatter'), N('detection', 'groups')),
     abundance_classes   = P('occurrence', 'scatter'),
     core_occupancy      = P('occurrence', 'curve'),
     neutral_model       = P('neutral', 'binomial'),
@@ -199,6 +203,8 @@ SPLIT_PLOTS <- local({
     # Samples and groups.
     cohesion            = P('scatter'),
     distance_decay      = P('scatter'),
+    beta_partition      = P('scatter'),
+    beta_partition_multi = C('partition'),
     mantel_correlogram  = P('correlogram'),
     phylo_signal        = P('correlogram'),
     assembly            = c(P('bar'), N('scatter')),
@@ -210,7 +216,7 @@ SPLIT_PLOTS <- local({
     volatility          = P('volatility'),
 
     # Prediction.
-    random_forest       = c(C('roc', 'pr'), N('bar', 'heatmap', 'scatter', 'curve')),
+    random_forest       = c(C('roc', 'pr'), P('scatter'), N('bar', 'heatmap', 'curve')),
     coda_lasso          = c(C('pr'), N('signature', 'path', 'cv')),
     coda_lasso_pairwise = c(C('pr'), N('signature', 'path', 'cv')),
     elastic_net         = c(C('pr'), N('signature', 'path', 'cv')) )
@@ -227,6 +233,10 @@ SPLIT_PLOTS <- local({
   for (k in setdiff(names(MIECO_PLOTS), names(out))) out[[k]] <- N(MIECO_PLOTS[[k]])
   out[names(MIECO_PLOTS)]
 })
+
+# The functions that draw the levels of a `split` of a count table themselves,
+# and how.
+SPLIT_DRAWERS <- c(plot_composition = 'panels', plot_abundance = 'combined')
 
 # What plot `plot` of a split result of kinds `kind` draws: 'panels',
 # 'combined' or 'none'.
@@ -247,8 +257,15 @@ split_own_plots <- function (kind) {
 # The axes that the panels of a plot share by default: both, except the
 # axes of separate ordinations, which can't be compared.
 SPLIT_FREE_AXES <- c('ord', 'envfit', 'ord_surface')
-# (Counts of permutations, in bins of each panel's own width, neither.)
-split_axes <- function (kind, plot) if (any(kind %in% SPLIT_FREE_AXES)) 'none' else if (identical(plot, 'null')) 'x' else 'both'
+# (The scatter of two configurations too, though not the other plots of these.)
+split_free <- function (kind, plot)
+  any(kind %in% SPLIT_FREE_AXES) || (identical(plot, 'scatter') && any(kind %in% c('coinertia', 'procrustes_test')))
+# (Counts of permutations, in bins of each panel's own width, can't be compared.)
+split_axes <- function (kind, plot) {
+  if (split_free(kind, plot)) 'none'
+  else if (identical(plot, 'null')) 'x'
+  else 'both'
+}
 
 
 # The plots of a result of kinds `kind`: those of the first kind that has
@@ -389,12 +406,16 @@ plot_route <- function (.plot, x, ...) {
   if (!parts && length(own <- intersect(names(list(...)), SPLIT_PLOT_ARGS)))
     stop_input('`', own[[1L]], '` is for results made with `split`, and `x` is not one.', arg = own[[1L]])
 
-  args <- plot_sample_data(f, list(...))
+  # (Its `type` first, so that `groups` given by position isn't taken for it.)
+  args  <- list(...)
+  typed <- 'type' %in% names(formals(f)) && !'type' %in% names(args)
+  if (typed) args$type <- type
+  args <- plot_sample_data(f, args)
   if (parts) {
+    if (typed) args$type <- NULL
     own <- (names(args) %||% rep('', length(args))) %in% SPLIT_PLOT_ARGS
     return (invisible(do.call(plot_split, c(list(x, type, args[!own]), args[own]))))
   }
-  if ('type' %in% names(formals(f)) && !'type' %in% names(args)) args$type <- type
   res <- do.call(f, c(list(x), args))
   invisible(if (plain && identical(res, x)) given else res)
 }

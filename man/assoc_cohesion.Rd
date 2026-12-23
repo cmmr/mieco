@@ -13,6 +13,8 @@ assoc_cohesion(
   min_abundance = 0,
   margin = 1L,
   seed = 0L,
+  data = NULL,
+  split = NULL,
   cpus = n_cpus()
 )
 }
@@ -55,6 +57,18 @@ abundance is at least this. Default \code{0}: no abundance filter.}
 \code{counts} has a non-matrix class (phyloseq, rbiom, ...).}
 
 \item{seed}{An integer seed for the null model's shuffles. Default \code{0L}.}
+
+\item{data}{Only for \code{split}: a data frame of sample metadata with the column
+that it names, whose rows are matched to the samples by row name
+(else in their order).}
+
+\item{split}{To compute cohesion separately within each level of a column of
+\code{data} (each body site, say), on that level's samples alone: its
+name, or one value per sample. The correlations between features are
+then those within the level (unless \code{x} gives them). The plot has a
+panel per level. See "Splitting other analyses" below, and
+\link{mieco_split}. \code{NULL} (the default) for one analysis of all the
+samples.}
 
 \item{cpus}{How many threads to use. Results are the same for any
 number.}
@@ -142,6 +156,37 @@ users to set a seed "before each randomization").
 \strong{Same names in other packages.} igraph's \code{cohesion()} is a different
 measure: a graph's vertex connectivity.
 }
+\section{Splitting other analyses}{
+
+
+\code{split = "Body Site"} runs the function within each level of that column,
+as if it were called on each level's samples alone, and combines what it
+returns.
+\itemize{
+\item \strong{The result} is a table of every level's rows, with the split column
+first, a factor in the order of the levels (a factor's own, else
+sorted), and a column \code{reason} last. \code{as.data.frame(x, part = )} gives
+its other tables in the same way (\code{\link[=result_parts]{result_parts()}} lists them), and
+\code{part = "levels"} the levels with their numbers of samples. A result
+that is a list or a matrix without \code{split} is a table with it.
+\item \strong{\code{\link[=split_level]{split_level()}}} gives one level's ordinary result: exactly that of the
+same call on its samples. What the function chooses from the data
+(\code{"auto"}, the depths of a curve, the detection limits) or draws from
+it (a null model's pool) is each level's own.
+\item \strong{A level that can't be analysed} (too few samples, one group) is a row
+of \code{NA}s, with the \code{reason}.
+\item \strong{Samples with a missing value} in the split column are left out, with a
+warning.
+\item \strong{Plots} draw a panel per level, on shared axes, or one figure with the
+levels inside it. A plot that can do neither is an error that names those
+that can (see \link{mieco_split}).
+}
+
+\code{split} or \code{groups}? \code{groups} are compared within one analysis and one plot
+(a curve for each); \code{split} makes an analysis, and a panel, for each level.
+Both can be given, for different columns.
+}
+
 \examples{
     set.seed(1)
     basis <- matrix(rnorm(40 * 15), 40, 15)

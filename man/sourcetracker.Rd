@@ -21,6 +21,7 @@ sourcetracker(
   loo = FALSE,
   features = FALSE,
   seed = 0L,
+  split = NULL,
   cpus = n_cpus()
 )
 }
@@ -83,6 +84,14 @@ with \code{NA} in \code{sources} are then ignored. Default: \code{FALSE}.}
 \item{seed}{Random seed for the rarefaction and the Gibbs chains: any
 integer. The same \code{seed} gives the same result for any \code{cpus}.
 Default: \code{0}.}
+
+\item{split}{To track the sources separately within each level of a column of
+\code{data} (each body site, say), on that level's samples alone: its
+name, or one value per sample. Each level's sinks are then traced to
+the sources of the same level, which must have both; sources without
+a level are left out. The plot has a panel per level. See "Splitting
+other analyses" below, and \link{mieco_split}. \code{NULL} (the default) for
+one analysis of all the samples.}
 
 \item{cpus}{How many parallel processing threads should be used. The
 default, \code{n_cpus()}, is the CPU cores this R process may use,
@@ -268,6 +277,37 @@ given as such keeps its orientation (\code{margin}).
 For large datasets, standard matrix operations may be slow. See
 \code{vignette('performance')} for details on using optimized formats
 (e.g. sparse matrices) and parallel processing.
+}
+
+\section{Splitting other analyses}{
+
+
+\code{split = "Body Site"} runs the function within each level of that column,
+as if it were called on each level's samples alone, and combines what it
+returns.
+\itemize{
+\item \strong{The result} is a table of every level's rows, with the split column
+first, a factor in the order of the levels (a factor's own, else
+sorted), and a column \code{reason} last. \code{as.data.frame(x, part = )} gives
+its other tables in the same way (\code{\link[=result_parts]{result_parts()}} lists them), and
+\code{part = "levels"} the levels with their numbers of samples. A result
+that is a list or a matrix without \code{split} is a table with it.
+\item \strong{\code{\link[=split_level]{split_level()}}} gives one level's ordinary result: exactly that of the
+same call on its samples. What the function chooses from the data
+(\code{"auto"}, the depths of a curve, the detection limits) or draws from
+it (a null model's pool) is each level's own.
+\item \strong{A level that can't be analysed} (too few samples, one group) is a row
+of \code{NA}s, with the \code{reason}.
+\item \strong{Samples with a missing value} in the split column are left out, with a
+warning.
+\item \strong{Plots} draw a panel per level, on shared axes, or one figure with the
+levels inside it. A plot that can do neither is an error that names those
+that can (see \link{mieco_split}).
+}
+
+\code{split} or \code{groups}? \code{groups} are compared within one analysis and one plot
+(a curve for each); \code{split} makes an analysis, and a panel, for each level.
+Both can be given, for different columns.
 }
 
 \examples{

@@ -448,7 +448,35 @@ SPLIT_PROBES <- list(
   pca            = quote(pca(counts, norm = 'clr', data = meta, split = 'grp', cpus = cpus)),
   cca            = quote(cca(counts, 'g3', meta, permutations = 9, split = 'grp', cpus = cpus)),
   envfit         = quote(envfit(pcoa(dm, data = meta, split = 'grp'), meta[, c('x', 'g3')], permutations = 99, cpus = cpus)),
-  ord_biplot     = quote(ord_biplot(pcoa(dm, data = meta, split = 'grp'), counts, cpus = cpus)) )
+  ord_biplot     = quote(ord_biplot(pcoa(dm, data = meta, split = 'grp'), counts, cpus = cpus)),
+
+  # Curves, features and samples; two configurations; forests. (A level of 'w'
+  # has one sample.)
+  rarefaction_curve = quote(rarefaction_curve(counts, c('observed', 'shannon'), n_depths = 4, times = 2, data = meta, split = 'grp', cpus = cpus)),
+  species_accumulation = quote(species_accumulation(counts, groups = 'grp', data = meta, split = rep(c('u', 'v'), 10), cpus = cpus)),
+  species_pool_accumulation = quote(species_pool_accumulation(cz, permutations = 5, split = c(rep('u', 8), rep('v', 11), 'w'), cpus = cpus)),
+  hill_extrapolation = quote(hill_extrapolation(counts, q = 0, incidence = TRUE, n_bootstraps = 3, data = meta, split = 'grp', cpus = cpus)),
+  permanova_power = quote(permanova_power(dm, 'grp', meta, n_draws = 5, permutations = 19, alpha = 0.1, split = rep(c('u', 'v'), 10), cpus = cpus)),
+  alpha_power    = quote(alpha_power(adiv, 'grp', meta, sizes = c(5, 10), split = rep(c('u', 'v'), 10), cpus = cpus)),
+  core_features  = quote(core_features(cz, data = meta, split = 'grp', cpus = cpus)),
+  core_occupancy = quote(core_occupancy(cz, data = meta, split = 'grp', cpus = cpus)),
+  abundance_classes = quote(abundance_classes(cz, data = meta, split = 'grp', cpus = cpus)),
+  neutral_model  = quote(neutral_model(cz, data = meta, split = 'grp', cpus = cpus)),
+  assoc_cohesion = quote(assoc_cohesion(counts, n_draws = 3L, data = meta, split = 'grp', cpus = cpus)),
+  beta_partition = quote(beta_partition(cz, data = meta, split = 'grp', cpus = cpus)),
+  beta_partition_multi = quote(beta_partition_multi(cz, n_sites = 4, n_draws = 5L, data = meta, split = 'grp', cpus = cpus)),
+  distance_decay = quote(distance_decay(dm, 'x', groups = 'g3', data = meta, permutations = 9, n_draws = 20, split = 'grp', cpus = cpus)),
+  stochasticity_ratio = quote(stochasticity_ratio(counts, 'g3', meta, n_draws = 5L, n_bootstraps = 9L, split = 'grp', cpus = cpus)),
+  assembly_processes = quote(assembly_processes(ec, tree, n_draws = 9L, split = c('u', 'u', 'v', 'v'), cpus = cpus)),
+  mantel_correlogram = quote(mantel_correlogram(dm, 'x', meta, n_classes = 4, permutations = 19, split = 'grp', cpus = cpus)),
+  dysbiosis_score = quote(dysbiosis_score(dm, 'grp', 'a', meta, split = rep(c('u', 'v'), 10))),
+  first_differences = quote(first_differences(shan, 'subj', 'day', meta, split = c(rep('u', 8), rep('v', 12)))),
+  first_distances = quote(first_distances(dm, 'subj', 'day', meta, split = c(rep('u', 8), rep('v', 12)))),
+  volatility     = quote(volatility(shan, 'subj', 'day', data = meta, n_bootstraps = 5L, split = 'grp')),
+  feast          = quote(feast(counts, rep(c('p', NA), 10), data = meta, environments = TRUE, split = 'grp', cpus = cpus)),
+  random_forest  = quote(random_forest(counts, 'grp', meta, n_trees = 10, n_folds = 2, split = rep(c('u', 'v'), 10), cpus = cpus)),
+  coinertia      = quote(coinertia(counts, c('x', 'day'), meta, permutations = 19, split = 'grp', cpus = cpus)),
+  procrustes_test = quote(procrustes_test(dm, canberra(counts), permutations = 19, data = meta, split = 'grp', cpus = cpus)) )
 
 
 # Results for the plots of kinds that SCHEMA_PROBES's results don't have:

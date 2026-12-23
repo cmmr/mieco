@@ -76,6 +76,19 @@
 #'        the order of `counts`' taxa. Each permutation shuffles the taxa of
 #'        the phylogenetic distances, with the niche differences held fixed.
 #'
+#' @param split  To test the signal separately within each level of a column of
+#'        `data` (each body site, say), on that level's samples alone: its
+#'        name, or one value per sample. The niche optima are those of the
+#'        level's samples. With `progressive = TRUE`, the p-values of each
+#'        level are adjusted alone. The plot has a panel per level. See
+#'        "Splitting" below, and [mieco_split]. `NULL` (the default) for one
+#'        analysis of all the samples.
+#'
+#' @param split_adjust  With `split`, and `progressive = FALSE`: `'all'` (the
+#'        default) adjusts the p-values by `p_adjust` over the classes of all
+#'        the levels together, `'level'` within each level. With `progressive
+#'        = TRUE`, it can only be `'level'`, which is then the default.
+#'
 #' @return A mieco result (see [mieco]) of kind `phylo_signal` (then
 #'   `mantel_correlogram`): a data frame with one row per class of
 #'   phylogenetic distance, in order of distance, with the columns of
@@ -178,6 +191,8 @@
 #'   standardized variables. Its `ps.bin()` runs one Mantel test per
 #'   phylogenetic bin and variable, not a correlogram.
 #'
+#' @inheritSection mieco_split Splitting
+#'
 #' @references
 #' `r mieco_refs('stegen2012', 'stegen2013', 'diniandreote2015', 'ning2020', 'borcard2012', 'legendre2012_s13_1')`
 #'
@@ -224,8 +239,10 @@ phylo_signal <- function (
     counts, data = NULL, formula = NULL, tree = NULL, taxa_dm = NULL,
     scale = TRUE, margin = 1L, breaks = NULL, n_classes = 50L,
     method = 'pearson', permutations = 999L, p_adjust = 'holm',
-    progressive = TRUE, seed = 0L, cpus = n_cpus() ) {
+    progressive = TRUE, seed = 0L, split = NULL,
+    split_adjust = c('all', 'level'), cpus = n_cpus() ) {
   mieco_begin('phylo_signal')
+  if (split_given(split, split_adjust)) return (split_run(environment()))
 
   if (!is.null(tree) && !is.null(taxa_dm))
     stop_input('Give either `tree` or `taxa_dm`, not both.')

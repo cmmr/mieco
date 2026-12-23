@@ -64,10 +64,13 @@
 #' | [da_lm()] | `tests`, `pairwise` (with `pairwise = TRUE`), `means` (with `pairwise`, `at` or `trend`) |
 #' | [limma()], [limma_voom()], [edger()] | `tests`, `f_test` (of all the contrasts together) |
 #' | [edger_lrt()] | `tests`, `lr_test` (of all the contrasts together) |
-#' | a result made with `split` ([mieco_split]) | those of the same result without it, each with a column for the level (`tests` first, of a result that has one table), and `levels` |
+#' | a result made with `split` ([mieco_split]) | those of the same result without it, each with a column for the level (of a result that has one table, it has a name too, such as `tests`, `curves` or `features`), and `levels` |
 #' | [coinertia()] | `axes`, `x_scores`, `y_scores`, `x_loadings`, `y_loadings`, `test` (with permutations) |
 #' | [stochasticity_ratio()] | `groups`, `pairs`, `bootstrap` and `comparisons` (with `compare`) |
 #' | [icamp()] | `pairs`, `groups`, `bins`, `contributions`, `taxa` |
+#' | [assembly_processes()] | `pairs`, `proportions` (of each process, overall and in each group) |
+#' | [assoc_cohesion()] | `samples`, `connectedness` (of each feature) |
+#' | [neutral_model()] | `features`, `fit` (a row per group: the migration rate, its interval, and the fit of each model) |
 #'
 #' A part that a result doesn't have (a random forest fitted without
 #' cross-validation has no `roc`) is an error that names those it has.
@@ -191,6 +194,9 @@ RESULT_PARTS <- list(
   alpha_clme         = c('tests', 'means', 'constraints', 'coef'),
   coinertia          = c('axes', 'x_scores', 'y_scores', 'x_loadings', 'y_loadings', 'test'),
   stochasticity_ratio = c('groups', 'pairs', 'bootstrap', 'comparisons'),
+  assembly           = c('pairs', 'proportions'),
+  cohesion           = c('samples', 'connectedness'),
+  neutral_model      = c('features', 'fit'),
   icamp              = c('pairs', 'groups', 'bins', 'contributions', 'taxa'),
   da_lm              = c('tests', 'pairwise', 'means'),
   limma              = c('tests', 'f_test'),
@@ -618,6 +624,30 @@ as_data_frame_mieco_splsda_tune <- function (x, part = 'error', ...) tune_part(x
 has_parts_mieco_splsda_tune <- has_list_part
 as_data_frame_mieco_diablo_tune <- function (x, part = 'error', ...) tune_part(x, part)
 has_parts_mieco_diablo_tune <- has_list_part
+
+
+as_data_frame_mieco_assembly <- function (x, part = 'pairs', ...)
+  if (part == 'pairs') as.data.frame(mieco_plain(x)) else attr(x, part, exact = TRUE)
+has_parts_mieco_assembly <- function (x, part)
+  part == 'pairs' || is.data.frame(attr(x, part, exact = TRUE))
+
+as_data_frame_mieco_cohesion <- function (x, part = 'samples', ...)
+  if (part == 'samples') as.data.frame(mieco_plain(x)) else attr(x, part, exact = TRUE)
+has_parts_mieco_cohesion <- function (x, part)
+  part == 'samples' || is.data.frame(attr(x, part, exact = TRUE))
+
+# The fit of each group's model, a row for each.
+NEUTRAL_FIT <- c(
+  'n_samples', 'm', 'm_lower', 'm_upper', 'm_se', 'nm', 'n_individuals', 'detection',
+  'r_squared', 'rmse', 'aic', 'bic', 'r_squared_binomial', 'rmse_binomial', 'aic_binomial', 'bic_binomial',
+  'r_squared_poisson', 'rmse_poisson', 'aic_poisson', 'bic_poisson' )
+as_data_frame_mieco_neutral_model <- function (x, part = 'features', ...) {
+  if (part == 'features') return (as.data.frame(mieco_plain(x)))
+  m   <- attr(x, 'm', exact = TRUE)
+  out <- lapply(stats::setNames(nm = NEUTRAL_FIT), function (nm) unname(attr(x, nm, exact = TRUE)))
+  data.frame(c(if (!is.null(names(m))) list(group = names(m)), out), stringsAsFactors = FALSE)
+}
+has_parts_mieco_neutral_model <- function (x, part) part == 'features' || !is.null(attr(x, 'm', exact = TRUE))
 
 
 #------------------------------------------------------------------------------

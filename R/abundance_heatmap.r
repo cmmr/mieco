@@ -123,6 +123,17 @@
 #'
 #' @param key  Draw the colour key on the right. Default: `TRUE`.
 #'
+#' @param split  Draws a block of columns per level of a column of `data`
+#'        (each body site, say), named beneath it: its name, or one value per
+#'        sample, as `groups`, which then orders and colours the samples
+#'        within each block. The features, named once, and the colours are
+#'        those of all the levels. Without `groups`, it is the same figure as
+#'        `groups = `, without a coloured bar for the blocks, and leaves out
+#'        the samples that have no value (`NA`), which `groups` draws in a
+#'        block of their own. With `group_means`, the groups' means within
+#'        each level, or without `groups`, the levels' means. `NULL` (the
+#'        default) for no blocks. See [mieco_split].
+#'
 #' @param ...  Passed on to [graphics::image()], such as `useRaster`. `main`
 #'        replaces the title (by default, such as "Top 20 Features in 49
 #'        Samples by site": the features drawn, the samples with counts,
@@ -132,7 +143,8 @@
 #'        units drawn (percent, or clr), sets the colour scale's range:
 #'        values outside it take the end colours (with `col_scale = "log"`,
 #'        values below `zlim[1]` take the lowest colour, as ampvis2's
-#'        `min_abundance`).
+#'        `min_abundance`). With `split`, also which levels to draw (`panels`)
+#'        and how many at most (`max_panels`): see "Plots" in [mieco_split].
 #'
 #' @details
 #' **Which features.** Each sample's counts are divided by their sum, and
@@ -216,6 +228,8 @@
 #' * `col`: the colours between the `breaks`.
 #' * `hclust_samples`, `hclust_features`: the [stats::hclust()] trees that
 #'   ordered the samples and the features, or `NULL`.
+#' * `level` and `split` (with `split`): each drawn sample's level, a factor,
+#'   and what was split (`by`, `levels` and `samples`, as in [mieco_split]).
 #'
 #' @references
 #' `r mieco_refs('andersen2018', 'gu2016', 'mcmurdie2013', 'rajaram2010')`
@@ -259,7 +273,7 @@ plot_abundance <- function (
     metric = 'bray', dm = NULL, clust = 'average', norm = 'percent',
     col_scale = 'log', dendrogram = TRUE, group_means = FALSE,
     cell_values = FALSE, other = FALSE, margin = 1L, pseudocount = 'auto',
-    legend = 'right', col = NULL, key = TRUE, cpus = n_cpus(), ... ) {
+    legend = 'right', col = NULL, key = TRUE, split = NULL, cpus = n_cpus(), ... ) {
 
   args        <- list(...)
   scale_given <- !missing(col_scale)
@@ -287,7 +301,11 @@ plot_abundance <- function (
   if (norm == 'clr') col_scale <- 'clr'
 
   legend <- cb_legend(legend)
-  if (group_means && is.null(groups))
+  if (is.null(split) && length(own <- intersect(names(args), SPLIT_PLOT_ARGS)))
+    stop_input('`', own[[1L]], '` is only used with `split`.', arg = own[[1L]])
+  if (!is.null(args$shared_axes))
+    stop_input('`shared_axes` is for plots with a panel per level: plot_abundance() draws one figure.', arg = 'shared_axes')
+  if (group_means && is.null(groups) && is.null(split))
     stop_input('`group_means = TRUE` needs `groups`.', arg = 'group_means')
   if (group_means && !is.null(dm))
     stop_input('`dm` orders samples, but with `group_means = TRUE` the columns are groups, in their order.', arg = 'dm')
@@ -304,6 +322,9 @@ plot_abundance <- function (
     n_features <- plot_count(n_features, 'n_features')
     if (n_features < 1) stop_input('`n_features` must be at least 1.', arg = 'n_features')
   }
+
+  # With `split`: each sample's level, without the samples that have none.
+  parts <- if (!is.null(split)) cb_split(environment(), c('groups', 'annotations', 'dm'))
 
   vals <- stored_values(counts)
   if (!all(is.finite(vals)))
@@ -368,6 +389,21 @@ plot_abundance <- function (
   R        <- length(feat)
   has_rest <- other && any(means[-feat] > 0)
 
+  # The levels drawn: a block of columns each. (The features are chosen from
+  # the samples of all of them.)
+  lvl <- NULL
+  if (!is.null(parts)) {
+    shown <- panel_choice(parts$info, args$panels, args$max_panels %||% 12L)
+    args  <- args[!names(args) %in% SPLIT_PLOT_ARGS]
+    lvl   <- parts$level
+    keep  <- keep[as.integer(lvl)[keep] %in% shown]
+    empty <- split_names(parts$info)[shown[!shown %in% as.integer(lvl)[keep]]]
+    if (!length(keep))
+      stop_input('None of these levels has a sample with counts above 0: ', name_list(empty), '.', arg = 'panels')
+    chosen <- c(chosen, panel_left_out(parts$info, length(shown), attr(shown, 'of')),
+                if (length(empty)) paste0('No sample with counts: ', name_list(empty)))
+  }
+
 
   #--------------------------------------------------
   # Their values in each sample with counts: percent, or centred clr.
@@ -421,6 +457,23 @@ plot_abundance <- function (
       lengths = runs$lengths,
       labels  = ifelse(is.na(lev), 'NA', lev)[runs$values] )
   }
+  # With `split`, the blocks are its levels, and the groups' runs are within
+  # them (`panels` still tells which columns `group_means` averages).
+  blocks <- panels
+  if (!is.null(lvl)) {
+    lc     <- as.integer(lvl)[keep]
+    ord    <- ord[order(lc[ord])]
+    lc     <- lc[ord]
+    codes  <- if (is.null(g)) rep(1L, m) else as.integer(g)[keep][ord]
+    runs   <- rle(paste(lc, codes))
+    first  <- cumsum(c(1L, utils::head(runs$lengths, -1L)))
+    panels <- list(
+      lengths = runs$lengths,
+      labels  = if (is.null(g)) split_names(parts$info)[lc[first]] else ifelse(is.na(levels(g)), 'NA', levels(g))[codes[first]] )
+    runs   <- rle(if (group_means) lc[first] else lc)
+    blocks <- list(lengths = runs$lengths, labels = split_names(parts$info)[runs$values])
+    if (group_means && is.null(g)) blocks <- NULL  # a column per level, with its name
+  }
   samples <- keep[ord]
 
   cnames <- if (is.null(snames)) as.character(samples) else as.character(snames[samples])
@@ -469,7 +522,7 @@ plot_abundance <- function (
   if (!is.null(g)) {
     gtitle <- if (!is.null(data) && is.character(groups) && length(groups) == 1) groups else 'Group'
     gf     <- g[samples]
-    if (group_means) gf <- gf[!duplicated(as.integer(gf))]
+    if (group_means) gf <- gf[cumsum(c(1L, utils::head(panels$lengths, -1L)))]
     strips[[1]] <- ah_strip(gf, gtitle, factor = TRUE)
   }
   strips <- c(strips, ah_annotations(annotations, data, n, snames, samples, if (group_means) panels))
@@ -487,15 +540,19 @@ plot_abundance <- function (
   #--------------------------------------------------
   # Draw.
   #--------------------------------------------------
-  how <- if (group_means) 'columns are group means'
+  how <- if (group_means) paste('columns are', if (is.null(g)) 'level' else 'group', 'means')
          else ah_order_name(clust, d_name, !is.null(g) && clust != 'none', m)
 
-  if (!'main' %in% names(args))
+  if (!is.null(how) && !is.null(lvl) && is.null(g) && !group_means) how <- paste(how, 'within levels')
+  if (!'main' %in% names(args)) {
     args$main <- paste0(what, ' in ', plot_count_of(length(keep), 'Sample'), plot_by(groups, data))
+    if (!is.null(parts)) args$main <- split_title(args$main, parts$info)
+  }
 
+  if (group_means && is.null(lvl)) blocks <- NULL
   ah_draw(
-    Z = Z, V = if (cell_values) V, sc = sc, panels = if (!group_means) panels,
-    group_labels = if (group_means) NULL else panels$labels,
+    Z = Z, V = if (cell_values) V, sc = sc, panels = blocks,
+    group_labels = blocks$labels,
     strips = strips, fstrip = fstrip,
     hc_s = if (dendrogram && is.null(panels)) hc_s,
     s_leaf = if (!is.null(hc_s)) match(seq_len(m), base),
@@ -503,9 +560,11 @@ plot_abundance <- function (
     caption = plot_capitalise(paste(c(chosen, how), collapse = '; ')),
     legend = legend, key = key, args = args )
 
-  invisible(list(
-    values = V, features = fdrawn, samples = samples, breaks = sc$breaks,
-    col = sc$col, hclust_samples = hc_s, hclust_features = hc_f ))
+  invisible(c(
+    list(
+      values = V, features = fdrawn, samples = if (is.null(parts)) samples else parts$kept[samples], breaks = sc$breaks,
+      col = sc$col, hclust_samples = hc_s, hclust_features = hc_f ),
+    if (!is.null(parts)) list(level = parts$level[samples], split = parts$info) ))
 }
 
 

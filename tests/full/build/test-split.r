@@ -427,13 +427,13 @@ expect_true(mieco_schema('alpha_test')$split$adjust)
 expect_null(mieco_schema('pairwise_letters')$split)
 takes <- names(Filter(function (f) 'split' %in% names(formals(f)), mget(getNamespaceExports('mieco'), ns, mode = 'function', ifnotfound = NA)))
 follow <- names(Filter(function (s) isTRUE(s$follows), ns$SPLIT_FNS))   # their `ord` is what is split
-expect_identical(sort(takes), sort(c('alpha_test', 'dist_test', 'da_test', 'dist_ord', 'count_ord', 'plot_composition', setdiff(names(ns$SPLIT_FNS), follow))))
+expect_identical(sort(takes), sort(c('alpha_test', 'dist_test', 'da_test', 'dist_ord', 'count_ord', names(ns$SPLIT_DRAWERS), setdiff(names(ns$SPLIT_FNS), follow))))
 s <- mieco_schema('plot_box')$kinds
 expect_identical(s$alpha_test$split$shows, 'panels')
 expect_identical(s$alpha_test$split$shared_axes, 'both')
 expect_identical(vapply(s$alpha_test$split$args, `[[`, '', 'name'), c('panels', 'max_panels', 'shared_axes'))
 expect_true(all(nzchar(vapply(s$alpha_test$split$args, `[[`, '', 'desc'))))
-expect_null(s$species_accumulation$split)                      # not yet a result of `split`
+expect_null(s$types$split)                                     # not a result of `split`
 f <- mieco_schema('plot_forest')$kinds
 expect_identical(vapply(f$alpha_test$split$args, `[[`, '', 'name'), c('panels', 'max_panels'))
 expect_null(f$da_ttest$split)

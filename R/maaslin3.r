@@ -900,7 +900,7 @@ plot_mieco_maaslin3 <- function (
     mean_lab = 'Mean abundance where present (transformed)',
     interval = sprintf('unadjusted %s confidence intervals', plot_pct(conf_level)),
     num = numerator, den = denominator,
-    extra = if (length(nul) == 1L && nul != 0) sprintf('tested against the median, %.3g', nul) )
+    extra = if (length(nul) == 1L && nul != 0) { if (panel_is_one()) 'tested against the median of each level' else sprintf('tested against the median, %.3g', nul) } )
 
   invisible(x)
 }

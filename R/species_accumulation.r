@@ -102,6 +102,13 @@
 #'
 #' @param cpus  The number of CPU threads to use. Default: [n_cpus()].
 #'
+#' @param split  To accumulate the samples separately within each level of a column
+#'        of `data` (each body site, say), on that level's samples alone: its
+#'        name, or one value per sample. The plot has a panel per level, with
+#'        a curve for each of its `groups`. See "Splitting other analyses"
+#'        below, and [mieco_split]. `NULL` (the default) for one analysis of
+#'        all the samples.
+#'
 #' @return A data frame, a mieco result (see [mieco]) of kind
 #'   `species_accumulation` (see [species_accumulation_plots] for its
 #'   plots), one row per group (if any) and number of samples:
@@ -147,6 +154,8 @@
 #' None. `vegan::specaccum()` and `BiodiversityR::accumresult()` draw the
 #' same curves.
 #'
+#' @inheritSection mieco_split Splitting other analyses
+#'
 #' @references
 #' `r mieco_refs('chiarucci2008', 'coleman1982', 'colwell2004', 'colwell2012', 'gotelli2001b', 'heck1975', 'hurlbert1971', 'ugland2003')`
 #'
@@ -173,8 +182,9 @@
 species_accumulation <- function (
     counts, method = 'exact', groups = NULL, data = NULL,
     permutations = 100L, conditioned = TRUE, gamma = 'jack1',
-    margin = 1L, seed = 0L, cpus = n_cpus() ) {
+    margin = 1L, seed = 0L, split = NULL, cpus = n_cpus() ) {
   mieco_begin('species_accumulation')
+  if (!is.null(split)) return (split_run(environment()))
 
   method <- sa_choice(method, SA_METHODS, 'method')
   if (!is.matrix(permutations)) check_limits(permutations, 'permutations', 'species_accumulation')
@@ -499,6 +509,12 @@ species_pool <- function (
 #'        samples per row (only with `groups = NULL`). See
 #'        [species_accumulation()] for the streams `seed` sets.
 #'
+#' @param split  To accumulate the estimates separately within each level of a
+#'        column of `data` (each body site, say), on that level's samples
+#'        alone: its name, or one value per sample. The plot has a panel per
+#'        level. See "Splitting other analyses" below, and [mieco_split].
+#'        `NULL` (the default) for one analysis of all the samples.
+#'
 #' @return `species_pool_accumulation()`: a data frame, a mieco result of
 #'   kind `species_pool_accumulation` that [plot_curve()] draws, one row per
 #'   group (if any), estimator and number of samples: `group` (only with
@@ -511,13 +527,16 @@ species_pool <- function (
 #'   orders, not standard errors of the estimates. Attributes: `n_perm`,
 #'   `conf_level`, `n_sites`.
 #'
+#' @inheritSection mieco_split Splitting other analyses
+#'
 #' @export
 species_pool_accumulation <- function (
     counts, groups = NULL, data = NULL, permutations = 100L,
     abundance = FALSE, min_sites = NULL, small_sample = TRUE,
     bias_corrected = NULL, cutoff = 10L, conf_level = 0.95,
-    margin = 1L, seed = 0L, cpus = n_cpus() ) {
+    margin = 1L, seed = 0L, split = NULL, cpus = n_cpus() ) {
   mieco_begin('species_pool_accumulation')
+  if (!is.null(split)) return (split_run(environment()))
 
   abundance <- sa_flag(abundance, 'abundance')
   inp <- sa_input(environment(), integer = abundance)
@@ -815,11 +834,12 @@ plot_mieco_species_accumulation <- function (
       graphics::boxplot, c(list(perm), args),
       list(
         main = lab$main, caption = lab$caption, xlab = lab$xlab, ylab = lab$ylab,
-        col = if (is.null(col)) 'grey90' else col[[1]] ))
+        xlim = c(0.5, ncol(perm) + 0.5), col = if (is.null(col)) 'grey90' else col[[1]] ))
     return (invisible(x))
   }
 
-  gi   <- if (grouped) as.integer(x$group) else rep(1L, nrow(x))
+  lev  <- panel_keys(lev)  # those of every panel
+  gi   <- if (grouped) match(as.character(x$group), lev) else rep(1L, nrow(x))
   k    <- length(lev)
   cols <- if (is.null(col)) plot_palette(k) else rep_len(col, k)
   sdv  <- ifelse(is.finite(x$sd), x$sd, 0)
@@ -837,7 +857,8 @@ plot_mieco_species_accumulation <- function (
 
   lwd <- plot_arg(args, 'lwd', 2)
   for (i in seq_len(k)) {
-    j <- which(gi == i)   # every group has a sample, so a row
+    j <- which(gi == i)
+    if (!length(j)) next  # a group that only another panel has
     if (ci > 0 && length(j) > 1 && any(sdv[j] > 0))
       graphics::polygon(
         c(x$sites[j], rev(x$sites[j])), c(lo[j], rev(hi[j])),

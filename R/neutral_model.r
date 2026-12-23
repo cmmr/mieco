@@ -93,6 +93,15 @@
 #'        of the Wilson band around the fit: a number strictly between 0
 #'        and 1. Default: `0.95`, as Burns et al. and neufit.
 #'
+#' @param split  To fit the model separately within each level of a column of `data`
+#'        (each body site, say), on that level's samples alone: its name, or
+#'        one value per sample. Without `pool`, the source community is each
+#'        level's own. `as.data.frame(x, part = "fit")` compares the levels'
+#'        migration rates and fits. The plots have a panel per level, of one
+#'        group with `groups` (its `group`). See "Splitting other analyses"
+#'        below, and [mieco_split]. `NULL` (the default) for one analysis of
+#'        all the samples.
+#'
 #' @return A data frame, a mieco result (see [mieco]) of kinds
 #'   `c("neutral_model", "features")` that [plot_neutral()] and
 #'   [plot_binomial()] draw (see [neutral_model_plots]), one row per
@@ -234,6 +243,8 @@
 #'
 #' @inheritSection documentation Input Types
 #'
+#' @inheritSection mieco_split Splitting other analyses
+#'
 #' @references
 #' `r mieco_refs('sloan2006', 'burns2016', 'sieber2019', 'wilson1927')`
 #'
@@ -264,8 +275,9 @@
 #'
 neutral_model <- function (
     counts, groups = NULL, data = NULL, pool = NULL, margin = 1L,
-    conf_level = 0.95, cpus = n_cpus() ) {
+    conf_level = 0.95, split = NULL, cpus = n_cpus() ) {
   mieco_begin('neutral_model')
+  if (!is.null(split)) return (split_run(environment()))
 
   info <- neutral_input()
 
@@ -833,6 +845,10 @@ plot_mieco_neutral_model <- function (
   if (length(ks) == 0 || nrow(x) == 0)
     stop_input('`x` has no rows to plot.', arg = 'x')
 
+  if (length(ks) > 1L && plot_in_panel())
+    stop_input(
+      'With `split`, each panel shows one group of its level: choose it with `group`, ',
+      'such as `group = "', lev[ks][[1L]], '"`.', arg = 'group' )
   if (length(ks) > 1L) {
     old <- graphics::par(mfrow = rev(grDevices::n2mfrow(length(ks))))
     on.exit(graphics::par(old), add = TRUE)
@@ -865,10 +881,13 @@ neutral_plot_one <- function (x, at, cl, title, type, pos, ...) {
     'm = %s, Nm = %s, R2 = %s', plot_num(m, 3L), plot_num(at('nm'), 3L),
     plot_num(at('r_squared'), 3L) )
 
+  if (panel_is_one()) sub <- sprintf('m = %s, R2 = %s', plot_num(m, 3L), plot_num(at('r_squared'), 3L))  # one line
+
   leg <- NULL
   if (!is.null(pos)) {
     tab <- table(factor(x$partition, levels = names(cols)))
-    lab <- sprintf('%s (%d)', c('Above', 'Neutral', 'Below'), as.integer(tab))
+    lab <- c('Above', 'Neutral', 'Below')
+    if (!panel_is_one()) lab <- sprintf('%s (%d)', lab, as.integer(tab))
     leg <- plot_legend_spec(
       pos, c(lab, 'Neutral model', if (type == 'binomial') 'Binomial model'),
       col = c(cols, 'black', if (type == 'binomial') PLOT_HIGHLIGHT),

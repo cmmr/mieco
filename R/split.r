@@ -10,17 +10,24 @@
 #' one table, with p-values adjusted over all the levels, and plots with a
 #' panel per level. `split_level()` takes one level's result back out.
 #'
-#' The functions that take `split`: [alpha_test()] and each of its tests
-#' ([alpha_wilcoxon()], [alpha_ttest()], [alpha_kruskal()], [alpha_lm()],
-#' [alpha_cor()], [alpha_gam()] and [alpha_clme()]); [dist_test()] and each
-#' of its tests ([permanova()], [anosim()], [mrpp()], [permdisp()],
-#' [mirkat()], [mantel()] and [mantel_partial()]); and [da_test()] and every
-#' differential abundance method that it runs. [mieco_schema()]'s entries say
-#' so for a program (`split`).
+#' What takes `split`, and which plots of its result show the levels, is in the
+#' table under "What can be split": tests of diversity, of distances and of
+#' differential abundance, ordinations, curves, models of the features and of
+#' the samples, source tracking, random forests, and two plots of a count
+#' table. [mieco_schema()]'s entries say so for a program (`split`).
 #'
-#' Of ordinations: [dist_ord()], [count_ord()] and each of their methods
-#' (see "Splitting an ordination"). Of plots of a count table:
-#' [plot_composition()].
+#' @section What can be split:
+#'
+#' Every function that takes `split` (or, of [envfit()], [ord_surface()] and
+#' [ord_biplot()], that goes through the levels of a split ordination). A plot
+#' in the column "For one level only" is an error for a split result: take the
+#' level out with `split_level()`.
+#'
+#' `r split_help_md()`
+#'
+#' [alpha_table()], [da_table()] and [pairwise_letters()] read every level of
+#' a split result. Any other function that is given one stops, and names
+#' `split_level()`.
 #'
 #' @section Splitting:
 #'
@@ -98,7 +105,8 @@
 #'   it was `tested`, and the `reason` when not), `adjust` (`"all"` or
 #'   `"level"`) and `p_adjust` (the method), both `NULL` for an analysis without
 #'   p-values, `samples` (each sample's level, in the order of the input, `NA`
-#'   for those left out), and `fn` (the function).
+#'   for those left out), `fn` (the function), and, for a function whose
+#'   decisions or adjustment stay each level's own, `own` (why).
 #' * `fits`: the levels' own results, named by level.
 #'
 #' `as.data.frame(x, part = "levels")` gives the levels' table;
@@ -186,6 +194,34 @@
 #' features, of which a level has more, cost time and power: leave them out
 #' first ([filter_features()]). The result keeps every level's own fit.
 #'
+#' @section Splitting other analyses:
+#'
+#' `split = "Body Site"` runs the function within each level of that column,
+#' as if it were called on each level's samples alone, and combines what it
+#' returns.
+#'
+#' * **The result** is a table of every level's rows, with the split column
+#'   first, a factor in the order of the levels (a factor's own, else
+#'   sorted), and a column `reason` last. `as.data.frame(x, part = )` gives
+#'   its other tables in the same way ([result_parts()] lists them), and
+#'   `part = "levels"` the levels with their numbers of samples. A result
+#'   that is a list or a matrix without `split` is a table with it.
+#' * **[split_level()]** gives one level's ordinary result: exactly that of the
+#'   same call on its samples. What the function chooses from the data
+#'   (`"auto"`, the depths of a curve, the detection limits) or draws from
+#'   it (a null model's pool) is each level's own.
+#' * **A level that can't be analysed** (too few samples, one group) is a row
+#'   of `NA`s, with the `reason`.
+#' * **Samples with a missing value** in the split column are left out, with a
+#'   warning.
+#' * **Plots** draw a panel per level, on shared axes, or one figure with the
+#'   levels inside it. A plot that can do neither is an error that names those
+#'   that can (see [mieco_split]).
+#'
+#' `split` or `groups`? `groups` are compared within one analysis and one plot
+#' (a curve for each); `split` makes an analysis, and a panel, for each level.
+#' Both can be given, for different columns.
+#'
 #' @section Splitting an ordination:
 #'
 #' `split = "Body Site"` ordinates each level of that column of `data` on its
@@ -240,7 +276,20 @@
 #'   draw a panel per level, each with axes of its own. The functions' other
 #'   plot, [plot_rank()], is for one level: it names features, by loadings on
 #'   axes that differ between the levels.
-#' * [plot_composition()] with `split` draws its bars in a panel per level.
+#' * [plot_curve()] of the accumulation curves and the like, [plot_correlogram()]
+#'   and [plot_volatility()] draw a panel per level, on shared axes, with a
+#'   colour for each group throughout.
+#' * Bars, and strips of points: [plot_bar()], [plot_box()] and [plot_scatter()]
+#'   of [stochasticity_ratio()], [assembly_processes()], [icamp()] and
+#'   [core_features()] draw a panel per level when the result has `groups`;
+#'   without, one figure with a bar (box, strip) per level. [plot_curve()] of
+#'   [core_features()] without `groups` has a curve per level, at `detection`.
+#' * [plot_roc()] and [plot_pr()] of [random_forest()] draw one curve per level:
+#'   of two classes, that of the second; of more, the macro-average ROC
+#'   curve and the micro-average precision-recall curve.
+#' * [plot_partition()] of [beta_partition_multi()] draws a bar per level.
+#' * [plot_composition()] with `split` draws its bars in a panel per level;
+#'   [plot_abundance()], a block of columns per level of one heatmap.
 #'
 #' P-values shown are the adjusted ones, over all the levels, as the caption
 #' says. A single level is drawn as an ordinary plot.
@@ -251,12 +300,11 @@
 #'   default) for all.
 #' * `max_panels`: the most levels to draw, the first ones; the caption
 #'   says how many are left out. Fewer are drawn where the page is too
-#'   small for that many. Default: `12` (for [plot_dotchart()], which takes
-#'   a row per level, `50`).
+#'   small for that many. Default: `12` (`50` for [plot_dotchart()], which
+#'   takes a row per level, and for figures with a bar per level).
 #' * `shared_axes`: which axes the panels share: `"both"`, `"x"`, `"y"` or
-#'   `"none"`. `NULL` (the default) for the plot's own choice, `"both"` for
-#'   those of alpha diversity and differential abundance, `"none"` for those
-#'   of ordinations.
+#'   `"none"`. `NULL` (the default) for the plot's own choice: `"both"`, but
+#'   `"none"` for ordinations.
 #'
 #' @param x  A result made with `split`.
 #'
@@ -314,6 +362,12 @@
 #'     res <- linda(counts, groups = 'diet', data = meta, split = 'site')
 #'     head(res)
 #'     plot_volcano(res)
+#'
+#'     # How many features would more samples of each site find?
+#'     plot_curve(species_accumulation(counts, 'diet', meta, split = 'site'))
+#'
+#'     # A heatmap with a block of columns per site.
+#'     plot_abundance(counts, 'diet', meta, split = 'site')
 #'
 #'     # An ordination of each site's samples, in panels.
 #'     counts <- matrix(rpois(72 * 10, 20), 72)
@@ -405,6 +459,23 @@ NULL
 #   named    An argument by whose expression the function names its result.
 #   rows     For a matrix as the result, what its row names are: a column of
 #            the main table.
+#   alone    A function (env) that names the arguments that this call takes for
+#            `split` alone (`data`, of a function that refuses it otherwise):
+#            they aren't passed on.
+#   na_ok    The per-sample arguments in which a missing value says something
+#            (sourcetracker()'s sinks), or which the function checks itself.
+#   whole    The arguments that are for all the samples, and can't be split:
+#            a list of what each is, by name.
+#   empty    TRUE when a level whose table has no rows counts as untested, for
+#            the reason that the function gave as its last warning.
+#   makes    The name of a function (fit) that makes the result's own table (`main`), for a
+#            result that has none with a row per level.
+#   show     The further tables that print() shows, without p-values.
+#   adjusts  The name of the function that reads `p_adjust`, for one that takes
+#            other methods than p.adjust()'s.
+#   floor    The tables whose p-values `draws` are behind, where not all.
+#
+# `input`, `own` and `keep` can be functions of the call (env).
 #
 # A function without p-values has no `tables`, and takes `split` alone:
 #
@@ -420,6 +491,15 @@ split_fn <- function (vars, tables, input = 'x', main = 'tests', unit = 'metric'
 # An ordination, of distances or of counts.
 split_ord <- function (input, vars = character(0), keep = character(0), tables = list(), model = NULL, ...)
   split_fn(vars, tables, input = input, main = 'scores', unit = NULL, keep = keep, model = model, refuse = 'split_no_axes', ...)  # nocov end
+
+# A function of a count table (or `input`) without p-values.
+split_plain <- function (vars, main, keep = character(0), ..., input = 'counts', tables = list())  # nocov start: run when the package is built
+  split_fn(vars, tables, input = input, main = main, unit = NULL, keep = keep, model = NULL, ...)
+
+# volatility(), first_differences(): `x` can name a column of `data`, whose rows
+# are then the samples.
+split_x_input <- function (env)
+  if (is.character(env$x) && length(env$x) == 1L && !is.null(na_env_value(env, 'data'))) 'data' else 'x'  # nocov end
 
 SPLIT_P_COLUMNS <- c('p_value', 'p_adjusted', 'reject')
 
@@ -505,6 +585,97 @@ SPLIT_FNS <- c(SPLIT_FNS, local({
 }))
 
 
+# Comparisons of two configurations of the same samples: a statistic and a
+# p-value per level, as the tests of distances.
+SPLIT_FNS <- c(SPLIT_FNS, list(
+  procrustes_test = split_fn(
+    c('target', 'strata'), list(test = character(0)), input = 'ord', main = 'test', unit = NULL,
+    keep = 'permutation', draws = c('permutations', 'permutations'), model = NULL ),
+  procrustes = split_ord('ord', 'target', keep = 'symmetric'),
+  coinertia  = split_fn(
+    'y', list(test = character(0)), main = 'test', unit = NULL, keep = c('x_method', 'y_method'),
+    draws = c('permutations', 'permutations'), model = NULL, makes = 'split_rv_row' ) ))
+
+
+# Correlograms: the distance classes of each level. The progressive
+# adjustment (each class with the nearer ones) isn't p.adjust() of a column.
+SPLIT_FNS <- c(SPLIT_FNS, local({
+  own <- function (env) if (!isFALSE(env$progressive)) 'each class is adjusted with the nearer classes of its level (`progressive = TRUE`)'
+  classes <- function (vars, input, ...) split_fn(  # nocov start: run when the package is built
+    vars, list(classes = character(0)), input = input, main = 'classes', unit = NULL, p_always = TRUE,
+    draws = c('permutations', 'permutations'), model = NULL, own = own, adjusts = 'correlogram_p_adjust', ... )
+  list(
+    mantel_correlogram = classes(c('y', 'strata'), 'dm', keep = c('method', 'alternative', 'progressive', 'n_perm', 'permutation')),
+    phylo_signal       = classes('formula', 'counts', keep = c('method', 'alternative', 'progressive', 'n_perm', 'permutation', 'scale')) )  # nocov end
+}))
+
+
+# Curves, and models of features and of samples (plans/facets.md, "Phase 4").
+SPLIT_FNS <- c(SPLIT_FNS, list(
+
+  # Sampling effort.
+  rarefaction_curve = split_plain(character(0), 'curves', c('analytic', 'times', 'average'), empty = TRUE),
+  species_accumulation = split_plain('groups', 'curves', c('accumulator', 'conditioned', 'gamma', 'n_perm')),
+  species_pool_accumulation = split_plain('groups', 'curves', c('n_perm', 'conf_level'), empty = TRUE),
+  hill_extrapolation = split_plain(
+    'groups', 'size', c('conf_level', 'n_bootstraps', 'incidence'), empty = TRUE, show = 'asymptotic',
+    alone = function (env) if (!isTRUE(env$incidence)) 'data' ),
+  permanova_power = split_plain(
+    'groups', 'power', c('alpha', 'n_draws', 'permutations', 'replace', 'conf_level'), input = 'dm' ),
+  alpha_power = split_plain(
+    'groups', 'power', c('test', 'analytic', 'alpha', 'n_draws', 'conf_level', 'effect_type', 'power_target'), input = 'x' ),
+
+  # Features against abundance.
+  core_features     = split_plain('groups', 'features', c('detection', 'prevalence')),
+  abundance_classes = split_plain('groups', 'features', c('abundant', 'rare', 'rule')),
+  core_occupancy    = split_plain('groups', 'features', c('rule', 'increase')),
+  neutral_model     = split_plain('groups', 'features', 'conf_level', show = 'fit'),
+
+  # Samples and pairs of samples.
+  assoc_cohesion    = split_plain(character(0), 'samples', c('null_model', 'n_draws')),
+  beta_partition    = split_plain(
+    character(0), 'pairs', 'index',
+    whole = list(pairs = 'pairs of all the samples') ),
+  beta_partition_multi = split_plain(character(0), 'value', c('index', 'n_sites', 'n_draws')),
+  distance_decay    = split_fn(
+    c('space', 'groups', 'strata'), list(fits = character(0), comparisons = character(0)), input = 'dm', main = 'fits',
+    unit = NULL, p_always = TRUE,
+    keep = c('model', 'fit', 'log_space', 'similarity', 'units', 'n_perm', 'permutation', 'n_draws'),
+    draws = c('permutations', 'permutations'), floor = 'fits', model = NULL ),
+  stochasticity_ratio = split_fn(
+    'groups', list(comparisons = 'index'), input = 'counts', main = 'groups', unit = NULL, p_always = TRUE,
+    keep = c('metric', 'null_model', 'abundance_weighted', 'n_draws', 'n_bootstraps'), model = NULL ),
+  assembly_processes = split_plain(
+    c('groups', 'beta_nti', 'rc_bray'), 'pairs', c('nti_threshold', 'rc_threshold', 'n_draws'), show = 'proportions',
+    input = function (env) if (is.null(na_env_value(env, 'counts')) && !is.null(na_env_value(env, 'beta_nti'))) 'beta_nti' else 'counts' ),
+  icamp = split_plain(
+    'groups', 'pairs', c('index', 'max_distance', 'min_bin_size', 'nti_threshold', 'rc_threshold', 'conf_threshold', 'n_draws'),
+    show = 'groups' ),
+
+  # Sources and sinks: `NA` in `sources` marks a sink.
+  sourcetracker = split_plain(
+    'sources', 'proportions', c('depth', 'sink_depth', 'alpha1', 'alpha2', 'beta', 'n_draws', 'loo'), na_ok = 'sources' ),
+  feast = split_plain('sources', 'proportions', na_ok = 'sources'),
+
+  # Values that feed tests, and time.
+  dysbiosis_score   = split_plain(
+    c('groups', 'subjects'), 'samples', c('quantile', 'average', 'control'), input = 'dm',
+    more = 'split_dysbiosis_columns' ),
+  first_differences = split_plain(
+    c('subjects', 'states'), 'differences', 'baseline', input = split_x_input,
+    na_ok = c('subjects', 'states'), table_x = TRUE ),
+  first_distances   = split_plain(
+    c('subjects', 'states'), 'differences', 'baseline', input = 'dm', na_ok = c('subjects', 'states') ),
+  volatility        = split_plain(
+    c('subjects', 'states', 'groups'), 'means', c('conf_level', 'n_bootstraps'), input = split_x_input ),
+
+  # Prediction.
+  random_forest     = split_plain(
+    c('y', 'folds'), 'importance',
+    c('type', 'n_trees', 'max_features', 'min_samples_leaf', 'criterion', 'class_weight', 'n_folds'),
+    show = 'performance' ) ))
+
+
 # Differential abundance: over the levels and the features, for each
 # coefficient of a model (R/split_da.r).
 SPLIT_FNS <- c(SPLIT_FNS, local({
@@ -587,7 +758,7 @@ split_scope <- function (v, own = NULL, fn = NULL) {
   if (!is.null(own) && identical(v, 'all'))
     stop_input(
       fn, "() decides within each level, so `split_adjust` can't be \"all\": ", own,
-      ', which is not an adjustment of one p-value per feature.', arg = 'split_adjust' )
+      ', which is not an adjustment of p-values that can be pooled.', arg = 'split_adjust' )
   if (!is.character(v) || length(v) != 1L || is.na(v) || !v %in% c('all', 'level'))
     stop_input("`split_adjust` must be 'all' (over all the levels) or 'level' (within each).", arg = 'split_adjust')
   v
@@ -603,14 +774,14 @@ split_scope <- function (v, own = NULL, fn = NULL) {
 split_run <- function (env) {
 
   fn     <- get('.mieco_step', envir = env, inherits = FALSE)$fn
-  spec   <- SPLIT_FNS[[fn]]
+  spec   <- split_resolve(SPLIT_FNS[[fn]], env)
   split_lhs(env, fn, spec$input)
   rec    <- get('.mieco_step', envir = env, inherits = FALSE)
   args   <- setdiff(names(formals(get(fn, ENV))), c('split', 'split_adjust'))
   # (NULL, both, for a function without p-values.)
   tests  <- length(spec$tables) || !is.null(spec$own)
   scope  <- if (tests) split_scope(env$split_adjust, spec$own, fn)
-  method <- if (tests) pairwise_method(TRUE, env$p_adjust, TRUE)
+  method <- if (tests) { if (is.null(spec$adjusts)) pairwise_method(TRUE, env$p_adjust, TRUE) else get(spec$adjusts, ENV)(env$p_adjust) }
   no_tree <- 'tree' %in% args && eval(quote(missing(tree)), env)
 
   # A vector is labelled by its variable's name, which each level's call
@@ -629,11 +800,13 @@ split_run <- function (env) {
   # (One value for all the samples isn't a per-sample argument.)
   one    <- function (v) is.numeric(v) && length(v) == 1L
   vars   <- c(Filter(function (nm) !one(na_env_value(env, nm)), spec$vars), 'split')
+  # (An `x` that is a table may have its samples in columns.)
+  mrg    <- if (isTRUE(spec$table_x) && spec$input == 'x' && !(is.atomic(env$x) && is.null(dim(env$x)))) env$margin
   taxa   <- if (tables_in) split_taxonomy(env)  # (split_values() reads an object's table alone)
-  before <- split_values(env, spec)
-  kept   <- if (is.null(src)) na_rule(env, spec$input, vars)
-  scan   <- sample_scan(env, spec$input, vars)
-  sv     <- split_values(env, spec)
+  before <- split_values(env, spec, mrg)
+  kept   <- if (is.null(src)) na_rule(env, spec$input, setdiff(vars, spec$na_ok), margin = mrg)
+  scan   <- sample_scan(env, spec$input, vars, margin = mrg)
+  sv     <- split_values(env, spec, mrg)
   lev    <- if (is.null(src)) levels(before) else split_names(src$info)
 
   # The arguments to pass on: those given, and what reading `counts` has set
@@ -644,6 +817,7 @@ split_run <- function (env) {
   given <- args[!vapply(args, function (nm) eval(call('missing', as.name(nm)), env), logical(1))]
   if (!spec$p_always && !isTRUE(env$pairwise)) given <- setdiff(given, 'p_adjust')
   if (no_tree && !is.null(na_env_value(env, 'taxa_dm'))) given <- setdiff(given, 'tree')
+  if (!is.null(spec$alone)) given <- setdiff(given, spec$alone(env))
   if (is.null(scan) && is.null(src)) return (split_unread(env, fn, given))
   split_check_levels(lev, length(before))
 
@@ -675,7 +849,8 @@ split_run <- function (env) {
     why <- if (!is.null(spec$refuse) && is.null(run$error)) get(spec$refuse, ENV)(run$fit)
     if (is.null(why)) c(run, list(n = n)) else split_error(why, n)
   })
-  if (spec$main == 'test') runs <- lapply(runs, split_untestable)
+  if (spec$main == 'test')    runs <- lapply(runs, split_untestable)
+  else if (isTRUE(spec$empty)) runs <- lapply(runs, split_empty)
   by   <- if (!is.null(src)) src$info$by
           else if (is.character(env$split) && length(env$split) == 1L && !is.null(scan$df) && env$split %in% names(scan$df)) env$split
   what <- if (is.null(by)) '`split`' else paste0("'", by, "'")
@@ -692,7 +867,7 @@ split_run <- function (env) {
   why    <- rep(NA_character_, length(lev))
   why[!ok] <- vapply(runs[!ok], function (r) conditionMessage(r$error), '')
   parts  <- unique(c(spec$main, unlist(lapply(fits, result_parts))))
-  tables <- lapply(stats::setNames(parts, parts), function (p) lapply(fits, split_table, part = p, main = spec$main, more = spec$more, rows = spec$rows))
+  tables <- lapply(stats::setNames(parts, parts), function (p) lapply(fits, split_table, part = p, main = spec$main, more = spec$more, rows = spec$rows, makes = spec$makes))
   # (A level without a test still says which one it is.)
   if (spec$main == 'test') const <- tables$test[[1L]][c('test', 'stat_name')]
   if (tables_in) tables[[spec$main]] <- split_da_rows(tables[[spec$main]], fits, rownames(gone), !is.null(taxa))
@@ -718,6 +893,7 @@ split_run <- function (env) {
     p_adjust = method,
     orders   = split_orders(scan),
     samples  = if (is.null(src)) split_samples(before, kept, names(before)) else src$info$samples )
+  info$own <- spec$own  # (left out when NULL)
   if (length(spec$tables)) split_floor_warning(env, spec, tables, column, scope, method, fits)
   if (tables_in) split_reference_warning(fits, what)
 
@@ -730,7 +906,7 @@ split_run <- function (env) {
   attr(out, 'method')    <- attr(first, 'method', exact = TRUE) %||% fn
   attr(out, 'n_samples') <- sum(info$levels$n_samples)
   # (A test's settings are fields of its list, not attributes.)
-  field <- function (f, a) if (is.list(f) && !is.data.frame(f)) unclass(f)[[a]] else attr(f, a, exact = TRUE)
+  field <- function (f, a) (if (is.list(f) && !is.data.frame(f)) unclass(f)[[a]]) %||% attr(f, a, exact = TRUE)
   as    <- names(spec$keep) %||% rep('', length(spec$keep))
   as    <- ifelse(nzchar(as), as, spec$keep)
   for (k in seq_along(spec$keep)) attr(out, as[[k]]) <- field(first, spec$keep[[k]])
@@ -764,6 +940,14 @@ split_run <- function (env) {
 }
 
 
+# What SPLIT_FNS says of a function, for the call whose environment is `env`.
+split_resolve <- function (spec, env) {
+  for (nm in c('input', 'own')) if (is.function(spec[[nm]])) spec[nm] <- list(spec[[nm]](env))
+  spec$vars <- setdiff(spec$vars, spec$input)
+  spec
+}
+
+
 # An input error for a `split` that isn't one variable, or that is a
 # column the call uses otherwise (the function's per-sample arguments, or
 # its model).
@@ -773,6 +957,8 @@ split_check <- function (env, spec) {
     stop_input(
       '`permutations` is a matrix for all the samples, which can\'t follow the split: ',
       'give the number of permutations.', arg = 'permutations' )
+  for (nm in names(spec$whole)) if (!is.null(na_env_value(env, nm)))
+    stop_input('`', nm, '` names ', spec$whole[[nm]], ", which can't follow the split: leave it out.", arg = nm)
 
   s <- env$split
   if (!is.atomic(s) || !is.null(dim(s)))
@@ -815,8 +1001,8 @@ split_check_levels <- function (lev, n) {
 # Each sample's level of `split`, a factor, as the group tests read
 # `groups`: a factor's own levels (those with samples), else the sorted
 # values.
-split_values <- function (env, spec) {
-  s <- na_input_samples(env[[spec$input]], spec$input, env, NULL)
+split_values <- function (env, spec, margin = NULL) {
+  s <- na_input_samples(env[[spec$input]], spec$input, env, margin)
   if (is.null(s))
     # Not an input of samples: the function's own error for it.
     stop_input('`', spec$input, '` can\'t be split: it must hold values of the samples.', arg = spec$input)
@@ -950,14 +1136,22 @@ split_one <- function (env, fn, given, scan, kept, input, label, gone = NULL, na
 # why: a level that couldn't be tested, with that as its reason.
 split_untestable <- function (run) {
   fit <- run$fit
-  if (is.null(fit) || !(is.na(fit$statistic[[1L]]) || length(fit$class_n) == 1L)) return (run)
+  if (is.null(fit$statistic) || !(is.na(fit$statistic[[1L]]) || length(fit$class_n) == 1L)) return (run)
+  split_said_why(run, 'Its statistic is undefined.')
+}
+
+# A level's run whose table has no rows (its samples are empty, or too few to
+# start a curve): one without a result, for the same reason.
+split_empty <- function (run) {
+  if (is.null(run$fit) || nrow(as.data.frame(run$fit))) return (run)
+  split_said_why(run, 'It has nothing to compute from.')
+}
+
+# A run as one that failed, for the reason that its last warning gave, or `why`.
+split_said_why <- function (run, why) {
   heard <- vapply(run$said, inherits, logical(1), 'warning')
-  why   <- vapply(run$said[heard], conditionMessage, '')
-  list(
-    error = mieco_condition(
-      if (length(why)) why[[length(why)]] else 'Its statistic is undefined.',
-      c('mieco_input_error', 'mieco_error', 'error', 'condition') ),
-    said = run$said[!heard], n = run$n )
+  said  <- vapply(run$said[heard], conditionMessage, '')
+  c(split_error(if (length(said)) said[[length(said)]] else why, run$n), list(said = run$said[!heard]))
 }
 
 
@@ -1019,22 +1213,41 @@ split_stop <- function (runs, lev, what, could) {
 # A table of one level's result, as as.data.frame() gives it, without the
 # result's attributes; NULL when it has no such part. `main` is the name
 # of the result's own table, which gets the columns that `more` gives; `rows`,
-# if any, the column that its row names become.
-split_table <- function (fit, part, main, more = NULL, rows = NULL) {
+# if any, the column that its row names become; `makes` names the function that
+# makes this table instead.
+split_table <- function (fit, part, main, more = NULL, rows = NULL, makes = NULL) {
   own <- result_parts(fit)
-  tb  <- if (part %in% own) as.data.frame(fit, part = part)
+  tb  <- if (part == main && !is.null(makes)) get(makes, ENV)(fit)
+         else if (part %in% own) as.data.frame(fit, part = part)
          else if (part == main && !is.null(rows)) id_frame(unclass(mieco_plain(fit)), rows)
          else if (part == main) as.data.frame(fit)
   if (is.null(tb)) return (NULL)
   attributes(tb) <- attributes(tb)[c('names', 'row.names')]
   class(tb) <- 'data.frame'
   if (!is.null(more) && part == main) {
-    at <- seq_len(match('statistic', names(tb)))
-    tb <- cbind(tb[at], more(fit), tb[-at])
+    if (is.character(more)) more <- get(more, ENV)
+    at <- seq_len(match('statistic', names(tb), length(tb)))
+    tb <- cbind(tb[at], more(fit), tb[-at], stringsAsFactors = FALSE)
   }
   # (What p-values of 0 are below is worked out again, over the levels.)
   tb[!endsWith(names(tb), '_bound')]
 }
+
+
+# What the tables of some functions get (`makes` and `more` of SPLIT_FNS).
+# coinertia()'s RV test as as.data.frame() gives a test; without permutations,
+# its RV alone.
+split_rv_row <- function (fit) {
+  if (!is.null(fit$test)) return (as.data.frame(fit$test))
+  data.frame(
+    test = 'rv_test', stat_name = 'RV', statistic = fit$rv, p_value = NA_real_, z = NA_real_, n_perm = 0L,
+    n_samples = fit$n, stringsAsFactors = FALSE )
+}
+
+# Beside each sample's dysbiosis score: the cut-off, of this level's
+# controls.
+split_dysbiosis_columns <- function (fit) list(
+  cutoff = attr(fit, 'cutoff', exact = TRUE) )
 
 
 # The split column's name in the tables: the column's own, or, when a table
@@ -1172,7 +1385,7 @@ split_floor_warning <- function (env, spec, tables, column, scope, method, fits 
   # A test without permutations (none asked for, or mirkat()'s p-values from
   # a distribution).
   if (perm && !isTRUE(split_n_perm(fits[[1L]]) > 0)) return (invisible())
-  m <- max(vapply(intersect(names(spec$tables), names(tables)), function (p) {
+  m <- max(vapply(intersect(spec$floor %||% names(spec$tables), names(tables)), function (p) {
     tb   <- tables[[p]]
     same <- spec$repeats[[p]]
     once <- if (is.null(same)) TRUE else !duplicated(split_families(tb, c(column, same)))
@@ -1188,7 +1401,7 @@ split_floor_warning <- function (env, spec, tables, column, scope, method, fits 
 }
 
 # The number of permutations behind a result's p-values.
-split_n_perm <- function (fit) if (is.list(fit) && !is.data.frame(fit)) fit$n_perm else attr(fit, 'n_perm', exact = TRUE)
+split_n_perm <- function (fit) if (is.list(fit) && !is.data.frame(fit)) fit$n_perm %||% fit$test$n_perm else attr(fit, 'n_perm', exact = TRUE)
 
 
 # The error of an input that can't be read by sample (values that are not
@@ -1202,6 +1415,59 @@ split_unread <- function (env, fn, given) {
 
 
 #------------------------------------------------------------------------------
+# The table of what can be split, in ?mieco_split: made from the registries
+# (SPLIT_FNS, SPLIT_PLOTS, SPLIT_DRAWERS) when the help is, and compared with
+# them by tests/full/build/test-split_contract.r. A row for the functions
+# whose results have the same plots for every level, with what the others of
+# their plots, for one level, are.
+#------------------------------------------------------------------------------
+split_help_table <- function () {
+
+  wraps <- c(alpha_test = 'tests', dist_test = 'test', da_test = 'tests', dist_ord = 'scores', count_ord = 'scores')
+  fns   <- c(names(wraps), names(SPLIT_FNS), names(SPLIT_DRAWERS))
+  rows  <- lapply(stats::setNames(nm = fns), function (fn) {
+    if (fn %in% names(SPLIT_DRAWERS)) {
+      own <- stats::setNames(SPLIT_DRAWERS[[fn]], sub('^plot_', '', fn))
+      return (list(tiers = own, p = '', main = fn))
+    }
+    kind  <- FN_RETURNS[[fn]]$kind
+    plots <- c(split_own_plots(kind), plots_of(kind))
+    tiers <- vapply(stats::setNames(nm = plots), function (p) split_plot_tier(kind, p), '')
+    spec  <- SPLIT_FNS[[fn]]
+    list(tiers = tiers, main = if (is.null(spec)) wraps[[fn]] else spec$main,
+         p = if (is.null(spec)) (if (endsWith(fn, '_test')) 'all' else '')
+             else if (is.function(spec$own)) 'own_or_all' else if (!is.null(spec$own)) 'own' else if (length(spec$tables)) 'all' else '')
+  })
+
+  # Functions of one row: the same table, and the same plots of each tier but
+  # 'none'.
+  of  <- function (r, tier) names(r$tiers)[r$tiers == tier]
+  key <- vapply(rows, function (r) paste(paste(of(r, 'panels'), collapse = ','), paste(of(r, 'combined'), collapse = ','), r$p, r$main, sep = '|'), '')
+  link <- function (fn) if (length(fn)) paste0('[', fn, '()]', collapse = ', ') else ''
+  do.call(rbind, lapply(unique(key), function (k) {
+    at <- which(key == k)
+    r  <- rows[at]
+    p  <- r[[1L]]$p
+    data.frame(
+      functions = link(fns[at]),
+      panels    = link(sprintf('plot_%s', of(r[[1L]], 'panels'))),
+      combined  = link(sprintf('plot_%s', of(r[[1L]], 'combined'))),
+      one_level = link(sprintf('plot_%s', unique(unlist(lapply(r, of, 'none'))))),
+      p_values  = c('over all levels', 'within each level', 'within each level, unless `progressive = FALSE`', 'none')[[match(p, c('all', 'own', 'own_or_all', ''))]],
+      stringsAsFactors = FALSE )
+  }))
+}
+
+# The same as lines of markdown, for the help page.
+split_help_md <- function () {
+  tb <- split_help_table()
+  paste(c('| Functions | A panel per level | One figure with the levels in it | For one level only | P-values adjusted |',
+    '|:--|:--|:--|:--|:--|',
+    sprintf('| %s | %s | %s | %s | %s |', tb$functions, tb$panels, tb$combined, tb$one_level, tb$p_values)), collapse = '\n')
+}
+
+
+#------------------------------------------------------------------------------
 # Reading a split result.
 #------------------------------------------------------------------------------
 
@@ -1209,6 +1475,12 @@ split_unread <- function (env, fn, given) {
 # levels. mieco_begin() stops the others with stop_split_input(), as does
 # rank_source() for those that don't begin with it.
 SPLIT_READERS <- c('alpha_table', 'da_table', 'pairwise_letters', names(SPLIT_FNS)[vapply(SPLIT_FNS, function (s) isTRUE(s$follows), logical(1))])
+
+# How an exported function takes a split result: 'follows' (it goes through the
+# levels, and returns a split result), 'reads', or NULL (it stops).
+takes_split <- function (fn) {
+  if (isTRUE(SPLIT_FNS[[fn]]$follows)) 'follows' else if (fn %in% c(SPLIT_READERS, 'split_level')) 'reads'
+}
 
 stop_split_input <- function (x, arg) {
   info <- split_info(x)
@@ -1299,6 +1571,8 @@ split_adjust_text <- function (info) {
   if (is.null(info$p_adjust)) return (NULL)  # no p-values
   if (info$p_adjust == 'none') return ('p-values not adjusted')
   k <- sum(info$levels$tested)
+  if (!is.null(info$own) && !is.null(SPLIT_FNS[[info$fn]]$adjusts))
+    return (paste('p-values adjusted progressively, by', p_adjust_name(info$p_adjust), 'within each level'))
   if (info$adjust == 'level')
     return (paste('p-values adjusted by', p_adjust_name(info$p_adjust), 'within each level'))
   paste0('p-values adjusted by ', p_adjust_name(info$p_adjust), ' over the ',
@@ -1316,6 +1590,25 @@ print_split_label <- function (info) {
   if (is.null(info)) return (NULL)
   k <- nrow(info$levels)
   paste0('Split by ', if (is.null(info$by)) '`split`' else info$by, ': ', k, ' level', if (k != 1L) 's')
+}
+
+
+# What a printed split result is called: as print() calls the plain result, or
+# else its title. (A kind whose label counts or fits something gets the title.)
+split_print_label <- function (x) {
+  counted <- c('core_features', 'abundance_classes', 'core_occupancy', 'neutral_model', 'cohesion')
+  kind    <- mieco_kind(x)[[1L]]
+  label   <- if (!kind %in% counted) print_df_label(x)
+  if (length(label)) return (label)
+  one <- attr(x, 'fits', exact = TRUE)[[1L]]
+  plot_title(one, switch(kind,
+    neutral_model        = 'Neutral Community Model',
+    hill_extrapolation   = 'Interpolated and extrapolated Hill numbers',
+    beta_partition       = paste('Partition of', part_index(attr(one, 'index', exact = TRUE))$name),
+    beta_partition_multi = paste('Multiple-site partition of', part_index(attr(one, 'index', exact = TRUE))$name),
+    stochasticity_ratio  = 'Stochasticity Ratios',
+    random_forest        = paste('Random forest', attr(one, 'type', exact = TRUE)),
+    source               = paste0('Source contributions (', source_tracker_name(attr(one, 'method', exact = TRUE)), ')') ))
 }
 
 
@@ -1339,9 +1632,11 @@ print_split_notes <- function (x, width = NULL) {
   width <- print_width(width)
   bad   <- !info$levels$tested
   spec  <- split_spec(x)
-  txt   <- if (is.null(spec$own)) split_adjust_text(info) else paste0('decided within each level: ', spec$own)
+  own   <- info$own
+  txt   <- if (is.null(own)) split_adjust_text(info)
+           else paste0(if (is.null(spec$draws)) 'decided' else 'p-values adjusted', ' within each level: ', own)
   lines <- if (!is.null(txt)) paste0(toupper(substr(txt, 1L, 1L)), substring(txt, 2L), '.')
-  if (is.null(spec$own) && identical(info$adjust, 'all') && is.null(spec$decide) && 'reject' %in% names(x) &&
+  if (is.null(own) && identical(info$adjust, 'all') && is.null(spec$decide) && 'reject' %in% names(x) &&
       !'reject' %in% unlist(split_columns(spec, spec$main)))
     lines <- c(lines, '`reject` is not decided by `p_adjusted`, but by each level\'s own scores.')
   if (any(bad))
@@ -1473,7 +1768,7 @@ print_split_result <- function (x, label, n = NULL, width = NULL, digits = 3L, s
   df <- x
   class(df) <- 'data.frame'
   show(df, label, print_split_label(info), setting, attrs = print_attrs(x, c('names', 'row.names', 'class')))
-  for (p in setdiff(names(spec$tables), spec$main)) {
+  for (p in setdiff(c(names(spec$tables), spec$show), spec$main)) {
     tb <- attr(x, p, exact = TRUE)
     if (!is.data.frame(tb) || split_says_same(tb, p)) next
     cat('\n')
@@ -1484,6 +1779,8 @@ print_split_result <- function (x, label, n = NULL, width = NULL, digits = 3L, s
 }
 
 SPLIT_PART_NAMES <- list(
+  comparisons = 'Comparisons of the groups', asymptotic = 'Asymptotic estimates', proportions = 'Proportions of the processes',
+  groups = 'Relative importance of the processes', performance = 'Performance',
   fit = 'Fit', table = 'Terms', pairwise = 'Pairwise comparisons', means = 'Model means', kernels = 'Each distance matrix',
   f_test = 'F-tests of all the contrasts together', lr_test = 'Likelihood-ratio tests of all the contrasts together' )
 

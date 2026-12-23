@@ -105,6 +105,12 @@
 #'        \eqn{k} to that at \eqn{k - 1} that counts as an increase, at
 #'        least (`>=`). Default: `1.02`, an increase of 2%.
 #'
+#' @param split  To rank the features and find the core separately within each level
+#'        of a column of `data` (each body site, say), on that level's samples
+#'        alone: its name, or one value per sample. The plots have a panel per
+#'        level. See "Splitting other analyses" below, and [mieco_split].
+#'        `NULL` (the default) for one analysis of all the samples.
+#'
 #' @return A data frame, a mieco result (see [mieco]) of kinds
 #'   `c("core_occupancy", "features")` (its plots:
 #'   [core_occupancy_plots]), with one row per feature, in rank order.
@@ -208,6 +214,8 @@
 #'
 #' @inheritSection documentation Input Types
 #'
+#' @inheritSection mieco_split Splitting other analyses
+#'
 #' @references
 #' `r mieco_refs('shade2019', 'stopnisek2021', 'burns2016')`
 #'
@@ -236,8 +244,10 @@
 #'
 core_occupancy <- function (
     counts, groups = NULL, data = NULL, max_rank = 500L,
-    rule = 'last_increase', increase = 1.02, margin = 1L, cpus = n_cpus() ) {
+    rule = 'last_increase', increase = 1.02, margin = 1L,
+    split = NULL, cpus = n_cpus() ) {
   mieco_begin('core_occupancy')
+  if (!is.null(split)) return (split_run(environment()))
 
   # core_input() checks the table, groups and samples as core_features()
   # does; it reads these two, which here are fixed.
@@ -394,7 +404,9 @@ co_rule_text <- function (rule, increase) {
 co_rank_text <- function (x) {
   ns <- attr(x, 'n_samples', exact = TRUE)
   n  <- sum(ns)
-  if ('index' %in% names(x))
+  # (A panel's number of samples isn't the other panels'.)
+  if (panel_is_one()) if ('index' %in% names(x)) 'ranked by index over groups' else 'ranked by occupancy'
+  else if ('index' %in% names(x))
     sprintf('ranked by index over %d groups of %d samples', sum(ns > 0), n)
   else
     sprintf('ranked by occupancy in %d samples', n)
@@ -498,11 +510,13 @@ plot_mieco_core_occupancy <- function (
 co_plot_curve <- function (x, crv, last, elbow, inc, title, sub, pos, args) {
 
   cols <- c(last = PLOT_HIGHLIGHT, elbow = plot_palette(4L)[[4]])
+  one  <- panel_is_one()  # its numbers are in its subtitle
   leg  <- plot_legend_spec(
-    pos, c(sprintf('Last %s increase (%d)', core_pct(inc - 1), last), sprintf('Elbow (%d)', elbow)),
+    pos, if (one) c(sprintf('Last %s increase', core_pct(inc - 1)), 'Elbow')
+         else c(sprintf('Last %s increase (%d)', core_pct(inc - 1), last), sprintf('Elbow (%d)', elbow)),
     col = cols, lty = c(2, 3), lwd = 2 )
-  cap <- paste0(
-    plot_capitalise(co_rank_text(x)), '; the top ', nrow(crv), ' of ', nrow(x), ' features' )
+  cap <- plot_capitalise(co_rank_text(x))
+  if (!one) cap <- paste0(cap, '; the top ', nrow(crv), ' of ', nrow(x), ' features')
 
   plot_do(
     graphics::plot.default, c(list(crv$rank, crv$proportion_bc), args),
@@ -553,7 +567,7 @@ co_plot_occurrence <- function (x, neutral, title, sub, pos, args) {
 
   leg <- NULL
   if (!is.null(pos)) {
-    lab <- sprintf('%s (%d)', labs[lv], as.integer(tab))
+    lab <- if (panel_is_one()) labs[lv] else sprintf('%s (%d)', labs[lv], as.integer(tab))
     if (is.null(fit)) {
       leg <- plot_legend_spec(pos, lab, col = cols[lv], pch = ifelse(lv == 'other', 1, 16))
     }
@@ -567,7 +581,7 @@ co_plot_occurrence <- function (x, neutral, title, sub, pos, args) {
 
   cap <- paste(c(
     ranked,
-    if (n_absent) sprintf('%d absent feature%s not drawn', n_absent, if (n_absent == 1) '' else 's'),
+    if (n_absent && !panel_is_one()) sprintf('%d absent feature%s not drawn', n_absent, if (n_absent == 1) '' else 's'),
     if (!is.null(fit)) sprintf('neutral model: m = %s, band at %s',
                                plot_num(attr(fit, 'm', exact = TRUE), 3L),
                                core_pct(attr(fit, 'conf_level', exact = TRUE))) ),

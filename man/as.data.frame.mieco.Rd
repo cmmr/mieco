@@ -88,10 +88,13 @@ would be: \code{data.frame(shannon = shannon(counts))}.
    \code{\link[=da_lm]{da_lm()}} \tab \code{tests}, \code{pairwise} (with \code{pairwise = TRUE}), \code{means} (with \code{pairwise}, \code{at} or \code{trend}) \cr
    \code{\link[=limma]{limma()}}, \code{\link[=limma_voom]{limma_voom()}}, \code{\link[=edger]{edger()}} \tab \code{tests}, \code{f_test} (of all the contrasts together) \cr
    \code{\link[=edger_lrt]{edger_lrt()}} \tab \code{tests}, \code{lr_test} (of all the contrasts together) \cr
-   a result made with \code{split} (\link{mieco_split}) \tab those of the same result without it, each with a column for the level (\code{tests} first, of a result that has one table), and \code{levels} \cr
+   a result made with \code{split} (\link{mieco_split}) \tab those of the same result without it, each with a column for the level (of a result that has one table, it has a name too, such as \code{tests}, \code{curves} or \code{features}), and \code{levels} \cr
    \code{\link[=coinertia]{coinertia()}} \tab \code{axes}, \code{x_scores}, \code{y_scores}, \code{x_loadings}, \code{y_loadings}, \code{test} (with permutations) \cr
    \code{\link[=stochasticity_ratio]{stochasticity_ratio()}} \tab \code{groups}, \code{pairs}, \code{bootstrap} and \code{comparisons} (with \code{compare}) \cr
    \code{\link[=icamp]{icamp()}} \tab \code{pairs}, \code{groups}, \code{bins}, \code{contributions}, \code{taxa} \cr
+   \code{\link[=assembly_processes]{assembly_processes()}} \tab \code{pairs}, \code{proportions} (of each process, overall and in each group) \cr
+   \code{\link[=assoc_cohesion]{assoc_cohesion()}} \tab \code{samples}, \code{connectedness} (of each feature) \cr
+   \code{\link[=neutral_model]{neutral_model()}} \tab \code{features}, \code{fit} (a row per group: the migration rate, its interval, and the fit of each model) \cr
 }
 
 

@@ -362,7 +362,7 @@ print_df_label <- function (x) {
 # The print() method of every data frame result.
 print_table_result <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
   if (is_mieco(x, 'split') && is.list(attr(x, 'split', exact = TRUE)))
-    return (print_split_result(x, print_df_label(x), n, width, digits))
+    return (print_split_result(x, split_print_label(x), n, width, digits))
   df <- x
   class(df) <- 'data.frame'
   sym  <- print_sym()

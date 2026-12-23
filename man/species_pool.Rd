@@ -30,6 +30,7 @@ species_pool_accumulation(
   conf_level = 0.95,
   margin = 1L,
   seed = 0L,
+  split = NULL,
   cpus = n_cpus()
 )
 }
@@ -90,6 +91,12 @@ estimates are \code{NA}.}
 drawn from its own random stream, \verb{(seed, k)}, so the same seed
 gives the same orders for any \code{cpus}, and
 \code{\link[=species_pool_accumulation]{species_pool_accumulation()}} uses the same orders. Default: \code{0}.}
+
+\item{split}{To accumulate the estimates separately within each level of a
+column of \code{data} (each body site, say), on that level's samples
+alone: its name, or one value per sample. The plot has a panel per
+level. See "Splitting other analyses" below, and \link{mieco_split}.
+\code{NULL} (the default) for one analysis of all the samples.}
 }
 \value{
 \code{species_pool()}: a data frame, a mieco result (see \link{mieco}) of
@@ -204,6 +211,37 @@ errors are by the delta method, not the jackknife's.
 
 None. \code{vegan::specpool()}, \code{vegan::poolaccum()}, \code{vegan::estaccumR()},
 \code{fossil::spp.est()} and \code{SpadeR::ChaoSpecies()} give these estimates.
+}
+
+\section{Splitting other analyses}{
+
+
+\code{split = "Body Site"} runs the function within each level of that column,
+as if it were called on each level's samples alone, and combines what it
+returns.
+\itemize{
+\item \strong{The result} is a table of every level's rows, with the split column
+first, a factor in the order of the levels (a factor's own, else
+sorted), and a column \code{reason} last. \code{as.data.frame(x, part = )} gives
+its other tables in the same way (\code{\link[=result_parts]{result_parts()}} lists them), and
+\code{part = "levels"} the levels with their numbers of samples. A result
+that is a list or a matrix without \code{split} is a table with it.
+\item \strong{\code{\link[=split_level]{split_level()}}} gives one level's ordinary result: exactly that of the
+same call on its samples. What the function chooses from the data
+(\code{"auto"}, the depths of a curve, the detection limits) or draws from
+it (a null model's pool) is each level's own.
+\item \strong{A level that can't be analysed} (too few samples, one group) is a row
+of \code{NA}s, with the \code{reason}.
+\item \strong{Samples with a missing value} in the split column are left out, with a
+warning.
+\item \strong{Plots} draw a panel per level, on shared axes, or one figure with the
+levels inside it. A plot that can do neither is an error that names those
+that can (see \link{mieco_split}).
+}
+
+\code{split} or \code{groups}? \code{groups} are compared within one analysis and one plot
+(a curve for each); \code{split} makes an analysis, and a panel, for each level.
+Both can be given, for different columns.
 }
 
 \examples{

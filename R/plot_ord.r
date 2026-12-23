@@ -1044,7 +1044,6 @@ ord_caption <- function (x) {
 # level, if any), or NULL; values = numeric values, for a gradient, or NULL;
 # numeric; title = the legend's title, or NULL).
 ord_plot_groups <- function (x, groups, data) {
-  if (inherits(groups, 'mieco_draw_groups')) return (groups)  # a panel's (split_args_mieco_ord())
   sg <- ctf_subject_groups(x, groups, data)
   if (!is.null(sg)) { groups <- sg; data <- NULL }
   draw_groups(nrow(x), rownames(x), groups, data, attr(x, 'groups', exact = TRUE))
@@ -1066,11 +1065,7 @@ split_args_mieco_ord <- function (x, levels, args) {
   each <- stats::setNames(rep(list(list()), length(ids)), ids)
 
   # Each level's rows among all the samples, in its ordination's order.
-  rows <- lapply(levels[ok], function (i) {
-    fit <- fits[[nms[[i]]]]
-    if (!is.null(labs) && !is.null(rownames(fit))) match(rownames(fit), labs) else which(smp %in% nms[[i]])
-  })
-  names(rows) <- ids[ok]
+  rows <- split_sample_rows(x, levels, rownames)
 
   g <- split_ord_groups(x, args$groups, args$data, rows)
   for (i in names(g)) each[[i]]$groups <- g[[i]]
@@ -1099,6 +1094,44 @@ split_args_mieco_ord <- function (x, levels, args) {
     args = args[!names(args) %in% c('groups', 'data')], each = each,
     skip = if (any(k > 1L, na.rm = TRUE)) split_few_axes(k, info, args$axes) )
 }
+
+
+# Each of `levels`' rows among all the samples of the split result `x`, in the
+# order of its own result, whose samples ids(fit) names: a list named by the
+# levels' numbers, without those that have no result.
+split_sample_rows <- function (x, levels, ids) {
+  info <- split_info(x)
+  nms  <- split_names(info)
+  fits <- attr(x, 'fits', exact = TRUE)
+  labs <- names(info$samples)
+  ok   <- levels[info$levels$tested[levels]]
+  rows <- lapply(ok, function (i) {
+    own <- ids(fits[[nms[[i]]]])
+    if (!is.null(labs) && !is.null(own)) match(own, labs) else which(info$samples %in% nms[[i]])
+  })
+  stats::setNames(rows, as.character(ok))
+}
+
+
+# The arguments of the panels of a plot that colours samples by `groups` (and
+# `data`), given for all of them: each level's own part, with one colour for
+# each group in every panel (plot_split()). `ids`: as split_sample_rows()'s.
+split_group_args <- function (x, levels, args, ids) {
+  if (is.null(args$groups)) return (list(args = args))
+  g <- split_ord_groups(x, args$groups, args$data, split_sample_rows(x, levels, ids))
+  # (These plots take numbers as groups.)
+  v <- sort(unique(unlist(lapply(g, `[[`, 'values'))))
+  if (length(v)) g <- lapply(g, function (h) {
+    h$f      <- factor(h$values, levels = v)
+    h$values <- h$used <- NULL
+    h
+  })
+  list(args = args[!names(args) %in% c('groups', 'data')], each = lapply(g, function (v) list(groups = v)))
+}
+
+split_args_mieco_rarefaction_curve <- function (x, levels, args) split_group_args(x, levels, args, function (f) names(attr(f, 'totals', exact = TRUE)))
+split_args_mieco_cohesion          <- function (x, levels, args) split_group_args(x, levels, args, function (f) f$sample)
+split_args_mieco_beta_partition    <- function (x, levels, args) split_group_args(x, levels, args, function (f) attr(f[[3L]], 'Labels', exact = TRUE))
 
 
 # Why the levels whose ordination has `k` axes (NA for one not drawn) can't
@@ -1200,6 +1233,8 @@ ctf_subject_groups <- function (x, groups, data) {
 # The groups of `n` samples named `labels` (or NULL), from `groups` and
 # `data` (by per_sample()'s rule), or else `stored`. As ord_plot_groups().
 draw_groups <- function (n, labels, groups, data, stored = NULL, ref = '`x`') {
+
+  if (inherits(groups, 'mieco_draw_groups')) return (groups)  # a panel's (split_sample_groups())
 
   title <- NULL
 
