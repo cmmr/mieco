@@ -104,10 +104,16 @@ split_da_rows <- function (tabs, fits, features, clades = FALSE) {
     tb$reason <- split_da_reasons(tb, fits[[l]])
     lost <- setdiff(all, own[[l]])
     if (!length(lost)) return (tb)
+    # (lefse()'s clades say what they are: their rank and name.)
+    says <- intersect(c('rank', 'clade'), names(tb))
     one <- which(tb$feature == tb$feature[[1L]])
     add <- tb[rep(NA_integer_, length(lost) * length(one)), , drop = FALSE]
     add$feature <- rep(lost, each = length(one))
     for (nm in intersect(c('covariate', 'term'), names(tb))) add[[nm]] <- rep(tb[[nm]][one], length(lost))
+    if (length(says)) {
+      every <- do.call(rbind, lapply(unname(tabs), function (t) t[c('feature', says)]))
+      add[says] <- every[match(add$feature, every$feature), says]
+    }
     add$reason <- 'Absent: 0 in every sample of this level.'
     rbind(tb, add)
   })

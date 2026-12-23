@@ -73,6 +73,10 @@ nn <- quiet(da_ttest(unname(cts), meta$diet, split = site, cpus = 1))
 expect_identical(nn$feature, sub('F', '', res$feature))
 stm$dimnames <- NULL
 expect_identical(quiet(da_ttest(stm, meta$diet, split = site, margin = 2, cpus = 1))$feature, nn$feature)
+nf <- function (x, kind, margin) { s <- ns$split_name_features(list(xs = list(list(x = x, kind = kind, margin = margin)))); s$xs[[1]]$x }
+expect_identical(nf(stm, 'slam', 1L)$dimnames[[2]], as.character(1:60))
+if (requireNamespace('Matrix', quietly = TRUE))
+  expect_identical(quiet(da_ttest(Matrix::Matrix(unname(cts), sparse = TRUE), meta$diet, split = site, cpus = 1))$feature, nn$feature)
 expect_identical(da_wilcoxon(cts > 60, 'diet', meta, norm = 'none', split = S, cpus = 1)$feature[1:2], c('F1', 'F2'))
 pr <- quiet(da_wilcoxon(cts, 'diet', meta, subjects = 'subj', split = S, cpus = 1))
 expect_true(attr(pr, 'paired') && 'v' %in% names(pr))
@@ -187,6 +191,18 @@ i  <- cc$covariate == 'dietb'
 expect_equal(cc$phi_p_adjusted[i], p.adjust(cc$phi_p_value[i], 'BH'))
 expect_identical(cc$phi_reject[i], ifelse(is.na(cc$reject[i]), NA, !is.na(cc$phi_p_adjusted[i]) & cc$phi_p_adjusted[i] < 0.05))
 expect_identical(sum(names(cc) == 'reason'), 1L)
+expect_null(quiet(corncob(cts[, 1:4], groups = 'diet', data = meta, split = S, cpus = 1))$phi_p_value)
+
+# The other methods: each level's own result, stacked. (All of it is checked in
+# the validation tier.)
+few <- cts[, 1:5]
+for (id in c('deseq2_lrt', 'dirmult_lm', 'edger_exact', 'limma', 'limma_voom', 'metagenomeseq_zig', 'rademu')) {
+  f <- function (m, x, ...) quiet(do.call(id, c(list(x, groups = 'diet', data = m, cpus = 1), if (id == 'dirmult_lm') list(n_draws = 4), list(...))))
+  r <- f(meta, few, split = S)
+  k <- site == 'oral'
+  expect_equal(bare(split_level(r, 'oral')), bare(f(meta[k, ], few[k, ])), info = id)
+  expect_equal(sum(r[[S]] == 'oral') * 3L, nrow(r), info = id)
+}
 
 
 # Methods whose decisions can't be pooled. ====
@@ -205,11 +221,13 @@ tx <- paste0('k__K;p__P', rep(1:3, length.out = D), ';g__', colnames(cts))
 le <- quiet(lefse(cts, 'diet', meta, taxonomy = tx, n_bootstraps = 4, split = S, cpus = 1))
 k  <- here('skin')
 expect_equal(bare(split_level(le, 'skin')), bare(quiet(lefse(k[[1]], 'diet', k[[2]], taxonomy = tx[colnames(cts) %in% colnames(k[[1]])], n_bootstraps = 4, cpus = 1))))
-expect_true(any(grepl('F5$', le$feature[grepl('^Absent', le$reason)])))
+i  <- grepl('^Absent', le$reason)
+expect_true(any(grepl('F5$', le$feature[i])) && !anyNA(le$rank[i]) && all(endsWith(le$feature[i], le$clade[i])))
 expect_error(lefse(cts, 'diet', meta, taxonomy = TRUE, split = S), 'needs a taxonomy table')
 is <- quiet(indicator_species(cts, 'diet', meta, permutations = 19, split = S, cpus = 1))
 expect_identical(attr(is, 'permutation'), 'free')
 expect_true('Its best combination is every group, which has no test.' %in% is$reason)
+expect_warning(indicator_species(cts, 'diet', meta, max_order = 1, permutations = 19, p_adjust = 'holm', split = S, cpus = 1), 'With 19 permutations, p-values are known to 0.05 at best')
 
 
 # Levels and features that can't be tested; other comparisons. ====
@@ -259,6 +277,7 @@ expect_true(grepl('* `Body Site` + batch, data)', out(st), fixed = TRUE))
 expect_true(grepl('Decided within each level: ANCOM counts', out(an), fixed = TRUE))
 expect_true(grepl('`reject` is not decided by `p_adjusted`', out(fa), fixed = TRUE))
 expect_true(grepl('Model means', out(lm1), fixed = TRUE) && grepl('F-tests of all the contrasts together', out(ed), fixed = TRUE))
+expect_true(grepl('Likelihood-ratio tests of all the contrasts', out(quiet(edger_lrt(cts, groups = 'dose', data = meta, split = S, cpus = 1))), fixed = TRUE))
 expect_false(grepl('F-tests', out(fl), fixed = TRUE))                                               # of one contrast, the same again
 one <- cts
 one[site == 'skin', 'F13'] <- 1L
@@ -289,6 +308,10 @@ expect_true(has(w, ' of 12 significant') && has(w, 'P-values adjusted by Benjami
 named <- function (w) length(unique(grep('^F[0-9]+$', w, value = TRUE)))
 expect_true(named(w) >= 1L && named(w) <= 3L)
 expect_identical(named(words(plot_volcano(li, labels = 0))), 0L)
+grDevices::pdf(NULL)
+plot_volcano(quiet(linda(cts, ~ age, meta, split = S, cpus = 1)))                                     # nothing found: alpha's line is still there
+expect_true(par('usr')[4] >= -log10(0.05))
+grDevices::dev.off()
 expect_true('age' %in% words(plot_ma(li, covariate = 'age')))
 expect_true(has(words(plot_volcano(li, panels = 'gut')), 'features differentially abundant'))        # one level: an ordinary plot
 expect_true('a vs all others' %in% words(plot(res)))

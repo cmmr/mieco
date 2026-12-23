@@ -501,7 +501,8 @@ draw_volcano <- function (
   # top of the plot: room for a line of names there, clear of the
   # subtitle.
   panel_shows_p()
-  ylim <- range(0, y, finite = TRUE)
+  # (In a panel, the line at `alpha` is always in view.)
+  ylim <- range(0, y, if (plot_in_panel() && length(alpha)) -log10(alpha), finite = TRUE)
   if (labels > 0 && any(mk$named)) ylim[[2]] <- ylim[[2]] + 0.12 * diff(ylim)
 
   plot_do(

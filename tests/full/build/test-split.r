@@ -377,6 +377,11 @@ expect_identical(z$k, c('u', 'u', 'w', 'u', 'w'))
 expect_identical(z$v, c(1, NA, NA, NA, NA))
 expect_identical(z$z, c(NA, 2L, 3L, NA, NA))
 expect_identical(z$reason, c(NA, NA, NA, 'why', 'why'))
+# Several columns name a row: each combination that a level has.
+z  <- st(list(a = data.frame(k = 'u', q = 'x', v = 1, reason = 'own', stringsAsFactors = FALSE), b = data.frame(k = c('u', 'w'), v = 2:3)), c('a', 'b', 'c'), 'by', c(NA, NA, 'why'), c('k', 'q', 'none'))
+expect_identical(z$k[z$by == 'c'], c('u', 'u', 'w'))
+expect_identical(z$q[z$by == 'c'], c('x', NA, NA))
+expect_identical(z$reason, c('own', NA, NA, 'why', 'why', 'why'))
 
 # A setting that "auto" chooses is said for each level.
 auto <- function (level) { mieco_begin('alpha_kruskal'); say_auto('posthoc', level, paste0('posthoc = ', level, '.')) }
