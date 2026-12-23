@@ -555,7 +555,7 @@ mgs_ffm_fit <- function (env, details = FALSE, v_post = NULL) {
     if (length(lab) != 2L)
       stop_input(
         'metagenomeseq() compares two groups, and `groups` has ', length(lab),
-        ': choose two with `contrast = c(treatment, reference)`.' )
+        ': choose two with `contrast = c(treatment, reference)`.', arg = 'contrast' )
     trt <- 2L
     ref <- 1L
   }
@@ -574,13 +574,13 @@ mgs_ffm_fit <- function (env, details = FALSE, v_post = NULL) {
     trt <- find(ct[[1]])
     ref <- find(ct[[2]])
     if (trt == ref)
-      stop_input('The two groups in `contrast` must be different.')
+      stop_input('The two groups in `contrast` must be different.', arg = 'contrast')
   }
 
   use <- gi == trt | gi == ref
   x   <- as.double(gi[use] == trt)
   if (sum(use) < 4L)
-    stop_input('metagenomeseq() needs at least 4 samples in the two groups.')
+    stop_input('metagenomeseq() needs at least 4 samples in the two groups.', arg = 'groups')
 
   if (!is.null(v_post)) v_post <- as.double(v_post)
   fit <- .Call(
@@ -681,7 +681,7 @@ mgs_zig_fit <- function (env, details = FALSE) {
   if (n <= P)
     stop_input(
       'metagenomeseq_zig() needs more samples than design columns (', P,
-      if (css) ', with the scaling factor' , ').' )
+      if (css) ', with the scaling factor' , ').', arg = 'formula' )
 
   fit <- .Call(
     C_metagenomeseq_zig, env$counts, env$margin, dX, dfm == 'modified',

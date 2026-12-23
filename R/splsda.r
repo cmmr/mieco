@@ -258,9 +258,9 @@ splsda <- function (
   if (kk < k_max)
     warning(sprintf(
       paste(
-        'only %d of the first %d components could be fitted:',
-        'the rest of the table has no covariance with `groups`' ),
-      kk, k_max ), call. = FALSE )
+        '`n_axes` reduced from %d to %d:',
+        'the rest of the table has no covariance with `groups`.' ),
+      k_max, kk ), call. = FALSE )
 
   if (!all(res$converged))
     warning(sprintf(
@@ -911,7 +911,7 @@ splsda_classify <- function (tn, tr, q, grp, ys, prediction) {
   S   <- crossprod(res) / nrow(tr)
   Si  <- tryCatch(solve(S), error = function (e) stop_input(
     'The within-group covariance of the scores is singular, so `prediction = ',
-    '"mahalanobis"` is undefined; use fewer components or another `prediction`.' ))
+    '"mahalanobis"` is undefined; use fewer components or another `prediction`.', arg = 'prediction' ))
 
   vapply(seq_len(nrow(tn)), function (i) {
     D <- -sweep(cen, 2L, tn[i, ])          # K x h: x - g_k

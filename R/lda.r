@@ -204,7 +204,7 @@ lda <- function (
     stop_input('`groups` must have at least two different values.', arg = 'groups')
   if (n <= g)
     stop_input(sprintf(
-      'lda() needs more samples than groups: %d samples, %d groups.', n, g ) )
+      'lda() needs more samples than groups: %d samples, %d groups.', n, g ), arg = 'groups' )
 
   prior <- lda_prior(prior, grp)
 

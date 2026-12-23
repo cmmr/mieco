@@ -244,7 +244,7 @@ capda <- function (
     if (n - g - 1 < 1)
       stop_input(sprintf(paste0(
         'capda() needs at least two more samples than groups to choose ',
-        '`n_pcoa_axes` (%d samples, %d groups); or give `n_pcoa_axes`.'), n, g) )
+        '`n_pcoa_axes` (%d samples, %d groups); or give `n_pcoa_axes`.'), n, g), arg = 'n_pcoa_axes' )
     k <- min(if (is.null(max_pcoa_axes)) 50L else max_pcoa_axes, n - g - 1L)
   }
 
@@ -260,7 +260,7 @@ capda <- function (
   if (!is.null(n_pcoa_axes) && n_pos < n_pcoa_axes)
     stop_input(sprintf(
       'Only %d PCoA axes have positive eigenvalues: `n_pcoa_axes` must be at most %d.',
-      n_pos, n_pos ) )
+      n_pos, n_pos ), arg = 'n_pcoa_axes' )
   if (n_pos < 1)
     stop_input('The distances have no PCoA axes with positive eigenvalues.')
 
@@ -293,7 +293,7 @@ capda <- function (
   if (is.null(fit))
     stop_input(sprintf(
       'The pooled within-group covariance of the first %d PCoA axes is singular%s',
-      m, if (m > 1) ': give a smaller `n_pcoa_axes`.' else '.' ) )
+      m, if (m > 1) ': give a smaller `n_pcoa_axes`.' else '.' ), arg = 'n_pcoa_axes' )
 
   r <- length(fit$sv)
   if (r == 0)

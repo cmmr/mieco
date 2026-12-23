@@ -321,7 +321,7 @@ principal_response_curves <- function (
       if (startsWith(conditionMessage(m), 'Dropped model columns')) invokeRestart('muffleMessage')
     },
     warning = function (w) {
-      if (grepl('eigenvalues are > 0', conditionMessage(w), fixed = TRUE)) invokeRestart('muffleWarning')
+      if (grepl(AXES_LEFT_OUT, conditionMessage(w), fixed = TRUE)) invokeRestart('muffleWarning')
     })
 
   n_con <- length(attr(ord, 'constrained_eig'))

@@ -289,7 +289,7 @@ neutral_model <- function (
       # nocov start: na_rule() stops when every sample's group is NA
       stop_input(
         if (is.null(src)) '`groups`' else paste0('`data` column ', name_list(src)),
-        ' has no groups: every value is NA.' )
+        ' has no groups: every value is NA.', arg = 'groups' )
       # nocov end
     lev  <- levels(f)
     code <- ifelse(is.na(f), -1L, as.integer(f) - 1L)

@@ -472,7 +472,7 @@ combat <- function (
     as.character(res$status),
     '1' = stop_input(
       'Fewer than two features vary within every batch (of two or more ',
-      'samples), so the priors can\'t be estimated: ComBat needs at least two.' ),
+      'samples), so the priors can\'t be estimated: ComBat needs at least two.', arg = 'batch' ),
     '2' = stop_mieco(
       'The shrinkage of batch ', name_list(lev[res$which[[1]]]), '\'s effects ',
       'did not converge in ', it$max_iters, ' iterations (`max_iters`).' ),
@@ -483,7 +483,7 @@ combat <- function (
     '4' = stop_mieco(
       'The non-parametric estimate for feature ', feat(res$which[[2]]),
       ' in batch ', name_list(lev[res$which[[1]]]), ' has no finite weight.' ),
-    '5' = stop_input('The design is rank deficient.') )  # nocov
+    '5' = stop_input('The design is rank deficient.', arg = 'formula') )  # nocov
 
   n_iters <- res$n_iters
   names(n_iters) <- lev

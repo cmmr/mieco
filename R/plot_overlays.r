@@ -29,7 +29,7 @@ plot_ellipses_arg <- function (ellipses, conf_level, kinds = PLOT_ELLIPSE_KINDS)
     '`ellipses` must be ', paste0('"', all[-length(all)], '"', collapse = ', '),
     ' or "', all[[length(all)]], '".' )
   if (!is.character(ellipses) || length(ellipses) != 1L || is.na(ellipses) || !nzchar(ellipses))
-    stop_input(msg)
+    stop_input(msg, arg = 'ellipses')
 
   kind <- if (ellipses %in% all) ellipses else {
     hit <- all[startsWith(all, ellipses)]
@@ -37,7 +37,7 @@ plot_ellipses_arg <- function (ellipses, conf_level, kinds = PLOT_ELLIPSE_KINDS)
       stop_input(sprintf(
         '`ellipses = "%s"` is ambiguous: it could be %s.', ellipses,
         paste0('"', hit, '"', collapse = ' or ') ), arg = 'ellipses')
-    if (length(hit) == 0L) stop_input(msg)
+    if (length(hit) == 0L) stop_input(msg, arg = 'ellipses')
     hit
   }
 

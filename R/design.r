@@ -147,7 +147,7 @@ model_design <- function (
     obj <- get0(v, envir = environment(formula), inherits = TRUE)
     !is.null(obj) && !is.function(obj) && length(obj) == 1 }, logical(1))]
   if (length(missing))
-    stop_input('Not found in `data`: ', name_list(missing), backtick_hint(formula, names(data), '.'))
+    stop_input('Not found in `data`: ', name_list(missing), backtick_hint(formula, names(data), '.'), arg = 'formula')
 
   used <- intersect(vars, names(data))
   na   <- used[vapply(data[used], anyNA, logical(1))]
@@ -158,7 +158,7 @@ model_design <- function (
   inf <- used[vapply(data[used], function (v) is.numeric(v) && !all(is.finite(v)), logical(1))]
   if (length(inf))
     stop_input('Infinite values in `data` column', if (length(inf) > 1) 's', ': ',
-         name_list(inf))
+         name_list(inf), arg = 'formula')
 
   term_labels <- attr(tt, 'term.labels')
   cond_vars   <- attr(tt, 'specials')$Condition  # rows of attr(tt, 'factors')
@@ -171,7 +171,7 @@ model_design <- function (
     cond_terms <- which(colSums(fac[cond_vars, , drop = FALSE] != 0) > 0)
 
     if (any(colSums(fac[, cond_terms, drop = FALSE] != 0) > 1))
-      stop_input('Condition() terms cannot be part of an interaction.')
+      stop_input('Condition() terms cannot be part of an interaction.', arg = 'formula')
 
     # Condition(a + b, c) -> ~ a + b + c
     vlist <- as.list(attr(tt, 'variables'))[-1]

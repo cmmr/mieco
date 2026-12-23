@@ -836,7 +836,7 @@ assembly_core <- function (
     gi    <- as.character(g)
     pairs <- which(gi[ij[, 2]] == gi[ij[, 1]])
     if (length(pairs) == 0)
-      stop_input('No group has two or more samples.')
+      stop_input('No group has two or more samples.', arg = 'groups')
   }
 
   # The statistics.

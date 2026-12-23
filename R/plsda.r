@@ -253,9 +253,9 @@ plsda <- function (
   if (kk < k_max)
     warning(sprintf(
       paste(
-        'only %d of the first %d components could be fitted:',
-        'the rest of the table has no covariance with `groups`' ),
-      kk, k_max ), call. = FALSE )
+        '`n_axes` reduced from %d to %d:',
+        'the rest of the table has no covariance with `groups`.' ),
+      k_max, kk ), call. = FALSE )
 
   axes <- if (kk > 0) paste0('PLSDA', seq_len(kk)) else NULL
 

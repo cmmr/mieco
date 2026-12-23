@@ -23,7 +23,7 @@
   expect_identical(err(mieco_check('pcoa', list(foo = 1))), "`pcoa()` has no argument `foo`.")
   expect_identical(err(mieco_check('pcoa', list(cpus = 2))), "`cpus` can only be given by an R caller.")
   expect_identical(err(mieco_check('alpha_test', list(test = 'alpha_kruskal', groups = 'nope'), meta)),
-                   "`groups`: `data` has no column \"nope\". Its columns: treatment, status, age, subject.")
+                   "`groups`: the metadata has no column \"nope\". Its columns: treatment, status, age, subject.")
   expect_identical(err(mieco_check('alpha_test', list(test = 'alpha_wilcoxon', groups = 'treatment', contrast = c('a', 'z')), meta)),
                    "`contrast` must be values of `groups` (\"treatment\": a, b, c, d, e, f), not z.")
   expect_identical(err(mieco_check('mantel_regression', list())), "`formula` is needed.")

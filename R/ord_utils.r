@@ -150,10 +150,20 @@ ord_keep <- function (eig, k = length(eig)) {
   keep[is.na(keep)] <- FALSE
 
   if (sum(keep) < k)
-    warning(sprintf('only %d of the first %d eigenvalues are > 0', sum(keep), k), call. = FALSE)
+    axes_warning(sum(keep), k)
 
   keep
 }
+
+# Warns that an ordination has `m` axes, not the `k` asked for, as the
+# others' eigenvalues aren't positive. (Where it doesn't matter, callers
+# muffle it, by AXES_LEFT_OUT.)
+axes_warning <- function (m, k) {
+  warning(if (m == 0L) 'The result has no axes: there is no variation to show' else
+    sprintf('`n_axes` reduced from %d to %d: the other axes show no variation', k, m),
+    ' ', AXES_LEFT_OUT, '.', call. = FALSE)
+}
+AXES_LEFT_OUT <- '(no eigenvalue above 0)'
 
 
 

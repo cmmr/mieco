@@ -516,7 +516,7 @@ rarefied_setup <- function (div, env = parent.frame()) {
     stop_input(sprintf(
       'Only %d of the %d samples %s at least %d observations; %s needed.',
       n_keep, length(keep), if (n_keep == 1) 'has' else 'have', depth,
-      if (div == 'beta') 'at least two are' else 'at least one is' ))
+      if (div == 'beta') 'at least two are' else 'at least one is' ), arg = 'depth')
 
   if (n_keep < length(keep))
     warning(sprintf(

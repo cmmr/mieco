@@ -448,10 +448,10 @@ indsp_index <- function (index) {
 
   msg <- "`index` must be one of 'indval_g', 'indval', 'r', or 'r_g'."
   if (!is.character(index) || length(index) != 1L || is.na(index))
-    stop_input(msg)
+    stop_input(msg, arg = 'index')
 
   i <- match(gsub('[^a-z]', '', tolower(index)), c('indval', 'indvalg', 'r', 'rg'))
-  if (is.na(i)) stop_input(msg)
+  if (is.na(i)) stop_input(msg, arg = 'index')
   INDSP_INDICES[[i]]
 }
 
@@ -485,7 +485,7 @@ indsp_combos <- function (K, lev, index, min_order, max_order, combinations) {
     stop_input(
       "With `index = '", index, "'`, the combination of all the groups ",
       "can't be tested (there are no other samples): `min_order` must be ",
-      'less than the number of groups (', K, ').' )
+      'less than the number of groups (', K, ').', arg = 'min_order' )
 
   if (is.null(combinations)) {
 
@@ -494,7 +494,7 @@ indsp_combos <- function (K, lev, index, min_order, max_order, combinations) {
       stop_input(
         K, ' groups have ', format(n_comb, big.mark = ',', scientific = FALSE),
         ' combinations of ', min_order, ' to ', max_order, ' groups, more ',
-        'than 2^20: set `max_order` or `combinations`.' )
+        'than 2^20: set `max_order` or `combinations`.', arg = 'max_order' )
 
     parts <- lapply(min_order:max_order, function (size) {
       m <- utils::combn(K, size)
@@ -550,7 +550,7 @@ indsp_combos <- function (K, lev, index, min_order, max_order, combinations) {
     stop_input(
       'None of `combinations` has ', min_order, ' to ', max_order, ' groups',
       if (corr) " (the combination of all the groups can't be tested with correlations)",
-      '.' )
+      '.', arg = 'combinations' )
 
   id   <- vapply(sets, indsp_rank, double(1), K = K)
   o    <- order(id)

@@ -159,7 +159,7 @@
   # non-zero eigenvalues than that: a warning.
   expect_silent(o8 <- ca(counts[1:8, ], n_axes = 10, cpus = 1))
   expect_identical(colnames(o8), paste0('CA', 1:7))
-  expect_warning(o4 <- ca(case('rank 3')$counts, n_axes = 8, cpus = 1), 'only 3 of the first 8')
+  expect_warning(o4 <- ca(case('rank 3')$counts, n_axes = 8, cpus = 1), '`n_axes` reduced from 8 to 3')
   expect_identical(colnames(o4), paste0('CA', 1:3))
 
   # Three samples: two axes at most.
@@ -187,7 +187,7 @@
   expect_error(ca(matrix(c(5, 0, 0, 0), 2), cpus = 1), '1 sample with no observations')
 
   # No variation at all: no axes, with a warning.
-  expect_warning(oz <- ca(matrix(1, 5, 3), cpus = 1), 'only 0 of the first 3')
+  expect_warning(oz <- ca(matrix(1, 5, 3), cpus = 1), 'The result has no axes')
   expect_identical(ncol(oz), 0L)
 
   # Ties: a block-diagonal table has a repeated eigenvalue of 1 (the

@@ -36,6 +36,19 @@
   bad(st('column_sets', list(a = 'x'), info = list(columns = cols)), 'must have from 2 to Inf sets, not 1.')
   bad(st('levels', NA, list(of = 'grp'), args = list(grp = 'g'), info = list(columns = cols)), 'must be values of `grp`.')
 
+  # The other forms that a form can give, in words; not those of R alone,
+  # nor for a column or level that isn't there.
+  bad(schema_value('a', list(type = 'integer', forms = c('integer', 'logical', 'matrix')), 'x', list(), list()),
+      '`a` must be a number. It may also be TRUE or FALSE.')
+  says <- function (spec, value) tryCatch(schema_value('a', spec, value, list(), list(columns = cols)), error = conditionMessage)
+  expect_identical(says(list(type = 'number', forms = c('number', 'choice', 'list'), choices = c('auto', 'none')), TRUE),
+                   '`a` must be a number. It may also be "auto" or "none".')
+  expect_identical(says(list(type = 'integer', forms = c('integer', 'matrix')), 'x'), '`a` must be a number.')
+  expect_identical(says(list(type = 'columns', class = 'numeric', forms = c('columns', 'values', 'table', 'counts')), 'g'),
+                   '`a` must name numeric columns: g is not.')
+  expect_identical(says(list(type = 'columns', class = 'numeric', forms = c('columns', 'table')), 'zz'),
+                   '`a`: the metadata has no column "zz". Its columns: x, g.')
+
   # The R objects that only come as another argument's forms.
   expect_identical(st('formula', y ~ x), y ~ x)
   expect_identical(st('formula', 'y ~ x'), 'y ~ x')
@@ -58,7 +71,7 @@
   bad(schema_limits('a', list(min = 0, exclusive_min = TRUE), 0), '`a` must be greater than 0.')
   bad(schema_limits('a', list(max = 1), 2), '`a` must be at most 1.')
   bad(schema_limits('a', list(max = 1, exclusive_max = TRUE), 1), '`a` must be less than 1.')
-  bad(schema_columns('a', list(), NA, NULL), '`a` must name columns of `data`.')
+  bad(schema_columns('a', list(), NA, NULL), '`a` must name columns of the metadata.')
 
   # Numeric choices.
   expect_identical(schema_choice('a', list(choices = 1:3), 2), 2L)
@@ -89,7 +102,7 @@
   bad(sm(~ x + Condition(g)), 'takes no `Condition()` terms here.')
   bad(sm(~ splines::ns(x, 3)), 'takes no spline terms here.')
   bad(sm(~ s(x)), 'takes no smooth terms (s(), te(), ti(), t2()) here.')
-  bad(sm(~ x + z), 'names columns that `data` doesn\'t have: z.')
+  bad(sm(~ x + z), 'names columns that the metadata doesn\'t have: z.')
 #})
 
 

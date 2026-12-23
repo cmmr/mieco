@@ -125,7 +125,7 @@ for (i in seq_along(cases)) {
                 scaling = 2, droplist = FALSE)
 
   k1      <- min(cs$k, nrow(Y) - 1)
-  cs$warn <- if (k < k1) sprintf('only %d of the first %d', k, k1)
+  cs$warn <- if (k < k1) sprintf('reduced from %d to %d', k1, k)
 
   # Features with no observations: vegan leaves them out; cca() gives 0.
   species <- matrix(0, ncol(Y), k, dimnames = list(colnames(Y), colnames(sc$species)))

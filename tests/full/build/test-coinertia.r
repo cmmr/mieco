@@ -338,7 +338,7 @@ grDevices::dev.off()
 expect_identical(mieco:::ord_subtitle(res$x_scores), sprintf('RV = %s', mieco:::plot_num(res$rv)))
 expect_null(mieco:::ord_caption(res$x_scores))
 expect_identical(mieco:::ord_caption(structure(res$x_scores, unit_variance = TRUE)),
-                 "Each sample's scores from x, at unit variance")
+                 "Each sample's place in the first table, at unit variance")
 
 txt <- methods_text(res)[['text']]
 expect_true(grepl('co-inertia analysis, with a permutation test of the RV coefficient', txt, fixed = TRUE))

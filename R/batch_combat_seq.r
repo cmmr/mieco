@@ -430,10 +430,10 @@ combat_seq <- function (
     as.character(res$status),
     '1' = stop_input(
       'No feature has a count above 0 in every batch, so none can be ',
-      'adjusted: ComBat-seq leaves features absent from a batch unchanged.' ),
+      'adjusted: ComBat-seq leaves features absent from a batch unchanged.', arg = 'batch' ),
     '2' = stop_input(
       'Batch ', name_list(lev[res$which]), ' has no feature with 5 or more ',
-      'counts, so its dispersion can\'t be estimated.' ),
+      'counts, so its dispersion can\'t be estimated.', arg = 'batch' ),
     '3' = stop_input(
       '`n_shrink_features` must be less than the number of features adjusted (',
       sum(res$keep), ').', arg = 'n_shrink_features' ) )

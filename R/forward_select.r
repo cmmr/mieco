@@ -360,7 +360,7 @@ forward_select <- function (
   all_fit <- fit_terms(seq_len(n_t))
   if (all_fit$rank == 0)
     stop_input('No candidate varies among the samples (or all are aliased ',
-         'with the `Condition()` terms).')
+         'with the `Condition()` terms).', arg = 'formula')
 
   global <- list(F = obs_f(all_fit, base), p = NA_real_)
   if (global_test && testing) {

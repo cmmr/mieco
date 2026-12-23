@@ -204,13 +204,13 @@
   r15 <- suppressWarnings(diablo(list(a = bl$metab[, 1, drop = FALSE], b = bl$host), grp, n_axes = 3))
   expect_identical(ncol(r15$scores$a), 1L)  # capped at the smallest block's features
   lin <- list(a = cbind(f1 = 1:48, f2 = 2 * (1:48)), b = cbind(g1 = (1:48)^2, g2 = 48:1 + 0.5))
-  expect_warning(diablo(lin, grp, n_axes = 2), 'only 1 of the first 2 components')
+  expect_warning(diablo(lin, grp, n_axes = 2), '`n_axes` reduced from 2 to 1')
 
 
 
   # No component at all: a first block with no covariance with the groups.
   cst2 <- list(a = matrix(3, 48, 4, dimnames = list(rownames(bl$metab), paste0('k', 1:4))), b = bl$metab)
-  expect_warning(diablo(cst2, grp), 'only 0 of the first 2 components')
+  expect_warning(diablo(cst2, grp), '`n_axes` reduced from 2 to 0')
   r16 <- suppressWarnings(diablo(cst2, grp))
   expect_identical(dim(r16$scores$a), c(48L, 0L))
   expect_identical(dim(as.data.frame(r16)), c(0L, 4L))
@@ -218,7 +218,7 @@
   expect_null(attr(r16, '.mieco')$plots)
   expect_error(plot(r16), 'has no plot')
   expect_error(plot_mieco_diablo(r16), '`x` has no components to plot')
-  expect_warning(diablo(rev(cst2), grp, n_axes = 1), 'only 0 of the first 1 components')
+  expect_warning(diablo(rev(cst2), grp, n_axes = 1), '`n_axes` reduced from 1 to 0')
   r17 <- suppressWarnings(diablo(rev(cst2), grp, n_axes = 1))
   expect_identical(ncol(r17$scores$a), 0L)
 

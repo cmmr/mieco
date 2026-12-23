@@ -131,7 +131,7 @@ da_design <- function (formula, data, groups, labels, n, what, standardize = FAL
   vars    <- all.vars(tt)
   missing <- vars[!vars %in% names(data)]
   if (length(missing))
-    stop_input('Not found in `data`: ', name_list(missing), backtick_hint(formula, names(data), '.'))
+    stop_input('Not found in `data`: ', name_list(missing), backtick_hint(formula, names(data), '.'), arg = 'formula')
 
   na <- vars[vapply(data[vars], anyNA, logical(1))]
   if (length(na))
@@ -141,7 +141,7 @@ da_design <- function (formula, data, groups, labels, n, what, standardize = FAL
   inf <- vars[vapply(data[vars], function (v) is.numeric(v) && !all(is.finite(v)), logical(1))]
   if (length(inf))
     stop_input('Infinite values in `data` column', if (length(inf) > 1) 's', ': ',
-         name_list(inf))
+         name_list(inf), arg = 'formula')
 
 
   if (standardize) {
@@ -149,7 +149,7 @@ da_design <- function (formula, data, groups, labels, n, what, standardize = FAL
     if (length(const))
       stop_input(
         'A numeric variable in `formula` has a single value, so it can\'t be ',
-        'standardized: ', name_list(const) )
+        'standardized: ', name_list(const), arg = 'formula' )
     for (v in vars) if (is.numeric(data[[v]])) data[[v]] <- as.vector(scale(data[[v]]))
   }
 
@@ -173,7 +173,7 @@ da_design <- function (formula, data, groups, labels, n, what, standardize = FAL
   is_fac <- vapply(mf, is.factor, logical(1))
   one    <- names(mf)[is_fac][vapply(mf[is_fac], nlevels, integer(1)) < 2L]
   if (length(one))
-    stop_input('A categorical variable in `formula` has a single value: ', name_list(one))
+    stop_input('A categorical variable in `formula` has a single value: ', name_list(one), arg = 'formula')
 
   ctr <- stats::setNames(rep(list('contr.treatment'), sum(is_fac)), names(mf)[is_fac])
   X   <- tryCatch(
@@ -183,7 +183,7 @@ da_design <- function (formula, data, groups, labels, n, what, standardize = FAL
     stop_input(
       'The design has non-finite values. With `standardize = TRUE`, ',
       'functions in `formula` (such as log(x)) apply to the standardized ',
-      'variables: use `standardize = FALSE`.' )
+      'variables: use `standardize = FALSE`.', arg = 'formula' )
 
   P <- ncol(X)
   if (P == 0L)
@@ -191,7 +191,7 @@ da_design <- function (formula, data, groups, labels, n, what, standardize = FAL
   if (n <= P)
     stop_input(
       what, ' needs more samples than design columns: ', n, ' sample',
-      if (n != 1L) 's', ', ', P, ' column', if (P != 1L) 's', '.' )
+      if (n != 1L) 's', ', ', P, ' column', if (P != 1L) 's', '.', arg = 'formula' )
   if (qr(X)$rank < P)
     warning(
       'The design is rank deficient: some of its columns are combinations of ',
@@ -288,12 +288,12 @@ formula_random <- function (formula, slopes = FALSE) {
     if (!slopes)
       stop_input(
         'Of random effects, `formula` may have one random intercept, such as ',
-        '`(1 | subject)`, of a column of `data`.' )
+        '`(1 | subject)`, of a column of `data`.', arg = 'formula' )
     stop_input(
       'Of random effects, `formula` may have one term, of columns of `data`: ',
       'a random intercept, such as `(1 | subject)`, or random slopes, such ',
       'as `(day | subject)`, `(day || subject)` or ',
-      '`(splines::ns(day, 2) | subject)`.' )
+      '`(splines::ns(day, 2) | subject)`.', arg = 'formula' )
   }
   if (all(bar))
     stop_input('`formula` must have at least one fixed effect besides `(1 | ...)`.', arg = 'formula')
@@ -340,7 +340,7 @@ formula_with_random <- function (fixed, random, term = NULL) {
 random_slope_z <- function (rnd, data) {
   v <- all.vars(rnd$rhs)
   if (!v %in% names(data))
-    stop_input('Not found in `data`: ', name_list(v))
+    stop_input('Not found in `data`: ', name_list(v), arg = 'formula')
   x <- data[[v]]
   if (!is.numeric(x))
     stop_input(

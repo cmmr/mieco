@@ -422,7 +422,7 @@ replace_zeros_mult <- function (counts, margin = 1L, delta = NULL) {
           'in %d sample%s (%s): `delta` times a sample\'s number of zeros must ',
           'be below 1. Consider using a smaller `delta`.' ),
         length(bad), if (length(bad) == 1) '' else 's',
-        name_list(if (is.null(info$samples)) bad else info$samples[bad]) ) )
+        name_list(if (is.null(info$samples)) bad else info$samples[bad]) ), arg = 'delta' )
 
   res <- .Call(C_replace_zeros_mult, counts, margin, delta)
 
@@ -648,7 +648,7 @@ cmult_replace <- function (
           'add up to 1 or more. Use a smaller `frac` or `threshold`.' ),
         length(bad), if (length(bad) == 1) '' else 's',
         name_list(if (is.null(info$samples)) bad else info$samples[bad]),
-        if (length(bad) == 1) 'its' else 'their' ) )
+        if (length(bad) == 1) 'its' else 'their' ), arg = 'frac' )
 
   zero_replacement_result(
     res$result, info, env$margin, method, list(n_adjusted = res$n_adjusted) )

@@ -233,7 +233,7 @@ shared_compute <- function (info) {
       'shared_features() needs at least 2 groups with samples; `groups` has ',
       if (G == 1) paste('only', name_list(lev)) else
         paste0(sum(n_g > 0), ' (', name_list(lev[n_g > 0]), ')'),
-      '.' )
+      '.', arg = 'groups' )
 
   # Each feature is in each group, or not (features x groups).
   np       <- matrix(st$n_present[, , 1L], G)

@@ -301,7 +301,7 @@ varpart_hierarchical <- function (
 
   single <- 2^(seq_len(k) - 1)
   if (any(empty <- rank[single] == 0))
-    stop_input('Set ', name_list(nms[empty]), ' has no variation among the samples.')
+    stop_input('Set ', name_list(nms[empty]), ' has no variation among the samples.', arg = 'sets')
 
   if (sum(rank[single]) > rank[[2^k - 1]])
     warning(

@@ -639,7 +639,7 @@ ah_order <- function (d, clust, cpus) {
     o <- withCallingHandlers(
       dist_clust_order(d, clust, cpus),
       warning = function (w) {
-        if (grepl('eigenvalues are > 0', conditionMessage(w))) invokeRestart('muffleWarning')
+        if (grepl(AXES_LEFT_OUT, conditionMessage(w), fixed = TRUE)) invokeRestart('muffleWarning')
       } )
     return (list(order = o, hclust = NULL))
   }

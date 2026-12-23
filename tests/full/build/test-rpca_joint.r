@@ -288,7 +288,7 @@
                  '`n_axes` reduced to 3: .*training samples \\(4\\)')
 
   # Rounding-error axes are dropped, as by rpca(); none left is an error.
-  expect_warning(expect_identical(rpca_keep_axes(c(1, 1e-9), 0), c(TRUE, FALSE)), 'only 1 of the first 2')
+  expect_warning(expect_identical(rpca_keep_axes(c(1, 1e-9), 0), c(TRUE, FALSE)), '`n_axes` reduced from 2 to 1')
   expect_error(rpca_keep_axes(c(0, 0), 0), 'no variation')
 
 

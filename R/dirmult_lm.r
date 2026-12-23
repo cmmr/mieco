@@ -373,25 +373,25 @@ dirmult_lm_fit <- function (
     stop_input(
       'The design is rank deficient: some of its columns are combinations of ',
       'others, so their coefficients are not unique. Remove the redundant ',
-      'terms from `formula`.' )
+      'terms from `formula`.', arg = 'formula' )
 
   mixed <- !is.null(rnd$random)
   codes <- NULL
   if (mixed) {
     v <- rnd$random
     if (!v %in% names(des$data))
-      stop_input('Not found in `data`: ', name_list(v))
+      stop_input('Not found in `data`: ', name_list(v), arg = 'formula')
     idv <- des$data[[v]]
     if (anyNA(idv))
       stop_input('Missing values (NA) in `data` column ', name_list(v), arg = 'data', columns = v, class = 'mieco_na_error')  # nocov: da_design() has left out samples with NA in the formula's columns
     codes <- as.integer(factor(as.character(idv)))
     J <- max(codes)
     if (J < 2L)
-      stop_input('The random intercept\'s `', v, '` must have at least two values.')
+      stop_input('The random intercept\'s `', v, '` must have at least two values.', arg = 'formula')
     if (J >= n)
       stop_input(
         'The random intercept\'s `', v, '` must have fewer values than there ',
-        'are samples (', J, ' values, ', n, ' samples).' )
+        'are samples (', J, ' values, ', n, ' samples).', arg = 'formula' )
     if (given[['se_type']] && se_type != 'classical')
       stop_input(
         '`se_type = "', se_type, '"`: with a random intercept, the standard ',

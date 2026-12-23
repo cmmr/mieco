@@ -256,15 +256,15 @@ oplsda <- function (
   if (is.null(res))
     stop_input(
       'the table has no covariance with `groups` ',
-      '(for instance, every feature is constant).' )
+      '(for instance, every feature is constant).', arg = 'groups' )
 
   kk <- ncol(res$scores) - 1L
   if (kk < k_max)
     warning(sprintf(
       paste(
-        'only %d of the first %d orthogonal components could be fitted:',
-        'the rest of the table has no variation orthogonal to `groups`' ),
-      kk, k_max ), call. = FALSE )
+        '`n_orthogonal` reduced from %d to %d:',
+        'the rest of the table has no variation orthogonal to `groups`.' ),
+      k_max, kk ), call. = FALSE )
 
   axes <- c('p1', if (kk > 0) paste0('o', seq_len(kk)))
 

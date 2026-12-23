@@ -512,7 +512,7 @@ dirmult_contrast <- function (val, contrast) {
     trt <- find(contrast[[1]])
     ref <- if (is.na(contrast[[2]])) NA_integer_ else find(contrast[[2]])
     if (identical(trt, ref))
-      stop_input('The two groups in `contrast` must be different.')
+      stop_input('The two groups in `contrast` must be different.', arg = 'contrast')
   }
 
   side <- integer(length(gi))

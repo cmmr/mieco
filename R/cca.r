@@ -494,7 +494,7 @@ ca <- function (counts, margin = 1L, n_axes = 3L, cpus = n_cpus()) {
 
   m <- ncol(scores)
   if (m < min(k, n - 1L))
-    warning(sprintf('only %d of the first %d eigenvalues are > 0', m, min(k, n - 1L)), call. = FALSE)
+    axes_warning(m, min(k, n - 1L))
 
   axes <- if (m > 0) paste0('CA', seq_len(m))
   dimnames(loadings) <- list(dn[[2]], axes)

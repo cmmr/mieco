@@ -206,13 +206,13 @@
 
   # Identical samples: no variation, no axes.
   xs <- x[c(1, 1, 1), ]; rownames(xs) <- paste0('S', 1:3)
-  expect_warning(os <- dpcoa(xs, t1, cpus = 1), 'only 0 of the first 2 eigenvalues are > 0')
+  expect_warning(os <- dpcoa(xs, t1, cpus = 1), 'The result has no axes: there is no variation to show')
   expect_identical(ncol(os), 0L)
   expect_identical(attr(os, 'trace'), 0)
-  expect_warning(os <- dpcoa(xs, taxa_dm = d_t1 <- sqrt(patristic(t1)), cpus = 1), 'only 0 of the first 2')
+  expect_warning(os <- dpcoa(xs, taxa_dm = d_t1 <- sqrt(patristic(t1)), cpus = 1), 'The result has no axes')
   expect_identical(attr(os, 'trace'), 0)
   xs[2, ] <- xs[2, ] * 7          # the same proportions
-  expect_warning(os <- dpcoa(xs, t1, cpus = 1), 'only 0 of the first 2')
+  expect_warning(os <- dpcoa(xs, t1, cpus = 1), 'The result has no axes')
   expect_identical(ncol(os), 0L)
 
   # Proportions as well as counts; scaling a sample changes its weight only.

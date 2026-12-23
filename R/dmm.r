@@ -271,7 +271,7 @@ dmm_core <- function (
   if (any(bad))
     stop_input(
       'Could not start ', paste(n_types[bad], collapse = ', '),
-      ' types: there are fewer distinct samples. Try smaller `n_types`.' )
+      ' types: there are fewer distinct samples. Try smaller `n_types`.', arg = 'n_types' )
 
   M    <- n_types * S + n_types - 1
   nle  <- vapply(fits, `[[`, 0, 2)

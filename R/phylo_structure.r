@@ -404,7 +404,7 @@ phylo_null_model <- function (null_model, stat) {
     msg <- paste0("`null_model` must be one of ", name_list(ok, max = 10), ".")
     if (identical(key(null_model), 'exact'))
       msg <- paste(msg, 'No exact null moments are implemented for MNTD.')
-    stop_input(msg)
+    stop_input(msg, arg = 'null_model')
   }
   ok[[i]]
 }

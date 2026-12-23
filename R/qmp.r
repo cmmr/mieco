@@ -347,7 +347,7 @@ qmp_load <- function (load, data, labels, n) {
   what <- if (is.null(src)) '`load`' else paste0('`data` column ', name_list(src))
 
   if (!is.numeric(val) || is.factor(val))
-    stop_input(what, ' must be numeric: each sample\'s total microbial load.')
+    stop_input(what, ' must be numeric: each sample\'s total microbial load.', arg = 'load')
 
   # An exception to ?mieco_missing: the result has every sample of `counts`.
   if (anyNA(val)) {
@@ -368,7 +368,7 @@ qmp_load <- function (load, data, labels, n) {
       sprintf(
         '%s must be finite and greater than 0, but is not for %d sample%s: %s',
         what, length(bad), if (length(bad) == 1) '' else 's',
-        name_list(if (is.null(labels)) bad else labels[bad]) ) )
+        name_list(if (is.null(labels)) bad else labels[bad]) ), arg = 'load' )
 
   stats::setNames(as.double(val), labels)
 }

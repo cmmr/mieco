@@ -377,7 +377,7 @@
 
   # More components than the table can fit: fewer, with a warning.
   dup <- cbind(x = m[, 'x'], x2 = m[, 'x'] * 2)
-  expect_warning(o <- splsda(dup, c('a', 'a', 'b', 'b'), n_features = 1, n_axes = 3, cpus = 1), 'only 1 of the first 2 components')
+  expect_warning(o <- splsda(dup, c('a', 'a', 'b', 'b'), n_features = 1, n_axes = 3, cpus = 1), '`n_axes` reduced from 2 to 1')
   expect_identical(ncol(o), 1L)
 
   # Unnamed input: features by position.
@@ -387,7 +387,7 @@
   expect_identical(colnames(predict(o, unname(m), type = 'scores')), colnames(o))
 
   # Every feature constant: no components.
-  expect_warning(o <- splsda(matrix(3, 4, 2), c('a', 'b', 'a', 'b'), cpus = 1), 'only 0 of the first 2')
+  expect_warning(o <- splsda(matrix(3, 4, 2), c('a', 'b', 'a', 'b'), cpus = 1), '`n_axes` reduced from 2 to 0')
   expect_identical(dim(o), c(4L, 0L))
   expect_identical(unname(attr(o, 'scale')), c(0, 0))
 

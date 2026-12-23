@@ -112,7 +112,7 @@ for (i in seq_along(cases)) {
   # capscale() warns when fewer than min(k, n - 1) axes have positive
   # eigenvalues.
   k1      <- min(cs$k, attr(dm, 'Size') - 1)
-  cs$warn <- if (k < k1) sprintf('only %d of the first %d', k, k1)
+  cs$warn <- if (k < k1) sprintf('reduced from %d to %d', k1, k)
 
   imaginary    <- if (is.null(fit$CA$imaginary.chi)) 0 else fit$CA$imaginary.chi
   cs$euclidean <- imaginary == 0

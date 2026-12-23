@@ -277,9 +277,7 @@ feast_fit <- function (env, details = FALSE) {
   src_idx[is.na(src_idx)] <- -1L
   K <- length(cols)
   if ('Unknown' %in% cols)
-    stop_input(
-      '"Unknown" can\'t name a source: it names the unknown source. Rename the ',
-      if (environments) 'environment' else 'sample', '.', arg = 'sources' )
+    if (environments) unknown_source_error() else unknown_source_error('the sample')
 
 
   #--------------------------------------------------------

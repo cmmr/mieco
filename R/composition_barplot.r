@@ -289,7 +289,7 @@ plot_composition <- function (
     base <- withCallingHandlers(
       dist_clust_order(d, clust, cpus),
       warning = function (w) {
-        if (grepl('eigenvalues are > 0', conditionMessage(w))) invokeRestart('muffleWarning')
+        if (grepl(AXES_LEFT_OUT, conditionMessage(w), fixed = TRUE)) invokeRestart('muffleWarning')
       } )
   }
 

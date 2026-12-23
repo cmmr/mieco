@@ -214,7 +214,7 @@ expect_true(clme(groups = 'dose', patterns = c('increasing', 'tree'))$params$nod
 expect_identical(says(clme(groups = 'dose', nodes = 'low')),
                  'nodes: `nodes` can\'t be given when `patterns` has none of "umbrella", "valley", "tree" or "tree_decreasing".')
 expect_identical(says(clme(groups = 'dose', patterns = 'tree', nodes = c('low', 'huge'))),
-                 'nodes: `nodes` must be values of `groups` ("dose": none, low, high), not huge. It may also be: integer.')
+                 'nodes: `nodes` must be values of `groups` ("dose": none, low, high) or their numbers, not huge.')
 expect_true(clme(groups = 'dose', patterns = 'tree', nodes = 'low')$ok)
 # By number; and of a numeric column, whose values it may name.
 expect_true(clme(groups = 'dose', patterns = 'tree', nodes = 3)$ok)
