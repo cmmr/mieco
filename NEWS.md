@@ -3794,3 +3794,10 @@
   in such designs) are fitted, where they counted as below the observed
   statistic, so that p-values were too small. Other designs' results are
   unchanged. The help page says which designs are slow, and why.
+
+* TMM factors (`size_factors()`, `norm = "tmm"`, `edger()`, `limma_voom()`,
+  `maaslin2()`) are the same on every platform: which of the features with
+  equal ratios of counts are trimmed turned on the last bit of the maths
+  library's `log2()`, moving a factor by up to about 1e-3 in tables of small
+  counts. mieco's own logarithm gives the bits that edgeR gets on Linux. Of
+  two samples, the first is always the reference.

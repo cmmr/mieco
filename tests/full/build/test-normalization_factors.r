@@ -195,4 +195,32 @@
   expect_true(all(is.finite(css_size_factors_stat(o))))
   expect_error(css_size_factors_stat(rbind(c(0, 0), c(1, 2))), 'Sample 1 has no counts')
 
+
+  # TMM's trimming turns on the last bit of log2() where features have the
+  # same ratio of counts (2 / 4, 3 / 6): mieco's own, the same everywhere
+  # (test-fixed_math.r). This is edgeR's method with it.
+  log2f <- function (x) .Call(mieco:::C_fixed_math, 6L, as.double(x), as.double(x))
+  tmm <- function (x, r) {
+    N <- rowSums(x)
+    f <- vapply(1:nrow(x), function (k) {
+      if (k == r) return (1)
+      a <- x[k, ]; b <- x[r, ]; ok <- a > 0 & b > 0; a <- a[ok]; b <- b[ok]; m <- length(a)
+      M <- log2f(a / N[k] / (b / N[r])); A <- (log2f(a / N[k]) + log2f(b / N[r])) / 2
+      v <- (N[k] - a) / N[k] / a + (N[r] - b) / N[r] / b
+      rM <- rank(M); rA <- rank(A)
+      lo <- floor(m * 0.3) + 1; ls <- floor(m * 0.05) + 1
+      i <- rM >= lo & rM <= m + 1 - lo & rA >= ls & rA <= m + 1 - ls
+      2 ^ (sum(M[i] / v[i]) / sum(1 / v[i]))
+    }, 0)
+    f / exp(mean(log(f)))
+  }
+  for (s in 1:12) {
+    set.seed(s)
+    x <- matrix(rpois(4 * 30, rep(exp(seq(0.5, 2.5, length.out = 30)), each = 4)), 4)
+    z <- size_factors(x, 'tmm', cpus = 1L)
+    expect_equal(attr(z, 'norm_factors'), tmm(x, attr(z, 'reference')), tolerance = 1e-10, check.attributes = FALSE)
+    # Two samples are equally far from their mean: the first is the reference.
+    expect_identical(attr(size_factors(x[1:2, ] + 1, 'tmm', cpus = 1L), 'reference'), 1L)
+  }
+
 #})

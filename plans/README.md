@@ -51,7 +51,9 @@ particular), **the per-method plans and this README win.**
     from `src/fixed_math.h` and sums in plain double. A choice or a rank
     must not turn on whether two numbers that are equal but for rounding
     come out equal: allow a tolerance (`bsel_worst()`, `BE_TIE` in
-    `bioenv.c`).
+    `bioenv.c`), or, where the reference itself turns on the last bit and
+    must be matched, take the function from `src/fixed_math.h` (TMM's
+    ranks: `fx_log2()`, glibc's bits).
 - **No new dependencies, with one exception** (the owner's rule,
   2026-12-16): mieco may list in **Suggests** a package that is one of R's
   "recommended" packages, which ship with the standard R distributions

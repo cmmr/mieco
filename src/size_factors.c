@@ -25,7 +25,7 @@
 // count: each sample's factor depends only on its own pass, and every
 // sum runs in a fixed order.
 
-#include "mieco.h"
+#include "fixed_math.h"  // mieco.h, fx_log2()
 #include "norm_css.h"
 
 
@@ -71,6 +71,17 @@ static double sf_median(double *v, int m) {
 //======================================================
 // TMM
 //======================================================
+// TMM trims by ranks, and features with the same ratio of
+// counts (3 / 2, 6 / 4) have log ratios that differ, or not, by
+// their last rounding: whether one of them is trimmed turns on
+// it, in edgeR too, most often in tables of small counts. So the
+// logarithms are fixed_math.h's: the same on every platform, and
+// the bits of glibc's log2(), which edgeR has on Linux.
+//
+// Samples whose upper quartiles are as far from the mean, to
+// this share of it, tie for the reference (the first is it).
+#define TMM_TIE 1e-10
+
 static double *tmm_N;      // Library sizes (sample totals).
 static double *tmm_uq;     // Upper quartiles of x / N.
 static double *tmm_f;      // TMM factors, before scaling.
@@ -157,8 +168,8 @@ static void *tmm_pair_worker(void *arg) {
       if (or < ok) { er++; continue; }
       double xk = sf_val[ek++], xr = sf_val[er++];
       double pk = xk / Nk, pr_ = xr / Nr;
-      M[m] = log2(pk / pr_);
-      A[m] = (log2(pk) + log2(pr_)) / 2;
+      M[m] = fx_log2(pk / pr_);
+      A[m] = (fx_log2(pk) + fx_log2(pr_)) / 2;
       v[m] = (Nk - xk) / Nk / xk + (Nr - xr) / Nr / xr;
       if (fabs(M[m]) > maxM) maxM = fabs(M[m]);
       m++;
@@ -217,6 +228,7 @@ static void sf_tmm(int n_threads, double *f, double *N, int *ref) {
   // The reference: upper quartile closest to their mean; or,
   // when the median upper quartile is below 1e-20 (most are 0,
   // in sparse tables), the largest sum of square-root counts.
+  // The first of those that tie.
   double *uq = (double *) R_alloc((size_t) n, sizeof(double));
   memcpy(uq, tmm_uq, (size_t) n * sizeof(double));
   int r = 0;
@@ -225,7 +237,7 @@ static void sf_tmm(int n_threads, double *f, double *N, int *ref) {
     for (int k = 0; k < n; k++) {
       long double rs = 0;
       for (int e = sf_beg[k]; e < sf_end[k]; e++) rs += sqrt(sf_val[e]);
-      if ((double) rs > best) { best = (double) rs; r = k; }
+      if ((double) rs > best * (1 + TMM_TIE)) { best = (double) rs; r = k; }
     }
   }
   else {
@@ -233,7 +245,7 @@ static void sf_tmm(int n_threads, double *f, double *N, int *ref) {
     for (int k = 0; k < n; k++) s += tmm_uq[k];
     double mean = (double) (s / n);
     for (int k = 1; k < n; k++)
-      if (fabs(tmm_uq[k] - mean) < fabs(tmm_uq[r] - mean)) r = k;
+      if (fabs(tmm_uq[k] - mean) < fabs(tmm_uq[r] - mean) - TMM_TIE * mean) r = k;
   }
   tmm_ref = r;
   *ref    = r;
