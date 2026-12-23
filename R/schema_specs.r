@@ -1586,6 +1586,7 @@ FN_RETURNS <- list(
   observed = list(class = 'mieco', kind = 'alpha'),
   ochiai = list(class = c('mieco', 'dist'), kind = 'dist'),
   oplsda = list(class = c('mieco', 'matrix', 'array'), kind = 'ord'),
+  largevis = list(class = c('mieco', 'matrix', 'array'), kind = 'ord', plots = 'scatter'),
   pacmap = list(class = c('mieco', 'matrix', 'array'), kind = 'ord', plots = 'scatter'),
   phate = list(class = c('mieco', 'matrix', 'array'), kind = 'ord', plots = 'scatter'),
   pairwise_letters = list(class = c('mieco', 'data.frame'), kind = 'pairwise_letters'),
@@ -1759,6 +1760,10 @@ FN_PARAMS_CHECKED <- list(
   hill_extrapolation = list(n_bootstraps = INT0),
   hill_standardize   = list(n_bootstraps = INT0),
   umap               = list(n_neighbors = INT2, n_epochs = INT0),
+  largevis           = list(
+    perplexity  = arg('number', min = 1, note = 'Less than `n_neighbors`.'),
+    n_neighbors = arg('integer', min = 2, note = 'More than `perplexity`; best 3 times it.'),
+    n_epochs    = INT0 ),
   pacmap             = list(n_iters = arg('integer', min = 0, max_n = 3)),
   plot_mieco_cross_assoc = list(clust = arg('choice', choices = LINKAGE)),
   plot_mieco_ancombc_dunnett = list(digits = INT0),

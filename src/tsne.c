@@ -520,6 +520,8 @@ static void *scale_worker(void *arg) {
 // `sexp_f32` rounds squared distances to single precision
 // as scikit-learn does; tsne() passes FALSE, and only the
 // tests, which compare P with scikit-learn's, pass TRUE.
+// Either rounds the perplexity to single precision, as
+// scikit-learn does; NA, from largevis(), doesn't.
 // Each distance is first
 // multiplied by `sexp_scale`, a power of 2, so that the
 // largest is about 1. Returns the packed lower triangle of
@@ -561,7 +563,8 @@ SEXP C_tsne_p(SEXP sexp_dist, SEXP sexp_n, SEXP sexp_perplexity,
   pp_f32    = asLogical(sexp_f32) == 1;
   pp_scale  = asReal(sexp_scale);
   pp_dist   = REAL(sexp_dist);
-  pp_target = fx_log((double) (float) perplexity);
+  pp_target = fx_log(
+    asLogical(sexp_f32) == NA_LOGICAL ? perplexity : (double) (float) perplexity );
 
   // Work per row: reading n distances, then the binary
   // search over K (or n) of them.

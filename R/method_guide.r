@@ -169,6 +169,7 @@ METHOD_GUIDE <- list(
   guide_row('dist_ord', 'umap', 'standard', "Show clusters and some global structure in two dimensions, for exploration."),
   guide_row('dist_ord', 'diffusion_map', 'specialist', "Show samples along continuous trajectories, such as development over time."),
   guide_row('dist_ord', 'isomap', 'specialist', "Show samples along a curved gradient, by distances along their neighbour graph."),
+  guide_row('dist_ord', 'largevis', 'specialist', "Show clusters in two dimensions as earlier work with LargeVis did; UMAP has replaced it."),
   guide_row('dist_ord', 'pacmap', 'specialist', "Show both local and global structure in two dimensions, for exploration."),
   guide_row('dist_ord', 'phate', 'specialist', "Show branching trajectories and gradients in two dimensions, with noise smoothed away."),
 

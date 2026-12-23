@@ -182,7 +182,7 @@ NULL
 #' @section Ordination result:
 #'   Every ordination function ([pcoa()], [pca()], [rpca()], [dbrda()], [capda()],
 #'   [capscale()], [mds()], [nmds()], [isomap()], [tsne()], [umap()],
-#'   [phate()], [diffusion_map()], and so
+#'   [phate()], [largevis()], [diffusion_map()], and so
 #'   [dist_ord()]) returns the same kind of
 #'   object: a numeric matrix with one row per sample and one column per
 #'   axis, so that it can go straight into a data frame. Rows are

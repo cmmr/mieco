@@ -478,6 +478,7 @@ REFERENCES <- c(
   subramanian2014 = "Subramanian, S., et al. (2014). Persistent gut microbiota immaturity in malnourished Bangladeshi children. *Nature*, 510, 417-421. \\doi{10.1038/nature13421}",
   susin2020 = "Susin, A., Wang, Y., L\u00ea Cao, K.-A., & Calle, M. L. (2020). Variable selection in microbiome compositional data analysis. *NAR Genomics and Bioinformatics*, 2, lqaa029. \\doi{10.1093/nargab/lqaa029}",
   szekely2007 = "Sz\u00e9kely, G. J., Rizzo, M. L., & Bakirov, N. K. (2007). Measuring and testing dependence by correlation of distances. *The Annals of Statistics*, 35, 2769\u20132794. \\doi{10.1214/009053607000000505}",
+  tang2016 = "Tang, J., Liu, J., Zhang, M., & Mei, Q. (2016). Visualizing large-scale and high-dimensional data. *Proceedings of the 25th International Conference on World Wide Web*, 287-297. \\doi{10.1145/2872427.2883041}",
   tenenbaum2000 = "Tenenbaum, J. B., de Silva, V., & Langford, J. C. (2000). A global geometric framework for nonlinear dimensionality reduction. *Science*, 290(5500), 2319-2323. \\doi{10.1126/science.290.5500.2319}",
   tenenhaus2011 = "Tenenhaus, A., & Tenenhaus, M. (2011). Regularized generalized canonical correlation analysis. *Psychometrika*, 76, 257\u2013284. \\doi{10.1007/s11336-011-9206-8}",
   tenenhaus2014 = "Tenenhaus, A., Philippe, C., Guillemot, V., L\u00ea Cao, K.-A., Grill, J., & Frouin, V. (2014). Variable selection for generalized canonical correlation analysis. *Biostatistics*, 15, 569\u2013583. \\doi{10.1093/biostatistics/kxu001}",

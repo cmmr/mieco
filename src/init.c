@@ -256,9 +256,11 @@ extern SEXP C_tsne_run(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_pacmap_layout(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_pacmap_pairs(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_phate(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_largevis_sgd(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_umap_ab(SEXP, SEXP);
 extern SEXP C_umap_graph(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_umap_rand(SEXP, SEXP, SEXP);
+extern SEXP C_umap_scale(SEXP, SEXP);
 extern SEXP C_umap_sgd(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_umap_spectral(SEXP, SEXP, SEXP);
 extern SEXP C_unifrac(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
@@ -520,9 +522,11 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_pacmap_layout", (DL_FUNC) &C_pacmap_layout, 5},
   {"C_pacmap_pairs",  (DL_FUNC) &C_pacmap_pairs,  6},
   {"C_phate",         (DL_FUNC) &C_phate,         8},
+  {"C_largevis_sgd",  (DL_FUNC) &C_largevis_sgd,  6},
   {"C_umap_ab",       (DL_FUNC) &C_umap_ab,       2},
   {"C_umap_graph",    (DL_FUNC) &C_umap_graph,    5},
   {"C_umap_rand",     (DL_FUNC) &C_umap_rand,     3},
+  {"C_umap_scale",    (DL_FUNC) &C_umap_scale,    2},
   {"C_umap_sgd",      (DL_FUNC) &C_umap_sgd,      6},
   {"C_umap_spectral", (DL_FUNC) &C_umap_spectral, 3},
   {"C_unifrac",   (DL_FUNC) &C_unifrac,   7},

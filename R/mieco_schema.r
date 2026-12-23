@@ -1082,7 +1082,7 @@ schema_wrapper <- function (fn) {
 #'   `links` joins features of `pca`, `rpca` and `rpca_phylo`; `target`, a
 #'   [procrustes()] result's, none of [dist_ord()]'s or [count_ord()]'s;
 #'   `arrows` takes the [ord_biplot()] of every method but the embeddings
-#'   (`tsne`, `umap`, `pacmap`, `phate`, `isomap` and `diffusion_map`); and in
+#'   (`tsne`, `umap`, `pacmap`, `phate`, `largevis`, `isomap` and `diffusion_map`); and in
 #'   [plot_curve()], `groups`, `data`, `axes`, `legend` and `col` apply to
 #'   [ctf()]'s trajectories alone.
 #' * `made_by`: For an argument of type `"result"`: the functions whose

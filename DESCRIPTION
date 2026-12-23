@@ -19,7 +19,7 @@ Authors@R: c(
     person(
       "James", "Melville",
       role    = "cph",
-      comment = "uwot's C++ header library, followed by the UMAP code"),
+      comment = "uwot's C++ header library, followed by the UMAP and LargeVis code"),
     person(
       "scikit-bio development team",
       role    = c("ctb", "cph"),

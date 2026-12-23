@@ -161,6 +161,7 @@
 "dist_ord","dbrda",TRUE,NA,NA,NA,"distances",""
 "dist_ord","diffusion_map",TRUE,NA,NA,NA,"distances",""
 "dist_ord","isomap",TRUE,NA,NA,NA,"distances",""
+"dist_ord","largevis",TRUE,NA,NA,NA,"distances",""
 "dist_ord","mds",TRUE,NA,NA,NA,"distances",""
 "dist_ord","nmds",TRUE,NA,NA,NA,"distances",""
 "dist_ord","pacmap",TRUE,NA,NA,NA,"distances",""
