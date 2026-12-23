@@ -36,6 +36,8 @@ da_wilcoxon(
   gfc_probs = seq(0.1, 0.9, 0.05),
   alpha = 0.05,
   p_adjust = "BH",
+  split = NULL,
+  split_adjust = c("all", "level"),
   cpus = n_cpus()
 )
 
@@ -53,6 +55,8 @@ da_ttest(
   conf_level = 0.95,
   alpha = 0.05,
   p_adjust = "BH",
+  split = NULL,
+  split_adjust = c("all", "level"),
   cpus = n_cpus()
 )
 
@@ -77,6 +81,8 @@ da_lm(
   p_adjust = "BH",
   statistic = c("f", "lrt", "wald"),
   reml = TRUE,
+  split = NULL,
+  split_adjust = c("all", "level"),
   cpus = n_cpus()
 )
 ```
@@ -207,6 +213,24 @@ da_lm(
   the default, as mieco's other DA methods and the benchmarks below;
   `'holm'`, `'hochberg'`, `'hommel'`, `'bonferroni'`, `'BY'`, `'fdr'`,
   `'none'`). `NaN` p-values are left out of the family.
+
+- split:
+
+  To run the method separately within each level of a column of `data`
+  (each body site, say): its name, or one value per sample, as `groups`.
+  The result then has the rows of every level, with p-values adjusted
+  over all of them, and volcano and MA plots with a panel per level: see
+  "Splitting" below, and
+  [mieco_split](https://cmmr.github.io/mieco/reference/mieco_split.md),
+  also for what it takes to run and for the features that a level lacks.
+  Not the same as `strata`. `NULL` (the default) for one analysis of all
+  the samples.
+
+- split_adjust:
+
+  With `split`: `'all'` (the default) adjusts the p-values by `p_adjust`
+  over the features of all the levels together, `'level'` within each
+  level alone.
 
 - cpus:
 
@@ -643,6 +667,52 @@ For large datasets, standard matrix operations may be slow. See
 [`vignette('performance')`](https://cmmr.github.io/mieco/articles/performance.md)
 for details on using optimized formats (e.g. sparse matrices) and
 parallel processing.
+
+## Splitting
+
+`split = "Body Site"` runs the function within each level of that
+column, as if it were called on each level's samples alone, and combines
+what it returns:
+
+- **One result, of the same kind.** Every table has the split column
+  first, a factor in the order of the levels (a factor's own, else
+  sorted), and a column `reason` last.
+  [`split_level()`](https://cmmr.github.io/mieco/reference/mieco_split.md)
+  gives one level's ordinary result.
+
+- **P-values are adjusted over all the levels** (`split_adjust = "all"`,
+  by `p_adjust`): `p_adjusted` corrects for every level tested, within
+  each metric (and model term), and for differential abundance for every
+  feature of every level. Where a pairwise test compares several pairs,
+  over every pair of every level. With `split_adjust = "level"`, each
+  level is adjusted alone. `p_value` is never adjusted.
+
+- **A level that can't be tested** (one group only, too few samples) is
+  a row of `NA`s, with the `reason`, and doesn't count in the
+  adjustment.
+
+- **Plots** draw a panel per level, or one figure with the levels inside
+  it. A plot that can do neither is an error that names those that can.
+
+**`split` is not `strata`.** `strata` belongs to one test of all the
+samples, which compares only samples of the same block (a subject, a
+study): one p-value, for "does the effect hold, given that the blocks
+differ?". `split` makes a separate analysis in each level: a p-value per
+level, for "what is the effect in each level?". Both can be given, for
+different columns.
+
+**Separate tests don't compare the levels.** An effect that is
+significant in the gut and not in the mouth is not evidence that the two
+sites differ: the difference between significant and not significant may
+itself be far from significant. To ask whether the effect differs
+between levels, fit one model with the interaction, such as
+`alpha_lm(x, ~ diet * site, data)`,
+`permanova(dm, ~ diet * site, data, by = "margin")` or
+`da_lm(counts, ~ diet * site, data)`.
+[`print()`](https://rdrr.io/r/base/print.html) ends with that call, in
+your columns' names. See
+[mieco_split](https://cmmr.github.io/mieco/reference/mieco_split.md) for
+an example.
 
 ## References
 

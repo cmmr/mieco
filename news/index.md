@@ -5753,6 +5753,86 @@
     [`alpha_gam()`](https://cmmr.github.io/mieco/reference/alpha_gam.md)
     results (`"pairwise"`, `"means"`, …).
 
+- **`split` on the tests of distances**:
+  [`dist_test()`](https://cmmr.github.io/mieco/reference/dist_test.md)
+  and each test it runs
+  ([`permanova()`](https://cmmr.github.io/mieco/reference/permanova.md),
+  [`anosim()`](https://cmmr.github.io/mieco/reference/anosim.md),
+  [`mrpp()`](https://cmmr.github.io/mieco/reference/mrpp.md),
+  [`permdisp()`](https://cmmr.github.io/mieco/reference/permdisp.md),
+  [`mirkat()`](https://cmmr.github.io/mieco/reference/mirkat.md),
+  [`mantel()`](https://cmmr.github.io/mieco/reference/mantel.md),
+  [`mantel_partial()`](https://cmmr.github.io/mieco/reference/mantel_partial.md)),
+  each level’s on its own samples’ distances.
+
+  - The result is a data frame with a row per level: the statistic, the
+    effect size where that is another number (`r_squared` for
+    [`permanova()`](https://cmmr.github.io/mieco/reference/permanova.md)),
+    the p-value, and that adjusted over the levels.
+    `as.data.frame(x, part = )` gives the terms and the pairs of all
+    levels, each their own family. `strata` and `plots` work within each
+    level.
+  - Its plot,
+    [`plot_dotchart()`](https://cmmr.github.io/mieco/reference/mieco_plots.md),
+    is one chart with a row per level: the effect size, the range of 95%
+    of its permutations behind it, the number of samples and the
+    adjusted p-value.
+    [`plot_bar()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+    and
+    [`plot_null()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+    draw panels.
+  - With too few permutations for any adjusted p-value to reach 0.05, a
+    warning says how many are needed.
+  - [`mirkat()`](https://cmmr.github.io/mieco/reference/mirkat.md),
+    [`mantel()`](https://cmmr.github.io/mieco/reference/mantel.md) and
+    [`mantel_partial()`](https://cmmr.github.io/mieco/reference/mantel_partial.md)
+    have gained `p_adjust`, for `split` alone.
+    `as.data.frame(x, part = 'kernels')` gives
+    [`mirkat()`](https://cmmr.github.io/mieco/reference/mirkat.md)’s
+    table of distance matrices.
+
+- **`split` on differential abundance**:
+  [`da_test()`](https://cmmr.github.io/mieco/reference/da_test.md) and
+  every method it runs.
+
+  - One table with the features of every level, their p-values adjusted
+    over all of them for each coefficient, or within each level
+    (`split_adjust = 'level'`):
+    [`?mieco_split`](https://cmmr.github.io/mieco/reference/mieco_split.md)
+    says what each choice answers. Decisions that are more than an
+    adjusted p-value
+    ([`dirmult_ttest()`](https://cmmr.github.io/mieco/reference/dirmult_ttest.md)’s
+    interval,
+    [`maaslin3()`](https://cmmr.github.io/mieco/reference/maaslin3.md)’s
+    two models,
+    [`ancombc2()`](https://cmmr.github.io/mieco/reference/ancombc.md)’s
+    sensitivity analysis) are made again from the pooled p-values;
+    [`ancom()`](https://cmmr.github.io/mieco/reference/ancom.md) decides
+    within each level, and
+    [`fastancom()`](https://cmmr.github.io/mieco/reference/fastancom.md)’s
+    and [`lefse()`](https://cmmr.github.io/mieco/reference/lefse.md)’s
+    `reject` is each level’s own.
+  - A feature that a level has no counts of is left out of its analysis,
+    and has a row with the `reason`.
+  - [`plot_volcano()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+    and
+    [`plot_ma()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+    draw a panel per level.
+  - A warning says when a level’s coefficients have another reference
+    group, or a test of two groups compares others, than in the other
+    levels.
+  - [`da_table()`](https://cmmr.github.io/mieco/reference/da_table.md)
+    takes a split result. `as.data.frame(x, part = )` gives the other
+    tables of
+    [`da_lm()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md)
+    (`"pairwise"`, `"means"`),
+    [`limma()`](https://cmmr.github.io/mieco/reference/limma_voom.md),
+    [`limma_voom()`](https://cmmr.github.io/mieco/reference/limma_voom.md)
+    and [`edger()`](https://cmmr.github.io/mieco/reference/edger.md)
+    (`"f_test"`) and
+    [`edger_lrt()`](https://cmmr.github.io/mieco/reference/edger_lrt.md)
+    (`"lr_test"`).
+
 - **`split` for ordinations and composition plots.**
 
   - [`dist_ord()`](https://cmmr.github.io/mieco/reference/dist_ord.md),

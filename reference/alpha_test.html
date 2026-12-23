@@ -221,7 +221,8 @@ sorted), and a column <code>reason</code> last. <code><a href="mieco_split.html"
 ordinary result.</p></li>
 <li><p><strong>P-values are adjusted over all the levels</strong> (<code>split_adjust = "all"</code>,
 by <code>p_adjust</code>): <code>p_adjusted</code> corrects for every level tested, within
-each metric (and model term). Where a pairwise test compares several
+each metric (and model term), and for differential abundance for every
+feature of every level. Where a pairwise test compares several
 pairs, over every pair of every level. With <code>split_adjust = "level"</code>,
 each level is adjusted alone. <code>p_value</code> is never adjusted.</p></li>
 <li><p><strong>A level that can't be tested</strong> (one group only, too few samples) is a
@@ -238,8 +239,8 @@ different columns.</p>
 significant in the gut and not in the mouth is not evidence that the two
 sites differ: the difference between significant and not significant may
 itself be far from significant. To ask whether the effect differs
-between levels, fit one model with the interaction, such as <code>alpha_lm(x, ~ diet * site, data)</code>. <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> ends with that call, in your columns'
-names. See <a href="mieco_split.html">mieco_split</a> for an example.</p>
+between levels, fit one model with the interaction, such as <code>alpha_lm(x, ~ diet * site, data)</code>, <code>permanova(dm, ~ diet * site, data, by = "margin")</code> or <code>da_lm(counts, ~ diet * site, data)</code>. <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> ends with
+that call, in your columns' names. See <a href="mieco_split.html">mieco_split</a> for an example.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

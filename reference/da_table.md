@@ -53,6 +53,12 @@ methods, the intercept left out), in the order of `x`:
 
 - `reject`: the method's own decision.
 
+Of a result made with `split`
+([mieco_split](https://cmmr.github.io/mieco/reference/mieco_split.md)),
+the rows of every level, with the split column first and `reason` last.
+(Such a table has several rows per feature: draw the split result
+itself, not its `da_table()`.)
+
 Attributes: `method` (the method's id), `effect_name` (the name of the
 effect's column in `x`, or `NA`), `log_base` (the base of the effect's
 logs, or `NA`), `alpha` and `p_adjust`.

@@ -231,9 +231,10 @@ what it returns:
 
 - **P-values are adjusted over all the levels** (`split_adjust = "all"`,
   by `p_adjust`): `p_adjusted` corrects for every level tested, within
-  each metric (and model term). Where a pairwise test compares several
-  pairs, over every pair of every level. With `split_adjust = "level"`,
-  each level is adjusted alone. `p_value` is never adjusted.
+  each metric (and model term), and for differential abundance for every
+  feature of every level. Where a pairwise test compares several pairs,
+  over every pair of every level. With `split_adjust = "level"`, each
+  level is adjusted alone. `p_value` is never adjusted.
 
 - **A level that can't be tested** (one group only, too few samples) is
   a row of `NA`s, with the `reason`, and doesn't count in the
@@ -254,7 +255,9 @@ significant in the gut and not in the mouth is not evidence that the two
 sites differ: the difference between significant and not significant may
 itself be far from significant. To ask whether the effect differs
 between levels, fit one model with the interaction, such as
-`alpha_lm(x, ~ diet * site, data)`.
+`alpha_lm(x, ~ diet * site, data)`,
+`permanova(dm, ~ diet * site, data, by = "margin")` or
+`da_lm(counts, ~ diet * site, data)`.
 [`print()`](https://rdrr.io/r/base/print.html) ends with that call, in
 your columns' names. See
 [mieco_split](https://cmmr.github.io/mieco/reference/mieco_split.md) for

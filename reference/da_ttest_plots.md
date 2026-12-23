@@ -145,7 +145,10 @@ the `plot_*()` function, after `x`:
 - `labels`: How many of the differentially abundant features to name (in
   the volcano, effect and MA plots), those with the smallest adjusted
   p-values. In the rank plot, the highlighted features with the largest
-  effects. Default `10`; `0` for none.
+  effects. Default `10` (`3` in each panel of a result made with
+  `split`, see
+  [mieco_split](https://cmmr.github.io/mieco/reference/mieco_split.md));
+  `0` for none.
 
 - `n_features`: For
   [`plot_forest()`](https://cmmr.github.io/mieco/reference/mieco_plots.md):

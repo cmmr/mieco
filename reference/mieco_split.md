@@ -42,7 +42,18 @@ and each of its tests
 [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md),
 [`alpha_cor()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md),
 [`alpha_gam()`](https://cmmr.github.io/mieco/reference/alpha_gam.md) and
-[`alpha_clme()`](https://cmmr.github.io/mieco/reference/alpha_clme.md)).
+[`alpha_clme()`](https://cmmr.github.io/mieco/reference/alpha_clme.md));
+[`dist_test()`](https://cmmr.github.io/mieco/reference/dist_test.md) and
+each of its tests
+([`permanova()`](https://cmmr.github.io/mieco/reference/permanova.md),
+[`anosim()`](https://cmmr.github.io/mieco/reference/anosim.md),
+[`mrpp()`](https://cmmr.github.io/mieco/reference/mrpp.md),
+[`permdisp()`](https://cmmr.github.io/mieco/reference/permdisp.md),
+[`mirkat()`](https://cmmr.github.io/mieco/reference/mirkat.md),
+[`mantel()`](https://cmmr.github.io/mieco/reference/mantel.md) and
+[`mantel_partial()`](https://cmmr.github.io/mieco/reference/mantel_partial.md));
+and [`da_test()`](https://cmmr.github.io/mieco/reference/da_test.md) and
+every differential abundance method that it runs.
 [`mieco_schema()`](https://cmmr.github.io/mieco/reference/mieco_schema.md)'s
 entries say so for a program (`split`).
 
@@ -66,9 +77,10 @@ what it returns:
 
 - **P-values are adjusted over all the levels** (`split_adjust = "all"`,
   by `p_adjust`): `p_adjusted` corrects for every level tested, within
-  each metric (and model term). Where a pairwise test compares several
-  pairs, over every pair of every level. With `split_adjust = "level"`,
-  each level is adjusted alone. `p_value` is never adjusted.
+  each metric (and model term), and for differential abundance for every
+  feature of every level. Where a pairwise test compares several pairs,
+  over every pair of every level. With `split_adjust = "level"`, each
+  level is adjusted alone. `p_value` is never adjusted.
 
 - **A level that can't be tested** (one group only, too few samples) is
   a row of `NA`s, with the `reason`, and doesn't count in the
@@ -89,7 +101,9 @@ significant in the gut and not in the mouth is not evidence that the two
 sites differ: the difference between significant and not significant may
 itself be far from significant. To ask whether the effect differs
 between levels, fit one model with the interaction, such as
-`alpha_lm(x, ~ diet * site, data)`.
+`alpha_lm(x, ~ diet * site, data)`,
+`permanova(dm, ~ diet * site, data, by = "margin")` or
+`da_lm(counts, ~ diet * site, data)`.
 [`print()`](https://rdrr.io/r/base/print.html) ends with that call, in
 your columns' names. See mieco_split for an example.
 
@@ -113,10 +127,15 @@ threads of `cpus`; results are the same for any number.
 
 **Adjustment.** Which tests are adjusted together: each metric's, over
 all levels, apart from the other metrics; of a model, each term's; the
-pairs of groups apart from the overall tests. Adjusting over the levels
-keeps the chance of any false positive in the figure as low as promised;
-adjusting within each level suits levels that are separate studies, each
-read by itself. With `p_adjust = "none"`, nothing is adjusted.
+pairs of groups apart from the overall tests; for differential
+abundance, the features of all levels, for each coefficient (as each
+method does within one table:
+[`maaslin2()`](https://cmmr.github.io/mieco/reference/maaslin2.md) and
+[`maaslin3()`](https://cmmr.github.io/mieco/reference/maaslin3.md) over
+the coefficients too). Adjusting over the levels keeps the chance of any
+false positive in the figure as low as promised; adjusting within each
+level suits levels that are separate studies, each read by itself. With
+`p_adjust = "none"`, nothing is adjusted.
 
 **Warnings** that several levels give are given once, naming the levels.
 When no level can be tested, that is an error, the function's own.
@@ -139,6 +158,109 @@ and:
 `as.data.frame(x, part = "levels")` gives the levels' table;
 [`result_parts()`](https://cmmr.github.io/mieco/reference/as.data.frame.mieco.md)
 lists the others.
+
+## Tests of distances
+
+Each level's test is of the distances between its own samples, a part of
+`dm`: an ordinary test of that level. `strata` and `plots` keep their
+meaning within it:
+`permanova(dm, 'treatment', meta, plots = 'subject', split = 'site')`
+permutes whole subjects in each site.
+
+The result of a test is a list, but a split result is a data frame, with
+a row per level: the columns that
+[`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html) gives of
+the test, `p_adjusted`, and the effect size where it isn't the statistic
+(`r_squared` of
+[`permanova()`](https://cmmr.github.io/mieco/reference/permanova.md),
+`a` of [`mrpp()`](https://cmmr.github.io/mieco/reference/mrpp.md)).
+`as.data.frame(x, part = )` gives the other tables of all levels,
+`"table"` (the model's terms, each adjusted over the levels),
+`"pairwise"` and
+[`mirkat()`](https://cmmr.github.io/mieco/reference/mirkat.md)'s
+`"kernels"`; other fields, such as
+[`anosim()`](https://cmmr.github.io/mieco/reference/anosim.md)'s
+`ranks`, are in each level's own result (`split_level()`).
+
+**Permutations.** The smallest p-value that a permutation test can give
+is 1 / (`permutations` + 1), so that adjusted (by Holm's method or
+Bonferroni's) over `m` tests, nothing is below `m` / (`permutations` +
+1): with the default 999, more than 50 tests can't reach 0.05, and ten
+levels of four groups already have 60 pairs. A warning then says how
+many permutations are needed. A `permutations` matrix, which is for all
+the samples, can't be split.
+
+**Levels of different sizes.** An \\R^2\\ is larger by chance in a level
+of few samples. The chart of a split test shows, behind each level's
+dot, the range that 95% of its permutations are in: compare the dot with
+that before comparing it with another level's.
+
+## Differential abundance
+
+**Over all levels, or within each?** The two answer different questions.
+Over all levels (the default), the table is one list of findings, of
+which a share of at most `alpha` is expected to be false: "which
+features differ somewhere?". One threshold then serves every level, and
+one line every volcano plot. But the Benjamini-Hochberg adjustment (the
+default `p_adjust`) shares it out: a level full of real differences
+lowers the bar for the others, among whose findings more than `alpha`
+may be false, and a level without any raises it.
+`split_adjust = "level"` keeps the promise within each level, "which
+features differ in the gut?", as if it were a study of its own, and says
+nothing of the whole: over many levels without any true difference, some
+will have findings. Choose before looking at the results. (Holm's and
+Bonferroni's methods don't share out: over all levels, they are only
+stricter.)
+
+**Features that a level lacks.** A feature with no counts in any of a
+level's samples is left out of its analysis, as it is not in the table
+of a study of that level alone. (A method that replaces zeros would test
+it, on nothing but the samples' depths.) It has a row all the same, last
+among the level's, with `NA`s and the `reason`, as have the features
+that the method itself couldn't test there, or filtered. A level's
+result (`split_level()`) is therefore that of the same call on its
+samples and the features they have. A `pseudocount` of `"auto"`, size
+factors, dispersions and the like are each level's own.
+
+**What a coefficient compares.** Models take the first group as the
+reference; in a level that has no sample of it, that is the next one,
+and the coefficients of that level are other comparisons than those of
+the rest. A warning says so. Tests of two groups compare the first with
+the others, or the two of a level: give `contrast` to compare the same
+two everywhere.
+
+**Methods whose decisions are not an adjusted p-value.**
+[`ancom()`](https://cmmr.github.io/mieco/reference/ancom.md) counts
+rejected log ratios, so it decides within each level, and
+`split_adjust = "all"` is an error. The `reject` of
+[`fastancom()`](https://cmmr.github.io/mieco/reference/fastancom.md) and
+[`lefse()`](https://cmmr.github.io/mieco/reference/lefse.md) is each
+level's own too, while `p_adjusted` is adjusted as you ask.
+[`dirmult_ttest()`](https://cmmr.github.io/mieco/reference/dirmult_ttest.md),
+whose interval must also exclude 0,
+[`maaslin3()`](https://cmmr.github.io/mieco/reference/maaslin3.md) and
+the sensitivity analysis of
+[`ancombc2()`](https://cmmr.github.io/mieco/reference/ancombc.md) decide
+again from the p-values adjusted over the levels. The features that
+[`deseq2()`](https://cmmr.github.io/mieco/reference/deseq2.md)'s
+independent filter leaves out, by a cutoff that it chooses in each
+level, stay out.
+[`ancombc_pairwise()`](https://cmmr.github.io/mieco/reference/ancombc_global.md)
+and the other post-hoc tests take one level's result.
+
+**What it takes.** One fit of the method per level, one after another,
+each with all the threads of `cpus`. A level has fewer samples than the
+whole, so that a split takes less than as many times longer as there are
+levels for most methods: with 200 samples of 300 features in 5 levels,
+up to about 5 times the unsplit analysis, and still a second or less.
+The slow methods are slow here too:
+[`dirmult_lm()`](https://cmmr.github.io/mieco/reference/dirmult_lm.md)
+(1.5 times), and above all
+[`rademu()`](https://cmmr.github.io/mieco/reference/rademu.md), whose
+fits are harder with few samples (8 times). Rare features, of which a
+level has more, cost time and power: leave them out first
+([`filter_features()`](https://cmmr.github.io/mieco/reference/filter_features.md)).
+The result keeps every level's own fit.
 
 ## Splitting an ordination
 
@@ -203,6 +325,25 @@ with one title, legend and caption:
 - [`plot_forest()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
   draws one forest, with the pairs of each level under its name.
 
+- [`plot_dotchart()`](https://cmmr.github.io/mieco/reference/mieco_plots.md),
+  the default for tests of distances, draws a row per level, with its
+  effect size and adjusted p-value (see
+  [test_plots](https://cmmr.github.io/mieco/reference/test_plots.md)).
+  [`plot_bar()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  and
+  [`plot_null()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  draw a panel per level.
+
+- [`plot_volcano()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  and
+  [`plot_ma()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  of differential abundance draw a panel per level, with `alpha`'s line
+  in each. They name the 3 most significant features of each panel
+  (`labels`), as many as have room. A model's panels show one
+  coefficient (`covariate`), by default the first of the term of
+  interest. Their other plots, with a row per feature, are for one
+  level.
+
 - [`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
   of an ordination,
   [`plot_envfit()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
@@ -227,11 +368,14 @@ The figure takes the whole page. Beside the plot's own arguments:
 
 - `max_panels`: the most levels to draw, the first ones; the caption
   says how many are left out. Fewer are drawn where the page is too
-  small for that many. Default: `12`.
+  small for that many. Default: `12` (for
+  [`plot_dotchart()`](https://cmmr.github.io/mieco/reference/mieco_plots.md),
+  which takes a row per level, `50`).
 
 - `shared_axes`: which axes the panels share: `"both"`, `"x"`, `"y"` or
   `"none"`. `NULL` (the default) for the plot's own choice, `"both"` for
-  those of alpha diversity, `"none"` for those of ordinations.
+  those of alpha diversity and differential abundance, `"none"` for
+  those of ordinations.
 
 ## References
 
@@ -248,6 +392,8 @@ significance. *Nature Neuroscience*, 14(9), 1105-1107.
 ## See also
 
 [`alpha_test()`](https://cmmr.github.io/mieco/reference/alpha_test.md),
+[`dist_test()`](https://cmmr.github.io/mieco/reference/dist_test.md),
+[`da_test()`](https://cmmr.github.io/mieco/reference/da_test.md),
 [mieco_plots](https://cmmr.github.io/mieco/reference/mieco_plots.md)
 
 ## Examples
@@ -328,6 +474,56 @@ significance. *Nature Neuroscience*, 14(9), 1105-1107.
     plot_forest(res)
 
 
+    # Do the communities differ with diet, in each site? Tests of the
+    # distances, a row per site.
+    counts <- matrix(rpois(72 * 20, 20), 72, 20, dimnames = list(NULL, paste0('f', 1:20)))
+    gut_high <- meta$site == 'gut' & meta$diet == 'high'
+    counts[gut_high, 1:4] <- counts[gut_high, 1:4] * 3
+    res <- permanova(bray(counts), 'diet', meta, split = 'site')
+    res
+#> # A data.frame: 3 × 10
+#> # Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity, Split by site
+#> # Split by site: 3 levels
+#> # Permutations: 999 (free)
+#>   site  test      stat_name statistic r_squared p_value p_adjusted       z
+#>   <fct> <chr>     <chr>         <dbl>     <dbl>   <dbl>      <dbl>   <dbl>
+#> 1 gut   permanova F            34.1      0.608    0.001      0.003 30.9
+#> 2 oral  permanova F             1.73     0.0729   0.038      0.076  1.99
+#> 3 skin  permanova F             0.967    0.0421   0.509      0.509 -0.0808
+#> # … 2 more columns: n_perm <int>, n_samples <int>
+#> # Attributes: method, n_samples, permutation, by, p_adjust, table, split, fits
+#> 
+#> # P-values adjusted by Holm's method over the 3 levels.
+#> # These tests don't say whether the effect differs between the levels of site.
+#> #   For that, test the interaction: permanova(dm, ~ diet * site, data, by =
+#> #   "margin").
+    plot(res)
+#> Plotting with plot_dotchart(). Also available for this object: plot_null().
+
+
+    # Which features? A volcano plot per site.
+    res <- linda(counts, groups = 'diet', data = meta, split = 'site')
+    head(res)
+#> # A data.frame: 6 × 10
+#> # LinDA
+#> # Split by site: 3 levels
+#>   site  feature covariate log2_fc    se      t   dof  p_value p_adjusted reject
+#>   <fct> <chr>   <chr>       <dbl> <dbl>  <dbl> <dbl>    <dbl>      <dbl>  <lgl>
+#> 1 gut   f1      dietlow   -1.7    0.113 -15       22 5.16e-13   1.55e-11   TRUE
+#> 2 gut   f2      dietlow   -1.55   0.135 -11.5     22 9.35e-11   1.87e-09   TRUE
+#> 3 gut   f3      dietlow   -1.32   0.136  -9.72    22 2.01e-09   3.02e-08   TRUE
+#> 4 gut   f4      dietlow   -1.45   0.095 -15.3     22  3.3e-13   1.55e-11   TRUE
+#> 5 gut   f5      dietlow    0.0716 0.156   0.46    22     0.65      0.949  FALSE
+#> 6 gut   f6      dietlow   -0.202  0.143  -1.41    22    0.173      0.618  FALSE
+#> # Attributes: method, n_samples, alpha, log_base, formula, term,
+#> #   zero_handling, outlier_pct, p_adjust, split, fits
+#> 
+#> # P-values adjusted by Benjamini-Hochberg over the 3 levels.
+#> # These tests don't say whether the effect differs between the levels of site.
+#> #   For that, test the interaction: linda(counts, ~ diet * site, data).
+    plot_volcano(res)
+
+
     # An ordination of each site's samples, in panels.
     counts <- matrix(rpois(72 * 10, 20), 72)
     counts[meta$diet == 'high', 1:3] <- 2 * counts[meta$diet == 'high', 1:3]
@@ -336,13 +532,13 @@ significance. *Nature Neuroscience*, 14(9), 1105-1107.
 
     as.data.frame(ord, part = 'axes')
 #>   site  axis eigenvalue proportion reason
-#> 1  gut PCoA1 0.20350920  0.5428213   <NA>
-#> 2  gut PCoA2 0.05808141  0.1549209   <NA>
-#> 3  gut PCoA3 0.04120182  0.1098979   <NA>
-#> 4 oral PCoA1 0.14931667  0.4548649   <NA>
-#> 5 oral PCoA2 0.04192761  0.1277245   <NA>
-#> 6 oral PCoA3 0.03718001  0.1132618   <NA>
-#> 7 skin PCoA1 0.20780124  0.4925651   <NA>
-#> 8 skin PCoA2 0.06853562  0.1624545   <NA>
-#> 9 skin PCoA3 0.05471513  0.1296949   <NA>
+#> 1  gut PCoA1 0.16605120 0.49239357   <NA>
+#> 2  gut PCoA2 0.04467665 0.13248020   <NA>
+#> 3  gut PCoA3 0.04026445 0.11939663   <NA>
+#> 4 oral PCoA1 0.17560938 0.52114976   <NA>
+#> 5 oral PCoA2 0.04603424 0.13661418   <NA>
+#> 6 oral PCoA3 0.03304938 0.09807948   <NA>
+#> 7 skin PCoA1 0.16722137 0.53132836   <NA>
+#> 8 skin PCoA2 0.04643532 0.14754335   <NA>
+#> 9 skin PCoA3 0.03628926 0.11530533   <NA>
 ```

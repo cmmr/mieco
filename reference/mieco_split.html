@@ -95,8 +95,11 @@ couldn't be tested, with the reason.</p>
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>The functions that take <code>split</code>: <code><a href="alpha_test.html">alpha_test()</a></code> and each of its tests
 (<code><a href="alpha_wilcoxon.html">alpha_wilcoxon()</a></code>, <code><a href="alpha_wilcoxon.html">alpha_ttest()</a></code>, <code><a href="alpha_wilcoxon.html">alpha_kruskal()</a></code>, <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>,
-<code><a href="alpha_wilcoxon.html">alpha_cor()</a></code>, <code><a href="alpha_gam.html">alpha_gam()</a></code> and <code><a href="alpha_clme.html">alpha_clme()</a></code>). <code><a href="mieco_schema.html">mieco_schema()</a></code>'s
-entries say so for a program (<code>split</code>).</p>
+<code><a href="alpha_wilcoxon.html">alpha_cor()</a></code>, <code><a href="alpha_gam.html">alpha_gam()</a></code> and <code><a href="alpha_clme.html">alpha_clme()</a></code>); <code><a href="dist_test.html">dist_test()</a></code> and each
+of its tests (<code><a href="permanova.html">permanova()</a></code>, <code><a href="anosim.html">anosim()</a></code>, <code><a href="mrpp.html">mrpp()</a></code>, <code><a href="permdisp.html">permdisp()</a></code>,
+<code><a href="mirkat.html">mirkat()</a></code>, <code><a href="mantel.html">mantel()</a></code> and <code><a href="mantel_partial.html">mantel_partial()</a></code>); and <code><a href="da_test.html">da_test()</a></code> and every
+differential abundance method that it runs. <code><a href="mieco_schema.html">mieco_schema()</a></code>'s entries say
+so for a program (<code>split</code>).</p>
 <p>Of ordinations: <code><a href="dist_ord.html">dist_ord()</a></code>, <code><a href="count_ord.html">count_ord()</a></code> and each of their methods
 (see "Splitting an ordination"). Of plots of a count table:
 <code><a href="plot_composition.html">plot_composition()</a></code>.</p>
@@ -114,7 +117,8 @@ sorted), and a column <code>reason</code> last. <code>split_level()</code> gives
 ordinary result.</p></li>
 <li><p><strong>P-values are adjusted over all the levels</strong> (<code>split_adjust = "all"</code>,
 by <code>p_adjust</code>): <code>p_adjusted</code> corrects for every level tested, within
-each metric (and model term). Where a pairwise test compares several
+each metric (and model term), and for differential abundance for every
+feature of every level. Where a pairwise test compares several
 pairs, over every pair of every level. With <code>split_adjust = "level"</code>,
 each level is adjusted alone. <code>p_value</code> is never adjusted.</p></li>
 <li><p><strong>A level that can't be tested</strong> (one group only, too few samples) is a
@@ -131,8 +135,8 @@ different columns.</p>
 significant in the gut and not in the mouth is not evidence that the two
 sites differ: the difference between significant and not significant may
 itself be far from significant. To ask whether the effect differs
-between levels, fit one model with the interaction, such as <code>alpha_lm(x, ~ diet * site, data)</code>. <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> ends with that call, in your columns'
-names. See mieco_split for an example.</p>
+between levels, fit one model with the interaction, such as <code>alpha_lm(x, ~ diet * site, data)</code>, <code>permanova(dm, ~ diet * site, data, by = "margin")</code> or <code>da_lm(counts, ~ diet * site, data)</code>. <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> ends with
+that call, in your columns' names. See mieco_split for an example.</p>
     </div>
     <div class="section level2">
     <h2 id="details-of-the-split">Details of the split<a class="anchor" aria-label="anchor" href="#details-of-the-split"></a></h2>
@@ -153,7 +157,9 @@ own <code>seed</code>. Levels run one after another, each with all the threads o
 <code>cpus</code>; results are the same for any number.</p>
 <p><strong>Adjustment.</strong> Which tests are adjusted together: each metric's, over all
 levels, apart from the other metrics; of a model, each term's; the pairs
-of groups apart from the overall tests. Adjusting over the levels keeps the
+of groups apart from the overall tests; for differential abundance, the
+features of all levels, for each coefficient (as each method does within
+one table: <code><a href="maaslin2.html">maaslin2()</a></code> and <code><a href="maaslin3.html">maaslin3()</a></code> over the coefficients too). Adjusting over the levels keeps the
 chance of any false positive in the figure as low as promised;
 adjusting within each level suits levels that are separate studies, each
 read by itself. With <code>p_adjust = "none"</code>, nothing is adjusted.</p>
@@ -172,6 +178,84 @@ for those left out), and <code>fn</code> (the function).</p></li>
 <li><p><code>fits</code>: the levels' own results, named by level.</p></li>
 </ul><p><code>as.data.frame(x, part = "levels")</code> gives the levels' table;
 <code><a href="as.data.frame.mieco.html">result_parts()</a></code> lists the others.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="tests-of-distances">Tests of distances<a class="anchor" aria-label="anchor" href="#tests-of-distances"></a></h2>
+
+
+
+<p>Each level's test is of the distances between its own samples, a part of
+<code>dm</code>: an ordinary test of that level. <code>strata</code> and <code>plots</code> keep their
+meaning within it: <code>permanova(dm, 'treatment', meta, plots = 'subject', split = 'site')</code> permutes whole subjects in each site.</p>
+<p>The result of a test is a list, but a split result is a data frame, with
+a row per level: the columns that <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code> gives of the test,
+<code>p_adjusted</code>, and the effect size where it isn't the statistic
+(<code>r_squared</code> of <code><a href="permanova.html">permanova()</a></code>, <code>a</code> of <code><a href="mrpp.html">mrpp()</a></code>). <code>as.data.frame(x, part = )</code> gives the other tables of all levels, <code>"table"</code> (the model's terms, each
+adjusted over the levels), <code>"pairwise"</code> and <code><a href="mirkat.html">mirkat()</a></code>'s <code>"kernels"</code>; other
+fields, such as <code><a href="anosim.html">anosim()</a></code>'s <code>ranks</code>, are in each level's own result
+(<code>split_level()</code>).</p>
+<p><strong>Permutations.</strong> The smallest p-value that a permutation test can give
+is 1 / (<code>permutations</code> + 1), so that adjusted (by Holm's method or
+Bonferroni's) over <code>m</code> tests, nothing is below <code>m</code> / (<code>permutations</code> + 1):
+with the default 999, more than 50 tests can't reach 0.05, and ten levels
+of four groups already have 60 pairs. A warning then says how many
+permutations are needed. A <code>permutations</code> matrix, which is for all the
+samples, can't be split.</p>
+<p><strong>Levels of different sizes.</strong> An \(R^2\) is larger by chance in a level
+of few samples. The chart of a split test shows, behind each level's dot,
+the range that 95% of its permutations are in: compare the dot with that
+before comparing it with another level's.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="differential-abundance">Differential abundance<a class="anchor" aria-label="anchor" href="#differential-abundance"></a></h2>
+
+
+
+<p><strong>Over all levels, or within each?</strong> The two answer different questions.
+Over all levels (the default), the table is one list of findings, of
+which a share of at most <code>alpha</code> is expected to be false: "which features
+differ somewhere?". One threshold then serves every level, and one line
+every volcano plot. But the Benjamini-Hochberg adjustment (the default
+<code>p_adjust</code>) shares it out: a level full of real differences lowers the bar
+for the others, among whose findings more than <code>alpha</code> may be false, and a
+level without any raises it. <code>split_adjust = "level"</code> keeps the promise
+within each level, "which features differ in the gut?", as if it were a
+study of its own, and says nothing of the whole: over many levels without
+any true difference, some will have findings. Choose before looking at
+the results. (Holm's and Bonferroni's methods don't share out: over all
+levels, they are only stricter.)</p>
+<p><strong>Features that a level lacks.</strong> A feature with no counts in any of a
+level's samples is left out of its analysis, as it is not in the table of
+a study of that level alone. (A method that replaces zeros would test it,
+on nothing but the samples' depths.) It has a row all the same, last among
+the level's, with <code>NA</code>s and the <code>reason</code>, as have the features that the
+method itself couldn't test there, or filtered. A level's result
+(<code>split_level()</code>) is therefore that of the same call on its samples and the
+features they have. A <code>pseudocount</code> of <code>"auto"</code>, size factors, dispersions
+and the like are each level's own.</p>
+<p><strong>What a coefficient compares.</strong> Models take the first group as the
+reference; in a level that has no sample of it, that is the next one, and
+the coefficients of that level are other comparisons than those of the
+rest. A warning says so. Tests of two groups compare the first with the
+others, or the two of a level: give <code>contrast</code> to compare the same two
+everywhere.</p>
+<p><strong>Methods whose decisions are not an adjusted p-value.</strong> <code><a href="ancom.html">ancom()</a></code> counts
+rejected log ratios, so it decides within each level, and <code>split_adjust = "all"</code> is an error. The <code>reject</code> of <code><a href="fastancom.html">fastancom()</a></code> and <code><a href="lefse.html">lefse()</a></code> is each
+level's own too, while <code>p_adjusted</code> is adjusted as you ask.
+<code><a href="dirmult_ttest.html">dirmult_ttest()</a></code>, whose interval must also exclude 0, <code><a href="maaslin3.html">maaslin3()</a></code> and
+the sensitivity analysis of <code><a href="ancombc.html">ancombc2()</a></code> decide again from the p-values
+adjusted over the levels. The features that <code><a href="deseq2.html">deseq2()</a></code>'s independent
+filter leaves out, by a cutoff that it chooses in each level, stay out.
+<code><a href="ancombc_global.html">ancombc_pairwise()</a></code> and the other post-hoc tests take one level's result.</p>
+<p><strong>What it takes.</strong> One fit of the method per level, one after another,
+each with all the threads of <code>cpus</code>. A level has fewer samples than the
+whole, so that a split takes less than as many times longer as there are
+levels for most methods: with 200 samples of 300 features in 5 levels, up
+to about 5 times the unsplit analysis, and still a second or less. The
+slow methods are slow here too: <code><a href="dirmult_lm.html">dirmult_lm()</a></code> (1.5 times), and above all
+<code><a href="rademu.html">rademu()</a></code>, whose fits are harder with few samples (8 times). Rare
+features, of which a level has more, cost time and power: leave them out
+first (<code><a href="filter_features.html">filter_features()</a></code>). The result keeps every level's own fit.</p>
     </div>
     <div class="section level2">
     <h2 id="splitting-an-ordination">Splitting an ordination<a class="anchor" aria-label="anchor" href="#splitting-an-ordination"></a></h2>
@@ -217,6 +301,14 @@ compared: every panel keeps a place for every group. A level that
 couldn't be tested has a panel too, with the reason.</p></li>
 <li><p><code><a href="mieco_plots.html">plot_forest()</a></code> draws one forest, with the pairs of each level under
 its name.</p></li>
+<li><p><code><a href="mieco_plots.html">plot_dotchart()</a></code>, the default for tests of distances, draws a row per
+level, with its effect size and adjusted p-value (see <a href="test_plots.html">test_plots</a>).
+<code><a href="mieco_plots.html">plot_bar()</a></code> and <code><a href="mieco_plots.html">plot_null()</a></code> draw a panel per level.</p></li>
+<li><p><code><a href="mieco_plots.html">plot_volcano()</a></code> and <code><a href="mieco_plots.html">plot_ma()</a></code> of differential abundance draw a panel
+per level, with <code>alpha</code>'s line in each. They name the 3 most significant
+features of each panel (<code>labels</code>), as many as have room. A model's panels
+show one coefficient (<code>covariate</code>), by default the first of the term of
+interest. Their other plots, with a row per feature, are for one level.</p></li>
 <li><p><code><a href="mieco_plots.html">plot_scatter()</a></code> of an ordination, <code><a href="mieco_plots.html">plot_envfit()</a></code> and <code><a href="mieco_plots.html">plot_contour()</a></code>
 draw a panel per level, each with axes of its own. The functions' other
 plot, <code><a href="mieco_plots.html">plot_rank()</a></code>, is for one level: it names features, by loadings on
@@ -228,10 +320,12 @@ says. A single level is drawn as an ordinary plot.</p>
 default) for all.</p></li>
 <li><p><code>max_panels</code>: the most levels to draw, the first ones; the caption
 says how many are left out. Fewer are drawn where the page is too
-small for that many. Default: <code>12</code>.</p></li>
+small for that many. Default: <code>12</code> (for <code><a href="mieco_plots.html">plot_dotchart()</a></code>, which takes
+a row per level, <code>50</code>).</p></li>
 <li><p><code>shared_axes</code>: which axes the panels share: <code>"both"</code>, <code>"x"</code>, <code>"y"</code> or
 <code>"none"</code>. <code>NULL</code> (the default) for the plot's own choice, <code>"both"</code> for
-those of alpha diversity, <code>"none"</code> for those of ordinations.</p></li>
+those of alpha diversity and differential abundance, <code>"none"</code> for those
+of ordinations.</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -240,7 +334,7 @@ those of alpha diversity, <code>"none"</code> for those of ordinations.</p></li>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="alpha_test.html">alpha_test()</a></code>, <a href="mieco_plots.html">mieco_plots</a></p></div>
+    <div class="dont-index"><p><code><a href="alpha_test.html">alpha_test()</a></code>, <code><a href="dist_test.html">dist_test()</a></code>, <code><a href="da_test.html">da_test()</a></code>, <a href="mieco_plots.html">mieco_plots</a></p></div>
     </div>
 
     <div class="section level2">
@@ -320,23 +414,73 @@ those of alpha diversity, <code>"none"</code> for those of ordinations.</p></li>
 <span class="r-in"><span>    <span class="fu"><a href="mieco_plots.html">plot_forest</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="mieco_split-2.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
+<span class="r-in"><span>    <span class="co"># Do the communities differ with diet, in each site? Tests of the</span></span></span>
+<span class="r-in"><span>    <span class="co"># distances, a row per site.</span></span></span>
+<span class="r-in"><span>    <span class="va">counts</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Poisson.html" class="external-link">rpois</a></span><span class="op">(</span><span class="fl">72</span> <span class="op">*</span> <span class="fl">20</span>, <span class="fl">20</span><span class="op">)</span>, <span class="fl">72</span>, <span class="fl">20</span>, dimnames <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="cn">NULL</span>, <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">'f'</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">20</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="va">gut_high</span> <span class="op">&lt;-</span> <span class="va">meta</span><span class="op">$</span><span class="va">site</span> <span class="op">==</span> <span class="st">'gut'</span> <span class="op">&amp;</span> <span class="va">meta</span><span class="op">$</span><span class="va">diet</span> <span class="op">==</span> <span class="st">'high'</span></span></span>
+<span class="r-in"><span>    <span class="va">counts</span><span class="op">[</span><span class="va">gut_high</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">counts</span><span class="op">[</span><span class="va">gut_high</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span> <span class="op">*</span> <span class="fl">3</span></span></span>
+<span class="r-in"><span>    <span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="permanova.html">permanova</a></span><span class="op">(</span><span class="fu"><a href="bray.html">bray</a></span><span class="op">(</span><span class="va">counts</span><span class="op">)</span>, <span class="st">'diet'</span>, <span class="va">meta</span>, split <span class="op">=</span> <span class="st">'site'</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="va">res</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 3 × 10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity, Split by site</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Split by site: 3 levels</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Permutations: 999 (free)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   site  test      stat_name statistic r_squared p_value p_adjusted       z</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   &lt;fct&gt; &lt;chr&gt;     &lt;chr&gt;         &lt;dbl&gt;     &lt;dbl&gt;   &lt;dbl&gt;      &lt;dbl&gt;   &lt;dbl&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 gut   permanova F            34.1      0.608    0.001      0.003 30.9</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 oral  permanova F             1.73     0.0729   0.038      0.076  1.99</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 skin  permanova F             0.967    0.0421   0.509      0.509 -0.0808</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # … 2 more columns: n_perm &lt;int&gt;, n_samples &lt;int&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, n_samples, permutation, by, p_adjust, table, split, fits</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # P-values adjusted by Holm's method over the 3 levels.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # These tests don't say whether the effect differs between the levels of site.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   For that, test the interaction: permanova(dm, ~ diet * site, data, by =</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   "margin").</span>
+<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Plotting with plot_dotchart(). Also available for this object: plot_null().</span>
+<span class="r-plt img"><img src="mieco_split-3.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span>    <span class="co"># Which features? A volcano plot per site.</span></span></span>
+<span class="r-in"><span>    <span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="linda.html">linda</a></span><span class="op">(</span><span class="va">counts</span>, groups <span class="op">=</span> <span class="st">'diet'</span>, data <span class="op">=</span> <span class="va">meta</span>, split <span class="op">=</span> <span class="st">'site'</span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 6 × 10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # LinDA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Split by site: 3 levels</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   site  feature covariate log2_fc    se      t   dof  p_value p_adjusted reject</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   &lt;fct&gt; &lt;chr&gt;   &lt;chr&gt;       &lt;dbl&gt; &lt;dbl&gt;  &lt;dbl&gt; &lt;dbl&gt;    &lt;dbl&gt;      &lt;dbl&gt;  &lt;lgl&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 gut   f1      dietlow   -1.7    0.113 -15       22 5.16e-13   1.55e-11   TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 gut   f2      dietlow   -1.55   0.135 -11.5     22 9.35e-11   1.87e-09   TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 gut   f3      dietlow   -1.32   0.136  -9.72    22 2.01e-09   3.02e-08   TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 gut   f4      dietlow   -1.45   0.095 -15.3     22  3.3e-13   1.55e-11   TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 gut   f5      dietlow    0.0716 0.156   0.46    22     0.65      0.949  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 gut   f6      dietlow   -0.202  0.143  -1.41    22    0.173      0.618  FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, n_samples, alpha, log_base, formula, term,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   zero_handling, outlier_pct, p_adjust, split, fits</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # P-values adjusted by Benjamini-Hochberg over the 3 levels.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # These tests don't say whether the effect differs between the levels of site.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> #   For that, test the interaction: linda(counts, ~ diet * site, data).</span>
+<span class="r-in"><span>    <span class="fu"><a href="mieco_plots.html">plot_volcano</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="mieco_split-4.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># An ordination of each site's samples, in panels.</span></span></span>
 <span class="r-in"><span>    <span class="va">counts</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Poisson.html" class="external-link">rpois</a></span><span class="op">(</span><span class="fl">72</span> <span class="op">*</span> <span class="fl">10</span>, <span class="fl">20</span><span class="op">)</span>, <span class="fl">72</span><span class="op">)</span></span></span>
 <span class="r-in"><span>    <span class="va">counts</span><span class="op">[</span><span class="va">meta</span><span class="op">$</span><span class="va">diet</span> <span class="op">==</span> <span class="st">'high'</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">3</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">2</span> <span class="op">*</span> <span class="va">counts</span><span class="op">[</span><span class="va">meta</span><span class="op">$</span><span class="va">diet</span> <span class="op">==</span> <span class="st">'high'</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">3</span><span class="op">]</span></span></span>
 <span class="r-in"><span>    <span class="va">ord</span> <span class="op">&lt;-</span> <span class="fu"><a href="pcoa.html">pcoa</a></span><span class="op">(</span><span class="fu"><a href="bray.html">bray</a></span><span class="op">(</span><span class="va">counts</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">meta</span>, split <span class="op">=</span> <span class="st">'site'</span><span class="op">)</span></span></span>
 <span class="r-in"><span>    <span class="fu"><a href="mieco_plots.html">plot_scatter</a></span><span class="op">(</span><span class="va">ord</span>, <span class="st">'diet'</span>, <span class="va">meta</span>, ellipses <span class="op">=</span> <span class="st">'data'</span><span class="op">)</span></span></span>
-<span class="r-plt img"><img src="mieco_split-3.png" alt="" width="700" height="433"></span>
+<span class="r-plt img"><img src="mieco_split-5.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">ord</span>, part <span class="op">=</span> <span class="st">'axes'</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   site  axis eigenvalue proportion reason</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1  gut PCoA1 0.20350920  0.5428213   &lt;NA&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2  gut PCoA2 0.05808141  0.1549209   &lt;NA&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3  gut PCoA3 0.04120182  0.1098979   &lt;NA&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 oral PCoA1 0.14931667  0.4548649   &lt;NA&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5 oral PCoA2 0.04192761  0.1277245   &lt;NA&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6 oral PCoA3 0.03718001  0.1132618   &lt;NA&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7 skin PCoA1 0.20780124  0.4925651   &lt;NA&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8 skin PCoA2 0.06853562  0.1624545   &lt;NA&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 9 skin PCoA3 0.05471513  0.1296949   &lt;NA&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  gut PCoA1 0.16605120 0.49239357   &lt;NA&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2  gut PCoA2 0.04467665 0.13248020   &lt;NA&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3  gut PCoA3 0.04026445 0.11939663   &lt;NA&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 oral PCoA1 0.17560938 0.52114976   &lt;NA&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 oral PCoA2 0.04603424 0.13661418   &lt;NA&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 oral PCoA3 0.03304938 0.09807948   &lt;NA&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7 skin PCoA1 0.16722137 0.53132836   &lt;NA&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8 skin PCoA2 0.04643532 0.14754335   &lt;NA&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9 skin PCoA3 0.03628926 0.11530533   &lt;NA&gt;</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

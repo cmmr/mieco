@@ -15,7 +15,8 @@ da_test(
   data = NULL,
   given = NULL,
   ...,
-  formula = NULL
+  formula = NULL,
+  split = NULL
 )
 ```
 
@@ -119,6 +120,15 @@ da_test(
   `data`, such as `~ status * age`. Give it by name. A group method
   takes a formula of one variable, `~ status`, as `groups = "status"`.
   Default: `NULL`.
+
+- split:
+
+  To run the method separately within each level of a column of `data`
+  (each body site, say): its name, or one value per sample, as `groups`;
+  `split_adjust`, in `...`, says how the p-values are adjusted. See
+  [mieco_split](https://cmmr.github.io/mieco/reference/mieco_split.md).
+  Give it by name. `NULL` (the default) for one analysis of all the
+  samples.
 
 ## Value
 

@@ -87,6 +87,8 @@ non-zero proportion. A port of Maaslin2 1.28.0's linear models.</p>
 <span>  standardize <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  alpha <span class="op">=</span> <span class="fl">0.05</span>,</span>
 <span>  p_adjust <span class="op">=</span> <span class="st">"BH"</span>,</span>
+<span>  split <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  split_adjust <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"all"</span>, <span class="st">"level"</span><span class="op">)</span>,</span>
 <span>  cpus <span class="op">=</span> <span class="fu"><a href="n_cpus.html">n_cpus</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -213,6 +215,22 @@ default, as mieco's other DA methods and MaAsLin 2; <code>'holm'</code>,
 <code>'hochberg'</code>, <code>'hommel'</code>, <code>'bonferroni'</code>, <code>'BY'</code>, <code>'fdr'</code>,
 <code>'none'</code>). Every feature's and covariate's p-value is adjusted
 together, as one family.</p></dd>
+
+
+<dt id="arg-split">split<a class="anchor" aria-label="anchor" href="#arg-split"></a></dt>
+<dd><p>To run the method separately within each level of a column
+of <code>data</code> (each body site, say): its name, or one value per sample,
+as <code>groups</code>. The result then has the rows of every level, with
+p-values adjusted over all of them, and volcano and MA plots with a
+panel per level: see "Splitting" below, and <a href="mieco_split.html">mieco_split</a>, also for
+what it takes to run and for the features that a level lacks.
+<code>NULL</code> (the default) for one analysis of all the samples.</p></dd>
+
+
+<dt id="arg-split-adjust">split_adjust<a class="anchor" aria-label="anchor" href="#arg-split-adjust"></a></dt>
+<dd><p>With <code>split</code>: <code>'all'</code> (the default) adjusts the
+p-values by <code>p_adjust</code> over the features of all the levels
+together, <code>'level'</code> within each level alone.</p></dd>
 
 
 <dt id="arg-cpus">cpus<a class="anchor" aria-label="anchor" href="#arg-cpus"></a></dt>
@@ -374,6 +392,40 @@ given as such keeps its orientation (<code>margin</code>).</p>
 <p>For large datasets, standard matrix operations may be slow. See
 <code><a href="../articles/performance.html">vignette('performance')</a></code> for details on using optimized formats
 (e.g. sparse matrices) and parallel processing.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="splitting">Splitting<a class="anchor" aria-label="anchor" href="#splitting"></a></h2>
+
+
+
+<p><code>split = "Body Site"</code> runs the function within each level of that column,
+as if it were called on each level's samples alone, and combines what
+it returns:</p><ul><li><p><strong>One result, of the same kind.</strong> Every table has the split column
+first, a factor in the order of the levels (a factor's own, else
+sorted), and a column <code>reason</code> last. <code><a href="mieco_split.html">split_level()</a></code> gives one level's
+ordinary result.</p></li>
+<li><p><strong>P-values are adjusted over all the levels</strong> (<code>split_adjust = "all"</code>,
+by <code>p_adjust</code>): <code>p_adjusted</code> corrects for every level tested, within
+each metric (and model term), and for differential abundance for every
+feature of every level. Where a pairwise test compares several
+pairs, over every pair of every level. With <code>split_adjust = "level"</code>,
+each level is adjusted alone. <code>p_value</code> is never adjusted.</p></li>
+<li><p><strong>A level that can't be tested</strong> (one group only, too few samples) is a
+row of <code>NA</code>s, with the <code>reason</code>, and doesn't count in the adjustment.</p></li>
+<li><p><strong>Plots</strong> draw a panel per level, or one figure with the levels inside
+it. A plot that can do neither is an error that names those that can.</p></li>
+</ul><p><strong><code>split</code> is not <code>strata</code>.</strong> <code>strata</code> belongs to one test of all the
+samples, which compares only samples of the same block (a subject, a
+study): one p-value, for "does the effect hold, given that the blocks
+differ?". <code>split</code> makes a separate analysis in each level: a p-value per
+level, for "what is the effect in each level?". Both can be given, for
+different columns.</p>
+<p><strong>Separate tests don't compare the levels.</strong> An effect that is
+significant in the gut and not in the mouth is not evidence that the two
+sites differ: the difference between significant and not significant may
+itself be far from significant. To ask whether the effect differs
+between levels, fit one model with the interaction, such as <code>alpha_lm(x, ~ diet * site, data)</code>, <code>permanova(dm, ~ diet * site, data, by = "margin")</code> or <code>da_lm(counts, ~ diet * site, data)</code>. <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> ends with
+that call, in your columns' names. See <a href="mieco_split.html">mieco_split</a> for an example.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

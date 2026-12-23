@@ -113,13 +113,9 @@ even if they are numbers.</p></dd>
 
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
-<dd><p>Optional sample metadata: a data frame with one row per
-sample, holding <code>groups</code> (and <code>strata</code>) as columns. Rows are matched
-to the samples in <code>dm</code> by row name, and rows for other samples are
-ignored; without row names, they must be in the same order as <code>dm</code>.
-Default: <code>NULL</code>.
-Samples with a missing value (<code>NA</code>) in a variable the call uses are
-left out, with a warning: see <a href="mieco_missing.html">mieco_missing</a>.</p></dd>
+<dd><p>Only for <code>split</code>: a data frame of sample metadata with the
+column that it names, whose rows are matched to the samples by row
+name (else in their order).</p></dd>
 
 
 <dt id="arg-n-pcoa-axes">n_pcoa_axes<a class="anchor" aria-label="anchor" href="#arg-n-pcoa-axes"></a></dt>

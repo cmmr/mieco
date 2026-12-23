@@ -94,7 +94,10 @@ Wald tests of terms (<code>statistic = "wald"</code>), the chi-square (<code>chi
 <li><p><code>p_value</code>, <code>p_adjusted</code>: the p-value and its adjustment (<code>NA</code> for
 <code><a href="ancom.html">ancom()</a></code>, which has neither).</p></li>
 <li><p><code>reject</code>: the method's own decision.</p></li>
-</ul><p>Attributes: <code>method</code> (the method's id), <code>effect_name</code> (the name of the
+</ul><p>Of a result made with <code>split</code> (<a href="mieco_split.html">mieco_split</a>), the rows of every level,
+with the split column first and <code>reason</code> last. (Such a table has several
+rows per feature: draw the split result itself, not its <code>da_table()</code>.)</p>
+<p>Attributes: <code>method</code> (the method's id), <code>effect_name</code> (the name of the
 effect's column in <code>x</code>, or <code>NA</code>), <code>log_base</code> (the base of the effect's
 logs, or <code>NA</code>), <code>alpha</code> and <code>p_adjust</code>.</p>
 <p>It is a plain data frame, and <code><a href="mieco_plots.html">plot_volcano()</a></code> and <code><a href="mieco_plots.html">plot_rank()</a></code> draw

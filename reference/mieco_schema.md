@@ -117,7 +117,8 @@ Each entry has:
   per level) or `"combined"` (one figure with the levels inside it);
   `shared_axes`, the axes that panels share by default; and `args`, the
   arguments that it takes beside the others for a split result. Without
-  `split`, the plot of a split result is an error. The last of a split
+  `split`, the plot of a split result is an error; with `split_only`
+  (`TRUE`), only split results have the plot. The last of a split
   result's kinds is `"split"`:
   [`mieco_check()`](https://cmmr.github.io/mieco/reference/mieco_check.md)
   takes the arguments of `split$args` when the `kind` has it.

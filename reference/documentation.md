@@ -136,14 +136,13 @@ documentation
 
 - p_adjust:
 
-  With `pairwise = TRUE`, how to adjust the pairs' p-values for multiple
-  testing: one of
+  With `pairwise = TRUE` (or `split`), how to adjust the pairs' p-values
+  for multiple testing: one of
   [`stats::p.adjust.methods`](https://rdrr.io/r/stats/p.adjust.html)
   (`'holm'`, `'hochberg'`, `'hommel'`, `'bonferroni'`, `'BH'`, `'BY'`,
   `'fdr'`, or `'none'`), matched as
   [`stats::p.adjust()`](https://rdrr.io/r/stats/p.adjust.html) matches
-  them. Giving it without `pairwise = TRUE` is an error. Default:
-  `'holm'`.
+  them. Giving it without either is an error. Default: `'holm'`.
 
 - power:
 

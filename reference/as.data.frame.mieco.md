@@ -85,7 +85,7 @@ The rules:
 |  |  |
 |----|----|
 | Kind of result | Parts, the default first |
-| tests (`test`) | `test`, `table` (with `by`), `pairwise` (with `pairwise = TRUE`) |
+| tests (`test`) | `test`, `table` (with `by`), `pairwise` (with `pairwise = TRUE`), `kernels` ([`mirkat()`](https://cmmr.github.io/mieco/reference/mirkat.md): each distance matrix) |
 | ordinations (`ord`) | `scores`, `axes` (eigenvalues; gradient lengths for [`dca()`](https://cmmr.github.io/mieco/reference/dca.md)), `loadings`, `biplot`, `fit` (one row: stress, R-squared, [`capda()`](https://cmmr.github.io/mieco/reference/capda.md)'s test, ..., of the methods that have them), `cv_error` ([`rpca_joint()`](https://cmmr.github.io/mieco/reference/rpca_joint.md)), `state_loadings`, `trajectories`, `feature_trajectories` ([`ctf()`](https://cmmr.github.io/mieco/reference/ctf.md)) |
 | [`assoc_network()`](https://cmmr.github.io/mieco/reference/assoc_network.md) | `nodes`, `edges`, `global` |
 | [`assoc_network_compare()`](https://cmmr.github.io/mieco/reference/assoc_network_compare.md) | `nodes`, `global`, `jaccard`, `clusters`, `edges_x`, `edges_y`, `ari` |
@@ -109,6 +109,9 @@ The rules:
 | [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md) | `tests`, `pairwise` (with `pairwise = TRUE`), `means` (with `pairwise`, `at` or `trend`), `random_effects` (with random slopes) |
 | [`alpha_gam()`](https://cmmr.github.io/mieco/reference/alpha_gam.md) | `tests` (the parametric coefficients), `smooths`, `pairwise` (with `pairwise = TRUE`), `means`, `curves` |
 | [`alpha_clme()`](https://cmmr.github.io/mieco/reference/alpha_clme.md) | `tests`, `means`, `constraints`, `coef` (with covariates) |
+| [`da_lm()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md) | `tests`, `pairwise` (with `pairwise = TRUE`), `means` (with `pairwise`, `at` or `trend`) |
+| [`limma()`](https://cmmr.github.io/mieco/reference/limma_voom.md), [`limma_voom()`](https://cmmr.github.io/mieco/reference/limma_voom.md), [`edger()`](https://cmmr.github.io/mieco/reference/edger.md) | `tests`, `f_test` (of all the contrasts together) |
+| [`edger_lrt()`](https://cmmr.github.io/mieco/reference/edger_lrt.md) | `tests`, `lr_test` (of all the contrasts together) |
 | a result made with `split` ([mieco_split](https://cmmr.github.io/mieco/reference/mieco_split.md)) | those of the same result without it, each with a column for the level (`tests` first, of a result that has one table), and `levels` |
 | [`coinertia()`](https://cmmr.github.io/mieco/reference/coinertia.md) | `axes`, `x_scores`, `y_scores`, `x_loadings`, `y_loadings`, `test` (with permutations) |
 | [`stochasticity_ratio()`](https://cmmr.github.io/mieco/reference/stochasticity_ratio.md) | `groups`, `pairs`, `bootstrap` and `comparisons` (with `compare`) |

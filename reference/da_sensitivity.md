@@ -39,8 +39,8 @@ da_sensitivity(counts, test, ..., crossed = FALSE)
   varied instead: `pseudocount = c(0.1, 0.5, 1)`,
   `norm = c("tmm", "css")`, `zeros = TRUE`. `NA` among the values stands
   for the base run's value. Given one value, a setting is part of the
-  base run. With no setting varied, the method's default settings are
-  (see **Settings**).
+  base run. Not `split`: give one level's samples instead. With no
+  setting varied, the method's default settings are (see **Settings**).
 
 - crossed:
 

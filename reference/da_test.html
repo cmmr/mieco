@@ -68,7 +68,8 @@ or model to compare.</p>
 <span>  data <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  given <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span>,</span>
-<span>  formula <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  formula <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  split <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -142,6 +143,14 @@ transformed variables or random effects: a one-sided formula over
 the columns of <code>data</code>, such as <code>~ status * age</code>. Give it by name.
 A group method takes a formula of one variable, <code>~ status</code>, as
 <code>groups = "status"</code>. Default: <code>NULL</code>.</p></dd>
+
+
+<dt id="arg-split">split<a class="anchor" aria-label="anchor" href="#arg-split"></a></dt>
+<dd><p>To run the method separately within each level of a column of
+<code>data</code> (each body site, say): its name, or one value per sample, as
+<code>groups</code>; <code>split_adjust</code>, in <code>...</code>, says how the p-values are
+adjusted. See <a href="mieco_split.html">mieco_split</a>. Give it by name. <code>NULL</code> (the default)
+for one analysis of all the samples.</p></dd>
 
 </dl></div>
     <div class="section level2">

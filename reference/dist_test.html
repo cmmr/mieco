@@ -68,7 +68,8 @@ treatment groups, explain the differences between samples?</p>
 <span>  data <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  given <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span>,</span>
-<span>  formula <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  formula <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  split <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -130,6 +131,14 @@ passed as the function's <code>y</code>.</p></dd>
 <code><a href="permanova.html">permanova()</a></code> with interactions or transformed variables, such
 as <code>~ treatment * site</code>; or instead of <code>given</code>, <code><a href="mirkat.html">mirkat()</a></code>'s
 covariates. Give it by name. Default: <code>NULL</code>.</p></dd>
+
+
+<dt id="arg-split">split<a class="anchor" aria-label="anchor" href="#arg-split"></a></dt>
+<dd><p>To run the test separately within each level of a column of
+<code>data</code> (each body site, say): its name, or one value per sample, as
+<code>groups</code>; <code>split_adjust</code>, in <code>...</code>, says how the p-values are
+adjusted. See <a href="mieco_split.html">mieco_split</a>. Give it by name. <code>NULL</code> (the default)
+for one analysis of all the samples.</p></dd>
 
 </dl></div>
     <div class="section level2">
