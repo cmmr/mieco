@@ -168,6 +168,7 @@ lists them in `settings`, `default_settings` and `setting_values`):
 | [`edger()`](https://cmmr.github.io/mieco/reference/edger.md), [`edger_lrt()`](https://cmmr.github.io/mieco/reference/edger_lrt.md), [`edger_exact()`](https://cmmr.github.io/mieco/reference/edger_lrt.md), [`limma_voom()`](https://cmmr.github.io/mieco/reference/limma_voom.md) | **`norm`** (`"tmm"`, `"rle_poscounts"`, `"css"`, `"gmpr"`, `"none"`) |
 | [`metagenomeseq()`](https://cmmr.github.io/mieco/reference/metagenomeseq.md) | **`norm`** (`"css"`, `"tmm"`, `"rle_poscounts"`, `"gmpr"`, `"percent"`) |
 | [`corncob()`](https://cmmr.github.io/mieco/reference/corncob.md) | **`phi_formula`** (`"~1"`) |
+| [`rademu()`](https://cmmr.github.io/mieco/reference/rademu.md) | **`constraint_param`** (0.01, 0.1, 1) |
 
 Any of a setting's values can be given, not just these. The defaults
 leave out a pseudocount that would change nothing: with a `norm` that
@@ -252,6 +253,12 @@ is a call where only the base run could be made.
   covariates) against `"~1"`, the same variability in every sample,
   which is what the other count models assume. Any formulas of the
   variables in `data` can be given as strings.
+
+- `constraint_param`: what
+  [`rademu()`](https://cmmr.github.io/mieco/reference/rademu.md)'s
+  estimates are relative to: the median of the features' log fold
+  differences, smoothed over this distance. Each run repeats every score
+  test, so start with a `score_tests` that names what you want to know.
 
 - `zero_handling`, `transform`, `scale_model`, `fit_type`: as in
   [`linda()`](https://cmmr.github.io/mieco/reference/linda.md),

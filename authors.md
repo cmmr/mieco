@@ -73,6 +73,10 @@
   Yang and William D. Shannon: Dirichlet-multinomial power of mean
   compositions (composition_power()), ported from 'HMP'
 
+- **radEmu authors**. Contributor, copyright holder.  
+  David Clausen, Amy D. Willis and Sarah Teichman: log fold differences
+  and robust score tests (rademu()), ported from 'radEmu'
+
 - **ALDEx3 authors**. Contributor, copyright holder.  
   the scale model and effect sizes of dirmult_ttest(), and dirmult_lm(),
   following 'ALDEx3'

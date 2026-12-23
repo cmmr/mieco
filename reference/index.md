@@ -623,6 +623,9 @@ don’t matter.
   : metagenomeSeq: Zero-Inflated Log-Normal and Gaussian Models
 - [`corncob()`](https://cmmr.github.io/mieco/reference/corncob.md) :
   Beta-binomial Regression of Abundance and Variability (corncob)
+- [`rademu()`](https://cmmr.github.io/mieco/reference/rademu.md) : Fold
+  Differences Relative to the Typical Feature, with Robust Score Tests
+  (radEmu)
 - [`maaslin2()`](https://cmmr.github.io/mieco/reference/maaslin2.md) :
   Multivariable Association with Linear Models (MaAsLin 2)
 - [`maaslin3()`](https://cmmr.github.io/mieco/reference/maaslin3.md) :
@@ -1026,6 +1029,8 @@ than every value.
   : Plots of metagenomeSeq Results
 - [`corncob_plots`](https://cmmr.github.io/mieco/reference/corncob_plots.md)
   : Plots of corncob Results
+- [`rademu_plots`](https://cmmr.github.io/mieco/reference/rademu_plots.md)
+  : Plots of radEmu Results
 - [`maaslin2_plots`](https://cmmr.github.io/mieco/reference/maaslin2_plots.md)
   : Plots of MaAsLin 2 Results
 - [`maaslin3_plots`](https://cmmr.github.io/mieco/reference/maaslin3_plots.md)

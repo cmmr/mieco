@@ -33,8 +33,8 @@ da_test(
   `"deseq2_lrt"`, `"dirmult_lm"`, `"dirmult_ttest"`, `"edger"`,
   `"edger_exact"`, `"edger_lrt"`, `"fastancom"`, `"indicator_species"`,
   `"lefse"`, `"limma"`, `"limma_voom"`, `"linda"`, `"maaslin2"`,
-  `"maaslin3"`, `"metagenomeseq"`, or `"metagenomeseq_zig"`. Flexible
-  matching is supported (see below). Programmatic access via
+  `"maaslin3"`, `"metagenomeseq"`, `"metagenomeseq_zig"`, or `"rademu"`.
+  Flexible matching is supported (see below). Programmatic access via
   [`list_da_tests()`](https://cmmr.github.io/mieco/reference/da_tests.md).
 
 - groups:
@@ -72,7 +72,8 @@ da_test(
   [`dirmult_ttest()`](https://cmmr.github.io/mieco/reference/dirmult_ttest.md)),
   `subjects`
   ([`da_ttest()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md),
-  [`da_wilcoxon()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md)),
+  [`da_wilcoxon()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md),
+  [`rademu()`](https://cmmr.github.io/mieco/reference/rademu.md)),
   `strata`
   ([`da_wilcoxon()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md)),
   `norm`, `pseudocount` and `zeros` (the methods that take a table
@@ -99,8 +100,8 @@ da_test(
   [`maaslin2()`](https://cmmr.github.io/mieco/reference/maaslin2.md),
   [`maaslin3()`](https://cmmr.github.io/mieco/reference/maaslin3.md),
   [`metagenomeseq()`](https://cmmr.github.io/mieco/reference/metagenomeseq.md),
-  and
-  [`metagenomeseq_zig()`](https://cmmr.github.io/mieco/reference/metagenomeseq.md).
+  [`metagenomeseq_zig()`](https://cmmr.github.io/mieco/reference/metagenomeseq.md),
+  and [`rademu()`](https://cmmr.github.io/mieco/reference/rademu.md).
   `seed` is ignored by the methods that have no random parts (all but
   [`corncob()`](https://cmmr.github.io/mieco/reference/corncob.md),
   [`dirmult_lm()`](https://cmmr.github.io/mieco/reference/dirmult_lm.md),
@@ -170,6 +171,7 @@ the same columns for all.
 | `maaslin3` | Abundance and prevalence models with a median comparison (MaAsLin 3) | model |
 | `metagenomeseq` | Zero-inflated log-normal model (metagenomeSeq's `fitFeatureModel()`) | groups |
 | `metagenomeseq_zig` | Zero-inflated Gaussian mixture model (metagenomeSeq's `fitZig()`) | model |
+| `rademu` | Fold differences relative to the typical feature, with robust score tests (radEmu) | model |
 
 **Groups and models.** *Group methods* (`design = "groups"` in
 [`list_da_tests()`](https://cmmr.github.io/mieco/reference/da_tests.md))
@@ -216,7 +218,8 @@ ambiguous, an error); `'voom'` or `'limma-voom'` selects `limma_voom`,
 or `'edgeR-QL'` selects `edger` (`'glmLRT'` selects `edger_lrt` and
 `'exactTest'` `edger_exact`); `'metagenomeSeq'` or `'fitFeatureModel'`
 selects `metagenomeseq`, and `'fitZIG'` or `'ZIG'` selects
-`metagenomeseq_zig`; `'bbdml'` or `'beta-binomial'` selects `corncob`.
+`metagenomeseq_zig`; `'bbdml'` or `'beta-binomial'` selects `corncob`;
+`'emuFit'` selects `rademu`.
 
 Finished code should always use the full primary option name to avoid
 ambiguity with future additions to the list of methods.
@@ -314,6 +317,7 @@ abundance analysis. *Briefings in Bioinformatics*, 26, bbaf130.
 [`maaslin3()`](https://cmmr.github.io/mieco/reference/maaslin3.md),
 [`metagenomeseq()`](https://cmmr.github.io/mieco/reference/metagenomeseq.md),
 [`metagenomeseq_zig()`](https://cmmr.github.io/mieco/reference/metagenomeseq.md),
+[`rademu()`](https://cmmr.github.io/mieco/reference/rademu.md),
 [`list_da_tests()`](https://cmmr.github.io/mieco/reference/da_tests.md);
 [`replace_zeros()`](https://cmmr.github.io/mieco/reference/replace_zeros.md)
 for the zeros;

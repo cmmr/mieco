@@ -157,6 +157,7 @@ be applied to the <code><a href="https://rdrr.io/r/base/colnames.html" class="ex
 <span class="r-out co"><span class="r-pr">#&gt;</span> 22     metagenomeseq metagenomeSeq (zero-inflated log-normal) groups</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 23 metagenomeseq_zig   metagenomeSeq (zero-inflated Gaussian)  model</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 24           corncob                                  corncob  model</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 25            rademu                                   radEmu  model</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>            effect  base zero_free_ok signed                           settings</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1            &lt;NA&gt;  &lt;NA&gt;         TRUE  FALSE                 pseudocount, zeros</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2          log_fc     e         TRUE   TRUE                 pseudocount, zeros</span>
@@ -182,6 +183,7 @@ be applied to the <code><a href="https://rdrr.io/r/base/colnames.html" class="ex
 <span class="r-out co"><span class="r-pr">#&gt;</span> 22         log_fc     e        FALSE   TRUE                               norm</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 23        log2_fc     2        FALSE   TRUE                               &lt;NA&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 24       estimate logit        FALSE   TRUE                        phi_formula</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 25       estimate     e        FALSE   TRUE                   constraint_param</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>        default_settings</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1    pseudocount, zeros</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2           pseudocount</span>
@@ -207,6 +209,7 @@ be applied to the <code><a href="https://rdrr.io/r/base/colnames.html" class="ex
 <span class="r-out co"><span class="r-pr">#&gt;</span> 22                 norm</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 23                 &lt;NA&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 24          phi_formula</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 25     constraint_param</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                                                                                     setting_values</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1                                          pseudocount: 0.1, 0.5, 1; zeros: mult, czm, gbm, sq, bl</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2                                          pseudocount: 0.1, 0.5, 1; zeros: mult, czm, gbm, sq, bl</span>
@@ -232,6 +235,7 @@ be applied to the <code><a href="https://rdrr.io/r/base/colnames.html" class="ex
 <span class="r-out co"><span class="r-pr">#&gt;</span> 22                                                    norm: css, tmm, rle_poscounts, gmpr, percent</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 23                                                                                            &lt;NA&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 24                                                                                 phi_formula: ~1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 25                                                                  constraint_param: 0.01, 0.1, 1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>          input continuous covariates blocked    random  cost draws cpus</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1  proportions      FALSE      FALSE   FALSE      none n p^2 FALSE TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2   abundances       TRUE       TRUE   FALSE      none   n p FALSE TRUE</span>
@@ -257,6 +261,7 @@ be applied to the <code><a href="https://rdrr.io/r/base/colnames.html" class="ex
 <span class="r-out co"><span class="r-pr">#&gt;</span> 22      counts      FALSE      FALSE   FALSE      none   n p FALSE TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 23      counts       TRUE       TRUE   FALSE      none   n p FALSE TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 24      counts       TRUE       TRUE   FALSE      none   n p  TRUE TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 25      counts       TRUE       TRUE    TRUE      none n p^3 FALSE TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                       citation        tier</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1                   mandal2015    standard</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2                      lin2020    standard</span>
@@ -282,31 +287,33 @@ be applied to the <code><a href="https://rdrr.io/r/base/colnames.html" class="ex
 <span class="r-out co"><span class="r-pr">#&gt;</span> 22                 paulson2013  specialist</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 23                 paulson2013  specialist</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 24                  martin2020    standard</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                                                                                                  use_when</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1              Find features whose log ratios to most others differ between groups, without effect sizes.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2                     Find differentially abundant features with bias correction (the original ANCOM-BC).</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3           Find differentially abundant features with bias correction, covariates and repeated measures.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4                            Compare two groups while accounting for sampling uncertainty (ALDEx2-style).</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5                       Model features with Dirichlet-multinomial uncertainty and a scale model (ALDEx3).</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6                  Compare each feature between two groups with a simple rank test of transformed values.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7                                       Compare each feature's mean transformed value between two groups.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8             Fit a linear model to each feature's transformed values, with covariates or random effects.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 9                                               Run ANCOM quickly on large tables, with log fold changes.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10      Find differentially abundant features fast with linear models of log ratios, with random effects.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 11                                      Find features associated with several metadata variables at once.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 12                                  Find associations with both abundance and prevalence of each feature.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 13                                          Test raw counts with negative binomial models, as in RNA-seq.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 14                Test whether a whole term of a negative binomial model matters, with likelihood ratios.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 15                                  Test counts with linear models weighted by their mean-variance trend.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 16                               Test transformed values with moderated t-tests, stable with few samples.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 17                                        Test raw counts with negative binomial quasi-likelihood models.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 18                                             Test negative binomial models with likelihood ratio tests.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 19                                                  Compare two groups of counts with edgeR's exact test.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 20                     Find biomarkers that distinguish classes and rank them by effect size (LDA score).</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 21                                      Find features characteristic of a group or combination of groups.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 22                                                   Test features with a zero-inflated log-normal model.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 23                                             Test features with a zero-inflated Gaussian mixture model.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 24 Test each feature's counts for differences in abundance and in variability, with beta-binomial models.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 25                 clausen2026  specialist</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                                                                                                                    use_when</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1                                Find features whose log ratios to most others differ between groups, without effect sizes.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2                                       Find differentially abundant features with bias correction (the original ANCOM-BC).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3                             Find differentially abundant features with bias correction, covariates and repeated measures.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4                                              Compare two groups while accounting for sampling uncertainty (ALDEx2-style).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5                                         Model features with Dirichlet-multinomial uncertainty and a scale model (ALDEx3).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6                                    Compare each feature between two groups with a simple rank test of transformed values.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7                                                         Compare each feature's mean transformed value between two groups.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8                               Fit a linear model to each feature's transformed values, with covariates or random effects.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9                                                                 Run ANCOM quickly on large tables, with log fold changes.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10                        Find differentially abundant features fast with linear models of log ratios, with random effects.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11                                                        Find features associated with several metadata variables at once.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12                                                    Find associations with both abundance and prevalence of each feature.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13                                                            Test raw counts with negative binomial models, as in RNA-seq.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14                                  Test whether a whole term of a negative binomial model matters, with likelihood ratios.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15                                                    Test counts with linear models weighted by their mean-variance trend.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 16                                                 Test transformed values with moderated t-tests, stable with few samples.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 17                                                          Test raw counts with negative binomial quasi-likelihood models.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 18                                                               Test negative binomial models with likelihood ratio tests.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 19                                                                    Compare two groups of counts with edgeR's exact test.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 20                                       Find biomarkers that distinguish classes and rank them by effect size (LDA score).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 21                                                        Find features characteristic of a group or combination of groups.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 22                                                                     Test features with a zero-inflated log-normal model.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 23                                                               Test features with a zero-inflated Gaussian mixture model.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 24                   Test each feature's counts for differences in abundance and in variability, with beta-binomial models.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 25 Estimate fold differences relative to the typical feature, without pseudocounts, with robust score tests (radEmu; slow).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     seed  tree added</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1  FALSE FALSE 0.1.0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2  FALSE FALSE 0.1.0</span>
@@ -332,6 +339,7 @@ be applied to the <code><a href="https://rdrr.io/r/base/colnames.html" class="ex
 <span class="r-out co"><span class="r-pr">#&gt;</span> 22 FALSE FALSE 0.1.0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 23 FALSE FALSE 0.1.0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 24  TRUE FALSE 0.1.0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 25 FALSE FALSE 0.1.0</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Find the method for 'Mann-Whitney'.</span></span></span>
 <span class="r-in"><span>    <span class="va">m</span> <span class="op">&lt;-</span> <span class="fu">match_da_test</span><span class="op">(</span><span class="st">'Mann-Whitney'</span><span class="op">)</span></span></span>
