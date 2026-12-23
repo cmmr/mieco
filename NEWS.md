@@ -4070,3 +4070,7 @@
   `mieco_check()` say so before the call: `mieco_data()` lists for each
   column those that are the same within its values (`constant`), and the
   schema has the condition `constant_within`.
+
+* `methods_text()` says in words what `plots` does in `permanova()` and
+  `principal_response_curves()`: "with 999 permutations that exchanged whole
+  plots, keeping together the samples with the same "subject"".

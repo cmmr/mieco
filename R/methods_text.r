@@ -460,10 +460,21 @@ methods_sentence <- function (step, prev = NA_character_, tables = character(0))
                    methods_names(step$levels[[1L]]))
 
   n <- methods_permutations(step)
-  if (!is.null(n)) tail <- paste0(tail, ', with ', n, ' permutations')
+  if (!is.null(n)) tail <- paste0(tail, ', with ', n, ' permutations', methods_plots(step))
   if (is.list(step$split)) tail <- paste0(tail, methods_split(step$split))
 
   list(lead = lead, call = call, keys = keys, tail = tail)
+}
+
+
+# What was permuted, when it is not samples: with `plots` (permanova(),
+# principal_response_curves()), whole subjects, cages or ponds.
+methods_plots <- function (step) {
+  if (!'plots' %in% c(names(step$args), step$omitted)) return ('')
+  col <- step$args$plots
+  if (is.character(col) && length(col) == 1L)
+    return (paste0(' that exchanged whole plots, keeping together the samples with the same ', methods_names(col)))
+  ' that exchanged whole plots, keeping the samples of each together'
 }
 
 
