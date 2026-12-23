@@ -216,6 +216,7 @@ SCHEMA_PROBES <- list(
   jensen = quote(jensen(counts, cpus = cpus)),
   jsd = quote(jsd(counts, cpus = cpus)),
   kulczynski = quote(kulczynski(counts, cpus = cpus)),
+  largevis = quote(largevis(dm, n_epochs = 20, cpus = cpus)),
   lda = quote(lda(counts, "grp", meta, cpus = cpus)),
   lefse = quote(lefse(cz, 'grp', meta, n_bootstraps = 5L, cpus = cpus)),
   limma = quote(limma(xd, groups = g12, cpus = cpus)),
