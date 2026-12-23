@@ -44,6 +44,13 @@
   expect_identical(s$feature[k], one$feature)
   expect_equal(s$statistic[k], their(s, ref$sandwich_year, 'stat')[k], tolerance = 1e-4)
   expect_equal(s$estimate,     their(s, ref$sandwich_year, 'estimate'), tolerance = 1e-6)
+  # Taxa with the same counts tie in the order of its pass.
+  two <- ref$sandwich_year$Y
+  two[, 3] <- two[, 2]
+  s <- rademu(two, ~ g + year, ref$sandwich_year$data, score_tests = one[1, ], cpus = 1)
+  expect_true(is.finite(s$statistic[!is.na(s$statistic)]))
+  est <- s$estimate[s$covariate == 'year']
+  expect_equal(est[[3]], est[[2]], tolerance = 1e-10)
 
 
   # -----------------------------------------------------------------------
