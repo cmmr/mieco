@@ -4101,3 +4101,7 @@
     a thin line to those that had to move. Long names go on two lines, are
     drawn smaller, or are cut short. In the panels of a split ordination, the
     features drawn by default are those whose names have room.
+  * `plot_scatter()` of a `distance_decay()` with several groups: a line of the
+    subtitle for each group, unless one line holds them all; in the panels of a
+    split result, long group names are cut short to fit. Subtitles and
+    captions no longer break a line inside "p = 0.01".

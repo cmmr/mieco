@@ -779,6 +779,25 @@ has_parts_mieco_distance_decay <- function (x, part) {
 NULL
 
 
+# The subtitle: each fit's statistics `stat`, after its group's name (`groups`
+# NULL: one fit). Where they don't fit one line, and in a panel of a split
+# result's figure, a line for each of up to four groups, whose names are cut
+# short to keep it one. (`args`: the user's, for the size of the text.)
+decay_sub <- function (groups, stat, args) {
+  if (is.null(groups)) return (stat)
+  ts    <- plot_text_par(args, 'sub')
+  panel <- panel_is_one()
+  # (The panels' shared margin, or before it is known, a wide one.)
+  width <- plot_title_w(if (panel) (PANEL$now$mai %||% c(1, 1))[[2]] else graphics::par('mai')[[2]])
+  all   <- paste(paste0(groups, ': ', stat), collapse = '; ')
+  if (length(groups) > 4L || (!panel && plot_text_w(all, ts$cex, ts$font) <= width)) return (all)
+  # (The figure's caption says that they are slopes.)
+  if (panel) stat <- sub('^slope ', '', stat)
+  names <- plot_ellipsize(groups, width - plot_text_w(paste0(': ', stat), ts$cex, ts$font), ts$cex, ts$font)
+  paste(paste0(names, ': ', stat), collapse = '\n')
+}
+
+
 # Draws a distance_decay() result: plot_scatter() (?distance_decay_plots).
 plot_mieco_distance_decay <- function (x, col = NULL, points = TRUE, legend = 'right', ...) {
 
@@ -821,7 +840,7 @@ plot_mieco_distance_decay <- function (x, col = NULL, points = TRUE, legend = 'r
     s <- if (is.na(x$slope[[k]])) 'slope NA'
          else paste0('slope ', fmt(x$slope[[k]]),
                      if (!is.na(p)) paste0(', p = ', format.pval(p, digits = 2)))
-    if (grouped) paste0(x$group[[k]], ': ', s) else s
+    s
   }, character(1))
 
   n_perm <- attr(x, 'n_perm', exact = TRUE)
@@ -844,9 +863,8 @@ plot_mieco_distance_decay <- function (x, col = NULL, points = TRUE, legend = 'r
       xlab = decay_xlab(x),
       ylab = if (sim) 'Similarity (1 - d)' else 'Dissimilarity',
       main = plot_title(x, 'Distance decay'),
-      sub  = if (panel_is_one() && K <= 4L) paste(sub(': slope ', ': ', stat, fixed = TRUE), collapse = '\n')  # a line for each group
-             else if (panel_is_one()) sprintf('%d of %d slopes with p <= 0.05', sum((x$p_adjusted %||% x$p_value) <= 0.05, na.rm = TRUE), K)
-             else paste(stat, collapse = '; '),
+      sub  = if (K > 4L && panel_is_one()) sprintf('%d of %d slopes with p <= 0.05', sum((x$p_adjusted %||% x$p_value) <= 0.05, na.rm = TRUE), K)
+             else decay_sub(if (grouped) x$group, stat, args),
       caption = cap ),
     legend = if (grouped) plot_legend_spec(legend, keys, col = kcol, lty = 1, lwd = 2) )
 

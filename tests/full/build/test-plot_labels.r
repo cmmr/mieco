@@ -228,3 +228,31 @@ pin <- graphics::par('pin')
 expect_identical(ord_loading_room(list(boxes = rbind(c(0, pin[1], 0, pin[2] * 0.1), c(0, 1, 0, 1), c(0, pin[1], 0, pin[2] * 0.09), c(0, pin[1], 0, pin[2] * 0.09)),
                                        clear = c(TRUE, FALSE, TRUE, TRUE), far = rep(FALSE, 4))), c(TRUE, FALSE, TRUE, FALSE))
 grDevices::dev.off()
+
+
+#--------------------------------------------------
+# Subtitles: a statistic stays on one line, and distance_decay()'s has a line
+# for each group where they don't fit one.
+#--------------------------------------------------
+grDevices::pdf(NULL, width = 4, height = 4)
+graphics::plot.new()
+two <- plot_fit_text('R-squared = 0.332, adj. R-squared = 0.0932, p < 0.001', 2.1)
+expect_identical(two, 'R-squared = 0.332,\nadj. R-squared = 0.0932,\np < 0.001')
+expect_true(grepl('\n= |=\n', plot_fit_text('statistic = 0.332', 0.5)))      # no room for it: at any space
+expect_identical(decay_sub(NULL, 'slope -0.1', list()), 'slope -0.1')
+st  <- c('slope -0.0215, p = 0.08', 'slope -0.0225, p = 0.05')
+expect_identical(decay_sub(c('a', 'b'), st, list(cex.sub = 0.5)), paste0('a: ', st[1], '; b: ', st[2]))
+expect_identical(decay_sub(c('healthy', 'ill'), st, list()), paste0('healthy: ', st[1], '\nill: ', st[2]))
+grDevices::dev.off()
+xy  <- matrix(stats::runif(120), 60, dimnames = list(rownames(cn), NULL))
+ds$grp <- rep(c('healthy controls of the first cohort', 'ill'), each = 30)
+dd  <- suppressWarnings(distance_decay(bray(cn, cpus = 1), stats::dist(xy), 'grp', data = ds, split = 'site', permutations = 19, cpus = 1))
+grDevices::pdf(NULL, width = 8, height = 8)
+grDevices::dev.control('enable')
+plot_scatter(dd)
+txt <- unlist(lapply(grDevices::recordPlot()[[1]], function (op)
+  if (identical(op[[2]][[1]]$name, 'C_text')) Filter(is.character, as.list(op[[2]])[-1])))
+sub <- grep('\nill: ', txt, value = TRUE, fixed = TRUE)
+expect_identical(length(sub), 4L)
+expect_true(all(grepl('^healthy.*\\.\\.\\.: -?[0-9.e-]+, p = [0-9.]+\nill: -?[0-9.e-]+, p = [0-9.]+$', sub)))
+grDevices::dev.off()

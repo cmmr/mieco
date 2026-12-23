@@ -67,9 +67,21 @@ plot_has_text <- function (s) {
 }
 
 
+# The words of `p` for wrapping: a statistic, "p = 0.01" or "adj. R-squared =
+# 0.14", is one, unless it is wider than `width`.
+plot_words <- function (p, width, cex = 1, font = 1) {
+  words <- strsplit(p, '(?<![=<>])(?<!adj\\.) (?![=<>])', perl = TRUE)[[1]]
+  wide  <- plot_text_w(words, cex, font) > width
+  words <- as.list(words)
+  words[wide] <- strsplit(as.character(words[wide]), ' ', fixed = TRUE)
+  words <- unlist(words)
+  words[nzchar(words)]
+}
+
+
 # `s` (one string) wrapped at spaces so that no line is wider than `width`
 # inches, as evenly as it can: the fewest lines, then the narrowest. A word
-# wider than `width` keeps a line of its own.
+# (plot_words()) wider than `width` keeps a line of its own.
 plot_fit_text <- function (s, width, cex = 1, font = 1) {
   if (!plot_has_text(s) || length(s) != 1) return (s)
   s <- paste(s, collapse = '\n')
@@ -77,8 +89,7 @@ plot_fit_text <- function (s, width, cex = 1, font = 1) {
   paras <- strsplit(s, '\n', fixed = TRUE)[[1]]
   out <- vapply(paras, function (p) {
     if (plot_text_w(p, cex, font) <= width) return (p)
-    words <- strsplit(p, ' ', fixed = TRUE)[[1]]
-    words <- words[nzchar(words)]
+    words <- plot_words(p, width, cex, font)
     if (length(words) < 2) return (p)
     # Greedy wrapping fixes the number of lines; then each line's width is
     # balanced by wrapping to the narrowest width that keeps that number.
