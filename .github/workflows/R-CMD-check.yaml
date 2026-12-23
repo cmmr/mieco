@@ -42,6 +42,12 @@ jobs:
 
     name: ${{ matrix.config.os }} (${{ matrix.config.r }})
 
+    # A job that GitHub never gives a runner (macOS ones, now and then) is
+    # cancelled with no steps run, and would mark the whole run as failed.
+    # So no job here decides the run: the `result` job below does, from each
+    # job's own conclusion, and fails for every job that ran and failed.
+    continue-on-error: true
+
     strategy:
       fail-fast: false
       matrix:
@@ -145,3 +151,46 @@ jobs:
         if: always()
         run: find . -name '00install.out' -exec cat {} +
         shell: bash
+
+  # The run's verdict. Every job of the matrix has continue-on-error, so
+  # this job reads their conclusions: a job that failed, or that was
+  # cancelled after it started (the timeout), fails the run; a job that
+  # never started (no runner: no step ran) is reported and left out.
+  result:
+    name: result
+    if: always()
+    needs: R-CMD-check
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    steps:
+      - name: Fail for every job that ran and did not pass
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          jobs=$(gh api --paginate \
+            "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs?per_page=100" \
+            --jq '.jobs[] | select(.name != "result") |
+                  [.name, (.conclusion // "none"),
+                   ([.steps[]? | select(.conclusion != null and .conclusion != "skipped")] | length),
+                   ([.steps[]? | select(.conclusion == "failure" or .conclusion == "cancelled")] | length)] | @tsv')
+          echo "$jobs"
+          [ -n "$jobs" ] || { echo "::error::No job of the matrix was found."; exit 1; }
+          bad=0; passed=0
+          while IFS=$'\t' read -r name conclusion steps failed; do
+            if [ "$failed" -gt 0 ]; then
+              # Whatever the job's conclusion says under continue-on-error.
+              echo "::error::$name: a step failed"
+              bad=1
+            elif [ "$conclusion" = "success" ]; then
+              passed=$((passed + 1))
+            elif [ "$conclusion" = "cancelled" ] && [ "$steps" -eq 0 ]; then
+              echo "::warning::$name never started (no runner): not counted."
+            else
+              echo "::error::$name: $conclusion"
+              bad=1
+            fi
+          done <<< "$jobs"
+          [ "$passed" -gt 0 ] || { echo "::error::No job passed."; bad=1; }
+          exit $bad
