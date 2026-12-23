@@ -329,8 +329,11 @@ rpca <- function (
     min_feature_count     = 0,
     min_feature_frequency = 0,
     distances             = FALSE,
+    data                  = NULL,
+    split                 = NULL,
     cpus                  = n_cpus() ) {
   mieco_begin('rpca')
+  if (!is.null(split)) return (split_run(environment()))
 
   validate_counts()
   validate_margin()

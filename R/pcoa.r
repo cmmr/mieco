@@ -183,8 +183,11 @@
 #'     ord
 #'     str(ord)
 #'
-pcoa <- function (dm, n_axes = 3L, correction = 'none', cpus = n_cpus()) {
+pcoa <- function (
+    dm, n_axes = 3L, correction = 'none', data = NULL, split = NULL,
+    cpus = n_cpus() ) {
   mieco_begin('pcoa')
+  if (!is.null(split)) return (split_run(environment()))
 
   validate_cpus()
   k <- ord_k(n_axes)

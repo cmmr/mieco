@@ -172,8 +172,11 @@ dpcoa <- function (
     taxa_dm = NULL,
     margin  = 1L,
     n_axes  = 3L,
+    data    = NULL,
+    split   = NULL,
     cpus    = n_cpus() ) {
   mieco_begin('dpcoa')
+  if (!is.null(split)) return (split_run(environment()))
 
   if (!is.null(tree) && !is.null(taxa_dm))
     stop_input('Give either `tree` or `taxa_dm`, not both.')

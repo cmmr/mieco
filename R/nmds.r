@@ -279,8 +279,9 @@
 #'
 nmds <- function (
     dm, n_axes = 2L, n_starts = 4L, max_iters = 1000L, tol = 1e-7,
-    ties = 'primary', seed = 0L, cpus = n_cpus() ) {
+    ties = 'primary', seed = 0L, data = NULL, split = NULL, cpus = n_cpus() ) {
   mieco_begin('nmds')
+  if (!is.null(split)) return (split_run(environment()))
 
   validate_cpus()
   validate_seed()

@@ -218,8 +218,9 @@
 largevis <- function (
     dm, n_axes = 2L, perplexity = 'auto', n_neighbors = 'auto', n_epochs = 'auto',
     learning_rate = 1, negative_sample_rate = 5, repulsion_strength = 7,
-    init = 'pcoa', seed = 0L, cpus = n_cpus() ) {
+    init = 'pcoa', seed = 0L, data = NULL, split = NULL, cpus = n_cpus() ) {
   mieco_begin('largevis')
+  if (!is.null(split)) return (split_run(environment()))
 
   validate_cpus()
   validate_seed()

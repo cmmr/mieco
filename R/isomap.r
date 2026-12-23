@@ -240,8 +240,11 @@
 #'     ord
 #'     str(ord)
 #'
-isomap <- function (dm, n_axes = 3L, n_neighbors = 'auto', radius = NULL, cpus = n_cpus()) {
+isomap <- function (
+    dm, n_axes = 3L, n_neighbors = 'auto', radius = NULL, data = NULL,
+    split = NULL, cpus = n_cpus() ) {
   mieco_begin('isomap')
+  if (!is.null(split)) return (split_run(environment()))
 
   validate_cpus()
   k <- ord_k(n_axes)

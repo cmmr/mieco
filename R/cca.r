@@ -225,7 +225,7 @@
 #'
 cca <- function (
     counts, formula = NULL, data = NULL, groups = NULL, margin = 1L, n_axes = 3L,
-    permutations = 1000L, seed = 0L, cpus = n_cpus() ) {
+    permutations = 1000L, seed = 0L, split = NULL, cpus = n_cpus() ) {
   mieco_begin('cca')
 
   # The second argument takes a formula or, as shorthand, one variable
@@ -241,6 +241,7 @@ cca <- function (
       formula <- NULL
     }
   }
+  if (!is.null(split)) return (split_run(environment()))
 
   env       <- parent.frame()
   no_groups <- missing(groups)
@@ -452,8 +453,11 @@ cca_row_weights <- function (w, labels) {
 #'     # The same as cca() without constraints.
 #'     all.equal(unclass(ord), unclass(cca(ex_counts)), check.attributes = FALSE)
 #'
-ca <- function (counts, margin = 1L, n_axes = 3L, cpus = n_cpus()) {
+ca <- function (
+    counts, margin = 1L, n_axes = 3L, data = NULL, split = NULL,
+    cpus = n_cpus() ) {
   mieco_begin('ca')
+  if (!is.null(split)) return (split_run(environment()))
 
   validate_counts()
   validate_margin()

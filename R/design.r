@@ -1042,6 +1042,12 @@ na_input_subset <- function (s, kept) {
 centred_model_matrix <- function (tt, data) {
 
   mf <- stats::model.frame(tt, data, na.action = stats::na.fail)
+  # (model.matrix()'s own error for these is about contrasts.)
+  one <- vapply(mf, function (v) (is.factor(v) || is.character(v) || is.logical(v)) && length(unique(v)) < 2L, logical(1))
+  if (any(one))
+    stop_input(
+      'The model\'s variable', if (sum(one) > 1L) 's', ' ', name_list(names(mf)[one]),
+      if (sum(one) > 1L) ' have' else ' has', ' the same value in every sample: a model needs at least two.', arg = 'formula' )
   mm <- stats::model.matrix(tt, mf)
 
   assign <- attr(mm, 'assign')

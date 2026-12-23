@@ -241,8 +241,9 @@
 #'
 phate <- function (
     dm, n_axes = 2L, n_neighbors = 'auto', decay = 40, t = 'auto', gamma = 1,
-    cpus = n_cpus() ) {
+    data = NULL, split = NULL, cpus = n_cpus() ) {
   mieco_begin('phate')
+  if (!is.null(split)) return (split_run(environment()))
 
   validate_cpus()
 

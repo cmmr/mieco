@@ -137,7 +137,8 @@
 #'     str(ord)
 #'
 capscale <- function (
-    dm, formula = NULL, data = NULL, groups = NULL, n_axes = 3L, cpus = n_cpus() ) {
+    dm, formula = NULL, data = NULL, groups = NULL, n_axes = 3L, split = NULL,
+    cpus = n_cpus() ) {
   mieco_begin('capscale')
 
   # The second argument takes a formula or, as shorthand, one variable
@@ -153,6 +154,7 @@ capscale <- function (
       formula <- NULL
     }
   }
+  if (!is.null(split)) return (split_run(environment()))
 
   validate_cpus()
   k <- ord_k(n_axes)

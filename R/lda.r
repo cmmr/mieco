@@ -161,8 +161,10 @@
 #'
 lda <- function (
     counts, groups, data = NULL, margin = 1L, norm = 'none',
-    pseudocount = 'auto', prior = NULL, n_axes = NULL, cpus = n_cpus() ) {
+    pseudocount = 'auto', prior = NULL, n_axes = NULL, split = NULL,
+    cpus = n_cpus() ) {
   mieco_begin('lda')
+  if (!is.null(split)) return (split_run(environment()))
 
   if (missing(groups)) groups <- NULL
 

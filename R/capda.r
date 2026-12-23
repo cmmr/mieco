@@ -199,8 +199,12 @@
 capda <- function (
     dm, groups, data = NULL, n_pcoa_axes = NULL, max_pcoa_axes = NULL,
     n_axes = NULL, permutations = 999L, strata = NULL, seed = 0L,
+    p_adjust = 'holm', split = NULL, split_adjust = c('all', 'level'),
     cpus = n_cpus() ) {
   mieco_begin('capda')
+  if (split_given(split, split_adjust)) return (split_run(environment()))
+  if (!missing(p_adjust))
+    stop_input('`p_adjust` is only used with `split`.', arg = 'p_adjust')
 
   if (missing(groups)) groups <- NULL
 

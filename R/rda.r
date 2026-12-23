@@ -227,7 +227,8 @@
 #'
 rda <- function (
     counts, formula = NULL, data = NULL, groups = NULL, margin = 1L, norm = 'none',
-    pseudocount = 'auto', scale = FALSE, n_axes = 3L, cpus = n_cpus() ) {
+    pseudocount = 'auto', scale = FALSE, n_axes = 3L, split = NULL,
+    cpus = n_cpus() ) {
   mieco_begin('rda')
 
   # The second argument takes a formula or, as shorthand, one variable
@@ -243,6 +244,7 @@ rda <- function (
       formula <- NULL
     }
   }
+  if (!is.null(split)) return (split_run(environment()))
 
   env       <- parent.frame()
   no_groups <- missing(groups)

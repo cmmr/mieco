@@ -204,8 +204,10 @@ umap <- function (
     dm, n_axes = 2L, n_neighbors = 'auto', min_dist = 0.1, spread = 1,
     n_epochs = 'auto', learning_rate = 1, negative_sample_rate = 5,
     repulsion_strength = 1, set_op_mix_ratio = 1, local_connectivity = 1,
-    bandwidth = 1, init = 'spectral', seed = 0L, cpus = n_cpus() ) {
+    bandwidth = 1, init = 'spectral', seed = 0L, data = NULL,
+    split = NULL, cpus = n_cpus() ) {
   mieco_begin('umap')
+  if (!is.null(split)) return (split_run(environment()))
 
   validate_cpus()
   validate_seed()

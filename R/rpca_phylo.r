@@ -226,8 +226,11 @@ rpca_phylo <- function (
     min_depth             = 0L,
     distances             = FALSE,
     node_counts           = FALSE,
+    data                  = NULL,
+    split                 = NULL,
     cpus                  = n_cpus() ) {
   mieco_begin('rpca_phylo')
+  if (!is.null(split)) return (split_run(environment()))
 
   validate_counts()
   validate_margin()

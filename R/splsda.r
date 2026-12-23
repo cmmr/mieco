@@ -213,8 +213,9 @@
 splsda <- function (
     counts, groups, data = NULL, n_features = 10L, margin = 1L,
     norm = 'none', pseudocount = 'auto', scale = TRUE, n_axes = 2L,
-    max_iters = 500L, tol = 1e-6, cpus = n_cpus() ) {
+    max_iters = 500L, tol = 1e-6, split = NULL, cpus = n_cpus() ) {
   mieco_begin('splsda')
+  if (!is.null(split)) return (split_run(environment()))
 
   if (missing(groups)) groups <- NULL
 

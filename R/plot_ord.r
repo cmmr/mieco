@@ -465,6 +465,8 @@ plot_mieco_ord <- function (
   if (identical(type, c('scatter', 'rank', 'curve')) || identical(type, c('scatter', 'rank'))) type <- 'scatter'
   args     <- list(...)
   att      <- attributes(x)
+  # (A panel has room for fewer names.)
+  if (missing(loadings) && plot_in_panel()) loadings <- max(3, min(10, floor(1.5 * min(graphics::par('fin')))))
   loadings <- plot_count(loadings, 'loadings')
   kind     <- plot_ellipses_arg(ellipses, conf_level)
   hulls    <- plot_hulls_arg(hulls)
@@ -510,8 +512,12 @@ plot_mieco_ord <- function (
   test <- ord_plot_test(x, look, pch)
   look <- test$look
   # The legend, outside the plot: of the groups, or of a gradient's values.
-  lay  <- if (!is.null(g$f) || !is.null(g$values))
+  # (In a panel of a split result's figure, the figure's: NULL here.) The
+  # strips of one axis name their groups themselves.
+  lay  <- if (!is.null(g$f) && ncol(x) > 1 || !is.null(g$values))
     plot_legend_layout(side, look$legend, g$title)
+  if (!is.null(lay)) lay$keys <- list(col = look$legend_col, pch = look$legend_pch)
+  lay  <- panel_legend(lay)
 
   main <- plot_title(x, ord_method_name(att$method))
   sub  <- ord_subtitle(x)
@@ -546,8 +552,7 @@ plot_mieco_ord <- function (
       right  = if (!is.null(g$values) && identical(lay$side, 'right')) lay$w else 0,
       bottom = if (!is.null(g$values) && identical(lay$side, 'bottom')) lay$h else 0 )
     plot_overlay_strips(ov, xy[, 1], at, fill)
-    if (!is.null(g$values))
-      plot_legend_outside(lay, look$legend_col, look$legend_pch)
+    if (!is.null(g$values)) plot_legend_outside(lay)
     return (invisible(x))
   }
 
@@ -582,6 +587,9 @@ plot_mieco_ord <- function (
     if (sc$style == 'points') load,
     if (sc$style == 'rays') load * 1.1,    # with room for the labels
     plot_overlay_xy(ov) )
+  yl <- range(all_xy[, 2], finite = TRUE)
+  # In a small panel, names above the highest points would reach its title.
+  if (plot_in_panel() && (NROW(cen) || NROW(load) || NROW(arr_con))) yl[[2]] <- yl[[2]] + 0.12 * diff(yl)
 
   # Fills go under the points: set up the plot, fill, then draw them.
   under <- fill > 0 && !'type' %in% names(args) &&
@@ -592,17 +600,16 @@ plot_mieco_ord <- function (
     list(
       col = look$col, pch = look$pch, asp = 1, main = main, sub = sub,
       caption = cap, xlab = labs[[axes[[1]]]], ylab = labs[[axes[[2]]]],
-      xlim = range(all_xy[, 1], finite = TRUE),
-      ylim = range(all_xy[, 2], finite = TRUE) ),
+      xlim = range(all_xy[, 1], finite = TRUE), ylim = yl ),
     frame  = TRUE,
     right  = if (identical(lay$side, 'right')) lay$w else 0,
     bottom = if (identical(lay$side, 'bottom')) lay$h else 0 )
 
   if (under) {
     plot_overlay_fills(ov, fill)
-    plot_do(
-      graphics::points, c(list(pts[, 1], pts[, 2]), args[intersect(names(args), c('cex', 'lwd', 'bg'))]),
-      list(col = look$col, pch = look$pch) )
+    # (`args` has neither `col` nor `pch`, which are this function's own.)
+    do.call(graphics::points, c(
+      list(pts[, 1], pts[, 2], col = look$col, pch = look$pch), args[intersect(names(args), c('cex', 'lwd', 'bg'))] ))
   }
   else if (fill > 0) {
     plot_overlay_fills(ov, fill)
@@ -637,7 +644,7 @@ plot_mieco_ord <- function (
   if (!is.null(cen))
     ord_plot_centroids(cen, g, look, ord_formula_vars(x))
 
-  plot_legend_outside(lay, look$legend_col, look$legend_pch)
+  plot_legend_outside(lay)
 
   invisible(x)
 }
@@ -1028,9 +1035,117 @@ ord_caption <- function (x) {
 # level, if any), or NULL; values = numeric values, for a gradient, or NULL;
 # numeric; title = the legend's title, or NULL).
 ord_plot_groups <- function (x, groups, data) {
+  if (inherits(groups, 'mieco_draw_groups')) return (groups)  # a panel's (split_args_mieco_ord())
   sg <- ctf_subject_groups(x, groups, data)
   if (!is.null(sg)) { groups <- sg; data <- NULL }
   draw_groups(nrow(x), rownames(x), groups, data, attr(x, 'groups', exact = TRUE))
+}
+
+
+# The arguments of plot_mieco_ord() for the panels of the split ordination
+# `x` (plot_split()): each level's samples' part of what the user gives for
+# all of them, with one colour for each group in every panel.
+split_args_mieco_ord <- function (x, levels, args) {
+
+  info <- split_info(x)
+  nms  <- split_names(info)
+  fits <- attr(x, 'fits', exact = TRUE)
+  ids  <- as.character(levels)
+  ok   <- info$levels$tested[levels]
+  smp  <- info$samples
+  labs <- names(smp)
+  each <- stats::setNames(rep(list(list()), length(ids)), ids)
+
+  # Each level's rows among all the samples, in its ordination's order.
+  rows <- lapply(levels[ok], function (i) {
+    fit <- fits[[nms[[i]]]]
+    if (!is.null(labs) && !is.null(rownames(fit))) match(rownames(fit), labs) else which(smp %in% nms[[i]])
+  })
+  names(rows) <- ids[ok]
+
+  g <- split_ord_groups(x, args$groups, args$data, rows)
+  for (i in names(g)) each[[i]]$groups <- g[[i]]
+
+  # `col`, ... with a value per sample, as plot() takes them.
+  for (nm in intersect(c('col', 'pch', 'cex', 'bg', 'lwd'), names(args))) {
+    v <- args[[nm]]
+    if (length(g) || length(smp) < 2L || length(v) != length(smp)) next
+    for (i in names(rows)) each[[i]][[nm]] <- v[rows[[i]]]
+    args[[nm]] <- NULL
+  }
+
+  if (!is.null(args$arrows)) {
+    if (!is_mieco(args$arrows, 'split'))
+      stop_input(
+        '`arrows` must be the result of ord_biplot() for this split ordination: ',
+        'arrows for the axes of each level.', arg = 'arrows' )
+    own <- attr(args$arrows, 'fits', exact = TRUE)
+    for (i in ids) each[[i]]['arrows'] <- list(own[[nms[[as.integer(i)]]]])
+  }
+
+  # A level with fewer axes than are drawn.
+  why  <- rep(NA_character_, length(ids))
+  axes <- args$axes %||% c(1, 2)
+  k    <- vapply(fits[nms[levels[ok]]], ncol, 0L)
+  if (is.numeric(axes) && any(k > 1L)) {
+    few <- k < max(axes, na.rm = TRUE)
+    n   <- vapply(fits[nms[levels[ok]]], nrow, 0L)
+    why[ok][few] <- sprintf('its %d samples give %d ax%s.', n, k, ifelse(k == 1L, 'is', 'es'))[few]
+  }
+
+  list(args = args[!names(args) %in% c('groups', 'data')], each = each, why = why)
+}
+
+
+# The groups of the samples of each level (`rows`, their places among all
+# the samples) of the split ordination `x`, as draw_groups() reads them for
+# all: with every group's level and which are drawn in any panel (`used`),
+# or the range of all the numbers (`range`). An empty list without groups.
+split_ord_groups <- function (x, groups, data, rows) {
+
+  info <- split_info(x)
+  smp  <- info$samples
+  labs <- names(smp)
+
+  if (is.null(groups)) {
+    # The method's own: capda()'s, lda()'s, ...
+    own <- lapply(attr(x, 'fits', exact = TRUE), attr, 'groups', exact = TRUE)
+    own <- Filter(is.factor, own)
+    if (!length(own)) return (list())
+    v <- rep(NA_character_, length(smp))
+    nms <- split_names(info)
+    for (i in names(rows)) v[rows[[i]]] <- as.character(own[[nms[[as.integer(i)]]]])
+    all <- list(f = factor(v, panel_union(lapply(own, levels), info$orders)), values = NULL, numeric = FALSE, title = NULL)
+  }
+  else {
+    # For every sample there was; else for those the analysis used.
+    all <- tryCatch(draw_groups(length(smp), labs, groups, data), mieco_input_error = identity)
+    if (inherits(all, 'error')) {
+      kept <- which(!is.na(smp))
+      if (length(kept) == length(smp)) stop(all)
+      got <- tryCatch(draw_groups(length(kept), labs[kept], groups, data), mieco_input_error = function (e) stop(all))
+      all <- got
+      at  <- match(seq_along(smp), kept)
+      all$f      <- got$f[at]
+      all$values <- got$values[at]
+    }
+  }
+
+  drawn <- unlist(rows, use.names = FALSE)
+  if (!is.null(all$f)) {
+    if (anyNA(all$f[drawn]) && !anyNA(levels(all$f))) all$f <- addNA(all$f)
+    all$used <- tabulate(as.integer(all$f)[drawn], nlevels(all$f)) > 0L
+  }
+  else {
+    v <- all$values[drawn]
+    if (any(is.finite(v))) all$range <- range(v[is.finite(v)])
+  }
+  lapply(rows, function (r) {
+    g <- all
+    g$f      <- all$f[r]
+    g$values <- all$values[r]
+    structure(g, class = 'mieco_draw_groups')
+  })
 }
 
 
@@ -1124,7 +1239,7 @@ ord_plot_look <- function (g, col, pch) {
             else gradient_colors(col, 100L)
     if (!any(is.finite(v)))
       return (list(col = rep(PLOT_MUTED, length(v)), pch = pch, legend = NULL))
-    rng  <- range(v[is.finite(v)])
+    rng  <- g$range %||% range(v[is.finite(v)])
     wide <- rng[2] > rng[1]
     step <- if (wide) (v - rng[1]) / (rng[2] - rng[1]) else v * 0 + 0.5
     pcol <- ramp[1 + round(99 * step)]
@@ -1150,7 +1265,7 @@ ord_plot_look <- function (g, col, pch) {
   pal[is.na(pal)] <- PLOT_MUTED
   pal <- unname(pal)
 
-  used <- tabulate(as.integer(g$f), k) > 0
+  used <- g$used %||% (tabulate(as.integer(g$f), k) > 0)
   lpch <- if (length(pch) == k) pch[used] else pch[[1]]
   list(
     col = pal[as.integer(g$f)], pch = if (length(pch) == k) pch[as.integer(g$f)] else pch,

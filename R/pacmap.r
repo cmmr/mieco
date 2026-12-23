@@ -218,8 +218,9 @@
 pacmap <- function (
     dm, n_axes = 2L, n_neighbors = 10L, mn_ratio = 0.5, fp_ratio = 2,
     n_iters = 450L, init = 'pcoa', learning_rate = 1, seed = 0L,
-    cpus = n_cpus() ) {
+    data = NULL, split = NULL, cpus = n_cpus() ) {
   mieco_begin('pacmap')
+  if (!is.null(split)) return (split_run(environment()))
 
   validate_cpus()
   validate_seed()

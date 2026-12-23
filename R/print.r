@@ -361,17 +361,20 @@ print_df_label <- function (x) {
 
 # The print() method of every data frame result.
 print_table_result <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
-  df <- x
+  # A split result (R/split.r): how it was split, and notes under the table.
+  parts <- if (is_mieco(x, 'split')) split_info(x)
+  df <- if (is.null(parts)) x else print_split_tables(x)
   class(df) <- 'data.frame'
   sym  <- print_sym()
   head <- c(
     sprintf('A data.frame: %d %s %d', nrow(df), sym$times, length(df)),
-    print_df_label(x) )
+    print_df_label(x), print_split_label(parts) )
   cat(
     print_table_lines(
       df, head, n = n, width = width, digits = digits,
       attrs = print_attrs(x, c('names', 'row.names', 'class')) ),
     sep = '\n' )
+  if (!is.null(parts)) print_split_notes(x, width)
   invisible(x)
 }
 

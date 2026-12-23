@@ -62,12 +62,14 @@ plot_mieco_envfit <- function (
     stop_input('`add` must be TRUE or FALSE.', arg = 'add')
   p_max <- check_limits(p_max, 'p_max', 'plot_mieco_envfit')
 
-  cols <- setdiff(names(x), c('variable', 'level', 'r2', 'p_value', 'z'))
+  cols <- setdiff(names(x), c('variable', 'level', 'r2', 'p_value', 'p_adjusted', 'z'))
   if (length(cols) < 2)
     stop_input('`x` has only one axis: there is nothing to draw in two dimensions.', arg = 'x')
   cols <- cols[plot_axes(axes, length(cols))]
 
-  p    <- x$p_value
+  # (A level of a split result has p-values adjusted over the levels.)
+  p    <- x$p_adjusted %||% x$p_value
+  if (p_max < 1) panel_shows_p()
   keep <- if (p_max >= 1) rep(TRUE, nrow(x)) else !is.na(p) & p <= p_max
   df   <- x[keep, , drop = FALSE]
 
@@ -87,6 +89,8 @@ plot_mieco_envfit <- function (
     ext <- rep(if (nrow(cen)) max(abs(cen)) else 1.25, 2)
     mul <- if (nrow(arr) && nrow(cen)) plot_arrow_mul(arr, ext) else 1
     lim <- range(0, arr * mul * 1.15, cen, finite = TRUE)
+    # (Room for the names in a small panel.)
+    if (plot_in_panel()) lim <- lim + c(-0.08, 0.08) * diff(lim)
     plot_do(
       graphics::plot.default, c(list(NA, NA), list(...)),
       list(

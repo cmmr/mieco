@@ -151,8 +151,11 @@ pca <- function (
     pseudocount = 'auto',
     n_axes      = 3L,
     scale       = FALSE,
+    data        = NULL,
+    split       = NULL,
     cpus        = n_cpus() ) {
   mieco_begin('pca')
+  if (!is.null(split)) return (split_run(environment()))
 
   validate_counts()
   validate_norm()

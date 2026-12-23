@@ -190,7 +190,9 @@ COUNT_ORDS <- local({
 #'
 #'     count_ord(ex_counts, 'plsda', c('a', 'a', 'b', 'b'), n_axes = 1)
 #'
-count_ord <- function (counts, method, groups = NULL, data = NULL, given = NULL, ..., formula = NULL) {
+count_ord <- function (
+    counts, method, groups = NULL, data = NULL, given = NULL, ..., formula = NULL,
+    split = NULL ) {
   mieco_begin('count_ord')
 
   method <- match_count_ord(method)
@@ -199,6 +201,10 @@ count_ord <- function (counts, method, groups = NULL, data = NULL, given = NULL,
   if (!'seed' %in% method$params) args$seed <- NULL
 
   model <- wrapper_design(method$id, method$design, groups, given, data, formula)
+  if (!is.null(split)) {
+    args['split'] <- list(split)
+    if (is.null(model$data)) model$data <- data
+  }
 
   # quote(counts), so that a large `counts` isn't copied into the call.
   do.call(method$func, c(list(quote(counts)), model, args))

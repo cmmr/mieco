@@ -182,8 +182,10 @@
 envfit <- function (
     ord, data = NULL, counts = NULL, margin = 1L, norm = 'none',
     pseudocount = 'auto', axes = NULL, na.rm = TRUE, permutations = 999L,
-    strata = NULL, seed = 0L, cpus = n_cpus() ) {
+    strata = NULL, seed = 0L, p_adjust = 'holm',
+    split_adjust = c('all', 'level'), cpus = n_cpus() ) {
   mieco_begin('envfit')
+  if (split_follows(ord, missing(p_adjust), split_adjust)) return (split_run(environment()))
 
   validate_seed()
   validate_cpus()

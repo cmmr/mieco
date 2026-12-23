@@ -282,8 +282,10 @@ ord_surface <- function (
     ord, y, data = NULL, axes = c(1, 2), n_knots = 10L, family = 'gaussian',
     method = c('REML', 'ML', 'GCV.Cp', 'GACV.Cp', 'P-REML', 'P-ML'),
     select = TRUE, isotropic = TRUE, bs = 'tp', fx = FALSE, weights = NULL,
-    n_grid = 31L, hull = TRUE, keep_gam = TRUE ) {
+    n_grid = 31L, hull = TRUE, keep_gam = TRUE,
+    p_adjust = 'holm', split_adjust = c('all', 'level') ) {
   mieco_begin('ord_surface')
+  if (split_follows(ord, missing(p_adjust), split_adjust)) return (split_run(environment()))
 
   need_package('mgcv', 'ord_surface')
 
@@ -892,7 +894,9 @@ plot_mieco_ord_surface <- function (
     co  <- attr(x, 'coords', exact = TRUE)
     ax  <- attr(x, 'axes', exact = TRUE)
     stat <- if (!is.na(row$F)) paste0('F = ', plot_num(row$F)) else paste0('chi-square = ', plot_num(row$chisq))
-    p   <- plot_p(row$p_value)
+    # (A level of a split result has p-values adjusted over the levels.)
+    p   <- plot_p(row$p_adjusted %||% row$p_value)
+    panel_shows_p()
     sub <- sprintf(
       'edf %s, %s, p %s, deviance explained %s%%',
       plot_num(row$edf), stat, if (startsWith(p, '<')) p else paste('=', p),

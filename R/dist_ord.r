@@ -184,7 +184,9 @@ ORDINATIONS <- local({
 #'     ord  <- dist_ord(dm, 'dbrda', 'Species', meta, given = 'size')
 #'     attr(ord, 'prop')
 #'
-dist_ord <- function (dm, method, groups = NULL, data = NULL, given = NULL, ..., formula = NULL) {
+dist_ord <- function (
+    dm, method, groups = NULL, data = NULL, given = NULL, ..., formula = NULL,
+    split = NULL ) {
   mieco_begin('dist_ord')
 
   method <- match_dist_ord(method)
@@ -193,6 +195,10 @@ dist_ord <- function (dm, method, groups = NULL, data = NULL, given = NULL, ...,
   if (!'seed' %in% method$params) args$seed <- NULL
 
   model <- wrapper_design(method$id, method$design, groups, given, data, formula)
+  if (!is.null(split)) {
+    args['split'] <- list(split)
+    if (is.null(model$data)) model$data <- data
+  }
 
   # quote(dm), so that a large `dm` isn't copied into the call.
   do.call(method$func, c(list(quote(dm)), model, args))

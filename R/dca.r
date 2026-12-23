@@ -214,8 +214,9 @@
 #'
 dca <- function (
     counts, margin = 1L, n_axes = 3L, n_segments = 26L, n_rescales = 4L,
-    downweight = FALSE, cpus = n_cpus() ) {
+    downweight = FALSE, data = NULL, split = NULL, cpus = n_cpus() ) {
   mieco_begin('dca')
+  if (!is.null(split)) return (split_run(environment()))
 
   validate_counts()
   validate_margin()

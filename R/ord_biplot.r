@@ -197,6 +197,7 @@ ord_biplot <- function (
     ord, counts, margin = 1L, norm = 'none', pseudocount = 'auto', axes = NULL,
     cpus = n_cpus() ) {
   mieco_begin('ord_biplot')
+  if (is_mieco(ord, 'split')) return (split_run(environment()))
 
   validate_cpus()
 
