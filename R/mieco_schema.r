@@ -785,7 +785,7 @@ schema_returns <- function (fn) {
     plots         = if (length(plots)) as.character(plots),
     plots_depend  = if (isTRUE(ret[['plots_depend']])) TRUE,
     as_data_frame = 'data.frame' %in% cls || !is.null(mieco_method('as_data_frame', fake)),
-    parts         = if (length(kind_parts(kind))) kind_parts(kind),
+    parts         = FN_PARTS[[fn]] %||% (if (length(kind_parts(kind))) kind_parts(kind)),
     predict       = !is.null(mieco_method('predict', fake)),
     figure        = if (startsWith(fn, 'plot_')) TRUE )
   out[!vapply(out, is.null, logical(1))]
@@ -910,8 +910,9 @@ schema_wrapper <- function (fn) {
 #'   `as_data_frame` and `predict`, whether [as.data.frame()] and
 #'   [predict()] give more than the plain values; and `parts`, for a
 #'   result made of several tables, the tables `as.data.frame(x, part = )`
-#'   gives, the default first (see [as.data.frame.mieco()]: a result may
-#'   lack some). Where `plots_depend` is
+#'   gives, the default first (see [as.data.frame.mieco()]): those that
+#'   the function's results can have, of which one may lack some
+#'   (`"pairwise"` without `pairwise = TRUE`). Where `plots_depend` is
 #'   `TRUE`, the function chooses a result's plots, and their order, from
 #'   what it holds: `plots` lists every one it can have, and the result's
 #'   own `attr(x, ".mieco")$plots` the ones it has, the default first. A
@@ -1010,11 +1011,13 @@ schema_wrapper <- function (fn) {
 #'   - `"features"`: features of the count table, by name, (1-based)
 #'     index, or a logical vector;
 #'   - `"levels"`: values of the column that the argument named in `of`
-#'     names, such as `contrast`'s two groups;
+#'     names, such as `contrast`'s two groups (where `groups` isn't given,
+#'     of `term`, else of the first term of `formula`); by number too,
+#'     where `forms` has `"integer"`;
 #'   - `"model"`: a model formula, which [mieco_check()] also builds from
 #'     parts (see "Models");
 #'   - `"rank"`: the name of a rank of the taxonomy held by the counts (a
-#'     phyloseq, rbiom or SummarizedExperiment object), such as
+#'     phyloseq, rbiom, SummarizedExperiment or moxi object), such as
 #'     `"Phylum"`; [mieco_check()] checks it against `data$ranks`;
 #'   - `"column_sets"`: named sets of columns of `data`, as a list of
 #'     character vectors, such as `list(env = c("ph", "temp"), space =
@@ -1072,7 +1075,8 @@ schema_wrapper <- function (fn) {
 #' * `min_n`: For `"column_sets"`, the fewest sets; absent, 2.
 #' * `max_n`: How many values may be given; absent, any number.
 #' * `class`: For `"samples"` and `"columns"`, the kind of column.
-#' * `of`: For `"levels"`, the argument whose column they are levels of.
+#' * `of`: For `"levels"`, the argument whose column they are levels of
+#'   (see `type`).
 #' * `forms`: Other forms the argument accepts: `"logical"`, `"integer"`,
 #'   `"number"`, `"string"`, `"choice"`, `"values"`, `"columns"`,
 #'   `"features"`, `"matrix"`, `"table"`, `"list"`, `"function"`,
@@ -1102,9 +1106,14 @@ schema_wrapper <- function (fn) {
 #'   and a rule that, when the argument is given, requires others to have
 #'   some values. Each names a `param` and `is` (its value is one of
 #'   these), `not` (it is none of these), `not_null` (it is not `NULL`),
-#'   `is_null` (it is `NULL`), or `min` and `max` (it is a number within
+#'   `is_null` (it is `NULL`), `min` and `max` (it is a number within
 #'   these, inclusive unless `exclusive_min` or `exclusive_max` is
-#'   `TRUE`). A condition `any` instead holds when any of its conditions
+#'   `TRUE`), or, for an argument that takes several values, `some` (at
+#'   least one of its values is one of these: the `patterns` for which
+#'   [alpha_clme()] has `nodes`) or `none` (no value is). `above` names
+#'   another argument, whose number it is greater than ([largevis()]'s
+#'   `n_neighbors`, than its `perplexity`); it holds when either isn't a
+#'   number, such as `"auto"`. (`is` never holds for several values.) A condition `any` instead holds when any of its conditions
 #'   does: `pseudocount` of [beta_div()] has an effect when `norm` takes
 #'   logs or the `metric` does, `list(list(any = list(list(param = "norm",
 #'   is = c("clr", "log")), list(param = "metric", is = c("aitchison",
@@ -1128,8 +1137,9 @@ schema_wrapper <- function (fn) {
 #'   results of some methods use, their ids: of an ordination, `biplot`
 #'   draws the constraints of `dbrda`, `capscale`, `rda` and `cca`;
 #'   `centroids` theirs and the groups of `plsda`, `splsda` and `oplsda`;
-#'   `links` joins features of `pca`, `rpca` and `rpca_phylo`; `target`, a
-#'   [procrustes()] result's, none of [dist_ord()]'s or [count_ord()]'s;
+#'   `links` joins features of `pca`, `rpca` and `rpca_phylo`; `scaling`
+#'   rescales the biplots of those and of `rda`, `cca` and `ca`; `target`
+#'   is for `procrustes`, the [procrustes()] function's own results;
 #'   `arrows` takes the [ord_biplot()] of every method but the embeddings
 #'   (`tsne`, `umap`, `pacmap`, `phate`, `largevis`, `isomap` and `diffusion_map`); and in
 #'   [plot_curve()], `groups`, `data`, `axes`, `legend` and `col` apply to
@@ -1408,11 +1418,21 @@ schema_value <- function (name, spec, value, args, info) {
     if (!inherits(v, 'error')) return (v)
   }
 
-  if (length(spec$forms))
-    checked$message <- paste0(
-      checked$message, ' It may also be: ',
-      paste(setdiff(spec$forms, spec$type), collapse = ', '), '.' )
+  other <- if (spec$type %in% SCALAR_TYPES) forms_text(name, spec)
+  if (!is.null(other)) checked$message <- paste0(checked$message, ' It may also be ', other, '.')
   stop(checked)
+}
+
+
+# The other forms of a value that a web form can give too, in words, for a
+# message: "TRUE or FALSE". (Those that only R can, such as a matrix, are in
+# the help page.) NULL when there are none.
+forms_text <- function (name, spec) {
+  w <- c(logical = 'TRUE or FALSE', integer = 'a whole number', number = 'a number', string = 'text', formula = 'a formula')
+  out <- lapply(setdiff(spec$forms, spec$type), function (f)
+    if (f == 'choice') rule_values(spec$choices, name) else if (f %in% names(w)) w[[f]])
+  out <- unlist(out)
+  if (length(out)) paste(out, collapse = ', or ')
 }
 
 
@@ -1434,6 +1454,11 @@ schema_type <- function (name, type, spec, value, args, info) {
       if (!is.numeric(value) || anyNA(value) || !length(value)) bad('must be a number.')
       if (type == 'integer' && any(is.finite(value) & value %% 1 != 0)) bad('must be a whole number.')
       schema_limits(name, spec, value)
+      # Levels by number.
+      if (spec$type == 'levels') {
+        k <- levels_column(spec, args, cols)$n
+        if (!is.null(k) && any(value > k)) bad('must be levels of ', msg_arg(levels_column(spec, args, cols)$arg), ', by name or by number (1 to ', k, ').')
+      }
       if (type == 'integer' && all(is.finite(value)) && all(abs(value) <= .Machine$integer.max))
         value <- as.integer(value)
       value
@@ -1449,7 +1474,7 @@ schema_type <- function (name, type, spec, value, args, info) {
     values = {
       if (!is.atomic(value) || !length(value)) bad('must be a vector of values.')
       # Text given for numeric columns is their names.
-      if (spec$type == 'columns' && identical(spec$class, 'numeric') && is.character(value)) bad('must name columns of `data`, or be numbers.')
+      if (spec$type == 'columns' && identical(spec$class, 'numeric') && is.character(value)) bad('must name columns of the metadata, or be numbers.')
       if (!is.null(info$n_samples) && length(value) != info$n_samples)
         bad('must have one value per sample (', info$n_samples, '), not ', length(value), '.')
       value
@@ -1471,7 +1496,7 @@ schema_type <- function (name, type, spec, value, args, info) {
     },
 
     columns = {
-      if (!is.character(value) || anyNA(value) || !length(value)) bad('must name columns of `data`.')
+      if (!is.character(value) || anyNA(value) || !length(value)) bad('must name columns of the metadata.')
       schema_columns(name, spec, value, cols)
     },
 
@@ -1507,7 +1532,7 @@ schema_type <- function (name, type, spec, value, args, info) {
     column_sets = {
       if (!is.list(value) || is.data.frame(value) || is.null(names(value)) ||
           anyNA(names(value)) || !all(nzchar(names(value))) || anyDuplicated(names(value)))
-        bad('must be a list of sets of columns of `data`, each named, such as ',
+        bad('must be a list of sets of columns of the metadata, each named, such as ',
             'list(env = c("ph", "temp"), space = c("x", "y")).')
       minn <- spec[['min_n']] %||% 2L
       maxn <- spec[['max_n']] %||% Inf
@@ -1515,11 +1540,11 @@ schema_type <- function (name, type, spec, value, args, info) {
         bad('must have from ', minn, ' to ', maxn, ' sets, not ', length(value), '.')
       lapply(value, function (v) {
         v <- unlist(v, use.names = FALSE)
-        if (!is.character(v) || !length(v)) bad('must hold column names of `data` in each set.')
+        if (!is.character(v) || !length(v)) bad('must hold column names of the metadata in each set.')
         # A one-sided formula as text, as a history keeps a set that is not
         # a sum of columns: its variables must be columns.
         if (length(v) == 1L && !is.na(v) && grepl('~', v, fixed = TRUE)) {
-          f <- text_formula(v, names(cols), msg = paste0(msg_arg(name), ' must hold column names of `data` or formulas.'), arg = name)
+          f <- text_formula(v, names(cols), msg = paste0(msg_arg(name), ' must hold column names of the metadata or formulas.'), arg = name)
           schema_columns(name, list(), all.vars(f), cols)
           return (v)
         }
@@ -1528,12 +1553,14 @@ schema_type <- function (name, type, spec, value, args, info) {
     },
 
     levels = {
-      of  <- args[[spec$of]]
-      lev <- if (is.character(of) && length(of) == 1L) cols[[of]]$levels
-      if (!is.atomic(value) || anyNA(value)) bad('must be values of ', msg_arg(spec$of), '.')
+      of  <- levels_column(spec, args, cols)
+      lev <- of$levels
+      if (!is.atomic(value) || anyNA(value)) bad('must be values of ', msg_arg(of$arg), '.')
+      # A number is the level's number, where the function takes one.
+      if (is.numeric(value) && 'integer' %in% spec$forms) return (schema_type(name, 'integer', spec, value, args, info))
       if (length(lev) && length(miss <- setdiff(as.character(value), lev)))
-        bad('must be values of ', msg_arg(spec$of), ' ("', of, '": ', paste(lev, collapse = ', '),
-            '), not ', paste(miss, collapse = ', '), '.')
+        bad('must be values of ', msg_arg(of$arg), ' ("', of$column, '": ', paste(lev, collapse = ', '), ')',
+            if ('integer' %in% spec$forms) ' or their numbers', ', not ', paste(miss, collapse = ', '), '.')
       value
     },
 
@@ -1579,6 +1606,39 @@ schema_type <- function (name, type, spec, value, args, info) {
 `%||%` <- function (a, b) if (is.null(a)) b else a
 
 
+# The column whose values an argument of type `levels` takes: the one that
+# its `of` names; for `groups` not given, `term`, or, without one, the
+# first term of `formula`, which `groups` alone stands for. As list(arg,
+# column, levels, n), the last three NULL when unknown: `n` is the number
+# of levels, or of a numeric column's distinct values.
+levels_column <- function (spec, args, cols) {
+  arg <- spec$of
+  col <- args[[arg]]
+  if (arg == 'groups' && is.null(col)) {
+    if (!is.null(args[['term']])) { arg <- 'term'; col <- args[['term']] }
+    else if (!is.null(args[['formula']])) {
+      arg <- 'formula'
+      col <- formula_first_term(args[['formula']])
+    }
+  }
+  if (!is.character(col) || length(col) != 1L || is.na(col)) return (list(arg = arg))
+  k <- cols[[col]]
+  list(arg = arg, column = col, levels = k$levels, n = if (length(k$levels)) length(k$levels) else k$n_distinct)
+}
+
+# The first term of a formula (or its string, or a model's parts), when it
+# is a variable: its name. Else NULL.
+formula_first_term <- function (f) {
+  if (is.list(f)) return (unlist(f$terms)[1L])
+  f   <- tryCatch(stats::as.formula(f, env = baseenv()), error = function (e) NULL)
+  tt  <- if (!is.null(f)) tryCatch(stats::terms(f), error = function (e) NULL)
+  lab <- if (!is.null(tt)) attr(tt, 'term.labels')
+  if (!length(lab)) return (NULL)
+  term <- tryCatch(str2lang(lab[[1L]]), error = function (e) NULL)
+  if (is.name(term)) as.character(term)
+}
+
+
 # Numeric limits.
 schema_limits <- function (name, spec, value) {
   lo <- spec[['min']]
@@ -1600,11 +1660,11 @@ schema_limits <- function (name, spec, value) {
 
 # Column names of `data`, of the right kind.
 schema_columns <- function (name, spec, value, cols) {
-  if (!is.character(value) || anyNA(value)) stop_input(msg_arg(name), ' must name columns of `data`.', arg = name)
+  if (!is.character(value) || anyNA(value)) stop_input(msg_arg(name), ' must name columns of the metadata.', arg = name)
   if (is.null(cols)) return (value)
   if (length(miss <- setdiff(value, names(cols))))
     stop_input(
-      msg_arg(name), ': `data` has no column ', paste0('"', miss, '"', collapse = ', '),
+      msg_arg(name), ': the metadata has no column ', paste0('"', miss, '"', collapse = ', '),
       '. Its columns: ', paste(names(cols), collapse = ', '), '.', arg = name )
   if (identical(spec$class, 'numeric')) {
     # Those of a second table (cross_assoc()'s `y`) may be logical, which
@@ -1685,9 +1745,9 @@ schema_model <- function (name, spec, value, cols) {
     value <- unlist(value, use.names = FALSE)
   if (isTRUE(caps$columns) && is.character(value) && length(value) > 1L) {
     if (anyNA(value) || any(grepl('~', value, fixed = TRUE)))
-      bad('must be a formula, its text, or column names of `data`.')
+      bad('must be a formula, its text, or column names of the metadata.')
     if (!is.null(cols) && length(miss <- setdiff(value, names(cols))))
-      bad('names columns that `data` doesn\'t have: ', paste(miss, collapse = ', '), '.')
+      bad('names columns that the metadata doesn\'t have: ', paste(miss, collapse = ', '), '.')
     value <- paste('~', paste(bt(value), collapse = ' + '))
   }
 
@@ -1761,7 +1821,7 @@ schema_model <- function (name, spec, value, cols) {
   if (!is.null(cols)) {
     vars <- setdiff(all.vars(if (length(f) == 3L) f[-2L] else f), names(cols))
     if (length(vars))
-      bad('names columns that `data` doesn\'t have: ', paste(vars, collapse = ', '), '.', backtick_hint(txt, names(cols)))
+      bad('names columns that the metadata doesn\'t have: ', paste(vars, collapse = ', '), '.', backtick_hint(txt, names(cols)))
   }
   txt
 }

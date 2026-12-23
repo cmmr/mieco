@@ -374,7 +374,7 @@ moran_space <- function (space, data, distances = FALSE) {
         'weights. Give a square coordinate matrix as a data frame.', arg = 'space' )
 
     if (!is.numeric(space) && !is.logical(space))
-      stop_input('A spatial weights matrix (`space`) must be numeric.')
+      stop_input('A spatial weights matrix (`space`) must be numeric.', arg = 'space')
 
     rn <- rownames(space)
     cn <- colnames(space)
@@ -386,7 +386,7 @@ moran_space <- function (space, data, distances = FALSE) {
     attributes(w) <- list(dim = dim(w))
     off <- w[row(w) != col(w)]
     if (!all(is.finite(off)) || any(off < 0))
-      stop_input('Spatial weights (`space`) must be finite and not negative.')
+      stop_input('Spatial weights (`space`) must be finite and not negative.', arg = 'space')
 
     return (list(
       type = 'weights', n = nrow(w), labels = if (is.null(rn)) cn else rn,
@@ -416,7 +416,7 @@ moran_space <- function (space, data, distances = FALSE) {
 
   coords <- as.data.frame(coords, stringsAsFactors = FALSE)
   if (ncol(coords) == 0 || !all(vapply(coords, is.numeric, logical(1))))
-    stop_input('Coordinates (`space`) must be numeric columns.')
+    stop_input('Coordinates (`space`) must be numeric columns.', arg = 'space')
   coords <- as.matrix(coords)
   storage.mode(coords) <- 'double'
   # An exception to ?mieco_missing: a site left out changes its neighbours.
@@ -426,11 +426,11 @@ moran_space <- function (space, data, distances = FALSE) {
       'would change the weights of its neighbours, so it is not done: remove ',
       'those samples first.', arg = 'space', class = 'mieco_na_error' )
   if (!all(is.finite(coords)))
-    stop_input('Coordinates (`space`) must not contain NA, NaN, or infinite values.')
+    stop_input('Coordinates (`space`) must not contain NA, NaN, or infinite values.', arg = 'space')
 
   d <- as.vector(stats::dist(coords))
   if (!all(is.finite(d)))
-    stop_input('The distances between coordinates (`space`) are too large.')
+    stop_input('The distances between coordinates (`space`) are too large.', arg = 'space')
 
   moran_inverse(d, nrow(coords), labels, 'coordinates', distances)
 }
@@ -483,7 +483,7 @@ moran_values <- function (x, data, labels, n) {
   if (!is.numeric(v) || is.factor(v))
     stop_input(
       if (src) paste0('`data` column ', name_list(x), ' is not numeric.')
-      else '`x` must be numeric.' )
+      else '`x` must be numeric.', arg = 'x' )
 
   # An exception to ?mieco_missing: a site left out changes its neighbours.
   if (anyNA(v)) {
@@ -501,7 +501,7 @@ moran_values <- function (x, data, labels, n) {
   if (!all(is.finite(v)))
     stop_input(
       if (src) paste0('`data` column ', name_list(x), ' must not contain NA, NaN, or infinite values.')
-      else '`x` must not contain NA, NaN, or infinite values.' )
+      else '`x` must not contain NA, NaN, or infinite values.', arg = 'x' )
 
   unname(as.double(v))
 }
@@ -518,7 +518,7 @@ moran_weights <- function (sp, style) {
   res  <- .Call(C_moran_weights, sp$w, sp$n, sp$inverse, code)
 
   if (!(res$s[[1]] > 0))
-    stop_input('Every spatial weight (`space`) is 0.')
+    stop_input('Every spatial weight (`space`) is 0.', arg = 'space')
 
   if (res$islands > 0)
     warning(

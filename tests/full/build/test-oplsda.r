@@ -242,7 +242,7 @@
   # No variation orthogonal to the groups: fewer, with a warning.
   dup <- cbind(x = m[, 'x'], x2 = m[, 'x'] * 2)
   expect_warning(o <- oplsda(dup, c('a', 'a', 'b', 'b'), n_orthogonal = 1, cpus = 1),
-                 'only 0 of the first 1 orthogonal components')
+                 '`n_orthogonal` reduced from 1 to 0')
   expect_identical(colnames(o), 'p1')
   expect_equal(attr(o, 'prop'), 1)
 

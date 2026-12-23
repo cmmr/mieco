@@ -278,7 +278,7 @@ mirkat <- function (
       stop_input(
         'A categorical outcome must have two categories (a binary outcome); ',
         '`groups` has ', length(cats), '. MiRKAT tests continuous and binary ',
-        'outcomes only.' )
+        'outcomes only.', arg = 'groups' )
     y       <- as.numeric(as.character(y) == cats[[2]])
     outcome <- 'binary'
   }
@@ -287,7 +287,7 @@ mirkat <- function (
     if (!all(is.finite(y)))
       stop_input('`groups` must have finite values.', arg = 'groups')
     if (max(y) - min(y) <= 1e-12 * max(abs(y)))
-      stop_input('The outcome (`groups`) is constant: there is nothing to test.')
+      stop_input('The outcome (`groups`) is constant: there is nothing to test.', arg = 'groups')
     outcome <- 'continuous'
   }
   else {
@@ -316,7 +316,7 @@ mirkat <- function (
   if (n - d < 2)
     stop_input(
       'Too few samples (', n, ') for the null model\'s ', d, ' columns: ',
-      'at least ', d + 2, ' are needed.' )
+      'at least ', d + 2, ' are needed.', arg = 'formula' )
 
   null <- mirkat_null(y, Z, outcome)
 

@@ -124,7 +124,7 @@
 
   # Points on a plane in 3 dimensions have only two positive eigenvalues.
   pts <- cbind(sin(1:50), cos(1:50), sin(1:50) + cos(1:50))
-  expect_warning(ord <- pca(pts), 'only 2 of the first 3 eigenvalues')
+  expect_warning(ord <- pca(pts), '`n_axes` reduced from 3 to 2')
   expect_identical(ncol(ord), 2L)
   expect_identical(dim(attr(ord, 'loadings')), c(3L, 2L))
 
@@ -172,7 +172,7 @@
   expect_equal(attr(pca(xs, scale = TRUE, n_axes = 3), 'eig'), attr(pca(xn, scale = TRUE, n_axes = 3), 'eig'), tolerance = 1e-8)
 
   # Constant data: no axes, not rounding noise.
-  expect_warning(ord <- pca(matrix(3, 10, 5)), 'only 0 of the first 3')
+  expect_warning(ord <- pca(matrix(3, 10, 5)), 'The result has no axes')
   expect_identical(dim(ord), c(10L, 0L))
 
   # NA is an error, whatever the normalization.

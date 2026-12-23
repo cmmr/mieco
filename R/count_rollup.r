@@ -14,7 +14,7 @@
 #' @param counts  A count table: a numeric matrix, a sparse matrix
 #'        (`dgCMatrix`, `dgTMatrix`, `dgeMatrix` or slam's
 #'        `simple_triplet_matrix`), or an object holding one (`phyloseq`,
-#'        `rbiom`, `SummarizedExperiment`). Proportions and other values
+#'        `rbiom`, `SummarizedExperiment`, `moxi`). Proportions and other values
 #'        that only rescale each sample (see [mieco_norm]) can be summed as
 #'        well as counts.
 #'
@@ -22,17 +22,17 @@
 #'        character, numeric, factor or logical vector with one value per
 #'        feature, matched to the features by name when its values are
 #'        named by every feature of `counts`, else by position. `NA` is the
-#'        group `"Unassigned"`. Or, when `counts` is a phyloseq, rbiom or
-#'        (Tree)SummarizedExperiment object with a taxonomy, the name of one
-#'        of its ranks, such as `"Phylum"` (ignoring case).
+#'        group `"Unassigned"`. Or, when `counts` is a phyloseq, rbiom,
+#'        (Tree)SummarizedExperiment or moxi object with a taxonomy, the name
+#'        of one of its ranks, such as `"Phylum"` (ignoring case).
 #'        Required.
 #'
 #' @return The summed table, with a feature for each group: the same class
 #'   (`matrix`, `dgCMatrix`, ...) as `counts`, with the same samples. A
 #'   table keeps its orientation (`margin`). An object (`rbiom`,
-#'   `phyloseq`, `SummarizedExperiment`) gives its summed count table with
-#'   the samples in rows, as every mieco function takes a table by
-#'   default, whichever way the object stores it: `bray(count_rollup(biom,
+#'   `phyloseq`, `SummarizedExperiment`, `moxi`) gives its summed count
+#'   table with the samples in rows, as every mieco function takes a table
+#'   by default, whichever way the object stores it: `bray(count_rollup(biom,
 #'   "Genus"))` needs no `margin`. The table doesn't carry the object's
 #'   sample metadata: give `data = biom` to the functions that read it. A
 #'   base `matrix` has the class `c("mieco", "matrix",
@@ -142,15 +142,16 @@ count_rollup <- function (counts, feature_groups, margin = 1L, cpus = n_cpus()) 
 
 #------------------------------------------------------------------------------
 # `feature_groups` given as the name of a rank of the taxonomy that `counts`
-# holds (a phyloseq, rbiom or (Tree)SummarizedExperiment object), such as
+# holds (a phyloseq, rbiom, (Tree)SummarizedExperiment or moxi object), such as
 # "Phylum": each feature's name at that rank, named by feature. Anything
 # else is returned as it is. Called before validate_counts(), which keeps
 # only the table.
 #------------------------------------------------------------------------------
 feature_groups_rank <- function (fg, counts) {
   if (!is.character(fg) || length(fg) != 1L || is.na(fg) || !is.null(names(fg))) return (fg)
-  if (!inherits(counts, c('phyloseq', 'rbiom', 'SummarizedExperiment'))) return (fg)
-  tax <- tryCatch(taxonomy_embedded(counts), mieco_input_error = function (e) NULL)
+  if (!inherits(counts, c('phyloseq', 'rbiom', 'SummarizedExperiment', 'moxi'))) return (fg)
+  tax <- tryCatch(taxonomy_embedded(counts), mieco_input_error = function (e)
+    if (!identical(e$arg, 'taxonomy')) stop(e))   # a moxi object without a default matrix
   if (is.null(tax))
     stop_input('`feature_groups` names a rank ("', fg, '"), but `counts` holds no taxonomy.',
                arg = 'feature_groups')

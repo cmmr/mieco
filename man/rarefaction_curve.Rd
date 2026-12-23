@@ -26,8 +26,8 @@ rarefaction_curve(
 }
 \arguments{
 \item{counts}{A count table (samples \eqn{\times} features) of whole
-numbers; see \strong{Input Types}. A \code{phyloseq}, \code{rbiom} or
-\code{TreeSummarizedExperiment} object's tree is used for the
+numbers; see \strong{Input Types}. A \code{phyloseq}, \code{rbiom},
+\code{TreeSummarizedExperiment} or \code{moxi} object's tree is used for the
 phylogenetic metrics.}
 
 \item{metric}{One or more alpha diversity metrics, such as
@@ -68,7 +68,8 @@ places. E.g. the default \code{digits=3} could return \code{6.392}.}
 
 \item{tree}{A \code{phylo}-class object representing the phylogenetic tree for
 the OTUs in \code{counts}. The OTU identifiers given by \code{colnames(counts)}
-must be present in \code{tree}. Can be omitted if a tree is embedded with
+must be present in \code{tree}. A moxi object (\code{\link[=read_moxi]{read_moxi()}}) stands for
+the tree of its features. Can be omitted if a tree is embedded with
 the \code{counts} object or as \code{attr(counts, 'tree')}. For \code{\link[=faith]{faith()}},
 \code{\link[=hill_phylo]{hill_phylo()}}, \code{\link[=shannon_phylo]{shannon_phylo()}} and the UniFrac variants other
 than \code{\link[=weighted_unifrac]{weighted_unifrac()}}, the result depends on where the tree is

@@ -60,9 +60,9 @@ each must have one value per group. Default: \code{NULL}.}
 phylum, drawn as a colour bar left of the rows: a vector with one
 value per feature, matched to the features by name when its values
 are named by every feature of \code{counts}, else by position. \code{NA} is
-the group \code{"Unassigned"}. Or, when \code{counts} is a phyloseq, rbiom or
-(Tree)SummarizedExperiment object with a taxonomy, the name of one
-of its ranks, such as \code{"Phylum"} (ignoring case).
+the group \code{"Unassigned"}. Or, when \code{counts} is a phyloseq, rbiom,
+(Tree)SummarizedExperiment or moxi object with a taxonomy, the name
+of one of its ranks, such as \code{"Phylum"} (ignoring case).
 Default: \code{NULL}.}
 
 \item{n_features}{How many features to draw: the \code{n_features} ranked

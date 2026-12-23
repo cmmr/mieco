@@ -579,7 +579,7 @@ tp_features <- function (counts, margin, n, D, snames, fnames, groups, data, col
   if (k != 3L)
     stop_input(sprintf(
       'Without `parts`, `groups` must have exactly 3 levels (it has %d): ', k),
-      'each feature is placed by its mean abundance in the 3 groups.')
+      'each feature is placed by its mean abundance in the 3 groups.', arg = 'groups')
   lev <- levels(f)
 
   gi  <- ifelse(is.na(f), -1L, as.integer(f) - 1L)
@@ -590,7 +590,7 @@ tp_features <- function (counts, margin, n, D, snames, fnames, groups, data, col
     stop_input(sprintf(
       '%s %s no samples with counts above 0: %s.',
       if (length(empty) == 1L) 'Group' else 'Groups',
-      if (length(empty) == 1L) 'has' else 'have', name_list(lev[empty]) ) )
+      if (length(empty) == 1L) 'has' else 'have', name_list(lev[empty]) ), arg = 'groups' )
   zero <- which(gi >= 0L & !(res$totals > 0))
   if (length(zero))
     warning(

@@ -93,8 +93,8 @@ taxonomy_table <- function (taxonomy, features = NULL, counts = NULL) {
 }
 
 
-# The taxonomy table embedded in a phyloseq, rbiom or (Tree)SummarizedExperiment
-# object, for `taxonomy = TRUE`.
+# The taxonomy table embedded in a phyloseq, rbiom, (Tree)SummarizedExperiment
+# or moxi object, for `taxonomy = TRUE`.
 taxonomy_embedded <- function (counts) {
   tax <- NULL
   if (inherits(counts, 'phyloseq')) {
@@ -103,6 +103,9 @@ taxonomy_embedded <- function (counts) {
   }
   else if (inherits(counts, 'rbiom')) {
     tax <- counts$taxonomy
+  }
+  else if (inherits(counts, 'moxi')) {
+    tax <- moxi_part(counts, 'taxonomy')
   }
   else if (inherits(counts, 'SummarizedExperiment')) {
     rd <- counts@elementMetadata
@@ -113,7 +116,7 @@ taxonomy_embedded <- function (counts) {
   }
   if (is.null(tax) || (!is.null(dim(tax)) && ncol(tax) == 0L))
     stop_input('`taxonomy = TRUE` needs a taxonomy table in `counts` (a phyloseq, ',
-         'rbiom or TreeSummarizedExperiment object with one).', arg = 'taxonomy')
+         'rbiom, TreeSummarizedExperiment or moxi object with one).', arg = 'taxonomy')
   tax
 }
 

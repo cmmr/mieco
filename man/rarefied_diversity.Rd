@@ -45,8 +45,8 @@ alpha_div_rarefied(
 }
 \arguments{
 \item{counts}{A count table (samples \eqn{\times} features) of whole
-numbers; see \strong{Input Types}. A \code{phyloseq}, \code{rbiom} or
-\code{TreeSummarizedExperiment} object's tree is used for the
+numbers; see \strong{Input Types}. A \code{phyloseq}, \code{rbiom},
+\code{TreeSummarizedExperiment} or \code{moxi} object's tree is used for the
 phylogenetic metrics.}
 
 \item{metric}{The name of a diversity metric: for \code{beta_div_rarefied()},
@@ -75,8 +75,8 @@ how to average".}
 \code{times} rarefactions, as attribute \code{sd}. Default: \code{FALSE}.}
 
 \item{margin}{The margin containing samples: \code{1} if samples are rows,
-\code{2} if samples are columns. Ignored for \code{phyloseq}, \code{rbiom} and
-\code{SummarizedExperiment} objects. Default: \code{1}.}
+\code{2} if samples are columns. Ignored for \code{phyloseq}, \code{rbiom},
+\code{SummarizedExperiment} and \code{moxi} objects. Default: \code{1}.}
 
 \item{norm}{Normalize the incoming counts. Options are:
 \itemize{

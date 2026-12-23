@@ -53,6 +53,27 @@ local(envir = fx, {
   err(titan(counts, 'x', meta, n_bootstraps = 1e7), '`n_bootstraps` must be at most 1e6.')
   err(titan(counts, 'x', meta, index = NA), '`index` must be \'indval_g\' or \'indval\'.')
 
+  # What only the data show to be wrong names the argument to change, so
+  # that a form can show it there.
+  arg_of <- function (expr) tryCatch({ suppressWarnings(suppressMessages(expr)); 'none' }, mieco_input_error = function (e) e$arg %||% 'NULL')
+  one <- meta; one$own <- rownames(one); one$k <- 'same'
+  expect_identical(arg_of(alpha_lm(adiv, ~ x + (1 | own), one)), 'formula')
+  expect_identical(arg_of(alpha_lm(adiv, ~ x + (1 | k), one)), 'formula')
+  expect_identical(arg_of(da_lm(counts, ~ x + k, one, term = 'x')), 'formula')
+  expect_identical(arg_of(combat(counts, 'own', one)), 'batch')
+  expect_identical(arg_of(combat(counts, 'grp', ~ grp, data = one)), 'formula')
+  expect_identical(arg_of(anosim(dm, 'own', one, permutations = 9)), 'groups')
+  expect_identical(arg_of(capda(dm, 'grp', one, n_pcoa_axes = 19, permutations = 9)), 'n_pcoa_axes')
+  expect_identical(arg_of(first_differences('x', 'subj', 'day', transform(one, day = rep(c(0, 0, 3, 7), 5)))), 'replicates')
+  expect_identical(arg_of(maaslin2(counts, 'grp', one, min_abundance = 1e9)), 'min_prevalence')
+  expect_identical(arg_of(mirkat(dm, rep(1, 20))), 'groups')
+  expect_identical(arg_of(shared_features(counts, 'k', one)), 'groups')
+  expect_identical(arg_of(moran_i('x', cbind(meta$x, meta$day), data = minf)), 'x')
+  expect_identical(arg_of(sourcetracker(counts, ifelse(meta$grp == 'a', 'Unknown', NA))), 'sources')
+  expect_identical(arg_of(feast(counts, ifelse(meta$grp == 'a', 'Unknown', NA), environments = TRUE)), 'sources')
+  err(sourcetracker(counts, ifelse(meta$grp == 'a', 'Unknown', NA)),
+      'A source can\'t be called "Unknown": the result gives that name to the unknown source. Rename it in `sources`.')
+
   # Results that can't be drawn as asked.
   grDevices::pdf(NULL)
   err(plot(assoc_pairs(assoc, threshold = 0.999)),

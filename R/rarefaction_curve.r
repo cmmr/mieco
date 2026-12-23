@@ -49,8 +49,8 @@
 #' @inheritParams documentation
 #'
 #' @param counts  A count table (samples \eqn{\times} features) of whole
-#'        numbers; see **Input Types**. A `phyloseq`, `rbiom` or
-#'        `TreeSummarizedExperiment` object's tree is used for the
+#'        numbers; see **Input Types**. A `phyloseq`, `rbiom`,
+#'        `TreeSummarizedExperiment` or `moxi` object's tree is used for the
 #'        phylogenetic metrics.
 #'
 #' @param metric  One or more alpha diversity metrics, such as

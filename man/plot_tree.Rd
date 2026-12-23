@@ -24,7 +24,8 @@ plot_tree(
 \item{tree}{What to draw: a tree, or a \code{\link[=lefse]{lefse()}} result. One of:
 \itemize{
 \item a \code{phylo} tree (\code{\link[=read_tree]{read_tree()}}, ape, or the \code{tree} attribute of a
-result);
+result), or a moxi object (\code{\link[=read_moxi]{read_moxi()}}), for the tree of its
+features;
 \item an \code{\link[=rpca_phylo]{rpca_phylo()}} ordination: its tree, with the loadings on axis
 \code{axes} as values;
 \item a \code{\link[=philr]{philr()}} result: its tree, with the mean of each balance as

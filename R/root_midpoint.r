@@ -43,7 +43,8 @@
 #' that FastTree, IQ-TREE and RAxML write, which are unrooted.
 #'
 #' @param tree  A `phylo` object with branch lengths, as from [read_tree()].
-#'        Rooted or unrooted; its root need not be node `Ntip + 1`. Not a
+#'        Rooted or unrooted; its root need not be node `Ntip + 1`. Or a
+#'        moxi object ([read_moxi()]), for the tree of its features. Not a
 #'        phyloseq or rbiom object: replace the tree inside one yourself.
 #'
 #' @param edge_labels  How to treat node labels (`tree$node.label`). `FALSE`
@@ -206,6 +207,7 @@ tree_check <- function (tree, lengths = TRUE) {
 
   bad <- function (...) stop_input('`tree` ', ..., arg = 'tree')
 
+  tree <- moxi_tree(tree)
   if (!inherits(tree, 'phylo'))
     bad('must be a phylo object, e.g. from read_tree().')
 

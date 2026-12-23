@@ -210,7 +210,7 @@
 
   # Axes without positive eigenvalues are dropped with a warning.
   pts <- cbind(x = sin(1:40), y = cos(1:40 / 2) * 3)
-  expect_warning(ord <- dbrda_core(dist_vector(dist(pts)), NULL, k = 3, cpus = 1), 'only 2 of the first 3')
+  expect_warning(ord <- dbrda_core(dist_vector(dist(pts)), NULL, k = 3, cpus = 1), '`n_axes` reduced from 3 to 2')
   expect_identical(colnames(ord), c('MDS1', 'MDS2'))
 
   # Two samples: no tiny negative inertia from rounding.

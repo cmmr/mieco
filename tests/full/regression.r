@@ -79,7 +79,8 @@ probe_results <- function (fns = regression_fns(), fx = schema_fixtures()) {
 # of it (one per part, result_parts()).
 regression_entry <- function (r) {
   tables <- NULL
-  if (is_mieco(r)) {
+  # (read_moxi()'s object has the class `mieco`, but isn't a result.)
+  if (is_mieco(r) && !inherits(r, 'moxi')) {
     parts  <- result_parts(r)
     tables <- c(list(as.data.frame(r)), lapply(parts, function (p) as.data.frame(r, part = p)))
     names(tables) <- c('', parts)

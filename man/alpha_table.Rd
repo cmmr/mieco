@@ -29,7 +29,8 @@ result has none).
 A result made with \code{split} (\link{mieco_split}) has the split column first.
 
 Attributes: \code{method} (the test's id), \code{effect_name} and
-\code{statistic_name} (the names of those columns in \code{x}, or \code{NA}).
+\code{statistic_name} (the names of those columns in \code{x}, or \code{NA}), and
+for \code{\link[=alpha_clme]{alpha_clme()}} \code{p_value_bound}, what a p-value of 0 is below.
 }
 \description{
 Returns the columns that every test of alpha diversity values shares,

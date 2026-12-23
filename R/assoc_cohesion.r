@@ -209,7 +209,7 @@ assoc_cohesion <- function (
     }
   }
   if (sum(keep) < 2L)
-    stop_input('Fewer than two features pass the filters.')
+    stop_input('Fewer than two features pass the filters.', arg = 'persistence')
 
 
   #--------------------------------------------------------

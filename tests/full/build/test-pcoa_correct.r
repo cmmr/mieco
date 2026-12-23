@@ -118,7 +118,7 @@
   # which becomes 0 and, with k = n - 1, is dropped as expected: no warning.
   # With fewer axes than the correction can make positive, there is one.
   d <- ds$jaccard
-  expect_warning(o0 <- pcoa(d, n_axes = 29), 'eigenvalues are > 0')
+  expect_warning(o0 <- pcoa(d, n_axes = 29), '`n_axes` reduced from 29 to ')
   expect_silent(o1 <- pcoa(d, n_axes = 29, correction = 'lingoes'))
   expect_silent(o2 <- pcoa(d, n_axes = 29, correction = 'cailliez'))
   expect_true(ncol(o0) < 28)
@@ -126,7 +126,7 @@
   expect_equal(attr(o1, 'eig'), dense(d, 'lingoes')$eig[1:28],  tolerance = 1e-10)
   expect_equal(attr(o2, 'eig'), dense(d, 'cailliez')$eig[1:28], tolerance = 1e-10)
   pts <- dist(cbind(x = sin(1:40), y = cos(1:40 / 2) * 3))
-  expect_warning(pcoa(pts, n_axes = 39, correction = 'lingoes'), 'only 2 of the first 39')
+  expect_warning(pcoa(pts, n_axes = 39, correction = 'lingoes'), '`n_axes` reduced from 39 to 2')
 
   # Through dist_ord().
   expect_identical(dist_ord(ds$bray, 'pcoa', correction = 'lingoes'), pcoa(ds$bray, correction = 'lingoes'))
@@ -180,7 +180,7 @@
     expect_identical(dim(o), c(1L, 0L))
     expect_identical(attr(o, 'constant'), 0)
     expect_identical(attr(o, 'correction'), corr)
-    expect_warning(o <- pcoa(as.dist(matrix(0, 5, 5)), correction = corr), 'only 0')
+    expect_warning(o <- pcoa(as.dist(matrix(0, 5, 5)), correction = corr), 'The result has no axes')
     expect_identical(attr(o, 'trace'), 0)
     expect_identical(attr(o, 'constant'), 0)
   }

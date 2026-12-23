@@ -270,9 +270,9 @@
   # A sample named "Unknown" is fine as an environment's member, not as a
   # source of its own.
   su <- small; rownames(su)[1] <- 'Unknown'
-  expect_error(feast(su, sl), '"Unknown" can\'t name a source')
+  expect_error(feast(su, sl), 'called "Unknown": .* Rename the sample')
   expect_true(is_mieco(feast(su, sl, environments = TRUE), 'source'))
-  expect_error(feast(small, c('Unknown', sl[-1]), environments = TRUE), 'Rename the environment')
+  expect_error(feast(small, c('Unknown', sl[-1]), environments = TRUE), 'Rename it in `sources`')
 
 
   # -----------------------------------------------------------------------

@@ -77,6 +77,9 @@ result's history. For a function that takes several tables as a list
 (\code{\link[=rpca_joint]{rpca_joint()}}, \code{\link[=diablo]{diablo()}}), named by table: each table's history,
 when it has one.
 \item \code{tables}: for such a function, the tables' names.
+\item \code{levels}: for \code{\link[=alpha_clme]{alpha_clme()}}, the levels of the ordered variable in
+the order tested: a list of one character vector, named by the
+variable.
 \item \code{split}: for a function run with \code{split} (see \link{mieco_split}), the
 column (\code{by}), the number of levels and of those tested (\code{n_levels},
 \code{n_tested}), what the p-values were adjusted over (\code{adjust}) and how
@@ -90,7 +93,9 @@ makes it: passing it through another package usually gives a plain
 object, and what is made from that starts a new history. An rbiom
 object given as \code{counts} carries the record of its count table: the
 \code{.mieco} attribute of \code{biom$counts}, which \code{rbiom::rarefy()} keeps from
-\code{\link[=rarefy]{rarefy()}}, so a result made from it continues that history.
+\code{\link[=rarefy]{rarefy()}}, so a result made from it continues that history. So does a
+moxi object (\code{\link[=read_moxi]{read_moxi()}}) in which a matrix's \code{values} were replaced
+with a mieco result.
 }
 
 \section{Arithmetic and subsetting}{

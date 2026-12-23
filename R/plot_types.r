@@ -434,7 +434,7 @@ plot_input <- function (type, x) {
 
   # A dist, or a square symmetric matrix: distances.
   if (type == 'heatmap') {
-    if ((is.matrix(x) || is.data.frame(x) || isS4(x) || inherits(x, 'simple_triplet_matrix')) &&
+    if ((is.matrix(x) || is.data.frame(x) || isS4(x) || inherits(x, c('simple_triplet_matrix', 'moxi'))) &&
         !inherits(x, 'dist') && !(is.matrix(x) && is.numeric(x) && nrow(x) == ncol(x) && isSymmetric(unname(x))))
       return (structure(list(table = x), class = 'mieco_plot_table'))
     if (is.matrix(x) && is.numeric(x) && nrow(x) == ncol(x) && isSymmetric(unname(x)))

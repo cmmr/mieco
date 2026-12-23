@@ -213,7 +213,7 @@ edger_disp_fit <- function (env, test, details = FALSE) {
       if (length(lab) != 2L)
         stop_input(
           'edger_exact() compares two groups, and `groups` has ', length(lab),
-          ': choose two with `contrast = c(treatment, reference)`.' )
+          ': choose two with `contrast = c(treatment, reference)`.', arg = 'contrast' )
       trt <- 2L
       ref <- 1L
     }
@@ -232,10 +232,10 @@ edger_disp_fit <- function (env, test, details = FALSE) {
       trt <- find(ct[[1]])
       ref <- find(ct[[2]])
       if (trt == ref)
-        stop_input('The two groups in `contrast` must be different.')
+        stop_input('The two groups in `contrast` must be different.', arg = 'contrast')
     }
     if (n - length(lab) < 1L)
-      stop_input('edger_exact() needs replicates: more samples than groups.')
+      stop_input('edger_exact() needs replicates: more samples than groups.', arg = 'groups')
     dX <- stats::model.matrix(~ factor(gi, levels = seq_along(lab)))
     attributes(dX) <- list(dim = dim(dX))
     storage.mode(dX) <- 'double'

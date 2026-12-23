@@ -41,7 +41,7 @@ redundancy analysis, start from the count table itself.
 The examples here use R's built-in `iris` data: 150 flowers (the samples),
 four measurements of each (the features), and three species. Your own data
 can be any count table that mieco takes, such as a matrix, a sparse
-matrix, or a `phyloseq` or `rbiom` object.
+matrix, or a `phyloseq`, `rbiom` or `moxi` object.
 
 ```{r}
 library(mieco)

@@ -20,7 +20,7 @@ dmm(
 }
 \arguments{
 \item{counts}{A table of raw counts (whole numbers), such as a matrix,
-a \code{dgCMatrix} or a phyloseq object. Samples are rows unless
+a \code{dgCMatrix} or a phyloseq, rbiom or moxi object. Samples are rows unless
 \code{margin = 2}.}
 
 \item{n_types}{The numbers of types to fit (each from 1 to the number of

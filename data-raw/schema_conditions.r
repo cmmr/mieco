@@ -11,6 +11,7 @@
 library(mieco)
 ns <- asNamespace('mieco')
 attach(ns, name = 'mieco_internals')
+rm(list = '.__NAMESPACE__.', envir = as.environment('mieco_internals'))  # (see tests/tinytest.r)
 
 meta <- list(
   columns = list(
@@ -36,6 +37,18 @@ cases <- list(
   case('is: a number', when_is('margin', 1L), list(margin = 1)),
   case('is: no value', when_is('test', 'linda'), list(test = NULL)),
   case('is: several values given', when_is('metric', 'bray'), list(metric = c('bray', 'jaccard'))),
+  case('some: one of several values', when_some('patterns', 'umbrella', 'valley'), list(patterns = c('increasing', 'valley'))),
+  case('some: one value', when_some('patterns', 'umbrella', 'valley'), list(patterns = 'umbrella')),
+  case('some: none of them', when_some('patterns', 'umbrella', 'valley'), list(patterns = c('increasing', 'decreasing'))),
+  case('some: no value', when_some('patterns', 'umbrella', 'valley'), list(patterns = NULL)),
+  case('none: none of them', when_none('patterns', 'umbrella', 'valley'), list(patterns = c('increasing', 'decreasing'))),
+  case('none: one of several values', when_none('patterns', 'umbrella', 'valley'), list(patterns = c('increasing', 'valley'))),
+  case('none: no value', when_none('patterns', 'umbrella', 'valley'), list(patterns = NULL)),
+  case('above: more', when_above('n_neighbors', 'perplexity'), list(n_neighbors = 16, perplexity = 15)),
+  case('above: as many', when_above('n_neighbors', 'perplexity'), list(n_neighbors = 15, perplexity = 15)),
+  case('above: "auto"', when_above('n_neighbors', 'perplexity'), list(n_neighbors = 5, perplexity = 'auto')),
+  case('above: "auto" itself', when_above('n_neighbors', 'perplexity'), list(n_neighbors = 'auto', perplexity = 50)),
+  case('above: no value', when_above('n_neighbors', 'perplexity'), list(n_neighbors = NULL, perplexity = 50)),
   case('not: another value', when_not('norm', 'none'), list(norm = 'clr')),
   case('not: that value', when_not('norm', 'none'), list(norm = 'none')),
   case('not: no value', when_not('norm', 'none'), list(norm = NULL)),
@@ -143,7 +156,8 @@ json <- jsonlite::toJSON(
       'The semantics of the conditions of mieco_schema(): for each case, whether `condition` holds,',
       'given the arguments\' `values` (given or default, by name; absent or null: no value) and',
       '`data`, a summary of the data as mieco_data() makes it ({}: nothing known).',
-      'A value that is an array has one value per sample, null for a missing one.',
+      'A value that is an array has one value per sample, null for a missing one (or, for `is`, `some`',
+      'and `none`, is an argument of several values).',
       'Made by data-raw/schema_conditions.r from mieco\'s own evaluator.'),
     cases = cases ),
   auto_unbox = TRUE, null = 'null', na = 'null', pretty = TRUE, digits = NA )

@@ -282,7 +282,7 @@ fastancom_fit <- function (env) {
   if (rank_def)
     stop_input(
       'The design is rank deficient: some of its columns are combinations ',
-      'of others. Remove the redundant terms from `formula`.' )
+      'of others. Remove the redundant terms from `formula`.', arg = 'formula' )
 
   X <- des$X
   n <- info$n
@@ -292,7 +292,7 @@ fastancom_fit <- function (env) {
   if (des$intercept < 0L)
     stop_input(
       'fastANCOM needs a model with an intercept: `formula` must not ',
-      'remove it (`- 1` or `+ 0`).' )
+      'remove it (`- 1` or `+ 0`).', arg = 'formula' )
 
   labels <- attr(X, 'term.labels')
   term   <- des$groups

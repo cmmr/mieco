@@ -692,7 +692,8 @@ in this configuration"*: validation. Concretely:
   For the CRAN suite alone, `MIECO_TESTS=cran`, or run `tinytest.r` from
   the `tests/` directory of an extracted `R CMD build` tarball, which has
   no `full/`. One file: `tinytest::run_test_file('tests/full/build/test-<name>.r')`
-  after `source('tests/full/helper.r')` with the namespace attached.
+  after `source('tests/full/helper.r')` with the namespace attached as
+  `tests/tinytest.r` does it (without `.__NAMESPACE__.`, or it is slow).
 - A test file directly in `tests/full/` (the layout before 2026-12-21) stops
   the run with a message: split it with `data-raw/split_tests.r`
   (testing.md, "Moving a file into the tiers").

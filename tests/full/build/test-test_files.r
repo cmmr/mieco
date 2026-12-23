@@ -17,3 +17,8 @@ for (fn in c('expect_match', 'exit_if_not')) {
   uses[basename(names(uses)) == 'test-test_files.r'] <- FALSE
   expect_identical(names(uses)[uses], character(0), info = fn)
 }
+
+# The runner's attached copy of the namespace doesn't stop R's byte compiler
+# (tests/tinytest.r says why it matters): it compiles a function of a test.
+if ('all_mieco' %in% search())
+  expect_identical(typeof(compiler::cmpfun(eval(quote(function (x) x + 1), globalenv()))), 'closure')

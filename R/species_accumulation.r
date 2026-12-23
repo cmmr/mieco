@@ -54,8 +54,8 @@
 #'
 #' @param counts  A table of non-negative values (samples \eqn{\times}
 #'        features by default; see `margin`): a matrix, a `Matrix` or `slam`
-#'        sparse matrix, or a `phyloseq`, `rbiom`, `SummarizedExperiment`
-#'        or `TreeSummarizedExperiment` object. Sparse tables stay sparse.
+#'        sparse matrix, or a `phyloseq`, `rbiom`, `SummarizedExperiment`,
+#'        `TreeSummarizedExperiment` or `moxi` object. Sparse tables stay sparse.
 #'        Whole numbers are needed only by `method = "rarefaction"` (and by
 #'        `species_pool_accumulation(abundance = TRUE)`).
 #'
@@ -680,7 +680,7 @@ sa_input <- function (env, integer = FALSE) {
       # nocov start: na_rule() stops when every sample's group is NA
       stop_input(
         if (is.null(src)) '`groups`' else paste0('`data` column ', name_list(src)),
-        ' has no groups: every value is NA.' )
+        ' has no groups: every value is NA.', arg = 'groups' )
       # nocov end
     lev  <- levels(f)
     code <- ifelse(is.na(f), -1L, as.integer(f) - 1L)

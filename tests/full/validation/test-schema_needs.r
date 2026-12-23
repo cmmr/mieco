@@ -48,11 +48,13 @@
       has <- function (a) !is.null(attr(x, a)) && NROW(attr(x, a)) > 0L
       expect_identical(has('biplot'), ch$id %in% PLOT_ARG_METHODS$ord$biplot, info = paste(ch$id, 'biplot'))
       expect_identical(has('centroids'), ch$id %in% PLOT_ARG_METHODS$ord$centroids, info = paste(ch$id, 'centroids'))
-      expect_false(has('target'), info = ch$id)
+      expect_identical(has('target'), ch$id %in% PLOT_ARG_METHODS$ord$target, info = paste(ch$id, 'target'))
       expect_identical(as.character(attr(x, 'method')) %in% ORD_PCA_FAMILY, ch$id %in% PLOT_ARG_METHODS$ord$links,
                        info = paste(ch$id, 'links'))
       fits <- !inherits(try(suppressWarnings(ord_biplot(x, d$counts, cpus = 1L)), silent = TRUE), 'try-error')
       expect_identical(fits, ch$id %in% PLOT_ARG_METHODS$ord$arrows, info = paste(ch$id, 'arrows'))
+      takes <- !inherits(try(ord_plot_scaling(x, seq_len(min(2L, ncol(x))), 'form'), silent = TRUE), 'try-error')
+      expect_identical(takes, ch$id %in% PLOT_ARG_METHODS$ord$scaling, info = paste(ch$id, 'scaling'))
     }
   }
 

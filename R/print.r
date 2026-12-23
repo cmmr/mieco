@@ -173,7 +173,7 @@ print_pad <- function (s, w, right) {
 # matrix the shape of `df`, marks cells to leave empty.
 print_table_lines <- function (
     df, head, n = NULL, width = NULL, digits = 3L, attrs = NULL,
-    types = TRUE, rows = 'rows', extra_rows = 0L, blank = NULL ) {
+    types = TRUE, rows = 'rows', extra_rows = 0L, blank = NULL, below = NULL ) {
 
   sym   <- print_sym()
   width <- print_width(width)
@@ -193,6 +193,8 @@ print_table_lines <- function (
   for (j in seq_len(nc)) {
     cl  <- print_cells(sub[[j]], digits, if (!is.null(blank)) blank[seq_len(k), j])
     nm  <- names(df)[[j]]
+    z   <- if (!is.null(below[[nm]])) which(sub[[j]] == 0)
+    if (length(z)) cl$s[z] <- paste0('<', vapply(below[[nm]][z], format, '', digits = digits))
     ty  <- if (types) paste0('<', print_type(df[[j]]), '>') else ''
     w   <- max(nchar(c(nm, ty, cl$s), type = 'width'))
     if (length(cols) && used + 1L + w > width) break

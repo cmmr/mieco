@@ -244,12 +244,12 @@
   # others, at rounding-error level, are dropped with a warning.
   near <- matrix(rep(1:5, each = 6), 6)
   near[1, 1] <- 1.01
-  expect_warning(o <- rpca(near, cpus = 1), 'only 1 of the first 3 eigenvalues')
+  expect_warning(o <- rpca(near, cpus = 1), '`n_axes` reduced from 3 to 1')
   expect_identical(ncol(o), 1L)
   expect_true(attr(o, 'eig') > 1e-7)
   expect_identical(unname(which.max(abs(o[, 1]))), 1L)
   near[1, 1] <- 1 + 1e-3
-  expect_warning(o <- rpca(near, cpus = 1), 'only 1 of the first 3 eigenvalues')
+  expect_warning(o <- rpca(near, cpus = 1), '`n_axes` reduced from 3 to 1')
   expect_identical(unname(which.max(abs(o[, 1]))), 1L)
 
   # No zeros at all.
@@ -286,7 +286,7 @@
   # and fit then have directions without data; results are still finite,
   # and axes without variance are dropped with a warning.
   rd <- named(m[rep(1:2, 10), ])
-  expect_warning(ord <- rpca(rd, n_axes = 3, cpus = 1), 'eigenvalues are > 0')
+  expect_warning(ord <- rpca(rd, n_axes = 3, cpus = 1), '`n_axes` reduced from 3 to ')
   expect_true(all(is.finite(ord)))
   expect_true(ncol(ord) < 3)
   expect_true(max(abs(ord[seq(1, 20, 2), ] - ord[rep(1, 10), ])) < 1e-8 * max(abs(ord)))

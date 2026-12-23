@@ -493,7 +493,7 @@ rf_run <- function (env, numpy_random_state = NULL, sparse = NULL, details = FAL
     if (anyNA(fv)) stop_input('`folds` must not contain NAs.', arg = 'folds', class = 'mieco_na_error')  # nocov: na_rule() has left out samples with NA in `folds`
     ff <- if (is.factor(fv)) fv else factor(fv, levels = sort(unique(fv), method = 'radix'))
     if (any(tabulate(as.integer(ff), nlevels(ff)) == 0))
-      stop_input('Every fold in `folds` must have samples.')
+      stop_input('Every fold in `folds` must have samples.', arg = 'folds')
     fold <- as.integer(ff)
     n_folds <- nlevels(ff)
     if (n_folds < 2) stop_input('`folds` must have at least two folds.', arg = 'folds')
@@ -516,9 +516,9 @@ rf_run <- function (env, numpy_random_state = NULL, sparse = NULL, details = FAL
   if (!is.null(fold)) for (f in seq_len(n_folds)) {
     tr <- fold != f
     if (cls && length(unique(yv[tr])) < 2)
-      stop_input(sprintf('The training samples of fold %d have only one class.', f))
+      stop_input(sprintf('The training samples of fold %d have only one class.', f), arg = 'n_folds')
     if (sum(tr) < 2)
-      stop_input(sprintf('Fold %d leaves fewer than two training samples.', f)) # nocov
+      stop_input(sprintf('Fold %d leaves fewer than two training samples.', f), arg = 'n_folds') # nocov
   }
 
 
@@ -544,10 +544,10 @@ rf_run <- function (env, numpy_random_state = NULL, sparse = NULL, details = FAL
   sel <- NULL
   rfe_res <- NULL
   if (!is.null(rfe)) {
-    if (cls) stop_input('Recursive feature elimination is for regression only.') # nocov
+    if (cls) stop_input('Recursive feature elimination is for regression only.', arg = 'rfe') # nocov
     if (nrow(set$grid) > 1)
       stop_input('With recursive feature elimination, `max_features` and `min_samples_leaf` ',
-           'must be single values.')
+           'must be single values.', arg = 'rfe')
     rfe_res <- rf_rfe(x, rows, ycode, env, seed, np_seeds, cpus, rfe$step, rfe$n_folds)
     sel <- rfe_res$support
     if (length(sel) < p) set <- rf_settings(env, length(sel), cls, classes)
@@ -1011,7 +1011,7 @@ rf_rfe <- function (x, rows, y, env, seed, np_seeds, cpus, step, n_folds) {
   if (any(size < 2))
     stop_input(sprintf(paste0(
       'Recursive feature elimination needs at least two samples in each of its %d folds, ',
-      'but the training set has %d samples.'), n_folds, n))
+      'but the training set has %d samples.'), n_folds, n), arg = 'rfe_folds')
 
   np_sum <- function (v) .Call(C_rf_rng_test, 4L, 0, as.double(v), 0L)
   r2 <- function (obs, pred) {     # sklearn's r2_score()

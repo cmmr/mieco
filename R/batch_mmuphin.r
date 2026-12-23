@@ -250,12 +250,12 @@ mmuphin <- function (
       'No feature can be adjusted. With `zero_inflation = TRUE`, a feature ',
       'needs non-zero values in at least two batches, and more of those ',
       'samples than batches and covariate columns, with a full-rank design ',
-      '(MMUPHin: "All features are single-batch-specific").' ),
+      '(MMUPHin: "All features are single-batch-specific").', arg = 'batch' ),
     '2' = stop_input(
       'These batches can\'t be adjusted: they have fewer than two features ',
       'that are present in them and adjustable (non-zero in at least one ',
       'other batch, with a full-rank design). Remove them before the ',
-      'correction: ', name_list(lev[res$bad]), '.' ),
+      'correction: ', name_list(lev[res$bad]), '.', arg = 'batch' ),
     '3' = stop_mieco(
       'The shrinkage of batch ', name_list(lev[res$which[[1]]]), '\'s effects ',
       'did not converge in ', it$max_iters, ' iterations (`max_iters`).' ),

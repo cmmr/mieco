@@ -156,7 +156,7 @@
 
   # Few samples: those with a segment to themselves are left without a trend
   # to follow, so there are fewer axes than n - 1.
-  expect_warning(o4 <- dca(mieco::ex_counts, cpus = 1), 'only 2 of the first 3 eigenvalues are > 0')
+  expect_warning(o4 <- dca(mieco::ex_counts, cpus = 1), '`n_axes` reduced from 3 to 2: the other axes show no variation')
   expect_identical(colnames(o4), c('DCA1', 'DCA2'))
   o2 <- dca(x[1:2, ], cpus = 1)
   expect_identical(dim(o2), c(2L, 1L))
@@ -165,11 +165,11 @@
   expect_identical(length(attr(o1, 'axis_lengths')), 0L)
   expect_identical(unname(attr(dca(x[1, , drop = FALSE], downweight = TRUE), 'downweights')), rep(1, ncol(x)))
   expect_error(dca(x[1, , drop = FALSE] * 0), 'which DCA cannot place')
-  expect_warning(oc <- dca(matrix(1, 5, 3), cpus = 1), 'only 0 of the first 3')
+  expect_warning(oc <- dca(matrix(1, 5, 3), cpus = 1), 'The result has no axes')
   expect_identical(dim(oc), c(5L, 0L))
 
   # Two features have one axis between them.
-  expect_warning(o3 <- dca(x[1:8, c('Lolipere', 'Poatriv')] + 1, cpus = 1), 'only 1 of the first 3')
+  expect_warning(o3 <- dca(x[1:8, c('Lolipere', 'Poatriv')] + 1, cpus = 1), '`n_axes` reduced from 3 to 1')
 
   # Samples in groups that share no features: the first axis tells them
   # apart, and has no length.

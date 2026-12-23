@@ -331,7 +331,7 @@ diffusion_map <- function (
       stop_input(
         'The adaptive kernel is undefined between linked samples whose ',
         'median distance to their neighbors is 0 (duplicates); increase ',
-        '`n_neighbors`, or use kernel = "gaussian".' )
+        '`n_neighbors`, or use kernel = "gaussian".', arg = 'n_neighbors' )
 
     res <- .Call(C_diffmap_eigen, graph$p, graph$j, graph$x, alpha, k, cpus)
     rm(graph)

@@ -331,7 +331,7 @@ corncob_fit <- function (env) {
   if (n <= ncol(X) + ncol(Z))
     stop_input(
       'corncob needs more samples than the two designs have columns: ', n,
-      ' samples, ', ncol(X) + ncol(Z), ' columns.' )
+      ' samples, ', ncol(X) + ncol(Z), ' columns.', arg = 'formula' )
 
   xcols <- colnames(des$X)
   zcols <- colnames(pdes$X)
@@ -640,7 +640,7 @@ plot_mieco_corncob <- function (
   if (!ab && !isTRUE(attr(x, 'variability', exact = TRUE)))
     stop_input(
       'This result has no tests of variability to plot, only of abundance: ',
-      'they are made when corncob() runs with `variability` turned on.', arg = 'model' )
+      'run corncob again with `variability` turned on.', arg = 'model' )
 
   if (!is.numeric(conf_level) || length(conf_level) != 1L || is.na(conf_level) ||
       !(conf_level > 0 && conf_level < 1))

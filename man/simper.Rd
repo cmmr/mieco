@@ -21,8 +21,8 @@ simper(
 \item{counts}{A feature table, such as taxa abundances. Accepts the same
 objects as \code{\link[=beta_div]{beta_div()}}: a numeric matrix (samples in rows, or in
 columns with \code{margin = 2}), a sparse matrix from \pkg{Matrix} or
-\pkg{slam}, or a \code{phyloseq}, \code{rbiom}, or \code{SummarizedExperiment}
-object. Sparse tables are never made dense. Values must be
+\pkg{slam}, or a \code{phyloseq}, \code{rbiom}, \code{SummarizedExperiment} or
+\code{moxi} object. Sparse tables are never made dense. Values must be
 non-negative, and every sample must have a non-zero total.}
 
 \item{groups}{Each sample's group: a vector or factor with one value per

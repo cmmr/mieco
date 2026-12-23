@@ -205,12 +205,12 @@ lm_grid <- function (des, at, trend) {
       stats::model.frame(des$terms, nd, xlev = attr(des$X, 'xlevels')),
       error = function (e) stop_input(
         'The model means need each variable of `formula` to be numeric or ',
-        'categorical in `data`: ', conditionMessage(e) ))
+        'categorical in `data`: ', conditionMessage(e), arg = 'formula' ))
     isf <- vapply(mf, is.factor, logical(1))
     ctr <- stats::setNames(rep(list('contr.treatment'), sum(isf)), names(mf)[isf])
     X   <- stats::model.matrix(des$terms, mf, contrasts.arg = if (length(ctr)) ctr)
     if (!identical(colnames(X), colnames(des$X)))
-      stop_input('The model means could not be computed for `formula`.') # nocov
+      stop_input('The model means could not be computed for `formula`.', arg = 'formula') # nocov
     X
   }
 

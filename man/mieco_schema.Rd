@@ -43,8 +43,9 @@ suffixes, the default first: \code{"scatter"} is \code{\link[=plot_scatter]{plot
 \code{as_data_frame} and \code{predict}, whether \code{\link[=as.data.frame]{as.data.frame()}} and
 \code{\link[=predict]{predict()}} give more than the plain values; and \code{parts}, for a
 result made of several tables, the tables \code{as.data.frame(x, part = )}
-gives, the default first (see \code{\link[=as.data.frame.mieco]{as.data.frame.mieco()}}: a result may
-lack some). Where \code{plots_depend} is
+gives, the default first (see \code{\link[=as.data.frame.mieco]{as.data.frame.mieco()}}): those that
+the function's results can have, of which one may lack some
+(\code{"pairwise"} without \code{pairwise = TRUE}). Where \code{plots_depend} is
 \code{TRUE}, the function chooses a result's plots, and their order, from
 what it holds: \code{plots} lists every one it can have, and the result's
 own \code{attr(x, ".mieco")$plots} the ones it has, the default first. A
@@ -146,11 +147,13 @@ as 0 and 1, pass for \code{"numeric"});
 \item \code{"features"}: features of the count table, by name, (1-based)
 index, or a logical vector;
 \item \code{"levels"}: values of the column that the argument named in \code{of}
-names, such as \code{contrast}'s two groups;
+names, such as \code{contrast}'s two groups (where \code{groups} isn't given,
+of \code{term}, else of the first term of \code{formula}); by number too,
+where \code{forms} has \code{"integer"};
 \item \code{"model"}: a model formula, which \code{\link[=mieco_check]{mieco_check()}} also builds from
 parts (see "Models");
 \item \code{"rank"}: the name of a rank of the taxonomy held by the counts (a
-phyloseq, rbiom or SummarizedExperiment object), such as
+phyloseq, rbiom, SummarizedExperiment or moxi object), such as
 \code{"Phylum"}; \code{\link[=mieco_check]{mieco_check()}} checks it against \code{data$ranks};
 \item \code{"column_sets"}: named sets of columns of \code{data}, as a list of
 character vectors, such as \code{list(env = c("ph", "temp"), space = c("x", "y"))} (a JSON object of arrays), from \code{min_n} (2 when it is
@@ -208,7 +211,8 @@ inclusive unless the \code{exclusive_} field is \code{TRUE}.
 \item \code{min_n}: For \code{"column_sets"}, the fewest sets; absent, 2.
 \item \code{max_n}: How many values may be given; absent, any number.
 \item \code{class}: For \code{"samples"} and \code{"columns"}, the kind of column.
-\item \code{of}: For \code{"levels"}, the argument whose column they are levels of.
+\item \code{of}: For \code{"levels"}, the argument whose column they are levels of
+(see \code{type}).
 \item \code{forms}: Other forms the argument accepts: \code{"logical"}, \code{"integer"},
 \code{"number"}, \code{"string"}, \code{"choice"}, \code{"values"}, \code{"columns"},
 \code{"features"}, \code{"matrix"}, \code{"table"}, \code{"list"}, \code{"function"},
@@ -238,9 +242,14 @@ argument, turned round: \code{\link[=isomap]{isomap()}}'s \code{n_neighbors} has
 and a rule that, when the argument is given, requires others to have
 some values. Each names a \code{param} and \code{is} (its value is one of
 these), \code{not} (it is none of these), \code{not_null} (it is not \code{NULL}),
-\code{is_null} (it is \code{NULL}), or \code{min} and \code{max} (it is a number within
+\code{is_null} (it is \code{NULL}), \code{min} and \code{max} (it is a number within
 these, inclusive unless \code{exclusive_min} or \code{exclusive_max} is
-\code{TRUE}). A condition \code{any} instead holds when any of its conditions
+\code{TRUE}), or, for an argument that takes several values, \code{some} (at
+least one of its values is one of these: the \code{patterns} for which
+\code{\link[=alpha_clme]{alpha_clme()}} has \code{nodes}) or \code{none} (no value is). \code{above} names
+another argument, whose number it is greater than (\code{\link[=largevis]{largevis()}}'s
+\code{n_neighbors}, than its \code{perplexity}); it holds when either isn't a
+number, such as \code{"auto"}. (\code{is} never holds for several values.) A condition \code{any} instead holds when any of its conditions
 does: \code{pseudocount} of \code{\link[=beta_div]{beta_div()}} has an effect when \code{norm} takes
 logs or the \code{metric} does, \code{list(list(any = list(list(param = "norm", is = c("clr", "log")), list(param = "metric", is = c("aitchison", "philr_distance")))))}. Conditions about the data, for an argument of
 type \code{"samples"} (the column it names, as \code{data} describes it, or the
@@ -262,8 +271,9 @@ cases of every kind (see \code{\link[=mieco_resolve]{mieco_resolve()}}).
 results of some methods use, their ids: of an ordination, \code{biplot}
 draws the constraints of \code{dbrda}, \code{capscale}, \code{rda} and \code{cca};
 \code{centroids} theirs and the groups of \code{plsda}, \code{splsda} and \code{oplsda};
-\code{links} joins features of \code{pca}, \code{rpca} and \code{rpca_phylo}; \code{target}, a
-\code{\link[=procrustes]{procrustes()}} result's, none of \code{\link[=dist_ord]{dist_ord()}}'s or \code{\link[=count_ord]{count_ord()}}'s;
+\code{links} joins features of \code{pca}, \code{rpca} and \code{rpca_phylo}; \code{scaling}
+rescales the biplots of those and of \code{rda}, \code{cca} and \code{ca}; \code{target}
+is for \code{procrustes}, the \code{\link[=procrustes]{procrustes()}} function's own results;
 \code{arrows} takes the \code{\link[=ord_biplot]{ord_biplot()}} of every method but the embeddings
 (\code{tsne}, \code{umap}, \code{pacmap}, \code{phate}, \code{largevis}, \code{isomap} and \code{diffusion_map}); and in
 \code{\link[=plot_curve]{plot_curve()}}, \code{groups}, \code{data}, \code{axes}, \code{legend} and \code{col} apply to

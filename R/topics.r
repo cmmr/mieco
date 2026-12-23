@@ -94,11 +94,12 @@ TOPICS <- utils::read.csv(
   colClasses       = c("character", "character", "character", "character", "integer", "character"),
   text             = "
     name,                             page,                             section,                                                task,                        readme, note
+    read_moxi,                        read_moxi,                        data_preparation,                                       \"Data preparation\",            5, 
     normalize,                        normalize,                        data_preparation,                                       \"Data preparation\",            3, \"also CSS, TMM, RLE and GMPR\"
     size_factors,                     size_factors,                     data_preparation,                                       \"Data preparation\",            4, 
     rarefy,                           rarefy,                           data_preparation,                                       \"Data preparation\",            1, 
-    count_rollup,                     count_rollup,                     data_preparation,                                       \"Data preparation\",            8, 
-    filter_features,                  filter_features,                  data_preparation,                                       \"Data preparation\",            9, 
+    count_rollup,                     count_rollup,                     data_preparation,                                       \"Data preparation\",            9, 
+    filter_features,                  filter_features,                  data_preparation,                                       \"Data preparation\",           10, 
     replace_zeros,                    replace_zeros,                    data_preparation/zeros,                                 \"Compositional data\",          0, 
     replace_zeros_mult,               replace_zeros_mult,               data_preparation/zeros,                                 \"Compositional data\",          1, 
     replace_zeros_gbm,                replace_zeros_gbm,                data_preparation/zeros,                                 \"Compositional data\",          2, 
@@ -126,9 +127,9 @@ TOPICS <- utils::read.csv(
     batch_plots,                      batch_plots,                      data_preparation/batch_correction,                      ,                                0, 
     list_batch_corrections,           list_batch_corrections,           data_preparation/batch_correction,                      \"Programmatic access\",         0, 
     match_batch_correction,           list_batch_corrections,           data_preparation/batch_correction,                      \"Programmatic access\",         0, 
-    read_tree,                        read_tree,                        data_preparation/trees,                                 \"Data preparation\",            5, 
-    root_midpoint,                    root_midpoint,                    data_preparation/trees,                                 \"Data preparation\",            6, 
-    prune_tree,                       prune_tree,                       data_preparation/trees,                                 \"Data preparation\",            7, 
+    read_tree,                        read_tree,                        data_preparation/trees,                                 \"Data preparation\",            6, 
+    root_midpoint,                    root_midpoint,                    data_preparation/trees,                                 \"Data preparation\",            7, 
+    prune_tree,                       prune_tree,                       data_preparation/trees,                                 \"Data preparation\",            8, 
     alpha_div,                        alpha_div,                        alpha_diversity,                                        \"Alpha diversity\",             0, 
     alpha_div_rarefied,               alpha_div_rarefied,               alpha_diversity,                                        \"Alpha diversity\",             0, 
     mieco_alpha,                      mieco_alpha,                      alpha_diversity,                                        ,                                0, 

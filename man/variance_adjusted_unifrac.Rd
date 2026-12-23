@@ -20,7 +20,8 @@ proportions are also accepted.}
 
 \item{tree}{A \code{phylo}-class object representing the phylogenetic tree for
 the OTUs in \code{counts}. The OTU identifiers given by \code{colnames(counts)}
-must be present in \code{tree}. Can be omitted if a tree is embedded with
+must be present in \code{tree}. A moxi object (\code{\link[=read_moxi]{read_moxi()}}) stands for
+the tree of its features. Can be omitted if a tree is embedded with
 the \code{counts} object or as \code{attr(counts, 'tree')}. For \code{\link[=faith]{faith()}},
 \code{\link[=hill_phylo]{hill_phylo()}}, \code{\link[=shannon_phylo]{shannon_phylo()}} and the UniFrac variants other
 than \code{\link[=weighted_unifrac]{weighted_unifrac()}}, the result depends on where the tree is
@@ -92,11 +93,13 @@ seamlessly supports objects from the following biological data packages:
 \item \code{rbiom}
 \item \code{SummarizedExperiment}
 \item \code{TreeSummarizedExperiment}
+\item \code{moxi}, as \code{\link[=read_moxi]{read_moxi()}} returns
 }
 
 From such an object mieco takes its count table (the samples are its
 columns in rbiom and SummarizedExperiment objects; phyloseq's
-\code{taxa_are_rows} says), its tree where a function takes \code{tree} and it
+\code{taxa_are_rows} and a moxi object's axes say; \code{\link[=read_moxi]{read_moxi()}} tells which
+matrix of a moxi object it is), its tree where a function takes \code{tree} and it
 is not given, and its taxonomy where a function reads one
 (\code{feature_groups} naming a rank, such as \code{"Phylum"}; \code{taxonomy = TRUE}). Its sample metadata is \code{data} when \code{data} is not given and
 another argument names a column of it, such as

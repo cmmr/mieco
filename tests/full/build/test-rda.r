@@ -210,7 +210,7 @@
 
   # One feature: one constrained axis (the fitted values) and one
   # unconstrained (the residuals).
-  expect_warning(of <- rda(counts[, 1, drop = FALSE], 'A1', meta, cpus = 1), 'only 2 of the first 3')
+  expect_warning(of <- rda(counts[, 1, drop = FALSE], 'A1', meta, cpus = 1), '`n_axes` reduced from 3 to 2')
   expect_identical(colnames(of), c('RDA1', 'PC1'))
   expect_equal(sum(attr(of, 'eig')), attr(of, 'trace'))
 

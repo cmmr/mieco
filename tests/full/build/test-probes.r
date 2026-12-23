@@ -72,9 +72,25 @@ expect_true(any(startsWith(names(stored$ord_surface), 'x$result$edf')))
 NEEDS_MORE <- c('dbmem:map')
 
 grDevices::pdf(NULL)
+# Parts that a function's results can have, but its probe's doesn't.
+PARTS_SOMETIMES <- list(
+  anosim = 'pairwise', mrpp = 'pairwise', permanova = 'pairwise', permdisp = 'pairwise', dist_test = 'pairwise',
+  count_ord = 'biplot', dist_ord = 'biplot', rda = 'biplot',  # with constraints
+  beta_partition_multi = 'draws',                             # with `n_sites`
+  alpha_kruskal = 'pairwise', alpha_test = 'pairwise', split_level = 'pairwise',
+  alpha_lm = c('pairwise', 'means', 'random_effects'), alpha_gam = c('pairwise', 'means') )
+
 for (fn in names(results)) {
   r <- results[[fn]]
-  if (!is_mieco(r) || identical(fn, 'methods_text')) next
+  if (!is_mieco(r) || inherits(r, 'moxi') || identical(fn, 'methods_text')) next
+
+  # The schema lists the parts that the function's results have, in order.
+  # (A split call's, "<function>:split", are in test-split.r.)
+  if (!grepl(':', fn, fixed = TRUE)) {
+    listed <- as.character(mieco_schema(fn)$returns$parts)
+    expect_identical(result_parts(r), setdiff(listed, PARTS_SOMETIMES[[fn]]), info = paste0(fn, ': parts'))
+    expect_true(all(PARTS_SOMETIMES[[fn]] %in% listed), info = paste0(fn, ': parts'))
+  }
 
   m <- attr(r, '.mieco')
   expect_true(identical(m$fn, fn) || is.character(m$fn) && length(m$fn) == 1L, info = fn)

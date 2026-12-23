@@ -404,7 +404,7 @@ phylo_null_model <- function (null_model, stat) {
     msg <- paste0("`null_model` must be one of ", name_list(ok, max = 10), ".")
     if (identical(key(null_model), 'exact'))
       msg <- paste(msg, 'No exact null moments are implemented for MNTD.')
-    stop_input(msg)
+    stop_input(msg, arg = 'null_model')
   }
   ok[[i]]
 }
@@ -537,8 +537,9 @@ phylo_core <- function (
     if (is.null(tree))
       stop_input(
         '`tree` or `taxa_dm` is required: a phylo object whose tips are the ',
-        'taxa of `counts` (or a phyloseq, rbiom or TreeSummarizedExperiment ',
-        'object that holds one), or the dissimilarities among the taxa.', arg = 'tree' )
+        'taxa of `counts` (or a phyloseq, rbiom, TreeSummarizedExperiment or ',
+        'moxi object that holds one), or the dissimilarities among the taxa.', arg = 'tree' )
+    tree <- moxi_tree(tree)
     if (!inherits(tree, 'phylo') || is.null(tree$tip.label))
       stop_input('`tree` is not a valid phylo object.', arg = 'tree')
     if (is.null(features))

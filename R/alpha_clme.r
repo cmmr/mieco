@@ -97,20 +97,24 @@
 #'   columns): `metric`, `pattern` (the pattern tested: the one with the
 #'   largest statistic, such as `"decreasing"` or `"umbrella (G3)"`), `w`
 #'   or `lrt` (the global statistic, by `statistic`) and `p_value` (the share
-#'   of bootstrap samples whose statistic is at least as large). It is a
+#'   of bootstrap samples whose statistic is at least as large; 0 means below
+#'   1 / `n_bootstraps`, see "P-values of 0"). It is a
 #'   mieco result (see [mieco]) of kinds `c("alpha_clme", "alpha_test")`
 #'   (see [mieco_kinds]), whose plot is [plot_box()] ([alpha_clme_plots]).
 #'   A metric that can't be fitted (a level without values, a single value)
 #'   has `NaN` results, with a warning.
 #'
 #'   `as.data.frame(x, part = )` gives the global tests (`"tests"`, the
-#'   default), or the `"means"`, `"constraints"` or `"coef"` table below.
+#'   default), or the `"means"`, `"constraints"` or `"coef"` table below. The
+#'   tests' and constraints' tables have a last column more,
+#'   `p_value_bound` (see "P-values of 0"), and the constraints' also
+#'   `p_adjusted_bound`.
 #'
 #'   Attributes: `method` (`"alpha_clme"`), `n_samples`, `formula` (the
 #'   model, random intercept included), `term`, `statistic`, `patterns` (a
 #'   named list of the constraint matrices of every pattern tried, a column
-#'   per level), `n_bootstraps`, `seed`, `p_adjust`, `conf_level`,
-#'   `var_equal` (when `FALSE`), and:
+#'   per level), `n_bootstraps`, `p_value_bound` (1 / `n_bootstraps`),
+#'   `seed`, `p_adjust`, `conf_level`, `var_equal` (when `FALSE`), and:
 #'
 #'   * `means`: a row per metric and level: `metric`, `group` (the level),
 #'     `estimate` (the constrained mean, \eqn{\tilde\theta}), `unconstrained`
@@ -238,6 +242,17 @@
 #' compare each constraint's statistic with the same samples'. Each metric
 #' and sample has its own stream of random numbers (PCG), so results don't
 #' depend on `cpus`.
+#'
+#' **P-values of 0.** A p-value of 0 says that no bootstrap sample's
+#' statistic reached the observed one, not that the probability is 0: report
+#' it as below 1 / `n_bootstraps` (p < 0.001 with 1,000 samples), or run more
+#' samples. The number is kept as CLME gives it (mieco's permutation tests
+#' add 1 to both counts instead, so theirs are never 0). [print()] and the
+#' plot's subtitle show the bound (`<0.001`), and so does the adjusted
+#' p-value of such a constraint, whose bound is the adjusted p-value it
+#' would have at 1 / `n_bootstraps`; the plot's line is solid only where that
+#' bound is 0.05 or less. For other uses, the bound is the attribute
+#' `p_value_bound`, and a column of the tables of `as.data.frame()`.
 #'
 #' **Several patterns.** With several patterns (or an umbrella of unknown
 #' peak, every inner level a pattern), each is fitted and the largest
@@ -522,6 +537,7 @@ alpha_clme_fit <- function (env, xname, boot_index) {
       'Level', if (length(empty) > 1) 's', ' ', name_list(empty), ' of `', groups,
       '` ha', if (length(empty) > 1) 've' else 's', ' no samples: every level of the ',
       'order needs some. Drop unused levels (droplevels()) first.', arg = 'term' )
+  mieco_step_levels(groups, lev)
 
   # Its warning of a rank deficient design is an error here, below.
   des <- withCallingHandlers(
@@ -701,6 +717,7 @@ alpha_clme_fit <- function (env, xname, boot_index) {
     statistic    = statistic,
     patterns     = pt$matrices,
     n_bootstraps = B,
+    p_value_bound = 1 / B,
     seed         = env$seed,
     p_adjust     = p_method,
     conf_level   = conf_level,
@@ -890,12 +907,41 @@ clme_patterns <- function (patterns, nodes, lev) {
 
 
 # as.data.frame(x, part = ): the global tests, and the tables beside them.
+# Those with p-values say below what a p-value of 0 is.
 as_data_frame_mieco_alpha_clme <- function (x, part = 'tests', ...) {
-  if (part != 'tests') return (attr(x, part, exact = TRUE))
-  df <- x
-  attributes(df) <- attributes(df)[c('names', 'row.names')]
-  class(df) <- 'data.frame'
+  if (part %in% c('means', 'coef')) return (attr(x, part, exact = TRUE))
+  df <- if (part == 'constraints') attr(x, part, exact = TRUE) else {
+    df <- x
+    attributes(df) <- attributes(df)[c('names', 'row.names')]
+    class(df) <- 'data.frame'
+    df
+  }
+  bounds <- clme_p_bounds(x, df)
+  for (nm in names(bounds)) df[[paste0(nm, '_bound')]] <- bounds[[nm]]
   df
+}
+
+# What the p-values of a table of the result are below, when they are 0:
+# list(p_value, p_adjusted (of the constraints)), a value per row. The
+# adjusted ones' are what `p_adjust` makes of p-values of 1 / n_bootstraps
+# in place of 0; of a split result, over the levels too (a level's fit from
+# split_fit() has those as a column). NULL for another test's result, or one
+# that lost its attributes.
+clme_p_bounds <- function (x, df) {
+  B <- attr(x, 'n_bootstraps', exact = TRUE)
+  if (!identical(attr(x, 'method', exact = TRUE), 'alpha_clme') || is.null(B)) return (NULL)
+  b   <- 1 / B
+  out <- list(p_value = rep(b, nrow(df)))
+  if (!is.null(df$p_adjusted_bound)) return (c(out, list(p_adjusted = df$p_adjusted_bound)))
+  if (is_mieco(x, 'split')) {
+    info <- split_info(x)
+    by   <- split_families(df, c('metric', if (info$adjust == 'level') info$column))
+    out$p_adjusted <- alpha_adjust(pmax(df$p_value, b), by, info$p_adjust)
+    return (out)
+  }
+  if (!is.null(df$p_adjusted))
+    out$p_adjusted <- alpha_adjust(pmax(df$p_value, b), match(df$metric, unique(df$metric)), attr(x, 'p_adjust', exact = TRUE))
+  out
 }
 
 has_parts_mieco_alpha_clme <- function (x, part)
@@ -926,17 +972,18 @@ plot_mieco_alpha_clme <- function (x, metric = NULL, type = 'box', ...) {
   if (!nrow(mn) || !all(is.finite(mn$estimate))) return (invisible(x))
   cs  <- attr(x, 'constraints', exact = TRUE)
   cs  <- cs[cs$metric == mets[[j]], , drop = FALSE]
-  p   <- cs$p_adjusted
+  # A p-value of 0 is below its bound: solid only if that is.
+  p   <- ifelse(cs$p_value %in% 0, clme_p_bounds(x, cs)$p_adjusted, cs$p_adjusted)
   lev <- mn$group
   est <- mn$estimate + if (is.null(vals$offset)) 0 else vals$offset[[j]]
   col <- '#B2182B'
   at  <- if (is.null(xk <- PANEL$seen$places)) seq_along(lev) else match(lev, PANEL$now$places %||% xk)
   for (k in seq_len(length(lev) - 1L)) {
     hit <- cs$contrast %in% c(paste(lev[[k + 1L]], '-', lev[[k]]), paste(lev[[k]], '-', lev[[k + 1L]]))
-    sig <- any(hit) && any(!is.na(p[hit]) & p[hit] <= 0.05)
+    sig <- any(hit) && any(!is.na(p[hit]) & p[hit] <= 0.05 + 1e-12)
     graphics::segments(at[[k]], est[[k]], at[[k + 1L]], est[[k + 1L]],
                        col = col, lwd = 2, lty = if (sig) 1 else 2)
   }
-  graphics::points(seq_along(lev), est, pch = 18, cex = 1.4, col = col)
+  graphics::points(at, est, pch = 18, cex = 1.4, col = col)
   invisible(x)
 }

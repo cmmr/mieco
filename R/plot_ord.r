@@ -43,7 +43,7 @@
 #' * `data`: A data frame of sample metadata, with one row per sample
 #'   (matched by row name, else in order), when `groups` names one of its
 #'   columns. rbiom's metadata (`biom$metadata`) is matched by its
-#'   `.sample` column, and an rbiom or phyloseq object gives its metadata
+#'   `.sample` column, and an rbiom, phyloseq or moxi object gives its metadata
 #'   (see **Input Types** in [bray()]). Samples with a missing group (`NA`)
 #'   are drawn as a group of their own: see [mieco_missing].
 #' * `axes`: Which two axes to plot, by number, as in [envfit()]. Default
@@ -991,9 +991,9 @@ ord_caption <- function (x) {
 
     # plot_scatter() of a coinertia() result (plot_mieco_coinertia()).
     coinertia = if (!is.null(a('target')))
-      'Arrows: from each sample\'s scores from x to those from y, at unit variance'
+      'Arrows: from each sample\'s place in the first table to its place in the second, at unit variance'
     else if (isTRUE(a('unit_variance')))
-      'Each sample\'s scores from x, at unit variance',
+      'Each sample\'s place in the first table, at unit variance',
 
     isomap = if (!is.null(a('radius')) && !is.na(a('radius')))
       sprintf('Neighbours within a radius of %s', plot_num(a('radius')))

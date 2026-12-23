@@ -271,6 +271,32 @@ expect_silent(alpha_clme(adiv, groups = 'dose', data = m3, n_bootstraps = 120, s
 expect_silent(alpha_clme(adiv, groups = 'dose', data = m3, n_bootstraps = 100, split = 'Body Site', p_adjust = 'BH', cpus = 1))
 
 
+# A bootstrap p-value of 0 is below 1 / n_bootstraps, adjusted over the
+# levels too: in the tables, print() and the plot.
+hi <- adiv
+hi[, 'shannon'] <- 3 + as.integer(m3$dose) * (site == 'gut') + rnorm(n) / 10
+cb <- suppressWarnings(alpha_clme(hi, groups = 'dose', data = m3, n_bootstraps = 100, split = 'Body Site', cpus = 1))
+d  <- as.data.frame(cb)
+expect_identical(rev(names(d))[1:3], c('reason', 'p_adjusted_bound', 'p_value_bound'))
+i  <- d$metric == 'shannon'
+expect_equal(d$p_value[i][1], 0)
+expect_equal(d$p_adjusted_bound[i], p.adjust(pmax(d$p_value[i], 0.01), 'holm'))
+expect_equal(d$p_adjusted_bound[i][1], 0.03)
+k  <- as.data.frame(cb, part = 'constraints')
+i  <- k$metric == 'shannon'
+expect_equal(k$p_adjusted_bound[i], p.adjust(pmax(k$p_value[i], 0.01), 'holm'))
+expect_true(grepl('<0.03', paste(capture.output(print(cb, width = 200)), collapse = ' '), fixed = TRUE))
+f  <- asNamespace('mieco')$split_fit(cb, 1L)
+expect_equal(f$p_adjusted_bound[1], 0.03)
+expect_true(grepl('p < 0.03', asNamespace('mieco')$alpha_plot_sub(f, 'alpha_clme', 'shannon'), fixed = TRUE))
+c1 <- suppressWarnings(alpha_clme(hi, groups = 'dose', data = m3, n_bootstraps = 100, split = 'Body Site', split_adjust = 'level', cpus = 1))
+expect_equal(as.data.frame(c1)$p_adjusted_bound, pmax(as.data.frame(c1)$p_value, 0.01))
+k1 <- as.data.frame(c1, part = 'constraints')
+i  <- k1$metric == 'shannon' & k1$`Body Site` == 'gut'
+expect_equal(k1$p_adjusted_bound[i], p.adjust(pmax(k1$p_value[i], 0.01), 'holm'))
+expect_true(grepl('with the levels of "dose" in the order "c", "a" and "b"', methods_text(cb)[['text']], fixed = TRUE))
+
+
 # Reading it: parts, history, methods, print, the other tables. ====
 
 expect_identical(result_parts(res), c('tests', 'pairwise', 'levels'))

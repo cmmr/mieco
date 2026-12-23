@@ -411,6 +411,7 @@ if (!interactive()) {
   if (!length(files)) stop('Give the test files to split.')
   suppressMessages(library(tinytest))
   attach(loadNamespace('mieco'), name = 'all_mieco')
+  rm(list = '.__NAMESPACE__.', envir = as.environment('all_mieco'))  # (see tests/tinytest.r)
   full <- normalizePath(dirname(files[1]))
   local({ owd <- setwd(full); on.exit(setwd(owd)); sys.source('helper.r', envir = globalenv()) })
   for (p in files) split_file(normalizePath(p), stream = stream, whole = whole)

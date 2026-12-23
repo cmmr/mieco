@@ -89,8 +89,9 @@
   #----------------------------------------------------------------------------
   # Every exported function that takes `counts`, from its probe in
   # schema_probes.r: run on the matrix and with the table given as an rbiom
-  # stand-in (taxa by samples), the same result. A table comes back with
-  # the samples in rows, as from the matrix. Then the arguments that take
+  # stand-in (taxa by samples) and as a moxi object (helper.r; as the matrix
+  # is), the same result. A table comes back with the samples in rows, as
+  # from the matrix. Then the arguments that take
   # a count table beside another input (assoc_cohesion(x =),
   # assoc_network_robustness(), envfit(), ...).
   #----------------------------------------------------------------------------
@@ -109,6 +110,7 @@
     }
     kinds <- vapply(ns$FN_RETURNS, function (r) paste(r$kind, collapse = ','), '')
     swept <- character(0)
+    fx$moxi_object <- moxi_object
     grDevices::pdf(NULL)
     for (fn in sort(names(SCHEMA_PROBES))) {
       f <- get0(fn, ns, mode = 'function')
@@ -121,26 +123,33 @@
       if (length(dim(m)) != 2L || is.data.frame(m) || inherits(m, 'dist')) next   # a list, or distances
       mg <- if (is.null(cl$margin)) 1L else eval(cl$margin, fx)
       ob <- cl
-      ob$counts <- call('structure', call('list', counts = if (identical(as.integer(mg), 2L)) cl$counts else call('t', cl$counts)), class = 'rbiom')
       ob$margin <- NULL
       r1 <- suppressWarnings(suppressMessages(eval(cl, fx)))
-      r2 <- tryCatch(suppressWarnings(suppressMessages(eval(ob, fx))), error = function (e) e)
-      expect_false(inherits(r2, 'error'), info = paste(fn, if (inherits(r2, 'error')) conditionMessage(r2)))
-      if (inherits(r2, 'error')) next
-      swept <- c(swept, fn)
-      if (kinds[[fn]] %in% c('table', 'batch')) {
-        expect_identical(dimnames(r2), dimnames(r1), info = fn)
-        expect_equal(unname(as.matrix(strip(r2))), unname(as.matrix(strip(r1))), check.attributes = FALSE, info = fn)
+      for (cls in c('rbiom', if (!is.null(rownames(m)) && !is.null(colnames(m))) 'moxi')) {
+        ob$counts <- switch(
+          cls,
+          rbiom = call('structure', call('list', counts = if (identical(as.integer(mg), 2L)) cl$counts else call('t', cl$counts)), class = 'rbiom'),
+          moxi  = call('moxi_object', cl$counts, flip = identical(as.integer(mg), 2L)) )
+        info <- paste(fn, cls)
+        r2 <- tryCatch(suppressWarnings(suppressMessages(eval(ob, fx))), error = function (e) e)
+        expect_false(inherits(r2, 'error'), info = paste(info, if (inherits(r2, 'error')) conditionMessage(r2)))
+        if (inherits(r2, 'error')) next
+        swept <- c(swept, info)
+        if (kinds[[fn]] %in% c('table', 'batch')) {
+          expect_identical(dimnames(r2), dimnames(r1), info = info)
+          expect_equal(unname(as.matrix(strip(r2))), unname(as.matrix(strip(r1))), check.attributes = FALSE, info = info)
+        }
+        else if (fn == 'ancombc2') {
+          # Its sensitivity fits record their calls' arguments, which differ.
+          expect_equal(strip(r2)[setdiff(names(r2), 'sensitivity')], strip(r1)[setdiff(names(r1), 'sensitivity')], info = info)
+        }
+        else expect_equal(strip(r2), strip(r1), info = info)
       }
-      else if (fn == 'ancombc2') {
-        # Its sensitivity fits record their calls' arguments, which differ.
-        expect_equal(strip(r2)[setdiff(names(r2), 'sensitivity')], strip(r1)[setdiff(names(r1), 'sensitivity')], info = fn)
-      }
-      else expect_equal(strip(r2), strip(r1), info = fn)
     }
-    expect_true(length(swept) > 150L)
+    expect_true(sum(endsWith(swept, 'rbiom')) > 150L)
+    expect_true(sum(endsWith(swept, 'moxi')) > 150L)
     expect_true(all(c('assoc_cohesion', 'normalize', 'rarefy', 'bray', 'shannon', 'ancombc', 'random_forest',
-                      'plot_composition', 'sparcc', 'feature_volatility') %in% swept))
+                      'plot_composition', 'sparcc', 'feature_volatility') %in% sub(' .*', '', swept)))
 
     fx$rbo <- function (m) structure(list(counts = t(m)), class = 'rbiom')
     same <- function (a, b, info) {

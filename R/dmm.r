@@ -17,7 +17,7 @@
 #' evidence.
 #'
 #' @param counts  A table of raw counts (whole numbers), such as a matrix,
-#'        a `dgCMatrix` or a phyloseq object. Samples are rows unless
+#'        a `dgCMatrix` or a phyloseq, rbiom or moxi object. Samples are rows unless
 #'        `margin = 2`.
 #'
 #' @param n_types  The numbers of types to fit (each from 1 to the number of
@@ -271,7 +271,7 @@ dmm_core <- function (
   if (any(bad))
     stop_input(
       'Could not start ', paste(n_types[bad], collapse = ', '),
-      ' types: there are fewer distinct samples. Try smaller `n_types`.' )
+      ' types: there are fewer distinct samples. Try smaller `n_types`.', arg = 'n_types' )
 
   M    <- n_types * S + n_types - 1
   nle  <- vapply(fits, `[[`, 0, 2)

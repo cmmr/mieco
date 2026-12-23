@@ -132,20 +132,24 @@ A data frame with a row per metric (in the order of \code{x}'s
 columns): \code{metric}, \code{pattern} (the pattern tested: the one with the
 largest statistic, such as \code{"decreasing"} or \code{"umbrella (G3)"}), \code{w}
 or \code{lrt} (the global statistic, by \code{statistic}) and \code{p_value} (the share
-of bootstrap samples whose statistic is at least as large). It is a
+of bootstrap samples whose statistic is at least as large; 0 means below
+1 / \code{n_bootstraps}, see "P-values of 0"). It is a
 mieco result (see \link{mieco}) of kinds \code{c("alpha_clme", "alpha_test")}
 (see \link{mieco_kinds}), whose plot is \code{\link[=plot_box]{plot_box()}} (\link{alpha_clme_plots}).
 A metric that can't be fitted (a level without values, a single value)
 has \code{NaN} results, with a warning.
 
 \code{as.data.frame(x, part = )} gives the global tests (\code{"tests"}, the
-default), or the \code{"means"}, \code{"constraints"} or \code{"coef"} table below.
+default), or the \code{"means"}, \code{"constraints"} or \code{"coef"} table below. The
+tests' and constraints' tables have a last column more,
+\code{p_value_bound} (see "P-values of 0"), and the constraints' also
+\code{p_adjusted_bound}.
 
 Attributes: \code{method} (\code{"alpha_clme"}), \code{n_samples}, \code{formula} (the
 model, random intercept included), \code{term}, \code{statistic}, \code{patterns} (a
 named list of the constraint matrices of every pattern tried, a column
-per level), \code{n_bootstraps}, \code{seed}, \code{p_adjust}, \code{conf_level},
-\code{var_equal} (when \code{FALSE}), and:
+per level), \code{n_bootstraps}, \code{p_value_bound} (1 / \code{n_bootstraps}),
+\code{seed}, \code{p_adjust}, \code{conf_level}, \code{var_equal} (when \code{FALSE}), and:
 \itemize{
 \item \code{means}: a row per metric and level: \code{metric}, \code{group} (the level),
 \code{estimate} (the constrained mean, \eqn{\tilde\theta}), \code{unconstrained}
@@ -285,6 +289,17 @@ p-value can be 0, meaning below 1 / \code{n_bootstraps}. The individual tests
 compare each constraint's statistic with the same samples'. Each metric
 and sample has its own stream of random numbers (PCG), so results don't
 depend on \code{cpus}.
+
+\strong{P-values of 0.} A p-value of 0 says that no bootstrap sample's
+statistic reached the observed one, not that the probability is 0: report
+it as below 1 / \code{n_bootstraps} (p < 0.001 with 1,000 samples), or run more
+samples. The number is kept as CLME gives it (mieco's permutation tests
+add 1 to both counts instead, so theirs are never 0). \code{\link[=print]{print()}} and the
+plot's subtitle show the bound (\verb{<0.001}), and so does the adjusted
+p-value of such a constraint, whose bound is the adjusted p-value it
+would have at 1 / \code{n_bootstraps}; the plot's line is solid only where that
+bound is 0.05 or less. For other uses, the bound is the attribute
+\code{p_value_bound}, and a column of the tables of \code{as.data.frame()}.
 
 \strong{Several patterns.} With several patterns (or an umbrella of unknown
 peak, every inner level a pattern), each is fitted and the largest

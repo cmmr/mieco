@@ -127,7 +127,7 @@
 
   # More components than the table can fit: fewer, with a warning.
   dup <- cbind(x = m[, 'x'], x2 = m[, 'x'] * 2)
-  expect_warning(o <- plsda(dup, c('a', 'a', 'b', 'b'), n_axes = 3, cpus = 1), 'only 1 of the first 2 components')
+  expect_warning(o <- plsda(dup, c('a', 'a', 'b', 'b'), n_axes = 3, cpus = 1), '`n_axes` reduced from 2 to 1')
   expect_identical(ncol(o), 1L)
   expect_equal(attr(o, 'prop'), 1)
 
@@ -141,7 +141,7 @@
   expect_equal(unname(attr(o, 'weights')[1, 1]), 1)
 
   # Every feature constant, with scale = TRUE: no components.
-  expect_warning(o <- plsda(matrix(3, 4, 2), c('a', 'b', 'a', 'b'), cpus = 1), 'only 0 of the first 2')
+  expect_warning(o <- plsda(matrix(3, 4, 2), c('a', 'b', 'a', 'b'), cpus = 1), '`n_axes` reduced from 2 to 0')
   expect_identical(dim(o), c(4L, 0L))
   expect_identical(attr(o, 'trace'), 0)
 

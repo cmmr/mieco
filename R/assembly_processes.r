@@ -598,8 +598,9 @@ bphylo_inputs <- function (env = parent.frame()) {
     if (is.null(tree))
       stop_input(
         '`tree` or `taxa_dm` is required: a phylo object whose tips are the ',
-        'taxa of `counts` (or a phyloseq, rbiom or TreeSummarizedExperiment ',
-        'object that holds one), or the dissimilarities among the taxa.', arg = 'tree' )
+        'taxa of `counts` (or a phyloseq, rbiom, TreeSummarizedExperiment or ',
+        'moxi object that holds one), or the dissimilarities among the taxa.', arg = 'tree' )
+    tree <- moxi_tree(tree)
     if (!inherits(tree, 'phylo') || is.null(tree$tip.label))
       stop_input('`tree` is not a valid phylo object.', arg = 'tree')
     if (is.null(features))
@@ -836,7 +837,7 @@ assembly_core <- function (
     gi    <- as.character(g)
     pairs <- which(gi[ij[, 2]] == gi[ij[, 1]])
     if (length(pairs) == 0)
-      stop_input('No group has two or more samples.')
+      stop_input('No group has two or more samples.', arg = 'groups')
   }
 
   # The statistics.

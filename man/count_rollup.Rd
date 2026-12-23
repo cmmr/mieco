@@ -10,7 +10,7 @@ count_rollup(counts, feature_groups, margin = 1L, cpus = n_cpus())
 \item{counts}{A count table: a numeric matrix, a sparse matrix
 (\code{dgCMatrix}, \code{dgTMatrix}, \code{dgeMatrix} or slam's
 \code{simple_triplet_matrix}), or an object holding one (\code{phyloseq},
-\code{rbiom}, \code{SummarizedExperiment}). Proportions and other values
+\code{rbiom}, \code{SummarizedExperiment}, \code{moxi}). Proportions and other values
 that only rescale each sample (see \link{mieco_norm}) can be summed as
 well as counts.}
 
@@ -18,9 +18,9 @@ well as counts.}
 character, numeric, factor or logical vector with one value per
 feature, matched to the features by name when its values are
 named by every feature of \code{counts}, else by position. \code{NA} is the
-group \code{"Unassigned"}. Or, when \code{counts} is a phyloseq, rbiom or
-(Tree)SummarizedExperiment object with a taxonomy, the name of one
-of its ranks, such as \code{"Phylum"} (ignoring case).
+group \code{"Unassigned"}. Or, when \code{counts} is a phyloseq, rbiom,
+(Tree)SummarizedExperiment or moxi object with a taxonomy, the name
+of one of its ranks, such as \code{"Phylum"} (ignoring case).
 Required.}
 
 \item{margin}{The margin containing samples. \code{1} if samples are rows,
@@ -35,9 +35,9 @@ within any limits set on it. Results are the same for any \code{cpus}.}
 The summed table, with a feature for each group: the same class
 (\code{matrix}, \code{dgCMatrix}, ...) as \code{counts}, with the same samples. A
 table keeps its orientation (\code{margin}). An object (\code{rbiom},
-\code{phyloseq}, \code{SummarizedExperiment}) gives its summed count table with
-the samples in rows, as every mieco function takes a table by
-default, whichever way the object stores it: \code{bray(count_rollup(biom, "Genus"))} needs no \code{margin}. The table doesn't carry the object's
+\code{phyloseq}, \code{SummarizedExperiment}, \code{moxi}) gives its summed count
+table with the samples in rows, as every mieco function takes a table
+by default, whichever way the object stores it: \code{bray(count_rollup(biom, "Genus"))} needs no \code{margin}. The table doesn't carry the object's
 sample metadata: give \code{data = biom} to the functions that read it. A
 base \code{matrix} has the class \code{c("mieco", "matrix", "array")} and prints as a plain matrix; every result carries the
 \code{.mieco} record of the table it was made from (see \link{mieco_norm}), and

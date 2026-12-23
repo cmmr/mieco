@@ -226,7 +226,7 @@ SPLIT_FNS <- list(
     keep = c('formula', 'term', 'family', 'link', 'smoothing_method', 'select', 'gamma', 'conf_level') ),
   alpha_clme     = split_fn(
     c('formula', 'groups'), list(tests = 'metric', constraints = 'metric'), p_always = TRUE,
-    keep = c('formula', 'term', 'statistic', 'n_bootstraps', 'seed', 'conf_level', 'var_equal', 'random'),
+    keep = c('formula', 'term', 'statistic', 'n_bootstraps', 'p_value_bound', 'seed', 'conf_level', 'var_equal', 'random'),
     draws = c('n_bootstraps', 'bootstrap samples') ) )
 
 
@@ -354,6 +354,8 @@ split_run <- function (env) {
     attr(fits[[l]], '.mieco') <- m
     fits[[l]]
   })
+  same <- unique(lapply(fits, function (f) utils::tail(get_mieco(f, 'history'), 1L)[[1L]]$levels))
+  if (length(same) == 1L) rec$step$levels <- same[[1L]]  # alpha_clme()'s order
   rec$step$split <- list(
     by = by, n_levels = length(lev), n_tested = sum(ok), adjust = scope, p_adjust = method )
   assign('.mieco_step', rec, envir = env)
@@ -514,7 +516,8 @@ split_table <- function (fit, part, main) {
   if (is.null(tb)) return (NULL)
   attributes(tb) <- attributes(tb)[c('names', 'row.names')]
   class(tb) <- 'data.frame'
-  tb
+  # (What p-values of 0 are below is worked out again, over the levels.)
+  tb[!endsWith(names(tb), '_bound')]
 }
 
 
@@ -676,13 +679,12 @@ split_fit <- function (x, i) {
   for (p in names(spec$tables)) {
     tb <- if (p == spec$main) x else attr(x, p, exact = TRUE)
     if (is.null(tb)) next
-    adj <- tb[['p_adjusted']][as.character(tb[[info$column]]) == lev]
-    if (p == spec$main) fit[['p_adjusted']] <- adj
-    else {
-      own <- attr(fit, p, exact = TRUE)
-      own$p_adjusted <- adj
-      attr(fit, p) <- own
-    }
+    at  <- as.character(tb[[info$column]]) == lev
+    own <- if (p == spec$main) fit else attr(fit, p, exact = TRUE)
+    own$p_adjusted <- tb$p_adjusted[at]
+    bound <- clme_p_bounds(x, tb)$p_adjusted
+    if (!is.null(bound)) own$p_adjusted_bound <- bound[at]
+    if (p == spec$main) fit <- own else attr(fit, p) <- own
   }
   fit
 }
@@ -785,8 +787,18 @@ split_parts <- function (x) {
 split_part <- function (x, part, ...) {
   if (part == 'levels') return (split_info(x)$levels)
   spec <- SPLIT_FNS[[attr(x, 'method', exact = TRUE)]]
-  if (part != spec$main) return (attr(x, part, exact = TRUE))
-  attributes(x) <- attributes(x)[c('names', 'row.names')]
-  class(x) <- 'data.frame'
-  x
+  tb   <- x
+  if (part != spec$main) tb <- attr(x, part, exact = TRUE)
+  else {
+    attributes(tb) <- attributes(tb)[c('names', 'row.names')]
+    class(tb) <- 'data.frame'
+  }
+  # alpha_clme()'s p-values of 0: what they are below, as in the parts of
+  # the plain result, before `reason`.
+  bounds <- if (part %in% names(spec$tables)) clme_p_bounds(x, tb)
+  for (nm in names(bounds)) {
+    n  <- length(tb)
+    tb <- cbind(tb[-n], stats::setNames(data.frame(ifelse(is.na(tb$p_value), NA, bounds[[nm]])), paste0(nm, '_bound')), tb[n])
+  }
+  tb
 }

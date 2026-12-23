@@ -42,9 +42,9 @@
 #' @param feature_groups  Each feature's higher-level group, such as its
 #'        phylum: a vector with one value per feature, matched to the
 #'        features by name when its values are named by every feature of
-#'        `counts`, else by position. `NA` is the group `"Unassigned"`. Or, when `counts` is a phyloseq, rbiom or
-#'        (Tree)SummarizedExperiment object with a taxonomy, the name of one
-#'        of its ranks, such as `"Phylum"` (ignoring case).
+#'        `counts`, else by position. `NA` is the group `"Unassigned"`. Or, when `counts` is a phyloseq, rbiom,
+#'        (Tree)SummarizedExperiment or moxi object with a taxonomy, the name
+#'        of one of its ranks, such as `"Phylum"` (ignoring case).
 #'        Default: `NULL`, no grouping.
 #'
 #' @param n_features  How many features to draw: without `feature_groups`,
@@ -289,7 +289,7 @@ plot_composition <- function (
     base <- withCallingHandlers(
       dist_clust_order(d, clust, cpus),
       warning = function (w) {
-        if (grepl('eigenvalues are > 0', conditionMessage(w))) invokeRestart('muffleWarning')
+        if (grepl(AXES_LEFT_OUT, conditionMessage(w), fixed = TRUE)) invokeRestart('muffleWarning')
       } )
   }
 

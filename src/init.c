@@ -231,6 +231,9 @@ extern SEXP C_network_robustness(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP,
 extern SEXP C_assoc_rmt(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_network_random(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_perm_indices(SEXP, SEXP, SEXP, SEXP);
+extern SEXP moxi_r_directory(SEXP, SEXP, SEXP);
+extern SEXP moxi_r_matrix(SEXP, SEXP, SEXP);
+extern SEXP moxi_r_validate(SEXP);
 extern SEXP C_read_tree(SEXP, SEXP);
 extern SEXP C_root_midpoint(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_root_balance(SEXP, SEXP, SEXP);
@@ -464,6 +467,9 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_rarefy",    (DL_FUNC) &C_rarefy,    5},
   {"C_rarefaction_curve", (DL_FUNC) &C_rarefaction_curve, 5},
   {"C_coverage_depth",    (DL_FUNC) &C_coverage_depth,    4},
+  {"C_moxi_r_directory", (DL_FUNC) &moxi_r_directory, 3},
+  {"C_moxi_r_matrix",    (DL_FUNC) &moxi_r_matrix,    3},
+  {"C_moxi_r_validate",  (DL_FUNC) &moxi_r_validate,  1},
   {"C_read_tree", (DL_FUNC) &C_read_tree, 2},
   {"C_root_midpoint", (DL_FUNC) &C_root_midpoint, 4},
   {"C_root_balance",  (DL_FUNC) &C_root_balance,  3},

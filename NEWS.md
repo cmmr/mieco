@@ -2412,6 +2412,20 @@
   `"shan"`, `"p"` and `"r"` now match two or more alpha metrics each, and
   give an error; exact names and aliases are unaffected.
 
+* New `read_moxi(file)` reads a moxi file (<https://github.com/cmmr/moxi>),
+  a binary format for datasets of several matrices over one set of samples,
+  with their metadata, taxonomies and trees. It returns an object of class
+  `"moxi"` (and `"mieco"`, which prints its summary), with the same contents
+  as the moxi R package's `moxi_read()` gives, and mieco's
+  functions take such an object, from either package, wherever they take an
+  rbiom or phyloseq object: as `counts`, with its tree and taxonomy, and as
+  `data`. Given as `tree`, also to `plot_tree()`, `prune_tree()` and
+  `root_midpoint()`, it stands for the tree of its features. They use the matrix that the file names as its default, or its only
+  one; `matrix` chooses another. `sparse = TRUE` keeps sparse matrices
+  sparse, and `verify` (`TRUE`) checks the whole file first. moxi's
+  C reader (MIT) and Zstandard's decoder (BSD-3-Clause) are included, so no
+  other package is needed.
+
 * New `root_midpoint()` roots a tree at its midpoint, halfway along the
   longest path between two tips, as QIIME 2 roots the unrooted trees that
   FastTree, IQ-TREE and RAxML write. It ports scikit-bio's
@@ -3873,6 +3887,55 @@
 * `core_features()`'s default grid of detection limits ends exactly at the
   largest relative abundance, so that the feature with it is counted there
   on every platform (`10 ^ log10(x)` can miss `x` by a rounding).
+
+* `permanova()` gains `plots`, which permutes whole subjects (or cages,
+  ponds, ...) in place of samples, as permute's `how(plots = Plots(strata =
+  subject, type = "free"), within = Within(type = "none"))`: the test for a
+  variable that is the same in all of a subject's samples, such as its
+  treatment. Permuting the samples themselves finds differences that are not
+  there (9 times in 10, with 5 samples of each of 20 subjects), and `strata`
+  can't test such a variable. Subjects with different numbers of samples are
+  exchanged with those of as many, with a warning. `dist_test()` passes it on.
+
+* `alpha_clme()`: a bootstrap p-value of 0 means below 1 / `n_bootstraps`,
+  and is shown so: `print()` gives `<0.001`, the plot's subtitle `p < 0.001`
+  (with 100 samples, `p < 0.01`: it said `p < 0.001` whatever their number),
+  and its line is solid only where the adjusted bound is 0.05 or less. The
+  number itself is unchanged. The attribute `p_value_bound` has the bound,
+  and `as.data.frame()` a column of it.
+
+* `methods_text()` quotes the names of `rpca_joint()`'s and `diablo()`'s
+  tables, which can hold commas and full stops, and says the order of the
+  levels that `alpha_clme()` tested.
+
+* `plot_rank()`: the features' names stay inside the plot and clear of each
+  other. They were centred over their bars, so that long ones ran off the
+  figure's edge; a name longer than the room beside its bar is now cut short
+  with "...".
+
+* `mieco_schema()`, `mieco_check()` and `mieco_resolve()`:
+  * `returns$parts` lists the tables that the function's own results can
+    have, not those of every result of their kind: a `pcoa()` no longer
+    lists `ctf()`'s trajectories.
+  * `largevis()`'s `n_neighbors` must be more than its `perplexity`, and
+    `alpha_clme()`'s `nodes`, now of type `"levels"`, are levels of the
+    ordered variable, for the `patterns` that have a node: refused before
+    the call, as the functions do. New conditions say so: `some` and
+    `none`, of an argument of several values, and `above`, of a number and
+    another argument's.
+  * `plot_scatter()`'s `scaling` lists the six methods it is for, and its
+    `target` `procrustes`, whose arrows can then be left out.
+  * Messages speak of the metadata, not of `data`, and say what else a value
+    may be ("It may also be TRUE or FALSE.") only for what a form can give.
+
+* Errors that only the data can cause (a batch of one sample, a random
+  intercept with as many values as there are samples, folds that leave no
+  samples to train on, a source called "Unknown", ...) name the argument to
+  change in `arg`: some 160 of them did not. An ordination with fewer axes than
+  asked for says "`n_axes` reduced from 5 to 1: the other axes show no
+  variation", in place of "only 1 of the first 5 eigenvalues are > 0"; the
+  same goes for the components of `plsda()`, `splsda()`, `oplsda()` and
+  `diablo()`.
 
 * **`split`**, to run an analysis separately within each level of a column
   of the sample metadata (each body site, each sex, each time point) and

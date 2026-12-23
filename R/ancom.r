@@ -246,7 +246,7 @@ ancom_fit <- function (env, details) {
   if (length(lev) == info$n)
     stop_input(
       'Every sample is in a group of its own: ANCOM needs replicates ',
-      'within at least one group.' )
+      'within at least one group.', arg = 'groups' )
 
 
   D   <- info$D
@@ -342,10 +342,10 @@ ancom_p_adjust <- function (p_adjust) {
 ancom_sig_test <- function (sig_test) {
   msg <- "`sig_test` must be 'anova' or 'kruskal'."
   if (!is.character(sig_test) || length(sig_test) != 1L || is.na(sig_test))
-    stop_input(msg)
+    stop_input(msg, arg = 'sig_test')
   s <- tolower(sig_test)
   if (s == 'f_oneway') return ('anova')
   m <- pmatch(s, c('anova', 'kruskal'))
-  if (is.na(m)) stop_input(msg)
+  if (is.na(m)) stop_input(msg, arg = 'sig_test')
   c('anova', 'kruskal')[[m]]
 }

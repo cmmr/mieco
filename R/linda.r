@@ -312,20 +312,20 @@ linda_fit <- function (env) {
   if (mixed) {
     v <- rnd$random
     if (!v %in% names(des$data))
-      stop_input('Not found in `data`: ', name_list(v))
+      stop_input('Not found in `data`: ', name_list(v), arg = 'formula')
     idv <- des$data[[v]]
     if (anyNA(idv))
       stop_input('Missing values (NA) in `data` column ', name_list(v), arg = 'data', columns = v, class = 'mieco_na_error')  # nocov: da_design() has left out samples with NA in the formula's columns
     codes <- as.integer(factor(as.character(idv)))
     J <- max(codes)
     if (J < 2L)
-      stop_input('The random intercept\'s `', v, '` must have at least two values.')
+      stop_input('The random intercept\'s `', v, '` must have at least two values.', arg = 'formula')
     if (J >= info$n)
       stop_input(
         'The random intercept\'s `', v, '` must have fewer values than there ',
-        'are samples (', J, ' values, ', info$n, ' samples).' )
+        'are samples (', J, ' values, ', info$n, ' samples).', arg = 'formula' )
     if (qr(dX)$rank < P)
-      stop_input('A mixed model needs a design of full rank.')
+      stop_input('A mixed model needs a design of full rank.', arg = 'formula')
   }
 
 
@@ -346,7 +346,7 @@ linda_fit <- function (env) {
         stop_input(
           'A sample has no counts left after winsorization, so the ',
           'adaptive zero handling can\'t test its total: give ',
-          '`zero_handling`.' )
+          '`zero_handling`.', arg = 'zero_handling' )
       Xk <- cbind(1, dX[, keep, drop = FALSE])
       if (mixed) {
         fit <- .Call(C_feature_lmm, Xk, matrix(log(prep$depth_w)), codes, NULL)

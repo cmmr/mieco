@@ -166,3 +166,73 @@ rp <- resolve_params('pcoa', ps, list(), list(list(when = list(list(param = 'a',
 expect_identical(rp$k$why, 'Can\'t be given when `a` is 1.')
 ak <- alpha_kruskal(cbind(shannon = c(1, 2, 3, 4, 5, 7)), rep(c('a', 'b'), 3), cpus = 1L)
 expect_identical(mieco_resolve('plot_box', list(), kind = ak)$params$metric$why, 'The result has one metric, "shannon": there is nothing to choose.')
+
+
+# Conditions on an argument of several values (`some`, `none`), and between
+# two numbers (`above`), in words and turned round.
+sm <- list(param = 'k', some = c('u', 'v'))
+no <- list(param = 'k', none = c('u', 'v'))
+ab <- list(param = 'a', above = 'b')
+expect_identical(rule_text(sm), '`k` has "u" or "v"')
+expect_identical(rule_text(no), '`k` has none of "u" or "v"')
+expect_identical(rule_text(ab), '`a` is more than `b`')
+expect_identical(rule_must(sm), '`k` has "u" or "v"')
+expect_identical(rule_must(ab), '`a` must be more than `b`')
+expect_identical(cond_negate(sm), no)
+expect_identical(cond_negate(no), sm)
+expect_null(cond_negate(ab))
+expect_true(rule_holds(sm, c('w', 'v')) && !rule_holds(sm, 'w') && rule_holds(no, NULL))
+# From R, `patterns` can hold matrices.
+expect_true(rule_holds(sm, list(diag(2), 'u')) && rule_holds(no, diag(2)))
+expect_true(rule_holds(ab, 3, value = function (nm) 2) && !rule_holds(ab, 2, value = function (nm) 2) && rule_holds(ab, 3))
+expect_identical(prob(list(list(requires = list(ab))), list(a = 1, b = 1)), '`a` must be more than `b`.')
+
+# largevis(): `n_neighbors` counts the sample itself, so must be more than
+# `perplexity`; refused at `n_neighbors`, as the function does.
+says <- function (r) paste(vapply(r$problems, function (p) paste0(p$arg, ': ', p$message), ''), collapse = ' / ')
+expect_identical(says(mieco_resolve('largevis', list(perplexity = 15, n_neighbors = 15))),
+                 'n_neighbors: `n_neighbors` must be more than `perplexity`.')
+expect_identical(says(mieco_resolve('dist_ord', list(method = 'largevis', perplexity = 15, n_neighbors = 10),
+                                    labels = list(n_neighbors = 'Neighbors', perplexity = 'Perplexity'))),
+                 'n_neighbors: Neighbors must be more than Perplexity.')
+expect_true(mieco_resolve('largevis', list(perplexity = 15, n_neighbors = 16))$ok)
+expect_true(mieco_resolve('largevis', list(n_neighbors = 5))$ok)   # with "auto"
+expect_true(mieco_resolve('largevis', list(perplexity = 80))$ok)
+bad(largevis(dist(1:20), perplexity = 15, n_neighbors = 15), '`n_neighbors` must be more than')
+
+# alpha_clme(): `nodes` are levels of the ordered variable, and only of the
+# patterns that have one.
+dose <- factor(rep(c('none', 'low', 'high'), each = 4), levels = c('none', 'low', 'high'))
+md   <- data.frame(dose = dose, two = factor(rep(1:2, 6)), day = rep(c(0, 3, 7), 4), age = 1:12)
+sch  <- stats::setNames(mieco_schema('alpha_clme')$params, vapply(mieco_schema('alpha_clme')$params, `[[`, '', 'name'))$nodes
+expect_identical(sch$type, 'levels')
+expect_identical(sch$of, 'groups')
+expect_identical(sch$when, list(list(param = 'patterns', some = c('umbrella', 'valley', 'tree', 'tree_decreasing'))))
+clme <- function (...) mieco_resolve('alpha_clme', list(...), md)
+expect_false(clme(groups = 'dose')$params$nodes$active)
+expect_true(clme(groups = 'dose', patterns = c('increasing', 'tree'))$params$nodes$active)
+expect_identical(says(clme(groups = 'dose', nodes = 'low')),
+                 'nodes: `nodes` can\'t be given when `patterns` has none of "umbrella", "valley", "tree" or "tree_decreasing".')
+expect_identical(says(clme(groups = 'dose', patterns = 'tree', nodes = c('low', 'huge'))),
+                 'nodes: `nodes` must be values of `groups` ("dose": none, low, high) or their numbers, not huge.')
+expect_true(clme(groups = 'dose', patterns = 'tree', nodes = 'low')$ok)
+# By number; and of a numeric column, whose values it may name.
+expect_true(clme(groups = 'dose', patterns = 'tree', nodes = 3)$ok)
+expect_identical(vapply(clme(groups = 'dose', patterns = 'tree', nodes = 4)$problems, `[[`, '', 'arg'), 'nodes')
+expect_identical(vapply(clme(groups = 'day', patterns = 'tree', nodes = 9)$problems, `[[`, '', 'arg'), 'nodes')
+expect_true(clme(groups = 'day', patterns = 'tree', nodes = 2)$ok)
+expect_true(clme(groups = 'day', patterns = 'tree', nodes = '3')$ok)
+# Of `term`, or the formula's first term, as `groups` stands for them.
+expect_true(grepl('values of `term` ("dose"', says(clme(formula = '~ age + dose', term = 'dose', patterns = 'tree', nodes = 'x')), fixed = TRUE))
+expect_true(grepl('values of `formula` ("dose"', says(clme(formula = '~ dose + age', patterns = 'tree', nodes = 'x')), fixed = TRUE))
+expect_true(grepl('values of `formula` ("dose"', says(clme(formula = list(terms = c('dose', 'age')), patterns = 'tree', nodes = 'x')), fixed = TRUE))
+expect_null(formula_first_term('~ log(age)'))
+expect_null(formula_first_term('~'))
+expect_null(formula_first_term('~ 1'))
+expect_true(clme(formula = '~ log(age) + dose', patterns = 'tree', nodes = 'x')$ok)
+# Through alpha_test().
+expect_identical(vapply(mieco_resolve('alpha_test', list(test = 'alpha_clme', groups = 'dose', patterns = 'tree', nodes = 'x'), md)$problems, `[[`, '', 'arg'), 'nodes')
+# An unknown peak needs a level between the first and the last.
+expect_identical(says(clme(groups = 'two', patterns = c('increasing', 'umbrella'))),
+                 'groups: `groups` must have at least 3 levels when `patterns` has "umbrella" or "valley" and `nodes` is not given: "two" has 2 levels.')
+expect_true(clme(groups = 'two', patterns = 'umbrella', nodes = '1')$ok)

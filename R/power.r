@@ -255,7 +255,7 @@ permanova_power <- function (
   if (1 / (permutations + 1) >= alpha)
     stop_input(
       'With ', permutations, ' permutations, no p-value can be below `alpha` = ',
-      alpha, ': use at least ', ceiling(1 / alpha), ' permutations.' )
+      alpha, ': use at least ', ceiling(1 / alpha), ' permutations.', arg = 'permutations' )
 
   if (missing(groups)) groups <- NULL
   na_rule(environment(), 'dm', 'groups')
@@ -507,7 +507,7 @@ alpha_power <- function (
   #--------------------------------------------------------
   if (is.null(x)) {
     if (is.null(effect_size))
-      stop_input('Give the pilot\'s values `x`, or an `effect_size`.')
+      stop_input('Give the pilot\'s values `x`, or an `effect_size`.', arg = 'effect_size')
     G <- if (is.matrix(sizes)) ncol(sizes) else if (is.null(groups)) 2L else groups
     if (!is.numeric(G) || length(G) != 1 || !is.finite(G) || G < 2 || G %% 1 != 0)
       stop_input('Without `x`, `groups` must be the number of groups: a whole number of at least 2.')
@@ -550,7 +550,7 @@ alpha_power <- function (
     if (is.null(X))
       stop_input(
         'Resampling (`analytic = FALSE`) needs the pilot\'s values `x`; an ',
-        '`effect_size` alone needs the closed form.' )
+        '`effect_size` alone needs the closed form.', arg = 'analytic' )
     if (!is.null(power))
       stop_input('`power` (solving for the size) needs the closed form (`analytic = TRUE`).', arg = 'power')
     if (!is.null(effect_size))
@@ -769,7 +769,7 @@ power_sizes <- function (sizes, lev, ng, top, replace, need_df = TRUE, why = NUL
   }
 
   if (need_df && any(rowSums(m) <= G))
-    stop_input('Each study needs more samples in all than groups (', G, '), to leave residual degrees of freedom.')
+    stop_input('Each study needs more samples in all than groups (', G, '), to leave residual degrees of freedom.', arg = 'sizes')
 
   if (!replace && !is.null(ng)) {
     over <- which(apply(m, 2L, max) > ng)
@@ -777,7 +777,7 @@ power_sizes <- function (sizes, lev, ng, top, replace, need_df = TRUE, why = NUL
       stop_input(
         'Group "', lev[[over[[1]]]], '" has ', ng[[over[[1]]]], ' samples, ',
         'fewer than the ', max(m[, over[[1]]]), ' in `sizes`: draw with ',
-        '`replace = TRUE`, or give smaller `sizes`.' )
+        '`replace = TRUE`, or give smaller `sizes`.', arg = 'sizes' )
   }
 
   colnames(m) <- lev

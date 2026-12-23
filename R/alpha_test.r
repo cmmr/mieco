@@ -480,7 +480,8 @@ alpha_method_name <- function (id) {
 #'   A result made with `split` ([mieco_split]) has the split column first.
 #'
 #'   Attributes: `method` (the test's id), `effect_name` and
-#'   `statistic_name` (the names of those columns in `x`, or `NA`).
+#'   `statistic_name` (the names of those columns in `x`, or `NA`), and
+#'   for [alpha_clme()] `p_value_bound`, what a p-value of 0 is below.
 #'
 #' @seealso [alpha_test()], [list_alpha_tests()], [da_table()]
 #'
@@ -531,5 +532,6 @@ alpha_table <- function (x) {
   attr(out, 'method')         <- attr(x, 'method', exact = TRUE)
   attr(out, 'effect_name')    <- eff
   attr(out, 'statistic_name') <- stat
+  attr(out, 'p_value_bound')  <- attr(x, 'p_value_bound', exact = TRUE)
   out
 }

@@ -269,6 +269,14 @@ Authors@R: c(
       role    = c("ctb", "cph"),
       comment = "GeographicLib's geodesic routines (geo_dist(method = 'geodesic'))"),
     person(
+      "moxi authors",
+      role    = "cph",
+      comment = "moxi's C library, which reads moxi files (read_moxi())"),
+    person(
+      "Meta Platforms, Inc. and affiliates",
+      role    = c("ctb", "cph"),
+      comment = "the decoder of the Zstandard library (read_moxi())"),
+    person(
       "Claire", "Duvallet",
       role    = c("ctb", "cph"),
       comment = "percentile normalization (percentile_norm()), ported from 'q2-perc-norm'"),

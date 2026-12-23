@@ -417,7 +417,7 @@ batch_design <- function (batch, formula, data, info, min_size = 2L, min_batches
     stop_input(
       'Each batch needs at least ', min_size, ' samples; ',
       if (length(small) == 1) 'this one has' else 'these have', ' fewer: ',
-      name_list(small), '.' )
+      name_list(small), '.', arg = 'batch' )
 
   codes <- as.integer(fac) - 1L
   bmod  <- matrix(0, n, B, dimnames = list(NULL, lev))
@@ -432,13 +432,13 @@ batch_design <- function (batch, formula, data, info, min_size = 2L, min_batches
   if (ncol(mod) && qr(mod)$rank < ncol(mod))
     stop_input(
       'The covariates in `formula` are confounded: some of their columns are ',
-      'combinations of the others. Remove one or more of them.' )
+      'combinations of the others. Remove one or more of them.', arg = 'formula' )
 
   if (ncol(mod) && qr(cbind(bmod, mod))$rank < B + ncol(mod))
     stop_input(
       'Covariates and batch are confounded: a covariate in `formula` is a ',
       'combination of the batch indicators (for example, constant within each ',
-      'batch), so its effect can\'t be told apart from the batches\'. Remove it.' )
+      'batch), so its effect can\'t be told apart from the batches\'. Remove it.', arg = 'formula' )
 
   list(
     batch  = fac,
@@ -487,7 +487,7 @@ batch_covariates <- function (formula, data, idx, n) {
   vars    <- all.vars(tt)
   missing <- vars[!vars %in% names(data)]
   if (length(missing))
-    stop_input('Not found in `data`: ', name_list(missing), backtick_hint(formula, names(data), '.'))
+    stop_input('Not found in `data`: ', name_list(missing), backtick_hint(formula, names(data), '.'), arg = 'formula')
 
   # An exception to ?mieco_missing: a correction returns every sample.
   na <- vars[vapply(data[vars], anyNA, logical(1))]
@@ -506,7 +506,7 @@ batch_covariates <- function (formula, data, idx, n) {
   inf <- vars[vapply(data[vars], function (v) is.numeric(v) && !all(is.finite(v)), logical(1))]
   if (length(inf))
     stop_input('Infinite values in `data` column', if (length(inf) > 1) 's', ': ',
-         name_list(inf))
+         name_list(inf), arg = 'formula')
 
   if (length(attr(tt, 'term.labels')) == 0L) return (matrix(0, n, 0))
   attr(tt, 'intercept') <- 1L
@@ -524,7 +524,7 @@ batch_covariates <- function (formula, data, idx, n) {
   if (length(one))
     stop_input(
       'A categorical variable in `formula` has a single value, so its effect ',
-      'can\'t be told apart from the batches\': ', name_list(one) )
+      'can\'t be told apart from the batches\': ', name_list(one), arg = 'formula' )
 
   X <- tryCatch(
     stats::model.matrix(tt, mf),

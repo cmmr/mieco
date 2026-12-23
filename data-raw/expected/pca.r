@@ -109,7 +109,7 @@ for (i in seq_along(more_cases)) {
   ex    <- expect_prcomp(cs)
   k_ret <- ncol(ex$x)
   more_cases[[i]]$k_ret    <- k_ret
-  more_cases[[i]]$warn     <- if (k_ret < cs$k) sprintf('only %d of the first %d eigenvalues', k_ret, cs$k)
+  more_cases[[i]]$warn     <- if (k_ret < cs$k) sprintf('reduced from %d to %d', cs$k, k_ret)
   more_cases[[i]]$expected <- ex
 }
 

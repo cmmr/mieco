@@ -3100,6 +3100,19 @@ License:
    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
    DEALINGS IN THE SOFTWARE.
 
+Files: src/moxi/moxi.c src/moxi/moxi.h src/moxi/moxi_r_read.c src/moxi_lib.c src/moxi_glue.c
+Copyright: 2026 moxi authors
+Comment: read_moxi() reads files with moxi's reference C library, version
+ 0.1.0 (c/moxi.c and c/moxi.h of github.com/cmmr/moxi, MIT), and with the
+ file of moxi's R package that returns their contents as R lists
+ (r/src/moxi_r_read.c), kept unmodified in src/moxi/ with their
+ LICENSE.txt. src/moxi_lib.c and src/moxi_glue.c compile them, without
+ moxi's writer. data-raw/sync_moxi.r copies them.
+License:
+   MIT License
+
+   Copyright (c) 2026 moxi authors
+
 Files: src/percentile_norm.c R/percentile_norm.r
 Copyright: 2016 Claire Duvallet
  2001-2002 Enthought, Inc.; 2003 SciPy Developers
@@ -3361,3 +3374,43 @@ License:
    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
    SOFTWARE.
+
+Files: src/moxi/zstd.tar.gz src/moxi_zstd.c
+Copyright: Meta Platforms, Inc. and affiliates
+Comment: The decoder of Zstandard 1.6.0 (github.com/facebook/zstd), which moxi
+ files are compressed with, as the single file that Zstandard's own
+ combine.py makes, taken from github.com/cmmr/moxi (c/vendor/zstd/) and
+ kept unmodified in src/moxi/ with its LICENSE-zstd.txt. src/moxi_zstd.c
+ compiles it. Zstandard is dual licensed (BSD-3-Clause or GPL-2); it is used
+ here under the BSD license.
+License:
+   BSD License
+
+   For Zstandard software
+
+   Copyright (c) Meta Platforms, Inc. and affiliates. All rights reserved.
+
+   Redistribution and use in source and binary forms, with or without modification,
+   are permitted provided that the following conditions are met:
+
+    * Redistributions of source code must retain the above copyright notice, this
+      list of conditions and the following disclaimer.
+
+    * Redistributions in binary form must reproduce the above copyright notice,
+      this list of conditions and the following disclaimer in the documentation
+      and/or other materials provided with the distribution.
+
+    * Neither the name Facebook, nor Meta, nor the names of its contributors may
+      be used to endorse or promote products derived from this software without
+      specific prior written permission.
+
+   THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+   ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+   WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+   DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR
+   ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+   (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+   LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+   ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+   (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+   SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.

@@ -7,17 +7,17 @@
 mieco_data(counts = NULL, data = NULL, tree = NULL)
 }
 \arguments{
-\item{counts}{A count table (samples in rows; or a phyloseq, rbiom or
-SummarizedExperiment object), or \code{NULL}.}
+\item{counts}{A count table (samples in rows; or a phyloseq, rbiom,
+SummarizedExperiment or moxi object), or \code{NULL}.}
 
 \item{data}{A data frame of sample metadata, or \code{NULL}. When its row
 names are the samples of \code{counts}, only those rows are described.
 rbiom's metadata (\code{biom$metadata}), whose samples are a column
-\code{.sample}, or an rbiom, phyloseq or SummarizedExperiment object,
-whose metadata it is, serve too, as for every function's \code{data}.
-Without \code{data}, an rbiom, phyloseq or SummarizedExperiment
-\code{counts} gives its own metadata, as the functions take it when an
-argument names one of its columns.}
+\code{.sample}, or an rbiom, phyloseq, SummarizedExperiment or moxi
+object, whose metadata it is, serve too, as for every function's
+\code{data}. Without \code{data}, such an object as \code{counts} gives its own
+metadata, as the functions take it when an argument names one of
+its columns.}
 
 \item{tree}{A \code{phylo} tree of the features, or \code{NULL}: then the tree
 \code{counts} carries, if any.}
@@ -30,7 +30,7 @@ each, and \code{factor}, whether it is a factor, whose levels have an order;
 for a numeric one, \code{n_distinct}, its number of distinct values),
 \code{n_samples}, \code{features}, \code{n_features}, \code{tips} and \code{tree}
 (whether there is a tree), \code{ranks} (the ranks of the taxonomy that a
-phyloseq, rbiom or SummarizedExperiment \code{counts} holds, which
+phyloseq, rbiom, SummarizedExperiment or moxi \code{counts} holds, which
 \code{feature_groups} can name), and \code{values}: what the table holds,
 \code{"counts"} (whole numbers), \code{"proportions"} (each sample's values add
 up to 1) or \code{"abundances"} (any other non-negative values). Fields that

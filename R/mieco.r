@@ -59,6 +59,9 @@
 #'   ([rpca_joint()], [diablo()]), named by table: each table's history,
 #'   when it has one.
 #' * `tables`: for such a function, the tables' names.
+#' * `levels`: for [alpha_clme()], the levels of the ordered variable in
+#'   the order tested: a list of one character vector, named by the
+#'   variable.
 #' * `split`: for a function run with `split` (see [mieco_split]), the
 #'   column (`by`), the number of levels and of those tested (`n_levels`,
 #'   `n_tested`), what the p-values were adjusted over (`adjust`) and how
@@ -71,7 +74,9 @@
 #' object, and what is made from that starts a new history. An rbiom
 #' object given as `counts` carries the record of its count table: the
 #' `.mieco` attribute of `biom$counts`, which `rbiom::rarefy()` keeps from
-#' [rarefy()], so a result made from it continues that history.
+#' [rarefy()], so a result made from it continues that history. So does a
+#' moxi object ([read_moxi()]) in which a matrix's `values` were replaced
+#' with a mieco result.
 #'
 #' @section Arithmetic and subsetting:
 #' Arithmetic on a distance matrix, such as `sqrt(d)` or `1 - d`, gives new
@@ -128,12 +133,15 @@ mieco_info <- function (x) {
 # history and its `norm` (mieco_begin()): its attribute; or, for an rbiom
 # object, the attribute of its count table (`x$counts`), where rbiom keeps
 # the record of the mieco steps that made the table (rbiom::rarefy() runs
-# mieco::rarefy()). NULL without one. (An rbiom object is not a mieco
-# result: mieco_info() and the plots don't read this.)
+# mieco::rarefy()); or, for a moxi object, the attribute of the matrix that
+# mieco's functions use. NULL without one. (An rbiom or moxi object is not a
+# mieco result: mieco_info() and the plots don't read this.)
 mieco_attr <- function (x) {
   info <- attr(x, '.mieco', exact = TRUE)
   if (is.null(info) && inherits(x, 'rbiom'))
     info <- tryCatch(attr(x$counts, '.mieco', exact = TRUE), error = function (e) NULL)
+  if (is.null(info) && inherits(x, 'moxi'))
+    info <- tryCatch(attr(x$matrices[[moxi_matrix_name(x)]]$values, '.mieco', exact = TRUE), error = function (e) NULL)
   info
 }
 
@@ -496,15 +504,15 @@ mieco_begin <- function (fn) {
   # are a column `.sample`, or an object's (sample_data()).
   if ('data' %in% names(fmls) && !eval(quote(missing(data)), env)) {
     d <- tryCatch(get('data', envir = env, inherits = FALSE), error = function (e) NULL)
-    if (inherits(d, c('data.frame', 'rbiom', 'phyloseq', 'SummarizedExperiment')))
+    if (inherits(d, c('data.frame', 'rbiom', 'phyloseq', 'SummarizedExperiment', 'moxi')))
       assign('data', sample_data(d), envir = env)
   }
 
-  # Whether `counts` is an object (rbiom, phyloseq, SummarizedExperiment):
+  # Whether `counts` is an object (rbiom, phyloseq, SummarizedExperiment, moxi):
   # a table made from it has its samples in rows (mieco_table()).
   object <- 'counts' %in% names(fmls) && !eval(quote(missing(counts)), env) &&
     inherits(tryCatch(get('counts', envir = env, inherits = FALSE), error = function (e) NULL),
-             c('rbiom', 'phyloseq', 'SummarizedExperiment'))
+             c('rbiom', 'phyloseq', 'SummarizedExperiment', 'moxi'))
 
   assign('.mieco_step', list(fn = fn, step = step, prior = prior, norm = norm, object = object), envir = env)
   invisible()
@@ -531,7 +539,7 @@ mieco_step_record <- function (name, value, drop = character(0)) {
     if (length(args))      list(args = args),
     if (length(omit))      list(omitted = omit),
     if (length(st$inputs)) list(inputs = st$inputs),
-    st[names(st) == 'tables'] )
+    st[names(st) %in% c('tables', 'levels')] )
   assign('.mieco_step', rec, envir = env)
   invisible()
 }
@@ -556,6 +564,19 @@ mieco_step_tables <- function (tabs, prefix) {
     st[setdiff(names(st), 'inputs')],
     if (length(st$inputs) || length(past)) list(inputs = c(st$inputs, past)),
     list(tables = nms) )
+  assign('.mieco_step', rec, envir = env)
+  invisible()
+}
+
+
+# Records the levels `lev` of the ordered variable `name`, in the order
+# tested, in the history step of the exported function now running
+# (alpha_clme()).
+mieco_step_levels <- function (name, lev) {
+  env <- mieco_step_env()
+  if (is.null(env)) return (invisible())
+  rec <- get('.mieco_step', envir = env, inherits = FALSE)
+  rec$step$levels <- stats::setNames(list(lev), name)
   assign('.mieco_step', rec, envir = env)
   invisible()
 }
@@ -618,7 +639,7 @@ mieco_step_env <- function () {
 }
 
 
-# A table made from an object (rbiom, phyloseq, SummarizedExperiment,
+# A table made from an object (rbiom, phyloseq, SummarizedExperiment, moxi;
 # `step$object`) has its samples in rows, mieco's default orientation,
 # however the object stores them: `x`, made with the samples on the
 # function's `margin`, is transposed when that is 2, its other attributes
@@ -700,6 +721,7 @@ mieco_method <- function (generic, x) {
 print.mieco <- function (x, ...) {
   f <- mieco_method('print', x)
   if (!is.null(f))           f(x, ...)
+  else if (inherits(x, 'moxi')) cat(moxi_lines(x, ...), sep = '\n')  # read_moxi()'s
   else if (is.data.frame(x)) print_table_result(x, ...)
   else                       print(mieco_plain(x), ...)
   invisible(x)

@@ -321,9 +321,9 @@ diablo <- function (
   if (kk < k_max)
     warning(sprintf(
       paste(
-        'only %d of the first %d components could be fitted:',
-        'the rest of the blocks have no covariance with `groups`' ),
-      kk, k_max ), call. = FALSE )
+        '`n_axes` reduced from %d to %d:',
+        'the rest of the blocks have no covariance with `groups`.' ),
+      k_max, kk ), call. = FALSE )
 
   if (!all(res$converged))
     warning(sprintf(
@@ -481,7 +481,7 @@ diablo_cor_mat <- function (x) {
 # The blocks: validated, with per-block settings, and samples matched.
 diablo_blocks <- function (counts, margin, norm, pseudocount, scale, cpus, need_two = FALSE) {
 
-  if (!is.list(counts) || is.data.frame(counts) || length(counts) < 1)
+  if (!is.list(counts) || is.data.frame(counts) || inherits(counts, 'moxi') || length(counts) < 1)
     stop_input('`counts` must be a list of tables (blocks) over the same samples.', arg = 'counts')
   Q  <- length(counts)
   bn <- names(counts)
@@ -672,7 +672,7 @@ predict_mieco_diablo <- function (
   if (!is_mieco(object, 'diablo') || !is.list(object$scores))
     stop_input('`object` must be a diablo() result.', arg = 'object')
   bn <- names(object$scores)
-  if (!is.list(counts) || is.data.frame(counts) || is.null(names(counts)))
+  if (!is.list(counts) || is.data.frame(counts) || inherits(counts, 'moxi') || is.null(names(counts)))
     stop_input('`counts` must be a named list of tables, named as the fit\'s blocks.', arg = 'counts')
   extra <- setdiff(names(counts), bn)
   if (length(extra))

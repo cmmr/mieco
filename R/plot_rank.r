@@ -203,31 +203,92 @@ plot_rank_bars <- function (lay, args, main, ylab, sub = NULL, legend = 'right',
   if (m == 0)
     stop_input('No feature has a finite effect to rank.')
 
-  # Room for the names at the bars' ends.
-  ylim <- range(0, lay$effect)
-  if (any(lay$labelled)) ylim <- ylim + c(-1, 1) * 0.05 * diff(ylim)
+  k   <- c(sum(lay$class == 'Numerator'), sum(lay$class == 'Denominator'))
+  leg <- if (any(k > 0)) plot_legend_spec(
+    plot_legend_side(legend), sprintf(c('Numerator (%d)', 'Denominator (%d)'), k),
+    col = c(PLOT_HIGHLIGHT, 'royalblue3'), pch = 15 )
+  args <- c(list(NA_real_, NA_real_), args)
+  def  <- list(
+    xlim = c(0.5, m + 0.5), ylim = range(0, lay$effect), las = 1,
+    xaxs = 'i', main = main, sub = sub, caption = caption, ylab = ylab,
+    xlab = sprintf('Feature rank (of %d)', m) )
 
-  k <- c(sum(lay$class == 'Numerator'), sum(lay$class == 'Denominator'))
-  plot_do(
-    graphics::plot.default, c(list(NA_real_, NA_real_), args),
-    list(
-      xlim = c(0.5, m + 0.5), ylim = ylim, las = 1,
-      xaxs = 'i', main = main, sub = sub, caption = caption, ylab = ylab,
-      xlab = sprintf('Feature rank (of %d)', m) ),
-    legend = if (any(k > 0)) plot_legend_spec(
-      plot_legend_side(legend), sprintf(c('Numerator (%d)', 'Denominator (%d)'), k),
-      col = c(PLOT_HIGHLIGHT, 'royalblue3'), pch = 15 ))
+  # Room for the names, in the plot region's height (its margins as
+  # plot_do() makes them).
+  i   <- which(lay$labelled)
+  cex <- 0.7
+  if (length(i)) {
+    plot_heads_room(args, def)
+    h <- graphics::par('pin')[[2]] - if (identical(leg$side, 'bottom')) leg$h else 0
+    def$ylim <- rank_label_fit(lay$effect[i], def$ylim, h, plot_line_h(cex))
+  }
+  plot_do(graphics::plot.default, args, def, legend = leg)
 
   graphics::rect(lay$x - 0.5, 0, lay$x + 0.5, lay$effect, col = lay$col, border = NA)
   graphics::abline(h = 0, col = 'grey40')
 
-  i <- which(lay$labelled)
-  if (length(i))
-    plot_label(
-      lay$x[i], lay$effect[i], lay$feature[i], col = 'black', cex = 0.7,
-      pos = ifelse(lay$effect[i] >= 0, 3, 1) )
-
+  if (length(i)) rank_draw_labels(lay[i, , drop = FALSE], cex)
   invisible()
+}
+
+
+# Where the names of the bars go: over a bar above 0, ending at its right
+# edge, where the bars to its left are all lower, and under a bar below 0,
+# starting at its left edge; each moved away from 0 as far as it takes to
+# clear the names before it, so that they make a staircase. `eff`: the named
+# bars' effects, in rank order; `half` and `step`: half a line of text, and
+# the least distance between two names, in the effects' units. Returns the
+# names' centres.
+rank_label_y <- function (eff, half, step) {
+  y  <- eff
+  up <- which(eff >= 0)
+  at <- -Inf
+  for (i in up) at <- y[[i]] <- max(eff[[i]] + half, at + step)
+  at <- Inf
+  for (i in rev(which(eff < 0))) at <- y[[i]] <- min(eff[[i]] - half, at - step)
+  y
+}
+
+# A line's share of a plot region `h` inches high: all of it, or less for
+# so many names that they would leave the bars under 30% of the height.
+rank_label_step <- function (n, h, line) min(line, 0.7 * h / n)
+
+# `ylim` with room for the names of rank_label_y(), in a plot region `h`
+# inches high; `line`: a line of text's height, in inches. (The room is in
+# the units of the axis it widens, so it is found by repetition.)
+rank_label_fit <- function (eff, ylim, h, line) {
+  step <- rank_label_step(length(eff), h, line)
+  out  <- ylim
+  for (k in 1:40) {
+    u   <- diff(out) / h
+    y   <- rank_label_y(eff, u * line / 2, u * step)
+    out <- range(ylim, y + u * line / 2, y - u * line / 2)
+  }
+  out
+}
+
+# Draws them, in the plot now open: names too long for the room up to the
+# plot's other side are cut short with "...", and a thin line joins a name
+# that had to move to its bar.
+rank_draw_labels <- function (bars, cex) {
+  usr  <- graphics::par('usr')
+  pin  <- graphics::par('pin')
+  uy   <- diff(usr[3:4]) / pin[[2]]
+  ux   <- diff(usr[1:2]) / pin[[1]]
+  line <- plot_line_h(cex)
+  up   <- bars$effect >= 0
+  half <- uy * line / 2
+  y    <- rank_label_y(bars$effect, half, uy * rank_label_step(nrow(bars), pin[[2]], line))
+  room <- ifelse(up, bars$x + 0.5 - usr[[1]], usr[[2]] - bars$x + 0.5) / ux
+  txt  <- plot_ellipsize(bars$feature, room - 0.05, cex)
+  w    <- ux * plot_text_w(txt, cex)
+  x    <- ifelse(up, bars$x + 0.5 - w / 2, bars$x - 0.5 + w / 2)
+  edge <- y - ifelse(up, half, -half)
+  far  <- abs(edge - bars$effect) > half / 2
+  if (any(far))
+    graphics::segments(bars$x[far], bars$effect[far], bars$x[far], edge[far], col = PLOT_MUTED, lwd = 0.7)
+  plot_label(x, y, txt, col = 'black', cex = cex)
+  invisible(list(x = x, y = y, w = w, labels = txt))
 }
 
 

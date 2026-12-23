@@ -257,7 +257,7 @@ dca <- function (
 
   m <- ncol(res$scores)
   if (m < min(k, n - 1L))
-    warning(sprintf('only %d of the first %d eigenvalues are > 0', m, min(k, n - 1L)), call. = FALSE)
+    axes_warning(m, min(k, n - 1L))
 
   axes <- if (m > 0) paste0('DCA', seq_len(m))
   if (anyNA(res$length))

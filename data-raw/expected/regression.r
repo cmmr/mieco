@@ -9,6 +9,7 @@
 # Writes tests/full/expected/regression.rds.
 
 attach(loadNamespace('mieco'), name = 'all_mieco')
+rm(list = '.__NAMESPACE__.', envir = as.environment('all_mieco'))  # (see tests/tinytest.r)
 source('tests/full/helper.r')
 source('tests/full/schema_probes.r')
 source('tests/full/regression.r')

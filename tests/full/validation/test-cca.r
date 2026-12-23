@@ -171,12 +171,12 @@
 
 
   # A single non-zero cell per sample, all in one feature: no inertia.
-  expect_warning(os <- cca(matrix(c(1, 2, 3, 0, 0, 0), 3), c(1, 2, 4), cpus = 1), 'only 0 of the first')
+  expect_warning(os <- cca(matrix(c(1, 2, 3, 0, 0, 0), 3), c(1, 2, 4), cpus = 1), 'The result has no axes')
   expect_identical(ncol(os), 0L)
   expect_identical(attr(os, 'trace'), 0)
 
   # No variation at all: no axes, with a warning.
-  expect_warning(oz <- cca(matrix(1, 5, 3), c(1, 2, 3, 4, 6), cpus = 1), 'only 0 of the first 3')
+  expect_warning(oz <- cca(matrix(1, 5, 3), c(1, 2, 3, 4, 6), cpus = 1), 'The result has no axes')
   expect_identical(ncol(oz), 0L)
 
 #})

@@ -366,7 +366,7 @@ icamp_core <- function (
     gi    <- as.character(g)
     pairs <- which(gi[ij[, 2]] == gi[ij[, 1]])
     if (length(pairs) == 0)
-      stop_input('No group has two or more samples.')
+      stop_input('No group has two or more samples.', arg = 'groups')
     lev  <- if (is.factor(g)) levels(droplevels(g[ij[pairs, 2]])) else sort(unique(gi[ij[pairs, 2]]))
     pgrp <- match(gi[ij[pairs, 2]], lev) - 1L
   }

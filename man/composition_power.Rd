@@ -23,7 +23,7 @@ composition_power(
 }
 \arguments{
 \item{counts}{The pilot study's counts: a matrix of samples (rows) by
-taxa, or a sparse matrix, phyloseq or rbiom object, as \code{\link[=dirmult_ttest]{dirmult_ttest()}}
+taxa, or a sparse matrix, phyloseq, rbiom or moxi object, as \code{\link[=dirmult_ttest]{dirmult_ttest()}}
 takes (see \code{margin}). Or
 \code{NULL}, with \code{pi} and \code{theta}.}
 

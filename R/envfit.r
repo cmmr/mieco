@@ -34,7 +34,7 @@
 #'        feature is fitted as a vector. Accepts the same objects as
 #'        [beta_div()]: a numeric matrix (samples in rows, or in columns with
 #'        `margin = 2`), a sparse matrix from \pkg{Matrix} or \pkg{slam}, or
-#'        a `phyloseq`, `rbiom`, or `SummarizedExperiment` object. Sparse
+#'        a `phyloseq`, `rbiom`, `SummarizedExperiment` or `moxi` object. Sparse
 #'        tables are never made dense. Samples are matched by name to `ord`'s
 #'        row names, and samples not in `ord` are ignored; without names,
 #'        they must be in the same order as `ord`. Give `data`, `counts`, or
@@ -565,7 +565,7 @@ envfit_env <- function (data, x, strata, has_counts = FALSE) {
   inf <- names(data)[vapply(data, function (v) is.numeric(v) && any(is.infinite(v)), logical(1))]
   if (length(inf))
     stop_input('Infinite values in `data` column', if (length(inf) > 1) 's', ': ',
-         name_list(inf))
+         name_list(inf), arg = 'data')
 
   list(data = data, strata = strata)
 }
