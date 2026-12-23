@@ -3479,10 +3479,10 @@ static int mx_w_matrix(moxi_writer *w, const moxi_matrix_spec *spec, const mx_ms
     mx_chunk_buf b;
     uint32_t *cols = NULL, mno = MOXI_NONE;
     double *vals = NULL;
-    uint8_t *ok = NULL, elem_type, layout;
+    uint8_t *ok = NULL, elem_type = 0, layout;
     uint64_t r, k, cnt, n_sparse = 0, n_dense, lhs, rhs, t;
     unsigned es;
-    int rc = MOXI_OK, sparse;
+    int rc = MOXI_OK, sparse = 0;   /* set before use; some compilers can't tell */
 
     memset(&b, 0, sizeof b);
     if (src->n_cols > ((uint64_t)1 << 32)) return mx_w_fail(w, MOXI_E_RANGE, "too many columns for this function");
@@ -3536,8 +3536,10 @@ static int mx_w_matrix(moxi_writer *w, const moxi_matrix_spec *spec, const mx_ms
                 mx_put(b.values, elem_type, base + k, vals[k]);
             }
         } else {
-            memset(b.values + base * es, 0, (size_t)(width * es));
-            memset(b.ok + base, 1, (size_t)width);
+            if (width > 0) {   /* no columns: the buffers may be NULL */
+                memset(b.values + base * es, 0, (size_t)(width * es));
+                memset(b.ok + base, 1, (size_t)width);
+            }
             for (k = 0; k < cnt; k++) {
                 b.ok[base + cols[k]] = ok[k];
                 mx_put(b.values, elem_type, base + cols[k], vals[k]);
