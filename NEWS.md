@@ -848,12 +848,17 @@
   branches and gradients in two dimensions: a random walk of `t` steps
   among near neighbours, distances between the logarithms of where the
   walks end (`gamma = 1`; or their square roots, `0`, or the probabilities,
-  `-1`), and metric MDS of those, by `mds()`'s SMACOF. `t = "auto"` takes the
-  knee of the von Neumann entropy (the `entropy` attribute). Written from
-  the paper alone: the reference implementation is under a non-commercial
-  licence, so its code was not read and its outputs are not stored. Works
-  from `dm`, with a warning when the neighbour graph is in separate pieces;
-  threaded C, the same for any `cpus`; `dist_ord(dm, "phate")` runs it.
+  `-1`), and metric MDS of those by SMACOF. `t = "auto"` takes the knee of
+  the von Neumann entropy (the `entropy` attribute). mieco's own code: the
+  reference implementation is under a non-commercial licence, so `phate()`
+  was written from the paper and from a specification of what the reference
+  computes, by a two-team clean room, and none of its outputs are stored.
+  Given the same distances and settings (with its SMACOF solver) it gives
+  the reference's potential distances and automatic `t`, and its
+  coordinates to at least six digits; the help page says where these depart
+  from the paper. Works from `dm`, with a warning when the neighbour graph
+  is in separate pieces; threaded C, the same for any `cpus`;
+  `dist_ord(dm, "phate")` runs it.
 
 * New `pacmap()` runs Pairwise Controlled Manifold Approximation (PaCMAP;
   Wang, Huang, Rudin & Shaposhnik 2021), a neighbour embedding that pulls
