@@ -7,6 +7,7 @@
 coinertia(
   x,
   y,
+  data = NULL,
   x_method = NULL,
   y_method = NULL,
   n_axes = 3L,
@@ -16,15 +17,24 @@ coinertia(
 )
 }
 \arguments{
-\item{x, y}{The two tables, with the same samples: each a numeric matrix
-or data frame with one row per sample (a count table, or other
-measurements such as metabolites or environmental variables), any
-table type that \code{\link[=bray]{bray()}} takes (see \strong{Input Types} there), a
-\code{dist} object such as from \code{\link[=beta_div]{beta_div()}}, or an ordination such as
-from \code{\link[=pcoa]{pcoa()}} or \code{\link[=umap]{umap()}}, whose coordinates are used as a table.
-A numeric vector, one value per sample, is a table of one column.
-When both have sample names, \code{y}'s samples are matched to \code{x}'s
-by name; otherwise they must be in the same order.}
+\item{x}{The first table: a numeric matrix or data frame with one row
+per sample (a count table, or other measurements such as
+metabolites or environmental variables), any table type that
+\code{\link[=bray]{bray()}} takes (see \strong{Input Types} there), a \code{dist} object such
+as from \code{\link[=beta_div]{beta_div()}}, or an ordination such as from \code{\link[=pcoa]{pcoa()}} or
+\code{\link[=umap]{umap()}}, whose coordinates are used as a table. A numeric vector,
+one value per sample, is a table of one column.}
+
+\item{y}{The second table, of the same samples: any of the types \code{x}
+may be. Or, with \code{data}, the names of columns of \code{data} (numeric
+or logical, \code{TRUE} as 1). When both tables have sample names,
+\code{y}'s samples are matched to \code{x}'s by name; otherwise they must be
+in the same order.}
+
+\item{data}{A data frame of sample metadata, with one row per sample,
+for \code{y} given as the names of its columns. Rows are matched to
+\code{x}'s samples by name when it has row names, otherwise taken in
+the same order. Default: \code{NULL}.}
 
 \item{x_method, y_method}{The analysis of each table, which gives it
 its row and column weights:
@@ -194,6 +204,9 @@ packages are attached, the one attached last masks the other: call
     # Each sample's arrow joins its places in the two tables.
     plot(res)
     plot(res$y_scores)
+
+    # The second table as columns of the sample metadata.
+    coinertia(taxa, c('m1', 'm2'), data = as.data.frame(metab), permutations = 0)
 
     # A CA of the counts, or a PCoA of their distances.
     coinertia(taxa, metab, x_method = 'ca', y_method = 'pca_scaled')

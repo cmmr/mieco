@@ -33,15 +33,24 @@ COINERTIA_METHODS <- c(
 #'
 #' @inheritParams documentation
 #'
-#' @param x,y  The two tables, with the same samples: each a numeric matrix
-#'        or data frame with one row per sample (a count table, or other
-#'        measurements such as metabolites or environmental variables), any
-#'        table type that [bray()] takes (see **Input Types** there), a
-#'        `dist` object such as from [beta_div()], or an ordination such as
-#'        from [pcoa()] or [umap()], whose coordinates are used as a table.
-#'        A numeric vector, one value per sample, is a table of one column.
-#'        When both have sample names, `y`'s samples are matched to `x`'s
-#'        by name; otherwise they must be in the same order.
+#' @param x  The first table: a numeric matrix or data frame with one row
+#'        per sample (a count table, or other measurements such as
+#'        metabolites or environmental variables), any table type that
+#'        [bray()] takes (see **Input Types** there), a `dist` object such
+#'        as from [beta_div()], or an ordination such as from [pcoa()] or
+#'        [umap()], whose coordinates are used as a table. A numeric vector,
+#'        one value per sample, is a table of one column.
+#'
+#' @param y  The second table, of the same samples: any of the types `x`
+#'        may be. Or, with `data`, the names of columns of `data` (numeric
+#'        or logical, `TRUE` as 1). When both tables have sample names,
+#'        `y`'s samples are matched to `x`'s by name; otherwise they must be
+#'        in the same order.
+#'
+#' @param data  A data frame of sample metadata, with one row per sample,
+#'        for `y` given as the names of its columns. Rows are matched to
+#'        `x`'s samples by name when it has row names, otherwise taken in
+#'        the same order. Default: `NULL`.
 #'
 #' @param x_method,y_method  The analysis of each table, which gives it
 #'        its row and column weights:
@@ -202,24 +211,37 @@ COINERTIA_METHODS <- c(
 #'     plot(res)
 #'     plot(res$y_scores)
 #'
+#'     # The second table as columns of the sample metadata.
+#'     coinertia(taxa, c('m1', 'm2'), data = as.data.frame(metab), permutations = 0)
+#'
 #'     # A CA of the counts, or a PCoA of their distances.
 #'     coinertia(taxa, metab, x_method = 'ca', y_method = 'pca_scaled')
 #'     coinertia(bray(taxa), metab, y_method = 'pca_scaled', permutations = 0)
 #'
 coinertia <- function (
-    x, y, x_method = NULL, y_method = NULL, n_axes = 3L,
+    x, y, data = NULL, x_method = NULL, y_method = NULL, n_axes = 3L,
     permutations = 999L, seed = 0L, cpus = n_cpus() ) {
   mieco_begin('coinertia')
 
   validate_seed()
   validate_cpus()
   k <- ord_k(n_axes)
+  if (!is.null(data) && !is.data.frame(data))
+    stop_input('`data` must be a data frame.', arg = 'data')
 
 
   #--------------------------------------------------------
   # The two tables, on x's samples.
   #--------------------------------------------------------
   sx <- coin_input(x, 'x', x_method, cpus)
+
+  # y as columns of `data`: their table, as cross_assoc() makes it.
+  idx <- if (!is.null(data))
+    match_rows(sx$labels, sx$n, cross_row_names(data), nrow(data), ref = '`x`', what = '`data`')
+  if (is.character(y) && is.null(dim(y))) {
+    y <- cross_y(y, data, idx, sx$labels, sx$n)
+    rownames(y) <- sx$labels
+  }
   sy <- coin_input(y, 'y', y_method, cpus)
 
   if (sx$method == 'ca' && sy$method == 'ca')

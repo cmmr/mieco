@@ -70,7 +70,7 @@ input <- function (nm) if (nm %in% names(fx$dists)) fx$dists[[nm]] else fx$table
 #--------------------------------------------------------
 for (cs in fx$cases) {
   info <- paste(cs$x, cs$x_method, cs$y, cs$y_method)
-  r    <- ci(input(cs$x), input(cs$y), cs$x_method, cs$y_method, permutations = 0)
+  r    <- ci(input(cs$x), input(cs$y), x_method = cs$x_method, y_method = cs$y_method, permutations = 0)
   e    <- cs$ade4
   expect_equal(unname(r$eig), e$eig, tolerance = 1e-10, info = info)
   # ade4's unscaled PCA of varechem (columns of very different variances)
@@ -133,15 +133,15 @@ expect_equal(smatch(ps$y_scores, fx$python$pls_y_scores), fx$python$pls_y_scores
 
 for (xm in c('pca', 'pca_scaled', 'ca'))
   for (ym in c('pca', 'pca_scaled')) {
-    r  <- ci(vs, vc, xm, ym, permutations = 0)
-    r2 <- ci(vc, vs, ym, xm, permutations = 0)
+    r  <- ci(vs, vc, x_method = xm, y_method = ym, permutations = 0)
+    r2 <- ci(vc, vs, x_method = ym, y_method = xm, permutations = 0)
     expect_equal(r$rv, r2$rv, info = paste(xm, ym))
     expect_equal(r$eig, r2$eig, info = paste(xm, ym))
     expect_equal(r$axes$covariance, r2$axes$covariance, info = paste(xm, ym))
   }
 
 for (cp in c(2L, 4L)) {
-  for (args in list(list(vs, vc), list(sx, sy), list(vs, vc, 'ca', 'pca_scaled'), list(fx$dists$bray, vc))) {
+  for (args in list(list(vs, vc), list(sx, sy), list(vs, vc, x_method = 'ca', y_method = 'pca_scaled'), list(fx$dists$bray, vc))) {
     a1 <- do.call(coinertia, c(args, list(permutations = 499, cpus = 1L)))
     a2 <- do.call(coinertia, c(args, list(permutations = 499, cpus = cp)))
     expect_identical(a1, a2)
@@ -152,8 +152,8 @@ set.seed(3)
 nl <- 600
 lx <- matrix(rpois(nl * 300, 3), nl, 300)
 ly <- matrix(rnorm(nl * 50), nl, 50) + log1p(lx[, 1:50])
-l1 <- coinertia(lx, ly, 'ca', permutations = 99, cpus = 1L)
-l4 <- coinertia(lx, ly, 'ca', permutations = 99, cpus = 4L)
+l1 <- coinertia(lx, ly, x_method = 'ca', permutations = 99, cpus = 1L)
+l4 <- coinertia(lx, ly, x_method = 'ca', permutations = 99, cpus = 4L)
 expect_identical(l1, l4)
 expect_identical(l1$test$p_value, 0.01)
 lb <- coinertia(bray(lx), ly, permutations = 49, cpus = 2L)
