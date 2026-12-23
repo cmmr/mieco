@@ -2194,6 +2194,16 @@
   `"shan"`, `"p"` and `"r"` now match two or more alpha metrics each, and
   give an error; exact names and aliases are unaffected.
 
+* New `read_moxi(file, matrix)` reads one matrix of a moxi file
+  (<https://github.com/cmmr/moxi>), a binary format for datasets of several
+  matrices over one set of samples, with what goes with it: a list of
+  `counts` (samples in rows; `sparse = TRUE` for a `dgCMatrix`), the sample
+  metadata `data`, the `taxonomy`, the `tree` (a `phylo` object),
+  the features' other metadata, the file's and the matrix's attributes, and
+  the file's `sha256`. `verify` (`TRUE`) checks the whole file first. moxi's
+  C reader (MIT) and Zstandard's decoder (BSD-3-Clause) are included, so no
+  other package is needed.
+
 * New `root_midpoint()` roots a tree at its midpoint, halfway along the
   longest path between two tips, as QIIME 2 roots the unrooted trees that
   FastTree, IQ-TREE and RAxML write. It ports scikit-bio's

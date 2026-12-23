@@ -316,6 +316,7 @@ SCHEMA_PROBES <- list(
   rda = quote(rda(counts, cpus = cpus)),
   prune_tree = quote(prune_tree(tree, ec[, 1:4])),
   titan = quote(titan(counts, 'x', meta, permutations = 9L, n_bootstraps = 3L, cpus = cpus)),
+  read_moxi = quote(read_moxi(system.file('extdata', 'example.moxi', package = 'mieco'))),
   read_tree = quote(read_tree('((A:1,B:2):1,C:3);')),
   renyi = quote(renyi(counts, cpus = cpus)),
   replace_zeros = quote(replace_zeros(cz, 'mult')),

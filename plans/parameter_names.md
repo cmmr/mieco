@@ -185,6 +185,7 @@ same thing.
 | `weighted` (filter) | **(recorded 2026-12-03)** in the metric lister and matcher, a filter on the metrics that use abundances | `list_metrics`, `match_metric` |
 | `labels`, `legend` | **(recorded 2026-12-03)** in plots: how many things to name (a count, or `TRUE` / `FALSE`), and where the legend goes (a `graphics::legend()` keyword, or `NULL` for none; `tree_plot()`: `TRUE` / `FALSE`) | the plots and `plot()` methods |
 | `test` (power) | **(recorded 2026-12-03)** the test a power analysis plans for, an `alpha_test()` id | `alpha_power` |
+| `file`, `matrix`, `sparse`, `verify` | **(new, 2026-12-22)** the name of a file to read (`read_tree()`'s `newick` can also be the text itself); the name, in that file, of the matrix to read (`NULL`: the file's default); return a sparse matrix (a `dgCMatrix`); and check the whole file before reading it | `read_moxi` |
 | `cpus` | threads (always last) | everything threaded |
 
 

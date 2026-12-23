@@ -317,6 +317,22 @@ validate_drop <- function (env = parent.frame()) {
 }
 
 
+validate_file <- function (env = parent.frame()) {
+  file <- env$file
+  if (!is.character(file) || length(file) != 1L || is.na(file) || !nzchar(file))
+    stop_input('`file` must be the name of a file.', arg = 'file')
+  if (!file.exists(file) || dir.exists(file))
+    stop_input('There is no file "', file, '".', arg = 'file')
+}
+
+
+validate_matrix <- function (env = parent.frame()) {
+  matrix <- env$matrix
+  if (!is.null(matrix) && (!is.character(matrix) || length(matrix) != 1L || is.na(matrix)))
+    stop_input('`matrix` must be NULL or the name of a matrix.', arg = 'matrix')
+}
+
+
 validate_newick <- function (env = parent.frame()) {
   tryCatch(
     with(env, {
@@ -604,6 +620,12 @@ validate_seed <- function (env = parent.frame()) {
 }
 
 
+validate_sparse <- function (env = parent.frame()) {
+  if (!(identical(env$sparse, TRUE) || identical(env$sparse, FALSE)))
+    stop_input('`sparse` must be TRUE or FALSE.', arg = 'sparse')
+}
+
+
 validate_theta <- function (env = parent.frame()) {
   theta <- env$theta
   if (!is.numeric(theta) || length(theta) != 1 || is.na(theta) || theta < spec_min('theta') || theta > spec_max('theta'))
@@ -715,6 +737,12 @@ validate_underscores <- function (env = parent.frame()) {
     error = function (e) 
       stop_input('`underscores` must be TRUE or FALSE.', arg = 'underscores')
   )
+}
+
+
+validate_verify <- function (env = parent.frame()) {
+  if (!(identical(env$verify, TRUE) || identical(env$verify, FALSE)))
+    stop_input('`verify` must be TRUE or FALSE.', arg = 'verify')
 }
 
 
