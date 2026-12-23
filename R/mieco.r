@@ -55,7 +55,10 @@
 #'   (count tables, metadata, trees, one value per sample).
 #' * `inputs`: for each further argument that was itself a mieco result
 #'   (the second matrix of [mantel()], the ordination of [envfit()]), that
-#'   result's history.
+#'   result's history. For a function that takes several tables as a list
+#'   ([rpca_joint()], [diablo()]), named by table: each table's history,
+#'   when it has one.
+#' * `tables`: for such a function, the tables' names.
 #'
 #' The steps of the first argument that is a mieco result come first, so a
 #' PCoA of Bray-Curtis distances of rarefied counts has three steps:
@@ -414,6 +417,7 @@ STEP_MAX_LEN <- 8L
 #   omitted  The names of the other arguments given.
 #   inputs   The histories of the arguments that are mieco results, after
 #            the first.
+#   tables   The names of the tables of a list (mieco_step_tables()).
 #   prior    The history of the first argument that is a mieco result.
 #   norm     Its `norm`.
 #
@@ -522,7 +526,32 @@ mieco_step_record <- function (name, value, drop = character(0)) {
     list(fn = st$fn),
     if (length(args))      list(args = args),
     if (length(omit))      list(omitted = omit),
-    if (length(st$inputs)) list(inputs = st$inputs) )
+    if (length(st$inputs)) list(inputs = st$inputs),
+    if (length(st$tables)) list(tables = st$tables) )
+  assign('.mieco_step', rec, envir = env)
+  invisible()
+}
+
+
+# Records the tables of the list `tabs`, the argument of the exported
+# function now running (rpca_joint(), diablo()), in its history step: their
+# names (`tables`; `prefix` and a number for a list without), and the
+# history of each that mieco made (`inputs`, named by table). A list that
+# the function will refuse is not recorded.
+mieco_step_tables <- function (tabs, prefix) {
+  env <- mieco_step_env()
+  if (is.null(env) || !is.list(tabs) || is.object(tabs) || !length(tabs)) return (invisible())
+  nms <- names(tabs)
+  if (is.null(nms)) nms <- paste0(prefix, seq_along(tabs))
+  if (anyNA(nms) || !all(nzchar(nms)) || anyDuplicated(nms)) return (invisible())
+  past <- stats::setNames(lapply(tabs, function (x) mieco_attr(x)$history), nms)
+  past <- past[lengths(past) > 0L]
+  rec  <- get('.mieco_step', envir = env, inherits = FALSE)
+  st   <- rec$step
+  rec$step <- c(
+    st[setdiff(names(st), 'inputs')],
+    if (length(st$inputs) || length(past)) list(inputs = c(st$inputs, past)),
+    list(tables = nms) )
   assign('.mieco_step', rec, envir = env)
   invisible()
 }

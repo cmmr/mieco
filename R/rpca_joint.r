@@ -320,9 +320,11 @@ rpca_joint <- function (
     min_sample_count      = 0,
     min_feature_count     = 0,
     min_feature_frequency = 0,
+    shared_names          = 'error',
     distances             = FALSE,
     cpus                  = n_cpus() ) {
   mieco_begin('rpca_joint')
+  mieco_step_tables(counts, 'table')
 
   validate_margin()
   validate_cpus()

@@ -3775,3 +3775,9 @@
   fitted, what depends on the missing group is `NaN` (its coefficients and
   smooths have rows now, as `alpha_lm()`'s do), and one warning names the
   metric and the group.
+
+* `rpca_joint()`, `diablo()` and `diablo_tune()` record how each of their
+  tables was prepared: the history has the `tables`' names, and each
+  table's own history in `inputs`. `methods_text()` names the tables and
+  says which of them each earlier step (rarefying, summing to a rank,
+  transforming) prepared.

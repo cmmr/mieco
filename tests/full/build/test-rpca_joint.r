@@ -86,6 +86,29 @@
   expect_identical(attr(ord, '.mieco')$plots, c('scatter', 'rank', 'curve'))
   expect_true(grepl('Joint-RPCA', methods_text(ord)[['text']]))
   expect_true('cordazzovargas2026' %in% names(methods_text(ord)))
+  # How each table was prepared is in the history, by table, and in the text.
+  prep <- list(
+    taxa  = rarefy(tabs$a, depth = 500, seed = 1),
+    genes = normalize(rarefy(tabs$b, depth = 400, seed = 1), 'percent'),
+    raw   = `colnames<-`(tabs$b, paste0('r', 1:10)) )
+  op <- suppressWarnings(rpca_joint(prep, n_test_samples = 4, cpus = 1))   # (S20 has too few features left)
+  js <- attr(op, '.mieco')$history
+  expect_identical(length(js), 1L)
+  expect_identical(js[[1]][c('fn', 'omitted', 'tables')], list(fn = 'rpca_joint', omitted = 'counts', tables = c('taxa', 'genes', 'raw')))
+  expect_identical(js[[1]]$inputs, list(taxa = attr(prep$taxa, '.mieco')$history, genes = attr(prep$genes, '.mieco')$history))
+  tx <- methods_text(op)[['text']]
+  for (s in c('(rarefy(depth = 500, seed = 1)), for the table taxa.', '(rarefy(depth = 400, seed = 1)), for the table genes.',
+              "(normalize(norm = 'percent')), for the table genes.",
+              'The tables taxa, genes and raw were ordinated together by joint'))
+    expect_true(grepl(s, tx, fixed = TRUE), info = paste(s, tx))
+  expect_false(grepl('with `?taxa`? from', tx))
+  # Two tables prepared alike: one sentence for both.
+  both <- lapply(tabs, rarefy, depth = 400, seed = 1)
+  tx <- methods_text(rpca_joint(unname(both), n_test_samples = 4, cpus = 1))[['text']]
+  expect_true(grepl('for the tables table1 and table2.', tx, fixed = TRUE))
+  # diablo()'s blocks too.
+  db <- methods_text(diablo(both, rep(c('x', 'y'), 12), norm = 'clr', pseudocount = 0.5, cpus = 1))[['text']]
+  expect_true(grepl('for the tables a and b. The data blocks a and b were integrated by DIABLO', db, fixed = TRUE))
 
   # Tables.
   df <- as.data.frame(ord)

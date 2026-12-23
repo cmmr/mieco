@@ -15,6 +15,8 @@
 #'
 #' * Count tables, metadata, trees and other large arguments are not in
 #'   the history, so the text does not say what they were.
+#' * For a function of several tables ([rpca_joint()], [diablo()]), the text
+#'   names them, and says which table each step before it prepared.
 #' * What was done to the data outside mieco, or before a result passed
 #'   through another package, is not in it either.
 #' * Arguments left at their defaults are not shown, apart from the number
@@ -62,7 +64,7 @@ methods_text <- function (x, format = c('text', 'markdown')) {
       'outside mieco (see ?mieco).', arg = 'x' )
 
   steps <- methods_flatten(history)
-  parts <- Map(methods_sentence, steps, attr(steps, 'prev'))
+  parts <- Map(methods_sentence, steps, attr(steps, 'prev'), attr(steps, 'tables'))
   keys  <- unique(unlist(lapply(parts, `[[`, 'keys')))
   cites <- methods_cite(keys)
 
@@ -128,6 +130,13 @@ mf <- function (lead, keys = character(0), show = character(0))  # nocov start: 
 # such as a vector of groups).
 methods_given <- function (a, nm) {
   !is.null(a[[nm]]) || nm %in% setdiff(attr(a, 'given', exact = TRUE), names(a))
+}
+
+# "The tables taxa and metabolites were", from a step's `tables` (in `a`).
+methods_tables <- function (a, what) {
+  nms <- attr(a, 'tables', exact = TRUE)
+  if (length(nms) < 2L) return (paste('The', what, 'were'))
+  paste('The', what, methods_list(nms), 'were')
 }
 
 METHODS_FNS <- list(
@@ -229,7 +238,7 @@ METHODS_FNS <- list(
   ord_surface   = mf('Smooth surfaces of variables over the ordination were fitted with generalized additive models (thin plate regression splines)', c('wood2003', 'wood2011'), c('family', 'method')),
   ord_biplot    = mf('The features of a table were fitted onto the axes of the ordination by least squares, for the arrows of a biplot', c('legendre1998', 'dargie1984')),
   ctf           = mf('The subjects were ordinated by compositional tensor factorization (CTF) of their samples, arranged by subject, feature and state, with zeros and missing samples treated as missing values', c('martino2021', 'martino2019a'), c('n_axes', 'max_iters')),
-  rpca_joint    = mf('The tables were ordinated together by joint robust Aitchison PCA (Joint-RPCA), with the cross-validated reconstruction error of held-out test samples', c('cordazzovargas2026', 'martino2019a'), c('n_axes', 'max_iters')),
+  rpca_joint    = mf(function (a) paste0(methods_tables(a, 'tables'), ' ordinated together by joint robust Aitchison PCA (Joint-RPCA), with the cross-validated reconstruction error of held-out test samples'), c('cordazzovargas2026', 'martino2019a'), c('n_axes', 'max_iters')),
   procrustes    = mf('One ordination was rotated onto the other by Procrustes analysis', c('gower1975', 'peresneto2001'), 'symmetric'),
   procrustes_test = mf('The agreement of two ordinations was tested by a Procrustes randomization test (PROTEST)', c('jackson1995', 'peresneto2001')),
   coinertia     = mf(function (a) paste0(
@@ -293,7 +302,7 @@ METHODS_FNS <- list(
   coda_lasso_pairwise = mf('Features were selected by an elastic net on pairwise log ratios', c('calle2023', 'susin2020'), c('l1_ratio', 'select')),
   elastic_net   = mf('Features were selected by a penalized (lasso or elastic-net) regression on the normalized features, with cross-validation', c('zou2005', 'friedman2010'), c('norm', 'l1_ratio', 'select')),
   splsda_tune   = mf('The numbers of features and components of sPLS-DA were chosen by repeated cross-validation', 'rohart2017', c('n_folds', 'n_repeats')),
-  diablo        = mf('The data blocks were integrated by DIABLO (multi-block sPLS-DA)', c('singh2019', 'tenenhaus2014'), 'design'),
+  diablo        = mf(function (a) paste0(methods_tables(a, 'data blocks'), ' integrated by DIABLO (multi-block sPLS-DA)'), c('singh2019', 'tenenhaus2014'), 'design'),
   diablo_tune   = mf('The numbers of features and components of DIABLO were chosen by repeated cross-validation', c('singh2019', 'rohart2017'), c('n_folds', 'n_repeats')),
 
   # Longitudinal.
@@ -313,25 +322,43 @@ METHODS_FN_LEADS <- METHODS_FN_LEADS[!is.na(METHODS_FN_LEADS)]
 # The steps of `history` in the order to describe them: before each step,
 # the steps of its further inputs (`inputs`); each distinct step once.
 # Attribute `prev`: for each step, the function of the step before it in
-# its own history (the one that made its first input), or NA.
+# its own history (the one that made its first input), or NA. `tables`: for
+# each step, the names of the tables of a list (a step's `tables`) that it
+# prepared, none for the other steps.
 methods_flatten <- function (history) {
   out  <- list()
   prev <- character(0)
-  add <- function (steps) {
+  tabs <- list()
+  add <- function (steps, table = character(0)) {
     last <- NA_character_
     for (s in steps) {
       if (!is.list(s) || !is.character(s$fn)) next
-      for (h in s$inputs) add(h)
-      if (!any(vapply(out, identical, logical(1), s))) {
-        out[[length(out) + 1L]] <<- s
-        prev[[length(out)]]     <<- last
+      for (i in seq_along(s$inputs)) {
+        nm <- names(s$inputs)[i]
+        add(s$inputs[[i]], if (length(nm) && nm %in% s$tables) nm else table)
       }
+      k <- which(vapply(out, identical, logical(1), s))
+      if (!length(k)) {
+        k <- length(out) + 1L
+        out[[k]]  <<- s
+        prev[[k]] <<- last
+        tabs[[k]] <<- character(0)
+      }
+      tabs[[k]] <<- union(tabs[[k]], table)
       last <- s$fn
     }
   }
   add(history)
-  attr(out, 'prev') <- prev
+  attr(out, 'prev')   <- prev
+  attr(out, 'tables') <- tabs
   out
+}
+
+
+# Names in a sentence: "a", "a and b", "a, b and c".
+methods_list <- function (x) {
+  n <- length(x)
+  if (n < 2L) x else paste(paste(x[-n], collapse = ', '), 'and', x[[n]])
 }
 
 
@@ -362,8 +389,8 @@ methods_registry <- function () {
 # One step's sentence, in parts: `lead` (the text before the parenthesis),
 # `call` (the call, as code), `keys` (its references) and `tail` (the text
 # after the parenthesis). `prev`: the function of the step before it in its
-# history, or NA.
-methods_sentence <- function (step, prev = NA_character_) {
+# history, or NA; `tables`: the tables of a list that it prepared.
+methods_sentence <- function (step, prev = NA_character_, tables = character(0)) {
 
   fn  <- step$fn
   reg <- methods_registry()
@@ -387,7 +414,8 @@ methods_sentence <- function (step, prev = NA_character_) {
   else if (fn %in% names(METHODS_FNS)) {
     m    <- METHODS_FNS[[fn]]
     a    <- if (is.null(step$args)) list() else step$args
-    attr(a, 'given') <- c(names(step$args), step$omitted)   # for methods_given()
+    attr(a, 'given')  <- c(names(step$args), step$omitted)   # for methods_given()
+    attr(a, 'tables') <- step$tables
     lead <- if (is.function(m$lead)) m$lead(a) else m$lead
     keys <- if (is.function(m$keys)) m$keys(a) else m$keys
     keys <- keys[keys %in% names(REFERENCES)]
@@ -406,8 +434,10 @@ methods_sentence <- function (step, prev = NA_character_) {
   if (length(args)) args <- paste(names(step$args), '=', args)
   call <- paste0(fn, '(', paste(args, collapse = ', '), ')')
 
-  tail <- ''
-  from <- vapply(step$inputs, function (h) {
+  # A step that prepared tables of a list says which; the step that takes
+  # the list doesn't repeat it.
+  tail <- if (length(tables)) paste0(', for the table', if (length(tables) > 1L) 's', ' ', methods_list(tables)) else ''
+  from <- vapply(step$inputs[setdiff(names(step$inputs), step$tables)], function (h) {
     last <- h[[length(h)]]$fn
     if (is.character(last)) paste0(last, '()') else NA_character_
   }, '')
