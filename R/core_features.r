@@ -482,7 +482,11 @@ core_input <- function (env = parent.frame(), grids = TRUE) {
     top <- max(tr$x[code[s + 1L] >= 0L])
     lo  <- if (shares) 0.001 else 1
     if (shares) top <- min(top, ac_below(1))
-    detections <- if (top > lo) c(0, 10 ^ seq(log10(lo), log10(top), length.out = 19L)) else 0
+    # The ends exactly (the largest value is at the last limit, and counts),
+    # and the rest to 10 digits: a limit that should be 10, or 1%, must not
+    # miss it by a rounding that differs between maths libraries.
+    detections <- if (top > lo)
+      c(0, lo, signif(10 ^ seq(log10(lo), log10(top), length.out = 19L)[2:18], 10), top) else 0
   }
   detections <- sort(unique(c(as.double(detections), detection)))
 

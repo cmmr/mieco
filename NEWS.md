@@ -3807,3 +3807,7 @@
   which could give a feature a coefficient of 1e-17, `selected`, and the
   constant fit an R-squared of rounding noise, on some platforms and not
   others.
+
+* `core_features()`'s default grid of detection limits ends exactly at the
+  largest relative abundance, so that the feature with it is counted there
+  on every platform (`10 ^ log10(x)` can miss `x` by a rounding).
