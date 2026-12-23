@@ -28,7 +28,10 @@ the PHATE implementation in mieco."
   the source of PHATE or graphtools, nor the specification team's scripts.
 - **The clean-room specification** ([phate_cleanroom_spec.md](phate_cleanroom_spec.md), archived 2026-12-23 at the owner's instruction) is the only
   material that crossed.
-- No PHATE output is committed: that rule of 2026-12-21 stands.
+- No PHATE output is committed as a fixture or used by a test: that rule of
+  2026-12-21 stands. The archived specification's worked example (its
+  section 8) holds a few numbers computed by the reference; they came in
+  with the document when the owner had it archived.
 
 Where this section and the text below disagree, this section wins.
 
