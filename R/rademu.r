@@ -155,15 +155,34 @@
 #' factor \eqn{n / (n - 1)}, or that of the number of subjects). The
 #' manuscript recommends it over the Wald test, whose intervals are
 #' reported because they come at no cost: the two can disagree, so an
-#' interval that leaves out 0 is not always a rejection.
+#' interval that leaves out 0 is not always a rejection. In simulations
+#' without differences (40 overdispersed features in two groups), the score
+#' test rejected at 0.05 in 6.7%, 4.4% and 4.2% of tests with 10, 20 and 50
+#' samples, the Wald test in 18.7%, 11.6% and 7.8%.
+#'
+#' The null fits stop at radEmu's tolerances, and some have more than one
+#' solution, so a score p-value is less exact than its digits: fitting the
+#' same null models by radEmu's different algorithms (which one runs depends
+#' on the design and the number of features) moved most p-values by less than
+#' 0.01 but some by up to 0.14. Do not read much into 0.04 against 0.06.
 #'
 #' **Run time.** One test is one fit of the whole model, so `score_tests =
 #' TRUE` fits it once per feature and covariate. What matters most is the
 #' design. With groups only, every sample of a group has the same expected
 #' composition and the time hardly depends on the number of samples; a
-#' numeric covariate makes every sample its own case, and the time grows
-#' with samples \eqn{\times} features\eqn{^2} or more. @TIMES@ To
-#' save time, name what you want to test in `score_tests` (the covariates
+#' numeric covariate makes every sample its own case. On one core, testing
+#' one covariate of every feature took, on simulated counts:
+#'
+#' | Features | Two groups (50 to 1,000 samples) | Two groups and a number |
+#' | -------: | :------------------------------- | :---------------------- |
+#' | 100      | 0.1 s                            | 1 s (50 samples)        |
+#' | 200      | 1 to 3 s                         | 7 s (100 samples), 16 s (1,000) |
+#' | 300      | 8 s                              | 30 s (200 samples)      |
+#' | 1,000    | 2 minutes                        | 12 minutes (100 samples) |
+#'
+#' Four cores take about a third of that. A few null fits do not settle and
+#' take much longer, mostly when there are hardly more samples than
+#' coefficients, or without the penalty. To save time, name what you want to test in `score_tests` (the covariates
 #' you adjust for need no tests), drop rare features first
 #' ([filter_features()]), or look at the estimates with `score_tests =
 #' FALSE`. With a numeric covariate, memory grows with the square of the
@@ -172,8 +191,11 @@
 #'
 #' **Differences from radEmu.** A port of radEmu 2.3.2.0's `emuFit()`: the
 #' same starts, steps and stopping rules, so the results agree although the
-#' null fits stop early (@PARITY@). The linear algebra is mieco's own.
-#' Beyond that:
+#' null fits stop early: estimates to about \eqn{10^{-8}}, score statistics
+#' to about \eqn{10^{-6}}. With a numeric covariate, or 150 features or
+#' more, a few statistics differ by up to 1%, as radEmu's own do when the
+#' samples are given in another order. The linear algebra is mieco's own,
+#' and hundreds of times as fast. Beyond that:
 #'
 #' * Adjusted p-values and `reject` are added; radEmu reports raw p-values.
 #' * `constraint_param` applies to every fit. radEmu's null fits for designs
@@ -334,8 +356,6 @@ rademu_fit <- function (env) {
   subjects <- clust <- NULL
   if (!is.null(env$subjects)) {
     subjects <- sample_values(env$subjects, 'subjects', env$data, n, samples, '`counts`')
-    if (anyNA(subjects))
-      stop_input('`subjects` must not contain missing values.', arg = 'subjects')
     subjects <- stats::setNames(as.character(subjects), samples)
     clust    <- match(subjects, unique(subjects)) - 1L
     if (max(clust) < 1L)

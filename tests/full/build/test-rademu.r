@@ -207,6 +207,21 @@
   expect_true(grepl('raise it', fixed = TRUE,
     warned(rademu(Ys * 1e5, ~ g + age, L$data, max_abs_coef = 10, score_tests = FALSE, cpus = 1)) ))
 
+  # Null fits that run to their last round, and are fitted again by the
+  # augmented Lagrangian; and one that no algorithm settles.
+  few <- function (seed, n, J) {
+    set.seed(seed)
+    matrix(rnbinom(n * J, mu = rep(exp(rnorm(J, 0, 2)), each = n), size = 0.3), n, J)
+  }
+  q <- rademu(few(23025, 4, 20), groups = c('a', 'b', 'a', 'b'), constraint_param = 0.01, cpus = 1)
+  expect_true(all(attr(q, 'converged')) && !anyNA(q$p_value))
+  sq <- function (n) data.frame(g = rep(c('a', 'b'), length.out = n), x = (1:n)^2)
+  q <- rademu(few(43662, 6, 20), ~ g + x, sq(6), constraint_param = 0.01, score_tests = 'g', cpus = 1)
+  expect_true(all(attr(q, 'converged')[, 'gb']) && !anyNA(by_cov(q, 'p_value', 'gb')))
+  msg <- warned(q <- rademu(few(1461, 7, 5), ~ g + x, sq(7), constraint_param = 0.01, score_tests = 'g', cpus = 1))
+  expect_true(grepl('score tests did not converge', msg, fixed = TRUE))
+  expect_false(all(attr(q, 'converged')[, 'gb']))
+
   # Missing metadata: those samples are left out.
   dna <- L$data
   dna$age[[2]] <- NA
@@ -218,6 +233,7 @@
   # -----------------------------------------------------------------------
   # Arguments.
   # -----------------------------------------------------------------------
+  expect_true(all(is.finite(rademu(D$Y > 0, ~ g, D$data, score_tests = FALSE, cpus = 1)$estimate)))
   Y <- L$Y[, 1:4]
   g <- L$data$g
   bad <- function (msg, ...) {

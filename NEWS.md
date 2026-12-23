@@ -2208,8 +2208,9 @@
   samples; `subjects` allows for repeated measures. Estimates equal
   radEmu's to about 1e-8 and score statistics to about 1e-6, but for a few
   with a numeric covariate, up to 1% apart, where radEmu's own depend as
-  much on the order of the samples. Hundreds of times as fast (@NEWS@),
-  in threaded C, the same for any `cpus`. A method of `da_test()`
+  much on the order of the samples. Hundreds of times as fast (20 samples x 24
+  features, `~ g + age`, all 48 tests: 0.1 s on one core, radEmu 82 s), in
+  threaded C, the same for any `cpus`. A method of `da_test()`
   (`'rademu'`, `'emuFit'`), with forest, volcano, MA and rank plots;
   `da_sensitivity()` varies its `constraint_param`.
 
