@@ -957,7 +957,8 @@ typedef struct {
   double *q;               // G x J
   double *a;               // n
   double *ac;              // nc
-  double *f;               // the sandwich's columns: 9 G
+  double *f;               // the sandwich's columns: 15 G
+  double *A;               // and its small systems: 4 p p
   double *logE;            // G
   int    *set;             // 2 J
   double *key;             // J
@@ -1396,7 +1397,7 @@ static void sw_group (const re_t *c, test_ws_t *w, int k, const int *js, int m) 
   const basis_t *bt = c->but + k;
   double *row = w->row;
   double b[3][RE_MAXP], u[3][RE_MAXP], st[3][RE_MAXP], r[3][RE_MAXP], h[2], s3;
-  double A[3][RE_MAXP * RE_MAXP], L[RE_MAXP * RE_MAXP];
+  double *A[3] = { w->A, w->A + (size_t) p * p, w->A + 2 * (size_t) p * p }, *L = w->A + 3 * (size_t) p * p;
   double *eta = w->f, *mu = eta + 3 * G, *eta1 = mu + 3 * G, *mu1 = eta1 + 3 * G, *de = mu1 + 3 * G;
 
   // The constraint's value now, and its slope by each taxon.
@@ -1903,6 +1904,7 @@ SEXP C_rademu (
       w->a    = (double *) R_alloc((size_t) n, sizeof(double));
       w->ac   = (double *) R_alloc((size_t) c->nc + 1, sizeof(double));
       w->f    = (double *) R_alloc(15 * (size_t) G, sizeof(double));
+      w->A    = (double *) R_alloc(4 * (size_t) p * p, sizeof(double));
       w->logE = (double *) R_alloc((size_t) G, sizeof(double));
       w->set  = (int *)    R_alloc(2 * (size_t) J, sizeof(int));
       w->key  = (double *) R_alloc(2 * (size_t) J, sizeof(sw_key_t));
