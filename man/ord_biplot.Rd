@@ -19,7 +19,7 @@ ord_biplot(
 \item{ord}{An ordination of samples: a result of \code{\link[=pcoa]{pcoa()}} (with any
 \code{correction}), \code{\link[=mds]{mds()}},
 \code{\link[=nmds]{nmds()}}, \code{\link[=dbrda]{dbrda()}}, \code{\link[=capscale]{capscale()}}, \code{\link[=capda]{capda()}}, \code{\link[=pca]{pca()}}, \code{\link[=rpca]{rpca()}},
-\code{\link[=rpca_phylo]{rpca_phylo()}}, \code{\link[=rda]{rda()}}, \code{\link[=cca]{cca()}}, \code{\link[=ca]{ca()}}, \code{\link[=dpcoa]{dpcoa()}}, \code{\link[=lda]{lda()}},
+\code{\link[=rpca_phylo]{rpca_phylo()}}, \code{\link[=rda]{rda()}}, \code{\link[=cca]{cca()}}, \code{\link[=ca]{ca()}}, \code{\link[=dca]{dca()}}, \code{\link[=dpcoa]{dpcoa()}}, \code{\link[=lda]{lda()}},
 \code{\link[=plsda]{plsda()}}, \code{\link[=oplsda]{oplsda()}}, \code{\link[=splsda]{splsda()}} or \code{\link[=procrustes]{procrustes()}} (or of
 \code{\link[=dist_ord]{dist_ord()}} or \code{\link[=count_ord]{count_ord()}} with one of those methods), or a
 numeric matrix with one row per sample and one column per axis.

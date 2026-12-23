@@ -1127,7 +1127,7 @@
   decorana values, eigenvalues and axis lengths as `vegan::decorana()`, signs
   included, as closely as that function converges, with `n_segments`,
   `n_rescales` and `downweight` for its `mk`, `iresc` and `iweigh`. Written
-  from the papers and from `decorana()`'s outputs, not its code. Axes come
+  from descriptions of the method and `decorana()`'s outputs, not its code. Axes come
   from Arnoldi iteration on the sparse table, the same for any number of
   `cpus`. Also available as `count_ord(counts, "dca")` (or `"decorana"`).
 

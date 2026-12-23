@@ -2,13 +2,14 @@
 // Licensed under the MIT License: https://opensource.org/license/mit
 
 /*
- * Detrended correspondence analysis, for dca(): Hill & Gauch
- * (1980), with the segments and smoothing windows that
- * vegan's decorana() turns out to use. Clean room: written
- * from the papers, from the documentation of decorana() and
- * CANOCO, and from experiments on decorana()'s outputs
- * (data-raw/expected/dca.r; plans/dca.md lists what came
- * from where). No source of DECORANA's or vegan's was read.
+ * Detrended correspondence analysis, for dca(): the method
+ * of Hill & Gauch (1980), with the segments and smoothing
+ * windows that vegan's decorana() turns out to use. Clean
+ * room: written from published descriptions of the method,
+ * from the documentation of decorana() and CANOCO, and from
+ * experiments on decorana()'s outputs (listed in
+ * data-raw/expected/dca.r; plans/dca.md says what came from
+ * where). No source of DECORANA's or vegan's was read.
  *
  * With P the n x p table, r and c its row and column sums,
  * R = Dr^-1 P (a sample's score is the weighted mean of its

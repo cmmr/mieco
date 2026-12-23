@@ -144,7 +144,8 @@
 #' linear methods on transformed abundances (tb-RDA:
 #' `rda(counts, ..., norm = 'hellinger')`) are often preferred (Legendre &
 #' Gallagher 2001). The chi-square metric gives rare species a large
-#' weight, so CCA can be sensitive to them.
+#' weight, so CCA can be sensitive to them. How long the main gradient is,
+#' [dca()] measures.
 #'
 #'
 #' **Adjusted R-squared**
@@ -402,7 +403,7 @@ cca_row_weights <- function (w, labels) {
 #' (Legendre & Gallagher 2001). The chi-square metric gives rare species a
 #' large weight, so CA can be sensitive to them. CA axes of long gradients
 #' can also show an "arch" (the second axis a curved function of the
-#' first).
+#' first), which [dca()] flattens out.
 #'
 #'
 #' **Matching other software**
@@ -438,7 +439,7 @@ cca_row_weights <- function (w, labels) {
 #' @inheritSection ordination_section Ordination result
 #' @inheritSection documentation Input Types
 #'
-#' @seealso [cca()], [pca()], [count_ord()]
+#' @seealso [cca()], [dca()], [pca()], [count_ord()]
 #'
 #' @export
 #' @examples

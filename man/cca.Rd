@@ -175,7 +175,8 @@ from much of the range, unimodal methods suit better; over short ones,
 linear methods on transformed abundances (tb-RDA:
 \code{rda(counts, ..., norm = 'hellinger')}) are often preferred (Legendre &
 Gallagher 2001). The chi-square metric gives rare species a large
-weight, so CCA can be sensitive to them.
+weight, so CCA can be sensitive to them. How long the main gradient is,
+\code{\link[=dca]{dca()}} measures.
 
 \strong{Adjusted R-squared}
 
@@ -236,7 +237,7 @@ axis, so that it can go straight into a data frame. Rows are
 named after the samples, when the input has names. Columns are named
 after the method: \code{"PCoA1"}, \code{"PC1"}, \code{"RPCA1"}, \code{"dbRDA1"} or \code{"CAP1"}
 (then \code{"MDS1"} for unconstrained axes), \code{"MDS1"}, \code{"NMDS1"},
-\code{"Isomap1"}, \code{"TSNE1"}, \code{"UMAP1"}, \code{"DC1"}, and so on.
+\code{"Isomap1"}, \code{"DCA1"}, \code{"TSNE1"}, \code{"UMAP1"}, \code{"DC1"}, and so on.
 
 Its attributes always begin with these three, in this order, each with
 one value per column:

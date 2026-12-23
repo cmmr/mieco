@@ -158,6 +158,7 @@ SCHEMA_PROBES <- list(
   da_wilcoxon = quote(da_wilcoxon(dm, "grp", meta, cpus = cpus)),
   dbmem = quote(dbmem(counts, cpus = cpus)),
   dbrda = quote(dbrda(dm, "grp", meta, cpus = cpus)),
+  dca = quote(dca(counts, cpus = cpus)),
   decontam = quote(decontam(counts, conc, neg, cpus = cpus)),
   decontam_not = quote(decontam_not(counts, neg, cpus = cpus)),
   deseq2 = quote(deseq2(xd, groups = g12, fit_type = 'mean', cpus = cpus)),
