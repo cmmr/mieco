@@ -26,7 +26,9 @@ rc_rare <- rarefy(rc_counts, depth = min(rowSums(rc_counts)), seed = 1)
 local({
   fr   <- FN_RETURNS
   fns  <- names(fr)[vapply(fr, function (r) 'mieco' %in% r$class && length(r$kind) > 0, logical(1))]
-  fns  <- setdiff(intersect(fns, getNamespaceExports('mieco')), 'methods_text')
+  # (split_level() takes a result out of another; its history has the
+  # function that made it.)
+  fns  <- setdiff(intersect(fns, getNamespaceExports('mieco')), c('methods_text', 'split_level'))
   reg  <- methods_registry()
   # The wrappers record the method they ran.
   wrappers <- names(METHODS_WRAPPER_LEADS)
@@ -87,7 +89,7 @@ local({
 local({
   fr  <- FN_RETURNS
   fns <- names(fr)[vapply(fr, function (r) 'mieco' %in% r$class && length(r$kind) > 0, logical(1))]
-  fns <- setdiff(intersect(fns, getNamespaceExports('mieco')), c('methods_text', names(METHODS_WRAPPER_LEADS)))
+  fns <- setdiff(intersect(fns, getNamespaceExports('mieco')), c('methods_text', 'split_level', names(METHODS_WRAPPER_LEADS)))
   none <- fns[vapply(fns, function (f) is.null(default_title(f)), logical(1))]
   expect_identical(none, character(0), info = paste(none, collapse = ', '))
 

@@ -43,7 +43,7 @@ with large datasets. `mieco` addresses this by providing:
 | Task                     | Wrapper           | Functions |
 | :----------------------- | :---------------- | :-------- |
 | Alpha diversity          | `alpha_div()`     | `shannon()`, `simpson()`, `chao1()`, `faith()`, `pielou()`, `hill()`, `mpd()`, `mntd()`, `hill_phylo()`, `bwpd()`, `hill_extrapolation()`, `hill_standardize()`, `species_accumulation()`, `species_pool()`, `species_pool_accumulation()`, and 21 more |
-| Alpha diversity tests    | `alpha_test()`    | `alpha_wilcoxon()`, `alpha_kruskal()`, `alpha_ttest()`, `alpha_lm()`, `alpha_cor()`, `alpha_gam()` (GAMs with mgcv), `alpha_clme()` (CLME's order-restricted trend tests), and 2 more |
+| Alpha diversity tests    | `alpha_test()`    | `alpha_wilcoxon()`, `alpha_kruskal()`, `alpha_ttest()`, `alpha_lm()`, `alpha_cor()`, `alpha_gam()` (GAMs with mgcv), `alpha_clme()` (CLME's order-restricted trend tests), and 1 more |
 | Beta diversity           | `beta_div()`      | `bray()`, `jaccard()`, `aitchison()`, `weighted_unifrac()`, `beta_mntd()`, and 54 more |
 | Ordination               | `dist_ord()`      | `pcoa()`, `mds()`, `nmds()`, `isomap()`, `tsne()`, `umap()`, `pacmap()`, `phate()`, `largevis()`, `diffusion_map()`, `dbrda()`, `capscale()`, `capda()` |
 | Ordination of counts     | `count_ord()`     | `pca()`, `rpca()`, `rpca_phylo()`, `dpcoa()`, `rda()`, `cca()`, `ca()`, `dca()`, `lda()`, `plsda()`, `oplsda()`, `splsda()`, and 1 more |
@@ -68,7 +68,7 @@ with large datasets. `mieco` addresses this by providing:
 | Batch correction         | `batch_correct()` | `mmuphin()`, `combat()`, `combat_seq()`, `conqur()`, `conqur_tune()`, `percentile_norm()` (percentiles of the controls) |
 | Prediction               |                   | `random_forest()`, `coda_lasso()`, `coda_lasso_pairwise()`, `elastic_net()` |
 | Plotting                 |                   | `plot()` and the `plot_*()` functions for distance matrices, ordinations (with ellipses, hulls and spiders), tests, and the other results, `plot_composition()`, `plot_abundance()`, `plot_ternary()`, `plot_tree()`, and 42 more |
-| Programmatic access      |                   | `list_wrappers()`, `list_methods()`, `mieco_schema()`, `mieco_check()`, `list_references()`, `methods_text()`, and 27 more |
+| Programmatic access      |                   | `list_wrappers()`, `list_methods()`, `mieco_schema()`, `mieco_check()`, `list_references()`, `methods_text()`, and 28 more |
 | Data preparation         |                   | `rarefy()`, `rarefaction_curve()`, `normalize()` (also CSS, TMM, RLE and GMPR), `size_factors()`, `read_tree()`, `root_midpoint()`, `prune_tree()`, `count_rollup()`, `filter_features()` |
 <!-- topics:end -->
 
