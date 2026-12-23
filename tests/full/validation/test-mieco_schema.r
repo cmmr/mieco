@@ -36,7 +36,8 @@
 
   stale <- character(0)
   for (fn in names(FN_PARAMS)) {
-    if (!fn %in% c(fns, drawers)) { stale <- c(stale, fn); next }
+    # (plot_split() takes the arguments of every plot of a split result.)
+    if (!fn %in% c(fns, drawers, 'plot_split')) { stale <- c(stale, fn); next }
     stale <- c(stale, paste0(fn, '$', setdiff(names(FN_PARAMS[[fn]]), names(formals(get(fn, ns))))))
   }
   used  <- unlist(c(lapply(fns, function (f) names(formals(get(f, ns)))), lapply(drawers, drawer_args)))
@@ -122,6 +123,7 @@
       expect_identical(ke$page, plot_page(k), info = info)
       expect_identical(ke$plots, kind_plots(k), info = info)
       expect_identical(ke$default, identical(kind_plots(k)[[1L]], e$plot), info = info)
+      for (p in ke$split$args) check_param(p, formals(ns$plot_split)[[p$name]], paste0(info, '$split$', p$name))
       for (p in ke$args) {
         check_param(p, fmls[[p$name]], paste0(info, '$', p$name))
         expect_false(any(vapply(p$when, function (w) identical(w$param, 'type'), logical(1))), info = info)

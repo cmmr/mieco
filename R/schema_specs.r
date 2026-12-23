@@ -702,6 +702,7 @@ FN_PARAMS <- list(
                             kind = arg('string', max_n = NA, forms = c('string', 'result'),
                                           note = 'The kinds of the result to draw (attr(x, ".mieco")$kind), or the result.')),
   result_parts       = list(x = RESULT),
+  split_level        = list(x = RESULT),
   is_mieco           = list(x = OBJ, kind = arg('string', max_n = NA, note = 'A kind, as ?mieco_kinds lists them.')),
   methods_text       = list(x = RESULT, format = CHOICE),
 
@@ -1547,7 +1548,7 @@ FN_RETURNS <- list(
   log_ratio = list(class = 'mieco', kind = 'log_ratio'),
   methods_text = list(class = 'mieco', kind = 'methods_text'),
   log_ratio_features = list(class = 'list'),
-  split_level = list(class = 'mieco'),
+  split_level = list(class = c('mieco', 'data.frame'), kind = c('alpha_kruskal', 'alpha_test'), plots_depend = TRUE),
   lorentzian = list(class = c('mieco', 'dist'), kind = 'dist'),
   maaslin2 = list(class = c('mieco', 'data.frame'), kind = c('maaslin2', 'da', 'features')),
   maaslin3 = list(class = c('mieco', 'data.frame'), kind = c('maaslin3', 'da', 'features')),
