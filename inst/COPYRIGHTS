@@ -2052,7 +2052,7 @@ License:
    TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
    SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-Files: src/core/batch_combat.c src/batch_combat.c R/batch_combat.r src/batch_combat_seq.c
+Files: src/core/batch_combat.c src/batch_combat.c R/batch_combat.r src/core/batch_combat_seq.c src/batch_combat_seq.c
  R/batch_combat_seq.r
 Copyright: Jeffrey T. Leek, W. Evan Johnson, Hilary S. Parker, Elana J.
  Fertig, Andrew E. Jaffe, Yuqing Zhang, John D. Storey and Leonardo Collado
@@ -2083,7 +2083,7 @@ Comment: batch_combat() in src/core/batch_combat.c and R/batch_combat.r is a C
  data-raw/expected/batch_combat.r (not in the built package) calls sva to
  record reference outputs.
  .
- batch_combat_seq() in src/batch_combat_seq.c and R/batch_combat_seq.r is a
+ batch_combat_seq() in src/core/batch_combat_seq.c and R/batch_combat_seq.r is a
  C and R port of ComBat_seq() and its helpers vec2mat(),
  monte_carlo_int_NB() and match_quantiles() from sva 3.60.0 (R/ComBat_seq.R
  and R/helper_seq.R; identical in sva 3.50.0), by the same authors, under
