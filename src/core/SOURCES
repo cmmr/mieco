@@ -2,6 +2,7 @@ coda_diagnostics.c
 ecomatrix.c
 edger_glm.c
 gower.c
+icamp.c
 knn.c
 lanczos.c
 memory.c

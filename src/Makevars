@@ -173,6 +173,7 @@ OBJECTS = \
   core/ecomatrix.o \
   core/edger_glm.o \
   core/gower.o \
+  core/icamp.o \
   core/knn.o \
   core/lanczos.o \
   core/memory.o \
