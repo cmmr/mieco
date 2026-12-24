@@ -1,0 +1,380 @@
+# Copyright (c) 2026 mieco authors
+# Licensed under the MIT License: https://opensource.org/license/mit
+
+"""Calls: errors, warnings, threads, interrupts, signatures; and the arguments that the core is given."""
+
+import inspect
+import os
+import pickle
+import signal
+import subprocess
+import sys
+import textwrap
+import threading
+import time
+import warnings
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+import mieco
+from mieco import _call, _core, _schema
+from mieco._node import Node, pack, unpack
+
+
+def test_errors():
+    with pytest.raises(mieco.InputError, match="asked for an input error") as e:
+        mieco.call(".fail", how="input")
+    assert isinstance(e.value, ValueError) and (e.value.arg, e.value.sample) == ("how", "S1")
+    with pytest.raises(mieco.Error, match="asked for an error") as e:
+        mieco.call(".fail", how="error")
+    assert isinstance(e.value, RuntimeError) and not isinstance(e.value, mieco.InputError)
+    # The core is whole again after them.
+    assert mieco.call(".echo", x=1)["x"].values.tolist() == [1]
+
+
+def test_warnings():
+    with pytest.warns(mieco.MiecoWarning, match="asked for a warning") as w:
+        assert mieco.call(".fail", how="warning").values.tolist() == [True]
+    assert len(w) == 1 and Path(w[0].filename) == Path(__file__)  # the caller's line
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        with pytest.raises(mieco.MiecoWarning):
+            mieco.call(".fail", how="warning")
+
+
+def test_not_native():
+    assert not mieco.has("no_such_function")
+    with pytest.raises(mieco.NotNativeError, match=r"no function no_such_function\(\)") as e:
+        mieco.call("no_such_function")
+    assert e.value.fn == "no_such_function" and isinstance(e.value, (mieco.Error, NotImplementedError))
+    only_r = next(fn for fn in _schema.schema()["functions"] if not mieco.has(fn))
+    with pytest.raises(mieco.NotNativeError, match="not in mieco's core yet"):
+        mieco.call(only_r)
+    with pytest.raises(AttributeError, match="not in mieco's core yet"):
+        getattr(mieco, only_r)
+    assert not hasattr(mieco, "no_such_function")
+
+
+def test_errors_can_be_pickled():
+    for e in (mieco.InputError("m", "a", "s"), mieco.Error("m"), mieco.NotNativeError("f")):
+        back = pickle.loads(pickle.dumps(e))
+        assert type(back) is type(e) and str(back) == str(e) and vars(back) == vars(e)
+
+
+def test_versions():
+    root = Path(__file__).parents[2] / "DESCRIPTION"
+    if root.exists():
+        line = next(s for s in root.read_text("utf-8").splitlines() if s.startswith("Version:"))
+        assert _core.version() == line.split()[1]
+    from importlib.metadata import version
+
+    from mieco._version import pep440
+
+    # The wheel's name, which pyproject.toml works out, and the core's own version.
+    assert version("mieco") == mieco.__version__
+    assert pep440("0.1.0") == "0.1.0"
+    assert pep440("0.1.0.9000") == pep440("0.1.0-9000") == "0.1.0.post0.dev9000"
+
+
+def test_the_core_has_threads():
+    assert _core.has_threads()
+
+
+# ---------------------------------------------------------------- several threads
+
+
+def test_threads():
+    """Each thread gets its own result, error and warnings."""
+    failures = []
+
+    def work(k):
+        try:
+            for i in range(200):
+                x = np.full(500, k * 1000.0 + i)
+                assert np.array_equal(mieco.call(".echo", x=x)["x"].values, x)
+                status, value, message, arg, _, warned = _core.call(
+                    ".fail", pack(Node("list", [Node("string", ["input"])], {"names": Node("string", ["how"])}))
+                )
+                assert (status, value, arg, warned) == (_call.INPUT_ERROR, None, "how", [])
+                status, value, message, _, _, warned = _core.call(
+                    ".fail", pack(Node("list", [Node("string", ["warning"])], {"names": Node("string", ["how"])}))
+                )
+                assert (status, message, len(warned)) == (_call.OK, None, 1) and unpack(value).values.tolist() == [1]
+        except BaseException as e:
+            failures.append(e)
+
+    threads = [threading.Thread(target=work, args=(k,)) for k in range(8)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert not failures
+
+
+def test_the_gil_is_released():
+    """Python goes on while the core works."""
+    done = []
+    t = threading.Thread(target=lambda: done.append(_core.spin(0.5)))
+    t.start()
+    ticks = 0
+    while not done:
+        time.sleep(0.01)
+        ticks += 1
+    t.join()
+    assert ticks > 10
+
+
+# ---------------------------------------------------------------- interrupts
+#
+# `_core.spin(seconds)` is a guarded call that only asks, as a long kernel does,
+# whether to stop: no function that the core has by name runs long enough.
+
+
+@pytest.mark.skipif(os.name == "nt", reason="a process can't send itself Ctrl-C on Windows")
+@pytest.mark.parametrize("own", [0, 1])
+def test_ctrl_c(own):
+    timer = threading.Timer(0.2, os.kill, (os.getpid(), signal.SIGINT))
+    timer.start()
+    start = time.monotonic()
+    with pytest.raises(KeyboardInterrupt):
+        _core.spin(20, own)
+    assert time.monotonic() - start < 5
+    timer.join()
+    assert mieco.call(".echo", x=1)["x"].values.tolist() == [1]
+
+
+@pytest.mark.skipif(not hasattr(signal, "setitimer"), reason="needs setitimer()")
+def test_signal_handlers():
+    seen = []
+
+    def handler(*_):
+        # Not mieco itself, which would wait for this very call to end.
+        with pytest.raises(RuntimeError, match="signal's handler"):
+            mieco.call(".echo", x=1)
+        seen.append(1)
+        if len(seen) == 2:
+            raise LookupError("enough")
+
+    old = signal.signal(signal.SIGALRM, handler)
+    try:
+        signal.setitimer(signal.ITIMER_REAL, 0.1, 0.1)
+        with pytest.raises(LookupError, match="enough"):
+            _core.spin(20)
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, old)
+    assert len(seen) == 2
+
+
+@pytest.mark.skipif(os.name == "nt", reason="a process can't send itself Ctrl-C on Windows")
+def test_ctrl_c_while_another_thread_runs():
+    """A call that waits for its turn can be stopped too."""
+
+    def hold():
+        with _call._lock:
+            _core.spin(1.5)
+
+    t = threading.Thread(target=hold)
+    t.start()
+    time.sleep(0.2)
+    timer = threading.Timer(0.2, os.kill, (os.getpid(), signal.SIGINT))
+    timer.start()
+    start = time.monotonic()
+    with pytest.raises(KeyboardInterrupt):
+        mieco.call(".echo", x=1)
+    assert time.monotonic() - start < 1
+    timer.join()
+    t.join()
+
+
+def test_text_goes_to_sys_stdout(capsys):
+    _core.spin(0)
+    assert capsys.readouterr().out == "spun for 0 seconds\n"
+
+
+@pytest.mark.skipif(not hasattr(os, "fork"), reason="needs fork()")
+def test_after_a_fork():
+    code = """
+        import os, mieco, numpy as np
+        mieco.call(".echo", x=1)
+        pid = os.fork()
+        assert mieco.call(".echo", x=np.arange(3.0))["x"].values.tolist() == [0, 1, 2]
+        if pid == 0: os._exit(0)
+        assert os.waitpid(pid, 0)[1] == 0
+    """
+    subprocess.run([sys.executable, "-W", "ignore", "-c", textwrap.dedent(code)], check=True, timeout=60)
+
+
+def test_numpy_is_enough():
+    """Without pandas and SciPy, and without importing them."""
+    code = """
+        import sys
+        for name in ("pandas", "scipy", "scipy.sparse"): sys.modules[name] = None
+        import mieco, numpy as np
+        r = mieco.call(".echo", x=[[1, 2.5], "a"], y=np.eye(2))
+        assert r["y"].values.tolist() == [[1, 0], [0, 1]]
+        frame = mieco.Node("list", [mieco.Node("double", np.ones(2))], {"names": mieco.Node("string", ["a"]), "class": mieco.Node("string", ["data.frame"])})
+        assert mieco.Result(frame).values["a"].tolist() == [1, 1]
+        repr(mieco.Result(frame))
+    """
+    subprocess.run([sys.executable, "-c", textwrap.dedent(code)], check=True, timeout=60)
+    code = "import mieco, sys; mieco.call('.echo', x=1); assert not {'pandas', 'scipy'} & set(sys.modules)"
+    subprocess.run([sys.executable, "-c", code], check=True, timeout=60)
+
+
+# ---------------------------------------------------------------- signatures and help
+
+
+def test_every_function_of_the_schema_has_a_signature():
+    for fn in _schema.schema()["functions"]:
+        function = _call.make_function(fn)
+        assert function.__name__ == fn and "Parameters" in function.__doc__
+        names = list(inspect.signature(function).parameters)
+        assert len(names) == len(_schema.arguments(fn)), fn
+    assert str(_schema.signature("shannon")) == "(counts, margin=1, cpus=<n_cpus()>)"
+    assert "Shannon" in _schema.documentation("shannon")
+    assert "lambda_" in _schema.signature("coda_lasso").parameters
+
+
+def test_native_functions_are_in_the_module():
+    for fn in mieco.functions():
+        assert callable(getattr(mieco, fn)) and fn in mieco.__all__ and mieco.has(fn)
+    assert not any(fn.startswith(".") for fn in mieco.functions())
+
+
+# ---------------------------------------------------------------- what the core is given
+
+
+@pytest.fixture
+def fake(monkeypatch):
+    """A core that has every function, keeps the arguments, and gives back `fake.result`."""
+
+    class Fake:
+        result = Node("null")
+        status = _call.OK
+        calls = []
+
+        def call(self, fn, packed):
+            args = unpack_given(packed)
+            self.calls.append(args)
+            return self.status, pack_back(self.result), "a message", None, None, []
+
+    out = Fake()
+    out.calls = []
+    monkeypatch.setattr(_core, "has", lambda fn: True)
+    monkeypatch.setattr(_core, "call", out.call)
+    return out
+
+
+def unpack_given(x):
+    """As unpack(), for what pack() made: the arrays themselves."""
+    code, values, attrs = x
+    type = mieco._node.TYPES[code]
+    if type == "list":
+        values = [unpack_given(v) for v in values]
+    return Node(type, values, {k: unpack_given(v) for k, v in (attrs or {}).items()})
+
+
+def pack_back(node):
+    code, values, attrs = pack(node)
+    if node.type == "list":
+        values = [pack_back(v) for v in node.values]
+    elif isinstance(values, np.ndarray):
+        values = bytearray(values.tobytes())
+    return code, values, {k: pack_back(v) for k, v in node.attrs.items()} or None
+
+
+def with_history(args):
+    """A result whose last step has these arguments."""
+    step = {"fn": "bray", **({"args": args} if args else {}), "omitted": "counts"}
+    from mieco._convert import node
+
+    info = Node("list", [node("bray"), Node("list", [node(step)])], {"names": node(["fn", "history"])})
+    return Node("double", np.array([1.0]), {".mieco": info})
+
+
+def test_rows_in_memory_are_given_as_they_lie(fake):
+    pd = pytest.importorskip("pandas")
+    x = np.arange(6.0).reshape(2, 3)
+    fake.result = with_history({"margin": 2, "norm": "percent"})
+    out = mieco.call("bray", counts=x, norm="percent")
+    counts = fake.calls[-1].get("counts")
+    assert np.shares_memory(counts.values, x) and counts.dim == (3, 2)
+    assert fake.calls[-1].names == ["counts", "margin", "norm"] and fake.calls[-1].get("margin").values.tolist() == [2]
+    # The history is of the caller's table.
+    assert out.history == [{"fn": "bray", "args": {"norm": "percent"}, "omitted": "counts"}]
+
+    fake.result = with_history({"norm": "percent"})
+    out = mieco.call("bray", counts=pd.DataFrame(x, ["a", "b"], ["x", "y", "z"], copy=False), norm="percent", margin=2)
+    counts = fake.calls[-1].get("counts")
+    assert counts.dimnames == [["x", "y", "z"], ["a", "b"]] and fake.calls[-1].get("margin").values.tolist() == [1]
+    assert out.history == [{"fn": "bray", "args": {"margin": 2, "norm": "percent"}, "omitted": "counts"}]
+    assert list(out.history[0]["args"]) == ["margin", "norm"]
+
+    fake.result = with_history({"margin": 2})
+    out = mieco.call("bray", counts=x)
+    assert out.history == [{"fn": "bray", "omitted": "counts"}]
+
+
+def test_columns_in_memory_are_given_as_they_lie(fake):
+    x = np.asfortranarray(np.arange(6.0).reshape(2, 3))
+    mieco.call("bray", counts=x)
+    counts = fake.calls[-1].get("counts")
+    assert np.shares_memory(counts.values, x) and counts.dim == (2, 3)
+    assert fake.calls[-1].names == ["counts"]  # Only what was given.
+
+
+def test_a_result_that_has_the_shape_of_the_table_is_not_turned(fake):
+    x = np.arange(6.0).reshape(2, 3)
+    mieco.call("rarefy", counts=x)
+    counts = fake.calls[-1].get("counts")
+    assert counts.dim == (2, 3) and counts.values.tolist() == [0, 3, 1, 4, 2, 5]
+
+
+def test_sparse_rows_are_given_as_they_lie(fake):
+    sp = pytest.importorskip("scipy.sparse")
+    x = sp.csr_array(np.array([[0, 1.5, 0], [2, 0, 3]]))
+    mieco.call("bray", counts=x)
+    counts = fake.calls[-1].get("counts")
+    assert np.shares_memory(counts.get("x").values, x.data) and counts.get("Dim").values.tolist() == [3, 2]
+    assert fake.calls[-1].get("margin").values.tolist() == [2]
+    mieco.call("rarefy", counts=x)
+    assert fake.calls[-1].get("counts").get("Dim").values.tolist() == [2, 3]
+
+
+def test_an_error_is_of_the_table_as_given(fake):
+    fake.status = _call.INPUT_ERROR
+    with pytest.raises(mieco.InputError):
+        mieco.call("bray", counts=np.arange(6.0).reshape(2, 3))
+    assert [c.get("counts").dim for c in fake.calls] == [(3, 2), (2, 3)]
+    assert fake.calls[1].names == ["counts"]
+
+
+def test_types_of_arguments(fake):
+    pd = pytest.importorskip("pandas")
+
+    def given(fn, **args):
+        mieco.call(fn, **args)
+        return fake.calls[-1]
+
+    # A number is a double and an integer an integer, however Python wrote them.
+    assert given("hill", counts=np.eye(2), q=1).get("q").type == "double"
+    assert given("rarefy", counts=np.eye(2), depth=1e3).get("depth").type == "integer"
+    # Counts of true and false are 1 and 0; metadata is a data frame.
+    assert given("shannon", counts=np.eye(2, dtype=bool)).get("counts").type == "integer"
+    df = pd.DataFrame({"a": [1, 2]})
+    assert given("shannon", counts=df).get("counts").dim is not None
+    assert given("permanova", dm=np.eye(2), data=df).get("data").classes == ["data.frame"]
+    assert given("shannon", counts=[[1, 2], [3, 4]]).get("counts").dim == (2, 2)
+    # Names that Python can't write.
+    assert given("coda_lasso", counts=np.eye(2), lambda_=1).names == ["counts", "lambda"]
+    with pytest.raises(TypeError, match="has no argument 'depth'"):
+        mieco.call("shannon", counts=np.eye(2), depth=1)
+    with pytest.raises(TypeError, match=r"shannon\(\): missing a required argument: 'counts'"):
+        _call.make_function("shannon")()
+    with pytest.raises(mieco.InputError, match="'t' of the table does not hold numbers"):
+        mieco.call("shannon", counts=pd.DataFrame({"t": ["a"]}))
+    _call.make_function("shannon")(np.eye(2), cpus=1)
+    assert fake.calls[-1].names[-1] == "cpus" and fake.calls[-1].get("cpus").type == "integer"

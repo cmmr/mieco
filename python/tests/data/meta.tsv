@@ -1,0 +1,9 @@
+	site	dose	day	used
+Saliva	a	1	1	TRUE
+Gums	b	2.5	2	FALSE
+Nose	a	NA	3	NA
+Stool	b	4	4	TRUE
+S 5	a	5	5	TRUE
+Sé	b	6	6	FALSE
+S7	a	7	7	TRUE
+S8	b	8	NA	TRUE

@@ -1,0 +1,9 @@
+{"mieco_result":1,
+"mieco_version":"0.1.0",
+"fn":"hellinger",
+"kind":["dist"],
+"title":"Hellinger Distance",
+"plots":["heatmap"],
+"methods":{"text":"Dissimilarities between samples were measured by Hellinger Distance (hellinger(); Rao 1995). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{"rao1995":"Rao, C. R. (1995). A review of canonical coordinates and an alternative to correspondence analysis using Hellinger distance. Qüestiió, 19, 23-63."}},
+"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"hellinger","inputs":{"counts":{"file":"counts.tsv","md5":"57b26128ed04007bf251a21acd22fe3d"}},"args":{}},
+"value":{"type":"double","class":["mieco","dist"],"values":[1.2153548796200238,0.9833677776080756,1.1743852216913442,1.2967752291244854,0.02051272888608332,1.2215538481096477,0.9710498465886658,1.231079287514575,0.3262238651308919,0.7485557419523021,1.2051047433708133,0.055609308766452405,1.2332360113322185,1.4142135623730951,0.92203705423124,0.9881033591532182,1.1957942608682333,0.01595211475577461,1.0061501101166743,1.1617767998878505,0.3790434386649599,1.4142135623730951,1.2978888369949404,0.7140598816600584,0.9252564154001497,1.2116519696150567,0.9759563587071894,1.1984053059487365],"attributes":{"Size":{"type":"integer","values":[8]},"Diag":{"type":"logical","values":[false]},"Upper":{"type":"logical","values":[false]},"Labels":{"type":"string","values":["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"]},"method":{"type":"string","values":["hellinger"]},".mieco":{"type":"list","names":["fn","kind","title","plots","history"],"values":[{"type":"string","values":["hellinger"]},{"type":"string","values":["dist"]},{"type":"string","values":["Hellinger Distance"]},{"type":"string","values":["heatmap"]},{"type":"list","values":[{"type":"list","names":["fn","omitted"],"values":[{"type":"string","values":["hellinger"]},{"type":"string","values":["counts"]}]}]}]}}}}

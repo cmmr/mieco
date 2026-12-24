@@ -1,0 +1,8 @@
+{"mieco_result":1,
+"mieco_version":"0.1.0",
+"fn":"renyi",
+"kind":["alpha"],
+"title":"Renyi Entropy (q = 2)",
+"methods":{"text":"Alpha diversity was measured by Renyi Entropy (renyi(); Rényi 1961). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{"renyi1961":"Rényi, A. (1961). On measures of entropy and information. Proceedings of the Fourth Berkeley Symposium on Mathematical Statistics and Probability, 1, 547-561."}},
+"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"renyi","inputs":{"counts":{"file":"counts.tsv","md5":"57b26128ed04007bf251a21acd22fe3d"}},"args":{}},
+"value":{"type":"double","class":["mieco"],"names":["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"],"values":[0.9664653174544927,1.1753341006093239,1.2593264158864343,0.789902849024253,1.3526695541930298,0.986985731431637,1.2479090044556287,1.2780526822516152],"attributes":{"method":{"type":"string","values":["renyi"]},".mieco":{"type":"list","names":["fn","kind","title","history"],"values":[{"type":"string","values":["renyi"]},{"type":"string","values":["alpha"]},{"type":"string","values":["Renyi Entropy (q = 2)"]},{"type":"list","values":[{"type":"list","names":["fn","omitted"],"values":[{"type":"string","values":["renyi"]},{"type":"string","values":["counts"]}]}]}]}}}}

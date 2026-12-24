@@ -1,0 +1,9 @@
+{"mieco_result":1,
+"mieco_version":"0.1.0",
+"fn":"jsd",
+"kind":["dist"],
+"title":"Jensen-Shannon Divergence (JSD)",
+"plots":["heatmap"],
+"methods":{"text":"Dissimilarities between samples were measured by Jensen-Shannon Divergence (JSD; jsd(); Lin 1991). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{"lin1991":"Lin, J. (1991). Divergence measures based on the Shannon entropy. IEEE Transactions on Information Theory, 37(1), 145-151. https://doi.org/10.1109/18.61115"}},
+"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"jsd","inputs":{"counts":{"file":"counts.tsv","md5":"57b26128ed04007bf251a21acd22fe3d"}},"args":{}},
+"value":{"type":"double","class":["mieco","dist"],"values":[0.5220479863821601,0.3534050350427495,0.4986128490680565,0.6275831991821348,0.00021035430676671712,0.525948435357284,0.34384074164292655,0.5585871976545047,0.040004489998371084,0.20695630390471376,0.5121773262837765,0.0015431036117818278,0.5594802897821135,0.6931471805599453,0.32028264364891385,0.35584024119207674,0.5248784338520837,0.0001272306849303701,0.3556782339453174,0.4867629499641457,0.05356137251812272,0.6931471805599453,0.6278555583474179,0.18640592146623772,0.32260994988649894,0.5163989042943559,0.34637324598874203,0.5260865331260474],"attributes":{"Size":{"type":"integer","values":[8]},"Diag":{"type":"logical","values":[false]},"Upper":{"type":"logical","values":[false]},"Labels":{"type":"string","values":["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"]},"method":{"type":"string","values":["jsd"]},".mieco":{"type":"list","names":["fn","kind","title","plots","history"],"values":[{"type":"string","values":["jsd"]},{"type":"string","values":["dist"]},{"type":"string","values":["Jensen-Shannon Divergence (JSD)"]},{"type":"string","values":["heatmap"]},{"type":"list","values":[{"type":"list","names":["fn","omitted"],"values":[{"type":"string","values":["jsd"]},{"type":"string","values":["counts"]}]}]}]}}}}

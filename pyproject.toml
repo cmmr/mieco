@@ -1,0 +1,84 @@
+# The Python package, python/mieco/ (plans/core_call.md, "Python, as built").
+# It is here and not in python/ because a source distribution holds only what
+# is beside or under this file, and the package compiles src/core/.
+#
+#   pip install .        or  pip install git+https://github.com/cmmr/mieco
+
+[build-system]
+requires = ["scikit-build-core>=0.11"]
+build-backend = "scikit_build_core.build"
+
+[project]
+name = "mieco"
+dynamic = ["version"]
+description = "Parallel and memory-efficient microbial ecology analysis"
+readme = "python/README.md"
+license = "MIT"
+license-files = ["LICENSE.md", "inst/COPYRIGHTS"]
+authors = [{ name = "Daniel P. Smith", email = "dansmith01@gmail.com" }]
+requires-python = ">=3.9"
+dependencies = ["numpy"]
+classifiers = [
+  "Intended Audience :: Science/Research",
+  "Programming Language :: C",
+  "Programming Language :: Python :: 3",
+  "Topic :: Scientific/Engineering :: Bio-Informatics",
+]
+
+[project.optional-dependencies]
+pandas = ["pandas"]
+scipy = ["scipy"]
+test = ["pytest", "pandas", "scipy"]
+
+[project.urls]
+Homepage = "https://cmmr.github.io/mieco/"
+Repository = "https://github.com/cmmr/mieco"
+Issues = "https://github.com/cmmr/mieco/issues"
+
+[tool.scikit-build]
+minimum-version = "0.11"
+cmake.version = ">=3.26"
+wheel.py-api = "cp39"
+wheel.packages = ["python/mieco"]
+wheel.exclude = ["*.c"]
+# Nothing of the R package but what the build reads. (`include` wins over
+# `exclude`.)
+sdist.exclude = ["*"]
+sdist.include = [
+  "/CMakeLists.txt",
+  "/DESCRIPTION",
+  "/LICENSE.md",
+  "/inst/COPYRIGHTS",
+  "/inst/schema/schema.json",
+  "/pyproject.toml",
+  "/python/README.md",
+  "/python/mieco/*.py",
+  "/python/mieco/*.c",
+  "/python/tests/*.py",
+  "/python/tests/make_data.r",
+  "/python/tests/data/*",
+  "/src/core/**",
+]
+
+# DESCRIPTION's version. R's 0.1.0.9000, in development after 0.1.0, is
+# 0.1.0.post0.dev9000 (python/mieco/_version.py): a `dev` that isn't there is
+# "None", which `remove` takes away.
+[tool.scikit-build.metadata.version]
+provider = "scikit_build_core.metadata.regex"
+input = "DESCRIPTION"
+regex = '^Version:\s*(?P<release>\d+\.\d+\.\d+)(?:[.-](?P<dev>\d+))?\s*$'
+result = "{release}.post0.dev{dev}"
+remove = '\.post0\.devNone$'
+
+[tool.pytest.ini_options]
+testpaths = ["python/tests"]
+
+[tool.cibuildwheel]
+# One wheel per platform serves every Python from 3.9 on: it is built with
+# the oldest that cibuildwheel has and tested with that one and the newest.
+build = ["cp39-manylinux_*", "cp39-macosx_*", "cp39-win_amd64"]
+test-requires = ["pytest", "pandas", "scipy"]
+test-command = "pytest {project}/python/tests"
+
+[tool.ruff]
+line-length = 140

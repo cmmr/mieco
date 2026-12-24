@@ -1,0 +1,8 @@
+{"mieco_result":1,
+"mieco_version":"0.1.0",
+"fn":"strong",
+"kind":["alpha"],
+"title":"Strong's Dominance Index",
+"methods":{"text":"Alpha diversity was measured by Strong's Dominance Index (strong(); Strong 2002). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{"strong2002":"Strong, W. L. (2002). Assessing species abundance unevenness within and between plant communities. Community Ecology, 3, 237-246. https://doi.org/10.1556/ComEc.3.2002.2.9"}},
+"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"strong","inputs":{"counts":{"file":"counts.tsv","md5":"57b26128ed04007bf251a21acd22fe3d"}},"args":{}},
+"value":{"type":"double","class":["mieco"],"names":["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"],"values":[0.17708333333333337,0.3140625,0.18382352941176472,0.2833333333333334,0.30606060606060603,0.161904761904762,0.28111888111888117,0.16891891891891897],"attributes":{"method":{"type":"string","values":["strong"]},".mieco":{"type":"list","names":["fn","kind","title","history"],"values":[{"type":"string","values":["strong"]},{"type":"string","values":["alpha"]},{"type":"string","values":["Strong's Dominance Index"]},{"type":"list","values":[{"type":"list","names":["fn","omitted"],"values":[{"type":"string","values":["strong"]},{"type":"string","values":["counts"]}]}]}]}}}}

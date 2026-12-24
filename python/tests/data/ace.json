@@ -1,0 +1,8 @@
+{"mieco_result":1,
+"mieco_version":"0.1.0",
+"fn":"ace",
+"kind":["alpha"],
+"title":"Abundance-based Coverage Estimator (ACE)",
+"methods":{"text":"Alpha diversity was measured by Abundance-based Coverage Estimator (ACE; ace(); Chao & Lee 1992). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{"chao1992":"Chao, A., & Lee, S. M. (1992). Estimating the number of classes via sample coverage. Journal of the American Statistical Association, 87(417), 210-217. https://doi.org/10.1080/01621459.1992.10475194"}},
+"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"ace","inputs":{"counts":{"file":"counts.tsv","md5":"57b26128ed04007bf251a21acd22fe3d"}},"args":{}},
+"value":{"type":"double","class":["mieco"],"names":["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"],"values":["NaN",5,"NaN","NaN",6,"NaN",5,"NaN"],"attributes":{"method":{"type":"string","values":["ace"]},".mieco":{"type":"list","names":["fn","kind","title","history"],"values":[{"type":"string","values":["ace"]},{"type":"string","values":["alpha"]},{"type":"string","values":["Abundance-based Coverage Estimator (ACE)"]},{"type":"list","values":[{"type":"list","names":["fn","omitted"],"values":[{"type":"string","values":["ace"]},{"type":"string","values":["counts"]}]}]}]}}}}

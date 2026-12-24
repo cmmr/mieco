@@ -1,5 +1,6 @@
 # Builds the core library (src/core/) without R: for its own tests, and
-# later for the command-line program and the Python package
+# for the Python package, whose build (pyproject.toml, scikit-build-core)
+# runs this file; later for the command-line program
 # (plans/core_library.md). The R package does not use this file: R builds
 # the same sources with src/Makevars, and .Rbuildignore leaves this out.
 #
@@ -63,6 +64,54 @@ endif()
 
 if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
   target_compile_options(mieco_core PRIVATE -Wall -Wextra -Wno-unused-parameter -Wno-sign-compare)
+endif()
+
+# The Python package's extension module: only when scikit-build-core runs
+# this file, or with -DMIECO_PYTHON=ON (then `cmake --install` puts the
+# module and its schema.json under <prefix>/mieco).
+if(SKBUILD)
+  set(MIECO_PYTHON_DEFAULT ON)
+else()
+  set(MIECO_PYTHON_DEFAULT OFF)
+endif()
+option(MIECO_PYTHON "Build the Python package's extension module" ${MIECO_PYTHON_DEFAULT})
+if(MIECO_PYTHON)
+  # One module for every Python from 3.9 on (the stable ABI), but for the
+  # free-threaded builds, which have none: then for the one at hand.
+  # (scikit-build-core sets SKBUILD_SABI_COMPONENT to nothing for those.)
+  if(NOT SKBUILD)
+    set(SKBUILD_SABI_COMPONENT Development.SABIModule)
+  endif()
+  if(CMAKE_VERSION VERSION_LESS 3.26)
+    message(FATAL_ERROR "The Python module needs CMake 3.26 or later (Development.SABIModule). pip fetches it by itself.")
+  endif()
+  find_package(Python 3.9 REQUIRED COMPONENTS Interpreter Development.Module ${SKBUILD_SABI_COMPONENT})
+  set(PYTHON_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/python/mieco/_core.c")
+  if(SKBUILD_SABI_COMPONENT)
+    python_add_library(mieco_python MODULE USE_SABI 3.9 WITH_SOABI "${PYTHON_SOURCE}")
+  else()
+    python_add_library(mieco_python MODULE WITH_SOABI "${PYTHON_SOURCE}")
+  endif()
+  set_target_properties(mieco_python PROPERTIES OUTPUT_NAME _core)
+  target_link_libraries(mieco_python PRIVATE mieco_core)
+  if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(mieco_python PRIVATE -Wall -Wextra -Wno-unused-parameter -Wno-missing-field-initializers)
+  endif()
+  # The core is this module's own: none of its symbols show outside.
+  if(APPLE)
+    target_link_options(mieco_python PRIVATE "LINKER:-exported_symbol,_PyInit__core")
+  elseif(WIN32)
+    # No DLL of MinGW's (libgcc, winpthreads) to look for at run time.
+    target_link_options(mieco_python PRIVATE -static)
+  else()
+    target_link_options(mieco_python PRIVATE "LINKER:--exclude-libs,ALL")
+  endif()
+  install(TARGETS mieco_python DESTINATION mieco)
+  install(FILES inst/schema/schema.json DESTINATION mieco)
+endif()
+
+if(SKBUILD)
+  return()   # What follows is for the core's own tests.
 endif()
 
 # The core must link by itself: a kernel that calls something still in

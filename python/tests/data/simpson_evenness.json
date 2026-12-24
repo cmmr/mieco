@@ -1,0 +1,8 @@
+{"mieco_result":1,
+"mieco_version":"0.1.0",
+"fn":"simpson_evenness",
+"kind":["alpha"],
+"title":"Simpson's Evenness",
+"methods":{"text":"Alpha diversity was measured by Simpson's Evenness (simpson_evenness(); Smith & Wilson 1996). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{"smith1996":"Smith, B., & Wilson, J. B. (1996). A consumer's guide to evenness indices. Oikos, 76, 70-82. https://doi.org/10.2307/3545749"}},
+"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"simpson_evenness","inputs":{"counts":{"file":"counts.tsv","md5":"57b26128ed04007bf251a21acd22fe3d"}},"args":{}},
+"value":{"type":"double","class":["mieco"],"names":["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"],"values":[0.876212207644039,0.6478449980229339,0.8807619047619046,0.7343941248470012,0.6446228157408724,0.8943781942078365,0.6966104581842957,0.8974106850213046],"attributes":{"method":{"type":"string","values":["simpson_evenness"]},".mieco":{"type":"list","names":["fn","kind","title","history"],"values":[{"type":"string","values":["simpson_evenness"]},{"type":"string","values":["alpha"]},{"type":"string","values":["Simpson's Evenness"]},{"type":"list","values":[{"type":"list","names":["fn","omitted"],"values":[{"type":"string","values":["simpson_evenness"]},{"type":"string","values":["counts"]}]}]}]}}}}

@@ -1,0 +1,8 @@
+{"mieco_result":1,
+"mieco_version":"0.1.0",
+"fn":"chao1",
+"kind":["alpha"],
+"title":"Chao1",
+"methods":{"text":"Alpha diversity was measured by Chao1 (chao1(); Chao 1984). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{"chao1984":"Chao, A. (1984). Nonparametric estimation of the number of classes in a population. Scandinavian Journal of Statistics, 11, 265-270."}},
+"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"chao1","inputs":{"counts":{"file":"counts.tsv","md5":"57b26128ed04007bf251a21acd22fe3d"}},"args":{}},
+"value":{"type":"double","class":["mieco"],"names":["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"],"values":[3,5,4,3,6,3,5,4],"attributes":{"method":{"type":"string","values":["chao1"]},".mieco":{"type":"list","names":["fn","kind","title","history"],"values":[{"type":"string","values":["chao1"]},{"type":"string","values":["alpha"]},{"type":"string","values":["Chao1"]},{"type":"list","values":[{"type":"list","names":["fn","omitted"],"values":[{"type":"string","values":["chao1"]},{"type":"string","values":["counts"]}]}]}]}}}}

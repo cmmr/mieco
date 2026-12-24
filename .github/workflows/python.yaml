@@ -1,0 +1,181 @@
+name: Python package
+
+# The Python package (pyproject.toml, python/), which compiles the core
+# (src/core/) into itself: plans/core_call.md, "Python, as built". Nothing
+# is published here: the wheels and the source distribution are artifacts
+# of the run.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - python/**
+      - pyproject.toml
+      - src/core/**
+      - CMakeLists.txt
+      - DESCRIPTION
+      - inst/schema/schema.json
+      - .github/workflows/python.yaml
+  pull_request:
+    paths:
+      - python/**
+      - pyproject.toml
+      - src/core/**
+      - CMakeLists.txt
+      - DESCRIPTION
+      - inst/schema/schema.json
+      - .github/workflows/python.yaml
+
+jobs:
+
+  # As a user installs it from GitHub, with the oldest and the newest Python.
+  test:
+    name: ${{ matrix.os }} (Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python: ['3.9', '3.14']
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+      - name: Install
+        run: |
+          uv venv --python ${{ matrix.python }} env
+          uv pip install --python env/bin/python '.[test]'
+      - name: Test
+        run: env/bin/pytest
+
+  # NumPy is the only package that it needs.
+  numpy-only:
+    name: without pandas and SciPy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+      - name: Install
+        run: |
+          uv venv --python 3.12 env
+          uv pip install --python env/bin/python . pytest
+      - name: Test
+        run: env/bin/pytest
+
+  # Result files both ways: R's command line reads what Python writes.
+  r:
+    name: result files in R
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+      - uses: astral-sh/setup-uv@v7
+      - name: Install
+        run: |
+          R CMD INSTALL .
+          uv venv --python 3.12 env
+          uv pip install --python env/bin/python '.[test]'
+      - name: Test
+        run: |
+          export MIECO_CLI=$(Rscript -e "cat(system.file('exec', 'mieco', package = 'mieco'))")
+          test -x "$MIECO_CLI"
+          env/bin/pytest python/tests/test_files.py
+
+  # The source distribution has what the build reads, nothing else of the
+  # R package, and builds by itself.
+  sdist:
+    name: source distribution
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+      - name: Build
+        run: uv build --sdist -o dist
+      - name: Check what it holds
+        run: |
+          tar tzf dist/*.tar.gz | sed 's|^[^/]*/||' | sort > files
+          for f in DESCRIPTION LICENSE.md inst/COPYRIGHTS inst/schema/schema.json CMakeLists.txt pyproject.toml \
+                   src/core/SOURCES src/core/mieco_api.h python/mieco/_core.c python/mieco/__init__.py; do
+            grep -qxF "$f" files || { echo "::error::$f is missing"; exit 1; }
+          done
+          if grep -vxE '(src/core|python/(mieco|tests))/.*|python/README\.md|DESCRIPTION|LICENSE\.md|inst/COPYRIGHTS|inst/schema/schema\.json|CMakeLists\.txt|pyproject\.toml|PKG-INFO' files; then
+            echo "::error::these files should not be in the source distribution (pyproject.toml, sdist.include)"
+            exit 1
+          fi
+      - name: Install it and test
+        run: |
+          uv venv --python 3.12 env
+          uv pip install --python env/bin/python "$(ls dist/*.tar.gz)[test]"
+          env/bin/pytest
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdist
+          path: dist/*.tar.gz
+
+  # One wheel per platform, for every Python from 3.9 on (the stable ABI):
+  # built and tested with 3.9, then tested with the newest.
+  wheels:
+    name: wheel on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, macos-15-intel]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+      - name: Build and test
+        env:
+          MACOSX_DEPLOYMENT_TARGET: '11.0'
+        run: uvx cibuildwheel@4.4.0 --output-dir wheelhouse
+      - name: Only the stable ABI is used
+        run: |
+          ls wheelhouse/*-cp39-abi3-*.whl
+          uvx abi3audit --strict --report wheelhouse/*.whl
+      - name: Test with the newest Python
+        run: |
+          uv venv --python 3.14 env
+          uv pip install --python env/bin/python "$(ls wheelhouse/*.whl)[test]"
+          env/bin/pytest
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheel-${{ matrix.os }}
+          path: wheelhouse/*.whl
+
+  # NOT YET SEEN TO WORK, so it blocks nothing (continue-on-error): remove
+  # that line once it has passed.
+  #
+  # With MinGW-w64 (UCRT), as Rtools builds the R package: CMakeLists.txt
+  # refuses Microsoft's compiler. Python itself is python.org's, built with
+  # that one, which is no matter: the stable ABI is plain C, both use the
+  # UCRT, and nothing that one allocates is freed by the other.
+  wheel-windows:
+    name: wheel on windows-latest (MinGW-w64 UCRT)
+    runs-on: windows-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+      - uses: msys2/setup-msys2@v2
+        id: msys2
+        with:
+          msystem: UCRT64
+          install: mingw-w64-ucrt-x86_64-gcc
+      - name: Put gcc on the path
+        shell: pwsh
+        run: Add-Content $env:GITHUB_PATH "${{ steps.msys2.outputs.msys2-location }}\ucrt64\bin"
+      - name: Build and test
+        shell: pwsh
+        env:
+          CMAKE_GENERATOR: Ninja
+          CC: gcc
+        run: uvx cibuildwheel@4.4.0 --output-dir wheelhouse
+      - name: Only the stable ABI is used
+        shell: bash
+        run: uvx abi3audit --strict --report wheelhouse/*.whl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheel-windows
+          path: wheelhouse/*.whl

@@ -1,0 +1,8 @@
+{"mieco_result":1,
+"mieco_version":"0.1.0",
+"fn":"bwpd",
+"kind":["alpha"],
+"title":"Balance-Weighted Phylogenetic Diversity (BWPD)",
+"methods":{"text":"Alpha diversity was measured by Balance-Weighted Phylogenetic Diversity (BWPD; bwpd(); McCoy & Matsen 2013). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{"mccoy2013":"McCoy, C. O., & Matsen, F. A. (2013). Abundance-weighted phylogenetic diversity measures distinguish microbial community states and are robust to sampling depth. PeerJ, 1, e157. https://doi.org/10.7717/peerj.157"}},
+"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"bwpd","inputs":{"counts":{"file":"counts.tsv","md5":"57b26128ed04007bf251a21acd22fe3d"},"tree":{"file":"tree.nwk","md5":"95ad5f870e56defc5124623f4eabeb0d"}},"args":{}},
+"value":{"type":"double","class":["mieco"],"names":["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"],"values":[2.2143612734705784,3.522323666176786,2.47556889878182,2.8901098621346772,3.436115883679034,2.2158493941339814,3.5496060271957512,2.4799292353186155],"attributes":{"method":{"type":"string","values":["bwpd"]},".mieco":{"type":"list","names":["fn","kind","title","history"],"values":[{"type":"string","values":["bwpd"]},{"type":"string","values":["alpha"]},{"type":"string","values":["Balance-Weighted Phylogenetic Diversity (BWPD)"]},{"type":"list","values":[{"type":"list","names":["fn","omitted"],"values":[{"type":"string","values":["bwpd"]},{"type":"string","values":["counts","tree"]}]}]}]}}}}

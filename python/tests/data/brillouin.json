@@ -1,0 +1,8 @@
+{"mieco_result":1,
+"mieco_version":"0.1.0",
+"fn":"brillouin",
+"kind":["alpha"],
+"title":"Brillouin Index",
+"methods":{"text":"Alpha diversity was measured by Brillouin Index (brillouin(); Brillouin 1956). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{"brillouin1956":"Brillouin, L. (1956). Science and information theory. Academic Press."}},
+"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"brillouin","inputs":{"counts":{"file":"counts.tsv","md5":"57b26128ed04007bf251a21acd22fe3d"}},"args":{}},
+"value":{"type":"double","class":["mieco"],"names":["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"],"values":[0.970055043564655,1.2494959257118534,1.2638994504184904,0.863467310455807,1.3898743429087992,0.987302392860847,1.3182669365110404,1.2782005319606171],"attributes":{"method":{"type":"string","values":["brillouin"]},".mieco":{"type":"list","names":["fn","kind","title","history"],"values":[{"type":"string","values":["brillouin"]},{"type":"string","values":["alpha"]},{"type":"string","values":["Brillouin Index"]},{"type":"list","values":[{"type":"list","names":["fn","omitted"],"values":[{"type":"string","values":["brillouin"]},{"type":"string","values":["counts"]}]}]}]}}}}

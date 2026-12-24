@@ -1,0 +1,8 @@
+{"mieco_result":1,
+"mieco_version":"0.1.0",
+"fn":"mntd",
+"kind":["alpha"],
+"title":"Mean Nearest Taxon Distance (MNTD)",
+"methods":{"text":"Alpha diversity was measured by Mean Nearest Taxon Distance (MNTD; mntd(); Webb et al. 2002). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{"webb2002":"Webb, C. O., Ackerly, D. D., McPeek, M. A., & Donoghue, M. J. (2002). Phylogenies and community ecology. Annual Review of Ecology and Systematics, 33, 475-505. https://doi.org/10.1146/annurev.ecolsys.33.010802.150448"}},
+"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"mntd","inputs":{"counts":{"file":"counts.tsv","md5":"57b26128ed04007bf251a21acd22fe3d"},"tree":{"file":"tree.nwk","md5":"95ad5f870e56defc5124623f4eabeb0d"}},"args":{}},
+"value":{"type":"double","class":["mieco"],"names":["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"],"values":[1.2583333333333333,1.6,1.15,2.5500000000000003,1.2541666666666667,1.2583333333333333,1.6,1.15],"attributes":{"method":{"type":"string","values":["mntd"]},".mieco":{"type":"list","names":["fn","kind","title","history"],"values":[{"type":"string","values":["mntd"]},{"type":"string","values":["alpha"]},{"type":"string","values":["Mean Nearest Taxon Distance (MNTD)"]},{"type":"list","values":[{"type":"list","names":["fn","omitted"],"values":[{"type":"string","values":["mntd"]},{"type":"string","values":["counts","tree"]}]}]}]}}}}
