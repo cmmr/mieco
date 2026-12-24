@@ -478,7 +478,8 @@ void sf_set_sample_name(const char *(*fn)(const ecomatrix_t *em, int s)) {
 
 static void sf_fail(ecomatrix_t *em, int s, const char *fmt, const char *what, const char *arg) {
   char name[128], raw[128], msg[512];
-  const char *nm = sample_name ? sample_name(em, s) : NULL;
+  const char *nm = em->sample_ids ? em->sample_ids[s]
+                 : sample_name    ? sample_name(em, s) : NULL;
   if (nm) {
     snprintf(name, sizeof(name), "'%s'", nm);
     snprintf(raw,  sizeof(raw),  "%s",   nm);

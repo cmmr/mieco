@@ -332,9 +332,11 @@ static inline uint32_t pcg32_bounded(pcg32_random_t *rng, uint32_t bound) {
 
 // A count table, sparse, by sample: sample i's non-zero values are
 // val_vec[pos_vec[i] .. pos_vec[i + 1] - 1], of the features otu_vec[..].
-// A binding fills it from its own objects (R's: new_ecomatrix(), in
-// src/ecomatrix.c), and may keep in `sample_names` whatever it names the
-// samples by (R's: the character vector): the kernels never read it.
+// ecomatrix.h makes one from a binding's arrays (R's: new_ecomatrix(), in
+// src/ecomatrix.c). A binding may keep in `sample_names` whatever it names
+// the samples by (R's: the character vector): the kernels never read it.
+// `sample_ids` has their names as strings for the errors that name one, or
+// is NULL (a call by nodes sets it: frame_inputs.c).
 typedef struct {
   int     n_samples;
   int     n_otus;
@@ -345,6 +347,7 @@ typedef struct {
   double *val_vec;
   double *clr_vec;
   void   *sample_names;
+  const char *const *sample_ids;
 } ecomatrix_t;
 
 /* --- ecomatrix.c --- */
