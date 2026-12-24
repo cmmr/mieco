@@ -993,7 +993,7 @@ split_check <- function (env, spec) {
 
 # An error for more levels, `lev`, than half the `n` samples.
 split_check_levels <- function (lev, n) {
-  if (length(lev) < 2L || length(lev) <= n / 2) return (invisible())
+  if (length(lev) < 2L || !few_per_level(length(lev), n)) return (invisible())
   stop_input(
     '`split` has ', length(lev), ' different values among ', n, ' samples, ',
     'fewer than two samples each. Give a column of categories, such as a body site ',

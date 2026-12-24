@@ -1407,12 +1407,39 @@ resolve_params <- function (fn, specs, mspecs, rules, row, st, info, k) {
         act[[nm]] <- list(active = FALSE, why = paste0('Can\'t be given when ', paste(vapply(r$when, rule_text, ''), collapse = ' and '), '.'))
   }
 
-  stats::setNames(lapply(names(shown), function (nm) list(
+  # (`default_columns` for the arguments that have them alone.)
+  cols <- lapply(shown, function (s) resolve_columns(s$default_columns, st, info))
+  stats::setNames(lapply(names(shown), function (nm) c(list(
     active   = act[[nm]]$active,
     why      = act[[nm]]$why,
     required = nm %in% required,
     default  = shown[[nm]][['default']],
-    r_only   = isTRUE(shown[[nm]]$r_only) )), names(shown))
+    r_only   = isTRUE(shown[[nm]]$r_only) ),
+    if (!is.null(cols[[nm]]) && is.null(st$value(nm))) list(default_columns = cols[[nm]]) )), names(shown))
+}
+
+
+# The columns that a `formula` not given stands for (its spec's
+# `default_columns`), as far as the summary of the data says: list(columns,
+# left_out), names, and why the others are left out, named by column: those
+# that columns_informing() leaves out, each on its own. NULL when the argument
+# is no such formula, or the columns aren't known.
+resolve_columns <- function (rule, st, info) {
+  if (is.null(rule) || is.null(info$columns)) return (NULL)
+  cols <- info$columns
+  used <- if (!is.null(rule$except)) st$value(rule$except)
+  if (is.character(used)) cols <- cols[setdiff(names(cols), used)]
+  if (rule$class == 'numeric') cols <- Filter(function (k) k$class == 'numeric', cols)
+  why  <- vapply(cols, function (k) {
+    num <- k$class == 'numeric'
+    n   <- if (!num) k[['n']] %||% rep(NA, length(k$levels))
+    lev <- if (num) k$n_distinct else sum(is.na(n) | n > 0)
+    if (is.null(lev)) NA_character_
+    else if (lev < 2) LEFT_OUT[[lev + 1L]]
+    else if (!num && isTRUE(few_per_level(lev, sum(n)))) LEFT_OUT[['names']]
+    else NA_character_
+  }, '')
+  list(columns = names(cols)[is.na(why)], left_out = as.list(why[!is.na(why)]))
 }
 
 
@@ -1554,7 +1581,12 @@ resolve_choices <- function (fn, specs, mspecs, rules_all, sel, out, st, info, b
 #'     `required` (`TRUE` when the schema or a rule requires it now),
 #'     `default`, and `r_only` (`TRUE` for an argument only an R caller
 #'     gives, such as `data` or `tree`: a web caller supplies it itself,
-#'     where it is `active`, and never sends it in `args`).
+#'     where it is `active`, and never sends it in `args`); and
+#'     `default_columns`, for a `formula` that isn't given and then stands
+#'     for columns of `data` (see [mieco_schema()]), a list of `columns`,
+#'     those that the function will use, and `left_out`, why the others are
+#'     not, named by column (`"one value"`): judged each on its own, from
+#'     `data`; absent when `data` doesn't say.
 #'   * `choices`: Named by argument, for every argument whose choices are a
 #'     registry's (a wrapper's method, a metric, a normalization), and
 #'     every other argument of fixed choices that a rule of the function

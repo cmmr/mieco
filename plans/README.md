@@ -168,6 +168,12 @@ particular), **the per-method plans and this README win.**
   - `match_rows()` and `per_sample()` align metadata with the samples.
   - `condition_basis()` and `design_basis()` build QR bases.
   - `perm_ss()` computes permuted sums of squares.
+- **"Every column of `data`"** as a default is never every column:
+  `default_columns()` (or `columns_informing()`, for rows already matched)
+  leaves out those of one value and names (fewer than two samples per
+  category, `few_per_level()`, the limit that `split` has), says so and gives the
+  result its `left_out`; the `formula`'s spec has `default_columns =
+  DEFAULT_COLUMNS()`. A column that is named is used.
 - **Constrained ordination:** `R/dbrda.r` (`constrained_ord()`,
   `dbrda_core()`, `dbrda_r_squared()`, `dbrda_centroids()`) and
   `src/dbrda.c`.

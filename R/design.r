@@ -478,10 +478,11 @@ per_sample <- function (v, arg, data, idx, labels, n, ref = '`dm`') {
 #'   `(1 | subject)` included), or values given directly, such as
 #'   `groups = meta$site`. Other columns of `data` don't matter, and
 #'   neither do rows of `data` for samples that aren't in the input.
-#'   Functions that search the columns of `data` without a `formula` use
-#'   every column they search: [forward_select()] every column,
-#'   [bioenv()] every numeric one; but not a column with no value, or only
-#'   one, among the samples, which they leave out first, with a warning.
+#'   Functions that take the columns of `data` without a `formula` use
+#'   every column they take: [forward_select()] and [envfit()] every
+#'   column, [bioenv()] and [phylo_signal()] every numeric one; but not a
+#'   column that can't say anything about the samples (see "Columns taken
+#'   by default"), which they leave out first, with a message.
 #' * Those samples are left out of everything: the count table or
 #'   distance matrix is subset to the samples kept, as are `data` and
 #'   every other per-sample argument (a distance matrix given as `y` or
@@ -502,6 +503,24 @@ per_sample <- function (v, arg, data, idx, labels, n, ref = '`dm`') {
 #' * When every sample has a missing value, or `permutations` is a matrix
 #'   (whose permutations are of every sample), it is an error of class
 #'   `mieco_na_error`.
+#'
+#' **Columns taken by default**
+#'
+#' Without a `formula`, [envfit()], [forward_select()], [bioenv()] and
+#' [phylo_signal()] take the columns of `data` (the last two, the numeric
+#' ones), but not those that can't say anything about the samples of the
+#' input:
+#'
+#' * a column with no values among them, or only one;
+#' * categories (a factor or text) with fewer than two samples each, on
+#'   average: a sample's or a subject's name, whose every group is its own.
+#'   It is the same limit as for a `split` ([mieco_split]).
+#'
+#' One message says which were left out, and why (of class `mieco_auto`,
+#' see [mieco_conditions]); so does the result's attribute `left_out`, the
+#' reasons, named by column, when there are any. A column named in `formula`
+#' is always used. Numbers are never taken for names: leave a column of
+#' sample numbers out of `data`, or name the others in `formula`.
 #'
 #' Missing values in the *data* (a count table, distances, alpha diversity
 #' values) are another matter: each function's own documentation says what
@@ -554,11 +573,13 @@ NULL
 
 
 #------------------------------------------------------------------------------
-# The candidate columns of a default of "every column of `data`"
-# (forward_select(), bioenv()): those of `cols` that can be a term among the
-# samples of the input. A column with no value among them, or only one (a
-# factor or text of one level, a constant number), can't: it is left out,
-# and say_auto() names it. Samples with
+# The columns of a default of "every column of `data`" (envfit(),
+# forward_select(), bioenv(), phylo_signal()): those of `cols` that can say
+# something about the samples of the input. A column with no value among
+# them, or only one (a factor or text of one level, a constant number),
+# can't, and neither can categories of fewer than two samples each on
+# average (names of samples or subjects; few_per_level()): they are left out,
+# and say_auto() names them. Samples with
 # a missing value in the columns kept are left out afterwards (na_rule()),
 # which can leave another column with one value; so this repeats until
 # none has, unless no sample would be left (na_rule() then says so).
@@ -569,9 +590,12 @@ NULL
 #   margin  For a count table, the margin of its samples.
 #   env     The calling function's environment, for na_input_samples().
 #
-# Returns the columns kept, in their order. Anything this can't read (no
-# matching rows, an input of the wrong type) leaves `cols` as they are, for
-# the function's own checks to report.
+# Returns the columns kept, in their order, with those left out as the
+# attribute `left_out` (why, named by column; NULL for none), which the
+# result gets. Anything this can't read (no matching rows, an input of the
+# wrong type) leaves `cols` as they are, for the function's own checks to
+# report. envfit(), which has matched the rows itself, calls
+# columns_informing() and say_left_out().
 #------------------------------------------------------------------------------
 default_columns <- function (data, cols, x, nm, margin = NULL, env = parent.frame()) {
 
@@ -584,34 +608,71 @@ default_columns <- function (data, cols, x, nm, margin = NULL, env = parent.fram
   idx  <- tryCatch(match_rows(s$labels, s$n, dn, nrow(data)), error = skip)
   if (is.null(idx)) return (cols)
 
+  say_left_out(columns_informing(data[idx, cols, drop = FALSE]))
+}
+
+
+# Whether `k` levels are too many for `n` samples to be groups of them: more
+# than one per two samples. (`split` and the columns taken by default.)
+few_per_level <- function (k, n) k > n / 2
+
+
+# Of a data frame with a row per sample, the columns that can say something
+# about the samples: list(keep, left_out), names, and the reasons named by
+# column.
+LEFT_OUT <- c(none = 'no values', one = 'one value', names = 'fewer than 2 samples per category')
+
+columns_informing <- function (df) {
+
+  cols <- names(df)
+  flat <- vapply(df, function (v) is.null(dim(v)), logical(1))
+  why  <- stats::setNames(rep(NA_character_, length(cols)), cols)
+
   # First each column on its own; then among the samples that have every
   # column kept.
-  df    <- data[idx, cols, drop = FALSE]
-  flat  <- vapply(df, function (v) is.null(dim(v)), logical(1))
-  n_val <- function (v, rows = !is.na(v)) length(unique(v[rows]))
-  none  <- cols[flat & vapply(df, n_val, 0L) == 0L]
-  one   <- cols[flat & vapply(df, n_val, 0L) == 1L]
-  keep  <- setdiff(cols, c(none, one))
-  repeat {
-    rows <- stats::complete.cases(df[keep])
-    if (!any(rows)) break
-    one1 <- keep[flat[keep] & vapply(df[keep], n_val, 0L, rows = rows) < 2L]
-    if (!length(one1)) break
-    one  <- c(one, one1)
-    keep <- setdiff(keep, one1)
+  judge <- function (j, rows) {
+    v <- df[[j]][rows]
+    v <- v[!is.na(v)]
+    k <- length(unique(v))
+    if (k < 2L) names(LEFT_OUT)[[k + 1L]]
+    else if ((is.factor(v) || is.character(v)) && few_per_level(k, length(v))) 'names'
+    else NA_character_
   }
-  if (!length(none) && !length(one)) return (cols)
+  why[flat] <- vapply(which(flat), judge, '', rows = TRUE)
+  repeat {
+    on   <- which(is.na(why))
+    rows <- stats::complete.cases(df[on])
+    if (!any(rows)) break
+    now  <- on[flat[on]]
+    why[now] <- vapply(now, judge, '', rows = rows)
+    if (all(is.na(why[now]))) break
+  }
 
-  # One line: "Left out 2 columns with one value: Kind, Site." The
-  # history records the candidates kept, as the formula that names them.
-  gone  <- cols[cols %in% c(one, none)]
-  what  <- if (!length(none)) 'one value' else if (!length(one)) 'no values' else 'one value or none'
-  shown <- if (length(gone) > 3L) paste0(paste(gone[1:3], collapse = ', '), ', and ', length(gone) - 3L, ' more')
-           else paste(gone, collapse = ', ')
-  line  <- sprintf('Left out %d column%s with %s: %s.', length(gone), if (length(gone) == 1L) '' else 's', what, shown)
-  say_auto('formula', keep, line, columns = gone,
-           record = if (length(keep)) stats::reformulate(sprintf('`%s`', keep)))
-  keep
+  gone <- !is.na(why)
+  list(keep = cols[!gone], left_out = if (any(gone)) stats::setNames(LEFT_OUT[why[gone]], cols[gone]))
+}
+
+
+# Says which columns columns_informing() left out, in one line, "Left out 2
+# columns with one value: Kind, Site; and 1 column with fewer than 2 samples
+# per category: Subject.", and returns those kept with `left_out`. The history
+# records them, as the formula that names them.
+say_left_out <- function (cols) {
+  why <- cols$left_out
+  if (is.null(why)) return (cols$keep)
+  part <- function (gone, what) {
+    shown <- if (length(gone) > 3L) paste0(paste(gone[1:3], collapse = ', '), ', and ', length(gone) - 3L, ' more')
+             else paste(gone, collapse = ', ')
+    sprintf('%d column%s with %s: %s', length(gone), if (length(gone) == 1L) '' else 's', what, shown)
+  }
+  id    <- why == LEFT_OUT[['names']]
+  what  <- unique(why[!id])
+  parts <- c(
+    if (any(!id)) part(names(why)[!id], if (length(what) == 2L) 'one value or none' else what),
+    if (any(id))  part(names(why)[id], LEFT_OUT[['names']]) )
+  say_auto('formula', cols$keep, paste0('Left out ', paste(parts, collapse = '; and '), '.'), columns = names(why),
+           record = if (length(cols$keep)) stats::reformulate(name_code(cols$keep)))
+  structure(cols$keep, left_out = why)
 }
 
 

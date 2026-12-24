@@ -23,6 +23,8 @@ local(envir = fx, {
   err(batch_correct(counts, 'combat'), '`batch` is required: the batch of each sample, or the name of a column of `data`.')
   err(random_forest(counts, NULL), '`y` is required: one value per sample, or a column name of `data`.')
   err(envfit(ord, data.frame(row.names = rownames(meta), z = rep(NA_real_, 20))),
+      '`data` has no variables to fit: \'z\' has no values. Name one in `formula` to fit it anyway.')
+  err(envfit(ord, data.frame(row.names = rownames(meta), z = rep(NA_real_, 20)), formula = 'z'),
       'Every sample has a missing value (NA) in `data` column \'z\', so none are left to analyse.')
   err(subject_summary(shan, 'day', 'day', meta), '`subjects` and `states` must be different columns.')
   err(alpha_lm(adiv, ~ grp + s(x), meta), 'smooth terms (s(), te(), ti(), t2()) are mgcv\'s')

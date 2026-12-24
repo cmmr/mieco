@@ -176,12 +176,18 @@
                                           mieco_na_dropped = function (w) invokeRestart('muffleWarning')),
                  class = 'mieco_auto')
   expect_equal(attr(f1, 'n'), n - 1)
-  expect_identical(no_mieco(f1), no_mieco(
+  expect_identical(names(attr(f1, 'left_out')), m$columns)
+  f0 <- f1; attr(f0, 'left_out') <- NULL
+  expect_identical(no_mieco(f0), no_mieco(
     forward_select(counts[-n, ], ~ ph + temp + z1 + z2 + site + nas, m1, norm = 'hellinger', permutations = 99L) ))
   # A column named in `formula` still fails as before.
   expect_error(forward_select(counts, ~ ph + kind, m1, permutations = 9L), "'kind' has only one")
   expect_error(suppressMessages(forward_select(counts, data = m1[c('kind', 'one')], permutations = 9L)),
                'No column of `data` varies among the samples')
+  # Names of the samples are no candidate.
+  m2 <- cbind(meta[c('ph', 'temp')], id = sprintf('s%d', seq_len(n)), stringsAsFactors = FALSE)
+  expect_message(f2 <- forward_select(counts, data = m2, norm = 'hellinger', permutations = 9L), 'Left out 1 column with fewer than 2 samples per category: id.', fixed = TRUE)
+  expect_identical(attr(f2, 'left_out'), c(id = 'fewer than 2 samples per category'))
 
   # max_vars.
   fm <- forward_select(counts, data = meta[, 1:5], norm = 'hellinger', permutations = 99L, max_vars = 1)

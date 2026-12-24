@@ -140,7 +140,7 @@
   # Same as a data frame of the same columns.
   expect_equal(
     unname(as.matrix(r1[3:7])),
-    unname(as.matrix(envfit(ord, as.data.frame(cnt), permutations = 99, cpus = 1)[3:7])),
+    unname(as.matrix(envfit(ord, as.data.frame(cnt), formula = colnames(cnt), permutations = 99, cpus = 1)[3:7])),
     tolerance = 1e-12 )
   if (requireNamespace('slam', quietly = TRUE)) {
     st <- slam::as.simple_triplet_matrix(cnt)
@@ -278,7 +278,7 @@
   expect_equal(r$r2, envfit(ord[, 1:2], env[1:3], permutations = 9, cpus = 1)$r2, tolerance = 1e-10)
 
   # A one-level factor: r2 = 0, p = NA.
-  one <- envfit(ord, data.frame(f = rep('a', 24), row.names = rownames(ord)), permutations = 9, cpus = 1)
+  one <- envfit(ord, data.frame(f = rep('a', 24), row.names = rownames(ord)), formula = 'f', permutations = 9, cpus = 1)
   expect_identical(one$r2, 0)
   expect_true(is.na(one$p_value))
 
@@ -332,8 +332,57 @@
 
   # The arguments' order: what to fit, how to prepare it, then the test.
   expect_identical(names(formals(envfit)), c(
-    'ord', 'data', 'counts', 'margin', 'norm', 'pseudocount', 'axes', 'na.rm',
-    'permutations', 'strata', 'seed', 'p_adjust', 'split_adjust', 'cpus' ))
+    'ord', 'data', 'counts', 'margin', 'norm', 'pseudocount', 'axes', 'formula',
+    'na.rm', 'permutations', 'strata', 'seed', 'p_adjust', 'split_adjust', 'cpus' ))
+
+
+  # Without `formula`, only columns that can say something about the
+  # samples: not one value, none, or names of fewer than 2 samples each. ====
+
+  e2 <- env
+  e2$Site    <- 'A'
+  e2$Notes   <- NA_character_
+  e2$Subject <- rep(sprintf('s%02d', 1:13), length.out = 24)
+  e2$Cage    <- rep(sprintf('c%02d', 1:12), 2)       # two samples each
+  e2$Number  <- 1:24                                 # numbers aren't names
+  m <- tryCatch(envfit(ord, e2, permutations = 9, cpus = 1), mieco_auto = function (m) m)
+  expect_identical(conditionMessage(m), 'Left out 2 columns with one value or none: Site, Notes; and 1 column with fewer than 2 samples per category: Subject.')
+  expect_identical(m[c('fn', 'arg', 'value', 'columns')],
+                   list(fn = 'envfit', arg = 'formula', value = c(names(env), 'Cage', 'Number'), columns = c('Site', 'Notes', 'Subject')))
+  r2  <- suppressMessages(envfit(ord, e2, permutations = 9, cpus = 1))
+  why <- c(Site = 'one value', Notes = 'no values', Subject = 'fewer than 2 samples per category')
+  expect_identical(attr(r2, 'left_out'), why)
+  expect_identical(attr(res, 'left_out'), NULL)
+  fm <- stats::reformulate(c(names(env), 'Cage', 'Number'))
+  r3 <- envfit(ord, e2, formula = fm, permutations = 9, cpus = 1)
+  expect_identical(attr(r3, 'left_out'), NULL)
+  attr(r2, 'left_out') <- NULL
+  expect_equal(as.data.frame(r2), as.data.frame(r3))
+  h  <- function (x) attr(x, '.mieco')$history[[length(attr(x, '.mieco')$history)]]$args$formula
+  expect_identical(h(r2), h(r3))
+  # Among the samples `ord` and `strata` leave.
+  e3 <- env['pH']; e3$g <- c('a', rep('b', 23))
+  o3 <- ord; o3[1, 1] <- NA
+  expect_identical(suppressWarnings(suppressMessages(envfit(o3, e3, permutations = 9, cpus = 1)))$variable, 'pH')
+  expect_identical(suppressWarnings(suppressMessages(envfit(ord, e3, strata = c(NA, rep(1:2, length.out = 23)), permutations = 9, cpus = 1)))$variable, 'pH')
+  # Nothing left: an error, but beside `counts`.
+  expect_error(suppressMessages(envfit(ord, e2[c('Site', 'Subject')])),
+    "`data` has no variables to fit: 'Site', 'Subject' have one value or fewer than 2 samples per category. Name one in `formula` to fit it anyway.", fixed = TRUE)
+  expect_error(suppressMessages(envfit(ord, e2['Subject'])), "to fit: 'Subject' has fewer than 2 samples per category.", fixed = TRUE)
+  expect_identical(suppressMessages(envfit(ord, e2['Subject'], ex$counts, permutations = 9, cpus = 1))$variable, colnames(ex$counts))
+
+  # `formula` fits exactly what it names: columns, their names, terms.
+  r4 <- envfit(ord, e2, formula = c('Subject', 'pH'), permutations = 9, cpus = 1)
+  expect_identical(unique(r4$variable), c('Subject', 'pH'))
+  expect_identical(nrow(r4), 14L)
+  expect_identical(envfit(ord, e2, formula = '~ Subject + pH', permutations = 9, cpus = 1)$r2, r4$r2)
+  r5 <- envfit(ord, env, formula = ~ log(N) + zone, permutations = 9, cpus = 1)
+  expect_identical(unique(r5$variable), c('log(N)', 'zone'))
+  expect_equal(r5$r2[1], envfit(ord, data.frame(x = log(env$N)), permutations = 0, cpus = 1)$r2)
+  expect_error(envfit(ord, env, formula = ~ pH + nope), "Not found in `data`: 'nope'", fixed = TRUE)
+  expect_error(envfit(ord, env, formula = ~ pH:N), 'cannot have interactions')
+  expect_error(envfit(ord, env, formula = ~ pH + Condition(N)), '`formula` cannot have Condition() terms.', fixed = TRUE)
+  expect_error(envfit(ord, counts = ex$counts, formula = ~ pH), '`formula` names columns of `data`, which is not given', fixed = TRUE)
 
 
   # The result as mieco records it: titled for `ord`, with `norm` recorded

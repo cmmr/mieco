@@ -46,7 +46,7 @@
 #'        (`~ pH + temperature`), its text, or column names (`c('pH',
 #'        'temperature')`). Every term must be numeric;
 #'        transformations (`~ log(depth)`) are allowed. Default: `NULL`, every
-#'        numeric column of `data`.
+#'        numeric column of `data` that varies among the samples.
 #'
 #' @param scale   Standardize each variable over the samples (divide it by
 #'        its standard deviation) before the niche differences are taken, so
@@ -274,9 +274,7 @@ phylo_signal <- function (
     stop_input('`data` must be a data frame, with one row per sample.', arg = 'data')
 
   # Column names as `formula` ("pH", c("pH", "Body Site")): those columns.
-  if (is.character(formula) && length(formula) >= 1L && !anyNA(formula) &&
-      !any(grepl('~', formula, fixed = TRUE)) && all(formula %in% colnames(data)))
-    formula <- stats::reformulate(sprintf('`%s`', formula))
+  formula <- columns_formula(formula, data)
 
   # Without `formula`, every numeric column that varies among the samples.
   na_vars <- formula
@@ -371,6 +369,7 @@ phylo_signal <- function (
   attr(out, 'variables') <- variables
   attr(out, 'scale')     <- scale
   attr(out, 'dropped')   <- dropped
+  attr(out, 'left_out')  <- attr(na_vars, 'left_out')
   new_mieco(out, c('phylo_signal', 'mantel_correlogram'), base = 'data.frame')
 }
 

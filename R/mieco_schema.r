@@ -631,7 +631,7 @@ pseudocount_when <- function (fn) {
 # The order of an argument's fields in an entry.
 SCHEMA_FIELDS <- c(
   'name', 'type', 'desc', 'required', 'default', 'default_expr', 'default_note',
-  'null', 'auto', 'choices', 'from', 'choices_in', 'choices_part', 'choices_attr', 'min', 'max', 'exclusive_min', 'exclusive_max',
+  'null', 'default_columns', 'auto', 'choices', 'from', 'choices_in', 'choices_part', 'choices_attr', 'min', 'max', 'exclusive_min', 'exclusive_max',
   'min_n', 'max_n', 'class', 'of', 'forms', 'model', 'to', 'vary', 'via', 'r_only', 'when', 'methods', 'made_by', 'note' )
 
 SCALAR_TYPES <- c('logical', 'integer', 'number', 'string', 'choice')
@@ -736,7 +736,7 @@ schema_param <- function (fn, name, fml, plot = NULL, text = NULL) {
     out['default'] <- list(default[[1L]])
   if (identical(spec$max_n, NA)) spec$max_n <- NULL
   # One that the function works out, whatever its formal says (the spec's).
-  if (!is.null(spec$default)) out['default'] <- list(spec$default)
+  if (!is.null(spec[['default']])) out['default'] <- list(spec[['default']])
   if (!is.null(spec$default_expr)) {
     out['default'] <- list(NULL)
     out$default_expr <- spec$default_expr
@@ -1079,6 +1079,15 @@ schema_wrapper <- function (fn) {
 #'   as `n_cpus()`, and what it means.
 #' * `null`: Present when `NULL` is accepted: what it means (the sentence
 #'   of the help text that says so, where there is one).
+#' * `default_columns`: For a `formula` that, when it is `NULL`, stands for the
+#'   columns of `data` that can say something about the samples ([envfit()],
+#'   [forward_select()], [bioenv()], [phylo_signal()]): which. A list of
+#'   `class` (`"any"`, or `"numeric"` for numeric columns alone); `except`,
+#'   the argument whose column is left out; `min_values`, the
+#'   fewest distinct values; and `min_mean_per_level`, the fewest samples per
+#'   level, on average, of a categorical column.
+#'   [mieco_resolve()]'s `params` name the columns, given a summary of the
+#'   data. See "Columns taken by default" in [mieco_missing].
 #' * `auto`: Present when the argument takes `"auto"`, which is then its
 #'   `default`: what `"auto"` chooses from the data (the sentence of the
 #'   help text that says so), as plain text. [mieco_check()] and

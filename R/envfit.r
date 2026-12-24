@@ -30,7 +30,8 @@
 #'        matched to the samples in `ord` by row name, and rows for other
 #'        samples are ignored; without row names, they must be in the same
 #'        order as `ord`. A matrix, or a single vector or factor (named
-#'        `group`), is also accepted.
+#'        `group`), is also accepted. Without `formula`, columns that can't
+#'        say anything about the samples are left out (see `formula`).
 #'
 #' @param counts  A feature table to fit, such as taxa abundances: each
 #'        feature is fitted as a vector. Accepts the same objects as
@@ -46,6 +47,16 @@
 #'        The default, `NULL`, uses every column. `vegan::envfit()` uses the
 #'        first two by default (its `choices = c(1, 2)`), so give `axes =
 #'        1:2` to compare with it.
+#'
+#' @param formula  Which variables of `data` to fit: a one-sided formula
+#'        (`~ pH + site`, with transformations such as `log(depth)`), its
+#'        text, or column names (`c('pH', 'Body Site')`). Each is then
+#'        fitted, whatever it holds. `NULL` (the default) fits every column
+#'        of `data` that can say something about the samples: not one with a
+#'        single value, or none, nor names, categories of fewer than two
+#'        samples each, such as the samples' own or those of subjects
+#'        sampled once. A message says which were left out (see "Columns
+#'        taken by default" in [mieco_missing]).
 #'
 #' @param permutations  The number of permutations. Default: `999`.
 #'        Alternatively, a matrix with one permutation of `1:n` per row, as
@@ -110,8 +121,9 @@
 #'   `plot()` draws with [plot_envfit()] (see [envfit_plots]).
 #'
 #'   Attributes: `r2_perm`, a matrix of the \eqn{r^2} of each permutation
-#'   (rows) for each variable (columns); and `n_perm`, the number of
-#'   permutations.
+#'   (rows) for each variable (columns); `n_perm`, the number of
+#'   permutations; and, when columns of `data` were left out, `left_out`,
+#'   why, named by column.
 #'
 #' @details
 #'
@@ -157,6 +169,9 @@
 #' **Differences from vegan::envfit()**
 #'
 #' * All of `ord`'s columns are fitted by default, not the first two.
+#' * Columns of `data` that can't say anything about the samples (one
+#'   value; a name for each sample) are left out, unless `formula` names
+#'   them; `vegan` fits them.
 #' * The result is one data frame, not a list of vectors and factors.
 #' * A variable that has the same value in every sample (such as a taxon
 #'   found in none of them) has \eqn{r^2 = 0}, an arrow of zeros, and a
@@ -192,8 +207,8 @@
 #'
 envfit <- function (
     ord, data = NULL, counts = NULL, margin = 1L, norm = 'none',
-    pseudocount = 'auto', axes = NULL, na.rm = TRUE, permutations = 999L,
-    strata = NULL, seed = 0L, p_adjust = 'holm',
+    pseudocount = 'auto', axes = NULL, formula = NULL, na.rm = TRUE,
+    permutations = 999L, strata = NULL, seed = 0L, p_adjust = 'holm',
     split_adjust = c('all', 'level'), cpus = n_cpus() ) {
   mieco_begin('envfit')
   if (split_follows(ord, missing(p_adjust), split_adjust)) return (split_run(environment()))
@@ -211,6 +226,9 @@ envfit <- function (
                           !is_auto(pseudocount)))
     stop_input('`margin`, `norm`, and `pseudocount` only apply to `counts`.', arg = 'margin')
 
+  if (is.null(data) && !is.null(formula))
+    stop_input('`formula` names columns of `data`, which is not given.', arg = 'formula')
+
 
   #--------------------------------------------------------
   # The ordination's coordinates, and the metadata aligned
@@ -224,10 +242,12 @@ envfit <- function (
   # `strata`, as every per-sample argument: with `data`, a column name or
   # one value per row of `data`; without, one value per row of `ord`,
   # matched by name when named.
-  env <- NULL
+  env      <- NULL
+  left_out <- NULL
   if (!is.null(data)) {
-    env    <- envfit_env(data, x, strata, has_counts = !is.null(counts))
-    strata <- env$strata
+    env      <- envfit_env(data, x, strata, has_counts = !is.null(counts), formula = formula, env = parent.frame())
+    strata   <- env$strata
+    left_out <- env$left_out
     if (ncol(env$data) > 0) keep <- keep & stats::complete.cases(env$data)
     else env <- NULL
   }
@@ -317,6 +337,7 @@ envfit <- function (
   rownames(out) <- make.unique(as.character(rn))
   attr(out, 'r2_perm') <- r2_perm
   attr(out, 'n_perm')  <- pm$n_perm
+  attr(out, 'left_out') <- left_out
 
   # The title names the ordination (?mieco); `norm` is what was done to
   # `counts`.
@@ -535,13 +556,17 @@ envfit_ord <- function (ord, axes) {
 
 #------------------------------------------------------------------------------
 # Metadata (a data frame, matrix, vector, or factor), with its rows aligned to
-# ord's rows. Returns list(data, strata): `strata` holds each sample's stratum
+# ord's rows. Returns list(data, strata, left_out): `data`, the variables that
+# `formula` names (its text read in `env`), or without it the columns that can
+# say something about the samples (columns_informing()), the others in
+# `left_out`; `strata`, each sample's stratum
 # (per_sample()'s rule: a column of `data`, which is then dropped from it, or
 # one value per row of `data`), or NULL.
 #------------------------------------------------------------------------------
-envfit_env <- function (data, x, strata, has_counts = FALSE) {
+envfit_env <- function (data, x, strata, has_counts = FALSE, formula = NULL, env = NULL) {
 
-  n <- nrow(x)
+  n   <- nrow(x)
+  one <- is.null(dim(data))  # one variable, which is what to fit
 
   if (is.null(dim(data))) {
     if (!is.atomic(data))
@@ -569,6 +594,29 @@ envfit_env <- function (data, x, strata, has_counts = FALSE) {
 
   data <- data[idx, , drop = FALSE]
 
+  left_out <- NULL
+  if (!is.null(formula)) {
+    data <- formula_variables(data, columns_formula(formula, data), env)
+  }
+  else if (!one && ncol(data) > 0) {
+    # Among the samples that `ord` and `strata` leave.
+    rows <- stats::complete.cases(x)
+    if (!is.null(strata)) rows <- rows & !is.na(strata)
+    if (sum(rows) > 1L) {
+      vars     <- data
+      if (is.null(names(vars))) names(vars) <- paste0('V', seq_along(vars))
+      keep     <- say_left_out(columns_informing(vars[rows, , drop = FALSE]))
+      left_out <- attr(keep, 'left_out')
+      if (!length(keep) && !has_counts)
+        stop_input(
+          '`data` has no variables to fit: ',
+          paste0(name_list(names(left_out), max = 5L), if (length(left_out) == 1L) ' has ' else ' have ',
+                 paste(unique(left_out), collapse = ' or ')),
+          '. Name one in `formula` to fit it anyway.', arg = 'data', columns = names(left_out) )
+      data <- data[names(vars) %in% keep]
+    }
+  }
+
   ok <- vapply(data, function (v) is.null(dim(v)) &&
     (is.numeric(v) || is.factor(v) || is.character(v) || is.logical(v)), logical(1))
   if (!all(ok))
@@ -580,7 +628,7 @@ envfit_env <- function (data, x, strata, has_counts = FALSE) {
     stop_input('Infinite values in `data` column', if (length(inf) > 1) 's', ': ',
          name_list(inf), arg = 'data')
 
-  list(data = data, strata = strata)
+  list(data = data, strata = strata, left_out = left_out)
 }
 
 

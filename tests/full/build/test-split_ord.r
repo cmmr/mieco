@@ -240,6 +240,12 @@ expect_error(envfit(pcoa(dm), meta['ph'], p_adjust = 'BH'), '`p_adjust` is only 
 expect_error(envfit(pcoa(dm), meta['ph'], split_adjust = 'level'), '`split_adjust` is only used with an `ord`', fixed = TRUE)
 expect_error(envfit(x, meta['ph'], permutations = matrix(1:n, 1)), "`permutations` is a matrix for all the samples", fixed = TRUE)
 expect_error(envfit(x, meta['Body Site']), 'has no variables to fit')
+# Each level leaves out the columns that say nothing about its own samples.
+mi <- meta; mi$id <- sprintf('p%02d', stats::ave(seq_len(n), site, FUN = seq_along))   # a name per subject, once in each level
+expect_message(ei <- envfit(x, mi[c('ph', 'id')], permutations = 59), "In every level of 'Body Site': Left out 1 column with fewer than 2 samples per category: id.", fixed = TRUE)
+expect_identical(unique(ei$variable), 'ph')
+expect_identical(attr(split_level(ei, 'gut'), 'left_out'), c(id = 'fewer than 2 samples per category'))
+expect_true('id' %in% envfit(x, mi, formula = ~ ph + id, permutations = 59)$variable)
 
 # A level that wasn't ordinated has nothing fitted to it.
 e6 <- envfit(s, meta['ph'], permutations = 99)

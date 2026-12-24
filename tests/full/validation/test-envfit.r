@@ -16,6 +16,8 @@
     perms <- if (isTRUE(cs$args$na.rm)) ex$perms_na else ex$perms
 
     input <- if (cs$data == 'counts') list(counts = data) else list(data = data)
+    # Every column, as vegan fits them: those with one value too.
+    if (cs$data != 'counts') input$formula <- names(data)
     res   <- do.call(envfit, c(
       list(ex[[cs$ord]]), input,
       list(axes = cs$axes, permutations = perms, cpus = 1), cs$args ))

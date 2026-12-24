@@ -4128,3 +4128,16 @@
     correlograms while `progressive` is `TRUE`) is a rule, which
     `mieco_check()` and `mieco_resolve()` report before the run, and whose
     default is no longer given as `"all"` there.
+
+* Which columns of the metadata a function takes, and what a form can know
+  before the run:
+  * `envfit()` of a whole metadata table leaves out the columns that can't say
+    anything about the samples: one value, or none, and names, categories of
+    fewer than two samples each on average (sample and subject names filled
+    its plots). A message and the result's attribute `left_out` say which and
+    why. New argument `formula`: the variables to fit, whatever they hold
+    (`~ pH + log(depth)`, or column names). `forward_select()` leaves out names
+    too; `bioenv()` and `phylo_signal()` have the attribute.
+  * `mieco_schema()`: such a `formula` has `default_columns`, the rule; and
+    `mieco_resolve()`'s `params$formula$default_columns` lists the columns that
+    the data's summary says it will take, and why it leaves out the others.

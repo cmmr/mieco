@@ -215,7 +215,9 @@
                    list(fn = 'bioenv', arg = 'formula', value = c('a', 'b'), columns = c('one', 'none')))
   expect_identical(conditionMessage(m), 'Left out 2 columns with one value or none: one, none.')
   expect_message(b1 <- bioenv(dm, e1, cpus = 1), class = 'mieco_auto')
-  expect_identical(no_mieco(b1), no_mieco(bioenv(dm, env[c('a', 'b')], cpus = 1)))
+  expect_identical(attr(b1, 'left_out'), c(one = 'one value', none = 'no values'))
+  b0 <- b1; attr(b0, 'left_out') <- NULL
+  expect_identical(no_mieco(b0), no_mieco(bioenv(dm, env[c('a', 'b')], cpus = 1)))
   expect_identical(utils::tail(attr(b1, '.mieco')$history, 1L)[[1L]]$args$formula, '~a + b')
   # A column given still fails as before.
   expect_error(bioenv(dm, e1, ~ a + one, cpus = 1), 'The same value for every sample')

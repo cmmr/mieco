@@ -60,6 +60,9 @@
 #   choices_in, choices_part, choices_attr
 #              For an argument of a kind's drawing function: where in the
 #              result drawn its choices are (CHOICES_IN, CHOICES_ATTR).
+#   default_columns
+#              For a `formula` that, not given, stands for columns of `data`:
+#              which (DEFAULT_COLUMNS()).
 #   methods    For an argument of a kind's drawing function that only the
 #              results of some methods use: their ids (PLOT_ARG_METHODS).
 #   made_by    For a result: the functions whose results it takes.
@@ -648,6 +651,11 @@ MODEL_GAM       <- list(random = 'intercept', condition = FALSE, splines = TRUE,
 
 # nocov start: run when the package is built, to make the schema's tables (before covr traces)
 model_arg <- function (model, ...) arg('model', model = model, ...)
+# For a `formula` that, not given, stands for the columns of `data` that can
+# say something about the samples (columns_informing()): `class` 'numeric' for
+# those alone, and `except` the argument that names a column used otherwise.
+DEFAULT_COLUMNS <- function (except = NULL, class = 'any')
+  arg('columns', class = class, except = except, min_values = 2L, min_mean_per_level = 2L)[-1L]
 # nocov end
 
 ALPHA_TEST_IDS <- c('alpha_wilcoxon', 'alpha_kruskal', 'alpha_ttest', 'alpha_lm', 'alpha_gam', 'alpha_clme', 'alpha_cor')
@@ -815,7 +823,8 @@ FN_PARAMS <- list(
   capscale           = list(groups = SAMPLES('any'), formula = model_arg(MODEL_CONDITION)),
   rda                = list(groups = SAMPLES('any'), formula = model_arg(MODEL_CONDITION)),
   cca                = list(groups = SAMPLES('any'), formula = model_arg(MODEL_CONDITION)),
-  forward_select     = list(x = arg('object', r_only = TRUE, forms = c('dist', 'counts')), formula = model_arg(MODEL_CONDITION)),
+  forward_select     = list(x = arg('object', r_only = TRUE, forms = c('dist', 'counts')),
+                            formula = model_arg(MODEL_CONDITION, default_columns = DEFAULT_COLUMNS('strata'))),
   varpart            = list(x = arg('object', r_only = TRUE, forms = c('dist', 'counts'))),
   varpart_hierarchical = list(
     x            = arg('object', r_only = TRUE, forms = c('dist', 'counts')),
@@ -824,7 +833,7 @@ FN_PARAMS <- list(
     permutations = arg('integer', min = 1, forms = c('integer', 'matrix'),
                        when = list(when_is('chisquare', TRUE), when_is('adjusted', TRUE))) ),
   mirkat             = list(groups = SAMPLES('any'), formula = model_arg(MODEL_PLAIN)),
-  bioenv             = list(given = DIST, formula = model_arg(MODEL_PLAIN),
+  bioenv             = list(given = DIST, formula = model_arg(MODEL_PLAIN, default_columns = DEFAULT_COLUMNS('given', 'numeric')),
                             metric = arg('choice', choices = c('euclidean', 'mahalanobis', 'manhattan', 'gower'))),
   mantel             = list(y = arg('columns', class = 'numeric', max_n = NA, forms = c('columns', 'dist'))),
   mantel_partial     = list(y = arg('columns', class = 'numeric', max_n = NA, forms = c('columns', 'dist')),
@@ -848,8 +857,10 @@ FN_PARAMS <- list(
     compare    = arg('logical', when = list(when_set('groups'))),
     n_draws    = arg('integer', min = 2, max = 1e7, when = list(when_set('groups'), when_is('compare', TRUE))),
     p_adjust   = arg('choice', choices = stats::p.adjust.methods, when = list(when_set('groups'), when_is('compare', TRUE)))),
+  envfit             = list(formula = model_arg(c(MODEL_PLAIN, columns = TRUE), default_columns = DEFAULT_COLUMNS('strata'))),
   phylo_signal       = list(
-    formula   = model_arg(c(MODEL_PLAIN, columns = TRUE), note = 'Numeric variables of `data` only: their niche optima are taken.'),
+    formula   = model_arg(c(MODEL_PLAIN, columns = TRUE), note = 'Numeric variables of `data` only: their niche optima are taken.',
+                          default_columns = DEFAULT_COLUMNS(class = 'numeric')),
     n_classes = arg('integer', min = 1, forms = c('integer', 'string'), note = '"auto" (or NULL): Sturges\' rule.'),
     p_adjust  = arg('choice', choices = c(stats::p.adjust.methods, 'sidak')),
     permutations = arg('integer', min = 0, forms = c('integer', 'matrix'),
@@ -1212,6 +1223,7 @@ FN_RULES <- c(
     elastic_net        = list(list(when = list(when_max('n_folds', 1)), requires = 'lambda')),
     envfit             = list(
       list(any_of = c('data', 'counts')),
+      list(when = list(when_set('formula')), requires = 'data'),
       list(when = list(when_not('norm', 'none')), requires = 'counts'),
       list(when = list(when_not('margin', 1L)), requires = 'counts'),
       list(when = list(when_set('pseudocount'), when_not('pseudocount', 'auto')), requires = 'counts') ),
@@ -2247,6 +2259,7 @@ NULL_NOTES <- list(
   'assoc_network_robustness$counts' = 'Not needed, apart from `weighted = TRUE`.',
   'enterotype$counts'             = 'With distances: no profiles of the types.',
   'envfit$counts'                 = 'Only the variables of `data` are fitted.',
+  'envfit$formula'                = 'Every column of `data` but those that can\'t say anything about the samples.',
   'phylo_signal$data'             = 'The sample metadata of `counts` (a phyloseq, rbiom or SummarizedExperiment object); otherwise an error.',
   'phylo_signal$formula'          = 'Every numeric column of `data` that varies among the samples.',
   'fastancom$term'                = 'The formula\'s only term.',
