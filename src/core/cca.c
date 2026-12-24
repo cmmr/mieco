@@ -119,6 +119,14 @@ static void grow_buffers(int m) {
   buf_m  = m;
 }
 
+// The products' scratch for up to m vectors, now. For a caller that
+// releases memory (mi_release()) between products: scratch that a product
+// allocated after the caller's mi_mark() would go with it, and the next
+// product would still use it.
+void cca_reserve(int m) {
+  grow_buffers(m);
+}
+
 // L = Qbar' X (p x m), for X n x m.
 static void cca_t(const double *X, double *L, int m) {
 

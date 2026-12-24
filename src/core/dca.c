@@ -498,6 +498,7 @@ int dca_fit(
   sr = cca_sqrt_r();
   sc = cca_sqrt_c();
   cca_table_rows(&pos, &idx, &val);
+  cca_reserve(1);  // Outlives the memory that dca_axis() releases.
 
   trends  = (trend_t *) mi_alloc(k + 1, sizeof(trend_t));
   tr_num  = (double *)  mi_alloc(n_seg + 4, sizeof(double));

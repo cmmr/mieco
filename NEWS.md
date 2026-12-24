@@ -4192,3 +4192,7 @@
     row per sample and segment, with `split` the split column first. Its schema
     gives the axes that split panels share (`split$shared_axes`), and says as a
     rule that `heatmap` isn't drawn with `split`.
+
+* Fixed `dca()`, which could give wrong axes when R's garbage collector ran
+  in the middle of it: scratch memory was used again after it had been
+  released. Results of a run without that are unchanged.

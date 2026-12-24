@@ -12,4 +12,8 @@
 double cca_table_set(ecomatrix_t *em, int n_threads, int *n_out, int *p_out,
                      int **empty, int downweight, double **down);
 
+// Allocates the products' scratch for up to m vectors, before a caller's
+// first mi_mark().
+void cca_reserve(int m);
+
 #endif
