@@ -189,6 +189,7 @@ OBJECTS = \
   core/edger_disp.o \
   core/edger_glm.o \
   core/fastancom.o \
+  core/feast.o \
   core/gower.o \
   core/icamp.o \
   core/knn.o \

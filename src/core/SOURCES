@@ -18,6 +18,7 @@ edger.c
 edger_disp.c
 edger_glm.c
 fastancom.c
+feast.c
 gower.c
 icamp.c
 knn.c
