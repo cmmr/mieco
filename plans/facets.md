@@ -436,7 +436,10 @@ stays an error. The others that divide the page have the tier `none`:
    without making a result uses `plot_split_panels()`. What is under a shared x
    axis but is the panel's own is said with `panel_see('names', TRUE)`.
 7. **Schema:** nothing for `split` itself (`schema_split()` reads the
-   registry); rules on the number of groups get `when_null('split')`, and
+   registry) but what a level must hold, which `mieco_resolve()` says before the
+   run: the fewest samples in `SPLIT_LEAST` where not 2, and `SPLIT_ONE_GROUP`
+   where one group will do (`R/split.r`; the validation tier's
+   `test-schema_needs.r` compares them with the runs); rules on the number of groups get `when_null('split')`, and
    `p_adjust`'s `when` becomes `PAIRWISE_OR_SPLIT`.
 8. **Docs:** `@param split, split_adjust` and `@inheritSection mieco_split
    Splitting`; name the function in `?mieco_split`. The section is worded for
@@ -813,6 +816,22 @@ Phase 4, 2026-12-23.
 54. **`mieco_schema()`'s `takes_split`** says which functions take a split result
     as input. Its name doesn't begin with `split`, for `entry$split` would then
     find it in an entry that has no `split`.
+
+Fixes, 2026-12-24.
+
+55. **Which columns `envfit()` fits by default** is judged within each level, as
+    all that a level's own call would do: a subject's name that repeats over
+    the levels, but not in them, is left out of each. The message names the
+    levels.
+56. **One figure in place of panels (decision 46) is without `groups` only.** With
+    `groups` the figure is panels even where every level has one group (diets
+    of cages): each bar is then in its group's place, under the group's name.
+    `SPLIT_ONE_FIGURE` says so, and a test compares it with the figures.
+57. **Before the run,** `split_outlook()` says from the data's summary which levels
+    will have no result, in `split_why()`'s words: a note, and a problem when
+    it is every level. It claims only what is sure (too few samples for the
+    function whatever its other arguments, one group in the whole level); a
+    level can still fail for another reason.
 
 
 ## References
