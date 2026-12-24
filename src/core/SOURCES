@@ -1,6 +1,7 @@
 ancom.c
 ancombc.c
 coda_diagnostics.c
+coda_lasso.c
 corncob.c
 da_tests.c
 decontam.c
