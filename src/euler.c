@@ -220,8 +220,12 @@ static int ell_cross (const ell_t *e, const ell_t *o, double *f, double *t) {
   else {
     // tan(t / 2) is infinite at t = pi: turn f so that it is far from 0
     // there. `CO`, `SI`: cos and sin of 0, 45, ..., 315 degrees.
-    static const double H = 0.70710678118654752440;
-    static const double CO[8] = {1, H, 0, -H, -1, -H, 0, H}, SI[8] = {0, H, 1, H, 0, -H, -1, -H};
+    // (a macro: a `const double` is not a constant expression in C, and
+    // older compilers refuse it in a static initializer.)
+    #define EULER_H 0.70710678118654752440
+    static const double CO[8] = {1, EULER_H, 0, -EULER_H, -1, -EULER_H, 0, EULER_H},
+                        SI[8] = {0, EULER_H, 1, EULER_H, 0, -EULER_H, -1, -EULER_H};
+    #undef EULER_H
     int    best = 0;
     double top  = -1;
     for (int i = 0; i < 8; i++) {
