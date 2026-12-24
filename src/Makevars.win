@@ -204,6 +204,7 @@ OBJECTS = \
   core/nb_glm.o \
   core/nestedness.o \
   core/neutral_model.o \
+  core/niche_breadth.o \
   core/norm_css.o \
   core/null_models.o \
   core/parallel.o \

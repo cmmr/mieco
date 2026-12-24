@@ -2829,7 +2829,7 @@ License:
    INCIDENTAL, OR CONSEQUENTIAL DAMAGES ARISING IN ANY WAY OUT OF THE USE
    OF THE PACKAGE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: R/niche_breadth.r src/niche_breadth.c
+Files: R/niche_breadth.r src/core/niche_breadth.c src/niche_breadth.c
 Copyright: Shuotao Zhou (EcoNiche's LICENSE gives the year as "202")
 Comment: niche_breadth(), niche_breadth_test() and niche_breadth_community()
  follow EcoNiche 1.0.3's niche_width_calc(), levins_calc_binned() and
