@@ -81,7 +81,14 @@ python/tests/
 cli/               main.c and the readers and writers of tables
 pyproject.toml     at the root
 CMakeLists.txt     at the root: the core, the CLI and the Python extension
+q2/                q2-mieco, the QIIME 2 plugin: Python only, its own pyproject.toml
+galaxy/            Galaxy tool XML, .shed.yml and test-data/
+conda/             a copy of the bioconda recipe, built in a workflow
 ```
+
+The last three are described under "Where the field installs and runs
+tools". The bioconda recipe itself and the nf-core modules are kept in
+those projects' repositories, not here.
 
 - **The core's files are under `src/`, and nowhere else.** `R CMD build`
   packages only what is inside the package's directory, and CRAN wants a
@@ -91,8 +98,8 @@ CMakeLists.txt     at the root: the core, the CLI and the Python extension
   - No symbolic links (Windows) and no git submodules: GitHub's source
     tarballs, which pak downloads, leave submodules out. Vendored code
     stays in the tree, as Zstandard's is.
-- **`.Rbuildignore`** gains `^python$`, `^cli$`, `^pyproject\.toml$` and
-  `^CMakeLists\.txt$`. pak builds a source package from the tree before
+- **`.Rbuildignore`** gains `^python$`, `^cli$`, `^q2$`, `^galaxy$`,
+  `^conda$`, `^pyproject\.toml$` and `^CMakeLists\.txt$`. pak builds a source package from the tree before
   it installs, so these never reach R, as `plans/` doesn't now.
 
 **The three builds, each from a clone or from GitHub directly:**
@@ -266,6 +273,77 @@ the duplication this plan is meant to avoid.
   BIOM (HDF5) would be a dependency: leave it to moxi's converters.
 - Writes TSV, and JSON for results with attributes.
 
+### Where the field installs and runs tools
+
+Decided against more language bindings for now (2026-12-24): R and Python
+are what nearly all microbiome analysis is written in, and the CLI serves
+the rest. These three reach more users than another language would, and
+each is a thin layer over the Python package or the CLI. A binding for
+another language (WebAssembly and Julia are the plausible ones) is left to
+later, and costs little then if the public API stays plain C with memory
+the caller owns.
+
+**1. Bioconda** (first: the other two install mieco from it).
+
+- The recipe is not in this repository: it is a `meta.yaml` in
+  `bioconda/bioconda-recipes`, which names a release's source tarball and
+  its checksum. One recipe can build both the CLI and the Python package
+  from that tarball, with the same `CMakeLists.txt`.
+- A copy is kept in `conda/` and built in a workflow, so that a release
+  is known to build before the pull request to bioconda is opened.
+- R packages reach conda through conda-forge, from CRAN, as `r-mieco`.
+  The names of the other two are an open decision (below).
+- Bioconda builds for Linux and macOS, not Windows.
+- Each bioconda package gets a container (BioContainers) without further
+  work, which is what Galaxy and nf-core run.
+
+**2. A QIIME 2 plugin** (`q2-mieco`), in `q2/`.
+
+- A second Python distribution, of Python only, with its own
+  `pyproject.toml`: it depends on `mieco` and on QIIME 2, which is
+  installed from conda and not from PyPI, so the main package must not
+  depend on it. It has no C, so it can be in a subdirectory
+  (`pip install "git+https://github.com/cmmr/mieco#subdirectory=q2"`).
+- It registers each function as a QIIME 2 method or visualizer, and
+  converts between QIIME 2's types and the binding's:
+  `FeatureTable[Frequency]` (a `biom.Table`, sparse) to a `mieco_table`
+  without making it dense, `Phylogeny[Rooted]`, `DistanceMatrix`,
+  `PCoAResults`, `SampleData[AlphaDiversity]`, and `Metadata` to a
+  `mieco_frame`.
+- A visualization is a directory with an `index.html`: the core's SVG and
+  the table behind the plot go in it. No matplotlib needed.
+- Tests need a QIIME 2 environment, so they run in their own workflow,
+  against the QIIME 2 release current then.
+- Several of mieco's methods were ported from QIIME 2 plugins
+  (q2-longitudinal, q2-sample-classifier, q2-diversity, q2-feature-table).
+  Say in each action's description which it follows, so users of both
+  know they are the same method.
+
+**3. Galaxy tools and nf-core modules**, over the CLI.
+
+- **Galaxy:** one tool XML per function or family in `galaxy/`, with
+  `.shed.yml` and small inputs in `galaxy/test-data/`; checked and
+  published to the Tool Shed with planemo. Each names the bioconda
+  package as its requirement.
+- **nf-core:** modules are in `nf-core/modules`, not here: one per
+  subcommand, each with a `meta.yml` and nf-test tests, running the
+  bioconda package's container.
+- **What they ask of the CLI:**
+  - `mieco --version`, and every subcommand's exit status non-zero on an
+    error, with the message on stderr;
+  - nothing interactive, and outputs only where the flags say;
+  - `--cpus`, which both set from what the job was given;
+  - tables as TSV or BIOM, since that is what these users have: moxi is
+    not a Galaxy datatype. This weighs against leaving BIOM to moxi's
+    converters ("The CLI").
+
+**All three from the schema.** A QIIME 2 action's parameters, a Galaxy
+tool's `<inputs>` and help, and a module's `meta.yml` are the arguments,
+their types, defaults and descriptions over again. Generate them from
+`schema_specs.r`, as the CLI's flags are ("Arguments, defaults and
+messages"); written by hand, they are three more copies to keep in step
+with 386 functions.
+
 
 ## Stages
 
@@ -299,6 +377,10 @@ results unchanged unless the stage says otherwise.
    `conqur()`) lean most on R's `glm.fit()` and `uniroot()` and come
    last. A method is offered in Python and the CLI only when all of it
    is in the core.
+8. **Bioconda, then the QIIME 2 plugin, Galaxy tools and nf-core
+   modules.** Bioconda can follow stage 2, with the pilot's functions;
+   the generated wrappers need stage 5. Each covers only the functions
+   that are whole in the core.
 
 What can stay R-only without harm: `alpha_gam()` (mgcv), conversion from
 and to phyloseq and its like, and anything a stage has not reached.
@@ -333,6 +415,16 @@ For the owner; none is settled.
 - **Names in Python:** the R names as they are (`beta_div()`), and
   results as numpy arrays and pandas data frames with the same
   attributes?
+- **Names outside R.** `mieco` on PyPI and on bioconda has not been
+  checked. On conda, one name for the CLI and the Python package
+  together, or two?
+- **The QIIME 2 plugin here or in its own repository?** Here, its tests
+  run against every change to the binding. On its own, as `q2-*` plugins
+  usually are, it can follow QIIME 2's releases without a mieco release.
+  This plan puts it in `q2/` until that becomes a burden.
+- **BIOM in the CLI:** HDF5 is a dependency the core must not have.
+  Read it in the CLI alone (linked only there), or convert before
+  mieco, in each wrapper?
 - **Boost.Math's licence** (BSL-1.0) is permissive but not on the
   README's list.
 - **Size.** Stages 1 and 2 touch every C file but change little in each.
