@@ -215,6 +215,7 @@ OBJECTS = \
   core/rng_dist.o \
   core/rq_simplex.o \
   core/runtime.o \
+  core/secom.o \
   core/simper.o \
   core/sparcc.o \
   core/titan.o \

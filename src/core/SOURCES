@@ -44,6 +44,7 @@ rng_binomial.c
 rng_dist.c
 rq_simplex.c
 runtime.c
+secom.c
 simper.c
 sparcc.c
 titan.c

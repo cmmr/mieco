@@ -579,7 +579,7 @@ License:
    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
    SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/ancombc.c R/ancombc.r R/ancombc_posthoc.r src/secom.c R/secom.r
+Files: src/ancombc.c R/ancombc.r R/ancombc_posthoc.r src/secom.c src/core/secom.c R/secom.r
 Copyright: 2013-- scikit-bio development team; Huang Lin
 Comment: ancombc() and ancombc2() are a C/R port of ancombc(), ancombc2() and
  _ancombc_core() with their helpers (_transform_data(), _estimate_params_dense(),
