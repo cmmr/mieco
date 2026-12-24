@@ -180,6 +180,7 @@ OBJECTS = \
   core/edger_glm.o \
   core/envfit.o \
   core/gower.o \
+  core/isomap.o \
   core/knn.o \
   core/lanczos.o \
   core/memory.o \
