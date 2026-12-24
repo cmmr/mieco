@@ -203,6 +203,7 @@ OBJECTS = \
   core/dca.o \
   core/decontam.o \
   core/deseq2.o \
+  core/diablo.o \
   core/diffusion_map.o \
   core/dirmult.o \
   core/dirmult_lm.o \

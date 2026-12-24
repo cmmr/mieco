@@ -33,6 +33,7 @@ dbrda.c
 dca.c
 decontam.c
 deseq2.c
+diablo.c
 diffusion_map.c
 dirmult.c
 dirmult_lm.c
