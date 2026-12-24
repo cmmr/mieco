@@ -269,8 +269,7 @@ plot_venn_proportional <- function (
   text <- text[text %in% has]
   shapes <- fit$shapes
   pl <- euler_labels(
-    shapes, nms[keep], vapply(text, sub_mask, 0), label[text], if (is.null(sub)) rep('', length(text)) else sub[text],
-    corner )
+    shapes, nms[keep], vapply(text, sub_mask, 0), label[text], if (is.null(sub)) rep('', length(text)) else sub[text] )
 
   # The window at the labels' scale, `pl$scale` inches to a unit.
   pin <- graphics::par('pin')
@@ -304,7 +303,7 @@ plot_venn_proportional <- function (
 # without its second line when need be; else outside, with a line to the
 # region. A set's name is outside its shape, touching nothing else; or,
 # for a set inside others, further out, with a line to its edge.
-euler_labels <- function (shapes, nms, masks, label, sub, corner) {
+euler_labels <- function (shapes, nms, masks, label, sub) {
 
   m   <- shapes
   m[, 5L] <- m[, 5L] * pi / 180
@@ -346,7 +345,7 @@ euler_labels <- function (shapes, nms, masks, label, sub, corner) {
     name_cex <- shrink
     nw  <- plot_text_w(nms, name_cex, 2) / 2 + 0.03
     nh  <- rep(plot_line_h(name_cex) * 0.42 + 0.02, k)
-    ch  <- if (nzchar(corner)) plot_line_h(0.85 * shrink) else 0
+    ch  <- plot_line_h(0.85 * shrink)                    # the corner's
     ph  <- pin[[2L]] - ch
 
     scale <- min(pin[[1L]] / W, ph / H)

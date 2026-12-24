@@ -115,6 +115,8 @@ expect_identical(euler_offset(m, 2L, integer(0), 1L, c(0, 0, 0)), m)
 m <- rbind(c(0, 0, 2, 2, 0), c(0.5, 0, 1, 1, 0), c(-1.5, 0, 0.4, 0.4, 0))
 a <- .Call(C_euler_areas, m)
 expect_equal(euler_offset(m, 2L, integer(0), 1L, a)[2, 2], 0)
+m <- rbind(c(0, 0, 10, 10, 0), c(8, 0, 1, 1, 0), c(3.6, -8, 0.1, 8, 0))
+expect_identical(euler_offset(m, 2L, integer(0), 1L, .Call(C_euler_areas, m)), m)   # the third is halfway
 # The same set twice.
 f <- euler_layout(c(0, 0, 7))
 expect_equal(f$area, c(0, 0, 7))
@@ -133,7 +135,7 @@ check_labels <- function (size, shape, w, h, nms = LETTERS[seq_len(log2(length(s
   graphics::plot.new()
   f    <- euler_layout(size, shape)
   mask <- which(f$area > 1e-6 * sum(size))
-  pl   <- euler_labels(f$shapes, nms, mask, format(size[mask]), rep('10%', length(mask)), 'In no group: 2')
+  pl   <- euler_labels(f$shapes, nms, mask, format(size[mask]), rep('10%', length(mask)))
   b    <- pl$boxes
   pin  <- graphics::par('pin')
   # (In a figure too small for its labels, some may stick out.)

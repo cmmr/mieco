@@ -474,7 +474,7 @@ static int lm_solve (const double *A, const double *g, double mu, int n, double 
       for (int c = 0; c < j; c++) v -= L[i * n + c] * L[j * n + c];
       if (i != j) L[i * n + j] = v / L[j * n + j];
       else if (v > 0) L[i * n + i] = sqrt(v);
-      else return 0;
+      else return 0;  // # nocov: the damping keeps it positive definite
     }
   }
   for (int i = 0; i < n; i++) {
