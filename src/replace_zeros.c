@@ -1,129 +1,10 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// Multiplicative zero replacement, replace_zeros_mult(), follows
-// multi_replace() and closure() from scikit-bio 0.7.4
-// (skbio/stats/composition/_base.py), under this license:
-//
-//   Copyright (c) 2013--, scikit-bio development team.
-//   All rights reserved.
-//
-//   Redistribution and use in source and binary forms, with or without
-//   modification, are permitted provided that the following conditions are
-//   met:
-//
-//   * Redistributions of source code must retain the above copyright notice,
-//     this list of conditions and the following disclaimer.
-//
-//   * Redistributions in binary form must reproduce the above copyright
-//     notice, this list of conditions and the following disclaimer in the
-//     documentation and/or other materials provided with the distribution.
-//
-//   * Neither the names scikit-bio, skbio, or biocore nor the names of its
-//     contributors may be used to endorse or promote products derived from
-//     this software without specific prior written permission.
-//
-//   THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS
-//   IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED
-//   TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
-//   PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER
-//   OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
-//   EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
-//   PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
-//   PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
-//   LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
-//   NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
-//   SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-//
-// np_pairwise_sum() follows pairwise_sum_DOUBLE() from numpy 2.x
-// (numpy/_core/src/umath/loops_utils.h.src), under this license:
-//
-//   Copyright (c) 2005-2025, NumPy Developers.
-//   All rights reserved.
-//
-//   Redistribution and use in source and binary forms, with or without
-//   modification, are permitted provided that the following conditions are
-//   met:
-//
-//   * Redistributions of source code must retain the above copyright
-//     notice, this list of conditions and the following disclaimer.
-//
-//   * Redistributions in binary form must reproduce the above
-//     copyright notice, this list of conditions and the following
-//     disclaimer in the documentation and/or other materials provided
-//     with the distribution.
-//
-//   * Neither the name of the NumPy Developers nor the names of any
-//     contributors may be used to endorse or promote products derived
-//     from this software without specific prior written permission.
-//
-//   THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
-//   "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
-//   LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
-//   A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
-//   OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
-//   SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
-//   LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
-//   DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
-//   THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
-//   (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
-//   OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-//
-// The rest of this file is Copyright 2026 mieco authors, under the MIT
-// license above.
-//
-// The zero replacements read any table type through the ecomatrix and
-// return a dense matrix in the input's orientation. Each sample is expanded
-// into a dense scratch vector, so its total is summed in numpy's pairwise
-// order (np.sum over a contiguous row), and the arithmetic is
-// multi_replace()'s, step for step: results are bit-identical to
-// scikit-bio's.
-//
-// The count zero multiplicative and Bayesian-multiplicative replacements
-// (C_replace_zeros_cmult) are a clean-room implementation: their formulas
-// were established from zCompositions' documentation and from the outputs
-// of its cmultRepl() (GPL; its source was not read), as recorded in
-// mieco's plans/zero_replacement.md.
+// The R binding of core/replace_zeros.c.
 
 #include "mieco.h"
-
-
-// numpy's pairwise summation (pairwise_sum_DOUBLE, see the license above),
-// which np.sum() uses along a
-// contiguous axis: sequential below 8 values, eight running sums up to 128,
-// and halves (at a multiple of 8) above.
-static double np_pairwise_sum(const double *a, int n) {
-
-  if (n < 8) {
-    double res = 0.;
-    for (int i = 0; i < n; i++) res += a[i];
-    return res;
-  }
-
-  if (n <= 128) {
-    double r[8];
-    int i;
-    for (int j = 0; j < 8; j++) r[j] = a[j];
-    for (i = 8; i < n - (n % 8); i += 8)
-      for (int j = 0; j < 8; j++) r[j] += a[i + j];
-    double res = ((r[0] + r[1]) + (r[2] + r[3])) +
-                 ((r[4] + r[5]) + (r[6] + r[7]));
-    for (; i < n; i++) res += a[i];
-    return res;
-  }
-
-  int n2 = n / 2;
-  n2 -= n2 % 8;
-  return np_pairwise_sum(a, n2) + np_pairwise_sum(a + n2, n - n2);
-}
-
-
-// Sample s of `em` as a dense vector of all its features.
-static void dense_sample(const ecomatrix_t *em, int s, double *x) {
-  memset(x, 0, sizeof(double) * (size_t) em->n_otus);
-  for (int e = em->pos_vec[s]; e < em->pos_vec[s + 1]; e++)
-    x[em->otu_vec[e]] += em->val_vec[e];
-}
+#include "replace_zeros.h"
 
 
 //======================================================
@@ -143,21 +24,8 @@ SEXP C_zero_counts(SEXP sexp_counts, SEXP sexp_margin) {
 
   SEXP sexp_sz = PROTECT(allocVector(INTSXP, ns));
   SEXP sexp_fn = PROTECT(allocVector(INTSXP, D));
-  int *sz = INTEGER(sexp_sz);
-  int *fn = INTEGER(sexp_fn);
-  memset(fn, 0, sizeof(int) * (size_t) D);
 
-  double *x = (double *) R_alloc((size_t) D, sizeof(double));
-
-  for (int s = 0; s < ns; s++) {
-    dense_sample(em, s, x);
-    int nz = 0;
-    for (int o = 0; o < D; o++) {
-      if (x[o] == 0) nz++;
-      else           fn[o]++;
-    }
-    sz[s] = nz;
-  }
+  zero_counts(em, INTEGER(sexp_sz), INTEGER(sexp_fn));
 
   SEXP result = PROTECT(allocVector(VECSXP, 2));
   SEXP names  = PROTECT(allocVector(STRSXP, 2));
@@ -181,8 +49,7 @@ SEXP C_zero_counts(SEXP sexp_counts, SEXP sexp_margin) {
 // can't turn pow(x, 2) into x * x.
 //======================================================
 SEXP C_mult_default_delta(SEXP sexp_D) {
-  volatile double two = 2.0;
-  return ScalarReal(pow(1.0 / (double) asInteger(sexp_D), two));
+  return ScalarReal(mult_default_delta(asInteger(sexp_D)));
 }
 
 
@@ -209,37 +76,12 @@ SEXP C_replace_zeros_mult(SEXP sexp_counts, SEXP sexp_margin, SEXP sexp_delta) {
   init_n_ptrs(10);
   ecomatrix_t *em = new_ecomatrix(sexp_counts, sexp_margin);
 
-  int     ns      = em->n_samples;
-  int     D       = em->n_otus;
-  double *delta   = REAL(sexp_delta);
-  int     n_delta = length(sexp_delta);
+  int ns = em->n_samples;
+  int D  = em->n_otus;
 
   SEXP result = PROTECT(margin == 1 ? allocMatrix(REALSXP, ns, D) : allocMatrix(REALSXP, D, ns));
-  double *out = REAL(result);
 
-  double *x = (double *) R_alloc((size_t) D, sizeof(double));
-
-  for (int s = 0; s < ns; s++) {
-
-    dense_sample(em, s, x);
-
-    // closure(), then its zeros (as skbio, of the proportions).
-    double tot = np_pairwise_sum(x, D);
-    int    nz  = 0;
-    for (int o = 0; o < D; o++) {
-      x[o] = x[o] / tot;
-      if (x[o] == 0) nz++;
-    }
-
-    double d     = delta[n_delta == 1 ? 0 : s];
-    double zcnts = 1 - (double) nz * d;
-
-    for (int o = 0; o < D; o++) {
-      double v = (x[o] == 0) ? d : zcnts * x[o];
-      if (margin == 1) out[s + (size_t) ns * o] = v;
-      else             out[o + (size_t) D * s]  = v;
-    }
-  }
+  replace_zeros_mult(em, margin, REAL(sexp_delta), length(sexp_delta), REAL(result));
 
   free_all();
   UNPROTECT(1);
@@ -297,74 +139,11 @@ SEXP C_replace_zeros_cmult(
   int ns = em->n_samples;
   int D  = em->n_otus;
 
-  double *x     = (double *) R_alloc((size_t) D,  sizeof(double));
-  double *depth = (double *) R_alloc((size_t) ns, sizeof(double));
-  double *csum  = (double *) R_alloc((size_t) D,  sizeof(double));
-  double *cmin  = (double *) R_alloc((size_t) D,  sizeof(double));
-  double  total = 0;
-
-  for (int o = 0; o < D; o++) { csum[o] = 0; cmin[o] = R_PosInf; }
-
-  // Pass 1: depths, feature totals, and each feature's smallest observed
-  // proportion. Summed in sample order, then feature order.
-  for (int s = 0; s < ns; s++) {
-    dense_sample(em, s, x);
-    double n = 0;
-    for (int o = 0; o < D; o++) n += x[o];
-    depth[s] = n;
-    total   += n;
-    for (int o = 0; o < D; o++) {
-      if (x[o] == 0) continue;
-      csum[o] += x[o];
-      double p = x[o] / n;
-      if (p < cmin[o]) cmin[o] = p;
-    }
-  }
-
   SEXP sexp_res  = PROTECT(margin == 1 ? allocMatrix(REALSXP, ns, D) : allocMatrix(REALSXP, D, ns));
   SEXP sexp_kept = PROTECT(allocVector(REALSXP, ns));
-  double *out  = REAL(sexp_res);
-  double *kept = REAL(sexp_kept);
-  double  n_adjusted = 0;
 
-  double *r = (double *) R_alloc((size_t) D, sizeof(double));
-
-  // Pass 2: each sample.
-  for (int s = 0; s < ns; s++) {
-
-    dense_sample(em, s, x);
-    double n    = depth[s];
-    double rest = total - n;  // the other samples' depths
-
-    double str = 0;  // s_i
-    if      (code == 1) str = (double) D;
-    else if (code == 2) str = sqrt(n);
-    else if (code == 3) {
-      double lsum = 0;
-      for (int o = 0; o < D; o++) lsum += log((csum[o] - x[o]) / rest);
-      str = 1 / exp(lsum / D);
-    }
-
-    double imputed = 0;
-    for (int o = 0; o < D; o++) {
-      if (x[o] != 0) continue;
-      double v = (code == 0)
-        ? frac * threshold / n
-        : str * ((csum[o] - x[o]) / rest) / (n + str);
-      if (adjust && v > cmin[o]) { v = frac * cmin[o]; n_adjusted++; }
-      r[o]     = v;
-      imputed += v;
-    }
-
-    double k = 1 - imputed;
-    kept[s]  = k;
-
-    for (int o = 0; o < D; o++) {
-      double v = (x[o] == 0) ? r[o] : x[o] / n * k;
-      if (margin == 1) out[s + (size_t) ns * o] = v;
-      else             out[o + (size_t) D * s]  = v;
-    }
-  }
+  double n_adjusted = replace_zeros_cmult(
+    em, margin, code, frac, threshold, adjust, REAL(sexp_res), REAL(sexp_kept) );
 
   SEXP result = PROTECT(allocVector(VECSXP, 3));
   SEXP names  = PROTECT(allocVector(STRSXP, 3));

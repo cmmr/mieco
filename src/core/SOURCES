@@ -16,6 +16,7 @@ pcg_basic.c
 permute.c
 rank_tests.c
 rarefied.c
+replace_zeros.c
 rng_binomial.c
 rng_dist.c
 runtime.c
