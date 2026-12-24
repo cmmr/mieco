@@ -254,7 +254,7 @@ License:
 
 
 Files: src/nmds.c src/tsne.c src/isomap.c src/plsda.c src/lda.c R/nmds.r
-   R/mds.r R/tsne.r R/isomap.r R/plsda.r R/lda.r src/random_forest.c
+   R/mds.r R/tsne.r R/isomap.r R/plsda.r R/lda.r src/random_forest.c src/core/random_forest.c
    R/random_forest.r src/spiec_easi.c
 Copyright: 2007-2026 The scikit-learn developers
 Comment: Ported from scikit-learn 1.9.1: the SMACOF iteration (metric and
@@ -952,7 +952,7 @@ License:
    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
    SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/replace_zeros.c src/random_forest.c
+Files: src/replace_zeros.c src/random_forest.c src/core/random_forest.c
 Copyright: 2005-2025 NumPy Developers
 Comment: np_pairwise_sum() follows pairwise_sum_DOUBLE() from numpy 2.x
  (numpy/_core/src/umath/loops_utils.h.src), the summation np.sum() uses, so
@@ -2350,7 +2350,7 @@ License:
    ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
    POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/random_forest.c
+Files: src/random_forest.c src/core/random_forest.c
 Copyright: 1997-2002 Makoto Matsumoto and Takuji Nishimura
 Comment: The MT19937 generator of random_forest()'s parity mode
  (mt19937_seed(), mt_gen(), mt_next()), as numpy's legacy RandomState carries it
