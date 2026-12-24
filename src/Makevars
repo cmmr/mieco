@@ -170,6 +170,7 @@ OBJECTS = \
   valencia.o \
   wilcox_dist.o \
   core/anosim.o \
+  core/bioenv.o \
   core/cqr_simplex.o \
   core/ecomatrix.o \
   core/edger_glm.o \

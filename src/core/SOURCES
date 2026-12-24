@@ -1,4 +1,5 @@
 anosim.c
+bioenv.c
 cqr_simplex.c
 ecomatrix.c
 edger_glm.c
