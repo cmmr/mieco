@@ -4143,3 +4143,6 @@
     the data's summary says it will take, and why it leaves out the others.
   * `mieco_data()` finds what is `constant` within each column in 0.1 s for 150
     columns of 5,000 samples, not 10 s.
+  * A rule's message no longer says that `split` is not given, nor that an
+    argument is given which it names already: `` "`groups` must be the same in
+    all the samples of each of `plots`: ..." ``.

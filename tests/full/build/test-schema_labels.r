@@ -37,15 +37,25 @@
                    "`norm` must be \"percent\" or \"none\" when `transform` is \"logit\" or \"ast\".")
   w <- mieco_resolve('alpha_test', list(test = 'alpha_wilcoxon', groups = 'treatment'), meta)
   expect_identical(msgs(w), paste0("`groups` must have exactly 2 levels when `contrast` is not given and ",
-                                   "`pairwise` is FALSE and `split` is not given: \"treatment\" has 6 levels."))
+                                   "`pairwise` is FALSE: \"treatment\" has 6 levels."))
   expect_identical(w$params$p_adjust$why, "Only used when `pairwise` is TRUE or `split` is given.")
   expect_identical(w$choices$test$alpha_cor, "`groups` must be numeric: \"treatment\" is categorical.")
   expect_identical(msgs(mieco_resolve('da_test', list(test = 'edger_exact'))), c(
     paste0("`edger_exact` needs `groups` (or a `formula` of one variable): it compares the samples by one ",
            "variable (see the `design` column of the methods' list)."),
-    "`groups` must have exactly 2 levels when `contrast` is not given and `split` is not given." ))
+    "`groups` must have exactly 2 levels when `contrast` is not given." ))
   expect_identical(msgs(mieco_resolve('da_test', list(test = 'linda', groups = 'treatment', zeros = 'mult', pseudocount = 0.5))),
                    "`pseudocount` can't be given when `zeros` is given.")
+  # What tells the reader nothing is left out: that there is no split, which
+  # only one who knows of `split` would wonder about, and that an argument is
+  # given which the sentence names already.
+  expect_identical(msgs(mieco_resolve('permanova', list(groups = 'status', plots = 'treatment'), meta)),
+                   '`groups` must be the same in all the samples of each of `plots`: "status" changes within "treatment".')
+  expect_identical(msgs(mieco_resolve('permanova', list(groups = 'status', plots = 'one'), cbind(meta, one = 'k', stringsAsFactors = FALSE)))[[1L]],
+                   '`plots` must have at least 2 levels: "one" has 1 level.')
+  expect_identical(rule_when(list(when_null('split'))), '')
+  expect_identical(rule_when(list(when_null('contrast'), when_set('split'), when_set('plots')), 'groups'),
+                   '`contrast` is not given and `split` is given and `plots` is given')
   l <- mieco_resolve('count_ord', list(method = 'lda', groups = 'g'), wide)
   expect_identical(msgs(l), "`method = \"lda\"`: Needs more samples than features; the data have 10 samples and 40 features.")
   expect_identical(l$choices$method$dpcoa, "Needs a phylogenetic tree of the features, which the data don't have.")
@@ -56,12 +66,12 @@
   expect_identical(mieco_resolve('varpart', list(chisquare = TRUE))$choices$norm$hellinger,
                    "`norm` must be \"none\" when `chisquare` is TRUE.")
   expect_identical(msgs(mieco_resolve('lefse', list(groups = 'subject'), meta)), paste0(
-    "`groups` must have fewer levels than `boot_fraction` of the samples when `split` is not given: \"subject\" has 23 levels, ",
+    "`groups` must have fewer levels than `boot_fraction` of the samples: \"subject\" has 23 levels, ",
     "and `boot_fraction` (0.67) of 24 samples is 16."))
   expect_identical(msgs(mieco_resolve('first_differences', list(x = 'age', subjects = 'subject', states = 'age'), meta)),
                    "`subjects` must have no missing values: \"subject\" has 1 missing value.")
   expect_identical(mieco_resolve('dist_test', list(groups = 'treatment'), meta)$choices$test$mirkat,
-                   "`groups` must be numeric or have at most 2 levels when `test` is \"mirkat\" and `split` is not given: \"treatment\" has 6 levels.")
+                   "`groups` must be numeric or have at most 2 levels when `test` is \"mirkat\": \"treatment\" has 6 levels.")
   expect_identical(mieco_resolve('alpha_test', list(test = 'alpha_wilcoxon', groups = 'status'), meta)$params$strata_method$why,
                    "Only used when `strata` is given.")
   expect_identical(msgs(mieco_resolve('alpha_lm', list(groups = 'status', alternative = 'less'), meta)), paste0(
@@ -92,7 +102,7 @@
                    "Normalization must be one of: None, Percent, not \"clr\".")
   w <- mieco_resolve('alpha_test', list(test = 'alpha_wilcoxon', groups = 'treatment'), meta, labels = labs)
   expect_identical(msgs(w), paste0("Groups must have exactly 2 levels when Contrast is not given and ",
-                                   "Pairwise is FALSE and `split` is not given: \"treatment\" has 6 levels."))
+                                   "Pairwise is FALSE: \"treatment\" has 6 levels."))
   expect_identical(w$params$p_adjust$why, "Only used when Pairwise is TRUE or `split` is given.")
   # A registry's choices: its names, unless the labels give one.
   expect_identical(msgs(mieco_resolve('da_test', list(test = 'deseq2', groups = 'treatment'),

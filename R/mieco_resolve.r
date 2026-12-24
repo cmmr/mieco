@@ -572,6 +572,18 @@ rule_text <- function (c) {
   paste(p, 'is', '')  # nocov: every condition is one of the above
 }
 
+# The conditions of a rule that applies, in words: "`test` is \"mirkat\" and
+# `pairwise` is FALSE". Those that tell the reader nothing are left out:
+# that `split` is not given (it holds for everyone who doesn't split, and
+# splitting is no way round a rule), and that an argument is given which
+# `names`, those that the sentence itself names, already have ("`groups` must be
+# the same in all the samples of each of `plots`"). '' when none is left.
+rule_when <- function (when, names = character(0)) {
+  when <- Filter(function (c) !(isTRUE(c[['is_null']]) && c[['param']] == 'split') &&
+                   !(isTRUE(c[['not_null']]) && c[['param']] %in% names), when)
+  paste(vapply(when, rule_text, ''), collapse = ' and ')
+}
+
 # What a condition asks of its argument: "`lfc_threshold` must be greater
 # than 0"; negated, "`norm` can't be \"rclr\"".
 rule_must <- function (c, negate = FALSE) {
@@ -894,10 +906,12 @@ rule_problems <- function (rules, value, given, set, r_only, info = list(), skip
     if (any(used %in% skip)) next
     if (any(vapply(unlist(lapply(when, names_of)), r_only, logical(1)))) next
     if (!all(vapply(when, holds, logical(1)))) next
-    while_ <- if (length(when)) paste0(' when ', paste(vapply(when, rule_text, ''), collapse = ' and '))
     # The rule's reason, after its conditions: "...: Bray-Curtis needs ...".
-    if (is.character(r$why) && length(r$why) == 1L && nzchar(r$why))
-      while_ <- paste0(while_, ': ', r$why)
+    why    <- if (is.character(r$why) && length(r$why) == 1L && nzchar(r$why)) paste0(': ', r$why)
+    while_ <- function (x = NULL) {
+      txt <- rule_when(when, if (is.list(x)) names_of(x) else character(0))
+      paste0(if (nzchar(txt)) paste0(' when ', txt), why)
+    }
 
     for (key in c('one_of', 'any_of')) {
       el <- as.list(r[[key]])
@@ -909,35 +923,35 @@ rule_problems <- function (rules, value, given, set, r_only, info = list(), skip
       can <- if (n == 0L) Filter(function (x) offer(name(x)), el) else el
       if (!length(can)) can <- el
       if (length(can) == 1L && !is.list(can[[1L]]))
-        add(can[[1L]], paste0(msg_arg(can[[1L]]), ' is needed', while_, '.'), 'missing')
+        add(can[[1L]], paste0(msg_arg(can[[1L]]), ' is needed', while_(), '.'), 'missing')
       else
         add(name(can[[1L]]), paste0(
           if (key == 'one_of') 'Give exactly one of: ' else 'Give at least one of: ',
-          paste(vapply(can, says, ''), collapse = ', '), while_, '.'),
+          paste(vapply(can, says, ''), collapse = ', '), while_(), '.'),
           if (n == 0L) 'missing' else 'invalid' )
     }
 
     for (x in as.list(r$requires)) {
       of_data <- is.list(x) && identical(x$param, 'data') && is_data_cond(x)
       if ((r_only(name(x)) && !of_data) || ok(x)) next
-      if (!is.list(x)) { add(x, paste0(msg_arg(x), ' is needed', while_, '.'), 'missing'); next }
+      if (!is.list(x)) { add(x, paste0(msg_arg(x), ' is needed', while_(), '.'), 'missing'); next }
       v <- value(x$param)
       if (of_data) {
         miss <- Filter(function (k) (k$n_missing %||% 0) > 0, info$columns)
-        add(x$param, paste0('The metadata must have no missing values', while_, ': "', names(miss)[[1L]], '" has ',
+        add(x$param, paste0('The metadata must have no missing values', while_(), ': "', names(miss)[[1L]], '" has ',
                             miss[[1L]]$n_missing, if (miss[[1L]]$n_missing == 1) ' missing value.' else ' missing values.'), 'data')
       }
       else if (is_data_cond(x) && !is.null(v)) {
         fact <- cond_fact(x, v, info, value)
-        add(x$param, paste0(rule_must(x), while_, if (!is.null(fact)) paste0(': ', fact), '.'), 'data')
+        add(x$param, paste0(rule_must(x), while_(x), if (!is.null(fact)) paste0(': ', fact), '.'), 'data')
       }
-      else add(x$param, paste0(rule_must(x), while_, '.'), if (is.null(v)) 'missing' else 'invalid')
+      else add(x$param, paste0(rule_must(x), while_(x), '.'), if (is.null(v)) 'missing' else 'invalid')
     }
 
     for (x in as.list(r$forbids)) {
       if (r_only(name(x)) || !hit(x)) next
-      if (is.list(x)) add(x$param, paste0(rule_must(x, negate = TRUE), while_, '.'), 'invalid')
-      else            add(x, paste0(msg_arg(x), ' can\'t be given', while_, '.'), 'invalid')
+      if (is.list(x)) add(x$param, paste0(rule_must(x, negate = TRUE), while_(x), '.'), 'invalid')
+      else            add(x, paste0(msg_arg(x), ' can\'t be given', while_(), '.'), 'invalid')
     }
   }
   out
@@ -1440,7 +1454,7 @@ resolve_params <- function (fn, specs, mspecs, rules, row, st, info, k) {
     if (!all(vapply(r$when, function (c) rule_holds(c, st$value(paste0('', c$param)), info, st$value), logical(1)))) next
     for (nm in intersect(as.character(Filter(is.character, as.list(r$forbids))), names(act)))
       if (isTRUE(act[[nm]]$active))
-        act[[nm]] <- list(active = FALSE, why = paste0('Can\'t be given when ', paste(vapply(r$when, rule_text, ''), collapse = ' and '), '.'))
+        act[[nm]] <- list(active = FALSE, why = paste0('Can\'t be given when ', rule_when(r$when), '.'))
   }
 
   # (`default_columns` for the arguments that have them alone.)
