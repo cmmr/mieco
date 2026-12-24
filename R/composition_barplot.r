@@ -382,7 +382,7 @@ cb_table <- function (P, codes, lev, info = NULL, level = NULL, drawn = rep(TRUE
   P    <- P[, drawn, drop = FALSE]
   each <- function (v) rep(v[drawn], each = nrow(P))
   out  <- list(sample = rep(colnames(P), each = nrow(P)))
-  if (!is.null(codes)) out$group <- factor(lev[each(codes)], lev[!is.na(lev)])
+  if (!is.null(codes)) out$group <- factor(lev[each(codes)], intersect(lev[!is.na(lev)], lev[codes[drawn]]))
   out$feature    <- rep(rownames(P), ncol(P))
   out$proportion <- as.vector(P)
   if (!is.null(info)) out <- c(stats::setNames(list(each(level)), split_column(info$by, names(out))), out)
