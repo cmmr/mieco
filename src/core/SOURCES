@@ -1,4 +1,5 @@
 ancom.c
+ancombc.c
 coda_diagnostics.c
 corncob.c
 da_tests.c
