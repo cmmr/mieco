@@ -67,19 +67,73 @@ Counts are of lines that are neither blank nor comments.
 
 ### Layout
 
-One repository, with the core where the R package can build it.
+One repository. The R package stays at its root, so that
+`pak::pak('cmmr/mieco')` installs it as now; the Python package and the
+CLI are built from the same tree, and reach into `src/core/`.
 
 ```
-src/core/      libmieco: no R headers. mieco.h is its public header.
-src/           the R binding: SEXP in, SEXP out, one thin file per family
-python/        the Python package (cffi or a C extension, numpy arrays)
-cli/           main.c and the readers and writers of tables
+DESCRIPTION  NAMESPACE  R/  man/  tests/  inst/  vignettes/   the R package, as now
+src/               the R binding: SEXP in, SEXP out, one thin file per
+                   family; Makevars and Makevars.win
+src/core/          libmieco: no R headers. mieco.h is its public header.
+python/mieco/      the Python package (cffi or a C extension, numpy arrays)
+python/tests/
+cli/               main.c and the readers and writers of tables
+pyproject.toml     at the root
+CMakeLists.txt     at the root: the core, the CLI and the Python extension
 ```
 
-CRAN wants a package that builds from its own tarball, so the R package
-compiles `src/core/` itself (as it compiles `src/moxi/` now) and never
-links a `libmieco` installed elsewhere. Python wheels and the CLI build
-the same files with CMake or a plain Makefile.
+- **The core's files are under `src/`, and nowhere else.** `R CMD build`
+  packages only what is inside the package's directory, and CRAN wants a
+  package that builds from its own tarball: the R package compiles
+  `src/core/` itself (as it compiles `src/moxi/` now) and never links a
+  `libmieco` installed elsewhere.
+  - No symbolic links (Windows) and no git submodules: GitHub's source
+    tarballs, which pak downloads, leave submodules out. Vendored code
+    stays in the tree, as Zstandard's is.
+- **`.Rbuildignore`** gains `^python$`, `^cli$`, `^pyproject\.toml$` and
+  `^CMakeLists\.txt$`. pak builds a source package from the tree before
+  it installs, so these never reach R, as `plans/` doesn't now.
+
+**The three builds, each from a clone or from GitHub directly:**
+
+| | Command | Built by | Needs |
+|:--|:--|:--|:--|
+| R | `pak::pak('cmmr/mieco')` | `src/Makevars`, `src/Makevars.win` | a C compiler and make (Rtools, Xcode's command line tools, `r-base-dev`): what a source install needs now |
+| Python | `pip install git+https://github.com/cmmr/mieco` | scikit-build-core, which runs `CMakeLists.txt` | a C compiler; pip fetches CMake itself |
+| CLI | `cmake -B build && cmake --build build && cmake --install build` | `CMakeLists.txt` | a C compiler and CMake |
+
+- **R never needs CMake.** Nothing in `Makevars` calls it, and
+  `CMakeLists.txt` is not in the source package.
+- **`Makevars` lists the core's objects by name** (`OBJECTS = ...`, in
+  both files). R compiles only the `.c` files directly in `src/`, and
+  `$(wildcard core/*.c)` is a GNU make extension, which CRAN lets a
+  package use only if it declares `SystemRequirements: GNU make`. A
+  script under `data-raw/` writes the list.
+- **`pyproject.toml` is at the root, not in `python/`.** A source
+  distribution holds only what is under the directory of its
+  `pyproject.toml`, so one in `python/` could not include `src/core/`.
+  It names the package's directory (`python/mieco`), since Python's tools
+  would otherwise take `src/` to be it.
+- **`CMakeLists.txt` unpacks `src/moxi/zstd.tar.gz`** as `Makevars` does.
+
+**What two build descriptions cost:**
+
+- `Makevars` and `CMakeLists.txt` each name the core's files and flags.
+  A workflow builds and tests all three on every push; a check fails if
+  a `.c` file under `src/core/` is missing from either list. (The rule
+  against fused multiply-adds is a pragma in `mieco.h`, so both get it.)
+- **One version number:** `DESCRIPTION`'s. `pyproject.toml` and CMake
+  read it from there.
+- **Licence files:** R's `LICENSE` is the two lines CRAN asks for;
+  `pyproject.toml` points at `LICENSE.md` and `inst/COPYRIGHTS`.
+
+**Releases** are what most users should install, because they can be
+binaries: CRAN or r-universe for R (`pak::pak('cmmr/mieco@v0.2.0')` for a
+tag from source), wheels built with cibuildwheel on PyPI (whether the
+name `mieco` is free there has not been checked), and executables
+attached to the GitHub release. The default branch is for developers and
+for fixes not yet released.
 
 ### The call convention
 
