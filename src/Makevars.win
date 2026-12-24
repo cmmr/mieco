@@ -247,6 +247,7 @@ OBJECTS = \
   core/maaslin3.o \
   core/mantel.o \
   core/memory.o \
+  core/metagenomeseq.o \
   core/mirkat.o \
   core/moran_i.o \
   core/mrpp.o \

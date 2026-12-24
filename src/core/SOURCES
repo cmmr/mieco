@@ -75,6 +75,7 @@ maaslin2.c
 maaslin3.c
 mantel.c
 memory.c
+metagenomeseq.c
 mirkat.c
 moran_i.c
 mrpp.c
