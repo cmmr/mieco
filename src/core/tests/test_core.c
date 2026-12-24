@@ -29,6 +29,14 @@ static int call_ok (double **out) {
     for (int i = 0; i < 1000; i++) x[i] = i;
     long double *y = alloc_ldouble(10);
     CHECK(((uintptr_t) y & 15) == 0);
+    // Scratch released before the call ends, newest first.
+    void   *mark = mi_mark();
+    double *big  = (double *) mi_alloc(1 << 16, sizeof(double));
+    big[0] = 1;
+    (void) mi_alloc(16, 1);
+    mi_release(mark);
+    mi_release(mark);   // Nothing since: nothing freed.
+    x[999] = 999;       // What came before the mark is still there.
     *out = x;   // Not to be read after mi_end(): only its address is.
   }
   return mi_end();

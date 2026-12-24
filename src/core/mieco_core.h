@@ -9,6 +9,7 @@
 // What the C under src/ took from R, the core takes from here:
 //
 //   R_alloc()                 mi_alloc()             freed when the call returns
+//   vmaxget(), vmaxset()      mi_mark(), mi_release()
 //   error()                   mi_error()             does not return
 //   mieco_input_error()       mi_input_error()       does not return
 //   warning()                 mi_warning()
@@ -137,6 +138,12 @@ typedef struct {
   // Text for the user (R: the console; the core's own: stdout).
   void (*print)(const char *msg);
 
+  // mark() gives the state of alloc()'s memory, and release() frees all
+  // that alloc() gave since that mark: for scratch too large to keep
+  // until the call returns (R: vmaxget() and vmaxset()).
+  void *(*mark)(void);
+  void  (*release)(void *mark);
+
 } mi_hooks_t;
 
 // Called once by a binding as it loads, before any other call. A NULL
@@ -144,6 +151,8 @@ typedef struct {
 void mi_set_hooks(const mi_hooks_t *hooks);
 
 void *mi_alloc(size_t n, int size);
+void *mi_mark(void);
+void  mi_release(void *mark);
 MI_NORET void mi_error(const char *fmt, ...) MI_PRINTF(1, 2);
 MI_NORET void mi_input_error(const char *arg, const char *sample, const char *fmt, ...) MI_PRINTF(3, 4);
 void  mi_warning(const char *fmt, ...) MI_PRINTF(1, 2);
@@ -188,6 +197,8 @@ typedef struct {
   double (*trigamma)(double);
   double (*choose)(double, double);
   double (*lchoose)(double, double);
+  double (*df)(double, double, double, int);
+  double (*plogis)(double, double, double, int, int);
 } mi_math_t;
 
 // As mi_set_hooks(): once, as the binding loads; a NULL member keeps the
@@ -212,6 +223,8 @@ double mi_digamma(double x);
 double mi_trigamma(double x);
 double mi_choose(double n, double k);
 double mi_lchoose(double n, double k);
+double mi_df(double x, double df1, double df2, int give_log);
+double mi_plogis(double x, double location, double scale, int lower_tail, int log_p);
 
 // Text for the user, where R's binding has Rprintf().
 void mi_printf(const char *fmt, ...) MI_PRINTF(1, 2);

@@ -47,6 +47,14 @@ static int r_interrupted (void) {
   return R_ToplevelExec(check_interrupt_fn, NULL) == FALSE;
 }
 
+static void *r_mark (void) {
+  return vmaxget();
+}
+
+static void r_release (void *mark) {
+  vmaxset(mark);
+}
+
 static void r_print (const char *msg) {
   Rprintf("%s", msg);
 }
@@ -66,10 +74,16 @@ static const char *r_sample_name (const ecomatrix_t *em, int s) {
   return NULL;
 }
 
+// df() is the F density in Rmath.h; mieco.h has no other use of the name.
+static double r_df (double x, double df1, double df2, int give_log) {
+  return Rf_df(x, df1, df2, give_log);
+}
+
 void init_r_hooks (void) {
   mi_hooks_t h = {
     r_alloc, r_error, r_input_error, r_warning,
-    r_check_interrupt, r_interrupted, r_print
+    r_check_interrupt, r_interrupted, r_print,
+    r_mark, r_release
   };
   mi_set_hooks(&h);
 
@@ -92,7 +106,9 @@ void init_r_hooks (void) {
     digamma,
     trigamma,
     choose,
-    lchoose
+    lchoose,
+    r_df,
+    plogis
   };
   mi_set_math(&m);
 

@@ -44,6 +44,20 @@ static void arena_free (void) {
   }
 }
 
+static void *own_mark (void) {
+  return (void *) arena;
+}
+
+// Blocks are listed newest first, so those since the mark are the ones
+// before it.
+static void own_release (void *mark) {
+  while (arena && (void *) arena != mark) {
+    arena_block_t *next = arena->next;
+    free(arena);
+    arena = next;
+  }
+}
+
 static void *own_alloc (size_t n, int size) {
   size_t sz = (size_t) size;
   if (sz && n > (SIZE_MAX - sizeof(arena_block_t)) / sz)
@@ -108,7 +122,8 @@ static void own_print (const char *msg) {
 
 static mi_hooks_t hooks = {
   own_alloc, own_error, own_input_error, own_warning,
-  own_check_interrupt, own_interrupted, own_print
+  own_check_interrupt, own_interrupted, own_print,
+  own_mark, own_release
 };
 
 void mi_set_hooks (const mi_hooks_t *h) {
@@ -119,6 +134,8 @@ void mi_set_hooks (const mi_hooks_t *h) {
   if (h->check_interrupt) hooks.check_interrupt = h->check_interrupt;
   if (h->interrupted)     hooks.interrupted     = h->interrupted;
   if (h->print)           hooks.print           = h->print;
+  if (h->mark)            hooks.mark            = h->mark;
+  if (h->release)         hooks.release         = h->release;
 }
 
 
@@ -128,6 +145,14 @@ void mi_set_hooks (const mi_hooks_t *h) {
 
 void *mi_alloc (size_t n, int size) {
   return hooks.alloc(n, size);
+}
+
+void *mi_mark (void) {
+  return hooks.mark();
+}
+
+void mi_release (void *mark) {
+  hooks.release(mark);
 }
 
 // Messages are written here before the hook is called: main thread only,
@@ -313,6 +338,21 @@ static double own_lchoose (double n, double k) {
   (void) k;
   no_math("lchoose");
 }
+static double own_df (double x, double df1, double df2, int give_log) {
+  (void) x;
+  (void) df1;
+  (void) df2;
+  (void) give_log;
+  no_math("df");
+}
+static double own_plogis (double x, double location, double scale, int lower_tail, int log_p) {
+  (void) x;
+  (void) location;
+  (void) scale;
+  (void) lower_tail;
+  (void) log_p;
+  no_math("plogis");
+}
 
 static mi_math_t math = {
   own_pt,
@@ -332,7 +372,9 @@ static mi_math_t math = {
   own_digamma,
   own_trigamma,
   own_choose,
-  own_lchoose
+  own_lchoose,
+  own_df,
+  own_plogis
 };
 
 void mi_set_math (const mi_math_t *m) {
@@ -354,6 +396,8 @@ void mi_set_math (const mi_math_t *m) {
   if (m->trigamma) math.trigamma = m->trigamma;
   if (m->choose) math.choose = m->choose;
   if (m->lchoose) math.lchoose = m->lchoose;
+  if (m->df) math.df = m->df;
+  if (m->plogis) math.plogis = m->plogis;
 }
 
 double mi_pt (double x, double n, int lower_tail, int log_p) { return math.pt(x, n, lower_tail, log_p); }
@@ -374,6 +418,8 @@ double mi_digamma (double x) { return math.digamma(x); }
 double mi_trigamma (double x) { return math.trigamma(x); }
 double mi_choose (double n, double k) { return math.choose(n, k); }
 double mi_lchoose (double n, double k) { return math.lchoose(n, k); }
+double mi_df (double x, double df1, double df2, int give_log) { return math.df(x, df1, df2, give_log); }
+double mi_plogis (double x, double location, double scale, int lower_tail, int log_p) { return math.plogis(x, location, scale, lower_tail, log_p); }
 
 //======================================================
 // The guarded entry point.
