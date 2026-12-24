@@ -202,5 +202,6 @@ OBJECTS = \
   core/rank_tests.o \
   core/rng_binomial.o \
   core/rng_dist.o \
-  core/runtime.o
+  core/runtime.o \
+  core/tsne.o
 # END objects

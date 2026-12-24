@@ -253,9 +253,9 @@ License:
    limitations under the License.
 
 
-Files: src/nmds.c src/core/nmds.c src/tsne.c src/isomap.c src/core/isomap.c
-   src/plsda.c src/lda.c R/nmds.r R/mds.r R/tsne.r R/isomap.r R/plsda.r R/lda.r
-   src/random_forest.c R/random_forest.r src/spiec_easi.c
+Files: src/nmds.c src/core/nmds.c src/tsne.c src/core/tsne.c src/isomap.c
+   src/core/isomap.c src/plsda.c src/lda.c R/nmds.r R/mds.r R/tsne.r R/isomap.r
+   R/plsda.r R/lda.r src/random_forest.c R/random_forest.r src/spiec_easi.c
 Copyright: 2007-2026 The scikit-learn developers
 Comment: Ported from scikit-learn 1.9.1: the SMACOF iteration (metric and
    non-metric) and isotonic regression in src/nmds.c (sklearn/manifold/_mds.py,
