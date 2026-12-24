@@ -10,20 +10,24 @@
 
 
 //======================================================
-// .Call(C_alpha_div, ...), as src/alpha_div.c does it.
+// .Call(C_alpha_div, ...), as src/alpha_div.c does it,
+// for a function with a tree or without.
 //======================================================
 static mi_node *alpha_kernel (const mi_frame_t *f, int algorithm, double param) {
   
   init_n_ptrs(16);
   
-  ecomatrix_t   *em  = mi_table_matrix(&f->counts, f->margin);
+  int            by_tip = f->tree_node != NULL;
+  ecomatrix_t   *em  = by_tip ? mi_table_by_tip(&f->counts, f->margin, &f->tree)
+                              : mi_table_matrix(&f->counts, f->margin);
+  ecotree_t     *et  = by_tip ? mi_tree_nodes(&f->tree) : NULL;
   const mi_node *ids = mi_table_names(&f->counts, f->margin);
   
   mi_pool *pool = mi_result_pool();
   mi_node *v    = mi_node_new(pool, MI_T_DOUBLE, em->n_samples);
   if (ids) mi_node_set_attr(pool, v, "names", mi_result_node(ids));
   
-  alpha_div(algorithm, em, f->norm, f->cpus, param, NULL, v->v.d);
+  alpha_div(algorithm, em, f->norm, f->cpus, param, et, v->v.d);
   
   free_all();
   return v;
@@ -52,6 +56,13 @@ static const char *q_order (const mi_frame_t *f) {
   return mi_text("q = %s", mi_format(f->q));
 }
 
+// Only when it is not the default (R's all.equal()).
+static const char *theta_order (const mi_frame_t *f) {
+  double diff = fabs(f->theta - 0.5);
+  if (f->theta > 1.5e-8) diff /= f->theta;
+  return diff > 1.490116119384765625e-8 ? mi_text("theta = %s", mi_format(f->theta)) : NULL;
+}
+
 
 //======================================================
 // The functions' arguments.
@@ -70,6 +81,15 @@ static const mi_arg_t ARGS_FISHER[] = {
 
 static const mi_arg_t ARGS_Q[] = {
   MI_ARG("counts"), MI_ARG_DBL("q", 2), MI_ARG_INT("margin", 1), MI_ARG_CPUS, MI_ARGS_END };
+
+static const mi_arg_t ARGS_TREE[] = {
+  MI_ARG("counts"), MI_ARG_NULL("tree"), MI_ARG_INT("margin", 1), MI_ARG_CPUS, MI_ARGS_END };
+
+static const mi_arg_t ARGS_TREE_Q[] = {
+  MI_ARG("counts"), MI_ARG_NULL("tree"), MI_ARG_DBL("q", 2), MI_ARG_INT("margin", 1), MI_ARG_CPUS, MI_ARGS_END };
+
+static const mi_arg_t ARGS_TREE_THETA[] = {
+  MI_ARG("counts"), MI_ARG_NULL("tree"), MI_ARG_DBL("theta", 0.5), MI_ARG_INT("margin", 1), MI_ARG_CPUS, MI_ARGS_END };
 
 
 //======================================================
@@ -280,6 +300,41 @@ static mi_node *run_tsallis (const mi_node *args) {
   return alpha_values_result(&f, alpha_kernel(&f, ADIV_TSALLIS, f.q), "tsallis", q_order(&f));
 }
 
+static mi_node *run_faith (const mi_node *args) {
+  mi_frame_t f;
+  mi_frame_begin(&f, "faith", args);
+  mi_frame_norm(&f, NORM_NONE);
+  mi_validate_args(&f);
+  mi_warn_unrooted(&f);
+  return alpha_values_result(&f, alpha_kernel(&f, ADIV_FAITH, 0), "faith", NULL);
+}
+
+static mi_node *run_hill_phylo (const mi_node *args) {
+  mi_frame_t f;
+  mi_frame_begin(&f, "hill_phylo", args);
+  mi_frame_norm(&f, NORM_NONE);
+  mi_validate_args(&f);
+  mi_warn_unrooted(&f);
+  return alpha_values_result(&f, alpha_kernel(&f, ADIV_HILL_PHYLO, f.q), "hill_phylo", q_order(&f));
+}
+
+static mi_node *run_shannon_phylo (const mi_node *args) {
+  mi_frame_t f;
+  mi_frame_begin(&f, "shannon_phylo", args);
+  mi_frame_norm(&f, NORM_NONE);
+  mi_validate_args(&f);
+  mi_warn_unrooted(&f);
+  return alpha_values_result(&f, alpha_kernel(&f, ADIV_SHANNON_PHYLO, 0), "shannon_phylo", NULL);
+}
+
+static mi_node *run_bwpd (const mi_node *args) {
+  mi_frame_t f;
+  mi_frame_begin(&f, "bwpd", args);
+  mi_frame_norm(&f, NORM_NONE);
+  mi_validate_args(&f);
+  return alpha_values_result(&f, alpha_kernel(&f, ADIV_BWPD, f.theta), "bwpd", theta_order(&f));
+}
+
 const mi_fn_t FNS_ALPHA[] = {
   { "ace",               run_ace,               ARGS_ACE },
   { "berger",            run_berger,            ARGS_ALPHA },
@@ -305,5 +360,9 @@ const mi_fn_t FNS_ALPHA[] = {
   { "simpson_evenness",  run_simpson_evenness,  ARGS_ALPHA },
   { "strong",            run_strong,            ARGS_ALPHA },
   { "tsallis",           run_tsallis,           ARGS_Q },
+  { "faith",             run_faith,             ARGS_TREE },
+  { "hill_phylo",        run_hill_phylo,        ARGS_TREE_Q },
+  { "shannon_phylo",     run_shannon_phylo,     ARGS_TREE },
+  { "bwpd",              run_bwpd,              ARGS_TREE_THETA },
   { NULL, NULL, NULL }
 };

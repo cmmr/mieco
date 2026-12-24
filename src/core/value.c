@@ -23,6 +23,7 @@ struct mi_pool {
 // call's, raised as any other; outside a call, a NULL for the binding.
 int mi_call_depth = 0;
 
+// # nocov start: R's calls have no pool (test_core.c)
 mi_pool *mi_pool_new (void) {
   mi_pool *pool = (mi_pool *) malloc(sizeof(mi_pool));
   if (pool) pool->blocks = NULL;
@@ -38,18 +39,19 @@ void mi_pool_free (mi_pool *pool) {
   }
   free(pool);
 }
+// # nocov end
 
 void *mi_pool_alloc (mi_pool *pool, size_t n, size_t size) {
-  if (size && n > (SIZE_MAX - sizeof(pool_block_t)) / size) {
+  if (size && n > (SIZE_MAX - sizeof(pool_block_t)) / size) { // # nocov start
     if (mi_call_depth) mi_error("cannot allocate %g bytes", (double) n * (double) size);
     return NULL;
-  }
+  }                                                           // # nocov end
   size_t bytes = n * size;
   void  *p;
   if (!pool) {
     // The call's own memory, which the binding's alloc() never fails to give.
     p = mi_alloc(bytes ? bytes : 1, 1);
-  } else {
+  } else { // # nocov start: R's calls have no pool
     pool_block_t *b = (pool_block_t *) malloc(sizeof(pool_block_t) + (bytes ? bytes : 1));
     if (!b) {
       if (mi_call_depth) mi_error("cannot allocate %g bytes", (double) bytes);
@@ -58,7 +60,7 @@ void *mi_pool_alloc (mi_pool *pool, size_t n, size_t size) {
     b->next      = pool->blocks;
     pool->blocks = b;
     p = (void *) (b + 1);
-  }
+  }        // # nocov end
   memset(p, 0, bytes);
   return p;
 }
@@ -84,7 +86,7 @@ static size_t type_size (int type) {
     case MI_T_FORMULA:
     case MI_T_LANGUAGE: return sizeof(const char *);
     case MI_T_LIST:     return sizeof(mi_node *);
-    default:            return 0;
+    default:            return 0; // # nocov
   }
 }
 
@@ -152,7 +154,7 @@ mi_node *mi_node_attr (const mi_node *node, const char *name) {
 
 void mi_node_set_attr (mi_pool *pool, mi_node *node, const char *name, mi_node *value) {
   for (int k = 0; k < node->n_attr; k++)
-    if (strcmp(node->attr_name[k], name) == 0) {
+    if (strcmp(node->attr_name[k], name) == 0) { // # nocov start: other bindings' (test_core.c)
       if (value) { node->attr[k] = value; return; }
       for (int j = k + 1; j < node->n_attr; j++) {
         node->attr_name[j - 1] = node->attr_name[j];
@@ -160,7 +162,7 @@ void mi_node_set_attr (mi_pool *pool, mi_node *node, const char *name, mi_node *
       }
       node->n_attr--;
       return;
-    }
+    }                                            // # nocov end
   if (!value) return;
 
   // Room for a few more each time.
@@ -211,8 +213,9 @@ int mi_node_inherits (const mi_node *node, const char *cls) {
   return 0;
 }
 
-double mi_node_na_real (void) { return MI_NA_REAL; }
-int    mi_node_is_na (double x) { return mi_is_na(x); }
+// For bindings without the core's inline functions.
+double mi_node_na_real (void) { return MI_NA_REAL; }      // # nocov
+int    mi_node_is_na (double x) { return mi_is_na(x); }   // # nocov
 
 mi_node *mi_node_copy (mi_pool *pool, const mi_node *node) {
   if (!node) return NULL;
@@ -242,6 +245,7 @@ mi_node *mi_node_copy (mi_pool *pool, const mi_node *node) {
   return out;
 }
 
+// # nocov start: R has identical() (test_core.c)
 int mi_node_identical (const mi_node *a, const mi_node *b) {
   if (a == b) return 1;
   if (!a || !b) return 0;
@@ -269,3 +273,4 @@ int mi_node_identical (const mi_node *a, const mi_node *b) {
     if (!mi_node_identical(a->attr[k], mi_node_attr(b, a->attr_name[k]))) return 0;
   return 1;
 }
+// # nocov end

@@ -82,6 +82,29 @@ const mi_node *mi_table_names(const mi_table_t *t, int margin);
 
 
 //======================================================
+// A tree from its node, a list of class "phylo" as ape
+// has it, checked against the table whose features are
+// its tips (frame_inputs.c).
+//======================================================
+typedef struct {
+  const int     *edge;      // n_edges x 2: parent, child; from 1, tips first
+  const double  *length;    // n_edges
+  int            n_edges;
+  int            n_nodes;   // Internal ones.
+  int            n_tips;
+  const char   **tips;      // Their labels.
+} mi_tree_t;
+
+// What is wrong with the tree, in the words of R's validate_tree(), or NULL.
+const char  *mi_tree_read(const mi_node *node, const mi_table_t *t, int margin, mi_tree_t *tree);
+ecotree_t   *mi_tree_nodes(const mi_tree_t *tree);   // safe_malloc()ed
+
+// mi_table_matrix(), with the tips as its features, in their order: those
+// that the table has no feature for are absent from every sample.
+ecomatrix_t *mi_table_by_tip(const mi_table_t *t, int margin, const mi_tree_t *tree);
+
+
+//======================================================
 // The frame: the call's record and its arguments.
 //======================================================
 typedef struct {
@@ -93,10 +116,13 @@ typedef struct {
                                         // was not given.
   char            given[MI_MAX_ARGS];
 
-  // mieco_begin()'s record.
-  mi_node        *step;         // fn, args, omitted, inputs
-  const mi_node  *prior;        // The history of the first mieco result
-  const mi_node  *prior_norm;   // among the arguments, and its `norm`.
+  // mieco_begin()'s record: the step of the history that mi_new_mieco()
+  // writes, each part NULL when it has none.
+  mi_node        *kept;         // `args`: those given other than the default
+  mi_node        *omitted;      // The names of those too large to keep.
+  mi_node        *inputs;       // The histories of further mieco results
+  const mi_node  *prior;        // ... of the first among the arguments,
+  const mi_node  *prior_norm;   // and its `norm`.
 
   // What mi_validate_args() leaves: each argument that the function has, as
   // R's function has it after validate_args().
@@ -108,6 +134,9 @@ typedef struct {
   int        cutoff;
   int        digits;
   double     q;
+  double     theta;
+  const mi_node *tree_node;     // `tree`, or the one that `counts` carries
+  mi_tree_t  tree;
 } mi_frame_t;
 
 // mieco_begin(): the arguments of the call, and its record.
@@ -121,6 +150,9 @@ void mi_validate_args(mi_frame_t *f);
 
 // assert_integer_counts()
 void mi_assert_integer_counts(const mi_frame_t *f);
+
+// warn_unrooted(tree)
+void mi_warn_unrooted(const mi_frame_t *f);
 
 // The value of argument `name`, or NULL.
 const mi_node *mi_frame_value(const mi_frame_t *f, const char *name);

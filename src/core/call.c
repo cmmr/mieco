@@ -99,9 +99,9 @@ const mi_arg_t *mi_fn_args (const char *fn) {
   return e ? e->args : NULL;
 }
 
-int mieco_has (const char *fn) {
+int mieco_has (const char *fn) { // # nocov start: other bindings' (test_core.c)
   return find_fn(fn) != NULL;
-}
+}                                // # nocov end
 
 int mieco_n_functions (void) {
   int n = 0;
@@ -114,7 +114,7 @@ const char *mieco_function (int i) {
   for (int f = 0; f < N_FAMILIES; f++)
     for (const mi_fn_t *e = FAMILIES[f]; e->name; e++)
       if (i-- == 0) return e->name;
-  return NULL;
+  return NULL; // # nocov
 }
 
 const char *mieco_version (void) {
@@ -138,7 +138,7 @@ mi_node *mi_call (const char *fn, const mi_node *args, mi_pool *pool) {
   const mi_fn_t *e = find_fn(fn);
   if (!e) mi_input_error("fn", NULL, "mieco's core has no function \"%s\".", fn ? fn : "");
   if (args && args->type != MI_T_LIST && args->type != MI_T_NULL)
-    mi_input_error("args", NULL, "The arguments of a call must be a list.");
+    mi_input_error("args", NULL, "The arguments of a call must be a list."); // # nocov
 
   // A handler that calls another function's (a wrapper its method's)
   // keeps the pool. An error leaves these as they are: the next outermost

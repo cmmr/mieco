@@ -2,9 +2,10 @@
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
 // The data among a call's arguments, from their nodes: count tables, in
-// each form that plans/core_call.md ("Nodes") lists.
+// each form that plans/core_call.md ("Nodes") lists, and trees.
 
 #include "frame.h"
+#include "ecotree.h"
 
 
 //======================================================
@@ -131,5 +132,181 @@ ecomatrix_t *mi_table_matrix (const mi_table_t *t, int margin) {
 
   const mi_node *ids = mi_table_names(t, margin);
   if (ids && ids->n == (size_t) em->n_samples) em->sample_ids = ids->v.s;
+  return em;
+}
+
+
+//======================================================
+// Trees. The checks are validate_tree()'s (R/validate.r),
+// each with the text of R's own error for it.
+//======================================================
+
+// A vector of labels as text (as.character()).
+static const char **labels_of (const mi_node *x) {
+  if (x->type == MI_T_STRING) return x->v.s;
+  const mi_node *levels = mi_node_attr(x, "levels");
+  const char   **s      = (const char **) mi_alloc(x->n + 1, sizeof(const char *));
+  for (size_t k = 0; k < x->n; k++) {
+    s[k] = NULL;
+    if      (x->type == MI_T_DOUBLE)                   s[k] = mi_text("%.15g", x->v.d[k]); // # nocov
+    else if (x->type != MI_T_INTEGER || x->v.i[k] == MI_NA_INT) continue;
+    else if (levels && x->v.i[k] > 0 && (size_t) x->v.i[k] <= levels->n) s[k] = levels->v.s[x->v.i[k] - 1];
+    else                                               s[k] = mi_text("%d", x->v.i[k]);
+  }
+  return s;
+}
+
+// The numbers of a node as integers, or as doubles, copied only when they
+// are of the other type; NULL when they are no numbers.
+static const int *as_integers (const mi_node *x) {
+  if (x->type == MI_T_INTEGER) return x->v.i;
+  if (x->type != MI_T_DOUBLE)  return NULL;
+  int *v = (int *) mi_alloc(x->n + 1, sizeof(int));
+  for (size_t k = 0; k < x->n; k++) v[k] = fabs(x->v.d[k]) <= INT_MAX ? (int) x->v.d[k] : MI_NA_INT;
+  return v;
+}
+
+static const double *as_doubles (const mi_node *x) {
+  if (x->type == MI_T_DOUBLE)  return x->v.d;
+  if (x->type != MI_T_INTEGER) return NULL;
+  double *v = (double *) mi_alloc(x->n + 1, sizeof(double));
+  for (size_t k = 0; k < x->n; k++) v[k] = x->v.i[k] == MI_NA_INT ? MI_NA_REAL : x->v.i[k];
+  return v;
+}
+
+// A name and where it was, sorted by both.
+typedef struct { const char *name; int at; } name_t;
+
+static int cmp_name (const void *a, const void *b) {
+  const name_t *x = (const name_t *) a, *y = (const name_t *) b;
+  int c = strcmp(x->name, y->name);
+  return c ? c : (x->at > y->at) - (x->at < y->at);
+}
+
+// match(x, table): *match gets the first place of each of the n names in
+// `table`, or -1. Returns how many have none.
+static int match_names (const char *const *x, int n, const char *const *table, int n_table, int **match) {
+  name_t *srt = (name_t *) mi_alloc((size_t) n_table + 1, sizeof(name_t));
+  int     m   = 0, missing = 0;
+  for (int k = 0; k < n_table; k++) if (table[k]) { srt[m].name = table[k]; srt[m++].at = k; }
+  qsort(srt, (size_t) m, sizeof(name_t), cmp_name);
+  *match = (int *) mi_alloc((size_t) n + 1, sizeof(int));
+  for (int k = 0; k < n; k++) {
+    int lo = 0, hi = m;   // The first that is not before x[k].
+    while (x[k] && lo < hi) {
+      int mid = lo + (hi - lo) / 2;
+      if (strcmp(srt[mid].name, x[k]) < 0) lo = mid + 1; else hi = mid;
+    }
+    (*match)[k] = x[k] && lo < m && strcmp(srt[lo].name, x[k]) == 0 ? srt[lo].at : -1;
+    missing    += (*match)[k] < 0;
+  }
+  return missing;
+}
+
+const char *mi_tree_read (const mi_node *x, const mi_table_t *t, int margin, mi_tree_t *tree) {
+
+  memset(tree, 0, sizeof(*tree));
+  if (!mi_node_inherits(x, "phylo")) return "inherits(tree, \"phylo\") is not TRUE";
+
+  const mi_node *edge = mi_node_get(x, "edge");
+  const mi_node *dim  = mi_node_attr(edge, "dim");
+  if (!edge)                 return "hasName(tree, \"edge\") is not TRUE";
+  if (!dim || dim->n != 2)   return "is.matrix(tree$edge) is not TRUE";
+  if (int_of(dim, 1) != 2)   return "ncol(tree$edge) == 2 is not TRUE";
+  const mi_node *len  = mi_node_get(x, "edge.length");
+  if (!len)                  return "hasName(tree, \"edge.length\") is not TRUE";
+  const mi_node *tips = mi_node_get(x, "tip.label");
+  if (!tips)                 return "hasName(tree, \"tip.label\") is not TRUE";
+
+  const mi_node *features = mi_table_names(t, 3 - margin);
+  if (!features)
+    return margin == 1 ? "!is.null(colnames(counts)) is not TRUE" : "!is.null(rownames(counts)) is not TRUE";
+  tree->tips   = labels_of(tips);
+  tree->n_tips = (int) tips->n;
+  int *at;
+  if (match_names(features->v.s, (int) features->n, tree->tips, tree->n_tips, &at))
+    return margin == 1 ? "all(colnames(counts) %in% tree$tip.label) is not TRUE"
+                       : "all(rownames(counts) %in% tree$tip.label) is not TRUE";
+
+  tree->edge    = as_integers(edge);
+  tree->length  = as_doubles(len);
+  tree->n_edges = int_of(dim, 0);
+  tree->n_nodes = int_of(mi_node_get(x, "Nnode"), 0);
+
+  // What the kernels take on trust, and R's functions do not check: a tree
+  // whose edges reach each node but the root once.
+  int  n  = tree->n_edges;
+  int  ok = tree->edge && tree->length && len->n == (size_t) n && tree->n_nodes >= 1 &&
+            tree->n_tips >= 1 && tree->n_tips + tree->n_nodes == n + 1;
+  char *seen = (char *) mi_alloc((size_t) n + 2, 1);
+  memset(seen, 0, (size_t) n + 2);
+  for (int e = 0; e < n && ok; e++) {
+    int parent = tree->edge[e], child = tree->edge[n + e];
+    ok = parent > tree->n_tips && parent <= n + 1 && child >= 1 && child <= n + 1 &&
+         child != tree->n_tips + 1 && !seen[child];
+    if (ok) seen[child] = 1;
+  }
+  return ok ? NULL : "its edges, their lengths and its tips do not make a tree";
+}
+
+ecotree_t *mi_tree_nodes (const mi_tree_t *tree) {
+  return ecotree_build(tree->edge, tree->n_edges, (double *) tree->length, tree->n_nodes);
+}
+
+
+// An entry of one sample: its tip and its value.
+typedef struct { int tip; double value; } entry_t;
+
+static int cmp_entry (const void *a, const void *b) {
+  return ((const entry_t *) a)->tip - ((const entry_t *) b)->tip;
+}
+
+ecomatrix_t *mi_table_by_tip (const mi_table_t *t, int margin, const mi_tree_t *tree) {
+
+  ecomatrix_t   *em       = mi_table_matrix(t, margin);
+  const mi_node *features = mi_table_names(t, 3 - margin);
+  int            n        = em->n_samples;
+
+  // The tips of each feature: one, but for labels given twice. (Of two
+  // features of one name, the first.)
+  int *of, *head = (int *) mi_alloc((size_t) em->n_otus, sizeof(int));
+  int *next = (int *) mi_alloc((size_t) tree->n_tips, sizeof(int));
+  match_names(tree->tips, tree->n_tips, features->v.s, em->n_otus, &of);
+  for (int o = 0; o < em->n_otus; o++) head[o] = -1;
+  for (int k = tree->n_tips - 1; k >= 0; k--)
+    if (of[k] >= 0) { next[k] = head[of[k]]; head[of[k]] = k; }
+
+  size_t nnz = 0;
+  for (int e = 0; e < em->nnz; e++)
+    for (int k = head[em->otu_vec[e]]; k >= 0; k = next[k]) nnz++;
+  if (nnz > INT_MAX) mi_error("The table has too many values."); // # nocov
+
+  int     *pos = (int *)     safe_malloc(((size_t) n + 1) * sizeof(int));
+  int     *otu = (int *)     safe_malloc((nnz + 1) * sizeof(int));
+  double  *val = (double *)  safe_malloc((nnz + 1) * sizeof(double));
+  entry_t *row = (entry_t *) mi_alloc((size_t) tree->n_tips, sizeof(entry_t));
+
+  int at = 0;
+  for (int s = 0; s < n; s++) {
+    int m = 0;
+    for (int e = em->pos_vec[s]; e < em->pos_vec[s + 1]; e++)
+      for (int k = head[em->otu_vec[e]]; k >= 0; k = next[k]) {
+        row[m].tip     = k;
+        row[m++].value = em->val_vec[e];
+      }
+    qsort(row, (size_t) m, sizeof(entry_t), cmp_entry);
+    pos[s] = at;
+    for (int k = 0; k < m; k++) { otu[at] = row[k].tip; val[at++] = row[k].value; }
+  }
+  pos[n] = at;
+
+  if (is_safe_ptr(em->pos_vec)) free_one(em->pos_vec);
+  if (is_safe_ptr(em->otu_vec)) free_one(em->otu_vec);
+  if (is_safe_ptr(em->val_vec)) free_one(em->val_vec);
+  em->pos_vec = pos;
+  em->otu_vec = otu;
+  em->val_vec = val;
+  em->nnz     = (int) nnz;
+  em->n_otus  = tree->n_tips;
   return em;
 }

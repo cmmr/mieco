@@ -9,6 +9,7 @@
 #include "frame.h"
 #include "call.h"
 #include "cpus.h"
+#include "root_midpoint.h"
 
 #include <stdarg.h>
 #include <stdio.h>  // vsnprintf
@@ -54,13 +55,6 @@ const char *mi_format (double x) {
   return fixed_len <= sci_len ? mi_text("%.*f", right, x) : mi_text("%.*e", sig - 1, x);
 }
 
-// name_list(): 'a', 'b', ..., of at most five.
-static const char *name_list (const char *const *x, int n) {
-  const char *s = "";
-  for (int i = 0; i < n && i < 5; i++) s = mi_text("%s%s'%s'", s, i ? ", " : "", x[i]);
-  return n > 5 ? mi_text("%s, and %d more", s, n - 5) : s;
-}
-
 
 //======================================================
 // The names of the metrics (METRICS, R/metrics.r) that
@@ -70,13 +64,16 @@ static const struct { const char *id, *name; } METRICS[] = {
   { "ace",               "Abundance-based Coverage Estimator (ACE)" },
   { "berger",            "Berger-Parker Index" },
   { "brillouin",         "Brillouin Index" },
+  { "bwpd",              "Balance-Weighted Phylogenetic Diversity (BWPD)" },
   { "chao1",             "Chao1" },
   { "dominance",         "Simpson's Dominance Index" },
+  { "faith",             "Faith's Phylogenetic Diversity" },
   { "fisher",            "Fisher's Alpha" },
   { "gini",              "Gini Index" },
   { "goods_coverage",    "Good's Coverage" },
   { "heip",              "Heip's Evenness" },
   { "hill",              "Hill Number" },
+  { "hill_phylo",        "Phylogenetic Hill Number" },
   { "inv_simpson",       "Inverse Simpson Index" },
   { "margalef",          "Margalef's Richness Index" },
   { "mcintosh",          "McIntosh Index" },
@@ -86,6 +83,7 @@ static const struct { const char *id, *name; } METRICS[] = {
   { "pielou",            "Pielou's Evenness" },
   { "renyi",             "Renyi Entropy" },
   { "shannon",           "Shannon Diversity Index" },
+  { "shannon_phylo",     "Phylogenetic Entropy (Allen)" },
   { "simpson",           "Gini-Simpson Index" },
   { "simpson_evenness",  "Simpson's Evenness" },
   { "squares",           "Squares Richness Estimator" },
@@ -124,6 +122,7 @@ static const struct { const char *name; double min, max; } LIMITS[] = {
   { "cutoff", 1, INFINITY },
   { "digits", 0, 10 },
   { "q",      0, INFINITY },
+  { "theta",  0, 1 },
 };
 #define N_LIMITS (sizeof(LIMITS) / sizeof(LIMITS[0]))
 
@@ -260,8 +259,8 @@ MI_NORET static void stop_split (const mi_node *x, const char *arg) {
   
   const char *what = by && by->type == MI_T_STRING && by->n ? by->v.s[0] : "split";
   mi_input_error(
-    arg, NULL, "`%s` is a split result, with %d levels of %s: give one level's, such as split_level(%s, \"%s\").",
-    arg, (int) names->n, name_list(&what, 1), arg, first );
+    arg, NULL, "`%s` is a split result, with %d levels of '%s': give one level's, such as split_level(%s, \"%s\").",
+    arg, (int) names->n, what, arg, first );
 }
 
 // step_value(): the value as history keeps it, NULL's node for NULL, or C's
@@ -364,12 +363,10 @@ void mi_frame_begin (mi_frame_t *f, const char *fn, const mi_node *args) {
     f->given[a] = 1;
   }
   
-  // The step of its history.
-  mi_pool *pool   = mi_result_pool();
-  mi_node *kept   = NULL, *inputs = NULL;
-  size_t   n_omit = 0;
+  // What its history will say of them.
   const char *omitted[MI_MAX_ARGS];
-  int      first  = 1;
+  size_t      n_omit = 0;
+  int         first  = 1;
   
   for (int a = 0; a < f->n_args; a++) {
     
@@ -389,7 +386,7 @@ void mi_frame_begin (mi_frame_t *f, const char *fn, const mi_node *args) {
         f->prior_norm = mi_node_get(info, "norm");
         first         = 0;
       }
-      else if (history) inputs = list_add(inputs, arg->name, mi_result_node(history));
+      else if (history) f->inputs = list_add(f->inputs, arg->name, mi_result_node(history));
       continue;
     }
     
@@ -397,17 +394,13 @@ void mi_frame_begin (mi_frame_t *f, const char *fn, const mi_node *args) {
     const mi_node *given = mi_node_attr(val, ".given");
     mi_node       *keep  = step_value(given ? given : val);
     if (!keep) omitted[n_omit++] = arg->name;
-    else if (!step_is_default(keep, arg)) kept = list_add(kept, arg->name, keep);
+    else if (!step_is_default(keep, arg)) f->kept = list_add(f->kept, arg->name, keep);
   }
   
-  f->step = list_add(NULL, "fn", mi_node_string(pool, fn));
-  if (kept) f->step = list_add(f->step, "args", kept);
   if (n_omit) {
-    mi_node *o = mi_node_new(pool, MI_T_STRING, n_omit);
-    for (size_t k = 0; k < n_omit; k++) o->v.s[k] = omitted[k];
-    f->step = list_add(f->step, "omitted", o);
+    f->omitted = mi_node_new(mi_result_pool(), MI_T_STRING, n_omit);
+    for (size_t k = 0; k < n_omit; k++) f->omitted->v.s[k] = omitted[k];
   }
-  if (inputs) f->step = list_add(f->step, "inputs", inputs);
 }
 
 const mi_node *mi_frame_value (const mi_frame_t *f, const char *name) {
@@ -516,6 +509,13 @@ static void check_counts (mi_frame_t *f, const mi_node *x) {
   mi_table_read(x, &f->counts);
   if (f->counts.form == MI_TABLE_NONE)
     mi_input_error("counts", NULL, "`counts` must be a valid numeric matrix, with at least one sample and one feature.");
+  
+  // A table may carry its tree, for a function that needs one.
+  for (int a = 0; a < f->n_args; a++)
+    if (strcmp(f->table[a].name, "tree") == 0) {
+      f->tree_node = f->value[a];
+      if (f->tree_node->type == MI_T_NULL) f->tree_node = mi_node_attr(x, "tree");
+    }
 }
 
 static void check_norm (mi_frame_t *f, const mi_node *x) {
@@ -571,6 +571,20 @@ static void check_q (mi_frame_t *f, const mi_node *x) {
     mi_input_error("q", NULL, "`q` must be a single number of at least %g (Inf is allowed).", lo);
 }
 
+static void check_theta (mi_frame_t *f, const mi_node *x) {
+  double lo, hi;
+  limits_of("theta", &lo, &hi);
+  if (!one_number(x, &f->theta) || f->theta < lo || f->theta > hi)
+    mi_input_error("theta", NULL, "`theta` must be a single number between %g and %g.", lo, hi);
+}
+
+static void check_tree (mi_frame_t *f, const mi_node *x) {
+  (void) x;
+  const char *why = mi_tree_read(f->tree_node, &f->counts, f->margin, &f->tree);
+  if (why)
+    mi_input_error("tree", NULL, "`tree` is not a valid phylo object, or its tips are not the features of `counts` (%s).", why);
+}
+
 // In validate_args()'s order: the four that others need first, then by name.
 static const struct {
   const char *name;
@@ -584,6 +598,8 @@ static const struct {
   { "cutoff",         check_cutoff },
   { "digits",         check_digits },
   { "q",              check_q },
+  { "theta",          check_theta },
+  { "tree",           check_tree },
 };
 #define N_CHECKS (sizeof(CHECKS) / sizeof(CHECKS[0]))
 
@@ -613,6 +629,15 @@ void mi_assert_integer_counts (const mi_frame_t *f) {
   else mi_error("non-numeric argument to binary operator");
   
   if (!ok) mi_input_error("counts", NULL, "`counts` must be whole numbers (integers).");
+}
+
+void mi_warn_unrooted (const mi_frame_t *f) {
+  double b[3];   // The root's children, and the two farthest tips.
+  if (root_balance(f->tree.edge, f->tree.n_edges, f->tree.length, f->tree.n_tips, b)) return; // # nocov
+  if (b[0] >= 3 && b[1] - b[2] > 1e-8 * fabs(b[1]))
+    mi_warning(
+      "`tree` looks unrooted: its root has %d children and is not at the midpoint, so the result "
+      "depends on where the tree was rooted. Root it first, e.g. with root_midpoint().", (int) b[0] );
 }
 
 
@@ -650,7 +675,11 @@ void mi_new_mieco (
     info = list_add(info, "norm", done);
   }
   
+  mi_node *step = list_add(NULL, "fn", mi_node_string(pool, f->fn));
+  if (f->kept)    step = list_add(step, "args",    f->kept);
+  if (f->omitted) step = list_add(step, "omitted", f->omitted);
+  if (f->inputs)  step = list_add(step, "inputs",  f->inputs);
   mi_node *history = f->prior ? mi_result_node(f->prior) : NULL;
-  info = list_add(info, "history", list_add(history, NULL, f->step));
+  info = list_add(info, "history", list_add(history, NULL, step));
   mi_node_set_attr(pool, x, ".mieco", info);
 }

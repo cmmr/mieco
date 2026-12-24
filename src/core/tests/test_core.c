@@ -523,13 +523,45 @@ static void test_alpha (void) {
     const char *fn = mieco_function(k);
     if (fn[0] == '.' || strcmp(fn, "brillouin") == 0) continue;
     mi_node *one = NULL, *table = NULL;
-    CHECK(mieco_call(fn, few,  pool, &one) == MIECO_OK);
-    CHECK(mieco_call(fn, args, pool, &res) == MIECO_OK);
-    CHECK(one && res && mi_node_identical(one, res));
     mi_node_set(pool, name, 0, "name", mi_node_string(pool, fn));
     CHECK(mieco_call(".args", name, pool, &table) == MIECO_OK);
     CHECK(strcmp(mi_node_get(table, "name")->v.s[0], "counts") == 0 && mi_node_get(table, "required")->v.i[0] == 1);
+    if (strcmp(mi_node_get(table, "name")->v.s[1], "tree") == 0) continue;   // Below.
+    CHECK(mieco_call(fn, few,  pool, &one) == MIECO_OK);
+    CHECK(mieco_call(fn, args, pool, &res) == MIECO_OK);
+    CHECK(one && res && mi_node_identical(one, res));
   }
+
+  // With a tree, ((A:1,B:2):0.5,C:3), whose tips are not in the table's
+  // order. The lengths above the samples' features: 1 + 2 + 0.5, and 3.
+  static const int         edge[8] = { 4, 5, 5, 4, 5, 1, 2, 3 }, edim[2] = { 4, 2 };
+  static const double      len[4]  = { 0.5, 1, 2, 3 };
+  static const char *const tips[3] = { "A", "B", "C" }, *const cols[3] = { "C", "B", "A" };
+  static const double      y[6]    = { 0, 7, 2, 0, 1, 0 };
+  mi_node *tree = mi_node_new(pool, MI_T_LIST, 4);
+  mi_node *e    = integers(pool, 8, edge);
+  mi_node_set_attr(pool, e, "dim", integers(pool, 2, edim));
+  mi_node_set(pool, tree, 0, "edge",        e);
+  mi_node_set(pool, tree, 1, "edge.length", mi_node_wrap(pool, MI_T_DOUBLE, len, 4));
+  mi_node_set(pool, tree, 2, "Nnode",       mi_node_integer(pool, 2));
+  mi_node_set(pool, tree, 3, "tip.label",   strings(pool, 3, tips));
+  mi_node_set_attr(pool, tree, "class", mi_node_string(pool, "phylo"));
+  mi_node *t  = mi_node_wrap(pool, MI_T_DOUBLE, y, 6);
+  mi_node *tn = mi_node_new(pool, MI_T_LIST, 2);
+  tn->v.list[1] = strings(pool, 3, cols);
+  mi_node_set_attr(pool, t, "dim",      integers(pool, 2, dim));
+  mi_node_set_attr(pool, t, "dimnames", tn);
+  mi_node *two = mi_node_new(pool, MI_T_LIST, 2);
+  mi_node_set(pool, two, 0, "counts", t);
+  mi_node_set(pool, two, 1, "tree",   tree);
+  CHECK(mieco_call("faith", two, pool, &res) == MIECO_OK);
+  CHECK(res && res->n == 2 && res->v.d[0] == 3.5 && res->v.d[1] == 3);
+
+  // A tree that the kernels could not walk is refused.
+  static const int loop[8] = { 4, 5, 5, 4, 5, 1, 2, 2 };
+  e->v.i = (int *) loop;
+  CHECK(mieco_call("faith", two, pool, &res) == MIECO_INPUT_ERROR);
+  CHECK(strcmp(mieco_error_arg(), "tree") == 0 && strstr(mieco_error(), "do not make a tree") != NULL);
 
   mi_pool_free(pool);
 }

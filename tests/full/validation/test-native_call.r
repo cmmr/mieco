@@ -2,7 +2,9 @@
 # arguments (tests/full/build/test-native_call.r has the plain cases;
 # native_agrees() is in helper.r).
 
-fns <- native_functions()
+fns   <- native_functions()
+treed <- fns[vapply(fns, function (fn) 'tree' %in% names(formals(fn)), NA)]
+plain <- setdiff(fns, treed)
 
 differ <- function (cases) {
   ok <- vapply(cases, function (case) native_agrees(case[[1L]], case[-1L]), NA)
@@ -75,7 +77,7 @@ args_of <- function (fn) {
 for (b in names(base)) {
   tabs <- forms(base[[b]])
   # (ace()'s kernel has no room for a count of 2^31 or more.)
-  for (fn in setdiff(fns, if (b == 'big') 'ace')) {
+  for (fn in setdiff(plain, if (b == 'big') 'ace')) {
     cases <- list()
     for (t in names(tabs)) {
       margin <- if (t == 'turned') 2L else 1L
@@ -92,7 +94,7 @@ for (b in names(base)) {
 # each, of "loss of accuracy in modulus": its check for whole numbers is
 # R's `%%`, whose warning (and from what size) is R's own, by version.
 huge <- draw(5, 6, 3) * 1e300
-for (fn in setdiff(fns, 'ace')) {
+for (fn in setdiff(plain, 'ace')) {
   r <- call_outcome(do.call(fn, list(huge)))
   n <- call_outcome(native_call(fn, counts = huge))
   expect_identical(n[setdiff(names(n), 'warnings')], r[setdiff(names(r), 'warnings')], info = fn)
@@ -100,9 +102,40 @@ for (fn in setdiff(fns, 'ace')) {
   expect_true(all(vapply(r$warnings, function (w) grepl('modulus', w[[2L]]), NA)), info = fn)
 }
 
+# With a tree: random ones, of all the features, of more than the table's,
+# and unrooted, with the table's features in another order.
+random_tree <- function (tips, root = 2L) {
+  nodes <- paste0("'", tips, "'")
+  while (length(nodes) > root) {
+    k     <- sample.int(length(nodes), 2L)
+    pair  <- paste0('(', paste0(nodes[k], ':', round(stats::runif(2), 3), collapse = ','), ')')
+    nodes <- c(nodes[-k], pair)
+  }
+  read_tree(paste0('(', paste0(nodes, ':', round(stats::runif(length(nodes)), 3), collapse = ','), ');'))
+}
+for (b in c('large', 'parts', 'gaps', 'missing', 'negative', 'nan_inf', 'zeros', 'one_sample')) {
+  m <- base[[b]]
+  if (is.null(colnames(m))) dimnames(m) <- list(NULL, paste0('F', seq_len(ncol(m))))
+  phy <- list(
+    same     = random_tree(sample(colnames(m))),
+    more     = random_tree(sample(c(colnames(m), paste0('x', 1:15)))),
+    unrooted = random_tree(colnames(m), root = 4L) )
+  tabs <- forms(m)
+  for (fn in treed) {
+    cases <- list()
+    for (t in names(tabs)) for (p in names(phy)) for (a in if (fn == 'hill_phylo') c(0, 1, 2, Inf) else if (fn == 'bwpd') c(0, 0.3, 0.5, 1) else NA) {
+      own <- if (fn == 'hill_phylo') list(q = a) else if (fn == 'bwpd') list(theta = a)
+      cases[[paste(t, p, a)]] <- c(list(fn, counts = tabs[[t]], tree = phy[[p]], margin = if (t == 'turned') 2L else 1L), own)
+    }
+    expect_identical(differ(cases), character(0), info = paste(b, fn))
+  }
+}
+
 # Any number of threads.
+all_tips <- random_tree(colnames(base$large))
 for (fn in fns) {
-  res <- lapply(c(1L, 2L, 3L, 4L, 7L), function (cpus) native_call(fn, counts = base$large, cpus = cpus))
+  res <- lapply(c(1L, 2L, 3L, 4L, 7L), function (cpus)
+    do.call(native_call, c(list(fn, counts = base$large, cpus = cpus), if (fn %in% treed) list(tree = all_tips))) )
   expect_true(all(vapply(res[-1L], identical, NA, res[[1L]])), info = fn)
 }
 
@@ -116,7 +149,8 @@ names(bad) <- seq_along(bad)
 for (fn in fns)
   for (a in setdiff(names(formals(fn)), 'counts')) {
     vals  <- if (a == 'cutoff') bad[!vapply(bad, identical, NA, 1e10)] else bad
-    cases <- lapply(vals, function (v) c(list(fn, counts = counts), stats::setNames(list(v), a)))
+    also  <- if (fn %in% treed && a != 'tree') list(tree = tree)
+    cases <- lapply(vals, function (v) c(list(fn, counts = counts), also, stats::setNames(list(v), a)))
     expect_identical(differ(cases), character(0), info = paste(fn, a))
   }
 

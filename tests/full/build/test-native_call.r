@@ -3,7 +3,8 @@
 # and the same warnings (plans/core_call.md, "Parity is the test").
 # native_agrees() is in helper.r.
 
-fns <- native_functions()
+fns   <- native_functions()
+treed <- fns[vapply(fns, function (fn) 'tree' %in% names(formals(fn)), NA)]
 
 # The cases of `cases` (lists of a function and its arguments) in which the
 # two differ, for a message.
@@ -156,7 +157,7 @@ q <- c(0, 0.1, 1/3, 1, 2.5, 1e5, 123456, 1234567.8, 1e-5, 0.00012345, 1e15, 1e-1
 expect_identical(differ(lapply(stats::setNames(q, q), function (v) list('hill', counts = counts, q = v))), character(0))
 
 # The same for any number of threads.
-for (fn in fns) expect_identical(
+for (fn in setdiff(fns, treed)) expect_identical(
   native_call(fn, counts = big_mtx, cpus = 1L), native_call(fn, counts = big_mtx, cpus = 2L), info = fn )
 
 
@@ -183,6 +184,8 @@ expect_identical(attr(native_call('hill', counts = mieco_in$rarefied, q = 1), '.
 # What history keeps of an argument, and of which it only has the name (the
 # core's step_value()): these are refused after the call is recorded.
 long <- strrep('a', 201)
+wide <- stats::as.formula(paste('y ~', paste0('a_long_name_', 1:80, collapse = ' + ')))
+expect_true(native_agrees('hill', list(counts = mieco_in$rarefied, q = wide)))
 for (v in list(factor(c('b', NA)), 1:9, 'a', long, y ~ x, quote(f(x)), list(1), NULL))
   expect_true(native_agrees('hill', list(counts = counts, q = v)))
 
@@ -223,6 +226,14 @@ if (exists('dgC')) {
   worse$far_i   <- dgC; worse$far_i@i[[1L]] <- 99L
 }
 if (!is.null(tables$slam)) {
+  for (what in c('integer', 'nrow', 'by_row', 'no_nrow')) {
+    x <- tables$slam
+    if (what != 'nrow') storage.mode(x$v) <- 'integer'
+    if (what == 'nrow')    x$nrow <- as.double(x$nrow)
+    if (what == 'no_nrow') x$nrow <- NA_integer_
+    if (what == 'by_row')  { o <- order(x$i, x$j); x$i <- x$i[o]; x$j <- x$j[o]; x$v <- x$v[o] }
+    worse[[paste0('slam_', what)]] <- x
+  }
   worse$dbl_i <- tables$slam; worse$dbl_i$i <- as.double(worse$dbl_i$i)
   worse$far_j <- tables$slam; worse$far_j$j[[1L]] <- 99L
 }
@@ -251,3 +262,85 @@ expect_true(native_agrees('shannon', list(counts = s)))
 expect_true(native_agrees('hill', list(counts = counts, q = s)))
 attr(s, 'split') <- NULL
 expect_true(native_agrees('shannon', list(counts = s)))
+
+
+# With a tree ================================================================
+
+expect_true(all(c('faith', 'hill_phylo', 'shannon_phylo', 'bwpd') %in% treed))
+
+tree_int  <- tree; tree_int$edge.length <- 1:8; storage.mode(tree_int$edge) <- 'double'
+unrooted  <- read_tree('(OTU1:1,OTU2:1,OTU3:2,OTU4:1.5,OTU5:1);')
+star      <- read_tree('(OTU1:1,OTU2:1,OTU3:1,OTU4:1,OTU5:1);')  # At its midpoint: no warning.
+numbered  <- tree; numbered$tip.label <- c(5L, 2L, 3L, 1L, 4L); numbered$Nnode <- as.double(tree$Nnode)
+shuffled  <- counts[, c(3, 1, 5, 2, 4)]
+less      <- shuffled[, 1:3]
+trees     <- list(plain = tree, int = tree_int, unrooted = unrooted, star = star)
+
+with_tree <- list(counts = counts, shuffled = shuffled, less = less, int = counts_int[, 2:1], twice = cbind(counts, OTU2 = 9))
+if (exists('dgC')) {
+  with_tree$dgC <- dgC[, c(3, 1, 5, 2, 4)]
+  with_tree$few <- dgC[, 4:2]
+  with_tree$dgT <- tables$dgT
+  with_tree$dge <- tables$dge[, 5:1]
+}
+if (!is.null(tables$slam)) with_tree$slam <- slam::as.simple_triplet_matrix(shuffled)
+
+for (fn in treed) {
+  mine  <- if (fn == 'hill_phylo') list(q = 1) else if (fn == 'bwpd') list(theta = 0.25)
+  cases <- list()
+  for (t in names(with_tree)) {
+    x <- with_tree[[t]]
+    cases[[t]]                      <- list(fn, counts = x, tree = tree)
+    cases[[paste(t, 'other args')]] <- c(list(fn, counts = x, tree = tree), mine)
+  }
+  for (t in names(trees)) cases[[paste('tree', t)]] <- list(fn, counts = shuffled, tree = trees[[t]])
+  cases$columns <- list(fn, counts = t(less), tree = tree, margin = 2L)
+  cases$carried <- list(fn, counts = structure(shuffled, tree = tree))
+  cases$both    <- list(fn, counts = structure(shuffled, tree = tree), tree = star)
+  cases$number  <- list(fn, counts = `colnames<-`(counts, 1:5), tree = numbered)
+  cases$null    <- list(fn, counts = shuffled, tree = NULL)
+  expect_identical(differ(cases), character(0), info = fn)
+  expect_identical(
+    native_call(fn, counts = big_mtx, tree = tree, cpus = 1L),
+    native_call(fn, counts = big_mtx, tree = tree, cpus = 2L), info = fn )
+}
+expect_warning(native_call('faith', counts = counts, tree = unrooted), 'looks unrooted: its root has 5 children', fixed = TRUE)
+for (theta in c(0, 0.5, 0.5 + 1e-9, 0.5 + 1e-7, 1, 2, NA))
+  expect_true(native_agrees('bwpd', list(counts = counts, tree = tree, theta = theta)), info = theta)
+
+# The tree of an object, and an object given for its tree.
+mox <- moxi_object(t(counts), flip = TRUE)
+mox$trees <- list(phylogeny = list(
+  axis   = 'taxon',
+  parent = c(7L, 6L, 6L, 8L, 9L, 7L, 8L, 9L, NA),
+  length = c(0.751, 0.548, 0.629, 0.676, 0.432, 0.25, 0.276, 0.056, 0) ))
+for (fn in treed) {
+  expect_true(native_agrees(fn, list(counts = mox)), info = fn)
+  expect_true(native_agrees(fn, list(counts = counts, tree = mox)), info = fn)
+  expect_true(native_agrees(fn, list(counts = mox, tree = star)), info = fn)
+}
+two_trees <- mox; two_trees$trees <- stats::setNames(rep(mox$trees, 2L), c('a', 'b'))   # A warning, and no tree.
+expect_true(native_agrees('faith', list(counts = two_trees)))
+expect_true(native_agrees('shannon', list(counts = two_trees)))
+expect_equal(as.vector(native_call('faith', counts = mox)), as.vector(faith(counts, tree)))
+
+# Each check of the tree, in R's order.
+no <- function (x, what) { x[[what]] <- NULL; x }
+broken <- list(
+  none = NULL, number = 1, no_edge = no(tree, 'edge'), no_length = no(tree, 'edge.length'), no_tips = no(tree, 'tip.label'),
+  edge_vector = { x <- tree; x$edge <- 1:8; x }, edge_wide = { x <- tree; x$edge <- matrix(1L, 2, 3); x },
+  other_tips = { x <- tree; x$tip.label <- letters[1:5]; x }, factor_tips = { x <- tree; x$tip.label <- factor(x$tip.label); x } )
+for (margin in 1:2) {
+  x <- if (margin == 1L) counts else t(counts)
+  expect_identical(
+    differ(lapply(broken, function (tr) c(list('faith', counts = x), list(tree = tr), list(margin = margin)))),
+    character(0), info = margin )
+  expect_true(native_agrees('faith', list(counts = unname(x), tree = tree, margin = margin)))
+}
+expect_true(native_agrees('faith', list(counts = c(1, 2), tree = tree)))
+expect_true(native_agrees('hill_phylo', list(counts = counts, tree = 1, q = -1)))
+expect_true(native_agrees('bwpd', list(counts = counts, tree = 1, theta = -1)))
+
+# A tree that is none, which the R function gives to its C code as it is.
+x <- tree; x$edge[[1L]] <- 99L
+expect_error(native_call('faith', counts = counts, tree = x), 'its edges, their lengths and its tips do not make a tree', fixed = TRUE)

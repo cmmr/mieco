@@ -89,7 +89,7 @@ static mi_node *to_node (SEXP x, SEXP keep) {
   size_t   n    = (size_t) xlength(x);
   mi_node *node = NULL;
   
-  if (IS_S4_OBJECT(x)) {
+  if (isS4(x)) {
     if (inherits(x, "dgCMatrix")) return matrix_node(x, "dgCMatrix", SLOTS_C, keep);
     if (inherits(x, "dgTMatrix")) return matrix_node(x, "dgTMatrix", SLOTS_T, keep);
     if (inherits(x, "dgeMatrix")) return matrix_node(x, "dgeMatrix", SLOTS_E, keep);
@@ -114,7 +114,7 @@ static mi_node *to_node (SEXP x, SEXP keep) {
   }
   
   if (!node) {
-    node = mi_node_string(NULL, IS_S4_OBJECT(x) ? "S4" : type2char(TYPEOF(x)));
+    node = mi_node_string(NULL, isS4(x) ? "S4" : type2char(TYPEOF(x)));
     node->type = MI_T_LANGUAGE;
     mi_node_set_attr(NULL, node, "class", mi_node_string(NULL, NO_TYPE));
     return node;

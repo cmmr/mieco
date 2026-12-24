@@ -16,7 +16,8 @@
 # function takes them; those not given keep their defaults.
 native_call <- function (fn, ...) {
   args <- list(...)
-  if ('counts' %in% names(args)) args['counts'] <- list(native_counts(args$counts))
+  if (inherits(args[['tree']], 'moxi')) args[['tree']] <- native_record(moxi_tree(args[['tree']]), args[['tree']])
+  if ('counts' %in% names(args)) args['counts'] <- list(native_counts(args$counts, fn, args[['tree']]))
   .Call(C_mieco_call, fn, args, cpu_limits())
 }
 
@@ -36,13 +37,17 @@ native_version <- function () .Call(C_mieco_functions)[[1L]]
 #
 #   .margin   where its samples are, when the object says so itself;
 #   .given    what history keeps of the object, when that is its values;
-#   .mieco    the object's history (mieco_attr()).
-native_counts <- function (counts) {
+#   .mieco    the object's history (native_record());
+#   tree      the object's tree, for a function `fn` that needs one and was
+#             given none (`tree`).
+native_counts <- function (counts, fn, tree = NULL) {
 
   if (inherits(counts, c('matrix', 'dgCMatrix', 'dgTMatrix', 'dgeMatrix', 'simple_triplet_matrix')) ||
       is.vector(counts) || is_mieco(counts, 'split')) return (counts)
 
   env <- list2env(list(counts = counts, margin = 0L), parent = environment())
+  if (is.null(tree) && fn %in% native_functions() && 'tree' %in% native_call('.args', name = fn)$name)
+    assign('tree', NULL, envir = env)
   validate_counts(env)
   out <- env$counts
 
@@ -51,12 +56,19 @@ native_counts <- function (counts) {
   kept <- if (is.atomic(counts)) step_value(counts)
   if (!is.null(kept)) attr(out, '.given') <- kept
 
-  # (Without its kind, the record is no table's: norm_gate() reads those.)
-  info <- mieco_attr(counts)
-  if (is.list(info) && is.null(attr(out, '.mieco', exact = TRUE)))
-    attr(out, '.mieco') <- info[setdiff(names(info), 'kind')]
+  attr(out, 'tree') <- get0('tree', envir = env, inherits = FALSE)
+  native_record(out, counts)
+}
 
-  out
+
+# `x`, taken from the object `from`, with the record that mieco_begin()
+# reads from that object. (Without its kind it is no table's record, which
+# norm_gate() would read.)
+native_record <- function (x, from) {
+  info <- mieco_attr(from)
+  if (is.list(info) && is.null(attr(x, '.mieco', exact = TRUE)))
+    attr(x, '.mieco') <- info[setdiff(names(info), 'kind')]
+  x
 }
 
 
