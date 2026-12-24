@@ -30,6 +30,7 @@ ctf.c
 da_tests.c
 dbmem.c
 dbrda.c
+dca.c
 decontam.c
 deseq2.c
 diffusion_map.c

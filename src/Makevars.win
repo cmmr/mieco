@@ -202,6 +202,7 @@ OBJECTS = \
   core/da_tests.o \
   core/dbmem.o \
   core/dbrda.o \
+  core/dca.o \
   core/decontam.o \
   core/deseq2.o \
   core/diffusion_map.o \
