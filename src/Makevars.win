@@ -177,6 +177,7 @@ OBJECTS = \
   core/ecomatrix.o \
   core/ecotree.o \
   core/edger_glm.o \
+  core/euler.o \
   core/feature_prevalence.o \
   core/geo_dist.o \
   core/geo_geodesic.o \

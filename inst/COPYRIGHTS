@@ -3419,7 +3419,7 @@ License:
    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
    SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/euler.c R/plot_euler.r
+Files: src/core/euler.c src/euler.c R/plot_euler.r
 Copyright: 2025 Johan Larsson
 Comment: The fit of area-proportional Euler diagrams follows eunoia 1.12.1
  (https://github.com/jolars/eunoia, crates.io's eunoia-1.12.1.crate, commit

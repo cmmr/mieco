@@ -5,6 +5,7 @@ core_occupancy.c
 ecomatrix.c
 ecotree.c
 edger_glm.c
+euler.c
 feature_prevalence.c
 geo_dist.c
 geo_geodesic.c
