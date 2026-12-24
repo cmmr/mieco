@@ -635,7 +635,7 @@ plot_mieco_icamp <- function (
     m <- t(as.matrix(gr[, ICAMP_PROCESSES, drop = FALSE]))
     m[is.na(m)] <- 0
     colnames(m) <- gr$group
-    if (ncol(m) == 1) colnames(m) <- 'All pairs'
+    if (nrow(gr) == 1 && identical(as.character(gr$group), 'all')) colnames(m) <- 'All pairs'
     b   <- panel_bars(m)
     nms <- colnames(b$values)
     # (The levels of a split have bins of their own.)

@@ -956,7 +956,7 @@ plot_mieco_assembly <- function (x, type = c('bar', 'scatter'), ...) {
     m <- t(as.matrix(props[, gsub(' ', '_', ASSEMBLY_PROCESSES), drop = FALSE]))
     m[is.na(m)] <- 0
     colnames(m) <- props$group
-    if (ncol(m) == 1) colnames(m) <- 'All pairs'
+    if (nrow(props) == 1 && identical(as.character(props$group), 'all')) colnames(m) <- 'All pairs'
     b   <- panel_bars(m)
     nms <- colnames(b$values)
     mp  <- plot_do(

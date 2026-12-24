@@ -4159,3 +4159,6 @@
     (`niche_breadth()`'s `index`). `mieco_resolve()`, given the result, says
     when it has nothing to choose, as for the `group` of one made without
     `groups`.
+  * Bars of `assembly_processes()` and `icamp()` with `groups` name the group
+    where there is only one (it was "All pairs"), so that in panels of a split
+    each level's bar is in its group's place.
