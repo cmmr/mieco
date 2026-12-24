@@ -187,6 +187,7 @@ OBJECTS = \
   core/pcg_basic.o \
   core/percentile_norm.o \
   core/permute.o \
+  core/prune_tree.o \
   core/rank_tests.o \
   core/rarefied.o \
   core/read_tree.o \
