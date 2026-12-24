@@ -21,7 +21,7 @@ License:
    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
    SOFTWARE.
 
-Files: src/fixed_math.c src/core/fixed_math.h
+Files: src/core/fixed_math.c src/fixed_math.c src/core/fixed_math.h
 Copyright: 1999-2022 Arm Limited
 Comment: fx_exp() and fx_powf(), with their tables, are ports of exp() and
  powf() from Arm's Optimized Routines v24.01 (math/exp.c, exp_data.c,
