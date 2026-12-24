@@ -177,6 +177,7 @@ OBJECTS = \
   core/da_tests.o \
   core/decontam.o \
   core/deseq2.o \
+  core/dirmult.o \
   core/ecomatrix.o \
   core/edger.o \
   core/edger_disp.o \

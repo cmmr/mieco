@@ -4,6 +4,7 @@ corncob.c
 da_tests.c
 decontam.c
 deseq2.c
+dirmult.c
 ecomatrix.c
 edger.c
 edger_disp.c

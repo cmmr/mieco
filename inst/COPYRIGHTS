@@ -531,7 +531,7 @@ License:
 
 Files: src/log_ratio_transforms.c R/log_ratio_transforms.r src/log_ratio.c R/log_ratio.r
  src/proportionality.c R/proportionality.r src/core/ancom.c src/ancom.c R/ancom.r
- src/dirmult.c R/dirmult_ttest.r
+ src/core/dirmult.c src/dirmult.c R/dirmult_ttest.r
 Copyright: 2013-- scikit-bio development team
 Comment: alr() and ilr(), with their default (Gram-Schmidt / Helmert) basis,
  the conversion of a sequential binary partition and the basis checks, follow
@@ -875,7 +875,7 @@ License:
    INCIDENTAL, OR CONSEQUENTIAL DAMAGES ARISING IN ANY WAY OUT OF THE USE
    OF THE PACKAGE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/dirmult.c R/dirmult_ttest.r src/dirmult_lm.c R/dirmult_lm.r
+Files: src/core/dirmult.c src/dirmult.c R/dirmult_ttest.r src/dirmult_lm.c R/dirmult_lm.r
 Copyright: 2026 ALDEx3 authors
 Comment: dirmult_lm() (src/dirmult_lm.c, R/dirmult_lm.r) is a C port of the
  linear-model path of aldex() from ALDEx3 1.4.0, restructured for mieco:
