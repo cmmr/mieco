@@ -192,6 +192,7 @@ OBJECTS = \
   core/null_models.o \
   core/oplsda.o \
   core/pacmap.o \
+  core/pam.o \
   core/parallel.o \
   core/pca.o \
   core/pcg_basic.o \
