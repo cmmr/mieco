@@ -184,6 +184,7 @@ OBJECTS = \
   core/indicator_species.o \
   core/knn.o \
   core/lanczos.o \
+  core/lmm_slopes.o \
   core/longitudinal.o \
   core/lowess.o \
   core/mantel.o \

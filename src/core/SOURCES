@@ -11,6 +11,7 @@ gower.c
 indicator_species.c
 knn.c
 lanczos.c
+lmm_slopes.c
 longitudinal.c
 lowess.c
 mantel.c
