@@ -213,5 +213,6 @@ OBJECTS = \
   core/rank_tests.o \
   core/rng_binomial.o \
   core/rng_dist.o \
-  core/runtime.o
+  core/runtime.o \
+  core/stochasticity_ratio.o
 # END objects
