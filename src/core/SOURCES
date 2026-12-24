@@ -1,3 +1,4 @@
+anosim.c
 cqr_simplex.c
 ecomatrix.c
 edger_glm.c
@@ -6,6 +7,7 @@ knn.c
 lanczos.c
 lowess.c
 memory.c
+mrpp.c
 nb_glm.c
 norm_css.c
 null_models.c

@@ -169,6 +169,7 @@ OBJECTS = \
   unifrac.o \
   valencia.o \
   wilcox_dist.o \
+  core/anosim.o \
   core/cqr_simplex.o \
   core/ecomatrix.o \
   core/edger_glm.o \
@@ -177,6 +178,7 @@ OBJECTS = \
   core/lanczos.o \
   core/lowess.o \
   core/memory.o \
+  core/mrpp.o \
   core/nb_glm.o \
   core/norm_css.o \
   core/null_models.o \
