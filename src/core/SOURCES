@@ -3,6 +3,7 @@ edger_glm.c
 gower.c
 knn.c
 lanczos.c
+lowess.c
 memory.c
 nb_glm.c
 norm_css.c

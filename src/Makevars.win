@@ -176,6 +176,7 @@ OBJECTS = \
   core/gower.o \
   core/knn.o \
   core/lanczos.o \
+  core/lowess.o \
   core/memory.o \
   core/nb_glm.o \
   core/norm_css.o \
