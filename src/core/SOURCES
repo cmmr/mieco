@@ -13,6 +13,7 @@ norm_css.c
 null_models.c
 parallel.c
 pcg_basic.c
+percentile_norm.c
 permute.c
 rank_tests.c
 rarefied.c
