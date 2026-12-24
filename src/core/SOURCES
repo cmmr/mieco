@@ -5,6 +5,7 @@ cqr_simplex.c
 distance_decay.c
 ecomatrix.c
 edger_glm.c
+feature_lm.c
 gower.c
 indicator_species.c
 knn.c
