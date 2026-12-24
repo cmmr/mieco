@@ -169,6 +169,7 @@ OBJECTS = \
   unifrac.o \
   valencia.o \
   wilcox_dist.o \
+  core/alpha_div.o \
   core/core_occupancy.o \
   core/ecomatrix.o \
   core/ecotree.o \

@@ -456,7 +456,7 @@ License:
    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
    SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/alpha_div.c R/alpha_div.r
+Files: src/core/alpha_div.c src/alpha_div.c R/alpha_div.r
 Copyright: 2013-- scikit-bio development team
 Comment: dominance(), gini(), goods_coverage(), heip(), hill(),
  mcintosh_evenness(), pielou(), renyi(), simpson_evenness(), strong(),
