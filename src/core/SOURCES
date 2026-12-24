@@ -11,6 +11,7 @@ norm_css.c
 null_models.c
 parallel.c
 pcg_basic.c
+pcoa.c
 pcoa_biplot.c
 permute.c
 principal_response_curves.c
