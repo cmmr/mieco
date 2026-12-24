@@ -171,23 +171,42 @@ OBJECTS = \
   core/alpha_clme.o \
   core/alpha_div.o \
   core/alpha_tests.o \
+  core/ancom.o \
+  core/ancombc.o \
   core/anosim.o \
   core/assoc_cohesion.o \
   core/assoc_network.o \
   core/assoc_rmt.o \
+  core/batch_combat.o \
+  core/batch_combat_seq.o \
+  core/batch_conqur.o \
+  core/batch_mmuphin.o \
   core/beta_div.o \
   core/bioenv.o \
+  core/coda_diagnostics.o \
+  core/coda_lasso.o \
+  core/coda_lasso_pairwise.o \
   core/composition_barplot.o \
   core/composition_power.o \
   core/core_occupancy.o \
+  core/corncob.o \
   core/cpus.o \
   core/cqr_simplex.o \
   core/cross_assoc.o \
+  core/da_tests.o \
+  core/decontam.o \
+  core/deseq2.o \
+  core/dirmult.o \
+  core/dirmult_lm.o \
   core/distance_decay.o \
   core/ecomatrix.o \
   core/ecotree.o \
+  core/edger.o \
+  core/edger_disp.o \
   core/edger_glm.o \
   core/euler.o \
+  core/fastancom.o \
+  core/feast.o \
   core/feature_lm.o \
   core/feature_lmm.o \
   core/feature_prevalence.o \
@@ -197,22 +216,31 @@ OBJECTS = \
   core/gower.o \
   core/halla.o \
   core/hill_extrapolation.o \
+  core/icamp.o \
   core/indicator_species.o \
   core/knn.o \
   core/lanczos.o \
+  core/lefse.o \
+  core/limma.o \
+  core/linda.o \
   core/lmm_slopes.o \
   core/log_ratio.o \
   core/log_ratio_transforms.o \
   core/longitudinal.o \
   core/lowess.o \
+  core/maaslin2.o \
+  core/maaslin3.o \
   core/mantel.o \
   core/memory.o \
   core/mirkat.o \
   core/moran_i.o \
   core/mrpp.o \
   core/nb_glm.o \
+  core/nestedness.o \
   core/network_random.o \
   core/network_robustness.o \
+  core/neutral_model.o \
+  core/niche_breadth.o \
   core/norm_css.o \
   core/normalize.o \
   core/null_models.o \
@@ -244,9 +272,11 @@ OBJECTS = \
   core/secom.o \
   core/simper.o \
   core/size_factors.o \
+  core/sourcetracker.o \
   core/sparcc.o \
   core/species_accumulation.o \
   core/spiec_easi.o \
+  core/stochasticity_ratio.o \
   core/ternary_plot.o \
   core/titan.o \
   core/unifrac.o \
