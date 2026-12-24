@@ -1730,7 +1730,7 @@ License:
    SOFTWARE.
 
 
-Files: src/beta_div.c R/beta_partition.r
+Files: src/core/beta_div.c src/beta_div.c R/beta_partition.r
 Copyright: 2020 Kyle Bittinger
 Comment: The turnover, nestedness, balanced-variation and abundance-gradient
  components of beta diversity (sorensen_turnover(), ..., soergel_gradient(),

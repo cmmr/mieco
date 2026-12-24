@@ -1,4 +1,5 @@
 alpha_div.c
+beta_div.c
 core_occupancy.c
 ecomatrix.c
 ecotree.c
