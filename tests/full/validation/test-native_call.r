@@ -47,7 +47,7 @@ forms <- function (m) {
     at  <- at[sample.int(nrow(at)), , drop = FALSE]
     dn  <- if (is.null(dimnames(m))) list(NULL, NULL) else dimnames(m)
     # (as() keeps no order, so the triplets are made by hand, shuffled.)
-    dgT <- methods::as(methods::as(matrix(1, 1, 2), 'CsparseMatrix'), 'TsparseMatrix')
+    dgT <- methods::as(Matrix::Matrix(matrix(c(1, 0), 1, 2), sparse = TRUE), 'TsparseMatrix')
     dgT@i <- as.integer(at[, 1L] - 1L); dgT@j <- as.integer(at[, 2L] - 1L); dgT@x <- as.double(m[at])
     dgT@Dim <- dim(m); dgT@Dimnames <- dn
     out$dgT <- dgT

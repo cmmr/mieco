@@ -175,6 +175,14 @@ mi_node *mi_arg_default (const mi_arg_t *a) {
   return mi_node_null(NULL);
 }
 
+const char *mi_label (const mi_node *x, size_t k) {
+  if (x->type == MI_T_STRING) return x->v.s[k];
+  const mi_node *levels = mi_node_attr(x, "levels");
+  if (x->type != MI_T_INTEGER || !levels || levels->type != MI_T_STRING) return NULL;
+  int i = x->v.i[k];
+  return i >= 1 && (size_t) i <= levels->n ? levels->v.s[i - 1] : NULL;
+}
+
 // A list that grows by one element, with its name if not NULL.
 static mi_node *list_add (mi_node *list, const char *name, mi_node *value) {
   mi_pool *pool = mi_result_pool();
@@ -246,16 +254,12 @@ MI_NORET static void stop_split (const mi_node *x, const char *arg) {
   const mi_node *levels = mi_node_get(split, "levels");
   const mi_node *tested = mi_node_get(levels, "tested");
   const mi_node *names  = levels && levels->type == MI_T_LIST && levels->n ? levels->v.list[0] : mi_node_null(NULL);
-  const mi_node *labels = mi_node_attr(names, "levels");
   
   // The first level that has a result.
   size_t k = 0;
-  while (tested && k + 1 < tested->n && tested->v.i[k] != 1) k++;
-  const char *first = "";
-  if (k < names->n)
-    first = names->type == MI_T_STRING ? names->v.s[k]
-          : labels                     ? labels->v.s[names->v.i[k] - 1]
-          : mi_format(number_of(names, k)); // # nocov: names of levels are text
+  while (tested && tested->type == MI_T_LOGICAL && k + 1 < tested->n && tested->v.i[k] != 1) k++;
+  const char *first = k < names->n ? mi_label(names, k) : NULL;
+  if (!first) first = "?"; // # nocov
   
   const char *what = by && by->type == MI_T_STRING && by->n ? by->v.s[0] : "split";
   mi_input_error(
@@ -305,11 +309,9 @@ static mi_node *step_value (const mi_node *x) {
   if (x->n > STEP_MAX_LEN || mi_node_attr(x, "dim")) return NULL;
   
   // A factor as its labels.
-  const mi_node *labels = mi_node_attr(x, "levels");
-  if (mi_node_inherits(x, "factor") && labels) {
+  if (mi_node_inherits(x, "factor")) {
     mi_node *text = mi_node_new(NULL, MI_T_STRING, x->n);
-    for (size_t k = 0; k < x->n; k++)
-      if (x->v.i[k] != MI_NA_INT) text->v.s[k] = labels->v.s[x->v.i[k] - 1];
+    for (size_t k = 0; k < x->n; k++) text->v.s[k] = mi_label(x, k);
     x = text;
   }
   

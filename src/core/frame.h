@@ -173,6 +173,10 @@ void mi_new_mieco(const mi_frame_t *f, mi_node *x, const char *const *kind,
 // as long as the call, else a copy in the result's pool.
 mi_node *mi_result_node(const mi_node *node);
 
+// Value k of a string node, or the label of value k of a factor's; NULL
+// for a missing one, and for a node of another type.
+const char *mi_label(const mi_node *x, size_t k);
+
 // The name of metric `id`, as METRICS has it.
 const char *mi_metric_name(const char *id);
 

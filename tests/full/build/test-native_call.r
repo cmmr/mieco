@@ -127,11 +127,11 @@ tables <- list(
   named  = c(a = 3L, b = 1L),
   frame  = as.data.frame(counts) )
 if (requireNamespace('Matrix', quietly = TRUE)) {
-  dgC <- methods::as(counts, 'CsparseMatrix')
+  dgC <- methods::as(Matrix::Matrix(counts, sparse = TRUE), 'CsparseMatrix')
   dgT <- methods::as(dgC, 'TsparseMatrix')
   tables$dgC <- dgC
   tables$dgT <- dgT
-  tables$dge <- methods::as(methods::as(methods::as(counts, 'dMatrix'), 'generalMatrix'), 'unpackedMatrix')
+  tables$dge <- Matrix::Matrix(counts, sparse = FALSE)
   k <- 1:3   # Repeated cells: summed, and one of the sums is 0.
   dgT@i <- c(dgT@i, dgT@i[k]); dgT@j <- c(dgT@j, dgT@j[k]); dgT@x <- c(dgT@x, dgT@x[1:2], -dgT@x[[3L]])
   tables$repeats <- dgT
@@ -342,5 +342,9 @@ expect_true(native_agrees('hill_phylo', list(counts = counts, tree = 1, q = -1))
 expect_true(native_agrees('bwpd', list(counts = counts, tree = 1, theta = -1)))
 
 # A tree that is none, which the R function gives to its C code as it is.
-x <- tree; x$edge[[1L]] <- 99L
-expect_error(native_call('faith', counts = counts, tree = x), 'its edges, their lengths and its tips do not make a tree', fixed = TRUE)
+not_trees <- list(
+  far = { x <- tree; x$edge[[1L]] <- 99L; x }, short = { x <- tree; x$edge.length <- x$edge.length[-1L]; x },
+  no_edges = { x <- tree; x$edge <- x$edge[0L, ]; x }, nodes = { x <- tree; x$Nnode <- 9L; x } )
+for (nm in names(not_trees)) expect_error(
+  native_call('faith', counts = counts, tree = not_trees[[nm]]),
+  'its edges, their lengths and its tips do not make a tree', fixed = TRUE, info = nm )

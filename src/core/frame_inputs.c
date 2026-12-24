@@ -36,7 +36,7 @@ static em_index_t index_of (const mi_node *x) {
 static int int_of (const mi_node *x, size_t k) {
   if (x && x->type == MI_T_INTEGER && x->n > k) return x->v.i[k];
   if (x && x->type == MI_T_DOUBLE  && x->n > k && fabs(x->v.d[k]) <= INT_MAX) return (int) x->v.d[k];
-  return MI_NA_INT;
+  return MI_NA_INT; // # nocov: a damaged node
 }
 
 static const mi_node *names_of (const mi_node *dimnames) {
@@ -118,7 +118,8 @@ void mi_table_read (const mi_node *x, mi_table_t *t) {
 const mi_node *mi_table_names (const mi_table_t *t, int margin) {
   if (!t->dimnames) return NULL;
   const mi_node *nm = t->dimnames->v.list[margin - 1];
-  return nm->type == MI_T_STRING ? nm : NULL;
+  size_t         n  = (size_t) (margin == 1 ? t->n_rows : t->n_cols);
+  return nm->type == MI_T_STRING && nm->n == n ? nm : NULL;
 }
 
 ecomatrix_t *mi_table_matrix (const mi_table_t *t, int margin) {
@@ -131,7 +132,7 @@ ecomatrix_t *mi_table_matrix (const mi_table_t *t, int margin) {
     : ecomatrix_from_triplets(index_of(t->i), index_of(t->j), x, n, t->base, t->n_rows, t->n_cols, margin);
 
   const mi_node *ids = mi_table_names(t, margin);
-  if (ids && ids->n == (size_t) em->n_samples) em->sample_ids = ids->v.s;
+  if (ids) em->sample_ids = ids->v.s;
   return em;
 }
 
@@ -144,14 +145,10 @@ ecomatrix_t *mi_table_matrix (const mi_table_t *t, int margin) {
 // A vector of labels as text (as.character()).
 static const char **labels_of (const mi_node *x) {
   if (x->type == MI_T_STRING) return x->v.s;
-  const mi_node *levels = mi_node_attr(x, "levels");
-  const char   **s      = (const char **) mi_alloc(x->n + 1, sizeof(const char *));
+  const char **s = (const char **) mi_alloc(x->n + 1, sizeof(const char *));
   for (size_t k = 0; k < x->n; k++) {
-    s[k] = NULL;
-    if      (x->type == MI_T_DOUBLE)                   s[k] = mi_text("%.15g", x->v.d[k]); // # nocov
-    else if (x->type != MI_T_INTEGER || x->v.i[k] == MI_NA_INT) continue;
-    else if (levels && x->v.i[k] > 0 && (size_t) x->v.i[k] <= levels->n) s[k] = levels->v.s[x->v.i[k] - 1];
-    else                                               s[k] = mi_text("%d", x->v.i[k]);
+    s[k] = mi_label(x, k);
+    if (!s[k] && x->type == MI_T_INTEGER && !mi_node_inherits(x, "factor")) s[k] = mi_text("%d", x->v.i[k]);
   }
   return s;
 }
@@ -235,8 +232,10 @@ const char *mi_tree_read (const mi_node *x, const mi_table_t *t, int margin, mi_
 
   // What the kernels take on trust, and R's functions do not check: a tree
   // whose edges reach each node but the root once.
+  static const char *const NO_TREE = "its edges, their lengths and its tips do not make a tree";
   int  n  = tree->n_edges;
-  int  ok = tree->edge && tree->length && len->n == (size_t) n && tree->n_nodes >= 1 &&
+  if (n < 1) return NO_TREE;
+  int  ok = tree->edge && edge->n == 2 * (size_t) n && tree->length && len->n == (size_t) n && tree->n_nodes >= 1 &&
             tree->n_tips >= 1 && tree->n_tips + tree->n_nodes == n + 1;
   char *seen = (char *) mi_alloc((size_t) n + 2, 1);
   memset(seen, 0, (size_t) n + 2);
@@ -246,7 +245,7 @@ const char *mi_tree_read (const mi_node *x, const mi_table_t *t, int margin, mi_
          child != tree->n_tips + 1 && !seen[child];
     if (ok) seen[child] = 1;
   }
-  return ok ? NULL : "its edges, their lengths and its tips do not make a tree";
+  return ok ? NULL : NO_TREE;
 }
 
 ecotree_t *mi_tree_nodes (const mi_tree_t *tree) {
