@@ -1,14 +1,10 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// The sums behind plot_ternary(): each sample's three part sums (samples
-// mode), or each feature's mean relative abundance in each of three sample
-// groups (features mode). Read sparsely, through new_ecomatrix().
-// Single-threaded, with every sum in the samples' and the stored values'
-// order, so the results do not depend on anything but the input. Written
-// from the formulas in plans/ternary_plot.md (clean room).
+// The R binding of core/ternary_plot.c.
 
 #include "mieco.h"
+#include "ternary_plot.h"
 
 
 //======================================================
@@ -24,20 +20,10 @@ SEXP C_ternary_sums (SEXP sexp_counts, SEXP sexp_margin, SEXP sexp_part) {
 
   init_n_ptrs(10);
   ecomatrix_t *em = new_ecomatrix(sexp_counts, sexp_margin);
-  int n = em->n_samples;
-  const int *part = INTEGER(sexp_part);
 
-  SEXP sexp_result = PROTECT(allocMatrix(REALSXP, n, 3));
-  double *out = REAL(sexp_result);
+  SEXP sexp_result = PROTECT(allocMatrix(REALSXP, em->n_samples, 3));
 
-  for (int s = 0; s < n; s++) {
-    double sum[3] = {0, 0, 0};
-    for (int e = em->pos_vec[s]; e < em->pos_vec[s + 1]; e++) {
-      int k = part[em->otu_vec[e]];
-      if (k >= 0) sum[k] += em->val_vec[e];
-    }
-    for (int k = 0; k < 3; k++) out[s + (size_t) n * k] = sum[k];
-  }
+  ternary_sums(em, INTEGER(sexp_part), REAL(sexp_result));
 
   free_all();
   UNPROTECT(1);
@@ -63,42 +49,15 @@ SEXP C_ternary_means (SEXP sexp_counts, SEXP sexp_margin, SEXP sexp_group) {
   init_n_ptrs(10);
   ecomatrix_t *em = new_ecomatrix(sexp_counts, sexp_margin);
   int n = em->n_samples, p = em->n_otus;
-  const int *group = INTEGER(sexp_group);
 
   SEXP sexp_means   = PROTECT(allocMatrix(REALSXP, p, 3));
   SEXP sexp_overall = PROTECT(allocVector(REALSXP, p));
   SEXP sexp_totals  = PROTECT(allocVector(REALSXP, n));
   SEXP sexp_sizes   = PROTECT(allocVector(INTSXP, 3));
-  double *means   = REAL(sexp_means);
-  double *overall = REAL(sexp_overall);
-  double *totals  = REAL(sexp_totals);
-  int    *sizes   = INTEGER(sexp_sizes);
 
-  for (size_t i = 0; i < (size_t) p * 3; i++) means[i] = 0;
-  for (int j = 0; j < p; j++) overall[j] = 0;
-  for (int k = 0; k < 3; k++) sizes[k] = 0;
-
-  for (int s = 0; s < n; s++) {
-    double total = 0;
-    for (int e = em->pos_vec[s]; e < em->pos_vec[s + 1]; e++) total += em->val_vec[e];
-    totals[s] = total;
-    int k = group[s];
-    if (k < 0 || !(total > 0)) continue;
-    sizes[k]++;
-    double *col = means + (size_t) p * k;
-    for (int e = em->pos_vec[s]; e < em->pos_vec[s + 1]; e++) {
-      double v = em->val_vec[e] / total;
-      col[em->otu_vec[e]] += v;
-      overall[em->otu_vec[e]] += v;
-    }
-  }
-
-  int used = sizes[0] + sizes[1] + sizes[2];
-  for (int k = 0; k < 3; k++) {
-    double *col = means + (size_t) p * k;
-    for (int j = 0; j < p; j++) col[j] = sizes[k] ? col[j] / sizes[k] : R_NaN;
-  }
-  for (int j = 0; j < p; j++) overall[j] = used ? overall[j] / used : R_NaN;
+  ternary_means(
+    em, INTEGER(sexp_group), REAL(sexp_means), REAL(sexp_overall),
+    REAL(sexp_totals), INTEGER(sexp_sizes) );
 
   free_all();
 

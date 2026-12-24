@@ -40,5 +40,6 @@ root_midpoint.c
 runtime.c
 size_factors.c
 species_accumulation.c
+ternary_plot.c
 unifrac.c
 valencia.c

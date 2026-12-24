@@ -210,6 +210,7 @@ OBJECTS = \
   core/runtime.o \
   core/size_factors.o \
   core/species_accumulation.o \
+  core/ternary_plot.o \
   core/unifrac.o \
   core/valencia.o
 # END objects
