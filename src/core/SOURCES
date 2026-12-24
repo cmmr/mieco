@@ -22,6 +22,7 @@ pcg_basic.c
 pcoa.c
 pcoa_biplot.c
 permute.c
+phate.c
 principal_response_curves.c
 procrustes.c
 rank_tests.c

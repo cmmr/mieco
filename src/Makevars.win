@@ -195,6 +195,7 @@ OBJECTS = \
   core/pcoa.o \
   core/pcoa_biplot.o \
   core/permute.o \
+  core/phate.o \
   core/principal_response_curves.o \
   core/procrustes.o \
   core/rank_tests.o \
