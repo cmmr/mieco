@@ -171,6 +171,7 @@ OBJECTS = \
   unifrac.o \
   valencia.o \
   wilcox_dist.o \
+  core/capda.o \
   core/coinertia.o \
   core/ecomatrix.o \
   core/edger_glm.o \
