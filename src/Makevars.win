@@ -171,6 +171,7 @@ OBJECTS = \
   unifrac.o \
   valencia.o \
   wilcox_dist.o \
+  core/ancom.o \
   core/coda_diagnostics.o \
   core/da_tests.o \
   core/decontam.o \
