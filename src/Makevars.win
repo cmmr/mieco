@@ -172,6 +172,7 @@ OBJECTS = \
   valencia.o \
   wilcox_dist.o \
   core/coda_diagnostics.o \
+  core/da_tests.o \
   core/decontam.o \
   core/ecomatrix.o \
   core/edger_glm.o \

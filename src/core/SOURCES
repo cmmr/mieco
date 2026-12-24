@@ -1,4 +1,5 @@
 coda_diagnostics.c
+da_tests.c
 decontam.c
 ecomatrix.c
 edger_glm.c
