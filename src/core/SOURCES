@@ -12,6 +12,7 @@ lowess.c
 mantel.c
 memory.c
 mirkat.c
+moran_i.c
 mrpp.c
 nb_glm.c
 norm_css.c

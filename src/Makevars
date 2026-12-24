@@ -183,6 +183,7 @@ OBJECTS = \
   core/mantel.o \
   core/memory.o \
   core/mirkat.o \
+  core/moran_i.o \
   core/mrpp.o \
   core/nb_glm.o \
   core/norm_css.o \

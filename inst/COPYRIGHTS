@@ -2306,7 +2306,7 @@ License:
    INCIDENTAL, OR CONSEQUENTIAL DAMAGES ARISING IN ANY WAY OUT OF THE USE
    OF THE PACKAGE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: R/moran_i.r src/moran_i.c
+Files: R/moran_i.r src/moran_i.c src/core/moran_i.c
 Copyright: 2018 PySAL Developers (esda)
  2007- PySAL Developers (libpysal)
 Comment: moran_i() is a port of esda 2.10.0's Moran (esda/moran.py,
