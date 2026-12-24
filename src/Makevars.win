@@ -184,6 +184,7 @@ OBJECTS = \
   core/pcg_basic.o \
   core/permute.o \
   core/rank_tests.o \
+  core/rarefied.o \
   core/rng_binomial.o \
   core/rng_dist.o \
   core/runtime.o

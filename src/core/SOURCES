@@ -11,6 +11,7 @@ parallel.c
 pcg_basic.c
 permute.c
 rank_tests.c
+rarefied.c
 rng_binomial.c
 rng_dist.c
 runtime.c
