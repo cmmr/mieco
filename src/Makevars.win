@@ -183,6 +183,7 @@ OBJECTS = \
   core/norm_css.o \
   core/null_models.o \
   core/parallel.o \
+  core/pca.o \
   core/pcg_basic.o \
   core/pcoa.o \
   core/pcoa_biplot.o \

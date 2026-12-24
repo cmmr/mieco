@@ -10,6 +10,7 @@ nb_glm.c
 norm_css.c
 null_models.c
 parallel.c
+pca.c
 pcg_basic.c
 pcoa.c
 pcoa_biplot.c
