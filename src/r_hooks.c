@@ -23,7 +23,7 @@ NORET static void r_error (const char *msg) {
 }
 
 NORET static void r_input_error (const char *arg, const char *sample, const char *msg) {
-  mieco_input_error(arg, sample, "%s", msg);
+  mieco_class_error(mi_error_class(), arg, sample, msg);
 }
 
 static void r_warning (const char *msg) {
@@ -65,10 +65,11 @@ static double r_dnorm (double x, double mu, double sigma, int give_log) {
 }
 
 // The samples' names, for the errors of the size factors:
-// em->sample_names is a character vector, or NULL.
+// em->sample_names is a character vector or R's NULL, or C's NULL in a
+// call by nodes, whose tables name their samples themselves.
 static const char *r_sample_name (const ecomatrix_t *em, int s) {
   SEXP nm = (SEXP) em->sample_names;
-  if (nm != R_NilValue && TYPEOF(nm) == STRSXP && s < XLENGTH(nm) &&
+  if (nm && nm != R_NilValue && TYPEOF(nm) == STRSXP && s < XLENGTH(nm) &&
       STRING_ELT(nm, s) != NA_STRING)
     return CHAR(STRING_ELT(nm, s));
   return NULL;

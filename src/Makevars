@@ -103,6 +103,7 @@ OBJECTS = \
   maaslin3.o \
   mantel.o \
   metagenomeseq.o \
+  mieco_call.o \
   mirkat.o \
   moran_i.o \
   moxi_glue.o \
@@ -185,6 +186,7 @@ OBJECTS = \
   core/beta_div.o \
   core/bioenv.o \
   core/call.o \
+  core/call_alpha.o \
   core/capda.o \
   core/cca.o \
   core/coda_diagnostics.o \
@@ -226,6 +228,8 @@ OBJECTS = \
   core/feature_lmm.o \
   core/feature_prevalence.o \
   core/fixed_math.o \
+  core/frame.o \
+  core/frame_inputs.o \
   core/geo_dist.o \
   core/geo_geodesic.o \
   core/gower.o \

@@ -398,6 +398,175 @@ static void test_nodes (void) {
 }
 
 
+//======================================================
+// A function of mieco's by name, without R: the alpha
+// diversity metrics (call_alpha.c).
+//======================================================
+
+static mi_node *strings (mi_pool *pool, int n, const char *const *x) {
+  mi_node *node = mi_node_new(pool, MI_T_STRING, (size_t) n);
+  for (int k = 0; k < n; k++) node->v.s[k] = x[k];
+  return node;
+}
+
+static mi_node *integers (mi_pool *pool, int n, const int *x) {
+  return mi_node_wrap(pool, MI_T_INTEGER, x, (size_t) n);
+}
+
+static int is_string (const mi_node *x, const char *s) {
+  return x && x->type == MI_T_STRING && x->n == 1 && x->v.s[0] && strcmp(x->v.s[0], s) == 0;
+}
+
+// Shannon's index of the samples (1, 1, 2) and (3, 0, 3): 1.5 log(2) and
+// log(2), by hand.
+static int is_answer (const mi_node *x) {
+  return x && x->type == MI_T_DOUBLE && x->n == 2 &&
+    fabs(x->v.d[0] - 1.0397207708399179) < 1e-15 &&
+    fabs(x->v.d[1] - 0.6931471805599453) < 1e-15;
+}
+
+static void test_alpha (void) {
+  mi_pool *pool = mi_pool_new();
+  mi_node *res  = NULL;
+
+  // Samples in rows, with names.
+  static const double      x[6]     = { 1, 3, 1, 0, 2, 3 };
+  static const int         dim[2]   = { 2, 3 }, mid[2] = { 3, 2 };
+  static const char *const ids[2]   = { "S1", "S2" };
+  mi_node *m  = mi_node_wrap(pool, MI_T_DOUBLE, x, 6);
+  mi_node *dn = mi_node_new(pool, MI_T_LIST, 2);
+  dn->v.list[0] = strings(pool, 2, ids);
+  mi_node_set_attr(pool, m, "dim",      integers(pool, 2, dim));
+  mi_node_set_attr(pool, m, "dimnames", dn);
+
+  mi_node *args = mi_node_new(pool, MI_T_LIST, 1);
+  mi_node_set(pool, args, 0, "counts", m);
+  CHECK(mieco_has("shannon"));
+  CHECK(mieco_call("shannon", args, pool, &res) == MIECO_OK);
+  CHECK(is_answer(res));
+  CHECK(mi_node_attr(res, "names") && strcmp(mi_node_attr(res, "names")->v.s[1], "S2") == 0);
+  CHECK(mi_node_inherits(res, "mieco") && is_string(mi_node_attr(res, "method"), "shannon"));
+
+  // The record of the call.
+  mi_node *info = mi_node_attr(res, ".mieco");
+  CHECK(is_string(mi_node_get(info, "fn"), "shannon"));
+  CHECK(is_string(mi_node_get(info, "kind"), "alpha"));
+  CHECK(is_string(mi_node_get(info, "title"), "Shannon Diversity Index"));
+  mi_node *history = mi_node_get(info, "history");
+  CHECK(history && history->n == 1);
+  CHECK(is_string(mi_node_get(history->v.list[0], "fn"), "shannon"));
+  CHECK(is_string(mi_node_get(history->v.list[0], "omitted"), "counts"));
+  CHECK(mi_node_get(history->v.list[0], "args") == NULL);
+
+  // The same table by compressed columns, the samples in the columns.
+  static const int i[5] = { 0, 1, 2, 0, 2 }, p[3] = { 0, 3, 5 };
+  static const double v[5] = { 1, 1, 2, 3, 3 };
+  mi_node *sp = mi_node_new(pool, MI_T_LIST, 5);
+  mi_node_set(pool, sp, 0, "i", integers(pool, 5, i));
+  mi_node_set(pool, sp, 1, "p", integers(pool, 3, p));
+  mi_node_set(pool, sp, 2, "x", mi_node_wrap(pool, MI_T_DOUBLE, v, 5));
+  mi_node_set(pool, sp, 3, "Dim", integers(pool, 2, mid));
+  mi_node_set(pool, sp, 4, "Dimnames", mi_node_new(pool, MI_T_LIST, 2));
+  mi_node_set_attr(pool, sp, "class", mi_node_string(pool, "dgCMatrix"));
+  mi_node *both = mi_node_new(pool, MI_T_LIST, 2);
+  mi_node_set(pool, both, 0, "counts", sp);
+  mi_node_set(pool, both, 1, "margin", mi_node_double(pool, 2));
+  CHECK(mieco_call("shannon", both, pool, &res) == MIECO_OK);
+  CHECK(is_answer(res) && mi_node_attr(res, "names") == NULL);
+  history = mi_node_get(mi_node_attr(res, ".mieco"), "history");
+  CHECK(mi_node_get(mi_node_get(history->v.list[0], "args"), "margin")->v.d[0] == 2);
+
+  // ... and by a binding that knows itself where the samples are.
+  mi_node_set_attr(pool, sp, ".margin", mi_node_integer(pool, 2));
+  mi_node_set(pool, args, 0, "counts", sp);
+  CHECK(mieco_call("shannon", args, pool, &res) == MIECO_OK && is_answer(res));
+  history = mi_node_get(mi_node_attr(res, ".mieco"), "history");
+  CHECK(mi_node_get(history->v.list[0], "args") == NULL);
+
+  // Errors name their argument, and some have a class.
+  mi_node_set(pool, both, 0, "counts", m);
+  mi_node_set(pool, both, 1, "margin", mi_node_integer(pool, 3));
+  CHECK(mieco_call("shannon", both, pool, &res) == MIECO_INPUT_ERROR && res == NULL);
+  CHECK(strcmp(mieco_error(), "`margin` must be 1 or 2.") == 0);
+  CHECK(mieco_error_arg() && strcmp(mieco_error_arg(), "margin") == 0);
+  CHECK(mieco_error_class() == NULL);
+  mi_node *done = mi_node_new(pool, MI_T_LIST, 2);
+  mi_node_set(pool, done, 0, "kind", mi_node_string(pool, "table"));
+  mi_node_set(pool, done, 1, "norm", mi_node_string(pool, "clr"));
+  mi_node_set_attr(pool, m, ".mieco", done);
+  mi_node_set(pool, args, 0, "counts", m);
+  CHECK(mieco_call("shannon", args, pool, &res) == MIECO_INPUT_ERROR);
+  CHECK(mieco_error_class() && strcmp(mieco_error_class(), "mieco_norm_error") == 0);
+  mi_node_set_attr(pool, m, ".mieco", NULL);
+  CHECK(mieco_call("shannon", NULL, pool, &res) == MIECO_INPUT_ERROR);
+  CHECK(mieco_error_class() == NULL && strcmp(mieco_error_arg(), "counts") == 0);
+
+  // R's lgammafn(), which the core has none of yet: an error of the call's,
+  // whatever the number of threads.
+  enum { N = 400, D = 25 };
+  static double big[N * D];
+  static const int bdim[2] = { N, D };
+  for (int k = 0; k < N * D; k++) big[k] = (k * 7919) % 11;
+  mi_node *b = mi_node_wrap(pool, MI_T_DOUBLE, big, N * D);
+  mi_node_set_attr(pool, b, "dim", integers(pool, 2, bdim));
+  mi_node_set(pool, args, 0, "counts", b);
+  CHECK(mieco_call("brillouin", args, pool, &res) == MIECO_ERROR);
+  CHECK(strstr(mieco_error(), "lgammafn() is R's") != NULL);
+
+  // Every other function, for one thread and for several, and its table of
+  // arguments.
+  mi_node *few  = mi_node_new(pool, MI_T_LIST, 2);
+  mi_node *name = mi_node_new(pool, MI_T_LIST, 1);
+  mi_node_set(pool, few, 0, "counts", b);
+  mi_node_set(pool, few, 1, "cpus", mi_node_integer(pool, 1));
+  for (int k = 0; k < mieco_n_functions(); k++) {
+    const char *fn = mieco_function(k);
+    if (fn[0] == '.' || strcmp(fn, "brillouin") == 0) continue;
+    mi_node *one = NULL, *table = NULL;
+    mi_node_set(pool, name, 0, "name", mi_node_string(pool, fn));
+    CHECK(mieco_call(".args", name, pool, &table) == MIECO_OK);
+    CHECK(strcmp(mi_node_get(table, "name")->v.s[0], "counts") == 0 && mi_node_get(table, "required")->v.i[0] == 1);
+    if (strcmp(mi_node_get(table, "name")->v.s[1], "tree") == 0) continue;   // Below.
+    CHECK(mieco_call(fn, few,  pool, &one) == MIECO_OK);
+    CHECK(mieco_call(fn, args, pool, &res) == MIECO_OK);
+    CHECK(one && res && mi_node_identical(one, res));
+  }
+
+  // With a tree, ((A:1,B:2):0.5,C:3), whose tips are not in the table's
+  // order. The lengths above the samples' features: 1 + 2 + 0.5, and 3.
+  static const int         edge[8] = { 4, 5, 5, 4, 5, 1, 2, 3 }, edim[2] = { 4, 2 };
+  static const double      len[4]  = { 0.5, 1, 2, 3 };
+  static const char *const tips[3] = { "A", "B", "C" }, *const cols[3] = { "C", "B", "A" };
+  static const double      y[6]    = { 0, 7, 2, 0, 1, 0 };
+  mi_node *tree = mi_node_new(pool, MI_T_LIST, 4);
+  mi_node *e    = integers(pool, 8, edge);
+  mi_node_set_attr(pool, e, "dim", integers(pool, 2, edim));
+  mi_node_set(pool, tree, 0, "edge",        e);
+  mi_node_set(pool, tree, 1, "edge.length", mi_node_wrap(pool, MI_T_DOUBLE, len, 4));
+  mi_node_set(pool, tree, 2, "Nnode",       mi_node_integer(pool, 2));
+  mi_node_set(pool, tree, 3, "tip.label",   strings(pool, 3, tips));
+  mi_node_set_attr(pool, tree, "class", mi_node_string(pool, "phylo"));
+  mi_node *t  = mi_node_wrap(pool, MI_T_DOUBLE, y, 6);
+  mi_node *tn = mi_node_new(pool, MI_T_LIST, 2);
+  tn->v.list[1] = strings(pool, 3, cols);
+  mi_node_set_attr(pool, t, "dim",      integers(pool, 2, dim));
+  mi_node_set_attr(pool, t, "dimnames", tn);
+  mi_node *two = mi_node_new(pool, MI_T_LIST, 2);
+  mi_node_set(pool, two, 0, "counts", t);
+  mi_node_set(pool, two, 1, "tree",   tree);
+  CHECK(mieco_call("faith", two, pool, &res) == MIECO_OK);
+  CHECK(res && res->n == 2 && res->v.d[0] == 3.5 && res->v.d[1] == 3);
+
+  // A tree that the kernels could not walk is refused.
+  static const int loop[8] = { 4, 5, 5, 4, 5, 1, 2, 2 };
+  e->v.i = (int *) loop;
+  CHECK(mieco_call("faith", two, pool, &res) == MIECO_INPUT_ERROR);
+  CHECK(strcmp(mieco_error_arg(), "tree") == 0 && strstr(mieco_error(), "do not make a tree") != NULL);
+
+  mi_pool_free(pool);
+}
+
+
 int main (void) {
   test_guard();
   test_na();
@@ -406,6 +575,7 @@ int main (void) {
   test_select();
   test_lock();
   test_nodes();
+  test_alpha();
   stop_thread_pool();
   if (n_fail) {
     fprintf(stderr, "%d check(s) failed\n", n_fail);

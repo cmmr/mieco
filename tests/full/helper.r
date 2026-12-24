@@ -86,3 +86,30 @@ plain_alpha_metrics <- function (envir = parent.frame()) {
 # ends as one, and has no code in it.
 reads_well <- function (reason)
   !is.na(reason) & grepl("^['A-Z0-9]", reason) & grepl('[.]$', reason) & !grepl('`|[a-z0-9]\\(|::|NULL|TRUE|FALSE', reason)
+
+
+# What evaluating `expr` comes to, for comparing two ways to run a function:
+# its value, or its error (class, message, and the argument and samples it
+# names), with its warnings.
+call_outcome <- function (expr) {
+  warns <- list()
+  res <- withCallingHandlers(
+    tryCatch(
+      list(value = expr),
+      error = function (e) list(error = class(e), message = conditionMessage(e), arg = e$arg, samples = e$samples) ),
+    warning = function (w) {
+      warns[[length(warns) + 1L]] <<- list(class(w), conditionMessage(w))
+      invokeRestart('muffleWarning')
+    })
+  c(res, list(warnings = warns))
+}
+
+# Whether the core's function `fn` does with `args` what the R function
+# does (R/native_call.r): the same object to the last bit, its attributes
+# in the same order, or the same error; and the same warnings.
+native_agrees <- function (fn, args) {
+  identical(
+    call_outcome(do.call(fn, args, quote = TRUE)),
+    call_outcome(do.call('native_call', c(list(fn), args), quote = TRUE)),
+    attrib.as.set = FALSE )
+}

@@ -12,15 +12,16 @@
 
 
 //======================================================
-// For the bindings' own tests: the arguments, copied.
-// What a binding gives and what it gets back can then be
-// compared, value by value and attribute by attribute.
+// For the bindings' own tests, by names that begin with
+// a dot. The arguments, copied: what a binding gives and
+// what it gets back can then be compared, value by value
+// and attribute by attribute.
 //======================================================
 static mi_node *run_echo (const mi_node *args) {
   return mi_node_copy(mi_result_pool(), args);
 }
 
-// ... and the three ways a call can fail to return.
+// The three ways a call can fail to return.
 static mi_node *run_fail (const mi_node *args) {
   const mi_node *how = mi_node_get(args, "how");
   const char    *h   = how && how->type == MI_T_STRING && how->n == 1 && how->v.s[0] ? how->v.s[0] : "";
@@ -33,20 +34,54 @@ static mi_node *run_fail (const mi_node *args) {
   mi_error("`how` asked for an error.");
 }
 
+// The arguments of the function `name`, as its table has them: their
+// names, whether each is required, and their defaults.
+static mi_node *run_args (const mi_node *args) {
+  const mi_node  *arg   = mi_node_get(args, "name");
+  const char     *name  = arg && arg->type == MI_T_STRING && arg->n == 1 ? arg->v.s[0] : NULL;
+  const mi_arg_t *table = mi_fn_args(name);
+  if (!table) mi_input_error("name", NULL, "mieco's core has no arguments of a function \"%s\".", name ? name : "");
+
+  mi_pool *pool = mi_result_pool();
+  size_t   n    = 0;
+  while (table[n].name) n++;
+  mi_node *names = mi_node_new(pool, MI_T_STRING,  n);
+  mi_node *need  = mi_node_new(pool, MI_T_LOGICAL, n);
+  mi_node *dflt  = mi_node_new(pool, MI_T_LIST,    n);
+  for (size_t k = 0; k < n; k++) {
+    const mi_node *d = mi_arg_default(&table[k]);
+    names->v.s[k] = table[k].name;
+    need->v.i[k]  = table[k].def == MI_DEF_NONE;
+    if (d) dflt->v.list[k] = mi_result_node(d);
+  }
+  mi_node *res = mi_node_new(pool, MI_T_LIST, 3);
+  mi_node_set(pool, res, 0, "name",     names);
+  mi_node_set(pool, res, 1, "required", need);
+  mi_node_set(pool, res, 2, "default",  dflt);
+  return res;
+}
+
+// The other tables that the core has of R's: the arguments' limits and the
+// metrics' names.
+static mi_node *run_limits  (const mi_node *args) { (void) args; return mi_frame_limits(); }
+static mi_node *run_metrics (const mi_node *args) { (void) args; return mi_frame_metrics(); }
+
 static const mi_fn_t FNS_TEST[] = {
-  { ".echo", run_echo },
-  { ".fail", run_fail },
-  { NULL, NULL }
+  { ".echo",    run_echo,    NULL },
+  { ".fail",    run_fail,    NULL },
+  { ".args",    run_args,    NULL },
+  { ".limits",  run_limits,  NULL },
+  { ".metrics", run_metrics, NULL },
+  { NULL, NULL, NULL }
 };
 
 
 //======================================================
-// The functions, by family. A family is a table ending
-// with a NULL name, declared in call.h and defined
-// beside its handlers.
+// The functions, by family (call.h).
 //======================================================
 static const mi_fn_t *const FAMILIES[] = {
   FNS_TEST,
+  FNS_ALPHA,
 };
 
 #define N_FAMILIES ((int) (sizeof(FAMILIES) / sizeof(FAMILIES[0])))
@@ -59,9 +94,14 @@ static const mi_fn_t *find_fn (const char *fn) {
   return NULL;
 }
 
-int mieco_has (const char *fn) {
-  return find_fn(fn) != NULL;
+const mi_arg_t *mi_fn_args (const char *fn) {
+  const mi_fn_t *e = find_fn(fn);
+  return e ? e->args : NULL;
 }
+
+int mieco_has (const char *fn) { // # nocov start: other bindings' (test_core.c)
+  return find_fn(fn) != NULL;
+}                                // # nocov end
 
 int mieco_n_functions (void) {
   int n = 0;
@@ -74,7 +114,7 @@ const char *mieco_function (int i) {
   for (int f = 0; f < N_FAMILIES; f++)
     for (const mi_fn_t *e = FAMILIES[f]; e->name; e++)
       if (i-- == 0) return e->name;
-  return NULL;
+  return NULL; // # nocov
 }
 
 const char *mieco_version (void) {
@@ -98,7 +138,7 @@ mi_node *mi_call (const char *fn, const mi_node *args, mi_pool *pool) {
   const mi_fn_t *e = find_fn(fn);
   if (!e) mi_input_error("fn", NULL, "mieco's core has no function \"%s\".", fn ? fn : "");
   if (args && args->type != MI_T_LIST && args->type != MI_T_NULL)
-    mi_input_error("args", NULL, "The arguments of a call must be a list.");
+    mi_input_error("args", NULL, "The arguments of a call must be a list."); // # nocov
 
   // A handler that calls another function's (a wrapper its method's)
   // keeps the pool. An error leaves these as they are: the next outermost

@@ -158,6 +158,13 @@ void  mi_release(void *mark);
 MI_NORET void mi_error(const char *fmt, ...) MI_PRINTF(1, 2);
 MI_NORET void mi_input_error(const char *arg, const char *sample, const char *fmt, ...) MI_PRINTF(3, 4);
 void  mi_warning(const char *fmt, ...) MI_PRINTF(1, 2);
+
+// An input error of a kind that callers tell from the others by its class
+// (R's conditions: "mieco_norm_error"). `cls` is a string constant, which
+// the binding's input_error() hook reads with mi_error_class(): NULL for
+// any other error.
+MI_NORET void mi_class_error(const char *cls, const char *arg, const char *fmt, ...) MI_PRINTF(3, 4);
+const char *mi_error_class(void);
 void  mi_check_interrupt(void);
 int   mi_interrupted(void);
 
@@ -332,9 +339,11 @@ static inline uint32_t pcg32_bounded(pcg32_random_t *rng, uint32_t bound) {
 
 // A count table, sparse, by sample: sample i's non-zero values are
 // val_vec[pos_vec[i] .. pos_vec[i + 1] - 1], of the features otu_vec[..].
-// A binding fills it from its own objects (R's: new_ecomatrix(), in
-// src/ecomatrix.c), and may keep in `sample_names` whatever it names the
-// samples by (R's: the character vector): the kernels never read it.
+// ecomatrix.h makes one from a binding's arrays (R's: new_ecomatrix(), in
+// src/ecomatrix.c). A binding may keep in `sample_names` whatever it names
+// the samples by (R's: the character vector): the kernels never read it.
+// `sample_ids` has their names as strings for the errors that name one, or
+// is NULL (a call by nodes sets it: frame_inputs.c).
 typedef struct {
   int     n_samples;
   int     n_otus;
@@ -345,6 +354,7 @@ typedef struct {
   double *val_vec;
   double *clr_vec;
   void   *sample_names;
+  const char *const *sample_ids;
 } ecomatrix_t;
 
 /* --- ecomatrix.c --- */

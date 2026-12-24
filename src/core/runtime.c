@@ -62,7 +62,15 @@ void mi_release (void *mark) {
 // as the hooks are.
 static char msg_buf[MI_MSG_LEN];
 
+// The class of the input error being raised (mi_class_error()).
+static const char *error_class = NULL;
+
+const char *mi_error_class (void) {
+  return error_class;
+}
+
 MI_NORET void mi_error (const char *fmt, ...) {
+  error_class = NULL;
   va_list ap;
   va_start(ap, fmt);
   vsnprintf(msg_buf, sizeof(msg_buf), fmt, ap);
@@ -71,11 +79,21 @@ MI_NORET void mi_error (const char *fmt, ...) {
 }
 
 MI_NORET void mi_input_error (const char *arg, const char *sample, const char *fmt, ...) {
+  error_class = NULL;
   va_list ap;
   va_start(ap, fmt);
   vsnprintf(msg_buf, sizeof(msg_buf), fmt, ap);
   va_end(ap);
   hooks.input_error(arg, sample, msg_buf);
+}
+
+MI_NORET void mi_class_error (const char *cls, const char *arg, const char *fmt, ...) {
+  error_class = cls;
+  va_list ap;
+  va_start(ap, fmt);
+  vsnprintf(msg_buf, sizeof(msg_buf), fmt, ap);
+  va_end(ap);
+  hooks.input_error(arg, NULL, msg_buf);
 }
 
 void mi_warning (const char *fmt, ...) {
