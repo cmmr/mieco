@@ -1119,3 +1119,115 @@ A form labels its controls ("Normalization", "Transform") and its choices
 - An object's sample metadata is `data` when `data` isn't given and an
   argument names one of its columns (data_from_counts()); not for
   envfit(), forward_select() and bioenv().
+
+
+## schema.json (2026-12-24)
+
+`inst/schema/schema.json` is `mieco_schema()` for every export, written out
+for programs that have no R: the Python package, the command-line program,
+the wrapper generators, atima's front end
+([core_library.md](core_library.md), "Review and revised approach"). R stays
+the source.
+
+| What | Where |
+|:--|:--|
+| What makes the file's text, in base R | `tests/full/schema_json.r` |
+| Writes the file | `data-raw/schema_json.r` (install mieco first: the descriptions come from its help pages) |
+| Fails when it is stale | `tests/full/build/test-schema_json.r` |
+
+### Layout
+
+```
+{ "format":     1,              the layout's version
+  "about":      "...",
+  "mieco":      "0.1.0",        the version described
+  "functions":  { "<fn>": an entry }
+  "arguments":  { "<key>": an argument }
+  "registries": { "<from>": { "<id>": a row } }
+  "references": { "<key>": a row of list_references() } }
+```
+
+- The fields of an entry, an argument and a row are `mieco_schema()`'s, in
+  its words (`?mieco_schema`), with two differences, which avoid repeats:
+  - `params`, and the `args` of `kinds` and `split`, are **keys of
+    `arguments`**, in order, not the arguments themselves. 4,051 arguments
+    are 1,645 distinct ones. In JavaScript:
+    `s.functions.da_test.params.map(k => s.arguments[k])`. A key is the
+    argument's name and the first place it is found (`cpus@abundance_classes`,
+    `n_features@plot_bar:lefse`); it can change with any version, so a
+    program reads the argument's `name` and never stores the key.
+  - the `choices` of an argument with `from` are **ids of
+    `registries[from]`**, in order (those the function takes, so `subset` is
+    applied), not the rows.
+- `registries` has every one that a `from` names (`SCHEMA_REGISTRIES`: 13),
+  each row with `fn`, `aliases` and `needs`; `references` has those that a
+  row's `citation` names (153 of the 547).
+- **Arrays.** R doesn't tell a value from a vector of one, so the file does:
+  a field that can hold several values is always an array
+  (`"class": ["mieco", "dist"]`, `"forbids": ["coverage"]`). `default` is
+  the exception: an array only when the default is several values. (In
+  `conditions.json`, a condition's `is` with one value is not an array: an
+  evaluator should take both.)
+- **null** as a `default` is `NULL`. No `default` at all means `required`
+  (or `...`). R's `NA` is null too: a default only where null is also one
+  of the `choices` (`nm` and `div` of the `list_*()` functions); in a row,
+  no value.
+- **Infinity** is the string `"Inf"`, as JSON has no number for it
+  (`plot_bar()`'s `n_features` for `lefse()`; `upper` of two associations).
+- Numbers have 15 significant digits where those give the number back, else
+  17 (the steps of a `seq()`: `0.030000000000000002`).
+
+### What in it is R's
+
+A reader without R should treat these so:
+
+- `default_expr`: R code for a default that the function works out:
+  `n_cpus()`, `attr(fit, "alpha")` (the value of the ANCOM-BC fit given),
+  `depth` (that argument's value), `interactive()`, `list()`,
+  `valencia_centroids`, `if (progressive) 'level' else 'all'`. Never
+  evaluate or pass it. `default` is then null, which is not a value to pass
+  either: **leave the argument out**, and show `default_note` when there is
+  one. A native port of a function has to work it out itself.
+- `r_only` arguments take an R object (`counts`, `dm`, `tree`, `data`, a
+  result) or a setting of the session (`cpus`). `type` says which; the
+  program maps its own inputs (files, arrays) onto them.
+- `type` `"model"`, and `forms` with `"formula"`: the text of an R formula
+  (`"~ status + (1 | subject)"`), or the parts under "Models" in
+  `?mieco_schema`, which only `mieco_check()` turns into text.
+- `returns$class`, `as_data_frame` and `predict`, `kinds$page`, a row's
+  `fn`, and the `wrappers` registry's `lister` and `matcher`: names of R
+  classes, methods, help pages and functions.
+- `choices_in`, `choices_part`, `choices_not`, `choices_attr`: where choices
+  are in a result (`as.data.frame(x)`), which exists only at run time.
+- The texts are plain but speak R (`` `NULL` ``, `` `TRUE` ``,
+  `` `pcoa()` ``). A reference's `text` keeps Rd's `\doi{}` and `\url{}`.
+
+It has the data of `mieco_check()`, not its code: the matching of names
+(exact, then an unambiguous prefix, letters only), the conditions
+(`conditions.json` tests an evaluator), and how a wrapper applies its
+method's rules (`WRAPPER_ARG_NAMES`, `MODEL_COVARIATES`, the design check)
+are in `R/mieco_resolve.r` alone.
+
+### What the test catches
+
+It makes the file's text again and compares it line by line, so any
+difference is stale: a function, argument, default, choice, limit, rule,
+registry row, reference or version, and a changed help text. It names the
+lines. It needs no jsonlite; where that is installed, it also checks that
+the file is JSON and is the same after being read and written.
+
+- The text of `desc`, `null` and `auto` comes from the installed help pages,
+  through R's Rd parser. R 3.6.3, 4.3.3 and 4.5.2 on Linux, in the C, UTF-8,
+  Latin-1 and Estonian (another alphabet's order) locales, gave the same
+  bytes (2026-12-24), so it is compared on every release of R. On a version
+  still in development those three texts are left out. If a later release
+  differs, make the file with the newest release and leave the texts out on
+  the others.
+- Numbers are compared to 15 digits.
+- It compares the file with the installed mieco, not with `man/`: roxygen
+  comments changed without running `roxygenise()` go unseen, as they do in
+  the help.
+
+The file is 0.98 MB (156 KB compressed, as in the tarball). With every
+argument written out in its function it would be about 1.4 MB, and with the
+registries' rows too, as `mieco_schema()` has them, 1.9 MB.

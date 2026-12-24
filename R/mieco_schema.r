@@ -1246,6 +1246,16 @@ schema_wrapper <- function (fn) {
 #'   condition    = "batch" )
 #' ```
 #'
+#' @section As a file:
+#'
+#' `system.file("schema", "schema.json", package = "mieco")` holds the
+#' entries of every function as JSON, for a program that has no R, with the
+#' rows of the registries that `from` names and the references that those
+#' cite. To be shorter, it has each distinct argument once: an entry's
+#' `params` are keys of its `arguments`, and the `choices` of an argument
+#' with `from` are the ids of the registry's rows. Its `about` says the
+#' rest.
+#'
 #' @seealso [mieco_resolve()] for the state of a form (which arguments
 #'   apply, which methods the data rule out, every problem);
 #'   [mieco_check()] to check a request; [mieco_data()] to summarize data;

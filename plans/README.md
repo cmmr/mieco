@@ -132,6 +132,7 @@ particular), **the per-method plans and this README win.**
 | Rd files | Generated: never edit `man/*.Rd` by hand. Run `roxygen2::roxygenise()` once, after the roxygen comments are final, and commit whatever it writes (see "Tooling") |
 | Reference index | `pkgdown/_pkgdown.yml` (the Ordination or Hypothesis Tests section) |
 | News | `NEWS.md`, under the version being developed |
+| The schema as a file | `inst/schema/schema.json`, never edited by hand: after any change to an export's arguments, the text on them, a schema spec, a registry or the version, install mieco and run `Rscript data-raw/schema_json.r` ([fn_schema.md](fn_schema.md), "schema.json"). `test-schema_json.r` fails until then |
 | Fixture generators | `data-raw/expected/<name>.r`, plus `<name>.py` for Python references, whose text outputs are committed under `data-raw/expected/<name>/` |
 | Fixtures | `tests/full/expected/<name>.rds`, written with `saveRDS(version = 2)` and kept small; read as `'../expected/<name>.rds'` |
 | Tests | `tests/full/build/test-<name>.r` and `tests/full/validation/test-<name>.r`, a probe in `tests/full/schema_probes.r` (then `Rscript data-raw/expected/regression.r`), and one line per new export in `tests/cran/test-smoke.r`: see "Tests" |
@@ -631,8 +632,9 @@ the environment variable `MIECO_TESTS` says how far:
 
 `tests/full/` also holds what both of its tiers share: `helper.r` (sourced
 by the runner), the fixtures `expected/<name>.rds`, and the probe tables
-`schema_probes.r`, `schema_needs.r` and `regression.r`, and
-`alpha_gam_mgcv.r` (mgcv's own fits of `alpha_gam()`'s cases). A test
+`schema_probes.r`, `schema_needs.r` and `regression.r`,
+`alpha_gam_mgcv.r` (mgcv's own fits of `alpha_gam()`'s cases), and
+`schema_json.r` (what writes `inst/schema/schema.json`). A test
 reads them as `'../expected/<name>.rds'` and
 `source('../schema_probes.r')`.
 `^tests/full$` in `.Rbuildignore` keeps all of it out of the tarball; the
