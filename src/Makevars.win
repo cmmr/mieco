@@ -179,6 +179,7 @@ OBJECTS = \
   core/ecomatrix.o \
   core/edger_glm.o \
   core/gower.o \
+  core/indicator_species.o \
   core/knn.o \
   core/lanczos.o \
   core/lowess.o \
