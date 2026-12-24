@@ -130,12 +130,14 @@ rpca_phylo.c
 rq_simplex.c
 runtime.c
 secom.c
+select.c
 simper.c
 size_factors.c
 sourcetracker.c
 sparcc.c
 species_accumulation.c
 spiec_easi.c
+splsda.c
 stochasticity_ratio.c
 ternary_plot.c
 titan.c

@@ -300,12 +300,14 @@ OBJECTS = \
   core/rq_simplex.o \
   core/runtime.o \
   core/secom.o \
+  core/select.o \
   core/simper.o \
   core/size_factors.o \
   core/sourcetracker.o \
   core/sparcc.o \
   core/species_accumulation.o \
   core/spiec_easi.o \
+  core/splsda.o \
   core/stochasticity_ratio.o \
   core/ternary_plot.o \
   core/titan.o \
