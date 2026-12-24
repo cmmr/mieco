@@ -1774,7 +1774,7 @@ Comment: neutral_model() in R/neutral_model.r follows neufit.py from neufit
  the mean relative abundance and the occurrence frequency, its Wilson band
  around the fit and its rule for features above and below it. The fit of
  m, its interval, the alternative models and the per-feature sums in
- src/neutral_model.c are mieco's own. tests/full/expected/neutral_model.rds
+ src/core/neutral_model.c are mieco's own. tests/full/expected/neutral_model.rds
  holds neufit's example table, sim_data.csv, and neufit's outputs.
  data-raw/expected/neutral_model.r (not in the built package) runs iCAMP
  (GPL) and tyRa's fit_sncm() (Burns et al. 2016; no licence) to record

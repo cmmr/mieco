@@ -6,6 +6,7 @@ knn.c
 lanczos.c
 memory.c
 nb_glm.c
+neutral_model.c
 norm_css.c
 null_models.c
 parallel.c

@@ -177,6 +177,7 @@ OBJECTS = \
   core/lanczos.o \
   core/memory.o \
   core/nb_glm.o \
+  core/neutral_model.o \
   core/norm_css.o \
   core/null_models.o \
   core/parallel.o \
