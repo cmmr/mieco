@@ -187,6 +187,7 @@ OBJECTS = \
   core/nmds.o \
   core/norm_css.o \
   core/null_models.o \
+  core/oplsda.o \
   core/pacmap.o \
   core/parallel.o \
   core/pca.o \

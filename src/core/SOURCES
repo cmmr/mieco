@@ -16,6 +16,7 @@ nb_glm.c
 nmds.c
 norm_css.c
 null_models.c
+oplsda.c
 pacmap.c
 parallel.c
 pca.c

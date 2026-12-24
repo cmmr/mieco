@@ -1329,7 +1329,7 @@ License:
    SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-Files: src/oplsda.c R/oplsda.r
+Files: src/oplsda.c src/core/oplsda.c R/oplsda.r
 Copyright: 2019 Wright State University
 Comment: Ported from pyopls 20.3.post1: orthogonal projections to latent
    structures (OPLS.fit() and _center_scale_xy() in pyopls/opls.py) in
