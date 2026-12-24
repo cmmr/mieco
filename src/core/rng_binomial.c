@@ -10,7 +10,7 @@
 // in numpy/random/src/distributions/random_hypergeometric.c; and
 // logfactorial() in numpy/random/src/distributions/logfactorial.c. Changes
 // for mieco: rng_unif() replaces next_double(), and rng_below() (in
-// mieco.h: a bounded draw without modulo bias) replaces random_interval(); the setup
+// mieco_core.h: a bounded draw without modulo bias) replaces random_interval(); the setup
 // that NumPy caches between calls with the same n and p (binomial_t) is
 // recomputed on each call, as each multinomial category has its own p; and
 // a ratio that rounding pushes past 1 in rng_multinom() is clamped. Those
@@ -65,7 +65,7 @@
 // discrete random variates. Journal of Computational and Applied
 // Mathematics, 31, 181-189.
 
-#include "mieco.h"
+#include "mieco_core.h"
 
 
 // BTPE, for 0 < p <= 0.5 and n p > 30.
@@ -237,7 +237,7 @@ void rng_multinom (rng_t *rng, int64_t n, const double *p, int d, int64_t *out) 
 //======================================================
 
 // A uniform integer in 0 .. bound - 1, for bound >= 2^32 (rng_below() in
-// mieco.h for smaller ones): 64 bits from two outputs, by rejection.
+// mieco_core.h for smaller ones): 64 bits from two outputs, by rejection.
 uint64_t rng_below64 (rng_t *rng, uint64_t bound) {  // # nocov start: 2^32 reads
   uint64_t threshold = (0u - bound) % bound;
   for (;;) {

@@ -70,7 +70,8 @@
  * way (when to stop, which taxa to pair) are the same on every platform.
  */
 
-#include "fixed_math.h" // mieco.h, fx_exp(), fx_log()
+#include "mieco.h"
+#include "fixed_math.h" // fx_exp(), fx_log()
 
 #if defined(__SSE2__)
 #  include <emmintrin.h> // re_wsums()

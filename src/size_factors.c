@@ -25,7 +25,8 @@
 // count: each sample's factor depends only on its own pass, and every
 // sum runs in a fixed order.
 
-#include "fixed_math.h"  // mieco.h, fx_log2()
+#include "mieco.h"
+#include "fixed_math.h"  // fx_log2()
 #include "norm_css.h"
 
 

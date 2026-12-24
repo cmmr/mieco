@@ -42,6 +42,7 @@
  * IEEE platform.
  */
 
+#include "mieco.h"
 #include "fixed_math.h"
 
 #include <float.h> // DBL_EPSILON, DBL_MIN

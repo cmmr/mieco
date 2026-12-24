@@ -10,7 +10,7 @@
  * two builds of glibc's (with and without fused multiply-adds). Nearly
  * every method shrugs that off. tsne() and umap() don't: their layouts
  * amplify a last-bit difference in an affinity or in the starting
- * coordinates, t-SNE's into another layout. mieco.h turns contraction
+ * coordinates, t-SNE's into another layout. mieco_core.h turns contraction
  * off, the starts come from mieco's own eigensolver (lanczos.c, which
  * needs only fx_hypot()), and everything else in the two is +, -, *, / and
  * sqrt(), which IEEE 754 rounds one way; so with these functions, their
@@ -57,7 +57,7 @@
 #ifndef MIECO_FIXED_MATH_H
 #define MIECO_FIXED_MATH_H
 
-#include "mieco.h"
+#include "mieco_core.h"
 
 extern const uint64_t FX_EXP_TAB[256];
 extern const double   FX_LOG2F_TAB[16][2];

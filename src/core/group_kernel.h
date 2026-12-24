@@ -30,7 +30,7 @@
 #ifndef MIECO_GROUP_KERNEL_H
 #define MIECO_GROUP_KERNEL_H
 
-#include "mieco.h"
+#include "mieco_core.h"
 
 #define GK_W 8  // Lanes (permutations) per chunk.
 

@@ -19,7 +19,7 @@
  * uses it for the unconstrained axes, which lie in the
  * space orthogonal to the constraints.
  *
- * Optional fields of lanczos_t (see mieco.h) set a larger
+ * Optional fields of lanczos_t (see mieco_core.h) set a larger
  * basis, a Rayleigh-Ritz step only every few products, a
  * looser tolerance, an early stop once the largest
  * eigenvalue is known to exceed a value, another starting
@@ -45,7 +45,7 @@
  * pca.c).
  */
 
-#include "fixed_math.h" // mieco.h, fx_hypot()
+#include "fixed_math.h" // mieco_core.h, fx_hypot()
 
 #include <float.h> // DBL_EPSILON
 
@@ -669,7 +669,7 @@ static void cross_tn(const double *Q, int nq, const double *R, int m, int n, dou
   size_t sz       = (size_t) nq * m;
   int    n_blocks = (n + LZ_ROWS - 1) / LZ_ROWS;
   if (sz == 0) return;
-  if (sz > cx_max) error("lanczos: cross_tn() scratch too small."); // # nocov
+  if (sz > cx_max) mi_error("lanczos: cross_tn() scratch too small."); // # nocov
 
   cx.Q = Q; cx.R = R; cx.n = n; cx.nq = nq; cx.m = m;
 
@@ -819,7 +819,7 @@ static double rayleigh_ritz(
 
 //======================================================
 // The k largest eigenpairs of the n x n operator that
-// lz->op applies. See lanczos_t in mieco.h. B's range
+// lz->op applies. See lanczos_t in mieco_core.h. B's range
 // must have at most lz->dims dimensions (n - 1 or fewer
 // with lz->deflate, and n_basis fewer again with a
 // basis), and k <= dims.
@@ -835,7 +835,7 @@ void lanczos(lanczos_t *lz) {
   const double *F = lz->basis;
   int           f = F ? lz->n_basis : 0;
 
-  // Optional settings (see mieco.h).
+  // Optional settings (see mieco_core.h).
   int    every     = (lz->rr_every > 1) ? lz->rr_every : 1;
   double tol       = (lz->tol > 0) ? lz->tol : LZ_TOL;
   double tol_stall = (lz->tol > 0) ? lz->tol : LZ_TOL_STALL;
@@ -854,28 +854,28 @@ void lanczos(lanczos_t *lz) {
   int q = (M - p + k) / 2;
   if (q < k) q = k;
 
-  double *V   = (double *) R_alloc((size_t) n * M, sizeof(double));
-  double *W   = (double *) R_alloc((size_t) n * M, sizeof(double));
-  double *T   = (double *) R_alloc((size_t) n * q, sizeof(double)); // restarts keep <= q
-  double *R   = (double *) R_alloc((size_t) n * p, sizeof(double));
-  double *H   = (double *) R_alloc((size_t) M * M, sizeof(double));
-  double *Hc  = (double *) R_alloc((size_t) M * M, sizeof(double));
-  double *Y   = (double *) R_alloc((size_t) M * M, sizeof(double));
-  double *tmp = (double *) R_alloc((size_t) 2 * M, sizeof(double));
-  double *eig = (double *) R_alloc(M, sizeof(double));
+  double *V   = (double *) mi_alloc((size_t) n * M, sizeof(double));
+  double *W   = (double *) mi_alloc((size_t) n * M, sizeof(double));
+  double *T   = (double *) mi_alloc((size_t) n * q, sizeof(double)); // restarts keep <= q
+  double *R   = (double *) mi_alloc((size_t) n * p, sizeof(double));
+  double *H   = (double *) mi_alloc((size_t) M * M, sizeof(double));
+  double *Hc  = (double *) mi_alloc((size_t) M * M, sizeof(double));
+  double *Y   = (double *) mi_alloc((size_t) M * M, sizeof(double));
+  double *tmp = (double *) mi_alloc((size_t) 2 * M, sizeof(double));
+  double *eig = (double *) mi_alloc(M, sizeof(double));
   double *res = lz->resid;
   // Threads for the steps on blocks (see lz_nt). With more
   // than one, u and bu hold all k Ritz vectors at once.
   lz_nt  = (lz->n_threads > 1) ? lz->n_threads : 1;
   dt_max = 0;
   int ku = (lz_nt > 1) ? k : 1;
-  double *u   = (double *) R_alloc((size_t) n * ku, sizeof(double));
-  double *bu  = (double *) R_alloc((size_t) n * ku, sizeof(double));
+  double *u   = (double *) mi_alloc((size_t) n * ku, sizeof(double));
+  double *bu  = (double *) mi_alloc((size_t) n * ku, sizeof(double));
   if (lz_nt > 1) {
     dt_max = M * M;
-    dt_a   = (const double **) R_alloc(dt_max, sizeof(double *));
-    dt_b   = (const double **) R_alloc(dt_max, sizeof(double *));
-    dt_out = (double *)        R_alloc(dt_max, sizeof(double));
+    dt_a   = (const double **) mi_alloc(dt_max, sizeof(double *));
+    dt_b   = (const double **) mi_alloc(dt_max, sizeof(double *));
+    dt_out = (double *)        mi_alloc(dt_max, sizeof(double));
   }
 
   pcg32_random_t rng;
@@ -892,11 +892,11 @@ void lanczos(lanczos_t *lz) {
   const double **ab = NULL, **bb = NULL;
   if (p > LZ_BLOCK) {
     cx_max  = nb_max;
-    cx_part = (double *) R_alloc(nb_max * (size_t) ((n + LZ_ROWS - 1) / LZ_ROWS), sizeof(double));
-    Hb  = (double *) R_alloc(nb_max, sizeof(double));
-    nb0 = (double *) R_alloc(p,      sizeof(double));
-    ab  = (const double **) R_alloc(nb_max, sizeof(double *));
-    bb  = (const double **) R_alloc(nb_max, sizeof(double *));
+    cx_part = (double *) mi_alloc(nb_max * (size_t) ((n + LZ_ROWS - 1) / LZ_ROWS), sizeof(double));
+    Hb  = (double *) mi_alloc(nb_max, sizeof(double));
+    nb0 = (double *) mi_alloc(p,      sizeof(double));
+    ab  = (const double **) mi_alloc(nb_max, sizeof(double *));
+    bb  = (const double **) mi_alloc(nb_max, sizeof(double *));
   }
   #define ORTHO(Vb, sb, Rb, mb) (((mb) > LZ_BLOCK) \
     ? orthonormalize_block(Vb, sb, Rb, mb, n, deflate, F, f, &rng, Hb, nb0, ab, bb) \
@@ -951,7 +951,7 @@ void lanczos(lanczos_t *lz) {
     }
 
     // pca() holds malloc'd buffers (memory.c): free them first.
-    if (user_interrupted()) { lz_nt = 1; dt_max = 0; cx_max = 0; cx_part = NULL; free_all(); error("Interrupted."); } // # nocov
+    if (mi_interrupted()) { lz_nt = 1; dt_max = 0; cx_max = 0; cx_part = NULL; free_all(); mi_error("Interrupted."); } // # nocov
 
 
     //------------------------------------------------

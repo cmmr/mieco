@@ -11,7 +11,7 @@
 // deseq2.c and, later, the edgeR and limma ports (plans/edger.md). Only
 // whole counts y >= 0 are handled. Threads may call every function here.
 
-#include "mieco.h"
+#include "mieco_core.h"
 #include "special.h"
 
 
@@ -81,7 +81,7 @@ static double nb_k (double x) {
 // The log density of NB(y; mu, a), with lgamma(y + 1) (lgy1; NaN to
 // compute it).
 double nb_logdens (double y, double mu, double a, double lgy1) {
-  if (ISNAN(lgy1)) lgy1 = sp_lgamma(y + 1);
+  if (isnan(lgy1)) lgy1 = sp_lgamma(y + 1);
   double g = 0;
   if (y >= 1) {
     if (y <= NB_SMALL && a < 1e-4) {

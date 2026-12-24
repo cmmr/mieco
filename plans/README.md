@@ -27,15 +27,15 @@ particular), **the per-method plans and this README win.**
   measures (stress, KL divergence, neighbours kept). Differences that amount
   only to a different random seed are fine.
 - **Less CPU time and memory:** multithreaded C (pthreads) through
-  `run_parallel()` in `src/parallel.c`, which uses a persistent thread pool.
+  `run_parallel()` in `src/core/parallel.c`, which uses a persistent thread pool.
   Keep sparse tables sparse (`src/ecomatrix.c` reads every supported table
   type), and never form an n × n matrix when a packed triangle or a
-  matrix-free product will do (see `src/pcoa.c` and `src/lanczos.c`).
+  matrix-free product will do (see `src/pcoa.c` and `src/core/lanczos.c`).
 - **Deterministic:** the same inputs and `seed` give bit-identical results
   on every run and for **any `cpus`**.
   - Split work into pieces that don't depend on the thread count.
   - Sum in a fixed order; no shared floating-point accumulators.
-  - Random parts take `seed = 0L` and use PCG (`src/pcg_basic.c`), never
+  - Random parts take `seed = 0L` and use PCG (`src/core/pcg_basic.c`), never
     R's RNG. mieco never touches `.Random.seed`. One exception: where a reference's
     results depend on numpy's legacy generator with a fixed seed, port
     those draws: `ctf()` starts from `RandomState(42)`, as gemelli does
@@ -48,11 +48,11 @@ particular), **the per-method plans and this README win.**
     `mean()` and `scale()` use long double, which macOS on Arm lacks. An
     iteration that amplifies that (the embeddings: `tsne()`, `umap()`,
     `pacmap()`, and `lanczos.c`, which starts them) takes its functions
-    from `src/fixed_math.h` and sums in plain double. A choice or a rank
+    from `src/core/fixed_math.h` and sums in plain double. A choice or a rank
     must not turn on whether two numbers that are equal but for rounding
     come out equal: allow a tolerance (`bsel_worst()`, `BE_TIE` in
     `bioenv.c`), or, where the reference itself turns on the last bit and
-    must be matched, take the function from `src/fixed_math.h` (TMM's
+    must be matched, take the function from `src/core/fixed_math.h` (TMM's
     ranks: `fx_log2()`, glibc's bits).
 - **No new dependencies, with one exception** (the owner's rule,
   2026-12-16): mieco may list in **Suggests** a package that is one of R's
@@ -103,7 +103,7 @@ particular), **the per-method plans and this README win.**
   - add a `ctb`/`cph` person to `Authors@R` in `DESCRIPTION` if the source
     isn't already credited.
 - Apache-2.0 code keeps the Apache text and notices (as
-  `src/pcg_basic.c` does); it can't be relabelled MIT.
+  `src/core/pcg_basic.c` does); it can't be relabelled MIT.
 - **Artistic-2.0 code** (allowed since 2026-11-19) keeps the Artistic text
   and its copyright notice in each ported file; it can't be relabelled MIT.
   Its section 4 also asks a modified version to:
@@ -127,7 +127,7 @@ particular), **the per-method plans and this README win.**
 | What | Where |
 |:-----|:------|
 | R function and roxygen docs | `R/<name>.r` (one file per method or family) |
-| C code | `src/<name>.c`; register `.Call` entry points in `src/init.c`; shared declarations in `src/mieco.h` |
+| C code | What computes: `src/core/<name>.c`, with nothing of R's (declarations in `src/core/mieco_core.h`; list the file with `sh data-raw/to_core.sh`). Its `.Call` entry points: `src/<name>.c`, registered in `src/init.c` (declarations that take a `SEXP` in `src/mieco.h`). See [core_library.md](core_library.md), "How a file moves into the core" |
 | Exports | `NAMESPACE` **by hand**: it is not roxygen-managed |
 | Rd files | Generated: never edit `man/*.Rd` by hand. Run `roxygen2::roxygenise()` once, after the roxygen comments are final, and commit whatever it writes (see "Tooling") |
 | Reference index | `pkgdown/_pkgdown.yml` (the Ordination or Hypothesis Tests section) |
@@ -177,15 +177,15 @@ particular), **the per-method plans and this README win.**
 - **Constrained ordination:** `R/dbrda.r` (`constrained_ord()`,
   `dbrda_core()`, `dbrda_r_squared()`, `dbrda_centroids()`) and
   `src/dbrda.c`.
-- **Eigen and SVD:** block Lanczos in `src/lanczos.c` (`lanczos()`,
+- **Eigen and SVD:** block Lanczos in `src/core/lanczos.c` (`lanczos()`,
   `lz_*`), used by pcoa, pca, dbrda and umap. `gower_mult()` is a
   matrix-free Gower product.
-- **Neighbours:** `knn_from_dist()` in `src/knn.c`.
+- **Neighbours:** `knn_from_dist()` in `src/core/knn.c`.
 - **Count tables:** `validate_counts()`, `validate_norm()`,
   `validate_pseudocount()` and `validate_margin()` in `R/validate.r`, and
   `normalize()` in C (norms: none, percent, chord, hellinger, binary, clr,
   rclr).
-- **Group kernels:** `src/group_kernel.h`, the within- and between-group
+- **Group kernels:** `src/core/group_kernel.h`, the within- and between-group
   distance sums that mrpp, anosim and permdisp share.
 - **The uwot SGD port:** `src/umap.c`, which follows uwot's BSD-2 C++
   headers.

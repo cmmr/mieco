@@ -17,7 +17,7 @@
 // run for its outputs only, never read. What the documentation leaves
 // open was settled from edgeR 5.0.0's outputs (plans/edger.md, item 93).
 //
-// Interface (declared in mieco.h; every function may run in threads,
+// Interface (declared in mieco_core.h; every function may run in threads,
 // given its own scratch memory, except where noted):
 //
 //   egl_design_init(d, X, n, p)   the design (n x p, column-major, full
@@ -64,7 +64,7 @@
 //                                 to about 1e-13: built on the main thread
 //                                 (panels in parallel), read by threads.
 
-#include "mieco.h"
+#include "mieco_core.h"
 #include "special.h"
 
 
@@ -75,12 +75,12 @@
 void egl_design_init (egl_design_t *d, const double *X, int n, int p) {
 
   d->n = n; d->p = p; d->X = X;
-  d->grp  = (int *)    R_alloc((size_t) n + 1, sizeof(int));
-  d->ginv = (double *) R_alloc((size_t) p * p + 1, sizeof(double));
-  d->xtx  = (double *) R_alloc((size_t) p * p + 1, sizeof(double));
+  d->grp  = (int *)    mi_alloc((size_t) n + 1, sizeof(int));
+  d->ginv = (double *) mi_alloc((size_t) p * p + 1, sizeof(double));
+  d->xtx  = (double *) mi_alloc((size_t) p * p + 1, sizeof(double));
 
   // Distinct rows.
-  int *first = (int *) R_alloc((size_t) n + 1, sizeof(int));
+  int *first = (int *) mi_alloc((size_t) n + 1, sizeof(int));
   int ng = 0;
   for (int i = 0; i < n; i++) {
     int g = -1;
@@ -99,7 +99,7 @@ void egl_design_init (egl_design_t *d, const double *X, int n, int p) {
   d->oneway = 0;
   d->ngrp   = ng;
   if (ng == p) {
-    double *A = (double *) R_alloc((size_t) p * p, sizeof(double));
+    double *A = (double *) mi_alloc((size_t) p * p, sizeof(double));
     for (int k = 0; k < p; k++)
       for (int j = 0; j < p; j++) A[k + (size_t) p * j] = X[first[k] + (size_t) n * j];
     // Gauss-Jordan with partial pivoting: ginv = A^-1, so that beta =
@@ -151,7 +151,7 @@ size_t egl_work_doubles (int n, int p) {
 // The unit deviance.
 //======================================================
 double egl_unit_dev (double y, double mu, double phi) {
-  if (!(mu > 0)) return (y > 0) ? R_PosInf : 0;
+  if (!(mu > 0)) return (y > 0) ? INFINITY : 0;
   if (phi * y > 1 && phi * mu > 1) {
     // y, mu >> r = 1/phi: -r log(y/mu) - (y + r) log1p(r (mu - y) / (y
     // (mu + r))), without the cancellation of the other form's terms.
@@ -170,9 +170,9 @@ double egl_unit_dev (double y, double mu, double phi) {
 
 // The NB log density at y (whole or fractional) with mean mu > 0 or 0.
 static double egl_logdens (double y, double mu, double phi) {
-  if (!(mu > 0)) return (y > 0) ? R_NegInf : 0;
+  if (!(mu > 0)) return (y > 0) ? (-INFINITY) : 0;
   if (!(phi > 0)) return (y > 0 ? y * log(mu) : 0) - mu - sp_lgamma(y + 1);
-  if (y == floor(y) && y <= 1e6) return nb_logdens(y, mu, phi, R_NaN);
+  if (y == floor(y) && y <= 1e6) return nb_logdens(y, mu, phi, NAN);
   double r = 1 / phi, g;
   if (phi * (y + 1) * (y + 1) < 1e-4) {
     // lgamma(y + r) - lgamma(r) + y log(phi), by its series in 1 / r.
@@ -242,7 +242,7 @@ static double egl_fit_group (
 
   long double sy = 0, se = 0;
   for (int k = 0; k < m; k++) { sy += y[rows[k]]; se += exp(off[rows[k]]); }
-  if (!(sy > 0)) return R_NegInf;
+  if (!(sy > 0)) return (-INFINITY);
   double b = log((double) (sy / se));
   for (int it = 0; it < 100; it++) {
     long double u = 0, inf = 0;
@@ -315,7 +315,7 @@ static int egl_fit_core (
       for (int i = 0; i < n; i++) if (d->grp[i] == g) rows[m++] = i;
       b[g] = egl_fit_group(y, off, rows, m, phi, ps);
     }
-    for (int i = 0; i < n; i++) mu[i] = R_FINITE(b[d->grp[i]]) ? exp(b[d->grp[i]] + off[i]) : 0;
+    for (int i = 0; i < n; i++) mu[i] = isfinite(b[d->grp[i]]) ? exp(b[d->grp[i]] + off[i]) : 0;
     if (beta)
       for (int j = 0; j < p; j++) {
         long double s = 0;
@@ -339,11 +339,11 @@ static int egl_fit_core (
   for (int i = 0; i < n; i++) { sy += y[i]; se += exp(off[i]); }
   if (!(sy > 0)) {
     for (int i = 0; i < n; i++) mu[i] = 0;
-    if (beta) for (int j = 0; j < p; j++) beta[j] = R_NaN;
+    if (beta) for (int j = 0; j < p; j++) beta[j] = NAN;
     return 1;
   }
   int warm = start != NULL;
-  for (int j = 0; warm && j < p; j++) warm = R_FINITE(start[j]);
+  for (int j = 0; warm && j < p; j++) warm = isfinite(start[j]);
   if (warm) memcpy(bt, start, (size_t) p * sizeof(double));
   else {
     double lr = log((double) (sy / se));
@@ -552,8 +552,8 @@ double egl_common_disp (
   s->d = d; s->G = G; s->Y = Y; s->off = off;
   s->n_threads = n_threads < 1 ? 1 : n_threads;
   s->wsz  = egl_work_doubles(d->n, d->p);
-  s->apl  = (double *) R_alloc((size_t) G + 1, sizeof(double));
-  s->work = (double *) R_alloc((size_t) s->n_threads * (s->wsz + d->n), sizeof(double));
+  s->apl  = (double *) mi_alloc((size_t) G + 1, sizeof(double));
+  s->work = (double *) mi_alloc((size_t) s->n_threads * (s->wsz + d->n), sizeof(double));
   double t = eb_fmin(egl_cd_obj, s, 0, sqrt(2.0), 1e-5);
   return t * t * t * t;
 }
@@ -664,7 +664,7 @@ static void egl_quad (
   double a = ya - 0.5, b = yb + 0.5;
   long double I[3] = { 0, 0, 0 };
   double t0 = a;
-  int right = !R_FINITE(yb);
+  int right = !isfinite(yb);
   for (int it = 0; it < 100000; it++) {
     double h = fmax(16, fmin(t0 / 16, s->sd / 4));
     double t1 = right ? t0 + h : fmin(t0 + h, b);
@@ -706,7 +706,7 @@ static double egl_exact (
     p = pn;
     if (p < 1e-20 * (double) S[0] && ((dir > 0 && y > s->m) || (dir < 0 && y < s->m))) {
       // The rest of this direction is negligible.
-      return R_NaN;
+      return NAN;
     }
   }
   return y;
@@ -723,7 +723,7 @@ void egl_dev_moments (double m, double phi, double *E, double *V) {
   egl_nb_t s;
   s.m = m;
   s.pois = !(phi > 0) || phi < 1e-14;
-  s.r  = s.pois ? R_PosInf : 1 / phi;
+  s.r  = s.pois ? INFINITY : 1 / phi;
   s.lq = s.pois ? 0 : -log1p(s.r / m);          // log(m / (m + r))
   s.sd = sqrt(m + (s.pois ? 0 : phi) * m * m);
   double mode = s.pois ? floor(m) : (s.r > 1 ? floor(m * (s.r - 1) / s.r) : 0);
@@ -737,13 +737,13 @@ void egl_dev_moments (double m, double phi, double *E, double *V) {
     double hi = mode + W;
     double end = egl_exact(&s, phi, mode, hi, +1, 1, S);
     if (mode > 0) egl_exact(&s, phi, mode - 1, 0, -1, egl_back(&s, mode), S);
-    if (!ISNAN(end)) egl_quad(&s, phi, hi + 1, R_PosInf, S);
+    if (!isnan(end)) egl_quad(&s, phi, hi + 1, INFINITY, S);
   }
   else if (s.sd > 8 * W) {
     // Wide: smooth on the scale of whole counts beyond B0, the mode's
     // neighbourhood included (and a stretch around the mode could not be
     // summed for means beyond 2^53).
-    egl_quad(&s, phi, B0, R_PosInf, S);
+    egl_quad(&s, phi, B0, INFINITY, S);
     double p0 = exp(egl_lp(&s, B0 - 1));
     if (p0 > 0) egl_exact(&s, phi, B0 - 1, 0, -1, p0, S);
   }
@@ -751,8 +751,8 @@ void egl_dev_moments (double m, double phi, double *E, double *V) {
     double lo = mode - W, hi = mode + W;
     double end = egl_exact(&s, phi, mode, hi, +1, 1, S);
     double beg = egl_exact(&s, phi, mode - 1, lo, -1, egl_back(&s, mode), S);
-    if (!ISNAN(end)) egl_quad(&s, phi, hi + 1, R_PosInf, S);
-    if (!ISNAN(beg)) {
+    if (!isnan(end)) egl_quad(&s, phi, hi + 1, INFINITY, S);
+    if (!isnan(beg)) {
       egl_quad(&s, phi, B0, lo - 1, S);
       double p0 = exp(egl_lp(&s, B0 - 1));
       if (p0 > 1e-20 * (double) S[0]) egl_exact(&s, phi, B0 - 1, 0, -1, p0, S);
@@ -782,8 +782,8 @@ void egl_dev_moments (double m, double phi, double *E, double *V) {
 void egl_mtab_init (egl_mtab_t *t, double phi) {
   int np = EGL_KMAX - EGL_KMIN + 1;
   t->phi  = phi;
-  t->have = (int *)    R_alloc((size_t) np, sizeof(int));
-  t->cf   = (double *) R_alloc((size_t) np * 2 * (EGL_DEG + 1), sizeof(double));
+  t->have = (int *)    mi_alloc((size_t) np, sizeof(int));
+  t->cf   = (double *) mi_alloc((size_t) np * 2 * (EGL_DEG + 1), sizeof(double));
   for (int k = 0; k < np; k++) t->have[k] = 0;
 }
 
@@ -823,13 +823,13 @@ void egl_mtab_need (egl_mtab_t *t, double mlo, double mhi, int n_threads) {
   if (k1 > EGL_KMAX) k1 = EGL_KMAX;
   int D1 = EGL_DEG + 1;
 
-  int *todo = (int *) R_alloc((size_t) (k1 - k0 + 1) + 1, sizeof(int));
+  int *todo = (int *) mi_alloc((size_t) (k1 - k0 + 1) + 1, sizeof(int));
   int nt = 0;
   for (int k = k0; k <= k1; k++) if (!t->have[k - EGL_KMIN]) todo[nt++] = k;
   if (nt == 0) return;
 
   EGL_MT.t = t; EGL_MT.todo = todo; EGL_MT.n_todo = nt;
-  EGL_MT.vals = (double *) R_alloc((size_t) nt * 2 * D1, sizeof(double));
+  EGL_MT.vals = (double *) mi_alloc((size_t) nt * 2 * D1, sizeof(double));
   int nthr = threads_for(n_threads < 1 ? 1 : n_threads, (double) nt * D1 * 2e4, 1e6);
   run_parallel(egl_mt_worker, nthr, nt * D1 < 100 ? 100 : nt * D1);
 

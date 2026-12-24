@@ -72,7 +72,8 @@
  * number of threads.
  */
 
-#include "fixed_math.h" // mieco.h, fx_exp(), fx_powf(), ...
+#include "mieco.h"
+#include "fixed_math.h" // fx_exp(), fx_powf(), ...
 
 #include <float.h>  // FLT_EPSILON, DBL_MAX
 #include <limits.h> // INT_MAX

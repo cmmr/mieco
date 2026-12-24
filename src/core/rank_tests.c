@@ -12,7 +12,7 @@
 //   rank_sum_ties    Wilcoxon's rank sum of group 1 among two groups, with
 //                    average ranks, and the ties' sum of t^3 - t.
 
-#include "mieco.h"
+#include "mieco_core.h"
 
 
 // Sorts a[0 .. n - 1] by v: quicksort (median of three), insertion sort
@@ -70,7 +70,7 @@ double rank_kruskal_h (vg_t *vg, int n, const int *ng, int k, double *rsum) {
 
   double N = n;
   double ties = 1 - T / (N * N * N - N);
-  if (ties == 0) return R_NaN;             // every value tied
+  if (ties == 0) return NAN;             // every value tied
 
   double ssbn = 0;
   for (int g = 0; g < k; g++) ssbn += (rsum[g] * rsum[g]) / ng[g];

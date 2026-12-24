@@ -1,0 +1,108 @@
+name: Core library
+
+# The core (src/core/) built and tested without R, with CMake: what the
+# command-line program and the Python package will be built from
+# (plans/core_library.md). The R package's own workflows build the same
+# files with src/Makevars.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - src/**
+      - CMakeLists.txt
+      - data-raw/makevars_objects.r
+      - .github/workflows/core.yaml
+  pull_request:
+    paths:
+      - src/**
+      - CMakeLists.txt
+      - data-raw/makevars_objects.r
+      - .github/workflows/core.yaml
+
+jobs:
+
+  # Nothing under src/core/ may come to need R: no header of R's, none of
+  # its types. And the three lists of the core's files agree: SOURCES, the
+  # files themselves (CMake checks those two) and both Makevars.
+  lists:
+    name: no R in the core; lists of files agree
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: No R in src/core
+        run: |
+          if grep -rnE '#include *<(R|Rinternals|Rmath|Rdefines|R_ext/[A-Za-z_]+)\.h>|\bSEXP\b|\bRf_[a-z]|\bPROTECT\(' \
+               --include='*.c' --include='*.h' src/core; then
+            echo "::error::src/core must not use R's headers or types (plans/core_library.md)"
+            exit 1
+          fi
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+      - name: Makevars' lists of objects are current
+        run: Rscript data-raw/makevars_objects.r --check
+
+  build:
+    name: ${{ matrix.os }} (${{ matrix.cc }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-latest,    cc: gcc}
+          - {os: ubuntu-latest,    cc: clang}
+          - {os: ubuntu-24.04-arm, cc: gcc}
+          - {os: macos-latest,     cc: clang}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Configure
+        run: cmake -B build -DCMAKE_C_COMPILER=${{ matrix.cc }}
+      - name: Build
+        run: cmake --build build -j 4
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+  # Windows with MinGW-w64 (UCRT), as Rtools builds the R package: the
+  # same long double and the same pthreads, so the same results.
+  # CMakeLists.txt refuses Microsoft's compiler.
+  windows:
+    name: windows-latest (MinGW-w64 UCRT)
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+      - name: Configure
+        run: cmake -B build -G Ninja
+      - name: Build
+        run: cmake --build build
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+  sanitizers:
+    name: ${{ matrix.sanitizer }} sanitizer
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        sanitizer: ['address,undefined', 'thread']
+    steps:
+      - uses: actions/checkout@v5
+      - name: Configure
+        run: >
+          cmake -B build -DCMAKE_BUILD_TYPE=Debug
+          -DCMAKE_C_FLAGS="-fsanitize=${{ matrix.sanitizer }} -fno-sanitize-recover=undefined -fno-omit-frame-pointer -g"
+      - name: Build
+        run: cmake --build build -j 4
+      - name: Test
+        run: ctest --test-dir build --output-on-failure

@@ -20,7 +20,7 @@
  * C functions.
  */
 
-#include "mieco.h"
+#include "mieco_core.h"
 
 
 static void **ptr_vec;
@@ -36,7 +36,7 @@ void init_n_ptrs (int n) {
   n_ptrs  = n;
   ptr_vec = malloc(sizeof(void*) * n);
   if (!ptr_vec) {
-    error("Insufficient memory."); // # nocov
+    mi_error("Insufficient memory."); // # nocov
   }
   
   for (int i = 0; i < n_ptrs; i++) {
@@ -58,14 +58,14 @@ void* safe_malloc (size_t n_bytes) {
   // No slots available
   if (i == n_ptrs) {
     free_all(); // # nocov
-    error("Insufficient n_ptrs"); // # nocov
+    mi_error("Insufficient n_ptrs"); // # nocov
   }
   
   // Allocate the requested memory
   ptr_vec[i] = malloc(n_bytes);
   if (!ptr_vec[i]) {
     free_all(); // # nocov
-    error("Insufficient memory."); // # nocov
+    mi_error("Insufficient memory."); // # nocov
   }
   
   return ptr_vec[i];
@@ -124,7 +124,7 @@ void* free_one (void *ptr) {
   // ptr is not tracked here
   if (i == n_ptrs) {
     free_all(); // # nocov
-    error("free_one() cannot free that pointer"); // # nocov
+    mi_error("free_one() cannot free that pointer"); // # nocov
   }
   
   // Free the given memory address

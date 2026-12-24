@@ -29,7 +29,7 @@
  * vectors per pass. Everything else runs on the main thread.
  */
 
-#include "mieco.h"
+#include "mieco_core.h"
 
 // Rows of A * X per parallel task. Fixed, so that summation
 // order never depends on the number of threads.
@@ -334,8 +334,8 @@ double gower_init(gower_t *g, const double *dist, int n, int max_m, int n_thread
   g->F         = NULL;
   g->f         = 0;
   g->max_m     = ng * GOWER_W;
-  g->xr        = (double *) R_alloc((size_t) n * g->max_m, sizeof(double));
-  g->yr        = (double *) R_alloc((size_t) n * g->max_m, sizeof(double));
+  g->xr        = (double *) mi_alloc((size_t) n * g->max_m, sizeof(double));
+  g->yr        = (double *) mi_alloc((size_t) n * g->max_m, sizeof(double));
   g->n_threads = threads_for(n_threads, 0.5 * n * (n - 1.0) * GOWER_W, 1e6);
   g->n_req     = n_threads;
   g->shift     = 0;
@@ -346,14 +346,14 @@ double gower_init(gower_t *g, const double *dist, int n, int max_m, int n_thread
   g_n     = n;
   g_dist  = dist;
   g_shift = 0;
-  g_ss    = (double *) R_alloc(n, sizeof(double));
-  g_mx    = (double *) R_alloc(n, sizeof(double));
+  g_ss    = (double *) mi_alloc(n, sizeof(double));
+  g_mx    = (double *) mi_alloc(n, sizeof(double));
   run_parallel(sum_squares, threads_for(n_threads, 0.5 * n * (n - 1.0), 1e6), n);
 
   double total = 0;
   for (int j = 0; j < n - 1; j++) total += g_ss[j];
-  if (!R_FINITE(total))  // # nocov start: dist_vector() caps distances at 1e150
-    mieco_input_error("dm", NULL, "`dm` must not contain NA, NaN, or infinite values.");
+  if (!isfinite(total))  // # nocov start: dist_vector() caps distances at 1e150
+    mi_input_error("dm", NULL, "`dm` must not contain NA, NaN, or infinite values.");
   // # nocov end
 
   for (int j = 0; j < n - 1; j++)
@@ -378,7 +378,7 @@ double gower_set_shift(gower_t *g, double shift) {
   g_dist  = g->dist;
   g_shift = shift;
   g_mx    = NULL;
-  g_ss    = (double *) R_alloc(n, sizeof(double));
+  g_ss    = (double *) mi_alloc(n, sizeof(double));
   run_parallel(sum_squares, threads_for(g->n_threads, 0.5 * n * (n - 1.0), 1e6), n);
 
   double total = 0;
@@ -471,7 +471,7 @@ void gower_mult2(const double *V, double *W, double *W2, int m, gower_t *g) {
   int n = g->n;
 
   if (!g->yr2)
-    g->yr2 = (double *) R_alloc((size_t) n * g->max_m, sizeof(double));
+    g->yr2 = (double *) mi_alloc((size_t) n * g->max_m, sizeof(double));
 
   for (int v0 = 0; v0 < m; v0 += g->max_m) {
 

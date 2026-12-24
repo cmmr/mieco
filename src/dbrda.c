@@ -80,7 +80,8 @@
  * for each axis's unit vector u.
  */
 
-#include "fixed_math.h" // mieco.h, fx_hypot()
+#include "mieco.h"
+#include "fixed_math.h" // fx_hypot()
 
 #include <float.h>  // DBL_EPSILON
 #include <stdlib.h> // qsort

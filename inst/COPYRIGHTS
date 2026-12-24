@@ -21,7 +21,7 @@ License:
    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
    SOFTWARE.
 
-Files: src/fixed_math.c src/fixed_math.h
+Files: src/fixed_math.c src/core/fixed_math.h
 Copyright: 1999-2022 Arm Limited
 Comment: fx_exp() and fx_powf(), with their tables, are ports of exp() and
  powf() from Arm's Optimized Routines v24.01 (math/exp.c, exp_data.c,
@@ -47,7 +47,7 @@ License:
    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
    SOFTWARE.
 
-Files: src/pcg_basic.c src/pcg_basic.h
+Files: src/core/pcg_basic.c src/core/pcg_basic.h
 Copyright: 2014 Melissa O'Neill <oneill@pcg-random.org>
 License:
                                  Apache License
@@ -547,7 +547,7 @@ Comment: alr() and ilr(), with their default (Gram-Schmidt / Helmert) basis,
  dirmult_ttest() follows dirmult_ttest(), _dirmult_draw() and
  _welch_draw_stats() from skbio/stats/composition/_dirmult.py, with the
  contrast rules of _check_trt_ref_groups() from _utils.py; its Gamma draws
- come from mieco's own sampler (src/rng_dist.c), not NumPy's.
+ come from mieco's own sampler (src/core/rng_dist.c), not NumPy's.
  The rest of these files, including log_ratio(), rho_p() and phi_s(), is
  Copyright 2026 mieco authors, under the MIT license above.
 License:
@@ -610,7 +610,7 @@ Comment: ancombc() and ancombc2() are a C/R port of ancombc(), ancombc2() and
  rules (see the SciPy stanza) for the EM's minimisations as scikit-bio uses;
  the design is built with R's model.matrix() instead of patsy (covariates named
  and ordered as in R); the post-hoc bootstraps draw from mieco's PCG
- samplers (src/rng_dist.c), one stream per feature; the trend test's
+ samplers (src/core/rng_dist.c), one stream per feature; the trend test's
  constrained estimates come from a primal active-set QP solver written for
  mieco (qp_solve() in src/ancombc.c) in place of SLSQP or quadprog;
  comparisons are labelled with level names; the result is mieco's
@@ -995,7 +995,7 @@ License:
    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
    OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/lanczos.c
+Files: src/core/lanczos.c
 Comment: lz_sym_eigen() and lz_gen_eigenvalues() follow the JAMA routines
  tred2()/tql2() and orthes()/hqr2() (JAMA: A Java Matrix Package, by The
  MathWorks and the National Institute of Standards and Technology), which
@@ -1006,7 +1006,7 @@ Files: src/dbmem.c
 Comment: The QL iteration in dbm_eigen() follows the JAMA routine tql2()
  (JAMA: A Java Matrix Package, by The MathWorks and the National Institute
  of Standards and Technology), which is in the public domain, and itself
- follows EISPACK, as lz_sym_eigen() in src/lanczos.c does. Noted as a
+ follows EISPACK, as lz_sym_eigen() in src/core/lanczos.c does. Noted as a
  courtesy; no licence terms apply.
 
 Files: src/rpca.c R/rpca.r
@@ -2093,7 +2093,7 @@ Comment: batch_combat() in src/batch_combat.c and R/batch_combat.r is a C
  in any of mieco's formats; the edgeR functions ComBat_seq() calls
  (estimateGLMCommonDisp(), estimateGLMTagwiseDisp(), glmFit() with prior
  counts; edgeR is GPL) are replaced by mieco's own clean-room versions
- (src/edger_glm.c), matched to edgeR's outputs; the shrinkage weighs the
+ (src/core/edger_glm.c), matched to edgeR's outputs; the shrinkage weighs the
  other features by their likelihoods on the log scale instead of
  multiplying densities that underflow; `gene.subset.n`'s subsets
  (`n_shrink_features`) are drawn with PCG from `seed` instead of R's
@@ -2502,18 +2502,18 @@ License:
    USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-Files: src/rng_binomial.c
+Files: src/core/rng_binomial.c
 Copyright: 2005-2025 NumPy Developers
 Comment: rng_binom() and rng_multinom() are ported from NumPy 2.3.5's
  random_binomial(), random_binomial_btpe() (Kachitvichyanukul & Schmeiser's
  BTPE), random_binomial_inversion() and random_multinomial()
  (numpy/random/src/distributions/distributions.c), drawing from mieco's
- PCG streams (src/rng_dist.c), for hill_extrapolation()'s bootstrap; and
+ PCG streams (src/core/rng_dist.c), for hill_extrapolation()'s bootstrap; and
  rng_hypergeom() from NumPy 2.3.5's random_hypergeometric(),
  hypergeometric_sample() and hypergeometric_hrua() (Stadlober's ratio of
  uniforms; numpy/random/src/distributions/random_hypergeometric.c) with
  logfactorial() and its table (logfactorial.c), for the random tables of
- niche_breadth_test()'s null models (src/null_models.c).
+ niche_breadth_test()'s null models (src/core/null_models.c).
 License:
    Copyright (c) 2005-2025, NumPy Developers.
    All rights reserved.
@@ -2546,10 +2546,10 @@ License:
    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
    OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/null_models.c
+Files: src/core/null_models.c
 Copyright: 2009 Campbell O. Webb, David D. Ackerly, Steven W. Kembel
 Comment: The independent and trial swaps of mpd_ses(), mntd_ses() and
- nodf_test() (null_swap_attempt() in src/null_models.c, moved there from
+ nodf_test() (null_swap_attempt() in src/core/null_models.c, moved there from
  src/phylo_structure.c with item 90) are adapted from IndependentSwap() and
  TrialSwap() in phylocom 4.2's src/combase.c (github.com/phylocom/phylocom;
  its manual, section "Legal", gives the BSD 3-clause license), restructured
@@ -2585,7 +2585,7 @@ License:
    NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
    SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/norm_css.c src/metagenomeseq.c R/metagenomeseq.r
+Files: src/core/norm_css.c src/metagenomeseq.c R/metagenomeseq.r
 Copyright: Joseph Nathaniel Paulson, Nathan D. Olson, Domenick J. Braccia,
  Justin Wagner, Hisham Talukder, Mihai Pop and Hector Corrada Bravo
 Comment: The cumulative-sum scaling (CSS) of size_factors() and of
@@ -2838,7 +2838,7 @@ Comment: niche_breadth(), niche_breadth_test() and niche_breadth_community()
  breadth, states as groups of samples with their values averaged, and the
  abundance-weighted community mean; restructured for mieco (per-sample
  normalization, no filtering of features, groups instead of bins; see
- plans/niche_breadth.md). The null models in src/null_models.c are mieco's
+ plans/niche_breadth.md). The null models in src/core/null_models.c are mieco's
  own, written from vegan's documentation (vegan is GPL; its code was not
  read) and Patefield (1981). tests/full/expected/niche_breadth.rds holds a
  subset of EcoNiche's plant_otu example and the outputs of EcoNiche, spaa,
@@ -2948,7 +2948,7 @@ Comment: composition_power() is a modified port of HMP 2.0.1's
  MC.Xmcupo.statistics(), Xmcupo.statistics.Hnull.Ha(),
  Xmcupo.statistics(), Xmcupo.sevsample(), Xmcupo.effectsize(), weirMoM(),
  DM.MoM() and Dirichlet.multinomial() (CRAN, archived 2026; Apache License
- 2.0, whose full text is in the src/pcg_basic.c stanza above). The changes
+ 2.0, whose full text is in the src/core/pcg_basic.c stanza above). The changes
  (PCG random draws, log-scale Dirichlet draws, theta = 0, the returned
  statistics) are listed in each file's header, and are Copyright 2026
  mieco authors, under the Apache License 2.0.
@@ -2975,7 +2975,7 @@ Comment: pacmap() is a modified port of the Python package pacmap 0.9.1
  sample_neighbors_pair(), sample_FP(), sample_MN_pair_deterministic(),
  sample_FP_pair_deterministic(), find_weight(), pacmap_grad(),
  update_embedding_adam() and pacmap(); Apache License 2.0, whose full text
- is in the src/pcg_basic.c stanza above). pacmap has no NOTICE file. The
+ is in the src/core/pcg_basic.c stanza above). pacmap has no NOTICE file. The
  changes (distances from a dist object with exact neighbours, double
  precision, PCG random draws per sample, a stable sort of scaled distances,
  sigma for fewer than 4 neighbours, the cap on mid-near pairs, and a
@@ -2996,10 +2996,10 @@ License:
    See the License for the specific language governing permissions and
    limitations under the License.
 
-Files: src/null_models.c src/nestedness.c R/nestedness.r
+Files: src/core/null_models.c src/nestedness.c R/nestedness.r
 Copyright: 2013 Stephen Beckett
 Comment: nodf_test()'s curveball null model (curveball_trade() in
- src/null_models.c) is ported from FALCON's R/NULLS/CREATEBINNULL2.R
+ src/core/null_models.c) is ported from FALCON's R/NULLS/CREATEBINNULL2.R
  (github.com/sjbeckett/FALCON, MIT), and the NODF and WNODF formulas of
  src/nestedness.c follow FALCON's R/MEASURES/NODF.R and WNODF.R,
  restructured for mieco (only co-occurring pairs counted, PCG random

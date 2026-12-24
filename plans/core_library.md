@@ -116,6 +116,68 @@ cached results do too: its cache keys should include mieco's version.
 5. **The display list,** then distributions, linear algebra, formulas
    and the methods, as in "Stages".
 
+## How a file moves into the core
+
+The rules of stage 1, for whoever splits the next file. `src/core/` is
+the core; `src/` is R's binding. `src/core/mieco_core.h` has the table of
+what replaces each thing the C took from R.
+
+**A file with no `SEXP` in it** moves whole:
+
+```
+sh data-raw/to_core.sh knn.c lanczos.c
+```
+
+which moves it, renames what it took from R's headers (`R_alloc()` to
+`mi_alloc()`, `error()` to `mi_error()`, `NA_REAL` to `MI_NA_REAL`, ...),
+and rewrites `src/core/SOURCES` and both Makevars' lists of objects.
+
+**A file with `.Call` entry points** is split in two, of the same name:
+
+- `src/core/<name>.c`, the kernel: everything that computes. It includes
+  `mieco_core.h` and nothing of R's. Where the `SEXP` function read its
+  arguments into the file's variables, ran the threads and filled a
+  result, the kernel gets one function that takes plain C (pointers,
+  lengths, numbers, the core's structs) and does the same, declared in
+  `mieco_core.h` under the file's heading.
+- `src/<name>.c`, the glue: `#include "mieco.h"`, and the `SEXP`
+  functions alone, each of which reads R's objects, calls the kernel and
+  builds R's result. `src/init.c` and the R code don't change.
+- Run `sh data-raw/to_core.sh` with no file, or
+  `(cd src/core && ls *.c | LC_ALL=C sort > SOURCES)` and
+  `Rscript data-raw/makevars_objects.r`, to list the new file.
+
+**Rules:**
+
+- **No result changes, not in the last bit.** The same operations in the
+  same order. A split that needs arithmetic reordered is not ready.
+- **The kernel allocates with `mi_alloc()`** (or `safe_malloc()`, as
+  before), and the glue allocates R's result. A kernel that fills a
+  result takes the buffer from the glue (`REAL(result)`); one whose
+  result's size is known only afterwards returns `mi_alloc()`ed memory
+  and its size, and the glue copies. Results are never built in the
+  kernel.
+- **Errors keep their words.** `mi_error()` and `mi_input_error()` take
+  what `error()` and `mieco_input_error()` took. Never from a worker
+  thread (R's could not be called there either).
+- **Names of samples and features** reach a kernel as `const char **`
+  (or as an index the glue turns into a name), not as a `SEXP`.
+- **Tables and trees:** `ecomatrix_t` holds a `SEXP` until its own split,
+  so a kernel that takes one stays in `src/` behind it for now. Split
+  the files that don't first.
+- **R's maths library** (`Rmath.h`: 24 calls in 14 files, `pt()`,
+  `lgammafn()`, ...) is not the core's. A file that calls it is split so
+  that the calls stay in the glue, or waits for stage "Distributions".
+  `special.h` and `fixed_math.h` are the core's.
+- **A declaration that takes a `SEXP`** stays in `src/mieco.h`; all
+  others are in `mieco_core.h`. `mieco.h` includes the core's header
+  first, so every file of `src/` sees both.
+- **`# nocov` marks** move with their lines.
+- **Check:** the core alone (`cmake -B build && cmake --build build &&
+  ctest --test-dir build`), then the R package's build tier. Where a
+  kernel can be called without R, add a call to
+  `src/core/tests/test_core.c`.
+
 ## What was measured (2026-12-24, at commit ce10bae)
 
 Counts are of lines that are neither blank nor comments.
@@ -540,3 +602,16 @@ For the owner; none is settled.
 ## Progress
 
 - 2026-12-24: plan, review and go-ahead.
+- 2026-12-24: **the core's runtime** (`src/core/mieco_core.h`,
+  `runtime.c`): the hooks, the guarded entry point and the call lock;
+  R's hooks in `src/r_hooks.c`. The thread pool and `memory.c` are the
+  core's. Moved whole: `pcg_basic`, `knn`, `lanczos`, `gower`,
+  `null_models`, `edger_glm`, `nb_glm`, `rank_tests`, `norm_css`,
+  `rng_binomial`, and the headers `fixed_math.h`, `special.h`,
+  `group_kernel.h`. Split: `rng_dist`, `parallel`. 14 of 157 files.
+  `CMakeLists.txt` builds the core without R and runs
+  `src/core/tests/test_core.c`; `.github/workflows/core.yaml` does so on
+  Linux, macOS and Windows (MinGW-w64), under the sanitizers, and checks
+  that nothing of R's is in `src/core/`. Run here: gcc on x86-64 Linux,
+  with the address, undefined-behaviour and thread sanitizers. The
+  workflow itself has not run yet.

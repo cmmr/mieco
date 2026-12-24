@@ -240,7 +240,7 @@
 //   OF THE PACKAGE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-#include "mieco.h"
+#include "mieco_core.h"
 #include "norm_css.h"
 
 
@@ -389,16 +389,16 @@ static void *css_row_worker(void *arg) {
 // value), CSS_ERR_ONE (CSS_FAST: a sample has exactly one)
 // or CSS_ERR_FACTOR (a factor isn't positive: values so
 // small that the -eps of the zeros outweigh them). Main
-// thread only; memory from R_alloc().
+// thread only; memory from mi_alloc().
 //======================================================
 int css_factors(
     int n, int n_features, const int *beg, const int *end, const double *val,
     int variant, int n_threads, double *p, double *norm_factors, int *bad ) {
 
-  *p = NA_REAL;
+  *p = MI_NA_REAL;
 
   // Each sample's number of non-zero values.
-  int *off = (int *) R_alloc((size_t) n + 1, sizeof(int));
+  int *off = (int *) mi_alloc((size_t) n + 1, sizeof(int));
   off[0] = 0;
   int L = 0;
   for (int k = 0; k < n; k++) {
@@ -415,10 +415,10 @@ int css_factors(
   css_end = end;
   css_val = val;
   css_off = off;
-  css_sv  = (double *) R_alloc((size_t) off[n] + 1, sizeof(double));
-  css_ref = (double *) R_alloc((size_t) L, sizeof(double));
-  css_d   = (double *) R_alloc((size_t) L, sizeof(double));
-  css_buf = (double *) R_alloc((size_t) n_threads * n, sizeof(double));
+  css_sv  = (double *) mi_alloc((size_t) off[n] + 1, sizeof(double));
+  css_ref = (double *) mi_alloc((size_t) L, sizeof(double));
+  css_d   = (double *) mi_alloc((size_t) L, sizeof(double));
+  css_buf = (double *) mi_alloc((size_t) n_threads * n, sizeof(double));
 
   run_parallel(css_sort_worker, n_threads, n);
   run_parallel(css_row_worker,  n_threads, L);

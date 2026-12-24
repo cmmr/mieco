@@ -18,7 +18,7 @@
  * thread, offering candidates in a fixed order.
  */
 
-#include "mieco.h"
+#include "mieco_core.h"
 
 // Points per parallel task.
 #define KNN_ROWS 64

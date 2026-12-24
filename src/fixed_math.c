@@ -9,6 +9,7 @@
  * Copyright (c) 1999-2022, Arm Limited (the tables and fx_exp_edge()).
  */
 
+#include "mieco.h"
 #include "fixed_math.h"
 
 

@@ -96,7 +96,8 @@
  * difference in P into another layout.
  */
 
-#include "fixed_math.h" // mieco.h, fx_exp(), fx_log(), ...
+#include "mieco.h"
+#include "fixed_math.h" // fx_exp(), fx_log(), ...
 
 #include <float.h>  // DBL_EPSILON, DBL_MAX
 #include <limits.h> // INT_MAX

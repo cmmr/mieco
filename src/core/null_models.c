@@ -195,7 +195,7 @@
 // W. (1998). A comparative analysis of nested subset patterns of species
 // composition. Oecologia, 113, 1-20.
 
-#include "mieco.h"
+#include "mieco_core.h"
 
 
 //======================================================
@@ -215,7 +215,7 @@ static int cmp_sort (const void *a, const void *b) { return cmp_total_desc(a, b,
 
 
 // n samples, D features; depth[n] and total[D] (int, >= 0), fill F0.
-// Allocates with R_alloc().
+// Allocates with mi_alloc().
 void cnull_init (cnull_t *cn, int model, int n, int D, const int *depth,
                  const int *total, int fill) {
 
@@ -228,7 +228,7 @@ void cnull_init (cnull_t *cn, int model, int n, int D, const int *depth,
   cn->N     = 0;
   for (int s = 0; s < n; s++) cn->N += depth[s];
 
-  int *ord = (int *) R_alloc((size_t) D + 1, sizeof(int));
+  int *ord = (int *) mi_alloc((size_t) D + 1, sizeof(int));
   for (int f = 0; f < D; f++) ord[f] = f;
   sort_total = total;
   qsort(ord, (size_t) D, sizeof(int), cmp_sort);
@@ -250,21 +250,21 @@ void cnull_init (cnull_t *cn, int model, int n, int D, const int *depth,
 // Scratch for one thread: the table and the lists the moves need.
 void cnull_ws_init (const cnull_t *cn, cnull_ws_t *ws) {
   size_t nD = (size_t) cn->n * cn->D;
-  ws->map = (int *)     R_alloc(nD + 1, sizeof(int));
-  ws->cap = (int64_t *) R_alloc((size_t) cn->n + 1, sizeof(int64_t));
-  ws->fen = (int64_t *) R_alloc((size_t) cn->n + 1, sizeof(int64_t));
+  ws->map = (int *)     mi_alloc(nD + 1, sizeof(int));
+  ws->cap = (int64_t *) mi_alloc((size_t) cn->n + 1, sizeof(int64_t));
+  ws->fen = (int64_t *) mi_alloc((size_t) cn->n + 1, sizeof(int64_t));
   ws->pos = NULL;
   ws->nz  = NULL;
   ws->big = NULL;
   ws->big_cap = 0;
   ws->greedy = 0;
   if (cn->model == CNULL_QUASISWAP || cn->model == CNULL_QUASISWAP_BIN) {
-    ws->pos = (int *)      R_alloc(nD + 1, sizeof(int));
-    ws->nz  = (uint64_t *) R_alloc(nD + 1, sizeof(uint64_t));
+    ws->pos = (int *)      mi_alloc(nD + 1, sizeof(int));
+    ws->nz  = (uint64_t *) mi_alloc(nD + 1, sizeof(uint64_t));
   }
   if (cn->model == CNULL_QUASISWAP_BIN) {
     ws->big_cap = (int) (cn->N / 2 + 1);
-    ws->big     = (int *) R_alloc((size_t) ws->big_cap, sizeof(int));
+    ws->big     = (int *) mi_alloc((size_t) ws->big_cap, sizeof(int));
   }
 }
 
@@ -599,15 +599,15 @@ int null_swap_attempt (pcg32_random_t *rng, int n, int D, int *map, int *feat, d
 // one with its margins (and no swap is possible): with the rows ranked by
 // their counts, decreasing, every column must be present in exactly the
 // first k rows, k its count. rpos / ridx: the presences by row (CSR).
-// Allocates with R_alloc().
+// Allocates with mi_alloc().
 int null_all_nested (int n, int D, const int *rpos, const int *ridx) {
 
   if (n < 2 || D < 2) return 1;
-  int *ord    = (int *) R_alloc(n, sizeof(int));
-  int *rnk    = (int *) R_alloc(n, sizeof(int));
-  int *freq   = (int *) R_alloc(D, sizeof(int));
-  int *mx     = (int *) R_alloc(D, sizeof(int));
-  int *bucket = (int *) R_alloc((size_t) D + 2, sizeof(int));
+  int *ord    = (int *) mi_alloc(n, sizeof(int));
+  int *rnk    = (int *) mi_alloc(n, sizeof(int));
+  int *freq   = (int *) mi_alloc(D, sizeof(int));
+  int *mx     = (int *) mi_alloc(D, sizeof(int));
+  int *bucket = (int *) mi_alloc((size_t) D + 2, sizeof(int));
 
   // Counting sort by count, decreasing.
   memset(bucket, 0, ((size_t) D + 2) * sizeof(int));
@@ -634,7 +634,7 @@ int null_all_nested (int n, int D, const int *rpos, const int *ridx) {
 //======================================================
 
 // n rows, D columns; the observed presences by row (rpos[n + 1], ridx[F],
-// columns increasing). Allocates with R_alloc().
+// columns increasing). Allocates with mi_alloc().
 void bnull_init (bnull_t *bn, int model, int n, int D, const int *rpos,
                  const int *ridx, int n_swaps) {
 
@@ -648,9 +648,9 @@ void bnull_init (bnull_t *bn, int model, int n, int D, const int *rpos,
   bn->n_swaps = n_swaps;
   bn->w       = NULL;
 
-  int *rsum = (int *) R_alloc((size_t) n + 1, sizeof(int));
-  int *csum = (int *) R_alloc((size_t) D + 1, sizeof(int));
-  int *cpos = (int *) R_alloc((size_t) D + 1, sizeof(int));
+  int *rsum = (int *) mi_alloc((size_t) n + 1, sizeof(int));
+  int *csum = (int *) mi_alloc((size_t) D + 1, sizeof(int));
+  int *cpos = (int *) mi_alloc((size_t) D + 1, sizeof(int));
   memset(csum, 0, ((size_t) D + 1) * sizeof(int));
   for (int i = 0; i < n; i++) rsum[i] = rpos[i + 1] - rpos[i];
   for (int e = 0; e < F; e++) csum[ridx[e]]++;
@@ -665,7 +665,7 @@ void bnull_init (bnull_t *bn, int model, int n, int D, const int *rpos,
     bn->nested = null_all_nested(n, D, rpos, ridx);
 
   if (model == BNULL_R1 || model == BNULL_R2 || model == BNULL_PE) {
-    int64_t *w = (int64_t *) R_alloc((size_t) D + 1, sizeof(int64_t));
+    int64_t *w = (int64_t *) mi_alloc((size_t) D + 1, sizeof(int64_t));
     for (int f = 0; f < D; f++)
       w[f] = model == BNULL_R2 ? (int64_t) csum[f] * csum[f] : csum[f];
     bn->w = w;
@@ -717,34 +717,34 @@ void bnull_ws_init (const bnull_t *bn, bnull_ws_t *ws) {
   int n = bn->n, D = bn->D, F = bn->F, m = n > D ? n : D;
   size_t nD = (size_t) n * D;
   memset(ws, 0, sizeof(*ws));
-  ws->row = (int *) R_alloc((size_t) F + 1, sizeof(int));
-  ws->col = (int *) R_alloc((size_t) F + 1, sizeof(int));
-  ws->arr = (int *) R_alloc((size_t) m + 1, sizeof(int));
-  ws->rec = (int *) R_alloc((size_t) m + 1, sizeof(int));
+  ws->row = (int *) mi_alloc((size_t) F + 1, sizeof(int));
+  ws->col = (int *) mi_alloc((size_t) F + 1, sizeof(int));
+  ws->arr = (int *) mi_alloc((size_t) m + 1, sizeof(int));
+  ws->rec = (int *) mi_alloc((size_t) m + 1, sizeof(int));
   for (int k = 0; k < m; k++) ws->arr[k] = k;
 
   switch (bn->model) {
     case BNULL_R00:
-      ws->bits = (unsigned char *) R_alloc(nD + 1, sizeof(unsigned char));
+      ws->bits = (unsigned char *) mi_alloc(nD + 1, sizeof(unsigned char));
       memset(ws->bits, 0, nD + 1);
       break;
     case BNULL_R1:
     case BNULL_R2:
-      ws->fen = (int64_t *) R_alloc((size_t) D + 1, sizeof(int64_t));
+      ws->fen = (int64_t *) mi_alloc((size_t) D + 1, sizeof(int64_t));
       memset(ws->fen, 0, ((size_t) D + 1) * sizeof(int64_t));
       for (int f = 0; f < D; f++) fen64_add(ws->fen, D, f, bn->w[f]);
       break;
     case BNULL_PE:
-      ws->bits = (unsigned char *) R_alloc(nD + 1, sizeof(unsigned char));
+      ws->bits = (unsigned char *) mi_alloc(nD + 1, sizeof(unsigned char));
       memset(ws->bits, 0, nD + 1);
-      ws->fen = (int64_t *) R_alloc((size_t) D + 1, sizeof(int64_t));
+      ws->fen = (int64_t *) mi_alloc((size_t) D + 1, sizeof(int64_t));
       memset(ws->fen, 0, ((size_t) D + 1) * sizeof(int64_t));
       for (int f = 0; f < D; f++) fen64_add(ws->fen, D, f, bn->w[f] * n);
       break;
     case BNULL_CURVEBALL:
-      ws->feat = (int *) R_alloc((size_t) F + 1, sizeof(int));
-      ws->mark = (int *) R_alloc((size_t) D + 1, sizeof(int));
-      ws->pool = (int *) R_alloc((size_t) D + 1, sizeof(int));
+      ws->feat = (int *) mi_alloc((size_t) F + 1, sizeof(int));
+      ws->mark = (int *) mi_alloc((size_t) D + 1, sizeof(int));
+      ws->pool = (int *) mi_alloc((size_t) D + 1, sizeof(int));
       memset(ws->mark, 0, ((size_t) D + 1) * sizeof(int));
       break;
     case BNULL_QUASISWAP:
@@ -752,9 +752,9 @@ void bnull_ws_init (const bnull_t *bn, bnull_ws_t *ws) {
       break;
     case BNULL_IND_SWAP:
     case BNULL_TRIAL_SWAP:
-      ws->feat = (int *) R_alloc((size_t) F + 1, sizeof(int));
+      ws->feat = (int *) mi_alloc((size_t) F + 1, sizeof(int));
       if (!bn->nested) {
-        ws->map = (int *) R_alloc(nD + 1, sizeof(int));
+        ws->map = (int *) mi_alloc(nD + 1, sizeof(int));
         for (size_t c = 0; c < nD; c++) ws->map[c] = -1;
       }
       break;
