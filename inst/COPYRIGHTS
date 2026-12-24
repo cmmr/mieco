@@ -1806,11 +1806,11 @@ License:
    ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
    POSSIBILITY OF SUCH DAMAGE.
 
-Files: R/core_features.r src/feature_prevalence.c
+Files: R/core_features.r src/core/feature_prevalence.c src/feature_prevalence.c
 Copyright: 2016-2026 QIIME 2 development team
  2011-2017 Leo Lahti, Sudarshan Shetty, Jarkko Salojarvi
 Comment: core_features() and core_abundance() in R/core_features.r, and the
- kernel in src/feature_prevalence.c, port the rules of q2-feature-table
+ kernel in src/core/feature_prevalence.c, port the rules of q2-feature-table
  2026.10.1's core-features (github.com/qiime2/q2-feature-table,
  q2_feature_table/_core_features/_visualizer.py, BSD-3-Clause): a feature
  is core at fraction f when it is present in at least f * n samples, at the

@@ -171,6 +171,7 @@ OBJECTS = \
   wilcox_dist.o \
   core/ecomatrix.o \
   core/edger_glm.o \
+  core/feature_prevalence.o \
   core/gower.o \
   core/knn.o \
   core/lanczos.o \

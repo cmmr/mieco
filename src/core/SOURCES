@@ -1,5 +1,6 @@
 ecomatrix.c
 edger_glm.c
+feature_prevalence.c
 gower.c
 knn.c
 lanczos.c
