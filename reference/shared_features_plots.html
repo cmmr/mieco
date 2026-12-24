@@ -68,7 +68,15 @@ UpSet plot alone for more.</p>
 
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p><code>x</code>, invisibly.</p>
+    <p><code>x</code>, invisibly. With <code>layout = "proportional"</code>, invisibly, a data
+frame with a row per region: <code>region</code> (the groups it is in), <code>size</code> (its
+value), <code>area</code> (its area in the figure, in the values' units),
+<code>residual</code> (<code>size - area</code>, with 0 for a negative size), <code>region_error</code>
+(the difference of their shares of the total) and <code>drawn</code> (<code>FALSE</code> for a
+region the figure has no room for); with the attributes <code>stress</code>,
+<code>diag_error</code> (the largest <code>region_error</code>), <code>shape</code>, <code>loss</code> and <code>shapes</code>
+(each set's centre <code>x</code> and <code>y</code>, semi-axes <code>a</code> and <code>b</code>, and <code>angle</code> in
+degrees).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -77,8 +85,9 @@ UpSet plot alone for more.</p>
 3, ellipses for 4 and 5. Each region shows its number of features,
 with its share of all the features in any group below (for 5 groups,
 the number only). The regions are all drawn about the same size,
-whatever their counts: the diagram is not to scale. The features in no
-group are counted in the corner.</p></li>
+whatever their counts: the diagram is not to scale, unless
+<code>layout = "proportional"</code> (below). The features in no group are counted
+in the corner.</p></li>
 <li><p><code><a href="mieco_plots.html">plot_upset()</a></code>: an UpSet plot (Lex et al. 2014), for any number of
 groups. A bar for each intersection (its number of features above it),
 and below it a matrix with a row per group, a dark dot where the
@@ -105,14 +114,61 @@ largest. Remaining ties go by the groups' order.</p></li>
 or the UpSet plot's set-size bars. Default: <code>NULL</code>,
 the Okabe-Ito palette (see <a href="mieco_plots.html">mieco_plots</a>) for the Venn diagram
 and dark grey for the UpSet plot.</p></li>
+<li><p><code>layout</code>: for <code><a href="mieco_plots.html">plot_venn()</a></code>: <code>"fixed"</code> (the default) draws the same diagram whatever
+the values, with every region about the same size; <code>"proportional"</code>
+sizes the regions to their numbers of features
+(with <code>weighted = TRUE</code>, to their share of the abundance), as nearly as <code>shape</code> allows
+(an area-proportional Euler diagram: see below).</p></li>
+<li><p><code>shape</code>: for <code>layout = "proportional"</code>: <code>"circle"</code> (the default) or
+<code>"ellipse"</code>, which fits more closely, and often exactly for three sets,
+but whose sizes are harder to judge by eye.</p></li>
+<li><p><code>loss</code>: for <code>layout = "proportional"</code>: what the fit makes as small as
+it can, between the regions' areas and their values.
+<code>"sum_squared"</code> (the default): the sum of the squared differences, which
+the largest regions decide. <code>"sum_absolute"</code>: of the absolute
+differences. <code>"sum_squared_region_error"</code> and
+<code>"sum_absolute_region_error"</code>: the same, of shares of the total.
+<code>"stress"</code>: the sum of squares left by the best scaling of the values.
+<code>"log_sum_absolute"</code>: the absolute differences of the logarithms (of 1
+more), which counts small regions for more.</p></li>
 <li><p><code>...</code>: passed on to <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">graphics::plot.default()</a></code>, such as <code>main</code>, <code>sub</code>
 (a subtitle; none by default), <code>caption</code> (replaces the caption under
 the plot: the rule for presence, what the percentages are of, what was
 left out) or <code>cex</code>.</p></li>
 </ul></div>
     <div class="section level2">
+    <h2 id="areas-in-proportion">Areas in proportion<a class="anchor" aria-label="anchor" href="#areas-in-proportion"></a></h2>
+
+
+<p><code>plot_venn(x, layout = "proportional")</code> fits circles or ellipses whose
+regions have areas in proportion to the values, as eunoia (Larsson &amp; Lee
+2026) does: circles of the groups' sizes are placed so that each pair
+overlaps as it should, and then every position and size is adjusted to
+bring all the regions' areas as near to the values as can be. The fit
+starts over from many places, always the same ones, so a figure is the
+same every time.</p>
+<p>Two groups can always be drawn exactly; three seldom can with circles,
+and often can with ellipses; more can't, as a rule. The caption says how
+near the figure is, unless it is exact: the largest error, a region's
+share of the figure's area less its share of the values (eulerAPE's
+<code>diagError</code>; Micallef &amp; Rodgers 2014), and <code>stress</code> (Wilkinson 2012),
+the part of the areas' sum of squares that the values don't explain,
+from 0 (exact) to 1. It also names the regions that the fit leaves no
+room for, with their values, and the overlaps that are drawn although
+nothing is in them, where these are too small to be marked <code>0</code>. Read a
+figure whose caption reports large errors by its numbers, or
+draw a <code><a href="mieco_plots.html">plot_upset()</a></code> instead.</p>
+<p>Groups that share nothing are drawn apart, and a group whose features are
+all in another, inside it. A region too small for its number has it
+outside, at the end of a line, and the percentages are left out where there
+is no room.</p>
+    </div>
+    <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
-    <p>Lex, A., Gehlenborg, N., Strobelt, H., Vuillemot, R., &amp; Pfister, H.
+    <p>Larsson, J., &amp; Lee, N. M. (2026). Eunoia: area-proportional Euler and Venn diagrams in Rust, Julia, Python, R, and JavaScript. <em>arXiv</em>, 2611.02198. <a href="https://doi.org/10.48550/arXiv.2611.02198" class="external-link">doi:10.48550/arXiv.2611.02198</a></p>
+<p>Micallef, L., &amp; Rodgers, P. (2014). eulerAPE: drawing area-proportional 3-Venn diagrams using ellipses. <em>PLoS ONE</em>, 9(7), e101717. <a href="https://doi.org/10.1371/journal.pone.0101717" class="external-link">doi:10.1371/journal.pone.0101717</a></p>
+<p>Wilkinson, L. (2012). Exact and approximate area-proportional circular Venn and Euler diagrams. <em>IEEE Transactions on Visualization and Computer Graphics</em>, 18(2), 321-331. <a href="https://doi.org/10.1109/TVCG.2011.56" class="external-link">doi:10.1109/TVCG.2011.56</a></p>
+<p>Lex, A., Gehlenborg, N., Strobelt, H., Vuillemot, R., &amp; Pfister, H.
 (2014). UpSet: visualization of intersecting sets. <em>IEEE Transactions on
 Visualization and Computer Graphics</em>, 20, 1983-1992.
 <a href="https://doi.org/10.1109/TVCG.2014.2346248" class="external-link">doi:10.1109/TVCG.2014.2346248</a></p>
@@ -136,6 +192,22 @@ Visualization and Computer Graphics</em>, 20, 1983-1992.
 <span class="r-plt img"><img src="shared_features_plots-3.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span>    <span class="fu"><a href="mieco_plots.html">plot_upset</a></span><span class="op">(</span><span class="va">res</span>, order_by <span class="op">=</span> <span class="st">'degree'</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="shared_features_plots-4.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span>    <span class="co"># Areas in proportion to the numbers of features.</span></span></span>
+<span class="r-in"><span>    <span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="mieco_plots.html">plot_venn</a></span><span class="op">(</span><span class="va">res</span>, layout <span class="op">=</span> <span class="st">'proportional'</span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="shared_features_plots-5.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span>    <span class="va">fit</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>              region size      area     residual region_error drawn</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1               gut    0 0.1414235 -0.141423538   0.02204987  TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2              oral    0 0.1414235 -0.141423538   0.02204987  TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3              skin    0 0.2628965 -0.262896513   0.04098917  TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4        gut &amp; skin    1 0.9317814  0.068218593   0.02138919  TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5       oral &amp; skin    1 0.9317814  0.068218593   0.02138919  TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 gut &amp; oral &amp; skin    4 4.0044984 -0.004498414   0.04231053  TRUE</span>
+<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">fit</span>, <span class="st">'stress'</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.0065802</span>
+<span class="r-in"><span>    <span class="fu"><a href="mieco_plots.html">plot_venn</a></span><span class="op">(</span><span class="va">res</span>, layout <span class="op">=</span> <span class="st">'proportional'</span>, shape <span class="op">=</span> <span class="st">'ellipse'</span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="shared_features_plots-6.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

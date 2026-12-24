@@ -150,7 +150,7 @@ anything else.
 | `plot_partition()` | The components of multiple-site beta diversity | [`beta_partition_multi()`](https://cmmr.github.io/mieco/reference/beta_partition_multi.md) |
 | `plot_detection()` | Prevalence at each detection limit | [`core_features()`](https://cmmr.github.io/mieco/reference/core_features.md) |
 | `plot_groups()` | The core features' prevalence in each group | [`core_features()`](https://cmmr.github.io/mieco/reference/core_features.md) |
-| `plot_venn()` | A Venn diagram | [`shared_features()`](https://cmmr.github.io/mieco/reference/shared_features.md), [`varpart()`](https://cmmr.github.io/mieco/reference/varpart.md), [`varpart_hierarchical()`](https://cmmr.github.io/mieco/reference/varpart_hierarchical.md) |
+| `plot_venn()` | A Venn diagram, or with `layout = "proportional"` an Euler diagram whose areas are in proportion to the values | [`shared_features()`](https://cmmr.github.io/mieco/reference/shared_features.md), [`varpart()`](https://cmmr.github.io/mieco/reference/varpart.md), [`varpart_hierarchical()`](https://cmmr.github.io/mieco/reference/varpart_hierarchical.md) |
 | `plot_upset()` | An UpSet plot | [`shared_features()`](https://cmmr.github.io/mieco/reference/shared_features.md) |
 | `plot_neutral()` | Occurrence frequency against abundance, with the neutral fit | [`neutral_model()`](https://cmmr.github.io/mieco/reference/neutral_model.md) |
 | `plot_binomial()` | The same, with the binomial fit | [`neutral_model()`](https://cmmr.github.io/mieco/reference/neutral_model.md) |

@@ -3415,6 +3415,20 @@
   One threaded pass over a sparse table, shared with
   [`core_features()`](https://cmmr.github.io/mieco/reference/core_features.md).
 
+- `plot_venn(layout = "proportional")` draws the Venn diagrams of
+  [`shared_features()`](https://cmmr.github.io/mieco/reference/shared_features.md),
+  [`varpart()`](https://cmmr.github.io/mieco/reference/varpart.md) and
+  [`varpart_hierarchical()`](https://cmmr.github.io/mieco/reference/varpart_hierarchical.md)
+  with areas in proportion to their values (area-proportional Euler
+  diagrams), with circles or, with `shape = "ellipse"`, ellipses, for up
+  to 5 sets. The fit follows eunoia (Larsson & Lee 2026), whose layouts
+  it reproduces, with six of its loss functions (`loss`). The caption
+  says how near the areas are (the largest error, and stress) and names
+  the regions there is no room for and the negative fractions, which
+  have no area. The figure is the same on every platform. It returns a
+  table of the regions, with the size and the area of each. The default,
+  `layout = "fixed"`, is as before.
+
 - New
   [`abundance_classes()`](https://cmmr.github.io/mieco/reference/abundance_classes.md)
   classes each feature as always abundant (`AAT`), always rare (`ART`),

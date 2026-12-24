@@ -68,7 +68,9 @@ draws the commonalities as a Venn diagram, as <code><a href="varpart.html">varpa
 
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p><code>x</code>, invisibly.</p>
+    <p><code>x</code>, invisibly; or, with <code>layout = "proportional"</code>, the data frame of
+the regions that <a href="shared_features_plots.html">shared_features_plots</a> describes, whose <code>size</code> is the
+fraction.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -76,6 +78,11 @@ draws the commonalities as a Venn diagram, as <code><a href="varpart.html">varpa
 A negative average share (sets that explain more together than apart)
 makes a set's individual importance smaller than its unique fraction,
 so its inner bar is the longer.</p>
+<p>With <code>layout = "proportional"</code>, the area of each region is in proportion to
+its fraction (its commonality). A negative fraction can't have an area: it is taken as 0,
+and named in the caption with its value. So is a set that has no fraction
+above 0, which has no shape. The residuals are not drawn: their
+value is in the corner, as in the fixed layout.</p>
     </div>
     <div class="section level2">
     <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
@@ -90,6 +97,23 @@ fractions. Default <code>2</code>.</p></li>
 <li><p><code>col</code>: the colour of the bars, or the sets' colours in the Venn
 diagram (one per set; by default the Okabe-Ito palette, see
 <a href="mieco_plots.html">mieco_plots</a>).</p></li>
+<li><p><code>layout</code>: for <code><a href="mieco_plots.html">plot_venn()</a></code>: <code>"fixed"</code> (the default) draws the same diagram whatever
+the values, with every region about the same size; <code>"proportional"</code>
+sizes the regions to their fractions, as nearly as <code>shape</code> allows
+(an area-proportional Euler diagram: see <em>Areas in
+proportion</em> in <a href="shared_features_plots.html">shared_features_plots</a>).</p></li>
+<li><p><code>shape</code>: for <code>layout = "proportional"</code>: <code>"circle"</code> (the default) or
+<code>"ellipse"</code>, which fits more closely, and often exactly for three sets,
+but whose sizes are harder to judge by eye.</p></li>
+<li><p><code>loss</code>: for <code>layout = "proportional"</code>: what the fit makes as small as
+it can, between the regions' areas and their values.
+<code>"sum_squared"</code> (the default): the sum of the squared differences, which
+the largest regions decide. <code>"sum_absolute"</code>: of the absolute
+differences. <code>"sum_squared_region_error"</code> and
+<code>"sum_absolute_region_error"</code>: the same, of shares of the total.
+<code>"stress"</code>: the sum of squares left by the best scaling of the values.
+<code>"log_sum_absolute"</code>: the absolute differences of the logarithms (of 1
+more), which counts small regions for more.</p></li>
 <li><p><code>...</code>: Passed on to <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">graphics::plot.default()</a></code>, such as <code>main</code>, <code>sub</code>
 or <code>cex</code>; and <code>caption</code>, which replaces the caption.</p></li>
 </ul></div>
@@ -110,6 +134,8 @@ or <code>cex</code>; and <code>caption</code>, which replaces the caption.</p></
 <span class="r-plt img"><img src="varpart_hierarchical_plots-2.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span>    <span class="fu"><a href="mieco_plots.html">plot_venn</a></span><span class="op">(</span><span class="va">hp</span>, digits <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="varpart_hierarchical_plots-3.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span>    <span class="fu"><a href="mieco_plots.html">plot_venn</a></span><span class="op">(</span><span class="va">hp</span>, layout <span class="op">=</span> <span class="st">'proportional'</span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="varpart_hierarchical_plots-4.png" alt="" width="700" height="433"></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

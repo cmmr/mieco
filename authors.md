@@ -285,6 +285,10 @@
   random networks by rewiring and G(n, m) (assoc_network_random()),
   ported from 'NetworkX'
 
+- **Johan Larsson**. Contributor, copyright holder.  
+  the fit of area-proportional Euler diagrams (plot_venn(layout =
+  'proportional')), following 'eunoia'
+
 - **Alkek Center for Metagenomics and Microbiome Research**. Copyright
   holder, funder.
 
