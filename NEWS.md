@@ -502,6 +502,13 @@
     equivalence tests needing an `lfc_threshold`), and `mieco_check()`
     applies them; a rule's elements may be conditions, and a rule may
     apply only `when` others hold.
+  * `mieco_schema()` for every function is also a file,
+    `system.file("schema", "schema.json", package = "mieco")`, for
+    programs that have no R (a Python package, a command-line program,
+    Galaxy and QIIME 2 wrappers, a web page). It holds the registries of
+    methods, metrics and normalizations that arguments are chosen from,
+    and the references they cite, too. Its `about` says how it is laid
+    out.
 
 * Arguments whose help gave a limit that wasn't checked are now refused
   outside it: `power <= 0` in `beta_div()` and `minkowski()`, a negative

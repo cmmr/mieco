@@ -348,6 +348,18 @@ can give \code{\link[=mieco_check]{mieco_check()}} the parts instead of a formul
 }\if{html}{\out{</div>}}
 }
 
+\section{As a file}{
+
+
+\code{system.file("schema", "schema.json", package = "mieco")} holds the
+entries of every function as JSON, for a program that has no R, with the
+rows of the registries that \code{from} names and the references that those
+cite. To be shorter, it has each distinct argument once: an entry's
+\code{params} are keys of its \code{arguments}, and the \code{choices} of an argument
+with \code{from} are the ids of the registry's rows. Its \code{about} says the
+rest.
+}
+
 \examples{
     x <- mieco_schema('beta_div')
     x$returns
