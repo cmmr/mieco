@@ -6,6 +6,7 @@
 // them. Built and run by CMakeLists.txt (ctest), never by R.
 
 #include "mieco_core.h"
+#include "mieco_api.h"
 #include "select.h"
 
 #include <stdio.h>
@@ -310,6 +311,93 @@ static void test_lock (void) {}
 #endif
 
 
+//======================================================
+// Nodes, and calls by name (mieco_api.h).
+//======================================================
+
+static void test_nodes (void) {
+  mi_pool *pool = mi_pool_new();
+  CHECK(pool != NULL);
+
+  // A 2 x 3 matrix over the caller's array, with names for its columns.
+  static const double x[6] = { 1, 2, 3, 4, 5, 6 };
+  mi_node *m   = mi_node_wrap(pool, MI_T_DOUBLE, x, 6);
+  mi_node *dim = mi_node_new(pool, MI_T_INTEGER, 2);
+  dim->v.i[0] = 2; dim->v.i[1] = 3;
+  mi_node_set_attr(pool, m, "dim", dim);
+  mi_node *dn   = mi_node_new(pool, MI_T_LIST, 2);
+  mi_node *cols = mi_node_new(pool, MI_T_STRING, 3);
+  cols->v.s[0] = "a"; cols->v.s[1] = NULL; cols->v.s[2] = mi_pool_string(pool, "c");
+  dn->v.list[1] = cols;
+  mi_node_set_attr(pool, m, "dimnames", dn);
+  CHECK(m->v.d == x);                      // Not copied.
+  CHECK(mi_node_attr(m, "dim") == dim);
+  CHECK(mi_node_attr(m, "nope") == NULL);
+  CHECK(dn->v.list[0]->type == MI_T_NULL);
+
+  mi_node *cls = mi_node_new(pool, MI_T_STRING, 2);
+  cls->v.s[0] = "mieco"; cls->v.s[1] = "matrix";
+  mi_node_set_attr(pool, m, "class", cls);
+  CHECK(mi_node_inherits(m, "matrix") && !mi_node_inherits(m, "dist"));
+
+  // A list with names, made one element at a time.
+  mi_node *args = mi_node_new(pool, MI_T_LIST, 3);
+  mi_node_set(pool, args, 0, "counts", m);
+  mi_node_set(pool, args, 1, "margin", mi_node_integer(pool, 1));
+  mi_node_set(pool, args, 2, "label",  mi_node_string(pool, "x"));
+  CHECK(mi_node_get(args, "counts") == m);
+  CHECK(mi_node_get(args, "margin")->v.i[0] == 1);
+  CHECK(mi_node_get(args, "nope") == NULL);
+
+  // Copies are identical, whatever the order of their attributes, and
+  // differ by one bit.
+  mi_node *copy = mi_node_copy(pool, args);
+  CHECK(copy != args && mi_node_identical(copy, args));
+  CHECK(mi_node_get(copy, "counts")->v.d != x);
+  mi_node *c2 = mi_node_get(copy, "counts");
+  mi_node *d2 = mi_node_attr(c2, "dim");
+  mi_node_set_attr(pool, c2, "dim", NULL);          // Removed, then put last.
+  CHECK(mi_node_attr(c2, "dim") == NULL && !mi_node_identical(copy, args));
+  mi_node_set_attr(pool, c2, "dim", d2);
+  CHECK(mi_node_identical(copy, args));
+  c2->v.d[5] = mi_node_na_real();
+  CHECK(!mi_node_identical(copy, args));
+  CHECK(mi_node_is_na(c2->v.d[5]) && !mi_node_is_na(NAN));
+  CHECK(MI_NODE_NA_INT == MI_NA_INT);
+
+  // The call that gives its arguments back, in the binding's pool.
+  mi_node *res = NULL;
+  CHECK(mieco_has(".echo") && !mieco_has("no_such"));
+  CHECK(mieco_n_functions() >= 2 && mieco_function(0) != NULL && mieco_function(100000) == NULL);
+  CHECK(mieco_call(".echo", args, pool, &res) == MIECO_OK);
+  CHECK(res != NULL && res != args && mi_node_identical(res, args));
+  CHECK(mi_node_get(res, "counts")->v.d[4] == 5);
+
+  // The ways a call fails.
+  mi_node *how = mi_node_new(pool, MI_T_LIST, 1);
+  res = args;
+  mi_node_set(pool, how, 0, "how", mi_node_string(pool, "error"));
+  CHECK(mieco_call(".fail", how, pool, &res) == MIECO_ERROR);
+  CHECK(res == NULL);
+  CHECK(strcmp(mieco_error(), "`how` asked for an error.") == 0);
+  CHECK(mieco_error_arg() == NULL);
+  mi_node_set(pool, how, 0, "how", mi_node_string(pool, "input"));
+  CHECK(mieco_call(".fail", how, pool, &res) == MIECO_INPUT_ERROR);
+  CHECK(mieco_error_arg() && strcmp(mieco_error_arg(), "how") == 0);
+  CHECK(mieco_error_sample() && strcmp(mieco_error_sample(), "S1") == 0);
+  CHECK(mieco_call("no_such", args, pool, &res) == MIECO_NO_FUNCTION);
+  CHECK(strstr(mieco_error(), "no function") != NULL && mieco_error_arg() == NULL);
+  CHECK(mieco_call(".echo", m, pool, &res) == MIECO_INPUT_ERROR);   // Not a list.
+
+  // ... and one that works after them.
+  CHECK(mieco_call(".echo", args, pool, &res) == MIECO_OK && mi_node_identical(res, args));
+  CHECK(strcmp(mieco_version(), "0.1.0") == 0 || strchr(mieco_version(), '.') != NULL);
+
+  mi_pool_free(pool);
+  mi_pool_free(NULL);
+}
+
+
 int main (void) {
   test_guard();
   test_na();
@@ -317,6 +405,7 @@ int main (void) {
   test_kernels();
   test_select();
   test_lock();
+  test_nodes();
   stop_thread_pool();
   if (n_fail) {
     fprintf(stderr, "%d check(s) failed\n", n_fail);

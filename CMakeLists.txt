@@ -14,6 +14,12 @@ string(REGEX MATCH "^[0-9]+\\.[0-9]+\\.[0-9]+" MIECO_VERSION_CMAKE "${MIECO_VERS
 
 project(mieco VERSION ${MIECO_VERSION_CMAKE} LANGUAGES C)
 
+# src/core/version.h says the same.
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/src/core/version.h" MIECO_VERSION_H REGEX "#define MIECO_VERSION")
+if(NOT MIECO_VERSION_H MATCHES "\"${MIECO_VERSION}\"")
+  message(FATAL_ERROR "src/core/version.h is not at DESCRIPTION's version, ${MIECO_VERSION}: ${MIECO_VERSION_H}")
+endif()
+
 if(MSVC)
   message(FATAL_ERROR
     "mieco's core is not built with Microsoft's compiler: its long double "

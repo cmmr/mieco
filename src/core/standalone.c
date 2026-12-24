@@ -9,6 +9,8 @@
 // neither abort() nor stdout and stderr.
 
 #include "mieco_core.h"
+#include "mieco_api.h"
+#include "call.h"
 
 #include <stdio.h>  // fputs
 
@@ -178,6 +180,41 @@ int mi_end (void) {
   return status;
 }
 
+// The message of a failure found before a call began.
+static void mi_end_message (int status, const char *msg) {
+  (void) status;
+  strncpy(last_msg, msg, MI_MSG_LEN - 1);
+  last_msg[MI_MSG_LEN - 1] = '\0';
+  last_has_arg    = 0;
+  last_has_sample = 0;
+}
+
 const char *mi_last_error (void)        { return last_msg; }
 const char *mi_last_error_arg (void)    { return last_has_arg    ? last_arg    : NULL; }
 const char *mi_last_error_sample (void) { return last_has_sample ? last_sample : NULL; }
+
+
+//======================================================
+// mieco_call(): mi_call() behind the guard.
+//======================================================
+int mieco_call (const char *fn, const mi_node *args, mi_pool *pool, mi_node **result) {
+  if (result) *result = NULL;
+  // Told apart from an input error, so that a binding can fall back on
+  // another way to run the function.
+  if (!mieco_has(fn)) {
+    mi_end_message(MIECO_NO_FUNCTION, "mieco's core has no function of that name.");
+    return MIECO_NO_FUNCTION;
+  }
+  mi_node *volatile res = NULL;
+  if (MI_GUARD()) {
+    mi_call_reset();
+    res = mi_call(fn, args, pool);
+  }
+  int status = mi_end();
+  if (status == MI_OK && result) *result = res;
+  return status;
+}
+
+const char *mieco_error (void)        { return mi_last_error(); }
+const char *mieco_error_arg (void)    { return mi_last_error_arg(); }
+const char *mieco_error_sample (void) { return mi_last_error_sample(); }

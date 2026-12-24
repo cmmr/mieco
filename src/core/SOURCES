@@ -14,6 +14,7 @@ batch_conqur.c
 batch_mmuphin.c
 beta_div.c
 bioenv.c
+call.c
 capda.c
 cca.c
 coda_diagnostics.c
@@ -148,4 +149,5 @@ tsne.c
 umap.c
 unifrac.c
 valencia.c
+value.c
 wilcox_dist.c

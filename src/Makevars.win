@@ -186,6 +186,7 @@ OBJECTS = \
   core/batch_mmuphin.o \
   core/beta_div.o \
   core/bioenv.o \
+  core/call.o \
   core/capda.o \
   core/cca.o \
   core/coda_diagnostics.o \
@@ -319,5 +320,6 @@ OBJECTS = \
   core/umap.o \
   core/unifrac.o \
   core/valencia.o \
+  core/value.o \
   core/wilcox_dist.o
 # END objects
