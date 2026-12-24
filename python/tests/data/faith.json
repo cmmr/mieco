@@ -1,0 +1,8 @@
+{"mieco_result":1,
+"mieco_version":"0.1.0",
+"fn":"faith",
+"kind":["alpha"],
+"title":"Faith's Phylogenetic Diversity",
+"methods":{"text":"Alpha diversity was measured by Faith's Phylogenetic Diversity (faith(); Faith 1992). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{"faith1992":"Faith, D. P. (1992). Conservation evaluation and phylogenetic diversity. Biological Conservation, 61(1), 1-10. https://doi.org/10.1016/0006-3207(92)91201-3"}},
+"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"faith","inputs":{"counts":{"file":"counts.tsv","md5":"57b26128ed04007bf251a21acd22fe3d"},"tree":{"file":"tree.nwk","md5":"95ad5f870e56defc5124623f4eabeb0d"}},"args":{}},
+"value":{"type":"double","class":["mieco"],"names":["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"],"values":[2.6750000000000003,5.175000000000001,3.1750000000000003,4.2,5.175000000000001,2.6750000000000003,5.175000000000001,3.1750000000000003],"attributes":{"method":{"type":"string","values":["faith"]},".mieco":{"type":"list","names":["fn","kind","title","history"],"values":[{"type":"string","values":["faith"]},{"type":"string","values":["alpha"]},{"type":"string","values":["Faith's Phylogenetic Diversity"]},{"type":"list","values":[{"type":"list","names":["fn","omitted"],"values":[{"type":"string","values":["faith"]},{"type":"string","values":["counts","tree"]}]}]}]}}}}

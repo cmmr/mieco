@@ -1,0 +1,8 @@
+{"mieco_result":1,
+"mieco_version":"0.1.0",
+"fn":"hill",
+"kind":["alpha"],
+"title":"Hill Number (q = 1)",
+"methods":{"text":"Alpha diversity was measured by Hill Number (hill(q = 1); Hill 1973). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{"hill1973":"Hill, M. O. (1973). Diversity and evenness: a unifying notation and its consequences. Ecology, 54, 427-432. https://doi.org/10.2307/1934352"}},
+"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"hill","inputs":{"counts":{"file":"counts.tsv","md5":"57b26128ed04007bf251a21acd22fe3d"}},"args":{"q":1}},
+"value":{"type":"double","class":["mieco"],"names":["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"],"values":[2.76814523270884,3.72570871664001,3.7321178696498167,2.5370865271384453,4.272669558787926,2.8078284554278032,3.977140211791993,3.773434909784069],"attributes":{"method":{"type":"string","values":["hill"]},".mieco":{"type":"list","names":["fn","kind","title","history"],"values":[{"type":"string","values":["hill"]},{"type":"string","values":["alpha"]},{"type":"string","values":["Hill Number (q = 1)"]},{"type":"list","values":[{"type":"list","names":["fn","args","omitted"],"values":[{"type":"string","values":["hill"]},{"type":"list","names":["q"],"values":[{"type":"double","values":[1]}]},{"type":"string","values":["counts"]}]}]}]}}}}

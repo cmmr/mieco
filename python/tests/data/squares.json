@@ -1,0 +1,8 @@
+{"mieco_result":1,
+"mieco_version":"0.1.0",
+"fn":"squares",
+"kind":["alpha"],
+"title":"Squares Richness Estimator",
+"methods":{"text":"Alpha diversity was measured by Squares Richness Estimator (squares(); Alroy 2018). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{"alroy2018":"Alroy, J. (2018). Limits to species richness estimates based on subsampling. Paleobiology, 44(2), 177-194. https://doi.org/10.1017/pab.2017.38"}},
+"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"squares","inputs":{"counts":{"file":"counts.tsv","md5":"57b26128ed04007bf251a21acd22fe3d"}},"args":{}},
+"value":{"type":"double","class":["mieco"],"names":["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"],"values":[3,5,4,3,6,3,5,4],"attributes":{"method":{"type":"string","values":["squares"]},".mieco":{"type":"list","names":["fn","kind","title","history"],"values":[{"type":"string","values":["squares"]},{"type":"string","values":["alpha"]},{"type":"string","values":["Squares Richness Estimator"]},{"type":"list","values":[{"type":"list","names":["fn","omitted"],"values":[{"type":"string","values":["squares"]},{"type":"string","values":["counts"]}]}]}]}}}}

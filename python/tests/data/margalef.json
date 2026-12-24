@@ -1,0 +1,8 @@
+{"mieco_result":1,
+"mieco_version":"0.1.0",
+"fn":"margalef",
+"kind":["alpha"],
+"title":"Margalef's Richness Index",
+"methods":{"text":"Alpha diversity was measured by Margalef's Richness Index (margalef(); Margalef 1958). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{"margalef1958":"Margalef, R. (1958). Information theory in ecology. General Systems, 3, 36-71."}},
+"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"margalef","inputs":{"counts":{"file":"counts.tsv","md5":"57b26128ed04007bf251a21acd22fe3d"}},"args":{}},
+"value":{"type":"double","class":["mieco"],"names":["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"],"values":[0.4381786656282297,0.8243971662222649,0.6106677692158945,0.4884786733519446,0.9792505669239657,0.4297415210966088,0.8059893665844053,0.6003347137663758],"attributes":{"method":{"type":"string","values":["margalef"]},".mieco":{"type":"list","names":["fn","kind","title","history"],"values":[{"type":"string","values":["margalef"]},{"type":"string","values":["alpha"]},{"type":"string","values":["Margalef's Richness Index"]},{"type":"list","values":[{"type":"list","names":["fn","omitted"],"values":[{"type":"string","values":["margalef"]},{"type":"string","values":["counts"]}]}]}]}}}}

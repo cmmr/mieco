@@ -1,0 +1,8 @@
+{"mieco_result":1,
+"mieco_version":"0.1.0",
+"fn":"mcintosh",
+"kind":["alpha"],
+"title":"McIntosh Index",
+"methods":{"text":"Alpha diversity was measured by McIntosh Index (mcintosh(); McIntosh 1967). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{"mcintosh1967":"McIntosh, R. P. (1967). An index of diversity and the relation of certain concepts to diversity. Ecology, 48(3), 392-404. https://doi.org/10.2307/1932674"}},
+"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"mcintosh","inputs":{"counts":{"file":"counts.tsv","md5":"57b26128ed04007bf251a21acd22fe3d"}},"args":{}},
+"value":{"type":"double","class":["mieco"],"names":["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"],"values":[0.42677080714748317,0.48746413757375195,0.5110510632362745,0.3746549863805959,0.5330181424721566,0.4316327367664033,0.5065374540848328,0.5144842694273799],"attributes":{"method":{"type":"string","values":["mcintosh"]},".mieco":{"type":"list","names":["fn","kind","title","history"],"values":[{"type":"string","values":["mcintosh"]},{"type":"string","values":["alpha"]},{"type":"string","values":["McIntosh Index"]},{"type":"list","values":[{"type":"list","names":["fn","omitted"],"values":[{"type":"string","values":["mcintosh"]},{"type":"string","values":["counts"]}]}]}]}}}}

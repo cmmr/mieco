@@ -1,0 +1,137 @@
+# Copyright (c) 2026 mieco authors
+# Licensed under the MIT License: https://opensource.org/license/mit
+#
+# Writes python/tests/data/: small tables, and result files made from them by
+# the command line of the R package installed (plans/cli.md). Each result file
+# holds the call that made it, which test_parity.py runs again in Python.
+#
+#   Rscript python/tests/make_data.r
+#
+# Run it again when a result of the R package or the format of its files
+# changes; the files are committed.
+
+library(mieco)
+
+here <- sub('^--file=', '', grep('^--file=', commandArgs(), value = TRUE))
+dir  <- file.path(dirname(normalizePath(here)), 'data')
+unlink(dir, recursive = TRUE)
+dir.create(dir)
+setwd(dir)
+
+run <- function (...) {
+  words  <- c(...)
+  status <- system2(system.file('exec', 'mieco', package = 'mieco'), shQuote(words))
+  if (status != 0L) stop('status ', status, ': mieco ', paste(words, collapse = ' '))
+}
+# The result of `fn` as <name>.json.
+result <- function (name, fn, ...) run(fn, ..., '--result', paste0(name, '.json'))
+# Written byte by byte: write.table() would write UTF-8 as the locale has it.
+table_file <- function (x, file) {
+  cells <- rbind(c('', colnames(x)), cbind(rownames(x), vapply(as.data.frame(x), as.character, character(nrow(x)))))
+  cells[is.na(cells)] <- 'NA'
+  con <- file(file, 'wb')
+  on.exit(close(con))
+  writeLines(enc2utf8(apply(cells, 1L, paste, collapse = '\t')), con, useBytes = TRUE)
+}
+
+
+#------------------------------------------------------------------------------
+# Inputs.
+#------------------------------------------------------------------------------
+otus    <- paste0('OTU', 1:7)
+samples <- c('Saliva', 'Gums', 'Nose', 'Stool', 'S 5', 'S\u00e9', 'S7', 'S8')
+# Fixed numbers, not R's generator, whose stream could change.
+m <- matrix((1:56 * 7919L) %% 101L, 8, 7, dimnames = list(samples, otus))
+m[m > 60L] <- 0L
+table_file(m, 'counts.tsv')
+table_file(t(m), 'turned.tsv')
+table_file(m / 7, 'decimals.tsv')
+# 50 samples have 1,225 distances: more than a file writes as decimals.
+table_file(matrix((1:200 * 104729L) %% 97L, 50, 4, dimnames = list(paste0('s', 1:50), otus[1:4])), 'many.tsv')
+
+meta <- data.frame(
+  site = c('a', 'b', 'a', 'b', 'a', 'b', 'a', 'b'), dose = c(1, 2.5, NA, 4, 5, 6, 7, 8),
+  day = c(1:7, NA), used = c(TRUE, FALSE, NA, TRUE, TRUE, FALSE, TRUE, TRUE), row.names = samples )
+table_file(meta, 'meta.tsv')
+
+newick <- '(((OTU1:0.5,OTU2:0.25):0.125,OTU3:1.1):0.3,((OTU4:0.7,OTU5:0.2):0.4,(OTU6:0.6,OTU7:0.9):0.35):0.45);'
+writeLines(newick, 'tree.nwk')
+# The same as a result file, for programs that don't read Newick.
+mieco:::cli_result_write(read_tree(newick), list(fn = 'read_tree'), 'tree.json')
+
+
+#------------------------------------------------------------------------------
+# Alpha diversity: every metric.
+#------------------------------------------------------------------------------
+schema <- mieco_schema()
+for (e in schema) {
+  if (!identical(e$returns$kind, 'alpha') || !is.null(e$wrapper$methods)) next
+  params <- vapply(e$params, `[[`, '', 'name')
+  if (!'counts' %in% params || e$fn %in% c('alpha_div', 'alpha_div_rarefied')) next
+  result(e$fn, e$fn, '--counts', 'counts.tsv', if ('tree' %in% params) c('--tree', 'tree.nwk'))
+}
+result('alpha_div',        'alpha_div', '--counts', 'counts.tsv', '--metric', 'simpson')
+result('shannon-turned',   'shannon',   '--counts', 'turned.tsv',   '--margin', '2')
+result('shannon-decimals', 'shannon',   '--counts', 'decimals.tsv')
+result('hill-q',           'hill',      '--counts', 'counts.tsv',   '--q', '1')
+
+
+#------------------------------------------------------------------------------
+# Distances: some.
+#------------------------------------------------------------------------------
+for (fn in c('bray', 'jaccard', 'euclidean', 'manhattan', 'canberra', 'hellinger', 'jsd'))
+  result(fn, fn, '--counts', 'counts.tsv')
+for (fn in c('unweighted_unifrac', 'weighted_unifrac', 'generalized_unifrac'))
+  result(fn, fn, '--counts', 'counts.tsv', '--tree', 'tree.nwk')
+result('aitchison',     'aitchison', '--counts', 'counts.tsv', '--pseudocount', '0.5')
+result('beta_div',      'beta_div',  '--counts', 'counts.tsv', '--metric', 'bray')
+result('bray-turned',   'bray',      '--counts', 'turned.tsv', '--margin', '2', '--norm', 'percent')
+result('bray-decimals', 'bray',      '--counts', 'decimals.tsv')
+result('bray-many',     'bray',      '--counts', 'many.tsv')
+
+
+#------------------------------------------------------------------------------
+# Results of other shapes: a table of counts, a matrix with attributes, data
+# frames and lists.
+#------------------------------------------------------------------------------
+result('rarefy',     'rarefy',     '--counts', 'counts.tsv', '--depth', '50')
+result('pcoa',       'pcoa',       '--dm', 'bray.json', '--n_axes', '2')
+result('permanova',  'permanova',  '--dm', 'bray.json', '--formula', '~ site + day', '--data', 'meta.tsv', '--permutations', '99')
+result('alpha_test', 'alpha_test', '--x', 'shannon.json', '--test', 'kruskal', '--groups', 'site', '--data', 'meta.tsv')
+result('da_test',    'da_test',    '--counts', 'counts.tsv', '--groups', 'site', '--data', 'meta.tsv', '--test', 'da_wilcoxon')
+
+# Their tables, for to_frame().
+run('shannon', '--counts', 'counts.tsv', '--out', 'shannon.out.tsv')
+run('bray',    '--counts', 'counts.tsv', '--out', 'bray.out.tsv')
+run('da_test', '--counts', 'counts.tsv', '--groups', 'site', '--data', 'meta.tsv', '--test', 'da_wilcoxon', '--out', 'da_test.out.tsv')
+
+
+#------------------------------------------------------------------------------
+# What nodes can hold, whether or not a result has it.
+#------------------------------------------------------------------------------
+x <- seq(0.1, 200, length.out = 1001)
+x[c(3, 5, 7, 9)] <- c(NA, NaN, Inf, -Inf)
+nodes <- list(
+  null      = NULL,
+  logical   = c(TRUE, NA, FALSE),
+  integer   = c(a = 1L, b = NA, c = -5L, 100000L),
+  double    = c(0.1, NA, NaN, Inf, -Inf, -0, 1e5, 1e15, 1e22, 1/3, 2^53 + 2, .Machine$double.xmin, 5e-324, 1e-5),
+  string    = c('a', NA, 'NA', '', 'caf\u00e9 \u4e2d \U1F9A0', '"\\/\b\f\n\r\t\001\033\177'),
+  empty     = list(logical(0), integer(0), double(0), character(0), list(), stats::setNames(list(), character(0))),
+  factor    = factor(c('x', NA, 'y'), levels = c('y', 'x', 'z')),
+  ordered   = factor(c('lo', 'hi'), levels = c('lo', 'hi'), ordered = TRUE),
+  frame     = data.frame(n = 1:3, t = c('a', NA, 'b'), f = factor(c('u', 'v', 'u')), stringsAsFactors = FALSE),
+  rows      = data.frame(x = c(0.5, NA), row.names = c('r1', 'r2')),
+  no_rows   = data.frame(x = double(0)),
+  matrix    = matrix(1:6, 2, dimnames = list(NULL, c('a', 'b', 'c'))),
+  axes      = matrix(c(TRUE, NA), 1, dimnames = list(row = 'r', col = c('p', 'q'))),
+  text      = matrix(c('a', 'b', NA, 'd'), 2),
+  array     = array(1:8, c(2, 2, 2)),
+  long      = x,
+  whole     = as.double(1:1001),
+  dist      = stats::dist(matrix(c(0, 3, 4, 0, 1, 1), 3, dimnames = list(c('p', 'q', 'r'), NULL))),
+  formula   = y ~ x + `Body Site`,
+  call      = quote(f(x, n = 2)),
+  attribute = structure(1.5, units = 'cm', extra = list(1L, 'b')) )
+attr(nodes$dist, 'call') <- NULL
+mieco:::cli_result_write(nodes, list(fn = 'nodes'), 'nodes.json')

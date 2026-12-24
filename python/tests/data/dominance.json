@@ -1,0 +1,8 @@
+{"mieco_result":1,
+"mieco_version":"0.1.0",
+"fn":"dominance",
+"kind":["alpha"],
+"title":"Simpson's Dominance Index",
+"methods":{"text":"Alpha diversity was measured by Simpson's Dominance Index (dominance(); Simpson 1949). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{"simpson1949":"Simpson, E. H. (1949). Measurement of diversity. Nature, 163, 688. https://doi.org/10.1038/163688a0"}},
+"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"dominance","inputs":{"counts":{"file":"counts.tsv","md5":"57b26128ed04007bf251a21acd22fe3d"}},"args":{}},
+"value":{"type":"double","class":["mieco"],"names":["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"],"values":[0.3804253472222222,0.3087158203125,0.2838451557093426,0.45388888888888895,0.2585491276400367,0.3726984126984127,0.2871045038877207,0.27857925493060626],"attributes":{"method":{"type":"string","values":["dominance"]},".mieco":{"type":"list","names":["fn","kind","title","history"],"values":[{"type":"string","values":["dominance"]},{"type":"string","values":["alpha"]},{"type":"string","values":["Simpson's Dominance Index"]},{"type":"list","values":[{"type":"list","names":["fn","omitted"],"values":[{"type":"string","values":["dominance"]},{"type":"string","values":["counts"]}]}]}]}}}}

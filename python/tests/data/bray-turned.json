@@ -1,0 +1,10 @@
+{"mieco_result":1,
+"mieco_version":"0.1.0",
+"fn":"bray",
+"kind":["dist"],
+"title":"Bray-Curtis Dissimilarity",
+"plots":["heatmap"],
+"norm":["percent"],
+"methods":{"text":"Dissimilarities between samples were measured by Bray-Curtis Dissimilarity (bray(norm = 'percent'); Bray & Curtis 1957). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{"bray1957":"Bray, J. R., & Curtis, J. T. (1957). An ordination of the upland forest communities of southern Wisconsin. Ecological Monographs, 27(4), 325-349. https://doi.org/10.2307/1942268"}},
+"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"bray","inputs":{"counts":{"file":"turned.tsv","md5":"161bec9960b71de9f49051b3fd094554"}},"args":{"margin":2,"norm":"percent"}},
+"value":{"type":"double","class":["mieco","dist"],"values":[0.84375,0.6838235294117647,0.84375,0.9696969696969697,0.01517857142857143,0.8437499999999999,0.668918918918919,0.9140625,0.1791666666666667,0.4375,0.8285714285714285,0.032943618881118866,0.9140625,1,0.6363636363636364,0.6838235294117647,0.8811188811188811,0.01490461049284579,0.6166666666666667,0.8285714285714286,0.2040792540792541,1,0.9696969696969697,0.4125874125874125,0.6363636363636364,0.8285714285714286,0.668918918918919,0.8811188811188811],"attributes":{"Size":{"type":"integer","values":[8]},"Diag":{"type":"logical","values":[false]},"Upper":{"type":"logical","values":[false]},"Labels":{"type":"string","values":["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"]},"method":{"type":"string","values":["bray"]},".mieco":{"type":"list","names":["fn","kind","title","plots","norm","history"],"values":[{"type":"string","values":["bray"]},{"type":"string","values":["dist"]},{"type":"string","values":["Bray-Curtis Dissimilarity"]},{"type":"string","values":["heatmap"]},{"type":"string","values":["percent"]},{"type":"list","values":[{"type":"list","names":["fn","args","omitted"],"values":[{"type":"string","values":["bray"]},{"type":"list","names":["margin","norm"],"values":[{"type":"integer","values":[2]},{"type":"string","values":["percent"]}]},{"type":"string","values":["counts"]}]}]}]}}}}
