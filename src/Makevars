@@ -178,6 +178,7 @@ OBJECTS = \
   core/bioenv.o \
   core/composition_power.o \
   core/cqr_simplex.o \
+  core/cross_assoc.o \
   core/distance_decay.o \
   core/ecomatrix.o \
   core/edger_glm.o \
