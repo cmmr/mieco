@@ -3,6 +3,7 @@ cca.c
 coinertia.c
 dbmem.c
 dbrda.c
+diffusion_map.c
 ecomatrix.c
 edger_glm.c
 envfit.c
