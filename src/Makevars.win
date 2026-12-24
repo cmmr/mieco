@@ -178,6 +178,7 @@ OBJECTS = \
   core/dbmem.o \
   core/dbrda.o \
   core/diffusion_map.o \
+  core/dmm.o \
   core/dpcoa.o \
   core/ecomatrix.o \
   core/edger_glm.o \

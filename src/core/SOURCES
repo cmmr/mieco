@@ -5,6 +5,7 @@ ctf.c
 dbmem.c
 dbrda.c
 diffusion_map.c
+dmm.c
 dpcoa.c
 ecomatrix.c
 edger_glm.c
