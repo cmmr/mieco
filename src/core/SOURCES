@@ -20,6 +20,7 @@ parallel.c
 pcg_basic.c
 percentile_norm.c
 permute.c
+philr.c
 phylo_signal.c
 plot_tree.c
 prune_tree.c

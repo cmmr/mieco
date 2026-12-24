@@ -193,6 +193,7 @@ OBJECTS = \
   core/pcg_basic.o \
   core/percentile_norm.o \
   core/permute.o \
+  core/philr.o \
   core/phylo_signal.o \
   core/plot_tree.o \
   core/prune_tree.o \
