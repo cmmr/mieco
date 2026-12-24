@@ -1470,7 +1470,7 @@ License:
    OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE
    USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-Files: src/decontam.c R/decontam.r
+Files: src/core/decontam.c src/decontam.c R/decontam.r
 Copyright: Benjamin Callahan and Nicole Marie Davis
 Comment: decontam(), decontam_not() and plot_frequency() are a C and
  R port of isContaminant(), isNotContaminant(), isContaminantFrequency(),
@@ -1483,7 +1483,7 @@ Comment: decontam(), decontam_not() and plot_frequency() are a C and
  they are a modified version, restructured for mieco. The lm() fits of the
  frequency test are replaced by their residual sums of squares and the
  prevalence test's tables by per-batch presence counts, computed in one
- threaded C pass over a sparse table (src/decontam.c); prop.test() and
+ threaded C pass over a sparse table (src/core/decontam.c); prop.test() and
  fisher.test() are replaced by their formulas, vectorized over features in
  R; per-sample values come from `data` instead of phyloseq sample variables;
  `normalize` is `norm`, `detailed` is dropped, and the result keeps the
