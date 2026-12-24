@@ -269,6 +269,7 @@ r <- frac(c(0.3, 0.2, -0.05, 0.1, -0.01, NA, 0))
 expect_identical(A(r, 'shapes')$set, c('A', 'B'))
 expect_equal(r$area[1:3], c(0.3, 0.2, 0.1), tolerance = 1e-8)
 expect_equal(nrow(frac(c(0.3, -0.2, -0.05, -0.1, 0, 0, 0))), 7)
+expect_identical(A(frac(c(0.3, 0.2, 1e-14, 0.1, 0, 0, 0)), 'shapes')$set, c('A', 'B'))
 expect_error(frac(rep(-0.1, 7)), 'needs a region whose value is above 0')
 
 # Argument checks.
@@ -276,6 +277,8 @@ expect_error(plot_venn(s3, layout = 'scaled'), '`layout` must be one of "fixed",
 expect_error(plot_venn(vp, layout = NA), '`layout` must be one of')
 expect_error(plot_venn(s3, layout = 'proportional', shape = 'square'), '`shape` must be one of "circle", "ellipse"')
 expect_error(plot_venn(s3, layout = 'proportional', loss = 'sum'), '`loss` must be one of "sum_squared"')
+expect_error(plot_venn(s3, shape = 'square'), '`shape` must be one of')     # with the fixed layout too
+expect_error(plot_venn(vp, loss = 'none'), '`loss` must be one of')
 grDevices::dev.off()
 
 # The schema: `shape` and `loss` go with the proportional layout.

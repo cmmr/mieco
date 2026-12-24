@@ -117,7 +117,7 @@ plot_venn_fractions <- function (
   if (is.null(lay))
     stop_input('`x` must partition 2, 3 or 4 sets.', arg = 'x')
 
-  layout <- venn_choice(layout, c('fixed', 'proportional'), 'layout')
+  venn   <- venn_args(layout, shape, loss)
   main   <- sprintf('Variation partitioning by %s', how)
   fmt    <- function (v) {
     if (is.na(v)) return ('NA')
@@ -127,12 +127,12 @@ plot_venn_fractions <- function (
   regions <- varpart_regions(k)
   resid   <- paste('Residuals =', fmt(resid))
 
-  if (layout == 'proportional') {
+  if (venn$layout == 'proportional') {
     by_mask <- order(vapply(regions, euler_mask, 0))
     values  <- values[by_mask]
     return (plot_venn_proportional(
       nms, values, vapply(values, fmt, ''), NULL, 'the fractions', resid,
-      main, caption, shape, loss, col, list(...) ))
+      main, caption, venn$shape, venn$loss, col, list(...) ))
   }
 
   if (is.null(col)) col <- plot_palette(k)

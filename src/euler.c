@@ -584,11 +584,12 @@ static int better (double f, double best) {
   return R_FINITE(f) && f < best * (1 - 1e-6) - 1e-22;
 }
 
-// want: the regions' areas, by mask from 1. The fit's add up to 1. ellipse:
+// want: the regions' areas, by mask from 1; more than 2^-32 of their sum in
+// every set. The fit's add up to 1. ellipse:
 // whether to fit ellipses. venn: a matrix of the k ellipses (x, y, a, b,
 // angle in radians) of a Venn diagram, to start from, or NULL. n_starts: how
-// many more starts there are, for ellipses; five times as many for circles. loss: LOSS_*. Returns the ellipses, by row,
-// and the loss.
+// many more starts there are, for ellipses; five times as many for circles.
+// loss: LOSS_*. Returns the ellipses, by row, and the loss.
 SEXP C_euler_fit (SEXP sexp_want, SEXP sexp_ellipse, SEXP sexp_venn, SEXP sexp_n_starts, SEXP sexp_loss) {
 
   const double exact = 1e-20;    // a loss that is 0 but for rounding

@@ -545,9 +545,9 @@ plot_mieco_shared_features <- function (
       'A Venn diagram draws 2 to 5 groups, and `x` has ', G,
       ': use type = "upset".' )
 
-  layout <- venn_choice(layout, c('fixed', 'proportional'), 'layout')
-  if (type == 'venn' && layout == 'proportional')
-    return (shared_plot_euler(x, names(ss), weighted, shape, loss, col, args))
+  venn <- venn_args(layout, shape, loss)
+  if (type == 'venn' && venn$layout == 'proportional')
+    return (shared_plot_euler(x, names(ss), weighted, venn$shape, venn$loss, col, args))
   if (type == 'venn') shared_plot_venn(x, names(ss), weighted, col, args)
   else shared_plot_upset(x, ss, weighted, n_intersections, order_by, col, args)
 

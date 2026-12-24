@@ -188,9 +188,17 @@ euler_offset <- function (m, i, own, p, area) {
 # Drawing
 #------------------------------------------------------------------------------
 
-# An argument whose default is all of its choices: the first then.
-venn_choice <- function (v, choices, arg)
-  if (identical(v, choices)) choices[[1L]] else plot_choice(v, choices, arg)
+# plot_venn()'s `layout`, `shape` and `loss`, checked (the last two with the
+# fixed layout too, which has no use for them): a list. The default of
+# each is all of its choices: the first then.
+venn_args <- function (layout, shape, loss) {
+  pick <- function (v, choices, arg)
+    if (identical(v, choices)) choices[[1L]] else plot_choice(v, choices, arg)
+  list(
+    layout = pick(layout, c('fixed', 'proportional'), 'layout'),
+    shape  = pick(shape, c('circle', 'ellipse'), 'shape'),
+    loss   = pick(loss, EULER_LOSSES, 'loss') )
+}
 
 
 # "A & B (12), C (3)", or with more than `max`, "..., and 4 more".
@@ -211,14 +219,14 @@ euler_list <- function (names, values = NULL, max = 4L) {
 # of      What the areas are in proportion to: "the numbers of features".
 # corner  What to write in the corner.
 # caption What comes before the notes on the fit.
+# shape, loss  As venn_args() gives them.
 plot_venn_proportional <- function (
     nms, value, label, sub, of, corner, main, caption, shape, loss, col, args ) {
 
-  shape <- venn_choice(shape, c('circle', 'ellipse'), 'shape')
-  loss  <- venn_choice(loss, EULER_LOSSES, 'loss')
   k     <- length(nms)
   sets  <- euler_sets(k)
   want  <- ifelse(is.na(value) | value < 0, 0, value)
+  want[want < 1e-9 * sum(want)] <- 0      # (too small to have a shape)
   if (!any(want > 0))
     stop_input('layout = "proportional" needs a region whose value is above 0. Use layout = "fixed".', arg = 'layout')
 
