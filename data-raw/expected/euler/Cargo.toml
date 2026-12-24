@@ -1,0 +1,10 @@
+# Runs eunoia for data-raw/expected/euler.r. Not part of the package.
+[package]
+name = "euler"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+eunoia = "=1.12.1"
+
+[workspace]
