@@ -175,6 +175,7 @@ OBJECTS = \
   core/decontam.o \
   core/ecomatrix.o \
   core/edger.o \
+  core/edger_disp.o \
   core/edger_glm.o \
   core/fastancom.o \
   core/gower.o \
