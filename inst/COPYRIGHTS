@@ -1051,7 +1051,7 @@ License:
    OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
    OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/rpca_joint.c R/rpca_joint.r
+Files: src/rpca_joint.c src/core/rpca_joint.c R/rpca_joint.r
 Copyright: 2019 Cameron Martino
 Comment: Joint robust Aitchison PCA (Joint-RPCA), ported from gemelli
  0.0.13 (https://github.com/biocore/gemelli): joint_rpca(),

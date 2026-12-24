@@ -34,6 +34,7 @@ rank_tests.c
 rng_binomial.c
 rng_dist.c
 rpca.c
+rpca_joint.c
 runtime.c
 tsne.c
 umap.c

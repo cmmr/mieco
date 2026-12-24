@@ -207,6 +207,7 @@ OBJECTS = \
   core/rng_binomial.o \
   core/rng_dist.o \
   core/rpca.o \
+  core/rpca_joint.o \
   core/runtime.o \
   core/tsne.o \
   core/umap.o
