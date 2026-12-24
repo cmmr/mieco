@@ -284,6 +284,8 @@ PARAM_SPECS <- list(
   type         = CHOICE,
   measure      = arg('choice', choices = c('ber', 'overall')),
   null_model   = CHOICE,
+  shape        = CHOICE,
+  loss         = CHOICE,
 
   # The model of the samples.
   groups       = SAMPLES('categorical'),
@@ -659,6 +661,11 @@ WILCOX_STRATA <- list(
   strata        = list(null = 'Unstratified: the groups are compared over all samples.'),
   strata_method = arg('choice', choices = FORMALS, when = list(when_set('strata'))) )
 x_result <- list(x = RESULT)
+# plot_venn()'s: `shape` and `loss` of the proportional layout alone.
+VENN_ARGS <- list(
+  layout = CHOICE,
+  shape  = arg('choice', choices = FORMALS, when = list(when_is('layout', 'proportional'))),
+  loss   = arg('choice', choices = FORMALS, when = list(when_is('layout', 'proportional'))) )
 
 FN_PARAMS <- list(
 
@@ -1048,6 +1055,9 @@ FN_PARAMS <- list(
                                     legend = arg('choice', choices = c('right', 'bottom'), forms = c('choice', 'logical'))),
   plot_mieco_diablo  = list(cutoff = PROB),
   plot_mieco_lefse   = list(layout = CHOICE),
+  plot_mieco_shared_features      = VENN_ARGS,
+  plot_mieco_varpart              = VENN_ARGS,
+  plot_mieco_varpart_hierarchical = VENN_ARGS,
   plot_mieco_hill_extrapolation = list(by = arg('choice', choices = c('depth', 'size', 'completeness', 'coverage')),
                             q = NUM0),
   plot_mieco_rarefaction_curve = list(by = arg('choice', choices = c('depth', 'coverage', 'completeness')),
@@ -2068,7 +2078,8 @@ PLOT_ARG_PLOTS <- list(
   dist          = list(groups = 'heatmap', data = 'heatmap', col = 'heatmap', key = 'heatmap'),
   network       = list(layout = 'network', isolated = 'network', curved = 'network'),
   random_forest = list(n_features = 'bar', importance = 'bar', col = 'heatmap'),
-  varpart_hierarchical = list(percent = 'bar', digits = 'venn'),
+  varpart_hierarchical = list(percent = 'bar', digits = 'venn', layout = 'venn', shape = 'venn', loss = 'venn'),
+  shared_features = list(layout = 'venn', shape = 'venn', loss = 'venn'),
   types         = list(n_features = 'bar'),
   species_accumulation = list(ci = 'curve', legend = 'curve', col = 'curve', group = 'box'),
   core_features = list(group = 'detection', n_features = c('detection', 'groups'), col = c('detection', 'groups')),

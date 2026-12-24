@@ -1079,6 +1079,7 @@
   expect_true(drawn_by('detection', cf))    # core_features()
   expect_true(drawn_by('groups', cf))
   expect_true(drawn_by('venn', sf5))        # shared_features()
+  expect_true(all(plot_venn(sf, layout = 'proportional')$area >= 0))
   expect_true(drawn_by('upset', sf5))
   expect_true(drawn_by('neutral', nmod))
   expect_true(drawn_by('binomial', nmod))

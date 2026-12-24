@@ -4,7 +4,9 @@
 \alias{varpart_hierarchical_plots}
 \title{Plots of a Hierarchical Partitioning}
 \value{
-\code{x}, invisibly.
+\code{x}, invisibly; or, with \code{layout = "proportional"}, the data frame of
+the regions that \link{shared_features_plots} describes, whose \code{size} is the
+fraction.
 }
 \description{
 \code{plot()} of a \code{\link[=varpart_hierarchical]{varpart_hierarchical()}} result draws \code{\link[=plot_bar]{plot_bar()}}: a
@@ -18,6 +20,12 @@ The bars' labels give each set's p-value when the result has a test.
 A negative average share (sets that explain more together than apart)
 makes a set's individual importance smaller than its unique fraction,
 so its inner bar is the longer.
+
+With \code{layout = "proportional"}, the area of each region is in proportion to
+its fraction (its commonality). A negative fraction can't have an area: it is taken as 0,
+and named in the caption with its value. So is a set that has no fraction
+above 0, which has no shape. The residuals are not drawn: their
+value is in the corner, as in the fixed layout.
 }
 \section{Arguments}{
 
@@ -32,6 +40,23 @@ fractions. Default \code{2}.
 \item \code{col}: the colour of the bars, or the sets' colours in the Venn
 diagram (one per set; by default the Okabe-Ito palette, see
 \link{mieco_plots}).
+\item \code{layout}: for \code{\link[=plot_venn]{plot_venn()}}: \code{"fixed"} (the default) draws the same diagram whatever
+the values, with every region about the same size; \code{"proportional"}
+sizes the regions to their fractions, as nearly as \code{shape} allows
+(an area-proportional Euler diagram: see \emph{Areas in
+proportion} in \link{shared_features_plots}).
+\item \code{shape}: for \code{layout = "proportional"}: \code{"circle"} (the default) or
+\code{"ellipse"}, which fits more closely, and often exactly for three sets,
+but whose sizes are harder to judge by eye.
+\item \code{loss}: for \code{layout = "proportional"}: what the fit makes as small as
+it can, between the regions' areas and their values.
+\code{"sum_squared"} (the default): the sum of the squared differences, which
+the largest regions decide. \code{"sum_absolute"}: of the absolute
+differences. \code{"sum_squared_region_error"} and
+\code{"sum_absolute_region_error"}: the same, of shares of the total.
+\code{"stress"}: the sum of squares left by the best scaling of the values.
+\code{"log_sum_absolute"}: the absolute differences of the logarithms (of 1
+more), which counts small regions for more.
 \item \code{...}: Passed on to \code{\link[graphics:plot.default]{graphics::plot.default()}}, such as \code{main}, \code{sub}
 or \code{cex}; and \code{caption}, which replaces the caption.
 }
@@ -44,6 +69,7 @@ or \code{cex}; and \code{caption}, which replaces the caption.
     plot(hp)
     plot_bar(hp, percent = TRUE)
     plot_venn(hp, digits = 3)
+    plot_venn(hp, layout = 'proportional')
 }
 \seealso{
 \code{\link[=varpart_hierarchical]{varpart_hierarchical()}}, \link{varpart_plots}, \link{mieco_plots}

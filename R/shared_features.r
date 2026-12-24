@@ -391,8 +391,9 @@ shared_features_label <- function (x) {
 #'   3, ellipses for 4 and 5. Each region shows its number of features,
 #'   with its share of all the features in any group below (for 5 groups,
 #'   the number only). The regions are all drawn about the same size,
-#'   whatever their counts: the diagram is not to scale. The features in no
-#'   group are counted in the corner.
+#'   whatever their counts: the diagram is not to scale, unless
+#'   `layout = "proportional"` (below). The features in no group are counted
+#'   in the corner.
 #' * [plot_upset()]: an UpSet plot (Lex et al. 2014), for any number of
 #'   groups. A bar for each intersection (its number of features above it),
 #'   and below it a matrix with a row per group, a dark dot where the
@@ -418,14 +419,71 @@ shared_features_label <- function (x) {
 #'   or the UpSet plot's set-size bars. Default: `NULL`,
 #'   the Okabe-Ito palette (see [mieco_plots]) for the Venn diagram
 #'   and dark grey for the UpSet plot.
+#' * `layout`: for [plot_venn()]: `"fixed"` (the default) draws the same diagram whatever
+#'   the values, with every region about the same size; `"proportional"`
+#'   sizes the regions to their numbers of features
+#'   (with `weighted = TRUE`, to their share of the abundance), as nearly as `shape` allows
+#'   (an area-proportional Euler diagram: see below).
+#' * `shape`: for `layout = "proportional"`: `"circle"` (the default) or
+#'   `"ellipse"`, which fits more closely, and often exactly for three sets,
+#'   but whose sizes are harder to judge by eye.
+#' * `loss`: for `layout = "proportional"`: what the fit makes as small as
+#'   it can, between the regions' areas and their values.
+#'   `"sum_squared"` (the default): the sum of the squared differences, which
+#'   the largest regions decide. `"sum_absolute"`: of the absolute
+#'   differences. `"sum_squared_region_error"` and
+#'   `"sum_absolute_region_error"`: the same, of shares of the total.
+#'   `"stress"`: the sum of squares left by the best scaling of the values.
+#'   `"log_sum_absolute"`: the absolute differences of the logarithms (of 1
+#'   more), which counts small regions for more.
 #' * `...`: passed on to [graphics::plot.default()], such as `main`, `sub`
 #'   (a subtitle; none by default), `caption` (replaces the caption under
 #'   the plot: the rule for presence, what the percentages are of, what was
 #'   left out) or `cex`.
 #'
-#' @return `x`, invisibly.
+#' @section Areas in proportion:
+#' `plot_venn(x, layout = "proportional")` fits circles or ellipses whose
+#' regions have areas in proportion to the values, as eunoia (Larsson & Lee
+#' 2026) does: circles of the groups' sizes are placed so that each pair
+#' overlaps as it should, and then every position and size is adjusted to
+#' bring all the regions' areas as near to the values as can be. The fit
+#' starts over from many places, always the same ones, so a figure is the
+#' same every time.
+#'
+#' Two groups can always be drawn exactly; three seldom can with circles,
+#' and often can with ellipses; more can't, as a rule. The caption says how
+#' near the figure is, unless it is exact: the largest error, a region's
+#' share of the figure's area less its share of the values (eulerAPE's
+#' `diagError`; Micallef & Rodgers 2014), and `stress` (Wilkinson 2012),
+#' the part of the areas' sum of squares that the values don't explain,
+#' from 0 (exact) to 1. It also names the regions that the fit leaves no
+#' room for, with their values, and the overlaps that are drawn although
+#' nothing is in them, where these are too small to be marked `0`. Read a
+#' figure whose caption reports large errors by its numbers, or
+#' draw a [plot_upset()] instead.
+#'
+#' Groups that share nothing are drawn apart, and a group whose features are
+#' all in another, inside it. A region too small for its number has it
+#' outside, at the end of a line, and the percentages are left out where there
+#' is no room.
+#'
+#' @return `x`, invisibly. With `layout = "proportional"`, invisibly, a data
+#'   frame with a row per region: `region` (the groups it is in), `size` (its
+#'   value), `area` (its area in the figure, in the values' units),
+#'   `residual` (`size - area`, with 0 for a negative size), `region_error`
+#'   (the difference of their shares of the total) and `drawn` (`FALSE` for a
+#'   region the figure has no room for); with the attributes `stress`,
+#'   `diag_error` (the largest `region_error`), `shape`, `loss` and `shapes`
+#'   (each set's centre `x` and `y`, semi-axes `a` and `b`, and `angle` in
+#'   degrees).
 #'
 #' @references
+#' `r mieco_refs('larsson2026')`
+#'
+#' `r mieco_refs('micallef2014')`
+#'
+#' `r mieco_refs('wilkinson2012')`
+#'
 #' Lex, A., Gehlenborg, N., Strobelt, H., Vuillemot, R., & Pfister, H.
 #' (2014). UpSet: visualization of intersecting sets. *IEEE Transactions on
 #' Visualization and Computer Graphics*, 20, 1983-1992.
@@ -442,13 +500,22 @@ shared_features_label <- function (x) {
 #'     plot(res, 'upset')
 #'     plot_upset(res, order_by = 'degree')
 #'
+#'     # Areas in proportion to the numbers of features.
+#'     fit <- plot_venn(res, layout = 'proportional')
+#'     fit
+#'     attr(fit, 'stress')
+#'     plot_venn(res, layout = 'proportional', shape = 'ellipse')
+#'
 NULL
 
 
 # Draws a shared_features() result (see ?shared_features_plots).
 plot_mieco_shared_features <- function (
     x, type = c('venn', 'upset'), weighted = FALSE,
-    n_intersections = 40L, order_by = c('size', 'degree'), col = NULL, ...) {
+    n_intersections = 40L, order_by = c('size', 'degree'), col = NULL,
+    layout = c('fixed', 'proportional'), shape = c('circle', 'ellipse'), loss = c(
+      'sum_squared', 'sum_absolute', 'sum_squared_region_error',
+      'sum_absolute_region_error', 'stress', 'log_sum_absolute' ), ... ) {
 
   args <- list(...)
   pat  <- attr(x, 'patterns', exact = TRUE)
@@ -478,6 +545,9 @@ plot_mieco_shared_features <- function (
       'A Venn diagram draws 2 to 5 groups, and `x` has ', G,
       ': use type = "upset".' )
 
+  venn <- venn_args(layout, shape, loss)
+  if (type == 'venn' && venn$layout == 'proportional')
+    return (shared_plot_euler(x, names(ss), weighted, venn$shape, venn$loss, col, args))
   if (type == 'venn') shared_plot_venn(x, names(ss), weighted, col, args)
   else shared_plot_upset(x, ss, weighted, n_intersections, order_by, col, args)
 
@@ -544,6 +614,29 @@ shared_plot_venn <- function (x, lev, weighted, col, args) {
     lay$xlim[[2]], lay$ylim[[1]],
     paste('In no group:', attr(x, 'n_absent', exact = TRUE)),
     adj = c(1, 0), cex = 0.8, xpd = NA )
+}
+
+
+# The same with areas in proportion to the numbers of features, or to their
+# abundance: returns plot_venn_proportional()'s table.
+shared_plot_euler <- function (x, lev, weighted, shape, loss, col, args) {
+
+  pat   <- attr(x, 'patterns', exact = TRUE)
+  mask  <- apply(pat, 1L, function (r) euler_mask(which(r)))
+  shr   <- if (weighted) x$share_abundance else x$share_features
+  value <- numeric(2L ^ length(lev) - 1L)
+  label <- sub <- rep(NA_character_, length(value))
+  value[mask] <- if (weighted) shr else x$n_features
+  label[mask] <- vapply(x$n_features, format, '')
+  sub[mask]   <- vapply(shr, shared_pct, '')
+
+  plot_venn_proportional(
+    lev, value, label, sub,
+    if (weighted) 'the mean abundances' else 'the numbers of features',
+    paste('In no group:', attr(x, 'n_absent', exact = TRUE)),
+    plot_title(x, 'Shared features'),
+    shared_caption(x, if (weighted) '% of mean abundance' else sprintf('%% of %d features', sum(x$n_features))),
+    shape, loss, col, args )
 }
 
 

@@ -277,11 +277,35 @@ void fx_sincos_turn(double u, double *s, double *c) {
 }
 
 
+//------------------------------------------------------
+// The angle of the point (x, y), from -pi to pi. That of the
+// smaller coordinate over the larger, r <= 1, by its Taylor
+// series after halving it twice: tan(a / 2) = tan(a) / (1 +
+// sqrt(1 + tan(a)^2)).
+//------------------------------------------------------
+double fx_atan2(double y, double x) {
+
+  double a = fabs(x), b = fabs(y);
+  if (a == 0 && b == 0) return 0;
+  double r = (b > a) ? a / b : b / a;
+  r /= 1 + sqrt(1 + r * r);
+  r /= 1 + sqrt(1 + r * r);
+
+  double z = r * r, v = 0;
+  for (int i = 25; i >= 3; i -= 2) v = -z * (1.0 / i + v);
+  v = 4 * (r + r * v);
+
+  if (b > a) v = 0x1.921fb54442d18p0 - v;
+  if (x < 0) v = 0x1.921fb54442d18p1 - v;
+  return (y < 0) ? -v : v;
+}
+
+
 //======================================================
 // R interface, for the tests alone: the function `which`
 // (0 fx_exp(), 1 fx_log(), 2 fx_powf(), 3 fx_hypot(),
-// 4 and 5 fx_sincos_turn()'s sine and cosine, 6 fx_log2()) of each of
-// `x` and, for 2 and 3, `y`.
+// 4 and 5 fx_sincos_turn()'s sine and cosine, 6 fx_log2(), 7 fx_atan2()) of
+// each of `x` and, for 2, 3 and 7, `y`.
 //======================================================
 SEXP C_fixed_math(SEXP sexp_which, SEXP sexp_x, SEXP sexp_y) {
 
@@ -300,6 +324,7 @@ SEXP C_fixed_math(SEXP sexp_which, SEXP sexp_x, SEXP sexp_y) {
       case 2:  r[i] = fx_powf((float) x[i], (float) y[i]); break;
       case 3:  r[i] = fx_hypot(x[i], y[i]); break;
       case 6:  r[i] = fx_log2(x[i]); break;
+      case 7:  r[i] = fx_atan2(x[i], y[i]); break;
       default: fx_sincos_turn(x[i], &s, &c); r[i] = (which == 4) ? s : c;
     }
   }

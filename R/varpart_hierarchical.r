@@ -628,6 +628,23 @@ as_data_frame_mieco_varpart_hierarchical <- function (x, part = 'sets', ...) {
 #' * `col`: the colour of the bars, or the sets' colours in the Venn
 #'   diagram (one per set; by default the Okabe-Ito palette, see
 #'   [mieco_plots]).
+#' * `layout`: for [plot_venn()]: `"fixed"` (the default) draws the same diagram whatever
+#'   the values, with every region about the same size; `"proportional"`
+#'   sizes the regions to their fractions, as nearly as `shape` allows
+#'   (an area-proportional Euler diagram: see *Areas in
+#'   proportion* in [shared_features_plots]).
+#' * `shape`: for `layout = "proportional"`: `"circle"` (the default) or
+#'   `"ellipse"`, which fits more closely, and often exactly for three sets,
+#'   but whose sizes are harder to judge by eye.
+#' * `loss`: for `layout = "proportional"`: what the fit makes as small as
+#'   it can, between the regions' areas and their values.
+#'   `"sum_squared"` (the default): the sum of the squared differences, which
+#'   the largest regions decide. `"sum_absolute"`: of the absolute
+#'   differences. `"sum_squared_region_error"` and
+#'   `"sum_absolute_region_error"`: the same, of shares of the total.
+#'   `"stress"`: the sum of squares left by the best scaling of the values.
+#'   `"log_sum_absolute"`: the absolute differences of the logarithms (of 1
+#'   more), which counts small regions for more.
 #' * `...`: Passed on to [graphics::plot.default()], such as `main`, `sub`
 #'   or `cex`; and `caption`, which replaces the caption.
 #'
@@ -637,7 +654,15 @@ as_data_frame_mieco_varpart_hierarchical <- function (x, part = 'sets', ...) {
 #' makes a set's individual importance smaller than its unique fraction,
 #' so its inner bar is the longer.
 #'
-#' @return `x`, invisibly.
+#' With `layout = "proportional"`, the area of each region is in proportion to
+#' its fraction (its commonality). A negative fraction can't have an area: it is taken as 0,
+#' and named in the caption with its value. So is a set that has no fraction
+#' above 0, which has no shape. The residuals are not drawn: their
+#' value is in the corner, as in the fixed layout.
+#'
+#' @return `x`, invisibly; or, with `layout = "proportional"`, the data frame of
+#'   the regions that [shared_features_plots] describes, whose `size` is the
+#'   fraction.
 #'
 #' @seealso [varpart_hierarchical()], [varpart_plots], [mieco_plots]
 #'
@@ -649,13 +674,17 @@ as_data_frame_mieco_varpart_hierarchical <- function (x, part = 'sets', ...) {
 #'     plot(hp)
 #'     plot_bar(hp, percent = TRUE)
 #'     plot_venn(hp, digits = 3)
+#'     plot_venn(hp, layout = 'proportional')
 NULL
 
 
 # Draws a varpart_hierarchical() result: plot_bar() or plot_venn()
 # (?varpart_hierarchical_plots).
 plot_mieco_varpart_hierarchical <- function (
-    x, type = c('bar', 'venn'), percent = FALSE, digits = 2L, col = NULL, ... ) {
+    x, type = c('bar', 'venn'), percent = FALSE, digits = 2L, col = NULL,
+    layout = c('fixed', 'proportional'), shape = c('circle', 'ellipse'), loss = c(
+      'sum_squared', 'sum_absolute', 'sum_squared_region_error',
+      'sum_absolute_region_error', 'stress', 'log_sum_absolute' ), ... ) {
 
   type <- match.arg(type)
   adj  <- isTRUE(attr(x, 'adjusted', exact = TRUE))
@@ -671,11 +700,11 @@ plot_mieco_varpart_hierarchical <- function (
     regions <- varpart_regions(k)
     key     <- function (s) paste(nms[s], collapse = ' & ')
     vals    <- comm$fraction[match(vapply(regions, key, ''), comm$sets)]
-    plot_venn_fractions(
+    fit <- plot_venn_fractions(
       vals, 1 - attr(x, 'explained', exact = TRUE), nms, varpart_how(x),
       sprintf('%s of each fraction (commonality), %d samples', what, as.integer(attr(x, 'n', exact = TRUE))),
-      digits, col, ... )
-    return (invisible(x))
+      digits, col, layout, shape, loss, ... )
+    return (invisible(if (is.null(fit)) x else fit))
   }
 
   if (!isTRUE(percent) && !isFALSE(percent))

@@ -15,20 +15,45 @@
 #' * `digits`: The number of decimal places of the fractions. Default `2`.
 #' * `col`: The sets' colours, one per set. Defaults to
 #'   the Okabe-Ito palette (see [mieco_plots]).
+#' * `layout`: `"fixed"` (the default) draws the same diagram whatever
+#'   the values, with every region about the same size; `"proportional"`
+#'   sizes the regions to their fractions, as nearly as `shape` allows
+#'   (an area-proportional Euler diagram: see *Areas in
+#'   proportion* in [shared_features_plots]).
+#' * `shape`: for `layout = "proportional"`: `"circle"` (the default) or
+#'   `"ellipse"`, which fits more closely, and often exactly for three sets,
+#'   but whose sizes are harder to judge by eye.
+#' * `loss`: for `layout = "proportional"`: what the fit makes as small as
+#'   it can, between the regions' areas and their values.
+#'   `"sum_squared"` (the default): the sum of the squared differences, which
+#'   the largest regions decide. `"sum_absolute"`: of the absolute
+#'   differences. `"sum_squared_region_error"` and
+#'   `"sum_absolute_region_error"`: the same, of shares of the total.
+#'   `"stress"`: the sum of squares left by the best scaling of the values.
+#'   `"log_sum_absolute"`: the absolute differences of the logarithms (of 1
+#'   more), which counts small regions for more.
 #' * `...`: Passed on to [graphics::plot.default()], such as `main`, `sub`
 #'   or `cex`; and `caption`, which replaces the caption (what the
 #'   fractions are, and the number of samples).
 #'
 #' @details
-#' The regions are all the same size, whatever their fractions: their values
-#' are written in them, not drawn to scale. Fractions shared by several sets
+#' By default the regions are all the same size, whatever their fractions:
+#' their values are written in them, not drawn to scale. Fractions shared by several sets
 #' can be negative, when the sets explain more together than the sum of what
 #' they explain apart. The fractions are the `adj_r_squared` column of `x`,
 #' and its row names (`[a]`, `[b]`, ...) follow the regions as in
 #' `vegan::showvarparts()`: `[a]` is the first set's own fraction, `[b]` the
 #' second's, and so on.
 #'
-#' @return `x`, invisibly.
+#' With `layout = "proportional"`, the area of each region is in proportion to
+#' its fraction. A negative fraction can't have an area: it is taken as 0,
+#' and named in the caption with its value. So is a set that has no fraction
+#' above 0, which has no shape. The residuals are not drawn: their
+#' value is in the corner, as in the fixed layout.
+#'
+#' @return `x`, invisibly; or, with `layout = "proportional"`, the data frame of
+#'   the regions that [shared_features_plots] describes, whose `size` is the
+#'   fraction.
 #'
 #' @seealso [varpart()], [mieco_plots]
 #'
@@ -43,18 +68,25 @@
 #'       iris[, 3:4], species = ~ Species, length = ~ Sepal.Length,
 #'       width = ~ Sepal.Width, data = iris, norm = 'hellinger' )
 #'     plot_venn(vp, digits = 3)
+#'
+#'     # Areas in proportion to the fractions.
+#'     plot_venn(vp, layout = 'proportional')
 NULL
 
 
 # Draws a varpart() result: plot_venn() (?varpart_plots).
-plot_mieco_varpart <- function (x, digits = 2L, col = NULL, ...) {
+plot_mieco_varpart <- function (
+    x, digits = 2L, col = NULL, layout = c('fixed', 'proportional'),
+    shape = c('circle', 'ellipse'), loss = c(
+      'sum_squared', 'sum_absolute', 'sum_squared_region_error',
+      'sum_absolute_region_error', 'stress', 'log_sum_absolute' ), ... ) {
   nf <- nrow(x)
-  plot_venn_fractions(
+  fit <- plot_venn_fractions(
     x$adj_r_squared[-nf], x$adj_r_squared[[nf]],
     names(attr(x, 'set_labels', exact = TRUE)), varpart_how(x),
     sprintf('Adjusted R-squared of each fraction, %d samples', as.integer(attr(x, 'n', exact = TRUE))),
-    digits, col, ... )
-  invisible(x)
+    digits, col, layout, shape, loss, ... )
+  invisible(if (is.null(fit)) x else fit)
 }
 
 
@@ -72,8 +104,10 @@ varpart_how <- function (x) {
 # A Venn diagram of the fractions of 2 to 4 sets named `nms`: `values` for
 # the regions, in varpart_regions()' order, and `resid` for the residuals,
 # below; titled "Variation partitioning by <how>", with `caption`. Used by
-# plot_mieco_varpart() and plot_mieco_varpart_hierarchical().
-plot_venn_fractions <- function (values, resid, nms, how, caption, digits = 2L, col = NULL, ...) {
+# plot_mieco_varpart() and plot_mieco_varpart_hierarchical(). Returns what
+# plot_venn_proportional() does for that `layout`, else NULL.
+plot_venn_fractions <- function (
+    values, resid, nms, how, caption, digits, col, layout, shape, loss, ... ) {
 
   if (!is.numeric(digits) || length(digits) != 1 || is.na(digits) || digits < 0)
     stop_input('`digits` must be a number of at least 0.', arg = 'digits')
@@ -83,6 +117,24 @@ plot_venn_fractions <- function (values, resid, nms, how, caption, digits = 2L, 
   if (is.null(lay))
     stop_input('`x` must partition 2, 3 or 4 sets.', arg = 'x')
 
+  venn   <- venn_args(layout, shape, loss)
+  main   <- sprintf('Variation partitioning by %s', how)
+  fmt    <- function (v) {
+    if (is.na(v)) return ('NA')
+    v <- round(v, digits)
+    formatC(if (v == 0) 0 else v, format = 'f', digits = digits)  # not "-0.00"
+  }
+  regions <- varpart_regions(k)
+  resid   <- paste('Residuals =', fmt(resid))
+
+  if (venn$layout == 'proportional') {
+    by_mask <- order(vapply(regions, euler_mask, 0))
+    values  <- values[by_mask]
+    return (plot_venn_proportional(
+      nms, values, vapply(values, fmt, ''), NULL, 'the fractions', resid,
+      main, caption, venn$shape, venn$loss, col, list(...) ))
+  }
+
   if (is.null(col)) col <- plot_palette(k)
   col <- rep_len(col, k)
 
@@ -91,29 +143,23 @@ plot_venn_fractions <- function (values, resid, nms, how, caption, digits = 2L, 
     list(
       type = 'n', asp = 1, xlim = lay$xlim, ylim = lay$ylim, axes = FALSE,
       xlab = '', ylab = '',
-      main = sprintf('Variation partitioning by %s', how),
+      main = main,
       caption = caption ))
 
   # The sets' shapes, then their names.
   plot_venn_shapes(lay, nms, col)
 
   # The fractions, each in its region.
-  fmt <- function (v) {
-    if (is.na(v)) return ('NA')
-    v <- round(v, digits)
-    formatC(if (v == 0) 0 else v, format = 'f', digits = digits)  # not "-0.00"
-  }
-  regions <- varpart_regions(k)
   for (i in seq_along(regions)) {
     at <- lay$labels[[paste(regions[[i]], collapse = ',')]]
     graphics::text(at[[1]], at[[2]], fmt(values[[i]]), cex = if (k == 4) 0.8 else 0.9)
   }
 
   graphics::text(
-    lay$xlim[[2]], lay$ylim[[1]], paste('Residuals =', fmt(resid)),
+    lay$xlim[[2]], lay$ylim[[1]], resid,
     adj = c(1, 0), cex = 0.9, xpd = NA )
 
-  invisible()
+  NULL
 }
 
 
@@ -122,9 +168,17 @@ plot_venn_fractions <- function (values, resid, nms, how, caption, digits = 2L, 
 # filled lightly in its colour, then the sets' names. Used by
 # plot_mieco_varpart() and plot_mieco_shared_features().
 plot_venn_shapes <- function (lay, names, col) {
+  plot_venn_outlines(lay$shapes, col)
+  graphics::text(lay$names[, 1], lay$names[, 2], names, adj = lay$names_adj,
+                 col = col, font = 2, xpd = NA)
+  invisible(NULL)
+}
+
+# The shapes alone: a matrix with a row per set, as venn_layout()'s.
+plot_venn_outlines <- function (shapes, col) {
   tt <- seq(0, 2 * pi, length.out = 181)
-  for (i in seq_len(nrow(lay$shapes))) {
-    e <- lay$shapes[i, ]
+  for (i in seq_len(nrow(shapes))) {
+    e <- shapes[i, ]
     u <- e[['a']] * cos(tt)
     v <- e[['b']] * sin(tt)
     r <- e[['angle']] * pi / 180
@@ -132,9 +186,6 @@ plot_venn_shapes <- function (lay, names, col) {
       e[['x']] + u * cos(r) - v * sin(r), e[['y']] + u * sin(r) + v * cos(r),
       col = grDevices::adjustcolor(col[[i]], alpha.f = 0.15), border = col[[i]], lwd = 2 )
   }
-  graphics::text(lay$names[, 1], lay$names[, 2], names, adj = lay$names_adj,
-                 col = col, font = 2, xpd = NA)
-  invisible(NULL)
 }
 
 

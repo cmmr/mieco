@@ -4,7 +4,15 @@
 \alias{shared_features_plots}
 \title{Plots of Shared Features}
 \value{
-\code{x}, invisibly.
+\code{x}, invisibly. With \code{layout = "proportional"}, invisibly, a data
+frame with a row per region: \code{region} (the groups it is in), \code{size} (its
+value), \code{area} (its area in the figure, in the values' units),
+\code{residual} (\code{size - area}, with 0 for a negative size), \code{region_error}
+(the difference of their shares of the total) and \code{drawn} (\code{FALSE} for a
+region the figure has no room for); with the attributes \code{stress},
+\code{diag_error} (the largest \code{region_error}), \code{shape}, \code{loss} and \code{shapes}
+(each set's centre \code{x} and \code{y}, semi-axes \code{a} and \code{b}, and \code{angle} in
+degrees).
 }
 \description{
 \code{plot()} of a \code{\link[=shared_features]{shared_features()}} result draws, by default, a Venn
@@ -19,8 +27,9 @@ UpSet plot alone for more.
 3, ellipses for 4 and 5. Each region shows its number of features,
 with its share of all the features in any group below (for 5 groups,
 the number only). The regions are all drawn about the same size,
-whatever their counts: the diagram is not to scale. The features in no
-group are counted in the corner.
+whatever their counts: the diagram is not to scale, unless
+\code{layout = "proportional"} (below). The features in no group are counted
+in the corner.
 \item \code{\link[=plot_upset]{plot_upset()}}: an UpSet plot (Lex et al. 2014), for any number of
 groups. A bar for each intersection (its number of features above it),
 and below it a matrix with a row per group, a dark dot where the
@@ -48,11 +57,56 @@ largest. Remaining ties go by the groups' order.
 or the UpSet plot's set-size bars. Default: \code{NULL},
 the Okabe-Ito palette (see \link{mieco_plots}) for the Venn diagram
 and dark grey for the UpSet plot.
+\item \code{layout}: for \code{\link[=plot_venn]{plot_venn()}}: \code{"fixed"} (the default) draws the same diagram whatever
+the values, with every region about the same size; \code{"proportional"}
+sizes the regions to their numbers of features
+(with \code{weighted = TRUE}, to their share of the abundance), as nearly as \code{shape} allows
+(an area-proportional Euler diagram: see below).
+\item \code{shape}: for \code{layout = "proportional"}: \code{"circle"} (the default) or
+\code{"ellipse"}, which fits more closely, and often exactly for three sets,
+but whose sizes are harder to judge by eye.
+\item \code{loss}: for \code{layout = "proportional"}: what the fit makes as small as
+it can, between the regions' areas and their values.
+\code{"sum_squared"} (the default): the sum of the squared differences, which
+the largest regions decide. \code{"sum_absolute"}: of the absolute
+differences. \code{"sum_squared_region_error"} and
+\code{"sum_absolute_region_error"}: the same, of shares of the total.
+\code{"stress"}: the sum of squares left by the best scaling of the values.
+\code{"log_sum_absolute"}: the absolute differences of the logarithms (of 1
+more), which counts small regions for more.
 \item \code{...}: passed on to \code{\link[graphics:plot.default]{graphics::plot.default()}}, such as \code{main}, \code{sub}
 (a subtitle; none by default), \code{caption} (replaces the caption under
 the plot: the rule for presence, what the percentages are of, what was
 left out) or \code{cex}.
 }
+}
+
+\section{Areas in proportion}{
+
+\code{plot_venn(x, layout = "proportional")} fits circles or ellipses whose
+regions have areas in proportion to the values, as eunoia (Larsson & Lee
+2026) does: circles of the groups' sizes are placed so that each pair
+overlaps as it should, and then every position and size is adjusted to
+bring all the regions' areas as near to the values as can be. The fit
+starts over from many places, always the same ones, so a figure is the
+same every time.
+
+Two groups can always be drawn exactly; three seldom can with circles,
+and often can with ellipses; more can't, as a rule. The caption says how
+near the figure is, unless it is exact: the largest error, a region's
+share of the figure's area less its share of the values (eulerAPE's
+\code{diagError}; Micallef & Rodgers 2014), and \code{stress} (Wilkinson 2012),
+the part of the areas' sum of squares that the values don't explain,
+from 0 (exact) to 1. It also names the regions that the fit leaves no
+room for, with their values, and the overlaps that are drawn although
+nothing is in them, where these are too small to be marked \code{0}. Read a
+figure whose caption reports large errors by its numbers, or
+draw a \code{\link[=plot_upset]{plot_upset()}} instead.
+
+Groups that share nothing are drawn apart, and a group whose features are
+all in another, inside it. A region too small for its number has it
+outside, at the end of a line, and the percentages are left out where there
+is no room.
 }
 
 \examples{
@@ -63,8 +117,20 @@ left out) or \code{cex}.
     plot(res, 'upset')
     plot_upset(res, order_by = 'degree')
 
+    # Areas in proportion to the numbers of features.
+    fit <- plot_venn(res, layout = 'proportional')
+    fit
+    attr(fit, 'stress')
+    plot_venn(res, layout = 'proportional', shape = 'ellipse')
+
 }
 \references{
+Larsson, J., & Lee, N. M. (2026). Eunoia: area-proportional Euler and Venn diagrams in Rust, Julia, Python, R, and JavaScript. \emph{arXiv}, 2611.02198. \doi{10.48550/arXiv.2611.02198}
+
+Micallef, L., & Rodgers, P. (2014). eulerAPE: drawing area-proportional 3-Venn diagrams using ellipses. \emph{PLoS ONE}, 9(7), e101717. \doi{10.1371/journal.pone.0101717}
+
+Wilkinson, L. (2012). Exact and approximate area-proportional circular Venn and Euler diagrams. \emph{IEEE Transactions on Visualization and Computer Graphics}, 18(2), 321-331. \doi{10.1109/TVCG.2011.56}
+
 Lex, A., Gehlenborg, N., Strobelt, H., Vuillemot, R., & Pfister, H.
 (2014). UpSet: visualization of intersecting sets. \emph{IEEE Transactions on
 Visualization and Computer Graphics}, 20, 1983-1992.

@@ -1,11 +1,12 @@
 # (Build tier.)
 
-# src/fixed_math.h: exp(), log(), log2(), powf(), hypot() and the sine and
-# cosine of a turn that give the same bits on every platform, which is what
-# makes tsne(), umap() and pacmap() do so, and TMM's trimming.
+# src/fixed_math.h: exp(), log(), log2(), powf(), hypot(), atan2() and the sine
+# and cosine of a turn that give the same bits on every platform, which is what
+# makes tsne(), umap() and pacmap() do so, TMM's trimming, and the diagrams of
+# plot_venn(layout = 'proportional').
 
 fx <- function (fn, x, y = 0 * x)
-  .Call(C_fixed_math, match(fn, c('exp', 'log', 'powf', 'hypot', 'sin', 'cos', 'log2')) - 1L, as.double(x), as.double(y))
+  .Call(C_fixed_math, match(fn, c('exp', 'log', 'powf', 'hypot', 'sin', 'cos', 'log2', 'atan2')) - 1L, as.double(x), as.double(y))
 bits <- function (v) {
   f <- tempfile()
   on.exit(unlink(f))
@@ -31,6 +32,8 @@ expect_true(rel(fx('log2', p), log2(p)) < 2.3e-16)
 expect_true(rel(fx('powf', p, y), p^y) < 1e-7)
 expect_true(rel(fx('hypot', x, y), sqrt(x^2 + y^2)) < 5e-16)
 expect_true(max(abs(fx('sin', u) - sin(2 * pi * u)), abs(fx('cos', u) - cos(2 * pi * u))) < 1e-15)
+expect_true(rel(fx('atan2', x, y), atan2(x, y)) < 7e-16)
+expect_true(rel(fx('atan2', y, x), atan2(y, x)) < 7e-16)
 
 
 # The same bits everywhere: a failure on one platform alone means that its

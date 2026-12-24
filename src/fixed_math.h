@@ -2,8 +2,8 @@
 // Licensed under the MIT License: https://opensource.org/license/mit
 
 /*
- * exp(), log(), log2(), powf(), hypot(), and the sine and cosine of a turn, that
- * give the same bits on every platform.
+ * exp(), log(), log2(), powf(), hypot(), atan2(), and the sine and cosine of a
+ * turn, that give the same bits on every platform.
  *
  * C's maths library isn't the same everywhere: glibc's, Apple's and
  * Microsoft's exp() differ in the last bit for some arguments, and so do
@@ -48,9 +48,10 @@
  *   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  *   SOFTWARE.
  *
- * fx_log(), fx_log2(), fx_hypot() and fx_sincos_turn() are mieco's own: all
- * but fx_hypot() are series, after reducing the argument exactly. The errors
- * are about 1 ulp at most; fx_log2()'s is 0.5, the correct rounding.
+ * fx_log(), fx_log2(), fx_hypot(), fx_sincos_turn() and fx_atan2() are mieco's
+ * own: all but fx_hypot() are series, after reducing the argument. The errors
+ * are about 1 ulp at most (fx_atan2()'s, 3); fx_log2()'s is 0.5, the correct
+ * rounding.
  */
 
 #ifndef MIECO_FIXED_MATH_H
@@ -71,6 +72,7 @@ double fx_exp_edge(double x);
 double fx_log(double x);
 double fx_log2(double x);
 void   fx_sincos_turn(double u, double *s, double *c);
+double fx_atan2(double y, double x);
 
 
 //------------------------------------------------------
