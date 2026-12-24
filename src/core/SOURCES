@@ -38,6 +38,7 @@ dirmult_lm.c
 distance_decay.c
 dmm.c
 dpcoa.c
+ebayes.c
 ecomatrix.c
 ecotree.c
 edger.c

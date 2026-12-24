@@ -210,6 +210,7 @@ OBJECTS = \
   core/distance_decay.o \
   core/dmm.o \
   core/dpcoa.o \
+  core/ebayes.o \
   core/ecomatrix.o \
   core/ecotree.o \
   core/edger.o \
