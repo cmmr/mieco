@@ -22,3 +22,8 @@
 ^CMakeLists\.txt$
 ^src/core/tests$
 ^src/core/.*\.o$
+^python$
+^pyproject\.toml$
+^_skbuild$
+^dist$
+^wheelhouse$

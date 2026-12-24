@@ -1,0 +1,46 @@
+# Copyright (c) 2026 mieco authors
+# Licensed under the MIT License: https://opensource.org/license/mit
+
+"""mieco: microbial ecology statistics, from the C library that the R package mieco uses.
+
+``mieco.functions()`` lists the functions that Python can run so far. Each is
+a function here, with its arguments and help from R's; ``mieco.call(name, ...)``
+is the same by name. They return a :class:`Result`, which :func:`read_result`
+reads from the files that R's mieco and its command line write.
+"""
+
+from . import _core, _schema
+from ._call import call, functions, has, make_function
+from ._errors import Error, InputError, MiecoWarning, NotNativeError
+from ._file import read_result
+from ._node import NA, Node, is_na
+from ._result import Result
+from ._version import pep440
+
+__version__ = pep440(_core.version())
+
+__all__ = [
+    "NA",
+    "Error",
+    "InputError",
+    "MiecoWarning",
+    "Node",
+    "NotNativeError",
+    "Result",
+    "call",
+    "functions",
+    "has",
+    "is_na",
+    "read_result",
+]
+
+# A function for each of the core's. (No name of R's is one of those above.)
+_native = {fn: make_function(fn) for fn in functions() if fn not in __all__}
+globals().update(_native)
+__all__ += _native
+
+
+def __getattr__(name):
+    if not name.startswith("_") and _schema.known(name):
+        raise AttributeError(str(NotNativeError(name)))
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
