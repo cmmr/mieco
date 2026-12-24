@@ -195,6 +195,7 @@ OBJECTS = \
   core/prune_tree.o \
   core/rank_tests.o \
   core/rarefied.o \
+  core/rarefy.o \
   core/read_tree.o \
   core/replace_zeros.o \
   core/rng_binomial.o \

@@ -22,6 +22,7 @@ plot_tree.c
 prune_tree.c
 rank_tests.c
 rarefied.c
+rarefy.c
 read_tree.c
 replace_zeros.c
 rng_binomial.c
