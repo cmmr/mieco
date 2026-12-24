@@ -1223,10 +1223,10 @@ FN_RULES <- c(
     elastic_net        = list(list(when = list(when_max('n_folds', 1)), requires = 'lambda')),
     envfit             = list(
       list(any_of = c('data', 'counts')),
-      list(when = list(when_set('formula')), requires = 'data'),
       list(when = list(when_not('norm', 'none')), requires = 'counts'),
       list(when = list(when_not('margin', 1L)), requires = 'counts'),
-      list(when = list(when_set('pseudocount'), when_not('pseudocount', 'auto')), requires = 'counts') ),
+      list(when = list(when_set('pseudocount'), when_not('pseudocount', 'auto')), requires = 'counts'),
+      list(when = list(when_set('formula')), requires = 'data') ),
     # (`split` needs `data` too.)
     hill_extrapolation = list(
       list(when = list(when_is('incidence', FALSE)), forbids = 'groups'),
