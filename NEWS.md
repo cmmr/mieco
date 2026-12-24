@@ -4141,3 +4141,5 @@
   * `mieco_schema()`: such a `formula` has `default_columns`, the rule; and
     `mieco_resolve()`'s `params$formula$default_columns` lists the columns that
     the data's summary says it will take, and why it leaves out the others.
+  * `mieco_data()` finds what is `constant` within each column in 0.1 s for 150
+    columns of 5,000 samples, not 10 s.

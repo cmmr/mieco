@@ -442,3 +442,45 @@ expect_error(mieco_data(mieco::ex_counts, tree = 1), '`tree` must be a phylo obj
   expect_false(mieco_resolve('envfit', list(formula = '~ pH'), fm, supplies = c('ord', 'counts'))$ok)
 
 #})
+
+
+
+#test_that("what is constant within each column, as comparing every pair says", {
+
+  pairs <- function (d) lapply(stats::setNames(nm = names(d)), function (nm) {
+    by <- d[[nm]]
+    if ((is.numeric(by) && any(by %% 1 != 0, na.rm = TRUE)) || !anyDuplicated(by[!is.na(by)])) return (NULL)
+    x <- setdiff(names(d), nm)
+    x[vapply(x, function (o) is.null(changed_within(d[[o]], by)), logical(1))]
+  })
+  set.seed(11)
+  sub <- rep(1:150, each = 4)
+  cd  <- data.frame(
+    subject = sprintf('s%03d', sub), number = sub, sex = sample(c('f', 'm'), 150, TRUE)[sub],
+    arm = factor(sample(letters[1:3], 150, TRUE)[sub]), day = rep(1:4, 150), ph = round(stats::rnorm(600), 1),
+    age = round(stats::runif(150, 20, 60), 1)[sub], id = sprintf('x%03d', 1:600), one = 'k', none = NA, stringsAsFactors = FALSE )
+  # One sample in 600 that differs, or has no value: more than a look at some finds.
+  cd$almost <- cd$arm;  cd$almost[7] <- setdiff(levels(cd$arm), cd$arm[7])[1]
+  cd$gap    <- cd$sex;  cd$gap[c(1, 9, 10, 11, 12)] <- NA
+  cd$gap2   <- cd$gap;  cd$gap2[4] <- setdiff(c('f', 'm'), cd$sex[4])
+  cd$part   <- cd$subject; cd$part[1:10] <- NA
+  now <- constant_columns(cd)
+  expect_identical(now, pairs(cd))
+  expect_identical(now$subject, c('number', 'sex', 'arm', 'age', 'one', 'none', 'gap', 'part'))
+  expect_null(now$id)
+  expect_null(now$ph)
+  expect_identical(mieco_data(data = cd)$columns$subject$constant, now$subject)
+  for (i in 1:40) {
+    d <- as.data.frame(lapply(stats::setNames(nm = letters[1:5]), function (j) {
+      v <- sample(sample(2:6, 1L), 12L, TRUE) / if (j == 'e') 2 else 1
+      v[sample(12L, sample(0:3, 1L))] <- NA
+      v }))
+    expect_identical(constant_columns(d), pairs(d), info = i)
+  }
+  # No samples, no columns, and a column that is a table.
+  expect_identical(constant_columns(cd[0, 1:2]), list(subject = NULL, number = NULL))
+  expect_identical(length(constant_columns(cd[0])), 0L)
+  ct <- cd[1:8, c('subject', 'sex')]; ct$m <- matrix(1:16, 8)
+  expect_identical(constant_columns(ct)[c('subject', 'm')], list(subject = 'sex', m = NULL))
+
+#})
