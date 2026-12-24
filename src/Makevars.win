@@ -173,6 +173,7 @@ OBJECTS = \
   wilcox_dist.o \
   core/anosim.o \
   core/bioenv.o \
+  core/composition_power.o \
   core/cqr_simplex.o \
   core/ecomatrix.o \
   core/edger_glm.o \

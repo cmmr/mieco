@@ -1,5 +1,6 @@
 anosim.c
 bioenv.c
+composition_power.c
 cqr_simplex.c
 ecomatrix.c
 edger_glm.c

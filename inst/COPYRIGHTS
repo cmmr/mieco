@@ -2941,7 +2941,7 @@ License:
    OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
    OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/composition_power.c R/composition_power.r
+Files: src/composition_power.c src/core/composition_power.c R/composition_power.r
 Copyright: 2019 Patricio S. La Rosa, Elena Deych, Sharina Carter,
  Berkley Shands, Dake Yang, William D. Shannon
 Comment: composition_power() is a modified port of HMP 2.0.1's
