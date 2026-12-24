@@ -26,31 +26,12 @@
 // errors, interrupts as R's. Called when the package is loaded.
 void init_r_hooks(void);
 
-// ecomatrix data structure
-typedef struct {
-  int     n_samples;
-  int     n_otus;
-  int     nnz;
-  int    *sam_vec;
-  int    *pos_vec;
-  int    *otu_vec;
-  double *val_vec;
-  double *clr_vec;
-  SEXP    sexp_sample_names;
-} ecomatrix_t;
-
 ecomatrix_t* new_ecomatrix(SEXP sexp_matrix, SEXP sexp_margin);
-double* rw_val_vec(ecomatrix_t *em);
-double* rw_clr_vec(ecomatrix_t *em);
 ecotree_t* new_ecotree(SEXP sexp_phylo_tree);
 SEXP get(SEXP, const char *);
 NORET void mieco_input_error(const char *arg, const char *sample, const char *fmt, ...);
 void set(SEXP, const char *, SEXP);
 void perm_source_init(perm_source_t *ps, int n, SEXP sexp_perms, SEXP sexp_strata, int seed);
-void normalize(ecomatrix_t *em, int norm, int n_threads, double pseudocount_,
-               const int *use);
-void sf_compute(ecomatrix_t *em, int norm, int n_threads, const int *use,
-                double *sf, sf_info_t *info);
 void da_table_init(SEXP sexp_counts, SEXP sexp_margin, int norm, double pc,
                    int n_threads, da_table_t *t);
 void          ysrc_init(SEXP sexp_Y, int n_threads, ysrc_t *s);
@@ -63,8 +44,6 @@ SEXP rpca_list_append(SEXP x, const char **names, SEXP *vals, int k);
 SEXP   rpca_dist(const double *U, int n, int r, int n_threads);
 double pca_table_init(SEXP counts, SEXP margin, int norm, double pseudocount,
                       int scale, int n_threads, pca_table_t *t);
-void   spls_project(const ecomatrix_t *em, const double *mu, const double *w,
-                    const double *Ws, int p, int k, double *out, double *a);
 double        cca_table_init(SEXP counts, SEXP margin, int n_threads, int *n,
                              int *p, int **empty);
 double        cca_table_init_down(SEXP counts, SEXP margin, int n_threads, int *n,

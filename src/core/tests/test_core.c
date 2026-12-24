@@ -58,6 +58,13 @@ static int call_interrupt (void) {
   return mi_end();
 }
 
+static int call_math (void) {
+  if (MI_GUARD()) {
+    (void) mi_pt(1.0, 5.0, 1, 0);
+  }
+  return mi_end();
+}
+
 static int call_too_much (void) {
   if (MI_GUARD()) {
     (void) mi_alloc(SIZE_MAX / 2, 8);
@@ -86,6 +93,10 @@ static void test_guard (void) {
 
   CHECK(call_interrupt() == MI_INTERRUPT);
   CHECK(call_too_much() == MI_ERROR);
+
+  // R's maths library is the binding's to give, until the core has its own.
+  CHECK(call_math() == MI_ERROR);
+  CHECK(strstr(mi_last_error(), "pt() is R's") != NULL);
 
   // A call after errors starts clean.
   CHECK(call_ok(&x) == MI_OK);

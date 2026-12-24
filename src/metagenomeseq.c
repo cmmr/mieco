@@ -1212,7 +1212,7 @@ SEXP C_metagenomeseq_zig(
     lib[s] = (double) t;
     if (!(lib[s] > 0)) {
       char name[128];
-      SEXP nm = em->sexp_sample_names;
+      SEXP nm = em->sample_names;
       if (nm != R_NilValue && TYPEOF(nm) == STRSXP && STRING_ELT(nm, s) != NA_STRING)
         snprintf(name, sizeof(name), "'%s'", CHAR(STRING_ELT(nm, s)));
       else

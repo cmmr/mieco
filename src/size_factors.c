@@ -469,7 +469,7 @@ static const char *sf_label(int norm) {
 
 static void sf_fail(ecomatrix_t *em, int s, const char *fmt, const char *what, const char *arg) {
   char name[128], raw[128], msg[512];
-  SEXP nm = em->sexp_sample_names;
+  SEXP nm = em->sample_names;
   if (nm != R_NilValue && TYPEOF(nm) == STRSXP && s < XLENGTH(nm) &&
       STRING_ELT(nm, s) != NA_STRING) {
     snprintf(name, sizeof(name), "'%s'", CHAR(STRING_ELT(nm, s)));
@@ -642,7 +642,7 @@ SEXP C_size_factors(
 
   sf_compute(em, norm, n_thr, NULL, REAL(sexp_sf), &info);
 
-  SEXP names = em->sexp_sample_names;
+  SEXP names = em->sample_names;
   setAttrib(sexp_sf, R_NamesSymbol, names);
 
   if (norm == NORM_CSS || norm == NORM_TMM) {

@@ -169,6 +169,7 @@ OBJECTS = \
   unifrac.o \
   valencia.o \
   wilcox_dist.o \
+  core/ecomatrix.o \
   core/edger_glm.o \
   core/gower.o \
   core/knn.o \
@@ -179,6 +180,7 @@ OBJECTS = \
   core/null_models.o \
   core/parallel.o \
   core/pcg_basic.o \
+  core/permute.o \
   core/rank_tests.o \
   core/rng_binomial.o \
   core/rng_dist.o \

@@ -162,13 +162,24 @@ and rewrites `src/core/SOURCES` and both Makevars' lists of objects.
   thread (R's could not be called there either).
 - **Names of samples and features** reach a kernel as `const char **`
   (or as an index the glue turns into a name), not as a `SEXP`.
-- **Tables and trees:** `ecomatrix_t` holds a `SEXP` until its own split,
-  so a kernel that takes one stays in `src/` behind it for now. Split
-  the files that don't first.
-- **R's maths library** (`Rmath.h`: 24 calls in 14 files, `pt()`,
-  `lgammafn()`, ...) is not the core's. A file that calls it is split so
-  that the calls stay in the glue, or waits for stage "Distributions".
+- **Tables and trees:** `ecomatrix_t` and `ecotree_t` are the core's
+  (`new_ecomatrix()` and `new_ecotree()`, which fill them from R's
+  objects, are glue). `em->sample_names` is the binding's own handle for
+  the samples' names (R's: the character vector): only glue reads it.
+- **R's maths library** (`Rmath.h`: `pt()`, `lgammafn()`, ...) is not
+  the core's, but a kernel may call it through the binding: `mi_pt()`
+  for `pt()`, with the same arguments (`mi_math_t` in `mieco_core.h`
+  lists them; add one there, in `runtime.c` and in `src/r_hooks.c` if a
+  file needs another). In R no digit changes. Outside R a call is an
+  error until stage "Distributions" writes the functions; whether R
+  then takes the core's or keeps its own is the owner's decision on
+  last digits, and is one line of `src/r_hooks.c`. R's sorting
+  utilities (`R_rsort()`, `rPsort()`, ...) have no hook: keep the call
+  in the glue, or leave that function in `src/` and say so.
   `special.h` and `fixed_math.h` are the core's.
+- **A kernel's own header.** Declarations that only a file's kernel and
+  its glue share go in `src/core/<name>.h`, which both include, not in
+  `mieco_core.h`: files split at the same time then don't meet there.
 - **A declaration that takes a `SEXP`** stays in `src/mieco.h`; all
   others are in `mieco_core.h`. `mieco.h` includes the core's header
   first, so every file of `src/` sees both.
@@ -615,3 +626,8 @@ For the owner; none is settled.
   that nothing of R's is in `src/core/`. Run here: gcc on x86-64 Linux,
   with the address, undefined-behaviour and thread sanitizers. The
   workflow itself has not run yet.
+- 2026-12-24: `ecomatrix_t` without R (its `sample_names` is the
+  binding's handle); `permute.c` and `ecomatrix.c` split
+  (`perm_source_set()`); R's maths library and `Rprintf()` through hooks
+  (`mi_math_t`, `mi_printf()`), so that files which call them can move
+  with no digit changed.

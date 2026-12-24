@@ -1469,7 +1469,7 @@ SEXP C_beta_div(
   setAttrib(sexp_result_dist, install("Size"),   sexp_size_val);
   setAttrib(sexp_result_dist, install("Diag"),   sexp_diag_val);
   setAttrib(sexp_result_dist, install("Upper"),  sexp_upper_val);
-  setAttrib(sexp_result_dist, install("Labels"), em->sexp_sample_names);
+  setAttrib(sexp_result_dist, install("Labels"), em->sample_names);
   
   
   // Avoid allocating pairs_vec for common all-vs-all case
@@ -1519,7 +1519,7 @@ static SEXP part_dist(ecomatrix_t *em, int na) {
   setAttrib(d, install("Size"),   PROTECT(ScalarInteger(n_samples)));
   setAttrib(d, install("Diag"),   PROTECT(ScalarLogical(0)));
   setAttrib(d, install("Upper"),  PROTECT(ScalarLogical(0)));
-  setAttrib(d, install("Labels"), em->sexp_sample_names);
+  setAttrib(d, install("Labels"), em->sample_names);
 
   UNPROTECT(5);
   return d;

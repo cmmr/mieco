@@ -2,6 +2,7 @@
 // Licensed under the MIT License: https://opensource.org/license/mit
 
 #include "mieco.h"
+#include <Rmath.h>
 
 
 //======================================================
@@ -45,10 +46,42 @@ static int r_interrupted (void) {
   return R_ToplevelExec(check_interrupt_fn, NULL) == FALSE;
 }
 
+static void r_print (const char *msg) {
+  Rprintf("%s", msg);
+}
+
+// dnorm() is a macro of Rmath.h, for dnorm4().
+static double r_dnorm (double x, double mu, double sigma, int give_log) {
+  return dnorm(x, mu, sigma, give_log);
+}
+
 void init_r_hooks (void) {
   mi_hooks_t h = {
     r_alloc, r_error, r_input_error, r_warning,
-    r_check_interrupt, r_interrupted
+    r_check_interrupt, r_interrupted, r_print
   };
   mi_set_hooks(&h);
+
+  // R's maths library, for the kernels (mi_math_t).
+  mi_math_t m = {
+    pt,
+    qt,
+    pf,
+    pchisq,
+    pbeta,
+    pgamma,
+    qgamma,
+    pnbinom,
+    qnbinom,
+    pnbinom_mu,
+    qnbinom_mu,
+    psignrank,
+    r_dnorm,
+    lgammafn,
+    digamma,
+    trigamma,
+    choose,
+    lchoose
+  };
+  mi_set_math(&m);
 }

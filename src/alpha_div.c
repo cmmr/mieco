@@ -1002,7 +1002,7 @@ SEXP C_alpha_div(
   // Create the diversity vector to return
   SEXP sexp_result_vec = PROTECT(allocVector(REALSXP, n_samples));
   result_vec           = REAL(sexp_result_vec);
-  setAttrib(sexp_result_vec, R_NamesSymbol, em->sexp_sample_names);
+  setAttrib(sexp_result_vec, R_NamesSymbol, em->sample_names);
   
   
   run_parallel(adiv_func, n_threads, n_samples);

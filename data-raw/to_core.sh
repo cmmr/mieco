@@ -31,6 +31,9 @@ for f in "$@"; do
     -e 's/\bR_PosInf\b/INFINITY/g' \
     -e 's/\bR_NegInf\b/(-INFINITY)/g' \
     -e 's/\bNORET\b/MI_NORET/g' \
+    -e 's/\b(pt|qt|pf|pchisq|pbeta|pgamma|qgamma|pnbinom|qnbinom|pnbinom_mu|qnbinom_mu|psignrank|dnorm|lgammafn|digamma|trigamma|choose|lchoose)[ ]?\(/mi_\1(/g' \
+    -e 's/\bRprintf[ ]?\(/mi_printf(/g' \
+    -e '/^#include <Rmath\.h>/d' \
     "src/core/$f"
   # The records of whose code it is, and the rules' pointers, follow it.
   esc=$(printf '%s' "$f" | sed 's/\./\\./g')

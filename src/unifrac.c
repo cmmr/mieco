@@ -540,7 +540,7 @@ SEXP C_unifrac(
   setAttrib(sexp_result_dist, install("Size"), sexp_size_val);
   setAttrib(sexp_result_dist, install("Diag"), sexp_diag_val);
   setAttrib(sexp_result_dist, install("Upper"), sexp_upper_val);
-  setAttrib(sexp_result_dist, install("Labels"), em->sexp_sample_names);
+  setAttrib(sexp_result_dist, install("Labels"), em->sample_names);
   
   
   // Avoid allocating pairs_vec for common all-vs-all case

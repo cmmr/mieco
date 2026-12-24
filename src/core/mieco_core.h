@@ -17,6 +17,8 @@
 //   NA_REAL, NA_INTEGER       MI_NA_REAL, MI_NA_INT
 //   ISNA(), ISNAN()           mi_is_na(), isnan()
 //   R_FINITE()                isfinite()
+//   Rprintf()                 mi_printf()
+//   pt(), lgammafn(), ...     mi_pt(), mi_lgammafn(), ...   (see mi_math_t)
 //   R_NaN, R_PosInf, R_NegInf NAN, INFINITY, -INFINITY
 //   NORET                     MI_NORET
 //
@@ -132,6 +134,9 @@ typedef struct {
   void (*check_interrupt)(void);
   int  (*interrupted)(void);
 
+  // Text for the user (R: the console; the core's own: stdout).
+  void (*print)(const char *msg);
+
 } mi_hooks_t;
 
 // Called once by a binding as it loads, before any other call. A NULL
@@ -152,6 +157,64 @@ static inline long double *alloc_ldouble (size_t n) {
   uintptr_t p = (uintptr_t) mi_alloc(n * sizeof(long double) + 15, 1);
   return (long double *) ((p + 15) & ~(uintptr_t) 15);
 }
+
+
+//======================================================
+// R's maths library (Rmath.h), which the core has no
+// copy of yet (plans/core_library.md, "Distributions":
+// it is GPL, and mieco is MIT, so its functions are to
+// be written anew). Until then a kernel calls mi_pt()
+// where it called pt(), with the same arguments, and
+// R's binding points these at R's own, so that in R no
+// digit changes. In a build without them, a call is an
+// error that says so.
+//======================================================
+typedef struct {
+  double (*pt)(double, double, int, int);
+  double (*qt)(double, double, int, int);
+  double (*pf)(double, double, double, int, int);
+  double (*pchisq)(double, double, int, int);
+  double (*pbeta)(double, double, double, int, int);
+  double (*pgamma)(double, double, double, int, int);
+  double (*qgamma)(double, double, double, int, int);
+  double (*pnbinom)(double, double, double, int, int);
+  double (*qnbinom)(double, double, double, int, int);
+  double (*pnbinom_mu)(double, double, double, int, int);
+  double (*qnbinom_mu)(double, double, double, int, int);
+  double (*psignrank)(double, double, int, int);
+  double (*dnorm)(double, double, double, int);
+  double (*lgammafn)(double);
+  double (*digamma)(double);
+  double (*trigamma)(double);
+  double (*choose)(double, double);
+  double (*lchoose)(double, double);
+} mi_math_t;
+
+// As mi_set_hooks(): once, as the binding loads; a NULL member keeps the
+// core's own.
+void mi_set_math(const mi_math_t *math);
+
+double mi_pt(double x, double n, int lower_tail, int log_p);
+double mi_qt(double p, double n, int lower_tail, int log_p);
+double mi_pf(double x, double df1, double df2, int lower_tail, int log_p);
+double mi_pchisq(double x, double df, int lower_tail, int log_p);
+double mi_pbeta(double x, double a, double b, int lower_tail, int log_p);
+double mi_pgamma(double x, double shape, double scale, int lower_tail, int log_p);
+double mi_qgamma(double p, double shape, double scale, int lower_tail, int log_p);
+double mi_pnbinom(double x, double size, double prob, int lower_tail, int log_p);
+double mi_qnbinom(double p, double size, double prob, int lower_tail, int log_p);
+double mi_pnbinom_mu(double x, double size, double mu, int lower_tail, int log_p);
+double mi_qnbinom_mu(double p, double size, double mu, int lower_tail, int log_p);
+double mi_psignrank(double x, double n, int lower_tail, int log_p);
+double mi_dnorm(double x, double mu, double sigma, int give_log);
+double mi_lgammafn(double x);
+double mi_digamma(double x);
+double mi_trigamma(double x);
+double mi_choose(double n, double k);
+double mi_lchoose(double n, double k);
+
+// Text for the user, where R's binding has Rprintf().
+void mi_printf(const char *fmt, ...) MI_PRINTF(1, 2);
 
 
 //======================================================
@@ -252,6 +315,29 @@ static inline uint32_t pcg32_bounded(pcg32_random_t *rng, uint32_t bound) {
 }
 
 
+// A count table, sparse, by sample: sample i's non-zero values are
+// val_vec[pos_vec[i] .. pos_vec[i + 1] - 1], of the features otu_vec[..].
+// A binding fills it from its own objects (R's: new_ecomatrix(), in
+// src/ecomatrix.c), and may keep in `sample_names` whatever it names the
+// samples by (R's: the character vector): the kernels never read it.
+typedef struct {
+  int     n_samples;
+  int     n_otus;
+  int     nnz;
+  int    *sam_vec;
+  int    *pos_vec;
+  int    *otu_vec;
+  double *val_vec;
+  double *clr_vec;
+  void   *sample_names;
+} ecomatrix_t;
+
+/* --- ecomatrix.c --- */
+int*    rw_pos_vec(ecomatrix_t *em);
+int*    rw_otu_vec(ecomatrix_t *em);
+double* rw_val_vec(ecomatrix_t *em);
+double* rw_clr_vec(ecomatrix_t *em);
+
 // ecotree data structures
 typedef struct {
   int    edge;
@@ -351,6 +437,7 @@ typedef struct {
   int           ns;     // ... order[sbeg[s + 1] - 1].
 } perm_source_t;
 
+void perm_source_set(perm_source_t *ps, int n, const int *perms, const int *strata, int seed);
 void perm_source_get(const perm_source_t *ps, int k, int *p);
 int  pair_seed(int seed, int pair);
 
@@ -579,6 +666,8 @@ double rc_coverage_full(double N, int K, const double *k, const double *f);
 #define NORM_RLE_POSCOUNTS 12
 #define NORM_GMPR         13
 #define IS_SF_NORM(n) ((n) >= NORM_CSS && (n) <= NORM_GMPR)
+void normalize(ecomatrix_t *em, int norm, int n_threads, double pseudocount_,
+               const int *use);
 
 // `use`: NULL, or per sample 0 to leave a sample out of the size
 // factors (envfit() and pcoa_biplot()'s unmatched samples), which
@@ -592,6 +681,8 @@ typedef struct {
   double *lib_size;      // Per sample: TMM library sizes.
   int     reference;     // TMM: the reference sample (0-based).
 } sf_info_t;
+void sf_compute(ecomatrix_t *em, int norm, int n_threads, const int *use,
+                double *sf, sf_info_t *info);
 int  tmm_factors(int n, int D, const int *beg, const int *end, const int *otu,
                  const double *val, int n_threads, double *f, double *N, int *ref);
 
@@ -903,6 +994,8 @@ double pls_weights(const pls_x_t *x, const double *Y, int g, double *M, double *
 
 /* --- splsda.c: sparse PLS, for splsda() (and block_splsda()) --- */
 int    spls_soft_threshold(double *v, int p, int keep, double *work);
+void   spls_project(const ecomatrix_t *em, const double *mu, const double *w,
+                    const double *Ws, int p, int k, double *out, double *a);
 
 /* --- cca.c: the chi-square table of cca(), ca() and dca() --- */
 void          cca_table_rows(const int **pos, const int **idx, const double **val);

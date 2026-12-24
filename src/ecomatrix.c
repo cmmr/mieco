@@ -7,40 +7,6 @@
 #define INT_TO_DBL(x) ((x) == NA_INTEGER ? NA_REAL : (double)(x))
 
 
-//=========================================================
-// Ensure we don't overwrite values in other R objects.
-//=========================================================
-
-static void rw_vec (void **ptr, size_t n_bytes) {
-
-  if (is_safe_ptr(*ptr)) return;
-
-  void *new_ptr = safe_malloc(n_bytes);
-  if (*ptr) memcpy(new_ptr, *ptr, n_bytes);
-  *ptr = new_ptr;
-}
-
-static int* rw_pos_vec (ecomatrix_t *em) {
-  rw_vec((void**)&(em->pos_vec), ((size_t) em->n_samples + 1) * sizeof(int));
-  return em->pos_vec;
-}
-
-static int* rw_otu_vec (ecomatrix_t *em) {
-  rw_vec((void**)&(em->otu_vec), (size_t) em->nnz * sizeof(int));
-  return em->otu_vec;
-}
-
-double* rw_val_vec (ecomatrix_t *em) {
-  rw_vec((void**)&(em->val_vec), (size_t) em->nnz * sizeof(double));
-  return em->val_vec;
-}
-
-double* rw_clr_vec (ecomatrix_t *em) {
-  rw_vec((void**)&(em->clr_vec), (size_t) em->n_samples * sizeof(double));
-  return em->clr_vec;
-}
-
-
 // Frees mieco's allocations, then raises an R error.
 static void import_error (const char *msg) {
   free_all();
@@ -548,7 +514,7 @@ static void parse_matrix (ecomatrix_t *em, SEXP sexp_matrix, int margin) {
     
     SEXP sexp_dimnames = getAttrib(sexp_matrix, R_DimNamesSymbol);
     if (!isNull(sexp_dimnames))
-      em->sexp_sample_names = VECTOR_ELT(sexp_dimnames, 0);
+      em->sample_names = VECTOR_ELT(sexp_dimnames, 0);
     
   }
   else { // margin == 2
@@ -558,7 +524,7 @@ static void parse_matrix (ecomatrix_t *em, SEXP sexp_matrix, int margin) {
     
     SEXP sexp_dimnames = getAttrib(sexp_matrix, R_DimNamesSymbol);
     if (!isNull(sexp_dimnames))
-      em->sexp_sample_names = VECTOR_ELT(sexp_dimnames, 1);
+      em->sample_names = VECTOR_ELT(sexp_dimnames, 1);
     
   }
   
@@ -586,7 +552,7 @@ static void parse_dgeMatrix (ecomatrix_t *em, SEXP sexp_dgeMatrix, int margin) {
     em->n_otus    = n_cols; // OTUs are in columns
     
     if (!isNull(sexp_dimnames))
-      em->sexp_sample_names = VECTOR_ELT(sexp_dimnames, 0);
+      em->sample_names = VECTOR_ELT(sexp_dimnames, 0);
     
   }
   else { // margin == 2
@@ -595,7 +561,7 @@ static void parse_dgeMatrix (ecomatrix_t *em, SEXP sexp_dgeMatrix, int margin) {
     em->n_otus    = n_rows; // OTUs are in rows
     
     if (!isNull(sexp_dimnames))
-      em->sexp_sample_names = VECTOR_ELT(sexp_dimnames, 1);
+      em->sample_names = VECTOR_ELT(sexp_dimnames, 1);
     
   }
   
@@ -641,7 +607,7 @@ static void parse_slam (ecomatrix_t *em, SEXP sexp_slam_mtx, int margin) {
     otu_in        = j_in;
 
     if (!isNull(sexp_dimnames))
-      em->sexp_sample_names = PROTECT(VECTOR_ELT(sexp_dimnames, 0));
+      em->sample_names = PROTECT(VECTOR_ELT(sexp_dimnames, 0));
   }
 
   else {
@@ -652,7 +618,7 @@ static void parse_slam (ecomatrix_t *em, SEXP sexp_slam_mtx, int margin) {
     otu_in        = i_in;
 
     if (!isNull(sexp_dimnames))
-      em->sexp_sample_names = PROTECT(VECTOR_ELT(sexp_dimnames, 1));
+      em->sample_names = PROTECT(VECTOR_ELT(sexp_dimnames, 1));
   }
 
 
@@ -696,7 +662,7 @@ static void parse_dgTMatrix (ecomatrix_t *em, SEXP sexp_dgTMatrix, int margin) {
     em->n_otus            = n_cols; // OTUs are in columns
     sam_in                = i_in;
     otu_in                = j_in;
-    em->sexp_sample_names = VECTOR_ELT(sexp_dimnames, 0);
+    em->sample_names = VECTOR_ELT(sexp_dimnames, 0);
   }
 
   else { // margin == 2
@@ -705,7 +671,7 @@ static void parse_dgTMatrix (ecomatrix_t *em, SEXP sexp_dgTMatrix, int margin) {
     em->n_otus            = n_rows; // OTUs are in rows
     sam_in                = j_in;
     otu_in                = i_in;
-    em->sexp_sample_names = VECTOR_ELT(sexp_dimnames, 1);
+    em->sample_names = VECTOR_ELT(sexp_dimnames, 1);
   }
 
 
@@ -743,7 +709,7 @@ static void parse_dgCMatrix (ecomatrix_t *em, SEXP sexp_dgCMatrix, int margin) {
 
     em->n_samples         = n_rows; // samples are in rows
     em->n_otus            = n_cols; // OTUs are in columns
-    em->sexp_sample_names = VECTOR_ELT(sexp_dimnames, 0);
+    em->sample_names = VECTOR_ELT(sexp_dimnames, 0);
 
     import_csc_by_row(em, i_in, INTEGER(sexp_dgc_p), sexp_dgc_x);
   }
@@ -756,7 +722,7 @@ static void parse_dgCMatrix (ecomatrix_t *em, SEXP sexp_dgCMatrix, int margin) {
     em->n_otus            = n_rows; // OTUs are in rows
     em->pos_vec           = INTEGER(sexp_dgc_p);
     em->otu_vec           = i_in;
-    em->sexp_sample_names = VECTOR_ELT(sexp_dimnames, 1);
+    em->sample_names = VECTOR_ELT(sexp_dimnames, 1);
 
     assign_sparse_vals(em, sexp_dgc_x);
   }
@@ -794,7 +760,7 @@ ecomatrix_t* new_ecomatrix(SEXP sexp_matrix, SEXP sexp_margin) {
   em->otu_vec           = NULL;
   em->val_vec           = NULL;
   em->clr_vec           = NULL;
-  em->sexp_sample_names = R_NilValue;
+  em->sample_names = R_NilValue;
   
   parse_func(em, sexp_matrix, margin);
 
