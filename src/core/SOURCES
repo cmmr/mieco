@@ -9,6 +9,7 @@ gower.c
 indicator_species.c
 knn.c
 lanczos.c
+longitudinal.c
 lowess.c
 mantel.c
 memory.c

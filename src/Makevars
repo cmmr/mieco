@@ -180,6 +180,7 @@ OBJECTS = \
   core/indicator_species.o \
   core/knn.o \
   core/lanczos.o \
+  core/longitudinal.o \
   core/lowess.o \
   core/mantel.o \
   core/memory.o \
