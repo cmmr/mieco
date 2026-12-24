@@ -2,6 +2,7 @@ ancom.c
 coda_diagnostics.c
 da_tests.c
 decontam.c
+deseq2.c
 ecomatrix.c
 edger.c
 edger_disp.c

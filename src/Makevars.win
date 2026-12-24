@@ -175,6 +175,7 @@ OBJECTS = \
   core/coda_diagnostics.o \
   core/da_tests.o \
   core/decontam.o \
+  core/deseq2.o \
   core/ecomatrix.o \
   core/edger.o \
   core/edger_disp.o \
