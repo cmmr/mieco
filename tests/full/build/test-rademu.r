@@ -298,6 +298,25 @@
   expect_identical(e$arg, 'covariate')
   expect_true(grepl("\"age\" was not tested, so it has no p-values to plot; `score_tests` asked for 'gb' only. To test it, run", conditionMessage(e), fixed = TRUE))
   expect_true(any(grepl('1 of 2 tested features|0 of 2 tested features', drawn(plot_volcano(p)))))
+
+  # da_sensitivity() of tests of some covariates only: a covariate not tested
+  # has curves, which say so, and no heatmap ("no feature rejected").
+  sa <- da_sensitivity(L$Y, 'rademu', groups = 'g', given = 'age', data = L$data, constraint_param = c(0.1, 1), score_tests = 'age', cpus = 1)
+  ss <- attr(sa, 'summary')
+  expect_true(all(is.na(ss$passed[ss$covariate == 'gb'])) && !anyNA(ss$passed[ss$covariate == 'age']))
+  expect_false(any(ss$robust[ss$covariate == 'gb']))
+  expect_true(any(grepl('covariate age', drawn(plot_heatmap(sa)), fixed = TRUE)))   # by default, the one tested
+  e <- tryCatch(plot_heatmap(sa, covariate = 'gb'), mieco_input_error = identity)
+  expect_identical(e$arg, 'covariate')
+  expect_true(startsWith(conditionMessage(e), "`covariate` \"gb\" was not tested, so no run has a decision to show; `score_tests` asked for 'age' only. To test it, run"))
+  expect_true('Not tested: estimates only' %in% drawn(plot_curve(sa, covariate = 'gb')))
+  expect_true('Filled: rejected; bold: the same decision in every run' %in% drawn(plot_curve(sa)))
+  # Of some features only: those alone.
+  sf <- da_sensitivity(L$Y, 'rademu', groups = 'g', data = L$data, constraint_param = c(0.1, 1), alpha = 1e-9,
+                       score_tests = data.frame(covariate = 'gb', feature = c('t3', 't5')), cpus = 1)
+  sw <- drawn(plot_heatmap(sf))
+  expect_true('No tested feature rejected in any run' %in% sw)
+  expect_identical(intersect(paste0('t', 1:12), sw), c('t3', 't5'))
   a <- rademu(L$Y, ~ g + age, L$data, cpus = 1, score_tests = data.frame(covariate = 'age', feature = 't3'))
   expect_true(any(grepl('^age: . of 1 tested features', drawn(plot_volcano(a)))))
   s <- rademu(L$Y, ~ g + age, L$data, cpus = 1, split = rep(c('u', 'v'), length.out = nrow(L$Y)), score_tests = 'g')

@@ -4146,3 +4146,7 @@
   * A rule's message no longer says that `split` is not given, nor that an
     argument is given which it names already: `` "`groups` must be the same in
     all the samples of each of `plots`: ..." ``.
+  * The heatmap of a `da_sensitivity()` of `rademu()` shows the covariates that
+    `score_tests` had tested; another one is an error on `covariate`, not "No
+    feature rejected in any run", and its curves say that they are estimates
+    only. `summary$passed` is `NA` for what no run tested.
