@@ -4,6 +4,7 @@ da_tests.c
 decontam.c
 ecomatrix.c
 edger_glm.c
+fastancom.c
 gower.c
 icamp.c
 knn.c
