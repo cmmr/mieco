@@ -125,7 +125,7 @@ const char *mieco_version (void) {
 //======================================================
 // The call.
 //======================================================
-extern int mi_call_depth;   // value.c
+extern MI_THREAD_LOCAL int mi_call_depth;   // value.c
 
 static mi_pool *result_pool = NULL;
 

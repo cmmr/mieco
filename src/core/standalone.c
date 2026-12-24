@@ -14,14 +14,6 @@
 
 #include <stdio.h>  // fputs
 
-#if defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L && !defined(__STDC_NO_THREADS__)
-#  define MI_THREAD_LOCAL _Thread_local
-#elif defined(__GNUC__) || defined(__clang__)
-#  define MI_THREAD_LOCAL __thread
-#else
-#  define MI_THREAD_LOCAL
-#endif
-
 #define MI_MSG_LEN 8192  // As runtime.c's.
 
 
@@ -216,6 +208,8 @@ int mieco_call (const char *fn, const mi_node *args, mi_pool *pool, mi_node **re
     mi_call_reset();
     res = mi_call(fn, args, pool);
   }
+  // Over, however it ended: an error leaves the count of calls as it was.
+  mi_call_reset();
   int status = mi_end();
   if (status == MI_OK && result) *result = res;
   return status;

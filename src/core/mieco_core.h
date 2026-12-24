@@ -70,6 +70,15 @@
 #  define M_SQRT2 1.414213562373095048801688724210
 #endif
 
+// A variable of which each thread has its own.
+#if defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L && !defined(__STDC_NO_THREADS__)
+#  define MI_THREAD_LOCAL _Thread_local
+#elif defined(__GNUC__) || defined(__clang__)
+#  define MI_THREAD_LOCAL __thread
+#else
+#  define MI_THREAD_LOCAL
+#endif
+
 #if defined(__GNUC__) || defined(__clang__)
 #  define MI_NORET __attribute__((noreturn))
 #  define MI_PRINTF(fmt, args) __attribute__((format(printf, fmt, args)))

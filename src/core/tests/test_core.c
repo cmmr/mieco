@@ -389,6 +389,11 @@ static void test_nodes (void) {
   CHECK(strstr(mieco_error(), "no function") != NULL && mieco_error_arg() == NULL);
   CHECK(mieco_call(".echo", m, pool, &res) == MIECO_INPUT_ERROR);   // Not a list.
 
+  // After a call that failed, no call is running: a pool that can't give
+  // memory says so with NULL, and doesn't raise an error with nowhere to go.
+  CHECK(mi_pool_alloc(pool, SIZE_MAX / 2, 8) == NULL);
+  CHECK(mi_node_new(pool, MI_T_DOUBLE, SIZE_MAX / 4) == NULL);
+
   // ... and one that works after them.
   CHECK(mieco_call(".echo", args, pool, &res) == MIECO_OK && mi_node_identical(res, args));
   CHECK(strcmp(mieco_version(), "0.1.0") == 0 || strchr(mieco_version(), '.') != NULL);

@@ -19,9 +19,12 @@ struct mi_pool {
   pool_block_t *blocks;
 };
 
-// Above 0 while a call runs (call.c): then no memory is an error of the
-// call's, raised as any other; outside a call, a NULL for the binding.
-int mi_call_depth = 0;
+// Above 0 while a call runs (call.c) on this thread: then no memory is an
+// error of the call's, raised as any other; outside a call, and on any
+// other thread, a NULL for the binding. Each thread has its own, so that
+// a binding that builds nodes on one thread while another's call runs
+// never jumps into that call.
+MI_THREAD_LOCAL int mi_call_depth = 0;
 
 // # nocov start: R's calls have no pool (test_core.c)
 mi_pool *mi_pool_new (void) {
