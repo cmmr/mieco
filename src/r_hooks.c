@@ -2,6 +2,7 @@
 // Licensed under the MIT License: https://opensource.org/license/mit
 
 #include "mieco.h"
+#include "size_factors.h"
 #include <Rmath.h>
 
 
@@ -55,6 +56,16 @@ static double r_dnorm (double x, double mu, double sigma, int give_log) {
   return dnorm(x, mu, sigma, give_log);
 }
 
+// The samples' names, for the errors of the size factors:
+// em->sample_names is a character vector, or NULL.
+static const char *r_sample_name (const ecomatrix_t *em, int s) {
+  SEXP nm = (SEXP) em->sample_names;
+  if (nm != R_NilValue && TYPEOF(nm) == STRSXP && s < XLENGTH(nm) &&
+      STRING_ELT(nm, s) != NA_STRING)
+    return CHAR(STRING_ELT(nm, s));
+  return NULL;
+}
+
 void init_r_hooks (void) {
   mi_hooks_t h = {
     r_alloc, r_error, r_input_error, r_warning,
@@ -84,4 +95,6 @@ void init_r_hooks (void) {
     lchoose
   };
   mi_set_math(&m);
+
+  sf_set_sample_name(r_sample_name);
 }

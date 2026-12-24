@@ -201,5 +201,6 @@ OBJECTS = \
   core/rng_dist.o \
   core/root_midpoint.o \
   core/runtime.o \
+  core/size_factors.o \
   core/valencia.o
 # END objects
