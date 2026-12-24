@@ -186,6 +186,7 @@ OBJECTS = \
   core/null_models.o \
   core/parallel.o \
   core/pcg_basic.o \
+  core/permanova.o \
   core/permute.o \
   core/rank_tests.o \
   core/rng_binomial.o \
