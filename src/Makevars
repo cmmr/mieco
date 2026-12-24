@@ -173,6 +173,7 @@ OBJECTS = \
   core/alpha_tests.o \
   core/anosim.o \
   core/assoc_cohesion.o \
+  core/assoc_network.o \
   core/assoc_rmt.o \
   core/bioenv.o \
   core/composition_power.o \
@@ -195,6 +196,7 @@ OBJECTS = \
   core/moran_i.o \
   core/mrpp.o \
   core/nb_glm.o \
+  core/network_robustness.o \
   core/norm_css.o \
   core/null_models.o \
   core/parallel.o \

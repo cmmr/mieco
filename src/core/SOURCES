@@ -2,6 +2,7 @@ alpha_clme.c
 alpha_tests.c
 anosim.c
 assoc_cohesion.c
+assoc_network.c
 assoc_rmt.c
 bioenv.c
 composition_power.c
@@ -24,6 +25,7 @@ mirkat.c
 moran_i.c
 mrpp.c
 nb_glm.c
+network_robustness.c
 norm_css.c
 null_models.c
 parallel.c
