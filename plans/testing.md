@@ -45,8 +45,8 @@ file says why, how the existing tests were moved, and what was measured.
   naming it.
 - `tests/full/` keeps what both tiers share: `helper.r` (the runner
   sources it), `expected/` (fixtures), `schema_probes.r`,
-  `schema_needs.r`, `regression.r` and `alpha_gam_mgcv.r`. Tests read
-  them through `../`.
+  `schema_needs.r`, `regression.r`, `alpha_gam_mgcv.r` and
+  `schema_json.r`. Tests read them through `../`.
 - Why directories, not an environment variable read inside each file
   (lme4's way) or tinytest's `at_home()` alone: the tier of a test is
   where its file is, visible in a listing and in a diff; R CMD check, covr
@@ -699,7 +699,7 @@ before.
 
 ## Every file
 
-Before: the old `tests/full/test-<name>.r`. "split": a file in each tier; CPU time of the test code, as above. `test-probes.r` is new.
+Before: the old `tests/full/test-<name>.r`. "split": a file in each tier; CPU time of the test code, as above. `test-probes.r` is new; so, later, is `test-schema_json.r` (build, 2026-12-24: 12 checks, about 12 s, nearly all of it `mieco_schema()` for every function, which later files then have cached).
 
 | File | Tier | Checks before | Build checks | Validation checks | CPU s before | Build CPU s | Validation CPU s |
 |:-----|:-----|------:|------:|------:|------:|------:|------:|
