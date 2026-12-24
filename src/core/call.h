@@ -8,6 +8,7 @@
 
 #include "mieco_core.h"
 #include "mieco_api.h"
+#include "frame.h"
 
 // A function the core runs by name: `run` gets the arguments (a list node
 // with names, or a null node) and returns the result, made in
@@ -16,7 +17,14 @@
 typedef struct {
   const char *name;
   mi_node  *(*run)(const mi_node *args);
+  const mi_arg_t *args;   // Its arguments (frame.h); NULL for a test's.
 } mi_fn_t;
+
+// The functions, by family: a table each, ending with a NULL name.
+extern const mi_fn_t FNS_ALPHA[];   // call_alpha.c
+
+// The arguments of function `fn`, or NULL.
+const mi_arg_t *mi_fn_args(const char *fn);
 
 // Where the running call's result goes: the binding's pool, or NULL for
 // the call's own memory.

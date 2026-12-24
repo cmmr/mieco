@@ -500,3 +500,65 @@ void cpu_info(int *p) {
   p[4] = forked;
   p[5] = pthreads;
 }
+
+
+//======================================================
+// cpu_limits() of R/cpus.r, as far as a program that is
+// not R needs it: the machine, the affinity and the quota,
+// and the CPUs that a job scheduler gave the process. It
+// leaves out R's options, the settings of parallelly, and
+// what is read from files (SGE's hosts, HTCondor's ads).
+//======================================================
+static int set_cap = 0, set_dflt = 0;
+
+void set_cpu_limits(int cap, int dflt) {
+  set_cap  = cap;
+  set_dflt = dflt;
+}
+
+// # nocov start: R's binding sets the limits
+// A count from an environment variable, or MI_NA_INT.
+static int env_count(const char *name) {
+  const char *val = getenv(name);
+  if (!val) return MI_NA_INT;
+  char  *end;
+  double x = strtod(val, &end);
+  if (end == val || end[strspn(end, " \t")] || !(x >= 1 && x <= INT_MAX)) return MI_NA_INT;
+  return (int) x;
+}
+
+static int smaller(int a, int b) {
+  return b == MI_NA_INT ? a : b < a ? b : a;
+}
+
+static void own_limits(int *cap, int *dflt) {
+
+  int info[6];
+  cpu_info(info);
+  if (!info[5]) { *cap = *dflt = 1; return; }
+
+  int n = smaller(smaller(info[0], info[2]), info[3]);
+  static const char *const vars[] = {
+    "R_MIECO_CPUS", "LSB_DJOB_NUMPROC", "PJM_VNODE_CORE", "PJM_PROC_BY_NODE",
+    "PBS_NUM_PPN", "NCPUS", "NSLOTS" };
+  for (size_t k = 0; k < sizeof(vars) / sizeof(vars[0]); k++)
+    n = smaller(n, env_count(vars[k]));
+
+  // Slurm: a job step's CPUs per task; in the batch script, the node's.
+  int task = env_count("SLURM_CPUS_PER_TASK"), node = env_count("SLURM_CPUS_ON_NODE");
+  if (getenv("SLURM_STEP_ID")) n = smaller(n, task != MI_NA_INT ? task : node);
+  else                         n = smaller(n, node != MI_NA_INT ? node : task);
+
+  // R CMD check's.
+  const char *chk = getenv("_R_CHECK_LIMIT_CORES_");
+  if (chk && *chk && strcmp(chk, "false") != 0 && strcmp(chk, "FALSE") != 0) n = smaller(n, 2);
+
+  *cap  = n;
+  *dflt = info[4] ? 1 : smaller(n, env_count("MC_CORES"));   // info[4]: forked
+}
+// # nocov end
+
+void cpu_limits(int *cap, int *dflt) {
+  if (set_cap > 0) { *cap = set_cap; *dflt = set_dflt; }
+  else             own_limits(cap, dflt); // # nocov
+}

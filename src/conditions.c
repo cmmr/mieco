@@ -21,15 +21,25 @@ NORET void mieco_input_error(const char *arg, const char *sample, const char *fm
   va_start(ap, fmt);
   vsnprintf(msg, sizeof(msg), fmt, ap);
   va_end(ap);
+  mieco_class_error(NULL, arg, sample, msg);
+}
 
+
+//======================================================
+// The same with its message whole, and of the class
+// `cls` too (such as "mieco_norm_error"), or NULL.
+//======================================================
+NORET void mieco_class_error(const char *cls, const char *arg, const char *sample, const char *msg) {
   SEXP ns   = PROTECT(R_FindNamespace(PROTECT(mkString("mieco"))));
   SEXP smsg = PROTECT(mkString(msg));
   SEXP sarg = PROTECT(arg    ? mkString(arg)    : R_NilValue);
   SEXP ssam = PROTECT(sample ? mkString(sample) : R_NilValue);
-  SEXP call = PROTECT(lang4(install("stop_input"), smsg, sarg, ssam));
+  SEXP scls = PROTECT(cls    ? mkString(cls)    : R_NilValue);
+  SEXP call = PROTECT(lang5(install("stop_input"), smsg, sarg, ssam, scls));
   SET_TAG(CDDR(call), install("arg"));
   SET_TAG(CDR(CDDR(call)), install("samples"));
+  SET_TAG(CDDR(CDDR(call)), install("class"));
   eval(call, ns);
-  UNPROTECT(6);                           // # nocov start
+  UNPROTECT(7);                           // # nocov start
   error("%s", msg);
 }                                         // # nocov end

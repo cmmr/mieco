@@ -23,7 +23,7 @@ NORET static void r_error (const char *msg) {
 }
 
 NORET static void r_input_error (const char *arg, const char *sample, const char *msg) {
-  mieco_input_error(arg, sample, "%s", msg);
+  mieco_class_error(mi_error_class(), arg, sample, msg);
 }
 
 static void r_warning (const char *msg) {

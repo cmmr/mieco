@@ -158,6 +158,13 @@ void  mi_release(void *mark);
 MI_NORET void mi_error(const char *fmt, ...) MI_PRINTF(1, 2);
 MI_NORET void mi_input_error(const char *arg, const char *sample, const char *fmt, ...) MI_PRINTF(3, 4);
 void  mi_warning(const char *fmt, ...) MI_PRINTF(1, 2);
+
+// An input error of a kind that callers tell from the others by its class
+// (R's conditions: "mieco_norm_error"). `cls` is a string constant, which
+// the binding's input_error() hook reads with mi_error_class(): NULL for
+// any other error.
+MI_NORET void mi_class_error(const char *cls, const char *arg, const char *fmt, ...) MI_PRINTF(3, 4);
+const char *mi_error_class(void);
 void  mi_check_interrupt(void);
 int   mi_interrupted(void);
 

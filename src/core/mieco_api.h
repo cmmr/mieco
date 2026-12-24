@@ -165,6 +165,9 @@ int mieco_call(const char *fn, const mi_node *args, mi_pool *pool, mi_node **res
 const char *mieco_error(void);
 const char *mieco_error_arg(void);      // NULL if none
 const char *mieco_error_sample(void);   // NULL if none
+// What kind of input error, for those that have a name of their own, which
+// is the condition class R gives them ("mieco_norm_error"); else NULL.
+const char *mieco_error_class(void);
 
 // The same without the guard, for a binding whose hooks leave the call on
 // an error (mi_hooks_t in mieco_core.h). The result is made in `pool`, or

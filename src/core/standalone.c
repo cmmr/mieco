@@ -76,6 +76,7 @@ static void *own_alloc (size_t n, int size) {
 // The current call, under the lock.
 static jmp_buf call_jmp;
 static int     call_active = 0;
+static const char *call_class = NULL;   // A string constant.
 static int     call_status = MI_OK;
 static char    call_msg[MI_MSG_LEN];
 static char    call_arg[256];
@@ -92,6 +93,7 @@ MI_NORET static void own_leave (int status, const char *arg, const char *sample,
     abort();
   }
   call_status = status;
+  call_class  = status == MI_INPUT_ERROR ? mi_error_class() : NULL;
   if (msg != call_msg) {
     strncpy(call_msg, msg, MI_MSG_LEN - 1);
     call_msg[MI_MSG_LEN - 1] = '\0';
@@ -148,6 +150,7 @@ static MI_THREAD_LOCAL char last_msg[MI_MSG_LEN];
 static MI_THREAD_LOCAL char last_arg[256];
 static MI_THREAD_LOCAL char last_sample[256];
 static MI_THREAD_LOCAL int  last_has_arg = 0, last_has_sample = 0;
+static MI_THREAD_LOCAL const char *last_class = NULL;
 
 jmp_buf *mi_begin (void) {
   #ifdef HAVE_PTHREAD
@@ -156,6 +159,7 @@ jmp_buf *mi_begin (void) {
   mi_default_hooks(&own_hooks);
   call_active     = 1;
   call_status     = MI_OK;
+  call_class      = NULL;
   call_msg[0]     = '\0';
   call_has_arg    = 0;
   call_has_sample = 0;
@@ -166,6 +170,7 @@ int mi_end (void) {
   int status = call_status;
 
   memcpy(last_msg, call_msg, MI_MSG_LEN);
+  last_class      = call_class;
   last_has_arg    = call_has_arg;
   last_has_sample = call_has_sample;
   if (call_has_arg)    memcpy(last_arg,    call_arg,    sizeof(last_arg));
@@ -185,6 +190,7 @@ static void mi_end_message (int status, const char *msg) {
   (void) status;
   strncpy(last_msg, msg, MI_MSG_LEN - 1);
   last_msg[MI_MSG_LEN - 1] = '\0';
+  last_class      = NULL;
   last_has_arg    = 0;
   last_has_sample = 0;
 }
@@ -218,3 +224,4 @@ int mieco_call (const char *fn, const mi_node *args, mi_pool *pool, mi_node **re
 const char *mieco_error (void)        { return mi_last_error(); }
 const char *mieco_error_arg (void)    { return mi_last_error_arg(); }
 const char *mieco_error_sample (void) { return mi_last_error_sample(); }
+const char *mieco_error_class (void)  { return last_class; }
