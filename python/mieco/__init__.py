@@ -37,7 +37,7 @@ __all__ = [
 # A function for each of the core's. (No name of R's is one of those above.)
 _native = {fn: make_function(fn) for fn in functions() if fn not in __all__}
 globals().update(_native)
-__all__ += _native
+__all__ += list(_native)
 
 
 def __getattr__(name):

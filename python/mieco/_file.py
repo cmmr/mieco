@@ -60,10 +60,7 @@ def scalars(node):
         out = map(number, v.tolist())
     else:
         odd = {float("inf"): '"Inf"', float("-inf"): '"-Inf"'}
-        out = [
-            "null" if na else '"NaN"' if x != x else odd.get(x) or number(x)
-            for x, na in zip(v.tolist(), is_na(v).tolist())
-        ]
+        out = ["null" if na else '"NaN"' if x != x else odd.get(x) or number(x) for x, na in zip(v.tolist(), is_na(v).tolist())]
     return "[" + ",".join(out) + "]"
 
 
@@ -120,7 +117,7 @@ def write_node(node, add):
     if attrs:
         add(',"attributes":{')
         for k, (name, a) in enumerate(attrs.items()):
-            add(f'{"," if k else ""}{text(name)}:')
+            add(f"{',' if k else ''}{text(name)}:")
             write_node(a, add)
         add("}")
     add("}")

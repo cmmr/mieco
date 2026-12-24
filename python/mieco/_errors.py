@@ -1,6 +1,7 @@
 # Copyright (c) 2026 mieco authors
 # Licensed under the MIT License: https://opensource.org/license/mit
 
+
 class Error(RuntimeError):
     """A computation failed, on input that was valid (R's ``mieco_error``)."""
 

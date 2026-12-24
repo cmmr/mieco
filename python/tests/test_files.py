@@ -15,7 +15,7 @@ import pytest
 from conftest import DATA, result_files
 
 import mieco
-from mieco import NA, Node, is_na
+from mieco import NA, is_na
 from mieco._numbers import number
 
 

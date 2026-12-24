@@ -42,11 +42,13 @@ NODES = {
     "logical": Node("logical", int32(0, 1, NA_INT)),
     "integer": Node("integer", int32(0, -5, 2**31 - 1, NA_INT)),
     "double": Node("double", np.array([0.1, -0.0, np.inf, -np.inf, 5e-324, NA, np.nan, -np.nan])),
-    "string": text("a", None, "", "NA", "café 中 🦠", "\"\\/\n\t\x01\x7f"),
+    "string": text("a", None, "", "NA", "café 中 🦠", '"\\/\n\t\x01\x7f'),
     "list": Node("list", [Node("null"), text("a"), Node("list", [Node("double", np.array([NA]))])]),
     "names": Node("double", np.array([1.0, 2.0]), NAMES),
     "matrix": Node(
-        "integer", np.arange(6, dtype=np.int32), {"dim": Node("integer", int32(2, 3)), "dimnames": Node("list", [Node("null"), text("a", "b", "c")])}
+        "integer",
+        np.arange(6, dtype=np.int32),
+        {"dim": Node("integer", int32(2, 3)), "dimnames": Node("list", [Node("null"), text("a", "b", "c")])},
     ),
     "axes": Node(
         "double",
@@ -60,16 +62,25 @@ NODES = {
         {"names": text("n", "f"), "class": text("data.frame"), "row.names": text("r1", "r2")},
     ),
     "numbered frame": Node(
-        "list", [Node("logical", int32(1, NA_INT))], {"names": text("l"), "class": text("data.frame"), "row.names": Node("integer", int32(1, 2))}
+        "list",
+        [Node("logical", int32(1, NA_INT))],
+        {"names": text("l"), "class": text("data.frame"), "row.names": Node("integer", int32(1, 2))},
     ),
     "dist": Node(
         "double",
         np.array([0.5, NA, np.nan]),
-        {"Size": Node("integer", int32(3)), "Labels": text("a", "b", "c"), "Diag": Node("logical", int32(0)), "class": text("mieco", "dist")},
+        {
+            "Size": Node("integer", int32(3)),
+            "Labels": text("a", "b", "c"),
+            "Diag": Node("logical", int32(0)),
+            "class": text("mieco", "dist"),
+        },
     ),
     "formula": Node("formula", ["y ~ x + `Body Site`"], {"class": text("formula")}),
     "language": Node("language", ["f(x, n = 2)"]),
-    "attributes of attributes": Node("double", np.array([1.0]), {"extra": Node("list", [text("b")], {"names": text("n"), "note": text(None)})}),
+    "attributes of attributes": Node(
+        "double", np.array([1.0]), {"extra": Node("list", [text("b")], {"names": text("n"), "note": text(None)})}
+    ),
     "no logicals": Node("logical", int32()),
     "no integers": Node("integer", int32()),
     "no doubles": Node("double", np.empty(0)),

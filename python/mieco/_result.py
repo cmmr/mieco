@@ -226,7 +226,9 @@ class Result:
         if node.type == "list":
             n = len(node)
             info.append(
-                f"{len(node.values[0]) if n else node.row_names or 0} rows: {self._parts()}" if is_frame(node) else f"a list: {self._parts()}"
+                f"{len(node.values[0]) if n else node.row_names or 0} rows: {self._parts()}"
+                if is_frame(node)
+                else f"a list: {self._parts()}"
             )
         elif "dist" in self.r_class:
             info.append(f"distances between {int(node.attrs['Size'].values[0])} items{preview(self.labels)}")
@@ -277,7 +279,11 @@ def frame(node):
     import pandas as pd
 
     rows = node.row_names
-    index = pd.Index(rows, dtype=object) if isinstance(rows, list) else pd.RangeIndex(rows if rows is not None else len(node.values[0]) if len(node) else 0)
+    index = (
+        pd.Index(rows, dtype=object)
+        if isinstance(rows, list)
+        else pd.RangeIndex(rows if rows is not None else len(node.values[0]) if len(node) else 0)
+    )
     cols = []
     for v in node.values:
         s = pd.Series(series(v))
