@@ -98,7 +98,7 @@
 #define SKNN_MINK   1e-3
 
 
-#define col_start dist_col_start // mieco.h
+#define col_start dist_col_start // mieco_core.h
 
 
 //======================================================
