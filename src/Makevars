@@ -207,6 +207,7 @@ OBJECTS = \
   core/rng_dist.o \
   core/rpca.o \
   core/rpca_joint.o \
+  core/rpca_phylo.o \
   core/runtime.o \
   core/tsne.o \
   core/umap.o

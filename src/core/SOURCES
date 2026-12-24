@@ -36,6 +36,7 @@ rng_binomial.c
 rng_dist.c
 rpca.c
 rpca_joint.c
+rpca_phylo.c
 runtime.c
 tsne.c
 umap.c

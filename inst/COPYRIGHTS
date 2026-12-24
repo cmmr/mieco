@@ -1132,7 +1132,7 @@ License:
    OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
    OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/rpca_phylo.c R/rpca_phylo.r
+Files: src/rpca_phylo.c src/core/rpca_phylo.c R/rpca_phylo.r
 Copyright: 2019 Cameron Martino
 Comment: Phylogenetic robust Aitchison PCA, ported from gemelli 0.0.13
  (https://github.com/biocore/gemelli): phylogenetic_rpca() in
@@ -1175,7 +1175,8 @@ License:
    OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
    OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/rpca_phylo.c src/root_midpoint.c R/root_midpoint.r
+Files: src/rpca_phylo.c src/core/rpca_phylo.c src/root_midpoint.c
+   R/root_midpoint.r
 Copyright: 2013-- scikit-bio development team
 Comment: The tree operations that gemelli calls follow scikit-bio 0.7.4:
  TreeNode.prune(), TreeNode.assign_ids() and TreeNode.to_array()
@@ -1215,7 +1216,7 @@ License:
    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
    SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/rpca_phylo.c
+Files: src/rpca_phylo.c src/core/rpca_phylo.c
 Copyright: 2016 Daniel McDonald
 Comment: Shearing and collapsing the tree follows BP.shear() and
  BP.collapse() of iow 1.0.8's `bp` module (bp/_bp.pyx), and its
