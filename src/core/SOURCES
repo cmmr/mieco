@@ -1,3 +1,4 @@
+core_occupancy.c
 ecomatrix.c
 edger_glm.c
 feature_prevalence.c

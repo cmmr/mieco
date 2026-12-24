@@ -3191,7 +3191,7 @@ License:
    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
    OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: R/core_occupancy.r src/core_occupancy.c
+Files: R/core_occupancy.r src/core/core_occupancy.c src/core_occupancy.c
 Copyright: 2019 ShadeLab
 Comment: core_occupancy() in R/core_occupancy.r ports the abundance-occupancy
  core prioritization of ShadeLab's script/Core_prioritizing_script.R
@@ -3202,7 +3202,7 @@ Comment: core_occupancy() in R/core_occupancy.r ports the abundance-occupancy
  samples, and the core at the last 2% increase or at the elbow (the
  first-order difference). Restructured for mieco: the curve is a running
  sum of each feature's sum of pairwise differences, computed in
- src/core_occupancy.c (see each file's header for how it differs). The
+ src/core/core_occupancy.c (see each file's header for how it differs). The
  script's sncm.fit.R (Burns et al., no licence) is not ported. The rest of
  these files is Copyright 2026 mieco authors, under the MIT licence above.
 License:
