@@ -208,10 +208,10 @@ matters at thousands of sites (5,000 sites are 12.5 million pairs; R's
 `outer()` would build several n × n matrices). The pairs of the packed
 lower triangle are split into contiguous blocks, one per share of
 `run_parallel()`, each pair computed on its own: results are identical for
-any `cpus`. `src/geographiclib/geodesic.c` and `geodesic.h` are kept
+any `cpus`. `src/core/geographiclib/geodesic.c` and `geodesic.h` are kept
 byte-identical to upstream in a subdirectory (so R does not compile them
 on their own), with their `LICENSE.txt`, and are `#include`d by
-`src/geo_geodesic.c`, which first sets mieco.h's no-FMA-contraction pragma,
+`src/core/geo_geodesic.c`, which first sets mieco.h's no-FMA-contraction pragma,
 so that it applies to them as to all of mieco's C. (Not by `geo_dist.c`
 after `mieco.h`, as first planned: GeographicLib defines `TRUE` and `FALSE`
 as enumerators, which R's headers already define.)
@@ -276,7 +276,7 @@ NAMESPACE (by hand); `R/schema_specs.r` (`units` and the
 `geo_dist` overrides of `method` and `radius`, its return); `R/topics.r`
 (Spatial structure, first); `tests/full/schema_probes.r`; README's and
 pkgdown's lists regenerated from the topics; `NEWS.md`; `inst/COPYRIGHTS`
-(a `Files:` stanza for `src/geographiclib/*`) and `DESCRIPTION` (Charles
+(a `Files:` stanza for `src/core/geographiclib/*`) and `DESCRIPTION` (Charles
 Karney, `cph`); `R/references.r` (karney2013, sinnott1984, moritz2000);
 glossary rows for `units` and `radius` (Earth's radius here; isomap's
 neighbourhood radius is the other sense) and `method` (other); README's

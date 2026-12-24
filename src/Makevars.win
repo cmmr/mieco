@@ -85,7 +85,6 @@ OBJECTS = \
   feature_prevalence.o \
   fixed_math.o \
   geo_dist.o \
-  geo_geodesic.o \
   get.o \
   halla.o \
   hill_extrapolation.o \
@@ -172,26 +171,40 @@ OBJECTS = \
   valencia.o \
   wilcox_dist.o \
   core/alpha_clme.o \
+  core/alpha_div.o \
   core/alpha_tests.o \
   core/anosim.o \
   core/assoc_cohesion.o \
   core/assoc_network.o \
   core/assoc_rmt.o \
+  core/beta_div.o \
   core/bioenv.o \
+  core/composition_barplot.o \
   core/composition_power.o \
+  core/core_occupancy.o \
+  core/cpus.o \
   core/cqr_simplex.o \
   core/cross_assoc.o \
   core/distance_decay.o \
   core/ecomatrix.o \
+  core/ecotree.o \
   core/edger_glm.o \
+  core/euler.o \
   core/feature_lm.o \
   core/feature_lmm.o \
+  core/feature_prevalence.o \
+  core/fixed_math.o \
+  core/geo_dist.o \
+  core/geo_geodesic.o \
   core/gower.o \
   core/halla.o \
+  core/hill_extrapolation.o \
   core/indicator_species.o \
   core/knn.o \
   core/lanczos.o \
   core/lmm_slopes.o \
+  core/log_ratio.o \
+  core/log_ratio_transforms.o \
   core/longitudinal.o \
   core/lowess.o \
   core/mantel.o \
@@ -203,24 +216,42 @@ OBJECTS = \
   core/network_random.o \
   core/network_robustness.o \
   core/norm_css.o \
+  core/normalize.o \
   core/null_models.o \
   core/parallel.o \
   core/pcg_basic.o \
+  core/percentile_norm.o \
   core/permanova.o \
   core/permdisp.o \
   core/permute.o \
+  core/philr.o \
+  core/phylo_signal.o \
+  core/phylo_structure.o \
+  core/plot_tree.o \
   core/power.o \
   core/proportionality.o \
+  core/prune_tree.o \
   core/random_forest.o \
   core/rank_tests.o \
+  core/rarefaction_curve.o \
+  core/rarefied.o \
+  core/rarefy.o \
+  core/read_tree.o \
+  core/replace_zeros.o \
   core/rng_binomial.o \
   core/rng_dist.o \
+  core/root_midpoint.o \
   core/rq_simplex.o \
   core/runtime.o \
   core/secom.o \
   core/simper.o \
+  core/size_factors.o \
   core/sparcc.o \
+  core/species_accumulation.o \
   core/spiec_easi.o \
+  core/ternary_plot.o \
   core/titan.o \
+  core/unifrac.o \
+  core/valencia.o \
   core/wilcox_dist.o
 # END objects

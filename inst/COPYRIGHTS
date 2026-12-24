@@ -21,7 +21,7 @@ License:
    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
    SOFTWARE.
 
-Files: src/fixed_math.c src/core/fixed_math.h
+Files: src/core/fixed_math.c src/fixed_math.c src/core/fixed_math.h
 Copyright: 1999-2022 Arm Limited
 Comment: fx_exp() and fx_powf(), with their tables, are ports of exp() and
  powf() from Arm's Optimized Routines v24.01 (math/exp.c, exp_data.c,
@@ -456,7 +456,7 @@ License:
    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
    SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/alpha_div.c R/alpha_div.r
+Files: src/core/alpha_div.c src/alpha_div.c R/alpha_div.r
 Copyright: 2013-- scikit-bio development team
 Comment: dominance(), gini(), goods_coverage(), heip(), hill(),
  mcintosh_evenness(), pielou(), renyi(), simpson_evenness(), strong(),
@@ -529,7 +529,7 @@ License:
    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
    SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/log_ratio_transforms.c R/log_ratio_transforms.r src/log_ratio.c R/log_ratio.r
+Files: src/core/log_ratio_transforms.c src/log_ratio_transforms.c R/log_ratio_transforms.r src/core/log_ratio.c src/log_ratio.c R/log_ratio.r
  src/proportionality.c src/core/proportionality.c R/proportionality.r src/ancom.c R/ancom.r
  src/dirmult.c R/dirmult_ttest.r
 Copyright: 2013-- scikit-bio development team
@@ -917,7 +917,7 @@ License:
    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
    SOFTWARE.
 
-Files: src/replace_zeros.c R/replace_zeros.r
+Files: src/core/replace_zeros.c src/replace_zeros.c R/replace_zeros.r
 Copyright: 2013-- scikit-bio development team
 Comment: replace_zeros_mult() follows multi_replace() and closure() from
  scikit-bio 0.7.4 (skbio/stats/composition/_base.py), with numpy's pairwise
@@ -952,7 +952,7 @@ License:
    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
    SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/replace_zeros.c src/random_forest.c src/core/random_forest.c
+Files: src/core/replace_zeros.c src/replace_zeros.c src/random_forest.c src/core/random_forest.c
 Copyright: 2005-2025 NumPy Developers
 Comment: np_pairwise_sum() follows pairwise_sum_DOUBLE() from numpy 2.x
  (numpy/_core/src/umath/loops_utils.h.src), the summation np.sum() uses, so
@@ -1174,7 +1174,7 @@ License:
    OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
    OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/rpca_phylo.c src/root_midpoint.c R/root_midpoint.r
+Files: src/rpca_phylo.c src/core/root_midpoint.c src/root_midpoint.c R/root_midpoint.r
 Copyright: 2013-- scikit-bio development team
 Comment: The tree operations that gemelli calls follow scikit-bio 0.7.4:
  TreeNode.prune(), TreeNode.assign_ids() and TreeNode.to_array()
@@ -1183,7 +1183,7 @@ Comment: The tree operations that gemelli calls follow scikit-bio 0.7.4:
  root_midpoint() is a C port of TreeNode.root_at_midpoint(), with
  maxdist(), unroot(), insert() and unrooted_move() (skbio/tree/_tree.py,
  scikit-bio 0.7.4), restructured for mieco's edge matrices. The rest of
- src/root_midpoint.c and R/root_midpoint.r is Copyright 2026 mieco
+ src/core/root_midpoint.c and R/root_midpoint.r is Copyright 2026 mieco
  authors, under the MIT license above.
 License:
    Copyright (c) 2013--, scikit-bio development team.
@@ -1693,10 +1693,10 @@ License:
    INCIDENTAL, OR CONSEQUENTIAL DAMAGES ARISING IN ANY WAY OUT OF THE USE
    OF THE PACKAGE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/valencia.c R/valencia.r data/valencia_centroids.rda
+Files: src/core/valencia.c src/valencia.c R/valencia.r data/valencia_centroids.rda
    tests/full/expected/valencia.rds
 Copyright: 2023 ravel-lab
-Comment: valencia() in src/valencia.c and R/valencia.r is a C and R port of
+Comment: valencia() in src/core/valencia.c and R/valencia.r is a C and R port of
  the similarity, assignment and score steps of Valencia.py from VALENCIA
  (github.com/ravel-lab/VALENCIA, commit 8559d45), with the reference scores
  and colours of its plot. data/valencia_centroids.rda holds VALENCIA's
@@ -1730,7 +1730,7 @@ License:
    SOFTWARE.
 
 
-Files: src/beta_div.c R/beta_partition.r
+Files: src/core/beta_div.c src/beta_div.c R/beta_partition.r
 Copyright: 2020 Kyle Bittinger
 Comment: The turnover, nestedness, balanced-variation and abundance-gradient
  components of beta diversity (sorensen_turnover(), ..., soergel_gradient(),
@@ -1806,11 +1806,11 @@ License:
    ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
    POSSIBILITY OF SUCH DAMAGE.
 
-Files: R/core_features.r src/feature_prevalence.c
+Files: R/core_features.r src/core/feature_prevalence.c src/feature_prevalence.c
 Copyright: 2016-2026 QIIME 2 development team
  2011-2017 Leo Lahti, Sudarshan Shetty, Jarkko Salojarvi
 Comment: core_features() and core_abundance() in R/core_features.r, and the
- kernel in src/feature_prevalence.c, port the rules of q2-feature-table
+ kernel in src/core/feature_prevalence.c, port the rules of q2-feature-table
  2026.10.1's core-features (github.com/qiime2/q2-feature-table,
  q2_feature_table/_core_features/_visualizer.py, BSD-3-Clause): a feature
  is core at fraction f when it is present in at least f * n samples, at the
@@ -2550,7 +2550,7 @@ Files: src/core/null_models.c
 Copyright: 2009 Campbell O. Webb, David D. Ackerly, Steven W. Kembel
 Comment: The independent and trial swaps of mpd_ses(), mntd_ses() and
  nodf_test() (null_swap_attempt() in src/core/null_models.c, moved there from
- src/phylo_structure.c with item 90) are adapted from IndependentSwap() and
+ src/core/phylo_structure.c with item 90) are adapted from IndependentSwap() and
  TrialSwap() in phylocom 4.2's src/combase.c (github.com/phylocom/phylocom;
  its manual, section "Legal", gives the BSD 3-clause license), restructured
  for mieco: a presence map per thread, PCG random numbers, and each null
@@ -3065,13 +3065,13 @@ License:
    TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
    SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-Files: src/geographiclib/geodesic.c src/geographiclib/geodesic.h src/geo_geodesic.c
+Files: src/core/geographiclib/geodesic.c src/core/geographiclib/geodesic.h src/core/geo_geodesic.c
 Copyright: 2012-2025 Charles Karney <karney@alum.mit.edu>
 Comment: geo_dist(method = 'geodesic') calls geod_init() and geod_inverse()
  of GeographicLib's C library, version 2.2.0 (src/geodesic.c and
  src/geodesic.h of github.com/geographiclib/geographiclib-c, MIT), kept
- unmodified in src/geographiclib/ with their LICENSE.txt, and compiled by
- src/geo_geodesic.c. The haversine of src/geo_dist.c is mieco's own,
+ unmodified in src/core/geographiclib/ with their LICENSE.txt, and compiled by
+ src/core/geo_geodesic.c. The haversine of src/core/geo_dist.c is mieco's own,
  written from Sinnott (1984); geosphere and fields (GPL), whose outputs are
  compared in tests/full/expected/geo_dist.rds (data-raw/expected/geo_dist.r,
  not in the built package), were not read.
@@ -3115,10 +3115,10 @@ License:
 
    Copyright (c) 2026 moxi authors
 
-Files: src/percentile_norm.c R/percentile_norm.r
+Files: src/core/percentile_norm.c src/percentile_norm.c R/percentile_norm.r
 Copyright: 2016 Claire Duvallet
  2001-2002 Enthought, Inc.; 2003 SciPy Developers
-Comment: percentile_norm() and src/percentile_norm.c port the percentile
+Comment: percentile_norm() and src/core/percentile_norm.c port the percentile
  normalization of q2-perc-norm (github.com/cduvallet/q2-perc-norm, commit
  f8492bc of 2025-08-22, q2_perc_norm/_methods.py, BSD-3-Clause):
  _percentile_normalize_one_df() and percentile_normalize(), with
@@ -3191,7 +3191,7 @@ License:
    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
    OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: R/core_occupancy.r src/core_occupancy.c
+Files: R/core_occupancy.r src/core/core_occupancy.c src/core_occupancy.c
 Copyright: 2019 ShadeLab
 Comment: core_occupancy() in R/core_occupancy.r ports the abundance-occupancy
  core prioritization of ShadeLab's script/Core_prioritizing_script.R
@@ -3202,7 +3202,7 @@ Comment: core_occupancy() in R/core_occupancy.r ports the abundance-occupancy
  samples, and the core at the last 2% increase or at the elbow (the
  first-order difference). Restructured for mieco: the curve is a running
  sum of each feature's sum of pairwise differences, computed in
- src/core_occupancy.c (see each file's header for how it differs). The
+ src/core/core_occupancy.c (see each file's header for how it differs). The
  script's sncm.fit.R (Burns et al., no licence) is not ported. The rest of
  these files is Copyright 2026 mieco authors, under the MIT licence above.
 License:
@@ -3419,7 +3419,7 @@ License:
    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
    SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/euler.c R/plot_euler.r
+Files: src/core/euler.c src/euler.c R/plot_euler.r
 Copyright: 2025 Johan Larsson
 Comment: The fit of area-proportional Euler diagrams follows eunoia 1.12.1
  (https://github.com/jolars/eunoia, crates.io's eunoia-1.12.1.crate, commit
