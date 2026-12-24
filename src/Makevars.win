@@ -177,6 +177,7 @@ OBJECTS = \
   core/dbrda.o \
   core/ecomatrix.o \
   core/edger_glm.o \
+  core/envfit.o \
   core/gower.o \
   core/knn.o \
   core/lanczos.o \

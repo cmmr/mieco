@@ -4,6 +4,7 @@ coinertia.c
 dbrda.c
 ecomatrix.c
 edger_glm.c
+envfit.c
 gower.c
 knn.c
 lanczos.c
