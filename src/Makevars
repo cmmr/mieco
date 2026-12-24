@@ -169,20 +169,56 @@ OBJECTS = \
   unifrac.o \
   valencia.o \
   wilcox_dist.o \
+  core/alpha_clme.o \
+  core/alpha_tests.o \
+  core/anosim.o \
+  core/assoc_cohesion.o \
+  core/assoc_network.o \
+  core/assoc_rmt.o \
+  core/bioenv.o \
+  core/composition_power.o \
+  core/cqr_simplex.o \
+  core/cross_assoc.o \
+  core/distance_decay.o \
   core/ecomatrix.o \
   core/edger_glm.o \
+  core/feature_lm.o \
+  core/feature_lmm.o \
   core/gower.o \
+  core/halla.o \
+  core/indicator_species.o \
   core/knn.o \
   core/lanczos.o \
+  core/lmm_slopes.o \
+  core/longitudinal.o \
+  core/lowess.o \
+  core/mantel.o \
   core/memory.o \
+  core/mirkat.o \
+  core/moran_i.o \
+  core/mrpp.o \
   core/nb_glm.o \
+  core/network_random.o \
+  core/network_robustness.o \
   core/norm_css.o \
   core/null_models.o \
   core/parallel.o \
   core/pcg_basic.o \
+  core/permanova.o \
+  core/permdisp.o \
   core/permute.o \
+  core/power.o \
+  core/proportionality.o \
+  core/random_forest.o \
   core/rank_tests.o \
   core/rng_binomial.o \
   core/rng_dist.o \
-  core/runtime.o
+  core/rq_simplex.o \
+  core/runtime.o \
+  core/secom.o \
+  core/simper.o \
+  core/sparcc.o \
+  core/spiec_easi.o \
+  core/titan.o \
+  core/wilcox_dist.o
 # END objects

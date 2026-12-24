@@ -254,8 +254,8 @@ License:
 
 
 Files: src/nmds.c src/tsne.c src/isomap.c src/plsda.c src/lda.c R/nmds.r
-   R/mds.r R/tsne.r R/isomap.r R/plsda.r R/lda.r src/random_forest.c
-   R/random_forest.r src/spiec_easi.c
+   R/mds.r R/tsne.r R/isomap.r R/plsda.r R/lda.r src/random_forest.c src/core/random_forest.c
+   R/random_forest.r src/spiec_easi.c src/core/spiec_easi.c
 Copyright: 2007-2026 The scikit-learn developers
 Comment: Ported from scikit-learn 1.9.1: the SMACOF iteration (metric and
    non-metric) and isotonic regression in src/nmds.c (sklearn/manifold/_mds.py,
@@ -496,7 +496,7 @@ License:
    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
    SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/bioenv.c R/bioenv.r
+Files: src/bioenv.c src/core/bioenv.c R/bioenv.r
 Copyright: 2013-- scikit-bio development team
 Comment: bioenv() follows bioenv() from scikit-bio 0.7.4
  (skbio/stats/distance/_bioenv.py).
@@ -530,7 +530,7 @@ License:
    SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 Files: src/log_ratio_transforms.c R/log_ratio_transforms.r src/log_ratio.c R/log_ratio.r
- src/proportionality.c R/proportionality.r src/ancom.c R/ancom.r
+ src/proportionality.c src/core/proportionality.c R/proportionality.r src/ancom.c R/ancom.r
  src/dirmult.c R/dirmult_ttest.r
 Copyright: 2013-- scikit-bio development team
 Comment: alr() and ilr(), with their default (Gram-Schmidt / Helmert) basis,
@@ -579,7 +579,7 @@ License:
    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
    SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/ancombc.c R/ancombc.r R/ancombc_posthoc.r src/secom.c R/secom.r
+Files: src/ancombc.c R/ancombc.r R/ancombc_posthoc.r src/secom.c src/core/secom.c R/secom.r
 Copyright: 2013-- scikit-bio development team; Huang Lin
 Comment: ancombc() and ancombc2() are a C/R port of ancombc(), ancombc2() and
  _ancombc_core() with their helpers (_transform_data(), _estimate_params_dense(),
@@ -952,7 +952,7 @@ License:
    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
    SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/replace_zeros.c src/random_forest.c
+Files: src/replace_zeros.c src/random_forest.c src/core/random_forest.c
 Copyright: 2005-2025 NumPy Developers
 Comment: np_pairwise_sum() follows pairwise_sum_DOUBLE() from numpy 2.x
  (numpy/_core/src/umath/loops_utils.h.src), the summation np.sum() uses, so
@@ -1250,7 +1250,7 @@ License:
    OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
    OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/procrustes.c R/procrustes.r src/ancombc.c src/cross_assoc.c R/cross_assoc.r
+Files: src/procrustes.c R/procrustes.r src/ancombc.c src/cross_assoc.c src/core/cross_assoc.c R/cross_assoc.r
 Copyright: 2001-2002 Enthought, Inc.; 2003 SciPy Developers
 Comment: procrustes() and procrustes_test() follow
  scipy.linalg.orthogonal_procrustes() and scipy.spatial.procrustes() from
@@ -1296,7 +1296,7 @@ License:
    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
    OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/simper.c R/simper.r
+Files: src/simper.c src/core/simper.c R/simper.r
 Copyright: 2017 Nathan Lemoine
 Comment: simper() follows simper() from ecopy 0.1.2.2
  (ecopy/matrix_comp/simper.py), which is distributed under the MIT
@@ -1883,7 +1883,7 @@ License:
    NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
    SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: R/longitudinal.r src/longitudinal.c R/feature_volatility.r
+Files: R/longitudinal.r src/longitudinal.c src/core/longitudinal.c R/feature_volatility.r
 Copyright: 2017-2026 QIIME 2 development team
  2015-2023 University of Washington Interactive Data Lab
  2008-2011 AQR Capital Management, LLC, Lambda Foundry, Inc. and PyData
@@ -2306,7 +2306,7 @@ License:
    INCIDENTAL, OR CONSEQUENTIAL DAMAGES ARISING IN ANY WAY OUT OF THE USE
    OF THE PACKAGE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: R/moran_i.r src/moran_i.c
+Files: R/moran_i.r src/moran_i.c src/core/moran_i.c
 Copyright: 2018 PySAL Developers (esda)
  2007- PySAL Developers (libpysal)
 Comment: moran_i() is a port of esda 2.10.0's Moran (esda/moran.py,
@@ -2350,7 +2350,7 @@ License:
    ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
    POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/random_forest.c
+Files: src/random_forest.c src/core/random_forest.c
 Copyright: 1997-2002 Makoto Matsumoto and Takuji Nishimura
 Comment: The MT19937 generator of random_forest()'s parity mode
  (mt19937_seed(), mt_gen(), mt_next()), as numpy's legacy RandomState carries it
@@ -2869,7 +2869,7 @@ License:
    TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
    SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-Files: R/power.r src/power.c
+Files: R/power.r src/power.c src/core/power.c
 Copyright: 2013-- scikit-bio development team
 Comment: permanova_power() and alpha_power() draw studies as scikit-bio
  0.7.4's subsample_power() does (skbio/stats/power.py: subsample_power(),
@@ -2941,7 +2941,7 @@ License:
    OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
    OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/composition_power.c R/composition_power.r
+Files: src/composition_power.c src/core/composition_power.c R/composition_power.r
 Copyright: 2019 Patricio S. La Rosa, Elena Deych, Sharina Carter,
  Berkley Shands, Dake Yang, William D. Shannon
 Comment: composition_power() is a modified port of HMP 2.0.1's
@@ -3229,7 +3229,7 @@ License:
    TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
    SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-Files: src/network_random.c
+Files: src/network_random.c src/core/network_random.c
 Copyright: 2004-2026 NetworkX Developers
 Comment: assoc_network_random()'s random networks are C ports of NetworkX
  3.7's random_reference() (networkx/algorithms/smallworld.py) and
@@ -3274,7 +3274,7 @@ License:
    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
    OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/halla.c R/halla.r
+Files: src/halla.c src/core/halla.c R/halla.r
 Copyright: 2019 Harvard School of Public Health
 Comment: halla() ports HAllA 0.8.40 (Ghazi et al. 2022;
  https://github.com/biobakery/halla, read from the PyPI sdist): the block
@@ -3311,7 +3311,7 @@ License:
    TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
    SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-Files: src/halla.c
+Files: src/halla.c src/core/halla.c
 Copyright: 2001-2002 Enthought, Inc.; 2003 SciPy Developers
 Comment: halla()'s hierarchical clustering (C_halla_linkage()) is a C port
  of scipy.cluster.hierarchy.linkage() from SciPy 1.18.1 for the methods
