@@ -1,6 +1,7 @@
 capda.c
 cca.c
 coinertia.c
+dbmem.c
 dbrda.c
 ecomatrix.c
 edger_glm.c
