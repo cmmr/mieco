@@ -173,6 +173,7 @@ OBJECTS = \
   wilcox_dist.o \
   core/ancom.o \
   core/coda_diagnostics.o \
+  core/corncob.o \
   core/da_tests.o \
   core/decontam.o \
   core/deseq2.o \

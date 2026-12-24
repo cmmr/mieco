@@ -1,5 +1,6 @@
 ancom.c
 coda_diagnostics.c
+corncob.c
 da_tests.c
 decontam.c
 deseq2.c
