@@ -175,6 +175,7 @@ OBJECTS = \
   core/dbmem.o \
   core/dbrda.o \
   core/diffusion_map.o \
+  core/dpcoa.o \
   core/ecomatrix.o \
   core/edger_glm.o \
   core/envfit.o \
