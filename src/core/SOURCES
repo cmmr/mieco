@@ -45,5 +45,6 @@ rng_dist.c
 rq_simplex.c
 runtime.c
 simper.c
+sparcc.c
 titan.c
 wilcox_dist.c

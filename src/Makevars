@@ -216,6 +216,7 @@ OBJECTS = \
   core/rq_simplex.o \
   core/runtime.o \
   core/simper.o \
+  core/sparcc.o \
   core/titan.o \
   core/wilcox_dist.o
 # END objects
