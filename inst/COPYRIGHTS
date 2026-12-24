@@ -1433,7 +1433,7 @@ License:
    OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
    OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/lefse.c R/lefse.r R/plot_tree.r
+Files: src/core/lefse.c src/lefse.c R/lefse.r R/plot_tree.r
 Copyright: 2012 Nicola Segata and Curtis Huttenhower
 Comment: lefse() and its plot are a C and R port of LEfSe 1.1.2
  (lefse/lefse.py, lefse_run.py, lefse_format_input.py and
