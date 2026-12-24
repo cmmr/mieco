@@ -9,6 +9,7 @@ gower.c
 icamp.c
 knn.c
 lanczos.c
+limma.c
 linda.c
 maaslin2.c
 maaslin3.c
