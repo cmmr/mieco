@@ -183,6 +183,7 @@ OBJECTS = \
   core/parallel.o \
   core/pcg_basic.o \
   core/permute.o \
+  core/procrustes.o \
   core/rank_tests.o \
   core/rng_binomial.o \
   core/rng_dist.o \

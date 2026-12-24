@@ -10,6 +10,7 @@ null_models.c
 parallel.c
 pcg_basic.c
 permute.c
+procrustes.c
 rank_tests.c
 rng_binomial.c
 rng_dist.c
