@@ -182,6 +182,7 @@ OBJECTS = \
   core/lanczos.o \
   core/linda.o \
   core/maaslin2.o \
+  core/maaslin3.o \
   core/memory.o \
   core/nb_glm.o \
   core/neutral_model.o \

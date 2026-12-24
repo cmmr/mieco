@@ -1946,7 +1946,7 @@ License:
    ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
    POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/maaslin3.c R/maaslin3.r
+Files: src/core/maaslin3.c src/maaslin3.c R/maaslin3.r
 Copyright: 2025 Harvard School of Public Health
 Comment: maaslin3() is a port of MaAsLin 3 from maaslin3 1.4.0
  (Bioconductor), restructured for mieco: TSSnorm(), CLRnorm(),
