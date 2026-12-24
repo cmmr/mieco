@@ -2969,7 +2969,7 @@ License:
    See the License for the specific language governing permissions and
    limitations under the License.
 
-Files: src/pacmap.c R/pacmap.r
+Files: src/pacmap.c src/core/pacmap.c R/pacmap.r
 Copyright: 2020 Yingfan Wang, Haiyang Huang, Cynthia Rudin, Yaron Shaposhnik
 Comment: pacmap() is a modified port of the Python package pacmap 0.9.1
  (pacmap/pacmap.py: PaCMAP.decide_num_pairs(), generate_pair(), scale_dist(),
