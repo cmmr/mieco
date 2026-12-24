@@ -220,6 +220,7 @@ OBJECTS = \
   core/secom.o \
   core/simper.o \
   core/sparcc.o \
+  core/spiec_easi.o \
   core/titan.o \
   core/wilcox_dist.o
 # END objects

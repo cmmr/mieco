@@ -47,5 +47,6 @@ runtime.c
 secom.c
 simper.c
 sparcc.c
+spiec_easi.c
 titan.c
 wilcox_dist.c
