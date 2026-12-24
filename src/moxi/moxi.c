@@ -77,17 +77,17 @@ static int mx_fail(mx_err *e, int code, const char *fmt, ...)
 const char *moxi_strerror(int status)
 {
     switch (status) {
-    case MOXI_OK: return "success";
+    case MOXI_OK: return "success"; /* # nocov: the callers rule it out */
     case MOXI_E_IO: return "input or output failed";
-    case MOXI_E_NOMEM: return "out of memory";
+    case MOXI_E_NOMEM: return "out of memory"; /* # nocov: an allocation failed */
     case MOXI_E_FORMAT: return "the file is not a valid moxi file";
     case MOXI_E_VERSION: return "unknown format version";
     case MOXI_E_UNSUPPORTED: return "not supported by this build";
     case MOXI_E_LIMIT: return "a decoded size exceeds the limit";
-    case MOXI_E_ARG: return "invalid argument";
+    case MOXI_E_ARG: return "invalid argument"; /* # nocov: the callers rule it out */
     case MOXI_E_CHECKSUM: return "checksum mismatch";
-    case MOXI_E_RANGE: return "a value does not fit the requested type";
-    default: return "unknown status";
+    case MOXI_E_RANGE: return "a value does not fit the requested type"; /* # nocov: the callers rule it out */
+    default: return "unknown status"; /* # nocov: the callers rule it out */
     }
 }
 
@@ -378,7 +378,7 @@ static unsigned mx_elem_size(uint8_t type)
     case MOXI_FLOAT64:
     case MOXI_STRING:
     case MOXI_LIST: return 8;
-    default: return 0;
+    default: return 0; /* # nocov: the callers rule it out */
     }
 }
 
@@ -716,7 +716,7 @@ static int mx_owner_length(const mx_model *m, uint8_t owner_type, uint32_t owner
         if (owner >= m->n_matrices) return 0;
         *len = m->matrices[owner].n_cols;
         return 1;
-    default: return 0;
+    default: return 0; /* # nocov: the callers rule it out */
     }
 }
 
@@ -1121,7 +1121,7 @@ static int mx_check_model(const mx_model *m, const moxi_allocator *al, mx_err *e
     keys = (mx_key *)mx_calloc(al, nkeys, sizeof *keys);
     level_keys = (mx_key *)mx_calloc(al, m->n_levels, sizeof *level_keys);
     if (keys == NULL || level_keys == NULL) {
-        rc = mx_fail(e, MOXI_E_NOMEM, "out of memory");
+        rc = mx_fail(e, MOXI_E_NOMEM, "out of memory"); /* # nocov: an allocation failed */
     } else {
         rc = mx_check_blocks(m, al, e);
         if (rc == MOXI_OK) rc = mx_check_arrays(m, e);
@@ -1341,8 +1341,8 @@ static int mx_decode_block(moxi_file *f, const moxi_block_info *b, uint8_t **out
     if (stored == NULL) return mx_fail(&f->err, MOXI_E_NOMEM, "out of memory");
     if (b->stored_size > 0) {
         if (f->src.read_at(f->src.ctx, b->offset, stored, (size_t)b->stored_size) != 0) {
-            mx_free(&f->al, stored);
-            return mx_fail(&f->err, MOXI_E_IO, "cannot read %llu bytes at offset %llu", MX_U(b->stored_size), MX_U(b->offset));
+            mx_free(&f->al, stored); /* # nocov start: the file changed, or its disk failed, while it was read */
+            return mx_fail(&f->err, MOXI_E_IO, "cannot read %llu bytes at offset %llu", MX_U(b->stored_size), MX_U(b->offset)); /* # nocov end */
         }
     }
     if (mx_crc32(0, stored, b->stored_size) != b->crc32) {
@@ -1354,8 +1354,8 @@ static int mx_decode_block(moxi_file *f, const moxi_block_info *b, uint8_t **out
     } else {
         plain = (uint8_t *)mx_alloc(&f->al, b->decoded_size);
         if (plain == NULL) {
-            mx_free(&f->al, stored);
-            return mx_fail(&f->err, MOXI_E_NOMEM, "out of memory");
+            mx_free(&f->al, stored); /* # nocov start: an allocation failed */
+            return mx_fail(&f->err, MOXI_E_NOMEM, "out of memory"); /* # nocov end */
         }
         rc = mx_zstd_decode(f, stored, b->stored_size, plain, b->decoded_size);
         mx_free(&f->al, stored);
@@ -1369,8 +1369,8 @@ static int mx_decode_block(moxi_file *f, const moxi_block_info *b, uint8_t **out
     } else {
         result = (uint8_t *)mx_alloc(&f->al, b->decoded_size);
         if (result == NULL) {
-            mx_free(&f->al, plain);
-            return mx_fail(&f->err, MOXI_E_NOMEM, "out of memory");
+            mx_free(&f->al, plain); /* # nocov start: an allocation failed */
+            return mx_fail(&f->err, MOXI_E_NOMEM, "out of memory"); /* # nocov end */
         }
         mx_unshuffle(plain, result, b->decoded_size / b->item_size, b->item_size);
         mx_free(&f->al, plain);
@@ -1434,7 +1434,7 @@ static int mx_parse_directory(moxi_file *f)
         } else if ((flags & 1u) == 0) {
             rc = mx_fail(e, MOXI_E_FORMAT, "table %u must have the critical bit set (6.2)", id);
         } else if (count > (id == MX_T_STRINGS ? 0xFFFFFFFFu : 0xFFFFFFFEu)) {
-            rc = mx_fail(e, MOXI_E_FORMAT, "table %u has too many records", id);
+            rc = mx_fail(e, MOXI_E_FORMAT, "table %u has too many records", id); /* # nocov: a directory of more than 4 GiB */
         } else {
             tab[id].present = 1;
             tab[id].record_size = rec;
@@ -1487,7 +1487,7 @@ static int mx_parse_directory(moxi_file *f)
     m->attrs = (moxi_attr *)mx_calloc(&f->al, m->n_attrs, sizeof *m->attrs);
     if (!m->blocks || !m->arrays || !m->axes || !m->fields || !m->matrices || !m->chunks || !m->trees ||
         !m->hiers || !m->levels || !m->attrs)
-        return mx_fail(e, MOXI_E_NOMEM, "out of memory");
+        return mx_fail(e, MOXI_E_NOMEM, "out of memory"); /* # nocov: an allocation failed */
 
 #define MX_REC(T, i) (d + tab[T].offset + (uint64_t)(i) * tab[T].record_size)
     for (k = 0; k < m->n_blocks; k++) mx_parse_block(MX_REC(MX_T_BLOCK, k), &m->blocks[k]);
@@ -1595,11 +1595,11 @@ static int mx_open_impl(moxi_file *f)
     int rc;
 
     if (!mx_host_is_le())
-        return mx_fail(e, MOXI_E_UNSUPPORTED, "this implementation needs a little-endian host");
+        return mx_fail(e, MOXI_E_UNSUPPORTED, "this implementation needs a little-endian host"); /* # nocov: a big-endian computer */
     if (f->src.size < MX_HEADER_SIZE + MX_TRAILER_SIZE)
         return mx_fail(e, MOXI_E_FORMAT, "too short to be a moxi file");
     if (f->src.read_at(f->src.ctx, 0, head, sizeof head) != 0)
-        return mx_fail(e, MOXI_E_IO, "cannot read the header");
+        return mx_fail(e, MOXI_E_IO, "cannot read the header"); /* # nocov: the file changed, or its disk failed, while it was read */
     if (memcmp(head, MX_MAGIC, sizeof MX_MAGIC) != 0)
         return mx_fail(e, MOXI_E_FORMAT, "not a moxi file: the magic bytes are wrong (3)");
     f->info.major = head[9];
@@ -1609,7 +1609,7 @@ static int mx_open_impl(moxi_file *f)
 
     body_end = f->src.size - MX_TRAILER_SIZE;
     if (f->src.read_at(f->src.ctx, body_end, tail, sizeof tail) != 0)
-        return mx_fail(e, MOXI_E_IO, "cannot read the trailer");
+        return mx_fail(e, MOXI_E_IO, "cannot read the trailer"); /* # nocov: the file changed, or its disk failed, while it was read */
     if (memcmp(tail + MX_TRAILER_MAGIC, MX_END_MAGIC, sizeof MX_END_MAGIC) != 0)
         return mx_fail(e, MOXI_E_FORMAT, "the end magic is wrong: the file is truncated or has trailing data (4)");
     if (mx_rd64(tail + 32) != f->src.size)
@@ -1669,7 +1669,7 @@ static moxi_file *mx_new_file(const moxi_open_options *options)
     return f;
 }
 
-int moxi_open(const moxi_source *source, const moxi_open_options *options, moxi_file **out)
+int moxi_open(const moxi_source *source, const moxi_open_options *options, moxi_file **out) /* # nocov start: read_moxi() has no use for it */
 {
     moxi_file *f;
     if (out == NULL) return MOXI_E_ARG;
@@ -1679,17 +1679,17 @@ int moxi_open(const moxi_source *source, const moxi_open_options *options, moxi_
     if (f == NULL) return MOXI_E_NOMEM;
     f->src = *source;
     return mx_open_common(f, options, out);
-}
+} /* # nocov end */
 
-static int mx_mem_read(void *ctx, uint64_t offset, void *buf, size_t n)
+static int mx_mem_read(void *ctx, uint64_t offset, void *buf, size_t n) /* # nocov start: read_moxi() has no use for it */
 {
     const moxi_file *f = (const moxi_file *)ctx;
     if (offset > f->src.size || n > f->src.size - offset) return 1;
     if (n > 0) memcpy(buf, f->mem + offset, n);
     return 0;
-}
+} /* # nocov end */
 
-int moxi_open_memory(const void *data, size_t size, const moxi_open_options *options, moxi_file **out)
+int moxi_open_memory(const void *data, size_t size, const moxi_open_options *options, moxi_file **out) /* # nocov start: read_moxi() has no use for it */
 {
     moxi_file *f;
     if (out == NULL) return MOXI_E_ARG;
@@ -1702,7 +1702,7 @@ int moxi_open_memory(const void *data, size_t size, const moxi_open_options *opt
     f->src.ctx = f;
     f->src.size = size;
     return mx_open_common(f, options, out);
-}
+} /* # nocov end */
 
 #ifndef MOXI_NO_STDIO
 static int mx_file_read(void *ctx, uint64_t offset, void *buf, size_t n)
@@ -1795,7 +1795,7 @@ int moxi_get_info(const moxi_file *f, moxi_info *out)
         *out = f->m.MEMBER[number];                                    \
         return MOXI_OK;                                                \
     }
-MX_GETTER(moxi_get_block, moxi_block_info, blocks, n_blocks)
+MX_GETTER(moxi_get_block, moxi_block_info, blocks, n_blocks) /* # nocov: read_moxi() has no use for it */
 MX_GETTER(moxi_get_array, moxi_array_info, arrays, n_arrays)
 MX_GETTER(moxi_get_axis, moxi_axis, axes, n_axes)
 MX_GETTER(moxi_get_field, moxi_field, fields, n_fields)
@@ -1807,14 +1807,14 @@ MX_GETTER(moxi_get_level, moxi_level, levels, n_levels)
 MX_GETTER(moxi_get_attr, moxi_attr, attrs, n_attrs)
 #undef MX_GETTER
 
-uint32_t moxi_find_axis(const moxi_file *f, const char *name, size_t name_len)
+uint32_t moxi_find_axis(const moxi_file *f, const char *name, size_t name_len) /* # nocov start: read_moxi() has no use for it */
 {
     uint32_t i;
     if (f == NULL || name == NULL) return MOXI_NONE;
     for (i = 0; i < f->m.n_axes; i++)
         if (mx_str_eq(f->m.axes[i].name, name, name_len)) return i;
     return MOXI_NONE;
-}
+} /* # nocov end */
 
 uint32_t moxi_find_matrix(const moxi_file *f, const char *name, size_t name_len)
 {
@@ -1825,7 +1825,7 @@ uint32_t moxi_find_matrix(const moxi_file *f, const char *name, size_t name_len)
     return MOXI_NONE;
 }
 
-void moxi_fields_of(const moxi_file *f, uint8_t owner_type, uint32_t owner, uint32_t *first, uint32_t *count)
+void moxi_fields_of(const moxi_file *f, uint8_t owner_type, uint32_t owner, uint32_t *first, uint32_t *count) /* # nocov start: read_moxi() has no use for it */
 {
     uint32_t i, a = 0, n = 0;
     if (f != NULL)
@@ -1836,9 +1836,9 @@ void moxi_fields_of(const moxi_file *f, uint8_t owner_type, uint32_t owner, uint
             }
     if (first != NULL) *first = a;
     if (count != NULL) *count = n;
-}
+} /* # nocov end */
 
-void moxi_attrs_of(const moxi_file *f, uint8_t owner_type, uint32_t owner, uint32_t *first, uint32_t *count)
+void moxi_attrs_of(const moxi_file *f, uint8_t owner_type, uint32_t owner, uint32_t *first, uint32_t *count) /* # nocov start: read_moxi() has no use for it */
 {
     uint32_t i, a = 0, n = 0;
     if (f != NULL)
@@ -1849,9 +1849,9 @@ void moxi_attrs_of(const moxi_file *f, uint8_t owner_type, uint32_t owner, uint3
             }
     if (first != NULL) *first = a;
     if (count != NULL) *count = n;
-}
+} /* # nocov end */
 
-uint32_t moxi_find_field(const moxi_file *f, uint8_t owner_type, uint32_t owner, const char *name, size_t name_len)
+uint32_t moxi_find_field(const moxi_file *f, uint8_t owner_type, uint32_t owner, const char *name, size_t name_len) /* # nocov start: read_moxi() has no use for it */
 {
     uint32_t i;
     if (f == NULL || name == NULL) return MOXI_NONE;
@@ -1860,7 +1860,7 @@ uint32_t moxi_find_field(const moxi_file *f, uint8_t owner_type, uint32_t owner,
         if (x->owner_type == owner_type && x->owner == owner && mx_str_eq(x->name, name, name_len)) return i;
     }
     return MOXI_NONE;
-}
+} /* # nocov end */
 
 uint32_t moxi_find_attr(const moxi_file *f, uint8_t owner_type, uint32_t owner, const char *key, size_t key_len)
 {
@@ -1944,19 +1944,19 @@ int moxi_array_string(const moxi_array *a, uint64_t i, moxi_str *out)
 }
 
 /* Whole-number test and conversion of a double to a 64-bit integer range. */
-static int mx_double_to_i64(double v, int64_t *out)
+static int mx_double_to_i64(double v, int64_t *out) /* # nocov start: read_moxi() has no use for it */
 {
     if (!(v >= -9223372036854775808.0 && v < 9223372036854775808.0)) return 0;
     *out = (int64_t)v;
     return (double)*out == v;
-}
+} /* # nocov end */
 
-static int mx_double_to_u64(double v, uint64_t *out)
+static int mx_double_to_u64(double v, uint64_t *out) /* # nocov start: read_moxi() has no use for it */
 {
     if (!(v >= 0.0 && v < 18446744073709551616.0)) return 0;
     *out = (uint64_t)v;
     return (double)*out == v;
-}
+} /* # nocov end */
 
 #define MX_CONVERT(FN, OUT_T, FROM_SIGNED, FROM_UNSIGNED, FROM_FLOAT)                         \
     int FN(const moxi_array *a, OUT_T *out, OUT_T na)                                        \
@@ -1998,7 +1998,7 @@ MX_CONVERT(moxi_array_as_i32, int32_t,
            if (v > (uint64_t)INT32_MAX) return MOXI_E_RANGE; out[i] = (int32_t)v;,
            { int64_t w; if (!mx_double_to_i64(v, &w) || w < INT32_MIN || w > INT32_MAX) return MOXI_E_RANGE; out[i] = (int32_t)w; })
 
-MX_CONVERT(moxi_array_as_i64, int64_t,
+MX_CONVERT(moxi_array_as_i64, int64_t, /* # nocov: read_moxi() has no use for it */
            out[i] = v;,
            if (v > (uint64_t)INT64_MAX) return MOXI_E_RANGE; out[i] = (int64_t)v;,
            { int64_t w; if (!mx_double_to_i64(v, &w)) return MOXI_E_RANGE; out[i] = w; })
@@ -2101,14 +2101,14 @@ typedef struct mx_dense_ctx {
     int32_t na_i32;
 } mx_dense_ctx;
 
-static int mx_dense_f64_cb(void *ctx, uint64_t r, uint64_t c, double v, int valid)
+static int mx_dense_f64_cb(void *ctx, uint64_t r, uint64_t c, double v, int valid) /* # nocov start: read_moxi() has no use for it */
 {
     mx_dense_ctx *d = (mx_dense_ctx *)ctx;
     d->f64[r * d->n_cols + c] = valid ? v : d->na_f64;
     return MOXI_OK;
-}
+} /* # nocov end */
 
-static int mx_dense_i32_cb(void *ctx, uint64_t r, uint64_t c, double v, int valid)
+static int mx_dense_i32_cb(void *ctx, uint64_t r, uint64_t c, double v, int valid) /* # nocov start: read_moxi() has no use for it */
 {
     mx_dense_ctx *d = (mx_dense_ctx *)ctx;
     int64_t w;
@@ -2119,18 +2119,18 @@ static int mx_dense_i32_cb(void *ctx, uint64_t r, uint64_t c, double v, int vali
     if (!mx_double_to_i64(v, &w) || w < INT32_MIN || w > INT32_MAX) return MOXI_E_RANGE;
     d->i32[r * d->n_cols + c] = (int32_t)w;
     return MOXI_OK;
-}
+} /* # nocov end */
 
-static int mx_matrix_cells(moxi_file *f, uint32_t number, uint64_t *cells)
+static int mx_matrix_cells(moxi_file *f, uint32_t number, uint64_t *cells) /* # nocov start: read_moxi() has no use for it */
 {
     if (number >= f->m.n_matrices) return mx_fail(&f->err, MOXI_E_ARG, "matrix %u does not exist", number);
     if (!mx_mul(f->m.matrices[number].n_rows, f->m.matrices[number].n_cols, cells) ||
         *cells > (uint64_t)SIZE_MAX / sizeof(double))
         return mx_fail(&f->err, MOXI_E_LIMIT, "matrix %u is too large to hold densely", number);
     return MOXI_OK;
-}
+} /* # nocov end */
 
-int moxi_read_matrix_dense_f64(moxi_file *f, uint32_t number, double *out, double na)
+int moxi_read_matrix_dense_f64(moxi_file *f, uint32_t number, double *out, double na) /* # nocov start: read_moxi() has no use for it */
 {
     mx_dense_ctx d;
     uint64_t cells, i;
@@ -2144,9 +2144,9 @@ int moxi_read_matrix_dense_f64(moxi_file *f, uint32_t number, double *out, doubl
     d.n_cols = f->m.matrices[number].n_cols;
     d.na_f64 = na;
     return mx_foreach_entry(f, number, 1, 1, mx_dense_f64_cb, &d);
-}
+} /* # nocov end */
 
-int moxi_read_matrix_dense_i32(moxi_file *f, uint32_t number, int32_t *out, int32_t na)
+int moxi_read_matrix_dense_i32(moxi_file *f, uint32_t number, int32_t *out, int32_t na) /* # nocov start: read_moxi() has no use for it */
 {
     mx_dense_ctx d;
     uint64_t cells, i;
@@ -2162,7 +2162,7 @@ int moxi_read_matrix_dense_i32(moxi_file *f, uint32_t number, int32_t *out, int3
     rc = mx_foreach_entry(f, number, 1, 1, mx_dense_i32_cb, &d);
     if (rc == MOXI_E_RANGE) mx_fail(&f->err, rc, "matrix %u holds a value that is not a 32-bit integer", number);
     return rc;
-}
+} /* # nocov end */
 
 typedef struct mx_csr_ctx {
     moxi_csr *csr;
@@ -2208,7 +2208,7 @@ int moxi_read_matrix_csr(moxi_file *f, uint32_t number, moxi_csr *out, double na
     if (number >= f->m.n_matrices) return mx_fail(&f->err, MOXI_E_ARG, "matrix %u does not exist", number);
     x = &f->m.matrices[number];
     if (x->n_cols > ((uint64_t)1 << 32))
-        return mx_fail(&f->err, MOXI_E_RANGE, "matrix %u has too many columns for 32-bit column numbers", number);
+        return mx_fail(&f->err, MOXI_E_RANGE, "matrix %u has too many columns for 32-bit column numbers", number); /* # nocov: the callers rule it out */
     memset(&s, 0, sizeof s);
     s.csr = out;
     s.na = na;
@@ -2230,7 +2230,7 @@ int moxi_read_matrix_csr(moxi_file *f, uint32_t number, moxi_csr *out, double na
         out->values = (double *)mx_calloc(&f->al, total, sizeof *out->values);
         if (s.n_missing > 0) out->validity = (uint8_t *)mx_calloc(&f->al, mx_bitmap_bytes(total), 1);
         if (out->indices == NULL || out->values == NULL || (s.n_missing > 0 && out->validity == NULL))
-            rc = mx_fail(&f->err, MOXI_E_NOMEM, "out of memory");
+            rc = mx_fail(&f->err, MOXI_E_NOMEM, "out of memory"); /* # nocov: an allocation failed */
     }
     if (rc == MOXI_OK) {
         s.fill = 1;
@@ -2366,8 +2366,8 @@ int moxi_verify_sha256(moxi_file *f)
     while (pos < size) {
         uint64_t n = size - pos < step ? size - pos : step, k;
         if (f->src.read_at(f->src.ctx, pos, buf, (size_t)n) != 0) {
-            mx_free(&f->al, buf);
-            return mx_fail(&f->err, MOXI_E_IO, "cannot read %llu bytes at offset %llu", MX_U(n), MX_U(pos));
+            mx_free(&f->al, buf); /* # nocov start: the file changed, or its disk failed, while it was read */
+            return mx_fail(&f->err, MOXI_E_IO, "cannot read %llu bytes at offset %llu", MX_U(n), MX_U(pos)); /* # nocov end */
         }
         for (k = 0; k < 32; k++) /* the sha256 field counts as zero (4.1) */
             if (hash_at + k >= pos && hash_at + k < pos + n) buf[hash_at + k - pos] = 0;

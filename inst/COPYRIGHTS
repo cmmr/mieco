@@ -3105,9 +3105,11 @@ Copyright: 2026 moxi authors
 Comment: read_moxi() reads files with moxi's reference C library, version
  0.1.0 (c/moxi.c and c/moxi.h of github.com/cmmr/moxi, MIT), and with the
  file of moxi's R package that returns their contents as R lists
- (r/src/moxi_r_read.c), kept unmodified in src/moxi/ with their
- LICENSE.txt. src/moxi_lib.c and src/moxi_glue.c compile them, without
- moxi's writer. data-raw/sync_moxi.r copies them.
+ (r/src/moxi_r_read.c), kept in src/moxi/ with their LICENSE.txt.
+ src/moxi_lib.c and src/moxi_glue.c compile them, without moxi's writer.
+ data-raw/sync_moxi.r copies them. They are unmodified but for the comments
+ that it adds at the end of some lines, which leave them out of mieco's test
+ coverage ("# nocov").
 License:
    MIT License
 

@@ -547,7 +547,7 @@ static SEXP mxr_index(mxr_ctx *x, uint32_t number, uint64_t limit)
         uint64_t v = a->type == MOXI_UINT32 ? ((const uint32_t *)a->data)[i] : ((const uint64_t *)a->data)[i];
         if (v >= limit) mxr_stop(x, "a map points past the end of its axis (10.1)");
         if (TYPEOF(out) == INTSXP) INTEGER(out)[i] = (int)v + 1;
-        else REAL(out)[i] = (double)v + 1.0;
+        else REAL(out)[i] = (double)v + 1.0; /* # nocov: more than 2^31 - 1 elements */
     }
     mxr_drop(x);
     UNPROTECT(1);
@@ -635,7 +635,7 @@ static SEXP mxr_parents(mxr_ctx *x, const moxi_tree *t, uint64_t n_tips)
             mxr_stop(x, "a tree has a parent that is out of range or does not follow its child (11.2)");
         if (none && (uint64_t)i >= n_tips && i != n - 1) mxr_stop(x, "a tree has more than one root (11.2)");
         if (TYPEOF(out) == INTSXP) INTEGER(out)[i] = none ? NA_INTEGER : (int)v + 1;
-        else REAL(out)[i] = none ? NA_REAL : (double)v + 1.0;
+        else REAL(out)[i] = none ? NA_REAL : (double)v + 1.0; /* # nocov: more than 2^31 - 1 elements */
     }
     mxr_drop(x);
     UNPROTECT(1);
@@ -808,7 +808,7 @@ static SEXP mxr_matrix_sparse(mxr_ctx *x, uint32_t number, const moxi_matrix *m)
     SET_VECTOR_ELT(out, 1, p = Rf_allocVector(c->n_entries <= (uint64_t)INT_MAX ? INTSXP : REALSXP, (R_xlen_t)m->n_rows + 1));
     for (i = 0; i <= m->n_rows; i++) {
         if (TYPEOF(p) == INTSXP) INTEGER(p)[i] = (int)c->offsets[i];
-        else REAL(p)[i] = (double)c->offsets[i];
+        else REAL(p)[i] = (double)c->offsets[i]; /* # nocov: more than 2^31 - 1 elements */
     }
     SET_VECTOR_ELT(out, 2, j = Rf_allocVector(INTSXP, (R_xlen_t)c->n_entries));
     for (i = 0; i < c->n_entries; i++) INTEGER(j)[i] = (int)c->indices[i];
