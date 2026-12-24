@@ -4,6 +4,7 @@ alpha_tests.c
 ancom.c
 ancombc.c
 anosim.c
+assembly.c
 assoc_cohesion.c
 assoc_network.c
 assoc_rmt.c

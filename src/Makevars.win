@@ -176,6 +176,7 @@ OBJECTS = \
   core/ancom.o \
   core/ancombc.o \
   core/anosim.o \
+  core/assembly.o \
   core/assoc_cohesion.o \
   core/assoc_network.o \
   core/assoc_rmt.o \
