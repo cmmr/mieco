@@ -3065,13 +3065,13 @@ License:
    TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
    SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-Files: src/geographiclib/geodesic.c src/geographiclib/geodesic.h src/geo_geodesic.c
+Files: src/core/geographiclib/geodesic.c src/core/geographiclib/geodesic.h src/core/geo_geodesic.c
 Copyright: 2012-2025 Charles Karney <karney@alum.mit.edu>
 Comment: geo_dist(method = 'geodesic') calls geod_init() and geod_inverse()
  of GeographicLib's C library, version 2.2.0 (src/geodesic.c and
  src/geodesic.h of github.com/geographiclib/geographiclib-c, MIT), kept
- unmodified in src/geographiclib/ with their LICENSE.txt, and compiled by
- src/geo_geodesic.c. The haversine of src/geo_dist.c is mieco's own,
+ unmodified in src/core/geographiclib/ with their LICENSE.txt, and compiled by
+ src/core/geo_geodesic.c. The haversine of src/core/geo_dist.c is mieco's own,
  written from Sinnott (1984); geosphere and fields (GPL), whose outputs are
  compared in tests/full/expected/geo_dist.rds (data-raw/expected/geo_dist.r,
  not in the built package), were not read.

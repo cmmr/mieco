@@ -327,7 +327,7 @@ log10(max)`. Now every probe holds, for every seed tried (13).
 
 covr 4.1.0 with `-fprofile-update=atomic` (as `test-coverage.yaml`),
 lines as covr counts them; the vendored GeographicLib
-(`src/geographiclib/`) is left out (`.covrignore`).
+(`src/core/geographiclib/`) is left out (`.covrignore`).
 
 | | `R/` | `src/` |
 |:--|--:|--:|

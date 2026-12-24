@@ -5,6 +5,8 @@ ecomatrix.c
 ecotree.c
 edger_glm.c
 feature_prevalence.c
+geo_dist.c
+geo_geodesic.c
 gower.c
 hill_extrapolation.c
 knn.c
