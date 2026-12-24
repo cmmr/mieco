@@ -174,6 +174,7 @@ OBJECTS = \
   core/batch_combat.o \
   core/batch_combat_seq.o \
   core/batch_conqur.o \
+  core/batch_mmuphin.o \
   core/coda_diagnostics.o \
   core/coda_lasso.o \
   core/coda_lasso_pairwise.o \

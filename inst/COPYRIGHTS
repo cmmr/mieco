@@ -2014,9 +2014,9 @@ License:
    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
    SOFTWARE.
 
-Files: src/batch_mmuphin.c R/batch_mmuphin.r tests/full/expected/batch_mmuphin.rds
+Files: src/core/batch_mmuphin.c src/batch_mmuphin.c R/batch_mmuphin.r tests/full/expected/batch_mmuphin.rds
 Copyright: 2019 Harvard School of Public Health
-Comment: batch_mmuphin() in src/batch_mmuphin.c and R/batch_mmuphin.r is a C
+Comment: batch_mmuphin() in src/core/batch_mmuphin.c and R/batch_mmuphin.r is a C
  and R port of adjust_batch() and its helpers (construct_ind(),
  fit_stand_feature(), standardize_feature(), fit_EB(), aprior(), bprior(),
  fit_shrink(), it_sol(), postmean(), postvar(), relocate_scale(),

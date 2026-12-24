@@ -3,6 +3,7 @@ ancombc.c
 batch_combat.c
 batch_combat_seq.c
 batch_conqur.c
+batch_mmuphin.c
 coda_diagnostics.c
 coda_lasso.c
 coda_lasso_pairwise.c
