@@ -37,6 +37,7 @@ permanova.c
 permdisp.c
 permute.c
 power.c
+proportionality.c
 random_forest.c
 rank_tests.c
 rng_binomial.c

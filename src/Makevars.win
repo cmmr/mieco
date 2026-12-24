@@ -210,6 +210,7 @@ OBJECTS = \
   core/permdisp.o \
   core/permute.o \
   core/power.o \
+  core/proportionality.o \
   core/random_forest.o \
   core/rank_tests.o \
   core/rng_binomial.o \
