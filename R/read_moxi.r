@@ -133,7 +133,7 @@ read_moxi <- function (file, matrix = NULL, sparse = FALSE, verify = TRUE) {
 
   # Everything but the cells. In `d`, records are numbered from 0 and entries
   # from 1 (see the top of src/moxi/moxi_r_read.c).
-  d    <- moxi_try(file, .Call(C_moxi_r_directory, file, verify, 2L))
+  d    <- moxi_try(file, .Call(C_moxi_directory, file, verify, 2L))
   axis <- moxi_members(d$axes,     'name', '')
   mats <- moxi_members(d$matrices, 'name', '')
 
@@ -236,7 +236,8 @@ read_moxi <- function (file, matrix = NULL, sparse = FALSE, verify = TRUE) {
 moxi_try <- function (file, expr) {
   tryCatch(expr, error = function (e) {
     msg <- paste0('Can\'t read `file` ("', file, '"): ', conditionMessage(e), '.')
-    if (grepl('out of memory|cannot allocate', msg)) stop_mieco(msg)
+    # The C code's message, and R's own (the last where R has a limit, as on macOS).
+    if (grepl('out of memory|cannot allocate|vector memory', conditionMessage(e))) stop_mieco(msg)
     stop_input(msg, arg = 'file')
   })
 }
