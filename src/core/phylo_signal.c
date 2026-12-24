@@ -105,7 +105,7 @@ static void *ps_worker (void *arg) {
 
 //======================================================
 // The patristic distances among the T tips of a binary
-// tree (C_philr_tree()'s edges: tips 0 .. T - 1, internal
+// tree (philr_tree()'s edges: tips 0 .. T - 1, internal
 // nodes T .. 2T - 2; 2T - 2 of them), as a packed lower
 // triangle (T >= 2), into out.
 //======================================================

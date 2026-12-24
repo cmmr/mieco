@@ -77,8 +77,8 @@ static void sample_logs(int s, double *L) {
   int    D  = em->n_otus;
   int    e0 = em->pos_vec[s], e1 = em->pos_vec[s + 1];
 
-  // Unstored zeros: log(pseudocount). With pseudocount 0, R has checked
-  // that there are none.
+  // Unstored zeros: log(pseudocount). With pseudocount 0, the caller
+  // has checked that there are none.
   if (e1 - e0 < D) {
     double lz = log(lr_pc);
     for (int o = 0; o < D; o++) L[o] = lz;

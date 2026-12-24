@@ -27,7 +27,7 @@
 //   TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 //   SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 //
-// The multiple-site values (C_beta_multi()) are written from Baselga
+// The multiple-site values (beta_multi()) are written from Baselga
 // (2010, 2012, 2017), and checked against betapart's outputs only.
 
 #include "mieco_core.h"
