@@ -22,6 +22,7 @@ percentile_norm.c
 permute.c
 philr.c
 phylo_signal.c
+phylo_structure.c
 plot_tree.c
 prune_tree.c
 rank_tests.c

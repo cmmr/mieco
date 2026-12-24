@@ -193,6 +193,7 @@ OBJECTS = \
   core/permute.o \
   core/philr.o \
   core/phylo_signal.o \
+  core/phylo_structure.o \
   core/plot_tree.o \
   core/prune_tree.o \
   core/rank_tests.o \

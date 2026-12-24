@@ -2550,7 +2550,7 @@ Files: src/core/null_models.c
 Copyright: 2009 Campbell O. Webb, David D. Ackerly, Steven W. Kembel
 Comment: The independent and trial swaps of mpd_ses(), mntd_ses() and
  nodf_test() (null_swap_attempt() in src/core/null_models.c, moved there from
- src/phylo_structure.c with item 90) are adapted from IndependentSwap() and
+ src/core/phylo_structure.c with item 90) are adapted from IndependentSwap() and
  TrialSwap() in phylocom 4.2's src/combase.c (github.com/phylocom/phylocom;
  its manual, section "Legal", gives the BSD 3-clause license), restructured
  for mieco: a presence map per thread, PCG random numbers, and each null
