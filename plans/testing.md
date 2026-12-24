@@ -551,9 +551,8 @@ called never reads (a promise) counts as not run.
 
 Measured again on 2026-12-23, with splitting (phases 1 to 4) and two rounds
 of fixes in between: still 100% of what is this project's own, 45,257 lines
-of `R/` and 43,916 of `src/` at 667c569. The moxi reader (`R/moxi_object.r`,
-`R/read_moxi.r`, `src/moxi/`), kept in step with its own repository, is
-apart: 18 of 303 lines of R and 341 of 2,024 of C are not reached.
+of `R/` and 43,916 of `src/` at 667c569. The moxi reader is covered since
+2026-12-24 (next section).
 
 **New build files** (each checks what the line does):
 
@@ -630,6 +629,44 @@ only); the resolver's checks for methods without a function, name or
   the C entry points C_feature_lm(), C_rq_simplex(), C_cqr_composite(),
   C_se_lasso_gram(), C_rng_binom(), C_rng_multinom(),
   C_combat_seq_glm(), C_edger_moments().
+
+## The moxi reader (2026-12-24)
+
+cran + build now reach every line of the reader (`R/read_moxi.r`,
+`R/moxi_object.r`, `src/moxi_glue.c`, `src/moxi/`) but for those marked.
+Lines as `covr::tally_coverage(by = 'line')` counts them; the bundled
+Zstandard decoder is left out by `.covrignore`, as before.
+
+| File | Lines | Not reached at a35994b | Tested now | Marked |
+|:-----|--:|--:|--:|--:|
+| `R/moxi_object.r` | 166 | 13 | 166 | 0 |
+| `R/read_moxi.r` | 137 | 5 | 137 | 0 |
+| `src/moxi_glue.c` | 20 | (new) | 20 | 0 |
+| `src/moxi/moxi_r_read.c` | 495 | 28 | 492 | 3 |
+| `src/moxi/moxi.c` | 1,529 | 313 | 1,403 | 126 |
+
+- `tests/full/build/test-read_moxi_format.r` writes its own files: a writer
+  in 150 lines of base R makes a moxi file of lists of records, so that a
+  test changes one member (`bad('axis 1: unknown role 4',
+  s$axes[[2]]$role <- 4)`), and the CRC-32s and the SHA-256 are right
+  again. It has every rule of the format broken once, with the message it
+  must give, and the forms that the moxi package never writes. The files
+  that package does write (`expected/read_moxi*.moxi`) stay in
+  `test-read_moxi.r`.
+- `src/moxi/moxi.c` and `moxi_r_read.c` are copies, so nobody types
+  markers into them: `data-raw/sync_moxi.r` adds them as it copies, from
+  the list `unreached` at its top, by the text of the lines. It stops when
+  a line of the list isn't in moxi's file any more. The markers are at the
+  ends of lines, so line numbers stay moxi's.
+- What is marked, 129 lines: parts of moxi's library that `read_moxi()` never
+  calls (103), failed allocations (8), what the callers rule out (7), a
+  file that changes while it is read (6), more than 2^31 - 1 elements (3), a
+  directory of more than 4 GiB (1), a big-endian computer (1).
+- Both test files run clean under the address and undefined-behaviour
+  sanitizers and valgrind (gcc 13.3, R 4.6.2).
+- moxi 0.1.0 reads out of bounds in `moxi_validate()` when the LEVEL table
+  has records that no hierarchy uses: `C_moxi_directory()`
+  (`src/moxi_glue.c`) refuses such files first, until moxi's reader does.
 
 ## CI
 
