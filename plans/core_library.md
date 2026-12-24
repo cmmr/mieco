@@ -1,9 +1,12 @@
 # A core C library, with R, Python and command-line bindings
 
-**Status:** proposal (2026-12-24). Nothing here is decided or scheduled, and
-it has no number in [TODO.md](TODO.md), which ranks methods. Read
-[README.md](README.md) first: its promises (same results as the reference,
-deterministic for any `cpus`, no new dependencies) hold for every binding.
+**Status:** being implemented, on the owner's word (2026-12-24), in the
+order of "Review and revised approach" below, which wins wherever the
+older sections differ from it. It has no number in [TODO.md](TODO.md),
+which ranks methods. Read [README.md](README.md) first: its promises (same
+results as the reference, deterministic for any `cpus`, no new
+dependencies) hold for every binding. "Progress" at the end says what is
+done.
 
 **The question:** can mieco become a C library (`libmieco`) that an R
 package, a Python package and a command-line program all call, so that the
@@ -15,6 +18,103 @@ and it has to move into C before a second binding can share it. Stage 1
 below is worth doing on its own; the later stages are a decision for the
 owner.
 
+
+## Review and revised approach (2026-12-24)
+
+A review of this plan against the code, before any of it was built. The
+layout stands. The approach changes: **fix the contract first, and treat
+the move of R's arithmetic into C as work behind it**, scheduled by
+demand.
+
+### What the review found in the code
+
+- **The C is not reentrant.** About 1,000 file-level variables in 108
+  files hold a call's state, shared with its worker threads
+  (`permanova.c`'s `pm_*`, `unifrac.c`, `tsne.c`, most others). R runs one
+  call at a time; two Python threads would not.
+  - **One lock around every call into the core** (`mi_begin()` takes it).
+    A call already uses all its threads, so little is lost. New code may
+    pass a struct instead; old code need not change.
+- **Windows compilers differ.** `long double` is used in 36 files, and
+  pthreads are found by their header. Microsoft's compiler has neither
+  (its `long double` is a double), so a wheel built with it would differ
+  from R in the last digits and run on one thread without saying so.
+  - Wheels and the CLI are built on Windows with MinGW-w64 (UCRT), as
+    Rtools builds R packages. A build without threads fails in CI.
+- **The fixtures are R's.** All 164 files of `tests/full/expected/` are
+  `.rds`. Other bindings need them in a format they can read.
+- **The schema exists only inside R**: defaults come from `formals()`,
+  descriptions from the installed help pages.
+  - R stays the source. `inst/schema/schema.json` is written from it
+    (`data-raw/schema_json.r`), committed, and a test fails when it is
+    stale. Flags, signatures, wrappers and atima's forms read the JSON.
+
+### What changes in the design
+
+- **One entry point, not 386.** `mieco_call(name, inputs, options, &result)`
+  with a generic result (named tables, arrays, strings and attributes).
+  A binding is then one routine that converts values each way, and a new
+  method needs no binding code. The typed kernels behind it are internal.
+  This replaces "generate ... the C option structs" under "Arguments,
+  defaults and messages".
+- **The result and the call record are part of the contract.** Titles,
+  the history that re-runs a call, `methods_text()`, references and
+  `split` are about 4,000 lines of R that atima builds on, and the plan
+  left them out. A result outside R carries the same `.mieco` fields, and
+  a call is recorded as JSON (function, arguments, inputs by name) that
+  any binding can run again.
+- **The CLI's contract first, on R.** Its flags and files are fixed now,
+  and a launcher runs them through the R package (mieco needs only base
+  R). Bioconda, Galaxy and nf-core then have every function at once; a
+  function moves to native code behind the same flags when all of it is
+  in the core. This replaces stage 7's rule that the CLI offers a method
+  only then. See [cli.md](cli.md).
+- **Python on the stable ABI** (`abi3`), with the buffer protocol and
+  not NumPy's C interface: one wheel per platform, which QIIME 2's pinned
+  environments can install.
+- **New C goes into the core.** A workflow compiles `src/core/` where R's
+  headers are not to be found, so nothing there can come to need them.
+- **One list of the core's files:** `src/core/SOURCES`, which
+  `CMakeLists.txt` reads and `data-raw/makevars_objects.r` writes into
+  both Makevars; a test fails when they differ.
+- **The core is always compiled into its binding,** never installed as a
+  shared library, so its ABI is no one's to depend on.
+
+### atima
+
+atima's server is R, so the R package stays the first of the bindings,
+and what atima reads is frozen through every stage: `mieco_schema()`,
+`mieco_check()`, `mieco_resolve()`, `mieco_data()`, messages with
+`labels`, and the result contract (`test-result_contract.r`). Those
+tests pass before any stage is pushed.
+
+What the restructure gives it:
+
+- `schema.json`, read without a call to R;
+- **figures as data:** the display list as JSON, drawn by the browser.
+  Each mark then needs the row of the plot's table it stands for (a
+  sample, a feature), for hover and selection: `mieco_mark` gains `row`;
+- **one font:** a server cannot ask the browser how wide a string is, so
+  the layout uses the compiled-in metrics of one openly licensed font,
+  which atima loads (licence to be checked when it is chosen);
+- **reports that travel:** from the call record, a result's R, Python or
+  command-line equivalent.
+
+If p-values move in their last digits (stage "Distributions"), atima's
+cached results do too: its cache keys should include mieco's version.
+
+### Order
+
+1. **The core's runtime and the split** (`src/core/`): hooks for memory,
+   errors and interrupts, the call lock, the files that need no R moved
+   there, then every other file split into kernel and glue. No result
+   changes.
+2. **The contract:** `schema.json`; the CLI's flags and files; the result
+   and call record as JSON; fixtures other bindings can read.
+3. **The CLI on R,** then bioconda, Galaxy and nf-core.
+4. **`mieco_call()`, the native pilot and the Python package.**
+5. **The display list,** then distributions, linear algebra, formulas
+   and the methods, as in "Stages".
 
 ## What was measured (2026-12-24, at commit ce10bae)
 
@@ -435,3 +535,8 @@ For the owner; none is settled.
 - **CRAN:** the tarball grows little (the core is the present `src/`),
   but `src/core/` must build with R's flags on every CRAN platform, so
   the core stays C99 with pthreads optional, as now.
+
+
+## Progress
+
+- 2026-12-24: plan, review and go-ahead.
