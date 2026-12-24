@@ -569,7 +569,7 @@ methods_permutations <- function (step) {
 
 # The title of the help page of `fn`, or NULL.
 methods_title <- function (fn) {
-  rd <- rd_pages()[[fn]]
+  rd <- rd_page(fn)
   if (is.null(rd)) return (NULL)
   tags  <- vapply(rd, function (x) paste0('', attr(x, 'Rd_tag')), '')
   title <- rd[tags == '\\title']
