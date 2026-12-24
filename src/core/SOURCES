@@ -1,6 +1,7 @@
 capda.c
 cca.c
 coinertia.c
+ctf.c
 dbmem.c
 dbrda.c
 diffusion_map.c
