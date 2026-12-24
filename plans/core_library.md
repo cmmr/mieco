@@ -631,3 +631,13 @@ For the owner; none is settled.
   (`perm_source_set()`); R's maths library and `Rprintf()` through hooks
   (`mi_math_t`, `mi_printf()`), so that files which call them can move
   with no digit changed.
+- 2026-12-24: **`inst/schema/schema.json`** (981 KB; 156 KB compressed),
+  written by `data-raw/schema_json.r` and checked by
+  `tests/full/build/test-schema_json.r`: all 386 exports, 1,645 distinct
+  arguments, 13 registries and the references they cite.
+  [fn_schema.md](fn_schema.md), "schema.json", has the layout and what in
+  it is R's alone. Any change to an argument, a default, a help sentence
+  or the version now needs `Rscript data-raw/schema_json.r` on an
+  installed build. Two gaps it found for readers outside R: a function
+  has no title or description in the schema, and how a wrapper applies
+  its method's rules is only in `R/mieco_resolve.r`.
