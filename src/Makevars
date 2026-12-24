@@ -103,6 +103,7 @@ OBJECTS = \
   maaslin3.o \
   mantel.o \
   metagenomeseq.o \
+  mieco_call.o \
   mirkat.o \
   moran_i.o \
   moxi_glue.o \
