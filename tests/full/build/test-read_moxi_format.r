@@ -326,6 +326,13 @@ expect_error(.Call(C_moxi_r_matrix, tmp, 3L, 0L), 'no such matrix', class = 'mox
 expect_error(.Call(C_moxi_r_matrix, tmp, 0L, 4L), 'form must be 0, 1, 2 or 3', class = 'moxi_usage')
 expect_error(.Call(C_moxi_r_validate, NA_character_), 'must be one string', class = 'moxi_usage')
 expect_error(.Call(C_moxi_r_directory, tempfile('none'), TRUE, 0L), 'cannot open', class = 'moxi_io')
+
+# A path too long for the message is cut between two characters, wherever the
+# cut falls.
+for (pad in c('', 'a')) {
+  msg <- .Call(C_moxi_r_validate, paste0(tempfile('none'), pad, strrep(intToUtf8(233L), 150L)))
+  expect_true(validUTF8(msg) && grepl('cannot open', msg, fixed = TRUE), info = pad)
+}
 expect_identical(class(tryCatch(.Call(C_moxi_r_matrix, tmp, 3L, 0L), error = identity)), c('moxi_usage', 'moxi_error', 'error', 'condition'))
 expect_identical(vapply(.Call(C_moxi_r_directory, tmp, TRUE, 0L)$axes, `[[`, '', 'name'), c('sample', 'taxon'))
 

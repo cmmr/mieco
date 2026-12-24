@@ -89,6 +89,16 @@ unreached <- list(
         '            mx_free(&f->al, buf);',
         '            return mx_fail(&f->err, MOXI_E_IO, "cannot read %llu bytes at offset %llu", MX_U(n), MX_U(pos));') ),
 
+    'no message is longer than its buffer' = list(
+      c('    if (n >= 0 && (size_t)n < size) return;', NA,
+        "    buf[size - 1] = '\\0';",
+        '    len = i = strlen(buf);',
+        '    while (i > 0 && len - i < 3 && ((unsigned char)buf[i - 1] & 0xC0) == 0x80) i--;',
+        '    if (i == 0) return;',
+        '    lead = (unsigned char)buf[i - 1];',
+        '    have = len - i + 1;',
+        "    if (lead >= 0xC0 && have < (size_t)(lead >= 0xF0 ? 4 : lead >= 0xE0 ? 3 : 2)) buf[i - 1] = '\\0';") ),
+
     'a big-endian computer' = list(
       'static void mx_swap(uint8_t *p, uint64_t n, unsigned s) { ... }' ),
 
