@@ -137,8 +137,8 @@
   xx <- matrix(1:8, 4, dimnames = list(paste0('s', 1:4), NULL))
   expect_identical(default_columns(dd, c('a', 'b'), list(), 'x'), c('a', 'b'))
   expect_identical(default_columns(dd, c('a', 'b'), xx, 'x', margin = 1L), c('a', 'b'))
-  expect_message(expect_identical(default_columns(dd, c('a', 'c'), xx, 'x', margin = 1L), 'a'), 'with no values: c')
-  expect_message(expect_identical(default_columns(dd, c('a', 'c', 'k'), xx, 'x', margin = 1L), 'a'), 'with one value or none: c, k')
+  expect_message(expect_identical(default_columns(dd, c('a', 'c'), xx, 'x', margin = 1L), structure('a', left_out = c(c = 'no values'))), 'with no values: c')
+  expect_message(expect_identical(as.vector(default_columns(dd, c('a', 'c', 'k'), xx, 'x', margin = 1L)), 'a'), 'with one value or none: c, k')
   dd$k2 <- 2; dd$k3 <- 3
   expect_message(default_columns(dd, c('a', 'c', 'k', 'k2', 'k3'), xx, 'x', margin = 1L), 'c, k, k2, and 1 more')
 
