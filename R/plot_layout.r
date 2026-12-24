@@ -67,14 +67,19 @@ plot_has_text <- function (s) {
 }
 
 
-# The words of `p` for wrapping: a statistic, "p = 0.01" or "adj. R-squared =
-# 0.14", is one, unless it is wider than `width`.
+# The words of `p` for wrapping: a statistic, "p = 0.01", "adj. R-squared =
+# 0.14" or "KL: 0.3", is one. Where one is wider than `width`, "adj." can be
+# left on the line before; the name before "=" and the value after it part
+# only where they have no room together.
+PLOT_BREAKS <- c('(?<![=<>])(?<!adj\\.) (?![=<>])(?<!: (?=[-+.0-9]))', '(?<![=<>]) (?![=<>])(?<!: (?=[-+.0-9]))', ' ')
 plot_words <- function (p, width, cex = 1, font = 1) {
-  words <- strsplit(p, '(?<![=<>])(?<!adj\\.) (?![=<>])', perl = TRUE)[[1]]
-  wide  <- plot_text_w(words, cex, font) > width
-  words <- as.list(words)
-  words[wide] <- strsplit(as.character(words[wide]), ' ', fixed = TRUE)
-  words <- unlist(words)
+  words <- p
+  for (at in PLOT_BREAKS) {
+    wide  <- plot_text_w(words, cex, font) > width
+    words <- as.list(words)
+    words[wide] <- strsplit(as.character(words[wide]), at, perl = TRUE)
+    words <- unlist(words)
+  }
   words[nzchar(words)]
 }
 

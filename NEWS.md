@@ -4162,3 +4162,6 @@
   * Bars of `assembly_processes()` and `icamp()` with `groups` name the group
     where there is only one (it was "All pairs"), so that in panels of a split
     each level's bar is in its group's place.
+  * No subtitle or caption breaks a line inside a statistic, however narrow the
+    panel: "R-squared = 0.08" and "KL: 0.3" stay together wherever they have
+    room.
