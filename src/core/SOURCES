@@ -10,6 +10,7 @@ icamp.c
 knn.c
 lanczos.c
 linda.c
+maaslin2.c
 memory.c
 nb_glm.c
 neutral_model.c

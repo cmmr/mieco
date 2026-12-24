@@ -1981,7 +1981,7 @@ License:
    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
    SOFTWARE.
 
-Files: src/maaslin2.c R/maaslin2.r
+Files: src/core/maaslin2.c src/maaslin2.c R/maaslin2.r
 Copyright: 2018 Harvard School of Public Health
 Comment: maaslin2() is a port of MaAsLin 2 from Maaslin2 1.28.0
  (Bioconductor), restructured for mieco: Maaslin2()'s option checks,
