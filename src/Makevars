@@ -169,6 +169,7 @@ OBJECTS = \
   unifrac.o \
   valencia.o \
   wilcox_dist.o \
+  core/alpha_clme.o \
   core/alpha_tests.o \
   core/anosim.o \
   core/bioenv.o \
