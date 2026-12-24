@@ -422,7 +422,7 @@ License:
    OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
    OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/pcoa_biplot.c R/pcoa_biplot.r
+Files: src/pcoa_biplot.c src/core/pcoa_biplot.c R/pcoa_biplot.r
 Copyright: 2013-- scikit-bio development team
 Comment: the internal pcoa_biplot(), ord_biplot()'s path for a pcoa() result,
  follows pcoa_biplot() from scikit-bio

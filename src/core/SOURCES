@@ -11,6 +11,7 @@ norm_css.c
 null_models.c
 parallel.c
 pcg_basic.c
+pcoa_biplot.c
 permute.c
 procrustes.c
 rank_tests.c
