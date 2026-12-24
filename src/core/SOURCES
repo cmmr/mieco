@@ -28,4 +28,5 @@ rng_binomial.c
 rng_dist.c
 rq_simplex.c
 runtime.c
+simper.c
 wilcox_dist.c

@@ -1296,7 +1296,7 @@ License:
    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
    OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/simper.c R/simper.r
+Files: src/simper.c src/core/simper.c R/simper.r
 Copyright: 2017 Nathan Lemoine
 Comment: simper() follows simper() from ecopy 0.1.2.2
  (ecopy/matrix_comp/simper.py), which is distributed under the MIT
