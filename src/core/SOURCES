@@ -3,6 +3,7 @@ coda_diagnostics.c
 da_tests.c
 decontam.c
 ecomatrix.c
+edger.c
 edger_glm.c
 fastancom.c
 gower.c
