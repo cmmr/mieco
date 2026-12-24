@@ -173,6 +173,7 @@ OBJECTS = \
   wilcox_dist.o \
   core/ancom.o \
   core/ancombc.o \
+  core/batch_combat.o \
   core/coda_diagnostics.o \
   core/coda_lasso.o \
   core/coda_lasso_pairwise.o \

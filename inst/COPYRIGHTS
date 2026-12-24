@@ -2052,12 +2052,12 @@ License:
    TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
    SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-Files: src/batch_combat.c R/batch_combat.r src/batch_combat_seq.c
+Files: src/core/batch_combat.c src/batch_combat.c R/batch_combat.r src/batch_combat_seq.c
  R/batch_combat_seq.r
 Copyright: Jeffrey T. Leek, W. Evan Johnson, Hilary S. Parker, Elana J.
  Fertig, Andrew E. Jaffe, Yuqing Zhang, John D. Storey and Leonardo Collado
  Torres
-Comment: batch_combat() in src/batch_combat.c and R/batch_combat.r is a C
+Comment: batch_combat() in src/core/batch_combat.c and R/batch_combat.r is a C
  and R port of ComBat() and its helpers aprior(), bprior(), postmean(),
  postvar(), it.sol() and int.eprior() from sva 3.60.0 (Bioconductor 3.23;
  R/ComBat.R and R/helper.R), by the authors named in sva's DESCRIPTION
@@ -2065,7 +2065,7 @@ Comment: batch_combat() in src/batch_combat.c and R/batch_combat.r is a C
  How these files differ from the originals (Artistic License 2.0, section 4):
  they are a modified version, restructured for mieco. The fits,
  standardisation, priors, shrinkage and adjustment are threaded C over a
- table read in any of mieco's formats (src/batch_combat.c), with one
+ table read in any of mieco's formats (src/core/batch_combat.c), with one
  pivoted QR of the design (src/feature_lm.c) instead of the normal
  equations; the non-parametric priors weigh the other features by their
  likelihoods on the log scale instead of multiplying densities that can

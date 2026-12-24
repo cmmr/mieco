@@ -1,5 +1,6 @@
 ancom.c
 ancombc.c
+batch_combat.c
 coda_diagnostics.c
 coda_lasso.c
 coda_lasso_pairwise.c
