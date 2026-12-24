@@ -1,4 +1,5 @@
 capda.c
+cca.c
 coinertia.c
 ecomatrix.c
 edger_glm.c
