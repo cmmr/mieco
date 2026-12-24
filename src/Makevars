@@ -172,6 +172,7 @@ OBJECTS = \
   core/capda.o \
   core/cca.o \
   core/coinertia.o \
+  core/dbrda.o \
   core/ecomatrix.o \
   core/edger_glm.o \
   core/gower.o \
