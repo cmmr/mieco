@@ -97,5 +97,11 @@ def test_sparse_tables_give_the_same_values(name, format):
     result = mieco.call(call["fn"], counts=getattr(sp, f"{format}_array")(counts), **call["args"])
     expected = mieco.read_result(DATA / f"{name}.json")
     if result.node.type == "double":
-        assert result.node.values.view(np.int64).tolist() == expected.node.values.view(np.int64).tolist()
+        # Bit for bit, but for which NaN a value is: a file has one NaN, and
+        # 0 / 0 gives another on some machines. NA stays apart from NaN.
+        def bits(values):
+            values = np.array(values, dtype=np.float64)
+            values[np.isnan(values) & ~mieco.is_na(values)] = np.nan
+            return values.view(np.int64).tolist()
+        assert bits(result.node.values) == bits(expected.node.values)
     assert (result.history, result.title, result.kind, result.norm) == (expected.history, expected.title, expected.kind, expected.norm)

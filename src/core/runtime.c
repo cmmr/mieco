@@ -291,6 +291,11 @@ static mi_math_t math = {
   own_plogis
 };
 
+// 1 once a binding has given R's maths library (all of it, as R's does).
+int mi_has_math (void) {
+  return math.lgammafn != own_lgammafn;
+}
+
 void mi_set_math (const mi_math_t *m) {
   if (m->pt) math.pt = m->pt;
   if (m->qt) math.qt = m->qt;

@@ -222,6 +222,7 @@ typedef struct {
 // As mi_set_hooks(): once, as the binding loads; a NULL member keeps the
 // core's own.
 void mi_set_math(const mi_math_t *math);
+int  mi_has_math(void);
 
 double mi_pt(double x, double n, int lower_tail, int log_p);
 double mi_qt(double p, double n, int lower_tail, int log_p);

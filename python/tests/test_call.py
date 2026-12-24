@@ -298,24 +298,22 @@ def with_history(args):
 def test_rows_in_memory_are_given_as_they_lie(fake):
     pd = pytest.importorskip("pandas")
     x = np.arange(6.0).reshape(2, 3)
-    fake.result = with_history({"margin": 2, "norm": "percent"})
+    fake.result = with_history({"norm": "percent"})
     out = mieco.call("bray", counts=x, norm="percent")
     counts = fake.calls[-1].get("counts")
     assert np.shares_memory(counts.values, x) and counts.dim == (3, 2)
-    assert fake.calls[-1].names == ["counts", "margin", "norm"] and fake.calls[-1].get("margin").values.tolist() == [2]
-    # The history is of the caller's table.
+    # The core is told where the samples are; `margin` is the caller's to give.
+    assert counts.attrs[".margin"].values.tolist() == [2]
+    assert fake.calls[-1].names == ["counts", "norm"]
+    # The history is the core's, of the call as it was made.
     assert out.history == [{"fn": "bray", "args": {"norm": "percent"}, "omitted": "counts"}]
 
-    fake.result = with_history({"norm": "percent"})
+    fake.result = with_history({"margin": 2, "norm": "percent"})
     out = mieco.call("bray", counts=pd.DataFrame(x, ["a", "b"], ["x", "y", "z"], copy=False), norm="percent", margin=2)
     counts = fake.calls[-1].get("counts")
-    assert counts.dimnames == [["x", "y", "z"], ["a", "b"]] and fake.calls[-1].get("margin").values.tolist() == [1]
+    assert counts.dimnames == [["x", "y", "z"], ["a", "b"]] and counts.attrs[".margin"].values.tolist() == [1]
+    assert fake.calls[-1].get("margin").values.tolist() == [2]
     assert out.history == [{"fn": "bray", "args": {"margin": 2, "norm": "percent"}, "omitted": "counts"}]
-    assert list(out.history[0]["args"]) == ["margin", "norm"]
-
-    fake.result = with_history({"margin": 2})
-    out = mieco.call("bray", counts=x)
-    assert out.history == [{"fn": "bray", "omitted": "counts"}]
 
 
 def test_columns_in_memory_are_given_as_they_lie(fake):
@@ -339,7 +337,7 @@ def test_sparse_rows_are_given_as_they_lie(fake):
     mieco.call("bray", counts=x)
     counts = fake.calls[-1].get("counts")
     assert np.shares_memory(counts.get("x").values, x.data) and counts.get("Dim").values.tolist() == [3, 2]
-    assert fake.calls[-1].get("margin").values.tolist() == [2]
+    assert counts.attrs[".margin"].values.tolist() == [2] and fake.calls[-1].names == ["counts"]
     mieco.call("rarefy", counts=x)
     assert fake.calls[-1].get("counts").get("Dim").values.tolist() == [2, 3]
 

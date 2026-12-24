@@ -506,8 +506,8 @@ static void test_alpha (void) {
   CHECK(mieco_call("shannon", NULL, pool, &res) == MIECO_INPUT_ERROR);
   CHECK(mieco_error_class() == NULL && strcmp(mieco_error_arg(), "counts") == 0);
 
-  // R's lgammafn(), which the core has none of yet: an error of the call's,
-  // whatever the number of threads.
+  // brillouin() needs R's lgammafn(), which the core has none of yet: so
+  // without a binding that gives it, the core has no brillouin().
   enum { N = 400, D = 25 };
   static double big[N * D];
   static const int bdim[2] = { N, D };
@@ -515,8 +515,8 @@ static void test_alpha (void) {
   mi_node *b = mi_node_wrap(pool, MI_T_DOUBLE, big, N * D);
   mi_node_set_attr(pool, b, "dim", integers(pool, 2, bdim));
   mi_node_set(pool, args, 0, "counts", b);
-  CHECK(mieco_call("brillouin", args, pool, &res) == MIECO_ERROR);
-  CHECK(strstr(mieco_error(), "lgammafn() is R's") != NULL);
+  CHECK(mieco_call("brillouin", args, pool, &res) == MIECO_NO_FUNCTION);
+  CHECK(!mieco_has("brillouin") && mieco_has("shannon"));
 
   // Every other function, for one thread and for several, and its table of
   // arguments.

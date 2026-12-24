@@ -99,21 +99,34 @@ const mi_arg_t *mi_fn_args (const char *fn) {
   return e ? e->args : NULL;
 }
 
+// Functions whose kernels call R's maths library (mi_math_t): the core
+// has them only where a binding gives that library, which so far is R's.
+// Elsewhere they are not there at all, as a function with any part
+// missing is not (plans/core_call.md): no half of a function is native.
+static const char *const NEEDS_MATH[] = { "brillouin", NULL };
+
+static int available (const char *fn) {
+  if (mi_has_math()) return 1;
+  for (int k = 0; NEEDS_MATH[k]; k++)             // # nocov start: R has the library
+    if (strcmp(NEEDS_MATH[k], fn) == 0) return 0;
+  return 1;                                       // # nocov end
+}
+
 int mieco_has (const char *fn) { // # nocov start: other bindings' (test_core.c)
-  return find_fn(fn) != NULL;
+  return find_fn(fn) != NULL && available(fn);
 }                                // # nocov end
 
 int mieco_n_functions (void) {
   int n = 0;
   for (int f = 0; f < N_FAMILIES; f++)
-    for (const mi_fn_t *e = FAMILIES[f]; e->name; e++) n++;
+    for (const mi_fn_t *e = FAMILIES[f]; e->name; e++) n += available(e->name);
   return n;
 }
 
 const char *mieco_function (int i) {
   for (int f = 0; f < N_FAMILIES; f++)
     for (const mi_fn_t *e = FAMILIES[f]; e->name; e++)
-      if (i-- == 0) return e->name;
+      if (available(e->name) && i-- == 0) return e->name;
   return NULL; // # nocov
 }
 

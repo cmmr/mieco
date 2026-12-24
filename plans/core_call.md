@@ -343,6 +343,26 @@ extension module. Layout as in core_library.md: `pyproject.toml` and
     (the native `ace()` shares the first, which is the kernel's);
     `fisher()`'s search may never end when `digits` asks for more places
     than a double has (`digits = 10` with a large index).
+- 2026-12-25: **the frame, R's binding, and 28 alpha metrics** (all but
+  `alpha_div()`, which waits for `mpd` and `mntd`): see "The frame, as
+  built". Each is `identical()` to its R function, attributes in order,
+  over dense and sparse tables, both margins and about 35 odd values per
+  argument; errors and warnings are the same. Where they can't be the
+  same is listed there, each with a test.
+- 2026-12-25: `mi_call_depth` is each thread's own, and a failed call
+  leaves none running. `brillouin()` needs R's `lgammafn()`: where no
+  binding gives the maths library, the core hasn't that function at all
+  (`mieco_has()`), so Python has 27 of the 28.
+- 2026-12-25: **Python on real functions.** The binding marks a table that
+  lies row by row with `.margin`, and no longer changes `margin` or the
+  history. 266 tests pass: every fixture of a native function gives the
+  same result file from Python as from R, byte for byte but for `call`
+  and `methods`. 83 cases wait for functions that are not native yet.
+- **Next:** `clust` (R's `hclust()`) stands before every beta metric and
+  UniFrac; `norm` as an argument is checked by `match.arg()`, whose
+  message is R's own; `pseudocount = "auto"` says what it chose through
+  `say_auto()`. Each needs its R side settled first.
+
 
 
 ## Python, as built

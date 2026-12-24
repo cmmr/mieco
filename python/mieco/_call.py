@@ -10,7 +10,7 @@ import warnings
 
 from . import _convert, _core, _schema
 from ._errors import Error, InputError, MiecoWarning, NotNativeError
-from ._node import Node, named_list, pack, unpack
+from ._node import Node, integers, named_list, pack, unpack
 from ._result import Result
 
 OK, ERROR, INPUT_ERROR, INTERRUPT, NO_FUNCTION = range(5)
@@ -86,8 +86,6 @@ def run(fn, args):
         raise Error(message)
 
     out = Node("null") if value is None else unpack(value)
-    if turned:
-        restore_margin(out, args, specs)
     return Result(out, {"fn": fn})
 
 
@@ -115,7 +113,7 @@ def convert(fn, args, specs, turn):
     NumPy's arrays lie row by row and R's matrices column by column, so a table
     of samples in rows is, as it lies, R's matrix with the samples in columns.
     For a function whose result is the same either way, it is given as that,
-    with the other ``margin``, and nothing is copied.
+    with a note for the core of where its samples are, and nothing is copied.
     """
     counts = [name for name, a in specs.items() if a.get("type") == "counts"]
     margin = args.get("margin", 1)
@@ -138,33 +136,10 @@ def convert(fn, args, specs, turn):
             node = _convert.argument(name, value, lambda x, t=type: _convert.typed(x, t))
         out[name] = node
     if turned:
-        out["margin"] = _convert.node(3 - int(margin))
-        if "margin" not in args:  # in the function's order
-            out = {name: out[name] for name in specs if name in out} | {k: v for k, v in out.items() if k not in specs}
+        # The core is told where the node's samples are (`.margin`), and
+        # `margin` stays as the caller gave it, which is what history keeps.
+        out["counts"].attrs[".margin"] = integers([3 - int(margin)])
     return out, turned
-
-
-def restore_margin(out, args, specs):
-    """Put the caller's margin in the last step of the result's history, this call's, for the one the core was given."""
-    info = out.attrs.get(".mieco")
-    history = info.get("history") if info is not None else None
-    if history is None or not len(history):
-        return
-    step = history.values[-1]
-    items = dict(zip(step.names, step.values))
-    old = items.get("args")
-    given = dict(zip(old.names, old.values)) if old is not None else {}
-    given.pop("margin", None)
-    if args.get("margin", 1) != specs["margin"].get("default", 1):
-        given["margin"] = _convert.node(args["margin"])
-    given = {name: given[name] for name in specs if name in given} | {k: v for k, v in given.items() if k not in specs}
-    items.pop("args", None)
-    new = {}
-    for name, v in items.items():
-        new[name] = v
-        if name == "fn" and given:
-            new["args"] = named_list(given)
-    history.values[-1] = named_list(new)
 
 
 def make_function(fn):
