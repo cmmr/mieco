@@ -27,7 +27,7 @@ SEXP C_unifrac(
   
   // Create the dist object to return
   int  n_samples        = em->n_samples;
-  int  n_dist           = n_samples * (n_samples - 1) / 2;
+  int  n_dist           = dist_length(n_samples, "counts");
   SEXP sexp_result_dist = PROTECT(allocVector(REALSXP, n_dist));
   
   SEXP sexp_dist_class = PROTECT(allocVector(STRSXP, 2));

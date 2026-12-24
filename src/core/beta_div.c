@@ -1326,7 +1326,9 @@ static void *multi_draws(void *arg) {
 
 
 // Sets this file's globals to the table, normalized by `norm` first unless
-// that is 0.
+// that is 0. Not n_dist: a kernel that fills a dist sets it itself, with
+// dist_length(), so that beta_multi(), which has no dist, takes any number
+// of samples.
 static void set_table(ecomatrix_t *em, int norm, int n_threads, double pseudocount) {
   if (norm) normalize(em, norm, n_threads, pseudocount, NULL);
   n_samples = em->n_samples;
@@ -1335,7 +1337,6 @@ static void set_table(ecomatrix_t *em, int norm, int n_threads, double pseudocou
   otu_vec   = em->otu_vec;
   val_vec   = em->val_vec;
   clr_vec   = em->clr_vec;
-  n_dist    = n_samples * (n_samples - 1) / 2;
 }
 
 
@@ -1356,6 +1357,7 @@ void beta_div(
   
   mink_power = power;
   set_table(em, norm, n_threads, pseudocount);
+  n_dist = dist_length(n_samples, "counts");
   
   
   // function to run
@@ -1444,6 +1446,7 @@ void beta_partition(
     int n_threads, double *out_tu, double *out_ne, double *out_tot ) {
 
   set_table(em, norm, n_threads, 0);
+  n_dist = dist_length(n_samples, "counts");
 
   pthread_func_t func = NULL;
   switch (index) {

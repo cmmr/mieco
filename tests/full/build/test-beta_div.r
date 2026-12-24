@@ -505,6 +505,18 @@
   expect_error(bray(t(tall), margin = 1L), 'at least two samples')
   expect_error(bray(counts, pairs = c(1, NA)), '`pairs` must be')
 
+  # Regression: a dist's length, n (n - 1) / 2, was multiplied as an int,
+  # which overflows from 46,342 samples. More than 65,536 samples (a dist
+  # of over 2^31 - 1 distances) crashed R; now an input error, raised
+  # before the dist is allocated. (A table of 46,342 to 65,536 samples
+  # needs 8 to 16 GB for its result: too large to run here.)
+  many <- matrix(1, 65537, 5, dimnames = list(NULL, paste0('OTU', 1:5)))
+  expect_error(bray(many),                      'at most 65536', class = 'mieco_input_error')
+  expect_error(bray(many, pairs = 1:3),         'at most 65536', class = 'mieco_input_error')
+  expect_error(beta_partition(many, 'bray'),    'at most 65536', class = 'mieco_input_error')
+  expect_error(unweighted_unifrac(many, tree),  'at most 65536', class = 'mieco_input_error')
+  rm(many)
+
 
   # Regression: an integer NA was read as -2147483648; it must give the
   # same result as a double NA.

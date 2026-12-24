@@ -13,7 +13,7 @@
 static SEXP new_dist(ecomatrix_t *em) {
 
   int  n_samples = em->n_samples;
-  SEXP d = PROTECT(allocVector(REALSXP, n_samples * (n_samples - 1) / 2));
+  SEXP d = PROTECT(allocVector(REALSXP, dist_length(n_samples, "counts")));
 
   SEXP cls = PROTECT(allocVector(STRSXP, 2));
   SET_STRING_ELT(cls, 0, mkChar("mieco"));

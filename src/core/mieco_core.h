@@ -307,6 +307,22 @@ void  init_n_ptrs(int n);
 void* safe_malloc(size_t bytes);
 int   is_safe_ptr(void *ptr);
 void  free_all(void);
+
+// The length of a dist object of n samples, n (n - 1) / 2, worked out in 64
+// bits: as an int product it overflows from 46,342 samples. The length is
+// an int wherever a dist is filled or read (a pair's place in it, the
+// workers' task counts, R's own `dist` methods), so more samples than fit
+// (65,536: 2^31 - 1 distances, 16 GiB) is an input error, raised before
+// anything of that size is allocated. `arg` names the table's argument.
+static inline int dist_length (int n, const char *arg) {
+  int64_t len = (int64_t) n * (n - 1) / 2;
+  if (len > INT_MAX) {
+    free_all();
+    mi_input_error(arg, NULL,
+      "`%s` has %d samples; a distance matrix holds at most 65536.", arg, n);
+  }
+  return (int) len;
+}
 void* free_one(void *ptr);
 void* maybe_free_one(void *ptr);
 

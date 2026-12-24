@@ -60,7 +60,7 @@ static void assign_dense_vals(ecomatrix_t *em, SEXP sexp_vals, int margin) {
   
   int n_samples = em->n_samples;
   int n_otus    = em->n_otus;
-  int mtx_len   = length(sexp_vals);
+  R_xlen_t mtx_len = XLENGTH(sexp_vals);  // can pass 2^31 cells
   
   double *dbl_vals = NULL;
   int    *int_vals = NULL;
@@ -83,18 +83,28 @@ static void assign_dense_vals(ecomatrix_t *em, SEXP sexp_vals, int margin) {
   // Count the number of non-zero entries.
   // --------------------------------------------
   
-  int nnz = 0;
+  R_xlen_t n_nonzero = 0;
   
   if (dbl_vals != NULL) {
-    for (int i = 0; i < mtx_len; i++) {
-      if (dbl_vals[i]) nnz++;
+    for (R_xlen_t i = 0; i < mtx_len; i++) {
+      if (dbl_vals[i]) n_nonzero++;
     }
   }
   else {
-    for (int i = 0; i < mtx_len; i++) {
-      if (int_vals[i]) nnz++;
+    for (R_xlen_t i = 0; i < mtx_len; i++) {
+      if (int_vals[i]) n_nonzero++;
     }
   }
+  
+  // The sparse form indexes its values with ints.
+  if (n_nonzero > INT_MAX) { // # nocov start
+    free_all();
+    mieco_input_error("counts", NULL,
+      "`counts` has %.0f non-zero values; at most %d are supported.",
+      (double) n_nonzero, INT_MAX);
+  } // # nocov end
+  
+  int nnz = (int) n_nonzero;
   em->nnz = nnz;
   
   
@@ -123,7 +133,7 @@ static void assign_dense_vals(ecomatrix_t *em, SEXP sexp_vals, int margin) {
       for (int row = 0; row < n_rows; row++) {
         pos_vec[row] = i;
         for (int col = 0; col < n_cols; col++) {
-          double v = dbl_vals[row + n_rows * col];
+          double v = dbl_vals[row + (size_t) n_rows * col];
           if (v) {
             otu_vec[i] = col;
             val_vec[i] = v;
@@ -138,7 +148,7 @@ static void assign_dense_vals(ecomatrix_t *em, SEXP sexp_vals, int margin) {
       for (int row = 0; row < n_rows; row++) {
         pos_vec[row] = i;
         for (int col = 0; col < n_cols; col++) {
-          int v = int_vals[row + n_rows * col];
+          int v = int_vals[row + (size_t) n_rows * col];
           if (v) {
             otu_vec[i] = col;
             val_vec[i] = INT_TO_DBL(v);
@@ -160,7 +170,7 @@ static void assign_dense_vals(ecomatrix_t *em, SEXP sexp_vals, int margin) {
       for (int col = 0; col < n_cols; col++) {
         pos_vec[col] = i;
         for (int row = 0; row < n_rows; row++) {
-          double v = dbl_vals[row + n_rows * col];
+          double v = dbl_vals[row + (size_t) n_rows * col];
           if (v) {
             otu_vec[i] = row;
             val_vec[i] = v;
@@ -175,7 +185,7 @@ static void assign_dense_vals(ecomatrix_t *em, SEXP sexp_vals, int margin) {
       for (int col = 0; col < n_cols; col++) {
         pos_vec[col] = i;
         for (int row = 0; row < n_rows; row++) {
-          int v = int_vals[row + n_rows * col];
+          int v = int_vals[row + (size_t) n_rows * col];
           if (v) {
             otu_vec[i] = row;
             val_vec[i] = INT_TO_DBL(v);

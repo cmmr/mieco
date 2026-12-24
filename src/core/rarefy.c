@@ -45,11 +45,12 @@ static void *rarefy_dense(void *arg) {
   int thread_i  = ((worker_t *)arg)->i;
   int n_threads = ((worker_t *)arg)->n;
   
-  int     otu_step    = (margin == 1) ? n_sams : 1;
-  int     sam_step    = (margin == 1) ? 1 : n_otus;
-  int     thread_step = n_threads * sam_step;
-  double *val_begin   = val_vec + thread_i * sam_step;
-  double *res_begin   = res_vec + thread_i * sam_step;
+  // Offsets into the table, which can pass 2^31 cells: size_t.
+  size_t  otu_step    = (margin == 1) ? (size_t) n_sams : 1;
+  size_t  sam_step    = (margin == 1) ? 1 : (size_t) n_otus;
+  size_t  thread_step = (size_t) n_threads * sam_step;
+  double *val_begin   = val_vec + (size_t) thread_i * sam_step;
+  double *res_begin   = res_vec + (size_t) thread_i * sam_step;
   
   for (int sam = thread_i; sam < n_sams; sam += n_threads) {
     
@@ -123,7 +124,7 @@ static pthread_func_t setup_dense(void) {
     for (int sam = 0; sam < n_sams; sam++) {
       
       double  depth     = 0;
-      double *val_begin = val_vec + (sam * n_otus);
+      double *val_begin = val_vec + ((size_t) sam * n_otus);
       
       for (int otu = 0; otu < n_otus; otu++) {
         depth += val_begin[otu];

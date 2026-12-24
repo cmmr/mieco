@@ -103,7 +103,7 @@ static void *ace(void *arg) {
   
   int     thread_i       = ((worker_t *)arg)->i;
   int     cutoff         = ace_cutoff;
-  double *rare_nnz_k_vec = ace_rare_nnz_k_mtx + (thread_i * cutoff);
+  double *rare_nnz_k_vec = ace_rare_nnz_k_mtx + ((size_t) thread_i * cutoff);
   
   FOREACH_SAMPLE(
     
@@ -143,7 +143,7 @@ static pthread_func_t ace_setup(int n_threads, double param) {
   
   ace_cutoff         = (int) param + 1;
   otu_vec            = maybe_free_one(otu_vec);
-  ace_rare_nnz_k_mtx = safe_malloc(n_threads * ace_cutoff * sizeof(double));
+  ace_rare_nnz_k_mtx = safe_malloc((size_t) n_threads * ace_cutoff * sizeof(double));
   
   return ace;
 }
@@ -241,7 +241,7 @@ static void *faith(void *arg) {
   int     thread_i     = ((worker_t *)arg)->i;
   int     n_edges      = faith_et->n_edges;
   node_t *node_vec     = faith_et->node_vec;
-  char   *has_edge_vec = faith_has_edge_mtx + (thread_i * n_edges);
+  char   *has_edge_vec = faith_has_edge_mtx + ((size_t) thread_i * n_edges);
   
   FOREACH_SAMPLE(
     
@@ -274,7 +274,7 @@ static void *faith(void *arg) {
 static pthread_func_t faith_setup(int n_threads, ecotree_t *et) {
   
   faith_et           = et;
-  faith_has_edge_mtx = safe_malloc(n_threads * faith_et->n_edges * sizeof(char));
+  faith_has_edge_mtx = safe_malloc((size_t) n_threads * faith_et->n_edges * sizeof(char));
   
   return faith;
 }

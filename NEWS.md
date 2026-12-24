@@ -3826,6 +3826,25 @@
   `tree`, which failed when samples were columns (`margin = 2`) and the tree
   had tips that were not in the table.
 
+* Fixed sizes that overflowed on very large inputs, where two dimensions
+  were multiplied as 32-bit integers. Results for inputs that worked before
+  are unchanged.
+  * `beta_div()`, `beta_partition()`, the UniFrac family and the other
+    distance functions: the number of pairs of samples overflowed from
+    46,342 samples, and is now counted in 64 bits. More than 65,536
+    samples, whose distance matrix would pass the 2^31 - 1 values that a
+    `dist` can hold, is an error that says so; before, it crashed R.
+  * The UniFrac family: a table of more than 2^31 samples times tree edges
+    (10,000 samples and a tree of 250,000 edges, say) allocated too little
+    memory and wrote past it.
+  * `rarefy()` of a dense matrix: offsets into a table of more than 2^31
+    cells. `faith()` and `ace()`: the size of their per-thread scratch
+    (threads times tree edges, or times the rare-count cutoff).
+  * Reading a dense count matrix of more than 2^31 - 1 cells stopped with
+    "long vectors not supported yet". The reader now takes one, as long as
+    no more than 2^31 - 1 of its values are non-zero (more is an error that
+    says so).
+
 * The second table of `cross_assoc()`, `halla()` and `coinertia()`, `y`:
   `coinertia()` takes `data`, and `y` as the names of its columns, as the
   other two do (`data` is its third argument, before `x_method`); all three

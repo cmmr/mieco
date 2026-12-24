@@ -40,7 +40,7 @@ static double *dist_vec;
                                                                \
     for (; sam < n_samples; sam += n_threads) {                \
       double *sample_norm = sample_norm_vec + sam;             \
-      double *weight_vec  = weight_mtx + (sam * n_edges);      \
+      double *weight_vec  = weight_mtx + (size_t) sam * n_edges;\
       int     offset      = pos_vec[sam];                      \
       int     nnz         = pos_vec[sam + 1] - offset;         \
                                                                \
@@ -129,13 +129,13 @@ static double *dist_vec;
     if (pairs_vec == NULL) { /* All vs All */                  \
                                                                \
       for (int i = 0; i < n_samples - 1; i++) {                \
-        x_weight_vec  = weight_mtx + (i * n_edges);            \
+        x_weight_vec  = weight_mtx + (size_t) i * n_edges;      \
         x_sample_norm = sample_norm_vec + i;                   \
                                                                \
         for (int j = i + 1; j < n_samples; j++) {              \
                                                                \
           if (dist_idx % n_threads == thread_i) {              \
-            y_weight_vec  = weight_mtx + (j * n_edges);        \
+            y_weight_vec  = weight_mtx + (size_t) j * n_edges;  \
             y_sample_norm = sample_norm_vec + j;               \
                                                                \
             double *distance = dist_vec + dist_idx;            \
@@ -168,8 +168,8 @@ static double *dist_vec;
                                                                \
         x_sample_norm = sample_norm_vec + sam_i;               \
         y_sample_norm = sample_norm_vec + sam_j;               \
-        x_weight_vec  = weight_mtx + (sam_i * n_edges);        \
-        y_weight_vec  = weight_mtx + (sam_j * n_edges);        \
+        x_weight_vec  = weight_mtx + (size_t) sam_i * n_edges;  \
+        y_weight_vec  = weight_mtx + (size_t) sam_j * n_edges;  \
                                                                \
         double *distance = dist_vec + (dist_idx - 1);          \
         *distance = 0;                                         \
@@ -512,14 +512,18 @@ void unifrac(
   
   
   // intermediary values
-  weight_mtx      = (double *)safe_malloc(n_samples * n_edges * sizeof(double));
-  sample_norm_vec = (double *)safe_malloc(n_samples           * sizeof(double));
+  n_dist = dist_length(n_samples, "counts");
   
-  memset(weight_mtx,      0, n_samples * n_edges * sizeof(double));
-  memset(sample_norm_vec, 0, n_samples           * sizeof(double));
+  // n_samples x n_edges can pass 2^31 cells: multiplied as size_t.
+  size_t n_weights = (size_t) n_samples * (size_t) n_edges;
+  
+  weight_mtx      = (double *)safe_malloc(n_weights         * sizeof(double));
+  sample_norm_vec = (double *)safe_malloc((size_t) n_samples * sizeof(double));
+  
+  memset(weight_mtx,      0, n_weights         * sizeof(double));
+  memset(sample_norm_vec, 0, (size_t) n_samples * sizeof(double));
   
   
-  n_dist   = n_samples * (n_samples - 1) / 2;
   dist_vec = out;
   
   
