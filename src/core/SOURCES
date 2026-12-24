@@ -5,6 +5,7 @@ feature_prevalence.c
 gower.c
 knn.c
 lanczos.c
+log_ratio.c
 memory.c
 nb_glm.c
 norm_css.c
