@@ -41,4 +41,5 @@ rank_tests.c
 rng_binomial.c
 rng_dist.c
 runtime.c
+sourcetracker.c
 stochasticity_ratio.c

@@ -1389,9 +1389,9 @@ License:
    OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
    OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/sourcetracker.c R/sourcetracker.r
+Files: src/core/sourcetracker.c src/sourcetracker.c R/sourcetracker.r
 Copyright: 2016 Biota Technology
-Comment: The Gibbs sampler of sourcetracker() in src/sourcetracker.c is
+Comment: The Gibbs sampler of sourcetracker() in src/core/sourcetracker.c is
    ported from SourceTracker2 2.0.1-dev (github.com/biota/sourcetracker2,
    master): gibbs_sampler(), ConditionalProbability and
    collapse_source_data() in sourcetracker/_sourcetracker.py, and the

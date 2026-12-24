@@ -214,5 +214,6 @@ OBJECTS = \
   core/rng_binomial.o \
   core/rng_dist.o \
   core/runtime.o \
+  core/sourcetracker.o \
   core/stochasticity_ratio.o
 # END objects
