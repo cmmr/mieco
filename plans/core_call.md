@@ -184,3 +184,116 @@ extension module. Layout as in core_library.md: `pyproject.toml` and
 - 2026-12-25: `mieco_api.h`, `value.c`, `call.c`, `call.h`, `mieco_call()`
   in `standalone.c`; checked in `src/core/tests/test_core.c`, also under
   the address and undefined-behaviour sanitizers.
+
+
+## Python, as built
+
+2026-12-24, step 3 of the order. [python/README.md](../python/README.md)
+has the rules for users: types, missing values, errors. Here is what was
+decided and why.
+
+| What | Where |
+|:--|:--|
+| The extension module: nodes as tuples, the call, the hooks | `python/mieco/_core.c` |
+| `Node`, NA, nodes as plain Python | `_node.py` |
+| NumPy's, pandas' and SciPy's objects as nodes | `_convert.py` |
+| `mieco.call()`, the swapped margin, a function per native function | `_call.py`, `_schema.py` |
+| `Result` | `_result.py` |
+| Result files | `_file.py`, `_numbers.py` |
+| The version, from R's to Python's | `_version.py`, `pyproject.toml` |
+
+**The C is thin, and the conversion is Python.** `_core.c` turns nested
+tuples `(type, values, attributes)` into nodes and back, and nothing in it
+knows of a data frame or a margin. What needs judgement (dtypes, pandas'
+missing values, which table can be turned) changes often, needs libraries
+that may be absent, and costs nothing in Python, as the arrays themselves
+are never touched there.
+
+- **The buffer protocol through `PyObject_AsReadBuffer()`.** `Py_buffer`
+  and `PyObject_GetBuffer()` joined the stable ABI only in Python 3.11, so
+  3.9's stable ABI and "the buffer protocol" are at odds. The older function
+  is in the stable ABI of every version (3.13's headers dropped it; the ABI
+  keeps it), but lets go of the buffer at once. So a `memoryview` is made,
+  which holds the buffer until the call is over, and asked for the address.
+  abi3audit finds nothing newer than 3.9. When 3.11 is the oldest Python
+  supported, use `PyObject_GetBuffer()`.
+- **A table that lies row by row** is given as the transposed matrix with
+  the other `margin` only to a function that takes one table of counts and a
+  `margin`, and whose result is `alpha` or `dist`: the result is then the
+  same. Two things follow:
+  - the core records the margin it was given, so the binding puts the
+    caller's back in the last step of `history` (`restore_margin()`);
+  - an error may speak of rows and columns, so a call that fails is made
+    again with the table as given, copied, and that error is raised.
+- **`mieco.call()` always returns a `Result`,** also for a list or one
+  number. The node inside it (`.node`) loses nothing; `.values` is a
+  convenience and may (a list of one string and a string look the same).
+- **Missing values.** An NA among doubles is R's own NaN, bit for bit, and
+  `mieco.is_na()` tells it from others. Integers and logicals with missing
+  ones are masked arrays, since INT_MIN would be taken for a number. In what
+  pandas gives, NaN is NA, as pandas means it, but not in a table of counts,
+  which is passed uncopied.
+- **Numbers take the type of the argument** in the schema: Python writes `1`
+  for R's `1` and `1L`. `hill(x, q=1)` then has the history that R and the
+  command line give it.
+- **A lock in Python around the core's.** A thread that waits for the core's
+  lock can't be interrupted, and one that waits for Python's can. It also
+  covers the making of nodes, for the reason given below (`mi_call_depth`).
+- **Interrupts** are looked for 20 times a second at most: each look needs
+  the GIL, which another thread may hold for 5 ms. A signal's handler that
+  raises another exception ends the call with that one, and one that calls
+  mieco gets a `RuntimeError` in place of a deadlock. The exception ends the
+  call whatever status the core gives, since the kernels that free memory of
+  their own first report an interrupt as an error (`mi_error("Interrupted.")`).
+- **The version:** 0.1.0.9000 is 0.1.0.post0.dev9000, which Python sorts
+  after 0.1.0 and before 0.1.1, as R does.
+- **`.Rbuildignore` must not list `^build$`:** R keeps files of its own in
+  `build/` in the tarball (the index of the vignettes). A CMake build
+  directory of that name at the root would therefore go into a tarball made
+  there; build elsewhere, or from a clean clone.
+
+**What differs from the plan above:**
+
+- A result file written in Python has no `call` (a record of files, which a
+  call in Python hasn't) and no `methods` (`methods_text()` is R's). R reads
+  it all the same, and `.mieco` has the history. One read from a file keeps
+  both, and is written back byte for byte.
+- The tests of parity compare everything but those two members. They take
+  each call from the `call` member of a file that R wrote, so a new fixture
+  in `make_data.r` is a new test, and a function that becomes native is
+  tested without an edit.
+- `to_frame()` has the tables of alpha diversity, distances, count tables
+  and data frames; others say that they have none yet.
+
+**What the core's interface could give** (nothing is worked around but as
+said above):
+
+- `value.c`'s `mi_pool_alloc()` reads `mi_call_depth` to tell whether a
+  call runs. That is one variable for all threads, and an error leaves it
+  above 0 until the next call. Without memory, a binding that makes nodes
+  then jumps into another thread's call, or, after a failed call, aborts.
+  `mieco_call()` should set it to 0 when it returns, and it should be the
+  thread's own.
+- A node for a matrix that lies row by row (a flag, or an attribute that
+  only the core sees) would end the business with the margin.
+- A status for memory, so that Python can raise `MemoryError`.
+
+**Open decisions,** each with a recommendation:
+
+1. **Names for sparse tables.** SciPy's have none, so their results have
+   none. *Add `samples=` and `features=` to a small `mieco.table()`* when the
+   first user asks; AnnData objects would come the same way.
+2. **Integers beyond 32 bits are an error,** also in a table of counts, whose
+   sums reach that in deep sequencing. *Keep it for arguments; for counts,
+   turn them into doubles without a word,* as the command line does. The
+   brief for this work asked for the error.
+3. **A fallback for functions that aren't native,** through the command line
+   or R. `NotNativeError` is where it would start. *Not now:* two ways to
+   run a function, with other speeds and other needs, are hard to explain.
+4. **Trees.** There is no `read_tree()` in Python; a tree is a `Result` read
+   from a file, or a `Node`. *Make `read_tree()` native* with the metrics that
+   need it.
+5. **The oldest Python, 3.9,** has had no fixes since October 2025. *Keep it
+   while it costs nothing:* QIIME 2's environments lag behind.
+6. **Windows wheels** are a job that may fail, until it has been seen to
+   work.
