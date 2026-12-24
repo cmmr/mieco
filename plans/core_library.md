@@ -641,3 +641,17 @@ For the owner; none is settled.
   installed build. Two gaps it found for readers outside R: a function
   has no title or description in the schema, and how a wrapper applies
   its method's rules is only in `R/mieco_resolve.r`.
+- 2026-12-24: **36 files split** (tests, models and networks: `lowess`
+  to `spiec_easi`), each with its own `src/core/<name>.h`; 52 `.c` files
+  in the core. Every `.Call` result the build tier makes was hashed
+  before and after: identical. What did not fit the rules:
+  - `secom`: `R_rsort()` stays in the glue, which has the loop over
+    features around it;
+  - `proportionality`: one check stays in the glue (`errorcall()`), so
+    another binding must make it itself;
+  - `wilcox_dist`, `anosim`: the glue still releases scratch with
+    `vmaxget()` / `vmaxset()`, which the core has no like of;
+  - `random_forest`: `rf_grow()` returns `malloc()`ed trees that the
+    glue copies and frees.
+  Not yet linkable without R, for want of `normalize()`, `qp_solve()`
+  (ancombc.c) and `ysrc_column()` (da_tests.c), which other splits bring.

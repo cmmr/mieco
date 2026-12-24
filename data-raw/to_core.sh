@@ -24,6 +24,7 @@ for f in "$@"; do
     -e 's/\buser_interrupted[ ]?\(/mi_interrupted(/g' \
     -e 's/\bNA_REAL\b/MI_NA_REAL/g' \
     -e 's/\bNA_INTEGER\b/MI_NA_INT/g' \
+    -e 's/\bNA_LOGICAL\b/MI_NA_INT/g' \
     -e 's/\bISNAN[ ]?\(/isnan(/g' \
     -e 's/\bISNA[ ]?\(/mi_is_na(/g' \
     -e 's/\bR_FINITE[ ]?\(/isfinite(/g' \
