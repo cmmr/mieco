@@ -16,6 +16,7 @@ parallel.c
 pcg_basic.c
 percentile_norm.c
 permute.c
+plot_tree.c
 prune_tree.c
 rank_tests.c
 rarefied.c
