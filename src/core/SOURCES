@@ -2,6 +2,7 @@ anosim.c
 bioenv.c
 composition_power.c
 cqr_simplex.c
+distance_decay.c
 ecomatrix.c
 edger_glm.c
 gower.c
