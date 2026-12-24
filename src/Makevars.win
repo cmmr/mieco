@@ -186,6 +186,7 @@ OBJECTS = \
   core/pcg_basic.o \
   core/pcoa_biplot.o \
   core/permute.o \
+  core/principal_response_curves.o \
   core/procrustes.o \
   core/rank_tests.o \
   core/rng_binomial.o \

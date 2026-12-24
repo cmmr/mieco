@@ -13,6 +13,7 @@ parallel.c
 pcg_basic.c
 pcoa_biplot.c
 permute.c
+principal_response_curves.c
 procrustes.c
 rank_tests.c
 rng_binomial.c
