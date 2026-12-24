@@ -297,3 +297,10 @@ said above):
    while it costs nothing:* QIIME 2's environments lag behind.
 6. **Windows wheels** are a job that may fail, until it has been seen to
    work.
+- 2026-12-25: **the Python package** (`pyproject.toml`, `python/`): see
+  "Python, as built". Installed here from the tree and from an sdist;
+  154 tests pass, and 195 parity cases wait for native functions. Its
+  workflow (`python.yaml`) has not run; the Windows wheel job is marked
+  `continue-on-error`, never having been loaded on Windows. It found that
+  `mi_call_depth` (`value.c`) stays above 0 after a failed call and is
+  shared by threads: to fix once the frame is merged.
