@@ -179,6 +179,7 @@ OBJECTS = \
   core/edger_glm.o \
   core/feature_prevalence.o \
   core/gower.o \
+  core/hill_extrapolation.o \
   core/knn.o \
   core/lanczos.o \
   core/log_ratio.o \

@@ -6,6 +6,7 @@ ecotree.c
 edger_glm.c
 feature_prevalence.c
 gower.c
+hill_extrapolation.c
 knn.c
 lanczos.c
 log_ratio.c
