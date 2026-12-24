@@ -6,6 +6,7 @@ gower.c
 knn.c
 lanczos.c
 lowess.c
+mantel.c
 memory.c
 mrpp.c
 nb_glm.c

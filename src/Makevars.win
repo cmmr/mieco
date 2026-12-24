@@ -179,6 +179,7 @@ OBJECTS = \
   core/knn.o \
   core/lanczos.o \
   core/lowess.o \
+  core/mantel.o \
   core/memory.o \
   core/mrpp.o \
   core/nb_glm.o \
