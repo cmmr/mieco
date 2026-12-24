@@ -7,7 +7,7 @@
 // immigration probability m, the intervals and the alternative models) is
 // done in R over these K-length vectors.
 //
-// One pass over the table's stored values, in feature order (da_table_init()
+// One pass over the table's stored values, in feature order (da_table_set()
 // in da_tests.c, with no normalization). Each feature's sums run over its
 // samples in order, so the results are the same for any number of threads.
 
