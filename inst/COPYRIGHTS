@@ -2869,7 +2869,7 @@ License:
    TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
    SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-Files: R/power.r src/power.c
+Files: R/power.r src/power.c src/core/power.c
 Copyright: 2013-- scikit-bio development team
 Comment: permanova_power() and alpha_power() draw studies as scikit-bio
  0.7.4's subsample_power() does (skbio/stats/power.py: subsample_power(),

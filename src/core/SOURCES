@@ -19,6 +19,7 @@ pcg_basic.c
 permanova.c
 permdisp.c
 permute.c
+power.c
 rank_tests.c
 rng_binomial.c
 rng_dist.c

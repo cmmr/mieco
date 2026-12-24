@@ -190,6 +190,7 @@ OBJECTS = \
   core/permanova.o \
   core/permdisp.o \
   core/permute.o \
+  core/power.o \
   core/rank_tests.o \
   core/rng_binomial.o \
   core/rng_dist.o \
