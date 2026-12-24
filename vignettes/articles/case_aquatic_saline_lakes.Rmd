@@ -214,8 +214,10 @@ fit <- envfit(ord, env_vars, permutations = 1000, seed = 1)
 The warning matters: with `na.rm = TRUE`, both vegan and mieco drop a sample
 that lacks *any* of the 16 variables, and TOC and DOC are missing for most
 samples. The published vectors therefore rest on 58 of the 375 samples. On
-those 58, the sampling depth is the same for every sample, so its r² is 0;
-vegan reports p = 1 for it, mieco reports no p-value (`NA`).
+those 58, the sampling depth is the same for every sample, so it has no
+direction to fit: vegan reports r² = 0 and p = 1 for it, and mieco leaves it
+out and says so (the message above; `attr(fit, 'left_out')` names it). Naming
+the variable in `formula` fits it anyway, with r² = 0 and no p-value.
 
 ```{r envfit-table, echo = FALSE}
 # vegan 2.7.8 envfit() on its own metaMDS ordination (reference_output.txt)
@@ -230,13 +232,16 @@ ref_fit <- data.frame(
 # fitted but left off the figure because it overlaps DOC.
 published_sig <- c('Salinity', 'pH', 'Na', 'K', 'Ca', 'Mg', 'Cl', 'SO4', 'HCO3_CO3',
                    'Depth', 'Temperature', 'DOC')
+# One row per variable given; mieco's columns say which it left out.
+in_fit <- match(rownames(ref_fit), rownames(fit))
+mieco_col <- function (v) ifelse(is.na(in_fit), 'left out', sprintf('%.3f', v[in_fit]))
 knitr::kable(data.frame(
-  variable = rownames(fit),
-  `Fig. 2B` = ifelse(rownames(fit) %in% published_sig, 'significant', ''),
+  variable = rownames(ref_fit),
+  `Fig. 2B` = ifelse(rownames(ref_fit) %in% published_sig, 'significant', ''),
   r2_vegan = sprintf('%.3f', ref_fit$r2),
   p_vegan = sprintf('%.3f', ref_fit$p),
-  r2_mieco = sprintf('%.3f', fit$r2),
-  p_mieco = sprintf('%.3f', fit$p_value),
+  r2_mieco = mieco_col(fit$r2),
+  p_mieco = mieco_col(fit$p_value),
   check.names = FALSE), align = 'lrrrrr')
 ```
 
@@ -260,7 +265,10 @@ ref_fit_pc <- c(Salinity = 0.2349948189, pH = 0.2822583218, Na = 0.4293108953,
   SO4 = 0.3866926841, HCO3_CO3 = 0.4760013790, Depth = 0.2572696606,
   SamplingDepth = 0, Temperature = 0.3430848916, DO = 0.0218605234,
   Chl.a = 0.0540405563, TOC = 0.1391738213, DOC = 0.0329090209)
-max(abs(fit_pc$r2 - ref_fit_pc))
+
+# mieco left out SamplingDepth, whose r2 is 0 in vegan; compare the other 15.
+setdiff(names(ref_fit_pc), rownames(fit_pc))
+max(abs(fit_pc$r2 - ref_fit_pc[rownames(fit_pc)]))
 ```
 
 The r² values agree with vegan to the 10 digits printed.
@@ -803,7 +811,8 @@ from the reference implementations.
 tol <- 1e-9
 
 # envfit r2 on PCoA axes 1-2 (vegan::envfit)
-stopifnot(all.equal(unname(fit_pc$r2), unname(ref_fit_pc), tolerance = tol))
+stopifnot(identical(setdiff(names(ref_fit_pc), rownames(fit_pc)), 'SamplingDepth'),
+          all.equal(fit_pc$r2, unname(ref_fit_pc[rownames(fit_pc)]), tolerance = tol))
 
 # Salinity surface on PCoA axes 1-2 (vegan::ordisurf, printed to 10 decimals)
 stopifnot(all.equal(mieco_surf_pc, ref_surf_pc, tolerance = tol))

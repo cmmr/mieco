@@ -64,21 +64,31 @@ SEXP C_alpha_clme (
 
   int M = arg.M, P = arg.K + arg.p2, kv = arg.kv;
 
-  // Outputs.
-  SEXP r_theta = PROTECT(allocMatrix(REALSXP, M, P));
-  SEXP r_unc   = PROTECT(allocMatrix(REALSXP, M, P));
-  SEXP r_null  = PROTECT(allocMatrix(REALSXP, M, P));
-  SEXP r_se    = PROTECT(allocMatrix(REALSXP, M, P));
-  SEXP r_ssq   = PROTECT(allocMatrix(REALSXP, M, kv));
-  SEXP r_tsq   = PROTECT(allocVector(REALSXP, M));
-  SEXP r_mq    = PROTECT(allocVector(REALSXP, M));
-  SEXP r_stat  = PROTECT(allocMatrix(REALSXP, M, arg.n_pat));
-  SEXP r_wind  = PROTECT(allocMatrix(REALSXP, M, rmax));
-  SEXP r_iter  = PROTECT(allocVector(INTSXP, M));
-  SEXP r_win   = PROTECT(allocVector(INTSXP, M));
-  SEXP r_bstat = PROTECT(allocMatrix(REALSXP, M, arg.B));
-  SEXP r_bind  = PROTECT(alloc3DArray(REALSXP, M, arg.B, rmax));
-  SEXP r_ok    = PROTECT(allocVector(LGLSXP, M));   // Which metrics were fitted.
+  // Outputs: each is put in the result as it is made, which protects it, so
+  // that the count below is a constant (rchk can't follow one that is computed).
+  const char *names[] = { "theta", "unconstrained", "null", "se", "ssq", "tsq", "minque",
+                          "stat", "ind", "iterations", "winner", "boot_stat", "boot_ind", "ok" };
+  enum { N_PARTS = 14 };
+  SEXP res = PROTECT(allocVector(VECSXP, N_PARTS));
+  SEXP nms = PROTECT(allocVector(STRSXP, N_PARTS));
+  for (int i = 0; i < N_PARTS; i++)
+    SET_STRING_ELT(nms, i, mkChar(names[i]));
+  setAttrib(res, R_NamesSymbol, nms);
+
+  SEXP r_theta = SET_VECTOR_ELT(res,  0, allocMatrix(REALSXP, M, P));
+  SEXP r_unc   = SET_VECTOR_ELT(res,  1, allocMatrix(REALSXP, M, P));
+  SEXP r_null  = SET_VECTOR_ELT(res,  2, allocMatrix(REALSXP, M, P));
+  SEXP r_se    = SET_VECTOR_ELT(res,  3, allocMatrix(REALSXP, M, P));
+  SEXP r_ssq   = SET_VECTOR_ELT(res,  4, allocMatrix(REALSXP, M, kv));
+  SEXP r_tsq   = SET_VECTOR_ELT(res,  5, allocVector(REALSXP, M));
+  SEXP r_mq    = SET_VECTOR_ELT(res,  6, allocVector(REALSXP, M));
+  SEXP r_stat  = SET_VECTOR_ELT(res,  7, allocMatrix(REALSXP, M, arg.n_pat));
+  SEXP r_wind  = SET_VECTOR_ELT(res,  8, allocMatrix(REALSXP, M, rmax));
+  SEXP r_iter  = SET_VECTOR_ELT(res,  9, allocVector(INTSXP, M));
+  SEXP r_win   = SET_VECTOR_ELT(res, 10, allocVector(INTSXP, M));
+  SEXP r_bstat = SET_VECTOR_ELT(res, 11, allocMatrix(REALSXP, M, arg.B));
+  SEXP r_bind  = SET_VECTOR_ELT(res, 12, alloc3DArray(REALSXP, M, arg.B, rmax));
+  SEXP r_ok    = SET_VECTOR_ELT(res, 13, allocVector(LGLSXP, M));   // Which metrics were fitted.
 
   alpha_clme_result_t out = {
     REAL(r_theta), REAL(r_unc), REAL(r_null), REAL(r_se), REAL(r_ssq), REAL(r_tsq),
@@ -87,18 +97,6 @@ SEXP C_alpha_clme (
 
   alpha_clme(&arg, &out);
 
-  const char *names[] = { "theta", "unconstrained", "null", "se", "ssq", "tsq", "minque",
-                          "stat", "ind", "iterations", "winner", "boot_stat", "boot_ind", "ok" };
-  SEXP parts[] = { r_theta, r_unc, r_null, r_se, r_ssq, r_tsq, r_mq, r_stat, r_wind, r_iter,
-                   r_win, r_bstat, r_bind, r_ok };
-  int np = (int) (sizeof(parts) / sizeof(parts[0]));
-  SEXP res = PROTECT(allocVector(VECSXP, np));
-  SEXP nms = PROTECT(allocVector(STRSXP, np));
-  for (int i = 0; i < np; i++) {
-    SET_VECTOR_ELT(res, i, parts[i]);
-    SET_STRING_ELT(nms, i, mkChar(names[i]));
-  }
-  setAttrib(res, R_NamesSymbol, nms);
-  UNPROTECT(np + 2);
+  UNPROTECT(2);
   return res;
 }
