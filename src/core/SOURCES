@@ -18,6 +18,7 @@ percentile_norm.c
 permute.c
 rank_tests.c
 rarefied.c
+read_tree.c
 replace_zeros.c
 rng_binomial.c
 rng_dist.c
