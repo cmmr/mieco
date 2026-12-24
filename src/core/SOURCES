@@ -23,6 +23,7 @@ phylo_signal.c
 plot_tree.c
 prune_tree.c
 rank_tests.c
+rarefaction_curve.c
 rarefied.c
 rarefy.c
 read_tree.c
