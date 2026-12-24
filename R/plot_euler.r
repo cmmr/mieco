@@ -266,7 +266,6 @@ plot_venn_proportional <- function (
   label[zero] <- '0'
   if (!is.null(sub)) sub[!in_x] <- ''
   text <- which(show & !is.na(label))
-  text <- text[text %in% has]
   shapes <- fit$shapes
   pl <- euler_labels(
     shapes, nms[keep], vapply(text, sub_mask, 0), label[text], if (is.null(sub)) rep('', length(text)) else sub[text] )
@@ -353,7 +352,7 @@ euler_labels <- function (shapes, nms, masks, label, sub) {
       pl   <- euler_place_all(outln, m, scale, tried, nms, nw, nh)
       box  <- euler_box(rbind(pl$boxes, bx * scale))
       over <- c(box[[2L]] - box[[1L]] - pin[[1L]], box[[4L]] - box[[3L]] - ph)
-      if (all(over <= 1e-6)) break
+      if (all(over <= 1e-6) || it == 12L) break
       scale <- scale * min(0.97, max(0.75, 1 - 1.02 * max(over[[1L]] / (W * scale), over[[2L]] / (H * scale), 0)))
     }
     if (is.null(best) || scale > 1.15 * best$scale) {
