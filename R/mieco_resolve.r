@@ -1208,6 +1208,14 @@ schema_resolve_ <- function (fn, args = list(), data = NULL, kind = NULL, full =
   for (p in design_problems(wfn, sel, row, st, info)) add(p$arg, p$message, p$type)
   if (!is.null(entry$split) && !'split' %in% bad)
     for (p in split_problems(st)) add(p$arg, p$message, p$type)
+  # (Not when it is refused already, nor before a wrapper's method is known.)
+  notes <- list()
+  if (!is.null(entry$split) && entry$split$max_columns > 0L && !any(vapply(problems, function (p) identical(p$arg, 'split'), NA)) &&
+      (is.null(sel) || !is.null(method))) {
+    look  <- split_outlook(method %||% fn, st, info)
+    notes <- look$notes %||% list()
+    if (!is.null(look$problem)) add('split', look$problem$message, look$problem$type)
+  }
   if (!is.null(row))
     for (p in rule_problems(method_rules(wfn, row), st$value, st$given, st$set, st$r_only, info, skip = bad, offer = st$offer))
       add(p$arg, p$message, p$type)
@@ -1218,7 +1226,8 @@ schema_resolve_ <- function (fn, args = list(), data = NULL, kind = NULL, full =
     method   = method,
     ok       = !length(problems),
     args     = if (!length(problems)) out,
-    problems = problems )
+    problems = problems,
+    notes    = notes )
   if (!full) return (res)
 
   res$params  <- resolve_params(wfn, specs, mspecs, rules, row, st, info, k)
@@ -1390,6 +1399,90 @@ split_problems <- function (st) {
       msg_arg('split'), ' and ', msg_arg(nm), ' both use "', s, '", which has one value in each level of the split.'))))
   }
   list()
+}
+
+
+# What a `split` will give, as far as the summary of the data says, for the
+# function `fn` (a wrapper's method): list(problem, notes). A problem, when no
+# level can have a result: too many levels for the samples (split_check_levels()),
+# too few samples in each (SPLIT_LEAST), or one group in each. A note, when some
+# can't: the levels, each with its reason, in split_why()'s words. Samples
+# without a value of another variable of the call count as left out where
+# the data frame itself is given.
+split_outlook <- function (fn, st, info) {
+
+  s    <- st$value('split')
+  name <- if (is.character(s) && length(s) == 1L && !is.na(s)) s
+  k    <- if (!is.null(name)) info$columns[[name]] else if (is.atomic(s) && length(s) > 1L) data_column(factor(s))
+  if (is.null(k)) return (NULL)
+  problem <- function (...) list(problem = list(arg = 'split', type = 'data', message = paste0(...)))
+  what <- if (is.null(name)) msg_arg('split') else paste0('"', name, '"')
+
+  # Each sample's level, where the values are known, and else the levels'
+  # numbers of samples.
+  v   <- if (is.null(name)) factor(s) else if (!is.null(info$frame)) factor(info$frame[[name]])
+  lev <- if (!is.null(v)) levels(droplevels(v)) else k$levels[k[['n']] > 0]
+  n   <- if (!is.null(v)) length(v) else info$n_samples %||% sum(k[['n']], k$n_missing)
+  many <- if (is.null(v) && k$class == 'numeric') k$n_distinct else length(lev)
+  if (fn != 'plot_abundance' && length(many) && many > 1 && length(n) && isTRUE(few_per_level(many, n)))
+    return (problem(
+      msg_arg('split'), ' must have at least two samples in each level, on average: ', what, ' has ', many,
+      ' different values among ', n, ' samples.' ))
+  if (!length(lev)) return (NULL)
+
+  # The variables of the call, for samples without a value.
+  cols <- function (nm) {
+    a <- st$value(nm)
+    if (grepl('formula$', nm) && is.character(a)) a <- tryCatch(all.vars(stats::as.formula(a, env = baseenv())), error = function (e) NULL)
+    if (is.character(a)) a[a %in% names(info$columns)]
+  }
+  if (!is.null(v)) {
+    args <- setdiff(intersect(SPLIT_OTHER_ARGS, names(st$specs)), SPLIT_FNS[[fn]]$na_ok)
+    used <- if (!is.null(info$frame) && !is.null(name)) unique(unlist(lapply(args, cols)))
+    if (length(used)) v[!stats::complete.cases(info$frame[used])] <- NA
+    size <- as.vector(table(factor(v, lev)))
+  }
+  else size <- k[['n']][k[['n']] > 0]
+
+  least <- SPLIT_LEAST[fn]
+  if (is.na(least)) least <- 2L
+  why   <- rep(NA_character_, length(lev))
+  few   <- size < least
+  why[few] <- sprintf('It has %s, and at least %s are needed.',
+                      ifelse(size[few] == 1, 'one sample', paste(ifelse(size[few] == 0, 'no', size[few]), 'samples')),
+                      if (least == 2L) 'two' else least)
+
+  # One group in the whole level, for what compares groups.
+  one <- if (!fn %in% SPLIT_ONE_GROUP) Filter(function (x) length(x) == 1L, lapply(intersect(c('groups', 'y'), names(st$specs)), cols))
+  one <- setdiff(unlist(one), name)
+  for (g in one) {
+    val <- if (!is.null(v)) tapply(as.character(info$frame[[g]]), factor(v, lev), function (x) if (length(unique(x)) == 1L) x[[1L]] else NA_character_)
+    same <- if (!is.null(v)) !is.na(val) else rep(g %in% k$constant, length(lev))
+    here <- same & !few
+    if (any(here)) why[here] <- if (is.null(v)) paste0("'", g, "' is the same in all of its samples, so there is nothing to compare.")
+                                else sprintf("'%s' is '%s' in all of its samples, so there is nothing to compare.", g, val[here])
+  }
+
+  if (!anyNA(why)) {
+    top <- which.max(size)
+    return (problem(
+      if (all(few)) paste0(
+        msg_arg('split'), ' leaves too few samples in every level: at least ', least, ' are needed, and the largest level of ', what, ', "',
+        lev[[top]], '", has ', size[[top]], '.')
+      else if (!any(few)) paste0(
+        msg_arg('split'), ' leaves nothing to compare: "', one[[1L]], '" has one value in each level of ', what, '.')
+      else paste0(
+        msg_arg('split'), ' leaves no level of ', what, ' that can be analysed: ', sum(few), ' of ', length(lev), ' have fewer than ', least,
+        ' samples, and "', one[[1L]], '" has one value in each of the others.') ))
+  }
+  bad <- !is.na(why)
+  if (!any(bad)) return (NULL)
+  list(notes = list(list(
+    arg     = 'split',
+    message = paste0(sum(bad), ' of the ', length(lev), ' levels of ', what, ' will have no result: ',
+                     paste0('"', utils::head(lev[bad], 5L), '"', collapse = ', '),
+                     if (sum(bad) > 5L) paste0(', and ', sum(bad) - 5L, ' more'), '.'),
+    levels  = stats::setNames(as.list(why[bad]), lev[bad]) )))
 }
 
 
@@ -1633,6 +1726,12 @@ resolve_choices <- function (fn, specs, mspecs, rules_all, sel, out, st, info, b
 #'     requires given the others, has no value), `"invalid"` (a value is
 #'     refused) or `"data"` (the data don't meet a need of the function or
 #'     of the method chosen).
+#'   * `notes`: What the data say of a request that can run, each a list of
+#'     `arg`, `message` (a sentence) and, for `split`, `levels`: the levels
+#'     that will have no result, each with the reason that the result will
+#'     give (too few samples, or one group; judged on `data`, so a level can
+#'     still fail when it runs). When no level can have a result, that is a
+#'     problem.
 #'   * `params`: Named by argument, every argument of the call but `...`:
 #'     the function's own (for a plot function with `kind`, the kind's;
 #'     for [da_sensitivity()], [da_test()]'s too, as its `...`'s `via`

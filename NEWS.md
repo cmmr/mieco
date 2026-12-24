@@ -4165,3 +4165,7 @@
   * No subtitle or caption breaks a line inside a statistic, however narrow the
     panel: "R-squared = 0.08" and "KL: 0.3" stay together wherever they have
     room.
+  * `mieco_resolve()` and `mieco_check()` catch a `split` that no level of can
+    be analysed: too few samples in each (or too many levels), or one group in
+    each. `mieco_resolve()` has `notes`: the levels that will have no
+    result, each with its reason, when others will.

@@ -254,3 +254,67 @@ expect_null(chg('~ .', c = list(param = 'formula', constant_within = 'plots')))
 expect_identical(rule_text(cw), '`groups` is the same in all the samples of each of `plots`')
 expect_identical(rule_must(list(param = 'formula', constant_within = 'plots')), '`formula` must test what is the same in all the samples of each of `plots`')
 expect_identical(schema_data(list(columns = list(id = list(class = 'categorical', constant = list('trt')))))$columns$id$constant, 'trt')
+
+
+# What a split will give, before the run: the levels without a result, as a
+# note, with the reasons that the result gives; a problem when none can. ====
+sd <- data.frame(
+  site = c(rep('gut', 8), rep('oral', 7), rep('ear', 2), 'nose'), arm = c(rep(c('a', 'b'), 4), rep('a', 7), 'a', 'b', 'a'),
+  age = c(1:17, NA), twin = rep(1:9, each = 2), id = sprintf('s%02d', 1:18), rooms = c(rep('u', 8), rep('v', 10)), stringsAsFactors = FALSE )
+set.seed(9)
+sx  <- stats::setNames(stats::rnorm(18), rownames(sd))
+out <- function (...) mieco_resolve(...)[c('ok', 'problems', 'notes')]
+r   <- out('alpha_test', list(test = 'alpha_lm', groups = 'arm', split = 'site'), sd)
+expect_true(r$ok)
+expect_identical(r$notes[[1]]$message, '3 of the 4 levels of "site" will have no result: "ear", "nose", "oral".')
+ran <- suppressWarnings(alpha_lm(sx, 'arm', sd, split = 'site'))
+lv  <- as.data.frame(ran, part = 'levels')
+expect_identical(names(r$notes[[1]]$levels), as.character(lv$site[!lv$tested]))
+expect_identical(r$notes[[1]]$levels, list(
+  ear = 'It has 2 samples, and at least 3 are needed.', nose = 'It has one sample, and at least 3 are needed.',
+  oral = "'arm' is 'a' in all of its samples, so there is nothing to compare." ))
+expect_identical(r$notes[[1]]$levels$oral, lv$reason[lv$site == 'oral'])
+# From the summary, which doesn't say which level has which groups.
+r <- out('alpha_test', list(test = 'alpha_lm', groups = 'arm', split = 'site'), mieco_data(data = sd))
+expect_identical(names(r$notes[[1]]$levels), c('ear', 'nose'))
+expect_identical(out('alpha_lm', list(groups = 'arm', split = 'rooms'), sd)$notes, list(list(
+  arg = 'split', message = '1 of the 2 levels of "rooms" will have no result: "v".',
+  levels = list(v = "'arm' is 'a' in all of its samples, so there is nothing to compare.") ))[0L])   # one sample there is b
+# None can have one: too few samples, one group in each, or both.
+none <- function (fn, args, data = sd) {
+  r <- mieco_resolve(fn, args, data)
+  expect_false(r$ok)
+  expect_identical(r$notes, list())
+  expect_identical(vapply(r$problems, function (p) paste(p$arg, p$type), ''), 'split data')
+  expect_error(mieco_check(fn, args, data), r$problems[[1]]$message, fixed = TRUE, class = 'mieco_input_error')
+  r$problems[[1]]$message
+}
+expect_identical(none('alpha_lm', list(groups = 'arm', split = 'twin')),
+                 '`split` leaves too few samples in every level: at least 3 are needed, and the largest level of "twin", "1", has 2.')
+expect_error(suppressWarnings(alpha_lm(sx, 'arm', sd, split = 'twin')), class = 'mieco_input_error')
+expect_identical(none('alpha_kruskal', list(groups = 'rooms', split = 'site'), sd[-18, ]), '`split` leaves nothing to compare: "rooms" has one value in each level of "site".')
+expect_identical(none('alpha_kruskal', list(groups = 'rooms', split = 'site'), mieco_data(data = sd[-18, ])), '`split` leaves nothing to compare: "rooms" has one value in each level of "site".')
+expect_error(suppressWarnings(alpha_kruskal(sx, 'rooms', sd, split = 'site')), class = 'mieco_input_error')
+expect_identical(none('alpha_lm', list(groups = 'arm', split = 'site'), sd[9:18, ]),
+                 '`split` leaves no level of "site" that can be analysed: 2 of 3 have fewer than 3 samples, and "arm" has one value in each of the others.')
+expect_identical(none('pcoa', list(split = 'id')), '`split` must have at least two samples in each level, on average: "id" has 18 different values among 18 samples.')
+expect_identical(none('pcoa', list(split = 'age'), mieco_data(data = sd)), '`split` must have at least two samples in each level, on average: "age" has 17 different values among 18 samples.')
+expect_error(pcoa(dist(sx), data = sd, split = 'id'), '`split` has 18 different values among 18 samples')
+# What needs no groups, or no more than a sample; labels; no split, or one
+# that is refused, or a column not known; values.
+expect_identical(out('alpha_kruskal', list(groups = 'arm'), sd)$notes, list())
+expect_identical(out('core_features', list(groups = 'rooms', split = 'site'), sd), list(ok = TRUE, problems = list(), notes = list()))
+expect_identical(names(out('stochasticity_ratio', list(groups = 'rooms', split = 'site'), sd)$notes[[1]]$levels), 'nose')
+expect_identical(out('pcoa', list(split = 'site'))$notes, list())
+expect_identical(out('pcoa', list(split = 'twin'), mieco_data(data = sd))$notes, list())
+expect_identical(out('alpha_kruskal', list(groups = 'arm', split = 'arm'), sd)$problems[[1]]$type, 'invalid')
+expect_identical(names(out('pcoa', list(split = c(rep('u', 9), rep('v', 8), 'w')), sd)$notes[[1]]$levels), 'w')
+expect_true(grepl('^Split by leaves too few', mieco_resolve('alpha_lm', list(groups = 'arm', split = 'twin'), sd, labels = list(split = 'Split by'))$problems[[1]]$message))
+# Samples without a value of the call's other variables don't count.
+s7 <- transform(sd, age = c(1, 2, 3, NA, NA, NA, NA, NA, 9:18), arm = rep(c('a', 'b'), 9))
+expect_identical(out('alpha_lm', list(groups = 'arm', formula = '~ arm + age', term = 'arm', split = 'rooms'), s7)$notes, list())
+s7$age[3] <- NA
+expect_identical(out('alpha_lm', list(formula = '~ arm + age', term = 'arm', split = 'rooms'), s7)$notes[[1]]$levels, list(u = 'It has 2 samples, and at least 3 are needed.'))
+s7$age[1:2] <- NA
+expect_identical(out('alpha_lm', list(formula = '~ arm + age', term = 'arm', split = 'rooms'), s7)$notes[[1]]$levels, list(u = 'It has no samples, and at least 3 are needed.'))
+
