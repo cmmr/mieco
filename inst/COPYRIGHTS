@@ -1010,7 +1010,7 @@ Comment: The QL iteration in dbm_eigen() follows the JAMA routine tql2()
  follows EISPACK, as lz_sym_eigen() in src/core/lanczos.c does. Noted as a
  courtesy; no licence terms apply.
 
-Files: src/rpca.c R/rpca.r
+Files: src/rpca.c src/core/rpca.c R/rpca.r
 Copyright: 2019 Cameron Martino
 Comment: Robust Aitchison PCA, ported from gemelli 0.0.13
  (https://github.com/biocore/gemelli): gemelli/rpca.py,

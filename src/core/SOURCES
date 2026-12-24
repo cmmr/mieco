@@ -33,6 +33,7 @@ procrustes.c
 rank_tests.c
 rng_binomial.c
 rng_dist.c
+rpca.c
 runtime.c
 tsne.c
 umap.c
