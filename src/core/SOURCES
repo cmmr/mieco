@@ -11,6 +11,7 @@ gower.c
 isomap.c
 knn.c
 lanczos.c
+lda.c
 memory.c
 nb_glm.c
 nmds.c

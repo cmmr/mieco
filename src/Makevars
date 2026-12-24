@@ -182,6 +182,7 @@ OBJECTS = \
   core/isomap.o \
   core/knn.o \
   core/lanczos.o \
+  core/lda.o \
   core/memory.o \
   core/nb_glm.o \
   core/nmds.o \
