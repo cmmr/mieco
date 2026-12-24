@@ -655,3 +655,31 @@ For the owner; none is settled.
     glue copies and frees.
   Not yet linkable without R, for want of `normalize()`, `qp_solve()`
   (ancombc.c) and `ysrc_column()` (da_tests.c), which other splits bring.
+- 2026-12-24: **the other three families split** (diversity, tables and
+  trees; ordination; differential abundance, batch and assembly): 142
+  `.c` files in the core, and the build tier passes on all of it
+  together. Each family's `.Call` results were hashed before and after:
+  identical. `mi_df()`, `mi_plogis()`, `mi_mark()` and `mi_release()`
+  (R's `vmaxget()` / `vmaxset()`) are hooks now.
+  - **Still whole in `src/`:** `dca.c`, `rademu.c` (they release scratch:
+    `mi_mark()` now serves), `ebayes.c` (`df()`), `metagenomeseq.c`
+    (`plogis()`), `splsda.c` and `diablo.c` (`rPsort()`, of which only
+    the k-th value is read), `assembly.c` (`R_isort()` of distinct
+    integers).
+  - **Checks left in glue** that another binding must make itself:
+    `proportionality` and `ancom` (`errorcall()`); `ancombc_fit()`
+    returns its message for the glue to raise. `dirmult_lm`'s kernel
+    calls back to R for its p-value adjustment through a function
+    pointer.
+  - **Step-wise kernels:** `phate`, `nmds` (R's `R_qsort()` between two
+    calls), `read_tree`, `species_accumulation`, `phylo_structure`.
+  - **Samples' names in errors:** `sf_compute()` asks the binding
+    (`sf_set_sample_name()`, `size_factors.h`).
+  - **Bugs seen in passing, as they were before, not fixed here:**
+    `dca()` reuses buffers that `vmaxset()` has released (`cca.c`'s
+    `grow_buffers()`), so a garbage collection at the wrong moment
+    changes its results; `int` products overflow in `unifrac.c`,
+    `beta_div.c` and `rarefy.c` on very large tables;
+    `tests/full/validation/test-feast.r` line 183 fails on main as it
+    was; `metagenomeseq.c` line 1277 allocates long doubles without
+    `alloc_ldouble()`.
