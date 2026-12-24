@@ -437,8 +437,9 @@ the duplication this plan is meant to avoid.
 
 ### The CLI
 
-`mieco <function> --counts table.moxi --tree tree.nwk --metadata meta.tsv
+`mieco <function> --counts table.moxi --tree tree.nwk --data meta.tsv
 --formula "~ `Body Site`" --out result.tsv --plot figure.svg`.
+[cli.md](cli.md) is the contract; where this section differs, it wins.
 
 - Reads moxi and Newick with the C that exists (`moxi_lib.c`,
   `read_tree.c`); TSV tables and metadata need a reader, with rules for
@@ -683,3 +684,17 @@ For the owner; none is settled.
     `tests/full/validation/test-feast.r` line 183 fails on main as it
     was; `metagenomeseq.c` line 1277 allocates long doubles without
     `alloc_ldouble()`.
+- 2026-12-24: **the command line, on R** ([cli.md](cli.md)):
+  `mieco_cli()` and the launcher `exec/mieco`; 366 of 387 exports are
+  commands, with flags from the schema, result files in JSON that keep
+  `.mieco` and every bit of a double, and a call record that
+  `mieco run` repeats. Its nine open decisions are at the end of cli.md.
+  Found for atima: `mieco_check()` drops the names of a list where a
+  vector is also allowed (`alpha_lm()`'s `at = list(age = 30)`).
+- 2026-12-24: **R CMD check's "compiled code"** warned of `abort`,
+  `stderr` and `stdout` once `runtime.c` was in the package (seen on
+  GitHub, in run 113). The core's own hooks and guarded entry point are
+  now `src/core/standalone.c`, which R's binding does not compile
+  (`data-raw/makevars_objects.r`). `core.yaml` has passed on Linux
+  (x86-64 and Arm), macOS, Windows (MinGW-w64) and under the sanitizers.
+  The source tarball is 4.7 MB, of CRAN's 5.

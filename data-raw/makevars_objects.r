@@ -19,7 +19,12 @@ if (!identical(core, on_disk))
   stop('src/core/SOURCES and the .c files of src/core differ: ',
        paste(c(setdiff(core, on_disk), setdiff(on_disk, core)), collapse = ', '))
 
-objs  <- c(sub('\\.c$', '.o', glue), paste0('core/', sub('\\.c$', '.o', core)))
+# Not R's: the core's own hooks and guarded entry point, for bindings
+# without R's memory and errors. They use abort(), stdout and stderr,
+# which R CMD check allows no package.
+not_r <- 'standalone.c'
+
+objs  <- c(sub('\\.c$', '.o', glue), paste0('core/', sub('\\.c$', '.o', setdiff(core, not_r))))
 lines <- c('OBJECTS = \\', paste0('  ', objs, c(rep(' \\', length(objs) - 1L), '')))
 
 stale <- character()

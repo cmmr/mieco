@@ -26,8 +26,9 @@
 // Each goes through a hook (mi_hooks_t) that the binding sets once, when
 // it is loaded. R's binding points them at R (src/r_hooks.c), so that in
 // R nothing changes: memory is R's, an error is R's error. Without a
-// binding's hooks the core has its own (runtime.c): an arena, and a jump
-// back to the entry point (MI_GUARD), which returns a status.
+// binding's hooks the core has its own (standalone.c, which R's binding
+// leaves out): an arena, and a jump back to the entry point (MI_GUARD),
+// which returns a status.
 
 #ifndef MIECO_CORE_H
 #define MIECO_CORE_H
@@ -124,8 +125,8 @@ typedef struct {
   // An error, and an error in the user's data or arguments with the
   // argument at fault (`arg`, or NULL) and the sample (`sample`, its name
   // or position, or NULL). Neither returns.
-  void (*error)(const char *msg);
-  void (*input_error)(const char *arg, const char *sample, const char *msg);
+  MI_NORET void (*error)(const char *msg);
+  MI_NORET void (*input_error)(const char *arg, const char *sample, const char *msg);
 
   void (*warning)(const char *msg);
 
@@ -149,6 +150,7 @@ typedef struct {
 // Called once by a binding as it loads, before any other call. A NULL
 // member keeps the core's own.
 void mi_set_hooks(const mi_hooks_t *hooks);
+void mi_default_hooks(const mi_hooks_t *own);  // standalone.c's, at mi_begin()
 
 void *mi_alloc(size_t n, int size);
 void *mi_mark(void);

@@ -132,6 +132,7 @@ sourcetracker.c
 sparcc.c
 species_accumulation.c
 spiec_easi.c
+standalone.c
 stochasticity_ratio.c
 ternary_plot.c
 titan.c

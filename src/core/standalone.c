@@ -1,0 +1,183 @@
+// Copyright (c) 2026 mieco authors
+// Licensed under the MIT License: https://opensource.org/license/mit
+//
+// The core without a binding's hooks: memory from an arena that mi_end()
+// frees, errors that jump back to MI_GUARD(), one lock around every call.
+// For the command-line program and the Python package. R's binding does
+// not compile this file (data-raw/makevars_objects.r leaves it out): its
+// hooks are R's own (src/r_hooks.c), and R CMD check allows a package
+// neither abort() nor stdout and stderr.
+
+#include "mieco_core.h"
+
+#include <stdio.h>  // fputs
+
+#if defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L && !defined(__STDC_NO_THREADS__)
+#  define MI_THREAD_LOCAL _Thread_local
+#elif defined(__GNUC__) || defined(__clang__)
+#  define MI_THREAD_LOCAL __thread
+#else
+#  define MI_THREAD_LOCAL
+#endif
+
+#define MI_MSG_LEN 8192  // As runtime.c's.
+
+
+//======================================================
+// The core's own hooks.
+//======================================================
+
+// The arena: one malloc() per request, in a list. Requests are few and
+// large (a call's tables and workspaces), so nothing is pooled.
+typedef struct arena_block {
+  struct arena_block *next;
+  // Pads the header to 16 bytes, so that what follows is aligned as
+  // malloc() aligns.
+  size_t              pad;
+} arena_block_t;
+
+static arena_block_t *arena = NULL;
+
+static void arena_free (void) {
+  while (arena) {
+    arena_block_t *next = arena->next;
+    free(arena);
+    arena = next;
+  }
+}
+
+static void *own_mark (void) {
+  return (void *) arena;
+}
+
+// Blocks are listed newest first, so those since the mark are the ones
+// before it.
+static void own_release (void *mark) {
+  while (arena && (void *) arena != mark) {
+    arena_block_t *next = arena->next;
+    free(arena);
+    arena = next;
+  }
+}
+
+static void *own_alloc (size_t n, int size) {
+  size_t sz = (size_t) size;
+  if (sz && n > (SIZE_MAX - sizeof(arena_block_t)) / sz)
+    mi_error("cannot allocate %g bytes", (double) n * (double) sz);
+  arena_block_t *b = (arena_block_t *) malloc(sizeof(arena_block_t) + n * sz);
+  if (!b) mi_error("cannot allocate %g bytes", (double) n * (double) sz);
+  b->next = arena;
+  arena   = b;
+  return (void *) (b + 1);
+}
+
+// The current call, under the lock.
+static jmp_buf call_jmp;
+static int     call_active = 0;
+static int     call_status = MI_OK;
+static char    call_msg[MI_MSG_LEN];
+static char    call_arg[256];
+static char    call_sample[256];
+static int     call_has_arg = 0, call_has_sample = 0;
+
+MI_NORET static void own_leave (int status, const char *arg, const char *sample, const char *msg) {
+  if (!call_active) {
+    // No entry point to return to: a binding that calls the kernels
+    // without MI_GUARD() must set an error hook.
+    fputs("mieco: ", stderr);
+    fputs(msg, stderr);
+    fputs("\n", stderr);
+    abort();
+  }
+  call_status = status;
+  if (msg != call_msg) {
+    strncpy(call_msg, msg, MI_MSG_LEN - 1);
+    call_msg[MI_MSG_LEN - 1] = '\0';
+  }
+  call_has_arg = arg != NULL;
+  if (arg) { strncpy(call_arg, arg, sizeof(call_arg) - 1); call_arg[sizeof(call_arg) - 1] = '\0'; }
+  call_has_sample = sample != NULL;
+  if (sample) { strncpy(call_sample, sample, sizeof(call_sample) - 1); call_sample[sizeof(call_sample) - 1] = '\0'; }
+  longjmp(call_jmp, 1);
+}
+
+MI_NORET static void own_error (const char *msg) {
+  own_leave(MI_ERROR, NULL, NULL, msg);
+}
+
+MI_NORET static void own_input_error (const char *arg, const char *sample, const char *msg) {
+  own_leave(MI_INPUT_ERROR, arg, sample, msg);
+}
+
+static void own_warning (const char *msg) {
+  fputs("mieco: warning: ", stderr);
+  fputs(msg, stderr);
+  fputs("\n", stderr);
+}
+
+static void own_check_interrupt (void) {}
+static int  own_interrupted (void) { return 0; }
+
+static void own_print (const char *msg) {
+  fputs(msg, stdout);
+}
+
+static const mi_hooks_t own_hooks = {
+  own_alloc, own_error, own_input_error, own_warning,
+  own_check_interrupt, own_interrupted, own_print,
+  own_mark, own_release
+};
+
+MI_NORET void mi_interrupt (void) {
+  own_leave(MI_INTERRUPT, NULL, NULL, "interrupted");
+}
+
+
+//======================================================
+// The guarded entry point.
+//======================================================
+
+#ifdef HAVE_PTHREAD
+static pthread_mutex_t call_lock = PTHREAD_MUTEX_INITIALIZER;
+#endif
+
+// The last call's error, for the thread that made it.
+static MI_THREAD_LOCAL char last_msg[MI_MSG_LEN];
+static MI_THREAD_LOCAL char last_arg[256];
+static MI_THREAD_LOCAL char last_sample[256];
+static MI_THREAD_LOCAL int  last_has_arg = 0, last_has_sample = 0;
+
+jmp_buf *mi_begin (void) {
+  #ifdef HAVE_PTHREAD
+    pthread_mutex_lock(&call_lock);
+  #endif
+  mi_default_hooks(&own_hooks);
+  call_active     = 1;
+  call_status     = MI_OK;
+  call_msg[0]     = '\0';
+  call_has_arg    = 0;
+  call_has_sample = 0;
+  return &call_jmp;
+}
+
+int mi_end (void) {
+  int status = call_status;
+
+  memcpy(last_msg, call_msg, MI_MSG_LEN);
+  last_has_arg    = call_has_arg;
+  last_has_sample = call_has_sample;
+  if (call_has_arg)    memcpy(last_arg,    call_arg,    sizeof(last_arg));
+  if (call_has_sample) memcpy(last_sample, call_sample, sizeof(last_sample));
+
+  free_all();     // safe_malloc()'s, if an error left any
+  arena_free();
+  call_active = 0;
+  #ifdef HAVE_PTHREAD
+    pthread_mutex_unlock(&call_lock);
+  #endif
+  return status;
+}
+
+const char *mi_last_error (void)        { return last_msg; }
+const char *mi_last_error_arg (void)    { return last_has_arg    ? last_arg    : NULL; }
+const char *mi_last_error_sample (void) { return last_has_sample ? last_sample : NULL; }
