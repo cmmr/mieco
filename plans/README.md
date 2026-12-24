@@ -177,6 +177,16 @@ particular), **the per-method plans and this README win.**
 - **Constrained ordination:** `R/dbrda.r` (`constrained_ord()`,
   `dbrda_core()`, `dbrda_r_squared()`, `dbrda_centroids()`) and
   `src/dbrda.c`.
+- **JSON, and numbers as text:** `R/cli_json.r` has a strict reader
+  (`json_parse()`), a writer (`json_text()`), an R object as JSON without
+  loss (`node_write()`, `node_read()`), and `number_text()` and `strtod()`,
+  which keep every bit of a double.
+- **The command line** ([cli.md](cli.md)) needs nothing from a new
+  function: its flags come from the schema, and the validation tier's
+  `test-cli.r` runs its probe as a command. A probe that has no form on a
+  command line gets another call in `CLI_PROBES`
+  (`tests/full/cli_probes.r`); a function that can't have a command, a
+  reason in `CLI_REASONS` (`R/cli.r`).
 - **Eigen and SVD:** block Lanczos in `src/lanczos.c` (`lanczos()`,
   `lz_*`), used by pcoa, pca, dbrda and umap. `gower_mult()` is a
   matrix-free Gower product.
@@ -631,7 +641,7 @@ the environment variable `MIECO_TESTS` says how far:
 
 `tests/full/` also holds what both of its tiers share: `helper.r` (sourced
 by the runner), the fixtures `expected/<name>.rds`, and the probe tables
-`schema_probes.r`, `schema_needs.r` and `regression.r`, and
+`schema_probes.r`, `schema_needs.r`, `cli_probes.r` and `regression.r`, and
 `alpha_gam_mgcv.r` (mgcv's own fits of `alpha_gam()`'s cases). A test
 reads them as `'../expected/<name>.rds'` and
 `source('../schema_probes.r')`.
