@@ -172,6 +172,7 @@ OBJECTS = \
   core/alpha_clme.o \
   core/alpha_tests.o \
   core/anosim.o \
+  core/assoc_cohesion.o \
   core/assoc_rmt.o \
   core/bioenv.o \
   core/composition_power.o \

@@ -1,6 +1,7 @@
 alpha_clme.c
 alpha_tests.c
 anosim.c
+assoc_cohesion.c
 assoc_rmt.c
 bioenv.c
 composition_power.c
