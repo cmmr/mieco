@@ -198,6 +198,7 @@ OBJECTS = \
   core/moran_i.o \
   core/mrpp.o \
   core/nb_glm.o \
+  core/network_random.o \
   core/network_robustness.o \
   core/norm_css.o \
   core/null_models.o \

@@ -25,6 +25,7 @@ mirkat.c
 moran_i.c
 mrpp.c
 nb_glm.c
+network_random.c
 network_robustness.c
 norm_css.c
 null_models.c

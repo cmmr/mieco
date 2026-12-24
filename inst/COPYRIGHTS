@@ -3229,7 +3229,7 @@ License:
    TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
    SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-Files: src/network_random.c
+Files: src/network_random.c src/core/network_random.c
 Copyright: 2004-2026 NetworkX Developers
 Comment: assoc_network_random()'s random networks are C ports of NetworkX
  3.7's random_reference() (networkx/algorithms/smallworld.py) and
