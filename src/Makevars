@@ -177,6 +177,7 @@ OBJECTS = \
   core/knn.o \
   core/lanczos.o \
   core/log_ratio.o \
+  core/log_ratio_transforms.o \
   core/memory.o \
   core/nb_glm.o \
   core/norm_css.o \

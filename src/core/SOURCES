@@ -6,6 +6,7 @@ gower.c
 knn.c
 lanczos.c
 log_ratio.c
+log_ratio_transforms.c
 memory.c
 nb_glm.c
 norm_css.c

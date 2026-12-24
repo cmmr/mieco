@@ -529,7 +529,7 @@ License:
    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
    SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/log_ratio_transforms.c R/log_ratio_transforms.r src/core/log_ratio.c src/log_ratio.c R/log_ratio.r
+Files: src/core/log_ratio_transforms.c src/log_ratio_transforms.c R/log_ratio_transforms.r src/core/log_ratio.c src/log_ratio.c R/log_ratio.r
  src/proportionality.c R/proportionality.r src/ancom.c R/ancom.r
  src/dirmult.c R/dirmult_ttest.r
 Copyright: 2013-- scikit-bio development team
