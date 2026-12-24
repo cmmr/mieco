@@ -185,6 +185,7 @@ OBJECTS = \
   core/feature_lm.o \
   core/feature_lmm.o \
   core/gower.o \
+  core/halla.o \
   core/indicator_species.o \
   core/knn.o \
   core/lanczos.o \

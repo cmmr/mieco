@@ -14,6 +14,7 @@ edger_glm.c
 feature_lm.c
 feature_lmm.c
 gower.c
+halla.c
 indicator_species.c
 knn.c
 lanczos.c
