@@ -180,7 +180,7 @@ given anything else.\tabular{lll}{
    \code{plot_partition()} \tab The components of multiple-site beta diversity \tab \code{\link[=beta_partition_multi]{beta_partition_multi()}} \cr
    \code{plot_detection()} \tab Prevalence at each detection limit \tab \code{\link[=core_features]{core_features()}} \cr
    \code{plot_groups()} \tab The core features' prevalence in each group \tab \code{\link[=core_features]{core_features()}} \cr
-   \code{plot_venn()} \tab A Venn diagram \tab \code{\link[=shared_features]{shared_features()}}, \code{\link[=varpart]{varpart()}}, \code{\link[=varpart_hierarchical]{varpart_hierarchical()}} \cr
+   \code{plot_venn()} \tab A Venn diagram, or with \code{layout = "proportional"} an Euler diagram whose areas are in proportion to the values \tab \code{\link[=shared_features]{shared_features()}}, \code{\link[=varpart]{varpart()}}, \code{\link[=varpart_hierarchical]{varpart_hierarchical()}} \cr
    \code{plot_upset()} \tab An UpSet plot \tab \code{\link[=shared_features]{shared_features()}} \cr
    \code{plot_neutral()} \tab Occurrence frequency against abundance, with the neutral fit \tab \code{\link[=neutral_model]{neutral_model()}} \cr
    \code{plot_binomial()} \tab The same, with the binomial fit \tab \code{\link[=neutral_model]{neutral_model()}} \cr

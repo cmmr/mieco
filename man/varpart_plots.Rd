@@ -4,7 +4,9 @@
 \alias{varpart_plots}
 \title{Plot of a Variation Partitioning}
 \value{
-\code{x}, invisibly.
+\code{x}, invisibly; or, with \code{layout = "proportional"}, the data frame of
+the regions that \link{shared_features_plots} describes, whose \code{size} is the
+fraction.
 }
 \description{
 \code{plot()} of a \code{\link[=varpart]{varpart()}} result draws \code{\link[=plot_venn]{plot_venn()}}: a Venn diagram
@@ -13,13 +15,19 @@ the adjusted \eqn{R^2} of each fraction in its region, and that of the
 residuals below.
 }
 \details{
-The regions are all the same size, whatever their fractions: their values
-are written in them, not drawn to scale. Fractions shared by several sets
+By default the regions are all the same size, whatever their fractions:
+their values are written in them, not drawn to scale. Fractions shared by several sets
 can be negative, when the sets explain more together than the sum of what
 they explain apart. The fractions are the \code{adj_r_squared} column of \code{x},
 and its row names (\verb{[a]}, \verb{[b]}, ...) follow the regions as in
 \code{vegan::showvarparts()}: \verb{[a]} is the first set's own fraction, \verb{[b]} the
 second's, and so on.
+
+With \code{layout = "proportional"}, the area of each region is in proportion to
+its fraction. A negative fraction can't have an area: it is taken as 0,
+and named in the caption with its value. So is a set that has no fraction
+above 0, which has no shape. The residuals are not drawn: their
+value is in the corner, as in the fixed layout.
 }
 \section{Arguments}{
 
@@ -28,6 +36,23 @@ Given to \code{plot()} or to \code{\link[=plot_venn]{plot_venn()}}, after \code{
 \item \code{digits}: The number of decimal places of the fractions. Default \code{2}.
 \item \code{col}: The sets' colours, one per set. Defaults to
 the Okabe-Ito palette (see \link{mieco_plots}).
+\item \code{layout}: \code{"fixed"} (the default) draws the same diagram whatever
+the values, with every region about the same size; \code{"proportional"}
+sizes the regions to their fractions, as nearly as \code{shape} allows
+(an area-proportional Euler diagram: see \emph{Areas in
+proportion} in \link{shared_features_plots}).
+\item \code{shape}: for \code{layout = "proportional"}: \code{"circle"} (the default) or
+\code{"ellipse"}, which fits more closely, and often exactly for three sets,
+but whose sizes are harder to judge by eye.
+\item \code{loss}: for \code{layout = "proportional"}: what the fit makes as small as
+it can, between the regions' areas and their values.
+\code{"sum_squared"} (the default): the sum of the squared differences, which
+the largest regions decide. \code{"sum_absolute"}: of the absolute
+differences. \code{"sum_squared_region_error"} and
+\code{"sum_absolute_region_error"}: the same, of shares of the total.
+\code{"stress"}: the sum of squares left by the best scaling of the values.
+\code{"log_sum_absolute"}: the absolute differences of the logarithms (of 1
+more), which counts small regions for more.
 \item \code{...}: Passed on to \code{\link[graphics:plot.default]{graphics::plot.default()}}, such as \code{main}, \code{sub}
 or \code{cex}; and \code{caption}, which replaces the caption (what the
 fractions are, and the number of samples).
@@ -44,6 +69,9 @@ fractions are, and the number of samples).
       iris[, 3:4], species = ~ Species, length = ~ Sepal.Length,
       width = ~ Sepal.Width, data = iris, norm = 'hellinger' )
     plot_venn(vp, digits = 3)
+
+    # Areas in proportion to the fractions.
+    plot_venn(vp, layout = 'proportional')
 }
 \seealso{
 \code{\link[=varpart]{varpart()}}, \link{mieco_plots}

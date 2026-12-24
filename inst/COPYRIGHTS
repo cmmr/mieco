@@ -3414,3 +3414,35 @@ License:
    ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
    SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+Files: src/euler.c R/plot_euler.r
+Copyright: 2025 Johan Larsson
+Comment: The fit of area-proportional Euler diagrams follows eunoia 1.12.1
+ (https://github.com/jolars/eunoia, crates.io's eunoia-1.12.1.crate, commit
+ 5bb4296fdbe391afd3ededba009a4b1e32249568), which is under MIT OR Apache-2.0;
+ taken here under the MIT license: the two stages, their losses, starts and
+ measures of fit (src/fitter.rs, src/fitter/initial_layout.rs,
+ src/fitter/final_layout.rs, src/fitter/layout.rs, src/loss.rs), and the
+ arrangement of the result (src/fitter/normalize.rs, src/fitter/packing.rs).
+ One file of eunoia, src/math/polynomial.rs, says that it is based on
+ RConics, which is GPL-3. Neither it nor the files that use it
+ (src/geometry/projective/) were read, and nothing here comes from them: the
+ areas, their derivatives and the crossings of ellipses are mieco's own.
+License:
+   Permission is hereby granted, free of charge, to any person obtaining a copy
+   of this software and associated documentation files (the "Software"), to deal
+   in the Software without restriction, including without limitation the rights
+   to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+   copies of the Software, and to permit persons to whom the Software is
+   furnished to do so, subject to the following conditions:
+   
+   The above copyright notice and this permission notice shall be included in
+   all copies or substantial portions of the Software.
+   
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+   SOFTWARE.

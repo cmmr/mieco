@@ -43,7 +43,7 @@
 #' | `plot_partition()` | The components of multiple-site beta diversity | [beta_partition_multi()] |
 #' | `plot_detection()` | Prevalence at each detection limit | [core_features()] |
 #' | `plot_groups()` | The core features' prevalence in each group | [core_features()] |
-#' | `plot_venn()` | A Venn diagram | [shared_features()], [varpart()], [varpart_hierarchical()] |
+#' | `plot_venn()` | A Venn diagram, or with `layout = "proportional"` an Euler diagram whose areas are in proportion to the values | [shared_features()], [varpart()], [varpart_hierarchical()] |
 #' | `plot_upset()` | An UpSet plot | [shared_features()] |
 #' | `plot_neutral()` | Occurrence frequency against abundance, with the neutral fit | [neutral_model()] |
 #' | `plot_binomial()` | The same, with the binomial fit | [neutral_model()] |
