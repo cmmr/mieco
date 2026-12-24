@@ -448,8 +448,10 @@ schema_split <- function (fn) {
   if (is.null(kind)) {
     shows <- SPLIT_DRAWERS[[fn]]
     plot  <- sub('^plot_', '', fn)
-    return (list(max_columns = 1L, adjust = FALSE, plots = stats::setNames(list(shows), plot),
-                 args = schema_split_args(plot, shows == 'combined')))
+    return (c(
+      list(max_columns = 1L, adjust = FALSE, plots = stats::setNames(list(shows), plot)),
+      if (shows == 'panels') list(shared_axes = SPLIT_DRAWER_AXES[[fn]]),
+      list(args = schema_split_args(plot, shows == 'combined')) ))
   }
   plots <- c(split_own_plots(kind), plots_of(kind))
   shows <- vapply(stats::setNames(nm = plots), function (p) split_plot_tier(kind, p), '')
@@ -1009,7 +1011,8 @@ schema_wrapper <- function (fn) {
 #'   result: `follows` is then the input's name ([envfit()]'s `"ord"`). A
 #'   wrapper's `adjust` is for all its methods; one that only some have is in
 #'   those methods' own entries. [plot_composition()], which draws the panels
-#'   itself, has the arguments for them as `args`, described as in `kinds`.
+#'   itself, has the arguments for them as `args`, described as in `kinds`, and
+#'   the axes that they share by default as `shared_axes`.
 #'   [plot_abundance()] too, which draws the levels as blocks of one figure.
 #' * `takes_split`: For a function that takes a split result as its input:
 #'   `"follows"`, it goes through the levels and gives a split result

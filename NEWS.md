@@ -4169,3 +4169,7 @@
     be analysed: too few samples in each (or too many levels), or one group in
     each. `mieco_resolve()` has `notes`: the levels that will have no
     result, each with its reason, when others will.
+  * `plot_composition()` returns what it drew as a data frame too, `table`: a
+    row per sample and segment, with `split` the split column first. Its schema
+    gives the axes that split panels share (`split$shared_axes`), and says as a
+    rule that `heatmap` isn't drawn with `split`.

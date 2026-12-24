@@ -1241,6 +1241,9 @@ FN_RULES <- c(
       list(when = list(when_is('model', 'linear')), forbids = list(when_is('fit', 'glm'))),
       list(when = list(when_not('model', 'linear')), forbids = list(when_is('log_space', TRUE), when_is('similarity', FALSE))) ),
     permanova          = list(list(one_of = c('groups', 'formula')), at_most_one('strata', 'plots')),
+    plot_composition   = list(
+      list(when = list(when_set('split')), forbids = list(when_is('heatmap', TRUE)),
+           why = 'the heatmap is of one plot, not of panels') ),
     plot_abundance     = list(
       list(when = list(when_is('group_means', TRUE), when_null('split')), requires = 'groups', forbids = 'dm'),
       list(when = list(when_is('group_means', TRUE), when_set('split')), forbids = 'dm'),

@@ -31,6 +31,8 @@
   expect_identical(cb(x, n_features = 6, caption = 'Mine')$visible, r$visible)
   expect_false(r$visible)
   expect_identical(names(r)[1:4], c('proportions', 'col', 'order', 'x'))
+  expect_identical(names(r$table), c('sample', 'feature', 'proportion'))
+  expect_identical(r$table$proportion, as.vector(r$proportions))
   P <- r$proportions
   top <- order(-means, seq_len(p))[1:6]
   expect_identical(rownames(P), c(colnames(x)[top], 'Other'))

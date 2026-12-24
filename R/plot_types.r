@@ -237,6 +237,8 @@ SPLIT_PLOTS <- local({
 # The functions that draw the levels of a `split` of a count table themselves,
 # and how.
 SPLIT_DRAWERS <- c(plot_composition = 'panels', plot_abundance = 'combined')
+# The axes that the panels of one share by default.
+SPLIT_DRAWER_AXES <- c(plot_composition = 'y')
 
 # What plot `plot` of a split result of kinds `kind` draws: 'panels',
 # 'combined' or 'none'.

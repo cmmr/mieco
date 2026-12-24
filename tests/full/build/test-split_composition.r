@@ -39,7 +39,17 @@ draw  <- function (...) { grDevices::pdf(NULL, 9, 7); on.exit(grDevices::dev.off
 
 plain <- draw(counts, 'diet', meta)
 r     <- draw(counts, 'diet', meta, split = 'Body Site')
-expect_identical(names(r), c('proportions', 'col', 'order', 'x', 'level', 'split'))
+expect_identical(names(r), c('proportions', 'col', 'order', 'x', 'table', 'level', 'split'))
+# As a table: the split column first, a row per sample and segment.
+expect_identical(names(r$table), c('Body Site', 'sample', 'group', 'feature', 'proportion'))
+expect_identical(nrow(r$table), length(r$proportions))
+expect_identical(r$table$`Body Site`, rep(r$level, each = nrow(r$proportions)))
+expect_identical(as.character(r$table$group), rep(meta$diet[r$order], each = nrow(r$proportions)))
+expect_identical(r$table$proportion, unname(r$proportions[cbind(r$table$feature, r$table$sample)]))
+# (Of the levels drawn; a group's column that is called as one of the others.)
+r1 <- draw(counts, data = transform(meta, sample = site), split = 'sample', panels = 'gut')
+expect_identical(names(r1$table), c('split_sample', 'sample', 'feature', 'proportion'))
+expect_identical(as.character(unique(r1$table$split_sample)), 'gut')
 expect_identical(r$col, plain$col)                                  # chosen from every sample
 expect_identical(r$proportions, plain$proportions[, colnames(r$proportions)])
 expect_identical(r$level, factor(site[r$order]))
@@ -135,6 +145,7 @@ expect_true(has(w, 'No result: None of its samples has counts above 0.'))
 
 e <- tryCatch(plot_composition(counts, data = meta, split = 'Body Site', heatmap = TRUE), error = identity)
 expect_true(inherits(e, 'mieco_split_plot_error') && identical(e$arg, 'heatmap'))
+expect_identical(conditionMessage(e), "The heatmap can't be drawn with the samples split into panels. Turn `heatmap` off, or draw the samples of one level of `split` on their own.")
 expect_error(plot_composition(counts, panels = 'gut'), '`panels` is only used with `split`')
 expect_error(plot_composition(counts, 'diet', meta, split = 'diet'), 'both use the column')
 expect_error(plot_composition(counts, split = seq_len(n)), 'fewer than two samples each')
@@ -147,3 +158,8 @@ expect_identical(s[c('max_columns', 'adjust', 'plots')], list(max_columns = 1L, 
 expect_identical(vapply(s$args, `[[`, '', 'name'), c('panels', 'max_panels', 'shared_axes'))
 expect_true(mieco_resolve('plot_composition', list(split = 'Body Site', max_panels = 4), meta)$ok)
 expect_false(mieco_resolve('plot_composition', list(split = 'Body Site', shared_axes = 'q'), meta)$ok)
+expect_identical(s$shared_axes, 'y')
+expect_null(mieco_schema('plot_abundance')$split$shared_axes)
+p <- mieco_resolve('plot_composition', list(split = 'Body Site', heatmap = TRUE), meta, labels = list(heatmap = 'Heatmap', split = 'Split by'))$problems
+expect_identical(p, list(list(arg = 'heatmap', message = "Heatmap can't be TRUE when Split by is given: the heatmap is of one plot, not of panels.", type = 'invalid')))
+expect_true(mieco_resolve('plot_composition', list(heatmap = TRUE), meta)$ok)

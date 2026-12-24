@@ -184,6 +184,9 @@
 #'   order.
 #' * `x`: the bars' positions on the x axis, as [graphics::barplot()]
 #'   returns them.
+#' * `table`: the same as a data frame, a row per drawn sample and segment:
+#'   `sample`, `group` (with `groups`), `feature` (the segment) and
+#'   `proportion`; with `split`, after the split column.
 #' * `level` and `split` (with `split`): each drawn sample's level, a factor,
 #'   and what was split (`by`, `levels` and `samples`, as in [mieco_split]).
 #'   The samples are in the order of the levels, and `x` is within each
@@ -239,8 +242,8 @@ plot_composition <- function (
     stop_input('`heatmap` must be TRUE or FALSE.', arg = 'heatmap')
   if (heatmap && !is.null(split))
     stop_input(
-      '`heatmap = TRUE` can\'t be drawn in panels: leave out `heatmap`, or draw each level of ',
-      '`split` on its own.', arg = 'heatmap', class = 'mieco_split_plot_error' )
+      'The heatmap can\'t be drawn with the samples split into panels. Turn `heatmap` off, or draw ',
+      'the samples of one level of `split` on their own.', arg = 'heatmap', class = 'mieco_split_plot_error' )
   if (is.null(split) && length(own <- intersect(names(args), SPLIT_PLOT_ARGS)))
     stop_input('`', own[[1L]], '` is only used with `split`.', arg = own[[1L]])
   legend <- cb_legend(legend)
@@ -359,14 +362,31 @@ plot_composition <- function (
     x <- cb_draw_split(P, cols, seg, codes[ord], levels(g), part[ord], parts$info, clust, legend, title, args)
     return (invisible(list(
       proportions = P, col = cols, order = parts$kept[samples], x = x,
+      table = cb_table(P, codes[ord], levels(g), parts$info, parts$level[samples], !is.na(x)),
       level = parts$level[samples], split = parts$info )))
   }
   if (!'main' %in% names(args)) args$main <- title(m)
   x <- cb_draw(P, cols, seg, clr, cb_runs(codes[ord], levels(g)), clust, !is.null(g), legend, args)
 
-  out <- list(proportions = P, col = cols, order = samples, x = x)
+  out <- list(proportions = P, col = cols, order = samples, x = x, table = cb_table(P, codes[ord], levels(g)))
   if (heatmap) out$clr <- clr
   invisible(out)
+}
+
+
+# What was drawn as a table, a row per sample and segment: with a split
+# (`info`, and each sample's `level`), its column first, as in a split result's
+# tables, for the samples `drawn`; the sample, its group (`codes`, of `lev`)
+# where there are groups, the segment and its proportion.
+cb_table <- function (P, codes, lev, info = NULL, level = NULL, drawn = rep(TRUE, ncol(P))) {
+  P    <- P[, drawn, drop = FALSE]
+  each <- function (v) rep(v[drawn], each = nrow(P))
+  out  <- list(sample = rep(colnames(P), each = nrow(P)))
+  if (!is.null(codes)) out$group <- factor(lev[each(codes)], lev[!is.na(lev)])
+  out$feature    <- rep(rownames(P), ncol(P))
+  out$proportion <- as.vector(P)
+  if (!is.null(info)) out <- c(stats::setNames(list(each(level)), split_column(info$by, names(out))), out)
+  as.data.frame(out, stringsAsFactors = FALSE, optional = TRUE)
 }
 
 
@@ -449,7 +469,7 @@ cb_draw_split <- function (P, cols, seg, codes, lev, part, info, clust, legend, 
 
   if (!'ylim' %in% names(args)) args$ylim <- c(0, 1)
   own <- names(args) %in% SPLIT_PLOT_ARGS
-  do.call(plot_split_panels, c(list(info, draw, args[!own], 'y'), args[own]))
+  do.call(plot_split_panels, c(list(info, draw, args[!own], SPLIT_DRAWER_AXES[['plot_composition']]), args[own]))
   x
 }
 
