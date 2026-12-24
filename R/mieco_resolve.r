@@ -1222,21 +1222,34 @@ schema_resolve_ <- function (fn, args = list(), data = NULL, kind = NULL, full =
   if (!full) return (res)
 
   res$params  <- resolve_params(wfn, specs, mspecs, rules, row, st, info, k)
-  # A plot's argument whose choices are in the result drawn (`choices_in`),
-  # given the result itself: nothing to choose when it holds one value.
+  # A plot's argument whose choices are in the result drawn, given the
+  # result itself: nothing to choose when it holds one, or none.
   if (!is.null(k) && (is_mieco(kind) || is.list(attr(kind, '.mieco', exact = TRUE))))
     for (nm in intersect(names(res$params), names(specs))) {
-      col <- specs[[nm]]$choices_in
-      if (is.null(col) || !isTRUE(res$params[[nm]]$active)) next
-      part <- specs[[nm]]$choices_part
-      tab  <- tryCatch(if (is.null(part)) as.data.frame(kind) else as.data.frame(kind, part = part), error = function (e) NULL)
-      vals <- unique(tab[[col]])
-      if (length(vals) == 1L)
-        res$params[[nm]][c('active', 'why')] <- list(FALSE, paste0(
-          'The result has one ', col, ', "', vals[[1L]], '": there is nothing to choose.'))
+      vals <- if (isTRUE(res$params[[nm]]$active)) spec_choices(specs[[nm]], kind)
+      if (is.null(vals) || length(vals) > 1L) next
+      what <- if (is.character(specs[[nm]]$choices_in)) specs[[nm]]$choices_in else nm
+      res$params[[nm]][c('active', 'why')] <- list(FALSE, paste0(
+        if (length(vals)) paste0('The result has one ', what, ', "', vals[[1L]], '"') else paste('The result has no', what),
+        ': there is nothing to choose.' ))
     }
   res$choices <- resolve_choices(wfn, specs, mspecs, c(entry$rules, vrules), sel, out, st, info, bad, supplies, row)
   res
+}
+
+
+# The choices, in the result `x` drawn, of a plot's argument whose spec says
+# where they are (`choices_in`, `choices_part`, `choices_not`, `choices_attr`);
+# NULL when it doesn't.
+spec_choices <- function (spec, x) {
+  if (!is.null(spec$choices_attr)) return (as.character(names(attr(x, spec$choices_attr, exact = TRUE))))
+  if (is.null(spec$choices_in) && is.null(spec$choices_not)) return (NULL)
+  part <- spec$choices_part
+  tab  <- tryCatch(if (is.null(part)) as.data.frame(x) else as.data.frame(x, part = part), error = function (e) NULL)
+  if (!is.null(spec$choices_not)) return (setdiff(names(tab), spec$choices_not))
+  vals <- unique(tab[[spec$choices_in]])
+  if (is.factor(vals)) vals <- as.character(vals)
+  vals[!is.na(vals)] %||% character(0)
 }
 
 

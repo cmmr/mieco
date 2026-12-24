@@ -4150,3 +4150,12 @@
     `score_tests` had tested; another one is an error on `covariate`, not "No
     feature rejected in any run", and its curves say that they are estimates
     only. `summary$passed` is `NA` for what no run tested.
+  * `mieco_schema()`: every plot argument that picks among what a result holds
+    says where its choices are: the `group` of a neutral model, of core
+    features, species accumulation, species pools and abundance classes; the
+    `variable` of an ordination surface; `samples`, `feature`, `numerator`,
+    `denominator`, `links` and `mems`; and a split figure's `panels`. New field
+    `choices_not`, for one whose choices are columns of the result
+    (`niche_breadth()`'s `index`). `mieco_resolve()`, given the result, says
+    when it has nothing to choose, as for the `group` of one made without
+    `groups`.

@@ -57,9 +57,9 @@
 #   when       Conditions under which it has any effect (see when_is()).
 #              mieco_schema() adds those of the function's rules that
 #              forbid it (rule_as_when()).
-#   choices_in, choices_part, choices_attr
+#   choices_in, choices_part, choices_not, choices_attr
 #              For an argument of a kind's drawing function: where in the
-#              result drawn its choices are (CHOICES_IN, CHOICES_ATTR).
+#              result drawn its choices are (CHOICES_IN, CHOICES_NOT, CHOICES_ATTR).
 #   default_columns
 #              For a `formula` that, not given, stands for columns of `data`:
 #              which (DEFAULT_COLUMNS()).
@@ -2134,9 +2134,11 @@ rm(fn, nm, k, over)
 #------------------------------------------------------------------------------
 # Arguments of drawing functions whose choices are in the result drawn: the
 # distinct values of a column of as.data.frame(x) (`choices_in`), or, where
-# CHOICES_PART names one, of as.data.frame(x, part = ) (`choices_part`).
-# Checked by
-# tests/full/{build,validation}/test-result_contract.r against each kind's probe result.
+# CHOICES_PART names one, of as.data.frame(x, part = ) (`choices_part`); or
+# the columns of as.data.frame(x) but some (`choices_not`, from CHOICES_NOT).
+# tests/full/{build,validation}/test-result_contract.r checks them against each
+# kind's probe result, and that every argument that picks among what a result
+# holds has one of these fields, or `choices_attr`.
 #------------------------------------------------------------------------------
 CHOICES_IN <- c(
   stats::setNames(rep(list(c(covariate = 'covariate')), sum(vapply(DA_KIND_ARGS, function (a) 'covariate' %in% a, logical(1)))),
@@ -2149,18 +2151,32 @@ CHOICES_IN <- c(
     alpha_clme        = c(metric = 'metric'),
     icamp             = c(group = 'group'),
     rarefaction_curve = c(metric = 'metric'),
-    hill_extrapolation = c(q = 'q'),
-    species_pool_accumulation = c(estimators = 'estimator'),
+    hill_extrapolation = c(q = 'q', samples = 'sample'),
+    species_pool_accumulation = c(estimators = 'estimator', group = 'group'),
+    species_accumulation = c(group = 'group'),
+    abundance_classes = c(group = 'group'),
+    core_features     = c(group = 'group'),
+    neutral_model     = c(group = 'group'),
+    ord_surface       = c(variable = 'variable'),
+    feature_volatility = c(feature = 'feature'),
+    ord               = c(numerator = 'feature', denominator = 'feature', links = 'feature'),
     diablo            = c(blocks = 'block') ) )
-CHOICES_PART <- list(icamp = c(group = 'bins'))
+CHOICES_PART <- list(icamp = c(group = 'bins'), ord = c(numerator = 'loadings', denominator = 'loadings', links = 'loadings'))
+CHOICES_NOT  <- list(
+  niche_breadth     = list(index   = c('group', 'feature', 'total')),
+  first_differences = list(feature = c('sample', 'subject', 'state_from', 'state')) )
+# The features of a log ratio, of every differential abundance rank plot.
+for (k in names(DA_KIND_ARGS))
+  CHOICES_IN[[k]] <- c(CHOICES_IN[[k]], numerator = 'feature', denominator = 'feature')
 
-for (k in names(CHOICES_IN)) {
+for (k in union(names(CHOICES_IN), names(CHOICES_NOT))) {
   fn <- paste0('plot_mieco_', k)
-  for (nm in names(CHOICES_IN[[k]])) {
+  for (nm in union(names(CHOICES_IN[[k]]), names(CHOICES_NOT[[k]]))) {
     over <- FN_PARAMS[[fn]][[nm]]
     if (is.null(over)) over <- list()
-    over$choices_in <- CHOICES_IN[[k]][[nm]]
+    if (nm %in% names(CHOICES_IN[[k]]))   over$choices_in   <- CHOICES_IN[[k]][[nm]]
     if (nm %in% names(CHOICES_PART[[k]])) over$choices_part <- CHOICES_PART[[k]][[nm]]
+    if (nm %in% names(CHOICES_NOT[[k]]))  over$choices_not  <- CHOICES_NOT[[k]][[nm]]
     FN_PARAMS[[fn]][[nm]] <- over
   }
 }
@@ -2169,8 +2185,9 @@ rm(fn, nm, k, over)
 # Arguments of drawing functions whose choices are the names of an
 # attribute of the result drawn (`choices_attr`): the settings that
 # da_sensitivity() varied, which no column of its table lists (`parameter`
-# has "base" and "crossed"). Checked by tests/full/{build,validation}/test-result_contract.r.
-CHOICES_ATTR <- list(da_sensitivity = c(parameter = 'settings'))
+# has "base" and "crossed"); and the maps that dbmem() made. Checked by
+# tests/full/{build,validation}/test-result_contract.r.
+CHOICES_ATTR <- list(da_sensitivity = c(parameter = 'settings'), dbmem = c(mems = 'values'))
 
 for (k in names(CHOICES_ATTR)) {
   fn <- paste0('plot_mieco_', k)
