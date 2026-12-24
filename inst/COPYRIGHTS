@@ -1693,10 +1693,10 @@ License:
    INCIDENTAL, OR CONSEQUENTIAL DAMAGES ARISING IN ANY WAY OUT OF THE USE
    OF THE PACKAGE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/valencia.c R/valencia.r data/valencia_centroids.rda
+Files: src/core/valencia.c src/valencia.c R/valencia.r data/valencia_centroids.rda
    tests/full/expected/valencia.rds
 Copyright: 2023 ravel-lab
-Comment: valencia() in src/valencia.c and R/valencia.r is a C and R port of
+Comment: valencia() in src/core/valencia.c and R/valencia.r is a C and R port of
  the similarity, assignment and score steps of Valencia.py from VALENCIA
  (github.com/ravel-lab/VALENCIA, commit 8559d45), with the reference scores
  and colours of its plot. data/valencia_centroids.rda holds VALENCIA's

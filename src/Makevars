@@ -191,5 +191,6 @@ OBJECTS = \
   core/replace_zeros.o \
   core/rng_binomial.o \
   core/rng_dist.o \
-  core/runtime.o
+  core/runtime.o \
+  core/valencia.o
 # END objects
