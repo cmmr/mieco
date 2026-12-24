@@ -201,5 +201,6 @@ OBJECTS = \
   core/rng_binomial.o \
   core/rng_dist.o \
   core/runtime.o \
-  core/tsne.o
+  core/tsne.o \
+  core/umap.o
 # END objects

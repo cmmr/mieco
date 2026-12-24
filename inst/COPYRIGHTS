@@ -320,7 +320,7 @@ License:
    OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
    OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/umap.c
+Files: src/umap.c src/core/umap.c
 Copyright: 2020-2021 James Melville
 Comment: The smooth-kNN calibration, fuzzy union and batch-mode layout
    optimizer (UMAP's and LargeVis's gradients, edge sampling and Adam) in
