@@ -31,4 +31,5 @@ rng_dist.c
 root_midpoint.c
 runtime.c
 size_factors.c
+unifrac.c
 valencia.c
