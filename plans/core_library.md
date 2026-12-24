@@ -1,0 +1,291 @@
+# A core C library, with R, Python and command-line bindings
+
+**Status:** proposal (2026-12-24). Nothing here is decided or scheduled, and
+it has no number in [TODO.md](TODO.md), which ranks methods. Read
+[README.md](README.md) first: its promises (same results as the reference,
+deterministic for any `cpus`, no new dependencies) hold for every binding.
+
+**The question:** can mieco become a C library (`libmieco`) that an R
+package, a Python package and a command-line program all call, so that the
+three give the same numbers and the same figures?
+
+**The answer:** yes for the C that exists, which is about half of mieco.
+The other half is R that does real work (formulas, fits, p-values, plots),
+and it has to move into C before a second binding can share it. Stage 1
+below is worth doing on its own; the later stages are a decision for the
+owner.
+
+
+## What was measured (2026-12-24, at commit ce10bae)
+
+Counts are of lines that are neither blank nor comments.
+
+| | |
+|:--|:--|
+| C | about 61,000 lines in 157 files under `src/` |
+| R | about 61,000 lines in 219 files under `R/` (plus 47,000 of roxygen) |
+| `.Call` entry points | 177 `SEXP` functions, against about 640 plain C functions |
+| `.Call` sites in R | 449; 72 R files have none |
+| Exports | 386 |
+
+**What already suits a library:**
+
+- No BLAS or LAPACK is called from C, and R's RNG is never used: PCG and
+  MT19937 are in `src/`, with `lanczos.c`, `fixed_math.h` and `special.h`.
+- Threads are mieco's own pool (`src/parallel.c`), on pthreads.
+- In most C files under a tenth of the lines touch R's API, at the top
+  (reading arguments) and the bottom (building the result).
+- `data-raw/expected/` holds the references' outputs as CSV and TSV, so
+  another binding can be tested against the same numbers.
+
+**What ties the C to R:**
+
+| What | How much | In a core library |
+|:-----|:---------|:------------------|
+| `R_alloc()` | 2,031 calls, 123 files | An arena that is freed when the call returns |
+| `error()` | 485 calls, 120 files | A jump to the entry point, which returns a code and a message |
+| `PROTECT`, `SEXP` arguments and results | every entry point | Plain structs; the `SEXP` code moves to the R binding |
+| `NA_REAL`, `ISNAN`, `R_FINITE`, ... | about 800 uses | Macros of the same meaning (`NA_REAL` is one NaN payload, `NA_INTEGER` is `INT_MIN`) |
+| `R_CheckUserInterrupt()` | 55 calls, 35 files | A callback the binding sets |
+| R's maths library (`pt`, `qt`, `pf`, `lgammafn`, `psignrank`, `pnbinom`, ...) | 24 calls, 14 files | mieco's own functions: see "Distributions" |
+
+**What is done in R, and so is not in the library at all:**
+
+| What | Where |
+|:-----|:------|
+| Formulas and design matrices (`terms`, `model.frame`, `model.matrix`) | 87 files; `R/design.r` (`model_design()`) is the centre |
+| Linear algebra (`qr` 51 calls, `solve` 13, `svd` 6, `eigen` 6, `chol`) | 55 files |
+| Fits and root-finding (`glm.fit`, `lm.fit`, `optimize`, `uniroot`) | 21 files |
+| p-values and quantiles (`pnorm` 29, `pt` 24, `pchisq` 20, `qnorm` 20, `qt` 17, `pf` 13) and `p.adjust` (78) | about 50 files |
+| Other of R's statistics (`hclust` 26, `quantile` 21, `cor` 13, `t.test`, `wilcox.test`, `cor.test`) | scattered |
+| Plots | about 7,500 lines in the `plot_*.r` files and their kin, and drawing calls in 107 files |
+| Arguments: checks, defaults, messages (`stop_input()`), `split`, the schema | every file; `mieco_resolve.r`, `mieco_schema.r`, `schema_specs.r`, `split.r`, `validate.r` |
+| Suggested packages (mgcv in `alpha_gam()`, Matrix, slam) | 12 files |
+
+
+## Design
+
+### Layout
+
+One repository, with the core where the R package can build it.
+
+```
+src/core/      libmieco: no R headers. mieco.h is its public header.
+src/           the R binding: SEXP in, SEXP out, one thin file per family
+python/        the Python package (cffi or a C extension, numpy arrays)
+cli/           main.c and the readers and writers of tables
+```
+
+CRAN wants a package that builds from its own tarball, so the R package
+compiles `src/core/` itself (as it compiles `src/moxi/` now) and never
+links a `libmieco` installed elsewhere. Python wheels and the CLI build
+the same files with CMake or a plain Makefile.
+
+### The call convention
+
+Every public function takes a context and returns a status:
+
+```c
+int mieco_bray_curtis(mieco_ctx *ctx, const mieco_table *counts,
+                      const mieco_opts_beta *opts, mieco_dist *out);
+```
+
+- **`mieco_ctx`** holds the arena, the error (code, the argument and sample
+  at fault, the message: what `mieco_input_error()` carries now), the
+  interrupt callback, the thread count and the text-measuring callback
+  (see "Plots").
+- **Memory:** `mi_alloc(ctx, n)` replaces `R_alloc()` and is freed by
+  `mieco_ctx_reset()`. Results are allocated by the caller, or by a
+  callback the binding gives (R: `allocVector()`; Python: a numpy array),
+  so that nothing is copied on the way out.
+- **Errors:** `mi_error(ctx, ...)` does a `longjmp` to a `setjmp` in the
+  public function, which returns non-zero. Never from a worker thread
+  (R's `error()` can't be called from one either, so the C should
+  already keep to this: check it during stage 1). The R binding
+  turns the code into the same condition classes as now.
+- **No globals** that a second caller would share: `memory.c`'s pointer
+  table and the thread pool's state move into the context, or behind a
+  lock. Python's callers may be threads.
+- **Inputs:** `mieco_table` is what `ecomatrix_t` is without its `SEXP`
+  (sparse triplets, sample and feature names as `char **`), `mieco_tree`
+  is `ecotree_t`, and metadata is a `mieco_frame` of typed columns
+  (double, integer, factor with levels, string). `ecomatrix.c`'s reading
+  of dgCMatrix, slam, phyloseq and the rest stays in the R binding.
+
+### Distributions
+
+Don't link R's standalone `libRmath`: it is GPL, and mieco is MIT (see
+"Licensing" in the README). The core needs its own `pnorm`, `qnorm`, `pt`,
+`qt`, `pchisq`, `qchisq`, `pf`, `qf`, `pbeta`, `pgamma`, `qgamma`,
+`pnbinom`, `qnbinom`, `psignrank` and `lgamma`, beside `special.h`'s
+digamma family. Sources that may be ported: Cephes as SciPy ships it
+(BSD-3), Boost.Math (BSL-1.0, which the README's list would need to
+admit), or the papers (AS 241 for `qnorm`, Didonato & Morris for the
+incomplete beta and gamma).
+
+**This changes results in the last digits** wherever R's function is used
+now, and p-values near 1e-300 are where implementations differ most. Each
+function needs a fixture from R over its whole range, tails included
+(`lower.tail = FALSE`, `log.p = TRUE`), and the tolerance decided before
+the first is written.
+
+### Formulas
+
+Only the CLI has no formula system of its own, but if R and Python each
+build the design matrix their own way, they disagree on level order,
+contrasts, aliased columns and names ("`` `Body Site`gb ``" against
+formulaic's `Body Site[T.gb]`). So the core parses formulas itself:
+
+- the grammar mieco's functions accept and no more: `+`, `-`, `:`, `*`,
+  `^`, `/`, `-1`, `I()`, `Condition()`, backticked names, and random
+  terms (`(1 | subject)`, as `alpha_lm()` takes);
+- treatment contrasts in the level order given, with R's rule for when a
+  factor is coded in full;
+- term labels and coefficient names exactly as R writes them, which
+  `label_name()` and `name_code()` (`R/names.r`) depend on.
+
+Test it against `model.matrix()` on every formula in the test suite and
+on `test-nonsyntactic_names.r`'s sweep. Functions inside a formula
+(`log(x)`, `poly()`, `ns()`) are R expressions and cannot be supported
+outside R: decide whether the R binding keeps them (and so differs) or
+whether they become an input error that says to transform the column
+first. `alpha_gam()` stays in R, on mgcv.
+
+### Plots
+
+The core lays the figure out and returns a **display list**; each binding
+replays it with its own graphics. Not SVG or PostScript as the
+interchange: a binding would need a parser for it, and it fixes the size
+and fonts when it is made.
+
+```c
+typedef struct {
+  int    kind;      // MI_POLYLINE, MI_POLYGON, MI_RECT, MI_SEGMENTS,
+                    // MI_POINTS, MI_TEXT, MI_AXIS, MI_PANEL, MI_CLIP
+  int    n;         // coordinates
+  double *x, *y;    // in the panel's data coordinates
+  mieco_style style;// stroke, fill, width, dash, shape, size, alpha
+  const char *text; // MI_TEXT, MI_AXIS: label; anchor and angle in style
+} mieco_mark;
+```
+
+- **Replay:** the R binding maps marks to `graphics::polygon()`,
+  `segments()`, `text()`, `axis()`; Python to matplotlib's `Axes`
+  methods. A few hundred lines each.
+- **SVG from the core too.** A writer of the display list as SVG gives
+  the CLI its figures, and every binding a figure that is the same on
+  every platform.
+- **Text size** is what the core cannot know: `strwidth()`,
+  `strheight()` and `grconvertX/Y()` are used in 22 files, to size
+  margins and keep labels apart. Two sources, behind one callback in the
+  context:
+  1. the binding measures (R: `strwidth()`; Python: matplotlib's
+     renderer), for the native replay;
+  2. width tables for one sans-serif font, compiled in, for the SVG
+     writer and for tests, which then don't depend on a device.
+- **Already in C:** `plot_tree.c`, `euler.c`, `ternary_plot.c`,
+  `composition_barplot.c`. The rest of the layout is in R.
+- **To decompose:** `boxplot()`, `barplot()`, `hist()`, `dotchart()`,
+  `image()`, `contour()` and `legend()` (about 100 calls) compute what
+  they draw. Each becomes marks built in C.
+- **What users lose:** a figure is drawn shapes, not something `par()`
+  restyles afterwards. The table behind each plot (`plot_tables.r`) is
+  returned beside the display list, for those who draw their own.
+
+### Arguments, defaults and messages
+
+`schema_specs.r` already describes each function's arguments as data.
+Make that the single source: generate from it the C option structs and
+their checks, the Python signatures and docstrings, and the CLI's flags
+and `--help`. Messages are then worded once, in the core. Until that
+exists, each binding would repeat the checks of 219 R files, which is
+the duplication this plan is meant to avoid.
+
+### The CLI
+
+`mieco <function> --counts table.moxi --tree tree.nwk --metadata meta.tsv
+--formula "~ `Body Site`" --out result.tsv --plot figure.svg`.
+
+- Reads moxi and Newick with the C that exists (`moxi_lib.c`,
+  `read_tree.c`); TSV tables and metadata need a reader, with rules for
+  column types that are written down (what is a factor, what is missing).
+  BIOM (HDF5) would be a dependency: leave it to moxi's converters.
+- Writes TSV, and JSON for results with attributes.
+
+
+## Stages
+
+Each stage leaves the R package passing all three test tiers, with
+results unchanged unless the stage says otherwise.
+
+1. **Shims, in place.** `mi_alloc()`, `mi_error()`, `mi_interrupt()` and
+   the NA macros, defined in terms of R's for now; a pass over `src/`
+   that replaces the calls. Split each file into its kernel (no `SEXP`)
+   and its glue. No result changes. *Worth doing even if nothing follows:
+   kernels can then be tested and fuzzed without R.*
+2. **A pilot that stands alone.** Alpha and beta diversity, UniFrac,
+   `rarefy()`, `pcoa()` and `permanova()` with a grouping only: the code
+   that came from ecodive, with the least R around it. Build
+   `src/core/` without R's headers; a Python binding and a CLI for these
+   functions; their tests read `data-raw/expected/`. This settles the
+   context, the structs, the build and the wheel.
+3. **Distributions and linear algebra.** The functions under
+   "Distributions", and QR, Cholesky, symmetric eigen and SVD in C (dense,
+   small: design matrices, not tables). Then move the R that uses them,
+   one function at a time, each with its results compared before and
+   after. *Results may change in the last digits here; NEWS says where.*
+4. **Formulas and metadata** in the core, then the tests and models that
+   take a formula.
+5. **Arguments from the schema:** the generated structs, checks,
+   signatures and flags.
+6. **Plots:** the display list, the R replay first (figures compared
+   with the present ones), then SVG, then matplotlib.
+7. **Method by method**, in TODO.md's manner. The differential-abundance
+   ports (`deseq2()`, `maaslin3()`, `linda()`, `coda_lasso()`,
+   `conqur()`) lean most on R's `glm.fit()` and `uniroot()` and come
+   last. A method is offered in Python and the CLI only when all of it
+   is in the core.
+
+What can stay R-only without harm: `alpha_gam()` (mgcv), conversion from
+and to phyloseq and its like, and anything a stage has not reached.
+
+
+## Tests
+
+- **One set of expected values, three callers.** Move the comparisons
+  that don't depend on R objects into a form each binding can run: a
+  call (function, inputs, options) and its expected output, as files.
+  The R tests stay as they are.
+- **Bit-identical across bindings** on one platform, for any `cpus`:
+  the same core, so anything else is a bug in a binding.
+- **Before-and-after fixtures** for every function whose arithmetic
+  moves from R to C (stages 3 and 4), kept until the release after.
+- **Sanitizers and valgrind on the core alone**, without R's allocator
+  in the way; `rchk` covers only the binding afterwards.
+
+
+## Risks and open decisions
+
+For the owner; none is settled.
+
+- **Is the last digit of a p-value allowed to change** when R's
+  distribution functions give way to the core's? If not, stage 3 stops
+  at the functions whose R is only `p.adjust()` and matrix algebra.
+- **Function calls inside formulas:** an error everywhere, or kept in R
+  alone?
+- **Python's reason to exist.** Many methods were ported *from* Python
+  (scikit-bio, scikit-learn, gemelli, q2-longitudinal). There the
+  binding offers speed, memory and one interface, not new methods.
+- **Names in Python:** the R names as they are (`beta_div()`), and
+  results as numpy arrays and pandas data frames with the same
+  attributes?
+- **Boost.Math's licence** (BSL-1.0) is permissive but not on the
+  README's list.
+- **Size.** Stages 1 and 2 touch every C file but change little in each.
+  Stages 3 to 7 rewrite a large part of 61,000 lines of R in C, under the
+  rule that results match the references to 1e-10. During that time new
+  methods (TODO.md) compete for the same effort, and every method added
+  in R first is one more to move.
+- **CRAN:** the tarball grows little (the core is the present `src/`),
+  but `src/core/` must build with R's flags on every CRAN platform, so
+  the core stays C99 with pthreads optional, as now.
