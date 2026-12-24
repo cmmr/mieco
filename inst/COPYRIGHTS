@@ -253,8 +253,9 @@ License:
    limitations under the License.
 
 
-Files: src/nmds.c src/tsne.c src/isomap.c src/plsda.c src/lda.c R/nmds.r
-   R/mds.r R/tsne.r R/isomap.r R/plsda.r R/lda.r src/random_forest.c src/core/random_forest.c
+Files: src/nmds.c src/core/nmds.c src/tsne.c src/core/tsne.c src/isomap.c
+   src/core/isomap.c src/plsda.c src/core/plsda.c src/lda.c src/core/lda.c
+   R/nmds.r R/mds.r R/tsne.r R/isomap.r R/plsda.r R/lda.r src/random_forest.c src/core/random_forest.c
    R/random_forest.r src/spiec_easi.c src/core/spiec_easi.c
 Copyright: 2007-2026 The scikit-learn developers
 Comment: Ported from scikit-learn 1.9.1: the SMACOF iteration (metric and
@@ -320,7 +321,7 @@ License:
    OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
    OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/umap.c
+Files: src/umap.c src/core/umap.c
 Copyright: 2020-2021 James Melville
 Comment: The smooth-kNN calibration, fuzzy union and batch-mode layout
    optimizer (UMAP's and LargeVis's gradients, edge sampling and Adam) in
@@ -356,7 +357,7 @@ License:
    ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
    POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/diffusion_map.c
+Files: src/diffusion_map.c src/core/diffusion_map.c
 Copyright: 2018 Ralf Banisch, Erik Henning Thiede, Zofia Trstanova
  2017 F. Alexander Wolf, P. Angerer, Theis Lab
  2025 scverse
@@ -422,7 +423,7 @@ License:
    OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
    OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/pcoa_biplot.c R/pcoa_biplot.r
+Files: src/pcoa_biplot.c src/core/pcoa_biplot.c R/pcoa_biplot.r
 Copyright: 2013-- scikit-bio development team
 Comment: the internal pcoa_biplot(), ord_biplot()'s path for a pcoa() result,
  follows pcoa_biplot() from scikit-bio
@@ -1002,14 +1003,14 @@ Comment: lz_sym_eigen() and lz_gen_eigenvalues() follow the JAMA routines
  are in the public domain, and themselves follow EISPACK. Noted as a
  courtesy; no licence terms apply.
 
-Files: src/dbmem.c
+Files: src/dbmem.c src/core/dbmem.c
 Comment: The QL iteration in dbm_eigen() follows the JAMA routine tql2()
  (JAMA: A Java Matrix Package, by The MathWorks and the National Institute
  of Standards and Technology), which is in the public domain, and itself
  follows EISPACK, as lz_sym_eigen() in src/core/lanczos.c does. Noted as a
  courtesy; no licence terms apply.
 
-Files: src/rpca.c R/rpca.r
+Files: src/rpca.c src/core/rpca.c R/rpca.r
 Copyright: 2019 Cameron Martino
 Comment: Robust Aitchison PCA, ported from gemelli 0.0.13
  (https://github.com/biocore/gemelli): gemelli/rpca.py,
@@ -1050,7 +1051,7 @@ License:
    OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
    OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/rpca_joint.c R/rpca_joint.r
+Files: src/rpca_joint.c src/core/rpca_joint.c R/rpca_joint.r
 Copyright: 2019 Cameron Martino
 Comment: Joint robust Aitchison PCA (Joint-RPCA), ported from gemelli
  0.0.13 (https://github.com/biocore/gemelli): joint_rpca(),
@@ -1089,7 +1090,7 @@ License:
    OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
    OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/ctf.c R/ctf.r
+Files: src/ctf.c src/core/ctf.c R/ctf.r
 Copyright: 2019 Cameron Martino
 Comment: Compositional tensor factorization (CTF), ported from gemelli
  0.0.13 (https://github.com/biocore/gemelli): ctf(), ctf_helper(),
@@ -1131,7 +1132,7 @@ License:
    OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
    OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/rpca_phylo.c R/rpca_phylo.r
+Files: src/rpca_phylo.c src/core/rpca_phylo.c R/rpca_phylo.r
 Copyright: 2019 Cameron Martino
 Comment: Phylogenetic robust Aitchison PCA, ported from gemelli 0.0.13
  (https://github.com/biocore/gemelli): phylogenetic_rpca() in
@@ -1174,7 +1175,8 @@ License:
    OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
    OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/rpca_phylo.c src/core/root_midpoint.c src/root_midpoint.c R/root_midpoint.r
+Files: src/rpca_phylo.c src/core/rpca_phylo.c src/root_midpoint.c src/core/root_midpoint.c
+   R/root_midpoint.r
 Copyright: 2013-- scikit-bio development team
 Comment: The tree operations that gemelli calls follow scikit-bio 0.7.4:
  TreeNode.prune(), TreeNode.assign_ids() and TreeNode.to_array()
@@ -1214,7 +1216,7 @@ License:
    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
    SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/rpca_phylo.c
+Files: src/rpca_phylo.c src/core/rpca_phylo.c
 Copyright: 2016 Daniel McDonald
 Comment: Shearing and collapsing the tree follows BP.shear() and
  BP.collapse() of iow 1.0.8's `bp` module (bp/_bp.pyx), and its
@@ -1250,7 +1252,8 @@ License:
    OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
    OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/procrustes.c R/procrustes.r src/core/ancombc.c src/ancombc.c src/cross_assoc.c src/core/cross_assoc.c R/cross_assoc.r
+Files: src/procrustes.c src/core/procrustes.c R/procrustes.r src/ancombc.c src/core/ancombc.c
+   src/cross_assoc.c src/core/cross_assoc.c R/cross_assoc.r
 Copyright: 2001-2002 Enthought, Inc.; 2003 SciPy Developers
 Comment: procrustes() and procrustes_test() follow
  scipy.linalg.orthogonal_procrustes() and scipy.spatial.procrustes() from
@@ -1327,7 +1330,7 @@ License:
    SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-Files: src/oplsda.c R/oplsda.r
+Files: src/oplsda.c src/core/oplsda.c R/oplsda.r
 Copyright: 2019 Wright State University
 Comment: Ported from pyopls 20.3.post1: orthogonal projections to latent
    structures (OPLS.fit() and _center_scale_xy() in pyopls/opls.py) in
@@ -2968,7 +2971,7 @@ License:
    See the License for the specific language governing permissions and
    limitations under the License.
 
-Files: src/pacmap.c R/pacmap.r
+Files: src/pacmap.c src/core/pacmap.c R/pacmap.r
 Copyright: 2020 Yingfan Wang, Haiyang Huang, Cynthia Rudin, Yaron Shaposhnik
 Comment: pacmap() is a modified port of the Python package pacmap 0.9.1
  (pacmap/pacmap.py: PaCMAP.decide_num_pairs(), generate_pair(), scale_dist(),

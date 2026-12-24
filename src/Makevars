@@ -183,9 +183,12 @@ OBJECTS = \
   core/batch_mmuphin.o \
   core/beta_div.o \
   core/bioenv.o \
+  core/capda.o \
+  core/cca.o \
   core/coda_diagnostics.o \
   core/coda_lasso.o \
   core/coda_lasso_pairwise.o \
+  core/coinertia.o \
   core/composition_barplot.o \
   core/composition_power.o \
   core/core_occupancy.o \
@@ -193,17 +196,24 @@ OBJECTS = \
   core/cpus.o \
   core/cqr_simplex.o \
   core/cross_assoc.o \
+  core/ctf.o \
   core/da_tests.o \
+  core/dbmem.o \
+  core/dbrda.o \
   core/decontam.o \
   core/deseq2.o \
+  core/diffusion_map.o \
   core/dirmult.o \
   core/dirmult_lm.o \
   core/distance_decay.o \
+  core/dmm.o \
+  core/dpcoa.o \
   core/ecomatrix.o \
   core/ecotree.o \
   core/edger.o \
   core/edger_disp.o \
   core/edger_glm.o \
+  core/envfit.o \
   core/euler.o \
   core/fastancom.o \
   core/feast.o \
@@ -218,8 +228,10 @@ OBJECTS = \
   core/hill_extrapolation.o \
   core/icamp.o \
   core/indicator_species.o \
+  core/isomap.o \
   core/knn.o \
   core/lanczos.o \
+  core/lda.o \
   core/lefse.o \
   core/limma.o \
   core/linda.o \
@@ -241,20 +253,31 @@ OBJECTS = \
   core/network_robustness.o \
   core/neutral_model.o \
   core/niche_breadth.o \
+  core/nmds.o \
   core/norm_css.o \
   core/normalize.o \
   core/null_models.o \
+  core/oplsda.o \
+  core/pacmap.o \
+  core/pam.o \
   core/parallel.o \
+  core/pca.o \
   core/pcg_basic.o \
+  core/pcoa.o \
+  core/pcoa_biplot.o \
   core/percentile_norm.o \
   core/permanova.o \
   core/permdisp.o \
   core/permute.o \
+  core/phate.o \
   core/philr.o \
   core/phylo_signal.o \
   core/phylo_structure.o \
   core/plot_tree.o \
+  core/plsda.o \
   core/power.o \
+  core/principal_response_curves.o \
+  core/procrustes.o \
   core/proportionality.o \
   core/prune_tree.o \
   core/random_forest.o \
@@ -267,6 +290,9 @@ OBJECTS = \
   core/rng_binomial.o \
   core/rng_dist.o \
   core/root_midpoint.o \
+  core/rpca.o \
+  core/rpca_joint.o \
+  core/rpca_phylo.o \
   core/rq_simplex.o \
   core/runtime.o \
   core/secom.o \
@@ -279,6 +305,8 @@ OBJECTS = \
   core/stochasticity_ratio.o \
   core/ternary_plot.o \
   core/titan.o \
+  core/tsne.o \
+  core/umap.o \
   core/unifrac.o \
   core/valencia.o \
   core/wilcox_dist.o
