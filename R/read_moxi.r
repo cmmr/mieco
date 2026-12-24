@@ -4,10 +4,10 @@
 
 # read_moxi(). It returns the same object as moxi_read() of the moxi R package
 # (github.com/cmmr/moxi, folder r), which mieco doesn't use: the code that
-# builds it mirrors r/R/read.R there, with mark_type() and what it needs from
-# r/R/types.R. When those change, change this file too, then remake the
-# expected results (data-raw/expected/read_moxi.r). What mieco's functions
-# take from such an object is in moxi_object.r.
+# builds it mirrors r/R/read.R there, with keep_kind() of r/R/types.R. When
+# those change, change this file too, then remake the expected results
+# (data-raw/expected/read_moxi.r). What mieco's functions take from such an
+# object is in moxi_object.r.
 
 
 
@@ -56,7 +56,10 @@
 #'   * `matrices` : A named list. A matrix has `values`, with row and column
 #'     names; `row_axis` and `col_axis`, the names of its axes; `row_fields`
 #'     and `col_fields`, metadata that belong to this matrix only, such as its
-#'     sequencing run; and its `attributes`, such as `value_type`.
+#'     sequencing run; and its `attributes`, such as `value_type`. Whole
+#'     numbers that the file keeps as integers are integers in R, too. They
+#'     are doubles in a sparse matrix, and where one is beyond 2^31 - 1;
+#'     `type` is then `"integer"`.
 #'   * `trees` : A named list. A tree is kept as the file has it, with the
 #'     number of each node's `parent`; it is not a `phylo` object.
 #'   * `hierarchies` : A named list of the taxonomies and other
@@ -66,6 +69,11 @@
 #'   The documentation of the \pkg{moxi} package describes every part. The
 #'   object also has the class `"mieco"`, after `"moxi"`, so that it prints as
 #'   a summary of what it holds whether or not that package is loaded.
+#'
+#' @section Versions of the format:
+#'   This function reads version 0.2 of the format, which is still a draft.
+#'   Files of version 0.1 are refused: write them again from their sources,
+#'   with the current \pkg{moxi} package or program.
 #'
 #' @section What mieco takes from the object:
 #'   Give the object as `counts` or `data` to any function that takes an rbiom
@@ -133,7 +141,7 @@ read_moxi <- function (file, matrix = NULL, sparse = FALSE, verify = TRUE) {
 
   # Everything but the cells. In `d`, records are numbered from 0 and entries
   # from 1 (see the top of src/moxi/moxi_r_read.c).
-  d    <- moxi_try(file, .Call(C_moxi_directory, file, verify, 2L))
+  d    <- moxi_try(file, .Call(C_moxi_r_directory, file, verify, 2L))
   axis <- moxi_members(d$axes,     'name', '')
   mats <- moxi_members(d$matrices, 'name', '')
 
@@ -179,14 +187,15 @@ read_moxi <- function (file, matrix = NULL, sparse = FALSE, verify = TRUE) {
       ids <- d$axes[[axis + 1L]]$ids
       if (is.null(map)) ids else ids[map]
     }
-    ids <- list(side(m$row_axis, m$row_map), side(m$col_axis, m$col_map))
-    row <- table_of('matrix_rows', i - 1L, ids[[1L]])
-    col <- table_of('matrix_cols', i - 1L, ids[[2L]])
+    ids    <- list(side(m$row_axis, m$row_map), side(m$col_axis, m$col_map))
+    row    <- table_of('matrix_rows', i - 1L, ids[[1L]])
+    col    <- table_of('matrix_cols', i - 1L, ids[[2L]])
+    values <- moxi_read_cells(file, i - 1L, sparse && m$layout == 'sparse', ids)
     list(
       row_axis       = axis[[m$row_axis + 1L]],
       col_axis       = axis[[m$col_axis + 1L]],
-      values         = moxi_read_cells(file, i - 1L, sparse && m$layout == 'sparse', ids),
-      type           = m$type,
+      values         = values,
+      type           = if (m$type %in% MOXI_INTEGERS && !is.integer(values)) 'integer',
       symmetric      = m$symmetric,
       row_fields     = if (length(row$fields)) row$fields,
       row_field_info = row$info,
@@ -201,10 +210,10 @@ read_moxi <- function (file, matrix = NULL, sparse = FALSE, verify = TRUE) {
     list(
       axis       = axis[[t$axis + 1L]],
       rooted     = t$rooted,
-      parent     = if (t$parent_type == 'uint32') t$parent else structure(t$parent, moxi_type = t$parent_type),
-      length     = if (!is.null(t$length)) moxi_mark_type(t$length, t$length_type),
+      parent     = t$parent,
+      length     = t$length,
       label      = t$label,
-      support    = if (!is.null(t$support)) moxi_mark_type(t$support, t$support_type),
+      support    = t$support,
       attributes = attributes_of('tree', i - 1L) )
   })
   names(x$trees) <- moxi_members(d$trees, 'name', '')
@@ -231,15 +240,20 @@ read_moxi <- function (file, matrix = NULL, sparse = FALSE, verify = TRUE) {
 
 
 
-# Runs `expr`, a .Call() that reads `file`: what the C code says is wrong with
-# the file is an input error.
+# Runs `expr`, a .Call() that reads `file`. The C code's errors have classes
+# (see the top of src/moxi/moxi_r_read.c): what is wrong with the file is an
+# input error, and a lack of memory isn't. Anything else, such as R's own "cannot
+# allocate vector", says nothing about the file and passes unchanged.
 moxi_try <- function (file, expr) {
-  tryCatch(expr, error = function (e) {
-    msg <- paste0('Can\'t read `file` ("', file, '"): ', conditionMessage(e), '.')
-    # The C code's message, and R's own (the last where R has a limit, as on macOS).
-    if (grepl('out of memory|cannot allocate|vector memory', conditionMessage(e))) stop_mieco(msg)
-    stop_input(msg, arg = 'file')
-  })
+  text     <- function (e) paste0('Can\'t read `file` ("', file, '"): ', conditionMessage(e), '.')
+  bad_file <- function (e) stop_input(text(e), arg = 'file')
+  tryCatch(
+    expr,
+    moxi_invalid     = bad_file,
+    moxi_unsupported = bad_file,
+    moxi_limit       = bad_file,
+    moxi_io          = bad_file,
+    moxi_memory      = function (e) stop_mieco(text(e)) )
 }
 
 
@@ -253,17 +267,14 @@ moxi_by_owner <- function (records) {
 }
 
 
-# Attributes of the file whose value is a sequence by the format's rules, also
-# when it has one element (its section 15.1).
-MOXI_SEQUENCES <- c('data_owner', 'data_citation', 'file_author', 'derived_from')
-
-# The attributes of one owner as a named list. Any other sequence of one
-# element is marked with I().
+# The attributes of one owner as a named list. A sequence of one element is
+# marked with I(), but not where the format says that the key's value is always a
+# sequence.
 moxi_read_attributes <- function (records) {
   if (!length(records)) return (list())
   out <- lapply(records, function (r) {
-    v <- moxi_mark_type(r$value, r$type)
-    if (!r$scalar && length(v) == 1L && !(r$owner_type == 'file' && r$key %in% MOXI_SEQUENCES)) v <- I(v)
+    v <- moxi_keep_kind(r$value, r$type, r$logical)
+    if (!r$scalar && length(v) == 1L && r$key_type != 'strings') v <- I(v)
     v
   })
   names(out) <- moxi_members(records, 'key', '')
@@ -275,10 +286,10 @@ moxi_read_attributes <- function (records) {
 # and `info`, what doesn't fit in one, by field.
 moxi_read_table <- function (records, ids, attrs, attributes) {
 
-  columns <- lapply(records, function (r) moxi_mark_type(r$values, r$type))
+  columns <- lapply(records, function (r) moxi_keep_kind(r$values, r$type, r$logical))
   info    <- lapply(records, function (r) {
     out <- list()
-    if (!is.null(r$reason)) out$reason <- moxi_mark_type(r$reason, r$reason_type)
+    if (!is.null(r$reason)) out$reason <- r$reason
     a <- attrs[[paste('field', r$number)]]
     if (!is.null(a)) out$attributes <- moxi_read_attributes(attributes[a])
     out
@@ -302,53 +313,26 @@ moxi_read_cells <- function (file, no, sparse, ids) {
     return (x)
   }
 
-  # The file's rows, compressed: the compressed columns of the transposed
-  # matrix. Columns are numbered from 0.
-  s <- moxi_try(file, .Call(C_moxi_r_matrix, file, no, 2L))
-  Matrix::t(Matrix::sparseMatrix(
+  # Compressed columns. Rows are numbered from 0.
+  s <- moxi_try(file, .Call(C_moxi_r_matrix, file, no, 3L))
+  Matrix::sparseMatrix(
     i = s$j, p = s$p, x = if (is.logical(s$x)) s$x else as.double(s$x),
-    dims = rev(s$dim), dimnames = rev(ids), index1 = FALSE ))
+    dims = s$dim, dimnames = ids, index1 = FALSE )
 }
 
 
-# `x` with its stored type as the attribute `moxi_type`, when the moxi
-# package would write a vector like it as another type.
-moxi_mark_type <- function (x, type) {
-  if (!identical(moxi_default_type(x), type)) attr(x, 'moxi_type') <- type
+# The file's types that hold integers.
+MOXI_INTEGERS <- c('int8', 'int16', 'int32', 'int64', 'uint8', 'uint16', 'uint32', 'uint64')
+
+
+# `x` with the attribute `moxi_type`, "integer", when it holds integers but is a
+# double vector, because one of them doesn't fit an R integer; or when it is a
+# list of such vectors. `type` and `logical` are the C code's: for a list, of two
+# elements, "list" and what is in it.
+moxi_keep_kind <- function (x, type, logical) {
+  n <- length(type)
+  if (logical[[n]] == 'none' && type[[n]] %in% MOXI_INTEGERS)
+    if (any(vapply(if (n == 1L) list(x) else x, is.double, NA)))
+      attr(x, 'moxi_type') <- 'integer'
   x
-}
-
-
-# The type the moxi package writes a vector as when none is asked for.
-moxi_default_type <- function (x) {
-
-  if (is.factor(x)) return (if (nlevels(x) <= 256L) 'uint8' else if (nlevels(x) <= 65536L) 'uint16' else 'uint32')
-  if (inherits(x, 'Date'))    return ('int32')
-  if (inherits(x, 'POSIXct')) return ('int64')
-  if (!is.null(attr(x, 'moxi_ref', exact = TRUE))) return ('uint32')
-
-  # Lists hold vectors of one type, and NULL for a missing one. The type
-  # depends on all of their elements, end to end.
-  if (is.list(x)) {
-    x <- unname(x[!vapply(x, is.null, NA)])
-    if (!length(x)) return (c('list', 'string'))
-    of <- x[[1L]]
-    if (is.list(of)) of <- do.call(c, x)
-    else if (!is.object(of) && is.null(attr(of, 'moxi_ref', exact = TRUE))) of <- unlist(x, use.names = FALSE)
-    return (c('list', moxi_default_type(of)))
-  }
-
-  if (is.logical(x))   return ('bool')
-  if (is.character(x)) return ('string')
-  if (is.double(x))    return ('float64')
-
-  r <- range(0L, x, na.rm = TRUE)
-  if (r[[1L]] < 0L) {
-    if (r[[1L]] >= -128L   && r[[2L]] <= 127L)   'int8'
-    else if (r[[1L]] >= -32768L && r[[2L]] <= 32767L) 'int16'
-    else 'int32'
-  }
-  else if (r[[2L]] <= 255L)   'uint8'
-  else if (r[[2L]] <= 65535L) 'uint16'
-  else 'uint32'
 }

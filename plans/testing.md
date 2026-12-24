@@ -632,41 +632,49 @@ only); the resolver's checks for methods without a function, name or
 
 ## The moxi reader (2026-12-24)
 
-cran + build now reach every line of the reader (`R/read_moxi.r`,
+cran + build reach every line of the reader (`R/read_moxi.r`,
 `R/moxi_object.r`, `src/moxi_glue.c`, `src/moxi/`) but for those marked.
-Lines as `covr::tally_coverage(by = 'line')` counts them; the bundled
-Zstandard decoder is left out by `.covrignore`, as before.
+Lines as `covr::tally_coverage(by = 'line')` counts them, with moxi 0.3.0 on
+Linux; the bundled Zstandard decoder is left out by `.covrignore`, as
+before.
 
-| File | Lines | Not reached at a35994b | Tested now | Marked |
-|:-----|--:|--:|--:|--:|
-| `R/moxi_object.r` | 166 | 13 | 166 | 0 |
-| `R/read_moxi.r` | 137 | 5 | 137 | 0 |
-| `src/moxi_glue.c` | 20 | (new) | 20 | 0 |
-| `src/moxi/moxi_r_read.c` | 495 | 28 | 492 | 3 |
-| `src/moxi/moxi.c` | 1,529 | 313 | 1,403 | 126 |
+| File | Lines | Tested | Marked |
+|:-----|--:|--:|--:|
+| `R/moxi_object.r` | 169 | 169 | 0 |
+| `R/read_moxi.r` | 124 | 124 | 0 |
+| `src/moxi_glue.c` | 0 (it only includes the next) | | |
+| `src/moxi/moxi_r_read.c` | 461 | 452 | 9 |
+| `src/moxi/moxi.c` | 1,835 | 1,709 | 126 |
 
 - `tests/full/build/test-read_moxi_format.r` writes its own files: a writer
   in 150 lines of base R makes a moxi file of lists of records, so that a
-  test changes one member (`bad('axis 1: unknown role 4',
+  test changes one member (`bad('axis 1: unknown role 4 (17)',
   s$axes[[2]]$role <- 4)`), and the CRC-32s and the SHA-256 are right
-  again. It has every rule of the format broken once, with the message it
-  must give, and the forms that the moxi package never writes. The files
-  that package does write (`expected/read_moxi*.moxi`) stay in
-  `test-read_moxi.r`.
+  again. It has every rule of the format broken once, with the message and
+  the class of error it must give, and the forms that the moxi package never
+  writes. The files that package does write (`expected/read_moxi*.moxi`)
+  stay in `test-read_moxi.r`. After a change of the format, make them and
+  `inst/extdata/example.moxi` again (`data-raw/example_moxi.r`,
+  `data-raw/expected/read_moxi.r`), with the moxi R package of the same
+  version in a scratch library.
 - `src/moxi/moxi.c` and `moxi_r_read.c` are copies, so nobody types
   markers into them: `data-raw/sync_moxi.r` adds them as it copies, from
   the list `unreached` at its top, by the text of the lines. It stops when
   a line of the list isn't in moxi's file any more. The markers are at the
-  ends of lines, so line numbers stay moxi's.
-- What is marked, 129 lines: parts of moxi's library that `read_moxi()` never
-  calls (103), failed allocations (8), what the callers rule out (7), a
-  file that changes while it is read (6), more than 2^31 - 1 elements (3), a
-  directory of more than 4 GiB (1), a big-endian computer (1).
+  ends of lines, so line numbers stay moxi's. To make the list for a new
+  version, copy with an empty one, measure, and look at each line that
+  is left.
+- What is marked, 135 lines: parts of moxi's library that `read_moxi()` never
+  calls (55), conversions to types that it never asks for (32), failed
+  allocations (15), what the callers rule out (12), the byte order of
+  big-endian computers (7), a file that changes while it is read (6), more
+  than 2^31 - 1 elements (4), lists of lists, which the format no longer has
+  (3), and a directory of more than 4 GiB (1).
+- The C code's errors have classes (`moxi_invalid`, `moxi_memory`, ...), and
+  `moxi_try()` goes by those alone: R's own errors pass through it as they
+  are.
 - Both test files run clean under the address and undefined-behaviour
-  sanitizers and valgrind (gcc 13.3, R 4.6.2).
-- moxi 0.1.0 reads out of bounds in `moxi_validate()` when the LEVEL table
-  has records that no hierarchy uses: `C_moxi_directory()`
-  (`src/moxi_glue.c`) refuses such files first, until moxi's reader does.
+  sanitizers (gcc, R-devel).
 
 ## CI
 

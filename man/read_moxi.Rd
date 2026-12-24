@@ -44,7 +44,10 @@ row names.
 \item \code{matrices} : A named list. A matrix has \code{values}, with row and column
 names; \code{row_axis} and \code{col_axis}, the names of its axes; \code{row_fields}
 and \code{col_fields}, metadata that belong to this matrix only, such as its
-sequencing run; and its \code{attributes}, such as \code{value_type}.
+sequencing run; and its \code{attributes}, such as \code{value_type}. Whole
+numbers that the file keeps as integers are integers in R, too. They
+are doubles in a sparse matrix, and where one is beyond 2^31 - 1;
+\code{type} is then \code{"integer"}.
 \item \code{trees} : A named list. A tree is kept as the file has it, with the
 number of each node's \code{parent}; it is not a \code{phylo} object.
 \item \code{hierarchies} : A named list of the taxonomies and other
@@ -64,6 +67,13 @@ an object of class \code{"moxi"}, which mieco's functions take as they take an
 rbiom or phyloseq object: as \code{counts}, with its tree and taxonomy, and as
 \code{data}.
 }
+\section{Versions of the format}{
+
+This function reads version 0.2 of the format, which is still a draft.
+Files of version 0.1 are refused: write them again from their sources,
+with the current \pkg{moxi} package or program.
+}
+
 \section{What mieco takes from the object}{
 
 Give the object as \code{counts} or \code{data} to any function that takes an rbiom

@@ -87,8 +87,12 @@ for (f in c('example', 'edge', 'types')) {
 }
 expect_identical(class(ref$types$sparse$matrices$counts$values)[[1]], 'dgCMatrix')
 expect_identical(class(ref$types$sparse$matrices$present$values)[[1]], 'lgCMatrix')
-expect_identical(attr(ref$types$object$axes$sample$fields$l_f32, 'moxi_type'), c('list', 'float32'))
-expect_null(attr(ref$types$object$axes$sample$fields$l_u16, 'moxi_type'))
+# Integers are integers, but for those that R has no room for.
+marked <- Filter(function (v) !is.null(attr(v, 'moxi_type')), ref$types$object$axes$sample$fields)
+expect_identical(names(marked), c('u32_1', 'i64', 'u64', 'l_u64'))
+expect_identical(unique(lapply(marked, attr, 'moxi_type')), list('integer'))
+expect_identical(lapply(ref$types$object$matrices, `[[`, 'type'), list(counts = NULL, present = NULL, float = NULL, large = 'integer'))
+expect_identical(lapply(ref$types$sparse$matrices, `[[`, 'type'), list(counts = 'integer', present = NULL, float = NULL, large = 'integer'))
 
 # `matrix` sets the default, and nothing else.
 x <- read_moxi(edge, matrix = 'part')
@@ -104,6 +108,7 @@ expect_identical(read_moxi(types, 'present')$attributes$default, 'present')
 x <- read_moxi(example)
 expect_identical(class(x), c('moxi', 'mieco'))
 expect_identical(names(x), PARTS)
+expect_identical(x$version, '0.2')
 expect_identical(x$attributes$title, 'Genera on four human body sites')
 expect_identical(x$attributes$file_written, as.POSIXct('2026-12-22', tz = 'UTC'))
 expect_identical(x$matrices[['16s']]$attributes, list(normalization = 'none', value_type = 'count'))
@@ -191,7 +196,8 @@ expect_error(sample_data(y), "no metadata for 's9'", class = 'mieco_input_error'
 # Missing cells are NA, in both forms; logicals are 0 and 1.
 full <- matrix(0L, 4, 5, dimnames = ids)
 full[cbind(c(1, 2, 3, 4, 2), c(1, 3, 5, 2, 4))] <- c(4L, 1L, NA, 2L, 70000L)
-expect_identical(of('missing')$counts, full + 0)   # stored as uint32
+expect_identical(of('missing')$counts, full)
+expect_identical(of('whole')$counts, full + 0)
 expect_identical(of('fraction')$counts, full / 8)
 expect_identical(of('present')$counts, matrix(as.integer(!is.na(full) & full > 0), 4, dimnames = ids))
 if (has_matrix) {
@@ -325,11 +331,11 @@ expect_equal(no_mieco(diablo(list(a = moxi_object(cts), b = moxi_object(sqrt(cts
 expect_error(diablo(y, 'site', meta), 'must be a list of tables', class = 'mieco_input_error')
 
 # Which matrix: an error lists them, wherever the object is given.
-several <- '7 matrices and no default. Name the one to use with read_moxi(matrix = ): "part", "missing"'
+several <- '8 matrices and no default. Name the one to use with read_moxi(matrix = ): "part", "missing"'
 for (f in list(function (x) bray(x), function (x) faith(x), function (x) count_rollup(x, 'Phylum'), function (x) mieco_data(x),
                function (x) normalize(x, 'percent'), function (x) da_wilcoxon(x, 'site')))
   expect_error(f(rd()), several, fixed = TRUE, class = 'mieco_input_error')
-expect_error(permanova(dm, ~ site, rd()), '`data` is a moxi object with 7 matrices', class = 'mieco_input_error')
+expect_error(permanova(dm, ~ site, rd()), '`data` is a moxi object with 8 matrices', class = 'mieco_input_error')
 expect_identical(arg_of(bray(rd())), 'counts')
 expect_identical(arg_of(permanova(dm, ~ site, rd())), 'data')
 y <- x
@@ -359,7 +365,8 @@ for (gone in list(1L, 2L, 1:2)) for (form in c('matrix', if (has_matrix) 'dgCMat
   else dimnames(v) <- if (length(gone) == 1L) replace(dimnames(v), gone, list(NULL))
   y$matrices[['16s']]$values <- v
   q <- parts(y)
-  if (form == 'dgCMatrix') expect_identical(utils::capture.output(print(y)), utils::capture.output(print(x)), info = gone)
+  # Doubles, where the file has integers.
+  expect_identical(utils::capture.output(print(y)), sub(', integer', ', float64', utils::capture.output(print(x)), fixed = TRUE), info = gone)
   q$counts <- as.matrix(q$counts)
   expect_identical(q, utils::modifyList(p, list(counts = p$counts + 0)), info = paste(form, toString(gone)))
 }

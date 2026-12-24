@@ -41,14 +41,25 @@ unreached <- list(
 
   'moxi_r_read.c' = list(
     'more than 2^31 - 1 elements' = list(
+      '            else REAL(out)[i] += 1.0;',
       '        else REAL(out)[i] = (double)v + 1.0;',
-      '        else REAL(out)[i] = none ? NA_REAL : (double)v + 1.0;',
-      '        else REAL(p)[i] = (double)c->offsets[i];' )),
+      '        else REAL(out)[i] = none ? NA_REAL : (double)parent[i] + 1.0;',
+      '        else REAL(p)[i] = (double)s->offsets[i];' ),
+
+    'the format has no lists of lists' = list(
+      c('            default:',
+        '                for (k = 0; k < len; k++) SET_VECTOR_ELT(e, k, VECTOR_ELT(child, from + k));',
+        '                break;') ),
+
+    'the callers rule it out' = list(
+      '    Rf_error("%s", message); /* stop() does not return */',
+      '        mxr_stop(x, MOXI_E_ARG, "the matrix has no such rows");' )),
 
   'moxi.c' = list(
 
     'an allocation failed' = list(
       '    case MOXI_E_NOMEM: return "out of memory";',
+      '    case MOXI_E_NOMEM: return "memory";',
       c('    if (keys == NULL || level_keys == NULL) {', NA,
         '        rc = mx_fail(e, MOXI_E_NOMEM, "out of memory");'),
       c('        if (plain == NULL) {', NA,
@@ -59,8 +70,14 @@ unreached <- list(
         '            return mx_fail(&f->err, MOXI_E_NOMEM, "out of memory");'),
       c('        !m->hiers || !m->levels || !m->attrs)', NA,
         '        return mx_fail(e, MOXI_E_NOMEM, "out of memory");'),
-      c('        if (out->indices == NULL || out->values == NULL || (s.n_missing > 0 && out->validity == NULL))', NA,
-        '            rc = mx_fail(&f->err, MOXI_E_NOMEM, "out of memory");') ),
+      c('        mx_reserve(&f->al, &out->validity, &g->c_validity, mx_bitmap_bytes(n), mx_bitmap_bytes(need), 1) != MOXI_OK)', NA,
+        '        return mx_fail(&f->err, MOXI_E_NOMEM, "out of memory");'),
+      c('        mx_free(&f->al, offsets);',
+        '        mx_free(&f->al, indices);',
+        '        mx_fail(&f->err, rc, "out of memory");'),
+      c('            mx_fail(&f->err, rc, "out of memory");',
+        '            mx_free(&f->al, offsets);',
+        '            mx_free(&f->al, indices);') ),
 
     'the file changed, or its disk failed, while it was read' = list(
       c('        if (f->src.read_at(f->src.ctx, b->offset, stored, (size_t)b->stored_size) != 0) {', NA,
@@ -73,39 +90,80 @@ unreached <- list(
         '            return mx_fail(&f->err, MOXI_E_IO, "cannot read %llu bytes at offset %llu", MX_U(n), MX_U(pos));') ),
 
     'a big-endian computer' = list(
-      '        return mx_fail(e, MOXI_E_UNSUPPORTED, "this implementation needs a little-endian host");' ),
+      'static void mx_swap(uint8_t *p, uint64_t n, unsigned s) { ... }' ),
 
     'a directory of more than 4 GiB' = list(
-      '            rc = mx_fail(e, MOXI_E_FORMAT, "table %u has too many records", id);' ),
+      c('        } else if (count > (id == MX_T_NAMES ? 0xFFFFFFFFu : MX_MAX_RECORDS)) {', NA,
+        '            rc = mx_fail(e, MOXI_E_FORMAT, "table %u has too many records (6.1)", id);') ),
 
     'the callers rule it out' = list(
       '    case MOXI_OK: return "success";',
       '    case MOXI_E_ARG: return "invalid argument";',
       '    case MOXI_E_RANGE: return "a value does not fit the requested type";',
       '    default: return "unknown status";',
+      '    case MOXI_OK: return "ok";',
       c('    case MOXI_LIST: return 8;', NA,
         '    default: return 0;'),
       c('        *len = m->matrices[owner].n_cols;', '        return 1;', NA,
         '    default: return 0;'),
-      '        return mx_fail(&f->err, MOXI_E_RANGE, "matrix %u has too many columns for 32-bit column numbers", number);' ),
+      '        return mx_fail(&f->err, MOXI_E_ARG, "matrix %u has %llu rows, and not all that are asked for", number, MX_U(x->n_rows));',
+      '        return mx_fail(&f->err, MOXI_E_LIMIT, "matrix %u is too large to hold densely", number);',
+      '        return mx_fail(&f->err, MOXI_E_LIMIT, "matrix %u is %llu x %llu, which exceeds the limit", number, MX_U(x->n_rows), MX_U(x->n_cols));' ),
+
+    'read_moxi() reads integers as int32 or float64, and the rest as float64' = list(
+      'static int mx_double_to_i64(double v, int64_t *out) { ... }',
+      'static int mx_double_to_u64(double v, uint64_t *out) { ... }',
+      'static uint64_t mx_double_bits(double v) { ... }',
+      'static int mx_negative_zero(double v) { return mx_double_bits(v) == (uint64_t)1 << 63; }',
+      'static int mx_zero(const mx_run *r, uint64_t i) { return r->kind == MX_REAL ? r->v.d[i] == 0.0 : r->v.u[i] == 0; }',
+      c('    case MOXI_BOOL:',
+        '        MX_EACH {',
+        '            int one = !mx_zero(r, i);',
+        '            if (!r->ok[i]) continue;',
+        '            if (one ? (r->kind == MX_REAL ? r->v.d[i] != 1.0 : r->v.u[i] != 1) : r->kind == MX_REAL && mx_negative_zero(r->v.d[i])) return i;',
+        '            if (one) ((uint8_t *)data)[at >> 3] |= (uint8_t)(1u << (at & 7));',
+        '        }',
+        '        return n;',
+        '    case MOXI_INT8: MX_STORE(int8_t, v >= INT8_MIN && v <= INT8_MAX, v <= INT8_MAX);',
+        '    case MOXI_INT16: MX_STORE(int16_t, v >= INT16_MIN && v <= INT16_MAX, v <= INT16_MAX);'),
+      c('    case MOXI_INT64: MX_STORE(int64_t, 1, v <= INT64_MAX);',
+        '    case MOXI_UINT8: MX_STORE(uint8_t, v >= 0 && v <= UINT8_MAX, v <= UINT8_MAX);',
+        '    case MOXI_UINT16: MX_STORE(uint16_t, v >= 0 && v <= UINT16_MAX, v <= UINT16_MAX);',
+        '    case MOXI_UINT32: MX_STORE(uint32_t, v >= 0 && v <= (int64_t)UINT32_MAX, v <= UINT32_MAX);',
+        '    case MOXI_UINT64: MX_STORE(uint64_t, v >= 0, 1);'),
+      c('                if (v >= float_end || v <= -float_end) return i;',
+        '                narrow = v > float_max ? float_max : v < -float_max ? -float_max : (double)(float)v;',
+        '                if (!round && r->kind == MX_REAL && narrow != v) return i;',
+        '                v = narrow;'),
+      '                if (r->kind == MX_SIGNED ? !mx_double_to_i64(v, &s) || s != r->v.s[i] : !mx_double_to_u64(v, &u) || u != r->v.u[i]) return i;' ),
 
     'read_moxi() has no use for it' = list(
+      'MX_LOWER(mx_first_field, moxi_field)',
+      c('        moxi_values m;', NA,
+        '        memset(&m, 0, sizeof m);',
+        '        m.data = x->missing;',
+        '        m.type = x->type;',
+        '        mx_load(&m, mx_from(0, 1), 1, &one);',
+        '        for (i = 0; i < n; i++)',
+        '            if (r->kind != MX_REAL ? r->v.u[i] == one.v.u[0]',
+        '                : one.v.d[0] == one.v.d[0] ? r->v.d[i] == one.v.d[0]',
+        '                : r->v.d[i] != r->v.d[i] &&',
+        '                  (x->type == MOXI_FLOAT32 || (uint32_t)mx_double_bits(r->v.d[i]) == (uint32_t)mx_double_bits(one.v.d[0])))',
+        '                r->ok[i] = 0;'),
+      c('        unsigned es = mx_elem_size(type);',
+        '        if (n > 0) memcpy((uint8_t *)data + to.base * es, (const uint8_t *)x->data + from.base * es, (size_t)(n * es));',
+        '        return MOXI_OK;'),
       'int moxi_open(const moxi_source *source, const moxi_open_options *options, moxi_file **out) { ... }',
       'static int mx_mem_read(void *ctx, uint64_t offset, void *buf, size_t n) { ... }',
       'int moxi_open_memory(const void *data, size_t size, const moxi_open_options *options, moxi_file **out) { ... }',
       'MX_GETTER(moxi_get_block, moxi_block_info, blocks, n_blocks)',
+      'MX_GETTER(moxi_get_chunk, moxi_chunk, chunks, n_chunks)',
       'uint32_t moxi_find_axis(const moxi_file *f, const char *name, size_t name_len) { ... }',
-      'void moxi_fields_of(const moxi_file *f, uint8_t owner_type, uint32_t owner, uint32_t *first, uint32_t *count) { ... }',
-      'void moxi_attrs_of(const moxi_file *f, uint8_t owner_type, uint32_t owner, uint32_t *first, uint32_t *count) { ... }',
+      'MX_RUN_OF(moxi_fields_of, mx_first_field, fields, n_fields)',
+      'MX_RUN_OF(moxi_attrs_of, mx_first_attr, attrs, n_attrs)',
       'uint32_t moxi_find_field(const moxi_file *f, uint8_t owner_type, uint32_t owner, const char *name, size_t name_len) { ... }',
-      'static int mx_double_to_i64(double v, int64_t *out) { ... }',
-      'static int mx_double_to_u64(double v, uint64_t *out) { ... }',
-      'MX_CONVERT(moxi_array_as_i64, int64_t,',
-      'static int mx_dense_f64_cb(void *ctx, uint64_t r, uint64_t c, double v, int valid) { ... }',
-      'static int mx_dense_i32_cb(void *ctx, uint64_t r, uint64_t c, double v, int valid) { ... }',
-      'static int mx_matrix_cells(moxi_file *f, uint32_t number, uint64_t *cells) { ... }',
-      'int moxi_read_matrix_dense_f64(moxi_file *f, uint32_t number, double *out, double na) { ... }',
-      'int moxi_read_matrix_dense_i32(moxi_file *f, uint32_t number, int32_t *out, int32_t na) { ... }' )))
+      c('        memset(out->validity, 0xFF, (size_t)mx_bitmap_bytes(cells));',
+        '        if (cells % 8 != 0) out->validity[cells / 8] = (uint8_t)((1u << (cells % 8)) - 1u);') )))
 
 # `bytes`, the text of a C file, with the markers for `runs`.
 mark <- function (bytes, runs, name) {

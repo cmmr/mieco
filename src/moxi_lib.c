@@ -9,5 +9,16 @@
 
 #define MOXI_NO_WRITER
 
+// moxi.c defines these before its first header, for files of more than 2 GiB
+// where a long has 32 bits. Here moxi_hidden.h has headers before that.
+#ifndef _WIN32
+#ifndef _XOPEN_SOURCE
+#define _XOPEN_SOURCE 700
+#endif
+#ifndef _FILE_OFFSET_BITS
+#define _FILE_OFFSET_BITS 64
+#endif
+#endif
+
 #include "moxi_hidden.h"
 #include "moxi/moxi.c"

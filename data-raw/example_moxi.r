@@ -12,6 +12,8 @@
 library(moxi, lib.loc = Sys.getenv('MOXI_LIB', unset = '/opt/rlib-moxi'))
 load('data/ex_counts.rda')
 load('data/ex_tree.rda')
+counts <- ex_counts
+storage.mode(counts) <- 'integer'   # moxi stores doubles as doubles, whole or not
 
 # Columns in the order of `ex_counts`, as everything below.
 features <- data.frame(
@@ -31,10 +33,11 @@ samples <- data.frame(
 
 stopifnot(
   identical(rownames(features), colnames(ex_counts)),
-  identical(rownames(samples), rownames(ex_counts)) )
+  identical(rownames(samples), rownames(ex_counts)),
+  identical(counts + 0, ex_counts) )
 
 x <- moxi_new(
-  matrices   = list('16s' = ex_counts),
+  matrices   = list('16s' = counts),
   samples    = samples,
   features   = features,
   trees      = ex_tree,

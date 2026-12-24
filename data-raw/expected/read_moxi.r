@@ -8,8 +8,8 @@
 # metadata of every type.
 #
 # read_moxi_types.moxi has the rest of what the format can store: every type,
-# also where moxi would have chosen another one, lists, ordered factors,
-# reasons why a value is missing, attributes of everything, and a history.
+# integers that R holds as doubles, lists, ordered factors, reasons why a value
+# is missing, attributes of everything, and a history.
 #
 # read_moxi.rds has the objects that moxi_read() returns for these two files
 # and the example, and how they print: read_moxi() must return the same.
@@ -48,7 +48,7 @@ x <- moxi_add_axis(x, 'component', c('PC1', 'PC2'), role = 'other')
 
 # Three of the samples and four of the features, in another order.
 m <- matrix(
-  c(3, 0, 1,  0, 7, 0,  2, 0, 0,  0, 0, 9), nrow = 3,
+  c(3L, 0L, 1L,  0L, 7L, 0L,  2L, 0L, 0L,  0L, 0L, 9L), nrow = 3,
   dimnames = list(c('s4', 's1', 's3'), c('asv4', 'asv1', 'asv5', 'asv2')) )
 x <- moxi_add_matrix(
   x, 'part', m, col_axis = 'asv',
@@ -56,16 +56,18 @@ x <- moxi_add_matrix(
   row_fields = data.frame(site = c('run1', 'run2', 'run2'), depth = c(5L, 7L, 10L)),
   col_fields = data.frame(blank = c(TRUE, FALSE, FALSE, TRUE)) )
 
-# Every sample and feature, with missing cells, as numbers and as fractions.
+# Every sample and feature, with missing cells: whole numbers as integers and as
+# doubles, and fractions.
 full <- matrix(0, 4, 5, dimnames = list(rownames(samples), rownames(asv)))
 full[cbind(c(1, 2, 3, 4, 2), c(1, 3, 5, 2, 4))] <- c(4, 1, NA, 2, 70000)
-x <- moxi_add_matrix(x, 'missing', full, col_axis = 'asv')
+x <- moxi_add_matrix(x, 'missing', full, col_axis = 'asv', type = 'integer')
+x <- moxi_add_matrix(x, 'whole', full, col_axis = 'asv')
 x <- moxi_add_matrix(x, 'fraction', full / 8, col_axis = 'asv')
 x <- moxi_add_matrix(x, 'present', !is.na(full) & full > 0, col_axis = 'asv')
 
 # Genes in rows, samples in columns.
 g <- matrix(
-  c(1, 0, 2,  0, 0, 5,  7, 0, 0), nrow = 3,
+  c(1L, 0L, 2L,  0L, 0L, 5L,  7L, 0L, 0L), nrow = 3,
   dimnames = list(c('g1', 'g2', 'g3'), c('s3', 's1', 's2')) )
 x <- moxi_add_matrix(
   x, 'genes', g, row_axis = 'gene', col_axis = 'sample',
@@ -104,8 +106,10 @@ moxi_write(
   file_writer  = 'mieco data-raw/expected/read_moxi.r' )
 
 
-# Every type, given as such and as moxi would choose it. ====
+# Every type. ====
 
+# moxi stores integers in the narrowest type that holds them all. moxi_type()
+# says that doubles are integers, or are to be kept in 4 bytes.
 n     <- 300L   # more than 256: levels numbered in two bytes
 ints  <- function (...) rep_len(c(..., NA), n)
 types <- data.frame(row.names = sprintf('s%03d', seq_len(n)))
@@ -118,13 +122,14 @@ types$u16     <- ints(1L, 256L)
 types$u32     <- ints(1L, 65536L)
 types$empty   <- rep(NA_integer_, n)
 types$f64     <- ints(0.1, NaN, Inf)
-types$i32_1   <- moxi_type(ints(1L, 2L),          'int32')
-types$u16_1   <- moxi_type(ints(1L, 2L),          'uint16')
-types$i64     <- moxi_type(ints(-1, 2^40),        'int64')
-types$u64     <- moxi_type(ints(1, 2^40),         'uint64')
+types$whole   <- ints(1, 2)
+types$i8_1    <- moxi_type(ints(-1, 2),           'integer')
+types$u32_1   <- moxi_type(ints(1, 2^31),         'integer')
+types$i64     <- moxi_type(ints(-1, 2^40),        'integer')
+types$u64     <- moxi_type(ints(1, 2^40),         'integer')
 types$f32     <- moxi_type(ints(0.1, 0.2),        'float32')
 types$levels1 <- factor(sprintf('level %d', seq_len(n)))
-types$levels2 <- moxi_type(factor(ints('a', 'b')), 'uint32')
+types$levels2 <- factor(ints('a', 'b'))
 types$ordered <- factor(ints('low', 'high'), levels = c('low', 'high'), ordered = TRUE)
 types$date    <- as.Date(ints('2024-01-01', '1969-12-31'))
 types$time    <- as.POSIXct(ints('2024-01-01 12:00:00', '1969-12-31 00:00:00'), tz = 'UTC')
@@ -134,20 +139,20 @@ of <- function (...) rep_len(list(..., NULL), n)
 types$l_u8    <- of(1:2, 255L)
 types$l_u16   <- of(1:2, 256L)
 types$l_i8    <- of(-1L, integer(0))
+types$l_u64   <- moxi_type(of(c(1, 2^40), 3), 'integer')
 types$l_f64   <- of(0.5, c(1, NA))
-types$l_f32   <- moxi_type(of(0.5, c(1, NA)), c('list', 'float32'))
+types$l_f32   <- moxi_type(of(0.5, c(1, NA)), 'float32')
 types$l_text  <- of('a', c('b', NA))
 types$l_bool  <- of(TRUE, c(FALSE, NA))
 types$l_date  <- of(as.Date('2024-01-01'), as.Date(c('2024-01-02', NA)))
 types$l_level <- of(factor('a', levels = c('a', 'b')), factor(c('b', NA), levels = c('a', 'b')))
 types$l_ref   <- of(structure(1:2, moxi_ref = 'sample'), structure(3L, moxi_ref = 'sample'))
-types$l_list  <- of(list(1:2, 3L), list(300L))
 types$l_none  <- rep(list(NULL), n)
 
 y <- moxi_new(attributes = list(
   title = 'Every type', data_owner = 'one', data_citation = c('one', 'two'), 'test:single' = 1L,
   'test:sequence' = I(1L), 'test:several' = 1:3, 'test:empty' = character(0), 'test:text' = I('one'),
-  'test:float' = moxi_type(0.5, 'float32') ))
+  'test:float' = moxi_type(0.5, 'float32'), 'test:large' = moxi_type(2^40, 'integer') ))
 y$axes <- list()
 reason <- factor(ifelse(is.na(types$i8), 'lost', NA))
 y <- moxi_add_axis(
@@ -161,17 +166,17 @@ y <- moxi_add_axis(
 cells <- matrix(0, n, 100, dimnames = list(rownames(types), taxa))
 cells[cbind(c(1, 50, 299, 300), c(1, 3, 2, 1))] <- c(1, 2, NA, 3)
 y <- moxi_add_matrix(
-  y, 'counts', cells, col_axis = 'taxon', attributes = list(value_type = 'count', depth = 10),
+  y, 'counts', cells, col_axis = 'taxon', type = 'integer', attributes = list(value_type = 'count', depth = 10),
   row_fields = data.frame(row.names = rownames(types), run = rep(1:2, n / 2)),
   row_field_info = list(run = list(attributes = list(description = 'The run'))) )
 y <- moxi_add_matrix(y, 'present', cells > 0, col_axis = 'taxon')
 y <- moxi_add_matrix(y, 'float', cells / 2, col_axis = 'taxon', type = 'float32')
+y <- moxi_add_matrix(y, 'large', cells * 2^40, col_axis = 'taxon', type = 'integer')
 y$attributes$default <- 'counts'
 y <- moxi_add_hierarchy(y, 'Genus', axis = 'taxon', attributes = list(source = 'SILVA'))
 y <- moxi_add_tree(y, structure(class = 'phylo', list(
   edge = matrix(c(4L, 4L, 4L, 1L, 2L, 3L), ncol = 2), Nnode = 1L, tip.label = c('t1', 't2', 't3'),
   edge.length = c(0.5, 0.25, 1) )), axis = 'taxon', rooted = FALSE, attributes = list(method = 'made up'))
-y$trees[[1]]$length <- moxi_type(y$trees[[1]]$length, 'float32')
 y$history      <- data.frame(step = c('filter', 'rarefy'), depth = c(NA, 1000L), stringsAsFactors = FALSE)
 y$history_info <- list(depth = list(attributes = list(unit = 'reads')))
 

@@ -42,7 +42,7 @@ moxi_object <- function (counts, data = NULL, taxonomy = NULL, flip = FALSE) {
   axis   <- function (role, fields) list(role = role, fields = fields, field_info = list(), attributes = list())
   sides  <- if (flip) c('taxon', 'sample') else c('sample', 'taxon')
   structure(class = c('moxi', 'mieco'), list(
-    version = '0.1', sha256 = NULL, attributes = list(),
+    version = '0.2', sha256 = NULL, attributes = list(),
     axes = list(
       sample = axis('sample',  if (is.null(data))     none(ids[[1]]) else data),
       taxon  = axis('feature', if (is.null(taxonomy)) none(ids[[2]]) else taxonomy) ),

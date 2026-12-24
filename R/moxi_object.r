@@ -263,6 +263,15 @@ moxi_tree <- function (tree, arg = 'tree') {
 }
 
 
+# What the cells of `m`, an element of `x$matrices`, are: "bool", "integer",
+# "float32" or "float64". `type` says it where their R type doesn't.
+moxi_kind <- function (m) {
+  if (!is.null(m$type)) return (m$type)
+  type <- typeof(if (isS4(m$values)) m$values@x else m$values)
+  switch(type, logical = 'bool', double = 'float64', type)
+}
+
+
 #------------------------------------------------------------------------------
 # A summary of what the object holds, for print.mieco(): read_moxi()'s result
 # is a "mieco" object too, after "moxi", so that it prints this way when the
@@ -300,7 +309,7 @@ moxi_lines <- function (x, width = getOption('width'), ...) {
 
     section('matrices', x$matrices, function (m, name) paste0(
       paste(num(dims(m$values)), collapse = ' x '), '  (', m$row_axis, ' x ', m$col_axis, ')',
-      if (!is.null(m$type)) paste0(', ', m$type),
+      ', ', moxi_kind(m),
       if (isTRUE(m$symmetric)) ', symmetric',
       if (length(x$matrices) > 1L && identical(name, a[['default']])) ', default' )),
 
