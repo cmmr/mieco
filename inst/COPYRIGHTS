@@ -875,9 +875,9 @@ License:
    INCIDENTAL, OR CONSEQUENTIAL DAMAGES ARISING IN ANY WAY OUT OF THE USE
    OF THE PACKAGE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/core/dirmult.c src/dirmult.c R/dirmult_ttest.r src/dirmult_lm.c R/dirmult_lm.r
+Files: src/core/dirmult.c src/dirmult.c R/dirmult_ttest.r src/core/dirmult_lm.c src/dirmult_lm.c R/dirmult_lm.r
 Copyright: 2026 ALDEx3 authors
-Comment: dirmult_lm() (src/dirmult_lm.c, R/dirmult_lm.r) is a C port of the
+Comment: dirmult_lm() (src/core/dirmult_lm.c, R/dirmult_lm.r) is a C port of the
  linear-model path of aldex() from ALDEx3 1.4.0, restructured for mieco:
  aldex() and aldex.sampler() (R/aldex.R, R/aldex-internals.R: Dirichlet
  draws plus a scale model, per Monte Carlo draw), rLogDirichlet()

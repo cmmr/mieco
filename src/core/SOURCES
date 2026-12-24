@@ -5,6 +5,7 @@ da_tests.c
 decontam.c
 deseq2.c
 dirmult.c
+dirmult_lm.c
 ecomatrix.c
 edger.c
 edger_disp.c
