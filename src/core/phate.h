@@ -8,17 +8,21 @@
 
 #include "mieco_core.h"
 
-// PHATE's potential distances, in stages that share the core's state: call
-// phate_init(), phate_bandwidths(), phate_kernel(), phate_time() (only to
-// choose the diffusion time) and phate_potential(), in this order.
+// PHATE's potential distances, in two stages that share the core's state,
+// so that the caller need not have the memory for the second's result
+// (as large as `dist`) while the first runs.
 //
-// What phate_bandwidths() and phate_time() mi_alloc() is not used once they
-// return (the latter n x n doubles), so a binding whose memory can be
-// released before the call ends may release it then.
-void   phate_init(const double *dist, int n, double alpha, double h);
-void   phate_bandwidths(int k, int n_threads);
-void   phate_kernel(int n_threads, int *membership);
-int    phate_time(int t_max, int n_threads, double *entropy, int *vne_ok);
+// phate_diffuse(): dist, the packed distances of n >= 2 samples (no NA or
+// < 0), which phate_potential() reads too; k: neighbours, 1 .. n - 1; alpha:
+// the kernel's decay; h: (1 - gamma) / 2; t: the diffusion time, or 0 to
+// choose one from 1 .. t_max (t_max >= 3), by their entropies, to `entropy`
+// (t_max; not touched with t given). Returns the time, and gives each
+// sample's connected component (membership, n). *vne_ok is 0 if the
+// eigenvalues did not converge.
+int phate_diffuse(
+    const double *dist, int n, int k, double alpha, int t, int t_max, double h,
+    int n_threads, int *membership, double *entropy, int *vne_ok );
+
 double phate_potential(int t, int n_threads, double *out);
 
 #endif

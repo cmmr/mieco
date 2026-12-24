@@ -9,7 +9,7 @@
 #include "mieco_core.h"
 
 int  wilcox_dist_max(int np, const int *M, const int *Nn);
-void wilcox_dist_total(int np, const int *M, const int *Nn, int N, double **out);
+void wilcox_dist(int np, const int *M, const int *Nn, int Nmax, double **out);
 int  signrank_dist_max(int np, const int *N);
 void signrank_dist(int np, const int *N, int nmax, double **out);
 

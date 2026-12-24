@@ -2588,7 +2588,7 @@ License:
    NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
    SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/core/norm_css.c src/metagenomeseq.c R/metagenomeseq.r
+Files: src/core/norm_css.c src/core/metagenomeseq.c src/metagenomeseq.c R/metagenomeseq.r
 Copyright: Joseph Nathaniel Paulson, Nathan D. Olson, Domenick J. Braccia,
  Justin Wagner, Hisham Talukder, Mihai Pop and Hector Corrada Bravo
 Comment: The cumulative-sum scaling (CSS) of size_factors() and of
@@ -2612,7 +2612,7 @@ Comment: The cumulative-sum scaling (CSS) of size_factors() and of
  user-visible differences are listed in the documentation (?size_factors,
  "Differences from metagenomeSeq"). mieco is a separate package, which
  doesn't stop metagenomeSeq from being installed.
- metagenomeseq() and metagenomeseq_zig() (src/metagenomeseq.c,
+ metagenomeseq() and metagenomeseq_zig() (src/core/metagenomeseq.c,
  R/metagenomeseq.r) are a port of fitFeatureModel(), fitZeroLogNormal()
  (calcPosComponent(), calcZeroComponent(), calcShrinkParameters(),
  calcZeroAdjustment(), calcStandardError()), fitZig() (.do_fitZig(),
@@ -3355,7 +3355,7 @@ License:
    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
    OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/rademu.c R/rademu.r
+Files: src/core/rademu.c src/rademu.c R/rademu.r
 Copyright: 2023 radEmu authors
 Comment: The fits, robust confidence intervals and robust score tests of
  rademu(), and its rule for zero comparisons, are ported from radEmu 2.3.2.0

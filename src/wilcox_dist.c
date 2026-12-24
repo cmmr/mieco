@@ -28,11 +28,7 @@ SEXP C_wilcox_dist(SEXP sexp_m, SEXP sexp_n) {
     out[j] = REAL(p);
   }
 
-  for (int N = 0; N <= Nmax; N++) {
-    const void *vmax = vmaxget();
-    wilcox_dist_total(np, M, Nn, N, out);
-    vmaxset(vmax);
-  }
+  wilcox_dist(np, M, Nn, Nmax, out);
 
   UNPROTECT(1);
   return res;

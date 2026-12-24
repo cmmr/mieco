@@ -196,4 +196,15 @@
   expect_true(all(diff(oy[, 1]) > 0) || all(diff(oy[, 1]) < 0))
   expect_true(attr(oy, 'axis_lengths')[[1]] > 3)
 
+
+  # The same with R's garbage collector running at every allocation: the
+  # products' scratch outlives the memory that each axis releases. ====
+
+  gc_x <- outer(1:40, 1:40, function (i, j) (7 * i + 11 * j + i * j) %% 13 * ((3 * i + 5 * j) %% 7 < 3))
+  gc_f <- function (torture) {
+    if (torture) { gctorture(TRUE); on.exit(gctorture(FALSE)) }
+    .Call(C_dca, gc_x, 1L, 3L, 26L, 4L, FALSE, 1L)
+  }
+  expect_identical(gc_f(TRUE), gc_f(FALSE))
+
 #})

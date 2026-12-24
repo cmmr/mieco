@@ -44,10 +44,10 @@ int wilcox_dist_max(int np, const int *M, const int *Nn) {
 // P(W = 0 .. m n) of every pair whose total is N, into
 // that pair's out[j] (M[j] * Nn[j] + 1 values). Its
 // scratch is mi_alloc()'d and large (half a gigabyte or
-// more near N = 1000): a caller with several N should
-// release it between them.
+// more near N = 1000): wilcox_dist() releases it between
+// one N and the next.
 //======================================================
-void wilcox_dist_total(int np, const int *M, const int *Nn, int N, double **out) {
+static void wilcox_dist_total(int np, const int *M, const int *Nn, int N, double **out) {
 
   // The largest smaller side among the pairs with this total.
   int kmax = -1;
@@ -87,6 +87,17 @@ void wilcox_dist_total(int np, const int *M, const int *Nn, int N, double **out)
     long double tot = 0;
     for (int u = 0; u <= mn; u++) tot += f[off + u];
     for (int u = 0; u <= mn; u++) pp[u] = (double) (f[off + u] / tot);
+  }
+}
+
+
+// P(W = 0 .. m n) of every pair, into its out[j]; Nmax: their largest
+// total (wilcox_dist_max()).
+void wilcox_dist(int np, const int *M, const int *Nn, int Nmax, double **out) {
+  for (int N = 0; N <= Nmax; N++) {
+    void *vmax = mi_mark();
+    wilcox_dist_total(np, M, Nn, N, out);
+    mi_release(vmax);
   }
 }
 

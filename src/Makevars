@@ -174,6 +174,7 @@ OBJECTS = \
   core/ancom.o \
   core/ancombc.o \
   core/anosim.o \
+  core/assembly.o \
   core/assoc_cohesion.o \
   core/assoc_network.o \
   core/assoc_rmt.o \
@@ -200,14 +201,17 @@ OBJECTS = \
   core/da_tests.o \
   core/dbmem.o \
   core/dbrda.o \
+  core/dca.o \
   core/decontam.o \
   core/deseq2.o \
+  core/diablo.o \
   core/diffusion_map.o \
   core/dirmult.o \
   core/dirmult_lm.o \
   core/distance_decay.o \
   core/dmm.o \
   core/dpcoa.o \
+  core/ebayes.o \
   core/ecomatrix.o \
   core/ecotree.o \
   core/edger.o \
@@ -244,6 +248,7 @@ OBJECTS = \
   core/maaslin3.o \
   core/mantel.o \
   core/memory.o \
+  core/metagenomeseq.o \
   core/mirkat.o \
   core/moran_i.o \
   core/mrpp.o \
@@ -280,6 +285,7 @@ OBJECTS = \
   core/procrustes.o \
   core/proportionality.o \
   core/prune_tree.o \
+  core/rademu.o \
   core/random_forest.o \
   core/rank_tests.o \
   core/rarefaction_curve.o \
@@ -296,12 +302,14 @@ OBJECTS = \
   core/rq_simplex.o \
   core/runtime.o \
   core/secom.o \
+  core/select.o \
   core/simper.o \
   core/size_factors.o \
   core/sourcetracker.o \
   core/sparcc.o \
   core/species_accumulation.o \
   core/spiec_easi.o \
+  core/splsda.o \
   core/stochasticity_ratio.o \
   core/ternary_plot.o \
   core/titan.o \

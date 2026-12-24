@@ -337,10 +337,10 @@ static void entropies(const double *s, int n, int t_max, double *H, double *pw) 
 // The stages, in order (phate.h).
 //======================================================
 
-// Before the others. dist: packed distances (no NA or < 0)
+// Before the others (see phate_diffuse()). dist: packed distances (no NA or < 0)
 // of n >= 2 samples, which the later stages read; alpha:
 // the kernel's decay; h: (1 - gamma) / 2.
-void phate_init(const double *dist, int n, double alpha, double h) {
+static void phate_init(const double *dist, int n, double alpha, double h) {
 
   ph_n     = n;
   ph_d     = dist;
@@ -354,7 +354,7 @@ void phate_init(const double *dist, int n, double alpha, double h) {
 // Bandwidths, from the k nearest neighbours (1 .. n - 1),
 // and the distances past which g() is surely below the
 // threshold (with a margin).
-void phate_bandwidths(int k, int n_threads) {
+static void phate_bandwidths(int k, int n_threads) {
 
   int     n   = ph_n;
   int    *idx = (int *)    mi_alloc((size_t) n * k, sizeof(int));
@@ -370,7 +370,7 @@ void phate_bandwidths(int k, int n_threads) {
 
 // The kernel, as compressed sparse rows, and each sample's
 // connected component, to `membership`.
-void phate_kernel(int n_threads, int *membership) {
+static void phate_kernel(int n_threads, int *membership) {
 
   int n = ph_n;
   ph_p  = (size_t *) mi_alloc((size_t) n + 1, sizeof(size_t));
@@ -389,7 +389,7 @@ void phate_kernel(int n_threads, int *membership) {
 // The diffusion time, returned: the knee of the entropies
 // H(1 .. t_max), to `entropy` (t_max >= 3). *vne_ok is 0
 // if the eigenvalues did not converge.
-int phate_time(int t_max, int n_threads, double *entropy, int *vne_ok) {
+static int phate_time(int t_max, int n_threads, double *entropy, int *vne_ok) {
 
   int     n  = ph_n;
   double *s  = (double *) mi_alloc(n, sizeof(double));
@@ -402,6 +402,33 @@ int phate_time(int t_max, int n_threads, double *entropy, int *vne_ok) {
   for (int i = 0; i < n; i++) s[i] = (s[i] > none) ? sqrt(s[i]) : 0;
   entropies(s, n, t_max, entropy, pw);
   return find_knee(entropy, t_max);
+}
+
+
+// All of these: up to the diffusion time, which is returned
+// (t itself, unless 0). What the bandwidths and the time
+// allocate is given back as soon as it can be: it is n x n.
+int phate_diffuse(
+    const double *dist, int n, int k, double alpha, int t, int t_max, double h,
+    int n_threads, int *membership, double *entropy, int *vne_ok ) {
+
+  phate_init(dist, n, alpha, h);
+
+  {
+    void *top = mi_mark();
+    phate_bandwidths(k, n_threads);
+    mi_release(top);
+  }
+
+  phate_kernel(n_threads, membership);
+
+  *vne_ok = 1;
+  if (!t) {
+    void *top = mi_mark();
+    t = phate_time(t_max, n_threads, entropy, vne_ok);
+    mi_release(top);
+  }
+  return t;
 }
 
 

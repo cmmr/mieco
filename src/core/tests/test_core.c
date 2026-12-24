@@ -6,6 +6,7 @@
 // them. Built and run by CMakeLists.txt (ctest), never by R.
 
 #include "mieco_core.h"
+#include "select.h"
 
 #include <stdio.h>
 
@@ -202,6 +203,72 @@ static void test_kernels (void) {
 
 
 //======================================================
+// select_kth(), against a full sort.
+//======================================================
+
+static int cmp_dbl (const void *a, const void *b) {
+  double x = *(const double *) a, y = *(const double *) b;
+  if (isnan(x) || isnan(y)) return (isnan(x) != 0) - (isnan(y) != 0);
+  return (x > y) - (x < y);
+}
+
+static int same_dbl (double x, double y) {
+  return x == y || (isnan(x) && isnan(y));
+}
+
+// 1 if select_kth(x, n, k) gives the sort's k-th value, has none larger
+// before it and none smaller after it, and loses no value.
+static int select_ok (const double *x, int n, int k) {
+  static double srt[2000], y[2000];
+  memcpy(srt, x, (size_t) n * sizeof(double));
+  memcpy(y,   x, (size_t) n * sizeof(double));
+  qsort(srt, (size_t) n, sizeof(double), cmp_dbl);
+  select_kth(y, n, k);
+  if (!same_dbl(y[k], srt[k])) return 0;
+  for (int i = 0;     i < k; i++) if (cmp_dbl(&y[i], &y[k]) > 0) return 0;
+  for (int i = k + 1; i < n; i++) if (cmp_dbl(&y[i], &y[k]) < 0) return 0;
+  qsort(y, (size_t) n, sizeof(double), cmp_dbl);
+  for (int i = 0; i < n; i++) if (!same_dbl(y[i], srt[i])) return 0;
+  return 1;
+}
+
+static void test_select (void) {
+
+  static double x[2000];
+  static const int sizes[] = { 1, 2, 3, 15, 16, 17, 18, 100, 2000 };
+  rng_t rng;
+  rng_seed(&rng, 7, 54);
+
+  for (int kind = 0; kind < 6; kind++)
+    for (size_t s = 0; s < sizeof sizes / sizeof *sizes; s++) {
+      int n = sizes[s];
+      for (int i = 0; i < n; i++) {
+        double u = rng_unif(&rng);
+        x[i] = kind == 0 ? u                             // distinct
+             : kind == 1 ? floor(5 * u)                  // many ties
+             : kind == 2 ? 1                             // all tied
+             : kind == 3 ? i                             // in order
+             : kind == 4 ? n - i                         // in reverse
+             : u < 0.2 ? NAN : u < 0.4 ? INFINITY : u;   // NaN: the largest
+      }
+      for (int j = 0; j < 20; j++) {
+        int k = j == 0 ? 0 : j == 1 ? n - 1 : (int) (rng_unif(&rng) * n);
+        CHECK(select_ok(x, n, k < n ? k : n - 1));
+      }
+    }
+
+  // An order in which every pivot is among the smallest left (made by
+  // McIlroy's 1999 adversary, for the largest value): the heapsort.
+  static const double bad[64] = {
+     0,  3,  2,  5,  4,  7,  6,  9,  8, 11, 10, 13, 12, 15, 14, 17,
+    16, 19, 18, 21, 20, 23, 22, 24, 25, 26, 27, 28, 29, 30, 31, 32,
+    33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48,
+    49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63,  1 };
+  for (int k = 0; k < 64; k++) CHECK(select_ok(bad, 64, k));
+}
+
+
+//======================================================
 // The lock: guarded calls from several threads never
 // overlap.
 //======================================================
@@ -248,6 +315,7 @@ int main (void) {
   test_na();
   test_pool();
   test_kernels();
+  test_select();
   test_lock();
   stop_thread_pool();
   if (n_fail) {
