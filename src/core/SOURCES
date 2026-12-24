@@ -6,6 +6,7 @@ distance_decay.c
 ecomatrix.c
 edger_glm.c
 feature_lm.c
+feature_lmm.c
 gower.c
 indicator_species.c
 knn.c
