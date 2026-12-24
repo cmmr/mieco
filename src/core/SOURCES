@@ -11,6 +11,7 @@ knn.c
 lanczos.c
 memory.c
 nb_glm.c
+nmds.c
 norm_css.c
 null_models.c
 parallel.c
