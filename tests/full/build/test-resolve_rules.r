@@ -310,6 +310,9 @@ expect_identical(out('pcoa', list(split = 'twin'), mieco_data(data = sd))$notes,
 expect_identical(out('alpha_kruskal', list(groups = 'arm', split = 'arm'), sd)$problems[[1]]$type, 'invalid')
 expect_identical(names(out('pcoa', list(split = c(rep('u', 9), rep('v', 8), 'w')), sd)$notes[[1]]$levels), 'w')
 expect_true(grepl('^Split by leaves too few', mieco_resolve('alpha_lm', list(groups = 'arm', split = 'twin'), sd, labels = list(split = 'Split by'))$problems[[1]]$message))
+s9 <- data.frame(cage = c(rep('big', 7), letters[1:7]), stringsAsFactors = FALSE)
+expect_identical(out('pcoa', list(split = 'cage'), s9[c(1:7, 8:14, 1:7), , drop = FALSE])$notes[[1]]$message,
+                 '7 of the 8 levels of "cage" will have no result: "a", "b", "c", "d", "e", and 2 more.')
 # Samples without a value of the call's other variables don't count.
 s7 <- transform(sd, age = c(1, 2, 3, NA, NA, NA, NA, NA, 9:18), arm = rep(c('a', 'b'), 9))
 expect_identical(out('alpha_lm', list(groups = 'arm', formula = '~ arm + age', term = 'arm', split = 'rooms'), s7)$notes, list())

@@ -365,6 +365,10 @@
   o3 <- ord; o3[1, 1] <- NA
   expect_identical(suppressWarnings(suppressMessages(envfit(o3, e3, permutations = 9, cpus = 1)))$variable, 'pH')
   expect_identical(suppressWarnings(suppressMessages(envfit(ord, e3, strata = c(NA, rep(1:2, length.out = 23)), permutations = 9, cpus = 1)))$variable, 'pH')
+  # Columns without names are numbered.
+  ev <- unname(cbind(env['pH'], one = 1, env['N']))
+  expect_message(rv <- envfit(ord, ev, permutations = 9, cpus = 1), 'Left out 1 column with one value: V2.', fixed = TRUE)
+  expect_identical(rv$r2, envfit(ord, env[c('pH', 'N')], permutations = 9, cpus = 1)$r2)
   # Nothing left: an error, but beside `counts`.
   expect_error(suppressMessages(envfit(ord, e2[c('Site', 'Subject')])),
     "`data` has no variables to fit: 'Site', 'Subject' have one value or fewer than 2 samples per category. Name one in `formula` to fit it anyway.", fixed = TRUE)
