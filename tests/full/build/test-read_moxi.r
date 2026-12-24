@@ -348,6 +348,39 @@ expect_error(bray(y), 'must have the samples on one side', class = 'mieco_input_
 
 
 
+# Objects changed by hand, as those that moxi_new() makes can be. ====
+
+# A matrix without names on one side or both has the axis's entries, in order.
+p <- parts(x)
+for (gone in list(1L, 2L, 1:2)) for (form in c('matrix', if (has_matrix) 'dgCMatrix')) {
+  y <- x
+  v <- p$counts + 0
+  if (form == 'dgCMatrix') { v <- Matrix::Matrix(v, sparse = TRUE); v@Dimnames[gone] <- list(NULL) }
+  else dimnames(v) <- if (length(gone) == 1L) replace(dimnames(v), gone, list(NULL))
+  y$matrices[['16s']]$values <- v
+  q <- parts(y)
+  if (form == 'dgCMatrix') expect_identical(utils::capture.output(print(y)), utils::capture.output(print(x)), info = gone)
+  q$counts <- as.matrix(q$counts)
+  expect_identical(q, utils::modifyList(p, list(counts = p$counts + 0)), info = paste(form, toString(gone)))
+}
+
+# Metadata without row names are in the order of the samples; without any
+# metadata, there is no `data`.
+y <- x
+row.names(y$axes$sample$fields) <- NULL
+q <- parts(y)
+expect_identical(q[c('data', 'taxonomy')], p[c('data', 'taxonomy')])
+y$axes$sample$fields <- y$axes$sample$fields[1:3, ]
+expect_error(sample_data(y), 'the moxi object has no metadata for \'Saliva\'', class = 'mieco_input_error')
+expect_null(moxi_part(moxi_object(ex_counts), 'data'))
+
+# A classification with a rank that no column holds.
+y <- x
+y$axes[[y$matrices[[1]]$col_axis]]$fields$Order <- NULL
+expect_error(count_rollup(y, 'Phylum'), 'the features have no field for the rank \'Order\'', class = 'mieco_input_error')
+
+
+
 # Errors. ====
 
 expect_error(rd('nope'), 'no matrix "nope". It has: "part", "missing"', class = 'mieco_input_error')
