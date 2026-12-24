@@ -698,3 +698,21 @@ For the owner; none is settled.
   (`data-raw/makevars_objects.r`). `core.yaml` has passed on Linux
   (x86-64 and Arm), macOS, Windows (MinGW-w64) and under the sanitizers.
   The source tarball is 4.7 MB, of CRAN's 5.
+- 2026-12-24: **stage 1's split is complete.** The last seven files are
+  split; only `conditions`, `get`, `init`, `r_hooks` and `moxi_*` are R's
+  alone. 151 `.c` files in the core, which now links by itself
+  (`mieco_core_links` in `CMakeLists.txt` fails on an undefined symbol).
+  - `select_kth()` (`src/core/select.c`, written anew) replaces
+    `rPsort()` in `splsda`; `qsort()` replaces `R_isort()` in `assembly`.
+  - **`dca()` fixed** (its own commit, NEWS, `test-dca.r`): cca's scratch
+    is reserved before dca's first mark (`cca_reserve()`), so a garbage
+    collection no longer changes its results.
+  - `wilcox_dist` is one kernel call; `phate` two.
+  - **For stage "Distributions":** `metagenomeseq` calls `mi_plogis()`
+    from worker threads. Outside R the stub would raise an error there,
+    which no thread may: write `plogis()` first, or check before the
+    threads start.
+  - **For `mieco_call()`:** a binding must itself make the length and
+    argument checks that stayed in the glue of `assembly`, `diablo`,
+    `splsda` and `rademu`, and call `assembly_whole()` and
+    `spls_new_table()`.

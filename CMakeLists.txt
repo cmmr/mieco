@@ -59,6 +59,20 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
   target_compile_options(mieco_core PRIVATE -Wall -Wextra -Wno-unused-parameter -Wno-sign-compare)
 endif()
 
+# The core must link by itself: a kernel that calls something still in
+# R's binding (src/) would only fail when a program used it. A shared
+# library of the same files, with undefined symbols an error (the default
+# on macOS and Windows), is that check. Nothing installs or uses it.
+add_library(mieco_core_links SHARED ${CORE_SOURCES})
+target_include_directories(mieco_core_links PRIVATE "${CORE_DIR}")
+target_link_libraries(mieco_core_links PRIVATE Threads::Threads)
+if(NOT WIN32)
+  target_link_libraries(mieco_core_links PRIVATE m)
+endif()
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  target_link_options(mieco_core_links PRIVATE -Wl,--no-undefined)
+endif()
+
 include(CTest)
 if(BUILD_TESTING)
   add_executable(test_core "${CORE_DIR}/tests/test_core.c")
