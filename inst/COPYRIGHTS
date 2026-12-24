@@ -3355,7 +3355,7 @@ License:
    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
    OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/rademu.c R/rademu.r
+Files: src/core/rademu.c src/rademu.c R/rademu.r
 Copyright: 2023 radEmu authors
 Comment: The fits, robust confidence intervals and robust score tests of
  rademu(), and its rule for zero comparisons, are ported from radEmu 2.3.2.0

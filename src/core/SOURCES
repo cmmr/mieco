@@ -112,6 +112,7 @@ principal_response_curves.c
 procrustes.c
 proportionality.c
 prune_tree.c
+rademu.c
 random_forest.c
 rank_tests.c
 rarefaction_curve.c

@@ -284,6 +284,7 @@ OBJECTS = \
   core/procrustes.o \
   core/proportionality.o \
   core/prune_tree.o \
+  core/rademu.o \
   core/random_forest.o \
   core/rank_tests.o \
   core/rarefaction_curve.o \
