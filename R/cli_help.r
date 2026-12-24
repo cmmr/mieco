@@ -1,0 +1,107 @@
+# Copyright (c) 2026 mieco authors
+# Licensed under the MIT License: https://opensource.org/license/mit
+
+
+# The help of the command-line program (R/cli.r), from the schema.
+
+
+
+CLI_USAGE <- c(
+  'mieco: microbial ecology, from a count table to figures and p-values.',
+  '',
+  'Usage:',
+  '  mieco <function> [--argument value ...]   Run a function.',
+  '  mieco <function> --help                   Its arguments.',
+  '  mieco run <call.json> [--argument ...]    Run a recorded call again.',
+  '  mieco check <function> [--argument ...]   Check a call without running it.',
+  '  mieco schema [<function> ...]             Describe functions, as JSON.',
+  '  mieco --version' )
+
+CLI_USAGE_FLAGS <- c(
+  'What to write (without any of these, the table, to the standard output):',
+  '  --out <file>            The result\'s table, as tab-separated text.',
+  '  --part <name> <file>    Another of its tables. Can be repeated.',
+  '  --result <file>         The whole result, as JSON, for another command.',
+  '  --plot <file>           A figure: .svg, .pdf or .png. With --plot.type,',
+  '                          --plot.width, --plot.height (inches), --plot.dpi,',
+  '                          --plot.format, and --plot.<argument> for the',
+  '                          plot\'s own arguments.',
+  '  --call <file>           The call, as JSON, for `mieco run`.',
+  '',
+  'For any function:',
+  '  --cpus <n>              The number of threads.',
+  '  --null <argument ...>   Give these arguments as NULL.',
+  '  --messages json         Errors and warnings as JSON, one per line.',
+  '  --data.categorical <column ...>, --data.numeric <column ...>,',
+  '  --data.levels <column> <level ...>, --data.missing <text ...>',
+  '                          How to read the columns of metadata.',
+  '  --tree.underscores      Keep the "_" of unquoted names in a tree.' )
+
+cli_wrap <- function (x, indent) strwrap(x, 79L, indent = indent, exdent = indent)
+
+
+# `mieco --help`: the commands, the program's own flags, and the functions
+# by task (R/topics.r).
+cli_help <- function () {
+  rows <- TOPICS[nzchar(TOPICS$task) & !TOPICS$name %in% names(CLI_REASONS), , drop = FALSE]
+  fns  <- unlist(lapply(intersect(TOPIC_TASKS$task, rows$task), function (task)
+    c('', paste0(task, ':'), cli_wrap(paste(rows$name[rows$task == task], collapse = ' '), 2L)) ))
+  c(CLI_USAGE, '', CLI_USAGE_FLAGS, fns)
+}
+
+
+# What stands for an argument's value in its help, by type.
+CLI_PLACES <- c(
+  counts = 'table', metadata = 'table', dist = 'distances', tree = 'tree', result = 'result', ordination = 'result',
+  alpha = 'table', table = 'table', object = 'file', samples = 'column', columns = 'column', features = 'feature',
+  levels = 'level', rank = 'rank', model = 'formula', formula = 'formula', logical = 'true|false', integer = 'integer',
+  number = 'number', string = 'text', choice = 'choice', list = 'name=value ...', column_sets = 'name=column ...' )
+
+# The types of which an argument can take several values.
+CLI_SEVERAL <- c('string', 'integer', 'number', 'choice', 'columns', 'features', 'levels')
+
+
+# `mieco <fn> --help`. The words of `flags` choose a wrapper's method, whose
+# arguments are then listed too.
+cli_help_function <- function (fn, flags) {
+
+  words <- cli_words(flags)
+  sel   <- cli_selector(fn)
+  specs <- cli_specs(fn, if (!is.null(sel)) words[[sel]] %||% '')
+  form  <- vapply(names(specs), function (nm) cli_file_form(c(specs[[nm]], list(name = nm))), '')
+  specs <- specs[order(!form %in% c('path', 'tables'))]
+  entry <- schema_entry(fn)
+
+  one <- function (nm) {
+    s    <- specs[[nm]]
+    what <- CLI_PLACES[[s$type]]
+    if (form[[nm]] == 'tables') what <- 'name=table ...'
+    else if (s$type %in% CLI_SEVERAL && !identical(as.integer(s$max_n), 1L)) what <- paste(what, '...')
+    ids  <- if (is.null(s$from)) s$choices else vapply(s$choices, function (k) paste0('', k$id), '')
+    lim  <- c(if (!is.null(s[['min']])) paste(if (isTRUE(s$exclusive_min)) 'More than' else 'At least', s[['min']]),
+              if (!is.null(s[['max']])) paste(if (isTRUE(s$exclusive_max)) 'less than' else 'at most', s[['max']]))
+    dflt <- s[['default']]
+    note <- c(
+      if (length(ids))    paste0('One of: ', paste(ids[!is.na(ids)], collapse = ', '), '.'),
+      if (length(lim))    paste0(sub('^at', 'At', sub('^less', 'Less', paste(lim, collapse = ', '))), '.'),
+      if (length(dflt))   paste0('Default: ', paste(if (is.logical(dflt)) tolower(dflt) else dflt, collapse = ' '), '.'),
+      if (form[[nm]] == 'at') 'Or a file: @file.' )
+    c(paste0('  --', nm, ' <', what, '>', if (isTRUE(s$required)) '  (required)'),
+      cli_wrap(s$desc, 6L), if (length(note)) cli_wrap(paste(note, collapse = ' '), 6L))
+  }
+
+  title <- Find(function (x) identical(attr(x, 'Rd_tag'), '\\title'), rd_page(fn))
+  title <- if (!is.null(title)) paste0(': ', trimws(gsub('\\s+', ' ', rd_text(title))))
+  need  <- names(specs)[vapply(specs, function (s) isTRUE(s$required), NA)]
+  parts <- c(entry$returns$parts, if ('dist' %in% entry$returns$kind) 'matrix')
+  c(cli_wrap(paste0('mieco ', fn, title), 0L), '',
+    cli_wrap(paste0('Usage: mieco ', fn, ' ', paste0(sprintf('--%s ... ', need), collapse = ''), '[--argument value ...]',
+                    if (cli_draws(fn)) ' --plot <file>'), 0L), '',
+    if (length(specs)) 'Arguments:', unlist(lapply(names(specs), one)),
+    if (!is.null(sel) && is.null(words[[sel]])) c('', cli_wrap(paste0(
+      'Each choice of --', sel, ' has arguments of its own: `mieco ', fn, ' --', sel, ' <choice> --help` lists them too.'), 2L)),
+    if (length(parts) || length(entry$returns$plots)) '',
+    if (length(parts)) cli_wrap(paste0('Tables (--part): ', paste(parts, collapse = ', '), '.'), 0L),
+    if (length(entry$returns$plots)) cli_wrap(paste0('Plots (--plot.type): ', paste(entry$returns$plots, collapse = ', '), '.'), 0L),
+    '', CLI_USAGE_FLAGS )
+}

@@ -566,6 +566,29 @@
     of the shared argument checks no longer start with R's `stopifnot()`
     text (such as `cpus > 0 is not TRUE`).
 
+* mieco runs from the command line, without a line of R: 366 of its 387
+  functions, on files. `mieco permanova --dm bray.json --groups site --data
+  meta.tsv --out test.tsv`.
+  * The program is a script in the package,
+    `system.file("exec", "mieco", package = "mieco")`, which calls the new
+    `mieco_cli()`. Every argument is a flag of its name; `mieco <function>
+    --help` lists them, from the same description as `mieco_schema()`.
+  * It reads count tables, metadata and distances as tab-separated text (a
+    BIOM table written as text too), moxi files and Newick trees. It writes a
+    result's tables (`--out`, `--part`), its figures (`--plot`, as SVG, PDF
+    or PNG), and the whole result as JSON (`--result`), which the next
+    command, R or another language reads back without loss: numbers to the
+    last bit, with the title, the history and the methods text.
+  * Every result file holds the call that made it, and `mieco run` runs it
+    again. `mieco check` checks a call without running it, and `mieco
+    schema` writes `mieco_schema()` as JSON.
+  * The exit status is 0, 1 (a computation failed), 2 (the command or its
+    input is wrong) or 3 (not possible here); errors and warnings are on the
+    standard error, with `--messages json` as JSON.
+* `mieco_schema()`, `mieco_check()` and `methods_text()` read only the help
+  pages they need: the first call in a session takes milliseconds, not
+  seconds.
+
 * mieco covers a whole microbial ecology analysis: besides alpha and beta
   diversity, it ordinates samples and tests what explains their distances
   (see below). `vignette("ordination")` and `vignette("stat_tests")`

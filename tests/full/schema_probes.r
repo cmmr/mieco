@@ -268,6 +268,7 @@ SCHEMA_PROBES <- list(
   matusita = quote(matusita(counts, cpus = cpus)),
   mcintosh = quote(mcintosh(counts, cpus = cpus)),
   mcintosh_evenness = quote(mcintosh_evenness(counts, cpus = cpus)),
+  mieco_cli = quote(mieco_cli(c('schema', 'n_cpus'))),
   mieco_check = quote(mieco_check('pcoa', list(n_axes = 2))),
   mieco_resolve = quote(mieco_resolve('pcoa', list(n_axes = 2))),
   mieco_data = quote(mieco_data(counts, meta)),

@@ -44,6 +44,28 @@ rd_pages <- function () {
 }
 
 
+# One help page, by alias, or NULL: read alone from the installed package's
+# help database. rd_pages() takes seconds to read every page, which each
+# command of the command-line program (R/cli.r) would wait for.
+rd_page <- function (topic) {
+
+  if (!is.null(SCHEMA_CACHE$rd)) return (SCHEMA_CACHE$rd[[topic]])
+
+  if (is.null(SCHEMA_CACHE$rd_lazy)) {
+    dir   <- system.file('help', package = 'mieco')
+    alias <- file.path(dir, 'aliases.rds')
+    if (!nzchar(dir) || !file.exists(alias)) return (rd_pages()[[topic]])  # nocov: pkgload::load_all() only
+    pages <- new.env(parent = emptyenv())
+    lazyLoad(file.path(dir, 'mieco'), pages)
+    SCHEMA_CACHE$rd_alias <- readRDS(alias)
+    SCHEMA_CACHE$rd_lazy  <- pages
+  }
+
+  key <- SCHEMA_CACHE$rd_alias[topic]
+  if (!is.na(key)) SCHEMA_CACHE$rd_lazy[[key]]
+}
+
+
 # The full text of each argument of `fn`'s help page, named by argument.
 # An item documenting several arguments ("x, y") is given to each.
 rd_param_texts <- function (fn) {
@@ -51,7 +73,7 @@ rd_param_texts <- function (fn) {
   key <- paste0('args:', fn)
   if (!is.null(SCHEMA_CACHE[[key]])) return (SCHEMA_CACHE[[key]])
 
-  rd  <- rd_pages()[[fn]]
+  rd  <- rd_page(fn)
   out <- list()
   if (!is.null(rd)) {
     for (sec in rd) {
@@ -80,7 +102,7 @@ rd_section_items <- function (page, title = 'Arguments') {
   key <- paste0('section:', page, ':', title)
   if (!is.null(SCHEMA_CACHE[[key]])) return (SCHEMA_CACHE[[key]])
 
-  rd  <- rd_pages()[[page]]
+  rd  <- rd_page(page)
   out <- list()
   for (sec in rd) {
     if (!identical(attr(sec, 'Rd_tag'), '\\section') || length(sec) < 2L) next

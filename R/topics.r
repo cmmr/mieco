@@ -558,6 +558,7 @@ TOPICS <- utils::read.csv(
     list_methods,                     list_wrappers,                    utilities_helpers,                                      \"Programmatic access\",         2, 
     mieco_schema,                     mieco_schema,                     utilities_helpers,                                      \"Programmatic access\",         3, 
     mieco_check,                      mieco_check,                      utilities_helpers,                                      \"Programmatic access\",         4, 
+    mieco_cli,                        mieco_cli,                        utilities_helpers,                                      \"Programmatic access\",         0, 
     mieco_resolve,                    mieco_resolve,                    utilities_helpers,                                      \"Programmatic access\",         0, 
     mieco_data,                       mieco_data,                       utilities_helpers,                                      \"Programmatic access\",         0, 
     list_references,                  list_references,                  utilities_helpers,                                      \"Programmatic access\",         5, 
