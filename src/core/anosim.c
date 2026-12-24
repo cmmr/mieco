@@ -80,6 +80,7 @@ void anosim_ranks(const double *d, size_t M, double *rk) {
 
   if (M == 0) return;
 
+  void     *vmax = mi_mark();
   uint64_t *k0 = (uint64_t *) mi_alloc(M, sizeof(uint64_t));
   uint64_t *k1 = (uint64_t *) mi_alloc(M, sizeof(uint64_t));
   uint32_t *i0 = (uint32_t *) mi_alloc(M, sizeof(uint32_t));
@@ -134,6 +135,8 @@ void anosim_ranks(const double *d, size_t M, double *rk) {
     for (size_t t = a; t <= b; t++) rk[i0[t]] = r2;
     a = b + 1;
   }
+
+  mi_release(vmax);  // The scratch: 24 bytes a distance.
 }
 
 

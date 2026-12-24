@@ -36,25 +36,12 @@ SEXP C_phate(
       n_threads < 1 || XLENGTH(sexp_dist) != (R_xlen_t) n * (n - 1) / 2)
     error("Invalid arguments to C_phate()."); // # nocov
 
-  phate_init(REAL(sexp_dist), n, asReal(sexp_alpha), asReal(sexp_h));
-
-  // R_alloc()'d memory is given back as soon as it can be: it is n x n.
-  {
-    void *top = vmaxget();
-    phate_bandwidths(k, n_threads);
-    vmaxset(top);
-  }
-
-  SEXP sexp_part = PROTECT(allocVector(INTSXP, n));
-  phate_kernel(n_threads, INTEGER(sexp_part));
-
+  SEXP sexp_part    = PROTECT(allocVector(INTSXP, n));
   SEXP sexp_entropy = PROTECT(t ? R_NilValue : allocVector(REALSXP, t_max));
-  int  vne_ok       = 1;
-  if (!t) {
-    void *top = vmaxget();
-    t = phate_time(t_max, n_threads, REAL(sexp_entropy), &vne_ok);
-    vmaxset(top);
-  }
+  int  vne_ok;
+  t = phate_diffuse(
+    REAL(sexp_dist), n, k, asReal(sexp_alpha), t, t_max, asReal(sexp_h),
+    n_threads, INTEGER(sexp_part), t ? NULL : REAL(sexp_entropy), &vne_ok );
 
   SEXP   sexp_out = PROTECT(allocVector(REALSXP, XLENGTH(sexp_dist)));
   double big      = phate_potential(t, n_threads, REAL(sexp_out));

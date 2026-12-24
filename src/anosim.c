@@ -40,12 +40,9 @@ SEXP C_anosim(
   if (M > (size_t) UINT32_MAX)
     error("`dm` has too many samples for anosim()."); // # nocov
 
-  // Doubled ranks of the distances, whose scratch space is
-  // released at once.
+  // Doubled ranks of the distances.
   double *rk = (double *) R_alloc(M, sizeof(double));
-  const void *vmax = vmaxget();
   anosim_ranks(REAL(sexp_dm), M, rk);
-  vmaxset(vmax);
 
   R_CheckUserInterrupt();
 
