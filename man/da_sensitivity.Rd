@@ -84,7 +84,8 @@ run.
 \code{feature}, \code{covariate}, \code{n_runs} (the runs with a result for it),
 \code{n_reject} (those that reject it), \code{prop_reject} (their proportion),
 \code{passed} (\code{TRUE} when every run makes the same decision, rejected or
-not), \code{robust} (\code{passed} and rejected in the base run: the decisions
+not; \code{NA} when none tested it, as \code{\link[=rademu]{rademu()}}'s \code{score_tests} can say),
+\code{robust} (\code{passed} and rejected in the base run: the decisions
 to report), and \code{sign_stable} (\code{TRUE} when the effect has the same
 sign in every run where it is finite; \code{NA} without effects).
 }

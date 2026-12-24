@@ -30,7 +30,8 @@ each, and \code{factor}, whether it is a factor, whose levels have an order;
 for a numeric one, \code{n_distinct}, its number of distinct values; and
 for a column of categories or whole numbers that repeat, \code{constant},
 the other columns that are the same in all the samples of each of its
-values, such as the treatment for a \code{subject} column),
+values, such as the treatment for a \code{subject} column: found in a time
+that grows with the size of \code{data}, not with every pair of its columns),
 \code{n_samples}, \code{features}, \code{n_features}, \code{tips} and \code{tree}
 (whether there is a tree), \code{ranks} (the ranks of the taxonomy that a
 phyloseq, rbiom, SummarizedExperiment or moxi \code{counts} holds, which

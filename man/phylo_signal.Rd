@@ -46,7 +46,7 @@ left out, with a warning: see \link{mieco_missing}.}
 \item{formula}{Which variables of \code{data} to use: a one-sided formula
 (\code{~ pH + temperature}), its text, or column names (\code{c('pH', 'temperature')}). Every term must be numeric;
 transformations (\code{~ log(depth)}) are allowed. Default: \code{NULL}, every
-numeric column of \code{data}.}
+numeric column of \code{data} that varies among the samples.}
 
 \item{tree}{A \code{phylo} object with branch lengths (none negative or
 missing), whose tips include every taxon of \code{counts} (see

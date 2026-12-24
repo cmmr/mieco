@@ -66,6 +66,12 @@ report them, each a list of \code{arg} (the argument it is about, or
 requires given the others, has no value), \code{"invalid"} (a value is
 refused) or \code{"data"} (the data don't meet a need of the function or
 of the method chosen).
+\item \code{notes}: What the data say of a request that can run, each a list of
+\code{arg}, \code{message} (a sentence) and, for \code{split}, \code{levels}: the levels
+that will have no result, each with the reason that the result will
+give (too few samples, or one group; judged on \code{data}, so a level can
+still fail when it runs). When no level can have a result, that is a
+problem.
 \item \code{params}: Named by argument, every argument of the call but \code{...}:
 the function's own (for a plot function with \code{kind}, the kind's;
 for \code{\link[=da_sensitivity]{da_sensitivity()}}, \code{\link[=da_test]{da_test()}}'s too, as its \code{...}'s \code{via}
@@ -77,7 +83,12 @@ it), \code{why} (a sentence saying why it has no effect, or \code{NULL}),
 \code{required} (\code{TRUE} when the schema or a rule requires it now),
 \code{default}, and \code{r_only} (\code{TRUE} for an argument only an R caller
 gives, such as \code{data} or \code{tree}: a web caller supplies it itself,
-where it is \code{active}, and never sends it in \code{args}).
+where it is \code{active}, and never sends it in \code{args}); and
+\code{default_columns}, for a \code{formula} that isn't given and then stands
+for columns of \code{data} (see \code{\link[=mieco_schema]{mieco_schema()}}), a list of \code{columns},
+those that the function will use, and \code{left_out}, why the others are
+not, named by column (\code{"one value"}): judged each on its own, from
+\code{data}; absent when \code{data} doesn't say.
 \item \code{choices}: Named by argument, for every argument whose choices are a
 registry's (a wrapper's method, a metric, a normalization), and
 every other argument of fixed choices that a rule of the function
