@@ -29,6 +29,7 @@ maaslin2.c
 maaslin3.c
 memory.c
 nb_glm.c
+nestedness.c
 neutral_model.c
 norm_css.c
 null_models.c

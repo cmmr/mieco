@@ -202,6 +202,7 @@ OBJECTS = \
   core/maaslin3.o \
   core/memory.o \
   core/nb_glm.o \
+  core/nestedness.o \
   core/neutral_model.o \
   core/norm_css.o \
   core/null_models.o \

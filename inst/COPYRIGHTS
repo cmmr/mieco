@@ -2996,12 +2996,12 @@ License:
    See the License for the specific language governing permissions and
    limitations under the License.
 
-Files: src/core/null_models.c src/nestedness.c R/nestedness.r
+Files: src/core/null_models.c src/core/nestedness.c src/nestedness.c R/nestedness.r
 Copyright: 2013 Stephen Beckett
 Comment: nodf_test()'s curveball null model (curveball_trade() in
  src/core/null_models.c) is ported from FALCON's R/NULLS/CREATEBINNULL2.R
  (github.com/sjbeckett/FALCON, MIT), and the NODF and WNODF formulas of
- src/nestedness.c follow FALCON's R/MEASURES/NODF.R and WNODF.R,
+ src/core/nestedness.c follow FALCON's R/MEASURES/NODF.R and WNODF.R,
  restructured for mieco (only co-occurring pairs counted, PCG random
  numbers, each null table a chain of its own; see plans/nestedness.md). The
  other null models and vegan's conventions were written from vegan's
@@ -3035,7 +3035,7 @@ License:
    TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
    SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-Files: src/nestedness.c
+Files: src/core/nestedness.c src/nestedness.c
 Copyright: 2017 Mika J. Straka
 Comment: The order-free NODF of nodf(order = TRUE) (overlaps divided by the
  smaller degree, where degrees differ) follows get_paired_nestedness() in
