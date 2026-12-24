@@ -122,6 +122,9 @@ samples (columns, in their drawn order). Each column sums to 1.
 order.
 \item \code{x}: the bars' positions on the x axis, as \code{\link[graphics:barplot]{graphics::barplot()}}
 returns them.
+\item \code{table}: the same as a data frame, a row per drawn sample and segment:
+\code{sample}, \code{group} (with \code{groups}), \code{feature} (the segment) and
+\code{proportion}; with \code{split}, after the split column.
 \item \code{level} and \code{split} (with \code{split}): each drawn sample's level, a factor,
 and what was split (\code{by}, \code{levels} and \code{samples}, as in \link{mieco_split}).
 The samples are in the order of the levels, and \code{x} is within each

@@ -44,7 +44,9 @@ Given to \code{plot()} or to the \verb{plot_*()} function, after \code{x}:
 \itemize{
 \item \code{covariate}: For the model methods, which covariate to show: one of
 \code{x$covariate}. Default: the covariate of the term of interest
-(\code{attr(x, "covariate")}).
+(\code{attr(x, "covariate")}), or when \code{\link[=rademu]{rademu()}}'s \code{score_tests} left it out,
+the first that was tested. A covariate that no run tested has curves of
+its estimates, but no heatmap.
 \item \code{parameter}: One of the settings varied (\code{names(attr(x, "settings"))}), such as \code{"pseudocount"}, \code{"zeros"}, \code{"norm"} or
 \code{"scale_sd"}. For \code{\link[=plot_heatmap]{plot_heatmap()}}, the runs to show: the base run and
 those that set it (with \code{crossed = TRUE}, alone or with other

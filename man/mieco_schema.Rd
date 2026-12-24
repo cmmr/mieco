@@ -110,7 +110,8 @@ can't. A form offers the split only where this is present, with a
 result: \code{follows} is then the input's name (\code{\link[=envfit]{envfit()}}'s \code{"ord"}). A
 wrapper's \code{adjust} is for all its methods; one that only some have is in
 those methods' own entries. \code{\link[=plot_composition]{plot_composition()}}, which draws the panels
-itself, has the arguments for them as \code{args}, described as in \code{kinds}.
+itself, has the arguments for them as \code{args}, described as in \code{kinds}, and
+the axes that they share by default as \code{shared_axes}.
 \code{\link[=plot_abundance]{plot_abundance()}} too, which draws the levels as blocks of one figure.
 \item \code{takes_split}: For a function that takes a split result as its input:
 \code{"follows"}, it goes through the levels and gives a split result
@@ -188,6 +189,15 @@ default lists the choices, as \code{\link[=match.arg]{match.arg()}} reads it, th
 as \code{n_cpus()}, and what it means.
 \item \code{null}: Present when \code{NULL} is accepted: what it means (the sentence
 of the help text that says so, where there is one).
+\item \code{default_columns}: For a \code{formula} that, when it is \code{NULL}, stands for the
+columns of \code{data} that can say something about the samples (\code{\link[=envfit]{envfit()}},
+\code{\link[=forward_select]{forward_select()}}, \code{\link[=bioenv]{bioenv()}}, \code{\link[=phylo_signal]{phylo_signal()}}): which. A list of
+\code{class} (\code{"any"}, or \code{"numeric"} for numeric columns alone); \code{except},
+the argument whose column is left out; \code{min_values}, the
+fewest distinct values; and \code{min_mean_per_level}, the fewest samples per
+level, on average, of a categorical column.
+\code{\link[=mieco_resolve]{mieco_resolve()}}'s \code{params} name the columns, given a summary of the
+data. See "Columns taken by default" in \link{mieco_missing}.
 \item \code{auto}: Present when the argument takes \code{"auto"}, which is then its
 \code{default}: what \code{"auto"} chooses from the data (the sentence of the
 help text that says so), as plain text. \code{\link[=mieco_check]{mieco_check()}} and
@@ -216,12 +226,20 @@ they are, such as \code{"pair"} for the pairs of groups of \code{\link[=simper]{
 (\code{unique(as.data.frame(x)$pair)}); or, with \code{choices_part}, the
 column of that part of the result, such as \code{"bins"} for the groups
 whose bins \code{\link[=icamp]{icamp()}}'s \code{\link[=plot_heatmap]{plot_heatmap()}} shows
-(\code{unique(as.data.frame(x, part = "bins")$group)}).
+(\code{unique(as.data.frame(x, part = "bins")$group)}). \code{1}, the first
+column, for one that the data name: a split result's \code{panels} are
+the levels, \code{as.data.frame(x, part = "levels")[[1]]}. A result without the
+column (no \code{group}, when it was made without \code{groups}) has nothing to
+choose; \code{\link[=mieco_resolve]{mieco_resolve()}}, given the result as \code{kind}, says so.
+\item \code{choices_not}: For an argument of a plot whose choices are the columns
+of \code{as.data.frame(x)}: those that aren't, such as \code{"feature"} and
+\code{"total"} for the \code{index} of \code{\link[=niche_breadth]{niche_breadth()}}
+(\code{setdiff(names(as.data.frame(x)), choices_not)}).
 \item \code{choices_attr}: For an argument of a plot whose choices are the names
 of an attribute of the result drawn: that attribute, such as
 \code{"settings"} for the settings \code{\link[=da_sensitivity]{da_sensitivity()}} varied
-(\code{names(attr(x, "settings"))}). The \code{choices} are then every value the
-argument can take, of which a result has some.
+(\code{names(attr(x, "settings"))}). The \code{choices}, when there are any, are
+then every value the argument can take, of which a result has some.
 \item \code{min}, \code{max}, \code{exclusive_min}, \code{exclusive_max}: Numeric limits,
 inclusive unless the \code{exclusive_} field is \code{TRUE}.
 \item \code{min_n}: For \code{"column_sets"}, the fewest sets; absent, 2.

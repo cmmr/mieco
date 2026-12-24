@@ -433,7 +433,7 @@ schema_kind_split <- function (kind, plot) {
     shows       = tier,
     shared_axes = if (tier == 'panels') split_axes(kind, plot),
     one_figure  = if (tier == 'panels') SPLIT_ONE_FIGURE[[kind]],
-    args        = schema_split_args(plot, tier == 'combined') ))
+    args        = schema_split_args(plot, tier == 'combined', result = TRUE) ))
 }
 
 # A function's `split`: how many columns it takes, whether it has p-values
@@ -448,8 +448,10 @@ schema_split <- function (fn) {
   if (is.null(kind)) {
     shows <- SPLIT_DRAWERS[[fn]]
     plot  <- sub('^plot_', '', fn)
-    return (list(max_columns = 1L, adjust = FALSE, plots = stats::setNames(list(shows), plot),
-                 args = schema_split_args(plot, shows == 'combined')))
+    return (c(
+      list(max_columns = 1L, adjust = FALSE, plots = stats::setNames(list(shows), plot)),
+      if (shows == 'panels') list(shared_axes = SPLIT_DRAWER_AXES[[fn]]),
+      list(args = schema_split_args(plot, shows == 'combined')) ))
   }
   plots <- c(split_own_plots(kind), plots_of(kind))
   shows <- vapply(stats::setNames(nm = plots), function (p) split_plot_tier(kind, p), '')
@@ -459,13 +461,18 @@ schema_split <- function (fn) {
     plots       = as.list(shows[shows != 'none']) ))
 }
 
-# The arguments that a figure of panels takes beside its plot's own.
-schema_split_args <- function (plot, combined = FALSE) {
+# The arguments that a figure of panels takes beside its plot's own. Of a
+# `result`, the levels to draw are in its table of levels, whose first column
+# has the split column's name.
+schema_split_args <- function (plot, combined = FALSE, result = FALSE) {
   fmls <- formals(plot_split)[SPLIT_PLOT_ARGS]
   if (combined) fmls$shared_axes <- NULL
   text <- rd_section_items('mieco_split', 'Plots')
-  unname(lapply(stats::setNames(nm = names(fmls)), function (nm)
-    schema_param('plot_split', nm, fmls[[nm]], plot = plot, text = text[[nm]])))
+  unname(lapply(stats::setNames(nm = names(fmls)), function (nm) {
+    p <- schema_param('plot_split', nm, fmls[[nm]], plot = plot, text = text[[nm]])
+    if (result && nm == 'panels') p[c('choices_in', 'choices_part')] <- list(1L, 'levels')
+    p[intersect(SCHEMA_FIELDS, names(p))]
+  }))
 }
 
 
@@ -631,7 +638,7 @@ pseudocount_when <- function (fn) {
 # The order of an argument's fields in an entry.
 SCHEMA_FIELDS <- c(
   'name', 'type', 'desc', 'required', 'default', 'default_expr', 'default_note',
-  'null', 'auto', 'choices', 'from', 'choices_in', 'choices_part', 'choices_attr', 'min', 'max', 'exclusive_min', 'exclusive_max',
+  'null', 'default_columns', 'auto', 'choices', 'from', 'choices_in', 'choices_part', 'choices_not', 'choices_attr', 'min', 'max', 'exclusive_min', 'exclusive_max',
   'min_n', 'max_n', 'class', 'of', 'forms', 'model', 'to', 'vary', 'via', 'r_only', 'when', 'methods', 'made_by', 'note' )
 
 SCALAR_TYPES <- c('logical', 'integer', 'number', 'string', 'choice')
@@ -736,7 +743,7 @@ schema_param <- function (fn, name, fml, plot = NULL, text = NULL) {
     out['default'] <- list(default[[1L]])
   if (identical(spec$max_n, NA)) spec$max_n <- NULL
   # One that the function works out, whatever its formal says (the spec's).
-  if (!is.null(spec$default)) out['default'] <- list(spec$default)
+  if (!is.null(spec[['default']])) out['default'] <- list(spec[['default']])
   if (!is.null(spec$default_expr)) {
     out['default'] <- list(NULL)
     out$default_expr <- spec$default_expr
@@ -1004,7 +1011,8 @@ schema_wrapper <- function (fn) {
 #'   result: `follows` is then the input's name ([envfit()]'s `"ord"`). A
 #'   wrapper's `adjust` is for all its methods; one that only some have is in
 #'   those methods' own entries. [plot_composition()], which draws the panels
-#'   itself, has the arguments for them as `args`, described as in `kinds`.
+#'   itself, has the arguments for them as `args`, described as in `kinds`, and
+#'   the axes that they share by default as `shared_axes`.
 #'   [plot_abundance()] too, which draws the levels as blocks of one figure.
 #' * `takes_split`: For a function that takes a split result as its input:
 #'   `"follows"`, it goes through the levels and gives a split result
@@ -1079,6 +1087,15 @@ schema_wrapper <- function (fn) {
 #'   as `n_cpus()`, and what it means.
 #' * `null`: Present when `NULL` is accepted: what it means (the sentence
 #'   of the help text that says so, where there is one).
+#' * `default_columns`: For a `formula` that, when it is `NULL`, stands for the
+#'   columns of `data` that can say something about the samples ([envfit()],
+#'   [forward_select()], [bioenv()], [phylo_signal()]): which. A list of
+#'   `class` (`"any"`, or `"numeric"` for numeric columns alone); `except`,
+#'   the argument whose column is left out; `min_values`, the
+#'   fewest distinct values; and `min_mean_per_level`, the fewest samples per
+#'   level, on average, of a categorical column.
+#'   [mieco_resolve()]'s `params` name the columns, given a summary of the
+#'   data. See "Columns taken by default" in [mieco_missing].
 #' * `auto`: Present when the argument takes `"auto"`, which is then its
 #'   `default`: what `"auto"` chooses from the data (the sentence of the
 #'   help text that says so), as plain text. [mieco_check()] and
@@ -1107,12 +1124,20 @@ schema_wrapper <- function (fn) {
 #'   (`unique(as.data.frame(x)$pair)`); or, with `choices_part`, the
 #'   column of that part of the result, such as `"bins"` for the groups
 #'   whose bins [icamp()]'s [plot_heatmap()] shows
-#'   (`unique(as.data.frame(x, part = "bins")$group)`).
+#'   (`unique(as.data.frame(x, part = "bins")$group)`). `1`, the first
+#'   column, for one that the data name: a split result's `panels` are
+#'   the levels, `as.data.frame(x, part = "levels")[[1]]`. A result without the
+#'   column (no `group`, when it was made without `groups`) has nothing to
+#'   choose; [mieco_resolve()], given the result as `kind`, says so.
+#' * `choices_not`: For an argument of a plot whose choices are the columns
+#'   of `as.data.frame(x)`: those that aren't, such as `"feature"` and
+#'   `"total"` for the `index` of [niche_breadth()]
+#'   (`setdiff(names(as.data.frame(x)), choices_not)`).
 #' * `choices_attr`: For an argument of a plot whose choices are the names
 #'   of an attribute of the result drawn: that attribute, such as
 #'   `"settings"` for the settings [da_sensitivity()] varied
-#'   (`names(attr(x, "settings"))`). The `choices` are then every value the
-#'   argument can take, of which a result has some.
+#'   (`names(attr(x, "settings"))`). The `choices`, when there are any, are
+#'   then every value the argument can take, of which a result has some.
 #' * `min`, `max`, `exclusive_min`, `exclusive_max`: Numeric limits,
 #'   inclusive unless the `exclusive_` field is `TRUE`.
 #' * `min_n`: For `"column_sets"`, the fewest sets; absent, 2.

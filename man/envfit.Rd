@@ -12,6 +12,7 @@ envfit(
   norm = "none",
   pseudocount = "auto",
   axes = NULL,
+  formula = NULL,
   na.rm = TRUE,
   permutations = 999L,
   strata = NULL,
@@ -35,7 +36,8 @@ character, and logical columns as factors (centroids). Rows are
 matched to the samples in \code{ord} by row name, and rows for other
 samples are ignored; without row names, they must be in the same
 order as \code{ord}. A matrix, or a single vector or factor (named
-\code{group}), is also accepted.}
+\code{group}), is also accepted. Without \code{formula}, columns that can't
+say anything about the samples are left out (see \code{formula}).}
 
 \item{counts}{A feature table to fit, such as taxa abundances: each
 feature is fitted as a vector. Accepts the same objects as
@@ -69,6 +71,16 @@ same. See \strong{Pseudocount} section.}
 \item{axes}{Which columns of \code{ord} to fit onto: indices or column names.
 The default, \code{NULL}, uses every column. \code{vegan::envfit()} uses the
 first two by default (its \code{choices = c(1, 2)}), so give \code{axes = 1:2} to compare with it.}
+
+\item{formula}{Which variables of \code{data} to fit: a one-sided formula
+(\code{~ pH + site}, with transformations such as \code{log(depth)}), its
+text, or column names (\code{c('pH', 'Body Site')}). Each is then
+fitted, whatever it holds. \code{NULL} (the default) fits every column
+of \code{data} that can say something about the samples: not one with a
+single value, or none, nor names, categories of fewer than two
+samples each, such as the samples' own or those of subjects
+sampled once. A message says which were left out (see "Columns
+taken by default" in \link{mieco_missing}).}
 
 \item{na.rm}{Leave out samples with missing values (\code{NA}) in \code{ord}, in
 any column of \code{data} or in \code{strata}, as \code{vegan::envfit(na.rm = TRUE)} does, with a warning of class \code{mieco_na_dropped} that names
@@ -129,8 +141,9 @@ a mieco result (see \link{mieco}) of kind \code{envfit}, titled for \code{ord}, 
 \code{plot()} draws with \code{\link[=plot_envfit]{plot_envfit()}} (see \link{envfit_plots}).
 
 Attributes: \code{r2_perm}, a matrix of the \eqn{r^2} of each permutation
-(rows) for each variable (columns); and \code{n_perm}, the number of
-permutations.
+(rows) for each variable (columns); \code{n_perm}, the number of
+permutations; and, when columns of \code{data} were left out, \code{left_out},
+why, named by column.
 }
 \description{
 Finds the direction in an ordination along which each numeric variable
@@ -183,6 +196,9 @@ p-values agree with it only up to sampling error, unless the same
 \strong{Differences from vegan::envfit()}
 \itemize{
 \item All of \code{ord}'s columns are fitted by default, not the first two.
+\item Columns of \code{data} that can't say anything about the samples (one
+value; a name for each sample) are left out, unless \code{formula} names
+them; \code{vegan} fits them.
 \item The result is one data frame, not a list of vectors and factors.
 \item A variable that has the same value in every sample (such as a taxon
 found in none of them) has \eqn{r^2 = 0}, an arrow of zeros, and a

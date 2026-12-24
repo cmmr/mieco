@@ -943,6 +943,30 @@ split_run <- function (env) {
 }
 
 
+# What a level must hold for each function of SPLIT_FNS to give it a result,
+# as far as it can be said before the run (split_outlook()): the fewest samples
+# with which it can, whatever its other arguments (2 where it isn't listed; a
+# model has more coefficients than one), and whether one value of `groups` (or
+# `y`) in the whole level will do (alpha_cor()'s correlation is then NaN, not
+# refused). Observed by
+# tests/full/validation/test-schema_needs.r.
+SPLIT_LEAST <- c(
+  stats::setNames(rep(1L, 7L), c(
+    'rarefaction_curve', 'species_accumulation', 'hill_extrapolation', 'core_features', 'abundance_classes',
+    'plot_composition', 'plot_abundance' )),
+  stats::setNames(rep(3L, 31L), c(
+    'alpha_lm', 'alpha_gam', 'alpha_clme', 'permanova', 'anosim', 'mrpp', 'permdisp', 'mirkat', 'mantel', 'mantel_partial',
+    'mantel_correlogram', 'species_pool_accumulation', 'assoc_cohesion', 'distance_decay', 'da_lm', 'linda', 'limma', 'limma_voom',
+    'edger', 'edger_lrt', 'edger_exact', 'deseq2', 'deseq2_lrt', 'maaslin2', 'maaslin3', 'ancombc', 'ancombc2', 'rademu', 'dirmult_lm',
+    'fastancom', 'ancom' )),
+  corncob = 4L, metagenomeseq = 4L, metagenomeseq_zig = 4L )
+SPLIT_ONE_GROUP <- c(
+  'alpha_cor',
+  'species_accumulation', 'species_pool_accumulation', 'hill_extrapolation', 'core_features', 'abundance_classes', 'core_occupancy',
+  'neutral_model', 'distance_decay', 'stochasticity_ratio', 'assembly_processes', 'icamp', 'dysbiosis_score', 'volatility',
+  'plot_composition', 'plot_abundance' )
+
+
 # What SPLIT_FNS says of a function, for the call whose environment is `env`.
 split_resolve <- function (spec, env) {
   for (nm in c('input', 'own')) if (is.function(spec[[nm]])) spec[nm] <- list(spec[[nm]](env))
@@ -993,7 +1017,7 @@ split_check <- function (env, spec) {
 
 # An error for more levels, `lev`, than half the `n` samples.
 split_check_levels <- function (lev, n) {
-  if (length(lev) < 2L || length(lev) <= n / 2) return (invisible())
+  if (length(lev) < 2L || !few_per_level(length(lev), n)) return (invisible())
   stop_input(
     '`split` has ', length(lev), ' different values among ', n, ' samples, ',
     'fewer than two samples each. Give a column of categories, such as a body site ',

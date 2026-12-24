@@ -125,6 +125,33 @@ for (id in names(res)) {
   for (p in attr(r, '.mieco')$plots) expect_identical(pages(quiet(get(paste0('plot_', p))(r, panels = 'gut'))), 1L, info = paste(id, p))
 }
 
+# With `groups` they are panels, though every level has one group (the diets of
+# cages): a bar each, with the group's name and place. So `one_figure` of the
+# schema is without `groups`, whatever the data.
+cage <- transform(meta, diet = ifelse(site %in% c('gut', 'mouth'), 'chow', 'fat'))
+each <- list(
+  assembly            = quiet(assembly_processes(x, tree, groups = 'diet', data = cage, n_draws = 9, split = 'site', cpus = 1)),
+  icamp               = quiet(icamp(x, tree, groups = 'diet', data = cage, max_distance = 0.9, min_bin_size = 3, n_draws = 9, split = 'site', cpus = 1)),
+  stochasticity_ratio = quiet(stochasticity_ratio(x, 'diet', cage, n_draws = 5, split = 'site', cpus = 1)),
+  core_features       = quiet(core_features(x, 'diet', cage, split = 'site')) )
+for (k in names(each)) {
+  expect_null(get(paste0('split_merge_mieco_', k), ns)(each[[k]], 'bar'), info = k)
+  expect_identical(ns$SPLIT_ONE_FIGURE[[k]], list(ns$when_null('groups')), info = k)
+}
+strings <- function (expr) {
+  grDevices::pdf(NULL, 9, 7)
+  on.exit(grDevices::dev.off())
+  grDevices::dev.control('enable')
+  force(expr)
+  unlist(rapply(lapply(grDevices::recordPlot()[[1]], function (op) as.list(op[[2]])[-1]), as.character, 'character', how = 'list'))
+}
+for (k in c('assembly', 'icamp')) {
+  PANEL$last <- NULL
+  w <- strings(quiet(plot_bar(each[[k]])))
+  expect_true(length(ns$PANEL$last$panels) == 4L && all(c('chow', 'fat') %in% w) && !'All pairs' %in% w, info = k)
+}
+expect_true('All pairs' %in% strings(quiet(plot_bar(assembly_processes(x, tree, n_draws = 9, cpus = 1)))))
+
 # The plots that can't show a split name those that can.
 bad <- list(core = 'detection', core = 'groups', assem = 'scatter', icamp = 'heatmap', forest = 'bar', forest = 'heatmap')
 for (k in seq_along(bad)) {

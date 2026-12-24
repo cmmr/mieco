@@ -87,7 +87,8 @@
 #'     `feature`, `covariate`, `n_runs` (the runs with a result for it),
 #'     `n_reject` (those that reject it), `prop_reject` (their proportion),
 #'     `passed` (`TRUE` when every run makes the same decision, rejected or
-#'     not), `robust` (`passed` and rejected in the base run: the decisions
+#'     not; `NA` when none tested it, as [rademu()]'s `score_tests` can say),
+#'     `robust` (`passed` and rejected in the base run: the decisions
 #'     to report), and `sign_stable` (`TRUE` when the effect has the same
 #'     sign in every run where it is finite; `NA` without effects).
 #'
@@ -355,9 +356,12 @@ da_sensitivity <- function (counts, test, ..., crossed = FALSE) {
       effect     = if (is.na(eff)) rep(NA_real_, sum(keep)) else as.double(f[[eff]][keep]),
       p_adjusted = if (is.null(f$p_adjusted)) rep(NA_real_, sum(keep)) else as.double(f$p_adjusted[keep]),
       reject     = as.logical(f$reject[keep]),
+      tested     = (if (is_mieco(f, 'rademu')) rademu_was_tested(f, attr(f, 'converged', exact = TRUE)) else rep(TRUE, nrow(f)))[keep],
       stringsAsFactors = FALSE )
   }))
   rownames(out) <- NULL
+  tested        <- out$tested
+  out$tested    <- NULL
 
   log_base <- attr(base, 'log_base', exact = TRUE)
   if (is.null(log_base))
@@ -372,7 +376,7 @@ da_sensitivity <- function (counts, test, ..., crossed = FALSE) {
   attr(out, 'settings')    <- skip$settings
   attr(out, 'skipped')     <- skip$skipped
   attr(out, 'fits')        <- fits
-  attr(out, 'summary')     <- da_sens_summary(out)
+  attr(out, 'summary')     <- da_sens_summary(out, tested)
   # The curves are of effect sizes, which not every method has (ANCOM).
   out <- new_mieco(
     out, 'da_sensitivity', base = 'data.frame',
@@ -699,8 +703,10 @@ da_sens_runs <- function (grids, crossed) {
 }
 
 
-# The per-feature [x covariate] summary of a da_sensitivity() table.
-da_sens_summary <- function (x) {
+# The per-feature [x covariate] summary of a da_sensitivity() table. `tested`,
+# of each of its rows: whether the run tested it (radEmu's `score_tests`). What
+# no run tested has no decisions to compare: `passed` is NA.
+da_sens_summary <- function (x, tested) {
 
   key <- paste(x$feature, x$covariate, sep = '\r')
   lev <- unique(key)
@@ -711,6 +717,7 @@ da_sens_summary <- function (x) {
   n_runs <- tabulate(grp, length(lev))
   n_rej  <- tabulate(grp[rej], length(lev))
   passed <- n_rej == 0L | n_rej == n_runs
+  passed[tabulate(grp[tested], length(lev)) == 0L] <- NA
 
   base_rej <- rep(FALSE, length(lev))
   b <- x$run == 0L
@@ -773,7 +780,9 @@ da_term_covariate <- function (fit) {
 #'
 #' * `covariate`: For the model methods, which covariate to show: one of
 #'   `x$covariate`. Default: the covariate of the term of interest
-#'   (`attr(x, "covariate")`).
+#'   (`attr(x, "covariate")`), or when [rademu()]'s `score_tests` left it out,
+#'   the first that was tested. A covariate that no run tested has curves of
+#'   its estimates, but no heatmap.
 #' * `parameter`: One of the settings varied (`names(attr(x,
 #'   "settings"))`), such as `"pseudocount"`, `"zeros"`, `"norm"` or
 #'   `"scale_sd"`. For [plot_heatmap()], the runs to show: the base run and
@@ -849,17 +858,28 @@ plot_mieco_da_sensitivity <- function (
   if (is.null(runs) || is.null(summ))
     stop_input('`x` has lost its `runs` or `summary` attribute.', arg = 'x')
 
-  # The covariate (model methods).
-  covs <- unique(x$covariate)
+  # The covariate (model methods): by default the term of interest's, or
+  # if only others were tested (radEmu's `score_tests`), the first of those.
+  covs   <- unique(x$covariate)
+  tested <- intersect(covs, summ$covariate[!is.na(summ$passed)])
   if (all(is.na(covs))) {
     covariate <- NA_character_
   }
   else {
-    if (is.null(covariate)) covariate <- attr(x, 'covariate', exact = TRUE)
-    if (is.null(covariate)) covariate <- covs[[1L]]
+    if (is.null(covariate)) {
+      covariate <- attr(x, 'covariate', exact = TRUE)
+      if (is.null(covariate)) covariate <- covs[[1L]]
+      if (length(tested) && !covariate %in% tested) covariate <- tested[[1L]]
+    }
     if (!is.character(covariate) || length(covariate) != 1 || !covariate %in% covs)
       stop_input('`covariate` must be one of ', name_list(covs), '.', arg = 'covariate')
   }
+  if (type == 'heatmap' && !is.na(covariate) && !covariate %in% tested)
+    stop_input(
+      '`covariate` "', covariate, '" was not tested, so no run has a decision to show',
+      if (length(tested)) paste0('; `score_tests` asked for ', name_list(tested), ' only'), '. To test it, run ',
+      '`da_sensitivity()` with "', covariate, '" in `score_tests`, or without `score_tests`. ',
+      'Its estimates alone are in the curves.', arg = 'covariate' )
   in_cov <- function (v) if (is.na(covariate)) is.na(v) else v %in% covariate
   d    <- data.frame(unclass(x)[c('feature', 'run', 'effect', 'reject')], stringsAsFactors = FALSE)
   d    <- d[in_cov(x$covariate), , drop = FALSE]
@@ -904,6 +924,10 @@ da_sens_plot_tiles <- function (x, runs, summ, covariate, parameter, n, args, ma
     runs <- runs[runs$parameter == 'base' | !is.na(runs[[parameter]]), , drop = FALSE]
   }
 
+  # (Features that `score_tests` left out have no decisions.)
+  some <- anyNA(summ$passed)
+  summ <- summ[!is.na(summ$passed), , drop = FALSE]
+
   # Features rejected in any run: most often first, then by base effect.
   eff0 <- da_sens_base_effect(x, summ)
   ord  <- order(-summ$prop_reject, -abs(eff0), seq_len(nrow(summ)), na.last = TRUE)
@@ -938,7 +962,7 @@ da_sens_plot_tiles <- function (x, runs, summ, covariate, parameter, n, args, ma
   n_pass <- sum(summ$passed & summ$n_reject > 0L)
   n_any  <- sum(summ$n_reject > 0L)
   alpha  <- info$alpha
-  sub <- if (none) 'No feature rejected in any run'
+  sub <- if (none) paste0('No ', if (some) 'tested ', 'feature rejected in any run')
          else sprintf('%d of the %d rejected in any run: the same decision in every run', n_pass, n_any)
   key <- sprintf(
     '%s; bold: the same decision in every run%s%s',
@@ -1088,7 +1112,8 @@ da_sens_plot_traces <- function (x, runs, settings, summ, covariate, parameter, 
     pseudocount = 'Pseudocount', zeros = 'Zero replacement', scale_sd = 'scale_sd (gamma)',
     norm = 'Normalization', parameter )
   cap   <- sprintf(
-    'Filled: rejected; bold: the same decision in every run%s%s',
+    '%s%s%s',
+    if (all(is.na(summ$passed))) 'Not tested: estimates only' else 'Filled: rejected; bold: the same decision in every run',
     if (is.null(held)) '' else sprintf('; with %s', held),
     if (length(keep) < sum(pick)) sprintf('; top %d of %d shown', length(keep), sum(pick)) else '' )
 

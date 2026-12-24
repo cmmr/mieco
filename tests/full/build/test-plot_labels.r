@@ -240,6 +240,19 @@ graphics::plot.new()
 two <- plot_fit_text('R-squared = 0.332, adj. R-squared = 0.0932, p < 0.001', 2.1)
 expect_identical(two, 'R-squared = 0.332,\nadj. R-squared = 0.0932,\np < 0.001')
 expect_true(grepl('\n= |=\n', plot_fit_text('statistic = 0.332', 0.5)))      # no room for it: at any space
+# Whatever the width that holds a name and its value, they stay together: with
+# "adj." on the line before, where the three have no room; after a colon too.
+for (s in c('R-squared = 0.333, adj. R-squared = 0.0826', 'R-squared = 0.234, adj. R-squared = -0.0539', 'KL divergence = 0.31, p < 0.001 (99 permutations)',
+            'healthy controls: -0.0215, p = 0.08; ill: 0.0225, p > 0.9', 'Procrustes sum of squares = 0.52 (symmetric)')) {
+  parts <- regmatches(s, gregexpr('[^ (]+( [=<>] |: )[-0-9.]+', s))[[1]]
+  expect_true(length(parts) >= 1L)
+  for (w in seq(max(plot_text_w(parts, 1, 1)) + 0.12, 4, by = 0.1)) {
+    lines <- strsplit(plot_fit_text(s, w), '\n', fixed = TRUE)[[1]]
+    expect_true(all(vapply(parts, function (v) any(grepl(v, lines, fixed = TRUE)), NA)), info = paste(w, plot_fit_text(s, w)))
+    expect_true(all(plot_text_w(lines, 1, 1) <= w + 1e-9), info = paste(w, s))
+  }
+}
+expect_identical(plot_words('adj. R-squared = 0.0826', plot_text_w('R-squared = 0.0826', 1, 1) + 0.01), c('adj.', 'R-squared = 0.0826'))
 expect_identical(decay_sub(NULL, 'slope -0.1', list()), 'slope -0.1')
 st  <- c('slope -0.0215, p = 0.08', 'slope -0.0225, p = 0.05')
 expect_identical(decay_sub(c('a', 'b'), st, list(cex.sub = 0.5)), paste0('a: ', st[1], '; b: ', st[2]))

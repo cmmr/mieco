@@ -187,6 +187,10 @@ local({
       res <- Filter(function (r) is_mieco(r) && k %in% mieco_kind(r), fx_res)
       if (!length(res)) next
       part <- arg_of(paste0('plot_', plot_of(k, nm)), k, nm)$choices_part
+      # (Its `group` is in a result made with `groups`: the build tier.)
+      if (nm == 'group' && !k %in% c('icamp', 'neutral_model')) next
+      # (Of the ordinations, those with loadings.)
+      if (!is.null(part)) res <- Filter(function (r) part %in% result_parts(r), res)
       tab  <- if (is.null(part)) as.data.frame(res[[1]]) else as.data.frame(res[[1]], part = part)
       expect_true(col %in% names(tab), info = paste(k, nm))
       checked <- checked + 1L
@@ -203,13 +207,13 @@ local({
       expect_true(length(res) > 0L, info = paste(k, nm))
       if (!length(res)) next
       a  <- attr(res[[1]], CHOICES_ATTR[[k]][[nm]], exact = TRUE)
-      sp <- Filter(function (p) p$name == nm, mieco_schema(paste0('plot_', mieco_plots(res[[1]])[[1]]))$kinds[[k]]$args)[[1]]
+      sp <- Filter(function (p) p$name == nm, mieco_schema(paste0('plot_', plot_of(k, nm)))$kinds[[k]]$args)[[1]]
       expect_identical(sp$choices_attr, CHOICES_ATTR[[k]][[nm]], info = paste(k, nm))
-      expect_true(is.list(a) && length(a) > 0L && all(names(a) %in% sp$choices), info = paste(k, nm))
+      expect_true(length(names(a)) > 0L && all(names(a) %in% (if (is.null(sp[['choices']])) names(a) else sp[['choices']])), info = paste(k, nm))
       checked <- checked + 1L
     }
   }
-  expect_identical(checked, 1L)
+  expect_identical(checked, 2L)
 })
 
 

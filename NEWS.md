@@ -4139,3 +4139,48 @@
     correlograms while `progressive` is `TRUE`) is a rule, which
     `mieco_check()` and `mieco_resolve()` report before the run, and whose
     default is no longer given as `"all"` there.
+
+* Which columns of the metadata a function takes, and what a form can know
+  before the run:
+  * `envfit()` of a whole metadata table leaves out the columns that can't say
+    anything about the samples: one value, or none, and names, categories of
+    fewer than two samples each on average (sample and subject names filled
+    its plots). A message and the result's attribute `left_out` say which and
+    why. New argument `formula`: the variables to fit, whatever they hold
+    (`~ pH + log(depth)`, or column names). `forward_select()` leaves out names
+    too; `bioenv()` and `phylo_signal()` have the attribute.
+  * `mieco_schema()`: such a `formula` has `default_columns`, the rule; and
+    `mieco_resolve()`'s `params$formula$default_columns` lists the columns that
+    the data's summary says it will take, and why it leaves out the others.
+  * `mieco_data()` finds what is `constant` within each column in 0.1 s for 150
+    columns of 5,000 samples, not 10 s.
+  * A rule's message no longer says that `split` is not given, nor that an
+    argument is given which it names already: `` "`groups` must be the same in
+    all the samples of each of `plots`: ..." ``.
+  * The heatmap of a `da_sensitivity()` of `rademu()` shows the covariates that
+    `score_tests` had tested; another one is an error on `covariate`, not "No
+    feature rejected in any run", and its curves say that they are estimates
+    only. `summary$passed` is `NA` for what no run tested.
+  * `mieco_schema()`: every plot argument that picks among what a result holds
+    says where its choices are: the `group` of a neutral model, of core
+    features, species accumulation, species pools and abundance classes; the
+    `variable` of an ordination surface; `samples`, `feature`, `numerator`,
+    `denominator`, `links` and `mems`; and a split figure's `panels`. New field
+    `choices_not`, for one whose choices are columns of the result
+    (`niche_breadth()`'s `index`). `mieco_resolve()`, given the result, says
+    when it has nothing to choose, as for the `group` of one made without
+    `groups`.
+  * Bars of `assembly_processes()` and `icamp()` with `groups` name the group
+    where there is only one (it was "All pairs"), so that in panels of a split
+    each level's bar is in its group's place.
+  * No subtitle or caption breaks a line inside a statistic, however narrow the
+    panel: "R-squared = 0.08" and "KL: 0.3" stay together wherever they have
+    room.
+  * `mieco_resolve()` and `mieco_check()` catch a `split` that no level of can
+    be analysed: too few samples in each (or too many levels), or one group in
+    each. `mieco_resolve()` has `notes`: the levels that will have no
+    result, each with its reason, when others will.
+  * `plot_composition()` returns what it drew as a data frame too, `table`: a
+    row per sample and segment, with `split` the split column first. Its schema
+    gives the axes that split panels share (`split$shared_axes`), and says as a
+    rule that `heatmap` isn't drawn with `split`.

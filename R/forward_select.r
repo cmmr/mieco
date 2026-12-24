@@ -37,8 +37,9 @@
 #'        from a partial model. `NULL` makes every column of `data`
 #'        (except `strata`) a candidate, but those that can't be a term:
 #'        a column with only one value among the samples (a factor of one
-#'        level, a constant), or none, is left out, and a message names
-#'        it (see [mieco_conditions]). Default: `NULL`.
+#'        level, a constant), or none, or of names, categories of fewer
+#'        than two samples each, is left out, and a message names it (see
+#'        "Columns taken by default" in [mieco_missing]). Default: `NULL`.
 #'
 #' @param data  Sample metadata: a data frame with one row per sample,
 #'        holding the variables in `formula` (and `strata`). Rows are
@@ -470,6 +471,7 @@ forward_select <- function (
   attr(out, 'n')           <- n
   attr(out, 'n_perm')      <- pm$n_perm
   attr(out, 'permutation') <- permutation
+  attr(out, 'left_out')    <- attr(na_vars, 'left_out')
   new_mieco(
     out, 'forward_select', base = 'data.frame',
     norm = if (y$kind == 'rda' && !identical(y$norm_name, 'none')) y$norm_name )

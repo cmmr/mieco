@@ -613,3 +613,77 @@ local({
   expect_message(log_ratio(z, 1:2, 3:4), class = 'mieco_auto')
   expect_message(log_ratio(z, 1:2, 3:4, pseudocount = NULL), class = 'mieco_auto')
 })
+
+
+#------------------------------------------------------------------------------
+# Every plot argument that picks among what a result holds says where its
+# choices are: `choices_in` (with `choices_part`), `choices_not` or
+# `choices_attr`.
+#------------------------------------------------------------------------------
+local({
+  # An argument of text without fixed choices picks something. Here, those
+  # that pick nothing in the result (colours, words). A new argument that
+  # isn't one of them needs a row in CHOICES_IN, CHOICES_NOT or CHOICES_ATTR.
+  free <- c('col', 'main', 'xlab', 'ylab', 'sub', 'caption')
+  bare <- character(0)
+  for (fn in paste0('plot_', PLOT_NAMES)) {
+    kinds <- mieco_schema(fn)$kinds
+    for (k in names(kinds)) for (p in c(kinds[[k]]$args, kinds[[k]]$split$args)) {
+      picks <- p$type %in% c('string', 'features', 'levels') && !isTRUE(p$r_only) && is.null(p[['choices']])
+      if (picks && !p$name %in% free && is.null(p[['choices_in']]) && is.null(p$choices_not) && is.null(p$choices_attr))
+        bare <- c(bare, paste0(fn, '() of ', k, ': ', p$name))
+    }
+  }
+  expect_identical(bare, character(0))
+
+  # Those choices are what the plot takes, and mieco_resolve(), given the
+  # result, says when there is nothing to choose.
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  set.seed(4)
+  cn <- matrix(stats::rpois(20 * 6, rep(c(1, 4, 8, 20, 3, 2), each = 20)), 20, dimnames = list(sprintf('s%02d', 1:20), paste0('F', 1:6)))
+  md <- data.frame(row.names = rownames(cn), site = rep(c('gut', 'skin'), each = 10), who = rep(letters[1:5], 4), day = rep(1:4, each = 5),
+                   ph = stats::rnorm(20), age = stats::rnorm(20), split = rep(c('u', 'v'), 10), stringsAsFactors = FALSE)
+  quiet  <- function (expr) suppressWarnings(suppressMessages(expr))
+  picks  <- function (fn, x, nm) {
+    k <- intersect(mieco_kind(x), names(mieco_schema(fn)$kinds))[[1L]]
+    e <- mieco_schema(fn)$kinds[[k]]
+    spec_choices(Filter(function (p) p$name == nm, c(e$args, e$split$args))[[1L]], x)
+  }
+  check <- function (fn, x, nm, want, ...) {
+    got <- picks(fn, x, nm)
+    expect_identical(got, want, info = paste(fn, nm))
+    for (v in got) {
+      a <- stats::setNames(list(v), nm)
+      expect_true(mieco_resolve(fn, a, kind = x)$params[[nm]]$active == (length(want) > 1L), info = paste(fn, nm, v))
+      quiet(expect_silent(do.call(fn, c(list(x), a, list(...))), info = paste(fn, nm, v)))
+    }
+  }
+  why   <- function (fn, x, nm) mieco_resolve(fn, list(), kind = x)$params[[nm]][c('active', 'why')]
+  sites <- c('gut', 'skin')
+  check('plot_scatter',   abundance_classes(cn, groups = 'site', data = md), 'group', sites)
+  check('plot_detection', core_features(cn, groups = 'site', data = md), 'group', sites)
+  check('plot_neutral',   quiet(neutral_model(cn, groups = 'site', data = md)), 'group', sites)
+  check('plot_box',       species_accumulation(cn, 'random', groups = 'site', data = md, permutations = 5), 'group', sites)
+  check('plot_curve',     species_pool_accumulation(cn, groups = 'site', data = md, permutations = 5), 'group', sites)
+  check('plot_breadth',   niche_breadth(cn), 'index', intersect(names(niche_breadth(cn)), names(NICHE_INDICES)))
+  nb <- niche_breadth(cn, groups = 'site', data = md, index = c('hurlbert', 'levins'))
+  check('plot_breadth',   nb, 'index', intersect(names(nb), names(NICHE_INDICES)))
+  check('plot_box',       first_differences(cn, 'who', 'day', md), 'feature', colnames(cn))
+  check('plot_rank',      pca(cn), 'numerator', colnames(cn))
+  he <- quiet(hill_extrapolation(cn[1:2, ], n_bootstraps = 0))
+  check('plot_curve', he, 'samples', c('s01', 's02'))
+  if (requireNamespace('mgcv', quietly = TRUE))
+    check('plot_contour', quiet(ord_surface(pcoa(bray(cn)), c('ph', 'age'), md)), 'variable', c('ph', 'age'))
+  dm <- dbmem(cbind(1:20, rep(1:2, 10)))
+  expect_identical(picks('plot_map', dm, 'mems'), colnames(dm))
+  # A split result: its levels, whatever their column is called.
+  sp <- alpha_kruskal(shannon(cn), 'site', md, split = 'split')
+  check('plot_box', sp, 'panels', c('u', 'v'))
+
+  one <- quiet(neutral_model(cn))
+  expect_identical(why('plot_neutral', one, 'group'), list(active = FALSE, why = 'The result has no group: there is nothing to choose.'))
+  expect_identical(why('plot_box', first_differences('ph', 'who', 'day', md), 'feature'),
+                   list(active = FALSE, why = 'The result has one feature, "difference": there is nothing to choose.'))
+  expect_identical(why('plot_scatter', pcoa(bray(cn)), 'links')$active, FALSE)
+})

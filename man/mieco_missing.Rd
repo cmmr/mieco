@@ -18,10 +18,11 @@ as \code{groups}, \code{given}, \code{strata} and the like, every variable of
 \code{(1 | subject)} included), or values given directly, such as
 \code{groups = meta$site}. Other columns of \code{data} don't matter, and
 neither do rows of \code{data} for samples that aren't in the input.
-Functions that search the columns of \code{data} without a \code{formula} use
-every column they search: \code{\link[=forward_select]{forward_select()}} every column,
-\code{\link[=bioenv]{bioenv()}} every numeric one; but not a column with no value, or only
-one, among the samples, which they leave out first, with a warning.
+Functions that take the columns of \code{data} without a \code{formula} use
+every column they take: \code{\link[=forward_select]{forward_select()}} and \code{\link[=envfit]{envfit()}} every
+column, \code{\link[=bioenv]{bioenv()}} and \code{\link[=phylo_signal]{phylo_signal()}} every numeric one; but not a
+column that can't say anything about the samples (see "Columns taken
+by default"), which they leave out first, with a message.
 \item Those samples are left out of everything: the count table or
 distance matrix is subset to the samples kept, as are \code{data} and
 every other per-sample argument (a distance matrix given as \code{y} or
@@ -43,6 +44,25 @@ a missing one.
 (whose permutations are of every sample), it is an error of class
 \code{mieco_na_error}.
 }
+
+\strong{Columns taken by default}
+
+Without a \code{formula}, \code{\link[=envfit]{envfit()}}, \code{\link[=forward_select]{forward_select()}}, \code{\link[=bioenv]{bioenv()}} and
+\code{\link[=phylo_signal]{phylo_signal()}} take the columns of \code{data} (the last two, the numeric
+ones), but not those that can't say anything about the samples of the
+input:
+\itemize{
+\item a column with no values among them, or only one;
+\item categories (a factor or text) with fewer than two samples each, on
+average: a sample's or a subject's name, whose every group is its own.
+It is the same limit as for a \code{split} (\link{mieco_split}).
+}
+
+One message says which were left out, and why (of class \code{mieco_auto},
+see \link{mieco_conditions}); so does the result's attribute \code{left_out}, the
+reasons, named by column, when there are any. A column named in \code{formula}
+is always used. Numbers are never taken for names: leave a column of
+sample numbers out of \code{data}, or name the others in \code{formula}.
 
 Missing values in the \emph{data} (a count table, distances, alpha diversity
 values) are another matter: each function's own documentation says what
