@@ -1,3 +1,4 @@
+cqr_simplex.c
 ecomatrix.c
 edger_glm.c
 gower.c
@@ -14,4 +15,5 @@ permute.c
 rank_tests.c
 rng_binomial.c
 rng_dist.c
+rq_simplex.c
 runtime.c

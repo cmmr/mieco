@@ -169,6 +169,7 @@ OBJECTS = \
   unifrac.o \
   valencia.o \
   wilcox_dist.o \
+  core/cqr_simplex.o \
   core/ecomatrix.o \
   core/edger_glm.o \
   core/gower.o \
@@ -185,5 +186,6 @@ OBJECTS = \
   core/rank_tests.o \
   core/rng_binomial.o \
   core/rng_dist.o \
+  core/rq_simplex.o \
   core/runtime.o
 # END objects
