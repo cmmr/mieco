@@ -2,6 +2,7 @@ alpha_div.c
 beta_div.c
 composition_barplot.c
 core_occupancy.c
+cpus.c
 ecomatrix.c
 ecotree.c
 edger_glm.c
