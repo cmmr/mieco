@@ -1184,6 +1184,24 @@ For the owner; none is settled.
   were; `neutral_model()` 108 ms (59 before the switch, 218 after).
   `alpha_power()` with two sizes whose product passes the integers gave
   NA: fixed. The build tier with both programs, 61,957 results; Python, 745.
+- 2026-12-25: **the owner's answers** (yes to each recommendation):
+  - `ancombc()`: the Newton steps leave 0 where the maximum is elsewhere
+    (as built); **a warning when the EM stops at `max_iters`**, the
+    defaults as they are. To do.
+  - **`metagenomeseq()` takes `la_glm_fit()`** (`glm.fit()`'s to 2e-16;
+    `tau` moves by 1.7e-8 with `shrink_zero = TRUE`), with a NEWS line.
+    To do.
+  - A last column `taxonomy` of a plain table is dropped whenever samples
+    are in columns: with the C program's second stage, in both programs.
+  - Both programs are `mieco`, and the C one never falls back to R
+    silently; the static Linux build is for releases.
+  - `alpha_factor()` and dates on R 3.6: fixed with B2. The seven private
+    quantiles left (`metagenomeseq.c`, `species_accumulation.c`,
+    `feature_prevalence.c`, `size_factors.c`; `edger.c`, `deseq2.c`,
+    `longitudinal.c`, whose last bits move) are merged by whoever next has
+    those files.
+  **Queued for the next free worker:** the EM's warning, `metagenomeseq()`'s
+  fit and the seven quantiles, as one package.
 
 ## Where the samples are (decided 2026-12-25, the owner)
 
