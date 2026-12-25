@@ -1,0 +1,579 @@
+~factor(gi, levels = seq_along(lab))	R/edger_lrt.r
+~idf	R/maaslin3.r
+~f	R/power.r
+~tim	R/principal_response_curves.r
+~treatment	R/principal_response_curves.r
+~group + age	man/alpha_clme.Rd
+~ogroup + s(day, k = 6) + s(day, by = ogroup, k = 6) + (1 | subject)	man/alpha_gam.Rd
+~diet + age + (1 | subject)	man/alpha_wilcoxon.Rd
+~group * splines::ns(day, 3) + (day | subject)	man/alpha_wilcoxon.Rd
+~diet * age + bmi + (1 | subject)	man/backward_select.Rd
+~ph + log(n) + p	man/bioenv.Rd
+~ph + n + p + k	man/bioenv.Rd
+~diet + day + (1 | mouse)	man/da_wilcoxon.Rd
+~diet + day + (day | mouse)	man/da_wilcoxon.Rd
+~diagnosis * week + (1 | subject)	man/dysbiosis_score.Rd
+~ph + temp + depth + Condition(site)	man/forward_select.Rd
+~ph + temp + depth + site	man/forward_select.Rd
+~grp + age + (1 | subject)	man/linda.Rd
+~depth	man/methods_text.Rd
+~diet * site	man/mieco_split.Rd
+~ph + Condition(treatment)	man/permanova.Rd
+~treatment + ph	man/permanova.Rd
+~ph + temp + Condition(x + y)	man/varpart.Rd
+~ph + temp + x + y	man/varpart_hierarchical.Rd
+~Species + Petal.Length + Petal.Width	man/varpart_hierarchical_plots.Rd
+~Petal.Area + Petal.Length + Petal.Width + Sepal.Width	man/vif.Rd
+~Petal.Length + Petal.Width + Sepal.Width	man/vif.Rd
+~Petal.Width + Sepal.Width	man/vif.Rd
+~Petal.Width + Sepal.Width + Condition(Sepal.Length)	man/vif.Rd
+~a3 + x	tests/cran/test-smoke.r
+~a3 + x + (1 | subj)	tests/cran/test-smoke.r
+~g3 + x	tests/cran/test-smoke.r
+~grp	tests/cran/test-smoke.r
+~grp * x	tests/cran/test-smoke.r
+~grp + (1 | subj)	tests/cran/test-smoke.r
+~grp + s(x, k = 4) + (1 | subj)	tests/cran/test-smoke.r
+~grp + x	tests/cran/test-smoke.r
+~grp + x + (1 | subj)	tests/cran/test-smoke.r
+~grp + x + (x | subj)	tests/cran/test-smoke.r
+~x	tests/cran/test-smoke.r
+~x + grp	tests/cran/test-smoke.r
+~`Dose (mg)` + `Age yr`	tests/full/build/test-alpha_clme.r
+~age + dose	tests/full/build/test-alpha_clme.r
+~d$dose + d$age	tests/full/build/test-alpha_clme.r
+~dose	tests/full/build/test-alpha_clme.r
+~dose * age	tests/full/build/test-alpha_clme.r
+~dose + (1 | id)	tests/full/build/test-alpha_clme.r
+~dose + (1 | nobody)	tests/full/build/test-alpha_clme.r
+~dose + (1 | subj)	tests/full/build/test-alpha_clme.r
+~dose + (age | subj)	tests/full/build/test-alpha_clme.r
+~dose + age	tests/full/build/test-alpha_clme.r
+~dose + age + (1 | subj)	tests/full/build/test-alpha_clme.r
+~dose + age + sex + (1 | subj)	tests/full/build/test-alpha_clme.r
+~dose + dose2	tests/full/build/test-alpha_clme.r
+~dose + x1 + x2 + x3 + x4	tests/full/build/test-alpha_clme.r
+~dose:sex + age	tests/full/build/test-alpha_clme.r
+~log(age) + dose	tests/full/build/test-alpha_clme.r
+~sex + age	tests/full/build/test-alpha_clme.r
+~1	tests/full/build/test-alpha_curves.r
+~age + g3 * splines::ns(day, 3)	tests/full/build/test-alpha_curves.r
+~age + group * splines::ns(day, 3)	tests/full/build/test-alpha_curves.r
+~age + splines::ns(day, 3)	tests/full/build/test-alpha_curves.r
+~group	tests/full/build/test-alpha_curves.r
+~group * ns(day, 3)	tests/full/build/test-alpha_curves.r
+~group * splines::ns(day, 3)	tests/full/build/test-alpha_curves.r
+~group * splines::ns(day, 3) + (1 | subject)	tests/full/build/test-alpha_curves.r
+~group * splines::ns(day, knots = kn, Boundary.knots = bk)	tests/full/build/test-alpha_curves.r
+~group + splines::ns(day, 3)	tests/full/build/test-alpha_curves.r
+~group + splines::ns(day, knots = c(7, 14))	tests/full/build/test-alpha_curves.r
+~splines::ns(day, 3) * group	tests/full/build/test-alpha_curves.r
+~splines::ns(day, 3) * group + (1 | subject)	tests/full/build/test-alpha_curves.r
+~splines::ns(day, df = 4)	tests/full/build/test-alpha_curves.r
+~splines::ns(day, knots = kn, Boundary.knots = bk)	tests/full/build/test-alpha_curves.r
+~diet * group + day	tests/full/build/test-alpha_emmeans.r
+~group * day + group * age	tests/full/build/test-alpha_emmeans.r
+~group * diet + day	tests/full/build/test-alpha_emmeans.r
+~group * diet + group * diet2 + day	tests/full/build/test-alpha_emmeans.r
+~group * splines::ns(day, 2)	tests/full/build/test-alpha_emmeans.r
+~group + day	tests/full/build/test-alpha_emmeans.r
+~group + day + (1 | subject)	tests/full/build/test-alpha_emmeans.r
+~group + day + age	tests/full/build/test-alpha_emmeans.r
+~(1 | subject)	tests/full/build/test-alpha_gam.r
+~.value	tests/full/build/test-alpha_gam.r
+~0 + group	tests/full/build/test-alpha_gam.r
+~`Body Site` + s(`Age (yr)`, by = `Body Site`, k = 6) + (1 | `Subject ID`)	tests/full/build/test-alpha_gam.r
+~a + s(day, k = 3)	tests/full/build/test-alpha_gam.r
+~date	tests/full/build/test-alpha_gam.r
+~day	tests/full/build/test-alpha_gam.r
+~g3 + s(day, k = 6)	tests/full/build/test-alpha_gam.r
+~group * temp + s(day, by = group, k = 6)	tests/full/build/test-alpha_gam.r
+~group + mgcv::s(day, k = 6)	tests/full/build/test-alpha_gam.r
+~group + offset(temp)	tests/full/build/test-alpha_gam.r
+~group + s	tests/full/build/test-alpha_gam.r
+~group + s(day)	tests/full/build/test-alpha_gam.r
+~group + s(day, by = group)	tests/full/build/test-alpha_gam.r
+~group + s(day, by = group, k = 6)	tests/full/build/test-alpha_gam.r
+~group + s(day, by = group, k = 6) + (1 | subject)	tests/full/build/test-alpha_gam.r
+~group + s(day, k = 6)	tests/full/build/test-alpha_gam.r
+~group + s(day, k = kk)	tests/full/build/test-alpha_gam.r
+~group + s(nothere)	tests/full/build/test-alpha_gam.r
+~group + s(subject, bs = "re")	tests/full/build/test-alpha_gam.r
+~group + se	tests/full/build/test-alpha_gam.r
+~group + site	tests/full/build/test-alpha_gam.r
+~group + site + s(day, k = 6)	tests/full/build/test-alpha_gam.r
+~group + te(day, temp)	tests/full/build/test-alpha_gam.r
+~group + temp + s(day, k = 6)	tests/full/build/test-alpha_gam.r
+~group:temp	tests/full/build/test-alpha_gam.r
+~lg + s(day, k = 6)	tests/full/build/test-alpha_gam.r
+~mgcv::s(day)	tests/full/build/test-alpha_gam.r
+~ogroup + s(day, k = 6) + s(day, by = ogroup, k = 6)	tests/full/build/test-alpha_gam.r
+~one + s(day)	tests/full/build/test-alpha_gam.r
+~s + day	tests/full/build/test-alpha_gam.r
+~s(`Age (yr)`) + `Body Site`	tests/full/build/test-alpha_gam.r
+~s(day)	tests/full/build/test-alpha_gam.r
+~s(day) + ((1 | subject) + temp)	tests/full/build/test-alpha_gam.r
+~s(day) + (. | subject)	tests/full/build/test-alpha_gam.r
+~s(day) + (0 | subject)	tests/full/build/test-alpha_gam.r
+~s(day) + (1 | subject:group)	tests/full/build/test-alpha_gam.r
+~s(day) + (day + temp || subject)	tests/full/build/test-alpha_gam.r
+~s(day) + (day | subject)	tests/full/build/test-alpha_gam.r
+~s(day) + I(1 | subject)	tests/full/build/test-alpha_gam.r
+~s(day) + s(day, temp, k = 3)	tests/full/build/test-alpha_gam.r
+~s(day) + temp	tests/full/build/test-alpha_gam.r
+~s(day) + temp_na	tests/full/build/test-alpha_gam.r
+~s(day, k = 200)	tests/full/build/test-alpha_gam.r
+~s(day, k = 6) + (0 + day | subject)	tests/full/build/test-alpha_gam.r
+~s(inf)	tests/full/build/test-alpha_gam.r
+~s(outside)	tests/full/build/test-alpha_gam.r
+~t2(day, temp)	tests/full/build/test-alpha_gam.r
+~temp + (1 | pair)	tests/full/build/test-alpha_gam.r
+~temp + s(day, k = 6)	tests/full/build/test-alpha_gam.r
+~ti(day)	tests/full/build/test-alpha_gam.r
+~0 + group + day	tests/full/build/test-alpha_lm_statistic.r
+~0 + group + day + (1 | subject)	tests/full/build/test-alpha_lm_statistic.r
+~1 + (1 | subject)	tests/full/build/test-alpha_lm_statistic.r
+~group * day	tests/full/build/test-alpha_lm_statistic.r
+~group * day + (day | subject)	tests/full/build/test-alpha_lm_statistic.r
+~group * day + (ns(day, 2) | subject)	tests/full/build/test-alpha_lm_statistic.r
+~group * day + diet	tests/full/build/test-alpha_lm_statistic.r
+~group * day + diet + (1 | subject)	tests/full/build/test-alpha_lm_statistic.r
+~group * ns(day, 3) + (1 | subject)	tests/full/build/test-alpha_lm_statistic.r
+~group + day + (day || subject)	tests/full/build/test-alpha_lm_statistic.r
+~group + day + diet	tests/full/build/test-alpha_lm_statistic.r
+~group + day + diet + (1 | subject)	tests/full/build/test-alpha_lm_statistic.r
+~diet + day + (1 | subject)	tests/full/build/test-alpha_lmm_ml.r
+~group + day + (ns(day, 2) || subject)	tests/full/build/test-alpha_lmm_ml.r
+~day + (group | subject)	tests/full/build/test-alpha_slopes.r
+~group * day + (1 + day | subject)	tests/full/build/test-alpha_slopes.r
+~group * day + (1 | subject)	tests/full/build/test-alpha_slopes.r
+~group * day + (1 || subject)	tests/full/build/test-alpha_slopes.r
+~group * day + (splines::ns(day, 2) | subject)	tests/full/build/test-alpha_slopes.r
+~group * ns(day, 3) + (day | subject)	tests/full/build/test-alpha_slopes.r
+~group * ns(day, 3) + (day || subject)	tests/full/build/test-alpha_slopes.r
+~group + (0 + day | subject)	tests/full/build/test-alpha_slopes.r
+~group + (const | subject)	tests/full/build/test-alpha_slopes.r
+~group + (day + group | subject)	tests/full/build/test-alpha_slopes.r
+~group + (day - 1 | subject)	tests/full/build/test-alpha_slopes.r
+~group + (day | subject)	tests/full/build/test-alpha_slopes.r
+~group + (day | subject) + (1 | group)	tests/full/build/test-alpha_slopes.r
+~group + (day | zzz)	tests/full/build/test-alpha_slopes.r
+~group + (day2 | subject)	tests/full/build/test-alpha_slopes.r
+~group + (ns(day, 4) | subject)	tests/full/build/test-alpha_slopes.r
+~group + (zzz | subject)	tests/full/build/test-alpha_slopes.r
+~0 + age	tests/full/build/test-alpha_test.r
+~0 + g + age	tests/full/build/test-alpha_test.r
+~age	tests/full/build/test-alpha_test.r
+~g	tests/full/build/test-alpha_test.r
+~g * age	tests/full/build/test-alpha_test.r
+~g + (1 | subj)	tests/full/build/test-alpha_test.r
+~g + age	tests/full/build/test-alpha_test.r
+~g + age + age2	tests/full/build/test-alpha_test.r
+~g + age + sex	tests/full/build/test-alpha_test.r
+~trt * time + (1 | subject)	tests/full/build/test-alpha_test.r
+~trt + (1 | id)	tests/full/build/test-alpha_test.r
+~trt + (1 | subject)	tests/full/build/test-alpha_test.r
+~trt + (1 | subject) + (1 | trt)	tests/full/build/test-alpha_test.r
+~trt + (1 | zzz)	tests/full/build/test-alpha_test.r
+~trt + time	tests/full/build/test-alpha_test.r
+~trt + time + (1 | subject)	tests/full/build/test-alpha_test.r
+~trt + time + t2 + (1 | subject)	tests/full/build/test-alpha_test.r
+~zzz	tests/full/build/test-alpha_test.r
+~age + age2	tests/full/build/test-ancombc.r
+~age + status	tests/full/build/test-ancombc.r
+~flag	tests/full/build/test-ancombc.r
+~g + z	tests/full/build/test-ancombc.r
+~one	tests/full/build/test-ancombc.r
+~status + nope	tests/full/build/test-ancombc.r
+~two + age	tests/full/build/test-ancombc.r
+~site	tests/full/build/test-ancombc_bias.r
+~site + ph	tests/full/build/test-ancombc_bias.r
+~trt + age	tests/full/build/test-ancombc_bias.r
+~site + ph + smoker	tests/full/build/test-ancombc_posthoc.r
+~status	tests/full/build/test-ancombc_posthoc.r
+~status + age	tests/full/build/test-ancombc_posthoc.r
+~trt4 + age	tests/full/build/test-ancombc_posthoc.r
+~two + status	tests/full/build/test-ancombc_posthoc.r
+~trt	tests/full/build/test-anosim.r
+~grp + s(x)	tests/full/build/test-argument_errors.r
+~x + (1 | k)	tests/full/build/test-argument_errors.r
+~x + (1 | own)	tests/full/build/test-argument_errors.r
+~x + k	tests/full/build/test-argument_errors.r
+~1 + (1 | s)	tests/full/build/test-backward_select.r
+~a * b + x1 + x2 + x3 + x4	tests/full/build/test-backward_select.r
+~a * b + x1 + x2 + x3 + x4 + (1 | s)	tests/full/build/test-backward_select.r
+~g + u + v + (1 | s)	tests/full/build/test-backward_select.r
+~g + v + u + (1 | s)	tests/full/build/test-backward_select.r
+~group * day + (day | s)	tests/full/build/test-backward_select.r
+~group + day + (day || s)	tests/full/build/test-backward_select.r
+~x1	tests/full/build/test-backward_select.r
+~x1 + (1 | s)	tests/full/build/test-backward_select.r
+~x1 + (x1 | s)	tests/full/build/test-backward_select.r
+~x1 + x2	tests/full/build/test-backward_select.r
+~x1 + x2 + (1 | s)	tests/full/build/test-backward_select.r
+~x1 + x2 + x3	tests/full/build/test-backward_select.r
+~b	tests/full/build/test-batch_combat_seq.r
+~g + x	tests/full/build/test-batch_combat_seq.r
+~g2	tests/full/build/test-batch_combat_seq.r
+~flag + age	tests/full/build/test-batch_conqur.r
+~age + cond	tests/full/build/test-batch_correct.r
+~cond	tests/full/build/test-batch_correct.r
+~cond + age	tests/full/build/test-batch_correct.r
+~cond + cond2	tests/full/build/test-batch_correct.r
+~fac	tests/full/build/test-batch_correct.r
+~nope	tests/full/build/test-batch_correct.r
+~. - d	tests/full/build/test-bioenv.r
+~a	tests/full/build/test-bioenv.r
+~a * b	tests/full/build/test-bioenv.r
+~a + Condition(b)	tests/full/build/test-bioenv.r
+~a + b	tests/full/build/test-bioenv.r
+~a + f	tests/full/build/test-bioenv.r
+~a + l	tests/full/build/test-bioenv.r
+~a + log(f)	tests/full/build/test-bioenv.r
+~a + nope	tests/full/build/test-bioenv.r
+~a + one	tests/full/build/test-bioenv.r
+~log(c) + a	tests/full/build/test-bioenv.r
+~g3	tests/full/build/test-c_corners.r
+~A1	tests/full/build/test-capscale.r
+~A1 + A1x2	tests/full/build/test-capscale.r
+~Condition(A1)	tests/full/build/test-capscale.r
+~Management	tests/full/build/test-capscale.r
+~Management + A1	tests/full/build/test-capscale.r
+~Management + Condition(A1)	tests/full/build/test-capscale.r
+~z	tests/full/build/test-capscale.r
+~A1 + Condition(A1)	tests/full/build/test-cca.r
+~A1 + Condition(Use)	tests/full/build/test-cca.r
+~Management + A1 + A1x2	tests/full/build/test-cca.r
+~ManagementHF + ManagementNM + ManagementSF + A1	tests/full/build/test-cca.r
+~a + `b c`	tests/full/build/test-cli.r
+~x + y	tests/full/build/test-cli.r
+~age + sex	tests/full/build/test-coda_lasso.r
+~`Body Site` + `Age (yr)`	tests/full/build/test-corncob.r
+~g + (1 | x)	tests/full/build/test-corncob.r
+~g + h	tests/full/build/test-corncob.r
+~Z	tests/full/build/test-cross_assoc.r
+~age + site	tests/full/build/test-cross_assoc.r
+~z$age[ok] + z$site[ok]	tests/full/build/test-cross_assoc.r
+~group + (1 | group)	tests/full/build/test-da_lm.r
+~group + (1 | nope)	tests/full/build/test-da_lm.r
+~group + (1 | one)	tests/full/build/test-da_lm.r
+~group + (1 | subject)	tests/full/build/test-da_lm.r
+~group + diet	tests/full/build/test-da_lm.r
+~diet * day	tests/full/build/test-da_lm_pairs.r
+~diet + day	tests/full/build/test-da_lm_pairs.r
+~diet + day + (day | subject)	tests/full/build/test-da_lm_pairs.r
+~X - 1	tests/full/build/test-da_plots.r
+~grp + age	tests/full/build/test-da_plots.r
+~grp[ab]	tests/full/build/test-da_plots.r
+~.	tests/full/build/test-da_test.r
+~X[ok, , drop = FALSE] - 1	tests/full/build/test-da_test.r
+~Xo - 1	tests/full/build/test-da_test.r
+~age + g3	tests/full/build/test-da_test.r
+~g3 + age	tests/full/build/test-da_test.r
+~grp + g3	tests/full/build/test-da_test.r
+~grp + nope	tests/full/build/test-da_test.r
+~log(age)	tests/full/build/test-da_test.r
+~g + (1 | g)	tests/full/build/test-deseq2.r
+~w	tests/full/build/test-deseq2.r
+~z + zz	tests/full/build/test-deseq2.r
+~zz	tests/full/build/test-deseq2.r
+~0	tests/full/build/test-design.r
+~Condition(a):g	tests/full/build/test-design.r
+~a + g	tests/full/build/test-design.r
+~a + g:h	tests/full/build/test-design.r
+~g + (1 | h)	tests/full/build/test-design.r
+~g + Condition(1)	tests/full/build/test-design.r
+~g + x | h	tests/full/build/test-design.r
+~0 + grp	tests/full/build/test-dirmult_lm.r
+~f + z	tests/full/build/test-dirmult_lm.r
+~grp + (1 | id)	tests/full/build/test-dirmult_lm.r
+~grp + (1 | nope)	tests/full/build/test-dirmult_lm.r
+~grp + (1 | one)	tests/full/build/test-dirmult_lm.r
+~grp + (age | id)	tests/full/build/test-dirmult_lm.r
+~grp2	tests/full/build/test-dirmult_lm.r
+~grp2 + (1 | id)	tests/full/build/test-dirmult_lm.r
+~trt + ph	tests/full/build/test-dist_test.r
+~D	tests/full/build/test-distance_decay.r
+~log(D)	tests/full/build/test-distance_decay.r
+~log10(D)	tests/full/build/test-distance_decay.r
+~within(D, i)	tests/full/build/test-distance_decay.r
+~xm	tests/full/build/test-distance_decay.r
+~`Body Site` + x	tests/full/build/test-edge_cases.r
+~log(z) + day	tests/full/build/test-edge_cases.r
+~x + (1 + 1 | subj)	tests/full/build/test-edge_cases.r
+~x + (day | subj)	tests/full/build/test-edge_cases.r
+~x + (x + day | subj)	tests/full/build/test-edge_cases.r
+~0 + g	tests/full/build/test-edger.r
+~0 + u + v	tests/full/build/test-edger.r
+~Subject + pH	tests/full/build/test-envfit.r
+~log(N) + zone	tests/full/build/test-envfit.r
+~o18	tests/full/build/test-envfit.r
+~pH	tests/full/build/test-envfit.r
+~pH + Condition(N)	tests/full/build/test-envfit.r
+~pH + nope	tests/full/build/test-envfit.r
+~pH:N	tests/full/build/test-envfit.r
+~g + a	tests/full/build/test-fastancom.r
+~g + a + b	tests/full/build/test-fastancom.r
+~g - 1	tests/full/build/test-fastancom.r
+~grp + z	tests/full/build/test-fastancom.r
+~poly(t, 2)	tests/full/build/test-fastancom.r
+~obs	tests/full/build/test-feature_volatility.r
+~Condition(ph)	tests/full/build/test-forward_select.r
+~WatrCont	tests/full/build/test-forward_select.r
+~f + i	tests/full/build/test-forward_select.r
+~ph	tests/full/build/test-forward_select.r
+~ph + Condition(ph)	tests/full/build/test-forward_select.r
+~ph + k	tests/full/build/test-forward_select.r
+~ph + kind	tests/full/build/test-forward_select.r
+~ph + temp	tests/full/build/test-forward_select.r
+~ph + temp + z1 + z2 + site	tests/full/build/test-forward_select.r
+~ph + temp + z1 + z2 + site + nas	tests/full/build/test-forward_select.r
+~g3 + s(age, k = 5)	tests/full/build/test-kinds.r
+~(1 | subj)	tests/full/build/test-linda.r
+~g + (1 | nope)	tests/full/build/test-linda.r
+~g + (1 | subj) + (1 | c2)	tests/full/build/test-linda.r
+~g + (1 | subj:g)	tests/full/build/test-linda.r
+~g + (x | subj)	tests/full/build/test-linda.r
+~g + c1	tests/full/build/test-linda.r
+~g + c1 + c2	tests/full/build/test-linda.r
+~g + x + (1 | subj)	tests/full/build/test-linda.r
+~g + x + c2	tests/full/build/test-linda.r
+~g + x + x2 + (1 | subj)	tests/full/build/test-linda.r
+~g + z + z2	tests/full/build/test-linda.r
+~log(z)	tests/full/build/test-linda.r
+~Species	tests/full/build/test-log_ratio_plots.r
+~0 + trt	tests/full/build/test-maaslin2.r
+~grp + (1 | id) + (1 | grp)	tests/full/build/test-maaslin2.r
+~grp + (1 | zz)	tests/full/build/test-maaslin2.r
+~grp + age + (1 | id)	tests/full/build/test-maaslin2.r
+~grp + age + age2 + (1 | id)	tests/full/build/test-maaslin2.r
+~trt + age + age2	tests/full/build/test-maaslin2.r
+~grp + (1 | age)	tests/full/build/test-maaslin3.r
+~grp + age + z + (1 | id)	tests/full/build/test-maaslin3.r
+~trt + age + (1 | id)	tests/full/build/test-maaslin3.r
+~trt + age + sex	tests/full/build/test-maaslin3.r
+~I(c(1e+308, -1e+308, 0, 0, 0, 0))	tests/full/build/test-mantel_regression.r
+~WatrCont + Topo + Shrub	tests/full/build/test-mantel_regression.r
+~cbind(x, y) + WatrCont + Topo	tests/full/build/test-mantel_regression.r
+~log(nope2)	tests/full/build/test-mantel_regression.r
+~ph * temp	tests/full/build/test-mantel_regression.r
+~ph + Condition(temp)	tests/full/build/test-mantel_regression.r
+~ph + temp + soil	tests/full/build/test-mantel_regression.r
+~ph + temp + soil + cbind(lat, lon)	tests/full/build/test-mantel_regression.r
+~rank(vec(dist(rep(c(1, 2), 6)))) + rank(vec(dist(rep(1:4, 3))))	tests/full/build/test-mantel_regression.r
+~temp	tests/full/build/test-mantel_regression.r
+~wet + log(temp)	tests/full/build/test-mantel_regression.r
+~gb + age	tests/full/build/test-metagenomeseq.r
+~smoking + site	tests/full/build/test-metagenomeseq.r
+~x + z	tests/full/build/test-mieco.r
+~status + (1 | subj)	tests/full/build/test-mieco_check.r
+~status + Condition(subj)	tests/full/build/test-mieco_check.r
+~status + age + status:age + (age || subj)	tests/full/build/test-mieco_check.r
+~status + splines::ns(age, 2)	tests/full/build/test-mieco_check.r
+~Sex	tests/full/build/test-mieco_resolve.r
+~Sex + `Body Site`	tests/full/build/test-mieco_resolve.r
+~`Body Site`	tests/full/build/test-mieco_resolve.r
+~dx	tests/full/build/test-mieco_resolve.r
+~meta$age	tests/full/build/test-mirkat.r
+~g + (1 | subject)	tests/full/build/test-missing.r
+~g + ph	tests/full/build/test-missing.r
+~ph + age	tests/full/build/test-missing.r
+~`Body Site` + (1 | id)	tests/full/build/test-native_call.r
+~Age(yr)	tests/full/build/test-nonsyntactic_names.r
+~`Age (yr)` + `2nd-visit`	tests/full/build/test-nonsyntactic_names.r
+~`Age (yr)` + `Gut Region`	tests/full/build/test-nonsyntactic_names.r
+~`Treatment Group`	tests/full/build/test-nonsyntactic_names.r
+~pH:water	tests/full/build/test-nonsyntactic_names.r
+~om	tests/full/build/test-ord_biplot.r
+~grp + Condition(block)	tests/full/build/test-pairwise.r
+~grp + block	tests/full/build/test-pairwise.r
+~g * day	tests/full/build/test-pairwise_letters.r
+~ord[, j]	tests/full/build/test-pcoa_biplot.r
+~Condition(site)	tests/full/build/test-permanova.r
+~id	tests/full/build/test-permanova.r
+~k	tests/full/build/test-permanova.r
+~nothere	tests/full/build/test-permanova.r
+~trt * sq	tests/full/build/test-permanova.r
+~trt * visit	tests/full/build/test-permanova.r
+~trt * visit + Condition(visit)	tests/full/build/test-permanova.r
+~trt + Condition(site)	tests/full/build/test-permanova.r
+~trt + ph + ph2	tests/full/build/test-permanova.r
+~trt + trt:visit + Condition(visit)	tests/full/build/test-permanova.r
+~trt + visit	tests/full/build/test-permanova.r
+~trt + visit:ph	tests/full/build/test-permanova.r
+~x + Condition(z)	tests/full/build/test-permanova.r
+~kind	tests/full/build/test-phylo_signal.r
+~pH + k	tests/full/build/test-phylo_signal.r
+~pH + log(t) + nope	tests/full/build/test-phylo_signal.r
+~pH + t	tests/full/build/test-phylo_signal.r
+~t	tests/full/build/test-phylo_signal.r
+~Petal.Width	tests/full/build/test-plot.r
+~Species + Sepal.Width	tests/full/build/test-plot.r
+~Sepal.Length	tests/full/build/test-plot_euler.r
+~Sepal.Width	tests/full/build/test-plot_euler.r
+~Species + Sepal.Length + Sepal.Width	tests/full/build/test-plot_euler.r
+~arm + s(age, by = factor(arm), k = 3)	tests/full/build/test-plot_panels.r
+~arm + s(age, k = 3)	tests/full/build/test-plot_panels.r
+~diet * age	tests/full/build/test-plot_panels.r
+~X + Condition(time)	tests/full/build/test-principal_response_curves.r
+~time + time:treatment	tests/full/build/test-principal_response_curves.r
+~treatment:time + Condition(time)	tests/full/build/test-principal_response_curves.r
+~g + (1 | id)	tests/full/build/test-rademu.r
+~g + year	tests/full/build/test-rademu.r
+~poly(x, 2)	tests/full/build/test-rademu.r
+~observed	tests/full/build/test-random_forest.r
+~g + Condition(x)	tests/full/build/test-rda.r
+~arm + age	tests/full/build/test-resolve_rules.r
+~`Body Site` + ph	tests/full/build/test-result_contract.r
+~sex	tests/full/build/test-result_contract.r
+~sex + (1 | subj)	tests/full/build/test-result_contract.r
+~sex + (ph | subj)	tests/full/build/test-result_contract.r
+~sex + ph	tests/full/build/test-result_contract.r
+~(x | g)	tests/full/build/test-schema_types.r
+~s(x)	tests/full/build/test-schema_types.r
+~splines::ns(x, 3)	tests/full/build/test-schema_types.r
+~x + (1 || g)	tests/full/build/test-schema_types.r
+~x + Condition(g)	tests/full/build/test-schema_types.r
+~x + g	tests/full/build/test-schema_types.r
+~arm * `Body Site` + (1 | subj)	tests/full/build/test-split.r
+~arm * `Body Site` + subj	tests/full/build/test-split.r
+~arm + (1 | subj)	tests/full/build/test-split.r
+~arm + s(age, k = 4)	tests/full/build/test-split.r
+~diet * `Body Site` + age	tests/full/build/test-split.r
+~diet + poly(age, 2)	tests/full/build/test-split.r
+~nosuchfun(diet)	tests/full/build/test-split.r
+~batch	tests/full/build/test-split_da.r
+~diet	tests/full/build/test-split_da.r
+~diet + age	tests/full/build/test-split_da.r
+~age * `Body Site`	tests/full/build/test-split_dist.r
+~arm	tests/full/build/test-split_dist.r
+~arm + Condition(diet)	tests/full/build/test-split_dist.r
+~arm + diet	tests/full/build/test-split_dist.r
+~arm + ph	tests/full/build/test-split_dist.r
+~diet + ph	tests/full/build/test-split_dist.r
+~diet + Condition(ph)	tests/full/build/test-split_ord.r
+~diet + arm	tests/full/build/test-split_ord.r
+~ph + id	tests/full/build/test-split_ord.r
+~Al + Fe	tests/full/build/test-varpart.r
+~Al + Fe + Condition(N + P)	tests/full/build/test-varpart.r
+~Ca	tests/full/build/test-varpart.r
+~Humdepth + pH	tests/full/build/test-varpart.r
+~K	tests/full/build/test-varpart.r
+~K + Ca	tests/full/build/test-varpart.r
+~K + Ca + Condition(Al + Fe)	tests/full/build/test-varpart.r
+~Mg	tests/full/build/test-varpart.r
+~N	tests/full/build/test-varpart.r
+~N + Condition(P)	tests/full/build/test-varpart.r
+~N + P	tests/full/build/test-varpart.r
+~N + P + Al + Fe	tests/full/build/test-varpart.r
+~N + P + Condition(K + Ca + Al + Fe)	tests/full/build/test-varpart.r
+~N + P + K	tests/full/build/test-varpart.r
+~N + P + K + Ca	tests/full/build/test-varpart.r
+~P	tests/full/build/test-varpart.r
+~h	tests/full/build/test-varpart.r
+~SubsDens	tests/full/build/test-varpart_hierarchical.r
+~SubsDens + Topo	tests/full/build/test-varpart_hierarchical.r
+~SubsDens + WatrCont	tests/full/build/test-varpart_hierarchical.r
+~SubsDens + WatrCont + Topo	tests/full/build/test-varpart_hierarchical.r
+~SubsDens + log(WatrCont)	tests/full/build/test-varpart_hierarchical.r
+~Substrate + Shrub	tests/full/build/test-varpart_hierarchical.r
+~Topo	tests/full/build/test-varpart_hierarchical.r
+~nope + SubsDens	tests/full/build/test-varpart_hierarchical.r
+~A1 + Management	tests/full/build/test-vif.r
+~A1 + Management + Condition(Moisture)	tests/full/build/test-vif.r
+~x1 + x2 + grp	tests/full/build/test-vif.r
+~x1 + x2 + x4 + grp	tests/full/build/test-vif.r
+~Condition(age)	tests/full/build/test-wrappers.r
+~age + ph	tests/full/build/test-wrappers.r
+~ph + `my site`	tests/full/build/test-wrappers.r
+~trt * age	tests/full/build/test-wrappers.r
+~trt * ph	tests/full/build/test-wrappers.r
+~trt + Condition(age)	tests/full/build/test-wrappers.r
+~trt + age + `my site`	tests/full/build/test-wrappers.r
+~trt + ph + Condition(`my site` + age)	tests/full/build/test-wrappers.r
+~trt + ph + Condition(age)	tests/full/build/test-wrappers.r
+~grp + s(x, k = 5)	tests/full/cli_probes.r
+~x + day	tests/full/cli_probes.r
+~day + x	tests/full/schema_probes.r
+~g + (1 | s)	tests/full/validation/test-alpha_clme.r
+~g + x + (1 | s)	tests/full/validation/test-alpha_clme.r
+~group + splines::ns(day, 3) + (1 | subject)	tests/full/validation/test-alpha_curves.r
+~group + splines::ns(day, knots = kn, Boundary.knots = bk)	tests/full/validation/test-alpha_curves.r
+~group * day + age	tests/full/validation/test-alpha_emmeans.r
+~group + diet + age	tests/full/validation/test-alpha_emmeans.r
+~splines::ns(day, 3) + group	tests/full/validation/test-alpha_emmeans.r
+~group + s(day, by = group, k = 6) + s(subject, bs = "re")	tests/full/validation/test-alpha_gam.r
+~group + s(day, k = 5) + s(day, subject, bs = "fs", k = 4)	tests/full/validation/test-alpha_gam.r
+~group + temp	tests/full/validation/test-alpha_gam.r
+~s(day, k = 6) + (1 | sid)	tests/full/validation/test-alpha_gam.r
+~s(day, k = 6) + (1 | subject)	tests/full/validation/test-alpha_gam.r
+~s(day, k = 6) + (1 | subject) + (1 | site)	tests/full/validation/test-alpha_gam.r
+~s(group, k = 4L)	tests/full/validation/test-alpha_gam.r
+~s(group, k = 7L)	tests/full/validation/test-alpha_gam.r
+~s(x, z)	tests/full/validation/test-alpha_gam.r
+~s(x, z, k = 5000)	tests/full/validation/test-alpha_gam.r
+~age + sex + g	tests/full/validation/test-alpha_test.r
+~g * t	tests/full/validation/test-alpha_test.r
+~g + t + (1 | s)	tests/full/validation/test-alpha_test.r
+~trt + (1 | one)	tests/full/validation/test-alpha_test.r
+~diet * day + (1 | subject)	tests/full/validation/test-da_lm_pairs.r
+~diet * splines::ns(day, 2)	tests/full/validation/test-da_lm_pairs.r
+~diet + group	tests/full/validation/test-da_lm_pairs.r
+~diet + group + day	tests/full/validation/test-da_lm_pairs.r
+~0 + g3 + sex	tests/full/validation/test-da_test.r
+~g3 * age	tests/full/validation/test-da_test.r
+~grp + age + g3	tests/full/validation/test-da_test.r
+~grp + z + z2	tests/full/validation/test-maaslin3.r
+~sc(tr(vec(dph))) + sc(tr(vec(dtmp))) + sc(tr(vec(dgeo))) + sc(tr(vec(dsoil)))	tests/full/validation/test-mantel_regression.r
+~tr(vec(dph)) + tr(vec(dtmp)) + tr(vec(dgeo)) + tr(vec(dsoil))	tests/full/validation/test-mantel_regression.r
+~grp * x + (1 | subj)	tests/full/validation/test-nonsyntactic_names.r
+~grp * x + Condition(day)	tests/full/validation/test-nonsyntactic_names.r
+~grp * x + day + (1 | subj)	tests/full/validation/test-nonsyntactic_names.r
+~grp + x + Condition(day)	tests/full/validation/test-nonsyntactic_names.r
+~grp + x + day	tests/full/validation/test-nonsyntactic_names.r
+~x + day + load	tests/full/validation/test-nonsyntactic_names.r
+~x + g3	tests/full/validation/test-nonsyntactic_names.r
+~z + g	tests/full/validation/test-nonsyntactic_names.r
+~v	tests/full/validation/test-normalization_factors.r
+~s(x1, x2, k = 10, bs = "tp", fx = FALSE)	tests/full/validation/test-ord_surface.r
+~te(x1, x2, k = c(3, 4), bs = c("tp", "tp"), fx = c(TRUE, FALSE))	tests/full/validation/test-ord_surface.r
+~x1 + x2 + I(x1^2) + I(x2^2) + I(x1 * x2)	tests/full/validation/test-ord_surface.r
+~ph + Condition(site)	tests/full/validation/test-permanova.r
+~time + trt	tests/full/validation/test-permanova.r
+~trt * site + ph	tests/full/validation/test-permanova.r
+~trt + Condition(time)	tests/full/validation/test-permanova.r
+~pH + temp + moisture	tests/full/validation/test-phylo_signal.r
+~Management + A1 + Condition(Moisture)	tests/full/validation/test-plot.r
+~`Body Site` + Age	tests/full/validation/test-rbiom_input.r
+~`body site` + sex	tests/full/validation/test-result_contract.r
+~ph + site	tests/full/validation/test-result_contract.r
+~ph + x	tests/full/validation/test-result_contract.r
+~age + diet	tests/full/validation/test-split.r
+~diet + (1 | subj)	tests/full/validation/test-split.r
+~diet + s(age, k = 4)	tests/full/validation/test-split.r
+~age + Condition(ph)	tests/full/validation/test-split_dist.r
+~age + lon	tests/full/validation/test-split_eco.r
+~Substrate + Topo	tests/full/validation/test-varpart_hierarchical.r
+~. + (1 | ZooID)	vignettes/articles/case_animal_elephants.Rmd
+~1 + (1 | ZooID)	vignettes/articles/case_animal_elephants.Rmd
+~GI_6wks + (1 | ZooID)	vignettes/articles/case_animal_elephants.Rmd
+~Species * ZooNo	vignettes/articles/case_animal_elephants.Rmd
+~Species + ZooNo	vignettes/articles/case_animal_elephants.Rmd
+~african$GI_6wks	vignettes/articles/case_animal_elephants.Rmd
+~km	vignettes/articles/case_animal_elephants.Rmd
+~meta$Species	vignettes/articles/case_animal_elephants.Rmd
+~tot.t3.ng.dl	vignettes/articles/case_animal_elephants.Rmd
+~Na + K + Ca + Cl + HCO3_CO3	vignettes/articles/case_aquatic_saline_lakes.Rmd
+~Salinity + pH + SamplingDepth	vignettes/articles/case_aquatic_saline_lakes.Rmd
+~dist	vignettes/articles/case_aquatic_saline_lakes.Rmd
+~type * Region * Salinity	vignettes/articles/case_aquatic_saline_lakes.Rmd
+~group + abx_use	vignettes/articles/case_human_macs_hiv.Rmd
+~group1 + abx_use	vignettes/articles/case_human_macs_hiv.Rmd
+~status + abx_use	vignettes/articles/case_human_macs_hiv.Rmd
+~Treatment + pH + P + Al + Ca + Cu + Fe + K + Mg + Mn + Zn	vignettes/articles/case_soil_succession.Rmd
+~community + site	vignettes/articles/case_soil_succession.Rmd
+~groups	vignettes/articles/compositional.Rmd
+~Sepal.Length + Sepal.Width	vignettes/ordination.Rmd
+~Sepal.Length + Sepal.Width + Condition(Species)	vignettes/ordination.Rmd
+~Species + Condition(Sepal.Width)	vignettes/ordination.Rmd
+~Petal.Length + Petal.Width + Species	vignettes/stat_tests.Rmd
