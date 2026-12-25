@@ -1288,6 +1288,33 @@ For the owner; none is settled.
   by a column called "group" loses the groups in `pairwise_letters()`
   (name it `split_group`?). The build tier with both programs, 62,812
   results; Python, 830.
+- 2026-12-25: **the decisions, built** ([core_linalg.md](core_linalg.md),
+  [core_random.md](core_random.md), "Decided and built"):
+  `ancombc()` warns once a call when its EM stops at `max_iters`
+  (`mieco_not_converged`: covariates, `max_iters`, `tol`) — **93% of
+  calls on simulated tables warn at the default 100**, 45% at 1,000, 3% at
+  10,000: for the owner, whether the default should rise;
+  `metagenomeseq()` on `la_glm_fit()` (its zero part is `glm.fit()`'s to
+  the bit; outputs move by 1e-14, with `shrink_zero` 3e-11, `tau` 4e-9);
+  the last seven private quantiles (only `longitudinal.c`, 4e-14, and
+  `edger.c`, 1e-12 in p-values, moved); `secom_*()` on the shared
+  seeding; `ancombc_dunnett()`'s draws in a fixed order (gcc's, so no
+  stored value moved); `assembly_processes()`'s two null models on
+  separate streams.
+- 2026-12-25: **the tarball** ([tarball_size.md](tarball_size.md)): with
+  vignettes, 5,848,394 bytes by GitHub's job before any saving. Saved
+  without a decision: `inst/schema` out (157 kB), Zstandard's decoder
+  without its comments (170 kB; the same object code), the vignettes'
+  and README's figures as 256-colour palettes (293 kB). A plain
+  `R CMD build` is then 5,088,300 here; `sh data-raw/cran_tarball.sh`
+  (pngquant, zopfli) gives **4,857,844**, and the CI job runs it.
+  **For the owner:** `--strip-roxygen` (the roxygen comments of `R/`,
+  which are `man/`'s text a second time: 758 kB; installed code and help
+  identical) gives 4,134,801; else `ordination` and `stat_tests` to the
+  website and NEWS split, about 430 kB together. Vendoring moxi's
+  dataset and BIOM code will add about 45 kB, and the compressor when
+  moxi files are written.
+  The build tier with both programs, 62,833 results; Python, 830.
 
 ## Where the samples are (decided 2026-12-25, the owner)
 
