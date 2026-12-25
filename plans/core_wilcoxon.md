@@ -320,3 +320,26 @@ digits can write `signif(x, 7)`, which is all it does for two samples.
   in the fourth digit of normal intervals and estimates. The core has no intervals here;
   `alpha_wilcoxon()`'s are its own.
 - Only Linux x86-64 was run.
+
+
+## Decided (2026-12-25, the owner)
+
+1. **Fixed definitions, in R 4.6's form** (exact p-values with ties below
+   50 values, zeros ranked), whatever the user's R: option (a). Not
+   R-devel's ties at 7 digits.
+2. **Paired differences (and differences from `mu`) tie when only
+   rounding separates them**: the tolerance of 8 eps of the largest
+   value, as above. Changes results: NEWS.
+3. **Zeros keep their ranks at every size**, at 50 pairs and more too.
+   Changes results: NEWS.
+
+To do, once the core's arithmetic is in doubles alone (the two touch the
+same files): the rules in `src/core/stats_tests.c`; `da_wilcox_p()`,
+`signrank_p()` and their callers on the core's functions, so that every
+binding has one; `tests/full/*/test-core_stats.r` comparing again, with
+exact permutation distributions and with the R versions that are right
+(up to 4.5 where there are no ties, R-devel for the tails that 4.6 loses),
+in place of the tolerance of `Inf` for R 4.6 and later; the comments in
+`R/da_tests.r` and `src/core/wilcox_dist.c` that say R's `pwilcox()` was
+wrong "until 4.6.2" (4.6.2 has it still), and the help pages' "as R 4.6.0
+and later".

@@ -1017,3 +1017,7 @@ For the owner; none is settled.
   definitions in R 4.6's form (recommended); let paired differences tie
   when only rounding separates them (8 eps); rank zeros at 50 pairs and
   more too.
+- 2026-12-25: the owner on Wilcoxon: fixed definitions in R 4.6's form;
+  paired differences tie when only rounding separates them; zeros ranked
+  at every size ([core_wilcoxon.md](core_wilcoxon.md), "Decided"). To be
+  built after the doubles-only change.
