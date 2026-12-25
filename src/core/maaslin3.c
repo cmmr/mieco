@@ -67,6 +67,7 @@
 //     blocks of draws, in a fixed order.
 
 #include "maaslin3.h"
+#include "linalg.h"
 
 #define M3_NORM_NONE    0
 #define M3_NORM_PERCENT 1
@@ -150,30 +151,13 @@ static void m3_column (int f, double *y, int prevalence) {
 
 
 //======================================================
-// The logistic model's pieces, as R's binomial()
-// family's (its outputs): the inverse link and its
-// derivative saturate beyond |eta| = 30.
+// The logistic model's inverse link, as R's binomial()
+// family's (its outputs): it saturates beyond |eta| = 30.
 //======================================================
 static inline double lg_inv (double eta) {
   double e = eta < -30 ? DBL_EPSILON : (eta > 30 ? 1 / DBL_EPSILON : exp(eta));
   return e / (1 + e);
 }
-
-static inline double lg_mueta (double eta) {
-  if (eta > 30 || eta < -30) return DBL_EPSILON;
-  double e = exp(eta);
-  return e / ((1 + e) * (1 + e));
-}
-
-// The binomial deviance residual, 2 w (y log(y / mu) + (1 - y) log((1 - y) / (1 - mu))).
-static inline double bin_dev (double y, double mu, double w) {
-  double r = 0;
-  if (y != 0) r += y * log(y / mu);
-  if (y != 1) r += (1 - y) * log((1 - y) / (1 - mu));
-  return 2 * w * r;
-}
-
-
 
 //======================================================
 // Shared state of the workers.
@@ -222,84 +206,48 @@ static double m3_xsd_of (const double *x, const int *rows, int n, int copies) {
 // (P), returns the warnings: 1 not converged, 2 fitted
 // probabilities numerically 0 or 1.
 //======================================================
-// glm_work_t is in mieco_core.h (metagenomeseq.c shares m3_glm()).
+typedef struct {
+  double *mu, *eta, *rinv, *work;
+  int    *iwork;                        // P
+} glm_work_t;
 
+static size_t m3_glm_doubles (int n, int P) {
+  return 2 * (size_t) n + (size_t) P * P + la_glm_wlen(n, P);
+}
 
-int m3_glm (
+static void m3_glm_init (glm_work_t *w, double *mem, int *imem, int n, int P) {
+  w->mu    = mem;  mem += n;
+  w->eta   = mem;  mem += n;
+  w->rinv  = mem;  mem += (size_t) P * P;
+  w->work  = mem;
+  w->iwork = imem;
+}
+
+static int m3_glm (
     const double *X, int n, int P, const double *y, double a, glm_work_t *w,
     double *coef, double *se ) {
 
-  int    nc = a > 0 ? 3 : 1;          // copies of each sample
-  double wr[3] = { 1, a, a };
-  double *eta = w->eta, *mu = w->mu;  // per copy (first iteration), else copy 0
-
-  #define YR(r, s) ((r) == 0 ? y[s] : ((r) == 1 ? 1.0 : 0.0))
-
-  // Starting values: mustart = (w y + 1/2) / (w + 1), eta = logit(mustart).
-  mi_sum_t dold = { 0, 0 };
-  for (int r = 0; r < nc; r++)
-    for (int s = 0; s < n; s++) {
-      double ms = (wr[r] * YR(r, s) + 0.5) / (wr[r] + 1);
-      double e  = log(ms / (1 - ms));
-      eta[s + (size_t) n * r] = e;
-      mu[s + (size_t) n * r]  = lg_inv(e);
-      mi_sum_add(&dold, bin_dev(YR(r, s), mu[s + (size_t) n * r], wr[r]));
-    }
-  double devold = mi_sum_get(dold);
-
-  int conv = 0, shared = 0;
-  for (int it = 1; it <= 25; it++) {
-
-    for (int s = 0; s < n; s++) {
-      double W = 0, WZ = 0;
-      for (int r = 0; r < nc; r++) {
-        size_t i  = s + (size_t) n * (shared ? 0 : r);
-        double me = lg_mueta(eta[i]);
-        double v  = mu[i] * (1 - mu[i]);
-        double z  = eta[i] + (YR(r, s) - mu[i]) / me;
-        double w2 = wr[r] * me * me / v;
-        W  += w2;
-        WZ += w2 * z;
-      }
-      double sw = sqrt(W);
-      for (int j = 0; j < P; j++) w->xw[s + (size_t) n * j] = sw * X[s + (size_t) n * j];
-      w->zw[s] = sw * (WZ / W);
-    }
-
-    double rss;
-    flm_decompose(&w->q, w->xw, n, NULL, n, P, 1e-11);
-    flm_fit(&w->q, w->zw, w->qty, w->b, &rss);
-
-    mi_sum_t dv = { 0, 0 };
-    for (int s = 0; s < n; s++) {
-      double e = 0;
-      for (int j = 0; j < P; j++) if (!mi_isnan(w->b[j])) e += X[s + (size_t) n * j] * w->b[j];
-      eta[s] = e;
-      mu[s]  = lg_inv(e);
-    }
-    shared = 1;
-    for (int r = 0; r < nc; r++)
-      for (int s = 0; s < n; s++) mi_sum_add(&dv, bin_dev(YR(r, s), mu[s], wr[r]));
-    double dev = mi_sum_get(dv);
-
-    if (fabs(dev - devold) / (fabs(dev) + 0.1) < 1e-8) { conv = 1; break; }
-    devold = dev;
-  }
-  #undef YR
+  la_glm_t g;
+  memset(&g, 0, sizeof g);
+  g.family = &la_binomial_logit;
+  g.x      = X;      g.y  = y;
+  g.n      = n;      g.p  = P;
+  g.both   = a;      g.alias = NAN;
+  g.coef   = coef;   g.mu = w->mu;   g.eta = w->eta;
+  int status = la_glm_fit(&g, w->work, w->iwork), at;
+  for (int j = 0; j < P; j++) { se[j] = NAN; if (status) coef[j] = NAN; }
+  if (status) return 1;                      // # nocov: a finite design has a fit
 
   // Standard errors from the last weighted QR, dispersion 1.
-  int rank = w->q.rank;
-  for (int j = 0; j < P; j++) { coef[j] = w->b[j]; se[j] = NAN; }
-  for (int k = 0; k < rank; k++) {
+  int k = g.rank;
+  for (int j = 0; j < k * k; j++) w->rinv[j] = j % (k + 1) == 0;
+  la_backsolve(g.qr.qr, g.qr.n, k, w->rinv, k, k, 1, 0, &at);
+  for (int i = 0; i < k; i++) {
     double ss = 0;
-    for (int m = k; m < rank; m++) { double v = w->q.rinv[k + (size_t) P * m]; ss += v * v; }
-    se[w->q.pivot[k]] = sqrt(ss);
+    for (int m = i; m < k; m++) { double v = w->rinv[i + (size_t) k * m]; ss += v * v; }
+    se[g.qr.pivot[i]] = sqrt(ss);
   }
-
-  int warn = conv ? 0 : 1;
-  double eps10 = 10 * DBL_EPSILON;
-  for (int s = 0; s < n; s++) if (mu[s] > 1 - eps10 || mu[s] < eps10) { warn |= 2; break; }
-  return warn;
+  return (g.converged ? 0 : 1) | (g.fitted_01 ? 2 : 0);
 }
 
 
@@ -622,13 +570,7 @@ static void *m3_worker (void *arg) {
   // Prevalence, fixed effects.
   glm_work_t gw;
   if (m3_prev) {
-    gw.xw  = mem; mem += (size_t) n * P;
-    gw.zw  = mem; mem += n;
-    gw.qty = mem; mem += n;
-    gw.eta = mem; mem += 3 * (size_t) n;
-    gw.mu  = mem; mem += 3 * (size_t) n;
-    gw.b   = mem; mem += P;
-    flm_init(&gw.q, mem, piv, n, P, 0);  mem += flm_doubles(n, P, 0);
+    m3_glm_init(&gw, mem, piv, n, P);  mem += m3_glm_doubles(n, P);
   }
 
   // Prevalence, a random intercept.
@@ -842,7 +784,7 @@ void maaslin3_fit(
   int nt = threads_for(n_thr, (double) D * n * (P + 2) * (grp ? 40 : 4) * (m3_prev ? 10 : 1), 1e6);
 
   m3_mem_sz = 3 * (size_t) n + 3 * (size_t) P + (size_t) P * P + (size_t) n * P + flm_doubles(n, P, 0) + 16;
-  if (m3_prev) m3_mem_sz += (size_t) n * P + 8 * (size_t) n + P + flm_doubles(n, P, 0);
+  if (m3_prev) m3_mem_sz += m3_glm_doubles(n, P);
   if (m3_prev && grp) m3_mem_sz += J + n + 3 * ((size_t) P + 1) + 8 * ((size_t) P + 1) + 2 * ((size_t) P + 1) * (P + 1);
   if (!m3_prev && grp) m3_mem_sz += lmm_design_doubles(n, P, J) + lmm_doubles(n, P, J);
   m3_imem_sz = 4 * (size_t) n + 2 * ((size_t) J + 1) + 2 * (size_t) P + 8;

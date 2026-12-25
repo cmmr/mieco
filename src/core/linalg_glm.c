@@ -84,11 +84,33 @@ static int predict (la_glm_t *g, const double *b) {
   return valid;
 }
 
-static double deviance (const la_glm_t *g) {
+// mu2: the means of the two samples that stand beside each one (g->both), or
+// NULL where they are its own.
+static double deviance (const la_glm_t *g, const double *mu2) {
   mi_sum_t s = { 0, 0 };
   for (int i = 0; i < g->n; i++)
     mi_sum_add(&s, g->family->dev_resid(response(g, i), g->mu[i], g->weights ? g->weights[i] : 1));
+  if (g->both > 0)
+    for (int i = 0; i < g->n; i++) {
+      mi_sum_add(&s, g->family->dev_resid(1, mu2 ? mu2[0] : g->mu[i], g->both));
+      mi_sum_add(&s, g->family->dev_resid(0, mu2 ? mu2[1] : g->mu[i], g->both));
+    }
   return mi_sum_get(s);
+}
+
+// The working weight and response of such a sample, its own and theirs in
+// one: least squares has the same normal equations either way.
+static void add_both (const la_glm_t *g, int i, const double *eta2, const double *mu2, double *w, double *z) {
+  const la_family_t *f = g->family;
+  double W = *w * *w, WZ = *w * *z;
+  for (int r = 0; r < 2; r++) {
+    double eta = eta2 ? eta2[r] : g->eta[i], mu = mu2 ? mu2[r] : g->mu[i], me = f->mu_eta(eta);
+    double w2  = g->both * (me * me) / f->variance(mu);
+    W  += w2;
+    WZ += w2 * (eta + ((r == 0) - mu) / me);
+  }
+  *w = sqrt(W);
+  *z = WZ / *w;
 }
 
 int la_glm_fit(la_glm_t *g, double *work, int *iwork) {
@@ -136,8 +158,14 @@ int la_glm_fit(la_glm_t *g, double *work, int *iwork) {
       if (!mi_isfinite(g->eta[i]) || (f->valid_mu && !f->valid_mu(g->mu[i]))) return LA_GLM_NO_START;
     }
   }
-  int have_old = g->start != NULL;
-  dev_old = deviance(g);
+  // (Of the samples beside each, all alike: the success, the failure.)
+  double eta2[2], mu2[2];
+  for (int r = 0; r < 2 && g->both > 0; r++) {
+    eta2[r] = f->linkfun(f->mustart(r == 0, g->both));
+    mu2[r]  = f->linkinv(eta2[r]);
+  }
+  int have_old = g->start != NULL, apart = g->both > 0 && !have_old;
+  dev_old = deviance(g, apart ? mu2 : NULL);
 
   for (int it = 1; it <= maxit; it++) {
 
@@ -156,6 +184,7 @@ int la_glm_fit(la_glm_t *g, double *work, int *iwork) {
       double off = g->offset ? g->offset[i] : 0;
       w[i] = sqrt(pw * (me * me) / v);
       z[m] = ((g->eta[i] - off) + (g->y[i] - g->mu[i]) / me) * w[i];
+      if (g->both > 0) add_both(g, i, apart ? eta2 : NULL, apart ? mu2 : NULL, &w[i], &z[m]);
       m++;
     }
     if (m == 0) return LA_GLM_NO_OBS;
@@ -174,7 +203,8 @@ int la_glm_fit(la_glm_t *g, double *work, int *iwork) {
     if (status) return status;
 
     int valid = predict(g, b);
-    dev = deviance(g);
+    dev   = deviance(g, NULL);
+    apart = 0;
     g->boundary = 0;
 
     // Back towards the last coefficients, by halves, from a step that
@@ -183,7 +213,7 @@ int la_glm_fit(la_glm_t *g, double *work, int *iwork) {
       if (!have_old || k >= maxit) return LA_GLM_START;
       for (int j = 0; j < p; j++) b[j] = (b[j] + old[j]) / 2;
       valid = predict(g, b);
-      dev   = deviance(g);
+      dev   = deviance(g, NULL);
       g->boundary = 1;
     }
 

@@ -155,6 +155,8 @@ typedef struct {
   double  epsilon;          // glm.control()'s (0: 1e-8)
   int     maxit;            // (0: 25)
   double  alias;            // What an aliased column's coefficient is.
+  double  both;             // Binomial, no prior weights or offset: each sample stands for two more
+                            // of this weight, a success and a failure (0: not), in the same row.
 
   // Out: arrays of the caller's, NULL for those not wanted but coef, mu,
   // and eta.

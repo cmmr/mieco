@@ -1487,7 +1487,36 @@ static void test_linalg_inner (void) {
   CHECK(la_optimize(quartic, &calls, 0, 3, 1e-9) == 1.4346037944208505);
 }
 
+// la_glm_fit()'s `both`: the same fit as with its samples written out, each
+// beside a success and a failure of that weight.
+static void test_glm_both (void) {
+  enum { N = 14 };
+  double x[2 * N], y[N], X[6 * N], Y[3 * N], w[3 * N];
+  double coef[2][2], mu[3 * N], eta[3 * N], work[600];
+  int    iwork[2];
+  for (int i = 0; i < N; i++) {
+    x[i] = 1;  x[i + N] = (i * 5) % N - 4.5;  y[i] = i > 3 && i != 9;
+    for (int r = 0; r < 3; r++) {
+      X[i + N * r] = 1;  X[i + N * (r + 3)] = x[i + N];
+      Y[i + N * r] = r == 0 ? y[i] : r == 1;
+      w[i + N * r] = r == 0 ? 1 : 0.15;
+    }
+  }
+  la_glm_t a, b;
+  memset(&a, 0, sizeof a);
+  a.family = &la_binomial_logit;
+  a.p = 2;  a.mu = mu;  a.eta = eta;  a.alias = NAN;
+  b = a;
+  a.x = x;  a.y = y;  a.n = N;      a.coef = coef[0];  a.both = 0.15;
+  b.x = X;  b.y = Y;  b.n = 3 * N;  b.coef = coef[1];  b.weights = w;
+  CHECK(la_glm_wlen(3 * N, 2) <= 600);
+  CHECK(la_glm_fit(&a, work, iwork) == LA_OK && a.converged && la_glm_fit(&b, work, iwork) == LA_OK);
+  CHECK(a.iter == b.iter && fabs(a.deviance - b.deviance) < 1e-13 * b.deviance);
+  for (int j = 0; j < 2; j++) CHECK(fabs(coef[0][j] - coef[1][j]) < 1e-13 * fabs(coef[1][j]));
+}
+
 static void test_linalg (void) {
+  test_glm_both();
   if (MI_GUARD()) test_linalg_inner();
   CHECK(mi_end() == MI_OK);
 }
