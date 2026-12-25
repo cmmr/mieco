@@ -103,7 +103,9 @@
       if (isTRUE(.Machine$longdouble.digits > 53))
         expect_identical(c(tr$mean1, tr$mean2), c(mean(a), mean(b)))
       else
-        expect_true(maxrel(c(tr$mean1, tr$mean2), c(mean(a), mean(b))) < 4e-15)
+        # (Held to the size of the values, not of the mean: where they
+        # cancel, the core's sum is the exact one and R's plain one isn't.)
+        expect_true(all(abs(c(tr$mean1, tr$mean2) - c(mean(a), mean(b))) <= 4e-16 * c(max(abs(a)), max(abs(b)))))
       expect_true(maxrel(tr$cohen_d, mean(d) / sd(d)) < 1e-14)
     }
     invisible(r)
