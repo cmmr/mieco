@@ -708,7 +708,7 @@ native functions to R's:
   are in English natively, and in the session's language in R.
 
 - An argument that is not given and has no default: `metric` in
-  `alpha_div()` and `beta_div()` has R's own words, in English, and the class
+  `alpha_div()` and `beta_div()`, and `x` in `pairwise_letters()`, has R's own words, in English, and the class
   that R gave such an error before 4.5. Without `counts`, `mpd()`, `beta_mpd()`
   and the like warn too in R, of "restarting interrupted promise evaluation".
 - `metric` as a matrix of one name: used natively; R can't compare it.

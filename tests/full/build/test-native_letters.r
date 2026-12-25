@@ -112,7 +112,9 @@ bad <- list(null = NULL, na = NA, na_text = NA_character_, two = c(0.1, 0.2), te
 # (`alpha` as a matrix: base R's own error, of a comparison.)
 agree(lapply(bad[names(bad) != 'matrix'], function (v) list(alpha = v)), x = inputs$adjusted)
 for (a in c('column', 'decreasing', 'sweep', 'order_by')) agree(lapply(bad, function (v) stats::setNames(list(v), a)), x = inputs$adjusted, info = a)
-agree(list(none = list(), alpha = list(alpha = 2), column = list(x = 1, column = 1:2)))
+agree(list(alpha = list(alpha = 2), column = list(x = 1, column = 1:2)))
+# (Without `x`, base R's own error, whose class changed in R 4.5.)
+expect_identical(call_outcome(native_call('pairwise_letters'))$message, call_outcome(pairwise_letters())$message)
 
 
 # The algorithm: patterns of up to 9 groups, every one of 4 ==================
