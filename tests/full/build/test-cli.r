@@ -32,7 +32,8 @@ runs <- function (...) {
   expect_identical(r$status, 0L, info = paste(c(..., r$said), collapse = ' '))
   r
 }
-tsv(fx$counts, 'counts.tsv')
+tsv(t(fx$counts), 'counts.tsv')
+tsv(fx$counts, 'rows.tsv')
 tsv(fx$meta, 'meta.tsv')
 
 
@@ -125,8 +126,7 @@ local({
   expect_identical(val('permanova', 'groups', '@home.tsv::x')$input, list(file = 'home.tsv', part = 'x'))
   expect_identical(val('permanova', 'dm', '@d.json')$input, list(file = 'd.json'))
   expect_identical(val('permanova', 'dm', 'a::b::c')$input, list(file = 'a::b', part = 'c'))
-  expect_identical(val('bray', 'margin', '2')$value, 2)
-  expect_identical(val('bray', 'margin', 'two')$value, 'two')
+  expect_identical(val('permanova', 'by', 'two')$value, 'two')
   expect_identical(val('plot_scatter', 'legend', 'false')$value, FALSE)
   expect_identical(val('plot_scatter', 'legend', 'bottom')$value, 'bottom')
   expect_identical(val('tsne', 'perplexity', 'auto')$value, 'auto')
@@ -178,13 +178,28 @@ local({
   bad('has rows without an id', 'id\ta', '\t1')
   bad('has columns without a name', 'id\ta\t', 'S1\t1\t2')
 
-  read <- function (wants, ...) { put('t.tsv', ...); cli_read(list(file = 't.tsv'), wants, 'x') }
-  # Integers when all of the table is; BIOM's text, with its taxonomy.
-  expect_identical(read('counts', 'id\ta\tb', 'S1\t1\t0', 'S2\t3\t4'), matrix(c(1L, 3L, 0L, 4L), 2, dimnames = list(c('S1', 'S2'), c('a', 'b'))))
-  expect_identical(read('counts', 'id\ta', 'S1\t1.0'), matrix(1, 1, dimnames = list('S1', 'a')))
-  b <- read('counts', '# Constructed from biom file', '#OTU ID\tS1\tS2\ttaxonomy', 'F1\t1\t2\tk__B; p__F')
-  expect_identical(b, structure(matrix(1:2, 1, dimnames = list('F1', c('S1', 'S2'))), biom = TRUE))
+  read <- function (wants, ..., samples = NULL) { put('t.tsv', ...); cli_read(list(file = 't.tsv', samples = samples), wants, 'x') }
+  # Integers when all of the table is. A table of counts comes with its
+  # samples in rows, from either side.
+  sides <- function (m, side) structure(m, side = side)
+  tab   <- c('id\ta\tb', 'x\t1\t0', 'y\t3\t4')
+  xy    <- matrix(c(1L, 3L, 0L, 4L), 2, dimnames = list(c('x', 'y'), c('a', 'b')))
+  expect_identical(read('counts', tab), sides(t(xy), 'columns'))
+  expect_identical(read('counts', tab, samples = 'columns'), sides(t(xy), 'columns'))
+  expect_identical(read('counts', tab, samples = 'rows'), sides(xy, 'rows'))
+  expect_identical(read('matrix', tab), xy)
+  expect_identical(read('counts', 'id\ta', 'x\t1.0'), sides(matrix(1, 1, dimnames = list('a', 'x')), 'columns'))
   expect_error(read('counts', 'id\ta\tb', 'S1\t1\t0', 'S2\t3\tx'), 'has "x", which is not a number, in column "b" of "S2"')
+  # BIOM's text, with its taxonomy: the header says where the samples are.
+  biom <- c('# Constructed from biom file', '#OTU ID\tS1\tS2\ttaxonomy', 'F1\t1\t2\tk__B; p__F')
+  b    <- sides(matrix(1:2, 2, dimnames = list(c('S1', 'S2'), 'F1')), 'columns')
+  expect_identical(read('counts', biom), b)
+  expect_identical(read('counts', biom, samples = 'columns'), b)
+  expect_error(read('counts', biom, samples = 'rows'), 'leave out --samples rows', class = 'mieco_input_error')
+  # Counts or an ordination, which --out writes with "sample" first.
+  expect_error(read(c('counts', 'ordination'), 'sample\tPC1\tPC2', 'S1\t1\t0'), 'say where its samples are', class = 'mieco_input_error')
+  expect_identical(attr(read(c('counts', 'ordination'), 'sample\tPC1\tPC2', 'S1\t1\t0', samples = 'rows'), 'side'), 'rows')
+  expect_identical(attr(read(c('counts', 'ordination'), tab), 'side'), 'columns')
 
   # Distances: square, or a row per pair.
   d <- structure(c(0.1, 0.2, 0.3), Size = 3L, Labels = c('a', 'b', 'c'), Diag = FALSE, Upper = FALSE, class = 'dist')
@@ -227,7 +242,7 @@ local({
   expect_error(cli_read(list(file = 'm.tsv'), 'result', 'x'), 'is not a result file')
   expect_error(cli_read(list(file = 'none'), 'result', 'x'), 'there is no file "none"')
   con <- gzfile('t.gz', 'wb'); writeBin(c(as.raw(c(0xEF, 0xBB, 0xBF)), charToRaw('id\ta\nS1\t5\n')), con); close(con)
-  expect_identical(cli_read(list(file = 't.gz'), 'counts', 'x'), matrix(5L, 1, dimnames = list('S1', 'a')))
+  expect_identical(cli_read(list(file = 't.gz'), 'matrix', 'x'), matrix(5L, 1, dimnames = list('S1', 'a')))
   writeBin(as.raw(c(0x61, 0, 0x62)), 'zero.tsv')
   expect_error(cli_read(list(file = 'zero.tsv'), 'counts', 'x'), 'is not a text file')
   writeBin(as.raw(c(0x61, 0xff, 0x62)), 'latin.tsv')
@@ -242,11 +257,10 @@ local({
   # The metadata of the samples that the call has.
   d <- data.frame(row.names = c('a', 'b', 'c'), g = 1:3)
   m <- matrix(1, 2, 2, dimnames = list(c('c', 'a'), c('x', 'y')))
-  expect_identical(cli_samples(list(data = d, x = m), NULL), d[c('c', 'a'), , drop = FALSE])
-  expect_identical(cli_samples(list(data = d, x = t(m)), 2), d[c('c', 'a'), , drop = FALSE])
-  expect_identical(cli_samples(list(data = d, y = d, x = c(b = 1)), NULL), d['b', , drop = FALSE])
-  expect_identical(cli_samples(list(data = d, x = m[0, ]), NULL), d)
-  expect_null(cli_samples(list(x = m), NULL))
+  expect_identical(cli_samples(list(data = d, x = m)), d[c('c', 'a'), , drop = FALSE])
+  expect_identical(cli_samples(list(data = d, y = d, x = c(b = 1))), d['b', , drop = FALSE])
+  expect_identical(cli_samples(list(data = d, x = m[0, ])), d)
+  expect_null(cli_samples(list(x = m)))
 
   # Trees are written so that every reader gives their names back.
   tr <- read_tree("((A_1:1,'it''s':0.1)x_y:0.5,C:3);", underscores = TRUE)
@@ -266,7 +280,11 @@ local({
   # No argument has the name of one of the program's own flags, or one that
   # starts as they do. No type of argument is without its place in the help.
   args <- unique(unlist(lapply(c(fns, paste0('plot_mieco_', plot_kinds()), 'plot_split'), function (f) names(formals(get(f, ns))))))
-  expect_identical(intersect(args, names(CLI_FLAGS)), 'cpus')
+  # (`samples` is plot_curve()'s too, which takes no table of counts.)
+  expect_identical(sort(intersect(args, names(CLI_FLAGS))), c('cpus', 'samples'))
+  own <- Filter(function (fn) 'samples' %in% names(cli_specs(fn)), setdiff(fns, names(CLI_REASONS)))
+  expect_identical(own, 'plot_curve')
+  expect_false(any(vapply(cli_specs('plot_curve'), cli_sided, NA)))
   expect_false(any(grepl('^(plot|data|tree)[.]', args)))
   types <- unique(unlist(lapply(c(list(PARAM_SPECS), FN_PARAMS), function (s) unlist(lapply(s, `[[`, 'type')))))
   expect_identical(setdiff(types, c(names(CLI_PLACES), 'dots', 'function')), character(0))
@@ -350,18 +368,14 @@ local({
   r <- runs('alpha_test', '--x', 'sh.tsv', '--test', 'kruskal', '--groups', 'g3', '--data', 'meta.tsv')
   expect_identical(r$out, want)
 
-  # Features in rows: by --margin, or BIOM's header.
+  # Samples in columns, by default and by BIOM's header, or in rows.
   b <- t(fx$counts)
-  tsv(b, 'turned.tsv')
   put('biom.tsv', '# Constructed from biom file', paste(c('#OTU ID', colnames(b)), collapse = '\t'), paste(rownames(b), apply(b, 1, paste, collapse = '\t'), sep = '\t'))
   want <- readLines('sh.tsv')
-  expect_identical(runs('shannon', '--counts', 'turned.tsv', '--margin', '2')$out, want)
-  expect_identical(runs('shannon', '--counts', 'biom.tsv')$out, want)
-  expect_identical(runs('shannon', '--counts', 'biom.tsv', '--margin', '2')$out, want)
-  fails(2L, 'give --margin 2', 'da_wilcoxon', '--counts', 'turned.tsv', '--groups', 'grp', '--data', 'meta.tsv')
-  expect_identical(sub('\t.*', '', runs('normalize', '--counts', 'turned.tsv', '--margin', '2', '--norm', 'percent')$out[1:2]), c('feature', 'F1'))
-  expect_identical(sub('\t.*', '', runs('normalize', '--counts', 'counts.tsv', '--norm', 'percent')$out[1:2]), c('sample', 'S1'))
-
+  expect_identical(want, sub('\n$', '', cli_table_text(as.data.frame(shannon(fx$counts)))))
+  for (w in list(c('counts.tsv', '--samples', 'columns'), c('rows.tsv', '--samples', 'rows'), 'biom.tsv', c('biom.tsv', '--samples=columns')))
+    expect_identical(runs('shannon', '--counts', w)$out, want, info = paste(w, collapse = ' '))
+  fails(2L, 'leave out --samples rows', 'shannon', '--counts', 'biom.tsv', '--samples', 'rows')
   # A moxi file has all three: table, metadata and tree.
   moxi <- system.file('extdata', 'example.moxi', package = 'mieco')
   x    <- read_moxi(moxi)
@@ -369,16 +383,15 @@ local({
   runs('shannon', '--counts', moxi, '--out', 'sh4.tsv')
   runs('alpha_cor', '--x', 'sh4.tsv', '--groups', 'age', '--data', moxi)
   runs('pca', '--counts', moxi, '--norm', 'clr', '--plot', 'm.pdf', '--plot.groups', 'habitat')
-  expect_identical(sub('\t.*', '', runs('count_rollup', '--counts', paste0(moxi, '::16s'), '--feature-groups', 'Phylum')$out[[1]]), 'sample')
+  expect_identical(sub('\t.*', '', runs('count_rollup', '--counts', paste0(moxi, '::16s'), '--feature-groups', 'Phylum')$out[[1]]), 'feature')
   expect_true(startsWith(runs('root_midpoint', '--tree', moxi)$out, '('))
 
   runs('faith', '--counts', moxi, '--tree', moxi)
   put('u.nwk', gsub("[' ]", '', cli_newick(mieco::ex_tree)))
   expect_identical(cli_read(list(file = 'u.nwk'), 'tree', 'tree')$tip.label, mieco::ex_tree$tip.label)
-  tsv(mieco::ex_counts, 'ec.tsv')
+  tsv(t(mieco::ex_counts), 'ec.tsv')
   runs('faith', '--counts', 'ec.tsv', '--tree', 'u.nwk', '--tree.underscores')
-  tsv(t(mieco::ex_counts), 'turned4.tsv')
-  runs('plot_tree', '--tree', 'u.nwk', '--values', 'turned4.tsv::Nose', '--plot', 'tr.pdf')
+  runs('plot_tree', '--tree', 'u.nwk', '--values', 'ec.tsv::Nose', '--plot', 'tr.pdf')
   runs('pcoa', '--dm', 'bray.json', '--out', 'pcoa.tsv')
   expect_identical(runs('envfit', '--ord', 'pcoa.tsv', '--formula', '~ x', '--data', 'meta.tsv')$out,
                    sub('\n$', '', cli_table_text(as.data.frame(envfit(pcoa(dm), formula = ~ x, data = fx$meta)))))
@@ -403,6 +416,138 @@ local({
   runs('rarefy', '--counts', 'counts.tsv', '--depth', '30', '--call', 'rare.json')
   expect_identical(runs('run', 'rare.json', '--null', 'depth')$out, runs('rarefy', '--counts', 'counts.tsv')$out)
   runs('coda_dendrogram', '--counts', 'counts.tsv', '--null', 'legend', '--plot', 'd.pdf')
+})
+
+
+#------------------------------------------------------------------------------
+# Where the samples are (plans/cli.md): --samples, tables written back, the
+# check of the side, and the record.
+#------------------------------------------------------------------------------
+local({
+  text  <- function (x) sub('\n$', '', cli_table_text(x))
+  turn  <- function (x) as.matrix(utils::read.delim(text = x, row.names = 1, check.names = FALSE))
+  cols  <- c('--counts', 'counts.tsv')
+  rows  <- c('--counts', 'rows.tsv', '--samples', 'rows')
+  biom  <- c('--counts', 'biom.tsv')
+
+  # A table is written back as it came: the same numbers from either side.
+  for (fn in c('rarefy', 'normalize', 'filter_features', 'replace_zeros', 'alr', 'ilr', 'combat')) {
+    x <- suppressMessages(eval(SCHEMA_PROBES[[fn]], fx))
+    m <- as.matrix(mieco_plain(x))
+    for (side in CLI_SIDES) {
+      r <- runs(cli_command(fn, SCHEMA_PROBES[[fn]], fx, '.', side), '--result', 'back.json', '--out', '-')$out
+      expect_identical(r, text(if (side == 'rows') id_frame(m, 'sample') else id_frame(t(m), 'feature')), info = paste(fn, side))
+      # In a result file the samples are in rows, whatever the table.
+      expect_identical(cli_plain(cli_result_read('back.json', 'x')$value), cli_plain(x), info = paste(fn, side))
+    }
+  }
+  expect_identical(runs('normalize', '--norm', 'percent', biom)$out, runs('normalize', '--norm', 'percent', cols)$out)
+
+  # What one command writes, the next one reads: with the same flags, or as a
+  # result, whose samples need no flag. From a moxi or a result file, a table
+  # is written with samples in columns, or as the flag says.
+  want <- text(as.data.frame(shannon(rarefy(fx$counts, 30))))
+  runs('rarefy', '--depth', '30', cols, '--out', 'r1.tsv', '--result', 'r1.json')
+  runs('rarefy', '--depth', '30', rows, '--out', 'r2.tsv')
+  expect_identical(runs('shannon', '--counts', 'r1.tsv')$out, want)
+  expect_identical(runs('shannon', '--counts', 'r2.tsv', '--samples', 'rows')$out, want)
+  for (w in list(character(0), c('--samples', 'columns'), c('--samples', 'rows')))
+    expect_identical(runs('shannon', '--counts', 'r1.json', w)$out, want)
+  moxi <- system.file('extdata', 'example.moxi', package = 'mieco')
+  for (f in c('r1.json', moxi)) {
+    k <- runs('normalize', '--norm', 'percent', '--counts', f)$out
+    r <- runs('normalize', '--norm', 'percent', '--counts', f, '--samples', 'rows')$out
+    expect_identical(sub('\t.*', '', c(k[[1L]], r[[1L]])), c('feature', 'sample'), info = f)
+    expect_equal(turn(r), t(turn(k)), info = f)
+  }
+
+  # Several tables; functions that have no `margin`; tips from a table.
+  same <- function (a, b) expect_identical(runs(a)$out, runs(b)$out, info = paste(a, collapse = ' '))
+  tsv(t(fx$counts[, 1:6]), 'a.tsv'); tsv(t(fx$counts[, 7:12]), 'b.tsv')
+  tsv(fx$counts[, 1:6], 'ar.tsv');   tsv(fx$counts[, 7:12], 'br.tsv')
+  same(c('coinertia', '--x', 'a.tsv', '--y', '@b.tsv'), c('coinertia', '--x', 'ar.tsv', '--y', '@br.tsv', '--samples', 'rows'))
+  same(c('cross_assoc', '--x', 'a.tsv', '--y', '@b.tsv'), c('cross_assoc', '--x', 'ar.tsv', '--y', '@br.tsv', '--samples', 'rows'))
+  dia <- c('--groups', 'grp', '--data', 'meta.tsv', '--n_axes', '1', '--call', 'dia.json', '--out', '-')
+  same(c('diablo', '--counts', 'a=a.tsv', 'b=b.tsv', dia), c('diablo', '--counts', 'a=ar.tsv', 'b=br.tsv', '--samples', 'rows', dia))
+  expect_identical(lapply(json_parse(cli_text('dia.json', 'x'))$inputs$counts$tables, `[[`, 'samples'), list(a = 'rows', b = 'rows'))
+  tips <- mieco::ex_counts[, 1:4]
+  tsv(t(tips), 'tips.tsv'); tsv(tips, 'tipsr.tsv'); put('ex.nwk', sub('\n', '', cli_newick(mieco::ex_tree)))
+  same(c('prune_tree', '--tree', 'ex.nwk', '--tips', '@tips.tsv'), c('prune_tree', '--tree', 'ex.nwk', '--tips', '@tipsr.tsv', '--samples', 'rows'))
+  # (An ordination as text could be counts: --samples is asked for.)
+  runs('pcoa', '--dm', 'bray.json', '--out', 'o.tsv')
+  fails(2L, 'say where its samples are', 'coinertia', '--x', 'o.tsv', '--y', '@b.tsv')
+  runs('coinertia', '--x', 'o.tsv', '--y', '@br.tsv', '--samples', 'rows')
+
+  # The check: the samples are looked for on both sides, whatever was said.
+  test <- c('da_wilcoxon', '--groups', 'grp', '--data', 'meta.tsv')
+  want <- runs(test, cols)$out
+  expect_identical(runs(test, rows)$out, want)
+  fails(2L, '--counts: the samples of the metadata are in the rows of the table, not in its columns: give --samples rows.', test, '--counts', 'rows.tsv')
+  fails(2L, 'give --samples rows.', test, '--counts', 'rows.tsv', '--samples', 'columns')
+  fails(2L, '--counts: the samples of the metadata are in the columns of the table, not in its rows: give --samples columns.', test, cols, '--samples', 'rows')
+  put('biomr.tsv', sub('^id', '#OTU ID', readLines('rows.tsv')))
+  fails(2L, 'give --samples rows.', test, '--counts', 'biomr.tsv')
+  r <- cli_try(test, '--counts', 'rows.tsv', '--messages', 'json')
+  expect_identical(json_parse(r$said)$arg, 'samples')
+  r <- cli_try('check', test, '--counts', 'rows.tsv')
+  expect_identical(json_parse(paste(r$out, collapse = '\n'))$problems[[1L]]$arg, 'samples')
+  # Samples known from other files; features from a tree.
+  tsv(fx$meta['grp'], 'grp.tsv')
+  fails(2L, 'the samples are in the rows of the table', 'da_wilcoxon', '--groups', '@grp.tsv', '--counts', 'rows.tsv')
+  tsv(mieco::ex_counts, 'ecr.tsv')
+  fails(2L, 'the tips of the tree are in the columns of the table, where its samples should be: give --samples rows.', 'faith', '--counts', 'ecr.tsv', '--tree', 'ex.nwk')
+  runs('faith', '--counts', 'ecr.tsv', '--tree', 'ex.nwk', '--samples', 'rows')
+  # Two tables that no flag fits; a record can.
+  dia <- c('diablo', '--counts', 'a=a.tsv', 'b=br.tsv', dia)
+  fails(2L, '--counts b: the samples of the metadata are in the rows of the table, not in its columns, as those of --counts a are.', dia)
+  rec <- json_parse(cli_text('dia.json', 'x'))
+  rec$inputs$counts$tables$a <- list(file = 'a.tsv', samples = 'columns')
+  put('dia2.json', json_text(rec))
+  expect_identical(runs('run', 'dia2.json')$out, runs('run', 'dia.json')$out)
+  # Names that are on neither side are for the function to refuse.
+  tsv(`rownames<-`(fx$counts, paste0('T', 1:20)), 'other.tsv')
+  r <- cli_try(test, '--counts', 'other.tsv', '--samples', 'rows')
+  expect_identical(r$status, 2L)
+  expect_false(any(grepl('--samples', r$said, fixed = TRUE)))
+
+  # The record says which side it was, and --samples replaces it.
+  side <- function (...) { runs('bray', ..., '--call', 'side.json'); json_parse(cli_text('side.json', 'x'))$inputs$counts }
+  expect_identical(side(cols)[c('file', 'samples')], list(file = 'counts.tsv', samples = 'columns'))
+  expect_identical(names(side(cols)), c('file', 'samples', 'md5'))
+  expect_identical(side(biom)$samples, 'columns')
+  expect_null(side('--counts', moxi, '--samples', 'rows')$samples)
+  expect_identical(side(rows)$samples, 'rows')
+  want <- runs('bray', cols)$out
+  expect_identical(runs('run', 'side.json')$out, want)
+  expect_identical(runs('run', 'side.json', cols)$out, want)
+  expect_false(identical(runs('run', 'side.json', '--samples', 'columns')$out, want))
+  runs('rarefy', '--depth', '30', rows, '--call', 'side.json')
+  expect_identical(runs('run', 'side.json')$out, readLines('r2.tsv'))
+  # A record without it has the default.
+  put('side.json', '{"mieco_call":1,"fn":"bray","inputs":{"counts":{"file":"counts.tsv"}}}')
+  expect_identical(runs('run', 'side.json')$out, want)
+  put('side.json', '{"mieco_call":1,"fn":"bray","inputs":{"counts":{"file":"counts.tsv","samples":"left"}}}')
+  fails(2L, 'must have "rows" or "columns"', 'run', 'side.json')
+
+  # --margin is not a flag, in any of its places; --samples where it can't be.
+  fails(2L, '--margin: there is no', 'bray', cols, '--margin', '2')
+  fails(2L, '--samples rows or --samples columns', 'da_test', cols, '--test', 'wilcoxon', '--margin', '1')
+  put('side.json', '{"mieco_call":1,"fn":"bray","inputs":{"counts":{"file":"counts.tsv"}},"args":{"margin":2}}')
+  fails(2L, 'there is no', 'run', 'side.json')
+  net <- cli_command('assoc_network_compare', SCHEMA_PROBES$assoc_network_compare, fx, '.')
+  fails(2L, '--assoc_args: there is no', net, '--assoc_args', 'margin=2')
+  fails(2L, 'has no argument --margin', 'pcoa', '--dm', 'bray.json', '--margin', '2')
+  fails(2L, 'must be "rows" or "columns", not "cols"', 'bray', cols, '--samples', 'cols')
+  fails(2L, '--samples takes 1 value', 'bray', cols, '--samples', 'rows', 'columns')
+  fails(2L, 'pcoa() takes no table of counts', 'pcoa', '--dm', 'bray.json', '--samples', 'rows')
+  fails(2L, 'needs a table of counts', 'composition_power', '--samples', 'rows')
+
+  # The help has the one and not the other.
+  h <- runs('bray', '--help')$out
+  expect_true(any(grepl('--samples rows|columns', h, fixed = TRUE)))
+  expect_false(any(grepl('margin', h)))
+  expect_false(any(grepl('--samples', runs('pcoa', '--help')$out, fixed = TRUE)))
+  expect_true(any(grepl('--samples rows|columns', runs('--help')$out, fixed = TRUE)))
 })
 
 

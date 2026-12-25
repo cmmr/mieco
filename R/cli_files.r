@@ -14,9 +14,10 @@
 #
 # An input is a list: `file`; `part`, what follows "::" (a matrix of a moxi
 # file, a column of a table); and the options that apply to its kind
-# (`categorical`, `numeric`, `levels` and `missing` of a metadata table,
-# `underscores` of a tree). cli_read() returns its object. `wants` says which
-# kinds the argument takes, `arg` is the argument's name for messages.
+# (`samples`, the side they are on in a table of counts, `categorical`,
+# `numeric`, `levels` and `missing` of a metadata table, `underscores` of a
+# tree). cli_read() returns its object. `wants` says which kinds the argument
+# takes, `arg` is the argument's name for messages.
 #------------------------------------------------------------------------------
 MOXI_START <- as.raw(c(0x89, 0x4D, 0x4F, 0x58, 0x49, 0x0D, 0x0A, 0x1A, 0x0A))
 
@@ -85,7 +86,25 @@ cli_read <- function (input, wants, arg) {
   if (!any(c('counts', 'matrix', 'table', 'ordination') %in% wants)) return (cli_values(tab, input, arg, file))
   if ('table' %in% wants && !all(cli_numeric(tab$cells, 'NA') | tab$cells %in% c('', 'NA')))
     return (cli_frame(tab, input, arg, file))
-  cli_matrix(tab, arg, file)
+  x <- cli_matrix(tab, arg, file)
+  if ('counts' %in% wants) cli_side(x, tab, input$samples, 'ordination' %in% wants, bad) else x
+}
+
+
+# A table of counts with its samples in rows, and the side they were on in
+# the file as the attribute `side`. `said` is what --samples or a call record
+# says, or NULL.
+cli_side <- function (x, tab, said, ordination, bad) {
+  if (tab$biom && identical(said, 'rows'))
+    bad('starts with "', tab$corner, '", as a BIOM table does, whose samples are in columns: leave out --samples rows. ',
+        'If the table was turned, and its samples are in rows, give its first header field another name.')
+  # What --out writes of an ordination could be either.
+  if (ordination && is.null(said) && tab$corner == 'sample')
+    bad('starts with "sample", as a table with a row per sample does: say where its samples are, with --samples rows or --samples columns.')
+  side <- said %||% 'columns'
+  if (side == 'columns') x <- t(x)
+  attr(x, 'side') <- side
+  x
 }
 
 
@@ -186,8 +205,7 @@ cli_numbers <- function (x, missing) {
 }
 
 
-# A table of numbers as a matrix. A BIOM table as text is marked, as its
-# samples are in its columns (cli_turn()).
+# A table of numbers as a matrix, as it is written.
 cli_matrix <- function (tab, arg, file) {
   none <- c('', 'NA')
   ok   <- cli_numeric(tab$cells, none) | tab$cells %in% none
@@ -197,9 +215,7 @@ cli_matrix <- function (tab, arg, file) {
       msg_arg(arg), ': the table "', file, '" has "', tab$cells[at[[1L]], at[[2L]]], '", which is not a number, in column "',
       tab$columns[[at[[2L]]]], '" of "', tab$ids[[at[[1L]]]], '".', arg = arg )
   }
-  out <- matrix(cli_numbers(as.vector(tab$cells), none), length(tab$ids), dimnames = list(tab$ids, tab$columns))
-  if (tab$biom) attr(out, 'biom') <- TRUE
-  out
+  matrix(cli_numbers(as.vector(tab$cells), none), length(tab$ids), dimnames = list(tab$ids, tab$columns))
 }
 
 
@@ -359,8 +375,9 @@ cli_table_text <- function (df) {
 
 
 # A result as a data frame whose columns say all: as.data.frame() of a mieco
-# result, and what stands for it for the others.
-cli_table <- function (x, part = NULL, side = 'sample') {
+# result, and what stands for it for the others. A table of the input's kind
+# (rarefied counts) is written with its samples on `side`.
+cli_table <- function (x, part = NULL, side = 'columns') {
 
   if (identical(part, 'matrix')) {
     m <- as.matrix(mieco_plain(x))
@@ -368,12 +385,15 @@ cli_table <- function (x, part = NULL, side = 'sample') {
     names(out)[[1L]] <- ''  # as QIIME 2 writes a distance matrix
     return (out)
   }
-  if (is_mieco(x) && !'table' %in% mieco_kind(x)) return (as.data.frame(x, part = part))
+  if (any(c('table', 'batch') %in% mieco_kind(x))) {
+    m <- as.matrix(mieco_plain(x))
+    return (if (side == 'columns') id_frame(t(m), 'feature') else id_frame(m, 'sample'))
+  }
+  if (is_mieco(x)) return (as.data.frame(x, part = part))
   # (plot_composition() returns what it drew as `table`, beside the rest.)
   if (is.list(x) && is.data.frame(x$table)) x <- x$table
   if (is.data.frame(x)) return (tidy_rows(x, 'plain'))
-  if ('table' %in% mieco_kind(x) || length(dim(x)) == 2L)
-    return (id_frame(as.matrix(mieco_plain(x)), if ('table' %in% mieco_kind(x)) side else 'name'))
+  if (length(dim(x)) == 2L) return (id_frame(as.matrix(mieco_plain(x)), 'name'))
   if (is.list(x) && all(vapply(x, is.atomic, NA)))
     return (data.frame(name = rep(names(x), lengths(x)), value = unlist(x, use.names = FALSE), stringsAsFactors = FALSE))
   if (is.atomic(x)) return (data.frame(

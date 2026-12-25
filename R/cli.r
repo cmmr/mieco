@@ -54,9 +54,15 @@
 #' names one of its matrices), a tree in Newick format, or a result file that
 #' an earlier command wrote. Where an argument also takes column names or
 #' other values, a file is written `@file`, and `@file::column` is one of its
-#' columns. The first column of a table holds the names of its rows. A count
-#' table has its samples in rows, unless `--margin 2` is given or the table
-#' starts with `#OTU ID`, as BIOM tables written as text do.
+#' columns. The first column of a table holds the names of its rows.
+#'
+#' A count table written as text has its features in rows and its samples in
+#' columns, as sequencing pipelines and BIOM write them; `--samples rows` says
+#' that its samples are in rows. (A matrix given to the R functions has them
+#' in rows. The program turns the table, and has no `--margin`.) A table that
+#' is written back, such as rarefied counts, has its samples where the input
+#' had them. Metadata has a row per sample, as have tables of alpha diversity
+#' and ordinations.
 #'
 #' What the command writes:
 #'
@@ -86,7 +92,7 @@
 #'     dir.create(dir)
 #'     counts <- file.path(dir, 'counts.tsv')
 #'     dm     <- file.path(dir, 'bray.json')
-#'     write.table(ex_counts, counts, sep = '\t', quote = FALSE, col.names = NA)
+#'     write.table(t(ex_counts), counts, sep = '\t', quote = FALSE, col.names = NA)
 #'
 #'     # mieco shannon --counts counts.tsv
 #'     mieco_cli(c('shannon', '--counts', counts))
@@ -261,14 +267,15 @@ cli_flags <- function (words) {
 
 #------------------------------------------------------------------------------
 # The flags of the program itself, and how many values each takes. No
-# argument of any function has one of these names (test-cli.r checks);
-# `cpus` is the functions' own, which every command accepts.
+# argument of any function has one of these names (test-cli.r checks), but
+# plot_curve()'s `samples`, which takes no table of counts; `cpus` is the
+# functions' own, which every command accepts.
 #------------------------------------------------------------------------------
 CLI_FLAGS <- list(
   help = c(0, 0), out = c(1, 1), part = c(2, 2), result = c(1, 1), plot = c(1, 1), call = c(1, 1),
   messages = c(1, 1), null = c(1, Inf), cpus = c(1, 1),
   data.categorical = c(1, Inf), data.numeric = c(1, Inf), data.levels = c(2, Inf), data.missing = c(1, Inf),
-  tree.underscores = c(0, 1),
+  tree.underscores = c(0, 1), samples = c(1, 1),
   plot.type = c(1, 1), plot.format = c(1, 1), plot.width = c(1, 1), plot.height = c(1, 1), plot.dpi = c(1, 1) )
 
 # Graphical parameters that every figure takes, beside its own arguments.
@@ -284,6 +291,7 @@ cli_job <- function (fn, flags, record = NULL) {
 
   names_of <- vapply(flags, `[[`, '', 'name')
   own <- names_of %in% names(CLI_FLAGS)
+  if ('samples' %in% names_of && 'samples' %in% names(cli_specs(fn))) own[names_of == 'samples'] <- FALSE
   for (f in flags[own]) {
     n <- CLI_FLAGS[[f$name]]
     if (length(f$values) < n[[1L]] || length(f$values) > n[[2L]])
@@ -300,6 +308,8 @@ cli_job <- function (fn, flags, record = NULL) {
     if (is.na(x) || !is.finite(x) || x < least) stop_input('--', name, ' must be a number of at least ', least, ', not "', v, '".')
     x
   }
+  side <- if (any(own & names_of == 'samples')) values('samples')
+  if (!is.null(side) && !side %in% CLI_SIDES) stop_input('--samples must be "rows" or "columns", not "', side, '".', arg = 'samples')
   if (!is.null(m <- values('messages')) && !m %in% c('text', 'json')) stop_input('--messages must be "text" or "json", not "', m, '".')
 
   # The function's arguments: words, by argument, in the order given.
@@ -343,6 +353,18 @@ cli_job <- function (fn, flags, record = NULL) {
     to <- takes('tree')
     if (!length(to)) stop_input('--tree.underscores needs a tree.')
     for (nm in to) record$inputs[[nm]]$underscores <- under
+  }
+
+  # Where the samples are, for every table of counts.
+  if (!is.null(side)) {
+    if (!any(vapply(specs, cli_sided, NA))) stop_input('--samples: ', fn, '() takes no table of counts.', arg = 'samples')
+    to <- Filter(function (nm) cli_sided(specs[[nm]]), names(record$inputs))
+    if (!length(to)) stop_input('--samples needs a table of counts.', arg = 'samples')
+    for (nm in to) {
+      i <- record$inputs[[nm]]
+      if (is.null(i$tables)) i$samples <- side else i$tables <- lapply(i$tables, function (t) { t$samples <- side; t })
+      record$inputs[[nm]] <- i
+    }
   }
 
   # In the order of the function's arguments, whatever the order given.
@@ -394,7 +416,7 @@ cli_job <- function (fn, flags, record = NULL) {
   # With nothing to write, the table goes to the standard output.
   if (!length(dests) && !figure) out$out <- '-'
 
-  list(record = record, specs = specs, out = out, plot = plot, figure = figure, writes = dests, cpus = {
+  list(record = record, specs = specs, out = out, plot = plot, figure = figure, writes = dests, samples = side, cpus = {
     n <- values('cpus')
     if (!is.null(n)) { if (!grepl('^[1-9][0-9]{0,4}$', n)) stop_input('--cpus must be a whole number of at least 1, not "', n, '".'); as.integer(n) }
   })
@@ -454,7 +476,10 @@ cli_specs <- function (fn, chosen = NULL, kinds = NULL) {
     add(named(c(entry$kinds[[k]]$args, entry$kinds[[k]]$split$args)))
   if (length(entry$split$args)) add(named(entry$split$args))
   if (cli_draws(fn)) add(CLI_GRAPHICS)
-  specs[['...']] <- NULL
+  # (--samples says it, and every table is handed over with samples in rows.)
+  specs[c('...', 'margin')] <- NULL
+  # A table of counts that its type doesn't tell.
+  if (fn == 'prune_tree') specs$tips$forms <- c(specs$tips$forms, 'counts')
   specs
 }
 
@@ -501,12 +526,21 @@ cli_wants <- function (spec) {
     spec$forms )
 }
 
+# Whether an argument takes a file of samples by features, whose samples may
+# be on either side when it is text (plans/cli.md, "Where the samples are").
+CLI_SIDES <- c('rows', 'columns')
+cli_sided <- function (spec) cli_file_form(c(spec, list(name = ''))) != 'no' && 'counts' %in% cli_wants(spec)
+
+cli_no_margin <- function (where = '')
+  stop_input(where, 'there is no `margin` on the command line: --samples rows or --samples columns (the default) says where a table of text has its samples.', arg = 'margin')
+
 
 # The words of each argument as list(inputs, args).
 cli_values_of <- function (fn, words, specs) {
   out <- list(inputs = list(), args = list())
   for (nm in names(words)) {
     spec <- specs[[nm]]
+    if (is.null(spec) && nm == 'margin' && any(vapply(specs, cli_sided, NA))) cli_no_margin('--margin: ')
     if (is.null(spec)) {
       near <- names(specs)[utils::adist(nm, names(specs))[1L, ] <= max(1, nchar(nm) %/% 4)]
       stop_input(fn, '() has no argument --', nm, if (length(near)) paste0('. Did you mean --', near[[1L]], '?') else
@@ -631,14 +665,18 @@ cli_call_check <- function (doc) {
   for (nm in names(doc$inputs)) {
     i <- doc$inputs[[nm]]
     if (!is.list(i) || is.null(i$file) == is.null(i$tables)) stop_input('The call\'s input "', nm, '" needs a `file`, or `tables`.', arg = nm)
+    for (t in if (is.null(i$tables)) list(i) else i$tables)
+      if (is.list(t) && !is.null(t$samples) && !(is.character(t$samples) && length(t$samples) == 1L && t$samples %in% CLI_SIDES))
+        stop_input('The call\'s input "', nm, '" must have "rows" or "columns" as its `samples`.', arg = nm)
   }
   doc[c('fn', 'inputs', 'args')[c('fn', 'inputs', 'args') %in% names(doc)]]
 }
 
 
 # Reads one input: list(value, input), `input` completed with the file's
-# MD5 and, for a result file, the call that made it, from which the input is
-# made again where the file is gone.
+# MD5, the side of a text table that its samples were on, and, for a result
+# file, the call that made it, from which the input is made again where the
+# file is gone.
 cli_input <- function (input, spec, arg) {
 
   if (!is.null(input$tables)) {
@@ -656,6 +694,8 @@ cli_input <- function (input, spec, arg) {
   # A result file has the object, and the call that made it.
   got   <- if (cli_sniff(input$file, arg) == 'json') cli_result_read(input$file, arg)
            else list(value = cli_read(input, cli_wants(spec), arg))
+  input$samples <- attr(got$value, 'side', exact = TRUE)
+  if (!is.null(input$samples)) attr(got$value, 'side') <- NULL
   sum   <- unname(tools::md5sum(input$file))
   if (!is.null(input$md5) && !identical(input$md5, sum))
     warning('The file "', input$file, '" is not the one that the call was made with: its MD5 differs.', call. = FALSE)

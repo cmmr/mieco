@@ -2,7 +2,7 @@
 
 # Every function on the command line: its help; its probe (schema_probes.r)
 # as a command, whose result file must hold what the call returns in R, value
-# for value; and every plot of every kind of result, from a result file.
+# for value, from count tables with their samples in columns and in rows; and every plot of every kind of result, from a result file.
 
 source('../schema_probes.r', local = TRUE)
 source('../cli_probes.r', local = TRUE)
@@ -30,9 +30,12 @@ for (fn in fns) {
 #------------------------------------------------------------------------------
 routers <- paste0('plot_', setdiff(PLOT_NAMES, 'tree'))
 expect_identical(setdiff(fns, c(names(SCHEMA_PROBES), routers)), character(0))
-same <- function (cl, info) {
+same <- function (cl, info, side = 'columns') {
   fn <- as.character(if (identical(cl[[1L]], quote(suppressWarnings))) cl[[2L]][[1L]] else cl[[1L]])
-  r  <- cli_try(cli_command(fn, cl, fx, '.'), '--result', 'out.json', if (cli_draws(fn)) c('--plot', 'f.pdf') else c('--out', 'out.tsv'))
+  cmd <- cli_command(fn, cl, fx, '.', side)
+  # (Without a table of counts, there is one side.)
+  if (side == 'rows' && !'--samples' %in% cmd) return (invisible())
+  r  <- cli_try(cmd, '--result', 'out.json', if (cli_draws(fn)) c('--plot', 'f.pdf') else c('--out', 'out.tsv'))
   expect_identical(r$status, 0L, info = paste(c(info, r$said), collapse = ' '))
   if (r$status != 0L) return (invisible())
   got <- cli_plain(cli_result_read('out.json', 'x')$value)
@@ -40,6 +43,7 @@ same <- function (cl, info) {
   # (A column of whole numbers is read as integers, and ctf() keeps it.)
   if (info %in% 'ctf') expect_equal(got, exp, tolerance = 0, info = info)
   else                 expect_identical(got, exp, info = info)
+  if (side == 'columns') same(cl, info, 'rows')
 }
 grDevices::pdf(NULL)
 for (fn in setdiff(fns, routers))
