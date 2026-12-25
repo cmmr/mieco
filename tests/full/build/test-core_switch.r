@@ -82,7 +82,7 @@ for (eq in c(FALSE, TRUE)) {
   got  <- core_t_tests(do.call(rbind, lapply(sides, function (s) c(summaries(s[[1L]]), summaries(s[[2L]])))), 0.9, eq)
   want <- vapply(sides, function (s) {
     t <- tryCatch(stats::t.test(s[[1L]], s[[2L]], var.equal = eq, conf.level = 0.9), error = function (e) NULL)
-    if (is.null(t) || is.nan(t$statistic)) rep(NaN, 5L) else c(t$statistic, t$parameter, t$p.value, t$conf.int)
+    if (is.null(t)) rep(NaN, 5L) else c(t$statistic, t$parameter, t$p.value, t$conf.int)
   }, numeric(5L))
   near(do.call(rbind, unname(got)), unname(want), 1e-12, paste('var_equal', eq))
 }
@@ -90,7 +90,8 @@ one  <- list(c(1, 2, 4.5), c(3, 3, 3), 7, numeric(0), c(0, 0))
 got  <- core_t_tests(do.call(rbind, lapply(one, summaries)), 0.95)
 t    <- stats::t.test(one[[1L]])
 near(vapply(got, `[[`, 0, 1L), c(t = t$statistic[[1L]], dof = 2, p = t$p.value, ci_lower = t$conf.int[[1L]], ci_upper = t$conf.int[[2L]]), 1e-12)
-expect_true(all(is.nan(do.call(rbind, got)[, -1L])))
+expect_true(all(is.nan(do.call(rbind, got[-2L])[, -1L])))
+expect_identical(got$dof, c(2, NaN, NaN, NaN, 1))
 near(core_t_greater(one[[1L]]), stats::t.test(one[[1L]], alternative = 'greater')$p.value)
 expect_identical(core_t_greater(c(3, 3, 3)), NaN)
 

@@ -635,7 +635,9 @@ da_ttest_values <- function (res, var_equal, conf_level) {
   pooled <- sqrt((q1 + q2) / (m1 + m2 - 2))
   pooled[!(m1 + m2 > 2)] <- NaN
 
-  c(core_t_tests(res[, c(1, 3, 5, 2, 4, 6), drop = FALSE], conf_level, var_equal), list(pooled_sd = pooled))
+  tt <- core_t_tests(res[, c(1, 3, 5, 2, 4, 6), drop = FALSE], conf_level, var_equal)
+  tt$dof[is.nan(tt$t)] <- NaN
+  c(tt, list(pooled_sd = pooled))
 }
 
 

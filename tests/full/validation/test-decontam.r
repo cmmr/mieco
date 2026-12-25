@@ -77,7 +77,10 @@
     expect_identical(res$not_contaminant, r$not_contaminant, info = info)
     for (col in c('freq', 'p_prev', 'p')) {
       expect_true(same_na(res[[col]], r[[col]]), info = paste(info, col))
-      expect_true(rel_diff(res[[col]], r[[col]]) < 1e-12, info = paste(info, col))
+      # (A score is 1 less a number near 1, so one near 0 has an absolute
+      # error of that number's rounding, in decontam as here.)
+      d <- abs(res[[col]] - r[[col]])
+      expect_true(all(d <= 1e-12 * r[[col]] + 2.3e-16, na.rm = TRUE), info = paste(info, col))
     }
     expect_identical(names(res), c(
       'feature', 'freq', 'prev', 'prev_neg', 'prev_pos', 'p_prev', 'p', 'not_contaminant' ))

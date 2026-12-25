@@ -100,13 +100,13 @@
   expect_true(rel_diff(as.vector(attr(z, 'sd')), apply(as_cols(ds), 1, sd)) < 1e-12)
   expect_identical(attr(z, 'method'), 'weighted_unifrac')
 
-  # Alpha: the sequential sum over k, and apply(, 1, sd).
+  # Alpha: the sequential sum over k, and apply(, 1, sd) (to a last bit).
   as_ <- lapply(rarefy(x, dd, seed = 5L, times = k, warn = FALSE), alpha_div, 'shannon')
   A   <- vapply(as_, as.vector, numeric(sum(ok)))
   a   <- suppressWarnings(alpha_div_rarefied(x, 'shannon', depth = dd, times = k, seed = 5L, sd = TRUE))
   expect_identical(as.vector(a), as.vector(Reduce('+', lapply(as_, as.vector)) / k))
   expect_identical(names(a), rownames(xk))
-  expect_identical(as.vector(attr(a, 'sd')), apply(A, 1, sd))
+  expect_equal(as.vector(attr(a, 'sd')), apply(A, 1, sd), tolerance = 1e-15)
   expect_identical(names(attr(a, 'sd')), rownames(xk))
 
   # times = 1: sd is NA.

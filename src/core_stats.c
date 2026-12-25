@@ -108,7 +108,7 @@ SEXP C_core_stats (SEXP sexp_fn, SEXP sexp_x, SEXP sexp_y, SEXP sexp_opts) {
       else        mi_t_test2(X(0), X(1), X(2), X(3), X(4), X(5), 0, o[1] != 0, MI_TWO_SIDED, o[0], &t);
 #undef X
       const double out[5] = { t.statistic, t.df, t.p_value, t.conf[0], t.conf[1] };
-      for (size_t j = 0; j < 5; j++) r[i + N * j] = mi_isnan(t.statistic) ? NAN : out[j];
+      for (size_t j = 0; j < 5; j++) r[i + N * j] = out[j];
     }
     UNPROTECT(1);
     return res;

@@ -55,7 +55,8 @@ core_scale <- function (x, scale = TRUE) {
 # Student's t tests from summaries, one per row of `x`: columns n, mean and
 # variance (t.test(x)), or both sides' (t.test(x, y)). Returns list(t, dof, p,
 # ci_lower, ci_upper), two-sided; all NaN where t.test() stops (too few
-# values, or "data are essentially constant") and where nothing varies.
+# values, or "data are essentially constant"), and all but dof where every
+# value is 0.
 core_t_tests <- function (x, conf_level, var_equal = FALSE) {
   out <- .Call(C_core_stats, 't_tests', x, NULL, c(conf_level, var_equal))
   list(t = out[, 1], dof = out[, 2], p = out[, 3], ci_lower = out[, 4], ci_upper = out[, 5])
