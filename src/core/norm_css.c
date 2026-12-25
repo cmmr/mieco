@@ -242,28 +242,7 @@
 
 #include "mieco_core.h"
 #include "norm_css.h"
-
-
-//======================================================
-// Type 7 quantile of the m sorted values s at probability
-// p (Hyndman & Fan 1996; R's ?quantile): j = floor(1 +
-// (m - 1) p), g its fractional part, (1 - g) s[j] + g
-// s[j + 1], 1-based. Tied neighbours give that value.
-//======================================================
-double css_quantile7(const double *s, int m, double p) {
-
-  double idx = 1 + (m - 1) * p;
-  double j   = floor(idx);
-  double g   = idx - j;
-  int    lo  = (int) j - 1;
-
-  if (lo >= m - 1) return s[m - 1];
-  if (lo < 0)      lo = 0;                // # nocov (p >= 0)
-  if (g <= 0)      return s[lo];
-  double a = s[lo], b = s[lo + 1];
-  if (a == b) return a;
-  return (1 - g) * a + g * b;
-}
+#include "stats.h"
 
 
 static int css_cmp(const void *a, const void *b) {
@@ -358,7 +337,7 @@ static void *css_row_worker(void *arg) {
     // Each sample's quantile at seq(0, 1, length.out = L)[r].
     double p = (L > 1) ? r / den : 0;
     for (int k = 0; k < n; k++)
-      buf[k] = fabs(ref - css_quantile7(css_sv + css_off[k], CSS_M(k), p));
+      buf[k] = fabs(ref - mi_quantile_sorted(css_sv + css_off[k], CSS_M(k), p));
     css_d[r] = css_median(buf, n);
   }
   return NULL;
@@ -445,7 +424,7 @@ int css_factors(
   double eps = DBL_EPSILON;
   for (int k = 0; k < n; k++) {
     int    m = CSS_M(k);
-    double q = css_quantile7(css_sv + off[k], m, pct);
+    double q = mi_quantile_sorted(css_sv + off[k], m, pct);
     mi_sum_t sum = { 0, 0 };
     for (int e = beg[k]; e < end[k]; e++) {
       double x = val[e] - eps;

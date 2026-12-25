@@ -111,7 +111,9 @@ static double beta_integral (double N, double x, double y, double lam) {
   return v * sum;
 }
 
-void mi_beta_tails (double a, double b, dd_t x, dd_t y, mi_tails_t *t) {
+// `wanted`: the tail that is asked for (0 lower, 1 upper), where it is known
+// to be asked for by itself and not as a logarithm; else -1.
+static void beta_tails (double a, double b, dd_t x, dd_t y, int wanted, mi_tails_t *t) {
   int swap;
   if (a <= 1 && b <= 1) swap = x.h > y.h;
   else                  swap = b <= 1;
@@ -156,12 +158,23 @@ void mi_beta_tails (double a, double b, dd_t x, dd_t y, mi_tails_t *t) {
   }
   t->upper = swap;
   t->e     = mi_beta_front(a, b, x, y);
+  if (wanted == !swap && a > 1 && b > 1 && t->e.h < -45) {
+    // This tail is below 2 exp(-45) (at the mean f is at most (a + 1) / a),
+    // so the other one is 1.
+    t->f = t->tail = t->slope = 0;
+    t->other = 1;
+    return;
+  }
   t->f     = a >= BETA_QUAD_AB && b >= BETA_QUAD_AB
            ? beta_integral(a + b, x.h, y.h, lam.h)
            : beta_fraction(a, b, x.h, y.h, lam.h);
   t->tail  = mi_exp_dd(t->e, t->f);
   t->other = 1 - t->tail;
   t->slope = 1 / t->f;
+}
+
+void mi_beta_tails (double a, double b, dd_t x, dd_t y, mi_tails_t *t) {
+  beta_tails(a, b, x, y, -1, t);
 }
 
 
@@ -268,7 +281,7 @@ double mi_pbeta (double x, double a, double b, int lower_tail, int log_p) {
     return x < 1 / (1 + b / a) ? MI_PLEFT(lower_tail, log_p) : MI_PRIGHT(lower_tail, log_p);
   }
   mi_tails_t t;
-  mi_beta_tails(a, b, dd_set(x, 0), dd_sum2(1, -x), &t);
+  beta_tails(a, b, dd_set(x, 0), dd_sum2(1, -x), log_p ? -1 : !lower_tail, &t);
   return mi_tail_value(&t, lower_tail, log_p);
 }
 
@@ -350,7 +363,7 @@ double mi_qt (double p, double n, int lower_tail, int log_p) {
 }
 
 // The odds of an F's beta(df1 / 2, df2 / 2): x df1 / df2.
-static dd_t f_odds (double x, double df1, double df2) {
+dd_t mi_f_odds (double x, double df1, double df2) {
   dd_t u = dd_prod2(x, df1);
   if (u.h < 1e290 && u.h > 1e-270) return dd_div(u, dd_set(df2, 0));
   return dd_mul_d(dd_div(dd_set(x, 0), dd_set(df2, 0)), df1);
@@ -376,7 +389,7 @@ double mi_pf (double x, double df1, double df2, int lower_tail, int log_p) {
     mi_gamma_tails(df / 2, u, &t);
     return mi_tail_value(&t, lo, log_p);
   }
-  dd_t r = f_odds(x, df1, df2);
+  dd_t r = mi_f_odds(x, df1, df2);
   if (!(r.h > 0))        return MI_PLEFT(lower_tail, log_p);
   if (!mi_isfinite(r.h)) return MI_PRIGHT(lower_tail, log_p);
   tails_at_odds(df1 / 2, df2 / 2, r, &t);
@@ -413,7 +426,7 @@ double mi_df (double x, double df1, double df2, int give_log) {
   if (inf1)      e = mi_gamma_front(df2 / 2, dd_div(dd_set(df2 / 2, 0), dd_set(x, 0)));
   else if (inf2) e = mi_gamma_front(df1 / 2, dd_prod2(x, df1 / 2));
   else {
-    dd_t r = f_odds(x, df1, df2), N = dd_add_d(r, 1);
+    dd_t r = mi_f_odds(x, df1, df2), N = dd_add_d(r, 1);
     e = mi_beta_front(df1 / 2, df2 / 2, dd_div(r, N), dd_div(dd_set(1, 0), N));
   }
   e = dd_sub(e, dd_log(dd_set(x, 0)));

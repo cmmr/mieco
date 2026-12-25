@@ -55,6 +55,7 @@ void   mi_scale(const double *x, size_t n, size_t p, int center, int scale,
 double mi_median(const double *x, int n, int na_rm, double *work);
 double mi_mean_trim(const double *x, int n, double trim, double *work);
 void   mi_quantile(const double *x, int n, const double *probs, int np, double *out, double *work);  // type = 7
+double mi_quantile_sorted(const double *x, int n, double p);   // The same, of n >= 1 sorted values; 0 <= p <= 1.
 
 double mi_mad(const double *x, int n, double *work);
 double mi_bw_nrd0(const double *x, int n, double *work);   // NaN for fewer than two values.

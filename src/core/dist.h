@@ -39,6 +39,14 @@ double mi_df(double x, double df1, double df2, int give_log);   // The F density
 double mi_pf(double x, double df1, double df2, int lower_tail, int log_p);
 double mi_qf(double p, double df1, double df2, int lower_tail, int log_p);
 
+/* --- dist_noncentral.c --- */
+// R's of the same names with `ncp`. (An infinite df or ncp: NaN, as in R, but
+// for pt()'s, and pf()'s df2.)
+double mi_pt_nc(double x, double n, double ncp, int lower_tail, int log_p);
+double mi_pchisq_nc(double x, double df, double ncp, int lower_tail, int log_p);
+double mi_pf_nc(double x, double df1, double df2, double ncp, int lower_tail, int log_p);
+double mi_pbeta_nc(double x, double a, double b, double ncp, int lower_tail, int log_p);
+
 /* --- dist_discrete.c --- */
 double mi_pnbinom(double x, double size, double prob, int lower_tail, int log_p);
 double mi_qnbinom(double p, double size, double prob, int lower_tail, int log_p);

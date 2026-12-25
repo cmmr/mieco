@@ -92,9 +92,12 @@ int la_qr(la_qr_t *q, double tol, double *work) {
     la_scal(m, 1 / s, x);
     x[0] += 1;
 
+    double dots[4];
     for (int j = l + 1; j < p; j++) {
       double *y = &QR(l, j);
-      la_axpy(m, -la_dot(m, x, y) / x[0], x, y);
+      int     c = (j - l - 1) % 4;        // Four columns' products at once.
+      if (c == 0) la_dot4(m, x, y, n, p - j < 4 ? p - j : 4, dots);
+      la_axpy(m, -dots[c] / x[0], x, y);
       if (norm[j] == 0) continue;
       double r = fabs(y[0]) / norm[j];
       double t = 1 - r * r;               // The share of the norm^2 left.
@@ -139,7 +142,33 @@ static void reflect (const la_qr_t *q, int j, double *y) {
   for (int i = 1; i < m; i++) d += x[i] * y[j + i];
   double t = -d / head;
   y[j] += t * head;
-  for (int i = 1; i < m; i++) y[j + i] += t * x[i];
+  la_axpy(m - 1, t, x + 1, y + j + 1);
+}
+
+// The same for four columns of Y at once, whose sums don't wait on each other.
+static void reflect4 (const la_qr_t *q, int j, double *Y) {
+
+  double head = q->qraux[j];
+  if (head == 0) return;
+
+  int           m = q->n - j;
+  const double *x = q->qr + (size_t) q->n * j + j;
+  double       *y[4], d[4];
+  for (int c = 0; c < 4; c++) y[c] = Y + (size_t) q->n * c + j;
+
+  double d0 = head * y[0][0], d1 = head * y[1][0], d2 = head * y[2][0], d3 = head * y[3][0];
+  for (int i = 1; i < m; i++) {
+    d0 += x[i] * y[0][i];
+    d1 += x[i] * y[1][i];
+    d2 += x[i] * y[2][i];
+    d3 += x[i] * y[3][i];
+  }
+  d[0] = d0;  d[1] = d1;  d[2] = d2;  d[3] = d3;
+  for (int c = 0; c < 4; c++) {
+    double t = -d[c] / head;
+    y[c][0] += t * head;
+    la_axpy(m - 1, t, x + 1, y[c] + 1);
+  }
 }
 
 static int reflections (const la_qr_t *q, int k) {
@@ -153,6 +182,13 @@ void la_qr_qty(const la_qr_t *q, int k, double *y) {
 
 void la_qr_qy(const la_qr_t *q, int k, double *y) {
   for (int j = reflections(q, k) - 1; j >= 0; j--) reflect(q, j, y);
+}
+
+void la_qr_qy_cols(const la_qr_t *q, int k, int cols, double *Y) {
+  int c = 0;
+  for (; c + 4 <= cols; c += 4)
+    for (int j = reflections(q, k) - 1; j >= 0; j--) reflect4(q, j, Y + (size_t) q->n * c);
+  for (; c < cols; c++) la_qr_qy(q, k, Y + (size_t) q->n * c);
 }
 
 

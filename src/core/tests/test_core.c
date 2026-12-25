@@ -10,6 +10,7 @@
 #include "select.h"
 #include "formula.h"
 #include "dist_values.h"
+#include "noncentral_values.h"
 #include "stats.h"
 #include "stats_values.h"
 #include "wilcoxon_values.h"
@@ -1488,7 +1489,36 @@ static void test_linalg_inner (void) {
   CHECK(la_optimize(quartic, &calls, 0, 3, 1e-9) == 1.4346037944208505);
 }
 
+// la_glm_fit()'s `both`: the same fit as with its samples written out, each
+// beside a success and a failure of that weight.
+static void test_glm_both (void) {
+  enum { N = 14 };
+  double x[2 * N], y[N], X[6 * N], Y[3 * N], w[3 * N];
+  double coef[2][2], mu[3 * N], eta[3 * N], work[600];
+  int    iwork[2];
+  for (int i = 0; i < N; i++) {
+    x[i] = 1;  x[i + N] = (i * 5) % N - 4.5;  y[i] = i > 3 && i != 9;
+    for (int r = 0; r < 3; r++) {
+      X[i + N * r] = 1;  X[i + N * (r + 3)] = x[i + N];
+      Y[i + N * r] = r == 0 ? y[i] : r == 1;
+      w[i + N * r] = r == 0 ? 1 : 0.15;
+    }
+  }
+  la_glm_t a, b;
+  memset(&a, 0, sizeof a);
+  a.family = &la_binomial_logit;
+  a.p = 2;  a.mu = mu;  a.eta = eta;  a.alias = NAN;
+  b = a;
+  a.x = x;  a.y = y;  a.n = N;      a.coef = coef[0];  a.both = 0.15;
+  b.x = X;  b.y = Y;  b.n = 3 * N;  b.coef = coef[1];  b.weights = w;
+  CHECK(la_glm_wlen(3 * N, 2) <= 600);
+  CHECK(la_glm_fit(&a, work, iwork) == LA_OK && a.converged && la_glm_fit(&b, work, iwork) == LA_OK);
+  CHECK(a.iter == b.iter && fabs(a.deviance - b.deviance) < 1e-13 * b.deviance);
+  for (int j = 0; j < 2; j++) CHECK(fabs(coef[0][j] - coef[1][j]) < 1e-13 * fabs(coef[1][j]));
+}
+
 static void test_linalg (void) {
+  test_glm_both();
   if (MI_GUARD()) test_linalg_inner();
   CHECK(mi_end() == MI_OK);
 }
@@ -2265,6 +2295,45 @@ static void test_frame (void) {
 }
 
 
+//======================================================
+// The noncentral distributions: exact values
+// (noncentral_values.h), limits and special values.
+//======================================================
+static double nc_eval (const char *fn, double x, double a, double b, double ncp, int lower, int lg) {
+  if (strcmp(fn, "pt") == 0)     return mi_pt_nc(x, a, ncp, lower, lg);
+  if (strcmp(fn, "pchisq") == 0) return mi_pchisq_nc(x, a, ncp, lower, lg);
+  if (strcmp(fn, "pf") == 0)     return mi_pf_nc(x, a, b, ncp, lower, lg);
+  return mi_pbeta_nc(x, a, b, ncp, lower, lg);
+}
+
+static void test_noncentral (void) {
+  double worst = 0;
+  int    n = (int) (sizeof(NC_VALUES) / sizeof(NC_VALUES[0]));
+  for (int k = 0; k < n; k++) {
+    double v = nc_eval(NC_VALUES[k].fn, NC_VALUES[k].x, NC_VALUES[k].a, NC_VALUES[k].b, NC_VALUES[k].ncp,
+                       NC_VALUES[k].lower, NC_VALUES[k].log);
+    double e = fabs(v - NC_VALUES[k].value) / fabs(NC_VALUES[k].value);
+    if (e > worst) worst = e;
+    if (!(e <= 2e-14)) {
+      n_fail++;
+      fprintf(stderr, "FAILED %s(%.17g, %g, %g, %g; lower %d, log %d): off by %.2g\n", NC_VALUES[k].fn, NC_VALUES[k].x,
+              NC_VALUES[k].a, NC_VALUES[k].b, NC_VALUES[k].ncp, NC_VALUES[k].lower, NC_VALUES[k].log, e);
+    }
+  }
+  printf("noncentral distributions: %d values, the furthest off by %.2g\n", n, worst);
+
+  CHECK(mi_pt_nc(1.5, 7, 0, 1, 0) == mi_pt(1.5, 7, 1, 0) && mi_pf_nc(1.5, 7, 3, 0, 0, 1) == mi_pf(1.5, 7, 3, 0, 1));
+  CHECK(mi_isnan(mi_pt_nc(1, 0, 1, 1, 0)) && mi_is_na(mi_pt_nc(1, 3, MI_NA_REAL, 1, 0)) && mi_isnan(mi_pf_nc(1, 3, 3, -1, 1, 0)));
+  CHECK(mi_pt_nc(INFINITY, 3, 1, 0, 0) == 0 && mi_pt_nc(1, 3, INFINITY, 1, 0) == 0 && mi_pf_nc(-1, 3, 3, 2, 1, 0) == 0);
+  CHECK(mi_pbeta_nc(1, 3, 3, 2, 1, 1) == 0 && mi_pchisq_nc(0, 0, 2, 1, 1) == -1 && mi_pchisq_nc(0, 1, 2, 0, 0) == 1);
+  // Beyond what double arguments can tell apart, a limit; and no hang.
+  CHECK(fabs(mi_pt_nc(1.3, 1e34, 2, 1, 0) - mi_pnorm(1.3, 2, 1, 1, 0)) < 1e-14);
+  CHECK(fabs(mi_pt_nc(1.3e200, 7, 1e200, 0, 0) - mi_pchisq(7 / 1.69, 7, 1, 0)) < 1e-14);
+  CHECK(mi_pt_nc(-1e300, 0.5, -3, 1, 1) < -300 && mi_isfinite(mi_pt_nc(-1e300, 0.5, -3, 1, 1)));
+  CHECK(mi_pchisq_nc(1e40, 3, 2e40, 1, 0) == 0 && fabs(mi_pf_nc(1.3e30, 4, 7, 4e30, 0, 0) - mi_pchisq(7 / 1.3, 7, 1, 0)) < 1e-14);
+}
+
+
 int main (void) {
   test_guard();
   test_x87();
@@ -2275,6 +2344,7 @@ int main (void) {
   test_sort();
   test_dist();
   test_dist_threads();
+  test_noncentral();
   test_p_adjust();
   test_sums();
   test_stats();

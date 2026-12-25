@@ -10,7 +10,7 @@
 // _estimate_bias_var() and _sample_fractions()), which is itself derived
 // from the R package ANCOMBC. Modified for mieco: restructured as
 // threaded C over blocks of features, with mieco's own singular value
-// decomposition (one-sided Jacobi) in place of LAPACK's, and with the
+// decomposition (lda_jacobi_svd()) in place of LAPACK's, and with the
 // design matrix, its pseudoinverse and the per-covariate statistics
 // computed in R (R/ancombc.r), and with the EM's M-steps finished by
 // Newton's method. See plans/ancombc.md for the differences
@@ -151,7 +151,7 @@
 
 
 //======================================================
-// Shared state for the workers.
+// One call's state, which its workers share.
 //======================================================
 typedef struct {
   int           n, D, P, nb;
@@ -177,7 +177,7 @@ typedef struct {
   const double *theta;    // n, or NULL for 0.
   double       *part;     // nb x n: per-block sums over features.
   double       *part2;    // nb: per-block sums.
-  double       *scratch;  // Per thread: AB_SCR doubles.
+  double       *scratch;  // Per thread: scr_len doubles.
   int           scr_len;
   int           failed;   // Set by a worker whose malloc() failed.
 
@@ -189,91 +189,23 @@ typedef struct {
   // Sampling fractions.
   const double *delta;    // P: the EM biases.
 
+  // The bias EM.
+  double       *em_out;   // P x 3
+  int          *em_iters; // P
+  int          *em_m;     // P: features used
+  int           em_max_iter;
+  double        em_tol;
+
   // The table being fitted (ab_load()): its threads, R's failed fits and
   // feature-local references (sparse).
   int           nt;       // Threads for the per-feature workers.
-  int          *valid_buf;// D (sparse), else NULL; ab.valid is NULL when all are 1.
+  int          *valid_buf;// D (sparse), else NULL; `valid` is NULL when all are 1.
   const int   **factors;  // As ancombc_fit()'s `factors`.
   int           n_fac;
   int           intercept;
   int         **rb_col;   // Per factor: D local reference columns (-1 none).
   unsigned char **present;// Per factor: D x L, the levels observed.
 } ab_state_t;
-
-static ab_state_t ab;
-
-
-
-//======================================================
-// One-sided (Hestenes) Jacobi SVD of the n x P column-
-// major matrix A (n >= P), in place: on return A's
-// columns are U S (unnormalised left singular vectors),
-// V (P x P) holds the right singular vectors, and S the
-// singular values, sorted in decreasing order with A and
-// V's columns.
-//======================================================
-static void jacobi_svd (double *A, int n, int P, double *V, double *S) {
-
-  for (int i = 0; i < P * P; i++) V[i] = 0;
-  for (int i = 0; i < P; i++)     V[i + i * P] = 1;
-
-  for (int sweep = 0; sweep < 100; sweep++) {
-    int rotated = 0;
-
-    for (int i = 0; i < P - 1; i++) {
-      double *ai = A + (size_t) i * n;
-      for (int j = i + 1; j < P; j++) {
-        double *aj = A + (size_t) j * n;
-
-        double alpha = 0, beta = 0, gamma = 0;
-        for (int s = 0; s < n; s++) {
-          alpha += ai[s] * ai[s];
-          beta  += aj[s] * aj[s];
-          gamma += ai[s] * aj[s];
-        }
-        if (gamma == 0 || fabs(gamma) <= DBL_EPSILON * sqrt(alpha * beta))
-          continue;
-
-        double zeta = (beta - alpha) / (2 * gamma);
-        double t    = (zeta >= 0 ? 1.0 : -1.0) / (fabs(zeta) + sqrt(1 + zeta * zeta));
-        double c    = 1 / sqrt(1 + t * t);
-        double sn   = c * t;
-
-        for (int s = 0; s < n; s++) {
-          double x = ai[s], y = aj[s];
-          ai[s] = c * x - sn * y;
-          aj[s] = sn * x + c * y;
-        }
-        double *vi = V + (size_t) i * P, *vj = V + (size_t) j * P;
-        for (int p = 0; p < P; p++) {
-          double x = vi[p], y = vj[p];
-          vi[p] = c * x - sn * y;
-          vj[p] = sn * x + c * y;
-        }
-        rotated = 1;
-      }
-    }
-    if (!rotated) break;
-  }
-
-  for (int j = 0; j < P; j++) {
-    double ss = 0, *aj = A + (size_t) j * n;
-    for (int s = 0; s < n; s++) ss += aj[s] * aj[s];
-    S[j] = sqrt(ss);
-  }
-
-  // Sort decreasing (selection sort; P is small).
-  for (int i = 0; i < P - 1; i++) {
-    int m = i;
-    for (int j = i + 1; j < P; j++) if (S[j] > S[m]) m = j;
-    if (m == i) continue;
-    double t = S[i]; S[i] = S[m]; S[m] = t;
-    double *ai = A + (size_t) i * n, *am = A + (size_t) m * n;
-    for (int s = 0; s < n; s++) { t = ai[s]; ai[s] = am[s]; am[s] = t; }
-    double *vi = V + (size_t) i * P, *vm = V + (size_t) m * P;
-    for (int p = 0; p < P; p++) { t = vi[p]; vi[p] = vm[p]; vm[p] = t; }
-  }
-}
 
 
 
@@ -665,12 +597,12 @@ static int bias_em (
 // resp (n; 0 where missing): out = X_f+ resp.
 // w: 2 P doubles.
 //======================================================
-static void apply_pinv (int f, const double *resp, double *out, double *w) {
+static void apply_pinv (const ab_state_t *ab, int f, const double *resp, double *out, double *w) {
 
-  int n = ab.n, P = ab.P;
+  int n = ab->n, P = ab->P;
 
-  if (ab.pinv[f]) {
-    const double *pi = ab.pinv[f];
+  if (ab->pinv[f]) {
+    const double *pi = ab->pinv[f];
     for (int p = 0; p < P; p++) out[p] = 0;
     for (int s = 0; s < n; s++) {
       double r = resp[s];
@@ -680,11 +612,11 @@ static void apply_pinv (int f, const double *resp, double *out, double *w) {
   }
 
   double *rhs = w, *tmp = w + P;
-  const double *V  = ab.V + (size_t) f * P * P;
-  const double *Si = ab.Sinv + (size_t) f * P;
+  const double *V  = ab->V + (size_t) f * P * P;
+  const double *Si = ab->Sinv + (size_t) f * P;
 
   for (int p = 0; p < P; p++) {
-    const double *x = ab.X + (size_t) p * n;
+    const double *x = ab->X + (size_t) p * n;
     double t = 0;
     for (int s = 0; s < n; s++) t += x[s] * resp[s];
     rhs[p] = t;
@@ -708,30 +640,31 @@ static void apply_pinv (int f, const double *resp, double *out, double *w) {
 
 //======================================================
 // Worker: each feature's masked-design SVD (sparse).
-// Scratch: n P + P P + P doubles, plus n P for U.
+// Scratch: n P + 2 P + n doubles.
 //======================================================
 static void *svd_worker (void *arg) {
 
   worker_t *wk = (worker_t *) arg;
-  int n = ab.n, P = ab.P;
-  double *A  = ab.scratch + (size_t) wk->i * ab.scr_len;
+  ab_state_t *ab = (ab_state_t *) wk->ctx;
+  int n = ab->n, P = ab->P;
+  double *A  = ab->scratch + (size_t) wk->i * ab->scr_len;
   double *S  = A + (size_t) n * P;
 
-  for (int b = wk->i; b < ab.nb; b += wk->n) {
-    int f0 = b * AB_BLK, f1 = f0 + AB_BLK < ab.D ? f0 + AB_BLK : ab.D;
+  for (int b = wk->i; b < ab->nb; b += wk->n) {
+    int f0 = b * AB_BLK, f1 = f0 + AB_BLK < ab->D ? f0 + AB_BLK : ab->D;
 
     for (int f = f0; f < f1; f++) {
-      const double *y = ab.data + (size_t) f * n;
-      double *V = ab.V + (size_t) f * P * P;
+      const double *y = ab->data + (size_t) f * n;
+      double *V = ab->V + (size_t) f * P * P;
 
       for (int p = 0; p < P; p++)
         for (int s = 0; s < n; s++)
-          A[s + (size_t) p * n] = mi_isnan(y[s]) ? 0 : ab.X[s + (size_t) p * n];
+          A[s + (size_t) p * n] = mi_isnan(y[s]) ? 0 : ab->X[s + (size_t) p * n];
 
-      jacobi_svd(A, n, P, V, S);
+      (void) lda_jacobi_svd(A, n, P, V, S, S + P);
 
       // _invert_singular()
-      double *Si = ab.Sinv + (size_t) f * P;
+      double *Si = ab->Sinv + (size_t) f * P;
       double  cut = 1e-15 * S[0];
       int     rk = 0;
       double  min_ret = INFINITY;
@@ -739,14 +672,14 @@ static void *svd_worker (void *arg) {
         if (S[k] > cut) { Si[k] = 1.0 / S[k]; rk++; if (S[k] < min_ret) min_ret = S[k]; }
         else            Si[k] = 0;
       }
-      ab.rank[f] = rk;
+      ab->rank[f] = rk;
 
       double cond = (mi_isfinite(min_ret) && min_ret > 0) ? S[0] / min_ret : 1;
-      ab.pinv[f]  = NULL;
+      ab->pinv[f]  = NULL;
 
       if (cond > AB_MAX_COND) {
         double *pi = (double *) malloc((size_t) P * n * sizeof(double));
-        if (!pi) { ab.failed = 1; continue; }
+        if (!pi) { ab->failed = 1; continue; }
         // pinv = V diag(Sinv) U', with U = A / S.
         for (int s = 0; s < n; s++)
           for (int p = 0; p < P; p++) {
@@ -755,7 +688,7 @@ static void *svd_worker (void *arg) {
               if (Si[k] != 0) t += V[p + (size_t) k * P] * Si[k] * (A[s + (size_t) k * n] / S[k]);
             pi[p + (size_t) s * P] = t;
           }
-        ab.pinv[f] = pi;
+        ab->pinv[f] = pi;
       }
     }
   }
@@ -779,32 +712,33 @@ static void *svd_worker (void *arg) {
 static void *fit_worker (void *arg) {
 
   worker_t *wk = (worker_t *) arg;
-  int n = ab.n, P = ab.P;
-  double *resp = ab.scratch + (size_t) wk->i * ab.scr_len;
+  ab_state_t *ab = (ab_state_t *) wk->ctx;
+  int n = ab->n, P = ab->P;
+  double *resp = ab->scratch + (size_t) wk->i * ab->scr_len;
   double *w    = resp + n;
 
-  for (int b = wk->i; b < ab.nb; b += wk->n) {
-    int f0 = b * AB_BLK, f1 = f0 + AB_BLK < ab.D ? f0 + AB_BLK : ab.D;
-    double *part = ab.part + (size_t) b * n;
+  for (int b = wk->i; b < ab->nb; b += wk->n) {
+    int f0 = b * AB_BLK, f1 = f0 + AB_BLK < ab->D ? f0 + AB_BLK : ab->D;
+    double *part = ab->part + (size_t) b * n;
     double  dsum = 0;
     for (int s = 0; s < n; s++) part[s] = 0;
 
     for (int f = f0; f < f1; f++) {
-      const double *y  = ab.data + (size_t) f * n;
-      double       *bn = ab.beta_new + (size_t) f * P;
-      int           ok = ab.valid ? ab.valid[f] : 1;
+      const double *y  = ab->data + (size_t) f * n;
+      double       *bn = ab->beta_new + (size_t) f * P;
+      int           ok = ab->valid ? ab->valid[f] : 1;
 
-      if (!ab.sparse) {
+      if (!ab->sparse) {
         for (int p = 0; p < P; p++) {
           double t = 0;
-          for (int s = 0; s < n; s++) t += ab.Xinv[p + (size_t) s * P] * y[s];
+          for (int s = 0; s < n; s++) t += ab->Xinv[p + (size_t) s * P] * y[s];
           bn[p] = t;
         }
       }
       else {
         for (int s = 0; s < n; s++)
-          resp[s] = mi_isnan(y[s]) ? 0 : (ab.theta ? y[s] - ab.theta[s] : y[s]);
-        apply_pinv(f, resp, bn, w);
+          resp[s] = mi_isnan(y[s]) ? 0 : (ab->theta ? y[s] - ab->theta[s] : y[s]);
+        apply_pinv(ab, f, resp, bn, w);
       }
 
       if (!ok) continue;
@@ -812,22 +746,22 @@ static void *fit_worker (void *arg) {
       for (int s = 0; s < n; s++) {
         if (mi_isnan(y[s])) continue;
         double fit = 0;
-        for (int p = 0; p < P; p++) fit += ab.X[s + (size_t) p * n] * bn[p];
+        for (int p = 0; p < P; p++) fit += ab->X[s + (size_t) p * n] * bn[p];
         part[s] += y[s] - fit;
       }
 
-      if (ab.sparse) {
-        const double *bo = ab.beta + (size_t) f * P;
+      if (ab->sparse) {
+        const double *bo = ab->beta + (size_t) f * P;
         double t = 0;
         for (int p = 0; p < P; p++) {
           double d = bn[p] - bo[p];
           d = d * d;
-          if (ab.valid || !mi_isnan(d)) t += d;
+          if (ab->valid || !mi_isnan(d)) t += d;
         }
         dsum += t;
       }
     }
-    ab.part2[b] = dsum;
+    ab->part2[b] = dsum;
   }
 
   return NULL;
@@ -846,57 +780,58 @@ static void *fit_worker (void *arg) {
 static void *var_worker (void *arg) {
 
   worker_t *wk = (worker_t *) arg;
-  int n = ab.n, P = ab.P, D = ab.D;
-  double *r2  = ab.scratch + (size_t) wk->i * ab.scr_len;
+  ab_state_t *ab = (ab_state_t *) wk->ctx;
+  int n = ab->n, P = ab->P, D = ab->D;
+  double *r2  = ab->scratch + (size_t) wk->i * ab->scr_len;
   double *acc = r2 + n;            // P x P
 
-  for (int b = wk->i; b < ab.nb; b += wk->n) {
+  for (int b = wk->i; b < ab->nb; b += wk->n) {
     int f0 = b * AB_BLK, f1 = f0 + AB_BLK < D ? f0 + AB_BLK : D;
 
     for (int f = f0; f < f1; f++) {
-      const double *y  = ab.data + (size_t) f * n;
-      const double *bt = ab.beta + (size_t) f * P;
+      const double *y  = ab->data + (size_t) f * n;
+      const double *bt = ab->beta + (size_t) f * P;
 
       for (int s = 0; s < n; s++) {
         if (mi_isnan(y[s])) { r2[s] = 0; continue; }
         double fit = 0;
-        for (int p = 0; p < P; p++) fit += ab.X[s + (size_t) p * n] * bt[p];
+        for (int p = 0; p < P; p++) fit += ab->X[s + (size_t) p * n] * bt[p];
         double r = y[s] - fit;
-        if (ab.theta) r -= ab.theta[s];
+        if (ab->theta) r -= ab->theta[s];
         r2[s] = r * r;
       }
 
       double rss = 0;
       for (int s = 0; s < n; s++) rss += r2[s];
-      ab.rss[f] = (ab.valid && !ab.valid[f]) ? NAN : rss;
+      ab->rss[f] = (ab->valid && !ab->valid[f]) ? NAN : rss;
 
       for (int i = 0; i < P * P; i++) acc[i] = 0;
       for (int s = 0; s < n; s++) {
         double rs = r2[s];
         if (rs == 0) continue;
         for (int p = 0; p < P; p++) {
-          double hp = ab.H[s + (size_t) p * n] * rs;
-          for (int q = p; q < P; q++) acc[p + q * P] += hp * ab.H[s + (size_t) q * n];
+          double hp = ab->H[s + (size_t) p * n] * rs;
+          for (int q = p; q < P; q++) acc[p + q * P] += hp * ab->H[s + (size_t) q * n];
         }
       }
 
-      if (ab.sparse) {
-        int failed = ab.valid && !ab.valid[f];
-        double c = failed ? 0.1 * n : 0.1 * ab.nmiss[f];
+      if (ab->sparse) {
+        int failed = ab->valid && !ab->valid[f];
+        double c = failed ? 0.1 * n : 0.1 * ab->nmiss[f];
         if (failed) for (int i = 0; i < P * P; i++) acc[i] = 0;
         if (c != 0)
           for (int p = 0; p < P; p++)
             for (int q = p; q < P; q++)
-              acc[p + q * P] += c * (ab.gsum[p] * ab.gsum[q]);
+              acc[p + q * P] += c * (ab->gsum[p] * ab->gsum[q]);
       }
 
-      for (int p = 0; p < P; p++) ab.var[f + (size_t) p * D] = acc[p + p * P];
+      for (int p = 0; p < P; p++) ab->var[f + (size_t) p * D] = acc[p + p * P];
 
-      if (ab.cov)
+      if (ab->cov)
         for (int p = 0; p < P; p++)
           for (int q = 0; q < P; q++) {
             double v = (p <= q) ? acc[p + q * P] : acc[q + p * P];
-            ab.cov[f + (size_t) p * D + (size_t) q * D * P] = v;
+            ab->cov[f + (size_t) p * D + (size_t) q * D * P] = v;
           }
     }
   }
@@ -915,30 +850,31 @@ static void *var_worker (void *arg) {
 static void *sf_worker (void *arg) {
 
   worker_t *wk = (worker_t *) arg;
-  int n = ab.n, P = ab.P;
-  double *xd = ab.scratch + (size_t) wk->i * ab.scr_len;
+  ab_state_t *ab = (ab_state_t *) wk->ctx;
+  int n = ab->n, P = ab->P;
+  double *xd = ab->scratch + (size_t) wk->i * ab->scr_len;
 
   for (int s = 0; s < n; s++) {
     double t = 0;
-    for (int p = 0; p < P; p++) t += ab.X[s + (size_t) p * n] * ab.delta[p];
+    for (int p = 0; p < P; p++) t += ab->X[s + (size_t) p * n] * ab->delta[p];
     xd[s] = t;
   }
 
-  for (int b = wk->i; b < ab.nb; b += wk->n) {
-    int f0 = b * AB_BLK, f1 = f0 + AB_BLK < ab.D ? f0 + AB_BLK : ab.D;
-    double *sum = ab.part + (size_t) b * n;
-    double *cnt = ab.part + (size_t) (ab.nb + b) * n;
+  for (int b = wk->i; b < ab->nb; b += wk->n) {
+    int f0 = b * AB_BLK, f1 = f0 + AB_BLK < ab->D ? f0 + AB_BLK : ab->D;
+    double *sum = ab->part + (size_t) b * n;
+    double *cnt = ab->part + (size_t) (ab->nb + b) * n;
     for (int s = 0; s < n; s++) { sum[s] = 0; cnt[s] = 0; }
 
     for (int f = f0; f < f1; f++) {
-      const double *y  = ab.data + (size_t) f * n;
-      const double *bt = ab.beta + (size_t) f * P;
-      int ok = ab.valid ? ab.valid[f] : 1;
+      const double *y  = ab->data + (size_t) f * n;
+      const double *bt = ab->beta + (size_t) f * P;
+      int ok = ab->valid ? ab->valid[f] : 1;
 
       for (int s = 0; s < n; s++) {
         if (mi_isnan(y[s])) continue;
         double fit = 0;
-        if (ok) for (int p = 0; p < P; p++) fit += ab.X[s + (size_t) p * n] * bt[p];
+        if (ok) for (int p = 0; p < P; p++) fit += ab->X[s + (size_t) p * n] * bt[p];
         double v = fit;
         if (ok) v -= xd[s];
         v -= y[s];
@@ -956,36 +892,29 @@ static void *sf_worker (void *arg) {
 //======================================================
 // Worker: the bias EM, one covariate per task.
 //======================================================
-static const double *em_beta_all;  // D blocks of P (ab.beta)
-static const double *em_var_all;   // D x P
-static double       *em_out;       // P x 3
-static int          *em_iters;     // P
-static int          *em_m;         // P: features used
-static int           em_max_iter;
-static double        em_tol;
-
 static void *em_worker (void *arg) {
 
   worker_t *wk = (worker_t *) arg;
-  int D = ab.D, P = ab.P;
+  ab_state_t *ab = (ab_state_t *) wk->ctx;
+  int D = ab->D, P = ab->P;
 
   double *buf = (double *) malloc((size_t) 16 * (D > 0 ? D : 1) * sizeof(double));
-  if (!buf) { ab.failed = 1; return NULL; }
+  if (!buf) { ab->failed = 1; return NULL; }
   double *b = buf, *v = buf + D, *w = buf + 2 * (size_t) D;
 
   for (int i = wk->i; i < P; i += wk->n) {
     int m = 0;
     for (int f = 0; f < D; f++) {
-      double vv = em_var_all[f + (size_t) i * D];
-      if (ab.valid && !ab.valid[f]) continue;
+      double vv = ab->var[f + (size_t) i * D];
+      if (ab->valid && !ab->valid[f]) continue;
       if (!mi_isfinite(vv)) continue;
-      b[m] = em_beta_all[i + (size_t) f * P];
+      b[m] = ab->beta[i + (size_t) f * P];
       v[m] = vv;
       m++;
     }
-    em_m[i] = m;
-    if (m == 0) { em_iters[i] = 0; continue; }
-    em_iters[i] = bias_em(b, v, m, em_tol, em_max_iter, w, em_out + 3 * i);
+    ab->em_m[i] = m;
+    if (m == 0) { ab->em_iters[i] = 0; continue; }
+    ab->em_iters[i] = bias_em(b, v, m, ab->em_tol, ab->em_max_iter, w, ab->em_out + 3 * i);
   }
 
   free(buf);
@@ -1001,17 +930,17 @@ static void *em_worker (void *arg) {
 // One fit pass: beta_new from (data - theta), and the
 // per-sample residual sums over blocks, added in block
 // order into sums (n).
-static void fit_pass (int nt, double *sums) {
-  run_parallel(fit_worker, nt, ab.D);
-  for (int s = 0; s < ab.n; s++) sums[s] = 0;
-  for (int b = 0; b < ab.nb; b++) {
-    const double *part = ab.part + (size_t) b * ab.n;
-    for (int s = 0; s < ab.n; s++) sums[s] += part[s];
+static void fit_pass (ab_state_t *ab, int nt, double *sums) {
+  run_parallel_ctx(fit_worker, ab, nt, ab->D);
+  for (int s = 0; s < ab->n; s++) sums[s] = 0;
+  for (int b = 0; b < ab->nb; b++) {
+    const double *part = ab->part + (size_t) b * ab->n;
+    for (int s = 0; s < ab->n; s++) sums[s] += part[s];
   }
 }
 
-static void swap_beta (void) {
-  double *t = ab.beta; ab.beta = ab.beta_new; ab.beta_new = t;
+static void swap_beta (ab_state_t *ab) {
+  double *t = ab->beta; ab->beta = ab->beta_new; ab->beta_new = t;
 }
 
 
@@ -1019,9 +948,9 @@ static void swap_beta (void) {
 //======================================================
 // The table to fit: reads the em's samples (with `inv`,
 // em sample t is fitted sample inv[t], or left out when
-// inv[t] < 0; else t itself) into ab.data, the n x D
-// logs (NaN = missing), with ab.D, ab.nb, ab.nmiss,
-// ab.sparse and the buffers of a fit; mclr (if not NULL,
+// inv[t] < 0; else t itself) into ab->data, the n x D
+// logs (NaN = missing), with ab->D, ab->nb, ab->nmiss,
+// ab->sparse and the buffers of a fit; mclr (if not NULL,
 // D) gets each feature's mean clr; ANCOM-BC2 centres
 // each feature's logs; with missing values, each
 // feature's masked-design SVD, R's failed fits and the
@@ -1031,19 +960,19 @@ static void swap_beta (void) {
 // NULL, or a message of what is wrong (after free_all()).
 //======================================================
 static const char *ab_load (
-    ecomatrix_t *em, const int *inv, double pc, int v2, int n_thr,
+    ab_state_t *ab, ecomatrix_t *em, const int *inv, double pc, int v2, int n_thr,
     const char *arg, double *mclr ) {
 
-  int n = ab.n, P = ab.P, D = em->n_otus, n_em = em->n_samples;
+  int n = ab->n, P = ab->P, D = em->n_otus, n_em = em->n_samples;
   int nb = (D + AB_BLK - 1) / AB_BLK;
-  ab.D = D; ab.nb = nb;
+  ab->D = D; ab->nb = nb;
 
 
   //--------------------------------------------------------
   // 1. The logs (_transform_data()).
   //--------------------------------------------------------
   double *data = (double *) safe_malloc((size_t) n * D * sizeof(double) + 1);
-  ab.data = data;
+  ab->data = data;
 
   int miss_mode = (pc == 0);   // R refuses zeros with pc 0 for ANCOM-BC.
   double lz = miss_mode ? NAN : log(pc);
@@ -1066,8 +995,8 @@ static const char *ab_load (
     nmiss[f] = c;
     if (c) any_missing = 1;
   }
-  ab.nmiss  = nmiss;
-  ab.sparse = any_missing;
+  ab->nmiss  = nmiss;
+  ab->sparse = any_missing;
 
   if (any_missing && !v2) {
     free_all();
@@ -1125,42 +1054,42 @@ static const char *ab_load (
   //--------------------------------------------------------
   int nt = threads_for(n_thr, (double) n * D * P * (any_missing ? 4 : 1), 2e5);
   if (nt > nb) nt = nb > 0 ? nb : 1;
-  ab.nt = nt;
+  ab->nt = nt;
 
   int scr = n + 2 * P;
   if (scr < n + P * P) scr = n + P * P;
-  if (scr < n * P + P) scr = n * P + P;
-  ab.scr_len = scr;
-  ab.scratch = (double *) safe_malloc((size_t) nt * scr * sizeof(double));
+  if (scr < (n + 2) * P + n) scr = (n + 2) * P + n;
+  ab->scr_len = scr;
+  ab->scratch = (double *) safe_malloc((size_t) nt * scr * sizeof(double));
 
-  ab.beta     = (double *) safe_malloc((size_t) D * P * sizeof(double) + 1);
-  ab.beta_new = (double *) safe_malloc((size_t) D * P * sizeof(double) + 1);
-  ab.part     = (double *) safe_malloc((size_t) 2 * nb * n * sizeof(double) + 1);
-  ab.part2    = (double *) safe_malloc((size_t) nb * sizeof(double) + 1);
+  ab->beta     = (double *) safe_malloc((size_t) D * P * sizeof(double) + 1);
+  ab->beta_new = (double *) safe_malloc((size_t) D * P * sizeof(double) + 1);
+  ab->part     = (double *) safe_malloc((size_t) 2 * nb * n * sizeof(double) + 1);
+  ab->part2    = (double *) safe_malloc((size_t) nb * sizeof(double) + 1);
   // A fit's first pass (sparse) measures its step from beta before any
   // pass has written it. That step is discarded, but valgrind reports the
   // branch on it, so beta starts at 0.
-  for (size_t i = 0; i < (size_t) D * P; i++) ab.beta[i] = 0;
+  for (size_t i = 0; i < (size_t) D * P; i++) ab->beta[i] = 0;
 
 
   //--------------------------------------------------------
   // Sparse: masked-design SVDs, R's failed fits and
   // feature-local references (_r_fit_info()).
   //--------------------------------------------------------
-  ab.V = NULL; ab.Sinv = NULL; ab.rank = NULL; ab.pinv = NULL;
-  ab.valid = NULL; ab.valid_buf = NULL; ab.rb_col = NULL; ab.present = NULL;
+  ab->V = NULL; ab->Sinv = NULL; ab->rank = NULL; ab->pinv = NULL;
+  ab->valid = NULL; ab->valid_buf = NULL; ab->rb_col = NULL; ab->present = NULL;
 
   if (any_missing) {
 
-    int n_fac = ab.n_fac, intercept = ab.intercept;
+    int n_fac = ab->n_fac, intercept = ab->intercept;
 
-    ab.V    = (double *)  safe_malloc((size_t) D * P * P * sizeof(double) + 1);
-    ab.Sinv = (double *)  safe_malloc((size_t) D * P * sizeof(double) + 1);
-    ab.rank = (int *)     mi_alloc((size_t) D + 1, sizeof(int));
-    ab.pinv = (double **) safe_malloc((size_t) D * sizeof(double *) + 1);
-    for (int f = 0; f < D; f++) ab.pinv[f] = NULL;
+    ab->V    = (double *)  safe_malloc((size_t) D * P * P * sizeof(double) + 1);
+    ab->Sinv = (double *)  safe_malloc((size_t) D * P * sizeof(double) + 1);
+    ab->rank = (int *)     mi_alloc((size_t) D + 1, sizeof(int));
+    ab->pinv = (double **) safe_malloc((size_t) D * sizeof(double *) + 1);
+    for (int f = 0; f < D; f++) ab->pinv[f] = NULL;
 
-    run_parallel(svd_worker, nt, D);
+    run_parallel_ctx(svd_worker, ab, nt, D);
 
     int *valid = (int *) mi_alloc((size_t) D + 1, sizeof(int));
     for (int f = 0; f < D; f++) valid[f] = nmiss[f] < n;
@@ -1169,7 +1098,7 @@ static const char *ab_load (
     unsigned char **present = (unsigned char **) mi_alloc((size_t) n_fac + 1, sizeof(unsigned char *));
 
     for (int k = 0; k < n_fac; k++) {
-      const int *fi       = ab.factors[k];
+      const int *fi       = ab->factors[k];
       int        standard = fi[0], rebase = fi[1], L = fi[2];
       const int *lcol     = fi + 3;
       const int *codes    = fi + 3 + L;
@@ -1197,13 +1126,13 @@ static const char *ab_load (
 
     int all_valid = 1;
     for (int f = 0; f < D; f++) if (!valid[f]) { all_valid = 0; break; }
-    ab.valid_buf = valid;
-    ab.valid     = all_valid ? NULL : valid;
-    ab.rb_col    = rb_col;
-    ab.present   = present;
+    ab->valid_buf = valid;
+    ab->valid     = all_valid ? NULL : valid;
+    ab->rb_col    = rb_col;
+    ab->present   = present;
   }
 
-  if (ab.failed) { free_all(); return "Out of memory."; }
+  if (ab->failed) { free_all(); return "Out of memory."; }
   return NULL;
 }
 
@@ -1213,18 +1142,18 @@ static const char *ab_load (
 // Frees the buffers of the table loaded by ab_load()
 // (those not left to the caller or free_all()).
 //======================================================
-static void ab_release (void) {
-  if (ab.pinv)
-    for (int f = 0; f < ab.D; f++) if (ab.pinv[f]) { free(ab.pinv[f]); ab.pinv[f] = NULL; }
-  ab.data     = free_one(ab.data);
-  ab.scratch  = free_one(ab.scratch);
-  ab.beta     = free_one(ab.beta);
-  ab.beta_new = free_one(ab.beta_new);
-  ab.part     = free_one(ab.part);
-  ab.part2    = free_one(ab.part2);
-  ab.V        = maybe_free_one(ab.V);
-  ab.Sinv     = maybe_free_one(ab.Sinv);
-  ab.pinv     = maybe_free_one(ab.pinv);
+static void ab_release (ab_state_t *ab) {
+  if (ab->pinv)
+    for (int f = 0; f < ab->D; f++) if (ab->pinv[f]) { free(ab->pinv[f]); ab->pinv[f] = NULL; }
+  ab->data     = free_one(ab->data);
+  ab->scratch  = free_one(ab->scratch);
+  ab->beta     = free_one(ab->beta);
+  ab->beta_new = free_one(ab->beta_new);
+  ab->part     = free_one(ab->part);
+  ab->part2    = free_one(ab->part2);
+  ab->V        = maybe_free_one(ab->V);
+  ab->Sinv     = maybe_free_one(ab->Sinv);
+  ab->pinv     = maybe_free_one(ab->pinv);
 }
 
 
@@ -1234,19 +1163,19 @@ static void ab_release (void) {
 // whose reference level it lacks against its first
 // observed level (_r_rebase_categorical()).
 //======================================================
-static void ab_rebase (void) {
-  if (!ab.sparse) return;
-  int D = ab.D, P = ab.P, intercept = ab.intercept;
-  for (int k = 0; k < ab.n_fac; k++) {
-    const int *fi = ab.factors[k];
+static void ab_rebase (ab_state_t *ab) {
+  if (!ab->sparse) return;
+  int D = ab->D, P = ab->P, intercept = ab->intercept;
+  for (int k = 0; k < ab->n_fac; k++) {
+    const int *fi = ab->factors[k];
     int L = fi[2]; const int *lcol = fi + 3;
     for (int f = 0; f < D; f++) {
-      int c = ab.rb_col[k][f];
-      if (c < 0 || (ab.valid && !ab.valid[f])) continue;
-      double *bt = ab.beta + (size_t) f * P, shift = bt[c];
+      int c = ab->rb_col[k][f];
+      if (c < 0 || (ab->valid && !ab->valid[f])) continue;
+      double *bt = ab->beta + (size_t) f * P, shift = bt[c];
       bt[intercept] += shift;
       for (int l = 1; l < L; l++) {
-        if (ab.present[k][f * (size_t) L + l]) bt[lcol[l]] -= shift;
+        if (ab->present[k][f * (size_t) L + l]) bt[lcol[l]] -= shift;
         else                                   bt[lcol[l]]  = 0;
       }
       bt[c] = 0;
@@ -1260,21 +1189,21 @@ static void ab_rebase (void) {
 // A fit of the loaded table (initial: biased = 1, with
 // theta, n, the sample effects it estimates; ANCOM-BC2's
 // final: 0, theta set to 0), then its variances into
-// ab.var, ab.cov (if not NULL) and ab.rss. sums: n.
+// ab->var, ab->cov (if not NULL) and ab->rss. sums: n.
 //======================================================
-static void ab_fit (int biased, double *sums, double *theta) {
+static void ab_fit (ab_state_t *ab, int biased, double *sums, double *theta) {
 
-  int n = ab.n, D = ab.D, nb = ab.nb, nt = ab.nt;
-  const double *data = ab.data;
+  int n = ab->n, D = ab->D, nb = ab->nb, nt = ab->nt;
+  const double *data = ab->data;
 
-  ab.theta = NULL;
-  fit_pass(nt, sums);
-  swap_beta();
+  ab->theta = NULL;
+  fit_pass(ab, nt, sums);
+  swap_beta(ab);
 
   if (!biased) {
     for (int s = 0; s < n; s++) theta[s] = 0;
   }
-  else if (!ab.sparse) {
+  else if (!ab->sparse) {
     for (int s = 0; s < n; s++) theta[s] = sums[s] / D;
   }
   else {
@@ -1282,17 +1211,17 @@ static void ab_fit (int biased, double *sums, double *theta) {
     for (int s = 0; s < n; s++) {
       int c = 0;
       for (int f = 0; f < D; f++)
-        if ((!ab.valid || ab.valid[f]) && !mi_isnan(data[s + (size_t) f * n])) c++;
+        if ((!ab->valid || ab->valid[f]) && !mi_isnan(data[s + (size_t) f * n])) c++;
       nobs[s] = c;
       theta[s] = 0;
     }
     double eps = 100.0;
     int    it  = 0;
     while (eps > AB_SP_TOL && it < AB_SP_ITERS) {
-      ab.theta = theta;
-      fit_pass(nt, sums);
+      ab->theta = theta;
+      fit_pass(ab, nt, sums);
       double bd = 0, td = 0;
-      for (int b = 0; b < nb; b++) bd += ab.part2[b];
+      for (int b = 0; b < nb; b++) bd += ab->part2[b];
       for (int s = 0; s < n; s++) {
         double tn = (nobs[s] == 0) ? NAN : sums[s] / nobs[s];
         double d  = tn - theta[s];
@@ -1301,14 +1230,14 @@ static void ab_fit (int biased, double *sums, double *theta) {
         theta[s] = tn;
       }
       eps = sqrt(bd + td);
-      swap_beta();
+      swap_beta(ab);
       it++;
     }
   }
 
-  ab_rebase();
-  ab.theta = theta;
-  run_parallel(var_worker, nt, D);
+  ab_rebase(ab);
+  ab->theta = theta;
+  run_parallel_ctx(var_worker, ab, nt, D);
 }
 
 
@@ -1318,18 +1247,18 @@ static void ab_fit (int biased, double *sums, double *theta) {
 // into th (n), from the loaded table's initial fit and
 // the biases delta (P).
 //======================================================
-static void ab_sample_fractions (const double *delta, double *th) {
+static void ab_sample_fractions (ab_state_t *ab, const double *delta, double *th) {
 
-  int n = ab.n, D = ab.D, P = ab.P, nb = ab.nb;
-  const double *data = ab.data;
-  ab.delta = delta;
+  int n = ab->n, D = ab->D, P = ab->P, nb = ab->nb;
+  const double *data = ab->data;
+  ab->delta = delta;
 
-  if (!ab.sparse) {
+  if (!ab->sparse) {
     // mean(data) - X mean(beta) + X delta
     double *mb = (double *) mi_alloc((size_t) P, sizeof(double));
     for (int p = 0; p < P; p++) {
       double t = 0;
-      for (int f = 0; f < D; f++) t += ab.beta[p + (size_t) f * P];
+      for (int f = 0; f < D; f++) t += ab->beta[p + (size_t) f * P];
       mb[p] = t / D;
     }
     for (int s = 0; s < n; s++) {
@@ -1337,19 +1266,19 @@ static void ab_sample_fractions (const double *delta, double *th) {
       for (int f = 0; f < D; f++) t += data[s + (size_t) f * n];
       double a = t / D, xm = 0, xd = 0;
       for (int p = 0; p < P; p++) {
-        xm += ab.X[s + (size_t) p * n] * mb[p];
-        xd += ab.X[s + (size_t) p * n] * delta[p];
+        xm += ab->X[s + (size_t) p * n] * mb[p];
+        xd += ab->X[s + (size_t) p * n] * delta[p];
       }
       th[s] = a - xm + xd;
     }
   }
   else {
-    run_parallel(sf_worker, ab.nt, D);
+    run_parallel_ctx(sf_worker, ab, ab->nt, D);
     for (int s = 0; s < n; s++) {
       double t = 0, c = 0;
       for (int b = 0; b < nb; b++) {
-        t += ab.part[s + (size_t) b * n];
-        c += ab.part[s + (size_t) (nb + b) * n];
+        t += ab->part[s + (size_t) b * n];
+        c += ab->part[s + (size_t) (nb + b) * n];
       }
       th[s] = (c > 0) ? t / c : NAN;
     }
@@ -1398,20 +1327,21 @@ const char *ancombc_fit (
   const char *msg;
   int n = em->n_samples, D = em->n_otus;
 
-  memset(&ab, 0, sizeof(ab));
-  ab.n = n; ab.P = P;
-  ab.X         = X;
-  ab.Xinv      = Xinv;
-  ab.gsum      = gsum;
-  ab.factors   = factors;
-  ab.n_fac     = n_fac;
-  ab.intercept = intercept;
+  ab_state_t state, *ab = &state;
+  memset(ab, 0, sizeof(state));
+  ab->n = n; ab->P = P;
+  ab->X         = X;
+  ab->Xinv      = Xinv;
+  ab->gsum      = gsum;
+  ab->factors   = factors;
+  ab->n_fac     = n_fac;
+  ab->intercept = intercept;
 
   double *H = (double *) mi_alloc((size_t) n * P, sizeof(double));
   for (int s = 0; s < n; s++)
     for (int p = 0; p < P; p++)
-      H[s + (size_t) p * n] = ab.Xinv[p + (size_t) s * P];
-  ab.H = H;
+      H[s + (size_t) p * n] = ab->Xinv[p + (size_t) s * P];
+  ab->H = H;
 
   double *sums  = (double *) mi_alloc((size_t) n + 1, sizeof(double));
   double *theta = (double *) mi_alloc((size_t) n + 1, sizeof(double));
@@ -1428,24 +1358,24 @@ const char *ancombc_fit (
     int *inv  = (int *) mi_alloc((size_t) nb_s + 1, sizeof(int));
     for (int t = 0; t < nb_s; t++) inv[t] = -1;
     for (int s = 0; s < n; s++) inv[bias_idx[s] - 1] = s;
-    msg = ab_load(bem, inv, pc, v2, n_thr, "bias_counts", NULL);
+    msg = ab_load(ab, bem, inv, pc, v2, n_thr, "bias_counts", NULL);
     if (msg) return msg;
-    ab.var = (double *) safe_malloc((size_t) ab.D * P * sizeof(double) + 1);
-    ab.rss = (double *) safe_malloc((size_t) ab.D * sizeof(double) + 1);
+    ab->var = (double *) safe_malloc((size_t) ab->D * P * sizeof(double) + 1);
+    ab->rss = (double *) safe_malloc((size_t) ab->D * sizeof(double) + 1);
   }
   else {
-    msg = ab_load(em, NULL, pc, v2, n_thr, "counts", out->mean);
+    msg = ab_load(ab, em, NULL, pc, v2, n_thr, "counts", out->mean);
     if (msg) return msg;
-    ab.var = out->var;
-    ab.rss = out->rss;
+    ab->var = out->var;
+    ab->rss = out->rss;
   }
 
 
   //--------------------------------------------------------
   // 2. The initial fit. ANCOM-BC keeps its covariances.
   //--------------------------------------------------------
-  ab.cov = v2 ? NULL : out->vcov;
-  ab_fit(1, sums, theta);
+  ab->cov = v2 ? NULL : out->vcov;
+  ab_fit(ab, 1, sums, theta);
 
 
   //--------------------------------------------------------
@@ -1454,17 +1384,15 @@ const char *ancombc_fit (
   double *bias3 = (double *) mi_alloc((size_t) 3 * P, sizeof(double));
   for (int i = 0; i < 3 * P; i++) bias3[i] = NAN;
 
-  em_beta_all = ab.beta;
-  em_var_all  = ab.var;
-  em_out      = bias3;
-  em_iters    = out->n_iters;
-  em_m        = out->n_used;
-  em_max_iter = max_iters;
-  em_tol      = tol;
+  ab->em_out      = bias3;
+  ab->em_iters    = out->n_iters;
+  ab->em_m        = out->n_used;
+  ab->em_max_iter = max_iters;
+  ab->em_tol      = tol;
 
-  int nte = threads_for(n_thr < P ? n_thr : P, (double) ab.D * P * 1e3, 1e6);
-  run_parallel(em_worker, nte, nte > 1 ? 100 : 1);
-  if (ab.failed) { free_all(); return "Out of memory."; }
+  int nte = threads_for(n_thr < P ? n_thr : P, (double) ab->D * P * 1e3, 1e6);
+  run_parallel_ctx(em_worker, ab, nte, nte > 1 ? 100 : 1);
+  if (ab->failed) { free_all(); return "Out of memory."; }
 
   for (int i = 0; i < P; i++)
     for (int j = 0; j < 3; j++)
@@ -1476,7 +1404,7 @@ const char *ancombc_fit (
   // of counts.
   //--------------------------------------------------------
   int  em_ok = 1;
-  for (int i = 0; i < P; i++) if (em_m[i] == 0) em_ok = 0;
+  for (int i = 0; i < P; i++) if (ab->em_m[i] == 0) em_ok = 0;
 
   if (v2 && em_ok) {
 
@@ -1484,25 +1412,25 @@ const char *ancombc_fit (
     for (int i = 0; i < P; i++) delta[i] = bias3[3 * i];
 
     double *th = out->theta;
-    ab_sample_fractions(delta, th);
+    ab_sample_fractions(ab, delta, th);
 
     if (bem) {
-      ab.var = free_one(ab.var);
-      ab.rss = free_one(ab.rss);
-      ab_release();
-      msg = ab_load(em, NULL, pc, v2, n_thr, "counts", out->mean);
+      ab->var = free_one(ab->var);
+      ab->rss = free_one(ab->rss);
+      ab_release(ab);
+      msg = ab_load(ab, em, NULL, pc, v2, n_thr, "counts", out->mean);
       if (msg) return msg;
-      ab.var = out->var;
-      ab.rss = out->rss;
+      ab->var = out->var;
+      ab->rss = out->rss;
     }
 
     for (int f = 0; f < D; f++) {
-      double *y = ab.data + (size_t) f * n;
+      double *y = ab->data + (size_t) f * n;
       for (int s = 0; s < n; s++) y[s] -= th[s];
     }
 
-    ab.cov = out->vcov;
-    ab_fit(0, sums, theta);
+    ab->cov = out->vcov;
+    ab_fit(ab, 0, sums, theta);
   }
   out->has_theta = v2 && em_ok;
 
@@ -1517,14 +1445,14 @@ const char *ancombc_fit (
   if (counts_fit)
     for (int f = 0; f < D; f++)
       for (int p = 0; p < P; p++)
-        out->beta[f + (size_t) p * D] = ab.beta[p + (size_t) f * P];
+        out->beta[f + (size_t) p * D] = ab->beta[p + (size_t) f * P];
 
-  out->has_missing = ab.sparse && counts_fit;
-  out->valid       = out->has_missing ? ab.valid : NULL;
-  out->rank        = out->has_missing ? ab.rank  : NULL;
-  out->n_missing   = out->has_missing ? ab.nmiss : NULL;
-  if (ab.pinv)
-    for (int f = 0; f < ab.D; f++) if (ab.pinv[f]) { free(ab.pinv[f]); ab.pinv[f] = NULL; }
+  out->has_missing = ab->sparse && counts_fit;
+  out->valid       = out->has_missing ? ab->valid : NULL;
+  out->rank        = out->has_missing ? ab->rank  : NULL;
+  out->n_missing   = out->has_missing ? ab->nmiss : NULL;
+  if (ab->pinv)
+    for (int f = 0; f < ab->D; f++) if (ab->pinv[f]) { free(ab->pinv[f]); ab->pinv[f] = NULL; }
 
   return NULL;
 }
@@ -1544,11 +1472,11 @@ const char *ancombc_fit (
 //======================================================================
 
 // Moore-Penrose inverse of a k x k matrix A (numpy.linalg.pinv: SVD, cutoff
-// 1e-15 times the largest singular value). w: 2 k k + k doubles.
+// 1e-15 times the largest singular value). w: 2 k k + 3 k doubles.
 static void small_pinv (const double *A, int k, double *out, double *w) {
   double *U = w, *V = w + k * k, *S = w + 2 * k * k;
   for (int i = 0; i < k * k; i++) U[i] = A[i];
-  jacobi_svd(U, k, k, V, S);
+  (void) lda_jacobi_svd(U, k, k, V, S, S + k);
   double cut = 1e-15 * S[0];
   for (int p = 0; p < k; p++)
     for (int q = 0; q < k; q++) {
@@ -1655,7 +1583,7 @@ int qp_solve (
   double *r   = lam + m;      // m
   double *S   = r + m;        // m x m
   double *Si  = S + m * m;    // m x m
-  double *sw  = Si + m * m;   // 2 m m + m: small_pinv() scratch
+  double *sw  = Si + m * m;   // 2 m m + 3 m: small_pinv() scratch
   int    *act = iw;           // working set, nW entries
   int    *inW = iw + m;       // m flags
   int     nW  = 0, full = 0;
@@ -1765,7 +1693,26 @@ int qp_solve (
   return 0;  // # nocov: a working set that never settles; not seen
 }
 
-int qp_wlen (int m, int k) { return 4 * k + 3 * m + 4 * m * m + 4; }
+int qp_wlen (int m, int k) { return 4 * k + 5 * m + 4 * m * m + 4; }
+
+
+
+//======================================================
+// One post-hoc call's state, which its workers share.
+//======================================================
+typedef struct {
+  const double *beta, *vcov, *var, *W, *dof, *draws;
+  const int    *valid;
+  int           D, k, B, npat;
+  uint64_t      seed;
+  double       *out, *out2;
+  int          *iout;
+  const double **pmat;   // each pattern's m_i x k matrix
+  const int    *pm;      // its m_i
+  const int    *nodes;
+  double       *scr;
+  int           scr_len;
+} ph_state_t;
 
 
 
@@ -1775,36 +1722,25 @@ int qp_wlen (int m, int k) { return 4 * k + 3 * m + 4 * m * m + 4; }
 // coefficients (beta: D x k; vcov: D x k x k). NaN where
 // `valid` (D, or NULL) is 0.
 //======================================================
-static const double *ph_beta, *ph_vcov, *ph_var, *ph_W, *ph_dof, *ph_draws;
-static const int    *ph_valid;
-static int           ph_D, ph_k, ph_B, ph_npat;
-static uint64_t      ph_seed;
-static double       *ph_out, *ph_out2;
-static int          *ph_iout;
-static const double **ph_pmat;   // each pattern's m_i x k matrix
-static const int    *ph_pm;      // its m_i
-static const int    *ph_nodes;
-static double       *ph_scr;
-static int           ph_scr_len;
-
 static void *global_worker (void *arg) {
   worker_t *wk = (worker_t *) arg;
-  int D = ph_D, k = ph_k;
-  double *V  = ph_scr + (size_t) wk->i * ph_scr_len;
+  const ph_state_t *ph = (const ph_state_t *) wk->ctx;
+  int D = ph->D, k = ph->k;
+  double *V  = ph->scr + (size_t) wk->i * ph->scr_len;
   double *Vi = V + k * k, *w = Vi + k * k;
   for (int f = wk->i; f < D; f += wk->n) {
-    if (ph_valid && !ph_valid[f]) { ph_out[f] = NAN; continue; }
+    if (ph->valid && !ph->valid[f]) { ph->out[f] = NAN; continue; }
     for (int p = 0; p < k; p++)
       for (int q = 0; q < k; q++)
-        V[p + q * k] = ph_vcov[f + (size_t) p * D + (size_t) q * D * k];
+        V[p + q * k] = ph->vcov[f + (size_t) p * D + (size_t) q * D * k];
     small_pinv(V, k, Vi, w);
     double s = 0;
     for (int p = 0; p < k; p++) {
       double t = 0;
-      for (int q = 0; q < k; q++) t += Vi[p + q * k] * ph_beta[f + (size_t) q * D];
-      s += ph_beta[f + (size_t) p * D] * t;
+      for (int q = 0; q < k; q++) t += Vi[p + q * k] * ph->beta[f + (size_t) q * D];
+      s += ph->beta[f + (size_t) p * D] * t;
     }
-    ph_out[f] = s;
+    ph->out[f] = s;
   }
   return NULL;
 }
@@ -1812,14 +1748,16 @@ static void *global_worker (void *arg) {
 void ancombc_global (
     const double *beta, const double *vcov, const int *valid, int D, int k,
     int n_thr, double *W ) {
-  ph_D = D; ph_k = k;
-  ph_beta = beta; ph_vcov = vcov;
-  ph_valid = valid;
-  ph_out = W;
-  int nt = threads_for(n_thr, (double) ph_D * ph_k * ph_k * ph_k * 20, 1e5);
-  ph_scr_len = 4 * ph_k * ph_k + ph_k;
-  ph_scr = (double *) mi_alloc((size_t) nt * ph_scr_len, sizeof(double));
-  run_parallel(global_worker, nt, ph_D);
+  ph_state_t state, *ph = &state;
+  memset(ph, 0, sizeof(state));
+  ph->D = D; ph->k = k;
+  ph->beta = beta; ph->vcov = vcov;
+  ph->valid = valid;
+  ph->out = W;
+  int nt = threads_for(n_thr, (double) ph->D * ph->k * ph->k * ph->k * 20, 1e5);
+  ph->scr_len = 4 * ph->k * ph->k + 3 * ph->k;
+  ph->scr = (double *) mi_alloc((size_t) nt * ph->scr_len, sizeof(double));
+  run_parallel_ctx(global_worker, ph, nt, ph->D);
 }
 
 
@@ -1834,24 +1772,25 @@ void ancombc_global (
 //======================================================
 static void *dunnett_worker (void *arg) {
   worker_t *wk = (worker_t *) arg;
-  int D = ph_D, k = ph_k, B = ph_B;
+  const ph_state_t *ph = (const ph_state_t *) wk->ctx;
+  int D = ph->D, k = ph->k, B = ph->B;
   for (int f = wk->i; f < D; f += wk->n) {
     double obs = (-INFINITY);
     int    nan = 0;
     for (int j = 0; j < k; j++) {
-      double a = fabs(ph_W[f + (size_t) j * D]);
+      double a = fabs(ph->W[f + (size_t) j * D]);
       if (mi_isnan(a)) nan = 1; else if (a > obs) obs = a;
     }
     rng_t rng;
-    rng_seed(&rng, ph_seed, (uint64_t) f);
-    double nu = ph_dof ? (mi_isnan(ph_dof[f]) ? 999.0 : ph_dof[f]) : 0;
+    rng_seed(&rng, ph->seed, (uint64_t) f);
+    double nu = ph->dof ? (mi_isnan(ph->dof[f]) ? 999.0 : ph->dof[f]) : 0;
     int exceed = 0;
     for (int b = 0; b < B; b++) {
       double mx = (-INFINITY);
       for (int j = 0; j < k; j++) {
         double z;
-        if (ph_draws) z = ph_draws[f + (size_t) j * D + (size_t) b * D * k];
-        else if (ph_dof) z = rng_norm(&rng) / sqrt(2 * rng_gamma(&rng, nu / 2) / nu);
+        if (ph->draws) z = ph->draws[f + (size_t) j * D + (size_t) b * D * k];
+        else if (ph->dof) z = rng_norm(&rng) / sqrt(2 * rng_gamma(&rng, nu / 2) / nu);
         else z = rng_norm(&rng);
         z = fabs(z);
         if (mi_isnan(z) || z > mx) mx = z;
@@ -1859,7 +1798,7 @@ static void *dunnett_worker (void *arg) {
       // numpy: max propagates NaN, and a NaN comparison is FALSE.
       if (!nan && !mi_isnan(mx) && mx > obs) exceed++;
     }
-    ph_iout[f] = exceed;
+    ph->iout[f] = exceed;
   }
   return NULL;
 }
@@ -1867,15 +1806,17 @@ static void *dunnett_worker (void *arg) {
 void ancombc_dunnett (
     const double *W, const double *dof, int D, int k, int B, int seed,
     const double *draws, int n_thr, int *exceed ) {
-  ph_D = D; ph_k = k;
-  ph_W = W;
-  ph_dof = dof;
-  ph_B = B;
-  ph_seed = (uint64_t) (uint32_t) seed;
-  ph_draws = draws;
-  ph_iout = exceed;
-  int nt = threads_for(n_thr, (double) ph_D * ph_k * ph_B * 50, 1e5);
-  run_parallel(dunnett_worker, nt, ph_D);
+  ph_state_t state, *ph = &state;
+  memset(ph, 0, sizeof(state));
+  ph->D = D; ph->k = k;
+  ph->W = W;
+  ph->dof = dof;
+  ph->B = B;
+  ph->seed = (uint64_t) (uint32_t) seed;
+  ph->draws = draws;
+  ph->iout = exceed;
+  int nt = threads_for(n_thr, (double) ph->D * ph->k * ph->B * 50, 1e5);
+  run_parallel_ctx(dunnett_worker, ph, nt, ph->D);
 }
 
 
@@ -1904,11 +1845,12 @@ void ancombc_dunnett (
 static void *trend_worker (void *arg) {
 
   worker_t *wk = (worker_t *) arg;
-  int D = ph_D, k = ph_k, B = ph_B, np = ph_npat;
+  const ph_state_t *ph = (const ph_state_t *) wk->ctx;
+  int D = ph->D, k = ph->k, B = ph->B, np = ph->npat;
   int mmax = 0;
-  for (int t = 0; t < np; t++) if (ph_pm[t] > mmax) mmax = ph_pm[t];
+  for (int t = 0; t < np; t++) if (ph->pm[t] > mmax) mmax = ph->pm[t];
 
-  double *w   = ph_scr + (size_t) wk->i * ph_scr_len;
+  double *w   = ph->scr + (size_t) wk->i * ph->scr_len;
   double *V   = w;             // k k
   double *P   = V + k * k;     // k k
   double *G   = P + k * k;     // k k
@@ -1928,17 +1870,17 @@ static void *trend_worker (void *arg) {
 
   for (int f = wk->i; f < D; f += wk->n) {
 
-    if (ph_valid && !ph_valid[f]) {
-      ph_out[f] = NAN; ph_iout[f] = 0; ph_iout[D + f] = MI_NA_INT;
-      for (int j = 0; j < k; j++) ph_out2[f + (size_t) j * D] = NAN;
+    if (ph->valid && !ph->valid[f]) {
+      ph->out[f] = NAN; ph->iout[f] = 0; ph->iout[D + f] = MI_NA_INT;
+      for (int j = 0; j < k; j++) ph->out2[f + (size_t) j * D] = NAN;
       continue;
     }
 
     // _safe_inverse_spd()
     for (int p = 0; p < k; p++)
       for (int q = 0; q < k; q++) {
-        double a = ph_vcov[f + (size_t) p * D + (size_t) q * D * k];
-        double b = ph_vcov[f + (size_t) q * D + (size_t) p * D * k];
+        double a = ph->vcov[f + (size_t) p * D + (size_t) q * D * k];
+        double b = ph->vcov[f + (size_t) q * D + (size_t) p * D * k];
         V[p + q * k] = (a + b) / 2;
       }
     if (cholesky(V, k, L)) chol_inverse(L, k, P, qw);
@@ -1953,7 +1895,7 @@ static void *trend_worker (void *arg) {
         G[p + q * k] = (2 * P[p + q * k] + 2 * P[q + p * k]) / 2 + (p == q ? 1e-10 : 0);
     for (int p = 0; p < k; p++) {
       double s = 0;
-      for (int q = 0; q < k; q++) s += 2 * P[p + q * k] * ph_beta[f + (size_t) q * D];
+      for (int q = 0; q < k; q++) s += 2 * P[p + q * k] * ph->beta[f + (size_t) q * D];
       c[p] = -s;
     }
     int gok = cholesky(G, k, L);
@@ -1963,9 +1905,9 @@ static void *trend_worker (void *arg) {
     double best = (-INFINITY);
     int    bpat = 0;
     for (int t = 0; t < np; t++) {
-      if (!gok || !qp_solve(G, Gi, c, ph_pmat[t], ph_pm[t], k, x, qw, iw))
+      if (!gok || !qp_solve(G, Gi, c, ph->pmat[t], ph->pm[t], k, x, qw, iw))
         for (int j = 0; j < k; j++) x[j] = 0;
-      int nd = ph_nodes[t];
+      int nd = ph->nodes[t];
       double l1 = fabs(x[nd]), l2 = fabs(x[nd] - x[k - 1]);
       double l  = (l2 > l1) ? l2 : l1;     // Python's max(l1, l2)
       if (t == 0 || (!mi_isnan(best) && (l > best || mi_isnan(l)))) {
@@ -1973,28 +1915,28 @@ static void *trend_worker (void *arg) {
         for (int j = 0; j < k; j++) xb[j] = x[j];
       }
     }
-    ph_out[f] = best;
-    ph_iout[D + f] = bpat + 1;
-    for (int j = 0; j < k; j++) ph_out2[f + (size_t) j * D] = xb[j];
+    ph->out[f] = best;
+    ph->iout[D + f] = bpat + 1;
+    for (int j = 0; j < k; j++) ph->out2[f + (size_t) j * D] = xb[j];
 
     // Bootstrap.
     for (int j = 0; j < k; j++) {
-      double v = ph_var[f + (size_t) j * D];
+      double v = ph->var[f + (size_t) j * D];
       if (mi_isnan(v)) v = 1;
       sd[j] = sqrt(v > 0 ? v : 0);
     }
     rng_t rng;
-    rng_seed(&rng, ph_seed, (uint64_t) f);
+    rng_seed(&rng, ph->seed, (uint64_t) f);
     int exceed = 0;
     for (int b = 0; b < B; b++) {
       for (int j = 0; j < k; j++)
-        z[j] = ph_draws ? ph_draws[f + (size_t) j * D + (size_t) b * D * k] : rng_norm(&rng);
+        z[j] = ph->draws ? ph->draws[f + (size_t) j * D + (size_t) b * D * k] : rng_norm(&rng);
       for (int j = 0; j < k; j++) c[j] = -z[j];
       double lmax = (-INFINITY);
       for (int t = 0; t < np; t++) {
-        if (!qp_solve(I, I, c, ph_pmat[t], ph_pm[t], k, x, qw, iw))
+        if (!qp_solve(I, I, c, ph->pmat[t], ph->pm[t], k, x, qw, iw))
           for (int j = 0; j < k; j++) x[j] = 0;
-        int nd = ph_nodes[t];
+        int nd = ph->nodes[t];
         double a = x[nd] * sd[nd], e = x[k - 1] * sd[k - 1];
         double l1 = fabs(a), l2 = fabs(a - e);
         double l  = (mi_isnan(l1) || mi_isnan(l2)) ? NAN : (l1 >= l2 ? l1 : l2);
@@ -2002,7 +1944,7 @@ static void *trend_worker (void *arg) {
       }
       if (lmax > best) exceed++;            // FALSE for NaN
     }
-    ph_iout[f] = exceed;
+    ph->iout[f] = exceed;
   }
 
   return NULL;
@@ -2013,28 +1955,30 @@ void ancombc_trend (
     const int *valid, int D, int k, int n_pat, const double **patterns,
     const int *pm, const int *nodes, int B, int seed, const double *draws,
     int n_thr, double *W, int *counts, double *beta2 ) {
+  ph_state_t state, *ph = &state;
+  memset(ph, 0, sizeof(state));
 
-  ph_D = D; ph_k = k;
-  ph_beta = beta; ph_var = var; ph_vcov = vcov;
-  ph_valid = valid;
-  ph_npat = n_pat;
-  ph_pmat = patterns;
-  ph_pm = pm;
-  ph_nodes = nodes;
-  ph_B = B;
-  ph_seed = (uint64_t) (uint32_t) seed;
-  ph_draws = draws;
+  ph->D = D; ph->k = k;
+  ph->beta = beta; ph->var = var; ph->vcov = vcov;
+  ph->valid = valid;
+  ph->npat = n_pat;
+  ph->pmat = patterns;
+  ph->pm = pm;
+  ph->nodes = nodes;
+  ph->B = B;
+  ph->seed = (uint64_t) (uint32_t) seed;
+  ph->draws = draws;
 
   int mmax = 0;
-  for (int t = 0; t < ph_npat; t++) if (ph_pm[t] > mmax) mmax = ph_pm[t];
+  for (int t = 0; t < ph->npat; t++) if (ph->pm[t] > mmax) mmax = ph->pm[t];
 
-  ph_out = W; ph_iout = counts; ph_out2 = beta2;
+  ph->out = W; ph->iout = counts; ph->out2 = beta2;
 
   int nt = threads_for(n_thr,
-                       (double) ph_D * (ph_B + 1) * ph_npat * (k + mmax) * k * k * 4, 1e5);
-  ph_scr_len = 6 * k * k + 5 * k + qp_wlen(mmax, k) + 4 * k * k + k + 2 * mmax + 8;
-  ph_scr = (double *) mi_alloc((size_t) nt * ph_scr_len, sizeof(double));
-  run_parallel(trend_worker, nt, ph_D);
+                       (double) ph->D * (ph->B + 1) * ph->npat * (k + mmax) * k * k * 4, 1e5);
+  ph->scr_len = 6 * k * k + 5 * k + qp_wlen(mmax, k) + 4 * k * k + k + 2 * mmax + 8;
+  ph->scr = (double *) mi_alloc((size_t) nt * ph->scr_len, sizeof(double));
+  run_parallel_ctx(trend_worker, ph, nt, ph->D);
 }
 
 

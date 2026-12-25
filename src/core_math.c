@@ -7,6 +7,7 @@
 
 #include "mieco.h"
 #include "select.h"
+#include "seen_args.h"
 
 typedef double (*fn1_t)(double);
 typedef double (*fn2_t)(double, double);
@@ -61,48 +62,42 @@ SEXP C_core_math (SEXP sexp_fn, SEXP sexp_args, SEXP sexp_lower, SEXP sexp_log) 
     len[k] = XLENGTH(a);
     if (len[k] > n) n = len[k];
   }
-#define ARG(k) x[k][i % len[k]]
 
   SEXP    res = PROTECT(allocVector(REALSXP, n));
-  double *r   = REAL(res);
+  double *r   = REAL(res), v[3];
   int     hit = 0;
+  seen_t  seen;
+  memset(seen.at, 0, sizeof seen.at);
+
+// r[i] = f(v[0], ...), or where the arguments came before, that.
+#define EACH(value)                                                            \
+  hit = 1;                                                                     \
+  for (R_xlen_t i = 0; i < n; i++) {                                           \
+    for (int k = 0; k < na; k++) v[k] = x[k][len[k] == n ? i : i % len[k]];    \
+    R_xlen_t before = seen_args(&seen, v, na, i);                              \
+    r[i] = before < 0 ? (value) : r[before];                                   \
+  }
 
   for (int j = 0; j < COUNT(FN1); j++)
-    if (na == 1 && strcmp(fn, FN1[j].name) == 0) {
-      hit = 1;
-      for (R_xlen_t i = 0; i < n; i++) r[i] = FN1[j].f(ARG(0));
-    }
+    if (na == 1 && strcmp(fn, FN1[j].name) == 0)  { EACH(FN1[j].f(v[0])) }
   for (int j = 0; j < COUNT(FN2); j++)
-    if (na == 2 && strcmp(fn, FN2[j].name) == 0) {
-      hit = 1;
-      for (R_xlen_t i = 0; i < n; i++) r[i] = FN2[j].f(ARG(0), ARG(1));
-    }
+    if (na == 2 && strcmp(fn, FN2[j].name) == 0)  { EACH(FN2[j].f(v[0], v[1])) }
   for (int j = 0; j < COUNT(FN2F); j++)
-    if (na == 2 && strcmp(fn, FN2F[j].name) == 0) {
-      hit = 1;
-      for (R_xlen_t i = 0; i < n; i++) r[i] = FN2F[j].f(ARG(0), ARG(1), lower, lg);
-    }
+    if (na == 2 && strcmp(fn, FN2F[j].name) == 0) { EACH(FN2F[j].f(v[0], v[1], lower, lg)) }
   for (int j = 0; j < COUNT(FN3F); j++)
-    if (na == 3 && strcmp(fn, FN3F[j].name) == 0) {
-      hit = 1;
-      for (R_xlen_t i = 0; i < n; i++) r[i] = FN3F[j].f(ARG(0), ARG(1), ARG(2), lower, lg);
-    }
+    if (na == 3 && strcmp(fn, FN3F[j].name) == 0) { EACH(FN3F[j].f(v[0], v[1], v[2], lower, lg)) }
   for (int j = 0; j < COUNT(FN3D); j++)
-    if (na == 3 && strcmp(fn, FN3D[j].name) == 0) {
-      hit = 1;
-      for (R_xlen_t i = 0; i < n; i++) r[i] = FN3D[j].f(ARG(0), ARG(1), ARG(2), lg);
-    }
+    if (na == 3 && strcmp(fn, FN3D[j].name) == 0) { EACH(FN3D[j].f(v[0], v[1], v[2], lg)) }
   if (na == 2 && strcmp(fn, "psignrank") == 0) {
-    hit = 1;
     size_t w = 1;
     for (R_xlen_t i = 0; i < len[1]; i++) {
       size_t l = mi_psignrank_wlen(x[1][i]);
       if (l > w) w = l;
     }
     double *work = (double *) R_alloc(w, sizeof(double));
-    for (R_xlen_t i = 0; i < n; i++) r[i] = mi_psignrank(ARG(0), ARG(1), lower, lg, work);
+    EACH(mi_psignrank(v[0], v[1], lower, lg, work))
   }
-#undef ARG
+#undef EACH
   if (!hit) error("The core has no function \"%s\" of %d arguments.", fn, na);
 
   UNPROTECT(1);

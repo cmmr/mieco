@@ -556,9 +556,8 @@ cd_stats <- function (i, B) {
   list(
     n    = n,
     mean = colMeans(b),
-    var  = if (n > 1L) apply(b, 2L, stats::var) else rep(NA_real_, ncol(b)),
-    q    = apply(b, 2L, stats::quantile,
-                 probs = c(0.05, 0.25, 0.5, 0.75, 0.95), type = 7L, names = FALSE) )
+    var  = if (n > 1L) apply(b, 2L, core_var) else rep(NA_real_, ncol(b)),
+    q    = apply(b, 2L, core_quantile, probs = c(0.05, 0.25, 0.5, 0.75, 0.95)) )
 }
 
 

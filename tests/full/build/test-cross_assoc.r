@@ -393,19 +393,18 @@
   expect_error(plot(res, clust = NA), '`clust` must be')
 
   # The clustered order: hclust()'s, of 1 - the profiles' correlations (0 where
-  # there is none); its methods by their names, or the start of one.
+  # there is none), or pcoa()'s first axis. `clust` is checked as everywhere.
   m <- matrix(sin((1:28)^2), 7)
   m[3, ] <- 0.5
   s <- suppressWarnings(stats::cor(t(m)))
   s[is.na(s)] <- 0
   for (cl in c('average', 'ward.D2', 'single'))
     expect_identical(ca_clust_order(m, cl), stats::hclust(stats::as.dist(1 - s), cl)$order, info = cl)
+  expect_identical(ca_clust_order(m, 'pcoa'), order(pcoa(stats::as.dist(1 - s), n_axes = 1L)[, 1]))
   expect_identical(ca_clust_order(m[1:2, ], 'average'), 1:2)
-  expect_identical(ca_linkage('ave'), 'average')
-  expect_identical(ca_linkage('ward.D'), 'ward.D')
-  expect_message(expect_identical(ca_linkage('ward'), 'ward.D'), 'is taken as "ward.D"')
-  expect_error(plot(res, clust = 'm'), 'invalid clustering method m')     # median, or mcquitty
-  expect_error(plot(res, clust = 'pcoa'), 'invalid clustering method pcoa')
+  for (cl in list('pcoa', 'ward.D', NULL, FALSE)) expect_identical(plot(res, clust = cl), res)
+  for (cl in list('ave', 'ward', 'm', c('average', 'single')))
+    expect_error(plot(res, clust = cl), '`clust` must be NULL, FALSE, or one of "average"', class = 'mieco_input_error')
   r0 <- res[0, ]; attr(r0, 'x_features') <- NULL
   expect_error(plot(r0), '`x` has no pairs to plot')
   grDevices::dev.off()

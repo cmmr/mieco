@@ -437,7 +437,7 @@ permanova_power <- function (
 #' * More groups (`alpha_lm`): the one-way ANOVA's F test, with \eqn{k - 1}
 #'   and \eqn{N - k} degrees of freedom and noncentrality \eqn{f^2 N}:
 #'   `power.anova.test()` and statsmodels' `FTestAnovaPower`.
-#' * With `power`, the per-group size is solved for (with `uniroot()`),
+#' * With `power`, the per-group size is solved for (by Brent's method),
 #'   rounded up, and checked: `size_required` is the smallest whole number
 #'   whose power reaches `power`.
 #'
@@ -866,25 +866,27 @@ power_analytic <- function (es, sizes, alpha, type) {
     df  <- N - 2
     ncp <- es * sqrt(n[, 1] * n[, 2] / (n[, 1] + n[, 2]))
     qu  <- core_qt(alpha / 2, df, lower.tail = FALSE)
-    stats::pt(qu, df, ncp = ncp, lower.tail = FALSE) +
-      stats::pt(-qu, df, ncp = ncp, lower.tail = TRUE)
+    core_pt_nc(qu, df, ncp, lower.tail = FALSE) + core_pt_nc(-qu, df, ncp)
   }
   else {
     k  <- ncol(n)
     q  <- core_qf(alpha, k - 1, N - k, lower.tail = FALSE)
-    stats::pf(q, k - 1, N - k, ncp = es^2 * N, lower.tail = FALSE)
+    core_pf_nc(q, k - 1, N - k, es^2 * N, lower.tail = FALSE)
   }
 }
 
 
 # The continuous per-group size at which the closed form reaches `target`,
-# with G equal groups (uniroot(), as statsmodels' solve_power()).
+# with G equal groups (Brent's root, as statsmodels' solve_power()).
 power_root <- function (es, G, alpha, target, type, hi = 1e7) {
   f <- function (n) power_analytic(es, matrix(n, 1, G), alpha, type) - target
   lo <- 1 + 1 / G + 1e-8          # N - G > 0
-  if (!(es > 0) || f(hi) < 0) return (Inf)
-  if (f(lo) >= 0) return (lo)
-  stats::uniroot(f, c(lo, hi), tol = 1e-10)$root
+  if (!(es > 0)) return (Inf)
+  f_hi <- f(hi)
+  if (f_hi < 0) return (Inf)
+  f_lo <- f(lo)
+  if (f_lo >= 0) return (lo)
+  la_uniroot(f, lo, hi, 1e-10, f_lo, f_hi)
 }
 
 

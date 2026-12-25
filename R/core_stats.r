@@ -36,10 +36,12 @@ core_row_sums  <- function (x) .Call(C_core_stats, 'rowSums', la_num(x), NULL, 0
 core_col_sds   <- function (x) vapply(seq_len(ncol(x)), function (j) core_sd(x[, j]), 0)
 core_row_sds   <- function (x) vapply(seq_len(nrow(x)), function (i) core_sd(x[i, ]), 0)
 
-# stats::cor(x) and stats::cov(x) of a matrix's columns.
-core_cor_matrix <- function (x) core_by_column('cor_matrix', x)
-core_cov_matrix <- function (x) core_by_column('cov_matrix', x)
-core_by_column  <- function (fn, x) {
+# stats::cor(x), stats::cov(x) and stats::cor(x, use = 'pairwise.complete.obs')
+# of a matrix's columns.
+core_cor_matrix   <- function (x) core_by_column('cor_matrix', x)
+core_cov_matrix   <- function (x) core_by_column('cov_matrix', x)
+core_cor_pairwise <- function (x) core_by_column('cor_pairwise', x)
+core_by_column    <- function (fn, x) {
   out <- .Call(C_core_stats, fn, la_num(x), NULL, 0)
   if (!is.null(colnames(x))) dimnames(out) <- list(colnames(x), colnames(x))
   out
@@ -83,7 +85,7 @@ core_p_adjust <- function (p, method, n = 0) {
 core_prob <- function (fn, args, lower.tail = TRUE) {
   n   <- if (all(lengths(args))) max(lengths(args)) else 0L
   out <- if (n == 0L) numeric(0)
-         else if (fn %in% c('pbinom', 'phyper', 'pcauchy', 'dchisq'))
+         else if (fn %in% c('pbinom', 'phyper', 'pcauchy', 'dchisq', 'pt_nc', 'pf_nc'))
            .Call(C_core_dist, fn, lapply(args, function (a) rep_len(as.double(a), n)), lower.tail, FALSE)
          else .Call(C_core_math, fn, lapply(args, as.double), lower.tail, FALSE)
   for (a in args) if (length(a) == n && !is.null(attributes(a))) {
@@ -102,6 +104,10 @@ core_pt      <- function (q, df, lower.tail = TRUE)          core_prob('pt',    
 core_qt      <- function (p, df, lower.tail = TRUE)          core_prob('qt',      list(p, df), lower.tail)
 core_pf      <- function (q, df1, df2, lower.tail = TRUE)    core_prob('pf',      list(q, df1, df2), lower.tail)
 core_qf      <- function (p, df1, df2, lower.tail = TRUE)    core_prob('qf',      list(p, df1, df2), lower.tail)
+# pt(q, df, ncp) and pf(q, df1, df2, ncp).
+core_pt_nc   <- function (q, df, ncp, lower.tail = TRUE)     core_prob('pt_nc',   list(q, df, ncp), lower.tail)
+core_pf_nc   <- function (q, df1, df2, ncp, lower.tail = TRUE)
+  core_prob('pf_nc', list(q, df1, df2, ncp), lower.tail)
 core_pchisq  <- function (q, df, lower.tail = TRUE)          core_prob('pchisq',  list(q, df), lower.tail)
 core_qchisq  <- function (p, df)                             core_prob('qchisq',  list(p, df))
 core_dchisq  <- function (x, df)                             core_prob('dchisq',  list(x, df))

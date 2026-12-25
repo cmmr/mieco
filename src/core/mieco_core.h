@@ -111,12 +111,15 @@
 typedef void *(*pthread_func_t)(void *);
 
 typedef struct {
-  int i;
-  int n;
+  int   i;
+  int   n;
+  void *ctx;   // run_parallel_ctx()'s.
 } worker_t;
 
 /* --- parallel.c --- */
 void run_parallel(pthread_func_t func, int n_threads, int n_tasks);
+// The same, with the call's own state for the workers (no file-level variables).
+void run_parallel_ctx(pthread_func_t func, void *ctx, int n_threads, int n_tasks);
 void stop_thread_pool(void);
 
 // How many of n_threads are worth starting for `work` units, when each
@@ -855,17 +858,6 @@ void   flm_fit(const flm_t *q, const double *y, double *qty, double *coef,
 void   flm_se(const flm_t *q, const double *y, const double *qty, double rss,
               int se_type, double *se, double *resid);
 void   flm_resid(const flm_t *q, const double *qty, double *resid);
-
-/* --- maaslin3.c: glm.fit(family = binomial())'s IRLS for one response
-   (a = 0; maaslin3's augmentation when a > 0), shared with metagenomeseq.c.
-   coef, se: P values (NaN where aliased); w->q.rank the final rank. Returns
-   warnings: 1 not converged, 2 fitted probabilities numerically 0 or 1. --- */
-typedef struct {
-  double *xw, *zw, *qty, *eta, *mu, *b;    // n*P, n, n, 3n, 3n, P
-  flm_t   q;                               // flm_init(n, P)
-} glm_work_t;
-int m3_glm(const double *X, int n, int P, const double *y, double a,
-           glm_work_t *w, double *coef, double *se);
 
 /* --- ebayes.c: limma's empirical Bayes (Smyth 2004), shared by limma(),
    limma_voom(), and later edger() and metagenomeseq(). See the file's

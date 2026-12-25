@@ -27,6 +27,7 @@
 // order, so results are identical for any number of threads.
 
 #include "linda.h"
+#include "stats.h"
 
 #define LD_BLOCK 64
 
@@ -34,27 +35,6 @@
 #define LD_ZERO_PSEUDO  1
 #define LD_ZERO_IMPUTE  2
 #define LD_ZERO_HALFMIN 3
-
-
-static int cmp_double (const void *a, const void *b) {
-  double x = *(const double *) a, y = *(const double *) b;
-  return (x > y) - (x < y);
-}
-
-
-// The type-7 quantile of x[0..n-1] (sorted into `buf`) at probability p,
-// (1 - g) x_j + g x_{j+1} with j + g = 1 + (n - 1) p.
-static double quantile7 (const double *x, int n, double p, double *buf) {
-  memcpy(buf, x, (size_t) n * sizeof(double));
-  qsort(buf, (size_t) n, sizeof(double), cmp_double);
-  double idx = 1 + (n - 1) * p;
-  double lo  = floor(idx), hi = ceil(idx);
-  double qs  = buf[(int) lo - 1];
-  double g   = idx - lo;
-  if (idx > lo && buf[(int) hi - 1] != qs) qs = (1 - g) * qs + g * buf[(int) hi - 1];
-  return qs;
-}
-
 
 
 //======================================================
@@ -85,12 +65,14 @@ static void ld_column (const ld_spec_t *sp, int f, double *y, double *buf, doubl
   if (sp->winsor) {
     if (sp->is_count) {
       for (int s = 0; s < n; s++) buf[n + s] = y[s] / sp->depth[s];
-      double q = quantile7(buf + n, n, sp->prob, buf);
+      double q;
+      mi_quantile(buf + n, n, &sp->prob, 1, &q, buf);
       for (int s = 0; s < n; s++)
         if (buf[n + s] > q) y[s] = nearbyint(q * sp->depth[s]);
     }
     else {
-      double q = quantile7(y, n, sp->prob, buf);
+      double q;
+      mi_quantile(y, n, &sp->prob, 1, &q, buf);
       for (int s = 0; s < n; s++) if (y[s] > q) y[s] = q;
     }
   }

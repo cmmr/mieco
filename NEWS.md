@@ -4378,8 +4378,7 @@
   correlations, and the decompositions behind `ancombc()`, `coinertia()`,
   `mirkat()`, `procrustes()`, `phate()`, `limma()`, `linda()`,
   `mantel_regression()`, `envfit()`, `vif()` and the F-tests of `alpha_lm()`
-  and `da_lm()`. The one exception is the closed-form power of
-  `alpha_power()`. Results differ from before in the last digits: by less than
+  and `da_lm()`. Results differ from before in the last digits: by less than
   1e-12 of a column's largest value in mieco's tests, for all but these:
   * `ancombc()`, `ancombc2()` and their follow-up tests: the biases by up to
     6e-8, p-values by up to 4e-6 of theirs. ANCOM-BC's EM algorithm
@@ -4390,11 +4389,19 @@
   * `metagenomeseq(shrink_zero = TRUE)`: its prior by 3e-9, where features
     are separated (present in every sample of one group).
   * `neutral_model()`: 6e-12.
+  * `alpha_power()`'s closed forms: a power changes by up to 8e-10 with more
+    than two groups, the error of R's noncentral F distribution, and by 1e-11
+    with two. No size that a power asks for changed in mieco's tests.
 
 * The linear models behind `da_lm()`, `alpha_lm()`, `limma()`, `maaslin2()`,
   `maaslin3()`, `linda()`, `combat()`, `mmuphin()` and others now have the
   coefficients of R's `lm()` to the last bit (where R uses the reference
   BLAS), and leave out the same redundant columns.
+
+* The heatmap of `cross_assoc()` checks `clust` as every other function does:
+  it takes the full name of a linkage method, `'pcoa'`, or `'none'`, `FALSE` or
+  `NULL`. The start of a name (`clust = 'ave'`) and `'ward'` (for `'ward.D'`),
+  which only this plot took, are now errors that list the choices.
 
 * `da_wilcoxon()`'s generalized fold change can differ in the last bit: its
   quantiles are now exactly those of `quantile()`.

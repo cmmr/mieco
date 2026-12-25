@@ -106,6 +106,11 @@ for (f in core_flags('pnbinom')) {
 # The same bits however the arguments are recycled (no state is kept).
 x <- seq(-4, 4, length.out = 50)
 expect_identical(core_math('pt', list(x, 5)), vapply(x, function (v) core_math('pt', list(v, 5)), 0))
+# (Arguments that come again are not evaluated again.)
+q <- sample(c(0, -0, NA, NaN, Inf, (1:400) / 401), 3000, TRUE); d <- sample(c(1, 2.5, 7, NA), 3000, TRUE)
+expect_identical(core_math('qt', list(q, d)), mapply(function (q, d) core_math('qt', list(q, d)), q, d))
+# (Where a tail is 1 but for less than a double can tell, it is 1.)
+expect_identical(core_math('pbeta', list(c(0.01, 0.125, 0.875), 90, 70), FALSE), c(1, 1, core_math('pbeta', list(0.125, 70, 90))))
 expect_error(core_math('no_such', list(1)), 'no function')
 
 

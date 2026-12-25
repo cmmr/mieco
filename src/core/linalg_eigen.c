@@ -121,8 +121,11 @@ int la_svd(const double *x, int n, int p, double *d, double *u, double *v) {
     double *y = Y + (size_t) big * j;
     memset(y, 0, (size_t) big * sizeof(double));
     memcpy(y, W + (size_t) m * j, (size_t) m * sizeof(double));
-    la_qr_qy(&q, m, y);
-    double s = wide ? la_sign(y, big) : la_sign(V + (size_t) m * j, m);
+  }
+  la_qr_qy_cols(&q, m, m, Y);
+  for (int j = 0; j < m; j++) {
+    double *y = Y + (size_t) big * j;
+    double  s = wide ? la_sign(y, big) : la_sign(V + (size_t) m * j, m);
     if (s < 0) la_scal(big, -1, y);
     if (lean) for (int i = 0; i < m; i++) lean[(size_t) m * j + i] = s * V[(size_t) m * j + i];
   }

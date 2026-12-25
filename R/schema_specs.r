@@ -1911,7 +1911,6 @@ FN_PARAMS_CHECKED <- list(
     n_neighbors = arg('integer', min = 2, note = 'More than `perplexity`; best 3 times it.'),
     n_epochs    = INT0 ),
   pacmap             = list(n_iters = arg('integer', min = 0, max_n = 3)),
-  plot_mieco_cross_assoc = list(clust = arg('choice', choices = LINKAGE)),
   plot_mieco_ancombc_dunnett = list(digits = INT0),
   plot_mieco_ancombc_pairwise = list(digits = INT0),
   plot_mieco_variation_array = list(digits = INT0),

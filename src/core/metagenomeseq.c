@@ -256,7 +256,7 @@
 //     near-ties could pick another grid point. It is reported only: it
 //     enters no result (the excluded features it is given to are refitted
 //     by the fallback).
-//   glm.fit(family = binomial()): R's IRLS, m3_glm() in maaslin3.c.
+//   glm.fit(family = binomial()): mgs_glm(), below.
 //   squeezeVar(), eBayes(): as limma 4 (ebayes.c): the original
 //     fitFDist() when every df is equal (fitZig's eBayes(legacy = TRUE),
 //     the fallback, the zero part), else fitFDistUnequalDF1() (the
@@ -269,6 +269,7 @@
 // so results are identical for any number of threads.
 
 #include "metagenomeseq.h"
+#include "linalg.h"
 #include "stats.h"
 #include <limits.h>  // INT_MAX
 #include <stdio.h>   // snprintf
@@ -496,6 +497,56 @@ static ffm_t FFM;
 #define FFM_BUF(n) (9 * (size_t) (n))
 
 
+// glm.fit(M, y, family = binomial()) of an n x 3 design: b (NaN where
+// aliased), q the last weighted design's QR, `mem` MGS_GLM_DOUBLES(n) doubles.
+// Returns 1 for not converged, 2 for fitted probabilities of 0 or 1, 3 for
+// both. la_glm_fit() is the same fit, with glm.fit()'s bits. It isn't used
+// here yet because `shrink_zero`'s tau would move by up to 2e-8: features
+// that a group separates have coefficients that hang on the last bits
+// (plans/core_linalg.md, "Leftovers, done").
+#define MGS_GLM_DOUBLES(n) (7 * (size_t) (n))
+static int mgs_glm (const double *M, int n, const double *y, flm_t *q, double *mem, double *b) {
+
+  const la_family_t *fam = &la_binomial_logit;
+  double *eta = mem, *mu = eta + n, *z = mu + n, *qty = z + n, *A = qty + n;
+
+  mi_sum_t d = { 0, 0 };
+  for (int i = 0; i < n; i++) {
+    eta[i] = fam->linkfun(fam->mustart(y[i], 1));
+    mu[i]  = fam->linkinv(eta[i]);
+    mi_sum_add(&d, fam->dev_resid(y[i], mu[i], 1));
+  }
+  double old = mi_sum_get(d);
+
+  int warn = 1;
+  for (int it = 1; it <= 25; it++) {
+    for (int i = 0; i < n; i++) {
+      double me = fam->mu_eta(eta[i]), w = me * me / fam->variance(mu[i]), sw = sqrt(w);
+      for (int j = 0; j < 3; j++) A[i + (size_t) n * j] = sw * M[i + (size_t) n * j];
+      z[i] = sw * (w * (eta[i] + (y[i] - mu[i]) / me) / w);
+    }
+    double rss;
+    flm_decompose(q, A, n, NULL, n, 3, 1e-11);
+    flm_fit(q, z, qty, b, &rss);
+
+    d = (mi_sum_t) { 0, 0 };
+    for (int i = 0; i < n; i++) {
+      double e = 0;
+      for (int j = 0; j < 3; j++) if (!mi_isnan(b[j])) e += M[i + (size_t) n * j] * b[j];
+      eta[i] = e;
+      mu[i]  = fam->linkinv(e);
+      mi_sum_add(&d, fam->dev_resid(y[i], mu[i], 1));
+    }
+    double dev = mi_sum_get(d);
+    if (fabs(dev - old) / (fabs(dev) + 0.1) < 1e-8) { warn = 0; break; }
+    old = dev;
+  }
+  for (int i = 0; i < n; i++)
+    if (mu[i] > 1 - 10 * DBL_EPSILON || mu[i] < 10 * DBL_EPSILON) return warn | 2;
+  return warn;
+}
+
+
 static void *ffm_worker (void *arg) {
 
   int ti = ((worker_t *) arg)->i, nt = ((worker_t *) arg)->n;
@@ -519,15 +570,11 @@ static void *ffm_worker (void *arg) {
   flm_init(&pq, mem, piv, n, 2, 0);
   mem += flm_doubles(n, 2, 0);
 
-  glm_work_t gw;
-  gw.xw  = mem; mem += (size_t) n * 3;
-  gw.zw  = mem; mem += n;
-  gw.qty = mem; mem += n;
-  gw.eta = mem; mem += 3 * (size_t) n;
-  gw.mu  = mem; mem += 3 * (size_t) n;
-  gw.b   = mem; mem += 3;
-  flm_init(&gw.q, mem, piv + 2, n, 3, 0);
+  flm_t zq;                       // calcZeroComponent()'s logistic regression
+  flm_init(&zq, mem, piv + 2, n, 3, 0);
   mem += flm_doubles(n, 3, 0);
+  double *zmem = mem;
+  mem += MGS_GLM_DOUBLES(n);
 
   flm_t iq, lq;                   // the information matrices' QRs
   flm_init(&iq, mem, piv + 5, 3, 3, 0);
@@ -586,9 +633,9 @@ static void *ffm_worker (void *arg) {
       // calcZeroComponent(): logistic regression of
       // presence on M.
       //--------------------------------------------------
-      double beta[3], gse[3];
-      s->glm_warn[f] = m3_glm(M, n, 3, pz, 0, &gw, beta, gse);
-      double dfz = n - gw.q.rank, s2z = NAN;
+      double beta[3];
+      s->glm_warn[f] = mgs_glm(M, n, pz, &zq, zmem, beta);
+      double dfz = n - zq.rank, s2z = NAN;
       if (!mi_isnan(beta[0]) && !mi_isnan(beta[1]) && !mi_isnan(beta[2])) {
         mi_sum_t sz = { 0, 0 };
         for (int i = 0; i < n; i++) {
@@ -849,8 +896,8 @@ void metagenomeseq_ffm (
   s->log_fc = out->log_fc; s->adj = out->adj_factor; s->se = out->se;
   s->mean_log = out->mean_log; s->n_pos = out->n_pos; s->glm_warn = out->glm_warn;
   s->buf_sz = FFM_BUF(n);
-  s->mem_sz = flm_doubles(n, 2, 0) + flm_doubles(n, 3, 0) + flm_doubles(3, 3, 0) +
-              flm_doubles(2, 2, 0) + 11 * (size_t) n + 3;
+  s->mem_sz = flm_doubles(n, 2, 0) + flm_doubles(n, 3, 0) + MGS_GLM_DOUBLES(n) + flm_doubles(3, 3, 0) +
+              flm_doubles(2, 2, 0);
   s->buf  = (double *) mi_alloc((size_t) n_thr * s->buf_sz, sizeof(double));
   s->mem  = (double *) mi_alloc((size_t) n_thr * s->mem_sz, sizeof(double));
   s->imem = (int *)    mi_alloc((size_t) n_thr * ((size_t) n + 12), sizeof(int));

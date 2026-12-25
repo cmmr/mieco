@@ -76,7 +76,7 @@ double mi_mean_trim (const double *x, int n, double trim, double *work) {
 
 
 // The type 7 quantile of n >= 1 sorted values.
-static double quantile_at (const double *x, int n, double p) {
+double mi_quantile_sorted (const double *x, int n, double p) {
   double at = 1 + (double) (n - 1) * p, lo = floor(at), h = at - lo;
   double a  = x[(int) lo - 1];
   if (h == 0) return a;
@@ -88,14 +88,14 @@ void mi_quantile (const double *x, int n, const double *probs, int np, double *o
   int k = take_values(x, n, 0, work);
   if (k > 0) sort_values(work, k);
   for (int j = 0; j < np; j++)
-    out[j] = k > 0 && probs[j] >= 0 && probs[j] <= 1 ? quantile_at(work, k, probs[j]) : MI_NA_REAL;
+    out[j] = k > 0 && probs[j] >= 0 && probs[j] <= 1 ? mi_quantile_sorted(work, k, probs[j]) : MI_NA_REAL;
 }
 
 double mi_bw_nrd0 (const double *x, int n, double *work) {
   if (n < 2 || take_values(x, n, 0, work) < 0) return NAN;
   sort_values(work, n);
   double sd    = mi_sd(x, (size_t) n, 0);
-  double iqr   = (quantile_at(work, n, 0.75) - quantile_at(work, n, 0.25)) / 1.34;
+  double iqr   = (mi_quantile_sorted(work, n, 0.75) - mi_quantile_sorted(work, n, 0.25)) / 1.34;
   double width = iqr < sd ? iqr : sd;
   if (width == 0) width = sd != 0 ? sd : (x[0] != 0 ? fabs(x[0]) : 1);
   // n^(-0.2), rounded once on every platform (C's pow() is not the same):
