@@ -286,9 +286,10 @@ expect_equal(p$st[p$group == 'dup'], p$null_similarity[p$group == 'dup'])
 expect_equal(p$mst[p$group == 'dup'], 0)
 
 # Samples with no features in common: C = 0, less similar than chance, so
-# ST = 1 - E and MST = 0.
+# ST = 1 - E and MST = 0. (NST is 0 / 0 when a null table has no features in
+# common either: not with this seed.)
 dj <- rbind(a = c(5, 5, 0, 0, 0, 0), b = c(0, 0, 5, 5, 0, 0), c = c(0, 0, 0, 0, 5, 5))
-rd <- sr(dj, n_draws = 10, compare = FALSE)
+rd <- sr(dj, n_draws = 10, compare = FALSE, seed = 1)
 pd <- attr(rd, 'pairs')
 expect_equal(pd$similarity, c(0, 0, 0))
 expect_true(all(pd$null_similarity > 0))

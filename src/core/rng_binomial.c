@@ -1,16 +1,19 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// Binomial, multinomial and hypergeometric draws on PCG (rng_unif() in
-// rng_dist.c), for hill_extrapolation()'s bootstrap and the count null models
+// Binomial, Poisson, multinomial and hypergeometric draws on PCG (rng_unif()
+// in random.c), for hill_extrapolation()'s bootstrap and the count null models
 // of null_models.c. Ported from NumPy 2.3.5: random_binomial(),
-// random_binomial_btpe(), random_binomial_inversion() and
-// random_multinomial() in numpy/random/src/distributions/distributions.c;
+// random_binomial_btpe(), random_binomial_inversion(), random_poisson(),
+// random_poisson_mult(), random_poisson_ptrs() and random_multinomial() in
+// numpy/random/src/distributions/distributions.c;
 // random_hypergeometric(), hypergeometric_sample() and hypergeometric_hrua()
 // in numpy/random/src/distributions/random_hypergeometric.c; and
 // logfactorial() in numpy/random/src/distributions/logfactorial.c. Changes
 // for mieco: rng_unif() replaces next_double(), and rng_below() (in
-// mieco_core.h: a bounded draw without modulo bias) replaces random_interval(); the setup
+// random.h: a bounded draw without modulo bias) replaces random_interval();
+// log() and exp() are fixed_math.h's, the same bits on every platform;
+// random_poisson_ptrs() takes log(k!) from logfactorial(); the setup
 // that NumPy caches between calls with the same n and p (binomial_t) is
 // recomputed on each call, as each multinomial category has its own p; and
 // a ratio that rounding pushes past 1 in rng_multinom() is clamped. Those
@@ -50,6 +53,8 @@
 //   rng_binom      Binomial(n, p): inversion for n min(p, 1 - p) <= 30,
 //                  else the BTPE algorithm of Kachitvichyanukul & Schmeiser
 //                  (1988).
+//   rng_pois       Poisson(mean): products of uniforms for a mean below 10,
+//                  else the transformed rejection PTRS of Hoermann (1993).
 //   rng_multinom   Multinomial(n, p[0 .. d-1]) by conditional binomials:
 //                  O(d) draws rather than O(n).
 //   rng_hypergeom  Hypergeometric(good, bad, sample): the number of good
@@ -57,6 +62,9 @@
 //                  one by one for sample < 10 (or within 10 of the total),
 //                  else Stadlober's ratio-of-uniforms algorithm HRUA.
 //   rng_below64    A uniform integer in 0 .. bound - 1, for bound >= 2^32.
+//
+// Hoermann, W. (1993). The transformed rejection method for generating
+// Poisson random variables. Insurance: Mathematics and Economics, 12, 39-45.
 //
 // Kachitvichyanukul, V., & Schmeiser, B. W. (1988). Binomial random variate
 // generation. Communications of the ACM, 31, 216-222.
@@ -66,6 +74,7 @@
 // Mathematics, 31, 181-189.
 
 #include "mieco_core.h"
+#include "fixed_math.h"  // fx_qlog(), fx_exp()
 
 
 // BTPE, for 0 < p <= 0.5 and n p > 30.
@@ -114,14 +123,14 @@ Step20:
 Step30:
   if (u > p3)
     goto Step40;
-  y = (int64_t) floor(xl + log(v) / laml);
+  y = (int64_t) floor(xl + fx_qlog(v) / laml);
   if ((y < 0) || (v == 0.0))
     goto Step10;
   v = v * (u - p2) * laml;
   goto Step50;
 
 Step40:
-  y = (int64_t) floor(xr - log(v) / lamr);
+  y = (int64_t) floor(xr - fx_qlog(v) / lamr);
   if ((y > n) || (v == 0.0))
     goto Step10;
   v = v * (u - p3) * lamr;
@@ -147,7 +156,7 @@ Step50:
 Step52:
   rho = (k / (nrq)) * ((k * (k / 3.0 + 0.625) + 0.16666666666666666) / nrq + 0.5);
   t   = -k * k / (2 * nrq);
-  A   = log(v);
+  A   = fx_qlog(v);
   if (A < (t - rho))
     goto Step60;
   if (A > (t + rho))
@@ -161,8 +170,8 @@ Step52:
   f2 = f1 * f1;
   z2 = z * z;
   w2 = w * w;
-  if (A > (xm * log(f1 / x1) + (n - m + 0.5) * log(z / w) +
-           (y - m) * log(w * r / (x1 * q)) +
+  if (A > (xm * fx_qlog(f1 / x1) + (n - m + 0.5) * fx_qlog(z / w) +
+           (y - m) * fx_qlog(w * r / (x1 * q)) +
            (13680. - (462. - (132. - (99. - 140. / f2) / f2) / f2) / f2) / f1 / 166320. +
            (13680. - (462. - (132. - (99. - 140. / z2) / z2) / z2) / z2) / z  / 166320. +
            (13680. - (462. - (132. - (99. - 140. / x2) / x2) / x2) / x2) / x1 / 166320. +
@@ -179,7 +188,7 @@ Step60:
 // Inversion, for 0 < p <= 0.5 and n p <= 30.
 static int64_t binom_inversion (rng_t *rng, int64_t n, double p) {
   double  q     = 1.0 - p;
-  double  qn    = exp(n * log(q));
+  double  qn    = fx_exp(n * fx_qlog(q));
   double  np    = n * p;
   double  b     = np + 10.0 * sqrt(np * q + 1);
   int64_t bound = (int64_t) ((double) n < b ? (double) n : b);
@@ -213,6 +222,48 @@ int64_t rng_binom (rng_t *rng, int64_t n, double p) {
 }
 
 
+static double logfactorial(int64_t k);
+
+// Products of uniforms, for a mean below 10.
+static int64_t pois_mult (rng_t *rng, double mean) {
+  double  end = fx_exp(-mean), prod = 1.0;
+  int64_t X   = 0;
+  for (;;) {
+    prod *= rng_unif(rng);
+    if (!(prod > end)) return X;
+    X++;
+  }
+}
+
+// PTRS, for a mean of 10 or more.
+static int64_t pois_ptrs (rng_t *rng, double mean) {
+
+  double slam     = sqrt(mean);
+  double loglam   = fx_qlog(mean);
+  double b        = 0.931 + 2.53 * slam;
+  double a        = -0.059 + 0.02483 * b;
+  double invalpha = 1.1239 + 1.1328 / (b - 3.4);
+  double vr       = 0.9277 - 3.6224 / (b - 2);
+
+  for (;;) {
+    double  U  = rng_unif(rng) - 0.5;
+    double  V  = rng_unif(rng);
+    double  us = 0.5 - fabs(U);
+    int64_t k  = (int64_t) floor((2 * a / us + b) * U + mean + 0.43);
+    if (us >= 0.07 && V <= vr) return k;
+    if (k < 0 || (us < 0.013 && V > us)) continue;
+    if (fx_qlog(V) + fx_qlog(invalpha) - fx_qlog(a / (us * us) + b) <=
+        -mean + k * loglam - logfactorial(k)) return k;
+  }
+}
+
+// Poisson(mean), for a mean from 0 to 2^53.
+int64_t rng_pois (rng_t *rng, double mean) {
+  if (!(mean > 0)) return 0;
+  return (mean >= 10) ? pois_ptrs(rng, mean) : pois_mult(rng, mean);
+}
+
+
 // n draws over the d categories with probabilities p (summing to 1), into
 // out[0 .. d-1].
 void rng_multinom (rng_t *rng, int64_t n, const double *p, int d, int64_t *out) {
@@ -237,11 +288,12 @@ void rng_multinom (rng_t *rng, int64_t n, const double *p, int d, int64_t *out) 
 //======================================================
 
 // A uniform integer in 0 .. bound - 1, for bound >= 2^32 (rng_below() in
-// mieco_core.h for smaller ones): 64 bits from two outputs, by rejection.
+// random.h for smaller ones): 64 bits from two outputs, by rejection.
 uint64_t rng_below64 (rng_t *rng, uint64_t bound) {  // # nocov start: 2^32 reads
   uint64_t threshold = (0u - bound) % bound;
   for (;;) {
-    uint64_t r = ((uint64_t) pcg32_random_r(&rng->pcg) << 32) | pcg32_random_r(&rng->pcg);
+    uint64_t hi = pcg32_random_r(&rng->pcg);
+    uint64_t r  = (hi << 32) | pcg32_random_r(&rng->pcg);
     if (r >= threshold) return r % bound;
   }
 }                                                    // # nocov end
@@ -382,7 +434,7 @@ static double logfactorial (int64_t k) {
   const double halfln2pi = 0.9189385332046728;
   if (k < (int64_t) (sizeof(logfact) / sizeof(logfact[0]))) return logfact[k];
   // The Stirling series, truncated at the 1/k^3 term.
-  return (k + 0.5) * log((double) k) - k +
+  return (k + 0.5) * fx_qlog((double) k) - k +
     (halfln2pi + (1.0 / k) * (1 / 12.0 - 1 / (360.0 * k * k)));
 }
 
@@ -455,7 +507,7 @@ static int64_t hypergeom_hrua (rng_t *rng, int64_t good, int64_t bad, int64_t sa
 
     if (U * (4.0 - U) - 3.0 <= T) break;               // fast acceptance
     if (U * (U - T) >= 1) continue;                     // fast rejection
-    if (2.0 * log(U) <= T) break;                       // acceptance
+    if (2.0 * fx_qlog(U) <= T) break;                    // acceptance
   }
 
   if (good > bad)               K = computed_sample - K;

@@ -81,7 +81,7 @@
 // averaged over the draws.
 //
 // The rest of this file is Copyright 2026 mieco authors, under the MIT
-// license above. The Gamma draws are rng_dist.c's (on PCG, not NumPy's
+// license above. The Gamma draws are random.c's (on PCG, not NumPy's
 // PCG64 sampler, so the draws themselves differ from scikit-bio's); the
 // t distribution is mi_pt() and mi_qt() (scikit-bio: SciPy's stdtr() and
 // stdtrit()).

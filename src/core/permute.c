@@ -87,7 +87,7 @@ void perm_source_get(const perm_source_t *ps, int k, int *p) {
 
   // Fisher-Yates shuffle within each stratum.
   pcg32_random_t rng;
-  pcg32_srandom_r(&rng, ps->seed, (uint64_t) k);
+  pcg32_seed_stream(&rng, ps->seed, (uint64_t) k);
 
   for (int a = 0; a < n; a++) p[a] = a;
 

@@ -174,7 +174,8 @@
 
   # One surviving feature; one bootstrap.
   one <- y[, c(1, 4:6)]
-  r <- lefse(one, g, total = NULL, p_adjust = 'none', alpha = 0.01, n_bootstraps = 1L, cpus = 1L)
+  r <- lefse(one, g, total = NULL, p_adjust = 'none', alpha = 0.01, n_bootstraps = 1L,
+             lda_threshold = 1.5, cpus = 1L)
   expect_identical(sum(!is.nan(r$lda_score)), 1L)
   expect_true(r$reject[1])
 

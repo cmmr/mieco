@@ -146,7 +146,8 @@ expect_true(all(abs(table(fo, yb)[, 1] - 5) <= 1))
 
 # --- Results -------------------------------------------------------------------
 
-fit <- coda_lasso(x, yb, n_folds = 5, cpus = 1)
+# (With these folds the lambda of the smallest error selects features.)
+fit <- coda_lasso(x, yb, n_folds = 5, seed = 1, cpus = 1)
 expect_identical(class(fit), c('mieco', 'data.frame'))
 expect_identical(attr(fit, '.mieco')$kind, c('coda_lasso', 'model', 'features'))
 expect_identical(attr(fit, '.mieco')$fn, 'coda_lasso')

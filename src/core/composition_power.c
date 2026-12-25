@@ -10,7 +10,7 @@
  * R/Dirichlet.multinomial.R), modified for mieco:
  *
  *   - Random draws come from PCG, one stream per simulated study (see
- *     rng_dist.c and rng_binomial.c), not from R's generator, so
+ *     random.c and rng_binomial.c), not from R's generator, so
  *     results are identical for any number of threads, but not to
  *     HMP's draws.
  *   - Dirichlet draws are normalized on the log scale (rng_log_gamma()),

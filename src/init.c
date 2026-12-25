@@ -264,6 +264,7 @@ extern SEXP C_row_medians(SEXP, SEXP);
 extern SEXP C_replace_zeros_mult(SEXP, SEXP, SEXP);
 extern SEXP C_replace_zeros_cmult(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_rng_dist(SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_rng_sample(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_rf_grow(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_rf_importance(SEXP, SEXP);
 extern SEXP C_rf_permutation(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
@@ -517,6 +518,7 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_replace_zeros_mult", (DL_FUNC) &C_replace_zeros_mult, 3},
   {"C_replace_zeros_cmult", (DL_FUNC) &C_replace_zeros_cmult, 6},
   {"C_rng_dist",  (DL_FUNC) &C_rng_dist,  5},
+  {"C_rng_sample", (DL_FUNC) &C_rng_sample, 5},
   {"C_rf_grow",        (DL_FUNC) &C_rf_grow,        11},
   {"C_rf_importance",  (DL_FUNC) &C_rf_importance,   2},
   {"C_rf_permutation", (DL_FUNC) &C_rf_permutation,  7},

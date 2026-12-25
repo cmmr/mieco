@@ -467,10 +467,7 @@ static void *rb_worker(void *arg) {
       rng_t rng;
       rng_seed(&rng, rb_seed, (uint64_t) b + 1);
       for (int v = 0; v < n; v++) order[v] = v;
-      for (int t = n - 1; t > 0; t--) {
-        int u = (int) pcg32_bounded(&rng.pcg, (uint32_t) t + 1);
-        int x = order[t]; order[t] = order[u]; order[u] = x;
-      }
+      pcg32_shuffle(&rng.pcg, order, n);
     }
     for (int v = 0; v < n; v++) rank[order[v]] = v;
 

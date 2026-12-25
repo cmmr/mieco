@@ -26,9 +26,8 @@ Copyright: 1999-2022 Arm Limited
 Comment: fx_exp(), fx_qlog() and fx_powf(), with their tables, are ports of
  exp(), log() and powf() from Arm's Optimized Routines v24.01 (math/exp.c,
  exp_data.c, log.c, log_data.c, powf.c, powf_log2_data.c and exp2f_data.c),
- which are under MIT OR
- Apache-2.0 WITH LLVM-exception; taken here under the MIT license. The
- other functions are mieco's.
+ which are under MIT OR Apache-2.0 WITH LLVM-exception; taken here under the
+ MIT license. The other functions are mieco's.
 License:
    Permission is hereby granted, free of charge, to any person obtaining a copy
    of this software and associated documentation files (the "Software"), to deal
@@ -549,7 +548,7 @@ Comment: alr() and ilr(), with their default (Gram-Schmidt / Helmert) basis,
  dirmult_ttest() follows dirmult_ttest(), _dirmult_draw() and
  _welch_draw_stats() from skbio/stats/composition/_dirmult.py, with the
  contrast rules of _check_trt_ref_groups() from _utils.py; its Gamma draws
- come from mieco's own sampler (src/core/rng_dist.c), not NumPy's.
+ come from mieco's own sampler (src/core/random.c), not NumPy's.
  The rest of these files, including log_ratio(), rho_p() and phi_s(), is
  Copyright 2026 mieco authors, under the MIT license above.
 License:
@@ -612,7 +611,7 @@ Comment: ancombc() and ancombc2() are a C/R port of ancombc(), ancombc2() and
  rules (see the SciPy stanza) for the EM's minimisations as scikit-bio uses;
  the design is built with R's model.matrix() instead of patsy (covariates named
  and ordered as in R); the post-hoc bootstraps draw from mieco's PCG
- samplers (src/core/rng_dist.c), one stream per feature; the trend test's
+ samplers (src/core/random.c), one stream per feature; the trend test's
  constrained estimates come from a primal active-set QP solver written for
  mieco (qp_solve() in src/core/ancombc.c) in place of SLSQP or quadprog;
  comparisons are labelled with level names; the result is mieco's
@@ -2510,9 +2509,11 @@ Files: src/core/rng_binomial.c
 Copyright: 2005-2025 NumPy Developers
 Comment: rng_binom() and rng_multinom() are ported from NumPy 2.3.5's
  random_binomial(), random_binomial_btpe() (Kachitvichyanukul & Schmeiser's
- BTPE), random_binomial_inversion() and random_multinomial()
- (numpy/random/src/distributions/distributions.c), drawing from mieco's
- PCG streams (src/core/rng_dist.c), for hill_extrapolation()'s bootstrap; and
+ BTPE), random_binomial_inversion() and random_multinomial(), and rng_pois()
+ from its random_poisson(), random_poisson_mult() and random_poisson_ptrs()
+ (Hoermann's PTRS) (numpy/random/src/distributions/distributions.c), drawing
+ from mieco's PCG streams (src/core/random.c), for hill_extrapolation()'s
+ bootstrap; and
  rng_hypergeom() from NumPy 2.3.5's random_hypergeometric(),
  hypergeometric_sample() and hypergeometric_hrua() (Stadlober's ratio of
  uniforms; numpy/random/src/distributions/random_hypergeometric.c) with

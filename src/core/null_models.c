@@ -2,7 +2,7 @@
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
 // Null models: random tables that keep some of an observed table's margins,
-// drawn from mieco's PCG streams (rng_dist.c), one stream per table.
+// drawn from mieco's PCG streams (random.c), one stream per table.
 //
 // Count tables (niche_breadth_test(), R/niche_breadth.r):
 //

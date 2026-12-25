@@ -9,11 +9,11 @@
   # Check reproducibility (seed) and default behavior
   expect_identical(
     current = as.vector(rarefy(counts, seed = 1, drop = FALSE, warn = FALSE)), 
-    target  = c(0,0,0,0,0,4,3,10,5,4,5,3,2,0,0,0,6,5,5,0) )
+    target  = c(0,0,0,0,0,6,6,9,5,3,2,4,2,0,0,0,6,4,5,0) )
   
   expect_identical(
     current = as.vector(rarefy(counts, seed = 2, drop = FALSE, warn = FALSE)), 
-    target  = c(0,0,0,0,0,7,5,9,5,2,2,4,2,0,0,0,6,4,6,0) )
+    target  = c(0,0,0,0,0,4,5,8,5,4,4,5,2,0,0,0,6,5,4,0) )
   
   # Test Auto-Depth Selection 
   # Default auto-selection (depth=13) retains all samples in this dataset 

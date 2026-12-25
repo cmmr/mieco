@@ -89,7 +89,7 @@ static void st_rarefy (double *cnt, int k, uint32_t target, uint64_t seed, uint6
 
   uint32_t depth = (uint32_t) total;
   pcg32_random_t rng;
-  pcg32_srandom_r(&rng, seed, stream);
+  pcg32_seed_stream(&rng, seed, stream);
 
   uint32_t tried = 0, kept = 0;
   for (int i = 0; i < k; i++) {
@@ -97,7 +97,7 @@ static void st_rarefy (double *cnt, int k, uint32_t target, uint64_t seed, uint6
     for (uint32_t s = 0; s < (uint32_t) cnt[i] && kept < target; s++) {
       uint32_t not_tried  = depth - tried;
       uint32_t still_need = target - kept;
-      if (pcg32_random_r(&rng) % not_tried < still_need) { res++; kept++; }
+      if (pcg32_below(&rng, not_tried) < still_need) { res++; kept++; }
       tried++;
     }
     cnt[i] = res;

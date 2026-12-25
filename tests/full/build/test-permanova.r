@@ -90,7 +90,10 @@
   dz  <- stats::dist(matrix(c(1, 3, 2, 5, 4, 7, 6, 9, 2, 1, 4, 3, 6, 5, 8, 7), 8))
   obj <- permanova(dz, data = ali, formula = ~ x + Condition(z), permutations = 99, cpus = 1)
   fp  <- attr(obj$table, 'f_perm')
-  expect_identical(sum(fp == 0), 2L)
+  pm  <- apply(.Call(mieco:::C_perm_indices, 8L, 99L, NULL, 0L), 2, order)   # row a is original row pm[a]
+  ax  <- apply(pm, 2, function (p) abs(sum(ali$x[p] == ali$z) - 4) == 4)
+  expect_true(any(ax))
+  expect_identical(which(fp == 0), which(ax))
   expect_identical(
     attr(permanova(dz, data = ali, formula = ~ x + Condition(z), permutations = 99, cpus = 2)$table, 'f_perm'),
     fp )

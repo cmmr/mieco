@@ -78,7 +78,7 @@ static void draw_study(
     const int *size, int replace, int *buf, int *idx ) {
 
   pcg32_random_t rng;
-  pcg32_srandom_r(&rng, (uint64_t) pair_seed(seed, k), 0);
+  pcg32_seed_stream(&rng, (uint64_t) pair_seed(seed, k), 0);
 
   int pos = 0;
   for (int c = 0; c < G; c++) {
@@ -90,11 +90,8 @@ static void draw_study(
     }
     else {
       for (int t = 0; t < len; t++) buf[t] = mem[t];
-      for (int t = 0; t < size[c]; t++) {
-        int u   = t + (int) pcg32_bounded(&rng, (uint32_t) (len - t));
-        int tmp = buf[t]; buf[t] = buf[u]; buf[u] = tmp;
-        idx[pos++] = buf[t];
-      }
+      pcg32_sample(&rng, buf, len, size[c]);
+      for (int t = 0; t < size[c]; t++) idx[pos++] = buf[t];
     }
   }
 }

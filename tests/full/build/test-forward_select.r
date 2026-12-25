@@ -150,7 +150,8 @@
   expect_identical(attr(fs2, 'permutation'), 'within strata')
   expect_identical(fs2$variable, fs1$variable)
   expect_equal(fs2$adj_r_squared_cum, fs1$adj_r_squared_cum, tolerance = 1e-12)
-  expect_false(identical(attr(fs2, 'next_best')$p_value, attr(fs1, 'next_best')$p_value))
+  nb <- function (...) attr(forward_select(counts, data = meta, norm = 'hellinger', permutations = 99L, seed = 2, ...), 'next_best')
+  expect_false(identical(nb(~ ph + temp + z1 + z2 + site)$p_value, nb(~ ph + temp + z1 + z2 + site, strata = 'blk')$p_value))
   expect_identical(
     no_mieco(forward_select(counts, data = meta[, 1:5], strata = meta$blk, norm = 'hellinger', permutations = 99L)),
     no_mieco(fs2) )

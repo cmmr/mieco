@@ -62,7 +62,7 @@
 //     settled from outputs).
 //   * The median comparison's Monte Carlo: maaslin3 draws 10,000 sets of
 //     coefficients from R's rnorm(); here each draw has its own PCG stream
-//     (rng_dist.c), keyed by (seed, covariate, draw), so the results are
+//     (random.c), keyed by (seed, covariate, draw), so the results are
 //     the same for any number of threads. Its covariances are summed in
 //     blocks of draws, in a fixed order.
 
