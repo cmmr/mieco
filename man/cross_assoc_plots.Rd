@@ -20,8 +20,10 @@ Given to \code{plot()} or to \code{\link[=plot_heatmap]{plot_heatmap()}}, after 
 broken by the largest \eqn{|r|}). Default: \code{30} each.
 \item \code{clust}: \code{'average'} (the default) orders the rows and the columns by
 average-linkage clustering (\code{\link[stats:hclust]{stats::hclust()}}) on \eqn{1 - r} between
-their profiles of correlations in the shown block; any other method of
-\code{\link[stats:hclust]{stats::hclust()}} also works. \code{'none'} keeps the input order.
+their profiles of correlations in the shown block. The values are those
+of \code{\link[=beta_div]{beta_div()}}'s \code{clust}: another linkage method of
+\code{\link[stats:hclust]{stats::hclust()}}, by its full name; \code{'pcoa'}, along the first axis of
+\code{\link[=pcoa]{pcoa()}}; or \code{'none'}, \code{FALSE} or \code{NULL} to keep the input order.
 \item \code{stars}: thresholds of the adjusted p-values for \code{*}, \verb{**}, \verb{***}
 (any number of them, largest first). Default: \code{c(0.05, 0.01, 0.001)}.
 \code{NULL} marks the cells with \code{reject} by a dot instead.

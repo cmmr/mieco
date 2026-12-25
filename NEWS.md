@@ -4395,6 +4395,11 @@
   coefficients of R's `lm()` to the last bit (where R uses the reference
   BLAS), and leave out the same redundant columns.
 
+* The heatmap of `cross_assoc()` checks `clust` as every other function does:
+  it takes the full name of a linkage method, `'pcoa'`, or `'none'`, `FALSE` or
+  `NULL`. The start of a name (`clust = 'ave'`) and `'ward'` (for `'ward.D'`),
+  which only this plot took, are now errors that list the choices.
+
 * `da_wilcoxon()`'s generalized fold change can differ in the last bit: its
   quantiles are now exactly those of `quantile()`.
 

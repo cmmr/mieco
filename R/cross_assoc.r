@@ -344,7 +344,7 @@ cross_assoc <- function (
   stat <- sp$statistic
   pval <- sp$p_value
 
-  padj <- stats::p.adjust(pval, p_adjust)
+  padj <- core_p_adjust(pval, p_adjust)
 
   out <- data.frame(
     x           = rep(xt$features, each = q),
@@ -382,12 +382,12 @@ cross_assoc_p <- function (r, res, method, df, n_perm) {
   if (method == 'kendall') {
     stat <- res[[2]]
     stat[is.na(r)] <- NA_real_
-    pval <- 2 * stats::pnorm(-abs(stat))
+    pval <- 2 * core_pnorm(-abs(stat))
   }
   else {
     stat <- r * sqrt(df / ((1 + r) * (1 - r)))
     stat[!is.na(r) & abs(r) == 1] <- sign(r[!is.na(r) & abs(r) == 1]) * Inf
-    pval <- 2 * stats::pt(-abs(stat), df)
+    pval <- 2 * core_pt(-abs(stat), df)
   }
 
   if (n_perm > 0) {
@@ -658,9 +658,9 @@ cross_assoc_patterns <- function (ym, used, G, method, min_samples, pm, strata, 
     if (!is.null(G) && m > 0) {
       Gp <- G[rows, , drop = FALSE]
       if (method == 'spearman') Gp <- matrix(apply(Gp, 2L, rank), nrow = m)
-      qz <- qr(cbind(1, Gp), tol = 1e-7)
+      qz <- la_qr(cbind(1, Gp))
       k  <- qz$rank - 1L
-      Q  <- qr.Q(qz)[, seq_len(qz$rank), drop = FALSE]
+      Q  <- la_qr_q(qz)
     }
     df[cols] <- m - 2 - k
 
@@ -786,8 +786,10 @@ as_matrix_mieco_cross_assoc <- function (x, what = 'association', ...) {
 #'   broken by the largest \eqn{|r|}). Default: `30` each.
 #' * `clust`: `'average'` (the default) orders the rows and the columns by
 #'   average-linkage clustering ([stats::hclust()]) on \eqn{1 - r} between
-#'   their profiles of correlations in the shown block; any other method of
-#'   [stats::hclust()] also works. `'none'` keeps the input order.
+#'   their profiles of correlations in the shown block. The values are those
+#'   of [beta_div()]'s `clust`: another linkage method of
+#'   [stats::hclust()], by its full name; `'pcoa'`, along the first axis of
+#'   [pcoa()]; or `'none'`, `FALSE` or `NULL` to keep the input order.
 #' * `stars`: thresholds of the adjusted p-values for `*`, `**`, `***`
 #'   (any number of them, largest first). Default: `c(0.05, 0.01, 0.001)`.
 #'   `NULL` marks the cells with `reject` by a dot instead.
@@ -812,31 +814,14 @@ as_matrix_mieco_cross_assoc <- function (x, what = 'association', ...) {
 NULL
 
 
-# The linkage method that `clust` means: as stats::hclust() reads it, the
-# start of a method's name is enough, and 'ward' is 'ward.D'. A name that is
-# none, or the start of several, is returned as it is (C_core_hclust() then
-# says that it is invalid).
-ca_linkage <- function (clust) {
-  if (clust == 'ward') {
-    message('`clust = "ward"` is taken as "ward.D"; there is also "ward.D2".')
-    return ('ward.D')
-  }
-  methods <- setdiff(DIST_CLUST, c('pcoa', 'none'))
-  k <- pmatch(clust, methods)
-  if (is.na(k)) clust else methods[[k]]
-}
-
-
-# The order of the rows of the correlations `m`, clustered by linkage `clust`
+# The order of the rows of the correlations `m`, by `clust` (dist_clust_order())
 # on 1 - the correlation between their profiles (1 where that is undefined).
 # Fewer than 3 keep their order.
 ca_clust_order <- function (m, clust) {
   if (nrow(m) < 3) return (seq_len(nrow(m)))
-  s <- suppressWarnings(stats::cor(t(m), use = 'pairwise.complete.obs'))
-  d <- 1 - s
+  d <- 1 - core_cor_pairwise(t(m))
   d[!is.finite(d)] <- 1
-  diag(d) <- 0
-  hclust_core(stats::as.dist(d), clust)$order
+  ah_order(stats::as.dist(d), clust, 1L)$order
 }
 
 
@@ -853,8 +838,8 @@ plot_mieco_cross_assoc <- function (
     if (!is.numeric(v) || length(v) != 1 || is.na(v) || v < 1)
       stop_input('`', a, '` must be a number of at least 1.', arg = a)
   }
-  if (!is.character(clust) || length(clust) != 1 || is.na(clust))
-    stop_input("`clust` must be 'average', another method of hclust(), or 'none'.", arg = 'clust')
+  validate_clust()
+  if (is.null(clust)) clust <- 'none'
   if (!is.null(stars) && (!is.numeric(stars) || anyNA(stars) || any(stars <= 0 | stars > 1)))
     stop_input('`stars` must be NULL or p-value thresholds between 0 and 1.', arg = 'stars')
 
@@ -882,7 +867,6 @@ plot_mieco_cross_assoc <- function (
   rj <- rj[rows, cols, drop = FALSE]
 
   if (clust != 'none') {
-    clust <- ca_linkage(clust)
     ro <- ca_clust_order(r, clust)
     co <- ca_clust_order(t(r), clust)
     r  <- r[ro, co, drop = FALSE]

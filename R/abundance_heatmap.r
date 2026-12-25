@@ -502,7 +502,7 @@ plot_abundance <- function (
     zf <- Z[seq_len(R), , drop = FALSE]
     zf[is.na(zf)] <- sc$breaks[[1]]   # zeros on the log scale: its bottom
     rownames(zf) <- fnames[feat]
-    o  <- ah_order(stats::dist(zf), clust, cpus)
+    o  <- ah_order(coord_dist(zf), clust, cpus)
     base_f <- o$order
     hc_f   <- o$hclust
   }

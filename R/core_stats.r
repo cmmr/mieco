@@ -35,10 +35,12 @@ core_col_means <- function (x) .Call(C_core_stats, 'colMeans', la_num(x), NULL, 
 core_col_sds   <- function (x) vapply(seq_len(ncol(x)), function (j) core_sd(x[, j]), 0)
 core_row_sds   <- function (x) vapply(seq_len(nrow(x)), function (i) core_sd(x[i, ]), 0)
 
-# stats::cor(x) and stats::cov(x) of a matrix's columns.
-core_cor_matrix <- function (x) core_by_column('cor_matrix', x)
-core_cov_matrix <- function (x) core_by_column('cov_matrix', x)
-core_by_column  <- function (fn, x) {
+# stats::cor(x), stats::cov(x) and stats::cor(x, use = 'pairwise.complete.obs')
+# of a matrix's columns.
+core_cor_matrix   <- function (x) core_by_column('cor_matrix', x)
+core_cov_matrix   <- function (x) core_by_column('cov_matrix', x)
+core_cor_pairwise <- function (x) core_by_column('cor_pairwise', x)
+core_by_column    <- function (fn, x) {
   out <- .Call(C_core_stats, fn, la_num(x), NULL, 0)
   if (!is.null(colnames(x))) dimnames(out) <- list(colnames(x), colnames(x))
   out
