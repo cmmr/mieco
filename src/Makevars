@@ -50,6 +50,7 @@ OBJECTS = \
   composition_barplot.o \
   composition_power.o \
   conditions.o \
+  core_math.o \
   core_occupancy.o \
   corncob.o \
   cpus.o \
@@ -212,6 +213,12 @@ OBJECTS = \
   core/diffusion_map.o \
   core/dirmult.o \
   core/dirmult_lm.o \
+  core/dist_beta.o \
+  core/dist_dd.o \
+  core/dist_discrete.o \
+  core/dist_gamma.o \
+  core/dist_normal.o \
+  core/dist_tables.o \
   core/distance_decay.o \
   core/dmm.o \
   core/dpcoa.o \
@@ -269,6 +276,7 @@ OBJECTS = \
   core/normalize.o \
   core/null_models.o \
   core/oplsda.o \
+  core/p_adjust.o \
   core/pacmap.o \
   core/pam.o \
   core/parallel.o \
@@ -313,6 +321,7 @@ OBJECTS = \
   core/size_factors.o \
   core/sourcetracker.o \
   core/sparcc.o \
+  core/special_gamma.o \
   core/species_accumulation.o \
   core/spiec_easi.o \
   core/splsda.o \

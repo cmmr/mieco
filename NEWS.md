@@ -4222,6 +4222,17 @@
     gives the axes that split panels share (`split$shared_axes`), and says as a
     rule that `heatmap` isn't drawn with `split`.
 
+* p-values and quantiles inside mieco's C code now come from its own
+  distribution functions, not R's, so that the R package, the Python package
+  and the command line give the same numbers. Results of `ancom()`,
+  `dirmult_ttest()`, `dirmult_lm()`, `edger_exact()` and the other edgeR
+  functions, the limma ports, `combat_seq()`, `metagenomeseq()`,
+  `dmm()` and `brillouin()` may differ from earlier builds in the last
+  digits: 5e-12 of the value in mieco's tests, and up to 1e-7 for
+  `edger_exact()` p-values near 1e-50, whose dispersion an optimizer finds.
+  In the far tails (p-values near 1e-250 and below) the new ones are the more
+  accurate.
+
 * Fixed `dca()`, which could give wrong axes when R's garbage collector ran
   in the middle of it: scratch memory was used again after it had been
   released. Results of a run without that are unchanged.

@@ -27,10 +27,7 @@ typedef struct {
   const double *given;           // NULL, or n x D x n_draws Gamma draws
   const double *gscale;          // NULL, or n x n_draws log2 scales (mode 3)
 
-  // The adjusted p-values of the D p-values p, into out; or NULL for none.
-  // Called on the main thread only, with padj_ctx.
-  void        (*padj)(const double *p, int D, double *out, void *ctx);
-  void         *padj_ctx;
+  int           padj;            // MI_PADJ_*: how each draw's tails are adjusted
 } dirmult_lm_args_t;
 
 // Where its results go: the caller's memory.

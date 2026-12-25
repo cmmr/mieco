@@ -760,12 +760,12 @@ int secom_bias(ecomatrix_t *eb, double *sb) {
 
 //------------------------------------------------------
 // Steps 2 to 4 are taken feature by feature, by the binding,
-// because of the sort between them, which is R's:
+// with the sort (select.h) between them:
 //
 //   secom_logs(em, pc, y);              // once: n x D
 //   for each feature f:
 //     m = secom_correct(...);           // srt: m values
-//     sort srt (m), increasing;
+//     sort_values(srt, m);
 //     secom_winsorise(...);
 //
 // secom_logs(): the logs of em (n x D) plus the pseudocount

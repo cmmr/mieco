@@ -69,9 +69,8 @@
 //   coefficients, standard errors and residual standard deviation, and its
 //   mean clr value; or its random-intercept fit (lmm_fit()).
 //
-//   Then, on this thread (R's mi_pt() can warn, which a worker thread must
-//   not): t, the two tails, and running sums in draw order; and, with a
-//   p_adjust method, the caller's adjustment (R's p.adjust()) of each
+//   Then, on this thread: t, the two tails, and running sums in draw order;
+//   and, with a p_adjust method, the adjustment (mi_p_adjust()) of each
 //   design column's tails.
 //
 // Every task depends only on its own sample or features and the sums run in
@@ -429,10 +428,10 @@ void dirmult_lm (const dirmult_lm_args_t *a, int n_thr, const dirmult_lm_t *out)
   int n_shift = mode == 2 ? n : P;
 
   // One design column's tails, and their adjusted values.
-  double *padj_in = NULL, *padj_out = NULL;
-  if (a->padj) {
-    padj_in  = (double *) mi_alloc((size_t) D + 1, sizeof(double));
-    padj_out = (double *) mi_alloc((size_t) D + 1, sizeof(double));
+  double *padj_in = NULL, *padj_work = NULL;
+  if (a->padj != MI_PADJ_NONE) {
+    padj_in   = (double *) mi_alloc((size_t) D + 1, sizeof(double));
+    padj_work = (double *) mi_alloc(mi_p_adjust_wlen(D), sizeof(double));
   }
 
   double dof_fixed = n - P;
@@ -509,7 +508,7 @@ void dirmult_lm (const dirmult_lm_args_t *a, int n_thr, const dirmult_lm_t *out)
       }
     }
 
-    if (!a->padj) {
+    if (a->padj == MI_PADJ_NONE) {
       for (size_t i = 0; i < PD; i++) { la_sum[i] += pl[i]; ua_sum[i] += pu[i]; }
     }
     else {
@@ -518,9 +517,8 @@ void dirmult_lm (const dirmult_lm_args_t *a, int n_thr, const dirmult_lm_t *out)
         double *src = side ? pu : pl, *dst = side ? ua_sum : la_sum;
         for (int k = 0; k < P; k++) {
           for (int f = 0; f < D; f++) in[f] = src[(size_t) k + (size_t) P * f];
-          a->padj(in, D, padj_out, a->padj_ctx);
-          const double *rv = padj_out;
-          for (int f = 0; f < D; f++) dst[(size_t) k + (size_t) P * f] += rv[f];
+          mi_p_adjust(in, D, a->padj, 0, in, padj_work);
+          for (int f = 0; f < D; f++) dst[(size_t) k + (size_t) P * f] += in[f];
         }
       }
     }

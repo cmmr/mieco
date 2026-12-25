@@ -252,8 +252,7 @@
 #' **Computation.** The draws run in parallel C, one at a time, with memory
 #' for one draw (8 bytes per value of the table); every sample of every
 #' draw has its own random stream, so results are identical for any number
-#' of `cpus`. The p-values' adjustment calls [stats::p.adjust()] for each
-#' draw and covariate.
+#' of `cpus`.
 #'
 #' @section Same names in other packages:
 #'   ALDEx3's `aldex()` is the original method (see **Matching ALDEx3**).
@@ -497,14 +496,9 @@ dirmult_lm_fit <- function (
         'NaN. Use `se_type = "classical"`.', call. = FALSE )
   }
 
-  padj <- if (p_adjust == 'none') NULL else {
-    method <- p_adjust
-    function (p) stats::p.adjust(p, method)
-  }
-
   res <- .Call(
     C_dirmult_lm, env$counts, env$margin, pc, n_draws, dX, hc, mode,
-    if (mode <= 1L) scale_sd else 0, mu, lsd, codes, padj, seed,
+    if (mode <= 1L) scale_sd else 0, mu, lsd, codes, p_adjust, seed,
     gamma_draws, scale_draws, details, env$cpus )
 
 

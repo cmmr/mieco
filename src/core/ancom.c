@@ -57,8 +57,8 @@
 // non-zero samples' logs, and every zero has the log of the pseudocount.
 //
 // Phase 1 (threads) stores each pair's statistic in the packed triangle;
-// the main thread turns them into p-values with mi_pf() / mi_pchisq()
-// (R's API is not thread-safe); phase 2 (threads) adjusts each feature's row of
+// the main thread turns them into p-values with mi_pf() / mi_pchisq();
+// phase 2 (threads) adjusts each feature's row of
 // p-values, with a 0 for the diagonal in the family as scikit-bio does,
 // and counts W. Each task is one row of the triangle (phase 1) or one
 // feature (phase 2), dealt to threads in turn, and depends on nothing

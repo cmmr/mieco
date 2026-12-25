@@ -41,6 +41,12 @@ diablo.c
 diffusion_map.c
 dirmult.c
 dirmult_lm.c
+dist_beta.c
+dist_dd.c
+dist_discrete.c
+dist_gamma.c
+dist_normal.c
+dist_tables.c
 distance_decay.c
 dmm.c
 dpcoa.c
@@ -98,6 +104,7 @@ norm_css.c
 normalize.c
 null_models.c
 oplsda.c
+p_adjust.c
 pacmap.c
 pam.c
 parallel.c
@@ -142,6 +149,7 @@ simper.c
 size_factors.c
 sourcetracker.c
 sparcc.c
+special_gamma.c
 species_accumulation.c
 spiec_easi.c
 splsda.c

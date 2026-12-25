@@ -167,9 +167,6 @@ void mi_check_interrupt (void) {
 int mi_interrupted (void) {
   return hooks.interrupted();
 }
-
-
-//======================================================
 // R's maths library, through the binding (mi_math_t).
 //======================================================
 
@@ -400,3 +397,23 @@ double mi_lchoose (double n, double k) { return math.lchoose(n, k); }
 double mi_df (double x, double df1, double df2, int give_log) { return math.df(x, df1, df2, give_log); }
 double mi_plogis (double x, double location, double scale, int lower_tail, int log_p) { return math.plogis(x, location, scale, lower_tail, log_p); }
 double mi_fprec (double x, double digits) { return math.fprec(x, digits); }
+=======
+
+
+//======================================================
+// signif(x, digits): x to `digits` significant digits.
+// Powers of ten come from a table, each the double
+// nearest to it, so that no machine's pow() has a say.
+//======================================================
+static const double TEN[] = {
+  1e0,  1e1,  1e2,  1e3,  1e4,  1e5,  1e6,  1e7,  1e8,  1e9,  1e10, 1e11,
+  1e12, 1e13, 1e14, 1e15, 1e16, 1e17, 1e18, 1e19, 1e20, 1e21, 1e22 };
+
+double mi_fprec (double x, double digits) {
+  if (x == 0 || !mi_isfinite(x)) return x;
+  int    e = (int) digits - 1 - (int) floor(log10(fabs(x)));
+  int    a = abs(e);
+  double p = a <= 22 ? TEN[a] : pow(10, a);
+  if (!mi_isfinite(p)) return x;   // Too small to scale.
+  return e >= 0 ? nearbyint(x * p) / p : nearbyint(x / p) * p;
+}

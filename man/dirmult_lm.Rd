@@ -281,8 +281,7 @@ streaming, as no draws are kept.
 \strong{Computation.} The draws run in parallel C, one at a time, with memory
 for one draw (8 bytes per value of the table); every sample of every
 draw has its own random stream, so results are identical for any number
-of \code{cpus}. The p-values' adjustment calls \code{\link[stats:p.adjust]{stats::p.adjust()}} for each
-draw and covariate.
+of \code{cpus}.
 }
 \section{Same names in other packages}{
 
