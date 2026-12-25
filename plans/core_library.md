@@ -1143,3 +1143,96 @@ This closes [cli.md](cli.md)'s open decision 2, the other way from what
 was recommended there: the R-backed program still takes samples in rows
 by default, and is to be changed. Nothing changes in the R or Python
 functions.
+
+## What lies ahead (2026-12-25)
+
+The owner's instruction: everything that can be goes into the core; up to
+three workers at a time; merged and pushed as each is done; GitHub's runs
+watched. A package below is one worker's task; its plan file is named
+when it starts. The order within a group is the order of starting, and a
+package waits only for what its line names.
+
+**Running:** the R program's `--samples rows|columns`; `ancombc()`'s
+Newton steps; the C program, first stage (readers and writers in the core,
+every native function).
+
+### A. What every native function needs
+
+1. **The frame for data**: metadata natively (`data`, columns by name,
+   factors by the unified rules, `groups`, `subjects`, `strata`, `split`,
+   the rule for missing values), the taxonomy and `rank`, results that are
+   data frames with their attributes, and the classes of conditions for
+   them. Without it only functions of a table and a tree are native. First.
+2. **Random numbers**: one generator in the core with the same stream in
+   every binding, for permutations, rarefaction and bootstraps; what R's
+   `set.seed()` means for it is settled there. Survey first: some kernels
+   have their own already.
+3. **The noncentral t and F** (clean room), for `alpha_power()`.
+4. **Leftovers** in one package: five kernels' own quantile
+   (`linda.c`, `niche_breadth.c`, `norm_css.c`, `secom.c`, `ebayes.c`);
+   the last calls of `cross_assoc.r` and `coda_dendrogram.r`; `m3_glm()`'s
+   own IRLS; `cross_assoc()`'s unchecked `clust`; the nine functions that
+   the switch made slower (`neutral_model()`, `coinertia()`, `da_lm()`
+   first); `R/`'s own `sum()`, `mean()`, `%*%`, `dist()`, `cor()` where a
+   result of a function depends on them.
+5. **`mieco_schema()`, `mieco_check()`, `mieco_resolve()` natively**, from
+   `schema.json`, for atima and for every binding (after A1).
+
+### B. The functions, family by family (each after A1; parity with R's to the bit, errors and warnings too; exposed in Python as it lands)
+
+1. Tables: rarefaction, normalizations, transforms (clr and kin), zero
+   replacement, filters, roll-up by rank.
+2. Tests of alpha diversity and of features: `alpha_wilcoxon()`,
+   `alpha_ttest()`, `alpha_kruskal()`, `alpha_cor()`, pairwise tests and
+   letters, `da_wilcoxon()`, `da_ttest()`.
+3. Ordination: PCA, PCoA, NMDS, CA, RDA, CCA, db-RDA, CAP, DCA, DPCoA,
+   Procrustes, co-inertia, biplots' scores and ellipses.
+4. Tests of distances: PERMANOVA, ANOSIM, dispersion, Mantel and its
+   kin, bioenv, distance decay, MiRKAT.
+5. Linear models: `alpha_lm()`, `da_lm()`, random effects, `backward_select()`,
+   `vif()`, variance partitioning, CLME.
+6. Differential abundance by counts: the DESeq2, edgeR, limma,
+   metagenomeSeq, corncob, ANCOM and ANCOM-BC, LinDA, MaAsLin, ALDEx-like,
+   LEfSe families.
+7. Associations and networks: SparCC, SPIEC-EASI, SECOM, proportionality,
+   cross-association, HAllA, network roles and null models.
+8. Phylogeny: PhILR, phylogenetic signal and structure, Hill numbers on
+   trees, rooting and pruning, the tree's layout.
+9. Community ecology: indicator species, SIMPER, neutral model, iCAMP and
+   assembly processes, TITAN, nestedness, niche breadth, core and shared
+   features, accumulation and rarefaction curves, coverage.
+10. Embeddings and learning: t-SNE, UMAP-like (PaCMAP, LargeVis, PHATE,
+    diffusion maps), random forest, elastic net, PLS-DA and sPLS-DA, LDA,
+    DIABLO, community typing, source tracking.
+11. Longitudinal and the rest: volatility, PRC, batch correction,
+    decontam, dysbiosis scores, percentile normalization, QMP.
+`alpha_gam()` and `ord_surface()` are mgcv's and stay R's, unless the
+owner wants a smoother in the core.
+
+### C. Plots
+
+1. The display list: what a plot is (marks, scales, guides, text) as a
+   node, made by the core for one plot family first (ordination scatter).
+2. R's renderer of it (grid, replacing that family's R code), then
+   Python's (matplotlib), then SVG and PDF written by the core for the C
+   program.
+3. The other plot families, a few per package.
+
+### D. Bindings and where tools run
+
+1. The C program's later stages: metadata and data-frame results (after
+   A1), BIOM as JSON, moxi files, figures (after C2), then retiring the
+   R-backed program.
+2. Python: data frames in and out (pandas optional), every native function
+   as it lands, a `mieco` entry point, wheels for release.
+3. Bioconda recipe; Galaxy tools from the schema; an nf-core module;
+   the QIIME 2 plugin.
+
+### E. Before a release
+
+Neutral fixtures (no `.rds` needed outside R); the tarball under CRAN's 5
+MB; the guides and help for three bindings; the open decisions of
+[cli.md](cli.md) and this file.
+
+**Next to start, as workers come free:** A1, then A2 and A3+A4, then B1
+and B2 with A5, and so on down B; C1 starts once A1 is in.
