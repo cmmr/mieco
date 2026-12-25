@@ -33,6 +33,7 @@ stages of core_library.md that move those.
 | The frame of a call: arguments, checks, history, stamping a result | `src/core/frame.c`, `frame.h` |
 | Tables and trees from nodes | `src/core/frame_inputs.c`, on `ecomatrix.h` (a count table from plain arrays) |
 | A tree cut to a table's features, and distances in any form | `src/core/frame_taxa.c` (`philr_tree()`, `dist_vector()`) |
+| Results that are tables: `mieco_table()`, `table_output()`, `filter_features()`'s and `rarefy()`'s cuts | `src/core/call_tables.c`, `call_tables.h` |
 | Sample metadata, factors, missing values, results that are data frames, `split` | `src/core/frame_data.h`: `frame_data.c`, `frame_vectors.c`, `frame_split.c`, `frame_taxonomy.c`, `frame_tables.c` (see "The frame for data, as built") |
 | The functions, by family | `src/core/call_alpha.c`, `call_beta.c`, ... |
 | What several of a family share | `alpha_input.c` (`x` and `groups` of the alpha tests), `two_sample.c`, `frame_zeros.c` (`zeros`) |
@@ -277,10 +278,8 @@ function's table: `name`, `required`, `default`), `.limits` and
 
 ### What the next families need
 
-- **`philr()`:** its weights as arguments, the coordinates' names from the
-  tree's node labels (the end of `philr_tree()`), the tree used as a `phylo`
-  node, and `mieco_table()`'s record. `philr_kernel()` (`call_beta.c`) has the
-  rest.
+- **`philr()`:** done (`mi_philr()`, `call_log_ratio.c`), and `philr_distance()`
+  is made of it.
 - **`mpd_ses()`, `mntd_ses()`, `beta_nti()`:** the inputs are there
   (`mi_taxa_read()`, which then also needs the tips that the table lacks, for
   the null models that draw from all); a data frame as a result is new.
@@ -504,7 +503,9 @@ Read "The frame, as built" and this section, `frame.h`, `frame_data.h`, and
    - *a matrix* (an ordination): `mi_matrix()`;
    - *a list* (a test of distances): `mi_list(n, "name", node, ...)`, where a NULL
      stays R's NULL;
-   - *a named vector or distances*: as `call_alpha.c` and `call_beta.c`.
+   - *a named vector or distances*: as `call_alpha.c` and `call_beta.c`;
+   - *a count table*, in the class of `counts`, or a dense matrix: `call_tables.h`.
+     It ends in `mi_table_result()`, which is `mieco_table()`, in place of `mi_stamp()`.
 
    Then `mi_set()` for each attribute **in the order in which the R function sets
    them**, and last `mi_stamp()`: `kind` as `new_mieco()` has it, `title` or
@@ -520,8 +521,8 @@ Read "The frame, as built" and this section, `frame.h`, `frame_data.h`, and
    into nodes. An argument of another such type (`y`, a second table; `dm` as a
    data frame) gets a line there, with `.given` if history would keep it. For
    `taxonomy` and `feature_groups`, the binding gives what
-   `taxonomy_embedded(counts)` finds as the attribute `taxonomy` of the table
-   (`NA` for an object without one): to add with the first function that asks.
+   `taxonomy_embedded(counts)` finds as the attribute `.taxonomy` of the table
+   (`NA` for an object without one): `native_taxonomy()`, for `count_rollup()`.
    (`native_call()` makes numbers of text, as `as.numeric()`, for a metric's
    `alpha` and `power` alone: other functions refuse it.)
 9. **Tests.** Copy `tests/full/build/test-native_alpha_tests.r` and its twin in
@@ -654,6 +655,116 @@ The rule by which `data-raw/cli_schema.r` leaves out functions of `data` read
 3. **Python copies a C-ordered array for the tests of features,** where it gives it to a
    metric as it lies. *Leave it*: a copy costs little beside a test, and the core
    gives the same bits for both (tested), should it ever matter.
+
+
+## Family B1, as built
+
+2026-12-25: the functions that take a count table and return one. mieco's own R
+code, ported (with what it follows of scikit-bio and of QMP, both BSD-3; the
+notices are in the files and in `inst/COPYRIGHTS`).
+
+| Function | File | Native |
+|:--|:--|:--|
+| `normalize()` | `call_tables.c` | all of it: the 14 norms, every class of table |
+| `rarefy()` | `call_tables.c` | all of it: `depth` (one, or per sample), `coverage`, `times`, `drop`, `warn`; R's stream, as the kernel is the same |
+| `qmp_scale()`, `qmp_rarefy()` | `call_tables.c` | all of it |
+| `count_rollup()` | `call_tables.c` | all of it, the name of a rank too |
+| `filter_features()` | `call_tables.c` | all of it, data frames too |
+| `percentile_norm()` | `call_tables.c` | all of it but `batch` or `groups` that are times (`MIECO_NOT_NATIVE`, as everywhere) |
+| `alr()`, `ilr()`, `philr()` | `call_log_ratio.c` | all of it: a basis or partition in any form, weights by name or as numbers |
+| `replace_zeros()`, and `_mult()`, `_czm()`, `_gbm()`, `_sq()`, `_bl()` | `frame_zeros.c` | all of it |
+
+That is 117 native functions. (`clr` and `rclr`, logs, presence/absence, CSS, TMM,
+RLE and GMPR are norms of `normalize()`, not functions.)
+
+**Left to R:** `size_factors()`, whose result is a vector per sample and not a table
+(small: the kernel is `sf_compute()`); `batch_correct()` and the corrections that fit
+models (B11). `percentile_norm()` has `batch_input()`, `batch_design()` without a
+formula and `batch_result()` in `run_percentile_norm()`: move them to a header with
+the second correction.
+
+**The pieces,** for whoever returns a table (`call_tables.h`):
+
+- **`mi_table_result(f, x, norm)`** is `mieco_table()`: the record, the class of a base
+  matrix, and an object's table turned to have its samples in rows (`object_rows()`).
+- **A table in the class of `counts`:** `table_output()` for an `ecomatrix_t`;
+  `sparse_table()` and `dense_table()` for cells and matrices. `keep`: with the other
+  attributes that the R code leaves on the object that it changes. Static so far.
+- **`mi_check_values()`**: "must be numeric", finite, not negative, of the stored
+  values or (`MI_V_SUMMED`) of the sums of repeated cells: R's functions differ there.
+- `mi_whose()`, `mi_norm_and()`, `mi_make_unique()`, `mi_starts()`, `mi_unmatched()`
+  (`frame_data.h`, `frame.h`); `validate_seed()`, `validate_times()` and those of
+  `rarefy()` are rows of `CHECKS`.
+- **`warn` is never recorded,** as `cpus` isn't. Its default, `interactive()`, is FALSE
+  in the core; R's binding gives the session's.
+- **`.frame`** on `counts` (R's binding, for `filter_features()`): the data frame that
+  the matrix was made of, whose columns the result has.
+
+**What went wrong here, so that it needn't again:** `[` leaves `dimnames` of two NULLs
+on a matrix whose names are all gone, where `dimnames<-` leaves none, and slam none
+either. `counts@x <- ...` keeps an object's other attributes in their places, and
+`structure()` puts them after `row.names`. A binding's attributes that begin with a dot
+must not reach a result that keeps the input's (`keep_attributes()`).
+
+**Changed in R:**
+
+- `filter_features()` adds with the core's sums (`Other`, and the table's total for a
+  fractional `total`): of 60,000 sums of decimals 9 are another number, in the last
+  bit, and of 915,000 decisions none.
+- `rarefy(drop = TRUE)` returns a table of the Matrix package that loses no sample as
+  it is, as `[` has done since Matrix 1.6. (Older ones sorted a `dgTMatrix`.)
+- `filter_features(other = TRUE)` of a slam table without names, samples in columns:
+  its dimnames were a list of one.
+
+**Tested:** `test-native_tables.r`, build tier: 45 forms of table by 16 functions, both
+margins, six objects, every argument at good and bad values: some 4,500 calls.
+Validation tier: 8,000 random calls (70,000 more were run once, with other seeds: 6
+differed, all of repeated column names of a data frame or of slam tables left without
+samples; both fixed), of which 85 in 100 give a result. Each is `identical()` to the
+R function's result, errors, warnings and messages. `test_core.c`'s `test_tables()`:
+14 calls, dense and by compressed columns, against R's numbers. In Python 25 new
+fixtures.
+
+**Where the two differ,** beyond what is listed above:
+
+- `replace_zeros()` with an argument that its method lacks: R's evaluator has words of
+  its own ("unused argument").
+- `rarefy()` where "auto" chooses a depth above 2^31 - 1: an input error of `depth`; R's
+  function takes it as `NA` (below).
+- `philr()` with a tree that has labels for its nodes but no `Nnode`: the coordinates
+  are called n1, n2, ...; R stops.
+- `ilr(basis = )`, a matrix with attributes of its own: these aren't kept in the
+  attribute `basis`.
+- With Matrix before 1.6 (R 3.6), a table left without samples has names
+  `character(0)` where the core has NULL.
+
+**Speed** (medians, one thread, 200 samples by 2,000 features, dense then sparse; R's
+function, then the native call, in ms): `normalize(norm = "clr")` 18 and 14, 19 and 13;
+`"tmm"` 126 and 112, 121 and 114; `rarefy()` 52 and 46, 52 and 35; `qmp_rarefy()` 68 and
+78, 89 and 87; `count_rollup()` 7 and 7; `filter_features()` 26 and 10, 46 and 15;
+`percentile_norm()` 72 and 69; `alr()` 20 and 12; `ilr()` 21 and 12; `philr()` 24 and 16;
+`replace_zeros_czm()` 27 and 17.
+
+**Size:** 25 kB of a compressed `src/core` (1,601 to 1,626 kB, without its tests).
+
+**Bugs seen, not fixed here:**
+
+- `mieco rarefy --coverage 0.9` (the command line on R) refuses: "--coverage can't be
+  given when --depth is given", though `--depth` isn't.
+- `rarefy()` of samples with more than 2^31 - 1 reads: "auto" chooses `NA`, and the
+  result has rows of `NA`. `rarefy(depth = )` of a table with negative whole counts
+  gives numbers without meaning: only `coverage` checks for them.
+- `count_rollup()` and the others take slam tables with repeated cells, and
+  `rarefy(drop = TRUE)` stops on them, in slam's words.
+- `python/tests/data/rarefy.json` was from before the generator changed. Written anew.
+
+### Open decisions, each with a recommendation
+
+1. **`rarefy()`'s two faults above.** *An input error for both,* in R and in the core:
+   negative counts can't be rarefied, and a depth must be an integer.
+2. **`size_factors()`.** *With the next family that needs a slot:* 40 lines.
+3. **Python's tables are copied** for these functions, as their results lie as the input
+   does. *Leave it* until someone has a table for which it matters.
 
 
 ## Parity is the test
@@ -882,6 +993,9 @@ extension module. Layout as in core_library.md: `pyproject.toml` and
   `pairwise_letters()` and the closed forms of `alpha_power()`: 101 native
   functions. See "Family B2, as built"; the recipe is corrected where it did not
   work as written.
+- 2026-12-25: **family B1**: `normalize()`, `rarefy()`, QMP, `count_rollup()`,
+  `filter_features()`, `percentile_norm()`, the log-ratio transforms and zero
+  replacement: 117 native functions. See "Family B1, as built".
 - 2026-12-25: **every alpha and beta metric and both wrappers are
   native**: 93 functions, in R and in Python (637 tests). With `clust`
   native too, nothing of the two families is left to R.
