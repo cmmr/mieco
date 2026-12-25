@@ -245,6 +245,7 @@ validate_cutoff <- function (env = parent.frame()) {
       stopifnot(!is.na(cutoff))
       stopifnot(cutoff >= spec_min('cutoff'))
       stopifnot(cutoff %% 1 == 0)
+      stopifnot(cutoff <= .Machine$integer.max)
       
       cutoff <- as.integer(cutoff)
       
@@ -728,7 +729,8 @@ validate_tree <- function (env = parent.frame()) {
               dimnames = list(rownames(counts), missing) ))
         remove('missing')
         
-        counts <- counts[,as.character(tree$tip.label),drop=FALSE]
+        # (By place: a tip without a name, "", is no index.)
+        counts <- counts[,match(as.character(tree$tip.label), colnames(counts)),drop=FALSE]
       }
       else {
         
@@ -746,7 +748,7 @@ validate_tree <- function (env = parent.frame()) {
               dimnames = list(missing, colnames(counts)) ))
         remove('missing')
         
-        counts <- counts[as.character(tree$tip.label),,drop=FALSE]
+        counts <- counts[match(as.character(tree$tip.label), rownames(counts)),,drop=FALSE]
       }
     }),
     

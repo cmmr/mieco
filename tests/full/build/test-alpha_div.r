@@ -33,6 +33,9 @@ plain_alpha_metrics()
   expect_error(ace(counts, cutoff = NA))   # stopifnot(!is.na(cutoff))
   expect_error(ace(counts, cutoff = 0))    # stopifnot(cutoff > 0)
   expect_error(ace(counts, cutoff = 2.3))  # stopifnot(cutoff %% 1 == 0)
+  # (No int, and one more than an int: both ended R once.)
+  expect_error(ace(counts, cutoff = 1e10), '`cutoff` must be a positive integer', class = 'mieco_input_error')
+  expect_identical(ace(counts, cutoff = 2147483647), ace(counts, cutoff = max(counts)))
   
   
   
