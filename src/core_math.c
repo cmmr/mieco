@@ -1,9 +1,9 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// The core's own versions of R's functions (core/dist.h, core/select.h),
-// for the tests that compare them with R's (test-core_math.r). No R
-// function of mieco's calls these.
+// The core's own versions of R's functions (core/dist.h, core/select.h):
+// for R/core_stats.r, whose functions stand in for R's, and for the tests
+// that compare them with R's (test-core_math.r).
 
 #include "mieco.h"
 #include "select.h"

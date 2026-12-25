@@ -631,8 +631,8 @@ plot_mieco_rarefaction_curve <- function (
       keep <- if (ns > 1) as.numeric(names(tab)[tab >= 2]) else as.numeric(names(tab))
       keep <- sort(keep)
       if (length(keep) == 0) next
-      mx <- vapply(keep, function (k) stats::median(xv[i][key == k]), 0)
-      my <- vapply(keep, function (k) stats::median(yv[i][key == k]), 0)
+      mx <- vapply(keep, function (k) core_median(xv[i][key == k]), 0)
+      my <- vapply(keep, function (k) core_median(yv[i][key == k]), 0)
       graphics::lines(mx, my, col = look$pal[[lv]], lwd = 3 * lwd)
     }
   }

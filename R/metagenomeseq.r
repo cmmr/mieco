@@ -610,7 +610,7 @@ mgs_ffm_fit <- function (env, details = FALSE, v_post = NULL) {
   lf <- fit$log_fc
   se <- fit$se
   z  <- lf / se
-  p  <- 2 * (1 - stats::pnorm(abs(z)))
+  p  <- 2 * (1 - core_pnorm(abs(z)))
   for (v in c('lf', 'se', 'z', 'p')) { w <- get(v); w[is.na(w)] <- NaN; assign(v, w) }
   adj <- da_adjust(p, env$p_adjust, env$alpha)
 
@@ -718,7 +718,7 @@ mgs_zig_fit <- function (env, details = FALSE) {
     as.double(eb$df_prior), integer(0), matrix(0, 0, 0) )
   tstat <- mod$t
   dft   <- mod$df_total
-  pval  <- 2 * stats::pt(-abs(tstat), dft)
+  pval  <- 2 * core_pt(-abs(tstat), dft)
   se    <- sduM * sqrt(eb$var_post)
 
   D <- info$D
@@ -904,5 +904,5 @@ mgs_plot_q <- function (conf_level, df) {
   if (!is.numeric(conf_level) || length(conf_level) != 1L || is.na(conf_level) ||
       !(conf_level > 0 && conf_level < 1))
     stop_input('`conf_level` must be a single number strictly between 0 and 1.', arg = 'conf_level')
-  stats::qt((1 + conf_level) / 2, df)
+  core_qt((1 + conf_level) / 2, df)
 }

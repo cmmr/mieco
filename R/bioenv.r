@@ -289,7 +289,7 @@ bioenv <- function (
   #--------------------------------------------------------
   z <- as.matrix(env)
   if (metric %in% c('euclidean', 'mahalanobis')) {
-    z <- scale(z)
+    z <- core_scale(z)
   }
   else {
     lo <- apply(z, 2L, min)

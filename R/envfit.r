@@ -306,11 +306,11 @@ envfit <- function (
   #--------------------------------------------------------
   xc <- x - rep(colMeans(x), each = n)
   attributes(xc) <- list(dim = dim(x))
-  qx <- qr(xc, tol = 1e-7)
+  qx <- la_qr(xc)
   rk <- qx$rank
   if (rk == 0)
     stop_input('All samples have the same coordinates in `ord`.')
-  q  <- qr.Q(qx)[, seq_len(rk), drop = FALSE]
+  q  <- la_qr_q(qx)
 
   fit <- list(
     x = x, xc = xc, q = q, qx = qx, pm = pm, strata = strata,
@@ -416,8 +416,7 @@ envfit_fit <- function (vars, fit) {
     z[const]  <- NA_real_
 
     coef <- matrix(0, ncol(x), m)
-    coef[qx$pivot[seq_len(rk)], ] <- backsolve(
-      qr.R(qx)[seq_len(rk), seq_len(rk), drop = FALSE], res$qtv )
+    coef[qx$pivot[seq_len(rk)], ] <- la_qr_back(qx, res$qtv)
     len  <- pmax(sqrt(colSums(coef^2)), .Machine$double.eps)
     coef <- t(coef)
     coef[const, ] <- 0

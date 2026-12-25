@@ -391,7 +391,7 @@ predict_mieco_splsda <- function (
   sds <- att$scale
   wf  <- if (is.null(sds)) rep(1, p) else ifelse(sds > 0, 1 / sds, 0)
   Ws  <- w[, seq_len(h), drop = FALSE] %*%
-    solve(crossprod(P[, seq_len(h), drop = FALSE], w[, seq_len(h), drop = FALSE]))
+    la_inverse(crossprod(P[, seq_len(h), drop = FALSE], w[, seq_len(h), drop = FALSE]))
   Ws  <- unname(Ws)
   storage.mode(Ws) <- 'double'
 
@@ -699,7 +699,7 @@ splsda_tune <- function (
       component  = h,
       n_features = cand,
       error      = me,
-      error_sd   = if (R > 1) apply(e, 1, stats::sd) else NA_real_ ))
+      error_sd   = if (R > 1) core_row_sds(e) else NA_real_ ))
     err_rep[, h] <- e[best, ]
     err_cls[, h] <- rowMeans(vapply(seq_len(R), function (r)
       splsda_class_error(pred[, best, r], grp), numeric(ng)))
@@ -913,7 +913,7 @@ splsda_classify <- function (tn, tr, q, grp, ys, prediction) {
   h   <- ncol(tr)
   res <- tr - cen[match(as.integer(grp), pg), , drop = FALSE]
   S   <- crossprod(res) / nrow(tr)
-  Si  <- tryCatch(solve(S), error = function (e) stop_input(
+  Si  <- tryCatch(la_inverse(S), error = function (e) stop_input(
     'The within-group covariance of the scores is singular, so `prediction = ',
     '"mahalanobis"` is undefined; use fewer components or another `prediction`.', arg = 'prediction' ))
 
@@ -944,8 +944,8 @@ splsda_choose_axes <- function (err_rep, alpha) {
   best <- 1L
   for (h in seq_len(ncol(err_rep))[-1]) {
     d <- err_rep[, best] - err_rep[, h]
-    p <- if (all(d == d[[1]])) (if (d[[1]] > 0) 0 else 1)
-         else stats::t.test(d, alternative = 'greater')$p.value
+    p <- core_t_greater(d)
+    if (is.nan(p)) p <- if (d[[1]] > 0) 0 else 1   # Every repeat differs by as much.
     if (p < alpha) best <- h
   }
   best

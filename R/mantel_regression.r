@@ -384,7 +384,7 @@ mantel_regression <- function (
     stop_input('`dm` has the same distance between every pair of samples, so ',
          'there is nothing to explain.', arg = 'dm')
 
-  qrx <- qr(X - rep(colMeans(X), each = N))
+  qrx <- la_qr(X - rep(colMeans(X), each = N))
   if (qrx$rank < p) {
     bad <- term_labels[qrx$pivot[seq.int(qrx$rank + 1L, p)]]
     stop_input(
@@ -491,9 +491,9 @@ mrm_fit <- function (y, X, term_labels, pm, strata, n, seed, cpus) {
 
   xbar <- colMeans(X)
   Xc   <- X - rep(xbar, each = N)
-  qrx  <- qr(Xc)
-  Q    <- qr.Q(qrx)
-  Rinv <- backsolve(qr.R(qrx), diag(p))  # (Xc'Xc)^-1 = Rinv Rinv'
+  qrx  <- la_qr(Xc)
+  Q    <- la_qr_q(qrx)
+  Rinv <- la_qr_rinv(qrx)  # (Xc'Xc)^-1 = Rinv Rinv'
 
 
   #--------------------------------------------------------

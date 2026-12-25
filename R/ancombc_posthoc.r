@@ -555,12 +555,12 @@ posthoc_global_stats <- function (ph) {
   W <- .Call(C_ancombc_global, ph$beta, ph$vcov, if (!is.null(ph$valid)) ph$valid, ph$cpus)
   k <- ph$k
   if (is.null(ph$dof)) {
-    lo <- stats::pchisq(W, k)
-    hi <- stats::pchisq(W, k, lower.tail = FALSE)
+    lo <- core_pchisq(W, k)
+    hi <- core_pchisq(W, k, lower.tail = FALSE)
   }
   else {
-    lo <- suppressWarnings(stats::pf(W, k, ph$dof))
-    hi <- suppressWarnings(stats::pf(W, k, ph$dof, lower.tail = FALSE))
+    lo <- suppressWarnings(core_pf(W, k, ph$dof))
+    hi <- suppressWarnings(core_pf(W, k, ph$dof, lower.tail = FALSE))
   }
   p <- 2 * pmin(lo, hi)
   p[is.na(p)] <- NaN
@@ -574,7 +574,7 @@ posthoc_global_stats <- function (ph) {
 posthoc_adjust_global <- function (p, p_adjust, alpha) {
   ok <- !is.na(p)
   q  <- p
-  q[ok] <- stats::p.adjust(p[ok], p_adjust)
+  q[ok] <- core_p_adjust(p[ok], p_adjust)
   q[!ok] <- 1
   list(q = q, reject = q <= alpha)
 }
@@ -589,8 +589,8 @@ posthoc_mdfdr <- function (ph, beta, var, labels, screen, test) {
   se <- sqrt(pmax(var, 0))
   W  <- beta / se
 
-  p <- if (is.null(ph$dof)) 2 * stats::pnorm(abs(W), lower.tail = FALSE)
-       else suppressWarnings(2 * stats::pt(abs(W), ph$dof, lower.tail = FALSE))
+  p <- if (is.null(ph$dof)) 2 * core_pnorm(abs(W), lower.tail = FALSE)
+       else suppressWarnings(2 * core_pt(abs(W), ph$dof, lower.tail = FALSE))
   p <- p * screen
   p[!is.na(p) & p == 0] <- 1
   p[is.na(p)] <- 1
@@ -599,7 +599,7 @@ posthoc_mdfdr <- function (ph, beta, var, labels, screen, test) {
   q <- matrix(1, D, m)
   if (R > 0) {
     n <- m * D / R
-    for (f in seq_len(D)) q[f, ] <- stats::p.adjust(p[f, ], ph$p_adjust, n = n)
+    for (f in seq_len(D)) q[f, ] <- core_p_adjust(p[f, ], ph$p_adjust, n = n)
   }
 
   byrow <- function (x) as.vector(t(x))

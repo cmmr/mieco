@@ -318,7 +318,7 @@ simper <- function (
       mean_b     = res$means[ord, combos[2, k]],
       cumsum     = cumsum(avg[ord]) / tot,
       p_value    = pv[ord],
-      p_adjusted = stats::p.adjust(pv[ord], p_adjust),
+      p_adjusted = core_p_adjust(pv[ord], p_adjust),
       stringsAsFactors = FALSE )
   })
 

@@ -265,7 +265,7 @@ pacmap <- function (
       stop_input(
         'PaCMAP diverged: coordinates became infinite or NaN. ',
         'Try a smaller `learning_rate`.', arg = 'learning_rate' )
-    if (n > 0) x <- ord_flip(scale(x, center = TRUE, scale = FALSE))
+    if (n > 0) x <- ord_flip(core_scale(x, scale = FALSE))
     ord_result(
       matrix(x, n, k), 'pacmap', labels, prefix = 'PaCMAP', from = dv$title,
       init        = init,

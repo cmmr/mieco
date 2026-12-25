@@ -461,7 +461,7 @@ sr_core <- function (
           p_value = NA_real_, stringsAsFactors = FALSE )
         for (k in seq_len(ncol(pr)))
           d$p_value[[k]] <- sr_boot_p(bvals[[ix]][, pr[1, k]], bvals[[ix]][, pr[2, k]], d$difference[[k]])
-        d$p_adjusted <- stats::p.adjust(d$p_value, p_adjust)
+        d$p_adjusted <- core_p_adjust(d$p_value, p_adjust)
         d
       }))
       rownames(comp) <- NULL

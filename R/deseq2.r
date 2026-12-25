@@ -500,7 +500,7 @@ deseq2_fit <- function (env, inject = NULL) {
   #--------------------------------------------------------
   A <- .Call(C_deseq2_gene, counts, margin, sf, Xd, ctl, cpus)
 
-  cutoff <- stats::qf(0.99, P, n - P)
+  cutoff <- core_qf(0.99, P, n - P)
   Cm     <- if (is.null(ct)) matrix(0, P, 0) else matrix(ct$vec, P, 1)
 
   if (!is.null(inject$dispersions)) {
@@ -536,7 +536,7 @@ deseq2_fit <- function (env, inject = NULL) {
     out <- ck > cutoff & cell_n[cells] >= min_rep
     for (k in seq_along(idx)) {
       o <- out[, k]
-      tm <- mean(K[, k] / sf, trim = 0.2)
+      tm <- core_mean_trim(K[, k] / sf, 0.2)
       K[o, k] <- as.integer(tm * sf[o])
     }
     replaced <- list(features = idx, samples = out, counts = K)
@@ -576,7 +576,7 @@ deseq2_fit <- function (env, inject = NULL) {
 
   if (test == 'lrt') {
     stat <- B$deviance0 - B$deviance
-    p    <- stats::pchisq(stat, P - ncol(X0), lower.tail = FALSE)
+    p    <- core_pchisq(stat, P - ncol(X0), lower.tail = FALSE)
     j    <- if (!is.null(ct)) 0L else deseq2_lrt_column(X, X0)
     est  <- if (j == 0L) B$contrast[, 1] else B$beta[, j]
     se   <- if (j == 0L) B$contrast_se[, 1] else B$se[, j]
@@ -709,7 +709,7 @@ deseq2_trend <- function (disp, m, zero, fit_type) {
     }
   }
   if (fit_type == 'mean') {
-    v   <- mean(disp[use], trim = 0.001)
+    v   <- core_mean_trim(disp[use], 0.001)
     fun <- function (x) rep(v, length(x))
     coefs <- c(mean = v)
   }
@@ -785,10 +785,10 @@ deseq2_gamma_glm <- function (x, y, start) {
 deseq2_prior <- function (disp, trend, zero, n, P) {
   use <- !zero & disp >= 1e-6
   r   <- log(disp[use]) - log(trend[use])
-  v   <- stats::mad(r)^2
+  v   <- core_mad(r)^2
   f   <- n - P
   if (f > 3)
-    return (list(var_log = v, prior_var = max(v - trigamma(f / 2), 0.25)))
+    return (list(var_log = v, prior_var = max(v - core_trigamma(f / 2), 0.25)))
 
   warning(
     'With ', f, ' residual degree', if (f > 1) 's', ' of freedom (samples ',
@@ -805,16 +805,15 @@ deseq2_prior <- function (disp, trend, zero, n, P) {
 deseq2_prior_ml <- function (r, f) {
   u  <- seq(-45, 6, length.out = 4001)
   du <- u[[2]] - u[[1]]
-  g  <- stats::dchisq(f * exp(u), f) * f * exp(u)
+  g  <- core_dchisq(f * exp(u), f) * f * exp(u)
   rg <- seq(min(r) - 1e-6, max(r) + 1e-6, length.out = 801)
   dif <- outer(rg, u, '-')
   ll <- function (s) {
     s <- max(s, 1e-6)
-    d <- drop(stats::dnorm(dif, sd = s) %*% g) * du
+    d <- drop(core_dnorm(dif, sd = s) %*% g) * du
     sum(log(pmax(stats::approx(rg, d, r)$y, 1e-300)))
   }
-  s <- stats::optimize(ll, c(0, 10), maximum = TRUE, tol = 1e-8)$maximum
-  s^2
+  la_optimize(ll, 0, 10, 1e-8, maximum = TRUE)^2
 }
 
 
@@ -823,27 +822,27 @@ deseq2_prior_ml <- function (r, f) {
 deseq2_wald <- function (est, se, thr, alternative) {
   if (thr == 0 && alternative == 'two.sided') {
     stat <- est / se
-    return (list(stat = stat, p = 2 * stats::pnorm(-abs(stat))))
+    return (list(stat = stat, p = 2 * core_pnorm(-abs(stat))))
   }
   switch(
     alternative,
     two.sided = {
       stat <- sign(est) * pmax((abs(est) - thr) / se, 0)
-      p    <- pmin(1, 2 * stats::pnorm((abs(est) - thr) / se, lower.tail = FALSE))
+      p    <- pmin(1, 2 * core_pnorm((abs(est) - thr) / se, lower.tail = FALSE))
     },
     equivalence = {
-      up   <- stats::pnorm((est - thr) / se)
-      lo   <- stats::pnorm((est + thr) / se, lower.tail = FALSE)
+      up   <- core_pnorm((est - thr) / se)
+      lo   <- core_pnorm((est + thr) / se, lower.tail = FALSE)
       p    <- pmax(up, lo)
       stat <- pmax(pmin(thr - est, est + thr) / se, 0)
     },
     greater = {
       stat <- pmax((est - thr) / se, 0)
-      p    <- stats::pnorm((est - thr) / se, lower.tail = FALSE)
+      p    <- core_pnorm((est - thr) / se, lower.tail = FALSE)
     },
     less = {
       stat <- pmin((est + thr) / se, 0)
-      p    <- stats::pnorm((est + thr) / se)
+      p    <- core_pnorm((est + thr) / se)
     } )
   list(stat = stat, p = p)
 }
@@ -864,10 +863,10 @@ deseq2_filter <- function (p, m, alpha, p_adjust) {
     return (list(p_adjusted = p, threshold = NA_real_, theta = NA_real_))
   lo    <- mean(m == 0)
   theta <- if (lo < 0.95) seq(lo, 0.95, length.out = 50) else lo
-  cuts  <- stats::quantile(m, theta)
+  cuts  <- core_quantile(m, theta)
   rej   <- vapply(cuts, function (cut) {
     pass <- ok & m >= cut
-    q <- stats::p.adjust(p[pass], p_adjust)
+    q <- core_p_adjust(p[pass], p_adjust)
     sum(q < alpha, na.rm = TRUE)
   }, numeric(1))
 
@@ -881,8 +880,8 @@ deseq2_filter <- function (p, m, alpha, p_adjust) {
 
   pass <- ok & m >= cuts[[j]]
   padj <- rep(NA_real_, length(p))
-  padj[pass] <- stats::p.adjust(p[pass], p_adjust)
-  list(p_adjusted = padj, threshold = unname(cuts[[j]]), theta = theta[[j]],
+  padj[pass] <- core_p_adjust(p[pass], p_adjust)
+  list(p_adjusted = padj, threshold = cuts[[j]], theta = theta[[j]],
        rejections = rej, thetas = theta)
 }
 
@@ -1003,7 +1002,7 @@ deseq2_shrink <- function (t, counts, margin, sf, X, ctl, B, ct, des, replaced, 
     rel <- deseq2_relevel(des, ct)
     Xs  <- rel$X
     j   <- rel$j
-    beta <- t(qr.coef(qr(Xs), X %*% t(beta)))
+    beta <- t(la_qr_coef(la_qr(Xs), X %*% t(beta)))
     beta[!is.finite(B$beta[, 1L]), ] <- NaN
   }
   storage.mode(beta) <- 'double'
@@ -1161,7 +1160,7 @@ plot_mieco_deseq2 <- function (
   shr <- shrunk && 'log2_fc_shrunk' %in% names(r)
   est <- if (shr) r$log2_fc_shrunk else r$log2_fc
   se  <- if (shr) r$lfc_se_shrunk  else r$lfc_se
-  q   <- stats::qnorm((1 + conf_level) / 2)
+  q   <- core_qnorm((1 + conf_level) / 2)
 
   da_plot(
     x, type, labels, n_features, list(...),

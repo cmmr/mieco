@@ -577,13 +577,13 @@ maaslin3_fit <- function (env, sims = NULL) {
   # independent uniforms (pbeta(p, 1, 2)), or the one without an error.
   ab_bad <- is.na(abt$p) | !is.na(abt$error)
   pr_bad <- is.na(prt$p) | !is.na(prt$error)
-  pj <- stats::pbeta(pmin(abt$p, prt$p), 1, 2)
+  pj <- core_pbeta(pmin(abt$p, prt$p), 1, 2)
   pj[ab_bad] <- prt$p[ab_bad]
   pj[pr_bad] <- abt$p[pr_bad]
   pj[ab_bad & pr_bad] <- NA
   qj <- pj
   ok <- !is.na(pj)
-  qj[ok] <- stats::p.adjust(pj[ok], p_adjust)
+  qj[ok] <- core_p_adjust(pj[ok], p_adjust)
 
   # Too few samples per random intercept group for the logistic model.
   if (mixed && !small && mean(table(codes)) < 4)
@@ -672,7 +672,7 @@ m3_table <- function (fit, keep, model, mixed, names) {
   coef <- fit$coef[, keep, drop = FALSE]
   se   <- fit$se[, keep, drop = FALSE]
   df   <- fit$df[, keep, drop = FALSE]
-  p    <- 2 * stats::pt(-abs(coef / se), df)
+  p    <- 2 * core_pt(-abs(coef / se), df)
 
   st  <- fit$status
   txt <- rep(NA_character_, D)
@@ -706,7 +706,7 @@ m3_adjust <- function (ta, tb, p_adjust) {
   p  <- c(as.vector(pa), as.vector(pb))
   q  <- p
   ok <- !is.na(p)
-  q[ok] <- stats::p.adjust(p[ok], p_adjust)
+  q[ok] <- core_p_adjust(p[ok], p_adjust)
   list(a = matrix(q[seq_along(pa)], nrow(pa)), b = matrix(q[-seq_along(pa)], nrow(pb)))
 }
 
@@ -730,14 +730,14 @@ m3_median <- function (tab, xsd, threshold, subtract, n_draws, seed, model, sims
     s  <- tab$se[ok, k]
     p0 <- tab$p[ok, k]
     use <- !is.na(p0) & p0 < 0.95
-    m   <- stats::median(b[use])
+    m   <- core_median(b[use])
     med[[k]] <- m
 
     if (is.na(m)) {
       pn <- rep(NA_real_, length(ok))
     }
     else {
-      sd_median <- sqrt(0.25 * 2 * base::pi * stats::var(b[use]) / sum(use))
+      sd_median <- sqrt(0.25 * 2 * base::pi * core_var(b[use]) / sum(use))
       sdm[[k]] <- sd_median
       z <- if (!is.null(sims)) sims[[covariates[[k]]]]
       if (!is.null(z)) {
@@ -754,7 +754,7 @@ m3_median <- function (tab, xsd, threshold, subtract, n_draws, seed, model, sims
       offsets <- abs(m - b) * sqrt(s^2 / (s^2 + sd_median^2 - 2 * mc$cov)) + b
       thr <- ifelse(is.na(xsd[ok, k]), threshold, threshold / xsd[ok, k])
       tt  <- (b - offsets) / s
-      pn  <- 2 * stats::pt(-abs(tt), tab$df[ok, k])
+      pn  <- 2 * core_pt(-abs(tt), tab$df[ok, k])
       pn[!is.na(b) & abs(b - m) < thr] <- 1
       pn[is.na(b)] <- NA
       if (subtract) tab$coef[ok, k] <- b - m
@@ -873,8 +873,8 @@ plot_mieco_maaslin3 <- function (
   ab  <- model == 'abundance'
   est <- if (ab) r$coef_abundance else r$coef_prevalence
   se  <- if (ab) r$se_abundance else r$se_prevalence
-  q   <- if (ab) suppressWarnings(stats::qt((1 + conf_level) / 2, r$dof_abundance))
-         else stats::qnorm((1 + conf_level) / 2)
+  q   <- if (ab) suppressWarnings(core_qt((1 + conf_level) / 2, r$dof_abundance))
+         else core_qnorm((1 + conf_level) / 2)
   nul <- if (ab) r$null_abundance else r$null_prevalence
   nul <- unique(nul[!is.na(nul)])
 

@@ -570,8 +570,8 @@ conqur_core <- function (info, design, opts, seed, cpus, draws = NULL) {
     lasso <- opts$logistic_lasso & need & pmin(nnz, n - nnz) >= 9
     if (any(lasso)) {
       Z  <- XL[, -1, drop = FALSE]
-      ce <- colMeans(Z)
-      sc <- apply(Z, 2, stats::sd)
+      ce <- core_col_means(Z)
+      sc <- core_col_sds(Z)
       ok <- sc > 0
       Zl  <- scale(Z[, ok, drop = FALSE], ce[ok], sc[ok])
       Zlc <- scale(XLc[, -1, drop = FALSE][, ok, drop = FALSE], ce[ok], sc[ok])

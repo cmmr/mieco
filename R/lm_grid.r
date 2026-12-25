@@ -154,7 +154,7 @@ lm_grid <- function (des, at, trend) {
   if (!is.null(trend)) {
     bent <- any(vapply(seq_along(rv), function (i)
       trend %in% rv[[i]] && !identical(label_name(des$terms$rows[[i]]), trend), logical(1) ))
-    if (bent && is.null(gvals[[trend]])) gvals[[trend]] <- stats::median(data[[trend]])
+    if (bent && is.null(gvals[[trend]])) gvals[[trend]] <- core_median(data[[trend]])
   }
   else if (!is.null(glev)) {
     p <- setdiff(intersect(partners(gname), nums), names(gvals))
@@ -164,7 +164,7 @@ lm_grid <- function (des, at, trend) {
         name_list(p), '), so the differences between its levels depend on ',
         'all of them: say where to compare, as in `at = list(', p[[1]],
         ' = ..., ', p[[2]], ' = ...)`.', arg = 'at' )
-    if (length(p)) gvals[[p]] <- stats::median(data[[p]])
+    if (length(p)) gvals[[p]] <- core_median(data[[p]])
   }
 
   if (!is.null(glev)) {
@@ -284,12 +284,12 @@ lm_tstats <- function (est, se, dof, mu, alternative, conf_level) {
   switch(alternative,
     two.sided = {
       a <- (1 - conf_level) / 2
-      list(t = tv, p = 2 * stats::pt(-abs(tv), dof),
-           lo = est + se * stats::qt(a, dof), hi = est + se * stats::qt(1 - a, dof)) },
-    less = list(t = tv, p = stats::pt(tv, dof),
-                lo = est * 0 - Inf, hi = est + se * stats::qt(conf_level, dof)),
-    greater = list(t = tv, p = stats::pt(tv, dof, lower.tail = FALSE),
-                   lo = est - se * stats::qt(conf_level, dof), hi = est * 0 + Inf) )
+      list(t = tv, p = 2 * core_pt(-abs(tv), dof),
+           lo = est + se * core_qt(a, dof), hi = est + se * core_qt(1 - a, dof)) },
+    less = list(t = tv, p = core_pt(tv, dof),
+                lo = est * 0 - Inf, hi = est + se * core_qt(conf_level, dof)),
+    greater = list(t = tv, p = core_pt(tv, dof, lower.tail = FALSE),
+                   lo = est - se * core_qt(conf_level, dof), hi = est * 0 + Inf) )
 }
 
 
@@ -300,12 +300,12 @@ lm_zstats <- function (est, se, mu, alternative, conf_level) {
   switch(alternative,
     two.sided = {
       a <- (1 - conf_level) / 2
-      list(z = zv, p = 2 * stats::pnorm(-abs(zv)),
-           lo = est + se * stats::qnorm(a), hi = est + se * stats::qnorm(1 - a)) },
-    less = list(z = zv, p = stats::pnorm(zv),
-                lo = est * 0 - Inf, hi = est + se * stats::qnorm(conf_level)),
-    greater = list(z = zv, p = stats::pnorm(zv, lower.tail = FALSE),
-                   lo = est - se * stats::qnorm(conf_level), hi = est * 0 + Inf) )
+      list(z = zv, p = 2 * core_pnorm(-abs(zv)),
+           lo = est + se * core_qnorm(a), hi = est + se * core_qnorm(1 - a)) },
+    less = list(z = zv, p = core_pnorm(zv),
+                lo = est * 0 - Inf, hi = est + se * core_qnorm(conf_level)),
+    greater = list(z = zv, p = core_pnorm(zv, lower.tail = FALSE),
+                   lo = est - se * core_qnorm(conf_level), hi = est * 0 + Inf) )
 }
 
 

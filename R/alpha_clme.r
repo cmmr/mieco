@@ -598,7 +598,7 @@ alpha_clme_fit <- function (env, xname, boot_index) {
     ok <- !is.na(Y[, j])
     tb <- tabulate(code[ok], K)
     good <- all(tb >= if (var_equal) 1L else 2L) && sum(ok) > P &&
-      qr(cbind(X1, X2)[ok, , drop = FALSE])$rank == P &&
+      la_rank(cbind(X1, X2)[ok, , drop = FALSE]) == P &&
       length(unique(Y[ok, j])) > 1L
     if (good && Q > 0L) {
       st <- tabulate(sub[ok] + 1L, Q)
@@ -648,7 +648,7 @@ alpha_clme_fit <- function (env, xname, boot_index) {
   names(out)[[3]] <- if (statistic == 'lrt') 'lrt' else 'w'
 
   # The levels' means.
-  z  <- stats::qnorm(1 - (1 - conf_level) / 2)
+  z  <- core_qnorm(1 - (1 - conf_level) / 2)
   mi <- rep(seq_len(M), each = K)
   li <- rep(seq_len(K), M)
   ix <- cbind(mi, li)

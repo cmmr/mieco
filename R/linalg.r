@@ -21,15 +21,14 @@ la_qr   <- function (x, tol = 1e-7) .Call(C_core_linalg, 'qr',   list(la_mat(x),
 la_rank <- function (x, tol = 1e-7) .Call(C_core_linalg, 'rank', list(la_mat(x), tol))
 
 
-# Of la_qr()'s list: qr.R(q) (columns in q$pivot's order), the first `k` columns of qr.Q(q), the inverse of the
-# leading k x k block of qr.R(q) (backsolve(R, diag(k))), chol2inv() of the
-# same block, and qr.coef(q, y).
+# Of la_qr()'s list: qr.R(q) (columns in q$pivot's order), the first `k`
+# columns of qr.Q(q); of the leading k x k block of qr.R(q), backsolve(R, b),
+# its inverse, and chol2inv(); and qr.coef(q, y).
 la_qr_r    <- function (q) .Call(C_core_linalg, 'qr_r', list(q, min(dim(q$qr)), ncol(q$qr)))
 la_qr_q    <- function (q, k = q$rank) .Call(C_core_linalg, 'qr_q', list(q, as.integer(k)))
-la_qr_rinv <- function (q, k = q$rank) {
-  k <- as.integer(k)
-  .Call(C_core_linalg, 'backsolve', list(q$qr, diag(1, k, k), k, TRUE, FALSE))
-}
+la_qr_back <- function (q, b, k = q$rank)
+  .Call(C_core_linalg, 'backsolve', list(q$qr, la_mat(b), as.integer(k), TRUE, FALSE))
+la_qr_rinv <- function (q, k = q$rank) la_qr_back(q, diag(1, k, k), k)
 la_qr_xtxi <- function (q, k = q$rank) .Call(C_core_linalg, 'chol2inv', list(q$qr, as.integer(k)))
 la_qr_coef <- function (q, y) drop(.Call(C_core_linalg, 'qr_y', list(q, la_mat(y), 0L)))
 
@@ -55,18 +54,27 @@ la_logistic_fit <- function (x, y, offset = NULL) {
 }
 
 
-# solve(a), chol(a), and eigen(a, symmetric = TRUE, only.values = TRUE)$values.
-la_inverse <- function (a) {
-  n   <- nrow(a)
-  res <- .Call(C_core_linalg, 'solve', list(la_num(a), diag(1, n, n), .Machine$double.eps))
+# solve(a, b), with its errors: a matrix, or for a vector `b` a vector.
+la_solve <- function (a, b) {
+  res <- .Call(C_core_linalg, 'solve', list(la_num(a), la_mat(b), .Machine$double.eps))
   if (res$status == 1L) stop(sprintf('Lapack routine dgesv: system is exactly singular: U[%d,%d] = 0', res$at, res$at))
   if (res$status) stop(sprintf('system is computationally singular: reciprocal condition number = %g', res$rcond))
-  res$x
+  if (is.matrix(b)) res$x else as.vector(res$x)
 }
-la_chol        <- function (a) .Call(C_core_linalg, 'chol',        list(la_num(a)))
+la_inverse <- function (a) la_solve(a, diag(1, nrow(a), nrow(a)))
+la_chol    <- function (a) .Call(C_core_linalg, 'chol', list(la_num(a)))
+
+
+# eigen(a, symmetric = TRUE), its values alone, and svd(x): list(d, u, v).
+# The vectors have the sign that ord_flip() gives them (svd()'s, by v).
 la_eigenvalues <- function (a) .Call(C_core_linalg, 'eigenvalues', list(la_num(a)))
+la_eigen       <- function (a) .Call(C_core_linalg, 'eigen', list(la_num(a)))
+la_svd         <- function (x) .Call(C_core_linalg, 'svd',   list(la_mat(x)))
 
 
-# uniroot(f, c(lower, upper), tol = tol)$root, for an f with a zero there.
+# uniroot(f, c(lower, upper), tol = tol)$root, for an f with a zero there;
+# optimize(f, c(lower, upper), maximum = maximum, tol = tol)'s place.
 la_uniroot <- function (f, lower, upper, tol)
   .Call(C_core_linalg, 'uniroot', list(f, lower, upper, f(lower), f(upper), tol, 1000L))$root
+la_optimize <- function (f, lower, upper, tol, maximum = FALSE)
+  .Call(C_core_linalg, 'optimize', list(if (maximum) function (x) -f(x) else f, lower, upper, tol))

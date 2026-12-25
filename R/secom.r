@@ -446,7 +446,7 @@ secom_fit <- function (env, id, details = FALSE, splits = NULL) {
   if (linear) {
     df <- np - 2
     tt <- r * sqrt(df / (1 - r^2))
-    p  <- 2 * stats::pt(-abs(tt), df)
+    p  <- 2 * core_pt(-abs(tt), df)
     p[!is.na(r) & abs(r) == 1] <- 0     # also with 2 samples, as Hmisc
     p[np < 2L | is.na(p)] <- 1
   }

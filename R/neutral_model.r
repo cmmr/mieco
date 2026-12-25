@@ -608,7 +608,7 @@ neutral_partition <- function (occ, band) {
 # metacommunity abundance p exceeds the detection limit 1/N (neufit's
 # beta_cdf(), Sloan et al. 2006).
 neutral_curve <- function (p, N, m) {
-  stats::pbeta(1 / N, N * m * p, N * m * (1 - p), lower.tail = FALSE)
+  core_pbeta(1 / N, N * m * p, N * m * (1 - p), lower.tail = FALSE)
 }
 
 
@@ -638,7 +638,7 @@ neutral_gof <- function (r, sst, K, mu, suffix) {
 # minus the lower end of n - x. So the ends are exactly 0 and 1 at x = 0
 # and x = n.
 neutral_wilson <- function (pred, n, conf_level) {
-  z  <- stats::qnorm(1 - (1 - conf_level) / 2)
+  z  <- core_qnorm(1 - (1 - conf_level) / 2)
   z2 <- z * z
   low <- function (x) x * x / (n * (x + z2 / 2 + z * sqrt(pmax(0, x * (n - x) / n) + z2 / 4)))
   x  <- pred * n
@@ -667,8 +667,9 @@ neutral_fit_m <- function (p, occ, N, what) {
 
   opt <- lapply(cand, function (i) {
     br <- grid[c(max(1L, i - 1L), min(L, i + 1L))]
-    o  <- stats::optimize(rss, br, tol = 1e-12)
-    if (vals[[i]] < o$objective) list(minimum = grid[[i]], objective = vals[[i]]) else o
+    u  <- la_optimize(rss, br[[1]], br[[2]], 1e-12)
+    ss <- rss(u)
+    if (vals[[i]] < ss) list(minimum = grid[[i]], objective = vals[[i]]) else list(minimum = u, objective = ss)
   })
   obj  <- vapply(opt, `[[`, double(1), 'objective')
   best <- which.min(obj)
@@ -702,7 +703,7 @@ neutral_fit_m <- function (p, occ, N, what) {
   br <- u + c(-1e-3, 1e-3)
   gb <- c(grad(br[[1]]), grad(br[[2]]))
   if (all(is.finite(gb)) && gb[[1]] > 0 && gb[[2]] < 0) {
-    root <- stats::uniroot(grad, br, f.lower = gb[[1]], f.upper = gb[[2]], tol = 1e-15)$root
+    root <- la_uniroot(grad, br[[1]], br[[2]], 1e-15)
     if (rss(root) <= r0 * (1 + 1e-12)) u <- root
   }
 
@@ -721,7 +722,7 @@ neutral_m_interval <- function (p, occ, N, m, rss, conf_level) {
   if (K < 2L || !(rss > 0)) return (na)
 
   s2  <- rss / (K - 1)
-  cut <- stats::qf(conf_level, 1, K - 1)
+  cut <- core_qf(conf_level, 1, K - 1)
   tau <- function (u) sum((occ - neutral_curve(p, N, exp(u))) ^ 2) / s2 - (K - 1) - cut
 
   u   <- log(m)
@@ -729,7 +730,7 @@ neutral_m_interval <- function (p, occ, N, m, rss, conf_level) {
   end <- function (a, b, out) {
     fa <- tau(a); fb <- tau(b)
     if (!(fa * fb < 0)) return (out)
-    exp(stats::uniroot(tau, c(a, b), f.lower = fa, f.upper = fb, tol = 1e-13)$root)
+    exp(la_uniroot(tau, a, b, 1e-13))
   }
   lower <- if (u > lim[[1]]) end(lim[[1]], u, 0)   else 0
   upper <- if (u < lim[[2]]) end(u, lim[[2]], Inf) else Inf

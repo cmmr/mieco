@@ -339,7 +339,7 @@ linda_fit <- function (env) {
       stop_input(
         'The random intercept\'s `', v, '` must have fewer values than there ',
         'are samples (', J, ' values, ', info$n, ' samples).', arg = 'formula' )
-    if (qr(dX)$rank < P)
+    if (la_rank(dX) < P)
       stop_input('A mixed model needs a design of full rank.', arg = 'formula')
   }
 
@@ -365,10 +365,10 @@ linda_fit <- function (env) {
       Xk <- cbind(1, dX[, keep, drop = FALSE])
       if (mixed) {
         fit <- .Call(C_feature_lmm, Xk, matrix(log(prep$depth_w)), codes, NULL)
-        p   <- (2 * stats::pt(-abs(fit$coef / fit$se), fit$df))[-1L]
+        p   <- (2 * core_pt(-abs(fit$coef / fit$se), fit$df))[-1L]
       }
       else {
-        p <- linda_lm_p(stats::lm.fit(Xk, log(prep$depth_w)))
+        p <- linda_lm_p(la_lm_fit(Xk, log(prep$depth_w)))
       }
       zh  <- if (any(p <= corr_cut, na.rm = TRUE)) 'imputation' else 'pseudocount'
     }
@@ -423,7 +423,7 @@ linda_fit <- function (env) {
     b <- b[!is.na(b)]
     if (length(b) < 2L) next
     start[[j]] <- linda_shorth(b)
-    h[[j]]     <- stats::bw.nrd0(b)
+    h[[j]]     <- core_bw_nrd0(b)
   }
   mode <- .Call(C_linda_mode, B, start, h, sqrt(.Machine$double.eps), 1000L)$mode
   covariates <- colnames(X)[keep]
@@ -433,7 +433,7 @@ linda_fit <- function (env) {
   se  <- res$se[, keep, drop = FALSE]
   if (!mixed && !(dof > 0)) se[] <- NaN  # nocov: linda() needs more samples than design columns
   tstat <- est / se
-  pval  <- 2 * stats::pt(-abs(tstat), dof)
+  pval  <- 2 * core_pt(-abs(tstat), dof)
 
   K <- length(keep)
   padj   <- pval
@@ -471,12 +471,12 @@ linda_fit <- function (env) {
   }
   else {
     s2   <- if (dof > 0) res$rss / dof else rep(NaN, D)  # nocov: linda() needs more samples than design columns
-    qx   <- qr(dX, tol = 1e-7, LAPACK = FALSE)
+    qx   <- la_qr(dX)
     r    <- qx$rank
     xtxi <- matrix(NaN, P, P)
     if (r > 0) {
       piv <- qx$pivot[seq_len(r)]
-      xtxi[piv, piv] <- chol2inv(qx$qr[seq_len(r), seq_len(r), drop = FALSE])
+      xtxi[piv, piv] <- la_qr_xtxi(qx)
     }
     vcov <- array(rep(s2, times = P * P) * rep(as.vector(xtxi), each = D),
                   dim = c(D, P, P), dimnames = list(features, colnames(X), colnames(X)))
@@ -537,12 +537,12 @@ linda_lm_p <- function (fit) {
   out <- rep(NaN, p - 1L)
   if (dfr <= 0 || r < 1) return (out)  # nocov: linda() needs more samples than design columns
   piv <- fit$qr$pivot[seq_len(r)]
-  rinv <- chol2inv(fit$qr$qr[seq_len(r), seq_len(r), drop = FALSE])
+  rinv <- la_qr_xtxi(fit$qr)
   s2  <- sum(fit$residuals^2) / dfr
   se  <- sqrt(diag(rinv) * s2)
   tt  <- fit$coefficients[piv] / se
   pv  <- rep(NaN, p)
-  pv[piv] <- 2 * stats::pt(-abs(tt), dfr)
+  pv[piv] <- 2 * core_pt(-abs(tt), dfr)
   pv[-1L]
 }
 
@@ -647,7 +647,7 @@ plot_mieco_linda <- function (
     stop_input('`conf_level` must be a single number strictly between 0 and 1.', arg = 'conf_level')
 
   r <- x[x$covariate == covariate, , drop = FALSE]
-  q <- suppressWarnings(stats::qt((1 + conf_level) / 2, r$dof))
+  q <- suppressWarnings(core_qt((1 + conf_level) / 2, r$dof))
 
   da_plot(
     x, type, labels, n_features, list(...),

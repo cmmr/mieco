@@ -416,7 +416,7 @@ combat_seq <- function (
   for (b in seq_len(B)) {
     idx <- which(design$codes == b - 1L)
     mb  <- cbind(1, mod[idx, , drop = FALSE])
-    ok  <- length(idx) > q + 1L && qr(mb)$rank == q + 1L
+    ok  <- length(idx) > q + 1L && la_rank(mb) == q + 1L
     bfull[[b]] <- ok
     bdes[[b]]  <- if (ok) unname(mb) else matrix(1, length(idx), 1L)
   }
@@ -460,7 +460,7 @@ batch_combat_seq_details <- function (counts, batch, formula = NULL, data = NULL
   for (b in seq_len(B)) {
     idx <- which(design$codes == b - 1L)
     mb  <- cbind(1, mod[idx, , drop = FALSE])
-    ok  <- length(idx) > q + 1L && qr(mb)$rank == q + 1L
+    ok  <- length(idx) > q + 1L && la_rank(mb) == q + 1L
     bfull[[b]] <- ok
     bdes[[b]]  <- if (ok) unname(mb) else matrix(1, length(idx), 1L)
   }

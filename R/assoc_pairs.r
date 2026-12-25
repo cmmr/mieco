@@ -162,7 +162,7 @@ assoc_select <- function (a, threshold, alpha = NULL, p_adjust = 'BH', strict = 
   keep <- !is.na(v) & (if (strict) abs(v) > threshold else abs(v) >= threshold)
   p_adj <- NULL
   if (!is.null(a$p_value)) {
-    p_adj <- stats::p.adjust(a$p_value, p_adjust)
+    p_adj <- core_p_adjust(a$p_value, p_adjust)
     if (!is.null(alpha)) keep <- keep & !is.na(p_adj) & p_adj <= alpha
   }
   k <- which(keep)

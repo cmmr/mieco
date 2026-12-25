@@ -288,7 +288,7 @@ edger_fit <- function (env, details = FALSE, dispersion = NA_real_) {
   df_total <- pmin(eb$df_prior + res$df, df_res)
   lr       <- res$lr
   fstat    <- pmax(lr[, seq_len(K), drop = FALSE], 0) / eb$var_post
-  pval     <- stats::pf(fstat, 1, df_total, lower.tail = FALSE)
+  pval     <- core_pf(fstat, 1, df_total, lower.tail = FALSE)
   lfc      <- (res$coef %*% cw) / log(2)
 
 
@@ -334,7 +334,7 @@ edger_fit <- function (env, details = FALSE, dispersion = NA_real_) {
   if (length(fcols) > 1L) {
     q    <- length(fcols)
     fv   <- pmax(lr[, K + 1L], 0) / q / eb$var_post
-    fp   <- stats::pf(fv, q, df_total, lower.tail = FALSE)
+    fp   <- core_pf(fv, q, df_total, lower.tail = FALSE)
     fv   <- full(matrix(fv, ncol = 1L))[, 1]
     fp   <- full(matrix(fp, ncol = 1L))[, 1]
     adj  <- da_adjust(fp, env$p_adjust, env$alpha)
@@ -410,7 +410,7 @@ edger_tests <- function (des, dX, contrast) {
   int <- des$intercept + 1L
   ct  <- deseq2_contrast(contrast, des)
   if (!is.null(ct)) {
-    N <- qr.Q(qr(matrix(ct$vec, ncol = 1L)), complete = TRUE)[, -1L, drop = FALSE]
+    N <- la_qr_q(la_qr(ct$vec), P)[, -1L, drop = FALSE]
     return (list(
       red = list(dX %*% N), cw = matrix(ct$vec, ncol = 1L), covs = ct$label,
       fcols = integer(0) ))
@@ -546,6 +546,6 @@ edger_plot_ql <- function (x, args) {
 # The prior df for a plot's subtitle: the value, or (robust) the median of
 # the features' values.
 edger_df_label <- function (d) {
-  if (length(d) > 1L) paste('median', format(stats::median(d, na.rm = TRUE), digits = 3))
+  if (length(d) > 1L) paste('median', format(core_median(d, na.rm = TRUE), digits = 3))
   else format(d, digits = 3)
 }

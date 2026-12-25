@@ -291,7 +291,7 @@ alpha_div_rarefied <- function (
   attr(val, 'depth')   <- s$depth
   attr(val, 'dropped') <- s$dropped
   if (s$sd) {
-    sds <- apply(M, 1L, stats::sd)
+    sds <- core_row_sds(M)
     names(sds) <- nms
     attr(val, 'sd') <- sds
   }

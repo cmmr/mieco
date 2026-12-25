@@ -416,9 +416,9 @@ split_test_point <- function (fit, id) {
   }
   side <- if (is.character(fit$alternative)) fit$alternative else 'greater'
   lim  <- if (!length(perm)) c(NA_real_, NA_real_) else switch(side,
-    greater   = c(min(perm), stats::quantile(perm, 0.95, names = FALSE)),
-    less      = c(stats::quantile(perm, 0.05, names = FALSE), max(perm)),
-    two.sided = c(-1, 1) * stats::quantile(abs(perm), 0.95, names = FALSE) )
+    greater   = c(min(perm), core_quantile(perm, 0.95)),
+    less      = c(core_quantile(perm, 0.05), max(perm)),
+    two.sided = c(-1, 1) * core_quantile(abs(perm), 0.95) )
   data.frame(value = st, lo = lim[[1L]], hi = lim[[2L]], p = p)
 }
 

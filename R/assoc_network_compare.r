@@ -373,8 +373,8 @@ network_jaccard <- function (a, b) {
   u <- sum(a | b)
   list(
     jaccard   = if (u == 0L) 0 else k / u,
-    p_less    = stats::pbinom(k, u, 1/3),
-    p_greater = stats::pbinom(k - 1, u, 1/3, lower.tail = FALSE) )
+    p_less    = core_pbinom(k, u, 1/3),
+    p_greater = core_pbinom(k - 1, u, 1/3, lower.tail = FALSE) )
 }
 
 

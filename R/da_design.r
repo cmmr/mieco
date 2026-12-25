@@ -129,7 +129,7 @@ da_design <- function (formula, data, groups, labels, n, what, standardize = FAL
   # The variables as the model has them: categories as factors, and numbers
   # standardized.
   for (v in des$terms$columns) {
-    if (standardize && is.numeric(data[[v]])) data[[v]] <- as.vector(scale(data[[v]]))
+    if (standardize && is.numeric(data[[v]])) data[[v]] <- as.vector(core_scale(as.matrix(data[[v]])))
     if (is.factor(des$frame[[v]])) data[[v]] <- des$frame[[v]]
   }
 

@@ -283,7 +283,7 @@ rmt_spacings <- function (ev, unfold) {
   # Outliers: beyond Tukey's fences, 1.5 interquartile ranges from the
   # quartiles.
   ev  <- sort(as.double(ev))
-  q   <- stats::quantile(ev, c(0.25, 0.75), names = FALSE, type = 7)
+  q   <- core_quantile(ev, c(0.25, 0.75))
   iqr <- q[[2]] - q[[1]]
   out <- ev < q[[1]] - 1.5 * iqr | ev > q[[2]] + 1.5 * iqr
   ev  <- ev[!out]
@@ -302,11 +302,11 @@ rmt_spacings <- function (ev, unfold) {
     stats::splinefun(kx, unname(ky), method = 'monoH.FC')(ev)
   }
   else {
-    h <- stats::bw.nrd0(ev)
+    h <- core_bw_nrd0(ev)
     # The cumulative count of the kernel density, in blocks of rows.
     cum <- numeric(k)
     for (b in split(seq_len(k), ceiling(seq_len(k) / 512))) {
-      cum[b] <- rowSums(stats::pnorm(outer(ev[b], ev, '-') / h))
+      cum[b] <- rowSums(core_pnorm(outer(ev[b], ev, '-') / h))
     }
     cum
   }
@@ -328,7 +328,7 @@ rmt_chisq <- function (s, q) {
   obs <- tabulate(findInterval(s, brk), K)
   ex  <- n / K
   x   <- sum((obs - ex)^2) / ex
-  c(x, K - 1, stats::pchisq(x, K - 1, lower.tail = FALSE))
+  c(x, K - 1, core_pchisq(x, K - 1, lower.tail = FALSE))
 }
 
 

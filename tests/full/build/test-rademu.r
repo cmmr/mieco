@@ -62,7 +62,7 @@
                                'statistic', 'p_value', 'p_adjusted', 'reject', 'zero_comparison'))
   expect_identical(d$feature, colnames(D$Y))
   expect_identical(unique(d$covariate), 'gb')
-  expect_identical(d$p_value, stats::pchisq(d$statistic, 1, lower.tail = FALSE))
+  expect_equal(d$p_value, stats::pchisq(d$statistic, 1, lower.tail = FALSE), tolerance = 1e-14)
   expect_identical(d$p_adjusted, stats::p.adjust(d$p_value, 'BH'))
   expect_identical(d$reject, d$p_adjusted <= 0.05)
   expect_false(any(d$zero_comparison))

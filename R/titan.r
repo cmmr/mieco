@@ -448,9 +448,8 @@ titan_run <- function (env) {
   if (n_boot > 0L && any(use)) {
     pur[use]  <- rowSums(res$bgrp[use, , drop = FALSE] == grp[use]) / n_boot
     rel[use]  <- rowSums(res$bp[use, , drop = FALSE] <= alpha) / n_boot
-    zmed[use] <- apply(res$bz[use, , drop = FALSE], 1L, stats::median)
-    qs[use, ] <- t(apply(res$bcp[use, , drop = FALSE], 1L, stats::quantile,
-                         probs = TITAN_PROBS, names = FALSE, type = 7))
+    zmed[use] <- apply(res$bz[use, , drop = FALSE], 1L, core_median)
+    qs[use, ] <- t(apply(res$bcp[use, , drop = FALSE], 1L, core_quantile, probs = TITAN_PROBS))
   }
   out$q05 <- qs[, 1L]; out$q10 <- qs[, 2L]; out$q50 <- qs[, 3L]
   out$q90 <- qs[, 4L]; out$q95 <- qs[, 5L]
@@ -481,7 +480,7 @@ titan_run <- function (env) {
   dimnames(bsum) <- list(NULL, c('sumz-', 'sumz+', 'fsumz-', 'fsumz+'))
 
   peak <- function (s) if (all(is.na(s))) NA_real_ else splits[[which.max(s)]]
-  bq   <- function (v) if (n_boot > 0L && !anyNA(v)) stats::quantile(v, TITAN_PROBS, names = FALSE, type = 7)
+  bq   <- function (v) if (n_boot > 0L && !anyNA(v)) core_quantile(v, TITAN_PROBS)
                        else rep(NA_real_, 5L)
   community <- data.frame(
     change_point = c(peak(s1), peak(s2), peak(fs1), peak(fs2)),

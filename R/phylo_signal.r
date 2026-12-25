@@ -346,7 +346,7 @@ phylo_signal <- function (
   optima <- opt$optima[keep, , drop = FALSE]
   dimnames(optima) <- list(labels[keep], variables)
 
-  sds <- if (scale) apply(env, 2L, stats::sd) else rep(1, ncol(env))
+  sds <- if (scale) core_col_sds(env) else rep(1, ncol(env))
   x   <- ps_niche_dist(optima, sds)
 
 

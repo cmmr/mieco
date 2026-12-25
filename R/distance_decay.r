@@ -438,7 +438,7 @@ distance_decay <- function (
         C_decay_refit, f$xt, f$yt, NULL, NULL,
         as.integer(c(f$m, fit_code, 1L, n_draws, .Call(C_pair_seed, seed, k), cpus)) )
       ok <- !is.na(draws[, k])
-      if (sum(ok) >= 2) se[[k]] <- stats::sd(draws[ok, k])
+      if (sum(ok) >= 2) se[[k]] <- core_sd(draws[ok, k])
     }
 
     pr   <- utils::combn(K, 2)
@@ -455,13 +455,13 @@ distance_decay <- function (
       comp$slope_diff[[i]] <- fits[[g1]]$b - fits[[g2]]$b
       dd <- draws[, g1] - draws[, g2]
       dd <- dd[!is.na(dd)]
-      s  <- if (length(dd) >= 2) stats::sd(dd) else NA_real_
+      s  <- if (length(dd) >= 2) core_sd(dd) else NA_real_
       if (!is.na(comp$slope_diff[[i]]) && !is.na(s) && s > 0) {
         comp$z[[i]]       <- comp$slope_diff[[i]] / s
-        comp$p_value[[i]] <- 2 * stats::pnorm(-abs(comp$z[[i]]))
+        comp$p_value[[i]] <- 2 * core_pnorm(-abs(comp$z[[i]]))
       }
     }
-    comp$p_adjusted <- stats::p.adjust(comp$p_value, p_adjust)
+    comp$p_adjusted <- core_p_adjust(comp$p_value, p_adjust)
   }
 
 

@@ -399,7 +399,7 @@ dirmult_ttest_fit <- function (env, details = FALSE, gamma_draws = NULL) {
     (1 + conf_level) / 2, scale_sd * ct$scale_sign, seed, gamma_draws,
     details, cpus )
 
-  p_adjusted <- stats::p.adjust(res$p_value, p_adjust)
+  p_adjusted <- core_p_adjust(res$p_value, p_adjust)
 
   lo <- res$ci_lower
   hi <- res$ci_upper

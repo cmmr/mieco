@@ -517,7 +517,7 @@ plot_input <- function (type, x) {
         fn, ' draws one test per feature, and `x` has every level of "', attr(x, 'split', exact = TRUE), '": plot the ',
         'split result itself, or the rows of one level.', arg = 'x' )
     if (is.data.frame(x) && all(c('feature', 'effect', 'p_value') %in% names(x))) {
-      if (!'p_adjusted' %in% names(x)) x$p_adjusted <- stats::p.adjust(x$p_value, 'BH')
+      if (!'p_adjusted' %in% names(x)) x$p_adjusted <- core_p_adjust(x$p_value, 'BH')
       if (!'reject' %in% names(x))     x$reject     <- !is.na(x$p_adjusted) & x$p_adjusted <= 0.05
       return (new_mieco(x, c('da_table', 'da', 'features'), plots = c('volcano', 'rank'), step = list()))
     }

@@ -302,7 +302,7 @@ coinertia <- function (
   # cross-product, fy' fx = Q_y^1/2 Y' D X Q_x^1/2 in the
   # factors' bases.
   #--------------------------------------------------------
-  s       <- svd(crossprod(fy$f, fx$f))
+  s       <- la_svd(crossprod(fy$f, fx$f))
   eig_all <- s$d^2
   rank    <- sum(eig_all > sqrt(.Machine$double.eps) * max(eig_all, 0))
   if (rank == 0)
@@ -662,7 +662,7 @@ coin_factor <- function (s, w, arg) {
     rw  <- drop(d2 %*% w)
     tot <- sum(w * rw)
     g   <- -0.5 * (d2 - outer(rw, rw, '+') + tot)
-    e   <- eigen(sw * g * rep(sw, each = length(sw)), symmetric = TRUE)
+    e   <- la_eigen(sw * g * rep(sw, each = length(sw)))
     lam <- e$values
     if (!(lam[[1]] > 0)) none()
     keep <- lam > tol * lam[[1]]
@@ -703,7 +703,7 @@ coin_factor <- function (s, w, arg) {
     cols <- colnames(m)
   }
 
-  sv <- svd(a_m)
+  sv <- la_svd(a_m)
   if (!length(sv$d) || !(sv$d[[1]] > 0)) none()
   keep <- sv$d^2 > tol * sv$d[[1]]^2
   d    <- sv$d[keep]

@@ -4364,6 +4364,37 @@
   Accelerate, Intel's MKL), the last digits of these steps no longer depend
   on which, and may differ from earlier builds.
 
+* The rest of mieco's R code now takes its statistics and linear algebra from
+  mieco's own C code too: every p-value and quantile of a distribution, every
+  adjustment of p-values, standard deviations, medians, quantiles and
+  correlations, and the decompositions behind `ancombc()`, `coinertia()`,
+  `mirkat()`, `procrustes()`, `phate()`, `limma()`, `linda()`,
+  `mantel_regression()`, `envfit()`, `vif()` and the F-tests of `alpha_lm()`
+  and `da_lm()`. The one exception is the closed-form power of
+  `alpha_power()`. Results differ from before in the last digits: by less than
+  1e-12 of a column's largest value in mieco's tests, for all but these:
+  * `ancombc()`, `ancombc2()` and their follow-up tests: the biases by up to
+    6e-8, p-values by up to 4e-6 of theirs. ANCOM-BC's EM algorithm
+    takes each step with a minimizer that stops within 1e-8, which any
+    rounding moves; they are no further from scikit-bio's than before.
+  * `edger_lrt()`, `edger_exact()` and `deseq2_lrt()`: 3e-10, as a likelihood
+    ratio is the small difference of two large numbers.
+  * `metagenomeseq(shrink_zero = TRUE)`: its prior by 3e-9, where features
+    are separated (present in every sample of one group).
+  * `neutral_model()`: 6e-12.
+
+* The linear models behind `da_lm()`, `alpha_lm()`, `limma()`, `maaslin2()`,
+  `maaslin3()`, `linda()`, `combat()`, `mmuphin()` and others now have the
+  coefficients of R's `lm()` to the last bit (where R uses the reference
+  BLAS), and leave out the same redundant columns.
+
+* `da_wilcoxon()`'s generalized fold change can differ in the last bit: its
+  quantiles are now exactly those of `quantile()`.
+
+* Fixed `splsda_tune()` and `diablo_tune()`, which stopped with "data are
+  essentially constant" when one more component changed the error of every
+  repeat by the same amount, but for rounding.
+
 * Fixed `ace()`, which wrote outside its memory for a table with a negative
   value, and could crash R for a count of 2^31 or more. A sample with a
   negative or missing value now has an estimate of `NaN`.

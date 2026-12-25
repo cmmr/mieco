@@ -534,7 +534,7 @@ procrustes_fit <- function (cf, symmetric, dilate) {
   }
 
   # SciPy's orthogonal_procrustes(): X'Y = U S V', rotation V U'.
-  s   <- svd(crossprod(x, y))
+  s   <- la_svd(crossprod(x, y))
   rot <- s$v %*% t(s$u)
   dil <- if (dilate) sum(s$d) / ssy else 1
 

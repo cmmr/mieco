@@ -342,7 +342,7 @@ fastancom_fit <- function (env) {
   cmp_c <- lapply(cmp, function (cm) {
     L <- cm$L
     V <- crossprod(L, xtxi %*% L)
-    list(L = L, A = la_inverse(V), crit = stats::qf(1 - alpha, ncol(L), dof))
+    list(L = L, A = la_inverse(V), crit = core_qf(1 - alpha, ncol(L), dof))
   })
 
   # As fastANCOM: the count of 1:(ref_rate * D), whose `:` adds a fuzz.
@@ -369,8 +369,8 @@ fastancom_fit <- function (env) {
 
   for (c in seq_len(M)) {
     st <- res$stat[, c]
-    pval[, c] <- if (q[[c]] == 1L) 2 * stats::pt(-abs(st), dof)
-                 else stats::pf(st, q[[c]], dof, lower.tail = FALSE)
+    pval[, c] <- if (q[[c]] == 1L) 2 * core_pt(-abs(st), dof)
+                 else core_pf(st, q[[c]], dof, lower.tail = FALSE)
     padj[, c] <- da_adjust(pval[, c], p_adjust, alpha)$p_adjusted
     dec       <- fastancom_reject(res$W[, c], D, detect_rate)
     rej[, c]  <- dec$reject
@@ -610,7 +610,7 @@ plot_mieco_fastancom <- function (
       !(conf_level > 0 && conf_level < 1))
     stop_input('`conf_level` must be a single number strictly between 0 and 1.', arg = 'conf_level')
 
-  q <- stats::qt((1 + conf_level) / 2, attr(x, 'dof', exact = TRUE))
+  q <- core_qt((1 + conf_level) / 2, attr(x, 'dof', exact = TRUE))
 
   da_plot(
     x, type, labels, n_features, list(...),

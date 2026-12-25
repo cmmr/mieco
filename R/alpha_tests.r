@@ -1118,7 +1118,7 @@ alpha_adjust <- function (p, by, method) {
   for (k in unique(by)) {
     i  <- which(by == k & !is.na(p))
     # (Sidak's is the correlograms' own, not one of p.adjust()'s.)
-    if (length(i)) out[i] <- if (method == 'sidak') 1 - (1 - p[i]) ^ length(i) else stats::p.adjust(p[i], method)
+    if (length(i)) out[i] <- if (method == 'sidak') 1 - (1 - p[i]) ^ length(i) else core_p_adjust(p[i], method)
   }
   out
 }
@@ -1428,7 +1428,7 @@ alpha_hodges_lehmann <- function (X, side, m1, m2, exact, conf_level, cpus) {
     t2 <- .Call(C_alpha_ranks, X, as.integer(side == 2L), 1L, cpus)$ties
     nt <- m1 + m2
     sg <- sqrt(m1 * m2 / 12 * ((nt + 1) - (t1 + t2) / (nt * (nt - 1))))
-    k  <- ceiling(N / 2 - stats::qnorm(1 - a2) * sg - 0.5)
+    k  <- ceiling(N / 2 - core_qnorm(1 - a2) * sg - 0.5)
     kl[approx] <- pmin(k, N)[approx]
   }
 
@@ -1578,27 +1578,7 @@ signrank_ci_rank <- function (a2, n) {
 # p, ci_lower, ci_upper, sd).
 paired_t_values <- function (res, conf_level) {
 
-  k  <- res[, 1]
-  md <- res[, 2]
-  sd <- sqrt(res[, 3])
-  se <- sd / sqrt(k)
-  df <- k - 1
-
-  const <- !is.na(se) & se < 10 * .Machine$double.eps * abs(md)
-  bad   <- const | is.na(se) | k < 2
-  se[bad] <- NaN
-  df[bad] <- NaN
-
-  tstat <- md / se
-  cint  <- stats::qt(1 - (1 - conf_level) / 2, df)
-  list(
-    diff     = md,
-    t        = tstat,
-    dof      = df,
-    p        = 2 * stats::pt(-abs(tstat), df),
-    ci_lower = (tstat - cint) * se,
-    ci_upper = (tstat + cint) * se,
-    sd       = sd )
+  c(list(diff = res[, 2]), core_t_tests(res[, 1:3, drop = FALSE], conf_level), list(sd = sqrt(res[, 3])))
 }
 
 
@@ -1632,7 +1612,7 @@ paired_hodges_lehmann <- function (X, pr, k, ties, exact, conf_level, cpus) {
   approx <- !exact & k > 0
   if (any(approx)) {
     sg <- sqrt(k * (k + 1) * (2 * k + 1) / 24 - ties / 48)
-    q  <- ceiling(N / 2 - stats::qnorm(1 - a2) * sg - 0.5)
+    q  <- ceiling(N / 2 - core_qnorm(1 - a2) * sg - 0.5)
     kl[approx] <- pmin(q, N)[approx]
   }
 
@@ -1723,7 +1703,7 @@ alpha_kruskal_fit <- function (env, xname) {
           mean_rank1 = r1,
           mean_rank2 = r2,
           z          = z,
-          p_value    = 2 * stats::pnorm(-abs(z)) )))
+          p_value    = 2 * core_pnorm(-abs(z)) )))
       }
 
       gi    <- as.integer(g)
@@ -1755,7 +1735,7 @@ kw_stat <- function (rk) {
   S   <- rowSums(ifelse(cnt > 0, rk$rank_sum^2 / cnt, 0))
   h   <- (12 * S / (N * (N + 1)) - 3 * (N + 1)) / (1 - rk$ties / (N^3 - N))
   h[k < 2] <- NaN
-  p   <- stats::pchisq(h, k - 1, lower.tail = FALSE)
+  p   <- core_pchisq(h, k - 1, lower.tail = FALSE)
   list(n = N, k = k, h = h, p = p)
 }
 
@@ -2158,7 +2138,7 @@ lm_models <- function (Y, labels, des, random, by, conf_level, pairwise, p_metho
       mean_sq = sum_sq / df,
       f       = f,
       den_df  = den_df,
-      p_value = stats::pf(f, df, den_df, lower.tail = FALSE),
+      p_value = core_pf(f, df, den_df, lower.tail = FALSE),
       stringsAsFactors = FALSE )
   }
 
@@ -2170,7 +2150,7 @@ lm_models <- function (Y, labels, des, random, by, conf_level, pairwise, p_metho
       term    = rep(if (is.null(term)) '' else term, m),
       df      = as.integer(df),
       chisq   = chisq,
-      p_value = stats::pchisq(chisq, df, lower.tail = FALSE),
+      p_value = core_pchisq(chisq, df, lower.tail = FALSE),
       stringsAsFactors = FALSE )
     if (is.null(term)) out$term <- NULL
     out
@@ -2193,7 +2173,7 @@ lm_models <- function (Y, labels, des, random, by, conf_level, pairwise, p_metho
       aic      = dev0 + 2 * npar0,
       lrt      = lrt,
       df       = as.integer(df),
-      p_value  = stats::pchisq(lrt, df, lower.tail = FALSE),
+      p_value  = core_pchisq(lrt, df, lower.tail = FALSE),
       stringsAsFactors = FALSE )
     if (is.null(term)) out$term <- NULL
     out
@@ -2384,7 +2364,7 @@ lm_models <- function (Y, labels, des, random, by, conf_level, pairwise, p_metho
         df      = as.integer(df),
         den_df  = dfres,
         f       = f,
-        p_value = stats::pf(f, df, dfres, lower.tail = FALSE),
+        p_value = core_pf(f, df, dfres, lower.tail = FALSE),
         stringsAsFactors = FALSE )
     }
   }
@@ -2435,7 +2415,7 @@ lm_models <- function (Y, labels, des, random, by, conf_level, pairwise, p_metho
     rownames(out) <- NULL
     keep <- c('metric', if (!is.null(out$term)) 'term', 'df')
     out  <- data.frame(out[keep], chisq = out$f * out$df, stringsAsFactors = FALSE)
-    out$p_value <- stats::pchisq(out$chisq, out$df, lower.tail = FALSE)
+    out$p_value <- core_pchisq(out$chisq, out$df, lower.tail = FALSE)
   }
 
 
@@ -2479,7 +2459,7 @@ lmm_ftest_kr <- function (L, b, Phi, PhiA, PP, W) {
   if (anyNA(b) || anyNA(PhiA) || anyNA(PP) || anyNA(W)) return (c(NaN, NaN))
   l  <- nrow(L)
   Lb <- drop(L %*% b)
-  f  <- tryCatch(drop(Lb %*% solve(L %*% PhiA %*% t(L), Lb)) / l, error = function (e) NaN)
+  f  <- tryCatch(drop(Lb %*% la_solve(L %*% PhiA %*% t(L), Lb)) / l, error = function (e) NaN)
   if (l == 1L) {
     v <- drop(L %*% Phi %*% t(L))
     g <- vapply(seq_len(dim(PP)[3]), function (k) drop(L %*% PP[, , k] %*% t(L)), numeric(1))
@@ -2487,7 +2467,7 @@ lmm_ftest_kr <- function (L, b, Phi, PhiA, PP, W) {
     return (c(f, if (q > 0) 2 * v^2 / q else NaN))
   }
 
-  Th <- tryCatch(t(L) %*% solve(L %*% Phi %*% t(L), L), error = function (e) NULL)
+  Th <- tryCatch(t(L) %*% la_solve(L %*% Phi %*% t(L), L), error = function (e) NULL)
   if (is.null(Th)) return (c(NaN, NaN))
   K  <- dim(PP)[3]
   TP <- lapply(seq_len(K), function (k) Th %*% PP[, , k])
@@ -2576,7 +2556,7 @@ lmm_ftest <- function (L, b, V, dV, A, sigma) {
     return (c(Lb^2 / drop(l %*% V %*% l), sat(l)))
   }
 
-  e  <- eigen(L %*% V %*% t(L), symmetric = TRUE)
+  e  <- la_eigen(L %*% V %*% t(L))
   PL <- t(e$vectors) %*% L
   f  <- sum(drop(t(e$vectors) %*% Lb)^2 / e$values) / q
   nu <- apply(PL, 1L, sat)
@@ -2599,7 +2579,7 @@ lmm_ftest <- function (L, b, V, dV, A, sigma) {
 lmm_wald <- function (L, b, V) {
   if (anyNA(b) || anyNA(V)) return (NaN)
   Lb <- drop(L %*% b)
-  tryCatch(drop(Lb %*% solve(L %*% V %*% t(L), Lb)), error = function (e) NaN)
+  tryCatch(drop(Lb %*% la_solve(L %*% V %*% t(L), Lb)), error = function (e) NaN)
 }
 
 
@@ -2631,7 +2611,7 @@ alpha_cor_fit <- function (env, xname) {
     stat <- sqrt(df) * r / sqrt(1 - r^2)
     z    <- atanh(r)
     se   <- 1 / sqrt(n - 3)
-    zq   <- stats::qnorm((1 + conf_level) / 2)
+    zq   <- core_qnorm((1 + conf_level) / 2)
     lo   <- ifelse(n > 3, tanh(z - zq * se), NaN)
     hi   <- ifelse(n > 3, tanh(z + zq * se), NaN)
     tt   <- stat
@@ -2642,7 +2622,7 @@ alpha_cor_fit <- function (env, xname) {
     tt   <- rr / sqrt((1 - rr^2) / df)
     lo   <- hi <- rep(NaN, length(r))
   }
-  p <- 2 * pmin(stats::pt(tt, df), stats::pt(tt, df, lower.tail = FALSE))
+  p <- 2 * pmin(core_pt(tt, df), core_pt(tt, df, lower.tail = FALSE))
   p <- pmin(p, 1)
 
   out <- data.frame(

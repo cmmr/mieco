@@ -449,7 +449,7 @@ species_pool <- function (
     C_species_pool, inp$counts, margin, inp$code, inp$G, small_sample,
     bias_corrected, cutoff, cpus )
 
-  z   <- stats::qnorm((1 + conf_level) / 2)
+  z   <- core_qnorm((1 + conf_level) / 2)
   obs <- res[, 2]
   chao_ci <- sa_interval(obs, res[, 3], res[, 4], z)
   ice_ci  <- sa_interval(obs, res[, 10], res[, 11], z)

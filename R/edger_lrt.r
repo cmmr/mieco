@@ -277,7 +277,7 @@ edger_disp_fit <- function (env, test, details = FALSE) {
   if (test == 'lrt') {
     lr   <- res$lr
     lrK  <- lr[, seq_len(K), drop = FALSE]
-    pval <- stats::pchisq(lrK, 1, lower.tail = FALSE)
+    pval <- core_pchisq(lrK, 1, lower.tail = FALSE)
     lfc  <- (res$coef %*% tst$cw) / log(2)
     lr_m <- full(lrK)
   }
@@ -315,7 +315,7 @@ edger_disp_fit <- function (env, test, details = FALSE) {
   if (test == 'lrt' && length(fcols) > 1L) {
     q    <- length(fcols)
     lv   <- lr[, K + 1L]
-    lp   <- stats::pchisq(lv, q, lower.tail = FALSE)
+    lp   <- core_pchisq(lv, q, lower.tail = FALSE)
     lv   <- full(matrix(lv, ncol = 1L))[, 1]
     lp   <- full(matrix(lp, ncol = 1L))[, 1]
     adj  <- da_adjust(lp, env$p_adjust, env$alpha)

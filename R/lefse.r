@@ -424,12 +424,12 @@ lefse_run <- function (env) {
   kw <- .Call(C_lefse_kw, env$counts, env$margin, scl, cls - 1L, k, cpus)
   H  <- kw$stat
   H[is.na(H)] <- NaN
-  p  <- stats::pchisq(H, k - 1L, lower.tail = FALSE)
+  p  <- core_pchisq(H, k - 1L, lower.tail = FALSE)
   p[is.na(p)] <- NaN
 
   padj <- p
   ok   <- !is.na(p)
-  padj[ok] <- stats::p.adjust(p[ok], env$p_adjust)
+  padj[ok] <- core_p_adjust(p[ok], env$p_adjust)
   kw_pass <- !is.na(padj) & padj < env$alpha
 
   means <- kw$means

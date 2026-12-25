@@ -168,8 +168,8 @@ plot_mieco_ancombc <- function (
   # Wald intervals, with the p-values' distribution.
   r   <- x[x$covariate == covariate, , drop = FALSE]
   dof <- attr(x, 'dof', exact = TRUE)
-  q   <- if (is.null(dof)) stats::qnorm((1 + conf_level) / 2)
-         else suppressWarnings(stats::qt((1 + conf_level) / 2, dof))
+  q   <- if (is.null(dof)) core_qnorm((1 + conf_level) / 2)
+         else suppressWarnings(core_qt((1 + conf_level) / 2, dof))
   v2  <- !is.null(dof)
 
   mean_lab <- sprintf(

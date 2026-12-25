@@ -796,7 +796,7 @@ diablo_project <- function (s, counts, margin, h, cpus) {
   sds <- att$scale
   wf  <- if (is.null(sds)) rep(1, p) else ifelse(sds > 0, 1 / sds, 0)
   hh  <- seq_len(h)
-  Ws  <- w[, hh, drop = FALSE] %*% solve(crossprod(P[, hh, drop = FALSE], w[, hh, drop = FALSE]))
+  Ws  <- w[, hh, drop = FALSE] %*% la_inverse(crossprod(P[, hh, drop = FALSE], w[, hh, drop = FALSE]))
   Ws  <- unname(Ws)
   storage.mode(Ws) <- 'double'
 
@@ -1081,7 +1081,7 @@ diablo_tune <- function (
 
     df <- data.frame(component = h, t(cmb), check.names = FALSE)
     df$error    <- me
-    df$error_sd <- if (R > 1) apply(e, 1, stats::sd) else NA_real_
+    df$error_sd <- if (R > 1) core_row_sds(e) else NA_real_
     err_df <- rbind(err_df, df)
 
     err_rep[, h] <- e[best, ]
@@ -1205,7 +1205,7 @@ diablo_performance <- function (fits, best, n, R, grp, lev, h, measure, bn) {
       prediction = pr,
       vote       = c(bn, 'majority', 'weighted'),
       error      = rowMeans(e),
-      error_sd   = if (R > 1) apply(e, 1, stats::sd) else NA_real_,
+      error_sd   = if (R > 1) core_row_sds(e) else NA_real_,
       stringsAsFactors = FALSE ))
   }
   rows

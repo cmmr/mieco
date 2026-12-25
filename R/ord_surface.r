@@ -646,15 +646,15 @@ surface_row <- function (m, spec, variable) {
     b  <- stats::coef(m)[-1L]
     V  <- m$Vp[-1L, -1L, drop = FALSE]
     df <- length(b)
-    ch <- as.double(crossprod(b, solve(V, b)))
+    ch <- as.double(crossprod(b, la_solve(V, b)))
     edf <- ref_df <- df
     if (isTRUE(m$scale.estimated)) {
       stat_F <- ch / df
-      p <- stats::pf(stat_F, df, m$df.residual, lower.tail = FALSE)
+      p <- core_pf(stat_F, df, m$df.residual, lower.tail = FALSE)
     }
     else {
       stat_c <- ch
-      p <- stats::pchisq(ch, df, lower.tail = FALSE)
+      p <- core_pchisq(ch, df, lower.tail = FALSE)
     }
   }
 

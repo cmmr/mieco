@@ -402,8 +402,8 @@ corncob_fit <- function (env) {
   conv <- fit$converged & (if (lrt || n_draws > 0L) fit$converged0 else TRUE)
   conv[is.na(conv)] <- FALSE
   pval <- if (n_draws > 0L) (fit$n_ge + 1) / (fit$n_ok + 1)
-          else if (lrt) stats::pchisq(stat, 1, lower.tail = FALSE)
-          else 2 * stats::pnorm(-abs(stat))
+          else if (lrt) core_pchisq(stat, 1, lower.tail = FALSE)
+          else 2 * core_pnorm(-abs(stat))
   bad  <- !conv | is.na(stat) | (n_draws > 0L & !(fit$n_ok > 0))
   pval[bad] <- NA_real_
 
@@ -509,7 +509,7 @@ corncob_matrix <- function (X, arg) {
   Xd <- X
   attributes(Xd) <- list(dim = dim(X))
   storage.mode(Xd) <- 'double'
-  if (qr(Xd)$rank < ncol(Xd))
+  if (la_rank(Xd) < ncol(Xd))
     stop_input(
       'The design of `', arg, '` is rank deficient: some of its columns are ',
       'combinations of others. Remove the redundant terms.', arg = arg )
@@ -533,7 +533,8 @@ corncob_separated <- function (w, M, X, variability) {
   Xi  <- X[int, , drop = FALSE]
   P   <- ncol(X)
   if (any(int)) {
-    sv <- svd(Xi, nu = 0, nv = P)
+    # (With rows of 0, so that there are P vectors.)
+    sv <- la_svd(rbind(Xi, matrix(0, max(0L, P - nrow(Xi)), P)))
     r  <- sum(sv$d > max(dim(Xi)) * max(sv$d) * 1e-10)
     if (r == P) return (FALSE)  # (from corncob_fit(), never: the scan found a lower rank)
     N <- sv$v[, seq.int(r + 1L, P), drop = FALSE]
@@ -567,7 +568,7 @@ corncob_nnls <- function (A, b, tol = 1e-12) {
     P[j] <- TRUE
     repeat {
       s <- numeric(m)
-      s[P] <- qr.coef(qr(A[, P, drop = FALSE]), b)
+      s[P] <- la_qr_coef(la_qr(A[, P, drop = FALSE]), b)
       s[is.na(s)] <- 0
       if (all(s[P] > 0)) break
       q <- P & s <= 0
@@ -668,7 +669,7 @@ plot_mieco_corncob <- function (
   pre <- if (ab) '' else 'phi_'
   est <- r[[paste0(pre, 'estimate')]]
   se  <- r[[paste0(pre, 'se')]]
-  q   <- stats::qnorm((1 + conf_level) / 2)
+  q   <- core_qnorm((1 + conf_level) / 2)
 
   da_plot(
     x, type, labels, n_features, list(...),

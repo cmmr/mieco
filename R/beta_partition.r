@@ -834,7 +834,7 @@ plot_mieco_beta_partition_multi <- function (x, col = NULL, legend = 'right', ..
   dens <- lapply(1:3, function (i) {
     v <- x$draws[, i]
     v <- v[is.finite(v)]
-    if (length(v) < 2 || stats::sd(v) == 0) return (v[1])
+    if (length(v) < 2 || core_sd(v) == 0) return (v[1])
     stats::density(v)
   })
   xs <- unlist(lapply(dens, function (d) if (is.list(d)) d$x else d))
