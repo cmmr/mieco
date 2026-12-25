@@ -107,7 +107,7 @@ static mi_node *unifrac_kernel (const mi_frame_t *f, int algorithm) {
 
 // bphylo_metric() (R/assembly_processes.r), up to its dist_result(): the mean
 // distance between the features of two samples (stat 0), or to the nearest one
-// (1). Its own function sets the class after the other attributes.
+// (1). (assembly_dist() sets the class after the other attributes.)
 static int cmp_double (const void *a, const void *b) {
   double x = *(const double *) a, y = *(const double *) b;
   return (x > y) - (x < y);
@@ -139,7 +139,7 @@ static mi_node *bphylo_kernel (mi_frame_t *f, int stat, int weighted) {
   asm_pairs_t pr;
   assembly_pairs(at, P, x.n, &pr);
 
-  mi_node *d   = bare_dist(x.n);
+  mi_node *d    = bare_dist(x.n);
   mi_pool *pool = mi_result_pool();
   const mi_node *ids = mi_table_names(&f->counts, f->margin);
   mi_node_set_attr(pool, d, "Size",  mi_node_integer(pool, x.n));
@@ -404,6 +404,7 @@ static mi_node *philr_kernel (mi_frame_t *f) {
   double      *st = (double *) mi_alloc((size_t) D, 4 * sizeof(double));
   double      *p  = (double *) mi_alloc((size_t) D, sizeof(double));
   philr_stats(em, pc, st);
+  free_all();
   int         n_bad = 0;
   const char *bad   = "";
   for (int j = 0; j < D; j++) {
@@ -412,7 +413,6 @@ static mi_node *philr_kernel (mi_frame_t *f) {
     if (n_bad++ < 5) bad = mi_text("%s%s\"%s\"", bad, n_bad > 1 ? ", " : "", label_of(features, j));
   }
   if (n_bad) {
-    free_all();
     if (n_bad > 5) bad = mi_text("%s, and %d more", bad, n_bad - 5);
     mi_input_error(
       "part_weights", NULL, "`part_weights = \"enorm.x.gm.counts\"` gives weights that are not positive numbers (%s). "
@@ -423,23 +423,24 @@ static mi_node *philr_kernel (mi_frame_t *f) {
   int     ni = t->ni;
   double *w  = (double *) mi_alloc((size_t) ni, sizeof(double));
   for (int j = 0; j < ni; j++) {
-    if (mi_isnan(t->blw[j])) {
-      free_all();
+    if (mi_isnan(t->blw[j]))
       mi_input_error(
         "ilr_weights", NULL, "`ilr_weights = \"blw.sqrt\"` needs `tree` to have branch lengths, with none missing and at "
         "least one positive." );
-    }
     w[j] = sqrt(t->blw[j]);
   }
-
-  // The coordinates, in the table's orientation, take its place.
-  double *coords = (double *) mi_alloc((size_t) n * (size_t) ni, sizeof(double));
-  philr_coords(em, f->margin, t->c1, t->c2, tr.col, p, w, pc, f->cpus, coords);
-  free_all();
 
   mi_check_arg(f, "pairs");
   mi_check_arg(f, "clust");
   assert_no_clustering(f);
+
+  // The coordinates, in the table's orientation, take its place.
+  if ((double) n * ni > INT_MAX) mi_error("%d samples have too many coordinates.", n); // # nocov
+  double *coords = (double *) mi_alloc((size_t) n * (size_t) ni, sizeof(double));
+  init_n_ptrs(10);
+  em = mi_table_matrix(&f->counts, f->margin);
+  philr_coords(em, f->margin, t->c1, t->c2, tr.col, p, w, pc, f->cpus, coords);
+  free_all();
 
   init_n_ptrs(10);
   em_values_t v = { coords, NULL };
