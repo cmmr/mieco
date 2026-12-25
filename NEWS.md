@@ -1950,8 +1950,9 @@
   handling of failed fits and missing reference levels; `ancombc()` uses
   the shared `pseudocount` rule. They follow scikit-bio's `ancombc()` and
   `ancombc2()` (themselves derived from the ANCOMBC package, whose
-  Artistic-2.0 notice they carry) and match them to about 1e-8 in every
-  reference case, and ANCOMBC to about 1e-5 where its EM converges. The
+  Artistic-2.0 notice they carry), but for the EM's maximizations, which
+  mieco finishes (see below), and match ANCOMBC to about 1e-5 where its EM
+  converges. The
   result is a per-feature-and-covariate table that also carries the fit
   (coefficients, variances, covariance matrices, degrees of freedom), for
   post-hoc tests to come. The fits run in parallel C, identical for any
@@ -4378,7 +4379,7 @@
   * `ancombc()`, `ancombc2()` and their follow-up tests: the biases by up to
     6e-8, p-values by up to 4e-6 of theirs. ANCOM-BC's EM algorithm
     takes each step with a minimizer that stops within 1e-8, which any
-    rounding moves; they are no further from scikit-bio's than before.
+    rounding moves. (It no longer stops there: see below.)
   * `edger_lrt()`, `edger_exact()` and `deseq2_lrt()`: 3e-10, as a likelihood
     ratio is the small difference of two large numbers.
   * `metagenomeseq(shrink_zero = TRUE)`: its prior by 3e-9, where features
@@ -4409,3 +4410,20 @@
 * Fixed `dca()`, which could give wrong axes when R's garbage collector ran
   in the middle of it: scratch memory was used again after it had been
   released. Results of a run without that are unchanged.
+
+* `ancombc()` and `ancombc2()` (and `ancombc_global()` and the other
+  follow-up tests) no longer depend on where a search stopped. Each iteration
+  of ANCOM-BC's EM algorithm finds two variances by maximizing a likelihood.
+  The Nelder-Mead search that scikit-bio uses, and mieco used, stops within
+  1e-8 of the maximum, and in some iterations at a variance of 0 though a
+  larger one is more likely. mieco now goes on with Newton steps to the
+  maximum itself.
+  * Results are the same to about 1e-14 (biases) and 3e-12 of theirs
+    (p-values) whatever the order of the features and the machine's
+    rounding; before, to 4e-8 and 6e-6 of theirs.
+  * They differ from before, and from scikit-bio's. In 200 simulated tables
+    (800 covariates), `log_fc` moved by less than 1e-6 for 6 covariates in 7;
+    by up to 4e-4 for the others where the EM converges, and 0.005 where it
+    stops at `max_iters`. None of 146,000 decisions (`reject`) changed.
+    scikit-bio's own code, with its searches finished too, gives mieco's
+    results to 2e-11 in all 25 reference cases.

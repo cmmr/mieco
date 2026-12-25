@@ -47,6 +47,10 @@ void ancombc_trend (
     const int *valid, int D, int k, int n_pat, const double **patterns,
     const int *pm, const int *nodes, int B, int seed, const double *draws,
     int n_thr, double *W, int *counts, double *beta2 );
+// The EM's M-step for one component's variance (for tests): the x >= 0 that
+// minimises 0.5 sum_i resp_i (sq_i / (var_i + x) + log(var_i + x)), from x0.
+double ancombc_kappa (
+    const double *var, const double *sq, const double *resp, int m, double x0 );
 void ancombc_nonzero (const ecomatrix_t *em, const int *g, int G, int *out);
 
 #endif

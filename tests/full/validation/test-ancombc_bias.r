@@ -3,12 +3,14 @@
 #test_that("ancombc_bias", {
 
   # ancombc2(bias_counts =): scikit-bio 0.7.4's ancombc2(aggregator =)
-  # (data-raw/expected/ancombc_bias.py) and ANCOMBC 2.16.0's
+  # (data-raw/expected/ancombc_bias.py), with its EM's M-steps finished
+  # (ancombc_exact.py) and as they are, and ANCOMBC 2.16.0's
   # ancombc2(data =, aggregate_data =) with its sensitivity analysis and
   # post-hoc tests (data-raw/expected/ancombc_bias.r); invariances,
   # threading, input types, sample matching and argument checks.
 
-  ref <- readRDS(file.path('..', 'expected', 'ancombc_bias.rds'))
+  ref   <- readRDS(file.path('..', 'expected', 'ancombc_bias.rds'))
+  exact <- readRDS(file.path('..', 'expected', 'ancombc_bias_exact.rds'))
 
   as_mat <- function (res, col) {
     cov <- unique(res$covariate)
@@ -33,43 +35,51 @@
 
   # -----------------------------------------------------------------------
   # scikit-bio: biases and sampling fractions from the ASVs, the fit of
-  # their sums by genus
+  # their sums by genus. With every M-step of its EM finished, the results
+  # are the same but for rounding (measured: log_fc to 9e-13, p-values to
+  # 2e-12); as it is, its M-steps stop short (see test-ancombc.r), agg_pc's in
+  # an EM that runs to max_iters.
   # -----------------------------------------------------------------------
 
-  for (cs in names(ref$skbio)) {
+  for (cs in names(exact)) {
     s   <- ref$skbio[[cs]]
     tb  <- ref$tables[[s$table]]
     res <- ancombc2(
       tb$sums, s$formula, tb$data, term = s$groups, pseudocount = s$pseudocount,
       p_adjust = 'holm', sensitivity = FALSE, bias_counts = tb$asv, cpus = 1L )
     cov <- colnames(s$log_fc)
+    expect_true(maxabs(as_mat(res, 'log_fc')[, cov], s$log_fc) < 1e-5, info = cs)
+    expect_true(maxrel(as_mat(res, 'p_value')[, cov], s$p_value) < 1e-5, info = cs)
+    expect_true(maxrel(as_mat(res, 'se')[, cov], s$se) < 1e-7, info = cs)
+    expect_identical(unname(as_mat(res, 'reject')[, cov]), unname(s$reject), info = cs)
+    s   <- exact[[cs]]
 
     expect_identical(unique(res$feature), rownames(s$log_fc), info = cs)
-    expect_true(maxabs(as_mat(res, 'log_fc')[, cov], s$log_fc) < 1e-8, info = cs)
+    expect_true(maxabs(as_mat(res, 'log_fc')[, cov], s$log_fc) < 1e-10, info = cs)
     for (col in c('se', 'p_value', 'p_adjusted'))
-      expect_true(maxrel(as_mat(res, col)[, cov], s[[col]]) < 1e-7, info = paste(cs, col))
+      expect_true(maxrel(as_mat(res, col)[, cov], s[[col]]) < 1e-9, info = paste(cs, col))
     expect_identical(unname(as_mat(res, 'reject')[, cov]), unname(s$reject), info = cs)
 
     b <- attr(res, 'bias')[cov, ]
-    expect_true(maxabs(b[, 'delta_em'],  s$bias[, 'delta_em'])  < 1e-8, info = cs)
-    expect_true(maxabs(b[, 'delta_wls'], s$bias[, 'delta_wls']) < 1e-8, info = cs)
-    expect_true(maxrel(b[, 'var_delta'], s$bias[, 'var_delta']) < 1e-7, info = cs)
+    expect_true(maxabs(b[, 'delta_em'],  s$bias[, 'delta_em'])  < 1e-10, info = cs)
+    expect_true(maxabs(b[, 'delta_wls'], s$bias[, 'delta_wls']) < 1e-10, info = cs)
+    expect_true(maxrel(b[, 'var_delta'], s$bias[, 'var_delta']) < 1e-9, info = cs)
     expect_identical(attr(res, 'n_iters')[cov], s$n_iters, info = cs)
-    expect_true(maxabs(unname(attr(res, 'sample_fractions')), s$sample_fractions) < 1e-8, info = cs)
+    expect_true(maxabs(unname(attr(res, 'sample_fractions')), s$sample_fractions) < 1e-10, info = cs)
     expect_identical(names(attr(res, 'sample_fractions')), rownames(tb$sums), info = cs)
 
     if (is.null(s$groups)) next
     expect_identical(attr(res, 'dof'), s$dof, info = cs)
     g <- ancombc_global(res, cpus = 1L)
     expect_identical(g$feature, s$global$feature, info = cs)
-    expect_true(maxrel(g$w, s$global$w) < 1e-7, info = cs)
-    expect_true(maxrel(g$p_value, s$global$p) < 1e-6, info = cs)
+    expect_true(maxrel(g$w, s$global$w) < 1e-9, info = cs)
+    expect_true(maxrel(g$p_value, s$global$p) < 1e-9, info = cs)
     expect_identical(g$reject, s$global$reject, info = cs)
     pw <- ancombc_pairwise(res, cpus = 1L)
     expect_identical(pw$feature, s$pairwise$feature, info = cs)
-    expect_true(maxabs(pw$log_fc, s$pairwise$log_fc) < 1e-8, info = cs)
-    expect_true(maxrel(pw$se, s$pairwise$se) < 1e-7, info = cs)
-    expect_true(maxrel(pw$p_value, s$pairwise$p) < 1e-6, info = cs)
+    expect_true(maxabs(pw$log_fc, s$pairwise$log_fc) < 1e-10, info = cs)
+    expect_true(maxrel(pw$se, s$pairwise$se) < 1e-9, info = cs)
+    expect_true(maxrel(pw$p_value, s$pairwise$p) < 1e-9, info = cs)
     expect_identical(pw$reject, s$pairwise$reject, info = cs)
     tr <- ancombc_trend(res, n_bootstraps = 20L, cpus = 1L)
     expect_true(maxabs(tr$w, s$trend$w) < 1e-5, info = cs)   # a QP solution
