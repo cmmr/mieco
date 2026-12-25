@@ -50,6 +50,7 @@ OBJECTS = \
   composition_barplot.o \
   composition_power.o \
   conditions.o \
+  core_linalg.o \
   core_math.o \
   core_occupancy.o \
   corncob.o \
@@ -251,6 +252,10 @@ OBJECTS = \
   core/lda.o \
   core/lefse.o \
   core/limma.o \
+  core/linalg_eigen.o \
+  core/linalg_glm.o \
+  core/linalg_qr.o \
+  core/linalg_solve.o \
   core/linda.o \
   core/lmm_slopes.o \
   core/log_ratio.o \
@@ -310,6 +315,7 @@ OBJECTS = \
   core/rng_binomial.o \
   core/rng_dist.o \
   core/root_midpoint.o \
+  core/root_min.o \
   core/rpca.o \
   core/rpca_joint.o \
   core/rpca_phylo.o \

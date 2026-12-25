@@ -41,6 +41,7 @@ extern SEXP C_coda_lasso_pairwise(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP
 extern SEXP C_cpu_info(SEXP);
 extern SEXP C_comp_bar_means(SEXP, SEXP, SEXP);
 extern SEXP C_comp_bar_segments(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_core_linalg(SEXP, SEXP);
 extern SEXP C_core_math(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_core_p_adjust(SEXP, SEXP, SEXP);
 extern SEXP C_core_sort(SEXP);
@@ -321,6 +322,7 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_cpu_info",  (DL_FUNC) &C_cpu_info,  1},
   {"C_comp_bar_means",    (DL_FUNC) &C_comp_bar_means,     3},
   {"C_comp_bar_segments", (DL_FUNC) &C_comp_bar_segments, 10},
+  {"C_core_linalg", (DL_FUNC) &C_core_linalg, 2},
   {"C_core_math", (DL_FUNC) &C_core_math, 4},
   {"C_core_p_adjust", (DL_FUNC) &C_core_p_adjust, 3},
   {"C_core_sort", (DL_FUNC) &C_core_sort, 1},
