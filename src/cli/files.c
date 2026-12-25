@@ -161,7 +161,7 @@ char *cli_read_file (const char *path, size_t *n, char *md5, const mi_source_t *
   if (md5) cli_md5(out, len, md5);
   *n = len;
   if (len >= 2 && memcmp(out, "\x1f\x8b", 2) == 0) {
-    out = cli_gunzip(out, len, n);
+    out = mi_gunzip(out, len, n);
     if (!out) mi_input_error(src->arg, NULL, "%s: the file \"%s\" is gzipped, and damaged or not complete.", src->label, path);
   }
   else if (len >= 6 && (memcmp(out, "BZh", 3) == 0 || memcmp(out, "\xFD" "7zXZ\0", 6) == 0))
@@ -194,7 +194,7 @@ struct cli_file {
   FILE       *f;
   const char *path;   // As given, for messages.
   const char *to;     // What the finished file is renamed to; NULL: nothing is.
-  cli_gz_t   *gz;
+  mi_gz_t   *gz;
 };
 
 MI_NORET static void not_written (const char *path) {
@@ -210,7 +210,7 @@ static void put_plain (void *ctx, const char *s, size_t n) {
 }
 
 static void put_gz (void *ctx, const char *s, size_t n) {
-  cli_gz_put(((cli_file_t *) ctx)->gz, s, n);
+  mi_gz_put(((cli_file_t *) ctx)->gz, s, n);
 }
 
 cli_file_t *cli_create (const char *path) {
@@ -238,7 +238,7 @@ cli_file_t *cli_create (const char *path) {
   size_t n = strlen(path);
   if (n >= 3 && strcmp(path + n - 3, ".gz") == 0) {
     mi_out_t to = { put_plain, f };
-    f->gz = cli_gz_new(&to);
+    f->gz = mi_gz_new(&to);
   }
   return f;
 }
@@ -249,7 +249,7 @@ mi_out_t cli_out (cli_file_t *f) {
 }
 
 void cli_close (cli_file_t *f) {
-  if (f->gz) cli_gz_end(f->gz);
+  if (f->gz) mi_gz_end(f->gz);
   if (f->f == stdout) {
     if (fflush(stdout) != 0) not_written(f->path);
     return;

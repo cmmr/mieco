@@ -52,13 +52,14 @@
 #' An argument that is an R object takes a file: a count table, metadata or
 #' distances as tab-separated text, a moxi file ([read_moxi()]; `file::matrix`
 #' names one of its matrices), a tree in Newick format, or a result file that
-#' an earlier command wrote. Where an argument also takes column names or
+#' an earlier command wrote. Any of them may be gzipped. Where an argument also takes column names or
 #' other values, a file is written `@file`, and `@file::column` is one of its
 #' columns. The first column of a table holds the names of its rows.
 #'
 #' A count table written as text has its features in rows and its samples in
 #' columns, as sequencing pipelines and BIOM write them; `--samples rows` says
-#' that its samples are in rows. (A matrix given to the R functions has them
+#' that its samples are in rows. A last column named `taxonomy` or `Consensus
+#' Lineage` is left out when the samples are in columns. (A matrix given to the R functions has them
 #' in rows. The program turns the table, and has no `--margin`.) A table that
 #' is written back, such as rarefied counts, has its samples where the input
 #' had them. Metadata has a row per sample, as have tables of alpha diversity
@@ -340,8 +341,10 @@ cli_job <- function (fn, flags, record = NULL) {
                 if (length(l)) stats::setNames(lapply(l, function (f) I(f$values[-1L])), vapply(l, function (f) f$values[[1L]], '')) },
     missing = values('data.missing') )
   types <- types[lengths(types) > 0L]
+  if (anyDuplicated(names(types$levels)))
+    stop_input('--data.levels gives the levels of "', names(types$levels)[duplicated(names(types$levels))][[1L]], '" twice.')
   for (k in intersect(names(types), c('categorical', 'numeric', 'missing'))) types[[k]] <- I(types[[k]])
-  under <- if ('tree.underscores' %in% names_of) cli_logical(values('tree.underscores') %||% 'true')
+  under <- if ('tree.underscores' %in% names_of) cli_logical(c(values('tree.underscores'), 'true')[[1L]])
   if (identical(under, NA)) stop_input('--tree.underscores must be true or false.')
   takes <- function (kinds) Filter(function (nm) any(kinds %in% cli_wants(specs[[nm]])), names(record$inputs))
   if (length(types)) {
@@ -692,8 +695,9 @@ cli_input <- function (input, spec, arg) {
   }
 
   # A result file has the object, and the call that made it.
-  got   <- if (cli_sniff(input$file, arg) == 'json') cli_result_read(input$file, arg)
-           else list(value = cli_read(input, cli_wants(spec), arg))
+  open <- cli_open(input$file, arg)
+  got  <- if (open$kind == 'json') cli_result_read(input$file, arg, cli_text(input$file, arg, open))
+          else list(value = cli_read(input, cli_wants(spec), arg, open))
   input$samples <- attr(got$value, 'side', exact = TRUE)
   if (!is.null(input$samples)) attr(got$value, 'side') <- NULL
   sum   <- unname(tools::md5sum(input$file))

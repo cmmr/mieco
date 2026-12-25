@@ -250,6 +250,40 @@ local({
   file.create('empty')
   expect_error(cli_read(list(file = 'empty'), 'counts', 'x'), 'is empty')
 
+  # ... and what it is not: a gzipped file is whole or it is refused, whatever
+  # comes before the damage.
+  gz <- readBin('t.gz', 'raw', 1000L)
+  for (b in list(gz[1:20], utils::head(gz, -8L), utils::head(gz, -1L), replace(gz, length(gz) - 6L, xor(gz[[length(gz) - 6L]], as.raw(1))), c(gz, gz[1:15]))) {
+    writeBin(b, 'cut.gz')
+    expect_error(cli_read(list(file = 'cut.gz'), 'matrix', 'x'), 'is gzipped, and damaged or not complete', class = 'mieco_input_error')
+  }
+  writeBin(c(gz, as.raw(c(0, 0))), 'more.gz')
+  expect_identical(cli_read(list(file = 'more.gz'), 'matrix', 'x'), matrix(5L, 1, dimnames = list('S1', 'a')))
+  con <- bzfile('t.bz2', 'wb'); writeBin(charToRaw('id\ta\nS1\t5\n'), con); close(con)
+  expect_error(cli_read(list(file = 't.bz2'), 'matrix', 'x'), 'by another program than gzip')
+  con <- gzfile('m.gz', 'wb'); writeBin(readBin(moxi, 'raw', file.size(moxi)), con); close(con)
+  expect_identical(cli_read(list(file = 'm.gz'), 'counts', 'counts'), read_moxi(moxi))
+  con <- gzfile('m.gz', 'wb'); writeBin(readBin(moxi, 'raw', 1000L), con); close(con)
+  expect_error(cli_read(list(file = 'm.gz'), 'counts', 'counts'), 'Can\'t read `counts` ("m.gz")', fixed = TRUE)
+
+  # A last column that is a taxonomy, whatever the header is, is no sample. (It
+  # can be a feature.)
+  tax <- c('id\tS1\tTaxonomy', 'F1\t1\tk__A')
+  one <- matrix(1L, 1L, dimnames = list('S1', 'F1'))
+  expect_identical(read('counts', tax), sides(one, 'columns'))
+  expect_identical(read('counts', tax, samples = 'columns'), sides(one, 'columns'))
+  expect_identical(read('counts', 'id\tS1\tconsensus lineage', 'F1\t1\t5'), sides(one, 'columns'))
+  expect_identical(read('counts', 'id\ttaxonomy\tS1', 'F1\t5\t1'), sides(matrix(c(5L, 1L), 2L, dimnames = list(c('taxonomy', 'S1'), 'F1')), 'columns'))
+  expect_identical(read('counts', 'id\tF1\ttaxonomy', 'S1\t1\t5', samples = 'rows'), sides(matrix(c(1L, 5L), 1L, dimnames = list('S1', c('F1', 'taxonomy'))), 'rows'))
+  expect_error(read('counts', tax, samples = 'rows'), 'has text in its last column, "Taxonomy", where --samples rows says.*"k__A" of "F1".*leave out --samples rows', class = 'mieco_input_error')
+  expect_error(read('counts', 'id\ttaxonomy', 'F1\tk__A'), 'has no column but its taxonomy, "taxonomy"', class = 'mieco_input_error')
+  expect_error(read('matrix', tax), 'which is not a number, in column "Taxonomy"')
+
+  # Items that are called as the first column would be.
+  d <- structure(1:3 / 4, Size = 3L, Labels = c('id', 'x', 'feature'), Diag = FALSE, Upper = FALSE, class = 'dist')
+  expect_identical(names(cli_table(d, 'matrix')), c('', 'id', 'x', 'feature'))
+  expect_identical(names(cli_table(new_mieco(matrix(1, 1, 2, dimnames = list('feature', c('sample', 'b'))), 'table', title = 'x'))), c('feature', 'feature'))
+
   # A cell of several values, in a table.
   expect_identical(cli_table_text(data.frame(a = I(list(1:2, 'x')), b = c('t\tb', NA), c = c(NA, 0.1), stringsAsFactors = FALSE)),
                    c('a\tb\tc\n', '1;2\tt b\tNA\n', 'x\tNA\t0.1\n'))

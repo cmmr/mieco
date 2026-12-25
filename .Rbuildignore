@@ -18,7 +18,7 @@
 ^tests/full$
 ^\.Rproj\.user$
 ^CLAUDE.md$
-^src/moxi/zstd.*\.[ch]$
+^src/core/moxi/zstd.*\.[ch]$
 ^CMakeLists\.txt$
 ^src/core/tests$
 ^src/cli$

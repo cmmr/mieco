@@ -52,10 +52,31 @@ random_table <- function () {
 }
 for (i in 1:4000) {
   text <- random_table()
-  # (matrix() refuses a table without a column in R.)
-  r <- r_matrix(text)
-  if (is.list(r) && grepl('array extent|subscript out of bounds', r$message)) next
-  same_text(text_outcome(core_text('.read_table', text = text)), r, text)
+  same_matrix(text)
+}
+
+# Metadata: columns of every type, and every way to say one.
+# (In a locale without UTF-8, R writes a letter that it lacks as "<U+00E9>" in
+# its messages, so there is none here.)
+UTF8   <- if (l10n_info()[['UTF-8']]) '\u00e9' else 'z'
+VALUES <- list(c('1', '2', '10', '-3', '+4'), c('1.5', '1', '1.0', '1e1', 'NaN', 'Inf'), c('TRUE', 'False', 'true'), c('T', 'F', 'TRUE'), c('b', 'a', 'B', UTF8, '1', '"q"'), character(0))
+for (i in 1:3000) {
+  n    <- sample(1:8, 1L); p <- sample(1:5, 1L)
+  cols <- paste0('c', seq_len(p))
+  none <- pick(list(NULL, NULL, 'ND', c('ND', '1')))
+  cell <- matrix(vapply(seq_len(p), function (j) {
+    from <- c(pick(VALUES), '', 'NA', if (stats::runif(1) < 0.3) 'ND', if (stats::runif(1) < 0.05) 'odd')
+    sample(from, n, TRUE)
+  }, character(n)), n)
+  text <- paste(c(paste(c('id', cols), collapse = '\t'),
+                  if (stats::runif(1) < 0.3) paste(c('#q2:types', sample(c('categorical', 'numeric', 'Numeric', '', 'x'), p, TRUE)), collapse = '\t'),
+                  paste(paste0('S', seq_len(n)), apply(cell, 1L, paste, collapse = '\t'), sep = '\t')), collapse = '\n')
+  say <- list(missing = none)
+  if (stats::runif(1) < 0.4) say$categorical <- sample(c(cols, if (stats::runif(1) < 0.1) 'zz'), 1L)
+  if (stats::runif(1) < 0.3) say$numeric     <- sample(cols, 1L)
+  if (stats::runif(1) < 0.3) say$levels      <- stats::setNames(list(sample(unique(c(cell, 'z')))), pick(cols))
+  do.call(same_data, c(list(text), say[lengths(say) > 0L]))
+  same_values(text, pick(c(list(NULL), as.list(cols))))
 }
 
 # Distances, square and as pairs, in any order; whole, or a little off.

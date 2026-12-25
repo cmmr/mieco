@@ -3,10 +3,12 @@
 //
 // Arguments and their checks (schema.h). Ported from mieco's R code:
 // cli_typed() (R/cli.r), schema_value(), schema_type(), schema_limits() and
-// schema_choice() (R/mieco_schema.r), schema_resolve() (R/mieco_resolve.r),
+// schema_choice() (R/mieco_schema.r), schema_resolve(), rule_problems(),
+// samples_facts(), split_problems() and split_outlook() (R/mieco_resolve.r),
 // match_name() (R/utils.r) and match_norm() (R/norms.r).
 
 #include "cli.h"
+#include "frame_data.h"
 
 int cli_param_at (const cli_fn_t *fn, const char *name) {
   for (int k = 0; k < fn->n_params; k++)
@@ -231,23 +233,269 @@ static const char *check_logical (const mi_json_t *x) {
   return NULL;
 }
 
+//======================================================
+// Variables of the samples: samples_facts().
+//======================================================
+static const mi_node *column (const mi_node *data, const char *name) {
+  return data ? mi_node_get(data, name) : NULL;
+}
+
+static int n_rows (const mi_node *data) {
+  const mi_node *rows = mi_node_attr(data, "row.names");
+  return rows ? (int) rows->n : 0;
+}
+
+static const char *column_names (const mi_node *data) {
+  const mi_node *names = mi_node_attr(data, "names");
+  const char    *all   = "";
+  for (size_t k = 0; names && k < names->n; k++) all = mi_text("%s%s%s", all, k ? ", " : "", names->v.s[k]);
+  return all;
+}
+
+// The levels of a variable of categories, a factor's own (whether or not a
+// sample has them), and NULL for a numeric one; *n: how many, or how many
+// different numbers.
+static const char *const *levels_of (const mi_node *x, int *n) {
+  const mi_node *own = mi_node_attr(x, "levels");
+  if (x->type == MI_T_INTEGER && own) { *n = (int) own->n; return own->v.s; }
+  mi_factor_t g;
+  mi_factor_read(x, "data", &g);
+  *n = g.n_levels;
+  return mi_is_numeric(x) ? NULL : g.levels;
+}
+
+// What an argument has for a value: nothing (NULL, or not given), a file that
+// isn't checked, words, or values read from a file.
+enum { V_NONE, V_FILE, V_WORDS, V_VALUES };
+typedef struct {
+  int              kind;
+  const char      *dflt;     // V_WORDS: the default, unless
+  const mi_json_t *json;     // ... words were given.
+  const mi_node   *values;
+} value_t;
+
+typedef struct {
+  const cli_fn_t    *fn;
+  const mi_json_t   *args, *inputs;
+  const cli_facts_t *facts;
+} call_t;
+
+static value_t value_of (const call_t *c, const char *arg) {
+  value_t v = { V_NONE, NULL, NULL, NULL };
+  int     k = cli_param_at(c->fn, arg);
+  if (k < 0) return v;
+  if (c->facts->values[k]) { v.kind = V_VALUES; v.values = c->facts->values[k]; return v; }
+  v.json = mi_json_get(c->args, arg);
+  if (v.json) { v.kind = v.json->type == MI_J_NULL ? V_NONE : V_WORDS; return v; }
+  if (mi_json_get(c->inputs, arg)) { v.kind = V_FILE; return v; }
+  v.dflt = CLI_PARAMS[c->fn->params[k]].dflt;
+  if (v.dflt) v.kind = V_WORDS;
+  return v;
+}
+
+// The value as one string, or NULL.
+static const char *one_string (const value_t *v) {
+  if (v->kind != V_WORDS) return NULL;
+  if (!v->json) return v->dflt;
+  const mi_json_t *x = v->json->type == MI_J_ARRAY && v->json->n == 1 ? &v->json->v.item[0] : v->json;
+  return x->type == MI_J_STRING ? x->v.s : NULL;
+}
+
+// The values of the samples that an argument stands for, by a column's name
+// (*name) or as they are; NULL when they are not known.
+static const mi_node *variable_of (const call_t *c, const char *arg, const char **name) {
+  value_t v = value_of(c, arg);
+  *name = NULL;
+  if (v.kind == V_VALUES) return v.values;
+  if (v.kind != V_WORDS)  return NULL;
+  *name = one_string(&v);
+  if (*name) return column(c->facts->data, *name);
+  return cli_arg_node(cli_param(c->fn, arg), v.json);
+}
+
+// A column's name, or a value per sample: schema_type()'s "samples".
+static const char *check_samples (const mi_json_t *x, const mi_node *data) {
+  size_t n = n_values(x), missing = 0;
+  int    text = 1;
+  for (size_t k = 0; k < n; k++) text &= value_at(x, k)->type == MI_J_STRING;
+  if (!data) return NULL;
+  const char *none = "";
+  for (size_t k = 0; k < n && text; k++) {
+    if (column(data, value_at(x, k)->v.s)) continue;
+    int before = 0;
+    for (size_t j = 0; j < k; j++) before |= strcmp(value_at(x, j)->v.s, value_at(x, k)->v.s) == 0;
+    if (!before) none = mi_text("%s%s\"%s\"", none, missing++ ? ", " : "", value_at(x, k)->v.s);
+  }
+  size_t rows = (size_t) n_rows(data);
+  if (text && !missing) return NULL;
+  if (text && n != rows) return mi_text(": the metadata has no column %s. Its columns: %s.", none, column_names(data));
+  return n == rows ? NULL : mi_text(" must have one value per sample (%.0f), not %.0f.", (double) rows, (double) n);
+}
+
+// Values of the variable of another argument: schema_type()'s "levels".
+static const char *check_levels (const cli_param_t *p, const mi_json_t *x, const call_t *c) {
+  for (size_t k = 0; k < n_values(x); k++) if (value_at(x, k)->type == MI_J_NULL) return mi_text(" must be values of --%s.", p->of);
+  const char    *name;
+  value_t        of = value_of(c, p->of);
+  const mi_node *v  = of.kind == V_WORDS ? variable_of(c, p->of, &name) : NULL;
+  if (!v || !name) return NULL;
+  int                n;
+  const char *const *lev = levels_of(v, &n);
+  if (!lev || !n) return NULL;
+  const char *miss = "", *all = "";
+  int         n_miss = 0;
+  for (size_t k = 0; k < n_values(x); k++) {
+    const char *s = value_text(value_at(x, k));
+    int         has = 0;
+    for (int l = 0; l < n; l++) has |= lev[l] && strcmp(lev[l], s) == 0;
+    for (size_t j = 0; j < k; j++) has |= strcmp(value_text(value_at(x, j)), s) == 0;
+    if (!has) miss = mi_text("%s%s%s", miss, n_miss++ ? ", " : "", s);
+  }
+  if (!n_miss) return NULL;
+  for (int l = 0; l < n; l++) all = mi_text("%s%s%s", all, l ? ", " : "", lev[l] ? lev[l] : "NA");
+  return mi_text(" must be values of --%s (\"%s\": %s), not %s.", p->of, name, all, miss);
+}
+
 // What is wrong with a value, or NULL: schema_value().
-static const char *check_value (const cli_param_t *p, mi_json_t *x) {
-  if (x->type == MI_J_NULL) return p->has_auto || p->or_null ? NULL : "must not be NULL.";
+static const char *check_value (const cli_param_t *p, mi_json_t *x, const call_t *c) {
+  if (x->type == MI_J_NULL) return p->has_auto || p->or_null ? NULL : " must not be NULL.";
   if (p->has_auto && n_values(x) == 1 && value_at(x, 0)->type == MI_J_STRING && strcmp(value_at(x, 0)->v.s, "auto") == 0) return NULL;
   int plain = x->type != MI_J_OBJECT && n_values(x) > 0;
   for (size_t k = 0; plain && k < n_values(x); k++) plain = value_at(x, k)->type <= MI_J_STRING;
-  if (!plain) return "must be one or more plain values.";
-  if (p->one && n_values(x) > 1) return mi_text("takes at most 1 value, not %.0f.", (double) n_values(x));
+  if (!plain) return " must be one or more plain values.";
+  if (p->max_n && n_values(x) > (size_t) p->max_n)
+    return mi_text(" takes at most %d value%s, not %.0f.", p->max_n, p->max_n > 1 ? "s" : "", (double) n_values(x));
+  if (p->type == P_SAMPLES) return check_samples(x, c->facts->data);
+  if (p->type == P_LEVELS)  return check_levels(p, x, c);
 
   const char *why = p->type == P_CHOICE ? check_choice(p, x) : p->type == P_LOGICAL ? check_logical(x) : check_numbers(p, x);
-  if (!why || !p->or_logical) return why;
-  return check_logical(x) ? mi_text("%s It may also be TRUE or FALSE.", why) : NULL;
+  if (!why) return NULL;
+  if (!p->or_logical) return mi_text(" %s", why);
+  return check_logical(x) ? mi_text(" %s It may also be TRUE or FALSE.", why) : NULL;
 }
 
-void cli_check_args (const cli_fn_t *fn, mi_json_t *args, const mi_json_t *inputs, cli_problems_t *out) {
+// A condition of a rule: rule_holds().
+static int one_of (const value_t *v, const char *words) {
+  if (v->kind != V_WORDS) return 0;
+  if (!v->json) return cli_among(v->dflt, words);
+  if (n_values(v->json) != 1) return 0;
+  const mi_json_t *x = value_at(v->json, 0);
+  return cli_among(x->type == MI_J_TRUE ? "true" : x->type == MI_J_FALSE ? "false" : value_text(x), words);
+}
 
-  int bad[MAX_PARAMS] = { 0 };
+// Whether the variable of `arg` has not `n` levels, and is known to: *fact is
+// then what it has.
+static int other_levels (const call_t *c, const char *arg, int n, const char **fact) {
+  const char    *name;
+  const mi_node *v = variable_of(c, arg, &name);
+  if (!v || (!name && v->n == 1 && mi_is_numeric(v))) return 0;
+  int                have;
+  const char *const *lev = levels_of(v, &have);
+  if (have == n) return 0;
+  *fact = mi_text("%s has %d %s%s", name ? mi_text("\"%s\"", name) : "it", have, lev ? "level" : "distinct value", have == 1 ? "" : "s");
+  return 1;
+}
+
+static void check_rules (const call_t *c, const int *bad, cli_problems_t *out) {
+  for (int k = c->fn->rules; k < c->fn->rules + c->fn->n_rules; k++) {
+    const cli_rule_t *r    = &CLI_RULES[k];
+    int               skip = bad[cli_param_at(c->fn, r->arg)];
+    for (int w = 0; w < MAX_WHEN && r->when[w].is; w++) skip |= bad[cli_param_at(c->fn, r->when[w].arg)];
+    for (int w = 0; w < MAX_WHEN && r->when[w].is && !skip; w++) {
+      value_t v = value_of(c, r->when[w].arg);
+      skip = r->when[w].is == WHEN_ONE_OF ? !one_of(&v, r->when[w].words) : (v.kind == V_NONE) != (r->when[w].is == WHEN_NULL);
+    }
+    if (skip) continue;
+
+    if (r->must == RULE_N_LEVELS) {
+      const char *fact;
+      value_t     v = value_of(c, r->arg);
+      if (v.kind == V_NONE)                         add_problem(out, r->arg, mi_text("%s.", r->message), "missing");
+      else if (other_levels(c, r->arg, r->n, &fact)) add_problem(out, r->arg, mi_text("%s: %s.", r->message, fact), "data");
+      continue;
+    }
+    value_t          v     = value_of(c, r->arg);
+    const mi_json_t *given = mi_json_get(c->args, r->arg);
+    if (r->must == RULE_NOT_ONE_OF ? one_of(&v, r->words) : mi_json_get(c->inputs, r->arg) || (given && given->type != MI_J_NULL))
+      add_problem(out, r->arg, r->message, "invalid");
+  }
+}
+
+// What a `split` can't be, or will not give: split_problems(), split_outlook().
+static void check_split (const call_t *c, const int *bad, cli_problems_t *out) {
+
+  static const char *const OTHERS[] = { "groups", "strata", "subjects", NULL };   // SPLIT_OTHER_ARGS
+  int         at = cli_param_at(c->fn, "split");
+  const char *name;
+  if (at < 0 || !c->fn->split_least || bad[at]) return;
+  const mi_node *v = variable_of(c, "split", &name);
+  for (int k = 0; name && OTHERS[k]; k++) {
+    value_t         o = value_of(c, OTHERS[k]);
+    int             same = 0;
+    for (size_t i = 0; o.kind == V_WORDS && o.json && i < n_values(o.json); i++) {
+      const mi_json_t *x = value_at(o.json, i);
+      same |= x->type == MI_J_STRING && strcmp(x->v.s, name) == 0;
+    }
+    if (!same) continue;
+    add_problem(out, "split", mi_text("--split and --%s both use \"%s\", which has one value in each level of the split.", OTHERS[k], name), "invalid");
+    return;
+  }
+  if (!v || (!name && v->n < 2)) return;
+
+  mi_factor_t g;
+  mi_factor_read(v, "split", &g);
+  const char *what = name ? mi_text("\"%s\"", name) : "--split";
+  int         L    = g.n_levels;
+  if (L > 1 && g.n && L > g.n / 2.0) {
+    add_problem(out, "split", mi_text("--split must have at least two samples in each level, on average: %s has %d different values among %d samples.",
+                                      what, L, g.n), "data");
+    return;
+  }
+  if (!L) return;
+
+  // Without the samples that have no value in another variable of the call.
+  const mi_node *data = c->facts->data, *groups = NULL;
+  const char    *by   = NULL;
+  int           *size = (int *) mi_alloc((size_t) L, sizeof(int)), *code = (int *) mi_alloc((size_t) g.n + 1, sizeof(int));
+  for (int i = 0; i < g.n; i++) code[i] = g.code[i];
+  for (int k = 0; name && OTHERS[k]; k++) {
+    const char    *other;
+    const mi_node *x = variable_of(c, OTHERS[k], &other);
+    if (!x || !other || !data) continue;
+    for (int i = 0; i < g.n; i++) if (mi_is_missing(x, (size_t) i)) code[i] = -1;
+  }
+  memset(size, 0, (size_t) L * sizeof(int));
+  for (int i = 0; i < g.n; i++) if (code[i] >= 0) size[code[i]]++;
+  int least = c->fn->split_least, n_few = 0, n_one = 0, top = 0;
+  for (int l = 0; l < L; l++) { n_few += size[l] < least; if (size[l] > size[top]) top = l; }
+
+  // One group in a whole level.
+  if (cli_param_at(c->fn, "groups") >= 0) groups = variable_of(c, "groups", &by);
+  if (groups && by && name && data) {
+    mi_factor_t h;
+    mi_factor_read(groups, "groups", &h);
+    int *first = (int *) mi_alloc((size_t) L, sizeof(int));
+    for (int l = 0; l < L; l++) first[l] = -1;
+    for (int i = 0; i < g.n; i++) {
+      int l = code[i];
+      if (l < 0) continue;
+      first[l] = first[l] == -1 || first[l] == h.code[i] ? h.code[i] : -2;
+    }
+    for (int l = 0; l < L; l++) n_one += size[l] >= least && first[l] >= 0;
+  }
+  if (n_few + n_one < L) return;
+  add_problem(out, "split",
+    n_few == L ? mi_text("--split leaves too few samples in every level: at least %d are needed, and the largest level of %s, \"%s\", has %d.",
+                         least, what, g.levels[top], size[top])
+    : !n_few   ? mi_text("--split leaves nothing to compare: \"%s\" has one value in each level of %s.", by, what)
+    :            mi_text("--split leaves no level of %s that can be analysed: %d of %d have fewer than %d samples, and \"%s\" has one value in each of the others.",
+                         what, n_few, L, least, by), "data");
+}
+
+void cli_check_args (const cli_fn_t *fn, mi_json_t *args, const mi_json_t *inputs, const cli_facts_t *facts, cli_problems_t *out) {
+
+  int    bad[MAX_PARAMS] = { 0 };
+  call_t c = { fn, args, inputs, facts };
   for (int k = 0; k < fn->n_params; k++) {
     const cli_param_t *p = &CLI_PARAMS[fn->params[k]];
     if (p->required && !p->r_only && !mi_json_get(args, p->name) && !mi_json_get(inputs, p->name))
@@ -257,32 +505,13 @@ void cli_check_args (const cli_fn_t *fn, mi_json_t *args, const mi_json_t *input
     int                k = cli_param_at(fn, args->key[a]);
     const cli_param_t *p = &CLI_PARAMS[fn->params[k]];
     if (p->r_only) continue;
-    const char *why = check_value(p, &args->v.item[a]);
+    const char *why = check_value(p, &args->v.item[a], &c);
     if (!why) continue;
-    add_problem(out, p->name, mi_text("--%s %s", p->name, why), "invalid");
+    add_problem(out, p->name, mi_text("--%s%s", p->name, why), "invalid");
     bad[k] = 1;
   }
-
-  // The rules between arguments: rule_problems().
-  const mi_json_t *metric = mi_json_get(args, "metric"), *tree = mi_json_get(inputs, "tree");
-  int              m      = cli_param_at(fn, "metric");
-  for (int k = fn->rules; k < fn->rules + fn->n_rules; k++) {
-    const cli_rule_t *r = &CLI_RULES[k];
-    int               a = cli_param_at(fn, r->arg);
-    if (bad[a] || (r->metrics && bad[m])) continue;
-    if (r->tree && !tree) continue;
-    if (r->metrics && !(metric && metric->type == MI_J_STRING && cli_among(metric->v.s, r->metrics))) continue;
-    if (!r->is) {
-      const mi_json_t *v = mi_json_get(args, r->arg);
-      if (!mi_json_get(inputs, r->arg) && (!v || v->type == MI_J_NULL)) continue;
-    }
-    else {
-      const mi_json_t *v  = mi_json_get(args, r->arg);
-      const char      *is = v ? (v->type == MI_J_STRING ? v->v.s : "") : CLI_PARAMS[fn->params[a]].dflt;
-      if (!is || !cli_among(is, r->is)) continue;
-    }
-    add_problem(out, r->arg, r->message, "invalid");
-  }
+  check_rules(&c, bad, out);
+  check_split(&c, bad, out);
 }
 
 

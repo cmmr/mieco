@@ -115,6 +115,8 @@ static mi_json_t *file_input (const char *path) {
   return in;
 }
 
+static mi_json_t *copy_object (const mi_json_t *x);
+
 static void give_words (const cli_param_t *p, const char **words, int n, mi_json_t *inputs, mi_json_t *args) {
 
   const char *name = p->name;
@@ -124,7 +126,7 @@ static void give_words (const cli_param_t *p, const char **words, int n, mi_json
     if (p->type != P_LOGICAL && !p->or_logical) mi_input_error(name, NULL, "--%s needs a value.", name);
     mi_json_set(args, name, mi_json_lgl(1));
   }
-  else if (p->type == P_COUNTS || p->type == P_TREE || p->type == P_DIST) {
+  else if (IS_FILE(p)) {
     // Several files are several tables, by name, which no function here takes.
     for (int k = 0; k < n && n > 1; k++) {
       size_t eq = strcspn(words[k], "=");
@@ -134,7 +136,61 @@ static void give_words (const cli_param_t *p, const char **words, int n, mi_json
     if (n > 1) mi_input_error(name, NULL, "--%s takes one file, not %d tables.", name, n);
     mi_json_set(inputs, name, file_input(*words[0] == '@' ? words[0] + 1 : words[0]));
   }
-  else mi_json_set(args, name, cli_typed(p, words, n));
+  else {
+    // A file where other values can be: "@file". A value that starts with "@"
+    // is written "@@".
+    int file = 0;
+    for (int k = 0; k < n && p->type == P_SAMPLES; k++) file |= words[k][0] == '@' && words[k][1] != '@';
+    if (file) {
+      if (n > 1) mi_input_error(name, NULL, "--%s takes one file, or other values, not both.", name);
+      mi_json_set(inputs, name, file_input(words[0] + 1));
+      return;
+    }
+    for (int k = 0; k < n && p->type == P_SAMPLES; k++) if (words[k][0] == '@') words[k]++;
+    mi_json_set(args, name, cli_typed(p, words, n));
+  }
+}
+
+// The words of a flag that can be given more than once, together.
+static mi_json_t *all_of (const cli_flag_t *flags, int n, const char *name) {
+  mi_json_t *out = mi_json_new(MI_J_ARRAY);
+  for (int k = 0; k < n; k++)
+    for (int j = 0; j < flags[k].n && strcmp(flags[k].name, name) == 0; j++) mi_json_add(out, mi_json_str(flags[k].values[j]));
+  return out;
+}
+
+// The types of the metadata's columns, for each such table of the call.
+static void give_types (const cli_fn_t *fn, const cli_flag_t *flags, int n, mi_json_t *inputs) {
+
+  static const char *const TYPES[] = { "categorical", "numeric", "levels", "missing" };
+  mi_json_t *types = mi_json_new(MI_J_OBJECT);
+  for (int t = 0; t < 4; t++) {
+    const char *flag = mi_text("data.%s", TYPES[t]);
+    if (!flag_of(flags, n, flag)) continue;
+    if (t != 2) { mi_json_set(types, TYPES[t], all_of(flags, n, flag)); continue; }
+    mi_json_t *levels = mi_json_new(MI_J_OBJECT);
+    for (int k = 0; k < n; k++) {
+      if (strcmp(flags[k].name, flag) != 0) continue;
+      const char *column = flags[k].values[0];
+      if (mi_json_get(levels, column)) mi_input_error(NULL, NULL, "--data.levels gives the levels of \"%s\" twice.", column);
+      mi_json_t *of = mi_json_new(MI_J_ARRAY);
+      for (int j = 1; j < flags[k].n; j++) mi_json_add(of, mi_json_str(flags[k].values[j]));
+      mi_json_set(levels, column, of);
+    }
+    mi_json_set(types, "levels", levels);
+  }
+  if (!types->n) return;
+
+  int found = 0;
+  for (size_t k = 0; k < inputs->n; k++) {
+    const cli_param_t *p = cli_param(fn, inputs->key[k]);
+    if (!p || p->type != P_METADATA) continue;
+    mi_json_t *own = copy_object(&inputs->v.item[k]);
+    for (size_t t = 0; t < types->n; t++) mi_json_set(own, types->key[t], &types->v.item[t]);
+    inputs->v.item[k] = *own;
+    found = 1;
+  }
+  if (!found) mi_input_error(NULL, NULL, "--data.%s needs a table of metadata, --data.", types->key[0]);
 }
 
 // The members of `x` in the order of the function's arguments, those that are
@@ -201,7 +257,7 @@ void cli_job (const cli_fn_t *fn, const cli_flag_t *flags, int n, const mi_json_
     for (int j = 0; j < n; j++) if (strcmp(flags[j].name, flags[k].name) == 0) { m += flags[j].n; before |= j < k; }
     if (before) continue;
     const cli_param_t *p = cli_param(fn, flags[k].name);
-    if (!p && strcmp(flags[k].name, "margin") == 0) cli_no_margin("--margin: ");
+    if (!p && strcmp(flags[k].name, "margin") == 0 && cli_param(fn, "counts")) cli_no_margin("--margin: ");
     if (!p) {
       const char *names[MAX_PARAMS];
       for (int j = 0; j < fn->n_params; j++) names[j] = CLI_PARAMS[fn->params[j]].name;
@@ -225,10 +281,8 @@ void cli_job (const cli_fn_t *fn, const cli_flag_t *flags, int n, const mi_json_
     }
   }
 
-  // How files are read. (No function here takes metadata.)
-  static const char *const TYPES[] = { "data.categorical", "data.numeric", "data.levels", "data.missing" };
-  for (int t = 0; t < 4; t++)
-    if (flag_of(flags, n, TYPES[t])) mi_input_error(NULL, NULL, "--%s needs a table of metadata, --data.", TYPES[t]);
+  // How files are read.
+  give_types(fn, flags, n, inputs);
   const cli_flag_t *under = flag_of(flags, n, "tree.underscores");
   if (under) {
     int yes = !under->n || cli_same(under->values[0], "true");
@@ -240,9 +294,10 @@ void cli_job (const cli_fn_t *fn, const cli_flag_t *flags, int n, const mi_json_
     mi_json_set(inputs, "tree", own);
   }
 
-  // Where the samples are, in the table of counts that every function takes.
+  // Where the samples are, in the table of counts.
   if (side) {
     mi_json_t *counts = mi_json_get(inputs, "counts");
+    if (!cli_param(fn, "counts")) mi_input_error("samples", NULL, "--samples: %s() takes no table of counts.", fn->name);
     if (!counts) mi_input_error("samples", NULL, "--samples needs a table of counts.");
     mi_json_t *own = copy_object(counts);
     mi_json_set(own, "samples", mi_json_str(side));
@@ -257,13 +312,14 @@ void cli_job (const cli_fn_t *fn, const cli_flag_t *flags, int n, const mi_json_
   mi_json_set(job->record, "args",          in_order(fn, args));
 
   // The files to write.
-  job->parts = (const char **) mi_alloc((size_t) n + 1, sizeof(const char *));
+  job->parts = (cli_part_t *) mi_alloc((size_t) n + 1, sizeof(cli_part_t));
   for (int k = 0; k < n; k++) {
     if (strcmp(flags[k].name, "part") != 0) continue;
-    if (fn->kind != KIND_DIST || strcmp(flags[k].values[0], "matrix") != 0)
-      mi_input_error(NULL, NULL, "--part: a result of %s() has no part \"%s\"%s.", fn->name, flags[k].values[0],
-                     fn->kind == KIND_DIST ? ". Its parts: matrix" : "");
-    job->parts[job->n_parts++] = flags[k].values[1];
+    if (!cli_among(flags[k].values[0], fn->parts))
+      mi_input_error(NULL, NULL, "--part: a result of %s() has no part \"%s\"%s%s.", fn->name, flags[k].values[0],
+                     fn->parts ? ". Its parts: " : "", fn->parts ? cli_listed(fn->parts) : "");
+    job->parts[job->n_parts].name   = flags[k].values[0];
+    job->parts[job->n_parts++].file = flags[k].values[1];
   }
   job->out    = value_of(flags, n, "out");
   job->result = value_of(flags, n, "result");
@@ -272,7 +328,7 @@ void cli_job (const cli_fn_t *fn, const cli_flag_t *flags, int n, const mi_json_
   const char *plot = value_of(flags, n, "plot");
   if (plot) {
     if (strcmp(plot, "-") == 0) mi_input_error(NULL, NULL, "--plot must be a file: a figure can't go to the standard output.");
-    if (fn->kind != KIND_DIST)  mi_input_error(NULL, NULL, "--plot: a result of %s() has no plot.", fn->name);
+    if (fn->kind == KIND_ALPHA) mi_input_error(NULL, NULL, "--plot: a result of %s() has no plot.", fn->name);
     mi_not_native(NULL, "--plot: this program, which needs no R, draws no figures: " USE_R ", also from a file that --result writes.");
   }
   for (int k = 0; k < n; k++)
@@ -281,7 +337,7 @@ void cli_job (const cli_fn_t *fn, const cli_flag_t *flags, int n, const mi_json_
   const char **to   = (const char **) mi_alloc((size_t) job->n_parts + 3, sizeof(const char *));
   int          n_to = 0;
   if (job->out) to[n_to++] = job->out;
-  for (int k = 0; k < job->n_parts; k++) to[n_to++] = job->parts[k];
+  for (int k = 0; k < job->n_parts; k++) to[n_to++] = job->parts[k].file;
   if (job->result) to[n_to++] = job->result;
   if (job->call)   to[n_to++] = job->call;
   for (int k = 0; k < n_to; k++)

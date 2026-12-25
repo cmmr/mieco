@@ -39,12 +39,30 @@ same_text <- function (core, r, info) {
   expect_identical(core, r, info = paste(c(encodeString(info), utils::capture.output(utils::str(core)), utils::capture.output(utils::str(r))), collapse = '\n'))
 }
 same_matrix <- function (text) same_text(text_outcome(core_text('.read_table', text = text)), r_matrix(text), text)
+# Metadata, with the types that `...` gives; and one value per row.
+same_data   <- function (text, ...) same_text(
+  text_outcome(core_text('.read_table', text = text, as = 'data', arg = 'x', label = '`x`', file = text_file, ...)), text_by_r(text, 'metadata', ...), text )
+same_values <- function (text, part = NULL) same_text(
+  text_outcome(core_text('.read_table', text = text, as = 'values', part = part, arg = 'x', label = '`x`', file = text_file)), text_by_r(text, 'values', part = part), text )
 same_dist   <- function (text, part = NULL) same_text(
   text_outcome(core_text('.read_table', text = text, as = 'dist', part = part)), text_by_r(text, 'dist', part = part), text )
 same_tree   <- function (text, underscores = FALSE) same_text(
   text_outcome(core_text('.read_tree', text = text, underscores = underscores)),
   text_outcome(tryCatch(read_tree(text, underscores = underscores), error = function (e)
     stop_input('`text`: the file "text" can\'t be read as a tree: ', conditionMessage(e)))), text )
+
+# The parts of a moxi file that mieco takes, against those of read_moxi()'s
+# object.
+same_moxi <- function (file, matrix) {
+  r <- text_outcome(suppressWarnings({
+    x <- read_moxi(file, matrix = matrix)
+    list(matrix = matrix, margin = moxi_part(x, 'margin'), counts = moxi_part(x, 'counts'), data = moxi_part(x, 'data'),
+         taxonomy = moxi_part(x, 'taxonomy'), tree = moxi_part(x, 'tree'))
+  }))
+  core <- text_outcome(suppressWarnings(core_text('.read_moxi', file = file, matrix = matrix)))
+  if (!is.null(core$counts)) { expect_identical(attr(core$counts, '.margin'), core$margin); attr(core$counts, '.margin') <- NULL }
+  for (k in names(r)) same_text(core[[k]], r[[k]], paste(basename(file), matrix, k))
+}
 
 r_json    <- function (text, indent) json_text(json_parse(text), indent)
 same_json <- function (text) for (indent in c(FALSE, TRUE)) {

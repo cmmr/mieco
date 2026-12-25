@@ -16,6 +16,7 @@
 #include "mieco_core.h"
 #include "mieco_api.h"
 #include "frame.h"        // mi_text()
+#include "gzip.h"
 #include "json.h"
 #include "result_file.h"
 #include "text_out.h"
@@ -56,6 +57,7 @@ void cli_say(const char *level, const char *text);
 int    cli_same(const char *a, const char *b);   // Whatever the case of a letter.
 int    cli_is_number(const char *s);             // CLI_NUMBER
 double cli_number(const char *s);
+const char *cli_listed(const char *words);       // "a b" as "a, b"
 
 // Up to three of `words` that are near `word`, as ". Did you mean a, b?", each
 // after `before`; else `other`.
@@ -63,7 +65,7 @@ const char *cli_near(const char *word, const char *const *words, int n, int most
 
 
 //======================================================
-// Files (files.c, gzip.c, md5.c). Names are UTF-8.
+// Files (files.c, md5.c). Names are UTF-8.
 //======================================================
 int  cli_exists(const char *path);      // A file, not a folder.
 FILE *cli_open(const char *path, const char *mode);
@@ -88,12 +90,6 @@ mi_out_t    cli_out(cli_file_t *f);
 void        cli_close(cli_file_t *f);
 
 void  cli_md5(const char *s, size_t n, char hex[33]);
-char *cli_gunzip(const char *in, size_t n, size_t *n_out);   // NULL: damaged
-
-typedef struct cli_gz cli_gz_t;
-cli_gz_t *cli_gz_new(const mi_out_t *to);
-void      cli_gz_put(cli_gz_t *z, const char *s, size_t n);
-void      cli_gz_end(cli_gz_t *z);
 
 
 //======================================================
@@ -105,11 +101,13 @@ typedef struct {
   int          n;
 } cli_flag_t;
 
+typedef struct { const char *name, *file; } cli_part_t;
+
 typedef struct {
   const cli_fn_t *fn;
   mi_json_t      *record;             // The call record (plans/cli.md).
   const char     *out, *result, *call;
-  const char    **parts;              // The files of --part (all "matrix").
+  cli_part_t     *parts;              // --part
   int             n_parts;
   int             cpus;               // 0: not given
 } cli_job_t;
@@ -134,6 +132,7 @@ mi_json_t *cli_call_check(const mi_json_t *doc);
 int  cli_run(cli_job_t *job);
 int  cli_check(cli_job_t *job);
 void cli_check_out(const cli_problems_t *problems, const mi_json_t *record);
+void cli_schema(char *const *words, int n);
 void cli_help(void);
 void cli_help_function(const cli_fn_t *fn);
 

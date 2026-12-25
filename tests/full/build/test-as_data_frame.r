@@ -34,6 +34,8 @@ local(envir = fx, {
   p1 <- as.data.frame(m1)
   expect_identical(nrow(p1), 0L)
   expect_identical(names(p1), c('item1', 'item2', 'bray'))
+  # (`order` is of the three samples, not of their three pairs.)
+  expect_identical(names(as.data.frame(bray(mieco::ex_counts[1:3, ], clust = 'average'))), c('item1', 'item2', 'bray'))
 
   # beta_partition_multi(): the value with the draws' means and sds, and the
   # draws.

@@ -5,7 +5,7 @@
 // descriptions, RFC 1951 (deflate) and RFC 1952 (gzip). Not a fast
 // compressor, nor zlib's bytes, but a file that every reader of gzip takes.
 
-#include "cli.h"
+#include "gzip.h"
 
 // RFC 1951, 3.2.5: the lengths of codes 257 to 285 and the distances of
 // codes 0 to 29, and how many more bits each has.
@@ -200,7 +200,7 @@ static const unsigned char *skip_header (const unsigned char *p, const unsigned 
   return p;
 }
 
-char *cli_gunzip (const char *in, size_t n, size_t *n_out) {
+char *mi_gunzip (const char *in, size_t n, size_t *n_out) {
 
   const unsigned char *p = (const unsigned char *) in, *end = p + n;
   uint32_t             t[256];
@@ -215,7 +215,11 @@ char *cli_gunzip (const char *in, size_t n, size_t *n_out) {
   // Members, one after another; what is no member ends them, as gzip has it.
   for (int first = 1; ; first = 0) {
     const unsigned char *body = skip_header(p, end);
-    if (!body) { if (first) return NULL; break; }
+    if (!body) {
+      // (The start of a member that is cut short is no such end.)
+      if (first || (end - p >= 2 && p[0] == 0x1f && p[1] == 0x8b)) return NULL;
+      break;
+    }
     size_t from = z.n;
     int    last = 0;
     z.in   = body;
@@ -241,7 +245,7 @@ char *cli_gunzip (const char *in, size_t n, size_t *n_out) {
 #define HASH    (1 << 15)
 #define TRIES   32
 
-struct cli_gz {
+struct mi_gz {
   mi_out_t  to;
   uint32_t  table[256], crc;
   uint64_t  total, bits;
@@ -254,12 +258,12 @@ struct cli_gz {
   uint32_t  token[BLOCK];      // A byte, or a length << 16 and a distance.
 };
 
-static void put_byte (cli_gz_t *z, unsigned b) {
+static void put_byte (mi_gz_t *z, unsigned b) {
   z->buf[z->n_buf++] = (char) b;
   if (z->n_buf == sizeof(z->buf)) { z->to.put(z->to.ctx, z->buf, z->n_buf); z->n_buf = 0; }
 }
 
-static void put_bits (cli_gz_t *z, unsigned v, int n) {
+static void put_bits (mi_gz_t *z, unsigned v, int n) {
   z->bits   |= (uint64_t) v << z->n_bits;
   z->n_bits += n;
   while (z->n_bits >= 8) { put_byte(z, (unsigned) (z->bits & 255)); z->bits >>= 8; z->n_bits -= 8; }
@@ -310,7 +314,7 @@ static int code_of (const unsigned short *base, int n, unsigned x) {
   return k;
 }
 
-static void put_block (cli_gz_t *z, int last) {
+static void put_block (mi_gz_t *z, int last) {
 
   unsigned lit[N_LIT] = { 0 }, dist[N_DIST] = { 0 };
   int      n = (int) z->n, n_tok = 0;
@@ -380,8 +384,8 @@ static void put_block (cli_gz_t *z, int last) {
   z->n = 0;
 }
 
-cli_gz_t *cli_gz_new (const mi_out_t *to) {
-  cli_gz_t *z = (cli_gz_t *) mi_alloc(1, sizeof(cli_gz_t));
+mi_gz_t *mi_gz_new (const mi_out_t *to) {
+  mi_gz_t *z = (mi_gz_t *) mi_alloc(1, sizeof(mi_gz_t));
   memset(z, 0, sizeof(*z));
   z->to = *to;
   crc_table(z->table);
@@ -390,7 +394,7 @@ cli_gz_t *cli_gz_new (const mi_out_t *to) {
   return z;
 }
 
-void cli_gz_put (cli_gz_t *z, const char *s, size_t n) {
+void mi_gz_put (mi_gz_t *z, const char *s, size_t n) {
   z->crc    = crc_of(z->table, z->crc, s, n);
   z->total += n;
   while (n) {
@@ -403,7 +407,7 @@ void cli_gz_put (cli_gz_t *z, const char *s, size_t n) {
   }
 }
 
-void cli_gz_end (cli_gz_t *z) {
+void mi_gz_end (mi_gz_t *z) {
   put_block(z, 1);
   if (z->n_bits) put_bits(z, 0, 8 - z->n_bits);
   for (int k = 0; k < 4; k++) put_byte(z, z->crc >> (8 * k) & 255);

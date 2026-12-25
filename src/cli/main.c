@@ -36,6 +36,13 @@ double cli_number (const char *s) {
   return mi_number_of_text(s);
 }
 
+const char *cli_listed (const char *words) {
+  char *out = (char *) mi_alloc(2 * strlen(words) + 1, 1), *at = out;
+  for (const char *w = words; *w; w++) { if (*w == ' ') *at++ = ','; *at++ = *w; }
+  *at = '\0';
+  return out;
+}
+
 // How many letters to change, add or take out to make `b` of `a` (adist()).
 static int distance (const char *a, const char *b) {
   size_t n = strlen(a), m = strlen(b);
@@ -111,8 +118,21 @@ static char *message_text (const char *s) {
   return out;
 }
 
-// `cls`: the condition's class in R, words with a space between.
-static void say (const char *level, const char *cls, const char *more, const char *message, const char *arg, const char *const *samples, size_t n) {
+// ,"name":["...", ...]: text, or numbers as text (the positions of samples
+// without names).
+static void say_all (const char *name, const mi_node *x) {
+  if (!x || !x->n || (x->type != MI_T_STRING && x->type != MI_T_INTEGER)) return;
+  fprintf(stderr, ",\"%s\":[", name);
+  for (size_t k = 0; k < x->n; k++) {
+    if (k) fputc(',', stderr);
+    if (x->type == MI_T_STRING) mi_out_json_string(&ERR, x->v.s[k]); else fprintf(stderr, "\"%d\"", x->v.i[k]);
+  }
+  fputc(']', stderr);
+}
+
+// `cls`: the condition's class in R, and `more`, the others that it has, words
+// with a space between.
+static void say (const char *level, const char *cls, const char *more, const char *message, const char *arg, const mi_node *samples, const mi_node *columns) {
 
   char *text = message_text(message);
   if (!text) return; // # nocov
@@ -130,11 +150,8 @@ static void say (const char *level, const char *cls, const char *more, const cha
     fputs("\"],\"message\":", stderr);
     mi_out_json_string(&ERR, text);
     if (arg) { fputs(",\"arg\":", stderr); mi_out_json_string(&ERR, arg); }
-    if (n) {
-      fputs(",\"samples\":[", stderr);
-      for (size_t k = 0; k < n; k++) { if (k) fputc(',', stderr); mi_out_json_string(&ERR, samples[k]); }
-      fputc(']', stderr);
-    }
+    say_all("samples", samples);
+    say_all("columns", columns);
     fputs("}\n", stderr);
   }
   free(text);
@@ -142,18 +159,20 @@ static void say (const char *level, const char *cls, const char *more, const cha
 
 void cli_say (const char *level, const char *text) {
   int note = strcmp(level, "note") == 0;
-  say(level, NULL, note ? "simpleCondition condition" : "simpleWarning warning condition", text, NULL, NULL, 0);
+  say(level, NULL, note ? "simpleCondition condition" : "simpleWarning warning condition", text, NULL, NULL, NULL);
 }
 
 static void on_message (const mi_message_t *m) {
-  say("note", m->cls, "message condition", m->text, m->arg, NULL, 0);
+  say("note", m->cls ? m->cls : "simpleMessage", "message condition", m->text, m->arg, NULL, NULL);
 }
 
 static void on_warning (const char *msg) {
-  size_t             n;
-  const char        *cls     = mi_warning_class();
-  const char *const *samples = mi_warning_samples(&n);
-  say("warning", cls, cls ? "mieco_warning warning condition" : "simpleWarning warning condition", msg, NULL, samples, n);
+  size_t                n;
+  const char           *cls     = mi_warning_class();
+  const char *const    *names   = mi_warning_samples(&n);
+  const mi_condition_t *c       = mi_condition();
+  const mi_node        *samples = c ? c->samples : names ? mi_node_wrap(NULL, MI_T_STRING, names, n) : NULL;
+  say("warning", cls, cls ? "mieco_warning warning condition" : "simpleWarning warning condition", msg, NULL, samples, c ? c->columns : NULL);
 }
 
 MI_NORET void cli_fail (const char *fmt, ...) {
@@ -196,7 +215,7 @@ static int run_words (int n, char *const *words) {
     cli_close(f);
     return 0;
   }
-  if (strcmp(word, "schema") == 0) mi_not_native(NULL, "`mieco schema`: this program, which needs no R, doesn't write the schema: " USE_R ".");
+  if (strcmp(word, "schema") == 0) { cli_schema(words, n); return 0; }
   if (*word == '-') mi_input_error(NULL, NULL, "The first word must be a function or a command, not \"%s\": see `mieco --help`.", word);
 
   int              check = strcmp(word, "check") == 0;
@@ -269,13 +288,18 @@ int cli_main (int argc, char **argv) {
     if (check_problem(arg, text) != MI_OK) over = MI_ERROR;
   }
   else {
-    const char *sample = mi_last_error_sample();
+    // (Its samples and columns are copies that outlive the call.)
+    const char    *sample = mi_last_error_sample();
+    const mi_node *fields = over == MI_INPUT_ERROR ? mieco_error_fields() : NULL;
+    mi_node        one    = { MI_T_STRING, 1, { NULL }, 0, NULL, NULL };
+    one.v.s = &sample;
     const char *more =
         over == MI_INPUT_ERROR ? "mieco_input_error mieco_error error condition"
       : over == MI_NOT_NATIVE  ? "mieco_cli_unsupported mieco_error error condition"
       : cli.own_error          ? "mieco_error error condition"
       :                          "simpleError error condition";
-    say("error", over == MI_INPUT_ERROR ? mieco_error_class() : NULL, more, text ? text : "", arg, &sample, sample != NULL);
+    say("error", over == MI_INPUT_ERROR ? mieco_error_class() : NULL, more, text ? text : "", arg,
+        fields ? mi_node_get(fields, "samples") : sample ? &one : NULL, mi_node_get(fields, "columns"));
   }
   free(text);
   free(arg);

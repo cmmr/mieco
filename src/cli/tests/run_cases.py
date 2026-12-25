@@ -10,6 +10,7 @@ On Linux on x86-64 the bytes must be the same. Elsewhere the C library's exp()
 and log() may differ in the last bit, so numbers may differ by 1e-12 of
 themselves there, and with --close (a program run by an emulator)."""
 
+import base64
 import gzip
 import json
 import os
@@ -61,7 +62,13 @@ def run(folder, words, **more):
 
 def bare(lines):
     """Without what differs by design (plans/cli_native.md)."""
-    out = [x for x in lines if not x.startswith('"methods":') and not x.startswith("Plots (--plot.type)")]
+    out = []
+    for x in lines:
+        if x.startswith("Plots (--plot.type)"):
+            if out[-1:] == [""]:
+                out.pop()
+        elif not x.startswith('"methods":'):
+            out.append(x)
     for k, x in enumerate(out):
         if x.startswith("What to write ("):
             return out[:k]
@@ -94,7 +101,7 @@ def test_cases(folder):
     doc = json.loads(text.replace("@VERSION@", version))
     for name, lines in doc["files"].items():
         with open(os.path.join(folder, name), "wb") as f:
-            f.write("".join(x + "\n" for x in lines).encode("utf-8"))
+            f.write(base64.b64decode(lines["base64"]) if isinstance(lines, dict) else "".join(x + "\n" for x in lines).encode("utf-8"))
 
     for case in doc["cases"]:
         what = "mieco " + " ".join(case["words"])
@@ -121,13 +128,17 @@ def test_own(folder):
     check(status == 2 and b"Usage:" in out, "mieco alone prints its help, with status 2")
     status, out, said = run(folder, ["--help"])
     check(status == 0 and b"weighted_unifrac" in out and b"--samples" in out, "mieco --help")
-    for words in (["permanova", "--dm", "x"], ["permanova", "--help"], ["schema", "bray"], ["bray", "--counts", "biom.tsv", "--plot", "x.svg"], ["check", "pcoa"],
-                  ["bray", "--counts", "moxi.dat"]):
-        with open(os.path.join(folder, "moxi.dat"), "wb") as f:
-            f.write(b"\x89MOXI\r\n\x1a\n and more")
+    for words in (["permanova", "--dm", "x"], ["permanova", "--help"], ["bray", "--counts", "biom.tsv", "--plot", "x.svg"], ["check", "pcoa"]):
         status, out, said = run(folder, words + ["--messages", "json"])
         last = json.loads(said)
         check(status == 3 and last["class"][0] == "mieco_cli_unsupported" and "R package" in last["message"] and not out, "mieco " + " ".join(words), said)
+
+    status, out, said = run(folder, ["schema", "permanova"])
+    check(status == 3 and "R package" in said and not out, "mieco schema permanova", said)
+    status, out, said = run(folder, ["schema"])
+    schema = json.loads(out.decode("utf-8"))
+    help_ = run(folder, ["--help"])[1].decode("utf-8")
+    check(status == 0 and len(schema) > 90 and all(v["fn"] == k and k in help_ for k, v in schema.items()), "mieco schema", said)
 
     # Names of files in any script, and a link, which stays one.
     name = "t\u00e4bl\u4e2d.tsv"
@@ -196,10 +207,19 @@ def test_bad_files(folder):
         "JSON, nodes deep": node + b'{"type":"list","values":[' * 400 + b"]}" * 400 + b"}",
         "a table that is a tree": tree, "a tree without an end": b"(" * 3000000, "a comment without an end": b"[" * 1000, "a name without an end": b"('F1",
     }
+    # Moxi files, cut short and changed.
+    with open(os.path.join(folder, "study.moxi"), "rb") as f:
+        moxi = f.read()
+    files.update({
+        "moxi, its magic": moxi[:9], "moxi, cut short": moxi[:-100], "moxi, a byte changed": moxi[:700] + bytes([moxi[700] ^ 1]) + moxi[701:],
+        "moxi, without its middle": moxi[:500] + moxi[900:], "moxi, gzipped and cut short": gzip.compress(moxi)[:-20], "gzip, a second member cut short": packed + packed[:12],
+    })
     for what, data in files.items():
         with open(os.path.join(folder, "bad.dat"), "wb") as f:
             f.write(data)
-        for words in (["bray", "--counts", "bad.dat"], ["faith", "--counts", "biom.tsv", "--tree", "bad.dat"], ["mpd", "--counts", "biom.tsv", "--taxa_dm", "bad.dat"], ["run", "bad.dat"]):
+        for words in (["bray", "--counts", "bad.dat"], ["faith", "--counts", "biom.tsv", "--tree", "bad.dat"], ["mpd", "--counts", "biom.tsv", "--taxa_dm", "bad.dat"], ["run", "bad.dat"],
+                      ["alpha_kruskal", "--x", "alpha.tsv", "--data", "bad.dat", "--groups", "site"], ["alpha_kruskal", "--x", "bad.dat", "--data", "meta.tsv", "--groups", "site"],
+                      ["alpha_kruskal", "--x", "alpha.tsv", "--groups", "@bad.dat"]):
             status, out, said = run(folder, words + ["--messages", "json"])
             ok = status == 2 and not out
             try:

@@ -563,6 +563,13 @@
     and the references they cite, too. Its `about` says how it is laid
     out.
 
+* `ace()` with a `cutoff` of 2^31 - 1 or more no longer ends R: a cutoff that
+  no integer holds is an error, and a large one takes no more memory than the
+  counts ask for. `as.data.frame()` of three samples' distances, ordered with
+  `clust`, no longer has a column `order`: that is the samples' order, not a
+  value of the pairs. `mieco_check()` no longer says that an argument has too
+  few levels when the caller supplies its values and they are not known.
+
 * Arguments whose help gave a limit that wasn't checked are now refused
   outside it: `power <= 0` in `beta_div()` and `minkowski()`, a negative
   `max_bias_corr` in the `secom_*()` functions, `cross_assoc()`'s
@@ -627,9 +634,13 @@
     `mieco_cli()`. Every argument is a flag of its name; `mieco <function>
     --help` lists them, from the same description as `mieco_schema()`.
   * It reads count tables, metadata and distances as tab-separated text (a
-    BIOM table written as text too), moxi files and Newick trees. A count
+    BIOM table written as text too), moxi files and Newick trees, gzipped
+    or not; a gzipped file that is damaged is an error,
+    not the rows before the damage. A count
     table has its samples in columns, as pipelines write them, or in rows
-    with `--samples rows`; matrices in R keep theirs in rows. It writes a
+    with `--samples rows`; matrices in R keep theirs in rows. A last column
+    `taxonomy` (or `Consensus Lineage`) beside samples in columns is left out,
+    whatever the table's header. It writes a
     result's tables (`--out`, `--part`), its figures (`--plot`, as SVG, PDF
     or PNG), and the whole result as JSON (`--result`), which the next
     command, R or another language reads back without loss: numbers to the
@@ -642,7 +653,8 @@
     standard error, with `--messages json` as JSON.
   * The same program is being written in C, which needs no R: CMake builds
     it from this repository. It has the alpha and beta diversity functions
-    so far, with the same flags and files.
+    and `alpha_wilcoxon()`, `alpha_ttest()` and `alpha_kruskal()` so far, with
+    the same flags and files.
 * `mieco_schema()`, `mieco_check()` and `methods_text()` read only the help
   pages they need: the first call in a session takes milliseconds, not
   seconds.

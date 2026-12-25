@@ -163,6 +163,7 @@ extern SEXP C_icamp_bins(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_icamp(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_fixed_math(SEXP, SEXP, SEXP);
 extern SEXP C_geo_dist(SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_gunzip(SEXP);
 extern SEXP C_moran_perm(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_moran_weights(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_mirkat_perm(SEXP, SEXP, SEXP, SEXP, SEXP);
@@ -453,6 +454,7 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_icamp",      (DL_FUNC) &C_icamp,     15},
   {"C_fixed_math", (DL_FUNC) &C_fixed_math, 3},
   {"C_geo_dist",   (DL_FUNC) &C_geo_dist,   5},
+  {"C_gunzip",     (DL_FUNC) &C_gunzip,     1},
   {"C_moran_perm",    (DL_FUNC) &C_moran_perm,    4},
   {"C_moran_weights", (DL_FUNC) &C_moran_weights, 4},
   {"C_mirkat_perm", (DL_FUNC) &C_mirkat_perm, 5},

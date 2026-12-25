@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 
-// Included before each file of src/moxi/: keeps the functions of moxi and
+// Included before each file of moxi's and Zstandard's: keeps the functions of moxi and
 // Zstandard private to mieco's shared library. On ELF systems (Linux, BSD) a
 // call to a visible function goes to the first library of the process
 // that has one of that name, and R itself may be linked with another version

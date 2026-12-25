@@ -27,9 +27,18 @@ cli_cases_json <- function (full = file.path('..', '..', 'full')) {
     c(list(words = I(words), status = r$status), if (length(r$out)) list(out = lines(r$out)), if (length(r$said)) list(said = lines(r$said)),
       if (length(r$files)) list(files = lapply(r$files, lines)))
   })
+  # Bytes that are no text, as base64.
+  packed <- function (b) {
+    pad <- (3L - length(b) %% 3L) %% 3L
+    v   <- matrix(c(as.integer(b), integer(pad)), 3L)
+    v   <- v[1L, ] * 65536L + v[2L, ] * 256L + v[3L, ]
+    out <- ns$BASE64[1L + rbind(v %/% 262144L, v %/% 4096L %% 64L, v %/% 64L %% 64L, v %% 64L)]
+    if (pad) out[length(out) + 1L - seq_len(pad)] <- charToRaw('=')
+    list(base64 = rawToChar(out))
+  }
   # (The version is the program's own.)
   one <- function (x) gsub(as.character(utils::packageVersion('mieco')), '@VERSION@', ns$json_text(x), fixed = TRUE)
-  c('{"files":{', paste0(vapply(names(files), function (nm) paste0(ns$json_string(nm), ':', one(lines(files[[nm]]))), ''), c(rep(',', length(files) - 1L), '')),
+  c('{"files":{', paste0(vapply(names(files), function (nm) paste0(ns$json_string(nm), ':', one(if (is.raw(files[[nm]])) packed(files[[nm]]) else lines(files[[nm]]))), ''), c(rep(',', length(files) - 1L), '')),
     '},"cases":[', paste0(vapply(cases, one, ''), c(rep(',', length(cases) - 1L), '')), ']}')
 }
 
