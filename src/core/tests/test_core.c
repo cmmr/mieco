@@ -555,12 +555,12 @@ static void test_alpha (void) {
   enum { N = 400, D = 25 };
   static double big[N * D];
   static const int bdim[2] = { N, D };
-  for (int k = 0; k < N * D; k++) big[k] = (k * 7919) % 11;
+  for (int k = 0; k < N * D; k++) big[k] = (k * 7919) % 10007 % 11;
   mi_node *b = mi_node_wrap(pool, MI_T_DOUBLE, big, N * D);
   mi_node_set_attr(pool, b, "dim", integers(pool, 2, bdim));
   mi_node_set(pool, args, 0, "counts", b);
   CHECK(mieco_call("brillouin", args, pool, &res) == MIECO_NO_FUNCTION);
-  CHECK(!mieco_has("brillouin") && mieco_has("shannon"));
+  CHECK(!mieco_has("brillouin") && !mieco_has("raup_crick") && mieco_has("shannon"));
 
   // Every other function, for one thread and for several, and its table of
   // arguments.
@@ -606,11 +606,83 @@ static void test_alpha (void) {
   CHECK(mieco_call("faith", two, pool, &res) == MIECO_OK);
   CHECK(res && res->n == 2 && res->v.d[0] == 3.5 && res->v.d[1] == 3);
 
+  // UniFrac of the two, by hand: of the branches 0.5 + 1 + 2 and 3, none is
+  // shared.
+  CHECK(mieco_call("unweighted_unifrac", two, pool, &res) == MIECO_OK && res && res->n == 1 && res->v.d[0] == 1);
+
   // A tree that the kernels could not walk is refused.
   static const int loop[8] = { 4, 5, 5, 4, 5, 1, 2, 2 };
   e->v.i = (int *) loop;
   CHECK(mieco_call("faith", two, pool, &res) == MIECO_INPUT_ERROR);
   CHECK(strcmp(mieco_error_arg(), "tree") == 0 && strstr(mieco_error(), "do not make a tree") != NULL);
+
+  mi_pool_free(pool);
+}
+
+
+//======================================================
+// Distances by name (call_beta.c).
+//======================================================
+static void test_beta (void) {
+  mi_pool *pool = mi_pool_new();
+  mi_node *res  = NULL;
+
+  // Bray-Curtis by hand: |1-3| + |1-0| + |2-3| over 4 + 6; and two samples
+  // without counts, whose distance is not defined.
+  static const double      x[12]  = { 1, 3, 0, 0, 1, 0, 0, 0, 2, 3, 0, 0 };
+  static const int         dim[2] = { 4, 3 };
+  static const char *const ids[4] = { "S1", "S2", NULL, "S4" };
+  mi_node *m  = mi_node_wrap(pool, MI_T_DOUBLE, x, 12);
+  mi_node *dn = mi_node_new(pool, MI_T_LIST, 2);
+  dn->v.list[0] = strings(pool, 4, ids);
+  mi_node_set_attr(pool, m, "dim",      integers(pool, 2, dim));
+  mi_node_set_attr(pool, m, "dimnames", dn);
+  mi_node *args = mi_node_new(pool, MI_T_LIST, 1);
+  mi_node_set(pool, args, 0, "counts", m);
+  int before = n_warnings;
+  CHECK(mieco_call("bray", args, pool, &res) == MIECO_OK && res && res->n == 6);
+  CHECK(res && res->v.d[0] == 0.4 && res->v.d[1] == 1 && isnan(res->v.d[5]));
+  CHECK(mi_node_inherits(res, "mieco") && mi_node_inherits(res, "dist") && mi_node_attr(res, "Size")->v.i[0] == 4);
+  CHECK(is_string(mi_node_get(mi_node_attr(res, ".mieco"), "plots"), "heatmap"));
+  CHECK(n_warnings == before + 1 && strcmp(last_class, "mieco_invalid_distances") == 0);
+  CHECK(strcmp(last_samples, "NULL|S4|") == 0 && strstr(last_text, "1 distance of Bray-Curtis Dissimilarity is not finite") == last_text);
+
+  // What "auto" chose is said, and is in the history, last.
+  int said = n_messages;
+  CHECK(mieco_call("aitchison", args, pool, &res) == MIECO_OK && n_messages == said + 1);
+  CHECK(strcmp(last_text, "pseudocount = 0.5: half the smallest value above zero.") == 0);
+  mi_node *step = mi_node_get(mi_node_attr(res, ".mieco"), "history")->v.list[0];
+  CHECK(step->n == 3 && mi_node_get(step->v.list[2], "pseudocount")->v.d[0] == 0.5);
+
+  // The core's own signif(), for the pseudocount: a half to the even digit.
+  if (MI_GUARD()) {
+    CHECK(mi_fprec(1.15, 2) == 1.2 && mi_fprec(0.125, 2) == 0.12 && mi_fprec(0.5, 2) == 0.5);
+    CHECK(mi_fprec(1234, 2) == 1200 && mi_fprec(-0.0666, 2) == -0.067 && mi_fprec(9.96, 2) == 10);
+    CHECK(mi_fprec(0, 2) == 0 && mi_fprec(INFINITY, 2) == INFINITY && mi_fprec(5e-324, 2) == 5e-324);
+  }
+  CHECK(mi_end() == MI_OK);
+
+  // A clustering: valid, but not the core's. One that is none is an error of
+  // the argument, as any other error is, first.
+  mi_node *more = mi_node_new(pool, MI_T_LIST, 3);
+  mi_node_set(pool, more, 0, "counts", m);
+  mi_node_set(pool, more, 1, "clust", mi_node_string(pool, "average"));
+  mi_node_set(pool, more, 2, "pairs", mi_node_integer(pool, 1));
+  CHECK(mieco_has("bray") && mieco_call("bray", more, pool, &res) == MIECO_NOT_NATIVE && res == NULL);
+  CHECK(strcmp(mieco_error_arg(), "clust") == 0 && strstr(mieco_error(), "stats::hclust()") != NULL);
+  mi_node_set(pool, more, 2, "pairs", mi_node_integer(pool, 7));
+  CHECK(mieco_call("bray", more, pool, &res) == MIECO_INPUT_ERROR && strcmp(mieco_error_arg(), "pairs") == 0);
+  mi_node_set(pool, more, 1, "clust", mi_node_string(pool, "ward"));
+  CHECK(mieco_call("bray", more, pool, &res) == MIECO_INPUT_ERROR && strcmp(mieco_error_arg(), "clust") == 0);
+
+  // `pairs`: the others are NA. And `norm`, by the start of its name.
+  mi_node_set(pool, more, 1, "norm",  mi_node_string(pool, "Per"));
+  mi_node_set(pool, more, 2, "pairs", mi_node_double(pool, 1));
+  CHECK(mieco_call("bray", more, pool, &res) == MIECO_OK && res && !isnan(res->v.d[0]) && mi_node_is_na(res->v.d[1]));
+  CHECK(is_string(mi_node_get(mi_node_attr(res, ".mieco"), "norm"), "percent"));
+  mi_node_set(pool, more, 1, "norm",  mi_node_string(pool, "r"));
+  CHECK(mieco_call("bray", more, pool, &res) == MIECO_INPUT_ERROR);
+  CHECK(strstr(mieco_error(), "`norm` must be one of \"none\", \"percent\"") == mieco_error());
 
   mi_pool_free(pool);
 }
@@ -625,6 +697,7 @@ int main (void) {
   test_lock();
   test_nodes();
   test_alpha();
+  test_beta();
   stop_thread_pool();
   if (n_fail) {
     fprintf(stderr, "%d check(s) failed\n", n_fail);

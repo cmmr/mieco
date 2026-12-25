@@ -94,6 +94,7 @@ static const mi_fn_t FNS_TEST[] = {
 static const mi_fn_t *const FAMILIES[] = {
   FNS_TEST,
   FNS_ALPHA,
+  FNS_BETA,
 };
 
 #define N_FAMILIES ((int) (sizeof(FAMILIES) / sizeof(FAMILIES[0])))
@@ -115,7 +116,7 @@ const mi_arg_t *mi_fn_args (const char *fn) {
 // has them only where a binding gives that library, which so far is R's.
 // Elsewhere they are not there at all, as a function with any part
 // missing is not (plans/core_call.md): no half of a function is native.
-static const char *const NEEDS_MATH[] = { "brillouin", NULL };
+static const char *const NEEDS_MATH[] = { "brillouin", "raup_crick", NULL };
 
 static int available (const char *fn) {
   if (mi_has_math()) return 1;

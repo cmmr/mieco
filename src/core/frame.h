@@ -79,6 +79,9 @@ ecomatrix_t   *mi_table_matrix(const mi_table_t *t, int margin);   // safe_mallo
 // The names of the samples (or of the features, with the other margin): a
 // string node, or NULL.
 const mi_node *mi_table_names(const mi_table_t *t, int margin);
+// Its *n stored values, repeated cells summed (R's stored_values()), or NULL
+// when they are no numbers.
+const double  *mi_table_values(const mi_table_t *t, size_t *n);
 
 
 //======================================================
@@ -118,7 +121,8 @@ typedef struct {
 
   // mieco_begin()'s record: the step of the history that mi_new_mieco()
   // writes, each part NULL when it has none.
-  mi_node        *kept;         // `args`: those given other than the default
+  mi_node        *kept;         // `args`: those given other than the default,
+  int             kept_last;    // ... and what "auto" chose; 1: after the rest
   mi_node        *omitted;      // The names of those too large to keep.
   mi_node        *inputs;       // The histories of further mieco results
   const mi_node  *prior;        // ... of the first among the arguments,
@@ -128,21 +132,30 @@ typedef struct {
   // R's function has it after validate_args().
   mi_table_t counts;
   int        margin;
-  int        has_norm, norm;    // A NORM_* code.
+  int        has_norm, norm;    // A NORM_* code; has_norm: a fixed one.
+  double     pseudocount;       // 0 for a norm without logs.
   int        cpus;
+  double     alpha;
   int        bias_corrected;
+  const char *clust;            // NULL, "none", or a method the core lacks
   int        cutoff;
   int        digits;
+  int       *pairs;             // From 1; NULL for every pair of samples.
+  int        n_pairs;
+  double     power;
   double     q;
   double     theta;
   const mi_node *tree_node;     // `tree`, or the one that `counts` carries
   mi_tree_t  tree;
 } mi_frame_t;
 
-// mieco_begin(): the arguments of the call, and its record.
+// mieco_begin(): the arguments of the call, and its record. An argument may
+// have attributes by which a binding speaks to the core (plans/core_call.md,
+// "Nodes"): `.given`, `.margin`, `.error`.
 void mi_frame_begin(mi_frame_t *f, const char *fn, const mi_node *args);
 
-// norm <- '<norm>': for a function whose `norm` is fixed.
+// norm <- '<norm>': for a function whose `norm` is fixed (whatever its
+// argument `norm` says, if it has one: divergence()).
 void mi_frame_norm(mi_frame_t *f, int norm);
 
 // validate_args(): every argument, and a fixed `norm`, checked in R's order.
@@ -150,6 +163,26 @@ void mi_validate_args(mi_frame_t *f);
 
 // assert_integer_counts()
 void mi_assert_integer_counts(const mi_frame_t *f);
+
+// 1 if a stored value of `counts` is below 0.
+int  mi_any_negative(const mi_frame_t *f);
+
+// The names of norm code `norm` ("percent") and of the norm that the argument
+// `norm` starts (its code, or -1).
+const char *mi_norm_id(int norm);
+int         mi_norm_starting(const mi_node *x);
+
+// 1 for a `pseudocount` that is left to be chosen, and check_limits()'s check
+// that a number above 0 was given for argument `name`.
+int    mi_is_auto(const mi_node *x);
+double mi_check_positive(const mi_node *x, const char *name);
+
+// 1 if `x` is one number, not missing, which *out gets.
+int mi_one_number(const mi_node *x, double *out);
+
+// say_auto(): a message of what "auto" chose for `arg`, `shown` (and why),
+// and the history's record of it, `value`.
+void mi_say_auto(mi_frame_t *f, const char *arg, double shown, const char *why, double value);
 
 // warn_unrooted(tree)
 void mi_warn_unrooted(const mi_frame_t *f);
@@ -168,6 +201,9 @@ const mi_node *mi_frame_value(const mi_frame_t *f, const char *name);
 // `kind` and `base` end with NULL.
 void mi_new_mieco(const mi_frame_t *f, mi_node *x, const char *const *kind,
                   const char *title, const char *norm, const char *const *base);
+
+// set_mieco(x, name = value): one more field of a result's `.mieco`.
+void mi_set_mieco(mi_node *x, const char *name, mi_node *value);
 
 // An argument's node (or part of one) for the result: itself when both live
 // as long as the call, else a copy in the result's pool.
