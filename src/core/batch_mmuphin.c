@@ -223,7 +223,6 @@ static void *bm_fit_worker (void *arg) {
     int ok = 1;
     const flm_t *qr = NULL;
     const double *Xp = Xf;   // the feature's design, nr x pf
-    flm_t qq;
     int pf = k + q;
 
     if (bm_zi) {
@@ -239,15 +238,12 @@ static void *bm_fit_worker (void *arg) {
         }
         flm_decompose(&mq, Xf, nr, NULL, nr, pf, bm_qr_tol);
         ok = (mq.rank == pf);
-        qq = mq;
-        qr = &qq;
+        qr = &mq;
       }
     }
     else {
-      Xp      = bm_X;
-      qq      = *bm_full;
-      qq.work = mq.work;
-      qr      = &qq;
+      Xp = bm_X;
+      qr = bm_full;
     }
 
     for (int b = 0; b < B; b++) {

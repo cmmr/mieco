@@ -190,7 +190,7 @@ static double ds_pen_ll (
 // penalized likelihood (mu unfloored) find the optimum
 // instead. Returns 1 (IRLS converged), 2 (Newton) or 0.
 // beta (P), mu (n, floored), *dev (DESeq2's deviance at
-// mu), *iter. ws: 4 n + 4 P^2 + 6 P + flm work.
+// mu), *iter. ws: 4 n + 2 P^2 + 4 P.
 //======================================================
 static int ds_irls (
     const ds_t *c, const double *X, int P, const flm_t *qx, const double *y,
@@ -207,14 +207,10 @@ static int ds_irls (
   double *b0   = b + P;         // P
   double *g    = b0 + P;        // P
   double *bn   = g + P;         // P
-  double *fw   = bn + P;        // flm work: n + 3 P
-
-  flm_t q = *qx;
-  q.work = fw;
 
   for (int i = 0; i < n; i++) t[i] = log(y[i] / c->sf[i] + 0.1);
   double rss;
-  flm_fit(&q, t, qty, b0, &rss);
+  flm_fit(qx, t, qty, b0, &rss);
   memcpy(beta, b0, (size_t) P * sizeof(double));
 
   for (int i = 0; i < n; i++) {
@@ -488,11 +484,9 @@ static int ds_start (
 
   // Rough dispersions: moments, and the least squares fit.
   double mom = (*bvar - c->xim * mean) / (mean * mean);
-  flm_t q = *c->qx;
-  q.work = rest;
   double rss;
-  flm_fit(&q, yn, qty, cf, &rss);
-  flm_resid(&q, qty, res);
+  flm_fit(c->qx, yn, qty, cf, &rss);
+  flm_resid(c->qx, qty, res);
   mi_sum_t r = { 0, 0 };
   for (int i = 0; i < n; i++) {
     double fit = yn[i] - res[i];
@@ -719,7 +713,7 @@ static void *ds_fit_worker (void *arg) {
     // The reduced model (likelihood ratio test).
     if (c->X0) {
       double dev0; int it0;
-      double *mu0 = rest + 4 * (size_t) n + 4 * (size_t) P * P + 6 * (size_t) P + (size_t) n + 3 * (size_t) P;
+      double *mu0 = rest + 4 * (size_t) n + 2 * (size_t) P * P + 4 * (size_t) P;
       int conv0 = ds_irls(c, c->X0, c->P0, c->qx0, y, a, b0, mu0, &dev0, &it0, rest);
       pb_conv0[f] = conv0 > 0;
       for (int i = 0; i < n; i++) {

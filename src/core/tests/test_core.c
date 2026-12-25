@@ -17,6 +17,8 @@
 #include "clust.h"
 #include "hclust_values.h"
 #include "linalg.h"
+#include "feature_lm.h"
+#include "da_tests.h"
 #include "formula_values.h"
 
 #include <stdio.h>
@@ -1436,6 +1438,68 @@ static void test_linalg (void) {
 
 
 //======================================================
+// Least squares for many responses (feature_lm.c), whose
+// QR is linalg_qr.c's: lm()'s rank, coefficients and
+// residuals, bit for bit, from the rows observed; its
+// standard errors, HC0's and HC3's. And the generalized
+// fold change (da_tests.c), whose quantiles are stats.h's.
+//======================================================
+static void test_feature_lm_inner (void) {
+
+  // An intercept, a group, a number, a column that depends on them, and
+  // another number; the last row has no response.
+  double X[45] = { 1,1,1,1,1,1,1,1,1,  0,0,1,1,0,0,1,1,0,  1,0,0,2,1,3,0,1,2,  0,0,0,0,0,0,0,0,0,
+                   0.1,1.7,-0.6,2.9,0.4,-1.3,0.8,3.3,9 };
+  for (int i = 0; i < 9; i++) X[27 + i] = X[9 + i] * 2 - X[18 + i] + 1;
+  const double y[9] = { 1.25, -0.5, 3.75, 0.1, 2.2, 1.9, -1.1, 0.7, NAN };
+  static const double want_coef[] = {
+    1.1484210286001288, 0.62023212277908069, 0.16732331101712811, -0.64477852165128502 };
+  static const double want_resid[] = {
+    -0.0012664874521288727, -0.55229754179294432, 1.5944797356300187,
+    -0.13344206062473934, 1.1421670690432568, -0.58860303979818362,
+    -2.3528303340581815, 0.8917926590529025 };
+  static const double want_se[3][4] = {
+    { 1.1205887257002201, 1.3378483140574289, 0.60145172250921464, 0.43096644485637758 },
+    { 0.59017924354275819, 1.0125548459407745, 0.33853486031534868, 0.30684381720310699 },
+    { 1.2086058252235599, 2.3299650623690096, 0.97098165829570471, 0.84568435538167275 } };
+  static const int at[4] = { 0, 1, 2, 4 };
+
+  double coef[5], se[5], rss, resid[9], b[4], s[4];
+  int    rank;
+  for (int type = 0; type < 3; type++) {
+    feature_lm_fits(9, 5, 1, X, y, 1e-7, type, coef, se, &rss, &rank, resid);
+    for (int j = 0; j < 4; j++) { b[j] = coef[at[j]]; s[j] = se[at[j]]; }
+    CHECK(rank == 4 && mi_isnan(coef[3]) && mi_isnan(se[3]));
+    CHECK(same_bits(b, want_coef, 4));
+    CHECK(within(&rss, (const double[]) { 10.847310469211052 }, 1, 1e-15));
+    CHECK(within(s, want_se[type], 4, 1e-14));
+    if (type) CHECK(same_bits(resid, want_resid, 8) && mi_isnan(resid[8]));
+  }
+
+  // A design that can't be decomposed: nothing is estimated.
+  X[2] = INFINITY;
+  feature_lm_fits(9, 5, 1, X, y, 1e-7, 0, coef, se, &rss, &rank, resid);
+  CHECK(rank == 0 && mi_isnan(coef[0]) && mi_isnan(se[0]));
+
+  // Two sides of 4 and 3 values.
+  const double v[14] = { 0.3, 5.5, 1.1, 2.5, -1, 0.25, 9, 1,   1, 1, 1, 1, 1, 1 };
+  const int    side[7] = { 1, 1, 2, 1, 2, 1, 2 };
+  ysrc_t src;
+  memset(&src, 0, sizeof src);
+  src.Y = v; src.n = 7; src.m = 2;
+  const double probs[3] = { 0.1, 0.5, 0.9 };
+  double gfc[2];
+  da_gfc(&src, side, probs, 3, 1, gfc);
+  CHECK(within(gfc, (const double[]) { -0.55833333333333290, 0 }, 2, 1e-15));
+}
+
+static void test_feature_lm (void) {
+  if (MI_GUARD()) test_feature_lm_inner();
+  CHECK(mi_end() == MI_OK);
+}
+
+
+//======================================================
 // Model formulas (formula.h): some of the vectors of
 // plans/formula_spec.md, whose others R's tests run, and
 // mieco's own functions on formulas.
@@ -1894,6 +1958,7 @@ int main (void) {
   test_hclust();
   test_taxa();
   test_linalg();
+  test_feature_lm();
   test_formula();
   stop_thread_pool();
   if (n_fail) {

@@ -9,16 +9,16 @@
 // Features with missing values (NaN) get their own QR of the design's rows
 // that they were observed in (a "masked" design), as lm() with na.omit.
 //
-// The QR follows the algorithm of LINPACK's dqrdc2 with R's limited column
-// pivoting, as described in ?qr: a column whose norm, after the
-// reflections so far, is below `tol` (1e-7, as lm()) times its original
-// norm is moved to the end and left out of the fit (aliased: lm()'s NA
-// coefficients). Written from that description; no code is copied.
+// The QR is the core's one, la_qr() (linalg_qr.c), with lm()'s rule: a
+// column whose norm, after the reflections so far, is below `tol` (1e-7, as
+// lm()) times its original norm is moved to the end and left out of the fit
+// (aliased: lm()'s NA coefficients).
 //
 // No BLAS: plain loops in a fixed order, so that worker threads can call
 // every function here, and results are the same for any number of them.
 
 #include "feature_lm.h"
+#include "linalg.h"
 
 
 //======================================================
@@ -26,7 +26,7 @@
 //======================================================
 size_t flm_doubles(int n, int p, int want_q1) {
   size_t np = (size_t) n * p;
-  size_t sz = np + (size_t) p + (size_t) p * p + (size_t) n + 3 * (size_t) p;
+  size_t sz = np + (size_t) p + (size_t) p * p + la_qr_wlen(p);
   if (want_q1) sz += np + (size_t) n;
   return sz;
 }
@@ -40,7 +40,7 @@ void flm_init(flm_t *q, double *mem, int *imem, int n, int p, int want_q1) {
   q->a     = mem;           mem += np;
   q->qraux = mem;           mem += p;
   q->rinv  = mem;           mem += (size_t) p * p;
-  q->work  = mem;           mem += (size_t) n + 3 * (size_t) p;
+  q->work  = mem;           mem += la_qr_wlen(p);
   q->q1    = NULL;
   q->h     = NULL;
   if (want_q1) {
@@ -51,127 +51,47 @@ void flm_init(flm_t *q, double *mem, int *imem, int n, int p, int want_q1) {
 }
 
 
+// The same decomposition, for linalg_qr.c's functions.
+static la_qr_t qr_of (const flm_t *q) {
+  la_qr_t d = { q->n, q->p, q->rank, q->a, q->qraux, q->pivot };
+  return d;
+}
+
+
 //======================================================
 // The QR of rows `rows` (n of them; NULL: the first n)
-// of the design X (ldx rows, p columns, column-major).
+// of the design X (ldx rows, p columns, column-major). A
+// design with a missing or infinite value has rank 0.
 //======================================================
 void flm_decompose(
     flm_t *q, const double *X, int ldx, const int *rows, int n, int p, double tol ) {
 
   q->n = n;
   q->p = p;
-  double *a     = q->a;
-  double *qraux = q->qraux;
-  int    *piv   = q->pivot;
-  double *ref   = q->work + n;       // p: each column's original norm (or 1)
 
   for (int j = 0; j < p; j++) {
     const double *x = X + (size_t) ldx * j;
-    double       *c = a + (size_t) n * j;
+    double       *c = q->a + (size_t) n * j;
     if (rows) for (int i = 0; i < n; i++) c[i] = x[rows[i]];
     else      memcpy(c, x, (size_t) n * sizeof(double));
-    mi_sum_t ss = { 0, 0 };
-    for (int i = 0; i < n; i++) mi_sum_add(&ss, c[i] * c[i]);
-    ref[j]   = sqrt(mi_sum_get(ss));
-    if (ref[j] == 0) ref[j] = 1;
-    piv[j]   = j;
-    qraux[j] = 0;
+    q->pivot[j] = j;
   }
 
-  int lup  = p;
-  int lmax = n < p ? n : p;
-  int l    = 0;
+  la_qr_t d = qr_of(q);
+  la_qr(&d, tol, q->work);
+  int rank = q->rank = d.rank;
 
-  for (; l < lmax && l < lup; l++) {
-
-    // Limited pivoting: move near-collinear columns to the end.
-    for (;;) {
-      double *c = a + (size_t) n * l;
-      mi_sum_t ss = { 0, 0 };
-      for (int i = l; i < n; i++) mi_sum_add(&ss, c[i] * c[i]);
-      if (sqrt(mi_sum_get(ss)) >= ref[l] * tol) break;
-
-      double *tmp = q->work;      // n scratch
-      memcpy(tmp, c, (size_t) n * sizeof(double));
-      int    pv = piv[l];
-      double rf = ref[l];
-      for (int j = l; j < p - 1; j++) {
-        memcpy(a + (size_t) n * j, a + (size_t) n * (j + 1), (size_t) n * sizeof(double));
-        piv[j] = piv[j + 1];
-        ref[j] = ref[j + 1];
-      }
-      memcpy(a + (size_t) n * (p - 1), tmp, (size_t) n * sizeof(double));
-      piv[p - 1] = pv;
-      ref[p - 1] = rf;
-
-      if (--lup <= l) break;
-    }
-    if (l >= lup) break;
-
-    // No reflection for the last row.
-    if (l == n - 1) { qraux[l] = 0; continue; }
-
-    double *c = a + (size_t) n * l;
-    mi_sum_t ss = { 0, 0 };
-    for (int i = l; i < n; i++) mi_sum_add(&ss, c[i] * c[i]);
-    double nrmxl = sqrt(mi_sum_get(ss));
-    if (nrmxl == 0) { qraux[l] = 0; continue; }
-    if (c[l] != 0) nrmxl = copysign(nrmxl, c[l]);
-
-    for (int i = l; i < n; i++) c[i] /= nrmxl;
-    c[l] += 1;
-
-    for (int j = l + 1; j < p; j++) {
-      double *cj = a + (size_t) n * j;
-      mi_sum_t d = { 0, 0 };
-      for (int i = l; i < n; i++) mi_sum_add(&d, c[i] * cj[i]);
-      double t = -mi_sum_get(d) / c[l];
-      for (int i = l; i < n; i++) cj[i] += t * c[i];
-    }
-
-    qraux[l] = c[l];
-    c[l]     = -nrmxl;
-  }
-
-  int rank = lup < n ? lup : n;
-  q->rank  = rank;
-
-
-  //--------------------------------------------------------
   // R's inverse (upper triangular, rank x rank, in p x p).
-  //--------------------------------------------------------
-  double *ri = q->rinv;
   for (int j = 0; j < rank; j++) {
-    for (int i = 0; i < p; i++) ri[i + (size_t) p * j] = 0;
-    ri[j + (size_t) p * j] = 1 / a[j + (size_t) n * j];
-    for (int i = j - 1; i >= 0; i--) {
-      double s = 0;
-      for (int k = i + 1; k <= j; k++)
-        s += a[i + (size_t) n * k] * ri[k + (size_t) p * j];
-      ri[i + (size_t) p * j] = -s / a[i + (size_t) n * i];
-    }
+    double *r = q->rinv + (size_t) p * j;
+    for (int i = 0; i < p; i++) r[i] = i == j;
   }
+  int at;
+  la_backsolve(q->a, n, rank, q->rinv, p, rank, 1, 0, &at);
 
-
-  //--------------------------------------------------------
-  // Q's first rank columns and the leverages, for HC
-  // standard errors.
-  //--------------------------------------------------------
+  // Q's first rank columns and the leverages, for HC standard errors.
   if (q->q1) {
-    for (int k = 0; k < rank; k++) {
-      double *v = q->q1 + (size_t) n * k;
-      for (int i = 0; i < n; i++) v[i] = 0;
-      v[k] = 1;
-      for (int r = rank - 1; r >= 0; r--) {
-        if (qraux[r] == 0) continue;
-        const double *u = a + (size_t) n * r;
-        mi_sum_t d = { qraux[r] * v[r], 0 };
-        for (int i = r + 1; i < n; i++) mi_sum_add(&d, u[i] * v[i]);
-        double t = -mi_sum_get(d) / qraux[r];
-        v[r] += t * qraux[r];
-        for (int i = r + 1; i < n; i++) v[i] += t * u[i];
-      }
-    }
+    la_qr_q(&d, rank, q->q1);
     for (int i = 0; i < n; i++) {
       double s = 0;
       for (int k = 0; k < rank; k++) { double v = q->q1[i + (size_t) n * k]; s += v * v; }
@@ -184,59 +104,29 @@ void flm_decompose(
 //======================================================
 // Q'y (n), the coefficients (p, in the design's column
 // order, NaN where aliased), and the residual sum of
-// squares, for a response y of the decomposed rows.
+// squares, for a response y of the decomposed rows. As
+// flm_resid(), it changes nothing of q's: threads can
+// share it.
 //======================================================
 void flm_fit(const flm_t *q, const double *y, double *qty, double *coef, double *rss) {
 
-  int n = q->n, p = q->p, rank = q->rank;
-  const double *a = q->a;
-
-  memcpy(qty, y, (size_t) n * sizeof(double));
-  for (int l = 0; l < rank; l++) {
-    if (q->qraux[l] == 0) continue;
-    const double *u = a + (size_t) n * l;
-    mi_sum_t d = { q->qraux[l] * qty[l], 0 };
-    for (int i = l + 1; i < n; i++) mi_sum_add(&d, u[i] * qty[i]);
-    double t = -mi_sum_get(d) / q->qraux[l];
-    qty[l] += t * q->qraux[l];
-    for (int i = l + 1; i < n; i++) qty[i] += t * u[i];
-  }
-
-  // Back substitution: R b = (Q'y)[1:rank].
-  double *b = q->work + n;   // p scratch (after flm_decompose's use)
-  for (int i = rank - 1; i >= 0; i--) {
-    double s = qty[i];
-    for (int k = i + 1; k < rank; k++) s -= a[i + (size_t) n * k] * b[k];
-    b[i] = s / a[i + (size_t) n * i];
-  }
-
-  for (int j = 0; j < p; j++) coef[j] = NAN;
-  for (int j = 0; j < rank; j++) coef[q->pivot[j]] = b[j];
+  la_qr_t d = qr_of(q);
+  memcpy(qty, y, (size_t) q->n * sizeof(double));
+  la_qr_coef(&d, qty, NAN, coef);
 
   mi_sum_t ss = { 0, 0 };
-  for (int i = rank; i < n; i++) mi_sum_add(&ss, qty[i] * qty[i]);
+  for (int i = q->rank; i < q->n; i++) mi_sum_add(&ss, qty[i] * qty[i]);
   *rss = mi_sum_get(ss);
 }
 
 
 //======================================================
 // The residuals (n): Q (0, (Q'y)[rank + 1:n]), from flm_fit()'s
-// Q'y. Uses no scratch, so worker threads can share `q`.
+// Q'y.
 //======================================================
 void flm_resid(const flm_t *q, const double *qty, double *resid) {
-
-  int n = q->n, rank = q->rank;
-
-  for (int i = 0; i < n; i++) resid[i] = i < rank ? 0 : qty[i];
-  for (int r = rank - 1; r >= 0; r--) {
-    if (q->qraux[r] == 0) continue;
-    const double *u = q->a + (size_t) n * r;
-    mi_sum_t d = { q->qraux[r] * resid[r], 0 };
-    for (int i = r + 1; i < n; i++) mi_sum_add(&d, u[i] * resid[i]);
-    double t = -mi_sum_get(d) / q->qraux[r];
-    resid[r] += t * q->qraux[r];
-    for (int i = r + 1; i < n; i++) resid[i] += t * u[i];
-  }
+  la_qr_t d = qr_of(q);
+  la_qr_resid(&d, qty, resid, NULL);
 }
 
 

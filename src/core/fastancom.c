@@ -38,7 +38,6 @@
 //======================================================
 static const da_table_t *fa_tab;
 static const flm_t      *fa_qr;      // The design's QR (shared, read-only).
-static double           *fa_work;    // Per thread: n + 3 P doubles (flm scratch).
 static double           *fa_buf;     // Per thread: 3 n + P doubles.
 static int               fa_n, fa_D, fa_P, fa_icol, fa_m, fa_qsum;
 static double            fa_pc, fa_df;
@@ -94,9 +93,6 @@ static void *fa_fit_worker (void *arg) {
   double *e    = qty + n;
   double *coef = e + n;
 
-  flm_t qq = *fa_qr;
-  qq.work  = fa_work + (size_t) thread_i * ((size_t) n + 3 * (size_t) P);
-
   for (int f = thread_i; f < D; f += n_threads) {
 
     da_table_column(fa_tab, f, y);
@@ -113,8 +109,8 @@ static void *fa_fit_worker (void *arg) {
     }
     else {
       double rss;
-      flm_fit(&qq, y, qty, coef, &rss);
-      flm_resid(&qq, qty, e);
+      flm_fit(fa_qr, y, qty, coef, &rss);
+      flm_resid(fa_qr, qty, e);
     }
 
     for (int j = 0; j < P; j++) fa_coef[f + (size_t) D * j] = coef[j];
@@ -282,7 +278,6 @@ void fastancom_fit(
   fa_L     = Ls;
   fa_A     = As;
   fa_crit  = crit;
-  fa_work  = (double *) mi_alloc((size_t) nt * ((size_t) n + 3 * (size_t) P), sizeof(double));
   fa_buf   = (double *) mi_alloc((size_t) nt * bsz, sizeof(double));
   fa_coef  = coef;
   fa_resid = (double *) mi_alloc((size_t) n * D, sizeof(double));
