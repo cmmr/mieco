@@ -135,7 +135,7 @@ def test_own(folder):
         f.write(b"id\tS1\tS2\nF1\t1\t2\n")
     status, out, said = run(folder, ["bray", "--counts", name, "--out", "new\u00e9.tsv", "--call", "-"])
     check(status == 0 and os.path.exists(os.path.join(folder, "new\u00e9.tsv")) and json.loads(out.decode("utf-8"))["inputs"]["counts"]["file"] == name, "a file named " + ascii(name), said)
-    if hasattr(os, "symlink") and os.name == "posix":
+    if os.name == "posix" and "--close" not in sys.argv:   # (Not a program for Windows, under Wine.)
         with open(os.path.join(folder, "target.tsv"), "w") as f:
             f.write("old")
         os.symlink("target.tsv", os.path.join(folder, "link.tsv"))

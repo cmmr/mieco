@@ -6,6 +6,7 @@
 
 #include "cli.h"
 #include "call.h"   // mi_call_reset()
+#include "cpus.h"
 
 #if defined(_WIN32)
 #  include <windows.h>
@@ -235,6 +236,7 @@ static int check_problem (const char *arg, const char *text) {
 int cli_main (int argc, char **argv) {
 
   memset(&cli, 0, sizeof cli);
+  init_cpu_info();   // (Without it the core takes the process for a fork, and uses one thread.)
   for (int k = 1; k < argc; k++)
     if (strcmp(argv[k], "--messages=json") == 0 || (strcmp(argv[k], "--messages") == 0 && k + 1 < argc && strcmp(argv[k + 1], "json") == 0)) cli.json = 1;
 
