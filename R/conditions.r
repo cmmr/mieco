@@ -193,6 +193,14 @@ restate_error <- function (e, message, arg = NULL) {
 }
 
 
+# A warning of class `class` about `samples` (also the core's:
+# src/conditions.c).
+warn_classed <- function (message, class, samples) {
+  warning(mieco_condition(
+    message, c(class, 'mieco_warning', 'warning', 'condition'), samples = samples ))
+}
+
+
 # Samples left out for missing values (na_rule()): a classed warning.
 warn_na_dropped <- function (message, samples, columns, n_dropped, n_used) {
   warning(mieco_condition(
@@ -271,14 +279,22 @@ say_auto <- function (arg, value, line, columns = NULL, fn = NULL, record = valu
     assign('.mieco_said', c(said, key), envir = outer)
   }
 
+  signal_line(line, 'mieco_auto', fn, arg, value, columns)
+  invisible(value)
+}
+
+
+# Signals a message of class `class` with the fields of a mieco_auto one
+# and, unless a handler muffles it, prints its `line` to the standard
+# output. (Also the core's messages: src/mieco_call.c.)
+signal_line <- function (line, class, fn, arg, value, columns = NULL) {
   cnd <- mieco_condition(
-    line, c('mieco_auto', 'message', 'condition'),
+    line, c(class, 'message', 'condition'),
     fn = fn, arg = arg, value = value, columns = columns )
   withRestarts(
-    { signalCondition(cnd); cat(line, '
-', sep = '') },
+    { signalCondition(cnd); cat(line, '\n', sep = '') },
     muffleMessage = function () NULL )
-  invisible(value)
+  invisible()
 }
 
 

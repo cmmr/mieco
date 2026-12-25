@@ -315,6 +315,30 @@ static void test_lock (void) {}
 // Nodes, and calls by name (mieco_api.h).
 //======================================================
 
+// What a binding's hooks get of the last warning and message.
+static char   last_class[64], last_text[1024], last_samples[64];
+static size_t n_samples_at_fault;
+static int    n_warnings = 0, n_messages = 0;
+
+static void keep_warning (const char *msg) {
+  const char *const *samples = mi_warning_samples(&n_samples_at_fault);
+  snprintf(last_text,  sizeof(last_text),  "%s", msg);
+  snprintf(last_class, sizeof(last_class), "%s", mi_warning_class() ? mi_warning_class() : "");
+  last_samples[0] = '\0';
+  for (size_t k = 0; k < n_samples_at_fault; k++) {
+    size_t n = strlen(last_samples);
+    snprintf(last_samples + n, sizeof(last_samples) - n, "%s|", samples[k] ? samples[k] : "NULL");
+  }
+  n_warnings++;
+}
+
+static void keep_message (const mi_message_t *m) {
+  snprintf(last_text,  sizeof(last_text),  "%s", m->text);
+  snprintf(last_class, sizeof(last_class), "%s", m->cls);
+  CHECK(m->fn && m->arg && m->value && m->value->n == 1);
+  n_messages++;
+}
+
 static void test_nodes (void) {
   mi_pool *pool = mi_pool_new();
   CHECK(pool != NULL);
@@ -385,6 +409,26 @@ static void test_nodes (void) {
   CHECK(mieco_call(".fail", how, pool, &res) == MIECO_INPUT_ERROR);
   CHECK(mieco_error_arg() && strcmp(mieco_error_arg(), "how") == 0);
   CHECK(mieco_error_sample() && strcmp(mieco_error_sample(), "S1") == 0);
+  mi_node_set(pool, how, 0, "how", mi_node_string(pool, "not_native"));
+  CHECK(mieco_call(".fail", how, pool, &res) == MIECO_NOT_NATIVE && res == NULL);
+  CHECK(mieco_error_arg() && strcmp(mieco_error_arg(), "how") == 0 && mieco_error_sample() == NULL);
+  CHECK(strcmp(mieco_error(), "`how` asked for what the core lacks.") == 0 && mieco_error_class() == NULL);
+
+  // What it says on the way: to stderr, until a binding takes it.
+  mi_node *message = mi_node_new(pool, MI_T_LIST, 1);
+  mi_node_set(pool, message, 0, "how", mi_node_string(pool, "message"));
+  CHECK(mieco_call(".fail", message, pool, &res) == MIECO_OK && n_messages == 0);
+  mi_hooks_t keep = { .warning = keep_warning, .message = keep_message };
+  mi_set_hooks(&keep);
+  CHECK(mieco_call(".fail", message, pool, &res) == MIECO_OK && n_messages == 1);
+  CHECK(strcmp(last_class, "mieco_auto") == 0 && strcmp(last_text, "how = 2: it was asked for.") == 0);
+  mi_node_set(pool, how, 0, "how", mi_node_string(pool, "class_warning"));
+  CHECK(mieco_call(".fail", how, pool, &res) == MIECO_OK && n_warnings == 1);
+  CHECK(strcmp(last_class, "mieco_test_warning") == 0 && strcmp(last_samples, "S1|NULL|") == 0);
+  mi_node_set(pool, how, 0, "how", mi_node_string(pool, "warning"));
+  CHECK(mieco_call(".fail", how, pool, &res) == MIECO_OK && n_warnings == 2);
+  CHECK(last_class[0] == '\0' && n_samples_at_fault == 0);
+
   CHECK(mieco_call("no_such", args, pool, &res) == MIECO_NO_FUNCTION);
   CHECK(strstr(mieco_error(), "no function") != NULL && mieco_error_arg() == NULL);
   CHECK(mieco_call(".echo", m, pool, &res) == MIECO_INPUT_ERROR);   // Not a list.
@@ -526,7 +570,7 @@ static void test_alpha (void) {
   mi_node_set(pool, few, 1, "cpus", mi_node_integer(pool, 1));
   for (int k = 0; k < mieco_n_functions(); k++) {
     const char *fn = mieco_function(k);
-    if (fn[0] == '.' || strcmp(fn, "brillouin") == 0) continue;
+    if (fn[0] == '.') continue;
     mi_node *one = NULL, *table = NULL;
     mi_node_set(pool, name, 0, "name", mi_node_string(pool, fn));
     CHECK(mieco_call(".args", name, pool, &table) == MIECO_OK);

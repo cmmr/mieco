@@ -1,15 +1,11 @@
 # The core's functions by name against the R functions, over many tables and
-# arguments (tests/full/build/test-native_call.r has the plain cases;
-# native_agrees() is in helper.r).
+# arguments: the alpha diversity metrics (tests/full/build/test-native_call.r
+# has the plain cases, test-native_beta.r the distances; native_differ() is
+# in helper.r).
 
-fns   <- native_functions()
+fns   <- intersect(native_functions(), METRICS$id[METRICS$div == 'alpha'])
 treed <- fns[vapply(fns, function (fn) 'tree' %in% names(formals(fn)), NA)]
 plain <- setdiff(fns, treed)
-
-differ <- function (cases) {
-  ok <- vapply(cases, function (case) native_agrees(case[[1L]], case[-1L]), NA)
-  names(cases)[!ok]
-}
 
 # Tables: large and small, of whole numbers and not, with empty samples and
 # features, one sample, one feature, missing and negative values.
@@ -86,7 +82,7 @@ for (b in names(base)) {
       # The other way around, one sample per feature.
       cases[[paste(t, 'swapped')]] <- list(fn, counts = tabs[[t]], margin = 3L - margin)
     }
-    expect_identical(differ(cases), character(0), info = paste(b, fn))
+    expect_identical(native_differ(cases), character(0), info = paste(b, fn))
   }
 }
 
@@ -127,7 +123,7 @@ for (b in c('large', 'parts', 'gaps', 'missing', 'negative', 'nan_inf', 'zeros',
       own <- if (fn == 'hill_phylo') list(q = a) else if (fn == 'bwpd') list(theta = a)
       cases[[paste(t, p, a)]] <- c(list(fn, counts = tabs[[t]], tree = phy[[p]], margin = if (t == 'turned') 2L else 1L), own)
     }
-    expect_identical(differ(cases), character(0), info = paste(b, fn))
+    expect_identical(native_differ(cases), character(0), info = paste(b, fn))
   }
 }
 
@@ -151,7 +147,7 @@ for (fn in fns)
     vals  <- if (a == 'cutoff') bad[!vapply(bad, identical, NA, 1e10)] else bad
     also  <- if (fn %in% treed && a != 'tree') list(tree = tree)
     cases <- lapply(vals, function (v) c(list(fn, counts = counts), also, stats::setNames(list(v), a)))
-    expect_identical(differ(cases), character(0), info = paste(fn, a))
+    expect_identical(native_differ(cases), character(0), info = paste(fn, a))
   }
 
 # Titles write the order as format() does.

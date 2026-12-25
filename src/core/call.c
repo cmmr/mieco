@@ -21,7 +21,7 @@ static mi_node *run_echo (const mi_node *args) {
   return mi_node_copy(mi_result_pool(), args);
 }
 
-// The three ways a call can fail to return.
+// The ways a call can fail to return, and what it can say on the way.
 static mi_node *run_fail (const mi_node *args) {
   const mi_node *how = mi_node_get(args, "how");
   const char    *h   = how && how->type == MI_T_STRING && how->n == 1 && how->v.s[0] ? how->v.s[0] : "";
@@ -31,6 +31,18 @@ static mi_node *run_fail (const mi_node *args) {
     mi_warning("`how` asked for a warning.");
     return mi_node_logical(mi_result_pool(), 1);
   }
+  if (strcmp(h, "class_warning") == 0) {
+    static const char *const samples[] = { "S1", NULL };
+    mi_class_warning("mieco_test_warning", samples, 2, "`how` asked for a warning of a class.");
+    return mi_node_logical(mi_result_pool(), 1);
+  }
+  if (strcmp(h, "message") == 0) {
+    mi_message_t m = { "how = 2: it was asked for.", "mieco_auto", ".fail", "how", mi_node_integer(NULL, 2) };
+    mi_message(&m);
+    return mi_node_logical(mi_result_pool(), 1);
+  }
+  if (strcmp(h, "not_native") == 0)
+    mi_not_native("how", "`how` asked for what the core lacks.");
   mi_error("`how` asked for an error.");
 }
 

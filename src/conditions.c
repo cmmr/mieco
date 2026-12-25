@@ -30,3 +30,37 @@ NORET void mieco_class_error(const char *cls, const char *arg, const char *sampl
   UNPROTECT(7);                           // # nocov start
   error("%s", msg);
 }                                         // # nocov end
+
+
+//======================================================
+// The core's other conditions with fields (r_hooks.c),
+// each raised by a function of the package's namespace.
+// The core's text is UTF-8.
+//======================================================
+static SEXP text_or_null (const char *s) {
+  return s ? ScalarString(mkCharCE(s, CE_UTF8)) : R_NilValue;
+}
+
+// mi_not_native(): an error of class mieco_not_native (R/native_call.r).
+NORET void mieco_not_native (const char *arg, const char *msg) {
+  SEXP ns   = PROTECT(R_FindNamespace(PROTECT(mkString("mieco"))));
+  SEXP smsg = PROTECT(text_or_null(msg));
+  SEXP sarg = PROTECT(text_or_null(arg));
+  SEXP call = PROTECT(lang3(install("stop_not_native"), smsg, sarg));
+  eval(call, ns);
+  UNPROTECT(5);                           // # nocov start
+  error("%s", msg);
+}                                         // # nocov end
+
+// mi_class_warning(): a warning of class `cls`, with the samples it is about.
+void mieco_class_warning (const char *cls, const char *const *samples, size_t n, const char *msg) {
+  SEXP ns   = PROTECT(R_FindNamespace(PROTECT(mkString("mieco"))));
+  SEXP smsg = PROTECT(text_or_null(msg));
+  SEXP scls = PROTECT(text_or_null(cls));
+  SEXP ssam = PROTECT(allocVector(STRSXP, (R_xlen_t) n));
+  for (size_t k = 0; k < n; k++)
+    SET_STRING_ELT(ssam, (R_xlen_t) k, samples[k] ? mkCharCE(samples[k], CE_UTF8) : NA_STRING);
+  SEXP call = PROTECT(lang4(install("warn_classed"), smsg, scls, ssam));
+  eval(call, ns);
+  UNPROTECT(6);
+}

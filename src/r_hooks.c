@@ -26,8 +26,17 @@ NORET static void r_input_error (const char *arg, const char *sample, const char
   mieco_class_error(mi_error_class(), arg, sample, msg);
 }
 
+NORET static void r_not_native (const char *arg, const char *msg) {
+  mieco_not_native(arg, msg);
+}
+
 static void r_warning (const char *msg) {
-  warning("%s", msg);
+  if (mi_warning_class()) {
+    size_t             n;
+    const char *const *samples = mi_warning_samples(&n);
+    mieco_class_warning(mi_warning_class(), samples, n, msg);
+  }
+  else warning("%s", msg);
 }
 
 static void r_check_interrupt (void) {
@@ -82,7 +91,7 @@ static double r_df (double x, double df1, double df2, int give_log) {
 
 void init_r_hooks (void) {
   mi_hooks_t h = {
-    r_alloc, r_error, r_input_error, r_warning,
+    r_alloc, r_error, r_input_error, r_not_native, r_warning, mieco_message,
     r_check_interrupt, r_interrupted, r_print,
     r_mark, r_release
   };
@@ -109,7 +118,8 @@ void init_r_hooks (void) {
     choose,
     lchoose,
     r_df,
-    plogis
+    plogis,
+    fprec
   };
   mi_set_math(&m);
 

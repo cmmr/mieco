@@ -10,6 +10,9 @@
 #   native_call()       runs one; its result is the R function's.
 #   native_functions()  those the core has.
 #   native_version()    the core's version.
+#
+# A valid argument that asks for what the core lacks is an error of class
+# mieco_not_native, with its `arg` (stop_not_native()).
 
 
 # native_call('shannon', counts = m): the arguments by name, as the R
@@ -58,6 +61,13 @@ native_counts <- function (counts, fn, tree = NULL) {
 
   attr(out, 'tree') <- get0('tree', envir = env, inherits = FALSE)
   native_record(out, counts)
+}
+
+
+# The core's status "not native for these arguments" (src/conditions.c).
+stop_not_native <- function (message, arg) {
+  stop(mieco_condition(
+    message, c('mieco_not_native', 'mieco_error', 'error', 'condition'), arg = arg ))
 }
 
 

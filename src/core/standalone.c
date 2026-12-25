@@ -105,6 +105,16 @@ MI_NORET static void own_input_error (const char *arg, const char *sample, const
   own_leave(MI_INPUT_ERROR, arg, sample, msg);
 }
 
+MI_NORET static void own_not_native (const char *arg, const char *msg) {
+  own_leave(MI_NOT_NATIVE, arg, NULL, msg);
+}
+
+static void own_message (const mi_message_t *m) {
+  fputs("mieco: ", stderr);
+  fputs(m->text, stderr);
+  fputs("\n", stderr);
+}
+
 static void own_warning (const char *msg) {
   fputs("mieco: warning: ", stderr);
   fputs(msg, stderr);
@@ -119,7 +129,7 @@ static void own_print (const char *msg) {
 }
 
 static const mi_hooks_t own_hooks = {
-  own_alloc, own_error, own_input_error, own_warning,
+  own_alloc, own_error, own_input_error, own_not_native, own_warning, own_message,
   own_check_interrupt, own_interrupted, own_print,
   own_mark, own_release
 };

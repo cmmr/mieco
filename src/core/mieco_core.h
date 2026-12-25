@@ -13,6 +13,7 @@
 //   error()                   mi_error()             does not return
 //   mieco_input_error()       mi_input_error()       does not return
 //   warning()                 mi_warning()
+//   message()                 mi_message()
 //   R_CheckUserInterrupt()    mi_check_interrupt()   may not return
 //   user_interrupted()        mi_interrupted()       returns 1 or 0
 //   NA_REAL, NA_INTEGER       MI_NA_REAL, MI_NA_INT
@@ -124,6 +125,18 @@ static inline int threads_for (int n_threads, double work, double min_work) {
 //======================================================
 // What a binding provides (runtime.c).
 //======================================================
+struct mi_node;   // mieco_api.h
+
+// A message, as mi_message() gives it to the binding: R's condition of the
+// same class, with the same fields.
+typedef struct {
+  const char           *text;    // One line, without its end.
+  const char           *cls;     // "mieco_auto": what "auto" chose
+  const char           *fn;      // ... for a function's
+  const char           *arg;     // ... argument.
+  const struct mi_node *value;   // The value chosen.
+} mi_message_t;
+
 typedef struct {
 
   // n * size bytes, aligned for any type but long double (see
@@ -137,7 +150,16 @@ typedef struct {
   MI_NORET void (*error)(const char *msg);
   MI_NORET void (*input_error)(const char *arg, const char *sample, const char *msg);
 
+  // The core lacks what these arguments ask for, though they are valid:
+  // mi_not_native(). Does not return.
+  MI_NORET void (*not_native)(const char *arg, const char *msg);
+
+  // A warning may have a class and samples: mi_warning_class().
   void (*warning)(const char *msg);
+
+  // Something the user should know that is no sign of trouble (what "auto"
+  // chose).
+  void (*message)(const mi_message_t *m);
 
   // Has the user asked to stop? check_interrupt() does not return if so;
   // interrupted() returns 1, for a caller with memory of its own to free
@@ -174,6 +196,21 @@ void  mi_warning(const char *fmt, ...) MI_PRINTF(1, 2);
 // any other error.
 MI_NORET void mi_class_error(const char *cls, const char *arg, const char *fmt, ...) MI_PRINTF(3, 4);
 const char *mi_error_class(void);
+
+// The end of a call whose arguments are valid but ask, in `arg`, for
+// something that the core lacks and says so (plans/core_call.md, "Parity is
+// the test"). No input error: R's function would go on.
+MI_NORET void mi_not_native(const char *arg, const char *fmt, ...) MI_PRINTF(2, 3);
+
+// A warning of a kind with a name of its own (R's conditions:
+// "mieco_invalid_distances"), and the samples it is about, by name or
+// position (NULL: a missing name). The binding's warning() hook reads them
+// with mi_warning_class() and mi_warning_samples(): NULL for any other.
+void  mi_class_warning(const char *cls, const char *const *samples, size_t n, const char *fmt, ...) MI_PRINTF(4, 5);
+const char        *mi_warning_class(void);
+const char *const *mi_warning_samples(size_t *n);
+
+void  mi_message(const mi_message_t *m);
 void  mi_check_interrupt(void);
 int   mi_interrupted(void);
 
@@ -217,6 +254,7 @@ typedef struct {
   double (*lchoose)(double, double);
   double (*df)(double, double, double, int);
   double (*plogis)(double, double, double, int, int);
+  double (*fprec)(double, double);
 } mi_math_t;
 
 // As mi_set_hooks(): once, as the binding loads; a NULL member keeps the
@@ -244,6 +282,9 @@ double mi_choose(double n, double k);
 double mi_lchoose(double n, double k);
 double mi_df(double x, double df1, double df2, int give_log);
 double mi_plogis(double x, double location, double scale, int lower_tail, int log_p);
+// signif(x, digits). Not one of those the core lacks: without R's, its own,
+// which gives the same for x between 1e-20 and 1e20.
+double mi_fprec(double x, double digits);
 
 // Text for the user, where R's binding has Rprintf().
 void mi_printf(const char *fmt, ...) MI_PRINTF(1, 2);
@@ -304,6 +345,7 @@ static inline int mi_is_na (double x) {
 #define MI_ERROR       1   // mi_error()
 #define MI_INPUT_ERROR 2   // mi_input_error()
 #define MI_INTERRUPT   3   // the binding's check_interrupt() said stop
+#define MI_NOT_NATIVE  5   // mi_not_native() (4 is mieco_call()'s own: no such function)
 
 jmp_buf *mi_begin(void);
 int      mi_end(void);

@@ -30,6 +30,9 @@ ecomatrix_t* new_ecomatrix(SEXP sexp_matrix, SEXP sexp_margin);
 ecotree_t* new_ecotree(SEXP sexp_phylo_tree);
 SEXP get(SEXP, const char *);
 NORET void mieco_class_error(const char *cls, const char *arg, const char *sample, const char *msg);
+NORET void mieco_not_native(const char *arg, const char *msg);
+void mieco_class_warning(const char *cls, const char *const *samples, size_t n, const char *msg);
+void mieco_message(const mi_message_t *m);
 void set(SEXP, const char *, SEXP);
 void perm_source_init(perm_source_t *ps, int n, SEXP sexp_perms, SEXP sexp_strata, int seed);
 void da_table_init(SEXP sexp_counts, SEXP sexp_margin, int norm, double pc,
