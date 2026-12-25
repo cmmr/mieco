@@ -39,7 +39,7 @@ static const char *quoted (const char *name) {
 }
 
 // "a", "b", "c", "d", "e", and 2 more: those of the n names without a match.
-static const char *unmatched (const char *const *x, int n, const int *match) {
+const char *mi_unmatched (const char *const *x, int n, const int *match) {
   const char *text = "";
   int         m    = 0;
   for (int k = 0; k < n; k++) {
@@ -96,7 +96,7 @@ void mi_cut_tree (const mi_node *tree, const char *const *features, int D, mi_cu
   int *at, missing = match_all(features, D, tips, n_tips, &at);
   if (missing)
     mi_input_error(NULL, NULL, "%d feature%s of `counts` %s not in `tree`: %s.", missing, missing > 1 ? "s" : "",
-                   missing > 1 ? "are" : "is", unmatched(features, D, at));
+                   missing > 1 ? "are" : "is", mi_unmatched(features, D, at));
 
   // Whole numbers; one that no integer holds is NA, as as.integer() says.
   int E = mi_int_of(dim, 0), whole = mi_is_numeric(edge) && edge->n == 2 * (size_t) E, large = 0;
@@ -330,7 +330,7 @@ static const double *taxa_dm (const mi_node *x, const char *const *features, int
   int *at, missing = match_all(features, D, d.labels, d.n_labels, &at);
   if (missing)
     mi_input_error(NULL, NULL, "%d tax%s of `counts` %s not in `taxa_dm`: %s.", missing, missing > 1 ? "a" : "on",
-                   missing > 1 ? "are" : "is", unmatched(features, D, at));
+                   missing > 1 ? "are" : "is", mi_unmatched(features, D, at));
 
   int same = d.n == D;
   for (k = 0; k < D && same; k++) same = at[k] == k;

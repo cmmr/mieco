@@ -22,7 +22,9 @@ call_beta.c
 call_clust.c
 call_da_tests.c
 call_letters.c
+call_log_ratio.c
 call_power.c
+call_tables.c
 call_text.c
 capda.c
 cca.c

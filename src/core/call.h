@@ -29,6 +29,9 @@ extern const mi_fn_t FNS_ALPHA_TESTS[]; // call_alpha_tests.c
 extern const mi_fn_t FNS_DA_TESTS[]; // call_da_tests.c
 extern const mi_fn_t FNS_LETTERS[];  // call_letters.c
 extern const mi_fn_t FNS_POWER[];    // call_power.c
+extern const mi_fn_t FNS_TABLES[];   // call_tables.c
+extern const mi_fn_t FNS_LOG_RATIO[]; // call_log_ratio.c
+extern const mi_fn_t FNS_ZEROS[];    // frame_zeros.c
 extern const mi_fn_t FNS_FRAME_TEST[];  // frame_test.c: the parts of the frame, for their tests
 
 // The arguments of function `fn`, or NULL.

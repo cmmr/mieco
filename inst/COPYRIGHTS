@@ -530,7 +530,7 @@ License:
    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
    SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/r_log_ratio_transforms.c src/core/log_ratio_transforms.c R/log_ratio_transforms.r src/r_log_ratio.c src/core/log_ratio.c R/log_ratio.r
+Files: src/r_log_ratio_transforms.c src/core/log_ratio_transforms.c R/log_ratio_transforms.r src/r_log_ratio.c src/core/log_ratio.c R/log_ratio.r src/core/call_log_ratio.c
  src/r_proportionality.c src/core/proportionality.c R/proportionality.r src/core/ancom.c src/r_ancom.c R/ancom.r
  src/core/dirmult.c src/r_dirmult.c R/dirmult_ttest.r
 Copyright: 2013-- scikit-bio development team
@@ -918,7 +918,7 @@ License:
    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
    SOFTWARE.
 
-Files: src/core/replace_zeros.c src/r_replace_zeros.c R/replace_zeros.r
+Files: src/core/replace_zeros.c src/r_replace_zeros.c R/replace_zeros.r src/core/frame_zeros.c
 Copyright: 2013-- scikit-bio development team
 Comment: replace_zeros_mult() follows multi_replace() and closure() from
  scikit-bio 0.7.4 (skbio/stats/composition/_base.py), with numpy's pairwise
@@ -1359,7 +1359,7 @@ License:
    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
    SOFTWARE.
 
-Files: R/qmp.r
+Files: R/qmp.r src/core/call_tables.c
 Copyright: 2017 Raes Lab
 License:
    BSD 3-Clause License

@@ -108,6 +108,9 @@ typedef struct {
 
 int  mi_data_read(const mi_node *x, mi_data_t *d, mi_formula_err_t *err);   // MI_F_OK, or the error
 
+// make.unique(): those that repeat an earlier one get ".1", ".2", ...
+const char *const *mi_make_unique(const char *const *s, int n);
+
 // sample_data() (R/design.r): the samples in a column `.sample` as row names.
 // mi_frame_begin() has done this with `data`.
 const mi_node *mi_sample_data(const mi_node *x);
@@ -233,6 +236,16 @@ void mi_note(const char *fmt, ...) MI_PRINTF(1, 2);
 //======================================================
 void mi_zeros_arg(mi_frame_t *f);
 
+// name_list() of the samples or features `at` (from 0), by their names or, where
+// these are NULL, by number.
+const char *mi_whose(const int *at, int n, const mi_node *names);
+
+// A record of what was done to a table, `norm` (or NULL), and then `step`.
+mi_node *mi_norm_and(const mi_node *norm, const char *step);
+
+// strcmp() of two strings, for qsort().
+int mi_cmp_text(const void *a, const void *b);
+
 
 //======================================================
 // The taxonomy (R/taxonomy_tree.r, R/count_rollup.r).
@@ -241,7 +254,7 @@ void mi_zeros_arg(mi_frame_t *f);
 // taxonomy_table(): a matrix of text, the features by the ranks, highest
 // first. `features`: whose rows to take, in order, or NULL: all. TRUE stands
 // for the taxonomy that `counts` carries, which its binding gives as the
-// node's attribute `taxonomy`.
+// node's attribute `.taxonomy`.
 typedef struct {
   int                 n, n_ranks;
   const char        **name;       // n x n_ranks by column; NULL: missing
@@ -257,6 +270,8 @@ typedef struct {
   int            n_groups;
   const char   **labels;     // In the output's order.
 } mi_feature_groups_t;
+// ... which feature_groups_rank() makes a vector of, before `counts` is checked.
+const mi_node *mi_feature_rank(const mi_node *x, const mi_node *counts);
 void mi_feature_groups(const mi_node *x, const mi_node *counts, const char *const *features, int n_features, mi_feature_groups_t *g);
 
 

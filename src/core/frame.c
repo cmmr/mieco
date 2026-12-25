@@ -330,7 +330,7 @@ void mi_frame_begin (mi_frame_t *f, const char *fn, const mi_node *args) {
     // How to compute, not what: never recorded. Nor what the binding found in
     // another argument (the metadata of an object that `counts` was).
     const mi_node *val  = f->value[a];
-    if (arg->def == MI_DEF_CPUS || mi_node_attr(val, ".found")) continue;
+    if (arg->def == MI_DEF_CPUS || strcmp(arg->name, "warn") == 0 || mi_node_attr(val, ".found")) continue;
     
     const mi_node *info = mieco_of(val);
     if (info) {
@@ -394,9 +394,8 @@ const mi_node *mi_frame_value (const mi_frame_t *f, const char *name) {
 // distort a table that mieco already transformed.
 //======================================================
 
-// By NORM_*: the id, the state it leaves the values in, and whether it
-// needs counts.
-enum { ST_COUNTS, ST_SCALED, ST_HELLINGER, ST_CHISQ, ST_BINARY, ST_LOG };
+// By NORM_*: the id, and the state it leaves the values in.
+enum { ST_SAME = -1, ST_COUNTS, ST_SCALED, ST_HELLINGER, ST_CHISQ, ST_BINARY, ST_LOG };
 
 static const struct { const char *id; int state; } NORM_STEPS[] = {
   { "none",          ST_COUNTS },
@@ -420,7 +419,9 @@ static const struct { const char *id; int state; } NORM_STEPS[] = {
   { "ilr",           ST_LOG },
   { "philr",         ST_LOG },
   { "log_ratio",     ST_LOG },
+  { "rarefy",        ST_SAME },
 };
+#define STEP_RAREFY (N_NORM_STEPS - 1)
 #define N_NORM_STEPS (sizeof(NORM_STEPS) / sizeof(NORM_STEPS[0]))
 
 static const char *const STATE_TEXT[] = {
@@ -435,7 +436,7 @@ static const char *const STATE_TEXT[] = {
 static int norm_allowed (int state, int norm) {
   switch (state) {
     case ST_COUNTS:    return 1;
-    case ST_SCALED:    return !IS_SF_NORM(norm);
+    case ST_SCALED:    return !IS_SF_NORM(norm) && norm != (int) STEP_RAREFY;
     case ST_HELLINGER: return norm == NORM_CHORD || norm == NORM_BINARY;
     case ST_CHISQ:
     case ST_BINARY:    return norm == NORM_BINARY;
@@ -457,7 +458,7 @@ static void norm_gate (const mi_node *counts, int norm, const char *step) {
   int state = ST_COUNTS;
   for (size_t k = 0; k < done->n; k++)
     for (size_t s = 1; s < N_NORM_STEPS; s++)
-      if (done->v.s[k] && strcmp(done->v.s[k], NORM_STEPS[s].id) == 0 &&
+      if (done->v.s[k] && strcmp(done->v.s[k], NORM_STEPS[s].id) == 0 && NORM_STEPS[s].state != ST_SAME &&
           !(state == ST_HELLINGER && s == NORM_CHORD)) // Chord changes nothing.
         state = NORM_STEPS[s].state;
   if (norm_allowed(state, norm)) return;
@@ -476,7 +477,7 @@ static void norm_gate (const mi_node *counts, int norm, const char *step) {
 
 void mi_step_gate (const mi_frame_t *f, const char *id, const char *step) {
   size_t k = 0;
-  while (k < N_NORM_STEPS - 1 && strcmp(NORM_STEPS[k].id, id) != 0) k++;
+  while (k < N_NORM_STEPS && strcmp(NORM_STEPS[k].id, id) != 0) k++;
   norm_gate(mi_frame_value(f, "counts"), (int) k, step);
 }
 
@@ -499,6 +500,7 @@ static int starts (const char *x, const char *id, int whole) {
   }
   return n > 0 && (!whole || !id[n]);
 }
+int mi_starts (const char *x, const char *id) { return starts(x, id, 0); }
 
 // norm_id() (R/validate.r), for what as.character() makes one string of.
 int mi_norm_starting (const mi_node *x) {
@@ -558,7 +560,9 @@ static void check_norm (mi_frame_t *f, const mi_node *x) {
       mi_input_error("norm", NULL, "`norm` must be one of %s.", ids);
     }
   }
-  if (f->norm != NORM_NONE) norm_gate(mi_frame_value(f, "counts"), f->norm, NULL);
+  // (normalize(), whose `norm` is all that it does, can't be told to leave it out.)
+  if (f->norm != NORM_NONE)
+    norm_gate(mi_frame_value(f, "counts"), f->norm, strcmp(f->fn, "normalize") == 0 ? mi_text("`norm = '%s'`", mi_norm_id(f->norm)) : NULL);
 }
 
 int mi_any_negative (const mi_frame_t *f) {
@@ -658,10 +662,50 @@ static void check_alpha (mi_frame_t *f, const mi_node *x) {
     mi_input_error("alpha", NULL, "`alpha` must be a single number between %g and %g.", lo, hi);
 }
 
+// identical(x, TRUE) || identical(x, FALSE)
+static int one_flag (const mi_node *x) { return x->type == MI_T_LOGICAL && x->n == 1 && !x->n_attr && x->v.i[0] != MI_NA_INT; }
+
 static void check_bias_corrected (mi_frame_t *f, const mi_node *x) {
-  if (x->type != MI_T_LOGICAL || x->n != 1 || x->n_attr || x->v.i[0] == MI_NA_INT)
-    mi_input_error("bias_corrected", NULL, "`bias_corrected` must be TRUE or FALSE.");
+  if (!one_flag(x)) mi_input_error("bias_corrected", NULL, "`bias_corrected` must be TRUE or FALSE.");
   f->bias_corrected = x->v.i[0];
+}
+
+// Those of rarefy(), which reads the arguments itself: but for `seed`, these only check.
+static void check_drop (mi_frame_t *f, const mi_node *x) {
+  (void) f;
+  if (!one_flag(x)) mi_input_error("drop", NULL, "`drop` must be either TRUE or FALSE.");
+}
+
+static void check_warn (mi_frame_t *f, const mi_node *x) {
+  (void) f;
+  if (!one_flag(x)) mi_input_error("warn", NULL, "`warn` must be either TRUE or FALSE.");
+}
+
+static void check_coverage (mi_frame_t *f, const mi_node *x) {
+  double v;
+  (void) f;
+  if (x->type != MI_T_NULL && (mi_node_attr(x, "dim") || !mi_one_number(x, &v) || v <= 0 || v > 1))
+    mi_input_error("coverage", NULL, "`coverage` must be NULL or a single number greater than 0 and at most 1.");
+}
+
+static void check_depth (mi_frame_t *f, const mi_node *x) {
+  (void) f;
+  if (mi_is_auto(x)) return;
+  int ok = mi_is_numeric(x) && !mi_node_attr(x, "dim") && x->n >= 1;
+  for (size_t k = 0; ok && k < x->n; k++) { double v = number_of(x, k); ok = v >= 1 && v <= INT_MAX && floor(v) == v; }
+  if (!ok) mi_input_error("depth", NULL, "`depth` must be a positive integer, one per sample, or \"auto\".");
+}
+
+static void check_times (mi_frame_t *f, const mi_node *x) {
+  int n;
+  (void) f;
+  if (x->type != MI_T_NULL && (!one_integer(x, &n) || n < 1)) mi_input_error("times", NULL, "`times` must be NULL or a whole number of at least 1.");
+}
+
+static void check_seed (mi_frame_t *f, const mi_node *x) {
+  double lo, hi;
+  limits_of("seed", &lo, &hi);
+  if (!one_integer(x, &f->seed) || f->seed < lo) mi_input_error("seed", NULL, "`seed` must be an integer between %.0f and %.0f.", lo, hi);
 }
 
 // The values of `clust`, besides NULL and FALSE (DIST_CLUST, R/dist_clust.r).
@@ -821,14 +865,20 @@ static const struct {
   { "alpha",          check_alpha },
   { "bias_corrected", check_bias_corrected },
   { "clust",          check_clust },
+  { "coverage",       check_coverage },
   { "cpus",           check_cpus },
   { "cutoff",         check_cutoff },
+  { "depth",          check_depth },
   { "digits",         check_digits },
+  { "drop",           check_drop },
   { "pairs",          check_pairs },
   { "power",          check_power },
   { "q",              check_q },
+  { "seed",           check_seed },
   { "theta",          check_theta },
+  { "times",          check_times },
   { "tree",           check_tree },
+  { "warn",           check_warn },
 };
 #define N_CHECKS (sizeof(CHECKS) / sizeof(CHECKS[0]))
 
