@@ -34,8 +34,17 @@ native_call <- function (fn, ...) {
   else {
     if (has('tree') && inherits(args$tree, 'moxi')) args$tree <- native_record(moxi_tree(args$tree), args$tree)
     if (has('taxa_dm'))            args['taxa_dm'] <- list(native_dm(args$taxa_dm))
-    if ('counts' %in% names(args)) args['counts']  <- list(native_counts(args$counts, 'tree' %in% takes, args[['tree']]))
+    if ('counts' %in% names(args)) {
+      given <- args$counts
+      args['counts'] <- list(native_counts(given, 'tree' %in% takes, args[['tree']]))
+      # What only these read of an object: its taxonomy, and that it is a data frame.
+      if (fn == 'count_rollup' && !is.null(args$counts) && inherits(given, OBJECTS))
+        attr(args$counts, '.taxonomy') <- native_taxonomy(given)
+      if (fn == 'filter_features' && is.data.frame(given) && !is.null(args$counts)) attr(args$counts, '.frame') <- given
+    }
   }
+  if (isS4(args[['basis']])) args$basis <- tryCatch(as.matrix(args$basis), error = function (e) args$basis)
+  if (fn == 'rarefy' && !'warn' %in% names(args)) args$warn <- interactive()   # The default.
   if (is.function(args[['pairs']])) args$pairs <- native_pairs(args)
   if (method %in% METRICS$id)
     for (nm in intersect(intersect(c('alpha', 'power'), takes), names(args))) args[nm] <- list(native_number(args[[nm]]))
@@ -97,6 +106,14 @@ native_counts <- function (counts, treed = FALSE, tree = NULL) {
 
   attr(out, 'tree') <- get0('tree', envir = env, inherits = FALSE)
   native_record(out, counts)
+}
+
+
+# The taxonomy that the object `counts` holds, or NA, as feature_groups_rank()
+# finds it.
+native_taxonomy <- function (counts) {
+  tax <- tryCatch(taxonomy_embedded(counts), mieco_input_error = function (e) if (!identical(e$arg, 'taxonomy')) stop(e))
+  if (is.null(tax)) NA else tax
 }
 
 

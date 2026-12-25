@@ -4490,3 +4490,9 @@
   tests of alpha diversity (`alpha_wilcoxon()` and the others) took every date
   for a missing value before R 4, and every time (`POSIXct`) when one of
   them was at midnight, without a word, and returned empty tests.
+
+* `filter_features()` adds up what it drops (`other = TRUE`) and the table's
+  total (a fractional `total`) with mieco's own sums, the same on every
+  platform: 1 sum in 7,000 of decimals changes, in its last bit, and none of
+  whole numbers. A table of slam's without names, with its samples in columns,
+  got dimnames of the wrong length with `other = TRUE`.

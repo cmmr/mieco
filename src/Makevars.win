@@ -201,7 +201,9 @@ OBJECTS = \
   core/call_clust.o \
   core/call_da_tests.o \
   core/call_letters.o \
+  core/call_log_ratio.o \
   core/call_power.o \
+  core/call_tables.o \
   core/call_text.o \
   core/capda.o \
   core/cca.o \

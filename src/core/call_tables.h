@@ -1,0 +1,34 @@
+// Copyright (c) 2026 mieco authors
+// Licensed under the MIT License: https://opensource.org/license/mit
+//
+// What the functions that return a count table share (call_tables.c,
+// call_log_ratio.c, frame_zeros.c; plans/core_call.md, "Family B1, as built").
+
+#ifndef MIECO_CALL_TABLES_H
+#define MIECO_CALL_TABLES_H
+
+#include "frame_data.h"
+
+// mieco_table() (R/mieco.r): `x`, a node of mi_result_pool()'s, with its record;
+// that of an object, whose samples are in columns, is turned (object_rows()).
+// `norm`: what was done to the counts, or NULL.
+mi_node *mi_table_result(const mi_frame_t *f, mi_node *x, const char *norm);
+
+// Refuses a table of no numbers, or with values that are not finite or are
+// negative: which of these is said by `what`. SUMMED: of the cells given twice,
+// the sum's.
+enum { MI_V_NUMERIC = 1, MI_V_FINITE = 2, MI_V_NONNEG = 4, MI_V_SUMMED = 8 };
+void mi_check_values(const mi_frame_t *f, int what);
+
+// The features and the samples of `counts`.
+int mi_n_features(const mi_frame_t *f);
+int mi_n_samples(const mi_frame_t *f);
+
+// `x`, a value for each, with these names; NULL: none.
+mi_node *mi_named(mi_node *x, const mi_node *names);
+
+// philr_run() (R/philr.r): the coordinates with their attributes. The weights
+// are the arguments, or a string.
+mi_node *mi_philr(mi_frame_t *f, const mi_node *part_weights, const mi_node *ilr_weights);
+
+#endif

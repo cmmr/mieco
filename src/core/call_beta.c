@@ -6,11 +6,10 @@
 // R/assembly_processes.r (beta_mpd() and the like) or R/philr.r, line for line.
 
 #include "call.h"
-#include "frame.h"
+#include "call_tables.h"
 #include "beta_div.h"
 #include "unifrac.h"
 #include "assembly.h"
-#include "philr.h"
 
 
 //======================================================
@@ -341,92 +340,19 @@ static mi_node *dist_result (const mi_frame_t *f, mi_node *d, const char *id) {
 
 
 //======================================================
-// philr_run() (R/philr.r) with the weights of the
-// distance, 'enorm.x.gm.counts' and 'blw.sqrt', and the
-// distances between the coordinates.
+// The distances between philr()'s coordinates, with the
+// weights 'enorm.x.gm.counts' and 'blw.sqrt'.
 //======================================================
 static mi_node *philr_kernel (mi_frame_t *f) {
-
-  static const char *const WHAT = "the PhILR transform";
-
-  // log_ratio_input() (R/log_ratio_transforms.r)
-  mi_check_arg(f, "counts");
-  mi_step_gate(f, "philr", WHAT);
-  mi_check_arg(f, "margin");
-  mi_check_arg(f, "cpus");
-  mi_assert_numeric_counts(f);
-  const mi_node *x = f->counts.values;
-  for (size_t k = 0; k < x->n; k++)
-    if (x->type == MI_T_DOUBLE ? !mi_isfinite(x->v.d[k]) : x->v.i[k] == MI_NA_INT)
-      mi_input_error("counts", NULL, "`counts` must not contain NA, NaN, or infinite values.");
-  int by_row = f->margin == 1;
-  int n = by_row ? f->counts.n_rows : f->counts.n_cols;
-  int D = by_row ? f->counts.n_cols : f->counts.n_rows;
-  if (D < 2) mi_input_error("counts", NULL, "`counts` must have at least 2 features for %s.", WHAT);
-
-  const mi_node *features = mi_table_names(&f->counts, 3 - f->margin), *tree = f->tree_node;
-  mi_cut_tree_t  tr;
-  mi_cut_tree(tree ? tree : mi_node_null(NULL), features ? features->v.s : NULL, D, &tr);
-  const philr_tree_t *t = &tr.t;
-
-  double pc = mi_log_pseudocount(f, mi_frame_value(f, "pseudocount"), WHAT, 1);
-  if ((double) n * (D - 1) > 1e8)   // # nocov start: a table of gigabytes
-    mi_warning("The result is a dense %d x %s matrix (%.1f GB).", n, mi_as_character(D - 1), (double) n * (D - 1) * 8 / 1e9);
-                                    // # nocov end
-  if (tr.whole.length) { f->tree = tr.whole; mi_warn_unrooted(f); }
-  if (t->n_poly > 0)
-    mi_warning(
-      "`tree` has %d %s with more than two children; resolved with zero-length branches, as ape::multi2di(random = FALSE) "
-      "does. Resolve the tree first to choose how.", t->n_poly, t->n_poly == 1 ? "node" : "nodes" );
-
-  // philr_part_weights()
-  init_n_ptrs(10);
-  ecomatrix_t *em = mi_table_matrix(&f->counts, f->margin);
-  double      *st = (double *) mi_alloc((size_t) D, 4 * sizeof(double));
-  double      *p  = (double *) mi_alloc((size_t) D, sizeof(double));
-  philr_stats(em, pc, st);
-  free_all();
-  int         n_bad = 0;
-  const char *bad   = "";
-  for (int j = 0; j < D; j++) {
-    p[j] = sqrt(st[j + (size_t) D]) / st[j] * exp(st[j + 2 * (size_t) D]);
-    if (mi_isfinite(p[j]) && p[j] > 0) continue;
-    if (n_bad++ < 5) bad = mi_text("%s%s\"%s\"", bad, n_bad > 1 ? ", " : "", label_of(features, j));
-  }
-  if (n_bad) {
-    if (n_bad > 5) bad = mi_text("%s, and %d more", bad, n_bad - 5);
-    mi_input_error(
-      "part_weights", NULL, "`part_weights = \"enorm.x.gm.counts\"` gives weights that are not positive numbers (%s). "
-      "Remove them, or choose other weights.", bad );
-  }
-
-  // philr_ilr_weights()
-  int     ni = t->ni;
-  double *w  = (double *) mi_alloc((size_t) ni, sizeof(double));
-  for (int j = 0; j < ni; j++) {
-    if (mi_isnan(t->blw[j]))
-      mi_input_error(
-        "ilr_weights", NULL, "`ilr_weights = \"blw.sqrt\"` needs `tree` to have branch lengths, with none missing and at "
-        "least one positive." );
-    w[j] = sqrt(t->blw[j]);
-  }
-
+  const mi_node *x = mi_philr(f, mi_node_string(NULL, "enorm.x.gm.counts"), mi_node_string(NULL, "blw.sqrt"));
   mi_check_arg(f, "pairs");
   mi_check_arg(f, "clust");
-
-  // The coordinates, in the table's orientation, take its place.
-  if ((double) n * ni > INT_MAX) mi_error("%d samples have too many coordinates.", n); // # nocov
-  double *coords = (double *) mi_alloc((size_t) n * (size_t) ni, sizeof(double));
+  if (x->n > INT_MAX) mi_error("%d samples have too many coordinates.", mi_n_samples(f)); // # nocov
+  mi_table_t t;
+  mi_table_read(x, &t);
   init_n_ptrs(10);
-  em = mi_table_matrix(&f->counts, f->margin);
-  philr_coords(em, f->margin, t->c1, t->c2, tr.col, p, w, pc, f->cpus, coords);
-  free_all();
-
-  init_n_ptrs(10);
-  em_values_t v = { coords, NULL };
-  em = ecomatrix_from_dense(v, n * ni, by_row ? n : ni, by_row ? ni : n, f->margin);
-  mi_node *d = new_dist(n, mi_table_names(&f->counts, f->margin));
-  beta_div(BDIV_EUCLIDEAN, em, NORM_NONE, 0, f->pairs, f->n_pairs, f->cpus, 0, d->v.d);
+  mi_node *d = new_dist(mi_n_samples(f), mi_table_names(&f->counts, f->margin));
+  beta_div(BDIV_EUCLIDEAN, mi_table_matrix(&t, f->margin), NORM_NONE, 0, f->pairs, f->n_pairs, f->cpus, 0, d->v.d);
   free_all();
   return d;
 }

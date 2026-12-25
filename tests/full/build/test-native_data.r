@@ -143,7 +143,7 @@ if (!l10n_info()[['UTF-8']]) fg$text <- replace(fg$text, 5:6, c('E', 'e'))
 for (nm in names(fg)) for (f in list(NULL, paste0('f', 1:7))) expect_true(
   same_table(rollup_groups(fg[[nm]], f, 7L), native_call('.feature_groups', feature_groups = fg[[nm]], features = f, p = 7L)), info = nm )
 # The name of a rank: of the taxonomy that the table carries.
-carried <- structure(matrix(1, 2, 3), taxonomy = tax)
+carried <- structure(matrix(1, 2, 3), .taxonomy = tax)
 expect_identical(native_call('.feature_groups', feature_groups = 'phylum', counts = carried, features = c('f3', 'f1', 'f2'), p = 3L),
                  rollup_groups(c(f3 = NA, f1 = 'Firmicutes', f2 = NA), c('f3', 'f1', 'f2'), 3L))
 expect_error(native_call('.feature_groups', feature_groups = 'Genus', counts = carried, p = 3L),

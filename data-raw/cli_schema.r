@@ -11,9 +11,12 @@
 # tests/full/build/test-cli_c.r fails while a file is stale.
 
 # Native functions that the program in C does not run yet (plans/cli_native.md:
-# splits that are not the basic one, the zeros' methods, a result as an input).
+# splits that are not the basic one, the zeros' methods, a result as an input,
+# tables as results).
 # tests/full/cli_c.r has the same list. Empty it as the program learns them.
-CLI_C_LATER <- c('da_wilcoxon', 'da_ttest', 'alpha_cor', 'pairwise_letters', 'alpha_power')
+CLI_C_LATER <- c('da_wilcoxon', 'da_ttest', 'alpha_cor', 'pairwise_letters', 'alpha_power',
+                 'normalize', 'rarefy', 'qmp_scale', 'qmp_rarefy', 'count_rollup', 'filter_features', 'percentile_norm', 'alr', 'ilr', 'philr',
+                 'replace_zeros', 'replace_zeros_mult', 'replace_zeros_czm', 'replace_zeros_gbm', 'replace_zeros_sq', 'replace_zeros_bl')
 
 cli_schema_c <- function () {
 
