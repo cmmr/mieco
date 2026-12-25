@@ -3,7 +3,7 @@
 #
 # The p-values follow scipy.stats.pearsonr(), spearmanr() and
 # kendalltau(method = 'asymptotic') (SciPy 1.18, BSD-3; see
-# src/cross_assoc.c and inst/COPYRIGHTS).
+# src/core/cross_assoc.c and inst/COPYRIGHTS).
 
 
 # Display names of cross_assoc()'s methods, keyed by its `method` attribute.

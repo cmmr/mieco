@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/diablo.c gives its bindings (R's: src/diablo.c).
+// What core/diablo.c gives its bindings (R's: src/r_diablo.c).
 
 #ifndef MIECO_DIABLO_H
 #define MIECO_DIABLO_H

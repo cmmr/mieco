@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/ecomatrix.c gives its bindings (R's: src/ecomatrix.c): a count
+// What core/ecomatrix.c gives its bindings (R's: src/r_ecomatrix.c): a count
 // table (ecomatrix_t, mieco_core.h) from plain arrays, with every check of
 // them. Samples are the rows (margin 1) or the columns (margin 2).
 //

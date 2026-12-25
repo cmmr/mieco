@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/dca.c gives its bindings (R's: src/dca.c).
+// What core/dca.c gives its bindings (R's: src/r_dca.c).
 
 #ifndef MIECO_DCA_H
 #define MIECO_DCA_H

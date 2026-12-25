@@ -2,7 +2,7 @@
 # Licensed under the MIT License: https://opensource.org/license/mit
 #
 # Follows bioenv() from scikit-bio, copyright (c) 2013--, scikit-bio
-# development team, under the BSD 3-Clause License; see src/bioenv.c and
+# development team, under the BSD 3-Clause License; see src/core/bioenv.c and
 # inst/COPYRIGHTS for its terms.
 
 

@@ -421,7 +421,7 @@ alpha_clme_details <- function (
 
 #------------------------------------------------------------------------------
 # alpha_clme()'s work: the model, the patterns, the fits and bootstrap in C
-# (src/alpha_clme.c), the tables.
+# (src/core/alpha_clme.c), the tables.
 #------------------------------------------------------------------------------
 alpha_clme_fit <- function (env, xname, boot_index) {
 

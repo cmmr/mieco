@@ -22,7 +22,7 @@ data-raw/expected/oplsda.r folds them into tests/full/expected/oplsda.rds,
 so that the tests need no Python.
 
 Prerequisites: Python 3 with numpy, pandas, scikit-learn 1.9.1 and pyopls
-20.3.post1 (the version the C code in src/oplsda.c was ported from):
+20.3.post1 (the version the C code in src/core/oplsda.c was ported from):
 
     Rscript data-raw/expected/oplsda.r
     python data-raw/expected/oplsda.py

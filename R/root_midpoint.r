@@ -1,7 +1,7 @@
 # Copyright (c) 2026 mieco authors
 # Licensed under the MIT License: https://opensource.org/license/mit
 #
-# root_midpoint() wraps C_root_midpoint() (src/root_midpoint.c), a C port of
+# root_midpoint() wraps C_root_midpoint() (src/core/root_midpoint.c), a C port of
 # TreeNode.root_at_midpoint() from scikit-bio 0.7.4; see plans/root_midpoint.md.
 # Those ported parts are under scikit-bio's license:
 #

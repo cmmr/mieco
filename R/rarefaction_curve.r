@@ -5,7 +5,7 @@
 # the resampling design (each depth and iteration rarefied, then every
 # metric computed from that table) follow q2-diversity's alpha-rarefaction
 # (BSD-3, (c) 2016-2026 QIIME 2 development team). No code is ported. The
-# closed forms (src/rarefaction_curve.c) are written from Hurlbert (1971),
+# closed forms (src/core/rarefaction_curve.c) are written from Hurlbert (1971),
 # Heck et al. (1975), Chao & Jost (2012) and Chao et al. (2014). See
 # plans/rarefaction_curves.md.
 

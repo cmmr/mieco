@@ -46,7 +46,7 @@
 //     normFactor / 1000, from src/core/norm_css.c's port of metagenomeSeq
 //     (Artistic-2.0, see that file) with cumNormStat()'s rules
 //     (CSS_STAT); tmm (TMMnorm(): edgeR's TMM), x / E * mean(E), E = N f
-//     the effective library sizes, from src/size_factors.c's TMM.
+//     the effective library sizes, from src/core/size_factors.c's TMM.
 //   * The transforms, per feature: log2 with zeros replaced by half the
 //     feature's smallest positive value; logit, log(x / (1 - x)) with
 //     non-finite values set to 0; arcsine square root.

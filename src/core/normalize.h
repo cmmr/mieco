@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/normalize.c gives its bindings (R's: src/normalize.c).
+// What core/normalize.c gives its bindings (R's: src/r_normalize.c).
 
 #ifndef MIECO_NORMALIZE_H
 #define MIECO_NORMALIZE_H

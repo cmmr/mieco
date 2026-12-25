@@ -3,7 +3,7 @@
 #
 # random_forest(): random forests for classification and regression. The
 # trees, forest, bootstrap, out-of-bag predictions and impurity importances
-# are ported from scikit-learn 1.9.1 (BSD-3) in src/random_forest.c; the
+# are ported from scikit-learn 1.9.1 (BSD-3) in src/core/random_forest.c; the
 # workflow (cross-validation, mean importances over folds, the accuracy
 # summary and ROC averages) follows q2-sample-classifier 2026.10.0 (BSD-3:
 # Copyright (c) 2017-2026, QIIME 2 development team; see inst/COPYRIGHTS),

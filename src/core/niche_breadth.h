@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/niche_breadth.c gives its bindings (R's: src/niche_breadth.c).
+// What core/niche_breadth.c gives its bindings (R's: src/r_niche_breadth.c).
 
 #ifndef MIECO_NICHE_BREADTH_H
 #define MIECO_NICHE_BREADTH_H

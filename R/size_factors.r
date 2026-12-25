@@ -4,7 +4,7 @@
 # The CSS factors come from src/norm_css.c, a port of metagenomeSeq's
 # cumNormStatFast() and calcNormFactors() (Artistic License 2.0; see that
 # file and inst/COPYRIGHTS). TMM, RLE and GMPR are written clean room
-# (src/size_factors.c).
+# (src/core/size_factors.c).
 
 
 

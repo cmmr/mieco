@@ -5,7 +5,7 @@
 # the papers cited below. The implementations (Yuan et al.'s scripts and
 # ggClusterNet, unlicensed; igraph, GPL) were run for their outputs only;
 # none of their source was read. See plans/network_roles.md and
-# src/network_robustness.c.
+# src/core/network_robustness.c.
 
 
 

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/decontam.c gives its bindings (R's: src/decontam.c).
+// What core/decontam.c gives its bindings (R's: src/r_decontam.c).
 
 #ifndef MIECO_DECONTAM_H
 #define MIECO_DECONTAM_H

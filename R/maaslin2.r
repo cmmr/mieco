@@ -3,10 +3,10 @@
 #
 # maaslin2() is a port of MaAsLin 2 (Maaslin2 1.28.0, Bioconductor; MIT,
 # Copyright (c) 2018 Harvard School of Public Health; the notice is in
-# src/maaslin2.c and inst/COPYRIGHTS): R/Maaslin2.R Maaslin2()'s option
+# src/core/maaslin2.c and inst/COPYRIGHTS): R/Maaslin2.R Maaslin2()'s option
 # checks and order of steps, R/fit.R fit.data()'s intercept dropping and
 # joint adjustment, restructured for mieco (see plans/maaslin2.md). The
-# filters, normalizations, transforms and fits are in src/maaslin2.c.
+# filters, normalizations, transforms and fits are in src/core/maaslin2.c.
 
 #' Multivariable Association with Linear Models (MaAsLin 2)
 #'

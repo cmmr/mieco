@@ -5,7 +5,7 @@
 # GeographicLib's C code (Karney 2013, MIT), vendored unmodified in
 # src/geographiclib/. geosphere, geodist and fields were run only to check
 # the outputs (data-raw/expected/geo_dist.r). The computation is in
-# src/geo_dist.c.
+# src/core/geo_dist.c.
 
 
 

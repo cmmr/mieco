@@ -9,13 +9,13 @@
 # _constrain_est_identity(), _safe_inverse_spd(), _l_infty()) and
 # struc_zero() from scikit-bio 0.7.4 (skbio/stats/composition/
 # _ancombc.py), Copyright (c) 2013--, scikit-bio development team, under the
-# BSD-3 license given in src/ancombc.c and inst/COPYRIGHTS. scikit-bio's
+# BSD-3 license given in src/core/ancombc.c and inst/COPYRIGHTS. scikit-bio's
 # code is itself derived from the R package ANCOMBC, Copyright (c) Huang
 # Lin, under the Artistic License 2.0 (full text in inst/COPYRIGHTS). This
 # file is a modified version of that code (Artistic License 2.0, section
-# 4): the bootstraps draw from mieco's PCG samplers (src/rng_dist.c), not
+# 4): the bootstraps draw from mieco's PCG samplers (src/core/rng_dist.c), not
 # NumPy's or R's; the trend test's constrained estimates come from a QP
-# solver written for mieco (src/ancombc.c) in place of SLSQP or
+# solver written for mieco (src/core/ancombc.c) in place of SLSQP or
 # quadprog; comparisons are labelled with level names; a fit's grouping can
 # be replaced; and the results are mieco's per-feature tables. The
 # user-visible differences are listed under "Differences from scikit-bio

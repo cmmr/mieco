@@ -132,7 +132,9 @@ which moves it, renames what it took from R's headers (`R_alloc()` to
 `mi_alloc()`, `error()` to `mi_error()`, `NA_REAL` to `MI_NA_REAL`, ...),
 and rewrites `src/core/SOURCES` and both Makevars' lists of objects.
 
-**A file with `.Call` entry points** is split in two, of the same name:
+**A file with `.Call` entry points** is split in two, the glue's name
+beginning with `r_` (since 2026-12-25: two files of one name were
+hard to tell apart in an editor and in a compiler's messages):
 
 - `src/core/<name>.c`, the kernel: everything that computes. It includes
   `mieco_core.h` and nothing of R's. Where the `SEXP` function read its
@@ -140,7 +142,7 @@ and rewrites `src/core/SOURCES` and both Makevars' lists of objects.
   result, the kernel gets one function that takes plain C (pointers,
   lengths, numbers, the core's structs) and does the same, declared in
   `mieco_core.h` under the file's heading.
-- `src/<name>.c`, the glue: `#include "mieco.h"`, and the `SEXP`
+- `src/r_<name>.c`, the glue: `#include "mieco.h"`, and the `SEXP`
   functions alone, each of which reads R's objects, calls the kernel and
   builds R's result. `src/init.c` and the R code don't change.
 - Run `sh data-raw/to_core.sh` with no file, or
@@ -1021,3 +1023,6 @@ For the owner; none is settled.
   paired differences tie when only rounding separates them; zeros ranked
   at every size ([core_wilcoxon.md](core_wilcoxon.md), "Decided"). To be
   built after the doubles-only change.
+- 2026-12-25: **the glue files are `src/r_<name>.c`** (136 renamed, at
+  the owner's word); the kernel keeps `src/core/<name>.c`. Paths in
+  `inst/COPYRIGHTS` and in comments follow.

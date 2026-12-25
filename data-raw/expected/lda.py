@@ -15,7 +15,7 @@ them into tests/full/expected/lda.rds, so that the tests need no
 Python.
 
 Prerequisites: Python 3 with numpy, pandas and scikit-learn 1.9.1 (the
-version the C code in src/lda.c was ported from):
+version the C code in src/core/lda.c was ported from):
 
     Rscript data-raw/expected/lda.r
     python data-raw/expected/lda.py

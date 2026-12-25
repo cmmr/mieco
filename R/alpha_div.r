@@ -4,7 +4,7 @@
 # The metrics dominance(), gini(), goods_coverage(), heip(), hill(),
 # mcintosh_evenness(), pielou(), renyi(), simpson_evenness(), strong() and
 # tsallis(), and chao1()'s bias correction, follow skbio.diversity.alpha
-# (scikit-bio 0.7.4), whose formulas and edge cases src/alpha_div.c ports;
+# (scikit-bio 0.7.4), whose formulas and edge cases src/core/alpha_div.c ports;
 # bwpd() is a modified port of scikit-bio 0.7.4's _phydiv()
 # (skbio/diversity/alpha/_pd.py), always unrooted, with `theta` for its
 # `weight` (see plans/phylo_hill.md). Both under this licence:

@@ -2,8 +2,8 @@
 # Licensed under the MIT License: https://opensource.org/license/mit
 #
 # core_occupancy(): abundance-occupancy core prioritization (Shade &
-# Stopnisek 2019), with src/core_occupancy.c for the Bray-Curtis curve and
-# core_features()' kernel (src/feature_prevalence.c) for occupancy and mean
+# Stopnisek 2019), with src/core/core_occupancy.c for the Bray-Curtis curve and
+# core_features()' kernel (src/core/feature_prevalence.c) for occupancy and mean
 # abundance. Ported from ShadeLab's script/Core_prioritizing_script.R
 # (PAPER_Shade_CurrOpinMicro, commit 5d221ff), restructured for mieco (see
 # plans/core_occupancy.md):

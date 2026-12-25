@@ -4,7 +4,7 @@
 # replace_zeros_mult() follows multi_replace() and closure() from
 # scikit-bio 0.7.4 (skbio/stats/composition/_base.py), Copyright (c) 2013--,
 # scikit-bio development team, under the BSD-3 license given in
-# src/replace_zeros.c and inst/COPYRIGHTS.
+# src/core/replace_zeros.c and inst/COPYRIGHTS.
 #
 # replace_zeros_czm(), _gbm(), _sq() and _bl() are a clean-room
 # implementation of zCompositions' cmultRepl() methods (GPL): their formulas
@@ -597,7 +597,7 @@ replace_zeros_czm <- function (
 
 
 # The shared body of replace_zeros_czm(), _gbm(), _sq() and _bl(), with the
-# caller's `counts` and `margin`. See src/replace_zeros.c for the formulas.
+# caller's `counts` and `margin`. See src/core/replace_zeros.c for the formulas.
 cmult_replace <- function (
     method, frac, threshold = 0.5, adjust = TRUE, env = parent.frame() ) {
 

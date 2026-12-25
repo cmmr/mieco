@@ -34,7 +34,7 @@
 #   OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 #   OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #
-# The tree handling (src/rpca_phylo.c) also follows scikit-bio 0.7.4 and iow
+# The tree handling (src/core/rpca_phylo.c) also follows scikit-bio 0.7.4 and iow
 # 1.0.8 (BSD-3); see that file and inst/COPYRIGHTS.
 
 

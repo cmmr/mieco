@@ -28,7 +28,7 @@
 #   intercept  0-based column of the intercept, or -1.
 #   factors    One integer vector per factor with a main-effect term, for
 #              C_ancombc: c(standard, rebase, L, level_col, codes) (see
-#              src/ancombc.c).
+#              src/core/ancombc.c).
 #   data       `data`, one row per sample (with `group` from `groups`
 #              values), its formula's variables as used.
 #   terms      The model frame's terms, whose `predvars` hold a spline's

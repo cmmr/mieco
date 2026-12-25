@@ -1,7 +1,7 @@
 # Copyright (c) 2026 mieco authors
 # Licensed under the MIT License: https://opensource.org/license/mit
 #
-# combat(): an R and C port (with src/batch_combat.c) of ComBat() and
+# combat(): an R and C port (with src/core/batch_combat.c) of ComBat() and
 # its helpers from sva 3.60.0 (R/ComBat.R, R/helper.R), restructured for
 # mieco, see plans/batch_correction.md.
 #
@@ -16,7 +16,7 @@
 #   This file is a modified version of that code (Artistic License 2.0,
 #   section 4), distributed as part of the package mieco, which is not
 #   sva and doesn't prevent sva from being installed. How it differs: the
-#   computation is done in C (src/batch_combat.c, which lists its own
+#   computation is done in C (src/core/batch_combat.c, which lists its own
 #   differences); `counts` is samples x features by default (`margin`) and
 #   may be any of mieco's table types, optionally normalised first (`norm`
 #   'clr' or 'log'); `batch` and the covariates (a `formula` over `data`,

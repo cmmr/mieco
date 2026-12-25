@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/prune_tree.c gives its bindings (R's: src/prune_tree.c).
+// What core/prune_tree.c gives its bindings (R's: src/r_prune_tree.c).
 
 #ifndef MIECO_PRUNE_TREE_H
 #define MIECO_PRUNE_TREE_H

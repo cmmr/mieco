@@ -4,7 +4,7 @@
 # moran_i() follows esda 2.10.0's Moran (esda/moran.py): its statistic,
 # expected value, variances under normality and randomisation, and analytic
 # p-values; and libpysal 4.15.1's weight transformations and the sums s0, s1
-# and s2 (libpysal/weights/weights.py), which src/moran_i.c computes. Those
+# and s2 (libpysal/weights/weights.py), which src/core/moran_i.c computes. Those
 # sources are under this license:
 #
 #   esda: Copyright 2018 PySAL Developers.

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/ancom.c gives its bindings (R's: src/ancom.c).
+// What core/ancom.c gives its bindings (R's: src/r_ancom.c).
 
 #ifndef MIECO_ANCOM_H
 #define MIECO_ANCOM_H

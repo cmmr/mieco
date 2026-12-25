@@ -4,7 +4,7 @@
 # ancom() follows ancom(), _log_compare(), _adjust_pvalues() and
 # _check_grouping() from scikit-bio 0.7.4 (skbio/stats/composition/_ancom.py
 # and _utils.py), Copyright (c) 2013--, scikit-bio development team, under
-# the BSD-3 license given in src/ancom.c and inst/COPYRIGHTS.
+# the BSD-3 license given in src/core/ancom.c and inst/COPYRIGHTS.
 
 
 

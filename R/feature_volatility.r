@@ -5,7 +5,7 @@
 # (regress_samples(): split_table(), fit_regressor(), the accuracy of the
 # held-out samples' predictions), with its recursive feature elimination
 # (_rfecv_feature_selection()). The random forest is random_forest()'s
-# (src/random_forest.c: scikit-learn 1.9.1), the recursive feature
+# (src/core/random_forest.c: scikit-learn 1.9.1), the recursive feature
 # elimination is scikit-learn's RFECV (rf_rfe() in R/random_forest.r), and
 # the train/test split is scikit-learn's train_test_split() (ShuffleSplit)
 # with PCG draws (scikit-learn: BSD-3, Copyright (c) 2007-2026 The

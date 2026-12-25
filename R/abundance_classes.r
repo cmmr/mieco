@@ -4,7 +4,7 @@
 # abundance_classes(): abundant, rare, and conditionally rare or abundant
 # taxa, by the published thresholds (Dai et al. 2016; Chen et al. 2019; see
 # plans/abundance_classes.md). One pass of core_features()' kernel,
-# C_feature_prevalence() (src/feature_prevalence.c), gives each feature's
+# C_feature_prevalence() (src/core/feature_prevalence.c), gives each feature's
 # number of samples at or above each threshold, its smallest and largest
 # relative abundance, and its sum; the classes follow from those.
 

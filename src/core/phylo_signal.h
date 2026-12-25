@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/phylo_signal.c gives its bindings (R's: src/phylo_signal.c).
+// What core/phylo_signal.c gives its bindings (R's: src/r_phylo_signal.c).
 
 #ifndef MIECO_PHYLO_SIGNAL_H
 #define MIECO_PHYLO_SIGNAL_H

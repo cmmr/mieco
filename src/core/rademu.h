@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/rademu.c gives its bindings (R's: src/rademu.c).
+// What core/rademu.c gives its bindings (R's: src/r_rademu.c).
 
 #ifndef MIECO_RADEMU_H
 #define MIECO_RADEMU_H

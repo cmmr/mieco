@@ -5,7 +5,7 @@
 # ilr_basis()) follow alr(), ilr(), _gram_schmidt_basis(), sbp_basis() and
 # _check_basis() from scikit-bio 0.7.4 (skbio/stats/composition/_base.py),
 # Copyright (c) 2013--, scikit-bio development team, under the BSD-3 license
-# given in src/log_ratio_transforms.c and inst/COPYRIGHTS.
+# given in src/core/log_ratio_transforms.c and inst/COPYRIGHTS.
 
 
 

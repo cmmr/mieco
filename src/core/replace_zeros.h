@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/replace_zeros.c gives its bindings (R's: src/replace_zeros.c).
+// What core/replace_zeros.c gives its bindings (R's: src/r_replace_zeros.c).
 
 #ifndef MIECO_REPLACE_ZEROS_H
 #define MIECO_REPLACE_ZEROS_H

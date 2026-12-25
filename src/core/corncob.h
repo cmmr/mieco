@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/corncob.c gives its bindings (R's: src/corncob.c).
+// What core/corncob.c gives its bindings (R's: src/r_corncob.c).
 
 #ifndef MIECO_CORNCOB_H
 #define MIECO_CORNCOB_H

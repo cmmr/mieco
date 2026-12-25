@@ -5,7 +5,7 @@
 # Levins' niche breadth and its relatives (Levins 1968; Hurlbert 1978;
 # Feinsinger et al. 1981), the generalist / specialist classification by a
 # null model (as EcolUtils' spec.gen() does it), and the community mean,
-# with src/niche_breadth.c and the count null models of src/null_models.c.
+# with src/core/niche_breadth.c and the count null models of src/null_models.c.
 #
 # The indices (B, its standardized form B_A, Shannon breadth), states as
 # groups of samples with their values averaged, and the abundance-weighted
@@ -44,7 +44,7 @@
 
 
 
-# The indices, in the order of src/niche_breadth.c's codes, with display
+# The indices, in the order of src/core/niche_breadth.c's codes, with display
 # names.
 NICHE_INDICES <- c(
   levins     = "Levins' B",
@@ -54,7 +54,7 @@ NICHE_INDICES <- c(
   feinsinger = "Feinsinger's PS",
   occurrence = 'Occurrence' )
 
-# Per-sample normalizations (src/niche_breadth.c's codes).
+# Per-sample normalizations (src/core/niche_breadth.c's codes).
 NICHE_NORMS <- c(none = 0L, percent = 1L, chord = 2L, hellinger = 3L, binary = 4L)
 
 # Null models (src/null_models.c's codes), and accepted spellings.

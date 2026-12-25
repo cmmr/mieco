@@ -3,7 +3,7 @@
 #
 # The rotation follows scipy.linalg.orthogonal_procrustes(), and the
 # symmetric statistic scipy.spatial.procrustes(), from SciPy 1.18.1
-# (BSD-3-Clause; see src/procrustes.c and inst/COPYRIGHTS).
+# (BSD-3-Clause; see src/core/procrustes.c and inst/COPYRIGHTS).
 
 
 

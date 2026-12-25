@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/batch_conqur.c gives its bindings (R's: src/batch_conqur.c).
+// What core/batch_conqur.c gives its bindings (R's: src/r_batch_conqur.c).
 
 #ifndef MIECO_BATCH_CONQUR_H
 #define MIECO_BATCH_CONQUR_H

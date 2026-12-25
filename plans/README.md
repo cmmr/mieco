@@ -28,9 +28,9 @@ particular), **the per-method plans and this README win.**
   only to a different random seed are fine.
 - **Less CPU time and memory:** multithreaded C (pthreads) through
   `run_parallel()` in `src/core/parallel.c`, which uses a persistent thread pool.
-  Keep sparse tables sparse (`src/ecomatrix.c` reads every supported table
+  Keep sparse tables sparse (`src/core/ecomatrix.c` reads every supported table
   type), and never form an n × n matrix when a packed triangle or a
-  matrix-free product will do (see `src/pcoa.c` and `src/core/lanczos.c`).
+  matrix-free product will do (see `src/core/pcoa.c` and `src/core/lanczos.c`).
 - **Deterministic:** the same inputs and `seed` give bit-identical results
   on every run and for **any `cpus`**.
   - Split work into pieces that don't depend on the thread count.
@@ -98,7 +98,7 @@ particular), **the per-method plans and this README win.**
   outputs*.
 - When you port code:
   - put its copyright and license text in the ported C file's header (as
-    `src/nmds.c` does for scikit-learn);
+    `src/core/nmds.c` does for scikit-learn);
   - add a `Files:` stanza to `inst/COPYRIGHTS`;
   - add a `ctb`/`cph` person to `Authors@R` in `DESCRIPTION` if the source
     isn't already credited.
@@ -127,7 +127,7 @@ particular), **the per-method plans and this README win.**
 | What | Where |
 |:-----|:------|
 | R function and roxygen docs | `R/<name>.r` (one file per method or family) |
-| C code | What computes: `src/core/<name>.c`, with nothing of R's (declarations in `src/core/mieco_core.h`; list the file with `sh data-raw/to_core.sh`). Its `.Call` entry points: `src/<name>.c`, registered in `src/init.c` (declarations that take a `SEXP` in `src/mieco.h`). See [core_library.md](core_library.md), "How a file moves into the core" |
+| C code | What computes: `src/core/<name>.c`, with nothing of R's (declarations in `src/core/mieco_core.h`; list the file with `sh data-raw/to_core.sh`). Its `.Call` entry points: `src/r_<name>.c`, registered in `src/init.c` (declarations that take a `SEXP` in `src/mieco.h`). See [core_library.md](core_library.md), "How a file moves into the core" |
 | Exports | `NAMESPACE` **by hand**: it is not roxygen-managed |
 | Rd files | Generated: never edit `man/*.Rd` by hand. Run `roxygen2::roxygenise()` once, after the roxygen comments are final, and commit whatever it writes (see "Tooling") |
 | Reference index | `pkgdown/_pkgdown.yml` (the Ordination or Hypothesis Tests section) |
@@ -160,7 +160,7 @@ particular), **the per-method plans and this README win.**
     the same way for every test.
   - `perm_p()` and `perm_z()` compute p-values and z-scores.
 - **Permutations:** `perm_matrix()` in `R/design.r` turns `permutations`
-  (a count or a matrix) into a matrix, and `src/permute.c` (`perm_source_*`)
+  (a count or a matrix) into a matrix, and `src/core/permute.c` (`perm_source_*`)
   generates permutations reproducibly, with `strata`. A supplied matrix
   makes p-values comparable exactly with vegan's.
 - **Metadata and formulas:**
@@ -177,7 +177,7 @@ particular), **the per-method plans and this README win.**
   DEFAULT_COLUMNS()`. A column that is named is used.
 - **Constrained ordination:** `R/dbrda.r` (`constrained_ord()`,
   `dbrda_core()`, `dbrda_r_squared()`, `dbrda_centroids()`) and
-  `src/dbrda.c`.
+  `src/core/dbrda.c`.
 - **JSON, and numbers as text:** `R/cli_json.r` has a strict reader
   (`json_parse()`), a writer (`json_text()`), an R object as JSON without
   loss (`node_write()`, `node_read()`), and `number_text()` and `strtod()`,
@@ -198,7 +198,7 @@ particular), **the per-method plans and this README win.**
   rclr).
 - **Group kernels:** `src/core/group_kernel.h`, the within- and between-group
   distance sums that mrpp, anosim and permdisp share.
-- **The uwot SGD port:** `src/umap.c`, which follows uwot's BSD-2 C++
+- **The uwot SGD port:** `src/core/umap.c`, which follows uwot's BSD-2 C++
   headers.
 
 

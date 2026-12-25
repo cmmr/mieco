@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/phylo_structure.c gives its bindings (R's: src/phylo_structure.c).
+// What core/phylo_structure.c gives its bindings (R's: src/r_phylo_structure.c).
 
 #ifndef MIECO_PHYLO_STRUCTURE_H
 #define MIECO_PHYLO_STRUCTURE_H

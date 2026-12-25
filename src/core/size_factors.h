@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/size_factors.c gives its bindings (R's: src/size_factors.c).
+// What core/size_factors.c gives its bindings (R's: src/r_size_factors.c).
 
 #ifndef MIECO_SIZE_FACTORS_H
 #define MIECO_SIZE_FACTORS_H

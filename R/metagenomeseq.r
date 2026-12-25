@@ -1,5 +1,5 @@
 # metagenomeseq() and metagenomeseq_zig(): R side of a port of
-# metagenomeSeq's fitFeatureModel() and fitZig() (src/metagenomeseq.c).
+# metagenomeSeq's fitFeatureModel() and fitZig() (src/core/metagenomeseq.c).
 #
 # Port of fitFeatureModel(), fitZeroLogNormal(), fitZig() and MRcoefs()
 # from metagenomeSeq 1.56.0; restructured for mieco (the limma, glmnet
@@ -527,7 +527,7 @@ mgs_input <- function (env) {
   info
 }
 
-# limma's warnings about zero variances (src/ebayes.c's flags), as
+# limma's warnings about zero variances (src/core/ebayes.c's flags), as
 # ebayes_squeeze().
 mgs_eb_warn <- function (flags) {
   if (bitwAnd(flags, 2L))

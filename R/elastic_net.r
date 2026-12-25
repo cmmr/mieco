@@ -3,7 +3,7 @@
 #
 # elastic_net(): lasso / elastic-net regression on normalized features, by
 # coda_lasso()'s port of zeroSum 2.0.7's solver, lambda path and CV driver
-# (MIT: Copyright (c) 2019 Thorsten Rehberg; see src/coda_lasso.c and
+# (MIT: Copyright (c) 2019 Thorsten Rehberg; see src/core/coda_lasso.c and
 # inst/COPYRIGHTS) without the zero-sum constraint. glmnet and SIAMCAT
 # (GPL) were used for outputs only.
 

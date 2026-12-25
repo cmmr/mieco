@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/valencia.c gives its bindings (R's: src/valencia.c).
+// What core/valencia.c gives its bindings (R's: src/r_valencia.c).
 
 #ifndef MIECO_VALENCIA_H
 #define MIECO_VALENCIA_H

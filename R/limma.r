@@ -540,7 +540,7 @@ limma_details <- function (counts, ..., voom = TRUE) {
 
 
 #------------------------------------------------------------------------------
-# limma's squeezeVar(var, df, covariate) (src/ebayes.c), with its
+# limma's squeezeVar(var, df, covariate) (src/core/ebayes.c), with its
 # warnings. For limma(), limma_voom(), edger() and metagenomeseq().
 # method: 'legacy' (fitFDist(), limma's eBayes(legacy = TRUE)), 'unequal'
 # (fitFDistUnequalDF1(), limma 4's default for unequal df) or 'robust'

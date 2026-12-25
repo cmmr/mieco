@@ -1,12 +1,12 @@
 # Copyright (c) 2026 mieco authors
 # Licensed under the MIT License: https://opensource.org/license/mit
 #
-# mmuphin(): an R and C port (with src/batch_mmuphin.c) of
+# mmuphin(): an R and C port (with src/core/batch_mmuphin.c) of
 # adjust_batch() and its helpers from MMUPHin 2.0.0 (R/adjust_batch.R,
 # R/helpers_adjust_batch.R, R/helpers.R; identical in MMUPHin 1.16.0),
 # restructured for mieco, see plans/batch_correction.md. MMUPHin is
 # Copyright (c) 2019 Harvard School of Public Health, under the MIT license
-# given in src/batch_mmuphin.c and inst/COPYRIGHTS.
+# given in src/core/batch_mmuphin.c and inst/COPYRIGHTS.
 
 
 

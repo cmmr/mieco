@@ -2,7 +2,7 @@
 # Licensed under the MIT License: https://opensource.org/license/mit
 #
 # SPIEC-EASI (Kurtz et al. 2015): the pipeline and StARS written from the
-# papers alone; the solvers are ported from scikit-learn (src/spiec_easi.c).
+# papers alone; the solvers are ported from scikit-learn (src/core/spiec_easi.c).
 # See plans/spiec_easi.md.
 
 
@@ -309,7 +309,7 @@ spiec_easi_glasso <- function (
 # instability_raw, instability, selected, path (D x D x L: precision, or
 # coefficients with column i = node i), cov (glasso), subsamples
 # (1-based). `state_bytes`: the most memory for running StARS by rounds
-# (0 runs each subsample's whole path; see src/spiec_easi.c).
+# (0 runs each subsample's whole path; see src/core/spiec_easi.c).
 spiec_easi_details <- function (
     counts, estimator = 'mb', margin = 1L, pseudocount = 1, rule = 'or',
     n_lambdas = 20L, lambda_min_ratio = 1e-3, lambda = NULL,
@@ -540,7 +540,7 @@ spiec_easi_run <- function (
     warning(sprintf(
       '%d of the %d edge weights are beyond -1 or 1 (%s).', n_big, sum(r != 0),
       if (mb) 'regression coefficients of strongly collinear features'
-      else 'the graphical lasso did not reach a positive definite estimate' ), # nocov (glasso_fit() in src/spiec_easi.c stops on a non-PD estimate)
+      else 'the graphical lasso did not reach a positive definite estimate' ), # nocov (glasso_fit() in src/core/spiec_easi.c stops on a non-PD estimate)
       call. = FALSE )
 
   r <- dist_clust(r, env$clust, cpus)

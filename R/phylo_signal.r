@@ -4,7 +4,7 @@
 # phylo_signal() is written from Stegen et al. (2012, 2013) and the papers
 # that followed them (see plans/phylo_signal.md). iCAMP's dniche() (GPL)
 # was run only to check its outputs. The optima and the patristic
-# distances are in src/phylo_signal.c; the correlogram is
+# distances are in src/core/phylo_signal.c; the correlogram is
 # mantel_correlogram()'s (correlogram_core()).
 
 

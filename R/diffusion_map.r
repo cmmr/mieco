@@ -1,7 +1,7 @@
 # Copyright (c) 2026 mieco authors
 # Licensed under the MIT License: https://opensource.org/license/mit
 #
-# The computations behind diffusion_map() are in src/diffusion_map.c, a C
+# The computations behind diffusion_map() are in src/core/diffusion_map.c, a C
 # port of parts of pydiffmap 0.2.0.1 (MIT) and scanpy 1.13.0 (BSD-3), whose
 # license texts it carries (and inst/COPYRIGHTS). This file is mieco's own.
 

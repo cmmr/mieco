@@ -1,7 +1,7 @@
 # Copyright (c) 2026 mieco authors
 # Licensed under the MIT License: https://opensource.org/license/mit
 #
-# SECOM (Lin, Eggesbo & Peddada 2022): an R and C port (src/secom.c) of
+# SECOM (Lin, Eggesbo & Peddada 2022): an R and C port (src/core/secom.c) of
 # .s_diff_est(), .abn_est(), .sparse_linear(), .sparse_dist(),
 # secom_linear() and secom_dist() from the R package ANCOMBC 2.4.0. ANCOMBC's
 # notice:

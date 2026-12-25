@@ -5,7 +5,7 @@
 # prevalence (see plans/filter_features.md), by the rule of
 # R/feature_rule.r, which core_features() shares. The number of samples in
 # which each feature reaches `detection` comes from C_feature_prevalence()
-# (src/feature_prevalence.c), core_features()'s kernel.
+# (src/core/feature_prevalence.c), core_features()'s kernel.
 
 
 

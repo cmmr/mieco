@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/neutral_model.c gives its bindings (R's: src/neutral_model.c).
+// What core/neutral_model.c gives its bindings (R's: src/r_neutral_model.c).
 
 #ifndef MIECO_NEUTRAL_MODEL_H
 #define MIECO_NEUTRAL_MODEL_H

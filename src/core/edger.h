@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/edger.c gives its bindings (R's: src/edger.c).
+// What core/edger.c gives its bindings (R's: src/r_edger.c).
 
 #ifndef MIECO_EDGER_H
 #define MIECO_EDGER_H

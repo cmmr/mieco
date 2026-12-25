@@ -4,11 +4,11 @@
 # dirmult_ttest() follows dirmult_ttest() from scikit-bio 0.7.4
 # (skbio/stats/composition/_dirmult.py) and _check_trt_ref_groups() and
 # _adjust_pvalues() (_utils.py), Copyright (c) 2013--, scikit-bio
-# development team, under the BSD-3 license given in src/dirmult.c and
+# development team, under the BSD-3 license given in src/core/dirmult.c and
 # inst/COPYRIGHTS. Its scale model (scale_sd) follows clr.sm() from ALDEx3
 # 1.4.0 (R/scale.R), and its pooled_sd and effect columns aldex.effect()
 # and .aldex_pooled_var() (R/aldex-summary.R), Copyright (c) 2026 ALDEx3
-# authors, under the MIT license given in src/dirmult.c and
+# authors, under the MIT license given in src/core/dirmult.c and
 # inst/COPYRIGHTS.
 
 

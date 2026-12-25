@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/read_tree.c gives its bindings (R's: src/read_tree.c).
+// What core/read_tree.c gives its bindings (R's: src/r_read_tree.c).
 
 #ifndef MIECO_READ_TREE_H
 #define MIECO_READ_TREE_H

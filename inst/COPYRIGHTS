@@ -21,7 +21,7 @@ License:
    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
    SOFTWARE.
 
-Files: src/core/fixed_math.c src/fixed_math.c src/core/fixed_math.h
+Files: src/core/fixed_math.c src/r_fixed_math.c src/core/fixed_math.h
 Copyright: 1999-2022 Arm Limited
 Comment: fx_exp() and fx_powf(), with their tables, are ports of exp() and
  powf() from Arm's Optimized Routines v24.01 (math/exp.c, exp_data.c,
@@ -253,22 +253,22 @@ License:
    limitations under the License.
 
 
-Files: src/nmds.c src/core/nmds.c src/tsne.c src/core/tsne.c src/isomap.c
-   src/core/isomap.c src/plsda.c src/core/plsda.c src/lda.c src/core/lda.c
-   R/nmds.r R/mds.r R/tsne.r R/isomap.r R/plsda.r R/lda.r src/random_forest.c src/core/random_forest.c
-   R/random_forest.r src/spiec_easi.c src/core/spiec_easi.c
+Files: src/r_nmds.c src/core/nmds.c src/r_tsne.c src/core/tsne.c src/r_isomap.c
+   src/core/isomap.c src/r_plsda.c src/core/plsda.c src/r_lda.c src/core/lda.c
+   R/nmds.r R/mds.r R/tsne.r R/isomap.r R/plsda.r R/lda.r src/r_random_forest.c src/core/random_forest.c
+   R/random_forest.r src/r_spiec_easi.c src/core/spiec_easi.c
 Copyright: 2007-2026 The scikit-learn developers
 Comment: Ported from scikit-learn 1.9.1: the SMACOF iteration (metric and
-   non-metric) and isotonic regression in src/nmds.c (sklearn/manifold/_mds.py,
-   sklearn/isotonic.py, sklearn/_isotonic.pyx); t-SNE in src/tsne.c
+   non-metric) and isotonic regression in src/r_nmds.c (sklearn/manifold/_mds.py,
+   sklearn/isotonic.py, sklearn/_isotonic.pyx); t-SNE in src/r_tsne.c
    (sklearn/manifold/_t_sne.py, sklearn/manifold/_utils.pyx,
    sklearn/manifold/_barnes_hut_tsne.pyx, sklearn/neighbors/_quad_tree.pyx);
-   Isomap in src/isomap.c (sklearn/manifold/_isomap.py,
+   Isomap in src/r_isomap.c (sklearn/manifold/_isomap.py,
    sklearn/neighbors/_base.py, sklearn/utils/graph.py); PLS regression
-   (PLSRegression) in src/plsda.c (sklearn/cross_decomposition/_pls.py); and
+   (PLSRegression) in src/r_plsda.c (sklearn/cross_decomposition/_pls.py); and
    linear discriminant analysis (LinearDiscriminantAnalysis, svd solver) in
-   src/lda.c (sklearn/discriminant_analysis.py); and random forests
-   (RandomForestClassifier, RandomForestRegressor) in src/random_forest.c:
+   src/r_lda.c (sklearn/discriminant_analysis.py); and random forests
+   (RandomForestClassifier, RandomForestRegressor) in src/r_random_forest.c:
    the depth-first tree builder and Tree (sklearn/tree/_tree.pyx), the best
    splitter (sklearn/tree/_splitter.pyx), the dense and sparse partitioners
    (sklearn/tree/_partitioner.pyx), the sort (sklearn/utils/_sorting.pyx),
@@ -284,7 +284,7 @@ Comment: Ported from scikit-learn 1.9.1: the SMACOF iteration (metric and
    (sklearn/feature_selection/_rfe.py) with r2_score()
    (sklearn/metrics/_regression.py); R/feature_volatility.r follows
    train_test_split() and ShuffleSplit (sklearn/model_selection/_split.py);
-   and the graphical lasso and the lasso on a Gram matrix in src/spiec_easi.c
+   and the graphical lasso and the lasso on a Gram matrix in src/r_spiec_easi.c
    (_graphical_lasso() and _dual_gap() in sklearn/covariance/_graph_lasso.py,
    enet_coordinate_descent_gram() and gap_enet_gram() in
    sklearn/linear_model/_cd_fast.pyx), with an optional penalty on the
@@ -321,11 +321,11 @@ License:
    OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
    OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/umap.c src/core/umap.c
+Files: src/r_umap.c src/core/umap.c
 Copyright: 2020-2021 James Melville
 Comment: The smooth-kNN calibration, fuzzy union and batch-mode layout
    optimizer (UMAP's and LargeVis's gradients, edge sampling and Adam) in
-   src/umap.c, for umap() and largevis(), follow the C++ header library of
+   src/r_umap.c, for umap() and largevis(), follow the C++ header library of
    the uwot R package (inst/include/uwot/*.h), whose files carry this BSD
    2-Clause notice. No code from uwot's GPL-licensed R or src/
    files is included. The rest of the file is Copyright 2026 mieco authors,
@@ -357,7 +357,7 @@ License:
    ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
    POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/diffusion_map.c src/core/diffusion_map.c
+Files: src/r_diffusion_map.c src/core/diffusion_map.c
 Copyright: 2018 Ralf Banisch, Erik Henning Thiede, Zofia Trstanova
  2017 F. Alexander Wolf, P. Angerer, Theis Lab
  2025 scverse
@@ -423,7 +423,7 @@ License:
    OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
    OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/pcoa_biplot.c src/core/pcoa_biplot.c R/pcoa_biplot.r
+Files: src/r_pcoa_biplot.c src/core/pcoa_biplot.c R/pcoa_biplot.r
 Copyright: 2013-- scikit-bio development team
 Comment: the internal pcoa_biplot(), ord_biplot()'s path for a pcoa() result,
  follows pcoa_biplot() from scikit-bio
@@ -457,7 +457,7 @@ License:
    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
    SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/core/alpha_div.c src/alpha_div.c R/alpha_div.r
+Files: src/core/alpha_div.c src/r_alpha_div.c R/alpha_div.r
 Copyright: 2013-- scikit-bio development team
 Comment: dominance(), gini(), goods_coverage(), heip(), hill(),
  mcintosh_evenness(), pielou(), renyi(), simpson_evenness(), strong(),
@@ -497,7 +497,7 @@ License:
    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
    SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/bioenv.c src/core/bioenv.c R/bioenv.r
+Files: src/r_bioenv.c src/core/bioenv.c R/bioenv.r
 Copyright: 2013-- scikit-bio development team
 Comment: bioenv() follows bioenv() from scikit-bio 0.7.4
  (skbio/stats/distance/_bioenv.py).
@@ -530,9 +530,9 @@ License:
    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
    SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/log_ratio_transforms.c src/core/log_ratio_transforms.c R/log_ratio_transforms.r src/log_ratio.c src/core/log_ratio.c R/log_ratio.r
- src/proportionality.c src/core/proportionality.c R/proportionality.r src/core/ancom.c src/ancom.c R/ancom.r
- src/core/dirmult.c src/dirmult.c R/dirmult_ttest.r
+Files: src/r_log_ratio_transforms.c src/core/log_ratio_transforms.c R/log_ratio_transforms.r src/r_log_ratio.c src/core/log_ratio.c R/log_ratio.r
+ src/r_proportionality.c src/core/proportionality.c R/proportionality.r src/core/ancom.c src/r_ancom.c R/ancom.r
+ src/core/dirmult.c src/r_dirmult.c R/dirmult_ttest.r
 Copyright: 2013-- scikit-bio development team
 Comment: alr() and ilr(), with their default (Gram-Schmidt / Helmert) basis,
  the conversion of a sequential binary partition and the basis checks, follow
@@ -580,7 +580,7 @@ License:
    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
    SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/core/ancombc.c src/ancombc.c R/ancombc.r R/ancombc_posthoc.r src/secom.c src/core/secom.c R/secom.r
+Files: src/core/ancombc.c src/r_ancombc.c R/ancombc.r R/ancombc_posthoc.r src/r_secom.c src/core/secom.c R/secom.r
 Copyright: 2013-- scikit-bio development team; Huang Lin
 Comment: ancombc() and ancombc2() are a C/R port of ancombc(), ancombc2() and
  _ancombc_core() with their helpers (_transform_data(), _estimate_params_dense(),
@@ -621,7 +621,7 @@ Comment: ancombc() and ancombc2() are a C/R port of ancombc(), ancombc2() and
  differences are listed in the documentation (?ancombc, "Differences from
  scikit-bio and ANCOMBC"). mieco is a separate package, which doesn't stop
  ANCOMBC from being installed.
- secom_pearson(), secom_spearman() and secom_distance() (src/secom.c,
+ secom_pearson(), secom_spearman() and secom_distance() (src/r_secom.c,
  R/secom.r) are a C/R port, directly from ANCOMBC 2.4.0 (Artistic License
  2.0; not through scikit-bio, whose BSD-3 notice doesn't apply to them), of
  .s_diff_est(), .abn_est(), .sparse_linear(), .sparse_dist(), secom_linear()
@@ -876,7 +876,7 @@ License:
    INCIDENTAL, OR CONSEQUENTIAL DAMAGES ARISING IN ANY WAY OUT OF THE USE
    OF THE PACKAGE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/core/dirmult.c src/dirmult.c R/dirmult_ttest.r src/core/dirmult_lm.c src/dirmult_lm.c R/dirmult_lm.r
+Files: src/core/dirmult.c src/r_dirmult.c R/dirmult_ttest.r src/core/dirmult_lm.c src/r_dirmult_lm.c R/dirmult_lm.r
 Copyright: 2026 ALDEx3 authors
 Comment: dirmult_lm() (src/core/dirmult_lm.c, R/dirmult_lm.r) is a C port of the
  linear-model path of aldex() from ALDEx3 1.4.0, restructured for mieco:
@@ -918,7 +918,7 @@ License:
    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
    SOFTWARE.
 
-Files: src/core/replace_zeros.c src/replace_zeros.c R/replace_zeros.r
+Files: src/core/replace_zeros.c src/r_replace_zeros.c R/replace_zeros.r
 Copyright: 2013-- scikit-bio development team
 Comment: replace_zeros_mult() follows multi_replace() and closure() from
  scikit-bio 0.7.4 (skbio/stats/composition/_base.py), with numpy's pairwise
@@ -953,17 +953,17 @@ License:
    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
    SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/core/replace_zeros.c src/replace_zeros.c src/random_forest.c src/core/random_forest.c
+Files: src/core/replace_zeros.c src/r_replace_zeros.c src/r_random_forest.c src/core/random_forest.c
 Copyright: 2005-2025 NumPy Developers
 Comment: np_pairwise_sum() follows pairwise_sum_DOUBLE() from numpy 2.x
  (numpy/_core/src/umath/loops_utils.h.src), the summation np.sum() uses, so
  that replace_zeros_mult() sums each sample as scikit-bio does;
- src/random_forest.c's np_sum() follows it too. The parity mode of
+ src/r_random_forest.c's np_sum() follows it too. The parity mode of
  random_forest() (used by the tests) follows numpy's legacy RandomState:
  MT19937 seeding and generation (numpy/random/src/mt19937/), randint()'s
  masked bounded integers (numpy/random/src/distributions/) and
  random_sample() (numpy/random/mtrand.pyx); MT19937 itself carries its own
- notice, in the stanza for src/random_forest.c below.
+ notice, in the stanza for src/r_random_forest.c below.
 License:
    Copyright (c) 2005-2025, NumPy Developers.
    All rights reserved.
@@ -1003,14 +1003,14 @@ Comment: lz_sym_eigen() and lz_gen_eigenvalues() follow the JAMA routines
  are in the public domain, and themselves follow EISPACK. Noted as a
  courtesy; no licence terms apply.
 
-Files: src/dbmem.c src/core/dbmem.c
+Files: src/r_dbmem.c src/core/dbmem.c
 Comment: The QL iteration in dbm_eigen() follows the JAMA routine tql2()
  (JAMA: A Java Matrix Package, by The MathWorks and the National Institute
  of Standards and Technology), which is in the public domain, and itself
  follows EISPACK, as lz_sym_eigen() in src/core/lanczos.c does. Noted as a
  courtesy; no licence terms apply.
 
-Files: src/rpca.c src/core/rpca.c R/rpca.r
+Files: src/r_rpca.c src/core/rpca.c R/rpca.r
 Copyright: 2019 Cameron Martino
 Comment: Robust Aitchison PCA, ported from gemelli 0.0.13
  (https://github.com/biocore/gemelli): gemelli/rpca.py,
@@ -1051,13 +1051,13 @@ License:
    OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
    OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/rpca_joint.c src/core/rpca_joint.c R/rpca_joint.r
+Files: src/r_rpca_joint.c src/core/rpca_joint.c R/rpca_joint.r
 Copyright: 2019 Cameron Martino
 Comment: Joint robust Aitchison PCA (Joint-RPCA), ported from gemelli
  0.0.13 (https://github.com/biocore/gemelli): joint_rpca(),
  joint_optspace_helper() and transform_helper() in gemelli/rpca.py, and
  OptSpace.joint_solve() in gemelli/optspace.py, on the OptSpace port in
- src/rpca.c. data-raw/expected/rpca_joint.py (not in the built package)
+ src/r_rpca.c. data-raw/expected/rpca_joint.py (not in the built package)
  runs gemelli for reference results.
 License:
    BSD 3-Clause License
@@ -1090,7 +1090,7 @@ License:
    OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
    OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/ctf.c src/core/ctf.c R/ctf.r
+Files: src/r_ctf.c src/core/ctf.c R/ctf.r
 Copyright: 2019 Cameron Martino
 Comment: Compositional tensor factorization (CTF), ported from gemelli
  0.0.13 (https://github.com/biocore/gemelli): ctf(), ctf_helper(),
@@ -1132,7 +1132,7 @@ License:
    OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
    OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/rpca_phylo.c src/core/rpca_phylo.c R/rpca_phylo.r
+Files: src/r_rpca_phylo.c src/core/rpca_phylo.c R/rpca_phylo.r
 Copyright: 2019 Cameron Martino
 Comment: Phylogenetic robust Aitchison PCA, ported from gemelli 0.0.13
  (https://github.com/biocore/gemelli): phylogenetic_rpca() in
@@ -1175,7 +1175,7 @@ License:
    OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
    OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/rpca_phylo.c src/core/rpca_phylo.c src/root_midpoint.c src/core/root_midpoint.c
+Files: src/r_rpca_phylo.c src/core/rpca_phylo.c src/r_root_midpoint.c src/core/root_midpoint.c
    R/root_midpoint.r
 Copyright: 2013-- scikit-bio development team
 Comment: The tree operations that gemelli calls follow scikit-bio 0.7.4:
@@ -1216,7 +1216,7 @@ License:
    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
    SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/rpca_phylo.c src/core/rpca_phylo.c
+Files: src/r_rpca_phylo.c src/core/rpca_phylo.c
 Copyright: 2016 Daniel McDonald
 Comment: Shearing and collapsing the tree follows BP.shear() and
  BP.collapse() of iow 1.0.8's `bp` module (bp/_bp.pyx), and its
@@ -1252,8 +1252,8 @@ License:
    OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
    OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/procrustes.c src/core/procrustes.c R/procrustes.r src/ancombc.c src/core/ancombc.c
-   src/cross_assoc.c src/core/cross_assoc.c R/cross_assoc.r
+Files: src/r_procrustes.c src/core/procrustes.c R/procrustes.r src/r_ancombc.c src/core/ancombc.c
+   src/r_cross_assoc.c src/core/cross_assoc.c R/cross_assoc.r
 Copyright: 2001-2002 Enthought, Inc.; 2003 SciPy Developers
 Comment: procrustes() and procrustes_test() follow
  scipy.linalg.orthogonal_procrustes() and scipy.spatial.procrustes() from
@@ -1299,7 +1299,7 @@ License:
    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
    OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/simper.c src/core/simper.c R/simper.r
+Files: src/r_simper.c src/core/simper.c R/simper.r
 Copyright: 2017 Nathan Lemoine
 Comment: simper() follows simper() from ecopy 0.1.2.2
  (ecopy/matrix_comp/simper.py), which is distributed under the MIT
@@ -1330,11 +1330,11 @@ License:
    SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-Files: src/oplsda.c src/core/oplsda.c R/oplsda.r
+Files: src/r_oplsda.c src/core/oplsda.c R/oplsda.r
 Copyright: 2019 Wright State University
 Comment: Ported from pyopls 20.3.post1: orthogonal projections to latent
    structures (OPLS.fit() and _center_scale_xy() in pyopls/opls.py) in
-   src/oplsda.c. The R file follows the same algorithm. The rest of these
+   src/r_oplsda.c. The R file follows the same algorithm. The rest of these
    files is Copyright 2026 mieco authors, under the MIT license above.
 License:
    MIT License
@@ -1392,7 +1392,7 @@ License:
    OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
    OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/core/sourcetracker.c src/sourcetracker.c R/sourcetracker.r
+Files: src/core/sourcetracker.c src/r_sourcetracker.c R/sourcetracker.r
 Copyright: 2016 Biota Technology
 Comment: The Gibbs sampler of sourcetracker() in src/core/sourcetracker.c is
    ported from SourceTracker2 2.0.1-dev (github.com/biota/sourcetracker2,
@@ -1436,7 +1436,7 @@ License:
    OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
    OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/core/lefse.c src/lefse.c R/lefse.r R/plot_tree.r
+Files: src/core/lefse.c src/r_lefse.c R/lefse.r R/plot_tree.r
 Copyright: 2012 Nicola Segata and Curtis Huttenhower
 Comment: lefse() and its plot are a C and R port of LEfSe 1.1.2
  (lefse/lefse.py, lefse_run.py, lefse_format_input.py and
@@ -1473,7 +1473,7 @@ License:
    OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE
    USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-Files: src/core/decontam.c src/decontam.c R/decontam.r
+Files: src/core/decontam.c src/r_decontam.c R/decontam.r
 Copyright: Benjamin Callahan and Nicole Marie Davis
 Comment: decontam(), decontam_not() and plot_frequency() are a C and
  R port of isContaminant(), isNotContaminant(), isContaminantFrequency(),
@@ -1696,7 +1696,7 @@ License:
    INCIDENTAL, OR CONSEQUENTIAL DAMAGES ARISING IN ANY WAY OUT OF THE USE
    OF THE PACKAGE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/core/valencia.c src/valencia.c R/valencia.r data/valencia_centroids.rda
+Files: src/core/valencia.c src/r_valencia.c R/valencia.r data/valencia_centroids.rda
    tests/full/expected/valencia.rds
 Copyright: 2023 ravel-lab
 Comment: valencia() in src/core/valencia.c and R/valencia.r is a C and R port of
@@ -1733,7 +1733,7 @@ License:
    SOFTWARE.
 
 
-Files: src/core/beta_div.c src/beta_div.c R/beta_partition.r
+Files: src/core/beta_div.c src/r_beta_div.c R/beta_partition.r
 Copyright: 2020 Kyle Bittinger
 Comment: The turnover, nestedness, balanced-variation and abundance-gradient
  components of beta diversity (sorensen_turnover(), ..., soergel_gradient(),
@@ -1809,7 +1809,7 @@ License:
    ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
    POSSIBILITY OF SUCH DAMAGE.
 
-Files: R/core_features.r src/core/feature_prevalence.c src/feature_prevalence.c
+Files: R/core_features.r src/core/feature_prevalence.c src/r_feature_prevalence.c
 Copyright: 2016-2026 QIIME 2 development team
  2011-2017 Leo Lahti, Sudarshan Shetty, Jarkko Salojarvi
 Comment: core_features() and core_abundance() in R/core_features.r, and the
@@ -1886,14 +1886,14 @@ License:
    NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
    SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: R/longitudinal.r src/longitudinal.c src/core/longitudinal.c R/feature_volatility.r
+Files: R/longitudinal.r src/r_longitudinal.c src/core/longitudinal.c R/feature_volatility.r
 Copyright: 2017-2026 QIIME 2 development team
  2015-2023 University of Washington Interactive Data Lab
  2008-2011 AQR Capital Management, LLC, Lambda Foundry, Inc. and PyData
  Development Team; 2011-2025 Open source contributors (pandas)
  2001-2002 Enthought, Inc.; 2003 SciPy Developers
 Comment: first_differences(), first_distances(), volatility() and nmit() in
- R/longitudinal.r and src/longitudinal.c are ports of q2-longitudinal
+ R/longitudinal.r and src/r_longitudinal.c are ports of q2-longitudinal
  2026.10.0 (github.com/qiime2/q2-longitudinal, BSD-3-Clause):
  q2_longitudinal/_utilities.py's _first_differences(), _get_group_pairs(),
  _nmit(), _temporal_corr() and _temporal_distance(), and the statistics of
@@ -1949,7 +1949,7 @@ License:
    ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
    POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/core/maaslin3.c src/maaslin3.c R/maaslin3.r
+Files: src/core/maaslin3.c src/r_maaslin3.c R/maaslin3.r
 Copyright: 2025 Harvard School of Public Health
 Comment: maaslin3() is a port of MaAsLin 3 from maaslin3 1.4.0
  (Bioconductor), restructured for mieco: TSSnorm(), CLRnorm(),
@@ -1984,7 +1984,7 @@ License:
    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
    SOFTWARE.
 
-Files: src/core/maaslin2.c src/maaslin2.c R/maaslin2.r
+Files: src/core/maaslin2.c src/r_maaslin2.c R/maaslin2.r
 Copyright: 2018 Harvard School of Public Health
 Comment: maaslin2() is a port of MaAsLin 2 from Maaslin2 1.28.0
  (Bioconductor), restructured for mieco: Maaslin2()'s option checks,
@@ -2017,7 +2017,7 @@ License:
    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
    SOFTWARE.
 
-Files: src/core/batch_mmuphin.c src/batch_mmuphin.c R/batch_mmuphin.r tests/full/expected/batch_mmuphin.rds
+Files: src/core/batch_mmuphin.c src/r_batch_mmuphin.c R/batch_mmuphin.r tests/full/expected/batch_mmuphin.rds
 Copyright: 2019 Harvard School of Public Health
 Comment: batch_mmuphin() in src/core/batch_mmuphin.c and R/batch_mmuphin.r is a C
  and R port of adjust_batch() and its helpers (construct_ind(),
@@ -2055,7 +2055,7 @@ License:
    TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
    SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-Files: src/core/batch_combat.c src/batch_combat.c R/batch_combat.r src/core/batch_combat_seq.c src/batch_combat_seq.c
+Files: src/core/batch_combat.c src/r_batch_combat.c R/batch_combat.r src/core/batch_combat_seq.c src/r_batch_combat_seq.c
  R/batch_combat_seq.r
 Copyright: Jeffrey T. Leek, W. Evan Johnson, Hilary S. Parker, Elana J.
  Fertig, Andrew E. Jaffe, Yuqing Zhang, John D. Storey and Leonardo Collado
@@ -2069,7 +2069,7 @@ Comment: batch_combat() in src/core/batch_combat.c and R/batch_combat.r is a C
  they are a modified version, restructured for mieco. The fits,
  standardisation, priors, shrinkage and adjustment are threaded C over a
  table read in any of mieco's formats (src/core/batch_combat.c), with one
- pivoted QR of the design (src/feature_lm.c) instead of the normal
+ pivoted QR of the design (src/r_feature_lm.c) instead of the normal
  equations; the non-parametric priors weigh the other features by their
  likelihoods on the log scale instead of multiplying densities that can
  underflow; the shrinkage iteration's tolerance and an iteration cap are
@@ -2309,7 +2309,7 @@ License:
    INCIDENTAL, OR CONSEQUENTIAL DAMAGES ARISING IN ANY WAY OUT OF THE USE
    OF THE PACKAGE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: R/moran_i.r src/moran_i.c src/core/moran_i.c
+Files: R/moran_i.r src/r_moran_i.c src/core/moran_i.c
 Copyright: 2018 PySAL Developers (esda)
  2007- PySAL Developers (libpysal)
 Comment: moran_i() is a port of esda 2.10.0's Moran (esda/moran.py,
@@ -2353,11 +2353,11 @@ License:
    ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
    POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/random_forest.c src/core/random_forest.c
+Files: src/r_random_forest.c src/core/random_forest.c
 Copyright: 1997-2002 Makoto Matsumoto and Takuji Nishimura
 Comment: The MT19937 generator of random_forest()'s parity mode
  (mt19937_seed(), mt_gen(), mt_next()), as numpy's legacy RandomState carries it
- (numpy/random/src/mt19937/mt19937.c). ctf() (src/ctf.c) draws its random
+ (numpy/random/src/mt19937/mt19937.c). ctf() (src/r_ctf.c) draws its random
  starts from it too.
 License:
    Copyright (C) 1997 - 2002, Makoto Matsumoto and Takuji Nishimura,
@@ -2433,7 +2433,7 @@ License:
    OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-Files: src/core/coda_lasso.c src/coda_lasso.c R/coda_lasso.r R/elastic_net.r
+Files: src/core/coda_lasso.c src/r_coda_lasso.c R/coda_lasso.r R/elastic_net.r
 Copyright: 2019 Thorsten Rehberg
 Comment: coda_lasso() ports zeroSum 2.0.7 (github.com/rehbergT/zeroSum, MIT):
    the coordinate descent over pairs of coefficients, the intercept moves,
@@ -2588,7 +2588,7 @@ License:
    NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
    SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/core/norm_css.c src/core/metagenomeseq.c src/metagenomeseq.c R/metagenomeseq.r
+Files: src/core/norm_css.c src/core/metagenomeseq.c src/r_metagenomeseq.c R/metagenomeseq.r
 Copyright: Joseph Nathaniel Paulson, Nathan D. Olson, Domenick J. Braccia,
  Justin Wagner, Hisham Talukder, Mihai Pop and Hector Corrada Bravo
 Comment: The cumulative-sum scaling (CSS) of size_factors() and of
@@ -2832,7 +2832,7 @@ License:
    INCIDENTAL, OR CONSEQUENTIAL DAMAGES ARISING IN ANY WAY OUT OF THE USE
    OF THE PACKAGE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: R/niche_breadth.r src/core/niche_breadth.c src/niche_breadth.c
+Files: R/niche_breadth.r src/core/niche_breadth.c src/r_niche_breadth.c
 Copyright: Shuotao Zhou (EcoNiche's LICENSE gives the year as "202")
 Comment: niche_breadth(), niche_breadth_test() and niche_breadth_community()
  follow EcoNiche 1.0.3's niche_width_calc(), levins_calc_binned() and
@@ -2872,7 +2872,7 @@ License:
    TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
    SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-Files: R/power.r src/power.c src/core/power.c
+Files: R/power.r src/r_power.c src/core/power.c
 Copyright: 2013-- scikit-bio development team
 Comment: permanova_power() and alpha_power() draw studies as scikit-bio
  0.7.4's subsample_power() does (skbio/stats/power.py: subsample_power(),
@@ -2944,7 +2944,7 @@ License:
    OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
    OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/composition_power.c src/core/composition_power.c R/composition_power.r
+Files: src/r_composition_power.c src/core/composition_power.c R/composition_power.r
 Copyright: 2019 Patricio S. La Rosa, Elena Deych, Sharina Carter,
  Berkley Shands, Dake Yang, William D. Shannon
 Comment: composition_power() is a modified port of HMP 2.0.1's
@@ -2971,7 +2971,7 @@ License:
    See the License for the specific language governing permissions and
    limitations under the License.
 
-Files: src/pacmap.c src/core/pacmap.c R/pacmap.r
+Files: src/r_pacmap.c src/core/pacmap.c R/pacmap.r
 Copyright: 2020 Yingfan Wang, Haiyang Huang, Cynthia Rudin, Yaron Shaposhnik
 Comment: pacmap() is a modified port of the Python package pacmap 0.9.1
  (pacmap/pacmap.py: PaCMAP.decide_num_pairs(), generate_pair(), scale_dist(),
@@ -2999,7 +2999,7 @@ License:
    See the License for the specific language governing permissions and
    limitations under the License.
 
-Files: src/core/null_models.c src/core/nestedness.c src/nestedness.c R/nestedness.r
+Files: src/core/null_models.c src/core/nestedness.c src/r_nestedness.c R/nestedness.r
 Copyright: 2013 Stephen Beckett
 Comment: nodf_test()'s curveball null model (curveball_trade() in
  src/core/null_models.c) is ported from FALCON's R/NULLS/CREATEBINNULL2.R
@@ -3038,7 +3038,7 @@ License:
    TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
    SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-Files: src/core/nestedness.c src/nestedness.c
+Files: src/core/nestedness.c src/r_nestedness.c
 Copyright: 2017 Mika J. Straka
 Comment: The order-free NODF of nodf(order = TRUE) (overlaps divided by the
  smaller degree, where degrees differ) follows get_paired_nestedness() in
@@ -3118,7 +3118,7 @@ License:
 
    Copyright (c) 2026 moxi authors
 
-Files: src/core/percentile_norm.c src/percentile_norm.c R/percentile_norm.r
+Files: src/core/percentile_norm.c src/r_percentile_norm.c R/percentile_norm.r
 Copyright: 2016 Claire Duvallet
  2001-2002 Enthought, Inc.; 2003 SciPy Developers
 Comment: percentile_norm() and src/core/percentile_norm.c port the percentile
@@ -3194,7 +3194,7 @@ License:
    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
    OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: R/core_occupancy.r src/core/core_occupancy.c src/core_occupancy.c
+Files: R/core_occupancy.r src/core/core_occupancy.c src/r_core_occupancy.c
 Copyright: 2019 ShadeLab
 Comment: core_occupancy() in R/core_occupancy.r ports the abundance-occupancy
  core prioritization of ShadeLab's script/Core_prioritizing_script.R
@@ -3232,7 +3232,7 @@ License:
    TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
    SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-Files: src/network_random.c src/core/network_random.c
+Files: src/r_network_random.c src/core/network_random.c
 Copyright: 2004-2026 NetworkX Developers
 Comment: assoc_network_random()'s random networks are C ports of NetworkX
  3.7's random_reference() (networkx/algorithms/smallworld.py) and
@@ -3277,7 +3277,7 @@ License:
    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
    OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/halla.c src/core/halla.c R/halla.r
+Files: src/r_halla.c src/core/halla.c R/halla.r
 Copyright: 2019 Harvard School of Public Health
 Comment: halla() ports HAllA 0.8.40 (Ghazi et al. 2022;
  https://github.com/biobakery/halla, read from the PyPI sdist): the block
@@ -3314,7 +3314,7 @@ License:
    TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
    SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-Files: src/halla.c src/core/halla.c
+Files: src/r_halla.c src/core/halla.c
 Copyright: 2001-2002 Enthought, Inc.; 2003 SciPy Developers
 Comment: halla()'s hierarchical clustering (C_halla_linkage()) is a C port
  of scipy.cluster.hierarchy.linkage() from SciPy 1.18.1 for the methods
@@ -3394,7 +3394,7 @@ License:
    ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
    POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/core/rademu.c src/rademu.c R/rademu.r
+Files: src/core/rademu.c src/r_rademu.c R/rademu.r
 Copyright: 2023 radEmu authors
 Comment: The fits, robust confidence intervals and robust score tests of
  rademu(), and its rule for zero comparisons, are ported from radEmu 2.3.2.0
@@ -3461,7 +3461,7 @@ License:
    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
    SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/core/euler.c src/euler.c R/plot_euler.r
+Files: src/core/euler.c src/r_euler.c R/plot_euler.r
 Copyright: 2025 Johan Larsson
 Comment: The fit of area-proportional Euler diagrams follows eunoia 1.12.1
  (https://github.com/jolars/eunoia, crates.io's eunoia-1.12.1.crate, commit

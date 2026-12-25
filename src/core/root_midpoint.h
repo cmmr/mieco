@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/root_midpoint.c gives its bindings (R's: src/root_midpoint.c).
+// What core/root_midpoint.c gives its bindings (R's: src/r_root_midpoint.c).
 
 #ifndef MIECO_ROOT_MIDPOINT_H
 #define MIECO_ROOT_MIDPOINT_H

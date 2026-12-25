@@ -1,9 +1,9 @@
 # Copyright (c) 2026 mieco authors
 # Licensed under the MIT License: https://opensource.org/license/mit
 #
-# The layout's gradient and optimizer, in src/umap.c, follow uwot's C++
+# The layout's gradient and optimizer, in src/core/umap.c, follow uwot's C++
 # headers (BSD 2-Clause License, Copyright 2020-2021 James Melville; see
-# src/umap.c and inst/COPYRIGHTS). None of uwot's GPL-licensed R or src/
+# src/core/umap.c and inst/COPYRIGHTS). None of uwot's GPL-licensed R or src/
 # files was read: the settings are from lvish()'s documentation, and how it
 # scales its weights and counts its epochs, from its outputs.
 

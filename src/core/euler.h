@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/euler.c gives its bindings (R's: src/euler.c).
+// What core/euler.c gives its bindings (R's: src/r_euler.c).
 
 #ifndef MIECO_EULER_H
 #define MIECO_EULER_H

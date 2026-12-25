@@ -5,7 +5,7 @@
   # Threads compared for identical results.
 
 
-  # The model in base R, independently of src/dmm.c: the negative log
+  # The model in base R, independently of src/core/dmm.c: the negative log
   # posterior (with the multinomial coefficients and the prior's constants)
   # and the Laplace approximation, from the Dirichlet parameters `alpha`
   # (types x features), weights `w` and posteriors `z` (samples x types).

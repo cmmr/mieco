@@ -5,7 +5,7 @@
 # its basis row comes from sbp_basis() (R/log_ratio_transforms.r), which
 # follows sbp_basis() from scikit-bio 0.7.4 (skbio/stats/composition/
 # _base.py), Copyright (c) 2013--, scikit-bio development team, under the
-# BSD-3 license given in src/log_ratio.c and inst/COPYRIGHTS.
+# BSD-3 license given in src/core/log_ratio.c and inst/COPYRIGHTS.
 
 
 

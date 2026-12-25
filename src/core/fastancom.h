@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/fastancom.c gives its bindings (R's: src/fastancom.c).
+// What core/fastancom.c gives its bindings (R's: src/r_fastancom.c).
 
 #ifndef MIECO_FASTANCOM_H
 #define MIECO_FASTANCOM_H

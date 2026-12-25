@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/dirmult_lm.c gives its bindings (R's: src/dirmult_lm.c).
+// What core/dirmult_lm.c gives its bindings (R's: src/r_dirmult_lm.c).
 
 #ifndef MIECO_DIRMULT_LM_H
 #define MIECO_DIRMULT_LM_H

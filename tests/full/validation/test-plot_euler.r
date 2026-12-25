@@ -1,7 +1,7 @@
 # (Validation tier. The build tier's tests/full/build/test-plot_euler.r has the
 # rest.)
 #
-# plot_venn(layout = 'proportional')'s fits (R/plot_euler.r, src/euler.c)
+# plot_venn(layout = 'proportional')'s fits (R/plot_euler.r, src/core/euler.c)
 # against those of eunoia 1.12.1, whose method they follow
 # (data-raw/expected/euler.r), and against what they should be by themselves.
 

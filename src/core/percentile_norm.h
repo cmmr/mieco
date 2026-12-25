@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/percentile_norm.c gives its bindings (R's: src/percentile_norm.c).
+// What core/percentile_norm.c gives its bindings (R's: src/r_percentile_norm.c).
 
 #ifndef MIECO_PERCENTILE_NORM_H
 #define MIECO_PERCENTILE_NORM_H

@@ -4,7 +4,7 @@
 
   # limma_voom() and limma(): limma 4.0.0 and edgeR 5.0.0
   # (data-raw/expected/limma.r) on the cases described there, and the
-  # empirical Bayes code of src/ebayes.c on designed vectors.
+  # empirical Bayes code of src/core/ebayes.c on designed vectors.
 
   ref <- readRDS(file.path('..', 'expected', 'limma.rds'))
   ld  <- mieco:::limma_details

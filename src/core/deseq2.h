@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/deseq2.c gives its bindings (R's: src/deseq2.c).
+// What core/deseq2.c gives its bindings (R's: src/r_deseq2.c).
 
 #ifndef MIECO_DESEQ2_H
 #define MIECO_DESEQ2_H

@@ -3,7 +3,7 @@
 #
 # vlr() follows vlr() and pairwise_vlr() from scikit-bio 0.7.4
 # (skbio/stats/composition/_base.py), Copyright (c) 2013--, scikit-bio
-# development team, under the BSD-3 license given in src/proportionality.c
+# development team, under the BSD-3 license given in src/core/proportionality.c
 # and inst/COPYRIGHTS. rho_p() and phi_s() are formulas (Erb & Notredame
 # 2016; Quinn et al. 2017).
 

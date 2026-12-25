@@ -5,7 +5,7 @@
 
 #------------------------------------------------------------------------------
 # The `norm` choices, for programmatic access. The codes and the C code are
-# in validate.r (NORM_NAMES) and src/normalize.c; this table describes them.
+# in validate.r (NORM_NAMES) and src/core/normalize.c; this table describes them.
 #
 #   kind         'none', 'scaling' (divides each sample's values),
 #                'presence' (0/1), 'log_ratio', or 'size_factor' (divides

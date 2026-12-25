@@ -4,7 +4,7 @@
 # feast() is written from the FEAST paper (Shenhav et al. 2019, Methods and
 # the Supplementary Note on the EM derivation) and FEAST's README and Rd
 # files only. FEAST's code is CC BY-NC-SA 4.0 and was not read. The EM is in
-# src/feast.c; see plans/source_tracking.md.
+# src/core/feast.c; see plans/source_tracking.md.
 
 
 

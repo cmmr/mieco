@@ -3,7 +3,7 @@
 #
 # Follows pcoa_biplot() from scikit-bio, copyright (c) 2013--,
 # scikit-bio development team, under the BSD 3-Clause License; see
-# src/pcoa_biplot.c and inst/COPYRIGHTS for its terms.
+# src/core/pcoa_biplot.c and inst/COPYRIGHTS for its terms.
 
 
 
@@ -11,7 +11,7 @@
 # ord_biplot()'s path for a pcoa() result (internal; see ?ord_biplot for
 # the method): the scores of scikit-bio's pcoa_biplot(), Legendre and
 # Legendre's (1998) equations 9.44 and 9.55, by the C routine
-# C_pcoa_biplot (src/pcoa_biplot.c), which keeps sparse tables sparse and
+# C_pcoa_biplot (src/core/pcoa_biplot.c), which keeps sparse tables sparse and
 # runs in parallel. With Y the table (after `norm`), each feature
 # centered, and x_j PCoA axis j (||x_j||^2 = lambda_j, its eigenvalue),
 # the score is Y' x_j / lambda_j: the slope of each feature on each axis.

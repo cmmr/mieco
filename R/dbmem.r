@@ -3,7 +3,7 @@
 #
 # dbmem() is written from Borcard & Legendre (2002) and Dray, Legendre &
 # Peres-Neto (2006); adespatial's dbmem() (GPL) was run only to check its
-# outputs. The computation is in src/dbmem.c.
+# outputs. The computation is in src/core/dbmem.c.
 
 
 
@@ -210,7 +210,7 @@ dbmem <- function (
       format(res$mst, digits = 4), '.' )
   }
 
-  # With the same allowance for rounding as the neighbours (src/dbmem.c).
+  # With the same allowance for rounding as the neighbours (src/core/dbmem.c).
   if (res$threshold * (1 + 1e-6) < res$mst)
     warning(
       sprintf(

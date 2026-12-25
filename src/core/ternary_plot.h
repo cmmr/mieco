@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/ternary_plot.c gives its bindings (R's: src/ternary_plot.c).
+// What core/ternary_plot.c gives its bindings (R's: src/r_ternary_plot.c).
 
 #ifndef MIECO_TERNARY_PLOT_H
 #define MIECO_TERNARY_PLOT_H

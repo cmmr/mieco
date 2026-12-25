@@ -2,7 +2,7 @@
 # generalized Wald-type test of mean compositions (MC.Xmcupo.statistics(),
 # Xmcupo.statistics.Hnull.Ha(), Xmcupo.statistics(), Xmcupo.sevsample(),
 # Xmcupo.effectsize(), weirMoM(), DM.MoM()), modified for mieco: the
-# simulation runs in C (src/composition_power.c) on PCG, and the parameters
+# simulation runs in C (src/core/composition_power.c) on PCG, and the parameters
 # and results are checked and returned as mieco's other power functions
 # do. HMP is covered by this license:
 #

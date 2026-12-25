@@ -5,7 +5,7 @@
 # Baselga (2018), Martinez-Santalla et al. (2022) and Martin-Devasa et al.
 # (2022). betapart (GPL) was run only to check its outputs: decay.model()'s
 # GLM fits, and boot.coefs.decay()'s and zdep()'s site-block bootstrap and
-# Z statistic. The refits are in src/distance_decay.c.
+# Z statistic. The refits are in src/core/distance_decay.c.
 
 
 

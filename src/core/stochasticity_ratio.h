@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/stochasticity_ratio.c gives its bindings (R's: src/stochasticity_ratio.c).
+// What core/stochasticity_ratio.c gives its bindings (R's: src/r_stochasticity_ratio.c).
 
 #ifndef MIECO_STOCHASTICITY_RATIO_H
 #define MIECO_STOCHASTICITY_RATIO_H

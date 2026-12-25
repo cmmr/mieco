@@ -3,9 +3,9 @@
 #
 # nodf(), weighted_nodf() and nodf_test(): nestedness of a table by NODF
 # (Almeida-Neto et al. 2008) and WNODF (Almeida-Neto & Ulrich 2011), against
-# null models, with src/nestedness.c and the binary null models of
+# null models, with src/core/nestedness.c and the binary null models of
 # src/null_models.c. The formulas follow FALCON (MIT) and
-# nestedness_calculator (MIT), whose notices are in src/nestedness.c; vegan's
+# nestedness_calculator (MIT), whose notices are in src/core/nestedness.c; vegan's
 # conventions and null models were written from its documentation, its
 # outputs and the papers (vegan is GPL; its code was not read).
 

@@ -1,5 +1,5 @@
 # scikit-learn 1.9.1 references for the solvers of spiec_easi_glasso() and
-# spiec_easi_mb() (ported in src/spiec_easi.c). Reads the correlation
+# spiec_easi_mb() (ported in src/core/spiec_easi.c). Reads the correlation
 # matrices and tables that data-raw/expected/spiec_easi_refs.r writes, and
 # writes text outputs into data-raw/expected/spiec_easi/sklearn_*.tsv.
 #

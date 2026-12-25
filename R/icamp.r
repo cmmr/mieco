@@ -3,8 +3,8 @@
 #
 # icamp() is written from Ning et al. (2020) and iCAMP 1.9.1's documentation
 # and outputs (iCAMP is GPL: none of its source was read; see
-# plans/icamp.md). The binning is C_icamp_bins() (src/icamp.c), the null
-# model analysis C_icamp() (src/assembly.c, beside the kernels of
+# plans/icamp.md). The binning is C_icamp_bins() (src/core/icamp.c), the null
+# model analysis C_icamp() (src/core/assembly.c, beside the kernels of
 # beta_nti() and raup_crick_bray() it shares).
 
 

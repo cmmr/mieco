@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/coda_lasso_pairwise.c gives its bindings (R's: src/coda_lasso_pairwise.c).
+// What core/coda_lasso_pairwise.c gives its bindings (R's: src/r_coda_lasso_pairwise.c).
 
 #ifndef MIECO_CODA_LASSO_PAIRWISE_H
 #define MIECO_CODA_LASSO_PAIRWISE_H

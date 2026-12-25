@@ -2,7 +2,7 @@
 # Licensed under the MIT License: https://opensource.org/license/mit
 #
 # neutral_model(): Sloan et al.'s (2006) neutral community model, fitted by
-# least squares as Burns et al. (2016) do, with src/neutral_model.c for the
+# least squares as Burns et al. (2016) do, with src/core/neutral_model.c for the
 # per-feature sums. The model function (the probability that a feature of
 # metacommunity abundance p is detected above 1/N), the definitions of the
 # mean abundance and the occurrence frequency, the Wilson band around the

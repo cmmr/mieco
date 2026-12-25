@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/splsda.c gives its bindings (R's: src/splsda.c), and
+// What core/splsda.c gives its bindings (R's: src/r_splsda.c), and
 // core/diablo.c.
 
 #ifndef MIECO_SPLSDA_H

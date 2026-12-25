@@ -5,7 +5,7 @@
 # pipeline reports them. The random graphs are a C port of NetworkX's
 # random_reference() and gnm_random_graph() (BSD-3), and the small-world
 # coefficient follows NetworkX's sigma(); igraph (GPL) was run for its
-# outputs only. See plans/network_null_models.md and src/network_random.c.
+# outputs only. See plans/network_null_models.md and src/core/network_random.c.
 
 
 

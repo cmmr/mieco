@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/species_accumulation.c gives its bindings (R's: src/species_accumulation.c).
+// What core/species_accumulation.c gives its bindings (R's: src/r_species_accumulation.c).
 
 #ifndef MIECO_SPECIES_ACCUMULATION_H
 #define MIECO_SPECIES_ACCUMULATION_H

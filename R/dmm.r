@@ -3,7 +3,7 @@
 #
 # Written from Holmes, Harris & Quince (2012) (clean room). Bioconductor's
 # DirichletMultinomial (LGPL) and mothur (GPL) were only run, to compare
-# outputs; their source was not read. See src/dmm.c.
+# outputs; their source was not read. See src/core/dmm.c.
 
 
 #' Dirichlet-multinomial mixtures
@@ -261,7 +261,7 @@ dmm_core <- function (
 
 
   #--------------------------------------------------
-  # EM for each number of types (src/dmm.c).
+  # EM for each number of types (src/core/dmm.c).
   #--------------------------------------------------
   fits <- .Call(
     C_dmm, counts, margin, n_types, n_starts, max_iters, as.double(tol),

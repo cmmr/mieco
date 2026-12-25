@@ -3,8 +3,8 @@
 #
 # halla() ports HAllA 0.8.40 (Ghazi et al. 2022; MIT, Copyright (c) 2019
 # Harvard School of Public Health) and SciPy 1.18.1's hierarchical
-# clustering (BSD-3): see src/halla.c and inst/COPYRIGHTS. The pairwise
-# correlations are cross_assoc()'s (src/cross_assoc.c).
+# clustering (BSD-3): see src/core/halla.c and inst/COPYRIGHTS. The pairwise
+# correlations are cross_assoc()'s (src/core/cross_assoc.c).
 
 
 # SciPy's linkage method codes (_LINKAGE_METHODS).

@@ -4,7 +4,7 @@
 # dca() is written from published descriptions of the method (Hill & Gauch
 # 1980), the documentation of vegan's decorana() and of CANOCO, and
 # experiments on decorana()'s outputs. No source of DECORANA's or vegan's
-# was read. The computations are in src/dca.c.
+# was read. The computations are in src/core/dca.c.
 
 
 

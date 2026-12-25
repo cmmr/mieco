@@ -1,7 +1,7 @@
 # Copyright (c) 2026 mieco authors
 # Licensed under the MIT License: https://opensource.org/license/mit
 #
-# combat_seq(): an R and C port (with src/batch_combat_seq.c) of
+# combat_seq(): an R and C port (with src/core/batch_combat_seq.c) of
 # ComBat_seq() and its helpers from sva 3.60.0 (R/ComBat_seq.R,
 # R/helper_seq.R; identical in sva 3.50.0), restructured for mieco, see
 # plans/batch_correction.md.
@@ -17,7 +17,7 @@
 #   This file is a modified version of that code (Artistic License 2.0,
 #   section 4), distributed as part of the package mieco, which is not
 #   sva and doesn't prevent sva from being installed. How it differs: the
-#   computation is done in C (src/batch_combat_seq.c, which lists its own
+#   computation is done in C (src/core/batch_combat_seq.c, which lists its own
 #   differences), with mieco's clean-room versions of the edgeR functions
 #   ComBat_seq() calls; `counts` is samples x features by default
 #   (`margin`) and may be any of mieco's table types; `batch` and the

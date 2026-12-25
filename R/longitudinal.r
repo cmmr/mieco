@@ -8,7 +8,7 @@
 # _temporal_distance(); q2_longitudinal/_vega_specs/volatility/data.py for
 # the volatility chart's statistics), restructured for mieco (see
 # plans/longitudinal.md). The chart's confidence intervals follow Vega's
-# bootstrapCI() (vega-statistics), as src/longitudinal.c says, where the
+# bootstrapCI() (vega-statistics), as src/core/longitudinal.c says, where the
 # correlations of nmit() are computed.
 #
 # q2-longitudinal's notice:

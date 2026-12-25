@@ -32,7 +32,7 @@ static const char *label_of (const mi_node *ids, int i) {
 
 //======================================================
 // .Call(C_beta_div, ...) and .Call(C_unifrac, ...), as
-// src/beta_div.c and src/unifrac.c do them.
+// src/core/beta_div.c and src/core/unifrac.c do them.
 //======================================================
 static mi_node *bare_dist (int n) {
   size_t n_dist = (size_t) n * ((size_t) n - 1) / 2;

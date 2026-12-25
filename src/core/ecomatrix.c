@@ -4,7 +4,7 @@
 // A count table as the kernels read it (ecomatrix_t, mieco_core.h), made
 // from the arrays of a dense matrix, of compressed columns or of triplets
 // (ecomatrix.h). A binding unpacks its own objects into those: R's does in
-// src/ecomatrix.c, and frame_inputs.c does it for mi_call()'s nodes.
+// src/core/ecomatrix.c, and frame_inputs.c does it for mi_call()'s nodes.
 
 #include "mieco_core.h"
 #include "ecomatrix.h"

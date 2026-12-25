@@ -2,7 +2,7 @@
 # Licensed under the MIT License: https://opensource.org/license/mit
 #
 # core_features() and core_abundance(): the core microbiome by prevalence
-# and detection, with src/feature_prevalence.c for the one pass over the
+# and detection, with src/core/feature_prevalence.c for the one pass over the
 # table. Ported from two sources, restructured for mieco (see
 # plans/core_features.md):
 #

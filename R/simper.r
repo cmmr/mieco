@@ -2,7 +2,7 @@
 # Licensed under the MIT License: https://opensource.org/license/mit
 #
 # The SIMPER breakdown follows ecopy's simper() (ecopy 0.1.2.2, MIT,
-# (c) 2017 Nathan Lemoine); see src/simper.c for its license text.
+# (c) 2017 Nathan Lemoine); see src/core/simper.c for its license text.
 
 
 

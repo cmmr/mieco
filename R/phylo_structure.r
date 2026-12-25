@@ -385,7 +385,7 @@ mntd_ses <- function (
 # Internals.
 #------------------------------------------------------------------------------
 
-# C codes of the null models (src/phylo_structure.c).
+# C codes of the null models (src/core/phylo_structure.c).
 PHYLO_NULLS <- c(
   taxa_labels = 1L, richness = 2L, frequency = 3L, sample_pool = 4L,
   phylogeny_pool = 5L, independent_swap = 6L, trial_swap = 7L, exact = 8L )

@@ -4,7 +4,7 @@
 # dirmult_lm() is a port of the linear-model path of aldex() from ALDEx3
 # 1.4.0 (aldex(), aldex.sampler(), aldex.pvals(), fflm(), clr.sm(),
 # tss.sm(), sample.sm(), rLogDirichlet() and summary.aldex()), Copyright (c)
-# 2026 ALDEx3 authors, under the MIT license given in src/dirmult_lm.c and
+# 2026 ALDEx3 authors, under the MIT license given in src/core/dirmult_lm.c and
 # inst/COPYRIGHTS; restructured for mieco (see plans/dirmult_lm.md).
 
 

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/ebayes.c gives its bindings (R's: src/ebayes.c), beside the
+// What core/ebayes.c gives its bindings (R's: src/r_ebayes.c), beside the
 // functions that other kernels share (mieco_core.h).
 
 #ifndef MIECO_EBAYES_H

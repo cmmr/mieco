@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/limma.c gives its bindings (R's: src/limma.c).
+// What core/limma.c gives its bindings (R's: src/r_limma.c).
 
 #ifndef MIECO_LIMMA_H
 #define MIECO_LIMMA_H

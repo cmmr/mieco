@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/philr.c gives its bindings (R's: src/philr.c).
+// What core/philr.c gives its bindings (R's: src/r_philr.c).
 
 #ifndef MIECO_PHILR_H
 #define MIECO_PHILR_H

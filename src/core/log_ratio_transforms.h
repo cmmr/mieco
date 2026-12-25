@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/log_ratio_transforms.c gives its bindings (R's: src/log_ratio_transforms.c).
+// What core/log_ratio_transforms.c gives its bindings (R's: src/r_log_ratio_transforms.c).
 
 #ifndef MIECO_LOG_RATIO_TRANSFORMS_H
 #define MIECO_LOG_RATIO_TRANSFORMS_H

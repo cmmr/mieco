@@ -7,7 +7,7 @@
 # colour, point sizes, shaded and labelled clades) on any of them.
 #
 # The layouts are the textbook constructions, written from first principles
-# (src/plot_tree.c): tips evenly spaced in traversal order, each internal
+# (src/core/plot_tree.c): tips evenly spaced in traversal order, each internal
 # node at the midpoint of its first and last child, x by summed branch
 # lengths or by height; the circular layouts map that onto a circle; the
 # unrooted layout is the equal-angle algorithm (each clade a share of the
@@ -383,7 +383,7 @@ tree_note <- function (lay, type) {
 
 #------------------------------------------------------------------------------
 # The tree walk, shared with coda_dendrogram() (item 102). `tree` has been
-# through tree_check(). Returns C_tree_layout()'s list (see src/plot_tree.c):
+# through tree_check(). Returns C_tree_layout()'s list (see src/core/plot_tree.c):
 # pre, parent, edge, y, lo, hi, depth, height, x, first, last, each indexed
 # by node number.
 #------------------------------------------------------------------------------

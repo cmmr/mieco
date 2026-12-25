@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/ancombc.c gives its bindings (R's: src/ancombc.c).
+// What core/ancombc.c gives its bindings (R's: src/r_ancombc.c).
 
 #ifndef MIECO_ANCOMBC_H
 #define MIECO_ANCOMBC_H

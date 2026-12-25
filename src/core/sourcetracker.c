@@ -76,7 +76,7 @@
 // Rarefaction of one sample, given as its non-zero
 // counts in feature order: Knuth's selection sampling,
 // the same draws as rarefy() makes for a sample of a
-// table (src/rarefy.c), so the same result for the
+// table (src/core/rarefy.c), so the same result for the
 // same stream. Rarefies in place; `cnt` holds whole
 // numbers. Does nothing when the sample has no more
 // than `target` observations.

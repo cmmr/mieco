@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/log_ratio.c gives its bindings (R's: src/log_ratio.c).
+// What core/log_ratio.c gives its bindings (R's: src/r_log_ratio.c).
 
 #ifndef MIECO_LOG_RATIO_H
 #define MIECO_LOG_RATIO_H

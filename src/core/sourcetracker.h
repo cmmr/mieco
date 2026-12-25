@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/sourcetracker.c gives its bindings (R's: src/sourcetracker.c).
+// What core/sourcetracker.c gives its bindings (R's: src/r_sourcetracker.c).
 
 #ifndef MIECO_SOURCETRACKER_H
 #define MIECO_SOURCETRACKER_H

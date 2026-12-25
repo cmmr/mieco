@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/alpha_div.c gives its bindings (R's: src/alpha_div.c).
+// What core/alpha_div.c gives its bindings (R's: src/r_alpha_div.c).
 
 #ifndef MIECO_ALPHA_DIV_H
 #define MIECO_ALPHA_DIV_H

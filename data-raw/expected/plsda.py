@@ -19,7 +19,7 @@ two-group case is also fitted with the default tol and max_iter
 (<name>_sk_default_<attr>.csv): NIPALS then converges at once.
 
 Prerequisites: Python 3 with numpy, pandas and scikit-learn 1.9.1 (the
-version the C code in src/plsda.c was ported from):
+version the C code in src/core/plsda.c was ported from):
 
     Rscript data-raw/expected/plsda.r
     python data-raw/expected/plsda.py

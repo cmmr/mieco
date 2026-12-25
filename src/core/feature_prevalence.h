@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/feature_prevalence.c gives its bindings (R's: src/feature_prevalence.c).
+// What core/feature_prevalence.c gives its bindings (R's: src/r_feature_prevalence.c).
 
 #ifndef MIECO_FEATURE_PREVALENCE_H
 #define MIECO_FEATURE_PREVALENCE_H

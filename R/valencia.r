@@ -2,7 +2,7 @@
 # Licensed under the MIT License: https://opensource.org/license/mit
 #
 # valencia() ports VALENCIA's nearest-centroid classification (Valencia.py,
-# commit 8559d45 of github.com/ravel-lab/VALENCIA; see src/valencia.c), and
+# commit 8559d45 of github.com/ravel-lab/VALENCIA; see src/core/valencia.c), and
 # ships its reference centroids (data/valencia_centroids.rda, built by
 # data-raw/valencia_centroids.r). The reference scores' means and standard
 # deviations and the sub-CST colours in VALENCIA_SUBCST below are taken from
@@ -236,7 +236,7 @@ valencia <- function (
 
 
   #--------------------------------------------------
-  # Similarities, sub-CSTs and scores (src/valencia.c).
+  # Similarities, sub-CSTs and scores (src/core/valencia.c).
   #--------------------------------------------------
   col <- match(features, colnames(cents), nomatch = 0L)
   res <- .Call(C_valencia, counts, margin, col, cents, totals, cpus)

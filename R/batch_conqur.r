@@ -2,8 +2,8 @@
 # Licensed under the MIT License: https://opensource.org/license/mit
 #
 # conqur() and conqur_tune(): ConQuR's conditional quantile
-# regression batch correction (Ling et al. 2022), with src/batch_conqur.c,
-# src/rq_simplex.c and src/cqr_simplex.c. Clean room (ConQuR is GPL-3):
+# regression batch correction (Ling et al. 2022), with src/core/batch_conqur.c,
+# src/core/rq_simplex.c and src/core/cqr_simplex.c. Clean room (ConQuR is GPL-3):
 # written from the paper, its supplement and ConQuR's documentation, with
 # what they leave open settled from ConQuR 2.0's outputs and traced calls
 # (plans/batch_correction.md, item 99).

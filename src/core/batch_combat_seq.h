@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/batch_combat_seq.c gives its bindings (R's: src/batch_combat_seq.c).
+// What core/batch_combat_seq.c gives its bindings (R's: src/r_batch_combat_seq.c).
 
 #ifndef MIECO_BATCH_COMBAT_SEQ_H
 #define MIECO_BATCH_COMBAT_SEQ_H

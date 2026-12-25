@@ -9,7 +9,7 @@
 # The pairwise components follow abdiv 0.2.0's R/beta_components.R
 # (jaccard_turnover(), sorenson_turnover(), bray_curtis_balanced(),
 # ruzicka_balanced() and the nestedness / gradient functions, computed as
-# total minus turnover), ported to C in src/beta_div.c:
+# total minus turnover), ported to C in src/core/beta_div.c:
 #
 #   Copyright (c) 2020 Kyle Bittinger
 #
@@ -37,7 +37,7 @@
 # outputs only: betapart is GPL, and its source was not read.
 
 
-# Integer IDs for C code (src/beta_div.c).
+# Integer IDs for C code (src/core/beta_div.c).
 BDIV_SORENSEN_TURNOVER   <- 25L
 BDIV_SORENSEN_NESTEDNESS <- 26L
 BDIV_JACCARD_TURNOVER    <- 27L

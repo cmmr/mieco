@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/lefse.c gives its bindings (R's: src/lefse.c).
+// What core/lefse.c gives its bindings (R's: src/r_lefse.c).
 
 #ifndef MIECO_LEFSE_H
 #define MIECO_LEFSE_H

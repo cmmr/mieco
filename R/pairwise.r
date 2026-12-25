@@ -177,7 +177,7 @@ induced_perms <- function (perms, idx) {
 
 
 
-# The seed for pair k: see C_pair_seed() in src/permute.c.
+# The seed for pair k: see C_pair_seed() in src/core/permute.c.
 pair_seed <- function (seed, k)
   .Call(C_pair_seed, as.integer(seed), as.integer(k))
 

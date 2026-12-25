@@ -6,8 +6,8 @@
 # functional specification of what PHATE computes, written by others who
 # read its code (plans/phate.md). Whoever wrote this file has not read code
 # of PHATE's, or of the packages it uses. The computations up to the
-# potential distances are in src/phate.c; their embedding is mds()'s
-# (src/nmds.c).
+# potential distances are in src/core/phate.c; their embedding is mds()'s
+# (src/core/nmds.c).
 
 
 

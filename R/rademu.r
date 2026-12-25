@@ -2,7 +2,7 @@
 # Licensed under the MIT License: https://opensource.org/license/mit
 #
 # The algorithms are ported from radEmu 2.3.2.0 (CRAN, MIT; Copyright (c)
-# 2023 radEmu authors): see src/rademu.c, which has its license, and
+# 2023 radEmu authors): see src/core/rademu.c, which has its license, and
 # plans/rademu.md. The rule for zero comparisons below follows its
 # zero_comparison_check().
 

@@ -2,7 +2,7 @@
 # Licensed under the MIT License: https://opensource.org/license/mit
 #
 # Ported in part from scikit-learn (BSD-3-Clause License, Copyright (c)
-# 2007-2026 The scikit-learn developers); see src/tsne.c and
+# 2007-2026 The scikit-learn developers); see src/core/tsne.c and
 # inst/COPYRIGHTS for the license text.
 
 

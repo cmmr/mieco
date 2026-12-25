@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/batch_mmuphin.c gives its bindings (R's: src/batch_mmuphin.c).
+// What core/batch_mmuphin.c gives its bindings (R's: src/r_batch_mmuphin.c).
 
 #ifndef MIECO_BATCH_MMUPHIN_H
 #define MIECO_BATCH_MMUPHIN_H

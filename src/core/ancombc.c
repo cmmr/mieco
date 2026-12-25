@@ -1558,7 +1558,7 @@ static int gj_inverse (const double *A, int k, double *out, double *w) {
 // a million apart) the step's own rounding is above the
 // tolerance, and more of them would not end.
 // w: qp_wlen(m, k) doubles, iw: 2 m ints. Shared with
-// alpha_clme() (src/alpha_clme.c; declared in mieco_core.h).
+// alpha_clme() (src/core/alpha_clme.c; declared in mieco_core.h).
 //======================================================
 int qp_solve (
     const double *G, const double *Gi, const double *c, const double *C,

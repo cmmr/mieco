@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/nestedness.c gives its bindings (R's: src/nestedness.c).
+// What core/nestedness.c gives its bindings (R's: src/r_nestedness.c).
 
 #ifndef MIECO_NESTEDNESS_H
 #define MIECO_NESTEDNESS_H

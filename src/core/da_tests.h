@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/da_tests.c gives its bindings (R's: src/da_tests.c).
+// What core/da_tests.c gives its bindings (R's: src/r_da_tests.c).
 
 #ifndef MIECO_DA_TESTS_H
 #define MIECO_DA_TESTS_H

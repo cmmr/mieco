@@ -5,7 +5,7 @@
 # 2021) made standard, written from textbook formulas, the papers cited
 # below and NetCoMi's documentation and outputs (NetCoMi and igraph are
 # GPL: no source of either was read). See plans/assoc_network.md and
-# src/assoc_network.c.
+# src/core/assoc_network.c.
 
 
 

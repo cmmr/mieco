@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/assembly.c gives its bindings (R's: src/assembly.c).
+// What core/assembly.c gives its bindings (R's: src/r_assembly.c).
 
 #ifndef MIECO_ASSEMBLY_H
 #define MIECO_ASSEMBLY_H

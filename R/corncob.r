@@ -4,7 +4,7 @@
 # corncob, written clean room from Martin, Witten & Willis (2020), the
 # documentation of corncob 0.4.2 and its outputs; corncob's code (GPL) was
 # not read. How each rule was settled from outputs is recorded in
-# plans/corncob.md. The per-feature fits are in src/corncob.c.
+# plans/corncob.md. The per-feature fits are in src/core/corncob.c.
 
 
 

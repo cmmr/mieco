@@ -28,7 +28,7 @@
 #
 # The statistics LEfSe gets from R's kruskal.test(), coin's wilcox_test()
 # and MASS's lda() (GPL; their code was not read) are reproduced from their
-# documentation and outputs: see src/lefse.c.
+# documentation and outputs: see src/core/lefse.c.
 
 
 

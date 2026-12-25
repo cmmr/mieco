@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/maaslin2.c gives its bindings (R's: src/maaslin2.c).
+// What core/maaslin2.c gives its bindings (R's: src/r_maaslin2.c).
 
 #ifndef MIECO_MAASLIN2_H
 #define MIECO_MAASLIN2_H

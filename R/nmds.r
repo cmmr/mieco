@@ -3,7 +3,7 @@
 #
 # The algorithm of nmds() follows scikit-learn's non-metric SMACOF
 # (BSD-3-Clause, Copyright (c) 2007-2026 The scikit-learn developers); its C
-# port is in src/nmds.c, which carries scikit-learn's license in full.
+# port is in src/core/nmds.c, which carries scikit-learn's license in full.
 
 
 

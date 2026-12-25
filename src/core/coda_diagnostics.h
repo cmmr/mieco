@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/coda_diagnostics.c gives its bindings (R's: src/coda_diagnostics.c).
+// What core/coda_diagnostics.c gives its bindings (R's: src/r_coda_diagnostics.c).
 
 #ifndef MIECO_CODA_DIAGNOSTICS_H
 #define MIECO_CODA_DIAGNOSTICS_H

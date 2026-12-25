@@ -5,13 +5,13 @@
 # _ancombc_core() from scikit-bio 0.7.4 (skbio/stats/composition/
 # _ancombc.py, with _check_metadata(), _build_dmatrix() and
 # _adjust_pvalues() from _utils.py), Copyright (c) 2013--, scikit-bio
-# development team, under the BSD-3 license given in src/ancombc.c and
+# development team, under the BSD-3 license given in src/core/ancombc.c and
 # inst/COPYRIGHTS. scikit-bio's code is itself derived from the R package
 # ANCOMBC, Copyright (c) Huang Lin, under the Artistic License 2.0
 # (full text in inst/COPYRIGHTS). This file is a modified version of that
 # code (Artistic License 2.0, section 4): it builds the design with R's
 # model.matrix() rather than patsy, computes the per-covariate statistics
-# here and the fits in src/ancombc.c, takes scikit-bio's `aggregator` (and
+# here and the fits in src/core/ancombc.c, takes scikit-bio's `aggregator` (and
 # ANCOMBC's `aggregate_data`) as a second table, `bias_counts`, and returns
 # mieco's per-feature table; the user-visible differences are listed under
 # "Differences from scikit-bio and ANCOMBC" in the documentation below, and

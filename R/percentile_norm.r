@@ -3,7 +3,7 @@
 #
 # percentile_norm(): percentile normalization of cases against the controls
 # of their own batch (Gibbons, Duvallet & Alm 2018), with
-# src/percentile_norm.c, a port of q2-perc-norm (BSD-3; see that file's
+# src/core/percentile_norm.c, a port of q2-perc-norm (BSD-3; see that file's
 # header and plans/percentile_norm.md).
 
 
@@ -267,7 +267,7 @@ pn_design <- function (batch, groups, control, data, info, min_controls) {
 }
 
 
-# The C code's result (see src/percentile_norm.c); `draws`, an n x D
+# The C code's result (see src/core/percentile_norm.c); `draws`, an n x D
 # matrix of uniforms for the zeros (a test's hook, to compare with
 # q2-perc-norm given its draws).
 pn_core <- function (info, codes, ctrl, B, min_prevalence, seed, cpus, draws = NULL) {

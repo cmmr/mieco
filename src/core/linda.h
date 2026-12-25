@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/linda.c gives its bindings (R's: src/linda.c).
+// What core/linda.c gives its bindings (R's: src/r_linda.c).
 
 #ifndef MIECO_LINDA_H
 #define MIECO_LINDA_H

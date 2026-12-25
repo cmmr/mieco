@@ -5,7 +5,7 @@
 # of one table, with p-values, as Hmisc::rcorr() and psych::corr.test()
 # compute them (both GPL: only their outputs are used, for the tests). The
 # correlations are cross_assoc()'s kernel with y = x (the packed lower
-# triangle: src/cross_assoc.c), and the p-values follow
+# triangle: src/core/cross_assoc.c), and the p-values follow
 # scipy.stats.spearmanr() and pearsonr() (SciPy 1.18, BSD-3). See
 # plans/assoc_correlation.md.
 

@@ -3,12 +3,12 @@
 #
 # coda_lasso() and coda_lasso_pairwise(): penalized log-contrast regression.
 # coda_lasso() ports zeroSum 2.0.7's solver, lambda path and CV driver (MIT:
-# Copyright (c) 2019 Thorsten Rehberg; see src/coda_lasso.c and
+# Copyright (c) 2019 Thorsten Rehberg; see src/core/coda_lasso.c and
 # inst/COPYRIGHTS). coda_lasso_pairwise() follows coda4microbiome 0.2.4's
 # coda_glmnet() (MIT: Copyright (c) 2022 coda4microbiome authors): its zero
 # handling (here mieco's shared rule instead), covariate offset and
 # performance summary, on mieco's own coordinate descent
-# (src/coda_lasso_pairwise.c) in place of glmnet's.
+# (src/core/coda_lasso_pairwise.c) in place of glmnet's.
 
 
 #' Compositional lasso: penalized log-contrast regression
@@ -855,7 +855,7 @@ cl_zs_lambda_max <- function (L, y, Z, binom, alpha, standardize, zero_sum) {
   g <- drop(crossprod(L, res))
   v <- if (standardize) sqrt(colMeans(sweep(L, 2, colMeans(L))^2)) else rep(1, ncol(L))
   if (!zero_sum) {
-    # A constant column stays at zero (en_path() in src/coda_lasso.c).
+    # A constant column stays at zero (en_path() in src/core/coda_lasso.c).
     ok <- v > 0 & apply(L, 2, function (z) any(z != z[[1]]))
     return (if (any(ok)) max(abs(g[ok]) / (a * v[ok])) else 0)
   }

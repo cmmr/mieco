@@ -4,7 +4,7 @@
 # stochasticity_ratio() is written from Ning et al. (2019, PNAS, Eqs. 1-15),
 # Liang et al. (2020) and NST's help pages. NST (GPL-2) was run only for its
 # outputs: tNST(), cNST() and nst.boot(), and taxo.null()'s null tables; its
-# code was not read. The draws are in src/stochasticity_ratio.c.
+# code was not read. The draws are in src/core/stochasticity_ratio.c.
 
 
 

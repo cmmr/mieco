@@ -5,7 +5,7 @@
 # the molecular ecological network approach (MENA) chooses it, written from
 # Luo et al. (2006, 2007) and Deng et al. (2012). MENAP and iNAP publish no
 # code; RMThreshold (GPL) was run for its outputs only, and none of its
-# source was read. See plans/network_null_models.md and src/assoc_rmt.c.
+# source was read. See plans/network_null_models.md and src/core/assoc_rmt.c.
 
 
 

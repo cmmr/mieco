@@ -6,7 +6,7 @@
 # UpSet plot. A feature is in a group by the rule of filter_features() and
 # core_features() (R/feature_rule.r; the owner's request of 2026-12-17, see
 # plans/feature_selection_api.md), applied to the group's samples
-# (src/feature_prevalence.c does the one pass over the table). The counting is mieco's own (see plans/shared_features.md). The
+# (src/core/feature_prevalence.c does the one pass over the table). The counting is mieco's own (see plans/shared_features.md). The
 # UpSet plot follows the layout and defaults of UpSetR (MIT; Conway, Lex &
 # Gehlenborg 2017), ComplexUpset (MIT) and UpSetPlot (BSD-3): bars of the
 # intersections' sizes above a matrix of dots, the groups' set sizes as bars

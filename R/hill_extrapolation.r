@@ -5,7 +5,7 @@
 # incidence data, written from the papers in a clean room: Chao et al. (2014,
 # 2023), Colwell et al. (2012), Chao & Jost (2012), Chao, Wang & Jost (2013)
 # and Hsieh, Ma & Chao (2016). iNEXT (GPL) was run only for its outputs. The
-# computations are in src/hill_extrapolation.c; the bootstrap's binomial and
+# computations are in src/core/hill_extrapolation.c; the bootstrap's binomial and
 # multinomial draws in src/rng_binomial.c (ported from NumPy). See
 # plans/hill_extrapolation.md and plans/hill_incidence.md.
 

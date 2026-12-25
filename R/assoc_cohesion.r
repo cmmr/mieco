@@ -4,7 +4,7 @@
 # Cohesion (Herren & McMahon 2017), written from the paper and the
 # documentation of their script (CohesionScript v1.1, GPL-2), whose outputs
 # settled its details; none of its code was read. See
-# plans/network_roles.md and src/assoc_cohesion.c.
+# plans/network_roles.md and src/core/assoc_cohesion.c.
 
 
 

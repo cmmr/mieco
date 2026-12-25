@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/plot_tree.c gives its bindings (R's: src/plot_tree.c).
+// What core/plot_tree.c gives its bindings (R's: src/r_plot_tree.c).
 
 #ifndef MIECO_PLOT_TREE_H
 #define MIECO_PLOT_TREE_H

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/metagenomeseq.c gives its bindings (R's: src/metagenomeseq.c).
+// What core/metagenomeseq.c gives its bindings (R's: src/r_metagenomeseq.c).
 
 #ifndef MIECO_METAGENOMESEQ_H
 #define MIECO_METAGENOMESEQ_H

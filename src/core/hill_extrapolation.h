@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/hill_extrapolation.c gives its bindings (R's: src/hill_extrapolation.c).
+// What core/hill_extrapolation.c gives its bindings (R's: src/r_hill_extrapolation.c).
 
 #ifndef MIECO_HILL_EXTRAPOLATION_H
 #define MIECO_HILL_EXTRAPOLATION_H

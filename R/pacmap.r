@@ -3,7 +3,7 @@
 #
 # pacmap() follows the Python package pacmap 0.9.1 (pacmap/pacmap.py:
 # PaCMAP.decide_num_pairs(), generate_pair() and pacmap()), modified for
-# mieco as described in src/pacmap.c and in "Differences from PaCMAP"
+# mieco as described in src/core/pacmap.c and in "Differences from PaCMAP"
 # below. pacmap is covered by this license:
 #
 #   Licensed under the Apache License, Version 2.0 (the "License");

@@ -5,7 +5,7 @@
 # 2016, Biota Technology): gibbs_helper() in sourcetracker/_gibbs.py, and
 # collapse_source_data(), gibbs() and collate_gibbs_results() in
 # sourcetracker/_sourcetracker.py. Its sampler is ported to C in
-# src/sourcetracker.c, whose header holds that license in full. See
+# src/core/sourcetracker.c, whose header holds that license in full. See
 # inst/COPYRIGHTS.
 
 

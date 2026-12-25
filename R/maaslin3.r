@@ -3,11 +3,11 @@
 #
 # maaslin3() is a port of MaAsLin 3 (maaslin3 1.4.0, Bioconductor; MIT,
 # Copyright (c) 2025 Harvard School of Public Health; the notice is in
-# src/maaslin3.c and inst/COPYRIGHTS): R/maaslin3.R maaslin_fit(),
+# src/core/maaslin3.c and inst/COPYRIGHTS): R/maaslin3.R maaslin_fit(),
 # R/fit.R add_qvals(), create_combined_pval(),
 # flag_abundance_turned_prevalence(), run_median_comparison(),
 # restructured for mieco (see plans/maaslin3.md). The fits are in
-# src/maaslin3.c.
+# src/core/maaslin3.c.
 
 #' Multivariable Association with Linear Models (MaAsLin 3)
 #'
@@ -375,7 +375,7 @@ maaslin3_details <- function (
 
 
 
-# maaslin3's error texts, by the status src/maaslin3.c returns.
+# maaslin3's error texts, by the status src/core/maaslin3.c returns.
 M3_TEXT <- c(
   same_abundance  = 'All linear values are the same',
   same_prevalence = 'All logistic values are the same',

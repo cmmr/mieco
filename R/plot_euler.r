@@ -4,7 +4,7 @@
 
 # plot_venn(layout = 'proportional'): Venn diagrams whose regions have areas
 # in proportion to their values (area-proportional Euler diagrams). The fit
-# is src/euler.c's, which follows eunoia 1.12.1 (MIT; see that file, and
+# is src/core/euler.c's, which follows eunoia 1.12.1 (MIT; see that file, and
 # plans/venn_proportional.md); here are how the figure is turned and its
 # parts set side by side (after eunoia's src/fitter/normalize.rs and
 # packing.rs), and where the labels go.
@@ -13,11 +13,11 @@
 # values of the 2^k - 1 regions of k sets are vectors by mask.
 
 
-# eunoia's loss functions that are ported, in src/euler.c's order.
+# eunoia's loss functions that are ported, in src/core/euler.c's order.
 EULER_LOSSES <- c('sum_squared', 'sum_absolute', 'sum_squared_region_error',
                   'sum_absolute_region_error', 'stress', 'log_sum_absolute')
 
-# How many times the fit starts over (src/euler.c): after this many, more
+# How many times the fit starts over (src/core/euler.c): after this many, more
 # hardly ever find a better one (plans/venn_proportional.md).
 EULER_STARTS <- 60L
 

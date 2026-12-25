@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/rarefaction_curve.c gives its bindings (R's: src/rarefaction_curve.c).
+// What core/rarefaction_curve.c gives its bindings (R's: src/r_rarefaction_curve.c).
 
 #ifndef MIECO_RAREFACTION_CURVE_H
 #define MIECO_RAREFACTION_CURVE_H

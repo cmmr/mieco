@@ -1,7 +1,7 @@
 # (Build tier. The validation tier's tests/full/validation/test-plot_euler.r
 # compares the fits with eunoia's.)
 #
-# plot_venn(layout = 'proportional'): R/plot_euler.r and src/euler.c.
+# plot_venn(layout = 'proportional'): R/plot_euler.r and src/core/euler.c.
 
 LOSSES <- c('sum_squared', 'sum_absolute', 'sum_squared_region_error',
             'sum_absolute_region_error', 'stress', 'log_sum_absolute')

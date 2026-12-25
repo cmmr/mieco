@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/cpus.c gives its bindings (R's: src/cpus.c).
+// What core/cpus.c gives its bindings (R's: src/r_cpus.c).
 
 #ifndef MIECO_CPUS_H
 #define MIECO_CPUS_H

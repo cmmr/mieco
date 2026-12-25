@@ -2,7 +2,7 @@
 # Licensed under the MIT License: https://opensource.org/license/mit
 #
 # SparCC (Friedman & Alm 2012), written from the paper alone; see
-# src/sparcc.c and plans/sparcc.md.
+# src/core/sparcc.c and plans/sparcc.md.
 
 
 

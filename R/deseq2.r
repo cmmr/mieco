@@ -5,7 +5,7 @@
 # documentation of DESeq2 1.42.1 and PyDESeq2 0.6.0, and both packages'
 # outputs; neither's code (LGPL, MIT) was read. How each rule was settled
 # from outputs is recorded in plans/deseq2.md. The per-feature work is in
-# src/deseq2.c.
+# src/core/deseq2.c.
 
 
 
@@ -888,7 +888,7 @@ deseq2_filter <- function (p, m, alpha, p_adjust) {
 
 
 # R's lowess(x, y, f) (iter = 3, delta = 0.01 diff(range(x))) for x
-# sorted increasing, in C (src/lowess.c).
+# sorted increasing, in C (src/core/lowess.c).
 deseq2_lowess <- function (x, y, f = 2 / 3, iter = 3L, delta = 0.01 * diff(range(x))) {
   .Call(C_lowess, as.double(x), as.double(y), as.double(f), as.integer(iter), as.double(delta))
 }
@@ -992,7 +992,7 @@ deseq2_contrast <- function (contrast, des) {
 # variance of the true effects given the MLEs b and standard errors s (b ~
 # N(0, A + s^2), over features with both; within [1e-6, 400]), on that
 # coefficient, and N(0, 15^2) on the others; the MAP and posterior SD
-# (log2) of each feature, from src/deseq2.c. A contrast is shrunk as the
+# (log2) of each feature, from src/core/deseq2.c. A contrast is shrunk as the
 # coefficient of the design releveled to its reference; refitted features
 # use their replaced counts. Returns list(est, se, scale).
 deseq2_shrink <- function (t, counts, margin, sf, X, ctl, B, ct, des, replaced, cpus) {

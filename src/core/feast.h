@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/feast.c gives its bindings (R's: src/feast.c).
+// What core/feast.c gives its bindings (R's: src/r_feast.c).
 
 #ifndef MIECO_FEAST_H
 #define MIECO_FEAST_H

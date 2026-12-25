@@ -2,7 +2,7 @@
 # Licensed under the MIT License: https://opensource.org/license/mit
 #
 # decontam(), decontam_not() and plot_frequency(): an R and C port
-# (with src/decontam.c) of isContaminant(), isNotContaminant(),
+# (with src/core/decontam.c) of isContaminant(), isNotContaminant(),
 # isContaminantFrequency(), isContaminantPrevalence() and fish.combine()
 # (R/decontam.R) and of plot_frequency()'s fitted lines (R/plotting.R) from
 # decontam 1.32.0 (R/decontam.R is identical in 1.22.0), restructured for
@@ -18,7 +18,7 @@
 #   section 4), distributed as part of the package mieco, which is not
 #   decontam and doesn't prevent decontam from being installed. How it
 #   differs: the scores are computed from per-feature sums made in C
-#   (src/decontam.c) instead of lm() fits and table()s; the prevalence
+#   (src/core/decontam.c) instead of lm() fits and table()s; the prevalence
 #   test's prop.test() and fisher.test() calls are replaced by their
 #   formulas, vectorized over features (the two-proportion statistic with
 #   its continuity correction, used when no expected count is below 5, and

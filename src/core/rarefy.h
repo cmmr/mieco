@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// What core/rarefy.c gives its bindings (R's: src/rarefy.c).
+// What core/rarefy.c gives its bindings (R's: src/r_rarefy.c).
 
 #ifndef MIECO_RAREFY_H
 #define MIECO_RAREFY_H

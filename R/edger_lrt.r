@@ -171,7 +171,7 @@ edger_exact <- function (
 
 
 #------------------------------------------------------------------------------
-# edger_lrt() and edger_exact(): checks, the C pipeline (src/edger_disp.c),
+# edger_lrt() and edger_exact(): checks, the C pipeline (src/core/edger_disp.c),
 # the result. details = TRUE returns list(result, fit (the C list)).
 #------------------------------------------------------------------------------
 edger_disp_fit <- function (env, test, details = FALSE) {

@@ -21,7 +21,7 @@
 //   blocks, the shrinkage per batch, the non-parametric integral per batch
 //   and feature) over a table read in any of mieco's formats, with every
 //   sum in a fixed order; the least-squares fits use one pivoted QR of the
-//   design (src/feature_lm.c) where ComBat() solves the normal equations;
+//   design (src/core/feature_lm.c) where ComBat() solves the normal equations;
 //   the non-parametric integral weighs the other features by their
 //   likelihoods on the log scale (relative to the largest), where
 //   int.eprior() multiplies densities that can underflow to 0 and give NaN;

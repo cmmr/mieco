@@ -345,7 +345,7 @@ philr_weight_arg <- function (x, choices, arg) {
 
 
 
-# The tree as C_philr_tree() makes it (see src/philr.c), for the features
+# The tree as C_philr_tree() makes it (see src/core/philr.c), for the features
 # `features` (in the count table's order), plus:
 #   col:    each node's 0-based column;
 #   names:  the coordinates' names, in column order;

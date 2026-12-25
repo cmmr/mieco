@@ -11,7 +11,7 @@
 
 
 //======================================================
-// .Call(C_alpha_div, ...), as src/alpha_div.c does it,
+// .Call(C_alpha_div, ...), as src/r_alpha_div.c does it,
 // for a function with a tree or without.
 //======================================================
 static mi_node *alpha_kernel (const mi_frame_t *f, int algorithm, double param) {
