@@ -397,7 +397,7 @@ cord_result <- function (
     message(
       'Dropped model columns that are linear combinations of the ones ',
       'before them (or of the conditions): ',
-      paste(sQuote(colnames(design)[aliased]), collapse = ', ') )
+      paste(sQuote(colnames(design)[aliased], FALSE), collapse = ', ') )
 
 
   total <- res$total     # vegan's tot.chi (includes imaginary inertia)
@@ -465,10 +465,10 @@ cord_vif <- function (design, kept, sqrt_w = NULL) {
   if (n < 2 || !any(kept)) return (out)
 
   w <- if (is.null(sqrt_w)) rep(1 / n, n) else as.vector(sqrt_w) ^ 2
-  w <- w / sum(w)
+  w <- w / core_sum(w)
 
   x  <- design[, kept, drop = FALSE]
-  xc <- sqrt(w) * (x - rep(colSums(x * w), each = n))
+  xc <- sqrt(w) * (x - rep(core_col_sums(x * w), each = n))
   qx <- la_qr(xc)
   r  <- qx$rank
   if (r == 0) return (out)  # nocov: kept columns are never all zero
@@ -476,7 +476,7 @@ cord_vif <- function (design, kept, sqrt_w = NULL) {
   piv  <- qx$pivot[seq_len(r)]
   rinv <- la_qr_rinv(qx)
   v    <- rep(NA_real_, ncol(x))
-  v[piv] <- rowSums(rinv ^ 2) * colSums(xc[, piv, drop = FALSE] ^ 2)
+  v[piv] <- core_row_sums(rinv ^ 2) * core_col_sums(xc[, piv, drop = FALSE] ^ 2)
 
   out[kept] <- v
   out
@@ -521,21 +521,22 @@ dbrda_centroids <- function (u, mf, kc, m, scale, cols, weights = NULL) {
 
   out <- NULL
   for (nm in names(mf)[facts]) {
-    f   <- droplevels(sorted_factor(mf[[nm]]))
+    f   <- sorted_factor(mf[[nm]], exclude = NULL)   # (The level NA of a factor is one like any other.)
     if (is.null(weights)) {
       cnt <- tabulate(f, nlevels(f))
-      cn  <- rowsum(u, f, reorder = TRUE) / cnt
+      cn  <- rowsum(u, as.integer(f), reorder = TRUE) / cnt
     }
     else {
-      cnt <- as.vector(rowsum(weights ^ 2, f, reorder = TRUE))
-      cn  <- rowsum(u * weights, f, reorder = TRUE) / cnt
+      cnt <- as.vector(rowsum(weights ^ 2, as.integer(f), reorder = TRUE))
+      cn  <- rowsum(u * weights, as.integer(f), reorder = TRUE) / cnt
     }
     rownames(cn) <- paste0(nm, levels(f))
     out <- rbind(out, cn)
   }
 
-  out <- unique(out)
-  out <- out[rowSums(out ^ 2) > 1e-4, , drop = FALSE]
+  # (Two variables of the same groups: once.)
+  out <- out[!duplicated(lapply(seq_len(nrow(out)), function (i) unname(out[i, ]))), , drop = FALSE]
+  out <- out[core_row_sums(out ^ 2) > 1e-4, , drop = FALSE]
   if (nrow(out) == 0) return (NULL)
 
   cn <- matrix(0, nrow(out), m, dimnames = list(rownames(out), cols))
