@@ -1064,3 +1064,17 @@ For the owner; none is settled.
   - R 4.6's `pwilcox()` is wrong only where one call has several sizes,
     which a call of one size could not show: the comparison with it is
     left out for 4.6.x by its version.
+- 2026-12-25: **Wilcoxon's tests, once, in the core**
+  ([core_wilcoxon.md](core_wilcoxon.md), "As built"):
+  `mi_ranksum_test()`, `mi_signrank_test()`; `da_wilcoxon()`,
+  `alpha_wilcoxon()`, `alpha_power()`, the stratified test and `lefse()`
+  take them. Paired differences tie within 8 eps of the largest value
+  (percentages now give the counts' p-values); zeros are ranked at every
+  size. Held to exact arithmetic (43 cases in `test_core.c`) and to
+  stored results of R 4.5.3 and R-devel, on R 4.3 to devel, with no
+  tolerance of `Inf` left. The build tier, 58,643 results; Python, 637.
+  **For the owner:** with 50 pairs or more and few differences that are
+  not zero, the normal approximation with zeros ranked gives p-values
+  too small (4 of 60: 0.046, exactly 0.125): count exactly whenever
+  fewer than 50 differences are not zero? And two groups whose every
+  value is equal, 50 and more a side, give `NaN` where fewer give 1.

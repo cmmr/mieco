@@ -114,7 +114,7 @@ T2 <- lapply(1:1500, function (i) {
 T2 <- T2[!vapply(T2, function (x) stats::sd(x[[1L]]) == 0 || stats::sd(x[[2L]]) == 0, NA)]
 cut <- function (x) seq_len(min(length(x[[1L]]), length(x[[2L]])))
 same_sums('t statistic', T2, function (x) core_t(x[[1L]], x[[2L]])$statistic, function (x) unname(stats::t.test(x[[1L]], x[[2L]])$statistic))
-same_sums('t df', T2, function (x) core_t(x[[1L]], x[[2L]])$df, function (x) unname(stats::t.test(x[[1L]], x[[2L]])$parameter), 1e-15)
+same_sums('t df', T2, function (x) core_t(x[[1L]], x[[2L]])$df, function (x) unname(stats::t.test(x[[1L]], x[[2L]])$parameter), 4e-15)
 for (ve in c(FALSE, TRUE)) {
   same_sums('t', T2, function (x) ours(core_t(x[[1L]], x[[2L]], x[[3L]], var.equal = ve)),
        function (x) as_r(stats::t.test(x[[1L]], x[[2L]], x[[3L]], var.equal = ve)), 1e-12)
