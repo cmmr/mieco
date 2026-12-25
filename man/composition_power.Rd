@@ -180,4 +180,6 @@ Weir, B. S., & Hill, W. G. (2002). Estimating F-statistics. \emph{Annual Review 
 }
 \seealso{
 \code{\link[=permanova_power]{permanova_power()}}, \code{\link[=alpha_power]{alpha_power()}}, \link{power_plots}
+
+\link{mieco_seed}, on seeds and random numbers.
 }

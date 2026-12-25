@@ -202,6 +202,8 @@ Bokulich, N. A., Dillon, M. R., Zhang, Y., Rideout, J. R., Bolyen, E., Li, H., A
 \seealso{
 \code{\link[=first_distances]{first_distances()}}, \code{\link[=volatility]{volatility()}}, \code{\link[=nmit]{nmit()}}.
 
+\link{mieco_seed}, on seeds and random numbers.
+
 Other longitudinal:
 \code{\link[=dysbiosis_score]{dysbiosis_score()}},
 \code{\link[=feature_volatility]{feature_volatility()}},

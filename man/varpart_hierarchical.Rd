@@ -342,4 +342,6 @@ Peres-Neto, P. R., Legendre, P., Dray, S., & Borcard, D. (2006). Variation parti
 }
 \seealso{
 \code{\link[=varpart]{varpart()}}, \code{\link[=rda]{rda()}}, \code{\link[=dbrda]{dbrda()}}, \code{\link[=cca]{cca()}}, \code{\link[=forward_select]{forward_select()}}
+
+\link{mieco_seed}, on seeds and random numbers.
 }

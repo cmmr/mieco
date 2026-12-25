@@ -455,4 +455,6 @@ Kuznetsova, A., Brockhoff, P. B., & Christensen, R. H. B. (2017). lmerTest packa
 }
 \seealso{
 \code{\link[=da_test]{da_test()}}, \code{\link[=linda]{linda()}}, \code{\link[=da_lm]{da_lm()}}, \code{\link[=ancombc2]{ancombc2()}}.
+
+\link{mieco_seed}, on seeds and random numbers.
 }

@@ -434,4 +434,6 @@ Fisher, R. A. (1936). The use of multiple measurements in taxonomic problems. \e
 \code{\link[=da_test]{da_test()}}, \code{\link[=da_wilcoxon]{da_wilcoxon()}}, \code{\link[=da_lm]{da_lm()}}, \code{\link[=da_sensitivity]{da_sensitivity()}},
 \code{\link[=lda]{lda()}} (a discriminant analysis of the samples, not LEfSe's score),
 \link{lefse_plots}, \code{\link[=plot_tree]{plot_tree()}}.
+
+\link{mieco_seed}, on seeds and random numbers.
 }

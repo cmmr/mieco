@@ -169,6 +169,8 @@
 #'
 #' @seealso [permanova()], [beta_div()]
 #'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     # 30 samples in three treatment groups. The 'high' group has more

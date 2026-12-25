@@ -315,4 +315,6 @@ Melville, J. (2020). uwot: The Uniform Manifold Approximation and Projection (UM
 \seealso{
 \code{\link[=umap]{umap()}}, \code{\link[=tsne]{tsne()}}, \code{\link[=pacmap]{pacmap()}}, \code{\link[=pcoa]{pcoa()}}, \code{\link[=dist_ord]{dist_ord()}},
 \code{\link[=beta_div]{beta_div()}}
+
+\link{mieco_seed}, on seeds and random numbers.
 }

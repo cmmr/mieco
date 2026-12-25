@@ -547,6 +547,8 @@ predict_mieco_splsda <- function (
 #'
 #' @seealso [splsda()], [predict.mieco()], [mieco_plots]
 #'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     counts <- round(iris[, 1:4] * 10)

@@ -147,6 +147,8 @@
 #'
 #' @seealso [assoc_network()], [sparcc()].
 #'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     set.seed(1)

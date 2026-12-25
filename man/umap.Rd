@@ -312,4 +312,6 @@ Wu, K., & Simon, H. (2000). Thick-restart Lanczos method for large symmetric eig
 }
 \seealso{
 \code{\link[=tsne]{tsne()}}, \code{\link[=pcoa]{pcoa()}}, \code{\link[=nmds]{nmds()}}, \code{\link[=dist_ord]{dist_ord()}}, \code{\link[=beta_div]{beta_div()}}
+
+\link{mieco_seed}, on seeds and random numbers.
 }

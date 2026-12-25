@@ -380,4 +380,6 @@ The C code of \code{nmds()} is ported from scikit-learn 1.9.1's \code{sklearn.ma
 }
 \seealso{
 \code{\link[=pcoa]{pcoa()}}, \code{\link[=mds]{mds()}}, \code{\link[=beta_div]{beta_div()}}
+
+\link{mieco_seed}, on seeds and random numbers.
 }

@@ -367,4 +367,6 @@ Tichý, L., & Chytrý, M. (2006). Statistical determination of diagnostic specie
 \seealso{
 \code{\link[=da_test]{da_test()}}, \code{\link[=simper]{simper()}}, \code{\link[=lefse]{lefse()}},
 \link{indicator_species_plots}
+
+\link{mieco_seed}, on seeds and random numbers.
 }

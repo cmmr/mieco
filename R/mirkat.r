@@ -225,6 +225,8 @@
 #'
 #' @seealso [dist_test()], [permanova()], [beta_div()]
 #'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     # 40 samples; the first five genera rise with a continuous outcome.

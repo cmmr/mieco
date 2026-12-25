@@ -377,4 +377,6 @@ Pedregosa, F., et al. (2011). Scikit-learn: Machine learning in Python. \emph{Jo
 }
 \seealso{
 \code{\link[=umap]{umap()}}, \code{\link[=pcoa]{pcoa()}}, \code{\link[=nmds]{nmds()}}, \code{\link[=dist_ord]{dist_ord()}}, \code{\link[=beta_div]{beta_div()}}
+
+\link{mieco_seed}, on seeds and random numbers.
 }

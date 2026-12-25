@@ -267,6 +267,8 @@
 #'
 #' @seealso [dirmult_lm()], [ancom()], [replace_zeros()], [da_sensitivity()].
 #'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     # scikit-bio's example: b1 and b2 are less abundant under treatment.

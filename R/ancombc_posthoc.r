@@ -13,7 +13,7 @@
 # code is itself derived from the R package ANCOMBC, Copyright (c) Huang
 # Lin, under the Artistic License 2.0 (full text in inst/COPYRIGHTS). This
 # file is a modified version of that code (Artistic License 2.0, section
-# 4): the bootstraps draw from mieco's PCG samplers (src/core/rng_dist.c), not
+# 4): the bootstraps draw from mieco's PCG samplers (src/core/random.c), not
 # NumPy's or R's; the trend test's constrained estimates come from a QP
 # solver written for mieco (src/core/ancombc.c) in place of SLSQP or
 # quadprog; comparisons are labelled with level names; a fit's grouping can

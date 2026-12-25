@@ -380,4 +380,6 @@ Greenacre, M. (2007). \emph{Correspondence Analysis in Practice} (2nd ed.). Chap
 }
 \seealso{
 \code{\link[=ca]{ca()}}, \code{\link[=rda]{rda()}}, \code{\link[=dbrda]{dbrda()}}, \code{\link[=pca]{pca()}}, \code{\link[=count_ord]{count_ord()}}
+
+\link{mieco_seed}, on seeds and random numbers.
 }

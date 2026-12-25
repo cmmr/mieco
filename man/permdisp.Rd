@@ -314,4 +314,6 @@ Vardi, Y., & Zhang, C.-H. (2000). The multivariate L1-median and associated data
 }
 \seealso{
 \code{\link[=permanova]{permanova()}}, \code{\link[=beta_div]{beta_div()}}, \code{\link[=pcoa]{pcoa()}}
+
+\link{mieco_seed}, on seeds and random numbers.
 }

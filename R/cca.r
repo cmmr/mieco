@@ -211,6 +211,8 @@
 #'
 #' @seealso [ca()], [rda()], [dbrda()], [pca()], [count_ord()]
 #'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     counts <- round(iris[, 1:4] * 10)

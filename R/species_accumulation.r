@@ -163,6 +163,8 @@
 #'   [species_pool_accumulation()], [rarefaction_curve()],
 #'   [hill_extrapolation()]
 #'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     # A table of 30 samples.

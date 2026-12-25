@@ -171,6 +171,8 @@
 #'   associations; [cross_assoc()] to correlate the features of two
 #'   tables; [feature_assoc()].
 #'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     # 60 samples of 20 taxa, whose first two, and 3 and 4, are linked

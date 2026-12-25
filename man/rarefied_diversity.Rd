@@ -347,4 +347,6 @@ McMurdie, P. J., & Holmes, S. (2014). Waste not, want not: why rarefying microbi
 \seealso{
 \code{\link[=rarefy]{rarefy()}}, \code{\link[=beta_div]{beta_div()}}, \code{\link[=alpha_div]{alpha_div()}}, \code{\link[=rpca]{rpca()}}, and
 \code{\link[=rarefaction_curve]{rarefaction_curve()}} to choose a depth.
+
+\link{mieco_seed}, on seeds and random numbers.
 }

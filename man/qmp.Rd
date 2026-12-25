@@ -239,4 +239,6 @@ Props, R., Kerckhof, F.-M., Rubbens, P., et al. (2017). Absolute quantification 
 \code{\link[=normalize]{normalize()}}, \code{\link[=rarefy]{rarefy()}}, and the compositional methods, which
 recover only ratios when no load was measured: \code{\link[=alr]{alr()}}, \code{\link[=log_ratio]{log_ratio()}},
 \code{\link[=rho_p]{rho_p()}}, \code{\link[=replace_zeros]{replace_zeros()}}.
+
+\link{mieco_seed}, on seeds and random numbers.
 }

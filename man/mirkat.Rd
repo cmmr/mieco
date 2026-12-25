@@ -324,4 +324,6 @@ Zhao, N., Chen, J., Carroll, I. M., Ringel-Kulka, T., Epstein, M. P., Zhou, H., 
 }
 \seealso{
 \code{\link[=dist_test]{dist_test()}}, \code{\link[=permanova]{permanova()}}, \code{\link[=beta_div]{beta_div()}}
+
+\link{mieco_seed}, on seeds and random numbers.
 }

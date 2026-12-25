@@ -177,6 +177,8 @@
 #' @seealso [rarefy()], [beta_div()], [alpha_div()], [rpca()], and
 #'   [rarefaction_curve()] to choose a depth.
 #'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @name rarefied_diversity
 #' @export
 #' @examples

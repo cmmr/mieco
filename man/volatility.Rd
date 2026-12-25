@@ -155,6 +155,8 @@ Efron, B., & Tibshirani, R. J. (1993). \emph{An Introduction to the Bootstrap}. 
 Satyanarayan, A., Russell, R., Hoffswell, J., & Heer, J. (2016). Reactive Vega: a streaming dataflow architecture for declarative interactive visualization. \emph{IEEE Transactions on Visualization and Computer Graphics}, 22, 659--668. \doi{10.1109/TVCG.2015.2467091}
 }
 \seealso{
+\link{mieco_seed}, on seeds and random numbers.
+
 Other longitudinal:
 \code{\link[=dysbiosis_score]{dysbiosis_score()}},
 \code{\link[=feature_volatility]{feature_volatility()}},

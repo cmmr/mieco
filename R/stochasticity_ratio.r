@@ -221,6 +221,8 @@
 #' @seealso [assembly_processes()], [neutral_model()], [raup_crick_bray()],
 #'   [stochasticity_ratio_plots]
 #'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     # Two groups of soils: one where a few features dominate every

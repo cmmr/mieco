@@ -341,6 +341,8 @@ weighted_mntd <- function (counts, tree = NULL, taxa_dm = NULL, margin = 1L, cpu
 #' @family Phylogenetic metrics
 #' @seealso [mpd()], [mntd()]; [faith()]; [mieco_plots].
 #'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     # Net Relatedness Index, against shuffled tip labels.

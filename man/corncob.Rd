@@ -347,4 +347,6 @@ Pelto, J., Auranen, K., Kujala, J. V., & Lahti, L. (2025). Elementary methods pr
 }
 \seealso{
 \code{\link[=da_test]{da_test()}}, \code{\link[=deseq2]{deseq2()}}, \code{\link[=da_sensitivity]{da_sensitivity()}}, \link{corncob_plots}.
+
+\link{mieco_seed}, on seeds and random numbers.
 }

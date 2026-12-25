@@ -234,6 +234,8 @@
 #' @seealso [mantel()], [mantel_correlogram()], [mantel_regression()],
 #'   [geo_dist()], [distance_decay_plots]
 #'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     # 30 sites on a 2-D landscape in two habitats, whose communities

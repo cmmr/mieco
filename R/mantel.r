@@ -143,6 +143,8 @@
 #' @seealso [mantel_partial()], [mantel_correlogram()], [mantel_regression()], [permanova()], [dist_test()],
 #'   [beta_div()]
 #'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     # 30 samples along a pH gradient, which shifts the first five genera.

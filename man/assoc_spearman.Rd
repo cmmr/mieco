@@ -310,4 +310,6 @@ Weiss, S., Van Treuren, W., Lozupone, C., et al. (2016). Correlation detection s
 \code{\link[=spiec_easi_mb]{spiec_easi_mb()}} and \code{\link[=secom_spearman]{secom_spearman()}} for compositionally aware
 associations; \code{\link[=cross_assoc]{cross_assoc()}} to correlate the features of two
 tables; \code{\link[=feature_assoc]{feature_assoc()}}.
+
+\link{mieco_seed}, on seeds and random numbers.
 }

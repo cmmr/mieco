@@ -234,4 +234,6 @@ Gibbons, S. M., Duvallet, C., & Alm, E. J. (2018). Correcting for batch effects 
 \code{\link[=batch_correct]{batch_correct()}}; \code{\link[=da_wilcoxon]{da_wilcoxon()}} for the test that follows;
 \code{\link[=mmuphin]{mmuphin()}}, \code{\link[=conqur]{conqur()}} for model-based corrections; \link{batch_plots}
 (only \code{\link[=plot_means]{plot_means()}}).
+
+\link{mieco_seed}, on seeds and random numbers.
 }

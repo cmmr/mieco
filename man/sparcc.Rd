@@ -294,4 +294,6 @@ Watts, S. C., Ritchie, S. C., Inouye, M., & Holt, K. E. (2019). FastSpar: rapid 
 proportionality of features; \code{\link[=vlr]{vlr()}}, the variation matrix;
 \link{dist_plots}; \code{\link[=cross_assoc]{cross_assoc()}} for correlations between the
 features of two tables.
+
+\link{mieco_seed}, on seeds and random numbers.
 }

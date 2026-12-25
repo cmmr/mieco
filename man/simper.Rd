@@ -230,4 +230,6 @@ Warton, D. I., Wright, S. T., & Wang, Y. (2012). Distance-based multivariate ana
 }
 \seealso{
 \code{\link[=permdisp]{permdisp()}}, \code{\link[=permanova]{permanova()}}, \code{\link[=bray]{bray()}}
+
+\link{mieco_seed}, on seeds and random numbers.
 }

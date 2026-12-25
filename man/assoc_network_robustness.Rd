@@ -166,4 +166,6 @@ Yuan, M. M., Guo, X., Wu, L., Zhang, Y., Xiao, N., Ning, D., et al. (2021). Clim
 }
 \seealso{
 \code{\link[=assoc_network]{assoc_network()}}, \code{\link[=assoc_network_vulnerability]{assoc_network_vulnerability()}}.
+
+\link{mieco_seed}, on seeds and random numbers.
 }

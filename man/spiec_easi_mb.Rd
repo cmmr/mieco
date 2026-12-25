@@ -367,4 +367,6 @@ Pedregosa, F., et al. (2011). Scikit-learn: Machine learning in Python. \emph{Jo
 \code{\link[=assoc_network]{assoc_network()}}, the network of the selected edges;
 \code{\link[=assoc_pairs]{assoc_pairs()}}; \code{\link[=sparcc]{sparcc()}}, correlations rather than conditional
 dependence; \code{\link[=feature_assoc]{feature_assoc()}}; \link{dist_plots}.
+
+\link{mieco_seed}, on seeds and random numbers.
 }

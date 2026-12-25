@@ -193,6 +193,8 @@
 #'
 #' @seealso [permdisp()], [permanova()], [bray()]
 #'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     # Oral (Saliva, Gums) versus other (Nose, Stool) samples.

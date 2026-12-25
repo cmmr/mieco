@@ -129,6 +129,8 @@
 #'
 #' @seealso [assoc_network()], [assoc_rmt()], [assoc_network_robustness()].
 #'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     set.seed(1)

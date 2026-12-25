@@ -326,6 +326,8 @@
 #'
 #' @seealso [predict.mieco()], [random_forest_plots], [plsda()], [lda()]
 #'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     # Which body site? 20 samples from 4 sites, 5-fold cross-validation.

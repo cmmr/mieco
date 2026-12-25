@@ -310,6 +310,8 @@
 #'
 #' @seealso [da_test()], [linda()], [da_lm()], [ancombc2()].
 #'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     # 40 samples, 30 features; f1 to f4 are more abundant in group b,

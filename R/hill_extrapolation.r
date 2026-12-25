@@ -275,6 +275,8 @@
 #' @seealso [hill_extrapolation_plots], [rarefaction_curve()],
 #'   [species_accumulation()], [species_pool()], [hill()], [rarefy()]
 #'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     # Richness, Shannon and Simpson diversity of each sample, by depth.

@@ -317,4 +317,6 @@ Mielke, P. W., & Berry, K. J. (2001). \emph{Permutation Methods: A Distance Func
 }
 \seealso{
 \code{\link[=permanova]{permanova()}}, \code{\link[=beta_div]{beta_div()}}
+
+\link{mieco_seed}, on seeds and random numbers.
 }

@@ -421,4 +421,6 @@ Colwell, R. K., Chao, A., Gotelli, N. J., Lin, S.-Y., Mao, C. X., Chazdon, R. L.
 \seealso{
 \link{hill_extrapolation_plots}, \code{\link[=rarefaction_curve]{rarefaction_curve()}},
 \code{\link[=species_accumulation]{species_accumulation()}}, \code{\link[=species_pool]{species_pool()}}, \code{\link[=hill]{hill()}}, \code{\link[=rarefy]{rarefy()}}
+
+\link{mieco_seed}, on seeds and random numbers.
 }

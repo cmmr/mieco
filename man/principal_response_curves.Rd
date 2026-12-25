@@ -328,4 +328,6 @@ Legendre, P., Oksanen, J., & ter Braak, C. J. F. (2011). Testing the significanc
 }
 \seealso{
 \code{\link[=rda]{rda()}}, \code{\link[=permanova]{permanova()}}, \link{prc_plots}
+
+\link{mieco_seed}, on seeds and random numbers.
 }

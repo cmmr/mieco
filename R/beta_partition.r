@@ -561,6 +561,8 @@ beta_partition <- function (
 #' @references
 #' `r mieco_refs('baselga2010', 'baselga2012a', 'baselga2017')`
 #'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     beta_partition_multi(ex_counts)

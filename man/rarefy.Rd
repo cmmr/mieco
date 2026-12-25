@@ -215,4 +215,6 @@ Chao, A., Gotelli, N. J., Hsieh, T. C., Sander, E. L., Ma, K. H., Colwell, R. K.
 its measured microbial load; \code{\link[=rarefaction_curve]{rarefaction_curve()}}, to choose a depth
 or a coverage; \link{mieco_norm}, for why a normalized table can't be
 rarefied.
+
+\link{mieco_seed}, on seeds and random numbers.
 }

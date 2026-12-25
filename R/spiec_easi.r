@@ -247,6 +247,8 @@
 #'   [assoc_pairs()]; [sparcc()], correlations rather than conditional
 #'   dependence; [feature_assoc()]; [dist_plots].
 #'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     # 80 samples of 15 taxa: 2 depends on 1, and 4 on 3.

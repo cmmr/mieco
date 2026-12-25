@@ -210,6 +210,8 @@ Arthur, D., & Vassilvitskii, S. (2007). k-means++: the advantages of careful see
 \seealso{
 \link{mieco_types}, \link{types_plots}, \code{\link[=enterotype]{enterotype()}}
 
+\link{mieco_seed}, on seeds and random numbers.
+
 Other community types:
 \code{\link[=enterotype]{enterotype()}},
 \code{\link[=valencia]{valencia()}}

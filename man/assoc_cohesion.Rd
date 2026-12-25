@@ -209,4 +209,6 @@ Herren, C. M., & McMahon, K. D. (2017). Cohesion: a method for quantifying the c
 }
 \seealso{
 \code{\link[=assoc_network]{assoc_network()}}, \code{\link[=sparcc]{sparcc()}}.
+
+\link{mieco_seed}, on seeds and random numbers.
 }

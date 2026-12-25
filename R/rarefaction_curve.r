@@ -171,6 +171,8 @@
 #' @seealso [rarefaction_curve_plots], [rarefy()],
 #'   [alpha_div_rarefied()], [alpha_div()]
 #'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     # Expected richness, in closed form.

@@ -179,6 +179,8 @@
 #'   recover only ratios when no load was measured: [alr()], [log_ratio()],
 #'   [rho_p()], [replace_zeros()].
 #'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @name qmp
 #' @export
 #' @examples

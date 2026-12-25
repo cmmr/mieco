@@ -331,4 +331,6 @@ King, R. S., & Baker, M. E. (2010). Considerations for analyzing ecological comm
 }
 \seealso{
 \code{\link[=indicator_species]{indicator_species()}}, \link{titan_plots}
+
+\link{mieco_seed}, on seeds and random numbers.
 }

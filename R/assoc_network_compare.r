@@ -148,6 +148,8 @@
 #'
 #' @seealso [assoc_network()], [assoc_network_diff()], [feature_assoc()].
 #'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     # Two groups of 60 samples of 15 taxa

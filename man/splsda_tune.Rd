@@ -210,4 +210,6 @@ Rohart, F., Gautier, B., Singh, A., & Lê Cao, K.-A. (2017). mixOmics: an R pack
 }
 \seealso{
 \code{\link[=splsda]{splsda()}}, \code{\link[=predict.mieco]{predict.mieco()}}, \link{mieco_plots}
+
+\link{mieco_seed}, on seeds and random numbers.
 }

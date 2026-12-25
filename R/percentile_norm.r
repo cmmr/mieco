@@ -147,6 +147,8 @@
 #'   [mmuphin()], [conqur()] for model-based corrections; [batch_plots]
 #'   (only [plot_means()]).
 #'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     # Two studies of 40 samples, half controls; study s2 reads features

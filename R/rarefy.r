@@ -104,6 +104,9 @@
 #'   are **always retained** as columns/rows of zeros. This ensures the output 
 #'   matrix dimensions remain consistent with the input (barring dropped samples).
 #' 
+#'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     # A 4-sample x 5-OTU matrix with samples in rows.

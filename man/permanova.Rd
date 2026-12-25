@@ -409,4 +409,6 @@ McArdle, B. H., & Anderson, M. J. (2001). Fitting multivariate models to communi
 }
 \seealso{
 \code{\link[=dbrda]{dbrda()}}, \code{\link[=beta_div]{beta_div()}}, \code{\link[=pcoa]{pcoa()}}
+
+\link{mieco_seed}, on seeds and random numbers.
 }

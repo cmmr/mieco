@@ -357,6 +357,8 @@ Stegen, J. C., Lin, X., Fredrickson, J. K., Chen, X., Kennedy, D. W., Murray, C.
 \code{\link[=assembly_processes]{assembly_processes()}}, \code{\link[=neutral_model]{neutral_model()}}, \code{\link[=raup_crick_bray]{raup_crick_bray()}},
 \link{stochasticity_ratio_plots}
 
+\link{mieco_seed}, on seeds and random numbers.
+
 Other Community assembly:
 \code{\link[=assembly_processes]{assembly_processes()}},
 \code{\link[=beta_nti]{beta_nti()}},

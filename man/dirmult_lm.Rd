@@ -406,4 +406,6 @@ Long, J. S., & Ervin, L. H. (2000). Using heteroscedasticity consistent standard
 \seealso{
 \code{\link[=dirmult_ttest]{dirmult_ttest()}}, \code{\link[=da_test]{da_test()}}, \code{\link[=da_sensitivity]{da_sensitivity()}}, \code{\link[=linda]{linda()}},
 \code{\link[=qmp_scale]{qmp_scale()}} for loads.
+
+\link{mieco_seed}, on seeds and random numbers.
 }
