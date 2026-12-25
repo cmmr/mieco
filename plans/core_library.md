@@ -889,3 +889,18 @@ For the owner; none is settled.
   QEMU and as a MinGW-w64 program under Wine, with the same largest error
   on each. (Wine and QEMU both install with `apt`, so a split can be tried
   on both before GitHub does: run Wine with `env -i`.)
+- 2026-12-25: the next runs on GitHub confirmed R 3.6 on Linux and
+  Windows Server 2022, and showed three more:
+  - **macOS:** `r_not_native()` was `NORET` as the two before it were.
+  - **Windows with R 3.6:** `__USE_MINGW_ANSI_STDIO` changes nothing
+    there: MinGW's own printf writes three digits too where the old
+    runtime does. The core's messages go through `mi_vsnprintf()`,
+    which takes the zero out on MinGW. Its rule was tried here on text;
+    no machine here writes such exponents.
+  - **Python on macOS and Windows:** `mountford()` differs from the
+    fixtures in the last bit (the C library's `exp()` and `log()`).
+    The parity tests ask for the same bytes on x86-64 Linux, where the
+    fixtures were written, and for 1e-12 of each number elsewhere.
+  **A rule for what follows:** whatever a kernel writes as text, and
+  whatever it computes with `exp()`, `log()` or `pow()` in an iteration,
+  is not the same on every machine until GitHub has said so.

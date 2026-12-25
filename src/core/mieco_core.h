@@ -63,6 +63,7 @@
 #include <limits.h>   // INT_MIN
 #include <math.h>     // exp, fabs, floor, log, lgamma, pow, round, sqrt
 #include <setjmp.h>   // jmp_buf (MI_GUARD)
+#include <stdarg.h>   // va_list
 #include <stddef.h>   // size_t
 #include <stdlib.h>   // calloc, free, malloc, NULL, qsort, strtod
 #include <string.h>   // memcpy, memset, strlen, strncpy
@@ -191,6 +192,8 @@ typedef struct {
 void mi_set_hooks(const mi_hooks_t *hooks);
 void mi_default_hooks(const mi_hooks_t *own);  // standalone.c's, at mi_begin()
 
+// vsnprintf() for the text of a message: see runtime.c.
+int   mi_vsnprintf(char *buf, size_t size, const char *fmt, va_list ap);
 void *mi_alloc(size_t n, int size);
 void *mi_mark(void);
 void  mi_release(void *mark);

@@ -25,7 +25,7 @@ const char *mi_text (const char *fmt, ...) {
   va_end(ap);
   char *s = (char *) mi_alloc((size_t) n + 1, 1);
   va_start(ap, fmt);
-  vsnprintf(s, (size_t) n + 1, fmt, ap);
+  mi_vsnprintf(s, (size_t) n + 1, fmt, ap);
   va_end(ap);
   return s;
 }

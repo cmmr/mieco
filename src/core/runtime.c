@@ -10,6 +10,36 @@
 #include <stdarg.h>
 #include <stdio.h>  // vsnprintf
 
+// vsnprintf(), with the exponents of numbers as C99 writes them. MinGW's
+// printf writes three digits (1e+030) where it links Windows' old runtime,
+// which R before 4.2 does, as that runtime does itself; R's error() wrote
+// the numbers of a message with its own code, and gave two. So there a
+// zero is taken out of "e+0dd" and "e-0dd" after a digit.
+int mi_vsnprintf (char *buf, size_t size, const char *fmt, va_list ap) {
+  int n = vsnprintf(buf, size, fmt, ap);
+  #if defined(__MINGW32__)
+    if (buf && size) {
+      // (The three characters before, as they were read: the text closes
+      // up behind `in` as zeros are taken out.)
+      char *out = buf;
+      char  p1 = 0, p2 = 0, p3 = 0;
+      for (const char *in = buf; *in; in++) {
+        char c = *in;
+        int  drop =
+          c == '0' && (p1 == '+' || p1 == '-') && (p2 == 'e' || p2 == 'E') &&
+          ((p3 >= '0' && p3 <= '9') || p3 == '.') &&
+          in[1] >= '0' && in[1] <= '9' && in[2] >= '0' && in[2] <= '9' &&
+          !(in[3] >= '0' && in[3] <= '9');
+        p3 = p2; p2 = p1; p1 = c;
+        if (!drop) *out++ = c;
+      }
+      *out = '\0';
+      n = (int) (out - buf);
+    }
+  #endif
+  return n;
+}
+
 #define MI_MSG_LEN 8192  // R's own limit for an error message
 
 // All NULL until a binding sets them (mi_set_hooks()) or the guarded
@@ -77,7 +107,7 @@ MI_NORET void mi_error (const char *fmt, ...) {
   error_class = NULL;
   va_list ap;
   va_start(ap, fmt);
-  vsnprintf(msg_buf, sizeof(msg_buf), fmt, ap);
+  mi_vsnprintf(msg_buf, sizeof(msg_buf), fmt, ap);
   va_end(ap);
   hooks.error(msg_buf);
 }
@@ -86,7 +116,7 @@ MI_NORET void mi_input_error (const char *arg, const char *sample, const char *f
   error_class = NULL;
   va_list ap;
   va_start(ap, fmt);
-  vsnprintf(msg_buf, sizeof(msg_buf), fmt, ap);
+  mi_vsnprintf(msg_buf, sizeof(msg_buf), fmt, ap);
   va_end(ap);
   hooks.input_error(arg, sample, msg_buf);
 }
@@ -95,7 +125,7 @@ MI_NORET void mi_class_error (const char *cls, const char *arg, const char *fmt,
   error_class = cls;
   va_list ap;
   va_start(ap, fmt);
-  vsnprintf(msg_buf, sizeof(msg_buf), fmt, ap);
+  mi_vsnprintf(msg_buf, sizeof(msg_buf), fmt, ap);
   va_end(ap);
   hooks.input_error(arg, NULL, msg_buf);
 }
@@ -104,7 +134,7 @@ MI_NORET void mi_not_native (const char *arg, const char *fmt, ...) {
   error_class = NULL;
   va_list ap;
   va_start(ap, fmt);
-  vsnprintf(msg_buf, sizeof(msg_buf), fmt, ap);
+  mi_vsnprintf(msg_buf, sizeof(msg_buf), fmt, ap);
   va_end(ap);
   hooks.not_native(arg, msg_buf);
 }
@@ -131,7 +161,7 @@ void mi_warning (const char *fmt, ...) {
   n_warning_samples = 0;
   va_list ap;
   va_start(ap, fmt);
-  vsnprintf(msg_buf, sizeof(msg_buf), fmt, ap);
+  mi_vsnprintf(msg_buf, sizeof(msg_buf), fmt, ap);
   va_end(ap);
   hooks.warning(msg_buf);
 }
@@ -142,7 +172,7 @@ void mi_class_warning (const char *cls, const char *const *samples, size_t n, co
   n_warning_samples = n;
   va_list ap;
   va_start(ap, fmt);
-  vsnprintf(msg_buf, sizeof(msg_buf), fmt, ap);
+  mi_vsnprintf(msg_buf, sizeof(msg_buf), fmt, ap);
   va_end(ap);
   hooks.warning(msg_buf);
 }
@@ -155,7 +185,7 @@ void mi_printf (const char *fmt, ...) {
   char buf[MI_MSG_LEN];
   va_list ap;
   va_start(ap, fmt);
-  vsnprintf(buf, sizeof(buf), fmt, ap);
+  mi_vsnprintf(buf, sizeof(buf), fmt, ap);
   va_end(ap);
   hooks.print(buf);
 }

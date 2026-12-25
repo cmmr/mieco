@@ -25,7 +25,7 @@ MI_NORET static void r_input_error (const char *arg, const char *sample, const c
   mieco_class_error(mi_error_class(), arg, sample, msg);
 }
 
-NORET static void r_not_native (const char *arg, const char *msg) {
+MI_NORET static void r_not_native (const char *arg, const char *msg) {
   mieco_not_native(arg, msg);
 }
 

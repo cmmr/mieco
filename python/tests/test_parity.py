@@ -16,6 +16,8 @@ A function that the core lacks is skipped; nothing here changes when it comes.
 """
 
 import json
+import platform
+import sys
 import logging
 
 import numpy as np
@@ -29,6 +31,33 @@ RECORDS = {
     for name in result_files()
     if (call := json.loads((DATA / f"{name}.json").read_text("utf-8")).get("call", {})).get("mieco_call")
 }
+
+
+# The fixtures were written on x86-64 Linux. There the same call gives the
+# same bytes. Elsewhere the C library's exp(), log() and pow() may differ in
+# their last bit, which a metric built on them shows (mountford() on macOS
+# and Windows): then the numbers are held to 1e-12 of themselves, and all
+# else to the same.
+SAME_BITS = sys.platform.startswith("linux") and platform.machine() in ("x86_64", "AMD64")
+
+
+def close(a, b):
+    if a.type != b.type or set(a.attrs) != set(b.attrs):
+        return False
+    if not all(close(a.attrs[k], b.attrs[k]) for k in a.attrs):
+        return False
+    if a.type == "null":
+        return True
+    if a.type == "list":
+        return len(a.values) == len(b.values) and all(close(x, y) for x, y in zip(a.values, b.values))
+    if a.type == "double":
+        x, y = np.asarray(a.values, np.float64), np.asarray(b.values, np.float64)
+        if x.shape != y.shape or not np.array_equal(mieco.is_na(x), mieco.is_na(y)):
+            return False
+        return bool(np.allclose(x, y, rtol=1e-12, atol=0, equal_nan=True))
+    if isinstance(a.values, np.ndarray):
+        return np.array_equal(np.asarray(a.values), np.asarray(b.values))
+    return list(a.values) == list(b.values)
 
 
 def compared(path):
@@ -84,7 +113,10 @@ def test_the_same_call_gives_the_same_file(name, order, tmp_path):
     args = {arg: read(arg, record, order) for arg, record in call["inputs"].items()}
     result = mieco.call(call["fn"], **args, **call["args"])
     result.save(tmp_path / "x.json")
-    assert compared(tmp_path / "x.json") == compared(DATA / f"{name}.json")
+    if SAME_BITS:
+        assert compared(tmp_path / "x.json") == compared(DATA / f"{name}.json")
+    else:
+        assert close(result.node, mieco.read_result(DATA / f"{name}.json").node)
 
 
 @pytest.mark.parametrize("format", ["csc", "csr"])
