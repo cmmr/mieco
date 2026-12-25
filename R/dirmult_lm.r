@@ -652,7 +652,7 @@ plot_mieco_dirmult_lm <- function (
     stop_input('`conf_level` must be a single number strictly between 0 and 1.', arg = 'conf_level')
 
   r <- x[x$covariate == covariate, , drop = FALSE]
-  q <- suppressWarnings(stats::qt((1 + conf_level) / 2, r$dof))
+  q <- suppressWarnings(core_qt((1 + conf_level) / 2, r$dof))
 
   da_plot(
     x, type, labels, n_features, list(...),

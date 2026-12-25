@@ -294,7 +294,7 @@ halla <- function (
   pval <- sp$p_value
   none <- is.na(r)
   r[none] <- 0; stat[none] <- 0; pval[none] <- 1
-  padj <- stats::p.adjust(pval, p_adjust)
+  padj <- core_p_adjust(pval, p_adjust)
   rej  <- padj <= alpha
 
   assoc <- data.frame(

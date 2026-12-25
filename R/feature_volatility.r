@@ -570,7 +570,7 @@ fv_stats <- function (rel, st) {
     gm  <- sum(v) / n
     gv  <- sum((gm - v)^2) / (n - 1)
     gs  <- sqrt(gv)
-    c(dec, inc, dec + inc, gv, gm, stats::median(v), gs, gs / gm)
+    c(dec, inc, dec + inc, gv, gm, core_median(v), gs, gs / gm)
   }
 
   m <- if (ncol(rel)) t(vapply(seq_len(ncol(rel)), function (k) one(rel[, k]), numeric(8)))

@@ -234,7 +234,7 @@ assoc_cohesion <- function (
   ru  <- rel[used, , drop = FALSE]
 
   if (is.null(cmat)) {
-    r <- suppressWarnings(stats::cor(ru))
+    r <- core_cor_matrix(ru)
     r[is.na(r)] <- 0
     e <- .Call(C_cohesion_null, ru, if (null_model == 'taxa_shuffle') 1L else 2L,
                n_draws, seed, -1L, cpus)

@@ -706,7 +706,7 @@ alpha_power_draws <- function (v, g, size, s, n_draws, id, seed, cpus) {
       df  <- rowSums(!is.na(eff))
       ss  <- rowSums(eff^2, na.rm = TRUE)
       ss[df == 0] <- NaN
-      stats::pf((ss / df) / (fit$rss / dfres), df, dfres, lower.tail = FALSE)
+      core_pf((ss / df) / (fit$rss / dfres), df, dfres, lower.tail = FALSE)
     } )
 }
 
@@ -834,7 +834,7 @@ power_table <- function (sz, hits, n_draws, conf_level) {
 # Wilson's score interval for x successes in n, as prop.test(correct =
 # FALSE).
 power_wilson <- function (x, n, conf_level) {
-  z  <- stats::qnorm(1 - (1 - conf_level) / 2)
+  z  <- core_qnorm(1 - (1 - conf_level) / 2)
   p  <- x / n
   z2 <- z * z
   ce <- (p + z2 / (2 * n)) / (1 + z2 / n)
@@ -850,7 +850,7 @@ power_effect <- function (v, g, type) {
   ng <- tabulate(as.integer(g), nlevels(g))
   if (nlevels(g) < 2L || sum(ng) <= nlevels(g)) return (NA_real_)
   mu <- vapply(split(v, g), mean, numeric(1))
-  s2 <- vapply(split(v, g), function (u) if (length(u) > 1) stats::var(u) else 0, numeric(1))
+  s2 <- vapply(split(v, g), function (u) if (length(u) > 1) core_var(u) else 0, numeric(1))
   sp <- sqrt(sum(s2 * (ng - 1)) / (sum(ng) - length(ng)))
   if (type == 'cohen_d')
     return (abs(mu[[1]] - mu[[2]]) / sp)
@@ -865,13 +865,13 @@ power_analytic <- function (es, sizes, alpha, type) {
   if (type == 'cohen_d') {
     df  <- N - 2
     ncp <- es * sqrt(n[, 1] * n[, 2] / (n[, 1] + n[, 2]))
-    qu  <- stats::qt(alpha / 2, df, lower.tail = FALSE)
+    qu  <- core_qt(alpha / 2, df, lower.tail = FALSE)
     stats::pt(qu, df, ncp = ncp, lower.tail = FALSE) +
       stats::pt(-qu, df, ncp = ncp, lower.tail = TRUE)
   }
   else {
     k  <- ncol(n)
-    q  <- stats::qf(alpha, k - 1, N - k, lower.tail = FALSE)
+    q  <- core_qf(alpha, k - 1, N - k, lower.tail = FALSE)
     stats::pf(q, k - 1, N - k, ncp = es^2 * N, lower.tail = FALSE)
   }
 }

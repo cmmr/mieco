@@ -365,7 +365,7 @@ rademu_fit <- function (env) {
   # coefficients and tests as they are, and the intercept is put back below.
   shift <- colMeans(X)
   shift[1L] <- 0
-  shift[abs(shift) <= 100 * apply(X, 2L, stats::sd)] <- 0
+  shift[abs(shift) <= 100 * core_col_sds(X)] <- 0
   X   <- sweep(X, 2L, shift)
   key <- do.call(paste, lapply(seq_len(p), function (k) sprintf('%.17g', X[, k] + 0)))
   grp <- match(key, unique(key))
@@ -438,7 +438,7 @@ rademu_fit <- function (env) {
     conv[at] <- fit$null_converged
   }
   else stat <- (est / se)^2
-  pval <- stats::pchisq(stat, 1, lower.tail = FALSE)
+  pval <- core_pchisq(stat, 1, lower.tail = FALSE)
   pval[zc & !is.na(pval) & pval <= 0.01] <- NA_real_
   padj <- pval
   for (k in seq_len(p - 1L)) padj[, k] <- da_adjust(pval[, k], p_adjust, alpha)$p_adjusted
@@ -448,7 +448,7 @@ rademu_fit <- function (env) {
   # The table: a row per feature and covariate.
   #--------------------------------------------------------
   cell <- function (m) as.vector(t(m))
-  q    <- stats::qnorm((1 + conf_level) / 2)
+  q    <- core_qnorm((1 + conf_level) / 2)
   out  <- data.frame(
     feature    = rep(features, each = p - 1L),
     covariate  = rep(covs, times = D),

@@ -493,7 +493,7 @@ typedef struct {
 
 static ffm_t FFM;
 
-#define FFM_BUF(n) (12 * (size_t) (n) + 64)
+#define FFM_BUF(n) (9 * (size_t) (n))
 
 
 static void *ffm_worker (void *arg) {
@@ -511,7 +511,6 @@ static void *ffm_worker (void *arg) {
   double *p0  = p1  + n;
   double *pp  = p0  + n;
   double *Mp  = pp  + n;          // n x 2: the positive design
-  double *small = Mp + 2 * (size_t) n;   // 64
   int    *rows  = s->imem + (size_t) ti * ((size_t) n + 12);
   int    *piv   = rows + n;
 
@@ -611,15 +610,14 @@ static void *ffm_worker (void *arg) {
       //--------------------------------------------------
       if (!s->fallback[f]) continue;
       for (int i = 0; i < n; i++) yl[i] = log(y[i] + 1);
-      flm_t qq = *s->full;
-      qq.work  = small;
+      const flm_t *q = s->full;
       double cf[3], rss;
-      flm_fit(&qq, yl, qty, cf, &rss);
-      double dfr = n - qq.rank, sdu = NAN;
-      for (int k = 0; k < qq.rank; k++) {
-        if (qq.pivot[k] != 1) continue;
+      flm_fit(q, yl, qty, cf, &rss);
+      double dfr = n - q->rank, sdu = NAN;
+      for (int k = 0; k < q->rank; k++) {
+        if (q->pivot[k] != 1) continue;
         double v = 0;
-        for (int m = k; m < qq.rank; m++) { double r = qq.rinv[k + 3 * (size_t) m]; v += r * r; }
+        for (int m = k; m < q->rank; m++) { double r = q->rinv[k + 3 * (size_t) m]; v += r * r; }
         sdu = sqrt(v);
       }
       s->fb[f0] = cf[1]; s->fb[f1] = sdu;

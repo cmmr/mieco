@@ -167,6 +167,11 @@ int lda_jacobi_svd(double *A, int m, int c, double *V, double *s, double *tmp) {
   memset(V, 0, (size_t) c * c * sizeof(double));
   for (int j = 0; j < c; j++) V[j + (size_t) j * c] = 1;
 
+  // Columns are orthogonal when their product is below its own rounding,
+  // about sqrt(m) eps of their lengths' (as LAPACK's dgesvj documents; eps
+  // alone is never reached by some matrices without full rank).
+  double none = sqrt((double) m) * DBL_EPSILON;
+
   // Columns at rounding level (A's rank is often below c) are left alone.
   double tiny = 0;
   for (size_t e = 0; e < (size_t) m * c; e++) tiny += A[e] * A[e];
@@ -188,7 +193,7 @@ int lda_jacobi_svd(double *A, int m, int c, double *V, double *s, double *tmp) {
           gamma += ai[r] * aj[r];
         }
         if (alpha <= tiny || beta <= tiny) continue;
-        if (fabs(gamma) <= DBL_EPSILON * sqrt(alpha * beta)) continue;
+        if (fabs(gamma) <= none * sqrt(alpha * beta)) continue;
         converged = 0;
         double zeta = (beta - alpha) / (2 * gamma);
         double t    = ((zeta >= 0) ? 1 : -1) / (fabs(zeta) + sqrt(1 + zeta * zeta));

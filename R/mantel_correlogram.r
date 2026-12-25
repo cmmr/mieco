@@ -379,7 +379,7 @@ correlogram_core <- function (
   if (length(idx)) {
     adj <- function (pv) {
       if (p_adjust == 'sidak') 1 - (1 - pv) ^ length(pv)
-      else stats::p.adjust(pv, p_adjust)
+      else core_p_adjust(pv, p_adjust)
     }
     if (progressive) {
       # The first class's p-value is unadjusted, exactly.

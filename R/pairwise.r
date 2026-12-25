@@ -111,7 +111,7 @@ pairwise_table <- function (dv, grp, strata, perms, seed, method, stat_names, te
   out <- do.call(rbind.data.frame, rows)
   out$n      <- as.integer(out$n)
   out$n_perm <- as.integer(out$n_perm)
-  out$p_adjusted <- stats::p.adjust(out$p_value, method)
+  out$p_adjusted <- core_p_adjust(out$p_value, method)
   rownames(out)  <- labs
   out
 }

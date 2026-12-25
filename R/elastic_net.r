@@ -310,7 +310,7 @@ predict_mieco_elastic_net <- function (
 
   eta <- cl_predict_given(object, eta, data, given)
   if (type == 'response' && attr(object, 'family', exact = TRUE) == 'binomial')
-    eta <- stats::plogis(eta)
+    eta <- core_plogis(eta)
   names(eta) <- dn[[1]]
   eta
 }

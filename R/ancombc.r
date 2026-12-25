@@ -560,7 +560,7 @@ ancombc_fit <- function (env, v2) {
 
   # The global pseudoinverse and the inverse Gram matrix's row sums, from
   # one SVD (_lstsq_dense()), with numpy.linalg.pinv()'s cutoff.
-  sv   <- svd(X)
+  sv   <- la_svd(X)
   dinv <- ifelse(sv$d > 1e-15 * max(sv$d), 1 / sv$d, 0)
   Xinv <- sv$v %*% (dinv * t(sv$u))
   gsum <- as.vector(sv$v %*% (dinv^2 * colSums(sv$v)))
@@ -643,15 +643,15 @@ ancombc_fit <- function (env, v2) {
   }
   w <- lfc / se
 
-  pval <- if (v2) suppressWarnings(2 * stats::pt(abs(w), dof, lower.tail = FALSE))
-          else    2 * stats::pnorm(abs(w), lower.tail = FALSE)
+  pval <- if (v2) suppressWarnings(2 * core_pt(abs(w), dof, lower.tail = FALSE))
+          else    2 * core_pnorm(abs(w), lower.tail = FALSE)
   pval[is.na(pval)] <- NaN
   if (!is.null(estimable)) pval[!estimable] <- 1
 
   padj <- pval
   for (p in seq_len(P)) {
     ok <- !is.na(pval[, p])
-    padj[ok, p] <- stats::p.adjust(pval[ok, p], p_adjust)
+    padj[ok, p] <- core_p_adjust(pval[ok, p], p_adjust)
   }
   reject <- !is.na(padj) & padj <= alpha
 

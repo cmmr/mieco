@@ -409,7 +409,7 @@ indsp_run <- function (env, keep_str = FALSE) {
   best <- res$best
   p    <- if (pm$n_perm > 0L) (res$count + 1) / (pm$n_perm + 1) else rep(NA_real_, D)
   p[is.na(res$count)] <- NA_real_
-  padj <- stats::p.adjust(p, p_adjust)
+  padj <- core_p_adjust(p, p_adjust)
   ind  <- index %in% c('indval', 'indval_g')
 
   out <- data.frame(

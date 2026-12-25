@@ -98,7 +98,7 @@ plot_fill_arg <- function (fill) {
 # stats::cov.wt()'s unbiased weighted covariance, divisor 1 - sum(w^2).
 plot_moments <- function (Z, w = NULL) {
   if (is.null(w))
-    return (list(center = colMeans(Z), cov = stats::cov(Z)))
+    return (list(center = colMeans(Z), cov = core_cov_matrix(Z)))
   w   <- w / sum(w)
   ctr <- colSums(w * Z)
   D   <- sweep(Z, 2L, ctr)
@@ -179,15 +179,15 @@ plot_ellipse_r2 <- function (m, kind, conf_level, p = 2L, sw2 = 1 / m) {
   switch(
     kind,
     confidence = {
-      f <- stats::qf(conf_level, p, m - p)
+      f <- core_qf(conf_level, p, m - p)
       p * (m - 1) / (m * (m - p)) * f },
     prediction = {
-      f <- stats::qf(conf_level, p, m - p)
+      f <- core_qf(conf_level, p, m - p)
       p * (m + 1) * (m - 1) / (m * (m - p)) * f },
     data   = ,
-    data_t = p * stats::qf(conf_level, p, m - 1),
-    sd     = if (is.null(conf_level)) 1 else stats::qchisq(conf_level, p),
-    se     = sw2 * (if (is.null(conf_level)) 1 else stats::qchisq(conf_level, p)),
+    data_t = p * core_qf(conf_level, p, m - 1),
+    sd     = if (is.null(conf_level)) 1 else core_qchisq(conf_level, p),
+    se     = sw2 * (if (is.null(conf_level)) 1 else core_qchisq(conf_level, p)),
     ehull  = p )
 }
 
@@ -283,7 +283,7 @@ plot_spider_center <- function (Z, how, w = NULL) {
 # count; with weights, the smallest value with at least half the weight at
 # or below it (the midpoint, when exactly half).
 plot_median_1d <- function (z, w = NULL) {
-  if (is.null(w)) return (stats::median(z))
+  if (is.null(w)) return (core_median(z))
   o  <- order(z)
   z  <- z[o]
   cw <- cumsum(w[o]) / sum(w)

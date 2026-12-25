@@ -264,12 +264,12 @@ ord_biplot_fit <- function (x, counts, margin, norm, pseudocount, cpus) {
 
   xc <- x - rep(colMeans(x), each = n)
   attributes(xc) <- list(dim = dim(x))
-  qx <- qr(xc, tol = 1e-7)
+  qx <- la_qr(xc)
   if (qx$rank == 0)
     stop_input('All samples have the same coordinates in `ord`.', arg = 'ord')
 
   fit <- list(
-    x = x, xc = xc, q = qr.Q(qx)[, seq_len(qx$rank), drop = FALSE], qx = qx,
+    x = x, xc = xc, q = la_qr_q(qx), qx = qx,
     pm = list(n_perm = 0L, perms = NULL), strata = NULL, seed = 0L, cpus = cpus )
   res <- envfit_fit(envfit_table(counts, lab, n0, keep, margin, norm, pseudocount), fit)
 

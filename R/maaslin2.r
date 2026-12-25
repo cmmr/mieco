@@ -370,7 +370,7 @@ maaslin2 <- function (
       stop_input(
         'The random intercept\'s `', v, '` must have fewer values than there ',
         'are samples (', J, ' values, ', n, ' samples).', arg = 'formula' )
-    if (qr(dX)$rank < P)
+    if (la_rank(dX) < P)
       stop_input(
         'With a random intercept, the design must be of full rank: no column ',
         'may be a combination of others.', arg = 'formula' )
@@ -404,7 +404,7 @@ maaslin2 <- function (
   coef <- fit$coef[, keep, drop = FALSE]
   se   <- fit$se[, keep, drop = FALSE]
   dof  <- fit$df[, keep, drop = FALSE]
-  p    <- 2 * stats::pt(-abs(coef / se), dof)
+  p    <- 2 * core_pt(-abs(coef / se), dof)
 
   flag <- rep(NA_character_, D)
   flag[st == 1L] <- 'Filtered: min_prevalence'
@@ -416,7 +416,7 @@ maaslin2 <- function (
 
   q  <- p
   ok <- !is.na(p)
-  q[ok] <- stats::p.adjust(p[ok], p_adjust)
+  q[ok] <- core_p_adjust(p[ok], p_adjust)
   rej <- !is.na(q) & q <= alpha
 
 
@@ -575,7 +575,7 @@ plot_mieco_maaslin2 <- function (
     stop_input('`conf_level` must be a single number strictly between 0 and 1.', arg = 'conf_level')
 
   r   <- x[x$covariate == covariate, , drop = FALSE]
-  q   <- suppressWarnings(stats::qt((1 + conf_level) / 2, r$dof))
+  q   <- suppressWarnings(core_qt((1 + conf_level) / 2, r$dof))
   b   <- attr(x, 'log_base', exact = TRUE)
   tr  <- attr(x, 'transform', exact = TRUE)
   est_lab <- if (isTRUE(b == 2)) 'Coefficient (log2)'

@@ -317,7 +317,7 @@ composition_power <- function (
     doff, sz$sizes, as.integer(c(n_draws, seed, cpus)) )
 
   dof  <- if (df == 'hmp') G * (J - 1) else (G - 1) * (J - 1)
-  crit <- stats::qchisq(1 - alpha, dof)
+  crit <- core_qchisq(1 - alpha, dof)
   out  <- power_table(sz, colSums(stat > crit, na.rm = TRUE), n_draws, conf_level)
 
   power_result(

@@ -165,7 +165,6 @@ static void *m2_worker (void *arg) {
   double *se   = mem;  mem += P;
   double *df   = mem;  mem += P;
   double *vc   = mem;  mem += (size_t) P * P;
-  double *work = mem;  mem += (size_t) n + 3 * (size_t) P;
   double *lmem = mem;
 
   for (int f = thread_i; f < D; f += n_threads) {
@@ -187,13 +186,10 @@ static void *m2_worker (void *arg) {
     }
 
     if (!status && !m2_lmm) {
-      // The shared QR, with this thread's scratch.
-      flm_t q = *m2_qr;
-      q.work  = work;
       double rss;
-      flm_fit(&q, y, qty, coef, &rss);
-      flm_se(&q, y, qty, rss, 0, se, NULL);
-      double dof = n - q.rank;
+      flm_fit(m2_qr, y, qty, coef, &rss);
+      flm_se(m2_qr, y, qty, rss, 0, se, NULL);
+      double dof = n - m2_qr->rank;
       for (int j = 0; j < P; j++) df[j] = mi_isnan(coef[j]) ? NAN : dof;
       if (dof > 0) rsd = sqrt(rss / dof);
     }
@@ -407,7 +403,7 @@ void maaslin2_fit(
 
   int nt = threads_for(n_thr, (double) D * n * (P + 2) * (grp ? 40 : 2), 1e6);
 
-  m2_mem_sz = 3 * (size_t) n + 3 * (size_t) P + (size_t) P * P + 3 * (size_t) P + 16;
+  m2_mem_sz = 2 * (size_t) n + 3 * (size_t) P + (size_t) P * P + 16;
   if (grp) m2_mem_sz += lmm_doubles(n, P, J);
   m2_mem = (double *) mi_alloc((size_t) nt * m2_mem_sz, sizeof(double));
 

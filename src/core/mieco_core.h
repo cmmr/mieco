@@ -785,8 +785,8 @@ double nb_logdens(double y, double mu, double a, double lgy1);
 void   nb_logdens_da(double y, double mu, double a, double *ll, double *d1, double *d2);
 
 /* --- feature_lm.c: least squares for one design and many responses --- */
-// A pivoted Householder QR of an n x p design, as LINPACK's dqrdc2 (which
-// lm() uses): columns whose remaining norm falls below tol times their own
+// The QR of an n x p design as R's qr() has it, which lm() uses (la_qr(),
+// linalg.h): columns whose remaining norm falls below tol times their own
 // are moved to the end and left out (aliased, coefficient NaN).
 typedef struct {
   int     n, p, rank;
@@ -796,7 +796,7 @@ typedef struct {
   double *rinv;     // p x p: the inverse of R (rank x rank, upper).
   double *q1;       // n x p: Q's first rank columns, or NULL.
   double *h;        // n: leverages, or NULL (with q1).
-  double *work;     // n + p scratch.
+  double *work;     // flm_decompose()'s scratch.
 } flm_t;
 
 size_t flm_doubles(int n, int p, int want_q1);

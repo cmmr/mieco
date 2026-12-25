@@ -381,7 +381,7 @@ network_robustness_core <- function (
   nat  <- if (nc) res[[3]][idx, , drop = FALSE] else matrix(NA_real_, length(idx), n_draws)
   nat[is.nan(nat)] <- NA_real_
 
-  row_sd <- function (m) if (n_draws < 2L) rep(NA_real_, nrow(m)) else apply(m, 1L, stats::sd)
+  row_sd <- function (m) if (n_draws < 2L) rep(NA_real_, nrow(m)) else core_row_sds(m)
   out <- data.frame(
     fraction                = fractions,
     n_removed               = k_frac,

@@ -342,10 +342,6 @@ static void *bc_fit_worker (void *arg) {
   double *fit  = qty + n;      // n
   double *coef = fit + n;      // p
   double *tmp  = coef + p;     // n
-  double *wrk  = tmp + n;      // n + 3 p: flm_fit()'s scratch
-
-  flm_t qq = *bc_full;
-  qq.work  = wrk;
 
   for (int kk = thread_i; kk < K; kk += n_threads) {
 
@@ -354,7 +350,7 @@ static void *bc_fit_worker (void *arg) {
     double       *s = bc_s   + (size_t) n * f;
 
     double rss;
-    flm_fit(&qq, y, qty, coef, &rss);
+    flm_fit(bc_full, y, qty, coef, &rss);
 
     for (int i = 0; i < n; i++) {
       double fv = 0;
@@ -647,7 +643,7 @@ int batch_combat (const batch_combat_in_t *in, int n_thr, const batch_combat_t *
   bc_status = (int *)    mi_alloc((size_t) B + 1, sizeof(int));
 
   int nt = threads_for(n_thr, (double) D * n * (p + 4) * 4, 1e6);
-  bc_buf_sz = 4 * (size_t) n + 4 * (size_t) p + (size_t) D + (size_t) q + 1;
+  bc_buf_sz = 3 * (size_t) n + (size_t) p + (size_t) D + (size_t) q + 1;
   bc_buf    = (double *) mi_alloc((size_t) n_thr * bc_buf_sz, sizeof(double));
   int tasks = D < 100 ? 100 : D;
 

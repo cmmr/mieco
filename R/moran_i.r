@@ -268,9 +268,9 @@ moran_i <- function (
     if (is.na(sd) || is.na(i_obs)) return (NA_real_)
     z <- (i_obs - mom$expected) / sd
     switch(alternative,
-      greater   = stats::pnorm(z, lower.tail = FALSE),
-      less      = stats::pnorm(z),
-      two.sided = 2 * stats::pnorm(-abs(z)) )
+      greater   = core_pnorm(z, lower.tail = FALSE),
+      less      = core_pnorm(z),
+      two.sided = 2 * core_pnorm(-abs(z)) )
   }
 
   new_mieco_test(
@@ -428,7 +428,7 @@ moran_space <- function (space, data, distances = FALSE) {
   if (!all(is.finite(coords)))
     stop_input('Coordinates (`space`) must not contain NA, NaN, or infinite values.', arg = 'space')
 
-  d <- as.vector(stats::dist(coords))
+  d <- .Call(C_coord_dist, coords)
   if (!all(is.finite(d)))
     stop_input('The distances between coordinates (`space`) are too large.', arg = 'space')
 

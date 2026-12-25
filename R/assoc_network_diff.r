@@ -137,8 +137,8 @@ assoc_network_diff <- function (x, y, alpha = 0.05, p_adjust = 'BH', n_samples =
 
   z  <- (atanh(rx) - atanh(ry)) / sqrt(1 / (nx - 3) + 1 / (ny - 3))
   z[bad | !is.finite(z)] <- NA_real_
-  p  <- 2 * stats::pnorm(-abs(z))
-  pa <- stats::p.adjust(p, p_adjust)
+  p  <- 2 * core_pnorm(-abs(z))
+  pa <- core_p_adjust(p, p_adjust)
 
   # Pair k of the packed order -> features i < j (input positions).
   starts <- c(0, cumsum(seq.int(n - 1L, 1L, by = -1L)))

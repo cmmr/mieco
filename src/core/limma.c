@@ -170,11 +170,9 @@ static void *lim_worker (void *arg) {
     }
 
     if (q) {
-      flm_t qq = *q;
-      qq.work  = mq.work;
-      flm_fit(&qq, yo, qty, coef, &rss);
-      lim_unscaled(&qq, sdu);
-      dof = n_obs - qq.rank;
+      flm_fit(q, yo, qty, coef, &rss);
+      lim_unscaled(q, sdu);
+      dof = n_obs - q->rank;
     }
     else {
       for (int j = 0; j < P; j++) coef[j] = sdu[j] = NAN;

@@ -469,12 +469,12 @@ cord_vif <- function (design, kept, sqrt_w = NULL) {
 
   x  <- design[, kept, drop = FALSE]
   xc <- sqrt(w) * (x - rep(colSums(x * w), each = n))
-  qx <- qr(xc)
+  qx <- la_qr(xc)
   r  <- qx$rank
   if (r == 0) return (out)  # nocov: kept columns are never all zero
 
   piv  <- qx$pivot[seq_len(r)]
-  rinv <- backsolve(qr.R(qx)[seq_len(r), seq_len(r), drop = FALSE], diag(r))
+  rinv <- la_qr_rinv(qx)
   v    <- rep(NA_real_, ncol(x))
   v[piv] <- rowSums(rinv ^ 2) * colSums(xc[, piv, drop = FALSE] ^ 2)
 

@@ -630,41 +630,14 @@ wilcox_ci_rank <- function (a2, m, n) {
 da_ttest_values <- function (res, var_equal, conf_level) {
 
   m1 <- res[, 1]; m2 <- res[, 2]
-  mx <- res[, 3]; my <- res[, 4]; vx <- res[, 5]; vy <- res[, 6]
-  q1 <- ifelse(m1 > 1, (m1 - 1) * vx, 0)
-  q2 <- ifelse(m2 > 1, (m2 - 1) * vy, 0)
-
-  if (var_equal) {
-    df     <- m1 + m2 - 2
-    stderr <- sqrt((q1 + q2) / df * (1 / m1 + 1 / m2))
-  }
-  else {
-    sx     <- sqrt(vx / m1)
-    sy     <- sqrt(vy / m2)
-    stderr <- sqrt(sx^2 + sy^2)
-    df     <- stderr^4 / (sx^4 / (m1 - 1) + sy^4 / (m2 - 1))
-  }
-
-  # t.test() stops with "data are essentially constant".
-  const <- !is.na(stderr) & stderr < 10 * .Machine$double.eps * pmax(abs(mx), abs(my))
-  bad   <- const | is.na(stderr) | stderr == 0 | m1 < 1 | m2 < 1 | !(df > 0)
-  stderr[bad] <- NaN
-  df[bad]     <- NaN
-
-  tstat <- (mx - my) / stderr
-  p     <- 2 * stats::pt(-abs(tstat), df)
-  cint  <- stats::qt(1 - (1 - conf_level) / 2, df)
-
+  q1 <- ifelse(m1 > 1, (m1 - 1) * res[, 5], 0)
+  q2 <- ifelse(m2 > 1, (m2 - 1) * res[, 6], 0)
   pooled <- sqrt((q1 + q2) / (m1 + m2 - 2))
   pooled[!(m1 + m2 > 2)] <- NaN
 
-  list(
-    t         = tstat,
-    dof       = df,
-    p         = p,
-    ci_lower  = (tstat - cint) * stderr,
-    ci_upper  = (tstat + cint) * stderr,
-    pooled_sd = pooled )
+  tt <- core_t_tests(res[, c(1, 3, 5, 2, 4, 6), drop = FALSE], conf_level, var_equal)
+  tt$dof[is.nan(tt$t)] <- NaN
+  c(tt, list(pooled_sd = pooled))
 }
 
 
@@ -679,7 +652,7 @@ da_source <- function (env) {
 da_adjust <- function (p, p_adjust, alpha) {
   padj <- p
   ok   <- !is.na(p)
-  padj[ok] <- stats::p.adjust(p[ok], p_adjust)
+  padj[ok] <- core_p_adjust(p[ok], p_adjust)
   list(p_adjusted = padj, reject = !is.na(padj) & padj <= alpha)
 }
 

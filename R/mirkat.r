@@ -417,7 +417,7 @@ mirkat <- function (
   else if (omnibus == 'cauchy') {
     tc   <- mean(tan((0.5 - pk) * pi))
     stat <- c(cauchy = tc)
-    p    <- stats::pcauchy(tc, lower.tail = FALSE)
+    p    <- core_pcauchy(tc, lower.tail = FALSE)
     from <- NULL
   }
   else {
@@ -539,7 +539,7 @@ mirkat_kernel <- function (dm, n) {
   rm <- rowMeans(d2)
   G  <- -0.5 * (d2 - rm - rep(rm, each = n) + mean(rm))
 
-  e   <- eigen(G, symmetric = TRUE)
+  e   <- la_eigen(G)
   pos <- e$values > 0
   e$vectors[, pos, drop = FALSE] * rep(sqrt(e$values[pos]), each = n)
 }
@@ -608,8 +608,8 @@ mirkat_stat <- function (B, null, outcome, p_method, n, d) {
 
   C    <- crossprod(A)
   vecs <- p_method == 'moment' && outcome == 'binary'
-  e    <- if (ncol(C)) eigen(C, symmetric = TRUE, only.values = !vecs) else list(values = numeric(0))
-  vals <- e$values
+  e    <- if (vecs && ncol(C)) la_eigen(C)
+  vals <- if (vecs) e$values else la_eigenvalues(C)
   tol  <- 1e-10 * max(c(vals, 0))
   keep <- vals > tol
   lam  <- vals[keep]
@@ -636,7 +636,7 @@ mirkat_stat <- function (B, null, outcome, p_method, n, d) {
         itt <- sum(C^2) / 2
         eff <- itt - E^2 / iss
         if (!(E > 0 && eff > 0)) 1
-        else stats::pchisq(Q * E / eff, 2 * E^2 / eff, lower.tail = FALSE)
+        else core_pchisq(Q * E / eff, 2 * E^2 / eff, lower.tail = FALSE)
       }
       else {
         mirkat_moment_binary(Q, lam, A %*% e$vectors[, keep, drop = FALSE], null$mu)
@@ -664,8 +664,7 @@ mirkat_qf <- function (w, h) {
 
 #------------------------------------------------------------------------------
 # Liu, Tang & Zhang (2009): P(sum_j lam_j X_j > q), X_j ~ chi-squared(1),
-# lam_j > 0, from a noncentral chi-squared with the same skewness (and, when
-# possible, kurtosis).
+# lam_j > 0, from a chi-squared with the same skewness.
 #------------------------------------------------------------------------------
 mirkat_liu <- function (q, lam) {
 
@@ -674,25 +673,14 @@ mirkat_liu <- function (q, lam) {
   c1 <- sum(lam)
   c2 <- sum(lam^2)
   c3 <- sum(lam^3)
-  c4 <- sum(lam^4)
   s1 <- c3 / c2^1.5
-  s2 <- c4 / c2^2
 
-  # s1^2 <= s2 here: c3^2 <= c2 c4 (Cauchy-Schwarz). The first branch is
-  # Liu et al.'s for noncentral terms, kept for completeness.
-  if (s1^2 > s2) {
-    a     <- 1 / (s1 - sqrt(s1^2 - s2)) # nocov start
-    delta <- s1 * a^3 - a^2
-    l     <- a^2 - 2 * delta            # nocov end
-  }
-  else {
-    a     <- 1 / s1
-    delta <- 0
-    l     <- 1 / s1^2
-  }
-
-  x <- (q - c1) / sqrt(2 * c2) * sqrt(2) * a + l + delta
-  stats::pchisq(x, l, ncp = delta, lower.tail = FALSE)
+  # The chi-squared is central: s1^2 <= s2, as c3^2 <= c2 c4
+  # (Cauchy-Schwarz). (Liu et al.'s noncentrality, of s1^2 > s2, is for
+  # noncentral terms.)
+  l <- 1 / s1^2
+  x <- (q - c1) / sqrt(2 * c2) * sqrt(2) / s1 + l
+  core_pchisq(x, l, lower.tail = FALSE)
 }
 
 
@@ -725,7 +713,7 @@ mirkat_moment_binary <- function (Q, lam, AV, mu) {
   if (!(VQ > 0)) return (1) # nocov (a degenerate Bernoulli model)
 
   q <- (Q - EQ) * sqrt(2 * df) / sqrt(VQ) + df
-  stats::pchisq(q, df, lower.tail = FALSE)
+  core_pchisq(q, df, lower.tail = FALSE)
 }
 
 

@@ -36,7 +36,6 @@
 
 #include "da_tests.h"
 #include "stats.h"
-#include <float.h>    // DBL_EPSILON
 
 
 //======================================================
@@ -125,22 +124,6 @@ static int           dt_m;      // samples in the contrast
 static double       *dt_out;    // D x 9, column-major
 
 
-// The variance of x, NaN if it has fewer than two values.
-static double r_var (const double *x, int n) {
-  return n < 2 ? NAN : mi_var(x, (size_t) n, 0);
-}
-
-
-// R's median() of sorted values.
-static double sorted_median (const double *x, int n) {
-  if (n == 0) return NAN;
-  int half = (n + 1) / 2;
-  if (n % 2 == 1) return x[half - 1];
-  double a = x[half - 1], b = x[half];
-  return (a + b) / 2;
-}
-
-
 static void *dt_worker (void *arg) {
 
   int thread_i  = ((worker_t *) arg)->i;
@@ -190,8 +173,8 @@ static void *dt_worker (void *arg) {
 
       out[2 * (size_t) D] = n1 ? mi_mean(a, (size_t) n1, 0) : NAN;
       out[3 * (size_t) D] = n2 ? mi_mean(b, (size_t) n2, 0) : NAN;
-      out[4 * (size_t) D] = r_var(a, n1);
-      out[5 * (size_t) D] = r_var(b, n2);
+      out[4 * (size_t) D] = mi_var(a, (size_t) n1, 0);
+      out[5 * (size_t) D] = mi_var(b, (size_t) n2, 0);
 
       // The mean of both sides' values together.
       memcpy(a + n1, b, (size_t) n2 * sizeof(double));
@@ -242,37 +225,17 @@ void da_tests(
 
 
 
-//======================================================
-// Helpers of the kernels below.
-//======================================================
-static int cmp_dbl (const void *a, const void *b) {
-  double x = *(const double *) a, y = *(const double *) b;
-  return (x > y) - (x < y);
-}
-
-
-// R's quantile(x, p, type = 7) of n >= 1 sorted values, with its default
-// fuzz (4 * DBL_EPSILON) on the lower index.
-static double quantile7 (const double *x, int n, double p) {
-  double index = 1 + (double) (n - 1) * p;
-  double lo    = floor(index * (1 + 4 * DBL_EPSILON));
-  double hi    = ceil(index);
-  double qs    = x[(int) lo - 1];
-  if (index > lo && x[(int) hi - 1] != qs) {
-    double h = index - lo;
-    qs = (1 - h) * qs + h * x[(int) hi - 1];
-  }
-  return qs;
-}
-
-
-// The generalized fold change of sorted sides a and b: the mean over
-// probs of their quantiles' difference (NaN when a side is empty).
+// The generalized fold change of sides a and b: the mean over probs of
+// their quantiles' difference (NaN when a side is empty). `work`: 2 np and
+// the longer side's length.
 static double gfc_value (
-    const double *a, int na, const double *b, int nb, const double *probs, int np ) {
+    const double *a, int na, const double *b, int nb, const double *probs, int np, double *work ) {
   if (na < 1 || nb < 1 || np < 1) return NAN;
+  double *qa = work, *qb = qa + np;
+  mi_quantile(a, na, probs, np, qa, qb + np);
+  mi_quantile(b, nb, probs, np, qb, qb + np);
   mi_sum_t s = { 0, 0 };
-  for (int k = 0; k < np; k++) mi_sum_add(&s, quantile7(a, na, probs[k]) - quantile7(b, nb, probs[k]));
+  for (int k = 0; k < np; k++) mi_sum_add(&s, qa[k] - qb[k]);
   return mi_sum_div(s, np);
 }
 
@@ -286,7 +249,8 @@ static ysrc_t        gf_src;
 static const int    *gf_side;
 static const double *gf_probs;
 static int           gf_np;
-static double       *gf_buf;    // per thread: 3 n + 3 doubles
+static double       *gf_buf;    // per thread: gf_doubles
+static size_t        gf_doubles;
 static double       *gf_out;
 
 static void *gf_worker (void *arg) {
@@ -295,9 +259,10 @@ static void *gf_worker (void *arg) {
   int n_threads = ((worker_t *) arg)->n;
   int n = gf_src.n, m = gf_src.m;
 
-  double *buf = gf_buf + (size_t) thread_i * (3 * (size_t) n + 3);
-  double *a   = buf + n + 1;
-  double *b   = a + n + 1;
+  double *buf  = gf_buf + (size_t) thread_i * gf_doubles;
+  double *a    = buf + n + 1;
+  double *b    = a + n + 1;
+  double *work = b + n + 1;
 
   for (int c = thread_i; c < m; c += n_threads) {
     const double *y = ysrc_column(&gf_src, c, buf);
@@ -307,9 +272,7 @@ static void *gf_worker (void *arg) {
       if      (gf_side[s] == 1) a[na++] = y[s];
       else if (gf_side[s] == 2) b[nb++] = y[s];
     }
-    qsort(a, (size_t) na, sizeof(double), cmp_dbl);
-    qsort(b, (size_t) nb, sizeof(double), cmp_dbl);
-    gf_out[c] = gfc_value(a, na, b, nb, gf_probs, gf_np);
+    gf_out[c] = gfc_value(a, na, b, nb, gf_probs, gf_np, work);
   }
 
   return NULL;
@@ -334,7 +297,9 @@ void da_gfc(
   gf_probs = probs;
   gf_np    = np;
   gf_out   = out;
-  gf_buf   = (double *) mi_alloc((size_t) nt * (3 * (size_t) n + 3), sizeof(double));
+
+  gf_doubles = 4 * ((size_t) n + 1) + 2 * (size_t) np;
+  gf_buf     = (double *) mi_alloc((size_t) nt * gf_doubles, sizeof(double));
 
   run_parallel(gf_worker, nt, m < 100 ? 100 : m);
 }
@@ -363,7 +328,7 @@ static const int *st_block;   // per sample: its block, 0-based
 static int        st_wmode;   // 0: coin's (ranks of all values); ranks
                               // within blocks, weighted 1 (1) or
                               // 1 / (N_b + 1) (2)
-static double    *st_buf;     // per thread: 4 n + 4 doubles
+static double    *st_buf;     // per thread: 5 n + 5 doubles
 static st_rec_t  *st_recs;    // per thread: n + 1 records
 static double    *st_out;     // m x 10
 
@@ -373,10 +338,11 @@ static void *st_worker (void *arg) {
   int n_threads = ((worker_t *) arg)->n;
   int n = st_src.n, m = st_src.m;
 
-  double   *buf = st_buf + (size_t) thread_i * (4 * (size_t) n + 4);
+  double   *buf = st_buf + (size_t) thread_i * (5 * (size_t) n + 5);
   double   *a   = buf + n + 1;           // side 1's values
   double   *b   = a + n + 1;             // side 2's values
   double   *ab  = b + n + 1;             // both, side 1's first
+  double   *wrk = ab + n + 1;
   st_rec_t *rec = st_recs + (size_t) thread_i * ((size_t) n + 1);
 
   for (int c = thread_i; c < m; c += n_threads) {
@@ -401,10 +367,8 @@ static void *st_worker (void *arg) {
     memcpy(ab + na, b, (size_t) nb * sizeof(double));
     out[(size_t) m * 9] = (na + nb) ? mi_mean(ab, (size_t) (na + nb), 0) : NAN;
 
-    qsort(a, (size_t) na, sizeof(double), cmp_dbl);
-    qsort(b, (size_t) nb, sizeof(double), cmp_dbl);
-    out[(size_t) m * 7] = sorted_median(a, na);
-    out[(size_t) m * 8] = sorted_median(b, nb);
+    out[(size_t) m * 7] = na ? mi_median(a, na, 0, wrk) : NAN;
+    out[(size_t) m * 8] = nb ? mi_median(b, nb, 0, wrk) : NAN;
 
     // coin's: the ranks of all the values (ties averaged), whose sum over
     // side 1 less n1 (n1 + 1) / 2 is the unstratified W.
@@ -511,7 +475,7 @@ void strat_tests(
   st_block = blocks;
   st_wmode = method;
   st_out   = out;
-  st_buf   = (double *)   mi_alloc((size_t) nt * (4 * (size_t) n + 4), sizeof(double));
+  st_buf   = (double *)   mi_alloc((size_t) nt * (5 * (size_t) n + 5), sizeof(double));
   st_recs  = (st_rec_t *) mi_alloc((size_t) nt * ((size_t) n + 1), sizeof(st_rec_t));
 
   run_parallel(st_worker, nt, m < 100 ? 100 : m);
@@ -527,12 +491,9 @@ static ysrc_t        pd_src;
 static const int    *pd_i1, *pd_i2;  // the pairs' samples, 0-based
 static int           pd_P, pd_test, pd_np;
 static const double *pd_probs;       // NULL: no gfc
-static double       *pd_buf;         // per thread: pd_doubles()
+static double       *pd_buf;         // per thread: pd_doubles
+static size_t        pd_doubles;
 static double       *pd_out;         // m x 8
-
-static size_t pd_doubles (int n, int P) {
-  return (size_t) n + 1 + 5 * ((size_t) P + 1) + mi_signrank_wlen(P);
-}
 
 static void *pd_worker (void *arg) {
 
@@ -540,7 +501,7 @@ static void *pd_worker (void *arg) {
   int n_threads = ((worker_t *) arg)->n;
   int n = pd_src.n, m = pd_src.m, P = pd_P;
 
-  double *buf  = pd_buf + (size_t) thread_i * pd_doubles(n, P);
+  double *buf  = pd_buf + (size_t) thread_i * pd_doubles;
   double *a    = buf + n + 1;            // side 1's value of each pair
   double *b    = a + P + 1;              // side 2's
   double *d    = b + P + 1;              // their differences
@@ -573,7 +534,7 @@ static void *pd_worker (void *arg) {
 
     if (pd_test == 2) {
       out[(size_t) m]     = k ? mi_mean(d, (size_t) k, 0) : NAN;
-      out[(size_t) m * 2] = r_var(d, k);
+      out[(size_t) m * 2] = mi_var(d, (size_t) k, 0);
       out[(size_t) m * 3] = k ? mi_mean(a, (size_t) k, 0) : NAN;
       out[(size_t) m * 4] = k ? mi_mean(b, (size_t) k, 0) : NAN;
       continue;
@@ -587,11 +548,7 @@ static void *pd_worker (void *arg) {
     out[(size_t) m * 4] = k ? mi_median(d, k, 0, t2) : NAN;
     out[(size_t) m * 5] = t.ties;
 
-    if (pd_probs) {
-      qsort(a, (size_t) k, sizeof(double), cmp_dbl);
-      qsort(b, (size_t) k, sizeof(double), cmp_dbl);
-      out[(size_t) m * 7] = gfc_value(a, k, b, k, pd_probs, pd_np);
-    }
+    if (pd_probs) out[(size_t) m * 7] = gfc_value(a, k, b, k, pd_probs, pd_np, work);
   }
 
   return NULL;
@@ -632,7 +589,10 @@ void paired_tests(
   pd_probs = probs;
   pd_np    = probs ? np : 0;
   pd_out   = out;
-  pd_buf   = (double *) mi_alloc((size_t) nt * pd_doubles(n, P), sizeof(double));
+
+  size_t rank = mi_signrank_wlen(P), gfc = 2 * (size_t) pd_np + P;
+  pd_doubles = (size_t) n + 1 + 5 * ((size_t) P + 1) + (rank > gfc ? rank : gfc);
+  pd_buf     = (double *) mi_alloc((size_t) nt * pd_doubles, sizeof(double));
 
   run_parallel(pd_worker, nt, m < 100 ? 100 : m);
 }

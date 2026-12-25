@@ -342,7 +342,7 @@ hill_extrapolation <- function (
     q = q, n_bootstraps = n_bootstraps, seed = seed, cpus = cpus, grp = asm$grp )
   res <- hx_mask_one(res, one, per_sam)
 
-  z   <- stats::qnorm((1 + conf_level) / 2)
+  z   <- core_qnorm((1 + conf_level) / 2)
   sam <- rep(seq_len(n), lengths(per_sam))
   dep <- as.double(unlist(per_sam, use.names = FALSE))
   N   <- totals[sam]
@@ -536,7 +536,7 @@ hill_standardize <- function (
   }
   out <- fill(est)
 
-  z  <- stats::qnorm((1 + conf_level) / 2)
+  z  <- core_qnorm((1 + conf_level) / 2)
   if (n_bootstraps > 1) {
     lo <- est - z * sd
     lo[] <- pmax(0, lo)

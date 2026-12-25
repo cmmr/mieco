@@ -590,18 +590,9 @@ static void *alm_worker (void *arg) {
       continue;
     }
 
-    // Observed in every row: the shared QR, fitted with this thread's
-    // scratch (flm_fit() writes only to `work`).
-    const flm_t *qd = &q;
-    flm_t qq;
-    if (n_obs == n && alm_full) {
-      qq      = *alm_full;
-      qq.work = q.work;
-      qd      = &qq;
-    }
-    else {
-      flm_decompose(&q, alm_X, n, rows, n_obs, p, alm_tol);
-    }
+    // Observed in every row: the shared QR.
+    const flm_t *qd = n_obs == n && alm_full ? alm_full : &q;
+    if (qd == &q) flm_decompose(&q, alm_X, n, rows, n_obs, p, alm_tol);
 
     double rss;
     flm_fit(qd, yo, qty, coef, &rss);
@@ -612,7 +603,7 @@ static void *alm_worker (void *arg) {
     for (int j = 0; j < p; j++) alm_coef[c + (size_t) m * j] = coef[j];
     for (int k = 0; k < rank; k++) alm_eff[c + (size_t) m * qd->pivot[k]] = qty[k];
 
-    if (qd == &qq) {
+    if (qd == alm_full) {
       for (int j = 0; j < p; j++) for (int l = 0; l < p; l++)
         alm_vc[c + (size_t) m * (j + (size_t) p * l)] = alm_fvc[j + (size_t) p * l];
     }

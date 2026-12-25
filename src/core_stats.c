@@ -97,6 +97,22 @@ SEXP C_core_stats (SEXP sexp_fn, SEXP sexp_x, SEXP sexp_y, SEXP sexp_opts) {
     UNPROTECT(1);
     return res;
   }
+  if (IS("t_tests")) {                                     // conf.level, var.equal
+    // A test per row: n, mean, variance, of one side or (6 columns) of both.
+    SEXP    res = PROTECT(allocMatrix(REALSXP, n, 5));
+    double *r   = REAL(res);
+    for (size_t i = 0; i < N; i++) {
+#define X(j) x[i + N * (j)]
+      mi_test_t t;
+      if (p == 3) mi_t_test1(X(0), X(1), X(2), 0, MI_TWO_SIDED, o[0], &t);
+      else        mi_t_test2(X(0), X(1), X(2), X(3), X(4), X(5), 0, o[1] != 0, MI_TWO_SIDED, o[0], &t);
+#undef X
+      const double out[5] = { t.statistic, t.df, t.p_value, t.conf[0], t.conf[1] };
+      for (size_t j = 0; j < 5; j++) r[i + N * j] = out[j];
+    }
+    UNPROTECT(1);
+    return res;
+  }
   if (IS("findInterval")) {                                // left.open, rightmost.closed, all.inside
     SEXP res = PROTECT(allocVector(INTSXP, n));
     for (int i = 0; i < n; i++)

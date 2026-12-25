@@ -369,7 +369,7 @@ phate_embed <- function (V, n, k, cpus) {
     m / sqrt(sum(m * m))
   }
   y  <- unit(fit$points)
-  sv <- svd(crossprod(unit(y0), y))
+  sv <- la_svd(crossprod(unit(y0), y))
 
   points          <- matrix(0, n, k)
   points[, keep]  <- sum(sv$d) * y %*% (sv$v %*% t(sv$u))

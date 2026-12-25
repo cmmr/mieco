@@ -370,7 +370,7 @@ permdisp <- function (
       y <- z[grp == uv[[2]] - 1L]
       m <- length(x)
       k <- length(y)
-      pooled <- sqrt(((m - 1) * stats::var(x) + (k - 1) * stats::var(y)) / (m + k - 2))
+      pooled <- sqrt(((m - 1) * core_var(x) + (k - 1) * core_var(y)) / (m + k - 2))
       # No variance within the two groups beyond rounding: t is undefined.
       if (!isTRUE(pooled > 1e-12 * max(abs(c(x, y))))) return (NA_real_)
       (mean(x) - mean(y)) / (pooled * sqrt(1 / m + 1 / k))
@@ -385,7 +385,7 @@ permdisp <- function (
     dimnames(t_perm) <- list(NULL, labs)
 
     p_t <- perm_p(t_obs, t_perm, 'two.sided')
-    p_v <- 2 * stats::pt(-abs(t_obs), t_df)
+    p_v <- 2 * core_pt(-abs(t_obs), t_df)
 
     pw <- data.frame(
       t               = t_obs,
@@ -395,8 +395,8 @@ permdisp <- function (
       n_perm          = as.integer(pm$n_perm),
       p_value         = p_v,
       p_value_perm    = unname(p_t),
-      p_adjusted      = stats::p.adjust(p_v, p_adjust),
-      p_adjusted_perm = stats::p.adjust(unname(p_t), p_adjust),
+      p_adjusted      = core_p_adjust(p_v, p_adjust),
+      p_adjusted_perm = core_p_adjust(unname(p_t), p_adjust),
       row.names       = labs )
 
     # One warning for each reason, naming its pairs.

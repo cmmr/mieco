@@ -640,7 +640,7 @@ network_roles <- function (n, from, to, w, cluster, cutoffs) {
 
   # Zi = (kappa_i - mean) / sd over the module's nodes.
   mu <- as.vector(tapply(kappa, module, mean))
-  sg <- as.vector(tapply(kappa, module, function (v) if (length(v) < 2L) 0 else stats::sd(v)))
+  sg <- as.vector(tapply(kappa, module, function (v) if (length(v) < 2L) 0 else core_sd(v)))
   mx <- as.vector(tapply(kappa, module, function (v) max(abs(v))))
   sg[sg <= 1e-12 * mx] <- 0
   z  <- ifelse(sg[module] > 0, (kappa - mu[module]) / sg[module], 0)
@@ -663,7 +663,7 @@ network_roles <- function (n, from, to, w, cluster, cutoffs) {
 # (a relative 1e-12), so that values equal but for rounding, such as two
 # nodes' eigenvector centralities of 1, are never above one another.
 above_quantile <- function (v, q) {
-  lim <- stats::quantile(v, q, names = FALSE, type = 7)
+  lim <- core_quantile(v, q)
   v - lim > 1e-12 * max(abs(v), 1e-300)
 }
 

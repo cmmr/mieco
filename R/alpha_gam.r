@@ -1005,7 +1005,7 @@ gam_coef_table <- function (metric, sm, conf_level) {
   z  <- !'t value' %in% colnames(pt)
   a  <- (1 - conf_level) / 2
   est <- unname(pt[, 1]); se <- unname(pt[, 2])
-  q   <- if (z) stats::qnorm(1 - a) else stats::qt(1 - a, sm$residual.df)
+  q   <- if (z) core_qnorm(1 - a) else core_qt(1 - a, sm$residual.df)
   out <- data.frame(metric = rep(metric, nrow(pt)), covariate = rownames(pt),
                     estimate = est, se = se, stringsAsFactors = FALSE)
   if (z) out$z <- unname(pt[, 3])
@@ -1110,7 +1110,7 @@ gam_at_points <- function (at, pairwise, xvar, d, isnum, pv) {
   if (is.null(at) && !pairwise) return (NULL)
   if (is.null(at)) {
     if (is.null(xvar)) return (data.frame(row.names = 1L))
-    g <- data.frame(stats::median(d[[xvar]]))
+    g <- data.frame(core_median(d[[xvar]]))
     names(g) <- xvar
     return (g)
   }
@@ -1198,7 +1198,7 @@ gam_predict <- function (metric, fit, dj, d, grid, pv, pcat, hide, isnum, conf_l
 
   b  <- stats::coef(fit)
   V  <- stats::vcov(fit)
-  q  <- stats::qnorm(1 - (1 - conf_level) / 2)
+  q  <- core_qnorm(1 - (1 - conf_level) / 2)
   li <- fit$family$linkinv
 
   gcols <- function (g, k) if (length(grid)) lapply(grid[rep(g, k), , drop = FALSE], function (v) v)
@@ -1241,7 +1241,7 @@ gam_predict <- function (metric, fit, dj, d, grid, pv, pcat, hide, isnum, conf_l
           list(group1 = lev[combos[1, ]], group2 = lev[combos[2, ]],
                estimate = est, se = se, z = zv,
                ci_lower = est - q * se, ci_upper = est + q * se,
-               p_value = 2 * stats::pnorm(-abs(zv)))),
+               p_value = 2 * core_pnorm(-abs(zv)))),
         stringsAsFactors = FALSE, check.names = FALSE )
     }
     pw <- do.call(rbind, parts)

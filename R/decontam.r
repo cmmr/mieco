@@ -517,7 +517,7 @@ decontam <- function (
     frequency  = p_freq,
     prevalence = p_prev,
     minimum    = pmin(p_freq, p_prev),
-    combined   = stats::pchisq(-2 * log(p_freq * p_prev), df = 4, lower.tail = FALSE),
+    combined   = core_pchisq(-2 * log(p_freq * p_prev), df = 4, lower.tail = FALSE),
     rep(NA_real_, info$D) )
 
   call <- switch(
@@ -800,7 +800,7 @@ decontam_core <- function (info, conc, neg, batch, do_freq, do_prev, batch_combi
   if (do_freq) {
     k  <- res$k
     ok <- k > 1L
-    p_freq_batch[ok] <- stats::pf(res$ss1[ok] / res$ss0[ok], k[ok] - 1, k[ok] - 1)
+    p_freq_batch[ok] <- core_pf(res$ss1[ok] / res$ss0[ok], k[ok] - 1, k[ok] - 1)
     p_freq_batch[is.nan(p_freq_batch)] <- NA_real_
   }
 
@@ -869,14 +869,14 @@ decontam_prev_score <- function (a, n1, c, n2) {
   yates <- pmin(0.5, abs(delta) / (1 / n1 + 1 / n2))
   stat  <- (abs(a - e1) - yates)^2 / e1 + (abs(c - e2) - yates)^2 / e2 +
            (abs(b - e3) - yates)^2 / e3 + (abs(d - e4) - yates)^2 / e4
-  chi   <- stats::pnorm(sign(delta) * sqrt(stat), lower.tail = FALSE)
+  chi   <- core_pnorm(sign(delta) * sqrt(stat), lower.tail = FALSE)
 
   # Fisher's mid-p: P(X >= a) - (P(X >= a) + P(X <= a) - 1) / 2, X the
   # controls with the feature, hypergeometric with the table's margins.
   m  <- a + c
   nn <- b + d
-  pg <- stats::phyper(a - 1, m, nn, n1, lower.tail = FALSE)
-  pl <- stats::phyper(a, m, nn, n1)
+  pg <- core_phyper(a - 1, m, nn, n1, lower.tail = FALSE)
+  pl <- core_phyper(a, m, nn, n1)
   fis <- pg - (pg + pl - 1) / 2
 
   p[go] <- ifelse(small, fis, chi)
@@ -901,7 +901,7 @@ decontam_combine <- function (m, how) {
   # fish.combine(na.replace = 0.5).
   r <- rep(1, ncol(m))
   for (b in seq_len(B)) r <- r * ifelse(is.na(m[b, ]), 0.5, m[b, ])
-  unname(stats::pchisq(-2 * log(r), df = 2 * B, lower.tail = FALSE))
+  unname(core_pchisq(-2 * log(r), df = 2 * B, lower.tail = FALSE))
 }
 
 

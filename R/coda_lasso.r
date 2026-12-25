@@ -547,7 +547,7 @@ cl_run <- function (env, pairwise, zero_sum = TRUE) {
 
   cvl <- if (K >= 2) fit$cv_link[, s] else rep(NA_real_, nk)
   fitted <- data.frame(sample = sam_out, link = link, stringsAsFactors = FALSE)
-  if (binom) fitted$probability <- stats::plogis(link)
+  if (binom) fitted$probability <- core_plogis(link)
 
   prc <- NULL
   if (binom) {
@@ -564,7 +564,7 @@ cl_run <- function (env, pairwise, zero_sum = TRUE) {
     }
   }
   else {
-    r2 <- if (stats::sd(link) > 0) stats::cor(link, ycode)^2 else 0
+    r2 <- if (core_sd(link) > 0) core_cor(link, ycode)^2 else 0
     perf <- c(r_squared = r2, cv_mse = NA_real_, cv_mse_se = NA_real_)
     if (K >= 2) {
       if (identical(fit$measure, 'mse')) {
@@ -710,8 +710,8 @@ cl_ap <- function (score, y) {
 # SE sqrt(weighted variance / (K - 1)).
 cl_fold_summary <- function (fm, w) {
   K  <- nrow(fm)
-  m  <- apply(fm, 2, function (e) stats::weighted.mean(e, w, na.rm = TRUE))
-  se <- sqrt(apply(sweep(fm, 2, m)^2, 2, function (e) stats::weighted.mean(e, w, na.rm = TRUE)) /
+  m  <- apply(fm, 2, function (e) core_weighted_mean(e, w))
+  se <- sqrt(apply(sweep(fm, 2, m)^2, 2, function (e) core_weighted_mean(e, w)) /
              (K - 1))
   list(m = m, se = se)
 }
@@ -929,7 +929,7 @@ cl_pairwise <- function (L, y, Z, fold, K, binom, alpha, lambda, n_lambdas, lmr,
         colMeans((y[i] - link[i, , drop = FALSE])^2) }, numeric(nf))),
       deviance = t(vapply(seq_len(K), function (f) {
         i <- fold == f
-        pp <- pmin(pmax(stats::plogis(link[i, , drop = FALSE]), 1e-5), 1 - 1e-5)
+        pp <- pmin(pmax(core_plogis(link[i, , drop = FALSE]), 1e-5), 1 - 1e-5)
         colMeans(-2 * (y[i] * log(pp) + (1 - y[i]) * log(1 - pp))) }, numeric(nf))),
       auc = t(vapply(seq_len(K), function (f) {
         i <- fold == f
@@ -971,7 +971,7 @@ cl_pw_lambda_max <- function (L, y, off, binom, alpha, standardize) {
   n <- nrow(L)
   if (binom) {
     b <- la_logistic_fit(matrix(1, n, 1), y, off)$coefficients
-    r <- y - stats::plogis(off + b)
+    r <- y - core_plogis(off + b)
   }
   else {
     yy <- y - off
@@ -1045,7 +1045,7 @@ predict_mieco_coda_lasso <- function (
 
   eta <- cl_predict_given(object, eta, data, given)
   if (type == 'response' && attr(object, 'family', exact = TRUE) == 'binomial')
-    eta <- stats::plogis(eta)
+    eta <- core_plogis(eta)
   names(eta) <- dn[[1]]
   eta
 }

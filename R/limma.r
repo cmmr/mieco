@@ -328,7 +328,7 @@ limma_fit <- function (env, voom, details = FALSE) {
   storage.mode(dX) <- 'double'
 
   # da_design() has checked that n > ncol(X), so residual df >= 1.
-  qx <- qr(dX)
+  qx <- la_qr(dX)
 
   ct <- deseq2_contrast(env$contrast, des)
 
@@ -369,7 +369,7 @@ limma_fit <- function (env, voom, details = FALSE) {
   # cov.coefficients), for contrasts and the F-test.
   est  <- qx$pivot[seq_len(qx$rank)]
   V    <- matrix(NA_real_, P, P)
-  V[est, est] <- chol2inv(qx$qr[seq_len(qx$rank), seq_len(qx$rank), drop = FALSE])
+  V[est, est] <- la_qr_xtxi(qx)
   Rcor <- suppressWarnings(stats::cov2cor(V))
 
   coef <- res$coef
@@ -406,7 +406,7 @@ limma_fit <- function (env, voom, details = FALSE) {
     fcols <- which(asg[tst] == term & tst %in% est)
   }
 
-  chol <- if (length(fcols)) t(chol(Rcor[tst[fcols], tst[fcols], drop = FALSE])) else matrix(0, 0, 0)
+  chol <- if (length(fcols)) t(la_chol(Rcor[tst[fcols], tst[fcols], drop = FALSE])) else matrix(0, 0, 0)
   mod  <- .Call(
     C_ebayes_moderate, coefM, sduM, as.double(res$df), eb$var_post,
     as.double(eb$df_prior), as.integer(fcols - 1L), chol )
@@ -414,8 +414,8 @@ limma_fit <- function (env, voom, details = FALSE) {
   tstat <- mod$t
   dft   <- mod$df_total
   K     <- ncol(coefM)
-  pval  <- 2 * stats::pt(-abs(tstat), dft)
-  qq    <- stats::qt((1 + env$conf_level) / 2, dft)
+  pval  <- 2 * core_pt(-abs(tstat), dft)
+  qq    <- core_qt((1 + env$conf_level) / 2, dft)
   marg  <- sqrt(eb$var_post) * sduM * qq
 
 
@@ -469,7 +469,7 @@ limma_fit <- function (env, voom, details = FALSE) {
     fv  <- full(matrix(mod$f, ncol = 1L))[, 1]
     # limma's F-test uses df_prior + df_residual, not capped as df_total.
     df2 <- full(matrix(eb$df_prior + res$df, ncol = 1L))[, 1]
-    fp  <- stats::pf(fv, q, df2, lower.tail = FALSE)
+    fp  <- core_pf(fv, q, df2, lower.tail = FALSE)
     fp[is.na(fp)] <- NaN
     adj <- da_adjust(fp, env$p_adjust, env$alpha)
     ftab <- data.frame(

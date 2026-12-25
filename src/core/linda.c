@@ -201,8 +201,6 @@ void linda_prep(
 //======================================================
 static int           ld_P;
 static const flm_t  *ld_full;
-static double       *ld_mem;          // per thread: flm workspace
-static size_t        ld_mem_sz;
 static const double *ld_center;       // n: per-sample means
 static double       *ld_coef, *ld_se, *ld_rss, *ld_mean;
 static const lmm_design_t *ld_lmm;    // mixed models: the design, or NULL
@@ -248,10 +246,6 @@ static void *ld_fit_worker (void *arg) {
   double *coef  = qty + n;
   double *se    = coef + P;
 
-  // The shared QR, with this thread's own scratch.
-  flm_t q = *ld_full;
-  q.work  = ld_mem + (size_t) thread_i * ld_mem_sz;
-
   for (int f = thread_i; f < D; f += n_threads) {
 
     ld_column(sp, f, y, buf, NULL);
@@ -278,8 +272,8 @@ static void *ld_fit_worker (void *arg) {
     }
 
     double rss;
-    flm_fit(&q, y, qty, coef, &rss);
-    flm_se(&q, y, qty, rss, 0, se, NULL);
+    flm_fit(ld_full, y, qty, coef, &rss);
+    flm_se(ld_full, y, qty, rss, 0, se, NULL);
 
     for (int j = 0; j < P; j++) {
       ld_coef[f + (size_t) D * j] = coef[j];
@@ -345,8 +339,6 @@ int linda_fit(
   ld_full   = &full;
   ld_buf    = (double *) mi_alloc((size_t) nt * per, sizeof(double));
   ld_part   = (double *) mi_alloc((size_t) nb * n, sizeof(double));
-  ld_mem_sz = (size_t) n + 3 * (size_t) P;
-  ld_mem    = (double *) mi_alloc((size_t) nt * ld_mem_sz, sizeof(double));
 
   // Pass 1: the per-sample means of the log2 values.
   run_parallel(ld_sum_worker, nt1, nb < 100 ? 100 : nb);
