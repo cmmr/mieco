@@ -1089,3 +1089,8 @@ For the owner; none is settled.
   tree, gives cophenetic distances and reorders leaves (`hclust_cut.c`,
   clean room, R's to the bit): nothing in `R/` uses them yet; they are
   there for the bindings. The build tier, 58,709 results.
+- 2026-12-25: **the crash on macOS with R 4.5** was not `jsonlite`: the
+  address of the fault read as text of `libXrender.1.dylib`. `cli_cairo()`
+  tried a cairo device, which can't load without XQuartz, and in R 4.5 the
+  next `dyn.load()` after that failure crashes. The device isn't tried
+  where CRAN's R would look for XQuartz and it isn't there.

@@ -476,6 +476,11 @@ CLI_DEVICES <- new.env(parent = emptyenv())
 cli_cairo <- function () {
   if (!is.null(CLI_DEVICES$cairo)) return (CLI_DEVICES$cairo)
   ok <- isTRUE(unname(capabilities('cairo')))
+  # CRAN's R for macOS links cairo to XQuartz's libraries. Without them the
+  # device fails to load, and in R 4.5 the next package loaded after that
+  # failure crashes R (in dyn.load()): there it isn't tried.
+  if (ok && Sys.info()[['sysname']] == 'Darwin' && startsWith(R.home(), '/Library/Frameworks/R.framework') &&
+      !file.exists('/opt/X11/lib/libXrender.1.dylib')) ok <- FALSE  # nocov: macOS without XQuartz
   if (ok) {
     tmp    <- tempfile(fileext = '.svg')
     before <- grDevices::dev.cur()
