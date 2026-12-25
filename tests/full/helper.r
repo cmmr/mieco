@@ -147,3 +147,31 @@ native_differ <- function (cases) {
   }
   names(cases)[!ok]
 }
+
+# Where `a` (R's) and `b` (the core's) differ, for whoever makes a function
+# native: the path to each part that isn't the same, with both, and where only
+# the order of the attributes differs, both orders.
+#   native_where(alpha_ttest(x, g), native_call('alpha_ttest', x = x, groups = g))
+native_where <- function (a, b, path = 'result') {
+  same <- function (x, y) identical(x, y, attrib.as.set = FALSE)
+  if (same(a, b)) return (invisible(TRUE))
+  aa <- attributes(a); ab <- attributes(b); told <- FALSE
+  if (!identical(names(aa), names(ab))) {
+    cat(path, ' has the attributes\n  R:      ', paste(names(aa), collapse = ' '), '\n  native: ', paste(names(ab), collapse = ' '), '\n', sep = '')
+    told <- TRUE
+  }
+  for (nm in intersect(names(aa), names(ab))) if (!same(aa[[nm]], ab[[nm]])) {
+    native_where(aa[[nm]], ab[[nm]], paste0(path, '@', nm))
+    told <- TRUE
+  }
+  if (is.list(a) && is.list(b)) for (i in seq_len(min(length(a), length(b)))) if (!same(a[[i]], b[[i]])) {
+    native_where(a[[i]], b[[i]], paste0(path, '[[', if (is.null(names(a))) i else names(a)[[i]], ']]'))
+    told <- TRUE
+  }
+  if (!told) {
+    cat(path, 'differs\n')
+    utils::str(unclass(a))
+    utils::str(unclass(b))
+  }
+  invisible(FALSE)
+}

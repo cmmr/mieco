@@ -71,7 +71,7 @@ xs   <- list(
   constant = X * 0 + 1,
   numbered = data.frame(a = v, row.names = NULL),
   row_ints = data.frame(a = c(v, 1))[seq_len(n), , drop = FALSE],
-  dates    = data.frame(a = as.Date(v)),
+  dates    = data.frame(a = structure(unname(v), class = 'Date')),
   none     = X[, 0L],
   no_rows  = X[0L, ],
   one_row  = X[1L, , drop = FALSE],
@@ -100,7 +100,10 @@ expect_identical(native_call('alpha_ttest', x = v + 0, groups = meta$two)$metric
 
 # The groups and the metadata ================================================
 
-cols <- setdiff(names(meta), 'nothing')
+# (Before R 4.0 or so, alpha_factor() loses every date: sort() drops their class.
+# The core doesn't.)
+dated <- !anyNA(alpha_factor(meta$when))
+cols  <- setdiff(names(meta), if (!dated) 'when')
 for (pw in c(FALSE, TRUE)) {
   agree(lapply(stats::setNames(nm = cols), function (g) list(groups = g)),        x = X, data = meta, pairwise = pw, info = pw)
   agree(lapply(stats::setNames(nm = cols), function (g) list(groups = meta[[g]])), x = X, pairwise = pw, info = pw)
@@ -153,6 +156,7 @@ datas <- list(
   sample2  = `rownames<-`(cbind(.sample = 'a', meta), NULL),
   matrix   = as.matrix(meta[c('two', 'gap')]),
   no_cols  = matrix(meta$two, n),
+  repeats  = { d <- as.matrix(meta[c(1:n, 3, 3), 'two', drop = FALSE]); rownames(d)[n + 1:2] <- 'S03'; d },
   vector   = stats::setNames(meta$two, rownames(meta)),
   factor   = factor(meta$two),
   list     = as.list(meta),
@@ -172,6 +176,15 @@ agree(lapply(c(head = 1, all = 2), function (k) list(data = if (k == 1) utils::h
 agree(list(matrix = list(groups = 'm'), split = list(groups = 'two', split = 'm')), x = X, data = datas$odd)
 # (A list as a column: base R's own error, or what it makes of the list.)
 expect_error(native_call('alpha_ttest', x = X, groups = 'l', data = datas$odd), '`groups` must have one number, text or logical value per sample.', fixed = TRUE)
+
+# The metadata of an object, whose history goes on.
+own  <- counts_int[rep(1:4, 3), ]
+rownames(own) <- rownames(X)[1:12]
+objs <- list(
+  rbiom = structure(list(counts = t(own), metadata = cbind(.sample = rownames(meta), meta)), class = 'rbiom'), bare = structure(list(counts = t(own)), class = 'rbiom'),
+  moxi  = moxi_object(own, data = meta[1:12, ]), rare = moxi_object(rarefy(own, depth = 5), data = meta[1:12, ]) )
+agree(lapply(objs, function (d) list(data = d)), x = X[1:12, ], groups = 'two')
+agree(lapply(objs, function (d) list(data = d)), x = shannon(own), groups = 'two', split = 'day')
 
 # Missing values: left out with one warning, whose fields are the same.
 agree(list(subjects = list(groups = 'gap', subjects = 'subject'), strata = list(groups = 'gap', strata = 'hole'),
@@ -256,7 +269,7 @@ for (pw in c(FALSE, TRUE)) for (adjust in c('all', 'level')) agree(list(
   named = list(split = stats::setNames(wide$site, rownames(wide)), data = NULL, groups = wide$two), bare = list(split = wide$site, data = NULL, groups = wide$two, x = unname(X)),
   tiny = list(split = 'tiny'), lost = list(split = 'site', groups = 'lost'), missing = list(split = 'gap'), both = list(split = 'gap', groups = 'hole'),
   gap = list(split = wide$gap, groups = wide$hole, data = NULL, x = unname(X)), number = list(split = 'dose', groups = 'three'), flag = list(split = 'used', groups = 'three'),
-  date = list(split = 'when', groups = 'three'), taken = list(split = 'p_value'), other = list(split = 'Body Site', groups = 'three'),
+  date = list(split = if (dated) 'when' else 'two', groups = 'three'), taken = list(split = 'p_value'), other = list(split = 'Body Site', groups = 'three'),
   groups = list(split = 'site', groups = 'three'), fac = list(split = 'site', groups = 'fac'), ord = list(split = 'ord', groups = 'fac'), level = list(split = 'level', groups = 'three'),
   same = list(split = 'same'), values = list(split = 'site', x = xs$missing), frame = list(split = 'site', x = xs$frame), short = list(split = rep(1:2, each = 4), x = v[1:8], groups = rep(1:2, 4), data = NULL),
   one = list(split = 'site', x = v), alpha = list(split = rep(1:4, each = 26), x = rare, groups = g104, data = NULL) ),
@@ -285,7 +298,7 @@ expect_true(native_agrees('shannon', list(counts = r)))   # Refused: it has seve
 late <- meta; late$when <- as.POSIXct('2024-02-28', tz = 'UTC') + rep(c(86400, 0), n / 2)
 e    <- call_outcome(native_call('alpha_ttest', x = X, groups = 'when', data = late))
 expect_identical(e[c('error', 'arg')], list(error = c('mieco_not_native', 'mieco_error', 'error', 'condition'), arg = 'groups'))
-expect_match(e$message, 'values of the class "POSIXct"')
+expect_true(grepl('values of the class "POSIXct"', e$message, fixed = TRUE))
 expect_inherits(alpha_ttest(X, 'when', late), 'mieco')
 
 

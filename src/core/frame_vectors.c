@@ -384,16 +384,20 @@ static mi_node *stack_columns (const mi_node *const *x, int n) {
   mi_names_t lev = { NULL, 0, 0 };
   if (fac) for (int k = 0; k < n; k++) {
     const mi_node *l = mi_node_attr(x[k], "levels");
-    if (l) for (size_t j = 0; j < l->n; j++) mi_names_add(&lev, l->v.s[j]);
+    if (l) for (size_t j = 0; j < l->n; j++) mi_names_add(&lev, l->v.s[j] ? l->v.s[j] : "NA");
   }
-  for (int k = 0; k < n; k++)
+  for (int k = 0; k < n; k++) {
+    // (Where each level of this one is among those of all.)
+    const mi_node *l  = fac ? mi_node_attr(x[k], "levels") : NULL;
+    int           *to = (int *) mi_alloc(l ? l->n + 1 : 1, sizeof(int));
+    for (size_t j = 0; l && j < l->n; j++) to[j] = mi_names_find(&lev, l->v.s[j] ? l->v.s[j] : "NA") + 1;
     for (size_t i = 0; i < x[k]->n; i++, at++) {
       int same = x[k]->type == type;
       switch (type) {
         case MI_T_LOGICAL:
         case MI_T_INTEGER: {
-          const char *l = fac ? mi_label(x[k], i) : NULL;
-          out->v.i[at] = !same ? MI_NA_INT : fac ? (l ? mi_names_find(&lev, l) + 1 : MI_NA_INT) : x[k]->v.i[i];
+          int v = same ? x[k]->v.i[i] : MI_NA_INT;
+          out->v.i[at] = !fac ? v : l && v >= 1 && (size_t) v <= l->n ? to[v - 1] : MI_NA_INT;
           break;
         }
         case MI_T_DOUBLE: out->v.d[at] = !same ? MI_NA_REAL : x[k]->v.d[i]; break;
@@ -401,6 +405,7 @@ static mi_node *stack_columns (const mi_node *const *x, int n) {
         case MI_T_LIST:   if (same) out->v.list[at] = x[k]->v.list[i];      break;
       }
     }
+  }
   if (fac) {
     mi_node_set_attr(pool, out, "levels", mi_strings(lev.s, lev.n));
     mi_node_set_attr(pool, out, "class",  mi_result_node(mi_node_attr(x[first], "class")));

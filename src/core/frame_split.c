@@ -492,19 +492,28 @@ static mi_node *split_stack (const split_t *s, const run_t *runs, const char *pa
   for (int l = 0; l < L; l++) if (tab[l]) n_rows += mi_df_rows(tab[l]);
   const char ***label = (const char ***) mi_alloc((size_t) n_unit + 1, sizeof(char **));
   for (int u = 0; u < n_unit; u++) label[u] = (const char **) mi_alloc((size_t) n_rows + 1, sizeof(char *));
-  mi_names_t keys = { NULL, 0, 0 };
-  int has_unit = 0;
+  const char **keys = (const char **) mi_alloc((size_t) n_rows + 1, sizeof(char *));
+  int has_unit = 0, n_keys = 0, row = 0, *at;
   for (int u = 0; u < n_unit; u++) has_unit |= mi_names_find(&cols, unit[u]) >= 0;
-  for (int l = 0; l < L && has_unit; l++) for (int i = 0; tab[l] && i < mi_df_rows(tab[l]); i++) {
-    const char *key = "";
-    for (int u = 0; u < n_unit; u++) {
-      const mi_node *c = column_of(tab[l], unit[u]);
-      label[u][keys.n] = c ? mi_labels(c)[i] : NULL;
-      key = mi_text("%s%s\r", key, label[u][keys.n] ? label[u][keys.n] : "NA");
+  for (int l = 0; l < L && has_unit; l++) {
+    int n = tab[l] ? mi_df_rows(tab[l]) : 0;
+    for (int i = 0; i < n; i++) keys[row + i] = "";
+    for (int u = 0; u < n_unit && n; u++) {
+      const mi_node *c    = column_of(tab[l], unit[u]);
+      const char   **text = c ? mi_labels(c) : NULL;
+      for (int i = 0; i < n; i++) {
+        label[u][row + i] = text ? text[i] : NULL;
+        keys[row + i]     = mi_text("%s%s\r", keys[row + i], label[u][row + i] ? label[u][row + i] : "NA");
+      }
     }
-    mi_names_add(&keys, key);
+    row += n;
   }
-  int blank = keys.n > 0 ? keys.n : 1;
+  mi_match_names(keys, row, keys, row, &at);
+  for (int i = 0; i < row; i++) if (at[i] == i) {
+    for (int u = 0; u < n_unit; u++) label[u][n_keys] = label[u][i];
+    n_keys++;
+  }
+  int blank = n_keys > 0 ? n_keys : 1;
 
   int *times = (int *) mi_alloc((size_t) L + 1, sizeof(int)), total = 0;
   for (int l = 0; l < L; l++) total += times[l] = why[l] ? blank : tab[l] ? mi_df_rows(tab[l]) : 0;
@@ -527,7 +536,7 @@ static mi_node *split_stack (const split_t *s, const run_t *runs, const char *pa
       else {
         int u = 0;
         while (u < n_unit && strcmp(unit[u], nm) != 0) u++;
-        if (why[l] && u < n_unit && keys.n) own = mi_strings(label[u], keys.n);
+        if (why[l] && u < n_unit && n_keys) own = mi_strings(label[u], n_keys);
         else own = why[l] && column_of(first, nm) ? missing_like(column_of(first, nm), times[l]) : missing_like(mi_flag(0), times[l]);
       }
       pieces[k++] = own;
@@ -557,8 +566,8 @@ static void split_p_adjust (const split_t *s, mi_node *tb, const char *family) {
   memcpy(p, mi_doubles(p_col), (size_t) n * sizeof(double));
 
   if (strcmp(s->scope, "all") == 0) {
-    int       *by   = (int *) mi_alloc((size_t) n + 1, sizeof(int));
-    mi_names_t keys = { NULL, 0, 0 };
+    int         *by   = NULL;
+    const char **keys = (const char **) mi_alloc((size_t) n + 1, sizeof(char *));
     const char ***cols = (const char ***) mi_alloc(MI_MAX_VARS, sizeof(char **));
     int m = 0;
     for (const char *w = family; *w;) {
@@ -570,10 +579,10 @@ static void split_p_adjust (const split_t *s, mi_node *tb, const char *family) {
     for (int i = 0; i < n; i++) {
       const char *key = "";
       for (int k = 0; k < m; k++) key = mi_text("%s%s\r", key, cols[k][i] ? cols[k][i] : "NA");
-      mi_names_add(&keys, key);
-      by[i] = mi_names_find(&keys, key);
+      keys[i] = key;
       if (was && mi_isnan(was[i])) p[i] = MI_NA_REAL;
     }
+    mi_match_names(keys, n, keys, n, &by);   // (The first row of its family.)
     mi_adjust_by(p, by, n, s->method, adj);
     for (int i = 0; i < n; i++) if (was && mi_isnan(p[i])) adj[i] = was[i];
   }

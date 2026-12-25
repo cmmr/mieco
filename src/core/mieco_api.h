@@ -39,7 +39,13 @@ extern "C" {
 //   a factor      an integer node (from 1) with `levels`
 //                 and class "factor"
 //   a table       a list of columns with `names`,
-//                 `row.names` and class "data.frame"
+//                 `row.names` and class "data.frame":
+//                 text for rows with names, else
+//                 integers 1 .. n. Sample metadata is
+//                 one: frame_data.h says what its
+//                 columns can be
+//   dates         a double node of days since 1970,
+//                 of class "Date"
 //   distances     a double node of class "dist", the
 //                 lower triangle column by column, with
 //                 `Size` and `Labels`

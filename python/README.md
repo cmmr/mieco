@@ -19,6 +19,9 @@ others, use the R package or its command line, whose results Python reads.
   `clust="average"`, another of R's `hclust()` methods or `"pcoa"` puts the
   samples in the order of that clustering, as in R; `.attrs["order"]` has
   each one's place in the input (from 1).
+- tests of alpha diversity: `alpha_wilcoxon()`, `alpha_ttest()` and
+  `alpha_kruskal()`, with their pairwise, paired and stratified forms and
+  `split=`; see "Sample metadata".
 
 ## Install
 

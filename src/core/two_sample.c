@@ -257,22 +257,27 @@ void mi_rank_strata (const ysrc_t *src, const int *side, const int *block, int m
 //======================================================
 // Shared with other tests.
 //======================================================
+typedef struct { int by, at; } family_t;
+
+static int cmp_family (const void *a, const void *b) {
+  const family_t *x = (const family_t *) a, *y = (const family_t *) b;
+  if (x->by != y->by) return x->by < y->by ? -1 : 1;
+  return (x->at > y->at) - (x->at < y->at);
+}
+
 void mi_adjust_by (const double *p, const int *by, int n, const char *method, double *out) {
-  int     code = mi_p_adjust_method(method), *at = (int *) mi_alloc((size_t) n + 1, sizeof(int));
-  double *q    = numbers(n), *work = (double *) mi_alloc(mi_p_adjust_wlen(n), sizeof(double));
-  char   *done = (char *) mi_alloc((size_t) n + 1, 1);
-  memset(done, 0, (size_t) n + 1);
-  for (int i = 0; i < n; i++) out[i] = p[i];
+  int       code = mi_p_adjust_method(method), m = 0;
+  family_t *f    = (family_t *) mi_alloc((size_t) n + 1, sizeof(family_t));
+  double   *q    = numbers(n), *work = (double *) mi_alloc(mi_p_adjust_wlen(n), sizeof(double));
   for (int i = 0; i < n; i++) {
-    int m = 0;
-    if (done[i]) continue;
-    for (int j = i; j < n; j++) if (by[j] == by[i]) {
-      done[j] = 1;
-      if (!mi_isnan(p[j])) { q[m] = p[j]; at[m++] = j; }
-    }
-    if (!m) continue;
-    mi_p_adjust(q, m, code, m, q, work);
-    for (int k = 0; k < m; k++) out[at[k]] = q[k];
+    out[i] = p[i];
+    if (!mi_isnan(p[i])) { f[m].by = by[i]; f[m++].at = i; }
+  }
+  qsort(f, (size_t) m, sizeof(family_t), cmp_family);
+  for (int a = 0, b; a < m; a = b) {
+    for (b = a; b < m && f[b].by == f[a].by; b++) q[b - a] = p[f[b].at];
+    mi_p_adjust(q, b - a, code, b - a, q, work);
+    for (int k = a; k < b; k++) out[f[k].at] = q[k - a];
   }
 }
 

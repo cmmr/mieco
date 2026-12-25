@@ -111,7 +111,7 @@ native_label <- function (args, expr) {
 OBJECTS <- c('rbiom', 'phyloseq', 'SummarizedExperiment', 'moxi')
 
 native_data <- function (fn, args) {
-  if (inherits(args[['data']], OBJECTS)) args['data'] <- list(sample_data(args[['data']]))
+  if (inherits(args[['data']], OBJECTS)) args['data'] <- list(native_record(sample_data(args[['data']]), args[['data']]))
   if (!is.null(args[['data']]) || !inherits(args[['counts']], OBJECTS) || fn %in% FROM_COUNTS_SKIP) return (args)
   if (!fn %in% native_functions() || !'data' %in% native_call('.args', name = fn)$name) return (args)
   meta <- tryCatch(sample_data(args$counts), error = function (e) NULL)
@@ -211,7 +211,7 @@ native_message <- function (text, class, fn, arg, value) {
 # norm_gate() would read.)
 native_record <- function (x, from) {
   info <- mieco_attr(from)
-  if (is.list(info) && is.null(attr(x, '.mieco', exact = TRUE)))
+  if (is.list(info) && !is.null(x) && is.null(attr(x, '.mieco', exact = TRUE)))
     attr(x, '.mieco') <- info[setdiff(names(info), 'kind')]
   x
 }

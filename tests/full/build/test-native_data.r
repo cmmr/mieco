@@ -44,6 +44,8 @@ values <- list(
   na_level = addNA(factor(c('a', NA))), na_twice = factor(c('NA', NA, 'NA.1'), exclude = NULL), na_unused = addNA(factor(c('a', 'b')))[1:2],
   dates    = as.Date(c('2024-02-29', NA, '1969-12-31', '1600-03-01', '2100-03-01', '2000-12-31')), dates_int = structure(c(19000L, -1L), class = 'Date'),
   as_is    = I(c('b', 'a')), names = c(x = 'b', y = 'a'), named_factor = factor(c(x = 'b', y = 'a')), none = character(0), only_na = c(NA, NA) )
+# (Before R 4.0 or so, alpha_factor() loses every date: sort() drops their class.)
+if (anyNA(alpha_factor(as.Date('2024-01-01') + 0:1))) values <- values[!grepl('^dates', names(values))]
 for (nm in names(values)) expect_identical(
   native_call('.factor', x = values[[nm]]), alpha_factor(alpha_na_level(values[[nm]])), info = nm )
 # Every day of 800 years.

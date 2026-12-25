@@ -50,6 +50,26 @@ static int all_different (const char *const *s, int n) {
   return 1;
 }
 
+// make.unique(): those that repeat an earlier one get ".1", ".2", ...
+static const char *const *different (const char *const *s, int n) {
+  if (all_different(s, n)) return s;
+  mi_names_t   own = { NULL, 0, 0 };
+  const char **out = (const char **) mi_alloc((size_t) n + 1, sizeof(char *));
+  for (int k = 0; k < n; k++) mi_names_add(&own, s[k] ? s[k] : "NA");
+  int *at;
+  mi_match_names(s, n, s, n, &at);
+  for (int k = 0; k < n; k++) {
+    out[k] = s[k] ? s[k] : "NA";
+    for (int j = 1; at[k] >= 0 && at[k] != k; j++) {
+      const char *t = mi_text("%s.%d", s[k], j);
+      int         m = own.n;
+      mi_names_add(&own, t);
+      if (own.n > m) { out[k] = t; break; }
+    }
+  }
+  return out;
+}
+
 int mi_data_read (const mi_node *x, mi_data_t *d, mi_formula_err_t *err) {
 
   static const char *const NO_DATA = "`data` must be a data.frame, matrix, vector, or factor.";
@@ -91,8 +111,7 @@ int mi_data_read (const mi_node *x, mi_data_t *d, mi_formula_err_t *err) {
     df->v.list = cols->v.list;
     df->n      = (size_t) p;
     mi_node_set_attr(mi_result_pool(), df, "names", names);
-    // (Names given twice: R makes others of them, and these match nothing.)
-    if (rn && rn->type == MI_T_STRING) mi_df_row_names(df, rn->v.s);
+    if (rn && rn->type == MI_T_STRING) mi_df_row_names(df, different(rn->v.s, n));
     d->node = df;
   }
   else {
