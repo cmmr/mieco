@@ -959,3 +959,17 @@ For the owner; none is settled.
     own adds in long doubles); `da_tests.c`'s own variance and quantile;
     `power.r` needs the noncentral t and F.
   Still out: the formulas' team B.
+- 2026-12-25: **formulas, team B** ([core_formula.md](core_formula.md)):
+  the parser, terms, model frame and design matrix in the core
+  (`src/core/formula*.c`), written from the specification alone. All
+  1,644 vectors of R's behaviour pass, bit for bit but polynomial
+  contrasts (1e-15: computed as defined, not as R does); 372 of the 378
+  of mieco's own layer, and the other 6 are errors that R words itself
+  and the core words as the specification proposes. 220,000 random
+  formulas under the sanitizers. **No R function takes it yet:** it waits
+  for the owner on the ten questions of the specification's section 11
+  (function calls in a formula, the order of text levels, contrasts for
+  ordered factors, `offset()`). It left 14 questions for the
+  specification, row matching and rank checks to do.
+  With this, all six workers are merged: the build tier, 57,681 results;
+  184 `.c` files in the core.

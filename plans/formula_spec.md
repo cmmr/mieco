@@ -4,7 +4,9 @@ What R's `terms()`, `model.frame()` and `model.matrix()` do with a model
 formula, as far as mieco needs it, and what mieco adds: enough to write the
 core's own from, with the test vectors in
 `tests/full/expected/formula_spec.json` as the definition of done. Status:
-2026-12-25, the specification is complete; no C is written.
+2026-12-25, the specification is complete, and the C is written from it
+([core_formula.md](core_formula.md)), which also lists the questions it
+left for this document.
 
 This is the first half of a **two-team clean room**
 ([README.md](README.md), "Licensing"). R is GPL and mieco is MIT, so mieco's
