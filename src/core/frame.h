@@ -33,6 +33,7 @@ enum {
   MI_DEF_DOUBLE,
   MI_DEF_STRING,
   MI_DEF_CHOICES,   // c("all", "level"): several, the first of them the default
+  MI_DEF_SEQ,       // seq(0.1, 0.9, 0.05)
   MI_DEF_CPUS       // n_cpus()
 };
 
@@ -41,17 +42,19 @@ typedef struct {
   int         def;   // MI_DEF_*
   double      num;   // The default, of the first three types with one.
   const char *str;   // Of MI_DEF_STRING, and MI_DEF_CHOICES ("all level").
+  double      to, by;   // Of MI_DEF_SEQ, whose first value is `num`.
 } mi_arg_t;
 
-#define MI_ARG(name)          { name, MI_DEF_NONE,    0, NULL }
-#define MI_ARG_NULL(name)     { name, MI_DEF_NULL,    0, NULL }
-#define MI_ARG_LGL(name, x)   { name, MI_DEF_LOGICAL, x, NULL }
-#define MI_ARG_INT(name, x)   { name, MI_DEF_INTEGER, x, NULL }
-#define MI_ARG_DBL(name, x)   { name, MI_DEF_DOUBLE,  x, NULL }
-#define MI_ARG_STR(name, s)   { name, MI_DEF_STRING,  0, s }
-#define MI_ARG_CHOICES(name, s) { name, MI_DEF_CHOICES, 0, s }
-#define MI_ARG_CPUS           { "cpus", MI_DEF_CPUS,  0, NULL }
-#define MI_ARGS_END           { NULL, 0, 0, NULL }
+#define MI_ARG(name)          { name, MI_DEF_NONE,    0, NULL, 0, 0 }
+#define MI_ARG_NULL(name)     { name, MI_DEF_NULL,    0, NULL, 0, 0 }
+#define MI_ARG_LGL(name, x)   { name, MI_DEF_LOGICAL, x, NULL, 0, 0 }
+#define MI_ARG_INT(name, x)   { name, MI_DEF_INTEGER, x, NULL, 0, 0 }
+#define MI_ARG_DBL(name, x)   { name, MI_DEF_DOUBLE,  x, NULL, 0, 0 }
+#define MI_ARG_STR(name, s)   { name, MI_DEF_STRING,  0, s, 0, 0 }
+#define MI_ARG_CHOICES(name, s) { name, MI_DEF_CHOICES, 0, s, 0, 0 }
+#define MI_ARG_SEQ(name, from, to, by) { name, MI_DEF_SEQ, from, NULL, to, by }
+#define MI_ARG_CPUS           { "cpus", MI_DEF_CPUS,  0, NULL, 0, 0 }
+#define MI_ARGS_END           { NULL, 0, 0, NULL, 0, 0 }
 
 #define MI_MAX_ARGS 32
 
@@ -304,6 +307,15 @@ const char *mi_metric_title(const char *id);   // NULL for what is no metric
 const char *mi_match_metric(const mi_node *x, const char *div);
 // ... that `metric` names, or NULL where that is an error.
 const char *mi_metric_match(const char *metric, const char *div);
+
+// A registry's rows, and match_name() (R/utils.r): those of `div` that `needle`
+// (mi_letters()) names, their ids into `hits` (n_rows): the one of which it is
+// a whole name (id, name or alias), else all with a name that it begins.
+// Returns how many.
+typedef struct { const char *id, *div, *name, *alt_ids; } mi_registry_t;
+int         mi_match_name(const mi_registry_t *reg, int n_rows, const char *needle, const char *div, const char **hits);
+// Its letters, of the first n bytes, in lower case, and nothing else.
+const char *mi_letters(const char *s, size_t n);
 
 
 //======================================================

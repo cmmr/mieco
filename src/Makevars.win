@@ -198,6 +198,7 @@ OBJECTS = \
   core/call_alpha_tests.o \
   core/call_beta.o \
   core/call_clust.o \
+  core/call_da_tests.o \
   core/call_text.o \
   core/capda.o \
   core/cca.o \
@@ -264,6 +265,7 @@ OBJECTS = \
   core/frame_taxonomy.o \
   core/frame_test.o \
   core/frame_vectors.o \
+  core/frame_zeros.o \
   core/geo_dist.o \
   core/geo_geodesic.o \
   core/gower.o \

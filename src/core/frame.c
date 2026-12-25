@@ -100,6 +100,15 @@ mi_node *mi_arg_default (const mi_arg_t *a) {
       for (size_t k = 0; k < n; k++) x->v.s[k] = mi_word(a->str, (int) k);
       return x;
     }
+    case MI_DEF_SEQ: {
+      int      n = (int) ((a->to - a->num) / a->by + 1e-10);
+      mi_node *x = mi_node_new(NULL, MI_T_DOUBLE, (size_t) n + 1);
+      for (int k = 0; k <= n; k++) {
+        x->v.d[k] = a->num + k * a->by;
+        if (x->v.d[k] > a->to) x->v.d[k] = a->to;
+      }
+      return x;
+    }
   }
   return mi_node_null(NULL);
 }
@@ -314,10 +323,11 @@ void mi_frame_begin (mi_frame_t *f, const char *fn, const mi_node *args) {
     
     const mi_arg_t *arg = &f->table[a];
     if (!f->given[a]) { f->value[a] = mi_arg_default(arg); continue; }
-    // How to compute, not what: never recorded.
-    if (arg->def == MI_DEF_CPUS) continue;
-    
+    // How to compute, not what: never recorded. Nor what the binding found in
+    // another argument (the metadata of an object that `counts` was).
     const mi_node *val  = f->value[a];
+    if (arg->def == MI_DEF_CPUS || mi_node_attr(val, ".found")) continue;
+    
     const mi_node *info = mieco_of(val);
     if (info) {
       if (has_string(mi_node_get(info, "kind"), "split")) stop_split(val, arg->name);

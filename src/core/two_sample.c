@@ -5,7 +5,8 @@
 // mieco's own R code (MIT, the owner's), operation by operation, so that the
 // numbers are the same bits: two_sample_stats(), alpha_hodges_lehmann(),
 // paired_t_values(), strat_values(), paired_hodges_lehmann(),
-// signrank_ci_rank(), alpha_adjust() and kw_stat() of R/alpha_tests.r;
+// signrank_ci_rank(), alpha_adjust(), kw_stat(), two_sample_mode(),
+// paired_index(), strata_index() and two_sample_name() of R/alpha_tests.r;
 // da_ttest_values() and wilcox_ci_rank() of R/da_tests.r.
 
 #include "two_sample.h"
@@ -14,12 +15,98 @@
 #include "stats.h"
 #include "wilcox_dist.h"
 
+//======================================================
+// Which test the arguments ask for, and its samples.
+//======================================================
+const char *const MI_STRATA_METHODS[] = { "coin", "within", "van_elteren" };
+
+// two_sample_mode(): which test the arguments ask for.
+int mi_two_sample_mode (const mi_frame_t *f, int *method) {
+
+  const mi_node *subjects = mi_frame_value(f, "subjects"), *strata = mi_frame_value(f, "strata"), *sm = mi_frame_value(f, "strata_method");
+  int by_subject = subjects && subjects->type != MI_T_NULL, by_stratum = strata && strata->type != MI_T_NULL;
+  if (by_subject && by_stratum)
+    mi_input_error(NULL, NULL, "Give `subjects` (a paired test) or `strata` (a stratified test), not both: neither test takes the other.");
+
+  *method = 0;
+  if (sm) {
+    static const char *const BAD = "`strata_method` must be 'coin', 'within' or 'van_elteren'.";
+    if (sm->type != MI_T_STRING || !sm->n || mi_any_missing(sm)) mi_input_error("strata_method", NULL, "%s", BAD);
+    // The start of one of the names will do.
+    char  *s   = (char *) mi_text("%s", sm->v.s[0]);
+    int    hit = -1;
+    size_t len = strlen(s);
+    for (size_t k = 0; k < len; k++) if (s[k] >= 'A' && s[k] <= 'Z') s[k] = (char) (s[k] - 'A' + 'a');
+    for (int k = 0; k < 3 && len; k++) if (strncmp(MI_STRATA_METHODS[k], s, len) == 0) hit = k;
+    if (hit < 0) mi_input_error("strata_method", NULL, "%s", BAD);
+    if (mi_given(f, "strata_method") && !by_stratum) mi_input_error("strata_method", NULL, "`strata_method` is only used with `strata`.");
+    *method = hit;
+  }
+  return by_subject ? MI_PAIRED : by_stratum ? MI_STRATA : MI_UNPAIRED;
+}
+
+// The label of a comparison's second side, for messages (NULL: all others).
+static const char *side_label (const char *g2) { return g2 ? mi_text("\"%s\"", g2) : "the other groups"; }
+
+// paired_index(): each subject with a sample on each side, in the subjects'
+// order: the samples i1 and i2, from 0. Returns how many.
+int mi_paired_index (const int *side, const mi_factor_t *subj, const char *g1, const char *g2, int *i1, int *i2) {
+
+  int K = subj->n_levels, *at[2], P = 0, lone = 0;
+  for (int s = 0; s < 2; s++) {
+    at[s] = (int *) mi_alloc((size_t) K + 1, sizeof(int));
+    for (int k = 0; k < K; k++) at[s][k] = -1;
+    for (int i = 0; i < subj->n; i++) if (side[i] == s + 1 && subj->code[i] >= 0) {
+      int k = subj->code[i];
+      if (at[s][k] >= 0)
+        mi_input_error("subjects", NULL, "Subject \"%s\" has more than one sample in %s: a paired test takes one sample per subject in each group.",
+                       subj->levels[k], s == 0 ? mi_text("\"%s\"", g1) : side_label(g2));
+      at[s][k] = i;
+    }
+  }
+  for (int k = 0; k < K; k++) {
+    if (at[0][k] >= 0 && at[1][k] >= 0) { i1[P] = at[0][k]; i2[P++] = at[1][k]; }
+    else lone += at[0][k] >= 0 || at[1][k] >= 0;
+  }
+  if (lone)
+    mi_note("%d subject%s with a sample in only one of \"%s\" and %s %s left out of the paired test.", lone, lone > 1 ? "s" : "", g1, side_label(g2),
+            lone > 1 ? "were" : "was");
+  if (!P)
+    mi_input_error("subjects", NULL, "No subject has a sample in both \"%s\" and %s: a paired test needs subjects sampled in both groups.", g1, side_label(g2));
+  return P;
+}
+
+// strata_index(): the strata with samples of one side alone are counted in a
+// message.
+void mi_strata_check (const int *side, const mi_factor_t *strata, const char *g1, const char *g2) {
+  int  K = strata->n_levels, lone = 0, both = 0;
+  char *has = (char *) mi_alloc((size_t) K + 1, 1);
+  memset(has, 0, (size_t) K + 1);
+  for (int i = 0; i < strata->n; i++) if (side[i] && strata->code[i] >= 0) has[strata->code[i]] |= (char) side[i];
+  for (int k = 0; k < K; k++) { both += has[k] == 3; lone += has[k] == 1 || has[k] == 2; }
+  if (lone)
+    mi_note("%d strat%s with samples of only one of \"%s\" and %s %s left out of the stratified test.", lone, lone > 1 ? "a" : "um", g1, side_label(g2),
+            lone > 1 ? "were" : "was");
+  if (!both)
+    mi_input_error("strata", NULL, "No stratum has samples of both \"%s\" and %s: a stratified test compares the groups within strata.", g1, side_label(g2));
+}
+
+const char *mi_two_sample_name (int ttest, int mode, int method) {
+  static const char *const STRATIFIED[] = { "Stratified Wilcoxon Rank-Sum Test", "Stratified Wilcoxon Rank-Sum Test (Ranks Within Strata)", "van Elteren Test" };
+  if (mode == MI_PAIRED) return ttest ? "Paired t-test" : "Wilcoxon Signed-Rank Test";
+  return mode == MI_STRATA ? STRATIFIED[method] : NULL;
+}
+
+
+//======================================================
+// The numbers.
+//======================================================
 static double *numbers (int m) { return (double *) mi_alloc((size_t) m + 1, sizeof(double)); }
 
 static void start (mi_two_sample_t *r, int m) {
   r->m = m;
   double **all[] = { &r->n1, &r->n2, &r->mean1, &r->mean2, &r->diff, &r->w, &r->auc, &r->median_diff, &r->shift, &r->ci_lower,
-                     &r->ci_upper, &r->stat, &r->dof, &r->sd, &r->cohen_d, &r->p_value, &r->mean };
+                     &r->ci_upper, &r->stat, &r->dof, &r->sd, &r->cohen_d, &r->p_value, &r->mean, &r->gfc };
   for (size_t k = 0; k < sizeof(all) / sizeof(all[0]); k++) {
     *all[k] = numbers(m);
     for (int j = 0; j < m; j++) (*all[k])[j] = NAN;
@@ -217,11 +304,12 @@ void mi_rank_unpaired (const da_table_t *tab, const double *x, const int *side, 
   if (x) rank_interval(x, tab->n, side, exact, conf_level, n_thr, r);
 }
 
-void mi_rank_paired (const ysrc_t *src, const double *x, const int *i1, const int *i2, int pairs, double conf_level, int n_thr, mi_two_sample_t *r) {
+void mi_rank_paired (const ysrc_t *src, const double *x, const int *i1, const int *i2, int pairs, const double *probs, int np,
+                     double conf_level, int n_thr, mi_two_sample_t *r) {
   int     m     = src->m;
   double *res   = (double *) mi_alloc((size_t) m * 8 + 1, sizeof(double)), *ties = numbers(m);
   char   *exact = (char *) mi_alloc((size_t) m + 1, 1);
-  paired_tests(src, i1, i2, pairs, 1, NULL, 0, n_thr, res);
+  paired_tests(src, i1, i2, pairs, 1, probs, np, n_thr, res);
   start(r, m);
   for (int j = 0; j < m; j++) {
     r->n1[j]          = RES(0);
@@ -229,6 +317,7 @@ void mi_rank_paired (const ysrc_t *src, const double *x, const int *i1, const in
     r->p_value[j]     = RES(2);
     r->median_diff[j] = RES(4);
     r->mean[j]        = RES(6);
+    r->gfc[j]         = np ? RES(7) : NAN;
     exact[j]          = RES(3) == 1;
     ties[j]           = RES(5);
   }

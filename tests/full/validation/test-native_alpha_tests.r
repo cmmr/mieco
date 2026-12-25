@@ -60,9 +60,6 @@ random_call <- function () {
   args
 }
 
-# (Before R 4.0 or so, alpha_factor() loses every date.)
-if (anyNA(alpha_factor(as.Date('2024-01-01') + 0:1))) as.Date <- function (x, ...) 0
-
 kinds <- c(result = 0L, error = 0L)
 for (batch in 1:30) {
   cases <- lapply(stats::setNames(nm = 1:100), function (i) random_call())

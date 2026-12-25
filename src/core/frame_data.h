@@ -56,7 +56,7 @@ mi_node *mi_string(const char *s);
 mi_node *mi_int(int v);
 mi_node *mi_dbl(double v);
 mi_node *mi_flag(int v);
-mi_node *mi_matrix(const double *x, int n, int p, const mi_node *rows, const mi_node *cols);  // names: NULL for none
+mi_node *mi_matrix(const double *x, int n, int p, const mi_node *rows, const mi_node *cols);  // names: NULL for none; x NULL: zeros, to fill
 
 // A list by names: mi_list(3, "x", x, "groups", g, "name", NULL): R's NULL
 // for a NULL.
@@ -85,6 +85,10 @@ typedef struct {
 // Of the argument (or column) `what`, for a message: a class of values that
 // the core has no order for (POSIXct) isn't native.
 void     mi_factor_read(const mi_node *x, const char *what, mi_factor_t *g);
+// ... as dirmult_contrast() and the other tests of features read `groups`
+// (match(x, sort(unique(x)))): two numbers are two groups, though they have
+// one text.
+void     mi_groups_read(const mi_node *x, const char *what, mi_factor_t *g);
 mi_node *mi_factor_node(const mi_factor_t *g);
 // The same values without the levels that none has, those `keep` marks.
 void     mi_factor_keep(const mi_factor_t *g, const char *keep, mi_factor_t *out);
@@ -145,6 +149,11 @@ typedef struct {
 } mi_variable_t;
 void mi_variable_read(const mi_frame_t *f, const char *arg, const char *const *labels, int n, const char *ref, mi_variable_t *v);
 
+// test_groups() (R/mieco_test.r), but for its `strata`: the same for the tests
+// of distances and of features, whose `data` is a table and which refuse a
+// missing value.
+void mi_test_groups(const mi_frame_t *f, const char *const *labels, int n, const char *ref, mi_variable_t *v);
+
 
 //======================================================
 // The rule for missing metadata (?mieco_missing):
@@ -179,6 +188,11 @@ typedef struct {
 // own checks then say why.
 int mi_sample_scan(const mi_frame_t *f, const char *const *inputs, const char *const *vars, int margin, mi_scan_t *s);
 
+// 1 for a count table that the binding turned (`.margin`), whose `margin` is
+// the user's word for where its samples were; 0 for that of an object
+// (`.object`), which says itself where they are, and whose `margin` becomes that.
+int mi_table_turned(const mi_node *x);
+
 // Replaces the inputs, `data` and the arguments of the scan with those of the
 // samples kept: in the frame, whose values (mi_frame_value()) are then these.
 void mi_sample_subset(mi_frame_t *f, const mi_scan_t *s, const char *keep);
@@ -210,6 +224,14 @@ void mi_contrast_sides(const mi_factor_t *g, const mi_node *contrast, int *trt, 
 void mi_note(const char *fmt, ...) MI_PRINTF(1, 2);
 
 // name_list(): 'a', 'b', ... and 3 more (mi_name_list() is of formula.h).
+
+
+//======================================================
+// `zeros`, of the tests of features (da_zeros(),
+// R/da_test.r; frame_zeros.c): when it is given, `counts`
+// becomes the table that replace_zeros() makes of it.
+//======================================================
+void mi_zeros_arg(mi_frame_t *f);
 
 
 //======================================================
@@ -314,6 +336,7 @@ typedef struct {
   const char *tables;      // "tests:metric,term pairwise:metric"
   const char *keep;
   int         p_always;
+  int         absent;      // Features may be absent from a level (R/split_da.r).
   const char *more;        // What else its row has, that the core's split
 } mi_split_fn_t;           // doesn't know yet; NULL: nothing.
 

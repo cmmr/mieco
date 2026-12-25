@@ -100,10 +100,12 @@ expect_identical(native_call('alpha_ttest', x = v + 0, groups = meta$two)$metric
 
 # The groups and the metadata ================================================
 
-# (Before R 4.0 or so, alpha_factor() loses every date: sort() drops their class.
-# The core doesn't.)
-dated <- !anyNA(alpha_factor(meta$when))
-cols  <- setdiff(names(meta), if (!dated) 'when')
+cols <- names(meta)
+
+# Dates are groups in every version of R, and times too (R's factor() reads the
+# levels as numbers before R 4, and later by a text without "00:00:00").
+expect_identical(alpha_factor(as.Date('2024-02-28') + c(2, 0, NA, 2)), factor(c('2024-03-01', '2024-02-28', NA, '2024-03-01')))
+expect_identical(as.integer(alpha_factor(as.POSIXct('2024-02-28', tz = 'UTC') + c(3600, 0, NA, 3600))), c(2L, 1L, NA, 2L))
 for (pw in c(FALSE, TRUE)) {
   agree(lapply(stats::setNames(nm = cols), function (g) list(groups = g)),        x = X, data = meta, pairwise = pw, info = pw)
   agree(lapply(stats::setNames(nm = cols), function (g) list(groups = meta[[g]])), x = X, pairwise = pw, info = pw)
@@ -269,7 +271,7 @@ for (pw in c(FALSE, TRUE)) for (adjust in c('all', 'level')) agree(list(
   named = list(split = stats::setNames(wide$site, rownames(wide)), data = NULL, groups = wide$two), bare = list(split = wide$site, data = NULL, groups = wide$two, x = unname(X)),
   tiny = list(split = 'tiny'), lost = list(split = 'site', groups = 'lost'), missing = list(split = 'gap'), both = list(split = 'gap', groups = 'hole'),
   gap = list(split = wide$gap, groups = wide$hole, data = NULL, x = unname(X)), number = list(split = 'dose', groups = 'three'), flag = list(split = 'used', groups = 'three'),
-  date = list(split = if (dated) 'when' else 'two', groups = 'three'), taken = list(split = 'p_value'), other = list(split = 'Body Site', groups = 'three'),
+  date = list(split = 'when', groups = 'three'), taken = list(split = 'p_value'), other = list(split = 'Body Site', groups = 'three'),
   groups = list(split = 'site', groups = 'three'), fac = list(split = 'site', groups = 'fac'), ord = list(split = 'ord', groups = 'fac'), level = list(split = 'level', groups = 'three'),
   same = list(split = 'same'), values = list(split = 'site', x = xs$missing), frame = list(split = 'site', x = xs$frame), short = list(split = rep(1:2, each = 4), x = v[1:8], groups = rep(1:2, 4), data = NULL),
   one = list(split = 'site', x = v), alpha = list(split = rep(1:4, each = 26), x = rare, groups = g104, data = NULL) ),

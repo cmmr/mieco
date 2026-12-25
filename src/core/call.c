@@ -98,6 +98,7 @@ static const mi_fn_t *const FAMILIES[] = {
   FNS_BY_METRIC,
   FNS_TEXT,
   FNS_ALPHA_TESTS,
+  FNS_DA_TESTS,
   FNS_FRAME_TEST,
 };
 
