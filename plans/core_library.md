@@ -1209,8 +1209,9 @@ when it starts. The order within a group is the order of starting, and a
 package waits only for what its line names.
 
 **Running:** the noncentral t and F with the leftovers (A3, A4); random
-numbers (A2); the two-sample tests of features and the tests of alpha
-diversity left (B2); tables (B1) next.
+numbers (A2); the C program's second stage (D1: metadata, moxi, BIOM as
+JSON, the faults). B1 and B2 wait for A2 and A4, which are in their
+files (rarefaction draws; `da_ttest()`'s speed).
 
 ### A. What every native function needs
 
