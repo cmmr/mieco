@@ -703,7 +703,7 @@ neutral_fit_m <- function (p, occ, N, what) {
   br <- u + c(-1e-3, 1e-3)
   gb <- c(grad(br[[1]]), grad(br[[2]]))
   if (all(is.finite(gb)) && gb[[1]] > 0 && gb[[2]] < 0) {
-    root <- la_uniroot(grad, br[[1]], br[[2]], 1e-15)
+    root <- la_uniroot(grad, br[[1]], br[[2]], 1e-15, gb[[1]], gb[[2]])
     if (rss(root) <= r0 * (1 + 1e-12)) u <- root
   }
 
@@ -730,7 +730,7 @@ neutral_m_interval <- function (p, occ, N, m, rss, conf_level) {
   end <- function (a, b, out) {
     fa <- tau(a); fb <- tau(b)
     if (!(fa * fb < 0)) return (out)
-    exp(la_uniroot(tau, a, b, 1e-13))
+    exp(la_uniroot(tau, a, b, 1e-13, fa, fb))
   }
   lower <- if (u > lim[[1]]) end(lim[[1]], u, 0)   else 0
   upper <- if (u < lim[[2]]) end(u, lim[[2]], Inf) else Inf

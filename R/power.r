@@ -881,9 +881,12 @@ power_analytic <- function (es, sizes, alpha, type) {
 power_root <- function (es, G, alpha, target, type, hi = 1e7) {
   f <- function (n) power_analytic(es, matrix(n, 1, G), alpha, type) - target
   lo <- 1 + 1 / G + 1e-8          # N - G > 0
-  if (!(es > 0) || f(hi) < 0) return (Inf)
-  if (f(lo) >= 0) return (lo)
-  la_uniroot(f, lo, hi, tol = 1e-10)
+  if (!(es > 0)) return (Inf)
+  f_hi <- f(hi)
+  if (f_hi < 0) return (Inf)
+  f_lo <- f(lo)
+  if (f_lo >= 0) return (lo)
+  la_uniroot(f, lo, hi, 1e-10, f_lo, f_hi)
 }
 
 

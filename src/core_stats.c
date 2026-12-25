@@ -8,6 +8,7 @@
 
 #include "mieco.h"
 #include "stats.h"
+#include "seen_args.h"
 
 static double *scratch (size_t n) {
   return (double *) R_alloc(n + 1, sizeof(double));
@@ -230,8 +231,14 @@ SEXP C_core_dist (SEXP sexp_fn, SEXP sexp_args, SEXP sexp_lower, SEXP sexp_log) 
 
   SEXP    res = PROTECT(allocVector(REALSXP, n));
   double *r   = REAL(res);
+  seen_t  seen;
+  memset(seen.at, 0, sizeof seen.at);
 #define IS(name) (strcmp(fn, name) == 0)
   for (int i = 0; i < n; i++) {
+    double v[4];
+    for (int k = 0; k < na && k < 4; k++) v[k] = a[k][i];
+    R_xlen_t before = seen_args(&seen, v, na, i);
+    if (before >= 0) { r[i] = r[before]; continue; }
     const void *top = vmaxget();
     if      (IS("pbinom"))    r[i] = mi_pbinom(a[0][i], a[1][i], a[2][i], lower, lg);
     else if (IS("dhyper"))    r[i] = mi_dhyper(a[0][i], a[1][i], a[2][i], a[3][i], lg);
