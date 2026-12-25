@@ -241,7 +241,9 @@ for (fn in names(base)) for (arg in setdiff(names(formals(fn)), c('counts', 'dm'
 agree(stats::setNames(lapply(list(1, 2, 0, NA, 'a', 1.5), function (v) list(cpus = v)), 1:6), names(base)[1:3], counts = X)
 for (fn in names(base)) agree(list(cpus0 = c(base[[fn]], cpus = 0), cpus1 = c(base[[fn]], cpus = 1), cpus2 = c(base[[fn]], cpus = 2)), fn)
 # Without what they need.
-agree(list(none = list()), c(plain, model, dists, models, pairs, 'ord_biplot'))
+# (R's own words, in English; from R 4.5 on, of a class of its own.)
+for (fn in c(plain, model, dists, models, pairs, 'ord_biplot'))
+  expect_identical(call_outcome(native_call(fn))$message, call_outcome(do.call(fn, list()))$message, info = fn)
 agree(list(tree = list(tree = NULL), both = list(tree = tree, taxa_dm = taxa), short = list(tree = `[[<-`(tree, 'edge.length', NULL)), hole = list(tree = `[[<-`(tree, 'edge.length', replace(tree$edge.length, 3L, NA))),
            minus = list(tree = `[[<-`(tree, 'edge.length', replace(tree$edge.length, 3L, -1))), other = list(tree = `[[<-`(tree, 'tip.label', letters[1:9])), wrong = list(tree = 5),
            turned = list(taxa_dm = as.matrix(taxa)[9:1, 9:1]), more = list(taxa_dm = structure(stats::dist(matrix(1:36, 12)), Labels = c('z', colnames(X), 'y', 'w'))),

@@ -72,7 +72,8 @@ table('mi_words_t', 'MI_SPLIT_PLOTS', vapply(names(tiers), function (k)
   rows(text(k), some(if (length(tiers[[k]])) paste(names(tiers[[k]]), tiers[[k]], sep = ':'))), ''), 'NULL, NULL')
 
 # A row of SPLIT_FNS that has more than what the core's split reads names it
-# in `more`: mi_split_run() says that such a function's `split` isn't native.
+# in `more`: mi_split_run() (src/core/frame_split.c) has a list, MORE, of those
+# it knows, and says of a function with any other that its `split` isn't native.
 sfn  <- get_('SPLIT_FNS')
 KNOWN <- c('input', 'vars', 'main', 'unit', 'tables', 'p_always', 'keep', 'model', 'show', 'absent')
 table('mi_split_fn_t', 'MI_SPLIT_FNS', vapply(names(sfn), function (fn) {
