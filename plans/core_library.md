@@ -1315,6 +1315,20 @@ For the owner; none is settled.
   dataset and BIOM code will add about 45 kB, and the compressor when
   moxi files are written.
   The build tier with both programs, 62,833 results; Python, 830.
+- 2026-12-25: **family B1, tables** ([core_call.md](core_call.md),
+  "Family B1, as built"): `normalize()` (14 norms), `rarefy()`,
+  `qmp_scale()`, `qmp_rarefy()`, `count_rollup()`, `filter_features()`,
+  `percentile_norm()`, `alr()`, `ilr()`, `philr()`, `replace_zeros()`
+  and its five methods are native: **117 native functions**, identical
+  to R's in 78,000 random calls (8 differences found by them, fixed).
+  Speed about R's (the R functions already ran these kernels).
+  `src/core` grew by 26.6 kB compressed. Left to R: `size_factors()`,
+  `batch_correct()`. Bindings: an object's taxonomy is the attribute
+  `.taxonomy` now. **Faults seen:** `mieco rarefy --coverage 0.9` is
+  refused as if `--depth` were given; `rarefy()` with library sizes past
+  2^31 - 1, or negative counts and a `depth`, gives nonsense (to become
+  input errors). The build tier with both programs, 63,394 results;
+  Python, 945.
 
 ## Where the samples are (decided 2026-12-25, the owner)
 
