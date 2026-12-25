@@ -1095,7 +1095,11 @@ alpha_missing_warning <- function (X, metrics) {
 alpha_factor <- function (v) {
   if (is.factor(v)) return (droplevels(v))
   lev <- sort(unique(v), method = 'radix')
-  factor(v, levels = lev, labels = as.character(lev))
+  lab <- as.character(lev)
+  # (Of dates, before R 4, factor() matches the text of the values to the
+  # numbers of the levels, and finds none: so the levels are text too.)
+  if (is.object(lev)) lev <- lab <- unique(lab)
+  factor(v, levels = lev, labels = lab)
 }
 
 
