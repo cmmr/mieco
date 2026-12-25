@@ -149,6 +149,40 @@ test('alpha_wilcoxon-contrast', 'alpha_wilcoxon', '--groups', 'three', '--contra
 test('alpha_ttest-subjects',    'alpha_ttest',    '--groups', 'two', '--subjects', 'subject')
 test('alpha_ttest-var_equal',   'alpha_ttest',    '--groups', 'two', '--var_equal', 'true')
 test('alpha_kruskal-posthoc',   'alpha_kruskal',  '--groups', 'three', '--pairwise', 'true', '--posthoc', 'kruskal')
+test('alpha_cor',               'alpha_cor',      '--groups', 'dose')
+test('alpha_cor-pearson',       'alpha_cor',      '--groups', 'subject', '--method', 'pearson', '--conf_level', '0.8')
+test('alpha_cor-split',         'alpha_cor',      '--groups', 'subject', '--split', 'block', '--p_adjust', 'BH')
+test('alpha_power',             'alpha_power',    '--groups', 'two')
+test('alpha_power-three',       'alpha_power',    '--groups', 'three', '--power', '0.8')
+test('alpha_power-split',       'alpha_power',    '--groups', 'two', '--split', 'block', '--sizes', '5', '10')
+result('alpha_power-effect',    'alpha_power',    '--effect_size', '0.5', '--power', '0.8')
+
+# Letters of what came out of these.
+result('letters',        'pairwise_letters', '--x', 'alpha_kruskal-pairs.json')
+result('letters-mean',   'pairwise_letters', '--x', 'alpha_ttest-pairs.json', '--order_by', 'mean', '--alpha', '0.5')
+result('letters-named',  'pairwise_letters', '--x', 'alpha_ttest-pairs.json', '--order_by', 'c', '--column', 'p_value', '--sweep', 'false')
+result('letters-split',  'pairwise_letters', '--x', 'alpha_kruskal-split_pairs.json', '--alpha', '0.3')
+
+
+#------------------------------------------------------------------------------
+# Tests of features: norms, zeros replaced, and levels that lack a feature.
+#------------------------------------------------------------------------------
+gut <- matrix((1:(24 * 7) * 7919L) %% 31L, 24, 7, dimnames = list(ids, otus))
+gut[gut < 6L]  <- 0L
+gut[1:12, 2L] <- 0L
+table_file(gut, 'gut.tsv')
+da <- function (name, fn, ...) result(name, fn, '--counts', 'gut.tsv', '--data', 'cohort.tsv', ...)
+for (fn in c('da_wilcoxon', 'da_ttest')) {
+  da(fn,                      fn, '--groups', 'two')
+  da(paste0(fn, '-gap'),      fn, '--groups', 'gap', '--norm', 'percent', '--p_adjust', 'holm')
+  da(paste0(fn, '-contrast'), fn, '--groups', 'three', '--contrast', 'b', 'a', '--norm', 'tmm')
+  da(paste0(fn, '-subjects'), fn, '--groups', 'two', '--subjects', 'subject', '--norm', 'rclr')
+  da(paste0(fn, '-zeros'),    fn, '--groups', 'two', '--zeros', 'gbm')
+  da(paste0(fn, '-split'),    fn, '--groups', 'two', '--split', 'part', '--pseudocount', '1')
+  da(paste0(fn, '-split_zeros'), fn, '--groups', 'two', '--split', 'day', '--zeros', 'sq', '--split_adjust', 'level')
+}
+da('da_wilcoxon-strata',  'da_wilcoxon', '--groups', 'two', '--strata', 'block', '--strata_method', 'within', '--gfc_probs', '0.25', '0.75')
+da('da_ttest-var_equal',  'da_ttest',    '--groups', 'day', '--var_equal', 'true', '--alpha', '0.5')
 
 
 #------------------------------------------------------------------------------
