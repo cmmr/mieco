@@ -141,7 +141,8 @@ def test_own(folder):
         os.symlink("target.tsv", os.path.join(folder, "link.tsv"))
         status, out, said = run(folder, ["bray", "--counts", name, "--out", "link.tsv"])
         check(status == 0 and os.path.islink(os.path.join(folder, "link.tsv")) and content(os.path.join(folder, "target.tsv")).startswith(b"item1"), "--out to a link", said)
-        if os.path.exists("/dev/full"):
+        # (Where /dev can be written in: both programs look at the folder first.)
+        if os.path.exists("/dev/full") and os.access("/dev", os.W_OK):
             status, out, said = run(folder, ["bray", "--counts", name, "--out", "/dev/full"])
             check(status == 1 and "can't be written" in said, "a disk that is full", said)
 

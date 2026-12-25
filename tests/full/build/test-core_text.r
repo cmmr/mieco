@@ -40,8 +40,11 @@ expect_error(core_text('.read_table', text = lines('id\ta', '#q2:types\tnumeric'
 
 # Text that is none.
 byte <- function (...) { x <- rawToChar(as.raw(c(...))); Encoding(x) <- 'bytes'; x }
-for (b in list(c(0x61, 0xff, 0x62), c(0xc0, 0x80), c(0xed, 0xa0, 0x80), c(0xf4, 0x90, 0x80, 0x80), c(0xe4, 0xb8), c(0xf8, 0x88, 0x80, 0x80, 0x80)))
+for (b in list(c(0x61, 0xff, 0x62), c(0xc0, 0x80), c(0xed, 0xa0, 0x80), c(0xf4, 0x90, 0x80, 0x80), c(0xe4, 0xb8), c(0xf8, 0x88, 0x80, 0x80, 0x80))) {
+  # (R before 4 takes half of a surrogate pair for text: its reader is not the measure there.)
+  if (validUTF8(rawToChar(as.raw(b)))) next
   same_text(text_outcome(core_text('.read_table', text = byte(b))), text_by_r(as.raw(b), 'matrix'), paste(b, collapse = ' '))
+}
 same_text(core_text('.read_table', text = paste0('\ufeff', lines('id\ta', 'S1\t1'))), r_matrix(paste0('\ufeff', lines('id\ta', 'S1\t1'))), 'byte order mark')
 expect_error(core_text('.read_table'), '`text` must be a string', class = 'mieco_input_error')
 expect_error(core_text('.read_table', text = 1), '`text` must be a string', class = 'mieco_input_error')
