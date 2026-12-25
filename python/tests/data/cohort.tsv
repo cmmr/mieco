@@ -1,0 +1,25 @@
+	two	three	dose	day	used	subject	block	gap	Body Site	part
+P24	gut	c	2.5	1	FALSE	12	r	y	中	none
+P23	skin	a	10	1	TRUE	12	r	x	中	right
+P22	gut	b	2.5	1	FALSE	11	r	y	中	right
+P21	skin	c	10	1	TRUE	11	r	x	été	right
+P20	gut	a	2.5	1	FALSE	10	r	y	中	right
+P19	skin	b	10	1	TRUE	10	r	x	été	right
+P18	gut	c	2.5	1	FALSE	9	r	y	中	right
+P17	skin	a	10	1	TRUE	9	r	x	été	right
+P16	gut	b	2.5	1	FALSE	8	q	y	中	right
+P15	skin	c	10	1	TRUE	8	q	x	été	right
+P14	gut	a	2.5	1	FALSE	7	q	y	中	right
+P13	skin	b	10	1	TRUE	7	q	x	été	right
+P12	gut	c	2.5	3	FALSE	6	q	y	中	left
+P11	skin	a	10	3	TRUE	6	q	x	été	left
+P10	gut	b	2.5	3	FALSE	5	q	y	中	left
+P09	skin	c	10	3	TRUE	5	q	x	été	left
+P08	gut	a	2.5	3	FALSE	4	p	y	中	left
+P07	skin	b	10	3	TRUE	4	p	x	été	left
+P06	gut	c	2.5	3	FALSE	3	p	y	中	left
+P05	skin	a	10	3	TRUE	3	p	NA	été	left
+P04	gut	b	2.5	3	FALSE	2	p	y	中	left
+P03	skin	c	10	3	TRUE	2	p	x	été	left
+P02	gut	a	2.5	3	FALSE	1	p	NA	中	left
+P01	skin	b	10	3	TRUE	1	p	x	été	left

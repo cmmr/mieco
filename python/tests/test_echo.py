@@ -271,7 +271,10 @@ def test_pandas():
         with pytest.raises(mieco.InputError, match=words):
             mieco.call(".echo", x=x)
 
-    refused(pd.DataFrame({"when": pd.to_datetime(["2026-01-01"])}), "'when'.*datetime64")
+    when = echo(pd.Series(pd.to_datetime(["1970-01-02", None, "2024-02-29"])))
+    assert when.classes == ["Date"] and when.values.tolist()[::2] == [1, 19782] and mieco.is_na(when.values).tolist() == [False, True, False]
+    refused(pd.DataFrame({"when": pd.to_datetime(["2026-01-01 10:00"])}), "'when'.*times of day")
+    refused(pd.DataFrame({"when": pd.to_timedelta(["1 day"])}), "'when'.*timedelta64")
     refused(pd.DataFrame([[1, 2]], columns=["a", "a"]), "two columns")
     refused(pd.DataFrame({"a": [1, 2]}, index=["x", "x"]), "two rows")
 
