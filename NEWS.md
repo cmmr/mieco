@@ -2052,6 +2052,28 @@
   `t.test(paired = TRUE)` of R 4.6.2 (exact p-values under 50 pairs, also
   given ties and zeros, from mieco's own distributions), with the
   Hodges-Lehmann pseudo-median and its interval (`alpha_wilcoxon()`).
+  Wilcoxon's tests are defined by mieco, not by the version of R that is
+  running (the same in every version, and in the core that Python and the
+  command line use): R 4.6's exact p-values given ties, and for paired
+  tests two rules that `wilcox.test()` of R 4.6 and earlier doesn't have:
+  * **Differences that only rounding separates tie.** 0.3 - 0.1 and 0.9 -
+    0.7 are both 0.2, but not as doubles, so that rounding decided the
+    ranks of paired differences of shares, and `V` and its p-value were not
+    those of the counts behind them. Two differences now tie, and one is 0,
+    within 8 units of rounding (1.8e-15) of the largest value tested. This
+    changes paired tests of proportions and percentages of samples of one
+    depth (rarefied tables), and of other values that were divided or
+    rounded. Tests of counts, and of two independent groups, are as they
+    were.
+  * **Differences of 0 are ranked at every number of pairs** (Pratt 1959).
+    With 50 pairs or more they were left out before ranking, as R 4.6 does,
+    but not with fewer, so that a study's 50th pair changed the test. This
+    changes `v` and the p-value of every paired test of 50 pairs or more in
+    which some pairs do not differ: in `da_wilcoxon(subjects = )`, every
+    feature absent from both samples of a pair (with `norm = 'none'` or
+    `'percent'`). A feature whose differences are all 0 has a p-value of 1
+    there too (it had none), so it counts among the tests that p-values are
+    adjusted for. R 4.7 will rank them too.
   Subjects with a sample in only one group are left out, with a message;
   with `pairwise = TRUE`, each pair of groups uses its own subjects.
   `alpha_wilcoxon()` and `da_wilcoxon()` take `strata` (study, batch,
