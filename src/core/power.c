@@ -252,7 +252,7 @@ static void *power_worker(void *arg) {
     }
 
     size_t o = (size_t) pp_s * pp_n_draws + b;
-    if (ok && !isnan(f_obs)) {
+    if (ok && !mi_isnan(f_obs)) {
       double ssw = sst - ss_obs;
       pp_p[o]  = (hits + 1.0) / (pp_n_perm + 1.0);
       pp_f[o]  = f_obs;

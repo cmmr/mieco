@@ -521,7 +521,7 @@ void titan(
   int nnz = tab->fpos[D];
   for (int e = 0; e < nnz; e++) {
     double v = tab->fval[e];
-    if (isnan(v) || v < 0 || !isfinite(v))
+    if (mi_isnan(v) || v < 0 || !mi_isfinite(v))
       mi_input_error("counts", NULL, "`counts` must not contain NAs, negative or infinite values.");
   }
 

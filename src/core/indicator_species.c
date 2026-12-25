@@ -149,7 +149,7 @@ static double is_feature(
     }
 
     str[c] = val;
-    if (!isnan(val)) {
+    if (!mi_isnan(val)) {
       double s = P->negative ? fabs(val) : val;
       if (s > smax) smax = s;
     }
@@ -161,7 +161,7 @@ static double is_feature(
       double lim = smax - IS_TOL * fabs(smax);
       for (int c = 0; c < P->nc; c++) {
         double val = str[c];
-        if (isnan(val)) continue;
+        if (mi_isnan(val)) continue;
         if ((P->negative ? fabs(val) : val) >= lim) { *best = c; break; }
       }
       if (idx == IDX_INDVAL || idx == IDX_INDVAL_G) {
@@ -300,7 +300,7 @@ void indicator_species(
   int nnz = tab->fpos[D];
   for (int e = 0; e < nnz; e++) {
     double v = tab->fval[e];
-    if (isnan(v) || v < 0 || !isfinite(v))
+    if (mi_isnan(v) || v < 0 || !mi_isfinite(v))
       mi_input_error("counts", NULL, "`counts` must not contain NAs, negative or infinite values.");
   }
 

@@ -102,7 +102,7 @@ int moran_weights(const double *w, int n, int inverse, int style, double *S, dou
     for (int i = j + 1; i < n; i++, pk++) {
       double u = raw_w(w, inverse, n, pk, i, j);   // w_ij
       double v = raw_w(w, inverse, n, pk, j, i);   // w_ji
-      if (!isfinite(u) || !isfinite(v) || u < 0 || v < 0)
+      if (!mi_isfinite(u) || !mi_isfinite(v) || u < 0 || v < 0)
         mi_error("The spatial weights must be finite and not negative.");  // # nocov: checked in R
       if (u != 0) nz[i] = 1;
       if (v != 0) nz[j] = 1;

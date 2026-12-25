@@ -440,7 +440,7 @@ int dpcoa_solve(
 
   for (int e = 0; e < nnz; e++) {
     double x = val[e];
-    if (!isfinite(x)) do { free_all(); mi_input_error("counts", NULL, "`counts` must not contain NA, NaN, or infinite values."); } while (0);
+    if (!mi_isfinite(x)) do { free_all(); mi_input_error("counts", NULL, "`counts` must not contain NA, NaN, or infinite values."); } while (0);
     if (x < 0)        do { free_all(); mi_input_error("counts", NULL, "`counts` must not contain negative values."); } while (0);
   }
 

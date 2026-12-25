@@ -804,7 +804,7 @@ void edger_disp(
   out->n_used   = Gs;
 
   memcpy(tag, trend, (size_t) G * sizeof(double));
-  if (isfinite(prior_n)) {
+  if (mi_isfinite(prior_n)) {
     double row[DG_NGRID];
     for (int q = 0; q < Gs; q++) {
       for (int k = 0; k < DG_NGRID; k++)

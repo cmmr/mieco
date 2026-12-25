@@ -354,7 +354,7 @@ static void *pw_worker (void *arg) {
       const double *yc = pw_Y + (size_t) col * n;
       int m = 0;
       for (int t = 0; t < n; t++)
-        if (!isnan(yf[t]) && !isnan(yc[t])) { a[m] = yf[t]; b[m] = yc[t]; m++; }
+        if (!mi_isnan(yf[t]) && !mi_isnan(yc[t])) { a[m] = yf[t]; b[m] = yc[t]; m++; }
 
       size_t at = (size_t) col * pw_q - (size_t) col * (col + 1) / 2 + (size_t) (f - col - 1);
       int ca = 1, cb = 1;

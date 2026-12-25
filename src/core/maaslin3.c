@@ -281,7 +281,7 @@ int m3_glm (
     long double dv = 0;
     for (int s = 0; s < n; s++) {
       double e = 0;
-      for (int j = 0; j < P; j++) if (!isnan(w->b[j])) e += X[s + (size_t) n * j] * w->b[j];
+      for (int j = 0; j < P; j++) if (!mi_isnan(w->b[j])) e += X[s + (size_t) n * j] * w->b[j];
       eta[s] = e;
       mu[s]  = lg_inv(e);
     }
@@ -481,7 +481,7 @@ static int m3_glmm (glmm_t *m, double *par, double *work, double *coef, double *
 
   int conv = 0;
   double D = glmm_eval(m, par, g);
-  if (!isfinite(D)) return M3_FAILED;
+  if (!mi_isfinite(D)) return M3_FAILED;
 
   for (int it = 0; it < 200; it++) {
 
@@ -513,7 +513,7 @@ static int m3_glmm (glmm_t *m, double *par, double *work, double *coef, double *
       for (int c = 0; c < k; c++) pn[c] = par[c] + t * d[c];
       pn[0] = fabs(pn[0]);
       Dn = glmm_eval(m, pn, NULL);
-      if (isfinite(Dn) && Dn <= D + 1e-4 * t * slope) { ok = 1; break; }
+      if (mi_isfinite(Dn) && Dn <= D + 1e-4 * t * slope) { ok = 1; break; }
       t /= 2;
     }
     double smax = 0;
@@ -672,7 +672,7 @@ static void *m3_worker (void *arg) {
     m3_column(f, y, m3_prev);
 
     int no = 0;
-    for (int s = 0; s < n; s++) if (!isnan(y[s])) { rows[no] = s; yo[no++] = y[s]; }
+    for (int s = 0; s < n; s++) if (!mi_isnan(y[s])) { rows[no] = s; yo[no++] = y[s]; }
 
     for (int j = 0; j < P; j++) {
       coef[j] = se[j] = df[j] = NAN;
@@ -743,7 +743,7 @@ static void *m3_worker (void *arg) {
           lmm_design_init_mem(&des, Xr, gr, no, r, Jo, lxd, lmem);
           double sigma, dev;
           double t = lmm_fit(&des, yo, -1, lmm, coef, vc, df, &sigma, &dev);
-          if (isnan(t)) status = M3_FAILED;
+          if (mi_isnan(t)) status = M3_FAILED;
           else {
             // Back to the design's columns.
             for (int j = P - 1, cc = r - 1; j >= 0; j--) {
@@ -770,7 +770,7 @@ static void *m3_worker (void *arg) {
       // Start at the fixed-effects fit, theta = 1.
       warn = m3_glm(m3_X, n, P, y, m3_a, &gw, coef, se);
       gpar[0] = 1;
-      for (int j = 0; j < P; j++) gpar[j + 1] = isnan(coef[j]) || !isfinite(coef[j]) ? 0 : coef[j];
+      for (int j = 0; j < P; j++) gpar[j + 1] = mi_isnan(coef[j]) || !mi_isfinite(coef[j]) ? 0 : coef[j];
       warn = 0;
       gm.y = y;
       status = m3_glmm(&gm, gpar, gwork, coef, se, &th);

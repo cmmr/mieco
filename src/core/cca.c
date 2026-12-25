@@ -165,7 +165,7 @@ double cca_table_set(
 
   for (int e = 0; e < nnz; e++) {
     double x = em->val_vec[e];
-    if (!isfinite(x)) {
+    if (!mi_isfinite(x)) {
       free_all();
       mi_input_error("counts", NULL, "`counts` must not contain NA, NaN, or infinite values.");
     }

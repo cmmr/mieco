@@ -11,7 +11,13 @@ dir.create(cli_dir)
 cli_old <- setwd(cli_dir)
 
 fx   <- cli_fixtures()
-put  <- function (file, ...) writeLines(enc2utf8(c(...)), file, sep = '\n', useBytes = TRUE)
+# (Opened as bytes: by its name, Windows would write each '\n' as '\r\n',
+# and the line that ends with a '\r' of its own would end with two.)
+put  <- function (file, ...) {
+  con <- file(file, 'wb')
+  on.exit(close(con))
+  writeLines(enc2utf8(c(...)), con, sep = '\n', useBytes = TRUE)
+}
 tsv  <- function (x, file) put(file, sub('\n$', '', cli_table_text(id_frame(x, 'id'))))
 said <- function (r, text) expect_true(any(grepl(text, r$said, fixed = TRUE)), info = paste(c(text, r$said), collapse = ' | '))
 # A command that fails, with its status and what it says.

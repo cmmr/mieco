@@ -110,7 +110,7 @@ static void lf_init (const da_table_t *tab, const double *totals, int n_total, l
   }
 
   double total = totals[0];
-  if (isnan(total)) return;
+  if (mi_isnan(total)) return;
 
   double *sum = (double *) mi_alloc((size_t) n + 1, sizeof(double));
   memset(sum, 0, ((size_t) n + 1) * sizeof(double));

@@ -16,8 +16,8 @@
 //   R_CheckUserInterrupt()    mi_check_interrupt()   may not return
 //   user_interrupted()        mi_interrupted()       returns 1 or 0
 //   NA_REAL, NA_INTEGER       MI_NA_REAL, MI_NA_INT
-//   ISNA(), ISNAN()           mi_is_na(), isnan()
-//   R_FINITE()                isfinite()
+//   ISNA(), ISNAN()           mi_is_na(), mi_isnan()
+//   R_FINITE()                mi_isfinite()
 //   Rprintf()                 mi_printf()
 //   pt(), lgammafn(), ...     mi_pt(), mi_lgammafn(), ...   (see mi_math_t)
 //   R_NaN, R_PosInf, R_NegInf NAN, INFINITY, -INFINITY
@@ -247,6 +247,17 @@ double mi_plogis(double x, double location, double scale, int lower_tail, int lo
 
 // Text for the user, where R's binding has Rprintf().
 void mi_printf(const char *fmt, ...) MI_PRINTF(1, 2);
+
+
+//======================================================
+// R's ISNAN() and R_FINITE(): 1 or 0. C's isnan() and
+// isfinite() promise only zero or not zero, and MinGW's
+// give other values than 1, so a kernel that keeps the
+// answer (a flag in a result, a count of them) would
+// differ on Windows. Every kernel uses these.
+//======================================================
+#define mi_isnan(x)    (isnan(x) != 0)
+#define mi_isfinite(x) (isfinite(x) != 0)
 
 
 //======================================================

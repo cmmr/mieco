@@ -774,7 +774,7 @@ static void *summary_worker (void *arg) {
     double *o = sm_out + (size_t) c * 4;
     int bad = 0;
     double s = 0;
-    for (int i = 0; i < sm_n; i++) { if (isnan(x[i])) bad = 1; s += x[i]; }
+    for (int i = 0; i < sm_n; i++) { if (mi_isnan(x[i])) bad = 1; s += x[i]; }
     if (bad) { o[0] = o[1] = NAN; o[2] = o[3] = MI_NA_REAL; continue; }
     double mu = s / sm_n, ss = 0;
     for (int i = 0; i < sm_n; i++) ss += (x[i] - mu) * (x[i] - mu);

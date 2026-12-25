@@ -100,7 +100,7 @@ static double r_mean (const double *x, int n) {
   long double s = 0;
   for (int i = 0; i < n; i++) s += x[i];
   s /= n;
-  if (isfinite((double) s)) {
+  if (mi_isfinite((double) s)) {
     long double t = 0;
     for (int i = 0; i < n; i++) t += (x[i] - s);
     s += t / n;
@@ -115,7 +115,7 @@ static double r_var (const double *x, int n) {
   long double sum = 0;
   for (int i = 0; i < n; i++) sum += x[i];
   long double tmp = sum / n;
-  if (isfinite((double) tmp)) {
+  if (mi_isfinite((double) tmp)) {
     sum = 0;
     for (int i = 0; i < n; i++) sum += (x[i] - tmp);
     tmp = tmp + sum / n;
@@ -329,7 +329,7 @@ static void *bm_fit_worker (void *arg) {
       for (int i = 0; i < nr; i++) if (bm_batch[rows[i]] == b) fit[m++] = y[rows[i]];
       double g = r_mean(fit, m);
       double d = sqrt(r_var(fit, m));
-      if (isnan(d) || d == 0) d = 1;
+      if (mi_isnan(d) || d == 0) d = 1;
       bm_ghat[f + (size_t) D * b] = g;
       bm_dhat[f + (size_t) D * b] = d;
       bm_n_fb[f + (size_t) D * b] = m;
@@ -398,8 +398,8 @@ static void *bm_shrink_worker (void *arg) {
         // na.rm = TRUE): the divisors are signed, as in MMUPHin.
         double r1 = fabs(g_new - g_old) / g_old;
         double r2 = fabs(d_new - d_old) / d_old;
-        if (!isnan(r1) && r1 > change) change = r1;
-        if (!isnan(r2) && r2 > change) change = r2;
+        if (!mi_isnan(r1) && r1 > change) change = r1;
+        if (!mi_isnan(r2) && r2 > change) change = r2;
 
         gs[f] = g_new;
         ds[f] = d_new;
@@ -664,7 +664,7 @@ int batch_mmuphin (const batch_mmuphin_in_t *in, int n_thr, const batch_mmuphin_
     for (int b = 0; b < B && !status; b++)
       for (int f = 0; f < D; f++)
         if (bm_ind[f + (size_t) D * b] &&
-            (isnan(bm_gstar[f + (size_t) D * b]) || isnan(bm_dstar[f + (size_t) D * b]))) {
+            (mi_isnan(bm_gstar[f + (size_t) D * b]) || mi_isnan(bm_dstar[f + (size_t) D * b]))) {
           status = 4;
           out->which[0] = b + 1;
           out->which[1] = f + 1;

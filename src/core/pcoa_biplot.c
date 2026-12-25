@@ -193,7 +193,7 @@ void pcoa_biplot_scores(
     for (int j = 0; j < ns; j++) {
       if (map[j] < 0) continue;
       for (int e = em->pos_vec[j]; e < em->pos_vec[j + 1]; e++)
-        if (!isfinite(em->val_vec[e])) {
+        if (!mi_isfinite(em->val_vec[e])) {
           free_all();
           mi_error(pass == 0
             ? "`counts` must not contain NA, NaN, or infinite values."

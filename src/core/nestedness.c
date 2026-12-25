@@ -379,7 +379,7 @@ void nodf_table_set (const ecomatrix_t *em, nodf_table_t *t) {
   int n = em->n_samples, D = em->n_otus, F = 0;
   for (int e = 0; e < em->nnz; e++) {
     double x = em->val_vec[e];
-    if (isnan(x) || !isfinite(x)) do { free_all(); mi_input_error("counts", NULL, "`counts` must not contain NA, NaN, or infinite values."); } while (0);
+    if (mi_isnan(x) || !mi_isfinite(x)) do { free_all(); mi_input_error("counts", NULL, "`counts` must not contain NA, NaN, or infinite values."); } while (0);
     if (x < 0)                    do { free_all(); mi_input_error("counts", NULL, "`counts` must not contain negative values."); } while (0);
     if (x > 0) F++;
   }

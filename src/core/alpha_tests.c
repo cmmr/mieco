@@ -98,7 +98,7 @@ static void *ar_worker (void *arg) {
     const double *x = ar_x + (size_t) n * c;
     int k = 0;
     for (int s = 0; s < n; s++) {
-      if (ar_code[s] < 1 || isnan(x[s])) continue;
+      if (ar_code[s] < 1 || mi_isnan(x[s])) continue;
       pr[k].v = x[s];
       pr[k++].i = s;
     }
@@ -111,7 +111,7 @@ static void *ar_worker (void *arg) {
     // Rank sums in sample order, so that the sums' rounding doesn't depend
     // on the sort.
     for (int s = 0; s < n; s++) {
-      if (ar_code[s] < 1 || isnan(x[s])) continue;
+      if (ar_code[s] < 1 || mi_isnan(x[s])) continue;
       size_t at = c + (size_t) m * (ar_code[s] - 1);
       ar_cnt[at] += 1;
       ar_sum[at] += rank[s];
@@ -287,7 +287,7 @@ static void *hl_worker (void *arg) {
     const double *x = hl_x + (size_t) n * c;
     int na = 0, nb = 0;
     for (int s = 0; s < n; s++) {
-      if (isnan(x[s])) continue;
+      if (mi_isnan(x[s])) continue;
       if      (hl_side[s] == 1) w.a[na++] = x[s];
       else if (hl_side[s] == 2) w.b[nb++] = x[s];
     }
@@ -308,13 +308,13 @@ static void *hl_worker (void *arg) {
     else {
       double v2 = hl_select(&w, na, nb, half + 1);
       long double s = ((long double) v1 + v2) / 2;
-      if (isfinite((double) s)) s += ((v1 - s) + (v2 - s)) / 2;
+      if (mi_isfinite((double) s)) s += ((v1 - s) + (v2 - s)) / 2;
       out[0] = (double) s;
     }
 
     for (int e = 0; e < 2; e++) {
       double k = hl_k[c + (size_t) m * e];
-      if (isnan(k) || k < 1 || k > N) continue;
+      if (mi_isnan(k) || k < 1 || k > N) continue;
       out[(size_t) m * (e + 1)] = hl_select(&w, na, nb, k);
     }
   }
@@ -456,7 +456,7 @@ static void *wa_worker (void *arg) {
     int k = 0;
     for (int p = 0; p < P; p++) {
       double u = x[wa_i1[p]], v = x[wa_i2[p]];
-      if (isnan(u) || isnan(v)) continue;
+      if (mi_isnan(u) || mi_isnan(v)) continue;
       w.a[k++] = u - v;
     }
 
@@ -474,13 +474,13 @@ static void *wa_worker (void *arg) {
     else {
       double v2 = wa_select(&w, k, half + 1);
       long double s = ((long double) v1 + v2) / 2;
-      if (isfinite((double) s)) s += ((v1 - s) + (v2 - s)) / 2;
+      if (mi_isfinite((double) s)) s += ((v1 - s) + (v2 - s)) / 2;
       out[0] = (double) s;
     }
 
     for (int e = 0; e < 2; e++) {
       double kr = wa_k[c + (size_t) m * e];
-      if (isnan(kr) || kr < 1 || kr > N) continue;
+      if (mi_isnan(kr) || kr < 1 || kr > N) continue;
       out[(size_t) m * (e + 1)] = wa_select(&w, k, kr);
     }
   }
@@ -557,7 +557,7 @@ static double alm_rmean (const double *x, int n) {
   long double s = 0;
   for (int i = 0; i < n; i++) s += x[i];
   s /= n;
-  if (isfinite((double) s)) {
+  if (mi_isfinite((double) s)) {
     long double t = 0;
     for (int i = 0; i < n; i++) t += (x[i] - s);
     s += t / n;
@@ -587,7 +587,7 @@ static void *alm_worker (void *arg) {
 
     const double *y = ysrc_column(&alm_src, c, ybuf);
     int n_obs = 0;
-    for (int i = 0; i < n; i++) if (!isnan(y[i])) { rows[n_obs] = i; yo[n_obs++] = y[i]; }
+    for (int i = 0; i < n; i++) if (!mi_isnan(y[i])) { rows[n_obs] = i; yo[n_obs++] = y[i]; }
     alm_nobs[c] = n_obs;
     alm_mean[c] = alm_rmean(yo, n_obs);
 
@@ -740,18 +740,18 @@ static void *amm_worker (void *arg) {
     // The observed rows, and their groups renumbered in order.
     for (int j = 0; j < J; j++) map[j] = -1;
     int n_obs = 0;
-    for (int i = 0; i < n; i++) if (!isnan(y[i])) map[amm_grp[i]] = 0;
+    for (int i = 0; i < n; i++) if (!mi_isnan(y[i])) map[amm_grp[i]] = 0;
     int Jo = 0;
     for (int j = 0; j < J; j++) if (map[j] == 0) map[j] = Jo++; else map[j] = -1;
     for (int i = 0; i < n; i++) {
-      if (isnan(y[i])) continue;
+      if (mi_isnan(y[i])) continue;
       yo[n_obs]  = y[i];
       grp[n_obs] = map[amm_grp[i]];
       n_obs++;
     }
     for (int k = 0; k < p; k++) {
       int r = 0;
-      for (int i = 0; i < n; i++) if (!isnan(y[i])) Xo[r++ + (size_t) n_obs * k] = amm_X[i + (size_t) n * k];
+      for (int i = 0; i < n; i++) if (!mi_isnan(y[i])) Xo[r++ + (size_t) n_obs * k] = amm_X[i + (size_t) n * k];
     }
 
     amm_nobs[c]  = n_obs;
@@ -889,7 +889,7 @@ static void *ac_worker (void *arg) {
     const double *x = ac_x + (size_t) n * c;
     int k = 0;
     for (int s = 0; s < n; s++) {
-      if (isnan(x[s]) || isnan(ac_y[s])) continue;
+      if (mi_isnan(x[s]) || mi_isnan(ac_y[s])) continue;
       u[k] = x[s];
       v[k] = ac_y[s];
       k++;

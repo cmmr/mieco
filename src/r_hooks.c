@@ -18,11 +18,11 @@ static void *r_alloc (size_t n, int size) {
   return (void *) R_alloc(n, size);
 }
 
-NORET static void r_error (const char *msg) {
+MI_NORET static void r_error (const char *msg) {
   error("%s", msg);
 }
 
-NORET static void r_input_error (const char *arg, const char *sample, const char *msg) {
+MI_NORET static void r_input_error (const char *arg, const char *sample, const char *msg) {
   mieco_class_error(mi_error_class(), arg, sample, msg);
 }
 

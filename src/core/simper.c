@@ -258,7 +258,7 @@ void simper_table(ecomatrix_t *em, int norm, int n_threads, simper_table_t *tab)
 
   for (int e = 0; e < nnz; e++) {
     double v = em->val_vec[e];
-    if (isnan(v) || v < 0 || !isfinite(v)) {
+    if (mi_isnan(v) || v < 0 || !mi_isfinite(v)) {
       free_all();
       mi_error("`counts` must not contain NAs, negative or infinite values.");
     }

@@ -424,7 +424,7 @@ static int det_sign (const double *A, int D, double *LU) {
     double big = fabs(LU[k + (size_t) k * D]);
     for (int i = k + 1; i < D; i++)
       if (fabs(LU[i + (size_t) k * D]) > big) { big = fabs(LU[i + (size_t) k * D]); piv = i; }
-    if (!(big > 0) || !isfinite(big)) return 0;
+    if (!(big > 0) || !mi_isfinite(big)) return 0;
     if (piv != k) {
       sign = -sign;
       for (int j = 0; j < D; j++) {
@@ -540,7 +540,7 @@ static int glasso_fit (se_ws_t *ws, double alpha, int pen_diag, int max_iter,
 
     double sum = 0;
     for (size_t k = 0; k < DD; k++) sum += P[k];
-    if (!isfinite(sum)) return 1;
+    if (!mi_isfinite(sum)) return 1;
 
     // _dual_gap()
     double gap = 0, l1 = 0, l1d = 0;

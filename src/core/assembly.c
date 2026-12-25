@@ -110,7 +110,7 @@ void assembly_table (const ecomatrix_t *em, asm_csr_t *x) {
   int n = em->n_samples, D = em->n_otus, nnz = 0;
   for (int e = 0; e < em->nnz; e++) {
     double v = em->val_vec[e];
-    if (isnan(v) || !isfinite(v)) do { free_all(); mi_input_error("counts", NULL, "`counts` must not contain NA, NaN, or infinite values."); } while (0);
+    if (mi_isnan(v) || !mi_isfinite(v)) do { free_all(); mi_input_error("counts", NULL, "`counts` must not contain NA, NaN, or infinite values."); } while (0);
     if (v < 0)                    do { free_all(); mi_input_error("counts", NULL, "`counts` must not contain negative values."); } while (0);
     if (v > 0) nnz++;
   }
@@ -368,7 +368,7 @@ static void sample_terms (int thread, int l, double *buf) {
 // The value of pair p from its two slots.
 static inline double pair_value (const double *buf, int p) {
   double s = buf[2 * (size_t) p] + buf[2 * (size_t) p + 1];
-  if (isnan(s)) return MI_NA_REAL;
+  if (mi_isnan(s)) return MI_NA_REAL;
   int i = bp.pr->pi[p], j = bp.pr->pj[p];
   if (bp.stat == 0) return s / (bp.W[i] * bp.W[j]);
   return bp.weighted ? 0.5 * s : s / (bp.W[i] + bp.W[j]);
@@ -438,7 +438,7 @@ static void *fold_worker (void *arg) {
   for (int p = thread_i; p < bp.pr->P; p += n_threads) {
     for (int b = 0; b < bp.nb; b++) {
       double v = pair_value(bp.buf + (size_t) b * P2, p);
-      if (isnan(v)) continue;
+      if (mi_isnan(v)) continue;
       int    k = ++f_used[p];
       double d = v - f_mean[p];
       f_mean[p] += d / k;
@@ -973,7 +973,7 @@ void assembly_raup_crick (
       run_parallel(rc_draw_worker, nt, nt > 1 ? 1000 : 1);
       for (int b = 0; b < rc.nb; b++)
         for (int p = 0; p < P; p++)
-          if (!isnan(rc.obs[p])) tally(p, rc_vals[(size_t) b * P + p]);
+          if (!mi_isnan(rc.obs[p])) tally(p, rc_vals[(size_t) b * P + p]);
       if (mi_interrupted()) { memset(&rc, 0, sizeof(rc)); mi_error("Interrupted."); }
     }
   }
@@ -986,7 +986,7 @@ void assembly_raup_crick (
   for (int p = 0; p < P; p++) {
     ptrdiff_t d = (ptrdiff_t) pr->pd[p];
     obs[d] = rc.obs[p];
-    if (!isnan(rc.obs[p])) {
+    if (!mi_isnan(rc.obs[p])) {
       lt[d] = rc.lt[p]; eq[d] = rc.eq[p]; gt[d] = rc.gt[p];
     }
   }
@@ -1282,7 +1282,7 @@ static int ic_class (int64_t s, double *idx_mpd, double *idx_bc) {
   }
   double sd = n > 1 ? sqrt(ic.m_m2[s] / (n - 1)) : MI_NA_REAL;  // icamp() asks for 2 draws or more
   double o = ic.m_obs[s], m = ic.m_mean[s];
-  if (isnan(sd)) a = MI_NA_REAL;  // # nocov: one draw
+  if (mi_isnan(sd)) a = MI_NA_REAL;  // # nocov: one draw
   else if (sd > 0) a = (o - m) / sd;
   else {
     double dev = o - m, tol = 1e-12 * (fabs(o) > fabs(m) ? fabs(o) : fabs(m));
@@ -1290,7 +1290,7 @@ static int ic_class (int64_t s, double *idx_mpd, double *idx_bc) {
   }
   b = 2 * ((double) blt + (double) (n - blt - bgt) / 2) / n - 1;
   *idx_mpd = a; *idx_bc = b;
-  if (isnan(a)) return -1;  // # nocov: one draw
+  if (mi_isnan(a)) return -1;  // # nocov: one draw
   if (a >  ic.nti) return 1;
   if (a < -ic.nti) return 0;
   if (b >  ic.rcut) return 3;

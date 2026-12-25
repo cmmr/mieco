@@ -124,7 +124,7 @@ static void test_na (void) {
   uint64_t u;
   memcpy(&u, &na, sizeof u);
   CHECK(u == UINT64_C(0x7FF00000000007A2));
-  CHECK(isnan(na));
+  CHECK(mi_isnan(na));
   CHECK(mi_is_na(na));
   CHECK(!mi_is_na(NAN));
   CHECK(!mi_is_na(1.0));
@@ -209,12 +209,12 @@ static void test_kernels (void) {
 
 static int cmp_dbl (const void *a, const void *b) {
   double x = *(const double *) a, y = *(const double *) b;
-  if (isnan(x) || isnan(y)) return (isnan(x) != 0) - (isnan(y) != 0);
+  if (mi_isnan(x) || mi_isnan(y)) return (mi_isnan(x) != 0) - (mi_isnan(y) != 0);
   return (x > y) - (x < y);
 }
 
 static int same_dbl (double x, double y) {
-  return x == y || (isnan(x) && isnan(y));
+  return x == y || (mi_isnan(x) && mi_isnan(y));
 }
 
 // 1 if select_kth(x, n, k) gives the sort's k-th value, has none larger

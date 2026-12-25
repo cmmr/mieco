@@ -206,7 +206,7 @@ static int lmm_eval (lmm_work_t *w, double t) {
     ss += (d->nj[j] / (1 + d->nj[j] * t2)) * ej * ej;
   }
   w->r2 = (double) ss;
-  return (w->ok = w->r2 > 0 && isfinite(w->r2));
+  return (w->ok = w->r2 > 0 && mi_isfinite(w->r2));
 }
 
 
@@ -459,7 +459,7 @@ double lmm_fit_crit(
   }
 
   double t = theta >= 0 ? theta : lmm_theta(&w);
-  if (isnan(t)) return NAN;
+  if (mi_isnan(t)) return NAN;
   *dev = lmm_dev(&w, t);
   if (!w.ok) return NAN;
   lmm_inverse(&w);
@@ -525,7 +525,7 @@ double lmm_fit_crit(
   double Dss = -2.0 * np / s2 + 6 * w.r2 / (s2 * s2);
   double det = Dtt * Dss - Dts * Dts;
   if (dev0) *dev0 = lmm_dev(&w, 0);   // last: it leaves w at t = 0
-  if (!(det != 0) || !isfinite(det)) return t;
+  if (!(det != 0) || !mi_isfinite(det)) return t;
   // A = 2 Hess^-1
   double Att =  2 * Dss / det, Ats = -2 * Dts / det, Ass = 2 * Dtt / det;
   if (amat) { amat[0] = Att; amat[1] = Ats; amat[2] = Ass; }

@@ -339,10 +339,10 @@ void rpca_phylo_tree(
     double root_len, rpca_tree_t *tree ) {
 
   for (int e = 0; e < n_edges; e++)
-    if (!mi_is_na(elen[e]) && !(isfinite(elen[e]) && elen[e] >= 0))
+    if (!mi_is_na(elen[e]) && !(mi_isfinite(elen[e]) && elen[e] >= 0))
       mi_error("`tree`'s branch lengths must be finite and non-negative.");
   if (mi_is_na(root_len)) root_len = 0;
-  if (!(isfinite(root_len) && root_len >= 0))
+  if (!(mi_isfinite(root_len) && root_len >= 0))
     mi_error("`tree`'s root length must be finite and non-negative.");
 
 
@@ -462,7 +462,7 @@ void rpca_phylo_table(
     STOP("`counts` has %d features but `tree` has %d tips.", P0, n_tips); // # nocov
 
   for (int e = 0; e < e1; e++) {
-    if (!isfinite(tval[e])) STOP("`counts` must not contain NA, NaN, or infinite values.");
+    if (!mi_isfinite(tval[e])) STOP("`counts` must not contain NA, NaN, or infinite values.");
     if (tval[e] < 0)        STOP("`counts` must not contain negative values.");
   }
 

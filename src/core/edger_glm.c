@@ -315,7 +315,7 @@ static int egl_fit_core (
       for (int i = 0; i < n; i++) if (d->grp[i] == g) rows[m++] = i;
       b[g] = egl_fit_group(y, off, rows, m, phi, ps);
     }
-    for (int i = 0; i < n; i++) mu[i] = isfinite(b[d->grp[i]]) ? exp(b[d->grp[i]] + off[i]) : 0;
+    for (int i = 0; i < n; i++) mu[i] = mi_isfinite(b[d->grp[i]]) ? exp(b[d->grp[i]] + off[i]) : 0;
     if (beta)
       for (int j = 0; j < p; j++) {
         long double s = 0;
@@ -343,7 +343,7 @@ static int egl_fit_core (
     return 1;
   }
   int warm = start != NULL;
-  for (int j = 0; warm && j < p; j++) warm = isfinite(start[j]);
+  for (int j = 0; warm && j < p; j++) warm = mi_isfinite(start[j]);
   if (warm) memcpy(bt, start, (size_t) p * sizeof(double));
   else {
     double lr = log((double) (sy / se));
@@ -664,7 +664,7 @@ static void egl_quad (
   double a = ya - 0.5, b = yb + 0.5;
   long double I[3] = { 0, 0, 0 };
   double t0 = a;
-  int right = !isfinite(yb);
+  int right = !mi_isfinite(yb);
   for (int it = 0; it < 100000; it++) {
     double h = fmax(16, fmin(t0 / 16, s->sd / 4));
     double t1 = right ? t0 + h : fmin(t0 + h, b);
@@ -737,7 +737,7 @@ void egl_dev_moments (double m, double phi, double *E, double *V) {
     double hi = mode + W;
     double end = egl_exact(&s, phi, mode, hi, +1, 1, S);
     if (mode > 0) egl_exact(&s, phi, mode - 1, 0, -1, egl_back(&s, mode), S);
-    if (!isnan(end)) egl_quad(&s, phi, hi + 1, INFINITY, S);
+    if (!mi_isnan(end)) egl_quad(&s, phi, hi + 1, INFINITY, S);
   }
   else if (s.sd > 8 * W) {
     // Wide: smooth on the scale of whole counts beyond B0, the mode's
@@ -751,8 +751,8 @@ void egl_dev_moments (double m, double phi, double *E, double *V) {
     double lo = mode - W, hi = mode + W;
     double end = egl_exact(&s, phi, mode, hi, +1, 1, S);
     double beg = egl_exact(&s, phi, mode - 1, lo, -1, egl_back(&s, mode), S);
-    if (!isnan(end)) egl_quad(&s, phi, hi + 1, INFINITY, S);
-    if (!isnan(beg)) {
+    if (!mi_isnan(end)) egl_quad(&s, phi, hi + 1, INFINITY, S);
+    if (!mi_isnan(beg)) {
       egl_quad(&s, phi, B0, lo - 1, S);
       double p0 = exp(egl_lp(&s, B0 - 1));
       if (p0 > 1e-20 * (double) S[0]) egl_exact(&s, phi, B0 - 1, 0, -1, p0, S);

@@ -434,7 +434,7 @@ double pca_table_set(
 
   // Before normalizing: 'binary' would make NA a presence.
   for (int e = 0; e < em->nnz; e++)
-    if (!isfinite(em->val_vec[e])) {
+    if (!mi_isfinite(em->val_vec[e])) {
       free_all();
       mi_input_error("counts", NULL, "`counts` must not contain NA, NaN, or infinite values.");
     }
@@ -566,7 +566,7 @@ double pca_table_set(
     }
   }
 
-  if (!isfinite(total)) {
+  if (!mi_isfinite(total)) {
     free_all();
     mi_input_error("counts", NULL, "`counts` must not contain NA, NaN, or infinite values.");
   }

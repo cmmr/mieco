@@ -66,7 +66,7 @@
 //======================================================
 double eb_logmdigamma (double x) {
   if (!(x > 0)) return NAN;
-  if (!isfinite(x)) return 0;
+  if (!mi_isfinite(x)) return 0;
   double r = 0, x0 = x;
   while (x < 10) { r += 1 / x; x += 1; }
   double f = 1 / (x * x);
@@ -84,7 +84,7 @@ double eb_logmdigamma (double x) {
 // extreme x, where trigamma(y) is 1/y and 1/y^2.
 //======================================================
 double eb_trigamma_inverse (double x) {
-  if (isnan(x))   return x;
+  if (mi_isnan(x))   return x;
   if (!(x > 0))   return NAN;
   if (x > 1e7)    return 1 / sqrt(x);
   if (x < 1e-6)   return 1 / x;
@@ -108,7 +108,7 @@ static double eb_mean (const double *v, int n) {
   long double s = 0;
   for (int i = 0; i < n; i++) s += v[i];
   s /= n;
-  if (isfinite((double) s)) {
+  if (mi_isfinite((double) s)) {
     long double t = 0;
     for (int i = 0; i < n; i++) t += v[i] - s;
     s += t / n;
@@ -189,8 +189,8 @@ int eb_fit_fdist (
   int m = 0;
   for (int g = 0; g < G; g++) {
     double d = df1[g];
-    if (isfinite(x[g]) && x[g] >= 0 && !isnan(d) && d > 0 &&
-        (!covariate || isfinite(covariate[g]))) {
+    if (mi_isfinite(x[g]) && x[g] >= 0 && !mi_isnan(d) && d > 0 &&
+        (!covariate || mi_isfinite(covariate[g]))) {
       ok[m] = g;
       xv[m] = x[g];
       m++;
@@ -277,10 +277,10 @@ int eb_fit_fdist (
     double *b1 = (double *) mi_alloc((size_t) P, sizeof(double));
     for (int g = 0; g < G; g++) {
       double c = covariate[g];
-      if (!isfinite(c)) { fit[g] = NAN; continue; }
+      if (!mi_isfinite(c)) { fit[g] = NAN; continue; }
       eb_ns_basis(&c, 1, kn, k, b1, 1);
       long double s = 0;
-      for (int j = 0; j < P; j++) if (!isnan(coef[j])) s += (long double) coef[j] * b1[j];
+      for (int j = 0; j < P; j++) if (!mi_isnan(coef[j])) s += (long double) coef[j] * b1[j];
       fit[g] = (double) s;
     }
     for (int i = 0; i < m; i++) fit[ok[i]] = e[i] - res[i];
@@ -299,7 +299,7 @@ int eb_fit_fdist (
   }
 
   *df2 = d0;
-  if (!covariate) scale[0] = isfinite(d0) ? exp(emean - adj) : eb_mean(xv, m);
+  if (!covariate) scale[0] = mi_isfinite(d0) ? exp(emean - adj) : eb_mean(xv, m);
   else for (int g = 0; g < G; g++) scale[g] = exp(fit[g] - adj);
 
   return flags;
@@ -324,8 +324,8 @@ int eb_squeeze_var (
   for (int g = 0; g < G; g++) {
     double s0 = var_prior[covariate ? g : 0];
     double d  = df[g];
-    if (isnan(d0) || isnan(d)) var_post[g] = NAN;
-    else if (!isfinite(d0) || d == 0) var_post[g] = s0;
+    if (mi_isnan(d0) || mi_isnan(d)) var_post[g] = NAN;
+    else if (!mi_isfinite(d0) || d == 0) var_post[g] = s0;
     else var_post[g] = (d0 * s0 + d * var[g]) / (d0 + d);
   }
   return flags;
@@ -344,8 +344,8 @@ int eb_squeeze_var_robust (
   for (int g = 0; g < G; g++) {
     double s0 = var_prior[covariate ? g : 0];
     double d0 = df_prior[g], d = df[g];
-    if (isnan(d0) || isnan(d)) var_post[g] = NAN;
-    else if (!isfinite(d0) || d == 0) var_post[g] = s0;
+    if (mi_isnan(d0) || mi_isnan(d)) var_post[g] = NAN;
+    else if (!mi_isfinite(d0) || d == 0) var_post[g] = s0;
     else var_post[g] = (d0 * s0 + d * var[g]) / (d0 + d);
   }
   return 0;
@@ -364,7 +364,7 @@ void eb_moderated_t (
     double *t, double *df_total ) {
 
   long double dsum = 0;
-  for (int g = 0; g < G; g++) if (!isnan(df_residual[g])) dsum += df_residual[g];
+  for (int g = 0; g < G; g++) if (!mi_isnan(df_residual[g])) dsum += df_residual[g];
 
   for (int g = 0; g < G; g++) {
     double dt = df_prior + df_residual[g];
@@ -389,7 +389,7 @@ void eb_moderated_t (
 double eb_moderated_f (int q, const double *t, const double *L, double *work) {
   long double ss = 0;
   for (int i = 0; i < q; i++) {
-    if (isnan(t[i])) return NAN;
+    if (mi_isnan(t[i])) return NAN;
     long double s = t[i];
     for (int k = 0; k < i; k++) s -= (long double) L[i + (size_t) q * k] * work[k];
     work[i] = (double) (s / L[i + (size_t) q * i]);
@@ -680,8 +680,8 @@ int eb_fit_fdist_unequal_df1 (
   int m = 0;
   for (int g = 0; g < G; g++) {
     double d = df1[g];
-    inf[g] = isfinite(x[g]) && x[g] >= 0 && !isnan(d) && d >= 0.01 &&
-             (!covariate || isfinite(covariate[g]));
+    inf[g] = mi_isfinite(x[g]) && x[g] >= 0 && !mi_isnan(d) && d >= 0.01 &&
+             (!covariate || mi_isfinite(covariate[g]));
     m += inf[g];
   }
   if (m < 2) {
@@ -710,7 +710,7 @@ int eb_fit_fdist_unequal_df1 (
   int k = 0;
   for (int g = 0; g < G; g++) {
     double d = inf[g] ? df1[g] / 2 : 0.5;
-    double v = isfinite(x[g]) ? fmax(x[g], lo) : lo;   // NA: as 0 (weight 0)
+    double v = mi_isfinite(x[g]) ? fmax(x[g], lo) : lo;   // NA: as 0 (weight 0)
     e[g] = log(v) + eb_logmdigamma(d);
     w[g] = inf[g] ? (prior_weights ? prior_weights[g] : 1) / sp_trigamma(d) : 0;
     if (inf[g]) { xi[k] = fmax(x[g], lo); d1[k] = d; if (pwi) pwi[k] = prior_weights[g]; k++; }
@@ -731,7 +731,7 @@ int eb_fit_fdist_unequal_df1 (
     double *cw  = (double *) mi_alloc((size_t) G + 1, sizeof(double));
     double *cf  = (double *) mi_alloc((size_t) G + 1, sizeof(double));
     int nt = 0;
-    for (int g = 0; g < G; g++) if (isfinite(covariate[g])) cw[nt++] = w[g];
+    for (int g = 0; g < G; g++) if (mi_isfinite(covariate[g])) cw[nt++] = w[g];
     double span = (nt <= 500) ? 1 : 0.3 + 0.7 * pow(500.0 / nt, 1.0 / 3);
 
     // The weights' scale: their 0.75 quantile over the values with a
@@ -741,7 +741,7 @@ int eb_fit_fdist_unequal_df1 (
 
     int nc = 0;
     for (int g = 0; g < G; g++) {
-      if (!isfinite(covariate[g]) || !isfinite(e[g])) continue;
+      if (!mi_isfinite(covariate[g]) || !mi_isfinite(e[g])) continue;
       cx[nc] = covariate[g]; cy[nc] = e[g];
       cw[nc] = fmin(fmax(w[g] / q75, 1e-8), 100);
       nc++;
@@ -787,7 +787,7 @@ int eb_fit_fdist_unequal_df1 (
     double *tr = (double *) mi_alloc((size_t) G + 1, sizeof(double));
     for (int g = 0; g < G; g++) {
       double v = covariate[g];
-      if (!isfinite(v) || nu == 0) { tr[g] = NAN; continue; }
+      if (!mi_isfinite(v) || nu == 0) { tr[g] = NAN; continue; }
       if (v <= sx[0])      { tr[g] = sf[0];      continue; }
       if (v >= sx[nu - 1]) { tr[g] = sf[nu - 1]; continue; }
       int a = 0, b = nu - 1;
@@ -860,7 +860,7 @@ int eb_fit_fdist_unequal_df1_robust (
   *df2 = d20;
   *df2_outlier = NAN;
   for (int g = 0; g < G; g++) df2_shrunk[g] = d20;
-  if (isnan(d20)) return 0;
+  if (mi_isnan(d20)) return 0;
 
   double   *F  = (double *)   mi_alloc((size_t) G + 1, sizeof(double));
   double   *rp = (double *)   mi_alloc((size_t) G + 1, sizeof(double));
@@ -869,8 +869,8 @@ int eb_fit_fdist_unequal_df1_robust (
   double   *d1 = (double *)   mi_alloc((size_t) G + 1, sizeof(double));
   double   *xv = (double *)   mi_alloc((size_t) G + 1, sizeof(double));
   for (int g = 0; g < G; g++) {
-    d1[g] = (!isnan(df1[g]) && df1[g] >= 0.01) ? df1[g] : 1;   // as the fit's e
-    xv[g] = isnan(x[g]) ? 0 : x[g];
+    d1[g] = (!mi_isnan(df1[g]) && df1[g] >= 0.01) ? df1[g] : 1;   // as the fit's e
+    xv[g] = mi_isnan(x[g]) ? 0 : x[g];
     F[g]  = xv[g] / scale[covariate ? g : 0];
     rp[g] = mi_pf(F[g], d1[g], d20, 0, 0);
     double lp = mi_pf(F[g], d1[g], d20, 1, 0);

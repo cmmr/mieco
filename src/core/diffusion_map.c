@@ -325,7 +325,7 @@ void diffmap_kernel(
   //--------------------------------------------------
   if (kernel == KERNEL_GAUSSIAN) {
 
-    if (isnan(eps)) {
+    if (mi_isnan(eps)) {
 
       double *v = (double *) mi_alloc(nk, sizeof(double));
       for (size_t r = 0; r < nk; r++) v[r] = kn_dist[r] * kn_dist[r];
@@ -602,7 +602,7 @@ void diffmap_eigen(
   }
 
   for (int i = 0; i < n; i++) {
-    if (!(d[i] > 0 && isfinite(d[i])))
+    if (!(d[i] > 0 && mi_isfinite(d[i])))
       mi_error("The normalized kernel's row sums must be positive and finite; try a smaller `alpha`.");  // # nocov: kernel weights are at most 1 and their row sums positive, so no overflow
     s[i] = 1.0 / sqrt(d[i]);
   }

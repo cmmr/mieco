@@ -121,7 +121,7 @@ const uint64_t FX_EXP2F_TAB[32] = {
 double fx_exp_edge(double x) {
 
   if (fabs(x) < 0x1p-54) return 1.0 + x;
-  if (isnan(x))          return x;
+  if (mi_isnan(x))          return x;
   if (x >=  1024.0)      return INFINITY;
   if (x <= -1024.0)      return 0;
 

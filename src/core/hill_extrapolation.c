@@ -143,7 +143,7 @@ static double hx_coverage (const hx_t *h, double d, const double *A) {
 // when that converges quickly, else (N A <= 5, where (1 - A)^(1-N) is at
 // most e^5) from the closed form.
 static double hx_hhat (hx_t *h) {
-  if (!isnan(h->Hhat)) return h->Hhat;
+  if (!mi_isnan(h->Hhat)) return h->Hhat;
   double N = h->N;
   double H = 0;
   if (N > 1) {
@@ -285,9 +285,9 @@ static void hx_at_int (hx_t *h, double d, const int *need, double *A,
 // from dropping one observation is f1 / N. Settled against iNEXT 3.0.2.
 static double hx_q1_extrap (hx_t *h, double ms) {
   double obs = hx_d1(h, h->Hobs), asy = hx_d1(h, hx_hhat(h));
-  if (!(asy != obs) || !isfinite(asy)) return obs;
+  if (!(asy != obs) || !mi_isfinite(asy)) return obs;
   double N = h->N;
-  if (isnan(h->D1m)) {
+  if (mi_isnan(h->D1m)) {
     double hs = 0;
     if (N > 2)
       for (int i = 0; i < h->K; i++) hs += h->f[i] * hx_hyper_entropy(N, h->k[i], N - 1);
@@ -460,13 +460,13 @@ static void hx_sample (hx_t *h, int s, int point, double *A, double *vals,
   for (int c = c0; c < c1; c++) {
     double d;
     // A row gives its level or its depth, never both.
-    if (point && !isnan(cov_given[c]) && cov_given[c] >= h->N) {
+    if (point && !mi_isnan(cov_given[c]) && cov_given[c] >= h->N) {
       d = cov_given[c];   // the level is this depth's coverage, reached here first
     }
     else {
       // A level not given is the coverage at the given depth (below N),
       // which may be reached at a smaller depth already: solve for it.
-      if (isnan(cov_level[c])) {
+      if (mi_isnan(cov_level[c])) {
         hx_at_int(h, cov_given[c], (int[]){0, 0, 0}, A, out);
         cov_level[c] = out[3];
       }
@@ -482,7 +482,7 @@ static void hx_sample (hx_t *h, int s, int point, double *A, double *vals,
       d = hx_depth_for(h, L, A, lo, hi);
     }
     hx_at(h, d, need, A, out);
-    if (point && isnan(cov_level[c])) cov_level[c] = out[3];
+    if (point && mi_isnan(cov_level[c])) cov_level[c] = out[3];
     double *v = vals + 4 * nr + 3 * (c - c0);
     v[0] = out[0]; v[1] = out[1]; v[2] = out[2];
     if (cdepth) cdepth[c] = d;

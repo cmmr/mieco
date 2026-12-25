@@ -499,7 +499,7 @@ void dbmem_maps(
   double *key  = (double *) mi_alloc(n, sizeof(double));
   int    *flag = (int *)    mi_alloc(n, sizeof(int));
   double  mst  = mst_longest(d, n, key, flag);
-  if (isnan(threshold)) threshold = mst;
+  if (mi_isnan(threshold)) threshold = mst;
 
   double tt = threshold * (1 + DBM_EPS);
   double w4 = 1 / (16 * threshold * threshold);

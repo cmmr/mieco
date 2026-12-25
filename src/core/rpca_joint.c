@@ -112,7 +112,7 @@ void rpca_joint_table(
   const double *tval = em->val_vec;
 
   for (int e = 0; e < e1; e++) {
-    if (!isfinite(tval[e])) STOP("`counts` must not contain NA, NaN, or infinite values.");
+    if (!mi_isfinite(tval[e])) STOP("`counts` must not contain NA, NaN, or infinite values.");
     if (tval[e] < 0)        STOP("`counts` must not contain negative values.");
   }
 
@@ -502,7 +502,7 @@ void rpca_joint_fit(
     for (int a = 0; a < r; a++) S[a * r + a] = s_sh[a];
 
     for (size_t i = 0; i < nr_; i++)
-      if (!isfinite(U[i]))
+      if (!mi_isfinite(U[i]))
         mi_error("Joint-RPCA diverged (non-finite values in OptSpace).");
   }
 

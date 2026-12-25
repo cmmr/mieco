@@ -35,7 +35,7 @@ const char *mi_text (const char *fmt, ...) {
 const char *mi_format (double x) {
   
   if (mi_is_na(x)) return "NA";
-  if (isnan(x))    return "NaN";
+  if (mi_isnan(x))    return "NaN";
   if (isinf(x))    return x > 0 ? "Inf" : "-Inf";
   if (x == 0)      return "0";
   
@@ -213,7 +213,7 @@ static double number_of (const mi_node *x, size_t k) {
 static int one_number (const mi_node *x, double *out) {
   if (!is_numeric(x) || x->n != 1) return 0;
   *out = number_of(x, 0);
-  return !isnan(*out);
+  return !mi_isnan(*out);
 }
 
 // ... a whole one, that an integer holds.
@@ -622,7 +622,7 @@ void mi_assert_integer_counts (const mi_frame_t *f) {
   const mi_node *x  = f->counts.values;
   int            ok = 1;
   if (x->type == MI_T_DOUBLE) {
-    for (size_t k = 0; k < x->n && ok; k++) ok = isfinite(x->v.d[k]) && floor(x->v.d[k]) == x->v.d[k];
+    for (size_t k = 0; k < x->n && ok; k++) ok = mi_isfinite(x->v.d[k]) && floor(x->v.d[k]) == x->v.d[k];
   }
   else if (x->type == MI_T_INTEGER || x->type == MI_T_LOGICAL) {
     for (size_t k = 0; k < x->n && ok; k++) ok = x->v.i[k] != MI_NA_INT;

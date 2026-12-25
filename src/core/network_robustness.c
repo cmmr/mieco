@@ -364,7 +364,7 @@ double network_efficiency(const nw_graph_t *g, int hops, int cpus, double *witho
   ef_hops = hops;
   if (!ef_hops)
     for (int x = 0; x < 2 * ef_g.m; x++)
-      if (!(ef_g.val[x] > 0) || !isfinite(ef_g.val[x]))
+      if (!(ef_g.val[x] > 0) || !mi_isfinite(ef_g.val[x]))
         mi_error("Invalid arguments to C_network_efficiency()."); // # nocov
 
   // Components (each node's first node).

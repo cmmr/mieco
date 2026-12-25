@@ -384,7 +384,7 @@ static double select_k (double *x, int len, int k) {
 // the mean of the middle two of an even count), using buf; NA for none.
 static double median_of (const double *x, int len, double *buf) {
   int k = 0;
-  for (int i = 0; i < len; i++) if (!isnan(x[i])) buf[k++] = x[i];
+  for (int i = 0; i < len; i++) if (!mi_isnan(x[i])) buf[k++] = x[i];
   if (k == 0) return MI_NA_REAL;
   int    h  = k / 2;
   double hi = select_k(buf, k, h);
@@ -515,7 +515,7 @@ void sparcc(
       int any = 0;
       for (int f = 0; f < D; f++) {
         double v = sp_w2[(size_t) d * D + f];
-        if (!isnan(v) && !(v > 0)) { n_nonpos++; any = 1; }
+        if (!mi_isnan(v) && !(v > 0)) { n_nonpos++; any = 1; }
       }
       n_draws_nonpos += any;
     }
@@ -576,14 +576,14 @@ void sparcc(
       sp_run(mb, store, details ? P : block, NULL);
 
       for (size_t p = 0; p < P; p++)
-        if (!isnan(rho[p]) && !isnan(mb[p]) && fabs(mb[p]) >= fabs(rho[p]) - tol)
+        if (!mi_isnan(rho[p]) && !mi_isnan(mb[p]) && fabs(mb[p]) >= fabs(rho[p]) - tol)
           hits[p] += 1;
 
       if (b < B && mi_interrupted()) { free_all(); mi_error("Interrupted."); } // # nocov
     }
 
     for (size_t p = 0; p < P; p++)
-      pv[p] = isnan(rho[p]) ? MI_NA_REAL : (hits[p] + 1) / (B + 1);
+      pv[p] = mi_isnan(rho[p]) ? MI_NA_REAL : (hits[p] + 1) / (B + 1);
   }
 
   res->n_nonpos       = n_nonpos;

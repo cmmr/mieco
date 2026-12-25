@@ -313,7 +313,7 @@ void stochasticity_ratio (
   int metric = opt[0], weighted = opt[1], model = opt[2], K = opt[3];
   int B = opt[4], n_threads = opt[5], G = opt[6], n_tables = opt[7], round_max = opt[8];
   if (metric < 0 || metric > 1 || model < 0 || model > 2 || K < 1 || B < 0 ||
-      n_threads < 1 || G < 1 || n_tables < 0 || !isfinite(seed_d))
+      n_threads < 1 || G < 1 || n_tables < 0 || !mi_isfinite(seed_d))
     mi_error("Invalid arguments to C_stochasticity_ratio()."); // # nocov
 
   memset(&sr, 0, sizeof(sr));

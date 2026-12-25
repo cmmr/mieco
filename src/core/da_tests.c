@@ -149,7 +149,7 @@ static double r_mean (const double *x, int n) {
   long double s = 0;
   for (int i = 0; i < n; i++) s += x[i];
   s /= n;
-  if (isfinite((double) s)) {
+  if (mi_isfinite((double) s)) {
     long double t = 0;
     for (int i = 0; i < n; i++) t += (x[i] - s);
     s += t / n;
@@ -164,7 +164,7 @@ static double r_var (const double *x, int n) {
   long double sum = 0;
   for (int i = 0; i < n; i++) sum += x[i];
   long double tmp = sum / n;
-  if (isfinite((double) tmp)) {
+  if (mi_isfinite((double) tmp)) {
     sum = 0;
     for (int i = 0; i < n; i++) sum += (x[i] - tmp);
     tmp = tmp + sum / n;
@@ -273,7 +273,7 @@ static double sorted_median (const double *x, int n) {
   if (n % 2 == 1) return x[half - 1];
   double a = x[half - 1], b = x[half];
   long double s = ((long double) a + b) / 2;
-  if (isfinite((double) s)) s += ((a - s) + (b - s)) / 2;
+  if (mi_isfinite((double) s)) s += ((a - s) + (b - s)) / 2;
   return (double) s;
 }
 
@@ -298,7 +298,7 @@ static void *dt_worker (void *arg) {
     int n1 = 0, n2 = 0;
     for (int s = 0; s < n; s++) {
       int sd = dt_side[s];
-      if (!sd || isnan(y[s])) continue;
+      if (!sd || mi_isnan(y[s])) continue;
       if (sd == 1) a[n1++] = y[s]; else b[n2++] = y[s];
     }
 
@@ -467,7 +467,7 @@ static void *gf_worker (void *arg) {
     const double *y = ysrc_column(&gf_src, c, buf);
     int na = 0, nb = 0;
     for (int s = 0; s < n; s++) {
-      if (isnan(y[s])) continue;
+      if (mi_isnan(y[s])) continue;
       if      (gf_side[s] == 1) a[na++] = y[s];
       else if (gf_side[s] == 2) b[nb++] = y[s];
     }
@@ -549,7 +549,7 @@ static void *st_worker (void *arg) {
     int na = 0, nb = 0, k = 0;
     for (int s = 0; s < n; s++) {
       int sd = st_side[s];
-      if (!sd || isnan(y[s])) continue;
+      if (!sd || mi_isnan(y[s])) continue;
       if (sd == 1) a[na++] = y[s]; else b[nb++] = y[s];
       rec[k].v = y[s]; rec[k].side = sd; rec[k].block = st_block[s];
       k++;
@@ -732,7 +732,7 @@ static void *pd_worker (void *arg) {
     int k = 0;
     for (int p = 0; p < P; p++) {
       double ya = y[pd_i1[p]], yb = y[pd_i2[p]];
-      if (isnan(ya) || isnan(yb)) continue;
+      if (mi_isnan(ya) || mi_isnan(yb)) continue;
       a[k] = ya;
       b[k] = yb;
       d[k] = ya - yb;

@@ -311,7 +311,7 @@ void feature_lm_fits(
   for (int c = 0; c < m; c++) {
     const double *y = Y + (size_t) n * c;
     int n_obs = 0;
-    for (int i = 0; i < n; i++) if (!isnan(y[i])) { rows[n_obs] = i; yo[n_obs++] = y[i]; }
+    for (int i = 0; i < n; i++) if (!mi_isnan(y[i])) { rows[n_obs] = i; yo[n_obs++] = y[i]; }
 
     flm_decompose(&q, X, n, rows, n_obs, p, tol);
     double rss;

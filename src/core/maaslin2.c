@@ -132,7 +132,7 @@ static int m2_column (int f, double *y) {
     // LOGIT(): log(x / (1 - x)), non-finite (x = 0 or 1) set to 0.
     for (int s = 0; s < n; s++) {
       double v = log(y[s] / (1 - y[s]));
-      y[s] = isfinite(v) ? v : 0;
+      y[s] = mi_isfinite(v) ? v : 0;
     }
   }
   else if (m2_tr == M2_TR_AST) {
@@ -194,14 +194,14 @@ static void *m2_worker (void *arg) {
       flm_fit(&q, y, qty, coef, &rss);
       flm_se(&q, y, qty, rss, 0, se, NULL);
       double dof = n - q.rank;
-      for (int j = 0; j < P; j++) df[j] = isnan(coef[j]) ? NAN : dof;
+      for (int j = 0; j < P; j++) df[j] = mi_isnan(coef[j]) ? NAN : dof;
       if (dof > 0) rsd = sqrt(rss / dof);
     }
 
     else if (!status) {
       double sigma, dev;
       double t = lmm_fit(m2_lmm, y, -1, lmem, coef, vc, df, &sigma, &dev);
-      if (isnan(t)) {  // # nocov start: lmm_fit() finds the REML optimum of any full-rank design
+      if (mi_isnan(t)) {  // # nocov start: lmm_fit() finds the REML optimum of any full-rank design
         status = M2_FAILED;
         for (int j = 0; j < P; j++) coef[j] = df[j] = NAN;
       }  // # nocov end
@@ -290,7 +290,7 @@ void maaslin2_fit(
     double var = NAN;
     if (n > 1) {
       long double m = sum / n;
-      if (isfinite((double) m)) {
+      if (mi_isfinite((double) m)) {
         long double t = 0;
         for (int e = lo; e < hi; e++) t += m2_tab.fval[e] - m;
         t += (n - nnz) * (0 - m);

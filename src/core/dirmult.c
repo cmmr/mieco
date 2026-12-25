@@ -219,10 +219,10 @@ static void *welch_worker (void *arg) {
 
 // NaN-propagating minimum and maximum, as numpy.minimum() and maximum().
 static inline double nan_min (double a, double b) {
-  return (isnan(a) || isnan(b)) ? NAN : (b < a ? b : a);
+  return (mi_isnan(a) || mi_isnan(b)) ? NAN : (b < a ? b : a);
 }
 static inline double nan_max (double a, double b) {
-  return (isnan(a) || isnan(b)) ? NAN : (b > a ? b : a);
+  return (mi_isnan(a) || mi_isnan(b)) ? NAN : (b > a ? b : a);
 }
 
 

@@ -25,9 +25,9 @@ for f in "$@"; do
     -e 's/\bNA_REAL\b/MI_NA_REAL/g' \
     -e 's/\bNA_INTEGER\b/MI_NA_INT/g' \
     -e 's/\bNA_LOGICAL\b/MI_NA_INT/g' \
-    -e 's/\bISNAN[ ]?\(/isnan(/g' \
+    -e 's/\bISNAN[ ]?\(/mi_isnan(/g' \
     -e 's/\bISNA[ ]?\(/mi_is_na(/g' \
-    -e 's/\bR_FINITE[ ]?\(/isfinite(/g' \
+    -e 's/\bR_FINITE[ ]?\(/mi_isfinite(/g' \
     -e 's/\bR_NaN\b/NAN/g' \
     -e 's/\bR_PosInf\b/INFINITY/g' \
     -e 's/\bR_NegInf\b/(-INFINITY)/g' \

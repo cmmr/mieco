@@ -127,7 +127,7 @@ void philr_tree(const int *edge, int E, const double *elen, int n_tips,
 
   for (int e = 0; e < E; e++) {
     double l = blen[edge[E + e] - 1];
-    if (!mi_is_na(l) && !(isfinite(l) && l >= 0))
+    if (!mi_is_na(l) && !(mi_isfinite(l) && l >= 0))
       mi_error("`tree`'s branch lengths must be finite and non-negative.");
   }
 
@@ -291,11 +291,11 @@ void philr_tree(const int *edge, int E, const double *elen, int n_tips,
   double  min_pos = INFINITY;
   int     has_na  = 0;
   for (int e = 0; e < n_e; e++) {
-    if (isnan(elo[e])) has_na = 1;
+    if (mi_isnan(elo[e])) has_na = 1;
     else if (elo[e] > 0 && elo[e] < min_pos) min_pos = elo[e];
   }
 
-  if (has_na || !isfinite(min_pos)) {
+  if (has_na || !mi_isfinite(min_pos)) {
     for (int j = 0; j < ni; j++) blw[j] = md[j] = MI_NA_REAL;
   }
   else {

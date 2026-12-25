@@ -278,7 +278,7 @@ void root_midpoint (const int *edge, int n_edges, const double *elen, int T, int
 
   double depth1 = 0, comp = 0;
   for (int v = t1; v != lca; v = t->par[v]) neumaier_add(&depth1, &comp, t->len[v]);
-  if (comp != 0 && isfinite(comp)) depth1 += comp;
+  if (comp != 0 && mi_isfinite(comp)) depth1 += comp;
 
   int    climb = (depth1 > h) ? t1 : t2;
   double dist  = 0;

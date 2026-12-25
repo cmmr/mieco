@@ -447,11 +447,11 @@ static void *bs_shrink_worker (void *arg) {
         int smp = bs_bsam[s];
         l += nb_logdens(x[smp], mu[smp], ph, lgy[s - lo]);
       }
-      lw[j] = isnan((double) l) ? (-INFINITY) : (double) l;
+      lw[j] = mi_isnan((double) l) ? (-INFINITY) : (double) l;
       if (lw[j] > mx) mx = lw[j];
     }
     size_t i = f + (size_t) D * b;
-    if (!isfinite(mx)) continue;       // every weight 0: unchanged, as sva
+    if (!mi_isfinite(mx)) continue;       // every weight 0: unchanged, as sva
     long double sw = 0, sg = 0, sp = 0;
     for (int j = 0; j < m; j++) {
       int g = bs_kept[idx[j]];

@@ -186,7 +186,7 @@ static void *norm_hellinger(void *arg) {
 //======================================================
 static void *norm_binary(void *arg) {
   FOREACH_SAMPLE(
-    FOREACH_VAL(if (!isnan(*val)) *val = 1); // NA stays NA, not a presence
+    FOREACH_VAL(if (!mi_isnan(*val)) *val = 1); // NA stays NA, not a presence
   );
   return NULL;
 }
@@ -268,7 +268,7 @@ static const double *sf_div_vec;
 static void *norm_size_factor(void *arg) {
   FOREACH_SAMPLE(
     double d = sf_div_vec[sam];
-    if (!isnan(d)) FOREACH_VAL(*val /= d);
+    if (!mi_isnan(d)) FOREACH_VAL(*val /= d);
   );
   return NULL;
 }

@@ -280,7 +280,7 @@ static double r_mean (const double *x, int n) {
   long double s = 0;
   for (int i = 0; i < n; i++) s += x[i];
   s /= n;
-  if (isfinite((double) s)) {
+  if (mi_isfinite((double) s)) {
     long double t = 0;
     for (int i = 0; i < n; i++) t += (x[i] - s);
     s += t / n;
@@ -295,7 +295,7 @@ static double r_var (const double *x, int n) {
   long double sum = 0;
   for (int i = 0; i < n; i++) sum += x[i];
   long double tmp = sum / n;
-  if (isfinite((double) tmp)) {
+  if (mi_isfinite((double) tmp)) {
     sum = 0;
     for (int i = 0; i < n; i++) sum += (x[i] - tmp);
     tmp = tmp + sum / n;
@@ -503,7 +503,7 @@ static void *bc_itsol_worker (void *arg) {
         // The divisors are signed, as in sva.
         double r1 = fabs(g_new - g_old) / g_old;
         double r2 = fabs(d_new - d_old) / d_old;
-        if (isnan(r1) || isnan(r2)) nan = 1;
+        if (mi_isnan(r1) || mi_isnan(r2)) nan = 1;
         else {
           if (r1 > change) change = r1;
           if (r2 > change) change = r2;
@@ -561,16 +561,16 @@ static void *bc_nonpar_worker (void *arg) {
       double sum2 = 0;
       for (int i = 0; i < m; i++) { double r = x[i] - g; sum2 += r * r; }
       double v = -(m / 2.0) * log(2 * M_PI * d) - sum2 / (2 * d);
-      if (!isnan(v) && d > 0) {
+      if (!mi_isnan(v) && d > 0) {
         ll[jj] = v;
         if (v > mx) mx = v;
       }
     }
 
     long double sw = 0, sg = 0, sd = 0;
-    if (isfinite(mx))
+    if (mi_isfinite(mx))
       for (int jj = 0; jj < K; jj++) {
-        if (isnan(ll[jj])) continue;
+        if (mi_isnan(ll[jj])) continue;
         int j = bc_kept[jj];
         double w = exp(ll[jj] - mx);
         double d = bc_mean_only ? 1 : dh[j];

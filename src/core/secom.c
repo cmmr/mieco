@@ -111,7 +111,7 @@ static void sc_lists (const double *w, int n, int D) {
   sc_start[0] = 0;
   for (int f = 0; f < D; f++) {
     const double *col = w + (size_t) f * n;
-    for (int s = 0; s < n; s++) if (!isnan(col[s])) nnz++;
+    for (int s = 0; s < n; s++) if (!mi_isnan(col[s])) nnz++;
     if (nnz > INT_MAX) mi_error("The table has too many values."); // # nocov
     sc_start[f + 1] = (int) nnz;
   }
@@ -122,7 +122,7 @@ static void sc_lists (const double *w, int n, int D) {
     const double *col = w + (size_t) f * n;
     int e = sc_start[f];
     for (int s = 0; s < n; s++)
-      if (!isnan(col[s])) { sc_idx[e] = s; sc_val[e] = col[s]; e++; }
+      if (!mi_isnan(col[s])) { sc_idx[e] = s; sc_val[e] = col[s]; e++; }
   }
 }
 
@@ -647,15 +647,15 @@ static void *sc_cv_worker (void *arg) {
       double r1, r2;
       if (sc_kind == SC_SPEARMAN) {
         r1 = sc_spearman_pair(i, j, 1, ws->sid, m1, ws->rx, ws->ry, ws);
-        if (isnan(r1)) continue;
+        if (mi_isnan(r1)) continue;
         r2 = sc_spearman_pair(i, j, 0, ws->sid2, m2, ws->rx2, ws->ry2, ws);
       }
       else {
         r1 = sc_pearson(ws->x, ws->y, m1);
-        if (isnan(r1)) continue;
+        if (mi_isnan(r1)) continue;
         r2 = sc_pearson(ws->x2, ws->y2, m2);
       }
-      if (isnan(r2)) continue;
+      if (mi_isnan(r2)) continue;
       int K = sc_bucket(fabs(r1));
       za[K] += 2 * r2 * r2;
       ka[K] += 2 * (r1 - r2) * (r1 - r2);
@@ -689,7 +689,7 @@ static void sc_log_table (ecomatrix_t *em, double pc, double *o) {
 static double sc_mean (const double *x, int n, int *cnt) {
   long double s = 0;
   int c = 0;
-  for (int k = 0; k < n; k++) if (!isnan(x[k])) { s += x[k]; c++; }
+  for (int k = 0; k < n; k++) if (!mi_isnan(x[k])) { s += x[k]; c++; }
   *cnt = c;
   return c ? (double) (s / c) : NAN;
 }
@@ -734,20 +734,20 @@ int secom_bias(ecomatrix_t *eb, double *sb) {
     if (c >= 2) {
       double m2 = sc_mean(of, n, &c);
       long double ss = 0;
-      for (int s = 0; s < n; s++) if (!isnan(of[s])) ss += (of[s] - m2) * (long double) (of[s] - m2);
+      for (int s = 0; s < n; s++) if (!mi_isnan(of[s])) ss += (of[s] - m2) * (long double) (of[s] - m2);
       v = (double) (ss / (c - 1));
     }
     double wf = 1 / v;
-    wt[f] = isfinite(wf) ? wf : NAN;
-    if (isfinite(wf)) n_used++;
+    wt[f] = mi_isfinite(wf) ? wf : NAN;
+    if (mi_isfinite(wf)) n_used++;
   }
 
   for (int s = 0; s < n; s++) {
     long double num = 0, den = 0;
     for (int f = 0; f < Db; f++) {
-      if (isnan(wt[f])) continue;
+      if (mi_isnan(wt[f])) continue;
       double x = o[s + (size_t) f * n];
-      if (isnan(x)) continue;
+      if (mi_isnan(x)) continue;
       num += x * (long double) wt[f];
       den += wt[f];
     }
@@ -795,14 +795,14 @@ int secom_correct(
   // 3. The correlation of the feature with the biases.
   int m = 0;
   for (int s = 0; s < n; s++)
-    if (!isnan(yf[s]) && !isnan(sb[s])) { xs[m] = sb[s]; ys[m] = yf[s]; m++; }
+    if (!mi_isnan(yf[s]) && !mi_isnan(sb[s])) { xs[m] = sb[s]; ys[m] = yf[s]; m++; }
   *cs = sc_pearson(xs, ys, m);
-  if (isnan(*cs)) *cs = MI_NA_REAL;
+  if (mi_isnan(*cs)) *cs = MI_NA_REAL;
 
   m = 0;
   for (int s = 0; s < n; s++) {
-    wf[s] = isnan(yf[s]) ? MI_NA_REAL : yf[s];
-    if (!isnan(yf[s])) srt[m++] = yf[s];
+    wf[s] = mi_isnan(yf[s]) ? MI_NA_REAL : yf[s];
+    if (!mi_isnan(yf[s])) srt[m++] = yf[s];
     else yf[s] = MI_NA_REAL;
   }
   return m;
@@ -817,7 +817,7 @@ void secom_winsorise(int n, double *wf, const double *srt, int m, double p1, dou
   if (m == 0) return;
   double lo = sc_quantile7(srt, m, p1), hi = sc_quantile7(srt, m, p2);
   for (int s = 0; s < n; s++) {
-    if (isnan(wf[s])) continue;
+    if (mi_isnan(wf[s])) continue;
     if (wf[s] < lo) wf[s] = lo;
     if (wf[s] > hi) wf[s] = hi;
   }

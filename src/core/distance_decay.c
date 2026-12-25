@@ -132,7 +132,7 @@ static int fit_glm (const double *x, const double *y, size_t N, double *work,
       swu += w * u;
       swz += w * (c + b * u) + m * (y[i] - m);
     }
-    if (!(sw > 0) || !isfinite(sw)) break; // # nocov
+    if (!(sw > 0) || !mi_isfinite(sw)) break; // # nocov
 
     double um = swu / sw, zm = swz / sw;
     double suu = 0, suz = 0;

@@ -381,7 +381,7 @@ static void *hill_phylo(void *arg) {
         else if (q == INFINITY) { if (L > 0 && a > s) s = a;     }
         else                    { s += L * pow(a, q);            }
       }
-      if (isnan(Tbar) || Tbar <= 0) result = MI_NA_REAL;
+      if (mi_isnan(Tbar) || Tbar <= 0) result = MI_NA_REAL;
       else if (q == 1)              result = Tbar * exp(s / Tbar);
       else if (q == INFINITY)       result = Tbar / s;
       else                          result = Tbar * pow(s / Tbar, 1 / (1 - q));

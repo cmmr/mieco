@@ -528,7 +528,7 @@ void ctf_fit(
   }
 
   // # nocov start: ctf.r refuses the tensors that give NaN (all 0).
-  if (isnan(cost[n_iters - 1]))
+  if (mi_isnan(cost[n_iters - 1]))
     mi_error("The factorization did not converge (it gave NaN).");
   // # nocov end
 

@@ -881,7 +881,7 @@ static void cord_design(
     double *q  = Q  + (size_t) (rz + rx) * n;
 
     for (int i = 0; i < n; i++)
-      if (!isfinite(xc[i]))
+      if (!mi_isfinite(xc[i]))
         mi_error("The design must not contain NA, NaN, or infinite values.");
 
     if (w) {
@@ -1360,7 +1360,7 @@ double *cord_center(const double *x, int n, int m) {
 
   if (m > 0) memcpy(Xc, x, (size_t) n * m * sizeof(double));
   for (size_t i = 0; i < (size_t) n * m; i++)
-    if (!isfinite(Xc[i]))
+    if (!mi_isfinite(Xc[i]))
       mi_error("The design must not contain NA, NaN, or infinite values.");
   for (int c = 0; c < m; c++) center(Xc + (size_t) c * n, n);
 

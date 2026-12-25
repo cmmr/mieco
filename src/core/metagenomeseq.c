@@ -343,7 +343,7 @@ static double mgs_mean (const double *v, int n) {
   long double s = 0;
   for (int i = 0; i < n; i++) s += v[i];
   s /= n;
-  if (isfinite((double) s)) {
+  if (mi_isfinite((double) s)) {
     long double t = 0;
     for (int i = 0; i < n; i++) t += v[i] - s;
     s += t / n;
@@ -356,10 +356,10 @@ static double mgs_mean (const double *v, int n) {
 static double mgs_var (const double *v, int n) {
   long double s = 0;
   int m = 0;
-  for (int i = 0; i < n; i++) if (!isnan(v[i])) { s += v[i]; m++; }
+  for (int i = 0; i < n; i++) if (!mi_isnan(v[i])) { s += v[i]; m++; }
   if (m < 2) return NAN;
   long double mu = s / m, ss = 0;
-  for (int i = 0; i < n; i++) if (!isnan(v[i])) { long double d = v[i] - mu; ss += d * d; }
+  for (int i = 0; i < n; i++) if (!mi_isnan(v[i])) { long double d = v[i] - mu; ss += d * d; }
   return (double) (ss / (m - 1));
 }
 
@@ -385,7 +385,7 @@ double mgs_density_mode (const double *x, int n, double *bw_out) {
 
   double *v = (double *) mi_alloc((size_t) n + 1, sizeof(double));
   int m = 0;
-  for (int i = 0; i < n; i++) if (isfinite(x[i])) v[m++] = x[i];
+  for (int i = 0; i < n; i++) if (mi_isfinite(x[i])) v[m++] = x[i];
   *bw_out = NAN;
   if (m < 2) return NAN;
 
@@ -429,8 +429,8 @@ static int mgs_squeeze (
   int method = EB_FIT_LEGACY;
   double d1 = NAN;
   for (int g = 0; g < G; g++) {
-    if (!isfinite(df[g])) continue;
-    if (isnan(d1)) d1 = df[g];
+    if (!mi_isfinite(df[g])) continue;
+    if (mi_isnan(d1)) d1 = df[g];
     else if (df[g] != d1) { method = EB_FIT_UNEQUAL_DF1; break; }
   }
   return eb_squeeze_var(G, var, df, NULL, method, var_post, var_prior, df_prior);
@@ -586,7 +586,7 @@ static void *ffm_worker (void *arg) {
         df = npos - pq.rank;
       }
       long double ss = 0;
-      if (!isnan(b[0]) && !isnan(b[1]))
+      if (!mi_isnan(b[0]) && !mi_isnan(b[1]))
         for (int k = 0; k < npos; k++) {
           double r = yl[k] - (b[0] + b[1] * x[rows[k]]);
           ss += (long double) r * r;
@@ -601,7 +601,7 @@ static void *ffm_worker (void *arg) {
       double beta[3], gse[3];
       s->glm_warn[f] = m3_glm(M, n, 3, pz, 0, &gw, beta, gse);
       double dfz = n - gw.q.rank, s2z = NAN;
-      if (!isnan(beta[0]) && !isnan(beta[1]) && !isnan(beta[2])) {
+      if (!mi_isnan(beta[0]) && !mi_isnan(beta[1]) && !mi_isnan(beta[2])) {
         long double sz = 0;
         for (int i = 0; i < n; i++) {
           double e = 0;
@@ -949,7 +949,7 @@ void metagenomeseq_ffm (
   // fold change (lmFit() of log(m + 1) on M, eBayes()).
   //--------------------------------------------------------
   int n_fb = 0;
-  for (int f = 0; f < D; f++) { fb[f] = isnan(s->log_fc[f]); n_fb += fb[f]; }
+  for (int f = 0; f < D; f++) { fb[f] = mi_isnan(s->log_fc[f]); n_fb += fb[f]; }
   double fd0 = NAN, fs0 = NAN;
   if (n_fb > 0) {
     flm_t full;
@@ -1055,7 +1055,7 @@ static void *zig_worker (void *arg) {
         sw  += w[i];
         double rw = sqrt(w[i]);
         for (int j = 0; j < P; j++) Xw[i + (size_t) n * j] = X[i + (size_t) n * j] * rw;
-        if (!isnan(w[i])) { rows[n_obs] = i; yw[n_obs++] = y[i] * rw; }
+        if (!mi_isnan(w[i])) { rows[n_obs] = i; yw[n_obs++] = y[i] * rw; }
       }
       double rss = NAN;
       for (int j = 0; j < P; j++) cf[j] = sd[j] = NAN;
@@ -1108,7 +1108,7 @@ static void *zig_worker (void *arg) {
       t = t + (1 - zi) * log(1 - pi);
       nl += t;
       ne += 1 - zi;
-      if (isnan(zi)) npw = INT_MAX;
+      if (mi_isnan(zi)) npw = INT_MAX;
       else if (1 - zi > 0 && npw < INT_MAX) npw++;
     }
     s->nll[f]     = (double) -nl;
@@ -1231,7 +1231,7 @@ void metagenomeseq_zig (
       const double *z = s->z + (size_t) n * f;
       for (int e = tab.fpos[f]; e < tab.fpos[f + 1]; e++) nz[tab.fsam[e]]--;
       for (int i = 0; i < n; i++) {               // z is 0 off the zeros
-        if (isnan(z[i])) nn[i]++;
+        if (mi_isnan(z[i])) nn[i]++;
         else zs[i] += z[i];
       }
     }
@@ -1260,9 +1260,9 @@ void metagenomeseq_zig (
     // isItStillActive().
     for (int f = 0; f < D; f++) {
       double nl = s->nll[f];
-      double eps = isfinite(nll_old[f]) ? (nll_old[f] - nl) / nll_old[f] : INFINITY;
-      if (s->active[f]) s->active[f] = !isfinite(eps) || eps > tol;
-      if (isnan(eps)) s->active[f] = 0;
+      double eps = mi_isfinite(nll_old[f]) ? (nll_old[f] - nl) / nll_old[f] : INFINITY;
+      if (s->active[f]) s->active[f] = !mi_isfinite(eps) || eps > tol;
+      if (mi_isnan(eps)) s->active[f] = 0;
       nll_old[f] = nl;
     }
     it++;

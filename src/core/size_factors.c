@@ -196,7 +196,7 @@ static void *tmm_pair_worker(void *arg) {
       den += 1 / v[t];
     }
     double lf = (double) num / (double) den;
-    if (isnan(lf)) lf = 0;  // Nothing left after trimming.
+    if (mi_isnan(lf)) lf = 0;  // Nothing left after trimming.
     tmm_f[k] = pow(2, lf);
   }
   return NULL;
@@ -433,7 +433,7 @@ static int sf_gmpr(int n_threads) {
   sf_buf   = (double *) mi_alloc((size_t) n_threads * sf_bufsz, sizeof(double));
   run_parallel(gmpr_worker, n_threads, n);
 
-  for (int k = 0; k < n; k++) if (isnan(sf_out[k])) return k;
+  for (int k = 0; k < n; k++) if (mi_isnan(sf_out[k])) return k;
   return -1;
 }
 
@@ -530,7 +530,7 @@ void sf_compute(
     beg[k] = pos[s];
     end[k] = pos[s + 1];
     for (int e = beg[k]; e < end[k]; e++) {
-      if (!isfinite(val[e]))
+      if (!mi_isfinite(val[e]))
         sf_fail(em, s, "Sample %s has NA, NaN, or infinite values; cannot perform %s normalization.", what, "counts");
       if (val[e] < 0)  // R refuses them first (validate_pseudocount()).
         sf_fail(em, s, "Sample %s has negative values; cannot perform %s normalization.", what, "counts"); // # nocov

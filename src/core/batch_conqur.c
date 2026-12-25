@@ -669,7 +669,7 @@ int batch_conqur (
     int q = in->q;
     int *todo = (int *) mi_alloc((size_t) J + 1, sizeof(int));
     int nt = 0;
-    for (int j = 0; j < J; j++) { todo[j] = isnan(pio[(size_t) n * j]); nt += todo[j]; }
+    for (int j = 0; j < J; j++) { todo[j] = mi_isnan(pio[(size_t) n * j]); nt += todo[j]; }
     if (nt) {
       CQL.n = n; CQL.J = J; CQL.q = q; CQL.K = (int) opts[5];
       CQL.tab = tab; CQL.Z = in->Zl; CQL.Zc = in->Zlc;

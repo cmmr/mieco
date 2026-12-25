@@ -278,7 +278,7 @@ static int cmp_dbl (const void *a, const void *b) {
 }
 
 static double np_quantile_sorted (const double *x, int m, double q) {
-  if (isnan(q)) return NAN;   // an EM that diverged to NaN weights
+  if (mi_isnan(q)) return NAN;   // an EM that diverged to NaN weights
   double vi = (m - 1) * q;
   double lo = floor(vi);
   int    i0, i1;
@@ -315,7 +315,7 @@ static inline double nm_clip (double x) { return (x < 0) ? 0 : x; }
 
 // numpy.argsort of two values (NaN last; ties keep their order).
 static inline void nm_sort (double *sim, double *fsim) {
-  if (fsim[1] < fsim[0] || (isnan(fsim[0]) && !isnan(fsim[1]))) {
+  if (fsim[1] < fsim[0] || (mi_isnan(fsim[0]) && !mi_isnan(fsim[1]))) {
     double t = sim[0];  sim[0]  = sim[1];  sim[1]  = t;
     t = fsim[0];        fsim[0] = fsim[1]; fsim[1] = t;
   }
@@ -529,8 +529,8 @@ static int bias_em (
       }
       ln[r - 1] = nm / dn;
     }
-    updated[4] = isnan(ln[0]) ? ln[0] : (ln[0] < 0 ? ln[0] : 0);
-    updated[5] = isnan(ln[1]) ? ln[1] : (ln[1] > 0 ? ln[1] : 0);
+    updated[4] = mi_isnan(ln[0]) ? ln[0] : (ln[0] < 0 ? ln[0] : 0);
+    updated[5] = mi_isnan(ln[1]) ? ln[1] : (ln[1] > 0 ? ln[1] : 0);
 
     // kappa1, kappa2: squared residuals about the iteration's means.
     for (int r = 1; r <= 2; r++) {
@@ -570,7 +570,7 @@ static int bias_em (
   double dinv = 1.0 / wden;
   out[0] = params[3];
   out[1] = wnum * dinv;
-  out[2] = isnan(dinv) ? 0 : (dinv == INFINITY ? DBL_MAX : (dinv == (-INFINITY) ? -DBL_MAX : dinv));
+  out[2] = mi_isnan(dinv) ? 0 : (dinv == INFINITY ? DBL_MAX : (dinv == (-INFINITY) ? -DBL_MAX : dinv));
 
   return it;
 }
@@ -643,7 +643,7 @@ static void *svd_worker (void *arg) {
 
       for (int p = 0; p < P; p++)
         for (int s = 0; s < n; s++)
-          A[s + (size_t) p * n] = isnan(y[s]) ? 0 : ab.X[s + (size_t) p * n];
+          A[s + (size_t) p * n] = mi_isnan(y[s]) ? 0 : ab.X[s + (size_t) p * n];
 
       jacobi_svd(A, n, P, V, S);
 
@@ -658,7 +658,7 @@ static void *svd_worker (void *arg) {
       }
       ab.rank[f] = rk;
 
-      double cond = (isfinite(min_ret) && min_ret > 0) ? S[0] / min_ret : 1;
+      double cond = (mi_isfinite(min_ret) && min_ret > 0) ? S[0] / min_ret : 1;
       ab.pinv[f]  = NULL;
 
       if (cond > AB_MAX_COND) {
@@ -720,14 +720,14 @@ static void *fit_worker (void *arg) {
       }
       else {
         for (int s = 0; s < n; s++)
-          resp[s] = isnan(y[s]) ? 0 : (ab.theta ? y[s] - ab.theta[s] : y[s]);
+          resp[s] = mi_isnan(y[s]) ? 0 : (ab.theta ? y[s] - ab.theta[s] : y[s]);
         apply_pinv(f, resp, bn, w);
       }
 
       if (!ok) continue;
 
       for (int s = 0; s < n; s++) {
-        if (isnan(y[s])) continue;
+        if (mi_isnan(y[s])) continue;
         double fit = 0;
         for (int p = 0; p < P; p++) fit += ab.X[s + (size_t) p * n] * bn[p];
         part[s] += y[s] - fit;
@@ -739,7 +739,7 @@ static void *fit_worker (void *arg) {
         for (int p = 0; p < P; p++) {
           double d = bn[p] - bo[p];
           d = d * d;
-          if (ab.valid || !isnan(d)) t += d;
+          if (ab.valid || !mi_isnan(d)) t += d;
         }
         dsum += t;
       }
@@ -775,7 +775,7 @@ static void *var_worker (void *arg) {
       const double *bt = ab.beta + (size_t) f * P;
 
       for (int s = 0; s < n; s++) {
-        if (isnan(y[s])) { r2[s] = 0; continue; }
+        if (mi_isnan(y[s])) { r2[s] = 0; continue; }
         double fit = 0;
         for (int p = 0; p < P; p++) fit += ab.X[s + (size_t) p * n] * bt[p];
         double r = y[s] - fit;
@@ -853,7 +853,7 @@ static void *sf_worker (void *arg) {
       int ok = ab.valid ? ab.valid[f] : 1;
 
       for (int s = 0; s < n; s++) {
-        if (isnan(y[s])) continue;
+        if (mi_isnan(y[s])) continue;
         double fit = 0;
         if (ok) for (int p = 0; p < P; p++) fit += ab.X[s + (size_t) p * n] * bt[p];
         double v = fit;
@@ -895,7 +895,7 @@ static void *em_worker (void *arg) {
     for (int f = 0; f < D; f++) {
       double vv = em_var_all[f + (size_t) i * D];
       if (ab.valid && !ab.valid[f]) continue;
-      if (!isfinite(vv)) continue;
+      if (!mi_isfinite(vv)) continue;
       b[m] = em_beta_all[i + (size_t) f * P];
       v[m] = vv;
       m++;
@@ -979,7 +979,7 @@ static const char *ab_load (
   for (int f = 0; f < D; f++) {
     const double *y = data + (size_t) f * n;
     int c = 0;
-    for (int s = 0; s < n; s++) if (isnan(y[s])) c++;
+    for (int s = 0; s < n; s++) if (mi_isnan(y[s])) c++;
     nmiss[f] = c;
     if (c) any_missing = 1;
   }
@@ -993,7 +993,7 @@ static const char *ab_load (
   if (any_missing)
     for (int s = 0; s < n; s++) {
       int obs = 0;
-      for (int f = 0; f < D && !obs; f++) if (!isnan(data[s + (size_t) f * n])) obs = 1;
+      for (int f = 0; f < D && !obs; f++) if (!mi_isnan(data[s + (size_t) f * n])) obs = 1;
       if (!obs) {
         free_all();
         if (strcmp(arg, "counts") == 0)
@@ -1015,14 +1015,14 @@ static const char *ab_load (
       double t = 0; int c = 0;
       for (int f = 0; f < D; f++) {
         double v = data[s + (size_t) f * n];
-        if (!isnan(v)) { t += v; c++; }
+        if (!mi_isnan(v)) { t += v; c++; }
       }
       smean[s] = c ? t / c : NAN;
     }
     for (int f = 0; f < D; f++) {
       const double *y = data + (size_t) f * n;
       double t = 0; int c = 0;
-      for (int s = 0; s < n; s++) if (!isnan(y[s])) { t += y[s] - smean[s]; c++; }
+      for (int s = 0; s < n; s++) if (!mi_isnan(y[s])) { t += y[s] - smean[s]; c++; }
       mclr[f] = c ? t / c : NAN;
     }
   }
@@ -1031,7 +1031,7 @@ static const char *ab_load (
     for (int f = 0; f < D; f++) {
       double *y = data + (size_t) f * n, sum = 0;
       int obs = n - nmiss[f];
-      for (int s = 0; s < n; s++) if (!isnan(y[s])) sum += y[s];
+      for (int s = 0; s < n; s++) if (!mi_isnan(y[s])) sum += y[s];
       double mean = sum / (obs > 0 ? obs : 1);
       for (int s = 0; s < n; s++) y[s] -= mean;
     }
@@ -1095,7 +1095,7 @@ static const char *ab_load (
       memset(pr, 0, (size_t) D * L);
       for (int f = 0; f < D; f++) {
         const double *y = data + (size_t) f * n;
-        for (int s = 0; s < n; s++) if (!isnan(y[s])) pr[f * (size_t) L + codes[s]] = 1;
+        for (int s = 0; s < n; s++) if (!mi_isnan(y[s])) pr[f * (size_t) L + codes[s]] = 1;
       }
       present[k] = pr;
 
@@ -1199,7 +1199,7 @@ static void ab_fit (int biased, double *sums, double *theta) {
     for (int s = 0; s < n; s++) {
       int c = 0;
       for (int f = 0; f < D; f++)
-        if ((!ab.valid || ab.valid[f]) && !isnan(data[s + (size_t) f * n])) c++;
+        if ((!ab.valid || ab.valid[f]) && !mi_isnan(data[s + (size_t) f * n])) c++;
       nobs[s] = c;
       theta[s] = 0;
     }
@@ -1214,7 +1214,7 @@ static void ab_fit (int biased, double *sums, double *theta) {
         double tn = (nobs[s] == 0) ? NAN : sums[s] / nobs[s];
         double d  = tn - theta[s];
         d = d * d;
-        if (!isnan(d)) td += d;
+        if (!mi_isnan(d)) td += d;
         theta[s] = tn;
       }
       eps = sqrt(bd + td);
@@ -1645,7 +1645,7 @@ int qp_solve (
     double pn = 0, xn = 0;
     for (int i = 0; i < k; i++) { pn += p[i] * p[i]; xn += x[i] * x[i]; }
     pn = sqrt(pn);
-    if (!isfinite(pn)) return 0;   // no solution: a NaN in c, G or Gi
+    if (!mi_isfinite(pn)) return 0;   // no solution: a NaN in c, G or Gi
 
     if (full >= 3 || pn <= 1e-12 * (scale + sqrt(xn))) {
       if (nW == 0) return 1;
@@ -1757,11 +1757,11 @@ static void *dunnett_worker (void *arg) {
     int    nan = 0;
     for (int j = 0; j < k; j++) {
       double a = fabs(ph_W[f + (size_t) j * D]);
-      if (isnan(a)) nan = 1; else if (a > obs) obs = a;
+      if (mi_isnan(a)) nan = 1; else if (a > obs) obs = a;
     }
     rng_t rng;
     rng_seed(&rng, ph_seed, (uint64_t) f);
-    double nu = ph_dof ? (isnan(ph_dof[f]) ? 999.0 : ph_dof[f]) : 0;
+    double nu = ph_dof ? (mi_isnan(ph_dof[f]) ? 999.0 : ph_dof[f]) : 0;
     int exceed = 0;
     for (int b = 0; b < B; b++) {
       double mx = (-INFINITY);
@@ -1771,10 +1771,10 @@ static void *dunnett_worker (void *arg) {
         else if (ph_dof) z = rng_norm(&rng) / sqrt(2 * rng_gamma(&rng, nu / 2) / nu);
         else z = rng_norm(&rng);
         z = fabs(z);
-        if (isnan(z) || z > mx) mx = z;
+        if (mi_isnan(z) || z > mx) mx = z;
       }
       // numpy: max propagates NaN, and a NaN comparison is FALSE.
-      if (!nan && !isnan(mx) && mx > obs) exceed++;
+      if (!nan && !mi_isnan(mx) && mx > obs) exceed++;
     }
     ph_iout[f] = exceed;
   }
@@ -1885,7 +1885,7 @@ static void *trend_worker (void *arg) {
       int nd = ph_nodes[t];
       double l1 = fabs(x[nd]), l2 = fabs(x[nd] - x[k - 1]);
       double l  = (l2 > l1) ? l2 : l1;     // Python's max(l1, l2)
-      if (t == 0 || (!isnan(best) && (l > best || isnan(l)))) {
+      if (t == 0 || (!mi_isnan(best) && (l > best || mi_isnan(l)))) {
         best = l; bpat = t;
         for (int j = 0; j < k; j++) xb[j] = x[j];
       }
@@ -1897,7 +1897,7 @@ static void *trend_worker (void *arg) {
     // Bootstrap.
     for (int j = 0; j < k; j++) {
       double v = ph_var[f + (size_t) j * D];
-      if (isnan(v)) v = 1;
+      if (mi_isnan(v)) v = 1;
       sd[j] = sqrt(v > 0 ? v : 0);
     }
     rng_t rng;
@@ -1914,8 +1914,8 @@ static void *trend_worker (void *arg) {
         int nd = ph_nodes[t];
         double a = x[nd] * sd[nd], e = x[k - 1] * sd[k - 1];
         double l1 = fabs(a), l2 = fabs(a - e);
-        double l  = (isnan(l1) || isnan(l2)) ? NAN : (l1 >= l2 ? l1 : l2);
-        if (isnan(l) || l > lmax) lmax = l;
+        double l  = (mi_isnan(l1) || mi_isnan(l2)) ? NAN : (l1 >= l2 ? l1 : l2);
+        if (mi_isnan(l) || l > lmax) lmax = l;
       }
       if (lmax > best) exceed++;            // FALSE for NaN
     }

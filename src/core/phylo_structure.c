@@ -715,7 +715,7 @@ void phylo_structure_table (const ecomatrix_t *em, int T, ps_table_t *out) {
   int     nnz  = 0;
   for (int e = 0; e < em->nnz; e++) {
     double x = em->val_vec[e];
-    if (isnan(x) || !isfinite(x)) STOP("`counts` must not contain NA, NaN, or infinite values.");
+    if (mi_isnan(x) || !mi_isfinite(x)) STOP("`counts` must not contain NA, NaN, or infinite values.");
     if (x < 0)                    STOP("`counts` must not contain negative values.");
     if (x > 0) nnz++;
   }
@@ -756,7 +756,7 @@ void phylo_structure_supplied (const ecomatrix_t *sm, int T, int n, int n_draws,
   int k = 0;
   for (int e = 0; e < sm->nnz; e++) {
     double x = sm->val_vec[e];
-    if (!isfinite(x) || x < 0) STOP("Supplied null tables must be finite and non-negative.");
+    if (!mi_isfinite(x) || x < 0) STOP("Supplied null tables must be finite and non-negative.");
     if (x > 0) k++;
   }
   sidx = (int *)    mi_alloc((size_t) k + 1, sizeof(int));
@@ -984,13 +984,13 @@ int phylo_structure (
         const double *v = ps.vals + (size_t) b * n;
         for (int i = 0; i < n; i++) {
           double x = v[i];
-          if (isnan(x)) continue;
+          if (mi_isnan(x)) continue;
           int    k = ++nused[i];
           double d = x - wm[i];
           wm[i] += d / k;
           m2[i] += d * (x - wm[i]);
           double o = obs[i];
-          if (!isnan(o)) {
+          if (!mi_isnan(o)) {
             double tol = 1e-12 * (fabs(o) > fabs(x) ? fabs(o) : fabs(x));
             if      (x < o - tol) lt[i] += 1;
             else if (x <= o + tol) lt[i] += 0.5;
@@ -1006,7 +1006,7 @@ int phylo_structure (
     for (int i = 0; i < n; i++) {
       mean[i] = nused[i] > 0 ? wm[i] : MI_NA_REAL;
       sd[i]   = nused[i] > 1 ? sqrt(m2[i] / (nused[i] - 1)) : MI_NA_REAL;
-      rank[i] = isnan(obs[i]) ? MI_NA_REAL : 1 + lt[i];
+      rank[i] = mi_isnan(obs[i]) ? MI_NA_REAL : 1 + lt[i];
     }
   }
 

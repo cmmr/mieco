@@ -413,7 +413,7 @@ static double ds_disp_fit (
   int it;
 
   for (it = 1; it <= 200; it++) {
-    if (!isfinite(f1)) break;  // # nocov
+    if (!mi_isfinite(f1)) break;  // # nocov
     double s = (f2 < 0) ? -f1 / f2 : (f1 > 0 ? 1 : -1);
     if (s > 3) s = 3; else if (s < -3) s = -3;
     if ((la <= lo && s < 0) || (la >= hi && s > 0)) break;
@@ -434,7 +434,7 @@ static double ds_disp_fit (
       ln = la + s0;
       if (ln < lo) ln = lo; else if (ln > hi) ln = hi;
       fn = ds_cr(c, y, mu, ln, pm, pv, &g1, &g2, ws);
-      ok = isfinite(fn) && fn >= f - 1e-10 * (fabs(f) + 1);
+      ok = mi_isfinite(fn) && fn >= f - 1e-10 * (fabs(f) + 1);
     }  // # nocov end
     if (!ok) break;
     double step = fabs(ln - la);
@@ -992,7 +992,7 @@ static double sh_fit (const ds_t *c, const double *y, double a, double *b, doubl
   int n = c->n, P = c->P;
   double *mu = ws, *mu2 = mu + n, *g = mu2 + n, *Hn = g + P, *L = Hn + P * P, *bn = L + P * P;
   double f = sh_logpost(c, y, b, a, mu);
-  if (!isfinite(f)) return f;  // # nocov
+  if (!mi_isfinite(f)) return f;  // # nocov
   for (int it = 0; it < 500; it++) {
     for (int j = 0; j < P; j++) {
       double s = 0;
@@ -1063,10 +1063,10 @@ static void *ds_shrink_worker (void *arg) {
     int ok = 1;
     for (int j = 0; j < P; j++) {
       b1[j] = sh_mle[f + (size_t) D * j];
-      if (!isfinite(b1[j])) ok = 0;
+      if (!mi_isfinite(b1[j])) ok = 0;
     }
     double a = sh_disp[f];
-    if (!ok || !isfinite(a)) { sh_map[f] = NAN; sh_sd[f] = NAN; continue; }
+    if (!ok || !mi_isfinite(a)) { sh_map[f] = NAN; sh_sd[f] = NAN; continue; }
     ds_counts(c, f, y);
 
     memcpy(b2, b1, (size_t) P * sizeof(double));
@@ -1139,7 +1139,7 @@ void deseq2_iterate_sf (
 
   int *use = (int *) mi_alloc((size_t) D + 1, sizeof(int));
   int m = 0;
-  for (int f = 0; f < D; f++) if (isfinite(a[f]) && isfinite(q[f]) && q[f] > 0) use[m++] = f;
+  for (int f = 0; f < D; f++) if (mi_isfinite(a[f]) && mi_isfinite(q[f]) && q[f] > 0) use[m++] = f;
 
   double *u    = (double *) mi_alloc((size_t) n, sizeof(double));
   double *s    = (double *) mi_alloc((size_t) n, sizeof(double));

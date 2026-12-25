@@ -169,7 +169,7 @@ static void *nm_corr_worker (void *arg) {
           }
           double div = sqrt(ssqdmx * ssqdmy);
           double r   = div != 0 ? covxy / div : NAN;
-          C[idx] = isnan(r) ? 0 : r;
+          C[idx] = mi_isnan(r) ? 0 : r;
         }
       }
     }
@@ -192,7 +192,7 @@ static void *nm_corr_worker (void *arg) {
           }
           double div = sqrt(sxx * syy);
           double r   = div != 0 ? sxy / div : NAN;
-          C[idx] = isnan(r) ? 0 : r;
+          C[idx] = mi_isnan(r) ? 0 : r;
         }
       }
     }

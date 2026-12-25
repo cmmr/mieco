@@ -195,7 +195,7 @@ static void *np_worker(void *arg) {
           if (done[u]) continue;
           double alt = dist[v] + g->val[x];
           double cur = dist[u];
-          if (isfinite(cur) && fabs(alt - cur) <= NW_RTOL * (alt > cur ? alt : cur)) {
+          if (mi_isfinite(cur) && fabs(alt - cur) <= NW_RTOL * (alt > cur ? alt : cur)) {
             // An equally short path (to a relative 1e-12).
             sigma[u] += sigma[v];
             pred[g->ptr[u] + npred[u]++] = v;
@@ -251,7 +251,7 @@ void network_paths(
   int n = g->n;
   np_g  = *g;
   for (int x = 0; x < 2 * np_g.m; x++)
-    if (!(np_g.val[x] > 0) || !isfinite(np_g.val[x]))
+    if (!(np_g.val[x] > 0) || !mi_isfinite(np_g.val[x]))
       mi_error("Invalid arguments to C_network_paths()."); // # nocov
 
   np_harm  = harm;
@@ -462,7 +462,7 @@ int network_greedy(const nw_graph_t *g, int *mem, double *q) {
   int n = g->n;
 
   for (int x = 0; x < 2 * g->m; x++)
-    if (!(g->val[x] > 0) || !isfinite(g->val[x]))
+    if (!(g->val[x] > 0) || !mi_isfinite(g->val[x]))
       mi_error("Invalid arguments to C_network_greedy()."); // # nocov
 
   for (int v = 0; v < n; v++) mem[v] = v;

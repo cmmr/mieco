@@ -135,7 +135,7 @@ static void *lim_worker (void *arg) {
 
     if (s->pass == 1) {
 
-      for (int i = 0; i < n; i++) if (!isnan(y[i])) { rows[n_obs] = i; yo[n_obs++] = y[i]; }
+      for (int i = 0; i < n; i++) if (!mi_isnan(y[i])) { rows[n_obs] = i; yo[n_obs++] = y[i]; }
 
       // rowMeans(y, na.rm = TRUE): a long double sum.
       long double a = 0;
@@ -153,7 +153,7 @@ static void *lim_worker (void *arg) {
         long double fv = 0;
         for (int j = 0; j < P; j++) {
           double c = s->coef1[f + (size_t) D * j];
-          if (!isnan(c)) fv += (long double) c * s->X[i + (size_t) n * j];
+          if (!mi_isnan(c)) fv += (long double) c * s->X[i + (size_t) n * j];
         }
         double lc = log2(exp2((double) fv) * 1e-6 * (s->L[i] + 1));
         double sd = lim_curve(s, lc);
@@ -481,7 +481,7 @@ int limma_voom_fit(
   for (int s = 0; s < n; s++) mr += log2(L[s] + 1) - ml;
   double mlog = (double) (ml + mr / n);
 
-  if (isnan(span)) span = G <= 50 ? 1 : 0.3 + 0.7 * pow(50.0 / G, 1.0 / 3);
+  if (mi_isnan(span)) span = G <= 50 ? 1 : 0.3 + 0.7 * pow(50.0 / G, 1.0 / 3);
 
   lim_pair_t *pr = (lim_pair_t *) mi_alloc((size_t) G + 1, sizeof(lim_pair_t));
   double     *sy = (double *)     mi_alloc((size_t) G + 1, sizeof(double));
@@ -505,7 +505,7 @@ int limma_voom_fit(
 
   if (m < 1) mi_error("Every feature has zero counts.");  // # nocov: filtered or refused
   for (int k = 0; k < m; k++)
-    if (!isfinite(sy[pr[k].i]))  // # nocov: R checks n > ncol(X)
+    if (!mi_isfinite(sy[pr[k].i]))  // # nocov: R checks n > ncol(X)
       mi_error("voom needs residual degrees of freedom: more samples than design columns.");  // # nocov
 
   qsort(pr, (size_t) m, sizeof(lim_pair_t), cmp_pair);

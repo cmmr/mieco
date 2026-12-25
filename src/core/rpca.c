@@ -1188,7 +1188,7 @@ void rpca_fit(
   #define GRADIENT() do {                                          \
     double sq = rpca_grad(U, V, S, US, VS, RVS);                   \
     cost[iter] = sqrt(sq) / sqrt((double) nnz);                    \
-    if (!isfinite(cost[iter]))                                     \
+    if (!mi_isfinite(cost[iter]))                                     \
       mi_error("Robust PCA diverged (non-finite values in OptSpace)."); \
   } while (0)
 
@@ -1294,7 +1294,7 @@ void rpca_table(
   const double *tval = em->val_vec;
 
   for (int e = 0; e < e1; e++) {
-    if (!isfinite(tval[e])) STOP("`counts` must not contain NA, NaN, or infinite values.");
+    if (!mi_isfinite(tval[e])) STOP("`counts` must not contain NA, NaN, or infinite values.");
     if (tval[e] < 0)        STOP("`counts` must not contain negative values.");
   }
 

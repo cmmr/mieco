@@ -424,10 +424,10 @@ static void *summary_worker (void *arg) {
     double sum = 0, ge = 0, le = 0;
     for (int r = 0; r < R; r++) {
       double x = v[r];
-      if (isnan(x)) continue;
+      if (mi_isnan(x)) continue;
       buf[k++] = x;
       sum += x;
-      if (!isnan(o)) {
+      if (!mi_isnan(o)) {
         double tol = 1e-12 * (fabs(o) > fabs(x) ? fabs(o) : fabs(x));
         if (x >= o - tol) ge++;
         if (x <= o + tol) le++;
@@ -446,8 +446,8 @@ static void *summary_worker (void *arg) {
     qsort(buf, (size_t) k, sizeof(double), cmp_dbl);
     ns_.lo[f]   = quantile7(buf, k, ns_.plo);
     ns_.hi[f]   = quantile7(buf, k, ns_.phi);
-    ns_.n_ge[f] = isnan(o) ? MI_NA_REAL : ge;
-    ns_.n_le[f] = isnan(o) ? MI_NA_REAL : le;
+    ns_.n_ge[f] = mi_isnan(o) ? MI_NA_REAL : ge;
+    ns_.n_le[f] = mi_isnan(o) ? MI_NA_REAL : le;
   }
   return NULL;
 }
@@ -611,7 +611,7 @@ void niche_breadth_community (const da_table_t *tab, const double *b, int weight
   for (int s = 0; s < n; s++) num[s] = den[s] = 0;
 
   for (int f = 0; f < D; f++) {
-    if (isnan(b[f])) continue;
+    if (mi_isnan(b[f])) continue;
     for (int e = tab->fpos[f]; e < tab->fpos[f + 1]; e++) {
       double v = tab->fval[e];
       if (!(v > 0)) continue;

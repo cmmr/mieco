@@ -138,7 +138,7 @@ static double anova_f (const double *d, double *gsum) {
   for (int s = 0; s < n; s++) {
     if (d[s] != d[0]) all_same = 0;
     int g = grp[s];
-    if (isnan(gsum[g])) gsum[g] = d[s];
+    if (mi_isnan(gsum[g])) gsum[g] = d[s];
     else if (d[s] != gsum[g]) all_const = 0;
   }
   if (all_same)  return NAN;
@@ -247,7 +247,7 @@ static void *adjust_worker (void *arg) {
     for (int j = 0; j < D; j++) {
       if (j == i) continue;
       double p = an_pval[tri_idx(i, j, D)];
-      if (isnan(p)) continue;
+      if (mi_isnan(p)) continue;
       v[m] = p; pos[m++] = j;
     }
 
@@ -385,7 +385,7 @@ void ancom_pairs(
   double *pval = stat;
   for (size_t t = 0; t < n_pairs; t++) {
     double s = stat[t];
-    if      (isnan(s))                pval[t] = NAN;
+    if      (mi_isnan(s))                pval[t] = NAN;
     else if (test == ANCOM_KRUSKAL)   pval[t] = mi_pchisq(s, k - 1, 0, 0);
     else                              pval[t] = mi_pf(s, k - 1, n - k, 0, 0);
   }

@@ -394,11 +394,11 @@ void linda_mode(
     const double *b = B + (size_t) D * j;
     double x = start[j], h = hs[j];
     int it = 0;
-    if (isnan(x) || !(h > 0)) { mode[j] = NAN; n_iters[j] = 0; continue; }
+    if (mi_isnan(x) || !(h > 0)) { mode[j] = NAN; n_iters[j] = 0; continue; }
     for (it = 1; it <= max_i; it++) {
       long double sw = 0, swb = 0;
       for (int k = 0; k < D; k++) {
-        if (isnan(b[k])) continue;
+        if (mi_isnan(b[k])) continue;
         double z = (x - b[k]) / h;
         double w = exp(-0.5 * z * z);
         sw  += w;

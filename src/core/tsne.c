@@ -1262,7 +1262,7 @@ static void scale_start(double *y, int n, int k) {
   }
 
   double sc = 1e-4 / sqrt(ss / n);
-  if (!isfinite(sc)) mi_error("Invalid start for C_tsne_run()."); // # nocov
+  if (!mi_isfinite(sc)) mi_error("Invalid start for C_tsne_run()."); // # nocov
   for (size_t e = 0; e < (size_t) n * k; e++) y[e] *= sc;
 }
 
@@ -1352,7 +1352,7 @@ void tsne_run(
         norm = sqrt(norm);
 
         // A runaway layout won't recover.
-        if (!isfinite(norm) || !layout_ok(y, nk)) { diverged = 1; i++; break; }
+        if (!mi_isfinite(norm) || !layout_ok(y, nk)) { diverged = 1; i++; break; }
 
         if (error < best)                    { best = error; best_it = i; }
         else if (i - best_it > no_progress)  { i++; break; }

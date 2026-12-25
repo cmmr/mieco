@@ -716,3 +716,19 @@ For the owner; none is settled.
     argument checks that stayed in the glue of `assembly`, `diablo`,
     `splsda` and `rademu`, and call `assembly_whole()` and
     `spls_new_table()`.
+- 2026-12-25: **three regressions that only other platforms showed,**
+  found in GitHub's runs and fixed:
+  - **Windows, wrong results in `metagenomeseq()`** since its split.
+    `to_core.sh` wrote C's `isnan()` for R's `ISNAN()`, which is 1 or 0;
+    MinGW's is some other value than 1, and that kernel keeps the answer
+    as a flag and counts them. The core now has `mi_isnan()` and
+    `mi_isfinite()` (1 or 0), used in every kernel. No test on Linux or
+    macOS could see it, and valgrind had nothing to say.
+  - **macOS with R-devel's clang, no build:** R's `NORET` is now C23's
+    `[[noreturn]]`, which is not part of a function's type, so R's error
+    hooks didn't fit the hooks' type. They are `MI_NORET`.
+  - **Windows, one test of the command line:** the test wrote its file
+    as text, so a line with a stray `\r` ended with two.
+  **So: a split is not checked until R CMD check has run on Windows.**
+  The Python workflow's first run passed everywhere, Windows wheel
+  (MinGW-w64 UCRT) included.

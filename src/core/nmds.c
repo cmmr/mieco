@@ -1211,7 +1211,7 @@ static void start_config(
   pcg32_srandom_r(&rng, (uint64_t) (uint32_t) seed, (uint64_t) id);
 
   for (size_t e = 0; init && e < (size_t) n * k; e++)
-    if (!isfinite(init[e])) init = NULL;
+    if (!mi_isfinite(init[e])) init = NULL;
 
   if (!init) {
     for (int i = 0; i < n; i++)
@@ -1387,7 +1387,7 @@ void nmds_run(const nmds_opts_t *o, const double *sample, nmds_result_t *res) {
   prep_sort(&P, sample, n_threads);
   P.norm0 = sqrt((double) N / P.sumsq);
 
-  if (!(P.sumsq > 0) || !isfinite(P.sumsq))
+  if (!(P.sumsq > 0) || !mi_isfinite(P.sumsq))
     mi_error("Invalid distances passed to C_nmds()."); // # nocov
 
 

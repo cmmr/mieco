@@ -337,7 +337,7 @@ void splsda_fit(
 //======================================================
 void spls_new_table(ecomatrix_t *em, int norm, double pseudocount, int n_threads) {
   for (int e = 0; e < em->nnz; e++)
-    if (!isfinite(em->val_vec[e])) {
+    if (!mi_isfinite(em->val_vec[e])) {
       free_all();
       mi_error("`counts` must not contain NA, NaN, or infinite values.");
     }

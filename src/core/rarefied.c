@@ -73,7 +73,7 @@ static void *row_medians_worker (void *arg) {
     int has_na = 0;
     for (int c = 0; c < n; c++) {
       double v = rm_mtx[r + (size_t) c * rm_nrow];
-      if (isnan(v)) { has_na = 1; break; }
+      if (mi_isnan(v)) { has_na = 1; break; }
       buf[c] = v;
     }
     if (has_na) { rm_res[r] = MI_NA_REAL; continue; }
@@ -156,7 +156,7 @@ static void *medoid_accum_worker (void *arg) {
     double acc = ma_acc[i + (size_t) j * ma_ncol];
     for (int r = 0; r < ma_nrow; r++) {
       double d = x[r] - y[r];
-      if (!isnan(d)) acc += d * d;
+      if (!mi_isnan(d)) acc += d * d;
     }
 
     ma_acc[i + (size_t) j * ma_ncol] = acc;

@@ -55,7 +55,7 @@ void icamp_bins (
 
   int        N    = E + 1;
 
-  if (T < 1 || T > N || !isfinite(ds) || lim < 1)
+  if (T < 1 || T > N || !mi_isfinite(ds) || lim < 1)
     mi_error("Invalid arguments to C_icamp_bins()."); // # nocov
 
   size_t  Nz    = (size_t) N;

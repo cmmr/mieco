@@ -255,7 +255,7 @@ static void zs_refresh (zs_fit_t *F, int update_cost) {
     if (v < DBL_EPSILON * 100) { yl[i] = 0.0; wl[i] = 0.0; }
     else { yl[i] = xb[i] + (y[i] - p) / v; wl[i] = v * wOrg[i]; }
     if (wl[i] < 1e-6) lowW++;
-    nan |= isnan(wl[i]);
+    nan |= mi_isnan(wl[i]);
   }
   F->approxFailed = nan || (double) lowW / (double) n > 0.7;
   F->version++;
@@ -692,7 +692,7 @@ static void zs_fit_lambda (zs_fit_t *F) {
 
     zs_cost(F);
     double costAfter = F->cost;
-    if (isnan(costAfter) || isinf(costAfter) || costBefore < costAfter) {
+    if (mi_isnan(costAfter) || isinf(costAfter) || costBefore < costAfter) {
       zs_restore(F); zs_cost(F);
       break;
     }
@@ -722,7 +722,7 @@ static void zs_fit_lambda (zs_fit_t *F) {
 
       zs_cost(F);
       costAfter = F->cost;
-      if (isnan(costAfter) || costBefore < costAfter) {
+      if (mi_isnan(costAfter) || costBefore < costAfter) {
         gettingWorse = 1;
         zs_restore(F); zs_cost(F);
         break;
@@ -826,7 +826,7 @@ static int zs_path (int f) {
       memcpy(zs.beta_path + (size_t) l * P, F.beta, (size_t) P * sizeof(double));
       zs.intercept_path[l] = F.intercept;
     }
-    if (isnan(err) || isinf(err)) { done = l; break; }
+    if (mi_isnan(err) || isinf(err)) { done = l; break; }
   }
   zs.n_done[f] = done;
 
@@ -1174,7 +1174,7 @@ static int en_path (int f) {
         zs.beta_path[j + (size_t) l * P] = fabs(E.beta[j]) < 100 * DBL_EPSILON ? 0.0 : E.beta[j];
       zs.intercept_path[l] = E.b0;
     }
-    if (isnan(err) || isinf(err)) { done = l; break; }  // # nocov
+    if (mi_isnan(err) || isinf(err)) { done = l; break; }  // # nocov
   }
   zs.n_done[f] = done;
   zs.hit[f]    = hit;

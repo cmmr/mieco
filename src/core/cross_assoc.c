@@ -495,7 +495,7 @@ static void *ca_hit_worker (void *arg) {
           for (int j = 0; j < lim; j++) {
             size_t at = ca_at(f, P->cols[j]);
             double r  = ca_r[at];
-            if (isnan(r)) continue;
+            if (mi_isnan(r)) continue;
             double tau, z;
             ca_kendall(P, &ws, ng, xs3, j, p, &tau, &z);
             if (fabs(tau) >= fabs(r) - tol) ca_hits[at]++;
@@ -514,7 +514,7 @@ static void *ca_hit_worker (void *arg) {
         for (int j = 0; j < lim; j++) {
           size_t at = ca_at(f, P->cols[j]);
           double r  = ca_r[at];
-          if (isnan(r)) continue;
+          if (mi_isnan(r)) continue;
           double rb = ws.acc[j];
           if (W)
             for (int l = 0; l < P->kq; l++) rb -= ws.qd[l] * W[(size_t) j * P->kq + l];

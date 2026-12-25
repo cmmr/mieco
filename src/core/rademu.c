@@ -158,7 +158,7 @@ static int re_chol (double *A, int k) {
   for (int j = 0; j < k; j++) {
     double d0 = A[j + k * j], s = d0;
     for (int l = 0; l < j; l++) s -= A[j + k * l] * A[j + k * l];
-    if (!(s > 1e-14 * d0) || !isfinite(s)) return 0;
+    if (!(s > 1e-14 * d0) || !mi_isfinite(s)) return 0;
     double r = sqrt(s);
     A[j + k * j] = r;
     for (int i = j + 1; i < k; i++) {
@@ -607,7 +607,7 @@ static int re_arrow (
   int good = 1;
   for (int k = 0; k < G; k++) {
     double *Sk = Si + (size_t) G * k, s = Sk[k] - dot_p(Sk, Sk, k);
-    if (!(s > 0) || !isfinite(s)) { good = 0; break; }  // # nocov: S has the means of `aref` on its diagonal
+    if (!(s > 0) || !mi_isfinite(s)) { good = 0; break; }  // # nocov: S has the means of `aref` on its diagonal
     Sk[k] = sqrt(s);
     AR.col = k;
     run_parallel(ar_chol, threads_for(n_thr, (double) (G - k) * k, 1e6), 100);
@@ -781,7 +781,7 @@ static void *mi_worker (void *arg) {
         s += (m - mu[g]) - y;
         a += m + mu[g] + fabs(y);
       }
-      if (isfinite(s) && s <= -ARMIJO * step * slope + RE_NOISE * a) break;
+      if (mi_isfinite(s) && s <= -ARMIJO * step * slope + RE_NOISE * a) break;
     }
     re_back(&c->all, u, x);
     for (int k = 0; k < p; k++) b[k] += step * x[k];
@@ -825,7 +825,7 @@ static int re_shift (const re_t *c, const double *y, const double *off, double *
     dev0 = dev;
   }
   re_back(&c->all, r, eps);
-  for (int k = 0; k < p; k++) if (!isfinite(eps[k])) return 0;
+  for (int k = 0; k < p; k++) if (!mi_isfinite(eps[k])) return 0;
   return 1;
 }
 
@@ -1165,7 +1165,7 @@ static int re_null_lagrange (const re_t *c, test_ws_t *w, int k, int js, double 
         double v = dir[l + (size_t) p * j] += sh[l + (size_t) p * j] * sl / den;
         if (fabs(v) > top) top = fabs(v);
       }
-      if (!isfinite(top)) { *niter = iter; return 0; }  // # nocov: the ridge keeps the steps finite
+      if (!mi_isfinite(top)) { *niter = iter; return 0; }  // # nocov: the ridge keeps the steps finite
       double sc = top > 5 ? 1 / top : 1;
       for (int j = 0; j < J; j++) if (j != ref) {
         for (int l = 0; l < p; l++) dir[l + (size_t) p * j] *= sc;
@@ -1190,7 +1190,7 @@ static int re_null_lagrange (const re_t *c, test_ws_t *w, int k, int js, double 
         double v0 = u * gap + rho / 2 * gap * gap, v1 = u * gap1 + rho / 2 * gap1 * gap1;
         s += v1 - v0;
         a += fabs(v1) + fabs(v0);
-        if (isfinite(s) && s <= ARMIJO * armijo * step + RE_NOISE * a) break;
+        if (mi_isfinite(s) && s <= ARMIJO * armijo * step + RE_NOISE * a) break;
       }
       diff = 0;
       for (size_t e = 0; e < pJ; e++) {
@@ -1211,7 +1211,7 @@ static int re_null_lagrange (const re_t *c, test_ws_t *w, int k, int js, double 
     }
     all_inner = fabs(gap) < AL_GAP_TOL;
     if (fabs(gap) <= AL_GAP_TOL && Bd <= AL_B_TOL) { *niter = iter; return 1; }
-    if (iter >= NULL_MAXIT || !isfinite(rho)) { *niter = iter; return 0; }
+    if (iter >= NULL_MAXIT || !mi_isfinite(rho)) { *niter = iter; return 0; }
   }
 }
 
@@ -1344,7 +1344,7 @@ static int re_null_discrete (const re_t *c, test_ws_t *w, int k, int js, int *ni
         s -= v1;
         a += fabs(v1);
       }
-      found = isfinite(s) && s >= -RE_NOISE * a;
+      found = mi_isfinite(s) && s >= -RE_NOISE * a;
     }
     if (!found) { *niter = iter - 1; return 1; }
     memcpy(B, B1, pJ * sizeof(double));
@@ -1481,10 +1481,10 @@ static void sw_group (const re_t *c, test_ws_t *w, int k, const int *js, int m) 
           noise += mu1[g + G * a] + mu[g + G * a] + fabs(v);
         }
       }
-      if (isfinite(s) && s <= ARMIJO * step * slope + SW_NOISE * noise) break;
+      if (mi_isfinite(s) && s <= ARMIJO * step * slope + SW_NOISE * noise) break;
       step /= 2;
     }
-    if (!isfinite(s)) {  // # nocov start: 25 halvings of a step of at most 1 give finite means
+    if (!mi_isfinite(s)) {  // # nocov start: 25 halvings of a step of at most 1 give finite means
       for (int a = 0; a < m - 1; a++) row[js[a]] = b[a][k];
       break;
     }                    // # nocov end
@@ -1526,7 +1526,7 @@ static int re_null_sandwich (const re_t *c, test_ws_t *w, int k, int js, int *ni
     double ll1 = re_loglik(c, B, w->lse);
     double st1 = re_score_stat(c, w, w->mu, w->row, k, js, 0);
     *niter = iter + 1;
-    if (!isfinite(st1)) return 0;
+    if (!mi_isfinite(st1)) return 0;
     if (iter > 1) {
       int o = (iter - 2) % (SW_WINDOW - 1), still = iter >= SW_WINDOW;
       dll[o] = fabs(ll1 - ll) / fabs(ll);

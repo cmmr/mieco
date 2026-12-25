@@ -818,7 +818,7 @@ static double cl_statistic (const cl_pattern *pt, const double *th, const double
   double W = (-INFINITY);
   for (int i = 0; i < pt->b; i++) {
     double v = cl_wrow(th, cov, pt->B[i], pt->B[i + pt->b]);
-    if (isnan(v)) return NAN;  // # nocov: a contrast's variance is positive
+    if (mi_isnan(v)) return NAN;  // # nocov: a contrast's variance is positive
     if (v > W) W = v;
   }
   return W;
@@ -1178,8 +1178,8 @@ static void *cl_boot_worker (void *arg) {
       if (cl_em(m, ys, cl_pat + t, m->tau_mq, th, nl, cv, un, sq, &tau2, &it, ew, iw))
         st = cl_statistic(cl_pat + t, th, nl, cv, (t == win) ? ind : NULL);
       else if (t == win) for (int i = 0; i < cl_pat[t].r; i++) ind[i] = NAN;  // # nocov
-      if (isnan(st)) { smax = NAN; }  // # nocov
-      else if (!isnan(smax) && st > smax) smax = st;
+      if (mi_isnan(st)) { smax = NAN; }  // # nocov
+      else if (!mi_isnan(smax) && st > smax) smax = st;
     }
     o_bstat[ob] = smax;
     for (int i = 0; i < cl_pat[win].r; i++) o_bind[ob + (size_t) i * M * B] = ind[i];
@@ -1238,7 +1238,7 @@ void alpha_clme(const alpha_clme_args_t *arg, alpha_clme_result_t *res) {
     const double *y = cl_Yfull + (size_t) j * nfull;
     m->ok = cl_valid[j];
     int n = 0;
-    for (int i = 0; i < nfull; i++) if (!isnan(y[i])) n++;
+    for (int i = 0; i < nfull; i++) if (!mi_isnan(y[i])) n++;
     m->n = n;
     if (!m->ok) continue;
     if (n > nmax) nmax = n;
@@ -1258,12 +1258,12 @@ void alpha_clme(const alpha_clme_args_t *arg, alpha_clme_result_t *res) {
     int q = 0;
     for (int s = 0; s < Qfull; s++) smap[s] = 0;
     if (cl_subfull) {
-      for (int i = 0; i < nfull; i++) if (!isnan(y[i])) smap[cl_subfull[i]] = 1;
+      for (int i = 0; i < nfull; i++) if (!mi_isnan(y[i])) smap[cl_subfull[i]] = 1;
       for (int s = 0; s < Qfull; s++) if (smap[s]) smap[s] = q++;
     }
     for (int g = 0; g < kv; g++) m->nv[g] = 0;
     for (int i = 0, k = 0; i < nfull; i++) {
-      if (isnan(y[i])) continue;
+      if (mi_isnan(y[i])) continue;
       m->row[k] = i; m->y[k] = y[i];
       m->lev[k] = cl_levfull[i];
       m->vg[k]  = cl_vgfull ? cl_vgfull[i] : 0;

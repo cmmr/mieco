@@ -293,7 +293,7 @@ static void *dl_lmm_worker (void *arg) {
 
 
 static inline double nan_min (double a, double b) {
-  return (isnan(a) || isnan(b)) ? NAN : (b < a ? b : a);
+  return (mi_isnan(a) || mi_isnan(b)) ? NAN : (b < a ? b : a);
 }
 static inline double cap1 (double x) { return x > 1 ? 1 : x; }   // keeps NaN
 
@@ -490,7 +490,7 @@ void dirmult_lm (const dirmult_lm_args_t *a, int n_thr, const dirmult_lm_t *out)
         double t  = coef[o] / se[o];
         double df = mixed ? dfv[o] : dof_fixed;
         double lo = NAN, up = NAN;
-        if (!isnan(t) && df > 0) {
+        if (!mi_isnan(t) && df > 0) {
           if (mixed) { lo = mi_pt(t, df, 1, 0); up = 1 - lo; }
           else       { up = mi_pt(t, df, 0, 0); lo = 1 - up; }
         }

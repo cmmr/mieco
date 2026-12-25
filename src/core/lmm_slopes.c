@@ -346,7 +346,7 @@ static double ls_fg (ls_t *w, const double *th, double *g) {
   for (int i = 0; i < w->q * w->q; i++) L[i] = 0;
   for (int k = 0; k < w->Kt; k++) L[w->pos[k]] = th[k];
   double f = ls_dev(w, L, g ? gm : NULL);
-  if (g) for (int k = 0; k < w->Kt; k++) g[k] = isfinite(f) ? gm[w->pos[k]] : NAN;
+  if (g) for (int k = 0; k < w->Kt; k++) g[k] = mi_isfinite(f) ? gm[w->pos[k]] : NAN;
   return f;
 }
 
@@ -360,7 +360,7 @@ static double ls_bfgs (ls_t *w, double *th, const int *fr, int nf) {
   double H[LS_TMAX * LS_TMAX];
 
   double f = ls_fg(w, th, g);
-  if (!isfinite(f)) return f;
+  if (!mi_isfinite(f)) return f;
   for (int a = 0; a < nf * nf; a++) H[a] = 0;
   for (int a = 0; a < nf; a++) H[a + nf * a] = 1;
   int scaled = 0;
@@ -392,7 +392,7 @@ static double ls_bfgs (ls_t *w, double *th, const int *fr, int nf) {
       for (int k = 0; k < K; k++) th1[k] = th[k];
       for (int a = 0; a < nf; a++) th1[fr[a]] += alpha * d[a];
       f1 = ls_fg(w, th1, g1);
-      if (isfinite(f1) && f1 <= f + 1e-4 * alpha * slope) { ok = 1; break; }
+      if (mi_isfinite(f1) && f1 <= f + 1e-4 * alpha * slope) { ok = 1; break; }
       alpha /= 2;
     }
     if (!ok) break;
@@ -440,14 +440,14 @@ static double ls_newton (ls_t *w, double *th, double f) {
 
   for (int it = 0; it < 3; it++) {
     double f0 = ls_fg(w, th, g);
-    if (!isfinite(f0)) break;
+    if (!mi_isfinite(f0)) break;
     for (int k = 0; k < K; k++) {
       double h = 1e-5 * (1 + fabs(th[k]));
       for (int l = 0; l < K; l++) t1[l] = th[l];
       t1[k] = th[k] + h;
-      if (!isfinite(ls_fg(w, t1, gp))) return f;
+      if (!mi_isfinite(ls_fg(w, t1, gp))) return f;
       t1[k] = th[k] - h;
-      if (!isfinite(ls_fg(w, t1, gn))) return f;
+      if (!mi_isfinite(ls_fg(w, t1, gn))) return f;
       for (int l = 0; l < K; l++) H[l + K * k] = (gp[l] - gn[l]) / (2 * h);
     }
     double hmax = 0;
@@ -470,7 +470,7 @@ static double ls_newton (ls_t *w, double *th, double f) {
     ls_bwd(C, K, d);
     for (int a = 0; a < K; a++) t1[a] = th[a] + d[a];
     double f1 = ls_fg(w, t1, NULL);
-    if (!(isfinite(f1) && f1 <= f0)) break;
+    if (!(mi_isfinite(f1) && f1 <= f0)) break;
     for (int a = 0; a < K; a++) th[a] = t1[a];
     f = f1;
     if (f0 - f1 <= 1e-15 * (1 + fabs(f1))) break;
@@ -731,7 +731,7 @@ static double als_rmean (const double *x, int n) {
   long double s = 0;
   for (int i = 0; i < n; i++) s += x[i];
   s /= n;
-  if (isfinite((double) s)) {
+  if (mi_isfinite((double) s)) {
     long double t = 0;
     for (int i = 0; i < n; i++) t += (x[i] - s);
     s += t / n;
@@ -807,16 +807,16 @@ static void *als_worker (void *arg) {
 
     // The observed rows, sorted by subject (renumbered in order).
     for (int j = 0; j < J; j++) map[j] = -1;
-    for (int i = 0; i < n; i++) if (!isnan(y[i])) map[als_grp[i]] = 0;
+    for (int i = 0; i < n; i++) if (!mi_isnan(y[i])) map[als_grp[i]] = 0;
     int Jo = 0;
     for (int j = 0; j < J; j++) map[j] = map[j] == 0 ? Jo++ : -1;
     for (int j = 0; j <= Jo; j++) start[j] = 0;
     int n_obs = 0;
-    for (int i = 0; i < n; i++) if (!isnan(y[i])) { start[map[als_grp[i]] + 1]++; n_obs++; }
+    for (int i = 0; i < n; i++) if (!mi_isnan(y[i])) { start[map[als_grp[i]] + 1]++; n_obs++; }
     for (int j = 0; j < Jo; j++) start[j + 1] += start[j];
     for (int j = 0; j < Jo; j++) fill[j] = start[j];
     for (int i = 0; i < n; i++) {
-      if (isnan(y[i])) continue;
+      if (mi_isnan(y[i])) continue;
       int r = fill[map[als_grp[i]]]++;
       grp[r] = i;
     }
@@ -902,16 +902,16 @@ static void *als_worker (void *arg) {
       for (int t = 1; t < Kt; t++) if (als_er[t] == als_ec[t]) thB[t] = 0.1;
       fB = ls_bfgs(&w, thB, fr, Kt);
 
-      int useB = isfinite(fB) && !(fA <= fB);
+      int useB = mi_isfinite(fB) && !(fA <= fB);
       for (int t = 0; t < Kt; t++) th[t] = useB ? thB[t] : thA[t];
       double f = useB ? fB : fA;
-      if (!isfinite(f)) continue;
+      if (!mi_isfinite(f)) continue;
       ls_newton(&w, th, f);
       for (size_t a = 0; a < qq; a++) L[a] = 0;
       for (int t = 0; t < Kt; t++) L[als_pos[t]] = th[t];
       dev = ls_dev(&w, L, NULL);
     }
-    if (!isfinite(dev)) continue;
+    if (!mi_isfinite(dev)) continue;
 
     // lme4's theta: the Cholesky factor of T L~ L~' T' (zero columns where
     // it is singular), or its entries as given.

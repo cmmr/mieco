@@ -101,7 +101,7 @@ static void *vl_worker (void *arg) {
     for (int k = 0; k < K; k++) {
       double theta = pq[k] / (pp + vl_q2[k] - pq[k]);
       vl_scores[s + (size_t) n * k] = theta;
-      if (!isnan(theta) && (best < 0 || theta > vl_scores[s + (size_t) n * best]))
+      if (!mi_isnan(theta) && (best < 0 || theta > vl_scores[s + (size_t) n * best]))
         best = k;
     }
 

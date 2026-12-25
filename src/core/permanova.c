@@ -502,7 +502,7 @@ void permanova_ss(
     total += ss_col[j];
     if (min_col[j] < dmin) dmin = min_col[j];
   }
-  if (!isfinite(total))
+  if (!mi_isfinite(total))
     mi_error("`dm` must not contain NA, NaN, or infinite values.");  // # nocov: checked in R
   if (dmin < -1e-7)
     mi_error("`dm` must not contain negative distances.");  // # nocov: checked in R

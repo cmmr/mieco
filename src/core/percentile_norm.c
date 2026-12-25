@@ -378,7 +378,7 @@ void percentile_norm(
       double v = pn_min[(size_t) f * B + b];
       if (pn_kept[o] && v < mb) mb = v;
     }
-    m[b] = isfinite(mb) ? mb : 1;
+    m[b] = mi_isfinite(mb) ? mb : 1;
   }
   pn_m = m;
 

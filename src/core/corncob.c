@@ -459,7 +459,7 @@ static int cc_fit (
 
   cc_start(c, m, W, th, rest);
   double f = cc_loglik(c, m, W, th, g, H, rest);
-  if (!isfinite(f)) {
+  if (!mi_isfinite(f)) {
     // # nocov start: the binomial start keeps |eta| within bounds
     memset(th, 0, (size_t) k * sizeof(double));
     f = cc_loglik(c, m, W, th, g, H, rest);
@@ -739,7 +739,7 @@ static void *cc_worker (void *arg) {
           sb = thb[j] / seb[j];
           sb = sb * sb;
         }
-        if (!isfinite(sb)) continue;  // # nocov: a full-rank fit has an information
+        if (!mi_isfinite(sb)) continue;  // # nocov: a full-rank fit has an information
         ok++;
         if (sb >= cmp * (1 - 1e-10)) ge++;
       }

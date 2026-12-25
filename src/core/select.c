@@ -77,7 +77,7 @@ void select_kth (double *x, int n, int k) {
   // NaNs to the end.
   int m = n;
   for (int i = 0; i < m; ) {
-    if (isnan(x[i])) swap(x, i, --m);
+    if (mi_isnan(x[i])) swap(x, i, --m);
     else i++;
   }
   if (k >= m) return;

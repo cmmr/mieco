@@ -128,13 +128,13 @@ void log_ratio_balance(
 
     int sel_zero = 0;
     for (int j = 0; j < nf; j++)
-      if (!isfinite(c[feat[j]])) { sel_zero = 1; break; }
+      if (!mi_isfinite(c[feat[j]])) { sel_zero = 1; break; }
     if (sel_zero) { out[s] = MI_NA_REAL; continue; }
 
     double logsum = 0;
     for (int o = 0; o < D; o++) logsum += c[o];
 
-    if (isfinite(logsum)) {
+    if (mi_isfinite(logsum)) {
       double log_mean = logsum / D;
       for (int o = 0; o < D; o++) c[o] -= log_mean;
     }

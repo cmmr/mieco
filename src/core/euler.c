@@ -586,7 +586,7 @@ static double lens_dist (double r1, double r2, double area) {
 // Whether fit `f` is better than `best`, by more than rounding: the first of
 // the starts that reach one layout is kept.
 static int better (double f, double best) {
-  return isfinite(f) && f < best * (1 - 1e-6) - 1e-22;
+  return mi_isfinite(f) && f < best * (1 - 1e-6) - 1e-22;
 }
 
 // The number of sets that m regions are of.

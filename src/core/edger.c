@@ -208,7 +208,7 @@ static double ed_average (const double *ave, const double *s2, int G) {
   ed_pt_t *pt = (ed_pt_t *) mi_alloc((size_t) G + 1, sizeof(ed_pt_t));
   int m = 0;
   for (int g = 0; g < G; g++)
-    if (isfinite(s2[g]) && s2[g] >= 0 && isfinite(ave[g])) {
+    if (mi_isfinite(s2[g]) && s2[g] >= 0 && mi_isfinite(ave[g])) {
       pt[m].x = ave[g]; pt[m].y = sqrt(sqrt(s2[g])); pt[m].i = g; m++;
     }
   if (m == 0) return 1;
@@ -285,7 +285,7 @@ void edger_fit(
   //--------------------------------------------------------
   // AveLogCPM, and the NB dispersion.
   //--------------------------------------------------------
-  int estimate = isnan(disp);
+  int estimate = mi_isnan(disp);
   s->disp_ave = estimate ? 0.05 : disp;
   s->a        = 1;
   ed_run(s, n_thr, ED_PASS_AVE);
