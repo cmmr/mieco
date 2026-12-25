@@ -1,0 +1,9 @@
+{"mieco_result":1,
+"mieco_version":"0.1.0",
+"fn":"morisita",
+"kind":["dist"],
+"title":"Morisita Dissimilarity",
+"plots":["heatmap"],
+"methods":{"text":"Dissimilarities between samples were measured by Morisita Dissimilarity (morisita(); Morisita 1959). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{"morisita1959":"Morisita, M. (1959). Measuring of interspecific association and similarity between communities. Memoirs of the Faculty of Science, Kyushu University, Series E (Biology), 3, 65-80."}},
+"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"morisita","inputs":{"counts":{"file":"counts.tsv","md5":"57b26128ed04007bf251a21acd22fe3d"}},"args":{}},
+"value":{"type":"double","class":["mieco","dist"],"values":[0.7981045984961734,0.5909985127318501,0.7645695875469419,0.9591813609069582,-0.01648405882933579,0.8034512205100277,0.5685133230662618,0.898896148428651,0.03410802036397387,0.40425777010623354,0.7760991197247762,-0.015832011837434434,0.9002711182218631,1,0.5538386950328105,0.5938592894527387,0.8549026356339853,-0.018090829474430192,0.6507026225824188,0.7393951452447274,0.05248095073612402,1,0.959455199083682,0.36978081609318536,0.5582949435494039,0.7819524139671101,0.5714942000689102,0.8568272475009927],"attributes":{"Size":{"type":"integer","values":[8]},"Diag":{"type":"logical","values":[false]},"Upper":{"type":"logical","values":[false]},"Labels":{"type":"string","values":["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"]},"method":{"type":"string","values":["morisita"]},".mieco":{"type":"list","names":["fn","kind","title","plots","history"],"values":[{"type":"string","values":["morisita"]},{"type":"string","values":["dist"]},{"type":"string","values":["Morisita Dissimilarity"]},{"type":"string","values":["heatmap"]},{"type":"list","values":[{"type":"list","names":["fn","omitted"],"values":[{"type":"string","values":["morisita"]},{"type":"string","values":["counts"]}]}]}]}}}}

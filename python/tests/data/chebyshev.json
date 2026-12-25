@@ -1,0 +1,9 @@
+{"mieco_result":1,
+"mieco_version":"0.1.0",
+"fn":"chebyshev",
+"kind":["dist"],
+"title":"Chebyshev Distance",
+"plots":["heatmap"],
+"methods":{"text":"Dissimilarities between samples were measured by Chebyshev Distance (chebyshev(); Cantrell 2000). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{"cantrell2000":"Cantrell, C. D. (2000). Modern mathematical methods for physicists and engineers. Cambridge University Press."}},
+"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"chebyshev","inputs":{"counts":{"file":"counts.tsv","md5":"57b26128ed04007bf251a21acd22fe3d"}},"args":{}},
+"value":{"type":"double","class":["mieco","dist"],"values":[41,47,41,53,3,44,50,56,19,56,44,3,56,47,53,47,59,3,41,44,22,50,53,59,53,44,50,59],"attributes":{"Size":{"type":"integer","values":[8]},"Diag":{"type":"logical","values":[false]},"Upper":{"type":"logical","values":[false]},"Labels":{"type":"string","values":["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"]},"method":{"type":"string","values":["chebyshev"]},".mieco":{"type":"list","names":["fn","kind","title","plots","history"],"values":[{"type":"string","values":["chebyshev"]},{"type":"string","values":["dist"]},{"type":"string","values":["Chebyshev Distance"]},{"type":"string","values":["heatmap"]},{"type":"list","values":[{"type":"list","names":["fn","omitted"],"values":[{"type":"string","values":["chebyshev"]},{"type":"string","values":["counts"]}]}]}]}}}}

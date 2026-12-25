@@ -1,0 +1,9 @@
+{"mieco_result":1,
+"mieco_version":"0.1.0",
+"fn":"topsoe",
+"kind":["dist"],
+"title":"Topsoe Distance",
+"plots":["heatmap"],
+"methods":{"text":"Dissimilarities between samples were measured by Topsoe Distance (topsoe(); Topsoe 2000). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{"topsoe2000":"Topsoe, F. (2000). Some inequalities for information divergence and related measures of discrimination. IEEE Transactions on Information Theory, 46(4), 1602-1609. https://doi.org/10.1109/18.850703"}},
+"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"topsoe","inputs":{"counts":{"file":"counts.tsv","md5":"57b26128ed04007bf251a21acd22fe3d"}},"args":{}},
+"value":{"type":"double","class":["mieco","dist"],"values":[1.0440959727643202,0.706810070085499,0.997225698136113,1.2551663983642696,0.00042070861353343423,1.051896870714568,0.6876814832858531,1.1171743953090094,0.08000897999674217,0.4139126078094275,1.024354652567553,0.0030862072235636555,1.118960579564227,1.3862943611198906,0.6405652872978277,0.7116804823841535,1.0497568677041673,0.0002544613698607402,0.7113564678906348,0.9735258999282914,0.10712274503624544,1.3862943611198906,1.2557111166948358,0.37281184293247543,0.6452198997729979,1.0327978085887117,0.6927464919774841,1.0521730662520947],"attributes":{"Size":{"type":"integer","values":[8]},"Diag":{"type":"logical","values":[false]},"Upper":{"type":"logical","values":[false]},"Labels":{"type":"string","values":["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"]},"method":{"type":"string","values":["topsoe"]},".mieco":{"type":"list","names":["fn","kind","title","plots","history"],"values":[{"type":"string","values":["topsoe"]},{"type":"string","values":["dist"]},{"type":"string","values":["Topsoe Distance"]},{"type":"string","values":["heatmap"]},{"type":"list","values":[{"type":"list","names":["fn","omitted"],"values":[{"type":"string","values":["topsoe"]},{"type":"string","values":["counts"]}]}]}]}}}}

@@ -1,0 +1,9 @@
+{"mieco_result":1,
+"mieco_version":"0.1.0",
+"fn":"squared_chord",
+"kind":["dist"],
+"title":"Squared Chord Distance",
+"plots":["heatmap"],
+"methods":{"text":"Dissimilarities between samples were measured by Squared Chord Distance (squared_chord(); Legendre & Legendre 2012). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{"legendre2012":"Legendre, P., & Legendre, L. (2012). Numerical Ecology (3rd ed.). Elsevier."}},
+"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"squared_chord","inputs":{"counts":{"file":"counts.tsv","md5":"57b26128ed04007bf251a21acd22fe3d"}},"args":{}},
+"value":{"type":"double","class":["mieco","dist"],"values":[1.4770874834162027,0.9670121860378457,1.3791806489270275,1.6816259948708616,0.00042077204635395705,1.4921938038314884,0.9429378045598713,1.5155562121473936,0.10642201018093835,0.5603356988097615,1.4522774424948337,0.00309239522148264,1.5208710596465997,2,0.8501523293754227,0.9763482483698739,1.4299239143254043,0.00025446996518140204,1.0123380440877958,1.3497253327576548,0.1436739283949572,2,1.6845154331960792,0.5098815145963765,0.8560994342391343,1.4681004954720462,0.9524908141009962,1.4361752773260845],"attributes":{"Size":{"type":"integer","values":[8]},"Diag":{"type":"logical","values":[false]},"Upper":{"type":"logical","values":[false]},"Labels":{"type":"string","values":["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"]},"method":{"type":"string","values":["squared_chord"]},".mieco":{"type":"list","names":["fn","kind","title","plots","history"],"values":[{"type":"string","values":["squared_chord"]},{"type":"string","values":["dist"]},{"type":"string","values":["Squared Chord Distance"]},{"type":"string","values":["heatmap"]},{"type":"list","values":[{"type":"list","names":["fn","omitted"],"values":[{"type":"string","values":["squared_chord"]},{"type":"string","values":["counts"]}]}]}]}}}}

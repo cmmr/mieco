@@ -3,6 +3,7 @@
 
 """Calls into the core."""
 
+import logging
 import os
 import sys
 import threading
@@ -13,7 +14,12 @@ from ._errors import Error, InputError, MiecoWarning, NotNativeError
 from ._node import Node, integers, named_list, pack, unpack
 from ._result import Result
 
-OK, ERROR, INPUT_ERROR, INTERRUPT, NO_FUNCTION = range(5)
+OK, ERROR, INPUT_ERROR, INTERRUPT, NO_FUNCTION, NOT_NATIVE = range(6)
+
+# What mieco has to say that is no warning, such as the pseudocount that it
+# chose. R prints it; a program in Python asks for it.
+log = logging.getLogger("mieco")
+log.addHandler(logging.NullHandler())
 
 # The core runs one call at a time and has a lock of its own. This one is
 # waited for in Python, where Ctrl-C ends the wait (in the core it couldn't),
@@ -50,8 +56,10 @@ def call(fn, /, **args):
     ``na.rm``); those left out have their defaults.
 
     Returns a :class:`mieco.Result`. Raises :class:`mieco.InputError`,
-    :class:`mieco.Error`, or :class:`mieco.NotNativeError` for a function that
-    only R has. A warning of mieco's is a :class:`mieco.MiecoWarning`.
+    :class:`mieco.Error`, or :class:`mieco.NotNativeError` for a function, or an
+    argument's value, that only R has. A warning of mieco's is a
+    :class:`mieco.MiecoWarning`; what it chose where an argument is ``"auto"``
+    goes to the logger ``mieco``, at the level INFO.
     """
     return run(fn, args)
 
@@ -72,14 +80,19 @@ def run(fn, args):
     if turned and done[0] in (ERROR, INPUT_ERROR):
         # Its words may be of rows and columns: those of the caller's table.
         done = run_core(fn, convert(fn, args, specs, turn=False)[0])
-    status, value, message, arg, sample, warned = done
+    status, value, message, arg, sample, said = done
 
-    for text in warned:
-        warn(text)
+    for is_message, text, kind, samples in said:
+        if is_message:
+            log.info("%s", text)
+        else:
+            warn(text, kind, samples)
     if status == INPUT_ERROR:
         raise InputError(message, arg, sample)
     if status == NO_FUNCTION:
         raise NotNativeError(fn, _schema.known(fn))
+    if status == NOT_NATIVE:
+        raise NotNativeError(fn, True, arg, message)
     if status == INTERRUPT:
         raise KeyboardInterrupt
     if status != OK:
@@ -95,12 +108,12 @@ def run_core(fn, nodes):
         return _core.call(fn, packed)
 
 
-def warn(text):
+def warn(text, kind=None, samples=None):
     """The warning, at the line that called mieco."""
     level, frame = 2, sys._getframe(1)
     while frame.f_back is not None and frame.f_globals.get("__package__") == __package__:
         level, frame = level + 1, frame.f_back
-    warnings.warn(text, MiecoWarning, stacklevel=level)
+    warnings.warn(MiecoWarning(text, kind, samples), stacklevel=level)
 
 
 # The types of arguments whose table is a matrix; other tables are data frames.
@@ -129,6 +142,8 @@ def convert(fn, args, specs, turn):
     out, turned = {}, False
     for name, value in args.items():
         type = specs.get(name, {}).get("type")
+        if name == "pairs" and callable(value):
+            continue  # once there is a table
         if type in MATRICES:
             node, flip = _convert.argument(name, value, lambda x, t=turn and name == "counts": _convert.matrix(x, t))
             turned = turned or flip
@@ -139,7 +154,30 @@ def convert(fn, args, specs, turn):
         # The core is told where the node's samples are (`.margin`), and
         # `margin` stays as the caller gave it, which is what history keeps.
         out["counts"].attrs[".margin"] = integers([3 - int(margin)])
+    if callable(args.get("pairs")):
+        out["pairs"] = pairs_from(args["pairs"], out.get("counts"), margin)
     return out, turned
+
+
+def pairs_from(function, counts, margin):
+    """What a function says of each pair of samples, as R calls it.
+
+    It gets the positions of two samples, from 1 and the lower one first, in the
+    order of the distances, and says whether that pair is wanted (or returns
+    numbers, the positions of pairs).
+    """
+    n = 0
+    if counts is not None and counts.type != "null":
+        dim = counts.dim or (counts.get("Dim").values.tolist() if "dgCMatrix" in counts.classes else None)
+        own = counts.attrs.get(".margin")
+        margin = int(own.values[0]) if own is not None else margin
+        if dim and len(dim) == 2 and isinstance(margin, (int, float)) and margin in (1, 2):
+            n = dim[int(margin) - 1]
+    # (Without two samples the core refuses the table, or the margin, first.)
+    said = [function(i, j) for i in range(1, n) for j in range(i + 1, n + 1)]
+    out = _convert.argument("pairs", said, lambda x: _convert.typed(x, "integer"))
+    out.attrs[".given"] = Node("list", [])  # history keeps no function, nor this
+    return out
 
 
 def make_function(fn):

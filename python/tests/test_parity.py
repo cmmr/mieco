@@ -16,6 +16,7 @@ A function that the core lacks is skipped; nothing here changes when it comes.
 """
 
 import json
+import logging
 
 import numpy as np
 import pytest
@@ -104,4 +105,59 @@ def test_sparse_tables_give_the_same_values(name, format):
             values[np.isnan(values) & ~mieco.is_na(values)] = np.nan
             return values.view(np.int64).tolist()
         assert bits(result.node.values) == bits(expected.node.values)
-    assert (result.history, result.title, result.kind, result.norm) == (expected.history, expected.title, expected.kind, expected.norm)
+    assert result.node.attrs[".mieco"] == expected.node.attrs[".mieco"]  # the title, kinds, norm and history
+
+
+# ---------------------------------------------------------------- what a call says
+
+
+COUNTS = "counts.tsv"
+
+
+def native(fn):
+    if not mieco.has(fn):
+        pytest.skip(f"{fn}() is not in the core yet")
+    return getattr(mieco, fn)
+
+
+def test_what_auto_chose_is_logged_and_in_the_history(caplog):
+    aitchison = native("aitchison")
+    with caplog.at_level(logging.INFO, "mieco"):
+        out = aitchison(table(COUNTS))
+    assert caplog.messages == ["pseudocount = 1: half the smallest value above zero."]
+    assert out.history == [{"fn": "aitchison", "omitted": "counts", "args": {"pseudocount": 1}}]
+
+
+def test_invalid_distances_are_a_warning_of_their_samples():
+    bray = native("bray")
+    x = table(COUNTS).to_numpy(np.float64, copy=True)
+    x[[2, 5]] = 0
+    names = [f"s{i}" for i in range(len(x))]
+    pd = pytest.importorskip("pandas")
+    with pytest.warns(mieco.MiecoWarning, match="1 distance of Bray-Curtis Dissimilarity is not finite") as w:
+        bray(pd.DataFrame(x, names))
+    assert (w[0].message.kind, w[0].message.samples) == ("mieco_invalid_distances", ["s2", "s5"])
+
+
+def test_pairs_by_a_function():
+    bray = native("bray")
+    x = table(COUNTS)
+    all, some = bray(x), bray(x, pairs=lambda i, j: i == 1)
+    wanted = [i == 1 for i in range(1, 9) for j in range(i + 1, 9)]
+    assert np.array_equal(some.values[wanted], all.values[wanted])
+    assert mieco.is_na(some.values).tolist() == [not w for w in wanted]
+    assert some.history == [{"fn": "bray", "omitted": ["counts", "pairs"]}]
+    with pytest.raises(mieco.InputError, match="without NA") as e:
+        bray(x, pairs=lambda i, j: None)
+    assert e.value.arg == "pairs"
+    with pytest.raises(mieco.InputError, match="at least two samples"):
+        bray(x[:1], pairs=lambda i, j: True)
+
+
+def test_a_norm_is_known_by_the_start_of_its_name():
+    bray = native("bray")
+    x = table(COUNTS)
+    assert np.array_equal(bray(x, norm="Perc").values, bray(x, norm="percent").values)
+    with pytest.raises(mieco.InputError, match='`norm` must be one of "none", "percent"') as e:
+        bray(x, norm="r")
+    assert e.value.arg == "norm"

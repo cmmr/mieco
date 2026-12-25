@@ -1,0 +1,9 @@
+{"mieco_result":1,
+"mieco_version":"0.1.0",
+"fn":"minkowski",
+"kind":["dist"],
+"title":"Minkowski Distance",
+"plots":["heatmap"],
+"methods":{"text":"Dissimilarities between samples were measured by Minkowski Distance (minkowski(power = 3); Minkowski 1896). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{"minkowski1896":"Minkowski, H. (1896). Geometrie der Zahlen. Teubner."}},
+"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"minkowski","inputs":{"counts":{"file":"counts.tsv","md5":"57b26128ed04007bf251a21acd22fe3d"}},"args":{"power":3}},
+"value":{"type":"double","class":["mieco","dist"],"values":[63.740977833804074,60.20779802075374,52.731764471595255,76.3025222655141,4.3267487109222245,66.53822213340338,63.34820211070504,73.07130082464856,27.55328511566474,60.206970418363426,65.16290499091036,5.12992784003009,75.60832658397281,65.01222649689649,68.17895481577858,61.11676996878334,74.30607342088521,4.762203155904598,61.28390459410356,55.89275819495846,32.1351704135381,68.81051421246798,78.01325656779026,61.52128727472937,69.24890847893123,67.68583450232819,64.00447559846694,76.51217998498588],"attributes":{"Size":{"type":"integer","values":[8]},"Diag":{"type":"logical","values":[false]},"Upper":{"type":"logical","values":[false]},"Labels":{"type":"string","values":["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"]},"method":{"type":"string","values":["minkowski"]},".mieco":{"type":"list","names":["fn","kind","title","plots","history"],"values":[{"type":"string","values":["minkowski"]},{"type":"string","values":["dist"]},{"type":"string","values":["Minkowski Distance"]},{"type":"string","values":["heatmap"]},{"type":"list","values":[{"type":"list","names":["fn","args","omitted"],"values":[{"type":"string","values":["minkowski"]},{"type":"list","names":["power"],"values":[{"type":"double","values":[3]}]},{"type":"string","values":["counts"]}]}]}]}}}}
