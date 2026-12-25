@@ -52,6 +52,7 @@ int    la_qr_new(la_qr_t *q, const double *x, int n, int p, double tol);
 // qr.qty() and qr.qy().
 void   la_qr_qty(const la_qr_t *q, int k, double *y);
 void   la_qr_qy(const la_qr_t *q, int k, double *y);
+void   la_qr_qy_cols(const la_qr_t *q, int k, int cols, double *Y);   // Of each column of Y (n x cols).
 
 // qr.coef(q, y): p coefficients in x's column order, those of the aliased
 // columns `alias` (R: NA_real_). `qty` (n): y on entry, Q'y on return.

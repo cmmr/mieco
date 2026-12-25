@@ -82,6 +82,7 @@
  */
 
 #include "lda.h"
+#include "linalg_loops.h"
 #include <float.h> // DBL_EPSILON
 
 #define LDA_TOL        1e-4  // scikit-learn's (and MASS's) default tol.
@@ -199,16 +200,8 @@ int lda_jacobi_svd(double *A, int m, int c, double *V, double *s, double *tmp) {
         double t    = ((zeta >= 0) ? 1 : -1) / (fabs(zeta) + sqrt(1 + zeta * zeta));
         double cs   = 1 / sqrt(1 + t * t);
         double sn   = cs * t;
-        for (int r = 0; r < m; r++) {
-          double x = ai[r], y = aj[r];
-          ai[r] = cs * x - sn * y;
-          aj[r] = sn * x + cs * y;
-        }
-        for (int r = 0; r < c; r++) {
-          double x = vi[r], y = vj[r];
-          vi[r] = cs * x - sn * y;
-          vj[r] = sn * x + cs * y;
-        }
+        la_rotate(m, cs, sn, ai, aj);
+        la_rotate(c, cs, sn, vi, vj);
       }
     }
   }
