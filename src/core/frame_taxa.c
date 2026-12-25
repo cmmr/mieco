@@ -151,11 +151,12 @@ static int all_equal (double n, double diff, double size, double tol) {
   return d <= tol;   // (No, for NaN.)
 }
 
-// isSymmetric(x) of an n x n matrix, as R's help describes it: the whole is
-// held to its transpose with a tolerance of 100 eps, and before that the first
+// isSymmetric(x) of an n x n matrix, as R's documents it: the whole is held
+// to its transpose with a tolerance of 100 eps, and before that the first
 // two and the last two rows, each to its column, with 800 eps. (Written from
-// the help pages of isSymmetric() and all.equal(), and from its answers to
-// 60,000 matrices near those limits; its source was not read.)
+// what its author knew of the documented behaviour of isSymmetric() and
+// all.equal(), without the help pages open, and held to R's answers for
+// 60,000 matrices near those limits; R's source was not read.)
 static int is_symmetric (const double *x, int n) {
 
   const double tol = 100 * 2.220446049250313e-16;

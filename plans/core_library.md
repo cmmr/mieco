@@ -238,11 +238,11 @@ Found while making functions native ([core_call.md](core_call.md)):
 | R function | Stands before |
 |:--|:--|
 | `stats::hclust()` | done 2026-12-25: `hclust_tree()` ([core_hclust.md](core_hclust.md)), which R's `dist_clust()` takes too. `cross_assoc.r`, `coda_dendrogram.r`, `icamp.r` and `abundance_heatmap.r` still call R's |
-| `philr_tree()` (R code that cuts the tree, with a dozen messages of its own) | `mpd`, `mntd`, `beta_mpd`, `beta_mntd`, their weighted forms and `philr_distance`: nine metrics, and so `alpha_div()` and `beta_div()` |
+| done 2026-12-25 (`mi_cut_tree()`, `frame_taxa.c`): `philr_tree()` (R code that cuts the tree) | `mpd`, `mntd`, `beta_mpd`, `beta_mntd`, their weighted forms and `philr_distance`: nine metrics, and so `alpha_div()` and `beta_div()` |
 | `match.arg()`'s own message | done 2026-12-25: `norm_id()` raises mieco's own |
 | `message()` through `say_auto()` | done 2026-12-25: `mi_message()` |
-| `dist_vector()` (a `taxa_dm` in any form) | `beta_mpd`, `beta_mntd` |
-| `match_metric()` | `alpha_div()`, `beta_div()`, once their metrics are native |
+| `dist_vector()` (a `taxa_dm` in any form) | done 2026-12-25: `mi_dist_read()` |
+| `match_metric()` | done 2026-12-25: `metrics.c` |
 | `format()` of a number, under `options(digits=)` | titles with `q` or `theta` |
 
 ### 4. R's statistics used by the R code itself
@@ -933,3 +933,29 @@ For the owner; none is settled.
     kernels that add in long doubles would differ from R there.
   Still out: tree metrics and dispatch, linear algebra and fits, and
   the formulas' team B.
+- 2026-12-25: **tree metrics and dispatch, and linear algebra, merged.**
+  - All 32 alpha and 59 beta metrics, `alpha_div()` and `beta_div()`
+    are native ([core_call.md](core_call.md)): `philr_tree()`,
+    `dist_vector()` and `match_metric()` ported from mieco's own R, and
+    `isSymmetric()` written from its documented behaviour.
+  - **Linear algebra, fits and searches**
+    ([core_linalg.md](core_linalg.md)): `qr()` and all that is made of
+    it, `lm.fit()`, `chol()`, `chol2inv()`, `backsolve()`, `solve()`,
+    eigenvalues, `glm.fit()` (logistic; Gamma with the identity link),
+    `uniroot()`, `optimize()`: R's bits on the reference BLAS, in 20,000
+    designs and 25,000 GLMs. LINPACK (public domain) and LAPACK 3.12.0
+    (BSD-3) ported; R's column rule in `qr()` from `?qr` and outputs;
+    `glm.fit()` and Brent's two methods written anew. `eigen()` with
+    vectors and `svd()` are the core's own, to 1e-13 and a sign rule.
+    Nine R files take them, 7,766 calls the same. **The core's own
+    arithmetic is the definition**: R on OpenBLAS, MKL or Accelerate
+    differs from it in the last digits.
+  - On the merged tree: the build tier, 57,628 results; Python, 637;
+    the core's test, also under the sanitizers.
+  - **Open, for the owner** (each plan file has its list): the unswitched
+    functions that would move by about 1e-14 (`ancombc`, `procrustes`,
+    `phate`, `coinertia`, the F-tests of `alpha_tests.r`, the p-values of
+    the Wilcoxon and t helpers); one QR in the core (`feature_lm.c`'s
+    own adds in long doubles); `da_tests.c`'s own variance and quantile;
+    `power.r` needs the noncentral t and F.
+  Still out: the formulas' team B.

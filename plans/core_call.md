@@ -485,12 +485,16 @@ extension module. Layout as in core_library.md: `pyproject.toml` and
 
   One function of R's own stood in the way, `isSymmetric()`: what differences
   between a matrix and its transpose are rounding. `is_symmetric()`
-  (`frame_taxa.c`) is written from its help page and `all.equal()`'s, and from
-  its answers: the same as R's 3.6.3, 4.3.3 and 4.5.2 for 60,000 matrices near
+  (`frame_taxa.c`) is written from the documented behaviour of it and of
+  `all.equal()` as its author knew it (the help pages were not open; R's
+  source was not read), and from its answers: the same as R's 3.6.3, 4.3.3 and 4.5.2 for 60,000 matrices near
   its limits, 20,000 of them in the validation tier.
   - **Not tested alike:** an object whose own tree or table is damaged (a moxi
     object without matrices) stops R's binding before the core has checked
     `clust`, which `beta_mpd()` and the like check first.
+- 2026-12-25: **every alpha and beta metric and both wrappers are
+  native**: 93 functions, in R and in Python (637 tests). With `clust`
+  native too, nothing of the two families is left to R.
 
 
 ## Python, as built
