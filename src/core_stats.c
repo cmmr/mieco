@@ -86,8 +86,6 @@ SEXP C_core_stats (SEXP sexp_fn, SEXP sexp_x, SEXP sexp_y, SEXP sexp_opts) {
   if (IS("mad"))           return ScalarReal(mi_mad(x, n, scratch(N)));
   if (IS("bw.nrd0"))       return ScalarReal(mi_bw_nrd0(x, n, scratch(N)));
   if (IS("mean_trim"))     return ScalarReal(mi_mean_trim(x, n, o[0], scratch(N)));
-  if (IS("native"))        return ScalarLogical(mi_sums_native());
-  if (IS("try"))           return ScalarReal(mi_sums_try(o[0] != 0, (int) o[1], x, y, len));   // soft, what
 
   if (IS("scale")) {                                       // center, scale
     static const char *const NAMES[] = { "x", "center", "scale" };

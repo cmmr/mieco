@@ -2,7 +2,7 @@
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
 // P-values adjusted for multiple comparisons, as R's p.adjust() gives
-// them, bit for bit.
+// them, bit for bit ('BY' within a rounding: its sum of 1 / i).
 //
 // Written from the methods' definitions (no code was ported): Bonferroni;
 // Holm (1979, Scandinavian Journal of Statistics 6:65-70); Hochberg (1988,
@@ -27,25 +27,11 @@ int mi_p_adjust_method (const char *name) {
   return -1;
 }
 
-// 1 + 1/2 + ... + 1/n as R adds it up: in the 64 bits of an x86 long
-// double, whatever this platform's is. s + e is the sum, e below half a
-// unit of s; each addition's result is rounded to 64 bits, 2^-11 of the
-// unit of s.
+// 1 + 1/2 + ... + 1/n.
 static double harmonic (double n) {
-  double s = 0, e = 0;
-  for (double i = 1; i <= n; i++) {
-    double x = 1 / i;
-    double t = s + x, z = t - s;
-    double r = (s - (t - z)) + (x - z);        // s + x = t + r exactly
-    r += e;                                    // Exact: few bits.
-    s = t + r;
-    e = r - (s - t);
-    int k;
-    (void) frexp(s, &k);
-    double big = ldexp(1.5, k - 64 + 52);      // Whose unit is 2^(k - 64).
-    e = (e + big) - big;
-  }
-  return s + e;
+  mi_sum_t s = { 0, 0 };
+  for (double i = 1; i <= n; i++) mi_sum_add(&s, 1 / i);
+  return mi_sum_get(s);
 }
 
 size_t mi_p_adjust_wlen (int len) {

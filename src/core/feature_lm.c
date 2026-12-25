@@ -70,9 +70,9 @@ void flm_decompose(
     double       *c = a + (size_t) n * j;
     if (rows) for (int i = 0; i < n; i++) c[i] = x[rows[i]];
     else      memcpy(c, x, (size_t) n * sizeof(double));
-    long double ss = 0;
-    for (int i = 0; i < n; i++) ss += (long double) c[i] * c[i];
-    ref[j]   = sqrtl(ss);
+    mi_sum_t ss = { 0, 0 };
+    for (int i = 0; i < n; i++) mi_sum_add(&ss, c[i] * c[i]);
+    ref[j]   = sqrt(mi_sum_get(ss));
     if (ref[j] == 0) ref[j] = 1;
     piv[j]   = j;
     qraux[j] = 0;
@@ -87,9 +87,9 @@ void flm_decompose(
     // Limited pivoting: move near-collinear columns to the end.
     for (;;) {
       double *c = a + (size_t) n * l;
-      long double ss = 0;
-      for (int i = l; i < n; i++) ss += (long double) c[i] * c[i];
-      if ((double) sqrtl(ss) >= ref[l] * tol) break;
+      mi_sum_t ss = { 0, 0 };
+      for (int i = l; i < n; i++) mi_sum_add(&ss, c[i] * c[i]);
+      if (sqrt(mi_sum_get(ss)) >= ref[l] * tol) break;
 
       double *tmp = q->work;      // n scratch
       memcpy(tmp, c, (size_t) n * sizeof(double));
@@ -112,9 +112,9 @@ void flm_decompose(
     if (l == n - 1) { qraux[l] = 0; continue; }
 
     double *c = a + (size_t) n * l;
-    long double ss = 0;
-    for (int i = l; i < n; i++) ss += (long double) c[i] * c[i];
-    double nrmxl = (double) sqrtl(ss);
+    mi_sum_t ss = { 0, 0 };
+    for (int i = l; i < n; i++) mi_sum_add(&ss, c[i] * c[i]);
+    double nrmxl = sqrt(mi_sum_get(ss));
     if (nrmxl == 0) { qraux[l] = 0; continue; }
     if (c[l] != 0) nrmxl = copysign(nrmxl, c[l]);
 
@@ -123,9 +123,9 @@ void flm_decompose(
 
     for (int j = l + 1; j < p; j++) {
       double *cj = a + (size_t) n * j;
-      long double d = 0;
-      for (int i = l; i < n; i++) d += (long double) c[i] * cj[i];
-      double t = (double) (-d / c[l]);
+      mi_sum_t d = { 0, 0 };
+      for (int i = l; i < n; i++) mi_sum_add(&d, c[i] * cj[i]);
+      double t = -mi_sum_get(d) / c[l];
       for (int i = l; i < n; i++) cj[i] += t * c[i];
     }
 
@@ -145,10 +145,10 @@ void flm_decompose(
     for (int i = 0; i < p; i++) ri[i + (size_t) p * j] = 0;
     ri[j + (size_t) p * j] = 1 / a[j + (size_t) n * j];
     for (int i = j - 1; i >= 0; i--) {
-      long double s = 0;
+      double s = 0;
       for (int k = i + 1; k <= j; k++)
-        s += (long double) a[i + (size_t) n * k] * ri[k + (size_t) p * j];
-      ri[i + (size_t) p * j] = (double) (-s / a[i + (size_t) n * i]);
+        s += a[i + (size_t) n * k] * ri[k + (size_t) p * j];
+      ri[i + (size_t) p * j] = -s / a[i + (size_t) n * i];
     }
   }
 
@@ -165,17 +165,17 @@ void flm_decompose(
       for (int r = rank - 1; r >= 0; r--) {
         if (qraux[r] == 0) continue;
         const double *u = a + (size_t) n * r;
-        long double d = (long double) qraux[r] * v[r];
-        for (int i = r + 1; i < n; i++) d += (long double) u[i] * v[i];
-        double t = (double) (-d / qraux[r]);
+        mi_sum_t d = { qraux[r] * v[r], 0 };
+        for (int i = r + 1; i < n; i++) mi_sum_add(&d, u[i] * v[i]);
+        double t = -mi_sum_get(d) / qraux[r];
         v[r] += t * qraux[r];
         for (int i = r + 1; i < n; i++) v[i] += t * u[i];
       }
     }
     for (int i = 0; i < n; i++) {
-      long double s = 0;
-      for (int k = 0; k < rank; k++) { double v = q->q1[i + (size_t) n * k]; s += (long double) v * v; }
-      q->h[i] = (double) s;
+      double s = 0;
+      for (int k = 0; k < rank; k++) { double v = q->q1[i + (size_t) n * k]; s += v * v; }
+      q->h[i] = s;
     }
   }
 }
@@ -195,9 +195,9 @@ void flm_fit(const flm_t *q, const double *y, double *qty, double *coef, double 
   for (int l = 0; l < rank; l++) {
     if (q->qraux[l] == 0) continue;
     const double *u = a + (size_t) n * l;
-    long double d = (long double) q->qraux[l] * qty[l];
-    for (int i = l + 1; i < n; i++) d += (long double) u[i] * qty[i];
-    double t = (double) (-d / q->qraux[l]);
+    mi_sum_t d = { q->qraux[l] * qty[l], 0 };
+    for (int i = l + 1; i < n; i++) mi_sum_add(&d, u[i] * qty[i]);
+    double t = -mi_sum_get(d) / q->qraux[l];
     qty[l] += t * q->qraux[l];
     for (int i = l + 1; i < n; i++) qty[i] += t * u[i];
   }
@@ -205,17 +205,17 @@ void flm_fit(const flm_t *q, const double *y, double *qty, double *coef, double 
   // Back substitution: R b = (Q'y)[1:rank].
   double *b = q->work + n;   // p scratch (after flm_decompose's use)
   for (int i = rank - 1; i >= 0; i--) {
-    long double s = qty[i];
-    for (int k = i + 1; k < rank; k++) s -= (long double) a[i + (size_t) n * k] * b[k];
-    b[i] = (double) (s / a[i + (size_t) n * i]);
+    double s = qty[i];
+    for (int k = i + 1; k < rank; k++) s -= a[i + (size_t) n * k] * b[k];
+    b[i] = s / a[i + (size_t) n * i];
   }
 
   for (int j = 0; j < p; j++) coef[j] = NAN;
   for (int j = 0; j < rank; j++) coef[q->pivot[j]] = b[j];
 
-  long double ss = 0;
-  for (int i = rank; i < n; i++) ss += (long double) qty[i] * qty[i];
-  *rss = (double) ss;
+  mi_sum_t ss = { 0, 0 };
+  for (int i = rank; i < n; i++) mi_sum_add(&ss, qty[i] * qty[i]);
+  *rss = mi_sum_get(ss);
 }
 
 
@@ -231,9 +231,9 @@ void flm_resid(const flm_t *q, const double *qty, double *resid) {
   for (int r = rank - 1; r >= 0; r--) {
     if (q->qraux[r] == 0) continue;
     const double *u = q->a + (size_t) n * r;
-    long double d = (long double) q->qraux[r] * resid[r];
-    for (int i = r + 1; i < n; i++) d += (long double) u[i] * resid[i];
-    double t = (double) (-d / q->qraux[r]);
+    mi_sum_t d = { q->qraux[r] * resid[r], 0 };
+    for (int i = r + 1; i < n; i++) mi_sum_add(&d, u[i] * resid[i]);
+    double t = -mi_sum_get(d) / q->qraux[r];
     resid[r] += t * q->qraux[r];
     for (int i = r + 1; i < n; i++) resid[i] += t * u[i];
   }
@@ -260,9 +260,9 @@ void flm_se(
   if (se_type == 0) {
     double s2 = rss / (n - rank);
     for (int k = 0; k < rank; k++) {
-      long double s = 0;
-      for (int m = k; m < rank; m++) { double v = ri[k + (size_t) p * m]; s += (long double) v * v; }
-      se[q->pivot[k]] = sqrt(s2 * (double) s);
+      double s = 0;
+      for (int m = k; m < rank; m++) { double v = ri[k + (size_t) p * m]; s += v * v; }
+      se[q->pivot[k]] = sqrt(s2 * s);
     }
     return;
   }
@@ -271,17 +271,17 @@ void flm_se(
 
   // Var(b_k) = sum_j A_kj^2 w_j, A = R^-1 Q1'.
   for (int k = 0; k < rank; k++) {
-    long double v = 0;
+    mi_sum_t v = { 0, 0 };
     for (int j = 0; j < n; j++) {
-      long double akj = 0;
+      double akj = 0;
       for (int m = k; m < rank; m++)
-        akj += (long double) ri[k + (size_t) p * m] * q->q1[j + (size_t) n * m];
+        akj += ri[k + (size_t) p * m] * q->q1[j + (size_t) n * m];
       double e = resid[j];
       double w = e * e;
       if (se_type == 2) { double d = 1 - q->h[j]; w /= d * d; }
-      v += akj * akj * w;
+      mi_sum_add(&v, akj * akj * w);
     }
-    se[q->pivot[k]] = sqrt((double) v);
+    se[q->pivot[k]] = sqrt(mi_sum_get(v));
   }
 }
 

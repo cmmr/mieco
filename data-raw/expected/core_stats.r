@@ -4,10 +4,32 @@
 #
 #   Rscript data-raw/expected/core_stats.r   # writes src/core/tests/stats_values.h
 #
-# Run it on x86-64 (long doubles of 64 bits): R's sums there are what the
-# core gives everywhere. R 4.3.3 wrote the file.
+# The core's sums are compensated sums of doubles (src/core/sum.h), so they
+# are written out here in R's own doubles, one operation at a time, and
+# checked against R's sum(), var() and so on, whose last bit depends on the
+# machine's long doubles. The rest are R's results (4.3.3 wrote the file).
 
-stopifnot(identical(.Machine$longdouble.digits, 64L))
+csum <- function (x) {                       # The sum, and what it lost.
+  s <- c <- 0
+  for (v in x) { t <- s + v; z <- t - s; c <- c + ((s - (t - z)) + (v - z)); s <- t }
+  c(s, c)
+}
+total <- function (x) sum_of(csum(x))
+sum_of <- function (s) s[[1]] + s[[2]]
+over <- function (s, n) {                    # Over n, rounded once.
+  q <- sum_of(s) / n
+  if (q == 0) return(q)
+  half <- function (a) { t <- 134217729 * a; t - (t - a) }
+  p <- q * n; qh <- half(q); nh <- half(n); ql <- q - qh; nl <- n - nh
+  e <- ((qh * nh - p) + qh * nl + ql * nh) + ql * nl
+  q + (((s[[1]] - p) - e) + s[[2]]) / n
+}
+avg   <- function (x) over(csum(x), length(x))
+cross <- function (x, y) csum((x - avg(x)) * (y - avg(y)))
+cov2  <- function (x, y) over(cross(x, y), length(x) - 1)
+cor2  <- function (x, y) sum_of(cross(x, y)) / sqrt(sum_of(cross(x, x)) * sum_of(cross(y, y)))
+near_r <- function (x, y) { stopifnot(abs(x - y) <= 2e-15 * abs(y)); x }
+
 set.seed(7)
 n <- 24L
 V <- list(
@@ -17,12 +39,18 @@ num <- function (x) ifelse(is.na(x), 'NAN', formatC(x, digits = 17, format = 'g'
 
 quiet <- suppressWarnings
 exact <- function (x, y) c(
-  sum = sum(x), mean = mean(x), var = stats::var(x), sd = stats::sd(x), cov = stats::cov(x, y), cor = stats::cor(x, y),
-  cormat = stats::cor(cbind(x, y))[1, 2], pair = stats::cor(cbind(x, y), use = 'pair')[1, 2],
-  wmean = stats::weighted.mean(x, abs(y)), scale = scale(x)[[5]], colmean = colMeans(cbind(x))[[1]],
-  cumsum = cumsum(x)[[17]], median = stats::median(x), mad = stats::mad(x), q10 = stats::quantile(x, 0.1, names = FALSE),
+  near_r(
+    c(sum = total(x), mean = avg(x), var = cov2(x, x), sd = sqrt(cov2(x, x)), cov = cov2(x, y), cor = cor2(x, y),
+      cormat = cor2(x, y), pair = cor2(x, y), wmean = total(x * abs(y)) / total(abs(y)),
+      scale = (x[[5]] - avg(x)) / sqrt(over(csum((x - avg(x))^2), length(x) - 1)), colmean = avg(x), cumsum = total(x[1:17]),
+      spearman = cor2(rank(x), rank(y))),
+    c(sum(x), mean(x), stats::var(x), stats::sd(x), stats::cov(x, y), stats::cor(x, y),
+      stats::cor(cbind(x, y))[1, 2], stats::cor(cbind(x, y), use = 'pair')[1, 2],
+      stats::weighted.mean(x, abs(y)), scale(x)[[5]], colMeans(cbind(x))[[1]], cumsum(x)[[17]],
+      stats::cor(x, y, method = 'spearman'))),
+  median = stats::median(x), mad = stats::mad(x), q10 = stats::quantile(x, 0.1, names = FALSE),
   q75 = stats::quantile(x, 0.75, names = FALSE), kendall = stats::cor(x, y, method = 'kendall'),
-  spearman = stats::cor(x, y, method = 'spearman'), kruskal = unname(stats::kruskal.test(x, rep(1:3, 8))$statistic),
+  kruskal = unname(stats::kruskal.test(x, rep(1:3, 8))$statistic),
   t = unname(stats::t.test(x, y)$statistic), bw = stats::bw.nrd0(x) )
 near <- function (x, y) c(
   t_p = stats::t.test(x, y)$p.value, t_hi = stats::t.test(x, y)$conf.int[[2]], t1_p = stats::t.test(x[1:7], mu = 0.5)$p.value,
@@ -52,8 +80,9 @@ writeLines(con = 'src/core/tests/stats_values.h', c(
   '// Licensed under the MIT License: https://opensource.org/license/mit',
   '//',
   '// Written by data-raw/expected/core_stats.r: do not edit. Vectors, and what',
-  '// R 4.3.3 on x86-64 makes of one (x), or two (y): `bits`, the same bits are',
-  '// expected on every platform; else within a few units in the last place.',
+  '// is made of one (x), or two (y): `bits`, by compensated sums of doubles, of',
+  '// which the same bits are expected on every platform; else by R 4.3.3, within',
+  '// a few units in the last place.',
   '',
   sprintf('#define STATS_N %d', n),
   sprintf('static const double STATS_X[%d][STATS_N] = {', length(V)),

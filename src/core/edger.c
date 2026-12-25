@@ -73,9 +73,9 @@ typedef struct {
 static ed_t ED;
 
 static double ed_dev (const double *y, const double *mu, int n, double phi) {
-  long double t = 0;
-  for (int i = 0; i < n; i++) t += egl_unit_dev(y[i], mu[i], phi);
-  return (double) t;
+  mi_sum_t t = { 0, 0 };
+  for (int i = 0; i < n; i++) mi_sum_add(&t, egl_unit_dev(y[i], mu[i], phi));
+  return mi_sum_get(t);
 }
 
 #define ED_PASS_AVE    0   // aveLogCPM
@@ -125,38 +125,38 @@ static void *ed_worker (void *arg) {
 
     // The adjusted unit deviances and df, at a.
     egl_leverage(s->des, mu, pw, h, gw);           // W at phi / a, either pass
-    long double sd = 0, sk = 0, dv = 0;
+    mi_sum_t sd = { 0, 0 }, sk = { 0, 0 }, dv = { 0, 0 };
     for (int i = 0; i < n; i++) {
       double ud = egl_unit_dev(y[i], mu[i], pw), ad = 0, ak = 0;
-      dv += ud;
+      mi_sum_add(&dv, ud);
       if (mu[i] > 0) {
         double E, V;
         egl_mtab_get(s->tab_m, mu[i] / s->a, &E, &V);
         ad = ud * 2 * E / V;
         ak = 2 * E * E / V * (1 - h[i]);
       }
-      sd += ad; sk += ak;
+      mi_sum_add(&sd, ad); mi_sum_add(&sk, ak);
       if (s->unit_d) {
         size_t z = g + (size_t) G * i;
         s->unit_d[z] = ad; s->unit_k[z] = ak; s->lev[z] = h[i]; s->fit[z] = mu[i];
       }
     }
-    s->s2[g] = (sk > 0) ? (double) (sd / sk) : NAN;
-    s->df[g] = (double) sk;
+    s->s2[g] = (mi_sum_get(sk) > 0) ? mi_sum_div(sd, mi_sum_get(sk)) : NAN;
+    s->df[g] = mi_sum_get(sk);
     if (s->pass == ED_PASS_S2) continue;
 
-    s->dev[g] = (double) dv;
+    s->dev[g] = mi_sum_get(dv);
 
     // The reduced models' deviances.
     for (int k = 0; k < s->K; k++) {
       egl_fit(&s->red[k], y, s->off, pw, NULL, yp, gw);
-      s->lr[g + (size_t) G * k] = ed_dev(y, yp, n, pw) - (double) dv;
+      s->lr[g + (size_t) G * k] = ed_dev(y, yp, n, pw) - mi_sum_get(dv);
     }
 
     // The coefficients with prior counts (predFC()).
-    long double ml = 0;
-    for (int i = 0; i < n; i++) ml += s->L[i];
-    double mL = (double) (ml / n);
+    mi_sum_t ml = { 0, 0 };
+    for (int i = 0; i < n; i++) mi_sum_add(&ml, s->L[i]);
+    double mL = mi_sum_div(ml, n);
     for (int i = 0; i < n; i++) {
       double pc = 0.125 * s->L[i] / mL;
       yp[i] = y[i] + pc;
@@ -225,9 +225,9 @@ static double ed_average (const double *ave, const double *s2, int G) {
   // Ties share the mean of their fits (approx(ties = mean) at each x).
   for (int i = 0; i < m; ) {
     int j = i;
-    long double t = 0;
-    while (j < m && x[j] == x[i]) t += f[j++];
-    for (int k = i; k < j; k++) f[k] = (double) (t / (j - i));
+    mi_sum_t t = { 0, 0 };
+    while (j < m && x[j] == x[i]) mi_sum_add(&t, f[j++]);
+    for (int k = i; k < j; k++) f[k] = mi_sum_div(t, j - i);
     i = j;
   }
   qsort(f, (size_t) m, sizeof(double), ed_cmp_dbl);
@@ -310,9 +310,9 @@ void edger_fit(
     for (int k = 0; k < m; k++) {
       int g = pt[k].i;
       da_table_column(&pp->tab, g, y);
-      long double t = 0;
-      for (int i = 0; i < n; i++) t += y[i];
-      if ((double) t >= 5) rows[n_top++] = g;
+      mi_sum_t t = { 0, 0 };
+      for (int i = 0; i < n; i++) mi_sum_add(&t, y[i]);
+      if (mi_sum_get(t) >= 5) rows[n_top++] = g;
     }
     if (n_top == 0)
       mi_input_error("counts", NULL, "Too few counts to estimate the dispersion: no feature among the most abundant has 5 or more.");

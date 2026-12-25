@@ -114,14 +114,14 @@ static void cq_lg_irls (cq_lg_t *F) {
 }
 
 static double cq_lg_dev (const cq_lg_t *F) {
-  long double d = 0;
+  mi_sum_t d = { 0, 0 };
   for (int i = 0; i < F->n; i++) {
     if (F->w[i] == 0) continue;
     double e = F->eta[i];
     double l1pe = e > 0 ? e + log1p(exp(-e)) : log1p(exp(e));
-    d += 2 * F->w[i] * (l1pe - F->y[i] * e);
+    mi_sum_add(&d, 2 * F->w[i] * (l1pe - F->y[i] * e));
   }
-  return (double) d;
+  return mi_sum_get(d);
 }
 
 static inline double cq_lg_x (const cq_lg_t *F, int i, int j) {
@@ -144,30 +144,30 @@ static void cq_lg_fit (cq_lg_t *F, double lambda, double tol) {
     double dmax_all = 0;
     for (int pass = 0; pass < 10000; pass++) {
       double dmax = 0;
-      long double sw = 0, sr = 0;
-      for (int i = 0; i < n; i++) { sw += F->W[i]; sr += F->W[i] * F->r[i]; }
-      if (sw > 0) {
-        double d = (double) (sr / sw);
+      mi_sum_t sw = { 0, 0 }, sr = { 0, 0 };
+      for (int i = 0; i < n; i++) { mi_sum_add(&sw, F->W[i]); mi_sum_add(&sr, F->W[i] * F->r[i]); }
+      if (mi_sum_get(sw) > 0) {
+        double d = mi_sum_div(sr, mi_sum_get(sw));
         F->b0 += d;
         for (int i = 0; i < n; i++) F->r[i] -= d;
-        if ((double) sw * d * d > dmax) dmax = (double) sw * d * d;
+        if (mi_sum_get(sw) * d * d > dmax) dmax = mi_sum_get(sw) * d * d;
       }
       for (int j = 0; j < q; j++) {
-        long double g = 0, xv = 0;
+        mi_sum_t g = { 0, 0 }, xv = { 0, 0 };
         for (int i = 0; i < n; i++) {
           if (F->W[i] == 0) continue;
           double x = cq_lg_x(F, i, j);
-          g += F->W[i] * x * F->r[i];
-          xv += F->W[i] * x * x;
+          mi_sum_add(&g, F->W[i] * x * F->r[i]);
+          mi_sum_add(&xv, F->W[i] * x * x);
         }
-        if (!(xv > 0)) continue;
-        double u = (double) g + (double) xv * F->beta[j];
-        double bn = fabs(u) <= lambda ? 0 : (u > 0 ? u - lambda : u + lambda) / (double) xv;
+        if (!(mi_sum_get(xv) > 0)) continue;
+        double u = mi_sum_get(g) + mi_sum_get(xv) * F->beta[j];
+        double bn = fabs(u) <= lambda ? 0 : (u > 0 ? u - lambda : u + lambda) / mi_sum_get(xv);
         double d = bn - F->beta[j];
         if (d != 0) {
           F->beta[j] = bn;
           for (int i = 0; i < n; i++) if (F->W[i] != 0) F->r[i] -= d * cq_lg_x(F, i, j);
-          if ((double) xv * d * d > dmax) dmax = (double) xv * d * d;
+          if (mi_sum_get(xv) * d * d > dmax) dmax = mi_sum_get(xv) * d * d;
         }
       }
       if (pass == 0) dmax_all = dmax;
@@ -182,15 +182,16 @@ static void cq_lg_fit (cq_lg_t *F, double lambda, double tol) {
 // and the intercept-only start.
 static void cq_lg_init (cq_lg_t *F) {
   int n = F->n, q = F->q;
-  long double sy = 0;
-  for (int i = 0; i < n; i++) sy += F->w[i] * F->y[i];
-  double ybar = (double) sy;
+  mi_sum_t sy = { 0, 0 };
+  for (int i = 0; i < n; i++) mi_sum_add(&sy, F->w[i] * F->y[i]);
+  double ybar = mi_sum_get(sy);
   for (int j = 0; j < q; j++) {
-    long double m = 0, v = 0;
-    for (int i = 0; i < n; i++) m += F->w[i] * F->Z[i + (size_t) n * j];
-    for (int i = 0; i < n; i++) { double d = F->Z[i + (size_t) n * j] - (double) m; v += F->w[i] * d * d; }
-    F->mu[j] = (double) m;
-    F->sd[j] = (double) v > 0 ? sqrt((double) v) : 1;
+    mi_sum_t m = { 0, 0 }, v = { 0, 0 };
+    for (int i = 0; i < n; i++) mi_sum_add(&m, F->w[i] * F->Z[i + (size_t) n * j]);
+    double mu = mi_sum_get(m);
+    for (int i = 0; i < n; i++) { double d = F->Z[i + (size_t) n * j] - mu; mi_sum_add(&v, F->w[i] * d * d); }
+    F->mu[j] = mu;
+    F->sd[j] = mi_sum_get(v) > 0 ? sqrt(mi_sum_get(v)) : 1;
     F->beta[j] = 0;
   }
   if (ybar <= 0) ybar = CQ_PMIN; else if (ybar >= 1) ybar = 1 - CQ_PMIN;
@@ -202,13 +203,13 @@ static void cq_lg_init (cq_lg_t *F) {
 // lambda_max: the largest |<x_j, y - ybar>|_w over the standardised columns.
 static double cq_lg_lmax (cq_lg_t *F) {
   int n = F->n;
-  long double sy = 0;
-  for (int i = 0; i < n; i++) sy += F->w[i] * F->y[i];
+  mi_sum_t sy = { 0, 0 };
+  for (int i = 0; i < n; i++) mi_sum_add(&sy, F->w[i] * F->y[i]);
   double lm = 0;
   for (int j = 0; j < F->q; j++) {
-    long double g = 0;
-    for (int i = 0; i < n; i++) g += F->w[i] * cq_lg_x(F, i, j) * (F->y[i] - (double) sy);
-    if (fabs((double) g) > lm) lm = fabs((double) g);
+    mi_sum_t g = { 0, 0 };
+    for (int i = 0; i < n; i++) mi_sum_add(&g, F->w[i] * cq_lg_x(F, i, j) * (F->y[i] - mi_sum_get(sy)));
+    if (fabs(mi_sum_get(g)) > lm) lm = fabs(mi_sum_get(g));
   }
   return lm;
 }
@@ -248,9 +249,9 @@ static void cq_logit_lasso (
   // CV: each fold's path on the same lambdas (stopping by the same rule,
   // predicting from its last fit beyond), the held-out deviance.
   for (int k = 1; k <= K; k++) {
-    long double tw = 0;
-    for (int i = 0; i < n; i++) if (fold[i] != k) tw += 1;
-    for (int i = 0; i < n; i++) F.w[i] = (fold[i] != k) ? 1.0 / (double) tw : 0;
+    double tw = 0;
+    for (int i = 0; i < n; i++) if (fold[i] != k) tw++;
+    for (int i = 0; i < n; i++) F.w[i] = (fold[i] != k) ? 1.0 / tw : 0;
     cq_lg_init(&F);
     double prev = 0;
     int stopped = 0;
@@ -270,19 +271,19 @@ static void cq_logit_lasso (
     }
   }
   for (int l = 0; l < Lf; l++) {
-    long double s = 0;
+    double s = 0;
     for (int k = 1; k <= K; k++) {
-      long double d = 0; int m = 0;
+      mi_sum_t d = { 0, 0 }; int m = 0;
       for (int i = 0; i < n; i++) {
         if (fold[i] != k) continue;
         double p = cvp[i + (size_t) n * l];
         if (p < CQ_PMIN) p = CQ_PMIN; else if (p > 1 - CQ_PMIN) p = 1 - CQ_PMIN;
-        d += -2 * (y[i] * log(p) + (1 - y[i]) * log(1 - p));
+        mi_sum_add(&d, -2 * (y[i] * log(p) + (1 - y[i]) * log(1 - p)));
         m++;
       }
-      if (m) s += d;   // fold-size-weighted mean of the folds' means
+      if (m) s += mi_sum_get(d);   // fold-size-weighted mean of the folds' means
     }
-    cvm[l] = (double) (s / n);
+    cvm[l] = s / n;
   }
   int best = 0;
   for (int l = 1; l < Lf; l++) if (cvm[l] < cvm[best]) best = l;
@@ -347,7 +348,7 @@ static void cq_qfun (const cq_t *s, const double *qw, double pi, double Li, doub
 // The corrected value of y, from the original (qo) and batch-free (qc)
 // functions.
 static double cq_match (double y, const double *qo, const double *qc, int K, double tol) {
-  long double s = 0;
+  double s = 0;
   int m = 0, below = -1;
   double eq = tol * (y > 1 ? y : 1);
   for (int k = 0; k < K; k++) {
@@ -480,13 +481,13 @@ static void cq_taxon (const cq_t *s, int j, double *buf, int *ibuf) {
     }
     if ((lasso || comp) && c > 0 && keep) {
       // Standardised: a column constant on the subset can't be scaled.
-      long double mu = 0, v = 0;
-      for (int a = 0; a < m; a++) mu += s->X[rows[a] + (size_t) n * c];
-      mu /= m;
-      for (int a = 0; a < m; a++) { double d = s->X[rows[a] + (size_t) n * c] - (double) mu; v += d * d; }
-      double sd = (m > 1) ? sqrt((double) (v / (m - 1))) : 0;
+      mi_sum_t mu = { 0, 0 }, v = { 0, 0 };
+      for (int a = 0; a < m; a++) mi_sum_add(&mu, s->X[rows[a] + (size_t) n * c]);
+      double mean = mi_sum_div(mu, m);
+      for (int a = 0; a < m; a++) { double d = s->X[rows[a] + (size_t) n * c] - mean; mi_sum_add(&v, d * d); }
+      double sd = (m > 1) ? sqrt(mi_sum_div(v, m - 1)) : 0;
       if (!(sd > 0)) keep = 0;
-      cen[p] = (double) mu; scl[p] = sd;
+      cen[p] = mean; scl[p] = sd;
     }
     else { cen[p] = 0; scl[p] = 1; }
     if (keep) cols[p++] = c;
@@ -507,18 +508,18 @@ static void cq_taxon (const cq_t *s, int j, double *buf, int *ibuf) {
     double *Q = Qs;    // m x p: orthonormal columns kept so far
     int pk = 0;
     for (int b = 0; b < p; b++) {
-      long double n0 = 0, n1 = 0;
+      mi_sum_t n0 = { 0, 0 }, n1 = { 0, 0 };
       double *col = Xs + (size_t) m * b;
-      for (int a = 0; a < m; a++) n0 += col[a] * col[a];
+      for (int a = 0; a < m; a++) mi_sum_add(&n0, col[a] * col[a]);
       for (int a = 0; a < m; a++) G[a] = col[a];
       for (int t = 0; t < pk; t++) {
-        long double d = 0;
-        for (int a = 0; a < m; a++) d += Q[a + (size_t) m * t] * G[a];
-        for (int a = 0; a < m; a++) G[a] -= (double) d * Q[a + (size_t) m * t];
+        mi_sum_t d = { 0, 0 };
+        for (int a = 0; a < m; a++) mi_sum_add(&d, Q[a + (size_t) m * t] * G[a]);
+        for (int a = 0; a < m; a++) G[a] -= mi_sum_get(d) * Q[a + (size_t) m * t];
       }
-      for (int a = 0; a < m; a++) n1 += G[a] * G[a];
-      if (!(n1 > 1e-14 * (n0 > 0 ? n0 : 1)) || pk >= m) continue;
-      double nn = sqrt((double) n1);
+      for (int a = 0; a < m; a++) mi_sum_add(&n1, G[a] * G[a]);
+      if (!(mi_sum_get(n1) > 1e-14 * (mi_sum_get(n0) > 0 ? mi_sum_get(n0) : 1)) || pk >= m) continue;
+      double nn = sqrt(mi_sum_get(n1));
       for (int a = 0; a < m; a++) Q[a + (size_t) m * pk] = G[a] / nn;
       if (pk != b) {
         memcpy(Xs + (size_t) m * pk, col, (size_t) m * sizeof(double));

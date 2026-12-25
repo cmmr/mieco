@@ -84,9 +84,10 @@ static void wilcox_dist_total(int np, const int *M, const int *Nn, int N, double
     int    mn  = M[j] * Nn[j];
     size_t off = (size_t) k * w + (size_t) k * (k - 1) / 2;  // W = sum - k (k - 1) / 2
     double *pp = out[j];
-    long double tot = 0;
-    for (int u = 0; u <= mn; u++) tot += f[off + u];
-    for (int u = 0; u <= mn; u++) pp[u] = (double) (f[off + u] / tot);
+    mi_sum_t tot = { 0, 0 };
+    for (int u = 0; u <= mn; u++) mi_sum_add(&tot, f[off + u]);
+    double all = mi_sum_get(tot);
+    for (int u = 0; u <= mn; u++) pp[u] = f[off + u] / all;
   }
 }
 
@@ -130,9 +131,10 @@ void signrank_dist(int np, const int *N, int nmax, double **out) {
       if (N[j] != k) continue;
       size_t top = (size_t) k * (k + 1) / 2;
       double *pp = out[j];
-      long double tot = 0;
-      for (size_t s = 0; s <= top; s++) tot += f[s];
-      for (size_t s = 0; s <= top; s++) pp[s] = (double) (f[s] / tot);
+      mi_sum_t tot = { 0, 0 };
+      for (size_t s = 0; s <= top; s++) mi_sum_add(&tot, f[s]);
+      double all = mi_sum_get(tot);
+      for (size_t s = 0; s <= top; s++) pp[s] = f[s] / all;
     }
   }
 }

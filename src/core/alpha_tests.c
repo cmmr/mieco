@@ -39,6 +39,7 @@
 //                  or of their average ranks (Spearman's).
 
 #include "alpha_tests.h"
+#include "stats.h"
 
 
 typedef struct { double v; int i; } at_pair_t;
@@ -300,16 +301,14 @@ static void *hl_worker (void *arg) {
     qsort(w.b, (size_t) nb, sizeof(double), cmp_double);
 
     // The median, as R's median(): the mean of the two middle values
-    // (long double, refined) when there are an even number.
+    // when there are an even number.
     double N    = (double) na * nb;
     double half = floor((N + 1) / 2);
     double v1   = hl_select(&w, na, nb, half);
     if (fmod(N, 2) == 1) out[0] = v1;
     else {
       double v2 = hl_select(&w, na, nb, half + 1);
-      long double s = ((long double) v1 + v2) / 2;
-      if (mi_isfinite((double) s)) s += ((v1 - s) + (v2 - s)) / 2;
-      out[0] = (double) s;
+      out[0] = (v1 + v2) / 2;
     }
 
     for (int e = 0; e < 2; e++) {
@@ -473,9 +472,7 @@ static void *wa_worker (void *arg) {
     if (fmod(N, 2) == 1) out[0] = v1;
     else {
       double v2 = wa_select(&w, k, half + 1);
-      long double s = ((long double) v1 + v2) / 2;
-      if (mi_isfinite((double) s)) s += ((v1 - s) + (v2 - s)) / 2;
-      out[0] = (double) s;
+      out[0] = (v1 + v2) / 2;
     }
 
     for (int e = 0; e < 2; e++) {
@@ -543,26 +540,11 @@ static void alm_xtxi (const flm_t *q, int p, int m, int c, double *vc) {
   int rank = q->rank;
   const double *ri = q->rinv;
   for (int a = 0; a < rank; a++) for (int b = 0; b < rank; b++) {
-    long double s = 0;
+    double s = 0;
     for (int k = (a > b ? a : b); k < rank; k++)
-      s += (long double) ri[a + (size_t) p * k] * ri[b + (size_t) p * k];
-    vc[c + (size_t) m * (q->pivot[a] + (size_t) p * q->pivot[b])] = (double) s;
+      s += ri[a + (size_t) p * k] * ri[b + (size_t) p * k];
+    vc[c + (size_t) m * (q->pivot[a] + (size_t) p * q->pivot[b])] = s;
   }
-}
-
-
-// R's mean(): the long double mean, refined by the mean of the residuals.
-static double alm_rmean (const double *x, int n) {
-  if (n == 0) return NAN;
-  long double s = 0;
-  for (int i = 0; i < n; i++) s += x[i];
-  s /= n;
-  if (mi_isfinite((double) s)) {
-    long double t = 0;
-    for (int i = 0; i < n; i++) t += (x[i] - s);
-    s += t / n;
-  }
-  return (double) s;
 }
 
 
@@ -589,7 +571,7 @@ static void *alm_worker (void *arg) {
     int n_obs = 0;
     for (int i = 0; i < n; i++) if (!mi_isnan(y[i])) { rows[n_obs] = i; yo[n_obs++] = y[i]; }
     alm_nobs[c] = n_obs;
-    alm_mean[c] = alm_rmean(yo, n_obs);
+    alm_mean[c] = mi_mean(yo, (size_t) n_obs, 0);
 
     for (int j = 0; j < p; j++) {
       alm_coef[c + (size_t) m * j] = NAN;
@@ -602,9 +584,9 @@ static void *alm_worker (void *arg) {
 
     // No columns: every value is a residual.
     if (p == 0) {
-      long double s = 0;
-      for (int i = 0; i < n_obs; i++) s += (long double) yo[i] * yo[i];
-      alm_rss[c] = (double) s;
+      mi_sum_t s = { 0, 0 };
+      for (int i = 0; i < n_obs; i++) mi_sum_add(&s, yo[i] * yo[i]);
+      alm_rss[c] = mi_sum_get(s);
       continue;
     }
 
@@ -707,7 +689,7 @@ static size_t amm_doubles (int n, int p, int J) {
     + 2 * (size_t) p * p + 2 * (size_t) p + 8;
 }
 
-static long double *amm_ld;     // per thread: J + 1
+static mi_sum_t    *amm_acc;    // per thread: J + 1
 static int         *amm_imem;   // per thread: n + J + 2
 
 static void *amm_worker (void *arg) {
@@ -729,7 +711,7 @@ static void *amm_worker (void *arg) {
   double *df   = mem;  mem += p;
   double *amat = mem;
 
-  long double *acc = amm_ld + (size_t) thread_i * ((size_t) J + 1);
+  mi_sum_t *acc = amm_acc + (size_t) thread_i * ((size_t) J + 1);
   int *grp = amm_imem + (size_t) thread_i * ((size_t) n + J + 2);
   int *map = grp + n + 1;
 
@@ -756,7 +738,7 @@ static void *amm_worker (void *arg) {
 
     amm_nobs[c]  = n_obs;
     amm_ngrp[c]  = Jo;
-    amm_mean[c]  = alm_rmean(yo, n_obs);
+    amm_mean[c]  = mi_mean(yo, (size_t) n_obs, 0);
     amm_theta[c] = amm_sigma[c] = amm_dev[c] = amm_dev0[c] = NAN;
     for (int k = 0; k < p; k++) {
       amm_coef[c + (size_t) m * k] = amm_df[c + (size_t) m * k] = NAN;
@@ -838,7 +820,7 @@ void alpha_lmm_fits(
   amm_dev0  = res->deviance0;
   amm_reml  = reml;
   amm_mem   = (double *)      mi_alloc((size_t) nt * amm_doubles(n, p, J), sizeof(double));
-  amm_ld    = alloc_ldouble((size_t) nt * ((size_t) J + 1));
+  amm_acc   = mi_alloc_sums((size_t) nt * ((size_t) J + 1));
   amm_imem  = (int *)         mi_alloc((size_t) nt * ((size_t) n + J + 2), sizeof(int));
 
   run_parallel(amm_worker, nt, m < 100 ? 100 : m);
@@ -854,22 +836,10 @@ static double       *ac_r, *ac_mem;
 static at_pair_t    *ac_pairs;
 static int          *ac_nobs;
 
-// Pearson's r of u and v (k values): centred sums, long double.
+// Pearson's r of u and v (k values); NaN if either is constant.
 static double pearson (const double *u, const double *v, int k) {
-  if (k < 2) return NAN;
-  long double su = 0, sv = 0;
-  for (int i = 0; i < k; i++) { su += u[i]; sv += v[i]; }
-  long double mu = su / k, mv = sv / k;
-  long double suu = 0, svv = 0, suv = 0;
-  for (int i = 0; i < k; i++) {
-    long double a = u[i] - mu, b = v[i] - mv;
-    suu += a * a; svv += b * b; suv += a * b;
-  }
-  if (!(suu > 0) || !(svv > 0)) return NAN;
-  double r = (double) (suv / sqrtl(suu * svv));
-  if (r > 1) r = 1;
-  if (r < -1) r = -1;
-  return r;
+  double r = mi_cor(u, v, (size_t) k);
+  return mi_isnan(r) ? NAN : r;
 }
 
 static void *ac_worker (void *arg) {

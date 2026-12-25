@@ -130,11 +130,11 @@ static void lf_column (const lf_table_t *t, int f, double *y) {
   for (int s = 0; s < n; s++) y[s] *= t->mul[s];
 
   // numerical_values(): a (nearly) constant feature is rounded.
-  long double m = 0, v = 0;
-  for (int s = 0; s < n; s++) m += y[s];
-  m /= n;
-  for (int s = 0; s < n; s++) v += (y[s] - m) * (y[s] - m);
-  double mean = (double) m, sd = sqrt((double) (v / n));
+  mi_sum_t m = { 0, 0 }, v = { 0, 0 };
+  for (int s = 0; s < n; s++) mi_sum_add(&m, y[s]);
+  double mean = mi_sum_div(m, n);
+  for (int s = 0; s < n; s++) mi_sum_add(&v, (y[s] - mean) * (y[s] - mean));
+  double sd = sqrt(mi_sum_div(v, n));
   if (mean != 0 && sd / mean < 1e-10)
     for (int s = 0; s < n; s++) y[s] = nearbyint(y[s] * 1e6) / 1e6;
 }
@@ -150,7 +150,7 @@ static int               kw_k;
 static const int        *kw_nc;
 static double           *kw_buf;     // per thread: n + k doubles
 static vg_t             *kw_vg;      // per thread: n pairs
-static long double      *kw_ld;      // per thread: k sums
+static mi_sum_t         *kw_acc;     // per thread: k sums
 static double           *kw_stat, *kw_means;
 
 static void *kw_worker (void *arg) {
@@ -165,10 +165,10 @@ static void *kw_worker (void *arg) {
   for (int f = thread_i; f < D; f += n_threads) {
     lf_column(kw_tab, f, y);
 
-    long double *sm = kw_ld + (size_t) thread_i * k;
-    for (int c = 0; c < k; c++) sm[c] = 0;
-    for (int s = 0; s < n; s++) sm[kw_cls[s]] += y[s];
-    for (int c = 0; c < k; c++) kw_means[c + (size_t) f * k] = (double) (sm[c] / kw_nc[c]);
+    mi_sum_t *sm = kw_acc + (size_t) thread_i * k;
+    for (int c = 0; c < k; c++) sm[c] = (mi_sum_t) { 0, 0 };
+    for (int s = 0; s < n; s++) mi_sum_add(&sm[kw_cls[s]], y[s]);
+    for (int c = 0; c < k; c++) kw_means[c + (size_t) f * k] = mi_sum_div(sm[c], kw_nc[c]);
 
     for (int s = 0; s < n; s++) { vg[s].v = y[s]; vg[s].g = kw_cls[s]; }
     kw_stat[f] = rank_kruskal_h(vg, n, kw_nc, k, rsum);
@@ -201,7 +201,7 @@ void lefse_kw (
   kw_means = means;
   kw_buf   = (double *) mi_alloc((size_t) nt * (n + k), sizeof(double));
   kw_vg    = (vg_t *)   mi_alloc((size_t) nt * n, sizeof(vg_t));
-  kw_ld    = alloc_ldouble((size_t) nt * k);
+  kw_acc   = mi_alloc_sums((size_t) nt * k);
 
   run_parallel(kw_worker, nt, D < 100 ? 100 : D);
 }
@@ -391,7 +391,7 @@ static int          *ld_drawn;      // m x n_boots: the samples used
 static double       *ld_out;        // p x n_pairs x n_boots
 static double       *ld_dbuf;       // per thread: LD_DOUBLES doubles
 static int          *ld_ibuf;       // per thread: LD_INTS ints
-static long double  *ld_acc;        // per thread: k sums
+static mi_sum_t     *ld_acc;        // per thread: k sums
 
 #define LD_C        ((size_t) (ld_m < ld_p ? ld_m : ld_p))
 #define LD_DOUBLES  (3 * (size_t) ld_m * ld_p + 2 * LD_C * LD_C + 4 * (size_t) ld_p + \
@@ -454,7 +454,7 @@ static void *ld_worker (void *arg) {
   double *wcl  = db + k + 1;                                // k (sqrt(m prior / (g - 1)))
   double *xbar = wcl + k + 1;                               // p
   double *vals = xbar + p;                                  // m + 1
-  long double *acc = ld_acc + (size_t) thread_i * k;        // k sums
+  mi_sum_t *acc = ld_acc + (size_t) thread_i * k;           // k sums
 
   int *idx   = ld_ibuf + (size_t) thread_i * LD_INTS;       // m
   int *cnt   = idx + m;                                     // k
@@ -491,13 +491,13 @@ static void *ld_worker (void *arg) {
     for (int f = 0; f < p; f++) {
       const double *x = ld_X + (size_t) f * n;
       double       *s = S + (size_t) f * m;
-      for (int c = 0; c < k; c++) acc[c] = 0;
+      for (int c = 0; c < k; c++) acc[c] = (mi_sum_t) { 0, 0 };
       for (int j = 0; j < m; j++) {
         s[j] = x[idx[j]];
-        acc[ld_cls[idx[j]]] += s[j];
+        mi_sum_add(&acc[ld_cls[idx[j]]], s[j]);
       }
       for (int c = 0; c < k; c++)
-        if (cnt[c]) M[c + (size_t) f * k] = (double) (acc[c] / cnt[c]);
+        if (cnt[c]) M[c + (size_t) f * k] = mi_sum_div(acc[c], cnt[c]);
       double ss = 0;
       for (int j = 0; j < m; j++) {
         double r = s[j] - M[ld_cls[idx[j]] + (size_t) f * k];
@@ -684,7 +684,7 @@ void lefse_lda (
 
   ld_dbuf = (double *) mi_alloc((size_t) nt * LD_DOUBLES, sizeof(double));
   ld_ibuf = (int *)    mi_alloc((size_t) nt * LD_INTS,    sizeof(int));
-  ld_acc  = alloc_ldouble((size_t) nt * k);
+  ld_acc  = mi_alloc_sums((size_t) nt * k);
 
   // (run_parallel() stays serial under 100 tasks; threads_for() has already
   // judged the work, and each thread takes the bootstraps i = t, t + nt, ...)

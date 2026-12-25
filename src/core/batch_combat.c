@@ -249,6 +249,7 @@
 //   5. Per feature (threads): the adjustment, then each batch's means.
 
 #include "batch_combat.h"
+#include "stats.h"
 
 
 static int           bc_n, bc_D, bc_B, bc_q, bc_p, bc_ref, bc_mean_only, bc_K;
@@ -274,57 +275,9 @@ static double       *bc_buf;      // per thread: scratch
 static size_t        bc_buf_sz;
 
 
-// R's mean(): the long double mean, refined by the mean of the residuals.
-static double r_mean (const double *x, int n) {
-  if (n < 1) return NAN;
-  long double s = 0;
-  for (int i = 0; i < n; i++) s += x[i];
-  s /= n;
-  if (mi_isfinite((double) s)) {
-    long double t = 0;
-    for (int i = 0; i < n; i++) t += (x[i] - s);
-    s += t / n;
-  }
-  return (double) s;
-}
-
-
-// R's var(), with its own (long double) mean.
+// The variance of x, NaN if it has fewer than two values.
 static double r_var (const double *x, int n) {
-  if (n < 2) return NAN;
-  long double sum = 0;
-  for (int i = 0; i < n; i++) sum += x[i];
-  long double tmp = sum / n;
-  if (mi_isfinite((double) tmp)) {
-    sum = 0;
-    for (int i = 0; i < n; i++) sum += (x[i] - tmp);
-    tmp = tmp + sum / n;
-  }
-  double xm = (double) tmp;
-  sum = 0;
-  for (int i = 0; i < n; i++) sum += (x[i] - xm) * (x[i] - xm);
-  return (double) (sum / (n - 1));
-}
-
-
-// genefilter's rowVars() of one row: rowSums((x - rowMeans(x))^2) / (n - 1),
-// with rowMeans() and rowSums() summing in long double.
-static double row_var (const double *x, int n) {
-  if (n < 2) return NAN;
-  long double m = 0;
-  for (int i = 0; i < n; i++) m += x[i];
-  double xm = (double) (m / n);
-  long double s = 0;
-  for (int i = 0; i < n; i++) { double d = x[i] - xm; s += d * d; }
-  return (double) s / (n - 1);
-}
-
-
-// rowMeans() of one row.
-static double row_mean (const double *x, int n) {
-  long double m = 0;
-  for (int i = 0; i < n; i++) m += x[i];
-  return (double) (m / n);
+  return n < 2 ? NAN : mi_var(x, (size_t) n, 0);
 }
 
 
@@ -354,9 +307,9 @@ static void *bc_read_worker (void *arg) {
     int keep = 1;
     for (int b = 0; b < B; b++) {
       int lo = bc_bpos[b], hi = bc_bpos[b + 1];
-      long double m = 0;
-      for (int k = lo; k < hi; k++) m += y[bc_bsam[k]];
-      bc_mean0[f + (size_t) D * b] = (double) (m / (hi - lo));
+      mi_sum_t m = { 0, 0 };
+      for (int k = lo; k < hi; k++) mi_sum_add(&m, y[bc_bsam[k]]);
+      bc_mean0[f + (size_t) D * b] = mi_sum_div(m, hi - lo);
       // var(x) == 0 in a batch of two or more samples.
       if (hi - lo > 1) {
         double v0 = y[bc_bsam[lo]];
@@ -365,9 +318,9 @@ static void *bc_read_worker (void *arg) {
         if (same) keep = 0;
       }
     }
-    long double m = 0;
-    for (int s = 0; s < n; s++) m += y[s];
-    bc_overall[f] = (double) (m / n);
+    mi_sum_t m = { 0, 0 };
+    for (int s = 0; s < n; s++) mi_sum_add(&m, y[s]);
+    bc_overall[f] = mi_sum_div(m, n);
     bc_keep[f] = keep;
   }
   return NULL;
@@ -453,7 +406,7 @@ static void *bc_fit_worker (void *arg) {
       if (bc_ref >= 0 && b != bc_ref) g -= gref;
       if (b == bc_ref) g = gref;
       bc_ghat[f + (size_t) D * b] = g;
-      bc_dhat[f + (size_t) D * b] = bc_mean_only ? 1 : row_var(tmp, m);
+      bc_dhat[f + (size_t) D * b] = bc_mean_only ? 1 : r_var(tmp, m);
     }
   }
 
@@ -496,9 +449,9 @@ static void *bc_itsol_worker (void *arg) {
         double g_new = (t2 * nn * gh[f] + d_old * gbar) / (t2 * nn + d_old);
 
         const double *s = bc_s + (size_t) n * f;
-        long double sum2 = 0;
-        for (int k = lo; k < hi; k++) { double r = s[bc_bsam[k]] - g_new; sum2 += r * r; }
-        double d_new = (0.5 * (double) sum2 + bb) / (nn / 2 + a - 1);
+        mi_sum_t sum2 = { 0, 0 };
+        for (int k = lo; k < hi; k++) { double r = s[bc_bsam[k]] - g_new; mi_sum_add(&sum2, r * r); }
+        double d_new = (0.5 * mi_sum_get(sum2) + bb) / (nn / 2 + a - 1);
 
         // The divisors are signed, as in sva.
         double r1 = fabs(g_new - g_old) / g_old;
@@ -567,21 +520,21 @@ static void *bc_nonpar_worker (void *arg) {
       }
     }
 
-    long double sw = 0, sg = 0, sd = 0;
+    mi_sum_t sw = { 0, 0 }, sg = { 0, 0 }, sd = { 0, 0 };
     if (mi_isfinite(mx))
       for (int jj = 0; jj < K; jj++) {
         if (mi_isnan(ll[jj])) continue;
         int j = bc_kept[jj];
         double w = exp(ll[jj] - mx);
         double d = bc_mean_only ? 1 : dh[j];
-        sw += w;
-        sg += gh[j] * w;
-        sd += d * w;
+        mi_sum_add(&sw, w);
+        mi_sum_add(&sg, gh[j] * w);
+        mi_sum_add(&sd, d * w);
       }
 
-    if (sw > 0) {
-      bc_gstar[f + (size_t) D * b] = (double) (sg / sw);
-      bc_dstar[f + (size_t) D * b] = (double) (sd / sw);
+    if (mi_sum_get(sw) > 0) {
+      bc_gstar[f + (size_t) D * b] = mi_sum_div(sg, mi_sum_get(sw));
+      bc_dstar[f + (size_t) D * b] = mi_sum_div(sd, mi_sum_get(sw));
     }
     else {
       bc_gstar[f + (size_t) D * b] = bc_dstar[f + (size_t) D * b] = NAN;
@@ -622,9 +575,9 @@ static void *bc_adjust_worker (void *arg) {
 
     for (int b = 0; b < B; b++) {
       int lo = bc_bpos[b], hi = bc_bpos[b + 1];
-      long double m = 0;
-      for (int k = lo; k < hi; k++) m += y[bc_bsam[k]];
-      bc_mean1[f + (size_t) D * b] = (double) (m / (hi - lo));
+      mi_sum_t m = { 0, 0 };
+      for (int k = lo; k < hi; k++) mi_sum_add(&m, y[bc_bsam[k]]);
+      bc_mean1[f + (size_t) D * b] = mi_sum_div(m, hi - lo);
     }
   }
 
@@ -730,10 +683,10 @@ int batch_combat (const batch_combat_in_t *in, int n_thr, const batch_combat_t *
     double *v = (double *) mi_alloc((size_t) K + 1, sizeof(double));
     for (int b = 0; b < B; b++) {
       for (int kk = 0; kk < K; kk++) v[kk] = bc_ghat[kept[kk] + (size_t) D * b];
-      bc_gbar[b] = row_mean(v, K);
-      bc_t2[b]   = row_var(v, K);
+      bc_gbar[b] = mi_mean(v, (size_t) K, 0);
+      bc_t2[b]   = r_var(v, K);
       for (int kk = 0; kk < K; kk++) v[kk] = bc_dhat[kept[kk] + (size_t) D * b];
-      double m = r_mean(v, K), s2 = r_var(v, K);
+      double m = mi_mean(v, (size_t) K, 0), s2 = r_var(v, K);
       bc_a[b] = (2 * s2 + m * m) / s2;
       bc_b[b] = (m * s2 + pow(m, 3.0)) / s2;
     }

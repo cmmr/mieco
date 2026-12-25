@@ -14,8 +14,7 @@
 // sexp_n_groups: the number of groups (each non-empty).
 // sexp_test:     1 anova, 2 kruskal.
 // sexp_adjust:   0 none, 1 bonferroni, 2 holm, 3 BH, 4 BY.
-// sexp_by_q:     BY: cumsum(1 / (1:D)), R's sums (in long
-//                double only if R has it), else NULL.
+// sexp_by_q:     BY: cumsum(1 / (1:D)), else NULL.
 // sexp_details:  TRUE also returns the statistics and the
 //                raw and adjusted p-value matrices (tests).
 //======================================================

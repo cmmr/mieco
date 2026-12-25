@@ -126,9 +126,6 @@ double la_sign(const double *x, int n);
 
 /* --- linalg_glm.c: glm.fit() ---------------------------------------------- */
 
-// R's sum(x), with the rounding of x86's 80-bit doubles on every platform.
-double la_sum(const double *x, size_t n);
-
 typedef struct {
   double (*linkinv)(double eta);
   double (*mu_eta)(double eta);

@@ -130,7 +130,7 @@ static int    *sk_fails;    // n: 1 where the search failed.
 
 
 // Welford mean, as uwot's mean_average(), but in double:
-// uwot's long double differs in precision between platforms.
+// uwot's precision differs between platforms.
 static double mean_average(const double *v, size_t len) {
   double mean = 0.0;
   for (size_t i = 0; i < len; i++)
@@ -934,7 +934,7 @@ void largevis_sgd(
 // A copy (`res`) of the n x k matrix x, each column
 // centred and scaled to standard deviation `sdev`, as
 // R's scale() does, but summed in plain double: R's mean()
-// and sd() use long double, which differs between
+// and sd() use a precision that differs between
 // platforms, and the layout amplifies the last bit. No
 // column may be constant.
 //======================================================

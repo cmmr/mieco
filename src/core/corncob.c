@@ -162,9 +162,9 @@ static void cc_sigma (double k, double x, int P, double *s) {
   for (int p = 1; p <= P; p++) {
     for (int j = p + 1; j >= 1; j--) C[j] += C[j - 1];   // row p + 1
     kp *= k / x;
-    long double acc = kp;
-    for (int j = 0; j < p; j++) acc -= (long double) C[j] * s[j] * ix[p - j];
-    s[p] = (double) (acc / (p + 1));
+    double acc = kp;
+    for (int j = 0; j < p; j++) acc -= C[j] * s[j] * ix[p - j];
+    s[p] = acc / (p + 1);
   }
 }
 
@@ -331,10 +331,10 @@ static double cc_loglik (
   double *eta = ws, *zeta = ws + n, *d = ws + 2 * (size_t) n;   // d: 5 n
   if (!cc_predict(c, m, th, eta, zeta)) return (-INFINITY);
 
-  long double ll = 0;
+  mi_sum_t ll = { 0, 0 };
   for (int i = 0; i < n; i++)
-    ll += cc_obs(W[i], c->M[i], eta[i], zeta[i], g != NULL, d + 5 * (size_t) i);
-  if (!g) return (double) ll;
+    mi_sum_add(&ll, cc_obs(W[i], c->M[i], eta[i], zeta[i], g != NULL, d + 5 * (size_t) i));
+  if (!g) return mi_sum_get(ll);
 
   memset(g, 0, (size_t) k * sizeof(double));
   memset(H, 0, (size_t) k * k * sizeof(double));
@@ -353,7 +353,7 @@ static double cc_loglik (
   }
   for (int r = 0; r < k; r++)
     for (int s = r + 1; s < k; s++) H[r + (size_t) k * s] = H[s + (size_t) k * r];
-  return (double) ll;
+  return mi_sum_get(ll);
 }
 
 
@@ -384,14 +384,14 @@ static void cc_start (const cc_t *c, const cc_cols_t *m, const double *W, double
     }
     for (int r = 0; r < pa; r++) {
       const double *xr = c->X + (size_t) n * m->xa[r];
-      long double s = 0;
-      for (int i = 0; i < n; i++) s += w[i] * xr[i] * z[i];
-      b[r] = (double) s;
+      mi_sum_t s = { 0, 0 };
+      for (int i = 0; i < n; i++) mi_sum_add(&s, w[i] * xr[i] * z[i]);
+      b[r] = mi_sum_get(s);
       for (int t = 0; t <= r; t++) {
         const double *xt = c->X + (size_t) n * m->xa[t];
-        long double h = 0;
-        for (int i = 0; i < n; i++) h += w[i] * xr[i] * xt[i];
-        A[r + (size_t) pa * t] = A[t + (size_t) pa * r] = (double) h;
+        mi_sum_t h = { 0, 0 };
+        for (int i = 0; i < n; i++) mi_sum_add(&h, w[i] * xr[i] * xt[i]);
+        A[r + (size_t) pa * t] = A[t + (size_t) pa * r] = mi_sum_get(h);
       }
     }
     if (!cc_chol(A, NULL, pa, L)) break;  // # nocov: the design has full rank
@@ -410,18 +410,18 @@ static void cc_start (const cc_t *c, const cc_cols_t *m, const double *W, double
     if (change < 1e-8) break;
   }
 
-  long double x2 = 0, msum = 0;
+  mi_sum_t x2 = { 0, 0 }, msum = { 0, 0 };
   for (int i = 0; i < n; i++) {
     double e = eta[i] > 30 ? 30 : (eta[i] < -30 ? -30 : eta[i]);
     double p = 1 / (1 + exp(-e)), v = c->M[i] * p * (1 - p);
-    if (v > 0) x2 += (W[i] - c->M[i] * p) * (W[i] - c->M[i] * p) / v;
-    msum += c->M[i];
+    if (v > 0) mi_sum_add(&x2, (W[i] - c->M[i] * p) * (W[i] - c->M[i] * p) / v);
+    mi_sum_add(&msum, c->M[i]);
   }
-  double mbar = (double) (msum / n);
+  double mbar = mi_sum_div(msum, n);
   // At least 0.1 / mbar: from much nearer the binomial limit, where the
   // likelihood is nearly flat in phi, the fit can drift towards phi = 0
   // when the maximum is inside.
-  double phi0 = mbar > 1 ? ((double) x2 / (n - pa) - 1) / (mbar - 1) : 0.01;
+  double phi0 = mbar > 1 ? (mi_sum_get(x2) / (n - pa) - 1) / (mbar - 1) : 0.01;
   double low  = mbar > 1 ? 0.1 / mbar : 1e-6;
   if (!(phi0 >= low)) phi0 = low;
   if (phi0 > 0.5) phi0 = 0.5;
@@ -430,14 +430,14 @@ static void cc_start (const cc_t *c, const cc_cols_t *m, const double *W, double
   // gamma: Z'Z gamma = Z' lz.
   for (int r = 0; r < qa; r++) {
     const double *zr = c->Z + (size_t) n * m->za[r];
-    long double s = 0;
-    for (int i = 0; i < n; i++) s += zr[i];
-    b[r] = (double) s * lz;
+    mi_sum_t s = { 0, 0 };
+    for (int i = 0; i < n; i++) mi_sum_add(&s, zr[i]);
+    b[r] = mi_sum_get(s) * lz;
     for (int t = 0; t <= r; t++) {
       const double *zt = c->Z + (size_t) n * m->za[t];
-      long double h = 0;
-      for (int i = 0; i < n; i++) h += zr[i] * zt[i];
-      A[r + (size_t) qa * t] = A[t + (size_t) qa * r] = (double) h;
+      mi_sum_t h = { 0, 0 };
+      for (int i = 0; i < n; i++) mi_sum_add(&h, zr[i] * zt[i]);
+      A[r + (size_t) qa * t] = A[t + (size_t) qa * r] = mi_sum_get(h);
     }
   }
   if (cc_chol(A, NULL, qa, L)) cc_chol_solve(L, qa, b, th + pa);
@@ -805,13 +805,13 @@ void corncob_summary (const da_table_t *tab, const double *M, double *lc, double
 
   // A feature's zeros contribute log choose(M, 0) = 0.
   for (int f = 0; f < D; f++) {
-    long double l = 0, m = 0;
+    mi_sum_t l = { 0, 0 }, m = { 0, 0 };
     for (int e = tab->fpos[f]; e < tab->fpos[f + 1]; e++) {
       double w = tab->fval[e], Mi = M[tab->fsam[e]];
-      l += sp_lgamma(Mi + 1) - sp_lgamma(w + 1) - sp_lgamma(Mi - w + 1);
-      m += w / Mi;
+      mi_sum_add(&l, sp_lgamma(Mi + 1) - sp_lgamma(w + 1) - sp_lgamma(Mi - w + 1));
+      mi_sum_add(&m, w / Mi);
     }
-    lc[f] = (double) l;
-    mn[f] = (double) (m / n);
+    lc[f] = mi_sum_get(l);
+    mn[f] = mi_sum_div(m, n);
   }
 }

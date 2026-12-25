@@ -312,8 +312,7 @@ static void *adjust_worker (void *arg) {
 // k:         the number of groups (each non-empty).
 // test:      1 anova, 2 kruskal.
 // adjust:    0 none, 1 bonferroni, 2 holm, 3 BH, 4 BY.
-// by_q:      BY: the cumulative sums of 1 / (1 .. D) (R's:
-//            in long double only if R has it), else NULL.
+// by_q:      BY: the cumulative sums of 1 / (1 .. D), else NULL.
 // pc:        the pseudocount; above 0 if the table has
 //            zeros.
 // W:         out, D.

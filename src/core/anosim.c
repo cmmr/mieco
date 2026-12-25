@@ -416,9 +416,7 @@ void anosim_stats(
 
   //--------------------------------------------------
   // R = (r_B - r_W) / (M / 2). The mean ranks are
-  // divided in long double, then rounded, as R's mean()
-  // does (vegan's statistic): bit-identical with it where
-  // the rounding agrees, within an ulp elsewhere.
+  // each rounded once, as vegan's are.
   //--------------------------------------------------
   double n_w = 0;
   for (int c = 0; c < g; c++) n_w += gnp[c];
@@ -427,8 +425,8 @@ void anosim_stats(
 
   for (int k = 0; k < an_total; k++) {
     double sw  = an_out[k];
-    double r_w = (double) ((long double) sw / 2 / (long double) n_w);
-    double r_b = (double) ((long double) (tot - sw) / 2 / (long double) n_b);
+    double r_w = sw / 2 / n_w;
+    double r_b = (tot - sw) / 2 / n_b;
     r[k] = (r_b - r_w) / ((double) M / 2);
   }
 }

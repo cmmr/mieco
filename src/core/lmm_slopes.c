@@ -73,6 +73,7 @@
 // = l' Phi P_k Phi l.
 
 #include "lmm_slopes.h"
+#include "stats.h"
 
 #define LS_TMAX 10                 // q (q + 1) / 2
 #define LS_KMAX (LS_TMAX + 1)
@@ -87,13 +88,13 @@
 static void mm (const double *A, int ta, const double *B, int tb, double *C, int r, int k, int c) {
   for (int i = 0; i < r; i++)
     for (int j = 0; j < c; j++) {
-      long double s = 0;
+      double s = 0;
       for (int l = 0; l < k; l++) {
         double a = ta ? A[l + (size_t) k * i] : A[i + (size_t) r * l];
         double b = tb ? B[j + (size_t) c * l] : B[l + (size_t) k * j];
-        s += (long double) a * b;
+        s += a * b;
       }
-      C[i + (size_t) r * j] = (double) s;
+      C[i + (size_t) r * j] = s;
     }
 }
 
@@ -101,38 +102,38 @@ static void mm (const double *A, int ta, const double *B, int tb, double *C, int
 // Cholesky (lower, in place) of a k x k matrix; log determinant. 0 if not
 // positive definite.
 static int ls_chol (double *A, int k, double *logdet) {
-  long double ld = 0;
+  double ld = 0;
   for (int j = 0; j < k; j++) {
-    long double s = A[j + (size_t) k * j];
-    for (int l = 0; l < j; l++) s -= (long double) A[j + (size_t) k * l] * A[j + (size_t) k * l];
+    double s = A[j + (size_t) k * j];
+    for (int l = 0; l < j; l++) s -= A[j + (size_t) k * l] * A[j + (size_t) k * l];
     if (!(s > 0)) return 0;
-    double ljj = sqrt((double) s);
+    double ljj = sqrt(s);
     A[j + (size_t) k * j] = ljj;
-    ld += 2 * logl(ljj);
+    ld += 2 * log(ljj);
     for (int i = j + 1; i < k; i++) {
-      long double t = A[i + (size_t) k * j];
-      for (int l = 0; l < j; l++) t -= (long double) A[i + (size_t) k * l] * A[j + (size_t) k * l];
-      A[i + (size_t) k * j] = (double) (t / ljj);
+      double t = A[i + (size_t) k * j];
+      for (int l = 0; l < j; l++) t -= A[i + (size_t) k * l] * A[j + (size_t) k * l];
+      A[i + (size_t) k * j] = t / ljj;
     }
     for (int i = 0; i < j; i++) A[i + (size_t) k * j] = 0;
   }
-  if (logdet) *logdet = (double) ld;
+  if (logdet) *logdet = ld;
   return 1;
 }
 
 // Solves C x = b (forward) and C' x = b (backward) in place, C lower.
 static void ls_fwd (const double *C, int k, double *x) {
   for (int i = 0; i < k; i++) {
-    long double s = x[i];
-    for (int l = 0; l < i; l++) s -= (long double) C[i + (size_t) k * l] * x[l];
-    x[i] = (double) (s / C[i + (size_t) k * i]);
+    double s = x[i];
+    for (int l = 0; l < i; l++) s -= C[i + (size_t) k * l] * x[l];
+    x[i] = s / C[i + (size_t) k * i];
   }
 }
 static void ls_bwd (const double *C, int k, double *x) {
   for (int i = k - 1; i >= 0; i--) {
-    long double s = x[i];
-    for (int l = i + 1; l < k; l++) s -= (long double) C[l + (size_t) k * i] * x[l];
-    x[i] = (double) (s / C[i + (size_t) k * i]);
+    double s = x[i];
+    for (int l = i + 1; l < k; l++) s -= C[l + (size_t) k * i] * x[l];
+    x[i] = s / C[i + (size_t) k * i];
   }
 }
 
@@ -154,30 +155,30 @@ static void ls_chol_inv (const double *C, int k, double *Ai) {
 // The inverse of a symmetric k x k matrix (k <= LS_KMAX) by Gauss-Jordan
 // with partial pivoting; 0 if singular.
 static int ls_inv (const double *A, int k, double *Ai) {
-  long double a[LS_KMAX * 2 * LS_KMAX];
+  double a[LS_KMAX * 2 * LS_KMAX];
   int w = 2 * k;
   for (int i = 0; i < k; i++)
     for (int j = 0; j < w; j++)
       a[i * w + j] = j < k ? A[i + (size_t) k * j] : (j - k == i);
-  long double big = 0;
-  for (int i = 0; i < k * k; i++) if (fabsl((long double) A[i]) > big) big = fabsl((long double) A[i]);
+  double big = 0;
+  for (int i = 0; i < k * k; i++) if (fabs(A[i]) > big) big = fabs(A[i]);
   if (!(big > 0)) return 0;
   for (int c = 0; c < k; c++) {
     int piv = c;
-    for (int i = c + 1; i < k; i++) if (fabsl(a[i * w + c]) > fabsl(a[piv * w + c])) piv = i;
-    if (!(fabsl(a[piv * w + c]) > 1e-14L * big)) return 0;
-    if (piv != c) for (int j = 0; j < w; j++) { long double t = a[c * w + j]; a[c * w + j] = a[piv * w + j]; a[piv * w + j] = t; }
-    long double d = a[c * w + c];
+    for (int i = c + 1; i < k; i++) if (fabs(a[i * w + c]) > fabs(a[piv * w + c])) piv = i;
+    if (!(fabs(a[piv * w + c]) > 1e-14 * big)) return 0;
+    if (piv != c) for (int j = 0; j < w; j++) { double t = a[c * w + j]; a[c * w + j] = a[piv * w + j]; a[piv * w + j] = t; }
+    double d = a[c * w + c];
     for (int j = 0; j < w; j++) a[c * w + j] /= d;
     for (int i = 0; i < k; i++) {
       if (i == c) continue;
-      long double f = a[i * w + c];
+      double f = a[i * w + c];
       if (f != 0) for (int j = 0; j < w; j++) a[i * w + j] -= f * a[c * w + j];
     }
   }
   for (int i = 0; i < k; i++)
     for (int j = 0; j < k; j++)
-      Ai[i + (size_t) k * j] = (double) ((a[i * w + k + j] + a[j * w + k + i]) / 2);
+      Ai[i + (size_t) k * j] = (a[i * w + k + j] + a[j * w + k + i]) / 2;
   return 1;
 }
 
@@ -211,7 +212,7 @@ typedef struct {
   double *e;              // n
   double *M, *Mi, *b;     // p x p (chol), p x p, p
   double *qp1, *qp2;      // q x p scratch
-  long double *acc;       // p x p + p
+  mi_sum_t *acc;          // p x p + p
   double r2;
   int reml;               // 1: REML; 0: maximum likelihood
 } ls_t;
@@ -223,13 +224,13 @@ static double ls_dev (ls_t *w, const double *L, double *gm) {
 
   int n = w->n, p = w->p, q = w->q, J = w->J, np = w->reml ? n - p : n;
   size_t qq = (size_t) q * q, qp = (size_t) q * p, pp = (size_t) p * p;
-  long double *Ma = w->acc, *ca = w->acc + pp;
+  mi_sum_t *Ma = w->acc, *ca = w->acc + pp;
   double A[LS_QMAX * LS_QMAX];
 
-  for (size_t a = 0; a < pp; a++) Ma[a] = w->XX[a];
-  for (int a = 0; a < p; a++) ca[a] = w->Xy[a];
+  for (size_t a = 0; a < pp; a++) Ma[a] = (mi_sum_t) { w->XX[a], 0 };
+  for (int a = 0; a < p; a++) ca[a] = (mi_sum_t) { w->Xy[a], 0 };
 
-  long double ldS = 0;
+  mi_sum_t ldS = { 0, 0 };
   for (int j = 0; j < J; j++) {
     const double *ZZ = w->ZZ + j * qq, *ZX = w->ZX + j * qp, *Zy = w->Zy + (size_t) j * q;
     double *Sc = w->Sc + j * qq, *SiU = w->SiU + j * qp, *Siw = w->Siw + (size_t) j * q;
@@ -238,7 +239,7 @@ static double ls_dev (ls_t *w, const double *L, double *gm) {
     for (int c = 0; c < q; c++) Sc[c + (size_t) q * c] += 1;
     double ld;
     if (!ls_chol(Sc, q, &ld)) return INFINITY;
-    ldS += ld;
+    mi_sum_add(&ldS, ld);
     mm(L, 1, ZX, 0, SiU, q, q, p);
     mm(L, 1, Zy, 0, Siw, q, q, 1);
     // With S = C C' and V = C^-1 u: u' S^-1 u = V'V.
@@ -248,13 +249,13 @@ static double ls_dev (ls_t *w, const double *L, double *gm) {
       const double *va = SiU + (size_t) q * a;
       for (int c = 0; c <= a; c++) {
         const double *vc = SiU + (size_t) q * c;
-        long double s = 0;
-        for (int r = 0; r < q; r++) s += (long double) va[r] * vc[r];
-        Ma[a + (size_t) p * c] -= s;
+        double s = 0;
+        for (int r = 0; r < q; r++) s += va[r] * vc[r];
+        mi_sum_add(&Ma[a + (size_t) p * c], -s);
       }
-      long double s = 0;
-      for (int r = 0; r < q; r++) s += (long double) va[r] * Siw[r];
-      ca[a] -= s;
+      double s = 0;
+      for (int r = 0; r < q; r++) s += va[r] * Siw[r];
+      mi_sum_add(&ca[a], -s);
     }
     for (int k = 0; k < p; k++) ls_bwd(Sc, q, SiU + (size_t) q * k);
     ls_bwd(Sc, q, Siw);
@@ -263,46 +264,46 @@ static double ls_dev (ls_t *w, const double *L, double *gm) {
   double *M = w->M, *b = w->b;
   for (int a = 0; a < p; a++)
     for (int c = 0; c <= a; c++)
-      M[a + (size_t) p * c] = M[c + (size_t) p * a] = (double) Ma[a + (size_t) p * c];
+      M[a + (size_t) p * c] = M[c + (size_t) p * a] = mi_sum_get(Ma[a + (size_t) p * c]);
   double ldM;
   if (!ls_chol(M, p, &ldM)) return INFINITY;
-  for (int a = 0; a < p; a++) b[a] = (double) ca[a];
+  for (int a = 0; a < p; a++) b[a] = mi_sum_get(ca[a]);
   ls_fwd(M, p, b);
   ls_bwd(M, p, b);
 
   // Residuals, Z_j'e_j; then v_j and the penalized residuals: r2, and g_j
   // = Z_j'(e_j - Z_j L v_j) = Z_j'H_j^-1 e_j.
-  long double r2 = 0;
+  mi_sum_t r2 = { 0, 0 };
   for (int j = 0; j < J; j++) {
-    long double ze[LS_QMAX] = { 0 };
+    mi_sum_t ze[LS_QMAX] = { { 0, 0 } };
     for (int i = w->start[j]; i < w->start[j + 1]; i++) {
-      long double s = w->y[i];
-      for (int k = 0; k < p; k++) s -= (long double) w->X[i + (size_t) n * k] * b[k];
-      w->e[i] = (double) s;
-      for (int r = 0; r < q; r++) ze[r] += (long double) w->Z[i + (size_t) n * r] * w->e[i];
+      double s = w->y[i];
+      for (int k = 0; k < p; k++) s -= w->X[i + (size_t) n * k] * b[k];
+      w->e[i] = s;
+      for (int r = 0; r < q; r++) mi_sum_add(&ze[r], w->Z[i + (size_t) n * r] * w->e[i]);
     }
     double *zej = w->ze + (size_t) j * q, *v = w->v + (size_t) j * q, *g = w->g + (size_t) j * q;
     double Lv[LS_QMAX];
-    for (int r = 0; r < q; r++) zej[r] = (double) ze[r];
+    for (int r = 0; r < q; r++) zej[r] = mi_sum_get(ze[r]);
     mm(L, 1, zej, 0, v, q, q, 1);
     ls_fwd(w->Sc + j * qq, q, v);
     ls_bwd(w->Sc + j * qq, q, v);
     mm(L, 0, v, 0, Lv, q, q, 1);
-    for (int r = 0; r < q; r++) r2 += (long double) v[r] * v[r];
-    long double gj[LS_QMAX] = { 0 };
+    for (int r = 0; r < q; r++) mi_sum_add(&r2, v[r] * v[r]);
+    mi_sum_t gj[LS_QMAX] = { { 0, 0 } };
     for (int i = w->start[j]; i < w->start[j + 1]; i++) {
-      long double s = w->e[i];
-      for (int r = 0; r < q; r++) s -= (long double) w->Z[i + (size_t) n * r] * Lv[r];
-      r2 += s * s;
-      for (int r = 0; r < q; r++) gj[r] += (long double) w->Z[i + (size_t) n * r] * s;
+      double s = w->e[i];
+      for (int r = 0; r < q; r++) s -= w->Z[i + (size_t) n * r] * Lv[r];
+      mi_sum_add(&r2, s * s);
+      for (int r = 0; r < q; r++) mi_sum_add(&gj[r], w->Z[i + (size_t) n * r] * s);
     }
-    for (int r = 0; r < q; r++) g[r] = (double) gj[r];
+    for (int r = 0; r < q; r++) g[r] = mi_sum_get(gj[r]);
   }
-  w->r2 = (double) r2;
+  w->r2 = mi_sum_get(r2);
   if (!(w->r2 > 0)) return INFINITY;
 
-  double dev = w->reml ? (double) ldS + ldM + np * (1 + log(2 * M_PI * w->r2 / np))
-                       : (double) ldS + np * (1 + log(2 * M_PI * w->r2 / np));
+  double dev = w->reml ? mi_sum_get(ldS) + ldM + np * (1 + log(2 * M_PI * w->r2 / np))
+                       : mi_sum_get(ldS) + np * (1 + log(2 * M_PI * w->r2 / np));
   if (!gm) return dev;
 
   //--------------------------------------------------------
@@ -310,7 +311,7 @@ static double ls_dev (ls_t *w, const double *L, double *gm) {
   //--------------------------------------------------------
   double *Mi = w->Mi, *B = w->qp1, *BM = w->qp2;
   if (w->reml) ls_chol_inv(M, p, Mi);
-  long double Q[LS_QMAX * LS_QMAX] = { 0 };
+  mi_sum_t Q[LS_QMAX * LS_QMAX] = { { 0, 0 } };
   double F[LS_QMAX * LS_QMAX], G[LS_QMAX * LS_QMAX], T[LS_QMAX * LS_QMAX];
   double fac = np / w->r2;
   for (int j = 0; j < J; j++) {
@@ -329,11 +330,11 @@ static double ls_dev (ls_t *w, const double *L, double *gm) {
     else for (size_t a = 0; a < qq; a++) T[a] = 0;
     for (int r = 0; r < q; r++)
       for (int c = 0; c < q; c++)
-        Q[r + (size_t) q * c] += (G[r + (size_t) q * c] + G[c + (size_t) q * r]) / 2
-          - T[r + (size_t) q * c] - fac * g[r] * g[c];
+        mi_sum_add(&Q[r + (size_t) q * c], (G[r + (size_t) q * c] + G[c + (size_t) q * r]) / 2
+          - T[r + (size_t) q * c] - fac * g[r] * g[c]);
   }
   double Qd[LS_QMAX * LS_QMAX];
-  for (size_t a = 0; a < qq; a++) Qd[a] = (double) Q[a];
+  for (size_t a = 0; a < qq; a++) Qd[a] = mi_sum_get(Q[a]);
   mm(Qd, 0, L, 0, gm, q, q, q);
   for (size_t a = 0; a < qq; a++) gm[a] *= 2;
   return dev;
@@ -503,7 +504,7 @@ static int ls_kr (ls_t *w, ls_kr_t *k, const double *L, const int *er, const int
   for (size_t a = 0; a < pp; a++) Phi[a] = s2 * w->Mi[a];
 
   // Per subject: F, G, G2, B, D, S^-1 L' B; tr(H_j^-2).
-  long double trH2 = 0;
+  mi_sum_t trH2 = { 0, 0 };
   for (int j = 0; j < J; j++) {
     const double *ZZ = w->ZZ + j * qq, *ZX = w->ZX + j * qp, *Sc = w->Sc + j * qq;
     double *B = k->B + j * qp, *D = k->D + j * qp, *G = k->G + j * qq, *G2 = k->G2 + j * qq, *SLB = k->SLB + j * qp;
@@ -529,9 +530,9 @@ static int ls_kr (ls_t *w, ls_kr_t *k, const double *L, const int *er, const int
     mm(L, 1, B, 0, SLB, q, q, p);
     for (int c = 0; c < p; c++) { ls_fwd(Sc, q, SLB + (size_t) q * c); ls_bwd(Sc, q, SLB + (size_t) q * c); }
     ls_chol_inv(Sc, q, Si);
-    long double t = (long double) (w->start[j + 1] - w->start[j]) - q;
-    for (size_t a = 0; a < qq; a++) t += (long double) Si[a] * Si[a];
-    trH2 += t;
+    double t = (w->start[j + 1] - w->start[j]) - q;
+    for (size_t a = 0; a < qq; a++) t += Si[a] * Si[a];
+    mi_sum_add(&trH2, t);
   }
 
   // H^-1 X and H^-2 X, by rows; X'H^-2 X and X'H^-3 X.
@@ -541,24 +542,24 @@ static int ls_kr (ls_t *w, ls_kr_t *k, const double *L, const int *er, const int
     mm(L, 0, SLB, 0, w->qp2, q, q, p);
     for (int i = w->start[j]; i < w->start[j + 1]; i++)
       for (int c = 0; c < p; c++) {
-        long double s = w->X[i + (size_t) n * c], s2r;
-        for (int r = 0; r < q; r++) s -= (long double) w->Z[i + (size_t) n * r] * w->qp1[r + (size_t) q * c];
-        k->R[i + (size_t) n * c] = (double) s;
+        double s = w->X[i + (size_t) n * c], s2r;
+        for (int r = 0; r < q; r++) s -= w->Z[i + (size_t) n * r] * w->qp1[r + (size_t) q * c];
+        k->R[i + (size_t) n * c] = s;
         s2r = s;
-        for (int r = 0; r < q; r++) s2r -= (long double) w->Z[i + (size_t) n * r] * w->qp2[r + (size_t) q * c];
-        k->R2[i + (size_t) n * c] = (double) s2r;
+        for (int r = 0; r < q; r++) s2r -= w->Z[i + (size_t) n * r] * w->qp2[r + (size_t) q * c];
+        k->R2[i + (size_t) n * c] = s2r;
       }
   }
   for (int a = 0; a < p; a++)
     for (int c = 0; c <= a; c++) {
-      long double s = 0, t = 0;
+      mi_sum_t s = { 0, 0 }, t = { 0, 0 };
       for (int i = 0; i < n; i++) {
-        s += (long double) k->R[i + (size_t) n * a] * k->R[i + (size_t) n * c];
-        t += ((long double) k->R[i + (size_t) n * a] * k->R2[i + (size_t) n * c] +
-              (long double) k->R2[i + (size_t) n * a] * k->R[i + (size_t) n * c]) / 2;
+        mi_sum_add(&s, k->R[i + (size_t) n * a] * k->R[i + (size_t) n * c]);
+        mi_sum_add(&t, (k->R[i + (size_t) n * a] * k->R2[i + (size_t) n * c] +
+              k->R2[i + (size_t) n * a] * k->R[i + (size_t) n * c]) / 2);
       }
-      k->XH2X[a + (size_t) p * c] = k->XH2X[c + (size_t) p * a] = (double) s;
-      k->XH3X[a + (size_t) p * c] = k->XH3X[c + (size_t) p * a] = (double) t;
+      k->XH2X[a + (size_t) p * c] = k->XH2X[c + (size_t) p * a] = mi_sum_get(s);
+      k->XH3X[a + (size_t) p * c] = k->XH3X[c + (size_t) p * a] = mi_sum_get(t);
     }
 
   // P_k and Phi P_k.
@@ -568,26 +569,26 @@ static int ls_kr (ls_t *w, ls_kr_t *k, const double *L, const int *er, const int
     int r = er[t], c = ec[t];
     for (int a = 0; a < p; a++)
       for (int b = 0; b <= a; b++) {
-        long double s = 0;
+        mi_sum_t s = { 0, 0 };
         for (int j = 0; j < J; j++) {
           const double *B = k->B + j * qp;
           double ba_r = B[r + (size_t) q * a], ba_c = B[c + (size_t) q * a];
           double bb_r = B[r + (size_t) q * b], bb_c = B[c + (size_t) q * b];
-          s += r == c ? (long double) ba_r * bb_r : (long double) ba_r * bb_c + (long double) ba_c * bb_r;
+          mi_sum_add(&s, r == c ? ba_r * bb_r : ba_r * bb_c + ba_c * bb_r);
         }
-        Pk[a + (size_t) p * b] = Pk[b + (size_t) p * a] = (double) (-s / s4);
+        Pk[a + (size_t) p * b] = Pk[b + (size_t) p * a] = -mi_sum_get(s) / s4;
       }
   }
   for (int t = 0; t < K; t++) mm(Phi, 0, k->P + (size_t) t * pp, 0, k->PhiP + (size_t) t * pp, p, p, p);
 
   // The expected information.
   double I[LS_KMAX * LS_KMAX];
-  long double I1[LS_KMAX * LS_KMAX] = { 0 }, I2[LS_KMAX * LS_KMAX] = { 0 };
-  I1[0] = trH2 / 2;
+  mi_sum_t I1[LS_KMAX * LS_KMAX] = { { 0, 0 } }, I2[LS_KMAX * LS_KMAX] = { { 0, 0 } };
+  I1[0].s = mi_sum_get(trH2) / 2;
   {
-    long double s = 0;
-    for (size_t a = 0; a < pp; a++) s += (long double) Phi[a] * k->XH3X[a];
-    I2[0] = s;
+    double s = 0;
+    for (size_t a = 0; a < pp; a++) s += Phi[a] * k->XH3X[a];
+    I2[0].s = s;
   }
   for (int j = 0; j < J; j++) {
     const double *B = k->B + j * qp, *D = k->D + j * qp, *G = k->G + j * qq, *G2 = k->G2 + j * qq;
@@ -595,33 +596,33 @@ static int ls_kr (ls_t *w, ls_kr_t *k, const double *L, const int *er, const int
     mm(w->qp1, 0, B, 1, BPB, q, p, q);
     mm(w->qp1, 0, D, 1, BPD, q, p, q);    // B Phi D'
     for (int t = 0; t < Kt; t++) {
-      I1[t + 1] += tr_e(G2, q, er[t], ec[t]) / 2;
-      I2[t + 1] += tr_e(BPD, q, er[t], ec[t]);
+      mi_sum_add(&I1[t + 1], tr_e(G2, q, er[t], ec[t]) / 2);
+      mi_sum_add(&I2[t + 1], tr_e(BPD, q, er[t], ec[t]));
       e_mul(G, q, er[t], ec[t], E1);           // E_t G
       for (int u = 0; u <= t; u++) {
         e_mul(G, q, er[u], ec[u], E2);         // E_u G
         mm(E1, 0, E2, 0, T, q, q, q);          // E_t G E_u G
-        long double tr = 0;
+        double tr = 0;
         for (int r = 0; r < q; r++) tr += T[r + (size_t) q * r];
-        I1[(t + 1) + K * (u + 1)] += tr / 2;
+        mi_sum_add(&I1[(t + 1) + K * (u + 1)], tr / 2);
         // tr(E_t G E_u B Phi B')
         e_mul(BPB, q, er[u], ec[u], E2);       // E_u B Phi B'
         mm(E1, 0, E2, 0, T, q, q, q);
         tr = 0;
         for (int r = 0; r < q; r++) tr += T[r + (size_t) q * r];
-        I2[(t + 1) + K * (u + 1)] += tr;
+        mi_sum_add(&I2[(t + 1) + K * (u + 1)], tr);
       }
     }
   }
   for (int t = 0; t < K; t++)
     for (int u = 0; u <= t; u++) {
-      long double a1 = t == 0 ? I1[0] : (u == 0 ? I1[t] : I1[t + K * u]);
-      long double a2 = t == 0 ? I2[0] : (u == 0 ? I2[t] : I2[t + K * u]);
-      long double a3 = 0;
+      double a1 = mi_sum_get(I1[t + K * u]);
+      double a2 = mi_sum_get(I2[t + K * u]);
+      double a3 = 0;
       const double *Pt = k->PhiP + (size_t) t * pp, *Pu = k->PhiP + (size_t) u * pp;
       for (int a = 0; a < p; a++)
-        for (int c = 0; c < p; c++) a3 += (long double) Pt[a + (size_t) p * c] * Pu[c + (size_t) p * a];
-      double v = (double) (a1 / s4 - a2 / s6 + a3 / 2);
+        for (int c = 0; c < p; c++) a3 += Pt[a + (size_t) p * c] * Pu[c + (size_t) p * a];
+      double v = a1 / s4 - a2 / s6 + a3 / 2;
       I[t + K * u] = I[u + K * t] = v;
     }
   double W[LS_KMAX * LS_KMAX];
@@ -629,8 +630,8 @@ static int ls_kr (ls_t *w, ls_kr_t *k, const double *L, const int *er, const int
   for (int a = 0; a < K * K; a++) Wout[a] = W[a];
 
   // U = sum_kl W_kl (Q_kl - P_k Phi P_l).
-  long double *Ua = w->acc;
-  for (size_t a = 0; a < pp; a++) Ua[a] = W[0] * k->XH3X[a] / s6;
+  mi_sum_t *Ua = w->acc;
+  for (size_t a = 0; a < pp; a++) Ua[a] = (mi_sum_t) { W[0] * k->XH3X[a] / s6, 0 };
   for (int j = 0; j < J; j++) {
     const double *B = k->B + j * qp, *D = k->D + j * qp, *G = k->G + j * qq;
     // C = sum_{t,u >= 1} W_tu E_t G E_u, and Ce = sum_t W_0t E_t.
@@ -653,26 +654,26 @@ static int ls_kr (ls_t *w, ls_kr_t *k, const double *L, const int *er, const int
     mm(Ce, 0, B, 0, w->qp2, q, q, p);          // Ce B
     for (int a = 0; a < p; a++)
       for (int c = 0; c < p; c++) {
-        long double s = 0;
+        double s = 0;
         for (int r = 0; r < q; r++)
-          s += (long double) B[r + (size_t) q * a] * w->qp1[r + (size_t) q * c]
-             + (long double) D[r + (size_t) q * a] * w->qp2[r + (size_t) q * c]
-             + (long double) w->qp2[r + (size_t) q * a] * D[r + (size_t) q * c];
-        Ua[a + (size_t) p * c] += s / s6;
+          s += B[r + (size_t) q * a] * w->qp1[r + (size_t) q * c]
+             + D[r + (size_t) q * a] * w->qp2[r + (size_t) q * c]
+             + w->qp2[r + (size_t) q * a] * D[r + (size_t) q * c];
+        mi_sum_add(&Ua[a + (size_t) p * c], s / s6);
       }
   }
   // minus sum_k P_k (sum_l W_kl Phi P_l)
   for (int t = 0; t < K; t++) {
     double *WPt = k->WP + (size_t) t * pp;
     for (size_t a = 0; a < pp; a++) {
-      long double s = 0;
-      for (int u = 0; u < K; u++) s += (long double) W[t + K * u] * k->PhiP[(size_t) u * pp + a];
-      WPt[a] = (double) s;
+      double s = 0;
+      for (int u = 0; u < K; u++) s += W[t + K * u] * k->PhiP[(size_t) u * pp + a];
+      WPt[a] = s;
     }
     mm(k->P + (size_t) t * pp, 0, WPt, 0, k->T1, p, p, p);
-    for (size_t a = 0; a < pp; a++) Ua[a] -= k->T1[a];
+    for (size_t a = 0; a < pp; a++) mi_sum_add(&Ua[a], -k->T1[a]);
   }
-  for (size_t a = 0; a < pp; a++) k->U[a] = (double) Ua[a];
+  for (size_t a = 0; a < pp; a++) k->U[a] = mi_sum_get(Ua[a]);
   for (int a = 0; a < p; a++)
     for (int c = 0; c < a; c++) {
       double v = (k->U[a + (size_t) p * c] + k->U[c + (size_t) p * a]) / 2;
@@ -706,7 +707,7 @@ static const int    *als_grp;
 static int           als_n, als_p, als_q, als_m, als_J, als_Kt, als_diag, als_reml;
 static int           als_pos[LS_TMAX], als_er[LS_TMAX], als_ec[LS_TMAX];
 static double       *als_mem;
-static long double  *als_ld;
+static mi_sum_t     *als_acc;
 static int          *als_imem;
 static double       *als_coef, *als_vc, *als_va, *als_pp, *als_w, *als_th, *als_psi;
 static double       *als_sigma, *als_dev, *als_mean;
@@ -724,19 +725,6 @@ static size_t als_doubles (int n, int p, int q, int J) {
     + 5 * pp + 3 * (size_t) K * pp                            // XH2X, XH3X, U, T1, T2; P, PhiP, WP
     + 2 * pp + (size_t) K * pp                                // Phi, PhiA; PP
     + 16;
-}
-
-static double als_rmean (const double *x, int n) {
-  if (n == 0) return NAN;
-  long double s = 0;
-  for (int i = 0; i < n; i++) s += x[i];
-  s /= n;
-  if (mi_isfinite((double) s)) {
-    long double t = 0;
-    for (int i = 0; i < n; i++) t += (x[i] - s);
-    s += t / n;
-  }
-  return (double) s;
 }
 
 static void *als_worker (void *arg) {
@@ -790,7 +778,7 @@ static void *als_worker (void *arg) {
   double *PhiA = mem;  mem += pp;
   double *PP   = mem;
 
-  w.acc = als_ld + (size_t) thread_i * (pp + p + 2);
+  w.acc = als_acc + (size_t) thread_i * (pp + p + 2);
   int *imem  = als_imem + (size_t) thread_i * (2 * (size_t) n + 3 * (size_t) J + 4);
   int *grp   = imem;
   int *map   = grp + n;
@@ -829,7 +817,7 @@ static void *als_worker (void *arg) {
 
     als_nobs[c] = n_obs;
     als_ngrp[c] = Jo;
-    als_mean[c] = als_rmean(yo, n_obs);
+    als_mean[c] = mi_mean(yo, (size_t) n_obs, 0);
     als_sigma[c] = als_dev[c] = NAN;
     als_sing[c] = MI_NA_INT;
     for (int t = 0; t < Kt; t++) als_th[c + (size_t) m * t] = NAN;
@@ -845,28 +833,28 @@ static void *als_worker (void *arg) {
     for (int j = 0; j < Jo; j++)
       for (int r = 0; r < q; r++) {
         for (int s = 0; s <= r; s++) {
-          long double t = 0;
-          for (int i = start[j]; i < start[j + 1]; i++) t += (long double) Zo[i + (size_t) n_obs * r] * Zo[i + (size_t) n_obs * s];
-          w.ZZ[j * qq + r + (size_t) q * s] = w.ZZ[j * qq + s + (size_t) q * r] = (double) t;
+          mi_sum_t t = { 0, 0 };
+          for (int i = start[j]; i < start[j + 1]; i++) mi_sum_add(&t, Zo[i + (size_t) n_obs * r] * Zo[i + (size_t) n_obs * s]);
+          w.ZZ[j * qq + r + (size_t) q * s] = w.ZZ[j * qq + s + (size_t) q * r] = mi_sum_get(t);
         }
         for (int a = 0; a < p; a++) {
-          long double t = 0;
-          for (int i = start[j]; i < start[j + 1]; i++) t += (long double) Zo[i + (size_t) n_obs * r] * Xo[i + (size_t) n_obs * a];
-          w.ZX[j * qp + r + (size_t) q * a] = (double) t;
+          mi_sum_t t = { 0, 0 };
+          for (int i = start[j]; i < start[j + 1]; i++) mi_sum_add(&t, Zo[i + (size_t) n_obs * r] * Xo[i + (size_t) n_obs * a]);
+          w.ZX[j * qp + r + (size_t) q * a] = mi_sum_get(t);
         }
-        long double t = 0;
-        for (int i = start[j]; i < start[j + 1]; i++) t += (long double) Zo[i + (size_t) n_obs * r] * yo[i];
-        w.Zy[(size_t) j * q + r] = (double) t;
+        mi_sum_t t = { 0, 0 };
+        for (int i = start[j]; i < start[j + 1]; i++) mi_sum_add(&t, Zo[i + (size_t) n_obs * r] * yo[i]);
+        w.Zy[(size_t) j * q + r] = mi_sum_get(t);
       }
     for (int a = 0; a < p; a++) {
       for (int b = 0; b <= a; b++) {
-        long double t = 0;
-        for (int i = 0; i < n_obs; i++) t += (long double) Xo[i + (size_t) n_obs * a] * Xo[i + (size_t) n_obs * b];
-        w.XX[a + (size_t) p * b] = w.XX[b + (size_t) p * a] = (double) t;
+        mi_sum_t t = { 0, 0 };
+        for (int i = 0; i < n_obs; i++) mi_sum_add(&t, Xo[i + (size_t) n_obs * a] * Xo[i + (size_t) n_obs * b]);
+        w.XX[a + (size_t) p * b] = w.XX[b + (size_t) p * a] = mi_sum_get(t);
       }
-      long double t = 0;
-      for (int i = 0; i < n_obs; i++) t += (long double) Xo[i + (size_t) n_obs * a] * yo[i];
-      w.Xy[a] = (double) t;
+      mi_sum_t t = { 0, 0 };
+      for (int i = 0; i < n_obs; i++) mi_sum_add(&t, Xo[i + (size_t) n_obs * a] * yo[i]);
+      w.Xy[a] = mi_sum_get(t);
     }
 
     //------------------------------------------------------
@@ -932,18 +920,18 @@ static void *als_worker (void *arg) {
       double scale = 0;
       for (int r = 0; r < q; r++) if (Pr[r + (size_t) q * r] > scale) scale = Pr[r + (size_t) q * r];
       for (int s = 0; s < q; s++) {
-        long double d = Pr[s + (size_t) q * s];
-        for (int l = 0; l < s; l++) d -= (long double) C[s + (size_t) q * l] * C[s + (size_t) q * l];
+        double d = Pr[s + (size_t) q * s];
+        for (int l = 0; l < s; l++) d -= C[s + (size_t) q * l] * C[s + (size_t) q * l];
         if (!(d > 1e-15 * scale) || als_diag) {
           if (als_diag) C[s + (size_t) q * s] = sqrt(Pr[s + (size_t) q * s] > 0 ? Pr[s + (size_t) q * s] : 0);
           continue;
         }
-        double css = sqrt((double) d);
+        double css = sqrt(d);
         C[s + (size_t) q * s] = css;
         for (int r = s + 1; r < q; r++) {
-          long double t = Pr[r + (size_t) q * s];
-          for (int l = 0; l < s; l++) t -= (long double) C[r + (size_t) q * l] * C[s + (size_t) q * l];
-          C[r + (size_t) q * s] = (double) (t / css);
+          double t = Pr[r + (size_t) q * s];
+          for (int l = 0; l < s; l++) t -= C[r + (size_t) q * l] * C[s + (size_t) q * l];
+          C[r + (size_t) q * s] = t / css;
         }
       }
       for (int t = 0; t < Kt; t++) {
@@ -1018,11 +1006,11 @@ void lmm_slopes(
   for (int a = 0; a < q * q; a++) T[a] = Ti[a] = 0;
   T[0] = Ti[0] = 1;
   for (int c = 1; c < q; c++) {
-    long double s = 0, ss = 0;
-    for (int i = 0; i < n; i++) s += Z[i + (size_t) n * c];
-    double mu = (double) (s / n);
-    for (int i = 0; i < n; i++) { double d = Z[i + (size_t) n * c] - mu; ss += (long double) d * d; }
-    double sd = n > 1 ? sqrt((double) (ss / (n - 1))) : 1;
+    mi_sum_t s = { 0, 0 }, ss = { 0, 0 };
+    for (int i = 0; i < n; i++) mi_sum_add(&s, Z[i + (size_t) n * c]);
+    double mu = mi_sum_div(s, n);
+    for (int i = 0; i < n; i++) { double d = Z[i + (size_t) n * c] - mu; mi_sum_add(&ss, d * d); }
+    double sd = n > 1 ? sqrt(mi_sum_div(ss, n - 1)) : 1;
     if (!(sd > 0)) sd = 1;
     if (diag) mu = 0;
     T[c + q * c] = 1 / sd;  T[q * c] = -mu / sd;
@@ -1061,7 +1049,7 @@ void lmm_slopes(
   als_ngrp  = res->n_groups;
   als_mean  = res->mean;
   als_mem   = (double *) mi_alloc((size_t) nt * als_doubles(n, p, q, J), sizeof(double));
-  als_ld    = alloc_ldouble((size_t) nt * ((size_t) p * p + p + 2));
+  als_acc   = mi_alloc_sums((size_t) nt * ((size_t) p * p + p + 2));
   als_imem  = (int *) mi_alloc((size_t) nt * (2 * (size_t) n + 3 * (size_t) J + 4), sizeof(int));
 
   run_parallel(als_worker, nt, m < 100 ? 100 : m);

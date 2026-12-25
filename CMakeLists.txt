@@ -23,9 +23,8 @@ endif()
 
 if(MSVC)
   message(FATAL_ERROR
-    "mieco's core is not built with Microsoft's compiler: its long double "
-    "is a double and it has no pthreads, so results would differ from the "
-    "R package's and run on one thread. Use MinGW-w64 (UCRT), as Rtools "
+    "mieco's core is not built with Microsoft's compiler: it has no pthreads, "
+    "so everything would run on one thread. Use MinGW-w64 (UCRT), as Rtools "
     "does (plans/core_library.md).")
 endif()
 

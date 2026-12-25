@@ -241,7 +241,6 @@ static SEXP fn_svd (SEXP args) {
   return res;
 }
 
-static SEXP fn_sum (SEXP args) { return ScalarReal(la_sum(NUM(0), (size_t) XLENGTH(ARG(0)))); }
 
 
 //======================================================
@@ -325,7 +324,7 @@ static const struct { const char *name; SEXP (*f)(SEXP); } FNS[] = {
   { "qr", fn_qr }, { "rank", fn_rank }, { "qr_y", fn_qr_y }, { "qr_q", fn_qr_q }, { "qr_r", fn_qr_r },
   { "lm_fit", fn_lm_fit }, { "matmul", fn_matmul }, { "chol", fn_chol }, { "chol2inv", fn_chol2inv },
   { "backsolve", fn_backsolve }, { "solve", fn_solve }, { "eigenvalues", fn_eigenvalues },
-  { "eigen", fn_eigen }, { "svd", fn_svd }, { "sum", fn_sum }, { "glm", fn_glm },
+  { "eigen", fn_eigen }, { "svd", fn_svd }, { "glm", fn_glm },
   { "uniroot", fn_uniroot }, { "optimize", fn_optimize } };
 
 // sexp_fn: one of the names above. sexp_args: a list of its arguments,

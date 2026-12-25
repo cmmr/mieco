@@ -1249,8 +1249,8 @@ static void random_start(double *y, int n, int k, int seed) {
 // Scales y so that its first column's population standard
 // deviation is 1e-4, as scikit-learn scales its PCA start,
 // in double precision and a fixed order (R's mean() and
-// sum() accumulate in long double, whose precision varies
-// between platforms).
+// sum() accumulate in a precision that varies between
+// platforms).
 static void scale_start(double *y, int n, int k) {
 
   double mean = 0, ss = 0;

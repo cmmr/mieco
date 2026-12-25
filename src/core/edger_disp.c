@@ -237,17 +237,17 @@ void dg_locfit0 (int n, const double *x, int m, const double *Y, double span, do
   double *wt = (double *) mi_alloc((size_t) n, sizeof(double));
   for (int v = 0; v < nv; v++) {
     double z = vo[v].x, h = vh[vo[v].i];
-    long double sw = 0;
+    mi_sum_t sw = { 0, 0 };
     for (int i = 0; i < n; i++) {
       double d = fabs(x[i] - z), w = 0;
       if (h > 0) { double u = d / h; if (u < 1) { double t = 1 - u * u * u; w = t * t * t; } }
       else w = (d == 0);                                // # nocov
-      wt[i] = w; sw += w;
+      wt[i] = w; mi_sum_add(&sw, w);
     }
     for (int j = 0; j < m; j++) {
-      long double s = 0;
-      for (int i = 0; i < n; i++) if (wt[i] > 0) s += wt[i] * Y[(size_t) i * m + j];
-      vf[(size_t) v * m + j] = (double) (s / sw);
+      mi_sum_t s = { 0, 0 };
+      for (int i = 0; i < n; i++) if (wt[i] > 0) mi_sum_add(&s, wt[i] * Y[(size_t) i * m + j]);
+      vf[(size_t) v * m + j] = mi_sum_div(s, mi_sum_get(sw));
     }
   }
 
@@ -280,17 +280,17 @@ static int dg_reduce (const double *X, int n, int p, const char *keep, double *X
   int r = 0;
   for (int j = 0; j < p; j++) {
     int c = 0;
-    long double nn = 0;
-    for (int i = 0; i < n; i++) if (keep[i]) { v[c] = X[i + (size_t) n * j]; nn += v[c] * v[c]; c++; }
-    double n0 = sqrt((double) nn);
+    mi_sum_t nn = { 0, 0 };
+    for (int i = 0; i < n; i++) if (keep[i]) { v[c] = X[i + (size_t) n * j]; mi_sum_add(&nn, v[c] * v[c]); c++; }
+    double n0 = sqrt(mi_sum_get(nn));
     for (int q = 0; q < r; q++) {
-      long double dt = 0;
-      for (int i = 0; i < nk; i++) dt += Q[i + (size_t) nk * q] * v[i];
-      for (int i = 0; i < nk; i++) v[i] -= (double) dt * Q[i + (size_t) nk * q];
+      mi_sum_t dt = { 0, 0 };
+      for (int i = 0; i < nk; i++) mi_sum_add(&dt, Q[i + (size_t) nk * q] * v[i]);
+      for (int i = 0; i < nk; i++) v[i] -= mi_sum_get(dt) * Q[i + (size_t) nk * q];
     }
-    long double rn = 0;
-    for (int i = 0; i < nk; i++) rn += v[i] * v[i];
-    double r1 = sqrt((double) rn);
+    mi_sum_t rn = { 0, 0 };
+    for (int i = 0; i < nk; i++) mi_sum_add(&rn, v[i] * v[i]);
+    double r1 = sqrt(mi_sum_get(rn));
     if (n0 > 0 && r1 > 1e-7 * n0) {
       for (int i = 0; i < nk; i++) Q[i + (size_t) nk * r] = v[i] / r1;
       if (Xr) {
@@ -379,9 +379,9 @@ static double dg_unit_dev (double y, double mu, double phi) {
 
 // The conditional log-likelihood of n counts with equal means, size r.
 static double dg_condll (const double *y, int n, double r) {
-  long double t = 0, z = 0;
-  for (int i = 0; i < n; i++) { t += sp_lgamma(y[i] + r); z += y[i]; }
-  return (double) (t + sp_lgamma(n * r) - sp_lgamma((double) z + n * r) - n * sp_lgamma(r));
+  mi_sum_t t = { 0, 0 }, z = { 0, 0 };
+  for (int i = 0; i < n; i++) { mi_sum_add(&t, sp_lgamma(y[i] + r)); mi_sum_add(&z, y[i]); }
+  return mi_sum_get(t) + sp_lgamma(n * r) - sp_lgamma(mi_sum_get(z) + n * r) - n * sp_lgamma(r);
 }
 
 static void *dg_worker (void *arg) {
@@ -423,13 +423,13 @@ static void *dg_worker (void *arg) {
         const double *ps = s->pseudo + (size_t) q * n;
         for (int k = 0; k < DG_NGRID; k++) {
           double ph = s->grid[k], r = 1 / ph;
-          long double t = 0;
+          mi_sum_t t = { 0, 0 };
           for (int j = 0; j < s->ng; j++) {
             int m = 0;
             for (int i = 0; i < n; i++) if (s->grp[i] == j) yg[m++] = ps[i];
-            t += dg_condll(yg, m, r);
+            mi_sum_add(&t, dg_condll(yg, m, r));
           }
-          l[k] = (double) t;
+          l[k] = mi_sum_get(t);
         }
       }
       else {
@@ -452,12 +452,12 @@ static void *dg_worker (void *arg) {
       const egl_design_t *d = s->grp ? s->gdes : s->des;
       double ph = s->phis[g];
       egl_fit(d, y, s->off, ph, NULL, mu, gw);
-      long double dv = 0;
+      mi_sum_t dv = { 0, 0 };
       for (int i = 0; i < n; i++) {
-        dv += dg_unit_dev(y[i], mu[i], ph);
+        mi_sum_add(&dv, dg_unit_dev(y[i], mu[i], ph));
         keep[i] = !(y[i] < DG_ZERO && mu[i] < DG_ZERO);
       }
-      s->dev[q] = (double) dv;
+      s->dev[q] = mi_sum_get(dv);
       int nk, rk = dg_reduce(d->X, n, d->p, keep, NULL, &nk, rw);
       s->dfa[q] = nk - rk;
       continue;
@@ -467,18 +467,18 @@ static void *dg_worker (void *arg) {
     // prior counts.
     double ph = s->phis[g];
     egl_fit(s->des, y, s->off, ph, NULL, mu, gw);
-    long double dv = 0;
-    for (int i = 0; i < n; i++) dv += dg_unit_dev(y[i], mu[i], ph);
-    s->dev[g] = (double) dv;
+    mi_sum_t dv = { 0, 0 };
+    for (int i = 0; i < n; i++) mi_sum_add(&dv, dg_unit_dev(y[i], mu[i], ph));
+    s->dev[g] = mi_sum_get(dv);
     for (int k = 0; k < s->K; k++) {
       egl_fit(&s->red[k], y, s->off, ph, NULL, yk, gw);
-      long double t = 0;
-      for (int i = 0; i < n; i++) t += dg_unit_dev(y[i], yk[i], ph);
-      s->lr[g + (size_t) s->G * k] = (double) (t - dv);
+      mi_sum_t t = { 0, 0 };
+      for (int i = 0; i < n; i++) mi_sum_add(&t, dg_unit_dev(y[i], yk[i], ph));
+      s->lr[g + (size_t) s->G * k] = mi_sum_get(t) - mi_sum_get(dv);
     }
-    long double ml = 0;
-    for (int i = 0; i < n; i++) ml += s->L[i];
-    double mL = (double) (ml / n);
+    mi_sum_t ml = { 0, 0 };
+    for (int i = 0; i < n; i++) mi_sum_add(&ml, s->L[i]);
+    double mL = mi_sum_div(ml, n);
     for (int i = 0; i < n; i++) {
       double pc = 0.125 * s->L[i] / mL;
       yk[i] = y[i] + pc;
@@ -515,9 +515,9 @@ static void dg_pseudo (dg_t *s, double phi, const double *phis, int clip, double
   double *gw = (double *) mi_alloc(egl_work_doubles(n, 1) + 8, sizeof(double));
   double *one = (double *) mi_alloc((size_t) n, sizeof(double));
   for (int i = 0; i < n; i++) one[i] = 1;
-  long double ll = 0;
-  for (int i = 0; i < n; i++) ll += log(s->L[i]);
-  double Lbar = exp((double) (ll / n));
+  mi_sum_t ll = { 0, 0 };
+  for (int i = 0; i < n; i++) mi_sum_add(&ll, log(s->L[i]));
+  double Lbar = exp(mi_sum_div(ll, n));
 
   // One design of ones per group size.
   egl_design_t *d1 = (egl_design_t *) mi_alloc((size_t) n + 1, sizeof(egl_design_t));
@@ -553,14 +553,14 @@ static double dg_cml_obj (double delta, void *ctx) {
   const dg_t *s = c->s;
   int n = s->n;
   double r = (1 - delta) / delta;
-  long double t = 0;
+  mi_sum_t t = { 0, 0 };
   for (int q = 0; q < s->Gs; q++)
     for (int j = 0; j < s->ng; j++) {
       int m = 0;
       for (int i = 0; i < n; i++) if (s->grp[i] == j) c->yg[m++] = c->ps[(size_t) q * n + i];
-      t += dg_condll(c->yg, m, r);
+      mi_sum_add(&t, dg_condll(c->yg, m, r));
     }
-  return -(double) t;
+  return -mi_sum_get(t);
 }
 
 
@@ -570,10 +570,10 @@ static double dg_cml_obj (double delta, void *ctx) {
 // (n2) pseudo-counts, dispersion phi.
 //======================================================
 static double dg_exact_p (const double *y1, int n1, const double *y2, int n2, double phi) {
-  long double u1 = 0, u2 = 0;
-  for (int i = 0; i < n1; i++) u1 += y1[i];
-  for (int i = 0; i < n2; i++) u2 += y2[i];
-  double s1u = (double) u1, s2u = (double) u2;
+  mi_sum_t u1 = { 0, 0 }, u2 = { 0, 0 };
+  for (int i = 0; i < n1; i++) mi_sum_add(&u1, y1[i]);
+  for (int i = 0; i < n2; i++) mi_sum_add(&u2, y2[i]);
+  double s1u = mi_sum_get(u1), s2u = mi_sum_get(u2);
 
   if (s1u > 900 && s2u > 900) {
     double su = s1u + s2u, m = su / (n1 + n2);
@@ -597,20 +597,20 @@ static double dg_exact_p (const double *y1, int n1, const double *y2, int n2, do
              + sp_lgamma(s2 + be) - sp_lgamma(be) - sp_lgamma(s2 + 1)
              - (sp_lgamma(S + al + be) - sp_lgamma(al + be) - sp_lgamma(S + 1));
   double p0 = exp(lp0);
-  long double lo = p0, hi = p0;
+  mi_sum_t lo = { p0, 0 }, hi = { p0, 0 };
   double t = p0;
   for (double k = s1; k > 0; k--) {                    // k -> k - 1
     t *= (k / (k - 1 + al)) * ((S - k + be) / (S - k + 1));
-    lo += t;
-    if (t < 1e-18 * (double) lo) break;
+    mi_sum_add(&lo, t);
+    if (t < 1e-18 * mi_sum_get(lo)) break;
   }
   t = p0;
   for (double k = s1; k < S; k++) {                    // k -> k + 1
     t *= ((k + al) / (k + 1)) * ((S - k) / (S - k - 1 + be));
-    hi += t;
-    if (t < 1e-18 * (double) hi) break;
+    mi_sum_add(&hi, t);
+    if (t < 1e-18 * mi_sum_get(hi)) break;
   }
-  double p = 2 * fmin((double) lo, (double) hi);
+  double p = 2 * fmin(mi_sum_get(lo), mi_sum_get(hi));
   return p < 1 ? p : 1;
 }
 
@@ -672,9 +672,9 @@ void edger_disp(
     double *y = (double *) mi_alloc((size_t) n, sizeof(double));
     for (int g = 0; g < G; g++) {
       da_table_column(&pp->tab, g, y);
-      long double t = 0;
-      for (int i = 0; i < n; i++) t += y[i];
-      if ((double) t >= 5) sel[Gs++] = g;
+      mi_sum_t t = { 0, 0 };
+      for (int i = 0; i < n; i++) mi_sum_add(&t, y[i]);
+      if (mi_sum_get(t) >= 5) sel[Gs++] = g;
     }
   }
   if (Gs == 0)
@@ -744,9 +744,9 @@ void edger_disp(
   double th[DG_NGRID], tot[DG_NGRID], mw[3 * DG_NGRID];
   for (int k = 0; k < DG_NGRID; k++) {
     th[k] = k - 10;
-    long double t = 0;
-    for (int q = 0; q < Gs; q++) t += s->l0[(size_t) q * DG_NGRID + k];
-    tot[k] = (double) t;
+    mi_sum_t t = { 0, 0 };
+    for (int q = 0; q < Gs; q++) mi_sum_add(&t, s->l0[(size_t) q * DG_NGRID + k]);
+    tot[k] = mi_sum_get(t);
   }
   double common = 0.1 * pow(2.0, dg_maxinterp(DG_NGRID, th, tot, mw));
   out->common = common;
@@ -834,9 +834,9 @@ void edger_disp(
     double *Lp = (double *) mi_alloc((size_t) np, sizeof(double));
     for (int i = 0; i < n1; i++) Lp[i] = pp->L[i1[i]];
     for (int i = 0; i < n2; i++) Lp[n1 + i] = pp->L[i2[i]];
-    long double ll = 0, sl = 0;
-    for (int i = 0; i < np; i++) { ll += log(Lp[i]); sl += Lp[i]; }
-    double Lbar = exp((double) (ll / np)), mL = (double) (sl / np);
+    mi_sum_t ll = { 0, 0 }, sl = { 0, 0 };
+    for (int i = 0; i < np; i++) { mi_sum_add(&ll, log(Lp[i])); mi_sum_add(&sl, Lp[i]); }
+    double Lbar = exp(mi_sum_div(ll, np)), mL = mi_sum_div(sl, np);
 
     double *one = (double *) mi_alloc((size_t) np, sizeof(double));
     for (int i = 0; i < np; i++) one[i] = 1;

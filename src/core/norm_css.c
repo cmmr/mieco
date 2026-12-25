@@ -350,9 +350,9 @@ static void *css_row_worker(void *arg) {
   for (int r = i; r < L; r += nt) {
 
     // The row mean, summed over the samples in their order.
-    long double sum = 0;
-    for (int k = 0; k < n; k++) sum += css_cell(k, r);
-    double ref = (double) (sum / n);
+    mi_sum_t sum = { 0, 0 };
+    for (int k = 0; k < n; k++) mi_sum_add(&sum, css_cell(k, r));
+    double ref = mi_sum_div(sum, n);
     css_ref[r] = ref;
 
     // Each sample's quantile at seq(0, 1, length.out = L)[r].
@@ -446,13 +446,13 @@ int css_factors(
   for (int k = 0; k < n; k++) {
     int    m = CSS_M(k);
     double q = css_quantile7(css_sv + off[k], m, pct);
-    long double sum = 0;
+    mi_sum_t sum = { 0, 0 };
     for (int e = beg[k]; e < end[k]; e++) {
       double x = val[e] - eps;
-      if (x <= q) sum += x;
+      if (x <= q) mi_sum_add(&sum, x);
     }
-    sum += (long double) (-eps) * (n_features - m);
-    norm_factors[k] = (double) sum;
+    mi_sum_add(&sum, (-eps) * (n_features - m));
+    norm_factors[k] = mi_sum_get(sum);
     if (!(norm_factors[k] > 0)) { *bad = k; return CSS_ERR_FACTOR; }
   }
 

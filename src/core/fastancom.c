@@ -130,9 +130,9 @@ static void *fa_fit_worker (void *arg) {
       }
     }
 
-    long double s = 0;
-    for (int i = 0; i < n; i++) s += y[i];
-    fa_mean[f] = (double) (s / n);
+    mi_sum_t s = { 0, 0 };
+    for (int i = 0; i < n; i++) mi_sum_add(&s, y[i]);
+    fa_mean[f] = mi_sum_div(s, n);
   }
 
   return NULL;

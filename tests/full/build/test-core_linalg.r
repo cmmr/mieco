@@ -94,17 +94,6 @@ ok(la_check_svd(matrix(0, 4, 2)), 'zero')
 ok(la_check_svd(rn(5, 3) * 1e-200), 'tiny')
 
 
-# sum(), in the 80 bits of an x86 long double.
-v <- c(1, 1e-17, 3e-18, -1, 1e16, 0.1, -1e16, 1e-300)
-if (la_exact) for (i in 1:200) {
-  z <- sample(c(v, stats::rnorm(50) * 10^stats::runif(50, -18, 18)))
-  if (!identical(la('sum', z), sum(z))) { expect_true(FALSE, info = paste('sum', i)); break }
-}
-expect_identical(la('sum', c(1, Inf)), Inf)
-expect_identical(la('sum', c(1, Inf, -Inf)), NaN)
-expect_identical(la('sum', numeric(0)), 0)
-
-
 # glm.fit(): the logistic model.
 n <- 40
 x <- cbind(1, stats::rnorm(n), rep(0:1, n / 2))

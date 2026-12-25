@@ -111,10 +111,10 @@ static int cqr_wsel (cqr_bp_t *bp, int N, double s0) {
       if (i <= j) { cqr_bp_t t = bp[i]; bp[i] = bp[j]; bp[j] = t; i++; j--; }
     }
     // [lo, j] < pv-ish, [i, hi] >= ; sum of the left part.
-    long double sl = 0;
+    double sl = 0;
     for (int q = lo; q <= j; q++) sl += bp[q].w;
-    if (j >= lo && s + (double) sl >= -1e-10) { hi = j; continue; }
-    s += (double) sl;
+    if (j >= lo && s + sl >= -1e-10) { hi = j; continue; }
+    s += sl;
     // Elements strictly between j and i equal pv.
     for (int q = j + 1; q < i; q++) {
       s += bp[q].w;
@@ -325,9 +325,9 @@ int cqr_fit_composite (
 
     // a = X_h^-T g: extra part from S' a_x = g_beta - sum_k g_b[k] z_prim(k).
     for (int j = 0; j < p; j++) {
-      long double s = gb[j];
+      double s = gb[j];
       for (int k = 0; k < K; k++) s -= ga[k] * Z[prim[k] + (size_t) n * j];
-      rhs[j] = (double) s;
+      rhs[j] = s;
     }
     cqr_solve(S, p, piv, rhs, 1);            // rhs: a for the extra rows
     for (int a = 0; a < p; a++) {
@@ -416,9 +416,9 @@ int cqr_fit_composite (
       if (t > 0) { bp[nb].t = t; bp[nb].w = fabs(cq) * two; bp[nb].r = q; nb++; }
     }
     if (nb == 0) return -2;                 // # nocov: unbounded
-    long double tot = 0;
-    for (int q = 0; q < nb; q++) tot += bp[q].w;
-    if ((double) tot + best < -1e-10) return -2;   // # nocov
+    mi_sum_t tot = { 0, 0 };
+    for (int q = 0; q < nb; q++) mi_sum_add(&tot, bp[q].w);
+    if (mi_sum_get(tot) + best < -1e-10) return -2;   // # nocov
     int qe = cqr_wsel(bp, nb, best);
     int enter = bp[qe].r;
 

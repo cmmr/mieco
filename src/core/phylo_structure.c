@@ -606,80 +606,103 @@ static void *obs_worker (void *arg) {
 //======================================================
 // Exact moments of MPD over random tips (see header).
 // Sets mu (mean distance between distinct tips), P2 and
-// R2 (centred), as long doubles.
+// R2 (centred).
+//
+// Nothing is subtracted from a sum that it nearly equals,
+// so trees whose distances hardly vary keep their digits.
+// On a tree, each node keeps its tips' number, mean depth
+// below it, and sum of squares about that mean (which an
+// edge's length doesn't change); for two sets of tips, a
+// and b, that meet at a node,
+//
+//   sum (d_ij - mu)^2 = n_b ss_a + n_a ss_b
+//                       + n_a n_b (mean_a + mean_b - mu)^2.
 //======================================================
-static void exact_sums (long double *mu_, long double *P2_, long double *R2_) {
+static void exact_sums (double *mu_, double *P2_, double *R2_) {
 
-  int T = ps.T;
-  long double Tl = T, sum = 0, sq = 0;
-  long double *r = alloc_ldouble(T);
+  int      T   = ps.T;
+  double   Tl  = T, pairs = Tl * (Tl - 1), mu;     // Ordered pairs.
+  mi_sum_t sum = { 0, 0 }, sq = { 0, 0 }, R2 = { 0, 0 };
 
   if (ps.pt) {
     const ptree_t *pt = ps.pt;
     int N = pt->N;
-    long double *cnt = alloc_ldouble(N);
-    long double *s1  = alloc_ldouble(N);
-    long double *s2  = alloc_ldouble(N);
-    long double *R   = alloc_ldouble(N);
-    for (int q = 0; q < N; q++) { cnt[q] = pt->tip[q] >= 0; s1[q] = s2[q] = 0; }
+    double *cnt   = (double *) mi_alloc(N, sizeof(double));
+    double *depth = (double *) mi_alloc(N, sizeof(double));
+    double *ss    = (double *) mi_alloc(N, sizeof(double));
+    double *R     = (double *) mi_alloc(N, sizeof(double));
+    mi_sum_t *total = mi_alloc_sums(N);           // Distances to the tips below.
 
-    // Postorder: merge children into parents, counting cross pairs.
+    for (int q = 0; q < N; q++) cnt[q] = pt->tip[q] >= 0;
     for (int q = N - 1; q > 0; q--) {
       int p = pt->par[q];
-      long double L = pt->len[q];
-      long double c = cnt[q], a1 = s1[q] + c * L, a2 = s2[q] + 2 * L * s1[q] + c * L * L;
-      sum += L * c * (Tl - c);
-      // Cross pairs with the children of p merged so far.
-      sq  += cnt[p] * a2 + 2 * s1[p] * a1 + c * s2[p];
-      cnt[p] += c; s1[p] += a1; s2[p] += a2;
+      mi_sum_add(&sum, pt->len[q] * (cnt[q] * (Tl - cnt[q])));
+      cnt[p] += cnt[q];
+      mi_sum_add(&total[p], mi_sum_get(total[q]));
+      mi_sum_add(&total[p], cnt[q] * pt->len[q]);
     }
-    // Distances from every node to all tips: down, then up.
-    R[0] = s1[0];
-    for (int q = 1; q < N; q++) {
-      long double c = cnt[q]; // tips below q
-      R[q] = R[pt->par[q]] + (long double) pt->len[q] * (Tl - 2 * c);
+    mu = 2 * mi_sum_get(sum) / pairs;
+
+    // Postorder: merge children into parents, adding the cross pairs.
+    for (int q = 0; q < N; q++) { cnt[q] = pt->tip[q] >= 0; depth[q] = ss[q] = 0; }
+    for (int q = N - 1; q > 0; q--) {
+      int    p = pt->par[q];
+      double a = cnt[p], b = cnt[q], da = depth[p], db = depth[q] + pt->len[q];
+      if (a > 0) {
+        double e = da + db - mu;
+        mi_sum_add(&sq, b * ss[p] + a * ss[q] + a * b * (e * e));
+        ss[p]    += ss[q] + (db - da) * (db - da) * (a * b / (a + b));
+        depth[p] += (db - da) * (b / (a + b));
+      }
+      else { ss[p] = ss[q]; depth[p] = db; }
+      cnt[p] += b;
     }
-    for (int q = 0; q < N; q++) if (pt->tip[q] >= 0) r[pt->tip[q]] = R[q];
+
+    // Distances from every node to all tips, less T - 1 times mu: down.
+    R[0] = mi_sum_get(total[0]) - (Tl - 1) * mu;
+    for (int q = 1; q < N; q++) R[q] = R[pt->par[q]] + pt->len[q] * (Tl - 2 * cnt[q]);
+    for (int q = 0; q < N; q++) if (pt->tip[q] >= 0) mi_sum_add(&R2, R[q] * R[q]);
   }
   else {
-    for (int a = 0; a < T; a++) r[a] = 0;
-    size_t k = 0;
+    size_t n_pairs = (size_t) T * (T - 1) / 2, k = 0;
+    for (size_t e = 0; e < n_pairs; e++) mi_sum_add(&sum, ps.dm[e]);
+    mu = 2 * mi_sum_get(sum) / pairs;
+    mi_sum_t *r = mi_alloc_sums(T);
     for (int a = 0; a < T; a++)
       for (int b = a + 1; b < T; b++, k++) {
-        long double d = ps.dm[k];
-        sum += d; sq += d * d;
-        r[a] += d; r[b] += d;
+        double d = ps.dm[k] - mu;
+        mi_sum_add(&sq, d * d);
+        mi_sum_add(&r[a], d);
+        mi_sum_add(&r[b], d);
       }
+    for (int a = 0; a < T; a++) { double x = mi_sum_get(r[a]); mi_sum_add(&R2, x * x); }
   }
 
-  long double pairs = Tl * (Tl - 1);         // ordered pairs
-  long double mu    = 2 * sum / pairs;
-  long double P2    = 2 * sq - pairs * mu * mu;
-  long double R2    = 0;
-  for (int a = 0; a < T; a++) {
-    long double x = r[a] - (Tl - 1) * mu;
-    R2 += x * x;
-  }
-  *mu_ = mu; *P2_ = P2; *R2_ = R2;
+  *mu_ = mu; *P2_ = 2 * mi_sum_get(sq); *R2_ = mi_sum_get(R2);
 }
 
 
-static void exact_moments (int S, const double *x, long double mu, long double P2,
-                           long double R2, double *mean, double *sd) {
+static void exact_moments (int S, const double *x, double mu, double P2, double R2, double *mean, double *sd) {
 
-  long double Tl = ps.T, Sl = S;
-  long double suma, sumsq, sumrho2, c;
+  double Tl = ps.T, Sl = S;
+  double suma, sumsq, sumrho2, c;
 
   if (S < 2) { *mean = *sd = MI_NA_REAL; return; }
 
   if (ps.weighted) {
-    long double W = 0, x2 = 0, x4 = 0;
-    for (int i = 0; i < S; i++) { long double v = x[i]; W += v; x2 += v * v; x4 += v * v * v * v; }
-    suma  = W * W - x2;
-    sumsq = x2 * x2 - x4;
-    sumrho2 = 0;
-    for (int i = 0; i < S; i++) { long double rho = x[i] * (W - x[i]); sumrho2 += rho * rho; }
-    c = W * W;
+    mi_sum_t W = { 0, 0 }, x2 = { 0, 0 }, a = { 0, 0 }, sq = { 0, 0 }, rho2 = { 0, 0 };
+    for (int i = 0; i < S; i++) { mi_sum_add(&W, x[i]); mi_sum_add(&x2, x[i] * x[i]); }
+    for (int i = 0; i < S; i++) {
+      double v2  = x[i] * x[i];
+      double rho = x[i] * ((W.s - x[i]) + W.c);
+      mi_sum_add(&a, rho);
+      mi_sum_add(&sq, v2 * ((x2.s - v2) + x2.c));
+      mi_sum_add(&rho2, rho * rho);
+    }
+    suma    = mi_sum_get(a);
+    sumsq   = mi_sum_get(sq);
+    sumrho2 = mi_sum_get(rho2);
+    c       = mi_sum_get(W) * mi_sum_get(W);
   }
   else {
     suma = sumsq = Sl * (Sl - 1);
@@ -687,17 +710,17 @@ static void exact_moments (int S, const double *x, long double mu, long double P
     c = Sl * (Sl - 1);
   }
 
-  long double A2 = 2 * sumsq;
-  long double A1 = 4 * (sumrho2 - sumsq);
-  long double A0 = suma * suma - A2 - A1;
-  long double T2 = Tl * (Tl - 1), T3 = T2 * (Tl - 2), T4 = T3 * (Tl - 3);
-  long double v  = A2 * P2 / T2;
+  double A2 = 2 * sumsq;
+  double A1 = 4 * (sumrho2 - sumsq);
+  double A0 = suma * suma - A2 - A1;
+  double T2 = Tl * (Tl - 1), T3 = T2 * (Tl - 2), T4 = T3 * (Tl - 3);
+  double v  = A2 * P2 / T2;
   if (S >= 3) v += A1 * (R2 - P2) / T3;
   if (S >= 4) v += A0 * (2 * P2 - 4 * R2) / T4;
   if (v < 0) v = 0;
 
-  *mean = (double) (mu * suma / c);
-  *sd   = (double) (sqrtl(v) / c);
+  *mean = mu * suma / c;
+  *sd   = sqrt(v) / c;
 }
 
 
@@ -951,7 +974,7 @@ int phylo_structure (
   // Exact moments.
   //--------------------------------------------------
   if (model == PS_EXACT) {
-    long double mu, P2, R2;
+    double mu, P2, R2;
     exact_sums(&mu, &P2, &R2);
     for (int i = 0; i < n; i++)
       exact_moments(n_taxa[i], rval + rpos[i], mu, P2, R2, mean + i, sd + i);

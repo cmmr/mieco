@@ -39,7 +39,7 @@
 //     variance over the samples (n - 1) is above min_variance.
 //   * The normalizations, over the kept features only: percent (TSS),
 //     each sample's values divided by its total (at least DBL_EPSILON,
-//     summed in feature order in long double); clr (MaAsLin 2's CLR),
+//     summed in feature order); clr (MaAsLin 2's CLR),
 //     log(x + 1) minus its mean over the sample's kept features; css
 //     (CSSnorm(): metagenomeSeq's cumNorm(p = cumNormStat()) and
 //     MRcounts(norm = TRUE)), each value divided by the sample's
@@ -177,9 +177,9 @@ static void *m2_worker (void *arg) {
     if (!status) status = m2_column(f, y);
 
     if (!status) {
-      long double s = 0;
-      for (int i = 0; i < n; i++) s += y[i];
-      mean = (double) (s / n);
+      mi_sum_t s = { 0, 0 };
+      for (int i = 0; i < n; i++) mi_sum_add(&s, y[i]);
+      mean = mi_sum_div(s, n);
 
       int same = 1;
       for (int i = 1; i < n; i++) if (y[i] != y[0]) { same = 0; break; }
@@ -271,35 +271,28 @@ void maaslin2_fit(
 
   //--------------------------------------------------------
   // The filters, on the input values. The variance as
-  // var(): a long double mean, corrected by the mean
-  // deviation, then the sum of squares.
+  // var(), with the zeros that aren't stored.
   //--------------------------------------------------------
   int *st_in = (int *) mi_alloc((size_t) D + 1, sizeof(int));
   for (int f = 0; f < D; f++) {
     int lo = m2_tab.fpos[f], hi = m2_tab.fpos[f + 1], nnz = hi - lo;
     int nz = 0, above = 0;
-    long double sum = 0;
+    mi_sum_t sum = { 0, 0 };
     for (int e = lo; e < hi; e++) {
       double v = m2_tab.fval[e];
       if (v > 0)      nz++;
       if (v > min_ab) above++;
-      sum += v;
+      mi_sum_add(&sum, v);
     }
     if (0 > min_ab) above += n - nnz;
 
     double var = NAN;
     if (n > 1) {
-      long double m = sum / n;
-      if (mi_isfinite((double) m)) {
-        long double t = 0;
-        for (int e = lo; e < hi; e++) t += m2_tab.fval[e] - m;
-        t += (n - nnz) * (0 - m);
-        m += t / n;
-      }
-      long double ss = 0;
-      for (int e = lo; e < hi; e++) { long double d = m2_tab.fval[e] - m; ss += d * d; }
-      ss += (n - nnz) * (m * m);
-      var = (double) (ss / (n - 1));
+      double m = mi_sum_div(sum, n);
+      mi_sum_t ss = { 0, 0 };
+      for (int e = lo; e < hi; e++) { double d = m2_tab.fval[e] - m; mi_sum_add(&ss, d * d); }
+      mi_sum_add(&ss, (n - nnz) * (m * m));
+      var = mi_sum_div(ss, n - 1);
     }
 
     n_nonzero[f] = nz;
@@ -315,23 +308,22 @@ void maaslin2_fit(
   //--------------------------------------------------------
   m2_div = (double *) mi_alloc((size_t) n + 1, sizeof(double));
   if (m2_norm == M2_NORM_PERCENT || m2_norm == M2_NORM_CLR) {
-    long double *tot = alloc_ldouble((size_t) n + 1);
+    mi_sum_t *tot = mi_alloc_sums((size_t) n);
     int kept = 0;
-    for (int s = 0; s < n; s++) tot[s] = 0;
     for (int f = 0; f < D; f++) {
       if (st_in[f]) continue;
       kept++;
       for (int e = m2_tab.fpos[f]; e < m2_tab.fpos[f + 1]; e++)
-        tot[m2_tab.fsam[e]] += m2_norm == M2_NORM_PERCENT ?
-          (long double) m2_tab.fval[e] : (long double) log(m2_tab.fval[e] + 1);
+        mi_sum_add(&tot[m2_tab.fsam[e]], m2_norm == M2_NORM_PERCENT ?
+          m2_tab.fval[e] : log(m2_tab.fval[e] + 1));
     }
     for (int s = 0; s < n; s++) {
       if (m2_norm == M2_NORM_PERCENT) {
-        double t = (double) tot[s];
+        double t = mi_sum_get(tot[s]);
         m2_div[s] = t > DBL_EPSILON ? t : DBL_EPSILON;
       }
       else {
-        m2_div[s] = kept ? (double) (tot[s] / kept) : 0;
+        m2_div[s] = kept ? mi_sum_div(tot[s], kept) : 0;
       }
     }
   }
@@ -379,9 +371,9 @@ void maaslin2_fit(
       double *N = (double *) mi_alloc((size_t) n + 1, sizeof(double));
       int     ref = 0;
       tmm_factors(n, kept, beg, end, otu, val, n_thr, f, N, &ref);
-      long double sum = 0;
-      for (int s = 0; s < n; s++) { m2_div[s] = N[s] * f[s]; sum += m2_div[s]; }
-      m2_mul = (double) (sum / n);
+      mi_sum_t sum = { 0, 0 };
+      for (int s = 0; s < n; s++) { m2_div[s] = N[s] * f[s]; mi_sum_add(&sum, m2_div[s]); }
+      m2_mul = mi_sum_div(sum, n);
     }
   }
   else {

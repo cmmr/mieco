@@ -303,14 +303,14 @@ static void *bs_read_worker (void *arg) {
     int keep = 1;
     for (int b = 0; b < B; b++) {
       int lo = bs_bpos[b], hi = bs_bpos[b + 1], any = 0;
-      long double m = 0;
-      for (int k = lo; k < hi; k++) { double v = y[bs_bsam[k]]; m += v; if (v != 0) any = 1; }
-      bs_mean0[f + (size_t) D * b] = (double) (m / (hi - lo));
+      mi_sum_t m = { 0, 0 };
+      for (int k = lo; k < hi; k++) { double v = y[bs_bsam[k]]; mi_sum_add(&m, v); if (v != 0) any = 1; }
+      bs_mean0[f + (size_t) D * b] = mi_sum_div(m, hi - lo);
       if (!any) keep = 0;
     }
-    long double m = 0;
-    for (int s = 0; s < n; s++) m += y[s];
-    bs_overall[f] = (double) (m / n);
+    mi_sum_t m = { 0, 0 };
+    for (int s = 0; s < n; s++) mi_sum_add(&m, y[s]);
+    bs_overall[f] = mi_sum_div(m, n);
     bs_keep[f] = keep;
   }
   return NULL;
@@ -336,14 +336,14 @@ static void *bs_disp_worker (void *arg) {
     if (!bs_bfull[b]) continue;
     const double *y = bs_out + (size_t) n * f;
     int lo = bs_bpos[b], hi = bs_bpos[b + 1], nb = hi - lo;
-    long double s = 0;
+    mi_sum_t s = { 0, 0 };
     for (int k = 0; k < nb; k++) {
       int smp = bs_bsam[lo + k];
       yb[k] = y[smp];
       ob[k] = log(bs_L[smp]);
-      s += yb[k];
+      mi_sum_add(&s, yb[k]);
     }
-    if (!((double) s >= 5)) continue;
+    if (!(mi_sum_get(s) >= 5)) continue;
     const egl_design_t *d = &bs_bdes[b];
     for (int j = 0; j < d->p; j++) bt[j] = NAN;
     for (int g = 0; g < ng; g++)
@@ -361,9 +361,9 @@ static void bs_prior_fit (
     const double *y, const double *off, const double *phis, double *yp,
     double *op, double *beta, double *mu, double *wk ) {
   int n = bs_n;
-  long double s = 0;
-  for (int i = 0; i < n; i++) { op[i] = exp(off[i]); s += op[i]; }
-  double m = (double) (s / n);
+  mi_sum_t s = { 0, 0 };
+  for (int i = 0; i < n; i++) { op[i] = exp(off[i]); mi_sum_add(&s, op[i]); }
+  double m = mi_sum_div(s, n);
   for (int i = 0; i < n; i++) {
     double pc = BS_PRIOR * op[i] / m;
     yp[i] = y[i] + pc;
@@ -442,26 +442,26 @@ static void *bs_shrink_worker (void *arg) {
       int g = bs_kept[idx[j]];
       double ph = bs_phat[g + (size_t) D * b];
       const double *mu = bs_mu + (size_t) n * g;
-      long double l = 0;
+      mi_sum_t l = { 0, 0 };
       for (int s = lo; s < hi; s++) {
         int smp = bs_bsam[s];
-        l += nb_logdens(x[smp], mu[smp], ph, lgy[s - lo]);
+        mi_sum_add(&l, nb_logdens(x[smp], mu[smp], ph, lgy[s - lo]));
       }
-      lw[j] = mi_isnan((double) l) ? (-INFINITY) : (double) l;
+      lw[j] = mi_isnan(mi_sum_get(l)) ? (-INFINITY) : mi_sum_get(l);
       if (lw[j] > mx) mx = lw[j];
     }
     size_t i = f + (size_t) D * b;
     if (!mi_isfinite(mx)) continue;       // every weight 0: unchanged, as sva
-    long double sw = 0, sg = 0, sp = 0;
+    mi_sum_t sw = { 0, 0 }, sg = { 0, 0 }, sp = { 0, 0 };
     for (int j = 0; j < m; j++) {
       int g = bs_kept[idx[j]];
       double w = exp(lw[j] - mx);
-      sw += w;
-      sg += w * bs_ghat[g + (size_t) D * b];
-      sp += w * bs_phat[g + (size_t) D * b];
+      mi_sum_add(&sw, w);
+      mi_sum_add(&sg, w * bs_ghat[g + (size_t) D * b]);
+      mi_sum_add(&sp, w * bs_phat[g + (size_t) D * b]);
     }
-    bs_gstar[i] = (double) (sg / sw);
-    bs_pstar[i] = (double) (sp / sw);
+    bs_gstar[i] = mi_sum_div(sg, mi_sum_get(sw));
+    bs_pstar[i] = mi_sum_div(sp, mi_sum_get(sw));
   }
   return NULL;
 }
@@ -475,9 +475,9 @@ static void *bs_means_worker (void *arg) {
     const double *y = bs_out + (size_t) n * f;
     for (int b = 0; b < B; b++) {
       int lo = bs_bpos[b], hi = bs_bpos[b + 1];
-      long double m = 0;
-      for (int k = lo; k < hi; k++) m += y[bs_bsam[k]];
-      bs_mean1[f + (size_t) D * b] = (double) (m / (hi - lo));
+      mi_sum_t m = { 0, 0 };
+      for (int k = lo; k < hi; k++) mi_sum_add(&m, y[bs_bsam[k]]);
+      bs_mean1[f + (size_t) D * b] = mi_sum_div(m, hi - lo);
     }
   }
   return NULL;
@@ -551,14 +551,14 @@ int batch_combat_seq (const batch_combat_seq_in_t *in, int n_thr, const batch_co
   // 2. Library sizes (colSums of the kept features).
   bs_L = (double *) mi_alloc((size_t) n, sizeof(double));
   {
-    long double ml = 0;
+    mi_sum_t ml = { 0, 0 };
     for (int s = 0; s < n; s++) {
-      long double t = 0;
+      double t = 0;
       for (int k = 0; k < K; k++) t += bs_out[s + (size_t) n * kept[k]];
-      bs_L[s] = (double) t;
-      ml += bs_L[s];
+      bs_L[s] = t;
+      mi_sum_add(&ml, bs_L[s]);
     }
-    bs_meanL = (double) (ml / n);
+    bs_meanL = mi_sum_div(ml, n);
   }
 
   size_t wsz = egl_work_doubles(n, p);
@@ -574,9 +574,9 @@ int batch_combat_seq (const batch_combat_seq_in_t *in, int n_thr, const batch_co
     int Gb = 0;
     int *rows = (int *) mi_alloc((size_t) K + 1, sizeof(int));
     for (int k = 0; k < K; k++) {
-      long double t = 0;
-      for (int j = 0; j < nb; j++) t += bs_out[bsam[lo + j] + (size_t) n * kept[k]];
-      if ((double) t >= 5) rows[Gb++] = kept[k];
+      mi_sum_t t = { 0, 0 };
+      for (int j = 0; j < nb; j++) mi_sum_add(&t, bs_out[bsam[lo + j] + (size_t) n * kept[k]]);
+      if (mi_sum_get(t) >= 5) rows[Gb++] = kept[k];
     }
     if (Gb == 0) { status = 2; *out->which = b + 1; break; }
     double *Yb = (double *) mi_alloc((size_t) Gb * nb, sizeof(double));
@@ -618,9 +618,9 @@ int batch_combat_seq (const batch_combat_seq_in_t *in, int n_thr, const batch_co
     double *disp = out->dispersion;
     for (int k = 0; k < K; k++) {
       int f = kept[k];
-      long double s = 0;
+      double s = 0;
       for (int b = 0; b < B; b++) s += bs_pstar[f + (size_t) D * b];
-      double phs = (double) (s / B);
+      double phs = s / B;
       disp[f] = phs;
       double *y = bs_out + (size_t) n * f;
       const double *mu = bs_mu + (size_t) n * f;

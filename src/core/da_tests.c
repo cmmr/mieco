@@ -13,8 +13,7 @@
 // The statistics are what base R's wilcox.test() and t.test() compute from
 // them: Wilcoxon's rank sum W (average ranks for ties by exact equality),
 // the ties' sum of t^3 - t, and each side's median; or each side's mean and
-// variance, by R's own algorithms (mean() and var(), with long double
-// sums). The p-values are computed in R, on the main thread. Each feature
+// variance. The p-values are computed in R, on the main thread. Each feature
 // depends only on its own column, so results are identical for any number
 // of threads.
 //
@@ -39,6 +38,7 @@
 //                   between the two sides' quantiles.
 
 #include "da_tests.h"
+#include "stats.h"
 #include <float.h>    // DBL_EPSILON
 
 
@@ -144,35 +144,9 @@ static int cmp_pair (const void *a, const void *b) {
 }
 
 
-// R's mean(): the long double mean, refined by the mean of the residuals.
-static double r_mean (const double *x, int n) {
-  long double s = 0;
-  for (int i = 0; i < n; i++) s += x[i];
-  s /= n;
-  if (mi_isfinite((double) s)) {
-    long double t = 0;
-    for (int i = 0; i < n; i++) t += (x[i] - s);
-    s += t / n;
-  }
-  return (double) s;
-}
-
-
-// R's var(), with its own (long double) mean.
+// The variance of x, NaN if it has fewer than two values.
 static double r_var (const double *x, int n) {
-  if (n < 2) return NAN;
-  long double sum = 0;
-  for (int i = 0; i < n; i++) sum += x[i];
-  long double tmp = sum / n;
-  if (mi_isfinite((double) tmp)) {
-    sum = 0;
-    for (int i = 0; i < n; i++) sum += (x[i] - tmp);
-    tmp = tmp + sum / n;
-  }
-  double xm = (double) tmp;
-  sum = 0;
-  for (int i = 0; i < n; i++) sum += (x[i] - xm) * (x[i] - xm);
-  return (double) (sum / (n - 1));
+  return n < 2 ? NAN : mi_var(x, (size_t) n, 0);
 }
 
 
@@ -252,17 +226,17 @@ static void wilcox_exact_ties (
   const double *cnt = dp + (size_t) m * w;
   long   x_obs = (sm == 1) ? obs : total - obs;
 
-  long double all = 0, lo = 0, hi = 0;
+  mi_sum_t all = { 0, 0 }, lo = { 0, 0 }, hi = { 0, 0 };
   for (int s = 0; s <= maxs[m]; s++) {
     double v = cnt[s];
     if (v == 0) continue;
     long   x = (sm == 1) ? s : total - s;
-    all += v;
-    if (x <= x_obs) lo += v;
-    if (x >= x_obs) hi += v;
+    mi_sum_add(&all, v);
+    if (x <= x_obs) mi_sum_add(&lo, v);
+    if (x >= x_obs) mi_sum_add(&hi, v);
   }
-  out3[0] = (double) (lo / all);
-  out3[1] = (double) (hi / all);
+  out3[0] = mi_sum_div(lo, mi_sum_get(all));
+  out3[1] = mi_sum_div(hi, mi_sum_get(all));
 }
 
 
@@ -272,9 +246,7 @@ static double sorted_median (const double *x, int n) {
   int half = (n + 1) / 2;
   if (n % 2 == 1) return x[half - 1];
   double a = x[half - 1], b = x[half];
-  long double s = ((long double) a + b) / 2;
-  if (mi_isfinite((double) s)) s += ((a - s) + (b - s)) / 2;
-  return (double) s;
+  return (a + b) / 2;
 }
 
 
@@ -311,7 +283,7 @@ static void *dt_worker (void *arg) {
       // The mean of both sides' values together (before the ranking
       // reorders them).
       memcpy(a + n1, b, (size_t) n2 * sizeof(double));
-      out[8 * (size_t) D] = (n1 + n2) ? r_mean(a, n1 + n2) : NAN;
+      out[8 * (size_t) D] = (n1 + n2) ? mi_mean(a, (size_t) (n1 + n2), 0) : NAN;
 
       // Wilcoxon: ranks of the pooled values, ties averaged.
       int k = 0;
@@ -349,14 +321,14 @@ static void *dt_worker (void *arg) {
     }
     else {
 
-      out[2 * (size_t) D] = n1 ? r_mean(a, n1) : NAN;
-      out[3 * (size_t) D] = n2 ? r_mean(b, n2) : NAN;
+      out[2 * (size_t) D] = n1 ? mi_mean(a, (size_t) n1, 0) : NAN;
+      out[3 * (size_t) D] = n2 ? mi_mean(b, (size_t) n2, 0) : NAN;
       out[4 * (size_t) D] = r_var(a, n1);
       out[5 * (size_t) D] = r_var(b, n2);
 
       // The mean of both sides' values together.
       memcpy(a + n1, b, (size_t) n2 * sizeof(double));
-      out[6 * (size_t) D] = (n1 + n2) ? r_mean(a, n1 + n2) : NAN;
+      out[6 * (size_t) D] = (n1 + n2) ? mi_mean(a, (size_t) (n1 + n2), 0) : NAN;
       out[7 * (size_t) D] = NAN;
       out[8 * (size_t) D] = out[6 * (size_t) D];
     }
@@ -435,9 +407,9 @@ static double quantile7 (const double *x, int n, double p) {
 static double gfc_value (
     const double *a, int na, const double *b, int nb, const double *probs, int np ) {
   if (na < 1 || nb < 1 || np < 1) return NAN;
-  long double s = 0;
-  for (int k = 0; k < np; k++) s += quantile7(a, na, probs[k]) - quantile7(b, nb, probs[k]);
-  return (double) (s / np);
+  mi_sum_t s = { 0, 0 };
+  for (int k = 0; k < np; k++) mi_sum_add(&s, quantile7(a, na, probs[k]) - quantile7(b, nb, probs[k]));
+  return mi_sum_div(s, np);
 }
 
 
@@ -563,7 +535,7 @@ static void *st_worker (void *arg) {
     // The mean of both sides' values (side 1's first, as da_wilcoxon()).
     memcpy(ab, a, (size_t) na * sizeof(double));
     memcpy(ab + na, b, (size_t) nb * sizeof(double));
-    out[(size_t) m * 9] = (na + nb) ? r_mean(ab, na + nb) : NAN;
+    out[(size_t) m * 9] = (na + nb) ? mi_mean(ab, (size_t) (na + nb), 0) : NAN;
 
     qsort(a, (size_t) na, sizeof(double), cmp_dbl);
     qsort(b, (size_t) nb, sizeof(double), cmp_dbl);
@@ -746,13 +718,13 @@ static void *pd_worker (void *arg) {
     // The mean of both sides' values (side 1's first).
     memcpy(t2, a, (size_t) k * sizeof(double));
     memcpy(t2 + k, b, (size_t) k * sizeof(double));
-    out[(size_t) m * 11] = k ? r_mean(t2, 2 * k) : NAN;
+    out[(size_t) m * 11] = k ? mi_mean(t2, (size_t) (2 * k), 0) : NAN;
 
     if (pd_test == 2) {
-      out[(size_t) m]     = k ? r_mean(d, k) : NAN;
+      out[(size_t) m]     = k ? mi_mean(d, (size_t) k, 0) : NAN;
       out[(size_t) m * 2] = r_var(d, k);
-      out[(size_t) m * 3] = k ? r_mean(a, k) : NAN;
-      out[(size_t) m * 4] = k ? r_mean(b, k) : NAN;
+      out[(size_t) m * 3] = k ? mi_mean(a, (size_t) k, 0) : NAN;
+      out[(size_t) m * 4] = k ? mi_mean(b, (size_t) k, 0) : NAN;
       continue;
     }
 
@@ -821,14 +793,14 @@ static void *pd_worker (void *arg) {
         for (long s = top + s0; s >= s0; s--) f[s] += f[s - s0];
         top += s0;
       }
-      long double all = 0, lo = 0, hi = 0;
+      mi_sum_t all = { 0, 0 }, lo = { 0, 0 }, hi = { 0, 0 };
       for (long s = 0; s <= top; s++) {
-        all += f[s];
-        if (s <= q2) lo += f[s];
-        if (s >= q2) hi += f[s];
+        mi_sum_add(&all, f[s]);
+        if (s <= q2) mi_sum_add(&lo, f[s]);
+        if (s >= q2) mi_sum_add(&hi, f[s]);
       }
-      out[(size_t) m * 6] = (double) (lo / all);
-      out[(size_t) m * 7] = (double) (hi / all);
+      out[(size_t) m * 6] = mi_sum_div(lo, mi_sum_get(all));
+      out[(size_t) m * 7] = mi_sum_div(hi, mi_sum_get(all));
     }
 
     if (pd_probs) {

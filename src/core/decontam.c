@@ -279,7 +279,7 @@ static void *dc_worker (void *arg) {
     // Pass 1, over the feature's stored values in sample order: the mean
     // abundance's sum, the prevalence counts, and the sums for the means
     // of the frequency test's two models.
-    long double fsum = 0;
+    mi_sum_t fsum = { 0, 0 };
     int         prev = 0;
 
     for (int e = tab->fpos[f]; e < tab->fpos[f + 1]; e++) {
@@ -287,7 +287,7 @@ static void *dc_worker (void *arg) {
       int    b = dc_batch[s];
       double v = tab->fval[e];
       if (b < 0) continue;
-      fsum += v;
+      mi_sum_add(&fsum, v);
       if (!(v > 0)) continue;
       prev++;
       if      (dc_neg[s] == 1) pneg[b]++;
@@ -303,7 +303,7 @@ static void *dc_worker (void *arg) {
       }
     }
 
-    dc_freq[f] = (double) fsum;
+    dc_freq[f] = mi_sum_get(fsum);
     dc_prev[f] = prev;
 
     if (!dc_logc) continue;

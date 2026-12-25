@@ -96,9 +96,9 @@ static int cmp_dbl (const void *a, const void *b) {
 static double ds_trim_mean (double *x, int k, double trim) {
   qsort(x, (size_t) k, sizeof(double), cmp_dbl);
   int lo = (int) floor(k * trim);
-  long double s = 0;
-  for (int i = lo; i < k - lo; i++) s += x[i];
-  return (double) (s / (k - 2 * lo));
+  mi_sum_t s = { 0, 0 };
+  for (int i = lo; i < k - lo; i++) mi_sum_add(&s, x[i]);
+  return mi_sum_div(s, k - 2 * lo);
 }
 
 
@@ -149,9 +149,9 @@ static const ds_t *DS;
 // lgamma(y + 1) (n): see ds_counts().
 //======================================================
 static double ds_dev (const double *y, const double *mu, int n, double a) {
-  long double s = 0;
-  for (int i = 0; i < n; i++) s += nb_logdens(y[i], mu[i], a, y[n + i]);
-  return (double) (-2 * s);
+  mi_sum_t s = { 0, 0 };
+  for (int i = 0; i < n; i++) mi_sum_add(&s, nb_logdens(y[i], mu[i], a, y[n + i]));
+  return -2 * mi_sum_get(s);
 }
 
 // The penalized log likelihood (mu unfloored), for the Newton fallback;
@@ -472,13 +472,13 @@ static int ds_start (
   double *rest = cf + P;
 
   int any = 0;
-  long double m = 0;
-  for (int i = 0; i < n; i++) { yn[i] = y[i] / c->sf[i]; m += yn[i]; if (y[i] != 0) any = 1; }
-  double mean = (double) (m / n);
-  long double v = 0;
-  for (int i = 0; i < n; i++) v += (yn[i] - mean) * (yn[i] - mean);
+  mi_sum_t m = { 0, 0 };
+  for (int i = 0; i < n; i++) { yn[i] = y[i] / c->sf[i]; mi_sum_add(&m, yn[i]); if (y[i] != 0) any = 1; }
+  double mean = mi_sum_div(m, n);
+  mi_sum_t v = { 0, 0 };
+  for (int i = 0; i < n; i++) mi_sum_add(&v, (yn[i] - mean) * (yn[i] - mean));
   *bmean = mean;
-  *bvar  = (double) (v / (n - 1));
+  *bvar  = mi_sum_div(v, n - 1);
   if (!any) return 1;
 
   // Rough dispersions: moments, and the least squares fit.
@@ -488,13 +488,13 @@ static int ds_start (
   double rss;
   flm_fit(&q, yn, qty, cf, &rss);
   flm_resid(&q, qty, res);
-  long double r = 0;
+  mi_sum_t r = { 0, 0 };
   for (int i = 0; i < n; i++) {
     double fit = yn[i] - res[i];
     if (fit < 1) fit = 1;
-    r += ((yn[i] - fit) * (yn[i] - fit) - fit) / (fit * fit);
+    mi_sum_add(&r, ((yn[i] - fit) * (yn[i] - fit) - fit) / (fit * fit));
   }
-  double rde = (double) (r / (n - P));
+  double rde = mi_sum_div(r, n - P);
   if (rde < 0) rde = 0;
   double a = mom < rde ? mom : rde;
   if (!(a >= c->min_disp)) a = c->min_disp;
@@ -804,9 +804,9 @@ static void ds_setup (ds_t *c, const deseq2_data_t *d) {
   c->maxit    = (int) ctl[5];
   c->linear_mu = (int) ctl[6];
 
-  long double xi = 0;
-  for (int i = 0; i < n; i++) xi += 1 / c->sf[i];
-  c->xim = (double) (xi / n);
+  mi_sum_t xi = { 0, 0 };
+  for (int i = 0; i < n; i++) mi_sum_add(&xi, 1 / c->sf[i]);
+  c->xim = mi_sum_div(xi, n);
 
   int *cell   = (int *) mi_alloc((size_t) n, sizeof(int));
   int *cell_n = (int *) mi_alloc((size_t) n, sizeof(int));
@@ -951,19 +951,19 @@ static double  sh_scale;
 
 static double sh_logpost (const ds_t *c, const double *y, const double *b, double a, double *mu) {
   int n = c->n, P = c->P;
-  long double s = 0;
+  mi_sum_t s = { 0, 0 };
   for (int i = 0; i < n; i++) {
     double eta = log(c->sf[i]);
     for (int j = 0; j < P; j++) eta += c->X[i + (size_t) n * j] * b[j];
     if (eta > 700) return (-INFINITY);
     mu[i] = exp(eta);
-    s += nb_logdens(y[i], mu[i], a, 0);
+    mi_sum_add(&s, nb_logdens(y[i], mu[i], a, 0));
   }
   for (int j = 0; j < P; j++) {
-    if (j == sh_c) s -= log1p((b[j] / sh_scale) * (b[j] / sh_scale));
-    else           s -= b[j] * b[j] / (2 * 225.0);
+    if (j == sh_c) mi_sum_add(&s, -(log1p((b[j] / sh_scale) * (b[j] / sh_scale))));
+    else           mi_sum_add(&s, -(b[j] * b[j] / (2 * 225.0)));
   }
-  return (double) s;
+  return mi_sum_get(s);
 }
 
 // The negative Hessian of the log posterior at b (mu given) into Hn.
@@ -1157,9 +1157,9 @@ void deseq2_iterate_sf (
     for (int k = 0; k < m; k++) {
       int f = use[k];
       da_table_column(tab, f, y);
-      long double t = 0;
-      for (int i = 0; i < n; i++) t -= nb_logdens(y[i], s[i] * q[f], a[f], NAN);
-      nll[k] = srt[k] = (double) t;
+      mi_sum_t t = { 0, 0 };
+      for (int i = 0; i < n; i++) mi_sum_add(&t, -(nb_logdens(y[i], s[i] * q[f], a[f], NAN)));
+      nll[k] = srt[k] = mi_sum_get(t);
     }
     qsort(srt, (size_t) m, sizeof(double), cmp_dbl2);
     double h = (m - 1) * quant;
@@ -1188,9 +1188,9 @@ void deseq2_iterate_sf (
     if (mx < 1e-12) break;
   }
 
-  long double c = 0;
-  for (int i = 0; i < n; i++) c += u[i];
-  double cm = (double) (c / n);
+  mi_sum_t c = { 0, 0 };
+  for (int i = 0; i < n; i++) mi_sum_add(&c, u[i]);
+  double cm = mi_sum_div(c, n);
   for (int i = 0; i < n; i++) out[i] = exp(u[i] - cm);
 }
 

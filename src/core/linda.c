@@ -187,9 +187,9 @@ void linda_prep(
   run_parallel(ld_prep_worker, nt, nb < 100 ? 100 : nb);
 
   for (int s = 0; s < n; s++) {
-    long double t = 0;
-    for (int b = 0; b < nb; b++) t += ld_part[(size_t) b * n + s];
-    dw[s] = (double) t;
+    mi_sum_t t = { 0, 0 };
+    for (int b = 0; b < nb; b++) mi_sum_add(&t, ld_part[(size_t) b * n + s]);
+    dw[s] = mi_sum_get(t);
   }
 }
 
@@ -256,9 +256,9 @@ static void *ld_fit_worker (void *arg) {
 
     ld_column(sp, f, y, buf, NULL);
 
-    long double m = 0;
-    for (int s = 0; s < n; s++) { y[s] = log2(y[s]) - ld_center[s]; m += y[s]; }
-    ld_mean[f] = (double) (m / n);
+    mi_sum_t m = { 0, 0 };
+    for (int s = 0; s < n; s++) { y[s] = log2(y[s]) - ld_center[s]; mi_sum_add(&m, y[s]); }
+    ld_mean[f] = mi_sum_div(m, n);
 
     if (ld_lmm) {
       double *lm  = ld_lmem + (size_t) thread_i * ld_lmem_sz;
@@ -353,9 +353,9 @@ int linda_fit(
 
   double *center = (double *) mi_alloc((size_t) n + 1, sizeof(double));
   for (int s = 0; s < n; s++) {
-    long double t = 0;
-    for (int b = 0; b < nb; b++) t += ld_part[(size_t) b * n + s];
-    center[s] = (double) (t / D);
+    mi_sum_t t = { 0, 0 };
+    for (int b = 0; b < nb; b++) mi_sum_add(&t, ld_part[(size_t) b * n + s]);
+    center[s] = mi_sum_div(t, D);
   }
 
   // Pass 2: the fits.
@@ -396,16 +396,16 @@ void linda_mode(
     int it = 0;
     if (mi_isnan(x) || !(h > 0)) { mode[j] = NAN; n_iters[j] = 0; continue; }
     for (it = 1; it <= max_i; it++) {
-      long double sw = 0, swb = 0;
+      mi_sum_t sw = { 0, 0 }, swb = { 0, 0 };
       for (int k = 0; k < D; k++) {
         if (mi_isnan(b[k])) continue;
         double z = (x - b[k]) / h;
         double w = exp(-0.5 * z * z);
-        sw  += w;
+        mi_sum_add(&sw, w);
         double wb = w * b[k];
-        swb += wb;
+        mi_sum_add(&swb, wb);
       }
-      double xn = (double) (swb / sw);
+      double xn = mi_sum_div(swb, mi_sum_get(sw));
       if (fabs(xn - x) < tol * fabs(x)) break;
       x = xn;
     }

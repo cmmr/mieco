@@ -58,14 +58,13 @@
 // The design, once for all responses.
 //======================================================
 void lmm_design_init(lmm_design_t *d, const double *X, const int *grp, int n, int p, int J) {
-  double      *mem  = (double *) mi_alloc(lmm_design_doubles(n, p, J), sizeof(double));
-  long double *lmem = alloc_ldouble((size_t) J + 1);
-  lmm_design_init_mem(d, X, grp, n, p, J, mem, lmem);
+  double *mem = (double *) mi_alloc(lmm_design_doubles(n, p, J), sizeof(double));
+  lmm_design_init_mem(d, X, grp, n, p, J, mem, mi_alloc_sums((size_t) J));
 }
 
 
 // The same, in the caller's memory (lmm_design_doubles(n, p, J) doubles and
-// J long doubles), so that worker threads can set up a design per response
+// J sums), so that worker threads can set up a design per response
 // (maaslin3(), whose responses are observed in different samples).
 size_t lmm_design_doubles(int n, int p, int J) {
   return (size_t) J + (size_t) J * p + (size_t) n * p + (size_t) p * p + 4;
@@ -74,7 +73,7 @@ size_t lmm_design_doubles(int n, int p, int J) {
 
 void lmm_design_init_mem(
     lmm_design_t *d, const double *X, const int *grp, int n, int p, int J,
-    double *mem, long double *acc ) {
+    double *mem, mi_sum_t *acc ) {
 
   d->n = n; d->p = p; d->J = J; d->grp = grp;
 
@@ -89,18 +88,18 @@ void lmm_design_init_mem(
   for (int k = 0; k < p; k++) {
     const double *x = X + (size_t) n * k;
     for (int j = 0; j < J; j++) xbar[j + (size_t) J * k] = 0;
-    for (int j = 0; j < J; j++) acc[j] = 0;
-    for (int i = 0; i < n; i++) acc[grp[i]] += x[i];
-    for (int j = 0; j < J; j++) xbar[j + (size_t) J * k] = (double) (acc[j] / nj[j]);
+    for (int j = 0; j < J; j++) acc[j] = (mi_sum_t) { 0, 0 };
+    for (int i = 0; i < n; i++) mi_sum_add(&acc[grp[i]], x[i]);
+    for (int j = 0; j < J; j++) xbar[j + (size_t) J * k] = mi_sum_div(acc[j], nj[j]);
     for (int i = 0; i < n; i++) xc[i + (size_t) n * k] = x[i] - xbar[grp[i] + (size_t) J * k];
   }
 
   for (int a = 0; a < p; a++)
     for (int b = 0; b <= a; b++) {
-      long double s = 0;
+      mi_sum_t s = { 0, 0 };
       const double *u = xc + (size_t) n * a, *v = xc + (size_t) n * b;
-      for (int i = 0; i < n; i++) s += (long double) u[i] * v[i];
-      wxx[a + (size_t) p * b] = wxx[b + (size_t) p * a] = (double) s;
+      for (int i = 0; i < n; i++) mi_sum_add(&s, u[i] * v[i]);
+      wxx[a + (size_t) p * b] = wxx[b + (size_t) p * a] = mi_sum_get(s);
     }
 
   d->nj = nj; d->xbar = xbar; d->xc = xc; d->wxx = wxx;
@@ -135,21 +134,21 @@ typedef struct {
 // Cholesky (lower, in place) of a p x p matrix; log determinant. 0 if not
 // positive definite.
 static int chol (double *A, int p, double *logdet) {
-  long double ld = 0;
+  double ld = 0;
   for (int j = 0; j < p; j++) {
-    long double s = A[j + (size_t) p * j];
-    for (int k = 0; k < j; k++) s -= (long double) A[j + (size_t) p * k] * A[j + (size_t) p * k];
+    double s = A[j + (size_t) p * j];
+    for (int k = 0; k < j; k++) s -= A[j + (size_t) p * k] * A[j + (size_t) p * k];
     if (!(s > 0)) return 0;
-    double ljj = sqrt((double) s);
+    double ljj = sqrt(s);
     A[j + (size_t) p * j] = ljj;
-    ld += 2 * logl(ljj);
+    ld += 2 * log(ljj);
     for (int i = j + 1; i < p; i++) {
-      long double t = A[i + (size_t) p * j];
-      for (int k = 0; k < j; k++) t -= (long double) A[i + (size_t) p * k] * A[j + (size_t) p * k];
-      A[i + (size_t) p * j] = (double) (t / ljj);
+      double t = A[i + (size_t) p * j];
+      for (int k = 0; k < j; k++) t -= A[i + (size_t) p * k] * A[j + (size_t) p * k];
+      A[i + (size_t) p * j] = t / ljj;
     }
   }
-  *logdet = (double) ld;
+  *logdet = ld;
   return 1;
 }
 
@@ -157,14 +156,14 @@ static int chol (double *A, int p, double *logdet) {
 // Solves L L' x = b in place.
 static void chol_solve (const double *L, int p, double *x) {
   for (int i = 0; i < p; i++) {
-    long double s = x[i];
-    for (int k = 0; k < i; k++) s -= (long double) L[i + (size_t) p * k] * x[k];
-    x[i] = (double) (s / L[i + (size_t) p * i]);
+    double s = x[i];
+    for (int k = 0; k < i; k++) s -= L[i + (size_t) p * k] * x[k];
+    x[i] = s / L[i + (size_t) p * i];
   }
   for (int i = p - 1; i >= 0; i--) {
-    long double s = x[i];
-    for (int k = i + 1; k < p; k++) s -= (long double) L[k + (size_t) p * i] * x[k];
-    x[i] = (double) (s / L[i + (size_t) p * i]);
+    double s = x[i];
+    for (int k = i + 1; k < p; k++) s -= L[k + (size_t) p * i] * x[k];
+    x[i] = s / L[i + (size_t) p * i];
   }
 }
 
@@ -193,19 +192,19 @@ static int lmm_eval (lmm_work_t *w, double t) {
   if (!chol(w->M, p, &w->logdetM)) return (w->ok = 0);
   chol_solve(w->M, p, w->b);
 
-  long double ss = 0;
+  mi_sum_t ss = { 0, 0 };
   for (int i = 0; i < n; i++) {
-    long double r = w->yc[i];
-    for (int a = 0; a < p; a++) r -= (long double) d->xc[i + (size_t) n * a] * w->b[a];
-    ss += r * r;
+    double r = w->yc[i];
+    for (int a = 0; a < p; a++) r -= d->xc[i + (size_t) n * a] * w->b[a];
+    mi_sum_add(&ss, r * r);
   }
   for (int j = 0; j < J; j++) {
-    long double ej = w->ybar[j];
-    for (int a = 0; a < p; a++) ej -= (long double) d->xbar[j + (size_t) J * a] * w->b[a];
-    w->e[j] = (double) ej;
-    ss += (d->nj[j] / (1 + d->nj[j] * t2)) * ej * ej;
+    double ej = w->ybar[j];
+    for (int a = 0; a < p; a++) ej -= d->xbar[j + (size_t) J * a] * w->b[a];
+    w->e[j] = ej;
+    mi_sum_add(&ss, (d->nj[j] / (1 + d->nj[j] * t2)) * ej * ej);
   }
-  w->r2 = (double) ss;
+  w->r2 = mi_sum_get(ss);
   return (w->ok = w->r2 > 0 && mi_isfinite(w->r2));
 }
 
@@ -213,14 +212,14 @@ static int lmm_eval (lmm_work_t *w, double t) {
 static double lmm_dev (lmm_work_t *w, double t) {
   const lmm_design_t *d = w->d;
   if (!lmm_eval(w, t)) return INFINITY;
-  long double s = 0;
-  for (int j = 0; j < d->J; j++) s += log1p(d->nj[j] * t * t);
+  mi_sum_t s = { 0, 0 };
+  for (int j = 0; j < d->J; j++) mi_sum_add(&s, log1p(d->nj[j] * t * t));
   if (w->reml) {
     int np = d->n - d->p;
-    return (double) (s + w->logdetM + np * (1 + log(2 * M_PI * w->r2 / np)));
+    return mi_sum_get(s) + w->logdetM + np * (1 + log(2 * M_PI * w->r2 / np));
   }
   int n = d->n;
-  return (double) (s + n * (1 + log(2 * M_PI * w->r2 / n)));
+  return mi_sum_get(s) + n * (1 + log(2 * M_PI * w->r2 / n));
 }
 
 
@@ -244,23 +243,23 @@ static double lmm_h (lmm_work_t *w, double t) {
 
   if (w->reml) lmm_inverse(w);
 
-  long double s = 0, tr = 0, rr = 0;
+  mi_sum_t s = { 0, 0 }, tr = { 0, 0 }, rr = { 0, 0 };
   for (int j = 0; j < J; j++) {
     double nj = d->nj[j], aj = 1 + nj * t2;
     double vj = 2 * nj * nj / (aj * aj);           // -c_j' / t
-    s += 2 * nj / aj;
+    mi_sum_add(&s, 2 * nj / aj);
     if (w->reml) {
-      long double q = 0;                           // xbar_j' Mi xbar_j
+      double q = 0;                           // xbar_j' Mi xbar_j
       for (int a = 0; a < p; a++) {
-        long double r = 0;
-        for (int c = 0; c < p; c++) r += (long double) w->Mi[a + (size_t) p * c] * d->xbar[j + (size_t) J * c];
+        double r = 0;
+        for (int c = 0; c < p; c++) r += w->Mi[a + (size_t) p * c] * d->xbar[j + (size_t) J * c];
         q += r * d->xbar[j + (size_t) J * a];
       }
-      tr -= vj * q;
+      mi_sum_add(&tr, -vj * q);
     }
-    rr -= vj * (long double) w->e[j] * w->e[j];
+    mi_sum_add(&rr, -vj * w->e[j] * w->e[j]);
   }
-  return (double) (s + tr + np * rr / w->r2);
+  return mi_sum_get(s) + mi_sum_get(tr) + np * mi_sum_get(rr) / w->r2;
 }
 
 
@@ -453,9 +452,9 @@ double lmm_fit_crit(
   for (int j = 0; j < J; j++) w.ybar[j] /= d->nj[j];
   for (int i = 0; i < n; i++) w.yc[i] = y[i] - w.ybar[d->grp[i]];
   for (int a = 0; a < p; a++) {
-    long double s = 0;
-    for (int i = 0; i < n; i++) s += (long double) d->xc[i + (size_t) n * a] * w.yc[i];
-    w.wxy[a] = (double) s;
+    mi_sum_t s = { 0, 0 };
+    for (int i = 0; i < n; i++) mi_sum_add(&s, d->xc[i + (size_t) n * a] * w.yc[i]);
+    w.wxy[a] = mi_sum_get(s);
   }
 
   double t = theta >= 0 ? theta : lmm_theta(&w);
@@ -475,16 +474,16 @@ double lmm_fit_crit(
   // Satterthwaite. M' and M'' (t1, t2), Mi M' Mi (t3).
   //--------------------------------------------------------
   double tt = t * t;
-  long double dHH = 0, r2p = 0, r2pp = 0;
+  mi_sum_t dHH = { 0, 0 }, r2p = { 0, 0 }, r2pp = { 0, 0 };
   for (int a = 0; a < p * p; a++) w.t1[a] = w.t2[a] = 0;
   for (int a = 0; a < p; a++) w.v[a] = 0;   // u = sum c_j' e_j xbar_j
   for (int j = 0; j < J; j++) {
     double nj = d->nj[j], aj = 1 + nj * tt;
     double c1 = -2 * t * nj * nj / (aj * aj);
     double c2 = 2 * nj * nj * (3 * nj * tt - 1) / (aj * aj * aj);
-    dHH  += 2 * nj * (1 - nj * tt) / (aj * aj);
-    r2p  += c1 * w.e[j] * w.e[j];
-    r2pp += c2 * w.e[j] * w.e[j];
+    mi_sum_add(&dHH, 2 * nj * (1 - nj * tt) / (aj * aj));
+    mi_sum_add(&r2p, c1 * w.e[j] * w.e[j]);
+    mi_sum_add(&r2pp, c2 * w.e[j] * w.e[j]);
     for (int a = 0; a < p; a++) {
       double xa = d->xbar[j + (size_t) J * a];
       w.v[a] += c1 * w.e[j] * xa;
@@ -496,32 +495,32 @@ double lmm_fit_crit(
     }
   }
   // u' Mi u
-  long double uMu = 0;
+  double uMu = 0;
   for (int a = 0; a < p; a++) for (int c = 0; c < p; c++)
-    uMu += (long double) w.v[a] * w.Mi[a + (size_t) p * c] * w.v[c];
-  r2pp -= 2 * uMu;
+    uMu += w.v[a] * w.Mi[a + (size_t) p * c] * w.v[c];
+  mi_sum_add(&r2pp, -2 * uMu);
 
   // t4 = Mi M'; t3 = Mi M' Mi.
   for (int a = 0; a < p; a++) for (int c = 0; c < p; c++) {
-    long double q = 0;
-    for (int k = 0; k < p; k++) q += (long double) w.Mi[a + (size_t) p * k] * w.t1[k + (size_t) p * c];
-    w.t4[a + (size_t) p * c] = (double) q;
+    double q = 0;
+    for (int k = 0; k < p; k++) q += w.Mi[a + (size_t) p * k] * w.t1[k + (size_t) p * c];
+    w.t4[a + (size_t) p * c] = q;
   }
   for (int a = 0; a < p; a++) for (int c = 0; c < p; c++) {
-    long double q = 0;
-    for (int k = 0; k < p; k++) q += (long double) w.t4[a + (size_t) p * k] * w.Mi[k + (size_t) p * c];
-    w.t3[a + (size_t) p * c] = (double) q;
+    double q = 0;
+    for (int k = 0; k < p; k++) q += w.t4[a + (size_t) p * k] * w.Mi[k + (size_t) p * c];
+    w.t3[a + (size_t) p * c] = q;
   }
-  long double trMM2 = 0, trMiM1sq = 0;
+  double trMM2 = 0, trMiM1sq = 0;
   for (int a = 0; a < p; a++) for (int k = 0; k < p; k++) {
-    trMM2    += (long double) w.Mi[a + (size_t) p * k] * w.t2[k + (size_t) p * a];
-    trMiM1sq += (long double) w.t4[a + (size_t) p * k] * w.t4[k + (size_t) p * a];
+    trMM2    += w.Mi[a + (size_t) p * k] * w.t2[k + (size_t) p * a];
+    trMiM1sq += w.t4[a + (size_t) p * k] * w.t4[k + (size_t) p * a];
   }
 
   if (dvdt) for (int k = 0; k < p * p; k++) dvdt[k] = -s2 * w.t3[k];
 
-  double Dtt = reml ? (double) (dHH + trMM2 - trMiM1sq + r2pp / s2) : (double) (dHH + r2pp / s2);
-  double Dts = (double) (-2 * r2p / (s2 * s));
+  double Dtt = mi_sum_get(dHH) + (reml ? trMM2 - trMiM1sq : 0) + mi_sum_get(r2pp) / s2;
+  double Dts = -2 * mi_sum_get(r2p) / (s2 * s);
   double Dss = -2.0 * np / s2 + 6 * w.r2 / (s2 * s2);
   double det = Dtt * Dss - Dts * Dts;
   if (dev0) *dev0 = lmm_dev(&w, 0);   // last: it leaves w at t = 0
