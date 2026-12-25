@@ -189,6 +189,10 @@ def test_bad_files(folder):
         "JSON, open": b'{"a":' * 100000, "JSON, deep": b'{"a":' + b"[" * 200000 + b"]" * 200000 + b"}", "JSON, cut short": node, "JSON, a word": node + b"nul}", "JSON, no node": node + b"3}",
         "JSON, half a pair": node + b'{"type":"\\ud800"}}', "JSON, a table too large": node + b'{"type":"double","dim":[65536,65536],"values":[1]}}',
         "JSON, rows too many": node + b'{"type":"list","row_names":2147483647,"values":[{"type":"double","values":[1]}]}}',
+        "JSON, a sparse table too large": node + b'{"type":"list","class":["dgCMatrix"],"names":["i","p","x","Dim"],"values":[{"type":"integer","values":[0]},{"type":"integer","values":[0,1]},'
+                                          b'{"type":"double","values":[1]},{"type":"integer","values":[2147483647,1]}]}}',
+        "JSON, a tree with odd numbers": node + b'{"type":"list","class":["phylo"],"names":["edge","Nnode","tip.label","edge.length"],"values":[{"type":"integer","dim":[4,2],"values":[null,4,5,5,5,3,1,2]},'
+                                         b'{"type":"integer","values":[2147483647]},{"type":"string","values":["F1","F2","F3"]},{"type":"double","values":[1,2,3,4]}]}}',
         "JSON, nodes deep": node + b'{"type":"list","values":[' * 400 + b"]}" * 400 + b"}",
         "a table that is a tree": tree, "a tree without an end": b"(" * 3000000, "a comment without an end": b"[" * 1000, "a name without an end": b"('F1",
     }

@@ -4,6 +4,7 @@
 // The nodes of result files (result_file.h).
 
 #include "result_file.h"
+#include "frame.h"   // mi_int_of()
 
 // A vector of more doubles is written as base64, unless all are whole.
 #define BASE64_ABOVE 1000
@@ -361,6 +362,21 @@ static void check_mieco (const mi_node *info) {
   }
 }
 
+// A sparse table is as large as it says, however few values the file has: one
+// without names for so many rows or columns is a file's fault, and not worth
+// the memory.
+#define MOST_UNNAMED 1000000
+
+static void check_sparse (const mi_node *x) {
+  const mi_node *dim = mi_node_get(x, "Dim"), *names = mi_node_get(x, "Dimnames");
+  if (!names) names = mi_node_get(x, "dimnames");
+  for (int k = 0; k < 2; k++) {
+    int            size = dim ? mi_int_of(dim, (size_t) k) : mi_int_of(mi_node_get(x, k ? "ncol" : "nrow"), 0);
+    const mi_node *own  = names && names->type == MI_T_LIST && names->n == 2 ? names->v.list[k] : NULL;
+    if (size > MOST_UNNAMED && !(own && own->type == MI_T_STRING && own->n == (size_t) size)) damaged("a table's names don't fit its size.");
+  }
+}
+
 mi_node *mi_result_read (const mi_json_t *doc, const mi_source_t *src, const mi_json_t **call) {
   const mi_json_t *version = mi_json_get(doc, "mieco_result"), *value = mi_json_get(doc, "value");
   if (!version || version->type == MI_J_NULL)
@@ -377,5 +393,6 @@ mi_node *mi_result_read (const mi_json_t *doc, const mi_source_t *src, const mi_
   if (*call && (*call)->type != MI_J_OBJECT) *call = NULL;
   mi_node *x = mi_json_node(value);
   check_mieco(mi_node_attr(x, ".mieco"));
+  if (x->type == MI_T_LIST) check_sparse(x);
   return x;
 }

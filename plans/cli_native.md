@@ -148,9 +148,9 @@ from public descriptions. Nothing is vendored, so `inst/COPYRIGHTS` and
   every function with every norm and clustering, and 600 damaged files.
 - **`run_cases.py`**, by CTest on every platform of `core.yaml`: the same
   commands against what R's program gave, then what only this program says,
-  gzip of other writers, and 37 bad files in four places each. Off x86-64
+  gzip of other writers, and 39 bad files in four places each. Off x86-64
   Linux, numbers may differ by 1e-12.
-- **`test-core_text.r`**: the readers against R's, 333 and 19,539 comparisons.
+- **`test-core_text.r`**: the readers against R's, 335 and 19,539 comparisons.
 - **CI:** `core.yaml`'s jobs run CTest and list the program's libraries; the
   job `program` builds a static one and runs `test-cli_c.r` beside R.
 
@@ -199,6 +199,8 @@ For the owner, each with a recommendation. The code does what is recommended.
   Linux x86-64 (gcc and clang, the address, undefined and thread sanitizers,
   valgrind), as an aarch64 program under QEMU and as a MinGW-w64 one (msvcrt)
   under Wine; not on macOS, nor on Windows itself, nor `core.yaml`'s new steps.
-  About 49,000 files with random damage, under the sanitizers: no fault.
+  67,000 files with random damage, under the sanitizers: two overflows of an
+  int in the core's checks of a tree (now mended), and sparse tables that say
+  they have 2 billion rows (now refused).
   800 samples of 3,000 features to a table of distances: half the time of the
   program on R.
