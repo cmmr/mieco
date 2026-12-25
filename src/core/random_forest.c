@@ -1689,10 +1689,7 @@ void rf_permutation (
 void rf_shuffle (int *v, int n, uint64_t seed, uint64_t stream) {
   rng_t rng;
   rng_seed(&rng, seed, stream);
-  for (int i = n - 1; i > 0; i--) {
-    int j = (int) pcg32_bounded(&rng.pcg, (uint32_t) (i + 1));
-    int t = v[i]; v[i] = v[j]; v[j] = t;
-  }
+  pcg32_shuffle(&rng.pcg, v, n);
 }
 
 

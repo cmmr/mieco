@@ -390,7 +390,7 @@ static void set_draw (int thread, int r, int *rec) {
     // A uniform shuffle of the T tips (Fisher-Yates); taxon f gets the
     // tip in position f.
     pcg32_random_t rng;
-    pcg32_srandom_r(&rng, bp.seed, (uint64_t) r);
+    pcg32_seed_stream(&rng, bp.seed, (uint64_t) r);
     for (int t = 0; t < T; t++) rec[t] = t;
     for (int t = T - 1; t > 0; t--) {
       int j = (int) pcg32_bounded(&rng, (uint32_t) (t + 1));
@@ -645,32 +645,6 @@ typedef struct {
 static rc_ctx_t rc;
 
 
-// A uniform integer in 0 .. bound - 1, exactly: Lemire's (2019) nearly
-// divisionless method (a division only when a rejection is possible).
-static inline uint32_t bounded32 (pcg32_random_t *rng, uint32_t bound) {
-  uint64_t m = (uint64_t) pcg32_random_r(rng) * bound;
-  uint32_t l = (uint32_t) m;
-  if (l < bound) {
-    uint32_t t = (uint32_t) (-bound) % bound;
-    while (l < t) {  // # nocov start: a rejection, with probability below bound / 2^32
-      m = (uint64_t) pcg32_random_r(rng) * bound;
-      l = (uint32_t) m;
-    }                // # nocov end
-  }
-  return (uint32_t) (m >> 32);
-}
-
-static inline int64_t rng_bounded64 (pcg32_random_t *rng, int64_t bound) {
-  if (bound <= (int64_t) UINT32_MAX) return (int64_t) bounded32(rng, (uint32_t) bound);
-  // Two 32-bit halves, rejection on the 64-bit range.  # nocov start
-  uint64_t b = (uint64_t) bound, lim = UINT64_MAX - UINT64_MAX % b;
-  for (;;) {
-    uint64_t r = ((uint64_t) pcg32_random_r(rng) << 32) | pcg32_random_r(rng);
-    if (r < lim) return (int64_t) (r % b);
-  }  // # nocov end
-}
-
-
 // Fenwick tree over D integer weights (1-based internally).
 static void fen_add (int64_t *f, int D, int i, int64_t v) {
   for (i++; i <= D; i += i & -i) f[i] += v;
@@ -686,10 +660,9 @@ static int fen_find (const int64_t *f, int D, int64_t u) {
 }
 
 
-// Null community of sample k from rng: its S taxa into tx (in the order
+// Null community of sample k from rr: its S taxa into tx (in the order
 // drawn), and with `abund`, their counts into tc. Returns S.
-static int null_community (int thread, int k, pcg32_random_t *rng, rng_t *rr,
-                           int abund, int *tx, int64_t *tc) {
+static int null_community (int thread, int k, rng_t *rr, int abund, int *tx, int64_t *tc) {
 
   int     D = rc.x->D, S = rc.Si[k];
   int    *drawn = rc.drawn[thread];
@@ -701,7 +674,7 @@ static int null_community (int thread, int k, pcg32_random_t *rng, rng_t *rr,
     int f;
     if (!fen_on && 2 * mass < total) {
       do {
-        int64_t e = rng_bounded64(rng, total);
+        int64_t e = (int64_t) rng_below(rr, (uint64_t) total);
         f = rc.x->ridx[e];
       } while (drawn[f]);
     }
@@ -710,7 +683,7 @@ static int null_community (int thread, int k, pcg32_random_t *rng, rng_t *rr,
         for (int t = 0; t < s; t++) fen_add(fen, D, tx[t], -(int64_t) rc.occ[tx[t]]);
         fen_on = 1;
       }
-      int64_t u = rng_bounded64(rng, total - mass);
+      int64_t u = (int64_t) rng_below(rr, (uint64_t) (total - mass));
       f = fen_find(fen, D, u);
       fen_add(fen, D, f, -(int64_t) rc.occ[f]);
     }
@@ -810,7 +783,7 @@ static void *rc_draw_worker (void *arg) {
       for (int k = 0; k < n; k++) {
         rng_t rr;
         rng_seed(&rr, rc.seed, (uint64_t) r * n + k);
-        int S = null_community(thread_i, k, &rr.pcg, &rr, abund, nidx + npos[k], ncnt + npos[k]);
+        int S = null_community(thread_i, k, &rr, abund, nidx + npos[k], ncnt + npos[k]);
         if (!abund) for (int s = 0; s < S; s++) ncnt[npos[k] + s] = 1;
         npos[k + 1] = npos[k] + S;
         ntot[k] = abund ? rc.Ni[k] : S;
@@ -1159,7 +1132,7 @@ static void *ic_draw_worker (void *arg) {
       rng_seed(&rr, ic.seed, (uint64_t) r * n + k);
       int64_t *tc = ic.tcs[thread_i];
       int64_t  o  = ic.npos[k];
-      int S = null_community(thread_i, k, &rr.pcg, &rr, 1, ic.nidx + o, tc);
+      int S = null_community(thread_i, k, &rr, 1, ic.nidx + o, tc);
       for (int s = 0; s < S; s++) ic.ncnt[o + s] = tc[s];
     }
     else {
@@ -1167,7 +1140,7 @@ static void *ic_draw_worker (void *arg) {
       const int *tx = ic.btx + ic.bpos[b];
       int *rec = ic.rec[thread_i];
       pcg32_random_t rng;
-      pcg32_srandom_r(&rng, ic.seed_sh, (uint64_t) r * ic.K + b);
+      pcg32_seed_stream(&rng, ic.seed_sh, (uint64_t) r * ic.K + b);
       for (int t = 0; t < T; t++) rec[t] = t;
       for (int t = T - 1; t > 0; t--) {
         int j = (int) pcg32_bounded(&rng, (uint32_t) (t + 1));

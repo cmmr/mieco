@@ -251,6 +251,8 @@ assoc_network_vulnerability <- function (net, lengths = 'hops', cpus = n_cpus())
 #'
 #' @seealso [assoc_network()], [assoc_network_vulnerability()].
 #'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     set.seed(1)

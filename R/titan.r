@@ -285,6 +285,8 @@
 #'
 #' @seealso [indicator_species()], [titan_plots]
 #'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     # Two taxa that decline along a gradient, two that increase, one

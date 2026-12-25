@@ -277,6 +277,8 @@
 #' @seealso [da_test()], [simper()], [lefse()],
 #'   [indicator_species_plots]
 #'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     # Three habitats; f1 lives in 'a', f2 in 'b' and 'c', f3 everywhere.

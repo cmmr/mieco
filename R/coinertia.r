@@ -207,6 +207,8 @@ COINERTIA_METHODS <- c(
 #' @seealso [coinertia_plots], [procrustes()], [procrustes_test()],
 #'   [cross_assoc()], [diablo()]
 #'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     # 30 samples: 12 taxa and 5 metabolites, two of which follow the

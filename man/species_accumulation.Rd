@@ -245,4 +245,6 @@ Ugland, K. I., Gray, J. S., & Ellingsen, K. E. (2003). The species-accumulation 
 \link{species_accumulation_plots}, \code{\link[=species_pool]{species_pool()}},
 \code{\link[=species_pool_accumulation]{species_pool_accumulation()}}, \code{\link[=rarefaction_curve]{rarefaction_curve()}},
 \code{\link[=hill_extrapolation]{hill_extrapolation()}}
+
+\link{mieco_seed}, on seeds and random numbers.
 }

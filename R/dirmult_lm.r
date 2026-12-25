@@ -272,6 +272,8 @@
 #' @seealso [dirmult_ttest()], [da_test()], [da_sensitivity()], [linda()],
 #'   [qmp_scale()] for loads.
 #'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     # Two groups and a numeric covariate.

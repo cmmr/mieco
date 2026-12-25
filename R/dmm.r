@@ -163,6 +163,9 @@
 #'
 #' @family community types
 #' @seealso [mieco_types], [types_plots], [enterotype()]
+#'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     # Counts of 60 samples from three community types.

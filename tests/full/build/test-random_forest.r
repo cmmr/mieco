@@ -481,7 +481,7 @@ p1 <- random_forest(xb[, 1, drop = FALSE], yb, n_trees = 10, cpus = 1)
 expect_identical(p1$importance$impurity, 1)
 expect_identical(attr(p1, 'max_features'), 1L)
 two <- c(which(yb == 'A')[[1]], which(yb == 'B')[[1]])
-expect_warning(n2 <- random_forest(xb[two, ], yb[two], n_trees = 1, n_folds = 0, seed = 2, cpus = 1),
+expect_warning(n2 <- random_forest(xb[two, ], yb[two], n_trees = 1, n_folds = 0, seed = 11, cpus = 1),
                'never out of bag')
 expect_identical(nrow(n2$predictions), 2L)
 const <- matrix(1, 20, 5, dimnames = list(NULL, paste0('F', 1:5)))

@@ -635,7 +635,7 @@ void lefse_lda (
     for (int f = 0; f < p; f++) {
       double *xf = X + (size_t) f * n;
       rng_t rng;
-      rng_seed(&rng, (uint64_t) (uint32_t) seed, LF_JITTER + (uint64_t) feat[f]);
+      rng_seed(&rng, (uint64_t) seed, LF_JITTER + (uint64_t) feat[f]);
       for (int c = 0; c < k; c++) {
         int len = 0;
         for (int s = 0; s < n; s++) if (cls[s] == c) vals[len++] = xf[s];

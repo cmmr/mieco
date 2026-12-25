@@ -1226,7 +1226,7 @@ static void to_cols(const double *y, int n, int k, double *x) {
 static void random_start(double *y, int n, int k, int seed) {
 
   pcg32_random_t rng;
-  pcg32_srandom_r(&rng, (uint64_t) seed /* sign-extended, as elsewhere */, TS_STREAM);
+  pcg32_seed_stream(&rng, (uint64_t) seed /* sign-extended, as elsewhere */, TS_STREAM);
 
   size_t nk = (size_t) n * k;
   for (size_t e = 0; e < nk; e += 2) {

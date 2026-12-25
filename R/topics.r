@@ -567,6 +567,7 @@ TOPICS <- utils::read.csv(
     mieco_formula,                    mieco_formula,                    utilities_helpers,                                      ,                                0, 
     mieco_missing,                    mieco_missing,                    utilities_helpers,                                      ,                                0, 
     mieco_conditions,                 mieco_conditions,                 utilities_helpers,                                      ,                                0, 
+    mieco_seed,                       mieco_seed,                       utilities_helpers,                                      ,                              0, 
     n_cpus,                           n_cpus,                           utilities_helpers,                                      \"Programmatic access\",         0, 
     blas_threads,                     blas_threads,                     utilities_helpers,                                      \"Programmatic access\",         0, 
     ex_counts,                        ex_counts,                        datasets,                                               ,                                0, 

@@ -61,7 +61,7 @@ static void *rarefy_dense(void *arg) {
       
       // Seed the PRNG for this sample.
       pcg32_random_t rng;
-      pcg32_srandom_r(&rng, seed, sam);
+      pcg32_seed_stream(&rng, seed, sam);
       
       double *val = val_begin; // Current # of observations
       double *res = res_begin; // Rarefied # of observations
@@ -75,9 +75,9 @@ static void *rarefy_dense(void *arg) {
           
           uint32_t not_tried  = depth - tried;
           uint32_t still_need = target - kept;
-          uint32_t rand_int   = pcg32_random_r(&rng);
+          uint32_t rand_int   = pcg32_below(&rng, not_tried);
           
-          if (rand_int % not_tried < still_need) {
+          if (rand_int < still_need) {
             (*res)++; // retain this observation
             kept++;
           }
@@ -159,7 +159,7 @@ static void *rarefy_triplet(void *arg) {
     knuth_vec[sam].tried = 0;
     knuth_vec[sam].kept  = 0;
     if (sam >= (uint64_t) sam_offset)
-      pcg32_srandom_r(&(knuth_vec[sam].rng), seed, sam - sam_offset);
+      pcg32_seed_stream(&(knuth_vec[sam].rng), seed, sam - sam_offset);
   }
   
   // Iterate over all tuples (sam,otu,val though otu is ignored).
@@ -186,9 +186,9 @@ static void *rarefy_triplet(void *arg) {
           
           uint32_t not_tried  = depth - knuth->tried;
           uint32_t still_need = target - knuth->kept;
-          uint32_t rand_int   = pcg32_random_r(&(knuth->rng));
+          uint32_t rand_int   = pcg32_below(&(knuth->rng), not_tried);
           
-          if (rand_int % not_tried < still_need) {
+          if (rand_int < still_need) {
             (*res)++; // retain this observation
             knuth->kept++;
           }
@@ -243,7 +243,7 @@ static void *rarefy_compressed (void *arg) {
       
       // Seed the PRNG for this sample.
       pcg32_random_t rng;
-      pcg32_srandom_r(&rng, seed, sam);
+      pcg32_seed_stream(&rng, seed, sam);
       
       // Knuth algorithm for choosing target seqs from depth.
       uint32_t tried = 0, kept = 0; // These are local to the sample
@@ -257,9 +257,9 @@ static void *rarefy_compressed (void *arg) {
           
           uint32_t not_tried  = depth - tried;
           uint32_t still_need = target - kept;
-          uint32_t rand_int   = pcg32_random_r(&rng);
+          uint32_t rand_int   = pcg32_below(&rng, not_tried);
           
-          if (rand_int % not_tried < still_need) {
+          if (rand_int < still_need) {
             (*res)++;
             kept++;
           }

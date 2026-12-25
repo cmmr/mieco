@@ -298,6 +298,8 @@ Tsirogiannis, C., Sandel, B., & Cheliotis, D. (2012). Efficient computation of p
 \seealso{
 \code{\link[=mpd]{mpd()}}, \code{\link[=mntd]{mntd()}}; \code{\link[=faith]{faith()}}; \link{mieco_plots}.
 
+\link{mieco_seed}, on seeds and random numbers.
+
 Other Phylogenetic metrics:
 \code{\link[=beta_mpd]{beta_mpd()}},
 \code{\link[=bwpd]{bwpd()}},

@@ -1295,7 +1295,7 @@ static void *multi_draws(void *arg) {
   for (int r = thread_i; r < multi_n_draws; r += n_threads) {
 
     pcg32_random_t rng;
-    pcg32_srandom_r(&rng, (uint64_t) (uint32_t) multi_seed, (uint64_t) r);
+    pcg32_seed_stream(&rng, (uint64_t) multi_seed, (uint64_t) r);
 
     // Floyd's algorithm: k distinct sites of n_samples.
     int n = 0;

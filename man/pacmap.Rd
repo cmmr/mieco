@@ -302,4 +302,6 @@ Wang, Y., Huang, H., Rudin, C., & Shaposhnik, Y. PaCMAP: Pairwise Controlled Man
 }
 \seealso{
 \code{\link[=umap]{umap()}}, \code{\link[=tsne]{tsne()}}, \code{\link[=pcoa]{pcoa()}}, \code{\link[=dist_ord]{dist_ord()}}, \code{\link[=beta_div]{beta_div()}}
+
+\link{mieco_seed}, on seeds and random numbers.
 }

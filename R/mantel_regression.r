@@ -209,6 +209,8 @@
 #' @seealso [mantel()], [mantel_partial()], [mantel_correlogram()],
 #'   [varpart()], [dbrda()]
 #'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     # 30 samples at random locations, along a pH gradient that shifts

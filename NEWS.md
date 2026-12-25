@@ -55,6 +55,22 @@
     return tables that carry it, and a second transformation that would
     distort the data is refused with a `mieco_norm_error` (`?mieco_norm`).
 
+* Random numbers have one page, `?mieco_seed`. As before, every function
+  that draws them has a `seed` (`0` by default), and neither uses nor
+  changes R's own generator.
+  * The numbers drawn for a `seed` are now others, so the results of a
+    seeded call change: p-values of permutation tests and bootstraps,
+    rarefied tables, null models, folds, forests, random starts, Monte Carlo
+    draws (all but `secom_pearson()`, `secom_spearman()` and
+    `secom_dcor()`). They differ from the earlier ones by chance alone.
+  * Two seeds, and two permutations of one, are now independent. They were
+    slightly alike: the p-values of seeds `s` and `s + 2` were correlated,
+    by up to 0.09.
+  * `rarefy()` picks observations without the bias (at most 1 in 4,000,
+    for a million observations) of a remainder, and is about a fifth faster.
+  * The numbers are the same bits on every platform, normal and gamma ones
+    too, so `pacmap(init = "random")` starts from the same place on each.
+
 * Arguments follow one scheme across the package:
   * Functions that fit a model take `formula` second and `data` third:
     `permanova(dm, ~ treatment + site, meta)`. One variable is still

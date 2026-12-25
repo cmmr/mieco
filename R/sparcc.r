@@ -198,6 +198,8 @@
 #'   [dist_plots]; [cross_assoc()] for correlations between the
 #'   features of two tables.
 #'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     # 60 samples of 20 taxa, whose first two are correlated

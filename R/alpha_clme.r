@@ -323,6 +323,8 @@
 #'   without an order, [ancombc_trend()] for ordered patterns of each
 #'   feature's abundance, [alpha_test()], [alpha_clme_plots].
 #'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     # Shannon diversity of 60 samples in four ordered exposure groups,

@@ -194,6 +194,8 @@ Ning, D., Yuan, M., Wu, L., Zhang, Y., Guo, X., Zhou, X., Yang, Y., Arkin, A. P.
 \code{\link[=assembly_processes]{assembly_processes()}}, \code{\link[=raup_crick_bray]{raup_crick_bray()}},
 \code{\link[=weighted_beta_mntd]{weighted_beta_mntd()}}; \code{\link[=mntd_ses]{mntd_ses()}} for the NTI of single samples.
 
+\link{mieco_seed}, on seeds and random numbers.
+
 Other Community assembly:
 \code{\link[=assembly_processes]{assembly_processes()}},
 \code{\link[=icamp]{icamp()}},

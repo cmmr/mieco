@@ -67,7 +67,7 @@
 #include <stddef.h>   // size_t
 #include <stdlib.h>   // calloc, free, malloc, NULL, qsort, strtod
 #include <string.h>   // memcpy, memset, strlen, strncpy
-#include "pcg_basic.h"
+#include "random.h"
 
 // R.h gives these to the C under src/; <math.h> need not.
 #ifndef M_PI
@@ -415,17 +415,6 @@ void* maybe_free_one(void *ptr);
 // still take R's objects are in src/mieco.h, until their
 // files are split (plans/core_library.md).
 //======================================================
-// A uniform integer in 0 .. bound - 1, without modulo bias: pcg-cpp's
-// bounded draw, which uwot uses for negative samples.
-
-static inline uint32_t pcg32_bounded(pcg32_random_t *rng, uint32_t bound) {
-  uint32_t threshold = (0u - bound) % bound;
-  for (;;) {  // # nocov: gcov counts no run of the loop's own line
-    uint32_t r = pcg32_random_r(rng);
-    if (r >= threshold) return r % bound;
-  }
-}
-
 
 // A count table, sparse, by sample: sample i's non-zero values are
 // val_vec[pos_vec[i] .. pos_vec[i + 1] - 1], of the features otu_vec[..].
@@ -593,19 +582,6 @@ void knn_from_dist(const double *dist, int n, int k, int include_self,
 int64_t kendall_sort_count(int *a, int *buf, size_t len);
 double  kendall_tied_sorted(const int *a, size_t len);
 
-/* --- rng_dist.c: continuous distributions on PCG --- */
-typedef struct {
-  pcg32_random_t pcg;
-  int            has_spare;   // rng_norm()'s second value of a pair
-  double         spare;
-} rng_t;
-
-void   rng_seed(rng_t *r, uint64_t seed, uint64_t stream);
-double rng_unif(rng_t *r);
-double rng_norm(rng_t *r);
-double rng_gamma(rng_t *r, double shape);
-double rng_log_gamma(rng_t *r, double shape);
-
 /* --- phylo_structure.c: patristic distances among a sample's tips --- */
 // A binary tree over tips 0 .. T - 1, by preorder number q = 0 .. N - 1.
 typedef struct {
@@ -636,30 +612,6 @@ int    ptree_vtree(const ptree_t *pt, ptree_ws_t *ws, int S, const int *tips,
                    const double *wt);
 double ptree_pair_sum(ptree_ws_t *ws, int m);
 double ptree_dist(const ptree_t *pt, int a, int b);
-
-/* --- rng_binomial.c: binomial and multinomial draws (NumPy's sampler) --- */
-int64_t rng_binom(rng_t *rng, int64_t n, double p);
-void    rng_multinom(rng_t *rng, int64_t n, const double *p, int d, int64_t *out);
-int64_t rng_hypergeom(rng_t *rng, int64_t good, int64_t bad, int64_t sample);
-uint64_t rng_below64(rng_t *rng, uint64_t bound);
-
-// A uniform integer in 0 .. bound - 1 (bound >= 1), exactly: Lemire's
-// (2019) nearly divisionless method below 2^32 (a division only when a
-// rejection is possible); rng_below64() above.
-static inline uint64_t rng_below (rng_t *rng, uint64_t bound) {
-  if (bound > UINT32_MAX) return rng_below64(rng, bound);  // # nocov
-  uint32_t b = (uint32_t) bound;
-  uint64_t m = (uint64_t) pcg32_random_r(&rng->pcg) * b;
-  uint32_t l = (uint32_t) m;
-  if (l < b) {
-    uint32_t t = (uint32_t) (0u - b) % b;
-    while (l < t) {
-      m = (uint64_t) pcg32_random_r(&rng->pcg) * b;
-      l = (uint32_t) m;
-    }
-  }
-  return m >> 32;
-}
 
 /* --- ancombc.c: a small dense QP, min 0.5 x'Gx + c'x s.t. Cx >= 0 (also alpha_clme.c) --- */
 int qp_solve(const double *G, const double *Gi, const double *c, const double *C,

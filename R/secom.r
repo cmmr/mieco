@@ -248,6 +248,8 @@
 #'   [sparcc()], [ancombc()] (the same authors' differential abundance
 #'   test, with the same kind of bias correction).
 #'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     # 50 samples of 60 taxa, sequenced with different sampling fractions.

@@ -279,4 +279,6 @@ Robert, P., & Escoufier, Y. (1976). A unifying tool for linear multivariate stat
 \seealso{
 \link{coinertia_plots}, \code{\link[=procrustes]{procrustes()}}, \code{\link[=procrustes_test]{procrustes_test()}},
 \code{\link[=cross_assoc]{cross_assoc()}}, \code{\link[=diablo]{diablo()}}
+
+\link{mieco_seed}, on seeds and random numbers.
 }

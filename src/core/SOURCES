@@ -157,6 +157,7 @@ procrustes.c
 proportionality.c
 prune_tree.c
 rademu.c
+random.c
 random_forest.c
 rank_tests.c
 rarefaction_curve.c
@@ -166,7 +167,6 @@ read_tree.c
 replace_zeros.c
 result_file.c
 rng_binomial.c
-rng_dist.c
 root_midpoint.c
 root_min.c
 rpca.c

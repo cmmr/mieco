@@ -205,6 +205,8 @@
 #'
 #' @seealso [da_test()], [deseq2()], [da_sensitivity()], [corncob_plots].
 #'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     # Counts of 40 features in 24 samples; features 1 to 4 more abundant

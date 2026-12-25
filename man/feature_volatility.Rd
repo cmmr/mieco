@@ -329,6 +329,8 @@ Breiman, L. (2001). Random forests. \emph{Machine Learning}, 45, 5-32. \doi{10.1
 \link{feature_volatility_plots}, \code{\link[=random_forest]{random_forest()}},
 \code{\link[=volatility]{volatility()}}
 
+\link{mieco_seed}, on seeds and random numbers.
+
 Other longitudinal:
 \code{\link[=dysbiosis_score]{dysbiosis_score()}},
 \code{\link[=first_differences]{first_differences()}},

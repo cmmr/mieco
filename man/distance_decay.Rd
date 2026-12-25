@@ -343,4 +343,6 @@ Baselga, A., & Orme, C. D. L. (2012). betapart: an R package for the study of be
 \seealso{
 \code{\link[=mantel]{mantel()}}, \code{\link[=mantel_correlogram]{mantel_correlogram()}}, \code{\link[=mantel_regression]{mantel_regression()}},
 \code{\link[=geo_dist]{geo_dist()}}, \link{distance_decay_plots}
+
+\link{mieco_seed}, on seeds and random numbers.
 }

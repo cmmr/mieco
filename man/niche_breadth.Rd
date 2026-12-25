@@ -362,4 +362,6 @@ Salazar, G. (2015). EcolUtils: utilities for community ecology analysis. R packa
 \seealso{
 \link{niche_breadth_plots}, \code{\link[=neutral_model]{neutral_model()}},
 \code{\link[=assembly_processes]{assembly_processes()}}
+
+\link{mieco_seed}, on seeds and random numbers.
 }

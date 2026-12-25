@@ -400,6 +400,7 @@ REFERENCES <- c(
   okabe2008 = "Okabe, M., & Ito, K. (2008). Color Universal Design (CUD): how to make figures and presentations that are friendly to colorblind people. Jfly, University of Tokyo. <https://jfly.uni-koeln.de/color/>",
   oksanen1997 = "Oksanen, J., & Minchin, P. R. (1997). Instability of ordination results under changes in input data order: explanations and remedies. *Journal of Vegetation Science*, 8(3), 447-454. \\doi{10.2307/3237336}",
   olesen2007 = "Olesen, J. M., Bascompte, J., Dupont, Y. L., & Jordano, P. (2007). The modularity of pollination networks. *PNAS*, 104, 19891\u201319896.",
+  oneill2014 = "O'Neill, M. E. (2014). PCG: A family of simple fast space-efficient statistically good algorithms for random number generation. *Harvey Mudd College Technical Report*, HMC-CS-2014-0905.",
   orloci1967 = "Orl\u00f3ci, L. (1967). An agglomerative method for classification of plant communities. *Journal of Ecology*, 55(1), 193-206. \\doi{10.2307/2257725}",
   pacmap_software = "Wang, Y., Huang, H., Rudin, C., & Shaposhnik, Y. PaCMAP: Pairwise Controlled Manifold Approximation Projection. Python package, version 0.9.1 (Apache License 2.0), the basis of this port. \\url{https://github.com/YingfanWang/PaCMAP}",
   palareaalbaladejo2015 = "Palarea-Albaladejo, J., & Mart\u00edn-Fern\u00e1ndez, J. A. (2015). zCompositions \u2014 R package for multivariate imputation of left-censored data under a compositional approach. *Chemometrics and Intelligent Laboratory Systems*, 143, 85\u201396. \\doi{10.1016/j.chemolab.2015.02.019}",

@@ -192,6 +192,8 @@
 #'
 #' @seealso [pcoa()], [pca()], [nmds()], [permanova()]
 #'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     dm  <- bray(iris[, 1:4])

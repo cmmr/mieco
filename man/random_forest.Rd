@@ -533,4 +533,6 @@ Keilwagen, J., Grosse, I., & Grau, J. (2014). Area under precision-recall curves
 }
 \seealso{
 \code{\link[=predict.mieco]{predict.mieco()}}, \link{random_forest_plots}, \code{\link[=plsda]{plsda()}}, \code{\link[=lda]{lda()}}
+
+\link{mieco_seed}, on seeds and random numbers.
 }

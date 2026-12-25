@@ -127,39 +127,16 @@ static void tt_sort(
 // (seed, k): perm_source_get()'s, without strata.
 static void tt_shuffle(int *p, int n, uint64_t seed, uint64_t k) {
   pcg32_random_t rng;
-  pcg32_srandom_r(&rng, seed, k);
+  pcg32_seed_stream(&rng, seed, k);
   for (int a = 0; a < n; a++) p[a] = a;
-  for (int t = n - 1; t > 0; t--) {
-    int u   = (int) pcg32_bounded(&rng, (uint32_t) t + 1);
-    int tmp = p[t];
-    p[t] = p[u];
-    p[u] = tmp;
-  }
-}
-
-
-// A uniform integer in 0 .. bound - 1, exactly: Lemire's (2019) nearly
-// divisionless method (a division only when a rejection is possible), as
-// assembly.c's bounded32(). For the draws of permute = 'split'.
-static inline uint32_t tt_bounded(pcg32_random_t *rng, uint32_t bound) {
-  uint64_t m = (uint64_t) pcg32_random_r(rng) * bound;
-  uint32_t l = (uint32_t) m;
-  if (l < bound) {
-    uint32_t t = (uint32_t) (-bound) % bound;
-    while (l < t) {
-      m = (uint64_t) pcg32_random_r(rng) * bound;
-      l = (uint32_t) m;
-    }
-  }
-  return (uint32_t) (m >> 32);
+  pcg32_shuffle(&rng, p, n);
 }
 
 
 // Bootstrap b's seed (b >= 1), from the analysis's seed:
 // SplitMix64's finalizer of both, so that no two (seed, b)
-// share one. (The first output of PCG seeded with
-// (seed, b) won't do: (s, b + 1) and (s - 2, b) give
-// nearly the same state, and the same first output.)
+// share one: each bootstrap has streams of its own (one
+// per permutation or taxon).
 static uint64_t tt_boot_seed(uint64_t seed, int b) {
   uint64_t z = seed * 0x9E3779B97F4A7C15ULL + (uint64_t) b * 0xD1B54A32D192ED03ULL;
   z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ULL;
@@ -255,14 +232,14 @@ static void tt_taxon(
       if (v > 0) nzv[m++] = v;
     }
     pcg32_random_t rng;
-    pcg32_srandom_r(&rng, rs ^ 0xA0761D6478BD642FULL, (uint64_t) f);
+    pcg32_seed_stream(&rng, rs ^ 0xA0761D6478BD642FULL, (uint64_t) f);
     for (int k = 0; k < K; k++) {
       int g = ms + k;
       for (int q = 0; q < np; q++) {
         double s1 = 0, s2 = 0;
         int    p1 = 0, r1 = g;
         for (int j = 0; j < m; j++) {
-          if ((int) tt_bounded(&rng, (uint32_t) (n - j)) < r1) { s1 += nzv[j]; p1++; r1--; }
+          if ((int) pcg32_below(&rng, (uint32_t) (n - j)) < r1) { s1 += nzv[j]; p1++; r1--; }
           else                                                  { s2 += nzv[j]; }
         }
         w->ivp[(size_t) q * K + k] = tt_ivval(P, s1, p1, g, s2, m - p1, n - g, NULL);
@@ -412,7 +389,7 @@ static void tt_boot(const tt_prob_t *P, tt_work_t *w, int b) {
   uint64_t sb = tt_boot_seed(P->seed, b);
 
   pcg32_random_t rng;
-  pcg32_srandom_r(&rng, sb, 0);
+  pcg32_seed_stream(&rng, sb, 0);
   int *draw = w->pp;
   for (int r = 0; r < n; r++) draw[r] = (int) pcg32_bounded(&rng, (uint32_t) n);
   tt_sort(P->grad, draw, n, &rng, (tt_pair_t *) w->pairs, w->base, w->xs);
@@ -563,7 +540,7 @@ void titan(
     int *s = (int *) mi_alloc((size_t) n, sizeof(int));
     for (int r = 0; r < n; r++) s[r] = r;
     pcg32_random_t rng;
-    pcg32_srandom_r(&rng, P.seed, 0);
+    pcg32_seed_stream(&rng, P.seed, 0);
     tt_sort(P.grad, s, n, &rng, (tt_pair_t *) mi_alloc((size_t) n, sizeof(tt_pair_t)), map0, xs);
   }
 

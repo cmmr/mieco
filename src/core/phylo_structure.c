@@ -487,7 +487,7 @@ static void *null_worker (void *arg) {
     switch (ps.model) {
 
       case PS_TAXA_LABELS: {
-        pcg32_srandom_r(&rng, ps.seed, (uint64_t) r);
+        pcg32_seed_stream(&rng, ps.seed, (uint64_t) r);
         int *map = ps.npos[thread_i]; // D: each feature's tip
         null_draw_k(&rng, arr, rec, T, D, map);
         for (int i = 0; i < n; i++) {
@@ -505,7 +505,7 @@ static void *null_worker (void *arg) {
       case PS_PHYLO_POOL: {
         int N = ps.model == PS_RICHNESS ? D : ps.model == PS_SAMPLE_POOL ? ps.P : T;
         for (int i = 0; i < n; i++) {
-          pcg32_srandom_r(&rng, ps.seed, (uint64_t) r * n + i);
+          pcg32_seed_stream(&rng, ps.seed, (uint64_t) r * n + i);
           int S = ps.rpos[i + 1] - ps.rpos[i];
           null_draw_k(&rng, arr, rec, N, S, tips);
           for (int t = 0; t < S; t++) {
@@ -518,7 +518,7 @@ static void *null_worker (void *arg) {
       }
 
       case PS_FREQUENCY: {
-        pcg32_srandom_r(&rng, ps.seed, (uint64_t) r);
+        pcg32_seed_stream(&rng, ps.seed, (uint64_t) r);
         int *cnt = ps.npos[thread_i], *idx = ps.nidx[thread_i];
         double *nv = ps.nval[thread_i];
         int *who = ps.smap[thread_i]; // nnz: each entry's new sample
@@ -545,7 +545,7 @@ static void *null_worker (void *arg) {
 
       case PS_IND_SWAP:
       case PS_TRIAL_SWAP: {
-        pcg32_srandom_r(&rng, ps.seed, (uint64_t) r);
+        pcg32_seed_stream(&rng, ps.seed, (uint64_t) r);
         int    *map  = ps.smap[thread_i];
         int    *feat = ps.sfeat[thread_i];
         double *val  = ps.sval2[thread_i];

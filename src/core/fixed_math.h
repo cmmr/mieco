@@ -19,14 +19,15 @@
  * it, or where a choice turns on whether two of them are equal (the ranks of
  * TMM's log ratios, in size_factors.c); math.h's elsewhere.
  *
- * fx_exp() and fx_powf() are ports of exp() (math/exp.c, math/exp_data.c)
- * and powf() (math/powf.c, math/powf_log2_data.c, math/exp2f_data.c) from
- * Arm's Optimized Routines v24.01, the code that glibc's (2.28 on) and
- * musl's come from: fx_powf() is glibc's powf() but for the few arguments
- * that a fused multiply-add rounds otherwise. They are restricted to
+ * fx_exp(), fx_qlog() and fx_powf() are ports of exp() (math/exp.c,
+ * math/exp_data.c), log() (math/log.c, math/log_data.c) and powf()
+ * (math/powf.c, math/powf_log2_data.c, math/exp2f_data.c) from Arm's
+ * Optimized Routines v24.01, the code that glibc's (2.28 on) and musl's come
+ * from: fx_powf() and fx_qlog() are glibc's powf() and log() but for the few
+ * arguments that a fused multiply-add rounds otherwise. They are restricted to
  * round-to-nearest, without errno; fx_powf() to positive arguments. The
- * errors are below 0.52 and 0.82 ulp. Arm's code is distributed under MIT
- * OR Apache-2.0 WITH LLVM-exception, taken here under the former:
+ * errors are below 0.52, 0.53 and 0.82 ulp. Arm's code is distributed under
+ * MIT OR Apache-2.0 WITH LLVM-exception, taken here under the former:
  *
  *   Copyright (c) 1999-2022, Arm Limited.
  *
@@ -60,6 +61,7 @@
 #include "mieco_core.h"
 
 extern const uint64_t FX_EXP_TAB[256];
+extern const uint64_t FX_LOG_TAB[512];
 extern const double   FX_LOG2F_TAB[16][2];
 extern const uint64_t FX_EXP2F_TAB[32];
 
@@ -102,6 +104,50 @@ static inline double fx_exp(double x) {
   uint64_t ki;
   double   scale = fx_double(fx_exp_parts(x, &tmp, &ki));
   return scale + scale * tmp;
+}
+
+
+//------------------------------------------------------
+// log(x), three times as fast as fx_log() and, in the last
+// bit, sometimes another number: for the random draws
+// (random.c), where it is most of the time. (fx_log() stays
+// for what was built on its bits.)
+//------------------------------------------------------
+static inline double fx_qlog(double x) {
+
+  uint64_t ix = fx_bits(x);
+
+  // 1 - 2^-4 <= x < 1 + 0x1.09p-4: a polynomial in x - 1.
+  if (ix - 0x3fee000000000000 < 0x3ff1090000000000 - 0x3fee000000000000) {
+    double r  = x - 1.0, r2 = r * r, r3 = r * r2;
+    double y  = r3 * (0x1.5555555555577p-2 + r * -0x1.ffffffffffdcbp-3 + r2 * 0x1.999999995dd0cp-3
+                + r3 * (-0x1.55555556745a7p-3 + r * 0x1.24924a344de3p-3 + r2 * -0x1.fffffa4423d65p-4
+                + r3 * (0x1.c7184282ad6cap-4 + r * -0x1.999eb43b068ffp-4 + r2 * 0x1.78182f7afd085p-4 + r3 * -0x1.5521375d145cdp-4)));
+    double w  = r * 0x1p27;
+    double rh = r + w - w;
+    double rl = r - rh;
+    w         = rh * rh * -0.5;
+    double hi = r + w;
+    double lo = r - hi + w;
+    lo += -0.5 * rl * (rh + r);
+    y  += lo;
+    return y + hi;
+  }
+  // Not a positive normal number.
+  if (ix - 0x0010000000000000 >= 0x7ff0000000000000 - 0x0010000000000000) return fx_log(x);
+
+  // x = 2^k z, z in [0.6875, 1.375) and near c: log(x) = log1p(z / c - 1) +
+  // log(c) + k log(2).
+  uint64_t tmp = ix - 0x3fe6000000000000;
+  const uint64_t *t = FX_LOG_TAB + 4 * ((tmp >> (52 - 7)) % 128);
+  double   k   = (double) ((int) (tmp >> 52) - ((tmp >> 63) ? 4096 : 0));
+  double   z   = fx_double(ix - (tmp & ((uint64_t) 0xfff << 52)));
+  double   r   = (z - fx_double(t[2]) - fx_double(t[3])) * fx_double(t[0]);
+  double   w   = k * 0x1.62e42fefa3800p-1 + fx_double(t[1]);
+  double   hi  = w + r;
+  double   lo  = w - hi + r + k * 0x1.ef35793c76730p-45;
+  double   r2  = r * r;
+  return lo + r2 * -0x1.0000000000001p-1 + r * r2 * (0x1.555555551305bp-2 + r * -0x1.fffffffeb459p-3 + r2 * (0x1.999b324f10111p-3 + r * -0x1.55575e506c89fp-3)) + hi;
 }
 
 

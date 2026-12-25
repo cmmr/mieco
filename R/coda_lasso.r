@@ -278,6 +278,8 @@
 #' @seealso [predict.mieco()], [coda_lasso_plots], [log_ratio()],
 #'   [random_forest()]
 #'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     # Which features predict a measurement? 30 samples, 8 features.

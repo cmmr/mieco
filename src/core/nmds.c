@@ -1208,7 +1208,7 @@ static void start_config(
     double *x, const double *init, int n, int k, int seed, int id ) {
 
   pcg32_random_t rng;
-  pcg32_srandom_r(&rng, (uint64_t) (uint32_t) seed, (uint64_t) id);
+  pcg32_seed_stream(&rng, (uint64_t) seed, (uint64_t) id);
 
   for (size_t e = 0; init && e < (size_t) n * k; e++)
     if (!mi_isfinite(init[e])) init = NULL;

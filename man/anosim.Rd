@@ -294,4 +294,6 @@ Warton, D. I., Wright, S. T., & Wang, Y. (2012). Distance-based multivariate ana
 }
 \seealso{
 \code{\link[=permanova]{permanova()}}, \code{\link[=beta_div]{beta_div()}}
+
+\link{mieco_seed}, on seeds and random numbers.
 }

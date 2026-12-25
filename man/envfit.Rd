@@ -235,4 +235,6 @@ Oksanen, J., et al. vegan: Community Ecology Package. \code{envfit()}. \url{http
 }
 \seealso{
 \code{\link[=pcoa]{pcoa()}}, \code{\link[=pca]{pca()}}, \code{\link[=nmds]{nmds()}}, \code{\link[=permanova]{permanova()}}
+
+\link{mieco_seed}, on seeds and random numbers.
 }

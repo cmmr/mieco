@@ -241,6 +241,9 @@
 #'   [volatility()]
 #'
 #' @family longitudinal
+#'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     # 8 subjects sampled on days 0, 7, 14 and 21; feature 1 rises.

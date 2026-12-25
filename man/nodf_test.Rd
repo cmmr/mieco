@@ -180,4 +180,6 @@ Wright, D. H., Patterson, B. D., Mikkelson, G. M., Cutler, A., & Atmar, W. (1998
 }
 \seealso{
 \code{\link[=nodf]{nodf()}}, \link{test_plots}
+
+\link{mieco_seed}, on seeds and random numbers.
 }

@@ -314,6 +314,8 @@
 #'   [lda()] (a discriminant analysis of the samples, not LEfSe's score),
 #'   [lefse_plots], [plot_tree()].
 #'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     # Features 1 to 4 are richer in group 'b'.

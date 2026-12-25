@@ -297,4 +297,6 @@ Peres-Neto, P. R., Legendre, P., Dray, S., & Borcard, D. (2006). Variation parti
 }
 \seealso{
 \code{\link[=rda]{rda()}}, \code{\link[=dbrda]{dbrda()}}, \code{\link[=cca]{cca()}}, \code{\link[=permanova]{permanova()}}
+
+\link{mieco_seed}, on seeds and random numbers.
 }

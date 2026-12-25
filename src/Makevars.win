@@ -149,13 +149,13 @@ OBJECTS = \
   r_proportionality.o \
   r_prune_tree.o \
   r_rademu.o \
+  r_random.o \
   r_random_forest.o \
   r_rarefaction_curve.o \
   r_rarefied.o \
   r_rarefy.o \
   r_read_tree.o \
   r_replace_zeros.o \
-  r_rng_dist.o \
   r_root_midpoint.o \
   r_rpca.o \
   r_rpca_joint.o \
@@ -336,6 +336,7 @@ OBJECTS = \
   core/proportionality.o \
   core/prune_tree.o \
   core/rademu.o \
+  core/random.o \
   core/random_forest.o \
   core/rank_tests.o \
   core/rarefaction_curve.o \
@@ -345,7 +346,6 @@ OBJECTS = \
   core/replace_zeros.o \
   core/result_file.o \
   core/rng_binomial.o \
-  core/rng_dist.o \
   core/root_midpoint.o \
   core/root_min.o \
   core/rpca.o \

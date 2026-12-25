@@ -697,12 +697,9 @@ static void se_draw (int b, int *rows, int *perm) {
     return;
   }
   pcg32_random_t rng;
-  pcg32_srandom_r(&rng, se.seed, (uint64_t) b);
+  pcg32_seed_stream(&rng, se.seed, (uint64_t) b);
   for (int i = 0; i < n; i++) perm[i] = i;
-  for (int i = 0; i < m; i++) {
-    int j = i + (int) pcg32_bounded(&rng, (uint32_t) (n - i));
-    int t = perm[i]; perm[i] = perm[j]; perm[j] = t;
-  }
+  pcg32_sample(&rng, perm, n, m);
   memcpy(rows, perm, (size_t) m * sizeof(int));
   qsort(rows, (size_t) m, sizeof(int), cmp_int);
 }

@@ -832,7 +832,7 @@ static void sgd_layout(
 
   pcg32_random_t master;
   if (!given)
-    pcg32_srandom_r(&master, (uint64_t) seed /* sign-extended, as elsewhere */, UMAP_STREAM_EPOCH);
+    pcg32_seed_stream(&master, (uint64_t) seed /* sign-extended, as elsewhere */, UMAP_STREAM_EPOCH);
 
   // Adam, as uwot's: debiasing folded into ad_scale and epsc.
   float beta11   = (float) (1.0 - beta1);
@@ -973,7 +973,7 @@ static inline double unif53(pcg32_random_t *rng) {
 void umap_rand(ptrdiff_t len, int kind, int seed, double *res) {
 
   pcg32_random_t rng;
-  pcg32_srandom_r(
+  pcg32_seed_stream(
     &rng, (uint64_t) seed, // sign-extended, as elsewhere
     kind == 0 ? UMAP_STREAM_UNIF : UMAP_STREAM_NORM );
 

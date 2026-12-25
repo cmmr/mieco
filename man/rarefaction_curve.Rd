@@ -291,4 +291,6 @@ Bolyen, E., Rideout, J. R., Dillon, M. R., et al. (2019). Reproducible, interact
 \seealso{
 \link{rarefaction_curve_plots}, \code{\link[=rarefy]{rarefy()}},
 \code{\link[=alpha_div_rarefied]{alpha_div_rarefied()}}, \code{\link[=alpha_div]{alpha_div()}}
+
+\link{mieco_seed}, on seeds and random numbers.
 }

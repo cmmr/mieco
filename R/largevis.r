@@ -211,6 +211,8 @@
 #' @seealso [umap()], [tsne()], [pacmap()], [pcoa()], [dist_ord()],
 #'   [beta_div()]
 #'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     dm  <- bray(iris[, 1:4])

@@ -230,4 +230,6 @@ Cox, D. R., & Reid, N. (1987). Parameter orthogonality and approximate condition
 \seealso{
 \code{\link[=batch_correct]{batch_correct()}}; \code{\link[=mmuphin]{mmuphin()}}, \code{\link[=conqur]{conqur()}};
 \link{batch_plots}.
+
+\link{mieco_seed}, on seeds and random numbers.
 }

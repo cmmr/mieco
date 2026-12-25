@@ -442,4 +442,6 @@ Williams, D. A. (1977). Some inference procedures for monotonically ordered norm
 variable, \code{trend}), \code{\link[=alpha_kruskal]{alpha_kruskal()}} for differences among groups
 without an order, \code{\link[=ancombc_trend]{ancombc_trend()}} for ordered patterns of each
 feature's abundance, \code{\link[=alpha_test]{alpha_test()}}, \link{alpha_clme_plots}.
+
+\link{mieco_seed}, on seeds and random numbers.
 }

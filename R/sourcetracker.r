@@ -227,6 +227,8 @@ source_tracker_name <- function (method) {
 #' @references
 #' `r mieco_refs('knights2011', 'shenhav2019')`
 #'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     # Two source environments, three samples of each, and three sinks:

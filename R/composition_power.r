@@ -162,6 +162,8 @@
 #'
 #' @seealso [permanova_power()], [alpha_power()], [power_plots]
 #'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     # A pilot study: 8 samples in each of two groups, 10 taxa.

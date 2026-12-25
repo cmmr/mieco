@@ -255,6 +255,8 @@ weighted_nodf <- function (counts, order = TRUE, wbinary = FALSE, margin = 1L) {
 #'
 #' @seealso [nodf()], [test_plots]
 #'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     # Are richer samples' features a superset of poorer ones'?

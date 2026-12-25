@@ -296,6 +296,8 @@ NICHE_MEM_LIMIT <- 256 * 2^20
 #' @seealso [niche_breadth_plots], [neutral_model()],
 #'   [assembly_processes()]
 #'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     # 30 samples along a gradient: 20 features occur everywhere, 20 in

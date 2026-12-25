@@ -170,6 +170,8 @@ Baselga, A. (2017). Partitioning abundance-based multiple-site dissimilarity int
 \seealso{
 \code{\link[=beta_partition]{beta_partition()}} for every pair of samples.
 
+\link{mieco_seed}, on seeds and random numbers.
+
 Other Partitioned metrics:
 \code{\link[=beta_partition]{beta_partition()}},
 \code{\link[=bray_balanced]{bray_balanced()}},

@@ -193,6 +193,8 @@
 #'
 #' @seealso [rda()], [permanova()], [prc_plots]
 #'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     # Four treatments and a control, each in two plots, at five times.

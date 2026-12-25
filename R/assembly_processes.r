@@ -222,6 +222,8 @@ weighted_beta_mntd <- function (
 #' @seealso [assembly_processes()], [raup_crick_bray()],
 #'   [weighted_beta_mntd()]; [mntd_ses()] for the NTI of single samples.
 #'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     bnti <- beta_nti(ex_counts, ex_tree, n_draws = 99)

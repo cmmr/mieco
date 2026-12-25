@@ -547,6 +547,7 @@ reference:
   - mieco_formula
   - mieco_missing
   - mieco_conditions
+  - mieco_seed
   - n_cpus
   - blas_threads
 

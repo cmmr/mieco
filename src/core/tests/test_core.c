@@ -236,6 +236,268 @@ static void test_kernels (void) {
 
 
 //======================================================
+// Random numbers (random.h): the generator and its streams
+// against known answers, each draw against its
+// distribution, and the same bits on every platform and
+// for any number of threads.
+//======================================================
+
+enum { RD_UNIF, RD_NORM, RD_EXP, RD_GAMMA_SMALL, RD_GAMMA_ONE, RD_GAMMA, RD_LOG_GAMMA,
+       RD_BINOM_INV, RD_BINOM_BTPE, RD_BINOM_HIGH, RD_POIS_MULT, RD_POIS_PTRS, RD_HYPER, RD_HYPER_HRUA,
+       RD_BELOW, RD_BOUNDED, N_RD };
+
+static double random_draw (rng_t *r, int kind) {
+  switch (kind) {
+    case RD_UNIF:        return rng_unif(r);
+    case RD_NORM:        return rng_norm(r);
+    case RD_EXP:         return rng_exp(r);
+    case RD_GAMMA_SMALL: return rng_gamma(r, 0.3);
+    case RD_GAMMA_ONE:   return rng_gamma(r, 1);
+    case RD_GAMMA:       return rng_gamma(r, 4.5);
+    case RD_LOG_GAMMA:   return rng_log_gamma(r, 0.001);
+    case RD_BINOM_INV:   return (double) rng_binom(r, 40, 0.2);
+    case RD_BINOM_BTPE:  return (double) rng_binom(r, 1000, 0.35);
+    case RD_BINOM_HIGH:  return (double) rng_binom(r, 500, 0.8);
+    case RD_POIS_MULT:   return (double) rng_pois(r, 3.7);
+    case RD_POIS_PTRS:   return (double) rng_pois(r, 42.5);
+    case RD_HYPER:       return (double) rng_hypergeom(r, 30, 50, 8);
+    case RD_HYPER_HRUA:  return (double) rng_hypergeom(r, 300, 500, 90);
+    case RD_BELOW:       return (double) rng_below(r, 3000000000u);
+    default:             return (double) pcg32_bounded(&r->pcg, 3000000000u);
+  }
+}
+
+// P(X <= x), for those that have one here.
+static double random_cdf (int kind, double x) {
+  switch (kind) {
+    case RD_UNIF:        return x;
+    case RD_NORM:        return mi_pnorm(x, 0, 1, 1, 0);
+    case RD_EXP:         return -expm1(-x);
+    case RD_GAMMA_SMALL: return mi_pgamma(x, 0.3, 1, 1, 0);
+    case RD_GAMMA_ONE:   return mi_pgamma(x, 1,   1, 1, 0);
+    case RD_GAMMA:       return mi_pgamma(x, 4.5, 1, 1, 0);
+    case RD_LOG_GAMMA:   return exp(0.001 * x - mi_lgammafn(1.001));  // x far below 0
+    case RD_BINOM_INV:   return mi_pbinom(x, 40,   0.2,  1, 0);
+    case RD_BINOM_BTPE:  return mi_pbinom(x, 1000, 0.35, 1, 0);
+    case RD_BINOM_HIGH:  return mi_pbinom(x, 500,  0.8,  1, 0);
+    case RD_POIS_MULT:   return mi_pgamma(3.7,  x + 1, 1, 0, 0);
+    case RD_POIS_PTRS:   return mi_pgamma(42.5, x + 1, 1, 0, 0);
+    case RD_HYPER:
+    case RD_HYPER_HRUA: {
+      double g = kind == RD_HYPER ? 30 : 300, b = kind == RD_HYPER ? 50 : 500, m = kind == RD_HYPER ? 8 : 90, p = 0;
+      for (int k = 0; k <= (int) x; k++) p += exp(mi_lchoose(g, k) + mi_lchoose(b, m - k) - mi_lchoose(g + b, m));
+      return p;
+    }
+    default:             return (x + 1) / 3000000000.0;
+  }
+}
+
+// The p-value of a chi-squared test of N draws in up to 40 cells of about the
+// same probability.
+static double random_fit (int kind, int whole) {
+  enum { CELLS = 40, N = 100000 };
+  double edge[CELLS], p[CELLS];
+  int    m = 0, count[CELLS] = { 0 };
+  double done = 0;
+  if (whole) {  // cells of whole values
+    for (int x = 0; x <= 1000 && m < CELLS - 1; x++) {
+      double q = random_cdf(kind, x);
+      if (q - done >= 1.0 / CELLS && 1 - q >= 1.0 / CELLS) { edge[m] = x; p[m++] = q - done; done = q; }
+    }
+    edge[m] = INFINITY; p[m++] = 1 - done;
+  }
+  else {        // cells of the distribution function
+    m = CELLS;
+    for (int c = 0; c < m; c++) { edge[c] = (c + 1.0) / m; p[c] = 1.0 / m; }
+  }
+  rng_t r;
+  rng_seed(&r, 2026, (uint64_t) kind);
+  for (int i = 0; i < N; i++) {
+    double x = random_draw(&r, kind);
+    if (!whole) x = random_cdf(kind, x);
+    int c = 0;
+    while (c < m - 1 && x > edge[c]) c++;
+    count[c]++;
+  }
+  double chi2 = 0;
+  for (int c = 0; c < m; c++) chi2 += (count[c] - N * p[c]) * (count[c] - N * p[c]) / (N * p[c]);
+  return mi_pchisq(chi2, m - 1, 0, 0);
+}
+
+// FNV-1a over the bits of the numbers, taken as integers.
+static uint64_t hash_double (uint64_t h, double x) {
+  uint64_t u;
+  memcpy(&u, &x, 8);
+  for (int b = 0; b < 8; b++) { h ^= (u >> (8 * b)) & 0xFF; h *= 1099511628211ULL; }
+  return h;
+}
+#define HASH0 14695981039346656037ULL
+
+// Each kind's first draw from stream (7, kind), and the hash of 20,000.
+static const struct { double first; uint64_t hash; } RANDOM_BITS[N_RD] = {
+  { 0.8088400639897747, 0x9b7732faab79fccaULL },  // uniform
+  { -0.024287208569082092, 0x7a48b2a0c8cee123ULL },  // normal
+  { 1.7913831347062796, 0x0880adcb4dd42349ULL },  // exponential
+  { 0.49826185633782488, 0x4fe2cbc89261c843ULL },  // gamma, 0.3
+  { 1.9274546065086793, 0x20c1c97d3b5af3f4ULL },  // gamma, 1
+  { 4.4962517465730167, 0xed44a7cf9bb6766dULL },  // gamma, 4.5
+  { -1532.2229681639064, 0x3a86533825247393ULL },  // log gamma, 0.001
+  { 5, 0x29d11d0a94760805ULL },  // binomial, inversion
+  { 356, 0x724f621f574d6328ULL },  // binomial, BTPE
+  { 394, 0xba8776bd7218cac5ULL },  // binomial, p > 1/2
+  { 3, 0x0757a449d3e004efULL },  // Poisson, products
+  { 53, 0x45245852a87d112fULL },  // Poisson, PTRS
+  { 3, 0x5735601efab50b2dULL },  // hypergeometric, one by one
+  { 42, 0x0b47330b96242ad3ULL },  // hypergeometric, HRUA
+  { 929586930, 0x3ede1de0b5e5ffcfULL },  // pcg32_below()
+  { 1636917875, 0x7fc6f32716ccbc05ULL }  // pcg32_bounded()
+};
+
+#define RT_TASKS 64
+static double rt_seen[2][RT_TASKS];
+static double *rt_out;
+static void *random_worker (void *arg) {
+  int thread_i = ((worker_t *) arg)->i, n_threads = ((worker_t *) arg)->n;
+  for (int t = thread_i; t < RT_TASKS; t += n_threads) {
+    rng_t r;
+    rng_seed(&r, 11, (uint64_t) t);
+    double s = 0;
+    for (int i = 0; i < 200; i++) s += random_draw(&r, i % N_RD);
+    rt_out[t] = s;
+  }
+  return NULL;
+}
+
+static void test_random (void) {
+
+  // PCG's demo (pcg32-demo, seed 42 and sequence 54).
+  static const uint32_t demo[6] = { 0xa15c02b7u, 0x7b47f409u, 0xba1d3330u, 0x83d2f293u, 0xbfa4784bu, 0xcbed606eu };
+  pcg32_random_t pcg;
+  pcg32_srandom_r(&pcg, 42u, 54u);
+  for (int i = 0; i < 6; i++) CHECK(pcg32_random_r(&pcg) == demo[i]);
+
+  // Streams of a seed, against the same arithmetic written in Python.
+  static const struct { int seed; uint64_t stream; uint32_t x[3]; } streams[] = {
+    { 0, 0, { 0x91f4247du, 0xf43f6a89u, 0xf7ce3819u } },
+    { 0, 1, { 0xbbf030a5u, 0xb0fde039u, 0xade4418fu } },
+    { 1, 0, { 0xd1c1a2a3u, 0x176a9a69u, 0x3e576826u } },
+    { -1, 7, { 0x37892597u, 0x3e6dad55u, 0x6933a403u } },
+    { 2147483647, (uint64_t) 1 << 62, { 0xc06b2acdu, 0x4d15d787u, 0x6e5e1be5u } }
+  };
+  for (size_t i = 0; i < sizeof streams / sizeof streams[0]; i++) {
+    pcg32_seed_stream(&pcg, (uint64_t) streams[i].seed, streams[i].stream);
+    for (int k = 0; k < 3; k++) CHECK(pcg32_random_r(&pcg) == streams[i].x[k]);
+  }
+
+  // Neighbouring streams, and seeds, are independent: over the first draws of
+  // 500 streams, 16 cells of the top bits are as uneven as chance makes them,
+  // for the n-th draw and for streams that follow each other or seeds that do.
+  for (int by_seed = 0; by_seed < 2; by_seed++) {
+    double chi2[6] = { 0 };
+    for (int g = 0; g < 400; g++) {
+      int count[6][16] = {{ 0 }};
+      for (int k = 0; k < 500; k++) {
+        if (by_seed) pcg32_seed_stream(&pcg, (uint64_t) (1000 * g + k), 1);
+        else         pcg32_seed_stream(&pcg, (uint64_t) g, (uint64_t) k);
+        for (int d = 0; d < 6; d++) count[d][pcg32_random_r(&pcg) >> 28]++;
+      }
+      for (int d = 0; d < 6; d++)
+        for (int c = 0; c < 16; c++) chi2[d] += (count[d][c] - 31.25) * (count[d][c] - 31.25) / 31.25;
+    }
+    for (int d = 0; d < 6; d++) CHECK(fabs(chi2[d] - 6000) < 4 * sqrt(2 * 6000));
+  }
+
+  // Every distribution, against its distribution function.
+  for (int kind = 0; kind < N_RD; kind++) {
+    int    whole = kind >= RD_BINOM_INV && kind <= RD_HYPER_HRUA;
+    double p     = random_fit(kind, whole);
+    if (!(p > 1e-4)) fprintf(stderr, "  draws of kind %d: p = %g\n", kind, p);
+    CHECK(p > 1e-4);
+  }
+
+  // The same bits everywhere.
+  for (int kind = 0; kind < N_RD; kind++) {
+    rng_t r;
+    rng_seed(&r, 7, (uint64_t) kind);
+    uint64_t h = HASH0;
+    for (int i = 0; i < 20000; i++) {
+      double x = random_draw(&r, kind);
+      if (i == 0) {
+        if (x != RANDOM_BITS[kind].first) fprintf(stderr, "  first draw of kind %d: %.17g\n", kind, x);
+        CHECK(x == RANDOM_BITS[kind].first);
+      }
+      h = hash_double(h, x);
+    }
+    if (h != RANDOM_BITS[kind].hash) fprintf(stderr, "  hash of kind %d: 0x%08x%08xULL\n", kind, (unsigned) (h >> 32), (unsigned) h);
+    CHECK(h == RANDOM_BITS[kind].hash);
+  }
+
+  // The edges.
+  rng_t r;
+  rng_seed(&r, 0, 0);
+  CHECK(rng_pois(&r, 0) == 0 && rng_pois(&r, -1) == 0 && rng_pois(&r, NAN) == 0);
+  CHECK(rng_binom(&r, 0, 0.5) == 0 && rng_binom(&r, 9, 0) == 0 && rng_binom(&r, 9, 1) == 9);
+  CHECK(rng_hypergeom(&r, 5, 0, 3) == 3 && rng_hypergeom(&r, 0, 5, 3) == 0);
+  for (int i = 0; i < 100; i++) CHECK(pcg32_below(&r.pcg, 1) == 0 && pcg32_bounded(&r.pcg, 1) == 0);
+  for (int i = 0; i < 100; i++) CHECK(rng_below(&r, 5000000000ULL) < 5000000000ULL);
+  CHECK(mi_isfinite(rng_log_gamma(&r, 1e-300)) && rng_gamma(&r, 1e-300) == 0);
+
+  // A multinomial: its total, and each category's mean.
+  static const double prob[5] = { 0.4, 0.3, 0.2, 0.1, 0 };
+  int64_t n5[5];
+  double  sum[5] = { 0 };
+  for (int i = 0; i < 2000; i++) {
+    rng_multinom(&r, 1000, prob, 5, n5);
+    CHECK(n5[0] + n5[1] + n5[2] + n5[3] + n5[4] == 1000 && n5[4] == 0);
+    for (int j = 0; j < 5; j++) sum[j] += n5[j];
+  }
+  for (int j = 0; j < 4; j++) CHECK(fabs(sum[j] / 2000 - 1000 * prob[j]) < 4 * sqrt(1000 * prob[j] * (1 - prob[j]) / 2000));
+
+  // Shuffles of 4: the 24 orders alike; samples of 2 of 4 too.
+  int orders[256] = { 0 }, pairs[16] = { 0 }, v[8];
+  for (int i = 0; i < 48000; i++) {
+    for (int a = 0; a < 4; a++) v[a] = a;
+    pcg32_shuffle(&r.pcg, v, 4);
+    orders[v[0] * 64 + v[1] * 16 + v[2] * 4 + v[3]]++;
+    for (int a = 0; a < 4; a++) v[a] = a;
+    pcg32_sample(&r.pcg, v, 4, 2);
+    pairs[v[0] * 4 + v[1]]++;
+    CHECK(v[0] + v[1] + v[2] + v[3] == 6);
+  }
+  double c1 = 0, c2 = 0;
+  int    seen1 = 0, seen2 = 0;
+  for (int i = 0; i < 256; i++) if (orders[i]) { seen1++; c1 += (orders[i] - 2000.0) * (orders[i] - 2000.0) / 2000; }
+  for (int i = 0; i < 16;  i++) if (pairs[i])  { seen2++; c2 += (pairs[i]  - 4000.0) * (pairs[i]  - 4000.0) / 4000; }
+  CHECK(seen1 == 24 && mi_pchisq(c1, 23, 0, 0) > 1e-4);
+  CHECK(seen2 == 12 && mi_pchisq(c2, 11, 0, 0) > 1e-4);
+
+  // Weighted: the ordered pairs have probability w1 / W * w2 / (W - w1);
+  // weights of 0 are never picked; more asked for than there are.
+  static const double w[5] = { 5, 0, 3, 1, 1 };
+  double key[5], c3 = 0;
+  int    wp[25] = { 0 };
+  for (int i = 0; i < 100000; i++) {
+    CHECK(rng_sample_weighted(&r, w, 5, 2, v, key) == 2);
+    wp[v[0] * 5 + v[1]]++;
+  }
+  for (int a = 0; a < 5; a++)
+    for (int b = 0; b < 5; b++) {
+      double e = (a == b) ? 0 : 1e5 * w[a] / 10 * w[b] / (10 - w[a]);
+      if (e == 0) CHECK(wp[a * 5 + b] == 0);
+      else        c3 += (wp[a * 5 + b] - e) * (wp[a * 5 + b] - e) / e;
+    }
+  CHECK(mi_pchisq(c3, 11, 0, 0) > 1e-4);
+  CHECK(rng_sample_weighted(&r, w, 5, 5, v, key) == 4 && v[0] + v[1] + v[2] + v[3] == 9);
+  CHECK(rng_sample_weighted(&r, w, 5, 0, v, key) == 0);
+
+  // A stream belongs to a task: any number of threads.
+  rt_out = rt_seen[0]; run_parallel(random_worker, 1, RT_TASKS);
+  rt_out = rt_seen[1]; run_parallel(random_worker, 4, 100000);
+  CHECK(memcmp(rt_seen[0], rt_seen[1], sizeof rt_seen[0]) == 0);
+}
+
+
+//======================================================
 // select_kth(), against a full sort.
 //======================================================
 
@@ -2340,6 +2602,7 @@ int main (void) {
   test_na();
   test_pool();
   test_kernels();
+  test_random();
   test_select();
   test_sort();
   test_dist();

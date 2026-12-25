@@ -420,4 +420,6 @@ Dos Santos, S. J., Murariu, A. C., Silverman, J. D., & Gloor, G. B. (2026). Not 
 }
 \seealso{
 \code{\link[=dirmult_lm]{dirmult_lm()}}, \code{\link[=ancom]{ancom()}}, \code{\link[=replace_zeros]{replace_zeros()}}, \code{\link[=da_sensitivity]{da_sensitivity()}}.
+
+\link{mieco_seed}, on seeds and random numbers.
 }

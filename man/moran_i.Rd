@@ -217,4 +217,6 @@ Tiefelsdorf, M., Griffith, D. A., & Boots, B. (1999). A variance-stabilizing cod
 }
 \seealso{
 \code{\link[=mantel]{mantel()}}, which tests distances against distances.
+
+\link{mieco_seed}, on seeds and random numbers.
 }

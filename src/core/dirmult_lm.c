@@ -29,7 +29,7 @@
 //   SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 //
 // The rest of this file is Copyright 2026 mieco authors, under the MIT
-// license above. The Gamma and normal draws are rng_dist.c's (on PCG, not
+// license above. The Gamma and normal draws are random.c's (on PCG, not
 // R's rgamma() and rnorm()); least squares use a QR of the design
 // (feature_lm.c) where fflm() solves the normal equations; random
 // intercepts use feature_lmm.c (REML, Satterthwaite) where ALDEx3's

@@ -1,9 +1,12 @@
-# Writes tests/full/expected/rarefy.rds: rarefy() results from mieco
-# 0.x as it was before rarefy(depth =) took one depth per sample (commit
-# 4600cb8), so that test-rarefy.r can check that a single depth still gives
-# bit-identical results after C_rarefy was generalised.
+# Writes tests/full/expected/rarefy.rds: rarefy() results of every table
+# class, margin and two seeds, so that test-rarefy.r sees a change in what a
+# seed draws. They are mieco's own: first from before rarefy(depth =) took one
+# depth per sample (commit 4600cb8), to show that this changed nothing, then
+# again on 2026-12-25, when the streams of random numbers changed
+# (plans/core_random.md); the base matrix's were checked against the same
+# algorithm written in Python (rarefy.py).
 #
-# Run from the package root, with that version of mieco installed:
+# Run from the package root, with mieco installed:
 #
 #     Rscript data-raw/expected/rarefy.r
 

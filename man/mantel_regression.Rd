@@ -271,4 +271,6 @@ Smouse, P. E., Long, J. C., & Sokal, R. R. (1986). Multiple regression and corre
 \seealso{
 \code{\link[=mantel]{mantel()}}, \code{\link[=mantel_partial]{mantel_partial()}}, \code{\link[=mantel_correlogram]{mantel_correlogram()}},
 \code{\link[=varpart]{varpart()}}, \code{\link[=dbrda]{dbrda()}}
+
+\link{mieco_seed}, on seeds and random numbers.
 }

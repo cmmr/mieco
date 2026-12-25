@@ -328,4 +328,6 @@ Huo, X., & Székely, G. J. (2016). Fast computing for distance covariance. \emph
 \code{\link[=feature_assoc]{feature_assoc()}}, \code{\link[=assoc_network]{assoc_network()}}, \code{\link[=assoc_pairs]{assoc_pairs()}},
 \code{\link[=sparcc]{sparcc()}}, \code{\link[=ancombc]{ancombc()}} (the same authors' differential abundance
 test, with the same kind of bias correction).
+
+\link{mieco_seed}, on seeds and random numbers.
 }

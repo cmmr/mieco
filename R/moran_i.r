@@ -207,6 +207,8 @@
 #'
 #' @seealso [mantel()], which tests distances against distances.
 #'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     # 40 sites, with a taxon more abundant towards the east.

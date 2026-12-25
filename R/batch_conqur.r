@@ -184,6 +184,8 @@
 #'   [combat_seq()]; [batch_plots] (only [plot_means()]: ConQuR
 #'   estimates no batch effects).
 #'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     # Three batches of 20 samples; batch b2 reads ten taxa 3x higher.

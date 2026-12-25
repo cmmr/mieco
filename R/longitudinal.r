@@ -169,6 +169,9 @@
 #' @seealso [first_distances()], [volatility()], [nmit()].
 #'
 #' @family longitudinal
+#'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     # Four subjects, each sampled on days 0, 7 and 14.
@@ -423,6 +426,9 @@ first_distances <- function (
 #' `r mieco_refs('bokulich2018a', 'efron1993', 'satyanarayan2016')`
 #'
 #' @family longitudinal
+#'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     meta <- data.frame(

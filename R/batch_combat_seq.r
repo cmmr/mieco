@@ -359,6 +359,8 @@
 #' @seealso [batch_correct()]; [mmuphin()], [conqur()];
 #'   [batch_plots].
 #'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     # Two runs of ten samples; the second reads ten features 3x higher.

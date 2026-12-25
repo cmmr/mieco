@@ -937,9 +937,11 @@ SCHEMA_PROBE_SKIP <- list(
   # as their table, don't have; with every count positive, presence and
   # absence leave nothing to explain; Bhattacharyya's distance is infinite
   # between samples that share no feature; edgeR's and voom's filter keeps
-  # no feature of the probe's small counts.
+  # no feature of the probe's small counts; CSS needs two features in a
+  # sample, and 40 of Stool's 615 observations are nearly always of the one
+  # that has 611.
   'beta_div$norm'                 = '"gmpr"',
-  'beta_div_rarefied$norm'        = c('"rle"', '"gmpr"'),
+  'beta_div_rarefied$norm'        = c('"rle"', '"gmpr"', '"css"'),
   'beta_div_rarefied$metric'      = '"bhattacharyya"',
   'cross_assoc$y_norm'            = '"gmpr"',
   'halla$y_norm'                  = c('"gmpr"', '"binary"'),

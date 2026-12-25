@@ -178,6 +178,8 @@
 #'
 #' @seealso [rda()], [dbrda()], [cca()], [permanova()]
 #'
+#' @seealso [mieco_seed], on seeds and random numbers.
+#'
 #' @export
 #' @examples
 #'     # 40 samples: two environmental variables, and coordinates.

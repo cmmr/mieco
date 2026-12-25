@@ -229,4 +229,6 @@ Real, R., & Vargas, J. M. (1996). The probabilistic basis of Jaccard's index of 
 }
 \seealso{
 \code{\link[=assoc_network]{assoc_network()}}, \code{\link[=assoc_network_diff]{assoc_network_diff()}}, \code{\link[=feature_assoc]{feature_assoc()}}.
+
+\link{mieco_seed}, on seeds and random numbers.
 }

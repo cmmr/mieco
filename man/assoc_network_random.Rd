@@ -166,4 +166,6 @@ Deng, Y., Jiang, Y.-H., Yang, Y., He, Z., Luo, F., & Zhou, J. (2012). Molecular 
 }
 \seealso{
 \code{\link[=assoc_network]{assoc_network()}}, \code{\link[=assoc_rmt]{assoc_rmt()}}, \code{\link[=assoc_network_robustness]{assoc_network_robustness()}}.
+
+\link{mieco_seed}, on seeds and random numbers.
 }
