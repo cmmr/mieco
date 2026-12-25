@@ -35,6 +35,7 @@ stages of core_library.md that move those.
 | A tree cut to a table's features, and distances in any form | `src/core/frame_taxa.c` (`philr_tree()`, `dist_vector()`) |
 | Sample metadata, factors, missing values, results that are data frames, `split` | `src/core/frame_data.h`: `frame_data.c`, `frame_vectors.c`, `frame_split.c`, `frame_taxonomy.c`, `frame_tables.c` (see "The frame for data, as built") |
 | The functions, by family | `src/core/call_alpha.c`, `call_beta.c`, ... |
+| What several of a family share | `alpha_input.c` (`x` and `groups` of the alpha tests), `two_sample.c`, `frame_zeros.c` (`zeros`) |
 | The metrics' registry, and `alpha_div()` and `beta_div()` | `src/core/metrics.c` |
 | R's binding of it | `src/mieco_call.c` (`C_mieco_call`), `R/native_call.r` |
 | Python's | `python/` |
@@ -76,7 +77,13 @@ Inputs that are not plain arrays:
     2, and the core says so);
   - `.given`: the value that history keeps in place of the table's name,
     when the table was made from a short vector (`step_value()`);
+  - `.object` (TRUE), beside `.margin`: it is the object, and no binding, that
+    says where its samples are. R's functions then have that as their `margin`,
+    and the levels of a split record it; of a table that a binding turned they
+    record what the user gave;
   - `.mieco`: the record that the original carried.
+- **`.found`** (TRUE), on `data`: nobody gave it; the binding found it in the
+  object that is `counts` (`native_data()`). History doesn't mention it.
 - **... and of any other argument that it made something else of:** `.given`
   again, the value as the user gave it. (`pairs` given as a function has an
   empty list there, which history keeps no more than it keeps a function;
@@ -335,7 +342,12 @@ are never read, so they may hold anything.
 | `new_mieco()`, `mieco_stamp()` | `mi_stamp()` |
 | `title_of()`, `alpha_metric_name()` | `mi_title_of()`, `mi_value_title()` |
 | `split_given()`, `split_run()` | `mi_split_given()`, `mi_split_run()` |
-| `two_sample_stats()` and what is around it | `two_sample.h` (for `da_wilcoxon()` and `da_ttest()` too) |
+| `two_sample_stats()` and what is around it; `two_sample_mode()`, `paired_index()`, `strata_index()` | `two_sample.h` (of the tests of features too) |
+| `alpha_group_input()`, `alpha_values()` | `mi_alpha_input()`, `mi_alpha_values()` (`alpha_input.h`) |
+| `test_groups()`, `test_group_values()` | `mi_test_groups()`, then `mi_groups_read()` (`dirmult_contrast()`'s groups: two numbers of one text are two) |
+| `da_zeros()` | `mi_zeros_arg()` |
+| `say_auto()` of text, or of several values | `mi_say_chosen()` (`mi_say_auto()`: of one number) |
+| `match_name()`, `exact_names()` | `mi_match_name()`, `mi_is_name()`; the wrappers' registries are `MI_METHODS` |
 
 **The frame's values change, as those of an R function's environment do:**
 `mi_na_rule()` replaces the inputs, `data` and the arguments with those of the
@@ -361,6 +373,8 @@ and comes back with its error, and the warnings and messages that it gave, which
 the binding hasn't heard. Made for `split`; `pairwise_table()`, which goes on
 after a pair that fails, will need it too. Not to be used around a kernel that
 holds memory of `safe_malloc()`'s for its caller: an error frees all of it.
+What the core lacks (`mi_not_native()`) leaves the whole call, from within a
+level too: it is never taken for a level's failure.
 
 ### `split`
 
@@ -378,16 +392,21 @@ they need, once each, to `frame_split.c`, and its name to `KNOWN` in
 
 | Of `SPLIT_FNS` | Needed by | Where it goes |
 |:--|:--|:--|
-| `main` other than `tests`; results that are lists (`split_table()`'s `as.data.frame()`) | tests of distances, ordinations | `part_of()` |
+| `main` other than `tests` and `power`: where the result is a data frame, a name in `FRAMES` (`mi_split_run()`); where it is a list, `split_table()`'s `as.data.frame()` | tests of distances, ordinations | `part_of()` |
 | `more`, `makes`, `refuse`, `empty` | tests of distances, ordinations, curves | a function per name, beside `part_of()` |
 | `draws`, `floor` (`split_floor_warning()`) | permutation tests | after the tables |
 | `repeats` | `envfit()` | `split_p_adjust()` |
-| `columns`, `decide`, `absent` (`R/split_da.r`) | differential abundance | `split_p_adjust()`; the count table's features before the runs |
+| `columns`, `decide` (`R/split_da.r`); a model's references in `split_reference_warning()`; other methods' flags in `split_da_reasons()`; `taxonomy`, `bias_counts` | differential abundance by models and counts | `split_p_adjust()`, and after it; `reference_warning()`; `own_reasons()`; before the runs |
 | `follows`, `rows` | `envfit()`, `ord_biplot()`, `ord_surface()` | before the levels |
 | `na_ok`, `whole`, `alone`, `table_x`, `named`, `own`, `adjusts` | a few functions each | where `split_run()` has them |
 
+`absent` is built (`read_features()`, `drop_features()`, `with_absent()`,
+`reference_warning()`): the features that a level lacks are left out of its run,
+and have rows that say so; `reject` is decided again by the function's `alpha`.
+
 The core has no `split_level()`: a level's own result is an element of the
-attribute `fits`.
+attribute `fits`. `pairwise_letters()` reads a split result, and so has
+`split_fit()` (`call_letters.c`), which others that do can share.
 
 ### Where the two differ, beyond "Parity is the test"
 
@@ -412,11 +431,19 @@ words are not the core's to give:
 - **`tolower()`**, by which `feature_groups` are sorted: Latin, Greek and
   Cyrillic letters, as R has them in a UTF-8 locale.
 - A list, or a table, among the *unused* columns of `data` is no error in either.
+- **A sparse table that stores nothing above zero** in some level, with a norm of
+  logs: as for a whole table ("Parity is the test"), R's `range()` warns too.
+- **Names beyond ASCII in the errors of a normalization or of `zeros`**, in a
+  session whose encoding hasn't them (`LC_ALL=C`): base R writes `<U+00E9>` in one
+  and the bytes in the other.
+- **`alpha` of `pairwise_letters()` as a 1 x 1 matrix**: refused by R in base R's
+  words, of a comparison; the core takes it as the number.
 
-**A bug seen in the R functions, not fixed here:** before R 4.0 (seen in 3.6.3),
-`alpha_factor()` makes every date missing, without a word (`sort(method =
-"radix")` drops the class there), so tests with dates as groups come out empty.
-mieco says that it supports R 3.6.
+**Dates as groups before R 4** (fixed 2026-12-25, `alpha_factor()`): what lost them
+was not `sort()`, as was written here, but `factor(x, levels = <dates>)`, which
+matched the text of the values to the numbers of the levels. Times had the same
+fault in every version, when one was at midnight. The same call with dates is
+still in `alpha_gam()` (`R/alpha_gam.r`), `coda_lasso()` and `diablo()`.
 
 ### The recipe: how the next function becomes native
 
@@ -425,9 +452,9 @@ Read "The frame, as built" and this section, `frame.h`, `frame_data.h`, and
 
 1. **See what stands in the way.** `fn` can be native when all that it does is
    in the core: its kernel (`src/core/<name>.c`, which `src/r_<name>.c` calls),
-   its formula (`formula.h`), its distributions, `p.adjust()`, sums and sorts
-   (`dist.h`, `stats.h`, `select.h`). Not yet: random draws that R's generator
-   gives (A2), the noncentral distributions (A3), mgcv. Port the R code that
+   its formula (`formula.h`), its distributions, noncentral ones too,
+   `p.adjust()`, sums and sorts, `uniroot()` (`dist.h`, `stats.h`, `select.h`,
+   `linalg.h`). Not yet: random draws (A2), mgcv. Port the R code that
    lies between arguments and kernel, and between kernel and result, into a file
    beside the handler when several functions share it (as `two_sample.c`).
 2. **Where its arithmetic is base R's** (`rowSums()`, `sum()`, `mean()`, `%*%`,
@@ -438,13 +465,20 @@ Read "The frame, as built" and this section, `frame.h`, `frame_data.h`, and
    vectors are the same as they are, if the order of the operations is.
 3. **A file `src/core/call_<family>.c`** with a table `FNS_<FAMILY>[]` that ends
    with a NULL name; one line in `call.h`, one in `FAMILIES` of `call.c`; then
-   `sh data-raw/to_core.sh`. No other shared file needs an edit, unless an
-   argument is new (step 5) or `split` needs more.
+   `sh data-raw/to_core.sh`. A shared file needs an edit for: an argument that
+   `validate_args()` checks (step 5; a check of one function's own stays in its
+   file); a default of a new form (step 4); a `split` that needs more; a function
+   that reads split results (`reads_split()`, `frame.c`: R's `SPLIT_READERS`).
+   What two files of a family share goes in a file with a header of its own.
 4. **The table of arguments**, in the R function's order: `MI_ARG` (no default),
    `MI_ARG_NULL`, `MI_ARG_LGL`, `_INT`, `_DBL`, `_STR`, `MI_ARG_CHOICES` for
-   `c("a", "b")`, `MI_ARG_CPUS`. A test compares it with the R function's.
+   `c("a", "b")`, `MI_ARG_SEQ` for `seq(from, to, by)`, `MI_ARG_CPUS`. A test
+   compares it with the R function's.
 5. **The handler, line by line.** Keep R's order of checks: which error comes
-   first, and whether a warning comes before it, are compared.
+   first, and whether a warning comes before it, are compared. The kernels raise
+   errors too (a sample without counts, for a norm of size factors): make the
+   table, or whatever may fail, where the R function's first `.Call()` is, after
+   its own messages.
 
    | The R function has | Write |
    |:--|:--|
@@ -452,7 +486,7 @@ Read "The frame, as built" and this section, `frame.h`, `frame_data.h`, and
    | `if (split_given(...)) return (split_run(environment()))` | `if (mi_split_given(&f)) return mi_split_run(&f);` |
    | `validate_args()` | `mi_validate_args(&f);` (each argument then needs a row in `CHECKS`, `frame.c`) |
    | `validate_counts()`, `validate_cpus()`, ... one by one | `mi_check_arg(&f, "cpus");` for each |
-   | `na_rule(environment(), 'dm', c('groups', 'strata'))` | `mi_na_rule(&f, INPUTS, VARS, 0);` with `static const char *const INPUTS[] = { "dm", NULL }` |
+   | `na_rule(environment(), 'dm', c('groups', 'strata'))` | `mi_na_rule(&f, INPUTS, VARS, 0);` with `static const char *const INPUTS[] = { "dm", NULL }`. **Of `counts`, check `counts` and `margin` again after it**: `f.counts` is the table as it was when it was checked |
    | groups | `mi_variable_read()`, then `mi_factor_read()`; codes are from 0, and -1 for a missing one |
    | `subjects`, `strata`, `y`, `time`, ... | `mi_sample_values()`, then `mi_factor_read()` or `mi_doubles()` |
    | a formula with `data` | `mi_match_rows()` for the rows, then `mi_model_design()` or `mi_da_design()`; `mi_formula_raise(&err)` |
@@ -465,8 +499,8 @@ Read "The frame, as built" and this section, `frame.h`, `frame_data.h`, and
 6. **The result**, by its kind:
    - *a data frame*: `mi_df_new(n)`, `mi_df_add()` for each column (`mi_strings()`,
      `mi_ints()`, `mi_dbls()`: these make NaN of a missing double, as `alpha_nan()`;
-     where R keeps NA, fill a node of `mi_node_new()`), `mi_df_row_names()` for
-     rows with names;
+     where R keeps NA, as in a power's bounds, fill a node of `mi_node_new()`),
+     `mi_df_row_names()` for rows with names;
    - *a matrix* (an ordination): `mi_matrix()`;
    - *a list* (a test of distances): `mi_list(n, "name", node, ...)`, where a NULL
      stays R's NULL;
@@ -488,6 +522,8 @@ Read "The frame, as built" and this section, `frame.h`, `frame_data.h`, and
    `taxonomy` and `feature_groups`, the binding gives what
    `taxonomy_embedded(counts)` finds as the attribute `taxonomy` of the table
    (`NA` for an object without one): to add with the first function that asks.
+   (`native_call()` makes numbers of text, as `as.numeric()`, for a metric's
+   `alpha` and `power` alone: other functions refuse it.)
 9. **Tests.** Copy `tests/full/build/test-native_alpha_tests.r` and its twin in
    `validation/`. Lists of cases by argument, through `native_differ()`: every
    form of input, every argument at good and bad values (the list `bad`), names
@@ -495,24 +531,34 @@ Read "The frame, as built" and this section, `frame.h`, `frame_data.h`, and
    level, `addNA()`; `split` if it has it. `native_where(a, b)` (helper.r) shows
    where two results differ. What can't be the same is a test of its own that
    says why, and a line in this file. In the validation tier, thousands of
-   random calls with a fixed seed: these found what the lists didn't.
+   random calls with a fixed seed: these found what the lists didn't. Look at what
+   the calls come to (`table()` of the errors): half of them should give a result.
+   Give names beyond ASCII only where `l10n_info()` has UTF-8.
    A part that no native function uses yet can be tested alone, as
    `src/core/frame_test.c` does.
 10. **`test_core.c`**: a function of your own, with numbers from R with 17 digits
     (`sprintf("%.17g")`), through `mieco_call()`, and
     `mi_node_identical(mi_node_copy(copy, res), res)`, which reads every string of
-    the result. Run it with the sanitizers, and under Wine and QEMU.
+    the result. Run it with the sanitizers, and under Wine and QEMU. (`test_alpha()`
+    calls every function whose first argument is `counts` with that alone: exempt
+    one that needs more, there.)
 11. **Python** has the function as soon as the core does. Add calls to
-    `python/tests/make_data.r` (each is a test there), and run it in a UTF-8
-    locale; commit the new files only. `_convert.py` needs an edit for a type of
+    `python/tests/make_data.r` (each is a test there). It empties `data/` first and
+    takes minutes, so run a copy of it in another directory, in a UTF-8 locale,
+    and copy the new files. (A flag of the command line may take one value where
+    the argument takes several.) `_convert.py` needs an edit for a type of
     argument that it doesn't know (`_call.py`, `convert()`).
-12. Before you hand over: the build tier; your files with R 3.6 and the newest
+12. **The C program**: with the package installed, `Rscript data-raw/cli_schema.r`, *in
+    the C locale* (it sorts names), and `data-raw/cli_cases.r`. A function that
+    `src/cli/` can't run yet is left out by the rule in both `cli_schema.r` and
+    `tests/full/cli_c.r`: change both.
+13. Before you hand over: the build tier; your files with R 3.6 and the newest
     (`/opt/R`), and with `LC_ALL=C.UTF-8` as well as `C`; `pytest`.
 
 **What went wrong here, so that it needn't again:** a data frame that
-`data.frame()`, `cbind()` or `rbind()` made has `row.names` after `class`, and one
-that `[` or `[[<-` made, before it (`mi_df_built()`, `mi_df_taken()`): only a
-test of parity tells. `head(df)` has row names 1, 2, 3 that *count* as names.
+`data.frame()`, `cbind()` or `rbind()` made has `row.names` after `class`
+(`mi_df_built()`), and one that `[`, `[[<-` or `rownames<-` made, before it, as
+`mi_df_new()` has it: only a test of parity tells. `head(df)` has row names 1, 2, 3 that *count* as names.
 `is.na()` keeps names, so the positions of samples left out may have some. A flag
 such as `var_equal = c(a = TRUE)` is kept with its names. And an expectation
 inside a loop is seen only by `run_test_dir()`, not by `source()`.
@@ -526,14 +572,88 @@ inside a loop is seen only by `run_test_dir()`, not by `source()`.
    together, and the core is what Python and the C program run.
 2. **Times as groups** (`POSIXct`): *leave them to R*. Their text depends on the
    time zone and on R's version; a day or a month is what is meant.
-3. **`alpha_factor()` and dates in R 3.6**: *fix it in R*
-   (`lev <- sort(unique(unclass(v)))`, and the labels from the dates).
+3. **`alpha_factor()` and dates in R 3.6**: done.
 4. **A Python `Result.level("gut")`** for one level of a split: *yes, with the
    first user*; `result.node.attrs["fits"]` has it now.
 5. **`python/tests/data/` was written before the command line had `--samples`.**
    `make_data.r` works again; the older 119 files differ from a new run only in
    their member `call`, and were left alone to keep this change small. *Commit a
    full run after the merge.*
+
+
+## Family B2, as built
+
+2026-12-25: the tests of features between two groups, and what was left of the
+tests of alpha diversity. All of it is mieco's own R code, ported.
+
+| Function | File | Native |
+|:--|:--|:--|
+| `da_wilcoxon()`, `da_ttest()` | `call_da_tests.c` | all of it: every `norm`, `pseudocount`, `zeros`, `subjects`, `strata`, `split` |
+| `alpha_cor()` | `call_alpha_tests.c` | all of it |
+| `pairwise_letters()` | `call_letters.c` | all of it: any result with pairs, split ones too, whatever function made it; lists of them, tables, matrices, `dist`, vectors |
+| `alpha_power()` | `call_power.c` | the closed forms (`"alpha_ttest"`, `"alpha_lm"`), solving for the size, `split`. Resampling (`analytic = FALSE`, `"alpha_wilcoxon"`, `"alpha_kruskal"`) is `MIECO_NOT_NATIVE`, with the argument `analytic` or `test`: it draws random numbers |
+
+With `alpha_wilcoxon()`, `alpha_ttest()` and `alpha_kruskal()`, that is 101 native
+functions. `R/pairwise.r` has none of its own to make native:
+`pairwise_method()` is `mi_pairwise_method()`, and `pairwise_table()` belongs to
+the tests of distances (B4).
+
+**Left to R, and why:**
+
+- **`alpha_lm()`**: family B5, with `da_lm()`, which shares every line of it. The
+  fits, the formula and the distributions are the core's; the tables around them
+  (`lm_models()`, 600 lines, and `lm_grid()`) are not yet.
+- **`alpha_gam()`**: mgcv's fits. **`alpha_clme()`**: B5, with its bootstrap.
+- **`alpha_test()`, `da_test()`**: they run a method by name, so they wait for the
+  methods. `MI_METHODS` has their registries, and `match_test()`
+  (`call_power.c`) is `match_alpha_test()`.
+
+**What there is now for others:** `zeros` for every test of features that takes it
+(`mi_zeros_arg()`; `replaced()` in `frame_zeros.c` is most of
+`replace_zeros_mult()` and its kin, for B1); and `da_input()` (`read_input()`,
+`call_da_tests.c`), which `da_lm()` calls too: move it to a header with the second
+function that needs it.
+
+**Changed in R:** `alpha_factor()` ("Where the two differ"); `power_effect()` and
+`power_analytic()` add with `core_sum()` and `core_mean()`, and
+`pairwise_letters(order_by = 'mean')` ranks by `core_mean()` and `core_median()`.
+Of 20,000 random effect sizes, and 3,000 sizes solved for, none is another number.
+
+**Tested** (`test-native_da_tests.r`, `test-native_alpha_tests.r`,
+`test-native_letters.r` in both tiers, `test-native_power.r`): every argument at good
+and bad values, some 35 forms of table, and 12,600 random calls, each `identical()`
+to the R function's result, errors, warnings and messages: 4,000 of the tests of
+features, 4,000 of alpha diversity (a quarter of them `alpha_cor()`), 3,600 of
+letters, 1,000 of power. In Python, 27 fixtures.
+
+**Speed** (medians, one thread, 200 samples; R's function, then the native call):
+`da_wilcoxon()` of 2,000 features 73 and 56 ms, `da_ttest()` 28 and 19, split in
+four 65 and 45; `alpha_cor()` of 50 metrics 20 and 2; `pairwise_letters()` of 500
+features 152 and 3; `alpha_power()` of 50 metrics 23 and 7.
+
+**Bugs seen, not fixed here:**
+
+- `pairwise_letters()` of a result that is split by a column called "group" (or
+  "letters") gives the levels twice, as `group` and `group.1`, and loses the
+  groups. The core does the same.
+- `factor(x, levels = sort(unique(x)))` of dates, in R 3.6: "Where the two differ".
+- 185 object files, `src/core/*.o`, are committed, of an older core. `R CMD
+  INSTALL` of a checkout may take them for up to date.
+
+The rule by which `data-raw/cli_schema.r` leaves out functions of `data` read
+`names(entry$params)`, which are none: only their `split` kept them out. Fixed, for
+`pairwise_letters()` has neither.
+
+### Open decisions, each with a recommendation
+
+1. **`alpha_power()`'s resampling.** *Native as soon as the generator is settled* (A2):
+   its draws are `power_draws()`, a kernel of the core with a stream of its own,
+   and its tests are all here.
+2. **A split column called "group" in `pairwise_letters()`.** *Name it `split_group`*, as
+   the tables of a split do (`split_column()`), in R and here.
+3. **Python copies a C-ordered array for the tests of features,** where it gives it to a
+   metric as it lies. *Leave it*: a copy costs little beside a test, and the core
+   gives the same bits for both (tested), should it ever matter.
 
 
 ## Parity is the test
@@ -758,6 +878,10 @@ extension module. Layout as in core_library.md: `pyproject.toml` and
   4.5.2; the core's own test on Linux (x86-64, Arm) and Windows. The one R
   function that changed is `kw_stat()`, whose `rowSums()` is the core's now: of
   30,000 values of H none is another number.
+- 2026-12-25: **family B2**: `da_wilcoxon()`, `da_ttest()`, `alpha_cor()`,
+  `pairwise_letters()` and the closed forms of `alpha_power()`: 101 native
+  functions. See "Family B2, as built"; the recipe is corrected where it did not
+  work as written.
 - 2026-12-25: **every alpha and beta metric and both wrappers are
   native**: 93 functions, in R and in Python (637 tests). With `clust`
   native too, nothing of the two families is left to R.
