@@ -1005,3 +1005,15 @@ For the owner; none is settled.
   without NA's low word: `mi_na_real()` now reads the bits through a
   volatile. R 4.6's own `pwilcox()` gives chances below 0 for some
   arguments (the core's are right: 41/66 for `pwilcox(11, 2, 10)`).
+- 2026-12-25: **Wilcoxon, investigated**
+  ([core_wilcoxon.md](core_wilcoxon.md)); nothing changed. R 4.6.0 made
+  p-values exact with ties below 50 values and ranks zeros (Pratt): an
+  improvement, which mieco's own R code already follows from its own
+  counts, so its results are the same on every R from 3.6.3 to devel.
+  R 4.6.x also has bugs (`pwilcox()` in one vectorised call; the upper
+  tail of the normal approximation), fixed in R-devel. R-devel (4.7.0)
+  lets values tie at 7 digits. The core has both exact rules
+  (`MI_EXACT_UNTIED`, `MI_EXACT_ANY`). **For the owner:** keep fixed
+  definitions in R 4.6's form (recommended); let paired differences tie
+  when only rounding separates them (8 eps); rank zeros at 50 pairs and
+  more too.
