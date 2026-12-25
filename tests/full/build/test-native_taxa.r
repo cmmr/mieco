@@ -277,11 +277,10 @@ rare <- rarefy(counts_int, depth = 5)
 expect_identical(attr(native_call('philr_distance', counts = rare, tree = tree), '.mieco')$norm, c('rarefy', 'philr'))
 for (fn in fns) expect_true(native_agrees(fn, list(counts = rare, tree = tree)), info = fn)
 
-# A clustering is R's alone so far; what else is wrong comes first.
+# A clustering, as R's; and what else is wrong.
 for (fn in c('beta_mpd', 'philr_distance')) {
-  e <- tryCatch(native_call(fn, counts = positive, tree = tree, clust = 'average'), error = identity)
-  expect_identical(class(e)[[1L]], 'mieco_not_native', info = fn)
-  expect_identical(e$arg, 'clust', info = fn)
+  for (how in c('average', 'ward.D2', 'pcoa'))
+    expect_true(native_agrees(fn, list(counts = positive, tree = tree, clust = how)), info = paste(fn, how))
   expect_true(native_agrees(fn, list(counts = positive, tree = tree, clust = 'average', pairs = 99)), info = fn)
 }
 expect_true(native_agrees('beta_mpd', list(counts = NULL, clust = 'no', tree = tree, taxa_dm = d)))
@@ -361,9 +360,7 @@ expect_identical(native_differ(history), character(0))
 out <- call_outcome(native_call('beta_div', counts = counts, metric = 'aitchison'))
 expect_identical(out$messages[[1L]][[2L]]$fn, 'beta_div')
 expect_identical(attr(out$value, '.mieco')$history[[1L]], list(fn = 'aitchison', omitted = 'counts', args = list(pseudocount = 1)))
-e <- tryCatch(native_call('beta_div', counts = counts, metric = 'bray', clust = 'average'), error = identity)
-expect_identical(class(e)[[1L]], 'mieco_not_native')
-expect_identical(e$arg, 'clust')
+expect_true(native_agrees('beta_div', list(counts = counts, metric = 'bray', clust = 'average')))
 
 # A split result, in an argument that the metric takes or in another.
 meta <- data.frame(grp = rep(1:2, 52), site = rep(c('gut', 'skin'), each = 52))
