@@ -32,6 +32,7 @@
 // null table equal to the observed one gives exactly the observed values.
 
 #include "niche_breadth.h"
+#include "stats.h"
 
 
 //======================================================
@@ -402,15 +403,6 @@ static int cmp_dbl (const void *a, const void *b) {
   return (x > y) - (x < y);
 }
 
-// The type 7 quantile (Hyndman & Fan 1996) of sorted v[0 .. R-1].
-static double quantile7 (const double *v, int R, double p) {
-  double h  = 1 + (R - 1) * p;
-  int    lo = (int) floor(h), hi = (int) ceil(h);
-  double q  = v[lo - 1];
-  if (h > lo && v[hi - 1] != q) q = (1 - (h - lo)) * q + (h - lo) * v[hi - 1];
-  return q;
-}
-
 static void *summary_worker (void *arg) {
   int thread_i  = ((worker_t *) arg)->i;
   int n_threads = ((worker_t *) arg)->n;
@@ -444,8 +436,8 @@ static void *summary_worker (void *arg) {
     ns_.mean[f] = mu;
     ns_.sd[f]   = k > 1 ? sqrt(m2 / (k - 1)) : MI_NA_REAL;
     qsort(buf, (size_t) k, sizeof(double), cmp_dbl);
-    ns_.lo[f]   = quantile7(buf, k, ns_.plo);
-    ns_.hi[f]   = quantile7(buf, k, ns_.phi);
+    ns_.lo[f]   = mi_quantile_sorted(buf, k, ns_.plo);
+    ns_.hi[f]   = mi_quantile_sorted(buf, k, ns_.phi);
     ns_.n_ge[f] = mi_isnan(o) ? MI_NA_REAL : ge;
     ns_.n_le[f] = mi_isnan(o) ? MI_NA_REAL : le;
   }

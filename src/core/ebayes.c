@@ -107,17 +107,6 @@ static int cmp_dbl (const void *a, const void *b) {
 }
 
 
-// Type 7 quantile of sorted s (n values).
-static double eb_quantile7 (const double *s, int n, double p) {
-  double h  = (n - 1) * p;
-  int    lo = (int) floor(h + 4 * DBL_EPSILON);
-  if (lo >= n - 1) return s[n - 1];
-  double g  = h - lo;
-  if (g < 4 * DBL_EPSILON) return s[lo];
-  return (1 - g) * s[lo] + g * s[lo + 1];
-}
-
-
 //======================================================
 // The natural cubic spline basis of x (k + 1 columns:
 // 1, x, and k - 1 truncated-power columns) for knots
@@ -233,7 +222,7 @@ int eb_fit_fdist (
     double kn[4];
     kn[0] = cv[0];
     kn[k > 0 ? k : 0] = cv[m - 1];
-    for (int j = 1; j < k; j++) kn[j] = eb_quantile7(cv, m, (double) j / k);
+    for (int j = 1; j < k; j++) kn[j] = mi_quantile_sorted(cv, m, (double) j / k);
 
     int     P  = k + 1;
     double *B  = (double *) mi_alloc((size_t) m * P, sizeof(double));
@@ -721,7 +710,7 @@ int eb_fit_fdist_unequal_df1 (
     // The weights' scale: their 0.75 quantile over the values with a
     // finite covariate.
     qsort(cw, (size_t) nt, sizeof(double), cmp_dbl);
-    double q75 = eb_quantile7(cw, nt, 0.75);
+    double q75 = mi_quantile_sorted(cw, nt, 0.75);
 
     int nc = 0;
     for (int g = 0; g < G; g++) {

@@ -18,7 +18,6 @@
 int    css_factors(int n, int n_features, const int *beg, const int *end,
                    const double *val, int variant, int n_threads,
                    double *p, double *norm_factors, int *bad);
-double css_quantile7(const double *s, int m, double p);
 double css_median(double *v, int n);
 
 #endif

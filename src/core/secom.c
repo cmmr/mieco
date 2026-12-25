@@ -666,19 +666,6 @@ static double sc_mean (const double *x, int n, int *cnt) {
   return c ? mi_sum_div(s, c) : NAN;
 }
 
-// The type-7 quantile of sorted x (m > 0) at probability p, as
-// stats::quantile(type = 7).
-static double sc_quantile7 (const double *x, int m, double p) {
-  double index = 1 + (m - 1) * p;
-  int    lo    = (int) floor(index);
-  int    hi    = (int) ceil(index);
-  double q     = x[lo - 1];
-  double h     = index - lo;
-  if (index > lo && x[hi - 1] != q) q = (1 - h) * q + h * x[hi - 1];
-  return q;
-}
-
-
 //------------------------------------------------------
 // Step 1, the sample biases (.s_diff_est()): each feature's
 // logs (zeros missing), centred; weights 1 / variance; each
@@ -787,7 +774,7 @@ int secom_correct(
 //------------------------------------------------------
 void secom_winsorise(int n, double *wf, const double *srt, int m, double p1, double p2) {
   if (m == 0) return;
-  double lo = sc_quantile7(srt, m, p1), hi = sc_quantile7(srt, m, p2);
+  double lo = mi_quantile_sorted(srt, m, p1), hi = mi_quantile_sorted(srt, m, p2);
   for (int s = 0; s < n; s++) {
     if (mi_isnan(wf[s])) continue;
     if (wf[s] < lo) wf[s] = lo;
