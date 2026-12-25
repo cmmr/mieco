@@ -35,7 +35,9 @@
     res  <- anosim(d, g, pairwise = TRUE, p_adjust = m, permutations = 49, cpus = 1)
     full <- match.arg(m, stats::p.adjust.methods)
     expect_identical(res$p_adjust, full, info = m)
-    expect_identical(res$pairwise$p_adjusted, stats::p.adjust(res$pairwise$p_value, full), info = m)
+    # ('BY' has a sum, which the core compensates: R's own, where it has no
+    # long double, may end a bit away.)
+    expect_equal(res$pairwise$p_adjusted, stats::p.adjust(res$pairwise$p_value, full), tolerance = 1e-14, info = m)
   }
   res <- mrpp(d, g, pairwise = TRUE, p_adjust = 'none', permutations = 49, cpus = 1)
   expect_identical(res$pairwise$p_adjusted, res$pairwise$p_value)

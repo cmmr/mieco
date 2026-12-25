@@ -83,7 +83,10 @@
   r_d <- dbmem(d, cpus = 1)
   r_c <- dbmem(as.matrix(pts), cpus = 1)
   r_n <- dbmem(c('east', 'north'), pts, cpus = 1)
-  expect_identical(unclass(r_d), unclass(r_c))
+  # (From distances, or from the points that R's dist() makes them of: the
+  # same but for the last bit of a distance where the machine fuses a
+  # multiplication with an addition, as Arm does.)
+  expect_equal(unclass(r_d), unclass(r_c), tolerance = 1e-10)
   expect_identical(no_mieco(r_c), no_mieco(r_n))
   expect_identical(ncol(r_d), sum(attr(res, 'values') > 0))
   expect_equal(unclass(r_d), unclass(res)[, seq_len(ncol(r_d))], check.attributes = FALSE)

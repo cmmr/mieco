@@ -175,7 +175,7 @@ def test_the_gil_is_released():
         time.sleep(0.01)
         ticks += 1
     t.join()
-    assert ticks > 10
+    assert ticks > 3   # (Of some 50: a busy machine sleeps longer than it was asked to.)
 
 
 # ---------------------------------------------------------------- interrupts

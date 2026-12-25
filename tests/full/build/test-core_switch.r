@@ -44,7 +44,8 @@ expect_identical(core_pbinom(numeric(0), 3, 0.5), numeric(0))
 
 # p.adjust(): its names, and method names as it matches them.
 q <- c(a = 0.01, b = NA, c = 0.04, d = 0.03)
-for (m in stats::p.adjust.methods) expect_identical(core_p_adjust(q, m), stats::p.adjust(q, m), info = m)
+# ('BY' has a sum: R's own, without a long double, may end a bit from the core's.)
+for (m in stats::p.adjust.methods) expect_equal(core_p_adjust(q, m), stats::p.adjust(q, m), tolerance = if (m == 'BY') 1e-14 else 0, info = m)
 expect_identical(core_p_adjust(q, 'bonf', n = 9), stats::p.adjust(q, 'bonf', n = 9))
 expect_identical(core_p_adjust(numeric(0), 'BH'), numeric(0))
 expect_error(core_p_adjust(q, 'none such'), 'should be one of')
