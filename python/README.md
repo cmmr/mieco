@@ -10,12 +10,12 @@ others, use the R package or its command line, whose results Python reads.
 
 **What is native today:**
 
-- alpha diversity: 28 metrics, `shannon()`, `hill()`, `chao1()` and `faith()`
-  among them. Not yet: `mpd()`, `mntd()` and their weighted forms, and
-  `alpha_div()`, which picks a metric by name.
-- distances: 54 metrics, `bray()`, `jaccard()`, `aitchison()` and the five
-  UniFracs among them. Not yet: `beta_mpd()`, `beta_mntd()` and their weighted
-  forms, `philr_distance()`, and `beta_div()`. The argument
+- alpha diversity: all 32 metrics, `shannon()`, `hill()`, `chao1()`, `faith()`
+  and `mpd()` among them, and `alpha_div()`, which runs one by its name:
+  `mieco.alpha_div(counts, "simpson")`.
+- distances: all 59 metrics, `bray()`, `jaccard()`, `aitchison()`, the five
+  UniFracs, `beta_mpd()` and `philr_distance()` among them, and `beta_div()`,
+  which runs one by its name: `mieco.beta_div(counts, "bray")`. The argument
   `clust=` (the samples put in the order of a clustering) can only be left
   out, `False` or `"none"`: any other value is a `NotNativeError`.
 
