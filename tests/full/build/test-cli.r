@@ -228,8 +228,8 @@ local({
   expect_error(cli_read(list(file = 'none'), 'result', 'x'), 'there is no file "none"')
   con <- gzfile('t.gz', 'wb'); writeBin(c(as.raw(c(0xEF, 0xBB, 0xBF)), charToRaw('id\ta\nS1\t5\n')), con); close(con)
   expect_identical(cli_read(list(file = 't.gz'), 'counts', 'x'), matrix(5L, 1, dimnames = list('S1', 'a')))
-  writeBin(as.raw(c(0x61, 0, 0x62)), 'nul.tsv')
-  expect_error(cli_read(list(file = 'nul.tsv'), 'counts', 'x'), 'is not a text file')
+  writeBin(as.raw(c(0x61, 0, 0x62)), 'zero.tsv')
+  expect_error(cli_read(list(file = 'zero.tsv'), 'counts', 'x'), 'is not a text file')
   writeBin(as.raw(c(0x61, 0xff, 0x62)), 'latin.tsv')
   expect_error(cli_read(list(file = 'latin.tsv'), 'counts', 'x'), 'is not in UTF-8')
   file.create('empty')
@@ -323,13 +323,20 @@ local({
     expect_identical(runs('permanova', '--dm', f, '--groups', 'grp', '--data', 'meta.tsv', '--permutations', '99')$out, want, info = f)
 
   # Ordination, its parts and its figure, with the call's own metadata.
+  # (svg and png are cairo's, which a build of R may be without: macOS's
+  # R-devel on GitHub is. pdf is always there.)
+  cairo <- isTRUE(unname(capabilities('cairo')))
+  fig   <- if (cairo) 'ord.svg' else 'ord.pdf'
   runs('dbrda', '--dm', 'bray.json', '--groups', 'g3', '--data', 'meta.tsv', '--n_axes', '2', '--result', 'ord.json.gz',
-       '--part', 'axes', 'axes.tsv', '--plot', 'ord.svg', '--plot.groups', 'grp', '--plot.main', 'A title', '--plot.width', '5', '--cpus', '1')
+       '--part', 'axes', 'axes.tsv', '--plot', fig, '--plot.groups', 'grp', '--plot.main', 'A title', '--plot.width', '5', '--cpus', '1')
   expect_identical(readBin('ord.json.gz', 'raw', 2), as.raw(c(0x1f, 0x8b)))
-  expect_true(any(grepl('<svg', readLines('ord.svg', 5), fixed = TRUE)))
+  if (cairo) expect_true(any(grepl('<svg', readLines('ord.svg', 5), fixed = TRUE)))
+  else       expect_identical(readBin('ord.pdf', 'raw', 4), charToRaw('%PDF'))
   expect_identical(utils::read.delim('axes.tsv')$eigenvalue, as.data.frame(dbrda(dm, 'g3', fx$meta, n_axes = 2), part = 'axes')$eigenvalue)
-  runs('plot_scatter', '--x', 'ord.json.gz', '--groups', 'grp', '--data', 'meta.tsv', '--plot', 'dat', '--plot.format', 'png', '--plot.dpi', '50')
-  expect_identical(readBin('dat', 'raw', 4)[2:4], charToRaw('PNG'))
+  if (cairo) {
+    runs('plot_scatter', '--x', 'ord.json.gz', '--groups', 'grp', '--data', 'meta.tsv', '--plot', 'dat', '--plot.format', 'png', '--plot.dpi', '50')
+    expect_identical(readBin('dat', 'raw', 4)[2:4], charToRaw('PNG'))
+  }
   runs('plot_heatmap', '--x', 'bray.json', '--plot', 'h.pdf')
   expect_identical(readBin('h.pdf', 'raw', 4), charToRaw('%PDF'))
   runs('coda_dendrogram', '--counts', 'counts.tsv', '--plot', 'd.pdf', '--out', 'd.tsv')
@@ -393,7 +400,7 @@ local({
   runs('alpha_lm', '--x', 'sh.json', '--formula', '~ grp * x', '--term', 'grp', '--pairwise', '--at', 'x=0.5', '--data', 'meta.tsv')
   runs('rarefy', '--counts', 'counts.tsv', '--depth', '30', '--call', 'rare.json')
   expect_identical(runs('run', 'rare.json', '--null', 'depth')$out, runs('rarefy', '--counts', 'counts.tsv')$out)
-  runs('coda_dendrogram', '--counts', 'counts.tsv', '--null', 'legend', '--plot', 'd.svg')
+  runs('coda_dendrogram', '--counts', 'counts.tsv', '--null', 'legend', '--plot', 'd.pdf')
 })
 
 

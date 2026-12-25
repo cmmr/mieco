@@ -804,3 +804,18 @@ For the owner; none is settled.
   **So: a split is not checked until R CMD check has run on Windows.**
   The Python workflow's first run passed everywhere, Windows wheel
   (MinGW-w64 UCRT) included.
+- 2026-12-25: R CMD check on GitHub after those fixes: Windows with R
+  release, devel and oldrel passes, which confirms `mi_isnan()`. Four
+  more, each on one kind of machine, fixed:
+  - **R 3.6:** a data frame through the native binding came back with
+    row names `c(NA, n)`, not `c(NA, -n)` (`src/mieco_call.c`). Checked
+    here with R 3.6.3.
+  - **Windows with R before 4.2:** numbers in the core's messages read
+    `1e+030` (the old runtime's printf, where R's `error()` wrote them
+    itself). The core uses MinGW's C99 printf
+    (`__USE_MINGW_ANSI_STDIO`).
+  - **Windows Server 2022:** a test named its file `nul.tsv`, which is
+    the null device there.
+  - **macOS with R-devel:** no cairo, so no svg or png; the command
+    line's tests draw a pdf then.
+  None could be run here but the first; the next R CMD check will say.

@@ -138,6 +138,22 @@ static void set_attribute (SEXP x, const mi_node *node, const char *name) {
   const mi_node *a = mi_node_attr(node, name);
   if (!a) return;
   SEXP v = PROTECT(from_node(a));
+  // Row names 1, 2, ..., n are kept as R keeps them when it numbers the
+  // rows itself, c(NA, -n). R from 4.0 makes that of them here; R 3.6
+  // made c(NA, n), which is not identical() to a data frame's own.
+  if (strcmp(name, "row.names") == 0 && TYPEOF(v) == INTSXP) {
+    R_xlen_t n = XLENGTH(v), k = 0;
+    const int *iv = INTEGER(v);
+    while (k < n && iv[k] == (int) (k + 1)) k++;
+    if (k == n && n > 0) {
+      SEXP c = PROTECT(allocVector(INTSXP, 2));
+      INTEGER(c)[0] = NA_INTEGER;
+      INTEGER(c)[1] = -(int) n;
+      setAttrib(x, R_RowNamesSymbol, c);
+      UNPROTECT(2);
+      return;
+    }
+  }
   setAttrib(x, install(name), v);
   UNPROTECT(1);
 }

@@ -50,6 +50,14 @@
 #  pragma GCC optimize ("fp-contract=off")
 #endif
 
+// MinGW's own printf family, which writes numbers as C99 says: Windows'
+// older runtime (msvcrt, which R before 4.2 links) writes 1e+030 for
+// 1e+30, and messages must read the same everywhere. R's error() wrote
+// them itself; the core's go through vsnprintf().
+#if defined(__MINGW32__) && !defined(__USE_MINGW_ANSI_STDIO)
+#  define __USE_MINGW_ANSI_STDIO 1
+#endif
+
 #include <float.h>    // DBL_EPSILON, DBL_MAX
 #include <inttypes.h> // uint32_t, uint64_t
 #include <limits.h>   // INT_MIN
