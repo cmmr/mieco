@@ -1,8 +1,8 @@
 # Linear algebra, model fits and searches in the core
 
 **Status:** built (2026-12-25): `src/core/linalg.h` and the files beside it,
-tested against R, and used by nine of the R package's files. What is left,
-and the open decisions, are at the end. Part 4 of "What the core still takes
+tested against R, and used wherever the R package decomposes a matrix or fits
+a model. What is left, and the open decisions, are at the end. Part 4 of "What the core still takes
 from R" in [core_library.md](core_library.md) asked for it.
 
 **The question:** can the core give what R's `qr()`, `lm.fit()`, `glm.fit()`,
@@ -161,7 +161,8 @@ that 25 of the build tier's files make: identical, warnings included.
 `envfit`, `limma`, `linda`, `mantel_regression`, `ord_biplot`; `solve()` in
 `alpha_tests`, `diablo`, `splsda`; `chol()` in `limma`.
 
-**Not switched: results would move.** Measured on 300 random inputs:
+**Not switched at first, because results would move** (they are now: "The
+rest, switched"). Measured on 300 random inputs:
 
 | R file | Because of | Largest relative change |
 |:--|:--|:--|
@@ -176,23 +177,80 @@ that 25 of the build tier's files make: identical, warnings included.
 | `power.r` | noncentral `pt()` and `pf()`, which the core lacks | |
 
 
+## The rest, switched (2026-12-25)
+
+The owner's decision: the core's arithmetic is the definition, and results may
+move in the last digits. So both tables above are done, and `feature_lm.c`
+has no QR of its own. (The statistics and distributions, and how results were
+compared: [core_stats.md](core_stats.md), "The rest, switched".)
+
+**One QR.** `flm_decompose()`, `flm_fit()` and `flm_resid()` are `la_qr()`,
+`la_qr_coef()` and `la_qr_resid()`; R^-1 is `la_backsolve()`. Coefficients,
+residuals and rank are `lm()`'s to the bit (3,000 random designs, a third
+without full rank, rows missing). The residual sum of squares stays
+compensated. A fit needs no scratch now, so threads share a decomposition,
+and eight kernels lost their per-thread copy of one. A design with a missing or
+infinite value has rank 0. Plain sums in place of compensated ones cost
+accuracy by a factor of 2 at most: 400 regressions of 60 samples against exact
+fractions, estimates within 6e-12 (3e-12 before), R^2 and F within 3e-9 both
+times (y's mean is 100 of its standard deviations there).
+
+| R file | Was | Now |
+|:--|:--|:--|
+| `alpha_clme`, `batch_combat_seq`, `corncob`, `linda`, `maaslin2` | `qr(X)$rank` | `la_rank()` |
+| `dbrda` (VIF), `envfit`, `ord_biplot`, `mantel_regression`, `linda`, `limma`, `edger` (a contrast's complement), `deseq2` (releveling), `corncob` (non-negative least squares) | `qr()`, `qr.Q()`, `qr.R()`, `qr.coef()`, `backsolve()`, `chol2inv()`, `chol()` | `la_qr*()`, `la_chol()` |
+| `linda` (the zero handling's test) | `lm.fit()` | `la_lm_fit()` |
+| `alpha_tests` (Kenward-Roger, Wald), `ord_surface` | `solve(a, b)` | `la_solve()` |
+| `diablo`, `splsda` | `solve(a)` | `la_inverse()` |
+| `alpha_tests` (Fai-Cornelius F), `mirkat`, `coinertia` | `eigen()` | `la_eigen()`, `la_eigenvalues()` |
+| `ancombc`, `procrustes`, `phate`, `coinertia`, `corncob` (null space) | `svd()` | `la_svd()` |
+| `deseq2` (the prior), `neutral_model` | `optimize()`, `uniroot()` | `la_optimize()`, `la_uniroot()` |
+
+Left: `cross_assoc.r`'s `qr()` (another task had the file), `power.r`'s
+`uniroot()` around noncentral distributions (the core has none yet), and
+mgcv's fits (`alpha_gam()`, `ord_surface()`).
+
+**Found: `la_svd()` could fail.** `lda_jacobi_svd()` asked that columns be
+orthogonal to eps of their lengths, which is below their product's rounding:
+28 of a million designs without full rank ran through all 100 sweeps, and
+`la_svd()` returned `LA_NO_CONV`. The test is sqrt(rows) eps now, and none of
+the million fails; vectors are as orthogonal as before (6e-15). `lda()` and
+`lefse()` moved in the last bit.
+
+**Found: `ancombc()` and `ancombc2()` are right to 1e-6 only.** Their biases
+moved by up to 6e-8 and p-values by 4e-6 (relative), from a pseudoinverse
+that differs by 1e-15. The cause is ANCOM-BC's EM, whose M-step finds two
+variances with SciPy's Nelder-Mead, stopping within 1e-8: where it stops
+depends on the last bit, and up to 100 iterations add it up. Shown by an
+experiment: with Newton steps after Nelder-Mead, to the minimum itself, the
+same change of the pseudoinverse moves biases by 4e-15 and p-values by 2e-12
+(12 simulated tables). Against scikit-bio's fixtures the switched code is no
+further off than before (largest 1.0e-8, was 2.1e-8); with the Newton steps it
+is up to 4e-8 off, all of it scikit-bio's own stopping. Not built in: see the
+open decisions.
+
+
 ## What is left, and open decisions
 
-1. **Let results move by 1e-14 for the second table?** Recommended, together,
-   in one commit with a NEWS line, when those functions become native: they
-   already differ by as much between two BLASes.
-2. **One QR in the core.** `feature_lm.c`'s `flm_decompose()` (`da_lm()`,
-   `alpha_lm()`, `m3_glm()`) has the same reflections, but adds in
-   compensated sums and computes every norm anew. So its bits differ, and a
-   column within 1e-8 (relative) of the tolerance may be aliased by one and
-   not the other. Recommended: `flm_*` on top of `la_qr()`, and `m3_glm()`
-   on `la_glm_fit()`; `da_lm()`'s results move in the last digits.
-3. **`fmm/zeroin.f` and `brent.shar`** have no licence statement. Nothing was
+1. **Exact M-steps in `ancombc()`** (above): ten lines at the end of
+   `nm_minimize()`. Results would no longer depend on the last bit (nor on
+   the platform's `exp()` and `log()`), and would be up to 4e-8 from
+   scikit-bio's, which stops early. Recommended.
+2. **`m3_glm()` on `la_glm_fit()`** (`maaslin3()`, `metagenomeseq()`): both
+   are glm.fit()'s IRLS on the same QR now, but `m3_glm()` has maaslin3's
+   augmented samples folded into the weights, and tolerance 1e-11. One
+   function would need `la_glm_fit()` to take them. Recommended when either
+   file is next open; no result depends on it.
+3. **Matrix products in `R/`** (`%*%`, `crossprod()`) are still R's BLAS,
+   so with OpenBLAS or Accelerate their last digits differ between
+   machines. The same holds for `sum()`, `mean()`, `colSums()` and the
+   machine's long doubles. They go as functions move into the core.
+4. **`fmm/zeroin.f` and `brent.shar`** have no licence statement. Nothing was
    copied, but if the owner wants more distance, a version from Brent's book
    by someone who hasn't seen them is an hour's work: the tests are there.
-4. **Not built, for want of a use:** `chol(pivot = TRUE)`, `det()`, `solve()`
+5. **Not built, for want of a use:** `chol(pivot = TRUE)`, `det()`, `solve()`
    of a non-square system, complex matrices, `glm.fit()`'s `aic` and
    `null.deviance`, other families and links (a `la_family_t` each).
-5. A matrix with a missing or infinite value is an error in every
+6. A matrix with a missing or infinite value is an error in every
    decomposition, as in R. Products with missing values are R's but for the
    other elements' last bits: R then adds in 80 bits.
