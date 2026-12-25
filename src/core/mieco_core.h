@@ -111,12 +111,15 @@
 typedef void *(*pthread_func_t)(void *);
 
 typedef struct {
-  int i;
-  int n;
+  int   i;
+  int   n;
+  void *ctx;   // run_parallel_ctx()'s.
 } worker_t;
 
 /* --- parallel.c --- */
 void run_parallel(pthread_func_t func, int n_threads, int n_tasks);
+// The same, with the call's own state for the workers (no file-level variables).
+void run_parallel_ctx(pthread_func_t func, void *ctx, int n_threads, int n_tasks);
 void stop_thread_pool(void);
 
 // How many of n_threads are worth starting for `work` units, when each

@@ -56,6 +56,7 @@ static int             pl_stop  = 0;
 static uint64_t        pl_gen   = 0;    // Job number.
 static pthread_func_t  pl_func  = NULL;
 static int             pl_n     = 0;    // Shares.
+static void           *pl_ctx   = NULL; // What the workers get, beside their share.
 
 // Atomic: the job number (high 32 bits) and the next share
 // to claim (low 32 bits), so that a thread still holding
@@ -111,9 +112,9 @@ static int claim_share (uint32_t gen, int n) {
 
 
 // Do shares of job `gen` until none are left to claim.
-static void run_shares (uint32_t gen, pthread_func_t func, int n) {
+static void run_shares (uint32_t gen, pthread_func_t func, void *ctx, int n) {
   for (int i = claim_share(gen, n); i >= 0; i = claim_share(gen, n)) {
-    worker_t w = { .i = i, .n = n };
+    worker_t w = { .i = i, .n = n, .ctx = ctx };
     func(&w);
     if (__atomic_sub_fetch(&pl_left, 1, __ATOMIC_ACQ_REL) == 0) {
       pthread_mutex_lock(&pl_mutex);
@@ -137,6 +138,7 @@ static void *pool_thread (void *arg) {
     seen = pl_gen;
     pthread_func_t func = pl_func;
     int            n    = pl_n;
+    void          *ctx  = pl_ctx;
     #ifdef POOL_FPENV
       fpenv_t env = pl_fpenv;
     #endif
@@ -144,7 +146,7 @@ static void *pool_thread (void *arg) {
     #ifdef POOL_FPENV
       fpenv_set(&env);
     #endif
-    run_shares((uint32_t) seen, func, n);
+    run_shares((uint32_t) seen, func, ctx, n);
     pthread_mutex_lock(&pl_mutex);
   }
   pthread_mutex_unlock(&pl_mutex);
@@ -244,7 +246,7 @@ void stop_thread_pool (void) {}
 #endif
 
 
-void run_parallel(pthread_func_t func, int n_threads, int n_tasks) {
+void run_parallel_ctx(pthread_func_t func, void *ctx, int n_threads, int n_tasks) {
 
   #ifdef MIECO_POOL
     // Threads only pay off for enough work.
@@ -258,6 +260,7 @@ void run_parallel(pthread_func_t func, int n_threads, int n_tasks) {
         uint32_t gen = (uint32_t) ++pl_gen;
         pl_func = func;
         pl_n    = n_threads;
+        pl_ctx  = ctx;
         #ifdef POOL_FPENV
           fpenv_get(&pl_fpenv);
         #endif
@@ -266,7 +269,7 @@ void run_parallel(pthread_func_t func, int n_threads, int n_tasks) {
         pthread_cond_broadcast(&pl_wake);
         pthread_mutex_unlock(&pl_mutex);
 
-        run_shares(gen, func, n_threads);
+        run_shares(gen, func, ctx, n_threads);
 
         // Wait for shares that other threads claimed.
         pthread_mutex_lock(&pl_mutex);
@@ -283,8 +286,12 @@ void run_parallel(pthread_func_t func, int n_threads, int n_tasks) {
   // Serial: one thread, or not enough work, or no threads
   // could be started. The whole job as one share.
   // ---------------------------------------------------
-  worker_t args = { .i = 0, .n = 1 };
+  worker_t args = { .i = 0, .n = 1, .ctx = ctx };
   func((void*)&args);
+}
+
+void run_parallel(pthread_func_t func, int n_threads, int n_tasks) {
+  run_parallel_ctx(func, NULL, n_threads, n_tasks);
 }
 
 
