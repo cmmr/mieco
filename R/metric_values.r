@@ -129,14 +129,13 @@ dist_values_check <- function (d, metric) {
   if (!length(bad)) return (invisible())
   pairs <- dist_pair_samples(bad, n, attr(d, 'Labels', exact = TRUE))
   one   <- length(bad) == 1L
-  warning(mieco_condition(
+  warn_classed(
     paste0(
       length(bad), if (one) ' distance of ' else ' distances of ',
       if (is.na(name)) 'the metric' else name, if (one) ' is ' else ' are ', what, ', between ',
       dist_pairs_text(pairs), '. The metric may not be defined for these values ',
       '(check `norm` and the table); clustering and ordination need finite ones.' ),
-    c('mieco_invalid_distances', 'mieco_warning', 'warning', 'condition'),
-    samples = unique(as.vector(pairs)) ))
+    'mieco_invalid_distances', samples = unique(as.vector(pairs)) )
   invisible()
 }
 

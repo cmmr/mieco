@@ -98,7 +98,7 @@
   # Other arguments are validated.
   expect_error(rda(counts, 'A1', meta, n_axes = 0),   '`n_axes`')
   expect_error(rda(counts, 'A1', meta, scale = NA),   '`scale`')
-  expect_error(rda(counts, 'A1', meta, norm = 'xyz'), 'should be one of')
+  expect_error(rda(counts, 'A1', meta, norm = 'xyz'), '`norm` must be one of "none", "percent"', fixed = TRUE)
   expect_error(rda(counts, 'A1', meta, cpus = 0),     '`cpus`')
   bc <- counts + 0
   bc[2, 2] <- NA

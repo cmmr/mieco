@@ -16,6 +16,7 @@ beta_div.c
 bioenv.c
 call.c
 call_alpha.c
+call_beta.c
 capda.c
 cca.c
 coda_diagnostics.c

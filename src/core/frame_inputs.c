@@ -122,6 +122,55 @@ const mi_node *mi_table_names (const mi_table_t *t, int margin) {
   return nm->type == MI_T_STRING && nm->n == n ? nm : NULL;
 }
 
+// A cell of a table of triplets, and where its value is.
+typedef struct { double cell; int at; } cell_t;
+
+static int cmp_cell (const void *a, const void *b) {
+  const cell_t *x = (const cell_t *) a, *y = (const cell_t *) b;
+  if (x->cell != y->cell) return x->cell < y->cell ? -1 : 1;
+  return (x->at > y->at) - (x->at < y->at);
+}
+
+const double *mi_table_values (const mi_table_t *t, size_t *n) {
+
+  const mi_node *x = t->values;
+  double        *v = NULL;
+  *n = x->n;
+
+  if (x->type == MI_T_DOUBLE) v = x->v.d;
+  else if (x->type == MI_T_LOGICAL || x->type == MI_T_INTEGER) {
+    v = (double *) mi_alloc(x->n + 1, sizeof(double));
+    for (size_t k = 0; k < x->n; k++) v[k] = x->v.i[k] == MI_NA_INT ? MI_NA_REAL : x->v.i[k];
+  }
+  // A matrix of lists of one number.
+  else if (x->type == MI_T_LIST) {
+    v = (double *) mi_alloc(x->n + 1, sizeof(double));
+    for (size_t k = 0; k < x->n; k++) if (!mi_one_number(x->v.list[k], &v[k])) return NULL;
+  }
+  else return NULL;
+
+  if (t->form != MI_TABLE_TRIPLETS || !t->i || !t->j || t->i->type != MI_T_INTEGER ||
+      t->j->type != MI_T_INTEGER || t->i->n != x->n || t->j->n != x->n || !x->n) return v;
+
+  // Repeats: sorted by cell, each in the order given.
+  cell_t *c = (cell_t *) mi_alloc(x->n, sizeof(cell_t));
+  for (size_t k = 0; k < x->n; k++) {
+    c[k].cell = t->i->v.i[k] + (double) t->j->v.i[k] * t->n_rows;
+    c[k].at   = (int) k;
+  }
+  qsort(c, x->n, sizeof(cell_t), cmp_cell);
+  double *sum = (double *) mi_alloc(x->n, sizeof(double));
+  size_t  m   = 0;
+  for (size_t k = 0; k < x->n; m++) {
+    long double s    = v[c[k].at];
+    double      cell = c[k].cell;
+    for (k++; k < x->n && c[k].cell == cell; k++) s += v[c[k].at];
+    sum[m] = (double) s;
+  }
+  *n = m;
+  return sum;
+}
+
 ecomatrix_t *mi_table_matrix (const mi_table_t *t, int margin) {
 
   em_values_t  x  = values_of(t->values);

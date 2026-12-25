@@ -77,17 +77,24 @@ result('hill-q',           'hill',      '--counts', 'counts.tsv',   '--q', '1')
 
 
 #------------------------------------------------------------------------------
-# Distances: some.
+# Distances: every metric. (Two that `counts` is not fit for, having samples
+# that share no feature, or fewer than features, have a table of their own.)
 #------------------------------------------------------------------------------
-for (fn in c('bray', 'jaccard', 'euclidean', 'manhattan', 'canberra', 'hellinger', 'jsd'))
-  result(fn, fn, '--counts', 'counts.tsv')
-for (fn in c('unweighted_unifrac', 'weighted_unifrac', 'generalized_unifrac'))
-  result(fn, fn, '--counts', 'counts.tsv', '--tree', 'tree.nwk')
-result('aitchison',     'aitchison', '--counts', 'counts.tsv', '--pseudocount', '0.5')
+table_file(m[, 1:4] + 1L, 'positive.tsv')
+own <- c(bhattacharyya = 'positive.tsv', mahalanobis_distance = 'positive.tsv')
+for (fn in list_metrics('beta', val = 'id'))
+  result(fn, fn, '--counts', if (fn %in% names(own)) own[[fn]] else 'counts.tsv',
+         if ('tree' %in% names(formals(fn))) c('--tree', 'tree.nwk'))
 result('beta_div',      'beta_div',  '--counts', 'counts.tsv', '--metric', 'bray')
 result('bray-turned',   'bray',      '--counts', 'turned.tsv', '--margin', '2', '--norm', 'percent')
 result('bray-decimals', 'bray',      '--counts', 'decimals.tsv')
 result('bray-many',     'bray',      '--counts', 'many.tsv')
+result('bray-pairs',    'bray',      '--counts', 'counts.tsv', '--pairs', '1', '9', '2', '--clust', 'false')
+result('bray-tmm',      'bray',      '--counts', 'counts.tsv', '--norm', 'TMM')
+result('aitchison-given',     'aitchison',           '--counts', 'counts.tsv',   '--pseudocount', '0.5')
+result('euclidean-log',       'euclidean',           '--counts', 'decimals.tsv', '--norm', 'log')
+result('minkowski-power',     'minkowski',           '--counts', 'counts.tsv',   '--power', '3')
+result('generalized-alpha',   'generalized_unifrac', '--counts', 'counts.tsv',   '--tree', 'tree.nwk', '--alpha', '1')
 
 
 #------------------------------------------------------------------------------

@@ -1,0 +1,9 @@
+{"mieco_result":1,
+"mieco_version":"0.1.0",
+"fn":"horn",
+"kind":["dist"],
+"title":"Horn-Morisita Dissimilarity",
+"plots":["heatmap"],
+"methods":{"text":"Dissimilarities between samples were measured by Horn-Morisita Dissimilarity (horn(); Horn 1966). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{"horn1966":"Horn, H. S. (1966). Measurement of \"overlap\" in comparative ecological studies. The American Naturalist, 100(914), 419-424. https://doi.org/10.1086/282436"}},
+"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"horn","inputs":{"counts":{"file":"counts.tsv","md5":"57b26128ed04007bf251a21acd22fe3d"}},"args":{}},
+"value":{"type":"double","class":["mieco","dist"],"values":[0.8016099509929343,0.5982803857488608,0.7690218804948342,0.9598867965158728,0.00045939613283951797,0.8068497368032596,0.5759968228867614,0.9007299977688771,0.05272571147660876,0.41472220880928645,0.7798695819175856,0.0020076494162908354,0.902028794072657,1,0.5619212526866035,0.6008721575588958,0.8575266241157228,0.00039561378488617294,0.6574573529506538,0.7442150744119059,0.0707365338334709,1,0.9601330008312552,0.38080098272660423,0.5660485637119028,0.7856048557795745,0.578691719328273,0.8593399963695375],"attributes":{"Size":{"type":"integer","values":[8]},"Diag":{"type":"logical","values":[false]},"Upper":{"type":"logical","values":[false]},"Labels":{"type":"string","values":["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"]},"method":{"type":"string","values":["horn"]},".mieco":{"type":"list","names":["fn","kind","title","plots","history"],"values":[{"type":"string","values":["horn"]},{"type":"string","values":["dist"]},{"type":"string","values":["Horn-Morisita Dissimilarity"]},{"type":"string","values":["heatmap"]},{"type":"list","values":[{"type":"list","names":["fn","omitted"],"values":[{"type":"string","values":["horn"]},{"type":"string","values":["counts"]}]}]}]}}}}

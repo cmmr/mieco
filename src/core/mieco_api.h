@@ -151,6 +151,9 @@ int      mi_node_identical(const mi_node *a, const mi_node *b);
 #define MIECO_INPUT_ERROR 2   // The data or an argument is wrong.
 #define MIECO_INTERRUPT   3   // The binding's interrupt hook said stop.
 #define MIECO_NO_FUNCTION 4   // The core has no function of that name.
+#define MIECO_NOT_NATIVE  5   // It has the function, but not for these arguments,
+                              // which are valid: mieco_error_arg() names the
+                              // one, and mieco_error() says what is missing.
 
 // Runs function `fn` with `args`, a list node whose `names` are the
 // arguments' (those not named keep their defaults), and gives the result

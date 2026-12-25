@@ -366,6 +366,14 @@ validate_newick <- function (env = parent.frame()) {
 }
 
 
+# `pairs` given as a function of two samples' positions: what it says of
+# each pair of `n_samples`, in the order of a dist object.
+pairs_from <- function (pairs, n_samples) {
+  m <- utils::combn(n_samples, 2)
+  mapply(pairs, m[1,], m[2,])
+}
+
+
 validate_pairs <- function (env = parent.frame()) {
   
   # Samples are rows when margin = 1, columns when margin = 2.
@@ -383,11 +391,7 @@ validate_pairs <- function (env = parent.frame()) {
 
         n_distances <- n_samples * (n_samples - 1) / 2
         
-        if (is.function(pairs))
-          pairs <- local({
-            m <- utils::combn(n_samples, 2)
-            mapply(pairs, m[1,], m[2,])
-          })
+        if (is.function(pairs)) pairs <- pairs_from(pairs, n_samples)
         
         if (anyNA(pairs))
           stop_input('`pairs` must be indices or TRUE/FALSE values, without NA.', arg = 'pairs')
@@ -574,13 +578,24 @@ validate_margin <- function (env = parent.frame()) {
 }
 
 
+# The id of the normalization `norm`: an id or the start of just one, in any
+# case (what match.arg() takes; its error is R's own, in the session's
+# language, and this one is the core's too: src/core/frame.c).
+norm_id <- function (norm) {
+  id <- tryCatch(tolower(norm), error = function (e) NULL)
+  if (identical(id, NORMS$id)) return (id[[1L]])
+  i  <- if (length(id) == 1L) pmatch(id, NORMS$id) else NA
+  if (is.na(i))
+    stop_input('`norm` must be one of ', paste0('"', NORMS$id, '"', collapse = ', '), '.', arg = 'norm')
+  NORMS$id[[i]]
+}
+
+
 validate_norm <- function (env = parent.frame()) {
   with(env, {
     
     norm <- switch(
-      EXPR = match.arg(
-        arg     = tolower(norm), 
-        choices = NORMS$id ),
+      EXPR = norm_id(norm),
       'none'      = NORM_NONE,
       'percent'   = NORM_PERCENT,
       'chord'     = NORM_CHORD,

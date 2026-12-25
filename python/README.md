@@ -8,6 +8,17 @@ The package needs NumPy; pandas and SciPy are used when they are there.
 by itself, and only those are here: `mieco.functions()` lists them. For the
 others, use the R package or its command line, whose results Python reads.
 
+**What is native today:**
+
+- alpha diversity: 27 metrics, `shannon()`, `hill()`, `chao1()` and `faith()`
+  among them. Not yet: `mpd()`, `mntd()` and their weighted forms,
+  `brillouin()`, and `alpha_div()`, which picks a metric by name.
+- distances: 53 metrics, `bray()`, `jaccard()`, `aitchison()` and the five
+  UniFracs among them. Not yet: `beta_mpd()`, `beta_mntd()` and their weighted
+  forms, `philr_distance()`, `raup_crick()`, and `beta_div()`. The argument
+  `clust=` (the samples put in the order of a clustering) can only be left
+  out, `False` or `"none"`: any other value is a `NotNativeError`.
+
 ## Install
 
 ```
@@ -61,8 +72,14 @@ of SciPy's condensed form, so `d.values` goes into
 |:--|:--|
 | `mieco.InputError` (a `ValueError`) | the data or an argument is wrong; `.arg` and `.sample` say which, when known |
 | `mieco.Error` (a `RuntimeError`) | the computation failed |
-| `mieco.NotNativeError` (a `mieco.Error`) | only R has the function so far; `.fn` is its name |
-| `mieco.MiecoWarning` | a warning, through Python's `warnings` |
+| `mieco.NotNativeError` (a `mieco.Error`) | only R has the function so far (`.fn` is its name), or what a valid argument asks for (`.arg` is that one's name, else `None`) |
+| `mieco.MiecoWarning` | a warning, through Python's `warnings`. Some have a `.kind`, R's class for them (`"mieco_invalid_distances"`), and the `.samples` they are about |
+
+Where an argument is `"auto"` (its default), mieco says what it chose, such as
+`pseudocount = 0.5: half the smallest value above zero.` That is no warning: it
+goes to Python's `logging`, to the logger `mieco` at the level `INFO`
+(`logging.basicConfig(level=logging.INFO)` shows it), and it is in the result's
+`.history`.
 
 Ctrl-C stops a call. Several threads may call mieco, and take turns: one call
 already uses all the cores (`cpus=`).
@@ -85,6 +102,7 @@ What a function is given:
 | a DataFrame elsewhere (`data=`) | a data frame. Categorical columns are factors, ordered or not; text, bool, integers and floats as above; dates are an error |
 | a SciPy sparse matrix or array | the Matrix package's `dgCMatrix` |
 | a `mieco.Result` | itself, history included |
+| a function, for `pairs=` | a function: called with the positions of two samples, **from 1**, the lower one first, for each pair in the order of the distances. It returns whether the pair is wanted |
 
 **Not copied:** float64 and int32 arrays without gaps, whether they lie row by
 row or column by column, the values of `csc` and `csr` matrices, and DataFrames

@@ -187,6 +187,7 @@ OBJECTS = \
   core/bioenv.o \
   core/call.o \
   core/call_alpha.o \
+  core/call_beta.o \
   core/capda.o \
   core/cca.o \
   core/coda_diagnostics.o \

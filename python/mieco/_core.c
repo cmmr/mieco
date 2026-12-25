@@ -52,11 +52,19 @@ PyAPI_FUNC(int) PyObject_AsReadBuffer(PyObject *obj, const void **buffer, Py_ssi
 // from several threads can't meet in it.
 //======================================================
 typedef struct {
+  int     message;      // 1: a message; 0: a warning.
+  char   *text;
+  char   *cls;          // R's class of the condition, or NULL.
+  char  **samples;      // Those a warning is about; NULL: a missing name.
+  size_t  n_samples;
+} said_t;
+
+typedef struct {
   PyThreadState   *tstate;       // The caller's, while it hasn't the GIL.
   int              interrupted;  // A signal's handler raised an exception.
   struct timespec  next;         // When to look for signals again.
-  char           **warnings;     // malloc()ed, as they came.
-  size_t           n_warnings;
+  said_t          *said;         // malloc()ed, as they came.
+  size_t           n_said;
 } call_state_t;
 
 static THREAD_LOCAL call_state_t *current = NULL;
@@ -90,17 +98,52 @@ static int hook_interrupted (void) {
   return look_for_signals();
 }
 
-// Kept until the call returns: warnings.warn() can raise, which must not
-// happen under the core's feet.
-static void hook_warning (const char *msg) {
+// malloc()ed; NULL for NULL, and without memory.
+static char *copy_of (const char *s) {
+  size_t len = s ? strlen(s) + 1 : 0;
+  char  *out = s ? (char *) malloc(len) : NULL;
+  if (out) memcpy(out, s, len);
+  return out;
+}
+
+// Warnings and messages are kept until the call returns: warnings.warn() and
+// a handler of logging's can raise, which must not happen under the core's
+// feet. Without memory for one, it is lost.
+static void keep (int message, const char *text, const char *cls, const char *const *samples, size_t n) {
   call_state_t *st = current;
   if (!st) return;
-  char **more = (char **) realloc(st->warnings, (st->n_warnings + 1) * sizeof(char *));
+  said_t *more = (said_t *) realloc(st->said, (st->n_said + 1) * sizeof(said_t));
   if (!more) return;
-  st->warnings = more;
-  size_t len = strlen(msg) + 1;
-  if (!(more[st->n_warnings] = (char *) malloc(len))) return;
-  memcpy(more[st->n_warnings++], msg, len);
+  st->said  = more;
+  said_t *s = &more[st->n_said];
+  s->message   = message;
+  s->text      = copy_of(text);
+  s->cls       = copy_of(cls);
+  s->samples   = n ? (char **) malloc(n * sizeof(char *)) : NULL;
+  s->n_samples = s->samples ? n : 0;
+  for (size_t k = 0; k < s->n_samples; k++) s->samples[k] = copy_of(samples[k]);
+  st->n_said++;
+}
+
+static void hook_warning (const char *msg) {
+  size_t             n;
+  const char *const *samples = mi_warning_samples(&n);
+  keep(0, msg, mi_warning_class(), samples, n);
+}
+
+static void hook_message (const mi_message_t *m) {
+  keep(1, m->text, m->cls, NULL, 0);
+}
+
+static void free_said (call_state_t *st) {
+  for (size_t k = 0; k < st->n_said; k++) {
+    said_t *s = &st->said[k];
+    for (size_t i = 0; i < s->n_samples; i++) free(s->samples[i]);
+    free(s->samples);
+    free(s->cls);
+    free(s->text);
+  }
+  free(st->said);
 }
 
 // To sys.stdout, which a notebook shows (C's stdout it doesn't).
@@ -340,32 +383,49 @@ static int begin_call (call_state_t *st) {
   return 0;
 }
 
-// (status, value, message, arg, sample, warnings), or NULL when a signal's
+// A warning or message as (whether a message, text, class, samples or None).
+static PyObject *said_out (const said_t *s) {
+  PyObject *samples = NULL;
+  if (s->n_samples) {
+    samples = PyList_New((Py_ssize_t) s->n_samples);
+    for (size_t k = 0; samples && k < s->n_samples; k++) {
+      PyObject *v = string_out(s->samples[k], "replace");
+      if (!v || PyList_SetItem(samples, (Py_ssize_t) k, v) != 0) { Py_DECREF(samples); samples = NULL; }
+    }
+    if (!samples) return NULL;
+  } else {
+    samples = Py_None;
+    Py_INCREF(samples);
+  }
+  return Py_BuildValue("(NNNN)", PyBool_FromLong(s->message), string_out(s->text ? s->text : "", "replace"),
+                       string_out(s->cls, "replace"), samples);
+}
+
+// (status, value, message, arg, sample, said), or NULL when a signal's
 // handler raised an exception. `value` is taken.
 static PyObject *end_call (call_state_t *st, int status, const mi_node *result) {
   PyEval_RestoreThread(st->tstate);
   current = NULL;
 
-  PyObject *warnings = NULL, *value = NULL;
+  PyObject *said = NULL, *value = NULL;
   if (st->interrupted) {
     // The kernels that free their own memory first report an interrupt as
     // an error, so the status doesn't tell.
     if (!PyErr_Occurred()) PyErr_SetNone(PyExc_KeyboardInterrupt);
   } else {
-    warnings = PyList_New(0);
-    for (size_t k = 0; warnings && k < st->n_warnings; k++) {
-      PyObject *w = string_out(st->warnings[k], "replace");
-      if (!w || PyList_Append(warnings, w) != 0) { Py_DECREF(warnings); warnings = NULL; }
-      Py_XDECREF(w);
+    said = PyList_New(0);
+    for (size_t k = 0; said && k < st->n_said; k++) {
+      PyObject *s = said_out(&st->said[k]);
+      if (!s || PyList_Append(said, s) != 0) { Py_DECREF(said); said = NULL; }
+      Py_XDECREF(s);
     }
-    if (warnings) {
+    if (said) {
       if (result) value = node_out(result);
       else { value = Py_None; Py_INCREF(value); }
     }
   }
-  for (size_t k = 0; k < st->n_warnings; k++) free(st->warnings[k]);
-  free(st->warnings);
-  if (!value) { Py_XDECREF(warnings); return NULL; }
+  free_said(st);
+  if (!value) { Py_XDECREF(said); return NULL; }
 
   // (A message cut to fit its buffer may end inside a character.)
   int bad = status != MIECO_OK;
@@ -373,7 +433,7 @@ static PyObject *end_call (call_state_t *st, int status, const mi_node *result) 
     "(iNNNNN)", status, value,
     string_out(bad ? mieco_error()        : NULL, "replace"),
     string_out(bad ? mieco_error_arg()    : NULL, "replace"),
-    string_out(bad ? mieco_error_sample() : NULL, "replace"), warnings);
+    string_out(bad ? mieco_error_sample() : NULL, "replace"), said);
 }
 
 static PyObject *core_call (PyObject *self, PyObject *args) {
@@ -455,7 +515,7 @@ static PyObject *core_has_threads (PyObject *self, PyObject *noargs) {
 }
 
 static PyMethodDef methods[] = {
-  { "call",        core_call,        METH_VARARGS, "call(fn, args): (status, value, message, arg, sample, warnings)" },
+  { "call",        core_call,        METH_VARARGS, "call(fn, args): (status, value, message, arg, sample, warnings and messages)" },
   { "spin",        core_spin,        METH_VARARGS, "spin(seconds, own=0): for the tests of interrupts" },
   { "has",         core_has,         METH_O,       "has(fn): whether the core has the function" },
   { "functions",   core_functions,   METH_NOARGS,  "functions(): the names of the core's functions" },
@@ -472,6 +532,7 @@ PyMODINIT_FUNC PyInit__core (void) {
   // What isn't set here stays the core's own: memory, errors, their guard.
   static const mi_hooks_t hooks = {
     .warning         = hook_warning,
+    .message         = hook_message,
     .check_interrupt = hook_check_interrupt,
     .interrupted     = hook_interrupted,
     .print           = hook_print

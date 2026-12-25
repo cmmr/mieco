@@ -1,0 +1,10 @@
+{"mieco_result":1,
+"mieco_version":"0.1.0",
+"fn":"euclidean",
+"kind":["dist"],
+"title":"Euclidean Distance",
+"plots":["heatmap"],
+"norm":["log"],
+"methods":{"text":"Dissimilarities between samples were measured by Euclidean Distance (euclidean(norm = 'log', pseudocount = 0.14); Legendre & Legendre 2012). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{"legendre2012":"Legendre, P., & Legendre, L. (2012). Numerical Ecology (3rd ed.). Elsevier."}},
+"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"euclidean","inputs":{"counts":{"file":"decimals.tsv","md5":"b0f9d0e33f63cd995e4196384e1b2617"}},"args":{"norm":"log"}},
+"value":{"type":"double","class":["mieco","dist"],"values":[7.678026904434277,6.07911506565886,6.459192364756324,8.342633364034384,0.19055777802588458,7.89383033003904,6.094712930178878,8.263365930531776,1.9977626182657704,4.88752458688774,7.7589577799925795,0.42403652574204825,8.39697947137486,8.489754575533112,6.215183423638095,6.210541365215712,8.182969442240523,0.15579563296420718,5.805103402264746,6.518060266057079,2.405993312552454,8.605812555926068,8.495782606370422,4.761002640138227,6.337914895317048,7.9783128711467475,6.22445727409256,8.319487617915394],"attributes":{"Size":{"type":"integer","values":[8]},"Diag":{"type":"logical","values":[false]},"Upper":{"type":"logical","values":[false]},"Labels":{"type":"string","values":["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"]},"method":{"type":"string","values":["euclidean"]},".mieco":{"type":"list","names":["fn","kind","title","plots","norm","history"],"values":[{"type":"string","values":["euclidean"]},{"type":"string","values":["dist"]},{"type":"string","values":["Euclidean Distance"]},{"type":"string","values":["heatmap"]},{"type":"string","values":["log"]},{"type":"list","values":[{"type":"list","names":["fn","args","omitted"],"values":[{"type":"string","values":["euclidean"]},{"type":"list","names":["norm","pseudocount"],"values":[{"type":"string","values":["log"]},{"type":"double","values":[0.14]}]},{"type":"string","values":["counts"]}]}]}]}}}}

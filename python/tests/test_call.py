@@ -4,6 +4,7 @@
 """Calls: errors, warnings, threads, interrupts, signatures; and the arguments that the core is given."""
 
 import inspect
+import logging
 import os
 import pickle
 import signal
@@ -44,11 +45,49 @@ def test_warnings():
             mieco.call(".fail", how="warning")
 
 
+def test_a_warning_has_its_class_and_samples():
+    with pytest.warns(mieco.MiecoWarning, match="a warning of a class") as w:
+        mieco.call(".fail", how="class_warning")
+    assert (w[0].message.kind, w[0].message.samples) == ("mieco_test_warning", ["S1", None])
+    with pytest.warns(mieco.MiecoWarning) as w:
+        mieco.call(".fail", how="warning")
+    assert (w[0].message.kind, w[0].message.samples) == (None, None)
+
+
+def test_messages_go_to_the_log(caplog):
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")  # it is no warning
+        with caplog.at_level(logging.INFO, "mieco"):
+            assert mieco.call(".fail", how="message").values.tolist() == [True]
+    assert caplog.record_tuples == [("mieco", logging.INFO, "how = 2: it was asked for.")]
+
+
+def test_messages_are_quiet_unless_asked_for():
+    code = "import mieco; mieco.call('.fail', how='message')"
+    done = subprocess.run([sys.executable, "-c", code], check=True, timeout=60, capture_output=True, text=True)
+    assert (done.stdout, done.stderr) == ("", "")
+
+
+def test_not_native_for_these_arguments():
+    with pytest.raises(mieco.NotNativeError, match="asked for what the core lacks") as e:
+        mieco.call(".fail", how="not_native")
+    assert (e.value.fn, e.value.arg) == (".fail", "how") and not isinstance(e.value, mieco.InputError)
+    x = np.array([[1.0, 2, 0], [3, 0, 3], [0, 1, 1]])
+    assert mieco.has("bray")
+    with pytest.raises(mieco.NotNativeError, match=r"stats::hclust\(\)") as e:
+        mieco.call("bray", counts=x, clust="average")
+    assert (e.value.fn, e.value.arg) == ("bray", "clust")
+    with pytest.raises(mieco.InputError, match="`clust` must be NULL, FALSE, or one of") as e:
+        mieco.call("bray", counts=x, clust="ward")
+    assert e.value.arg == "clust"
+    assert mieco.call("bray", counts=x, clust=False).values.shape == (3,)
+
+
 def test_not_native():
     assert not mieco.has("no_such_function")
     with pytest.raises(mieco.NotNativeError, match=r"no function no_such_function\(\)") as e:
         mieco.call("no_such_function")
-    assert e.value.fn == "no_such_function" and isinstance(e.value, (mieco.Error, NotImplementedError))
+    assert (e.value.fn, e.value.arg) == ("no_such_function", None) and isinstance(e.value, (mieco.Error, NotImplementedError))
     only_r = next(fn for fn in _schema.schema()["functions"] if not mieco.has(fn))
     with pytest.raises(mieco.NotNativeError, match="not in mieco's core yet"):
         mieco.call(only_r)
@@ -58,7 +97,13 @@ def test_not_native():
 
 
 def test_errors_can_be_pickled():
-    for e in (mieco.InputError("m", "a", "s"), mieco.Error("m"), mieco.NotNativeError("f")):
+    for e in (
+        mieco.InputError("m", "a", "s"),
+        mieco.Error("m"),
+        mieco.NotNativeError("f"),
+        mieco.NotNativeError("f", True, "a", "m"),
+        mieco.MiecoWarning("m", "k", ["s"]),
+    ):
         back = pickle.loads(pickle.dumps(e))
         assert type(back) is type(e) and str(back) == str(e) and vars(back) == vars(e)
 
@@ -322,6 +367,27 @@ def test_columns_in_memory_are_given_as_they_lie(fake):
     counts = fake.calls[-1].get("counts")
     assert np.shares_memory(counts.values, x) and counts.dim == (2, 3)
     assert fake.calls[-1].names == ["counts"]  # Only what was given.
+
+
+def test_a_function_for_pairs(fake):
+    """It is called as R calls it: with two positions from 1, in the order of the distances."""
+    asked = []
+
+    def near(i, j):
+        asked.append((i, j))
+        return j - i == 1
+
+    for x, margin in ((np.ones((4, 3)), 1), (np.ones((3, 4)), 2), (np.ones((4, 3), order="F"), 1)):
+        asked.clear()
+        mieco.call("bray", pairs=near, counts=x, margin=margin)
+        assert asked == [(1, 2), (1, 3), (1, 4), (2, 3), (2, 4), (3, 4)]
+        pairs = fake.calls[-1].get("pairs")
+        assert pairs.type == "logical" and pairs.values.tolist() == [1, 0, 0, 1, 0, 1]
+        assert pairs.attrs[".given"].type == "list"  # what history doesn't keep
+    mieco.call("bray", counts=np.ones((4, 3)), pairs=lambda i, j: j)
+    assert fake.calls[-1].get("pairs").type == "integer"
+    with pytest.raises(ZeroDivisionError):
+        mieco.call("bray", counts=np.ones((4, 3)), pairs=lambda i, j: 1 / 0)
 
 
 def test_a_result_that_has_the_shape_of_the_table_is_not_turned(fake):

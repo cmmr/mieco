@@ -74,6 +74,11 @@ Inputs that are not plain arrays:
   - `.given`: the value that history keeps in place of the table's name,
     when the table was made from a short vector (`step_value()`);
   - `.mieco`: the record that the original carried.
+- **... and of any other argument that it made something else of:** `.given`
+  again, the value as the user gave it. (`pairs` given as a function has an
+  empty list there, which history keeps no more than it keeps a function;
+  `power = "2"` in R has the text.) `.error`, on `pairs`: the message of the
+  function that failed, which the core raises in its turn.
 - **A tree** is a list node of class `phylo`: `edge` (an integer matrix),
   `edge.length`, `Nnode`, `tip.label`, as ape has them. A table may carry
   one, as its attribute `tree`: it is used when the argument is NULL.
@@ -119,7 +124,9 @@ shannon <- function (counts, margin = 1L, cpus = n_cpus()) {
   `.mieco` list with its fields in R's order, the title from the metric's
   name (a table in C of the registry rows the native functions need:
   id, name; the same test compares it with `list_metrics()`).
-- **Warnings** (`warn_unrooted()`) are `mi_warning()`, with R's words.
+- **Warnings** (`warn_unrooted()`) are `mi_warning()`, with R's words;
+  those with a class and samples, `mi_class_warning()`. **Messages**
+  (`say_auto()`) are `mi_say_auto()`.
 - **`cpus`:** the default is `n_cpus()`, which is R code over
   `src/core/cpus.c`; the core gets the same rule.
 
@@ -156,7 +163,13 @@ static mi_node *run_chao1 (const mi_node *args) {
 3. Its name in `METRICS` (`frame.c`), if it is a metric.
 4. Nothing in the tests, for a metric: they go through
    `native_functions()`. New arguments need a value other than the default
-   in the table `other` of `test-native_call.r`.
+   in the table `other` of `test-native_call.r` (alpha) or
+   `test-native_beta.r` (distances).
+5. For Python, a call in `python/tests/make_data.r`, which is a test there.
+
+**When you rebuild** after a change to a header, delete the old objects: R's
+Makevars don't know which files include it, and an object that has the old
+`mi_frame_t` reads the wrong fields.
 
 **What happens where:**
 
@@ -167,7 +180,12 @@ static mi_node *run_chao1 (const mi_node *args) {
   add to it, as `say_auto()` does in R for a value that "auto" chose.
 - **`mi_validate_args()`** leaves the values in the frame: `f.margin` (the
   table's own, when it has one), `f.cpus` (no more than allowed), `f.q`,
-  `f.tree`. Read those, and not the arguments' nodes.
+  `f.tree`, `f.norm`, `f.pseudocount` (0 for a norm without logs),
+  `f.pairs` and `f.n_pairs`, `f.clust`, `f.power`, `f.alpha`. Read those, and
+  not the arguments' nodes.
+- **`norm`** is an argument (`f.norm` is what it says) or fixed
+  (`mi_frame_norm()`, which then wins over an argument of that name, as in
+  `divergence()`). `mi_norm_id()` gives its name for the record.
 - **`mi_table_matrix()`** builds the `ecomatrix_t`, and
   `mi_table_by_tip()` the one whose features are the tree's tips, in the
   tree's order: what `validate_tree()` does to `counts`. Both
@@ -175,7 +193,12 @@ static mi_node *run_chao1 (const mi_node *args) {
   `init_n_ptrs()` and ends with `free_all()`, as the R glue does.
 - **`mi_new_mieco()`** is `new_mieco()`: the class, and `.mieco` with its
   fields in R's order. Attributes set before it come before the class, so
-  set them in the order that the R function does.
+  set them in the order that the R function does. `mi_set_mieco()` adds a
+  field to `.mieco` after that (`clust`).
+- **Distances** end in `dist_result()` of `call_beta.c`: `method`, the check
+  of the values with its warning, the record, `clust`. A function that
+  computes on the finished distances does so in place, before it
+  (`square_root()`, `squared()`).
 
 **Memory.** A result's nodes are made in `mi_result_pool()`; a node of the
 arguments that goes into the result (names, a history) passes through
@@ -192,6 +215,25 @@ it runs outside R, so call the function once before (`run_brillouin()`).
 `mi_class_error()`: R's binding makes the condition of that class, and
 others ask `mieco_error_class()`.
 
+**A valid argument that asks for what the core lacks** is
+`mi_not_native(arg, ...)`, raised once every argument is checked and before
+anything is computed. The message says what R's function would do and what to
+do instead. `mieco_call()` returns `MIECO_NOT_NATIVE`; R's binding raises a
+condition of class `mieco_not_native` with `arg`; Python, a
+`mieco.NotNativeError` with `.arg`. So far: `clust`, for any clustering.
+
+**What a call says.** `mi_say_auto(&f, arg, shown, why, value)` is
+`say_auto()`: the message, and `value` in the history, where R puts it (last
+in the step when no argument was kept there before). It goes through
+`mi_message()` to the binding's hook: R signals and prints the same condition
+(`signal_line()`, `R/conditions.r`), Python logs it (logger `mieco`, `INFO`),
+and the core alone writes to stderr. `mi_class_warning(cls, samples, n, ...)`
+is a warning with a class: the binding's `warning()` hook asks
+`mi_warning_class()` and `mi_warning_samples()`.
+
+**`signif()`** is `mi_fprec()`: R's own where R is, and the core's elsewhere,
+the same between 1e-20 and 1e20.
+
 **`cpus`.** R's binding passes `cpu_limits()` with each call
 (`set_cpu_limits()`), so R's options count. Otherwise `cpu_limits()` of
 `src/core/cpus.c` reads the machine, `R_MIECO_CPUS`, `MC_CORES` and the
@@ -204,32 +246,17 @@ function's table: `name`, `required`, `default`), `.limits` and
 
 ### What the next families need
 
-- **Beta metrics.**
-  - **`clust`** runs `stats::hclust()`, which is not in the core. Until it
-    is, no beta metric is native: there is no partly native function.
-  - `norm` as an argument: `validate_norm()` uses `match.arg()`, so its
-    error is R's own, in the session's language and quotes. Give it
-    `match_norm()`'s words first (a change to the R package), then a check
-    here. The frame has the gate and the record (`mi_new_mieco()`'s
-    `norm`).
-  - `pseudocount = "auto"`: `say_auto()` prints a line and signals a
-    condition of class `mieco_auto`. That needs a hook, and adds the value
-    to `f.kept`.
-  - Warnings with a class and samples (`mieco_invalid_distances`,
-    `dist_values_check()`): `mi_warning()` has neither.
-  - `pairs` given as a function is evaluated by the binding, before the
-    call.
-  - `hellinger()` and others compute on the finished `dist` in R
-    (`sqrt()`, `2 *`), which keeps its attributes: do the arithmetic in
-    the kernel function, and set `Size`, `Diag`, `Upper`, `Labels` in the
-    order of `src/beta_div.c`.
-- **UniFrac:** `f.tree`, `mi_table_by_tip()`, `mi_tree_nodes()` and
-  `mi_warn_unrooted()` are what it needs, besides `clust` and `pairs`.
+- **`beta_div()`** calls every beta metric, and five are not native:
+  `beta_mpd()`, `beta_mntd()` and their weighted forms (`bphylo_inputs()`),
+  and `philr_distance()`. All cut the tree in R with `philr_tree()`, and the
+  first four also take `taxa_dm`, any form of distances (`dist_vector()`).
+  It then needs `match_metric()`, whose names and errors are a registry's.
 - **`alpha_div()`** calls every alpha metric, and four are not native:
   `mpd()`, `mntd()` and their weighted forms, whose tree is cut to the
   table's taxa in R (`philr_tree()`). It waits for them. (Its result is
   the metric function's own: `fn` and `history` say `hill`, not
-  `alpha_div`.)
+  `alpha_div`.) So `philr_tree()` in the core, with its dozen messages, opens
+  both wrappers and nine metrics.
 - **`pcoa()`:** its `split` runs an analysis per level, in R; `dm` may be
   a matrix, or a `dist` that `clust` reordered, which `dist_vector()` puts
   back. The history of `dm` becomes `f.prior` as it is.
@@ -240,8 +267,9 @@ function's table: `name`, `required`, `default`), `.limits` and
 `R/native_call.r` has `native_call(fn, ...)` (not exported: for tests and
 for a later switch of the R functions to the core), which turns R's
 objects into nodes, runs `mi_call()` and turns the result back.
-`tests/full/build/test-native_call.r` and its validation twin then hold
-the native functions to R's:
+`tests/full/build/test-native_call.r` (the frame, alpha diversity) and
+`test-native_beta.r` (distances), and their validation twins, then hold the
+native functions to R's:
 
 - `identical(native_call('shannon', counts = m), shannon(m))` for every
   native function, over dense and sparse tables, both margins, integer
@@ -249,7 +277,8 @@ the native functions to R's:
   and without names: the whole object, `.mieco` and all;
 - the same error for the same bad input: condition class, message, `arg`,
   `samples`;
-- the same warnings;
+- the same warnings, with their class and samples, and the same messages, with
+  their fields;
 - the drift tests above, and `mieco_version()` against `DESCRIPTION`.
 
 **Where the two differ, and why.** Each is written as a test that says so:
@@ -268,10 +297,31 @@ the native functions to R's:
   add up): refused natively; the R function gives it to its C code.
 - Titles write `q` and `theta` as `format()` does with R's default
   options. The R functions follow the session's `options(digits = )`,
-  `scipen` and `OutDec`.
+  `scipen` and `OutDec`. So does the message of a pseudocount.
+- `clust` that asks for a clustering: `MIECO_NOT_NATIVE`, below.
+- A table without a stored value above zero, sparse, with a log: the same
+  error; the R function's `range()` first warns, twice, of "no non-missing
+  arguments".
+- `pairs` above 2^31 - 1: the same error; R warns of the conversion too.
+- `pairs` that is a formula, a call, a symbol or an environment: an input error
+  of `pairs` in both; R's says that `anyNA()` can't look into it.
+- A complex or raw value for an argument that the call doesn't read
+  (`pseudocount`, with a norm without logs), or that `as.numeric()` makes a
+  number of (`alpha`): refused natively; the R function keeps it in its
+  history.
+- The few errors and warnings that are base R's own ("NaNs produced", of
+  `jensen()`; "missing value where TRUE/FALSE needed", in one about `pairs`)
+  are in English natively, and in the session's language in R.
 
 A function is listed as native (`mieco_has()`) only when all of this
-holds for it. There is no partly native function.
+holds for it. **It may be native for part of an argument's values only where
+the rest needs something that the core lacks, and the core says so** with the
+status `MIECO_NOT_NATIVE` (`mi_not_native()`): never by another result, and
+never silently. An invalid value of that argument is still R's input error,
+and everything that the function does return is identical. The one case so far
+is `clust`: `NULL`, `FALSE` and `"none"` are native, and the clusterings, which
+are `stats::hclust()`'s (GPL, so not to be copied) or `pcoa()`'s, are not.
+`mieco_has()` is 1 for such a function.
 
 
 ## Python
@@ -302,8 +352,8 @@ extension module. Layout as in core_library.md: `pyproject.toml` and
   `mieco_function()`: `mieco.shannon(counts, margin=1)`, with its
   signature and help from `schema.json`, which the package carries.
   `mieco.call(fn, **args)` is the same by name.
-- **Errors** are `mieco.InputError` (with `.arg` and `.sample`) and
-  `mieco.Error`; warnings are Python's; Ctrl-C stops a call (the
+- **Errors** are `mieco.InputError` (with `.arg` and `.sample`),
+  `mieco.NotNativeError` (with `.arg`) and `mieco.Error`; warnings are Python's; Ctrl-C stops a call (the
   interrupt hook); the GIL is released while the core runs, and the
   core's lock makes calls from several threads take turns.
 - **Tests** read result files that the R package wrote
@@ -320,9 +370,10 @@ extension module. Layout as in core_library.md: `pyproject.toml` and
    that take no tree (done 2026-12-24).
 3. In parallel with 2: the Python package, against `.echo` and `.fail`
    first.
-4. The alpha metrics with a tree (done 2026-12-24); `alpha_div()`, after
-   `mpd()` and `mntd()`; the beta metrics, `beta_div()`, UniFrac ("What
-   the next families need").
+4. The alpha metrics with a tree (done 2026-12-24); the beta metrics and
+   UniFrac (done 2026-12-25). Then `philr_tree()` in the core, for the nine
+   metrics that need it, and `alpha_div()` and `beta_div()` ("What the next
+   families need").
 5. Then by demand: `rarefy()`, `pcoa()`, the tests on distances that have
    no formula.
 
@@ -358,10 +409,26 @@ extension module. Layout as in core_library.md: `pyproject.toml` and
   history. 266 tests pass: every fixture of a native function gives the
   same result file from Python as from R, byte for byte but for `call`
   and `methods`. 83 cases wait for functions that are not native yet.
-- **Next:** `clust` (R's `hclust()`) stands before every beta metric and
-  UniFrac; `norm` as an argument is checked by `match.arg()`, whose
-  message is R's own; `pseudocount = "auto"` says what it chose through
-  `say_auto()`. Each needs its R side settled first.
+- 2026-12-25: **54 distances: the beta metrics and the five UniFracs**
+  (`call_beta.c`), each `identical()` to its R function over every table
+  class, `norm` and about 60 odd values per argument, with its errors,
+  warnings and messages. What stood before them:
+  - `clust`: native without a clustering, and `MIECO_NOT_NATIVE` with one;
+  - `norm`: `validate_norm()` has a message of mieco's own (`norm_id()`,
+    `R/validate.r`), in place of `match.arg()`'s, and the core the same;
+  - `pseudocount = "auto"`: a message hook;
+  - `mieco_invalid_distances`: warnings with a class and samples;
+  - `pairs` as a function: R's binding (`native_pairs()`) and Python's
+    (`pairs_from()`) evaluate it before the call, both with positions from 1.
+
+  Python has 53 of them (`raup_crick()` needs `lgammafn()`), so 80 functions,
+  and its parity cases are live.
+  - **Bug seen in the R function, not fixed here:** `jensen()` is NaN, with a
+    warning, for two samples that differ in the last digits: the divergence
+    comes out a hair below 0 (-3e-17), and has no root.
+- **Next:** `philr_tree()` in the core (see "Order"); `pcoa()`, which would
+  also give `clust = "pcoa"`; a clustering of mieco's own for the rest of
+  `clust`.
 
 
 
@@ -441,6 +508,14 @@ are never touched there.
   each call from the `call` member of a file that R wrote, so a new fixture
   in `make_data.r` is a new test, and a function that becomes native is
   tested without an edit.
+- **What the core says.** Warnings and messages are kept until the call is over
+  and delivered then, in order: a warning as a `mieco.MiecoWarning` whose
+  `.kind` is R's class and whose `.samples` are those at fault, a message to
+  the logger `mieco` at the level `INFO`, which shows nothing unless the
+  program asks.
+- **`pairs` as a function** is called as R calls it: positions from 1, the
+  lower first, in the order of the distances. An exception of its own goes
+  through as it is, where R says "`pairs` could not be evaluated".
 - `to_frame()` has the tables of alpha diversity, distances, count tables
   and data frames; others say that they have none yet.
 

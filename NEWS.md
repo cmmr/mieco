@@ -745,6 +745,12 @@
 * `norm = 'r'` used to mean `'rclr'`; with `'rle'` and `'rle_poscounts'` it
   is now ambiguous, an error. Write `'rclr'`.
 
+* A `norm` that names no normalization, or the start of several, is an input
+  error of mieco's own (`mieco_input_error`, `arg = "norm"`): "`norm` must be
+  one of "none", "percent", ...", in place of `match.arg()`'s "'arg' should be
+  one of ...". What is accepted is the same: a name or the start of just one,
+  in any case.
+
 * New `norm = 'chisq'`, the chi-square transformation (vegan's
   `decostand(x, "chi.square")`), for every metric with a `norm` argument
   and for `normalize()`; `euclidean(x, norm = 'chisq')` is

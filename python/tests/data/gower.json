@@ -1,0 +1,9 @@
+{"mieco_result":1,
+"mieco_version":"0.1.0",
+"fn":"gower",
+"kind":["dist"],
+"title":"Gower Distance",
+"plots":["heatmap"],
+"methods":{"text":"Dissimilarities between samples were measured by Gower Distance (gower(); Gower 1971). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{"gower1971":"Gower, J. C. (1971). A general coefficient of similarity and some of its properties. Biometrics, 27(4), 857-871. https://doi.org/10.2307/2528823"}},
+"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"gower","inputs":{"counts":{"file":"counts.tsv","md5":"57b26128ed04007bf251a21acd22fe3d"}},"args":{}},
+"value":{"type":"double","class":["mieco","dist"],"values":[0.5629765068317101,0.4295273493248765,0.3818408073954292,0.7303735700239686,0.02697095966705742,0.6038862252174602,0.4271380964325387,0.6794411523677318,0.18113569943628094,0.3987138347139965,0.575419621462448,0.04090971838575006,0.7164659737731893,0.5617456861676027,0.5202048212821825,0.456498308991934,0.6857153022403626,0.03702482140545738,0.4878398489202532,0.394283922026167,0.22204541782203102,0.59877050757306,0.7573445296910261,0.3723319613645661,0.5572296426876399,0.6163293398481979,0.4541090560995961,0.7227401236458199],"attributes":{"Size":{"type":"integer","values":[8]},"Diag":{"type":"logical","values":[false]},"Upper":{"type":"logical","values":[false]},"Labels":{"type":"string","values":["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"]},"method":{"type":"string","values":["gower"]},".mieco":{"type":"list","names":["fn","kind","title","plots","history"],"values":[{"type":"string","values":["gower"]},{"type":"string","values":["dist"]},{"type":"string","values":["Gower Distance"]},{"type":"string","values":["heatmap"]},{"type":"list","values":[{"type":"list","names":["fn","omitted"],"values":[{"type":"string","values":["gower"]},{"type":"string","values":["counts"]}]}]}]}}}}

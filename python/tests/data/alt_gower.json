@@ -1,0 +1,9 @@
+{"mieco_result":1,
+"mieco_version":"0.1.0",
+"fn":"alt_gower",
+"kind":["dist"],
+"title":"Alternative Gower Distance",
+"plots":["heatmap"],
+"methods":{"text":"Dissimilarities between samples were measured by Alternative Gower Distance (alt_gower(); Anderson et al. 2006). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{"anderson2006b":"Anderson, M. J., Ellingsen, K. E., & McArdle, B. H. (2006). Multivariate dispersion as a measure of beta diversity. Ecology Letters, 9(6), 683-693. https://doi.org/10.1111/j.1461-0248.2006.00926.x"}},
+"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"alt_gower","inputs":{"counts":{"file":"counts.tsv","md5":"57b26128ed04007bf251a21acd22fe3d"}},"args":{}},
+"value":{"type":"double","class":["mieco","dist"],"values":[27.714285714285715,29.2,25.2,35.857142857142854,3,29.857142857142858,29.2,34.57142857142857,13.6,21.285714285714285,28.142857142857142,3,36.285714285714285,28,30.166666666666668,31,35,3,25.571428571428573,25.8,16.6,29.714285714285715,37.142857142857146,20,32.166666666666664,30.285714285714285,31,36.714285714285715],"attributes":{"Size":{"type":"integer","values":[8]},"Diag":{"type":"logical","values":[false]},"Upper":{"type":"logical","values":[false]},"Labels":{"type":"string","values":["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"]},"method":{"type":"string","values":["alt_gower"]},".mieco":{"type":"list","names":["fn","kind","title","plots","history"],"values":[{"type":"string","values":["alt_gower"]},{"type":"string","values":["dist"]},{"type":"string","values":["Alternative Gower Distance"]},{"type":"string","values":["heatmap"]},{"type":"list","values":[{"type":"list","names":["fn","omitted"],"values":[{"type":"string","values":["alt_gower"]},{"type":"string","values":["counts"]}]}]}]}}}}

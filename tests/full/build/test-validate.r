@@ -79,8 +79,25 @@
 
   # validate_norm() ====
 
-  env$norm <- 'badoption'
-  expect_error(validate_norm(env))
+  # mieco's own message, an input error, for what match.arg() refused.
+  for (bad in list('badoption', '', 'r', NA, NULL, 1, c('none', 'clr'), character(0), sum)) {
+    assign('norm', bad, envir = env)
+    e <- tryCatch(validate_norm(env), error = identity)
+    expect_inherits(e, 'mieco_input_error')
+    expect_identical(e$arg, 'norm')
+    expect_identical(
+      conditionMessage(e),
+      '`norm` must be one of "none", "percent", "chord", "hellinger", "binary", "clr", "rclr", "log", "chisq", "css", "tmm", "rle", "rle_poscounts", "gmpr".' )
+  }
+
+  # A name, or the start of just one, in any case.
+  for (ok in list('percent', 'PERC', 'p', factor('percent'), c(a = 'percent'), list('percent'))) {
+    env$norm <- ok
+    validate_norm(env)
+    expect_identical(env$norm, NORM_PERCENT)
+  }
+  expect_identical(vapply(c('rle', 'rle_', 'n', 'ClR'), norm_id, '', USE.NAMES = FALSE), c('rle', 'rle_poscounts', 'none', 'clr'))
+  expect_identical(norm_id(NORMS$id), 'none')
 
   env$norm <- 'chord'
   expect_silent(validate_norm(env))

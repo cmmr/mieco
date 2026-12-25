@@ -222,6 +222,23 @@ static SEXP from_node (const mi_node *node) {
 
 
 //======================================================
+// mi_message(), as say_auto() (R/conditions.r) says it:
+// signal_line() signals and prints it.
+//======================================================
+void mieco_message (const mi_message_t *m) {
+  SEXP ns   = PROTECT(R_FindNamespace(PROTECT(mkString("mieco"))));
+  SEXP text = PROTECT(ScalarString(string_elt(m->text)));
+  SEXP cls  = PROTECT(ScalarString(string_elt(m->cls)));
+  SEXP fn   = PROTECT(ScalarString(string_elt(m->fn)));
+  SEXP arg  = PROTECT(ScalarString(string_elt(m->arg)));
+  SEXP val  = PROTECT(from_node(m->value));
+  SEXP call = PROTECT(lang6(install("signal_line"), text, cls, fn, arg, val));
+  eval(call, ns);
+  UNPROTECT(8);
+}
+
+
+//======================================================
 // R interface: function `fn` of the core's, with `args`,
 // a named list. sexp_limits: cpu_limits(). Its errors
 // are R's own, raised by the core's hooks (r_hooks.c).

@@ -61,34 +61,88 @@ const char *mi_format (double x) {
 // the native functions compute.
 //======================================================
 static const struct { const char *id, *name; } METRICS[] = {
-  { "ace",               "Abundance-based Coverage Estimator (ACE)" },
-  { "berger",            "Berger-Parker Index" },
-  { "brillouin",         "Brillouin Index" },
-  { "bwpd",              "Balance-Weighted Phylogenetic Diversity (BWPD)" },
-  { "chao1",             "Chao1" },
-  { "dominance",         "Simpson's Dominance Index" },
-  { "faith",             "Faith's Phylogenetic Diversity" },
-  { "fisher",            "Fisher's Alpha" },
-  { "gini",              "Gini Index" },
-  { "goods_coverage",    "Good's Coverage" },
-  { "heip",              "Heip's Evenness" },
-  { "hill",              "Hill Number" },
-  { "hill_phylo",        "Phylogenetic Hill Number" },
-  { "inv_simpson",       "Inverse Simpson Index" },
-  { "margalef",          "Margalef's Richness Index" },
-  { "mcintosh",          "McIntosh Index" },
-  { "mcintosh_evenness", "McIntosh's Evenness" },
-  { "menhinick",         "Menhinick's Richness Index" },
-  { "observed",          "Observed Features" },
-  { "pielou",            "Pielou's Evenness" },
-  { "renyi",             "Renyi Entropy" },
-  { "shannon",           "Shannon Diversity Index" },
-  { "shannon_phylo",     "Phylogenetic Entropy (Allen)" },
-  { "simpson",           "Gini-Simpson Index" },
-  { "simpson_evenness",  "Simpson's Evenness" },
-  { "squares",           "Squares Richness Estimator" },
-  { "strong",            "Strong's Dominance Index" },
-  { "tsallis",           "Tsallis Entropy" },
+  { "ace",                       "Abundance-based Coverage Estimator (ACE)" },
+  { "aitchison",                 "Aitchison Distance" },
+  { "alt_gower",                 "Alternative Gower Distance" },
+  { "berger",                    "Berger-Parker Index" },
+  { "bhattacharyya",             "Bhattacharyya Distance" },
+  { "binomial_deviance",         "Binomial Deviance Dissimilarity" },
+  { "bray",                      "Bray-Curtis Dissimilarity" },
+  { "bray_balanced",             "Bray-Curtis Balanced Variation" },
+  { "bray_gradient",             "Bray-Curtis Abundance Gradient" },
+  { "brillouin",                 "Brillouin Index" },
+  { "bwpd",                      "Balance-Weighted Phylogenetic Diversity (BWPD)" },
+  { "canberra",                  "Canberra Distance" },
+  { "cao",                       "Cao Dissimilarity (CYd)" },
+  { "chao1",                     "Chao1" },
+  { "chao_jaccard",              "Chao-Jaccard Dissimilarity" },
+  { "chebyshev",                 "Chebyshev Distance" },
+  { "chisq_distance",            "Chi-Square Distance" },
+  { "chord",                     "Chord Distance" },
+  { "clark",                     "Clark's Divergence Distance" },
+  { "divergence",                "Divergence" },
+  { "dominance",                 "Simpson's Dominance Index" },
+  { "euclidean",                 "Euclidean Distance" },
+  { "faith",                     "Faith's Phylogenetic Diversity" },
+  { "fisher",                    "Fisher's Alpha" },
+  { "generalized_unifrac",       "Generalized UniFrac (GUniFrac)" },
+  { "gini",                      "Gini Index" },
+  { "goods_coverage",            "Good's Coverage" },
+  { "gower",                     "Gower Distance" },
+  { "hamming",                   "Hamming Distance" },
+  { "heip",                      "Heip's Evenness" },
+  { "hellinger",                 "Hellinger Distance" },
+  { "hill",                      "Hill Number" },
+  { "hill_phylo",                "Phylogenetic Hill Number" },
+  { "horn",                      "Horn-Morisita Dissimilarity" },
+  { "inv_simpson",               "Inverse Simpson Index" },
+  { "jaccard",                   "Jaccard Distance" },
+  { "jaccard_nestedness",        "Jaccard Nestedness" },
+  { "jaccard_turnover",          "Jaccard Turnover" },
+  { "jensen",                    "Jensen-Shannon Distance" },
+  { "jsd",                       "Jensen-Shannon Divergence (JSD)" },
+  { "kulczynski",                "Kulczynski Dissimilarity" },
+  { "lorentzian",                "Lorentzian Distance" },
+  { "mahalanobis_distance",      "Mahalanobis Distance" },
+  { "manhattan",                 "Manhattan Distance" },
+  { "margalef",                  "Margalef's Richness Index" },
+  { "matusita",                  "Matusita Distance" },
+  { "mcintosh",                  "McIntosh Index" },
+  { "mcintosh_evenness",         "McIntosh's Evenness" },
+  { "menhinick",                 "Menhinick's Richness Index" },
+  { "minkowski",                 "Minkowski Distance" },
+  { "morisita",                  "Morisita Dissimilarity" },
+  { "motyka",                    "Motyka Dissimilarity" },
+  { "mountford",                 "Mountford Dissimilarity" },
+  { "normalized_unifrac",        "Normalized Weighted UniFrac" },
+  { "observed",                  "Observed Features" },
+  { "ochiai",                    "Otsuka-Ochiai Dissimilarity" },
+  { "pielou",                    "Pielou's Evenness" },
+  { "psym_chisq",                "Probabilistic Symmetric Chi-Squared Distance" },
+  { "raup_crick",                "Raup-Crick Dissimilarity" },
+  { "renyi",                     "Renyi Entropy" },
+  { "robust_aitchison",          "Robust Aitchison Distance" },
+  { "shannon",                   "Shannon Diversity Index" },
+  { "shannon_phylo",             "Phylogenetic Entropy (Allen)" },
+  { "simpson",                   "Gini-Simpson Index" },
+  { "simpson_evenness",          "Simpson's Evenness" },
+  { "soergel",                   "Soergel Distance" },
+  { "soergel_balanced",          "Ruzicka Balanced Variation" },
+  { "soergel_gradient",          "Ruzicka Abundance Gradient" },
+  { "sorensen",                  "Dice-Sorensen Dissimilarity" },
+  { "sorensen_nestedness",       "Sorensen Nestedness" },
+  { "sorensen_turnover",         "Simpson Dissimilarity (Sorensen Turnover)" },
+  { "squared_chisq",             "Squared Chi-Squared Distance" },
+  { "squared_chord",             "Squared Chord Distance" },
+  { "squared_euclidean",         "Squared Euclidean Distance" },
+  { "squares",                   "Squares Richness Estimator" },
+  { "strong",                    "Strong's Dominance Index" },
+  { "topsoe",                    "Topsoe Distance" },
+  { "tsallis",                   "Tsallis Entropy" },
+  { "unweighted_unifrac",        "Unweighted UniFrac" },
+  { "variance_adjusted_unifrac", "Variance-Adjusted Weighted UniFrac" },
+  { "wave_hedges",               "Wave Hedges Distance" },
+  { "weighted_unifrac",          "Weighted UniFrac" },
 };
 #define N_METRICS (sizeof(METRICS) / sizeof(METRICS[0]))
 
@@ -118,6 +172,7 @@ mi_node *mi_frame_metrics (void) {
 // R/schema_specs.r). INFINITY: none.
 //======================================================
 static const struct { const char *name; double min, max; } LIMITS[] = {
+  { "alpha",  0, 1 },
   { "cpus",   1, INFINITY },
   { "cutoff", 1, INFINITY },
   { "digits", 0, 10 },
@@ -170,7 +225,7 @@ mi_node *mi_arg_default (const mi_arg_t *a) {
     case MI_DEF_LOGICAL: return mi_node_logical(NULL, (int) a->num);
     case MI_DEF_INTEGER: return mi_node_integer(NULL, (int) a->num);
     case MI_DEF_DOUBLE:  return mi_node_double(NULL, a->num);
-    case MI_DEF_STRING:  return mi_node_string(NULL, a->str); // # nocov: no native function has one yet
+    case MI_DEF_STRING:  return mi_node_string(NULL, a->str);
   }
   return mi_node_null(NULL);
 }
@@ -209,8 +264,7 @@ static double number_of (const mi_node *x, size_t k) {
   return x->v.i[k] == MI_NA_INT ? MI_NA_REAL : x->v.i[k];
 }
 
-// 1 if `x` is a single number, not missing, which *out gets.
-static int one_number (const mi_node *x, double *out) {
+int mi_one_number (const mi_node *x, double *out) {
   if (!is_numeric(x) || x->n != 1) return 0;
   *out = number_of(x, 0);
   return !mi_isnan(*out);
@@ -219,7 +273,7 @@ static int one_number (const mi_node *x, double *out) {
 // ... a whole one, that an integer holds.
 static int one_integer (const mi_node *x, int *out) {
   double d;
-  if (!one_number(x, &d) || floor(d) != d || fabs(d) > INT_MAX) return 0;
+  if (!mi_one_number(x, &d) || floor(d) != d || fabs(d) > INT_MAX) return 0;
   *out = (int) d;
   return 1;
 }
@@ -337,7 +391,7 @@ static int step_is_default (const mi_node *x, const mi_arg_t *a) {
     case MI_DEF_LOGICAL: return x->type == MI_T_LOGICAL && x->v.i[0] == (int) a->num;
     case MI_DEF_INTEGER:
     case MI_DEF_DOUBLE:  return (x->type == MI_T_INTEGER || x->type == MI_T_DOUBLE) && number_of(x, 0) == a->num;
-    case MI_DEF_STRING:  return x->type == MI_T_STRING && x->v.s[0] && strcmp(x->v.s[0], a->str) == 0; // # nocov: no native function has one yet
+    case MI_DEF_STRING:  return x->type == MI_T_STRING && x->v.s[0] && strcmp(x->v.s[0], a->str) == 0;
   }
   return 0;
 }
@@ -403,6 +457,15 @@ void mi_frame_begin (mi_frame_t *f, const char *fn, const mi_node *args) {
     f->omitted = mi_node_new(mi_result_pool(), MI_T_STRING, n_omit);
     for (size_t k = 0; k < n_omit; k++) f->omitted->v.s[k] = omitted[k];
   }
+}
+
+void mi_say_auto (mi_frame_t *f, const char *arg, double shown, const char *why, double value) {
+  // (R appends `args` to a step that has none.)
+  if (!f->kept) f->kept_last = 1;
+  f->kept = list_add(f->kept, arg, mi_node_double(mi_result_pool(), value));
+  mi_message_t m = {
+    mi_text("%s = %s: %s.", arg, mi_format(shown), why), "mieco_auto", f->fn, arg, mi_node_double(NULL, shown) };
+  mi_message(&m);
 }
 
 const mi_node *mi_frame_value (const mi_frame_t *f, const char *name) {
@@ -496,6 +559,50 @@ static void norm_gate (const mi_node *counts, int norm) {
     state == ST_SCALED ? "needs counts" : "would distort them" );
 }
 
+const char *mi_norm_id (int norm) {
+  return NORM_STEPS[norm].id;
+}
+
+// The norms' codes in the order of list_norms(), which the error follows.
+static const int NORM_CHOICES[] = {
+  NORM_NONE, NORM_PERCENT, NORM_CHORD, NORM_HELLINGER, NORM_BINARY, NORM_CLR, NORM_RCLR, NORM_LOG,
+  NORM_CHISQ, NORM_CSS, NORM_TMM, NORM_RLE, NORM_RLE_POSCOUNTS, NORM_GMPR };
+#define N_NORMS (sizeof(NORM_CHOICES) / sizeof(NORM_CHOICES[0]))
+
+// `x` in lower case as `id`, or as the start of it.
+static int starts (const char *x, const char *id, int whole) {
+  size_t n = 0;
+  for (; x[n]; n++) {
+    char c = x[n] >= 'A' && x[n] <= 'Z' ? (char) (x[n] - 'A' + 'a') : x[n];
+    if (c != id[n]) return 0;
+  }
+  return n > 0 && (!whole || !id[n]);
+}
+
+// norm_id() (R/validate.r), for what as.character() makes one string of.
+int mi_norm_starting (const mi_node *x) {
+
+  // (Every choice, as an argument's default may list them: the first.)
+  if (x->type == MI_T_STRING && x->n == N_NORMS) {
+    size_t k = 0;
+    while (k < N_NORMS && x->v.s[k] && starts(x->v.s[k], mi_norm_id(NORM_CHOICES[k]), 1)) k++;
+    if (k == N_NORMS) return NORM_CHOICES[0];
+  }
+
+  if (x->type == MI_T_LIST && x->n == 1 && x->v.list[0]->type == MI_T_STRING) x = x->v.list[0];
+  if (x->n != 1) return -1;
+  const char *s = x->type == MI_T_LANGUAGE ? x->v.s[0] : mi_label(x, 0);
+  if (!s) return -1;
+
+  int hit = -1, hits = 0;
+  for (size_t k = 0; k < N_NORMS; k++) {
+    const char *id = mi_norm_id(NORM_CHOICES[k]);
+    if (starts(s, id, 1)) return NORM_CHOICES[k];
+    if (starts(s, id, 0)) { hit = NORM_CHOICES[k]; hits++; }
+  }
+  return hits == 1 ? hit : -1;
+}
+
 void mi_frame_norm (mi_frame_t *f, int norm) {
   f->has_norm = 1;
   f->norm     = norm;
@@ -521,23 +628,137 @@ static void check_counts (mi_frame_t *f, const mi_node *x) {
 }
 
 static void check_norm (mi_frame_t *f, const mi_node *x) {
-  (void) x;
+  if (!f->has_norm) {
+    f->norm = mi_norm_starting(x);
+    if (f->norm < 0) {
+      const char *ids = "";
+      for (size_t k = 0; k < N_NORMS; k++)
+        ids = mi_text("%s%s\"%s\"", ids, k ? ", " : "", mi_norm_id(NORM_CHOICES[k]));
+      mi_input_error("norm", NULL, "`norm` must be one of %s.", ids);
+    }
+  }
   if (f->norm != NORM_NONE) norm_gate(mi_frame_value(f, "counts"), f->norm);
+}
+
+int mi_any_negative (const mi_frame_t *f) {
+  size_t        n;
+  const double *v = mi_table_values(&f->counts, &n);
+  if (v) for (size_t k = 0; k < n; k++) if (v[k] < 0) return 1;
+  return 0;
+}
+
+int mi_is_auto (const mi_node *x) {
+  return x->type == MI_T_NULL ||
+    (x->type == MI_T_STRING && x->n == 1 && !x->n_attr && x->v.s[0] && strcmp(x->v.s[0], "auto") == 0);
+}
+
+// log_pseudocount() (R/validate.r): the pseudocount for the logs of `what`.
+static double log_pseudocount (mi_frame_t *f, const mi_node *x, const char *what) {
+
+  // (R's own message, from range().)
+  if (f->counts.values->type == MI_T_LIST) mi_error("invalid 'type' (list) of argument");
+
+  size_t        n;
+  const double *v  = mi_table_values(&f->counts, &n);
+  double        lo = INFINITY, hi = -INFINITY, least = INFINITY;
+  size_t        nonzero = 0;
+  int           finite  = v != NULL && n > 0;
+  for (size_t k = 0; k < n && finite; k++) {
+    if (!isfinite(v[k]))           finite = 0;
+    if (v[k] < lo)                 lo = v[k];
+    if (v[k] > hi)                 hi = v[k];
+    if (v[k] > 0 && v[k] < least)  least = v[k];
+    if (v[k] != 0)                 nonzero++;
+  }
+
+  if (!finite)  mi_input_error("counts", NULL, "`counts` contains non-finite values; cannot perform %s.", what);
+  if (lo < 0)   mi_input_error("counts", NULL, "`counts` contains negative values; cannot perform %s.", what);
+  if (hi == 0)  mi_input_error("counts", NULL, "`counts` contains only zeros; cannot perform %s.", what);
+  if (lo == hi) mi_input_error("counts", NULL, "`counts` contains a single unique value; cannot perform %s.", what);
+
+  if (!mi_is_auto(x)) {
+    double pc;
+    if (!mi_one_number(x, &pc) || !isfinite(pc) || pc <= 0)
+      mi_input_error("pseudocount", NULL, "`pseudocount` must be a single positive number, or \"auto\".");
+    return pc;
+  }
+
+  // No zeros, stored or left out of a sparse table: none is needed.
+  if (lo != 0 && nonzero >= (double) f->counts.n_rows * f->counts.n_cols) return 0;
+
+  double pc = mi_fprec(least / 2, 2);
+  mi_say_auto(f, "pseudocount", pc, "half the smallest value above zero", pc);
+  return pc;
+}
+
+static void check_pseudocount (mi_frame_t *f, const mi_node *x) {
+
+  f->pseudocount = 0;
+  if (f->norm == NORM_CLR || f->norm == NORM_LOG) {
+    f->pseudocount = log_pseudocount(f, x, f->norm == NORM_CLR ? "CLR normalization" : "log normalization");
+    return;
+  }
+
+  // What other norms can't take: square roots of negative values, and size
+  // factors of what is no count.
+  const char *what =
+      f->norm == NORM_HELLINGER     ? "Hellinger"
+    : f->norm == NORM_CHISQ         ? "chi-square"
+    : f->norm == NORM_CSS           ? "CSS"
+    : f->norm == NORM_TMM           ? "TMM"
+    : f->norm == NORM_RLE           ? "RLE"
+    : f->norm == NORM_RLE_POSCOUNTS ? "RLE (poscounts)"
+    : f->norm == NORM_GMPR          ? "GMPR" : NULL;
+  if (what && mi_any_negative(f))
+    mi_input_error("counts", NULL, "`counts` contains negative values; cannot perform %s normalization.", what);
 }
 
 static void check_margin (mi_frame_t *f, const mi_node *x) {
   // An object, or one sample's values, says itself where its samples are.
   if (f->counts.margin) { f->margin = f->counts.margin; return; }
   double m;
-  if (!one_number(x, &m) || (m != 1 && m != 2))
+  if (!mi_one_number(x, &m) || (m != 1 && m != 2))
     mi_input_error("margin", NULL, "`margin` must be 1 or 2.");
   f->margin = (int) m;
+}
+
+// What R's as.numeric() makes of numbers, true and false of any class.
+static int as_one_number (const mi_node *x, double *out) {
+  if (x->n != 1 || (x->type != MI_T_LOGICAL && x->type != MI_T_INTEGER && x->type != MI_T_DOUBLE)) return 0;
+  *out = number_of(x, 0);
+  return !isnan(*out);
+}
+
+static void check_alpha (mi_frame_t *f, const mi_node *x) {
+  double lo, hi;
+  limits_of("alpha", &lo, &hi);
+  if (!as_one_number(x, &f->alpha) || f->alpha < lo || f->alpha > hi)
+    mi_input_error("alpha", NULL, "`alpha` must be a single number between %g and %g.", lo, hi);
 }
 
 static void check_bias_corrected (mi_frame_t *f, const mi_node *x) {
   if (x->type != MI_T_LOGICAL || x->n != 1 || x->n_attr || x->v.i[0] == MI_NA_INT)
     mi_input_error("bias_corrected", NULL, "`bias_corrected` must be TRUE or FALSE.");
   f->bias_corrected = x->v.i[0];
+}
+
+// The values of `clust`, besides NULL and FALSE (DIST_CLUST, R/dist_clust.r).
+static const char *const CLUST[] = {
+  "average", "complete", "single", "ward.D", "ward.D2", "mcquitty", "median", "centroid", "pcoa", "none" };
+#define N_CLUST (sizeof(CLUST) / sizeof(CLUST[0]))
+
+// What the function does with one that the core lacks is its result
+// wrapper's: call_beta.c.
+static void check_clust (mi_frame_t *f, const mi_node *x) {
+  f->clust = NULL;
+  if (x->type == MI_T_NULL) return;
+  if (x->type == MI_T_LOGICAL && x->n == 1 && x->v.i[0] == 0) { f->clust = "none"; return; }
+  if (x->type == MI_T_STRING && x->n == 1 && x->v.s[0])
+    for (size_t k = 0; k < N_CLUST; k++)
+      if (strcmp(x->v.s[0], CLUST[k]) == 0) { f->clust = CLUST[k]; return; }
+  const char *all = "";
+  for (size_t k = 0; k < N_CLUST; k++) all = mi_text("%s%s\"%s\"", all, k ? ", " : "", CLUST[k]);
+  mi_input_error("clust", NULL, "`clust` must be NULL, FALSE, or one of %s.", all);
 }
 
 static void check_cpus (mi_frame_t *f, const mi_node *x) {
@@ -566,17 +787,96 @@ static void check_digits (mi_frame_t *f, const mi_node *x) {
     mi_input_error("digits", NULL, "`digits` must be an integer between %g and %g.", lo, hi);
 }
 
+// typeof(), of what a node was made from.
+static const char *type_name (const mi_node *x) {
+  switch (x->type) {
+    case MI_T_LOGICAL: return "logical"; // # nocov
+    case MI_T_INTEGER: return "integer";
+    case MI_T_DOUBLE:  return "double";
+    case MI_T_STRING:  return "character";
+    case MI_T_LIST:    return "list";
+  }
+  // (Of what nodes have no type for, the text is its type.)
+  return x->type == MI_T_LANGUAGE && mi_node_attr(x, "class") ? x->v.s[0] : "language";
+}
+
+static int any_missing (const mi_node *x) {
+  for (size_t k = 0; k < x->n; k++)
+    switch (x->type) {
+      case MI_T_LOGICAL:
+      case MI_T_INTEGER: if (x->v.i[k] == MI_NA_INT) return 1; break;
+      case MI_T_DOUBLE:  if (isnan(x->v.d[k]))       return 1; break;
+      case MI_T_STRING:  if (!x->v.s[k])             return 1; break;
+      case MI_T_LIST:    if (x->v.list[k]->n == 1 && x->v.list[k]->type != MI_T_LIST && any_missing(x->v.list[k])) return 1; break;
+    }
+  return 0;
+}
+
+static void check_pairs (mi_frame_t *f, const mi_node *x) {
+
+  double n     = f->margin == 1 ? f->counts.n_rows : f->counts.n_cols;
+  double n_all = n * (n - 1) / 2;
+  if (n < 2) mi_input_error("counts", NULL, "`counts` must have at least two samples.");
+
+  f->pairs = NULL;
+  if (x->type == MI_T_NULL) return;
+
+  // A function that the binding could not evaluate.
+  const mi_node *error = mi_node_attr(x, ".error");
+  if (error) mi_input_error("pairs", NULL, "`pairs` could not be evaluated: %s", error->v.s[0]);
+  if (any_missing(x))
+    mi_input_error("pairs", NULL, "`pairs` must be indices or TRUE/FALSE values, without NA.");
+
+  f->pairs = (int *) mi_alloc(x->n + 1, sizeof(int));
+  if (x->type == MI_T_LOGICAL) {
+    if ((double) x->n != n_all)
+      mi_input_error("pairs", NULL, "`pairs`, as a logical vector, must have one value per pair of samples (%.0f).", n_all);
+    for (size_t k = 0; k < x->n; k++) if (x->v.i[k]) f->pairs[f->n_pairs++] = (int) k + 1;
+  }
+  else if (is_numeric(x)) {
+    int infinite = 0, in_range = 1;
+    for (size_t k = 0; k < x->n; k++) {
+      double d = number_of(x, k);
+      if (isinf(d)) { infinite = 1; continue; }
+      double part = d - floor(d);   // (As `%%` has it: 0 for a hair below 0.)
+      if (part - floor(part) > 0) mi_input_error("pairs", NULL, "`pairs` must be whole numbers: the indices of pairs of samples.");
+      if (d < 1 || d > n_all || d > INT_MAX) in_range = 0;
+      else f->pairs[f->n_pairs++] = (int) d;
+    }
+    // (R's own words, of its check for whole numbers.)
+    if (infinite)
+      mi_input_error("pairs", NULL, "`pairs` could not be evaluated: missing value where TRUE/FALSE needed");
+    if (!in_range)
+      mi_input_error("pairs", NULL, "`pairs` must be between 1 and %.0f, the number of pairs of samples.", n_all);
+  }
+  else
+    mi_input_error("pairs", NULL, "`pairs` must be a numeric or logical vector, or a function, not %s.", type_name(x));
+}
+
+double mi_check_positive (const mi_node *x, const char *name) {
+  double d;
+  if (!mi_one_number(x, &d) || d <= 0)
+    mi_input_error(name, NULL, "`%s` must be a single number greater than 0.", name);
+  return d;
+}
+
+static void check_power (mi_frame_t *f, const mi_node *x) {
+  if (!as_one_number(x, &f->power))
+    mi_input_error("power", NULL, "`power` must be a single number.");
+  f->power = mi_check_positive(mi_node_double(NULL, f->power), "power");
+}
+
 static void check_q (mi_frame_t *f, const mi_node *x) {
   double lo, hi;
   limits_of("q", &lo, &hi);
-  if (!one_number(x, &f->q) || f->q < lo)
+  if (!mi_one_number(x, &f->q) || f->q < lo)
     mi_input_error("q", NULL, "`q` must be a single number of at least %g (Inf is allowed).", lo);
 }
 
 static void check_theta (mi_frame_t *f, const mi_node *x) {
   double lo, hi;
   limits_of("theta", &lo, &hi);
-  if (!one_number(x, &f->theta) || f->theta < lo || f->theta > hi)
+  if (!mi_one_number(x, &f->theta) || f->theta < lo || f->theta > hi)
     mi_input_error("theta", NULL, "`theta` must be a single number between %g and %g.", lo, hi);
 }
 
@@ -594,11 +894,16 @@ static const struct {
 } CHECKS[] = {
   { "counts",         check_counts },
   { "norm",           check_norm },
+  { "pseudocount",    check_pseudocount },
   { "margin",         check_margin },
+  { "alpha",          check_alpha },
   { "bias_corrected", check_bias_corrected },
+  { "clust",          check_clust },
   { "cpus",           check_cpus },
   { "cutoff",         check_cutoff },
   { "digits",         check_digits },
+  { "pairs",          check_pairs },
+  { "power",          check_power },
   { "q",              check_q },
   { "theta",          check_theta },
   { "tree",           check_tree },
@@ -608,14 +913,27 @@ static const struct {
 void mi_validate_args (mi_frame_t *f) {
   int done = 0;
   for (size_t k = 0; k < N_CHECKS; k++) {
-    if (f->has_norm && CHECKS[k].check == check_norm) check_norm(f, NULL);
+    int fixed = f->has_norm && CHECKS[k].check == check_norm;
+    if (fixed) check_norm(f, NULL);
     for (int a = 0; a < f->n_args; a++)
       if (strcmp(f->table[a].name, CHECKS[k].name) == 0) {
-        CHECKS[k].check(f, f->value[a]);
+        if (!fixed) CHECKS[k].check(f, f->value[a]);
         done++;
       }
   }
   if (done != f->n_args) mi_error("Internal error: `%s()` has an argument without a check.", f->fn); // # nocov
+
+  // A vector of a type that nodes lack, which no check refused (this call
+  // doesn't read the argument, or the binding made a number of it): history
+  // would keep it.
+  for (int a = 0; a < f->n_args; a++) {
+    const mi_node *x = f->value[a], *was = mi_node_attr(x, ".given");
+    if (was) x = was;
+    if (f->given[a] && x->type == MI_T_LANGUAGE && mi_node_attr(x, "class") &&
+        (strcmp(x->v.s[0], "complex") == 0 || strcmp(x->v.s[0], "raw") == 0))
+      mi_input_error(f->table[a].name, NULL, "`%s` has values of the type \"%s\", which mieco's core doesn't have.",
+                     f->table[a].name, x->v.s[0]);
+  }
 }
 
 void mi_assert_integer_counts (const mi_frame_t *f) {
@@ -657,6 +975,20 @@ static mi_node *strings (const char *const *x, const char *before) {
   return node;
 }
 
+// plots_of(): the plots of a kind, the default first (MIECO_PLOTS,
+// R/plot_types.r).
+static mi_node *plots_of (const char *const *kind) {
+  static const char *const DIST[] = { "heatmap", NULL };
+  for (int k = 0; kind[k]; k++)
+    if (strcmp(kind[k], "dist") == 0) return strings(DIST, NULL);
+  return NULL;
+}
+
+void mi_set_mieco (mi_node *x, const char *name, mi_node *value) {
+  mi_node *info = list_add(mi_node_attr(x, ".mieco"), name, value);
+  mi_node_set_attr(mi_result_pool(), x, ".mieco", info);
+}
+
 void mi_new_mieco (
     const mi_frame_t *f, mi_node *x, const char *const *kind,
     const char *title, const char *norm, const char *const *base ) {
@@ -667,20 +999,23 @@ void mi_new_mieco (
   mi_node *info = list_add(NULL, "fn", mi_node_string(pool, f->fn));
   info = list_add(info, "kind",  strings(kind, NULL));
   info = list_add(info, "title", mi_node_string(pool, title));
+  mi_node *plots = plots_of(kind);
+  if (plots) info = list_add(info, "plots", plots);
   
   // What was done to the counts: before this call, and by it.
   size_t np = f->prior_norm && f->prior_norm->type == MI_T_STRING ? f->prior_norm->n : 0;
   if (np || norm) {
     mi_node *done = mi_node_new(pool, MI_T_STRING, np + (norm ? 1 : 0));
     for (size_t k = 0; k < np; k++) done->v.s[k] = mi_pool_string(pool, f->prior_norm->v.s[k]);
-    if (norm) done->v.s[np] = norm; // # nocov: no native function has a `norm` argument yet
+    if (norm) done->v.s[np] = norm;
     info = list_add(info, "norm", done);
   }
   
   mi_node *step = list_add(NULL, "fn", mi_node_string(pool, f->fn));
-  if (f->kept)    step = list_add(step, "args",    f->kept);
-  if (f->omitted) step = list_add(step, "omitted", f->omitted);
-  if (f->inputs)  step = list_add(step, "inputs",  f->inputs);
+  if (f->kept && !f->kept_last) step = list_add(step, "args", f->kept);
+  if (f->omitted)               step = list_add(step, "omitted", f->omitted);
+  if (f->inputs)                step = list_add(step, "inputs",  f->inputs);
+  if (f->kept &&  f->kept_last) step = list_add(step, "args", f->kept);
   mi_node *history = f->prior ? mi_result_node(f->prior) : NULL;
   info = list_add(info, "history", list_add(history, NULL, step));
   mi_node_set_attr(pool, x, ".mieco", info);

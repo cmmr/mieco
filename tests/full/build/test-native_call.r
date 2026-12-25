@@ -1,28 +1,23 @@
 # The functions as the C core runs them by name (native_call(), R/native_call.r)
 # against the R functions: the same object, `.mieco` and all, the same errors
 # and the same warnings (plans/core_call.md, "Parity is the test").
-# native_agrees() is in helper.r.
+# native_agrees() and native_differ() are in helper.r. Here: the frame of a
+# call, and the alpha diversity metrics; test-native_beta.r has the distances.
 
-fns   <- native_functions()
-treed <- fns[vapply(fns, function (fn) 'tree' %in% names(formals(fn)), NA)]
-
-# The cases of `cases` (lists of a function and its arguments) in which the
-# two differ, for a message.
-differ <- function (cases) {
-  ok <- vapply(cases, function (case) native_agrees(case[[1L]], case[-1L]), NA)
-  names(cases)[!ok]
-}
+all_fns <- native_functions()
+fns     <- intersect(all_fns, METRICS$id[METRICS$div == 'alpha'])
+treed   <- fns[vapply(fns, function (fn) 'tree' %in% names(formals(fn)), NA)]
 
 
 # What the core says of itself ===============================================
 
 expect_identical(native_version(), as.character(utils::packageVersion('mieco')))
 expect_true(all(c('shannon', 'ace', 'hill') %in% fns))
-expect_false(anyDuplicated(fns) > 0L)
+expect_false(anyDuplicated(all_fns) > 0L)
 expect_error(native_call('no_such'), 'mieco\'s core has no function "no_such".', fixed = TRUE)
 
 # Its tables are R's: each function's arguments, with their defaults, ...
-for (fn in fns) {
+for (fn in all_fns) {
   own  <- native_call('.args', name = fn)
   fmls <- formals(get(fn))
   expect_identical(own$name, names(fmls), info = fn)
@@ -46,7 +41,7 @@ for (k in seq_along(own$name)) {
 # ... and the metrics' names.
 own <- native_call('.metrics')
 expect_identical(own$name, METRICS$name[match(own$id, METRICS$id)])
-expect_true(all(intersect(fns, METRICS$id) %in% own$id))
+expect_true(all(intersect(all_fns, METRICS$id) %in% own$id))
 
 
 # Objects through nodes and back =============================================
@@ -105,6 +100,23 @@ expect_identical(
 expect_identical(call_outcome(native_call('.fail', how = 'error'))$error, c('simpleError', 'error', 'condition'))
 expect_warning(native_call('.fail', how = 'warning'), '`how` asked for a warning.', fixed = TRUE)
 
+# A warning with a class and samples, one of them without a name; and a
+# message, printed as say_auto() prints it.
+expect_identical(
+  call_outcome(native_call('.fail', how = 'class_warning'))$warnings,
+  list(list(c('mieco_test_warning', 'mieco_warning', 'warning', 'condition'), '`how` asked for a warning of a class.', samples = c('S1', NA))) )
+expect_identical(
+  call_outcome(native_call('.fail', how = 'message'))$messages,
+  list(list(c('mieco_auto', 'message', 'condition'), list(
+    message = 'how = 2: it was asked for.', call = NULL, fn = '.fail', arg = 'how', value = 2L, columns = NULL ))) )
+expect_identical(utils::capture.output(native_call('.fail', how = 'message')), c('how = 2: it was asked for.', '[1] TRUE'))
+expect_silent(suppressMessages(native_call('.fail', how = 'message')))
+
+# What the core has no way to do, though the arguments are valid.
+expect_identical(
+  call_outcome(native_call('.fail', how = 'not_native'))[1:3],
+  list(error = c('mieco_not_native', 'mieco_error', 'error', 'condition'), message = '`how` asked for what the core lacks.', arg = 'how') )
+
 # R checks a call's arguments before the function runs; here the core does.
 expect_identical(call_outcome(native_call('shannon', counts = counts, foo = 1))$message, '`shannon()` has no argument `foo`.')
 expect_identical(call_outcome(native_call('shannon', counts = counts, foo = 1))$arg, 'foo')
@@ -149,12 +161,12 @@ for (fn in fns) {
     cases[[paste(t, 'default')]] <- list(fn, counts = tables[[t]])
     cases[[paste(t, 'margin')]]  <- c(list(fn, counts = tables[[t]], margin = 2L), mine)
   }
-  expect_identical(differ(cases), character(0), info = fn)
+  expect_identical(native_differ(cases), character(0), info = fn)
 }
 
 # Orders in titles, as format() writes them.
 q <- c(0, 0.1, 1/3, 1, 2.5, 1e5, 123456, 1234567.8, 1e-5, 0.00012345, 1e15, 1e-120, Inf, 0.1 + 0.2)
-expect_identical(differ(lapply(stats::setNames(q, q), function (v) list('hill', counts = counts, q = v))), character(0))
+expect_identical(native_differ(lapply(stats::setNames(q, q), function (v) list('hill', counts = counts, q = v))), character(0))
 
 # The same for any number of threads.
 for (fn in setdiff(fns, treed)) expect_identical(
@@ -178,7 +190,7 @@ cases$kept    <- list('hill', counts = counts, q = c(order = 1), margin = c(m = 
 cases$default <- list('hill', counts = counts, q = 2L, margin = 1)
 cases$classed <- list('hill', counts = counts, q = structure(1, class = 'mine'))
 cases$omit    <- list('chao1', counts = stats::na.omit(c(4, 2, NA)))
-expect_identical(differ(cases), character(0))
+expect_identical(native_differ(cases), character(0))
 expect_identical(attr(native_call('hill', counts = mieco_in$rarefied, q = 1), '.mieco')$norm, 'rarefy')
 
 # What history keeps of an argument, and of which it only has the name (the
@@ -201,7 +213,7 @@ for (fn in c('ace', 'chao1', 'fisher', 'hill'))
     # (R's own call goes on with a missing `cutoff`: see below.)
     vals  <- bad[setdiff(names(bad), if (a == 'cutoff') 'big')]
     cases <- lapply(vals, function (v) c(list(fn, counts = counts), stats::setNames(list(v), a)))
-    expect_identical(differ(cases), character(0), info = paste(fn, a))
+    expect_identical(native_differ(cases), character(0), info = paste(fn, a))
   }
 
 # A `cutoff` that no integer holds is refused, where ace() warns and then
@@ -239,7 +251,7 @@ if (!is.null(tables$slam)) {
 }
 for (fn in c('shannon', 'chao1')) for (margin in 1:2)
   expect_identical(
-    differ(lapply(worse, function (x) c(list(fn), list(counts = x), list(margin = margin)))),
+    native_differ(lapply(worse, function (x) c(list(fn), list(counts = x), list(margin = margin)))),
     character(0), info = paste(fn, margin) )
 
 # Nodes have no complex numbers, so such a table is refused as others are.
@@ -299,7 +311,7 @@ for (fn in treed) {
   cases$both    <- list(fn, counts = structure(shuffled, tree = tree), tree = star)
   cases$number  <- list(fn, counts = `colnames<-`(counts, 1:5), tree = numbered)
   cases$null    <- list(fn, counts = shuffled, tree = NULL)
-  expect_identical(differ(cases), character(0), info = fn)
+  expect_identical(native_differ(cases), character(0), info = fn)
   expect_identical(
     native_call(fn, counts = big_mtx, tree = tree, cpus = 1L),
     native_call(fn, counts = big_mtx, tree = tree, cpus = 2L), info = fn )
@@ -333,7 +345,7 @@ broken <- list(
 for (margin in 1:2) {
   x <- if (margin == 1L) counts else t(counts)
   expect_identical(
-    differ(lapply(broken, function (tr) c(list('faith', counts = x), list(tree = tr), list(margin = margin)))),
+    native_differ(lapply(broken, function (tr) c(list('faith', counts = x), list(tree = tr), list(margin = margin)))),
     character(0), info = margin )
   expect_true(native_agrees('faith', list(counts = unname(x), tree = tree, margin = margin)))
 }
