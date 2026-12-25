@@ -19,7 +19,7 @@ random_call <- function () {
   if (runif(1) < 0.8) colnames(x) <- pick(c('shannon', 'observed', 'a', 'b', 'c'), m)
 
   # A grouping of k levels, of any type.
-  group <- function (k = pick(1:5)) {
+  group <- function (k = pick(c(1:5, 2:4))) {
     g <- sample.int(k, n, replace = TRUE)
     g <- switch(pick(1:7),
       g, g / 3, letters[g], factor(letters[g], levels = letters[6:1]), g > 1, factor(letters[g], levels = sample(letters[1:k]), ordered = TRUE), as.Date('2024-02-28') + g)
@@ -38,7 +38,7 @@ random_call <- function () {
   if (runif(1) < 0.8) args <- c(args, list(groups = pick(c('g', 'h')), data = data))
   else                args <- c(args, list(groups = data$g))
   named <- function (nm) if (!is.null(args$data) && runif(1) < 0.8) nm else data[[nm]]
-  if (runif(1) < 0.5) args$pairwise <- TRUE
+  if (runif(1) < 0.75) args$pairwise <- TRUE
   if (isTRUE(args$pairwise) && runif(1) < 0.5) args$p_adjust <- pick(stats::p.adjust.methods)
   if (runif(1) < 0.3) {
     args$split <- named('s')
@@ -72,8 +72,8 @@ for (batch in 1:30) {
     kinds[[if (is.null(o$error)) 'result' else 'error']] <- kinds[[if (is.null(o$error)) 'result' else 'error']] + 1L
   }
 }
-# Most of them run.
-expect_true(kinds[['result']] > kinds[['error']] && kinds[['error']] > 20L)
+# (Of 600 of them.) Most give a result.
+expect_true(kinds[['result']] > kinds[['error']] && kinds[['error']] > 20L, info = kinds)
 
 
 # Many metrics and samples, and any number of threads.
