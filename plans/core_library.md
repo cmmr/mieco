@@ -983,9 +983,15 @@ For the owner; none is settled.
   2. **Long sums (sum, mean, variance) are compensated** (Neumaier's,
      in doubles): the same on every platform, and at least as accurate
      as R's extended sums.
-  3. **A function call inside a formula (`log(age)`, `poly(ph, 2)`) is
-     an input error in every binding, R included**, which says to
-     transform the column first. Breaking for R users who write them.
+  3. **A formula may call the functions that the core defines and
+     runs** (amended the same day; first answered "an error everywhere"):
+     "so that formulas can be used identically through any language
+     binding - R, Python, or cli". R does not evaluate them: the core
+     does, for every binding, with R's column names. A call to a
+     function the core hasn't is an input error everywhere, R included.
+     The set starts from what mieco's own formulas use: `log()` and its
+     kin, arithmetic in `I()`, `scale()`, `poly()`; splines when they can
+     be held to R's.
   4. **One rule for factors, before release:** a text column's levels
      are sorted by code point everywhere (no locale), and ordered
      factors get treatment contrasts everywhere.
