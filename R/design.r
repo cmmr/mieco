@@ -1138,10 +1138,10 @@ name_list <- function (x, max = 5) {
 #------------------------------------------------------------------------------
 condition_basis <- function (z, tol = 1e-7) {
   if (is.null(z) || ncol(z) == 0) return(NULL)
-  qz   <- qr(z, tol = tol)
+  qz   <- la_qr(z, tol)
   rank <- qz$rank
   if (rank == 0) return(NULL)
-  q <- qr.Q(qz)[, seq_len(rank), drop = FALSE]
+  q <- la_qr_q(qz)
   attr(q, 'z') <- z[, qz$pivot[seq_len(rank)], drop = FALSE]
   q
 }
@@ -1169,15 +1169,15 @@ design_basis <- function (x, qz = NULL, tol = 1e-7) {
     return(list(cols = matrix(0, n, 0), keep = integer(0), rank = 0L))
 
   if (is.null(qz)) {
-    qx   <- qr(x, tol = tol)
+    qx   <- la_qr(x, tol)
     rank <- qx$rank
     keep <- qx$pivot[seq_len(rank)]
-    cols <- qr.Q(qx)[, seq_len(rank), drop = FALSE]
+    cols <- la_qr_q(qx)
   }
   else {
     zk   <- attr(qz, 'z')
     pz   <- ncol(zk)
-    qx   <- qr(cbind(zk, x), tol = tol)
+    qx   <- la_qr(cbind(zk, x), tol)
     rank <- qx$rank - pz
     keep <- qx$pivot[pz + seq_len(rank)] - pz
     cols <- x[, keep, drop = FALSE]

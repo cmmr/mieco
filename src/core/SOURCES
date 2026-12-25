@@ -84,6 +84,10 @@ lanczos.c
 lda.c
 lefse.c
 limma.c
+linalg_eigen.c
+linalg_glm.c
+linalg_qr.c
+linalg_solve.c
 linda.c
 lmm_slopes.c
 log_ratio.c
@@ -144,6 +148,7 @@ replace_zeros.c
 rng_binomial.c
 rng_dist.c
 root_midpoint.c
+root_min.c
 rpca.c
 rpca_joint.c
 rpca_phylo.c

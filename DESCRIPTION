@@ -61,6 +61,10 @@ Authors@R: c(
       role    = "cph",
       comment = "exp() and powf(), ported from Arm's Optimized Routines"),
     person(
+      "LAPACK authors",
+      role    = "cph",
+      comment = "The University of Tennessee and The University of Tennessee Research Foundation, The University of California Berkeley, The University of Colorado Denver: linear solves, Cholesky factors and symmetric eigenvalues, ported from LAPACK and its reference BLAS"),
+    person(
       "Raes Lab",
       role    = c("ctb", "cph"),
       comment = "quantitative microbiome profiling, following 'QMP.R'"),

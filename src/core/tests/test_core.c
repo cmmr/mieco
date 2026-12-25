@@ -15,6 +15,7 @@
 #include "hclust.h"
 #include "clust.h"
 #include "hclust_values.h"
+#include "linalg.h"
 
 #include <stdio.h>
 
@@ -1205,6 +1206,204 @@ static void test_taxa (void) {
 }
 
 
+//======================================================
+// Linear algebra, model fits and searches (linalg.h),
+// against R 4.3.3's results on the reference BLAS. All
+// but the last two groups are sums, products, quotients
+// and square roots, which IEEE 754 rounds one way: the
+// same bits on every platform, or a compiler has fused
+// or reordered something.
+//======================================================
+static int same_bits (const double *a, const double *b, int n) {
+  for (int i = 0; i < n; i++) if (!(a[i] == b[i])) {
+    fprintf(stderr, "  value %d: %.17g, not %.17g\n", i, a[i], b[i]);
+    return 0;
+  }
+  return 1;
+}
+static int within (const double *a, const double *b, int n, double tol) {
+  for (int i = 0; i < n; i++) if (!(fabs(a[i] - b[i]) <= tol * (1 + fabs(b[i])))) {
+    fprintf(stderr, "  value %d: %.17g, not %.17g\n", i, a[i], b[i]);
+    return 0;
+  }
+  return 1;
+}
+
+static double cubic   (double x, void *n) { ++*(int *) n; return x * x * x - 2 * x - 5; }
+static double quartic (double x, void *n) { ++*(int *) n; double t = x * x - 2; return t * t - x / 3; }
+
+static void test_linalg_inner (void) {
+
+  // An intercept, two groups, a column that depends on them, and a number.
+  double X[40] = { 1,1,1,1,1,1,1,1,  0,0,1,1,0,0,1,1,  1,0,0,2,1,3,0,1,  0,0,0,0,0,0,0,0,
+                   0.1,1.7,-0.6,2.9,0.4,-1.3,0.8,3.3 };
+  for (int i = 0; i < 8; i++) X[24 + i] = X[8 + i] * 2 - X[16 + i] + 1;
+  const double y[8] = { 1.25, -0.5, 3.75, 0.1, 2.2, 1.9, -1.1, 0.7 };
+  static const double qr_all[] = {
+    -2.8284271247461903, 0.35355339059327373, 0.35355339059327373,
+    0.35355339059327373, 0.35355339059327373, 0.35355339059327373,
+    0.35355339059327373, 0.35355339059327373, -1.4142135623730949,
+    1.4142135623730951, -0.44590290622280609, -0.44590290622280609,
+    0.26120387496374137, 0.26120387496374137, -0.44590290622280609,
+    -0.44590290622280609, -2.8284271247461898, -0.70710678118654702,
+    2.7386127875258306, -0.3273360197140579, -0.022149962950631038,
+    -0.75244670629085242, 0.40296072362616359, 0.037812351956052828,
+    -2.5809397513308983, 1.9445436482630056, -0.082158383625774656,
+    -3.821092775633693, -0.033786046349551076, -0.69013203256289424,
+    0.055350218533371132, 0.60388977775263297, -2.8284271247461898,
+    3.5355339059327373, -2.738612787525831, -3.5466213615542528e-16,
+    -4.2664566391721419e-16, 0.9272021321844186, -0.074363800286778012,
+    -0.095725785069211825 };
+  static const double qraux[] = {
+    1.3535533905932737, 1.2612038749637413, 1.4029607236261636,
+    1.3934841424210869, 1.3544048607912413 };
+  static const double coef[] = {
+    1.1484210286001288, 0.62023212277908069, 0.16732331101712811, -99,
+    -0.64477852165128502 };
+  static const double resid[] = {
+    -0.0012664874521288727, -0.55229754179294432, 1.5944797356300187,
+    -0.13344206062473934, 1.1421670690432568, -0.58860303979818362,
+    -2.3528303340581815, 0.8917926590529025 };
+  static const double effects[] = {
+    -2.9344931419241718, -0.4949747468305834, 0.51120772033815487,
+    2.463758550965498, 1.2788707044770562, 0.27588131970416985,
+    -2.9495948354772166, 0.65998484407282465 };
+  la_qr_t q;
+  CHECK(la_qr_new(&q, X, 8, 5, 1e-7) == LA_OK);
+  CHECK(q.rank == 4 && q.pivot[2] == 2 && q.pivot[3] == 4 && q.pivot[4] == 3);
+  CHECK(same_bits(q.qr, qr_all, 40));
+  CHECK(same_bits(q.qraux, qraux, 5));
+  double b[5], e[8], r[8], f[8];
+  CHECK(la_lm_fit(&q, y, -99, b, e, r, f) == LA_OK);
+  CHECK(same_bits(b, coef, 5) && same_bits(r, resid, 8) && same_bits(e, effects, 8));
+  double bad[4] = { 1, 2, NAN, 1 };
+  CHECK(la_qr_new(&q, bad, 2, 2, 1e-7) == LA_NOT_FINITE);
+
+  // X'X of the independent columns, and that less 3, which is indefinite.
+  static const double chol_S[] = {
+    2.8284271247461903, 0, 0, 0, 1.4142135623730949, 1.4142135623730951, 0,
+    0, 2.8284271247461898, -0.7071067811865468, 2.738612787525831, 0,
+    2.5809397513308983, 1.9445436482630056, -0.082158383625775419,
+    3.8210927756336925 };
+  static const double inv_S[] = {
+    0.46305269706464824, -0.30888253457299542, -0.16720602252167399,
+    -0.017978528500248298, -0.30888253457299542, 0.660011757386892,
+    0.06387228966548511, -0.09314590003938153, -0.16720602252167399,
+    0.06387228966548511, 0.13339497400247699, 0.0020546889714569581,
+    -0.017978528500248298, -0.09314590003938153, 0.0020546889714569581,
+    0.068489632381898202 };
+  static const double solve_A[] = {
+    1.4249925328554358, -7.15516726403823, -0.73747386499402612,
+    1.0971102150537633 };
+  static const double values_A[] = {
+    24.898132294957204, 13.512674239521276, 2.2918292268591567,
+    0.34736423866236171 };
+  static const double values_40[] = {
+    5.1537747685785185, 1.3195477165373621, 5.1017011047189035e-17,
+    -1.2133880493277573, -1.6060442794416514 };
+  static const double vec_A[] = {
+    0.28075666324308712, 0.13891538656633962, 0.32081974604854185,
+    0.89384165374247426, 0.30053144265316156, -0.082553401359148793,
+    0.86547179447189349, -0.39220448859548412, 0.88656916408989561,
+    0.21411597291246781, -0.36873333799490304, -0.17940232127770164,
+    -0.21178211753205467, 0.96334926243959262, 0.10985895034127335,
+    -0.12262766523360713 };
+  static const double d_B[] = {
+    5.6694712280307611, 3.7961204180969901, 1.5800524566730327 };
+  double Z[32], S[16], A[16], R[16], I[16];
+  int    at = 0;
+  memcpy(Z, X, 24 * sizeof(double));
+  memcpy(Z + 24, X + 32, 8 * sizeof(double));
+  la_crossprod(Z, 8, 4, Z, 4, S);
+  memcpy(R, S, sizeof S);
+  CHECK(la_chol(R, 4, &at) == LA_OK && same_bits(R, chol_S, 16));
+  CHECK(la_chol2inv(R, 4, 4, I, &at) == LA_OK && same_bits(I, inv_S, 16));
+  for (int i = 0; i < 16; i++) A[i] = S[i] - 3;
+  double T[16], v[4] = { 1, -2, 0.5, 4 }, work[4 * 40], rcond;
+  int    iwork[8];
+  memcpy(T, A, sizeof A);
+  CHECK(la_solve(T, 4, v, 1, DBL_EPSILON, &rcond, work, iwork, &at) == LA_OK);
+  CHECK(same_bits(v, solve_A, 4) && rcond == 0.0080800465206023724);
+  double neg[4] = { 1, 2, 2, 1 }, sing[4] = { 1, 2, 2, 4 };
+  CHECK(la_chol(neg, 2, &at) == LA_NOT_POSDEF && at == 2);
+  CHECK(la_solve(sing, 2, v, 1, DBL_EPSILON, NULL, work, iwork, &at) == LA_SINGULAR && at == 2);
+  double H[144], hv[12] = { 1 };
+  int    hi[24];
+  for (int j = 0; j < 12; j++) for (int i = 0; i < 12; i++) H[12 * j + i] = 1.0 / (i + j + 1);
+  CHECK(la_solve(H, 12, hv, 1, DBL_EPSILON, &rcond, work, hi, &at) == LA_RCOND && rcond > 2e-17 && rcond < 3e-17);
+
+  // Eigenvalues: 4 x 4, and 40 x 40, which is reduced in blocks.
+  double val[40], vec[16], *W = (double *) mi_alloc(la_eigenvalues_wlen(40), sizeof(double));
+  memcpy(T, A, sizeof A);
+  CHECK(la_eigenvalues(T, 4, val, W) == LA_OK && same_bits(val, values_A, 4));
+  double *E = (double *) mi_alloc(1600, sizeof(double));
+  for (int j = 1; j <= 40; j++) for (int i = 1; i <= 40; i++) E[40 * (j - 1) + i - 1] = (double) ((i * j) % 7) / (i + j);
+  CHECK(la_eigenvalues(E, 40, val, W) == LA_OK);
+  double some[5] = { val[0], val[1], val[19], val[38], val[39] };
+  CHECK(same_bits(some, values_40, 5));
+
+  // Vectors, by the sign rule.
+  CHECK(la_eigen(A, 4, val, vec, W) == LA_OK);
+  CHECK(within(val, values_A, 4, 1e-14) && within(vec, vec_A, 16, 1e-13));
+  double B[24], d[3], u[24], w3[9];
+  memcpy(B, X, 8 * sizeof(double));
+  memcpy(B + 8, X + 16, 8 * sizeof(double));
+  memcpy(B + 16, X + 32, 8 * sizeof(double));
+  CHECK(la_svd(B, 8, 3, d, u, w3) == LA_OK && within(d, d_B, 3, 1e-14));
+  for (int j = 0; j < 3; j++) for (int i = 0; i < 8; i++) {
+    double s = 0;
+    for (int k = 0; k < 3; k++) s += u[8 * k + i] * d[k] * w3[3 * k + j];
+    CHECK(fabs(s - B[8 * j + i]) < 1e-14);
+  }
+
+  // R's sum(), in 80 bits.
+  const double add[9] = { 1e16, 1, 0.1, -1e16, 1e-17, 0.3, 0x1p-60, 1, -1 };
+  CHECK(la_sum(add, 9) == 1.399609375);
+
+  // glm.fit(): exp() and log() differ in the last bit between platforms.
+  static const double g_coef[] = {
+    2.9899600757814975, -1.0232465867676084, -0.24097206338349239 };
+  static const double g_mu[] = {
+    0.87463928813959135, 0.9358545896178474, 0.96559502407957487,
+    0.4861655116646531, 0.86649583928776586, 0.67556934582530892,
+    0.94252337762256566, 0.763417066595938 };
+  static const double h_coef[] = {
+    0.04380800888614584, 2.1427565024949842 };
+  const double z[8]  = { 0, 1, 1, 0, 1, 1, 0, 1 }, pw[8] = { 1, 2, 1, 1, 3, 1, 0, 2 };
+  const double of[8] = { 0, 0.1, 0.2, -0.3, 0, 0.5, 0, 0 };
+  double   mu[8], eta[8];
+  la_glm_t g;
+  memset(&g, 0, sizeof g);
+  g.family = &la_binomial_logit;
+  g.x = B; g.y = z; g.weights = pw; g.offset = of; g.n = 8; g.p = 3; g.coef = b; g.mu = mu; g.eta = eta;
+  double *gw = (double *) mi_alloc(la_glm_wlen(8, 3), sizeof(double));
+  CHECK(la_glm_fit(&g, gw, iwork) == LA_OK && g.converged && g.iter == 5);
+  CHECK(within(b, g_coef, 3, 1e-12) && within(mu, g_mu, 8, 1e-13));
+  const double dev1 = 8.5440202425788794, dev2 = 1.2183763312064189;
+  CHECK(within(&g.deviance, &dev1, 1, 1e-13));
+  const double gy[8] = { 0.3, 0.2, 1.9, 2.2, 5, 3.1, 9, 14 }, start[2] = { 1, 1 };
+  const double gx[16] = { 1,1,1,1,1,1,1,1, 0.1, 0.2, 0.5, 1, 2, 2.5, 4, 7 };
+  memset(&g, 0, sizeof g);
+  g.family = &la_gamma_identity;
+  g.x = gx; g.y = gy; g.start = start; g.n = 8; g.p = 2; g.coef = b; g.mu = mu; g.eta = eta;
+  CHECK(la_glm_fit(&g, gw, iwork) == LA_OK && g.converged && g.iter == 5);
+  CHECK(within(b, h_coef, 2, 1e-12) && within(&g.deviance, &dev2, 1, 1e-13));
+
+  // uniroot() and optimize(): as many calls as R makes, less its last.
+  la_root_t root;
+  int       calls = 0, extra = 0;
+  la_uniroot(cubic, &calls, 2, 3, cubic(2, &extra), cubic(3, &extra), 1e-12, 1000, &root);
+  CHECK(root.root == 2.0945514815423265 && root.iter == 8 && root.estim_prec == 5.0093262871087063e-13 && calls == 8);
+  calls = 0;
+  CHECK(la_optimize(quartic, &calls, 0, 3, 1e-9) == 1.4346037944208505);
+}
+
+static void test_linalg (void) {
+  if (MI_GUARD()) test_linalg_inner();
+  CHECK(mi_end() == MI_OK);
+}
+
+
 int main (void) {
   test_guard();
   test_x87();
@@ -1223,6 +1422,7 @@ int main (void) {
   test_beta();
   test_hclust();
   test_taxa();
+  test_linalg();
   stop_thread_pool();
   if (n_fail) {
     fprintf(stderr, "%d check(s) failed\n", n_fail);

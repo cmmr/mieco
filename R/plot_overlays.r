@@ -123,7 +123,7 @@ plot_trob <- function (Z, nu = 5, tol = 0.01, maxit = 25L) {
   for (it in seq_len(maxit)) {
     D    <- sweep(Z, 2L, mu)
     wold <- w
-    w    <- (nu + p) / (nu + rowSums((D %*% solve(V)) * D))
+    w    <- (nu + p) / (nu + rowSums((D %*% la_inverse(V)) * D))
     S    <- crossprod(D * sqrt(w)) / m
     mu   <- colSums(w * Z) / sum(w)
     if (it > 1L && max(abs(w - wold)) < tol) break
@@ -148,7 +148,7 @@ plot_ehull_fit <- function (Z, tol = 0.01, maxit = 5000L) {
     ctr <- colSums(u * Z)
     D   <- sweep(Z, 2L, ctr)
     S   <- crossprod(D * sqrt(u))
-    d2  <- rowSums((D %*% solve(S)) * D)
+    d2  <- rowSums((D %*% la_inverse(S)) * D)
     if (max(d2) - p <= tol) break
     u   <- u * d2 / p
   }
@@ -161,7 +161,7 @@ plot_ehull_fit <- function (Z, tol = 0.01, maxit = 5000L) {
 plot_cov_ok <- function (S) {
   if (!all(is.finite(S))) return (FALSE)
   if (length(S) == 1L) return (S[[1]] > 0)
-  ev <- eigen(S, symmetric = TRUE, only.values = TRUE)$values
+  ev <- la_eigenvalues(S)
   ev[[1]] > 0 && ev[[2]] > ev[[1]] * 1e-10
 }
 
@@ -208,7 +208,7 @@ plot_ellipse <- function (Z, kind, conf_level, w = NULL) {
 
   sw2 <- if (is.null(w) || kind %in% c('data_t', 'ehull')) 1 / m else sum((w / sum(w)) ^ 2)
   r2  <- plot_ellipse_r2(m, kind, conf_level, 2L, sw2)
-  R   <- chol(mo$cov)
+  R   <- la_chol(mo$cov)
   th  <- seq(0, 2 * pi, length.out = 201L)[-201L]
   U   <- cbind(cos(th), sin(th))
   xy  <- sweep(sqrt(r2) * U %*% R, 2L, mo$center, '+')

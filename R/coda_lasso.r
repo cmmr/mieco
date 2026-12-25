@@ -682,7 +682,7 @@ cl_given <- function (given, data, idx, labels, n) {
 # The covariates of the kept samples, without aliased columns (as lm()).
 cl_given_matrix <- function (gm, keep) {
   Z <- gm$mm[keep, , drop = FALSE]
-  q <- qr(cbind(1, Z))
+  q <- la_qr(cbind(1, Z))
   if (q$rank < ncol(Z) + 1L) {
     piv  <- q$pivot[seq_len(q$rank)]
     kept <- sort(piv[piv > 1L]) - 1L
@@ -844,11 +844,11 @@ cl_zs_lambda_max <- function (L, y, Z, binom, alpha, standardize, zero_sum) {
   D <- if (is.null(Z)) matrix(1, n, 1) else cbind(1, Z)
   if (binom) {
     mu <- if (is.null(Z)) rep(mean(y), n) else
-      suppressWarnings(stats::glm.fit(D, y, family = stats::binomial())$fitted.values)
+      la_logistic_fit(D, y)$fitted.values
     res <- (y - mu) / n
   }
   else {
-    res <- if (is.null(Z)) y - mean(y) else stats::lm.fit(D, y)$residuals
+    res <- if (is.null(Z)) y - mean(y) else la_lm_fit(D, y)$residuals
     res <- res / n
   }
   a <- if (alpha == 0) 0.01 else alpha
@@ -883,8 +883,7 @@ cl_pairwise <- function (L, y, Z, fold, K, binom, alpha, lambda, n_lambdas, lmr,
   cov <- NULL
   if (!is.null(Z)) {
     D <- cbind(1, Z)
-    m0 <- if (binom) suppressWarnings(stats::glm.fit(D, y, family = stats::binomial()))
-          else stats::lm.fit(D, y)
+    m0 <- if (binom) la_logistic_fit(D, y) else la_lm_fit(D, y)
     cov <- m0$coefficients
     names(cov) <- c('(Intercept)', colnames(Z))
     off <- drop(D %*% cov)
@@ -980,8 +979,7 @@ cl_pairwise <- function (L, y, Z, fold, K, binom, alpha, lambda, n_lambdas, lmr,
 cl_pw_lambda_max <- function (L, y, off, binom, alpha, standardize) {
   n <- nrow(L)
   if (binom) {
-    b <- suppressWarnings(stats::glm.fit(matrix(1, n, 1), y, offset = off,
-                                         family = stats::binomial())$coefficients)
+    b <- la_logistic_fit(matrix(1, n, 1), y, off)$coefficients
     r <- y - stats::plogis(off + b)
   }
   else {
