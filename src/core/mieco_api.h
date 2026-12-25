@@ -39,7 +39,13 @@ extern "C" {
 //   a factor      an integer node (from 1) with `levels`
 //                 and class "factor"
 //   a table       a list of columns with `names`,
-//                 `row.names` and class "data.frame"
+//                 `row.names` and class "data.frame":
+//                 text for rows with names, else
+//                 integers 1 .. n. Sample metadata is
+//                 one: frame_data.h says what its
+//                 columns can be
+//   dates         a double node of days since 1970,
+//                 of class "Date"
 //   distances     a double node of class "dist", the
 //                 lower triangle column by column, with
 //                 `Size` and `Labels`
@@ -171,6 +177,10 @@ const char *mieco_error_sample(void);   // NULL if none
 // What kind of input error, for those that have a name of their own, which
 // is the condition class R gives them ("mieco_norm_error"); else NULL.
 const char *mieco_error_class(void);
+// Its fields, as a list with names: `arg`, `samples` (all of them: names, or
+// positions from 1) and `columns` (of the metadata), those that it has; NULL
+// for an error with no more than an argument and a sample.
+const mi_node *mieco_error_fields(void);
 
 // The same without the guard, for a binding whose hooks leave the call on
 // an error (mi_hooks_t in mieco_core.h). The result is made in `pool`, or

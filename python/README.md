@@ -19,6 +19,9 @@ others, use the R package or its command line, whose results Python reads.
   `clust="average"`, another of R's `hclust()` methods or `"pcoa"` puts the
   samples in the order of that clustering, as in R; `.attrs["order"]` has
   each one's place in the input (from 1).
+- tests of alpha diversity: `alpha_wilcoxon()`, `alpha_ttest()` and
+  `alpha_kruskal()`, with their pairwise, paired and stratified forms and
+  `split=`; see "Sample metadata".
 
 ## Install
 
@@ -67,14 +70,31 @@ history along. Distances are in the order
 of SciPy's condensed form, so `d.values` goes into
 `scipy.cluster.hierarchy.linkage()` as it is.
 
+## Sample metadata
+
+```python
+meta = pd.DataFrame({"site": ["gut", "skin", ...], "subject": [1, 1, 2, ...]}, index=samples)
+h = mieco.shannon(counts)
+mieco.alpha_wilcoxon(h, "site", meta)                         # a column of `data`,
+mieco.alpha_wilcoxon(h, meta["site"])                         # or its values
+mieco.alpha_wilcoxon(h, "site", {".sample": samples, "site": sites})   # without pandas
+r = mieco.alpha_kruskal(h, "site", meta, split="season")      # a test in each season
+r.to_frame()
+```
+
+Samples are matched to the metadata by name when both have names (a Series'
+or a DataFrame's index), else in their order. Samples with a missing value in a
+variable that the call uses are left out, with a warning. Text is put in order
+by its characters' codes, as in R's mieco; a categorical column has its own.
+
 ## Errors and warnings
 
 | | |
 |:--|:--|
-| `mieco.InputError` (a `ValueError`) | the data or an argument is wrong; `.arg` and `.sample` say which, when known |
+| `mieco.InputError` (a `ValueError`) | the data or an argument is wrong; `.arg`, `.samples` and `.columns` (of the metadata) say which, when known (`.sample` is the first sample), and `.kind` is R's class for it, when it has one (`"mieco_match_error"`) |
 | `mieco.Error` (a `RuntimeError`) | the computation failed |
 | `mieco.NotNativeError` (a `mieco.Error`) | only R has the function so far (`.fn` is its name), or what a valid argument asks for (`.arg` is that one's name, else `None`) |
-| `mieco.MiecoWarning` | a warning, through Python's `warnings`. Some have a `.kind`, R's class for them (`"mieco_invalid_distances"`), and the `.samples` they are about |
+| `mieco.MiecoWarning` | a warning, through Python's `warnings`. Some have a `.kind`, R's class for them (`"mieco_invalid_distances"`), and the `.samples` they are about. Samples left out for a missing value (`"mieco_na_dropped"`) come with the `.columns` that lack it, `.n_dropped` and `.n_used` |
 
 Where an argument is `"auto"` (its default), mieco says what it chose, such as
 `pseudocount = 0.5: half the smallest value above zero.` That is no warning: it
@@ -100,7 +120,8 @@ What a function is given:
 | another list, a tuple; a dict | a list; a list with names |
 | a 2-d array | a matrix |
 | a DataFrame, where a function takes counts or distances | a matrix with its index and columns as names (none for pandas' own 0, 1, 2, ...) |
-| a DataFrame elsewhere (`data=`) | a data frame. Categorical columns are factors, ordered or not; text, bool, integers and floats as above; dates are an error |
+| a DataFrame elsewhere (`data=`) | a data frame. Categorical columns are factors, ordered or not; dates are dates; text, bool, integers and floats as above; times of day are an error |
+| a dict of columns, for `data=` | a data frame. The samples' names, if any, are the column `".sample"`; otherwise the rows are the samples in their order |
 | a SciPy sparse matrix or array | the Matrix package's `dgCMatrix` |
 | a `mieco.Result` | itself, history included |
 | a function, for `pairs=` | a function: called with the positions of two samples, **from 1**, the lower one first, for each pair in the order of the distances. It returns whether the pair is wanted |

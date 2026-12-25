@@ -65,6 +65,16 @@ static void add_attributes (mi_node *node, SEXP x, const char *const *skip, SEXP
     while (skip && skip[s] && strcmp(skip[s], nm) != 0) s++;
     if (!skip || !skip[s]) mi_node_set_attr(NULL, node, nm, to_node(VECTOR_ELT(att, k), keep));
   }
+  // Row names that are 1 .. n and yet count as names (of head(df), say), which
+  // R tells by the sign of a number that attributes() doesn't give: c(NA, n).
+  mi_node *rn = mi_node_attr(node, "row.names");
+  if (rn && rn->type == MI_T_INTEGER && rn->n && rn->v.i[0] == 1 && inherits(x, "data.frame") &&
+      asInteger(call_r(".row_names_info", x, keep)) > 0) {
+    mi_node *own = mi_node_new(NULL, MI_T_INTEGER, 2);
+    own->v.i[0] = MI_NA_INT;
+    own->v.i[1] = (int) rn->n;
+    if (rn->v.i[rn->n - 1] == (int) rn->n) mi_node_set_attr(NULL, node, "row.names", own);
+  }
 }
 
 // A matrix of the Matrix package: a list of its slots.
@@ -238,19 +248,48 @@ static SEXP from_node (const mi_node *node) {
 
 
 //======================================================
-// mi_message(), as say_auto() (R/conditions.r) says it:
-// signal_line() signals and prints it.
+// The conditions that the core raises with nodes among
+// their fields (r_hooks.c), each made by a function of
+// the package's (R/conditions.r, R/native_call.r).
 //======================================================
+static SEXP text_sexp (const char *s) {
+  return s ? ScalarString(string_elt(s)) : R_NilValue;
+}
+
+static SEXP node_sexp (const mi_node *node) {
+  return node ? from_node(node) : R_NilValue;
+}
+
+// mi_message(): what "auto" chose, as signal_line() signals and prints it; or
+// a line of text, or a message that split_run() passes on, as message() does.
 void mieco_message (const mi_message_t *m) {
   SEXP ns   = PROTECT(R_FindNamespace(PROTECT(mkString("mieco"))));
-  SEXP text = PROTECT(ScalarString(string_elt(m->text)));
-  SEXP cls  = PROTECT(ScalarString(string_elt(m->cls)));
-  SEXP fn   = PROTECT(ScalarString(string_elt(m->fn)));
-  SEXP arg  = PROTECT(ScalarString(string_elt(m->arg)));
-  SEXP val  = PROTECT(from_node(m->value));
-  SEXP call = PROTECT(lang6(install("signal_line"), text, cls, fn, arg, val));
+  SEXP text = PROTECT(text_sexp(m->text));
+  SEXP cls  = PROTECT(text_sexp(m->cls));
+  SEXP fn   = PROTECT(text_sexp(m->fn));
+  SEXP arg  = PROTECT(text_sexp(m->arg));
+  SEXP val  = PROTECT(node_sexp(m->value));
+  SEXP call = PROTECT(lang6(install(m->cls && !m->relayed ? "signal_line" : "native_message"), text, cls, fn, arg, val));
   eval(call, ns);
   UNPROTECT(8);
+}
+
+// mi_raise() and mi_warn(). The first doesn't return.
+void mieco_condition (const mi_condition_t *c, int is_error) {
+  SEXP ns   = PROTECT(R_FindNamespace(PROTECT(mkString("mieco"))));
+  SEXP text = PROTECT(text_sexp(c->text));
+  SEXP cls  = PROTECT(text_sexp(c->cls));
+  SEXP arg  = PROTECT(text_sexp(c->arg));
+  SEXP sam  = PROTECT(node_sexp(c->samples));
+  SEXP col  = PROTECT(node_sexp(c->columns));
+  SEXP num  = PROTECT(allocVector(INTSXP, 2));
+  INTEGER(num)[0] = c->n_dropped;
+  INTEGER(num)[1] = c->n_used;
+  SEXP last = PROTECT(lcons(num, R_NilValue));
+  SEXP call = PROTECT(lcons(install(is_error ? "native_error" : "native_warning"), list5(text, cls, arg, sam, col)));
+  SETCDR(CDDR(CDDR(CDR(call))), last);
+  eval(call, ns);
+  UNPROTECT(10);
 }
 
 
@@ -259,14 +298,28 @@ void mieco_message (const mi_message_t *m) {
 // a named list. sexp_limits: cpu_limits(). Its errors
 // are R's own, raised by the core's hooks (r_hooks.c).
 //======================================================
+typedef struct { const char *fn; const mi_node *args; } mieco_call_t;
+
+static SEXP run_call (void *data) {
+  const mieco_call_t *c = (const mieco_call_t *) data;
+  return from_node(mi_call(c->fn, c->args, NULL));
+}
+
+// However the call ended: none is running, and none waits for an error
+// (mi_try()), which another .Call() could then raise.
+static void end_call (void *data) {
+  (void) data;
+  mi_call_reset();
+}
+
 SEXP C_mieco_call (SEXP sexp_fn, SEXP sexp_args, SEXP sexp_limits) {
   
   mi_call_reset();
   set_cpu_limits(INTEGER(sexp_limits)[0], INTEGER(sexp_limits)[1]);
   
-  SEXP     keep = PROTECT(CONS(R_NilValue, R_NilValue));
-  mi_node *args = to_node(sexp_args, keep);
-  SEXP     res  = from_node(mi_call(CHAR(STRING_ELT(sexp_fn, 0)), args, NULL));
+  SEXP         keep = PROTECT(CONS(R_NilValue, R_NilValue));
+  mieco_call_t c    = { CHAR(STRING_ELT(sexp_fn, 0)), to_node(sexp_args, keep) };
+  SEXP         res  = R_ExecWithCleanup(run_call, &c, end_call, NULL);
   
   UNPROTECT(1);
   return res;

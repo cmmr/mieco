@@ -11,7 +11,7 @@ import warnings
 
 from . import _convert, _core, _schema
 from ._errors import Error, InputError, MiecoWarning, NotNativeError
-from ._node import Node, integers, named_list, pack, unpack
+from ._node import Node, integers, named_list, pack, strings, unpack
 from ._result import Result
 
 OK, ERROR, INPUT_ERROR, INTERRUPT, NO_FUNCTION, NOT_NATIVE = range(6)
@@ -80,15 +80,18 @@ def run(fn, args):
     if turned and done[0] in (ERROR, INPUT_ERROR):
         # Its words may be of rows and columns: those of the caller's table.
         done = run_core(fn, convert(fn, args, specs, turn=False)[0])
-    status, value, message, arg, sample, said = done
+    status, value, message, arg, sample, said, fields, kind = done
 
-    for is_message, text, kind, samples in said:
+    for is_message, text, cls, samples, more in said:
         if is_message:
             log.info("%s", text)
         else:
-            warn(text, kind, samples)
+            more = condition_fields(more)
+            more.pop("arg", None)
+            warn(text, cls, more.pop("samples", samples), **more)
     if status == INPUT_ERROR:
-        raise InputError(message, arg, sample)
+        more = condition_fields(fields)
+        raise InputError(message, arg, sample, more.get("samples"), more.get("columns"), kind)
     if status == NO_FUNCTION:
         raise NotNativeError(fn, _schema.known(fn))
     if status == NOT_NATIVE:
@@ -108,12 +111,28 @@ def run_core(fn, nodes):
         return _core.call(fn, packed)
 
 
-def warn(text, kind=None, samples=None):
+def condition_fields(packed):
+    """What a warning or an error has beside its text: samples and columns as lists of text, counts as int."""
+    if packed is None:
+        return {}
+    node = unpack(packed)
+    out = {}
+    for name, value in zip(node.names or [], node.values):
+        if name in ("n_dropped", "n_used"):
+            out[name] = int(value.values[0])
+        elif value.type == "string":
+            out[name] = list(value.values)
+        else:  # samples without names, by their positions from 1
+            out[name] = [str(v) for v in value.values.tolist()]
+    return out
+
+
+def warn(text, kind=None, samples=None, **more):
     """The warning, at the line that called mieco."""
     level, frame = 2, sys._getframe(1)
     while frame.f_back is not None and frame.f_globals.get("__package__") == __package__:
         level, frame = level + 1, frame.f_back
-    warnings.warn(MiecoWarning(text, kind, samples), stacklevel=level)
+    warnings.warn(MiecoWarning(text, kind, samples, **more), stacklevel=level)
 
 
 # The types of arguments whose table is a matrix; other tables are data frames.
@@ -147,6 +166,13 @@ def convert(fn, args, specs, turn):
         if type in MATRICES:
             node, flip = _convert.argument(name, value, lambda x, t=turn and name == "counts": _convert.matrix(x, t))
             turned = turned or flip
+            if type == "alpha" and node.type in ("integer", "double") and node.dim is None:
+                # A vector is called by its variable's name, which here only a Series has.
+                label = getattr(value, "name", None)
+                if isinstance(label, str) and ".mieco" not in node.attrs:
+                    node.attrs[".label"] = strings([label])
+        elif type == "metadata":
+            node = _convert.argument(name, value, _convert.metadata)
         else:
             node = _convert.argument(name, value, lambda x, t=type: _convert.typed(x, t))
         out[name] = node

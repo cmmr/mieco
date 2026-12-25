@@ -914,7 +914,8 @@ static void test_alpha (void) {
     mi_node *one = NULL, *table = NULL;
     mi_node_set(pool, name, 0, "name", mi_node_string(pool, fn));
     CHECK(mieco_call(".args", name, pool, &table) == MIECO_OK);
-    CHECK(strcmp(mi_node_get(table, "name")->v.s[0], "counts") == 0 && mi_node_get(table, "required")->v.i[0] == 1);
+    if (strcmp(mi_node_get(table, "name")->v.s[0], "counts") != 0) continue;   // Of other data: test_frame().
+    CHECK(mi_node_get(table, "required")->v.i[0] == 1);
     const char *second = mi_node_get(table, "name")->v.s[1];
     if (strcmp(second, "tree") == 0 || strcmp(second, "metric") == 0) continue;   // Below, and test_taxa().
     CHECK(mieco_call(fn, few,  pool, &one) == MIECO_OK);
@@ -2122,6 +2123,148 @@ static void test_text (void) {
 }
 
 
+//======================================================
+// Functions of sample metadata by name (frame_data.h,
+// frame_split.c, call_alpha_tests.c), against R's
+// results: data frames, factors, the rule for missing
+// values, pairs, strata, and a split.
+//======================================================
+static char frame_said[2048];
+
+static void frame_warning (const char *msg) {
+  size_t n = strlen(frame_said);
+  snprintf(frame_said + n, sizeof(frame_said) - n, "W:%s|", msg);
+  const mi_condition_t *c = mi_condition();
+  if (!c || !c->n_used) return;
+  mi_pool *pool   = mi_pool_new();
+  mi_node *fields = mi_condition_fields(pool, c);
+  CHECK(mi_node_get(fields, "samples")->n == 1 && strcmp(mi_node_get(fields, "samples")->v.s[0], "S12") == 0);
+  CHECK(is_string(mi_node_get(fields, "columns"), "two") && mi_node_get(fields, "n_dropped")->v.i[0] == 1 && mi_node_get(fields, "n_used")->v.i[0] == 11);
+  mi_pool_free(pool);
+}
+
+static void frame_message (const mi_message_t *m) {
+  size_t n = strlen(frame_said);
+  snprintf(frame_said + n, sizeof(frame_said) - n, "M:%s|", m->text);
+}
+
+// Row `row` of a table's columns from `from` on, against `n` numbers.
+static int is_row (const mi_node *df, size_t row, size_t from, const double *x, size_t n) {
+  if (!df || df->type != MI_T_LIST || df->n < from + n) return 0;
+  for (size_t k = 0; k < n; k++) {
+    const mi_node *c = df->v.list[from + k];
+    double v = c->type == MI_T_INTEGER ? (c->v.i[row] == MI_NA_INT ? NAN : c->v.i[row]) : c->type == MI_T_DOUBLE ? c->v.d[row] : NAN;
+    if (v != x[k] && !(v != v && x[k] != x[k]) && !(fabs(v - x[k]) <= 1e-14 * fabs(x[k]))) {
+      fprintf(stderr, "  column %d: %.17g, not %.17g\n", (int) (from + k), v, x[k]);
+      return 0;
+    }
+  }
+  return 1;
+}
+
+static mi_node *frame_args (mi_pool *pool, mi_node *x, mi_node *data, const char *groups, const char *arg, mi_node *value) {
+  mi_node *args = mi_node_new(pool, MI_T_LIST, value ? 4 : 3);
+  mi_node_set(pool, args, 0, "x",      x);
+  mi_node_set(pool, args, 1, "groups", mi_node_string(pool, groups));
+  mi_node_set(pool, args, 2, "data",   data);
+  if (value) mi_node_set(pool, args, 3, arg, value);
+  return args;
+}
+
+static void test_frame (void) {
+
+  static const double x[24] = {
+    2.4117647058823528, 4.8235294117647056, 1.2941176470588236, 3.7058823529411766, NAN, 2.5882352941176472, 5, 1.4705882352941178, 3.8823529411764706,
+    0.35294117647058826, 2.7647058823529411, 5.1764705882352944, 1, 2, 3, 4, 0, 1, 2, 3, 4, 0, 1, 2 };
+  static const char *const ids[12] = { "S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "S10", "S11", "S12" }, *const metrics[2] = { "a", "b" };
+  static const char *const two[12] = { "skin", "gut", "skin", "gut", "skin", "gut", "skin", "gut", "skin", "gut", "skin", NULL }, *const levels[3] = { "ear", "mouth", "nose" };
+  static const int dim[2] = { 12, 2 }, site[12] = { 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 1, 1 }, subject[12] = { 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6 };
+
+  mi_hooks_t mine = { .warning = frame_warning, .message = frame_message }, others = { .warning = keep_warning, .message = keep_message };
+  mi_set_hooks(&mine);
+  mi_pool *pool = mi_pool_new(), *copy = mi_pool_new();
+  mi_node *m  = mi_node_wrap(pool, MI_T_DOUBLE, x, 24), *dn = mi_node_new(pool, MI_T_LIST, 2);
+  dn->v.list[0] = strings(pool, 12, ids);
+  dn->v.list[1] = strings(pool, 2, metrics);
+  mi_node_set_attr(pool, m, "dim",      integers(pool, 2, dim));
+  mi_node_set_attr(pool, m, "dimnames", dn);
+  mi_node *data = mi_node_new(pool, MI_T_LIST, 3), *f = integers(pool, 12, site);
+  mi_node_set_attr(pool, f, "levels", strings(pool, 3, levels));
+  mi_node_set_attr(pool, f, "class",  mi_node_string(pool, "factor"));
+  mi_node_set(pool, data, 0, "two",     strings(pool, 12, two));
+  mi_node_set(pool, data, 1, "site",    f);
+  mi_node_set(pool, data, 2, "subject", integers(pool, 12, subject));
+  mi_node_set_attr(pool, data, "row.names", strings(pool, 12, ids));
+  mi_node_set_attr(pool, data, "class",     mi_node_string(pool, "data.frame"));
+
+  mi_node *res = NULL;
+  frame_said[0] = '\0';
+  CHECK(mieco_call("alpha_wilcoxon", frame_args(pool, m, data, "two", NULL, NULL), pool, &res) == MIECO_OK);
+  static const double w1[9] = { 5, 5, 10, 0.4, -0.17647058823529393, -0.17647058823529438, -3.5294117647058822, 2.4117647058823528, 0.69047619047619024 };
+  static const double w2[9] = { 5, 6, 16, 0.53333333333333333, 0.5, 0, -2, 3, 0.97835497835497831 };
+  CHECK(is_row(res, 0, 3, w1, 9) && is_row(res, 1, 3, w2, 9));
+  CHECK(strcmp(frame_said, "W:1 sample with a missing value (NA) in `data` column 'two' was left out: 'S12'. 11 samples remain.|"
+                           "W:Metric \"a\": 1 sample with a missing or non-finite value (NA, NaN, or Inf) was left out of its test.|") == 0);
+  CHECK(mi_node_attr(res, "row.names")->n == 2 && mi_node_inherits(res, "data.frame") && mi_node_inherits(res, "mieco"));
+  CHECK(strcmp(mi_node_attr(res, "contrast")->v.s[0], "gut") == 0 && mi_node_attr(res, "n_samples")->v.i[0] == 11);
+  // (All of it is in the pool: none is of the call's memory.)
+  CHECK(mi_node_identical(mi_node_copy(copy, res), res));
+
+  CHECK(mieco_call("alpha_ttest", frame_args(pool, m, data, "two", NULL, NULL), pool, &res) == MIECO_OK);
+  static const double t1[11] = { 5, 5, 2.5882352941176472, 3.0705882352941174, -0.48235294117647021, -2.839216160665146, 1.8745102783122058,
+                                 -0.47578022161876149, 7.6455181829306333, -0.30090983319499398, 0.64752745165034886 };
+  CHECK(is_row(res, 0, 3, t1, 11));
+  CHECK(is_string(mi_node_get(mi_node_attr(res, ".mieco"), "title"), "Welch t-test of a, b"));
+
+  // Pairs of samples, and strata.
+  frame_said[0] = '\0';
+  mi_node *pairs = mi_node_new(pool, MI_T_LIST, 5), *base = frame_args(pool, m, data, "two", NULL, NULL);
+  for (size_t k = 0; k < 3; k++) mi_node_set(pool, pairs, k, k == 0 ? "x" : k == 1 ? "groups" : "data", base->v.list[k]);
+  mi_node_set(pool, pairs, 3, "subjects",   mi_node_string(pool, "subject"));
+  mi_node_set(pool, pairs, 4, "conf_level", mi_node_double(pool, 0.8));
+  CHECK(mieco_call("alpha_wilcoxon", pairs, pool, &res) == MIECO_OK);
+  static const double p2[7] = { 5, 10, 1, 1, -1.5, 1, 0.75 };
+  CHECK(is_row(res, 1, 3, p2, 7));
+  CHECK(strstr(frame_said, "M:1 subject with a sample in only one of \"gut\" and \"skin\" was left out of the paired test.|") != NULL);
+  CHECK(mieco_call("alpha_wilcoxon", frame_args(pool, m, data, "two", "strata", mi_node_string(pool, "site")), pool, &res) == MIECO_OK);
+  static const double s2[7] = { 5, 6, 16, 0, 0.57692307692307687, 0.5, 1 };
+  CHECK(is_row(res, 1, 3, s2, 7));
+
+  CHECK(mieco_call("alpha_kruskal", frame_args(pool, m, data, "site", "pairwise", mi_node_logical(pool, 1)), pool, &res) == MIECO_OK);
+  static const double k1[6] = { 11, 3, 1.3909090909090907, 2, 0.13909090909090907, 0.49884764751279154 };
+  static const double d4[7] = { 2, 6, 5.5, 6.25, -0.25980762113533162, 0.79501217196423812, 1 };
+  CHECK(is_row(res, 0, 1, k1, 6) && is_row(mi_node_attr(res, "pairwise"), 3, 3, d4, 7));
+
+  // A split: a level that can't be tested, and p-values adjusted over the
+  // others.
+  frame_said[0] = '\0';
+  CHECK(mieco_call("alpha_kruskal", frame_args(pool, m, data, "two", "split", mi_node_string(pool, "site")), pool, &res) == MIECO_OK);
+  CHECK(res && res->n == 10 && mi_node_attr(res, "row.names")->n == 6 && mi_node_attr(res, "fits")->n == 2);
+  static const double none[1] = { NAN }, q3[2] = { 0.083264516663550392, 0.16652903332710089 }, q4[2] = { 0.37582508748869809, 0.75165017497739617 };
+  CHECK(is_row(res, 0, 7, none, 1) && is_row(res, 2, 7, q3, 2) && is_row(res, 3, 7, q4, 2));
+  CHECK(res && res->v.list[9]->v.s[0] && strcmp(res->v.list[9]->v.s[0], "It has one sample, and at least two are needed.") == 0 && !res->v.list[9]->v.s[2]);
+  CHECK(is_string(mi_node_get(mi_node_attr(res, ".mieco"), "title"), "Kruskal-Wallis Test of a, b, Split by site"));
+  CHECK(strstr(frame_said, "|W:In 1 of the 3 levels of 'site' ('mouth'): Metric \"a\": 1 sample with") != NULL);
+  CHECK(mi_node_identical(mi_node_copy(copy, res), res));
+
+  // Errors, with their fields; and one that every level has.
+  CHECK(mieco_call("alpha_kruskal", frame_args(pool, m, data, "nope", NULL, NULL), pool, &res) == MIECO_INPUT_ERROR);
+  CHECK(strcmp(mieco_error(), "`groups` must be the name of a column of `data`, but 'nope' is not one.") == 0 && strcmp(mieco_error_arg(), "groups") == 0);
+  CHECK(mieco_call("alpha_kruskal", frame_args(pool, m, data, "site", "split", mi_node_string(pool, "subject")), pool, &res) == MIECO_INPUT_ERROR);
+  CHECK(strcmp(mieco_error(), "`groups` must have at least two different values.") == 0);
+  mi_node *less = mi_node_copy(pool, data), *ids2 = mi_node_attr(less, "row.names");
+  ids2->v.s[2] = "other";
+  CHECK(mieco_call("alpha_kruskal", frame_args(pool, m, less, "site", NULL, NULL), pool, &res) == MIECO_INPUT_ERROR);
+  CHECK(strcmp(mieco_error_class(), "mieco_match_error") == 0 && strcmp(mieco_error_sample(), "S3") == 0);
+  CHECK(mieco_error_fields() && is_string(mi_node_get(mieco_error_fields(), "samples"), "S3") && is_string(mi_node_get(mieco_error_fields(), "arg"), "data"));
+  CHECK(mieco_call(".echo", base, pool, &res) == MIECO_OK && mieco_error_fields() == NULL);
+
+  mi_set_hooks(&others);
+  mi_pool_free(copy);
+  mi_pool_free(pool);
+}
+
+
 int main (void) {
   test_guard();
   test_x87();
@@ -2148,6 +2291,7 @@ int main (void) {
   test_ancombc();
   test_formula();
   test_text();
+  test_frame();
   stop_thread_pool();
   if (n_fail) {
     fprintf(stderr, "%d check(s) failed\n", n_fail);

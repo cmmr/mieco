@@ -19,6 +19,8 @@
 # function takes them; those not given keep their defaults.
 native_call <- function (fn, ...) {
   args   <- list(...)
+  args   <- native_label(args, substitute(list(...))$x)
+  args   <- native_data(fn, args)
   method <- native_method(fn, args[['metric']])
   takes  <- if (method %in% native_functions()) native_call('.args', name = method)$name
   has    <- function (arg) arg %in% takes && !is.null(args[[arg]])
@@ -92,6 +94,43 @@ native_counts <- function (counts, treed = FALSE, tree = NULL) {
 }
 
 
+# `x`, a vector of values of the samples, with the name of the variable that
+# it was given as (alpha_label()), by which the functions call it: `.label`.
+native_label <- function (args, expr) {
+  x <- args[['x']]
+  if (is.name(expr) && is.atomic(x) && !is.null(x) && is.null(dim(x)) && !inherits(x, 'dist'))
+    attr(args[['x']], '.label') <- as.character(expr)
+  args
+}
+
+
+# `data` as the core reads it, a data frame (or a matrix, or a vector): the
+# sample metadata of an rbiom, phyloseq, SummarizedExperiment or moxi object;
+# and, when it isn't given and `counts` is such an object, that of `counts`,
+# if another argument names a column of it, as data_from_counts() has it.
+OBJECTS <- c('rbiom', 'phyloseq', 'SummarizedExperiment', 'moxi')
+
+native_data <- function (fn, args) {
+  if (inherits(args[['data']], OBJECTS)) args['data'] <- list(native_record(sample_data(args[['data']]), args[['data']]))
+  if (!is.null(args[['data']]) || !inherits(args[['counts']], OBJECTS) || fn %in% FROM_COUNTS_SKIP) return (args)
+  if (!fn %in% native_functions() || !'data' %in% native_call('.args', name = fn)$name) return (args)
+  meta <- tryCatch(sample_data(args$counts), error = function (e) NULL)
+  if (!is.data.frame(meta) || !ncol(meta)) return (args)
+  for (nm in setdiff(names(args), c('counts', 'data', ''))) {
+    spec <- tryCatch(schema_spec(fn, nm), error = function (e) NULL)
+    if (identical(spec$type, 'choice') || !is.null(spec$from)) next
+    v <- args[[nm]]
+    if (is_formula_string(v)) v <- tryCatch(eval(str2lang(v)), error = function (e) NULL)
+    if (if (inherits(v, 'formula')) any(all.vars(v) %in% names(meta))
+        else is.character(v) && length(v) >= 1L && !anyNA(v) && all(v %in% names(meta))) {
+      args$data <- meta
+      break
+    }
+  }
+  args
+}
+
+
 # Distances among the features as the core reads them, a dist object or a
 # matrix: another object (a data frame, a matrix of the Matrix package, a mieco
 # result, ...) as the matrix that dist_vector() makes of it, with `.given` and
@@ -145,12 +184,34 @@ stop_not_native <- function (message, arg) {
 }
 
 
+# The core's other conditions, which have fields (src/mieco_call.c). An input
+# error, of class `class` (or NULL), and a warning:
+native_error <- function (message, class, arg, samples, columns, counted) {
+  stop_input(message, arg = arg, samples = samples, columns = columns, class = class)
+}
+
+native_warning <- function (message, class, arg, samples, columns, counted) {
+  if (is.null(class)) warning(message, call. = FALSE)
+  else if (class == 'mieco_na_dropped') warn_na_dropped(message, samples, columns, counted[[1L]], counted[[2L]])
+  else warn_classed(message, class, samples)
+}
+
+# A line of text, as message() says it; or, with a class, a message that a
+# level of a split analysis gave, as split_signal() passes it on.
+native_message <- function (text, class, fn, arg, value) {
+  if (is.null(class)) return (message(text))
+  message(mieco_condition(
+    paste0(text, '\n'), c(class, 'message', 'condition'),
+    fn = fn, arg = arg, value = value, columns = NULL ))
+}
+
+
 # `x`, taken from the object `from`, with the record that mieco_begin()
 # reads from that object. (Without its kind it is no table's record, which
 # norm_gate() would read.)
 native_record <- function (x, from) {
   info <- mieco_attr(from)
-  if (is.list(info) && is.null(attr(x, '.mieco', exact = TRUE)))
+  if (is.list(info) && !is.null(x) && is.null(attr(x, '.mieco', exact = TRUE)))
     attr(x, '.mieco') <- info[setdiff(names(info), 'kind')]
   x
 }

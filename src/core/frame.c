@@ -7,6 +7,7 @@
 // function's: tests/full/build/test-native_call.r compares them.
 
 #include "frame.h"
+#include "frame_data.h"
 #include "call.h"
 #include "cpus.h"
 #include "root_midpoint.h"
@@ -61,44 +62,17 @@ const char *mi_as_character (double x) { return number_text(x, 15); }
 
 
 //======================================================
-// The limits of the arguments, by name (PARAM_SPECS,
-// R/schema_specs.r). INFINITY: none.
+// The limits of the arguments, by name: those of
+// frame_tables.c. INFINITY: none.
 //======================================================
-static const struct { const char *name; double min, max; } LIMITS[] = {
-  { "alpha",  0, 1 },
-  { "cpus",   1, INFINITY },
-  { "cutoff", 1, INFINITY },
-  { "digits", 0, 10 },
-  { "q",      0, INFINITY },
-  { "theta",  0, 1 },
-};
-#define N_LIMITS (sizeof(LIMITS) / sizeof(LIMITS[0]))
-
 static void limits_of (const char *name, double *lo, double *hi) {
-  for (size_t k = 0; k < N_LIMITS; k++)
-    if (strcmp(LIMITS[k].name, name) == 0) {
-      *lo = LIMITS[k].min;
-      *hi = LIMITS[k].max;
+  for (size_t k = 0; MI_LIMITS[k].name; k++)
+    if (strcmp(MI_LIMITS[k].name, name) == 0) {
+      *lo = MI_LIMITS[k].min;
+      *hi = MI_LIMITS[k].max;
       return;
     }
   mi_error("Internal error: no limits of `%s`.", name); // # nocov
-}
-
-mi_node *mi_frame_limits (void) {
-  mi_pool *pool = mi_result_pool();
-  mi_node *name = mi_node_new(pool, MI_T_STRING, N_LIMITS);
-  mi_node *lo   = mi_node_new(pool, MI_T_DOUBLE, N_LIMITS);
-  mi_node *hi   = mi_node_new(pool, MI_T_DOUBLE, N_LIMITS);
-  for (size_t k = 0; k < N_LIMITS; k++) {
-    name->v.s[k] = LIMITS[k].name;
-    lo->v.d[k]   = LIMITS[k].min;
-    hi->v.d[k]   = LIMITS[k].max;
-  }
-  mi_node *res = mi_node_new(pool, MI_T_LIST, 3);
-  mi_node_set(pool, res, 0, "name", name);
-  mi_node_set(pool, res, 1, "min",  lo);
-  mi_node_set(pool, res, 2, "max",  hi);
-  return res;
 }
 
 
@@ -119,6 +93,13 @@ mi_node *mi_arg_default (const mi_arg_t *a) {
     case MI_DEF_INTEGER: return mi_node_integer(NULL, (int) a->num);
     case MI_DEF_DOUBLE:  return mi_node_double(NULL, a->num);
     case MI_DEF_STRING:  return mi_node_string(NULL, a->str);
+    case MI_DEF_CHOICES: {
+      size_t n = 0;
+      while (mi_word(a->str, (int) n)) n++;
+      mi_node *x = mi_node_new(NULL, MI_T_STRING, n);
+      for (size_t k = 0; k < n; k++) x->v.s[k] = mi_word(a->str, (int) k);
+      return x;
+    }
   }
   return mi_node_null(NULL);
 }
@@ -278,6 +259,15 @@ static int step_is_default (const mi_node *x, const mi_arg_t *a) {
   
   if (x->type == MI_T_NULL)
     return a->def == MI_DEF_NULL || (a->def == MI_DEF_STRING && strcmp(a->str, "auto") == 0);
+  // (Of several choices, all of them or the first.)
+  if (a->def == MI_DEF_CHOICES) {
+    if (x->type != MI_T_STRING || !x->n || mi_node_attr(x, "names")) return 0;
+    for (size_t k = 0; k < x->n; k++) {
+      const char *w = mi_word(a->str, (int) k);
+      if (!w || !x->v.s[k] || strcmp(w, x->v.s[k]) != 0) return 0;
+    }
+    return x->n == 1 || !mi_word(a->str, (int) x->n);
+  }
   if (x->n != 1 || mi_node_attr(x, "names")) return 0;
   
   switch (a->def) {
@@ -349,6 +339,10 @@ void mi_frame_begin (mi_frame_t *f, const char *fn, const mi_node *args) {
     else if (!step_is_default(keep, arg)) f->kept = list_add(f->kept, arg->name, keep);
   }
   
+  // Sample metadata with its samples as row names.
+  for (int a = 0; a < f->n_args; a++)
+    if (strcmp(f->table[a].name, "data") == 0 && f->given[a]) f->value[a] = mi_sample_data(f->value[a]);
+  
   if (n_omit) {
     f->omitted = mi_node_new(mi_result_pool(), MI_T_STRING, n_omit);
     for (size_t k = 0; k < n_omit; k++) f->omitted->v.s[k] = omitted[k];
@@ -360,7 +354,7 @@ void mi_say_auto (mi_frame_t *f, const char *arg, double shown, const char *why,
   if (!f->kept) f->kept_last = 1;
   f->kept = list_add(f->kept, arg, mi_node_double(mi_result_pool(), value));
   mi_message_t m = {
-    mi_text("%s = %s: %s.", arg, mi_format(shown), why), "mieco_auto", f->caller, arg, mi_node_double(NULL, shown) };
+    mi_text("%s = %s: %s.", arg, mi_format(shown), why), "mieco_auto", f->caller, arg, mi_node_double(NULL, shown), 0 };
   mi_message(&m);
 }
 
@@ -887,16 +881,21 @@ static mi_node *strings (const char *const *x, const char *before) {
   while (x[n]) n++;
   mi_node *node = mi_node_new(mi_result_pool(), MI_T_STRING, n + b);
   if (before) node->v.s[0] = before;
-  for (size_t k = 0; k < n; k++) node->v.s[k + b] = x[k];
+  for (size_t k = 0; k < n; k++) node->v.s[k + b] = mi_pool_string(mi_result_pool(), x[k]);
   return node;
 }
 
-// plots_of(): the plots of a kind, the default first (MIECO_PLOTS,
-// R/plot_types.r).
+// plots_of(): the plots of the first kind that has any, the default first.
 static mi_node *plots_of (const char *const *kind) {
-  static const char *const DIST[] = { "heatmap", NULL };
-  for (int k = 0; kind[k]; k++)
-    if (strcmp(kind[k], "dist") == 0) return strings(DIST, NULL);
+  for (int k = 0; kind[k]; k++) {
+    const char *words = mi_words_of(MI_PLOTS, kind[k]);
+    if (!words) continue;
+    size_t n = 0;
+    while (mi_word(words, (int) n)) n++;
+    mi_node *x = mi_node_new(mi_result_pool(), MI_T_STRING, n);
+    for (size_t j = 0; j < n; j++) x->v.s[j] = mi_pool_string(mi_result_pool(), mi_word(words, (int) j));
+    return x;
+  }
   return NULL;
 }
 
@@ -908,22 +907,34 @@ void mi_set_mieco (mi_node *x, const char *name, mi_node *value) {
 void mi_new_mieco (
     const mi_frame_t *f, mi_node *x, const char *const *kind,
     const char *title, const char *norm, const char *const *base ) {
+  mi_stamp_t s = { kind, base, title, NULL, NULL, norm };
+  mi_stamp(f, x, &s);
+}
+
+void mi_stamp (const mi_frame_t *f, mi_node *x, const mi_stamp_t *s) {
   
   mi_pool *pool = mi_result_pool();
-  mi_node_set_attr(pool, x, "class", strings(base, "mieco"));
+  mi_node_set_attr(pool, x, "class", strings(s->base, "mieco"));
+  
+  // A result that its function didn't title has a default title, which is
+  // kept beside it too.
+  const char *auto_title = s->title ? NULL : s->auto_title;
+  for (int k = 0; !s->title && !auto_title && MI_TITLES[k].fn; k++)
+    if (strcmp(MI_TITLES[k].fn, f->fn) == 0) auto_title = MI_TITLES[k].title;
+  const char *title = s->title ? s->title : auto_title;
   
   mi_node *info = list_add(NULL, "fn", mi_node_string(pool, f->fn));
-  info = list_add(info, "kind",  strings(kind, NULL));
-  info = list_add(info, "title", mi_node_string(pool, title));
-  mi_node *plots = plots_of(kind);
-  if (plots) info = list_add(info, "plots", plots);
+  info = list_add(info, "kind",  strings(s->kind, NULL));
+  if (title) info = list_add(info, "title", mi_node_string(pool, title));
+  mi_node *plots = s->plots ? strings(s->plots, NULL) : plots_of(s->kind);
+  if (plots && plots->n) info = list_add(info, "plots", plots);
   
   // What was done to the counts: before this call, and by it.
   size_t np = f->prior_norm && f->prior_norm->type == MI_T_STRING ? f->prior_norm->n : 0;
-  if (np || norm) {
-    mi_node *done = mi_node_new(pool, MI_T_STRING, np + (norm ? 1 : 0));
+  if (np || s->norm) {
+    mi_node *done = mi_node_new(pool, MI_T_STRING, np + (s->norm ? 1 : 0));
     for (size_t k = 0; k < np; k++) done->v.s[k] = mi_pool_string(pool, f->prior_norm->v.s[k]);
-    if (norm) done->v.s[np] = norm;
+    if (s->norm) done->v.s[np] = s->norm;
     info = list_add(info, "norm", done);
   }
   
@@ -932,7 +943,9 @@ void mi_new_mieco (
   if (f->omitted)               step = list_add(step, "omitted", f->omitted);
   if (f->inputs)                step = list_add(step, "inputs",  f->inputs);
   if (f->kept &&  f->kept_last) step = list_add(step, "args", f->kept);
+  if (f->split)                 step = list_add(step, "split", f->split);
   mi_node *history = f->prior ? mi_result_node(f->prior) : NULL;
   info = list_add(info, "history", list_add(history, NULL, step));
+  if (auto_title) info = list_add(info, "auto_title", mi_node_string(pool, auto_title));
   mi_node_set_attr(pool, x, ".mieco", info);
 }

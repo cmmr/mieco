@@ -57,6 +57,8 @@ typedef struct {
   char   *cls;          // R's class of the condition, or NULL.
   char  **samples;      // Those a warning is about; NULL: a missing name.
   size_t  n_samples;
+  mi_pool *pool;        // Or all that the condition has beside its text, as a
+  mi_node *fields;      // list (mi_condition_fields()), in a pool of its own.
 } said_t;
 
 typedef struct {
@@ -109,11 +111,11 @@ static char *copy_of (const char *s) {
 // Warnings and messages are kept until the call returns: warnings.warn() and
 // a handler of logging's can raise, which must not happen under the core's
 // feet. Without memory for one, it is lost.
-static void keep (int message, const char *text, const char *cls, const char *const *samples, size_t n) {
+static said_t *keep (int message, const char *text, const char *cls, const char *const *samples, size_t n) {
   call_state_t *st = current;
-  if (!st) return;
+  if (!st) return NULL;
   said_t *more = (said_t *) realloc(st->said, (st->n_said + 1) * sizeof(said_t));
-  if (!more) return;
+  if (!more) return NULL;
   st->said  = more;
   said_t *s = &more[st->n_said];
   s->message   = message;
@@ -122,17 +124,22 @@ static void keep (int message, const char *text, const char *cls, const char *co
   s->samples   = n ? (char **) malloc(n * sizeof(char *)) : NULL;
   s->n_samples = s->samples ? n : 0;
   for (size_t k = 0; k < s->n_samples; k++) s->samples[k] = copy_of(samples[k]);
+  s->pool      = NULL;
+  s->fields    = NULL;
   st->n_said++;
+  return s;
 }
 
 static void hook_warning (const char *msg) {
   size_t             n;
   const char *const *samples = mi_warning_samples(&n);
-  keep(0, msg, mi_warning_class(), samples, n);
+  said_t               *s = keep(0, msg, mi_warning_class(), samples, n);
+  const mi_condition_t *c = mi_condition();
+  if (s && c && (s->pool = mi_pool_new()) != NULL) s->fields = mi_condition_fields(s->pool, c);
 }
 
 static void hook_message (const mi_message_t *m) {
-  keep(1, m->text, m->cls, NULL, 0);
+  (void) keep(1, m->text, m->cls, NULL, 0);
 }
 
 static void free_said (call_state_t *st) {
@@ -140,6 +147,7 @@ static void free_said (call_state_t *st) {
     said_t *s = &st->said[k];
     for (size_t i = 0; i < s->n_samples; i++) free(s->samples[i]);
     free(s->samples);
+    mi_pool_free(s->pool);
     free(s->cls);
     free(s->text);
   }
@@ -383,7 +391,15 @@ static int begin_call (call_state_t *st) {
   return 0;
 }
 
-// A warning or message as (whether a message, text, class, samples or None).
+// A list of fields as a node, or None.
+static PyObject *fields_out (const mi_node *fields) {
+  if (fields) return node_out(fields);
+  Py_INCREF(Py_None);
+  return Py_None;
+}
+
+// A warning or message as (whether a message, text, class, samples or None,
+// fields or None).
 static PyObject *said_out (const said_t *s) {
   PyObject *samples = NULL;
   if (s->n_samples) {
@@ -397,11 +413,11 @@ static PyObject *said_out (const said_t *s) {
     samples = Py_None;
     Py_INCREF(samples);
   }
-  return Py_BuildValue("(NNNN)", PyBool_FromLong(s->message), string_out(s->text ? s->text : "", "replace"),
-                       string_out(s->cls, "replace"), samples);
+  return Py_BuildValue("(NNNNN)", PyBool_FromLong(s->message), string_out(s->text ? s->text : "", "replace"),
+                       string_out(s->cls, "replace"), samples, fields_out(s->fields));
 }
 
-// (status, value, message, arg, sample, said), or NULL when a signal's
+// (status, value, message, arg, sample, said, fields, class), or NULL when a signal's
 // handler raised an exception. `value` is taken.
 static PyObject *end_call (call_state_t *st, int status, const mi_node *result) {
   PyEval_RestoreThread(st->tstate);
@@ -430,10 +446,12 @@ static PyObject *end_call (call_state_t *st, int status, const mi_node *result) 
   // (A message cut to fit its buffer may end inside a character.)
   int bad = status != MIECO_OK;
   return Py_BuildValue(
-    "(iNNNNN)", status, value,
+    "(iNNNNNNN)", status, value,
     string_out(bad ? mieco_error()        : NULL, "replace"),
     string_out(bad ? mieco_error_arg()    : NULL, "replace"),
-    string_out(bad ? mieco_error_sample() : NULL, "replace"), said);
+    string_out(bad ? mieco_error_sample() : NULL, "replace"), said,
+    fields_out(bad ? mieco_error_fields() : NULL),
+    string_out(bad ? mieco_error_class()  : NULL, "replace"));
 }
 
 static PyObject *core_call (PyObject *self, PyObject *args) {
@@ -515,7 +533,7 @@ static PyObject *core_has_threads (PyObject *self, PyObject *noargs) {
 }
 
 static PyMethodDef methods[] = {
-  { "call",        core_call,        METH_VARARGS, "call(fn, args): (status, value, message, arg, sample, warnings and messages)" },
+  { "call",        core_call,        METH_VARARGS, "call(fn, args): (status, value, message, arg, sample, warnings and messages, fields, class)" },
   { "spin",        core_spin,        METH_VARARGS, "spin(seconds, own=0): for the tests of interrupts" },
   { "has",         core_has,         METH_O,       "has(fn): whether the core has the function" },
   { "functions",   core_functions,   METH_NOARGS,  "functions(): the names of the core's functions" },

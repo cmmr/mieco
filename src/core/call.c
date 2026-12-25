@@ -37,7 +37,7 @@ static mi_node *run_fail (const mi_node *args) {
     return mi_node_logical(mi_result_pool(), 1);
   }
   if (strcmp(h, "message") == 0) {
-    mi_message_t m = { "how = 2: it was asked for.", "mieco_auto", ".fail", "how", mi_node_integer(NULL, 2) };
+    mi_message_t m = { "how = 2: it was asked for.", "mieco_auto", ".fail", "how", mi_node_integer(NULL, 2), 0 };
     mi_message(&m);
     return mi_node_logical(mi_result_pool(), 1);
   }
@@ -97,6 +97,8 @@ static const mi_fn_t *const FAMILIES[] = {
   FNS_BETA,
   FNS_BY_METRIC,
   FNS_TEXT,
+  FNS_ALPHA_TESTS,
+  FNS_FRAME_TEST,
 };
 
 #define N_FAMILIES ((int) (sizeof(FAMILIES) / sizeof(FAMILIES[0])))
@@ -172,4 +174,5 @@ mi_node *mi_call (const char *fn, const mi_node *args, mi_pool *pool) {
 void mi_call_reset (void) {
   mi_call_depth = 0;
   result_pool   = NULL;
+  mi_try_reset();
 }

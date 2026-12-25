@@ -23,8 +23,19 @@ run <- function (...) {
   status <- system2(system.file('exec', 'mieco', package = 'mieco'), shQuote(words))
   if (status != 0L) stop('status ', status, ': mieco ', paste(words, collapse = ' '))
 }
-# The result of `fn` as <name>.json.
-result <- function (name, fn, ...) run(fn, ..., '--result', paste0(name, '.json'))
+# The result of `fn` as <name>.json. (These tables have their samples in rows,
+# where the command line looks for them in columns.)
+result <- function (name, fn, ...)
+  run(fn, ..., if ('--counts' %in% c(...)) c('--samples', 'rows'), '--result', paste0(name, '.json'))
+# The same for a table with its samples in columns and `margin = 2`, for which
+# the command line has no flag: made here, with the call that it stands for.
+turned <- function (name, fn, file, ...) {
+  x <- t(as.matrix(utils::read.delim(file, row.names = 1L, check.names = FALSE, encoding = 'UTF-8')))
+  x <- do.call(fn, c(list(t(x), margin = 2L), list(...)))
+  mieco:::cli_result_write(x, list(
+    mieco_call = 1, mieco_version = as.character(utils::packageVersion('mieco')), fn = fn,
+    inputs = list(counts = list(file = file)), args = c(list(margin = 2), list(...)) ), paste0(name, '.json'))
+}
 # Written byte by byte: write.table() would write UTF-8 as the locale has it.
 table_file <- function (x, file) {
   cells <- rbind(c('', colnames(x)), cbind(rownames(x), vapply(as.data.frame(x), as.character, character(nrow(x)))))
@@ -72,7 +83,7 @@ for (e in schema) {
 }
 result('alpha_div',        'alpha_div', '--counts', 'counts.tsv', '--metric', 'simpson')
 result('alpha_div-tree',   'alpha_div', '--counts', 'counts.tsv', '--metric', 'MPD', '--tree', 'tree.nwk')
-result('shannon-turned',   'shannon',   '--counts', 'turned.tsv',   '--margin', '2')
+turned('shannon-turned',   'shannon',   'turned.tsv')
 result('shannon-decimals', 'shannon',   '--counts', 'decimals.tsv')
 result('hill-q',           'hill',      '--counts', 'counts.tsv',   '--q', '1')
 
@@ -88,7 +99,7 @@ for (fn in list_metrics('beta', val = 'id'))
          if ('tree' %in% names(formals(fn))) c('--tree', 'tree.nwk'))
 result('beta_div',      'beta_div',  '--counts', 'counts.tsv', '--metric', 'bray')
 result('beta_div-tree', 'beta_div',  '--counts', 'counts.tsv', '--metric', 'philr', '--tree', 'tree.nwk')
-result('bray-turned',   'bray',      '--counts', 'turned.tsv', '--margin', '2', '--norm', 'percent')
+turned('bray-turned',   'bray',      'turned.tsv', norm = 'percent')
 result('bray-decimals', 'bray',      '--counts', 'decimals.tsv')
 result('bray-many',     'bray',      '--counts', 'many.tsv')
 result('bray-pairs',    'bray',      '--counts', 'counts.tsv', '--pairs', '1', '9', '2', '--clust', 'false')
@@ -108,6 +119,39 @@ result('generalized-alpha',   'generalized_unifrac', '--counts', 'counts.tsv',  
 
 
 #------------------------------------------------------------------------------
+# Tests of alpha diversity: metadata, groups of every type, pairs of samples,
+# strata, and a split.
+#------------------------------------------------------------------------------
+ids     <- sprintf('P%02d', 1:24)
+metrics <- cbind(shannon = ((1:24 * 7919L) %% 101L) / 16, observed = (1:24 * 31L) %% 9L, mine = ((1:24 * 53L) %% 47L) / 4)
+rownames(metrics) <- ids
+table_file(metrics, 'metrics.tsv')
+cohort <- data.frame(
+  two = rep(c('skin', 'gut'), 12), three = rep(c('b', 'a', 'c'), 8), dose = rep(c(10, 2.5), 12), day = rep(c(3L, 1L), each = 12), used = rep(c(TRUE, FALSE), 12),
+  subject = rep(1:12, each = 2), block = rep(c('p', 'q', 'r'), each = 8), gap = replace(rep(c('x', 'y'), 12), c(2, 5), NA),
+  `Body Site` = c(rep(c('\u00e9t\u00e9', '\u4e2d'), 11), '\u4e2d', '\u4e2d'), part = rep(c('left', 'right', 'none'), c(12, 11, 1)), row.names = ids, check.names = FALSE )
+table_file(cohort[24:1, ], 'cohort.tsv')
+test <- function (name, fn, ...) result(name, fn, '--x', 'metrics.tsv', '--data', 'cohort.tsv', ...)
+for (fn in c('alpha_wilcoxon', 'alpha_ttest', 'alpha_kruskal')) {
+  test(paste0(fn, '-two'),   fn, '--groups', 'two')
+  test(paste0(fn, '-dose'),  fn, '--groups', 'dose')
+  test(paste0(fn, '-used'),  fn, '--groups', 'used')
+  test(paste0(fn, '-gap'),   fn, '--groups', 'gap')
+  test(paste0(fn, '-site'),  fn, '--groups', 'Body Site')
+  test(paste0(fn, '-pairs'), fn, '--groups', 'three', '--pairwise', 'true', '--p_adjust', 'BH')
+  test(paste0(fn, '-split'), fn, '--groups', 'gap', '--split', 'part')
+  test(paste0(fn, '-split_pairs'), fn, '--groups', 'three', '--pairwise', 'true', '--split', 'part', '--split_adjust', 'level')
+  result(paste0(fn, '-alpha'), fn, '--x', 'shannon.json', '--data', 'meta.tsv', '--groups', 'site')
+}
+test('alpha_wilcoxon-subjects', 'alpha_wilcoxon', '--groups', 'two', '--subjects', 'subject', '--conf_level', '0.9')
+test('alpha_wilcoxon-strata',   'alpha_wilcoxon', '--groups', 'two', '--strata', 'block', '--strata_method', 'van_elteren')
+test('alpha_wilcoxon-contrast', 'alpha_wilcoxon', '--groups', 'three', '--contrast', 'b', 'a')
+test('alpha_ttest-subjects',    'alpha_ttest',    '--groups', 'two', '--subjects', 'subject')
+test('alpha_ttest-var_equal',   'alpha_ttest',    '--groups', 'two', '--var_equal', 'true')
+test('alpha_kruskal-posthoc',   'alpha_kruskal',  '--groups', 'three', '--pairwise', 'true', '--posthoc', 'kruskal')
+
+
+#------------------------------------------------------------------------------
 # Results of other shapes: a table of counts, a matrix with attributes, data
 # frames and lists.
 #------------------------------------------------------------------------------
@@ -118,9 +162,9 @@ result('alpha_test', 'alpha_test', '--x', 'shannon.json', '--test', 'kruskal', '
 result('da_test',    'da_test',    '--counts', 'counts.tsv', '--groups', 'site', '--data', 'meta.tsv', '--test', 'da_wilcoxon')
 
 # Their tables, for to_frame().
-run('shannon', '--counts', 'counts.tsv', '--out', 'shannon.out.tsv')
-run('bray',    '--counts', 'counts.tsv', '--out', 'bray.out.tsv')
-run('da_test', '--counts', 'counts.tsv', '--groups', 'site', '--data', 'meta.tsv', '--test', 'da_wilcoxon', '--out', 'da_test.out.tsv')
+run('shannon', '--counts', 'counts.tsv', '--samples', 'rows', '--out', 'shannon.out.tsv')
+run('bray',    '--counts', 'counts.tsv', '--samples', 'rows', '--out', 'bray.out.tsv')
+run('da_test', '--counts', 'counts.tsv', '--samples', 'rows', '--groups', 'site', '--data', 'meta.tsv', '--test', 'da_wilcoxon', '--out', 'da_test.out.tsv')
 
 
 #------------------------------------------------------------------------------

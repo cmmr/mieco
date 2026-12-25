@@ -1,0 +1,89 @@
+# Copyright (c) 2026 mieco authors
+# Licensed under the MIT License: https://opensource.org/license/mit
+#
+# Writes src/core/frame_tables.c: the registries of the R package that the
+# frame of a native call reads (plans/core_call.md, "The frame for data, as
+# built"), so that a function made native needs no row of its own in them:
+#
+#   PARAM_SPECS    each argument's limits
+#   default_title  each function's name, for its results' titles
+#   MIECO_PLOTS    the plots of each kind of result
+#   RESULT_PARTS   the tables of each kind of result
+#   SPLIT_PLOTS    what each plot draws for a split result
+#   SPLIT_FNS      how each function is split
+#
+#   Rscript data-raw/frame_tables.r      # with the package installed
+#
+# Run it after a change to one of these. tests/full/build/test-native_data.r
+# compares the tables with R's.
+
+here <- sub('^--file=', '', grep('^--file=', commandArgs(), value = TRUE))
+root <- normalizePath(file.path(dirname(here), '..'))
+ns   <- asNamespace('mieco')
+get_ <- function (nm) get(nm, envir = ns)
+
+text <- function (s) if (is.null(s) || is.na(s)) 'NULL' else {
+  stopifnot(!grepl('[^ -~]|["\\\\]', s))
+  paste0('"', s, '"')
+}
+num  <- function (x) if (is.infinite(x)) (if (x > 0) 'INFINITY' else '-INFINITY') else format(x, digits = 15, scientific = FALSE)
+# Several strings as one, for a table's cell: "a b c".
+some <- function (x) if (length(x)) { stopifnot(!grepl(' ', x)); text(paste(x, collapse = ' ')) } else 'NULL'
+rows <- function (...) paste0('  { ', paste(..., sep = ', '), ' },')
+
+out <- c(
+  '// Copyright (c) 2026 mieco authors',
+  '// Licensed under the MIT License: https://opensource.org/license/mit',
+  '//',
+  '// Registries of the R package, as the frame of a call reads them',
+  '// (frame_data.h). Written by data-raw/frame_tables.r: change them there, in R.',
+  '',
+  '#include "frame_data.h"',
+  '' )
+table <- function (type, name, rows, end) {
+  out <<- c(out, sprintf('const %s %s[] = {', type, name), rows, sprintf('  { %s }', end), '};', '')
+}
+
+specs <- get_('PARAM_SPECS')
+specs <- specs[order(names(specs), method = 'radix')]
+lim   <- function (s, w, none) { v <- s[[w]]; if (is.numeric(v) && length(v) == 1L) v else none }
+keep  <- vapply(specs, function (s) is.finite(lim(s, 'min', Inf)) || is.finite(lim(s, 'max', Inf)), NA)
+table('mi_limit_t', 'MI_LIMITS', vapply(names(specs)[keep], function (nm)
+  rows(text(nm), num(lim(specs[[nm]], 'min', -Inf)), num(lim(specs[[nm]], 'max', Inf))), ''), 'NULL, 0, 0')
+
+fns    <- sort(getNamespaceExports('mieco'), method = 'radix')
+titles <- lapply(stats::setNames(nm = fns), get_('default_title'))
+titles <- titles[lengths(titles) == 1L]
+alpha  <- intersect(get_('kind_fns')('alpha'), names(get_('RESULT_TITLES')))
+table('mi_title_t', 'MI_TITLES', vapply(names(titles), function (fn)
+  rows(text(fn), text(titles[[fn]]), as.integer(fn %in% alpha)), ''), 'NULL, NULL, 0')
+
+plots <- get_('MIECO_PLOTS')
+table('mi_words_t', 'MI_PLOTS', vapply(names(plots), function (k) rows(text(k), some(plots[[k]])), ''), 'NULL, NULL')
+
+parts <- get_('RESULT_PARTS')
+table('mi_words_t', 'MI_PARTS', vapply(names(parts), function (k) rows(text(k), some(parts[[k]])), ''), 'NULL, NULL')
+
+# "box:panels forest:combined"
+tiers <- get_('SPLIT_PLOTS')
+table('mi_words_t', 'MI_SPLIT_PLOTS', vapply(names(tiers), function (k)
+  rows(text(k), some(if (length(tiers[[k]])) paste(names(tiers[[k]]), tiers[[k]], sep = ':'))), ''), 'NULL, NULL')
+
+# A row of SPLIT_FNS that has more than what the core's split reads names it
+# in `more`: mi_split_run() says that such a function's `split` isn't native.
+sfn  <- get_('SPLIT_FNS')
+KNOWN <- c('input', 'vars', 'main', 'unit', 'tables', 'p_always', 'keep', 'model', 'show')
+table('mi_split_fn_t', 'MI_SPLIT_FNS', vapply(names(sfn), function (fn) {
+  s    <- sfn[[fn]]
+  more <- names(Filter(function (v) !is.null(v) && !identical(v, FALSE), s[setdiff(names(s), KNOWN)]))
+  tabs <- if (length(s$tables)) vapply(names(s$tables), function (p) {
+    fam <- s$tables[[p]]
+    if (is.function(fam)) { more <<- c(more, 'tables'); paste0(p, ':') }
+    else paste0(p, ':', paste(fam, collapse = ','))
+  }, '')
+  if (is.function(s$input)) { more <- c(more, 'input'); s$input <- NULL }
+  if (!is.null(names(s$keep))) { more <- c(more, 'keep'); s$keep <- NULL }
+  rows(text(fn), text(s$input), some(s$vars), text(s$main), some(s$unit), some(tabs), some(s$keep), as.integer(s$p_always), some(more))
+}, ''), 'NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL')
+
+writeLines(out[-length(out)], file.path(root, 'src', 'core', 'frame_tables.c'))

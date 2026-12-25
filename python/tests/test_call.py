@@ -146,11 +146,11 @@ def test_threads():
             for i in range(200):
                 x = np.full(500, k * 1000.0 + i)
                 assert np.array_equal(mieco.call(".echo", x=x)["x"].values, x)
-                status, value, message, arg, _, warned = _core.call(
+                status, value, message, arg, _, warned, *_ = _core.call(
                     ".fail", pack(Node("list", [Node("string", ["input"])], {"names": Node("string", ["how"])}))
                 )
                 assert (status, value, arg, warned) == (_call.INPUT_ERROR, None, "how", [])
-                status, value, message, _, _, warned = _core.call(
+                status, value, message, _, _, warned, *_ = _core.call(
                     ".fail", pack(Node("list", [Node("string", ["warning"])], {"names": Node("string", ["how"])}))
                 )
                 assert (status, message, len(warned)) == (_call.OK, None, 1) and unpack(value).values.tolist() == [1]
@@ -311,7 +311,7 @@ def fake(monkeypatch):
         def call(self, fn, packed):
             args = unpack_given(packed)
             self.calls.append(args)
-            return self.status, pack_back(self.result), "a message", None, None, []
+            return self.status, pack_back(self.result), "a message", None, None, [], None, None
 
     out = Fake()
     out.calls = []

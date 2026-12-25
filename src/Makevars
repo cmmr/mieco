@@ -193,6 +193,7 @@ OBJECTS = \
   core/bioenv.o \
   core/call.o \
   core/call_alpha.o \
+  core/call_alpha_tests.o \
   core/call_beta.o \
   core/call_clust.o \
   core/call_text.o \
@@ -252,8 +253,14 @@ OBJECTS = \
   core/formula_parse.o \
   core/formula_terms.o \
   core/frame.o \
+  core/frame_data.o \
   core/frame_inputs.o \
+  core/frame_split.o \
+  core/frame_tables.o \
   core/frame_taxa.o \
+  core/frame_taxonomy.o \
+  core/frame_test.o \
+  core/frame_vectors.o \
   core/geo_dist.o \
   core/geo_geodesic.o \
   core/gower.o \
@@ -305,6 +312,7 @@ OBJECTS = \
   core/pacmap.o \
   core/pam.o \
   core/parallel.o \
+  core/pattern.o \
   core/pca.o \
   core/pcg_basic.o \
   core/pcoa.o \
@@ -361,6 +369,7 @@ OBJECTS = \
   core/text_table.o \
   core/titan.o \
   core/tsne.o \
+  core/two_sample.o \
   core/umap.o \
   core/unifrac.o \
   core/valencia.o \

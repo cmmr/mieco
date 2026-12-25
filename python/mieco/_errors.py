@@ -9,17 +9,23 @@ class Error(RuntimeError):
 class InputError(ValueError):
     """The data or an argument is wrong (R's ``mieco_input_error``).
 
-    ``arg`` is the argument at fault, and ``sample`` the sample's name or
-    position, where the error names them; else None.
+    ``arg`` is the argument at fault, ``sample`` the sample's name or
+    position, or the first one's, ``samples`` a list of all of them, and
+    ``columns`` the columns of the metadata, where the error names them; else
+    None. ``kind`` is the class that R gives it, where it has one of its own
+    (``"mieco_match_error"``).
     """
 
-    def __init__(self, message, arg=None, sample=None):
+    def __init__(self, message, arg=None, sample=None, samples=None, columns=None, kind=None):
         super().__init__(message)
         self.arg = arg
-        self.sample = sample
+        self.sample = sample if sample is not None or not samples else samples[0]
+        self.samples = samples if samples is not None or sample is None else [sample]
+        self.columns = columns
+        self.kind = kind
 
     def __reduce__(self):
-        return type(self), (self.args[0], self.arg, self.sample)
+        return type(self), (self.args[0], self.arg, self.sample, self.samples, self.columns, self.kind)
 
 
 class NotNativeError(Error, NotImplementedError):
@@ -54,13 +60,19 @@ class MiecoWarning(UserWarning):
 
     ``kind`` is the class that R gives it, where it has one of its own
     (``"mieco_invalid_distances"``), and ``samples`` the names (or positions,
-    as text) of the samples it is about; else both are None.
+    as text) of the samples it is about; else both are None. Samples left out
+    for a missing value (``"mieco_na_dropped"``) come with ``columns``, the
+    columns or arguments that lack it, and ``n_dropped`` and ``n_used``, how
+    many were left out and kept.
     """
 
-    def __init__(self, message, kind=None, samples=None):
+    def __init__(self, message, kind=None, samples=None, columns=None, n_dropped=None, n_used=None):
         super().__init__(message)
         self.kind = kind
         self.samples = samples
+        self.columns = columns
+        self.n_dropped = n_dropped
+        self.n_used = n_used
 
     def __reduce__(self):
-        return type(self), (self.args[0], self.kind, self.samples)
+        return type(self), (self.args[0], self.kind, self.samples, self.columns, self.n_dropped, self.n_used)

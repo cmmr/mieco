@@ -222,6 +222,9 @@ def matrix(x, transpose=False):
     """
     if isinstance(x, (Result, Node)):
         return node(x), False
+    pd = loaded("pandas")
+    if pd is not None and isinstance(x, pd.Series):
+        return node(x), False
     if is_sparse(x):
         if transpose and x.format == "csr":
             return csc_node(x, x.shape[::-1]), True
@@ -334,6 +337,47 @@ def frame_node(x):
     )
 
 
+def metadata(x):
+    """Sample metadata as R's data frame: a DataFrame, or a dict of columns, each one value per sample.
+
+    The samples' names are the DataFrame's index, or the column ``.sample``.
+    Anything else is given as it is.
+    """
+    if not isinstance(x, dict):
+        return node(x)
+    names, values = [], []
+    for name, v in x.items():
+        if not isinstance(name, str):
+            raise Refused(f"the keys of a dict of columns are their names, so they must be text, not {name!r}.")
+        try:
+            col = node(np.asarray(v, object) if isinstance(v, tuple) else v)
+            if col.type not in ("logical", "integer", "double", "string") or col.dim is not None:
+                raise Refused("it must hold one number, text or true or false per sample.")
+        except Refused as e:
+            raise Refused(f"the column {name!r}: {e}") from None
+        col.attrs.pop("names", None)
+        names.append(name)
+        values.append(col)
+    sizes = {len(v) for v in values}
+    if len(sizes) > 1:
+        raise Refused("the columns must have as many values as each other: " + ", ".join(f"{n!r} has {len(v)}" for n, v in zip(names, values)) + ".")
+    n = sizes.pop() if sizes else 0
+    return Node(
+        "list", values, {"names": strings(names), "class": strings(["data.frame"]), "row.names": integers(np.arange(1, n + 1))}
+    )
+
+
+def dates(s):
+    """A Series of dates as R's: days since 1970."""
+    pd = loaded("pandas")
+    missing = s.isna().to_numpy(bool)
+    if getattr(s.dt, "tz", None) is not None or (s[~missing].dt.normalize() != s[~missing]).any():
+        raise Refused("times of day can't be given to mieco: turn them into dates (.dt.normalize()), numbers or text.")
+    days = np.full(len(s), NA)
+    days[~missing] = (s[~missing] - pd.Timestamp(0)).dt.days.to_numpy(np.float64)
+    return Node("double", days, {"class": strings(["Date"])})
+
+
 def column(s):
     """A pandas Series as a vector. What pandas calls missing, NaN too, is NA."""
     pd = loaded("pandas")
@@ -355,6 +399,8 @@ def column(s):
             x = np.zeros(len(s), kind)
             x[~missing] = s[~missing].to_numpy(kind)
         return vector_node(np.ma.MaskedArray(x, missing) if missing.any() else x)
+    if types.is_datetime64_any_dtype(dtype):
+        return dates(s)
     if dtype == object or types.is_string_dtype(dtype):
         values = [None if na else v for v, na in zip(s.tolist(), missing.tolist())]
         return object_vector(values) if dtype == object else strings(values)

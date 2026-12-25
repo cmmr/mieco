@@ -32,6 +32,7 @@ enum {
   MI_DEF_INTEGER,
   MI_DEF_DOUBLE,
   MI_DEF_STRING,
+  MI_DEF_CHOICES,   // c("all", "level"): several, the first of them the default
   MI_DEF_CPUS       // n_cpus()
 };
 
@@ -39,7 +40,7 @@ typedef struct {
   const char *name;
   int         def;   // MI_DEF_*
   double      num;   // The default, of the first three types with one.
-  const char *str;   // Of MI_DEF_STRING.
+  const char *str;   // Of MI_DEF_STRING, and MI_DEF_CHOICES ("all level").
 } mi_arg_t;
 
 #define MI_ARG(name)          { name, MI_DEF_NONE,    0, NULL }
@@ -48,6 +49,7 @@ typedef struct {
 #define MI_ARG_INT(name, x)   { name, MI_DEF_INTEGER, x, NULL }
 #define MI_ARG_DBL(name, x)   { name, MI_DEF_DOUBLE,  x, NULL }
 #define MI_ARG_STR(name, s)   { name, MI_DEF_STRING,  0, s }
+#define MI_ARG_CHOICES(name, s) { name, MI_DEF_CHOICES, 0, s }
 #define MI_ARG_CPUS           { "cpus", MI_DEF_CPUS,  0, NULL }
 #define MI_ARGS_END           { NULL, 0, 0, NULL }
 
@@ -168,6 +170,7 @@ typedef struct {
   mi_node        *inputs;       // The histories of further mieco results
   const mi_node  *prior;        // ... of the first among the arguments,
   const mi_node  *prior_norm;   // and its `norm`.
+  mi_node        *split;        // What mi_split_run() adds to the step.
 
   // What mi_validate_args() leaves: each argument that the function has, as
   // R's function has it after validate_args().
@@ -297,6 +300,7 @@ const char *mi_label(const mi_node *x, size_t k);
 // match_metric(): the id of the metric of `div` ("alpha" or "beta") that the
 // argument `metric`, `x`, names, or an error.
 const char *mi_metric_name(const char *id);
+const char *mi_metric_title(const char *id);   // NULL for what is no metric
 const char *mi_match_metric(const mi_node *x, const char *div);
 // ... that `metric` names, or NULL where that is an error.
 const char *mi_metric_match(const char *metric, const char *div);
@@ -311,6 +315,7 @@ const char *mi_text(const char *fmt, ...) MI_PRINTF(1, 2);
 // as.character(x).
 const char *mi_format(double x);
 const char *mi_as_character(double x);
+const char *mi_date_text(double days);   // "2020-02-29", of days since 1970
 
 
 //======================================================

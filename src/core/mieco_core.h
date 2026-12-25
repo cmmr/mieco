@@ -135,6 +135,7 @@ static inline int threads_for (int n_threads, double work, double min_work) {
 // What a binding provides (runtime.c).
 //======================================================
 struct mi_node;   // mieco_api.h
+struct mi_pool;
 
 // A message, as mi_message() gives it to the binding: R's condition of the
 // same class, with the same fields.
@@ -144,7 +145,21 @@ typedef struct {
   const char           *fn;      // ... for a function's
   const char           *arg;     // ... argument.
   const struct mi_node *value;   // The value chosen.
-} mi_message_t;
+  int                   relayed; // 1: of one level of a `split`, passed on
+                                 // (frame_split.c); R's message(cnd).
+} mi_message_t;                  // (`cls` NULL: text alone; R's message().)
+
+// A condition with all that R's has beside its text (?mieco_conditions),
+// for mi_raise() and mi_warn(); the binding's hook reads it with
+// mi_condition().
+typedef struct {
+  const char           *text;
+  const char           *cls;       // "mieco_na_dropped"; NULL: none of its own
+  const char           *arg;       // An error's argument, or NULL.
+  const struct mi_node *samples;   // Names, or positions from 1 (integers;
+  const struct mi_node *columns;   // they may have names); or NULL.
+  int                   n_dropped, n_used;   // mieco_na_dropped's; else 0.
+} mi_condition_t;
 
 typedef struct {
 
@@ -222,6 +237,38 @@ const char        *mi_warning_class(void);
 const char *const *mi_warning_samples(size_t *n);
 
 void  mi_message(const mi_message_t *m);
+
+// An input error, and a warning, with every field that is not NULL.
+MI_NORET void mi_raise(const mi_condition_t *c);
+void  mi_warn(const mi_condition_t *c);
+// For the input_error() and warning() hooks: what mi_raise() or mi_warn() was
+// given, or NULL for an error or a warning made in another way.
+const mi_condition_t *mi_condition(void);
+// Its fields beside the text and the class, as a list with names, in `pool`:
+// arg, samples, columns, n_dropped and n_used, those that it has.
+struct mi_node *mi_condition_fields(struct mi_pool *pool, const mi_condition_t *c);
+
+// Runs run(arg) and comes back however it ends: with MI_OK, MI_ERROR or
+// MI_INPUT_ERROR (try() in R: one level of a `split`). An error, and the
+// warnings and messages given on the way, are then in *out, in the call's
+// memory, and nobody has heard of them. What isn't an error of the function's
+// (no such function natively, an interrupt, no memory) leaves the whole call,
+// as ever. Main thread only; a call may be inside another's.
+typedef struct mi_said mi_said_t;
+struct mi_said {
+  mi_said_t     *next;
+  int            is_message;
+  mi_condition_t warning;   // Of the two, the one that it was.
+  mi_message_t   message;
+};
+typedef struct {
+  int            status;    // MI_OK, MI_ERROR, MI_INPUT_ERROR
+  mi_condition_t error;
+  mi_said_t     *said;      // The first, or NULL.
+} mi_outcome_t;
+int   mi_try(void (*run)(void *arg), void *arg, mi_outcome_t *out);
+void  mi_try_reset(void);   // Before each outermost call: none is running.
+
 void  mi_check_interrupt(void);
 int   mi_interrupted(void);
 
