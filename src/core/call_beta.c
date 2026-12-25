@@ -29,22 +29,6 @@ static const char *label_of (const mi_node *ids, int i) {
 
 
 //======================================================
-// `clust` (R/dist_clust.r): the order of the samples by
-// stats::hclust(), or along pcoa()'s first axis, which
-// the core has neither of by name. So a call that asks
-// for one ends here, once every argument is checked and
-// before anything is computed.
-//======================================================
-static void assert_no_clustering (const mi_frame_t *f) {
-  if (!f->clust || strcmp(f->clust, "none") == 0) return;
-  mi_not_native(
-    "clust", "`clust = \"%s\"` makes R's %s() put the samples in the order that %s gives them, which mieco's "
-    "core can't do yet. Use `clust = \"none\"` or leave `clust` out, or use the R package.",
-    f->clust, f->fn, strcmp(f->clust, "pcoa") == 0 ? "the first axis of pcoa()" : "stats::hclust()" );
-}
-
-
-//======================================================
 // .Call(C_beta_div, ...) and .Call(C_unifrac, ...), as
 // src/beta_div.c and src/unifrac.c do them.
 //======================================================
@@ -69,7 +53,6 @@ static mi_node *new_dist (int n, const mi_node *ids) {
 
 static mi_node *beta_kernel (const mi_frame_t *f, int algorithm) {
   
-  assert_no_clustering(f);
   init_n_ptrs(10);
   
   ecomatrix_t *em = mi_table_matrix(&f->counts, f->margin);
@@ -83,7 +66,6 @@ static mi_node *beta_kernel (const mi_frame_t *f, int algorithm) {
 
 static mi_node *unifrac_kernel (const mi_frame_t *f, int algorithm) {
   
-  assert_no_clustering(f);
   init_n_ptrs(f->cpus + 10);
   
   ecomatrix_t *em = mi_table_by_tip(&f->counts, f->margin, &f->tree);
@@ -284,12 +266,7 @@ static mi_node *dist_result (const mi_frame_t *f, mi_node *d, const char *id) {
   mi_node_set_attr(pool, d, "method", mi_node_string(pool, id));
   dist_values_check(d, id);
   mi_new_mieco(f, d, KIND, mi_metric_name(id), norm, BASE);
-  if (f->clust) {
-    // (A 'none' with a name R gives to hclust(), whose message this is.)
-    const mi_node *given = mi_frame_value(f, "clust");
-    if (given->type == MI_T_STRING && given->n_attr) mi_error("invalid clustering method none");
-    mi_set_mieco(d, "clust", mi_node_string(pool, f->clust));
-  }
+  mi_dist_clust(f, d);
   return d;
 }
 

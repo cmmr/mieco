@@ -17,8 +17,10 @@ bioenv.c
 call.c
 call_alpha.c
 call_beta.c
+call_clust.c
 capda.c
 cca.c
+clust.c
 coda_diagnostics.c
 coda_lasso.c
 coda_lasso_pairwise.c

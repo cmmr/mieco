@@ -15,9 +15,10 @@ others, use the R package or its command line, whose results Python reads.
   `alpha_div()`, which picks a metric by name.
 - distances: 54 metrics, `bray()`, `jaccard()`, `aitchison()` and the five
   UniFracs among them. Not yet: `beta_mpd()`, `beta_mntd()` and their weighted
-  forms, `philr_distance()`, and `beta_div()`. The argument
-  `clust=` (the samples put in the order of a clustering) can only be left
-  out, `False` or `"none"`: any other value is a `NotNativeError`.
+  forms, `philr_distance()`, and `beta_div()`. `clust="average"`, another of
+  R's `hclust()` methods or `"pcoa"` puts the samples in the order of that
+  clustering, as in R; `.attrs["order"]` has each one's place in the input
+  (from 1).
 
 ## Install
 

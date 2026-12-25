@@ -192,8 +192,10 @@ OBJECTS = \
   core/call.o \
   core/call_alpha.o \
   core/call_beta.o \
+  core/call_clust.o \
   core/capda.o \
   core/cca.o \
+  core/clust.o \
   core/coda_diagnostics.o \
   core/coda_lasso.o \
   core/coda_lasso_pairwise.o \
