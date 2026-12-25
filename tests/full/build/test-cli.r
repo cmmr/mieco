@@ -332,7 +332,9 @@ local({
   expect_identical(readBin('ord.json.gz', 'raw', 2), as.raw(c(0x1f, 0x8b)))
   if (cairo) expect_true(any(grepl('<svg', readLines('ord.svg', 5), fixed = TRUE)))
   else       expect_identical(readBin('ord.pdf', 'raw', 4), charToRaw('%PDF'))
-  expect_identical(utils::read.delim('axes.tsv')$eigenvalue, as.data.frame(dbrda(dm, 'g3', fx$meta, n_axes = 2), part = 'axes')$eigenvalue)
+  # (Read by R, whose reading of a decimal number is off by a bit where
+  # there is no long double: macOS on Arm. The file's numbers are exact.)
+  expect_equal(utils::read.delim('axes.tsv')$eigenvalue, as.data.frame(dbrda(dm, 'g3', fx$meta, n_axes = 2), part = 'axes')$eigenvalue, tolerance = 1e-14)
   if (cairo) {
     runs('plot_scatter', '--x', 'ord.json.gz', '--groups', 'grp', '--data', 'meta.tsv', '--plot', 'dat', '--plot.format', 'png', '--plot.dpi', '50')
     expect_identical(readBin('dat', 'raw', 4)[2:4], charToRaw('PNG'))

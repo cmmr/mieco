@@ -257,8 +257,21 @@ void mi_printf(const char *fmt, ...) MI_PRINTF(1, 2);
 // answer (a flag in a result, a count of them) would
 // differ on Windows. Every kernel uses these.
 //======================================================
-#define mi_isnan(x)    (isnan(x) != 0)
-#define mi_isfinite(x) (isfinite(x) != 0)
+// They read the number's bits, and ask no C library: Windows' toolchain
+// for R 3.6 (MinGW-w64 of 2015) said of finite distances that they were
+// not, in dist_values_check(). The argument is a double, as R's take: a
+// float or a long double is converted first.
+static inline int mi_isnan (double x) {
+  uint64_t u;
+  memcpy(&u, &x, sizeof u);
+  return (u & UINT64_C(0x7FFFFFFFFFFFFFFF)) > UINT64_C(0x7FF0000000000000);
+}
+
+static inline int mi_isfinite (double x) {
+  uint64_t u;
+  memcpy(&u, &x, sizeof u);
+  return (u & UINT64_C(0x7FF0000000000000)) != UINT64_C(0x7FF0000000000000);
+}
 
 
 //======================================================
@@ -279,7 +292,7 @@ static inline double mi_na_real (void) {
 
 // R's ISNA(): NA_real_, and not another NaN.
 static inline int mi_is_na (double x) {
-  if (!isnan(x)) return 0;
+  if (!mi_isnan(x)) return 0;
   uint64_t u;
   memcpy(&u, &x, sizeof u);
   return (uint32_t) u == 1954;
