@@ -1732,7 +1732,7 @@ kw_stat <- function (rk) {
   cnt <- rk$n
   N   <- rowSums(cnt)
   k   <- rowSums(cnt > 0)
-  S   <- rowSums(ifelse(cnt > 0, rk$rank_sum^2 / cnt, 0))
+  S   <- core_row_sums(ifelse(cnt > 0, rk$rank_sum^2 / cnt, 0))
   h   <- (12 * S / (N * (N + 1)) - 3 * (N + 1)) / (1 - rk$ties / (N^3 - N))
   h[k < 2] <- NaN
   p   <- core_pchisq(h, k - 1, lower.tail = FALSE)

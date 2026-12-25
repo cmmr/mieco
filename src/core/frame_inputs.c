@@ -195,6 +195,11 @@ ecomatrix_t *mi_table_matrix (const mi_table_t *t, int margin) {
 const char **mi_labels (const mi_node *x) {
   if (x->type == MI_T_STRING) return x->v.s;
   const char **s = (const char **) mi_alloc(x->n + 1, sizeof(const char *));
+  if (mi_node_inherits(x, "Date")) {
+    const double *d = mi_doubles(x);
+    for (size_t k = 0; k < x->n; k++) s[k] = mi_isnan(d[k]) ? NULL : mi_date_text(d[k]);
+    return s;
+  }
   for (size_t k = 0; k < x->n; k++) {
     s[k] = mi_label(x, k);
     if (!s[k] && x->type == MI_T_INTEGER && !mi_node_inherits(x, "factor")) s[k] = x->v.i[k] == MI_NA_INT ? NULL : mi_text("%d", x->v.i[k]);

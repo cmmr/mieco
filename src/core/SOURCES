@@ -16,6 +16,7 @@ beta_div.c
 bioenv.c
 call.c
 call_alpha.c
+call_alpha_tests.c
 call_beta.c
 call_clust.c
 capda.c
@@ -74,8 +75,14 @@ formula_model.c
 formula_parse.c
 formula_terms.c
 frame.c
+frame_data.c
 frame_inputs.c
+frame_split.c
+frame_tables.c
 frame_taxa.c
+frame_taxonomy.c
+frame_test.c
+frame_vectors.c
 geo_dist.c
 geo_geodesic.c
 gower.c
@@ -126,6 +133,7 @@ p_adjust.c
 pacmap.c
 pam.c
 parallel.c
+pattern.c
 pca.c
 pcg_basic.c
 pcoa.c
@@ -180,6 +188,7 @@ stochasticity_ratio.c
 ternary_plot.c
 titan.c
 tsne.c
+two_sample.c
 umap.c
 unifrac.c
 valencia.c

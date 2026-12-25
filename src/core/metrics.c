@@ -111,9 +111,15 @@ static const metric_t METRICS[] = {
 };
 #define N_METRICS ((int) (sizeof(METRICS) / sizeof(METRICS[0])))
 
-const char *mi_metric_name (const char *id) {
-  for (int k = 0; k < N_METRICS; k++)
+const char *mi_metric_title (const char *id) {
+  for (int k = 0; id && k < N_METRICS; k++)
     if (strcmp(METRICS[k].id, id) == 0) return METRICS[k].name;
+  return NULL;
+}
+
+const char *mi_metric_name (const char *id) {
+  const char *name = mi_metric_title(id);
+  if (name) return name;
   mi_error("Internal error: no metric \"%s\".", id); // # nocov
 }
 
