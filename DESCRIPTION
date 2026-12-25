@@ -289,6 +289,14 @@ Authors@R: c(
       role    = c("ctb", "cph"),
       comment = "random networks by rewiring and G(n, m) (assoc_network_random()), ported from 'NetworkX'"),
     person(
+      "Daniel", "M\u00fcllner",
+      role    = c("ctb", "cph"),
+      comment = "hierarchical clustering (`clust`), ported from 'fastcluster'"),
+    person(
+      "Google Inc.",
+      role    = c("ctb", "cph"),
+      comment = "hierarchical clustering (`clust`), ported from 'fastcluster'"),
+    person(
       "Johan", "Larsson",
       role    = c("ctb", "cph"),
       comment = "the fit of area-proportional Euler diagrams (plot_venn(layout = 'proportional')), following 'eunoia'"),

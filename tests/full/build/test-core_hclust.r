@@ -1,0 +1,56 @@
+# The core's hierarchical clustering (src/core/hclust.c), which `clust` uses in
+# every binding, against stats::hclust(): the same merges, heights and order,
+# to the last bit. tests/full/validation/test-core_hclust.r has many more;
+# hc_core(), hc_r() and hc_all() are in core_hclust.r.
+
+source('../core_hclust.r')
+
+expect_identical(HC_METHODS, c('average', 'complete', 'single', 'ward.D', 'ward.D2', 'mcquitty', 'median', 'centroid'))
+
+# The smallest: 2 points, and 3 in every order of their distances.
+expect_identical(hc_all(hc_dist(0.7)), character(0))
+expect_identical(hc_core(hc_dist(0.7), 'average'), list(merge = matrix(c(-1L, -2L), 1), height = 0.7, order = 1:2))
+three <- expand.grid(a = 1:3, b = 1:3, c = 1:3)
+expect_identical(unlist(lapply(seq_len(27L), function (i) hc_all(hc_dist(unlist(three[i, ]))))), character(0))
+
+# Every set of distances of 1 and 2 among 4 points; 0 and 1 is the same but
+# for heights of 0.
+four <- expand.grid(rep(list(0:1), 6L))
+expect_identical(unlist(lapply(seq_len(64L), function (i) {
+  x <- unlist(four[i, ])
+  c(hc_all(hc_dist(x + 1)), hc_all(hc_dist(x)))
+})), character(0))
+
+# Fixed numbers with and without ties; the same points twice; all the same.
+k     <- 1:190
+cases <- list(
+  plain  = sin(k)^2 + k / 1000,
+  few    = (k * 7919) %% 3,
+  some   = (k * 7919) %% 17,
+  tenths = ((k * 7919) %% 9) / 10,
+  same   = rep(0.7, 190),
+  zero   = rep(0, 190),
+  minus  = round(cos(k), 1),
+  tiny   = ((k * 7919) %% 5) * 1e-300,
+  large  = (sin(k)^2 + 0.1) * 1e140,
+  twice  = stats::dist(scale(as.matrix(iris[c(1:10, 1:10), 1:4]))),
+  equal  = stats::dist(expand.grid(1:5, 1:4)) )
+for (nm in names(cases)) {
+  d <- hc_dist(cases[[nm]])
+  p <- nm %in% c('plain', 'large')
+  expect_identical(hc_all(d, plain = p), character(0), info = nm)
+  expect_identical(hc_all(d, members = as.double(1 + (1:20 * 7) %% 5), plain = p), character(0), info = nm)
+  expect_identical(hc_all(d, members = 0.3 + (1:20 * 7) %% 5 / 7, plain = p), character(0), info = nm)
+}
+
+# The order is one that a plot of the tree can have.
+expect_silent(stats::order.dendrogram(stats::as.dendrogram(structure(
+  c(hc_core(d, 'average'), list(labels = NULL, method = 'average', call = quote(f()))), class = 'hclust' ))))
+
+# What has no tree is an error. (Of distances from 1e300 on, hclust() makes a
+# tree with points that aren't there.)
+expect_error(hc_core(hc_dist(c(1, NA, 2)), 'average'), 'missing or infinite')
+expect_error(hc_core(hc_dist(c(1, Inf, 2)), 'single'), 'missing or infinite')
+expect_error(hc_core(hc_dist(c(1e200, 1e200, 1e200)), 'ward.D2'), 'too large to cluster')
+expect_error(hc_core(hc_dist(1:3), 'ward'), 'invalid clustering method ward')
+expect_identical(hc_core(hc_dist(c(2e300, 1e300, 3e300)), 'complete')$order, c(2L, 1L, 3L))

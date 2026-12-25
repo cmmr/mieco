@@ -70,6 +70,7 @@ geo_dist.c
 geo_geodesic.c
 gower.c
 halla.c
+hclust.c
 hill_extrapolation.c
 icamp.c
 indicator_species.c

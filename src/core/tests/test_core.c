@@ -9,6 +9,8 @@
 #include "mieco_api.h"
 #include "select.h"
 #include "dist_values.h"
+#include "hclust.h"
+#include "hclust_values.h"
 
 #include <stdio.h>
 
@@ -856,6 +858,49 @@ static void test_beta (void) {
 }
 
 
+//======================================================
+// hclust_tree() against R's hclust(), to the last bit.
+//======================================================
+static void check_trees (const double *d, const hclust_case_t *cases) {
+  for (int k = 0; k < 8; k++) {
+    const hclust_case_t *h = cases + k;
+    int    merge[2 * (HCLUST_N - 1)], order[HCLUST_N];
+    double height[HCLUST_N - 1];
+    int    status = -1, same = 0;
+    if (MI_GUARD()) {
+      status = hclust_tree(d, HCLUST_N, hclust_method(h->method), NULL, merge, height, order);
+      same   = memcmp(merge, h->merge, sizeof merge) == 0 && memcmp(order, h->order, sizeof order) == 0;
+      for (int i = 0; i < HCLUST_N - 1; i++) same = same && height[i] == h->height[i];
+    }
+    CHECK(mi_end() == MI_OK && status == HCLUST_OK);
+    if (!same) fprintf(stderr, "hclust %s:\n", h->method);
+    CHECK(same);
+  }
+}
+
+static void test_hclust (void) {
+  
+  check_trees(HCLUST_THIRDS, HCLUST_THIRDS_TREES);
+  check_trees(HCLUST_TIED,   HCLUST_TIED_TREES);
+  CHECK(hclust_method("ward.D2") == HCLUST_WARD_D2 && hclust_method("ward") == -1);
+  
+  // Two points; sizes given (R: 4.6 for the second); and what has no tree.
+  static const double two[1] = { 0.5 }, three[3] = { 1, 4, 5 }, sizes[3] = { 2, 3, 4 };
+  static const double gap[3] = { 1, NAN, 2 }, far[3] = { 1e200, 1e200, 1e200 };
+  int    merge[4], order[3];
+  double height[2];
+  if (MI_GUARD()) {
+    CHECK(hclust_tree(two, 2, HCLUST_CENTROID, NULL, merge, height, order) == HCLUST_OK);
+    CHECK(merge[0] == -1 && merge[1] == -2 && height[0] == 0.5 && order[0] == 1 && order[1] == 2);
+    CHECK(hclust_tree(three, 3, HCLUST_AVERAGE, sizes, merge, height, order) == HCLUST_OK);
+    CHECK(merge[1] == -3 && merge[3] == 1 && height[1] == 4.6 && order[0] == 3 && order[1] == 1);
+    CHECK(hclust_tree(gap, 3, HCLUST_SINGLE,  NULL, merge, height, order) == HCLUST_NOT_FINITE);
+    CHECK(hclust_tree(far, 3, HCLUST_WARD_D2, NULL, merge, height, order) == HCLUST_TOO_LARGE);
+  }
+  CHECK(mi_end() == MI_OK);
+}
+
+
 int main (void) {
   test_guard();
   test_na();
@@ -870,6 +915,7 @@ int main (void) {
   test_nodes();
   test_alpha();
   test_beta();
+  test_hclust();
   stop_thread_pool();
   if (n_fail) {
     fprintf(stderr, "%d check(s) failed\n", n_fail);

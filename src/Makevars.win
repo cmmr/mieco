@@ -52,6 +52,7 @@ OBJECTS = \
   composition_barplot.o \
   composition_power.o \
   conditions.o \
+  core_hclust.o \
   core_math.o \
   core_occupancy.o \
   corncob.o \
@@ -244,6 +245,7 @@ OBJECTS = \
   core/geo_geodesic.o \
   core/gower.o \
   core/halla.o \
+  core/hclust.o \
   core/hill_extrapolation.o \
   core/icamp.o \
   core/indicator_species.o \
