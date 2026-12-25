@@ -30,10 +30,16 @@ Prerequisites: Python 3 with numpy, pandas, scipy, patsy and scikit-bio
 
     python data-raw/expected/ancombc_bias.py
     Rscript data-raw/expected/ancombc_bias.r
+
+and, for scikit-bio with exact M-steps (see ancombc_exact.py):
+
+    python data-raw/expected/ancombc_bias.py exact
+    Rscript data-raw/expected/ancombc_bias.r exact
 """
 
 import csv
 import os
+import sys
 import warnings
 
 import numpy as np
@@ -47,8 +53,12 @@ assert skbio.__version__ == "0.7.4", skbio.__version__
 
 warnings.simplefilter("ignore")
 
-OUT = os.path.join("data-raw", "expected", "ancombc_bias")
+EXACT = sys.argv[1:] == ["exact"]
+OUT = os.path.join("data-raw", "expected", "ancombc_bias_exact" if EXACT else "ancombc_bias")
 os.makedirs(OUT, exist_ok=True)
+if EXACT:
+    import ancombc_exact
+    ancombc_exact.install()
 
 rng = np.random.default_rng(20261215)
 
@@ -230,6 +240,12 @@ for c in CASES:
 
 for fh in FH.values():
     fh.close()
+
+# The same as without "exact".
+if EXACT:
+    for f in os.listdir(OUT):
+        if f.startswith(("table-", "genus-", "meta-", "cases")):
+            os.remove(os.path.join(OUT, f))
 
 print("scikit-bio", skbio.__version__, "numpy", np.__version__, "scipy",
       scipy.__version__, "pandas", pd.__version__)

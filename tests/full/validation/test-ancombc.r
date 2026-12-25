@@ -4,12 +4,14 @@
 
   # ancombc() and ancombc2(): scikit-bio 0.7.4's ancombc() and ancombc2()
   # (data-raw/expected/ancombc.py), including their biases, sampling
-  # fractions and fitted quantities; ANCOMBC 2.8.1's on the cases where its
+  # fractions and fitted quantities, with its EM's M-steps finished
+  # (ancombc_exact.py) and as they are; ANCOMBC 2.8.1's on the cases where its
   # EM ends at the same estimate (data-raw/expected/ancombc.r); threading,
   # input types,
   # invariances and argument checks.
 
-  ref <- readRDS(file.path('..', 'expected', 'ancombc.rds'))
+  ref   <- readRDS(file.path('..', 'expected', 'ancombc.rds'))
+  exact <- readRDS(file.path('..', 'expected', 'ancombc_exact.rds'))
 
   run <- function (cs, ...) {
     s  <- ref$skbio[[cs]]
@@ -40,11 +42,18 @@
 
 
   # -----------------------------------------------------------------------
-  # scikit-bio: the table, the biases, the sampling fractions and the fit
+  # scikit-bio: the table, the biases, the sampling fractions and the fit.
+  #
+  # Its EM's M-steps, by SciPy's Nelder-Mead, stop short of their maximum;
+  # mieco's don't. So this is scikit-bio with every M-step finished, by
+  # Brent's method (data-raw/expected/ancombc_exact.py), and the results are the
+  # same but for rounding: measured, log_fc to 9e-13 and p-values to 7e-12
+  # of theirs, and 2e-11 and 7e-10 for the `levels` cases, whose design has a
+  # covariate in the tens of thousands.
   # -----------------------------------------------------------------------
 
-  for (cs in names(ref$skbio)) {
-    s   <- ref$skbio[[cs]]
+  for (cs in names(exact)) {
+    s   <- exact[[cs]]
     res <- run(cs)
     cov <- colnames(s$log_fc)        # patsy's order, R's names
 
@@ -58,31 +67,27 @@
       info <- paste(cs, col)
       if (col == 'reject') { expect_identical(unname(m), unname(e), info = info); next }
       expect_true(same_na(m, e), info = info)
-      if (col == 'log_fc')     expect_true(maxabs(m, e) < 1e-7, info = info)
-      # se: 2.5e-9 from scikit-bio with the reference BLAS, but 1.4e-7 with
-      # ATLAS (R-hub's atlas; levels_bc2_ia, whose EMs stop at max_iters).
-      if (col == 'se')         expect_true(maxrel(m, e) < 1e-6, info = info)
+      if (col == 'log_fc')     expect_true(maxabs(m, e) < 1e-9, info = info)
+      if (col == 'se')         expect_true(maxrel(m, e) < 1e-8, info = info)
       if (col %in% c('p_value', 'p_adjusted'))
-                               expect_true(maxrel(m, e) < 1e-6, info = info)
+                               expect_true(maxrel(m, e) < 1e-7, info = info)
     }
 
     b <- attr(res, 'bias')[cov, , drop = FALSE]
-    expect_true(maxabs(b[, 'delta_em'],  s$bias[, 'delta_em'])  < 1e-7, info = cs)
-    expect_true(maxabs(b[, 'delta_wls'], s$bias[, 'delta_wls']) < 1e-7, info = cs)
-    expect_true(maxrel(b[, 'var_delta'], s$bias[, 'var_delta']) < 1e-6, info = cs)
-    # The EM's iterations (one case stops one iteration apart, at the
-    # tolerance's edge).
-    expect_true(all(abs(attr(res, 'n_iters')[cov] - s$n_iters) <= 1L), info = cs)
+    expect_true(maxabs(b[, 'delta_em'],  s$bias[, 'delta_em'])  < 1e-9, info = cs)
+    expect_true(maxabs(b[, 'delta_wls'], s$bias[, 'delta_wls']) < 1e-9, info = cs)
+    expect_true(maxrel(b[, 'var_delta'], s$bias[, 'var_delta']) < 1e-8, info = cs)
+    expect_identical(attr(res, 'n_iters')[cov], s$n_iters, info = cs)
 
     if (!is.null(s$sample_fractions))
-      expect_true(maxabs(attr(res, 'sample_fractions'), s$sample_fractions) < 1e-7, info = cs)
+      expect_true(maxabs(attr(res, 'sample_fractions'), s$sample_fractions) < 1e-9, info = cs)
 
     expect_equal(res$w, res$log_fc / res$se, info = cs)
 
     # The fitted quantities (scikit-bio's _beta_hat, _var_hat, _vcov_hat),
     # stored for a few cases.
     if (!is.null(s$coef)) {
-      expect_true(maxabs(attr(res, 'coef')[, cov], s$coef) < 1e-7, info = cs)
+      expect_true(maxabs(attr(res, 'coef')[, cov], s$coef) < 1e-9, info = cs)
       expect_true(maxrel(attr(res, 'var')[, cov], s$var) < 1e-8, info = cs)
       design <- attr(res, 'design')
       gi <- which(attr(design, 'assign') == match(s$groups, attr(design, 'term.labels')))
@@ -98,10 +103,34 @@
 
 
   # -----------------------------------------------------------------------
+  # scikit-bio as it is. Every M-step's objective is better at the finished
+  # answer than at SciPy's, or the same (ancombc_exact.py checks each, in 40
+  # digits). SciPy's stops within about 1e-8 of it, which moves log_fc by up
+  # to 4e-8; and in some iterations at 0, short of a maximum above it, which
+  # moves log_fc by up to 4e-6, and by 6e-5 in the two cases below, whose EMs
+  # stop at max_iters.
+  # -----------------------------------------------------------------------
+
+  for (cs in names(ref$skbio)) {
+    s    <- ref$skbio[[cs]]
+    res  <- run(cs)
+    cov  <- colnames(s$log_fc)
+    far  <- cs %in% c('sim_bc2', 'levels_bc2_ia')
+    dist <- function (f, col) f(as_mat(res, col)[, cov], s[[col]])
+    expect_true(dist(maxabs, 'log_fc')     < if (far) 1e-4 else 1e-5, info = cs)
+    expect_true(dist(maxrel, 'se')         < if (far) 1e-4 else 1e-5, info = cs)
+    expect_true(dist(maxrel, 'p_value')    < if (far) 2e-3 else 1e-4, info = cs)
+    expect_true(dist(maxrel, 'p_adjusted') < if (far) 2e-3 else 1e-4, info = cs)
+    expect_identical(unname(as_mat(res, 'reject')[, cov]), unname(s$reject), info = cs)
+  }
+
+
+  # -----------------------------------------------------------------------
   # ANCOMBC 2.8.1 (whose estimation code is 2.14.0's), on the cases where
   # its bias EM ends at scikit-bio's estimate (data-raw/expected/ancombc.r
-  # keeps those): it minimises with nloptr's Nelder-Mead, not SciPy's, so
-  # the results agree to about 1e-5.
+  # keeps those): it minimises with nloptr's Nelder-Mead, which stops short
+  # too, so the results agree to about 1e-5; to 5e-5 for sim_bc2, where it
+  # ends at 0 as SciPy's does (see above).
   # -----------------------------------------------------------------------
 
   for (cs in names(ref$ancombc)) {
@@ -109,7 +138,7 @@
     res <- run(cs)
     cov <- unique(res$covariate)
     am  <- function (m) { m <- m[, cov, drop = FALSE]; storage.mode(m) <- "double"; unname(m) }
-    expect_true(maxabs(as_mat(res, 'log_fc'), am(a$log_fc)) < 1e-5, info = cs)
+    expect_true(maxabs(as_mat(res, 'log_fc'), am(a$log_fc)) < if (cs == 'sim_bc2') 1e-4 else 1e-5, info = cs)
     expect_true(maxrel(as_mat(res, 'se'), am(a$se)) < 1e-5, info = cs)
     expect_true(maxrel(as_mat(res, 'p_value'), am(a$p_value)) < 1e-3, info = cs)
     expect_identical(unname(as_mat(res, 'reject')), am(a$reject) == 1, info = cs)

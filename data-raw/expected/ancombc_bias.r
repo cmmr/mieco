@@ -7,6 +7,12 @@
 #     python data-raw/expected/ancombc_bias.py   # scikit-bio's outputs
 #     Rscript data-raw/expected/ancombc_bias.r   # folds them in, runs ANCOMBC
 #
+# or, for scikit-bio's results with exact M-steps (see ancombc_exact.py;
+# without ANCOMBC), to tests/full/expected/ancombc_bias_exact.rds:
+#
+#     python data-raw/expected/ancombc_bias.py exact
+#     Rscript data-raw/expected/ancombc_bias.r exact
+#
 # scikit-bio 0.7.4 (BSD-3, derived from ANCOMBC): ancombc2(aggregator =) on
 # the ASV tables of data-raw/expected/ancombc_bias/, which estimates the
 # biases and sampling fractions from the ASVs and fits their sums by genus.
@@ -22,10 +28,15 @@
 # `Depends: R (>= 4.5.0)` was relaxed to 4.3.0, its code unchanged. Set
 # ANCOMBC_LIB to the library holding it (and its dependencies).
 
-dir <- file.path('data-raw', 'expected', 'ancombc_bias')
+exact <- identical(commandArgs(TRUE), 'exact')
+dir   <- file.path('data-raw', 'expected', 'ancombc_bias')
 
+# With `exact`: its own results, and the tables and cases of the others.
 hex <- function (x) as.numeric(x)
-csv <- function (f) read.csv(file.path(dir, f), colClasses = 'character')
+csv <- function (f) {
+  own <- file.path(paste0(dir, '_exact'), f)
+  read.csv(if (exact && file.exists(own)) own else file.path(dir, f), colClasses = 'character')
+}
 
 cases   <- csv('cases.csv')
 results <- csv('results.csv')
@@ -130,6 +141,11 @@ skbio_ref <- lapply(setNames(nm = cases$case), function (cs) {
   }
   out
 })
+
+if (exact) {
+  saveRDS(skbio_ref, file.path('tests', 'full', 'expected', 'ancombc_bias_exact.rds'), version = 2, compress = 'xz')
+  quit()
+}
 
 
 #--------------------------------------------------------

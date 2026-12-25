@@ -5,12 +5,14 @@
   # ancombc_global(), ancombc_pairwise(), ancombc_dunnett(), ancombc_trend()
   # and structural_zeros(): scikit-bio 0.7.4's global_test(),
   # pairwise_test(), dunnett_test(), trend_test() and struc_zero()
-  # (data-raw/expected/ancombc.py), including the bootstraps on scikit-bio's
-  # own null draws; ANCOMBC 2.8.1's deterministic post-hoc results where its
+  # (data-raw/expected/ancombc.py; its bias EM's M-steps finished, as mieco's
+  # are: ancombc_exact.py), including the bootstraps on scikit-bio's own null
+  # draws; ANCOMBC 2.8.1's deterministic post-hoc results where its
   # EM converges; the samplers by distribution; the QP solver against brute
   # force; threading, seeds and argument checks.
 
-  ref <- readRDS(file.path('..', 'expected', 'ancombc.rds'))
+  ref   <- readRDS(file.path('..', 'expected', 'ancombc.rds'))
+  exact <- readRDS(file.path('..', 'expected', 'ancombc_exact.rds'))
 
   fit_of <- function (cs) {
     s  <- ref$skbio[[cs]]
@@ -40,7 +42,7 @@
   expect_true(length(cases) >= 12L)
 
   for (cs in cases) {
-    s   <- ref$skbio[[cs]]
+    s   <- exact[[cs]]
     fit <- fit_of(cs)
 
     # Global test.
@@ -48,23 +50,21 @@
     expect_true(is_mieco(g, 'ancombc_global') && is.data.frame(g), info = cs)
     expect_identical(get_mieco(g, 'kind'), c('ancombc_global'), info = cs)
     expect_true(same_na(g$w, s$global$w), info = cs)
-    expect_true(maxrel(g$w, s$global$w) < 1e-7, info = cs)
-    expect_true(maxrel(g$p_value, s$global$p) < 1e-6, info = cs)
-    expect_true(maxrel(g$p_adjusted, s$global$q) < 1e-6, info = cs)
+    expect_true(maxrel(g$w, s$global$w) < 1e-9, info = cs)
+    expect_true(maxrel(g$p_value, s$global$p) < 1e-9, info = cs)
+    expect_true(maxrel(g$p_adjusted, s$global$q) < 1e-9, info = cs)
     expect_identical(g$reject, s$global$reject, info = cs)
 
     # Pairwise: rows in scikit-bio's order.
     r <- ancombc_pairwise(fit, cpus = 1L)
     e <- s$pairwise
     expect_identical(nrow(r), nrow(e), info = cs)
-    expect_true(maxabs(r$log_fc, e$log_fc) < 1e-7, info = cs)
-    # se to 1e-6, as in test-ancombc.r: the EM's numerical path moves it more
-    # than log_fc (Apple silicon: over 1e-8 on doc3_pc1.0; ATLAS: 1.4e-7).
-    expect_true(same_na(r$se, e$se) && maxrel(r$se, e$se) < 1e-6,
+    expect_true(maxabs(r$log_fc, e$log_fc) < 1e-9, info = cs)
+    expect_true(same_na(r$se, e$se) && maxrel(r$se, e$se) < 1e-9,
                 info = paste(cs, 'se', signif(maxrel(r$se, e$se), 3)))
     expect_equal(r$w, r$log_fc / r$se, info = cs)
-    expect_true(maxrel(r$p_value, e$p) < 1e-6, info = cs)
-    expect_true(maxrel(r$p_adjusted, e$q) < 1e-6, info = cs)
+    expect_true(maxrel(r$p_value, e$p) < 1e-9, info = cs)
+    expect_true(maxrel(r$p_adjusted, e$q) < 1e-9, info = cs)
     expect_identical(r$reject, e$reject, info = cs)
 
     # Dunnett's: the level-against-reference rows of the pairwise table.
@@ -79,8 +79,8 @@
     # Dunnett's and the trend test on scikit-bio's own null draws.
     if (!is.null(s$dunnett_draws)) {
       r <- ancombc_dunnett_details(fit, n_bootstraps = 20L, cpus = 1L, null_draws = s$dunnett_draws)
-      expect_true(maxrel(r$p_value, s$dunnett$p) < 1e-6, info = cs)
-      expect_true(maxrel(r$p_adjusted, s$dunnett$q) < 1e-6, info = cs)
+      expect_true(maxrel(r$p_value, s$dunnett$p) < 1e-9, info = cs)
+      expect_true(maxrel(r$p_adjusted, s$dunnett$q) < 1e-9, info = cs)
       expect_identical(r$reject, s$dunnett$reject, info = cs)
     }
     tr <- if (!is.null(s$trend_draws))

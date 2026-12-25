@@ -26,6 +26,7 @@ PKG_CPPFLAGS = -Icore
 # BEGIN objects
 OBJECTS = \
   conditions.o \
+  core_ancombc.o \
   core_hclust.o \
   core_linalg.o \
   core_math.o \

@@ -6,6 +6,12 @@
 #     python data-raw/expected/ancombc.py   # scikit-bio's outputs
 #     Rscript data-raw/expected/ancombc.r   # folds them in, and runs ANCOMBC
 #
+# or, for scikit-bio's results with exact M-steps (see ancombc_exact.py;
+# without ANCOMBC), to tests/full/expected/ancombc_exact.rds:
+#
+#     python data-raw/expected/ancombc.py exact
+#     Rscript data-raw/expected/ancombc.r exact
+#
 # scikit-bio 0.7.4 (BSD-3, derived from ANCOMBC): ancombc() and ancombc2()
 # on each case of data-raw/expected/ancombc/cases.csv, with their biases,
 # sampling fractions and fitted quantities. Every number in those files is a
@@ -19,10 +25,15 @@
 # whose estimation code (R/ancombc_bias_correct.R: .iter_mle(), .bias_em())
 # is the same as 2.14.0's. Set ANCOMBC_LIB to the library holding it.
 
-dir <- file.path('data-raw', 'expected', 'ancombc')
+exact <- identical(commandArgs(TRUE), 'exact')
+dir   <- file.path('data-raw', 'expected', 'ancombc')
 
+# With `exact`: its own results, and the tables, cases and draws of the others.
 hex <- function (x) as.numeric(x)
-csv <- function (f) read.csv(file.path(dir, f), colClasses = 'character')
+csv <- function (f) {
+  own <- file.path(paste0(dir, '_exact'), f)
+  read.csv(if (exact && file.exists(own)) own else file.path(dir, f), colClasses = 'character')
+}
 
 tabs    <- csv('tables.csv')
 cases   <- csv('cases.csv')
@@ -191,6 +202,11 @@ ref <- lapply(setNames(cases$case, cases$case), function (cs) {
 
   out
 })
+
+if (exact) {
+  saveRDS(ref, file.path('tests', 'full', 'expected', 'ancombc_exact.rds'), version = 2, compress = 'xz')
+  quit()
+}
 
 
 # struc_zero(): one logical matrix per table, grouping and neg_lb.

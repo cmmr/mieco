@@ -19,6 +19,7 @@
 #include "linalg.h"
 #include "feature_lm.h"
 #include "da_tests.h"
+#include "ancombc.h"
 #include "formula_values.h"
 
 #include <stdio.h>
@@ -1554,6 +1555,79 @@ static void test_feature_lm (void) {
 
 
 //======================================================
+// ANCOM-BC's bias EM (ancombc.h).
+//======================================================
+static void test_ancombc_inner (void) {
+
+  // The M-step's minimum: where every var is v, the weighted mean of sq,
+  // less v, or 0; from anywhere.
+  const double v1[4] = { 2, 2, 2, 2 }, s1[4] = { 9, 1.5, 4, 12 }, r1[4] = { 0.5, 1, 0.25, 0.25 };
+  const double from[5] = { 0, 1e-9, 0.3, 28, 4000 };
+  for (int i = 0; i < 5; i++) {
+    CHECK(within((const double[]) { ancombc_kappa(v1, s1, r1, 4, from[i]) }, (const double[]) { 3 }, 1, 1e-15));
+    CHECK(ancombc_kappa(s1, v1, r1, 1, from[i]) == 0);
+  }
+
+  // Where Nelder-Mead alone ends at 0, clipped there; and where it stops at
+  // once, at 1e-9, where the objective is concave. (Roots of its derivative
+  // in 40 digits.)
+  const double v2[4] = { 5.1, 2.9, 1.9, 8.7 }, s2[4] = { 2.7, 1.9, 19.8, 15.2 }, r2[4] = { 0.7, 0.9, 0.1, 0.6 };
+  const double v3[4] = { 6.9, 3.6, 6.0, 3.7 }, s3[4] = { 3.7, 15.6, 0.2, 3.2 },  r3[4] = { 1.0, 0.4, 0.8, 0.5 };
+  const double v4[2] = { 1, 100 }, s4[2] = { 0, 300 }, r4[2] = { 1, 100 };
+  const double got[4] = {
+    ancombc_kappa(v2, s2, r2, 4, 30), ancombc_kappa(v3, s3, r3, 4, 17),
+    ancombc_kappa(v3, s3, r3, 4, 17.00001), ancombc_kappa(v4, s4, r4, 2, 1e-9) };
+  CHECK(within(got, (const double[]) {
+    1.4167550175012780, 0.95790474319232684, 0.95790474319232684, 195.55580493490643 }, 4, 4e-15));
+
+  // Without any weight, or with a missing one, it ends too.
+  const double r0[4] = { 0, 0, 0, 0 }, rn[4] = { 1, NAN, 1, 1 };
+  CHECK(mi_isfinite(ancombc_kappa(v2, s2, r0, 4, 1)));
+  (void) ancombc_kappa(v2, s2, rn, 4, 1);
+
+  // A whole fit: scikit-bio's docstring example, 1 added, its bias EM's
+  // M-steps exact (data-raw/expected/ancombc_exact.py).
+  const int x[42] = {
+    2, 0, 4, 7, 0, 0, 1,  1, 1, 0, 6, 5, 1, 10,  3, 0, 2, 9, 6, 0, 1,
+    0, 12, 1, 2, 0, 3, 2,  2, 2, 37, 0, 0, 7, 3,  10, 1, 0, 0, 4, 4, 3 };
+  const double X[12]    = { 1, 1, 1, 1, 1, 1,  0, 0, 0, 1, 1, 1 }, a = 1.0 / 3;
+  const double Xinv[12] = { a, -a, a, -a, a, -a,  0, a, 0, a, 0, a }, gsum[2] = { 0, a };
+  static const double want[6] = {
+    0x1.1abd9fc4ac00ap+0,   0x1.19ef7c2425587p+0,  0x1.4a839460198ddp-8,
+    -0x1.44a2d3309942bp-6,  0x1.4f3251a9c839fp-5,  0x1.099e9f27870a1p-6 };
+
+  for (int n_thr = 1; n_thr <= 2; n_thr++) {
+    double val[42], beta[14], var[14], vcov[28], rss[7], mean[7], bias[6], theta[6];
+    int    pos[7] = { 0 }, otu[42], sam[42], n_iters[2], n_used[2], k = 0;
+    for (int s = 0; s < 6; s++) {
+      for (int f = 0; f < 7; f++) if (x[s * 7 + f]) { sam[k] = s; otu[k] = f; val[k++] = x[s * 7 + f]; }
+      pos[s + 1] = k;
+    }
+    ecomatrix_t em;
+    memset(&em, 0, sizeof em);
+    em.n_samples = 6; em.n_otus = 7; em.nnz = k;
+    em.sam_vec = sam; em.pos_vec = pos; em.otu_vec = otu; em.val_vec = val;
+    ancombc_fit_t out;
+    memset(&out, 0, sizeof out);
+    out.beta = beta; out.var = var; out.vcov = vcov; out.rss = rss; out.mean = mean; out.bias = bias;
+    out.n_iters = n_iters; out.n_used = n_used; out.theta = theta;
+    init_n_ptrs(60);
+    CHECK(ancombc_fit(&em, NULL, NULL, 1, 0, X, 2, Xinv, gsum, NULL, 0, 0, 100, 1e-5, n_thr, &out) == NULL);
+    free_all();
+    double t[6];
+    for (int p = 0; p < 2; p++) for (int j = 0; j < 3; j++) t[3 * p + j] = bias[p + 2 * j];
+    CHECK(within(t, want, 6, 1e-13));
+    CHECK(n_iters[0] == 91 && n_iters[1] == 96);
+  }
+}
+
+static void test_ancombc (void) {
+  if (MI_GUARD()) test_ancombc_inner();
+  CHECK(mi_end() == MI_OK);
+}
+
+
+//======================================================
 // Model formulas (formula.h): some of the vectors of
 // plans/formula_spec.md, whose others R's tests run, and
 // mieco's own functions on formulas.
@@ -2014,6 +2088,7 @@ int main (void) {
   test_taxa();
   test_linalg();
   test_feature_lm();
+  test_ancombc();
   test_formula();
   stop_thread_pool();
   if (n_fail) {

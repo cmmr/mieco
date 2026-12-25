@@ -12,7 +12,8 @@
 // threaded C over blocks of features, with mieco's own singular value
 // decomposition (one-sided Jacobi) in place of LAPACK's, and with the
 // design matrix, its pseudoinverse and the per-covariate statistics
-// computed in R (R/ancombc.r). See plans/ancombc.md for the differences
+// computed in R (R/ancombc.r), and with the EM's M-steps finished by
+// Newton's method. See plans/ancombc.md for the differences
 // from scikit-bio and ANCOMBC. scikit-bio's license:
 //
 //   Copyright (c) 2013--, scikit-bio development team.
@@ -64,7 +65,8 @@
 // The bounded one-dimensional Nelder-Mead minimiser, nm_minimize(), follows
 // _minimize_neldermead() from SciPy 1.18.1 (scipy/optimize/_optimize.py),
 // which scikit-bio calls with method="Nelder-Mead", bounds [(0, None)] and
-// xatol = fatol = 1e-8. SciPy's license:
+// xatol = fatol = 1e-8. The Newton steps after it, nm_polish(), are mieco's
+// own. SciPy's license:
 //
 //   Copyright (c) 2001-2002 Enthought, Inc. 2003, SciPy Developers.
 //   All rights reserved.
@@ -115,7 +117,11 @@
 //      is unobserved is re-expressed against its first observed level.
 //   3. The bias EM, per covariate: a three-component Gaussian mixture of the
 //      coefficients over the features, whose null component's mean is the
-//      bias (delta). Covariates are independent tasks.
+//      bias (delta). Covariates are independent tasks. The two variances
+//      of the M-step are found by Nelder-Mead, as scikit-bio finds them,
+//      and then by Newton steps to the maximum itself: where Nelder-Mead
+//      stops, within 1e-8 of it, depends on the last bit of the
+//      arithmetic, and the iterations add those errors up.
 //   4. ANCOM-BC2 only: each sample's sampling fraction from the initial fit
 //      and the biases, subtracted from L, and a final, unbiased fit.
 //
@@ -139,6 +145,9 @@
 #define NM_XATOL    1e-8    // OPTARG
 #define NM_FATOL    1e-8
 #define NM_MAXFUN   200     // SciPy's default for one variable: 200 N.
+#define NT_MAXIT    1000    // Newton steps after Nelder-Mead (usually two).
+#define NT_HALVE    100     // Halvings of a step that would raise the objective.
+#define NT_TOL      1e-10   // The last step's size, as a share of the smallest variance.
 
 
 //======================================================
@@ -389,6 +398,81 @@ static double nm_minimize (const nm_obj_t *o, double x0) {
 }
 
 
+//======================================================
+// f(x + d) - f(x), from the change of each term: exact to
+// rounding of the change itself. (The difference of two
+// values of f can't tell steps below about 1e-8 apart.)
+//======================================================
+static double nm_change (const nm_obj_t *o, double x, double d) {
+  double s = 0;
+  for (int i = 0; i < o->m; i++) {
+    double v = o->var[i] + x, u = d / v;
+    s += o->resp[i] * (log1p(u) - o->sq[i] / (v + d) * u);
+  }
+  return 0.5 * s;
+}
+
+
+//======================================================
+// From x (>= 0) to the minimum of f on [0, Inf) beside it,
+// by Newton's method. With v = var + x,
+//   f'(x)  = 0.5 sum resp (1 / v - sq / v^2),
+//   f''(x) = 0.5 sum resp (2 sq / v^3 - 1 / v^2).
+// Where f'' isn't positive, its expectation 0.5 sum resp /
+// v^2 stands in (E(sq) = v: Fisher scoring), so every step
+// goes downhill. A step below 0 ends at 0, and stays there
+// when f' > 0: the constrained minimum. A step that would
+// raise f is halved until it doesn't (the last: not taken).
+// The last step is the first below NT_TOL of the smallest v,
+// the finest scale on which x matters: Newton's error is
+// squared by each step, so what is left is rounding.
+//======================================================
+static double nm_polish (const nm_obj_t *o, double x) {
+
+  double low = INFINITY;
+  for (int i = 0; i < o->m; i++) if (o->var[i] < low) low = o->var[i];
+
+  for (int it = 0; it < NT_MAXIT; it++) {
+
+    double r1 = 0, r2 = 0, q2 = 0, q3 = 0;
+    for (int i = 0; i < o->m; i++) {
+      double nu = 1 / (o->var[i] + x);
+      double a  = o->resp[i] * nu, b = a * nu, c = b * o->sq[i];
+      r1 += a;
+      r2 += b;
+      q2 += c;
+      q3 += c * nu;
+    }
+    double grad = r1 - q2, hess = 2 * q3 - r2;   // twice f' and f''
+    if (!(hess > 0)) hess = r2;
+    if (!(hess > 0)) break;                      // no weight at all, or NaN
+
+    double d    = nm_clip(x - grad / hess) - x;
+    int    last = fabs(d) <= NT_TOL * (low + x);
+    int    k    = 0, most = last ? 0 : NT_HALVE;
+    while (!(nm_change(o, x, d) <= 0) && k <= most) { d *= 0.5; k++; }
+    if (k > most) break;
+
+    x = nm_clip(x + d);
+    if (last) break;
+  }
+
+  return x;
+}
+
+
+//======================================================
+// The M-step's variance of one component: the x >= 0 that
+// maximises its part of the expected log likelihood, -f(x),
+// from x0 (the last iteration's).
+//======================================================
+double ancombc_kappa (
+    const double *var, const double *sq, const double *resp, int m, double x0 ) {
+  nm_obj_t o = { .var = var, .sq = sq, .resp = resp, .m = m };
+  return nm_polish(&o, nm_minimize(&o, x0));
+}
+
+
 
 //======================================================
 // The bias EM for one covariate's m coefficients (beta)
@@ -538,8 +622,7 @@ static int bias_em (
         double d = beta[i] - means[r];
         tmp[i] = d * d;
       }
-      nm_obj_t o = { .var = var, .sq = tmp, .resp = resp + r * m, .m = m };
-      updated[5 + r] = nm_minimize(&o, params[5 + r]);
+      updated[5 + r] = ancombc_kappa(var, tmp, resp + r * m, m, params[5 + r]);
     }
 
     double ss = 0;

@@ -270,9 +270,13 @@
 #' sums does.
 #'
 #' The EM stops after `max_iters` iterations even if it hasn't converged
-#' (`attr(, 'n_iters')` shows how many ran). Its estimate then depends on the
-#' exact path of its minimisations, so it can differ from ANCOMBC's by much
-#' more than when it converges (by 0.02 in one test).
+#' (`attr(, 'n_iters')` shows how many ran). Its estimate can then differ
+#' from ANCOMBC's by much more than when it converges (by 0.02 in one test).
+#'
+#' In each iteration the variances of the two non-null components are found
+#' by maximizing their likelihood numerically: with the Nelder-Mead method, as
+#' in scikit-bio, and then with Newton steps to the maximum itself, so that
+#' the results don't depend on where the search happened to stop.
 #'
 #' @section False discoveries: the sensitivity analysis:
 #'   **Without the sensitivity analysis, ANCOM-BC2's (and ANCOM-BC's)
@@ -318,9 +322,13 @@
 #'   The results are those of scikit-bio's `ancombc()` and `ancombc2()`
 #'   (0.7.4), whose algorithm is followed step by step, including its
 #'   reproduction of ANCOMBC's handling of zeros, failed fits and missing
-#'   reference levels. The EM's one-dimensional minimisations use SciPy's
-#'   Nelder-Mead rules, as scikit-bio does; ANCOMBC uses `nloptr`'s, so its
-#'   estimates differ slightly, by about `1e-5`, when the EM converges.
+#'   reference levels. The one difference is that mieco finishes the EM's
+#'   numerical maximizations (see **Details**), which scikit-bio (with
+#'   SciPy's Nelder-Mead) and ANCOMBC (with `nloptr`'s) leave a little short
+#'   of the maximum, and now and then at a variance of 0 when a larger one is
+#'   more likely. In simulated tables, that changes `log_fc` by less than
+#'   `1e-6` for 6 covariates in 7, by up to `4e-4` for the others when the EM
+#'   converges, and by up to `0.005` when it stops at `max_iters`.
 #'   Also, unlike ANCOMBC:
 #'
 #'   * `var_quantile = 0` adds nothing, as in scikit-bio; ANCOMBC's

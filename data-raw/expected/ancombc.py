@@ -73,10 +73,16 @@ root:
 
     python data-raw/expected/ancombc.py
     Rscript data-raw/expected/ancombc.r
+
+and, for scikit-bio with exact M-steps (see ancombc_exact.py):
+
+    python data-raw/expected/ancombc.py exact
+    Rscript data-raw/expected/ancombc.r exact
 """
 
 import csv
 import os
+import sys
 import warnings
 
 import numpy as np
@@ -91,8 +97,12 @@ assert skbio.__version__ == "0.7.4", skbio.__version__
 
 warnings.simplefilter("ignore")
 
-OUT = os.path.join("data-raw", "expected", "ancombc")
+EXACT = sys.argv[1:] == ["exact"]
+OUT = os.path.join("data-raw", "expected", "ancombc_exact" if EXACT else "ancombc")
 os.makedirs(OUT, exist_ok=True)
+if EXACT:
+    import ancombc_exact
+    ancombc_exact.install()
 
 rng = np.random.default_rng(20261119)
 
@@ -527,6 +537,12 @@ with open(os.path.join(OUT, "struc.csv"), "w", newline="") as fh:
             for f in range(z.shape[0]):
                 w.writerow([name, grouping, int(neg_lb), " ".join(map(str, z.columns)), f,
                             " ".join(str(int(v)) for v in z.iloc[f].values)])
+
+# The same as without "exact".
+if EXACT:
+    for f in os.listdir(OUT):
+        if f.startswith(("table", "meta-", "cases", "struc", "ph_draws")):
+            os.remove(os.path.join(OUT, f))
 
 print("scikit-bio", skbio.__version__, "numpy", np.__version__, "scipy",
       scipy.__version__, "pandas", pd.__version__)
