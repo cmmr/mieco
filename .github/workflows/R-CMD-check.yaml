@@ -26,6 +26,9 @@ on:
       - R/**
       - src/**
       - tests/**
+      - inst/**
+      - vignettes/**
+      - NEWS.md
       - .Rbuildignore
       - DESCRIPTION
       - NAMESPACE
@@ -144,4 +147,37 @@ jobs:
       - name: Show install log
         if: always()
         run: find . -name '00install.out' -exec cat {} +
+        shell: bash
+
+  # The source package as CRAN would get it (.Rbuildignore as it is, the
+  # vignettes built): CRAN asks for less than 5 MB. Fails above that, and
+  # says where the bytes are.
+  tarball:
+    runs-on: ubuntu-latest
+    name: size of the CRAN tarball
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: r-lib/actions/setup-pandoc@v2
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          needs: check
+      - name: Build and measure
+        run: |
+          R CMD build --no-manual --compact-vignettes=gs+qpdf .
+          f=$(ls mieco_*.tar.gz)
+          bytes=$(wc -c < "$f")
+          mkdir unpacked && tar -xzf "$f" -C unpacked
+          echo "$f: $bytes bytes"
+          echo "Compressed, by folder:"
+          for d in unpacked/mieco/*/; do printf '%10d  %s\n' "$(tar -czf - "$d" | wc -c)" "${d#unpacked/mieco/}"; done | sort -rn
+          echo "The largest files:"
+          find unpacked -type f -printf '%10s  %p\n' | sort -rn | head -15
+          if [ "$bytes" -gt 4800000 ]; then echo "::warning::The CRAN tarball is $bytes bytes: 5,000,000 is the limit kept here"; fi
+          if [ "$bytes" -gt 5000000 ]; then echo "::error::The CRAN tarball is $bytes bytes, over 5,000,000"; exit 1; fi
         shell: bash

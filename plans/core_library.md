@@ -1243,6 +1243,17 @@ For the owner; none is settled.
   frame for data, and R's build then linked them (every job of R CMD
   check failed to build on two pushes). Removed; `.gitignore` has `*.o`
   now. **Stage by name, or with `git add -u`.**
+- 2026-12-25: the owner: **`seed = NULL` stays an error.** And **the
+  CRAN tarball stays under 5 MB**: a job of R CMD check (`tarball`)
+  builds it as CRAN would get it, says where its bytes are, warns above
+  4.8 MB and fails above 5. Measured here without the built vignettes:
+  4.80 MB (compressed: `R/` 1.79, `src/` 1.69 of which `src/core` 1.21
+  and moxi with its zstd 0.32, `man/` 1.11, `inst/` 0.19). Every
+  package that adds to the core adds to it; what can give when it must:
+  the help pages' repeated text, `inst/schema/schema.json` (0.15), NEWS
+  (0.27 MB raw), the vendored zstd (0.25), and R code that a native
+  function replaces (the largest: a function made native can lose its R
+  body once the R function calls the core).
 
 ## Where the samples are (decided 2026-12-25, the owner)
 
