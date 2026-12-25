@@ -24,6 +24,7 @@ typedef struct {
 extern const mi_fn_t FNS_ALPHA[];   // call_alpha.c
 extern const mi_fn_t FNS_BETA[];    // call_beta.c
 extern const mi_fn_t FNS_BY_METRIC[];   // metrics.c
+extern const mi_fn_t FNS_TEXT[];    // call_text.c
 
 // The arguments of function `fn`, or NULL.
 const mi_arg_t *mi_fn_args(const char *fn);

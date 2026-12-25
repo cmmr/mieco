@@ -8,6 +8,8 @@
 
 #include "mieco_core.h"
 
+struct mi_source;   // text_out.h
+
 // A label: the `len` bytes at text + beg (not NUL-terminated); len 0, none.
 typedef struct {
   size_t beg;
@@ -24,9 +26,11 @@ typedef struct {
   const char     *str;                        // the rest: newick_read()'s
   size_t          n, root_pos, max_depth, max_token, text_len;
   int             utf8;
+  const struct mi_source *src;
 } newick_t;
 
 void newick_open(newick_t *nw, const char *str, size_t n, int utf8);
+void newick_open_from(newick_t *nw, const char *str, size_t n, int utf8, const struct mi_source *src);
 void newick_read(newick_t *nw, int underscores, int *edge_mtx, double *edge_length_vec);
 
 #endif
