@@ -102,7 +102,8 @@ cli_schema_c <- function () {
   }
 
   norms  <- ns$NORMS
-  others <- setdiff(ns$schema_functions(), fns)
+  # (In the order of the bytes, whatever the locale's.)
+  others <- sort(setdiff(ns$schema_functions(), fns), method = 'radix')
   reason <- vapply(others, function (fn) if (is.null(ns$cli_reason(fn))) NA_character_ else ns$cli_reason(fn), '')
 
   c('// Copyright (c) 2026 mieco authors',

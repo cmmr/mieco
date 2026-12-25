@@ -1,0 +1,5 @@
+# Compiled files (R and CMake build in src/ when run from the tree)
+*.o
+*.so
+*.dll
+*.a
