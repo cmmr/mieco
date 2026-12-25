@@ -268,7 +268,7 @@ static void read_number (parser_t *p) {
     x = strtod(text_of(p->s, (size_t) (s - p->s)), NULL);
   }
   p->tok.num   = x;
-  p->tok.whole = *s == 'L' && x == floor(x);   // (1.5L is 1.5, as in R.)
+  p->tok.whole = *s == 'L' && x == floor(x);   // (An L after a fraction changes nothing, as in R.)
   if (*s == 'L') s++;
   int len;
   uint32_t c = utf8_at(s, &len);
