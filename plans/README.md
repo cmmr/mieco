@@ -41,19 +41,31 @@ particular), **the per-method plans and this README win.**
     those draws: `ctf()` starts from `RandomState(42)`, as gemelli does
     (no `seed` argument), with `random_forest.c`'s MT19937
     (`mt19937_seed()`, `mt19937_double()`).
-  - **On every platform, where last bits get amplified** (2026-12-22):
-    `mieco.h` turns off fused multiply-adds, but C's maths libraries
-    differ in the last bit of `exp()`, `log()`, `pow()` and `hypot()`
-    between glibc's builds, Apple and Microsoft, and R's `sum()`,
-    `mean()` and `scale()` use long double, which macOS on Arm lacks. An
-    iteration that amplifies that (the embeddings: `tsne()`, `umap()`,
-    `pacmap()`, and `lanczos.c`, which starts them) takes its functions
-    from `src/core/fixed_math.h` and sums in plain double. A choice or a rank
-    must not turn on whether two numbers that are equal but for rounding
-    come out equal: allow a tolerance (`bsel_worst()`, `BE_TIE` in
-    `bioenv.c`), or, where the reference itself turns on the last bit and
-    must be matched, take the function from `src/core/fixed_math.h` (TMM's
-    ranks: `fx_log2()`, glibc's bits).
+  - **On every platform, the same arithmetic** (2026-12-25; the owner's
+    rule): the core computes in doubles only. `long double` is 80 bits on
+    x86, 128 on Arm Linux and 64 on Arm Macs, so it is in no file under
+    `src/` (`test-core_doubles.r` and `core.yaml` check), and
+    `mieco_core.h` turns off fused multiply-adds. A long sum (over samples
+    or features: totals, means, variances, dot products) is a compensated
+    sum, `mi_sum_t` of `src/core/sum.h`, or `mi_sum()`, `mi_mean()` and
+    `mi_var()` of `stats.h`; a short one (over a design's coefficients) is a
+    plain one. Results may differ from R's `sum()` and `mean()` in the last
+    bit, which is fine.
+    What still differs between platforms is the last bit of the C library's
+    `exp()`, `log()`, `pow()` and `hypot()`, so where last bits get
+    amplified:
+    - an iteration that amplifies them (the embeddings: `tsne()`, `umap()`,
+      `pacmap()`, and `lanczos.c`, which starts them) takes its functions
+      from `src/core/fixed_math.h`;
+    - a maximum is found by its derivatives, not by whether the last step
+      seems to gain: near it a gain is below the rounding of the function,
+      and to insist on one leaves the answer right to 1e-8 only, by chance
+      (`ds_disp_fit()` in `deseq2.c`, `ls_newton()` in `lmm_slopes.c`);
+    - a choice or a rank must not turn on whether two numbers that are equal
+      but for rounding come out equal: allow a tolerance (`bsel_worst()`,
+      `BE_TIE` in `bioenv.c`), or, where the reference itself turns on the
+      last bit and must be matched, take the function from `fixed_math.h`
+      (TMM's ranks: `fx_log2()`, glibc's bits).
 - **No new dependencies, with one exception** (the owner's rule,
   2026-12-16): mieco may list in **Suggests** a package that is one of R's
   "recommended" packages, which ship with the standard R distributions

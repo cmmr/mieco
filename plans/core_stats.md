@@ -48,33 +48,16 @@ and from the values (`mi_t_test()`, `mi_wilcox_test()`,
 `mi_kruskal_test()`, `mi_cor_test()`, `mi_fisher_p()`).
 
 
-## The rule for sums (proposed, and built)
+## The rule for sums
 
-**The core adds as R does on x86, on every platform.** R's `sum()`,
-`mean()`, `var()`, `cor()`, `scale()`, `cumsum()`, `colSums()` add in long
-doubles. Those have a significand of 64 bits on x86-64 (Linux, Windows,
-Intel Macs), 113 on Arm Linux, and 53, a plain double's, on Arm Macs and
-Windows on Arm. R's own results therefore differ in the last bit between
-these, and so would a core that used C's `long double`.
-
-`src/core/ext80.h` does x86's arithmetic (add, subtract, multiply, divide,
-square root: 64 bits, nearest, ties to even) in integers. `stats_sum.c` has
-each loop once, compiled for the processor's own long doubles and for
-these, and takes the first only where it finds, at each call, that they have
-the 64 bits. So:
-
-- on x86, R's bits and R's speed;
-- elsewhere, the same results at 5 to 10 times the time (10 ns a value for
-  a sum, 30 for a mean), which for vectors of permutations and samples is
-  nothing;
-- R on an Arm Mac: mieco's functions that have moved give x86's result,
-  which may differ from that R's own `mean()` or `sd()` in the last bit.
-
-The README's rule for the embeddings (plain doubles) stands beside it: they
-add far more numbers, in loops of their own, and have no R result to match.
-**Recommendation:** new code that must match R uses `stats.h`; code whose
-result feeds an iteration that amplifies the last bit may use either, since
-both are now the same everywhere; `long double` itself in new code is out.
+**Sums are compensated, in doubles** (the owner's decision of 2026-12-25;
+[core_doubles.md](core_doubles.md)). R's `sum()`, `mean()`, `var()`,
+`cor()`, `scale()`, `cumsum()`, `colSums()` add in long doubles, which have 64
+bits on x86-64, 113 on Arm Linux and 53 on Arm Macs, so R's own results
+differ in the last bit between these. The core's have the same bits on every
+platform, and are at least as accurate as x86's: `src/core/sum.h`.
+(As first built, the core emulated x86's 80 bits in integers, to have R's bits
+everywhere. That is gone, with `ext80.h` and `stats_acc.h`.)
 
 `rowsum()` is the exception: R adds in plain doubles there, and so does the
 core.
@@ -83,16 +66,12 @@ core.
 ## What was written, and from what
 
 No code was ported, so `inst/COPYRIGHTS` and `DESCRIPTION` don't change.
-R's source was not read: its help pages, and results on random data. Where a
-result is rounded (which means are kept in 64 bits, where a root is taken)
-isn't documented; it was found by comparing a dozen possible orders with R's
-bits. The build tier's file passes with R 3.6.3, 4.3.3 and 4.5.2 alike, so
-none of this has changed between them.
+R's source was not read: its help pages, and results on random data.
 
 | File | From |
 |:--|:--|
-| `ext80.h` | IEEE 754's definition of rounding. Checked against the x87 on 30 million random operands of each operation: the same bits |
-| `stats_sum.c`, `stats_acc.h` | the definitions; help pages |
+| `sum.h` | Neumaier (1974); Knuth, TAOCP volume 2, 4.2.2, theorem B; Dekker (1971) |
+| `stats_sum.c` | the definitions; help pages |
 | `stats_order.c` | Hyndman & Fan (1996); Silverman (1986); help pages |
 | `stats_tests.c` | Welch (1947), Hollander & Wolfe (1973), Kruskal & Wallis (1952), Kendall (1970), Pratt (1959); help pages |
 | `dist_finite.c` | A&S 26.5.24; Andrews (1976), theorem 3.1; Kendall (1938) |
@@ -106,11 +85,16 @@ samples for the tests, 20,000 arguments for the distributions.
 
 | Function | Difference |
 |:--|:--|
-| sums, means, `var`, `sd`, `cov`, `cor` (all three forms, and Kendall's and Spearman's), `cumsum`, `weighted.mean`, `scale`, `median`, `mad`, `quantile`, `rank`, `order`, `tabulate`, `rowsum`, `findInterval`, `dist` | **none, in any bit** |
-| the statistics t (all three), W, V, H, Spearman's S, Kendall's T | none, in any bit; Kendall's z, 4e-16 |
+| `median`, `mad`, `quantile`, `rank`, `order`, `tabulate`, `rowsum`, `findInterval` | **none, in any bit** |
+| sums, means, `cumsum`, `weighted.mean`, column and row sums and means | the last bit, in 1 of 1,000 vectors (R's rounding: the core's are the exact ones); 1e-15 where a sum cancels |
+| `var`, `sd` | 4e-16, in 1 of 5 |
+| `cov`, `cor` (all three forms, and Spearman's) | 3e-16 of the standard deviations' product, or of 1. Of two pairs, the core's r is -1 or 1 exactly; R's can be off by 1e-11 |
+| `scale` | the rounding of the mean, over the standard deviation |
+| the statistics W, V and Kendall's T | none, in any bit; Kendall's z, 4e-16 |
+| the statistics t (all three), H, Spearman's S | 2e-15 (t from a correlation, 2e-14) |
 | `bw.nrd0` | 1 unit in the last place for 10 of 20,000 sizes (n^-0.2 is rounded correctly here; C's `pow()` nearly always) |
 | `mean(trim = )` | the last bit or two of the largest value, in 1 of 1,000: R adds in the order its partial sort leaves |
-| Welch's degrees of freedom | the last bit, in 1 of 500 (the same reason: fourth powers) |
+| Welch's degrees of freedom | the last bits |
 | t, Wilcoxon's, Kruskal-Wallis, Pearson's, Spearman's p-values | 2e-14 |
 | Kendall's p-value | 6e-14 |
 | `fisher.test()`'s p-value | 2.7e-13, all of it R's: against exact fractions on 400 tables, the core is within 7e-16 |
@@ -148,13 +132,9 @@ Where the answers differ by design:
 - `dysbiosis_score()` and `stochasticity_ratio()`'s bootstrap table.
 
 **Compared before and after** (the old R code and the new in one session):
-3,000 random sets of permuted values each for `perm_z()` and
-`nodf_summary()`, and 25 to 160 calls of each exported function on random
-tables, 6,265 comparisons in all: identical, every bit. The build tier
-passes unchanged.
-
-**What else could move, unchanged:** every other call in the table to a
-function whose difference is "none".
+identical, every bit, while the core's sums were x86's (6,265 comparisons).
+With compensated sums they differ from R's in the last bit at most (2e-16
+seen).
 
 **What would move by a last digit,** and was left: `splsda_choose_axes()`'s
 t test (1e-14 in a p-value that is compared with `alpha`); the p-values of
@@ -166,22 +146,10 @@ t test (1e-14 in a p-value that is compared with `alpha`); the p-values of
 
 ## Found on the way, not fixed
 
-1. **Long doubles in Python on Windows have 53 bits on the main thread and
-   64 in the pool's.** Windows starts a program with the x87 at 53 bits, and
-   only MinGW's own start-up code, or its `pthread_create()`, sets 64. A
-   program built with Microsoft's compiler (python.exe) that loads the
-   core's DLL has neither on its main thread. Seen under Wine, with a
-   MinGW-w64 DLL in a program without MinGW's start-up: control word 0x27f,
-   `1 + 2^-63 == 1` on the main thread and not in a pthread. The 36 kernels
-   with `long double` can then give other last bits there than in R, and
-   others again with `cpus = 1` than with more. `stats.h` is not affected
-   (it asks). Remedy: set the control word (`_fpreset()`) where a guarded
-   call begins (`mi_begin()`), or, better in the long run, `ext80.h`.
-2. **`da_tests.c`'s `r_var()` is not `var()`'s bits**: it multiplies in
-   doubles, where R does in long doubles, and differs in the last bit for
-   one vector in four. Its header says "by R's own algorithms".
-   `mi_var()` is the same bits. `da_ttest()` and `alpha_ttest()` would move
-   by 1e-16.
+1. **The x87 in Python on Windows has 53 bits on the main thread and 64 in
+   the pool's.** Fixed: a guarded call sets 64 (`standalone.c`;
+   core_doubles.md says what still depends on it).
+2. **`da_tests.c`'s `r_var()` was not `var()`'s bits.** It is `mi_var()` now.
 3. **`da_tests.c`'s `quantile7()` has a tolerance R's type 7 has not**: at
    positions within rounding of a whole number it takes the value there,
    and differs from `quantile()` by a last bit (2 in 100 of such). Only
@@ -192,13 +160,6 @@ t test (1e-14 in a p-value that is compared with `alpha`); the p-values of
 
 - `stats::density()`, with the plots; `approx()`, `splinefun()`, `poly()`,
   one use each: with the functions that need them.
-- The two fixes above (2 and 3), and `da_tests.c`'s copies of `mean()`,
-  `var()`, `median()` and `quantile()` giving way to `stats.h`: for whoever
-  next has that file. **Recommended**, with NEWS.
-- **Decision for the owner:** the rule for sums. The alternative is to let R's
-  own arithmetic stand on each platform; then results from Python on an Arm
-  Mac and on x86 differ in the last bit. Recommended: as built.
-- Characters in `mi_order()` are in the C locale's order. `order()` and
-  `sort()` without `method = "radix"` use the session's locale for strings,
-  which the core won't know: those calls (few) should get
-  `method = "radix"` before they move.
+- `da_tests.c`'s copies of `median()` and `quantile()` giving way to
+  `stats.h`, with the fix above (3): for whoever next has that file.
+  **Recommended**, with NEWS.
