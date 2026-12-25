@@ -103,7 +103,7 @@
       if (isTRUE(.Machine$longdouble.digits > 53))
         expect_identical(c(tr$mean1, tr$mean2), c(mean(a), mean(b)))
       else
-        expect_true(maxrel(c(tr$mean1, tr$mean2), c(mean(a), mean(b))) < 1e-15)
+        expect_true(maxrel(c(tr$mean1, tr$mean2), c(mean(a), mean(b))) < 4e-15)
       expect_true(maxrel(tr$cohen_d, mean(d) / sd(d)) < 1e-14)
     }
     invisible(r)

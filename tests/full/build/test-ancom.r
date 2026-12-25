@@ -75,7 +75,9 @@
       e <- details(x, grp, sig_test = st, p_adjust = a)
       for (i in seq_len(D)) {
         want <- stats::p.adjust(c(0, unname(d$p_value[i, -i])), a)[-1]
-        expect_identical(unname(e$p_adjusted[i, -i]), want, info = paste(st, a, i))
+        # ('BY' has a sum, which the core compensates: R's own, where it has
+        # no long double, may end a bit away.)
+        expect_equal(unname(e$p_adjusted[i, -i]), want, tolerance = 1e-14, info = paste(st, a, i))
       }
       expect_identical(unname(diag(e$p_adjusted)), rep(1, D))
       expect_identical(e$result$W, as.integer(rowSums(e$p_adjusted < 0.05, na.rm = TRUE) - (diag(e$p_adjusted) < 0.05)))
