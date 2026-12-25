@@ -571,7 +571,7 @@ tp_features <- function (counts, margin, n, D, snames, fnames, groups, data, col
 
   g <- draw_groups(n, snames, groups, data, ref = '`counts`')
   v <- if (!is.null(g$values)) g$values else g$f
-  f <- if (is.factor(v)) v else factor(v)
+  f <- if (is.factor(v)) v else sorted_factor(v)
   # The groups of the samples drawn: a factor's levels without samples
   # (such as those of samples left out before) are not vertices.
   f <- droplevels(factor(f, levels = levels(f)[!is.na(levels(f))]))

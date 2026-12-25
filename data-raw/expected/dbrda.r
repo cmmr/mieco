@@ -25,6 +25,10 @@
 
 library(vegan)
 
+# mieco codes ordered factors by treatment contrasts (?mieco_formula), where
+# R's default is polynomials: vegan is asked for the same.
+options(contrasts = c('contr.treatment', 'contr.treatment'))
+
 data(dune, dune.env, varespec, varechem)
 
 set.seed(20261116)

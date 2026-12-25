@@ -44,6 +44,8 @@ subject). Parametric terms as in \code{\link[=alpha_lm]{alpha_lm()}}, natural sp
 \code{splines::ns()} included. Random effects in lme4's syntax, as
 \code{\link[=alpha_lm]{alpha_lm()}} takes them, become mgcv's random-effect smooths (see
 "Random effects" below). \code{mgcv::s()} may be written for \code{s()}.
+This formula is mgcv's, not one of \link{mieco_formula}'s: R evaluates
+it, so it may also hold \code{offset()} and any function of R's.
 \code{NULL} (the default) is the model of \code{groups} alone.}
 
 \item{data}{A data frame of sample metadata, with a row per sample,

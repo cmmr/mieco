@@ -544,6 +544,7 @@ reference:
   - list_references
   - methods_text
   - mieco_kinds
+  - mieco_formula
   - mieco_missing
   - mieco_conditions
   - n_cpus

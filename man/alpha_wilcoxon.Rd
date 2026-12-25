@@ -184,18 +184,20 @@ on the ranks of all samples; or \code{'kruskal'}, the Kruskal-Wallis
 test on each pair's samples alone, as QIIME 2's
 \code{alpha-group-significance}.}
 
-\item{formula}{\code{alpha_lm()}: the model, a one-sided formula over the
-columns of \code{data}, such as \code{~ treatment + age}, or the same as a
-string. Factors (and character or logical columns) are coded with
-treatment contrasts, their first level (in sorted order, or a
-factor's own order) the reference. One random intercept, such as
-\code{(1 | subject)}, makes it a linear mixed model, for repeated
-measures of the same subjects; random slopes, such as \code{(day | subject)}, also give each subject a line of its own over a numeric
-variable (see "Random slopes" below). A natural spline term, such as
+\item{formula}{\code{alpha_lm()}: the model, a one-sided formula over the columns of
+\code{data}, such as \code{~ treatment + age}, or the same as a string.
+Factors (and character or logical columns) are coded with treatment
+contrasts, their first level (in sorted order, or a factor's own
+order) the reference. One random intercept, such as \code{(1 | subject)},
+makes it a linear mixed model, for repeated measures of the same
+subjects; random slopes, such as \code{(day | subject)}, also give each
+subject a line of its own over a numeric variable (see "Random
+slopes" below). A natural spline term, such as
 \code{splines::ns(day, 3)}, fits a smooth curve over a numeric variable
 instead of a straight line (see "Curves over time" below); mgcv's
 smooth terms (\code{s()}, \code{te()}, \code{ti()}, \code{t2()}) are \code{\link[=alpha_gam]{alpha_gam()}}'s,
-and an error here. \code{NULL} (the default) is \code{~ groups}.}
+and an error here. See \link{mieco_formula} for what a formula may hold.
+\code{NULL} (the default) is \code{~ groups}.}
 
 \item{term}{\code{alpha_lm()}, with \code{formula}: the name of its term of
 interest (the one \code{pairwise = TRUE} compares and \code{\link[=plot]{plot()}} shows),
@@ -678,8 +680,9 @@ With \code{(day | subject)} (see "Random slopes" below), it reported one
 3.9\% of the time with 6 subjects and 5.3\% with 12.
 \item Each degree of freedom is one more coefficient for every group, so
 with few subjects keep it small: 2 to 4.
-\item \code{splines} comes with R. Write \code{splines::ns()}, or call
-\code{library(splines)} first.
+\item \code{ns(day, 3)} and \code{splines::ns(day, 3)} are the same: mieco's own
+natural spline, with the columns of the splines package's (see
+\link{mieco_formula}).
 \item \emph{\code{ns()} here or a GAM?} \code{ns()} in \code{alpha_lm()} fixes the curvature in
 advance, with exact F- and t-tests: best with few time points. For
 many time points or a long gradient, where the data should choose the

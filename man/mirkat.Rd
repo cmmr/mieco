@@ -45,9 +45,10 @@ same order as \code{dm}. Default: \code{NULL}.
 Samples with a missing value (\code{NA}) in a variable the call uses are
 left out, with a warning: see \link{mieco_missing}.}
 
-\item{formula}{Covariates to adjust for: a one-sided formula of columns
-of \code{data}, such as \code{~ age + sex}. Default: \code{NULL} (no covariates;
-the null model has only an intercept).}
+\item{formula}{Covariates to adjust for: a one-sided formula of columns of \code{data},
+such as \code{~ age + sex}. See \link{mieco_formula} for what a formula may
+hold. Default: \code{NULL} (no covariates; the null model has only an
+intercept).}
 
 \item{p_method}{How each kernel's p-value is computed: \code{'davies'} (the
 exact small-sample test, MiRKAT's default), \code{'liu'} (Liu, Tang &

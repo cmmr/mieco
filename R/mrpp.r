@@ -237,7 +237,7 @@ mrpp <- function (
   if (!is.null(pm$perms) && !is.null(des$strata))
     stop_input('Give `strata` or a `permutations` matrix, not both.')
 
-  grp   <- factor(grp, exclude = NULL)  # a factor's NA level is a group
+  grp   <- sorted_factor(grp, exclude = NULL)  # a factor's NA level is a group
   lvls  <- levels(grp)
   gi    <- as.integer(grp)
   ng    <- tabulate(gi, length(lvls))

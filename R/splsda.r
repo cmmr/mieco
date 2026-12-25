@@ -858,7 +858,7 @@ splsda_data_rows <- function (data, n, sams) {
 splsda_groups <- function (groups, data, n, sams) {
   tg  <- test_groups(groups, data, n, sams, ref = '`counts`')
   grp <- tg$data[[tg$col]]
-  grp <- if (is.factor(grp)) droplevels(grp) else factor(grp)
+  grp <- if (is.factor(grp)) droplevels(grp) else sorted_factor(grp)
   if (nlevels(grp) < 2)
     stop_input('`groups` must have at least two different values.', arg = 'groups')
   grp

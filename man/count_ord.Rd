@@ -54,10 +54,11 @@ methods that have no random parts (all but \code{\link[=cca]{cca()}}, whose adju
 \eqn{R^2} is found by permutation), so the same further arguments
 can be given to every method.}
 
-\item{formula}{Instead of \code{groups} and \code{given}, for a model with
-interactions or transformed variables: a one-sided formula over
-the columns of \code{data}, such as \code{~ ph * site + Condition(batch)}.
-Give it by name. Default: \code{NULL}.}
+\item{formula}{Instead of \code{groups} and \code{given}, for a model with interactions or
+transformed variables: a one-sided formula over the columns of
+\code{data}, such as \code{~ ph * site + Condition(batch)}. See
+\link{mieco_formula} for what a formula may hold. Give it by name.
+Default: \code{NULL}.}
 
 \item{split}{To make a separate ordination of each level of a column of
 \code{data} (each body site, say): its name, or one value per sample. The

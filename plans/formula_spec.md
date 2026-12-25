@@ -4,9 +4,10 @@ What R's `terms()`, `model.frame()` and `model.matrix()` do with a model
 formula, as far as mieco needs it, and what mieco adds: enough to write the
 core's own from, with the test vectors in
 `tests/full/expected/formula_spec.json` as the definition of done. Status:
-2026-12-25, the specification is complete, and the C is written from it
-([core_formula.md](core_formula.md)), which also lists the questions it
-left for this document.
+2026-12-25, the specification is complete, the C is written from it
+([core_formula.md](core_formula.md)), and mieco's R functions use that. The
+owner has decided the questions of section 11, and the 14 that the C left are
+settled (11.2).
 
 This is the first half of a **two-team clean room**
 ([README.md](README.md), "Licensing"). R is GPL and mieco is MIT, so mieco's
@@ -24,7 +25,7 @@ Contents: [1 Sources](#1-sources) · [2 Scope](#2-scope) ·
 [7 Aliased columns](#7-aliased-columns) · [8 mieco's own layer](#8-miecos-own-layer) ·
 [9 The test vectors](#9-the-test-vectors) ·
 [10 Versions, locales, platforms](#10-versions-locales-platforms) ·
-[11 Open questions](#11-open-questions) · [12 Found on the way](#12-found-on-the-way)
+[11 Open questions, decided](#11-open-questions-decided) · [12 Found on the way](#12-found-on-the-way)
 
 
 ## 1. Sources
@@ -76,27 +77,25 @@ writes the C should not ask for it.
 | `Condition(...)` | mieco's: what to adjust for (8.2) |
 | `(expr \| group)`, `(expr \|\| group)` | mieco's: a random term, split off before anything else (8.4) |
 | `I(...)` | arithmetic on numeric columns (5.4) |
-| `offset(...)` | parsed, and dropped from the design (4.6). Only `alpha_gam()`, which stays in R, uses an offset: see 11 |
+| `log(x)`, `log(x, base)`, `log2`, `log10`, `log1p`, `exp`, `sqrt`, `abs`, `scale`, `poly`, `ns`, `bs`, `cbind`, `factor`, `as.factor` | the functions that the core defines and runs (5.5), with their package's name before them or not (`splines::ns(x, 3)`) |
+| `offset(...)` | parsed, and dropped from the design (4.6). In mieco's own functions an error: see 11 |
 
 ### Rejected
 
 Everything else R accepts in a formula: a **call of any other function**
-(`log(x)`, `poly(x, 2)`, `splines::ns(x, 3)`, `factor(a)`, `s(x)`,
-`cbind(x, y)`), comparisons and logic (`x > 2`, `!l`, `a & b`), `$`, `[`,
-`{`, `::`, other `%op%`. R treats each as one variable, whose name is the
-call's text, and evaluates it. mieco in R does so today: all of these work in
-functions of `model_design()` and `da_design()`, which look up the call's
-variables in `data` and the function in the formula's environment
-(`~ diet + poly(age, 2)`, `~ status + splines::ns(age, 2)`, `~ log(age) + dose`
-are in mieco's tests). A core without R cannot. Its error needs to
-say what to do; proposed:
+(`rank(x)`, `relevel(a, "q")`, `s(x)`, `interaction(a, b)`), comparisons and
+logic (`x > 2`, `!l`, `a & b`), `$`, `[`, `{`, other `%op%`. R treats each as one
+variable, whose name is the call's text, and evaluates it. A core without R
+cannot, and mieco's R functions do not either, so that a formula means the
+same in every binding (11.1, question 1). The error names the part and says
+what a formula can hold:
 
-> `` `formula` can't hold `log(x)`: here a formula takes columns of `data`, not functions of them. Add the transformed values to `data` as a column of their own, and name that. ``
+> `` `formula` can't hold `rank(x)`: a formula takes columns of `data`, arithmetic on them in I(), and the functions log(), log2(), log10(), log1p(), exp(), sqrt(), abs(), scale(), poly(), ns(), bs(), cbind() and factor(). Add the values to `data` as a column of their own, and name that. ``
 
 with the offending part written as in 3.3 where it can be, else as the user
 wrote it. The vectors with `"outside"` are such formulas, with the terms R
-finds: the core raises this error for all of them. (`alpha_gam()`'s smooths
-stay in R, on mgcv.)
+finds: the core raises an error for all of them. `alpha_gam()` is the exception:
+its formula is mgcv's (`s()`, `te()`), and R evaluates it.
 
 A left side (`y ~ a`) is accepted and ignored by mieco, except where a
 function says that it must not be there (8.6).
@@ -180,14 +179,17 @@ with a unary one (`x^-1`, `a:-b`); such an operand then reaches as far as
 unary minus binds: `2^-3^2` is `2^(-(3^2))`. A name followed by `(` (spaces
 allowed) is a call, with arguments separated by commas.
 
-**The text of an expression** is needed for `I()`, `offset()`, `Condition()`
-and random terms, which are named by their text. It is made from the tree, so
+**The text of an expression** is needed for `I()` and the functions of 5.5,
+`offset()`, `Condition()` and random terms, which are named by their text. It is made from the tree, so
 that however the user spaced it, one expression has one text:
 
 - names as in 3.2; `( )` kept as written, none added;
 - `+ - * | || %in%` with a space on each side; `/ ^ :` and `%% %/%`
   without; unary `+` and `-` against their operand; `**` as `^`;
-- calls as `f(a, b)`, arguments joined by a comma and a space;
+- calls as `f(a, b)`, arguments joined by a comma and a space, those with a
+  name as `degree = 2`, in the order in which they were written, and a
+  package as `splines::ns(x, 3)`: `poly( x,degree=2 )` is `poly(x, degree =
+  2)`;
 - numbers with at most 15 significant digits: the fewest digits that give
   the same value as 15 do; in fixed or scientific notation, whichever is
   shorter, fixed when equal; the exponent with a sign and at least two
@@ -384,7 +386,7 @@ core has columns only (8.1).
 | ordered factor | category, ordered | the same |
 
 (A numeric matrix column gives one column per column of its own; dates and
-times count as their numbers. mieco has no use for either here.)
+times count as their numbers.)
 
 ### 5.2 Missing values
 
@@ -425,14 +427,106 @@ Inside `I( )`, `+ - * / ^ %% %/%`, `( )`, numbers and names have their ordinary
 meaning, row by row, in double precision; a logical column counts as 0 and 1.
 Precedence is as in 3.3 (`%%` and `%/%` with `%in%`: above `*`). `x^2` is
 `x*x`, to the bit; other powers are the C library's `pow()`. `x %% y` has the
-sign of `y`; `x %/% y` is the floor of the quotient. A missing operand gives a
+sign of `y`, and with `x %/% y` it makes a pair: `y*(x %/% y) + x %% y` is `x`,
+so that `1 %/% 0.1` is 9, as `1 %% 0.1` is 0.1 less a little (not the floor of
+the quotient, which rounds to 10). An infinite `y` gives `x` and 0 where the signs
+agree or `x` is 0, else `y` and -1; an infinite `x`, `NaN` and `x/y`. (R's
+remainder is not exact where the quotient is large, and its help says that such
+results depend on the platform; the core's is, `fmod()`'s.) A missing operand gives a
 missing value (but `x^0` is 1, and `1^y` is 1, whatever the other is), and so
 do `0/0` and `x %% 0`; `1/0` and `1 %/% 0` are `Inf`, and pass. The result is one numeric
 variable, named by its text, `I(x^2)`: column `I(x^2)`, label `I(x^2)`.
 
 In R `I(a)` of a factor is that factor, coded as such, and `I(x > 2)` a logical
 one. The core takes numbers only (11): a text or factor column inside `I()` is
-an error.
+an error. So is an `I()` that names no column, `I(2)`, which R refuses as well
+("variable lengths differ").
+
+### 5.5 Functions
+
+Added 2026-12-25, for the owner's second decision on question 1 (11.1): the
+functions that a formula may call are those that the core defines and runs. How
+they were found: the help pages of the functions named here (R 4.3.3), the
+values that they return, and textbooks (named in `formula_functions.c`); no
+source of R was opened. A definition below that the help does not give was a
+hypothesis, held to R's output on thousands of random inputs in R 3.6.3, 4.3.3
+and 4.5.2 before it was written down.
+
+**The call.** The first argument without a name (or `x = `) is the values: an
+arithmetic expression of numeric columns, in which the functions with one
+number per row, and `scale()` and `I()`, may stand too: `log(n/p)`,
+`poly(sqrt(x), 2)`. The others are matched by their full name, then by position,
+and must be constants: numbers, arithmetic on numbers (`exp(1)`), `c()` of
+some, `TRUE`, `FALSE`, or `NULL` for "not given". A variable there is an error in
+the core (R looks it up). The variable's text, and so its label and the start of
+its columns' names, is the call's (3.3).
+
+| Function | Arguments | Gives |
+|:--|:--|:--|
+| `log` | `base` | natural logarithms; for bases 2 and 10 `log2()` and `log10()`, else `log(x)/log(base)` |
+| `log2`, `log10`, `log1p`, `exp`, `sqrt`, `abs` | | C's functions |
+| `scale` | `center`, `scale` | `x` less its mean (or the number `center`; not with `FALSE`), divided by the root of its sum of squares over n - 1 (or by the number `scale`; not with `FALSE`). Without a centre, the sum of squares is about 0 |
+| `poly` | `degree`; `raw`, by name only | below |
+| `ns` | `df`, `knots`, `intercept`, `Boundary.knots` | below |
+| `bs` | `df`, `knots`, `degree`, `intercept`, `Boundary.knots` | below |
+| `cbind` | names of numeric columns, only | those columns, with their names as suffixes |
+| `factor`, `as.factor` | none | a category (below) |
+
+**Columns' names.** One column has the call's text alone (`poly(x, 1)`); of
+several, each has its number after it: `poly(x, 2)1`, `ns(x, 3)2`. In an
+interaction they come as a category's columns do (6.2), the first variable's
+fastest.
+
+**Missing values** stay missing, and count for nothing in what the others
+make of all the values (means, polynomials, knots). (R's `poly()` refuses
+them.) A function that gives no finite number for a finite value (`log(0)`,
+`log(-1)`) gives an infinite or missing one, as R; mieco's own functions make an
+error of it (8.1).
+
+**`poly(x, d)`**: the polynomials of degree 1 .. d in `x`, orthogonal over the
+observed values to each other and to the constant, with a sum of squares of 1
+and a positive leading coefficient: section 6.1's construction, on the values.
+`d` must be less than the number of different values. `raw = TRUE`: `x`, `x^2`,
+..., `x^d`. *New values* take the three-term recurrence of orthogonal
+polynomials, with the constants of the fit.
+
+**`bs(x, ...)`**: the B-splines of degree `degree` (3) on the interior knots
+and the two boundary knots, each of these `degree + 1` times, by the recurrence
+of Cox and de Boor; the first of them is left out unless `intercept = TRUE`. The
+boundary knots are the smallest and the largest value. With `df`, there are
+`df - degree - intercept` interior knots, at the quantiles (type 7) `j/(k + 1)`
+of the values within the boundary; with neither `df` nor `knots`, none. *Knots
+on the boundary*, where many values are equal, are moved inside (R 4.3.0 and
+later; before, they stayed): those on the lower one to it plus an eighth of the
+distance to the next knot above; then those on the upper one, likewise, down.
+All of them on one boundary: an error. (R's quantiles are sometimes a rounding
+off the boundary, 12 less 2e-15, and then a knot is left there; the core's are
+not, so that such a knot moves too: about one in 1,000 inputs of many ties.) New
+values beyond the boundary take the
+polynomial of the nearest piece.
+
+**`ns(x, ...)`**: cubic B-splines as above (the first left out unless
+`intercept`), and of their combinations those whose second derivative is 0 at
+both boundary knots: `B Q2`, `Q2` the columns after the second of the full `Q`
+in the QR decomposition (Householder's, as R's `qr()`) of the 2 x K matrix of
+these second derivatives, transposed. `df - 1 - intercept` interior knots. Beyond
+the boundary the columns go on as straight lines.
+
+**`factor(x)`**: a category of the column's different values: numbers in
+their order, by their text in 15 digits (3.3; two numbers of one text are one
+level); text by code point (5.3); a factor's levels, only those that occur; an
+ordered factor stays ordered; a logical, those of `FALSE` and `TRUE` that
+occur. The variable is `factor(year)`, its columns `factor(year)2020`, and the
+levels of a fit (6.5) go by that text.
+
+**How close to R** (4.3.3, x86-64): logarithms, roots, `exp()`, `abs()`,
+`raw` powers, `cbind()` and `factor()` the same numbers; `scale()` within 5e-16; `ns()` and
+`bs()` within 8e-14 on 4,000 random inputs of 5 to 120 values, `poly()` within
+4e-13 up to degree 5. At higher degrees R's own `poly()` is not exact: compared
+with the polynomials in exact fractions, it was off by 4e-10 at degree 8 on
+the worst of these inputs, and gave altogether other columns (off by 1) at
+degree 9, and at 6 and 7 for some sets of 8 to 16 very skewed values; the
+construction here was off by 1e-14 at most.
 
 
 ## 6. The design matrix
@@ -473,17 +567,13 @@ imitate R's rounding; compare to 1e-12. (R refuses n above 95: "orthogonal
 polynomials cannot be represented accurately enough for 95 degrees of
 freedom".)
 
-**Which of these mieco can reach.** Treatment contrasts are the only coding
-`da_design()`, `deseq2()`'s reduced and releveled designs and `lm_grid()` ask
-for, ordered or not. `model_design()`, `batch_covariates()` and the `given` of
-`coda_lasso()` and `cross_assoc()` ask for nothing, and so take
-`options("contrasts")`: treatment by default for unordered, **polynomials for
-an ordered factor**. A factor's own `contrasts` attribute reaches only the
-`given` of those two: elsewhere `droplevels()` or `factor()` has removed it.
-So the core needs treatment and, for ordered factors, polynomial contrasts;
-sum, Helmert and SAS are here for completeness, and because an R session's
-options can ask for them (11). A user's own contrast matrix (its columns
-named by its column names, else 1, 2, ...) is not needed.
+**Which of these mieco can reach.** Treatment contrasts, for every category,
+ordered or not (11.1, questions 3 and 4). Neither `options("contrasts")` nor a
+factor's own `contrasts` attribute is read. The others are in the core as
+settings, for whoever wants R's behaviour of them; nothing of mieco's asks for
+them. (Until 2026-12-25 `model_design()`, `batch_covariates()` and the `given`
+of `coda_lasso()` and `cross_assoc()` took R's options, and so gave an ordered
+factor polynomials.)
 
 ### 6.2 The algorithm
 
@@ -497,6 +587,7 @@ named by its column names, else 1, 2, ...) is not needed.
         block = one column of ones, with an empty name
         for each variable v of T, in the order of the variables (4.1):
             part = v itself, named by v                  if v is a number
+                 = its columns, v + 1, v + 2, ...        if v has several (5.5)
                  = its columns in full,  v + level       if code[v] is 2
                  = its contrasts' columns, v + suffix    if code[v] is 1
             block = for each column p of part:           (the outer loop)
@@ -556,7 +647,14 @@ with `xlev`. The new values are matched to those levels, by name, whatever
 their type: a text column, or a factor with other levels, becomes a factor
 with the fit's levels, in their order, all of them. A value that is none of them is
 an error: "factor a has new levels new" (several joined by `, `, sorted; the
-word is always "levels"). mieco uses this in `coda_lasso()`'s prediction and `lm_grid()`.
+word is always "levels"), in the rows that are kept. A number is matched by its
+text. An ordered factor of the fit is ordered only if the new column is.
+mieco uses this in `coda_lasso()`'s prediction and `lm_grid()`.
+
+The functions of 5.5 that depend on all the values take the fit's constants: the
+centre and scale, the polynomials' recurrence, the knots (R's `predvars`). The
+core gives them as a list by the call's text (`mi_fit_node()`), and takes them
+back as a setting (`fit`).
 
 
 ## 7. Aliased columns
@@ -575,11 +673,17 @@ levels first, so an unused *level* gives no column there.)
 
 ## 8. mieco's own layer
 
-Described from mieco's code, `R/design.r`, `R/da_design.r`, `R/batch_correct.r`
-and `R/names.r`, which are MIT and may be read. In the messages, columns are
+Described from mieco's own code of 2026-12-25, `R/design.r`, `R/da_design.r`,
+`R/batch_correct.r` and `R/names.r`, and with the decisions of section 11, as it is
+in the core since (`formula_model.c`), whose functions those of R now call. In the messages, columns are
 listed as `'a', 'b'`, the first five and then `and 3 more` (`name_list()`).
 Errors are of class `mieco_input_error` with the argument at fault, `arg`,
-except as said. The JSON's `mieco` part has all of this.
+except as said. The JSON's `mieco` part has all of this. Another argument that takes a formula
+(`given`, `reduced`, `phi_formula`) stands in the messages for `` `formula` ``.
+
+All of them have treatment contrasts for every category, text levels by code
+point, no `offset()`, no more than 10,000 terms, and the plain words of 11.1
+(question 9) for the errors of section 4.
 
 ### 8.1 What every formula goes through
 
@@ -593,19 +697,23 @@ except as said. The JSON's `mieco` part has all of this.
    in `batch_covariates()`), followed by the hint of 8.5.
 2. **The left side is removed**, before anything looks at it. So it need not
    exist, and `y ~ .` *includes* `y`.
-3. **Terms**, with `data`'s columns for a `.`. An error of section 4 becomes
-   `` Invalid `formula`: `` and that message.
+3. **Terms**, with `data`'s columns for a `.`. An error of section 4 that does
+   not name `` `formula` `` itself becomes `` Invalid `formula`: `` and that
+   message.
 4. **Not found**: every name in the formula, wherever it stands (inside
    `Condition()`, `I()`, `offset()`, after a `-`), must be a column:
    `` Not found in `data`: 'nobody', 'nothing' ``, then the hint after a full
-   stop. (In R, `model_design()` lets pass a name whose value in the formula's
-   environment is a single constant. The core has no environment.)
+   stop. (There is no environment. Until 2026-12-25 R's `model_design()` let pass
+   a name whose value in the formula's was a single constant.)
 5. **Missing values** in any of those columns:
    `` Missing values (NA) in `data` column: 'x' `` (`columns: 'a', 's'`),
    `arg` `data`, class `mieco_na_error`, with the columns as field. `NaN`
    counts. Functions leave out such samples *before* this, with a warning
    (`na_rule()`), so this is for callers that did not.
 6. **Infinite values** in a numeric one: `` Infinite values in `data` column: 'z' ``.
+7. **Functions and arithmetic** that give no finite number where their columns
+   are finite: `` `log(x)` in `formula` is not a number in some samples, as log(-1) and 0/0 are not. ``,
+   `` ... is infinite in some samples, as log(0) and 1/0 are. ``
 
 In this order, over all the variables: names not found first, then missing
 values, then infinite ones.
@@ -656,17 +764,18 @@ values, then infinite ones.
   (`qr()`, tol 1e-7): a warning, `The design is rank deficient: some of its
   columns are combinations of others, so their coefficients are not unique.`
 - `standardize`: numeric columns are centred and scaled to standard deviation 1
-  (n - 1) before the matrix is made, so `I(x^2)` is of the scaled values.
+  (n - 1) before the matrix is made, so `I(x^2)` and `log(x)` are of the scaled
+  values (but the levels of `factor(x)` of the values as they are).
 - It also returns, for `ancombc()`, for each factor with a main effect, the
   integers `[standard, rebase, L, level columns, codes]`: `standard` 1 when it
   is coded by contrasts (the first level's column is then -1); `rebase` 1 when
   that, and it is in no interaction, and there is an intercept; `L` the
   number of levels; the 0-based column of each level; and each sample's 0-based
-  level. (See 12 for names in backticks.)
+  level.
 
 `batch_covariates()` always puts the intercept in for the coding and leaves it
-out of the result, so `~ 0 + a` is `~ a`. Levels are as in `da_design()`, but
-an ordered factor stays ordered (polynomials). No terms: no columns. One level:
+out of the result, so `~ 0 + a` is `~ a`. Levels are as in `da_design()`. No
+terms: no columns. One level:
 `` A categorical variable in `formula` has a single value, so its effect can't be told apart from the batches': 'one' ``.
 Its message for missing values has a longer end, which names the samples.
 
@@ -696,7 +805,8 @@ models, on the tree:
    variable (`Random slopes are of one numeric variable, ...`). `||` means
    uncorrelated (`diag`).
 7. The slopes' columns are then the design of `~ expr` with its intercept; the
-   variable must be numeric; at most 4 columns.
+   variable must be numeric; at most 4 columns, of full rank (`` ... vary too
+   little to be estimated. ``).
 
 ### 8.5 The hint about backticks
 
@@ -706,25 +816,41 @@ not syntactic and which still occurs in the text, both without any white
 space, add ` In a formula, write a column whose name is not syntactic in
 backticks, such as ~ ` , the name as code, and a full stop. (`~ Body Site` does not
 parse; `~ Age (yr)` parses as a call of `Age`; `~ pH:water` as an interaction.
-In a core without calls, check this *before* the error of section 2.)
+So this is checked *before* the error of section 2.)
 
 ### 8.6 Others
 
-- `bioenv()`, `mantel_regression()`: no `Condition()`, no interactions.
-  `` `formula` cannot have interactions: 'a:b' `` (`mantel_regression()` ends at
-  "interactions", with a full stop).
-- `coda_lasso(given =)`, `cross_assoc(given =)`: R's design as it is (unused
-  levels and all), rows with missing values kept as missing, columns named
-  `(Intercept)` left out *by name*.
+- `bioenv()`, `envfit()`, `phylo_signal()`, `mantel_regression()`, which take each
+  variable by itself (`mi_formula_variables()`): no `Condition()`, no
+  interactions. `` `formula` cannot have interactions: 'a:b' ``. Missing and
+  infinite values, a function's too, are left to them.
+- `coda_lasso(given =)`, `cross_assoc(given =)` (`mi_given_design()`): the design
+  as it is (unused levels and all), a row with a missing value missing in every
+  column, without the intercept.
 - `backward_select()`: one-sided only; the terms of the fixed part one by one,
-  rebuilt from their labels (4.7). Labels are compared without backticks and
-  spaces, the parts of an interaction sorted.
+  rebuilt from their labels (4.7). A label names a term (`mi_terms_find()`)
+  when it is the term's; else when it is the column's name; else when, without
+  backticks and spaces, it is the term's variables in some order.
+- `forward_select()`: which terms can be added to a model of some of them
+  (`add.scope()`, `mi_terms_addable()`): each that is not in it and whose proper
+  subsets among all the terms are. `~ a*b*c` with `a` and `b` in: `c`, `a:b`. (From
+  R's outputs. Which `a:b:c` contains does not matter if it is no term: from
+  `~ a:b:c + a`, `a` first, then `a:b:c`.)
+- *Rows* (`match_rows()`, `mi_match_rows()`): by name when both the samples and
+  the table have names; names that are only digits count as such only when they
+  match every sample; else by position, and the counts must agree.
+- *Bases* (`condition_basis()`, `design_basis()`): the columns that span the
+  design, by `qr()`'s pivots with tolerance 1e-7, after the conditions' columns
+  where there are any.
 - `alpha_lm(by = "joint")`: the term of interest and every term that contains
   it.
 - `permanova(by = "margin")`, `alpha_lm(by = "margin")`: 4.7's droppable terms.
 - **A model as its parts** (`schema_model()`): `terms` as code, `interactions`
   joined by `:`, `splines` as `splines::ns(x, 3)`, `Condition(a + b)`, `(1 | g)` / `(x | g)` / `(x || g)`, in
-  this order, joined by ` + ` after `~ `.
+  this order, joined by ` + ` after `~ `. What a function's model may have
+  (`random`, `condition`, `splines`, `smooths`, `columns`) is an argument
+  (`allows`), and so are the names that messages give the formula. Of text, a `.`
+  is no column that is missing.
 - `name_code()` and `label_name()` (3.2): the latter takes the backticks off a
   label that is one name.
 
@@ -747,7 +873,7 @@ value. Matrices are arrays of columns.
 |:--|:--|
 | `frames` | by name: `n` rows and `columns`, each `name`, `type` (`double`, `integer`, `logical`, `character`, `factor`, `ordered`) and `values`; or, for the last two, `levels` and `codes` (from 1) |
 | `cases` | R on one formula: below |
-| `names` | a `name`; its `label` as R writes it; mieco's `name_code` and `label_name` of it, which differ for five (12): **`label` is right**. `utf8` marks names beyond ASCII |
+| `names` | a `name`; its `label` as R writes it; mieco's `name_code` and `label_name` of it, now the same. `utf8` marks names beyond ASCII |
 | `codings` | contrasts for `n` levels `a`, `b`, ...: `x` and its `columns` (none where they are 1, 2, ...) |
 | `scope` | `droppable`: the terms that can be dropped from `formula` |
 | `drop` | `formula` without the terms numbered `drop`: `left`, and its `terms` |
@@ -757,7 +883,8 @@ value. Matrices are arrays of columns.
 
 **A case**: `id`, `formula`, then `frame` (absent: terms only, no `data`), `na`
 (`pass`, `fail`; absent: `omit`), `contrasts` (unordered, ordered; absent: the
-defaults), `keep_order`, `outside`, `note`; and
+defaults), `keep_order`, `outside`, `functions` (the design has functions of 5.5:
+an error of theirs is in the core's words, not R's), `note`; and
 
 - `terms`: `variables` (text; a plain name *without* backticks), `labels`,
   `order`, `intercept`, `response`, `offset` (positions among the variables),
@@ -774,25 +901,30 @@ defaults), `keep_order`, `outside`, `note`; and
 |:--|--:|:--|
 | `terms-*` | 317 | sections 3 and 4, by topic |
 | `error-*` | 41 | |
-| `outside-*` | 27 | what the core rejects |
+| `outside-*` | 33 | what the core rejects |
+| `function-*` | 71 | the functions of 5.5, with a design |
 | `design-*` | 260 | sections 5 to 7 |
-| `corpus-*` | 579 | every formula in mieco's tests, examples and code (`formula_spec.txt`, with where each is from), left sides removed; 123 of them hold calls and are `outside` |
+| `corpus-*` | 575 | the formulas in mieco's tests, examples and code of 2026-12-25 (`formula_spec.txt`, with where each is from), left sides removed; 77 of them, mostly mgcv's or made for `lm()` in tests, hold other calls and are `outside`; 33 have functions of 5.5 |
 | `random-*` | 420 | 260 with data (where the design has at most 40 columns), 160 of terms only |
 
 **A `mieco` case**: `id`, `fn`, `frame`, the arguments, and `result` or `error`
-(`message`, `class`, `arg`, `columns`, and `own`: false where it is a raw error
-of R's, which the core should *not* reproduce: 11;
-nor `da_design-main-26`, whose message comes of R evaluating `1 | b`). `fn` is `model_design`
-(69, and 45 from the corpus), `da_design` (47), `formula_random` (72, and 111
-from the corpus), `batch_covariates` (14) or `schema_model` (20).
+(`message`, `class`, `arg`, `columns`, and `own`, which is true of all: no error
+is a raw one of R's any more). `fn` is `model_design` (77, and 45 from the
+corpus), `da_design` (83, 29 of them calls whose arguments are wrong),
+`formula_random` (80, and 122 from the corpus), `batch_covariates` (16) or
+`schema_model` (23). They are what mieco's R functions give, which are the core's:
+so they say when a message or a rule changes, and no longer that two
+implementations agree. (Of the 378 there were before that move, those changed
+that 11.1 and 12 name, and no other.)
 
-What the vectors do not have: factors with contrasts of their own, matrix and
-date columns, more than 7 levels of an ordered factor.
+What the vectors do not have: matrix columns (`test-formula.r` has), date
+columns, more than 7 levels of an ordered factor.
 
 
 ## 10. Versions, locales, platforms
 
-The vectors come out the same in R 3.6.3, 4.3.3 and 4.5.2. Differences seen
+The vectors come out the same in R 3.6.3, 4.3.3 and 4.5.2. (Knots on the
+boundary, 5.5, which changed in R 4.3.0, are not among them.) Differences seen
 between them are all outside mieco's use:
 
 - `~ . + zz` with `zz` not in `data`: from 4.x a warning ("'varlist' has
@@ -810,84 +942,97 @@ Everything else is integers, copies and products, and must be the same to the
 bit everywhere, but for `contr.poly` and `pow()`.
 
 
-## 11. Open questions
+## 11. Open questions, decided
 
-For the owner, each with a recommendation.
+### 11.1 The owner's decisions
 
-1. **Functions in a formula, in R.** `~ log(x)`, `poly()` and `ns()` work today
-   in R and are in mieco's own tests, documentation and schema (`splines`). *Keep
-   them in the R binding*: when a formula holds a call that the core rejects, R
-   makes the design matrix itself and hands the core the matrix with its names,
-   `assign` and labels. Python and the command line get the error of section 2.
-   So give the C function that takes a formula a sister that takes a design.
-   Later, `ns()` could be the core's own: the schema already offers splines.
-2. **The order of text levels** (5.3). `model_design()` and the two `given`s
-   depend on the locale; `da_design()` and `batch_covariates()` do not. *Code
-   points everywhere, in R too.* It changes the reference group, and so signs
-   and names, of some designs in most locales: a line in NEWS, before the
-   release.
-3. **Ordered factors.** Polynomials in `model_design()` and
-   `batch_covariates()`, treatment contrasts in `da_design()`; so
-   `permanova(dm, ~ stage)` and `da_lm(x, ~ stage)` name different columns for
-   one variable. For a test of whole terms the coding does not matter; for
-   `by = "onedf"`, for `dbrda()`'s biplot and for `vif()` it does. *Treatment
-   contrasts everywhere*, unless vegan parity (which follows R's options) is
-   wanted for ordered factors; then keep `contr.poly` in `model_design()`
-   only, computed as in 6.1.
-4. **`options(contrasts =)`.** A user's setting changes `model_design()`'s
-   columns, silently. *Ignore it* (as `da_design()` does): a result should not
-   depend on an option that mieco does not record.
-5. **Letters beyond ASCII** (3.2) decide only whether a name gets backticks.
-   The exact rule needs a table of some 770 ranges, and R itself differs
-   between platforms. *Carry a table*, from the vectors' `letters` (about 6 KB
-   as pairs of 32-bit numbers), rather than calling `iswalpha()`, which depends
-   on the locale. The cheap alternative, every character beyond ASCII is a
-   letter, writes `` `x²` `` differently from R.
-6. **`I()`**: *arithmetic on numeric and logical columns only* (5.4). `I(a)` of
-   a category, comparisons and functions inside it are section 2's error. No
-   formula in mieco's own tests of its functions needs more.
-7. **`offset()`**: only `alpha_gam()` uses it. Everywhere else `~ a + offset(z)`
-   is silently `~ a`, which a user of `glm()` would not expect. *Make it an
-   input error in every binding*: "`formula` can't hold `offset()`: this model
-   has no offsets."
-8. **Raw errors of R** in place of messages (12, first item). Proposed, for the
-   core and for R: for `Condition()` where the function has none, "`formula`
-   can't have `Condition()` terms here: add the variable as a term, to adjust
-   for it."; for a random term where there is none, "`formula` can't have
-   random effects such as `(1 | b)` here."; for `a - Condition(b)`,
-   "`Condition()` can't be taken out of a formula."
-9. **R's wording** "invalid model formula in ExtractVars" says nothing to a
-   user. *In the core, say what is wrong*: "`formula` can't hold the number 2: only
-   0 and 1, for the intercept, are terms." and "the power in `formula` must be
-   a whole number of 2 or more, as in `(a + b)^2`." Then change the vectors'
-   comparison to the stage alone. (mieco's `Invalid `formula`: ` prefix can
-   stay.)
-10. **Size.** `(a + b + ... )^9` of 20 variables has half a million terms.
-    *Limit a formula to, say, 10,000 terms*, with an error, rather than
-    exhaust memory.
+Ten questions, each decided on 2026-12-25; the owner decided 1 to 3 in so many
+words, and the others follow the recommendations made here.
+
+1. **Functions in a formula.** `~ log(x)`, `poly()` and `ns()` worked in R, which
+   evaluated them, and could not elsewhere. *First decided*: a call is an input
+   error in every binding, R included. *Amended the same day, which replaces
+   that*: "Formulas can continue to use functions, if those functions are
+   defined and run by the core library, so that formulas can be used identically
+   through any language binding - R, Python, or cli." So a formula may call the
+   functions of 5.5, which the core runs in every binding, and a call of any
+   other is an input error in every binding, R included.
+2. **The order of text levels** (5.3): *code points everywhere, in R too.*
+3. **Ordered factors**: *treatment contrasts everywhere.*
+4. **`options(contrasts =)`**: *not read*, nor a factor's own `contrasts`.
+5. **Letters beyond ASCII** (3.2): *a table in the core*, from the vectors'
+   `letters`, rather than the C library's `iswalpha()`.
+6. **`I()`**: *arithmetic on numeric and logical columns only* (5.4), with the
+   functions of 5.5 that give one number per row. `I(a)` of a category,
+   comparisons and other functions inside it are errors.
+7. **`offset()`**, which was silently ignored: *an input error in every binding*,
+   "`formula` can't hold `offset()`: this model has no offsets." (Not in
+   `alpha_gam()`.)
+8. **Raw errors of R** in place of messages (12, first item): for `Condition()`
+   where the function has none, "`formula` can't have `Condition()` terms here:
+   add the variable as a term, to adjust for it."; for a random term where there
+   is none, "`formula` can't have random effects such as `(1 | b)` here."; for `a
+   - Condition(b)`, "`Condition()` can't be taken out of a formula."
+9. **R's wording** "invalid model formula in ExtractVars" said nothing to a user:
+   "`formula` can't hold the number 2: only 0 and 1, for the intercept, are
+   terms." and "The power in `formula` must be a whole number of 2 or more, as in
+   `(a + b)^2`." in mieco's own functions. (R's words stay in the core as the
+   default of `plain_errors`, for the vectors.)
+10. **Size**: *at most 10,000 terms*, in mieco's own functions.
+
+### 11.2 What the C left open
+
+The 14 questions of [core_formula.md](core_formula.md), settled by running R's
+functions (never reading them), with 3.6.3, 4.3.3 and 4.5.2 where it could differ:
+
+| | Settled |
+|:--|:--|
+| 1 `I(x*1L) + I(x*1)` | one variable, as in R (its label is `I(x * 1)`) |
+| 2 `~ (a ~ b)` | an error here. R takes `a` for a response; no formula of mieco's has it. `a ~ b ~ c` is `(a ~ b) ~ c`, as in R |
+| 3 escapes | `\0` and an unknown letter are errors in R too. `\xe9` gives R a byte that is no UTF-8: an error here. A backslash before a line break is the line break, as in R |
+| 4 carriage returns | an error, as in R (but in a comment) |
+| 5 `1.5L` | is `1.5`, as in R (with a warning there). Hexadecimals with a point or an exponent, which R has, are errors. 16 digits and more: with 15 |
+| 6 `...`, `..1` | section 2's error (R makes variables of them, and fails at the data) |
+| 7 `I(2)` | an error, as in R, whose words are of another matter |
+| 8 what `offset()` holds | what `I()` does. (In mieco an error in any case) |
+| 9 `%%`, `%/%` | a pair (5.4) |
+| 10 new data | a number by its text; ordered if the new column is; a value that is no level is an error only in rows that are kept: all as in R |
+| 11 a response on the right too | not reached: mieco takes the left side out first. (R drops the response's columns, with warnings; the core codes them) |
+| 12 which error first | the first from the left |
+| 13 messages without wording | those of the core stand: "`formula` can't hold `I(s * 2)`: 's' is not a numeric column of `data`."; 8.1, 7 for `0/0`. A matrix of numbers as a column is one variable of several columns, named as R names them (`geolat`) |
+| 14 dropping terms | from the labels, with the numbers in `I()` as they were given |
 
 
 ## 12. Found on the way
 
-In mieco's R code, not changed:
+In mieco's R code of 2026-12-25; all but the last three were mended by its move to
+the core's functions:
 
-- `model_design()` gives raw R errors for `~ a - Condition(b)` ("could not find
+- `model_design()` gave raw R errors for `~ a - Condition(b)` ("could not find
   function "Condition"") and for a random term (`~ a + (1 | b)`: "missing
   values in object", or "'1 | x' has only one"), and `da_design()` for
-  `Condition()` ("could not find function").
-- `name_code()` does not escape: for a name with a backtick, a backslash, a tab
-  or a newline it differs from R's label, so a term cannot be matched to its
-  column, and code built from it may not parse. `label_name()` does not take the
-  escapes back. `da_design()`, `bsel_label()` and others remove *every* backtick
-  from a label (`gsub()`), also those that belong to a name.
-- `da_design()`'s `factors` (for `ancombc()`) are matched by plain name against
-  row names in code, so a factor such as `Body Site` gets none. One comparison
-  of `ancombc()` with and without such a name gave the same numbers; whether
-  the reference group is ever changed by it was not looked into.
-- `batch_covariates()`'s comment says "treatment contrasts"; an ordered factor
-  gets polynomials.
+  `Condition()` ("could not find function"). *Mended*: 11.1, question 8.
+- `name_code()` did not escape: for a name with a backtick, a backslash, a tab
+  or a newline it differed from R's label, so a term could not be matched to its
+  column, and code built from it might not parse. `label_name()` did not take the
+  escapes back. `da_design()`, `bsel_label()` and others removed *every* backtick
+  from a label (`gsub()`), also those that belong to a name. *Mended*: both are
+  `mi_name_code()` and `mi_label_column()`, and terms are found by
+  `mi_terms_find()`.
+- `da_design()`'s `factors` (for `ancombc()`) were matched by plain name against
+  row names in code, so a factor such as `Body Site` got none. *Mended.*
+- `batch_covariates()`'s comment said "treatment contrasts"; an ordered factor
+  got polynomials. *Mended*: it gets treatment contrasts.
+- `terms()` was called on a design's formula without its data, so that `~ .`
+  failed after the design was made: `by = "margin"` and `"joint"`, model means,
+  `backward_select()`. *Mended.* `schema_model()` took the `.` for a column that
+  was not there. *Mended.*
+- `schema_model()`'s messages with a stray space or comma ("`formula` : each
+  interaction ...", "as parts, takes only"). *Mended.*
 - A logical column that is always `TRUE` is an error in `model_design()`,
   `da_design()` and `batch_covariates()`; in `given` it is a column of ones,
-  dropped later with a warning about linear combinations.
+  dropped later with a warning about linear combinations. *Left.*
 - `(2 | g)` as a random term is told that it "must not remove" its intercept.
-- R's `contr.poly()` is not usable above some 20 levels (6.1).
+  *Left.*
+- R's `contr.poly()` is not usable above some 20 levels (6.1), nor its `poly()`
+  always from degree 6 on (5.5). *R's.*

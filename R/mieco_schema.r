@@ -1738,9 +1738,10 @@ levels_column <- function (spec, args, cols) {
 # is a variable: its name. Else NULL.
 formula_first_term <- function (f) {
   if (is.list(f)) return (unlist(f$terms)[1L])
-  f   <- tryCatch(stats::as.formula(f, env = baseenv()), error = function (e) NULL)
-  tt  <- if (!is.null(f)) tryCatch(stats::terms(f), error = function (e) NULL)
-  lab <- if (!is.null(tt)) attr(tt, 'term.labels')
+  lab <- formula_model_or_null(f)$labels
+  # (alpha_gam()'s, with mgcv's smooth terms, are for R to read.)
+  if (!length(lab) && length(gam_smooth_calls(f)))
+    lab <- tryCatch(attr(stats::terms(stats::as.formula(f, env = baseenv())), 'term.labels'), error = function (e) NULL)
   if (!length(lab)) return (NULL)
   term <- tryCatch(str2lang(lab[[1L]]), error = function (e) NULL)
   if (is.name(term)) as.character(term)
@@ -1829,109 +1830,16 @@ schema_choice <- function (name, spec, value) {
 }
 
 
-# Whether an expression has a random term other than an intercept,
-# `(1 | id)`.
-has_random_slope <- function (e) {
-  if (!is.call(e)) return (FALSE)
-  if (as.character(e[[1L]])[[1L]] %in% c('|', '||') && !identical(e[[2L]], 1)) return (TRUE)
-  any(vapply(as.list(e)[-1L], has_random_slope, logical(1)))
-}
-
-
 # A model: a formula (or its string), or its parts. Returns the formula
 # as a string.
 schema_model <- function (name, spec, value, cols) {
 
-  bad  <- function (...) stop_input(msg_arg(name), ' ', ..., arg = name)
-  caps <- spec$model
-  bt   <- name_code
+  # The metadata's columns: whether each is of numbers is all that matters.
+  data <- if (!is.null(cols)) structure(
+    lapply(cols, function (k) if (identical(k$class, 'numeric')) numeric(0) else character(0)),
+    names = as.character(names(cols)) )
+  if (inherits(value, 'formula')) value <- formula_text(value)
 
-  # Column names (`c("pH", "Body Site")`, or a JSON array of them), where
-  # the function takes them for the formula of those columns.
-  if (isTRUE(caps$columns) && is.list(value) && !inherits(value, 'formula') && is.null(names(value)) &&
-      length(value) && all(vapply(value, function (v) is.character(v) && length(v) == 1L, logical(1))))
-    value <- unlist(value, use.names = FALSE)
-  if (isTRUE(caps$columns) && is.character(value) && length(value) > 1L) {
-    if (anyNA(value) || any(grepl('~', value, fixed = TRUE)))
-      bad('must be a formula, its text, or column names of the metadata.')
-    if (!is.null(cols) && length(miss <- setdiff(value, names(cols))))
-      bad('names columns that the metadata doesn\'t have: ', paste(miss, collapse = ', '), '.')
-    value <- paste('~', paste(bt(value), collapse = ' + '))
-  }
-
-  if (is.list(value) && !inherits(value, 'formula')) {
-
-    ok <- c('terms', 'interactions', 'splines', 'random', 'condition')
-    if (length(miss <- setdiff(names(value), ok)) || is.null(names(value)))
-      bad('as parts, takes only ', paste(ok, collapse = ', '), '.')
-    un <- function (x) as.character(unlist(x))
-
-    terms <- un(value$terms)
-    inter <- lapply(value$interactions, un)
-    spl   <- value$splines
-    rnd   <- value$random
-    cond  <- un(value$condition)
-
-    if (length(cond) && !isTRUE(caps$condition)) bad('takes no `condition` terms here.')
-    if (length(spl)  && !isTRUE(caps$splines))   bad('takes no spline terms here.')
-    if (length(rnd)  && identical(caps$random, 'none')) bad('takes no random effects here.')
-    if (length(rnd) && !is.null(rnd$slope) && !identical(caps$random, 'slopes'))
-      bad('takes a random intercept only, not random slopes.')
-
-    used <- c(terms, unlist(inter), cond, vapply(spl, function (s) paste0('', s$var), ''),
-              rnd$group, rnd$slope)
-    schema_columns(name, list(), unique(used), cols)
-    if (length(spl) || !is.null(rnd$slope))
-      schema_columns(name, list(class = 'numeric'),
-                     unique(c(vapply(spl, function (s) paste0('', s$var), ''), rnd$slope)), cols)
-
-    rhs <- c(
-      bt(terms),
-      vapply(inter, function (x) {
-        if (length(x) < 2L) bad(': each interaction joins two or more columns.')
-        paste(bt(x), collapse = ':')
-      }, ''),
-      vapply(spl, function (s) {
-        df <- s$df %||% 3
-        if (!is.numeric(df) || df < 1 || df %% 1 != 0) bad(': a spline\'s `df` must be a whole number of at least 1.')
-        paste0('splines::ns(', bt(s$var), ', ', df, ')')
-      }, ''),
-      if (length(cond)) paste0('Condition(', paste(bt(cond), collapse = ' + '), ')'),
-      if (length(rnd)) {
-        if (is.null(rnd$group)) bad(': `random` needs a `group`.')
-        paste0('(', if (is.null(rnd$slope)) '1' else bt(rnd$slope),
-               if (identical(rnd$correlated, FALSE)) ' || ' else ' | ', bt(rnd$group), ')')
-      } )
-    if (!length(rhs)) bad('has no terms.')
-    return (paste('~', paste(rhs, collapse = ' + ')))
-  }
-
-  f <- if (inherits(value, 'formula')) value
-       else if (is.character(value) && length(value) == 1L && !is.na(value))
-         tryCatch(
-           stats::as.formula(
-             if (grepl('~', value, fixed = TRUE)) value
-             else paste('~', if (value %in% names(cols)) bt(value) else value), env = baseenv() ),
-           error = function (e) bad('is not a formula: ', conditionMessage(e), backtick_hint(value, names(cols), '.')) )
-       else bad('must be a formula, or its parts.')
-
-  txt   <- paste(deparse(f, width.cutoff = 500L), collapse = ' ')
-  calls <- all.names(f)
-  if (any(calls %in% c('|', '||')) && identical(caps$random, 'none')) bad('takes no random effects here.')
-  # (alpha_gam() makes smooths of lme4's slopes.)
-  if (identical(caps$random, 'intercept') && !isTRUE(caps$smooths) && has_random_slope(f))
-    bad('takes a random intercept only, not random slopes.')
-  if ('Condition' %in% calls && !isTRUE(caps$condition)) bad('takes no `Condition()` terms here.')
-  if ('ns' %in% calls && !isTRUE(caps$splines)) bad('takes no spline terms here.')
-  if (length(gam_smooth_calls(f)) && !isTRUE(caps$smooths))
-    bad('takes no smooth terms (s(), te(), ti(), t2()) here.')
-
-  if (!is.null(cols)) {
-    vars <- setdiff(all.vars(if (length(f) == 3L) f[-2L] else f), names(cols))
-    if (length(vars))
-      bad('names columns that the metadata doesn\'t have: ', paste(vars, collapse = ', '), '.', backtick_hint(txt, names(cols)))
-  }
-  txt
+  formula_call(
+    'schema_model', model = value, allows = spec$model, data = data, who = msg_arg(name), arg = name )$text
 }
-
-

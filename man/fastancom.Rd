@@ -29,12 +29,12 @@ Types}. Counts, proportions, and the output of \code{\link[=replace_zeros]{repla
 are all accepted: each sample's scale cancels out of the log
 ratios.}
 
-\item{formula}{The model, a one-sided formula over the columns of
-\code{data}, such as \code{~ status + age}, or the same as a string. Every
-factor (and character or logical column) is coded with treatment
-contrasts, its first level (in sorted order, or a factor's own
-order) the reference. The model must have an intercept. \code{NULL}
-(the default) is \code{~ groups}.}
+\item{formula}{The model, a one-sided formula over the columns of \code{data}, such as
+\code{~ status + age}, or the same as a string. Every factor (and
+character or logical column) is coded with treatment contrasts, its
+first level (in sorted order, or a factor's own order) the
+reference. The model must have an intercept. See \link{mieco_formula} for
+what a formula may hold. \code{NULL} (the default) is \code{~ groups}.}
 
 \item{data}{A data frame of sample metadata, with the variables of
 \code{groups} or \code{formula}. Its rows are matched to the samples of

@@ -19,12 +19,12 @@
 #'        by name when both have names, else by position. Each metric gets a
 #'        selection of its own, on its samples with a finite value.
 #'
-#' @param formula  The full model, a one-sided formula over the columns of
-#'        `data` (or the same as a string), as [alpha_lm()]'s: terms,
-#'        interactions (`~ diet * age`), natural splines
-#'        (`splines::ns(day, 3)`), and at most one random term: a random
-#'        intercept such as `(1 | subject)`, or random slopes such as `(day
-#'        | subject)` or `(day || subject)`.
+#' @param formula  The full model, a one-sided formula over the columns of `data` (or
+#'        the same as a string), as [alpha_lm()]'s: terms, interactions
+#'        (`~ diet * age`), natural splines (`splines::ns(day, 3)`), and at
+#'        most one random term: a random intercept such as `(1 | subject)`, or
+#'        random slopes such as `(day | subject)` or `(day || subject)`. See
+#'        [mieco_formula] for what a formula may hold.
 #'
 #' @param data  A data frame of sample metadata, with a row per sample,
 #'        holding the variables of `formula`. Its rows are matched to the
@@ -295,9 +295,9 @@ backward_select <- function (
   # The model's parts: fixed terms, intercept, random term.
   #--------------------------------------------------------
   rnd    <- formula_random(formula, slopes = TRUE)
-  tt     <- stats::terms(rnd$fixed)
-  labels <- attr(tt, 'term.labels')
-  int    <- attr(tt, 'intercept') == 1L
+  tt     <- formula_model(rnd$fixed, al)
+  labels <- tt$labels
+  int    <- tt$intercept == 1L
   rterm  <- if (!is.null(rnd$random)) {
     if (is.null(rnd$term)) call('(', call('|', 1, as.name(rnd$random))) else rnd$term
   }
@@ -305,7 +305,7 @@ backward_select <- function (
     stop_input('`formula` has no terms to select from.', arg = 'formula')
 
   if (!is.null(keep)) {
-    miss <- keep[!bsel_label(keep) %in% bsel_label(labels)]
+    miss <- keep[is.na(terms_at(keep, labels))]
     if (length(miss))
       stop_input(
         '`keep` must name fixed terms of `formula` (', paste(labels, collapse = ', '),
@@ -379,7 +379,7 @@ backward_select <- function (
         tab$delta <- tab$crit - crit0
       }
 
-      cand <- which(!bsel_label(tab$term) %in% bsel_label(keep))
+      cand <- which(!terms_at(tab$term, labels) %in% terms_at(keep, labels))
       if (!length(cand)) {
         reason <- 'only kept terms left'
         add(tab, FALSE)
@@ -405,7 +405,7 @@ backward_select <- function (
         break
       }
       add(tab[w, , drop = FALSE], TRUE)
-      labs <- labs[bsel_label(labs) != bsel_label(tab$term[w])]
+      labs <- labs[-terms_at(tab$term[w], labs)]
     }
 
 
@@ -489,15 +489,6 @@ bsel_formula <- function (f, cols = NULL) {
   if (length(f) != 2L)
     stop_input('`formula` must be one-sided (`~ diet + age`): the values are `x`.', arg = 'formula')
   f
-}
-
-
-# Term labels compared: without backticks and spaces, an interaction's
-# variables in sorted order (`b:a` is `a:b`).
-bsel_label <- function (v) {
-  if (!length(v)) return (character(0))
-  v <- gsub('[` ]', '', v)
-  vapply(strsplit(v, '(?<!:):(?!:)', perl = TRUE), function (p) paste(sort(p), collapse = ':'), '')
 }
 
 

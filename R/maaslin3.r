@@ -28,14 +28,14 @@
 #'        objects listed under **Input Types**. A value of 0 means the
 #'        feature is absent.
 #'
-#' @param formula  The model, a one-sided formula over the columns of
-#'        `data`, such as `~ status + age`, or the same as a string.
-#'        Anything [stats::model.matrix()] accepts may be used. Every factor
-#'        (and character or logical column) is coded with treatment
-#'        contrasts, its first level (in sorted order, or a factor's own
-#'        order) the reference. One random intercept may be added, as in
-#'        lme4: `~ status + age + (1 | subject)` (see **Repeated
-#'        measures**). `NULL` (the default) is `~ groups`.
+#' @param formula  The model, a one-sided formula over the columns of `data`, such as
+#'        `~ status + age`, or the same as a string. It may hold interactions
+#'        and functions, such as `log(age)`: see [mieco_formula]. Every factor
+#'        (and character or logical column) is coded with treatment contrasts,
+#'        its first level (in sorted order, or a factor's own order) the
+#'        reference. One random intercept may be added, as in lme4:
+#'        `~ status + age + (1 | subject)` (see **Repeated measures**). `NULL`
+#'        (the default) is `~ groups`.
 #'
 #' @param groups  One variable, as the whole model `~ groups`: the name of a
 #'        column of `data`, or a vector with one value per sample. Not used
@@ -497,16 +497,14 @@ maaslin3_fit <- function (env, sims = NULL) {
   # as a fixed effect (treatment contrasts), as maaslin3's.
   Xp <- dX
   if (small) {
-    Z  <- stats::model.matrix(~ idf)[, -1L, drop = FALSE]
-    attributes(Z) <- list(dim = dim(Z))
-    Xp <- cbind(dX, Z)
+    Xp <- cbind(dX, treatment_columns(as.integer(idf), nlevels(idf)))
   }
 
   # Each factor's levels (1: the reference), for maaslin3's check that a
   # feature is present in some sample at the reference level, and lm()'s
   # that it is present at two levels.
   base <- NULL
-  for (v in all.vars(stats::terms(des$formula))) {
+  for (v in des$terms$columns) {
     x <- des$data[[v]]
     if (is.factor(x)) base <- cbind(base, as.integer(x))
   }

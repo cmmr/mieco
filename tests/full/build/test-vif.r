@@ -52,8 +52,9 @@
   expect_equal(plain(vif(count_ord(y, 'rda', formula = f, data = env))), v, tolerance = 1e-12)
   expect_equal(plain(vif(dist_ord(bray(y), 'dbrda', formula = f, data = env))), v, tolerance = 1e-12)
 
-  # Conditions come first, as in vegan.
-  expect_identical(names(v)[1:3], c('Moisture.L', 'Moisture.Q', 'Moisture.C'))
+  # Conditions come first, as in vegan. (An ordered factor, by treatment
+  # contrasts: ?mieco_formula.)
+  expect_identical(names(v)[1:3], c('Moisture2', 'Moisture4', 'Moisture5'))
 
   # groups: one variable.
   # (1 to rounding: on macOS, not exactly.)
@@ -119,8 +120,8 @@
   expect_identical(r, v)
 
   out <- capture.output(print(vif(fit_case(case('dune rda, all variables (one aliased)')))))
-  expect_true(any(grepl('# Above 10: ManagementNM, ManagementSF, Manure.L,', out, fixed = TRUE)))
-  expect_true(any(grepl("Manure^4.", out, fixed = TRUE)))
+  expect_true(any(grepl('# Above 10: ManagementNM, ManagementSF, Manure1.', out, fixed = TRUE)))
+  expect_true(any(grepl('Manure4.', out, fixed = TRUE)))
   expect_true(any(grepl('# NA (aliased', out, fixed = TRUE)))
 
   # Only NA: the note on the aliased ones, after a blank line.

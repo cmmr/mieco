@@ -46,19 +46,20 @@
 #'        Samples with a missing value (`NA`) in a variable the call uses are
 #'        left out, with a warning: see [mieco_missing].
 #'
-#' @param formula  `alpha_lm()`: the model, a one-sided formula over the
-#'        columns of `data`, such as `~ treatment + age`, or the same as a
-#'        string. Factors (and character or logical columns) are coded with
-#'        treatment contrasts, their first level (in sorted order, or a
-#'        factor's own order) the reference. One random intercept, such as
-#'        `(1 | subject)`, makes it a linear mixed model, for repeated
-#'        measures of the same subjects; random slopes, such as `(day |
-#'        subject)`, also give each subject a line of its own over a numeric
-#'        variable (see "Random slopes" below). A natural spline term, such as
+#' @param formula  `alpha_lm()`: the model, a one-sided formula over the columns of
+#'        `data`, such as `~ treatment + age`, or the same as a string.
+#'        Factors (and character or logical columns) are coded with treatment
+#'        contrasts, their first level (in sorted order, or a factor's own
+#'        order) the reference. One random intercept, such as `(1 | subject)`,
+#'        makes it a linear mixed model, for repeated measures of the same
+#'        subjects; random slopes, such as `(day | subject)`, also give each
+#'        subject a line of its own over a numeric variable (see "Random
+#'        slopes" below). A natural spline term, such as
 #'        `splines::ns(day, 3)`, fits a smooth curve over a numeric variable
 #'        instead of a straight line (see "Curves over time" below); mgcv's
 #'        smooth terms (`s()`, `te()`, `ti()`, `t2()`) are [alpha_gam()]'s,
-#'        and an error here. `NULL` (the default) is `~ groups`.
+#'        and an error here. See [mieco_formula] for what a formula may hold.
+#'        `NULL` (the default) is `~ groups`.
 #'
 #' @param contrast  `alpha_wilcoxon()`, `alpha_ttest()`: which two groups
 #'        to compare, as `c(group1, group2)`; effects are `group1` minus
@@ -612,8 +613,9 @@
 #'   3.9% of the time with 6 subjects and 5.3% with 12.
 #' * Each degree of freedom is one more coefficient for every group, so
 #'   with few subjects keep it small: 2 to 4.
-#' * `splines` comes with R. Write `splines::ns()`, or call
-#'   `library(splines)` first.
+#' * `ns(day, 3)` and `splines::ns(day, 3)` are the same: mieco's own
+#'   natural spline, with the columns of the splines package's (see
+#'   [mieco_formula]).
 #' * *`ns()` here or a GAM?* `ns()` in `alpha_lm()` fixes the curvature in
 #'   advance, with exact F- and t-tests: best with few time points. For
 #'   many time points or a long gradient, where the data should choose the
@@ -1863,15 +1865,12 @@ alpha_lm_fit <- function (env, xname) {
       groups <- 'group'
     }
     if (is.null(formula))
-      formula <- stats::as.formula(call('~', as.name(groups)), env = globalenv())
+      formula <- text_formula(paste('~', name_code(groups)))
   }
   if (is.null(al))
     stop_input('`data` is required: a data.frame of sample metadata.', arg = 'data')
 
-  f    <- formula
-  if (is.character(f) && length(f) == 1L && !is.na(f))
-    f <- formula_lang(f, names(al))
-  vars <- intersect(unique(c(tryCatch(all.vars(f), error = function (e) character(0)), rnd$random, all.vars(rnd$rhs))), names(al))
+  vars <- intersect(unique(c(formula_model_or_null(formula, al)$columns, rnd$random, all.vars(rnd$rhs))), names(al))
   vna  <- vars[vapply(al[vars], anyNA, logical(1))]
   miss <- if (length(vna)) !stats::complete.cases(al[vna]) else logical(n)                           # nocov: na_rule() has left out the samples with NA
   keep <- alpha_keep(miss, paste0('`data` column', if (length(vna) > 1) 's', ' ', name_list(vna)))  # nocov: as above
@@ -2066,7 +2065,7 @@ lm_models <- function (Y, labels, des, random, by, conf_level, pairwise, p_metho
     idv <- des$data[[v]]
     if (anyNA(idv))
       stop_input('Missing values (NA) in `data` column ', name_list(v), arg = 'data', columns = v, class = 'mieco_na_error')  # nocov: na_rule() has left out the samples with NA
-    codes <- as.integer(factor(as.character(idv)))
+    codes <- as.integer(sorted_factor(as.character(idv)))
     J <- max(codes)
     if (J < 2L)
       stop_input('The random intercept\'s `', v, '` must have at least two values.', arg = 'formula')
@@ -2074,10 +2073,10 @@ lm_models <- function (Y, labels, des, random, by, conf_level, pairwise, p_metho
       stop_input(
         'The random intercept\'s `', v, '` must have fewer values than there ',
         'are samples (', J, ' values, ', nk, ' samples).', arg = 'formula' )
-    if (qr(dX)$rank < P)
+    if (la_rank(dX) < P)
       stop_input('A mixed model needs a design of full rank.', arg = 'formula')
     Z <- outer(codes, seq_len(J), '==') + 0
-    if (qr(cbind(dX, Z))$rank == P)
+    if (la_rank(cbind(dX, Z)) == P)
       stop_input(
         'The random intercept\'s `', v, '` is confounded with the fixed ',
         'effects (they fix each of its values\' mean), so its variance ',
@@ -2258,7 +2257,7 @@ lm_models <- function (Y, labels, des, random, by, conf_level, pairwise, p_metho
   # by 'joint' (the term of interest, else the first term, and every term
   # that contains it: all of its variables are in that term).
   margin_terms <- function () {
-    scope <- stats::drop.scope(stats::terms(des$formula))
+    scope <- des$terms$droppable
     if (!length(scope))
       stop_input('`formula` has no terms to test.', arg = 'formula')
     match(scope, tl)
@@ -2266,8 +2265,8 @@ lm_models <- function (Y, labels, des, random, by, conf_level, pairwise, p_metho
   joint_terms <- function () {
     if (!length(tl))
       stop_input('`formula` has no terms to test.', arg = 'formula')
-    ti    <- if (is.null(des$groups)) 1L else match(des$groups, gsub('`', '', tl, fixed = TRUE))
-    fm    <- attr(stats::terms(des$formula), 'factors')
+    ti    <- if (is.null(des$groups)) 1L else match(des$groups, label_name(tl))
+    fm    <- des$terms$factors
     inner <- fm[, ti] > 0
     which(vapply(seq_along(tl), function (j) all(fm[inner, j] > 0), logical(1)))
   }
@@ -2373,8 +2372,7 @@ lm_models <- function (Y, labels, des, random, by, conf_level, pairwise, p_metho
     }
     else {
       ri  <- .Call(C_alpha_lmm, dX, Y, codes, reml, cpus)
-      rhs <- attr(stats::terms(stats::as.formula(call('~', random$rhs))), 'term.labels')
-      rhs <- paste(rhs, collapse = ' + ')
+      rhs <- paste(formula_model(paste('~', code_text(random$rhs)))$labels, collapse = ' + ')
       if (!random$diag) {
         rows[[1]] <- list(term = paste(rhs, 'in', paste(deparse(random$term), collapse = ' ')),
                           dev = ri$deviance, npar = P + 2)

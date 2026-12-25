@@ -387,7 +387,7 @@
     mantel_regression(dm6, z = complex(real = 1:6), permutations = 9),
     "Term 'z' must be numeric, a factor, character, or logical" )
   expect_error(
-    mantel_regression(dm6, data = md6, formula = ~ I(c(1e308, -1e308, 0, 0, 0, 0)), permutations = 9),
+    mantel_regression(dm6, data = cbind(md6, far = c(1e308, -1e308, 0, 0, 0, 0)), formula = ~ far, permutations = 9),
     'The differences between values of term .* are too large' )
 
   r6 <- mantel_regression(dm6, data = md6, formula = ~ ph, permutations = 9)

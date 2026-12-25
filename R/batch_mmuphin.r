@@ -28,10 +28,11 @@
 #'        the samples by name when both are named), or the name of a column
 #'        of `data`. At least two batches, each of at least two samples.
 #'
-#' @param formula  A one-sided formula over the columns of `data` naming the
-#'        covariates whose effects are **kept**, such as `~ disease + age`.
-#'        Default `NULL`: none. Covariates left out have their differences
-#'        between batches removed with the batch effects.
+#' @param formula  A one-sided formula over the columns of `data` naming the covariates
+#'        whose effects are **kept**, such as `~ disease + age`. See
+#'        [mieco_formula] for what a formula may hold. Default `NULL`: none.
+#'        Covariates left out have their differences between batches removed
+#'        with the batch effects.
 #'
 #' @param data  A data.frame of sample metadata, with the columns that
 #'        `batch` and `formula` name. Rows are matched to the samples by

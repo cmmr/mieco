@@ -561,7 +561,7 @@ decay_groups <- function (groups, data, n, labels) {
 
   g <- test_groups(groups, data, n, labels)
   v <- g$data[[g$col]]
-  droplevels(factor(v, exclude = NULL))
+  droplevels(sorted_factor(v, exclude = NULL))
 }
 
 

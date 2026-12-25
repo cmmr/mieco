@@ -50,13 +50,13 @@
 #'
 #' @param formula  Which variables of `data` to fit: a one-sided formula
 #'        (`~ pH + site`, with transformations such as `log(depth)`), its
-#'        text, or column names (`c('pH', 'Body Site')`). Each is then
-#'        fitted, whatever it holds. `NULL` (the default) fits every column
-#'        of `data` that can say something about the samples: not one with a
-#'        single value, or none, nor names, categories of fewer than two
-#'        samples each, such as the samples' own or those of subjects
-#'        sampled once. A message says which were left out (see "Columns
-#'        taken by default" in [mieco_missing]).
+#'        text, or column names (`c('pH', 'Body Site')`). Each is then fitted,
+#'        whatever it holds. See [mieco_formula] for what a formula may hold.
+#'        `NULL` (the default) fits every column of `data` that can say
+#'        something about the samples: not one with a single value, or none,
+#'        nor names, categories of fewer than two samples each, such as the
+#'        samples' own or those of subjects sampled once. A message says which
+#'        were left out (see "Columns taken by default" in [mieco_missing]).
 #'
 #' @param permutations  The number of permutations. Default: `999`.
 #'        Alternatively, a matrix with one permutation of `1:n` per row, as
@@ -596,7 +596,7 @@ envfit_env <- function (data, x, strata, has_counts = FALSE, formula = NULL, env
 
   left_out <- NULL
   if (!is.null(formula)) {
-    data <- formula_variables(data, columns_formula(formula, data), env)
+    data <- formula_variables(data, columns_formula(formula, data))
   }
   else if (!one && ncol(data) > 0) {
     # Among the samples that `ord` and `strata` leave.
@@ -662,7 +662,7 @@ envfit_vars <- function (data) {
   }
 
   if (any(!num)) {
-    facs <- lapply(data[!num], function (v) droplevels(factor(v, exclude = NULL)))
+    facs <- lapply(data[!num], function (v) droplevels(sorted_factor(v, exclude = NULL)))
     names(facs) <- vnms[!num]
     vars$factors <- facs
   }

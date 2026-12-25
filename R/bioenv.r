@@ -22,13 +22,13 @@
 #'        [beta_div()] or [bray()], or a symmetric numeric matrix of
 #'        distances.
 #'
-#' @param formula  Which variables to search: a one-sided formula over the
-#'        columns of `data`, such as `~ N + P + K + pH` or
-#'        `~ log(N) + P`, each of whose terms is one variable. They must be
-#'        numeric. `NULL` searches every numeric column of `data`, skipping
-#'        any others (and the column `given` names, if any), and those
-#'        with only one value among the samples, or none, which are left
-#'        out and named in a message (see [mieco_conditions]). Default:
+#' @param formula  Which variables to search: a one-sided formula over the columns of
+#'        `data`, such as `~ N + P + K + pH` or `~ log(N) + P`, each of whose
+#'        terms is one variable. They must be numeric. See [mieco_formula] for
+#'        what a formula may hold. `NULL` searches every numeric column of
+#'        `data`, skipping any others (and the column `given` names, if any),
+#'        and those with only one value among the samples, or none, which are
+#'        left out and named in a message (see [mieco_conditions]). Default:
 #'        `NULL`.
 #'        The metadata may also be given second, as `bioenv(dm, data)` or
 #'        `bioenv(dm, data, formula)`.
@@ -384,7 +384,7 @@ bioenv_vars <- function (data, formula, given_col, why = 'BIOENV standardizes nu
   }
   else {
 
-    mf  <- formula_variables(data, formula, parent.frame(2), ': give the distances to partial out as `given`')
+    mf  <- formula_variables(data, formula, ': give the distances to partial out as `given`')
     bad <- names(mf)[!vapply(mf, function (v) is.numeric(v) && is.null(dim(v)), logical(1))]
     if (length(bad))
       stop_input('Not numeric: ', name_list(bad), '. ', why, arg = 'formula',
@@ -411,60 +411,22 @@ bioenv_vars <- function (data, formula, given_col, why = 'BIOENV standardizes nu
 }
 
 
-# The variables that a one-sided formula (or its text, read in `env`) names in
-# `data`, a data frame with a column per term, `log(N)` among them, named
-# as the terms are: for the functions that take each variable by itself.
-# `given` ends the error for a Condition().
-formula_variables <- function (data, formula, env, given = '') {
+# The variables that a one-sided formula (or its text) names in `data`, a
+# data frame with a column per term, `I(N/P)` among them, named as the terms
+# are: for the functions that take each variable by itself. `given` ends the
+# error for a Condition().
+formula_variables <- function (data, formula, given = '', msg = '`formula` must be a formula, such as `~ N + P + pH`.') {
 
-  if (is.character(formula)) {
-    f <- tryCatch(str2lang(formula), error = function (e) NULL)
-    if (!is.call(f) || !identical(f[[1]], as.name('~')))
-      stop_input(
-        '`formula` must be a formula, such as `~ N + P + pH`.',
-        backtick_hint(formula, names(data)), arg = 'formula' )
-    formula <- eval(f)
-    environment(formula) <- env
-  }
-  if (!inherits(formula, 'formula'))
-    stop_input('`formula` must be a formula, such as `~ N + P + pH`.', arg = 'formula')
+  if (is.null(formula_text(formula))) stop_input(msg, arg = 'formula')
+  res <- formula_call('variables', formula = formula_text(formula), data = data, msg = msg, end = given)
 
-  env <- environment(formula)
-  if (length(formula) == 3) formula <- formula[-2]
-  environment(formula) <- if (is.null(env)) globalenv() else env
-
-  tt <- tryCatch(
-    stats::terms(formula, data = data, specials = 'Condition'),
-    error = function (e) stop_input('Invalid `formula`: ', conditionMessage(e), arg = 'formula') )
-
-  if (length(attr(tt, 'specials')$Condition))
-    stop_input('`formula` cannot have Condition() terms', given, '.', arg = 'formula')
-
-  labs <- attr(tt, 'term.labels')
-  if (!length(labs))
-    stop_input('`formula` has no variables.', arg = 'formula')
-  if (any(attr(tt, 'order') > 1))
-    stop_input('`formula` cannot have interactions: ',
-         name_list(labs[attr(tt, 'order') > 1]), backtick_hint(formula, names(data), '.'), arg = 'formula')
-
-  vars    <- all.vars(tt)
-  missing <- vars[!vars %in% names(data)]
-  missing <- missing[!vapply(missing, function (v) {
-    obj <- get0(v, envir = environment(formula), inherits = TRUE)
-    !is.null(obj) && !is.function(obj) && length(obj) == 1 }, logical(1))]
-  if (length(missing))
-    stop_input('Not found in `data`: ', name_list(missing), backtick_hint(formula, names(data), '.'),
-               arg = 'formula')
-
-  mf <- tryCatch(
-    stats::model.frame(tt, data, na.action = stats::na.pass),
-    error = function (e) stop_input('Invalid `formula`: ', conditionMessage(e), arg = 'formula') )
-
-  # The model frame names a variable as it is ("Body Site"), its term
-  # label in backticks ("`Body Site`").
-  mf <- mf[label_name(labs)]
-  attr(mf, 'terms') <- NULL
-  mf
+  # Each term is one variable: a column of `data` as it is, or arithmetic.
+  labs <- res$terms$labels
+  vars <- res$terms$variables[apply(res$terms$factors > 0, 2L, which)]
+  out  <- lapply(seq_along(vars), function (k)
+    if (vars[[k]] == label_name(labs[[k]]) && vars[[k]] %in% names(data)) data[[vars[[k]]]] else res$frame[[vars[[k]]]] )
+  names(out) <- vars
+  structure(out, class = 'data.frame', row.names = attr(data, 'row.names'))
 }
 
 # Column names as `formula` ("pH", c("pH", "Body Site")): the formula of those

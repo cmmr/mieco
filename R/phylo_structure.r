@@ -692,7 +692,7 @@ phylo_ses_plot <- function (x, groups, col, fallback, ...) {
   if (!is.null(groups)) {
     if (length(groups) != nrow(x))
       stop_input('`groups` must have one value per row of `x`.', arg = 'groups')
-    g   <- factor(groups)
+    g   <- sorted_factor(groups)
     ord <- ord[order(g[ord], v[ord])]
   }
   if (length(ord) == 0)

@@ -412,7 +412,7 @@ network_group_test <- function (
   lab <- if (margin == 1L) rownames(counts) else colnames(counts)
 
   g <- test_group_values(groups, data, n, lab, ref = '`counts`')$groups
-  g <- if (is.factor(g)) droplevels(g) else factor(g)
+  g <- if (is.factor(g)) droplevels(g) else sorted_factor(g)
   if (nlevels(g) != 2L)
     stop_input('`groups` must have exactly two different values.', arg = 'groups')
   lev <- levels(g)

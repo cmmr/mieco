@@ -27,17 +27,17 @@
 #'        listed under "Input Types"), for RDA. A plain matrix is always a
 #'        table; give distances as a `dist` object (`as.dist(m)`).
 #'
-#' @param formula  A one-sided formula naming the candidate variables in
-#'        `data`, such as `~ ph + temp + depth` (vegan's `scope`). Each
-#'        term is one candidate: a factor enters whole, with all its
-#'        contrasts, and an interaction becomes a candidate only once the
-#'        terms it contains are chosen. Variables wrapped in `Condition()`
-#'        are not candidates: every model, test, and adjusted \eqn{R^2} is
-#'        conditioned on them (partial RDA), as when `ordiR2step()` starts
-#'        from a partial model. `NULL` makes every column of `data`
-#'        (except `strata`) a candidate, but those that can't be a term:
-#'        a column with only one value among the samples (a factor of one
-#'        level, a constant), or none, or of names, categories of fewer
+#' @param formula  A one-sided formula naming the candidate variables in `data`, such
+#'        as `~ ph + temp + depth` (vegan's `scope`). Each term is one
+#'        candidate: a factor enters whole, with all its contrasts, and an
+#'        interaction becomes a candidate only once the terms it contains are
+#'        chosen. Variables wrapped in `Condition()` are not candidates: every
+#'        model, test, and adjusted \eqn{R^2} is conditioned on them (partial
+#'        RDA), as when `ordiR2step()` starts from a partial model. See
+#'        [mieco_formula] for what a formula may hold. `NULL` makes every
+#'        column of `data` (except `strata`) a candidate, but those that can't
+#'        be a term: a column with only one value among the samples (a factor
+#'        of one level, a constant), or none, or of names, categories of fewer
 #'        than two samples each, is left out, and a message names it (see
 #'        "Columns taken by default" in [mieco_missing]). Default: `NULL`.
 #'
@@ -396,7 +396,6 @@ forward_select <- function (
   nxt     <- NULL
   reason  <- NULL
   max_v   <- if (is.null(max_vars)) Inf else max_vars
-  tt      <- des$terms
 
   if (global_test && testing && !is.na(global$p) && global$p > alpha) {
     reason <- 'global test not significant'
@@ -407,10 +406,8 @@ forward_select <- function (
 
   while (is.null(reason)) {
 
-    # Candidates that respect marginality (stats::add.scope()).
-    cur  <- if (length(chosen)) stats::reformulate(terms_[chosen]) else ~ 1
-    cand <- match(stats::add.scope(cur, tt), terms_)
-    cand <- setdiff(cand[!is.na(cand)], chosen)
+    # Candidates that respect marginality (as stats::add.scope()).
+    cand <- terms_addable(terms_, chosen)
 
     if (!length(cand)) { reason <- 'no candidates left'; break }
 

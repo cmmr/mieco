@@ -59,12 +59,12 @@ Whole numbers only: DESeq2 models counts, not proportions or
 normalized values. Features that are zero in every sample get
 \code{NA} results.}
 
-\item{formula}{The model, a one-sided formula over the columns of
-\code{data}, such as \code{~ status + age}, or the same as a string. Every
-factor (and character or logical column) is coded with treatment
-contrasts, its first level (in sorted order, or a factor's own
-order) the reference, as DESeq2 does. Fixed effects only. \code{NULL}
-(the default) is \code{~ groups}.}
+\item{formula}{The model, a one-sided formula over the columns of \code{data}, such as
+\code{~ status + age}, or the same as a string. Every factor (and
+character or logical column) is coded with treatment contrasts, its
+first level (in sorted order, or a factor's own order) the
+reference, as DESeq2 does. Fixed effects only. See \link{mieco_formula}
+for what a formula may hold. \code{NULL} (the default) is \code{~ groups}.}
 
 \item{data}{A data frame of sample metadata, with the variables of
 \code{groups} or \code{formula}. Its rows are matched to the samples of

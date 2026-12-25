@@ -28,7 +28,6 @@ PKG_CPPFLAGS = -Icore
 # BEGIN objects
 OBJECTS = \
   conditions.o \
-  core_formula.o \
   core_hclust.o \
   core_linalg.o \
   core_math.o \
@@ -95,6 +94,7 @@ OBJECTS = \
   r_feature_lmm.o \
   r_feature_prevalence.o \
   r_fixed_math.o \
+  r_formula.o \
   r_geo_dist.o \
   r_halla.o \
   r_hill_extrapolation.o \
@@ -247,6 +247,7 @@ OBJECTS = \
   core/fixed_math.o \
   core/formula_design.o \
   core/formula_frame.o \
+  core/formula_functions.o \
   core/formula_model.o \
   core/formula_parse.o \
   core/formula_terms.o \
@@ -280,6 +281,7 @@ OBJECTS = \
   core/maaslin2.o \
   core/maaslin3.o \
   core/mantel.o \
+  core/match_rows.o \
   core/memory.o \
   core/metagenomeseq.o \
   core/metrics.o \

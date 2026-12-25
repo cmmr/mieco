@@ -20,13 +20,13 @@ bioenv(
 \code{\link[=beta_div]{beta_div()}} or \code{\link[=bray]{bray()}}, or a symmetric numeric matrix of
 distances.}
 
-\item{formula}{Which variables to search: a one-sided formula over the
-columns of \code{data}, such as \code{~ N + P + K + pH} or
-\code{~ log(N) + P}, each of whose terms is one variable. They must be
-numeric. \code{NULL} searches every numeric column of \code{data}, skipping
-any others (and the column \code{given} names, if any), and those
-with only one value among the samples, or none, which are left
-out and named in a message (see \link{mieco_conditions}). Default:
+\item{formula}{Which variables to search: a one-sided formula over the columns of
+\code{data}, such as \code{~ N + P + K + pH} or \code{~ log(N) + P}, each of whose
+terms is one variable. They must be numeric. See \link{mieco_formula} for
+what a formula may hold. \code{NULL} searches every numeric column of
+\code{data}, skipping any others (and the column \code{given} names, if any),
+and those with only one value among the samples, or none, which are
+left out and named in a message (see \link{mieco_conditions}). Default:
 \code{NULL}.
 The metadata may also be given second, as \code{bioenv(dm, data)} or
 \code{bioenv(dm, data, formula)}.}

@@ -72,6 +72,59 @@
   * Bootstrap counts are `n_bootstraps` everywhere, and counts of random
     draws are `n_draws`.
 
+* Formulas mean the same in R, in Python and on the command line: every
+  function that takes a `formula` now has it read, and its design matrix
+  made, by mieco's own C core, not by R (`?mieco_formula`).
+  * **Breaking: a formula can only call functions that mieco itself has.**
+    These are `I()`, `log()` (with its `base`), `log2()`, `log10()`,
+    `log1p()`, `exp()`, `sqrt()`, `abs()`, `scale()`, `poly()`, `ns()`,
+    `bs()`, `cbind()` (of columns) and `factor()`, which give R's columns
+    under R's names. `splines::ns(day, 3)` works as before, and `ns(day, 3)`
+    now needs no `library(splines)`. A call of any other function, such as
+    `~ rank(ph)` or `~ relevel(diet, "control")`, is an error that names it:
+    add the values to `data` as a column, and name that. Only
+    `alpha_gam()`'s formula, which is the mgcv package's, may still hold any
+    function.
+  * **Breaking: a formula names columns of `data`, and nothing else.** A
+    variable of the R session in a formula (`~ I(age^k)`, `knots = my_knots`)
+    is an error: write the value.
+  * **Ordered factors get treatment contrasts everywhere**, as all other
+    categories do. `permanova()`, `dbrda()`, `capscale()`, `rda()`, `cca()`,
+    `varpart()`, `forward_select()`, `mirkat()`, `batch_correct()` and its
+    methods, and the `given` of `coda_lasso()`, `elastic_net()` and
+    `cross_assoc()` gave them polynomials, where `alpha_lm()` and the
+    differential abundance methods did not. For an ordered `stage`,
+    `permanova(by = "onedf")`, the biplot scores of ordinations and
+    `vif()` now have a row for each level against the first (`stagemid`,
+    `stagehi`) in place of `stage.L` and `stage.Q`. Tests of whole terms, axes
+    and `varpart()`'s fractions are what they were.
+  * **The levels of a text column are sorted by their characters' codes**
+    (digits, capitals, then small letters), whatever the language of the
+    session. In `permanova()` and the ordinations, `given`, and in every
+    function that groups samples by a text column, their order came of the
+    locale, and with it the reference level: with levels "a" and "B", an
+    English session took "a", and now takes "B", as a C session did.
+    Coefficients then change sign and name; tests of whole terms don't.
+  * `options("contrasts")` and a factor's own `contrasts` are not read. They
+    changed the columns of `permanova(by = "onedf")`, of ordinations and of
+    `given`, and no result said so.
+  * `offset()` in a formula is an error: it was silently ignored. (Not in
+    `alpha_gam()`, which has offsets.)
+  * A function whose values are not finite, such as `log(depth)` of a depth
+    of 0, is an error that names it, in every function that fits a model.
+  * Messages in place of R's errors: for `Condition()` or a random effect
+    where a function has none, and for `~ a - Condition(b)`; for a power or a
+    number that a formula can't have ("only 0 and 1, for the intercept, are
+    terms"); and for a covariate in `given` that isn't in `data`.
+  * Fixed: `by = "margin"` and `by = "joint"` of `alpha_lm()` and `da_lm()`,
+    their model means, and `backward_select()` failed with `~ .`. Columns whose
+    names hold a backtick, a backslash, a tab or a line break work in
+    formulas. `mieco_check()` accepts `~ .`. `ancombc()`'s design now knows of
+    factors whose names need backticks.
+  * `poly()`'s columns were within 1e-14 of the exact values up to degree 9,
+    the highest checked, where R's own lose digits, and from degree 6 on can
+    be wrong for a few very skewed values.
+
 * For packages that build on mieco:
   * Every result has a title (`.mieco$title`). One that is only the
     method's name is also `.mieco$auto_title`, which plots don't use
@@ -1886,7 +1939,7 @@
 
 * New `ancombc()` and `ancombc2()` run ANCOM-BC and ANCOM-BC2 (Lin &
   Peddada 2020, 2024): each feature's log abundance is fitted with a
-  linear model (`formula` over `data`, any `model.matrix()` formula,
+  linear model (`formula` over `data`,
   treatment contrasts), and each covariate's bias from the samples'
   differing sampling fractions is estimated by an EM algorithm and removed,
   giving bias-corrected log fold changes with standard errors, p-values

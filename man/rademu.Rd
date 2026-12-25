@@ -35,12 +35,12 @@ about one observation. Every sample needs counts. Features that
 are zero in every sample are left out of the fit and get \code{NA}
 results (radEmu stops).}
 
-\item{formula}{The model, a one-sided formula over the columns of
-\code{data}, such as \code{~ status + age}, or the same as a string.
-Factors (and character or logical columns) are coded with
-treatment contrasts, the first level (in sorted order, or a
-factor's own order) the reference. Fixed effects only, with an
-intercept. \code{NULL} (the default) is \code{~ groups}.}
+\item{formula}{The model, a one-sided formula over the columns of \code{data}, such as
+\code{~ status + age}, or the same as a string. Factors (and character or
+logical columns) are coded with treatment contrasts, the first level
+(in sorted order, or a factor's own order) the reference. Fixed
+effects only, with an intercept. See \link{mieco_formula} for what a
+formula may hold. \code{NULL} (the default) is \code{~ groups}.}
 
 \item{data}{A data frame of sample metadata, with the variables of
 \code{groups} or \code{formula}. Its rows are matched to the samples of

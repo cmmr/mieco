@@ -23,18 +23,18 @@ right, such as \code{dm ~ treatment}, in place of \code{dm} and \code{formula};
 the metadata may then be given second, as in
 \code{dbrda(dm ~ treatment, meta)}.}
 
-\item{formula}{Instead of \code{groups}, for models of several variables: a
-one-sided formula naming the variables in \code{data} that constrain the
-ordination, such as \code{~ treatment + ph}. Factors, numeric
-covariates, and interactions are all allowed. Wrap variables in
-\code{Condition()} to remove their effect first (a partial analysis), as
-in \code{vegan::dbrda()}: \code{~ treatment + Condition(site)}. With only
+\item{formula}{Instead of \code{groups}, for models of several variables: a one-sided
+formula naming the variables in \code{data} that constrain the
+ordination, such as \code{~ treatment + ph}. Factors, numeric covariates,
+and interactions are all allowed. Wrap variables in \code{Condition()} to
+remove their effect first (a partial analysis), as in
+\code{vegan::dbrda()}: \code{~ treatment + Condition(site)}. With only
 \code{Condition()} terms, the result is the unconstrained ordination
-after removing their effect. A left-hand side, if given, is
-ignored. Give \code{groups} or \code{formula}: there is no default model.
-Default: \code{NULL}.
-As the second argument, one variable is also accepted (a column
-name of \code{data}, or one value per sample): the same as \code{groups}.}
+after removing their effect. A left-hand side, if given, is ignored.
+Give \code{groups} or \code{formula}: there is no default model. See
+\link{mieco_formula} for what a formula may hold. Default: \code{NULL}.
+As the second argument, one variable is also accepted (a column name
+of \code{data}, or one value per sample): the same as \code{groups}.}
 
 \item{data}{Sample metadata: a data frame with one row per sample,
 holding the columns named in \code{groups} or \code{formula}. Rows are

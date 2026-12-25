@@ -240,7 +240,7 @@ oplsda <- function (
   # with `scale`, scaled to unit variance (pyopls's _center_scale_xy()).
   tg  <- test_groups(groups, data, n, dn[[1]], ref = '`counts`')
   grp <- tg$data[[tg$col]]
-  grp <- if (is.factor(grp)) droplevels(grp) else factor(grp)
+  grp <- if (is.factor(grp)) droplevels(grp) else sorted_factor(grp)
   lev <- levels(grp)
 
   if (length(lev) < 2)

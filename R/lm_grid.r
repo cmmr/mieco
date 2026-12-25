@@ -61,8 +61,8 @@ lm_emm_args <- function (at, trend, mu, alternative) {
 # the term of interest, averaged over the other categorical variables (for
 # `trend`, the derivative of that row along the variable).
 #
-#   des    da_design()'s (with `terms`, whose predvars keep a spline's
-#          knots where the samples placed them).
+#   des    da_design()'s (with `fit`, which keeps a spline's knots where the
+#          samples placed them).
 #   at     NULL, positions (numeric) on the x-axis, or a named list.
 #
 # Returns list(grid (a data frame of the grid's variables, a row per
@@ -74,11 +74,9 @@ lm_grid <- function (des, at, trend) {
 
   data  <- des$data
   gname <- des$groups
-  tt    <- stats::terms(des$formula)
-  fm    <- attr(tt, 'factors')
-  ord   <- attr(tt, 'order')
-  if (!length(fm)) fm <- matrix(0L, 0L, 0L)  # nocov: a grid needs a term, trend or `at` variable of the formula
-  vars  <- all.vars(des$formula)
+  fm    <- des$terms$factors
+  ord   <- des$terms$order
+  vars  <- des$terms$columns
   isnum <- vapply(data[vars], is.numeric, logical(1))
   nums  <- vars[isnum]
   facs  <- vars[!isnum]
@@ -87,7 +85,7 @@ lm_grid <- function (des, at, trend) {
   # The data columns each variable of the model frame (a row of `fm`, such
   # as "splines::ns(day, 3)") uses, and the variables that share a term
   # with `v`.
-  rv <- lapply(rownames(fm), function (r) all.vars(str2lang(r)))
+  rv <- lapply(des$terms$rows, function (r) all.vars(str2lang(r)))
   partners <- function (v) {
     rows <- which(vapply(rv, function (u) v %in% u, logical(1)))
     cols <- which(colSums(fm[rows, , drop = FALSE] > 0) > 0 & ord > 1L)
@@ -155,7 +153,7 @@ lm_grid <- function (des, at, trend) {
   # interest interacts with, at its median.
   if (!is.null(trend)) {
     bent <- any(vapply(seq_along(rv), function (i)
-      trend %in% rv[[i]] && !identical(gsub('`', '', rownames(fm)[[i]], fixed = TRUE), trend), logical(1) ))
+      trend %in% rv[[i]] && !identical(label_name(des$terms$rows[[i]]), trend), logical(1) ))
     if (bent && is.null(gvals[[trend]])) gvals[[trend]] <- stats::median(data[[trend]])
   }
   else if (!is.null(glev)) {
@@ -201,14 +199,7 @@ lm_grid <- function (des, at, trend) {
                else                                 rep(mean(data[[v]]), nrow(cb))
 
   mm <- function (nd) {
-    mf  <- tryCatch(
-      stats::model.frame(des$terms, nd, xlev = attr(des$X, 'xlevels')),
-      error = function (e) stop_input(
-        'The model means need each variable of `formula` to be numeric or ',
-        'categorical in `data`: ', conditionMessage(e), arg = 'formula' ))
-    isf <- vapply(mf, is.factor, logical(1))
-    ctr <- stats::setNames(rep(list('contr.treatment'), sum(isf)), names(mf)[isf])
-    X   <- stats::model.matrix(des$terms, mf, contrasts.arg = if (length(ctr)) ctr)
+    X <- formula_matrix(des$formula, nd, xlevels = attr(des$X, 'xlevels'), fit = des$fit)
     if (!identical(colnames(X), colnames(des$X)))
       stop_input('The model means could not be computed for `formula`.', arg = 'formula') # nocov
     X

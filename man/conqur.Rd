@@ -33,10 +33,11 @@ numbers, not negative), or any of the objects listed under
 the samples by name when both are named), or the name of a column
 of \code{data}. At least two batches.}
 
-\item{formula}{A one-sided formula over the columns of \code{data} naming the
-covariates whose effects are \strong{kept}, such as \code{~ disease + age}.
-Default \code{NULL}: none. Covariates left out have their differences
-between batches removed with the batch effects.}
+\item{formula}{A one-sided formula over the columns of \code{data} naming the covariates
+whose effects are \strong{kept}, such as \code{~ disease + age}. See
+\link{mieco_formula} for what a formula may hold. Default \code{NULL}: none.
+Covariates left out have their differences between batches removed
+with the batch effects.}
 
 \item{data}{A data.frame of sample metadata, with the columns that
 \code{batch} and \code{formula} name. Rows are matched to the samples by

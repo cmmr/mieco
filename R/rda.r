@@ -27,17 +27,17 @@
 #'        the metadata may then be given second, as in
 #'        `rda(counts ~ treatment, meta)`.
 #'
-#' @param formula  Instead of `groups`, for models of several variables: a
-#'        one-sided formula naming the variables in `data` that constrain the
-#'        ordination, such as `~ treatment + ph`. Factors, numeric
-#'        covariates, and interactions are all allowed. Wrap variables in
-#'        `Condition()` to remove their effect first (partial RDA), as in
-#'        `vegan::rda()`: `~ treatment + Condition(site)`. With only
-#'        `Condition()` terms, the result is the PCA of the table after
-#'        removing their effect. A left-hand side, if given, is ignored.
-#'        Default: `NULL`.
-#'        As the second argument, one variable is also accepted (a column
-#'        name of `data`, or one value per sample): the same as `groups`.
+#' @param formula  Instead of `groups`, for models of several variables: a one-sided
+#'        formula naming the variables in `data` that constrain the
+#'        ordination, such as `~ treatment + ph`. Factors, numeric covariates,
+#'        and interactions are all allowed. Wrap variables in `Condition()` to
+#'        remove their effect first (partial RDA), as in `vegan::rda()`:
+#'        `~ treatment + Condition(site)`. With only `Condition()` terms, the
+#'        result is the PCA of the table after removing their effect. A
+#'        left-hand side, if given, is ignored. See [mieco_formula] for what a
+#'        formula may hold. Default: `NULL`.
+#'        As the second argument, one variable is also accepted (a column name
+#'        of `data`, or one value per sample): the same as `groups`.
 #'
 #' @param data  Sample metadata: a data frame with one row per sample,
 #'        holding the columns named in `groups` or `formula`. Rows are

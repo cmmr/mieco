@@ -604,7 +604,7 @@ cl_run <- function (env, pairwise, zero_sum = TRUE) {
       numerator = feats[pr$j], denominator = feats[pr$k], coefficient = pr$t,
       stringsAsFactors = FALSE )
   }
-  if (!is.null(gm)) attr(res, 'given_model') <- gm[c('terms', 'xlevels', 'cols')]
+  if (!is.null(gm)) attr(res, 'given_model') <- gm[c('formula', 'xlevels', 'fit', 'cols')]
   # The plots: the path needs more than one lambda, the CV curve folds.
   plots <- c(
     'signature', if (length(fit$lambda) >= 2) 'path',
@@ -624,8 +624,9 @@ cl_count <- function (x, arg, lo) {
 
 
 #------------------------------------------------------------------------------
-# `given`: the covariates' model frame terms, in x's sample order (NAs kept).
-# Returns NULL or list(mm (n x k, NAs kept), terms, xlevels, cols).
+# `given`: the covariates' design (given_design()), in x's sample order (NAs
+# kept). Returns NULL or list(mm (n x k, NAs kept), formula (as text), xlevels,
+# fit, cols).
 #------------------------------------------------------------------------------
 cl_given <- function (given, data, idx, labels, n) {
 
@@ -638,7 +639,6 @@ cl_given <- function (given, data, idx, labels, n) {
     if (length(given) != 2)
       stop_input('`given` must be a one-sided formula, such as ~ age + sex.', arg = 'given')
     df <- data[idx, , drop = FALSE]
-    tt <- stats::terms(given, data = df)
   }
   else if (is.character(given) && is.null(dim(given))) {
     if (is.null(data))
@@ -647,9 +647,9 @@ cl_given <- function (given, data, idx, labels, n) {
     if (length(miss))
       stop_input('`given` names ', name_list(miss), ', not column', if (length(miss) > 1) 's',
            ' of `data`.', arg = 'given')
-    df   <- data[idx, given, drop = FALSE]
-    tt   <- stats::terms(~ ., data = df)
-    cols <- given
+    df    <- data[idx, given, drop = FALSE]
+    cols  <- given
+    given <- NULL
   }
   else {
     if (is.matrix(given)) given <- as.data.frame(given)
@@ -660,22 +660,13 @@ cl_given <- function (given, data, idx, labels, n) {
     if (!is.null(rn) && (anyNA(rn) || anyDuplicated(rn))) rn <- NULL
     df <- given[match_rows(labels, n, rn, nrow(given), ref = '`counts`', what = '`given`'),
                 , drop = FALSE]
-    tt   <- stats::terms(~ ., data = df)
-    cols <- names(given)
+    cols  <- names(given)
+    given <- NULL
   }
 
-  mf <- stats::model.frame(tt, df, na.action = stats::na.pass)
-  xlevels <- stats::.getXlevels(tt, mf)
-  ok <- stats::complete.cases(mf)
-  mm <- matrix(NA_real_, n, 0)
-  if (any(ok)) {
-    mok <- stats::model.matrix(tt, mf[ok, , drop = FALSE])
-    mok <- mok[, colnames(mok) != '(Intercept)', drop = FALSE]
-    mm  <- matrix(NA_real_, n, ncol(mok), dimnames = list(NULL, colnames(mok)))
-    mm[ok, ] <- mok
-  }
-  if (ncol(mm) == 0) stop_input('`given` has no covariates.', arg = 'given')
-  list(mm = mm, terms = stats::delete.response(tt), xlevels = xlevels, cols = cols)
+  des <- given_design(given, df)
+  if (ncol(des$x) == 0) stop_input('`given` has no covariates.', arg = 'given')
+  list(mm = des$x, formula = des$text, xlevels = des$xlevels, fit = des$fit, cols = cols)
 }
 
 
@@ -1074,8 +1065,7 @@ cl_predict_given <- function (object, eta, data, given) {
     df <- as.data.frame(df)
     if (nrow(df) != nn)
       stop_input('`data` (or `given`) must have one row per new sample.', arg = 'data')
-    mf <- stats::model.frame(gm$terms, df, na.action = stats::na.pass, xlev = gm$xlevels)
-    mm <- stats::model.matrix(gm$terms, mf)
+    mm  <- given_design(gm$formula, df, gm$xlevels, gm$fit)$x
     cov <- attr(object, 'covariates', exact = TRUE)
     eta <- eta + drop(mm[, names(cov), drop = FALSE] %*% cov)
   }
@@ -1279,7 +1269,7 @@ cl_plot_signature <- function (x, n_features, main, args) {
   perf <- attr(x, 'performance', exact = TRUE)
   ok   <- !is.na(fit$link)
   if (fam == 'binomial') {
-    f  <- factor(y)
+    f  <- sorted_factor(y)
     bx <- as.integer(f)
     xy <- log_ratio_spread(bx[ok], fit$link[ok])
     plot_do(graphics::plot.default, list(), list(

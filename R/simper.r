@@ -249,7 +249,7 @@ simper <- function (
   # Each sample's group (and stratum), in counts' order.
   #--------------------------------------------------------
   des <- test_group_values(groups, data, n, dn[[1]], strata, ref = '`counts`')
-  grp <- factor(des$groups, exclude = NULL)  # a factor's NA level is a group
+  grp <- sorted_factor(des$groups, exclude = NULL)  # a factor's NA level is a group
   lev <- levels(grp)
   gi  <- as.integer(grp)
 
@@ -274,7 +274,7 @@ simper <- function (
       perms  = if (is.null(pm$perms)) NULL
                else t(induced_perms(permutations, idx)) - 1L,
       strata = if (is.null(des$strata)) NULL
-               else as.integer(factor(des$strata[idx])) - 1L,
+               else as.integer(sorted_factor(des$strata[idx])) - 1L,
       seed   = pair_seed(seed, k),
       n_perm = pm$n_perm )
   })

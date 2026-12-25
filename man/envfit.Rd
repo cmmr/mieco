@@ -74,13 +74,13 @@ first two by default (its \code{choices = c(1, 2)}), so give \code{axes = 1:2} t
 
 \item{formula}{Which variables of \code{data} to fit: a one-sided formula
 (\code{~ pH + site}, with transformations such as \code{log(depth)}), its
-text, or column names (\code{c('pH', 'Body Site')}). Each is then
-fitted, whatever it holds. \code{NULL} (the default) fits every column
-of \code{data} that can say something about the samples: not one with a
-single value, or none, nor names, categories of fewer than two
-samples each, such as the samples' own or those of subjects
-sampled once. A message says which were left out (see "Columns
-taken by default" in \link{mieco_missing}).}
+text, or column names (\code{c('pH', 'Body Site')}). Each is then fitted,
+whatever it holds. See \link{mieco_formula} for what a formula may hold.
+\code{NULL} (the default) fits every column of \code{data} that can say
+something about the samples: not one with a single value, or none,
+nor names, categories of fewer than two samples each, such as the
+samples' own or those of subjects sampled once. A message says which
+were left out (see "Columns taken by default" in \link{mieco_missing}).}
 
 \item{na.rm}{Leave out samples with missing values (\code{NA}) in \code{ord}, in
 any column of \code{data} or in \code{strata}, as \code{vegan::envfit(na.rm = TRUE)} does, with a warning of class \code{mieco_na_dropped} that names

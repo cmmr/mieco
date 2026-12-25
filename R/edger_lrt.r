@@ -253,9 +253,7 @@ edger_disp_fit <- function (env, test, details = FALSE) {
     }
     if (n - length(lab) < 1L)
       stop_input('edger_exact() needs replicates: more samples than groups.', arg = 'groups')
-    dX <- stats::model.matrix(~ factor(gi, levels = seq_along(lab)))
-    attributes(dX) <- list(dim = dim(dX))
-    storage.mode(dX) <- 'double'
+    dX <- cbind(1, treatment_columns(as.integer(gi), length(lab)))
     res <- c_sample_error(.Call(
       C_edger_disp, env$counts, env$margin, norm_i, dX, list(),
       as.integer(gi) - 1L, as.integer(c(ref, trt)) - 1L, filter, env$cpus ), info$samples)

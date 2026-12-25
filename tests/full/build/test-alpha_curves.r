@@ -53,14 +53,13 @@
   expect_true(maxrel(r$estimate, coef(fit)) < 1e-10)
   expect_identical(r$covariate, names(coef(fit)))
 
-  # The formula as a string, with ns() through splines:: or attached.
+  # The formula as a string, with ns() through splines:: or not: it is the
+  # core's, whatever is attached.
   r  <- quiet(alpha_lm(x, fint, meta, cpus = 1))
   expect_identical(quiet(alpha_lm(x, '~ group * splines::ns(day, 3)', meta, cpus = 1))$f, r$f)
   expect_identical(quiet(alpha_lm(x, 'group * splines::ns(day, 3)', meta, cpus = 1))$f, r$f)
-  if (!'package:splines' %in% search()) {
-    expect_error(alpha_lm(x, ~ group * ns(day, 3), meta), 'could not find function "ns"')
-    expect_error(alpha_lm(x, '~ group * ns(day, 3)', meta), 'could not find function "ns"')
-  }
+  expect_identical(quiet(alpha_lm(x, ~ group * ns(day, 3), meta, cpus = 1))$f, r$f)
+  expect_identical(quiet(alpha_lm(x, '~ group * ns(day, 3)', meta, cpus = 1))$f, r$f)
 
   # The spline's degrees of freedom, or its knots, as ns() takes them.
   r5 <- alpha_lm(y, ~ splines::ns(day, df = 4), meta, by = 'onedf', cpus = 1)

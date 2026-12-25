@@ -595,7 +595,7 @@ plot_mieco_rarefaction_curve <- function (
   xv  <- cx$x
 
   g    <- draw_groups(n, if (unnamed) NULL else labs, groups, data)
-  if (!is.null(g$values)) g <- list(f = factor(g$values), values = NULL, title = g$title)
+  if (!is.null(g$values)) g <- list(f = sorted_factor(g$values), values = NULL, title = g$title)
   look <- ord_plot_look(g, col, NULL)
   lcol <- if (is.null(g$f)) {
             if (is.null(col)) rep(PLOT_MUTED, n) else rep_len(col, n)

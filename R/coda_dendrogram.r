@@ -529,7 +529,7 @@ cd_groups <- function (info, groups, data) {
   if (is.null(groups))
     return (list(f = NULL, lev = NA_character_, idx = list(seq_len(n))))
   g <- draw_groups(n, info$samples, groups, data, ref = '`counts`')
-  f <- if (is.null(g$f)) addNA(factor(g$values), ifany = TRUE) else g$f
+  f <- if (is.null(g$f)) addNA(sorted_factor(g$values), ifany = TRUE) else g$f
   used <- which(tabulate(as.integer(f), nlevels(f)) > 0L)
   lev  <- levels(f)
   list(

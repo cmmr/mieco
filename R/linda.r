@@ -23,15 +23,15 @@
 #'        proportions of [replace_zeros()]) is taken as proportions. See
 #'        **Zeros**.
 #'
-#' @param formula  The model, a one-sided formula over the columns of
-#'        `data`, such as `~ status + age`, or the same as a string.
-#'        Anything [stats::model.matrix()] accepts may be used. Every factor
-#'        (and character or logical column) is coded with treatment
-#'        contrasts, its first level (in sorted order, or a factor's own
-#'        order) the reference. One random intercept may be added, as in
-#'        lme4: `~ status + age + (1 | subject)`, for samples grouped by a
-#'        column of `data` (see **Repeated measures**). `NULL` (the
-#'        default) is `~ groups`.
+#' @param formula  The model, a one-sided formula over the columns of `data`, such as
+#'        `~ status + age`, or the same as a string. It may hold interactions
+#'        and functions, such as `log(age)`: see [mieco_formula]. Every factor
+#'        (and character or logical column) is coded with treatment contrasts,
+#'        its first level (in sorted order, or a factor's own order) the
+#'        reference. One random intercept may be added, as in lme4:
+#'        `~ status + age + (1 | subject)`, for samples grouped by a column of
+#'        `data` (see **Repeated measures**). `NULL` (the default) is
+#'        `~ groups`.
 #'
 #' @param groups  One variable, as the whole model `~ groups`: the name of a
 #'        column of `data`, or a vector with one value per sample. Not used
@@ -331,7 +331,7 @@ linda_fit <- function (env) {
     idv <- des$data[[v]]
     if (anyNA(idv))
       stop_input('Missing values (NA) in `data` column ', name_list(v), arg = 'data', columns = v, class = 'mieco_na_error')  # nocov: da_design() has left out samples with NA in the formula's columns
-    codes <- as.integer(factor(as.character(idv)))
+    codes <- as.integer(sorted_factor(as.character(idv)))
     J <- max(codes)
     if (J < 2L)
       stop_input('The random intercept\'s `', v, '` must have at least two values.', arg = 'formula')

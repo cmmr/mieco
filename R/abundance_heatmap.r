@@ -826,7 +826,7 @@ ah_strip <- function (v, title, factor = FALSE) {
       col = look$col, title = title, labels = look$legend,
       legend_col = look$legend_col ))
   }
-  f <- if (is.factor(v)) v else factor(v)
+  f <- if (is.factor(v)) v else sorted_factor(v)
   if (anyNA(f)) f <- addNA(f, ifany = TRUE)
   look <- ord_plot_look(list(f = f, values = NULL), NULL, NULL)
   list(col = look$col, title = title, labels = look$legend, legend_col = look$legend_col)

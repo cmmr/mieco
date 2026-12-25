@@ -34,13 +34,14 @@ by position. Values that are not finite (\code{NA}, \code{NaN}, \code{Inf}) are
 missing: each metric is tested on the samples where it is finite,
 with a warning.}
 
-\item{formula}{The model: a one-sided formula over the columns of
-\code{data}, such as \code{~ dose + age}, or the same as a string. It holds
-the ordered term (\code{term}) as a main effect, in no interaction, and
-any covariates (factors coded with treatment contrasts, numeric
-variables, natural splines, interactions among covariates), and at
-most one random intercept, such as \code{(1 | subject)}, for repeated
-measures of the same subjects. \code{NULL} (the default) is \code{~ groups}.}
+\item{formula}{The model: a one-sided formula over the columns of \code{data}, such as
+\code{~ dose + age}, or the same as a string. It holds the ordered term
+(\code{term}) as a main effect, in no interaction, and any covariates
+(factors coded with treatment contrasts, numeric variables, natural
+splines, interactions among covariates), and at most one random
+intercept, such as \code{(1 | subject)}, for repeated measures of the
+same subjects. See \link{mieco_formula} for what a formula may hold.
+\code{NULL} (the default) is \code{~ groups}.}
 
 \item{data}{A data frame of sample metadata, with a row per sample,
 holding \code{groups} and the variables of \code{formula}. Its rows are

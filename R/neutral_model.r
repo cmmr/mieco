@@ -296,7 +296,7 @@ neutral_model <- function (
     src <- if (!is.null(info$data) && is.character(groups) && length(groups) == 1 &&
                !is.na(groups) && groups %in% names(info$data)) groups
     g <- per_sample(groups, 'groups', info$data, info$idx, info$labels, n, ref = '`counts`')
-    f <- if (is.factor(g)) droplevels(g) else factor(g)
+    f <- if (is.factor(g)) droplevels(g) else sorted_factor(g)
     if (nlevels(f) == 0)
       # nocov start: na_rule() stops when every sample's group is NA
       stop_input(

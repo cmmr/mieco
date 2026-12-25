@@ -730,7 +730,7 @@ plot_mieco_beta_partition <- function (x, groups = NULL, data = NULL, col = NULL
   if (!is.null(groups)) {
     # A column of `data`, or one value per sample, matched by name.
     g      <- dist_plot_groups(x[[3]], n, attr(x[[3]], 'Labels', exact = TRUE), groups, data)
-    groups <- if (!is.null(g$f)) g$f else factor(g$values)
+    groups <- if (!is.null(g$f)) g$f else sorted_factor(g$values)
     ij     <- which(lower.tri(matrix(0, n, n)), arr.ind = TRUE)
     gi     <- groups[ij[, 2]]
     gj     <- groups[ij[, 1]]

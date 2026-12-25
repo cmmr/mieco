@@ -170,7 +170,7 @@ strata_codes <- function (strata) {
     stop_input(
       '`strata` must not contain missing values (NA): give every sample a stratum.',
       arg = 'strata', class = 'mieco_na_error' )
-  as.integer(factor(strata, exclude = NULL)) - 1L
+  as.integer(sorted_factor(strata, exclude = NULL)) - 1L
 }
 
 

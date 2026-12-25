@@ -23,10 +23,10 @@
 
 
 # `x` as R writes it in code and in term labels: in backticks when it is
-# not a syntactic name.
+# not a syntactic name, with escapes for a backtick, a backslash or a line
+# break in it.
 name_code <- function (x) {
-  bt <- !is.na(x) & make.names(x) != x
-  x[bt] <- paste0('`', x[bt], '`')
+  if (length(x)) x[] <- .Call(C_formula, 'names', list(x = as.character(x)))$code
   x
 }
 
@@ -34,10 +34,14 @@ name_code <- function (x) {
 # The column that a term label of one variable names: without the
 # backticks of a name that is not syntactic. Other labels ("log(x)",
 # "a:b") are returned as they are.
-label_name <- function (x) sub('^`([^`]*)`$', '\\1', x)
+label_name <- function (x) {
+  if (length(x)) x[] <- .Call(C_formula, 'names', list(x = as.character(x)))$back
+  if (is.null(x)) character(0) else x
+}
 
 
-# A formula given as text, as a call to `~` (NULL when it doesn't parse).
+# A formula given as text, as a call to `~` (NULL when it isn't one, as the
+# core reads it).
 # Text without "~" is its right-hand side ("a + b"), except that the name
 # of one of the columns `cols` stands for that column, so that
 # formula = "Body Site" names it as groups = "Body Site" would.
@@ -46,7 +50,7 @@ formula_lang <- function (txt, cols = NULL) {
     if (txt %in% cols) return (call('~', as.name(txt)))
     txt <- paste('~', txt)
   }
-  tryCatch(str2lang(txt), error = function (e) NULL)
+  tryCatch({ formula_call('text', formula = txt); str2lang(txt) }, error = function (e) NULL)
 }
 
 
@@ -55,18 +59,9 @@ formula_lang <- function (txt, cols = NULL) {
 # syntactic, a sentence saying to write it in backticks (after `lead`, to
 # end the message's last sentence); else ''.
 backtick_hint <- function (txt, cols, lead = '') {
-  if (inherits(txt, 'formula')) txt <- paste(deparse(txt, width.cutoff = 500L), collapse = ' ')
-  if (!is.character(txt) || length(txt) != 1L || is.na(txt) || !length(cols)) return ('')
-  cols <- cols[!is.na(cols) & make.names(cols) != cols & nzchar(cols)]
-  bare <- txt
-  for (c in cols[order(-nchar(cols))]) bare <- gsub(paste0('`', c, '`'), '', bare, fixed = TRUE)
-  # Without spaces, which a parsed formula loses: ~ Age (yr) is ~Age(yr).
-  sp  <- function (s) gsub('[[:space:]]', '', s)
-  hit <- cols[vapply(cols, function (c) grepl(sp(c), sp(bare), fixed = TRUE), logical(1))]
-  if (!length(hit)) return ('')
-  paste0(
-    lead, ' In a formula, write a column whose name is not syntactic in backticks, ',
-    'such as ~ ', name_code(hit[[1L]]), '.' )
+  txt <- formula_text(txt)
+  if (is.null(txt) || !length(cols)) return ('')
+  formula_call('hint', formula = txt, data = structure(rep(list(0), length(cols)), names = cols), lead = lead)$text
 }
 
 

@@ -26,12 +26,12 @@
 #'        normalized values. Features that are zero in every sample get
 #'        `NA` results.
 #'
-#' @param formula  The model, a one-sided formula over the columns of
-#'        `data`, such as `~ status + age`, or the same as a string. Every
-#'        factor (and character or logical column) is coded with treatment
-#'        contrasts, its first level (in sorted order, or a factor's own
-#'        order) the reference, as DESeq2 does. Fixed effects only. `NULL`
-#'        (the default) is `~ groups`.
+#' @param formula  The model, a one-sided formula over the columns of `data`, such as
+#'        `~ status + age`, or the same as a string. Every factor (and
+#'        character or logical column) is coded with treatment contrasts, its
+#'        first level (in sorted order, or a factor's own order) the
+#'        reference, as DESeq2 does. Fixed effects only. See [mieco_formula]
+#'        for what a formula may hold. `NULL` (the default) is `~ groups`.
 #'
 #' @param contrast  `NULL` (the default) for a row per feature and design
 #'        column (every one but the intercept), or `c(treatment,
@@ -433,7 +433,7 @@ deseq2_fit <- function (env, inject = NULL) {
   Xd <- X
   attributes(Xd) <- list(dim = dim(X))
   storage.mode(Xd) <- 'double'
-  if (qr(Xd)$rank < P)
+  if (la_rank(Xd) < P)
     stop_input(
       'The design is rank deficient: some of its columns are combinations ',
       'of others. Remove the redundant terms from `formula`.', arg = 'formula' )
@@ -897,37 +897,28 @@ deseq2_lowess <- function (x, y, f = 2 / 3, iter = 3L, delta = 0.01 * diff(range
 # The reduced design for the LRT: its model matrix, which must have fewer
 # columns than the full design and lie in its span.
 deseq2_reduced <- function (reduced, des, samples, n) {
-  hint <- ''
+  data <- des$data
+  rownames(data) <- NULL
+  hint <- backtick_hint(reduced, names(data))
   if (is.character(reduced) && length(reduced) == 1L && !is.na(reduced)) {
-    hint    <- backtick_hint(reduced, names(des$data))
-    f       <- formula_lang(reduced, names(des$data))
-    reduced <- if (!is.null(f)) tryCatch(stats::as.formula(f, env = globalenv()), error = function (e) NULL)
+    f       <- formula_lang(reduced, names(data))
+    reduced <- if (!is.null(f)) text_formula(code_text(f))
   }
   if (!inherits(reduced, 'formula'))
     stop_input('`reduced` must be a formula, such as `~ 1`.', hint, arg = 'reduced')
   if (length(reduced) == 3L) reduced <- reduced[-2L]
 
-  data <- des$data
-  rownames(data) <- NULL
-  tt <- stats::terms(reduced, data = data)
-  miss <- setdiff(all.vars(tt), names(data))
-  if (length(miss))
-    stop_input('Not found in `data`: ', name_list(miss), backtick_hint(reduced, names(data), '.'), arg = 'reduced')
-  mf <- stats::model.frame(tt, data, na.action = stats::na.pass)
-  is_fac <- vapply(mf, is.factor, logical(1))
-  ctr <- stats::setNames(rep(list('contr.treatment'), sum(is_fac)), names(mf)[is_fac])
-  X0  <- stats::model.matrix(tt, mf, contrasts.arg = if (length(ctr)) ctr)
+  X0 <- formula_matrix(reduced, data, arg = 'reduced')
   attributes(X0) <- list(dim = dim(X0), dimnames = list(NULL, colnames(X0)))
-  storage.mode(X0) <- 'double'
 
   X  <- des$X
   attributes(X) <- list(dim = dim(X))
   P0 <- ncol(X0)
   if (P0 >= ncol(X))
     stop_input('`reduced` must have fewer design columns than `formula`.', arg = 'reduced')
-  if (qr(X0)$rank < P0)
+  if (la_rank(X0) < P0)
     stop_input('The reduced design is rank deficient.', arg = 'reduced')
-  if (qr(cbind(X, X0))$rank > ncol(X))
+  if (la_rank(cbind(X, X0)) > ncol(X))
     stop_input('`reduced` must be nested in `formula`.', arg = 'reduced')
   attr(X0, 'formula') <- reduced
   X0
@@ -944,8 +935,7 @@ deseq2_lrt_column <- function (X, X0) {
 # The `covariate` of an LRT result: the terms of `formula` that `reduced`
 # drops, such as "group" or "group + age".
 deseq2_lrt_label <- function (reduced, des, X, X0) {
-  full <- attr(stats::terms(des$formula), 'term.labels')
-  lab  <- setdiff(full, attr(stats::terms(reduced), 'term.labels'))
+  lab  <- setdiff(des$terms$labels, formula_model(reduced, des$data)$labels)
   if (!length(lab)) lab <- setdiff(colnames(X), colnames(X0))  # nocov: a reparametrized term
   paste(lab, collapse = ' + ')
 }
@@ -1036,12 +1026,8 @@ deseq2_relevel <- function (des, ct) {
   data <- des$data
   rownames(data) <- NULL
   v <- data[[ct$var]]
-  data[[ct$var]] <- stats::relevel(factor(as.character(v), levels = levels(v)), ct$levels[[2]])
-  tt <- stats::terms(des$formula, data = data)
-  mf <- stats::model.frame(tt, data, na.action = stats::na.pass)
-  is_fac <- vapply(mf, is.factor, logical(1))
-  ctr <- stats::setNames(rep(list('contr.treatment'), sum(is_fac)), names(mf)[is_fac])
-  Xs <- stats::model.matrix(tt, mf, contrasts.arg = if (length(ctr)) ctr)
+  data[[ct$var]] <- factor(as.character(v), levels = c(ct$levels[[2]], setdiff(levels(v), ct$levels[[2]])))
+  Xs <- formula_matrix(des$formula, data)
   j  <- match(paste0(name_code(ct$var), ct$levels[[1]]), colnames(Xs))
   attributes(Xs) <- list(dim = dim(Xs))
   storage.mode(Xs) <- 'double'

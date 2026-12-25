@@ -451,10 +451,7 @@ varpart_split <- function (s, name, data) {
   if (inherits(s, 'formula')) {
     if (length(s) != 2L)
       stop_input('Set ', name_list(name), ' must be a one-sided formula, such as `~ ph + temp`.')
-    tt <- tryCatch(
-      stats::terms(s, data = if (is.data.frame(data)) data),
-      error = function (e) NULL )
-    tl <- attr(tt, 'term.labels')
+    tl <- formula_model_or_null(s, if (is.data.frame(data)) data)$labels
     if (length(tl) < 2L) return (NULL)
     parts <- lapply(tl, function (t) stats::as.formula(paste('~', t), env = environment(s)))
     names(parts) <- label_name(tl)
@@ -499,10 +496,10 @@ varpart_record <- function (dots, given, nms, data) {
 
   cols <- data_cols(data)
   val  <- lapply(dots, function (f) {
-    tt <- tryCatch(stats::terms(f), error = function (e) NULL)
-    tl <- attr(tt, 'term.labels')
+    tt <- formula_model_or_null(f)
+    tl <- tt$labels
     vn <- label_name(tl)
-    if (length(tl) && identical(attr(tt, 'intercept'), 1L) && identical(tl, name_code(vn)) &&
+    if (length(tl) && identical(tt$intercept, 1L) && identical(tl, name_code(vn)) &&
         all(vn %in% cols))
       return (vn)
     step_value(f)
@@ -581,10 +578,7 @@ varpart_set <- function (s, name, data, n, labels, env) {
     if (length(inf))
       stop_input(what, ' has infinite values in ', name_list(inf), '.')
 
-    for (j in seq_along(s)) if (is.character(s[[j]])) s[[j]] <- factor(s[[j]])
-
-    tt <- stats::terms(~ ., data = s)
-    return (centred_model_matrix(tt, s)$x)
+    return (model_design(s, n = n)$x)
   }
 
   stop_input(what, ' must be a formula, data frame, matrix, or vector.')

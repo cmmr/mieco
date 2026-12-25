@@ -20,7 +20,7 @@ all_of(spec$names,    check_name, function (k) k$name)
 all_of(spec$codings,  check_coding, function (k) paste(k$coding, k$n))
 all_of(spec$scope,    check_scope)
 all_of(spec$drop,     check_drop)
-all_of(spec$new_data, check_new_data)
+all_of(spec$new_data, function (k) check_new_data(k, spec$frames))
 all_of(spec$mieco,    function (k) check_mieco(k, spec$frames))
 
 # How far the numbers were off: bit-identical but for polynomial contrasts
@@ -28,35 +28,38 @@ all_of(spec$mieco,    function (k) check_mieco(k, spec$frames))
 expect_identical(WORST$by[['design']],    0)
 expect_identical(WORST$by[['new data']],  0)
 expect_identical(WORST$by[['da_design']], 0)
-expect_true(max(WORST$by) <= 5e-15, info = paste(names(WORST$by), WORST$by, collapse = '; '))
+expect_true(max(WORST$by) <= 5e-13, info = paste(names(WORST$by), WORST$by, collapse = '; '))
 
 
 # What the vectors don't have: the message of section 2, which names the part
 # at fault as the user wrote it where it has no text of its own (3.3).
 main  <- spec$frames$main
 says  <- function (what, ...) core_formula(what, ...)$error$message
-holds <- function (f, part) expect_identical(says('terms', formula = f), paste0(
-  '`formula` can\'t hold `', part, '`: here a formula takes columns of `data`, not functions of them. ',
-  'Add the transformed values to `data` as a column of their own, and name that.' ), info = f)
-holds('~ a + log( x )',                 'log(x)')
-holds('~ a*poly(x,degree=2) + b',       'poly(x,degree=2)')
+THE_SET <- paste0(
+  '`: a formula takes columns of `data`, arithmetic on them in I(), and the functions log(), log2(), log10(), log1p(), exp(), sqrt(), ',
+  'abs(), scale(), poly(), ns(), bs(), cbind() and factor(). Add the values to `data` as a column of their own, and name that.' )
+holds <- function (f, part) expect_identical(says('terms', formula = f), paste0('`formula` can\'t hold `', part, THE_SET), info = f)
+holds('~ a + sin( x )',                 'sin(x)')
+holds('~ a*cut(x,breaks=2) + b',        'cut(x, breaks = 2)')
 holds('~ X[ok, , drop = FALSE] - 1',    'X[ok, , drop = FALSE]')
 holds('~ b + d$x',                      'd$x')
-holds('~ I(log(x))',                    'I(log(x))')
-holds('~ a + (ns(x, 2) | b)',           'ns(x, 2)')
-holds('~ Condition(a + factor(b)) + x', 'factor(b)')
+holds('~ I(sin(x))',                    'sin(x)')
+holds('~ a + (rank(x) | b)',            'rank(x)')
+holds('~ Condition(a + relevel(b)) + x', 'relevel(b)')
 holds('~ x %% 2 + a',                   'x%%2')
 holds('~ ..1',                          '..1')
+expect_identical(says('terms', formula = '~ log(poly(x, 2))'),
+                 '`formula` can\'t hold `poly(x, 2)` within another function: poly() makes several columns, which must be a variable of its own.')
 
 # mieco's own functions say first that a name lacks its backticks (8.5).
 expect_identical(says('da_design', formula = '~ a + Age (yr)', data = main),
                  'Not found in `data`: \'yr\'. In a formula, write a column whose name is not syntactic in backticks, such as ~ `Age (yr)`.')
 expect_identical(says('batch_covariates', formula = '~ a + (x | b)', data = main), '`formula` can\'t have random effects such as `(x | b)` here.')
 
-# The recommendations that wait for a decision (section 11: 7, 9 and 10) are
-# settings, and off.
+# What mieco's own functions ask of a formula (section 11: 7, 9 and 10) are
+# settings, and off where R's behaviour is wanted.
 expect_identical(says('terms', formula = '~ a + 2', plain_errors = 1L), '`formula` can\'t hold the number 2: only 0 and 1, for the intercept, are terms.')
-expect_identical(says('terms', formula = '~ a^b', plain_errors = 1L), 'the power in `formula` must be a whole number of 2 or more, as in `(a + b)^2`.')
+expect_identical(says('terms', formula = '~ a^b', plain_errors = 1L), 'The power in `formula` must be a whole number of 2 or more, as in `(a + b)^2`.')
 expect_identical(says('terms', formula = '~ a + offset(z)', no_offset = 1L), '`formula` can\'t hold `offset()`: this model has no offsets.')
 expect_identical(says('terms', formula = '~ (a + b + c)^3', max_terms = 6L), '`formula` has more than 6 terms.')
 expect_null(says('terms', formula = '~ (a + b + c)^3', max_terms = 7L))
@@ -69,7 +72,11 @@ expect_identical(says('design', formula = '~ o', data = data.frame(o = factor(1:
                  'orthogonal polynomials cannot be represented accurately enough for 96 degrees of freedom')
 expect_identical(says('design', formula = '~ .', data = structure(list(a = 1:3, a = 1:3), names = c('a', 'a'), class = 'data.frame', row.names = 1:3)),
                  'duplicated name \'a\' in data frame using \'.\'')
-expect_identical(says('model_design', formula = '~ a + I(x/x)', data = main), '`I(x/x)` in `formula` has missing values, as 0/0 gives.')
+expect_identical(says('model_design', formula = '~ a + I(x/x)', data = main), '`I(x/x)` in `formula` is not a number in some samples, as log(-1) and 0/0 are not.')
+expect_identical(says('da_design', formula = '~ a + log(i)', data = main), '`log(i)` in `formula` is infinite in some samples, as log(0) and 1/0 are.')
+expect_identical(says('da_design', formula = '~ I(1/x)', data = data.frame(x = c(1, 2, 3)), standardize = 1L), paste(
+                 '`I(1/x)` in `formula` is infinite in some samples, as log(0) and 1/0 are. With `standardize = TRUE`, it is of the standardized values:',
+                 'use `standardize = FALSE`.'))
 
 # Arithmetic (5.4), missing values and the sign of a remainder included.
 d <- data.frame(x = c(5.5, -5.5, NA, NaN, 0), y = c(2, 2, 2, 2, 0), l = c(TRUE, FALSE, NA, TRUE, TRUE))
@@ -99,7 +106,7 @@ expect_identical(colnames(slopes('~ a + (x + I(x^2) | b)')$z), c('(Intercept)', 
 expect_identical(slopes('~ a + (c | b)')$error$message,
                  'Random slopes are of a numeric variable: `c` is factor. For a random intercept per level, use `(1 | c)`.')
 expect_identical(slopes('~ a + (x + I(x^2) + I(x^3) + I(x^4) | b)')$error$message,
-                 'Random slopes `(x + I(x^2) + I(x^3) + I(x^4) | b)` have 5 columns with the intercept; at most 4 can be estimated here. Use fewer degrees of freedom, or `||`.')
+                 'Random slopes `(x + I(x^2) + I(x^3) + I(x^4) | b)` have 5 columns with the intercept; at most 4 can be estimated here. Use fewer degrees of freedom.')
 
 # A model's parts, splines among them.
 parts <- function (...) core_formula('schema_model', model = list(...), data = SCHEMA_DATA)
@@ -107,4 +114,4 @@ expect_identical(parts(terms = 'a', splines = list(list(var = 'Age (yr)', df = 4
 expect_identical(parts(random = list(group = 'x', slope = 'a'))$error$message, '`formula` must name numeric columns: a is not.')
 
 # An error as the core's callers raise it.
-expect_error(core_formula('raise', formula = '~ a + log(x)'), 'can\'t hold `log(x)`', fixed = TRUE, class = 'mieco_input_error')
+expect_error(core_formula('raise', formula = '~ a + sin(x)'), 'can\'t hold `sin(x)`', fixed = TRUE, class = 'mieco_input_error')

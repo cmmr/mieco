@@ -28,12 +28,12 @@
 #'        are zero in every sample are left out of the fit and get `NA`
 #'        results (radEmu stops).
 #'
-#' @param formula  The model, a one-sided formula over the columns of
-#'        `data`, such as `~ status + age`, or the same as a string.
-#'        Factors (and character or logical columns) are coded with
-#'        treatment contrasts, the first level (in sorted order, or a
-#'        factor's own order) the reference. Fixed effects only, with an
-#'        intercept. `NULL` (the default) is `~ groups`.
+#' @param formula  The model, a one-sided formula over the columns of `data`, such as
+#'        `~ status + age`, or the same as a string. Factors (and character or
+#'        logical columns) are coded with treatment contrasts, the first level
+#'        (in sorted order, or a factor's own order) the reference. Fixed
+#'        effects only, with an intercept. See [mieco_formula] for what a
+#'        formula may hold. `NULL` (the default) is `~ groups`.
 #'
 #' @param subjects  For repeated measures: which samples are of the same
 #'        subject (or cage, site, ...), as the name of a column of `data` or

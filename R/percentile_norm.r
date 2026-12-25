@@ -237,7 +237,7 @@ pn_design <- function (batch, groups, control, data, info, min_controls) {
   }
 
   # The controls: one value of `groups`, compared as text.
-  vals <- if (is.factor(grp)) levels(grp) else sort(unique(as.character(grp)))
+  vals <- if (is.factor(grp)) levels(grp) else sort(unique(as.character(grp)), method = 'radix')
   if (!is.atomic(control) || length(control) != 1L || is.na(control) ||
       !as.character(control) %in% as.character(grp))
     stop_input('`control` must be one of the values of `groups`: ', name_list(vals), '.', arg = 'control')

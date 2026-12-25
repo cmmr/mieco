@@ -1265,7 +1265,7 @@ draw_groups <- function (n, labels, groups, data, stored = NULL, ref = '`x`') {
     return (list(f = NULL, values = as.double(v), numeric = TRUE, title = title))
 
   # A factor keeps its unused levels, for their colours.
-  f <- if (is.factor(v)) v else factor(v)
+  f <- if (is.factor(v)) v else sorted_factor(v)
   if (anyNA(f)) f <- addNA(f, ifany = TRUE)
 
   list(f = f, values = NULL, numeric = FALSE, title = title)

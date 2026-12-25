@@ -59,15 +59,15 @@ term of interest. Default: \code{NULL}.}
 \code{var_equal}, \code{n_bootstraps}, \code{seed} (\code{\link[=alpha_clme]{alpha_clme()}}), or \code{method}
 (\code{\link[=alpha_cor]{alpha_cor()}}). Each test keeps its own defaults.}
 
-\item{formula}{Instead of \code{given}, for \code{\link[=alpha_lm]{alpha_lm()}}, a model with
-interactions or repeated measures: a one-sided formula over the
-columns of \code{data}, such as \code{~ treatment * age}, with at most one
-random intercept, \code{(1 | subject)}; for \code{\link[=alpha_gam]{alpha_gam()}}, with mgcv's
-smooth terms, such as \code{~ treatment + s(day, by = treatment)};
-for \code{\link[=alpha_clme]{alpha_clme()}}, covariates and at most one random intercept.
-Give it by name. The other
-tests take a formula of one variable, \code{~ treatment}, as
-\code{groups = "treatment"}. Default: \code{NULL}.}
+\item{formula}{Instead of \code{given}, for \code{\link[=alpha_lm]{alpha_lm()}}, a model with interactions or
+repeated measures: a one-sided formula over the columns of \code{data},
+such as \code{~ treatment * age}, with at most one random intercept,
+\code{(1 | subject)}; for \code{\link[=alpha_gam]{alpha_gam()}}, with mgcv's smooth terms, such
+as \code{~ treatment + s(day, by = treatment)}; for \code{\link[=alpha_clme]{alpha_clme()}},
+covariates and at most one random intercept. See \link{mieco_formula} for
+what a formula may hold.
+Give it by name. The other tests take a formula of one variable,
+\code{~ treatment}, as \code{groups = "treatment"}. Default: \code{NULL}.}
 
 \item{split}{To run the test separately within each level of a column of
 \code{data} (each body site, say): its name, or one value per sample.

@@ -906,7 +906,7 @@ assembly_core <- function (
   props <- prop_row(process, 'all')
   if (!is.null(g)) {
     gk  <- df$group
-    lev <- if (is.factor(gk)) levels(droplevels(gk)) else sort(unique(as.character(gk)))
+    lev <- if (is.factor(gk)) levels(droplevels(gk)) else sort(unique(as.character(gk)), method = 'radix')
     for (l in lev) props <- rbind(props, prop_row(process[as.character(gk) == l], l))
   }
   rownames(props) <- NULL

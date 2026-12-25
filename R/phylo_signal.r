@@ -43,10 +43,11 @@
 #'        left out, with a warning: see [mieco_missing].
 #'
 #' @param formula   Which variables of `data` to use: a one-sided formula
-#'        (`~ pH + temperature`), its text, or column names (`c('pH',
-#'        'temperature')`). Every term must be numeric;
-#'        transformations (`~ log(depth)`) are allowed. Default: `NULL`, every
-#'        numeric column of `data` that varies among the samples.
+#'        (`~ pH + temperature`), its text, or column names
+#'        (`c('pH', 'temperature')`). Every term must be numeric;
+#'        transformations (`~ log(depth)`) are allowed. See [mieco_formula]
+#'        for what a formula may hold. Default: `NULL`, every numeric column
+#'        of `data` that varies among the samples.
 #'
 #' @param scale   Standardize each variable over the samples (divide it by
 #'        its standard deviation) before the niche differences are taken, so

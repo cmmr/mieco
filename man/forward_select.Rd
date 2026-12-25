@@ -27,17 +27,17 @@ table (samples \eqn{\times} features, or any of the table types
 listed under "Input Types"), for RDA. A plain matrix is always a
 table; give distances as a \code{dist} object (\code{as.dist(m)}).}
 
-\item{formula}{A one-sided formula naming the candidate variables in
-\code{data}, such as \code{~ ph + temp + depth} (vegan's \code{scope}). Each
-term is one candidate: a factor enters whole, with all its
-contrasts, and an interaction becomes a candidate only once the
-terms it contains are chosen. Variables wrapped in \code{Condition()}
-are not candidates: every model, test, and adjusted \eqn{R^2} is
-conditioned on them (partial RDA), as when \code{ordiR2step()} starts
-from a partial model. \code{NULL} makes every column of \code{data}
-(except \code{strata}) a candidate, but those that can't be a term:
-a column with only one value among the samples (a factor of one
-level, a constant), or none, or of names, categories of fewer
+\item{formula}{A one-sided formula naming the candidate variables in \code{data}, such
+as \code{~ ph + temp + depth} (vegan's \code{scope}). Each term is one
+candidate: a factor enters whole, with all its contrasts, and an
+interaction becomes a candidate only once the terms it contains are
+chosen. Variables wrapped in \code{Condition()} are not candidates: every
+model, test, and adjusted \eqn{R^2} is conditioned on them (partial
+RDA), as when \code{ordiR2step()} starts from a partial model. See
+\link{mieco_formula} for what a formula may hold. \code{NULL} makes every
+column of \code{data} (except \code{strata}) a candidate, but those that can't
+be a term: a column with only one value among the samples (a factor
+of one level, a constant), or none, or of names, categories of fewer
 than two samples each, is left out, and a message names it (see
 "Columns taken by default" in \link{mieco_missing}). Default: \code{NULL}.}
 

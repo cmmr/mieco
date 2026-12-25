@@ -221,8 +221,9 @@ expect_error(alpha_kruskal(adiv[rownames(m8), ], 'diet', m8[order(m8$`Body Site`
 expect_error(alpha_lm(adiv, ~ nosuchfun(diet), meta, split = 'Body Site', cpus = 1), 'nosuchfun')
 m0 <- meta
 m0$age[site == 'gut'] <- 40
-expect_warning(p2 <- alpha_lm(adiv, ~ diet + poly(age, 2), m0, split = 'Body Site', cpus = 1), "('gut'): 'degree' must be", fixed = TRUE)
+p2 <- alpha_lm(adiv, ~ diet + poly(age, 2), m0, split = 'Body Site', cpus = 1)
 expect_identical(as.data.frame(p2, part = 'levels')$tested, c(FALSE, TRUE, TRUE))
+expect_true(grepl('degree must be less than the number of its different values, 1', as.data.frame(p2, part = 'levels')$reason[[1L]], fixed = TRUE))
 
 # Warnings and messages: each once, naming the levels.
 x9 <- adiv

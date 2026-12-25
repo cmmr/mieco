@@ -44,16 +44,17 @@ Default: \code{NULL}.
 Samples with a missing value (\code{NA}) in a variable the call uses are
 left out, with a warning: see \link{mieco_missing}.}
 
-\item{formula}{A one-sided formula naming variables in \code{data}, each one
-term of the model, such as \code{~ ph + temp + cbind(lat, lon)}. A
-numeric variable's distances are its absolute differences between
-samples, \eqn{|x_i - x_j|}, as for \code{\link[=mantel]{mantel()}}'s \code{y}; a numeric
-matrix's (such as \code{cbind(lat, lon)}) are its Euclidean distances;
-and a factor's, character's, or logical's are 0 for two samples with
-the same value and 1 for two with different values. Terms may be
-expressions of the variables, such as \code{log(depth)}, but not
+\item{formula}{A one-sided formula naming variables in \code{data}, each one term of
+the model, such as \code{~ ph + temp + cbind(lat, lon)}. A numeric
+variable's distances are its absolute differences between samples,
+\eqn{|x_i - x_j|}, as for \code{\link[=mantel]{mantel()}}'s \code{y}; a numeric matrix's
+(such as \code{cbind(lat, lon)}) are its Euclidean distances; and a
+factor's, character's, or logical's are 0 for two samples with the
+same value and 1 for two with different values. Terms may be
+functions of the variables, such as \code{log(depth)}, but not
 interactions. \code{formula}'s terms come first in the results, then
-those of \code{...}. Default: \code{NULL}.}
+those of \code{...}. See \link{mieco_formula} for what a formula may hold.
+Default: \code{NULL}.}
 
 \item{method}{\code{'pearson'}, for ordinary least squares regression of the
 distances, or \code{'spearman'}, for the same regression of their ranks:
