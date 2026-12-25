@@ -65,6 +65,42 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
   target_compile_options(mieco_core PRIVATE -Wall -Wextra -Wno-unused-parameter -Wno-sign-compare)
 endif()
 
+# The command-line program (src/cli/), which needs neither R nor Python
+# (plans/cli_native.md). Not in the Python package.
+if(SKBUILD)
+  set(MIECO_CLI_DEFAULT OFF)
+else()
+  set(MIECO_CLI_DEFAULT ON)
+endif()
+option(MIECO_CLI "Build the command-line program" ${MIECO_CLI_DEFAULT})
+# Nothing to look for at run time: neither MinGW's libraries nor, on Linux,
+# the C library. (macOS has no static C library.) A static glibc is not on
+# every machine, and the sanitizers refuse it, so it is left to be asked for.
+if(WIN32)
+  set(MIECO_CLI_STATIC_DEFAULT ON)
+else()
+  set(MIECO_CLI_STATIC_DEFAULT OFF)
+endif()
+option(MIECO_CLI_STATIC "Link the command-line program statically" ${MIECO_CLI_STATIC_DEFAULT})
+if(MIECO_CLI)
+  set(CLI_DIR "${CMAKE_CURRENT_SOURCE_DIR}/src/cli")
+  add_executable(mieco_cli
+    "${CLI_DIR}/main.c" "${CLI_DIR}/args.c" "${CLI_DIR}/run.c" "${CLI_DIR}/help.c" "${CLI_DIR}/files.c"
+    "${CLI_DIR}/gzip.c" "${CLI_DIR}/md5.c" "${CLI_DIR}/schema.c" "${CLI_DIR}/schema_data.c")
+  set_target_properties(mieco_cli PROPERTIES OUTPUT_NAME mieco)
+  target_link_libraries(mieco_cli PRIVATE mieco_core)
+  if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(mieco_cli PRIVATE -Wall -Wextra)
+  endif()
+  if(WIN32)
+    target_link_options(mieco_cli PRIVATE -municode)
+  endif()
+  if(MIECO_CLI_STATIC)
+    target_link_options(mieco_cli PRIVATE -static)
+  endif()
+  install(TARGETS mieco_cli RUNTIME DESTINATION bin)
+endif()
+
 # The Python package's extension module: only when scikit-build-core runs
 # this file, or with -DMIECO_PYTHON=ON (then `cmake --install` puts the
 # module and its schema.json under <prefix>/mieco).
@@ -132,4 +168,9 @@ if(BUILD_TESTING)
   add_executable(test_core "${CORE_DIR}/tests/test_core.c")
   target_link_libraries(test_core PRIVATE mieco_core)
   add_test(NAME core COMMAND test_core)
+  # The program against what mieco's program on R gives (src/cli/tests).
+  find_package(Python3 COMPONENTS Interpreter)
+  if(MIECO_CLI AND Python3_Interpreter_FOUND)
+    add_test(NAME cli COMMAND ${Python3_EXECUTABLE} "${CLI_DIR}/tests/run_cases.py" $<TARGET_FILE:mieco_cli>)
+  endif()
 endif()

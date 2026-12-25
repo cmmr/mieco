@@ -21,6 +21,7 @@
 ^src/moxi/zstd.*\.[ch]$
 ^CMakeLists\.txt$
 ^src/core/tests$
+^src/cli$
 ^src/core/.*\.o$
 ^python$
 ^pyproject\.toml$
