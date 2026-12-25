@@ -48,6 +48,7 @@ dist_dd.c
 dist_discrete.c
 dist_finite.c
 dist_gamma.c
+dist_noncentral.c
 dist_normal.c
 dist_tables.c
 distance_decay.c

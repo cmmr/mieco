@@ -350,7 +350,7 @@ double mi_qt (double p, double n, int lower_tail, int log_p) {
 }
 
 // The odds of an F's beta(df1 / 2, df2 / 2): x df1 / df2.
-static dd_t f_odds (double x, double df1, double df2) {
+dd_t mi_f_odds (double x, double df1, double df2) {
   dd_t u = dd_prod2(x, df1);
   if (u.h < 1e290 && u.h > 1e-270) return dd_div(u, dd_set(df2, 0));
   return dd_mul_d(dd_div(dd_set(x, 0), dd_set(df2, 0)), df1);
@@ -376,7 +376,7 @@ double mi_pf (double x, double df1, double df2, int lower_tail, int log_p) {
     mi_gamma_tails(df / 2, u, &t);
     return mi_tail_value(&t, lo, log_p);
   }
-  dd_t r = f_odds(x, df1, df2);
+  dd_t r = mi_f_odds(x, df1, df2);
   if (!(r.h > 0))        return MI_PLEFT(lower_tail, log_p);
   if (!mi_isfinite(r.h)) return MI_PRIGHT(lower_tail, log_p);
   tails_at_odds(df1 / 2, df2 / 2, r, &t);
@@ -413,7 +413,7 @@ double mi_df (double x, double df1, double df2, int give_log) {
   if (inf1)      e = mi_gamma_front(df2 / 2, dd_div(dd_set(df2 / 2, 0), dd_set(x, 0)));
   else if (inf2) e = mi_gamma_front(df1 / 2, dd_prod2(x, df1 / 2));
   else {
-    dd_t r = f_odds(x, df1, df2), N = dd_add_d(r, 1);
+    dd_t r = mi_f_odds(x, df1, df2), N = dd_add_d(r, 1);
     e = mi_beta_front(df1 / 2, df2 / 2, dd_div(r, N), dd_div(dd_set(1, 0), N));
   }
   e = dd_sub(e, dd_log(dd_set(x, 0)));

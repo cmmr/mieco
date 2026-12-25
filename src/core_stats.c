@@ -2,9 +2,9 @@
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
 // R's entry points to the core's versions of R's own statistics
-// (core/stats.h, core/dist_finite.c): for R/core_stats.r, whose functions
-// stand in for R's, and for the tests that compare them with R's
-// (test-core_stats.r).
+// (core/stats.h, core/dist_finite.c, core/dist_noncentral.c): for
+// R/core_stats.r, whose functions stand in for R's, and for the tests that
+// compare them with R's (test-core_stats.r, test-core_noncentral.r).
 
 #include "mieco.h"
 #include "stats.h"
@@ -216,8 +216,8 @@ SEXP C_core_test (SEXP sexp_fn, SEXP sexp_x, SEXP sexp_y, SEXP sexp_opts) {
 
 
 //======================================================
-// dist_finite.c's distributions, and the two others that
-// C_core_math() has not. sexp_args: a list of vectors of
+// dist_finite.c's and dist_noncentral.c's distributions,
+// and the two others that C_core_math() has not. sexp_args: a list of vectors of
 // one length, R's arguments in R's order.
 //======================================================
 SEXP C_core_dist (SEXP sexp_fn, SEXP sexp_args, SEXP sexp_lower, SEXP sexp_log) {
@@ -237,6 +237,10 @@ SEXP C_core_dist (SEXP sexp_fn, SEXP sexp_args, SEXP sexp_lower, SEXP sexp_log) 
     else if (IS("dhyper"))    r[i] = mi_dhyper(a[0][i], a[1][i], a[2][i], a[3][i], lg);
     else if (IS("phyper"))    r[i] = mi_phyper(a[0][i], a[1][i], a[2][i], a[3][i], lower, lg);
     else if (IS("pcauchy"))   r[i] = mi_pcauchy(a[0][i], a[1][i], a[2][i], lower, lg);
+    else if (IS("pt_nc"))     r[i] = mi_pt_nc(a[0][i], a[1][i], a[2][i], lower, lg);
+    else if (IS("pchisq_nc")) r[i] = mi_pchisq_nc(a[0][i], a[1][i], a[2][i], lower, lg);
+    else if (IS("pf_nc"))     r[i] = mi_pf_nc(a[0][i], a[1][i], a[2][i], a[3][i], lower, lg);
+    else if (IS("pbeta_nc"))  r[i] = mi_pbeta_nc(a[0][i], a[1][i], a[2][i], a[3][i], lower, lg);
     else if (IS("dchisq"))    r[i] = mi_dchisq(a[0][i], a[1][i], lg);
     else if (IS("pwilcox"))   r[i] = mi_pwilcox(a[0][i], a[1][i], a[2][i], lower, lg, scratch(mi_pwilcox_wlen(a[1][i], a[2][i])));
     else if (IS("pkendall"))  r[i] = mi_pkendall(a[0][i], (int) a[1][i], lower, scratch(mi_pkendall_wlen((int) a[1][i])));

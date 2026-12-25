@@ -225,6 +225,7 @@ OBJECTS = \
   core/dist_discrete.o \
   core/dist_finite.o \
   core/dist_gamma.o \
+  core/dist_noncentral.o \
   core/dist_normal.o \
   core/dist_tables.o \
   core/distance_decay.o \

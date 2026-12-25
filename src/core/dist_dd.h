@@ -145,6 +145,7 @@ typedef struct {
 void   mi_gamma_tails(double a, dd_t x, mi_tails_t *t);                 // a, x > 0, finite
 void   mi_beta_tails(double a, double b, dd_t x, dd_t y, mi_tails_t *t);  // x + y = 1, both > 0
 double mi_tail_value(const mi_tails_t *t, int lower_tail, int log_p);
+dd_t   mi_f_odds(double x, double df1, double df2);                      // x df1 / df2
 dd_t   mi_gamma_front(double a, dd_t x);                                // log(x^a e^-x / Gamma(a))
 dd_t   mi_beta_front(double a, double b, dd_t x, dd_t y);               // log(x^a y^b / B(a, b))
 

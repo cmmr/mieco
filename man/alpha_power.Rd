@@ -130,7 +130,7 @@ sizes the two hardly differ.
 \item More groups (\code{alpha_lm}): the one-way ANOVA's F test, with \eqn{k - 1}
 and \eqn{N - k} degrees of freedom and noncentrality \eqn{f^2 N}:
 \code{power.anova.test()} and statsmodels' \code{FTestAnovaPower}.
-\item With \code{power}, the per-group size is solved for (with \code{uniroot()}),
+\item With \code{power}, the per-group size is solved for (by Brent's method),
 rounded up, and checked: \code{size_required} is the smallest whole number
 whose power reaches \code{power}.
 }

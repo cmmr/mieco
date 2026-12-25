@@ -264,12 +264,12 @@ e3 <- ev[ev$groups == 'a-b-c', ]
 expect_true(rel(A(r3, 'effect_size'), e3$effect[[1]]) < 1e-12)
 expect_identical(A(r3, 'effect_type'), 'cohen_f')
 expect_identical(A(r3, 'test'), 'alpha_lm')
-# statsmodels takes scipy's noncentral F, which differs from R's pf() in
-# the tenth digit.
-expect_true(rel(r3$power, e3$power) < 1e-8)
+# statsmodels takes scipy's noncentral F, and power.anova.test() R's pf(),
+# which is right to 1e-9 (test-core_noncentral.r has exact values).
+expect_true(rel(r3$power, e3$power) < 1e-10)
 f  <- A(r3, 'effect_size')
 ba <- vapply(r3$size, function (s) stats::power.anova.test(groups = 3, n = s, between.var = f^2 * 3 / 2, within.var = 1)$power, 0)
-expect_true(rel(r3$power, ba) < 1e-12)
+expect_true(rel(r3$power, ba) < 1e-8)
 
 # Solving for the size: statsmodels' continuous solution, Evident's total,
 # and the smallest whole size that reaches the target.
@@ -295,7 +295,7 @@ expect_identical(unname(A(d5, 'size_required')), 64)
 expect_identical(max(d5$size), 64L)
 f3 <- alpha_power(effect_size = 0.25, groups = 3, sizes = c(10, 20))
 expect_true(rel(f3$power, vapply(c(10, 20), function (s)
-  stats::power.anova.test(groups = 3, n = s, between.var = 0.25^2 * 3 / 2, within.var = 1)$power, 0)) < 1e-12)
+  stats::power.anova.test(groups = 3, n = s, between.var = 0.25^2 * 3 / 2, within.var = 1)$power, 0)) < 1e-8)
 expect_identical(A(f3, '.mieco')$title, 'Power of One-Way ANOVA')
 expect_identical(A(d5, '.mieco')$title, "Power of Student's t-test")
 fu <- alpha_power(effect_size = 0.5, sizes = cbind(x = c(10, 20), y = c(20, 40)))
