@@ -83,7 +83,9 @@ def rank_sum(x, y, mu, exact, correct):
     r = ranks2(v)
     w = F(sum(r[:n1]), 2) - F(n1 * (n1 + 1), 2)
     t = ties(v)
-    if exact and n1 < 50 and n2 < 50:
+    if t == n ** 3 - n:              # One value: W is what it must be.
+        p = [1, 1, 1]
+    elif exact and n1 < 50 and n2 < 50:
         small = n1 <= n2
         at = sum(r[:n1] if small else r[n1:])
         le, ge = tails(choices(r, min(n1, n2)), at)
@@ -101,7 +103,7 @@ def signed_rank(x, y, mu, exact, correct):
     left = [b for a, b in zip(d, r) if a != 0]
     if not left:
         p = [1, 1, 1]
-    elif exact and n < 50:
+    elif exact and len(left) < 50:   # Fewer than 50 that differ, however many the zeros.
         p = three(*tails(signs(left), 2 * v))
     else:
         # Of a rank r that counts or doesn't: mean r / 2, variance r^2 / 4.
@@ -167,6 +169,11 @@ add("V, normal, ties", draw(80, 1, 0.2) + ["0.05"])
 add("V, normal, zeros", draw(75, 0, 0.3, 1.2))
 add("V, normal, one that is not 0", ["0"] * 59 + ["2"])
 add("V, normal, upper tail", draw(90, 3, 2))
+add("V, zeros, 50 that differ", ["0"] * 30 + [str(k * (-1) ** (k % 3)) for k in range(1, 51)])
+add("V, zeros, 49 that differ, some tied", ["0"] * 40 + [str((k // 2 + 1) * (-1) ** (k % 4 == 1)) for k in range(49)])
+add("pairs, zeros, 4 of 60 differ", ["1"] * 56 + ["3", "4", "5", "6"], ["1"] * 56 + ["2", "2", "2", "2"], True)
+add("W, one value, 60 and 55", ["2.5"] * 60, ["2.5"] * 55)
+add("W, one value, 3 and 4", ["2.5"] * 3, ["2.5"] * 4)
 add("V, normal, zeros alone", ["0"] * 60)
 add("V, normal, small, zeros", ["0", "0", "1", "2", "3", "-1", "4"], exact=0)
 add("V, normal, small, no correction", ["0", "0", "1", "2", "3", "-1", "4"], exact=0, correct=0)

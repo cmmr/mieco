@@ -91,12 +91,15 @@ hand_counts <- function (score, m = NULL) {
 
 # The statistic, and the two-sided, "less" and "greater" p-values, of x and y
 # as whole numbers (or whatever is without rounding): exact with fewer than 50
-# values on every side, or the normal approximation.
+# values on every side (or differences other than 0), or the normal
+# approximation.
 hand_wilcox <- function (x, y = NULL, paired = FALSE, exact = TRUE, correct = TRUE) {
   if (!is.null(y) && !paired) {
     n1 <- length(x); n2 <- length(y); N <- n1 + n2
     r  <- as.integer(2 * rank(c(x, y))); at <- sum(r[seq_len(n1)]); stat <- (at - n1 * (n1 + 1)) / 2
-    if (exact && max(n1, n2) < 50) {
+    if (length(unique(c(x, y))) == 1L) return(c(stat, 1, 1, 1))     # One value: at any size.
+    exact <- exact && max(n1, n2) < 50
+    if (exact) {
       n <- hand_counts(r, n1)
     } else {
       e <- n1 * n2 / 2
@@ -106,10 +109,11 @@ hand_wilcox <- function (x, y = NULL, paired = FALSE, exact = TRUE, correct = TR
     d <- if (is.null(y)) x else x - y
     r <- as.integer(2 * rank(abs(d))); at <- sum(r[d > 0]); stat <- at / 2; r <- r[d != 0]
     if (!length(r)) return(c(0, 1, 1, 1))
-    if (exact && length(d) < 50) n <- hand_counts(r)
+    exact <- exact && length(r) < 50                                # Of those that differ, however many the zeros.
+    if (exact) n <- hand_counts(r)
     else { e <- sum(r / 2) / 2; v <- sum((r / 2)^2) / 4 }
   }
-  if (exact && max(length(x), length(y)) < 50) {
+  if (exact) {
     s <- seq_along(n) - 1
     le <- sum(n[s <= at]) / sum(n); ge <- sum(n[s >= at]) / sum(n)
     return(c(stat, min(1, 2 * min(le, ge)), le, ge))

@@ -1768,7 +1768,7 @@ static void test_wilcoxon (void) {
       if (!(e <= worst)) worst = e;
       ok = ok && e <= 2e-14 && t.statistic == WILCOXON_VALUES[k].statistic &&
            t.tied == WILCOXON_VALUES[k].tied && t.ties == WILCOXON_VALUES[k].ties &&
-           t.exact == (ex && n < 50 && (paired || m < 50));
+           (n >= 50 && (paired || !m) ? 1 : t.exact == (ex && n < 50 && (paired || m < 50)));   // (Of differences: by those that aren't 0.)
       if (y && !paired) {                                       // With the chances kept: the same bits.
         mi_ranksum_test(x, n, y, m, mu, ex, co, alt, keep, work, &u);
         ok = ok && u.p_value == t.p_value;
@@ -1794,6 +1794,44 @@ static void test_wilcoxon (void) {
     }
   }
   printf("Wilcoxon's tests: p-values off by at most %.2g\n", worst);
+
+  // Many pairs, few of which differ: exact, by every assignment of signs.
+  // (The sizes tie in places; the zeros are ranked below them.)
+  {
+    enum { N = 70, K = 11 };
+    const double size[K] = { 1, 2, 2, 3, 5, 5, 5, 6, 8, 9, 9 };
+    double d[N], rank2[K], seen = 0, total = 0, lo = 0, hi = 0;
+    for (int i = 0; i < N; i++) d[i] = 0;
+    for (int k = 0; k < K; k++) d[5 * k + 3] = k % 3 == 1 ? -size[k] : size[k];
+    for (int k = 0; k < K; k++) {
+      int below = 0, same = 0;
+      for (int j = 0; j < K; j++) { below += size[j] < size[k]; same += size[j] == size[k]; }
+      rank2[k] = 2 * (N - K) + 2 * below + same + 1;
+      if (k % 3 != 1) seen += rank2[k];
+    }
+    for (long bits = 0; bits < 1L << K; bits++) {
+      double v = 0;
+      for (int k = 0; k < K; k++) if (bits >> k & 1) v += rank2[k];
+      total++; lo += v <= seen; hi += v >= seen;
+    }
+    double want[3] = { fmin(1, 2 * fmin(lo, hi) / total), lo / total, hi / total };
+    for (int alt = 0; alt < 3; alt++) {
+      mi_signrank_test(d, NULL, N, 0, 1, 1, alt, work, &t);
+      CHECK(t.exact && t.tied && t.statistic == seen / 2 && fabs(t.p_value - want[alt]) <= 1e-15);
+    }
+    for (int i = 0; i < N; i++) d[i] = i < 4 ? i + 1 : 0;        // 4 of 70, all above 0: 2 / 16.
+    mi_signrank_test(d, NULL, N, 0, 1, 1, MI_TWO_SIDED, work, &t);
+    CHECK(t.exact && t.p_value == 0.125);
+    for (int i = 0; i < N; i++) d[i] = i < 50 ? i + 1 : 0;       // 50 that differ: the approximation.
+    mi_signrank_test(d, NULL, N, 0, 1, 1, MI_TWO_SIDED, work, &t);
+    CHECK(!t.exact && t.p_value > 0 && t.p_value < 1e-8);
+    // Two samples of one value: 1, at any size.
+    for (int i = 0; i < N; i++) d[i] = 3;
+    mi_ranksum_test(d, N, d, N, 0, 1, 1, MI_TWO_SIDED, NULL, work, &t);
+    CHECK(t.p_value == 1 && t.statistic == (double) N * N / 2);
+    mi_ranksum_test(d, 5, d, 7, 0, 1, 1, MI_LESS, NULL, work, &t);
+    CHECK(t.p_value == 1);
+  }
 
   // How far apart two differences may be: 8 eps of the largest value.
   const double e = DBL_EPSILON, x[4] = { 1, 1 + 8 * e, 1 - 4 * e, 1 + 16 * e }, y[4] = { 0.5, 0.5, 1.5, 0.5 };

@@ -344,7 +344,8 @@
 #'   whatever version of R is running: the exact p-value when both groups
 #'   have fewer than 50 values (with ties, from the exact distribution given
 #'   the ties), else the normal approximation, corrected for ties and
-#'   continuity. Ties are equal values. (Before R 4.6, `wilcox.test()` used
+#'   continuity. Ties are equal values; if every value is the same, the
+#'   p-value is 1, at any size. (Before R 4.6, `wilcox.test()` used
 #'   the normal approximation whenever there were ties.) The
 #'   Hodges-Lehmann estimate is the median of the differences; without ties
 #'   and with both groups under 50, its interval is the exact one
@@ -524,21 +525,22 @@
 #'   running. Differences of 0 are ranked with the others and then left out
 #'   of \eqn{V}, at every number of pairs (Pratt 1959): each other
 #'   difference's rank \eqn{r_i} is its place among all \eqn{n} of them,
-#'   ties averaged. With fewer than 50 pairs, the p-value is exact, from the
-#'   distribution of \eqn{V} over the signs of those ranks; with 50 or
-#'   more, it is the normal approximation's, with mean \eqn{\sum r_i / 2},
-#'   variance \eqn{\sum r_i^2 / 4} and a continuity correction.
-#'   (That is a poor approximation where only a few of the pairs differ, as
-#'   for a feature found in a few subjects: 4 or 5 differences other than 0,
-#'   all of one sign, get p-values of about 0.046 and 0.026, where the exact
-#'   ones are 0.125 and 0.0625.)
+#'   ties averaged. With fewer than 50 differences other than 0, however
+#'   many the pairs, the p-value is exact, from the distribution of
+#'   \eqn{V} over the signs of those ranks; with 50 or more, it is the
+#'   normal approximation's, with mean \eqn{\sum r_i / 2}, variance
+#'   \eqn{\sum r_i^2 / 4} and a continuity correction. (The approximation
+#'   is of a sum of as many terms as pairs differ, so it is not used for a
+#'   feature found in a few of many subjects: 4 differences of 60, all of
+#'   one sign, have an exact p-value of 0.125, and 0.046 by it.)
 #'   Two differences also tie, and one is 0, if only rounding separates
 #'   them: if they are within \eqn{8 \epsilon} (\eqn{1.8 \times 10^{-15}})
 #'   of the largest value tested. So 0.3 - 0.1 and 0.9 - 0.7 tie, as 3 - 1
 #'   and 9 - 7 do, though as doubles they differ.
 #'   `wilcox.test()` is the same, but for those last ties, in R 4.6 with
-#'   fewer than 50 pairs; with 50 or more, it leaves the zeros out before
-#'   ranking up to R 4.6, and its later versions rank them.
+#'   fewer than 50 pairs; with 50 or more, it uses the normal approximation
+#'   whatever the number that differ, and leaves the zeros out before
+#'   ranking up to R 4.6 (its later versions rank them).
 #'   Without ties or zeros and under 50 pairs, the interval is
 #'   the exact one (as `wilcox.test()`'s); otherwise, the Walsh averages
 #'   that the normal approximation (with continuity correction) doesn't

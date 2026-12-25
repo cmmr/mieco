@@ -460,3 +460,20 @@ R-devel, only by its 7 digits, and where every value is the same (below).
 - `alternative` and `mu` are in the core but not in any function of mieco's.
 - CI: Windows and macOS. Run here: Linux x86-64 (gcc, clang, sanitizers),
   Arm under QEMU, Windows under Wine.
+
+## Decided (2026-12-25, later: the owner, on the two points above)
+
+1. **Exact whenever fewer than 50 differences are not 0**, however many the
+   pairs. `mi_signrank_test()`: a rank is 2 `zeros` and a place among the K
+   others, so V is known from how many are above 0 and the sum of their
+   places; the counts of both together need a table of (K + 1) (K (K + 1)
+   + 1) numbers (`places_tails()`), whatever the number of pairs. Below 50
+   pairs the code is as it was. `exact` in the result is by those that
+   differ. Tested against every assignment of signs (`test_core.c`), the
+   exact arithmetic of `data-raw/expected/core_wilcoxon.py` (48 cases)
+   and `hand_wilcox()` in R, up to 300 pairs. Four of the 135 results stored
+   from R are of such samples, and are R's approximation: left out.
+2. **Two samples of one value: p = 1 at any size** (`mi_ranksum_test()`).
+   `lefse()` calls `mi_ranksum_p()` itself and is as it was.
+3. A formula's `log(0)`, `1/0` or `log(-1)` stays an error that names the
+   call ([core_formula.md](core_formula.md)).

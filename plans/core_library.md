@@ -1078,3 +1078,8 @@ For the owner; none is settled.
   too small (4 of 60: 0.046, exactly 0.125): count exactly whenever
   fewer than 50 differences are not zero? And two groups whose every
   value is equal, 50 and more a side, give `NaN` where fewer give 1.
+- 2026-12-25: **the owner's three answers** ([core_wilcoxon.md](core_wilcoxon.md),
+  the last "Decided"): the signed rank test's p-value is exact whenever
+  fewer than 50 differences are not 0, however many the pairs; two samples
+  of one value have p = 1 at any size; a formula's `log(0)` stays an
+  error. The build tier, 58,653 results; Python, 637.

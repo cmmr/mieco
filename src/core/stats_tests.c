@@ -269,6 +269,40 @@ static void signs_tails (const int *score, int N, long sum, double *work, double
 }
 
 
+// The same where zeros are ranked below the K others (K < MI_EXACT_SIZE)
+// and there may be any number of them: a rank is 2 `zeros` and its place
+// among the others (both doubled), so V is known from how many differences
+// are above 0 and the sum of their places, whose counts together need a
+// table of the size that K asks, whatever the number of pairs.
+static size_t places_wlen (int K) { return ((size_t) K + 1) * ((size_t) K * ((size_t) K + 1) + 1); }
+
+static void places_tails (const int *score, int K, long zeros, long sum, double *work, double *le, double *ge) {
+  long   w = (long) K * (K + 1) + 1, top = 0;
+  size_t len = places_wlen(K);
+  for (size_t i = 0; i < len; i++) work[i] = 0;
+  work[0] = 1;
+  for (int i = 0; i < K; i++) {
+    long c = score[i] - 2 * zeros;
+    for (int u = i; u >= 0; u--) {
+      const double *from = work + (size_t) u * (size_t) w;
+      double       *to   = work + ((size_t) u + 1) * (size_t) w;
+      for (long t = top; t >= 0; t--) to[t + c] += from[t];
+    }
+    top += c;
+  }
+  double all = 0, lo = 0, hi = 0;
+  for (int u = 0; u <= K; u++) for (long t = 0; t <= top; t++) {
+    double n = work[(size_t) u * (size_t) w + (size_t) t];
+    long   v = 2 * zeros * u + t;
+    all += n;
+    if (v <= sum) lo += n;
+    if (v >= sum) hi += n;
+  }
+  *le = lo / all;
+  *ge = hi / all;
+}
+
+
 // P(W <= w) and P(W >= w) without ties. `keep` (MI_RANKSUM_KEEP): the sizes,
 // and the chances of W's lower half for them.
 static void untied_tails (double w, int n1, int n2, double *keep, double *le, double *ge) {
@@ -327,6 +361,10 @@ int mi_ranksum_test (const double *x, int nx, const double *y, int ny, double mu
   out->ties      = ties;
   out->tied      = ties > 0;
   out->exact     = exact && n1 < MI_EXACT_SIZE && n2 < MI_EXACT_SIZE;
+  if (ties == (double) N * N * N - N) {                       // Every value the same: W is what it must be,
+    out->p_value = 1;                                         // at any size (the approximation's variance is 0).
+    return MI_TEST_OK;
+  }
   if (!out->exact) {
     out->p_value = mi_ranksum_p(w, n1, n2, ties, correct, alternative);
     return MI_TEST_OK;
@@ -346,7 +384,7 @@ int mi_ranksum_test (const double *x, int nx, const double *y, int ny, double mu
 
 
 size_t mi_signrank_wlen (int n) {
-  return sided_wlen((size_t) n) + signs_wlen(below_exact(n));
+  return sided_wlen((size_t) n) + (n < MI_EXACT_SIZE ? signs_wlen(n) : places_wlen(MI_EXACT_SIZE - 1));
 }
 
 int mi_signrank_test (const double *x, const double *y, int nx, double mu, int exact, int correct,
@@ -391,12 +429,16 @@ int mi_signrank_test (const double *x, const double *y, int nx, double mu, int e
   out->statistic = v2 / 2;
   out->tied      = zeros > 0 || ties > 0;
   out->ties      = each + (z * z * z - z);
-  out->exact     = exact && n < MI_EXACT_SIZE;
+  // Exact with fewer than MI_EXACT_SIZE differences other than 0, however
+  // many the zeros: the normal approximation is of a sum of that few terms
+  // (4 of 60 pairs differing, all one way: 0.046 by it, 0.125 exactly).
+  out->exact     = exact && n - zeros < MI_EXACT_SIZE;
   if (zeros == n) {                                           // V is 0, whatever the signs.
     out->p_value = 1;
   } else if (out->exact) {
     double le, ge;
-    signs_tails(rank + zeros, n - zeros, (long) v2, rest, &le, &ge);
+    if (n < MI_EXACT_SIZE) signs_tails(rank + zeros, n - zeros, (long) v2, rest, &le, &ge);
+    else                   places_tails(rank + zeros, n - zeros, zeros, (long) v2, rest, &le, &ge);
     out->p_value = tails_p(le, ge, alternative);
   } else {
     // Each rank r left counts r or 0, as likely: V's mean is half their sum, its

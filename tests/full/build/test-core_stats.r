@@ -199,15 +199,27 @@ for (co in c(FALSE, TRUE)) {
 # (Which are those of V over every choice of the signs.)
 z <- (o - mean(v)) / sqrt(mean((v - mean(v))^2))
 expect_equal(core_wilcox(d, alt = 'less', exact = FALSE, correct = FALSE)$p_value, stats::pnorm(z), tolerance = 1e-14)
-# From the 50th value on it is what is used, zeros ranked there too.
-for (n in c(49L, 50L, 75L)) {
+# From the 50th value on it is what is used; of pairs, from the 50th that
+# differs, the zeros ranked whatever their number.
+for (n in c(49L, 50L, 75L, 200L)) {
   x <- whole(n, 1); y <- whole(n, 2)
   expect_equal(core_wilcox3(x, y, paired = TRUE), hand_wilcox(x, y, paired = TRUE), tolerance = 1e-13)
-  expect_identical(core_wilcox(x, y, paired = TRUE)$exact, n < 50L)
+  expect_identical(core_wilcox(x, y, paired = TRUE)$exact, sum(x != y) < 50L)
   expect_equal(core_wilcox3(x, y[-1L]), hand_wilcox(x, y[-1L]), tolerance = 1e-13)
   expect_identical(core_wilcox(x, y[-1L])$exact, n < 50L)
 }
 expect_identical(core_wilcox3(rep(0, 60L)), c(0, 1, 1, 1))
+# A few pairs of many that differ: exact (the approximation gives 0.046 for
+# the first, of a sum of 4 terms).
+expect_identical(core_wilcox3(c(1:4, rep(0, 56L))), c(234, 0.125, 1, 0.0625))
+expect_identical(core_wilcox3(c(7, rep(0, 999L))), c(1000, 1, 1, 0.5))
+for (k in c(1L, 5L, 20L, 49L, 50L, 60L)) {
+  d <- sample(c(sample(c(-3:-1, 1:6), k, TRUE), rep(0, 300L - k)))
+  expect_equal(core_wilcox3(d), hand_wilcox(d), tolerance = 1e-13)
+  expect_identical(core_wilcox(d)$exact, k < 50L)
+}
+# Two samples of one value: 1 at any size.
+for (n in c(3L, 49L, 50L, 80L)) expect_identical(core_wilcox3(rep(2, n), rep(2, n + 1L))[-1L], c(1, 1, 1))
 
 # Differences that only rounding separates tie, and are zeros: shares and
 # tenths give what the whole numbers give.
@@ -234,6 +246,10 @@ for (x in Q) {
 
 # Results stored from the versions of R that are right for each.
 for (e in readRDS(file.path('..', 'expected', 'core_wilcoxon.rds'))$tests) {
+  # (R's approximation of 50 pairs and more, fewer than 50 of which differ:
+  # mieco's p-value is the exact one there, tested above.)
+  d <- if (e$paired) e$x - e$y - e$mu else if (is.null(e$y)) e$x - e$mu
+  if (is.null(e$exact) && length(d) >= 50L && sum(d != 0) < 50L) next
   r <- core_wilcox3(e$x, e$y, exact = is.null(e$exact), correct = e$correct, mu = e$mu, paired = e$paired)
   expect_identical(r[[1L]], e$statistic)
   expect_true(max(rel_diff(r[-1L], e$p)) < 1e-12, info = paste(deparse(e, control = 'digits17')[1:3], collapse = ''))

@@ -2074,6 +2074,14 @@
     `'percent'`). A feature whose differences are all 0 has a p-value of 1
     there too (it had none), so it counts among the tests that p-values are
     adjusted for. R 4.7 will rank them too.
+  * **The p-value is exact with fewer than 50 differences other than 0**,
+    however many the pairs. With the zeros ranked, the normal approximation
+    of 50 pairs and more is of a sum of only as many terms as pairs differ,
+    and too small where they are few: 4 of 60 pairs differing, all one way,
+    got 0.046 by it, and get the exact 0.125. (Such is a feature found in
+    a few of many subjects.)
+  And of two independent groups whose values are all the same, the p-value
+  is 1 at any size: with 50 values or more in a group it was `NaN`.
   Subjects with a sample in only one group are left out, with a message;
   with `pairwise = TRUE`, each pair of groups uses its own subjects.
   `alpha_wilcoxon()` and `da_wilcoxon()` take `strata` (study, batch,

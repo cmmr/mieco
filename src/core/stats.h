@@ -120,9 +120,10 @@ int mi_t_test(const double *x, int n, const double *y, int m, int paired, double
 
 // Wilcoxon's tests, as mieco defines them on every platform, for every
 // binding and whatever the user's R does (plans/core_wilcoxon.md, "Decided"):
-//   - With fewer than MI_EXACT_SIZE values on every side (or differences) the
-//     p-value is exact, given the ties and the zeros; else it is the normal
-//     approximation's, its variance given them.
+//   - With fewer than MI_EXACT_SIZE values on every side (or differences
+//     other than 0, however many the zeros) the p-value is exact, given the
+//     ties and the zeros; else it is the normal approximation's, its
+//     variance given them. Two samples whose values are all the same: 1.
 //   - Values tie if they are equal. Differences (of pairs, or from a mu other
 //     than 0) tie also if only rounding separates them: taken in increasing
 //     order of their sizes, from 0 on, those within 8 eps of the largest
