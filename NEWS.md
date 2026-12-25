@@ -61,13 +61,15 @@
   * The numbers drawn for a `seed` are now others, so the results of a
     seeded call change: p-values of permutation tests and bootstraps,
     rarefied tables, null models, folds, forests, random starts, Monte Carlo
-    draws (all but `secom_pearson()`, `secom_spearman()` and
-    `secom_dcor()`). They differ from the earlier ones by chance alone.
+    draws. They differ from the earlier ones by chance alone.
   * Two seeds, and two permutations of one, are now independent. They were
     slightly alike: the p-values of seeds `s` and `s + 2` were correlated,
     by up to 0.09.
   * `rarefy()` picks observations without the bias (at most 1 in 4,000,
     for a million observations) of a remainder, and is about a fifth faster.
+  * `assembly_processes()` draws its two null models apart from each other:
+    beta NTI's from `seed`, as before, and RC_bray's from a second seed made
+    from it, so its `rc_bray` is not `raup_crick_bray(seed = seed)`'s.
   * The numbers are the same bits on every platform, normal and gamma ones
     too, so `pacmap(init = "random")` starts from the same place on each.
 
@@ -4450,6 +4452,22 @@
 * Fixed `dca()`, which could give wrong axes when R's garbage collector ran
   in the middle of it: scratch memory was used again after it had been
   released. Results of a run without that are unchanged.
+
+* `ancombc()` and `ancombc2()` warn when their EM algorithm stops at
+  `max_iters` before it has converged, which at the default of 100 (the
+  references') it does for most data. The bias can then be far from the one it
+  was approaching. There is one warning a call, of the new class
+  `mieco_not_converged` (`?mieco_conditions`), with the `covariates`. Raise
+  `max_iters` (`10000` is usually enough), or `tol`. Results are as before.
+
+* `metagenomeseq()`'s logistic regressions are now exactly those of R's
+  `glm.fit()`, as metagenomeSeq's are. With `shrink_zero = TRUE` its prior
+  moves by up to 2e-8, and fold changes and p-values by up to 4e-10; without
+  it, results move by less than 1e-13.
+
+* The last quantiles that a function computed in its own way are now those of
+  `quantile()`: the last digits of `edger()`'s average dispersion (and, with
+  it, 1e-12 of the p-values) and of `volatility()`'s intervals change.
 
 * `ancombc()` and `ancombc2()` (and `ancombc_global()` and the other
   follow-up tests) no longer depend on where a search stopped. Each iteration

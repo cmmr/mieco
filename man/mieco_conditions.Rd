@@ -10,6 +10,7 @@
 \alias{mieco_warning}
 \alias{mieco_na_dropped}
 \alias{mieco_sinks_dropped}
+\alias{mieco_not_converged}
 \alias{mieco_invalid_distances}
 \alias{mieco_auto}
 \title{Errors and Warnings mieco Raises}
@@ -60,9 +61,13 @@ plain errors, as R's own are.
    \code{mieco_warning} \tab The parent of mieco's classed warnings. \tab \code{message} \cr
    \code{mieco_na_dropped} \tab Samples with a missing value in a variable the call uses were left out (see \link{mieco_missing}). A \code{mieco_warning}. \tab \code{samples}, \code{columns}, \code{n_dropped}, \code{n_used} \cr
    \code{mieco_sinks_dropped} \tab Sinks with fewer reads than \code{\link[=sourcetracker]{sourcetracker()}}'s \code{sink_depth} or \code{\link[=feast]{feast()}}'s \code{depth} (or with no reads) were left out. A \code{mieco_warning}. \tab \code{samples} \cr
+   \code{mieco_not_converged} \tab An iterative fit stopped at its limit before it had converged: the EM of \code{\link[=ancombc]{ancombc()}} and \code{\link[=ancombc2]{ancombc2()}} at their \code{max_iters}. A \code{mieco_warning}. \tab \code{covariates}, \code{max_iters}, \code{tol} \cr
    \code{mieco_invalid_distances} \tab Distances computed by a metric (see \code{\link[=beta_div]{beta_div()}}) are not finite (NaN or infinite), or are negative for a metric that can't be: the metric isn't defined for some of the values, as an abundance metric isn't for negative ones. A \code{mieco_warning}. \tab \code{samples} \cr
 }
 
+
+\code{covariates} are the model's coefficients whose fit stopped, and \code{max_iters}
+and \code{tol} the limits it had.
 
 \code{samples} are the samples left out, \code{columns} the variables (columns of
 \code{data}, or argument names) whose missing values left them out, and
