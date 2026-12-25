@@ -100,6 +100,15 @@ mi_node *mi_arg_default (const mi_arg_t *a) {
       for (size_t k = 0; k < n; k++) x->v.s[k] = mi_word(a->str, (int) k);
       return x;
     }
+    case MI_DEF_SEQ: {
+      int      n = (int) ((a->to - a->num) / a->by + 1e-10);
+      mi_node *x = mi_node_new(NULL, MI_T_DOUBLE, (size_t) n + 1);
+      for (int k = 0; k <= n; k++) {
+        x->v.d[k] = a->num + k * a->by;
+        if (x->v.d[k] > a->to) x->v.d[k] = a->to;
+      }
+      return x;
+    }
   }
   return mi_node_null(NULL);
 }
@@ -279,6 +288,10 @@ static int step_is_default (const mi_node *x, const mi_arg_t *a) {
   return 0;
 }
 
+// Whether the function reads a result of several levels: SPLIT_READERS
+// (R/split.r), those of them that are here.
+static int reads_split (const char *fn) { return strcmp(fn, "pairwise_letters") == 0; }
+
 void mi_frame_begin (mi_frame_t *f, const char *fn, const mi_node *args) {
   
   memset(f, 0, sizeof(*f));
@@ -314,13 +327,14 @@ void mi_frame_begin (mi_frame_t *f, const char *fn, const mi_node *args) {
     
     const mi_arg_t *arg = &f->table[a];
     if (!f->given[a]) { f->value[a] = mi_arg_default(arg); continue; }
-    // How to compute, not what: never recorded.
-    if (arg->def == MI_DEF_CPUS) continue;
-    
+    // How to compute, not what: never recorded. Nor what the binding found in
+    // another argument (the metadata of an object that `counts` was).
     const mi_node *val  = f->value[a];
+    if (arg->def == MI_DEF_CPUS || mi_node_attr(val, ".found")) continue;
+    
     const mi_node *info = mieco_of(val);
     if (info) {
-      if (has_string(mi_node_get(info, "kind"), "split")) stop_split(val, arg->name);
+      if (has_string(mi_node_get(info, "kind"), "split") && !reads_split(fn)) stop_split(val, arg->name);
       const mi_node *history = mi_node_get(info, "history");
       if (history && !history->n) history = NULL;
       if (first) {
@@ -355,6 +369,16 @@ void mi_say_auto (mi_frame_t *f, const char *arg, double shown, const char *why,
   f->kept = list_add(f->kept, arg, mi_node_double(mi_result_pool(), value));
   mi_message_t m = {
     mi_text("%s = %s: %s.", arg, mi_format(shown), why), "mieco_auto", f->caller, arg, mi_node_double(NULL, shown), 0 };
+  mi_message(&m);
+}
+
+void mi_say_chosen (mi_frame_t *f, const char *arg, const char *line, mi_node *value) {
+  mi_node *keep = step_value(value);
+  if (keep) {
+    if (!f->kept) f->kept_last = 1;
+    f->kept = list_add(f->kept, arg, keep);
+  }
+  mi_message_t m = { line, "mieco_auto", f->caller, arg, value, 0 };
   mi_message(&m);
 }
 

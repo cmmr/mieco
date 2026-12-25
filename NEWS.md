@@ -4467,3 +4467,8 @@
     stops at `max_iters`. None of 146,000 decisions (`reject`) changed.
     scikit-bio's own code, with its searches finished too, gives mieco's
     results to 2e-11 in all 25 reference cases.
+
+* Fixed dates as groups in R 3.6, and times as groups in every version of R: the
+  tests of alpha diversity (`alpha_wilcoxon()` and the others) took every date
+  for a missing value before R 4, and every time (`POSIXct`) when one of
+  them was at midnight, without a word, and returned empty tests.

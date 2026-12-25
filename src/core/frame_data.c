@@ -248,7 +248,9 @@ int mi_samples_read (const mi_frame_t *f, const mi_node *x, const char *name, in
   if (is_counts || (margin && strcmp(name, "x") == 0)) {
     mi_table_t t;
     mi_table_read(x, &t);
-    if (t.form == MI_TABLE_NONE) return 0;
+    // (A matrix without rows or columns, which the function will refuse, has
+    // samples all the same.)
+    if (t.form == MI_TABLE_NONE && !(dim && dim->n == 2)) return 0;
     s->kind   = MI_S_TABLE;
     s->margin = t.margin ? t.margin : margin;
     if (!s->margin) return 0;
@@ -552,6 +554,23 @@ void mi_variable_read (const mi_frame_t *f, const char *arg, const char *const *
     out->column = v->v.s[0];
 }
 
+void mi_test_groups (const mi_frame_t *f, const char *const *labels, int n, const char *ref, mi_variable_t *out) {
+
+  const mi_node *v = mi_frame_value(f, "groups"), *data = mi_frame_value(f, "data"), *dim = mi_node_attr(data, "dim");
+  if (v && v->type != MI_T_NULL && mi_is_atomic(v) && !mi_node_attr(v, "dim") &&
+      data && data->type != MI_T_NULL && !mi_node_inherits(data, "data.frame") && !(dim && dim->n == 2))
+    mi_input_error("data", NULL, "`data` must be a data.frame.");
+  mi_variable_read(f, "groups", labels, n, ref, out);
+  if (!mi_any_missing(out->values)) return;
+  mi_condition_t c = { "`groups` must not contain NAs.", "mieco_na_error", "groups", NULL, NULL, 0, 0 };
+  if (out->column) {
+    c.text    = mi_text("Missing values (NA) in `data` column %s.", mi_name_list(&out->column, 1));
+    c.arg     = "data";
+    c.columns = mi_node_string(NULL, out->column);
+  }
+  mi_raise(&c);
+}
+
 
 //======================================================
 // sample_scan(): what the call uses of its samples.
@@ -694,6 +713,8 @@ int mi_sample_scan (const mi_frame_t *f, const char *const *inputs, const char *
 //======================================================
 // sample_subset() and na_rule().
 //======================================================
+int mi_table_turned (const mi_node *x) { return mi_node_attr(x, ".margin") && !mi_node_attr(x, ".object"); }
+
 void mi_sample_subset (mi_frame_t *f, const mi_scan_t *s, const char *keep) {
 
   int  n  = s->n, m = 0;
@@ -702,7 +723,8 @@ void mi_sample_subset (mi_frame_t *f, const mi_scan_t *s, const char *keep) {
 
   for (int k = 0; k < s->n_inputs; k++) {
     mi_frame_replace(f, s->input[k], mi_samples_keep(&s->xs[k], keep));
-    if (s->xs[k].margin) mi_frame_replace(f, "margin", mi_int(s->xs[k].margin));
+    // (What the user calls `margin`, of a table that the binding turned, stays.)
+    if (s->xs[k].margin && !mi_table_turned(s->xs[k].x)) mi_frame_replace(f, "margin", mi_int(s->xs[k].margin));
   }
 
   const char **labels = NULL;

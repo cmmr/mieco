@@ -100,10 +100,12 @@ expect_identical(native_call('alpha_ttest', x = v + 0, groups = meta$two)$metric
 
 # The groups and the metadata ================================================
 
-# (Before R 4.0 or so, alpha_factor() loses every date: sort() drops their class.
-# The core doesn't.)
-dated <- !anyNA(alpha_factor(meta$when))
-cols  <- setdiff(names(meta), if (!dated) 'when')
+cols <- names(meta)
+
+# Dates are groups in every version of R, and times too (R's factor() reads the
+# levels as numbers before R 4, and later by a text without "00:00:00").
+expect_identical(alpha_factor(as.Date('2024-02-28') + c(2, 0, NA, 2)), factor(c('2024-03-01', '2024-02-28', NA, '2024-03-01')))
+expect_identical(as.integer(alpha_factor(as.POSIXct('2024-02-28', tz = 'UTC') + c(3600, 0, NA, 3600))), c(2L, 1L, NA, 2L))
 for (pw in c(FALSE, TRUE)) {
   agree(lapply(stats::setNames(nm = cols), function (g) list(groups = g)),        x = X, data = meta, pairwise = pw, info = pw)
   agree(lapply(stats::setNames(nm = cols), function (g) list(groups = meta[[g]])), x = X, pairwise = pw, info = pw)
@@ -255,6 +257,36 @@ for (m in list(NULL, 'coin', 'within', 'van_elteren', 'VAN')) agree(list(
   x = X, groups = 'two', data = meta, of = 'alpha_wilcoxon', strata_method = m, info = m)
 
 
+# A correlation ==============================================================
+
+num <- meta
+num$ph    <- ((1:n * 13L) %% 17L) / 3
+num$whole <- (1:n * 5L) %% 7L
+num$holed <- replace(num$ph, c(3, 9), NA)
+num$inf   <- replace(num$ph, 3L, Inf)
+num$flat  <- 2
+num$up    <- X[, 1L]
+for (method in c('spearman', 'pearson')) {
+  agree(lapply(stats::setNames(nm = names(num)), function (g) list(groups = g)),        x = X, data = num, method = method, of = 'alpha_cor', info = method)
+  agree(lapply(stats::setNames(nm = names(num)), function (g) list(groups = num[[g]])), x = X, method = method, of = 'alpha_cor', info = method)
+  agree(lapply(xs, function (x) list(x = x, groups = num$ph[seq_len(max(1L, NROW(x)))])), method = method, of = 'alpha_cor', info = method)
+  agree(lapply(stats::setNames(nm = 2:6), function (k) list(x = X[seq_len(k), ], groups = num$ph[seq_len(k)])), method = method, of = 'alpha_cor', info = method)
+  # Metrics with 0 to 5 values.
+  few <- replace(X[, rep(1:3, 2)], row(X[, rep(1:3, 2)]) > col(X[, rep(1:3, 2)]) - 1L, NA)
+  agree(list(few = list(x = few), down = list(x = cbind(X, a = -num$ph, b = num$ph)), level = list(conf_level = 0.5), split = list(split = 'block'), each = list(split = 'block', split_adjust = 'level'),
+             gap = list(split = 'gap'), few_split = list(x = few, split = 'block'), flat = list(groups = 'flat', split = 'block'), itself = list(split = 'ph'), text = list(groups = 'two', split = 'block')),
+        x = X, groups = 'ph', data = num, method = method, of = 'alpha_cor', info = method)
+}
+for (a in c('method', 'conf_level', 'p_adjust', 'split_adjust', 'cpus')) for (more in list(list(), list(split = 'block'))) {
+  cases <- lapply(c(bad, list(pearson = 'pearson', short = 'pear')), function (v) c(list('alpha_cor', x = X, groups = 'ph', data = num), stats::setNames(list(v), a), more))
+  expect_identical(native_differ(cases), character(0), info = paste('alpha_cor', a, names(more)))
+}
+agree(list(none = list(), x = list(x = X), groups = list(groups = num$ph), text = list(x = X, groups = letters[1:24]), null = list(x = X, groups = NULL)), of = 'alpha_cor')
+agree(list(alpha = list(x = rare)), groups = sqrt(1:104), of = 'alpha_cor')
+some_values <- X[, 1L]
+expect_identical(native_call('alpha_cor', x = some_values, groups = num$ph), alpha_cor(some_values, num$ph))
+
+
 # A split ====================================================================
 
 wide <- meta
@@ -269,7 +301,7 @@ for (pw in c(FALSE, TRUE)) for (adjust in c('all', 'level')) agree(list(
   named = list(split = stats::setNames(wide$site, rownames(wide)), data = NULL, groups = wide$two), bare = list(split = wide$site, data = NULL, groups = wide$two, x = unname(X)),
   tiny = list(split = 'tiny'), lost = list(split = 'site', groups = 'lost'), missing = list(split = 'gap'), both = list(split = 'gap', groups = 'hole'),
   gap = list(split = wide$gap, groups = wide$hole, data = NULL, x = unname(X)), number = list(split = 'dose', groups = 'three'), flag = list(split = 'used', groups = 'three'),
-  date = list(split = if (dated) 'when' else 'two', groups = 'three'), taken = list(split = 'p_value'), other = list(split = 'Body Site', groups = 'three'),
+  date = list(split = 'when', groups = 'three'), taken = list(split = 'p_value'), other = list(split = 'Body Site', groups = 'three'),
   groups = list(split = 'site', groups = 'three'), fac = list(split = 'site', groups = 'fac'), ord = list(split = 'ord', groups = 'fac'), level = list(split = 'level', groups = 'three'),
   same = list(split = 'same'), values = list(split = 'site', x = xs$missing), frame = list(split = 'site', x = xs$frame), short = list(split = rep(1:2, each = 4), x = v[1:8], groups = rep(1:2, 4), data = NULL),
   one = list(split = 'site', x = v), alpha = list(split = rep(1:4, each = 26), x = rare, groups = g104, data = NULL) ),

@@ -127,7 +127,7 @@ mi_node *mi_words (const char *const *s) {
 mi_node *mi_matrix (const double *x, int n, int p, const mi_node *rows, const mi_node *cols) {
   mi_pool *pool = mi_result_pool();
   mi_node *m = mi_node_new(pool, MI_T_DOUBLE, (size_t) n * (size_t) p), *dim = mi_node_new(pool, MI_T_INTEGER, 2);
-  if (m->n) memcpy(m->v.d, x, m->n * sizeof(double));
+  if (x && m->n) memcpy(m->v.d, x, m->n * sizeof(double));
   dim->v.i[0] = n;
   dim->v.i[1] = p;
   mi_node_set_attr(pool, m, "dim", dim);
@@ -208,7 +208,8 @@ static int has_level (const char *const *s, size_t n, const char *x) {
   return 0;
 }
 
-void mi_factor_read (const mi_node *x, const char *what, mi_factor_t *g) {
+// `merge`: numbers of one text are one level (alpha_factor()).
+static void read_factor (const mi_node *x, const char *what, int merge, mi_factor_t *g) {
 
   const char *odd = mi_is_atomic(x) ? odd_class(x) : NULL;
   if (odd)
@@ -253,7 +254,7 @@ void mi_factor_read (const mi_node *x, const char *what, mi_factor_t *g) {
     g->levels = (const char **) mi_alloc((size_t) u + 1, sizeof(char *));
     for (int k = 0; k < u; k++) {
       const char *t = date ? mi_date_text(s[k]) : whole ? mi_text("%.0f", s[k]) : mi_as_character(s[k]);
-      if (!g->n_levels || strcmp(g->levels[g->n_levels - 1], t) != 0) g->levels[g->n_levels++] = t;
+      if (!merge || !g->n_levels || strcmp(g->levels[g->n_levels - 1], t) != 0) g->levels[g->n_levels++] = t;
       of[k] = g->n_levels - 1;
     }
     g->code = (int *) mi_alloc(x->n + 1, sizeof(int));
@@ -270,6 +271,9 @@ void mi_factor_read (const mi_node *x, const char *what, mi_factor_t *g) {
   for (int i = 0; i < g->n; i++) if (g->code[i] >= 0) used[g->code[i]] = 1;
   mi_factor_keep(g, used, g);
 }
+
+void mi_factor_read (const mi_node *x, const char *what, mi_factor_t *g) { read_factor(x, what, 1, g); }
+void mi_groups_read (const mi_node *x, const char *what, mi_factor_t *g) { read_factor(x, what, 0, g); }
 
 mi_node *mi_factor_node (const mi_factor_t *g) {
   static const char *const PLAIN[] = { "factor", NULL }, *const ORDERED[] = { "ordered", "factor", NULL };
@@ -335,12 +339,6 @@ void mi_df_built (mi_node *df) {
   mi_node *rows = mi_node_attr(df, "row.names");
   mi_node_set_attr(mi_result_pool(), df, "row.names", NULL);
   mi_node_set_attr(mi_result_pool(), df, "row.names", rows);
-}
-
-void mi_df_taken (mi_node *df) {
-  mi_node *cls = mi_node_attr(df, "class");
-  mi_node_set_attr(mi_result_pool(), df, "class", NULL);
-  mi_node_set_attr(mi_result_pool(), df, "class", cls);
 }
 
 // The place of a column, or a new one after the last.

@@ -11,6 +11,8 @@
 #   RESULT_PARTS   the tables of each kind of result
 #   SPLIT_PLOTS    what each plot draws for a split result
 #   SPLIT_FNS      how each function is split
+#   ALPHA_TESTS    the methods of the wrappers, by the names that a user may
+#   and the like   give them
 #
 #   Rscript data-raw/frame_tables.r      # with the package installed
 #
@@ -72,7 +74,7 @@ table('mi_words_t', 'MI_SPLIT_PLOTS', vapply(names(tiers), function (k)
 # A row of SPLIT_FNS that has more than what the core's split reads names it
 # in `more`: mi_split_run() says that such a function's `split` isn't native.
 sfn  <- get_('SPLIT_FNS')
-KNOWN <- c('input', 'vars', 'main', 'unit', 'tables', 'p_always', 'keep', 'model', 'show')
+KNOWN <- c('input', 'vars', 'main', 'unit', 'tables', 'p_always', 'keep', 'model', 'show', 'absent')
 table('mi_split_fn_t', 'MI_SPLIT_FNS', vapply(names(sfn), function (fn) {
   s    <- sfn[[fn]]
   more <- names(Filter(function (v) !is.null(v) && !identical(v, FALSE), s[setdiff(names(s), KNOWN)]))
@@ -83,7 +85,14 @@ table('mi_split_fn_t', 'MI_SPLIT_FNS', vapply(names(sfn), function (fn) {
   }, '')
   if (is.function(s$input)) { more <- c(more, 'input'); s$input <- NULL }
   if (!is.null(names(s$keep))) { more <- c(more, 'keep'); s$keep <- NULL }
-  rows(text(fn), text(s$input), some(s$vars), text(s$main), some(s$unit), some(tabs), some(s$keep), as.integer(s$p_always), some(more))
-}, ''), 'NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL')
+  rows(text(fn), text(s$input), some(s$vars), text(s$main), some(s$unit), some(tabs), some(s$keep), as.integer(s$p_always), as.integer(isTRUE(s$absent)), some(more))
+}, ''), 'NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, 0, NULL')
+
+# The methods' names, by registry.
+regs <- c('ALPHA_TESTS', 'DIST_TESTS', 'DA_TESTS', 'COUNT_ORDS', 'ORDINATIONS')
+table('mi_registry_t', 'MI_METHODS', unlist(lapply(regs, function (r) {
+  df <- get_(r)
+  vapply(seq_len(nrow(df)), function (i) rows(text(df$id[[i]]), text(r), text(df$name[[i]]), text(df$alt_ids[[i]])), '')
+})), 'NULL, NULL, NULL, NULL')
 
 writeLines(out[-length(out)], file.path(root, 'src', 'core', 'frame_tables.c'))

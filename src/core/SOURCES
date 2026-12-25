@@ -1,5 +1,6 @@
 alpha_clme.c
 alpha_div.c
+alpha_input.c
 alpha_tests.c
 ancom.c
 ancombc.c
@@ -19,6 +20,9 @@ call_alpha.c
 call_alpha_tests.c
 call_beta.c
 call_clust.c
+call_da_tests.c
+call_letters.c
+call_power.c
 call_text.c
 capda.c
 cca.c
@@ -85,6 +89,7 @@ frame_taxa.c
 frame_taxonomy.c
 frame_test.c
 frame_vectors.c
+frame_zeros.c
 geo_dist.c
 geo_geodesic.c
 gower.c

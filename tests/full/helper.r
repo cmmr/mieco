@@ -135,7 +135,7 @@ native_differ <- function (cases) {
     n <- call_outcome(do.call('native_call', c(list(case[[1L]]), case[-1L]), quote = TRUE))
     cat('native_differ:', case[[1L]], names(cases)[[i]], '\n')
     cat(paste0('  ', utils::head(utils::capture.output(print(all.equal(r, n))), 6L)), sep = '\n')
-    for (part in c('warnings', 'messages', 'error'))
+    for (part in c('warnings', 'messages', 'error', 'message'))
       if (!identical(r[[part]], n[[part]])) {
         cat('  R\'s', part, ':', utils::head(utils::capture.output(utils::str(r[[part]], give.attr = FALSE)), 6L), sep = '\n    ')
         cat('  native', part, ':', utils::head(utils::capture.output(utils::str(n[[part]], give.attr = FALSE)), 6L), sep = '\n    ')

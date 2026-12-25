@@ -37,7 +37,8 @@ native_call <- function (fn, ...) {
     if ('counts' %in% names(args)) args['counts']  <- list(native_counts(args$counts, 'tree' %in% takes, args[['tree']]))
   }
   if (is.function(args[['pairs']])) args$pairs <- native_pairs(args)
-  for (nm in intersect(intersect(c('alpha', 'power'), takes), names(args))) args[nm] <- list(native_number(args[[nm]]))
+  if (method %in% METRICS$id)
+    for (nm in intersect(intersect(c('alpha', 'power'), takes), names(args))) args[nm] <- list(native_number(args[[nm]]))
   .Call(C_mieco_call, fn, args, cpu_limits())
 }
 
@@ -63,7 +64,9 @@ native_method <- function (fn, metric) {
 # values, as it is; any other object (rbiom, phyloseq, moxi, a data frame,
 # ...) as the matrix that validate_counts() takes from it, with
 #
-#   .margin   where its samples are, when the object says so itself;
+#   .margin   where its samples are, when the object says so itself,
+#   .object   and that it is the object that does (which `split` records as the
+#             levels' `margin`; a table that a binding turned, it doesn't);
 #   .given    what history keeps of the object, when that is its values;
 #   .mieco    the object's history (native_record());
 #   tree      the object's tree, for a function that takes one (`treed`) and
@@ -84,7 +87,10 @@ native_counts <- function (counts, treed = FALSE, tree = NULL) {
   if (!ok) return (NULL)
   out <- env$counts
 
-  if (env$margin != 0L) attr(out, '.margin') <- env$margin
+  if (env$margin != 0L) {
+    attr(out, '.margin') <- env$margin
+    attr(out, '.object') <- TRUE
+  }
 
   kept <- if (is.atomic(counts)) step_value(counts)
   if (!is.null(kept)) attr(out, '.given') <- kept
@@ -107,7 +113,8 @@ native_label <- function (args, expr) {
 # `data` as the core reads it, a data frame (or a matrix, or a vector): the
 # sample metadata of an rbiom, phyloseq, SummarizedExperiment or moxi object;
 # and, when it isn't given and `counts` is such an object, that of `counts`,
-# if another argument names a column of it, as data_from_counts() has it.
+# if another argument names a column of it, as data_from_counts() has it: then
+# with `.found`, for history doesn't say that it was given.
 OBJECTS <- c('rbiom', 'phyloseq', 'SummarizedExperiment', 'moxi')
 
 native_data <- function (fn, args) {
@@ -123,7 +130,7 @@ native_data <- function (fn, args) {
     if (is_formula_string(v)) v <- tryCatch(eval(str2lang(v)), error = function (e) NULL)
     if (if (inherits(v, 'formula')) any(all.vars(v) %in% names(meta))
         else is.character(v) && length(v) >= 1L && !anyNA(v) && all(v %in% names(meta))) {
-      args$data <- meta
+      args$data <- structure(meta, .found = TRUE)
       break
     }
   }
@@ -200,9 +207,11 @@ native_warning <- function (message, class, arg, samples, columns, counted) {
 # level of a split analysis gave, as split_signal() passes it on.
 native_message <- function (text, class, fn, arg, value) {
   if (is.null(class)) return (message(text))
-  message(mieco_condition(
+  cnd <- mieco_condition(
     paste0(text, '\n'), c(class, 'message', 'condition'),
-    fn = fn, arg = arg, value = value, columns = NULL ))
+    fn = fn, arg = arg, value = value, columns = NULL )
+  cnd$call <- NULL
+  message(cnd)
 }
 
 
