@@ -1026,3 +1026,26 @@ For the owner; none is settled.
 - 2026-12-25: **the glue files are `src/r_<name>.c`** (136 renamed, at
   the owner's word); the kernel keeps `src/core/<name>.c`. Paths in
   `inst/COPYRIGHTS` and in comments follow.
+- 2026-12-25: **doubles only** ([core_doubles.md](core_doubles.md)): no
+  `long double` under `src/`; long sums are `mi_sum_t` (`src/core/sum.h`,
+  Neumaier's), about 300 of them; `ext80.h` is gone. A workflow step and
+  `test-core_doubles.r` keep it so. No fixture needed making again; no
+  comparison with a reference got worse (validation tier: the one old
+  failure, `test-feast.r` line 183). What moved most was not the sums:
+  `deseq2()` and random slopes took or refused a Newton step by rounding
+  near the maximum, and were right to about 1e-7 only; the whole step is
+  taken there now (its own commit and NEWS entry: dispersions move by up
+  to 7e-7, p-values by 4e-6).
+- 2026-12-25: **R's functions take their formulas from the core**
+  ([core_formula.md](core_formula.md), "In use"): every function with a
+  `formula`, but `alpha_gam()`, which is mgcv's. A formula may call
+  `log()` and its kin, `I()`, `scale()`, `poly()`, `ns()`, `bs()`,
+  `cbind()` and `factor()`, which the core runs (`formula_functions.c`,
+  clean-room: within 1e-12 of R's, `poly()` above degree 5 excepted,
+  where R's own is wrong); anything else is an input error. Text levels
+  by code point; treatment contrasts for ordered factors (`stage.L` is
+  `stagemid` now); `offset()` an error. Six fixtures made again with
+  vegan asked for treatment contrasts. **To confirm with the owner:**
+  `log(0)`, `1/0` or `log(-1)` in a formula is now an error that names
+  the call.
+  On the two together: the build tier, 58,124 results; Python, 637.
