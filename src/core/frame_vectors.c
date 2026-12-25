@@ -171,7 +171,8 @@ const char *mi_date_text (double days) {
   int yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
   int doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
   int mp  = (5 * doy + 2) / 153, day = doy - (153 * mp + 2) / 5 + 1, month = mp < 10 ? mp + 3 : mp - 9;
-  return mi_text("%04lld-%02d-%02d", era * 400 + yoe + (month <= 2), month, day);
+  // (The year as an int: Windows' old runtime has no %lld.)
+  return mi_text("%04d-%02d-%02d", (int) (era * 400 + yoe + (month <= 2)), month, day);
 }
 
 // 1 for a vector that R's sort() and as.character() take as the values that
