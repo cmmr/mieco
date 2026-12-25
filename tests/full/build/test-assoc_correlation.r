@@ -232,7 +232,7 @@
   expect_error(assoc_spearman(cnt[, 1, drop = FALSE]), 'at least 2 features')
   expect_error(assoc_spearman(x10, strata = rep(NA, 40)), class = 'mieco_na_error')
   expect_error(assoc_spearman(x10, permutations = -1), 'permutations')
-  expect_error(assoc_spearman(x10, norm = 'bogus'), 'should be one of')
+  expect_error(assoc_spearman(x10, norm = 'bogus'), '`norm` must be one of')
   expect_error(assoc_spearman(x10, cpus = 0), 'cpus')
   expect_error(assoc_spearman(x10, seed = 'a'), 'seed')
   expect_error(assoc_spearman(x10, clust = 'bogus'), 'clust')

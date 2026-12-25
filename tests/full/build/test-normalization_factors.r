@@ -162,7 +162,7 @@
   expect_error(size_factors(x, 2), '`norm` must be one of')
   expect_error(size_factors(x, 'clr'), "`norm = 'clr'` is not a size-factor normalization")
   expect_error(size_factors(x, 'chisq'), 'not a size-factor normalization')
-  expect_error(normalize(x, 'r'), "should be one of")      # 'rclr', 'rle', 'rle_poscounts'
+  expect_error(normalize(x, 'r'), "`norm` must be one of")      # 'rclr', 'rle', 'rle_poscounts'
   expect_identical(plain(normalize(x, 'rle')), x / size_factors(x, 'rle'))   # exact match wins
 
   expect_error(random_forest(x, meta$v, norm = 'tmm'), "`norm = 'tmm'` computes each sample's size factor")

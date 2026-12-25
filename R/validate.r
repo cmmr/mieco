@@ -574,13 +574,24 @@ validate_margin <- function (env = parent.frame()) {
 }
 
 
+# The id of the normalization `norm`: an id or the start of just one, in any
+# case (what match.arg() takes, whose error is R's own, in the session's
+# language).
+norm_id <- function (norm) {
+  id <- tryCatch(tolower(norm), error = function (e) NULL)
+  if (identical(id, NORMS$id)) return (id[[1L]])
+  i  <- if (length(id) == 1L) pmatch(id, NORMS$id) else NA
+  if (is.na(i))
+    stop_input('`norm` must be one of ', paste0('"', NORMS$id, '"', collapse = ', '), '.', arg = 'norm')
+  NORMS$id[[i]]
+}
+
+
 validate_norm <- function (env = parent.frame()) {
   with(env, {
     
     norm <- switch(
-      EXPR = match.arg(
-        arg     = tolower(norm), 
-        choices = NORMS$id ),
+      EXPR = norm_id(norm),
       'none'      = NORM_NONE,
       'percent'   = NORM_PERCENT,
       'chord'     = NORM_CHORD,
