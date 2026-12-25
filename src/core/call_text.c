@@ -8,6 +8,7 @@
 // (The command-line program calls the readers themselves.)
 
 #include "call.h"
+#include "moxi_read.h"
 #include "result_file.h"
 #include "text_table.h"
 
@@ -15,13 +16,18 @@
 //======================================================
 // Arguments and text.
 //======================================================
-static const mi_source_t SRC = { "text", "`text`", "text" };
-
 static const char *string_arg (const mi_node *args, const char *name, const char *other) {
   const mi_node *x = mi_node_get(args, name);
   if (!x || x->type == MI_T_NULL) return other;
   if (x->type != MI_T_STRING || x->n != 1 || !x->v.s[0]) mi_input_error(name, NULL, "`%s` must be a string.", name);
   return x->v.s[0];
+}
+
+// What errors call the text: the arguments `arg`, `label` and `file`, for a
+// binding that read it from a file; else "`text`".
+static mi_source_t source_of (const mi_node *args) {
+  mi_source_t src = { string_arg(args, "arg", "text"), string_arg(args, "label", "`text`"), string_arg(args, "file", "text") };
+  return src;
 }
 
 static int flag_arg (const mi_node *args, const char *name) {
@@ -30,13 +36,13 @@ static int flag_arg (const mi_node *args, const char *name) {
 }
 
 // A copy of the argument `text`, which the readers write over.
-static char *text_arg (const mi_node *args, size_t *n) {
+static char *text_arg (const mi_node *args, size_t *n, const mi_source_t *src) {
   const char *s = string_arg(args, "text", NULL);
   if (!s) mi_input_error("text", NULL, "`text` must be a string.");
   *n = strlen(s);
   char *out = (char *) mi_alloc(*n + 1, 1);
   memcpy(out, s, *n + 1);
-  return mi_text_check(out, n, &SRC);
+  return mi_text_check(out, n, src);
 }
 
 // Text that is written, in memory.
@@ -63,26 +69,91 @@ static const mi_node *value_arg (const mi_node *args) {
 }
 
 
+// The words of an argument, or none.
+static mi_strs_t strings_arg (const mi_node *x, const char *name) {
+  mi_strs_t out = { NULL, 0 };
+  if (!x || x->type == MI_T_NULL) return out;
+  int ok = x->type == MI_T_STRING && x->n < INT_MAX;
+  for (size_t k = 0; ok && k < x->n; k++) ok = x->v.s[k] != NULL;
+  if (!ok) mi_input_error(name, NULL, "`%s` must be strings.", name);
+  out.s = x->v.s;
+  out.n = (int) x->n;
+  return out;
+}
+
+static void types_arg (const mi_node *args, mi_column_types_t *say) {
+  const mi_node *levels = mi_node_get(args, "levels"), *names = levels ? mi_node_attr(levels, "names") : NULL;
+  memset(say, 0, sizeof(*say));
+  say->categorical = strings_arg(mi_node_get(args, "categorical"), "categorical");
+  say->numeric     = strings_arg(mi_node_get(args, "numeric"),     "numeric");
+  say->missing     = strings_arg(mi_node_get(args, "missing"),     "missing");
+  if (!levels || levels->type == MI_T_NULL) return;
+  if (levels->type != MI_T_LIST || !names) mi_input_error("levels", NULL, "`levels` must be a list, named by column.");
+  mi_levels_t *each = (mi_levels_t *) mi_alloc(levels->n + 1, sizeof(mi_levels_t));
+  for (size_t k = 0; k < levels->n; k++) {
+    each[k].column = names->v.s[k];
+    each[k].levels = strings_arg(levels->v.list[k], "levels");
+  }
+  say->levels   = each;
+  say->n_levels = (int) levels->n;
+}
+
+
 //======================================================
-// .read_table(text, as = "matrix" or "dist", part, turn)
+// .read_table(text, as = "matrix", part, turn), as "counts"
+//    (`turn`: samples in columns), as "dist", as "data" metadata (categorical,
+//    numeric, levels, missing), as "values" one column
 // .read_tree(text, underscores)
+// .read_moxi(file, matrix): list(matrix, margin, counts,
+//    data, taxonomy, tree)
 // .read_result(text): list(value, call), the second text
 // .read_json(text, indent): the same value, written again
-// .write_table(x, square), .write_node(x)
+// .write_table(x, square, part), .write_node(x)
 //======================================================
 static mi_node *run_read_table (const mi_node *args) {
   size_t           n;
-  char            *text = text_arg(args, &n);
-  mi_text_table_t *t    = mi_table_text_read(text, n, &SRC);
-  return mi_result_node(strcmp(string_arg(args, "as", "matrix"), "dist") == 0
-    ? mi_table_text_dist(t, string_arg(args, "part", NULL), &SRC)
-    : mi_table_text_matrix(t, flag_arg(args, "turn"), &SRC) );
+  mi_source_t      src  = source_of(args);
+  char            *text = text_arg(args, &n, &src);
+  const char      *as   = string_arg(args, "as", "matrix"), *part = string_arg(args, "part", NULL);
+  mi_text_table_t *t    = mi_table_text_read(text, n, &src);
+  if (strcmp(as, "data") == 0) {
+    mi_column_types_t say;
+    types_arg(args, &say);
+    return mi_result_node(mi_table_text_data(t, &say, &src));
+  }
+  if (strcmp(as, "values") == 0) return mi_result_node(mi_table_text_values(t, part, &src));
+  if (strcmp(as, "dist")   == 0) return mi_result_node(mi_table_text_dist(t, part, &src));
+  if (strcmp(as, "counts") == 0) return mi_result_node(mi_table_text_counts(t, flag_arg(args, "turn"), &src));
+  return mi_result_node(mi_table_text_matrix(t, flag_arg(args, "turn"), &src));
 }
 
 static mi_node *run_read_tree (const mi_node *args) {
+  size_t      n;
+  mi_source_t src  = source_of(args);
+  char       *text = text_arg(args, &n, &src);
+  return mi_result_node(mi_tree_text_read(text, n, flag_arg(args, "underscores"), &src));
+}
+
+static mi_json_t *json_arg (const mi_node *args, mi_source_t *src) {
   size_t n;
-  char  *text = text_arg(args, &n);
-  return mi_result_node(mi_tree_text_read(text, n, flag_arg(args, "underscores"), &SRC));
+  *src = source_of(args);
+  char *text = text_arg(args, &n, src);
+  return mi_json_parse(text, n, mi_node_get(args, "file") ? mi_text("%s: the file \"%s\"", src->label, src->file) : src->label);
+}
+
+// Of a file by its name, not of text: moxi's own reader opens it.
+static mi_node *run_read_moxi (const mi_node *args) {
+  mi_source_t src = { "file", string_arg(args, "label", "`file`"), string_arg(args, "file", NULL) };
+  mi_moxi_t   x;
+  if (!src.file) mi_input_error("file", NULL, "`file` must be a string.");
+  mi_moxi_read(NULL, 0, string_arg(args, "matrix", NULL), MI_MOXI_COUNTS | MI_MOXI_DATA | MI_MOXI_TREE | MI_MOXI_TAXONOMY, &src, &x);
+  if (x.more_trees)      mi_warning("%s", x.more_trees);
+  if (x.more_taxonomies) mi_warning("%s", x.more_taxonomies);
+  const char *const NAMES[] = { "matrix", "margin", "counts", "data", "taxonomy", "tree" };
+  mi_node *const PARTS[] = { mi_node_string(NULL, x.matrix), mi_node_integer(NULL, x.margin), x.counts, x.data, x.taxonomy, x.tree };
+  mi_node *res = mi_node_new(mi_result_pool(), MI_T_LIST, 6);
+  for (size_t k = 0; k < 6; k++) mi_node_set(mi_result_pool(), res, k, NAMES[k], PARTS[k] ? mi_result_node(PARTS[k]) : mi_node_null(mi_result_pool()));
+  return res;
 }
 
 static mi_node *json_node (const mi_json_t *x, int indent) {
@@ -93,18 +164,16 @@ static mi_node *json_node (const mi_json_t *x, int indent) {
 }
 
 static mi_node *run_read_json (const mi_node *args) {
-  size_t     n;
-  char      *text = text_arg(args, &n);
-  mi_json_t *x    = mi_json_parse(text, n, "`text`");
+  mi_source_t src;
+  mi_json_t  *x = json_arg(args, &src);
   mi_json_as_r(x);
   return json_node(x, flag_arg(args, "indent"));
 }
 
 static mi_node *run_read_result (const mi_node *args) {
-  size_t           n;
-  char            *text = text_arg(args, &n);
+  mi_source_t      src;
   const mi_json_t *call;
-  mi_node *x   = mi_result_read(mi_json_parse(text, n, "`text`"), &SRC, &call);
+  mi_node *x   = mi_result_read(json_arg(args, &src), &src, &call);
   mi_node *res = mi_node_new(mi_result_pool(), MI_T_LIST, 2);
   mi_node_set(mi_result_pool(), res, 0, "value", mi_result_node(x));
   mi_node_set(mi_result_pool(), res, 1, "call",  call ? json_node(call, 0) : mi_node_null(mi_result_pool()));
@@ -114,7 +183,8 @@ static mi_node *run_read_result (const mi_node *args) {
 static mi_node *run_write_table (const mi_node *args) {
   buffer_t b   = { NULL, 0, 0 };
   mi_out_t out = { put, &b };
-  if (!mi_out_result_table(&out, value_arg(args), flag_arg(args, "square")))
+  const char *part = flag_arg(args, "square") ? "matrix" : string_arg(args, "part", NULL);
+  if (!mi_out_result_table(&out, mi_result_part(value_arg(args), part), part))
     mi_not_native("x", "The core has no table for this kind of result.");
   return mi_node_string(mi_result_pool(), b.s);
 }
@@ -129,6 +199,7 @@ static mi_node *run_write_node (const mi_node *args) {
 const mi_fn_t FNS_TEXT[] = {
   { ".read_table",  run_read_table,  NULL },
   { ".read_tree",   run_read_tree,   NULL },
+  { ".read_moxi",   run_read_moxi,   NULL },
   { ".read_json",   run_read_json,   NULL },
   { ".read_result", run_read_result, NULL },
   { ".write_table", run_write_table, NULL },

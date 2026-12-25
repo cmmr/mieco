@@ -23,6 +23,7 @@
 #include "ancombc.h"
 #include "formula_values.h"
 #include "text_table.h"
+#include "gzip.h"
 
 #include <stdio.h>
 
@@ -2416,6 +2417,84 @@ static void test_text (void) {
 
 
 //======================================================
+// Metadata, moxi files and gzipped files
+// (text_table.c, moxi_read.c, gzip.c).
+//======================================================
+typedef struct { char *s; size_t n; } packed_t;
+
+static void keep_packed (void *ctx, const char *s, size_t n) {
+  packed_t *p = (packed_t *) ctx;
+  memcpy(p->s + p->n, s, n);
+  p->n += n;
+}
+
+static int test_gzip_inner (void) {
+  if (MI_GUARD()) {
+    // More than one block, with and without repeats; whole, cut and changed.
+    size_t    n    = 300000, m;
+    char     *text = (char *) mi_alloc(n + 1, 1);
+    uint32_t  u    = 1;
+    for (size_t k = 0; k < n; k++) { u = u * 69069u + 1u; text[k] = k < 100000 ? (char) ('a' + k % 26) : (char) (u >> 24); }
+    packed_t  z   = { (char *) mi_alloc(2 * n, 1), 0 };
+    mi_out_t  to  = { keep_packed, &z };
+    mi_gz_t  *gz  = mi_gz_new(&to);
+    for (size_t k = 0; k < n; k += 7001) mi_gz_put(gz, text + k, n - k < 7001 ? n - k : 7001);
+    mi_gz_end(gz);
+    const char *back = mi_gunzip(z.s, z.n, &m);
+    CHECK(back && m == n && memcmp(back, text, n) == 0 && z.n < 260000);
+    CHECK(!mi_gunzip(z.s, z.n - 1, &m) && !mi_gunzip(z.s, z.n / 2, &m) && !mi_gunzip(z.s, 12, &m) && !mi_gunzip(z.s, 0, &m));
+    z.s[z.n / 2] ^= 1;
+    CHECK(!mi_gunzip(z.s, z.n, &m));
+  }
+  return mi_end();
+}
+
+static void test_files (void) {
+
+  CHECK(test_gzip_inner() == MI_OK);
+  mi_pool *pool = mi_pool_new();
+  mi_node *args = mi_node_new(pool, MI_T_LIST, 5), *levels = mi_node_new(pool, MI_T_LIST, 1), *of = mi_node_new(pool, MI_T_STRING, 2), *x = NULL;
+  of->v.s[0] = "low";
+  of->v.s[1] = "high";
+  mi_node_set(pool, levels, 0, "size", of);
+  mi_node_set(pool, args, 0, "text", mi_node_string(pool,
+    "id\tn\tx\tflag\tsize\tyear\ttext\n#q2:types\t\t\t\t\tcategorical\t\nA\t1\t1\tTRUE\thigh\t10\ta\nB\t\t2.5\tfalse\tlow\t9\tND\nC\t-3\tInf\tND\tND\t9.0\tNA\n"));
+  mi_node_set(pool, args, 1, "as",      mi_node_string(pool, "data"));
+  mi_node_set(pool, args, 2, "missing", mi_node_string(pool, "ND"));
+  mi_node_set(pool, args, 3, "levels",  levels);
+  mi_node_set(pool, args, 4, "numeric", mi_node_string(pool, "n"));
+  CHECK(mieco_call(".read_table", args, pool, &x) == MIECO_OK && x && mi_node_inherits(x, "data.frame") && x->n == 6);
+  if (x && x->n == 6) {
+    mi_node **c = x->v.list;
+    CHECK(strcmp(mi_node_attr(x, "row.names")->v.s[2], "C") == 0 && strcmp(mi_node_attr(x, "names")->v.s[4], "year") == 0);
+    CHECK(c[0]->type == MI_T_INTEGER && c[0]->v.i[0] == 1 && c[0]->v.i[1] == MI_NA_INT && c[0]->v.i[2] == -3);
+    CHECK(c[1]->type == MI_T_DOUBLE  && c[1]->v.d[1] == 2.5 && c[1]->v.d[2] == INFINITY);
+    CHECK(c[2]->type == MI_T_LOGICAL && c[2]->v.i[0] == 1 && c[2]->v.i[1] == 0 && c[2]->v.i[2] == MI_NA_INT);
+    CHECK(mi_node_inherits(c[3], "factor") && c[3]->v.i[0] == 2 && c[3]->v.i[1] == 1 && c[3]->v.i[2] == MI_NA_INT);
+    CHECK(mi_node_inherits(c[4], "factor") && mi_node_attr(c[4], "levels")->n == 3 && strcmp(mi_node_attr(c[4], "levels")->v.s[0], "9") == 0 && c[4]->v.i[0] == 3);
+    CHECK(c[5]->type == MI_T_STRING  && strcmp(c[5]->v.s[0], "a") == 0 && !c[5]->v.s[1] && strcmp(c[5]->v.s[2], "NA") == 0);
+  }
+
+  CHECK(strstr(text_of(".read_moxi", "file", mi_node_string(pool, "no such file.moxi"), NULL, pool), "Can't read `file`") != NULL);
+
+  // ACE with a cutoff above every count, up to the largest int.
+  mi_node *ace = mi_node_new(pool, MI_T_LIST, 2), *counts = mi_node_new(pool, MI_T_INTEGER, 6), *dim = mi_node_new(pool, MI_T_INTEGER, 2);
+  static const int C[] = { 1, 1, 2, 5, 12, 40 };
+  memcpy(counts->v.i, C, sizeof C);
+  dim->v.i[0] = 1;
+  dim->v.i[1] = 6;
+  mi_node_set_attr(pool, counts, "dim", dim);
+  mi_node_set(pool, ace, 0, "counts", counts);
+  mi_node_set(pool, ace, 1, "cutoff", mi_node_integer(pool, 40));
+  CHECK(mieco_call("ace", ace, pool, &x) == MIECO_OK && x && x->n == 1);
+  double at40 = x ? x->v.d[0] : 0;
+  mi_node_set(pool, ace, 1, "cutoff", mi_node_integer(pool, INT_MAX));
+  CHECK(mieco_call("ace", ace, pool, &x) == MIECO_OK && x && x->v.d[0] == at40 && at40 > 6);
+  mi_pool_free(pool);
+}
+
+
+//======================================================
 // Functions of sample metadata by name (frame_data.h,
 // frame_split.c, call_alpha_tests.c), against R's
 // results: data frames, factors, the rule for missing
@@ -2624,6 +2703,7 @@ int main (void) {
   test_ancombc();
   test_formula();
   test_text();
+  test_files();
   test_frame();
   stop_thread_pool();
   if (n_fail) {

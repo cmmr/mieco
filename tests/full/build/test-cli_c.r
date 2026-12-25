@@ -17,6 +17,8 @@ if (file.exists(script)) {
   sys.source(script, env)
   expect_identical(readLines(file.path('..', '..', '..', 'src', 'cli', 'schema_data.c'), encoding = 'UTF-8'), enc2utf8(strsplit(paste(env$cli_schema_c(), collapse = '\n'), '\n', fixed = TRUE)[[1L]]),
                    info = 'src/cli/schema_data.c is stale: run data-raw/cli_schema.r')
+  expect_identical(charToRaw(env$cli_schema_unpack(readLines(file.path('..', '..', '..', 'src', 'cli', 'schema_json.c')))), charToRaw(env$cli_schema_text()),
+                   info = 'src/cli/schema_json.c is stale: run data-raw/cli_schema.r')
 
   # ... and so is what it is tested on without R (R's own version aside, the
   # numbers' last digits are those of Linux on x86-64).

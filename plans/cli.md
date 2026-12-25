@@ -184,8 +184,13 @@ missing: empty or `NA`. Integers when every cell is written as one, and fits
 in 32 bits; else doubles.
 
 - A table whose first header field is `#OTU ID` is a BIOM table written as
-  text. A last column of it named `taxonomy` or `Consensus Lineage` is left
-  out.
+  text.
+- **A last column named `taxonomy` or `Consensus Lineage`, in any case, is
+  left out** of a table whose samples are in columns, BIOM's or not (the owner,
+  2026-12-25): it is no sample, though its values may be numbers. With
+  `--samples rows` nothing is left out, as a feature could have that name; text
+  in the column is then an input error that names the column and the ways out:
+  to take it out, or to leave out `--samples rows`.
 
 #### Where the samples are
 
@@ -257,6 +262,9 @@ Without metadata, names or a tree, nothing can tell.
 core nor the R package can depend on, and `biom convert --to-tsv` and moxi's
 converters are one step in a workflow, which a wrapper can take itself. The
 text that `biom convert` writes is read as it is, taxonomy and all.
+
+**A gzipped file is whole, or an input error**: never the rows before the
+damage. Files compressed by other programs are refused.
 
 **Metadata** (`--data`, and other tables whose columns differ):
 

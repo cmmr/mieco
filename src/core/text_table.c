@@ -5,6 +5,7 @@
 
 #include "text_table.h"
 #include "frame.h"       // mi_match_names(), mi_label()
+#include "frame_data.h"  // MI_PARTS, MI_SPLIT_FNS
 #include "read_tree.h"
 
 
@@ -75,6 +76,14 @@ static int is_any (const char *s, const char *a, const char *b) {
     if (!*p && !*t) return 1;
   }
   return 0;
+}
+
+static int is_taxonomy (const char *name) {
+  return is_any(name, "taxonomy", "consensus lineage");
+}
+
+MI_NORET static void no_columns (const mi_text_table_t *t, const mi_source_t *src) {
+  BAD("has no column but its taxonomy, \"%s\".", t->columns[0]);
 }
 
 // Names that are there, and unlike each other.
@@ -150,7 +159,10 @@ mi_text_table_t *mi_table_text_read (char *text, size_t n, const mi_source_t *sr
 
   // A BIOM table as text: features in rows, and perhaps their taxonomy last.
   t->biom = strcmp(t->corner, "#OTU ID") == 0 || strcmp(t->corner, "#OTUID") == 0;
-  if (t->biom && is_any(t->columns[t->n_cols - 1], "taxonomy", "consensus lineage")) t->n_cols--;
+  if (t->biom && is_taxonomy(t->columns[t->n_cols - 1])) {
+    if (t->n_cols == 1) no_columns(t, src);
+    t->n_cols--;
+  }
 
   // One row per pair, as a table of distances is written: its ids repeat.
   t->pairs = strcmp(t->corner, "item1") == 0 && strcmp(t->columns[0], "item2") == 0;
@@ -253,6 +265,191 @@ mi_node *mi_table_text_matrix (const mi_text_table_t *t, int turn, const mi_sour
   if (t->n_cols) dn->v.list[turn == 0] = mi_node_wrap(NULL, MI_T_STRING, t->columns, (size_t) t->n_cols);
   mi_node_set_attr(NULL, x, "dim", dim);
   mi_node_set_attr(NULL, x, "dimnames", dn);
+  return x;
+}
+
+
+mi_node *mi_table_text_counts (const mi_text_table_t *t, int columns, const mi_source_t *src) {
+  mi_text_table_t own = *t;
+  int             p   = t->n_cols - 1;
+  if (!t->biom && is_taxonomy(t->columns[p])) {
+    if (columns) {
+      if (!p) no_columns(t, src);
+      own.n_cols--;
+    }
+    for (int i = 0; i < t->n_rows && !columns; i++) {
+      const char *s = t->cells[i];
+      for (int j = 0; j < p; j++) s = next_field(s);
+      if (cell_kind(s) == CELL_TEXT)
+        BAD("has text in its last column, \"%s\", where --samples rows says that the counts of a feature are: \"%s\" of \"%s\". Take the column out; "
+            "or, if the samples are in columns, leave out --samples rows: a taxonomy is then left out.", t->columns[p], s, t->ids[i]);
+    }
+  }
+  return mi_table_text_matrix(&own, columns, src);
+}
+
+
+//======================================================
+// Sample metadata: cli_frame().
+//======================================================
+static int among (const char *s, const char *const *words, int n) {
+  for (int k = 0; k < n; k++) if (strcmp(words[k], s) == 0) return k;
+  return -1;
+}
+
+// A factor of the column's values, `level` of each (from 0; -1: missing).
+static mi_node *factor_of (const int *level, int n, const char *const *levels, int n_levels) {
+  mi_node *x = mi_node_new(NULL, MI_T_INTEGER, (size_t) n);
+  for (int i = 0; i < n; i++) x->v.i[i] = level[i] < 0 ? MI_NA_INT : level[i] + 1;
+  mi_node_set_attr(NULL, x, "levels", mi_node_wrap(NULL, MI_T_STRING, levels, (size_t) n_levels));
+  mi_node_set_attr(NULL, x, "class",  mi_node_string(NULL, "factor"));
+  return x;
+}
+
+static mi_node *numbers_in (const char *const *x, const char *na, int n) {
+  int ints = 1;
+  for (int i = 0; i < n && ints; i++)
+    if (!na[i]) ints = cell_kind(x[i]) == CELL_INTEGER && fabs(strtod(x[i], NULL)) <= INT_MAX;
+  mi_node *out = mi_node_new(NULL, ints ? MI_T_INTEGER : MI_T_DOUBLE, (size_t) n);
+  for (int i = 0; i < n; i++) {
+    if (ints) out->v.i[i] = na[i] ? MI_NA_INT  : (int) strtod(x[i], NULL);
+    else      out->v.d[i] = na[i] ? MI_NA_REAL : cell_number(x[i]);
+  }
+  return out;
+}
+
+// Whether a goes after b as numbers, NaN after all others.
+static int goes_after (double a, double b) {
+  return mi_isnan(a) ? !mi_isnan(b) : !mi_isnan(b) && a > b;
+}
+
+typedef struct { double x; int at; } place_t;
+
+static int by_number (const void *a, const void *b) {
+  const place_t *p = (const place_t *) a, *q = (const place_t *) b;
+  return goes_after(p->x, q->x) ? 1 : goes_after(q->x, p->x) ? -1 : p->at - q->at;
+}
+
+// Column j, whose values are `x`: `na` says which are missing.
+static mi_node *column_of (const mi_text_table_t *t, int j, const char *const *x, char *na, const mi_column_types_t *say, const mi_source_t *src) {
+
+  static const char *const NA[] = { "NA" };
+  const char        *name = t->columns[j];
+  const char *const *none = say && say->missing.n ? say->missing.s : NA;
+  int                n    = t->n_rows, n_none = say && say->missing.n ? say->missing.n : 1, *at;
+  int all_num = 1, all_na = 1, all_lgl = 1, first_text = -1;
+  for (int i = 0; i < n; i++) {
+    na[i] = !*x[i] || among(x[i], none, n_none) >= 0;
+    if (na[i]) continue;
+    int kind = cell_kind(x[i]);
+    all_na   = 0;
+    if (kind != CELL_INTEGER && kind != CELL_NUMBER) { all_num = 0; if (first_text < 0) first_text = i; }
+    all_lgl &= strcmp(x[i], "TRUE") == 0 || strcmp(x[i], "True") == 0 || strcmp(x[i], "true") == 0 ||
+               strcmp(x[i], "FALSE") == 0 || strcmp(x[i], "False") == 0 || strcmp(x[i], "false") == 0;
+  }
+
+  for (int k = 0; say && k < say->n_levels; k++) {
+    const mi_strs_t *lev = &say->levels[k].levels;
+    if (strcmp(say->levels[k].column, name) != 0 || !lev->n) continue;
+    mi_match_names(lev->s, lev->n, lev->s, lev->n, &at);
+    for (int l = 0; l < lev->n; l++)
+      if (at[l] != l) mi_input_error(src->arg, NULL, "%s: column \"%s\" is given the level \"%s\" twice.", src->label, name, lev->s[l]);
+    mi_match_names(x, n, lev->s, lev->n, &at);
+    for (int i = 0; i < n; i++) {
+      if (na[i]) { at[i] = -1; continue; }
+      if (at[i] < 0)
+        mi_input_error(src->arg, NULL, "%s: column \"%s\" has the value \"%s\", which is not among the levels given for it.", src->label, name, x[i]);
+    }
+    return factor_of(at, n, lev->s, lev->n);
+  }
+
+  int categorical = say && among(name, say->categorical.s, say->categorical.n) >= 0;
+  int numeric     = !categorical && say && among(name, say->numeric.s, say->numeric.n) >= 0;
+  if (!categorical && !numeric && t->types) {
+    categorical = is_any(t->types[j], "categorical", "categorical");
+    numeric     = is_any(t->types[j], "numeric",     "numeric");
+  }
+  if (numeric && !all_num)
+    mi_input_error(src->arg, NULL, "%s: column \"%s\" has \"%s\", which is not a number. If it means a missing value, say so with --data.missing.",
+                   src->label, name, x[first_text]);
+  if (numeric || (!categorical && all_num && !all_na)) return numbers_in(x, na, n);
+
+  if (!categorical && all_lgl && !all_na) {
+    mi_node *out = mi_node_new(NULL, MI_T_LOGICAL, (size_t) n);
+    for (int i = 0; i < n; i++) out->v.i[i] = na[i] ? MI_NA_INT : *x[i] == 'T' || *x[i] == 't';
+    return out;
+  }
+
+  // Categories that are numbers are in the order of the numbers.
+  if (categorical && all_num && !all_na) {
+    mi_match_names(x, n, x, n, &at);
+    place_t *lev = (place_t *) mi_alloc((size_t) n, sizeof(place_t));
+    int      m   = 0, *rank = (int *) mi_alloc((size_t) n, sizeof(int));
+    for (int i = 0; i < n; i++) if (!na[i] && at[i] == i) { lev[m].x = cell_number(x[i]); lev[m++].at = i; }
+    qsort(lev, (size_t) m, sizeof(place_t), by_number);
+    const char **levels = (const char **) mi_alloc((size_t) m, sizeof(const char *));
+    for (int k = 0; k < m; k++) { levels[k] = x[lev[k].at]; rank[lev[k].at] = k; }
+    for (int i = 0; i < n; i++) at[i] = na[i] ? -1 : rank[at[i]];
+    return factor_of(at, n, levels, m);
+  }
+
+  mi_node *out = mi_node_new(NULL, MI_T_STRING, (size_t) n);
+  for (int i = 0; i < n; i++) out->v.s[i] = na[i] ? NULL : x[i];
+  return out;
+}
+
+static const char *names_text (const char *const *s, int n) {
+  size_t len = 1;
+  for (int k = 0; k < n; k++) len += strlen(s[k]) + 2;
+  char *out = (char *) mi_alloc(len, 1), *at = out;
+  for (int k = 0; k < n; k++) { if (k) { *at++ = ','; *at++ = ' '; } size_t m = strlen(s[k]); memcpy(at, s[k], m); at += m; }
+  *at = '\0';
+  return out;
+}
+
+// The columns from `from` to `to` - 1.
+static mi_node *columns_of (const mi_text_table_t *t, int from, int to, const mi_column_types_t *say, const mi_source_t *src) {
+  int          n   = t->n_rows;
+  const char **at  = (const char **) mi_alloc((size_t) n, sizeof(const char *));
+  const char **x   = (const char **) mi_alloc((size_t) n, sizeof(const char *));
+  char        *na  = (char *) mi_alloc((size_t) n, 1);
+  mi_node     *out = mi_node_new(NULL, MI_T_LIST, (size_t) (to - from));
+  for (int i = 0; i < n; i++) at[i] = t->cells[i];
+  for (int j = 0; j < to; j++) {
+    for (int i = 0; i < n; i++) {
+      if (j) at[i] = next_field(at[i]);
+      x[i] = at[i];
+    }
+    if (j >= from) out->v.list[j - from] = column_of(t, j, x, na, say, src);
+  }
+  return out;
+}
+
+mi_node *mi_table_text_data (const mi_text_table_t *t, const mi_column_types_t *say, const mi_source_t *src) {
+
+  // (One set of types serves every metadata table of a call.)
+  for (int k = 0; say && k < say->categorical.n + say->numeric.n + say->n_levels; k++) {
+    int         j    = k - say->categorical.n, l = j - say->numeric.n;
+    const char *name = j < 0 ? say->categorical.s[k] : l < 0 ? say->numeric.s[j] : say->levels[l].column;
+    if (among(name, t->columns, t->n_cols) < 0)
+      BAD("has no column \"%s\", whose type is given. Its columns: %s.", name, names_text(t->columns, t->n_cols));
+  }
+  mi_node *df = columns_of(t, 0, t->n_cols, say, src);
+  mi_node_set_attr(NULL, df, "names",     mi_node_wrap(NULL, MI_T_STRING, t->columns, (size_t) t->n_cols));
+  mi_node_set_attr(NULL, df, "row.names", mi_node_wrap(NULL, MI_T_STRING, t->ids, (size_t) t->n_rows));
+  mi_node_set_attr(NULL, df, "class",     mi_node_string(NULL, "data.frame"));
+  return df;
+}
+
+mi_node *mi_table_text_values (const mi_text_table_t *t, const char *part, const mi_source_t *src) {
+  int j = part ? among(part, t->columns, t->n_cols) : t->n_cols == 1 ? 0 : -1;
+  if (j < 0)
+    mi_input_error(src->arg, NULL, "%s: %s. Its columns: %s.", src->label,
+                   part ? mi_text("the table \"%s\" has no column \"%s\"", src->file, part)
+                        : mi_text("name the column to use, as in \"@%s::%s\"", src->file, t->columns[0]),
+                   names_text(t->columns, t->n_cols));
+  mi_node *x = columns_of(t, j, j + 1, NULL, src)->v.list[0];
+  mi_node_set_attr(NULL, x, "names", mi_node_wrap(NULL, MI_T_STRING, t->ids, (size_t) t->n_rows));
   return x;
 }
 
@@ -430,8 +627,71 @@ static const mi_node *text_attr (const mi_node *x, const char *name, size_t n) {
   return a && a->type == MI_T_STRING && a->n == n ? a : NULL;
 }
 
-int mi_out_result_table (const mi_out_t *out, const mi_node *x, int square) {
+// A data frame, but for one whose rows have names of their own.
+static int out_frame (const mi_out_t *out, const mi_node *x) {
 
+  const mi_node *rows = mi_node_attr(x, "row.names"), *names = mi_node_attr(x, "names");
+  if (!rows || rows->type != MI_T_INTEGER || !names) return 0;
+  size_t        n    = (size_t) mi_df_rows(x);
+  const char ***text = (const char ***) mi_alloc(x->n + 1, sizeof(char **));
+  for (size_t j = 0; j < x->n; j++) {
+    const mi_node *c = x->v.list[j];
+    if (c->n != n || c->type == MI_T_LIST || c->type == MI_T_NULL) return 0;
+    text[j] = mi_is_numeric(c) ? NULL : mi_labels(c);
+  }
+  for (size_t j = 0; j < x->n; j++) { if (j) mi_out(out, "\t"); out_plain(out, names->v.s[j]); }
+  mi_out(out, "\n");
+  for (size_t i = 0; i < n; i++) {
+    for (size_t j = 0; j < x->n; j++) {
+      if (j) mi_out(out, "\t");
+      if (text[j]) out_plain(out, text[j][i]); else out_value(out, x->v.list[j], i);
+    }
+    mi_out(out, "\n");
+  }
+  return 1;
+}
+
+static int is_frame (const mi_node *x) {
+  return x && x->type == MI_T_LIST && mi_node_inherits(x, "data.frame");
+}
+
+// result_parts(), and as.data.frame()'s choice of one.
+const mi_node *mi_result_part (const mi_node *x, const char *part) {
+
+  if (!part || !is_frame(x) || strcmp(part, "matrix") == 0) return x;
+  const mi_node *info = mi_node_attr(x, ".mieco"), *kind = mi_node_get(info, "kind"), *fn = mi_node_get(info, "fn"), *split = NULL;
+  const char    *can = NULL, *main = NULL, *all = "";
+  for (size_t k = 0; kind && kind->type == MI_T_STRING && k < kind->n; k++) {
+    if (!can) can = mi_words_of(MI_PARTS, kind->v.s[k]);
+    if (strcmp(kind->v.s[k], "split") == 0) split = mi_node_attr(x, "split");
+  }
+  for (size_t k = 0; split && fn && fn->type == MI_T_STRING && MI_SPLIT_FNS[k].fn; k++)
+    if (strcmp(MI_SPLIT_FNS[k].fn, fn->v.s[0]) == 0) main = MI_SPLIT_FNS[k].main;
+  if (!main && can) main = mi_word(can, 0);
+
+  // The own table, those among the attributes, and the levels of a split.
+  int            n   = 0;
+  const mi_node *hit = NULL;
+  for (int k = -1; k < 0 || (can && mi_word(can, k)); k++) {
+    const char    *name = k < 0 ? main : mi_word(can, k);
+    const mi_node *own  = k < 0 ? x : mi_node_attr(x, name);
+    if (!name || !is_frame(own) || (k >= 0 && main && strcmp(name, main) == 0)) continue;
+    all = mi_text("%s%s\"%s\"", all, n++ ? ", " : "", name);
+    if (strcmp(name, part) == 0) hit = own;
+  }
+  if (split) {
+    all = mi_text("%s%s\"levels\"", all, n++ ? ", " : "");
+    if (strcmp(part, "levels") == 0) hit = mi_node_get(split, "levels");
+  }
+  if (hit) return hit;
+  if (n > 1) mi_input_error("part", NULL, "This result has no part \"%s\". Its parts: %s.", part, all);
+  mi_input_error("part", NULL, "This result has one table, so it has no part \"%s\": leave `part` out.", part);
+}
+
+int mi_out_result_table (const mi_out_t *out, const mi_node *x, const char *part) {
+
+  int square = part && strcmp(part, "matrix") == 0;
+  if (is_frame(x) && !square) return out_frame(out, x);
   if (x->type != MI_T_DOUBLE && x->type != MI_T_INTEGER) return 0;
   const mi_node *kind   = mi_node_get(mi_node_attr(x, ".mieco"), "kind"), *method = text_attr(x, "method", 1);
   const char    *what   = kind && kind->type == MI_T_STRING && kind->n ? kind->v.s[0] : NULL;
@@ -473,12 +733,13 @@ int mi_out_result_table (const mi_out_t *out, const mi_node *x, int square) {
   }
 
   // The other values that the result holds per pair.
-  static const char *const OTHER[] = { "Size", "Labels", "Diag", "Upper", "method", "call", "class", ".mieco" };
+  // (`order` is of the items, of which three have as many as they have pairs.)
+  static const char *const OTHER[] = { "Size", "Labels", "Diag", "Upper", "method", "call", "order", "class", ".mieco" };
   const char *name = metric && strcmp(metric, "item1") != 0 && strcmp(metric, "item2") != 0 ? metric : "distance";
   int        *more = (int *) mi_alloc((size_t) x->n_attr + 1, sizeof(int)), n_more = 0;
   for (int a = 0; a < x->n_attr && n >= 2; a++) {
     int own = strcmp(x->attr_name[a], name) == 0;
-    for (int k = 0; k < 8; k++) own |= strcmp(x->attr_name[a], OTHER[k]) == 0;
+    for (int k = 0; k < 9; k++) own |= strcmp(x->attr_name[a], OTHER[k]) == 0;
     const mi_node *v = x->attr[a];
     if (!own && mi_is_numeric(v) && !mi_node_attr(v, "dim") && v->n == x->n) more[n_more++] = a;
   }

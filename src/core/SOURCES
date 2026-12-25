@@ -88,6 +88,7 @@ frame_vectors.c
 geo_dist.c
 geo_geodesic.c
 gower.c
+gzip.c
 halla.c
 hclust.c
 hclust_cut.c
@@ -120,6 +121,9 @@ metagenomeseq.c
 metrics.c
 mirkat.c
 moran_i.c
+moxi_lib.c
+moxi_read.c
+moxi_zstd.c
 mrpp.c
 nb_glm.c
 nestedness.c

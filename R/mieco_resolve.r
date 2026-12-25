@@ -320,6 +320,7 @@ rule_holds <- function (c, v, info = list(), value = NULL) {
   # `max_levels` are of an outcome that may be numbers); not one number
   # (such as alpha_power()'s number of groups) as a sample's value.
   n_lev <- function (numbers = TRUE) {
+    if (inherits(v, 'mieco_supplied')) return (NA_integer_)  # not known here
     if (is.character(v) && length(v) == 1L) {
       col <- info$columns[[v]]
       if (numbers && identical(col$class, 'numeric') && !is.null(col$n_distinct)) return (col$n_distinct)

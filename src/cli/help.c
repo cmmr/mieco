@@ -1,7 +1,8 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// The help: cli_help() and cli_help_function() (R/cli_help.r).
+// What describes the functions: cli_help() and cli_help_function()
+// (R/cli_help.r), and cli_schema() (R/cli_run.r).
 
 #include "cli.h"
 
@@ -13,6 +14,7 @@ static const char USAGE[] =
   "  mieco <function> --help                   Its arguments.\n"
   "  mieco run <call.json> [--argument ...]    Run a recorded call again.\n"
   "  mieco check <function> [--argument ...]   Check a call without running it.\n"
+  "  mieco schema [<function> ...]             Describe functions, as JSON.\n"
   "  mieco --version\n";
 
 static const char FLAGS[] =
@@ -26,13 +28,18 @@ static const char FLAGS[] =
   "  --cpus <n>              The number of threads.\n"
   "  --null <argument ...>   Give these arguments as NULL.\n"
   "  --messages json         Errors and warnings as JSON, one per line.\n"
-  "  --tree.underscores      Keep the \"_\" of unquoted names in a tree.\n"
+  "  --data.categorical <column ...>, --data.numeric <column ...>,\n"
+  "  --data.levels <column> <level ...>, --data.missing <text ...>\n"
+  "                          How to read the columns of metadata.\n"
+  "  --tree.underscores      Keep the \"_\" of unquoted names in a tree.\n";
+
+static const char SAMPLES[] =
   "\n"
-  "For the table of counts:\n"
+  "For a table of counts:\n"
   "  --samples rows|columns  Where the samples are in a count table written as\n"
   "                          text. Default: columns, with the features in rows.\n"
-  "                          BIOM's text tables and result files say it\n"
-  "                          themselves.\n";
+  "                          BIOM's text tables, moxi files and result files\n"
+  "                          say it themselves.\n";
 
 // Characters, not bytes.
 static size_t width_of (const char *s, size_t n) {
@@ -66,8 +73,9 @@ void cli_help (void) {
   mi_out(&out, USAGE);
   mi_out(&out, "\n");
   mi_out(&out, FLAGS);
-  static const char *const HEAD[] = { "\nAlpha diversity:\n", "\nBeta diversity:\n" };
-  for (int kind = KIND_ALPHA; kind <= KIND_DIST; kind++) {
+  mi_out(&out, SAMPLES);
+  static const char *const HEAD[] = { "\nAlpha diversity:\n", "\nBeta diversity:\n", "\nTests of alpha diversity:\n" };
+  for (int kind = KIND_ALPHA; kind <= KIND_TEST; kind++) {
     const char *all = "";
     for (const cli_fn_t *fn = CLI_FNS; fn->name; fn++) if (fn->kind == kind) all = mi_text("%s %s", all, fn->name);
     mi_out(&out, HEAD[kind]);
@@ -88,7 +96,7 @@ static const char *number_of (double x) {
 void cli_help_function (const cli_fn_t *fn) {
 
   // What stands for an argument's value, by P_*.
-  static const char *const PLACES[] = { "table", "tree", "distances", "choice", "integer", "number", "true|false" };
+  static const char *const PLACES[] = { "table", "table", "tree", "distances", "table", "choice", "integer", "number", "true|false", "column", "level" };
   cli_file_t *f   = cli_create("-");
   mi_out_t    out = cli_out(f);
 
@@ -106,8 +114,8 @@ void cli_help_function (const cli_fn_t *fn) {
   for (int files = 1; files >= 0; files--)
     for (int k = 0; k < fn->n_params; k++) {
       const cli_param_t *p = &CLI_PARAMS[fn->params[k]];
-      if ((p->type <= P_DIST) != files) continue;
-      mi_out(&out, mi_text("  --%s <%s%s>%s\n", p->name, PLACES[p->type], !p->one && p->type >= P_CHOICE && p->type != P_LOGICAL ? " ..." : "",
+      if (IS_FILE(p) != files) continue;
+      mi_out(&out, mi_text("  --%s <%s%s>%s\n", p->name, PLACES[p->type], p->max_n != 1 && !IS_FILE(p) && p->type != P_LOGICAL && p->type != P_SAMPLES ? " ..." : "",
                            p->required ? "  (required)" : ""));
       wrap(&out, p->desc, 6);
 
@@ -127,12 +135,59 @@ void cli_help_function (const cli_fn_t *fn) {
       if (hi)       note = mi_text("%s%s%s %s", note, lo ? ", " : "", p->below_max ? (lo ? "less than" : "Less than") : (lo ? "at most" : "At most"), number_of(p->max));
       if (lo || hi) note = mi_text("%s. ", note);
       if (p->dflt)  note = mi_text("%sDefault: %s.", note, p->dflt);
+      if (p->type == P_SAMPLES) note = mi_text("%s%sOr a file: @file.", note, *note ? " " : "");
       if (p->type == P_COUNTS) note = "As a table of text: samples in columns, unless --samples is rows.";
       if (*note) wrap(&out, note, 6);
     }
 
-  if (fn->kind == KIND_DIST) mi_out(&out, "\nTables (--part): matrix.\n");
+  if (fn->parts) mi_out(&out, mi_text("\nTables (--part): %s.\n", cli_listed(fn->parts)));
   mi_out(&out, "\n");
   mi_out(&out, FLAGS);
+  if (cli_param(fn, "counts")) mi_out(&out, SAMPLES);
+  cli_close(f);
+}
+
+
+//======================================================
+// `mieco schema`: the entry of one function, or an
+// object of several, or of all.
+//======================================================
+void cli_schema (char *const *words, int n) {
+
+  for (int k = 0; k < n; k++) if (*words[k] == '-') mi_input_error(NULL, NULL, "`mieco schema` takes the names of functions, and no flags.");
+  int n_all = 0;
+  while (CLI_FNS[n_all].name) n_all++;
+  const cli_fn_t **fns = (const cli_fn_t **) mi_alloc((size_t) (n ? n : n_all), sizeof(const cli_fn_t *));
+  for (int k = 0; k < n; k++) fns[k] = cli_function(words[k]);
+  if (!n) for (n = 0; n < n_all; n++) fns[n] = &CLI_FNS[n];
+
+  size_t       len;
+  char        *text  = mi_gunzip((const char *) CLI_SCHEMA, CLI_SCHEMA_LEN, &len), *at = text;
+  const char **entry = (const char **) mi_alloc((size_t) n_all, sizeof(const char *));
+  for (int k = 0; k < n_all; k++) {
+    entry[k] = at;
+    at      += strcspn(at, "\036");
+    *at++    = '\0';
+  }
+
+  cli_file_t *f   = cli_create("-");
+  mi_out_t    out = cli_out(f);
+  if (n == 1) mi_out(&out, entry[fns[0] - CLI_FNS]);
+  else {
+    mi_out(&out, "{");
+    for (int k = 0; k < n; k++) {
+      mi_out(&out, mi_text("%s\n  \"%s\": ", k ? "," : "", fns[k]->name));
+      // (Its lines, a step further in.)
+      for (const char *s = entry[fns[k] - CLI_FNS]; ; ) {
+        size_t m = strcspn(s, "\n");
+        out.put(out.ctx, s, m);
+        s += m;
+        if (!*s++) break;
+        mi_out(&out, "\n  ");
+      }
+    }
+    mi_out(&out, "\n}");
+  }
+  mi_out(&out, "\n");
   cli_close(f);
 }

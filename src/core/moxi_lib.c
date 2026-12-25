@@ -1,11 +1,12 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 
-// The reader of moxi files, for read_moxi(): moxi's C library, in src/moxi/,
-// unmodified but for `# nocov` comments (data-raw/sync_moxi.r copies it and
-// adds them; see inst/COPYRIGHTS). R compiles only the files directly in src/,
-// so its parts are compiled by moxi_lib.c, moxi_zstd.c and moxi_glue.c, without
-// the writer, which mieco doesn't use.
+// The reader of moxi files: moxi's C library, in src/core/moxi/, unmodified but
+// for `# nocov` comments (data-raw/sync_moxi.r copies it and adds them; see
+// inst/COPYRIGHTS). Only the files directly in src/core/ are compiled, so its
+// parts are by moxi_lib.c and moxi_zstd.c, without the writer, which mieco
+// doesn't use. moxi_read.c makes nodes of a file's contents, for every binding,
+// and src/moxi_glue.c R's lists of them, for read_moxi().
 
 #define MOXI_NO_WRITER
 

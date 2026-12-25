@@ -62,13 +62,13 @@ as \code{NULL}. Text is never split or evaluated. A formula is text:
 An argument that is an R object takes a file: a count table, metadata or
 distances as tab-separated text, a moxi file (\code{\link[=read_moxi]{read_moxi()}}; \code{file::matrix}
 names one of its matrices), a tree in Newick format, or a result file that
-an earlier command wrote. Where an argument also takes column names or
+an earlier command wrote. Any of them may be gzipped. Where an argument also takes column names or
 other values, a file is written \verb{@file}, and \verb{@file::column} is one of its
 columns. The first column of a table holds the names of its rows.
 
 A count table written as text has its features in rows and its samples in
 columns, as sequencing pipelines and BIOM write them; \verb{--samples rows} says
-that its samples are in rows. (A matrix given to the R functions has them
+that its samples are in rows. A last column named \code{taxonomy} or \verb{Consensus Lineage} is left out when the samples are in columns. (A matrix given to the R functions has them
 in rows. The program turns the table, and has no \code{--margin}.) A table that
 is written back, such as rarefied counts, has its samples where the input
 had them. Metadata has a row per sample, as have tables of alpha diversity

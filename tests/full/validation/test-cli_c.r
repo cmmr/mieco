@@ -13,7 +13,7 @@ if (!nzchar(CLI_C)) exit_file('MIECO_CLI does not name the program in C')
 set.seed(20261225)
 dir <- tempfile('cli_c')
 dir.create(dir)
-fns   <- native_functions()
+fns   <- Filter(function (fn) 'counts' %in% names(cli_specs(fn)), native_functions())
 norms <- list_norms('id')
 
 for (round in 1:3) {
@@ -46,6 +46,37 @@ for (round in 1:3) {
   for (m in list_metrics('beta', 'id'))  expect_both(dir, c('beta_div',  '--counts', 'whole.tsv', '--metric', m, '--tree', 't.nwk', '--result', '-'))
 }
 
+# The tests of alpha diversity: random metadata, with missing values, groups of
+# every type and size, and random flags, most of them valid.
+one <- function (x) sample(x, 1L)
+for (i in 1:1500) {
+  fn   <- one(c('alpha_wilcoxon', 'alpha_ttest', 'alpha_kruskal'))
+  n    <- sample(4:24, 1L)
+  ids  <- paste0('S', seq_len(n))
+  gaps <- function (x, p = 0.05) replace(x, stats::runif(length(x)) < p, one(c('', 'NA')))
+  x    <- matrix(round(stats::rnorm(2L * n, 3), one(0:3)), n, dimnames = list(ids, c('shannon', 'chao1')))[, seq_len(one(1:2)), drop = FALSE]
+  if (stats::runif(1) < 0.2) x[sample(length(x), 1L)] <- NA
+  k    <- one(2:4)
+  meta <- cbind(
+    two = gaps(sample(c('b', 'a'), n, TRUE)), many = gaps(sample(c('x', 'Y', '\u00e9', '10')[seq_len(k)], n, TRUE)), num = gaps(sample(c('10', '2', '1.5', '2.0'), n, TRUE)), lgl = gaps(sample(c('TRUE', 'false'), n, TRUE)),
+    block = gaps(sample(c('u', 'v', 'w'), n, TRUE), 0.02), subject = gaps(rep(paste0('p', seq_len(n)), each = 2L, length.out = n), 0.02), pair = rep(c('a', 'b'), length.out = n) )
+  rows <- sample(c(ids, if (stats::runif(1) < 0.3) 'S99'))
+  if (stats::runif(1) < 0.05) rows <- rows[-1L]
+  cli_put_file(dir, 'x.tsv', cli_table_lines(x))
+  cli_put_file(dir, 'm.tsv', c(paste(c('id', colnames(meta)), collapse = '\t'), paste(rows, apply(meta[pmin(match(rows, ids, 1L), n), , drop = FALSE], 1L, paste, collapse = '\t'), sep = '\t')))
+  g    <- one(c('two', 'many', 'num', 'lgl', 'pair'))
+  both <- g %in% c('two', 'pair')
+  words <- c(fn, '--x', 'x.tsv', '--data', 'm.tsv', '--groups', g, '--messages', 'json',
+    if (g == 'num' && stats::runif(1) < 0.5) c('--data.categorical', 'num'), if (g == 'many' && stats::runif(1) < 0.2) c('--data.levels', 'many', '10', 'x', 'Y'),
+    if (stats::runif(1) < (if (both) 0.2 else 0.6)) c('--pairwise', if (stats::runif(1) < 0.3) c('--p_adjust', one(c('BH', 'none', 'hommel', 'b')))),
+    if (fn != 'alpha_kruskal' && !both && stats::runif(1) < 0.4) c('--contrast', one(c('x', '10', '2', 'TRUE')), if (stats::runif(1) < 0.7) one(c('Y', '1.5', 'FALSE', 'x'))),
+    if (fn != 'alpha_kruskal' && stats::runif(1) < 0.3) c('--subjects', one(c('subject', 'block'))), if (fn == 'alpha_wilcoxon' && stats::runif(1) < 0.3) c('--strata', 'block', if (stats::runif(1) < 0.5) c('--strata_method', one(c('coin', 'within', 'van_elteren')))),
+    if (fn == 'alpha_ttest' && stats::runif(1) < 0.3) '--var_equal', if (fn == 'alpha_kruskal' && stats::runif(1) < 0.2) c('--posthoc', one(c('dunn', 'kruskal'))),
+    if (stats::runif(1) < 0.3) c('--split', one(c('block', 'two', 'many', 'num', 'subject')), if (stats::runif(1) < 0.3) c('--split_adjust', 'level')), if (stats::runif(1) < 0.1) c('--data.missing', 'NA', 'u'),
+    '--out', 'new.tsv', '--result', 'new.json' )
+  expect_both(dir, words)
+}
+
 # Files with a few bytes changed: the same outcome in both. (What a file is
 # says its first letter: a table or a tree that is no longer one is refused in
 # words of its own.)
@@ -64,5 +95,18 @@ for (i in 1:600) {
   # (R reads a tree only when it begins with "(" or "[".)
   if (kind == 'nwk' && !rawToChar(b[[1L]]) %in% c('(', '[')) next
   expect_both(dir, words)
+}
+
+# Moxi files and gzipped ones, damaged likewise.
+moxi <- cli_read_bytes(system.file('extdata', 'example.moxi', package = 'mieco'))
+gz   <- cli_unbase64(CLI_GZ)
+for (i in 1:600) {
+  b <- list(moxi, gz)[[1L + i %% 2L]]
+  for (k in seq_len(sample(2L, 1L))) {
+    at <- sample(9:length(b), 1L)
+    b  <- switch(sample(3L, 1L), replace(b, at, as.raw(sample(0:255, 1L))), b[-at], utils::head(b, at))
+  }
+  cli_put_file(dir, 'bad.dat', b)
+  expect_both(dir, c('observed', '--counts', 'bad.dat', '--result', '-', '--messages', 'json'))
 }
 unlink(dir, recursive = TRUE)

@@ -96,14 +96,14 @@ static int     n_otus;
 // Abundance-based Coverage Estimator (Chao & Lee 1992)
 //======================================================
 
-static int     ace_cutoff;
+static int     ace_cutoff;           // The first count that is not rare.
 static double *ace_rare_nnz_k_mtx;
 
 static void *ace(void *arg) {
   
   int     thread_i       = ((worker_t *)arg)->i;
   int     cutoff         = ace_cutoff;
-  double *rare_nnz_k_vec = ace_rare_nnz_k_mtx + (thread_i * cutoff);
+  double *rare_nnz_k_vec = ace_rare_nnz_k_mtx + (size_t) thread_i * (size_t) cutoff;
   
   FOREACH_SAMPLE(
     
@@ -111,7 +111,7 @@ static void *ace(void *arg) {
     double rare_sum  = 0;
     double rare_nnz  = 0;
     
-    memset(rare_nnz_k_vec, 0, cutoff * sizeof(double));
+    memset(rare_nnz_k_vec, 0, (size_t) cutoff * sizeof(double));
     
     // A count below 0, or one that is not a number, has no place among
     // the counts of counts: the sample's estimate is then NaN. (It used
@@ -136,7 +136,7 @@ static void *ace(void *arg) {
     ); // FOREACH_VAL
     
     for (int k = 1; k < cutoff; k++)
-      result += k * (k - 1) * rare_nnz_k_vec[k];
+      result += (double) k * (k - 1) * rare_nnz_k_vec[k];
     
     double p = (1 - (rare_nnz_k_vec[1] / rare_sum));
     
@@ -150,11 +150,22 @@ static void *ace(void *arg) {
   return NULL;
 }
 
-static pthread_func_t ace_setup(int n_threads, double param) {
+static pthread_func_t ace_setup(int n_threads, double param, int nnz) {
   
-  ace_cutoff         = (int) param + 1;
+  // A cutoff above every count leaves them all rare, as one just above the
+  // largest does: so the workspace is never larger than the data ask for,
+  // and a cutoff of 2^31 - 1 is no overflow. (1 is in it always.)
+  double most = 1;
+  for (int k = 0; k < nnz; k++) {
+    double x = ceil(val_vec[k]);
+    if (x > most) most = x;   // (Not when x is NaN.)
+  }
+  double cutoff = fmin(param, most) + 1;
+  if (cutoff > INT_MAX) cutoff = INT_MAX;
+  
+  ace_cutoff         = (int) cutoff;
   otu_vec            = maybe_free_one(otu_vec);
-  ace_rare_nnz_k_mtx = safe_malloc(n_threads * ace_cutoff * sizeof(double));
+  ace_rare_nnz_k_mtx = safe_malloc((size_t) n_threads * (size_t) ace_cutoff * sizeof(double));
   
   return ace;
 }
@@ -953,7 +964,7 @@ void alpha_div(
   // void * (*adiv_func)(void *) = NULL;
   pthread_func_t adiv_func = NULL;
   switch (algorithm) {
-    case ADIV_ACE:         adiv_func = ace_setup(n_threads, param); break;
+    case ADIV_ACE:         adiv_func = ace_setup(n_threads, param, em->nnz); break;
     case ADIV_BERGER:      adiv_func = berger;                 break;
     case ADIV_BRILLOUIN:   adiv_func = brillouin;              break;
     case ADIV_CHAO1:       adiv_func = chao1_setup(param);     break;

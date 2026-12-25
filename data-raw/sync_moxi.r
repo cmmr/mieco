@@ -1,12 +1,12 @@
-# Copies moxi's reader from a checkout of github.com/cmmr/moxi into src/moxi/:
-# the C library, the decoder of the Zstandard library it bundles, and the file
-# that turns a moxi file into R lists. src/moxi_lib.c, src/moxi_zstd.c and
-# src/moxi_glue.c compile them. The copies differ from moxi's files only in the
+# Copies moxi's reader from a checkout of github.com/cmmr/moxi: into
+# src/core/moxi/ the C library and the decoder of the Zstandard library it
+# bundles, and into src/moxi/ the file that turns a moxi file into R lists.
+# src/core/moxi_lib.c, src/core/moxi_zstd.c and src/moxi_glue.c compile them. The copies differ from moxi's files only in the
 # comments that this script adds at the end of some lines: covr's markers
 # (`# nocov`) for the lines that no test of read_moxi() can reach, listed in
 # `unreached` below. Lines keep their numbers.
 # Zstandard's decoder and its two headers are in moxi's zstd-decoder.tar.gz,
-# which becomes src/moxi/zstd.tar.gz and which src/Makevars unpacks when the
+# which becomes src/core/moxi/zstd.tar.gz and which src/Makevars unpacks when the
 # package is built.
 # Never edit the copies: change moxi, then run this from the package root:
 #
@@ -213,7 +213,7 @@ read_bytes <- function (path) if (file.exists(path)) readBin(path, 'raw', file.s
 differ <- character(0)
 for (to in names(files)) {
   src  <- read_bytes(file.path(from, files[[to]]))
-  copy <- file.path('src', 'moxi', to)
+  copy <- if (to == 'moxi_r_read.c') file.path('src', 'moxi', to) else file.path('src', 'core', 'moxi', to)
   if (is.null(src)) stop('There is no file ', file.path(from, files[[to]]))
   if (to %in% names(unreached)) src <- mark(src, unreached[[to]], to)
   if (identical(src, read_bytes(copy))) next
@@ -223,6 +223,6 @@ for (to in names(files)) {
   writeBin(src, copy)
 }
 
-cat(if (!length(differ)) 'src/moxi/ is up to date.\n'
+cat(if (!length(differ)) 'moxi\'s files are up to date.\n'
     else paste0(if (check) 'Differs: ' else 'Copied: ', differ, '\n'), sep = '')
 if (check && length(differ)) quit(status = 1L)

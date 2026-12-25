@@ -35,8 +35,18 @@ for (text in list(
 x <- core_text('.read_table', text = lines('id\ta\tb\tc', 'S1\t1\t2\t3', 'S2\t4\t5\t6'), turn = TRUE)
 expect_identical(x, matrix(1:6, 3, dimnames = list(c('a', 'b', 'c'), c('S1', 'S2'))))
 
-# (R's reader stops in matrix() here.)
-expect_error(core_text('.read_table', text = lines('id\ta', '#q2:types\tnumeric')), 'a header and no rows', class = 'mieco_input_error')
+same_matrix(lines('id\ta', '#q2:types\tnumeric'))
+same_matrix(lines('#OTU ID\ttaxonomy', 'F1\tk__A'))
+
+# Counts: a last column that is a taxonomy is no sample.
+for (text in c(lines('id\tS1\ttaxonomy', 'F1\t1\tk__A'), lines('id\tS1\tTaxonomy', 'F1\t1\t2'), lines('id\ttaxonomy\tS1', 'F1\t1\t2'), lines('id\tConsensus Lineage', 'F1\t1'), lines('#OTU ID\tS1\ttaxonomy', 'F1\t1\tk__A')))
+  for (side in c('rows', 'columns')) {
+    if (startsWith(text, '#') && side == 'rows') next
+    text_put(text)
+    r <- text_outcome(cli_read(list(file = text_file, samples = side), 'counts', 'x'))
+    attr(r, 'side') <- NULL
+    same_text(text_outcome(core_text('.read_table', text = text, as = 'counts', turn = side == 'columns', arg = 'x', label = '`x`', file = text_file)), r, paste(side, text))
+  }
 
 # Text that is none.
 byte <- function (...) { x <- rawToChar(as.raw(c(...))); Encoding(x) <- 'bytes'; x }
@@ -48,6 +58,49 @@ for (b in list(c(0x61, 0xff, 0x62), c(0xc0, 0x80), c(0xed, 0xa0, 0x80), c(0xf4, 
 same_text(core_text('.read_table', text = paste0('\ufeff', lines('id\ta', 'S1\t1'))), r_matrix(paste0('\ufeff', lines('id\ta', 'S1\t1'))), 'byte order mark')
 expect_error(core_text('.read_table'), '`text` must be a string', class = 'mieco_input_error')
 expect_error(core_text('.read_table', text = 1), '`text` must be a string', class = 'mieco_input_error')
+
+
+#------------------------------------------------------------------------------
+# Metadata: the columns' types, worked out or said.
+#------------------------------------------------------------------------------
+meta <- lines('id\tn\tx\tl\tc\te\tq\tk\t"Body ""Site"""', 'S1\t1\t1.5\tTRUE\ta\t\t"a b"\t10\t1e3', 'S2\tNA\t.5\tFalse\tNA\t\tb\t9\t2\r', 'S3\t-3\tInf\ttrue\t1\t\t"\t9.0\t3',
+              'S4\t9\tNaN\t\tND\t\tNA\t+1\t3')
+same_data(meta)
+for (say in list(
+  list(categorical = 'n'), list(categorical = c('n', 'x', 'k', 'c', 'e', 'l')), list(numeric = 'n'), list(numeric = c('e', 'x')), list(numeric = 'c'), list(numeric = 'c', missing = c('a', 'ND', '1')),
+  list(numeric = 'none'), list(categorical = 'nope', numeric = 'none'), list(missing = 'ND'), list(missing = c('ND', 'TRUE', '9')), list(levels = list(c = c('1', 'a', 'ND', 'z'))), list(levels = list(c = 'a')),
+  list(levels = list(c = c('a', 'b', 'a'))), list(levels = list(z = 'a')), list(levels = list(k = c('10', '9', '9.0', '+1'), l = c('TRUE', 'true', 'False')), categorical = 'k', numeric = 'k'),
+  list(categorical = c('k', 'n'), numeric = 'n') ))
+  do.call(same_data, c(list(meta), say))
+q2 <- lines('id\ta\tb\tc', '#q2:types\tcategorical\tNumeric\tother', 'S1\t10\t3\t1', 'S2\t9\t4\t2')
+same_data(q2)
+same_data(q2, numeric = 'a', categorical = 'c')
+same_data(sub('3', 'x', q2))
+for (text in list(lines('id\ta', 'S1\t2147483648'), lines('id\ta', 'S1\t1.0', 'S2\t2'), lines('id\ta\ta', 'S1\t1\t2'), lines('id\ta', '#q2:types\tnumeric'), lines('id\t.sample', 'S1\tA'), '')) same_data(text)
+expect_error(core_text('.read_table', text = meta, as = 'data', levels = 'a'), '`levels` must be a list', class = 'mieco_input_error')
+expect_error(core_text('.read_table', text = meta, as = 'data', categorical = 1), '`categorical` must be strings', class = 'mieco_input_error')
+same_values(lines('id\tv', 'S1\tx', 'S2\ty'))
+same_values(meta)
+same_values(meta, 'n')
+same_values(meta, 'l')
+same_values(meta, 'zz')
+same_values(q2, 'a')
+
+
+#------------------------------------------------------------------------------
+# Moxi files.
+#------------------------------------------------------------------------------
+example <- system.file('extdata', 'example.moxi', package = 'mieco')
+same_moxi(example, '16s')
+edge <- file.path('..', 'expected', 'read_moxi.moxi')
+for (k in c('part', 'missing', 'whole', 'fraction', 'present', 'genes')) same_moxi(edge, k)
+for (k in c('counts', 'present', 'float', 'large')) same_moxi(file.path('..', 'expected', 'read_moxi_types.moxi'), k)
+expect_identical(core_text('.read_moxi', file = example)$matrix, '16s')
+expect_error(core_text('.read_moxi', file = edge), 'has 8 matrices and names none to use', class = 'mieco_input_error')
+expect_error(core_text('.read_moxi', file = edge, matrix = 'zz'), '`file` has no matrix "zz"', class = 'mieco_input_error')
+expect_error(core_text('.read_moxi', file = edge, matrix = 'distance'), 'is a table of "sample" by "sample". It must have the samples on one side', fixed = TRUE, class = 'mieco_input_error')
+expect_error(core_text('.read_moxi', file = 'nofile.moxi'), 'Can\'t read `file` ("nofile.moxi")', fixed = TRUE, class = 'mieco_input_error')
+expect_error(core_text('.read_moxi'), '`file` must be a string', class = 'mieco_input_error')
 
 
 #------------------------------------------------------------------------------
@@ -150,7 +203,7 @@ for (square in c(FALSE, TRUE)) {
   same_table(bray(ex_counts, pairs = 1:2), 'dist, missing values', square)
   same_table(bray(ex_counts[1:2, ]), 'dist, one pair', square)
 }
-odd <- bray(ex_counts[1:3, ], clust = 'average')  # (As many samples as pairs: `order` counts as a value.)
+odd <- bray(ex_counts[1:3, ], clust = 'average')  # (As many samples as pairs: `order` is no value of a pair.)
 attr(odd, 'p') <- c(1.5, NA, 0)
 attr(odd, 'Labels') <- c('a\tb', 'c\nd', NA)
 same_table(odd, 'dist, more values')
@@ -159,3 +212,16 @@ expect_error(core_text('.write_table', x = structure(1, .mieco = list(kind = 'ot
 expect_error(core_text('.write_table', x = 1), 'has no table')
 expect_error(core_text('.write_table', x = structure(1, Size = 5L, .mieco = list(kind = 'dist'))), 'has no table')
 expect_error(core_text('.write_table'), '`x` is missing')
+
+# Tables of tests, each part, and the levels of a split.
+g    <- c('a', 'b', 'a', 'b', 'a', 'b', 'a', 'b', 'a', 'b')
+v    <- cbind(shannon = c(1, 5, 2, 6, 3, 7, 2.5, 9, 3.5, 6.5), other = c(3, 1, NA, 1, 5, 9, 2, 6, 5, 3))
+part <- function (x, part) paste(cli_table_text(cli_table(x, part)), collapse = '')
+k    <- suppressWarnings(alpha_kruskal(v, g, pairwise = TRUE))
+s    <- suppressWarnings(alpha_kruskal(v, g, pairwise = TRUE, split = rep(1:3, c(4, 4, 2))))
+for (p in c('tests', 'pairwise'))           same_text(core_text('.write_table', x = k, part = p), part(k, p), p)
+for (p in c('tests', 'pairwise', 'levels')) same_text(core_text('.write_table', x = s, part = p), part(s, p), p)
+same_table(k, 'alpha_kruskal()')
+same_table(suppressWarnings(alpha_ttest(v, g, split = rep(as.Date('2024-01-01') + 0:1, each = 5))), 'a split by dates')
+expect_error(core_text('.write_table', x = k, part = 'levels'), 'has no part "levels". Its parts: "tests", "pairwise".', fixed = TRUE, class = 'mieco_input_error')
+expect_error(core_text('.write_table', x = suppressWarnings(alpha_ttest(v, g)), part = 'x'), 'has one table, so it has no part "x"', class = 'mieco_input_error')

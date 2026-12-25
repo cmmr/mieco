@@ -1,26 +1,27 @@
 PKG_LIBS = -lpthread
 
-# Zstandard's decoder is in moxi/zstd.tar.gz, unmodified. It is unpacked to
-# compile moxi_zstd.o, which holds it, and moxi_lib.o, which uses zstd.h, and
+# Zstandard's decoder is in core/moxi/zstd.tar.gz, unmodified. It is unpacked
+# to compile moxi_zstd.o, which holds it, and moxi_lib.o, which uses zstd.h, and
 # is removed again once the library is linked. No other file needs it, and
 # nothing depends on the unpacked files, so a second run of make does nothing.
 all: $(SHLIB) zstd-clean
 
-moxi_zstd.o: moxi/zstd.tar.gz
-	cd moxi && tar -xzf zstd.tar.gz
-	$(CC) $(ALL_CPPFLAGS) $(ALL_CFLAGS) -c moxi_zstd.c -o moxi_zstd.o
+core/moxi_zstd.o: core/moxi/zstd.tar.gz
+	cd core/moxi && tar -xzf zstd.tar.gz
+	$(CC) $(ALL_CPPFLAGS) $(ALL_CFLAGS) -c core/moxi_zstd.c -o core/moxi_zstd.o
 
-moxi_lib.o: moxi_zstd.o
-	test -f moxi/zstd.h || (cd moxi && tar -xzf zstd.tar.gz)
-	$(CC) $(ALL_CPPFLAGS) $(ALL_CFLAGS) -c moxi_lib.c -o moxi_lib.o
+core/moxi_lib.o: core/moxi_zstd.o
+	test -f core/moxi/zstd.h || (cd core/moxi && tar -xzf zstd.tar.gz)
+	$(CC) $(ALL_CPPFLAGS) $(ALL_CFLAGS) -c core/moxi_lib.c -o core/moxi_lib.o
 
 zstd-clean: $(SHLIB)
-	rm -f moxi/zstddeclib.c moxi/zstd.h moxi/zstd_errors.h
+	rm -f core/moxi/zstddeclib.c core/moxi/zstd.h core/moxi/zstd_errors.h
 
 .PHONY: all zstd-clean
 
-# The core's headers (src/core/) are found by name from the files of src/.
-PKG_CPPFLAGS = -Icore
+# The core's headers (src/core/) are found by name from the files of src/, and
+# moxi's by its own file that returns R lists (src/moxi/).
+PKG_CPPFLAGS = -Icore -Icore/moxi
 
 # Every object, by name: the files of src/ and of src/core/ (the core
 # library, plans/core_library.md). Written by data-raw/makevars_objects.r
@@ -37,8 +38,6 @@ OBJECTS = \
   init.o \
   mieco_call.o \
   moxi_glue.o \
-  moxi_lib.o \
-  moxi_zstd.o \
   r_alpha_clme.o \
   r_alpha_div.o \
   r_alpha_tests.o \
@@ -97,6 +96,7 @@ OBJECTS = \
   r_fixed_math.o \
   r_formula.o \
   r_geo_dist.o \
+  r_gzip.o \
   r_halla.o \
   r_hill_extrapolation.o \
   r_hooks.o \
@@ -267,6 +267,7 @@ OBJECTS = \
   core/geo_dist.o \
   core/geo_geodesic.o \
   core/gower.o \
+  core/gzip.o \
   core/halla.o \
   core/hclust.o \
   core/hclust_cut.o \
@@ -299,6 +300,9 @@ OBJECTS = \
   core/metrics.o \
   core/mirkat.o \
   core/moran_i.o \
+  core/moxi_lib.o \
+  core/moxi_read.o \
+  core/moxi_zstd.o \
   core/mrpp.o \
   core/nb_glm.o \
   core/nestedness.o \

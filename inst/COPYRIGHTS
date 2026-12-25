@@ -3105,14 +3105,17 @@ License:
    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
    DEALINGS IN THE SOFTWARE.
 
-Files: src/moxi/moxi.c src/moxi/moxi.h src/moxi/moxi_r_read.c src/moxi_lib.c src/moxi_glue.c
+Files: src/core/moxi/moxi.c src/core/moxi/moxi.h src/moxi/moxi_r_read.c src/core/moxi_lib.c
+ src/core/moxi_read.c src/moxi_glue.c
 Copyright: 2026 moxi authors
 Comment: read_moxi() reads files with moxi's reference C library, version
  0.3.0 (c/moxi.c and c/moxi.h of github.com/cmmr/moxi, MIT), and with the
  file of moxi's R package that returns their contents as R lists
- (r/src/moxi_r_read.c), kept in src/moxi/ with their LICENSE.txt.
- src/moxi_lib.c and src/moxi_glue.c compile them, without moxi's writer.
- data-raw/sync_moxi.r copies them. They are unmodified but for the comments
+ (r/src/moxi_r_read.c). The library is in src/core/moxi/ with its
+ LICENSE.txt, the last in src/moxi/. src/core/moxi_lib.c and
+ src/moxi_glue.c compile them, without moxi's writer.
+ src/core/moxi_read.c turns arrays into values as the last does.
+ data-raw/sync_moxi.r copies the others. They are unmodified but for the comments
  that it adds at the end of some lines, which leave them out of mieco's test
  coverage ("# nocov").
 License:
@@ -3421,15 +3424,14 @@ License:
    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
    SOFTWARE.
 
-Files: src/moxi/zstd.tar.gz src/moxi_zstd.c
+Files: src/core/moxi/zstd.tar.gz src/core/moxi_zstd.c
 Copyright: Meta Platforms, Inc. and affiliates
 Comment: The decoder of Zstandard 1.6.0 (github.com/facebook/zstd), which moxi
  files are compressed with, as the single file that Zstandard's own
  combine.py makes, but with its error messages and without the pragmas that
  only silence warnings. It is taken from github.com/cmmr/moxi (c/vendor/zstd/,
- whose README.md says how it was made) and kept unmodified in src/moxi/ with
- its LICENSE-zstd.txt. src/moxi_zstd.c
- compiles it. Zstandard is dual licensed (BSD-3-Clause or GPL-2); it is used
+ whose README.md says how it was made) and kept unmodified in src/core/moxi/
+ with its LICENSE-zstd.txt. src/core/moxi_zstd.c compiles it. Zstandard is dual licensed (BSD-3-Clause or GPL-2); it is used
  here under the BSD license.
 License:
    BSD License

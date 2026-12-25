@@ -3,8 +3,8 @@
 
 // The decoder of Zstandard (Meta Platforms, BSD-3-Clause), as one file,
 // unmodified (see moxi_lib.c and inst/COPYRIGHTS). moxi files are compressed
-// with it. The file is in src/moxi/zstd.tar.gz with its two headers, and
-// Makevars unpacks them before this is compiled.
+// with it. The file is in src/core/moxi/zstd.tar.gz with its two headers, and
+// Makevars and CMakeLists.txt unpack them before this is compiled.
 
 #include "moxi_hidden.h"
 #include "moxi/zstddeclib.c"

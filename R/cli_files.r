@@ -20,31 +20,48 @@
 # takes, `arg` is the argument's name for messages.
 #------------------------------------------------------------------------------
 MOXI_START <- as.raw(c(0x89, 0x4D, 0x4F, 0x58, 0x49, 0x0D, 0x0A, 0x1A, 0x0A))
+BOM        <- as.raw(c(0xEF, 0xBB, 0xBF))
 
-# The kind of a file, from how it starts (names say nothing in Galaxy, where
-# every file is a .dat): 'moxi', 'json', 'newick' or 'tsv'.
-cli_sniff <- function (file, arg) {
+# A file, opened: list(bytes, zipped, kind). Of a gzipped file the bytes are
+# those in it: from the core's reader (src/core/gzip.c), as gzfile() gives what
+# comes before the damage in a file, and no error. The kind is worked out from
+# how the file starts (names say nothing in Galaxy, where every file is a
+# .dat): 'moxi', 'json', 'newick' or 'tsv'.
+cli_open <- function (file, arg) {
+
+  bad <- function (...) stop_input(msg_arg(arg), ': the file "', file, '" ', ..., arg = arg)
   if (!file.exists(file) || dir.exists(file)) stop_input(msg_arg(arg), ': there is no file "', file, '".', arg = arg)
-  con  <- tryCatch(suppressWarnings(gzfile(file, 'rb')), error = function (e) NULL)
-  if (is.null(con)) stop_input(msg_arg(arg), ': the file "', file, '" can\'t be read.', arg = arg)  # nocov: a file without permission, which root can read
-  on.exit(close(con))
-  head <- readBin(con, 'raw', 512L)
-  if (length(head) >= 9L && identical(head[1:9], MOXI_START)) return ('moxi')
-  if (identical(head[seq_len(min(3L, length(head)))], as.raw(c(0xEF, 0xBB, 0xBF)))) head <- head[-(1:3)]
+  bytes <- tryCatch({
+    con <- suppressWarnings(file(file, 'rb', raw = TRUE))
+    on.exit(close(con))
+    out <- list()
+    while (length(b <- readBin(con, 'raw', 16777216L))) out[[length(out) + 1L]] <- b
+    if (length(out) == 1L) out[[1L]] else as.raw(unlist(out))
+  }, error = function (e) NULL)
+  if (is.null(bytes)) bad('can\'t be read.')  # nocov: a file without permission, which root can read
+
+  starts <- function (x, with) length(x) >= length(with) && identical(x[seq_along(with)], with)
+  zipped <- starts(bytes, as.raw(c(0x1F, 0x8B)))
+  if (zipped) {
+    bytes <- .Call(C_gunzip, bytes)
+    if (is.null(bytes)) bad('is gzipped, and damaged or not complete.')
+  }
+  else if (length(bytes) >= 6L && (starts(bytes, charToRaw('BZh')) || starts(bytes, as.raw(c(0xFD, 0x37, 0x7A, 0x58, 0x5A, 0x00)))))
+    bad('is compressed by another program than gzip.')
+
+  head <- bytes[seq_len(min(512L, length(bytes)))]
+  if (starts(head, BOM)) head <- head[-(1:3)]
   head <- head[!head %in% charToRaw(' \t\r\n')]
-  switch(if (length(head) && head[[1L]] != 0) rawToChar(head[[1L]]) else '', '{' = 'json', '(' = , '[' = 'newick', 'tsv')
+  kind <- if (starts(bytes, MOXI_START)) 'moxi' else switch(if (length(head) && head[[1L]] != 0) rawToChar(head[[1L]]) else '', '{' = 'json', '(' = , '[' = 'newick', 'tsv')
+  list(bytes = bytes, zipped = zipped, kind = kind)
 }
 
 
 # The text of a file, gzipped or not, as one UTF-8 string without a byte
 # order mark.
-cli_text <- function (file, arg) {
-  con <- gzfile(file, 'rb')
-  on.exit(close(con))
-  out <- list()
-  while (length(b <- readBin(con, 'raw', 16777216L))) out[[length(out) + 1L]] <- b
-  out <- if (length(out) == 1L) out[[1L]] else as.raw(unlist(out))
-  if (length(out) >= 3L && identical(out[1:3], as.raw(c(0xEF, 0xBB, 0xBF)))) out <- out[-(1:3)]
+cli_text <- function (file, arg, open = cli_open(file, arg)) {
+  out <- open$bytes
+  if (length(out) >= 3L && identical(out[1:3], BOM)) out <- out[-(1:3)]
   if (any(out == 0)) stop_input(msg_arg(arg), ': the file "', file, '" is not a text file.', arg = arg)
   out <- rawToChar(out)
   if (!validUTF8(out)) stop_input(msg_arg(arg), ': the file "', file, '" is not in UTF-8.', arg = arg)
@@ -53,10 +70,10 @@ cli_text <- function (file, arg) {
 }
 
 
-cli_read <- function (input, wants, arg) {
+cli_read <- function (input, wants, arg, open = cli_open(input$file, arg)) {
 
   file <- input$file
-  what <- cli_sniff(file, arg)
+  what <- open$kind
   bad  <- function (...) stop_input(msg_arg(arg), ': the file "', file, '" ', ..., arg = arg)
 
   if (what != 'tsv' && length(unlist(input[c('categorical', 'numeric', 'levels', 'missing')])))
@@ -64,31 +81,80 @@ cli_read <- function (input, wants, arg) {
 
   if (what == 'moxi') {
     if (!any(c('counts', 'metadata', 'tree') %in% wants)) bad('is a moxi file, which this argument doesn\'t take.')
-    return (tryCatch(
-      read_moxi(file, matrix = input$part),
-      mieco_input_error = function (e) restate_error(e, sub('`file`', msg_arg(arg), conditionMessage(e), fixed = TRUE), arg) ))
+    return (cli_moxi(input, arg, open))
   }
 
   if (what == 'newick') {
     if (!'tree' %in% wants) bad('looks like a Newick tree, which this argument doesn\'t take.')
     return (tryCatch(
-      read_tree(cli_text(file, arg), underscores = isTRUE(input$underscores)),
+      read_tree(cli_text(file, arg, open), underscores = isTRUE(input$underscores)),
       error = function (e) bad('can\'t be read as a tree: ', conditionMessage(e)) ))
   }
 
   if (identical(wants, 'tree'))   bad('is not a Newick tree.')
   if (identical(wants, 'result')) bad('is not a result file: write one with the --result flag of the command that makes the result.')
 
-  tab <- cli_table_read(file, arg)
+  tab <- cli_table_read(file, arg, open)
 
   if ('metadata' %in% wants) return (cli_frame(tab, input, arg, file))
   if ('dist' %in% wants && (identical(wants, 'dist') || cli_is_dist(tab))) return (cli_dist(tab, input, arg, file))
   if (!any(c('counts', 'matrix', 'table', 'ordination') %in% wants)) return (cli_values(tab, input, arg, file))
   if ('table' %in% wants && !all(cli_numeric(tab$cells, 'NA') | tab$cells %in% c('', 'NA')))
     return (cli_frame(tab, input, arg, file))
+  if ('counts' %in% wants) tab <- cli_taxonomy(tab, input$samples, arg, file)
   x <- cli_matrix(tab, arg, file)
   if ('counts' %in% wants) cli_side(x, tab, input$samples, 'ordination' %in% wants, bad) else x
 }
+
+
+# A moxi file. (A gzipped one is unpacked to a file, as moxi's reader takes no
+# bytes from R.)
+cli_moxi <- function (input, arg, open) {
+  file <- path <- input$file
+  if (open$zipped) {
+    path <- tempfile(fileext = '.moxi')
+    on.exit(unlink(path))
+    writeBin(open$bytes, path)
+  }
+  x <- tryCatch(
+    read_moxi(path, matrix = input$part),
+    mieco_input_error = function (e) {
+      text <- sub(paste0('"', path, '"'), paste0('"', file, '"'), conditionMessage(e), fixed = TRUE)
+      restate_error(e, sub('`file`', msg_arg(arg), text, fixed = TRUE), arg)
+    } )
+  # Which matrix, in the words of the command line.
+  bad <- function (...) stop_input(msg_arg(arg), ': ', ..., arg = arg)
+  if (!length(x$matrices)) bad('the file "', file, '" has no matrices.')
+  if (length(x$matrices) > 1L && is.null(x$attributes[['default']]))
+    bad('the file "', file, '" has ', length(x$matrices), ' matrices and names none to use: ',
+        paste0('"', names(x$matrices), '"', collapse = ', '), '. Name one, as in "', file, '::', names(x$matrices)[[1L]], '".')
+  tryCatch(moxi_part(x, 'margin', arg), mieco_input_error = function (e) bad(
+    sub('^[^:]*: ', '', sub('Name another matrix with read_moxi(matrix = ).', paste0('Name another matrix, as in "', file, '::name".'), conditionMessage(e), fixed = TRUE)) ))
+  x
+}
+
+
+# A table of counts without its last column when that is a taxonomy, by its
+# name, and the samples are in columns, as pipelines write it. (Under "#OTU ID"
+# cli_table_read() has left it out.) With the samples in rows the column is a
+# feature, and one of text is refused.
+cli_taxonomy <- function (tab, said, arg, file) {
+  p <- length(tab$columns)
+  if (tab$biom || !tolower(tab$columns[[p]]) %in% CLI_TAXONOMY) return (tab)
+  if (!identical(said, 'rows')) {
+    if (p == 1L) stop_input(msg_arg(arg), ': the table "', file, '" has no column but its taxonomy, "', tab$columns, '".', arg = arg)
+    tab$columns <- tab$columns[-p]
+    tab$cells   <- tab$cells[, -p, drop = FALSE]
+    return (tab)
+  }
+  i <- which(!cli_numeric(tab$cells[, p], 'NA') & !tab$cells[, p] %in% c('', 'NA'))
+  if (length(i)) stop_input(
+    msg_arg(arg), ': the table "', file, '" has text in its last column, "', tab$columns[[p]], '", where --samples rows says that the counts of a feature are: "',
+    tab$cells[i[[1L]], p], '" of "', tab$ids[[i[[1L]]]], '". Take the column out; or, if the samples are in columns, leave out --samples rows: a taxonomy is then left out.',
+    arg = arg )
+  tab
+}
+CLI_TAXONOMY <- c('taxonomy', 'consensus lineage')
 
 
 # A table of counts with its samples in rows, and the side they were on in
@@ -116,10 +182,10 @@ cli_side <- function (x, tab, said, ordination, bad) {
 # A table as list(ids, columns, cells, corner, types): `cells` a character
 # matrix, `corner` the header of the first column, `types` the QIIME 2
 # directive's types by column, when there is one.
-cli_table_read <- function (file, arg) {
+cli_table_read <- function (file, arg, open = cli_open(file, arg)) {
 
   bad   <- function (...) stop_input(msg_arg(arg), ': the table "', file, '" ', ..., arg = arg)
-  lines <- strsplit(cli_text(file, arg), '\n', fixed = TRUE)[[1L]]
+  lines <- strsplit(cli_text(file, arg, open), '\n', fixed = TRUE)[[1L]]
   lines <- sub('\r$', '', lines)
   no    <- seq_along(lines)
   keep  <- nzchar(lines)
@@ -168,10 +234,12 @@ cli_table_read <- function (file, arg) {
     ids   <- ids[-1L]
     cells <- cells[-1L, , drop = FALSE]
   }
+  if (!length(ids)) bad('has a header and no rows.')
 
   # A BIOM table as text: features in rows, and perhaps their taxonomy last.
   biom <- corner %in% c('#OTU ID', '#OTUID')
-  if (biom && tolower(head[[length(head)]]) %in% c('taxonomy', 'consensus lineage')) {
+  if (biom && tolower(head[[length(head)]]) %in% CLI_TAXONOMY) {
+    if (length(head) == 1L) bad('has no column but its taxonomy, "', head, '".')
     head  <- head[-length(head)]
     cells <- cells[, -ncol(cells), drop = FALSE]
   }
@@ -236,7 +304,9 @@ cli_frame <- function (tab, input, arg, file) {
     na  <- x %in% none
     num <- cli_numeric(x, none)
     lev <- unlist(input$levels[[nm]])
-    if (!is.null(lev)) {
+    if (length(lev)) {
+      if (anyDuplicated(lev))
+        stop_input(msg_arg(arg), ': column "', nm, '" is given the level "', lev[duplicated(lev)][[1L]], '" twice.', arg = arg)
       if (length(miss <- setdiff(x[!na], lev)))
         stop_input(msg_arg(arg), ': column "', nm, '" has the value "', miss[[1L]], '", which is not among the levels given for it.', arg = arg)
       return (factor(ifelse(na, NA, x), levels = lev))
@@ -380,14 +450,11 @@ cli_table_text <- function (df) {
 cli_table <- function (x, part = NULL, side = 'columns') {
 
   if (identical(part, 'matrix')) {
-    m <- as.matrix(mieco_plain(x))
-    out <- id_frame(unclass(m), 'id')
-    names(out)[[1L]] <- ''  # as QIIME 2 writes a distance matrix
-    return (out)
+    return (cli_ids(unclass(as.matrix(mieco_plain(x))), ''))  # as QIIME 2 writes a distance matrix
   }
   if (any(c('table', 'batch') %in% mieco_kind(x))) {
     m <- as.matrix(mieco_plain(x))
-    return (if (side == 'columns') id_frame(t(m), 'feature') else id_frame(m, 'sample'))
+    return (if (side == 'columns') cli_ids(t(m), 'feature') else cli_ids(m, 'sample'))
   }
   if (is_mieco(x)) return (as.data.frame(x, part = part))
   # (plot_composition() returns what it drew as `table`, beside the rest.)
@@ -399,6 +466,16 @@ cli_table <- function (x, part = NULL, side = 'columns') {
   if (is.atomic(x)) return (data.frame(
     c(if (!is.null(names(x))) list(name = names(x)), list(value = as.vector(x))), stringsAsFactors = FALSE))
   stop_unsupported('This result has no table: write it with --result.')
+}
+
+
+# A matrix as a table, its rows' names first, under the name `id`. (Not
+# id_frame(), whose columns have names of their own: here a sample may be
+# called "feature".)
+cli_ids <- function (m, id) {
+  ids <- rownames(m) %||% as.character(seq_len(nrow(m)))
+  out <- c(list(ids), lapply(seq_len(ncol(m)), function (j) as.vector(m[, j])))
+  structure(out, names = c(id, colnames(m) %||% paste0('V', seq_len(ncol(m)))), row.names = seq_along(ids), class = 'data.frame')
 }
 
 
@@ -471,8 +548,8 @@ cli_result_write <- function (x, record, path) {
 
 
 # A result file as list(value, call).
-cli_result_read <- function (file, arg) {
-  doc <- json_parse(cli_text(file, arg), paste0(msg_arg(arg), ': the file "', file, '"'))
+cli_result_read <- function (file, arg, txt = cli_text(file, arg)) {
+  doc <- json_parse(txt, paste0(msg_arg(arg), ': the file "', file, '"'))
   if (!is.list(doc) || is.null(doc$mieco_result))
     stop_input(msg_arg(arg), ': the file "', file, '" is JSON, but not a result file of mieco.', arg = arg)
   if (doc$mieco_result > CLI_RESULT_VERSION)

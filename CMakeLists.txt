@@ -50,8 +50,22 @@ if(NOT "${CORE_NAMES}" STREQUAL "${CORE_ON_DISK}")
 endif()
 list(TRANSFORM CORE_NAMES PREPEND "${CORE_DIR}/" OUTPUT_VARIABLE CORE_SOURCES)
 
+# Zstandard's decoder, for moxi files, is in an archive, as R's Makevars have
+# it: unpacked beside the build, where src/core/moxi_zstd.c and moxi's own
+# files find it.
+set(ZSTD_DIR "${CMAKE_CURRENT_BINARY_DIR}/zstd")
+set(ZSTD_ARCHIVE "${CORE_DIR}/moxi/zstd.tar.gz")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${ZSTD_ARCHIVE}")
+file(MAKE_DIRECTORY "${ZSTD_DIR}/moxi")
+execute_process(
+  COMMAND ${CMAKE_COMMAND} -E tar xzf "${ZSTD_ARCHIVE}"
+  WORKING_DIRECTORY "${ZSTD_DIR}/moxi" RESULT_VARIABLE ZSTD_FAILED)
+if(ZSTD_FAILED)
+  message(FATAL_ERROR "${ZSTD_ARCHIVE} can't be unpacked.")
+endif()
+
 add_library(mieco_core STATIC ${CORE_SOURCES})
-target_include_directories(mieco_core PUBLIC "${CORE_DIR}")
+target_include_directories(mieco_core PUBLIC "${CORE_DIR}" PRIVATE "${ZSTD_DIR}" "${ZSTD_DIR}/moxi")
 set_target_properties(mieco_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 set(THREADS_PREFER_PTHREAD_FLAG ON)
@@ -86,7 +100,7 @@ if(MIECO_CLI)
   set(CLI_DIR "${CMAKE_CURRENT_SOURCE_DIR}/src/cli")
   add_executable(mieco_cli
     "${CLI_DIR}/main.c" "${CLI_DIR}/args.c" "${CLI_DIR}/run.c" "${CLI_DIR}/help.c" "${CLI_DIR}/files.c"
-    "${CLI_DIR}/gzip.c" "${CLI_DIR}/md5.c" "${CLI_DIR}/schema.c" "${CLI_DIR}/schema_data.c")
+    "${CLI_DIR}/md5.c" "${CLI_DIR}/schema.c" "${CLI_DIR}/schema_data.c" "${CLI_DIR}/schema_json.c")
   set_target_properties(mieco_cli PROPERTIES OUTPUT_NAME mieco)
   target_link_libraries(mieco_cli PRIVATE mieco_core)
   if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
@@ -154,7 +168,7 @@ endif()
 # library of the same files, with undefined symbols an error (the default
 # on macOS and Windows), is that check. Nothing installs or uses it.
 add_library(mieco_core_links SHARED ${CORE_SOURCES})
-target_include_directories(mieco_core_links PRIVATE "${CORE_DIR}")
+target_include_directories(mieco_core_links PRIVATE "${CORE_DIR}" "${ZSTD_DIR}" "${ZSTD_DIR}/moxi")
 target_link_libraries(mieco_core_links PRIVATE Threads::Threads)
 if(NOT WIN32)
   target_link_libraries(mieco_core_links PRIVATE m)

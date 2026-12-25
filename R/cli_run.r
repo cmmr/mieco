@@ -60,7 +60,7 @@ cli_prepare <- function (job, given = list(), all = FALSE) {
   first <- if (length(entry$params)) values[[entry$params[[1L]]$name]]
   res   <- schema_resolve(
     fn, args[!own], data, kind = if (!is.null(entry$plot) && is_mieco(first)) first, full = FALSE,
-    supplies = c(setdiff(names(values), names(args)[!own]), names(args)[own]), labels = labels )
+    supplies = c(setdiff(names(values), names(args)[!own]), Filter(function (nm) !is.null(args[[nm]]), names(args)[own])), labels = labels )
   job$values <- values
   if (!res$ok) {
     if (!all) stop_input(res$problems[[1L]]$message, arg = res$problems[[1L]]$arg)

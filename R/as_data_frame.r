@@ -351,7 +351,8 @@ as_data_frame_mieco_dist <- function (x, ...) {
   m     <- attr(x, 'method', exact = TRUE)
   name  <- if (is.character(m) && length(m) == 1L && !m %in% c('item1', 'item2')) m else 'distance'
   a     <- attributes(x)
-  keep  <- setdiff(names(a), c('Size', 'Labels', 'Diag', 'Upper', 'method', 'call', 'class', '.mieco', name))
+  # (`order` is of the items, of which three have as many as they have pairs.)
+  keep  <- setdiff(names(a), c('Size', 'Labels', 'Diag', 'Upper', 'method', 'call', 'order', 'class', '.mieco', name))
   extra <- a[keep]
   extra <- extra[vapply(extra, function (v) is.numeric(v) && is.null(dim(v)) && length(v) == length(x), logical(1))]
   pairs_frame(x, name, extra)
