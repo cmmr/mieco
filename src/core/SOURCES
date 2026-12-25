@@ -19,11 +19,14 @@ call.c
 call_alpha.c
 call_alpha_tests.c
 call_beta.c
+call_clme.c
 call_clust.c
 call_da_tests.c
 call_letters.c
+call_lm.c
 call_power.c
 call_text.c
+call_varpart.c
 capda.c
 cca.c
 clust.c
@@ -112,6 +115,8 @@ linalg_glm.c
 linalg_qr.c
 linalg_solve.c
 linda.c
+lm_model.c
+lm_tables.c
 lm_tests.c
 lmm_slopes.c
 log_ratio.c

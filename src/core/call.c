@@ -101,6 +101,9 @@ static const mi_fn_t *const FAMILIES[] = {
   FNS_DA_TESTS,
   FNS_LETTERS,
   FNS_POWER,
+  FNS_LM,
+  FNS_CLME,
+  FNS_VARPART,
   FNS_FRAME_TEST,
 };
 

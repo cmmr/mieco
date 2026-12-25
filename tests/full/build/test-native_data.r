@@ -27,10 +27,12 @@ for (fn in names(SPLIT_FNS)) {
   if (is.null(names(s$keep))) expect_identical(o$keep, word(s$keep), info = fn)
   expect_identical(sub(':.*', '', o$tables), word(names(s$tables)), info = fn)
   plain <- !vapply(s$tables, is.function, NA)
+  expect_identical(o$tables[!plain], word(if (!all(plain)) paste0(names(s$tables)[!plain], ':*')), info = fn)
+  expect_identical(o$draws, word(if (length(s$draws)) unlist(strsplit(paste(s$draws, collapse = ' '), ' '))), info = fn)
   expect_identical(o$tables[plain], word(vapply(names(s$tables)[plain], function (p) paste0(p, ':', paste(s$tables[[p]], collapse = ',')), '')), info = fn)
 }
 # What the core's split doesn't read of a row is named.
-expect_identical(own$split$permanova$more, c('draws', 'more'))
+expect_identical(own$split$permanova$more, 'more')
 expect_identical(own$split$alpha_kruskal$more, character(0))
 
 

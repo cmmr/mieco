@@ -443,6 +443,19 @@
     correlations. Rounding decided which tied, differently on macOS, and
     moved the correlations (from -0.0214 to -0.0184 in a design of 20
     samples; both are now the -0.0173 of the exact distances).
+  * The model functions `alpha_lm()`, `da_lm()`, `backward_select()`,
+    `alpha_clme()`, `varpart()`, `varpart_hierarchical()` and `vif()` run in
+    mieco's C core by name too, so that Python has them (`mieco.alpha_lm()`,
+    ...), with the results of the R functions. In R, the F-tests of mixed
+    models and the partitions of many sets are faster; Kenward-Roger's degrees
+    of freedom changed in their last digit.
+  * Fixed: the model's means and pairs of `alpha_lm()` and `da_lm()`
+    (`pairwise`, `at`, `trend`) with a date in `formula` (an error); and an
+    object (phyloseq, moxi, ...) as the `x` of `varpart()` and
+    `varpart_hierarchical()` with missing metadata: those samples are left
+    out, as for a matrix. A `formula` that is no formula in `alpha_clme()`,
+    without `term`, is an error (it crashed R). `da_lm(~ 1, by = "terms")`
+    with a `split` is a table without rows, as without one (an error).
   * `rpca_joint()` works in R 3.6 (it called `sequence()` with an argument
     of R 4.0's).
   * `distance_decay()`'s error for pairs of similarity 0 under a

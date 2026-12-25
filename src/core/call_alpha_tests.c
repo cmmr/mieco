@@ -48,9 +48,7 @@ static mi_node *finish (const mi_frame_t *f, mi_node *out, const mi_alpha_input_
   const mi_node *e = pairs && effects ? mi_node_get(pairs, effects) : NULL, *metric = pairs ? mi_node_get(pairs, "metric") : NULL;
   for (size_t k = 0; e && k < e->n; k++) if (mi_isfinite(e->v.d[k]) && strcmp(metric->v.s[k], in->x.metrics[0]) == 0) plots[1] = "forest";
 
-  const char *names = "";
-  for (int j = 0; j < in->x.m; j++) names = mi_text("%s%s%s", names, j ? ", " : "", mi_value_title(in->x.metrics[j]));
-  mi_stamp_t s = { kind, BASE, NULL, mi_title_of(name, names), plots, NULL };
+  mi_stamp_t s = { kind, BASE, NULL, mi_alpha_title(name, in->x.metrics, in->x.m), plots, NULL };
   mi_stamp(f, out, &s);
   return out;
 }

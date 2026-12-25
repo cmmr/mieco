@@ -74,19 +74,19 @@ table('mi_words_t', 'MI_SPLIT_PLOTS', vapply(names(tiers), function (k)
 # A row of SPLIT_FNS that has more than what the core's split reads names it
 # in `more`: mi_split_run() says that such a function's `split` isn't native.
 sfn  <- get_('SPLIT_FNS')
-KNOWN <- c('input', 'vars', 'main', 'unit', 'tables', 'p_always', 'keep', 'model', 'show', 'absent')
+KNOWN <- c('input', 'vars', 'main', 'unit', 'tables', 'p_always', 'keep', 'model', 'show', 'absent', 'draws')
 table('mi_split_fn_t', 'MI_SPLIT_FNS', vapply(names(sfn), function (fn) {
   s    <- sfn[[fn]]
   more <- names(Filter(function (v) !is.null(v) && !identical(v, FALSE), s[setdiff(names(s), KNOWN)]))
   tabs <- if (length(s$tables)) vapply(names(s$tables), function (p) {
     fam <- s$tables[[p]]
-    if (is.function(fam)) { more <<- c(more, 'tables'); paste0(p, ':') }
+    if (is.function(fam)) paste0(p, ':*')   # (every column but SPLIT_PAIR_COLUMNS)
     else paste0(p, ':', paste(fam, collapse = ','))
   }, '')
   if (is.function(s$input)) { more <- c(more, 'input'); s$input <- NULL }
   if (!is.null(names(s$keep))) { more <- c(more, 'keep'); s$keep <- NULL }
-  rows(text(fn), text(s$input), some(s$vars), text(s$main), some(s$unit), some(tabs), some(s$keep), as.integer(s$p_always), as.integer(isTRUE(s$absent)), some(more))
-}, ''), 'NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, 0, NULL')
+  rows(text(fn), text(s$input), some(s$vars), text(s$main), some(s$unit), some(tabs), some(s$keep), as.integer(s$p_always), as.integer(isTRUE(s$absent)), text(if (length(s$draws)) paste(s$draws, collapse = ' ')), some(more))
+}, ''), 'NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, 0, NULL, NULL')
 
 # The methods' names, by registry.
 regs <- c('ALPHA_TESTS', 'DIST_TESTS', 'DA_TESTS', 'COUNT_ORDS', 'ORDINATIONS')
