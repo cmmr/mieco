@@ -195,6 +195,7 @@ OBJECTS = \
   core/call_alpha.o \
   core/call_beta.o \
   core/call_clust.o \
+  core/call_text.o \
   core/capda.o \
   core/cca.o \
   core/clust.o \
@@ -263,6 +264,7 @@ OBJECTS = \
   core/icamp.o \
   core/indicator_species.o \
   core/isomap.o \
+  core/json.o \
   core/knn.o \
   core/lanczos.o \
   core/lda.o \
@@ -330,6 +332,7 @@ OBJECTS = \
   core/rarefy.o \
   core/read_tree.o \
   core/replace_zeros.o \
+  core/result_file.o \
   core/rng_binomial.o \
   core/rng_dist.o \
   core/root_midpoint.o \
@@ -354,6 +357,8 @@ OBJECTS = \
   core/stats_tests.o \
   core/stochasticity_ratio.o \
   core/ternary_plot.o \
+  core/text_out.o \
+  core/text_table.o \
   core/titan.o \
   core/tsne.o \
   core/umap.o \

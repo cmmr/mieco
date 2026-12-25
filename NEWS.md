@@ -640,6 +640,9 @@
   * The exit status is 0, 1 (a computation failed), 2 (the command or its
     input is wrong) or 3 (not possible here); errors and warnings are on the
     standard error, with `--messages json` as JSON.
+  * The same program is being written in C, which needs no R: CMake builds
+    it from this repository. It has the alpha and beta diversity functions
+    so far, with the same flags and files.
 * `mieco_schema()`, `mieco_check()` and `methods_text()` read only the help
   pages they need: the first call in a session takes milliseconds, not
   seconds.

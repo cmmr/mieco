@@ -96,6 +96,7 @@ static const mi_fn_t *const FAMILIES[] = {
   FNS_ALPHA,
   FNS_BETA,
   FNS_BY_METRIC,
+  FNS_TEXT,
 };
 
 #define N_FAMILIES ((int) (sizeof(FAMILIES) / sizeof(FAMILIES[0])))

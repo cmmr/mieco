@@ -3,6 +3,7 @@
 
 #include "mieco_core.h"
 #include "read_tree.h"
+#include "text_out.h"   // mi_source_t
 #include <limits.h>   // INT_MAX
 #include <stdarg.h>   // va_list
 #include <stdio.h>    // vsnprintf
@@ -54,6 +55,7 @@ typedef struct {
   char       *buf;  // scratch space for the current label or branch length
   size_t      cap;  // capacity of buf, not counting a terminating NUL
   size_t      len;  // number of bytes currently in buf
+  const struct mi_source *src;  // the file it is from, or NULL
 } parser_t;
 
 
@@ -78,6 +80,10 @@ MI_NORET static void parse_error(const parser_t *p, size_t pos, const char *fmt,
   for (size_t i = 0; i < pos && i < p->n; i++)
     if (!p->utf8 || ((unsigned char) p->str[i] & 0xC0) != 0x80) chr++;
 
+  if (p->src)
+    mi_input_error(
+      p->src->arg, NULL, "%s: the file \"%s\" can't be read as a tree: Invalid Newick string: %s (at character %.0f).",
+      p->src->label, p->src->file, msg, chr );
   mi_error("Invalid Newick string: %s (at character %.0f).", msg, chr);
 }
 
@@ -285,8 +291,15 @@ static void count_tree(
 // and must outlive nw: its size. utf8: 0 if str is in an encoding of one
 // byte per character (for the position in an error's message).
 void newick_open(newick_t *nw, const char *str, size_t n, int utf8) {
+  newick_open_from(nw, str, n, utf8, NULL);
+}
+
+// ... from the file `src`: what is wrong with it is then an input error, of
+// that file.
+void newick_open_from(newick_t *nw, const char *str, size_t n, int utf8, const struct mi_source *src) {
 
   parser_t p;
+  p.src  = src;
   p.str  = str;
   p.n    = n;
   p.pos  = 0;
@@ -316,6 +329,7 @@ void newick_open(newick_t *nw, const char *str, size_t n, int utf8) {
   size_t n_edges = n_nodes + n_leafs - 1;
 
 
+  nw->src       = src;
   nw->str       = str;
   nw->n         = n;
   nw->utf8      = utf8;
@@ -346,6 +360,7 @@ void newick_read(newick_t *nw, int underscores, int *edge_mtx, double *edge_leng
   size_t max_depth = nw->max_depth, max_token = nw->max_token;
 
   parser_t p;
+  p.src  = nw->src;
   p.str  = nw->str;
   p.n    = nw->n;
   p.utf8 = nw->utf8;

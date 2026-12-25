@@ -21,6 +21,7 @@
 #include "da_tests.h"
 #include "ancombc.h"
 #include "formula_values.h"
+#include "text_table.h"
 
 #include <stdio.h>
 
@@ -2065,6 +2066,62 @@ static void test_wilcoxon (void) {
 }
 
 
+//======================================================
+// The readers and writers of files: the same text for the
+// same numbers on every platform, and back.
+//======================================================
+static const char *text_of (const char *fn, const char *arg, mi_node *x, const char *flag, mi_pool *pool) {
+  mi_node *args = mi_node_new(pool, MI_T_LIST, flag ? 2 : 1), *res = NULL;
+  mi_node_set(pool, args, 0, arg, x);
+  if (flag) mi_node_set(pool, args, 1, flag, mi_node_logical(pool, 1));
+  return mieco_call(fn, args, pool, &res) == MIECO_OK ? res->v.s[0] : mieco_error();
+}
+
+static void test_text (void) {
+  // (As R 4.3.3 writes them: number_text(), R/cli_json.r.)
+  static const struct { double x; const char *text; } NUMBERS[] = {
+    { 0.1, "0.1" }, { 1.0 / 3, "0.3333333333333333" }, { 0.1 + 0.2, "0.30000000000000004" }, { 100, "100" }, { 1e15, "1e+15" }, { 1e-5, "1e-05" },
+    { 1.7976931348623157e308, "1.7976931348623157e+308" }, { 5e-324, "4.94065645841247e-324" }, { 2.2250738585072014e-308, "2.2250738585072014e-308" },
+    { 123456789012345678.0, "1.2345678901234568e+17" }, { -0.0, "-0" }, { 1e22, "1e+22" }, { 1e23, "1e+23" }, { 9007199254740993.0, "9007199254740992" },
+    { 4.35, "4.35" }, { INFINITY, "Inf" }, { -INFINITY, "-Inf" }, { NAN, "NaN" } };
+  char buf[MI_NUMBER_LEN];
+  for (size_t k = 0; k < sizeof(NUMBERS) / sizeof(NUMBERS[0]); k++) {
+    CHECK(mi_number_text(NUMBERS[k].x, buf) == (int) strlen(NUMBERS[k].text) && strcmp(buf, NUMBERS[k].text) == 0);
+    CHECK(mi_isnan(NUMBERS[k].x) || mi_number_of_text(buf) == NUMBERS[k].x);
+  }
+  mi_number_text(MI_NA_REAL, buf);
+  CHECK(strcmp(buf, "NA") == 0);
+
+  mi_pool *pool = mi_pool_new();
+  mi_node *args = mi_node_new(pool, MI_T_LIST, 2), *x = NULL;
+  mi_node_set(pool, args, 0, "text", mi_node_string(pool, "id\ta\tb\r\nS1\t1.5\t\r\n\r\n\"S 2\"\t-2e1\t7\r\n"));
+  mi_node_set(pool, args, 1, "turn", mi_node_logical(pool, 0));
+  CHECK(mieco_call(".read_table", args, pool, &x) == MIECO_OK && x && x->type == MI_T_DOUBLE && x->n == 4);
+  if (x) {
+    CHECK(x->v.d[0] == 1.5 && x->v.d[1] == -20 && mi_node_is_na(x->v.d[2]) && x->v.d[3] == 7);
+    CHECK(strcmp(mi_node_attr(x, "dimnames")->v.list[0]->v.s[1], "S 2") == 0);
+    CHECK(strcmp(text_of(".write_node", "x", x, NULL, pool),
+                 "{\"type\":\"double\",\"dim\":[2,2],\"dimnames\":[[\"S1\",\"S 2\"],[\"a\",\"b\"]],\"values\":[1.5,-20,null,7]}") == 0);
+  }
+  CHECK(strcmp(text_of(".read_json", "text", mi_node_string(pool, " {\"a\" : [1], \"b\":[1e3,null], \"c\":\"\\u00e9\"}"), NULL, pool),
+               "{\"a\":1,\"b\":[1000,null],\"c\":\"\xc3\xa9\"}") == 0);
+  CHECK(strstr(text_of(".read_json", "text", mi_node_string(pool, "[1,"), NULL, pool), "it ends too soon") != NULL);
+  CHECK(strstr(text_of(".read_table", "text", mi_node_string(pool, "id\ta\nS1\tx\n"), NULL, pool), "has \"x\", which is not a number") != NULL);
+
+  // Base64: 1,001 numbers, there and back.
+  mi_node *many = mi_node_new(pool, MI_T_DOUBLE, 1001), *file = mi_node_new(pool, MI_T_LIST, 1);
+  for (int k = 0; k < 1001; k++) many->v.d[k] = k == 7 ? MI_NA_REAL : k == 8 ? -INFINITY : k / 7.0;
+  const char *node = text_of(".write_node", "x", many, NULL, pool);
+  CHECK(strncmp(node, "{\"type\":\"double\",\"base64\":\"AAAAAAAAAACSJEmSJEnCP5IkSZIkSdI/", 59) == 0);
+  char *doc = (char *) malloc(strlen(node) + 64);
+  sprintf(doc, "{\"mieco_result\":1,\"value\":%s}", node);
+  mi_node_set(pool, file, 0, "text", mi_node_string(pool, doc));
+  free(doc);
+  CHECK(mieco_call(".read_result", file, pool, &x) == MIECO_OK && mi_node_identical(mi_node_get(x, "value"), many));
+  mi_pool_free(pool);
+}
+
+
 int main (void) {
   test_guard();
   test_x87();
@@ -2090,6 +2147,7 @@ int main (void) {
   test_feature_lm();
   test_ancombc();
   test_formula();
+  test_text();
   stop_thread_pool();
   if (n_fail) {
     fprintf(stderr, "%d check(s) failed\n", n_fail);

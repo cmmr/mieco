@@ -298,6 +298,8 @@ const char *mi_label(const mi_node *x, size_t k);
 // argument `metric`, `x`, names, or an error.
 const char *mi_metric_name(const char *id);
 const char *mi_match_metric(const mi_node *x, const char *div);
+// ... that `metric` names, or NULL where that is an error.
+const char *mi_metric_match(const char *metric, const char *div);
 
 
 //======================================================

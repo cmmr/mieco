@@ -219,6 +219,16 @@ static int match_name (const char *needle, const char *div, const char **hits) {
   return n_hit;
 }
 
+// # nocov start: the command-line program's (src/cli/)
+const char *mi_metric_match (const char *metric, const char *div) {
+  for (int k = 0; k < N_METRICS; k++)
+    if (strcmp(METRICS[k].id, metric) == 0 && strcmp(METRICS[k].div, div) == 0) return METRICS[k].id;
+  const char  *needle = letters(metric, strlen(metric));
+  const char **ids    = (const char **) mi_alloc((size_t) N_METRICS, sizeof(const char *));
+  return *needle && match_name(needle, div, ids) == 1 ? ids[0] : NULL;
+}
+// # nocov end
+
 const char *mi_match_metric (const mi_node *x, const char *div) {
 
   // (R's own words, of an argument that is missing.)

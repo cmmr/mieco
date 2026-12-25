@@ -23,6 +23,7 @@ const char *mi_text (const char *fmt, ...) {
   va_start(ap, fmt);
   int n = vsnprintf(NULL, 0, fmt, ap);
   va_end(ap);
+  if (n < 0) return ""; // # nocov: longer than an int says
   char *s = (char *) mi_alloc((size_t) n + 1, 1);
   va_start(ap, fmt);
   mi_vsnprintf(s, (size_t) n + 1, fmt, ap);

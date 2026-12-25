@@ -102,9 +102,8 @@ void philr_tree(const int *edge, int E, const double *elen, int n_tips,
 
   // Nodes are 0-based ape numbers: tips 0 .. n_tips - 1.
   for (int e = 0; e < E; e++) {
-    int p = edge[e] - 1, c = edge[E + e] - 1;
-    if (edge[e] == MI_NA_INT || edge[E + e] == MI_NA_INT ||
-        p < n_tips || p >= N || c < 0 || c >= N || par[c] >= 0 || c == p)
+    int p = edge[e] == MI_NA_INT ? -1 : edge[e] - 1, c = edge[E + e] == MI_NA_INT ? -1 : edge[E + e] - 1;
+    if (p < n_tips || p >= N || c < 0 || c >= N || par[c] >= 0 || c == p)
       mi_error("`tree` is not a valid phylo object: malformed edge matrix.");
     par[c]  = p;
     blen[c] = elen ? elen[e] : MI_NA_REAL;

@@ -13,12 +13,16 @@ on:
       - src/**
       - CMakeLists.txt
       - data-raw/makevars_objects.r
+      - data-raw/cli_*.r
+      - tests/full/cli_c.r
       - .github/workflows/core.yaml
   pull_request:
     paths:
       - src/**
       - CMakeLists.txt
       - data-raw/makevars_objects.r
+      - data-raw/cli_*.r
+      - tests/full/cli_c.r
       - .github/workflows/core.yaml
 
 jobs:
@@ -72,8 +76,17 @@ jobs:
         run: cmake -B build -DCMAKE_C_COMPILER=${{ matrix.cc }}
       - name: Build
         run: cmake --build build -j 4
+      # The core's own test, and the command-line program's: what mieco's
+      # program on R gives for the same commands (src/cli/tests).
       - name: Test
-        run: ctest --test-dir build --output-on-failure
+        run: ctest --test-dir build --output-on-failure --no-tests=error
+      - name: The program needs only the system's own libraries
+        run: |
+          ls -l build/mieco
+          if [ "$RUNNER_OS" = macOS ]; then otool -L build/mieco | tail -n +2; else ldd build/mieco; fi | tee libs.txt
+          if grep -vE 'linux-vdso|/lib(m|c|pthread)\.so|^[[:space:]]*lib(m|c|pthread)\.so|ld-linux|libSystem' libs.txt; then
+            echo "::error::build/mieco needs a library that not every machine has"; exit 1
+          fi
 
   # Windows with MinGW-w64 (UCRT), as Rtools builds the R package, with its
   # pthreads.
@@ -93,12 +106,52 @@ jobs:
             mingw-w64-ucrt-x86_64-gcc
             mingw-w64-ucrt-x86_64-cmake
             mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-python
       - name: Configure
         run: cmake -B build -G Ninja
       - name: Build
         run: cmake --build build
       - name: Test
-        run: ctest --test-dir build --output-on-failure
+        run: ctest --test-dir build --output-on-failure --no-tests=error
+      - name: The program needs only Windows' own libraries
+        run: |
+          ls -l build/mieco.exe
+          objdump -p build/mieco.exe | grep 'DLL Name' | tee libs.txt
+          if grep -iE 'libgcc|pthread|libstdc|msys' libs.txt; then echo "::error::build/mieco.exe needs a library of MinGW's"; exit 1; fi
+
+  # The program in C beside the one on R, on the same files: the same bytes,
+  # status and messages (tests/full/build/test-cli_c.r). Static, so that it
+  # runs on any Linux.
+  program:
+    name: the program in C and the one on R
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build the program
+        run: |
+          cmake -B build -DMIECO_CLI_STATIC=ON -DBUILD_TESTING=OFF
+          cmake --build build -j 4 --target mieco_cli
+          ls -l build/mieco
+          if ldd build/mieco; then echo "::error::the program is not static"; exit 1; fi
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::tinytest, local::.
+          needs: check
+      - name: The same words, the same bytes
+        run: |
+          export MIECO_CLI="$PWD/build/mieco"
+          Rscript -e '
+            attach(loadNamespace("mieco"), name = "all_mieco", warn.conflicts = FALSE)
+            rm(list = ".__NAMESPACE__.", envir = as.environment("all_mieco"))
+            source("tests/full/helper.r")
+            r <- tinytest::run_test_file("tests/full/build/test-cli_c.r", verbose = 0)
+            print(r, passes = FALSE)
+            d <- as.data.frame(r)
+            cat(nrow(d), "results\n")
+            quit(status = as.integer(nrow(d) < 200L || !all(d$result)))'
 
   sanitizers:
     name: ${{ matrix.sanitizer }} sanitizer
