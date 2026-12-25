@@ -7,6 +7,20 @@ source('../core_linalg.r')
 
 ok <- function (v, info = '') expect_true(all(v), info = paste(info, paste(names(v)[!v], collapse = ', ')))
 
+# Where R's BLAS is not the reference one (GitHub's R runs on OpenBLAS and
+# on Accelerate), a design that lacks rank has in `qr`, `qraux` and Q, past
+# its rank, what rounding left, which is each library's own: there its rank,
+# its pivots and its residuals are held to R's, and no more. And R before 4.3
+# words chol()'s error otherwise.
+ok_rank <- function (v, info = '') {
+  if (!la_exact) v <- v[names(v) %in% c('rank', 'pivot', 'rank_only', 'resid')]
+  ok(v, info)
+}
+ok_chol <- function (v, info = '') {
+  if (getRversion() < '4.3.0') v <- v[names(v) != 'chol_error']
+  ok(v, info)
+}
+
 set.seed(20261225)
 rn <- function (n, p) matrix(stats::rnorm(n * p), n, p)
 y  <- function (n) rn(n, 2)
@@ -33,10 +47,10 @@ designs <- list(
 for (k in names(designs)) {
   X <- designs[[k]] + 0
   if (k == 'scales' && !la_exact) next
-  ok(la_check_qr(X, y(nrow(X))), k)
+  ok_rank(la_check_qr(X, y(nrow(X))), k)
 }
 # The tolerance: 0 moves no column.
-ok(la_check_qr(designs$over + 0, y(20), tol = 0.5), 'tol 0.5')
+ok_rank(la_check_qr(designs$over + 0, y(20), tol = 0.5), 'tol 0.5')
 if (la_exact) ok(la_check_qr(designs$over + 0, y(20), tol = 0), 'tol 0')
 expect_identical(la('qr', designs$zero, 0)$pivot, 1:4)
 expect_identical(la('qr', designs$zero, 1e-7)$pivot, c(2L, 4L, 1L, 3L))
@@ -69,8 +83,8 @@ if (la_exact) {
 ok(la_check_solve(hilbert(14), y(14)), 'Hilbert 14')
 ok(la_check_solve(cbind(c(1, 2), c(2, 4)), y(2)), 'singular')
 ok(la_check_solve(matrix(0, 3, 3), y(3)), 'zero')
-ok(la_check_chol(diag(c(1, 2, -1, 3)), y(4)), 'not positive definite')
-ok(la_check_chol(matrix(0, 1, 1), y(1)), 'zero')
+ok_chol(la_check_chol(diag(c(1, 2, -1, 3)), y(4)), 'not positive definite')
+ok_chol(la_check_chol(matrix(0, 1, 1), y(1)), 'zero')
 expect_error(la('backsolve', diag(c(1, 0, 2)), y(3), 3L, TRUE, FALSE), 'diagonal element 2')
 expect_error(la('chol2inv', diag(c(1, 2, 0)), 3L), 'diagonal element 3')
 
@@ -119,7 +133,8 @@ ok(la_check_glm(x, (b * 2 + 1) / 4), 'not whole counts')
 ok(la_check_glm(x, b, start = c(0.1, 0, -0.2)), 'start')
 ok(la_check_glm(cbind(x, x[, 2] - 2), b), 'aliased')
 ok(la_check_glm(x, b, maxit = 2L), 'maxit')
-ok(la_check_glm(x, rep(1, n)), 'all 1')
+# (All ones have no finite fit: where each step ends is the BLAS's.)
+if (la_exact) ok(la_check_glm(x, rep(1, n)), 'all 1')
 if (la_exact) ok(la_check_glm(cbind(x, b), b), 'separated')
 expect_identical(la('glm', x, as.double(b), NULL, NULL, c(NaN, 0, 0), 1e-8, 25L, 0L)$status, 10L)
 expect_identical(la('glm', x, as.double(b), rep(0, n), NULL, NULL, 1e-8, 25L, 0L)$status, 11L)

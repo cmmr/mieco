@@ -132,7 +132,9 @@
   set.seed(1)
   for (m in c(3, 4, 10, 57)) for (kind in c('confidence', 'prediction')) for (lvl in c(0.5, 0.95)) {
     Z <- cbind(rnorm(m), rnorm(m) + seq_len(m) / m)
-    expect_identical(plot_ellipse(Z, kind, lvl)$xy, old_ellipse(Z, kind, lvl))
+    # (chol() is the core's now, and R's own is its BLAS's: the same to the
+    # bit on the reference BLAS, and to rounding on another.)
+    expect_equal(plot_ellipse(Z, kind, lvl)$xy, old_ellipse(Z, kind, lvl), tolerance = 1e-12)
   }
   expect_null(plot_ellipse(matrix(1:4, 2), 'confidence', 0.95))
 
