@@ -32,6 +32,9 @@ extern const mi_fn_t FNS_POWER[];    // call_power.c
 extern const mi_fn_t FNS_TABLES[];   // call_tables.c
 extern const mi_fn_t FNS_LOG_RATIO[]; // call_log_ratio.c
 extern const mi_fn_t FNS_ZEROS[];    // frame_zeros.c
+extern const mi_fn_t FNS_DIST_TESTS[];  // call_dist_tests.c
+extern const mi_fn_t FNS_MANTEL[];      // call_mantel.c
+extern const mi_fn_t FNS_MIRKAT[];      // call_mirkat.c
 extern const mi_fn_t FNS_FRAME_TEST[];  // frame_test.c: the parts of the frame, for their tests
 
 // The arguments of function `fn`, or NULL.
@@ -40,6 +43,10 @@ const mi_arg_t *mi_fn_args(const char *fn);
 // Where the running call's result goes: the binding's pool, or NULL for
 // the call's own memory.
 mi_pool *mi_result_pool(void);
+
+// mi_call() of a function within another's, by mi_try(): its status, and its
+// result, in the call's own memory, which mi_release() frees, not the pool.
+int mi_call_apart(const char *fn, const mi_node *args, mi_node **result, mi_outcome_t *out);
 
 // After an error left a call (the bindings' entry points do this before
 // each outermost call): no call is running.

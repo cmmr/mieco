@@ -308,7 +308,7 @@ permdisp <- function (
 
   names(z) <- dv$labels
 
-  disp <- vapply(seq_len(ng), function (g) mean(z[grp == g - 1L]), numeric(1))
+  disp <- vapply(seq_len(ng), function (g) core_mean(z[grp == g - 1L]), numeric(1))
   names(disp) <- levels(grp_f)
 
 
@@ -318,8 +318,8 @@ permdisp <- function (
   mu     <- disp[grp + 1L]
   df_grp <- ng - 1L
   df_res <- n - ng
-  ss_grp <- sum((mu - mean(z))^2)  # over samples: the level order can't change it
-  ss_res <- sum((z - mu)^2)
+  ss_grp <- core_sum((mu - core_mean(z))^2)  # over samples: the level order can't change it
+  ss_res <- core_sum((z - mu)^2)
   f_obs  <- (ss_grp / df_grp) / (ss_res / df_res)
 
   # Degenerate fits. Sums of squares within ~1e-12 of the total are rounding
@@ -375,7 +375,7 @@ permdisp <- function (
       pooled <- sqrt(((m - 1) * core_var(x) + (k - 1) * core_var(y)) / (m + k - 2))
       # No variance within the two groups beyond rounding: t is undefined.
       if (!isTRUE(pooled > 1e-12 * max(abs(c(x, y))))) return (NA_real_)
-      (mean(x) - mean(y)) / (pooled * sqrt(1 / m + 1 / k))
+      (core_mean(x) - core_mean(y)) / (pooled * sqrt(1 / m + 1 / k))
     })
     t_obs[is.nan(t_obs)] <- NA_real_
     t_df <- cnt[combos[1, ]] + cnt[combos[2, ]] - 2

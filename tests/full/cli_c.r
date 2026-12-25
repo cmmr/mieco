@@ -271,7 +271,9 @@ cli_cases <- function () {
   c_fns    <- Filter(function (fn) 'counts' %in% names(cli_specs(fn)),
                      setdiff(native_functions(), c('da_wilcoxon', 'da_ttest', 'alpha_cor', 'pairwise_letters', 'alpha_power',
                        'normalize', 'rarefy', 'qmp_scale', 'qmp_rarefy', 'count_rollup', 'filter_features', 'percentile_norm', 'alr', 'ilr', 'philr',
-                       'replace_zeros', 'replace_zeros_mult', 'replace_zeros_czm', 'replace_zeros_gbm', 'replace_zeros_sq', 'replace_zeros_bl')))
+                       'replace_zeros', 'replace_zeros_mult', 'replace_zeros_czm', 'replace_zeros_gbm', 'replace_zeros_sq', 'replace_zeros_bl',
+                       'permanova', 'anosim', 'mrpp', 'permdisp', 'mantel', 'mantel_partial', 'mantel_correlogram', 'mantel_regression', 'bioenv',
+                       'distance_decay', 'mirkat', 'dist_test')))
   tree_fns <- Filter(function (fn) 'tree' %in% names(cli_specs(fn)), c_fns)
 
   # Every function: its table, its result file and its record.

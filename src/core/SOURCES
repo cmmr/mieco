@@ -21,8 +21,11 @@ call_alpha_tests.c
 call_beta.c
 call_clust.c
 call_da_tests.c
+call_dist_tests.c
 call_letters.c
 call_log_ratio.c
+call_mantel.c
+call_mirkat.c
 call_power.c
 call_tables.c
 call_text.c
@@ -59,6 +62,7 @@ dist_gamma.c
 dist_noncentral.c
 dist_normal.c
 dist_tables.c
+dist_tests.c
 distance_decay.c
 dmm.c
 dpcoa.c

@@ -30,9 +30,10 @@ core_weighted_mean <- function (x, w) core_number('weighted.mean', x, as.double(
 core_quantile <- function (x, probs) core_number('quantile', x, as.double(probs))
 
 
-# colMeans(x), rowSums(x), apply(x, 2, stats::sd) and apply(x, 1, stats::sd) of a matrix,
+# colMeans(x), colSums(x), rowSums(x), apply(x, 2, stats::sd) and apply(x, 1, stats::sd) of a matrix,
 # without names.
 core_col_means <- function (x) .Call(C_core_stats, 'colMeans', la_num(x), NULL, 0)
+core_col_sums  <- function (x) .Call(C_core_stats, 'colSums', la_num(x), NULL, 0)
 core_row_sums  <- function (x) .Call(C_core_stats, 'rowSums', la_num(x), NULL, 0)
 core_col_sds   <- function (x) vapply(seq_len(ncol(x)), function (j) core_sd(x[, j]), 0)
 core_row_sds   <- function (x) vapply(seq_len(nrow(x)), function (i) core_sd(x[i, ]), 0)

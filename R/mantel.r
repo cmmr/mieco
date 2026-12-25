@@ -730,13 +730,13 @@ mantel_cor <- function (x, targets, method, pm, strata, seed, cpus) {
 #------------------------------------------------------------------------------
 mantel_std <- function (v, method) {
   if (method == 'spearman') v <- rank(v)
-  v  <- v - mean(v)
-  ss <- sum(v * v)
+  v  <- v - core_mean(v)
+  ss <- core_sum(v * v)
   # Very small or large values: scale first, so that the sum of squares
   # neither underflows nor overflows.
   if (!(is.finite(ss) && ss >= 1e-290) && max(abs(v)) > 0) {
     v  <- v / max(abs(v))
-    ss <- sum(v * v)
+    ss <- core_sum(v * v)
   }
   v / sqrt(ss)
 }

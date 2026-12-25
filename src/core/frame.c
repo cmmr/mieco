@@ -58,6 +58,7 @@ static const char *number_text (double x, int digits) {
 }
 
 const char *mi_format       (double x) { return number_text(x, 7); }
+const char *mi_format_to    (double x, int digits) { return number_text(x, digits); }
 const char *mi_as_character (double x) { return number_text(x, 15); }
 
 
@@ -304,10 +305,14 @@ void mi_frame_begin (mi_frame_t *f, const char *fn, const mi_node *args) {
   
   // The arguments, by name.
   const mi_node *names = mi_node_attr(args, "names");
+  int      more = f->n_args;
+  mi_node *dots = NULL;
+  while (more && strcmp(f->table[more - 1].name, "...") != 0) more--;
   for (size_t k = 0; args && k < args->n; k++) {
     const char *nm = names && names->v.s[k] ? names->v.s[k] : "";
     int         a  = 0;
     while (a < f->n_args && strcmp(f->table[a].name, nm) != 0) a++;
+    if (more && a == f->n_args) { f->dots = dots = list_add(dots, nm, args->v.list[k]); continue; }
     if (!*nm)
       mi_input_error("args", NULL, "`%s()`: every argument must be named.", fn);
     if (a == f->n_args)
@@ -319,17 +324,28 @@ void mi_frame_begin (mi_frame_t *f, const char *fn, const mi_node *args) {
   }
   
   // What its history will say of them.
-  const char *omitted[MI_MAX_ARGS];
+  const char **omitted = (const char **) mi_alloc((size_t) f->n_args + (args ? args->n : 0) + 1, sizeof(char *));
   size_t      n_omit = 0;
   int         first  = 1;
+  int         n_dots = f->dots ? (int) f->dots->n : 0;
   
-  for (int a = 0; a < f->n_args; a++) {
+  // (Those in `...` without a name: a result's history alone.)
+  for (int k = 0; k < n_dots; k++) {
+    const mi_node *info = mieco_of(f->dots->v.list[k]), *history = info ? mi_node_get(info, "history") : NULL;
+    if (!*mi_node_attr(f->dots, "names")->v.s[k] && history && history->n) f->inputs = list_add(f->inputs, mi_text("..%d", k + 1), mi_result_node(history));
+  }
+  
+  for (int a = 0; a < f->n_args + n_dots; a++) {
     
-    const mi_arg_t *arg = &f->table[a];
-    if (!f->given[a]) { f->value[a] = mi_arg_default(arg); continue; }
+    // (Those in `...` with one are recorded as the function's own are.)
+    int             dot   = a - f->n_args;
+    const mi_arg_t  extra = { dot < 0 ? NULL : mi_node_attr(f->dots, "names")->v.s[dot], MI_DEF_NONE, 0, NULL, 0, 0 };
+    const mi_arg_t *arg   = dot < 0 ? &f->table[a] : &extra;
+    if (dot < 0 && !f->given[a]) { f->value[a] = mi_arg_default(arg); continue; }
+    if (dot >= 0 && !*arg->name) continue;
     // How to compute, not what: never recorded. Nor what the binding found in
     // another argument (the metadata of an object that `counts` was).
-    const mi_node *val  = f->value[a];
+    const mi_node *val  = dot < 0 ? f->value[a] : f->dots->v.list[dot];
     if (arg->def == MI_DEF_CPUS || strcmp(arg->name, "warn") == 0 || mi_node_attr(val, ".found")) continue;
     
     const mi_node *info = mieco_of(val);
@@ -359,7 +375,7 @@ void mi_frame_begin (mi_frame_t *f, const char *fn, const mi_node *args) {
   
   if (n_omit) {
     f->omitted = mi_node_new(mi_result_pool(), MI_T_STRING, n_omit);
-    for (size_t k = 0; k < n_omit; k++) f->omitted->v.s[k] = omitted[k];
+    for (size_t k = 0; k < n_omit; k++) f->omitted->v.s[k] = mi_pool_string(mi_result_pool(), omitted[k]);
   }
 }
 
@@ -373,7 +389,9 @@ void mi_say_auto (mi_frame_t *f, const char *arg, double shown, const char *why,
 }
 
 void mi_say_chosen (mi_frame_t *f, const char *arg, const char *line, mi_node *value) {
-  mi_node *keep = step_value(value);
+  // (Of a value that history has in another form, `.record`.)
+  const mi_node *record = mi_node_attr(value, ".record");
+  mi_node       *keep   = record && record->type == MI_T_NULL ? NULL : step_value(record ? record : value);
   if (keep) {
     if (!f->kept) f->kept_last = 1;
     f->kept = list_add(f->kept, arg, keep);

@@ -56,7 +56,7 @@ typedef struct {
 #define MI_ARG_CPUS           { "cpus", MI_DEF_CPUS,  0, NULL, 0, 0 }
 #define MI_ARGS_END           { NULL, 0, 0, NULL, 0, 0 }
 
-#define MI_MAX_ARGS 32
+#define MI_MAX_ARGS 48
 
 // The default of argument `a` as a node, or NULL if it has none, or none
 // that is a value (`cpus`).
@@ -153,6 +153,7 @@ typedef struct {
 } mi_distances_t;
 
 void mi_dist_read(const mi_node *x, const char *arg, mi_distances_t *out);
+int  mi_is_symmetric(const double *x, int n);   // isSymmetric(), of an n x n matrix
 
 
 //======================================================
@@ -177,6 +178,8 @@ typedef struct {
   const mi_node  *prior;        // ... of the first among the arguments,
   const mi_node  *prior_norm;   // and its `norm`.
   mi_node        *split;        // What mi_split_run() adds to the step.
+  const mi_node  *dots;         // Of a function with `...`: what it was given
+                                // there, a list with names ("": none), or NULL.
 
   // What mi_validate_args() leaves: each argument that the function has, as
   // R's function has it after validate_args().
@@ -336,6 +339,7 @@ const char *mi_text(const char *fmt, ...) MI_PRINTF(1, 2);
 // format(x), as R writes one number with its default options, and
 // as.character(x).
 const char *mi_format(double x);
+const char *mi_format_to(double x, int digits);   // format(x, digits = digits)
 const char *mi_as_character(double x);
 const char *mi_date_text(double days);   // "2020-02-29", of days since 1970
 

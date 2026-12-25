@@ -349,7 +349,7 @@ correlogram_core <- function (
       # indicator is its centred sum over the class, scaled.
       v   <- mantel_std(x, method)
       den <- sqrt(nk * (N - nk) / N)
-      cen <- nk / N * sum(v)
+      cen <- nk / N * core_sum(v)
     }
 
     s <- .Call(
@@ -468,7 +468,8 @@ correlogram_breaks <- function (breaks, n_classes, yv, unit = 'samples') {
       stop_input('Every pair of ', unit, ' is at the same phylogenetic distance, so ',
            'there are no distance classes.')
 
-  seq(lo, hi, length.out = n_classes + 1)
+  # seq(lo, hi, length.out = n_classes + 1), in every version of R.
+  c(lo, lo + seq_len(n_classes - 1) * ((hi - lo) / n_classes), hi)
 }
 
 

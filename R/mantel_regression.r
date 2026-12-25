@@ -386,7 +386,7 @@ mantel_regression <- function (
     stop_input('`dm` has the same distance between every pair of samples, so ',
          'there is nothing to explain.', arg = 'dm')
 
-  qrx <- la_qr(X - rep(colMeans(X), each = N))
+  qrx <- la_qr(X - rep(core_col_means(X), each = N))
   if (qrx$rank < p) {
     bad <- term_labels[qrx$pivot[seq.int(qrx$rank + 1L, p)]]
     stop_input(
@@ -471,9 +471,9 @@ mrm_fit <- function (y, X, term_labels, pm, strata, n, seed, cpus) {
   p  <- ncol(X)
   df <- N - p - 1
 
-  ybar <- mean(y)
+  ybar <- core_mean(y)
   yc   <- y - ybar
-  tss  <- sum(yc * yc)
+  tss  <- core_sum(yc * yc)
   sdy  <- sqrt(tss / (N - 1))
 
   # No terms (all eliminated): the intercept is the mean, the same for
@@ -491,7 +491,7 @@ mrm_fit <- function (y, X, term_labels, pm, strata, n, seed, cpus) {
       t_perm = t_perm ))
   }
 
-  xbar <- colMeans(X)
+  xbar <- core_col_means(X)
   Xc   <- X - rep(xbar, each = N)
   qrx  <- la_qr(Xc)
   Q    <- la_qr_q(qrx)
@@ -506,16 +506,16 @@ mrm_fit <- function (y, X, term_labels, pm, strata, n, seed, cpus) {
     C_mantel_regression, yc, Q, pm$perms, strata,
     as.integer(c(n, p, pm$n_perm, seed, cpus)) )
 
-  ssr <- colSums(U * U)
+  ssr <- core_col_sums(U * U)
   rss <- pmax(tss - ssr, 0)
   # The observed fit's residuals, exactly.
-  rss[[1]] <- sum((yc - Q %*% U[, 1])^2)
+  rss[[1]] <- core_sum((yc - la_matmul(Q, U[, 1]))^2)
 
-  B  <- Rinv %*% U                     # Slopes, p x (n_perm + 1).
-  b0 <- ybar - colSums(B * xbar)       # Intercepts.
+  B  <- la_matmul(Rinv, U)                  # Slopes, p x (n_perm + 1).
+  b0 <- ybar - core_col_sums(B * xbar)      # Intercepts.
   s2 <- rss / df
-  vb  <- rowSums(Rinv * Rinv)          # diag((Xc'Xc)^-1)
-  vb0 <- 1 / N + sum(crossprod(Rinv, xbar)^2)
+  vb  <- core_row_sums(Rinv * Rinv)          # diag((Xc'Xc)^-1)
+  vb0 <- 1 / N + core_sum(la_crossprod(Rinv, xbar)^2)
 
   t_all <- rbind(b0 / sqrt(s2 * vb0), B / sqrt(outer(vb, s2)))
   f_all <- (ssr / p) / s2
@@ -526,7 +526,7 @@ mrm_fit <- function (y, X, term_labels, pm, strata, n, seed, cpus) {
   f_perm <- f_all[-1]
   colnames(t_perm) <- c('(Intercept)', term_labels)
 
-  sdx <- sqrt(colSums(Xc * Xc) / (N - 1))
+  sdx <- sqrt(core_col_sums(Xc * Xc) / (N - 1))
 
   coefs <- data.frame(
     term         = c('(Intercept)', term_labels),

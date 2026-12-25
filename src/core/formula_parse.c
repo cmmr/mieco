@@ -56,6 +56,8 @@ int mi_formula_fail (mi_formula_err_t *err, int kind, const char *arg, const cha
   err->cls       = NULL;
   err->columns   = NULL;
   err->n_columns = 0;
+  err->samples   = NULL;
+  err->n_samples = 0;
   return kind;
 }
 
