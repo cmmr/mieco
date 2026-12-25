@@ -189,6 +189,75 @@ and rewrites `src/core/SOURCES` and both Makevars' lists of objects.
   kernel can be called without R, add a call to
   `src/core/tests/test_core.c`.
 
+## What the core still takes from R
+
+The one list of what has to be written anew (R's own code is GPL, so
+none of it may be copied) before the core stands without R. Keep it
+current: a hook added to `mi_math_t`, a call left in glue, or an R
+function found in the way of a native function goes here.
+
+### 1. R's maths library, called by kernels through `mi_math_t`
+
+In R these are R's own, so no digit moves. Outside R each is an error
+until it is written (stage "Distributions"), and a native function that
+needs one is not offered (`NEEDS_MATH` in `src/core/call.c`).
+
+| Function | Kernels that call it | |
+|:--|:--|:--|
+| `lgammafn` | alpha_div (`brillouin`), beta_div, dmm | `special.h`'s `sp_lgamma()` is to 1e-15, not R's last bit |
+| `pt`, `qt` | dirmult, dirmult_lm | |
+| `pf` | ancom, ebayes | |
+| `df` (F density) | ebayes | |
+| `pchisq` | ancom | |
+| `pbeta`, `pgamma`, `qgamma` | edger_disp | |
+| `pnbinom`, `qnbinom`, `pnbinom_mu`, `qnbinom_mu` | batch_combat_seq | |
+| `dnorm` | metagenomeseq | |
+| `plogis` | metagenomeseq, **from worker threads** | write first: a thread can't raise the error |
+| `digamma`, `trigamma`, `choose` | corncob | `special.h` has `sp_digamma()`, `sp_trigamma()` |
+| `lchoose` | rarefaction_curve | |
+| `psignrank` | none now (hooked, unused) | |
+
+### 2. R's routines still called from glue, around a kernel
+
+| What | Where | Needed outside R |
+|:--|:--|:--|
+| `R_rsort()` | `src/secom.c` | a sort of doubles with R's place for NA |
+| `R_qsort()` | `src/nmds.c`, between two kernel calls | the same order for ties |
+| `errorcall()` (an error with no call) | `src/proportionality.c`, `src/ancom.c`, `src/ancombc.c` | the check itself, made by each binding |
+| A call back into R (`eval()`) for p-value adjustment | `src/dirmult_lm.c` | `p.adjust()`'s methods in C |
+
+Done already, for the record: `rPsort()` (`select_kth()`), `R_isort()`
+(`qsort()`), `vmaxget()` / `vmaxset()` (`mi_mark()` / `mi_release()`).
+
+### 3. R functions that stand before a native function
+
+Found while making functions native ([core_call.md](core_call.md)):
+
+| R function | Stands before |
+|:--|:--|
+| `stats::hclust()` | `clust` of every beta metric and UniFrac (other values of `clust` are "not native") |
+| `philr_tree()` (R code that cuts the tree) | `mpd`, `mntd` and their weighted forms, and so `alpha_div()` |
+| `match.arg()`'s own message | `norm` as an argument (R's side changed to mieco's message) |
+| `message()` through `say_auto()` | `pseudocount = "auto"` (a message hook) |
+| `format()` of a number, under `options(digits=)` | titles with `q` or `theta` |
+
+### 4. R's statistics used by the R code itself
+
+Not in any kernel: the R half of the package, counted on 2026-12-24
+("What was measured"). These are what stages "Distributions", "Formulas"
+and the methods must provide before those functions can be native.
+
+| What | Calls in `R/` |
+|:--|:--|
+| `p.adjust()` | 78 |
+| `pnorm` 29, `pt` 24, `pchisq` 20, `qnorm` 20, `qt` 17, `pf` 13, `qf` 7, `pbeta` 3, `qchisq` 3 | about 140 |
+| `terms()`, `model.matrix()`, `model.frame()`, `as.formula()` | 87 files |
+| `qr()` 51, `solve()` 13, `svd()` 6, `eigen()` 6, `chol()` | 55 files |
+| `hclust()` 26, `quantile()` 21, `cor()` 13, `dist()` 15 | |
+| `glm.fit()`, `lm.fit()`, `uniroot()`, `optimize()` | 21 files |
+| `t.test()`, `wilcox.test()`, `cor.test()` | 13 |
+| mgcv (`alpha_gam()`) | stays in R |
+
 ## What was measured (2026-12-24, at commit ce10bae)
 
 Counts are of lines that are neither blank nor comments.
