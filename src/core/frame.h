@@ -17,6 +17,7 @@
 #include "mieco_core.h"
 #include "mieco_api.h"
 #include "ecomatrix.h"
+#include "philr.h"
 
 
 //======================================================
@@ -84,6 +85,19 @@ const mi_node *mi_table_names(const mi_table_t *t, int margin);
 const double  *mi_table_values(const mi_table_t *t, size_t *n);
 
 
+// Values of a node: its strings, or as.character() of others; its numbers as
+// integers, or as doubles (NULL when they are none), copied only if they are
+// of the other type; and integer k, or NA.
+const char  **mi_labels(const mi_node *x);
+const int    *mi_integers(const mi_node *x);
+const double *mi_doubles(const mi_node *x);
+int           mi_int_of(const mi_node *x, size_t k);
+
+// match(x, table): *match gets the first place (from 0) of each of the n names
+// in `table`, or -1; a missing name (NULL) has none. Returns how many have none.
+int mi_match_names(const char *const *x, int n, const char *const *table, int n_table, int **match);
+
+
 //======================================================
 // A tree from its node, a list of class "phylo" as ape
 // has it, checked against the table whose features are
@@ -108,10 +122,37 @@ ecomatrix_t *mi_table_by_tip(const mi_table_t *t, int margin, const mi_tree_t *t
 
 
 //======================================================
+// The distances among a table's features, for the metrics
+// that need them: a tree, or distances (frame_taxa.c).
+//======================================================
+
+// philr_tree(): the tree cut to the features, each node with two children.
+typedef struct {
+  philr_tree_t t;          // Its tips are the features, in the table's order.
+  int         *col;        // By node of `t`: its place in the tree's numbering.
+  mi_tree_t    whole;      // The tree as it was given; no lengths: NULL.
+} mi_cut_tree_t;
+
+void mi_cut_tree(const mi_node *tree, const char *const *features, int n_features, mi_cut_tree_t *out);
+
+// dist_vector(): distances from a node, whose error is of argument `arg`.
+typedef struct {
+  const double       *dm;       // The lower triangle, by column.
+  double              n_dist;
+  int                 n;
+  const char *const  *labels;   // Or NULL.
+  int                 n_labels;
+} mi_distances_t;
+
+void mi_dist_read(const mi_node *x, const char *arg, mi_distances_t *out);
+
+
+//======================================================
 // The frame: the call's record and its arguments.
 //======================================================
 typedef struct {
   const char     *fn;
+  const char     *caller;   // `fn`, or the wrapper that runs it: beta_div()
   const mi_arg_t *table;
   int             n_args;
   const mi_node  *value[MI_MAX_ARGS];   // As given, else the default; NULL
@@ -154,6 +195,10 @@ typedef struct {
 // "Nodes"): `.given`, `.margin`, `.error`.
 void mi_frame_begin(mi_frame_t *f, const char *fn, const mi_node *args);
 
+// The check of one argument, as mi_validate_args() has it, for a function that
+// checks its arguments in an order of its own.
+void mi_check_arg(mi_frame_t *f, const char *name);
+
 // norm <- '<norm>': for a function whose `norm` is fixed (whatever its
 // argument `norm` says, if it has one: divergence()).
 void mi_frame_norm(mi_frame_t *f, int norm);
@@ -164,6 +209,9 @@ void mi_validate_args(mi_frame_t *f);
 // assert_integer_counts()
 void mi_assert_integer_counts(const mi_frame_t *f);
 
+// "`counts` must be numeric.", for a function that takes true and false too.
+void mi_assert_numeric_counts(const mi_frame_t *f);
+
 // 1 if a stored value of `counts` is below 0.
 int  mi_any_negative(const mi_frame_t *f);
 
@@ -172,13 +220,25 @@ int  mi_any_negative(const mi_frame_t *f);
 const char *mi_norm_id(int norm);
 int         mi_norm_starting(const mi_node *x);
 
+// norm_gate() for a step that is no `norm`: `id` ("philr"), which the error
+// calls `step` ("the PhILR transform").
+void mi_step_gate(const mi_frame_t *f, const char *id, const char *step);
+
+// log_pseudocount(): what the argument `pseudocount`, `x`, adds before the
+// logs of `what` ("CLR normalization"), 0 for a table without zeros.
+// `constant_ok`: one value repeated is a table too.
+double mi_log_pseudocount(mi_frame_t *f, const mi_node *x, const char *what, int constant_ok);
+
 // 1 for a `pseudocount` that is left to be chosen, and check_limits()'s check
 // that a number above 0 was given for argument `name`.
 int    mi_is_auto(const mi_node *x);
 double mi_check_positive(const mi_node *x, const char *name);
 
-// 1 if `x` is one number, not missing, which *out gets.
+// 1 if `x` is one number, not missing, which *out gets; is.numeric(); and
+// anyNA().
 int mi_one_number(const mi_node *x, double *out);
+int mi_is_numeric(const mi_node *x);
+int mi_any_missing(const mi_node *x);
 
 // say_auto(): a message of what "auto" chose for `arg`, `shown` (and why),
 // and the history's record of it, `value`.
@@ -187,7 +247,22 @@ void mi_say_auto(mi_frame_t *f, const char *arg, double shown, const char *why, 
 // warn_unrooted(tree)
 void mi_warn_unrooted(const mi_frame_t *f);
 
-// The value of argument `name`, or NULL.
+// What the phylogenetic community metrics (mpd(), beta_mpd() and the like)
+// read of their arguments `tree` and `taxa_dm`: the first is the edges of a
+// binary tree over the features, the second their distances; the other is
+// NULL. Both are for a table of one feature. mi_tree_or_dm() is the check that
+// comes before all others, mi_taxa_read() after those of `counts` and `margin`.
+typedef struct {
+  const int    *epar, *echd;   // 2 D - 2 edges
+  const double *elen;
+  const double *dm;            // D (D - 1) / 2
+} mi_taxa_t;
+
+void mi_tree_or_dm(const mi_frame_t *f);
+void mi_taxa_read(const mi_frame_t *f, mi_taxa_t *out);
+
+// The value of argument `name`; NULL when the function has none of that name,
+// or it was not given and has no default (as `cpus` hasn't).
 const mi_node *mi_frame_value(const mi_frame_t *f, const char *name);
 
 
@@ -213,8 +288,11 @@ mi_node *mi_result_node(const mi_node *node);
 // for a missing one, and for a node of another type.
 const char *mi_label(const mi_node *x, size_t k);
 
-// The name of metric `id`, as METRICS has it.
+// The metrics (metrics.c): the name of metric `id`, as METRICS has it; and
+// match_metric(): the id of the metric of `div` ("alpha" or "beta") that the
+// argument `metric`, `x`, names, or an error.
 const char *mi_metric_name(const char *id);
+const char *mi_match_metric(const mi_node *x, const char *div);
 
 
 //======================================================
@@ -222,14 +300,16 @@ const char *mi_metric_name(const char *id);
 //======================================================
 const char *mi_text(const char *fmt, ...) MI_PRINTF(1, 2);
 
-// format(x), as R writes one number with its default options.
+// format(x), as R writes one number with its default options, and
+// as.character(x).
 const char *mi_format(double x);
+const char *mi_as_character(double x);
 
 
 //======================================================
 // What the bindings' tests ask for (call.c).
 //======================================================
 mi_node *mi_frame_limits(void);    // The limits of the arguments
-mi_node *mi_frame_metrics(void);   // The metrics' names
+mi_node *mi_frame_metrics(void);   // The metrics (metrics.c)
 
 #endif

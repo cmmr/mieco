@@ -238,6 +238,7 @@ OBJECTS = \
   core/fixed_math.o \
   core/frame.o \
   core/frame_inputs.o \
+  core/frame_taxa.o \
   core/geo_dist.o \
   core/geo_geodesic.o \
   core/gower.o \
@@ -262,6 +263,7 @@ OBJECTS = \
   core/mantel.o \
   core/memory.o \
   core/metagenomeseq.o \
+  core/metrics.o \
   core/mirkat.o \
   core/moran_i.o \
   core/mrpp.o \

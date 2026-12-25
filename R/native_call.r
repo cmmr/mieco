@@ -18,11 +18,24 @@
 # native_call('shannon', counts = m): the arguments by name, as the R
 # function takes them; those not given keep their defaults.
 native_call <- function (fn, ...) {
-  args <- list(...)
-  if (inherits(args[['tree']], 'moxi')) args[['tree']] <- native_record(moxi_tree(args[['tree']]), args[['tree']])
-  if ('counts' %in% names(args)) args['counts'] <- list(native_counts(args$counts, fn, args[['tree']]))
+  args   <- list(...)
+  method <- native_method(fn, args[['metric']])
+  takes  <- if (method %in% native_functions()) native_call('.args', name = method)$name
+  has    <- function (arg) arg %in% takes && !is.null(args[[arg]])
+
+  # What the core refuses before it looks at any of these: a metric of no such
+  # name, and distances among the features given twice. (A result with several
+  # levels comes first of all.)
+  if (is.null(takes) && method != fn || has('tree') && has('taxa_dm')) {
+    if (!is_mieco(args$counts, 'split')) args <- args[names(args) != 'counts']
+  }
+  else {
+    if (has('tree') && inherits(args$tree, 'moxi')) args$tree <- native_record(moxi_tree(args$tree), args$tree)
+    if (has('taxa_dm'))            args['taxa_dm'] <- list(native_dm(args$taxa_dm))
+    if ('counts' %in% names(args)) args['counts']  <- list(native_counts(args$counts, 'tree' %in% takes, args[['tree']]))
+  }
   if (is.function(args[['pairs']])) args$pairs <- native_pairs(args)
-  for (nm in intersect(c('alpha', 'power'), names(args))) args[nm] <- list(native_number(args[[nm]]))
+  for (nm in intersect(intersect(c('alpha', 'power'), takes), names(args))) args[nm] <- list(native_number(args[[nm]]))
   .Call(C_mieco_call, fn, args, cpu_limits())
 }
 
@@ -36,6 +49,14 @@ native_functions <- function () {
 native_version <- function () .Call(C_mieco_functions)[[1L]]
 
 
+# The function that reads the arguments of `fn`: itself, or the metric that
+# alpha_div() and beta_div() run ('' when `metric` names none).
+native_method <- function (fn, metric) {
+  if (!fn %in% c('alpha_div', 'beta_div')) return (fn)
+  tryCatch(match_metric(as.vector(metric), div = sub('_div', '', fn, fixed = TRUE))$id, error = function (e) '')
+}
+
+
 # `counts` as the core reads one: a matrix, sparse or not, or one sample's
 # values, as it is; any other object (rbiom, phyloseq, moxi, a data frame,
 # ...) as the matrix that validate_counts() takes from it, with
@@ -43,15 +64,15 @@ native_version <- function () .Call(C_mieco_functions)[[1L]]
 #   .margin   where its samples are, when the object says so itself;
 #   .given    what history keeps of the object, when that is its values;
 #   .mieco    the object's history (native_record());
-#   tree      the object's tree, for a function `fn` that needs one and was
-#             given none (`tree`).
-native_counts <- function (counts, fn, tree = NULL) {
+#   tree      the object's tree, for a function that takes one (`treed`) and
+#             was given none (`tree`).
+native_counts <- function (counts, treed = FALSE, tree = NULL) {
 
   if (inherits(counts, c('matrix', 'dgCMatrix', 'dgTMatrix', 'dgeMatrix', 'simple_triplet_matrix')) ||
       is.vector(counts) || is_mieco(counts, 'split')) return (counts)
 
   env <- list2env(list(counts = counts, margin = 0L), parent = environment())
-  if (is.null(tree) && fn %in% native_functions() && 'tree' %in% native_call('.args', name = fn)$name)
+  if (is.null(tree) && treed)
     assign('tree', NULL, envir = env)
   # What is no table at all is the core's to refuse, after what else it checks
   # first (as divergence() does).
@@ -68,6 +89,20 @@ native_counts <- function (counts, fn, tree = NULL) {
 
   attr(out, 'tree') <- get0('tree', envir = env, inherits = FALSE)
   native_record(out, counts)
+}
+
+
+# Distances among the features as the core reads them, a dist object or a
+# matrix: another object (a data frame, a matrix of the Matrix package, a mieco
+# result, ...) as the matrix that dist_vector() makes of it, with `.given` and
+# `.mieco` as native_counts() has them. What has none is the core's to refuse.
+native_dm <- function (x) {
+  if (inherits(x, c('dist', 'formula')) || is.matrix(x) && !is.object(x) || is_mieco(x, 'split')) return (x)
+  out <- tryCatch(as.matrix(x), error = function (e) NULL)
+  if (is.null(out)) return (x)
+  kept <- if (is.atomic(x)) step_value(x)
+  if (!is.null(kept)) attr(out, '.given') <- kept
+  native_record(out, x)
 }
 
 

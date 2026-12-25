@@ -731,7 +731,8 @@ static void test_alpha (void) {
     mi_node_set(pool, name, 0, "name", mi_node_string(pool, fn));
     CHECK(mieco_call(".args", name, pool, &table) == MIECO_OK);
     CHECK(strcmp(mi_node_get(table, "name")->v.s[0], "counts") == 0 && mi_node_get(table, "required")->v.i[0] == 1);
-    if (strcmp(mi_node_get(table, "name")->v.s[1], "tree") == 0) continue;   // Below.
+    const char *second = mi_node_get(table, "name")->v.s[1];
+    if (strcmp(second, "tree") == 0 || strcmp(second, "metric") == 0) continue;   // Below, and test_taxa().
     CHECK(mieco_call(fn, few,  pool, &one) == MIECO_OK);
     CHECK(mieco_call(fn, args, pool, &res) == MIECO_OK);
     CHECK(one && res && mi_node_identical(one, res));
@@ -856,6 +857,135 @@ static void test_beta (void) {
 }
 
 
+//======================================================
+// The distances among features, from a tree or as given
+// (frame_taxa.c), and metrics by name (metrics.c), against
+// R's values (mpd(x, tree), ...).
+//======================================================
+static mi_node *with_args (mi_pool *pool, const mi_node *counts, const char *a, mi_node *x, const char *b, mi_node *y) {
+  mi_node *args = mi_node_new(pool, MI_T_LIST, b ? 3 : 2);
+  mi_node_set(pool, args, 0, "counts", (mi_node *) counts);
+  mi_node_set(pool, args, 1, a, x);
+  if (b) mi_node_set(pool, args, 2, b, y);
+  return args;
+}
+
+static mi_node *matrix_of (mi_pool *pool, const double *x, int n_rows, int n_cols, mi_node *rows, mi_node *cols) {
+  mi_node *m   = mi_node_wrap(pool, MI_T_DOUBLE, x, (size_t) n_rows * n_cols);
+  mi_node *dim = mi_node_new(pool, MI_T_INTEGER, 2), *names = mi_node_new(pool, MI_T_LIST, 2);
+  dim->v.i[0] = n_rows;
+  dim->v.i[1] = n_cols;
+  if (rows) names->v.list[0] = rows;
+  if (cols) names->v.list[1] = cols;
+  mi_node_set_attr(pool, m, "dim",      dim);
+  mi_node_set_attr(pool, m, "dimnames", names);
+  return m;
+}
+
+static int is_input_error (const char *fn, const mi_node *args, mi_pool *pool, const char *arg, const char *text) {
+  mi_node *res = NULL;
+  if (mieco_call(fn, args, pool, &res) != MIECO_INPUT_ERROR) return 0;
+  const char *a = mieco_error_arg();
+  return (arg ? a && strcmp(a, arg) == 0 : a == NULL) && strstr(mieco_error(), text) != NULL;
+}
+
+static void test_taxa (void) {
+  mi_pool *pool = mi_pool_new();
+  mi_node *res  = NULL;
+
+  // (((A:1,B:2):0.5,C:3):0.25,(D:1.5,E:1):0.75), of which the table has four
+  // tips, in another order.
+  static const double      x[16]    = { 4, 0, 2, 1, 3, 5, 0, 0, 0, 2, 6, 1, 7, 1, 1, 3 };
+  static const char *const taxa[4]  = { "C", "A", "D", "B" };
+  static const int         edge[16] = { 6, 7, 8, 8, 7, 6, 9, 9, 7, 8, 1, 2, 3, 9, 4, 5 }, edim[2] = { 8, 2 };
+  static const double      len[8]   = { 0.25, 0.5, 1, 2, 3, 0.75, 1.5, 1 };
+  static const char *const tips[5]  = { "A", "B", "C", "D", "E" };
+  mi_node *m    = matrix_of(pool, x, 4, 4, NULL, strings(pool, 4, taxa));
+  mi_node *tree = mi_node_new(pool, MI_T_LIST, 4), *e = integers(pool, 16, edge);
+  mi_node_set_attr(pool, e, "dim", integers(pool, 2, edim));
+  mi_node_set(pool, tree, 0, "edge",        e);
+  mi_node_set(pool, tree, 1, "edge.length", mi_node_wrap(pool, MI_T_DOUBLE, len, 8));
+  mi_node_set(pool, tree, 2, "Nnode",       mi_node_integer(pool, 4));
+  mi_node_set(pool, tree, 3, "tip.label",   strings(pool, 5, tips));
+  mi_node_set_attr(pool, tree, "class", mi_node_string(pool, "phylo"));
+
+  // The same distances, by the table's features and one more, as a matrix.
+  static const char *const labels[5] = { "B", "D", "E", "C", "A" };
+  static const double      dm[25]    = {
+    0, 5, 4.5, 5.5, 3,   5, 0, 2.5, 5.5, 4,   4.5, 2.5, 0, 5, 3.5,   5.5, 5.5, 5, 0, 4.5,   3, 4, 3.5, 4.5, 0 };
+  mi_node *d = matrix_of(pool, dm, 5, 5, strings(pool, 5, labels), NULL);
+
+  static const struct { const char *fn, *div, *metric; int n; double v[6]; } CASES[] = {
+    { "mpd",           "alpha_div", "Mean Pairwise", 4, { 4.333333333333333, 4, 5.333333333333333, 5.333333333333333 } },
+    { "mntd",          "alpha_div", "mnnd",          4, { 3.5, 3.3333333333333335, 5.166666666666667, 5.166666666666667 } },
+    { "weighted_mpd",  "alpha_div", "RaoQ",          4, { 2.7653061224489797, 2.03125, 2.6419753086419755, 2.96 } },
+    { "weighted_mntd", "alpha_div", "wmntd",         4, { 3.4285714285714284, 3.25, 5.1111111111111107, 5.0999999999999996 } },
+    { "beta_mpd",      "beta_div",  "betaMPD",       6, { 3.3888888888888888, 3.6666666666666665, 3.6666666666666665,
+                                                          3.6111111111111112, 3.6111111111111112, 3.5555555555555554 } },
+    { "beta_mntd",     "beta_div",  "bmntd",         6, { 1.4166666666666667, 1.1666666666666667, 1.1666666666666667, 1.25, 1.25, 0 } },
+    { "weighted_beta_mpd",  "beta_div", "wbmpd",     6, { 3.25, 4.3571428571428568, 3.0571428571428569,
+                                                          3.5138888888888888, 3.4750000000000001, 3.9444444444444446 } },
+    { "weighted_beta_mntd", "beta_div", "wbmntd",    6, { 1.1428571428571428, 1.6547619047619047, 0.72142857142857153, 1.4375, 1.3875, 0 } },
+    { "philr_distance",     "beta_div", "PhILR",     6, { 5.5561700164492853, 6.3030830016950077, 3.785745576082411,
+                                                          5.435463019547365, 5.0550867889310291, 3.297310778148296 } },
+  };
+  for (size_t k = 0; k < sizeof(CASES) / sizeof(CASES[0]); k++) {
+    int      philr = k == 8;   // Which takes no distances, but has logs.
+    mi_node *half  = mi_node_double(pool, 0.5), *metric = mi_node_string(pool, CASES[k].metric), *by_name = NULL;
+    for (int by_dm = 0; by_dm < 2 - philr; by_dm++) {
+      mi_node *args = with_args(pool, m, by_dm ? "taxa_dm" : "tree", by_dm ? d : tree, philr ? "pseudocount" : NULL, half);
+      CHECK(mieco_call(CASES[k].fn, args, pool, &res) == MIECO_OK && res && res->n == (size_t) CASES[k].n);
+      for (int i = 0; res && i < CASES[k].n; i++) CHECK(fabs(res->v.d[i] - CASES[k].v[i]) <= 1e-14 * CASES[k].v[i] * (philr ? 100 : 1));
+    }
+    // By its name, or a part of it: the same result, its history too.
+    mi_node *one = philr ? NULL : res;
+    mi_node *any = with_args(pool, m, philr ? "tree" : "taxa_dm", philr ? tree : d, "metric", metric);
+    CHECK(mieco_call(CASES[k].div, any, pool, &by_name) == MIECO_OK && by_name);
+    CHECK(!one || mi_node_identical(one, by_name));
+    CHECK(is_string(mi_node_get(mi_node_attr(by_name, ".mieco"), "fn"), CASES[k].fn));
+  }
+
+  // What is said is said of the function that was called.
+  mi_node *metric = mi_node_string(pool, "aitchison");
+  CHECK(mieco_call("beta_div", with_args(pool, m, "metric", metric, NULL, NULL), pool, &res) == MIECO_OK);
+  CHECK(strcmp(last_text, "pseudocount = 0.5: half the smallest value above zero.") == 0);
+  CHECK(is_string(mi_node_get(mi_node_attr(res, ".mieco"), "fn"), "aitchison"));
+  CHECK(mieco_call("beta_div", with_args(pool, m, "metric", mi_node_string(pool, "bray"), "clust", mi_node_string(pool, "single")),
+                   pool, &res) == MIECO_NOT_NATIVE && strcmp(mieco_error_arg(), "clust") == 0);
+
+  // Errors.
+  mi_node *no  = mi_node_string(pool, "nope");
+  CHECK(is_input_error("alpha_div", with_args(pool, m, "metric", no, NULL, NULL), pool, "metric",
+                       "`metric = \"nope\"` does not match any option: \nace, berger, brillouin, bwpd, chao1, dominance, faith, fisher, gini,\ngoods_coverage"));
+  mi_node *bra = mi_node_string(pool, "brayb");
+  CHECK(mieco_call("beta_div", with_args(pool, m, "metric", bra, NULL, NULL), pool, &res) == MIECO_OK && is_string(mi_node_attr(res, "method"), "bray_balanced"));
+  mi_node *uni = mi_node_string(pool, "J");
+  CHECK(is_input_error("beta_div", with_args(pool, m, "metric", uni, NULL, NULL), pool, "metric",
+                       "matches multiple options: jaccard, jaccard_nestedness, jaccard_turnover, jensen, jsd"));
+  CHECK(mieco_call("beta_div", with_args(pool, m, "margin", mi_node_integer(pool, 1), NULL, NULL), pool, &res) == MIECO_ERROR);
+  CHECK(is_input_error("mpd", with_args(pool, m, "tree", tree, "taxa_dm", d), pool, NULL, "Give either `tree` or `taxa_dm`, not both."));
+  static const double crooked[4] = { 0, 1, 2, 0 };
+  CHECK(is_input_error("beta_mpd", with_args(pool, m, "taxa_dm", matrix_of(pool, crooked, 2, 2, NULL, NULL), NULL, NULL), pool, "taxa_dm",
+                       "`taxa_dm` must be a dist object or a symmetric numeric matrix."));
+  mi_node *few = matrix_of(pool, dm, 5, 5, NULL, NULL);
+  CHECK(is_input_error("mntd", with_args(pool, m, "taxa_dm", few, NULL, NULL), pool, "taxa_dm", "must have one row per taxon of `counts` (4)"));
+  static const char *const others[4] = { "C", "x", "D", "y" };
+  mi_node *odd = matrix_of(pool, x, 4, 4, NULL, strings(pool, 4, others));
+  CHECK(is_input_error("mntd", with_args(pool, odd, "taxa_dm", d, NULL, NULL), pool, NULL, "2 taxa of `counts` are not in `taxa_dm`: \"x\", \"y\"."));
+  CHECK(is_input_error("philr_distance", with_args(pool, odd, "tree", tree, NULL, NULL), pool, NULL, "2 features of `counts` are not in `tree`: \"x\", \"y\"."));
+
+  // Trees that the kernels could not walk.
+  static const int loop[16] = { 6, 7, 8, 8, 7, 6, 9, 9, 7, 8, 1, 2, 3, 9, 4, 4 };
+  static const int far[16]  = { 6, 7, 8, 8, 7, 6, 9, 9, 7, 8, 1, 2, 3, 9, 4, 99 };
+  e->v.i = (int *) loop;
+  CHECK(mieco_call("mpd", with_args(pool, m, "tree", tree, NULL, NULL), pool, &res) == MIECO_ERROR && strstr(mieco_error(), "malformed edge matrix"));
+  e->v.i = (int *) far;
+  CHECK(mieco_call("philr_distance", with_args(pool, m, "tree", tree, NULL, NULL), pool, &res) == MIECO_ERROR && strstr(mieco_error(), "malformed edge matrix"));
+
+  mi_pool_free(pool);
+}
+
+
 int main (void) {
   test_guard();
   test_na();
@@ -870,6 +1000,7 @@ int main (void) {
   test_nodes();
   test_alpha();
   test_beta();
+  test_taxa();
   stop_thread_pool();
   if (n_fail) {
     fprintf(stderr, "%d check(s) failed\n", n_fail);

@@ -66,6 +66,7 @@ feature_prevalence.c
 fixed_math.c
 frame.c
 frame_inputs.c
+frame_taxa.c
 geo_dist.c
 geo_geodesic.c
 gower.c
@@ -90,6 +91,7 @@ maaslin3.c
 mantel.c
 memory.c
 metagenomeseq.c
+metrics.c
 mirkat.c
 moran_i.c
 mrpp.c
