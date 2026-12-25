@@ -641,7 +641,7 @@ static void test_beta (void) {
   mi_node_set(pool, args, 0, "counts", m);
   int before = n_warnings;
   CHECK(mieco_call("bray", args, pool, &res) == MIECO_OK && res && res->n == 6);
-  CHECK(res && res->v.d[0] == 0.4 && res->v.d[1] == 1 && isnan(res->v.d[5]));
+  CHECK(res && res->v.d[0] == 0.4 && res->v.d[1] == 1 && mi_isnan(res->v.d[5]));
   CHECK(mi_node_inherits(res, "mieco") && mi_node_inherits(res, "dist") && mi_node_attr(res, "Size")->v.i[0] == 4);
   CHECK(is_string(mi_node_get(mi_node_attr(res, ".mieco"), "plots"), "heatmap"));
   CHECK(n_warnings == before + 1 && strcmp(last_class, "mieco_invalid_distances") == 0);
@@ -678,7 +678,7 @@ static void test_beta (void) {
   // `pairs`: the others are NA. And `norm`, by the start of its name.
   mi_node_set(pool, more, 1, "norm",  mi_node_string(pool, "Per"));
   mi_node_set(pool, more, 2, "pairs", mi_node_double(pool, 1));
-  CHECK(mieco_call("bray", more, pool, &res) == MIECO_OK && res && !isnan(res->v.d[0]) && mi_node_is_na(res->v.d[1]));
+  CHECK(mieco_call("bray", more, pool, &res) == MIECO_OK && res && !mi_isnan(res->v.d[0]) && mi_node_is_na(res->v.d[1]));
   CHECK(is_string(mi_node_get(mi_node_attr(res, ".mieco"), "norm"), "percent"));
   mi_node_set(pool, more, 1, "norm",  mi_node_string(pool, "r"));
   CHECK(mieco_call("bray", more, pool, &res) == MIECO_INPUT_ERROR);

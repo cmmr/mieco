@@ -664,7 +664,7 @@ static double log_pseudocount (mi_frame_t *f, const mi_node *x, const char *what
   size_t        nonzero = 0;
   int           finite  = v != NULL && n > 0;
   for (size_t k = 0; k < n && finite; k++) {
-    if (!isfinite(v[k]))           finite = 0;
+    if (!mi_isfinite(v[k]))           finite = 0;
     if (v[k] < lo)                 lo = v[k];
     if (v[k] > hi)                 hi = v[k];
     if (v[k] > 0 && v[k] < least)  least = v[k];
@@ -678,7 +678,7 @@ static double log_pseudocount (mi_frame_t *f, const mi_node *x, const char *what
 
   if (!mi_is_auto(x)) {
     double pc;
-    if (!mi_one_number(x, &pc) || !isfinite(pc) || pc <= 0)
+    if (!mi_one_number(x, &pc) || !mi_isfinite(pc) || pc <= 0)
       mi_input_error("pseudocount", NULL, "`pseudocount` must be a single positive number, or \"auto\".");
     return pc;
   }
@@ -726,7 +726,7 @@ static void check_margin (mi_frame_t *f, const mi_node *x) {
 static int as_one_number (const mi_node *x, double *out) {
   if (x->n != 1 || (x->type != MI_T_LOGICAL && x->type != MI_T_INTEGER && x->type != MI_T_DOUBLE)) return 0;
   *out = number_of(x, 0);
-  return !isnan(*out);
+  return !mi_isnan(*out);
 }
 
 static void check_alpha (mi_frame_t *f, const mi_node *x) {
@@ -805,7 +805,7 @@ static int any_missing (const mi_node *x) {
     switch (x->type) {
       case MI_T_LOGICAL:
       case MI_T_INTEGER: if (x->v.i[k] == MI_NA_INT) return 1; break;
-      case MI_T_DOUBLE:  if (isnan(x->v.d[k]))       return 1; break;
+      case MI_T_DOUBLE:  if (mi_isnan(x->v.d[k]))       return 1; break;
       case MI_T_STRING:  if (!x->v.s[k])             return 1; break;
       case MI_T_LIST:    if (x->v.list[k]->n == 1 && x->v.list[k]->type != MI_T_LIST && any_missing(x->v.list[k])) return 1; break;
     }

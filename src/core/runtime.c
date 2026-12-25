@@ -319,10 +319,10 @@ static double own_plogis (double x, double location, double scale, int lower_tai
 // rounded to: x with `digits` of its digits before the point, rounded (a
 // half to even), and put back.
 static double own_fprec (double x, double digits) {   // # nocov start: R has its own (test_core.c)
-  if (x == 0 || !isfinite(x)) return x;
+  if (x == 0 || !mi_isfinite(x)) return x;
   int    e = (int) digits - 1 - (int) floor(log10(fabs(x)));
   double p = pow(10, abs(e));
-  if (!isfinite(p)) return x;   // Too small to scale.
+  if (!mi_isfinite(p)) return x;   // Too small to scale.
   return e >= 0 ? nearbyint(x * p) / p : nearbyint(x / p) * p;
 }                                                     // # nocov end
 

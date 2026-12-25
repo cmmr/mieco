@@ -216,6 +216,7 @@ needs one is not offered (`NEEDS_MATH` in `src/core/call.c`).
 | `digamma`, `trigamma`, `choose` | corncob | `special.h` has `sp_digamma()`, `sp_trigamma()` |
 | `lchoose` | rarefaction_curve | |
 | `psignrank` | none now (hooked, unused) | |
+| `fprec` (`signif()`) | the frame, for the "auto" pseudocount's message | the core has its own already; R's is used in R |
 
 ### 2. R's routines still called from glue, around a kernel
 
@@ -236,9 +237,11 @@ Found while making functions native ([core_call.md](core_call.md)):
 | R function | Stands before |
 |:--|:--|
 | `stats::hclust()` | `clust` of every beta metric and UniFrac (other values of `clust` are "not native") |
-| `philr_tree()` (R code that cuts the tree) | `mpd`, `mntd` and their weighted forms, and so `alpha_div()` |
-| `match.arg()`'s own message | `norm` as an argument (R's side changed to mieco's message) |
-| `message()` through `say_auto()` | `pseudocount = "auto"` (a message hook) |
+| `philr_tree()` (R code that cuts the tree, with a dozen messages of its own) | `mpd`, `mntd`, `beta_mpd`, `beta_mntd`, their weighted forms and `philr_distance`: nine metrics, and so `alpha_div()` and `beta_div()` |
+| `match.arg()`'s own message | done 2026-12-25: `norm_id()` raises mieco's own |
+| `message()` through `say_auto()` | done 2026-12-25: `mi_message()` |
+| `dist_vector()` (a `taxa_dm` in any form) | `beta_mpd`, `beta_mntd` |
+| `match_metric()` | `alpha_div()`, `beta_div()`, once their metrics are native |
 | `format()` of a number, under `options(digits=)` | titles with `q` or `theta` |
 
 ### 4. R's statistics used by the R code itself

@@ -429,7 +429,10 @@ extension module. Layout as in core_library.md: `pyproject.toml` and
 - **Next:** `philr_tree()` in the core (see "Order"); `pcoa()`, which would
   also give `clust = "pcoa"`; a clustering of mieco's own for the rest of
   `clust`.
-
+- 2026-12-25: **54 of the 59 beta metrics, the five UniFracs among
+  them**, merged; 82 native functions in R, 80 in Python (`brillouin()`
+  and `raup_crick()` need R's `lgammafn()` until the core has its own).
+  The build tier and Python's 565 tests pass on the merged tree.
 
 
 ## Python, as built

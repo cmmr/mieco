@@ -233,7 +233,7 @@ static void dist_values_check (const mi_node *d, const char *id) {
   int           negative = 0;
   
   for (size_t k = 0; k < n; k++) {
-    if (!isfinite(v[k]) && !mi_is_na(v[k])) n_bad++;
+    if (!mi_isfinite(v[k]) && !mi_is_na(v[k])) n_bad++;
     else if (fabs(v[k]) > most)             most = fabs(v[k]);
   }
   // (Rounding error leaves zeros a little below 0.)
@@ -252,7 +252,7 @@ static void dist_values_check (const mi_node *d, const char *id) {
   size_t         k = 0, m = 0;
   for (int i = 0; i < size - 1; i++)
     for (int j = i + 1; j < size; j++, k++) {
-      if (negative ? !(v[k] < -tol) : isfinite(v[k]) || mi_is_na(v[k])) continue;
+      if (negative ? !(v[k] < -tol) : mi_isfinite(v[k]) || mi_is_na(v[k])) continue;
       if (m < 3) text = mi_text("%s%s'%s' and '%s'", text, m ? "; " : "", label_of(ids, i), label_of(ids, j));
       samples[m]         = ids ? ids->v.s[i] : label_of(ids, i);
       samples[n_bad + m] = ids ? ids->v.s[j] : label_of(ids, j);
