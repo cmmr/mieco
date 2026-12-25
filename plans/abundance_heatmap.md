@@ -405,7 +405,8 @@ Made while implementing:
   positions). `dm` with `NA`s is an error. A metric that needs a `tree` or
   `taxa_dm` (`match_metric()`'s `phylo`, or those parameters) errors with a
   hint to pass `dm`.
-- **Clustering** calls `stats::hclust()` itself for a linkage, exactly as
+- **Clustering** makes the tree itself for a linkage (`ah_hclust()`, an
+  `hclust` object filled by the core since 2026-12-25), exactly as
   `dist_clust_order()` does (similarities as 1 − x), so that the tree is
   returned (`hclust_samples`, `hclust_features`) and drawn; `'pcoa'` goes
   through `dist_clust_order()` with `pcoa()`'s warning about identical

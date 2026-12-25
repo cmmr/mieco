@@ -517,11 +517,8 @@ icamp_bins_dm <- function (dm, D, present, max_distance, min_bin_size) {
     return (list(bin = bin, cut = 0))
   }
   d  <- if (m == D) dm else tri_subset(dm, D, idx)
-  attr(d, 'Size')  <- m
-  attr(d, 'Diag')  <- FALSE
-  attr(d, 'Upper') <- FALSE
-  class(d) <- 'dist'
-  hc <- stats::hclust(d, method = 'average')
+  attr(d, 'Size') <- m
+  hc <- hclust_core(d, 'average')
 
   # The tree: tips 1 .. m, merge k is node m + k (the root, m + m - 1, is
   # found by C_icamp_bins()); a node sits at half its merge height.

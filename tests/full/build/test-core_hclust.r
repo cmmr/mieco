@@ -1,7 +1,9 @@
 # The core's hierarchical clustering (src/core/hclust.c), which `clust` uses in
 # every binding, against stats::hclust(): the same merges, heights and order,
-# to the last bit. tests/full/validation/test-core_hclust.r has many more;
-# hc_core(), hc_r() and hc_all() are in core_hclust.r.
+# to the last bit. And cutting a tree, its cophenetic distances and its leaves
+# by weight, against stats::cutree(), cophenetic() and reorder().
+# tests/full/validation/test-core_hclust.r has many more; hc_core(), hc_r(),
+# hc_all() and hc_all_uses() are in core_hclust.r.
 
 source('../core_hclust.r')
 
@@ -42,6 +44,21 @@ for (nm in names(cases)) {
   expect_identical(hc_all(d, members = as.double(1 + (1:20 * 7) %% 5), plain = p), character(0), info = nm)
   expect_identical(hc_all(d, members = 0.3 + (1:20 * 7) %% 5 / 7, plain = p), character(0), info = nm)
 }
+
+# Cut at every number of groups and at, between and beyond the heights; and
+# turned by weights, equal ones among them.
+w <- c(2, 1, 0, 3, 1, 1, 3, 2.5, 0, 0, 5, 1, -1, 2, 2, 7, 1, 0.5, 3, 1)
+expect_identical(unlist(lapply(cases[c('plain', 'few', 'same', 'minus', 'twice')], function (x) hc_all_uses(hc_dist(x), w)), use.names = FALSE), character(0))
+expect_identical(hc_all_uses(hc_dist(cases$some), sin(1:20)), character(0))
+expect_identical(hc_all_uses(hc_dist(0.7), c(2, 1)), character(0))
+expect_identical(hc_all_uses(hc_dist(1:3), c(1, NA, 0)), character(0))   # A missing weight is the highest.
+# At an infinite height, one group. (Of cutree(h = Inf), each point is its own.)
+expect_identical(.Call(C_core_hclust_cut, matrix(c(-1L, -3L, -2L, 1L), 2L), c(1, 2), 0L, Inf), c(1L, 1L, 1L))
+line <- list(merge = matrix(c(-1L, -3L, -2L, 1L), 2L), falls = c(2, 1))
+expect_identical(.Call(C_core_hclust_cut, line$merge, line$falls, 2L, 0), c(1L, 1L, 2L))
+expect_error(.Call(C_core_hclust_cut, line$merge, line$falls, 0L, 1), 'a merge lower than the one before it')
+expect_error(.Call(C_core_hclust_cut, line$merge, line$falls, 4L, 0), 'is cut into 1 to as many groups')
+expect_error(.Call(C_core_hclust_cut, line$merge, line$falls, 0L, NA_real_), 'or at a height')
 
 # The order is one that a plot of the tree can have.
 expect_silent(stats::order.dendrogram(stats::as.dendrogram(structure(

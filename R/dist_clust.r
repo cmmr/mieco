@@ -12,6 +12,7 @@
 #   dist_clust()         reorders a distance matrix by `clust`.
 #   dist_clust_order()   the order of the samples that `clust` gives.
 #   dist_reorder()       a distance matrix with its samples in a new order.
+#   hclust_core()        the tree itself: what mieco has for stats::hclust().
 
 
 # The distance matrix `d` from metric `metric` (its ID, such as 'bray'),
@@ -140,8 +141,18 @@ dist_clust_order <- function (d, clust, cpus = 1L) {
     return (order(p[, 1]))
   }
 
+  hclust_core(d, clust)$order
+}
+
+
+# The tree of the `dist` object `d` (of 2 elements or more), by the linkage
+# method `method`: list(merge, height, order), as in the object that
+# stats::hclust() returns, from the core (src/core/hclust.c). mieco calls
+# this and not stats::hclust(), so that every binding and every platform has
+# the same tree.
+hclust_core <- function (d, method) {
   if (!is.double(d)) storage.mode(d) <- 'double'
-  .Call(C_core_hclust, d, n, clust, NULL)$order
+  .Call(C_core_hclust, d, attr(d, 'Size', exact = TRUE), method, NULL)
 }
 
 

@@ -708,10 +708,22 @@ ah_order <- function (d, clust, cpus) {
     attributes(d) <- a
   }
   dist_finite_check(d, arg = 'dm')
-  dd <- d
-  class(dd) <- 'dist'
-  hc <- stats::hclust(dd, method = clust)
+  hc <- ah_hclust(d, clust)
   list(order = hc$order, hclust = hc)
+}
+
+
+# The core's tree of `d` as an object like stats::hclust()'s, for the user:
+# plot(), stats::cutree() and stats::as.dendrogram() take it. `call` is the
+# call that makes the same object with R's function.
+ah_hclust <- function (d, clust) {
+  structure(
+    c(hclust_core(d, clust), list(
+      labels      = attr(d, 'Labels', exact = TRUE),
+      method      = clust,
+      call        = quote(stats::hclust(d = dd, method = clust)),
+      dist.method = attr(d, 'method', exact = TRUE) )),
+    class = 'hclust' )
 }
 
 

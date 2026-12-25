@@ -12,14 +12,14 @@ the same C.
 | `src/core/hclust.c`, `.h` | `hclust_tree()`: `merge`, `height` and `order` as `stats::hclust()` gives them, for its eight methods, with `members`. Returns a status, raises nothing |
 | `src/core/clust.c`, `.h` | `clust_by_linkage()`, `clust_by_pcoa()` and `clust_reorder()`: `dist_clust_order()` and `dist_reorder()` of `R/dist_clust.r` |
 | `src/core/call_clust.c` | `mi_dist_clust()` (`frame.h`): `dist_clust()`, for the handlers of a call by name. A handler that makes a distance matrix calls it after `mi_new_mieco()` |
-| `src/core_hclust.c` | `.Call(C_core_hclust, dist, n, method, members)`, for `dist_clust_order()` and the tests |
+| `src/core_hclust.c` | `.Call(C_core_hclust, dist, n, method, members)`, for `hclust_core()` (`R/dist_clust.r`) and the tests |
+| `src/core/hclust_cut.c` | Cutting, cophenetic distances and leaves by weight: "The last four", below |
 
-What mieco's R code uses of R's clustering (`grep hclust R/`): the order
+What mieco's R code used of R's clustering (`grep hclust R/`): the order
 (`dist_clust_order()`, `cross_assoc()`), the merges (`coda_dendrogram()`,
-`icamp()`) and the whole object (`abundance_heatmap()`). It never calls
-`cutree()`, `cophenetic()`, `as.dendrogram()` or `reorder()`, nor gives
-`hclust()` any `members`, so the first four were not written; `members` came
-for nothing. `halla()` has SciPy's clustering (`halla.c`), whose ties are
+`icamp()`) and the whole object (`plot_abundance()`). It never called
+`cutree()`, `cophenetic()`, `as.dendrogram()` or `reorder()`, nor gave
+`hclust()` any `members`; `members` came for nothing. `halla()` has SciPy's clustering (`halla.c`), whose ties are
 SciPy's on purpose; it stays apart.
 
 ## From what
@@ -127,16 +127,76 @@ negative or huge) and the warning of a `'pcoa'` without an axis.
 
 ## What is left, and what to decide
 
-1. **The other callers of `stats::hclust()` in R/:** `cross_assoc.r:873`,
-   `coda_dendrogram.r:285`, `icamp.r:524`, `abundance_heatmap.r:713`.
-   Recommended: move each to `C_core_hclust` when its function becomes native
-   or before. The first three are one line each. The heatmap returns `hclust`
-   objects, whose `labels`, `method`, `call` and `dist.method` R must add.
-   Until then `plot_abundance()` on Arm can order tied samples otherwise than
-   `beta_div(clust =)`.
+1. **The other callers of `stats::hclust()` in R/:** done, see "The last
+   four".
 2. **`vlr()`, `rho_p()`, `phi_s()`, `sparcc()`**, which cluster features:
    `mi_dist_clust()` serves once they are native, but takes 1 - x of a
    similarity (`is_similarity()`) and moves the attributes of `DIST_PARALLEL`
    only in R so far.
 3. **`samples` of an input error:** let `mi_input_error()` take several, as
    `mi_class_warning()` does? Recommended when a second function needs it.
+
+## The last four
+
+Built 2026-12-25. Nothing in `R/` calls `stats::hclust()` any more.
+
+| Caller | What it takes | Now |
+|:--|:--|:--|
+| `cross_assoc.r` (`plot()`) | the order | `ca_clust_order()` |
+| `coda_dendrogram.r` | the merges, `'ward.D2'` | `hclust_core()` |
+| `icamp.r` (`taxa_dm`) | merges and heights, `'average'` | `hclust_core()` |
+| `abundance_heatmap.r` | the object, which the user gets | `ah_hclust()`: R's form, all seven elements, filled from the core |
+
+`hclust_core()` (`R/dist_clust.r`) is the one way from R to the core's tree.
+
+**What changed.** On x86-64, nothing:
+
+- 750 results of `plot_abundance()` (two metrics), `coda_dendrogram()` and
+  `icamp_bins_dm()`, and 200 drawn `cross_assoc()` heatmaps (compared as PDF
+  files), are identical before and after, two thirds of them on tables with
+  tied distances or repeated samples. No fixture was regenerated.
+- On Arm, R's own heights differ from the core's in the last digits. On 1,500
+  matrices of distances as the four make them, R 4.3.3 for arm64 (under QEMU)
+  gave the same merges and orders in all; its heights were up to 2.7e-15
+  away. Trees can still differ where rounding decides a tie ("How accurate").
+- `clust` of the `cross_assoc()` heatmap is not checked against a list, and
+  `hclust()` took the start of a method's name (`'ave'`) and `'ward'` for
+  `'ward.D'`. Both still work (`ca_linkage()`); the message for `'ward'` is
+  mieco's own, given once and not twice.
+
+**`src/core/hclust_cut.c`**, clean room, from R's help pages and outputs:
+`hclust_cut()` (`cutree()`), `hclust_cophenetic()` (`cophenetic()`) and
+`hclust_reorder()` (`reorder.dendrogram()` with `sum` or `mean`). **No
+function of mieco uses them:** none ever called R's. They were asked for with
+the four, and are for a function or binding to come.
+
+| What the help pages leave open | Found from the outputs |
+|:--|:--|
+| The groups' numbers | as they come among the points |
+| A merge at the very height of the cut | is kept together |
+| Heights that decrease (centroid, median; or a last bit) | no cut at a height, by however little; a number of groups is fine |
+| Equal weights | the branches stay as they are |
+| `mean` | of the two branches, not of their leaves |
+| A missing weight | the highest |
+
+The same as R's in 72,789 random trees (2 to 25 points; tied, negative and
+nearly equal distances; weights that tie), to the last bit; the 8 stored
+trees are the same from R 3.6.3, 4.3.3 and 4.5.2. One difference, on purpose:
+cut at `h = Inf`, a tree is one group, where `cutree()` makes each point its
+own.
+
+`test_core.c` passes on x86-64 (plain, and under the address and
+undefined-behaviour sanitizers), on aarch64 under QEMU and as a MinGW-w64
+program under Wine. macOS was not tried.
+
+**To decide:**
+
+1. **Keep `hclust_cut.c` without a caller?** Recommended: yes if cutting a
+   tree is wanted soon (`plans/abundance_heatmap.md` lists clusters with gaps
+   as left out); else drop its commit, which nothing else needs.
+2. **Check `clust` of the `cross_assoc()` heatmap** as `validate_clust()` does
+   elsewhere? Recommended: `'foo'` would be an input error that lists the
+   methods, and `'pcoa'` could work. It would end `'ave'` and `'ward'`.
+3. The inputs of the four are still R's: `stats::dist()` in the heatmap and
+   `stats::cor()` in `cross_assoc()`'s. Both have a counterpart to use when
+   these functions become native.

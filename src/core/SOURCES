@@ -81,6 +81,7 @@ geo_geodesic.c
 gower.c
 halla.c
 hclust.c
+hclust_cut.c
 hill_extrapolation.c
 icamp.c
 indicator_species.c

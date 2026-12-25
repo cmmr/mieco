@@ -1058,6 +1058,60 @@ static void check_trees (const double *d, const hclust_case_t *cases) {
   }
 }
 
+// hclust_cut(), hclust_cophenetic() and hclust_reorder() against R's
+// cutree(), cophenetic() and reorder(), on the first trees.
+static void test_hclust_cut (void) {
+  enum { N_PAIRS = HCLUST_N * (HCLUST_N - 1) / 2 };
+  for (int m = 0; m < 8; m++) {
+    const hclust_case_t *h = HCLUST_THIRDS_TREES + m;
+    const hclust_use_t  *u = HCLUST_THIRDS_USES  + m;
+    int    groups[HCLUST_N], order[HCLUST_N];
+    double d[N_PAIRS];
+    if (MI_GUARD()) {
+      for (int k = 1; k <= HCLUST_N; k++) {
+        CHECK(hclust_cut(h->merge, h->height, HCLUST_N, k, NAN, groups) == HCLUST_OK);
+        CHECK(memcmp(groups, u->groups + (k - 1) * HCLUST_N, sizeof groups) == 0);
+      }
+      int status = hclust_cut(h->merge, h->height, HCLUST_N, 0, h->height[4], groups);
+      if (u->at_height[0] == 0) CHECK(status == HCLUST_NOT_SORTED);
+      else CHECK(status == HCLUST_OK && memcmp(groups, u->at_height, sizeof groups) == 0);
+      
+      hclust_cophenetic(h->merge, h->height, HCLUST_N, d);
+      int same = 1;
+      for (int i = 0; i < N_PAIRS; i++) same = same && d[i] == u->cophenetic[i];
+      CHECK(same);
+      
+      hclust_reorder(h->merge, HCLUST_N, HCLUST_WEIGHTS, 0, order);
+      CHECK(memcmp(order, u->by_sum, sizeof order) == 0);
+      hclust_reorder(h->merge, HCLUST_N, HCLUST_WEIGHTS, 1, order);
+      CHECK(memcmp(order, u->by_mean, sizeof order) == 0);
+    }
+    CHECK(mi_end() == MI_OK);
+  }
+  
+  // Two points; a merge lower than the one before; and no such cut.
+  static const int    pair[2] = { -1, -2 }, line[4] = { -1, -3, -2, 1 };
+  static const double one[1] = { 1 }, falls[2] = { 2, 1 }, down[2] = { 5, 4 }, missing[2] = { NAN, 4 };
+  int    g[3], o[2];
+  double x[3];
+  if (MI_GUARD()) {
+    CHECK(hclust_cut(pair, one, 2, 0, 1, g) == HCLUST_OK && g[0] == 1 && g[1] == 1);
+    CHECK(hclust_cut(pair, one, 2, 0, 0.5, g) == HCLUST_OK && g[0] == 1 && g[1] == 2);
+    CHECK(hclust_cut(pair, one, 2, 0, INFINITY, g) == HCLUST_OK && g[0] == 1 && g[1] == 1);
+    CHECK(hclust_cut(pair, one, 2, 0, NAN, g) == HCLUST_NO_CUT);
+    CHECK(hclust_cut(pair, one, 2, 3, 1, g) == HCLUST_NO_CUT && hclust_cut(pair, one, 2, -1, 1, g) == HCLUST_NO_CUT);
+    CHECK(hclust_cut(line, falls, 3, 0, 1, g) == HCLUST_NOT_SORTED);
+    CHECK(hclust_cut(line, falls, 3, 2, 0, g) == HCLUST_OK && g[0] == 1 && g[1] == 1 && g[2] == 2);
+    hclust_cophenetic(line, falls, 3, x);
+    CHECK(x[0] == 2 && x[1] == 1 && x[2] == 1);
+    hclust_reorder(pair, 2, down, 0, o);
+    CHECK(o[0] == 2 && o[1] == 1);
+    hclust_reorder(pair, 2, missing, 0, o);
+    CHECK(o[0] == 2 && o[1] == 1);
+  }
+  CHECK(mi_end() == MI_OK);
+}
+
 static void test_hclust (void) {
   
   check_trees(HCLUST_THIRDS, HCLUST_THIRDS_TREES);
@@ -1892,6 +1946,7 @@ int main (void) {
   test_alpha();
   test_beta();
   test_hclust();
+  test_hclust_cut();
   test_taxa();
   test_linalg();
   test_formula();
