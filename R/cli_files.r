@@ -468,14 +468,38 @@ cli_result_read <- function (file, arg) {
 #------------------------------------------------------------------------------
 CLI_FIGURES <- c('svg', 'pdf', 'png')
 
+# Whether this R can draw with cairo, which svg and png need. An R that
+# was built with it may still fail to load it (macOS without XQuartz), and
+# svg() then only warns and opens nothing: so one is opened, once.
+CLI_DEVICES <- new.env(parent = emptyenv())
+
+cli_cairo <- function () {
+  if (!is.null(CLI_DEVICES$cairo)) return (CLI_DEVICES$cairo)
+  ok <- isTRUE(unname(capabilities('cairo')))
+  if (ok) {
+    tmp    <- tempfile(fileext = '.svg')
+    before <- grDevices::dev.cur()
+    ok <- tryCatch({
+      suppressWarnings(grDevices::svg(tmp, 1, 1))
+      opened <- !identical(grDevices::dev.cur(), before)
+      if (opened) grDevices::dev.off()
+      opened
+    }, error = function (e) FALSE)  # nocov: an error where a warning is usual
+    if (before > 1L && before %in% grDevices::dev.list()) grDevices::dev.set(before)  # nocov: a device open before
+    unlink(tmp)
+  }
+  CLI_DEVICES$cairo <- ok
+  ok
+}
+
 cli_figure <- function (path, format, width, height, dpi, draw) {
-  if (format != 'pdf' && !isTRUE(unname(capabilities('cairo'))))
-    stop_unsupported('This R was built without cairo, so it can\'t write ', toupper(format), ' figures: write a PDF.')  # nocov: R without cairo
+  if (format != 'pdf' && !cli_cairo())
+    stop_unsupported('This R can\'t draw with cairo (it was built without it, or can\'t load it: on macOS that needs XQuartz), so it can\'t write ', toupper(format), ' figures: write a PDF.')  # nocov: R without cairo
   cli_put(path, function (tmp) {
     switch(
       format,
       svg = grDevices::svg(tmp, width, height),
-      pdf = if (isTRUE(unname(capabilities('cairo')))) grDevices::cairo_pdf(tmp, width, height, onefile = TRUE)
+      pdf = if (cli_cairo()) grDevices::cairo_pdf(tmp, width, height, onefile = TRUE)
             else grDevices::pdf(tmp, width, height),  # nocov: R without cairo
       png = grDevices::png(tmp, width, height, units = 'in', res = dpi, type = 'cairo') )
     dev <- grDevices::dev.cur()

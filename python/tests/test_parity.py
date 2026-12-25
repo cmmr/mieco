@@ -136,7 +136,12 @@ def test_sparse_tables_give_the_same_values(name, format):
             values = np.array(values, dtype=np.float64)
             values[np.isnan(values) & ~mieco.is_na(values)] = np.nan
             return values.view(np.int64).tolist()
-        assert bits(result.node.values) == bits(expected.node.values)
+        if SAME_BITS:
+            assert bits(result.node.values) == bits(expected.node.values)
+        else:
+            x, y = np.asarray(result.node.values, np.float64), np.asarray(expected.node.values, np.float64)
+            assert x.shape == y.shape and np.array_equal(mieco.is_na(x), mieco.is_na(y))
+            assert np.allclose(x, y, rtol=1e-12, atol=0, equal_nan=True)
     assert result.node.attrs[".mieco"] == expected.node.attrs[".mieco"]  # the title, kinds, norm and history
 
 

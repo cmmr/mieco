@@ -323,9 +323,9 @@ local({
     expect_identical(runs('permanova', '--dm', f, '--groups', 'grp', '--data', 'meta.tsv', '--permutations', '99')$out, want, info = f)
 
   # Ordination, its parts and its figure, with the call's own metadata.
-  # (svg and png are cairo's, which a build of R may be without: macOS's
-  # R-devel on GitHub is. pdf is always there.)
-  cairo <- isTRUE(unname(capabilities('cairo')))
+  # (svg and png are cairo's, which an R may be built without or unable to
+  # load: GitHub's macOS is, having no XQuartz. pdf is always there.)
+  cairo <- cli_cairo()
   fig   <- if (cairo) 'ord.svg' else 'ord.pdf'
   runs('dbrda', '--dm', 'bray.json', '--groups', 'g3', '--data', 'meta.tsv', '--n_axes', '2', '--result', 'ord.json.gz',
        '--part', 'axes', 'axes.tsv', '--plot', fig, '--plot.groups', 'grp', '--plot.main', 'A title', '--plot.width', '5', '--cpus', '1')

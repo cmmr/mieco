@@ -123,5 +123,22 @@ native_agrees <- function (fn, args) {
 # two differ.
 native_differ <- function (cases) {
   ok <- vapply(cases, function (case) native_agrees(case[[1L]], case[-1L]), NA)
+  # What differs is printed, for the log of a machine that can't be had here.
+  for (i in which(!ok)) {
+    case <- cases[[i]]
+    r <- call_outcome(do.call(case[[1L]], case[-1L], quote = TRUE))
+    n <- call_outcome(do.call('native_call', c(list(case[[1L]]), case[-1L]), quote = TRUE))
+    cat('native_differ:', case[[1L]], names(cases)[[i]], '\n')
+    cat(paste0('  ', utils::head(utils::capture.output(print(all.equal(r, n))), 6L)), sep = '\n')
+    for (part in c('warnings', 'messages', 'error'))
+      if (!identical(r[[part]], n[[part]])) {
+        cat('  R\'s', part, ':', utils::head(utils::capture.output(utils::str(r[[part]], give.attr = FALSE)), 6L), sep = '\n    ')
+        cat('  native', part, ':', utils::head(utils::capture.output(utils::str(n[[part]], give.attr = FALSE)), 6L), sep = '\n    ')
+      }
+    if (is.double(r$value) && is.double(n$value) && length(r$value) == length(n$value)) {
+      d <- which(!mapply(identical, as.list(r$value), as.list(n$value)))
+      if (length(d)) cat('  values:', utils::head(sprintf('[%d] R %.17g native %.17g', d, r$value[d], n$value[d]), 4L), sep = '\n    ')
+    }
+  }
   names(cases)[!ok]
 }
