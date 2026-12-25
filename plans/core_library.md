@@ -1273,6 +1273,21 @@ For the owner; none is settled.
   take it from the repository) is left out of the CRAN tarball by
   `.Rbuildignore`, and put back by the workflows that run the full tests:
   **4,890,302 bytes**, still without the vignettes.
+- 2026-12-25: **family B2** ([core_call.md](core_call.md), "Family B2,
+  as built"; the recipe corrected in nine places by its first reader):
+  `da_wilcoxon()`, `da_ttest()` (all 13 norms, the zeros' five methods,
+  `subjects`, `strata`, `split`), `alpha_cor()`, `pairwise_letters()`
+  and `alpha_power()`'s closed forms are native: **101 native functions**,
+  identical to R's in 13,600 random calls, 1.3 to 50 times as fast.
+  Left to R: `alpha_power()` that resamples, `alpha_lm()` (with B5),
+  `alpha_clme()`'s bootstrap, `alpha_gam()`. Dates as groups on R 3.6:
+  `factor(x, levels = <dates>)` matched text to numbers; the same fix
+  cures `POSIXct` groups in every R (all `NA` when one was at midnight).
+  The program in C leaves the five out until its third stage
+  (`CLI_C_LATER` in `data-raw/cli_schema.r`). **For the owner:** a split
+  by a column called "group" loses the groups in `pairwise_letters()`
+  (name it `split_group`?). The build tier with both programs, 62,812
+  results; Python, 830.
 
 ## Where the samples are (decided 2026-12-25, the owner)
 

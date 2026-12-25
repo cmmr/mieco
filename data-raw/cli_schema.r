@@ -10,12 +10,18 @@
 # the schema of a native function, or to which functions are native.
 # tests/full/build/test-cli_c.r fails while a file is stale.
 
+# Native functions that the program in C does not run yet (plans/cli_native.md:
+# splits that are not the basic one, the zeros' methods, a result as an input).
+# tests/full/cli_c.r has the same list. Empty it as the program learns them.
+CLI_C_LATER <- c('da_wilcoxon', 'da_ttest', 'alpha_cor', 'pairwise_letters', 'alpha_power')
+
 cli_schema_c <- function () {
 
   ns    <- asNamespace('mieco')
   said_of <- ns$MSG_LABELS
-  # The functions the program runs: the native ones.
-  fns   <- ns$native_functions()
+  # The functions the program runs: the native ones, but those named in
+  # CLI_C_LATER (below), which became native after its second stage.
+  fns   <- setdiff(ns$native_functions(), CLI_C_LATER)
   str   <- function (x) if (is.null(x) || is.na(x)) 'NULL' else
     paste0('"', gsub('\n', '\\n', gsub('"', '\\"', gsub('\\', '\\\\', enc2utf8(x), fixed = TRUE), fixed = TRUE), fixed = TRUE), '"')
   num   <- function (x) if (is.null(x)) 'NONE' else ns$number_text(as.double(x))
@@ -151,7 +157,7 @@ cli_schema_c <- function () {
 # each: a character that JSON's text never holds.
 cli_schema_text <- function () {
   ns <- asNamespace('mieco')
-  paste0(vapply(ns$native_functions(), function (fn) enc2utf8(ns$json_text(ns$mieco_schema(fn), indent = TRUE)), ''), '\036', collapse = '')
+  paste0(vapply(setdiff(ns$native_functions(), CLI_C_LATER), function (fn) enc2utf8(ns$json_text(ns$mieco_schema(fn), indent = TRUE)), ''), '\036', collapse = '')
 }
 
 # ... gzipped, as C's array. (The bytes are zlib's, and depend on its version:
