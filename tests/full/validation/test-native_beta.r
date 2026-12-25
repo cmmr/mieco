@@ -135,9 +135,15 @@ for (fn in fns) {
 # The pseudocount that "auto" chooses, from numbers of any size.
 least <- c(10^stats::runif(300, -300, 300), round(10^stats::runif(300, -3, 5), 2), (1:200) / 10)
 least <- least[least > 0]
-expect_identical(
-  vapply(least, function (v) call_outcome(native_call('aitchison', counts = rbind(c(0, v), c(2 * v, 3 * v))))$messages[[1L]][[2L]]$value, 0),
-  signif(least / 2, 2) )
+# The same as R's function chooses, which rounds with the core's signif()
+# too (auto_pseudocount()); and that is R's own signif() for the sizes that
+# abundances have, where the two agree to the bit.
+chosen <- function (call) vapply(least, function (v)
+  call_outcome(call('aitchison', counts = rbind(c(0, v), c(2 * v, 3 * v))))$messages[[1L]][[2L]]$value, 0)
+native <- chosen(native_call)
+expect_identical(native, chosen(function (fn, ...) do.call(fn, list(...))))
+usual <- least / 2 >= 1e-15 & least / 2 <= 1e15
+expect_identical(native[usual], signif(least[usual] / 2, 2))
 
 # Every argument of every function, given what few take.
 bad <- list(
