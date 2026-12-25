@@ -13,6 +13,12 @@ knitr::opts_chunk$set(
   comment    = "#>",
   fig.width  = 6,
   fig.height = 4.5 )
+
+# Figures of 256 colours are half as large, and look the same.
+if (nzchar(Sys.which("pngquant"))) {
+  knitr::knit_hooks$set(pngquant = knitr::hook_pngquant)
+  knitr::opts_chunk$set(pngquant = c("--speed=1", "--strip", "256"))
+}
 ```
 
 
