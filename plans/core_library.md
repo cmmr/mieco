@@ -1233,6 +1233,11 @@ For the owner; none is settled.
   `mieco schema`) and the record of a call stay JSON. BIOM as JSON is
   read and written by moxi's own program (not HDF5), which is how a BIOM
   file reaches mieco. moxi's work is committed to its `main`.
+  **Amended the same day:** mieco itself reads and writes BIOM files,
+  tabular and JSON, through the vendored moxi code in its core (moxi's
+  BIOM code is to be a separate optional pair of files beside `moxi.c`,
+  which mieco vendors and every binding calls); not HDF5. This replaces
+  the core's own `#OTU ID` handling when moxi's is vendored.
 - 2026-12-25: a mistake of the merges: `git add -A src/core` took 185
   object files of a local build into the repository at the merge of the
   frame for data, and R's build then linked them (every job of R CMD
