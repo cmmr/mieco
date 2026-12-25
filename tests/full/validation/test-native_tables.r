@@ -17,6 +17,9 @@ norms <- c('none', 'percent', 'chord', 'hellinger', 'binary', 'clr', 'rclr', 'lo
 fns   <- c('normalize', 'rarefy', 'rarefy', 'qmp_scale', 'qmp_rarefy', 'count_rollup', 'count_rollup', 'filter_features', 'filter_features', 'percentile_norm', 'percentile_norm', 'alr', 'ilr', 'philr', 'philr',
            'replace_zeros', 'replace_zeros_mult', 'replace_zeros_czm', 'replace_zeros_gbm', 'replace_zeros_sq', 'replace_zeros_bl')
 
+# (Before 1.6 Matrix left a table without samples with names, none of them.)
+old <- requireNamespace('Matrix', quietly = TRUE) && utils::packageVersion('Matrix') < '1.6'
+
 # A random tree of the tips `x`: joined two (or three) at a time.
 random_tree <- function (x) {
   len <- function () if (maybe(0.05)) '0' else format(signif(stats::rexp(1), 3), scientific = FALSE)
@@ -63,7 +66,8 @@ random_call <- function () {
   if (form == 'rbiom') args$counts <- structure(list(counts = t(unclass(mieco_plain(x)))), class = 'rbiom')
   else {
     if (maybe(0.35)) { args$counts <- table_t(x); if (is_mieco(x)) attr(args$counts, '.mieco') <- attr(x, '.mieco'); args$margin <- 2L }
-    args$counts <- switch(form, dgC = sparse(args$counts), dgT = , twice = methods::as(sparse(args$counts), 'TsparseMatrix'), dge = methods::as(methods::as(sparse(args$counts), 'unpackedMatrix'), 'generalMatrix'),
+    args$counts <- switch(form, dgC = sparse(args$counts), dgT = , twice = methods::as(sparse(args$counts), 'TsparseMatrix'), 
+      dge = methods::new('dgeMatrix', x = as.vector(args$counts) + 0, Dim = dim(args$counts), Dimnames = if (is.null(dimnames(args$counts))) list(NULL, NULL) else dimnames(args$counts)),
       slam = slam::as.simple_triplet_matrix(unclass(mieco_plain(args$counts))), frame = as.data.frame(mieco_plain(args$counts)), args$counts)
     if (form == 'twice') {   # Some of its cells in two parts.
       k <- sample.int(length(args$counts@x), min(3L, length(args$counts@x)))
@@ -76,13 +80,14 @@ random_call <- function () {
   if ('cpus' %in% names(formals(fn)) && maybe(0.2)) args$cpus <- pick(1:4)
   if ('seed' %in% names(formals(fn)) && maybe(0.5)) args$seed <- pick(c(-5:20, 2^31 - 1))
   if ('pseudocount' %in% names(formals(fn)) && maybe(0.3)) args$pseudocount <- pick(c(0.5, 1, 1e-6))
+  if (old && fn == 'rarefy' && isS4(args$counts)) args$drop <- FALSE
   sums   <- rowSums(x)
   sample_arg <- function (v) if (maybe(0.5)) v else stats::setNames(v, rownames(x))
   more <- switch(fn,
     normalize = list(norm = pick(norms)),
     rarefy    = c(
       switch(pick(1:4), list(), list(depth = pick(c(1, 5, 20, 60, max(1, stats::median(sums), na.rm = TRUE)))), list(depth = sample_arg(as.integer(pmax(1, round(replace(sums, is.na(sums) | is.infinite(sums), 1) * runif(n, 0.2, 1.3)))))), list(coverage = pick(c(0.5, 0.8, 0.95, 1)))),
-      if (maybe(0.3)) list(times = pick(1:4)), if (maybe(0.3)) list(drop = FALSE), if (maybe(0.4)) list(warn = TRUE)),
+      if (maybe(0.3)) list(times = pick(1:4)), if (is.null(args$drop) && maybe(0.3)) list(drop = FALSE), if (maybe(0.4)) list(warn = TRUE)),
     qmp_scale = , qmp_rarefy = if (maybe(0.6)) list(load = 'load', data = data) else list(load = sample_arg(runif(n) + 0.1)),
     count_rollup = {
       g <- pick(list(letters[1:3], c('B', 'a', 'b', 'A', 'Unassigned'), 1:4, c(0.1, 10, 2), c(TRUE, FALSE), c('x', NA), paste0(accent, 1:2)))[[1L]]

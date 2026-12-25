@@ -127,12 +127,18 @@ static int *by_key (const int *key, int n, int n_keys, const int *in) {
   return out;
 }
 
+// (A binding may give a table whose parts don't fit.)
 static void read_cells (const mi_node *x, cells_t *c) {
   mi_table_t t;
   mi_table_read(x, &t);
-  int n = (int) t.values->n, *i = ints((size_t) n), *j = ints((size_t) n);
+  int n = (int) t.values->n, *i = ints((size_t) n), *j = ints((size_t) n), ok = t.i && t.i->type == MI_T_INTEGER && t.i->n == (size_t) n;
+  const mi_node *by = t.p ? t.p : t.j;
+  ok = ok && by && by->type == MI_T_INTEGER && by->n == (t.p ? (size_t) t.n_cols + 1 : (size_t) n);
+  for (int k = 0; ok && t.p && k < t.n_cols; k++) ok = t.p->v.i[k] >= 0 && t.p->v.i[k] <= t.p->v.i[k + 1] && t.p->v.i[k + 1] <= n;
+  if (!ok) mi_error("`counts` is a damaged sparse matrix.");
   if (t.p) for (int k = 0; k < t.n_cols; k++) for (int e = t.p->v.i[k]; e < t.p->v.i[k + 1]; e++) { i[e] = t.i->v.i[e]; j[e] = k; }
   else     for (int e = 0; e < n; e++) { i[e] = t.i->v.i[e] - t.base; j[e] = t.j->v.i[e] - t.base; }
+  for (int e = 0; e < n; e++) if (i[e] < 0 || i[e] >= t.n_rows || j[e] < 0 || j[e] >= t.n_cols) mi_error("`counts` is a damaged sparse matrix.");
   cells_t out = { t.n_rows, t.n_cols, n, i, j, t.values, t.dimnames };
   *c = out;
 }

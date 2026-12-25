@@ -2955,6 +2955,8 @@ static void test_tables (void) {
     mi_node *done = mi_node_new(pool, MI_T_LIST, 1);
     mi_node_set(pool, done, 0, "counts", res);
     CHECK(mieco_call("rarefy", done, pool, &res) == MIECO_INPUT_ERROR && strcmp(mieco_error_class(), "mieco_norm_error") == 0);
+    if (form) i->v.i[3] = 12;   // No such row.
+    if (form) CHECK(mieco_call("rarefy", more_args(pool, base, "depth", NUM(30), NULL), pool, &res) == MIECO_ERROR && strstr(mieco_error(), "damaged") != NULL);
   }
 #undef SAME
 #undef NUM

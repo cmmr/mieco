@@ -116,13 +116,13 @@ for (fn in fns) {
   use <- function (cases, ..., info) do.call(agree, c(list(fn, cases), need[[fn]], list(...), list(info = info)))
   use(cases, info = 'tables')
   use(turned, margin = 2L, info = 'turned')
-  use(cases[c('ints', 'dgC', 'slam', 'vector', 'short', 'frame')], margin = 2, info = 'margin 2 of rows')
+  use(cases[intersect(c('ints', 'dgC', 'slam', 'vector', 'short', 'frame'), names(cases))], margin = 2, info = 'margin 2 of rows')
   use(objs, info = 'objects')
   # Errors of the arguments that all have, and their order.
   use(each('margin', list(0, 3, NA, 'a', 1:2, NULL, 1.5, TRUE)), counts = X, info = 'margin')
   if ('cpus' %in% names(formals(fn))) use(each('cpus', list(0, 1, 2, 1.5, NA, 'a', 1:2, NULL)), counts = X, info = 'cpus')
   if ('seed' %in% names(formals(fn))) use(each('seed', list(0L, 1, -5, 2^31 - 1, -2^31, -2^31 + 1, 0.5, NA, 'a', 1:2, NULL, Inf)), counts = X, info = 'seed')
-  agree(fn, list(nothing = list(), table = list(counts = X), bad = list(counts = 'a', margin = 3)), info = 'required')
+  agree(fn, list(nothing = if (fn != 'filter_features') list() else list(counts = NULL), table = list(counts = X), bad = list(counts = 'a', margin = 3)), info = 'required')
 }
 
 
@@ -144,10 +144,16 @@ named <- stats::setNames(c(20L, 30, 40, 200, 25, 50, 60, 70, 30, 20, 10, 90), ro
 depths <- each('depth', list(auto = 'auto', null = NULL, low = 1, all = 41, most = 100, none = 1e6, int = 50L, named = c(a = 30), each = unname(named), names = rev(named), few = named[1:3],
                              more = c(named, z = 5), other = stats::setNames(named, letters[1:12]), twice = stats::setNames(named, rep('a', 12)), zero = 0, part = 1.5, na = NA, text = 'a', bad = c(1, NA),
                              flag = TRUE, matrix = matrix(30), infinite = Inf, large = 2^31, empty = integer(0)))
+# (Before Matrix 1.6 a table left without samples has names, none of them.)
+old   <- requireNamespace('Matrix', quietly = TRUE) && utils::packageVersion('Matrix') < '1.6'
 kinds <- intersect(c('ints', 'no_rows', 'extra', 'classed', 'empty', 'dgC', 'treed', 'dgT', 'repeats', 'stored', 'dge', 'slam', 'bare_slam', 'slam_less', 'short', 'zeros', 'one_row', 'flags'), names(tables))
-for (x in kinds) for (warn in c(FALSE, TRUE)) for (drop in c(FALSE, TRUE))
-  agree('rarefy', if (x == 'ints' || warn == drop) depths else depths[c('auto', 'all', 'none', 'names')], counts = tables[[x]], warn = warn, drop = drop, info = paste(x, warn, drop))
-for (x in intersect(names(turned), kinds)) agree('rarefy', depths[c('auto', 'all', 'none', 'names')], counts = turned[[x]][[1L]], margin = 2L, warn = TRUE, info = x)
+some <- c('auto', 'all', 'none', 'names')
+for (x in kinds) for (warn in c(FALSE, TRUE)) for (drop in c(FALSE, TRUE)) {
+  at <- if (x == 'ints' || warn == drop) names(depths) else some
+  if (old && isS4(tables[[x]])) at <- setdiff(at, 'none')
+  agree('rarefy', depths[at], counts = tables[[x]], warn = warn, drop = drop, info = paste(x, warn, drop))
+}
+for (x in intersect(names(turned), kinds)) agree('rarefy', depths[if (old) setdiff(some, 'none') else some], counts = turned[[x]][[1L]], margin = 2L, warn = TRUE, info = x)
 agree('rarefy', each('coverage', list(0.5, 0.9, 0.99, 1, 0, 1.1, NA, 'a', 1:2, NULL, matrix(0.5))), counts = X, warn = TRUE)
 agree('rarefy', each('coverage', list(0.5, NULL)), counts = X, depth = 10)
 agree('rarefy', each('coverage', list(0.9)), counts = tables$negative)
@@ -286,5 +292,9 @@ agree('replace_zeros_czm', each('counts', list(matrix(c(1, rep(0, 8), 1, 2, 3), 
 
 # An argument that the method lacks: R's evaluator says so in words of its own.
 expect_error(native_call('replace_zeros', counts = X, method = 'mult', frac = 0.5), '`replace_zeros_mult()` has no argument `frac`.', fixed = TRUE)
+# A missing `counts`, where the R function looks at it before any check: R's own words, of a class
+# that depends on its version.
+expect_error(filter_features(), 'argument "counts" is missing, with no default', fixed = TRUE)
+expect_error(native_call('filter_features'), 'argument "counts" is missing, with no default', fixed = TRUE)
 # A library too large for an integer: R takes the depth as NA.
 expect_error(native_call('rarefy', counts = matrix(3e9, 2, 2)), 'give `depth`', class = 'mieco_input_error')
