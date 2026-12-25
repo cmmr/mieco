@@ -186,6 +186,42 @@ da('da_ttest-var_equal',  'da_ttest',    '--groups', 'day', '--var_equal', 'true
 
 
 #------------------------------------------------------------------------------
+# Ordinations: of a table and of distances, with a model and without, of two
+# configurations, and splits.
+#------------------------------------------------------------------------------
+result('gut_dist', 'bray', '--counts', 'gut.tsv')
+ord <- function (name, fn, ...) result(name, fn, '--counts', 'gut.tsv', '--data', 'cohort.tsv', ...)
+dm  <- function (name, fn, ...) result(name, fn, '--dm', 'gut_dist.json', '--data', 'cohort.tsv', ...)
+for (fn in c('pca', 'ca', 'dca')) {
+  result(fn, fn, '--counts', 'gut.tsv')
+  ord(paste0(fn, '-split'), fn, '--split', 'block', '--n_axes', '2')
+}
+result('pca-clr',         'pca',        '--counts', 'counts.tsv', '--norm', 'clr', '--scale', 'true')
+result('dpcoa',           'dpcoa',      '--counts', 'counts.tsv', '--tree', 'tree.nwk')
+for (fn in c('rda', 'cca')) {
+  ord(fn,                    fn, '--formula', '~ two + dose + Condition(day)', '--n_axes', '5')
+  ord(paste0(fn, '-split'),  fn, '--groups', 'two', '--split', 'block')
+  ord(paste0(fn, '-gap'),    fn, '--groups', 'gap')
+}
+for (fn in c('dbrda', 'capscale')) {
+  dm(fn,                     fn, '--formula', '~ `Body Site` * day')
+  dm(paste0(fn, '-split'),   fn, '--groups', 'two', '--split', 'day')
+}
+dm('capda',               'capda',      '--groups', 'three', '--strata', 'block', '--permutations', '19')
+dm('capda-split',         'capda',      '--groups', 'two', '--split', 'day', '--permutations', '19')
+dm('pcoa-cailliez',       'pcoa',       '--correction', 'cailliez', '--n_axes', '30')
+dm('pcoa-split',          'pcoa',       '--split', 'part')
+dm('nmds',                'nmds',       '--n_starts', '2')
+dm('mds',                 'mds',        '--n_starts', '1', '--max_iters', '50', '--split', 'day')
+result('procrustes',      'procrustes', '--ord', 'pca.json', '--target', 'gut_dist.json')
+result('procrustes_test', 'procrustes_test', '--ord', 'pca.json', '--target', 'gut_dist.json', '--data', 'cohort.tsv', '--split', 'day', '--permutations', '99')
+result('coinertia',       'coinertia',  '--x', 'gut_dist.json', '--y', '@pca.json', '--permutations', '19')
+result('coinertia-names', 'coinertia',  '--x', 'pca.json', '--y', 'dose', 'day', 'subject', '--data', 'cohort.tsv', '--permutations', '19', '--split', 'two')
+result('ord_biplot',       'ord_biplot', '--ord', 'pca.json', '--counts', 'gut.tsv')
+result('ord_biplot-split', 'ord_biplot', '--ord', 'pcoa-split.json', '--counts', 'gut.tsv', '--norm', 'percent')
+
+
+#------------------------------------------------------------------------------
 # Results of other shapes: a table of counts, a matrix with attributes, data
 # frames and lists.
 #------------------------------------------------------------------------------
