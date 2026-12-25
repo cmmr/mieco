@@ -1137,6 +1137,22 @@ For the owner; none is settled.
   but then a start moved by 1e-6 can still move a bias by 6e-3); and a
   warning when the EM stops at `max_iters` (it does for most covariates,
   by the references' defaults). The build tier, 59,026 results.
+- 2026-12-25: **the program in C, first stage** ([cli_native.md](cli_native.md)):
+  `mieco`, built by CMake from `src/cli/` (which R never compiles, nor
+  its tarball holds) on the core, runs the 93 native functions with no R
+  and no Python: 0.78 MB, needing libc and libm (1.9 MB static, needing
+  nothing). The core reads and writes the program's files
+  (`text_table.c`, `json.c`, `result_file.c`; `.read_table`, `.read_tree`,
+  `.read_result` for every binding). gzip and MD5 from the RFCs' text. The
+  same commands through R's program and this one give the same bytes,
+  statuses and messages (`test-cli_c.r`, 1,729 cases; six differences by
+  design, listed there). 67,000 damaged files under the sanitizers found
+  two overflows in the tree checks and a table claiming 2 billion rows:
+  fixed. Not covered yet, each refused with status 3 and the R program's
+  name: metadata, moxi files, figures, `mieco schema`, other functions.
+  **Faults found in R's program:** a truncated `.gz` table is read up to
+  the damage with status 0 (first to fix); `ace --cutoff 1e10` crashes R;
+  five lesser ones. The build tier with both programs, 59,608 results.
 
 ## Where the samples are (decided 2026-12-25, the owner)
 
@@ -1178,8 +1194,8 @@ watched. A package below is one worker's task; its plan file is named
 when it starts. The order within a group is the order of starting, and a
 package waits only for what its line names.
 
-**Running:** the frame for data (A1); the C program, first stage (readers and writers in the core,
-every native function).
+**Running:** the frame for data (A1); the noncentral t and F with the
+leftovers (A3, A4); random numbers (A2).
 
 ### A. What every native function needs
 
