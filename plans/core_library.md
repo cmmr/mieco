@@ -973,3 +973,29 @@ For the owner; none is settled.
   specification, row matching and rank checks to do.
   With this, all six workers are merged: the build tier, 57,681 results;
   184 `.c` files in the core.
+- 2026-12-25: **the owner's decisions** (asked and answered in the
+  conversation):
+  1. **The core computes in doubles only: no `long double` anywhere.**
+     The same arithmetic on every platform matters more than R's last
+     digits ("fine if the results are slightly different from what R
+     would calculate"). This replaces the statistics worker's rule of
+     x86's 80-bit sums, and `ext80.h` with it.
+  2. **Long sums (sum, mean, variance) are compensated** (Neumaier's,
+     in doubles): the same on every platform, and at least as accurate
+     as R's extended sums.
+  3. **A function call inside a formula (`log(age)`, `poly(ph, 2)`) is
+     an input error in every binding, R included**, which says to
+     transform the column first. Breaking for R users who write them.
+  4. **One rule for factors, before release:** a text column's levels
+     are sorted by code point everywhere (no locale), and ordered
+     factors get treatment contrasts everywhere.
+  5. **Wilcoxon tests:** R 4.6 changed `wilcox.test()`; the core's are
+     those of R up to 4.5. To be investigated before a decision: what
+     changed, and which is the more accurate.
+  The other questions of formula_spec.md's section 11 follow its
+  recommendations (`offset()` an input error; `options(contrasts =)`
+  not read), the owner not having said otherwise.
+- 2026-12-25: GCC 4.9 (R 3.6 on Windows) folded `MI_NA_REAL` into a NaN
+  without NA's low word: `mi_na_real()` now reads the bits through a
+  volatile. R 4.6's own `pwilcox()` gives chances below 0 for some
+  arguments (the core's are right: 41/66 for `pwilcox(11, 2, 10)`).
