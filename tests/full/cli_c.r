@@ -186,10 +186,16 @@ cli_cases <- function () {
   r   <- c('--counts', 'rows.tsv', '--samples', 'rows')
   t   <- c('--tree', 'tree.nwk')
   all <- c('--out', 'new.tsv', '--result', 'new.json', '--call', 'newcall.json')
-  tree_fns <- Filter(function (fn) 'tree' %in% names(cli_specs(fn)), native_functions())
+  # (The native functions that the program in C runs: not yet those of the
+  # samples' metadata. data-raw/cli_schema.r has the same rule.)
+  c_fns <- Filter(function (fn) {
+    entry <- schema_entry(fn)
+    is.null(cli_selector(fn)) && is.null(entry$split) && is.null(entry$plot) && !'data' %in% names(entry$params)
+  }, native_functions())
+  tree_fns <- Filter(function (fn) 'tree' %in% names(cli_specs(fn)), c_fns)
 
   # Every function: its table, its result file and its record.
-  each <- lapply(native_functions(), function (fn) c(
+  each <- lapply(c_fns, function (fn) c(
     fn, b, if (fn %in% tree_fns) t, switch(fn, alpha_div = c('--metric', 'shan'), beta_div = c('--metric', 'Bray Curtis')), all,
     if (schema_entry(fn)$returns$kind[[1L]] == 'dist') c('--part', 'matrix', 'newm.tsv') ))
 

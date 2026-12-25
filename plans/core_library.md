@@ -1153,6 +1153,20 @@ For the owner; none is settled.
   **Faults found in R's program:** a truncated `.gz` table is read up to
   the damage with status 0 (first to fix); `ace --cutoff 1e10` crashes R;
   five lesser ones. The build tier with both programs, 59,608 results.
+- 2026-12-25: **the frame for data (A1)** ([core_call.md](core_call.md),
+  "The frame for data, as built", with the recipe of 12 steps for the
+  next families): metadata as a node and its matching to samples;
+  arguments with a value per sample; factors by the unified rules,
+  through the formulas' code; `na_rule()`; data frames as results;
+  `split` once for all (the basic rows of `SPLIT_FNS`); conditions with
+  R's fields. `alpha_wilcoxon()`, `alpha_ttest()` and `alpha_kruskal()`
+  are native with every option, in R and Python: **96 native functions**,
+  identical to R's in 40,000 random calls, from half to 1/37 of R's
+  time. Not mirrored: `POSIXct` groups, list columns, a formula as `x`
+  with `split` (each `mi_not_native()` or refused, in the plan's list).
+  The program in C runs the native functions that take no metadata (93),
+  until its second stage. The build tier with both programs, 61,902
+  results; Python, 745.
 
 ## Where the samples are (decided 2026-12-25, the owner)
 
@@ -1194,8 +1208,9 @@ watched. A package below is one worker's task; its plan file is named
 when it starts. The order within a group is the order of starting, and a
 package waits only for what its line names.
 
-**Running:** the frame for data (A1); the noncentral t and F with the
-leftovers (A3, A4); random numbers (A2).
+**Running:** the noncentral t and F with the leftovers (A3, A4); random
+numbers (A2); the two-sample tests of features and the tests of alpha
+diversity left (B2); tables (B1) next.
 
 ### A. What every native function needs
 
