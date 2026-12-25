@@ -1228,6 +1228,16 @@ For the owner; none is settled.
   dataset type will be a thin adapter over it; functions called with
   plain objects in memory must not get slower (measured at adoption).
   BIOM as JSON is not built.
+- 2026-12-25: **JSON, the owner's answer:** only the files of data and of
+  results go (to moxi); the schema (`inst/schema/schema.json`,
+  `mieco schema`) and the record of a call stay JSON. BIOM as JSON is
+  read and written by moxi's own program (not HDF5), which is how a BIOM
+  file reaches mieco. moxi's work is committed to its `main`.
+- 2026-12-25: a mistake of the merges: `git add -A src/core` took 185
+  object files of a local build into the repository at the merge of the
+  frame for data, and R's build then linked them (every job of R CMD
+  check failed to build on two pushes). Removed; `.gitignore` has `*.o`
+  now. **Stage by name, or with `git add -u`.**
 
 ## Where the samples are (decided 2026-12-25, the owner)
 
