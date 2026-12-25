@@ -97,12 +97,17 @@ call_outcome <- function (expr) {
   res <- withCallingHandlers(
     tryCatch(
       list(value = expr),
-      error = function (e) list(error = class(e), message = conditionMessage(e), arg = e$arg, samples = e$samples) ),
+      error = function (e) c(
+        list(error = class(e), message = conditionMessage(e), arg = e$arg, samples = e$samples),
+        if (!is.null(e$columns)) list(columns = e$columns) )),
     warning = function (w) {
-      warns[[length(warns) + 1L]] <<- list(class(w), conditionMessage(w), samples = w$samples)
+      warns[[length(warns) + 1L]] <<- c(
+        list(class(w), conditionMessage(w), samples = w$samples), unclass(w)[c('columns', 'n_dropped', 'n_used')[c('columns', 'n_dropped', 'n_used') %in% names(w)]] )
       invokeRestart('muffleWarning')
     },
     message = function (m) {
+      # (message()'s own have the call that made them, which differs.)
+      if (inherits(m, 'simpleMessage')) m$call <- NULL
       said[[length(said) + 1L]] <<- list(class(m), unclass(m))
       invokeRestart('muffleMessage')
     })

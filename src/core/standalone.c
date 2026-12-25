@@ -101,7 +101,27 @@ MI_NORET static void own_error (const char *msg) {
   own_leave(MI_ERROR, NULL, NULL, msg);
 }
 
+// Every field of the last input error, for the thread that made the call
+// (mieco_error_fields()): in memory that outlives it.
+static MI_THREAD_LOCAL mi_pool *last_pool   = NULL;
+static MI_THREAD_LOCAL mi_node *last_fields = NULL;
+
+static void forget_fields (void) {
+  mi_pool_free(last_pool);
+  last_pool   = NULL;
+  last_fields = NULL;
+}
+
+static void keep_fields (void) {
+  const mi_condition_t *c = mi_condition();
+  if (!c || !call_active) return;
+  mi_call_reset();   // The call is over: no memory for this is no error.
+  last_pool = mi_pool_new();
+  if (last_pool) last_fields = mi_condition_fields(last_pool, c);
+}
+
 MI_NORET static void own_input_error (const char *arg, const char *sample, const char *msg) {
+  keep_fields();
   own_leave(MI_INPUT_ERROR, arg, sample, msg);
 }
 
@@ -189,6 +209,8 @@ jmp_buf *mi_begin (void) {
     x87_extended();
   #endif
   mi_default_hooks(&own_hooks);
+  mi_try_reset();
+  forget_fields();
   call_active     = 1;
   call_status     = MI_OK;
   call_class      = NULL;
@@ -243,6 +265,7 @@ int mieco_call (const char *fn, const mi_node *args, mi_pool *pool, mi_node **re
   // Told apart from an input error, so that a binding can fall back on
   // another way to run the function.
   if (!mieco_has(fn)) {
+    forget_fields();
     mi_end_message(MIECO_NO_FUNCTION, "mieco's core has no function of that name.");
     return MIECO_NO_FUNCTION;
   }
@@ -262,3 +285,4 @@ const char *mieco_error (void)        { return mi_last_error(); }
 const char *mieco_error_arg (void)    { return mi_last_error_arg(); }
 const char *mieco_error_sample (void) { return mi_last_error_sample(); }
 const char *mieco_error_class (void)  { return last_class; }
+const mi_node *mieco_error_fields (void) { return last_fields; }

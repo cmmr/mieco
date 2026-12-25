@@ -60,7 +60,10 @@ int mi_formula_fail (mi_formula_err_t *err, int kind, const char *arg, const cha
 }
 
 MI_NORET void mi_formula_raise (const mi_formula_err_t *err) {
-  mi_class_error(err->cls, err->arg, "%s", err->text);
+  mi_condition_t c = { err->text, err->cls, err->arg, NULL, NULL, 0, 0 };
+  if (err->n_samples) c.samples = mi_node_wrap(NULL, MI_T_STRING, err->samples, (size_t) err->n_samples);
+  if (err->n_columns) c.columns = mi_node_wrap(NULL, MI_T_STRING, err->columns, (size_t) err->n_columns);
+  mi_raise(&c);
 }
 
 

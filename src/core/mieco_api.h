@@ -171,6 +171,10 @@ const char *mieco_error_sample(void);   // NULL if none
 // What kind of input error, for those that have a name of their own, which
 // is the condition class R gives them ("mieco_norm_error"); else NULL.
 const char *mieco_error_class(void);
+// Its fields, as a list with names: `arg`, `samples` (all of them: names, or
+// positions from 1) and `columns` (of the metadata), those that it has; NULL
+// for an error with no more than an argument and a sample.
+const mi_node *mieco_error_fields(void);
 
 // The same without the guard, for a binding whose hooks leave the call on
 // an error (mi_hooks_t in mieco_core.h). The result is made in `pool`, or

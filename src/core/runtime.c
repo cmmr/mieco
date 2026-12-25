@@ -6,6 +6,7 @@
 // none, are in standalone.c, which R's binding does not compile.
 
 #include "mieco_core.h"
+#include "mieco_api.h"
 
 #include <stdarg.h>
 #include <stdio.h>  // vsnprintf
@@ -96,6 +97,103 @@ void mi_release (void *mark) {
 // as the hooks are.
 static char msg_buf[MI_MSG_LEN];
 
+// What mi_raise() or mi_warn() was given, while the hook runs.
+static const mi_condition_t *condition = NULL;
+
+const mi_condition_t *mi_condition (void) {
+  return condition;
+}
+
+// # nocov start: R's binding reads the fields themselves (test_core.c)
+mi_node *mi_condition_fields (mi_pool *pool, const mi_condition_t *c) {
+  mi_node *x[5];
+  const char *const NAMES[5] = { "arg", "samples", "columns", "n_dropped", "n_used" };
+  x[0] = c->arg     ? mi_node_string(pool, c->arg)       : NULL;
+  x[1] = c->samples ? mi_node_copy(pool, c->samples)     : NULL;
+  x[2] = c->columns ? mi_node_copy(pool, c->columns)     : NULL;
+  x[3] = c->n_used || c->n_dropped ? mi_node_integer(pool, c->n_dropped) : NULL;
+  x[4] = c->n_used || c->n_dropped ? mi_node_integer(pool, c->n_used)    : NULL;
+  size_t n = 0;
+  for (int k = 0; k < 5; k++) n += x[k] != NULL;
+  mi_node *out = mi_node_new(pool, MI_T_LIST, n);
+  n = 0;
+  for (int k = 0; k < 5 && out; k++) if (x[k]) mi_node_set(pool, out, n++, NAMES[k], x[k]);
+  return out;
+}
+// # nocov end
+
+
+//======================================================
+// mi_try(): while one runs, errors end it, and what is
+// said is kept. The binding's hooks hear nothing.
+//======================================================
+extern MI_THREAD_LOCAL int mi_call_depth;   // value.c
+
+typedef struct trap {
+  struct trap  *outer;
+  jmp_buf       back;
+  mi_outcome_t *out;
+  mi_said_t    *last;
+} trap_t;
+
+static trap_t *trap = NULL;
+
+void mi_try_reset (void) {
+  trap = NULL;
+}
+
+int mi_try (void (*run)(void *arg), void *arg, mi_outcome_t *out) {
+  trap_t *t     = (trap_t *) mi_alloc(1, sizeof(trap_t));
+  int    *depth = (int *) mi_alloc(1, sizeof(int));   // (Not in a register that longjmp() would undo.)
+  *depth = mi_call_depth;
+  memset(out, 0, sizeof(*out));
+  memset(t,   0, sizeof(*t));
+  t->outer = trap;
+  t->out   = out;
+  trap     = t;
+  if (setjmp(t->back) == 0) run(arg);
+  else {
+    free_all();   // safe_malloc()'s, if the error left any
+    mi_call_depth = *depth;
+  }
+  trap = t->outer;
+  return out->status;
+}
+
+static const char *kept_text (const char *s) {
+  if (!s) return NULL;
+  size_t n = strlen(s) + 1;
+  char  *t = (char *) mi_alloc(n, 1);
+  memcpy(t, s, n);
+  return t;
+}
+
+static mi_condition_t kept_condition (const mi_condition_t *c) {
+  mi_condition_t k = *c;   // (Its nodes are the call's.)
+  k.text = kept_text(c->text);
+  k.arg  = kept_text(c->arg);
+  return k;
+}
+
+MI_NORET static void caught (int status, const mi_condition_t *c) {
+  trap->out->status = status;
+  trap->out->error  = kept_condition(c);
+  longjmp(trap->back, 1);
+}
+
+static mi_said_t *overheard (void) {
+  mi_said_t *s = (mi_said_t *) mi_alloc(1, sizeof(mi_said_t));
+  memset(s, 0, sizeof(*s));
+  if (trap->last) trap->last->next = s; else trap->out->said = s;
+  trap->last = s;
+  return s;
+}
+
+
+//======================================================
+// Errors.
+//======================================================
+
 // The class of the input error being raised (mi_class_error()).
 static const char *error_class = NULL;
 
@@ -105,39 +203,76 @@ const char *mi_error_class (void) {
 
 MI_NORET void mi_error (const char *fmt, ...) {
   error_class = NULL;
+  condition   = NULL;
   va_list ap;
   va_start(ap, fmt);
   mi_vsnprintf(msg_buf, sizeof(msg_buf), fmt, ap);
   va_end(ap);
+  if (trap) {
+    mi_condition_t c = { msg_buf, NULL, NULL, NULL, NULL, 0, 0 };
+    caught(MI_ERROR, &c);
+  }
   hooks.error(msg_buf);
 }
 
-MI_NORET void mi_input_error (const char *arg, const char *sample, const char *fmt, ...) {
-  error_class = NULL;
-  va_list ap;
-  va_start(ap, fmt);
-  mi_vsnprintf(msg_buf, sizeof(msg_buf), fmt, ap);
-  va_end(ap);
+// An input error whose text is in msg_buf. `full`: all its fields, or NULL.
+MI_NORET static void input_error (const char *cls, const char *arg, const char *sample, const mi_condition_t *full) {
+  error_class = cls;
+  condition   = full;
+  if (trap) {
+    mi_condition_t c = { msg_buf, cls, arg, NULL, NULL, 0, 0 };
+    if (full) { c = *full; c.text = msg_buf; }
+    else if (sample) c.samples = mi_node_string(NULL, sample);
+    caught(MI_INPUT_ERROR, &c);
+  }
   hooks.input_error(arg, sample, msg_buf);
 }
 
-MI_NORET void mi_class_error (const char *cls, const char *arg, const char *fmt, ...) {
-  error_class = cls;
+MI_NORET void mi_input_error (const char *arg, const char *sample, const char *fmt, ...) {
   va_list ap;
   va_start(ap, fmt);
   mi_vsnprintf(msg_buf, sizeof(msg_buf), fmt, ap);
   va_end(ap);
-  hooks.input_error(arg, NULL, msg_buf);
+  input_error(NULL, arg, sample, NULL);
+}
+
+MI_NORET void mi_class_error (const char *cls, const char *arg, const char *fmt, ...) {
+  va_list ap;
+  va_start(ap, fmt);
+  mi_vsnprintf(msg_buf, sizeof(msg_buf), fmt, ap);
+  va_end(ap);
+  input_error(cls, arg, NULL, NULL);
+}
+
+static void put_text (const char *text) {
+  size_t n = strlen(text);
+  if (n > sizeof(msg_buf) - 1) n = sizeof(msg_buf) - 1;
+  if (text != msg_buf) memmove(msg_buf, text, n);
+  msg_buf[n] = '\0';
+}
+
+MI_NORET void mi_raise (const mi_condition_t *c) {
+  put_text(c->text);
+  // (For a hook that reads one sample, by its name.)
+  const mi_node *s = c->samples;
+  input_error(c->cls, c->arg, s && s->type == MI_T_STRING && s->n ? s->v.s[0] : NULL, c);
 }
 
 MI_NORET void mi_not_native (const char *arg, const char *fmt, ...) {
   error_class = NULL;
+  condition   = NULL;
+  trap        = NULL;   // It ends the whole call.
   va_list ap;
   va_start(ap, fmt);
   mi_vsnprintf(msg_buf, sizeof(msg_buf), fmt, ap);
   va_end(ap);
   hooks.not_native(arg, msg_buf);
 }
+
+
+//======================================================
+// Warnings and messages.
+//======================================================
 
 // The class and samples of the warning being raised (mi_class_warning()).
 static const char        *warning_class     = NULL;
@@ -153,31 +288,59 @@ const char *const *mi_warning_samples (size_t *n) {
   return warning_samples;
 }
 
-void mi_warning (const char *fmt, ...) {
-  // (Set each time: a hook may leave the call, as R's does when warnings
-  // are errors.)
-  warning_class     = NULL;
-  warning_samples   = NULL;
-  n_warning_samples = 0;
-  va_list ap;
-  va_start(ap, fmt);
-  mi_vsnprintf(msg_buf, sizeof(msg_buf), fmt, ap);
-  va_end(ap);
-  hooks.warning(msg_buf);
-}
-
-void mi_class_warning (const char *cls, const char *const *samples, size_t n, const char *fmt, ...) {
+// A warning whose text is in msg_buf. (All of its parts are set each time: a
+// hook may leave the call, as R's does when warnings are errors.)
+static void warning (const char *cls, const char *const *samples, size_t n, const mi_condition_t *full) {
+  if (trap) {
+    mi_condition_t c = { msg_buf, cls, NULL, NULL, NULL, 0, 0 };
+    if (full) { c = *full; c.text = msg_buf; }
+    else if (samples) {
+      mi_node *s = mi_node_new(NULL, MI_T_STRING, n);
+      for (size_t k = 0; k < n; k++) s->v.s[k] = samples[k];
+      c.samples = s;
+    }
+    overheard()->warning = kept_condition(&c);
+    return;
+  }
   warning_class     = cls;
   warning_samples   = samples;
   n_warning_samples = n;
+  condition         = full;
+  hooks.warning(msg_buf);
+  condition         = NULL;
+}
+
+void mi_warning (const char *fmt, ...) {
   va_list ap;
   va_start(ap, fmt);
   mi_vsnprintf(msg_buf, sizeof(msg_buf), fmt, ap);
   va_end(ap);
-  hooks.warning(msg_buf);
+  warning(NULL, NULL, 0, NULL);
+}
+
+void mi_class_warning (const char *cls, const char *const *samples, size_t n, const char *fmt, ...) {
+  va_list ap;
+  va_start(ap, fmt);
+  mi_vsnprintf(msg_buf, sizeof(msg_buf), fmt, ap);
+  va_end(ap);
+  warning(cls, samples, n, NULL);
+}
+
+void mi_warn (const mi_condition_t *c) {
+  put_text(c->text);
+  const mi_node *s = c->samples;
+  int names = s && s->type == MI_T_STRING;
+  warning(c->cls, names ? s->v.s : NULL, names ? s->n : 0, c);
 }
 
 void mi_message (const mi_message_t *m) {
+  if (trap) {
+    mi_said_t *s = overheard();
+    s->is_message   = 1;
+    s->message      = *m;
+    s->message.text = kept_text(m->text);
+    return;
+  }
   hooks.message(m);
 }
 

@@ -22,6 +22,8 @@ MI_NORET static void r_error (const char *msg) {
 }
 
 MI_NORET static void r_input_error (const char *arg, const char *sample, const char *msg) {
+  const mi_condition_t *c = mi_condition();
+  if (c) mieco_condition(c, 1);
   mieco_class_error(mi_error_class(), arg, sample, msg);
 }
 
@@ -30,7 +32,9 @@ MI_NORET static void r_not_native (const char *arg, const char *msg) {
 }
 
 static void r_warning (const char *msg) {
-  if (mi_warning_class()) {
+  const mi_condition_t *c = mi_condition();
+  if (c) mieco_condition(c, 0);
+  else if (mi_warning_class()) {
     size_t             n;
     const char *const *samples = mi_warning_samples(&n);
     mieco_class_warning(mi_warning_class(), samples, n, msg);
