@@ -4233,6 +4233,15 @@
   In the far tails (p-values near 1e-250 and below) the new ones are the more
   accurate.
 
+* Fixed `ace()`, which wrote outside its memory for a table with a negative
+  value, and could crash R for a count of 2^31 or more. A sample with a
+  negative or missing value now has an estimate of `NaN`.
+
+* The "auto" pseudocount is rounded to two digits by mieco's own code, so
+  that every binding chooses the same one. It is `signif()`'s answer for
+  values between 1e-15 and 1e15, and may differ in the last bit for values
+  of a size no abundance has.
+
 * Fixed `dca()`, which could give wrong axes when R's garbage collector ran
   in the middle of it: scratch memory was used again after it had been
   released. Results of a run without that are unchanged.

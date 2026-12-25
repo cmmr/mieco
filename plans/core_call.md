@@ -205,11 +205,8 @@ arguments that goes into the result (names, a history) passes through
 `mi_result_node()`, which copies it when the result outlives the call.
 Everything else is `mi_alloc()`'s, or `mi_text()`'s for text.
 
-**Errors** are raised on the main thread only. A kernel that calls R's
-maths library from its threads would raise "no maths library" there when
-it runs outside R, so call the function once before (`run_brillouin()`).
-**`brillouin()` works only in R** until stage "Distributions" writes
-`lgammafn()`: elsewhere it is an error that says so.
+**Errors** are raised on the main thread only. The core's distribution
+functions (`dist.h`) never raise, so a kernel's threads may call them.
 
 **An input error with a class of its own** (`mieco_norm_error`) is
 `mi_class_error()`: R's binding makes the condition of that class, and
@@ -433,6 +430,14 @@ extension module. Layout as in core_library.md: `pyproject.toml` and
   them**, merged; 82 native functions in R, 80 in Python (`brillouin()`
   and `raup_crick()` need R's `lgammafn()` until the core has its own).
   The build tier and Python's 565 tests pass on the merged tree.
+- 2026-12-25: **the core has its own maths** (core_library.md,
+  "Distributions"), so `brillouin()` and `raup_crick()` are in every
+  binding: 82 native functions in Python too, 573 tests. The "auto"
+  pseudocount is rounded by `mi_fprec()` in R's own functions as well
+  (`auto_pseudocount()`): R's `signif()` bit for bit between 1e-15 and
+  1e15 (112,000 values tried), and the same in every binding beyond.
+  `ace()` no longer writes before its array for a negative count (NaN for
+  that sample), nor casts a count of 2^31 to int.
 
 
 ## Python, as built

@@ -558,7 +558,9 @@ log_pseudocount <- function (
 #------------------------------------------------------------------------------
 auto_pseudocount <- function (vals, exact = FALSE, why = 'half the smallest value above zero') {
   pc <- min(vals[vals > 0]) / 2
-  if (!exact) pc <- signif(pc, 2L)
+  # (The core's signif(): R's own between 1e-20 and 1e20, and what every
+  # binding gives beyond, where R's is not the nearest number.)
+  if (!exact) pc <- .Call(C_core_fprec, pc, 2)
   shown <- if (exact) signif(pc, 3L) else pc
   say_auto('pseudocount', shown, auto_line('pseudocount', shown, why), record = pc)
   pc

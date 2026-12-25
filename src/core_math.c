@@ -131,3 +131,13 @@ SEXP C_core_sort (SEXP sexp_x) {
   UNPROTECT(1);
   return res;
 }
+
+
+//======================================================
+// signif(x, digits) as the core rounds (mi_fprec()), for
+// auto_pseudocount(): R's functions and the core's then
+// choose the same pseudocount, whatever the size of x.
+//======================================================
+SEXP C_core_fprec (SEXP sexp_x, SEXP sexp_digits) {
+  return ScalarReal(mi_fprec(asReal(sexp_x), asReal(sexp_digits)));
+}

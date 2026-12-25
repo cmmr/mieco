@@ -113,9 +113,19 @@ static void *ace(void *arg) {
     
     memset(rare_nnz_k_vec, 0, cutoff * sizeof(double));
     
+    // A count below 0, or one that is not a number, has no place among
+    // the counts of counts: the sample's estimate is then NaN. (It used
+    // to index before the array; and a count of 2^31 or more, which no
+    // int holds, is compared as the double it is.)
+    int bad = 0;
+
     FOREACH_VAL(
-      int x_int = (int)(ceil(*val));
-      if (x_int < cutoff) {
+      double x = ceil(*val);
+      if (!(x >= 0)) {
+        bad = 1;
+      }
+      else if (x < cutoff) {
+        int x_int = (int) x;
         rare_sum += x_int;
         rare_nnz++;
         rare_nnz_k_vec[x_int]++;
@@ -133,6 +143,7 @@ static void *ace(void *arg) {
     result = result * rare_nnz/(p * rare_sum * (rare_sum - 1)) - 1;
     if (result < 0) result = 0;
     result = abund_nnz + rare_nnz/p + result * rare_nnz_k_vec[1]/p;
+    if (bad) result = NAN;
     
   ); // FOREACH_SAMPLE
   
