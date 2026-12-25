@@ -216,8 +216,8 @@ network_random_core <- function (
   rand  <- res[[1]][-1L, , drop = FALSE]
   dimnames(rand) <- list(NULL, props)
 
-  mu <- colMeans(rand)
-  sd <- if (n_random > 1L) apply(rand, 2L, stats::sd) else rep(NA_real_, 4L)
+  mu <- core_col_means(rand)
+  sd <- if (n_random > 1L) core_col_sds(rand) else rep(NA_real_, 4L)
   z  <- perm_z(obs, rand)
   p  <- vapply(seq_along(props), function (j)
     perm_p(obs[[j]] - mu[[j]], rand[, j] - mu[[j]], 'two.sided'), numeric(1))
@@ -225,8 +225,8 @@ network_random_core <- function (
   out <- data.frame(
     property    = props,
     observed    = obs,
-    random_mean = unname(mu),
-    random_sd   = unname(sd),
+    random_mean = mu,
+    random_sd   = sd,
     z           = z,
     p_value     = p,
     stringsAsFactors = FALSE )

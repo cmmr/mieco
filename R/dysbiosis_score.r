@@ -225,7 +225,7 @@ dysbiosis_score <- function (
   cs <- score[is_ctrl]
   cs <- cs[!is.na(cs)]
   if (length(cs)) {
-    cutoff <- stats::quantile(cs, quantile, type = 7L, names = FALSE)
+    cutoff <- core_quantile(cs, quantile)
   }
   else {
     cutoff <- NA_real_
@@ -261,7 +261,7 @@ ds_scores <- function (d, n, ctrl, sbj, average) {
   nd   <- as.double(n)
   sc   <- if (!is.null(sbj)) match(as.character(sbj), unique(as.character(sbj)))
   sc_c <- sc[ctrl]
-  avg  <- if (average == 'mean') mean else stats::median
+  avg  <- if (average == 'mean') core_mean else core_median
 
   vapply(seq_len(n), function (i) {
     keep <- ctrl != i

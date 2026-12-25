@@ -9,6 +9,9 @@
 #include "mieco_api.h"
 #include "select.h"
 #include "dist_values.h"
+#include "stats.h"
+#include "ext80.h"
+#include "stats_values.h"
 
 #include <stdio.h>
 
@@ -427,6 +430,116 @@ static void test_p_adjust (void) {
   CHECK(mi_p_adjust_method("other") == -1);
   mi_p_adjust(p, 8, MI_PADJ_BH, 0, p, work);   // In place.
   CHECK(p[1] == 0.055999999999999994);
+}
+
+
+//======================================================
+// R's statistics (stats.h, dist_finite.c), against R's
+// results (stats_values.h): sums and what is made of them
+// with the same bits on every platform.
+//======================================================
+static double stats_eval (const char *fn, const double *x, const double *y) {
+  static double work[1 << 16];
+  enum { n = STATS_N };
+  double    out[STATS_N], xy[2 * STATS_N], w[STATS_N], c[4], m[1], s[1];
+  int       g[STATS_N];
+  mi_test_t t;
+  for (int i = 0; i < n; i++) { xy[i] = x[i]; xy[n + i] = y[i]; w[i] = fabs(y[i]); g[i] = i % 3; }
+#define F(name, call) if (strcmp(fn, name) == 0) return call
+  F("sum",      mi_sum(x, n, 0));
+  F("mean",     mi_mean(x, n, 0));
+  F("var",      mi_var(x, n, 0));
+  F("sd",       mi_sd(x, n, 0));
+  F("cov",      mi_cov(x, y, n));
+  F("cor",      mi_cor(x, y, n));
+  F("cormat",   (mi_cor_matrix(xy, n, 2, c, work), c[2]));
+  F("pair",     (mi_cor_pairwise(xy, n, 2, c), c[1]));
+  F("wmean",    mi_weighted_mean(x, w, n, 0));
+  F("scale",    (mi_scale(x, n, 1, 1, 1, out, m, s), out[4]));
+  F("colmean",  (mi_col_sums(xy, n, 2, 1, 0, c), c[0]));
+  F("cumsum",   (mi_cumsum(x, n, out), out[16]));
+  F("median",   mi_median(x, n, 0, work));
+  F("mad",      mi_mad(x, n, work));
+  F("bw",       mi_bw_nrd0(x, n, work));
+  c[0] = 0.1; c[1] = 0.75;
+  F("q10",      (mi_quantile(x, n, c, 2, out, work), out[0]));
+  F("q75",      (mi_quantile(x, n, c, 2, out, work), out[1]));
+  if (mi_cor_test_wlen(n, MI_KENDALL) > 1 << 16 || mi_wilcox_test_wlen(n, n, MI_EXACT_UNTIED) > 1 << 16) return NAN;
+  F("kendall",    (mi_cor_test(x, y, n, MI_KENDALL, 1, MI_TWO_SIDED, 0.95, work, &t), t.estimate[0]));
+  F("kendall_p",  (mi_cor_test(x, y, n, MI_KENDALL, 1, MI_TWO_SIDED, 0.95, work, &t), t.p_value));
+  F("spearman",   (mi_cor_test(x, y, n, MI_SPEARMAN, 0, MI_TWO_SIDED, 0.95, work, &t), t.estimate[0]));
+  F("pearson_p",  (mi_cor_test(x, y, n, MI_PEARSON, 0, MI_TWO_SIDED, 0.95, work, &t), t.p_value));
+  F("pearson_lo", (mi_cor_test(x, y, n, MI_PEARSON, 0, MI_TWO_SIDED, 0.95, work, &t), t.conf[0]));
+  F("kruskal",    (mi_kruskal_test(x, g, n, 3, work, &t), t.statistic));
+  F("k_p",        (mi_kruskal_test(x, g, n, 3, work, &t), t.p_value));
+  F("t",          (mi_t_test(x, n, y, n, 0, 0, 0, MI_TWO_SIDED, 0.95, work, &t), t.statistic));
+  F("t_p",        (mi_t_test(x, n, y, n, 0, 0, 0, MI_TWO_SIDED, 0.95, work, &t), t.p_value));
+  F("t_hi",       (mi_t_test(x, n, y, n, 0, 0, 0, MI_TWO_SIDED, 0.95, work, &t), t.conf[1]));
+  F("t1_p",       (mi_t_test(x, 7, NULL, 0, 0, 0.5, 0, MI_TWO_SIDED, 0.95, work, &t), t.p_value));
+  F("w_p",        (mi_wilcox_test(x, n, y, n, 0, 0, MI_EXACT_UNTIED, 1, MI_TWO_SIDED, work, &t), t.p_value));
+  F("v_p",        (mi_wilcox_test(x, n, y, n, 1, 0, MI_EXACT_UNTIED, 1, MI_TWO_SIDED, work, &t), t.p_value));
+#undef F
+  return NAN;
+}
+
+static double finite_eval (const char *fn, const double *a, double *work) {
+  if (strcmp(fn, "phyper") == 0)  return mi_phyper(a[0], a[1], a[2], a[3], 1, 0);
+  if (strcmp(fn, "dhyper") == 0)  return mi_dhyper(a[0], a[1], a[2], a[3], 0);
+  if (strcmp(fn, "pbinom") == 0)  return mi_pbinom(a[0], a[1], a[2], 1, 0);
+  if (strcmp(fn, "pwilcox") == 0) return mi_pwilcox(a[0], a[1], a[2], 1, 0, work);
+  if (strcmp(fn, "pcauchy") == 0) return mi_pcauchy(a[0], 0, 1, 1, 0);
+  if (strcmp(fn, "dchisq") == 0)  return mi_dchisq(a[0], a[1], 0);
+  return NAN;
+}
+
+static void test_stats (void) {
+  static double work[1300];
+  double worst = 0;
+  for (size_t k = 0; k < sizeof STATS_VALUES / sizeof STATS_VALUES[0]; k++) {
+    double v = stats_eval(STATS_VALUES[k].fn, STATS_X[STATS_VALUES[k].x], STATS_X[STATS_VALUES[k].y]);
+    double r = STATS_VALUES[k].value, e = v == r ? 0 : fabs(v - r) / fabs(r);
+    if (!STATS_VALUES[k].bits && e > worst) worst = e;
+    if (!(e <= (STATS_VALUES[k].bits ? 0 : 1e-12))) {
+      n_fail++;
+      fprintf(stderr, "FAILED %s(%d, %d): %.17g, not %.17g\n",
+              STATS_VALUES[k].fn, STATS_VALUES[k].x, STATS_VALUES[k].y, v, r);
+    }
+  }
+  CHECK(mi_pwilcox_wlen(49, 49) <= 1300);
+  for (size_t k = 0; k < sizeof FINITE_VALUES / sizeof FINITE_VALUES[0]; k++) {
+    double v = finite_eval(FINITE_VALUES[k].fn, FINITE_VALUES[k].a, work);
+    double e = fabs(v - FINITE_VALUES[k].value) / FINITE_VALUES[k].value;
+    if (e > worst) worst = e;
+    CHECK(e <= 1e-13);
+  }
+  printf("statistics: long doubles of 64 bits: %d; p-values off by at most %.2g\n", mi_sums_native(), worst);
+
+  // The sums in integers, whatever the processor has.
+  for (int i = 0; i < 5; i++)
+    for (int what = 0; what <= MI_TRY_FIRST; what++) {
+      const double *x = STATS_X[i], *y = STATS_X[(i + 1) % 5];
+      CHECK(mi_sums_try(1, what, x, y, STATS_N) == mi_sums_try(0, what, x, y, STATS_N));
+    }
+  // Their rounding: ties to even at the 64th bit, and into a double.
+  double tiny = ldexp(1, -64);
+  CHECK(x80_double(x80_sub(x80_add(x80_of(1), x80_of(tiny)), x80_of(1))) == 0);
+  CHECK(x80_double(x80_sub(x80_add(x80_of(1), x80_of(3 * tiny)), x80_of(1))) == 4 * tiny);
+  CHECK(x80_double(x80_add(x80_of(1), x80_of(ldexp(1, -53)))) == 1);
+  CHECK(x80_double(x80_div(x80_of(5e-324), x80_of(2))) == 0 && x80_double(x80_mul(x80_of(1e200), x80_of(1e200))) == INFINITY);
+  CHECK(mi_isnan(x80_double(x80_sub(x80_of(INFINITY), x80_of(INFINITY)))));
+
+  // Missing values.
+  double x[4] = { 1, MI_NA_REAL, 4, NAN }, r[4];
+  int    o[4], b[4];
+  CHECK(mi_is_na(mi_sum(x, 4, 0)) && mi_sum(x, 4, 1) == 5 && mi_mean(x, 4, 1) == 2.5 && mi_var(x, 4, 1) == 4.5);
+  CHECK(mi_is_na(mi_median(x, 4, 0, r)) && mi_median(x, 4, 1, r) == 2.5 && mi_isnan(mi_mean(x, 0, 0)));
+  mi_key_t key = { x, NULL, 1 };
+  mi_order(&key, 1, 4, o, b);
+  CHECK(o[0] == 2 && o[1] == 0 && o[2] == 1 && o[3] == 3);
+  static const char *const word[4] = { "b", NULL, "B", "a" };
+  mi_key_t keys = { NULL, word, 0 };
+  mi_order(&keys, 1, 4, o, b);
+  CHECK(o[0] == 2 && o[1] == 3 && o[2] == 0 && o[3] == 1);
 }
 
 
@@ -866,6 +979,7 @@ int main (void) {
   test_dist();
   test_dist_threads();
   test_p_adjust();
+  test_stats();
   test_lock();
   test_nodes();
   test_alpha();

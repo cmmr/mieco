@@ -44,6 +44,7 @@ dirmult_lm.c
 dist_beta.c
 dist_dd.c
 dist_discrete.c
+dist_finite.c
 dist_gamma.c
 dist_normal.c
 dist_tables.c
@@ -154,6 +155,9 @@ species_accumulation.c
 spiec_easi.c
 splsda.c
 standalone.c
+stats_order.c
+stats_sum.c
+stats_tests.c
 stochasticity_ratio.c
 ternary_plot.c
 titan.c

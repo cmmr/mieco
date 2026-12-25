@@ -221,9 +221,9 @@ perm_z <- function (stat, perm) {
 
   vapply(seq_along(stat), function (j) {
     p <- perm[, j]
-    s <- stats::sd(p)
+    s <- core_sd(p)
     if (is.na(stat[[j]]) || !is.finite(s) || s <= 1e-12 * max(abs(p))) return (NA_real_)
-    z <- (stat[[j]] - mean(p)) / s
+    z <- (stat[[j]] - core_mean(p)) / s
     if (is.finite(z)) z else NA_real_
   }, numeric(1))
 }

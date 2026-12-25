@@ -136,3 +136,15 @@ double mi_plogis (double x, double location, double scale, int lower_tail, int l
   if (log_p) return z < 0 ? z - log1p(exp(z)) : -log1p(exp(-z));
   return z < -700 ? exp(z) : 1 / (1 + exp(-z));
 }
+
+// atan(1 / z) / pi beyond 1, so that a tail keeps its digits.
+double mi_pcauchy (double x, double location, double scale, int lower_tail, int log_p) {
+  if (mi_isnan(x) || mi_isnan(location) || mi_isnan(scale)) return x + location + scale;
+  if (scale <= 0) return NAN;
+  double z = (x - location) / scale;
+  if (mi_isnan(z)) return NAN;
+  if (!lower_tail) z = -z;
+  double far = fabs(z) > 1 ? atan(1 / fabs(z)) / M_PI : 0.5 - atan(fabs(z)) / M_PI;
+  if (z > 0) return log_p ? log1p(-far) : 1 - far;
+  return log_p ? log(far) : far;
+}

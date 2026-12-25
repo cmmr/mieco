@@ -21,12 +21,14 @@ double mi_dnorm(double x, double mu, double sigma, int give_log);
 double mi_pnorm(double x, double mu, double sigma, int lower_tail, int log_p);
 double mi_qnorm(double p, double mu, double sigma, int lower_tail, int log_p);
 double mi_plogis(double x, double location, double scale, int lower_tail, int log_p);
+double mi_pcauchy(double x, double location, double scale, int lower_tail, int log_p);
 
 /* --- dist_gamma.c --- */
 double mi_pgamma(double x, double shape, double scale, int lower_tail, int log_p);
 double mi_qgamma(double p, double shape, double scale, int lower_tail, int log_p);
 double mi_pchisq(double x, double df, int lower_tail, int log_p);
 double mi_qchisq(double p, double df, int lower_tail, int log_p);
+double mi_dchisq(double x, double df, int give_log);
 
 /* --- dist_beta.c --- */
 double mi_pbeta(double x, double a, double b, int lower_tail, int log_p);
@@ -49,6 +51,26 @@ double mi_qnbinom_mu(double p, double size, double mu, int lower_tail, int log_p
 #define MI_SIGNRANK_MAX 60000
 double mi_psignrank(double x, double n, int lower_tail, int log_p, double *work);
 size_t mi_psignrank_wlen(double n);
+
+/* --- dist_finite.c --- */
+double mi_pbinom(double x, double n, double prob, int lower_tail, int log_p);
+double mi_dhyper(double x, double m, double n, double k, int give_log);
+double mi_phyper(double x, double m, double n, double k, int lower_tail, int log_p);
+double mi_hyper_two_sided(double x, double m, double n, double k);   // fisher.test()'s p-value
+
+// Wilcoxon's rank sum statistic W of samples of m and n without ties (m n at
+// most MI_WILCOX_MAX), Kendall's number of concordant pairs of n without
+// ties, and Spearman's sum of squared differences of ranks (n at most
+// MI_SPEARMAN_MAX): P(X <= x), or P(X > x). `work` is scratch of as many
+// doubles as the _wlen() of the same sizes.
+#define MI_WILCOX_MAX   1e9
+#define MI_SPEARMAN_MAX 9
+double mi_pwilcox(double x, double m, double n, int lower_tail, int log_p, double *work);
+size_t mi_pwilcox_wlen(double m, double n);
+double mi_pkendall(double x, int n, int lower_tail, double *work);
+size_t mi_pkendall_wlen(int n);
+double mi_pspearman(double s, int n, int lower_tail, double *work);
+size_t mi_pspearman_wlen(int n);
 
 /* --- special_gamma.c --- */
 double mi_lgammafn(double x);            // log(|gamma(x)|)

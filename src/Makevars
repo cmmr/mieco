@@ -52,6 +52,7 @@ OBJECTS = \
   conditions.o \
   core_math.o \
   core_occupancy.o \
+  core_stats.o \
   corncob.o \
   cpus.o \
   cqr_simplex.o \
@@ -216,6 +217,7 @@ OBJECTS = \
   core/dist_beta.o \
   core/dist_dd.o \
   core/dist_discrete.o \
+  core/dist_finite.o \
   core/dist_gamma.o \
   core/dist_normal.o \
   core/dist_tables.o \
@@ -325,6 +327,9 @@ OBJECTS = \
   core/species_accumulation.o \
   core/spiec_easi.o \
   core/splsda.o \
+  core/stats_order.o \
+  core/stats_sum.o \
+  core/stats_tests.o \
   core/stochasticity_ratio.o \
   core/ternary_plot.o \
   core/titan.o \
