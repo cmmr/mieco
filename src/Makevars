@@ -257,6 +257,7 @@ OBJECTS = \
   core/gower.o \
   core/halla.o \
   core/hclust.o \
+  core/hclust_cut.o \
   core/hill_extrapolation.o \
   core/icamp.o \
   core/indicator_species.o \

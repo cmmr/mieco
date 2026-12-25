@@ -42,6 +42,17 @@ for (n in c(700L, 1500L)) {
   expect_identical(hc_all(hc_dist(sample(1:30, n * (n - 1) / 2, TRUE))), character(0))
 }
 
+# Cutting, cophenetic distances and leaves by weight: weights that tie, and not.
+for (nm in names(draws)) {
+  bad <- character(0)
+  for (n in rep(sizes[sizes <= 33], 4L)) {
+    w   <- if (sample.int(2L, 1L) == 1L) as.double(sample(0:4, n, TRUE)) else stats::rnorm(n)
+    bad <- c(bad, hc_all_uses(hc_dist(draws[[nm]](n)), w))
+  }
+  expect_identical(utils::head(bad, 3L), character(0), info = nm)
+}
+expect_identical(hc_all_uses(hc_dist(stats::dist(matrix(stats::rnorm(600), 200))), stats::rnorm(200)), character(0))
+
 # `clust` puts the samples in hclust()'s order, whatever the metric.
 if (HC_EXACT) for (id in setdiff(METRICS$id[METRICS$div == 'beta' & !METRICS$phylo], 'mahalanobis_distance')) {
   x <- matrix(stats::rpois(25 * 8, 3), 25) + 1

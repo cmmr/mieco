@@ -71,8 +71,12 @@ int hclust_method (const char *name) {
 
 
 const char *hclust_problem (int status) {
-  return status == HCLUST_NOT_FINITE ? "The distances to cluster have missing or infinite values."
-                                     : "The distances are too large to cluster; rescale them.";
+  switch (status) {
+    case HCLUST_NOT_FINITE: return "The distances to cluster have missing or infinite values.";
+    case HCLUST_TOO_LARGE:  return "The distances are too large to cluster; rescale them.";
+    case HCLUST_NOT_SORTED: return "The tree has a merge lower than the one before it, so it can't be cut at a height.";
+    default:                return "A tree is cut into 1 to as many groups as it has points, or at a height.";
+  }
 }
 
 
@@ -97,10 +101,11 @@ static inline double hc_update (int method, double d1, double d2, double c, doub
 //------------------------------------------------------
 // order_nodes(): the leaves from left to right.
 //
+// order: out, n: the points, from 1.
 // size:  the leaves under each merge.
 // stack: 2 * (n / 2) ints.
 //------------------------------------------------------
-static void hc_order (int n, const int *merge, const int *size, int *order, int *stack) {
+void hclust_order (int n, const int *merge, const int *size, int *order, int *stack) {
   
   int top = 1;
   stack[0] = 0;       // The first place of a merge's leaves
@@ -245,7 +250,7 @@ int hclust_tree (
     nghbr[i1]   = at;
   }
   
-  if (status == HCLUST_OK) hc_order(n, merge, size, order, stack);
+  if (status == HCLUST_OK) hclust_order(n, merge, size, order, stack);
   mi_release(mark);
   return status;
 }
