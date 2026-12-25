@@ -290,7 +290,7 @@ static int step_is_default (const mi_node *x, const mi_arg_t *a) {
 
 // Whether the function reads a result of several levels: SPLIT_READERS
 // (R/split.r), those of them that are here.
-static int reads_split (const char *fn) { return strcmp(fn, "pairwise_letters") == 0; }
+static int reads_split (const char *fn) { return strcmp(fn, "pairwise_letters") == 0 || strcmp(fn, "ord_biplot") == 0; }
 
 void mi_frame_begin (mi_frame_t *f, const char *fn, const mi_node *args) {
   
@@ -319,9 +319,10 @@ void mi_frame_begin (mi_frame_t *f, const char *fn, const mi_node *args) {
   }
   
   // What its history will say of them.
-  const char *omitted[MI_MAX_ARGS];
-  size_t      n_omit = 0;
-  int         first  = 1;
+  const char    *omitted[MI_MAX_ARGS];
+  const mi_node *lhs    = NULL;
+  size_t         n_omit = 0;
+  int            first  = 1;
   
   for (int a = 0; a < f->n_args; a++) {
     
@@ -332,8 +333,11 @@ void mi_frame_begin (mi_frame_t *f, const char *fn, const mi_node *args) {
     const mi_node *val  = f->value[a];
     if (arg->def == MI_DEF_CPUS || mi_node_attr(val, ".found")) continue;
     
-    const mi_node *info = mieco_of(val);
-    if (info) {
+    // (What was a formula's left side: history has the formula, and below, that
+    // of the value.)
+    const mi_node *info = mieco_of(val), *formula = mi_node_attr(val, ".lhs");
+    if (formula) lhs = info;
+    if (info && !formula) {
       if (has_string(mi_node_get(info, "kind"), "split") && !reads_split(fn)) stop_split(val, arg->name);
       const mi_node *history = mi_node_get(info, "history");
       if (history && !history->n) history = NULL;
@@ -348,11 +352,17 @@ void mi_frame_begin (mi_frame_t *f, const char *fn, const mi_node *args) {
     
     // What the binding made the table from, when history would keep that.
     const mi_node *given = mi_node_attr(val, ".given");
-    mi_node       *keep  = step_value(given ? given : val);
+    mi_node       *keep  = step_value(formula ? formula : given ? given : val);
     if (!keep) omitted[n_omit++] = arg->name;
     else if (!step_is_default(keep, arg)) f->kept = list_add(f->kept, arg->name, keep);
   }
   
+  if (lhs && !f->prior && !f->prior_norm) {   // mieco_adopt()
+    const mi_node *history = mi_node_get(lhs, "history");
+    f->prior      = history && history->n ? history : NULL;
+    f->prior_norm = mi_node_get(lhs, "norm");
+  }
+
   // Sample metadata with its samples as row names.
   for (int a = 0; a < f->n_args; a++)
     if (strcmp(f->table[a].name, "data") == 0 && f->given[a]) f->value[a] = mi_sample_data(f->value[a]);
@@ -576,11 +586,12 @@ int mi_is_auto (const mi_node *x) {
 // log_pseudocount() (R/validate.r).
 double mi_log_pseudocount (mi_frame_t *f, const mi_node *x, const char *what, int constant_ok) {
 
-  // (R's own message, from range().)
-  if (f->counts.values->type == MI_T_LIST) mi_error("invalid 'type' (list) of argument");
-
+  // (A matrix of lists: R's own message, from where it adds or takes the least.)
+  static const char *const LIST = "invalid 'type' (list) of argument";
   size_t        n;
-  const double *v  = mi_table_values(&f->counts, &n);
+  int           list = f->counts.values->type == MI_T_LIST;
+  const double *v    = mi_table_values(&f->counts, &n);
+  if (list && !v) mi_error("%s", LIST);
   double        lo = INFINITY, hi = -INFINITY, least = INFINITY;
   size_t        nonzero = 0;
   int           finite  = v != NULL && n > 0;
@@ -608,6 +619,7 @@ double mi_log_pseudocount (mi_frame_t *f, const mi_node *x, const char *what, in
   // No zeros, stored or left out of a sparse table: none is needed.
   if (lo != 0 && nonzero >= (double) f->counts.n_rows * f->counts.n_cols) return 0;
 
+  if (list) mi_error("%s", LIST);
   double pc = mi_fprec(least / 2, 2);
   mi_say_auto(f, "pseudocount", pc, "half the smallest value above zero", pc);
   return pc;
@@ -795,6 +807,12 @@ static void check_q (mi_frame_t *f, const mi_node *x) {
     mi_input_error("q", NULL, "`q` must be a single number of at least %g (Inf is allowed).", lo);
 }
 
+static void check_seed (mi_frame_t *f, const mi_node *x) {
+  double lo, hi;
+  limits_of("seed", &lo, &hi);
+  if (!one_integer(x, &f->seed) || f->seed < lo) mi_input_error("seed", NULL, "`seed` must be an integer between %.0f and %.0f.", lo, hi);
+}
+
 static void check_theta (mi_frame_t *f, const mi_node *x) {
   double lo, hi;
   limits_of("theta", &lo, &hi);
@@ -827,6 +845,7 @@ static const struct {
   { "pairs",          check_pairs },
   { "power",          check_power },
   { "q",              check_q },
+  { "seed",           check_seed },
   { "theta",          check_theta },
   { "tree",           check_tree },
 };

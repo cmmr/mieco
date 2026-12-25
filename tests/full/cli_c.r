@@ -269,7 +269,8 @@ cli_cases <- function () {
   # (But the native functions that the program in C does not run yet:
   # CLI_C_LATER of data-raw/cli_schema.r.)
   c_fns    <- Filter(function (fn) 'counts' %in% names(cli_specs(fn)),
-                     setdiff(native_functions(), c('da_wilcoxon', 'da_ttest', 'alpha_cor', 'pairwise_letters', 'alpha_power')))
+                     setdiff(native_functions(), c('da_wilcoxon', 'da_ttest', 'alpha_cor', 'pairwise_letters', 'alpha_power',
+                       'ca', 'capda', 'capscale', 'cca', 'coinertia', 'dbrda', 'dca', 'dpcoa', 'mds', 'nmds', 'ord_biplot', 'pca', 'pcoa', 'procrustes', 'procrustes_test', 'rda')))
   tree_fns <- Filter(function (fn) 'tree' %in% names(cli_specs(fn)), c_fns)
 
   # Every function: its table, its result file and its record.

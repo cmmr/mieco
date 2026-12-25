@@ -191,6 +191,7 @@ typedef struct {
   int        n_pairs;
   double     power;
   double     q;
+  int        seed;
   double     theta;
   const mi_node *tree_node;     // `tree`, or the one that `counts` carries
   mi_tree_t  tree;
@@ -198,7 +199,7 @@ typedef struct {
 
 // mieco_begin(): the arguments of the call, and its record. An argument may
 // have attributes by which a binding speaks to the core (plans/core_call.md,
-// "Nodes"): `.given`, `.margin`, `.error`.
+// "Nodes"): `.given`, `.margin`, `.error`, `.lhs`.
 void mi_frame_begin(mi_frame_t *f, const char *fn, const mi_node *args);
 
 // The check of one argument, as mi_validate_args() has it, for a function that

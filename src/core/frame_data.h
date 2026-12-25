@@ -108,6 +108,10 @@ typedef struct {
 
 int  mi_data_read(const mi_node *x, mi_data_t *d, mi_formula_err_t *err);   // MI_F_OK, or the error
 
+// as.matrix() of a data frame of numbers (true and false among them), or NULL
+// for another.
+const mi_node *mi_df_matrix(const mi_node *x);
+
 // sample_data() (R/design.r): the samples in a column `.sample` as row names.
 // mi_frame_begin() has done this with `data`.
 const mi_node *mi_sample_data(const mi_node *x);

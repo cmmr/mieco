@@ -199,6 +199,9 @@ OBJECTS = \
   core/call_clust.o \
   core/call_da_tests.o \
   core/call_letters.o \
+  core/call_ord.o \
+  core/call_ord_model.o \
+  core/call_ord_pairs.o \
   core/call_power.o \
   core/call_text.o \
   core/capda.o \
