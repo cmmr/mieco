@@ -548,12 +548,12 @@ cca_r_squared <- function (res, n_perm, d, n) {
   adj <- function (r, m) 1 - (1 - r) / (1 - m)
 
   if (rz == 0)
-    return (c(r2, adj(r2, mean(res$perm_inertia) / total)))
+    return (c(r2, adj(r2, core_mean(res$perm_inertia) / total)))
 
   rc <- res$conditional / total
   c(r2,
-    adj(r2 + rc, mean(res$perm_inertia) / total) -
-    adj(rc,      mean(res$perm_cond)    / total) )
+    adj(r2 + rc, core_mean(res$perm_inertia) / total) -
+    adj(rc,      core_mean(res$perm_cond)    / total) )
 }
 
 
@@ -593,6 +593,6 @@ cca_empty_check <- function (counts, margin, labels, what = 'CCA') {
     EXPR = get_matrix_package(counts),
     'base'   = sum(counts),
     'slam'   = sum(counts$v),
-    'Matrix' = sum(counts) )
+    'Matrix' = sum(counts@x) )
   if (!isTRUE(tot > 0)) stop_input(cca_empty_msg(1L, labels, what))
 }

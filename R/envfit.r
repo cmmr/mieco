@@ -306,7 +306,7 @@ envfit <- function (
   # Orthonormal basis of the centered coordinates, with
   # qr()'s rank decision, as vegan's vectorfit().
   #--------------------------------------------------------
-  xc <- x - rep(colMeans(x), each = n)
+  xc <- x - rep(core_col_means(x), each = n)
   attributes(xc) <- list(dim = dim(x))
   qx <- la_qr(xc)
   rk <- qx$rank
@@ -419,7 +419,7 @@ envfit_fit <- function (vars, fit) {
 
     coef <- matrix(0, ncol(x), m)
     coef[qx$pivot[seq_len(rk)], ] <- la_qr_back(qx, res$qtv)
-    len  <- pmax(sqrt(colSums(coef^2)), .Machine$double.eps)
+    len  <- pmax(sqrt(core_col_sums(coef^2)), .Machine$double.eps)
     coef <- t(coef)
     coef[const, ] <- 0
     colnames(coef) <- axis_names

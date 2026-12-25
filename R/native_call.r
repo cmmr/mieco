@@ -21,6 +21,8 @@ native_call <- function (fn, ...) {
   args   <- list(...)
   args   <- native_label(args, substitute(list(...))$x)
   args   <- native_data(fn, args)
+  left   <- native_left(fn, args)
+  if (!is.null(left)) args[left$arg] <- list(left$value)
   method <- native_method(fn, args[['metric']])
   takes  <- if (method %in% native_functions()) native_call('.args', name = method)$name
   has    <- function (arg) arg %in% takes && !is.null(args[[arg]])
@@ -45,6 +47,13 @@ native_call <- function (fn, ...) {
   }
   if (isS4(args[['basis']])) args$basis <- tryCatch(as.matrix(args$basis), error = function (e) args$basis)
   if (fn == 'rarefy' && !'warn' %in% names(args)) args$warn <- interactive()   # The default.
+  if (!is.null(args[['dm']]) && (!is.list(args$dm) || is.data.frame(args$dm))) args['dm'] <- list(native_dm(args$dm))
+  if (fn == 'coinertia') for (nm in intersect(c('x', 'y'), names(args)))
+    if (!is.atomic(args[[nm]]) && !is.data.frame(args[[nm]])) args[nm] <- list(native_counts(args[[nm]]) %||% args[[nm]])
+  if (!is.null(left)) {
+    if (is.null(args[[left$arg]])) args[[left$arg]] <- list()
+    for (nm in names(left$said)) attr(args[[left$arg]], nm) <- left$said[[nm]]
+  }
   if (is.function(args[['pairs']])) args$pairs <- native_pairs(args)
   if (method %in% METRICS$id)
     for (nm in intersect(intersect(c('alpha', 'power'), takes), names(args))) args[nm] <- list(native_number(args[[nm]]))
@@ -114,6 +123,21 @@ native_counts <- function (counts, treed = FALSE, tree = NULL) {
 native_taxonomy <- function (counts) {
   tax <- tryCatch(taxonomy_embedded(counts), mieco_input_error = function (e) if (!identical(e$arg, 'taxonomy')) stop(e))
   if (is.null(tax)) NA else tax
+}
+
+
+# The table or distances given as the left side of a formula, `rda(counts ~ ph,
+# data)`, as only R can look them up: list(arg, value, said), with what the core
+# is told of the value: `.lhs`, the formula, for history; `.rhs`, its right side;
+# and `.error`, why it has none, which the core raises in its turn. NULL for any
+# other call.
+native_left <- function (fn, args) {
+  arg <- c(rda = 'counts', cca = 'counts', dbrda = 'dm', capscale = 'dm')[fn]
+  f   <- if (!is.na(arg)) args[[arg]]
+  if (!inherits(f, 'formula') || length(f) != 3L) return (NULL)
+  said  <- list(.lhs = f, .rhs = f[-2L])
+  value <- tryCatch(eval(f[[2L]], envir = environment(f) %||% globalenv()), error = function (e) { said$.error <<- conditionMessage(e); NULL })
+  list(arg = unname(arg), value = value, said = said)
 }
 
 

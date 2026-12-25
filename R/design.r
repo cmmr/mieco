@@ -855,6 +855,9 @@ na_input_samples <- function (x, nm, env, margin) {
     return (list(x = x, kind = 'list', els = els, n = els[[1]]$n, labels = els[[1]]$labels))
   }
 
+  # (Distances as a data frame, or a matrix of the Matrix package.)
+  if (nm == 'dm' && (is.data.frame(x) || inherits(x, 'Matrix'))) x <- as.matrix(x)
+
   if (inherits(x, 'dist') || (nm == 'dm' && is.matrix(x))) {
 
     if (inherits(x, 'dist')) {

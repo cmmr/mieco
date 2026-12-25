@@ -93,8 +93,8 @@ pcoa_biplot <- function (
   }
   else {
     x  <- matrix(as.double(ord), n, k)
-    xc <- x - rep(colMeans(x), each = n)
-    nm <- sqrt(colSums(xc^2))
+    xc <- x - rep(core_col_means(x), each = n)
+    nm <- sqrt(core_col_sums(xc^2))
     nm[nm == 0] <- sqrt(n - 1)  # sd 0 -> 1
     P  <- xc / rep(nm * sqrt(eig), each = n)
 

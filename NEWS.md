@@ -4496,3 +4496,17 @@
   platform: 1 sum in 7,000 of decimals changes, in its last bit, and none of
   whole numbers. A table of slam's without names, with its samples in columns,
   got dimnames of the wrong length with `other = TRUE`.
+* The sums, means and matrix products of `procrustes()`, `procrustes_test()`,
+  `coinertia()`, `capda()`, `ord_biplot()`, `envfit()`, and of the centroids and
+  variance inflation factors of `rda()`, `cca()`, `dbrda()` and `capscale()`, are
+  now mieco's own too, the same on every platform. In 4,000 random calls, 1 in 30
+  has another last digit somewhere (less than 1e-15 of the largest number beside
+  it, and 5e-13 of `z`).
+* Fixed in the ordinations:
+  * `rda()`, `cca()`, `dbrda()` and `capscale()` stopped for a factor with `NA` as
+    a level (`addNA()`) in `formula`. It is now a level like any other, as in the
+    model itself.
+  * The functions of distances that take a data frame or a matrix of the Matrix
+    package as `dm` stopped when they were to split it, or to leave out samples with
+    missing metadata.
+  * `ord_biplot()` stopped for a `pcoa()` result whose axes had lost their names.

@@ -221,6 +221,7 @@ ord_biplot <- function (
     full <- pcoa_biplot(
       ord, counts, margin = margin, norm = norm, pseudocount = pseudocount,
       cpus = cpus )
+    colnames(full) <- colnames(envfit_ord(ord, NULL))  # (Those without a name have one in `x`.)
     out <- full[, colnames(x), drop = FALSE]
     r2  <- ord_biplot_r2(x, counts, margin, norm, pseudocount, cpus)
   }
@@ -262,7 +263,7 @@ ord_biplot_fit <- function (x, counts, margin, norm, pseudocount, cpus) {
   n   <- nrow(x)
   if (n < 2) stop_input('At least 2 samples are needed.')
 
-  xc <- x - rep(colMeans(x), each = n)
+  xc <- x - rep(core_col_means(x), each = n)
   attributes(xc) <- list(dim = dim(x))
   qx <- la_qr(xc)
   if (qx$rank == 0)
