@@ -5,6 +5,7 @@
 
 #include "mieco.h"
 #include "nmds.h"
+#include "select.h"
 
 
 /*======================================================
@@ -68,10 +69,9 @@ SEXP C_nmds(SEXP sexp_dist, SEXP sexp_n, SEXP sexp_k, SEXP sexp_init, SEXP sexp_
     .eps       = REAL(sexp_dopts)[0],
     .dscale    = REAL(sexp_dopts)[1] };
 
-  // The core has no sort of its own for these: R's.
   int     n_sample;
   double *sample = nmds_sample(o.dist, n, metric, &n_sample);
-  if (n_sample > 0) R_qsort(sample, 1, n_sample);
+  sort_values(sample, n_sample);
 
   SEXP sexp_stress_all = PROTECT(allocVector(REALSXP, m));
   SEXP sexp_raw_all    = PROTECT(allocVector(REALSXP, m));

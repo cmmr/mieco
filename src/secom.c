@@ -5,6 +5,7 @@
 
 #include "mieco.h"
 #include "secom.h"
+#include "select.h"
 
 
 //------------------------------------------------------
@@ -60,7 +61,7 @@ SEXP C_secom_prep(
     // 3. The correlation of the feature with the biases.
     int m = secom_correct(n, sb, yf, wf, cs + f, srt, xs, ys);
     // 4. Winsorised.
-    if (m > 0) R_rsort(srt, m);
+    sort_values(srt, m);
     secom_winsorise(n, wf, srt, m, p1, p2);
   }
 

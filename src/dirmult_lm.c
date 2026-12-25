@@ -7,19 +7,6 @@
 #include "dirmult_lm.h"
 
 
-// p.adjust() of one design column's tails, through R: `call` is
-// sexp_padj(in).
-typedef struct { SEXP in, call; } dl_padj_t;
-
-static void dl_padj (const double *p, int D, double *out, void *ctx) {
-  const dl_padj_t *pj = (const dl_padj_t *) ctx;
-  memcpy(REAL(pj->in), p, (size_t) D * sizeof(double));
-  SEXP r = eval(pj->call, R_GlobalEnv);
-  if (TYPEOF(r) != REALSXP || XLENGTH(r) != D) error("p.adjust() failed.");  // # nocov
-  memcpy(out, REAL(r), (size_t) D * sizeof(double));
-}
-
-
 //======================================================
 // R interface for dirmult_lm().
 //
@@ -30,8 +17,8 @@ static void dl_padj (const double *p, int D, double *out, void *ctx) {
 // sexp_mu:      log2 load per sample (load), or NULL.
 // sexp_lsd:     load_sd per sample (load), or NULL.
 // sexp_groups:  1-based random-intercept groups, or NULL.
-// sexp_padj:    function(p) of the adjusted p-values, or
-//               NULL for none.
+// sexp_padj:    p.adjust()'s name of the method for the
+//               draws' p-values ("none" for none).
 // sexp_given:   NULL, or n x D x n_draws Gamma draws.
 // sexp_gscale:  NULL, or n x n_draws log2 scales (mode 3).
 // sexp_details: TRUE also returns each draw's estimate,
@@ -121,14 +108,8 @@ SEXP C_dirmult_lm(
     UNPROTECT(1);
   }
 
-  // p.adjust() of one design column's tails, through R.
-  dl_padj_t pj;
-  int  n_prot  = 1;
-  if (!isNull(sexp_padj)) {
-    pj.in   = PROTECT(allocVector(REALSXP, D));
-    pj.call = PROTECT(lang2(sexp_padj, pj.in));
-    n_prot   += 2;
-  }
+  int padj = mi_p_adjust_method(CHAR(asChar(sexp_padj)));
+  if (padj < 0) error("Unknown p-value adjustment.");  // # nocov
 
   dirmult_lm_args_t a = {
     n, D, pos, otu, val, pc, n_draws, X, P, se_type, mode, gam,
@@ -138,10 +119,10 @@ SEXP C_dirmult_lm(
     asInteger(sexp_seed),
     isNull(sexp_given)  ? NULL : REAL(sexp_given),
     isNull(sexp_gscale) ? NULL : REAL(sexp_gscale),
-    isNull(sexp_padj)   ? NULL : dl_padj, &pj
+    padj
   };
   dirmult_lm(&a, n_thr, &out);
 
-  UNPROTECT(n_prot);
+  UNPROTECT(1);
   return result;
 }
