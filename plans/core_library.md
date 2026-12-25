@@ -1329,6 +1329,16 @@ For the owner; none is settled.
   2^31 - 1, or negative counts and a `depth`, gives nonsense (to become
   input errors). The build tier with both programs, 63,394 results;
   Python, 945.
+- 2026-12-25: from GitHub's runs: **Windows with R 3.6 ended without a
+  word in the native tests of alpha diversity**, at the first `split`:
+  `mi_try()` kept its `jmp_buf` in memory of `mi_alloc()`'s, and 64-bit
+  Windows' `setjmp()` saves vector registers with aligned moves, which
+  want 16 bytes. The trap is on the stack now. **A rule: a `jmp_buf` is
+  a variable, never allocated memory.** (Unconfirmed until that job
+  runs.) `metagenomeseq()`'s zero part is compared with `glm.fit()` for
+  separated features only on R's reference BLAS. On Windows with R 4.5,
+  `da_ttest()` natively differs from R's in a last bit somewhere:
+  `native_differ()` now says where.
 
 ## Where the samples are (decided 2026-12-25, the owner)
 

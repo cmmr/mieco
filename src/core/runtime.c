@@ -143,20 +143,23 @@ void mi_try_reset (void) {
 }
 
 int mi_try (void (*run)(void *arg), void *arg, mi_outcome_t *out) {
-  trap_t *t     = (trap_t *) mi_alloc(1, sizeof(trap_t));
-  int    *depth = (int *) mi_alloc(1, sizeof(int));   // (Not in a register that longjmp() would undo.)
-  *depth = mi_call_depth;
+  // The trap is on the stack, where a jmp_buf has the alignment it needs
+  // (16 bytes on 64-bit Windows, whose setjmp() saves vector registers with
+  // aligned moves: in memory of mi_alloc()'s, R 3.6 there ended without a
+  // word). It lives as long as run() does.
+  trap_t       t;
+  volatile int depth = mi_call_depth;   // (Not in a register that longjmp() would undo.)
   memset(out, 0, sizeof(*out));
-  memset(t,   0, sizeof(*t));
-  t->outer = trap;
-  t->out   = out;
-  trap     = t;
-  if (setjmp(t->back) == 0) run(arg);
+  memset(&t,  0, sizeof(t));
+  t.outer = trap;
+  t.out   = out;
+  trap    = &t;
+  if (setjmp(t.back) == 0) run(arg);
   else {
     free_all();   // safe_malloc()'s, if the error left any
-    mi_call_depth = *depth;
+    mi_call_depth = depth;
   }
-  trap = t->outer;
+  trap = t.outer;
   return out->status;
 }
 
