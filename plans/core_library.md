@@ -1120,6 +1120,23 @@ For the owner; none is settled.
   `"samples"`. The build tier, 59,008 results. **For the owner:** a last
   column `taxonomy` is dropped only under `#OTU ID`; drop it whenever
   samples are in columns?
+- 2026-12-25: **`ancombc()`'s M-steps end at their maximum**
+  ([core_linalg.md](core_linalg.md), "ANCOM-BC's Newton steps, as built"):
+  `nm_polish()` after the unchanged Nelder-Mead. Results no longer move
+  with the order of sums, a last bit of `exp()` or the starts (biases
+  1e-14, p-values 3e-12; before, 6e-8 and, for starts moved by 1e-6, 6e-3).
+  **Further from scikit-bio than foreseen** (4e-8 was said): SciPy's
+  bounded Nelder-Mead also sticks at 0, in 34 of 11,486 M-steps of the
+  fixtures, where the maximum is elsewhere; the steps leave 0. Fixtures:
+  up to 7e-6 (two cases at `max_iters`, 6e-5); 200 simulated tables: 18 of
+  800 biases by more than 1e-4, the largest 4.8e-3; no decision of 145,896
+  changed. A second reference (`ancombc_exact.py`: scikit-bio with its
+  M-steps finished by Brent's method) is matched to 9e-13, and those
+  tests are tighter than before. **For the owner:** keep leaving 0 (the
+  maximum), or stay at 0 as scikit-bio does (one line, 3.8e-8 from it,
+  but then a start moved by 1e-6 can still move a bias by 6e-3); and a
+  warning when the EM stops at `max_iters` (it does for most covariates,
+  by the references' defaults). The build tier, 59,026 results.
 
 ## Where the samples are (decided 2026-12-25, the owner)
 
@@ -1161,7 +1178,7 @@ watched. A package below is one worker's task; its plan file is named
 when it starts. The order within a group is the order of starting, and a
 package waits only for what its line names.
 
-**Running:** `ancombc()`'s Newton steps; the C program, first stage (readers and writers in the core,
+**Running:** the frame for data (A1); the C program, first stage (readers and writers in the core,
 every native function).
 
 ### A. What every native function needs
