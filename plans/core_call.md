@@ -707,9 +707,13 @@ otherwise, and one `translation` of `procrustes()` that is 0 but for rounding. T
 fixed (NEWS.md): a factor with the level NA in a formula, `dm` as a data frame with
 `split` or missing metadata, `ord_biplot()` of axes without names. The message that names
 aliased columns has plain quotes in every locale. Of two centroids, those are one that are the
-same numbers, not the same 15 digits.
+same numbers, not the same 15 digits. The power of 2 by which `nmds()` and `mds()` scale
+distances is found from the largest itself, not from `log2()`, whose last bit differs
+between platforms.
 
-**Tested** (`test-native_ord.r` in both tiers): 37 forms of table and 33 of distances, 63
+**Size:** 38,300 bytes of `src/core/` compressed (without its tests), 2.6 % of it.
+
+**Tested** (`test-native_ord.r` in both tiers): 37 forms of table and 34 of distances, 63
 formulas and values of `groups`, 15 of `data`, 24 values of every argument, 32
 configurations against each other, 17 splits; and 6,000 random calls, of which 78 % give a
 result (from 48 % for `rda()` to 96 % for `pcoa()`), all `identical()`. R 3.6.3, 4.3.3 and 4.5.2, in the C and

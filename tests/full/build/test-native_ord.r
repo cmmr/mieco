@@ -143,6 +143,7 @@ dms <- list(
   tiny     = stats::dist(X) * 1e-80,
   huge     = stats::dist(X) * 1e80,
   power    = structure(D / max(D) * 1024 * (1 + 2^-52)),
+  power2   = structure(D / max(D) * 1024),
   clust    = bray(X, clust = 'average'),
   bare_cl  = bray(unname(X), clust = 'average'),
   numbers  = structure(stats::dist(X), Labels = 1:24),

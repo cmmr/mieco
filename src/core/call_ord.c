@@ -282,8 +282,9 @@ static mi_node *smacof (const mi_node *args, int metric) {
 
     // smacof_solve(): from PCoA's coordinates, in units of a power of 2 that
     // brings the largest distance to (1/2, 1].
-    double e = ceil(log2(mx));
-    double scale = ldexp(1, -(int) (e > 1023 ? 1023 : e < -1022 ? -1022 : e)), *init = doubles((size_t) n * (size_t) k), *eig = doubles((size_t) k);
+    int    e;
+    if (frexp(mx, &e) == 0.5) e--;
+    double scale = ldexp(1, -(e > 1023 ? 1023 : e < -1022 ? -1022 : e)), *init = doubles((size_t) n * (size_t) k), *eig = doubles((size_t) k);
     int    in_range = mx >= ldexp(1, -200) && mx <= ldexp(1, 200), steps, ok;
     const double *from = d.dm;
     if (!in_range) {
