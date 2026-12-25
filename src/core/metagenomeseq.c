@@ -256,7 +256,7 @@
 //     near-ties could pick another grid point. It is reported only: it
 //     enters no result (the excluded features it is given to are refitted
 //     by the fallback).
-//   glm.fit(family = binomial()): mgs_glm(), below.
+//   glm.fit(family = binomial()): la_glm_fit() (linalg.h).
 //   squeezeVar(), eBayes(): as limma 4 (ebayes.c): the original
 //     fitFDist() when every df is equal (fitZig's eBayes(legacy = TRUE),
 //     the fallback, the zero part), else fitFDistUnequalDF1() (the
@@ -353,14 +353,6 @@ static double mgs_var (const double *v, int n) {
   return mi_sum_div(ss, m - 1);
 }
 
-// Type 7 quantile of sorted s (m values).
-static double mgs_q7 (const double *s, int m, double p) {
-  double h = (m - 1) * p;
-  int    j = (int) floor(h);
-  double g = h - j;
-  if (j + 1 >= m) return s[m - 1];
-  return g == 0 ? s[j] : (1 - g) * s[j] + g * s[j + 1];
-}
 
 
 
@@ -384,7 +376,7 @@ double mgs_density_mode (const double *x, int n, double *bw_out) {
   double first = v[0];
   double hi = sqrt(mgs_var(v, m));
   qsort(v, (size_t) m, sizeof(double), cmp_dbl);
-  double iqr = mgs_q7(v, m, 0.75) - mgs_q7(v, m, 0.25);
+  double iqr = mi_quantile_sorted(v, m, 0.75) - mi_quantile_sorted(v, m, 0.25);
   double lo  = fmin(hi, iqr / 1.34);
   if (!(lo > 0)) lo = hi;
   if (!(lo > 0)) lo = fabs(first);
@@ -498,52 +490,22 @@ static ffm_t FFM;
 
 
 // glm.fit(M, y, family = binomial()) of an n x 3 design: b (NaN where
-// aliased), q the last weighted design's QR, `mem` MGS_GLM_DOUBLES(n) doubles.
+// aliased) and its rank; `mem` is MGS_GLM_DOUBLES(n) doubles, `imem` 3 ints.
 // Returns 1 for not converged, 2 for fitted probabilities of 0 or 1, 3 for
-// both. la_glm_fit() is the same fit, with glm.fit()'s bits. It isn't used
-// here yet because `shrink_zero`'s tau would move by up to 2e-8: features
-// that a group separates have coefficients that hang on the last bits
-// (plans/core_linalg.md, "Leftovers, done").
-#define MGS_GLM_DOUBLES(n) (7 * (size_t) (n))
-static int mgs_glm (const double *M, int n, const double *y, flm_t *q, double *mem, double *b) {
-
-  const la_family_t *fam = &la_binomial_logit;
-  double *eta = mem, *mu = eta + n, *z = mu + n, *qty = z + n, *A = qty + n;
-
-  mi_sum_t d = { 0, 0 };
-  for (int i = 0; i < n; i++) {
-    eta[i] = fam->linkfun(fam->mustart(y[i], 1));
-    mu[i]  = fam->linkinv(eta[i]);
-    mi_sum_add(&d, fam->dev_resid(y[i], mu[i], 1));
-  }
-  double old = mi_sum_get(d);
-
-  int warn = 1;
-  for (int it = 1; it <= 25; it++) {
-    for (int i = 0; i < n; i++) {
-      double me = fam->mu_eta(eta[i]), w = me * me / fam->variance(mu[i]), sw = sqrt(w);
-      for (int j = 0; j < 3; j++) A[i + (size_t) n * j] = sw * M[i + (size_t) n * j];
-      z[i] = sw * (w * (eta[i] + (y[i] - mu[i]) / me) / w);
-    }
-    double rss;
-    flm_decompose(q, A, n, NULL, n, 3, 1e-11);
-    flm_fit(q, z, qty, b, &rss);
-
-    d = (mi_sum_t) { 0, 0 };
-    for (int i = 0; i < n; i++) {
-      double e = 0;
-      for (int j = 0; j < 3; j++) if (!mi_isnan(b[j])) e += M[i + (size_t) n * j] * b[j];
-      eta[i] = e;
-      mu[i]  = fam->linkinv(e);
-      mi_sum_add(&d, fam->dev_resid(y[i], mu[i], 1));
-    }
-    double dev = mi_sum_get(d);
-    if (fabs(dev - old) / (fabs(dev) + 0.1) < 1e-8) { warn = 0; break; }
-    old = dev;
-  }
-  for (int i = 0; i < n; i++)
-    if (mu[i] > 1 - 10 * DBL_EPSILON || mu[i] < 10 * DBL_EPSILON) return warn | 2;
-  return warn;
+// both.
+#define MGS_GLM_DOUBLES(n) (2 * (size_t) (n) + la_glm_wlen(n, 3))
+static int mgs_glm (const double *M, int n, const double *y, double *mem, int *imem, double *b, int *rank) {
+  la_glm_t g;
+  memset(&g, 0, sizeof g);
+  g.family = &la_binomial_logit;
+  g.x      = M;     g.y  = y;
+  g.n      = n;     g.p  = 3;
+  g.alias  = NAN;
+  g.coef   = b;     g.mu = mem;   g.eta = mem + n;
+  int status = la_glm_fit(&g, mem + 2 * (size_t) n, imem);
+  *rank = g.rank;
+  if (status) { b[0] = b[1] = b[2] = NAN; return 1; }   // # nocov: a finite design has a fit
+  return (g.converged ? 0 : 1) | (g.fitted_01 ? 2 : 0);
 }
 
 
@@ -570,10 +532,7 @@ static void *ffm_worker (void *arg) {
   flm_init(&pq, mem, piv, n, 2, 0);
   mem += flm_doubles(n, 2, 0);
 
-  flm_t zq;                       // calcZeroComponent()'s logistic regression
-  flm_init(&zq, mem, piv + 2, n, 3, 0);
-  mem += flm_doubles(n, 3, 0);
-  double *zmem = mem;
+  double *zmem = mem;             // calcZeroComponent()'s logistic regression
   mem += MGS_GLM_DOUBLES(n);
 
   flm_t iq, lq;                   // the information matrices' QRs
@@ -634,8 +593,9 @@ static void *ffm_worker (void *arg) {
       // presence on M.
       //--------------------------------------------------
       double beta[3];
-      s->glm_warn[f] = mgs_glm(M, n, pz, &zq, zmem, beta);
-      double dfz = n - zq.rank, s2z = NAN;
+      int    rank;
+      s->glm_warn[f] = mgs_glm(M, n, pz, zmem, piv + 2, beta, &rank);
+      double dfz = n - rank, s2z = NAN;
       if (!mi_isnan(beta[0]) && !mi_isnan(beta[1]) && !mi_isnan(beta[2])) {
         mi_sum_t sz = { 0, 0 };
         for (int i = 0; i < n; i++) {
@@ -896,7 +856,7 @@ void metagenomeseq_ffm (
   s->log_fc = out->log_fc; s->adj = out->adj_factor; s->se = out->se;
   s->mean_log = out->mean_log; s->n_pos = out->n_pos; s->glm_warn = out->glm_warn;
   s->buf_sz = FFM_BUF(n);
-  s->mem_sz = flm_doubles(n, 2, 0) + flm_doubles(n, 3, 0) + MGS_GLM_DOUBLES(n) + flm_doubles(3, 3, 0) +
+  s->mem_sz = flm_doubles(n, 2, 0) + MGS_GLM_DOUBLES(n) + flm_doubles(3, 3, 0) +
               flm_doubles(2, 2, 0);
   s->buf  = (double *) mi_alloc((size_t) n_thr * s->buf_sz, sizeof(double));
   s->mem  = (double *) mi_alloc((size_t) n_thr * s->mem_sz, sizeof(double));

@@ -27,6 +27,7 @@
 
 #include "mieco_core.h"
 #include "species_accumulation.h"
+#include "stats.h"
 
 
 //======================================================
@@ -782,16 +783,7 @@ static void *summary_worker (void *arg) {
     o[1] = (sm_n > 1) ? sqrt(ss / (sm_n - 1)) : MI_NA_REAL;
     memcpy(buf, x, (size_t) sm_n * sizeof(double));
     qsort(buf, (size_t) sm_n, sizeof(double), cmp_dbl);
-    for (int j = 0; j < 2; j++) {
-      double index = 1 + (sm_n - 1) * sm_p[j];
-      double lo = floor(index), hi = ceil(index);
-      double qs = buf[(int) lo - 1], xh = buf[(int) hi - 1];
-      if (index > lo && xh != qs) {
-        double h = index - lo;
-        qs = (1 - h) * qs + h * xh;
-      }
-      o[2 + j] = qs;
-    }
+    for (int j = 0; j < 2; j++) o[2 + j] = mi_quantile_sorted(buf, sm_n, sm_p[j]);
   }
   return NULL;
 }

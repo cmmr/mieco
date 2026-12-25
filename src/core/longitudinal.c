@@ -81,6 +81,7 @@
 //             there is one sample. The diagonal is 1, whatever the feature.
 
 #include "longitudinal.h"
+#include "stats.h"
 
 
 static ecomatrix_t *nm_em;
@@ -384,7 +385,7 @@ void nmit_dist (
 //
 // For each cell: m means of n values drawn with
 // replacement (index floor(u n), u from rng_unif()), each
-// summed in draw order; sorted; then d3's (type 7)
+// summed in draw order; sorted; then the type 7 (d3's)
 // quantiles at alpha / 2 and 1 - alpha / 2, into out (2 x
 // cells: lower, upper). A cell of no values gives a missing
 // value.
@@ -392,16 +393,6 @@ void nmit_dist (
 static int cmp_double (const void *a, const void *b) {
   double x = *(const double *) a, y = *(const double *) b;
   return (x > y) - (x < y);
-}
-
-static double d3_quantile (const double *v, int n, double p) {
-  if (n < 1) return MI_NA_REAL;
-  if (p <= 0 || n < 2) return v[0];
-  if (p >= 1) return v[n - 1];
-  double i  = (n - 1) * p;
-  int    i0 = (int) floor(i);
-  double v0 = v[i0], v1 = v[i0 + 1];
-  return v0 + (v1 - v0) * (i - i0);
 }
 
 void volatility_ci (
@@ -434,7 +425,7 @@ void volatility_ci (
     }
 
     qsort(mu, (size_t) m, sizeof(double), cmp_double);
-    out[2 * c]     = d3_quantile(mu, m, alpha / 2);
-    out[2 * c + 1] = d3_quantile(mu, m, 1 - alpha / 2);
+    out[2 * c]     = mi_quantile_sorted(mu, m, alpha / 2);
+    out[2 * c + 1] = mi_quantile_sorted(mu, m, 1 - alpha / 2);
   }
 }

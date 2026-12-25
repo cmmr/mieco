@@ -37,6 +37,7 @@
 // results are identical for any number of threads.
 
 #include "deseq2.h"
+#include "stats.h"
 #include "special.h"
 
 // Near a maximum (Newton steps below DS_NEAR), a step may seem to lose what
@@ -1152,10 +1153,7 @@ void deseq2_iterate_sf (
       nll[k] = srt[k] = mi_sum_get(t);
     }
     qsort(srt, (size_t) m, sizeof(double), cmp_dbl2);
-    double h = (m - 1) * quant;
-    int lo = (int) floor(h);
-    double cut = srt[lo];
-    if (lo + 1 < m) cut += (h - lo) * (srt[lo + 1] - srt[lo]);
+    double cut = mi_quantile_sorted(srt, m, quant);
 
     for (int k = 0; k < m; k++) {
       if (!(nll[k] <= cut)) continue;

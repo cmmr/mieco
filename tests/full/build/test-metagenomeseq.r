@@ -118,6 +118,15 @@
   # and at glmnet's default threshold, within its convergence.
   expect_true(max(abs(rc$result$log_fc - ref$c$szero$log_fc)) < 0.1)
 
+  # Without it, the zero part is R's glm.fit(), aliased and separated
+  # features too: to the bit where the C library has R's exp() and log(). (A
+  # separated feature's coefficients hang on their last bits.)
+  X <- cbind(1, x, scl)
+  G <- suppressWarnings(t(apply(B$x > 0, 2L, function (y) stats::glm.fit(X, as.double(y), family = stats::binomial())$coefficients)))
+  expect_true(maxrel(rb$fit$fitzero[, 1:3], unname(G)) < 1e-4)
+  sep <- rb$fit$n_pos[, 1] %in% c(0L, sum(x == 0)) | rb$fit$n_pos[, 2] %in% c(0L, sum(x == 1))
+  expect_true(maxrel(rb$fit$fitzero[!sep, 1:3], unname(G[!sep, ])) < 1e-12)
+
   # The flags and the result's columns.
   o <- rb$result
   expect_identical(names(o), c(

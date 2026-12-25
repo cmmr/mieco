@@ -30,6 +30,7 @@
 #include <stdio.h>       // snprintf()
 #include "fixed_math.h"  // fx_log2()
 #include "norm_css.h"
+#include "stats.h"
 
 
 //======================================================
@@ -107,18 +108,11 @@ static void *tmm_uq_worker(void *arg) {
     memcpy(s, sf_val + sf_beg[k], (size_t) m * sizeof(double));
     qsort(s, (size_t) m, sizeof(double), sf_dbl_cmp);
 
-    // Position t (0-based) of the Dp sorted values: z zeros, then s.
-    int    z   = tmm_Dp - m;
-    double idx = 1 + (tmm_Dp - 1) * 0.75;
-    double j   = floor(idx);
-    double g   = idx - j;
-    int    lo  = (int) j - 1;
-    double a   = (lo < z) ? 0 : s[lo - z] / N;
-    double uq  = a;
-    if (g > 0 && lo + 1 < tmm_Dp) {
-      double b = (lo + 1 < z) ? 0 : s[lo + 1 - z] / N;
-      if (b != a) uq = (1 - g) * a + g * b;
-    }
+    // The Dp sorted values: z zeros, then s.
+    double h;
+    int    z  = tmm_Dp - m, lo = mi_quantile_place(tmm_Dp, 0.75, &h);
+    double uq = (lo < z) ? 0 : s[lo - z] / N;
+    if (h > 0) uq = mi_quantile_between(uq, (lo + 1 < z) ? 0 : s[lo + 1 - z] / N, h);
     tmm_uq[k] = uq;
   }
   return NULL;
