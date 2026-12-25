@@ -211,12 +211,18 @@ function with a `seed`, under three states and kinds of R's generator and on
 and its twin in the validation tier (a grid of parameters, 20 seeds; ordered
 weighted samples; permutation p-values against the exact one over 2,000
 seeds; R's state under every function of the package). `rarefy()`'s stored
-tables were reproduced by a separate implementation in Python.
+tables are reproduced by a separate implementation in Python
+(`data-raw/expected/rarefy.py`).
 
-**References**: three fixtures hold a reference's results on mieco's draws
-(vegan's `adonis2()` in `power_analysis.rds`, ALDEx3 in `da_plots.rds`, Qurro
-in `log_ratio_plots.rds`). Those entries alone were made again; on the old
-draws, today's vegan (2.7.8) and ALDEx3 (1.4.0) give the old values exactly.
+**References**: some fixtures hold a reference's results on mieco's draws, and
+those entries alone were made again: vegan's `adonis2()`
+(`power_analysis.rds`), ALDEx3 (`da_plots.rds`, `dirmult_lm.rds`), Qurro
+(`log_ratio_plots.rds`), indicspecies (`indicator_species.rds`: p-values
+only) and pandas (`rarefaction_curve.rds`). On the old draws, today's vegan,
+ALDEx3 and pandas give the old values exactly. `rarefy.rds` and
+`regression.rds` hold mieco's own. No tolerance was changed. Of the
+comparisons of p-values with a reference's own permutations, by their
+tolerance: `alpha_clme()` 0.34 of it (0.55 before), `permanova()` 0.17 (0.51).
 
 **Speed**, one thread, before and after: `rarefy()` 0.16-0.20 to 0.13 s,
 `dirmult_ttest()` 1.3-1.7 to 1.3-1.5 s, `permanova()`, `sparcc()`, `titan()`,

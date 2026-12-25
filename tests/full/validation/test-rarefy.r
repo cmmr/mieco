@@ -179,11 +179,9 @@
   
   
   # -----------------------------------------------------------------------
-  # A single depth: bit-identical to mieco before rarefy(depth =) took
-  # one depth per sample (data-raw/expected/rarefy.r), for every class,
-  # margin and cpus. slam input now draws what every other class draws (its
-  # samples were seeded by 1-based position before), so its results are
-  # those of the base matrix.
+  # A single depth: what each seed draws, as stored (and checked against the
+  # algorithm written in Python: data-raw/expected/rarefy.r, rarefy.py), for
+  # every class, margin and cpus.
   # -----------------------------------------------------------------------
   
   fx <- readRDS(file.path('..', 'expected', 'rarefy.rds'))
