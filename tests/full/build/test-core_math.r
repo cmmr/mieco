@@ -72,6 +72,7 @@ expect_equal(core_math('pnbinom', list(3, 1e40, 1 - 2^-53)), 0)
 expect_identical(core_math('pnbinom', list(c(3, Inf), 1e300, 1e-300)), c(0, 1))
 expect_equal(core_math('qnbinom', list(0.5, 1e40, 0.5)), 1e40, tolerance = 1e-10)
 expect_equal(core_math('pt', list(-1e10, 1e40), TRUE, TRUE), -5e19, tolerance = 1e-14)
+expect_equal(core_math('pf', list(1e290, 5, 0.01), FALSE), core_math('pf', list(1e280, 5, 0.01), FALSE) * 1e-10^0.005, tolerance = 1e-13)
 
 
 # Special values: every combination of missing, infinite, zero, negative and

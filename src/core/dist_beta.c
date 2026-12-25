@@ -226,7 +226,7 @@ static double beta_odds_lower (const mi_prob_t *pr0, double a, double b, double 
     if (c > 0.5 && c < 2) q /= c;
     double m = -expm1(-q);
     if (1 + r * m > 0) r -= r * m * (1 + r) / (1 + r * m);
-    else               r += r * expm1(-h / s);
+    else               r += r * expm1(-h / s);   // # nocov: no arguments known to need it
     MI_COUNT_ITER
     if (!(fabs(h) > 1e-6 - 1e-15 * pr->lp.h) || fabs(h / s) < 4e-16) break;
   }

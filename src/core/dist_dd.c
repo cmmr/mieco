@@ -123,11 +123,6 @@ dd_t dd_log (dd_t x) {
   return dd_quick(y.h, y.l);
 }
 
-dd_t dd_log1pmx (dd_t z) {
-  if (fabs(z.h) <= 1. / 64) return log1pmx_series(z);
-  return dd_sub(dd_log(dd_add_d(z, 1)), z);
-}
-
 dd_t dd_log1p (dd_t z) {
   if (fabs(z.h) <= 1. / 64) return dd_add(z, log1pmx_series(z));
   return dd_log(dd_add_d(z, 1));

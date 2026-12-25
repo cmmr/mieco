@@ -114,7 +114,6 @@ double mi_stirling_diff(double b, double a);  // that of b + a, less that of b
 
 dd_t   dd_log(dd_t x);                   // x > 0
 dd_t   dd_log1p(dd_t z);                 // log(1 + z), z > -1
-dd_t   dd_log1pmx(dd_t z);               // log(1 + z) - z, z > -1
 dd_t   dd_log_dev(dd_t num, dd_t den);   // log(r) - (r - 1), r = num / den
 dd_t   dd_lgamma(dd_t x);                // x > 0
 dd_t   dd_lgamma_diff(double b, double a);  // lgamma(b + a) - lgamma(b), a, b > 0

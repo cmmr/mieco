@@ -73,9 +73,8 @@ for (top in c(2, 4)) {                                # Shapes up to 100, and to
   agrees('qnbinom_mu', list(stats::runif(n), s, m), 0)
   agrees('qnbinom', list(stats::runif(n), s, s / (s + m)), 0)
 }
-# Where R takes the normal distribution for t's, from 400,000 df on, and
-# close to it.
-agrees('pt', list(stats::rnorm(n, 0, 6), wide(4, 12)), 1e-10, sound)
+# Very many degrees of freedom.
+agrees('pt', list(stats::rnorm(n, 0, 6), wide(4, 12)), 1e-12, sound)
 
 # Quantiles where R's are right (for few df, or far out, its qt(), qbeta()
 # and qf() can be off in the first digit).
