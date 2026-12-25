@@ -228,5 +228,6 @@ Cohen, J. (1988). \emph{Statistical Power Analysis for the Behavioral Sciences} 
 Rahman, G., McDonald, D., Gonzalez, A., Vázquez-Baeza, Y., Jiang, L., et al. (2023). Determination of effect sizes for power analysis for microbiome studies using large microbiome databases. \emph{Genes}, 14, 1239. \doi{10.3390/genes14061239}
 }
 \seealso{
-\code{\link[=alpha_test]{alpha_test()}}, \code{\link[=permanova_power]{permanova_power()}}, \link{power_plots}
+\link{mieco_seed}, on seeds and random numbers; \code{\link[=alpha_test]{alpha_test()}},
+\code{\link[=permanova_power]{permanova_power()}}, \link{power_plots}
 }

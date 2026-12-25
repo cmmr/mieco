@@ -45,6 +45,7 @@
 // in a fixed order, so results are identical for any number of threads.
 
 #include "edger.h"
+#include "stats.h"
 
 
 //======================================================
@@ -231,10 +232,7 @@ static double ed_average (const double *ave, const double *s2, int G) {
     i = j;
   }
   qsort(f, (size_t) m, sizeof(double), ed_cmp_dbl);
-  double hh = (m - 1) * 0.9;
-  int    lo = (int) floor(hh + 4 * DBL_EPSILON);
-  double q  = (lo >= m - 1) ? f[m - 1] : f[lo] + (hh - lo) * (f[lo + 1] - f[lo]);
-  if (hh - lo < 4 * DBL_EPSILON && lo < m) q = f[lo];
+  double q = mi_quantile_sorted(f, m, 0.9);
   double a = q * q * q * q;
   return a > 1 ? a : 1;
 }

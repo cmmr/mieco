@@ -1,6 +1,6 @@
 PKG_LIBS = -lpthread
 
-# Zstandard's decoder is in core/moxi/zstd.tar.gz, unmodified. It is unpacked
+# Zstandard's decoder is in core/moxi/zstd.tar.gz, without its comments. It is unpacked
 # to compile moxi_zstd.o, which holds it, and moxi_lib.o, which uses zstd.h, and
 # is removed again once the library is linked. No other file needs it, and
 # nothing depends on the unpacked files, so a second run of make does nothing.

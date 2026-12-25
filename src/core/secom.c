@@ -394,14 +394,10 @@ static double sc_dcor_fast_perm (sc_ws_t *ws, int m, const int *p, double den, d
 }
 
 // Permutation b (1, 2, ...) of pair `pair`'s m samples, from the
-// pair's own PCG stream, b - 1 shuffles in: a Fisher-Yates shuffle of
-// the identity.
+// pair's own stream, b - 1 shuffles in: a shuffle of the identity.
 static void sc_shuffle (pcg32_random_t *rng, int *p, int m) {
   for (int a = 0; a < m; a++) p[a] = a;
-  for (int t = m - 1; t > 0; t--) {
-    int u   = (int) pcg32_bounded(rng, (uint32_t) t + 1);
-    int tmp = p[t]; p[t] = p[u]; p[u] = tmp;
-  }
+  pcg32_shuffle(rng, p, m);
 }
 
 
@@ -546,7 +542,7 @@ static void *sc_assoc_worker (void *arg) {
       if (!(den > 0)) { sc_hits[pi] = sc_perms; continue; }
 
       pcg32_random_t rng;
-      pcg32_srandom_r(&rng, sc_seed, (uint64_t) pi + 1);
+      pcg32_seed_stream(&rng, sc_seed, (uint64_t) pi + 1);
       int hits = 0;
       for (int b = 0; b < sc_perms; b++) {
         sc_shuffle(&rng, ws->perm, m);
@@ -875,13 +871,10 @@ void secom_cv(
     }
     else {
       pcg32_random_t rng;
-      pcg32_srandom_r(&rng, seed, (uint64_t) s + 1);
+      pcg32_seed_stream(&rng, seed, (uint64_t) s + 1);
       for (int a = 0; a < n; a++) arr[a] = a;
-      for (int t = 0; t < n1; t++) {
-        int u   = t + (int) pcg32_bounded(&rng, (uint32_t) (n - t));
-        int tmp = arr[t]; arr[t] = arr[u]; arr[u] = tmp;
-        sp[t]   = arr[t] + 1;
-      }
+      pcg32_sample(&rng, arr, n, n1);
+      for (int t = 0; t < n1; t++) sp[t] = arr[t] + 1;
     }
     for (int a = 0; a < n; a++) mask[a] = 0;
     for (int t = 0; t < n1; t++) mask[sp[t] - 1] = 1;
@@ -916,7 +909,7 @@ void secom_cv(
 void secom_perms(int m, int np, int seed, int pair, int *p) {
 
   pcg32_random_t rng;
-  pcg32_srandom_r(&rng, (uint64_t) seed, (uint64_t) pair);
+  pcg32_seed_stream(&rng, (uint64_t) seed, (uint64_t) pair);
   for (int b = 0; b < np; b++) {
     int *col = p + (size_t) b * m;
     sc_shuffle(&rng, col, m);

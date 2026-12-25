@@ -21,6 +21,8 @@
 #include "feature_lm.h"
 #include "da_tests.h"
 #include "ancombc.h"
+#include "secom.h"
+#include "metagenomeseq.h"
 #include "formula_values.h"
 #include "text_table.h"
 #include "gzip.h"
@@ -1893,7 +1895,7 @@ static void test_ancombc_inner (void) {
 
   for (int n_thr = 1; n_thr <= 2; n_thr++) {
     double val[42], beta[14], var[14], vcov[28], rss[7], mean[7], bias[6], theta[6];
-    int    pos[7] = { 0 }, otu[42], sam[42], n_iters[2], n_used[2], k = 0;
+    int    pos[7] = { 0 }, otu[42], sam[42], n_iters[2], n_used[2], conv[2], k = 0;
     for (int s = 0; s < 6; s++) {
       for (int f = 0; f < 7; f++) if (x[s * 7 + f]) { sam[k] = s; otu[k] = f; val[k++] = x[s * 7 + f]; }
       pos[s + 1] = k;
@@ -1905,14 +1907,19 @@ static void test_ancombc_inner (void) {
     ancombc_fit_t out;
     memset(&out, 0, sizeof out);
     out.beta = beta; out.var = var; out.vcov = vcov; out.rss = rss; out.mean = mean; out.bias = bias;
-    out.n_iters = n_iters; out.n_used = n_used; out.theta = theta;
+    out.n_iters = n_iters; out.converged = conv; out.n_used = n_used; out.theta = theta;
     init_n_ptrs(60);
     CHECK(ancombc_fit(&em, NULL, NULL, 1, 0, X, 2, Xinv, gsum, NULL, 0, 0, 100, 1e-5, n_thr, &out) == NULL);
     free_all();
     double t[6];
     for (int p = 0; p < 2; p++) for (int j = 0; j < 3; j++) t[3 * p + j] = bias[p + 2 * j];
     CHECK(within(t, want, 6, 1e-13));
-    CHECK(n_iters[0] == 91 && n_iters[1] == 96);
+    CHECK(n_iters[0] == 91 && n_iters[1] == 96 && conv[0] == 1 && conv[1] == 1);
+    // With 91 iterations allowed, the first still converges, in its last.
+    init_n_ptrs(60);
+    CHECK(ancombc_fit(&em, NULL, NULL, 1, 0, X, 2, Xinv, gsum, NULL, 0, 0, 91, 1e-5, n_thr, &out) == NULL);
+    free_all();
+    CHECK(n_iters[0] == 91 && n_iters[1] == 91 && conv[0] == 1 && conv[1] == 0);
   }
 }
 
@@ -2852,6 +2859,49 @@ static void test_features (void) {
 }
 
 
+//======================================================
+// Draws whose order or stream was settled late, and the
+// type 7 quantile in its two steps. Values from R's
+// package on x86-64 (gcc).
+//======================================================
+static void test_decided_inner (void) {
+
+  // Dunnett's bootstrap: a normal, then a gamma, for each t statistic.
+  const double W[6] = { 0.5, 1.5, 2.5,  1, 0.2, 3 }, dof[3] = { 3.5, 8, 20 };
+  int exceed[3];
+  for (int n_thr = 1; n_thr <= 2; n_thr++) {
+    ancombc_dunnett(W, dof, 3, 2, 200, 7, NULL, n_thr, exceed);
+    CHECK(exceed[0] == 116 && exceed[1] == 60 && exceed[2] == 4);
+  }
+
+  // secom_dcor()'s permutations of pair 1 with seed 3.
+  const int want[12] = { 4, 5, 2, 3, 1, 6,  6, 2, 5, 4, 3, 1 };
+  int p[12];
+  secom_perms(6, 2, 3, 1, p);
+  CHECK(memcmp(p, want, sizeof want) == 0);
+
+  // Quantiles of values that aren't written out are those of the values.
+  double x[9] = { -3, -1.5, 0, 0, 0, 0, 0.1, 0.7, 4 }, h;
+  for (int n = 1; n <= 9; n++)
+    for (int j = 0; j <= 40; j++) {
+      int    k = mi_quantile_place(n, j / 40.0, &h);
+      double q = mi_quantile_sorted(x, n, j / 40.0);
+      CHECK(k >= 0 && k < n && h >= 0 && h < 1 && (h == 0 || k + 1 < n));
+      CHECK(q == (h == 0 ? x[k] : mi_quantile_between(x[k], x[k + 1], h)));
+    }
+  CHECK(mi_quantile_sorted(x, 9, 0) == -3 && mi_quantile_sorted(x, 9, 1) == 4 && mi_quantile_sorted(x, 9, 0.75) == 0.1);
+
+  const double y[5] = { 1, 2, 4, 8, 16 };
+  double bw, mode = mgs_density_mode(y, 5, &bw);
+  CHECK(fabs(mode - 2.7397860066072699) < 1e-13 && fabs(bw - 2.9207538685519072) < 1e-13);
+}
+
+static void test_decided (void) {
+  if (MI_GUARD()) test_decided_inner();
+  CHECK(mi_end() == MI_OK);
+}
+
+
 int main (void) {
   test_guard();
   test_x87();
@@ -2878,6 +2928,7 @@ int main (void) {
   test_linalg();
   test_feature_lm();
   test_ancombc();
+  test_decided();
   test_formula();
   test_text();
   test_files();

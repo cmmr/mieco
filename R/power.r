@@ -222,7 +222,8 @@
 #' @references
 #' `r mieco_refs('kelly2015', 'impactt2022')`
 #'
-#' @seealso [permanova()], [alpha_power()], [composition_power()],
+#' @seealso [mieco_seed], on seeds and random numbers; [permanova()],
+#'   [alpha_power()], [composition_power()],
 #'   [power_plots]
 #'
 #' @export
@@ -481,7 +482,8 @@ permanova_power <- function (
 #' @references
 #' `r mieco_refs('cohen1988', 'rahman2023')`
 #'
-#' @seealso [alpha_test()], [permanova_power()], [power_plots]
+#' @seealso [mieco_seed], on seeds and random numbers; [alpha_test()],
+#'   [permanova_power()], [power_plots]
 #'
 #' @export
 #' @examples

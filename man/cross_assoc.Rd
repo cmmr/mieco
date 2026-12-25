@@ -325,6 +325,7 @@ Spearman, C. (1904). The proof and measurement of association between two things
 ter Braak, C. J. F. (1992). Permutation versus bootstrap significance tests in multiple regression and ANOVA. In K.-H. Jöckel, G. Rothe, & W. Sendler (Eds.), \emph{Bootstrapping and Related Techniques} (pp. 79–86). Springer.
 }
 \seealso{
+\link{mieco_seed}, on seeds and random numbers;
 \link{cross_assoc_plots}; \code{\link[=feature_assoc]{feature_assoc()}}, \code{\link[=rho_p]{rho_p()}} and
 \code{\link[=sparcc]{sparcc()}} for associations between the features of one table;
 \code{\link[=envfit]{envfit()}} to fit variables onto an ordination.

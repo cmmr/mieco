@@ -56,6 +56,11 @@ double mi_median(const double *x, int n, int na_rm, double *work);
 double mi_mean_trim(const double *x, int n, double trim, double *work);
 void   mi_quantile(const double *x, int n, const double *probs, int np, double *out, double *work);  // type = 7
 double mi_quantile_sorted(const double *x, int n, double p);   // The same, of n >= 1 sorted values; 0 <= p <= 1.
+// The same in two steps, where the sorted values aren't all written out (a
+// sparse table's zeros): which two of them it lies between, the k-th and the
+// next (k returned, from 0; with *h = 0 only the k-th is read), and where.
+int    mi_quantile_place(int n, double p, double *h);
+double mi_quantile_between(double a, double b, double h);
 
 double mi_mad(const double *x, int n, double *work);
 double mi_bw_nrd0(const double *x, int n, double *work);   // NaN for fewer than two values.

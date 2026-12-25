@@ -202,7 +202,8 @@ CA_METHOD_CODES <- c(pearson = 0L, spearman = 1L, kendall = 2L)
 #' @references
 #' `r mieco_refs('benjamini1995', 'kendall1970', 'knight1966', 'spearman1904', 'braak1992')`
 #'
-#' @seealso [cross_assoc_plots]; [feature_assoc()], [rho_p()] and
+#' @seealso [mieco_seed], on seeds and random numbers;
+#'   [cross_assoc_plots]; [feature_assoc()], [rho_p()] and
 #'   [sparcc()] for associations between the features of one table;
 #'   [envfit()] to fit variables onto an ordination.
 #'

@@ -149,6 +149,12 @@ fewer draws, for exploration) saves time: every pair needs
 \code{nti_threshold = 1.96} to match. Its result has one row per pair with
 both observed dissimilarities; mieco's \code{\link[=beta_nti]{beta_nti()}} and
 \code{\link[=raup_crick_bray]{raup_crick_bray()}} results hold them as attributes.
+
+\strong{Random draws.} The two null models draw apart from each other:
+\eqn{\beta}NTI's from \code{seed}, as \code{beta_nti(seed = seed)} does, and
+RC\eqn{_{\textrm{bray}}}'s from a second seed made from it, so its values
+are not those of \code{raup_crick_bray(seed = seed)} (within the error of
+\code{n_draws} draws, they are the same).
 }
 \section{Plots}{
 

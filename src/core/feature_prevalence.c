@@ -97,6 +97,7 @@
 
 #include "mieco_core.h"
 #include "feature_prevalence.h"
+#include "stats.h"
 
 
 static const da_table_t *fp_tab;
@@ -217,16 +218,10 @@ static void *fp_worker (void *arg) {
 
       // R's quantile(type = 7).
       for (int q = 0; q < Q; q++) {
-        double idx = 1 + (double) (ng - 1) * fp_probs[q];
-        double lo  = floor(idx), hi = ceil(idx);
-        double qs  = order_stat(v, neg, z, (int) lo - 1);
-        if (idx > lo) {
-          double xh = order_stat(v, neg, z, (int) hi - 1);
-          if (xh != qs) {
-            double h = idx - lo;
-            qs = (1 - h) * qs + h * xh;
-          }
-        }
+        double h;
+        int    k  = mi_quantile_place(ng, fp_probs[q], &h);
+        double qs = order_stat(v, neg, z, k);
+        if (h > 0) qs = mi_quantile_between(qs, order_stat(v, neg, z, k + 1), h);
         fp_quant[o + g + (size_t) q * G * D] = qs;
       }
     }

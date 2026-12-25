@@ -75,13 +75,20 @@ double mi_mean_trim (const double *x, int n, double trim, double *work) {
 }
 
 
-// The type 7 quantile of n >= 1 sorted values.
-double mi_quantile_sorted (const double *x, int n, double p) {
-  double at = 1 + (double) (n - 1) * p, lo = floor(at), h = at - lo;
-  double a  = x[(int) lo - 1];
-  if (h == 0) return a;
-  double b  = x[(int) lo];
+// The type 7 quantile of n >= 1 sorted values: h of the way from the k-th
+// (from 0) to the next.
+int mi_quantile_place (int n, double p, double *h) {
+  double at = 1 + (double) (n - 1) * p, lo = floor(at);
+  *h = at - lo;
+  return (int) lo - 1;
+}
+double mi_quantile_between (double a, double b, double h) {
   return a == b ? a : (1 - h) * a + h * b;
+}
+double mi_quantile_sorted (const double *x, int n, double p) {
+  double h;
+  int    k = mi_quantile_place(n, p, &h);
+  return h == 0 ? x[k] : mi_quantile_between(x[k], x[k + 1], h);
 }
 
 void mi_quantile (const double *x, int n, const double *probs, int np, double *out, double *work) {

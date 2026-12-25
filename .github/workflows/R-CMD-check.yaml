@@ -150,8 +150,9 @@ jobs:
         shell: bash
 
   # The source package as CRAN would get it (.Rbuildignore as it is, the
-  # vignettes built): CRAN asks for less than 5 MB. Fails above that, and
-  # says where the bytes are.
+  # vignettes built; data-raw/cran_tarball.sh makes it for a release too):
+  # CRAN asks for less than 5 MB. Fails above that, and says where the bytes
+  # are.
   tarball:
     runs-on: ubuntu-latest
     name: size of the CRAN tarball
@@ -167,17 +168,14 @@ jobs:
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
           needs: check
+      # The vignettes' figures as palettes, and a tighter gzip of the same tar
+      # (plans/tarball_size.md).
+      - name: Install pngquant and zopfli
+        run: sudo apt-get update && sudo apt-get install -y pngquant zopfli
       - name: Build and measure
         run: |
-          R CMD build --no-manual --compact-vignettes=gs+qpdf .
-          f=$(ls mieco_*.tar.gz)
-          bytes=$(wc -c < "$f")
-          mkdir unpacked && tar -xzf "$f" -C unpacked
-          echo "$f: $bytes bytes"
-          echo "Compressed, by folder:"
-          for d in unpacked/mieco/*/; do printf '%10d  %s\n' "$(tar -czf - "$d" | wc -c)" "${d#unpacked/mieco/}"; done | sort -rn
-          echo "The largest files:"
-          find unpacked -type f -printf '%10s  %p\n' | sort -rn | head -15
+          mkdir out
+          if ! sh data-raw/cran_tarball.sh out; then echo "::error::No CRAN tarball under 5,000,000 bytes"; exit 1; fi
+          bytes=$(wc -c < out/mieco_*.tar.gz)
           if [ "$bytes" -gt 4800000 ]; then echo "::warning::The CRAN tarball is $bytes bytes: 5,000,000 is the limit kept here"; fi
-          if [ "$bytes" -gt 5000000 ]; then echo "::error::The CRAN tarball is $bytes bytes, over 5,000,000"; exit 1; fi
         shell: bash

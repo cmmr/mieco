@@ -3430,9 +3430,10 @@ Comment: The decoder of Zstandard 1.6.0 (github.com/facebook/zstd), which moxi
  files are compressed with, as the single file that Zstandard's own
  combine.py makes, but with its error messages and without the pragmas that
  only silence warnings. It is taken from github.com/cmmr/moxi (c/vendor/zstd/,
- whose README.md says how it was made) and kept unmodified in src/core/moxi/
- with its LICENSE-zstd.txt. src/core/moxi_zstd.c compiles it. Zstandard is dual licensed (BSD-3-Clause or GPL-2); it is used
- here under the BSD license.
+ whose README.md says how it was made) and kept in src/core/moxi/, modified in
+ one way (its comments are taken out, by data-raw/sync_moxi.r), with its
+ LICENSE-zstd.txt. src/core/moxi_zstd.c compiles it. Zstandard is dual licensed
+ (BSD-3-Clause or GPL-2); it is used here under the BSD license.
 License:
    BSD License
 

@@ -476,6 +476,12 @@ raup_crick_null <- function (
 #' both observed dissimilarities; mieco's [beta_nti()] and
 #' [raup_crick_bray()] results hold them as attributes.
 #'
+#' **Random draws.** The two null models draw apart from each other:
+#' \eqn{\beta}NTI's from `seed`, as `beta_nti(seed = seed)` does, and
+#' RC\eqn{_{\textrm{bray}}}'s from a second seed made from it, so its values
+#' are not those of `raup_crick_bray(seed = seed)` (within the error of
+#' `n_draws` draws, they are the same).
+#'
 #' @inheritSection mieco_split Splitting other analyses
 #'
 #' @references
@@ -859,7 +865,10 @@ assembly_core <- function (
     beta_nti <- beta_nti_core(counts, tree, taxa_dm, TRUE, n_draws, margin, pairs, seed, cpus)
   }
   if (is.null(rc_bray)) {
-    rc_bray <- raup_crick_core(counts, 0L, n_draws, margin, pairs, seed, cpus)
+    # (Another seed: two null models on the same streams would not be
+    # independent of each other.)
+    validate_seed()
+    rc_bray <- raup_crick_core(counts, 0L, n_draws, margin, pairs, pair_seed(seed, 1L), cpus)
   }
   t1 <- assembly_triangle(beta_nti, 'beta_nti')
   t2 <- assembly_triangle(rc_bray, 'rc_bray')

@@ -166,7 +166,7 @@
 
   # The default sensitivity pseudocounts are on the scale of counts.
   expect_warning(ancombc2(sums, ~ site, meta, bias_counts = x / rowSums(x), cpus = 1L), '`bias_counts` are not whole numbers')
-  expect_silent(ancombc2(sums, ~ site, meta, sensitivity = c(1e-4, 1e-3), bias_counts = x / rowSums(x), cpus = 1L))
+  expect_silent(ancombc2(sums, ~ site, meta, sensitivity = c(1e-4, 1e-3), bias_counts = x / rowSums(x), max_iters = 5000L, cpus = 1L))
 
   # Through da_test().
   d <- da_test(sums, 'ancombc2', data = meta, formula = ~ site + ph, bias_counts = x, cpus = 1L)
