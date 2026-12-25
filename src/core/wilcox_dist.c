@@ -5,10 +5,11 @@
 // Mann-Whitney U) without ties, for samples of m and n values: P(W = u)
 // for u = 0 .. m n, the share of the choose(m + n, m) ways to give the
 // first sample m of the ranks 1 .. m + n whose ranks sum to
-// u + m (m + 1) / 2. mieco computes it itself, so that its p-values and
-// intervals don't depend on the running R's [pq]wilcox() (rewritten in R
-// 4.6.0; until 4.6.2 it re-used cached counts wrongly when m or n
-// changed, PR#19375).
+// u + m (m + 1) / 2. mieco computes it itself, so that its intervals (like
+// its p-values, stats_tests.c) don't depend on the running R's
+// [pq]wilcox(): rewritten in R 4.6.0, and in every R 4.6 so far, 4.6.2
+// included, wrong for a smaller m or n after a larger one in the same call
+// (PR#19375; fixed in R-devel).
 //
 // The distribution of W for (m, n) is that for (n, m), so the smaller
 // side k is counted: the k-subsets of 0 .. N - 1 (the ranks less one) by
@@ -17,7 +18,7 @@
 //
 // signrank_dist() is the same for the signed rank statistic V of n
 // paired differences (psignrank()), for the exact intervals of the paired
-// test; its p-values, also given ties and zeros, are da_tests.c's.
+// test; its p-values, also given ties and zeros, are stats_tests.c's.
 
 #include "wilcox_dist.h"
 

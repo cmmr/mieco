@@ -694,7 +694,7 @@ alpha_power_draws <- function (v, g, size, s, n_draws, id, seed, cpus) {
 
   switch(
     id,
-    alpha_wilcoxon = da_wilcox_p(.Call(C_da_tests, V, 1L, 0L, 0, codes, 1L, cpus))$p,
+    alpha_wilcoxon = .Call(C_da_tests, V, 1L, 0L, 0, codes, 1L, cpus)[, 4],
     alpha_ttest    = da_ttest_values(.Call(C_da_tests, V, 1L, 0L, 0, codes, 2L, cpus), FALSE, 0.95)$p,
     alpha_kruskal  = kw_stat(.Call(C_alpha_ranks, V, codes, G, cpus))$p,
     alpha_lm       = {

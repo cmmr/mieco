@@ -298,13 +298,13 @@
 #' **The tests.** For each feature, the transformed values of the treatment
 #' and reference samples are compared:
 #'
-#' * `da_wilcoxon()`: `wilcox.test(trt, ref)`, two-sided, with its defaults
-#'   as of R 4.6.0: when both sides have fewer than 50 values, the exact
-#'   p-value ([stats::pwilcox()] without ties; with ties, the exact
+#' * `da_wilcoxon()`: `wilcox.test(trt, ref)`, two-sided, with the defaults
+#'   of R 4.6, whatever version of R is running: when both sides have fewer
+#'   than 50 values, the exact p-value (with ties, from the exact
 #'   distribution of the rank sum given the ties, as the Streitberg-Rohmel
-#'   shift algorithm computes it, twice the smaller tail); otherwise the
+#'   shift algorithm computes it; twice the smaller tail); otherwise the
 #'   normal approximation, with the variance corrected for ties and a
-#'   continuity correction. Before R 4.6.0, `wilcox.test()` used the normal
+#'   continuity correction. Before R 4.6, `wilcox.test()` used the normal
 #'   approximation whenever there were ties, so its p-values differ there.
 #'   Ties are equal values (with `norm = 'clr'`, all of a sample's zeros
 #'   are one value, and zeros tie across samples only with `'percent'` or
@@ -313,10 +313,13 @@
 #'   conf_level)`.
 #' * With `subjects`: `wilcox.test(trt, ref, paired = TRUE)` and
 #'   `t.test(trt, ref, paired = TRUE)` of the subjects' values, as
-#'   [alpha_wilcoxon()] and [alpha_ttest()] with `subjects` (exact p-values
-#'   under 50 pairs, also given ties and zeros, as R 4.6.0 and later). A
-#'   pair with a missing value (with `'rclr'`) is left out of that
-#'   feature's test.
+#'   [alpha_wilcoxon()] and [alpha_ttest()] with `subjects`, which say how
+#'   the signed rank test treats ties and zeros: a feature absent from both
+#'   of a subject's samples has a difference of 0 there, which is ranked.
+#'   Differences that only rounding separates tie, so that samples of one
+#'   depth give the same result as counts (`norm = 'none'`) and as shares
+#'   (`'percent'`). A pair with a missing value (with `'rclr'`) is left out
+#'   of that feature's test.
 #' * With `strata`: the stratified rank-sum test of [alpha_wilcoxon()], on
 #'   each feature (normal approximation, as coin's `wilcox_test(y ~ g |
 #'   stratum)`).
@@ -596,27 +599,11 @@ da_input <- function (env) {
 
 # The exact null distributions of Wilcoxon's W without ties, P(W = 0 ..
 # m n), one list element per (m, n) pair, from mieco's own counts: its
-# p-values and intervals don't depend on the running R's [pq]wilcox()
-# (rewritten in R 4.6.0, whose pwilcox() re-used cached counts wrongly
-# until 4.6.2 when m or n changed, PR#19375).
+# intervals, like its p-values (src/core/stats_tests.c), don't depend on the
+# running R's [pq]wilcox() (rewritten in R 4.6.0, and wrong in every R 4.6 so
+# far, 4.6.2 included, for a smaller m or n after a larger one in the same
+# call: PR#19375).
 wilcox_dist <- function (m, n) .Call(C_wilcox_dist, as.integer(m), as.integer(n))
-
-
-# stats::pwilcox(q, m, n, lower.tail): P(W <= q), or P(W > q), each
-# summed from its own end of the distribution.
-da_pwilcox <- function (q, m, n, lower.tail) {
-  out <- numeric(length(q))
-  key <- paste(m, n)
-  u   <- which(!duplicated(key))
-  pr  <- wilcox_dist(m[u], n[u])
-  for (j in seq_along(u)) {
-    i  <- which(key == key[[u[[j]]]])
-    p  <- pr[[j]]
-    qi <- pmin(pmax(q[i], -1), length(p) - 1) + 2   # index of q in c(0, ...)
-    out[i] <- if (lower.tail) c(0, cumsum(p))[qi] else c(rev(cumsum(rev(p))), 0)[qi]
-  }
-  out
-}
 
 
 # wilcox.test()'s exact interval without ties (R 4.6.2): the rank qu of
@@ -633,47 +620,6 @@ wilcox_ci_rank <- function (a2, m, n) {
   q   <- which(cdf >= a2 - eps)[[1]] - 1
   if (cdf[[q + 1]] <= a2 + eps) q <- q + 1
   q
-}
-
-
-# The two-sided p-values of wilcox.test(x, y) from C_da_tests()'s
-# Wilcoxon columns (n1, n2, W, ties, ..., the exact tied tails): exact
-# without ties when both sides are under 50, exact given the ties (R >=
-# 4.6.0) with ties, else normal with tie and continuity corrections.
-# Returns list(w (NaN where a side is empty), p, exact (the exact
-# no-ties branch), approx (the normal branch)).
-da_wilcox_p <- function (res) {
-
-  m1   <- res[, 1]
-  m2   <- res[, 2]
-  W    <- res[, 3]
-  ties <- res[, 4]
-  none <- m1 == 0 | m2 == 0
-  W[none] <- NaN
-
-  p     <- rep(NaN, nrow(res))
-  exact <- !none & m1 < 50 & m2 < 50 & ties == 0
-  if (any(exact)) {
-    w  <- W[exact]; a <- m1[exact]; b <- m2[exact]
-    up <- w > a * b / 2
-    pe <- ifelse(up, da_pwilcox(w - 1, a, b, FALSE), da_pwilcox(w, a, b, TRUE))
-    p[exact] <- pmin(2 * pe, 1)
-  }
-  # With ties: exact too, from the conditional distribution given the
-  # ties (computed in C), as wilcox.test() from R 4.6.0 on.
-  tied <- !none & !exact & m1 < 50 & m2 < 50 & !is.na(res[, 7])
-  if (any(tied))
-    p[tied] <- pmin(1, 2 * pmin(res[tied, 7], res[tied, 8]))
-  approx <- !none & !exact & !tied
-  if (any(approx)) {
-    w  <- W[approx]; a <- m1[approx]; b <- m2[approx]; tt <- ties[approx]
-    z  <- w - a * b / 2
-    sg <- sqrt((a * b / 12) * ((a + b + 1) - tt / ((a + b) * (a + b - 1))))
-    z  <- (z - sign(z) * 0.5) / sg
-    p[approx] <- 2 * pmin(stats::pnorm(z), stats::pnorm(z, lower.tail = FALSE))
-  }
-
-  list(w = W, p = p, exact = exact, approx = approx)
 }
 
 
@@ -782,12 +728,9 @@ da_two_sample <- function (env, id) {
       tt <- paired_t_values(res, env$conf_level)
       st <- list(
         diff = tt$diff, ci_lower = tt$ci_lower, ci_upper = tt$ci_upper, t = tt$t,
-        dof = tt$dof, sd_diff = tt$sd, mean = res[, 12], p_value = tt$p )
+        dof = tt$dof, sd_diff = tt$sd, mean = res[, 7], p_value = tt$p )
     }
-    else {
-      sr <- signrank_p(res)
-      st <- list(v = sr$v, median_diff = res[, 10], gfc = res[, 13], mean = res[, 12], p_value = sr$p)
-    }
+    else st <- list(v = res[, 2], median_diff = res[, 5], gfc = res[, 8], mean = res[, 7], p_value = res[, 3])
   }
   else if (mode$type == 'strata') {
     blk <- strata_index(ct$side, sv('strata'), lab[[1]], lab[[2]])

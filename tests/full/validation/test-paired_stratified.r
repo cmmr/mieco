@@ -43,8 +43,20 @@
     wt  <- e$wt
     d   <- a - b
     expect_identical(r$n_pairs, k, info = info)
-    expect_identical(r$v, unname(wt$statistic), info = info)
-    expect_true(maxrel(r$p_value, wt$p.value) < 1e-12, info = info)
+    if (k < 50 || all(d != 0)) {
+      expect_identical(r$v, unname(wt$statistic), info = info)
+      expect_true(maxrel(r$p_value, wt$p.value) < 1e-12, info = info)
+    }
+    else {
+      # R 4.6.2 leaves the zeros out before it ranks; mieco ranks them (Pratt
+      # 1959; as R-devel, and tests/full/expected/core_wilcoxon.rds).
+      nz <- d[d != 0]
+      expect_identical(unname(wt$statistic), sum(rank(abs(nz))[nz > 0]), info = info)
+      ri <- rank(abs(d)); v0 <- sum(ri[d > 0]); ri <- ri[d != 0]
+      expect_identical(r$v, v0, info = info)
+      z  <- (abs(v0 - sum(ri) / 2) - 0.5) / sqrt(sum(ri^2) / 4)
+      expect_true(maxrel(r$p_value, 2 * pnorm(-z)) < 1e-12, info = info)
+    }
     expect_identical(r$median_diff, as.double(median(d)), info = info)
     expect_identical(r$pseudo_median, median(walsh(d)), info = info)
     noties <- k < 50 && !anyDuplicated(abs(d)) && all(d != 0)

@@ -54,7 +54,6 @@ exact <- function (x, y) c(
   t = unname(stats::t.test(x, y)$statistic), bw = stats::bw.nrd0(x) )
 near <- function (x, y) c(
   t_p = stats::t.test(x, y)$p.value, t_hi = stats::t.test(x, y)$conf.int[[2]], t1_p = stats::t.test(x[1:7], mu = 0.5)$p.value,
-  w_p = quiet(stats::wilcox.test(x, y, exact = TRUE)$p.value), v_p = quiet(stats::wilcox.test(x, y, paired = TRUE, exact = TRUE)$p.value),
   k_p = stats::kruskal.test(x, rep(1:3, 8))$p.value, pearson_p = stats::cor.test(x, y)$p.value,
   pearson_lo = stats::cor.test(x, y)$conf.int[[1]], kendall_p = quiet(stats::cor.test(x, y, method = 'kendall')$p.value) )
 

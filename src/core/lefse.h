@@ -19,7 +19,7 @@ void lefse_columns (
 void lefse_wilcoxon (
     const da_table_t *tab, const double *total, int n_total,
     const int *feat, int nf, const int *sub, int nsub, const int *pa,
-    const int *pb, int np, int n_thr, double *w, double *ties, double *med1,
+    const int *pb, int np, int n_thr, double *p_value, double *med1,
     double *med2, int *same );
 void lefse_lda (
     double *X, int n, int p, const int *feat, int jittered, const int *cls,

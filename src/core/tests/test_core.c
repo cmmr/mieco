@@ -12,6 +12,7 @@
 #include "dist_values.h"
 #include "stats.h"
 #include "stats_values.h"
+#include "wilcoxon_values.h"
 #include "hclust.h"
 #include "clust.h"
 #include "hclust_values.h"
@@ -546,7 +547,7 @@ static double stats_eval (const char *fn, const double *x, const double *y) {
   c[0] = 0.1; c[1] = 0.75;
   F("q10",      (mi_quantile(x, n, c, 2, out, work), out[0]));
   F("q75",      (mi_quantile(x, n, c, 2, out, work), out[1]));
-  if (mi_cor_test_wlen(n, MI_KENDALL) > 1 << 16 || mi_wilcox_test_wlen(n, n, MI_EXACT_UNTIED) > 1 << 16) return NAN;
+  if (mi_cor_test_wlen(n, MI_KENDALL) > 1 << 16) return NAN;
   F("kendall",    (mi_cor_test(x, y, n, MI_KENDALL, 1, MI_TWO_SIDED, 0.95, work, &t), t.estimate[0]));
   F("kendall_p",  (mi_cor_test(x, y, n, MI_KENDALL, 1, MI_TWO_SIDED, 0.95, work, &t), t.p_value));
   F("spearman",   (mi_cor_test(x, y, n, MI_SPEARMAN, 0, MI_TWO_SIDED, 0.95, work, &t), t.estimate[0]));
@@ -558,8 +559,6 @@ static double stats_eval (const char *fn, const double *x, const double *y) {
   F("t_p",        (mi_t_test(x, n, y, n, 0, 0, 0, MI_TWO_SIDED, 0.95, work, &t), t.p_value));
   F("t_hi",       (mi_t_test(x, n, y, n, 0, 0, 0, MI_TWO_SIDED, 0.95, work, &t), t.conf[1]));
   F("t1_p",       (mi_t_test(x, 7, NULL, 0, 0, 0.5, 0, MI_TWO_SIDED, 0.95, work, &t), t.p_value));
-  F("w_p",        (mi_wilcox_test(x, n, y, n, 0, 0, MI_EXACT_UNTIED, 1, MI_TWO_SIDED, work, &t), t.p_value));
-  F("v_p",        (mi_wilcox_test(x, n, y, n, 1, 0, MI_EXACT_UNTIED, 1, MI_TWO_SIDED, work, &t), t.p_value));
 #undef F
   return NAN;
 }
@@ -1740,6 +1739,102 @@ static void test_formula (void) {
 }
 
 
+//======================================================
+// Wilcoxon's tests, against exact arithmetic
+// (wilcoxon_values.h). The statistic, and which values
+// tie, are the same everywhere; the p-values, to a few
+// units in the last place.
+//======================================================
+static double wilcoxon_p (const double *x, const double *y, int n, int m, int paired, double *work) {
+  mi_test_t t;
+  int status = mi_wilcox_test(x, n, y, m, paired, 0, 1, 1, MI_TWO_SIDED, work, &t);
+  return status == MI_TEST_OK ? t.p_value : -status;
+}
+
+static void test_wilcoxon (void) {
+  static double work[1 << 19], keep[MI_RANKSUM_KEEP];
+  double    worst = 0;
+  mi_test_t t, u;
+  CHECK(mi_wilcox_test_wlen(120, 120) <= sizeof work / sizeof work[0]);
+  for (size_t k = 0; k < sizeof WILCOXON_VALUES / sizeof WILCOXON_VALUES[0]; k++) {
+    int           n = WILCOXON_VALUES[k].n, m = WILCOXON_VALUES[k].m, paired = WILCOXON_VALUES[k].paired;
+    int           ex = WILCOXON_VALUES[k].exact, co = WILCOXON_VALUES[k].correct;
+    double        mu = WILCOXON_VALUES[k].mu;
+    const double *x = WILCOXON_VALUES[k].v, *y = m ? x + n : NULL;
+    int           ok = 1;
+    for (int alt = 0; alt < 3; alt++) {
+      mi_wilcox_test(x, n, y, m, paired, mu, ex, co, alt, work, &t);
+      double e = fabs(t.p_value - WILCOXON_VALUES[k].p[alt]) / WILCOXON_VALUES[k].p[alt];
+      if (!(e <= worst)) worst = e;
+      ok = ok && e <= 2e-14 && t.statistic == WILCOXON_VALUES[k].statistic &&
+           t.tied == WILCOXON_VALUES[k].tied && t.ties == WILCOXON_VALUES[k].ties &&
+           t.exact == (ex && n < 50 && (paired || m < 50));
+      if (y && !paired) {                                       // With the chances kept: the same bits.
+        mi_ranksum_test(x, n, y, m, mu, ex, co, alt, keep, work, &u);
+        ok = ok && u.p_value == t.p_value;
+      }
+    }
+
+    // The other way round, and in another order: the same.
+    double back[120];
+    mi_wilcox_test(x, n, y, m, paired, mu, ex, co, MI_LESS, work, &t);
+    for (int i = 0; i < n; i++) back[i] = x[n - 1 - i];
+    for (int i = 0; i < m; i++) back[n + i] = y[m - 1 - i];
+    mi_wilcox_test(back, n, m ? back + n : NULL, m, paired, mu, ex, co, MI_LESS, work, &u);
+    ok = ok && u.p_value == t.p_value && u.statistic == t.statistic;
+    if (y) mi_wilcox_test(y, m, x, n, paired, -mu, ex, co, MI_GREATER, work, &u);
+    else {
+      for (int i = 0; i < n; i++) back[i] = -x[i];
+      mi_wilcox_test(back, n, NULL, 0, 0, -mu, ex, co, MI_GREATER, work, &u);
+    }
+    ok = ok && fabs(u.p_value - t.p_value) <= 1e-14 * t.p_value && u.tied == t.tied && u.ties == t.ties;
+    if (!ok) {
+      n_fail++;
+      fprintf(stderr, "FAILED Wilcoxon's test, %s: %.17g, p = %.17g\n", WILCOXON_VALUES[k].what, t.statistic, t.p_value);
+    }
+  }
+  printf("Wilcoxon's tests: p-values off by at most %.2g\n", worst);
+
+  // How far apart two differences may be: 8 eps of the largest value.
+  const double e = DBL_EPSILON, x[4] = { 1, 1 + 8 * e, 1 - 4 * e, 1 + 16 * e }, y[4] = { 0.5, 0.5, 1.5, 0.5 };
+  mi_signrank_test(x, y, 2, 0, 1, 1, MI_TWO_SIDED, work, &t);
+  CHECK(t.tied && t.ties == 6);
+  const double x2[2] = { 1, 1 + 9 * e };                        // (Of 1 + 9 eps: more than 8.)
+  mi_signrank_test(x2, y, 2, 0, 1, 1, MI_TWO_SIDED, work, &t);
+  CHECK(!t.tied && t.ties == 0);
+  const double x3[4] = { 1, 1, 1, 2 }, y3[4] = { 1 + 8 * e, 1 - 24 * e, 1 - 26 * e, 1 };
+  mi_signrank_test(x3, y3, 4, 0, 1, 1, MI_TWO_SIDED, work, &t);
+  CHECK(t.statistic == 2.5 + 2.5 + 4 && t.tied && t.ties == 6);   // Within 16 eps: a zero, then two that tie.
+  // A run is no wider than that, though each value is near the one before it.
+  double steps[41], ones[41];
+  for (int i = 0; i < 41; i++) { steps[i] = 2 + 6 * e * i; ones[i] = 1; }
+  mi_signrank_test(steps, ones, 41, 0, 1, 1, MI_TWO_SIDED, work, &t);
+  CHECK(t.tied && t.ties < 20 * 41);
+  // One sample as it is: no subtraction, no rounding.
+  const double small[3] = { 1e-300, -2e-300, 1 };
+  mi_signrank_test(small, NULL, 3, 0, 1, 1, MI_TWO_SIDED, work, &t);
+  CHECK(t.statistic == 4 && !t.tied);
+
+  // Missing and infinite values: an infinite one is the largest, and no
+  // measure of rounding.
+  const double nx[5] = { 1, NAN, 3, INFINITY, 7 }, ny[5] = { 2, 5, MI_NA_REAL, 4, 6.5 };
+  mi_signrank_test(nx, ny, 5, 0, 1, 1, MI_LESS, work, &t);
+  CHECK(t.statistic == 4 && fabs(t.p_value - 0.75) < 1e-15 && !t.tied);
+  CHECK(mi_ranksum_test(nx, 5, ny, 5, 0, 1, 1, MI_TWO_SIDED, NULL, work, &t) == MI_TEST_OK && t.statistic == 9);
+  const double inf[2] = { INFINITY, INFINITY };
+  CHECK(mi_signrank_test(inf, inf, 2, 0, 1, 1, MI_TWO_SIDED, work, &t) == MI_TEST_FEW && t.p_value != t.p_value);
+  CHECK(mi_signrank_test(inf, y, 2, 0, 1, 1, MI_TWO_SIDED, work, &t) == MI_TEST_OK && t.statistic == 3 && t.ties == 6);
+  CHECK(wilcoxon_p(nx + 1, ny, 1, 1, 1, work) == -MI_TEST_FEW);
+  CHECK(wilcoxon_p(nx + 1, ny, 1, 1, 0, work) == -MI_TEST_FEW);
+  CHECK(wilcoxon_p(nx, NULL, 0, 0, 0, work) == -MI_TEST_FEW);
+
+  // The normal approximation from W alone.
+  mi_ranksum_test(nx, 1, ny, 2, 0, 0, 0, MI_LESS, NULL, work, &t);
+  CHECK(mi_ranksum_p(0, 1, 2, 0, 0, MI_LESS) == t.p_value && t.p_value < 0.5);
+  CHECK(mi_ranksum_p(0, 0, 2, 0, 0, MI_LESS) != mi_ranksum_p(0, 0, 2, 0, 0, MI_LESS));
+}
+
+
 int main (void) {
   test_guard();
   test_x87();
@@ -1753,6 +1848,7 @@ int main (void) {
   test_p_adjust();
   test_sums();
   test_stats();
+  test_wilcoxon();
   test_lock();
   test_nodes();
   test_alpha();

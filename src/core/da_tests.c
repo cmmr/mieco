@@ -10,12 +10,10 @@
 // and each sample's value for a zero (0, the clr's or log's value of the
 // pseudocount, or NaN for rclr, whose zeros are missing).
 //
-// The statistics are what base R's wilcox.test() and t.test() compute from
-// them: Wilcoxon's rank sum W (average ranks for ties by exact equality),
-// the ties' sum of t^3 - t, and each side's median; or each side's mean and
-// variance. The p-values are computed in R, on the main thread. Each feature
-// depends only on its own column, so results are identical for any number
-// of threads.
+// The statistics are Wilcoxon's W with its p-value (stats_tests.c, which
+// says what the test is) and each side's median; or each side's mean and
+// variance, from which R's t.test() is made in R. Each feature depends only
+// on its own column, so results are identical for any number of threads.
 //
 // The same columns (an alpha_ test's values, or a da_ test's normalized
 // table, ysrc_t) feed three more kernels:
@@ -26,13 +24,12 @@
 //                   wilcox_test()); or ranks within each block, each
 //                   block's Mann-Whitney U, its mean and variance given the
 //                   block's ties, summed over the blocks with weights 1 or
-//                   1 / (N_b + 1) (van Elteren 1960).
+//                   1 / (N_b + 1) (van Elteren 1960). The p-value is the
+//                   normal one, without a continuity correction.
 //   paired_tests()  The paired tests, of the differences between the two
-//                   samples of each subject: Wilcoxon's signed rank V, with
-//                   its exact p-values (also given ties and zeros, as
-//                   wilcox.test() from R 4.6.0: the permutation
-//                   distribution of the signs, Streitberg & Rohmel 1986), or
-//                   the differences' mean and variance (the paired t-test).
+//                   samples of each subject: Wilcoxon's signed rank V with
+//                   its p-value (stats_tests.c), or the differences' mean
+//                   and variance (the paired t-test).
 //   da_gfc()        The generalized fold change (Wirbel et al. 2019): the
 //                   mean over quantiles (R's type 7) of the difference
 //                   between the two sides' quantiles.
@@ -119,124 +116,18 @@ const double *ysrc_column(const ysrc_t *s, int c, double *buf) {
 //======================================================
 // The tests' shared state.
 //======================================================
-typedef struct { double v; int side; } dt_pair_t;
-
 static const da_table_t *dt_tab;
 static int           dt_test;   // 1 Wilcoxon, 2 t-test
 static const int    *dt_side;   // per sample: 1, 2, or 0 (left out)
-static double       *dt_buf;    // per thread: n + 2 * m doubles
-static dt_pair_t     *dt_pairs;  // per thread: m + 1 (value, side) pairs
+static double       *dt_buf;    // per thread: dt_doubles
+static size_t        dt_doubles;
 static int           dt_m;      // samples in the contrast
-static double       *dt_out;    // D x 8, column-major
-static double       *dt_dp;     // per thread: DT_DP doubles, for exact tie p-values
-
-// The exact conditional distribution with ties is computed when both
-// sides have fewer than 50 values: then N < 99, so a subset of at most
-// 49 doubled ranks sums to at most 49 * 2 * 98.
-#define DT_MAX_SIDE 49
-#define DT_SMAX     (DT_MAX_SIDE * 2 * 98)
-#define DT_DP       ((size_t) (DT_MAX_SIDE + 1) * (DT_SMAX + 1) + DT_MAX_SIDE + 1)
-
-
-static int cmp_pair (const void *a, const void *b) {
-  double x = ((const dt_pair_t *) a)->v, y = ((const dt_pair_t *) b)->v;
-  return (x > y) - (x < y);
-}
+static double       *dt_out;    // D x 9, column-major
 
 
 // The variance of x, NaN if it has fewer than two values.
 static double r_var (const double *x, int n) {
   return n < 2 ? NAN : mi_var(x, (size_t) n, 0);
-}
-
-
-static int gcd_int (int a, int b) {
-  while (b) { int t = a % b; a = b; b = t; }
-  return a;
-}
-
-
-// The exact null distribution of Wilcoxon's rank sum given the ties: the
-// treatment's ranks are a random n1-subset of the N pooled (average) ranks,
-// every subset equally likely (the permutation distribution; Streitberg &
-// Rohmel 1986). `pr` holds the N sorted pairs (value, side). Counts the
-// subsets by their sum of doubled ranks, shifted by the smallest and
-// divided by their greatest common divisor, one rank at a time (the shift
-// algorithm), for the smaller side. Writes P(W <= w) and P(W >= w); R's
-// wilcox.test() (4.6.0 on) takes twice the smaller, at most 1, as the
-// two-sided p-value (checked against its output).
-static void wilcox_exact_ties (
-    const dt_pair_t *pr, int N, int n1, double *dp, double *out3 ) {
-
-  int n2 = N - n1;
-  int m  = n1 <= n2 ? n1 : n2;
-  int sm = n1 <= n2 ? 1 : 2;           // the side whose sum is counted
-
-  // Doubled average ranks, as integers.
-  int *c = (int *) (dp + (size_t) (DT_MAX_SIDE + 1) * (DT_SMAX + 1));
-  int  amin = 2, g = 0;
-  for (int i = 0; i < N; ) {
-    int j = i + 1;
-    while (j < N && pr[j].v == pr[i].v) j++;
-    for (int e = i; e < j; e++) c[e] = i + 1 + j;
-    i = j;
-  }
-  amin = c[0];
-  for (int i = 0; i < N; i++) { c[i] -= amin; g = gcd_int(g, c[i]); }
-
-  long obs = 0, total = 0;
-  for (int i = 0; i < N; i++) {
-    total += c[i];
-    if (pr[i].side == sm) obs += c[i];
-  }
-
-  if (g == 0) {                        // all tied: W is constant
-    out3[0] = out3[1] = 1;
-    return;
-  }
-  for (int i = 0; i < N; i++) c[i] /= g;
-  total /= g;
-  obs   /= g;
-
-  // The largest sum of m values (c is sorted).
-  int smax = 0;
-  for (int i = N - m; i < N; i++) smax += c[i];
-  int w = smax + 1;
-
-  int maxs[DT_MAX_SIDE + 1];
-  for (int k = 0; k <= m; k++) {
-    maxs[k] = -1;
-    memset(dp + (size_t) k * w, 0, (size_t) w * sizeof(double));
-  }
-  dp[0]   = 1;
-  maxs[0] = 0;
-
-  for (int i = 0; i < N; i++) {
-    int ci = c[i];
-    for (int k = (i + 1 < m ? i + 1 : m); k >= 1; k--) {
-      if (maxs[k - 1] < 0) continue;
-      const double *src = dp + (size_t) (k - 1) * w;
-      double       *dst = dp + (size_t) k * w + ci;
-      for (int s = 0; s <= maxs[k - 1]; s++) dst[s] += src[s];
-      if (maxs[k - 1] + ci > maxs[k]) maxs[k] = maxs[k - 1] + ci;
-    }
-  }
-
-  // Counts of the treatment's sums: x = sum (sm == 1) or total - sum.
-  const double *cnt = dp + (size_t) m * w;
-  long   x_obs = (sm == 1) ? obs : total - obs;
-
-  mi_sum_t all = { 0, 0 }, lo = { 0, 0 }, hi = { 0, 0 };
-  for (int s = 0; s <= maxs[m]; s++) {
-    double v = cnt[s];
-    if (v == 0) continue;
-    long   x = (sm == 1) ? s : total - s;
-    mi_sum_add(&all, v);
-    if (x <= x_obs) mi_sum_add(&lo, v);
-    if (x >= x_obs) mi_sum_add(&hi, v);
-  }
-  out3[0] = mi_sum_div(lo, mi_sum_get(all));
-  out3[1] = mi_sum_div(hi, mi_sum_get(all));
 }
 
 
@@ -258,10 +149,12 @@ static void *dt_worker (void *arg) {
   const da_table_t *tab = dt_tab;
   int n = tab->n, D = tab->D, m = dt_m;
 
-  double    *y    = dt_buf + (size_t) thread_i * ((size_t) n + 3 * (size_t) m + 2);
-  double    *a    = y + n;          // treatment side's values
-  double    *b    = a + m + 1;      // reference side's values
-  dt_pair_t *pr   = dt_pairs + (size_t) thread_i * ((size_t) m + 1);
+  double *y    = dt_buf + (size_t) thread_i * dt_doubles;
+  double *a    = y + n;             // treatment side's values
+  double *b    = a + m + 1;         // reference side's values
+  double *keep = b + 2 * (size_t) m + 1;
+  double *work = keep + MI_RANKSUM_KEEP;
+  keep[0] = 0;
 
   for (int f = thread_i; f < D; f += n_threads) {
 
@@ -280,44 +173,18 @@ static void *dt_worker (void *arg) {
 
     if (dt_test == 1) {
 
-      // The mean of both sides' values together (before the ranking
-      // reorders them).
+      mi_test_t t;
+      mi_ranksum_test(a, n1, b, n2, 0, 1, 1, MI_TWO_SIDED, keep, work, &t);
+      out[2 * (size_t) D] = t.statistic;
+      out[3 * (size_t) D] = t.p_value;
+      out[4 * (size_t) D] = n1 ? mi_median(a, n1, 0, work) : NAN;
+      out[5 * (size_t) D] = n2 ? mi_median(b, n2, 0, work) : NAN;
+      out[6 * (size_t) D] = t.exact && !t.tied;
+      out[7 * (size_t) D] = NAN;
+
+      // The mean of both sides' values together.
       memcpy(a + n1, b, (size_t) n2 * sizeof(double));
       out[8 * (size_t) D] = (n1 + n2) ? mi_mean(a, (size_t) (n1 + n2), 0) : NAN;
-
-      // Wilcoxon: ranks of the pooled values, ties averaged.
-      int k = 0;
-      for (int i = 0; i < n1; i++) { pr[k].v = a[i]; pr[k++].side = 1; }
-      for (int i = 0; i < n2; i++) { pr[k].v = b[i]; pr[k++].side = 2; }
-      qsort(pr, (size_t) k, sizeof(dt_pair_t), cmp_pair);
-
-      double r1 = 0, ties = 0;
-      int i1 = 0, i2 = 0;
-      for (int i = 0; i < k; ) {
-        int j = i + 1;
-        while (j < k && pr[j].v == pr[i].v) j++;
-        double rank = (i + 1 + j) / 2.0;
-        double tt   = j - i;
-        if (tt > 1) ties += tt * tt * tt - tt;
-        for (int e = i; e < j; e++) {
-          if (pr[e].side == 1) { r1 += rank; a[i1++] = pr[e].v; }
-          else                 {             b[i2++] = pr[e].v; }
-        }
-        i = j;
-      }
-
-      // With ties and both sides under 50: the exact conditional
-      // p-values (R >= 4.6.0's wilcox.test()).
-      double ex[2] = { NAN, NAN };
-      if (ties > 0 && n1 > 0 && n2 > 0 && n1 <= DT_MAX_SIDE && n2 <= DT_MAX_SIDE)
-        wilcox_exact_ties(pr, k, n1, dt_dp + (size_t) thread_i * DT_DP, ex);
-
-      out[2 * (size_t) D] = r1 - (double) n1 * (n1 + 1) / 2;
-      out[3 * (size_t) D] = ties;
-      out[4 * (size_t) D] = sorted_median(a, n1);
-      out[5 * (size_t) D] = sorted_median(b, n2);
-      out[6 * (size_t) D] = ex[0];
-      out[7 * (size_t) D] = ex[1];
     }
     else {
 
@@ -343,10 +210,9 @@ static void *dt_worker (void *arg) {
 // da_wilcoxon() (test 1) and da_ttest() (test 2). side:
 // per sample, 1, 2 or 0. Fills out, D x 9: n1, n2 (the values
 // on each side), then
-//   Wilcoxon: W, sum(t^3 - t) over ties, median1,
-//             median2, and with ties and both sides under
-//             50 the exact P(W <= w) and P(W >= w) (else
-//             NaN);
+//   Wilcoxon: W, its p-value (both NaN if a side has no
+//             values), median1, median2, 1 if the p-value
+//             is exact and no values tie (else 0), NaN;
 //   t-test:   mean1, mean2, var1, var2, mean of both, NaN;
 // and last, the mean of both sides' values (both tests).
 //======================================================
@@ -355,8 +221,8 @@ void da_tests(
 
   int n = tab->n, D = tab->D;
 
-  int m = 0;
-  for (int s = 0; s < n; s++) if (side[s]) m++;
+  int m = 0, m1 = 0;
+  for (int s = 0; s < n; s++) if (side[s]) { m++; m1 += side[s] == 1; }
 
   // Threads only for enough work: about 20 ns per value.
   int nt = threads_for(n_thr, (double) D * (n + m) * 20, 1e6);
@@ -366,12 +232,10 @@ void da_tests(
   dt_side = side;
   dt_m    = m;
   dt_out  = out;
-  dt_buf  = (double *) mi_alloc((size_t) nt * ((size_t) n + 3 * (size_t) m + 2), sizeof(double));
-  dt_pairs = (dt_pair_t *) mi_alloc((size_t) nt * ((size_t) m + 1), sizeof(dt_pair_t));
 
-  // Room for the exact tie distribution (about 4 MB a thread): with rclr,
-  // any feature's sides may be small enough to need it.
-  dt_dp = (dt_test == 1) ? (double *) mi_alloc((size_t) nt * DT_DP, sizeof(double)) : NULL;
+  // (Its scratch is up to 4 MB, for the exact distribution given ties.)
+  dt_doubles = (size_t) n + 3 * (size_t) m + 2 + MI_RANKSUM_KEEP + (test == 1 ? mi_ranksum_wlen(m1, m - m1) : 0);
+  dt_buf     = (double *) mi_alloc((size_t) nt * dt_doubles, sizeof(double));
 
   run_parallel(dt_worker, nt, D < 100 ? 100 : D);
 }
@@ -501,7 +365,7 @@ static int        st_wmode;   // 0: coin's (ranks of all values); ranks
                               // 1 / (N_b + 1) (2)
 static double    *st_buf;     // per thread: 4 n + 4 doubles
 static st_rec_t  *st_recs;    // per thread: n + 1 records
-static double    *st_out;     // m x 11
+static double    *st_out;     // m x 10
 
 static void *st_worker (void *arg) {
 
@@ -528,7 +392,7 @@ static void *st_worker (void *arg) {
     }
 
     double *out = st_out + c;
-    for (int j = 0; j < 11; j++) out[(size_t) m * j] = NAN;
+    for (int j = 0; j < 10; j++) out[(size_t) m * j] = NAN;
     out[0]          = na;
     out[(size_t) m] = nb;
 
@@ -606,12 +470,15 @@ static void *st_worker (void *arg) {
       used += 1;
     }
 
-    out[(size_t) m * 2]  = W;
-    out[(size_t) m * 3]  = E;
-    out[(size_t) m * 4]  = V;
-    out[(size_t) m * 5]  = usum;
-    out[(size_t) m * 6]  = n12;
-    out[(size_t) m * 10] = used;
+    // No p-value without a block of both sides; 1 if every block's values
+    // all tie.
+    out[(size_t) m * 5] = usum;
+    out[(size_t) m * 6] = n12;
+    if (used == 0) continue;
+    double z = V > 0 ? (W - E) / sqrt(V) : NAN;
+    out[(size_t) m * 2] = W;
+    out[(size_t) m * 3] = z;
+    out[(size_t) m * 4] = V > 0 ? 2 * mi_pnorm(-fabs(z), 0, 1, 1, 0) : 1;
   }
 
   return NULL;
@@ -623,13 +490,13 @@ static void *st_worker (void *arg) {
 // per sample, its block
 // (0-based). method: 0 coin's (the ranks of all the
 // values), 1 ranks within blocks, 2 the same weighted
-// 1 / (N_b + 1) (van Elteren's). Fills out, m x 11:
-// n1, n2, the statistic (coin's: the
-// unstratified W; else the blocks' U, weighted and
-// summed), its mean and variance,
-// the unweighted sum of U, the sum of n1_b n2_b, the
-// sides' medians, the mean of both sides' values, and
-// the number of blocks with both sides.
+// 1 / (N_b + 1) (van Elteren's). Fills out, m x 10:
+// n1, n2, the statistic (coin's: the unstratified W; else
+// the blocks' U, weighted and summed), its z and p-value
+// (these three NaN if no block has both sides; z alone if
+// every block's values all tie), the unweighted sum of U,
+// the sum of n1_b n2_b, the sides' medians, and the mean of
+// both sides' values.
 //======================================================
 void strat_tests(
     const ysrc_t *src, const int *side, const int *blocks, int method,
@@ -656,30 +523,15 @@ void strat_tests(
 // The paired tests.
 //======================================================
 
-// The exact distribution is computed for fewer than 50 differences: their
-// doubled ranks then sum to at most 49 * 50.
-#define PD_MAX  49
-#define PD_SMAX (PD_MAX * (PD_MAX + 1))
-
-typedef struct { double v; int i; } pd_pair_t;
-
-static int cmp_pd_pair (const void *a, const void *b) {
-  const pd_pair_t *x = (const pd_pair_t *) a, *y = (const pd_pair_t *) b;
-  if (x->v < y->v) return -1;
-  if (x->v > y->v) return  1;
-  return (x->i > y->i) - (x->i < y->i);
-}
-
 static ysrc_t        pd_src;
 static const int    *pd_i1, *pd_i2;  // the pairs' samples, 0-based
 static int           pd_P, pd_test, pd_np;
 static const double *pd_probs;       // NULL: no gfc
 static double       *pd_buf;         // per thread: pd_doubles()
-static pd_pair_t    *pd_pairs;       // per thread: P + 1
-static double       *pd_out;         // m x 14
+static double       *pd_out;         // m x 8
 
 static size_t pd_doubles (int n, int P) {
-  return (size_t) n + 1 + 5 * ((size_t) P + 1) + PD_SMAX + 1;
+  return (size_t) n + 1 + 5 * ((size_t) P + 1) + mi_signrank_wlen(P);
 }
 
 static void *pd_worker (void *arg) {
@@ -688,13 +540,12 @@ static void *pd_worker (void *arg) {
   int n_threads = ((worker_t *) arg)->n;
   int n = pd_src.n, m = pd_src.m, P = pd_P;
 
-  double    *buf = pd_buf + (size_t) thread_i * pd_doubles(n, P);
-  double    *a   = buf + n + 1;          // side 1's value of each pair
-  double    *b   = a + P + 1;            // side 2's
-  double    *d   = b + P + 1;            // their differences
-  double    *t2  = d + P + 1;            // 2 (P + 1): work
-  double    *f   = t2 + 2 * ((size_t) P + 1);
-  pd_pair_t *pr  = pd_pairs + (size_t) thread_i * ((size_t) P + 1);
+  double *buf  = pd_buf + (size_t) thread_i * pd_doubles(n, P);
+  double *a    = buf + n + 1;            // side 1's value of each pair
+  double *b    = a + P + 1;              // side 2's
+  double *d    = b + P + 1;              // their differences
+  double *t2   = d + P + 1;              // 2 (P + 1): work
+  double *work = t2 + 2 * ((size_t) P + 1);
 
   for (int c = thread_i; c < m; c += n_threads) {
 
@@ -712,13 +563,13 @@ static void *pd_worker (void *arg) {
     }
 
     double *out = pd_out + c;
-    for (int j = 0; j < 14; j++) out[(size_t) m * j] = NAN;
+    for (int j = 0; j < 8; j++) out[(size_t) m * j] = NAN;
     out[0] = k;
 
     // The mean of both sides' values (side 1's first).
     memcpy(t2, a, (size_t) k * sizeof(double));
     memcpy(t2 + k, b, (size_t) k * sizeof(double));
-    out[(size_t) m * 11] = k ? mi_mean(t2, (size_t) (2 * k), 0) : NAN;
+    out[(size_t) m * 6] = k ? mi_mean(t2, (size_t) (2 * k), 0) : NAN;
 
     if (pd_test == 2) {
       out[(size_t) m]     = k ? mi_mean(d, (size_t) k, 0) : NAN;
@@ -728,85 +579,18 @@ static void *pd_worker (void *arg) {
       continue;
     }
 
-    // The median of the differences, and their ties (equal values).
-    memcpy(t2, d, (size_t) k * sizeof(double));
-    qsort(t2, (size_t) k, sizeof(double), cmp_dbl);
-    out[(size_t) m * 9] = sorted_median(t2, k);
-    double tied = 0;
-    for (int i = 0; i < k; ) {
-      int j = i + 1;
-      while (j < k && t2[j] == t2[i]) j++;
-      double tt = j - i;
-      if (tt > 1) tied += tt * tt * tt - tt;
-      i = j;
-    }
-    out[(size_t) m * 10] = tied;
-
-    // Ranks of |d| among all the differences, zeros included (Pratt's,
-    // which R >= 4.6.0's exact test uses), doubled to integers; the zeros
-    // are the first run. Wilcoxon's ranks (zeros dropped) are these less
-    // the number of zeros.
-    for (int i = 0; i < k; i++) { pr[i].v = fabs(d[i]); pr[i].i = i; }
-    qsort(pr, (size_t) k, sizeof(pd_pair_t), cmp_pd_pair);
-
-    int    nz = 0, any_tie = 0, ns = 0;
-    long   q2 = 0, ssum = 0;
-    double vp = 0, vw = 0, ties_nz = 0;
-    int   *sc = (int *) t2;                // the nonzero ones' doubled ranks
-    for (int i = 0; i < k; ) {
-      int j = i + 1;
-      while (j < k && pr[j].v == pr[i].v) j++;
-      int    r2 = i + 1 + j;               // the doubled average rank
-      double tt = j - i;
-      if (tt > 1) any_tie = 1;
-      if (pr[i].v == 0) nz = j - i;
-      else {
-        if (tt > 1) ties_nz += tt * tt * tt - tt;
-        for (int e = i; e < j; e++) {
-          sc[ns++] = r2;
-          ssum    += r2;
-          if (d[pr[e].i] > 0) {
-            q2 += r2;
-            vp += r2 / 2.0;
-            vw += (r2 - 2 * nz) / 2.0;
-          }
-        }
-      }
-      i = j;
-    }
-
-    out[(size_t) m]     = k - nz;
-    out[(size_t) m * 2] = vp;
-    out[(size_t) m * 3] = vw;
-    out[(size_t) m * 4] = ties_nz;
-    out[(size_t) m * 5] = (any_tie || nz > 0) ? 1 : 0;
-    out[(size_t) m * 8] = ssum / 2.0;
-
-    // Exact: P(V <= v) and P(V >= v), each subset of the signs equally
-    // likely, counted by the doubled ranks' sum.
-    if (k >= 1 && k <= PD_MAX) {
-      long top = 0;
-      f[0] = 1;
-      for (int e = 0; e < ns; e++) {
-        long s0 = sc[e];
-        for (long s = top + 1; s <= top + s0; s++) f[s] = 0;
-        for (long s = top + s0; s >= s0; s--) f[s] += f[s - s0];
-        top += s0;
-      }
-      mi_sum_t all = { 0, 0 }, lo = { 0, 0 }, hi = { 0, 0 };
-      for (long s = 0; s <= top; s++) {
-        mi_sum_add(&all, f[s]);
-        if (s <= q2) mi_sum_add(&lo, f[s]);
-        if (s >= q2) mi_sum_add(&hi, f[s]);
-      }
-      out[(size_t) m * 6] = mi_sum_div(lo, mi_sum_get(all));
-      out[(size_t) m * 7] = mi_sum_div(hi, mi_sum_get(all));
-    }
+    mi_test_t t;
+    mi_signrank_test(a, b, k, 0, 1, 1, MI_TWO_SIDED, work, &t);
+    out[(size_t) m]     = t.statistic;
+    out[(size_t) m * 2] = t.p_value;
+    out[(size_t) m * 3] = t.exact && !t.tied;
+    out[(size_t) m * 4] = k ? mi_median(d, k, 0, t2) : NAN;
+    out[(size_t) m * 5] = t.ties;
 
     if (pd_probs) {
       qsort(a, (size_t) k, sizeof(double), cmp_dbl);
       qsort(b, (size_t) k, sizeof(double), cmp_dbl);
-      out[(size_t) m * 12] = gfc_value(a, k, b, k, pd_probs, pd_np);
+      out[(size_t) m * 7] = gfc_value(a, k, b, k, pd_probs, pd_np);
     }
   }
 
@@ -818,18 +602,14 @@ static void *pd_worker (void *arg) {
 // src: the columns. i1, i2 (P): the samples (0-based) of
 // each pair, side 1's and side 2's. test: 1 signed rank,
 // 2 paired t. probs: the gfc's np quantiles, or NULL.
-// Fills out, m x 14, column 0 the number of complete pairs k; then
-//   signed rank: 1 the nonzero differences, 2 V of the
-//     ranks with zeros (Pratt's), 3 V without them
-//     (Wilcoxon's), 4 the nonzero ties' sum of t^3 - t,
-//     5 whether there are ties or zeros, 6-7 the exact
-//     P(V <= v) and P(V >= v) of V with zeros (k < 50;
-//     else NaN), 8 the nonzero differences' rank sum
-//     (with zeros), 9 the median difference, 10 the
-//     differences' ties (equal values), 11 the mean of
-//     both sides' values, 12 the gfc;
+// Fills out, m x 8, column 0 the number of complete pairs k; then
+//   signed rank: 1 V, 2 its p-value, 3 whether that is
+//     exact and there are neither ties nor zeros, 4 the
+//     median difference, 5 the differences' ties (the sum
+//     of t^3 - t), 6 the mean of both sides' values, 7 the
+//     gfc;
 //   paired t: 1 the mean difference, 2 its variance, 3-4
-//     each side's mean, 11 the mean of both.
+//     each side's mean, 6 the mean of both.
 //======================================================
 void paired_tests(
     const ysrc_t *src, const int *i1, const int *i2, int P, int test,
@@ -852,8 +632,7 @@ void paired_tests(
   pd_probs = probs;
   pd_np    = probs ? np : 0;
   pd_out   = out;
-  pd_buf   = (double *)    mi_alloc((size_t) nt * pd_doubles(n, P), sizeof(double));
-  pd_pairs = (pd_pair_t *) mi_alloc((size_t) nt * ((size_t) P + 1), sizeof(pd_pair_t));
+  pd_buf   = (double *) mi_alloc((size_t) nt * pd_doubles(n, P), sizeof(double));
 
   run_parallel(pd_worker, nt, m < 100 ? 100 : m);
 }

@@ -424,6 +424,7 @@ REFERENCES <- c(
   pielou1966 = "Pielou, E. C. (1966). The measurement of diversity in different types of biological collections. *Journal of Theoretical Biology*, 13, 131-144. \\doi{10.1016/0022-5193(66)90013-0}",
   pinheiro2000 = "Pinheiro, J. C., & Bates, D. M. (2000). *Mixed-Effects Models in S and S-PLUS*. Springer. \\doi{10.1007/b98882}",
   podani2011 = "Podani, J., & Schmera, D. (2011). A new conceptual and methodological framework for exploring and explaining pattern in presence-absence data. *Oikos*, 120, 1625-1638. \\doi{10.1111/j.1600-0706.2011.19451.x}",
+  pratt1959 = "Pratt, J. W. (1959). Remarks on zeros and ties in the Wilcoxon signed rank procedures. *Journal of the American Statistical Association*, 54(287), 655-667. \\doi{10.1080/01621459.1959.10501526}",
   props2017 = "Props, R., Kerckhof, F.-M., Rubbens, P., et al. (2017). Absolute quantification of microbial taxon abundances. *The ISME Journal*, 11, 584\u2013587. \\doi{10.1038/ismej.2016.117}",
   purdom2011 = "Purdom, E. (2011). Analysis of a data matrix and a graph: metagenomic data and the phylogenetic tree. *The Annals of Applied Statistics*, 5(4), 2326-2358. \\doi{10.1214/10-AOAS402}",
   quinn2017 = "Quinn, T. P., Richardson, M. F., Lovell, D., & Crowley, T. M. (2017). propr: an R-package for identifying proportionally abundant features using compositional data analysis. *Scientific Reports*, 7, 16252.",

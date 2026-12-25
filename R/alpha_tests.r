@@ -340,10 +340,12 @@
 #' **The tests.** For each metric:
 #'
 #' * `alpha_wilcoxon()`: `wilcox.test(a, b, conf.int = TRUE)` of `group1`'s
-#'   values `a` and `group2`'s `b`, two-sided, with its defaults as of R
-#'   4.6.0: the exact p-value when both groups have fewer than 50 values
-#'   (with ties, from the exact distribution given the ties), else the
-#'   normal approximation, corrected for ties and continuity. The
+#'   values `a` and `group2`'s `b`, two-sided, with the defaults of R 4.6,
+#'   whatever version of R is running: the exact p-value when both groups
+#'   have fewer than 50 values (with ties, from the exact distribution given
+#'   the ties), else the normal approximation, corrected for ties and
+#'   continuity. Ties are equal values. (Before R 4.6, `wilcox.test()` used
+#'   the normal approximation whenever there were ties.) The
 #'   Hodges-Lehmann estimate is the median of the differences; without ties
 #'   and with both groups under 50, its interval is the exact one
 #'   (Hollander, Wolfe & Chicken 2014), as `wilcox.test()`'s; otherwise it is
@@ -352,11 +354,11 @@
 #'   differences, where `wilcox.test()` searches for it numerically with
 #'   [stats::uniroot()] (so its ends, and its estimate, differ from these
 #'   by up to about \eqn{10^{-4}} of the data's scale). With ties and both
-#'   groups under 50, R 4.6.0 and later invert the exact test given the
-#'   ties instead, and can give a narrower or wider interval.
+#'   groups under 50, `wilcox.test()` from R 4.6 on inverts the exact test
+#'   given the ties instead, and can give a narrower or wider interval.
 #'   When no interval of differences reaches `conf_level` (very small
 #'   groups), the interval is \eqn{(-\infty, \infty)}, as `wilcox.test()`'s
-#'   from R 4.6.0 on (before, it gave the range of the differences).
+#'   from R 4.6 on (before, it gave the range of the differences).
 #' * `alpha_ttest()`: `t.test(a, b, var.equal = var_equal, conf.level =
 #'   conf_level)`. With a group of a single sample, Welch's test has no
 #'   variance for it: its statistics are `NaN`, with a warning.
@@ -518,20 +520,34 @@
 #' subjects' values in the same order. A pair with a missing value is left
 #' out of that metric's test.
 #'
-#' * The signed rank test, as `wilcox.test()` from R 4.6.0: with fewer than
-#'   50 pairs, the exact p-value, from the distribution of \eqn{V} over the
-#'   \eqn{2^n} signs of the ranks; with ties or zero differences, given
-#'   them, the zeros ranked with the others and then left out (Pratt's
-#'   ranks, which `v` then sums). With 50 pairs or more, the normal
-#'   approximation of the ranks without the zeros, with tie and continuity
-#'   corrections. Without ties or zeros and under 50 pairs, the interval is
+#' * The signed rank test, by one definition whatever version of R is
+#'   running. Differences of 0 are ranked with the others and then left out
+#'   of \eqn{V}, at every number of pairs (Pratt 1959): each other
+#'   difference's rank \eqn{r_i} is its place among all \eqn{n} of them,
+#'   ties averaged. With fewer than 50 pairs, the p-value is exact, from the
+#'   distribution of \eqn{V} over the signs of those ranks; with 50 or
+#'   more, it is the normal approximation's, with mean \eqn{\sum r_i / 2},
+#'   variance \eqn{\sum r_i^2 / 4} and a continuity correction.
+#'   (That is a poor approximation where only a few of the pairs differ, as
+#'   for a feature found in a few subjects: 4 or 5 differences other than 0,
+#'   all of one sign, get p-values of about 0.046 and 0.026, where the exact
+#'   ones are 0.125 and 0.0625.)
+#'   Two differences also tie, and one is 0, if only rounding separates
+#'   them: if they are within \eqn{8 \epsilon} (\eqn{1.8 \times 10^{-15}})
+#'   of the largest value tested. So 0.3 - 0.1 and 0.9 - 0.7 tie, as 3 - 1
+#'   and 9 - 7 do, though as doubles they differ.
+#'   `wilcox.test()` is the same, but for those last ties, in R 4.6 with
+#'   fewer than 50 pairs; with 50 or more, it leaves the zeros out before
+#'   ranking up to R 4.6, and its later versions rank them.
+#'   Without ties or zeros and under 50 pairs, the interval is
 #'   the exact one (as `wilcox.test()`'s); otherwise, the Walsh averages
 #'   that the normal approximation (with continuity correction) doesn't
 #'   reject, as order statistics. Where `wilcox.test()` finds the
 #'   approximate interval and estimate with [stats::uniroot()], they
 #'   differ from these by up to about \eqn{10^{-4}} of the data's scale;
-#'   with ties or zeros and under 50 pairs, R 4.6.0 and later invert the
-#'   exact test given the ties instead, as for the rank-sum test above.
+#'   with ties or zeros and under 50 pairs, `wilcox.test()` from R 4.6 on
+#'   inverts the exact test given the ties instead, as for the rank-sum test
+#'   above.
 #' * The paired t-test: the one-sample t-test of the differences.
 #'
 #' With `strata`, `alpha_wilcoxon()` compares the groups within strata, by
@@ -761,7 +777,7 @@
 #' are those of base R to rounding (about \eqn{10^{-12}}).
 #'
 #' @references
-#' `r mieco_refs('bates2015', 'dunn1964', 'fai1996', 'fox2019', 'hollander2014', 'kenward1997', 'kruskal1952', 'kuznetsova2017', 'pinheiro2000', 'self1987', 'tomczak2014', 'vanelteren1960')`
+#' `r mieco_refs('bates2015', 'dunn1964', 'fai1996', 'fox2019', 'hollander2014', 'kenward1997', 'kruskal1952', 'kuznetsova2017', 'pinheiro2000', 'pratt1959', 'self1987', 'tomczak2014', 'vanelteren1960')`
 #'
 #' @seealso [alpha_test()], [alpha_div()], [alpha_test_plots],
 #'   [alpha_gam()] for generalized additive models (mgcv),
@@ -1336,11 +1352,10 @@ alpha_two_sample_more <- function (X, side, mode, extra, g1, g2, ttest, conf_lev
       dof = tt$dof, cohen_d = tt$diff / tt$sd, p_value = tt$p ))
   }
 
-  sr <- signrank_p(res)
-  hl <- paired_hodges_lehmann(X, pr, res[, 1], res[, 11], sr$exact, conf_level, cpus)
+  hl <- paired_hodges_lehmann(X, pr, res[, 1], res[, 6], res[, 4] == 1, conf_level, cpus)
   data.frame(
-    n_pairs = as.integer(res[, 1]), v = sr$v, median_diff = res[, 10],
-    pseudo_median = hl[, 1], ci_lower = hl[, 2], ci_upper = hl[, 3], p_value = sr$p )
+    n_pairs = as.integer(res[, 1]), v = res[, 2], median_diff = res[, 5],
+    pseudo_median = hl[, 1], ci_lower = hl[, 2], ci_upper = hl[, 3], p_value = res[, 3] )
 }
 
 
@@ -1350,8 +1365,8 @@ alpha_two_sample_more <- function (X, side, mode, extra, g1, g2, ttest, conf_lev
 # norm, pseudocount), normalized by feature in C. `side` gives each sample's
 # side (1, 2, or 0: left out). Returns a list of m-vectors: n1, n2 and
 # `mean` (of the values of both sides); for Wilcoxon's test w, auc,
-# median_diff, p_value and `exact` (the exact no-ties branch); for the
-# t-test mean1, mean2, diff, ci_lower, ci_upper, t, dof, pooled_sd, cohen_d
+# median_diff, p_value and `exact` (the p-value is, and there are no ties);
+# for the t-test mean1, mean2, diff, ci_lower, ci_upper, t, dof, pooled_sd, cohen_d
 # and p_value.
 two_sample_stats <- function (Y, side, ttest, var_equal, conf_level, cpus) {
 
@@ -1370,10 +1385,9 @@ two_sample_stats <- function (Y, side, ttest, var_equal, conf_level, cpus) {
       mean = res[, 7] ))
   }
 
-  wp <- da_wilcox_p(res)
   list(
-    n1 = m1, n2 = m2, w = wp$w, auc = wp$w / (m1 * m2),
-    median_diff = res[, 5] - res[, 6], p_value = wp$p, exact = wp$exact,
+    n1 = m1, n2 = m2, w = res[, 3], auc = res[, 3] / (m1 * m2),
+    median_diff = res[, 5] - res[, 6], p_value = res[, 4], exact = res[, 7] == 1,
     mean = res[, 9] )
 }
 
@@ -1417,7 +1431,7 @@ alpha_hodges_lehmann <- function (X, side, m1, m2, exact, conf_level, cpus) {
   }
 
   # No interval of differences reaches the level: the whole line, as
-  # wilcox.test() from R 4.6.0 on.
+  # wilcox.test() from R 4.6 on.
   out <- .Call(C_alpha_hl, X, as.integer(side), cbind(kl, N + 1 - kl), cpus)
   all <- !is.na(kl) & kl < 1 & N > 0
   out[all, 2] <- -Inf
@@ -1544,37 +1558,6 @@ strata_index <- function (side, strata, g1, g2) {
 }
 
 
-# The signed rank test of each column, from C_paired_tests()'s columns, as
-# wilcox.test(paired = TRUE) from R 4.6.0: with fewer than 50 pairs, the
-# exact p-value (given the ties and zeros, of the ranks with zeros, when
-# there are any); else the normal approximation of the ranks without
-# zeros, with tie and continuity corrections. Returns list(v, p, exact
-# (the exact branch without ties or zeros)).
-signrank_p <- function (res) {
-
-  k   <- res[, 1]
-  nnz <- res[, 2]
-  ex  <- k >= 1 & k < 50
-  v   <- p <- rep(NaN, length(k))
-
-  if (any(ex)) {
-    up    <- res[, 3] > res[, 9] / 2
-    v[ex] <- res[ex, 3]
-    p[ex] <- pmin(1, 2 * ifelse(up, res[, 8], res[, 7])[ex])
-  }
-  ap <- k >= 50
-  if (any(ap)) {
-    z  <- res[, 4] - nnz * (nnz + 1) / 4
-    sg <- sqrt(nnz * (nnz + 1) * (2 * nnz + 1) / 24 - res[, 5] / 48)
-    z  <- (z - sign(z) * 0.5) / sg
-    v[ap] <- res[ap, 4]
-    p[ap] <- (2 * pmin(stats::pnorm(z), stats::pnorm(z, lower.tail = FALSE)))[ap]
-  }
-
-  list(v = v, p = p, exact = ex & res[, 6] == 0)
-}
-
-
 # wilcox.test(paired = TRUE)'s exact interval without ties or zeros (R
 # 4.6.2): the rank of its lower end among the n (n + 1) / 2 sorted Walsh
 # averages, as wilcox_ci_rank() for the rank-sum test (qsignrank()).
@@ -1624,19 +1607,9 @@ paired_t_values <- function (res, conf_level) {
 # all tie within every stratum gets a p-value of 1. Returns list(n1, n2,
 # w, z, auc, median_diff, p, mean).
 strat_values <- function (res) {
-
-  used <- res[, 11]
-  none <- !(used > 0)
-  w    <- res[, 3]
-  z    <- (w - res[, 4]) / sqrt(res[, 5])
-  z[none | !(res[, 5] > 0)] <- NaN
-  p    <- 2 * stats::pnorm(-abs(z))
-  p[!none & !(res[, 5] > 0)] <- 1
-  w[none] <- NaN
-
   list(
-    n1 = res[, 1], n2 = res[, 2], w = w, z = z, auc = res[, 6] / res[, 7],
-    median_diff = res[, 8] - res[, 9], p = p, mean = res[, 10] )
+    n1 = res[, 1], n2 = res[, 2], w = res[, 3], z = res[, 4], auc = res[, 6] / res[, 7],
+    median_diff = res[, 8] - res[, 9], p = res[, 5], mean = res[, 10] )
 }
 
 

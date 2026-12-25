@@ -30,7 +30,7 @@
 // was not read: the statistics here are reproduced from their documented
 // behaviour and outputs (rank_tests.c's Kruskal-Wallis H; the rank-sum
 // statistic, whose normal approximation without continuity correction is
-// coin's asymptotic p-value, computed in R; and the discriminant below).
+// coin's asymptotic p-value; and the discriminant below).
 //
 // The entry points read the table by feature (da_tests.c's
 // da_table_t) and, unless `total` is NA, scaling each sample to sum to
@@ -42,9 +42,9 @@
 //   lefse_kw()         Each feature's class means and Kruskal-Wallis H.
 //   lefse_columns()    The rescaled values of the features to score.
 //   lefse_wilcoxon()   For the given features and pairs of subgroups: the
-//                      rank sum W, the ties' sum of t^3 - t, both medians
-//                      (numpy's), and whether both subgroups hold one and
-//                      the same value.
+//                      p-value of the rank sum, both medians (numpy's),
+//                      and whether both subgroups hold one and the same
+//                      value.
 //   lefse_lda()        The LDA effect sizes of those features: the
 //                      jitter of test_lda_r(), then n_boots bootstrap
 //                      subsamples, each fitted by the discriminant below.
@@ -78,6 +78,7 @@
 // results are identical for any number of threads.
 
 #include "lefse.h"
+#include "stats.h"
 #include <limits.h>  // INT_MAX
 
 #define LF_TOL      1e-10   // LEfSe's tol for MASS::lda().
@@ -245,7 +246,7 @@ static const int        *wx_feat, *wx_pos, *wx_sam, *wx_pa, *wx_pb;
 static int               wx_nf, wx_np;
 static double           *wx_buf;     // per thread: 3n doubles
 static vg_t             *wx_vg;      // per thread: n pairs
-static double           *wx_w, *wx_ties, *wx_m1, *wx_m2;
+static double           *wx_p, *wx_m1, *wx_m2;
 static int              *wx_same;
 
 static void *wx_worker (void *arg) {
@@ -279,10 +280,9 @@ static void *wx_worker (void *arg) {
       for (int e = 0; e < n2; e++) { vg[N].v = b[e]; vg[N++].g = 0; }
       double ties;
       double r1 = rank_sum_ties(vg, N, &ties);
-      wx_w[o]    = r1 - (double) n1 * (n1 + 1) / 2;
-      wx_ties[o] = ties;
-      wx_m1[o]   = n1 ? np_median(a, n1) : NAN;
-      wx_m2[o]   = n2 ? np_median(b, n2) : NAN;
+      wx_p[o]  = mi_ranksum_p(r1 - (double) n1 * (n1 + 1) / 2, n1, n2, ties, 0, MI_TWO_SIDED);
+      wx_m1[o] = n1 ? np_median(a, n1) : NAN;
+      wx_m2[o] = n2 ? np_median(b, n2) : NAN;
     }
   }
   return NULL;
@@ -290,12 +290,12 @@ static void *wx_worker (void *arg) {
 
 
 // feat: nf 0-based features; sub: 0-based subgroup of each sample (-1: none),
-// nsub subgroups; pa, pb: the np pairs of subgroups to compare. Fills w,
-// ties, med1, med2 and same, each nf x np.
+// nsub subgroups; pa, pb: the np pairs of subgroups to compare. Fills
+// p_value, med1, med2 and same, each nf x np.
 void lefse_wilcoxon (
     const da_table_t *tab, const double *total, int n_total,
     const int *feat, int nf, const int *sub, int nsub, const int *pa,
-    const int *pb, int np, int n_thr, double *w, double *ties, double *med1,
+    const int *pb, int np, int n_thr, double *p_value, double *med1,
     double *med2, int *same ) {
 
   lf_table_t t;
@@ -322,8 +322,7 @@ void lefse_wilcoxon (
   wx_pb   = pb;
   wx_nf   = nf;
   wx_np   = np;
-  wx_w    = w;
-  wx_ties = ties;
+  wx_p    = p_value;
   wx_m1   = med1;
   wx_m2   = med2;
   wx_same = same;
