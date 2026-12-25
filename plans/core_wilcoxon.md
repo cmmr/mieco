@@ -343,3 +343,120 @@ in place of the tolerance of `Inf` for R 4.6 and later; the comments in
 `R/da_tests.r` and `src/core/wilcox_dist.c` that say R's `pwilcox()` was
 wrong "until 4.6.2" (4.6.2 has it still), and the help pages' "as R 4.6.0
 and later".
+
+
+## As built (2026-12-25)
+
+**One definition, in `src/core/stats_tests.c`**, for R, Python and the
+command line: `mi_ranksum_test()` (W) and `mi_signrank_test()` (V), and
+`mi_wilcox_test()`, which is either. `MI_EXACT_UNTIED` and `MI_EXACT_ANY` are
+gone: `exact` is now yes (below 50 values) or no (the approximation at any size,
+which no function of mieco's asks for, but the tests do). The kernels of
+`da_tests.c` (`da_wilcoxon()`, `alpha_wilcoxon()`, `alpha_power()`) call them and
+return W or V with its p-value; the stratified test and `lefse()` get theirs
+in C too (`strat_tests()`, `mi_ranksum_p()`). `da_wilcox_p()`,
+`da_pwilcox()` and `signrank_p()` are gone from R. Only the ranks of the exact
+intervals (`wilcox_ci_rank()`, `signrank_ci_rank()`) are still worked out in R,
+from `wilcox_dist.c`'s counts. `ancom()` has no Wilcoxon test.
+
+Written from the definitions (Hollander & Wolfe 1973; Pratt 1959; Cureton
+1967; Streitberg & Roehmel 1986) and from mieco's own code; nothing ported,
+R's source not read.
+
+### The rules, exactly
+
+- **Ties of differences.** Only where something was subtracted: pairs, and a
+  `mu` other than 0. With top the largest finite `abs(x)`, `abs(y)` or `abs(mu)`
+  among the complete pairs, tol = 8 eps top. The sizes `abs(d)` are taken in
+  increasing order, *from 0 on*; a run is all of them within tol of its *first*.
+  The first run's first is 0 itself: what is in it is a zero.
+  - Against the first of the run, not the neighbour (as "Which is right" above
+    had it): values closer together than tol, as at 1e12, would otherwise
+    chain, and all be zeros. So no two that tie are further apart than tol.
+  - Why 8: a value is off by half an eps of itself, so is a subtraction's
+    result, so a difference by up to 2 eps of top and two of them by 4; for a
+    percentage, rounded twice, 6.
+  - It depends on sizes alone: swapping the samples gives the same ranks, the
+    order of the pairs doesn't matter, and nor does an infinite value, which is
+    the largest and no measure of rounding.
+  - One sample against 0 is as it was given: 1e-17 beside 1 is no zero.
+  - Two samples less a `mu` tie the same way (their first run starts at the
+    smallest value); without one, by equality. No function of mieco's has a
+    `mu` for Wilcoxon's tests.
+- **Zeros**, at every size: ranks r of all n differences, V the sum of those
+  above 0. Given the sizes, each r that is not a zero's counts or does not, as
+  likely, so V has mean sum(r) / 2 and variance sum(r^2) / 4, over those: with z
+  zeros and ties of t among the others,
+
+      mean = (n (n + 1) - z (z + 1)) / 4
+      var  = (n (n + 1) (2 n + 1) - z (z + 1) (2 z + 1)) / 24 - sum(t^3 - t) / 48
+
+  which are the enumerated mean and variance on small samples (tested), and
+  R-devel's results. All zeros: V = 0 and p = 1, as below 50.
+- **The interval of the paired test** (`alpha_wilcoxon()`) takes its ties
+  from the same runs, so it is the exact one only where the p-value is one
+  without ties. Decision 3 doesn't touch it.
+
+### Accuracy
+
+| Compared with | Cases | Largest relative difference allowed |
+|:--|:--|:--|
+| exact arithmetic (`data-raw/expected/core_wilcoxon.py`), in `test_core.c` | 43, three alternatives each | 2e-14 (1.1e-14 seen); the statistic and the ties exactly |
+| whole-number counts in R (`hand_wilcox()`) | random samples to 56 values or 90 pairs, as counts, shares and percentages | 1e-12 |
+| R 4.5.3 and R-devel, stored (`data-raw/expected/core_wilcoxon.r`) | 135 | 1e-12 |
+| the running R, where its definition is this one (`r_wilcox()`) | 1,500 random samples | 1e-12 |
+
+These pass on R 4.3.3, 4.5.3, 4.6.0, 4.6.2 and R-devel. On the 1,092 results of
+each version that the investigation stored, the core differs from R 4.6.2
+in 12 of the 91 cases: seven are its lost tail, three the zeros of the
+approximation, one the ties of `mu` in two samples, one those of pairs. From
+R-devel, only by its 7 digits, and where every value is the same (below).
+
+### What moved
+
+- By decision 2, below 50 pairs: 500 simulated features of samples of one depth
+  as percentages, 29 (12 pairs, depth 1,000) to 383 (49 pairs, 10,000) p-values,
+  by up to 0.25 and a factor of 2; up to 3 of 500 to the other side of 0.05. They are
+  now the counts' in every one (before, 29 to 482 of 500 were not). Counts
+  and clr: none.
+- By decision 3, from 50 pairs on: 467 to 500 of 500 (nearly every feature has a
+  zero difference somewhere), by up to 0.77 and a factor of 12, 12 to 22 on
+  the other side of 0.05; clr: none. A feature without any difference has p = 1,
+  not `NaN`, and so counts in `p_adjusted`.
+- The rest by the distributions' last digits: 4e-15 at most.
+- Of the tests' stored data, one sample: `tb` of `test-paired_stratified.r`, 55
+  pairs with zeros (V 500, not R 4.6.2's 434). The tests now say so. No
+  reference implementation (coin, LEfSe, SIAMCAT) runs a signed rank test
+  in the comparisons, so none is affected.
+
+### For the owner
+
+1. **With few differences other than 0, the approximation that decision 3
+   calls for is wrong, on the unsafe side.** It takes V for smooth, but with 4 of
+   60 pairs that differ, V has 16 values. All of one sign:
+
+   | Differences not 0 | 1 | 2 | 3 | 4 | 5 | 6 | 8 | 10 |
+   |:--|:--|:--|:--|:--|:--|:--|:--|:--|
+   | exact | 1 | 0.5 | 0.25 | 0.125 | 0.0625 | 0.031 | 0.0078 | 0.0020 |
+   | zeros ranked (now) | 0.325 | 0.161 | 0.085 | **0.046** | **0.026** | 0.015 | 0.0048 | 0.0016 |
+   | zeros left out (before) | 1 | 0.371 | 0.181 | 0.100 | 0.059 | 0.036 | 0.0143 | 0.0059 |
+
+   So a feature found in 4 of 60 subjects is "significant" at 0.05 one time in
+   eight without any difference (as simulated, too: 12%). From some 15 on, the two are alike. R 4.7 will have
+   the same. **Recommended:** count exactly whenever fewer than 50 differences are
+   *not 0*, however many are. The definition stays (Pratt's test), only the
+   approximation goes where it isn't needed; the scores are at most 2 n, so
+   it costs little (49 passes over 98 n sums), and the jump at the 50th pair goes for
+   sparse features altogether. Not done: the decision says below 50 values.
+   The help page says how far off it is.
+2. **Two groups, every value the same, 50 or more on a side**: W's p-value is
+   `NaN`, but 1 below 50, and `?da_wilcoxon` says 1. R 4.6 has the same step; R-devel
+   gives 1. Recommended: 1. Not changed, as neither decision covers it.
+
+### Left
+
+- The intervals' ranks (`wilcox_ci_rank()`, `signrank_ci_rank()`) and the
+  approximate interval's normal quantile, in R.
+- `alternative` and `mu` are in the core but not in any function of mieco's.
+- CI: Windows and macOS. Run here: Linux x86-64 (gcc, clang, sanitizers),
+  Arm under QEMU, Windows under Wine.
