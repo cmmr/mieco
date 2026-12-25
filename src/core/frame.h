@@ -249,6 +249,8 @@ int mi_any_missing(const mi_node *x);
 // say_auto(): a message of what "auto" chose for `arg`, `shown` (and why),
 // and the history's record of it, `value`.
 void mi_say_auto(mi_frame_t *f, const char *arg, double shown, const char *why, double value);
+// The same of any value, in a line of the caller's.
+void mi_say_chosen(mi_frame_t *f, const char *arg, const char *line, mi_node *value);
 
 // warn_unrooted(tree)
 void mi_warn_unrooted(const mi_frame_t *f);
@@ -316,6 +318,9 @@ typedef struct { const char *id, *div, *name, *alt_ids; } mi_registry_t;
 int         mi_match_name(const mi_registry_t *reg, int n_rows, const char *needle, const char *div, const char **hits);
 // Its letters, of the first n bytes, in lower case, and nothing else.
 const char *mi_letters(const char *s, size_t n);
+// Whether `needle` is a whole name of the row, or of any metric (exact_names()).
+int         mi_is_name(const mi_registry_t *row, const char *needle);
+int         mi_is_metric_name(const char *needle);
 
 
 //======================================================

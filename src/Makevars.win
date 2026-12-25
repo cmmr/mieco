@@ -179,6 +179,7 @@ OBJECTS = \
   r_wilcox_dist.o \
   core/alpha_clme.o \
   core/alpha_div.o \
+  core/alpha_input.o \
   core/alpha_tests.o \
   core/ancom.o \
   core/ancombc.o \
@@ -200,6 +201,7 @@ OBJECTS = \
   core/call_clust.o \
   core/call_da_tests.o \
   core/call_letters.o \
+  core/call_power.o \
   core/call_text.o \
   core/capda.o \
   core/cca.o \

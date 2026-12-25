@@ -11,6 +11,8 @@
 #   RESULT_PARTS   the tables of each kind of result
 #   SPLIT_PLOTS    what each plot draws for a split result
 #   SPLIT_FNS      how each function is split
+#   ALPHA_TESTS    the methods of the wrappers, by the names that a user may
+#   and the like   give them
 #
 #   Rscript data-raw/frame_tables.r      # with the package installed
 #
@@ -85,5 +87,12 @@ table('mi_split_fn_t', 'MI_SPLIT_FNS', vapply(names(sfn), function (fn) {
   if (!is.null(names(s$keep))) { more <- c(more, 'keep'); s$keep <- NULL }
   rows(text(fn), text(s$input), some(s$vars), text(s$main), some(s$unit), some(tabs), some(s$keep), as.integer(s$p_always), as.integer(isTRUE(s$absent)), some(more))
 }, ''), 'NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, 0, NULL')
+
+# The methods' names, by registry.
+regs <- c('ALPHA_TESTS', 'DIST_TESTS', 'DA_TESTS', 'COUNT_ORDS', 'ORDINATIONS')
+table('mi_registry_t', 'MI_METHODS', unlist(lapply(regs, function (r) {
+  df <- get_(r)
+  vapply(seq_len(nrow(df)), function (i) rows(text(df$id[[i]]), text(r), text(df$name[[i]]), text(df$alt_ids[[i]])), '')
+})), 'NULL, NULL, NULL, NULL')
 
 writeLines(out[-length(out)], file.path(root, 'src', 'core', 'frame_tables.c'))

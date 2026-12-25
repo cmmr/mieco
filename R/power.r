@@ -849,19 +849,19 @@ power_effect <- function (v, g, type) {
   g  <- droplevels(g)
   ng <- tabulate(as.integer(g), nlevels(g))
   if (nlevels(g) < 2L || sum(ng) <= nlevels(g)) return (NA_real_)
-  mu <- vapply(split(v, g), mean, numeric(1))
+  mu <- vapply(split(v, g), core_mean, numeric(1))
   s2 <- vapply(split(v, g), function (u) if (length(u) > 1) core_var(u) else 0, numeric(1))
-  sp <- sqrt(sum(s2 * (ng - 1)) / (sum(ng) - length(ng)))
+  sp <- sqrt(core_sum(s2 * (ng - 1)) / (sum(ng) - length(ng)))
   if (type == 'cohen_d')
     return (abs(mu[[1]] - mu[[2]]) / sp)
-  sqrt(sum(ng / sum(ng) * (mu - mean(v))^2)) / sp
+  sqrt(core_sum(ng / sum(ng) * (mu - core_mean(v))^2)) / sp
 }
 
 
 # Closed-form power at each row of `sizes` (one column per group).
 power_analytic <- function (es, sizes, alpha, type) {
   n  <- sizes + 0   # (Doubles: two sizes of 46,341 have a product past the integers.)
-  N  <- rowSums(n)
+  N  <- core_row_sums(n)
   if (type == 'cohen_d') {
     df  <- N - 2
     ncp <- es * sqrt(n[, 1] * n[, 2] / (n[, 1] + n[, 2]))

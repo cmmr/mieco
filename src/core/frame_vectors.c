@@ -341,12 +341,6 @@ void mi_df_built (mi_node *df) {
   mi_node_set_attr(mi_result_pool(), df, "row.names", rows);
 }
 
-void mi_df_taken (mi_node *df) {
-  mi_node *cls = mi_node_attr(df, "class");
-  mi_node_set_attr(mi_result_pool(), df, "class", NULL);
-  mi_node_set_attr(mi_result_pool(), df, "class", cls);
-}
-
 // The place of a column, or a new one after the last.
 static size_t df_place (mi_node *df, const char *name) {
   mi_pool *pool  = mi_result_pool();

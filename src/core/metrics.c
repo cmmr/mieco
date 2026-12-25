@@ -179,6 +179,18 @@ static int names_of (const mi_registry_t *m, const char **out) {
   return n;
 }
 
+int mi_is_name (const mi_registry_t *row, const char *needle) {
+  const char *names[MAX_NAMES];
+  int         n = names_of(row, names);
+  for (int k = 0; k < n; k++) if (strcmp(names[k], needle) == 0) return 1;
+  return 0;
+}
+
+int mi_is_metric_name (const char *needle) {
+  for (int k = 0; k < N_METRICS; k++) if (mi_is_name(&METRICS[k], needle)) return 1;
+  return 0;
+}
+
 static int cmp_text (const void *a, const void *b) {
   return strcmp(*(const char *const *) a, *(const char *const *) b);
 }

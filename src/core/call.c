@@ -100,6 +100,7 @@ static const mi_fn_t *const FAMILIES[] = {
   FNS_ALPHA_TESTS,
   FNS_DA_TESTS,
   FNS_LETTERS,
+  FNS_POWER,
   FNS_FRAME_TEST,
 };
 

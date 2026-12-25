@@ -71,7 +71,7 @@ tables <- list(
   parts    = X / 7,
   relative = X / rowSums(X),
   percent  = normalize(X, 'percent'),
-  clr      = normalize(X, 'clr'),
+  clr      = suppressMessages(normalize(X, 'clr')),
   rarefied = rarefy(X, depth = 30),
   vector   = X[, 1L],
   none     = X[, 0L],

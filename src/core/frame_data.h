@@ -269,11 +269,11 @@ mi_node       *mi_df_new(int n_rows);
 void           mi_df_add(mi_node *df, const char *name, mi_node *column);
 int            mi_df_rows(const mi_node *df);
 void           mi_df_row_names(mi_node *df, const char *const *names);   // n_rows
-// `row.names` after `class`: the order that data.frame() and rbind() leave,
-// where that of a table whose rows were taken with [ is the other. A test of
-// parity says which a result has. mi_df_taken(): back to the other.
+// `row.names` after `class`: the order that data.frame(), cbind() and rbind()
+// leave, where that of a table whose rows or columns were taken with [ (or
+// renumbered with rownames<-) is the other. A test of parity says which a
+// result has.
 void           mi_df_built(mi_node *df);
-void           mi_df_taken(mi_node *df);
 // The columns after one another: cbind().
 void           mi_df_bind(mi_node *df, const mi_node *more);
 // The rows of `n` tables of the same columns, one under the other: rbind().
@@ -344,6 +344,9 @@ extern const mi_limit_t    MI_LIMITS[];
 extern const mi_title_t    MI_TITLES[];
 extern const mi_words_t    MI_PLOTS[], MI_PARTS[], MI_SPLIT_PLOTS[];
 extern const mi_split_fn_t MI_SPLIT_FNS[];
+// The methods of the wrappers (alpha_test() and the like), each registry's rows
+// together: `div` is its name, "ALPHA_TESTS".
+extern const mi_registry_t MI_METHODS[];
 
 const char *mi_words_of(const mi_words_t *table, const char *name);   // Or NULL.
 // Word k of `words`, or NULL past the last.

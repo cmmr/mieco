@@ -8,122 +8,13 @@
 
 #include "frame_data.h"
 #include "call.h"
+#include "alpha_input.h"
 #include "two_sample.h"
 #include "alpha_tests.h"
 #include "da_tests.h"
 
 static const char *const BASE[] = { "data.frame", NULL };
 
-
-//======================================================
-// `x` (alpha_values()): n x m numbers, NaN where one is
-// not finite.
-//======================================================
-typedef struct {
-  int                 n, m;
-  double             *x;
-  const char        **metrics;
-  const char *const  *samples;   // Or NULL.
-} alpha_x_t;
-
-static void read_values (const mi_frame_t *f, alpha_x_t *v) {
-
-  static const char *const BAD =
-    "`x` must be a numeric vector with one value per sample, or a numeric matrix or data frame with a row per sample and a column per metric.";
-  const mi_node *x = mi_frame_value(f, "x"), *dim = mi_node_attr(x, "dim"), *metrics = NULL;
-  memset(v, 0, sizeof(*v));
-  if (!x) mi_input_error("x", NULL, "%s", BAD);
-
-  if (x->type == MI_T_LIST && mi_node_inherits(x, "data.frame")) {
-    mi_data_t        d;
-    mi_formula_err_t err;
-    if (mi_data_read(x, &d, &err)) mi_formula_raise(&err); // # nocov
-    int ok = x->n > 0;
-    for (size_t j = 0; j < x->n && ok; j++) ok = mi_is_numeric(x->v.list[j]) && x->v.list[j]->n == (size_t) d.n;
-    if (!ok) mi_input_error("x", NULL, "%s", BAD);
-    v->n       = d.n;
-    v->m       = (int) x->n;
-    v->samples = d.rows;
-    metrics    = mi_node_attr(x, "names");
-    v->x       = (double *) mi_alloc((size_t) v->n * (size_t) v->m + 1, sizeof(double));
-    for (int j = 0; j < v->m; j++) if (v->n) memcpy(v->x + (size_t) j * (size_t) v->n, mi_doubles(x->v.list[j]), (size_t) v->n * sizeof(double));
-  }
-  else if ((dim && dim->n != 2) || !mi_is_numeric(x)) mi_input_error("x", NULL, "%s", BAD);
-  else {
-    v->n = dim ? mi_int_of(dim, 0) : (int) x->n;
-    v->m = dim ? mi_int_of(dim, 1) : 1;
-    v->x = (double *) mi_alloc(x->n + 1, sizeof(double));
-    if (x->n) memcpy(v->x, mi_doubles(x), x->n * sizeof(double));
-    const mi_node *dn = dim ? mi_node_attr(x, "dimnames") : NULL, *rows = dim ? (dn ? dn->v.list[0] : NULL) : mi_node_attr(x, "names");
-    if (rows && rows->type == MI_T_STRING) v->samples = rows->v.s;
-    // The values of alpha_div() and the metrics name their metric; another
-    // vector is named for its variable, which the binding knows.
-    if (dim) metrics = dn && dn->v.list[1]->type == MI_T_STRING ? dn->v.list[1] : NULL;
-    else {
-      const mi_node *kind = mi_node_get(mi_node_attr(x, ".mieco"), "kind"), *label = mi_node_attr(x, ".label");
-      int alpha = 0;
-      for (size_t k = 0; kind && kind->type == MI_T_STRING && k < kind->n; k++) alpha |= kind->v.s[k] && strcmp(kind->v.s[k], "alpha") == 0;
-      metrics = alpha ? mi_node_attr(x, "method") : label ? label : mi_node_string(NULL, "x");
-    }
-  }
-
-  if (v->m < 1) mi_input_error("x", NULL, "`x` must have at least one metric (column).");
-  if (v->n < 2) mi_input_error("x", NULL, "`x` must have at least two samples.");
-  v->metrics = (const char **) mi_alloc((size_t) v->m + 1, sizeof(char *));
-  for (int j = 0; j < v->m; j++) {
-    const char *s = metrics && metrics->type == MI_T_STRING && (size_t) j < metrics->n ? metrics->v.s[j] : NULL;
-    v->metrics[j] = s && *s ? s : mi_text("%d", j + 1);
-  }
-  if (v->samples) {
-    int none = 0, twice = 0, *at;
-    mi_match_names(v->samples, v->n, v->samples, v->n, &at);
-    for (int i = 0; i < v->n; i++) { none += at[i] < 0; twice |= at[i] >= 0 && at[i] != i; }
-    if (twice || none > 1) mi_input_error("x", NULL, "`x` has duplicate sample names.");
-    if (none) v->samples = NULL;
-  }
-  for (size_t k = 0; k < (size_t) v->n * (size_t) v->m; k++) if (!mi_isfinite(v->x[k])) v->x[k] = NAN;
-}
-
-
-//======================================================
-// The values and their groups (alpha_group_input()).
-//======================================================
-typedef struct {
-  alpha_x_t      x;
-  mi_factor_t    g;
-  const double  *y;         // Or numbers, of a correlation.
-  const char    *column;    // The groups' column of `data`, or NULL.
-  mi_factor_t    extra;     // `subjects` or `strata`.
-} alpha_input_t;
-
-static void read_input (mi_frame_t *f, const char *extra, int categorical, alpha_input_t *in) {
-
-  static const char *const X[] = { "x", NULL };
-  const char *const vars[] = { "groups", extra, NULL };
-  mi_variable_t v;
-  mi_check_arg(f, "cpus");
-  mi_na_rule(f, X, vars, 0);
-  read_values(f, &in->x);
-  mi_variable_read(f, "groups", in->x.samples, in->x.n, "`x`", &v);
-  in->column = v.column;
-  if (extra) mi_factor_read(mi_sample_values(f, extra, in->x.samples, in->x.n, "`x`"), extra, &in->extra);
-
-  in->y = NULL;
-  if (categorical) {
-    mi_factor_read(v.values, "groups", &in->g);
-    if (in->g.n_levels < 2) mi_input_error("groups", NULL, "`groups` must have at least two different values.");
-  }
-  else if (mi_is_numeric(v.values)) in->y = mi_doubles(v.values);
-  else
-    mi_input_error("groups", NULL, "`groups` must be numeric for a correlation; for categorical groups, use alpha_wilcoxon(), alpha_kruskal(), or alpha_lm().");
-
-  for (int j = 0; j < in->x.m; j++) {
-    int m = 0;
-    for (int i = 0; i < in->x.n; i++) m += mi_isnan(in->x.x[(size_t) j * (size_t) in->x.n + (size_t) i]);
-    if (m) mi_warning("Metric \"%s\": %d sample%s with a missing or non-finite value (NA, NaN, or Inf) %s left out of its test.",
-                      in->x.metrics[j], m, m > 1 ? "s" : "", m > 1 ? "were" : "was");
-  }
-}
 
 // The value as many times as there are metrics.
 static mi_node *each (const char *s, int m) {
@@ -149,7 +40,7 @@ static void add_adjusted (mi_node *df, int per_metric, const char *method) {
 
 // alpha_result(): `name` is the test's, `effects` the column of effects of the
 // pairs `pairs`, whose forest plot needs one that is finite.
-static mi_node *finish (const mi_frame_t *f, mi_node *out, const alpha_input_t *in, const char *name, const mi_node *pairs, const char *effects) {
+static mi_node *finish (const mi_frame_t *f, mi_node *out, const mi_alpha_input_t *in, const char *name, const mi_node *pairs, const char *effects) {
 
   const char *kind[] = { f->fn, "alpha_test", NULL }, *plots[] = { in->y ? "scatter" : "box", NULL, NULL };
   mi_set(out, "values", mi_list(3, "x", mi_matrix(in->x.x, in->x.n, in->x.m, NULL, mi_strings(in->x.metrics, in->x.m)),
@@ -178,8 +69,8 @@ static mi_node *two_sample (mi_frame_t *f, int ttest) {
   if (ttest && mode == MI_PAIRED && var_equal)
     mi_input_error("var_equal", NULL, "`var_equal` is for two independent groups: a paired t-test has one variance, of the differences.");
 
-  alpha_input_t in;
-  read_input(f, mode == MI_PAIRED ? "subjects" : mode == MI_STRATA ? "strata" : NULL, 1, &in);
+  mi_alpha_input_t in;
+  mi_alpha_input(f, mode == MI_PAIRED ? "subjects" : mode == MI_STRATA ? "strata" : NULL, 1, &in);
   int n = in.x.n, m = in.x.m, G = in.g.n_levels, n_cmp = 1;
   const char *const *lev = in.g.levels;
   const mi_node *contrast = mi_frame_value(f, "contrast");
@@ -342,8 +233,8 @@ static mi_node *run_kruskal (const mi_node *args) {
   if (!pairwise && mi_given(&f, "posthoc"))
     mi_input_error("posthoc", NULL, "`posthoc` is only used with `pairwise = TRUE`.");
 
-  alpha_input_t in;
-  read_input(&f, NULL, 1, &in);
+  mi_alpha_input_t in;
+  mi_alpha_input(&f, NULL, 1, &in);
   int     n = in.x.n, m = in.x.m, G = in.g.n_levels;
   size_t  M = (size_t) m;
   double *cnt = (double *) mi_alloc(M * (size_t) G + 1, sizeof(double)), *sum = (double *) mi_alloc(M * (size_t) G + 1, sizeof(double));
@@ -438,8 +329,8 @@ static mi_node *run_cor (const mi_node *args) {
   int            pearson = strcmp(method, "pearson") == 0;
   if (!pearson && strcmp(method, "spearman") != 0) mi_input_error("method", NULL, "`method` must be 'spearman' or 'pearson'.");
 
-  alpha_input_t in;
-  read_input(&f, NULL, 0, &in);
+  mi_alpha_input_t in;
+  mi_alpha_input(&f, NULL, 0, &in);
   int n = in.x.n, m = in.x.m;
   for (int i = 0; i < n; i++) if (!mi_isfinite(in.y[i])) mi_input_error("groups", NULL, "`groups` must not have infinite values.");
 

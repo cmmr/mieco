@@ -740,7 +740,6 @@ static mi_node *split_stack (const split_t *s, const mi_node *const *tab, const 
     }
     mi_df_add(out, nm, mi_df_stack(tabs, k)->v.list[0]);
   }
-  mi_df_built(out);
   return out;
 }
 
@@ -789,11 +788,11 @@ static void split_p_adjust (const split_t *s, mi_node *tb, const char *family, c
   if (n) memcpy(col->v.d, adj, (size_t) n * sizeof(double));
   if (own) {
     mi_df_add(tb, "p_adjusted", col);
-    mi_df_taken(tb);
     return;
   }
 
-  // After the p-values.
+  // After the p-values. (cbind() makes the table anew.)
+  mi_df_built(tb);
   mi_node *names = mi_node_attr(tb, "names");
   size_t   at    = 0;
   mi_df_add(tb, "p_adjusted", col);
@@ -915,7 +914,9 @@ mi_node *mi_split_run (mi_frame_t *f) {
   memset(&s, 0, sizeof(s));
   s.f = f;
   for (int k = 0; MI_SPLIT_FNS[k].fn; k++) if (strcmp(MI_SPLIT_FNS[k].fn, f->fn) == 0) s.spec = &MI_SPLIT_FNS[k];
-  if (!s.spec || s.spec->more || strcmp(s.spec->main, "tests") != 0)
+  // (Functions whose result is a data frame, their own table.)
+  static const char *const FRAMES[] = { "tests", "power", NULL };
+  if (!s.spec || s.spec->more || !in_words(FRAMES, s.spec->main))
     mi_not_native("split", "mieco's core can't split `%s()` yet: run it on the samples of each level, or use R's mieco.", f->fn);
   const char    *input = s.spec->input;
   const mi_node *x     = mi_frame_value(f, input), *split = mi_frame_value(f, "split");

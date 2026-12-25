@@ -372,6 +372,16 @@ void mi_say_auto (mi_frame_t *f, const char *arg, double shown, const char *why,
   mi_message(&m);
 }
 
+void mi_say_chosen (mi_frame_t *f, const char *arg, const char *line, mi_node *value) {
+  mi_node *keep = step_value(value);
+  if (keep) {
+    if (!f->kept) f->kept_last = 1;
+    f->kept = list_add(f->kept, arg, keep);
+  }
+  mi_message_t m = { line, "mieco_auto", f->caller, arg, value, 0 };
+  mi_message(&m);
+}
+
 const mi_node *mi_frame_value (const mi_frame_t *f, const char *name) {
   for (int a = 0; a < f->n_args; a++)
     if (strcmp(f->table[a].name, name) == 0) return f->value[a];
