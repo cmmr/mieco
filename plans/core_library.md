@@ -239,7 +239,7 @@ Found while making functions native ([core_call.md](core_call.md)):
 
 | R function | Stands before |
 |:--|:--|
-| `stats::hclust()` | done 2026-12-25: `hclust_tree()` ([core_hclust.md](core_hclust.md)), which R's `dist_clust()` takes too. `cross_assoc.r`, `coda_dendrogram.r`, `icamp.r` and `abundance_heatmap.r` still call R's |
+| `stats::hclust()` | done 2026-12-25: `hclust_tree()` ([core_hclust.md](core_hclust.md)), which R's `dist_clust()` takes too. `cross_assoc.r`, `coda_dendrogram.r`, `icamp.r` and `abundance_heatmap.r` take it too since 2026-12-25 (nothing in `R/` calls `stats::hclust()`); before that they called R's |
 | done 2026-12-25 (`mi_cut_tree()`, `frame_taxa.c`): `philr_tree()` (R code that cuts the tree) | `mpd`, `mntd`, `beta_mpd`, `beta_mntd`, their weighted forms and `philr_distance`: nine metrics, and so `alpha_div()` and `beta_div()` |
 | `match.arg()`'s own message | done 2026-12-25: `norm_id()` raises mieco's own |
 | `message()` through `say_auto()` | done 2026-12-25: `mi_message()` |
@@ -1083,3 +1083,9 @@ For the owner; none is settled.
   fewer than 50 differences are not 0, however many the pairs; two samples
   of one value have p = 1 at any size; a formula's `log(0)` stays an
   error. The build tier, 58,653 results; Python, 637.
+- 2026-12-25: **the last four callers of `hclust()`** take the core's
+  ([core_hclust.md](core_hclust.md), "The last four"): no result changed on
+  x86-64 (750 results and 200 heatmaps compared). The core also cuts a
+  tree, gives cophenetic distances and reorders leaves (`hclust_cut.c`,
+  clean room, R's to the bit): nothing in `R/` uses them yet; they are
+  there for the bindings. The build tier, 58,709 results.
