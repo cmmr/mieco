@@ -50,6 +50,7 @@ OBJECTS = \
   composition_barplot.o \
   composition_power.o \
   conditions.o \
+  core_formula.o \
   core_hclust.o \
   core_linalg.o \
   core_math.o \
@@ -242,6 +243,11 @@ OBJECTS = \
   core/feature_lmm.o \
   core/feature_prevalence.o \
   core/fixed_math.o \
+  core/formula_design.o \
+  core/formula_frame.o \
+  core/formula_model.o \
+  core/formula_parse.o \
+  core/formula_terms.o \
   core/frame.o \
   core/frame_inputs.o \
   core/frame_taxa.o \
