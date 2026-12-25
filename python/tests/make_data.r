@@ -186,6 +186,31 @@ da('da_ttest-var_equal',  'da_ttest',    '--groups', 'day', '--var_equal', 'true
 
 
 #------------------------------------------------------------------------------
+# Tables made of tables: norms, rarefying, loads, sums, filters, log ratios, zeros.
+#------------------------------------------------------------------------------
+tab <- function (name, fn, ...) result(name, fn, '--counts', 'gut.tsv', ...)
+for (norm in c('percent', 'clr', 'tmm')) tab(paste0('normalize-', norm), 'normalize', '--norm', norm)
+result('normalize-decimals', 'normalize', '--counts', 'decimals.tsv', '--norm', 'log')
+turned('normalize-turned',   'normalize', 'turned.tsv', norm = 'hellinger')
+tab('rarefy-auto',           'rarefy', '--seed', '3')
+turned('rarefy-turned',      'rarefy', 'turned.tsv', depth = 60L)
+turned('rarefy-coverage',    'rarefy', 'turned.tsv', coverage = 0.9, drop = FALSE)
+tab('qmp_scale',             'qmp_scale',  '--load', 'dose', '--data', 'cohort.tsv')
+tab('qmp_rarefy',            'qmp_rarefy', '--load', 'subject', '--data', 'cohort.tsv', '--seed', '11')
+turned('count_rollup',       'count_rollup', 'turned.tsv', feature_groups = c('b', 'A', 'a', NA, 'b', 'Unassigned', 'A'))
+tab('filter_features',       'filter_features', '--prevalence', '0.75', '--detection', '0.05')
+tab('filter_features-other', 'filter_features', '--prevalence', '20', '--other', 'true')
+tab('filter_features-names', 'filter_features', '--total', '0.1', '--value', 'names')
+tab('percentile_norm',       'percentile_norm', '--groups', 'two', '--control', 'gut', '--batch', 'day', '--data', 'cohort.tsv', '--min_controls', '5')
+tab('alr',                   'alr', '--denominator', 'OTU3')
+tab('ilr',                   'ilr', '--pseudocount', '0.5')
+tab('philr',                 'philr', '--tree', 'tree.nwk')
+tab('philr-weights',         'philr', '--tree', 'tree.nwk', '--part_weights', 'enorm.x.gm.counts', '--ilr_weights', 'blw')
+for (method in c('mult', 'czm', 'gbm', 'sq', 'bl')) tab(paste0('replace_zeros_', method), paste0('replace_zeros_', method))
+tab('replace_zeros',         'replace_zeros', '--method', 'geom')
+
+
+#------------------------------------------------------------------------------
 # Results of other shapes: a table of counts, a matrix with attributes, data
 # frames and lists.
 #------------------------------------------------------------------------------

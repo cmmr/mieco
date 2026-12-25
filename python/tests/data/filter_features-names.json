@@ -1,0 +1,5 @@
+{"mieco_result":1,
+"mieco_version":"0.1.0",
+"fn":"filter_features",
+"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"filter_features","inputs":{"counts":{"file":"gut.tsv","samples":"rows","md5":"97a226e6d9144faa37b057c6891828e2"}},"args":{"total":0.1,"value":"names"}},
+"value":{"type":"string","values":["OTU1","OTU3","OTU4","OTU5","OTU6","OTU7"]}}
