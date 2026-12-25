@@ -197,6 +197,7 @@ OBJECTS = \
   core/call_beta.o \
   core/call_clust.o \
   core/call_da_tests.o \
+  core/call_letters.o \
   core/call_text.o \
   core/capda.o \
   core/cca.o \

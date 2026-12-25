@@ -288,6 +288,10 @@ static int step_is_default (const mi_node *x, const mi_arg_t *a) {
   return 0;
 }
 
+// Whether the function reads a result of several levels: SPLIT_READERS
+// (R/split.r), those of them that are here.
+static int reads_split (const char *fn) { return strcmp(fn, "pairwise_letters") == 0; }
+
 void mi_frame_begin (mi_frame_t *f, const char *fn, const mi_node *args) {
   
   memset(f, 0, sizeof(*f));
@@ -330,7 +334,7 @@ void mi_frame_begin (mi_frame_t *f, const char *fn, const mi_node *args) {
     
     const mi_node *info = mieco_of(val);
     if (info) {
-      if (has_string(mi_node_get(info, "kind"), "split")) stop_split(val, arg->name);
+      if (has_string(mi_node_get(info, "kind"), "split") && !reads_split(fn)) stop_split(val, arg->name);
       const mi_node *history = mi_node_get(info, "history");
       if (history && !history->n) history = NULL;
       if (first) {

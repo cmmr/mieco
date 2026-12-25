@@ -657,7 +657,7 @@ cld_group_order <- function (t, rank_by, decreasing) {
   v <- if (is.list(rank_by)) {
          unname(rank_by$values[t$groups])
        } else {
-         f <- if (rank_by == 'mean') mean else stats::median
+         f <- if (rank_by == 'mean') core_mean else core_median
          y <- t$values$y
          g <- t$values$g
          vapply(t$groups, function (grp) {

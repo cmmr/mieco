@@ -20,6 +20,7 @@ call_alpha_tests.c
 call_beta.c
 call_clust.c
 call_da_tests.c
+call_letters.c
 call_text.c
 capda.c
 cca.c
