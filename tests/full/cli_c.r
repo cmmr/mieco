@@ -187,10 +187,11 @@ cli_cases <- function () {
   t   <- c('--tree', 'tree.nwk')
   all <- c('--out', 'new.tsv', '--result', 'new.json', '--call', 'newcall.json')
   # (The native functions that the program in C runs: not yet those of the
-  # samples' metadata. data-raw/cli_schema.r has the same rule.)
+  # samples' metadata, or of another function's result. data-raw/cli_schema.r has the same rule.)
   c_fns <- Filter(function (fn) {
     entry <- schema_entry(fn)
-    is.null(cli_selector(fn)) && is.null(entry$split) && is.null(entry$plot) && !'data' %in% names(entry$params)
+    takes <- vapply(entry$params, `[[`, '', 'name')
+    is.null(cli_selector(fn)) && is.null(entry$split) && is.null(entry$plot) && !'data' %in% takes && 'counts' %in% takes
   }, native_functions())
   tree_fns <- Filter(function (fn) 'tree' %in% names(cli_specs(fn)), c_fns)
 

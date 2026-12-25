@@ -114,7 +114,7 @@ agree(turned, groups = 'gap', data = meta, margin = 2, split = 'block', norm = '
 for (m in 1:2) for (split in list(NULL, 'block')) for (zeros in list(NULL, 'czm')) {
   args <- list(groups = 'gap', data = meta, margin = m, split = split, norm = 'percent', zeros = zeros)
   mine <- if (m == 1L) X else t(X)
-  expect_identical(do.call(native_call, c(list('da_ttest', counts = structure(t(mine), .margin = 3L - m)), args)), do.call(da_ttest, c(list(mine), args)), info = paste(m, split, zeros))
+  expect_identical(suppressWarnings(do.call(native_call, c(list('da_ttest', counts = structure(t(mine), .margin = 3L - m)), args))), suppressWarnings(do.call(da_ttest, c(list(mine), args))), info = paste(m, split, zeros))
 }
 
 # An object's table, and its metadata.

@@ -13,12 +13,14 @@ cli_schema_c <- function () {
   ns    <- asNamespace('mieco')
   said_of <- ns$MSG_LABELS
   # The functions the program runs: the native ones, but those that take
-  # the samples' metadata (or split, or draw), which it has no reader for
-  # yet (plans/cli_native.md, the second stage). It refuses those as it
+  # the samples' metadata (or split, or draw), or another function's result,
+  # which it has no reader for yet (plans/cli_native.md, the second stage).
+  # It refuses those as it
   # does a function that is not native, with the R program's name.
   fns   <- Filter(function (fn) {
     entry <- ns$schema_entry(fn)
-    is.null(ns$cli_selector(fn)) && is.null(entry$split) && is.null(entry$plot) && !'data' %in% names(entry$params)
+    takes <- vapply(entry$params, `[[`, '', 'name')
+    is.null(ns$cli_selector(fn)) && is.null(entry$split) && is.null(entry$plot) && !'data' %in% takes && 'counts' %in% takes
   }, ns$native_functions())
   str   <- function (x) if (is.null(x) || is.na(x)) 'NULL' else
     paste0('"', gsub('\n', '\\n', gsub('"', '\\"', gsub('\\', '\\\\', enc2utf8(x), fixed = TRUE), fixed = TRUE), fixed = TRUE), '"')
