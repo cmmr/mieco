@@ -157,6 +157,11 @@ static mi_node *square_root (mi_node *d) {
   for (size_t k = 0; k < d->n; k++) {
     double x = d->v.d[k];
     if (x < 0) invalid = 1;
+    // (A missing distance stays as it is, NA or NaN, as R's sqrt() leaves
+    // it: the C library's own may give another NaN for it, and that of
+    // Windows before UCRT does, which made NaN of the NA of a pair not
+    // asked for.)
+    if (mi_isnan(x)) continue;
     d->v.d[k] = sqrt(x);
   }
   if (invalid) mi_warning("NaNs produced");

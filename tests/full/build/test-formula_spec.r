@@ -14,7 +14,7 @@
   # and R-devel words one error of contrasts anew: there the file is not
   # stale, only from elsewhere. The C written from it has its own tests.
   if (Sys.info()[['sysname']] != 'Linux' || getRversion() >= '4.7.0')
-    tinytest::exit_file('formula_spec.json is compared with R on Linux, up to R 4.6')
+    exit_file('formula_spec.json is compared with R on Linux, up to R 4.6')
 
   source('../formula_spec.r', local = TRUE)
 

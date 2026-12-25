@@ -118,9 +118,10 @@ d_same('phyper',  grid(-1:8, c(0, 3, 7), c(0, 4, 20), c(0, 1, 5, 12, 40)))
 d_same('phyper',  grid(c(0, 10, 45, 50, 55, 80), 100, c(100, 900), c(30, 100)))
 d_same('pcauchy', grid(c(-Inf, -1e10, -2, -1, -0.3, 0, 0.7, 1, 5, 1e20, Inf), c(0, 1), c(1, 3)))
 d_same('dchisq',  grid(c(-1, 0, 1e-5, 0.4, 3, 40, 900, Inf), c(0, 1, 2, 5, 60, 800)))
-# (R 4.6's own pwilcox() gives chances below 0 for some of these; R before
-# and after gives 41/66 here, as the core does everywhere.)
-if (abs(stats::pwilcox(11, 2, 10) - 41 / 66) < 1e-14) d_same('pwilcox', grid(c(-1, 0:12, 24, 25, 200), c(1, 2, 5, 11), c(1, 4, 10, 30)))
+# (R 4.6's own pwilcox() is wrong where one call has several sizes, with
+# chances below 0 among them: plans/core_wilcoxon.md. The core gives 41/66
+# here everywhere, as R before and after does.)
+if (getRversion() < '4.6.0' || getRversion() >= '4.7.0') d_same('pwilcox', grid(c(-1, 0:12, 24, 25, 200), c(1, 2, 5, 11), c(1, 4, 10, 30)))
 expect_equal(core_dist('pwilcox', list(11, 2, 10)), 41 / 66, tolerance = 1e-14)
 expect_equal(core_dist('pspearman', list(0:42, 5)) , {
   s <- apply(expand.grid(1:5, 1:5, 1:5, 1:5, 1:5), 1, function (r) if (anyDuplicated(r)) NA else sum((r - 1:5)^2))

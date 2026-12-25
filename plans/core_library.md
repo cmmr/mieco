@@ -1049,3 +1049,18 @@ For the owner; none is settled.
   `log(0)`, `1/0` or `log(-1)` in a formula is now an error that names
   the call.
   On the two together: the build tier, 58,124 results; Python, 637.
+- 2026-12-25: three more from GitHub's runs:
+  - **Windows with R 3.6, at last:** the old C runtime's `sqrt()` gives
+    its own NaN for a NaN, so the NA of a pair not asked for became NaN
+    in the three native distances that take a root at the end
+    (`hellinger`, `jensen`, `matusita`); R's `sqrt()` keeps it.
+    `square_root()` leaves a missing value alone. (The NA constant and
+    `isfinite()` were not it, but are the safer for having been
+    changed.) **A rule:** no C library function is given a missing
+    value whose kind must survive.
+  - `exit_file()` in a test must be called bare: `tinytest::exit_file()`
+    does not leave the file, so the formulas' vectors were still compared
+    on Windows and with R-devel.
+  - R 4.6's `pwilcox()` is wrong only where one call has several sizes,
+    which a call of one size could not show: the comparison with it is
+    left out for 4.6.x by its version.
