@@ -167,16 +167,15 @@ and rewrites `src/core/SOURCES` and both Makevars' lists of objects.
   objects, are glue). `em->sample_names` is the binding's own handle for
   the samples' names (R's: the character vector): only glue reads it.
 - **R's maths library** (`Rmath.h`: `pt()`, `lgammafn()`, ...) is not
-  the core's, but a kernel may call it through the binding: `mi_pt()`
-  for `pt()`, with the same arguments (`mi_math_t` in `mieco_core.h`
-  lists them; add one there, in `runtime.c` and in `src/r_hooks.c` if a
-  file needs another). In R no digit changes. Outside R a call is an
-  error until stage "Distributions" writes the functions; whether R
-  then takes the core's or keeps its own is the owner's decision on
-  last digits, and is one line of `src/r_hooks.c`. R's sorting
-  utilities (`R_rsort()`, `rPsort()`, ...) have no hook: keep the call
-  in the glue, or leave that function in `src/` and say so.
-  `special.h` and `fixed_math.h` are the core's.
+  the core's; the core has its own of each function a kernel has needed,
+  and more (`src/core/dist.h`): `mi_pt()` for `pt()`, with the same
+  arguments (but `mi_psignrank()` takes scratch). They have no state and
+  raise no errors, so worker threads may call them. The numbers differ
+  from R's in the last digits: see "Distributions". One that is missing is
+  written there, from the mathematics, never from R's source. Sorting:
+  `sort_values()` for `R_rsort()` and for `R_qsort()` of plain values,
+  `select_kth()` for `rPsort()` (`select.h`). `mi_p_adjust()` is
+  `p.adjust()`. `special.h` and `fixed_math.h` are the core's.
 - **A kernel's own header.** Declarations that only a file's kernel and
   its glue share go in `src/core/<name>.h`, which both include, not in
   `mieco_core.h`: files split at the same time then don't meet there.
@@ -193,40 +192,43 @@ and rewrites `src/core/SOURCES` and both Makevars' lists of objects.
 
 The one list of what has to be written anew (R's own code is GPL, so
 none of it may be copied) before the core stands without R. Keep it
-current: a hook added to `mi_math_t`, a call left in glue, or an R
-function found in the way of a native function goes here.
+current: a call left in glue, or an R function found in the way of a
+native function goes here.
 
-### 1. R's maths library, called by kernels through `mi_math_t`
+### 1. R's maths library: done (2026-12-25)
 
-In R these are R's own, so no digit moves. Outside R each is an error
-until it is written (stage "Distributions"), and a native function that
-needs one is not offered (`NEEDS_MATH` in `src/core/call.c`).
+Every kernel in every binding calls the core's own functions
+(`src/core/dist.h`), and the hook table (`mi_math_t`, `NEEDS_MATH`) is
+gone. "Distributions" says what each was written from and how accurate it
+is.
 
-| Function | Kernels that call it | |
+| Function | Kernels that call it |
+|:--|:--|
+| `mi_lgammafn` | alpha_div (`brillouin`), beta_div, dmm |
+| `mi_pt`, `mi_qt` | dirmult, dirmult_lm |
+| `mi_pf`, `mi_df` (F density) | ancom (`pf`), ebayes |
+| `mi_pchisq` | ancom |
+| `mi_pbeta`, `mi_pgamma`, `mi_qgamma` | edger_disp |
+| `mi_pnbinom_mu`, `mi_qnbinom_mu` | batch_combat_seq |
+| `mi_dnorm`, `mi_plogis` | metagenomeseq (from worker threads) |
+| `mi_pnorm`, `mi_qnorm`, `mi_qchisq`, `mi_qf`, `mi_qbeta`, `mi_pnbinom`, `mi_qnbinom`, `mi_psignrank`, `mi_digamma`, `mi_trigamma`, `mi_choose`, `mi_lchoose` | none yet: for part 4 |
+
+### 2. R's routines called from glue, around a kernel
+
+| What | Where | |
 |:--|:--|:--|
-| `lgammafn` | alpha_div (`brillouin`), beta_div, dmm | `special.h`'s `sp_lgamma()` is to 1e-15, not R's last bit |
-| `pt`, `qt` | dirmult, dirmult_lm | |
-| `pf` | ancom, ebayes | |
-| `df` (F density) | ebayes | |
-| `pchisq` | ancom | |
-| `pbeta`, `pgamma`, `qgamma` | edger_disp | |
-| `pnbinom`, `qnbinom`, `pnbinom_mu`, `qnbinom_mu` | batch_combat_seq | |
-| `dnorm` | metagenomeseq | |
-| `plogis` | metagenomeseq, **from worker threads** | write first: a thread can't raise the error |
-| `digamma`, `trigamma`, `choose` | corncob | `special.h` has `sp_digamma()`, `sp_trigamma()` |
-| `lchoose` | rarefaction_curve | |
-| `psignrank` | none now (hooked, unused) | |
-
-### 2. R's routines still called from glue, around a kernel
-
-| What | Where | Needed outside R |
-|:--|:--|:--|
-| `R_rsort()` | `src/secom.c` | a sort of doubles with R's place for NA |
-| `R_qsort()` | `src/nmds.c`, between two kernel calls | the same order for ties |
+| `R_rsort()` | `src/secom.c` | done: `sort_values()` (`select.h`) |
+| `R_qsort()` | `src/nmds.c` | done: `sort_values()`. It sorted values alone, with none missing, so the order of ties can't be seen |
+| `eval()` of `p.adjust()` | `src/dirmult_lm.c` | done: `mi_p_adjust()` (`p_adjust.c`), in the kernel |
 | `errorcall()` (an error with no call) | `src/proportionality.c`, `src/ancom.c`, `src/ancombc.c` | the check itself, made by each binding |
-| A call back into R (`eval()`) for p-value adjustment | `src/dirmult_lm.c` | `p.adjust()`'s methods in C |
 
-Done already, for the record: `rPsort()` (`select_kth()`), `R_isort()`
+`sort_values()` was compared with `R_rsort()` and `R_qsort()` on 5,000
+arrays, and `mi_p_adjust()` with `p.adjust()` on 60,000 (every method, `n`
+given or not, ties, zeros, missing values): the same bits. In 'BY', R adds
+1 + 1/2 + ... + 1/n in long doubles; `mi_p_adjust()` rounds each sum as
+x86's do, on every platform.
+
+Done earlier, for the record: `rPsort()` (`select_kth()`), `R_isort()`
 (`qsort()`), `vmaxget()` / `vmaxset()` (`mi_mark()` / `mi_release()`).
 
 ### 3. R functions that stand before a native function
@@ -244,8 +246,10 @@ Found while making functions native ([core_call.md](core_call.md)):
 ### 4. R's statistics used by the R code itself
 
 Not in any kernel: the R half of the package, counted on 2026-12-24
-("What was measured"). These are what stages "Distributions", "Formulas"
-and the methods must provide before those functions can be native.
+("What was measured"). These are what stage "Formulas" and the methods
+must provide before those functions can be native. The core now has
+`p.adjust()` and every distribution function in this table; the R code
+still calls R's.
 
 | What | Calls in `R/` |
 |:--|:--|
@@ -289,7 +293,7 @@ Counts are of lines that are neither blank nor comments.
 | `PROTECT`, `SEXP` arguments and results | every entry point | Plain structs; the `SEXP` code moves to the R binding |
 | `NA_REAL`, `ISNAN`, `R_FINITE`, ... | about 800 uses | Macros of the same meaning (`NA_REAL` is one NaN payload, `NA_INTEGER` is `INT_MIN`) |
 | `R_CheckUserInterrupt()` | 55 calls, 35 files | A callback the binding sets |
-| R's maths library (`pt`, `qt`, `pf`, `lgammafn`, `psignrank`, `pnbinom`, ...) | 24 calls, 14 files | mieco's own functions: see "Distributions" |
+| R's maths library (`pt`, `qt`, `pf`, `lgammafn`, `psignrank`, `pnbinom`, ...) | 24 calls, 14 files | mieco's own functions (done): see "Distributions" |
 
 **What is done in R, and so is not in the library at all:**
 
@@ -417,20 +421,72 @@ int mieco_bray_curtis(mieco_ctx *ctx, const mieco_table *counts,
 
 ### Distributions
 
-Don't link R's standalone `libRmath`: it is GPL, and mieco is MIT (see
-"Licensing" in the README). The core needs its own `pnorm`, `qnorm`, `pt`,
-`qt`, `pchisq`, `qchisq`, `pf`, `qf`, `pbeta`, `pgamma`, `qgamma`,
-`pnbinom`, `qnbinom`, `psignrank` and `lgamma`, beside `special.h`'s
-digamma family. Sources that may be ported: Cephes as SciPy ships it
-(BSD-3), Boost.Math (BSL-1.0, which the README's list would need to
-admit), or the papers (AS 241 for `qnorm`, Didonato & Morris for the
-incomplete beta and gamma).
+R's standalone `libRmath` is GPL, and mieco is MIT (see "Licensing" in the
+README), so the core has its own (2026-12-25), **used by every binding, R's
+included**, so that all give the same numbers. Boost.Math was not needed.
 
-**This changes results in the last digits** wherever R's function is used
-now, and p-values near 1e-300 are where implementations differ most. Each
-function needs a fixture from R over its whole range, tails included
-(`lower.tail = FALSE`, `log.p = TRUE`), and the tolerance decided before
-the first is written.
+**What they were written from.** No code was ported, so there is nothing
+to add to `inst/COPYRIGHTS`; each file's header names its formulas. R's
+source, GSL's and the ACM's algorithms were not read; R was run, for test
+values.
+
+| File | Functions | From |
+|:--|:--|:--|
+| `dist_dd.h`, `dist_dd.c` | sums of two doubles, their logarithm and log-gamma | Dekker (1971), Knuth; Tang (1990) for a table of logarithms; Stirling's series (A&S 6.1.41) |
+| `dist_normal.c` | `pnorm`, `dnorm`, `plogis`, `qnorm` | one Chebyshev series over the whole tail, as Shepherd and Laframboise (1981), with our own coefficients; Wichura (1988), AS 241, coefficients from the paper |
+| `dist_gamma.c` | `pgamma`, `qgamma`, `pchisq`, `qchisq` | A&S 6.5.29 and 6.5.31; for shapes from 60 on, Gauss-Legendre quadrature of the integral in log(x) |
+| `dist_beta.c` | `pbeta`, `qbeta`, `pt`, `qt`, `pf`, `qf`, `df` | A&S 26.5.4; Didonato and Morris's (1992) continued fraction, from the paper; the same quadrature, in the log odds |
+| `dist_discrete.c` | `pnbinom`, `qnbinom`, `_mu`, `psignrank` | A&S 26.5.26 and 26.4.21; Wilcoxon's recursion |
+| `special_gamma.c` | `lgammafn`, `digamma`, `trigamma`, `choose`, `lchoose` | A&S 6.1.17, 6.1.33, 6.3.18, 6.4.12 |
+| `dist_tables.c` | the constants | `data-raw/dist_tables.py`, with mpmath |
+
+**Why two doubles:** a p-value of 1e-300 is exp(-690), and a double holds
+690 to 1e-13 only. The exponent of every density is a sum of two doubles,
+so a tail keeps its digits however far out it is. No `long double`; no
+fused multiply-adds.
+
+**Accuracy**, against exact values in ball arithmetic (python-flint:
+`data-raw/expected/core_math.py`, and about 20,000 random arguments during
+the work): tails, densities and quantiles are within 25 units in the last
+place (6e-15), and within 1 on average, for shapes and degrees of freedom
+from 1e-8 to 1e6 (13 units at 1e15), and probabilities to 1e-290, plain or
+as logarithms. The largest errors are where a shape is below 2 and the
+other end's mean is near 1.5 (the continued fraction's slowest corner).
+`digamma()` and `lgamma()` of negative arguments lose digits next to their
+zeros there, as R's do.
+
+**Against R 4.3.3** (4.5.2 is the same in all of this). Where they differ
+by more than a few units, every case checked was R's error:
+
+| Function | Largest difference | Where |
+|:--|:--|:--|
+| `pnorm`, `dnorm`, `plogis`, `psignrank`, `trigamma` (x > 0), `lchoose` | 1e-14 | |
+| `lgamma`, `digamma`, `trigamma` | 3e-12, 3e-11, 5e-10 | next to a zero or a pole, among 200,000 arguments; `digamma` below 0, 5e-9; elsewhere 1e-14 |
+| `choose` | 2e-13 | k from 30 on |
+| `pgamma`, `pchisq`, `pt`, `pf`, `pbeta`, `pnbinom`, shapes to 100 | 2e-13 | probabilities near 1e-250; 2e-14 near 1e-50 |
+| the same, shapes to 10,000 | 1e-12 | the same; `pt` with 1e4 to 1e12 df, 1.3e-13 |
+| `pbeta`, `pf` below about 1e-250 | **all digits** | `pf(84.3884, 50.2726, 814.823, lower.tail = FALSE)` is 3.007e-286; R says 4.575e-286, and 0 for others |
+| `df` | 2e-12 | shapes to 10,000; 7e-12 for logarithms near 0 |
+| `qnorm`, `qnbinom` | 1e-14, none | |
+| `qgamma`, `qchisq` | 3e-9 | upper tails near 1e-14 with a small shape; else 2e-13 |
+| `qbeta`, `qt`, `qf` | **all digits** | `qt()` with fewer than 2 df below about 1e-15, `qf()` and `qbeta()` with a shape below 1 or a tiny p: `qt(1.94407e-247, 1.00527)` is -8.39e244, R's -9.85e244. With shapes above 1 and p from 0.01 to 0.99, 1e-11 |
+
+Special values are R's (test-core_math.r has 12 values of every argument,
+in every combination), but for a few where R's answer isn't the limit: a
+gamma of infinite shape (R: NaN for some x), `df(Inf, ...)` with few df
+(NaN), `qt(0.5, ...)` for some df (3e-16).
+
+**Tested** at 2e-14 against the exact values (and R's, where those are
+within 1e-14 of them) in `src/core/tests/test_core.c`, on every platform
+without R, and in the validation tier; against R at 1e-12 in the build
+tier, and in the validation tier at 1e-12 (shapes to 100) and 5e-12 (to
+10,000) for probabilities above 1e-200.
+
+**Speed:** 2 to 5 times R's time per call (`pt()` 0.5 microseconds, R's
+0.13; `qt()` 2 to 2.7, R's 0.3 to 0.5). `dirmult_ttest()` on 1,000 features
+takes a tenth more; `edger_exact()` 0.35 s for 0.23. `pt()` and `qt()` can
+now be called from worker threads, which `dirmult.c` and `dirmult_lm.c`
+don't do yet.
 
 ### Formulas
 
@@ -647,9 +703,8 @@ and to phyloseq and its like, and anything a stage has not reached.
 
 For the owner; none is settled.
 
-- **Is the last digit of a p-value allowed to change** when R's
-  distribution functions give way to the core's? If not, stage 3 stops
-  at the functions whose R is only `p.adjust()` and matrix algebra.
+- *(Settled 2026-12-25)* **The last digit of a p-value may change:** every
+  binding uses the core's distribution functions.
 - **Function calls inside formulas:** an error everywhere, or kept in R
   alone?
 - **Python's reason to exist.** Many methods were ported *from* Python
@@ -668,8 +723,6 @@ For the owner; none is settled.
 - **BIOM in the CLI:** HDF5 is a dependency the core must not have.
   Read it in the CLI alone (linked only there), or convert before
   mieco, in each wrapper?
-- **Boost.Math's licence** (BSL-1.0) is permissive but not on the
-  README's list.
 - **Size.** Stages 1 and 2 touch every C file but change little in each.
   Stages 3 to 7 rewrite a large part of 61,000 lines of R in C, under the
   rule that results match the references to 1e-10. During that time new
@@ -801,3 +854,21 @@ For the owner; none is settled.
   **So: a split is not checked until R CMD check has run on Windows.**
   The Python workflow's first run passed everywhere, Windows wheel
   (MinGW-w64 UCRT) included.
+- 2026-12-25: **the core's own distribution functions, p.adjust() and
+  sort**, used by R too ("Distributions", and parts 1 and 2 of "What the
+  core still takes from R"). `brillouin()` is in every binding. Of the 372
+  probe results of `test-regression.r`, 6 changed at all:
+  `edger_exact()`'s p-values by up to 5e-12, and `brillouin()`, `dmm()`,
+  `dirmult_ttest()` and `dirmult_lm()` in the last bit or two. On
+  simulated tables (12 to 200 samples, mean counts of 3 to 3,000):
+  `ancom()`, `combat_seq()`, `dmm()` (its starts and types), `edger_lrt()`,
+  the limma ports and `metagenomeseq_zig()` the same bits; `dirmult_ttest()`,
+  `metagenomeseq()` and `edger()` within 5e-12. **`edger_exact()` can move
+  more**: edgeR finds its common dispersion with an optimizer that stops
+  at 1e-6, on pseudo-counts made with `qgamma()`, so differences of 1e-13
+  in those moved the dispersion by 1e-9, and p-values near 1e-50 by up to
+  8e-8 of themselves (200 samples of 3,000 counts per feature). The core's
+  test passes on x86-64 (gcc, clang, the sanitizers), on aarch64 under
+  QEMU and as a MinGW-w64 program under Wine, with the same largest error
+  on each. (Wine and QEMU both install with `apt`, so a split can be tried
+  on both before GitHub does: run Wine with `env -i`.)

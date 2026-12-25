@@ -643,7 +643,8 @@ the environment variable `MIECO_TESTS` says how far:
 `tests/full/` also holds what both of its tiers share: `helper.r` (sourced
 by the runner), the fixtures `expected/<name>.rds`, and the probe tables
 `schema_probes.r`, `schema_needs.r`, `cli_probes.r` and `regression.r`,
-`alpha_gam_mgcv.r` (mgcv's own fits of `alpha_gam()`'s cases), and
+`alpha_gam_mgcv.r` (mgcv's own fits of `alpha_gam()`'s cases),
+`core_math.r` (the core's distribution functions beside R's), and
 `schema_json.r` (what writes `inst/schema/schema.json`). A test
 reads them as `'../expected/<name>.rds'` and
 `source('../schema_probes.r')`.
