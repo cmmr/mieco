@@ -12,6 +12,7 @@ sparse <- function (x) {
   at <- which(is.na(x) | x != 0, arr.ind = TRUE)
   Matrix::sparseMatrix(at[, 1L], at[, 2L], x = as.double(x[at]), dims = dim(x), dimnames = if (is.null(dimnames(x))) list(NULL, NULL) else dimnames(x))
 }
+forms <- c(if (requireNamespace('Matrix', quietly = TRUE)) c('dgC', 'dgT'), if (requireNamespace('slam', quietly = TRUE)) 'slam', rep('base', 3L))
 norms <- c('none', 'percent', 'chord', 'hellinger', 'binary', 'clr', 'rclr', 'log', 'css', 'tmm', 'rle', 'rle_poscounts', 'gmpr')
 
 random_call <- function () {
@@ -41,7 +42,7 @@ random_call <- function () {
   if (runif(1) < 0.4) x[seq_len(n %/% 2), seq_len(D %/% 2)] <- 0
 
   # (Of a sparse table that stores nothing, base R's range() warns.)
-  form <- pick(c('dgC', 'dgT', 'slam', 'base', 'base', 'base'))
+  form <- pick(forms)
   if (form != 'base') x[, D] <- pmax(x[, D], 1)
 
   fn   <- pick(c('da_wilcoxon', 'da_ttest'))
