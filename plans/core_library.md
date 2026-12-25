@@ -237,7 +237,7 @@ Found while making functions native ([core_call.md](core_call.md)):
 
 | R function | Stands before |
 |:--|:--|
-| `stats::hclust()` | `clust` of every beta metric and UniFrac (other values of `clust` are "not native") |
+| `stats::hclust()` | done 2026-12-25: `hclust_tree()` ([core_hclust.md](core_hclust.md)), which R's `dist_clust()` takes too. `cross_assoc.r`, `coda_dendrogram.r`, `icamp.r` and `abundance_heatmap.r` still call R's |
 | `philr_tree()` (R code that cuts the tree, with a dozen messages of its own) | `mpd`, `mntd`, `beta_mpd`, `beta_mntd`, their weighted forms and `philr_distance`: nine metrics, and so `alpha_div()` and `beta_div()` |
 | `match.arg()`'s own message | done 2026-12-25: `norm_id()` raises mieco's own |
 | `message()` through `say_auto()` | done 2026-12-25: `mi_message()` |
@@ -904,3 +904,32 @@ For the owner; none is settled.
   **A rule for what follows:** whatever a kernel writes as text, and
   whatever it computes with `exp()`, `log()` or `pow()` in an iteration,
   is not the same on every machine until GitHub has said so.
+- 2026-12-25: **the owner's word: every function the core needs, ported
+  where the licence allows and written clean-room where not.** Six
+  workers; merged so far:
+  - **Formulas, team A of two** ([formula_spec.md](formula_spec.md)):
+    R's formulas, model frames and design matrices specified from
+    documentation and outputs alone, with 2,022 vectors. Team B writes
+    the C from that document only.
+  - **Clustering** ([core_hclust.md](core_hclust.md)): a modified port
+    of fastcluster (BSD-2). `stats::hclust()`'s tree to the bit on
+    x86-64 (804,112 random trees), in half its time. `clust` is native
+    in every binding, and R's `dist_clust()` takes it. On Arm, R's own
+    `hclust()` rounds otherwise: tied samples may come in another order
+    than before there.
+  - **Statistics** ([core_stats.md](core_stats.md)): sums, means,
+    variances, medians, quantiles, ranks, orders, correlations and the
+    classical tests, clean-room. **The core adds as R does on x86, on
+    every platform** (`ext80.h` does the 64-bit arithmetic in integers
+    where the processor can't): the worker's recommendation, built, and
+    the owner's to confirm. Six R functions take them with no bit
+    changed. Its survey: mieco's R code never calls `wilcox.test()`,
+    `cor.test()`, `kruskal.test()` or `fisher.test()`; it makes p-values
+    in R from its kernels' statistics.
+  - **Platforms:** `mi_isnan()` and `mi_isfinite()` read the bits (the
+    toolchain of R 3.6 on Windows called finite distances not finite).
+    A guarded call sets the x87 to 64 bits and puts it back
+    (`standalone.c`): python.exe on Windows starts with 53, so the
+    kernels that add in long doubles would differ from R there.
+  Still out: tree metrics and dispatch, linear algebra and fits, and
+  the formulas' team B.

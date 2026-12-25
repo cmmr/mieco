@@ -438,6 +438,11 @@ extension module. Layout as in core_library.md: `pyproject.toml` and
   1e15 (112,000 values tried), and the same in every binding beyond.
   `ace()` no longer writes before its array for a negative count (NaN for
   that sample), nor casts a count of 2^31 to int.
+- 2026-12-25: **`clust` is native** (the eight linkages and `'pcoa'`:
+  [core_hclust.md](core_hclust.md)); what earlier entries and "The
+  frame, as built" say of `mi_not_native()` for `clust` is history. The
+  one difference: an error for infinite distances names the first sample
+  natively and all of them in R.
 
 
 ## Python, as built

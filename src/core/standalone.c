@@ -154,9 +154,36 @@ static MI_THREAD_LOCAL char last_sample[256];
 static MI_THREAD_LOCAL int  last_has_arg = 0, last_has_sample = 0;
 static MI_THREAD_LOCAL const char *last_class = NULL;
 
+// The x87's precision during a call: 64 bits of mantissa, as R's process
+// has everywhere and as Linux gives every program. A program that Windows
+// started without MinGW's own start-up code (python.exe) has 53, and the
+// kernels that add in long doubles would then give other last bits there
+// than they give R, and on its own thread than on the pool's. Set as a call
+// begins and put back as it ends; the pool's threads take the caller's
+// (parallel.c).
+#if (defined(__i386__) || defined(__x86_64__)) && (defined(__GNUC__) || defined(__clang__))
+#  define MI_X87 1
+static unsigned short x87_saved;
+
+static void x87_extended (void) {
+  unsigned short cw;
+  __asm__ __volatile__ ("fnstcw %0" : "=m" (cw));
+  x87_saved = cw;
+  cw |= 0x0300;
+  __asm__ __volatile__ ("fldcw %0" : : "m" (cw));
+}
+
+static void x87_restore (void) {
+  __asm__ __volatile__ ("fldcw %0" : : "m" (x87_saved));
+}
+#endif
+
 jmp_buf *mi_begin (void) {
   #ifdef HAVE_PTHREAD
     pthread_mutex_lock(&call_lock);
+  #endif
+  #ifdef MI_X87
+    x87_extended();
   #endif
   mi_default_hooks(&own_hooks);
   call_active     = 1;
@@ -181,6 +208,9 @@ int mi_end (void) {
   free_all();     // safe_malloc()'s, if an error left any
   arena_free();
   call_active = 0;
+  #ifdef MI_X87
+    x87_restore();
+  #endif
   #ifdef HAVE_PTHREAD
     pthread_mutex_unlock(&call_lock);
   #endif

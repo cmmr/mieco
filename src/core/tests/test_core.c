@@ -32,6 +32,34 @@ static int n_fail = 0;
 // Guarded calls.
 //======================================================
 
+// Inside a call the x87 keeps 64 bits, whatever the caller had; after it,
+// what the caller had.
+#if (defined(__i386__) || defined(__x86_64__)) && (defined(__GNUC__) || defined(__clang__))
+static unsigned short x87_cw (void) {
+  unsigned short cw;
+  __asm__ __volatile__ ("fnstcw %0" : "=m" (cw));
+  return cw;
+}
+
+static int call_x87 (unsigned short *inside) {
+  if (MI_GUARD()) {
+    *inside = x87_cw();
+  }
+  return mi_end();
+}
+
+static void test_x87 (void) {
+  unsigned short before = x87_cw(), narrow = (unsigned short) ((before & ~0x0300) | 0x0200), inside = 0;
+  __asm__ __volatile__ ("fldcw %0" : : "m" (narrow));        // 53 bits, as python.exe has
+  CHECK(call_x87(&inside) == MI_OK);
+  CHECK((inside & 0x0300) == 0x0300);
+  CHECK(x87_cw() == narrow);
+  __asm__ __volatile__ ("fldcw %0" : : "m" (before));
+}
+#else
+static void test_x87 (void) {}
+#endif
+
 static int call_ok (double **out) {
   if (MI_GUARD()) {
     double *x = (double *) mi_alloc(1000, sizeof(double));
@@ -1048,6 +1076,7 @@ static void test_hclust (void) {
 
 int main (void) {
   test_guard();
+  test_x87();
   test_na();
   test_pool();
   test_kernels();
