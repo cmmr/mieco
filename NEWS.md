@@ -4233,6 +4233,16 @@
   In the far tails (p-values near 1e-250 and below) the new ones are the more
   accurate.
 
+* `clust` (of `beta_div()`, its metric functions and the other functions that
+  return a distance matrix) and the clustered heatmap of a distance matrix
+  now use mieco's own hierarchical clustering, not R's, so that every binding
+  gives the same order. It is `stats::hclust()`'s, tied distances
+  included, on x86-64 computers, in about half the time. On Arm (Apple
+  silicon), where R's own `hclust()` rounds differently from x86-64's, the
+  order of samples whose distances tie may differ from earlier builds, and is
+  now the same as elsewhere. Distances above 1e300, for which `hclust()`
+  returned an order with samples missing, are clustered, or are an error.
+
 * Fixed `ace()`, which wrote outside its memory for a table with a negative
   value, and could crash R for a count of 2^31 or more. A sample with a
   negative or missing value now has an estimate of `NaN`.

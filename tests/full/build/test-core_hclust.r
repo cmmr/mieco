@@ -54,3 +54,7 @@ expect_error(hc_core(hc_dist(c(1, Inf, 2)), 'single'), 'missing or infinite')
 expect_error(hc_core(hc_dist(c(1e200, 1e200, 1e200)), 'ward.D2'), 'too large to cluster')
 expect_error(hc_core(hc_dist(1:3), 'ward'), 'invalid clustering method ward')
 expect_identical(hc_core(hc_dist(c(2e300, 1e300, 3e300)), 'complete')$order, c(2L, 1L, 3L))
+
+# dist_clust_order(), in R, takes it: also distances that are whole numbers.
+expect_identical(dist_clust_order(structure(as.integer(cases$some), Size = 20L, class = 'dist'), 'ward.D2'), hc_core(hc_dist(cases$some), 'ward.D2')$order)
+expect_error(bray(counts, clust = c(a = 'none')), 'invalid clustering method none')
