@@ -530,3 +530,6 @@ pz0 <- composition_power(pi = rbind(c(0.5, 0.5, 0), c(0.3, 0.3, 0.4)), theta = 0
 expect_true(pz0$power >= 0 && pz0$power <= 1)
 z0 <- composition_xmcupo(rbind(c(1, 2, 3), c(2, 2, 2), c(0, 0, 0)), c('a', 'a', 'b'))
 expect_true(is.na(z0$statistic) && is.na(z0$theta[[2]]) && all(is.na(z0$pi[, 2])))
+
+# Sizes whose product passes the integers.
+expect_true(is.finite(power_analytic(0.01, matrix(50000L, 1, 2), 0.05, 'cohen_d')))

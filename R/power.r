@@ -860,7 +860,7 @@ power_effect <- function (v, g, type) {
 
 # Closed-form power at each row of `sizes` (one column per group).
 power_analytic <- function (es, sizes, alpha, type) {
-  n  <- sizes
+  n  <- sizes + 0   # (Doubles: two sizes of 46,341 have a product past the integers.)
   N  <- rowSums(n)
   if (type == 'cohen_d') {
     df  <- N - 2

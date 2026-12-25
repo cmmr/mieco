@@ -1167,6 +1167,23 @@ For the owner; none is settled.
   The program in C runs the native functions that take no metadata (93),
   until its second stage. The build tier with both programs, 61,902
   results; Python, 745.
+- 2026-12-25: **the noncentral t, chi-squared, F and beta, and the
+  leftovers (A3, A4)** ([core_stats.md](core_stats.md),
+  [core_linalg.md](core_linalg.md), "Leftovers, done"):
+  `dist_noncentral.c`, clean room, within 1.4e-14 of exact values at
+  24,000 random arguments (R's own `pt()` is wrong for ncp above 37.62,
+  its `pf()` off by up to 1e-9); `alpha_power()` takes them (no size
+  changed in 15 designs; powers agree with statsmodels to 1e-10). Five
+  kernels on one quantile (no bit changed); seven more private ones
+  found. `maaslin3()` on `la_glm_fit()`; `metagenomeseq()` not, since
+  `tau` would move by 1.7e-8 (**for the owner:** the core's fit is
+  `glm.fit()`'s to 2e-16 and the old one is off by 1e-10: switch?).
+  `cross_assoc()`'s `clust` is checked like every other (`'ave'` and
+  `'ward'` are errors now). `ancombc.c` has no static state. Speed:
+  `coinertia()`, `da_lm()`, `limma()`, `maaslin2()` back to what they
+  were; `neutral_model()` 108 ms (59 before the switch, 218 after).
+  `alpha_power()` with two sizes whose product passes the integers gave
+  NA: fixed. The build tier with both programs, 61,957 results; Python, 745.
 
 ## Where the samples are (decided 2026-12-25, the owner)
 
