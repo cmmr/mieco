@@ -10,15 +10,15 @@ others, use the R package or its command line, whose results Python reads.
 
 **What is native today:**
 
-- alpha diversity: 28 metrics, `shannon()`, `hill()`, `chao1()` and `faith()`
-  among them. Not yet: `mpd()`, `mntd()` and their weighted forms, and
-  `alpha_div()`, which picks a metric by name.
-- distances: 54 metrics, `bray()`, `jaccard()`, `aitchison()` and the five
-  UniFracs among them. Not yet: `beta_mpd()`, `beta_mntd()` and their weighted
-  forms, `philr_distance()`, and `beta_div()`. `clust="average"`, another of
-  R's `hclust()` methods or `"pcoa"` puts the samples in the order of that
-  clustering, as in R; `.attrs["order"]` has each one's place in the input
-  (from 1).
+- alpha diversity: all 32 metrics, `shannon()`, `hill()`, `chao1()`, `faith()`
+  and `mpd()` among them, and `alpha_div()`, which runs one by its name:
+  `mieco.alpha_div(counts, "simpson")`.
+- distances: all 59 metrics, `bray()`, `jaccard()`, `aitchison()`, the five
+  UniFracs, `beta_mpd()` and `philr_distance()` among them, and `beta_div()`,
+  which runs one by its name: `mieco.beta_div(counts, "bray")`.
+  `clust="average"`, another of R's `hclust()` methods or `"pcoa"` puts the
+  samples in the order of that clustering, as in R; `.attrs["order"]` has
+  each one's place in the input (from 1).
 
 ## Install
 

@@ -74,7 +74,7 @@ static mi_node *run_args (const mi_node *args) {
 }
 
 // The other tables that the core has of R's: the arguments' limits and the
-// metrics' names.
+// metrics.
 static mi_node *run_limits  (const mi_node *args) { (void) args; return mi_frame_limits(); }
 static mi_node *run_metrics (const mi_node *args) { (void) args; return mi_frame_metrics(); }
 
@@ -95,6 +95,7 @@ static const mi_fn_t *const FAMILIES[] = {
   FNS_TEST,
   FNS_ALPHA,
   FNS_BETA,
+  FNS_BY_METRIC,
 };
 
 #define N_FAMILIES ((int) (sizeof(FAMILIES) / sizeof(FAMILIES[0])))

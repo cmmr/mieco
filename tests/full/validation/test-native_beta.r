@@ -73,7 +73,7 @@ for (b in names(base)) {
     for (t in names(tabs)) for (a in seq_along(args)) {
       # (R's range() warns of a sparse table without values: the build tier's
       # test has that.)
-      if (b == 'zeros' && t %in% c('dgC', 'dgT', 'slam') && (fn == 'aitchison' || any(c('clr', 'log') %in% args[[a]]$norm))) next
+      if (b == 'zeros' && t %in% c('dgC', 'dgT', 'slam') && (fn %in% c('aitchison', 'philr_distance') || any(c('clr', 'log') %in% args[[a]]$norm))) next
       if (t == 'bare' && fn %in% treed) next
       cases[[paste(t, a)]] <- c(list(fn, counts = tabs[[t]]), args[[a]])
     }

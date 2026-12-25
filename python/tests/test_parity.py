@@ -198,3 +198,34 @@ def test_a_norm_is_known_by_the_start_of_its_name():
     with pytest.raises(mieco.InputError, match='`norm` must be one of "none", "percent"') as e:
         bray(x, norm="r")
     assert e.value.arg == "norm"
+
+
+def test_distances_among_features_in_any_form():
+    mpd = native("mpd")
+    x = table(COUNTS)
+    d = mieco.read_result(DATA / "features.json")
+    square = pytest.importorskip("pandas").DataFrame(d.to_square(), d.labels, d.labels)
+    expected = mpd(x, taxa_dm=d).values
+    turned = square.iloc[::-1, ::-1]
+    for form in (square, turned, square.to_numpy(), pytest.importorskip("scipy.sparse").csc_array(square.to_numpy())):
+        assert np.array_equal(mpd(x, taxa_dm=form).values, expected)
+    assert np.array_equal(mieco.alpha_div(x, "MPD", taxa_dm=square).values, expected)
+    with pytest.raises(mieco.InputError, match="`taxa_dm` must be a dist object or a symmetric numeric matrix") as e:
+        mpd(x, taxa_dm=square.to_numpy()[:3])
+    assert e.value.arg == "taxa_dm"
+    with pytest.raises(mieco.InputError, match='2 taxa of `counts` are not in `taxa_dm`: "OTU1", "OTU2"'):
+        mpd(x, taxa_dm=square.iloc[2:, 2:])
+
+
+def test_a_metric_by_its_name():
+    beta_div = native("beta_div")
+    x = table(COUNTS)
+    d = beta_div(x, "Bray-Curtis", norm="percent")
+    assert d.fn == "bray" and np.array_equal(d.values, mieco.bray(x, norm="percent").values)
+    assert d.history == mieco.bray(x, norm="percent").history
+    with pytest.raises(mieco.InputError, match="matches multiple options: jaccard, jaccard_nestedness") as e:
+        beta_div(x, "jac")
+    assert e.value.arg == "metric"
+    clustered = beta_div(x, "bray", clust="average")
+    assert np.array_equal(clustered.values, mieco.bray(x, clust="average").values)
+    assert clustered.attrs["order"].tolist() == mieco.bray(x, clust="average").attrs["order"].tolist()

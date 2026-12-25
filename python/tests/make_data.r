@@ -71,6 +71,7 @@ for (e in schema) {
   result(e$fn, e$fn, '--counts', 'counts.tsv', if ('tree' %in% params) c('--tree', 'tree.nwk'))
 }
 result('alpha_div',        'alpha_div', '--counts', 'counts.tsv', '--metric', 'simpson')
+result('alpha_div-tree',   'alpha_div', '--counts', 'counts.tsv', '--metric', 'MPD', '--tree', 'tree.nwk')
 result('shannon-turned',   'shannon',   '--counts', 'turned.tsv',   '--margin', '2')
 result('shannon-decimals', 'shannon',   '--counts', 'decimals.tsv')
 result('hill-q',           'hill',      '--counts', 'counts.tsv',   '--q', '1')
@@ -86,6 +87,7 @@ for (fn in list_metrics('beta', val = 'id'))
   result(fn, fn, '--counts', if (fn %in% names(own)) own[[fn]] else 'counts.tsv',
          if ('tree' %in% names(formals(fn))) c('--tree', 'tree.nwk'))
 result('beta_div',      'beta_div',  '--counts', 'counts.tsv', '--metric', 'bray')
+result('beta_div-tree', 'beta_div',  '--counts', 'counts.tsv', '--metric', 'philr', '--tree', 'tree.nwk')
 result('bray-turned',   'bray',      '--counts', 'turned.tsv', '--margin', '2', '--norm', 'percent')
 result('bray-decimals', 'bray',      '--counts', 'decimals.tsv')
 result('bray-many',     'bray',      '--counts', 'many.tsv')
@@ -98,6 +100,10 @@ result('bray-tmm',      'bray',      '--counts', 'counts.tsv', '--norm', 'TMM')
 result('aitchison-given',     'aitchison',           '--counts', 'counts.tsv',   '--pseudocount', '0.5')
 result('euclidean-log',       'euclidean',           '--counts', 'decimals.tsv', '--norm', 'log')
 result('minkowski-power',     'minkowski',           '--counts', 'counts.tsv',   '--power', '3')
+# Distances among the features, in place of a tree.
+result('features',            'jaccard',             '--counts', 'turned.tsv')
+result('mntd-taxa_dm',        'mntd',                '--counts', 'counts.tsv',   '--taxa_dm', 'features.json')
+result('beta_mpd-taxa_dm',    'beta_mpd',            '--counts', 'counts.tsv',   '--taxa_dm', 'features.json', '--pairs', '4', '2', '2')
 result('generalized-alpha',   'generalized_unifrac', '--counts', 'counts.tsv',   '--tree', 'tree.nwk', '--alpha', '1')
 
 

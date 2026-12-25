@@ -2,13 +2,15 @@
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
 // The beta diversity metrics by name, for mi_call(): each handler is its
-// function of R/beta_div.r, R/vegdist_metrics.r or R/beta_partition.r, line
-// for line.
+// function of R/beta_div.r, R/vegdist_metrics.r, R/beta_partition.r,
+// R/assembly_processes.r (beta_mpd() and the like) or R/philr.r, line for line.
 
 #include "call.h"
 #include "frame.h"
 #include "beta_div.h"
 #include "unifrac.h"
+#include "assembly.h"
+#include "philr.h"
 
 
 //======================================================
@@ -32,18 +34,24 @@ static const char *label_of (const mi_node *ids, int i) {
 // .Call(C_beta_div, ...) and .Call(C_unifrac, ...), as
 // src/beta_div.c and src/unifrac.c do them.
 //======================================================
-static mi_node *new_dist (int n, const mi_node *ids) {
-  
-  static const char *const CLASS[] = { "mieco", "dist" };
+static mi_node *bare_dist (int n) {
   size_t n_dist = (size_t) n * ((size_t) n - 1) / 2;
   if (n_dist > INT_MAX) mi_error("%d samples have too many pairs.", n); // # nocov
-  
+  return mi_node_new(mi_result_pool(), MI_T_DOUBLE, n_dist);
+}
+
+static void set_dist_class (mi_node *d) {
   mi_pool *pool = mi_result_pool();
-  mi_node *d    = mi_node_new(pool, MI_T_DOUBLE, n_dist);
   mi_node *cls  = mi_node_new(pool, MI_T_STRING, 2);
-  cls->v.s[0]   = CLASS[0];
-  cls->v.s[1]   = CLASS[1];
+  cls->v.s[0]   = "mieco";
+  cls->v.s[1]   = "dist";
   mi_node_set_attr(pool, d, "class", cls);
+}
+
+static mi_node *new_dist (int n, const mi_node *ids) {
+  mi_pool *pool = mi_result_pool();
+  mi_node *d    = bare_dist(n);
+  set_dist_class(d);
   mi_node_set_attr(pool, d, "Size",  mi_node_integer(pool, n));
   mi_node_set_attr(pool, d, "Diag",  mi_node_logical(pool, 0));
   mi_node_set_attr(pool, d, "Upper", mi_node_logical(pool, 0));
@@ -75,6 +83,57 @@ static mi_node *unifrac_kernel (const mi_frame_t *f, int algorithm) {
   unifrac(algorithm, em, et, f->pairs, f->n_pairs, f->cpus, f->alpha, d->v.d);
   
   free_all();
+  return d;
+}
+
+
+// bphylo_metric() (R/assembly_processes.r), up to its dist_result(): the mean
+// distance between the features of two samples (stat 0), or to the nearest one
+// (1). (assembly_dist() sets the class after the other attributes.)
+static int cmp_double (const void *a, const void *b) {
+  double x = *(const double *) a, y = *(const double *) b;
+  return (x > y) - (x < y);
+}
+
+static mi_node *bphylo_kernel (mi_frame_t *f, int stat, int weighted) {
+
+  mi_check_arg(f, "clust");
+  mi_tree_or_dm(f);
+  mi_check_arg(f, "counts");
+  mi_check_arg(f, "margin");
+  mi_check_arg(f, "cpus");
+  mi_check_arg(f, "pairs");
+  mi_assert_numeric_counts(f);
+  mi_taxa_t taxa;
+  mi_taxa_read(f, &taxa);
+
+  asm_csr_t x;
+  init_n_ptrs(20);
+  assembly_table(mi_table_matrix(&f->counts, f->margin), &x);
+
+  // The pairs in order, each once.
+  double *at = f->pairs ? (double *) mi_alloc((size_t) f->n_pairs + 1, sizeof(double)) : NULL;
+  int     P  = 0;
+  for (int k = 0; k < f->n_pairs; k++) at[k] = f->pairs[k];
+  if (at) qsort(at, (size_t) f->n_pairs, sizeof(double), cmp_double);
+  for (int k = 0; k < f->n_pairs; k++) if (k == 0 || at[k] != at[P - 1]) at[P++] = at[k];
+  asm_pairs_t pr;
+  assembly_pairs(at, P, x.n, &pr);
+
+  mi_node *d    = bare_dist(x.n);
+  mi_pool *pool = mi_result_pool();
+  const mi_node *ids = mi_table_names(&f->counts, f->margin);
+  mi_node_set_attr(pool, d, "Size",  mi_node_integer(pool, x.n));
+  if (ids) mi_node_set_attr(pool, d, "Labels", mi_result_node(ids));
+  mi_node_set_attr(pool, d, "Diag",  mi_node_logical(pool, 0));
+  mi_node_set_attr(pool, d, "Upper", mi_node_logical(pool, 0));
+  set_dist_class(d);
+
+  // (Of the null model, which observed values have none of.)
+  double *none = (double *) mi_alloc(d->n + 1, 2 * sizeof(double));
+  int    *used = (int *)    mi_alloc(d->n + 1, sizeof(int));
+  assembly_beta_phylo(
+    &x, &pr, taxa.epar, taxa.echd, taxa.elen, taxa.dm, stat, weighted, 0, 0, f->cpus, NULL, d->v.d, none, none + d->n, used );
   return d;
 }
 
@@ -253,20 +312,117 @@ static void dist_values_check (const mi_node *d, const char *id) {
 
 //======================================================
 // dist_result() (R/dist_clust.r), with dist_norm_of():
-// the norm is recorded when it is an argument.
+// the norm is recorded when it is an argument, or as the
+// step `norm` of a metric that transforms the counts.
 //======================================================
-static mi_node *dist_result (const mi_frame_t *f, mi_node *d, const char *id) {
+static mi_node *dist_result_of (const mi_frame_t *f, mi_node *d, const char *id, const char *norm) {
   
   static const char *const KIND[] = { "dist", NULL };
   static const char *const BASE[] = { "dist", NULL };
   
-  mi_pool    *pool = mi_result_pool();
-  const char *norm = mi_frame_value(f, "norm") && f->norm != NORM_NONE ? mi_norm_id(f->norm) : NULL;
+  mi_pool *pool = mi_result_pool();
+  if (!norm && mi_frame_value(f, "norm") && f->norm != NORM_NONE) norm = mi_norm_id(f->norm);
   
   mi_node_set_attr(pool, d, "method", mi_node_string(pool, id));
   dist_values_check(d, id);
   mi_new_mieco(f, d, KIND, mi_metric_name(id), norm, BASE);
   mi_dist_clust(f, d);
+  return d;
+}
+
+static mi_node *dist_result (const mi_frame_t *f, mi_node *d, const char *id) {
+  return dist_result_of(f, d, id, NULL);
+}
+
+
+//======================================================
+// philr_run() (R/philr.r) with the weights of the
+// distance, 'enorm.x.gm.counts' and 'blw.sqrt', and the
+// distances between the coordinates.
+//======================================================
+static mi_node *philr_kernel (mi_frame_t *f) {
+
+  static const char *const WHAT = "the PhILR transform";
+
+  // log_ratio_input() (R/log_ratio_transforms.r)
+  mi_check_arg(f, "counts");
+  mi_step_gate(f, "philr", WHAT);
+  mi_check_arg(f, "margin");
+  mi_check_arg(f, "cpus");
+  mi_assert_numeric_counts(f);
+  const mi_node *x = f->counts.values;
+  for (size_t k = 0; k < x->n; k++)
+    if (x->type == MI_T_DOUBLE ? !mi_isfinite(x->v.d[k]) : x->v.i[k] == MI_NA_INT)
+      mi_input_error("counts", NULL, "`counts` must not contain NA, NaN, or infinite values.");
+  int by_row = f->margin == 1;
+  int n = by_row ? f->counts.n_rows : f->counts.n_cols;
+  int D = by_row ? f->counts.n_cols : f->counts.n_rows;
+  if (D < 2) mi_input_error("counts", NULL, "`counts` must have at least 2 features for %s.", WHAT);
+
+  const mi_node *features = mi_table_names(&f->counts, 3 - f->margin), *tree = f->tree_node;
+  mi_cut_tree_t  tr;
+  mi_cut_tree(tree ? tree : mi_node_null(NULL), features ? features->v.s : NULL, D, &tr);
+  const philr_tree_t *t = &tr.t;
+
+  double pc = mi_log_pseudocount(f, mi_frame_value(f, "pseudocount"), WHAT, 1);
+  if ((double) n * (D - 1) > 1e8)   // # nocov start: a table of gigabytes
+    mi_warning("The result is a dense %d x %s matrix (%.1f GB).", n, mi_as_character(D - 1), (double) n * (D - 1) * 8 / 1e9);
+                                    // # nocov end
+  if (tr.whole.length) { f->tree = tr.whole; mi_warn_unrooted(f); }
+  if (t->n_poly > 0)
+    mi_warning(
+      "`tree` has %d %s with more than two children; resolved with zero-length branches, as ape::multi2di(random = FALSE) "
+      "does. Resolve the tree first to choose how.", t->n_poly, t->n_poly == 1 ? "node" : "nodes" );
+
+  // philr_part_weights()
+  init_n_ptrs(10);
+  ecomatrix_t *em = mi_table_matrix(&f->counts, f->margin);
+  double      *st = (double *) mi_alloc((size_t) D, 4 * sizeof(double));
+  double      *p  = (double *) mi_alloc((size_t) D, sizeof(double));
+  philr_stats(em, pc, st);
+  free_all();
+  int         n_bad = 0;
+  const char *bad   = "";
+  for (int j = 0; j < D; j++) {
+    p[j] = sqrt(st[j + (size_t) D]) / st[j] * exp(st[j + 2 * (size_t) D]);
+    if (mi_isfinite(p[j]) && p[j] > 0) continue;
+    if (n_bad++ < 5) bad = mi_text("%s%s\"%s\"", bad, n_bad > 1 ? ", " : "", label_of(features, j));
+  }
+  if (n_bad) {
+    if (n_bad > 5) bad = mi_text("%s, and %d more", bad, n_bad - 5);
+    mi_input_error(
+      "part_weights", NULL, "`part_weights = \"enorm.x.gm.counts\"` gives weights that are not positive numbers (%s). "
+      "Remove them, or choose other weights.", bad );
+  }
+
+  // philr_ilr_weights()
+  int     ni = t->ni;
+  double *w  = (double *) mi_alloc((size_t) ni, sizeof(double));
+  for (int j = 0; j < ni; j++) {
+    if (mi_isnan(t->blw[j]))
+      mi_input_error(
+        "ilr_weights", NULL, "`ilr_weights = \"blw.sqrt\"` needs `tree` to have branch lengths, with none missing and at "
+        "least one positive." );
+    w[j] = sqrt(t->blw[j]);
+  }
+
+  mi_check_arg(f, "pairs");
+  mi_check_arg(f, "clust");
+
+  // The coordinates, in the table's orientation, take its place.
+  if ((double) n * ni > INT_MAX) mi_error("%d samples have too many coordinates.", n); // # nocov
+  double *coords = (double *) mi_alloc((size_t) n * (size_t) ni, sizeof(double));
+  init_n_ptrs(10);
+  em = mi_table_matrix(&f->counts, f->margin);
+  philr_coords(em, f->margin, t->c1, t->c2, tr.col, p, w, pc, f->cpus, coords);
+  free_all();
+
+  init_n_ptrs(10);
+  em_values_t v = { coords, NULL };
+  em = ecomatrix_from_dense(v, n * ni, by_row ? n : ni, by_row ? ni : n, f->margin);
+  mi_node *d = new_dist(n, mi_table_names(&f->counts, f->margin));
+  beta_div(BDIV_EUCLIDEAN, em, NORM_NONE, 0, f->pairs, f->n_pairs, f->cpus, 0, d->v.d);
+  free_all();
   return d;
 }
 
@@ -298,6 +454,12 @@ static const mi_arg_t ARGS_UNIFRAC[] = {
 
 static const mi_arg_t ARGS_GENERALIZED[] = {
   MI_ARG("counts"), MI_ARG_NULL("tree"), MI_ARG_DBL("alpha", 0.5), MI_ARG_INT("margin", 1), PAIRS_CLUST_CPUS };
+
+static const mi_arg_t ARGS_TAXA[] = {
+  MI_ARG("counts"), MI_ARG_NULL("tree"), MI_ARG_NULL("taxa_dm"), MI_ARG_INT("margin", 1), PAIRS_CLUST_CPUS };
+
+static const mi_arg_t ARGS_PHILR[] = {
+  MI_ARG("counts"), MI_ARG_NULL("tree"), MI_ARG_INT("margin", 1), MI_ARG_STR("pseudocount", "auto"), PAIRS_CLUST_CPUS };
 
 
 //======================================================
@@ -759,6 +921,40 @@ static mi_node *run_variance_adjusted_unifrac (const mi_node *args) {
 }
 
 
+// The distances among features between two samples (R/assembly_processes.r).
+
+static mi_node *run_beta_mpd (const mi_node *args) {
+  mi_frame_t f;
+  mi_frame_begin(&f, "beta_mpd", args);
+  return dist_result(&f, bphylo_kernel(&f, 0, 0), "beta_mpd");
+}
+
+static mi_node *run_weighted_beta_mpd (const mi_node *args) {
+  mi_frame_t f;
+  mi_frame_begin(&f, "weighted_beta_mpd", args);
+  return dist_result(&f, bphylo_kernel(&f, 0, 1), "weighted_beta_mpd");
+}
+
+static mi_node *run_beta_mntd (const mi_node *args) {
+  mi_frame_t f;
+  mi_frame_begin(&f, "beta_mntd", args);
+  return dist_result(&f, bphylo_kernel(&f, 1, 0), "beta_mntd");
+}
+
+static mi_node *run_weighted_beta_mntd (const mi_node *args) {
+  mi_frame_t f;
+  mi_frame_begin(&f, "weighted_beta_mntd", args);
+  return dist_result(&f, bphylo_kernel(&f, 1, 1), "weighted_beta_mntd");
+}
+
+
+static mi_node *run_philr_distance (const mi_node *args) {
+  mi_frame_t f;
+  mi_frame_begin(&f, "philr_distance", args);
+  return dist_result_of(&f, philr_kernel(&f), "philr_distance", "philr");
+}
+
+
 const mi_fn_t FNS_BETA[] = {
   { "aitchison",                 run_aitchison,                 ARGS_AITCHISON },
   { "bhattacharyya",             run_bhattacharyya,             ARGS_BETA },
@@ -814,5 +1010,10 @@ const mi_fn_t FNS_BETA[] = {
   { "normalized_unifrac",        run_normalized_unifrac,        ARGS_UNIFRAC },
   { "generalized_unifrac",       run_generalized_unifrac,       ARGS_GENERALIZED },
   { "variance_adjusted_unifrac", run_variance_adjusted_unifrac, ARGS_UNIFRAC },
+  { "beta_mpd",                  run_beta_mpd,                  ARGS_TAXA },
+  { "weighted_beta_mpd",         run_weighted_beta_mpd,         ARGS_TAXA },
+  { "beta_mntd",                 run_beta_mntd,                 ARGS_TAXA },
+  { "weighted_beta_mntd",        run_weighted_beta_mntd,        ARGS_TAXA },
+  { "philr_distance",            run_philr_distance,            ARGS_PHILR },
   { NULL, NULL, NULL }
 };

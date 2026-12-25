@@ -33,7 +33,7 @@ static em_index_t index_of (const mi_node *x) {
 }
 
 // One integer of a node, or NA.
-static int int_of (const mi_node *x, size_t k) {
+int mi_int_of (const mi_node *x, size_t k) {
   if (x && x->type == MI_T_INTEGER && x->n > k) return x->v.i[k];
   if (x && x->type == MI_T_DOUBLE  && x->n > k && fabs(x->v.d[k]) <= INT_MAX) return (int) x->v.d[k];
   return MI_NA_INT; // # nocov: a damaged node
@@ -64,8 +64,8 @@ void mi_table_read (const mi_node *x, mi_table_t *t) {
     if (dim->n != 2 || x->type == MI_T_NULL) return;
     t->form     = MI_TABLE_DENSE;
     t->values   = x;
-    t->n_rows   = int_of(dim, 0);
-    t->n_cols   = int_of(dim, 1);
+    t->n_rows   = mi_int_of(dim, 0);
+    t->n_cols   = mi_int_of(dim, 1);
     t->dimnames = names_of(mi_node_attr(x, "dimnames"));
     if ((double) t->n_rows * t->n_cols != (double) x->n) t->form = MI_TABLE_NONE;
   }
@@ -78,8 +78,8 @@ void mi_table_read (const mi_node *x, mi_table_t *t) {
     t->i        = mi_node_get(x, "i");
     t->p        = mi_node_get(x, "p");
     t->j        = mi_node_get(x, "j");
-    t->n_rows   = int_of(mi_node_get(x, "Dim"), 0);
-    t->n_cols   = int_of(mi_node_get(x, "Dim"), 1);
+    t->n_rows   = mi_int_of(mi_node_get(x, "Dim"), 0);
+    t->n_cols   = mi_int_of(mi_node_get(x, "Dim"), 1);
     t->dimnames = names_of(mi_node_get(x, "Dimnames"));
     if (t->form == MI_TABLE_DENSE && t->values &&
         (double) t->n_rows * t->n_cols != (double) t->values->n) t->form = MI_TABLE_NONE;
@@ -92,8 +92,8 @@ void mi_table_read (const mi_node *x, mi_table_t *t) {
     t->i        = mi_node_get(x, "i");
     t->j        = mi_node_get(x, "j");
     t->base     = 1;
-    t->n_rows   = int_of(mi_node_get(x, "nrow"), 0);
-    t->n_cols   = int_of(mi_node_get(x, "ncol"), 0);
+    t->n_rows   = mi_int_of(mi_node_get(x, "nrow"), 0);
+    t->n_cols   = mi_int_of(mi_node_get(x, "ncol"), 0);
     t->dimnames = names_of(mi_node_get(x, "dimnames"));
   }
 
@@ -108,7 +108,7 @@ void mi_table_read (const mi_node *x, mi_table_t *t) {
 
   // The binding knows where the samples are (plans/core_call.md, "Nodes").
   const mi_node *m = mi_node_attr(x, ".margin");
-  if (m) t->margin = int_of(m, 0) == 2 ? 2 : 1;
+  if (m) t->margin = mi_int_of(m, 0) == 2 ? 2 : 1;
 
   // At least one sample and one feature, and values to read.
   if (!t->values || t->values->n > INT_MAX || t->n_rows < 1 || t->n_cols < 1)
@@ -192,19 +192,21 @@ ecomatrix_t *mi_table_matrix (const mi_table_t *t, int margin) {
 //======================================================
 
 // A vector of labels as text (as.character()).
-static const char **labels_of (const mi_node *x) {
+const char **mi_labels (const mi_node *x) {
   if (x->type == MI_T_STRING) return x->v.s;
   const char **s = (const char **) mi_alloc(x->n + 1, sizeof(const char *));
   for (size_t k = 0; k < x->n; k++) {
     s[k] = mi_label(x, k);
-    if (!s[k] && x->type == MI_T_INTEGER && !mi_node_inherits(x, "factor")) s[k] = mi_text("%d", x->v.i[k]);
+    if (!s[k] && x->type == MI_T_INTEGER && !mi_node_inherits(x, "factor")) s[k] = x->v.i[k] == MI_NA_INT ? NULL : mi_text("%d", x->v.i[k]);
+    if (x->type == MI_T_DOUBLE)  s[k] = mi_is_na(x->v.d[k]) ? NULL : mi_as_character(x->v.d[k]);
+    if (x->type == MI_T_LOGICAL) s[k] = x->v.i[k] == MI_NA_INT ? NULL : x->v.i[k] ? "TRUE" : "FALSE";
   }
   return s;
 }
 
 // The numbers of a node as integers, or as doubles, copied only when they
 // are of the other type; NULL when they are no numbers.
-static const int *as_integers (const mi_node *x) {
+const int *mi_integers (const mi_node *x) {
   if (x->type == MI_T_INTEGER) return x->v.i;
   if (x->type != MI_T_DOUBLE)  return NULL;
   int *v = (int *) mi_alloc(x->n + 1, sizeof(int));
@@ -212,7 +214,7 @@ static const int *as_integers (const mi_node *x) {
   return v;
 }
 
-static const double *as_doubles (const mi_node *x) {
+const double *mi_doubles (const mi_node *x) {
   if (x->type == MI_T_DOUBLE)  return x->v.d;
   if (x->type != MI_T_INTEGER) return NULL;
   double *v = (double *) mi_alloc(x->n + 1, sizeof(double));
@@ -229,9 +231,8 @@ static int cmp_name (const void *a, const void *b) {
   return c ? c : (x->at > y->at) - (x->at < y->at);
 }
 
-// match(x, table): *match gets the first place of each of the n names in
-// `table`, or -1. Returns how many have none.
-static int match_names (const char *const *x, int n, const char *const *table, int n_table, int **match) {
+// match(x, table) (frame.h).
+int mi_match_names (const char *const *x, int n, const char *const *table, int n_table, int **match) {
   name_t *srt = (name_t *) mi_alloc((size_t) n_table + 1, sizeof(name_t));
   int     m   = 0, missing = 0;
   for (int k = 0; k < n_table; k++) if (table[k]) { srt[m].name = table[k]; srt[m++].at = k; }
@@ -258,7 +259,7 @@ const char *mi_tree_read (const mi_node *x, const mi_table_t *t, int margin, mi_
   const mi_node *dim  = mi_node_attr(edge, "dim");
   if (!edge)                 return "hasName(tree, \"edge\") is not TRUE";
   if (!dim || dim->n != 2)   return "is.matrix(tree$edge) is not TRUE";
-  if (int_of(dim, 1) != 2)   return "ncol(tree$edge) == 2 is not TRUE";
+  if (mi_int_of(dim, 1) != 2)   return "ncol(tree$edge) == 2 is not TRUE";
   const mi_node *len  = mi_node_get(x, "edge.length");
   if (!len)                  return "hasName(tree, \"edge.length\") is not TRUE";
   const mi_node *tips = mi_node_get(x, "tip.label");
@@ -267,17 +268,17 @@ const char *mi_tree_read (const mi_node *x, const mi_table_t *t, int margin, mi_
   const mi_node *features = mi_table_names(t, 3 - margin);
   if (!features)
     return margin == 1 ? "!is.null(colnames(counts)) is not TRUE" : "!is.null(rownames(counts)) is not TRUE";
-  tree->tips   = labels_of(tips);
+  tree->tips   = mi_labels(tips);
   tree->n_tips = (int) tips->n;
   int *at;
-  if (match_names(features->v.s, (int) features->n, tree->tips, tree->n_tips, &at))
+  if (mi_match_names(features->v.s, (int) features->n, tree->tips, tree->n_tips, &at))
     return margin == 1 ? "all(colnames(counts) %in% tree$tip.label) is not TRUE"
                        : "all(rownames(counts) %in% tree$tip.label) is not TRUE";
 
-  tree->edge    = as_integers(edge);
-  tree->length  = as_doubles(len);
-  tree->n_edges = int_of(dim, 0);
-  tree->n_nodes = int_of(mi_node_get(x, "Nnode"), 0);
+  tree->edge    = mi_integers(edge);
+  tree->length  = mi_doubles(len);
+  tree->n_edges = mi_int_of(dim, 0);
+  tree->n_nodes = mi_int_of(mi_node_get(x, "Nnode"), 0);
 
   // What the kernels take on trust, and R's functions do not check: a tree
   // whose edges reach each node but the root once.
@@ -319,7 +320,7 @@ ecomatrix_t *mi_table_by_tip (const mi_table_t *t, int margin, const mi_tree_t *
   // features of one name, the first.)
   int *of, *head = (int *) mi_alloc((size_t) em->n_otus, sizeof(int));
   int *next = (int *) mi_alloc((size_t) tree->n_tips, sizeof(int));
-  match_names(tree->tips, tree->n_tips, features->v.s, em->n_otus, &of);
+  mi_match_names(tree->tips, tree->n_tips, features->v.s, em->n_otus, &of);
   for (int o = 0; o < em->n_otus; o++) head[o] = -1;
   for (int k = tree->n_tips - 1; k >= 0; k--)
     if (of[k] >= 0) { next[k] = head[of[k]]; head[of[k]] = k; }

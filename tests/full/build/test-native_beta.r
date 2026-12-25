@@ -10,11 +10,9 @@ takes <- function (arg) fns[vapply(fns, function (fn) arg %in% names(formals(fn)
 treed <- takes('tree')
 plain <- setdiff(fns, treed)
 
-# All but those that cut a tree to the table's features in R (philr_tree()).
-expect_identical(
-  sort(setdiff(METRICS$id[METRICS$div == 'beta'], fns)),
-  c('beta_mntd', 'beta_mpd', 'philr_distance', 'weighted_beta_mntd', 'weighted_beta_mpd') )
-expect_false('beta_div' %in% native_functions())
+# All of them, and the function that runs one by name (test-native_taxa.r).
+expect_identical(setdiff(METRICS$id[METRICS$div == 'beta'], fns), character(0))
+expect_true('beta_div' %in% native_functions())
 
 # A named list of cases, one per value: `args` is a function of it.
 cases_of <- function (values, args) stats::setNames(lapply(values, args), names(values))

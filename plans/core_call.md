@@ -31,8 +31,10 @@ stages of core_library.md that move those.
 | The table of functions, `mi_call()`, `.echo` and `.fail` for bindings' tests | `src/core/call.c`, `call.h` |
 | `mieco_call()` (the guard around `mi_call()`) | `src/core/standalone.c` |
 | The frame of a call: arguments, checks, history, stamping a result | `src/core/frame.c`, `frame.h` |
-| Tables, trees and distances from nodes | `src/core/frame_inputs.c`, on `ecomatrix.h` (a count table from plain arrays) |
+| Tables and trees from nodes | `src/core/frame_inputs.c`, on `ecomatrix.h` (a count table from plain arrays) |
+| A tree cut to a table's features, and distances in any form | `src/core/frame_taxa.c` (`philr_tree()`, `dist_vector()`) |
 | The functions, by family | `src/core/call_alpha.c`, `call_beta.c`, ... |
+| The metrics' registry, and `alpha_div()` and `beta_div()` | `src/core/metrics.c` |
 | R's binding of it | `src/mieco_call.c` (`C_mieco_call`), `R/native_call.r` |
 | Python's | `python/` |
 
@@ -82,6 +84,11 @@ Inputs that are not plain arrays:
 - **A tree** is a list node of class `phylo`: `edge` (an integer matrix),
   `edge.length`, `Nnode`, `tip.label`, as ape has them. A table may carry
   one, as its attribute `tree`: it is used when the argument is NULL.
+- **Distances** are a `dist` (a double or integer node of that class with
+  `Size` and maybe `Labels`; `order` when `clust` moved its samples), a square
+  matrix, or a sparse one as above. R's binding makes a matrix of anything
+  else that `as.matrix()` takes (`native_dm()`: a data frame, a mieco
+  result), with `.given` and `.mieco` as for a table.
 - **Metadata** is a data frame node.
 - **A mieco result** given as an argument (a `dist` to `pcoa()`) is its
   node, `.mieco` included: its history becomes the new result's.
@@ -160,11 +167,13 @@ static mi_node *run_chao1 (const mi_node *args) {
    `validate_args()` goes), and a field of `mi_frame_t` for the value that
    it leaves. Limits go in `LIMITS`. An argument without a check is an
    error at the first call.
-3. Its name in `METRICS` (`frame.c`), if it is a metric.
+3. Its row in `METRICS` (`metrics.c`), if it is a metric: R's table, row for
+   row, whose order counts. `alpha_div()` and `beta_div()` then run it.
 4. Nothing in the tests, for a metric: they go through
    `native_functions()`. New arguments need a value other than the default
    in the table `other` of `test-native_call.r` (alpha) or
-   `test-native_beta.r` (distances).
+   `test-native_beta.r` (distances). Those of a tree or of `taxa_dm` are in
+   `test-native_taxa.r`.
 5. For Python, a call in `python/tests/make_data.r`, which is a test there.
 
 **When you rebuild** after a change to a header, delete the old objects: R's
@@ -183,6 +192,20 @@ Makevars don't know which files include it, and an object that has the old
   `f.tree`, `f.norm`, `f.pseudocount` (0 for a norm without logs),
   `f.pairs` and `f.n_pairs`, `f.clust`, `f.power`, `f.alpha`. Read those, and
   not the arguments' nodes.
+- **A function that doesn't call `validate_args()`,** but some of its
+  checks in an order of its own (`mpd()`, `beta_mpd()`, `philr_distance()`),
+  calls `mi_check_arg(&f, "margin")` for each, in that order.
+- **`mi_taxa_read()`** is what `phylo_core()` and `bphylo_inputs()` do with
+  `tree` and `taxa_dm`: the edges of a binary tree over the table's features,
+  or their distances. Under it, `mi_cut_tree()` is `philr_tree()` but for what
+  only `philr()` returns (the names of the coordinates, and the tree as a
+  `phylo`), and `mi_dist_read()` is `dist_vector()`, for any argument:
+  `pcoa()`'s `dm` can use it as it is.
+- **A wrapper** (`run_metric()`, `metrics.c`) finds its method, gives it
+  those of its arguments that the method takes, and runs it by
+  `mi_call()`. The result and its history are the method's, as in R.
+  The attribute `.caller` of the arguments names the wrapper: what "auto" chose
+  is said of the function that the user called (`f.caller`).
 - **`norm`** is an argument (`f.norm` is what it says) or fixed
   (`mi_frame_norm()`, which then wins over an argument of that name, as in
   `divergence()`). `mi_norm_id()` gives its name for the record.
@@ -243,20 +266,15 @@ function's table: `name`, `required`, `default`), `.limits` and
 
 ### What the next families need
 
-- **`beta_div()`** calls every beta metric, and five are not native:
-  `beta_mpd()`, `beta_mntd()` and their weighted forms (`bphylo_inputs()`),
-  and `philr_distance()`. All cut the tree in R with `philr_tree()`, and the
-  first four also take `taxa_dm`, any form of distances (`dist_vector()`).
-  It then needs `match_metric()`, whose names and errors are a registry's.
-- **`alpha_div()`** calls every alpha metric, and four are not native:
-  `mpd()`, `mntd()` and their weighted forms, whose tree is cut to the
-  table's taxa in R (`philr_tree()`). It waits for them. (Its result is
-  the metric function's own: `fn` and `history` say `hill`, not
-  `alpha_div`.) So `philr_tree()` in the core, with its dozen messages, opens
-  both wrappers and nine metrics.
-- **`pcoa()`:** its `split` runs an analysis per level, in R; `dm` may be
-  a matrix, or a `dist` that `clust` reordered, which `dist_vector()` puts
-  back. The history of `dm` becomes `f.prior` as it is.
+- **`philr()`:** its weights as arguments, the coordinates' names from the
+  tree's node labels (the end of `philr_tree()`), the tree used as a `phylo`
+  node, and `mieco_table()`'s record. `philr_kernel()` (`call_beta.c`) has the
+  rest.
+- **`mpd_ses()`, `mntd_ses()`, `beta_nti()`:** the inputs are there
+  (`mi_taxa_read()`, which then also needs the tips that the table lacks, for
+  the null models that draw from all); a data frame as a result is new.
+- **`pcoa()`:** its `split` runs an analysis per level, in R; `dm` in any
+  form is `mi_dist_read()`'s. The history of `dm` becomes `f.prior` as it is.
 
 
 ## Parity is the test
@@ -309,6 +327,22 @@ native functions to R's:
 - The few errors and warnings that are base R's own ("NaNs produced", of
   `jensen()`; "missing value where TRUE/FALSE needed", in one about `pairs`)
   are in English natively, and in the session's language in R.
+
+- An argument that is not given and has no default: `metric` in
+  `alpha_div()` and `beta_div()` has R's own words, in English, and the class
+  that R gave such an error before 4.5. Without `counts`, `mpd()`, `beta_mpd()`
+  and the like warn too in R, of "restarting interrupted promise evaluation".
+- `metric` as a matrix of one name: used natively; R can't compare it.
+- An argument of `alpha_div()` or `beta_div()` that is a symbol or a call: R's
+  `do.call()` evaluates it; natively it is refused, or not read.
+- The list of every metric, in the error for a `metric` that is none, has
+  lines for a width of 80 and the order of the letters' codes. R wraps it for
+  `options(width = )` and sorts by the session's language. So does the
+  list of those that a partial name begins. (Tested for the width: no language
+  installed here sorts these names otherwise.)
+- A tree with labels for its inner nodes, but without `Nnode`:
+  `philr_distance()` works natively, as distances need no names of
+  coordinates; R stops with "missing value where TRUE/FALSE needed".
 
 A function is listed as native (`mieco_has()`) only when all of this
 holds for it. **It may be native for part of an argument's values only where
@@ -368,9 +402,8 @@ extension module. Layout as in core_library.md: `pyproject.toml` and
 3. In parallel with 2: the Python package, against `.echo` and `.fail`
    first.
 4. The alpha metrics with a tree (done 2026-12-24); the beta metrics and
-   UniFrac (done 2026-12-25). Then `philr_tree()` in the core, for the nine
-   metrics that need it, and `alpha_div()` and `beta_div()` ("What the next
-   families need").
+   UniFrac (done 2026-12-25); `philr_tree()` in the core, the nine metrics
+   that need it, and `alpha_div()` and `beta_div()` (done 2026-12-25).
 5. Then by demand: `rarefy()`, `pcoa()`, the tests on distances that have
    no formula.
 
@@ -443,6 +476,21 @@ extension module. Layout as in core_library.md: `pyproject.toml` and
   frame, as built" say of `mi_not_native()` for `clust` is history. The
   one difference: an error for infinite distances names the first sample
   natively and all of them in R.
+- 2026-12-25: **every metric, and `alpha_div()` and `beta_div()`**: 93
+  native functions. All of it is mieco's own R code, ported:
+  - `philr_tree()`, with its checks and messages, and `dist_vector()`, for
+    `taxa_dm` in any form (`src/core/frame_taxa.c`): `mpd()`, `mntd()`,
+    `beta_mpd()`, `beta_mntd()`, their weighted forms, and `philr_distance()`;
+  - `METRICS`, `match_metric()` and `match_name()` (`src/core/metrics.c`).
+
+  One function of R's own stood in the way, `isSymmetric()`: what differences
+  between a matrix and its transpose are rounding. `is_symmetric()`
+  (`frame_taxa.c`) is written from its help page and `all.equal()`'s, and from
+  its answers: the same as R's 3.6.3, 4.3.3 and 4.5.2 for 60,000 matrices near
+  its limits, 20,000 of them in the validation tier.
+  - **Not tested alike:** an object whose own tree or table is damaged (a moxi
+    object without matrices) stops R's binding before the core has checked
+    `clust`, which `beta_mpd()` and the like check first.
 
 
 ## Python, as built

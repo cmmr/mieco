@@ -38,10 +38,10 @@ for (k in seq_along(own$name)) {
   expect_equal(own$max[[k]], if (is.null(hi)) Inf  else hi, info = own$name[[k]])
 }
 
-# ... and the metrics' names.
+# ... and the metrics, in the order that a match by the start of a name goes
+# by.
 own <- native_call('.metrics')
-expect_identical(own$name, METRICS$name[match(own$id, METRICS$id)])
-expect_true(all(intersect(all_fns, METRICS$id) %in% own$id))
+expect_identical(own, as.list(METRICS[names(own)]))
 
 
 # Objects through nodes and back =============================================

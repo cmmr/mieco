@@ -2,11 +2,12 @@
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
 // The alpha diversity metrics by name, for mi_call(): each handler is its
-// function of R/alpha_div.r, line for line.
+// function of R/alpha_div.r or R/phylo_structure.r, line for line.
 
 #include "call.h"
 #include "frame.h"
 #include "alpha_div.h"
+#include "phylo_structure.h"
 
 
 //======================================================
@@ -30,6 +31,51 @@ static mi_node *alpha_kernel (const mi_frame_t *f, int algorithm, double param) 
   alpha_div(algorithm, em, f->norm, f->cpus, param, et, v->v.d);
   
   free_all();
+  return v;
+}
+
+
+//======================================================
+// phylo_observed() (R/phylo_structure.r): the mean
+// distance between the features of each sample (stat 0),
+// or to the nearest one (1).
+//======================================================
+static mi_node *phylo_observed (mi_frame_t *f, int stat, int weighted) {
+
+  mi_tree_or_dm(f);
+  mi_check_arg(f, "counts");
+  mi_check_arg(f, "margin");
+  mi_check_arg(f, "cpus");
+  mi_assert_numeric_counts(f);
+  mi_taxa_t taxa;
+  mi_taxa_read(f, &taxa);
+
+  int            by_row = f->margin == 1;
+  int            n   = by_row ? f->counts.n_rows : f->counts.n_cols;
+  int            D   = by_row ? f->counts.n_cols : f->counts.n_rows;
+  const mi_node *ids = mi_table_names(&f->counts, f->margin);
+
+  mi_pool *pool = mi_result_pool();
+  mi_node *v    = mi_node_new(pool, MI_T_DOUBLE, (size_t) n);
+  if (ids) mi_node_set_attr(pool, v, "names", mi_result_node(ids));
+
+  // One feature has no distance to another.
+  if (D < 2) {
+    for (int i = 0; i < n; i++) v->v.d[i] = MI_NA_REAL;
+    return v;
+  }
+
+  ps_table_t tab;
+  init_n_ptrs(20);
+  phylo_structure_table(mi_table_matrix(&f->counts, f->margin), D, &tab);
+  free_all();
+
+  // (Of the null models, which observed values have none of.)
+  double *none = (double *) mi_alloc((size_t) n, 3 * sizeof(double));
+  int    *zero = (int *)    mi_alloc((size_t) n, 2 * sizeof(int));
+  phylo_structure(
+    &tab, NULL, taxa.epar, taxa.echd, taxa.elen, taxa.dm, D, stat, weighted, PS_NONE, 0, 0, 0, f->cpus,
+    zero, v->v.d, none, none + n, none + 2 * (size_t) n, zero + n );
   return v;
 }
 
@@ -90,6 +136,9 @@ static const mi_arg_t ARGS_TREE_Q[] = {
 
 static const mi_arg_t ARGS_TREE_THETA[] = {
   MI_ARG("counts"), MI_ARG_NULL("tree"), MI_ARG_DBL("theta", 0.5), MI_ARG_INT("margin", 1), MI_ARG_CPUS, MI_ARGS_END };
+
+static const mi_arg_t ARGS_TAXA[] = {
+  MI_ARG("counts"), MI_ARG_NULL("tree"), MI_ARG_NULL("taxa_dm"), MI_ARG_INT("margin", 1), MI_ARG_CPUS, MI_ARGS_END };
 
 
 //======================================================
@@ -332,6 +381,30 @@ static mi_node *run_bwpd (const mi_node *args) {
   return alpha_values_result(&f, alpha_kernel(&f, ADIV_BWPD, f.theta), "bwpd", theta_order(&f));
 }
 
+static mi_node *run_mpd (const mi_node *args) {
+  mi_frame_t f;
+  mi_frame_begin(&f, "mpd", args);
+  return alpha_values_result(&f, phylo_observed(&f, 0, 0), "mpd", NULL);
+}
+
+static mi_node *run_weighted_mpd (const mi_node *args) {
+  mi_frame_t f;
+  mi_frame_begin(&f, "weighted_mpd", args);
+  return alpha_values_result(&f, phylo_observed(&f, 0, 1), "weighted_mpd", NULL);
+}
+
+static mi_node *run_mntd (const mi_node *args) {
+  mi_frame_t f;
+  mi_frame_begin(&f, "mntd", args);
+  return alpha_values_result(&f, phylo_observed(&f, 1, 0), "mntd", NULL);
+}
+
+static mi_node *run_weighted_mntd (const mi_node *args) {
+  mi_frame_t f;
+  mi_frame_begin(&f, "weighted_mntd", args);
+  return alpha_values_result(&f, phylo_observed(&f, 1, 1), "weighted_mntd", NULL);
+}
+
 const mi_fn_t FNS_ALPHA[] = {
   { "ace",               run_ace,               ARGS_ACE },
   { "berger",            run_berger,            ARGS_ALPHA },
@@ -361,5 +434,9 @@ const mi_fn_t FNS_ALPHA[] = {
   { "hill_phylo",        run_hill_phylo,        ARGS_TREE_Q },
   { "shannon_phylo",     run_shannon_phylo,     ARGS_TREE },
   { "bwpd",              run_bwpd,              ARGS_TREE_THETA },
+  { "mpd",               run_mpd,               ARGS_TAXA },
+  { "weighted_mpd",      run_weighted_mpd,      ARGS_TAXA },
+  { "mntd",              run_mntd,              ARGS_TAXA },
+  { "weighted_mntd",     run_weighted_mntd,     ARGS_TAXA },
   { NULL, NULL, NULL }
 };
