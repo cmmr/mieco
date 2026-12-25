@@ -1,0 +1,12 @@
+case,covariate,delta_em,delta_wls,var_delta,n_iter
+agg,0,0x1.c81f212cfbd8ep-1,0x1.c81f03c58bd8cp-1,0x1.550da78a4afabp-4,21
+agg,1,-0x1.08b05e4e89cd2p-2,-0x1.5be941b4ab73ep-3,0x1.5e0ff4c9de890p-10,100
+agg,2,-0x1.bfb3c4e7f4998p-4,0x1.5b14eefa5fb49p-7,0x1.186849f074dfdp-9,100
+agg,3,-0x1.f360c624e1e35p-4,-0x1.f3602c62989c6p-4,0x1.0e5dd83f5db23p-9,16
+agg_pc,0,0x1.b15ba31fc4b0cp-1,0x1.abb281f893bb4p-1,0x1.06ff94bed7b39p-4,100
+agg_pc,1,-0x1.9ff4d3e4bdafep-4,-0x1.d30739699c494p-4,0x1.f98d33664e475p-9,100
+agg_pc,2,-0x1.09d7da568c46ep-2,-0x1.183a90238f87bp-2,0x1.c63e24589773dp-9,100
+agg_pc,3,-0x1.e457b569200e7p-4,-0x1.e1c23c7dde2e7p-4,0x1.87fa9774befe1p-10,100
+sparse,0,-0x1.ad6922972fde7p-2,-0x1.bfaa412fbb4a1p-2,0x1.d7631d72af328p-8,87
+sparse,1,-0x1.dedca5c6d6841p-2,-0x1.2e1c37123562bp-1,0x1.931863b652bf5p-10,88
+sparse,2,0x1.6be76008edfd8p-6,0x1.6adcbd1b62e93p-6,0x1.137d930fe53a4p-18,100
