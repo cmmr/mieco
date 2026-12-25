@@ -203,3 +203,16 @@ double mi_qgamma (double p, double shape, double scale, int lower_tail, int log_
 double mi_qchisq (double p, double df, int lower_tail, int log_p) {
   return mi_qgamma(p, df / 2, 2, lower_tail, log_p);
 }
+
+// (x / 2)^(df / 2) exp(-x / 2) / (gamma(df / 2) x).
+double mi_dchisq (double x, double df, int give_log) {
+  if (mi_isnan(x) || mi_isnan(df)) return x + df;
+  if (df < 0) return NAN;
+  if (x < 0)  return MI_P0(give_log);
+  if (df == 0) return x == 0 ? INFINITY : MI_P0(give_log);
+  if (x == 0)  return df < 2 ? INFINITY : (df > 2 ? MI_P0(give_log) : (give_log ? -M_LN2 : 0.5));
+  if (!mi_isfinite(x) || df > MI_HUGE_SHAPE) return MI_P0(give_log);
+  dd_t e = mi_gamma_front(df / 2, dd_set(x / 2, 0));
+  if (give_log) return dd_sub(e, dd_log(dd_set(x, 0))).h;
+  return mi_exp_dd(e, 1) / x;
+}
