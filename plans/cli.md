@@ -95,7 +95,9 @@ own message.
 ### The program's own flags
 
 No argument of any function has one of these names, or a name that starts
-with `plot.`, `data.` or `tree.`; a test keeps it so.
+with `plot.`, `data.` or `tree.`; a test keeps it so. The one exception is
+`samples` of `plot_curve()`, which takes no table of counts: there
+`--samples` is the function's (which curves to draw).
 
 | Flag | |
 |:-----|:-|
@@ -104,6 +106,7 @@ with `plot.`, `data.` or `tree.`; a test keeps it so.
 | `--result <file>` | the whole result (see "Result files") |
 | `--plot <file>` | a figure (see "Figures") |
 | `--call <file>` | the call record |
+| `--samples rows\|columns` | where the samples are in a table of counts written as text. Default: `columns` (see "Where the samples are") |
 | `--cpus <n>` | threads. Every function accepts it, those that have none too. Default: `n_cpus()` |
 | `--null <argument ...>` | these arguments are `NULL` |
 | `--messages text\|json` | see "Messages" |
@@ -180,16 +183,71 @@ are separated by one tab. No CSV.
 missing: empty or `NA`. Integers when every cell is written as one, and fits
 in 32 bits; else doubles.
 
-- **Samples are in rows,** as in R, and `--margin 2` says that they are in
-  columns.
 - A table whose first header field is `#OTU ID` is a BIOM table written as
-  text, whose samples are in columns. Without `--margin` it is turned, so
-  that what is made from it has samples in rows. With `--margin`, it is
-  taken as it is. A last column named `taxonomy` or `Consensus Lineage` is
-  left out.
-- When the metadata has the table's columns and none of its rows, the
-  command stops and says to give `--margin 2`. Without metadata, nothing can
-  tell (see "Open decisions").
+  text. A last column of it named `taxonomy` or `Consensus Lineage` is left
+  out.
+
+#### Where the samples are
+
+**In a file, samples are in columns and features in rows, unless `--samples
+rows` says otherwise.** That is what pipelines write. In memory, samples are
+in rows, for every function and in every binding (core_library.md, "Where the
+samples are"). The program stands between the two:
+
+1. **Which tables.** Those given to an argument that takes counts (type
+   `counts`, or `counts` among its forms: `--counts`, `--pool`,
+   `--bias_counts`, `--x` of `varpart()`, `--y` of `halla()`, ...), each
+   table of a list (`diablo()`), and `--tips` of `prune_tree()`. Their
+   numbers need not be counts.
+2. **`--samples rows|columns`** holds for all of these tables of the call.
+   `rows` or `columns` is where the samples are in the file: nothing else is
+   to be worked out. It is an input error with a function, or a call, that
+   has no such argument, and with any other word.
+3. **Files that know it themselves**: a moxi file, a result file (its
+   matrices have samples in rows), and a BIOM table as text (columns).
+   `--samples columns` with them changes nothing, so a wrapper can always
+   give it. `--samples rows` with a BIOM table contradicts its header, and
+   is an input error: when such a table was turned, its first header field
+   has to be renamed.
+4. **`--margin` is not a flag**, nor `margin` an argument of a call record.
+   Both are an input error that names `--samples`. The program hands every
+   function its tables with samples in rows, so `margin` is 1 in all of them,
+   its default. So one rule serves tables of both kinds in one call, a table
+   beside a moxi file, and the functions that have no `margin`
+   (`coinertia()`, `assoc_network_compare()`). A native program may
+   leave the table as it is and tell the core (`.margin` of the counts node):
+   the results are the same.
+5. **What is not turned**: metadata, values per sample (`@file`), distances,
+   trees, taxonomies, alpha diversity, ordinations, and the other tables that
+   have a layout of their own (`--pi`, `--centroids`, `--design`). Where an
+   argument takes counts or a table of variables (`--y @file`), a table with
+   text in it is metadata, samples in rows; a table of numbers alone is as 2
+   says. Variables beside a count table are best given as columns of `--data`.
+6. **An argument that takes counts or an ordination** (`coinertia()`'s `--x`
+   and `--y`) can't tell them apart in text. When the first header field is
+   `sample`, as `--out` writes ordinations, `--samples` has to be given. A
+   result file needs no flag.
+
+**A table written back** (`--out` of a function that returns a table of the
+input's kind: rarefied, normalized, filtered, summed, log-ratio or
+batch-corrected values) has its samples where the input had them. When the
+input was no table of text but a moxi or a result file, they are where
+`--samples` says, in columns by default: what one command writes, the next
+one reads, with the same flags. The first header field is `feature` when
+samples are in columns, and `sample` when they are in rows. Tables of results
+per sample (alpha diversity, scores of an ordination) have a row per sample
+whatever the flag.
+
+**The check.** The samples are known from the metadata; without it, from the
+other files that name them (values per sample, alpha diversity, an
+ordination). When none of them is on the side that was said, by the flag or by
+default, and one is on the other side, the command stops with an input error
+that names the flag to give: `--counts: the samples of the metadata are in the
+rows of the table, not in its columns: give --samples rows.` A tree is looked
+at likewise, whose tips must not be where the samples were said to be. When
+two tables of the call have their samples on different sides, no flag is right
+for both, and the message says to turn one; a call record can say it for each.
+Without metadata, names or a tree, nothing can tell.
 
 **Moxi files** hold counts, metadata, a taxonomy and a tree, read with
 `read_moxi()`: as `--counts` with all of them, and as `--data` or `--tree`.
@@ -250,8 +308,9 @@ lists a function's parts (`returns.parts`), and so does its help.
 
 - Numbers as under "Numbers"; `TRUE` and `FALSE`; `NA` for a missing value.
   A tab or a line break inside text becomes a space.
-- A transformed count table has a first column `sample` (or `feature`, when
-  `--margin 2` put them in rows), then its columns.
+- A table of the input's kind, such as rarefied counts, has its samples where
+  the input had them ("Where the samples are"), after a first column `feature`
+  or `sample`.
 - `--part matrix <file>` writes distances as a square table, whose first
   header field is empty, as QIIME 2's are. `--out` writes a row per pair.
 - A function that returns a tree writes Newick to `--out`: names of anything
@@ -364,7 +423,7 @@ What `--call` writes, and every result file holds as `call`:
       "md5": "183857d5c93d142550b2ee1c41e71a71",
       "call": {
         "mieco_call": 1, "mieco_version": "0.1.0", "fn": "bray",
-        "inputs": {"counts": {"file": "study.moxi", "part": "16s", "md5": "..."}},
+        "inputs": {"counts": {"file": "otus.tsv", "samples": "columns", "md5": "..."}},
         "args": {}
       }
     },
@@ -375,10 +434,15 @@ What `--call` writes, and every result file holds as `call`:
 ```
 
 - `inputs` are the arguments given as files, by name: `file` as it was
-  given, `part` (what followed `::`), how it was read (`categorical`,
-  `numeric`, `levels`, `missing`, `underscores`), its `md5`, and for a result
-  file, the `call` that made it. A list of tables is `{"tables": {"taxa":
-  {...}, "genes": {...}}}`.
+  given, `part` (what followed `::`), how it was read (`samples`,
+  `categorical`, `numeric`, `levels`, `missing`, `underscores`), its `md5`,
+  and for a result file, the `call` that made it. A list of tables is
+  `{"tables": {"taxa": {...}, "genes": {...}}}`.
+- **`samples`** is `"rows"` or `"columns"`: where the samples were in a table
+  of counts written as text. It is always written for such a table, the
+  default and BIOM's too, and for no other file. In a record that lacks it, it
+  is `columns`. Each table of a list has its own, which `--samples` on the
+  command line replaces for all.
 - `args` are the other arguments given, as `mieco_check()` reads them: a
   method's id for its alias, a whole number for `2.0`. A formula is as it was
   written. Defaults are not listed, `NULL` is `null`, and named values are an
@@ -393,7 +457,9 @@ it. Flags replace what it says: `mieco run call.json --counts other.tsv`. A
 file whose MD5 differs is used, with a warning. **Where an input is gone and
 has a `call`, that call is run first**, so a result file alone and the
 original tables are enough to make a whole analysis again. File names are
-relative to the folder that the program runs in.
+relative to the folder that the program runs in. A file that a flag names is
+read by the flags alone, not as the record says of the file it replaces: give
+`--samples` or `--data.levels` again.
 
 The record is of files, and R's own history (`.mieco$history`) of values;
 a result file has both.
@@ -455,7 +521,9 @@ a result file has both.
   `json`, `newick`); `result`, `ordination`: `json`. `samples`, `columns`:
   `type="data_column"` can't give names, so a text parameter, or a `select`
   filled from the header. `choice`, `logical`, `integer`, `number` with
-  `min` and `max`: as they are. `when`: `<conditional>`.
+  `min` and `max`: as they are. `when`: `<conditional>`. `margin` is left out:
+  a wrapper offers `--samples`, a `select` of `columns` and `rows`, wherever
+  the function takes `counts`.
 - A module's `meta.yml`: the inputs, the outputs `*.tsv`, `*.json`, `*.svg`,
   `versions.yml` from `mieco --version`.
 - **Bioconda's recipe** installs the R package and links the launcher:
@@ -482,8 +550,9 @@ give.
 | they read a file that every function reads itself | `read_moxi`, `read_tree` |
 
 **Arguments.** The 366 functions have 2,899 (without `...`): 570 are files,
-337 can be a file, 3 are lists of files, and 1,989 are plain values. These
-can't be given in full:
+337 can be a file, 3 are lists of files, and 1,989 are plain values. The
+`margin` of 236 functions is among these, and has no flag: `--samples` stands
+for it. These can't be given in full:
 
 | Argument | What is missing | In a call record |
 |:---------|:----------------|:-----------------|
@@ -524,17 +593,9 @@ For the owner, each with a recommendation. The code does what is recommended.
 1. **The metadata's flag: `--data` or `--metadata`?** core_library.md's
    example has `--metadata`. *`--data`*: it is the argument's name in every
    function, and one exception would be the first of many.
-2. **Decided (2026-12-25, the owner): a table of text has its samples in
-   columns by default.** See "Where the samples are" in core_library.md.
-   The program is to follow (the code still has the earlier default).
-   The question as it stood:
-   **Samples in rows by default?** Most tables in the field (QIIME,
-   mothur's `.shared` aside) have features in rows, and `mieco shannon` on
-   such a table gives the diversity of each feature without a word. The
-   alternative is to require `--margin` for tables of text, except BIOM's.
-   *Keep R's default*, with the two safeguards above; but this is the
-   likeliest mistake of a new user, so look at it again with the first
-   Galaxy users.
+2. **Closed (2026-12-25, the owner): a table of text has its samples in
+   columns by default, and the flag is `--samples rows|columns`.** See "Where
+   the samples are".
 3. **BIOM in the program?** *No.* Convert in the wrapper.
 4. **Where does the table go when no file is named?** *To the standard
    output*, as other tools do. The alternative is silence, or an error.
