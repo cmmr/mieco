@@ -612,8 +612,8 @@ beta_partition_multi <- function (
     draws <- .Call(C_beta_multi, fam$code, counts, margin, norm, n_sites, n_draws, seed, cpus)
     colnames(draws) <- parts
     res$draws <- draws
-    res$mean  <- colMeans(draws)
-    res$sd    <- apply(draws, 2L, stats::sd)
+    res$mean  <- stats::setNames(core_col_means(draws), parts)
+    res$sd    <- stats::setNames(core_col_sds(draws), parts)
   }
 
   res <- structure(

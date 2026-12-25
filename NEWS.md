@@ -4233,6 +4233,15 @@
   In the far tails (p-values near 1e-250 and below) the new ones are the more
   accurate.
 
+* The z-scores of permutation tests, and the means, standard deviations,
+  medians and quantiles in the results of `dysbiosis_score()`,
+  `stochasticity_ratio()`, `assoc_network_random()`,
+  `beta_partition_multi()` and the nestedness functions, are now computed by
+  mieco's own code, not R's. They are the same as before to the last bit,
+  but on Macs with Apple's processors and on Arm Linux, where R itself adds
+  with another precision: there they are now those of every other platform,
+  and may differ from before in the last bit.
+
 * Fixed `ace()`, which wrote outside its memory for a table with a negative
   value, and could crash R for a count of 2^31 or more. A sample with a
   negative or missing value now has an estimate of `NaN`.

@@ -442,11 +442,11 @@ sr_core <- function (
     boot <- do.call(rbind, lapply(idx, function (ix) do.call(rbind, lapply(seq_len(G), function (g) {
       v <- bvals[[ix]][, g]
       v <- v[!is.na(v)]
-      qs <- if (length(v)) stats::quantile(v, c(0, 0.25, 0.5, 0.75, 1), names = FALSE) else rep(NA_real_, 5)
+      qs <- if (length(v)) core_quantile(v, c(0, 0.25, 0.5, 0.75, 1)) else rep(NA_real_, 5)
       data.frame(
         group = lev[[g]], index = ix, observed = out[[ix]][[g]],
-        mean = if (length(v)) mean(v) else NA_real_,
-        sd = if (length(v) > 1) stats::sd(v) else NA_real_,
+        mean = if (length(v)) core_mean(v) else NA_real_,
+        sd = if (length(v) > 1) core_sd(v) else NA_real_,
         min = qs[[1]], q25 = qs[[2]], median = qs[[3]], q75 = qs[[4]], max = qs[[5]],
         stringsAsFactors = FALSE )
     }))))

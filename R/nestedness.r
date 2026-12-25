@@ -481,8 +481,8 @@ nodf_summary <- function (obs, null, alternative) {
   if (is.na(obs) || n == 0)
     return (list(statistic = obs, null_mean = NA_real_, null_sd = NA_real_,
                  z = NA_real_, p_value = NA_real_))
-  mu  <- mean(null)
-  sdv <- if (n > 1) stats::sd(null) else NA_real_
+  mu  <- core_mean(null)
+  sdv <- if (n > 1) core_sd(null) else NA_real_
   z   <- if (!is.na(sdv) && sdv > 1e-12 * max(abs(null))) (obs - mu) / sdv else NA_real_
   tol <- 1e-12 * pmax(abs(obs), abs(null))
   ge  <- sum(null >= obs - tol)
