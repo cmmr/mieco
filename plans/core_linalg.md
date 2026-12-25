@@ -226,16 +226,106 @@ experiment: with Newton steps after Nelder-Mead, to the minimum itself, the
 same change of the pseudoinverse moves biases by 4e-15 and p-values by 2e-12
 (12 simulated tables). Against scikit-bio's fixtures the switched code is no
 further off than before (largest 1.0e-8, was 2.1e-8); with the Newton steps it
-is up to 4e-8 off, all of it scikit-bio's own stopping. Not built in: see the
-open decisions.
+is up to 4e-8 off, all of it scikit-bio's own stopping. Built in since: see the
+next section.
+
+
+## ANCOM-BC's Newton steps, as built (2026-12-25)
+
+The owner's decision: `ancombc()`'s result is the maximum, not where
+Nelder-Mead stopped (finding above). There is one place that uses Nelder-Mead:
+the M-step of `bias_em()` (`src/core/ancombc.c`), for the variances kappa1 and
+kappa2 of the two non-null components. Each minimises
+f(x) = 0.5 sum(resp (sq / (var + x) + log(var + x))) over x >= 0.
+
+**What was built.** `ancombc_kappa()` is `nm_minimize()` (SciPy's, unchanged)
+and then `nm_polish()`, mieco's own, from f's first two derivatives:
+
+- A Newton step; where f'' isn't positive, a Fisher scoring step (its
+  expectation, 0.5 sum(resp / v^2)), which is always downhill.
+- A step past 0 ends at 0, and stays there only if f' > 0.
+- A step is taken only if f doesn't rise, by `nm_change()`, the sum of each
+  term's change (`log1p()`): f's own values can't tell steps below 1e-8 apart.
+  A step that fails is halved.
+- The last step is the first below 1e-10 of the smallest var + x. That is
+  usually two steps. The cap is 1,000: with 50, 1 random M-step in 300,000
+  ended early, on a nearly flat stretch.
+
+**Found: SciPy's Nelder-Mead also gets stuck at 0.** With bounds it clips each
+point; once the reflected and the contracted points are both clipped to 0, the
+one-dimensional simplex is {0, 0}, and the search ends there, wherever the
+minimum is. In scikit-bio's own runs of the 25 reference cases that is 34
+of 11,486 M-steps; f is up to 0.24 lower at the minimum, up to 3.4 away. In a
+further 3,544 it stops short: f is up to 7e-9 lower. The steps above leave 0
+when f falls there, so **mieco is further from scikit-bio than the 4e-8
+foreseen**: that is the figure for Newton steps that leave a 0 alone.
+
+| `delta_em` against scikit-bio 0.7.4, 25 cases | Largest difference |
+|:--|:--|
+| Before (Nelder-Mead alone) | 1.0e-8 |
+| Newton steps, a 0 left alone | 3.8e-8 |
+| As built | 7e-6; 5.0e-5 (`sim_bc2`) and 6.3e-5 (`levels_bc2_ia`), whose EMs stop at `max_iters` |
+| As built, against scikit-bio with its M-steps finished | 4e-13; 3.5e-11 (`levels`, an ill-conditioned design) |
+
+No decision (`reject`) differs in any of them. The reference cases understate
+it: over 200 simulated tables (800 covariates; 649 reach `max_iters`), biases
+moved from the old code's by a median of 5e-10, by over 1e-6 for 115
+covariates and over 1e-4 for 18; at most 3.8e-4 where the EM converged and
+4.8e-3 where it didn't. None of 145,896 decisions changed. Leaving a 0 alone would keep the
+instability: with the starts moved by 1e-6 (absolute), Nelder-Mead alone moves
+a bias by 5.7e-3 and a p-value by 25%.
+
+**Stability.** How far results move, over the 22 cases of `ancombc.rds` and
+40 simulated tables (20 to 80 samples, 30 to 400 features):
+
+| Perturbed | Biases, before | after | p-values (relative), before | after |
+|:--|--:|--:|--:|--:|
+| Order of the features (of summation) | 2.0e-8 | 7.4e-15 | 3.8e-6 | 8.9e-13 |
+| `exp()`'s last bit | 3.8e-8 | 1.2e-14 | 5.5e-6 | 2.6e-12 |
+| Starts, times 1 + 1e-6 | 5.8e-8 | 1.3e-14 | 5.7e-6 | 2.7e-12 |
+| Starts, plus 1e-6 | 5.7e-3 | 1.2e-14 | 0.25 | 2.4e-12 |
+| Threads | 0 | 0 | 0 | 0 |
+
+**The reference.** `data-raw/expected/ancombc_exact.py` finishes scikit-bio's
+M-steps by another method (downhill to a change of sign of f', summed exactly,
+then Brent's root), and `ancombc.py exact` and `ancombc_bias.py exact` write the
+same fixtures of it (`ancombc_exact.rds`, `ancombc_bias_exact.rds`). The tests
+compare with those, ten to a thousand times more tightly than before, and with
+scikit-bio as it is at 1e-5 (two cases 1e-4). Run by itself, the script checks
+each M-step in 40 digits: f is lower at the finished answer in every one that
+differs.
+
+That is a statement about each M-step, not about the whole EM. The mixture's
+log likelihood where the EM stops is higher than scikit-bio's for 26 of 102
+covariates and lower for 23 (by 3e-4 at most, `levels_bc2_ia`), as an EM that
+stops at `tol` or `max_iters` isn't at its maximum on either path. Run on to
+4,000 iterations the two agree or mieco's way is higher, but for the intercept of
+two cases (`sim_bc`, `sim_bc_it`), where they reach different local maxima
+and scikit-bio's is the higher, by 0.23 and 0.17.
+
+**Speed**, 200 samples by 2,000 features, 4 covariates, one thread, CPU time on a
+busy machine: `ancombc()` 0.22 s before and after, `ancombc2()` 0.37 to 0.39 s
+before and 0.37 s after.
+
+**Stored values.** `regression.rds` (the `ancombc` entries alone: `ancombc2()`'s
+probe moved by 2.6e-5, `ancombc()`'s EM takes 42 iterations, not 43) and
+`log_ratio_plots.rds` (two rankings shifted by a constant; Qurro 0.9.0, run
+again on them, gives the same output to the byte) were made again.
+
+**Tests.** `test-core_ancombc.r` (both tiers): the conditions for a minimum over
+20,000 random M-steps, and results that don't depend on the features' order.
+`test_core.c`: the M-step, and a whole fit against scikit-bio's to 1e-13.
 
 
 ## What is left, and open decisions
 
-1. **Exact M-steps in `ancombc()`** (above): ten lines at the end of
-   `nm_minimize()`. Results would no longer depend on the last bit (nor on
-   the platform's `exp()` and `log()`), and would be up to 4e-8 from
-   scikit-bio's, which stops early. Recommended.
+1. **`ancombc()`'s EM still stops early** (its M-steps no longer do): at
+   `tol = 1e-5`, or at `max_iters = 100`, which 30 of the 102 reference
+   covariates reach. Biases are then up to 6e-5 from the EM's limit at
+   `tol`, and up to 0.7 at `max_iters` (`sim_bc2_pc`; the intercept or a
+   slope of a small table). Both are the references' defaults and
+   arguments of the function. Recommended: keep them, and warn when
+   `max_iters` is reached, which nothing does now.
 2. **`m3_glm()` on `la_glm_fit()`** (`maaslin3()`, `metagenomeseq()`): both
    are glm.fit()'s IRLS on the same QR now, but `m3_glm()` has maaslin3's
    augmented samples folded into the weights, and tolerance 1e-11. One
