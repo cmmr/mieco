@@ -1111,6 +1111,15 @@ For the owner; none is settled.
   last calls; five kernels' own quantile; `deseq2_filter()` stops when
   nothing passes its threshold (an old fault).
   The build tier, 58,822 results; Python, 637.
+- 2026-12-25: **`--samples rows|columns`** in the R-backed program
+  ([cli.md](cli.md), "Where the samples are"): columns by default for a
+  plain table of counts; `--margin` is refused with a message that names
+  it; the program turns the table itself, so every function's `margin`
+  stays 1; tables written back have the input's side; the check looks at
+  both sides (metadata, other inputs, a tree's tips); the record stores
+  `"samples"`. The build tier, 59,008 results. **For the owner:** a last
+  column `taxonomy` is dropped only under `#OTU ID`; drop it whenever
+  samples are in columns?
 
 ## Where the samples are (decided 2026-12-25, the owner)
 
@@ -1152,8 +1161,7 @@ watched. A package below is one worker's task; its plan file is named
 when it starts. The order within a group is the order of starting, and a
 package waits only for what its line names.
 
-**Running:** the R program's `--samples rows|columns`; `ancombc()`'s
-Newton steps; the C program, first stage (readers and writers in the core,
+**Running:** `ancombc()`'s Newton steps; the C program, first stage (readers and writers in the core,
 every native function).
 
 ### A. What every native function needs
