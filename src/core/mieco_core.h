@@ -282,8 +282,13 @@ static inline int mi_isfinite (double x) {
 //======================================================
 #define MI_NA_INT INT_MIN
 
+// (Through a volatile, so that no compiler works the number out
+// beforehand: GCC 4.9, which builds for R 3.6 on Windows, made a NaN
+// without NA's low word of it, and the core's missing values were NaN
+// where R's own were NA.)
 static inline double mi_na_real (void) {
-  uint64_t u = UINT64_C(0x7FF00000000007A2);
+  volatile uint64_t bits = UINT64_C(0x7FF00000000007A2);
+  uint64_t u = bits;
   double   x;
   memcpy(&x, &u, sizeof x);
   return x;

@@ -64,7 +64,8 @@ for (ce in 0:1) for (sc in 0:1)
 z <- scale(C[[3L]])
 expect_equal(core_stat('scale', C[[3L]], opts = c(1, 1))[-1L],
              list(center = attr(z, 'scaled:center'), scale = attr(z, 'scaled:scale')), tolerance = 1e-15)
-same('dist', C[1:9], function (x) .Call(C_coord_dist, x), function (x) as.vector(stats::dist(x)))
+# (R's dist() adds in long doubles, which Arm's are not: there to a bit.)
+same('dist', C[1:9], function (x) .Call(C_coord_dist, x), function (x) as.vector(stats::dist(x)), if (bits) 0 else 4e-16)
 
 
 # Orders.
@@ -117,7 +118,10 @@ d_same('phyper',  grid(-1:8, c(0, 3, 7), c(0, 4, 20), c(0, 1, 5, 12, 40)))
 d_same('phyper',  grid(c(0, 10, 45, 50, 55, 80), 100, c(100, 900), c(30, 100)))
 d_same('pcauchy', grid(c(-Inf, -1e10, -2, -1, -0.3, 0, 0.7, 1, 5, 1e20, Inf), c(0, 1), c(1, 3)))
 d_same('dchisq',  grid(c(-1, 0, 1e-5, 0.4, 3, 40, 900, Inf), c(0, 1, 2, 5, 60, 800)))
-d_same('pwilcox', grid(c(-1, 0:12, 24, 25, 200), c(1, 2, 5, 11), c(1, 4, 10, 30)))
+# (R 4.6's own pwilcox() gives chances below 0 for some of these; R before
+# and after gives 41/66 here, as the core does everywhere.)
+if (abs(stats::pwilcox(11, 2, 10) - 41 / 66) < 1e-14) d_same('pwilcox', grid(c(-1, 0:12, 24, 25, 200), c(1, 2, 5, 11), c(1, 4, 10, 30)))
+expect_equal(core_dist('pwilcox', list(11, 2, 10)), 41 / 66, tolerance = 1e-14)
 expect_equal(core_dist('pspearman', list(0:42, 5)) , {
   s <- apply(expand.grid(1:5, 1:5, 1:5, 1:5, 1:5), 1, function (r) if (anyDuplicated(r)) NA else sum((r - 1:5)^2))
   vapply(0:42, function (q) mean(s[!is.na(s)] <= q), 0) }, tolerance = 1e-15)
@@ -145,13 +149,16 @@ for (alt in ALTS) {
          function (x) as_r(stats::t.test(x[[1L]], x[[2L]], alternative = alt, var.equal = ve)), 1e-11)
   same_sums(paste('t paired', alt), Y, function (x) ours(core_t(x[[1L]][-1L], x[[2L]], alt, paired = TRUE)),
        function (x) as_r(stats::t.test(x[[1L]][-1L], x[[2L]], alternative = alt, paired = TRUE)), 1e-11)
+  # (R 4.6 changed wilcox.test(): its p-values with and without `exact`, and
+  # in R-devel its statistics where values tie closely. The core's are those
+  # of R up to 4.5, which the tests on GitHub showed: plans/core_stats.md.)
   for (ex in c(FALSE, TRUE)) {
     same(paste('ranksum', alt, ex), Y, function (x) ours(core_wilcox(x[[1L]], x[[2L]], alt, ex), FALSE)[-2L],
          function (x) as_r(quiet(stats::wilcox.test(x[[1L]], x[[2L]], alternative = alt, exact = ex)), FALSE)[-2L],
-         if (getRversion() < '4.6.0' || !ex) 1e-12 else Inf)
+         if (getRversion() < '4.6.0') 1e-12 else Inf)
     same(paste('signrank', alt, ex), Y, function (x) ours(core_wilcox(x[[1L]], alt = alt, mu = x[[2L]][[1L]], exact = ex, correct = ex), FALSE)[-2L],
          function (x) as_r(quiet(stats::wilcox.test(x[[1L]], mu = x[[2L]][[1L]], alternative = alt, exact = ex, correct = ex)), FALSE)[-2L],
-         if (getRversion() < '4.6.0' || !ex) 1e-12 else Inf)
+         if (getRversion() < '4.6.0') 1e-12 else Inf)
   }
   same_sums(paste('pearson', alt), Y, function (x) ours(core_cor_test(x[[1L]][-1L], x[[2L]], 'pearson', alt, 0.8)),
        function (x) as_r(quiet(stats::cor.test(x[[1L]][-1L], x[[2L]], alternative = alt, conf.level = 0.8))), 1e-11)

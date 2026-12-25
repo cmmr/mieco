@@ -8,6 +8,14 @@
   # again here, by the same functions, and compared line by line: a line is a
   # case, a data frame or a name.
 
+  # The file was written on Linux, and holds what R up to 4.6 says. Which
+  # letters beyond ASCII a name may have without backticks is the C
+  # library's choice (Windows and macOS differ from glibc for some scripts),
+  # and R-devel words one error of contrasts anew: there the file is not
+  # stale, only from elsewhere. The C written from it has its own tests.
+  if (Sys.info()[['sysname']] != 'Linux' || getRversion() >= '4.7.0')
+    tinytest::exit_file('formula_spec.json is compared with R on Linux, up to R 4.6')
+
   source('../formula_spec.r', local = TRUE)
 
   file <- readLines('../expected/formula_spec.json', encoding = 'UTF-8', warn = FALSE)
