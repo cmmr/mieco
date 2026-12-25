@@ -250,6 +250,9 @@ rarefy <- function (
   if (drop) {
     
     dropper <- function (m) {
+      # (A table of the Matrix package with nothing to drop stays as it is, as
+      # `[` leaves it from version 1.6.)
+      if (isS4(m) && all(sample_sums(m, margin) >= depth)) return (m)
       if (margin == 1L) {
         # Row samples
         if (is.matrix(m)) sums <- rowSums(m)

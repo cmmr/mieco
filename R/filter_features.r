@@ -429,18 +429,27 @@ ff_zero_na <- function (x, pkg) {
 ff_data_frame <- function (x, margin, keep, other) {
   if (margin == 1L) {
     out <- x[, keep, drop = FALSE]
-    if (other) out[['Other']] <- rowSums(as.matrix(x[, !keep, drop = FALSE]))
+    if (other) out[['Other']] <- ff_other(as.matrix(x[, !keep, drop = FALSE]), 1L)
   }
   else {
     out <- x[keep, , drop = FALSE]
     if (other) {
-      row <- as.data.frame(as.list(colSums(as.matrix(x[!keep, , drop = FALSE]))))
+      row <- as.data.frame(as.list(ff_other(as.matrix(x[!keep, , drop = FALSE]), 2L)))
       names(row) <- names(x)
       rownames(row) <- 'Other'
       out <- rbind(out, row)
     }
   }
   out
+}
+
+
+
+# Each sample's sum of the features dropped, `m`, by name. (The core's sums, the
+# same on every platform.)
+ff_other <- function (m, margin) {
+  if (margin == 2L) m <- t(m)
+  stats::setNames(core_row_sums(m), rownames(m))
 }
 
 
@@ -461,14 +470,14 @@ ff_table <- function (x, pkg, margin, keep, other) {
     if (margin == 1L) {
       out <- m[, keep, drop = FALSE]
       if (other) {
-        o   <- rowSums(m[, !keep, drop = FALSE])
+        o   <- ff_other(m[, !keep, drop = FALSE], 1L)
         out <- cbind(out, Other = o)
       }
     }
     else {
       out <- m[keep, , drop = FALSE]
       if (other) {
-        o   <- colSums(m[!keep, , drop = FALSE])
+        o   <- ff_other(m[!keep, , drop = FALSE], 2L)
         out <- rbind(out, Other = o)
       }
     }
@@ -486,7 +495,7 @@ ff_table <- function (x, pkg, margin, keep, other) {
   # Sparse: the stored entries as 1-based triplets (row, column, value).
   if (pkg == 'slam') {
     ri <- x$i; cj <- x$j; v <- x$v
-    nr <- x$nrow; nc <- x$ncol; dn <- x$dimnames
+    nr <- x$nrow; nc <- x$ncol; dn <- x$dimnames %||% list(NULL, NULL)
   }
   else {
     ri <- x@i + 1L
@@ -504,10 +513,11 @@ ff_table <- function (x, pkg, margin, keep, other) {
 
   of <- os <- ov <- NULL
   if (other && any(!in_k)) {
-    sums <- rowsum(v[!in_k], s[!in_k], reorder = TRUE)
-    nz   <- is.na(sums[, 1]) | sums[, 1] != 0
-    os   <- as.integer(rownames(sums))[nz]
-    ov   <- as.vector(sums[nz, 1])
+    sums <- vapply(split(v[!in_k], s[!in_k]), core_sum, 0)
+    nz   <- is.na(sums) | sums != 0
+    os   <- as.integer(names(sums))[nz]
+    ov   <- unname(sums[nz])
+    storage.mode(ov) <- typeof(v)
     of   <- rep.int(K + 1L, length(os))
   }
 

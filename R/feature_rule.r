@@ -78,7 +78,7 @@ fr_total <- function (x, arg = 'total') {
 # quotient, so for whole numbers a feature exactly at a decimal share (75 of
 # 75,000 at 0.001) is kept. A table summing to 0 keeps nothing for a
 # fraction.
-fr_total_keep <- function (sums, total, grand = sum(sums)) {
+fr_total_keep <- function (sums, total, grand = core_sum(sums)) {
   if (total == 0) return (rep(TRUE, length(sums)))
   if (total >= 1) return (sums >= total)
   if (!(grand > 0)) return (rep(FALSE, length(sums)))
