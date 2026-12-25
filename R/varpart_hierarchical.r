@@ -389,8 +389,7 @@ varpart_hierarchical <- function (
 # cost of an m-row matrix rather than an n-row one.
 #------------------------------------------------------------------------------
 hp_reduce <- function (xc) {
-  q <- qr(xc, tol = 0)
-  qr.R(q)[, order(q$pivot), drop = FALSE]
+  la_qr_r(la_qr(xc, tol = 0))
 }
 
 
@@ -415,12 +414,12 @@ hp_unions <- function (M, owner, k, cross) {
 
   for (mask in seq_len(nmask)) {
     cols <- which(owner %in% which(bitwAnd(mask, bits) > 0))
-    qq   <- qr(M[, cols, drop = FALSE], tol = 1e-7)
+    qq   <- la_qr(M[, cols, drop = FALSE])
     r    <- qq$rank
     rank[[mask]] <- r
     if (r == 0) next
     kept <- cols[qq$pivot[seq_len(r)]]
-    ri   <- backsolve(qr.R(qq)[seq_len(r), seq_len(r), drop = FALSE], diag(r))
+    ri   <- la_qr_rinv(qq)
     at   <- rep(kept, times = r) + (rep(kept, each = r) - 1L) * m
     inertia[mask, ] <- crossprod(cross[at, , drop = FALSE], as.vector(tcrossprod(ri)))
   }

@@ -755,7 +755,7 @@ deseq2_gamma_glm <- function (x, y, start) {
   dev <- dev_fn(mu)
   for (it in seq_len(25)) {
     w   <- 1 / mu
-    new <- qr.coef(qr(x * w), y * w)
+    new <- la_qr_coef(la_qr(x * w), y * w)
     mun <- drop(x %*% new)
     k   <- 0
     while (any(!(mun > 0)) && k < 50) {
@@ -1003,7 +1003,7 @@ deseq2_shrink <- function (t, counts, margin, sf, X, ctl, B, ct, des, replaced, 
   score <- function (A) sum((b[ok]^2 - A - s[ok]^2) / (A + s[ok]^2)^2)
   A <- if (!any(ok) || score(1e-6) <= 0) 1e-6
        else if (score(400) >= 0) 400  # nocov
-       else stats::uniroot(score, c(1e-6, 400), tol = 1e-12)$root
+       else la_uniroot(score, 1e-6, 400, 1e-12)
   scale <- min(sqrt(A), 1)
 
   beta <- B$beta

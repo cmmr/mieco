@@ -4233,6 +4233,17 @@
   In the far tails (p-values near 1e-250 and below) the new ones are the more
   accurate.
 
+* The QR decompositions, least squares and logistic fits, and small linear
+  systems behind `permanova()` and the other tests of a design,
+  `varpart_hierarchical()`, `mirkat()`, `conqur()`, `coda_lasso()`,
+  `coda_lasso_pairwise()`, `fastancom()`, steps of `deseq2()` and the ellipses
+  of plots are now computed by mieco's own C code, not by R's `qr()`,
+  `lm.fit()`, `glm.fit()`, `solve()`, `chol()`, `eigen()` and `uniroot()`.
+  The results are the same to the last bit where R uses the reference BLAS and
+  LAPACK (as on Debian and Ubuntu). Where it uses others (OpenBLAS, Apple's
+  Accelerate, Intel's MKL), the last digits of these steps no longer depend
+  on which, and may differ from earlier builds.
+
 * Fixed `ace()`, which wrote outside its memory for a table with a negative
   value, and could crash R for a count of 2^31 or more. A sample with a
   negative or missing value now has an estimate of `NaN`.

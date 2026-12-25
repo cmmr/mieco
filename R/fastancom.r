@@ -335,14 +335,14 @@ fastancom_fit <- function (env) {
   dX   <- X
   attributes(dX) <- list(dim = dim(X))
   storage.mode(dX) <- 'double'
-  qx   <- qr(dX)
+  qx   <- la_qr(dX)
   xtxi <- matrix(0, P, P)
-  xtxi[qx$pivot, qx$pivot] <- chol2inv(qx$qr[seq_len(P), seq_len(P), drop = FALSE])
+  xtxi[qx$pivot, qx$pivot] <- la_qr_xtxi(qx, P)
 
   cmp_c <- lapply(cmp, function (cm) {
     L <- cm$L
     V <- crossprod(L, xtxi %*% L)
-    list(L = L, A = solve(V), crit = stats::qf(1 - alpha, ncol(L), dof))
+    list(L = L, A = la_inverse(V), crit = stats::qf(1 - alpha, ncol(L), dof))
   })
 
   # As fastANCOM: the count of 1:(ref_rate * D), whose `:` adds a fuzz.

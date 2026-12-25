@@ -330,7 +330,7 @@ mirkat <- function (
     des <- model_design(g$data, formula, lab, n, env = parent.frame())
     Z   <- cbind(Z, des$x, des$z)
   }
-  qz <- qr(Z, tol = 1e-7)
+  qz <- la_qr(Z)
   d  <- qz$rank
   Z  <- Z[, qz$pivot[seq_len(d)], drop = FALSE]
 
@@ -557,7 +557,7 @@ mirkat_null <- function (y, Z, outcome) {
   d <- ncol(Z)
 
   if (outcome == 'continuous') {
-    qz <- qr.Q(qr(Z))
+    qz <- la_qr_q(la_qr(Z), d)
     r  <- y - drop(qz %*% crossprod(qz, y))
     rss <- sum(r^2)
     return (list(r = r, rss = rss, s2 = rss / (n - d), qz = qz, d = d))
@@ -568,17 +568,12 @@ mirkat_null <- function (y, Z, outcome) {
       'The logistic regression of the outcome on the covariates failed (',
       msg, '): the groups may be completely separated by the covariates.' )
 
-  fit <- withCallingHandlers(
-    stats::glm.fit(Z, y, family = stats::binomial()),
-    warning = function (w) fail(sub('^glm.fit: ', '', conditionMessage(w))) )
+  fit <- la_logistic_fit(Z, y)
+  if (length(fit$warnings)) fail(fit$warnings[[1L]])
 
-  mu  <- fit$fitted.values
-  eps <- 10 * .Machine$double.eps
-  if (!isTRUE(fit$converged)) fail('it did not converge') # nocov (glm.fit() warns first)
-  if (any(mu < eps | mu > 1 - eps)) fail('fitted probabilities of 0 or 1') # nocov (glm.fit() warns first)
-
+  mu <- fit$fitted.values
   v  <- mu * (1 - mu)
-  qw <- qr.Q(qr(sqrt(v) * Z))
+  qw <- la_qr_q(la_qr(sqrt(v) * Z), d)
   r  <- y - mu
 
   list(r = r, rss = sum(r^2), mu = mu, v = v, qw = qw, d = d)

@@ -580,8 +580,7 @@ conqur_core <- function (info, design, opts, seed, cpus, draws = NULL) {
     }
     fam <- stats::binomial()
     for (j in which(need & !lasso)) {
-      fit <- suppressWarnings(stats::glm.fit(XL, as.double(y[, j] > 0), family = fam))
-      b <- fit$coefficients
+      b <- la_logistic_fit(XL, y[, j] > 0)$coefficients
       b[is.na(b)] <- 0
       pio[, j] <- fam$linkinv(drop(XL %*% b))
       pic[, j] <- fam$linkinv(drop(XLc %*% b))

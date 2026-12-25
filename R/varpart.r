@@ -635,13 +635,13 @@ subset_inertia <- function (model, cols, tol = 1e-7) {
   if (length(cols) == 0)
     return (list(inertia = 0, rank = 0L, kept = integer(0)))
 
-  q <- qr(model$xc[, cols, drop = FALSE], tol = tol)
+  q <- la_qr(model$xc[, cols, drop = FALSE], tol)
   r <- q$rank
   if (r == 0)
     return (list(inertia = 0, rank = 0L, kept = integer(0)))
 
   kept <- cols[q$pivot[seq_len(r)]]
-  ri   <- backsolve(qr.R(q)[seq_len(r), seq_len(r), drop = FALSE], diag(r))
+  ri   <- la_qr_rinv(q)
   list(
     inertia = sum(ri * (model$cross[kept, kept, drop = FALSE] %*% ri)),
     rank    = r,
