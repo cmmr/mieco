@@ -22,6 +22,10 @@ cli_prepare <- function (job, given = list(), all = FALSE) {
   named  <- c(names(record$inputs), names(record$args))
 
   # (A record can name arguments that the function hasn't.)
+  if ('margin' %in% named && any(vapply(specs, cli_sided, NA))) cli_no_margin('The call\'s `args`: ')
+  # Nor can the settings that are for another function turn its table.
+  for (nm in grep('_args$', names(record$args), value = TRUE))
+    if ('margin' %in% names(record$args[[nm]])) cli_no_margin(paste0('--', nm, ': '))
   for (nm in setdiff(named, names(specs)))
     stop_input(fn, '() has no argument "', nm, '".', arg = nm)
   for (nm in setdiff(names(specs), c(names(given), named)))
@@ -30,20 +34,10 @@ cli_prepare <- function (job, given = list(), all = FALSE) {
   read <- with_msg_labels(labels, lapply(stats::setNames(nm = names(record$inputs)), function (nm)
     cli_input(record$inputs[[nm]], specs[[nm]], nm)))
   record$inputs[] <- lapply(read, `[[`, 'input')
+  values <- c(given, lapply(read, `[[`, 'value'))
 
-  # A BIOM table as text has its features in rows. It is turned, unless
-  # --margin says where the samples are.
-  turn <- function (x) {
-    if (is.null(attr(x, 'biom', exact = TRUE))) return (x)
-    attr(x, 'biom') <- NULL
-    if (is.null(record$args$margin)) t(x) else x
-  }
-  values <- lapply(names(read), function (nm)
-    if (is.null(record$inputs[[nm]]$tables)) turn(read[[nm]]$value) else lapply(read[[nm]]$value, turn))
-  values <- c(given, stats::setNames(values, names(read)))
-
-  data <- cli_samples(values, record$args$margin)
-  if (!is.null(data)) cli_check_margin(values, record$args$margin, specs, data)
+  data <- cli_samples(values)
+  cli_check_sides(values, record$inputs, specs, data)
 
   # Values for R objects (columns for moran_i()'s `space`) are for the
   # function to check, and graphical parameters aren't in its schema.
@@ -84,30 +78,60 @@ cli_prepare <- function (job, given = list(), all = FALSE) {
 
 # The metadata of the samples that the input has, for the checks (every
 # function ignores the rows of `data` for other samples), or NULL.
-cli_samples <- function (values, margin) {
+cli_samples <- function (values) {
   data <- values$data %||% Find(function (x) inherits(x, 'moxi'), values)
   if (!is.null(data)) data <- tryCatch(sample_data(data), mieco_input_error = function (e) NULL)
   if (!is.data.frame(data) || !ncol(data)) return (NULL)
   for (x in values[names(values) != 'data']) {
     ids <- if (inherits(x, 'dist')) attr(x, 'Labels')
            else if (is.data.frame(x)) NULL
-           else if (length(dim(x)) == 2L) dimnames(x)[[if (identical(as.integer(margin), 2L)) 2L else 1L]]
+           else if (length(dim(x)) == 2L) rownames(x)
            else if (is.atomic(x)) names(x)
     if (length(ids) && all(ids %in% rownames(data))) return (data[ids, , drop = FALSE])
   }
   data
 }
 
-# Refuses a table of counts whose columns, not rows, are the samples.
-cli_check_margin <- function (values, margin, specs, data) {
-  if (!is.null(margin) || is.null(specs$margin)) return (invisible())
-  for (nm in names(values)) {
-    x <- values[[nm]]
-    if (identical(specs[[nm]]$type, 'counts') && is.matrix(x) &&
-        !any(rownames(x) %in% rownames(data)) && any(colnames(x) %in% rownames(data)))
-      stop_input('--', nm, ': the samples of the metadata are in its columns: give --margin 2.', arg = 'margin')
+# Refuses a table of counts whose samples are not on the side that was said,
+# by --samples or by default, but on the other. The samples are known from
+# the metadata `data`, else from the other inputs that name them, and the
+# features from a tree. (`inputs` are the record's: those with a `samples`
+# are tables of text, whose samples are in the rows of `values` by now.)
+cli_check_sides <- function (values, inputs, specs, data) {
+
+  tables <- list()
+  for (nm in names(inputs)) {
+    several <- !is.null(inputs[[nm]]$tables)
+    files   <- if (several) inputs[[nm]]$tables else inputs[nm]
+    for (k in names(files)) if (!is.null(files[[k]]$samples))
+      tables[[length(tables) + 1L]] <- list(
+        flag = paste0('--', nm, if (several) paste0(' ', k)), side = files[[k]]$samples,
+        x    = if (several) values[[nm]][[k]] else values[[nm]] )
   }
-  invisible()
+  if (!length(tables)) return (invisible())
+
+  known <- rownames(data)
+  if (is.null(known)) known <- unlist(lapply(names(values), function (nm)
+    if ((specs[[nm]]$type %||% '') %in% c('samples', 'alpha', 'ordination')) rownames(values[[nm]]) %||% names(values[[nm]])))
+  tips <- unlist(lapply(values, function (v) if (inherits(v, 'phylo')) v$tip.label))
+
+  state <- vapply(tables, function (t) {
+    r <- rownames(t$x)
+    k <- colnames(t$x)
+    if (any(r %in% known)) 'right' else if (any(k %in% known)) 'samples'
+    else if (any(r %in% tips) && !any(k %in% tips)) 'tips' else ''
+  }, '')
+  bad <- which(state %in% c('samples', 'tips'))
+  if (!length(bad)) return (invisible())
+
+  one   <- tables[[bad[[1L]]]]
+  other <- setdiff(CLI_SIDES, one$side)
+  stop_input(
+    one$flag, ': ', if (state[[bad[[1L]]]] == 'tips') paste0('the tips of the tree are in the ', one$side, ' of the table, where its samples should be')
+    else paste0('the samples', if (!is.null(data)) ' of the metadata', ' are in the ', other, ' of the table, not in its ', one$side),
+    if (any(state == 'right' & vapply(tables, `[[`, '', 'side') == one$side))
+      paste0(', as those of ', tables[[which(state == 'right')[[1L]]]]$flag, ' are. --samples holds for every table: turn one of them.')
+    else paste0(': give --samples ', other, '.'), arg = 'samples' )
 }
 
 
@@ -141,9 +165,9 @@ cli_run <- function (job) {
   if (job$figure) draw(function () x <<- cli_compute(job))
   else            x <- cli_compute(job)
 
-  # (A table made from a moxi object has its samples in rows.)
-  moxi <- any(vapply(job$values, inherits, NA, 'moxi'))
-  side <- if (identical(as.integer(job$record$args$margin), 2L) && !moxi) 'feature' else 'sample'
+  # A table is written back with its samples where the input had them.
+  had  <- unlist(lapply(job$record$inputs, function (i) i$samples %||% unlist(lapply(i$tables, `[[`, 'samples'))))
+  side <- job$samples %||% c(had, 'columns')[[1L]]
   if (!is.null(out$out)) cli_write(out$out, function (add)
     add(if (inherits(x, 'phylo')) cli_newick(x) else cli_table_text(cli_table(x, side = side))))
   for (p in out$parts)      cli_write(p[[2L]], function (add) add(cli_table_text(cli_table(x, p[[1L]]))))

@@ -64,9 +64,15 @@ distances as tab-separated text, a moxi file (\code{\link[=read_moxi]{read_moxi(
 names one of its matrices), a tree in Newick format, or a result file that
 an earlier command wrote. Where an argument also takes column names or
 other values, a file is written \verb{@file}, and \verb{@file::column} is one of its
-columns. The first column of a table holds the names of its rows. A count
-table has its samples in rows, unless \verb{--margin 2} is given or the table
-starts with \verb{#OTU ID}, as BIOM tables written as text do.
+columns. The first column of a table holds the names of its rows.
+
+A count table written as text has its features in rows and its samples in
+columns, as sequencing pipelines and BIOM write them; \verb{--samples rows} says
+that its samples are in rows. (A matrix given to the R functions has them
+in rows. The program turns the table, and has no \code{--margin}.) A table that
+is written back, such as rarefied counts, has its samples where the input
+had them. Metadata has a row per sample, as have tables of alpha diversity
+and ordinations.
 
 What the command writes:
 \itemize{
@@ -95,7 +101,7 @@ when all of their values are numbers; \verb{--data.categorical year},
     dir.create(dir)
     counts <- file.path(dir, 'counts.tsv')
     dm     <- file.path(dir, 'bray.json')
-    write.table(ex_counts, counts, sep = '\t', quote = FALSE, col.names = NA)
+    write.table(t(ex_counts), counts, sep = '\t', quote = FALSE, col.names = NA)
 
     # mieco shannon --counts counts.tsv
     mieco_cli(c('shannon', '--counts', counts))

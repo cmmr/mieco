@@ -37,6 +37,13 @@ CLI_USAGE_FLAGS <- c(
   '                          How to read the columns of metadata.',
   '  --tree.underscores      Keep the "_" of unquoted names in a tree.' )
 
+CLI_USAGE_SAMPLES <- c(
+  '  --samples rows|columns  Where the samples are in a count table written as',
+  '                          text. Default: columns, with the features in rows.',
+  '                          A table written back has them on the same side.',
+  '                          BIOM\'s text tables, moxi files and result files',
+  '                          say it themselves.' )
+
 cli_wrap <- function (x, indent) strwrap(x, 79L, indent = indent, exdent = indent)
 
 
@@ -46,7 +53,7 @@ cli_help <- function () {
   rows <- TOPICS[nzchar(TOPICS$task) & !TOPICS$name %in% names(CLI_REASONS), , drop = FALSE]
   fns  <- unlist(lapply(intersect(TOPIC_TASKS$task, rows$task), function (task)
     c('', paste0(task, ':'), cli_wrap(paste(rows$name[rows$task == task], collapse = ' '), 2L)) ))
-  c(CLI_USAGE, '', CLI_USAGE_FLAGS, fns)
+  c(CLI_USAGE, '', CLI_USAGE_FLAGS, '', 'For functions that take a count table:', CLI_USAGE_SAMPLES, fns)
 }
 
 
@@ -69,6 +76,7 @@ cli_help_function <- function (fn, flags) {
   sel   <- cli_selector(fn)
   specs <- cli_specs(fn, if (!is.null(sel)) words[[sel]] %||% '')
   form  <- vapply(names(specs), function (nm) cli_file_form(c(specs[[nm]], list(name = nm))), '')
+  sided <- vapply(specs, cli_sided, NA)
   specs <- specs[order(!form %in% c('path', 'tables'))]
   entry <- schema_entry(fn)
 
@@ -85,9 +93,12 @@ cli_help_function <- function (fn, flags) {
       if (length(ids))    paste0('One of: ', paste(ids[!is.na(ids)], collapse = ', '), '.'),
       if (length(lim))    paste0(sub('^at', 'At', sub('^less', 'Less', paste(lim, collapse = ', '))), '.'),
       if (length(dflt))   paste0('Default: ', paste(if (is.logical(dflt)) tolower(dflt) else dflt, collapse = ' '), '.'),
-      if (form[[nm]] == 'at') 'Or a file: @file.' )
+      if (form[[nm]] == 'at') 'Or a file: @file.',
+      if (sided[[nm]])    'As a table of text: samples in columns, unless --samples is rows.' )
+    # (`margin` is for matrices in R.)
+    desc <- if (sided[[nm]]) gsub('[,;]? [(]?see `margin`[)]?', '', s$desc) else s$desc
     c(paste0('  --', nm, ' <', what, '>', if (isTRUE(s$required)) '  (required)'),
-      cli_wrap(s$desc, 6L), if (length(note)) cli_wrap(paste(note, collapse = ' '), 6L))
+      cli_wrap(desc, 6L), if (length(note)) cli_wrap(paste(note, collapse = ' '), 6L))
   }
 
   title <- Find(function (x) identical(attr(x, 'Rd_tag'), '\\title'), rd_page(fn))
@@ -103,5 +114,5 @@ cli_help_function <- function (fn, flags) {
     if (length(parts) || length(entry$returns$plots)) '',
     if (length(parts)) cli_wrap(paste0('Tables (--part): ', paste(parts, collapse = ', '), '.'), 0L),
     if (length(entry$returns$plots)) cli_wrap(paste0('Plots (--plot.type): ', paste(entry$returns$plots, collapse = ', '), '.'), 0L),
-    '', CLI_USAGE_FLAGS )
+    '', CLI_USAGE_FLAGS, if (any(sided)) c('', 'For its tables of counts:', CLI_USAGE_SAMPLES) )
 }

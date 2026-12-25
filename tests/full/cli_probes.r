@@ -36,8 +36,9 @@ cli_fixtures <- function () {
 
 # The words of the command that the call `cl` of `fn` is, in the
 # environment `env`; its files are written in `dir`. An argument that has no
-# form on a command line is an error.
-cli_command <- function (fn, cl, env, dir) {
+# form on a command line is an error. Tables of counts are written with their
+# samples on `side`, which --samples says unless it is the default.
+cli_command <- function (fn, cl, env, dir, side = 'columns') {
 
   if (identical(cl[[1L]], quote(suppressWarnings))) cl <- cl[[2L]]
   cl   <- match.call(get(fn, asNamespace('mieco')), cl)
@@ -48,7 +49,8 @@ cli_command <- function (fn, cl, env, dir) {
   first <- if (length(args)) args[[1L]]
   ids   <- if (inherits(first, 'dist')) attr(first, 'Labels') else if (length(dim(first))) rownames(first) else names(first)
 
-  file_of <- function (v, name) {
+  sided   <- FALSE
+  file_of <- function (v, name, spec) {
     path <- function (ext) file.path(dir, paste0(fn, '-', name, '.', ext))
     out  <- function (ext, text) { writeLines(enc2utf8(text), path(ext), sep = '', useBytes = TRUE); path(ext) }
     if (inherits(v, 'phylo')) return (out('nwk', cli_newick(v)))
@@ -60,6 +62,12 @@ cli_command <- function (fn, cl, env, dir) {
     if (is.atomic(v) && is.null(dim(v))) v <- data.frame(row.names = names(v) %||% ids, value = v, stringsAsFactors = FALSE)
     if (is.null(rownames(v))) rownames(v) <- ids[seq_len(nrow(v))] %||% paste0('i', seq_len(nrow(v)))
     if (is.null(colnames(v))) colnames(v) <- paste0('V', seq_len(ncol(v)))
+    # (A table with text in it is metadata.)
+    if (cli_sided(spec) && (is.matrix(v) || all(vapply(v, is.numeric, NA)))) {
+      sided <<- TRUE
+      # (as.matrix() drops the row numbers of a data frame without names.)
+      if (side == 'columns') v <- t(`rownames<-`(as.matrix(v), rownames(v)))
+    }
     out('tsv', cli_table_text(id_frame(v, 'id')))
   }
   text_of <- function (v) {
@@ -75,14 +83,14 @@ cli_command <- function (fn, cl, env, dir) {
     s    <- specs[[nm]]
     form <- cli_file_form(c(s, list(name = nm)))
     words <- c(words, paste0('--', nm), if (form == 'tables')
-      paste0(names(v), '=', mapply(file_of, v, paste0(nm, '-', names(v))))
-    else if (form == 'path') file_of(v, nm)
+      paste0(names(v), '=', mapply(file_of, v, paste0(nm, '-', names(v)), MoreArgs = list(spec = s)))
+    else if (form == 'path') file_of(v, nm, s)
     else if (is.list(v) && !is.data.frame(v)) unlist(Map(function (k, e) paste0(k, '=', text_of(e)), names(v), v))
     else if (form == 'at' && (is.object(v) && !inherits(v, 'formula') || !is.null(dim(v)) || length(v) > 9L))
-      paste0('@', file_of(v, nm))
+      paste0('@', file_of(v, nm, s))
     else text_of(v))
   }
-  unname(words)
+  c(unname(words), if (sided && side == 'rows') c('--samples', side))
 }
 
 

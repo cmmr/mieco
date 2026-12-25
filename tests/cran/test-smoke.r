@@ -1196,7 +1196,7 @@
   expect_true(is.data.frame(list_references()) && identical(list_references('bray1957')$year, 1957L))
   # The command-line program: a table from a file, to a file.
   cli <- tempfile(c('counts', 'shannon'), fileext = '.tsv')
-  utils::write.table(counts, cli[[1]], sep = '\t', quote = FALSE, col.names = NA)
+  utils::write.table(t(counts), cli[[1]], sep = '\t', quote = FALSE, col.names = NA)
   expect_identical(mieco_cli(c('shannon', '--counts', cli[[1]], '--out', cli[[2]], '--cpus', '2')), 0L)
   expect_true(identical(dim(utils::read.delim(cli[[2]])), c(20L, 2L)))
   unlink(cli)

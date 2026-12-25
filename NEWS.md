@@ -627,7 +627,9 @@
     `mieco_cli()`. Every argument is a flag of its name; `mieco <function>
     --help` lists them, from the same description as `mieco_schema()`.
   * It reads count tables, metadata and distances as tab-separated text (a
-    BIOM table written as text too), moxi files and Newick trees. It writes a
+    BIOM table written as text too), moxi files and Newick trees. A count
+    table has its samples in columns, as pipelines write them, or in rows
+    with `--samples rows`; matrices in R keep theirs in rows. It writes a
     result's tables (`--out`, `--part`), its figures (`--plot`, as SVG, PDF
     or PNG), and the whole result as JSON (`--result`), which the next
     command, R or another language reads back without loss: numbers to the
