@@ -918,7 +918,7 @@ static void test_alpha (void) {
     if (strcmp(mi_node_get(table, "name")->v.s[0], "counts") != 0) continue;   // Of other data: test_frame().
     CHECK(mi_node_get(table, "required")->v.i[0] == 1);
     const char *second = mi_node_get(table, "name")->v.s[1];
-    if (strcmp(second, "tree") == 0 || strcmp(second, "metric") == 0) continue;   // Below, and test_taxa().
+    if (strcmp(second, "tree") == 0 || strcmp(second, "metric") == 0 || strcmp(second, "groups") == 0) continue;   // Below, test_taxa() and test_features().
     CHECK(mieco_call(fn, few,  pool, &one) == MIECO_OK);
     CHECK(mieco_call(fn, args, pool, &res) == MIECO_OK);
     CHECK(one && res && mi_node_identical(one, res));
@@ -2334,6 +2334,183 @@ static void test_noncentral (void) {
 }
 
 
+//======================================================
+// The tests of features, a correlation, letters and
+// power by name (call_da_tests.c, frame_zeros.c,
+// call_alpha_tests.c, call_letters.c, call_power.c),
+// against R's results.
+//======================================================
+static int near_row (const mi_node *df, size_t row, size_t from, const double *x, size_t n) {
+  if (!df || df->type != MI_T_LIST || df->n < from + n) return 0;
+  for (size_t k = 0; k < n; k++) {
+    const mi_node *c = df->v.list[from + k];
+    double v = c->type == MI_T_INTEGER ? c->v.i[row] : c->type == MI_T_DOUBLE ? c->v.d[row] : NAN;
+    if (v != x[k] && !(v != v && x[k] != x[k]) && !(fabs(v - x[k]) <= 1e-12 * fabs(x[k]))) {
+      fprintf(stderr, "  column %d: %.17g, not %.17g\n", (int) (from + k), v, x[k]);
+      return 0;
+    }
+  }
+  return 1;
+}
+
+// The base arguments (3 of them), and what else is given: name, value, ..., NULL.
+static mi_node *more_args (mi_pool *pool, const mi_node *base, ...) {
+  int     n = 0;
+  va_list ap;
+  va_start(ap, base);
+  while (va_arg(ap, const char *)) { (void) va_arg(ap, mi_node *); n++; }
+  va_end(ap);
+  mi_node *args = mi_node_new(pool, MI_T_LIST, base->n + (size_t) n);
+  for (size_t k = 0; k < base->n; k++) mi_node_set(pool, args, k, mi_node_attr(base, "names")->v.s[k], base->v.list[k]);
+  va_start(ap, base);
+  for (int k = 0; k < n; k++) {
+    const char *name  = va_arg(ap, const char *);
+    mi_node    *value = va_arg(ap, mi_node *);
+    mi_node_set(pool, args, base->n + (size_t) k, name, value);
+  }
+  va_end(ap);
+  return args;
+}
+
+static void test_features (void) {
+
+  static const int counts[60] = {
+    14, 28, 11, 25, 8, 22, 0, 19, 0, 16, 30, 13, 0, 0, 0, 0, 0, 0, 18, 0, 15, 29, 12, 26, 9, 23, 0, 20, 0, 17, 0, 14, 28, 11, 25, 8, 22, 0, 19, 0, 16, 30, 13, 27,
+    10, 24, 0, 21, 0, 18, 0, 15, 29, 12, 26, 9, 23, 0, 20, 0 };
+  static const char *const ids[12] = { "S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "S10", "S11", "S12" }, *const names[5] = { "f1", "f2", "f3", "f4", "f5" };
+  static const char *const two[12] = { "skin", "gut", "skin", "gut", "skin", "gut", "skin", "gut", "skin", "gut", "skin", "gut" };
+  static const char *const site[12] = { "ear", "ear", "ear", "ear", "ear", "ear", "nose", "nose", "nose", "nose", "nose", "nose" }, *const skin[2] = { "skin", "gut" };
+  static const int dim[2] = { 12, 5 }, turned_dim[2] = { 5, 12 }, subject[12] = { 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6 };
+
+  mi_hooks_t mine = { .warning = frame_warning, .message = frame_message }, others = { .warning = keep_warning, .message = keep_message };
+  mi_set_hooks(&mine);
+  mi_pool *pool = mi_pool_new(), *copy = mi_pool_new();
+  mi_node *m = mi_node_wrap(pool, MI_T_INTEGER, counts, 60), *dn = mi_node_new(pool, MI_T_LIST, 2);
+  dn->v.list[0] = strings(pool, 12, ids);
+  dn->v.list[1] = strings(pool, 5, names);
+  mi_node_set_attr(pool, m, "dim",      integers(pool, 2, dim));
+  mi_node_set_attr(pool, m, "dimnames", dn);
+  mi_node *data = mi_node_new(pool, MI_T_LIST, 3);
+  mi_node_set(pool, data, 0, "two",     strings(pool, 12, two));
+  mi_node_set(pool, data, 1, "site",    strings(pool, 12, site));
+  mi_node_set(pool, data, 2, "subject", integers(pool, 12, subject));
+  mi_node_set_attr(pool, data, "row.names", strings(pool, 12, ids));
+  mi_node_set_attr(pool, data, "class",     mi_node_string(pool, "data.frame"));
+  mi_node *base = mi_node_new(pool, MI_T_LIST, 3), *res = NULL;
+  mi_node_set(pool, base, 0, "counts", m);
+  mi_node_set(pool, base, 1, "groups", mi_node_string(pool, "two"));
+  mi_node_set(pool, base, 2, "data",   data);
+#define TEXT(s) mi_node_string(pool, s)
+
+  CHECK(mieco_call("da_wilcoxon", more_args(pool, base, "norm", TEXT("percent"), NULL), pool, &res) == MIECO_OK);
+  static const double w1[7] = { 24, 0.66666666666666663, 0.042456374887329229, 0.088186413776395925, 0.24451302133562094, 0.37012987012987014, 0.61688311688311692 };
+  static const double w4[7] = { 16, 0.44444444444444442, 0.039433280760169054, -0.047289470007359162, 0.26285469875752432, 0.81385281385281383, 1 };
+  CHECK(near_row(res, 0, 1, w1, 7) && near_row(res, 3, 1, w4, 7));
+  CHECK(mi_node_identical(mi_node_copy(copy, res), res));
+
+  // The same of the table as it lies in memory row by row.
+  int *t = (int *) malloc(60 * sizeof(int));
+  for (int i = 0; i < 12; i++) for (int j = 0; j < 5; j++) t[j + 5 * i] = counts[i + 12 * j];
+  mi_node *turned = mi_node_wrap(pool, MI_T_INTEGER, t, 60), *flip = mi_node_new(pool, MI_T_LIST, 2), *own = mi_node_copy(pool, base), *res2 = NULL;
+  flip->v.list[0] = dn->v.list[1];
+  flip->v.list[1] = dn->v.list[0];
+  mi_node_set_attr(pool, turned, "dim",      integers(pool, 2, turned_dim));
+  mi_node_set_attr(pool, turned, "dimnames", flip);
+  mi_node_set_attr(pool, turned, ".margin",  mi_node_integer(pool, 2));
+  own->v.list[0] = turned;
+  CHECK(mieco_call("da_wilcoxon", more_args(pool, own, "norm", TEXT("percent"), NULL), pool, &res2) == MIECO_OK && mi_node_identical(res, res2));
+  CHECK(mieco_call("da_ttest", more_args(pool, base, "norm", TEXT("percent"), "split", TEXT("site"), "zeros", TEXT("czm"), NULL), pool, &res) == MIECO_OK);
+  CHECK(mieco_call("da_ttest", more_args(pool, own,  "norm", TEXT("percent"), "split", TEXT("site"), "zeros", TEXT("czm"), NULL), pool, &res2) == MIECO_OK);
+  CHECK(mi_node_identical(res, res2));
+
+  frame_said[0] = '\0';
+  CHECK(mieco_call("da_wilcoxon", more_args(pool, base, "strata", TEXT("site"), "strata_method", TEXT("van"), NULL), pool, &res) == MIECO_OK);
+  static const double s3[8] = { 1.5714285714285714, 0.61721339984836787, 0.61111111111111116, 0.40077267805881733, 0.46946894084901053, 0.049417410588152168,
+                                0.53709397844264151, 0.67136747305330191 };
+  CHECK(near_row(res, 2, 1, s3, 8) && strcmp(frame_said, "M:pseudocount = 4: half the smallest value above zero.|") == 0);
+  CHECK(is_string(mi_node_get(mi_node_attr(res, ".mieco"), "title"), "van Elteren Test"));
+
+  // Zeros replaced, and pairs.
+  CHECK(mieco_call("da_ttest", more_args(pool, base, "subjects", TEXT("subject"), "zeros", TEXT("gbm"), "norm", TEXT("log"), NULL), pool, &res) == MIECO_OK);
+  static const double z5[9] = { -0.61864234475902324, -3.1158784104147355, 1.8785937208966892, -0.63681235269018832, 5, 2.379599063267213, -2.231740466911734,
+                                0.55225650267362458, 0.69032062834203067 };
+  CHECK(near_row(res, 4, 1, z5, 9));
+  const mi_node *done = mi_node_get(mi_node_attr(res, ".mieco"), "norm");
+  CHECK(done && done->n == 2 && strcmp(done->v.s[0], "zeros") == 0 && strcmp(done->v.s[1], "log") == 0);
+
+  // A split, with a feature that one level lacks.
+  CHECK(mieco_call("da_ttest", more_args(pool, base, "norm", TEXT("none"), "split", TEXT("site"), "contrast", strings(pool, 2, skin), NULL), pool, &res) == MIECO_OK);
+  static const double d2[9]  = { -17, -27.644591658461383, -6.355408341538614, -4.9074772881118189, 3.1999999999999993, 4.2426406871192848, 11.5, 0.013905207747278376, 0.041715623241835129 };
+  static const double d10[9] = { 20, 9.3554083415386167, 30.644591658461387, 5.7735026918962582, 3.1999999999999993, 4.2426406871192848, 13, 0.008629718945426362, 0.038833735254418626 };
+  CHECK(near_row(res, 1, 2, d2, 9) && near_row(res, 9, 2, d10, 9));
+  CHECK(res->n == 13 && res->v.list[11]->v.i[1] == 1 && res->v.list[11]->v.i[4] == MI_NA_INT && strcmp(res->v.list[1]->v.s[4], "f2") == 0);
+  CHECK(res->v.list[12]->v.s[4] && strcmp(res->v.list[12]->v.s[4], "Absent: 0 in every sample of this level.") == 0);
+  CHECK(mi_node_identical(mi_node_copy(copy, res), res));
+  CHECK(mieco_call("da_ttest", more_args(pool, base, "zeros", TEXT("nothing"), NULL), pool, &res) == MIECO_INPUT_ERROR);
+  CHECK(strcmp(mieco_error(), "`method = \"nothing\"` does not match any option: bl, czm, gbm, mult, sq") == 0);
+
+  // A correlation; the power of what a pilot found.
+  double *y = (double *) malloc(60 * sizeof(double));
+  int    *day = (int *) malloc(12 * sizeof(int));
+  for (int k = 0; k < 60; k++) y[k] = counts[k];
+  for (int k = 0; k < 12; k++) day[k] = k + 1;
+  mi_node *x = mi_node_wrap(pool, MI_T_DOUBLE, y, 60), *cor = mi_node_new(pool, MI_T_LIST, 2), *pilot = mi_node_copy(pool, base);
+  mi_node_set_attr(pool, x, "dim",      integers(pool, 2, dim));
+  mi_node_set_attr(pool, x, "dimnames", dn);
+  mi_node_set(pool, cor, 0, "x",      x);
+  mi_node_set(pool, cor, 1, "groups", integers(pool, 12, day));
+  mi_node_set(pool, pilot, 0, "x", x);
+  CHECK(mieco_call("alpha_cor", cor, pool, &res) == MIECO_OK);
+  static const double c3[7] = { 12, 0.17606070380099964, 235.6466387129141, 10, NAN, NAN, 0.58414053012811584 };
+  static const double p3[7] = { 12, 0.18896881074837385, 0.60853578328664892, 10, -0.43175659581415837, 0.6882320065944858, 0.55640162535855719 };
+  CHECK(near_row(res, 2, 1, c3, 7));
+  CHECK(mieco_call("alpha_cor", more_args(pool, cor, "method", TEXT("pearson"), NULL), pool, &res) == MIECO_OK && near_row(res, 2, 1, p3, 7));
+  frame_said[0] = '\0';
+  mi_node *sizes = mi_node_new(pool, MI_T_INTEGER, 2);
+  sizes->v.i[0] = 5;
+  sizes->v.i[1] = 20;
+  CHECK(mieco_call("alpha_power", more_args(pool, pilot, "sizes", sizes, NULL), pool, &res) == MIECO_OK);
+  static const double p2[3] = { 20, 40, 0.93766485087618379 }, f2[3] = { 5, 10, 0.054578591142125425 };
+  CHECK(near_row(res, 1, 1, p2, 3) && near_row(res, 2, 1, f2, 3) && strcmp(frame_said, "M:test = alpha_ttest: there are 2 groups.|") == 0);
+  CHECK(fabs(mi_node_attr(res, "effect_size")->v.d[4] - 0.68884672019366444) < 1e-14);
+  mi_node *plan = mi_node_new(pool, MI_T_LIST, 0);
+  mi_node_set_attr(pool, plan, "names", mi_node_new(pool, MI_T_STRING, 0));
+  CHECK(mieco_call("alpha_power", more_args(pool, plan, "effect_size", mi_node_double(pool, 0.4), "groups", mi_node_integer(pool, 4), "power", mi_node_double(pool, 0.9), NULL), pool, &res) == MIECO_OK);
+  static const double n10[3] = { 24, 96, 0.91154795158255897 };
+  CHECK(near_row(res, 9, 0, n10, 3) && mi_node_attr(res, "size_required")->v.d[0] == 24);
+  CHECK(mi_node_identical(mi_node_copy(copy, res), res));
+  CHECK(mieco_call("alpha_power", more_args(pool, pilot, "test", TEXT("wilcoxon"), NULL), pool, &res) == MIECO_NOT_NATIVE);
+
+  // Letters: of p-values, and of a result.
+  static const char *const pair[6] = { "a-b", "a-c", "b-c", "a-d", "b-d", "c-d" }, *const letters[4] = { "a", "bc", "ab", "c" };
+  static const double      value[6] = { 0.01, 0.2, 0, 0.001, 0.3, 0.04 };
+  double *v = (double *) malloc(6 * sizeof(double));
+  memcpy(v, value, 6 * sizeof(double));
+  v[2] = MI_NA_REAL;
+  mi_node *p = mi_node_wrap(pool, MI_T_DOUBLE, v, 6), *of = mi_node_new(pool, MI_T_LIST, 1);
+  mi_node_set_attr(pool, p, "names", strings(pool, 6, pair));
+  mi_node_set(pool, of, 0, "x", p);
+  frame_said[0] = '\0';
+  CHECK(mieco_call("pairwise_letters", of, pool, &res) == MIECO_OK && strcmp(frame_said, "W:no p-value for b-c, taken as not significant.|") == 0);
+  for (int k = 0; k < 4; k++) CHECK(res->v.list[1]->v.s[k] && strcmp(res->v.list[1]->v.s[k], letters[k]) == 0);
+  CHECK(mi_node_identical(mi_node_copy(copy, res), res));
+  mi_node_set(pool, pilot, 1, "groups", TEXT("subject"));
+  CHECK(mieco_call("alpha_kruskal", more_args(pool, pilot, "pairwise", mi_node_logical(pool, 1), NULL), pool, &res) == MIECO_OK);
+  mi_node_set(pool, of, 0, "x", res);
+  CHECK(mieco_call("pairwise_letters", more_args(pool, of, "order_by", TEXT("mean"), "alpha", mi_node_double(pool, 0.99), NULL), pool, &res) == MIECO_OK);
+  CHECK(res->n == 3 && res->v.list[0]->n == 30 && mi_node_identical(mi_node_copy(copy, res), res));
+#undef TEXT
+
+  mi_set_hooks(&others);
+  mi_pool_free(copy);
+  mi_pool_free(pool);
+  free(t);
+  free(y);
+  free(day);
+  free(v);
+}
+
+
 int main (void) {
   test_guard();
   test_x87();
@@ -2362,6 +2539,7 @@ int main (void) {
   test_formula();
   test_text();
   test_frame();
+  test_features();
   stop_thread_pool();
   if (n_fail) {
     fprintf(stderr, "%d check(s) failed\n", n_fail);

@@ -109,6 +109,14 @@ turned$percent <- list(counts = normalize(t(X), 'percent', margin = 2L))
 agree(turned, groups = 'two', data = meta, margin = 2L)
 agree(turned, groups = 'gap', data = meta, margin = 2, split = 'block', norm = 'tmm')
 
+# A table that a binding turned (Python's, whose arrays lie row by row): `margin`,
+# and so history, stay as the user has them.
+for (m in 1:2) for (split in list(NULL, 'block')) for (zeros in list(NULL, 'czm')) {
+  args <- list(groups = 'gap', data = meta, margin = m, split = split, norm = 'percent', zeros = zeros)
+  mine <- if (m == 1L) X else t(X)
+  expect_identical(do.call(native_call, c(list('da_ttest', counts = structure(t(mine), .margin = 3L - m)), args)), do.call(da_ttest, c(list(mine), args)), info = paste(m, split, zeros))
+}
+
 # An object's table, and its metadata.
 own  <- X
 objs <- list(
