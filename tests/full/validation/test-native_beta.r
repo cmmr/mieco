@@ -92,6 +92,25 @@ for (fn in c('morisita', 'chao_jaccard')) {
   expect_identical(n, r, info = fn)
 }
 
+# Every clustering of every table. (R's error for infinite distances names
+# every sample in `samples`, the core's the first.)
+clust_agrees <- function (case) {
+  r <- call_outcome(do.call(case[[1L]], case[-1L]))
+  n <- call_outcome(do.call('native_call', case))
+  if (!is.null(r$error) && grepl('^The samples can.t be clustered', r$message)) r['samples'] <- list(r$samples[[1L]])
+  identical(r, n, attrib.as.set = FALSE)
+}
+for (b in names(base)) {
+  phy <- random_tree(colnames(base[[b]]))
+  for (fn in fns) {
+    tr    <- if (fn %in% treed) list(tree = phy)
+    cases <- lapply(stats::setNames(nm = setdiff(DIST_CLUST, 'none')), function (cl) c(list(fn, counts = base[[b]], clust = cl), tr))
+    if (!fn %in% treed) cases$bare <- list(fn, counts = unname(base[[b]]), clust = 'average')
+    ok <- vapply(cases, clust_agrees, NA)
+    expect_identical(names(cases)[!ok], character(0), info = paste('clust', b, fn))
+  }
+}
+
 # Pairs of samples at random, and the powers.
 for (fn in fns) {
   tr    <- if (fn %in% treed) list(tree = random_tree(colnames(base$large)))

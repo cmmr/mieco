@@ -122,21 +122,58 @@ expect_identical(attr(native_call('bray', counts = counts, clust = FALSE), '.mie
 bad <- list(true = TRUE, na = NA, na_text = NA_character_, no_such = 'ward', two = c('none', 'pcoa'), number = 0, list = list('none'), factor = factor('none'), named = c(a = 'none'))
 expect_identical(native_differ(cases_of(bad, function (v) list('bray', counts = counts, clust = v))), character(0))
 
-# A clustering is R's alone so far, and the core says so, once it has found
-# nothing else wrong.
-for (cl in setdiff(DIST_CLUST, 'none')) for (fn in c('bray', 'weighted_unifrac')) {
-  e <- tryCatch(do.call(native_call, c(list(fn, counts = counts, clust = cl), if (fn %in% treed) list(tree = tree))), error = identity)
-  expect_identical(class(e), c('mieco_not_native', 'mieco_error', 'error', 'condition'), info = cl)
-  expect_identical(e$arg, 'clust')
+# A clustering: the samples in its order, with `order` and `clust`.
+ties <- rbind(counts_int, counts_int[3:1, ], counts_int[2, , drop = FALSE] * 2L)
+rownames(ties) <- letters[1:8]
+some <- list(counts = big_mtx, ties = ties, bare = unname(ties), two = counts[1:2, ], one = counts[1L, , drop = FALSE], na_name = `rownames<-`(ties, replace(letters[1:8], 3L, NA)))
+for (cl in setdiff(DIST_CLUST, 'none')) {
+  for (fn in c('bray', 'euclidean', 'jaccard'))
+    expect_identical(native_differ(cases_of(some, function (x) list(fn, counts = x, clust = cl))), character(0), info = paste(fn, cl))
+  expect_true(native_agrees('weighted_unifrac', list(counts = counts, tree = tree, clust = cl)), info = cl)
 }
-expect_identical(
-  tryCatch(native_call('bray', counts = counts, clust = 'average'), error = conditionMessage),
-  paste(
-    '`clust = "average"` makes R\'s bray() put the samples in the order that stats::hclust() gives them, which mieco\'s core',
-    'can\'t do yet. Use `clust = "none"` or leave `clust` out, or use the R package.' ))
-expect_error(native_call('bray', counts = counts, clust = 'pcoa'), 'the first axis of pcoa()', fixed = TRUE)
-expect_true(native_agrees('bray', list(counts = counts, clust = 'pcoa', cpus = 0)))
-expect_true(native_agrees('bray', list(counts = counts, clust = 'pcoa', norm = 'clr', pseudocount = 1)))
+for (fn in fns) {
+  tr <- if (fn %in% treed) list(tree = tree)
+  expect_identical(native_differ(cases_of(c(a = 'average', p = 'pcoa'), function (cl) c(list(fn, counts = counts, clust = cl), tr))), character(0), info = fn)
+}
+d <- native_call('bray', counts = ties, clust = 'average')
+expect_identical(attr(d, 'order'), stats::hclust(bray(ties), 'average')$order)
+expect_identical(names(attributes(d)), c('class', 'Size', 'Diag', 'Upper', 'Labels', 'method', 'order', '.mieco'))
+expect_identical(attr(d, '.mieco')$clust, 'average')
+d <- native_call('bray', counts = unname(ties), clust = 'single')
+expect_identical(attr(d, 'Labels'), as.character(attr(d, 'order')))
+
+# With a name, `clust` keeps it; 'pcoa' and 'none' are then no methods.
+named <- list(average = c(a = 'average'), pcoa = c(a = 'pcoa'), none = c(a = 'none'), classed = structure('single', class = 'mine'))
+for (x in list(counts, counts[1:2, ]))
+  expect_identical(native_differ(cases_of(named, function (v) list('bray', counts = x, clust = v))), character(0))
+
+# What can't be clustered: a pair left out, NaN, infinite distances; for
+# 'pcoa', also negative or huge ones, and samples that are all the same.
+inf  <- replace(big_mtx, 6L, Inf)
+hair <- rbind(  # A divergence a hair below 0.
+  c(1.731, 1.233, 0.204, 2.284, 0.068, 0.077),
+  c(1.73100001731, 1.23300002466, 0.20400000612, 2.28400009136, 0.0680000034, 0.07700000462), 6:1, c(1, 5, 2, 2, 0, 3) )
+expect_true(min(jsd(hair)) < 0)
+for (cl in c('average', 'pcoa')) expect_identical(native_differ(list(
+  pairs    = list('bray', counts = counts, clust = cl, pairs = 1:6),
+  some     = list('bray', counts = counts, clust = cl, pairs = 1:2),
+  nan      = list('bray', counts = replace(counts, cbind(2:3, rep(1:5, each = 2)), 0), clust = cl),
+  negative = list('morisita', counts = rbind(diag(4L), 1L), clust = cl),
+  minus    = list('euclidean', counts = -counts, clust = cl),
+  huge     = list('euclidean', counts = counts * 1e151, clust = cl),
+  same     = list('euclidean', counts = counts[c(1, 1, 1, 1), ], clust = cl),
+  cpus     = list('bray', counts = counts, clust = cl, cpus = 0),
+  norm     = list('bray', counts = counts, clust = cl, norm = 'clr', pseudocount = 1),
+  below    = list('squared_chisq', counts = negative * -1, clust = cl),
+  hair     = list('jsd', counts = hair, clust = cl) )), character(0), info = cl)
+expect_true(native_agrees('manhattan', list(counts = counts * 1e200, clust = 'ward.D2')))
+expect_error(native_call('manhattan', counts = counts * 1e200, clust = 'ward.D2'), 'too large to cluster')
+# (R's error has every sample of the infinite distances, the core's the first.)
+r <- call_outcome(euclidean(inf, clust = 'average'))
+n <- call_outcome(native_call('euclidean', counts = inf, clust = 'average'))
+expect_identical(n[names(n) != 'samples'], r[names(r) != 'samples'])
+expect_true(startsWith(n$message, 'The samples can\'t be clustered: '))
+expect_identical(n$samples, r$samples[[1L]])
 
 
 # `pairs` ====================================================================

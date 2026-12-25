@@ -50,6 +50,7 @@ OBJECTS = \
   composition_barplot.o \
   composition_power.o \
   conditions.o \
+  core_hclust.o \
   core_math.o \
   core_occupancy.o \
   core_stats.o \
@@ -190,8 +191,10 @@ OBJECTS = \
   core/call.o \
   core/call_alpha.o \
   core/call_beta.o \
+  core/call_clust.o \
   core/capda.o \
   core/cca.o \
+  core/clust.o \
   core/coda_diagnostics.o \
   core/coda_lasso.o \
   core/coda_lasso_pairwise.o \
@@ -244,6 +247,7 @@ OBJECTS = \
   core/geo_geodesic.o \
   core/gower.o \
   core/halla.o \
+  core/hclust.o \
   core/hill_extrapolation.o \
   core/icamp.o \
   core/indicator_species.o \

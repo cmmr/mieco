@@ -17,8 +17,10 @@ bioenv.c
 call.c
 call_alpha.c
 call_beta.c
+call_clust.c
 capda.c
 cca.c
+clust.c
 coda_diagnostics.c
 coda_lasso.c
 coda_lasso_pairwise.c
@@ -71,6 +73,7 @@ geo_dist.c
 geo_geodesic.c
 gower.c
 halla.c
+hclust.c
 hill_extrapolation.c
 icamp.c
 indicator_species.c

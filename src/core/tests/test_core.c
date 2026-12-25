@@ -12,6 +12,9 @@
 #include "stats.h"
 #include "ext80.h"
 #include "stats_values.h"
+#include "hclust.h"
+#include "clust.h"
+#include "hclust_values.h"
 
 #include <stdio.h>
 
@@ -943,14 +946,14 @@ static void test_beta (void) {
   }
   CHECK(mi_end() == MI_OK);
 
-  // A clustering: valid, but not the core's. One that is none is an error of
-  // the argument, as any other error is, first.
+  // `clust`: one that is none is an error of the argument, before that of
+  // `pairs`, which comes before that of the two together.
   mi_node *more = mi_node_new(pool, MI_T_LIST, 3);
   mi_node_set(pool, more, 0, "counts", m);
   mi_node_set(pool, more, 1, "clust", mi_node_string(pool, "average"));
   mi_node_set(pool, more, 2, "pairs", mi_node_integer(pool, 1));
-  CHECK(mieco_has("bray") && mieco_call("bray", more, pool, &res) == MIECO_NOT_NATIVE && res == NULL);
-  CHECK(strcmp(mieco_error_arg(), "clust") == 0 && strstr(mieco_error(), "stats::hclust()") != NULL);
+  CHECK(mieco_call("bray", more, pool, &res) == MIECO_INPUT_ERROR && res == NULL);
+  CHECK(strcmp(mieco_error_arg(), "clust") == 0 && strstr(mieco_error(), "`clust` needs every distance") == mieco_error());
   mi_node_set(pool, more, 2, "pairs", mi_node_integer(pool, 7));
   CHECK(mieco_call("bray", more, pool, &res) == MIECO_INPUT_ERROR && strcmp(mieco_error_arg(), "pairs") == 0);
   mi_node_set(pool, more, 1, "clust", mi_node_string(pool, "ward"));
@@ -965,6 +968,80 @@ static void test_beta (void) {
   CHECK(mieco_call("bray", more, pool, &res) == MIECO_INPUT_ERROR);
   CHECK(strstr(mieco_error(), "`norm` must be one of \"none\", \"percent\"") == mieco_error());
 
+  mi_pool_free(pool);
+}
+
+
+//======================================================
+// hclust_tree() against R's hclust(), to the last bit,
+// and `clust` in a call.
+//======================================================
+static void check_trees (const double *d, const hclust_case_t *cases) {
+  for (int k = 0; k < 8; k++) {
+    const hclust_case_t *h = cases + k;
+    int    merge[2 * (HCLUST_N - 1)], order[HCLUST_N];
+    double height[HCLUST_N - 1];
+    int    status = -1, same = 0;
+    if (MI_GUARD()) {
+      status = hclust_tree(d, HCLUST_N, hclust_method(h->method), NULL, merge, height, order);
+      same   = memcmp(merge, h->merge, sizeof merge) == 0 && memcmp(order, h->order, sizeof order) == 0;
+      for (int i = 0; i < HCLUST_N - 1; i++) same = same && height[i] == h->height[i];
+    }
+    CHECK(mi_end() == MI_OK && status == HCLUST_OK);
+    if (!same) fprintf(stderr, "hclust %s:\n", h->method);
+    CHECK(same);
+  }
+}
+
+static void test_hclust (void) {
+  
+  check_trees(HCLUST_THIRDS, HCLUST_THIRDS_TREES);
+  check_trees(HCLUST_TIED,   HCLUST_TIED_TREES);
+  CHECK(hclust_method("ward.D2") == HCLUST_WARD_D2 && hclust_method("ward") == -1);
+  
+  // Two points; sizes given (R: 4.6 for the second); and what has no tree.
+  static const double two[1] = { 0.5 }, three[3] = { 1, 4, 5 }, sizes[3] = { 2, 3, 4 };
+  static const double gap[3] = { 1, NAN, 2 }, far[3] = { 1e200, 1e200, 1e200 };
+  int    merge[4], order[3], along[4];
+  double height[2];
+  if (MI_GUARD()) {
+    CHECK(hclust_tree(two, 2, HCLUST_CENTROID, NULL, merge, height, order) == HCLUST_OK);
+    CHECK(merge[0] == -1 && merge[1] == -2 && height[0] == 0.5 && order[0] == 1 && order[1] == 2);
+    CHECK(hclust_tree(three, 3, HCLUST_AVERAGE, sizes, merge, height, order) == HCLUST_OK);
+    CHECK(merge[1] == -3 && merge[3] == 1 && height[1] == 4.6 && order[0] == 3 && order[1] == 1);
+    CHECK(hclust_tree(gap, 3, HCLUST_SINGLE,  NULL, merge, height, order) == HCLUST_NOT_FINITE);
+    CHECK(hclust_tree(far, 3, HCLUST_WARD_D2, NULL, merge, height, order) == HCLUST_TOO_LARGE);
+    
+    // Points on a line, from its middle: along its axis, one way or the other.
+    double line[6] = { 2, 1, 1, 3, 1, 2 };   // at 0, 2, -1, 1
+    clust_by_pcoa(line, 4, 1, along);
+    int up = along[0] == 3;
+    CHECK(along[up ? 0 : 3] == 3 && along[up ? 1 : 2] == 1 && along[up ? 2 : 1] == 4 && along[up ? 3 : 0] == 2);
+    static const int back[4] = { 3, 1, 4, 2 };
+    clust_reorder(line, 4, back);
+    CHECK(line[0] == 1 && line[1] == 2 && line[2] == 3 && line[3] == 1 && line[4] == 2 && line[5] == 1);
+  }
+  CHECK(mi_end() == MI_OK);
+  
+  // By name: the samples in the tree's order, and named by their places.
+  mi_pool *pool = mi_pool_new();
+  mi_node *res  = NULL;
+  static const double x[4]   = { 1, 9, 2, 8 };
+  static const int    dim[2] = { 4, 1 };
+  mi_node *m    = mi_node_wrap(pool, MI_T_DOUBLE, x, 4);
+  mi_node *args = mi_node_new(pool, MI_T_LIST, 2);
+  mi_node_set_attr(pool, m, "dim", integers(pool, 2, dim));
+  mi_node_set(pool, args, 0, "counts", m);
+  mi_node_set(pool, args, 1, "clust", mi_node_string(pool, "complete"));
+  CHECK(mieco_call("euclidean", args, pool, &res) == MIECO_OK && res && res->n == 6);
+  if (res) {
+    static const int want[4] = { 1, 3, 2, 4 };
+    CHECK(memcmp(mi_node_attr(res, "order")->v.i, want, sizeof want) == 0);
+    CHECK(strcmp(mi_node_attr(res, "Labels")->v.s[1], "3") == 0);
+    CHECK(res->v.d[0] == 1 && res->v.d[1] == 8 && res->v.d[2] == 7 && res->v.d[3] == 7 && res->v.d[4] == 6 && res->v.d[5] == 1);
+    CHECK(is_string(mi_node_get(mi_node_attr(res, ".mieco"), "clust"), "complete"));
+    CHECK(strcmp(res->attr_name[res->n_attr - 1], ".mieco") == 0);
+  }
   mi_pool_free(pool);
 }
 
@@ -984,6 +1061,7 @@ int main (void) {
   test_nodes();
   test_alpha();
   test_beta();
+  test_hclust();
   stop_thread_pool();
   if (n_fail) {
     fprintf(stderr, "%d check(s) failed\n", n_fail);

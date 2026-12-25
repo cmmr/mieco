@@ -90,6 +90,10 @@ result('bray-turned',   'bray',      '--counts', 'turned.tsv', '--margin', '2', 
 result('bray-decimals', 'bray',      '--counts', 'decimals.tsv')
 result('bray-many',     'bray',      '--counts', 'many.tsv')
 result('bray-pairs',    'bray',      '--counts', 'counts.tsv', '--pairs', '1', '9', '2', '--clust', 'false')
+result('bray-average',  'bray',      '--counts', 'counts.tsv', '--clust', 'average')
+result('bray-pcoa',     'bray',      '--counts', 'decimals.tsv', '--clust', 'pcoa')
+result('jaccard-ward',  'jaccard',   '--counts', 'many.tsv', '--clust', 'ward.D2')   # Many ties.
+result('unifrac-complete', 'weighted_unifrac', '--counts', 'counts.tsv', '--tree', 'tree.nwk', '--clust', 'complete')
 result('bray-tmm',      'bray',      '--counts', 'counts.tsv', '--norm', 'TMM')
 result('aitchison-given',     'aitchison',           '--counts', 'counts.tsv',   '--pseudocount', '0.5')
 result('euclidean-log',       'euclidean',           '--counts', 'decimals.tsv', '--norm', 'log')

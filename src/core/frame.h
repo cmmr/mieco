@@ -137,7 +137,7 @@ typedef struct {
   int        cpus;
   double     alpha;
   int        bias_corrected;
-  const char *clust;            // NULL, "none", or a method the core lacks
+  const char *clust;            // NULL, "none", or a method: mi_dist_clust()
   int        cutoff;
   int        digits;
   int       *pairs;             // From 1; NULL for every pair of samples.
@@ -204,6 +204,11 @@ void mi_new_mieco(const mi_frame_t *f, mi_node *x, const char *const *kind,
 
 // set_mieco(x, name = value): one more field of a result's `.mieco`.
 void mi_set_mieco(mi_node *x, const char *name, mi_node *value);
+
+// dist_clust(): the distance matrix `d`, a result that mi_new_mieco() has
+// made, with its samples in the order that the argument `clust` asks for,
+// and that recorded (call_clust.c).
+void mi_dist_clust(const mi_frame_t *f, mi_node *d);
 
 // An argument's node (or part of one) for the result: itself when both live
 // as long as the call, else a copy in the result's pool.

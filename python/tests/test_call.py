@@ -72,15 +72,22 @@ def test_not_native_for_these_arguments():
     with pytest.raises(mieco.NotNativeError, match="asked for what the core lacks") as e:
         mieco.call(".fail", how="not_native")
     assert (e.value.fn, e.value.arg) == (".fail", "how") and not isinstance(e.value, mieco.InputError)
-    x = np.array([[1.0, 2, 0], [3, 0, 3], [0, 1, 1]])
-    assert mieco.has("bray")
-    with pytest.raises(mieco.NotNativeError, match=r"stats::hclust\(\)") as e:
-        mieco.call("bray", counts=x, clust="average")
-    assert (e.value.fn, e.value.arg) == ("bray", "clust")
+
+
+def test_clust():
+    x = np.array([[1.0], [9], [2], [8]])
+    d = mieco.call("euclidean", counts=x, clust="average")
+    assert list(d.attrs["order"]) == [1, 3, 2, 4] and d.labels == ["1", "3", "2", "4"]
+    assert d.values.tolist() == [1, 8, 7, 7, 6, 1]
+    along = list(mieco.call("euclidean", counts=x, clust="pcoa").attrs["order"])
+    assert along in ([1, 3, 4, 2], [2, 4, 3, 1])
+    with pytest.raises(mieco.InputError, match="`clust` needs every distance") as e:
+        mieco.call("euclidean", counts=x, clust="average", pairs=[1, 2])
+    assert e.value.arg == "clust"
     with pytest.raises(mieco.InputError, match="`clust` must be NULL, FALSE, or one of") as e:
         mieco.call("bray", counts=x, clust="ward")
     assert e.value.arg == "clust"
-    assert mieco.call("bray", counts=x, clust=False).values.shape == (3,)
+    assert mieco.call("bray", counts=x, clust=False).values.shape == (6,)
 
 
 def test_not_native():

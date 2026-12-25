@@ -1,0 +1,142 @@
+# Hierarchical clustering in the core
+
+What `stats::hclust()` stood before ([core_library.md](core_library.md), "What
+the core still takes from R", part 3): the argument `clust` of every distance.
+Built 2026-12-25. `clust` is native, in every binding, and R's functions use
+the same C.
+
+## What was built
+
+| File | What |
+|:--|:--|
+| `src/core/hclust.c`, `.h` | `hclust_tree()`: `merge`, `height` and `order` as `stats::hclust()` gives them, for its eight methods, with `members`. Returns a status, raises nothing |
+| `src/core/clust.c`, `.h` | `clust_by_linkage()`, `clust_by_pcoa()` and `clust_reorder()`: `dist_clust_order()` and `dist_reorder()` of `R/dist_clust.r` |
+| `src/core/call_clust.c` | `mi_dist_clust()` (`frame.h`): `dist_clust()`, for the handlers of a call by name. A handler that makes a distance matrix calls it after `mi_new_mieco()` |
+| `src/core_hclust.c` | `.Call(C_core_hclust, dist, n, method, members)`, for `dist_clust_order()` and the tests |
+
+What mieco's R code uses of R's clustering (`grep hclust R/`): the order
+(`dist_clust_order()`, `cross_assoc()`), the merges (`coda_dendrogram()`,
+`icamp()`) and the whole object (`abundance_heatmap()`). It never calls
+`cutree()`, `cophenetic()`, `as.dendrogram()` or `reorder()`, nor gives
+`hclust()` any `members`, so the first four were not written; `members` came
+for nothing. `halla()` has SciPy's clustering (`halla.c`), whose ties are
+SciPy's on purpose; it stays apart.
+
+## From what
+
+`hclust.c` is a modified port of **fastcluster 1.3.0** (Daniel Müllner, Google
+Inc.), under its 2-clause BSD licence: `generic_linkage()`, the update
+formulas, `generate_R_dendrogram()` and `order_nodes()`. The licence is in the
+file's header and `inst/COPYRIGHTS`, the authors in `DESCRIPTION`.
+
+**A trap in fastcluster:** the class `R_dissimilarity` in
+`src/fastcluster_R.cpp` holds distance functions that its author took from R's
+`distance.c`, which is GPL. Nothing there may be ported, whatever the
+package's licence says. Nothing was: they compute distances, which the core
+does itself. The first functions of that class were on the screen when the
+file was opened.
+
+fastcluster promises `hclust()`'s result only where no distances tie, and up
+to rounding. What `hclust()` does beyond that was found from its outputs, in
+two steps; its source was not read.
+
+1. **The formulas**, to the bit: with 3 points the second height is the update
+   formula itself. 3,000 random triples, with sizes, per method and form:
+
+   | Method | The one form without a difference |
+   |:--|:--|
+   | average | `(n1 d1 + n2 d2) / (n1 + n2)` |
+   | mcquitty | `(d1 + d2) / 2` |
+   | ward.D | `((nk + n1) d1 + (nk + n2) d2 - nk c) / (n1 + n2 + nk)` |
+   | ward.D2 | the same of the squares, and the root of the height |
+   | centroid | `(n1 d1 + n2 d2 - n1 n2 c / (n1 + n2)) / (n1 + n2)` |
+   | median | `((d1 + d2) - c / 2) / 2` |
+
+   fastcluster's own forms differ from R's in 7% (ward) to 38% (centroid) of
+   the triples.
+
+2. **The ties**: nine candidate rules against `hclust()` on 1,200 small random
+   matrices, most of them of few distinct whole numbers. One had no
+   difference: each row keeps its nearest later row (Anderberg's 1973
+   algorithm, which the help page cites), the first of equals; the first row
+   with the shortest distance is merged; the new cluster takes the lower row;
+   a row whose neighbour was merged looks again, and another takes the new
+   cluster only when it is strictly nearer. The plain rule, "the first of the
+   shortest distances", is not R's: it differed in up to 3% of the matrices
+   with ties, for single, centroid and median.
+
+**No input is known where ties leave the answer open:** see the next section.
+
+## How accurate
+
+Merges, heights and orders are **the same bits** as R's on x86-64: no
+difference in 804,112 random trees (2 to 200 points; ties, equal points,
+negative values, `members` whole or not) beside R 4.3.3, nor in the tests. The
+formulas and 16 stored trees are the same from R 3.6.3 and 4.5.2.
+
+| | R 4.3.3 | The core |
+|:--|:--|:--|
+| 1,000 points | 0.018 s | 0.009 s |
+| 4,000 points | 0.50 s | 0.24 s |
+
+**On Arm, R's own `hclust()` is another function.** Its Fortran is compiled to
+fused multiply-adds there, so heights of average, ward.D, ward.D2 and centroid
+differ from x86-64's in the last bit, and where distances tie but for
+rounding, so do the merges. R 4.3.3 for arm64 (Ubuntu's, under QEMU) next to
+the core compiled for arm64, 60 matrices of each kind, trees that differ:
+
+| | average | ward.D | centroid | the other five |
+|:--|:--|:--|:--|:--|
+| no ties | 0 | 0 | 0 | 0 |
+| whole numbers, 1 to 4 | 1 | 0 | 0 | 0 |
+| tenths, 0.1 to 0.9 | 2 | 6 | 1 | 0 |
+
+The core never fuses (`mieco_core.h`), so it gives x86-64's tree everywhere.
+The tests against `hclust()` ask for the same bits on x86-64 only
+(`tests/full/core_hclust.r`); `test_core.c` asks for them on every platform.
+
+None of the 95 clusterings that the build tier's tests compare with
+`stats::hclust()` (iris, small tables) has another order on arm64. macOS's R
+was not tried: its Fortran compiler may fuse other pairs.
+
+`test_core.c` (16 stored trees) passes on x86-64 with gcc, plain and under the
+address and undefined-behaviour sanitizers, on aarch64 under QEMU, and as a
+MinGW-w64 program under Wine.
+
+**Where R has no answer, the core does or says so:** with distances from 1e300
+on (or 1e150, squared by ward.D2) `hclust()` returns an order with points that
+don't exist. The core clusters what it can, and otherwise returns
+`HCLUST_TOO_LARGE`: "The distances are too large to cluster; rescale them."
+
+## `clust` in a call by name
+
+The result is `dist_clust()`'s in all: the values, `Labels`, `order` before
+`.mieco`, and `clust` in `.mieco`, with a name if it was given one. So are the
+errors (`pairs` with `clust`, distances that are not finite, or for `'pcoa'`
+negative or huge) and the warning of a `'pcoa'` without an axis.
+
+- **One difference:** R's error for infinite distances lists every sample
+  (`samples`); the core's has the first, as `mi_input_error()` takes one. The
+  warning before it has them all.
+- A `clust` with a name behaves oddly in R, and so here: `c(a = 'pcoa')` and
+  `c(a = 'none')` go on to the linkage methods ("invalid clustering method
+  pcoa"), as R's function compares with `identical()`. Dropping attributes in
+  `validate_clust()` would end that in both.
+- No argument is `MIECO_NOT_NATIVE` for a distance any more. The mechanism
+  stays, with its test (`.fail`).
+
+## What is left, and what to decide
+
+1. **The other callers of `stats::hclust()` in R/:** `cross_assoc.r:873`,
+   `coda_dendrogram.r:285`, `icamp.r:524`, `abundance_heatmap.r:713`.
+   Recommended: move each to `C_core_hclust` when its function becomes native
+   or before. The first three are one line each. The heatmap returns `hclust`
+   objects, whose `labels`, `method`, `call` and `dist.method` R must add.
+   Until then `plot_abundance()` on Arm can order tied samples otherwise than
+   `beta_div(clust =)`.
+2. **`vlr()`, `rho_p()`, `phi_s()`, `sparcc()`**, which cluster features:
+   `mi_dist_clust()` serves once they are native, but takes 1 - x of a
+   similarity (`is_similarity()`) and moves the attributes of `DIST_PARALLEL`
+   only in R so far.
+3. **`samples` of an input error:** let `mi_input_error()` take several, as
+   `mi_class_warning()` does? Recommended when a second function needs it.
