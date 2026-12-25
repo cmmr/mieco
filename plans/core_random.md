@@ -224,6 +224,13 @@ ALDEx3 and pandas give the old values exactly. `rarefy.rds` and
 comparisons of p-values with a reference's own permutations, by their
 tolerance: `alpha_clme()` 0.34 of it (0.55 before), `permanova()` 0.17 (0.51).
 
+**The full validation tier** was run on the change (136,467 results): the
+fixtures above and one probe that had passed with seed 0 by luck (CSS on a
+rarefied sample of one taxon, which 1 seed in 61 gets through; now in
+`SCHEMA_PROBE_SKIP`) were all that failed, but for `test-feast.r`, line 183
+(`feast()` against `sourcetracker()`: 0.09 apart, 0.05 allowed), which fails on
+main in the same way, for 40 seeds of 40, before and after.
+
 **Speed**, one thread, before and after: `rarefy()` 0.16-0.20 to 0.13 s,
 `dirmult_ttest()` 1.3-1.7 to 1.3-1.5 s, `permanova()`, `sparcc()`, `titan()`,
 `hill_extrapolation()`, `niche_breadth_test()`, `composition_power()` the same
