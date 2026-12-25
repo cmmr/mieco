@@ -812,6 +812,34 @@ as_matrix_mieco_cross_assoc <- function (x, what = 'association', ...) {
 NULL
 
 
+# The linkage method that `clust` means: as stats::hclust() reads it, the
+# start of a method's name is enough, and 'ward' is 'ward.D'. A name that is
+# none, or the start of several, is returned as it is (C_core_hclust() then
+# says that it is invalid).
+ca_linkage <- function (clust) {
+  if (clust == 'ward') {
+    message('`clust = "ward"` is taken as "ward.D"; there is also "ward.D2".')
+    return ('ward.D')
+  }
+  methods <- setdiff(DIST_CLUST, c('pcoa', 'none'))
+  k <- pmatch(clust, methods)
+  if (is.na(k)) clust else methods[[k]]
+}
+
+
+# The order of the rows of the correlations `m`, clustered by linkage `clust`
+# on 1 - the correlation between their profiles (1 where that is undefined).
+# Fewer than 3 keep their order.
+ca_clust_order <- function (m, clust) {
+  if (nrow(m) < 3) return (seq_len(nrow(m)))
+  s <- suppressWarnings(stats::cor(t(m), use = 'pairwise.complete.obs'))
+  d <- 1 - s
+  d[!is.finite(d)] <- 1
+  diag(d) <- 0
+  hclust_core(stats::as.dist(d), clust)$order
+}
+
+
 # Draws a cross_assoc() result (see ?cross_assoc_plots).
 plot_mieco_cross_assoc <- function (
     x, n_x = 30, n_y = 30, clust = 'average',
@@ -854,16 +882,9 @@ plot_mieco_cross_assoc <- function (
   rj <- rj[rows, cols, drop = FALSE]
 
   if (clust != 'none') {
-    clust_order <- function (m) {
-      if (nrow(m) < 3) return (seq_len(nrow(m)))
-      s <- suppressWarnings(stats::cor(t(m), use = 'pairwise.complete.obs'))
-      d <- 1 - s
-      d[!is.finite(d)] <- 1
-      diag(d) <- 0
-      stats::hclust(stats::as.dist(d), method = clust)$order
-    }
-    ro <- clust_order(r)
-    co <- clust_order(t(r))
+    clust <- ca_linkage(clust)
+    ro <- ca_clust_order(r, clust)
+    co <- ca_clust_order(t(r), clust)
     r  <- r[ro, co, drop = FALSE]
     pa <- pa[ro, co, drop = FALSE]
     rj <- rj[ro, co, drop = FALSE]

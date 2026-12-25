@@ -282,7 +282,7 @@ coda_dendrogram <- function (
   }
   else {
     v   <- vlr(counts, margin = margin, pseudocount = if (pc > 0) pc, cpus = cpus)
-    hc  <- stats::hclust(sqrt(v), 'ward.D2')
+    hc  <- hclust_core(sqrt(v), 'ward.D2')
     sbp <- sbp_from_hclust(hc$merge, D)
     how <- 'Ward clustering of log-ratio variances'
   }

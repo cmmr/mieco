@@ -126,6 +126,22 @@ expect_identical(ah(cts, clust = 'none')$samples, seq_len(16))
 expect_identical(ah(cts, clust = FALSE)$samples, seq_len(16))
 expect_identical(ah(cts, clust = NULL)$samples, seq_len(16))
 
+# The trees are objects as stats::hclust() makes them, with or without labels
+# and a method (the same heights on x86-64; elsewhere R's may round otherwise).
+for (d in list(eu_d <- stats::dist(log10(cts + 1)), structure(as.vector(eu_d), Size = 16L, class = 'dist'), bc)) {
+  dd <- d
+  class(dd) <- 'dist'
+  for (clust in c('average', 'ward.D2')) {
+    mine <- ah_hclust(d, clust)
+    r    <- stats::hclust(d = dd, method = clust)
+    expect_identical(mine[names(mine) != 'height'], r[names(r) != 'height'], info = clust)
+    expect_equal(mine$height, r$height, tolerance = 1e-14, info = clust)
+    if (R.version$arch == 'x86_64') expect_identical(mine, r, info = clust)
+    expect_identical(stats::cutree(mine, 3L), stats::cutree(r, 3L), info = clust)
+    expect_identical(stats::order.dendrogram(stats::as.dendrogram(mine)), mine$order, info = clust)
+  }
+}
+
 # Other drawn scales: features clustered on what is drawn.
 for (sc in c('sqrt', 'linear')) {
   r  <- ah(cts, col_scale = sc, n_features = 12)
