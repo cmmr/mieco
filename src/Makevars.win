@@ -107,6 +107,7 @@ OBJECTS = \
   r_lefse.o \
   r_limma.o \
   r_linda.o \
+  r_lm_tests.o \
   r_lmm_slopes.o \
   r_log_ratio.o \
   r_log_ratio_transforms.o \
@@ -176,6 +177,7 @@ OBJECTS = \
   r_umap.o \
   r_unifrac.o \
   r_valencia.o \
+  r_varpart.o \
   r_wilcox_dist.o \
   core/alpha_clme.o \
   core/alpha_div.o \
@@ -291,6 +293,7 @@ OBJECTS = \
   core/linalg_qr.o \
   core/linalg_solve.o \
   core/linda.o \
+  core/lm_tests.o \
   core/lmm_slopes.o \
   core/log_ratio.o \
   core/log_ratio_transforms.o \
@@ -386,5 +389,6 @@ OBJECTS = \
   core/unifrac.o \
   core/valencia.o \
   core/value.o \
+  core/varpart.o \
   core/wilcox_dist.o
 # END objects

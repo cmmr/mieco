@@ -112,6 +112,7 @@ linalg_glm.c
 linalg_qr.c
 linalg_solve.c
 linda.c
+lm_tests.c
 lmm_slopes.c
 log_ratio.c
 log_ratio_transforms.c
@@ -208,4 +209,5 @@ umap.c
 unifrac.c
 valencia.c
 value.c
+varpart.c
 wilcox_dist.c
