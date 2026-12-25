@@ -236,6 +236,10 @@ and 3 ms), `secom_pearson()` at 1.21 (0.63 to 0.77 s).
 5. **`splsda_choose_axes()` could stop** with `t.test()`'s "data are
    essentially constant", for repeats whose errors differ by the same amount
    but for rounding. Fixed with the switch.
+6. **`deseq2()`'s independent filtering can stop** with "subscript out of
+   bounds": in `deseq2_filter()`, `which(rej > thr)[[1]]` where no number of
+   rejections passes the threshold (seen on 200 simulated samples of 2,000
+   features, before and after the switch). Not fixed.
 
 
 ## Left, and open
