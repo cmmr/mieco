@@ -161,6 +161,8 @@ def convert(fn, args, specs, turn):
     out, turned = {}, False
     for name, value in args.items():
         type = specs.get(name, {}).get("type")
+        if "counts" in (specs.get(name, {}).get("forms") or ()):
+            type = "counts"  # or distances (varpart())
         if name == "pairs" and callable(value):
             continue  # once there is a table
         if type in MATRICES:
@@ -171,6 +173,9 @@ def convert(fn, args, specs, turn):
                 label = getattr(value, "name", None)
                 if isinstance(label, str) and ".mieco" not in node.attrs:
                     node.attrs[".label"] = strings([label])
+        elif name not in specs and isinstance(value, str) and "~" in value:
+            # One of R's `...` (a set of varpart()): a formula, which is text here.
+            node = Node("formula", [value], {"class": strings(["formula"])})
         elif type == "metadata":
             node = _convert.argument(name, value, _convert.metadata)
         else:
