@@ -1094,3 +1094,35 @@ For the owner; none is settled.
   tried a cairo device, which can't load without XQuartz, and in R 4.5 the
   next `dyn.load()` after that failure crashes. The device isn't tried
   where CRAN's R would look for XQuartz and it isn't there.
+
+## Where the samples are (decided 2026-12-25, the owner)
+
+Two conventions exist, and each keeps its place.
+
+- **In memory, in every binding: samples in rows.** A matrix given to or
+  returned by an R or a Python function is samples by features, as
+  vegan, `dist()`, scikit-learn, scikit-bio, pandas and AnnData have it,
+  and as one row a sample of metadata lies beside it. `margin = 2` says
+  otherwise, as now. Storage is no reason to turn it: a NumPy array of
+  samples by features has each sample's values together, which is what the
+  core wants, and goes in without a copy; R's is turned on the way in (the
+  counts node's `.margin`).
+- **Files and containers follow their format.**
+  - BIOM, in its three forms, is observations by samples: the text table;
+    JSON's `rows` (observations) and `columns` (samples), `shape` in that
+    order; HDF5's `observation/` and `sample/` groups. A reader of BIOM,
+    and of a SummarizedExperiment or a phyloseq object (which records
+    `taxa_are_rows`), takes the orientation from the format or the
+    object and never asks.
+  - **A plain table of text on the command line has features in rows and
+    samples in columns by default** (what pipelines write), and a flag
+    says otherwise.
+  - A table written back has the orientation that the input had.
+- **A check:** with metadata, the samples' names are looked for on both
+  sides of the table, and a table with them on the side that wasn't said
+  stops the command with a message that names the flag.
+
+This closes [cli.md](cli.md)'s open decision 2, the other way from what
+was recommended there: the R-backed program still takes samples in rows
+by default, and is to be changed. Nothing changes in the R or Python
+functions.

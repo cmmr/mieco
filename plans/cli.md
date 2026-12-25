@@ -524,7 +524,11 @@ For the owner, each with a recommendation. The code does what is recommended.
 1. **The metadata's flag: `--data` or `--metadata`?** core_library.md's
    example has `--metadata`. *`--data`*: it is the argument's name in every
    function, and one exception would be the first of many.
-2. **Samples in rows by default?** Most tables in the field (QIIME,
+2. **Decided (2026-12-25, the owner): a table of text has its samples in
+   columns by default.** See "Where the samples are" in core_library.md.
+   The program is to follow (the code still has the earlier default).
+   The question as it stood:
+   **Samples in rows by default?** Most tables in the field (QIIME,
    mothur's `.shared` aside) have features in rows, and `mieco shannon` on
    such a table gives the diversity of each feature without a word. The
    alternative is to require `--margin` for tables of text, except BIOM's.
