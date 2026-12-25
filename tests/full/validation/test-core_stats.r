@@ -90,7 +90,15 @@ sweep_of('pcauchy', list(stats::rcauchy(n)^3, stats::rnorm(n), stats::rexp(n) + 
 v <- 10^stats::runif(n, -2, 4)
 sweep_of('dchisq', list(v * exp(stats::rnorm(n, sd = 2 / sqrt(v + 1))), v), 1e-11, FALSE)
 m <- sample(49L, 4000L, TRUE); b <- sample(49L, 4000L, TRUE)
-if (getRversion() < '4.6.0') sweep_of('pwilcox', list(floor(stats::runif(4000L) * (m * b + 1)), m, b), 1e-12)
+# (One pair of sizes a call: R 4.6.0 to 4.6.2 give chances below 0 for a
+# smaller pair after a larger one in the same call.)
+k <- 0
+for (i in 1:400) {
+  x <- floor(stats::runif(10L) * (m[[i]] * b[[i]] + 1))
+  k <- max(k, rel_diff(core_dist('pwilcox', list(x, m[[i]], b[[i]])), stats::pwilcox(x, m[[i]], b[[i]])),
+           rel_diff(core_dist('pwilcox', list(x, m[[i]], b[[i]]), FALSE), stats::pwilcox(x, m[[i]], b[[i]], lower.tail = FALSE)))
+}
+expect_true(k <= 1e-12, info = k)
 
 
 # Tests: statistic, df, p-value, interval.
@@ -105,9 +113,6 @@ T2 <- lapply(1:1500, function (i) {
 })
 T2 <- T2[!vapply(T2, function (x) stats::sd(x[[1L]]) == 0 || stats::sd(x[[2L]]) == 0, NA)]
 cut <- function (x) seq_len(min(length(x[[1L]]), length(x[[2L]])))
-# R's own choice of an exact p-value, which from 4.6 on it makes given ties too.
-old <- getRversion() < '4.6.0'
-auto <- if (old) NULL else FALSE
 same_sums('t statistic', T2, function (x) core_t(x[[1L]], x[[2L]])$statistic, function (x) unname(stats::t.test(x[[1L]], x[[2L]])$statistic))
 same_sums('t df', T2, function (x) core_t(x[[1L]], x[[2L]])$df, function (x) unname(stats::t.test(x[[1L]], x[[2L]])$parameter), 1e-15)
 for (ve in c(FALSE, TRUE)) {
@@ -118,13 +123,39 @@ for (ve in c(FALSE, TRUE)) {
 }
 same_sums('t paired', T2, function (x) ours(core_t(x[[1L]][cut(x)], x[[2L]][cut(x)], x[[3L]], paired = TRUE)),
      function (x) as_r(stats::t.test(x[[1L]][cut(x)], x[[2L]][cut(x)], x[[3L]], paired = TRUE)), 1e-12)
-same('wilcoxon', T2, function (x) ours(core_wilcox(x[[1L]], x[[2L]], x[[3L]], exact = old)),
-     function (x) as_r(quiet(stats::wilcox.test(x[[1L]], x[[2L]], x[[3L]], exact = auto))), 1e-12)
-same('signed rank', T2, function (x) ours(core_wilcox(x[[1L]][cut(x)], x[[2L]][cut(x)], x[[3L]], exact = old, paired = TRUE)),
-     function (x) as_r(quiet(stats::wilcox.test(x[[1L]][cut(x)], x[[2L]][cut(x)], x[[3L]], exact = auto, paired = TRUE))), 1e-12)
-same('W', T2, function (x) core_wilcox(x[[1L]], x[[2L]], exact = 0)$statistic,
-     function (x) unname(stats::wilcox.test(x[[1L]], x[[2L]], exact = FALSE)$statistic))
-same('V', T2, function (x) core_wilcox(x[[1L]], exact = 0)$statistic, function (x) unname(stats::wilcox.test(x[[1L]], exact = FALSE)$statistic))
+# Wilcoxon's (core_stats.r says what they are compared with): R's own, the
+# normal approximation given ties but no zeros, and either p-value without
+# ties.
+pairs <- function (x) list(x[[1L]][cut(x)], x[[2L]][cut(x)])
+nonzero <- function (x) { d <- do.call(`-`, pairs(x)); all(abs(d) > 1e-13) }
+near <- function (x) { d <- sort(abs(do.call(`-`, pairs(x)))); any(diff(d) < 1e-13 & diff(d) > 0) }
+same('W, normal', T2, function (x) ours(core_wilcox(x[[1L]], x[[2L]], x[[3L]], exact = FALSE))[-2L],
+     function (x) r_wilcox(x[[1L]], x[[2L]], x[[3L]], exact = FALSE), 1e-12)
+same('W, no ties', Filter(function (x) untied(x[[1L]], x[[2L]]), T2), function (x) ours(core_wilcox(x[[1L]], x[[2L]], x[[3L]]))[-2L],
+     function (x) r_wilcox(x[[1L]], x[[2L]], x[[3L]]), 1e-12)
+V2 <- Filter(function (x) nonzero(x) && !near(x), T2)
+expect_true(length(V2) > 500L)
+same('V, normal', V2, function (x) ours(core_wilcox(pairs(x)[[1L]], pairs(x)[[2L]], x[[3L]], exact = FALSE, paired = TRUE))[-2L],
+     function (x) r_wilcox(pairs(x)[[1L]], pairs(x)[[2L]], x[[3L]], exact = FALSE, paired = TRUE), 1e-12)
+same('V, no ties', Filter(function (x) untied(pairs(x)[[1L]], pairs(x)[[2L]], paired = TRUE), T2),
+     function (x) ours(core_wilcox(pairs(x)[[1L]], pairs(x)[[2L]], x[[3L]], paired = TRUE))[-2L],
+     function (x) r_wilcox(pairs(x)[[1L]], pairs(x)[[2L]], x[[3L]], paired = TRUE), 1e-12)
+# The exact distributions, in whole numbers, of samples of up to 56 values (or
+# 52 differences): counts, many of them equal; as they are, and as shares.
+N2 <- lapply(1:400, function (i) {
+  k <- sample(28L, 2L, TRUE); m <- sample(c(0.4, 2, 9, 200), 1L)
+  list(as.double(stats::rpois(k[[1L]], m)), as.double(stats::rpois(k[[2L]], m * sample(c(1, 1.5), 1L))))
+})
+P2 <- lapply(1:600, function (i) {
+  k <- sample(c(2:49, 50:90), 1L); m <- sample(c(0.4, 2, 9, 200), 1L)
+  list(as.double(stats::rpois(k, m)), as.double(stats::rpois(k, m * sample(c(1, 1.5), 1L))), sample(c(100, 1000, 7919, 65536), 1L))
+})
+P2 <- Filter(function (x) any(x[[1L]] != x[[2L]]), P2)
+same('W, ties', N2, function (x) core_wilcox3(x[[1L]], x[[2L]]), function (x) hand_wilcox(x[[1L]], x[[2L]]), 1e-13)
+same('V, ties and zeros', P2, function (x) core_wilcox3(x[[1L]], x[[2L]], paired = TRUE), function (x) hand_wilcox(x[[1L]], x[[2L]], paired = TRUE), 1e-12)
+same('V of shares', P2, function (x) core_wilcox3(x[[1L]] / x[[3L]], x[[2L]] / x[[3L]], paired = TRUE), function (x) hand_wilcox(x[[1L]], x[[2L]], paired = TRUE), 1e-12)
+same('V of percent', P2, function (x) core_wilcox3(x[[1L]] / x[[3L]] * 100, x[[2L]] / x[[3L]] * 100, paired = TRUE), function (x) hand_wilcox(x[[1L]], x[[2L]], paired = TRUE), 1e-12)
+same('V from mu', P2, function (x) core_wilcox3(x[[1L]] / x[[3L]], mu = 2 / x[[3L]]), function (x) hand_wilcox(x[[1L]] - 2), 1e-12)
 same('kruskal', T2, function (x) ours(core_kruskal(unlist(x[1:2]), rep_len(c(0, 1, 2, 2, 1), sum(lengths(x[1:2]))))),
      function (x) as_r(stats::kruskal.test(unlist(x[1:2]), factor(rep_len(c(0, 1, 2, 2, 1), sum(lengths(x[1:2])))))), 1e-12)
 same_sums('kruskal statistic', T2, function (x) core_kruskal(unlist(x[1:2]), rep_len(0:3, sum(lengths(x[1:2]))))$statistic,
@@ -148,14 +179,14 @@ F2 <- F2[vapply(F2, function (x) sum(x[[1L]]) > 0, NA)]
 same('fisher', F2, function (x) core_fisher(x[[1L]], x[[2L]]),
      function (x) stats::fisher.test(matrix(x[[1L]], 2L), alternative = x[[2L]])$p.value, 1e-9)
 
-# Exact given ties, as mieco's own Wilcoxon tests have it (R's from 4.6 on).
+# mieco's functions are the core's tests.
 for (i in 1:60) {
-  k <- sample(3:30, 2L, TRUE)
+  k <- sample(3:60, 2L, TRUE)
   v <- round(stats::rnorm(sum(k)), sample(0:1, 1L)); g <- rep(c('a', 'b'), k)
   r <- alpha_wilcoxon(v, g)
-  expect_equal(core_wilcox(v[g == 'a'], v[g == 'b'], exact = 2)$p_value, r$p_value, tolerance = 1e-12)
-  k <- sample(5:40, 1L)
+  expect_identical(c(r$w, r$p_value), ours(core_wilcox(v[g == 'a'], v[g == 'b']))[-2L])
+  k <- sample(5:70, 1L)
   v <- round(stats::rnorm(2 * k), 1); g <- rep(c('a', 'b'), each = k)
   r <- alpha_wilcoxon(v, g, subjects = rep(seq_len(k), 2L))
-  expect_equal(core_wilcox(v[g == 'a'], v[g == 'b'], exact = 2, paired = TRUE)$p_value, r$p_value, tolerance = 1e-12)
+  expect_identical(c(r$v, r$p_value), ours(core_wilcox(v[g == 'a'], v[g == 'b'], paired = TRUE))[-2L])
 }

@@ -99,6 +99,8 @@ typedef struct {
   double std_err;        // t tests: the standard error of the estimate.
   double conf[2];        // t tests and Pearson's r; NaN elsewhere.
   int    exact;          // The p-value is from the statistic's exact distribution.
+  int    tied;           // Wilcoxon's: some values tie, or a difference is 0.
+  double ties;           // Theirs: the sum of t^3 - t over the ties, of differences with their signs.
 } mi_test_t;
 
 // Each returns 0, or why there is no result (then everything is NaN):
@@ -116,27 +118,40 @@ int mi_t_test2(double n1, double mean1, double var1, double n2, double mean2, do
 int mi_t_test(const double *x, int n, const double *y, int m, int paired, double mu, int var_equal,
               int alternative, double conf_level, double *work, mi_test_t *out);
 
-// wilcox.test(). `exact`: 0 for the normal approximation (`correct`: with
-// the continuity correction); 1 for the exact distribution where every
-// side has fewer than 50 values and there are no ties (or zeros), as R
-// before 4.6 does by default; 2 where every side has, ties or not, as R from
-// 4.6 on and mieco's own tests do.
-#define MI_EXACT_NO     0
-#define MI_EXACT_UNTIED 1
-#define MI_EXACT_ANY    2
-#define MI_EXACT_SIZE   50
-// From the statistics: W, sides of n1 and n2 and the ties' sum of t^3 - t;
-// V of the n differences that are not 0, and theirs. These two know no exact
-// p-value given ties: with ties it is the approximation. `work`:
-// mi_pwilcox_wlen(n1, n2), or mi_psignrank_wlen(n).
-double mi_ranksum_p(double w, double n1, double n2, double ties, int exact, int correct, int alternative, double *work);
-double mi_signrank_p(double v, double n, double ties, int exact, int correct, int alternative, double *work);
-// From the values, missing ones left out: of x and y, or (y NULL) of x
-// against mu; `paired`: of the n differences x - y. `work`:
-// mi_wilcox_test_wlen().
-size_t mi_wilcox_test_wlen(int n, int m, int exact);
+// Wilcoxon's tests, as mieco defines them on every platform, for every
+// binding and whatever the user's R does (plans/core_wilcoxon.md, "Decided"):
+//   - With fewer than MI_EXACT_SIZE values on every side (or differences) the
+//     p-value is exact, given the ties and the zeros; else it is the normal
+//     approximation's, its variance given them.
+//   - Values tie if they are equal. Differences (of pairs, or from a mu other
+//     than 0) tie also if only rounding separates them: taken in increasing
+//     order of their sizes, from 0 on, those within 8 eps of the largest
+//     value, max(|x|, |y|, |mu|), of the first of their run. Those that tie
+//     with 0 are zeros.
+//   - Zeros are ranked with the other differences, whatever their number, and
+//     then count on neither side (Pratt's test).
+// `exact` 0 asks for the approximation at any size; `correct`, for its
+// continuity correction. Missing values (or differences) are left out.
+#define MI_EXACT_SIZE 50
+
+// W: of x against y, x less mu. `keep`: NULL, or for many tests of the same
+// sizes, MI_RANKSUM_KEEP doubles that one thread hands to each of them, the
+// first 0 before the first test. `work`: mi_ranksum_wlen().
+#define MI_RANKSUM_KEEP (2 + ((MI_EXACT_SIZE - 1) * (MI_EXACT_SIZE - 1) + 1) / 2)
+size_t mi_ranksum_wlen(int n1, int n2);
+int mi_ranksum_test(const double *x, int nx, const double *y, int ny, double mu, int exact, int correct,
+                    int alternative, double *keep, double *work, mi_test_t *out);
+// V: of the n differences x - y - mu (y NULL: x - mu). `work`: mi_signrank_wlen().
+size_t mi_signrank_wlen(int n);
+int mi_signrank_test(const double *x, const double *y, int n, double mu, int exact, int correct,
+                     int alternative, double *work, mi_test_t *out);
+// Either (`paired`, or y NULL: V). `work`: mi_wilcox_test_wlen().
+size_t mi_wilcox_test_wlen(int n, int m);
 int mi_wilcox_test(const double *x, int n, const double *y, int m, int paired, double mu, int exact, int correct,
                    int alternative, double *work, mi_test_t *out);
+// The normal approximation's p-value from W, sides of n1 and n2 and the
+// ties' sum of t^3 - t.
+double mi_ranksum_p(double w, double n1, double n2, double ties, int correct, int alternative);
 
 // kruskal.test(): groups 0 .. k - 1 (others, and missing values, are left
 // out). `work`: mi_kruskal_test_wlen().

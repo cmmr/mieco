@@ -733,12 +733,8 @@ lefse_wilcoxon <- function (env, info, des, fi, total) {
     length(sc), cmp[made, 3L] - 1L, cmp[made, 4L] - 1L, env$cpus )
 
   # The comparisons' p-values: coin::wilcox_test()'s asymptotic test.
-  n1 <- ns[cmp[made, 3L]]
-  n2 <- ns[cmp[made, 4L]]
-  N  <- n1 + n2
-  z  <- t((t(st$w) - n1 * n2 / 2) / sqrt(n1 * n2 / 12 * ((N + 1) - t(st$ties) / (N * (N - 1)))))
-  pv <- 2 * stats::pnorm(-abs(z))
-  med <- n1 < env$min_subgroup | n2 < env$min_subgroup
+  pv  <- st$p
+  med <- ns[cmp[made, 3L]] < env$min_subgroup | ns[cmp[made, 4L]] < env$min_subgroup
   pv[, med] <- NA
 
   # The decisions, comparison by comparison, as LEfSe makes them.

@@ -12,9 +12,14 @@
 //                     given ties, the continuity correction and the exact
 //                     p-values: Hollander & Wolfe (1973, "Nonparametric
 //                     Statistical Methods", pages 27-33 and 68-75), which
-//                     ?wilcox.test cites. Given ties, the distribution over
-//                     every choice of the ranks (or of their signs, zeros
-//                     ranked too: Pratt 1959), as R has it from 4.6 on.
+//                     ?wilcox.test cites. Given ties, the exact p-value is
+//                     from every choice of the ranks (or of their signs),
+//                     counted as Streitberg & Roehmel do (1986, Statistical
+//                     Software Newsletter 12:10-17). Differences of 0 are
+//                     ranked: Pratt (1959, JASA 54:655-667); the normal
+//                     approximation then: Cureton (1967, JASA 62:1068-1069).
+//                     Which of R's definitions these are, and where they are
+//                     none of them: plans/core_wilcoxon.md.
 //   Kruskal-Wallis    Kruskal & Wallis (1952), with their correction for
 //                     ties (Hollander & Wolfe, pages 115-120).
 //   Correlations      Pearson's r: Student's t and Fisher's z. Spearman's
@@ -34,8 +39,8 @@
 
 static int no_result (mi_test_t *out, int why) {
   out->statistic = out->df = out->p_value = out->std_err = NAN;
-  out->estimate[0] = out->estimate[1] = out->conf[0] = out->conf[1] = NAN;
-  out->exact = 0;
+  out->estimate[0] = out->estimate[1] = out->conf[0] = out->conf[1] = out->ties = NAN;
+  out->exact = out->tied = 0;
   return why;
 }
 
@@ -131,7 +136,9 @@ int mi_t_test (const double *x, int n, const double *y, int m, int paired, doubl
 
 
 //======================================================
-// Wilcoxon's tests.
+// Wilcoxon's tests: what they are, for every binding and
+// whatever R does (the owner's decisions,
+// plans/core_wilcoxon.md).
 //======================================================
 
 // The p-value from a normal statistic of mean 0 before `se`, its distance
@@ -152,151 +159,266 @@ static double tails_p (double le, double ge, int alternative) {
   return fmin(1, 2 * fmin(le, ge));
 }
 
-double mi_ranksum_p (double w, double n1, double n2, double ties, int exact, int correct, int alternative, double *work) {
+double mi_ranksum_p (double w, double n1, double n2, double ties, int correct, int alternative) {
   if (!(n1 >= 1 && n2 >= 1)) return NAN;
-  if (exact && ties == 0 && n1 < MI_EXACT_SIZE && n2 < MI_EXACT_SIZE)
-    return tails_p(alternative == MI_GREATER ? 1 : mi_pwilcox(w, n1, n2, 1, 0, work),
-                   alternative == MI_LESS    ? 1 : mi_pwilcox(w - 1, n1, n2, 0, 0, work), alternative);
   double N = n1 + n2;
   return normal_p(w - n1 * n2 / 2, sqrt((n1 * n2 / 12) * ((N + 1) - ties / (N * (N - 1)))), correct, alternative);
 }
 
-double mi_signrank_p (double v, double n, double ties, int exact, int correct, int alternative, double *work) {
-  if (!(n >= 1)) return NAN;
-  if (exact && ties == 0 && n < MI_EXACT_SIZE)
-    return tails_p(alternative == MI_GREATER ? 1 : mi_psignrank(v, n, 1, 0, work),
-                   alternative == MI_LESS    ? 1 : mi_psignrank(v - 1, n, 0, 0, work), alternative);
-  return normal_p(v - n * (n + 1) / 4, sqrt(n * (n + 1) * (2 * n + 1) / 24 - ties / 48), correct, alternative);
+
+// A value and whose it is: 1, x's; 2, y's. Of differences: the size, and 1
+// above 0, 2 below.
+typedef struct { double v; int side; } sided_t;
+
+static int cmp_sided (const void *a, const void *b) {
+  double x = ((const sided_t *) a)->v, y = ((const sided_t *) b)->v;
+  return (x > y) - (x < y);
 }
 
-// Of the subsets of the N scores (above 0, increasing) that have m members
-// (any number, if m < 0), all as likely: the chances of a sum of at most
-// `sum`, and of at least that.
-static size_t subset_rows (int m) { return m < 0 ? 1 : (size_t) m + 1; }
+// How far apart two differences can be that are the same but for rounding,
+// `top` being the largest value (in size) that went into one of them. Each
+// value is within eps / 2 of itself of the number it stands for (a count's
+// share of its sample's, say), and so is each subtraction's result, so a
+// difference is off by up to 2 eps of `top`, two of them by 4 (and with mu, by
+// a little more); 8 leaves room for values that took two or three roundings.
+static double same_but_rounding (double top) { return 8 * DBL_EPSILON * top; }
 
-static void subset_tails (const int *score, int N, int m, long sum, double *work, double *le, double *ge) {
-  long top = 0;                              // The largest sum.
-  for (int i = m < 0 ? 0 : N - m; i < N; i++) top += score[i];
-  size_t w = (size_t) top + 1, rows = subset_rows(m);
-  for (size_t k = 0; k < rows * w; k++) work[k] = 0;
+static void largest (double x, double *top) {
+  x = fabs(x);
+  if (mi_isfinite(x) && x > *top) *top = x;
+}
+
+// Whether the sorted value v ties with `first`, the smallest of its run. A
+// run is thus never wider than tol, however close together the values are
+// (as it could be if each were compared with the one before it).
+static int in_run (double v, double first, double tol) {
+  return v == first || v - first <= tol;
+}
+
+
+// Of the ways to choose m of the N scores (above 0, increasing), all as
+// likely: the chances of a sum of at most `sum`, and of at least that. The
+// sums are counted a score at a time (the shift algorithm of Streitberg &
+// Roehmel 1986), the scores less the smallest and over what divides them
+// all. The scores are changed.
+static int divisor (int a, int b) {
+  while (b) { int t = a % b; a = b; b = t; }
+  return a;
+}
+
+static size_t choice_wlen (int N, int m) {                    // Scores of at most 2 N.
+  return ((size_t) m + 1) * ((size_t) m * 2 * (size_t) N + 1);
+}
+
+static void choice_tails (int *score, int N, int m, long sum, double *work, double *le, double *ge) {
+  int  low = score[0], g = 0;
+  long top = 0;
+  for (int i = 0; i < N; i++) g = divisor(g, score[i] -= low);
+  *le = *ge = 1;
+  if (g == 0) return;                                         // One value: one sum.
+  for (int i = 0; i < N; i++) score[i] /= g;
+  sum = (sum - (long) m * low) / g;
+  for (int i = N - m; i < N; i++) top += score[i];
+
+  // Row k: how many of the ways to choose k of the scores so far have each sum.
+  size_t w = (size_t) top + 1;
+  for (size_t j = 0; j < ((size_t) m + 1) * w; j++) work[j] = 0;
   work[0] = 1;
-  long so_far = 0;                           // No sum is larger yet.
+  long reach = 0;                                             // No sum is larger yet.
   for (int i = 0; i < N; i++) {
     long c = score[i];
-    so_far = so_far + c < top ? so_far + c : top;
-    for (int k = m < 0 ? 0 : (i + 1 < m ? i + 1 : m); k >= (m < 0 ? 0 : 1); k--) {
-      const double *from = work + (size_t) (m < 0 ? 0 : k - 1) * w;
-      double       *to   = work + (size_t) k * w;
-      for (long s = so_far; s >= c; s--) to[s] += from[s - c];
+    reach = reach + c < top ? reach + c : top;
+    for (int k = i + 1 < m ? i + 1 : m; k >= 1; k--) {
+      const double *from = work + (size_t) (k - 1) * w;
+      double       *to   = work + (size_t) k * w + c;
+      for (long s = 0; s <= reach - c; s++) to[s] += from[s];
     }
   }
-  const double *count = work + (rows - 1) * w;
-  double below = 0, above = 0;
-  for (long s = 0; s < sum && s <= top; s++) below += count[s];
-  for (long s = top; s > sum; s--)           above += count[s];
-  double at = sum >= 0 && sum <= top ? count[sum] : 0, all = below + at + above;
-  *le = (below + at) / all;
-  *ge = (above + at) / all;
+  const double *count = work + (size_t) m * w;
+  mi_sum_t all = { 0, 0 }, lo = { 0, 0 }, hi = { 0, 0 };
+  for (long s = 0; s <= top; s++) {
+    mi_sum_add(&all, count[s]);
+    if (s <= sum) mi_sum_add(&lo, count[s]);
+    if (s >= sum) mi_sum_add(&hi, count[s]);
+  }
+  *le = mi_sum_div(lo, mi_sum_get(all));
+  *ge = mi_sum_div(hi, mi_sum_get(all));
 }
 
-// Scores are doubled ranks, at most 2 N.
-static size_t subset_wlen (int N, int m) {
-  return subset_rows(m) * ((size_t) (m < 0 ? N : m) * 2 * (size_t) N + 1);
+// The same for any number of the N scores (N < MI_EXACT_SIZE, so that the
+// counts, up to 2^N, are exact): V's, each difference above or below 0.
+static size_t signs_wlen (int N) { return (size_t) N * ((size_t) N + 1) + 1; }
+
+static void signs_tails (const int *score, int N, long sum, double *work, double *le, double *ge) {
+  long top = 0;
+  work[0] = 1;
+  for (int i = 0; i < N; i++) {
+    long c = score[i];
+    for (long s = top + 1; s <= top + c; s++) work[s] = 0;
+    top += c;
+    for (long s = top; s >= c; s--) work[s] += work[s - c];
+  }
+  double all = 0, lo = 0, hi = 0;
+  for (long s = 0; s <= top; s++) {
+    all += work[s];
+    if (s <= sum) lo += work[s];
+    if (s >= sum) hi += work[s];
+  }
+  *le = lo / all;
+  *ge = hi / all;
 }
 
-size_t mi_wilcox_test_wlen (int n, int m, int exact) {
-  size_t N = (size_t) n + (size_t) m, e = 1, s;
-  if (exact) {
-    int a = n < MI_EXACT_SIZE ? n : MI_EXACT_SIZE - 1, b = m < MI_EXACT_SIZE ? m : MI_EXACT_SIZE - 1;
-    s = mi_pwilcox_wlen(a, b);
-    if (s > e) e = s;
-    s = mi_psignrank_wlen(a);
-    if (s > e) e = s;
-    if (exact == MI_EXACT_ANY) {
-      s = subset_wlen(a + b, a < b ? a : b);
-      if (s > e) e = s;
-      s = subset_wlen(a, -1);
-      if (s > e) e = s;
+
+// P(W <= w) and P(W >= w) without ties. `keep` (MI_RANKSUM_KEEP): the sizes,
+// and the chances of W's lower half for them.
+static void untied_tails (double w, int n1, int n2, double *keep, double *le, double *ge) {
+  if (keep[0] != n1 || keep[1] != n2) {
+    keep[0] = n1;
+    keep[1] = n2;
+    mi_wilcox_chances(n1, n2, ((long) n1 * n2 - 1) / 2, keep + 2);
+  }
+  *le = mi_wilcox_tail(keep + 2, w,     n1, n2, 1, 0);
+  *ge = mi_wilcox_tail(keep + 2, w - 1, n1, n2, 0, 0);
+}
+
+static int below_exact (int n) { return n < MI_EXACT_SIZE ? n : MI_EXACT_SIZE - 1; }
+
+static size_t ints_wlen (size_t n) { return (n * sizeof(int) + sizeof(double) - 1) / sizeof(double); }
+
+static size_t sided_wlen (size_t n) { return n * (sizeof(sided_t) / sizeof(double)) + ints_wlen(n); }
+
+size_t mi_ranksum_wlen (int n1, int n2) {
+  int    a = below_exact(n1), b = below_exact(n2);
+  size_t e = choice_wlen(a + b, a < b ? a : b);
+  return sided_wlen((size_t) n1 + (size_t) n2) + (e > MI_RANKSUM_KEEP ? e : MI_RANKSUM_KEEP);
+}
+
+int mi_ranksum_test (const double *x, int nx, const double *y, int ny, double mu, int exact, int correct,
+                     int alternative, double *keep, double *work, mi_test_t *out) {
+  no_result(out, 0);
+  sided_t *v = (sided_t *) work;
+  int      n1 = 0, N = 0;
+  double   top = fabs(mu);
+  for (int i = 0; i < nx; i++) if (!mi_isnan(x[i] - mu)) { v[N].v = x[i] - mu; v[N++].side = 1; largest(x[i], &top); }
+  n1 = N;
+  for (int i = 0; i < ny; i++) if (!mi_isnan(y[i]))      { v[N].v = y[i];      v[N++].side = 2; largest(y[i], &top); }
+  int n2 = N - n1;
+  if (n1 < 1 || n2 < 1) return MI_TEST_FEW;
+  qsort(v, (size_t) N, sizeof(sided_t), cmp_sided);
+
+  // The ranks, doubled (a tie's average can be a half). Values as they were
+  // given tie if they are equal.
+  int    *rank = (int *) (work + (size_t) N * (sizeof(sided_t) / sizeof(double)));
+  double *rest = work + sided_wlen((size_t) N);
+  double  tol  = mu != 0 ? same_but_rounding(top) : 0, ties = 0, r1 = 0;
+  for (int i = 0; i < N; ) {
+    int j = i + 1;
+    while (j < N && in_run(v[j].v, v[i].v, tol)) j++;
+    double t = j - i;
+    ties += t * t * t - t;
+    for (int k = i; k < j; k++) {
+      rank[k] = i + 1 + j;
+      if (v[k].side == 1) r1 += rank[k];
     }
+    i = j;
   }
-  return 4 * N + 4 + e;
-}
-
-static int signed_rank_test (double *d, int k, int exact, int correct, int alternative,
-                             double *work, mi_test_t *out) {
-  // Ranks of the sizes, zeros' first.
-  double *size = work, *rank = size + k, *rest = rank + 2 * (size_t) k;
-  int    *o = (int *) (rank + k), zeros = 0;
-  for (int i = 0; i < k; i++) {
-    size[i] = fabs(d[i]);
-    zeros  += d[i] == 0;
-  }
-  if (k < 1) return MI_TEST_FEW;
-  double ties = mi_rank(size, k, MI_TIES_AVERAGE, rank, o);
-  double z    = zeros;
-  ties -= z * z * z - z;
-
-  if (exact == MI_EXACT_ANY && k < MI_EXACT_SIZE && (zeros || ties > 0)) {
-    // V of the ranks with the zeros among them.
-    int    *score = (int *) size, m = 0;
-    double  v = 0, le, ge;
-    long    s = 0;
-    for (int i = 0; i < k; i++) if (d[i] > 0) { v += rank[i]; s += (long) (2 * rank[i]); }
-    for (int i = zeros; i < k; i++) score[m++] = (int) (2 * rank[o[i]]);
-    if (m > 0) subset_tails(score, m, -1, s, rest, &le, &ge);
-    else       le = ge = 1;
-    out->statistic = v;
-    out->p_value   = tails_p(le, ge, alternative);
-    out->exact     = 1;
+  double w = r1 / 2 - (double) n1 * ((double) n1 + 1) / 2;
+  out->statistic = w;
+  out->ties      = ties;
+  out->tied      = ties > 0;
+  out->exact     = exact && n1 < MI_EXACT_SIZE && n2 < MI_EXACT_SIZE;
+  if (!out->exact) {
+    out->p_value = mi_ranksum_p(w, n1, n2, ties, correct, alternative);
     return MI_TEST_OK;
   }
-  if (k == zeros) return MI_TEST_FEW;
-  double v = 0;
-  for (int i = 0; i < k; i++) if (d[i] > 0) v += rank[i] - zeros;
-  int ex = exact && zeros == 0;
-  out->statistic = v;
-  out->p_value   = mi_signrank_p(v, k - zeros, ties, ex, correct, alternative, rest);
-  out->exact     = ex && ties == 0 && k < MI_EXACT_SIZE;
+  double le, ge;
+  if (!out->tied) {
+    if (!keep) { keep = rest; keep[0] = 0; }
+    untied_tails(w, n1, n2, keep, &le, &ge);
+  } else if (n1 <= n2) {
+    choice_tails(rank, N, n1, (long) r1, rest, &le, &ge);
+  } else {                                                    // y's ranks, the fewer: small where x's are large.
+    choice_tails(rank, N, n2, (long) N * (N + 1) - (long) r1, rest, &ge, &le);
+  }
+  out->p_value = tails_p(le, ge, alternative);
   return MI_TEST_OK;
+}
+
+
+size_t mi_signrank_wlen (int n) {
+  return sided_wlen((size_t) n) + signs_wlen(below_exact(n));
+}
+
+int mi_signrank_test (const double *x, const double *y, int nx, double mu, int exact, int correct,
+                      int alternative, double *work, mi_test_t *out) {
+  no_result(out, 0);
+  sided_t *v = (sided_t *) work;
+  int      n = 0;
+  double   top = fabs(mu);
+  for (int i = 0; i < nx; i++) {
+    double d = y ? x[i] - y[i] - mu : x[i] - mu;
+    if (mi_isnan(d)) continue;
+    v[n].v      = fabs(d);
+    v[n++].side = d > 0 ? 1 : 2;
+    largest(x[i], &top);
+    if (y) largest(y[i], &top);
+  }
+  if (n < 1) return MI_TEST_FEW;
+  qsort(v, (size_t) n, sizeof(sided_t), cmp_sided);
+
+  // The ranks of the sizes, doubled. 0 is the first of the first run: a
+  // difference that only rounding keeps from 0 is one. The zeros have their
+  // ranks, as the others do, but are on neither side.
+  int    *rank  = (int *) (work + (size_t) n * (sizeof(sided_t) / sizeof(double)));
+  double *rest  = work + sided_wlen((size_t) n);
+  double  tol   = y || mu != 0 ? same_but_rounding(top) : 0, v2 = 0, ties = 0, each = 0;
+  int     zeros = 0;
+  while (zeros < n && in_run(v[zeros].v, 0, tol)) zeros++;
+  for (int i = zeros; i < n; ) {
+    int    j  = i + 1;
+    double up = 0;
+    while (j < n && in_run(v[j].v, v[i].v, tol)) j++;
+    for (int k = i; k < j; k++) {
+      rank[k] = i + 1 + j;
+      if (v[k].side == 1) { up++; v2 += rank[k]; }
+    }
+    double t = j - i, down = t - up;
+    ties += t * t * t - t;
+    each += (up * up * up - up) + (down * down * down - down);
+    i = j;
+  }
+  double N = n, z = zeros;
+  out->statistic = v2 / 2;
+  out->tied      = zeros > 0 || ties > 0;
+  out->ties      = each + (z * z * z - z);
+  out->exact     = exact && n < MI_EXACT_SIZE;
+  if (zeros == n) {                                           // V is 0, whatever the signs.
+    out->p_value = 1;
+  } else if (out->exact) {
+    double le, ge;
+    signs_tails(rank + zeros, n - zeros, (long) v2, rest, &le, &ge);
+    out->p_value = tails_p(le, ge, alternative);
+  } else {
+    // Each rank r left counts r or 0, as likely: V's mean is half their sum, its
+    // variance a quarter of the sum of their squares (Pratt 1959; Cureton
+    // 1967): 1 .. n's less 1 .. z's, and less (t^3 - t) / 12 for each tie of t.
+    double mean = (N * (N + 1) - z * (z + 1)) / 4;
+    double var  = (N * (N + 1) * (2 * N + 1) - z * (z + 1) * (2 * z + 1)) / 24 - ties / 48;
+    out->p_value = normal_p(out->statistic - mean, sqrt(var), correct, alternative);
+  }
+  return MI_TEST_OK;
+}
+
+
+size_t mi_wilcox_test_wlen (int n, int m) {
+  size_t a = mi_signrank_wlen(n), b = mi_ranksum_wlen(n, m);
+  return a > b ? a : b;
 }
 
 int mi_wilcox_test (const double *x, int n, const double *y, int m, int paired, double mu, int exact, int correct,
                     int alternative, double *work, mi_test_t *out) {
-  no_result(out, 0);
-  int k = 0;
-  if (!y || paired) {
-    for (int i = 0; i < n; i++) {
-      double d = y ? x[i] - y[i] - mu : x[i] - mu;
-      if (!mi_isnan(d)) work[k++] = d;
-    }
-    return signed_rank_test(work, k, exact, correct, alternative, work + k, out);
-  }
-
-  for (int i = 0; i < n; i++) if (!mi_isnan(x[i])) work[k++] = x[i] - mu;
-  int n1 = k;
-  for (int i = 0; i < m; i++) if (!mi_isnan(y[i])) work[k++] = y[i];
-  int n2 = k - n1;
-  if (n1 < 1 || n2 < 1) return MI_TEST_FEW;
-
-  double *rank = work + k, *rest = rank + 2 * (size_t) k, r1 = 0;
-  int    *o    = (int *) (rank + k);
-  double  ties = mi_rank(work, k, MI_TIES_AVERAGE, rank, o);
-  for (int i = 0; i < n1; i++) r1 += rank[i];
-  out->statistic = r1 - (double) n1 * ((double) n1 + 1) / 2;
-
-  int small = n1 < MI_EXACT_SIZE && n2 < MI_EXACT_SIZE;
-  if (exact == MI_EXACT_ANY && small && ties > 0) {
-    int   *score = (int *) work, first = n1 <= n2;
-    double le, ge, r = first ? r1 : (double) k * (k + 1) / 2 - r1;
-    for (int i = 0; i < k; i++) score[i] = (int) (2 * rank[o[i]]);
-    subset_tails(score, k, first ? n1 : n2, (long) (2 * r), rest, &le, &ge);
-    out->p_value = first ? tails_p(le, ge, alternative) : tails_p(ge, le, alternative);
-    out->exact   = 1;
-    return MI_TEST_OK;
-  }
-  out->p_value = mi_ranksum_p(out->statistic, n1, n2, ties, exact, correct, alternative, rest);
-  out->exact   = exact && small && ties == 0;
-  return MI_TEST_OK;
+  return y && !paired ? mi_ranksum_test(x, n, y, m, mu, exact, correct, alternative, NULL, work, out)
+                      : mi_signrank_test(x, y, n, mu, exact, correct, alternative, work, out);
 }
 
 

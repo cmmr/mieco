@@ -149,7 +149,7 @@ SEXP C_core_stats (SEXP sexp_fn, SEXP sexp_x, SEXP sexp_y, SEXP sexp_opts) {
 // The tests. sexp_y: the second sample, or NULL; for
 // "kruskal" the groups (integers from 0). sexp_opts:
 //   t:       alternative, conf.level, mu, paired, var.equal
-//   wilcox:  alternative, exact (MI_EXACT_*), correct, mu, paired
+//   wilcox:  alternative, exact, correct, mu, paired
 //   kruskal: the number of groups
 //   pearson, spearman, kendall:
 //            alternative, conf.level, exact
@@ -168,7 +168,7 @@ SEXP C_core_test (SEXP sexp_fn, SEXP sexp_x, SEXP sexp_y, SEXP sexp_opts) {
     status = mi_t_test(x, n, y, m, o[3] != 0, o[2], o[4] != 0, (int) o[0], o[1], scratch((size_t) n), &t);
   else if (strcmp(fn, "wilcox") == 0)
     status = mi_wilcox_test(x, n, y, m, o[4] != 0, o[3], (int) o[1], o[2] != 0, (int) o[0],
-                            scratch(mi_wilcox_test_wlen(n, m, (int) o[1])), &t);
+                            scratch(mi_wilcox_test_wlen(n, m)), &t);
   else if (strcmp(fn, "kruskal") == 0)
     status = mi_kruskal_test(x, INTEGER(sexp_y), n, (int) o[0], scratch(mi_kruskal_test_wlen(n, (int) o[0])), &t);
   else if (strcmp(fn, "fisher") == 0)
@@ -178,8 +178,8 @@ SEXP C_core_test (SEXP sexp_fn, SEXP sexp_x, SEXP sexp_y, SEXP sexp_opts) {
     status = mi_cor_test(x, y, n, method, (int) o[2], (int) o[0], o[1], scratch(mi_cor_test_wlen(n, method)), &t);
   }
 
-  static const char *const NAMES[] = { "statistic", "df", "p_value", "estimate", "std_err", "conf", "exact", "status" };
-  SEXP res = PROTECT(named(8, NAMES));
+  static const char *const NAMES[] = { "statistic", "df", "p_value", "estimate", "std_err", "conf", "exact", "status", "tied", "ties" };
+  SEXP res = PROTECT(named(10, NAMES));
   SET_VECTOR_ELT(res, 0, ScalarReal(t.statistic));
   SET_VECTOR_ELT(res, 1, ScalarReal(t.df));
   SET_VECTOR_ELT(res, 2, ScalarReal(t.p_value));
@@ -188,6 +188,8 @@ SEXP C_core_test (SEXP sexp_fn, SEXP sexp_x, SEXP sexp_y, SEXP sexp_opts) {
   SET_VECTOR_ELT(res, 5, allocVector(REALSXP, 2));
   SET_VECTOR_ELT(res, 6, ScalarLogical(t.exact));
   SET_VECTOR_ELT(res, 7, ScalarInteger(status));
+  SET_VECTOR_ELT(res, 8, ScalarLogical(t.tied));
+  SET_VECTOR_ELT(res, 9, ScalarReal(t.ties));
   for (int i = 0; i < 2; i++) {
     REAL(VECTOR_ELT(res, 3))[i] = t.estimate[i];
     REAL(VECTOR_ELT(res, 5))[i] = t.conf[i];

@@ -413,10 +413,12 @@ mixed models those of lmerTest and emmeans, computed in parallel C.
 \strong{The tests.} For each metric:
 \itemize{
 \item \code{alpha_wilcoxon()}: \code{wilcox.test(a, b, conf.int = TRUE)} of \code{group1}'s
-values \code{a} and \code{group2}'s \code{b}, two-sided, with its defaults as of R
-4.6.0: the exact p-value when both groups have fewer than 50 values
-(with ties, from the exact distribution given the ties), else the
-normal approximation, corrected for ties and continuity. The
+values \code{a} and \code{group2}'s \code{b}, two-sided, with the defaults of R 4.6,
+whatever version of R is running: the exact p-value when both groups
+have fewer than 50 values (with ties, from the exact distribution given
+the ties), else the normal approximation, corrected for ties and
+continuity. Ties are equal values. (Before R 4.6, \code{wilcox.test()} used
+the normal approximation whenever there were ties.) The
 Hodges-Lehmann estimate is the median of the differences; without ties
 and with both groups under 50, its interval is the exact one
 (Hollander, Wolfe & Chicken 2014), as \code{wilcox.test()}'s; otherwise it is
@@ -425,11 +427,11 @@ correction) doesn't reject, solved exactly as order statistics of the
 differences, where \code{wilcox.test()} searches for it numerically with
 \code{\link[stats:uniroot]{stats::uniroot()}} (so its ends, and its estimate, differ from these
 by up to about \eqn{10^{-4}} of the data's scale). With ties and both
-groups under 50, R 4.6.0 and later invert the exact test given the
-ties instead, and can give a narrower or wider interval.
+groups under 50, \code{wilcox.test()} from R 4.6 on inverts the exact test
+given the ties instead, and can give a narrower or wider interval.
 When no interval of differences reaches \code{conf_level} (very small
 groups), the interval is \eqn{(-\infty, \infty)}, as \code{wilcox.test()}'s
-from R 4.6.0 on (before, it gave the range of the differences).
+from R 4.6 on (before, it gave the range of the differences).
 \item \code{alpha_ttest()}: \code{t.test(a, b, var.equal = var_equal, conf.level = conf_level)}. With a group of a single sample, Welch's test has no
 variance for it: its statistics are \code{NaN}, with a warning.
 \item \code{alpha_kruskal()}: \code{kruskal.test(values, groups)}: \eqn{H = (12 / (n (n
@@ -583,20 +585,34 @@ samples are paired, and the tests are of the differences \eqn{d}
 subjects' values in the same order. A pair with a missing value is left
 out of that metric's test.
 \itemize{
-\item The signed rank test, as \code{wilcox.test()} from R 4.6.0: with fewer than
-50 pairs, the exact p-value, from the distribution of \eqn{V} over the
-\eqn{2^n} signs of the ranks; with ties or zero differences, given
-them, the zeros ranked with the others and then left out (Pratt's
-ranks, which \code{v} then sums). With 50 pairs or more, the normal
-approximation of the ranks without the zeros, with tie and continuity
-corrections. Without ties or zeros and under 50 pairs, the interval is
+\item The signed rank test, by one definition whatever version of R is
+running. Differences of 0 are ranked with the others and then left out
+of \eqn{V}, at every number of pairs (Pratt 1959): each other
+difference's rank \eqn{r_i} is its place among all \eqn{n} of them,
+ties averaged. With fewer than 50 pairs, the p-value is exact, from the
+distribution of \eqn{V} over the signs of those ranks; with 50 or
+more, it is the normal approximation's, with mean \eqn{\sum r_i / 2},
+variance \eqn{\sum r_i^2 / 4} and a continuity correction.
+(That is a poor approximation where only a few of the pairs differ, as
+for a feature found in a few subjects: 4 or 5 differences other than 0,
+all of one sign, get p-values of about 0.046 and 0.026, where the exact
+ones are 0.125 and 0.0625.)
+Two differences also tie, and one is 0, if only rounding separates
+them: if they are within \eqn{8 \epsilon} (\eqn{1.8 \times 10^{-15}})
+of the largest value tested. So 0.3 - 0.1 and 0.9 - 0.7 tie, as 3 - 1
+and 9 - 7 do, though as doubles they differ.
+\code{wilcox.test()} is the same, but for those last ties, in R 4.6 with
+fewer than 50 pairs; with 50 or more, it leaves the zeros out before
+ranking up to R 4.6, and its later versions rank them.
+Without ties or zeros and under 50 pairs, the interval is
 the exact one (as \code{wilcox.test()}'s); otherwise, the Walsh averages
 that the normal approximation (with continuity correction) doesn't
 reject, as order statistics. Where \code{wilcox.test()} finds the
 approximate interval and estimate with \code{\link[stats:uniroot]{stats::uniroot()}}, they
 differ from these by up to about \eqn{10^{-4}} of the data's scale;
-with ties or zeros and under 50 pairs, R 4.6.0 and later invert the
-exact test given the ties instead, as for the rank-sum test above.
+with ties or zeros and under 50 pairs, \code{wilcox.test()} from R 4.6 on
+inverts the exact test given the ties instead, as for the rank-sum test
+above.
 \item The paired t-test: the one-sample t-test of the differences.
 }
 
@@ -975,6 +991,8 @@ Kruskal, W. H., & Wallis, W. A. (1952). Use of ranks in one-criterion variance a
 Kuznetsova, A., Brockhoff, P. B., & Christensen, R. H. B. (2017). lmerTest package: tests in linear mixed effects models. \emph{Journal of Statistical Software}, 82(13), 1-26. \doi{10.18637/jss.v082.i13}
 
 Pinheiro, J. C., & Bates, D. M. (2000). \emph{Mixed-Effects Models in S and S-PLUS}. Springer. \doi{10.1007/b98882}
+
+Pratt, J. W. (1959). Remarks on zeros and ties in the Wilcoxon signed rank procedures. \emph{Journal of the American Statistical Association}, 54(287), 655-667. \doi{10.1080/01621459.1959.10501526}
 
 Self, S. G., & Liang, K.-Y. (1987). Asymptotic properties of maximum likelihood estimators and likelihood ratio tests under nonstandard conditions. \emph{Journal of the American Statistical Association}, 82(398), 605-610. \doi{10.1080/01621459.1987.10478472}
 

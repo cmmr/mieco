@@ -59,8 +59,20 @@
     wt  <- e$wt
     d   <- a - b
     expect_identical(r$n_pairs, k, info = info)
-    expect_identical(r$v, unname(wt$statistic), info = info)
-    expect_true(maxrel(r$p_value, wt$p.value) < 1e-12, info = info)
+    if (k < 50 || all(d != 0)) {
+      expect_identical(r$v, unname(wt$statistic), info = info)
+      expect_true(maxrel(r$p_value, wt$p.value) < 1e-12, info = info)
+    }
+    else {
+      # R 4.6.2 leaves the zeros out before it ranks; mieco ranks them (Pratt
+      # 1959; as R-devel, and tests/full/expected/core_wilcoxon.rds).
+      nz <- d[d != 0]
+      expect_identical(unname(wt$statistic), sum(rank(abs(nz))[nz > 0]), info = info)
+      ri <- rank(abs(d)); v0 <- sum(ri[d > 0]); ri <- ri[d != 0]
+      expect_identical(r$v, v0, info = info)
+      z  <- (abs(v0 - sum(ri) / 2) - 0.5) / sqrt(sum(ri^2) / 4)
+      expect_true(maxrel(r$p_value, 2 * pnorm(-z)) < 1e-12, info = info)
+    }
     expect_identical(r$median_diff, as.double(median(d)), info = info)
     expect_identical(r$pseudo_median, median(walsh(d)), info = info)
     noties <- k < 50 && !anyDuplicated(abs(d)) && all(d != 0)
@@ -226,6 +238,29 @@
   hand <- vapply(1:30, function (f) gfc(pc[9:16, f], pc[1:8, f]), 0)
   expect_true(maxrel(w$gfc, hand) < 1e-12)
   expect_true(maxrel(w$mean, colMeans(pc[c(9:16, 1:8), ])) < 1e-12)
+
+  # Ties and zeros of the signed rank test. Samples of one depth give the same
+  # result as counts and as shares (whose differences only rounding tells
+  # apart), below 50 pairs and from there on; and a feature absent from both of
+  # a pair's samples keeps its rank at any number of pairs.
+  for (np in c(20L, 49L, 50L, 70L)) {
+    cd <- matrix(rpois(2 * np * 12, 5) * rbinom(2 * np * 12, 1, 0.6), 2 * np, 12, dimnames = list(NULL, paste0('f', 1:12)))
+    cd <- cbind(cd, rest = 1000 - rowSums(cd), none = rep(c(1, 0), each = np) * c(3, numeric(np - 1L)))
+    sd <- rep(seq_len(np), 2); gd <- rep(c('a', 'b'), each = np)
+    cd[, 'rest'] <- cd[, 'rest'] - cd[, 'none']
+    wn <- da_wilcoxon(cd, gd, subjects = sd, norm = 'none', cpus = 1)
+    wp <- da_wilcoxon(cd, gd, subjects = sd, norm = 'percent', cpus = 1)
+    expect_identical(wp$v, wn$v, info = np)
+    expect_identical(wp$p_value, wn$p_value, info = np)
+    d <- cd[1:np, ] - cd[np + 1:np, ]
+    expect_true(any(d == 0) && any(apply((cd / 1000)[1:np, ] - (cd / 1000)[np + 1:np, ], 2, function (v) sum(rank(abs(v))[v > 0])) != wp$v))
+    expect_identical(wn$v, unname(apply(d, 2, function (v) sum(rank(abs(v))[v > 0]))), info = np)
+    # One pair of np differs: its rank is np.
+    expect_identical(wn$v[[14]], as.double(np))
+    expect_identical(alpha_wilcoxon(cd / 1000, gd, subjects = sd, cpus = 1)$v, wn$v, info = np)
+  }
+  r <- alpha_wilcoxon(rep(1, 120), rep(c('a', 'b'), each = 60), subjects = rep(1:60, 2), cpus = 1)
+  expect_identical(c(r$v, r$p_value), c(0, 1))
 
   tt <- da_ttest(cnt, grp, subjects = sbj, contrast = c('post', 'pre'), norm = 'percent', cpus = 1)
   at <- alpha_ttest(pc, grp, contrast = c('post', 'pre'), subjects = sbj, cpus = 1)

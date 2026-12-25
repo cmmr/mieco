@@ -377,13 +377,13 @@ each feature's model means and pairwise comparisons (\code{pairwise}, \code{at},
 \strong{The tests.} For each feature, the transformed values of the treatment
 and reference samples are compared:
 \itemize{
-\item \code{da_wilcoxon()}: \code{wilcox.test(trt, ref)}, two-sided, with its defaults
-as of R 4.6.0: when both sides have fewer than 50 values, the exact
-p-value (\code{\link[stats:pwilcox]{stats::pwilcox()}} without ties; with ties, the exact
+\item \code{da_wilcoxon()}: \code{wilcox.test(trt, ref)}, two-sided, with the defaults
+of R 4.6, whatever version of R is running: when both sides have fewer
+than 50 values, the exact p-value (with ties, from the exact
 distribution of the rank sum given the ties, as the Streitberg-Rohmel
-shift algorithm computes it, twice the smaller tail); otherwise the
+shift algorithm computes it; twice the smaller tail); otherwise the
 normal approximation, with the variance corrected for ties and a
-continuity correction. Before R 4.6.0, \code{wilcox.test()} used the normal
+continuity correction. Before R 4.6, \code{wilcox.test()} used the normal
 approximation whenever there were ties, so its p-values differ there.
 Ties are equal values (with \code{norm = 'clr'}, all of a sample's zeros
 are one value, and zeros tie across samples only with \code{'percent'} or
@@ -391,10 +391,13 @@ are one value, and zeros tie across samples only with \code{'percent'} or
 \item \code{da_ttest()}: \code{t.test(trt, ref, var.equal = var_equal, conf.level = conf_level)}.
 \item With \code{subjects}: \code{wilcox.test(trt, ref, paired = TRUE)} and
 \code{t.test(trt, ref, paired = TRUE)} of the subjects' values, as
-\code{\link[=alpha_wilcoxon]{alpha_wilcoxon()}} and \code{\link[=alpha_ttest]{alpha_ttest()}} with \code{subjects} (exact p-values
-under 50 pairs, also given ties and zeros, as R 4.6.0 and later). A
-pair with a missing value (with \code{'rclr'}) is left out of that
-feature's test.
+\code{\link[=alpha_wilcoxon]{alpha_wilcoxon()}} and \code{\link[=alpha_ttest]{alpha_ttest()}} with \code{subjects}, which say how
+the signed rank test treats ties and zeros: a feature absent from both
+of a subject's samples has a difference of 0 there, which is ranked.
+Differences that only rounding separates tie, so that samples of one
+depth give the same result as counts (\code{norm = 'none'}) and as shares
+(\code{'percent'}). A pair with a missing value (with \code{'rclr'}) is left out
+of that feature's test.
 \item With \code{strata}: the stratified rank-sum test of \code{\link[=alpha_wilcoxon]{alpha_wilcoxon()}}, on
 each feature (normal approximation, as coin's \code{wilcox_test(y ~ g | stratum)}).
 \item \code{da_lm()}: \code{lm(y ~ ...)} of the feature's values \code{y} on the design of

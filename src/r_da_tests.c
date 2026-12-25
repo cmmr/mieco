@@ -50,10 +50,9 @@ void ysrc_init(SEXP sexp_Y, int n_threads, ysrc_t *s) {
 // R interface: da_wilcoxon() (test 1) and da_ttest()
 // (test 2). Returns a D x 9 matrix: n1, n2 (the values
 // on each side), then
-//   Wilcoxon: W, sum(t^3 - t) over ties, median1,
-//             median2, and with ties and both sides under
-//             50 the exact P(W <= w) and P(W >= w) (else
-//             NaN);
+//   Wilcoxon: W, its p-value (both NaN if a side has no
+//             values), median1, median2, 1 if the p-value
+//             is exact and no values tie (else 0), NaN;
 //   t-test:   mean1, mean2, var1, var2, mean of both, NaN;
 // and last, the mean of both sides' values (both tests).
 //======================================================
@@ -113,13 +112,13 @@ SEXP C_da_gfc(SEXP sexp_Y, SEXP sexp_side, SEXP sexp_probs, SEXP sexp_n_threads)
 // sample, 1, 2 or 0. blocks: per sample, its block
 // (0-based). method: 0 coin's (the ranks of all the
 // values), 1 ranks within blocks, 2 the same weighted
-// 1 / (N_b + 1) (van Elteren's). Returns an m x 11
-// matrix: n1, n2, the statistic (coin's: the
-// unstratified W; else the blocks' U, weighted and
-// summed), its mean and variance,
-// the unweighted sum of U, the sum of n1_b n2_b, the
-// sides' medians, the mean of both sides' values, and
-// the number of blocks with both sides.
+// 1 / (N_b + 1) (van Elteren's). Returns an m x 10
+// matrix: n1, n2, the statistic (coin's: the unstratified
+// W; else the blocks' U, weighted and summed), its z and
+// p-value (these three NaN if no block has both sides; z
+// alone if every block's values all tie), the unweighted
+// sum of U, the sum of n1_b n2_b, the sides' medians, and
+// the mean of both sides' values.
 //======================================================
 SEXP C_strat_tests(
     SEXP sexp_Y, SEXP sexp_side, SEXP sexp_blocks, SEXP sexp_method,
@@ -134,7 +133,7 @@ SEXP C_strat_tests(
   if (LENGTH(sexp_side) != n || LENGTH(sexp_blocks) != n)
     error("`side` and `blocks` must have one value per sample.");  // # nocov
 
-  SEXP result = PROTECT(allocMatrix(REALSXP, m, 11));
+  SEXP result = PROTECT(allocMatrix(REALSXP, m, 10));
 
   strat_tests(
     &src, INTEGER(sexp_side), INTEGER(sexp_blocks), asInteger(sexp_method),
@@ -149,19 +148,15 @@ SEXP C_strat_tests(
 // R interface. Y: the columns, as C_da_gfc(). i1, i2:
 // the samples (0-based) of each pair, side 1's and side
 // 2's. test: 1 signed rank, 2 paired t. probs: the gfc's
-// quantiles, or NULL. Returns an m x 14 matrix, column 0
+// quantiles, or NULL. Returns an m x 8 matrix, column 0
 // the number of complete pairs k; then
-//   signed rank: 1 the nonzero differences, 2 V of the
-//     ranks with zeros (Pratt's), 3 V without them
-//     (Wilcoxon's), 4 the nonzero ties' sum of t^3 - t,
-//     5 whether there are ties or zeros, 6-7 the exact
-//     P(V <= v) and P(V >= v) of V with zeros (k < 50;
-//     else NaN), 8 the nonzero differences' rank sum
-//     (with zeros), 9 the median difference, 10 the
-//     differences' ties (equal values), 11 the mean of
-//     both sides' values, 12 the gfc;
+//   signed rank: 1 V, 2 its p-value, 3 whether that is
+//     exact and there are neither ties nor zeros, 4 the
+//     median difference, 5 the differences' ties (the sum
+//     of t^3 - t), 6 the mean of both sides' values, 7 the
+//     gfc;
 //   paired t: 1 the mean difference, 2 its variance, 3-4
-//     each side's mean, 11 the mean of both.
+//     each side's mean, 6 the mean of both.
 //======================================================
 SEXP C_paired_tests(
     SEXP sexp_Y, SEXP sexp_i1, SEXP sexp_i2, SEXP sexp_test, SEXP sexp_probs,
@@ -176,7 +171,7 @@ SEXP C_paired_tests(
   int P = LENGTH(sexp_i1);
   if (LENGTH(sexp_i2) != P) error("`i1` and `i2` must have the same length.");  // # nocov
 
-  SEXP result = PROTECT(allocMatrix(REALSXP, m, 14));
+  SEXP result = PROTECT(allocMatrix(REALSXP, m, 8));
 
   paired_tests(
     &src, INTEGER(sexp_i1), INTEGER(sexp_i2), P, asInteger(sexp_test),

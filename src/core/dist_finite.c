@@ -160,18 +160,8 @@ size_t mi_pwilcox_wlen (double m, double n) {
   return m > 0 && n > 0 && m * n <= MI_WILCOX_MAX ? (size_t) (m * n / 2) + 1 : 1;
 }
 
-double mi_pwilcox (double x, double m, double n, int lower_tail, int log_p, double *work) {
-  if (mi_isnan(x) || mi_isnan(m) || mi_isnan(n)) return x + m + n;
-  m = nearbyint(m);
-  n = nearbyint(n);
-  if (!(m > 0 && n > 0 && m * n <= MI_WILCOX_MAX)) return NAN;
-  x = floor(x + 1e-7);
-  double top = m * n;
-  if (x < 0)    return MI_PLEFT(lower_tail, log_p);
-  if (x >= top) return MI_PRIGHT(lower_tail, log_p);
+void mi_wilcox_chances (double m, double n, long u, double *work) {
   if (m > n) { double t = m; m = n; n = t; }
-
-  long u = (long) (x > top - x - 1 ? top - x - 1 : x);
   work[0] = 1;
   for (long j = 1; j <= u; j++) work[j] = 0;
   for (long i = 1; i <= (long) m; i++) {
@@ -181,7 +171,24 @@ double mi_pwilcox (double x, double m, double n, int lower_tail, int log_p, doub
     for (long j = i; j <= u; j++)  work[j] += work[j - i];
     for (long j = 0; j <= u; j++)  work[j] *= f;
   }
-  return end_value(work, x, top, lower_tail, log_p);
+}
+
+double mi_wilcox_tail (const double *chances, double x, double m, double n, int lower_tail, int log_p) {
+  double top = m * n;
+  if (x < 0)    return MI_PLEFT(lower_tail, log_p);
+  if (x >= top) return MI_PRIGHT(lower_tail, log_p);
+  return end_value(chances, x, top, lower_tail, log_p);
+}
+
+double mi_pwilcox (double x, double m, double n, int lower_tail, int log_p, double *work) {
+  if (mi_isnan(x) || mi_isnan(m) || mi_isnan(n)) return x + m + n;
+  m = nearbyint(m);
+  n = nearbyint(n);
+  if (!(m > 0 && n > 0 && m * n <= MI_WILCOX_MAX)) return NAN;
+  x = floor(x + 1e-7);
+  double top = m * n;
+  if (x >= 0 && x < top) mi_wilcox_chances(m, n, (long) (x > top - x - 1 ? top - x - 1 : x), work);
+  return mi_wilcox_tail(work, x, m, n, lower_tail, log_p);
 }
 
 

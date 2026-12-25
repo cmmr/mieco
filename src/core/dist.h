@@ -67,6 +67,11 @@ double mi_hyper_two_sided(double x, double m, double n, double k);   // fisher.t
 #define MI_SPEARMAN_MAX 9
 double mi_pwilcox(double x, double m, double n, int lower_tail, int log_p, double *work);
 size_t mi_pwilcox_wlen(double m, double n);
+// For many W of the same whole m and n above 0: P(W = 0 .. u), u at most
+// (m n - 1) / 2; and from them (up to min(x, m n - x - 1)) P(W <= x), or
+// P(W > x), of a whole x.
+void   mi_wilcox_chances(double m, double n, long u, double *work);
+double mi_wilcox_tail(const double *chances, double x, double m, double n, int lower_tail, int log_p);
 double mi_pkendall(double x, int n, int lower_tail, double *work);
 size_t mi_pkendall_wlen(int n);
 double mi_pspearman(double s, int n, int lower_tail, double *work);

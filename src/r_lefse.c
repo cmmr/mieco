@@ -78,7 +78,7 @@ SEXP C_lefse_columns (
 
 // feat: 0-based features; sub: 0-based subgroup of each sample (-1: none),
 // nsub subgroups; pa, pb: the pairs of subgroups to compare. Returns
-// list(w, ties, med1, med2, same), each n_feat x n_pairs.
+// list(p, med1, med2, same), each n_feat x n_pairs.
 SEXP C_lefse_wilcoxon (
     SEXP sexp_counts, SEXP sexp_margin, SEXP sexp_total, SEXP sexp_feat,
     SEXP sexp_sub, SEXP sexp_nsub, SEXP sexp_pa, SEXP sexp_pb, SEXP sexp_n_threads ) {
@@ -92,11 +92,11 @@ SEXP C_lefse_wilcoxon (
   int nf = LENGTH(sexp_feat), np = LENGTH(sexp_pa);
   const double *total = lf_total(sexp_total, tab.n);
 
-  const char *names[5] = { "w", "ties", "med1", "med2", "same" };
-  SEXP res = PROTECT(allocVector(VECSXP, 5));
-  SEXP nms = PROTECT(allocVector(STRSXP, 5));
-  for (int j = 0; j < 5; j++) {
-    SET_VECTOR_ELT(res, j, allocMatrix(j == 4 ? LGLSXP : REALSXP, nf, np));
+  const char *names[4] = { "p", "med1", "med2", "same" };
+  SEXP res = PROTECT(allocVector(VECSXP, 4));
+  SEXP nms = PROTECT(allocVector(STRSXP, 4));
+  for (int j = 0; j < 4; j++) {
+    SET_VECTOR_ELT(res, j, allocMatrix(j == 3 ? LGLSXP : REALSXP, nf, np));
     SET_STRING_ELT(nms, j, mkChar(names[j]));
   }
   setAttrib(res, R_NamesSymbol, nms);
@@ -105,8 +105,7 @@ SEXP C_lefse_wilcoxon (
     &tab, total, LENGTH(sexp_total), INTEGER(sexp_feat), nf,
     INTEGER(sexp_sub), nsub, INTEGER(sexp_pa), INTEGER(sexp_pb), np, n_thr,
     REAL(VECTOR_ELT(res, 0)), REAL(VECTOR_ELT(res, 1)),
-    REAL(VECTOR_ELT(res, 2)), REAL(VECTOR_ELT(res, 3)),
-    LOGICAL(VECTOR_ELT(res, 4)) );
+    REAL(VECTOR_ELT(res, 2)), LOGICAL(VECTOR_ELT(res, 3)) );
 
   UNPROTECT(2);
   return res;

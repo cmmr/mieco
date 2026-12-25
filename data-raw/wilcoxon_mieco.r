@@ -77,17 +77,15 @@ if (length(dir)) {
   for (f in list.files(dir, '^tests-', full.names = TRUE)) {
     t <- read.csv(f, colClasses = c(exact = 'character', correct = 'character'))
     t <- t[t$correct %in% c('TRUE', 'FALSE') & t$exact != 'TRUE', ]
-    for (rule in 1:2) {
-      e <- vapply(seq_len(nrow(t)), function (i) {
-        c <- k[[as.character(t$case[[i]])]]
-        h <- core_wilcox(c$value[c$side == 'x'], if (any(c$side == 'y')) c$value[c$side == 'y'], as.character(t$alternative[[i]]),
-                         if (t$exact[[i]] == 'NULL') rule else 0, t$correct[[i]] == 'TRUE', c$mu[[1L]], isTRUE(as.logical(c$paired[[1L]])))
-        c(h$statistic, h$p_value)
-      }, c(0, 0))
-      d <- rel_diff(e[2L, ], t$p)
-      cat(sprintf('%-17s exact = %s: of %d, statistics that differ %d, p-values %d; the others by at most %.1g\n', basename(f),
-                  c('MI_EXACT_UNTIED', 'MI_EXACT_ANY')[[rule]], nrow(t), sum(abs(e[1L, ] - t$statistic) > 1e-9), sum(d > 1e-10), max(d[d <= 1e-10])))
-    }
+    e <- vapply(seq_len(nrow(t)), function (i) {
+      c <- k[[as.character(t$case[[i]])]]
+      h <- core_wilcox(c$value[c$side == 'x'], if (any(c$side == 'y')) c$value[c$side == 'y'], as.character(t$alternative[[i]]),
+                       t$exact[[i]] == 'NULL', t$correct[[i]] == 'TRUE', c$mu[[1L]], isTRUE(as.logical(c$paired[[1L]])))
+      c(h$statistic, h$p_value)
+    }, c(0, 0))
+    d <- rel_diff(e[2L, ], t$p)
+    cat(sprintf('%-17s of %d, statistics that differ %d, p-values %d; the others by at most %.1g\n', basename(f),
+                nrow(t), sum(abs(e[1L, ] - t$statistic) > 1e-9), sum(d > 1e-10), max(d[d <= 1e-10])))
   }
   for (n in c(500, 520, 1000))
     cat(sprintf('pwilcox(0.4 n^2, n, n), n = %d: core %.15g, R %s %.15g\n', n, core_dist('pwilcox', list(0.4 * n * n, n, n)), getRversion(),
