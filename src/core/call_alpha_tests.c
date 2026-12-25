@@ -3,8 +3,8 @@
 //
 // The tests of alpha diversity between groups by name (plans/core_call.md).
 // Ported from mieco's own R code (MIT, the owner's): alpha_wilcoxon(),
-// alpha_ttest(), alpha_kruskal() and their helpers, R/alpha_tests.r. The
-// numbers are two_sample.c's and the kernels'.
+// alpha_ttest(), alpha_kruskal(), alpha_cor() and their helpers,
+// R/alpha_tests.r. The numbers are two_sample.c's and the kernels'.
 
 #include "frame_data.h"
 #include "call.h"
@@ -91,11 +91,12 @@ static void read_values (const mi_frame_t *f, alpha_x_t *v) {
 typedef struct {
   alpha_x_t      x;
   mi_factor_t    g;
+  const double  *y;         // Or numbers, of a correlation.
   const char    *column;    // The groups' column of `data`, or NULL.
   mi_factor_t    extra;     // `subjects` or `strata`.
 } alpha_input_t;
 
-static void read_input (mi_frame_t *f, const char *extra, alpha_input_t *in) {
+static void read_input (mi_frame_t *f, const char *extra, int categorical, alpha_input_t *in) {
 
   static const char *const X[] = { "x", NULL };
   const char *const vars[] = { "groups", extra, NULL };
@@ -107,8 +108,14 @@ static void read_input (mi_frame_t *f, const char *extra, alpha_input_t *in) {
   in->column = v.column;
   if (extra) mi_factor_read(mi_sample_values(f, extra, in->x.samples, in->x.n, "`x`"), extra, &in->extra);
 
-  mi_factor_read(v.values, "groups", &in->g);
-  if (in->g.n_levels < 2) mi_input_error("groups", NULL, "`groups` must have at least two different values.");
+  in->y = NULL;
+  if (categorical) {
+    mi_factor_read(v.values, "groups", &in->g);
+    if (in->g.n_levels < 2) mi_input_error("groups", NULL, "`groups` must have at least two different values.");
+  }
+  else if (mi_is_numeric(v.values)) in->y = mi_doubles(v.values);
+  else
+    mi_input_error("groups", NULL, "`groups` must be numeric for a correlation; for categorical groups, use alpha_wilcoxon(), alpha_kruskal(), or alpha_lm().");
 
   for (int j = 0; j < in->x.m; j++) {
     int m = 0;
@@ -144,9 +151,9 @@ static void add_adjusted (mi_node *df, int per_metric, const char *method) {
 // pairs `pairs`, whose forest plot needs one that is finite.
 static mi_node *finish (const mi_frame_t *f, mi_node *out, const alpha_input_t *in, const char *name, const mi_node *pairs, const char *effects) {
 
-  const char *kind[] = { f->fn, "alpha_test", NULL }, *plots[] = { "box", NULL, NULL };
+  const char *kind[] = { f->fn, "alpha_test", NULL }, *plots[] = { in->y ? "scatter" : "box", NULL, NULL };
   mi_set(out, "values", mi_list(3, "x", mi_matrix(in->x.x, in->x.n, in->x.m, NULL, mi_strings(in->x.metrics, in->x.m)),
-                                "groups", mi_factor_node(&in->g), "name", in->column ? mi_string(in->column) : NULL));
+                                "groups", in->y ? mi_dbls(in->y, in->x.n) : mi_factor_node(&in->g), "name", in->column ? mi_string(in->column) : NULL));
   const mi_node *e = pairs && effects ? mi_node_get(pairs, effects) : NULL, *metric = pairs ? mi_node_get(pairs, "metric") : NULL;
   for (size_t k = 0; e && k < e->n; k++) if (mi_isfinite(e->v.d[k]) && strcmp(metric->v.s[k], in->x.metrics[0]) == 0) plots[1] = "forest";
 
@@ -172,7 +179,7 @@ static mi_node *two_sample (mi_frame_t *f, int ttest) {
     mi_input_error("var_equal", NULL, "`var_equal` is for two independent groups: a paired t-test has one variance, of the differences.");
 
   alpha_input_t in;
-  read_input(f, mode == MI_PAIRED ? "subjects" : mode == MI_STRATA ? "strata" : NULL, &in);
+  read_input(f, mode == MI_PAIRED ? "subjects" : mode == MI_STRATA ? "strata" : NULL, 1, &in);
   int n = in.x.n, m = in.x.m, G = in.g.n_levels, n_cmp = 1;
   const char *const *lev = in.g.levels;
   const mi_node *contrast = mi_frame_value(f, "contrast");
@@ -336,7 +343,7 @@ static mi_node *run_kruskal (const mi_node *args) {
     mi_input_error("posthoc", NULL, "`posthoc` is only used with `pairwise = TRUE`.");
 
   alpha_input_t in;
-  read_input(&f, NULL, &in);
+  read_input(&f, NULL, 1, &in);
   int     n = in.x.n, m = in.x.m, G = in.g.n_levels;
   size_t  M = (size_t) m;
   double *cnt = (double *) mi_alloc(M * (size_t) G + 1, sizeof(double)), *sum = (double *) mi_alloc(M * (size_t) G + 1, sizeof(double));
@@ -411,9 +418,88 @@ static mi_node *run_kruskal (const mi_node *args) {
   return finish(&f, out, &in, "Kruskal-Wallis Test", pairs, dunn ? "z" : NULL);
 }
 
+//======================================================
+// alpha_cor().
+//======================================================
+static const mi_arg_t ARGS_COR[] = {
+  MI_ARG("x"), MI_ARG("groups"), MI_ARG_NULL("data"), MI_ARG_STR("method", "spearman"), MI_ARG_DBL("conf_level", 0.95), MI_ARG_STR("p_adjust", "holm"),
+  MI_ARG_NULL("split"), MI_ARG_CHOICES("split_adjust", "all level"), MI_ARG_CPUS, MI_ARGS_END };
+
+static mi_node *run_cor (const mi_node *args) {
+
+  mi_frame_t f;
+  mi_frame_begin(&f, "alpha_cor", args);
+  if (mi_split_given(&f)) return mi_split_run(&f);
+  if (mi_given(&f, "p_adjust")) mi_input_error("p_adjust", NULL, "`p_adjust` is only used with `split`.");
+
+  double         conf   = mi_conf_level(&f);
+  const mi_node *how    = mi_frame_value(&f, "method");
+  const char    *method = how->type == MI_T_STRING && how->n == 1 && how->v.s[0] ? how->v.s[0] : "";
+  int            pearson = strcmp(method, "pearson") == 0;
+  if (!pearson && strcmp(method, "spearman") != 0) mi_input_error("method", NULL, "`method` must be 'spearman' or 'pearson'.");
+
+  alpha_input_t in;
+  read_input(&f, NULL, 0, &in);
+  int n = in.x.n, m = in.x.m;
+  for (int i = 0; i < n; i++) if (!mi_isfinite(in.y[i])) mi_input_error("groups", NULL, "`groups` must not have infinite values.");
+
+  size_t  M   = (size_t) m;
+  int    *n_x = (int *) mi_alloc(M + 1, sizeof(int)), few = 0, two = 0, beyond = 0;
+  double *v[6], zq = mi_qnorm((1 + conf) / 2, 0, 1, 1, 0);
+  for (int k = 0; k < 6; k++) v[k] = (double *) mi_alloc(M + 1, sizeof(double));
+  double *r = v[0], *stat = v[1], *dof = v[2], *lo = v[3], *hi = v[4], *p = v[5];
+  alpha_cor_fits(n, m, in.x.x, in.y, !pearson, f.cpus, n_x, r);
+
+  for (int j = 0; j < m; j++) {
+    double N = n_x[j], t;
+    if (N < 3) r[j] = NAN;
+    dof[j] = N - 2;
+    lo[j]  = hi[j] = NAN;
+    few   |= N < 2;
+    two   |= N < 3;
+    if (pearson) {
+      stat[j] = t = sqrt(dof[j]) * r[j] / sqrt(1 - r[j] * r[j]);
+      if (N > 3) {
+        double z = atanh(r[j]), se = 1 / sqrt(N - 3);
+        lo[j] = tanh(z - zq * se);
+        hi[j] = tanh(z + zq * se);
+      }
+    }
+    else {
+      stat[j] = (N * N * N - N) * (1 - r[j]) / 6;
+      double rr = 1 - 6 * stat[j] / (N * (N * N - 1)), s2 = (1 - rr * rr) / dof[j];
+      beyond |= s2 < 0;
+      t = rr / sqrt(s2);
+    }
+    double a = mi_pt(t, dof[j], 1, 0), b = mi_pt(t, dof[j], 0, 0);
+    p[j] = mi_isnan(a) || mi_isnan(b) ? NAN : 2 * (a < b ? a : b);
+    if (p[j] > 1) p[j] = 1;
+  }
+  // (R's sqrt() says so, once for each of its two: of n - 2, and of n - 3.)
+  if (pearson && few) mi_warning("NaNs produced");
+  if (pearson ? two : beyond) mi_warning("NaNs produced");
+
+  mi_node *out = mi_df_new(m);
+  mi_df_add(out, "metric",    mi_strings(in.x.metrics, m));
+  mi_df_add(out, "n",         mi_ints(n_x, m));
+  mi_df_add(out, "estimate",  mi_dbls(r, m));
+  mi_df_add(out, "statistic", mi_dbls(stat, m));
+  mi_df_add(out, "dof",       mi_dbls(dof, m));
+  mi_df_add(out, "ci_lower",  mi_dbls(lo, m));
+  mi_df_add(out, "ci_upper",  mi_dbls(hi, m));
+  mi_df_add(out, "p_value",   mi_dbls(p, m));
+  mi_set(out, "method",      mi_string(f.fn));
+  mi_set(out, "n_samples",   mi_int(n));
+  mi_set(out, "correlation", mi_string(method));
+  mi_set(out, "conf_level",  mi_dbl(conf));
+  return finish(&f, out, &in, "Correlation Test", NULL, NULL);
+}
+
+
 const mi_fn_t FNS_ALPHA_TESTS[] = {
   { "alpha_wilcoxon", run_wilcoxon, ARGS_WILCOXON },
   { "alpha_ttest",    run_ttest,    ARGS_TTEST },
   { "alpha_kruskal",  run_kruskal,  ARGS_KRUSKAL },
+  { "alpha_cor",      run_cor,      ARGS_COR },
   { NULL, NULL, NULL }
 };

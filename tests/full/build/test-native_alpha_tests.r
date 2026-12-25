@@ -257,6 +257,36 @@ for (m in list(NULL, 'coin', 'within', 'van_elteren', 'VAN')) agree(list(
   x = X, groups = 'two', data = meta, of = 'alpha_wilcoxon', strata_method = m, info = m)
 
 
+# A correlation ==============================================================
+
+num <- meta
+num$ph    <- ((1:n * 13L) %% 17L) / 3
+num$whole <- (1:n * 5L) %% 7L
+num$holed <- replace(num$ph, c(3, 9), NA)
+num$inf   <- replace(num$ph, 3L, Inf)
+num$flat  <- 2
+num$up    <- X[, 1L]
+for (method in c('spearman', 'pearson')) {
+  agree(lapply(stats::setNames(nm = names(num)), function (g) list(groups = g)),        x = X, data = num, method = method, of = 'alpha_cor', info = method)
+  agree(lapply(stats::setNames(nm = names(num)), function (g) list(groups = num[[g]])), x = X, method = method, of = 'alpha_cor', info = method)
+  agree(lapply(xs, function (x) list(x = x, groups = num$ph[seq_len(max(1L, NROW(x)))])), method = method, of = 'alpha_cor', info = method)
+  agree(lapply(stats::setNames(nm = 2:6), function (k) list(x = X[seq_len(k), ], groups = num$ph[seq_len(k)])), method = method, of = 'alpha_cor', info = method)
+  # Metrics with 0 to 5 values.
+  few <- replace(X[, rep(1:3, 2)], row(X[, rep(1:3, 2)]) > col(X[, rep(1:3, 2)]) - 1L, NA)
+  agree(list(few = list(x = few), down = list(x = cbind(X, a = -num$ph, b = num$ph)), level = list(conf_level = 0.5), split = list(split = 'block'), each = list(split = 'block', split_adjust = 'level'),
+             gap = list(split = 'gap'), few_split = list(x = few, split = 'block'), flat = list(groups = 'flat', split = 'block'), itself = list(split = 'ph'), text = list(groups = 'two', split = 'block')),
+        x = X, groups = 'ph', data = num, method = method, of = 'alpha_cor', info = method)
+}
+for (a in c('method', 'conf_level', 'p_adjust', 'split_adjust', 'cpus')) for (more in list(list(), list(split = 'block'))) {
+  cases <- lapply(c(bad, list(pearson = 'pearson', short = 'pear')), function (v) c(list('alpha_cor', x = X, groups = 'ph', data = num), stats::setNames(list(v), a), more))
+  expect_identical(native_differ(cases), character(0), info = paste('alpha_cor', a, names(more)))
+}
+agree(list(none = list(), x = list(x = X), groups = list(groups = num$ph), text = list(x = X, groups = letters[1:24]), null = list(x = X, groups = NULL)), of = 'alpha_cor')
+agree(list(alpha = list(x = rare)), groups = sqrt(1:104), of = 'alpha_cor')
+some_values <- X[, 1L]
+expect_identical(native_call('alpha_cor', x = some_values, groups = num$ph), alpha_cor(some_values, num$ph))
+
+
 # A split ====================================================================
 
 wide <- meta

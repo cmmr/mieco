@@ -1,8 +1,8 @@
 # (Validation tier. The build tier's tests/full/build/test-native_alpha_tests.r and
 # test-native_data.r have every argument, error and awkward input.)
 
-# alpha_wilcoxon(), alpha_ttest() and alpha_kruskal() by name in the C core
-# against the R functions, over random data and arguments: 3,000 calls. Each
+# alpha_wilcoxon(), alpha_ttest(), alpha_kruskal() and alpha_cor() by name in the C
+# core against the R functions, over random data and arguments: 4,000 calls. Each
 # must give the same object to the last bit, or the same error, and the same
 # warnings and messages.
 set.seed(20261225)
@@ -33,12 +33,15 @@ random_call <- function () {
     if (runif(1) < 0.5) data <- data[sample.int(n), , drop = FALSE]
   }
 
-  fn   <- pick(c('alpha_wilcoxon', 'alpha_ttest', 'alpha_kruskal'))
+  fn   <- pick(c('alpha_wilcoxon', 'alpha_ttest', 'alpha_kruskal', 'alpha_cor'))
+  # (Of a correlation: numbers, but for a few.)
+  if (fn == 'alpha_cor') for (v in c('g', 'h')) if (runif(1) < 0.9)
+    data[[v]] <- replace(switch(pick(1:3), rnorm(n), sample.int(5L, n, replace = TRUE), round(rexp(n), 1)), if (runif(1) < 0.2) sample.int(n, 1L) else 0L, NA)
   args <- list(fn, x = if (runif(1) < 0.2) as.data.frame(x) else if (runif(1) < 0.2) x[, 1L] else x)
   if (runif(1) < 0.8) args <- c(args, list(groups = pick(c('g', 'h')), data = data))
   else                args <- c(args, list(groups = data$g))
   named <- function (nm) if (!is.null(args$data) && runif(1) < 0.8) nm else data[[nm]]
-  if (runif(1) < 0.75) args$pairwise <- TRUE
+  if (runif(1) < 0.75 && fn != 'alpha_cor') args$pairwise <- TRUE
   if (isTRUE(args$pairwise) && runif(1) < 0.5) args$p_adjust <- pick(stats::p.adjust.methods)
   if (runif(1) < 0.3) {
     args$split <- named('s')
@@ -49,6 +52,11 @@ random_call <- function () {
     return (args)
   }
   if (runif(1) < 0.3) args$conf_level <- pick(c(0.5, 0.8, 0.9, 0.99))
+  if (fn == 'alpha_cor') {
+    if (!is.null(args$split) && runif(1) < 0.3) args$p_adjust <- pick(stats::p.adjust.methods)
+    if (runif(1) < 0.6) args$method <- pick(c('pearson', 'spearman'))
+    return (args)
+  }
   if (is.null(args$pairwise) && runif(1) < 0.5) args$contrast <- pick(list(unique(as.character(data$g))[1:2], c('a', NA), c('b', 'a')))[[1L]]
   u <- runif(1)
   if (u < 0.3) args$subjects <- named('id')
@@ -61,7 +69,7 @@ random_call <- function () {
 }
 
 kinds <- c(result = 0L, error = 0L)
-for (batch in 1:30) {
+for (batch in 1:40) {
   cases <- lapply(stats::setNames(nm = 1:100), function (i) random_call())
   expect_identical(native_differ(cases), character(0), info = batch)
   for (case in cases[1:20]) {
@@ -69,8 +77,8 @@ for (batch in 1:30) {
     kinds[[if (is.null(o$error)) 'result' else 'error']] <- kinds[[if (is.null(o$error)) 'result' else 'error']] + 1L
   }
 }
-# (Of 600 of them.) Most give a result.
-expect_true(kinds[['result']] > kinds[['error']] && kinds[['error']] > 20L, info = kinds)
+# (Of 800 of them.) Most give a result.
+expect_true(kinds[['result']] > kinds[['error']] && kinds[['error']] > 20L, info = paste(kinds, collapse = ' '))
 
 
 # Many metrics and samples, and any number of threads.
