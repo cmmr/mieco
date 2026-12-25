@@ -6,8 +6,9 @@
 # (`# nocov`) for the lines that no test of read_moxi() can reach, listed in
 # `unreached` below. Lines keep their numbers.
 # Zstandard's decoder and its two headers are in moxi's zstd-decoder.tar.gz,
-# which becomes src/core/moxi/zstd.tar.gz and which src/Makevars unpacks when the
-# package is built.
+# which becomes src/core/moxi/zstd.tar.gz, without its comments (two thirds
+# of its compressed size: plans/tarball_size.md), and which src/Makevars
+# unpacks when the package is built.
 # Never edit the copies: change moxi, then run this from the package root:
 #
 #     Rscript data-raw/sync_moxi.r            copy
@@ -210,11 +211,68 @@ mark <- function (bytes, runs, name) {
 
 read_bytes <- function (path) if (file.exists(path)) readBin(path, 'raw', file.size(path))
 
+# The files of the archive `path`, each as one string; `path` NULL: none.
+unpack <- function (path) {
+  if (!file.exists(path)) return (NULL)
+  dir <- tempfile('zstd')
+  dir.create(dir)
+  on.exit(unlink(dir, recursive = TRUE))
+  utils::untar(path, exdir = dir, tar = 'internal')
+  sapply(c('zstddeclib.c', 'zstd.h', 'zstd_errors.h'), function (f)
+    readChar(file.path(dir, f), file.size(file.path(dir, f)), useBytes = TRUE) )
+}
+
+# C code without its comments, trailing blanks and empty lines, under a notice
+# of its own. (It compiles to the same object code, to the byte.)
+ZSTD_NOTICE <- paste0(
+  '/* From Zstandard (github.com/facebook/zstd), without its comments, which\n',
+  ' * mieco\'s data-raw/sync_moxi.r took out.\n',
+  ' *\n',
+  ' * Copyright (c) Meta Platforms, Inc. and affiliates. All rights reserved.\n',
+  ' * (xxHash: Copyright (c) Yann Collet - Meta Platforms, Inc)\n',
+  ' *\n',
+  ' * This source code is licensed under both the BSD-style license (here\n',
+  ' * LICENSE-zstd.txt) and the GPLv2. You may select, at your option, one of\n',
+  ' * the above-listed licenses. */\n' )
+no_comments <- function (code) {
+  code <- gsub(
+    '(?s)("(?:[^"\\\\\n]|\\\\.)*+"|\'(?:[^\'\\\\\n]|\\\\.)*+\')|//[^\n]*+|/\\*.*?\\*/',
+    '\\1', code, perl = TRUE, useBytes = TRUE )
+  code <- gsub('[ \t]+\n', '\n', code, useBytes = TRUE)
+  paste0(ZSTD_NOTICE, gsub('\n{2,}', '\n', code, useBytes = TRUE))
+}
+
+# Writes the texts `code` (by file name) to the archive `path`: the same bytes
+# for the same texts (ustar, dates of 1970, no owner).
+pack <- function (code, path) {
+  oct <- function (x, n) c(charToRaw(formatC(as.character(as.octmode(x)), width = n - 1L, flag = '0')), as.raw(0))
+  pad <- function (x, n) c(x, raw(n - length(x)))
+  out <- raw(0)
+  for (f in names(code)) {
+    body <- charToRaw(code[[f]])
+    head <- c(
+      pad(charToRaw(f), 100L), oct(420L, 8L), oct(0L, 8L), oct(0L, 8L), oct(length(body), 12L), oct(0L, 12L),
+      rep(charToRaw(' '), 8L), charToRaw('0'), raw(100L), charToRaw('ustar'), as.raw(0), charToRaw('00'), raw(247L) )
+    head[149:156] <- c(oct(sum(as.integer(head)), 7L), charToRaw(' '))
+    out  <- c(out, head, pad(body, ceiling(length(body) / 512) * 512))
+  }
+  con <- gzfile(path, 'wb', compression = 9L)
+  writeBin(c(out, raw(1024L)), con)
+  close(con)
+}
+
 differ <- character(0)
 for (to in names(files)) {
   src  <- read_bytes(file.path(from, files[[to]]))
   copy <- if (to == 'moxi_r_read.c') file.path('src', 'moxi', to) else file.path('src', 'core', 'moxi', to)
   if (is.null(src)) stop('There is no file ', file.path(from, files[[to]]))
+  if (to == 'zstd.tar.gz') {
+    code <- vapply(unpack(file.path(from, files[[to]])), no_comments, '')
+    if (identical(code, unpack(copy))) next
+    differ <- c(differ, copy)
+    if (!check) pack(code, copy)
+    next
+  }
   if (to %in% names(unreached)) src <- mark(src, unreached[[to]], to)
   if (identical(src, read_bytes(copy))) next
   differ <- c(differ, copy)
