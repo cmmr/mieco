@@ -1094,6 +1094,23 @@ For the owner; none is settled.
   tried a cairo device, which can't load without XQuartz, and in R 4.5 the
   next `dyn.load()` after that failure crashes. The device isn't tried
   where CRAN's R would look for XQuartz and it isn't there.
+- 2026-12-25: **the rest, switched** ([core_stats.md](core_stats.md),
+  [core_linalg.md](core_linalg.md), "The rest, switched"): R's functions
+  take the core's distributions (about 130 calls), `p.adjust()`, t-tests,
+  descriptive statistics and every `qr()`, `solve()`, `chol()`, `svd()`,
+  `eigen()`, `lm.fit()`, `optimize()` and `uniroot()` but `power.r`'s
+  noncentral ones and mgcv's. One QR in the core (`feature_lm.c` on
+  `la_qr()`: `lm()`'s to the bit on 3,000 designs); `da_tests.c` on
+  `stats.h`. 80 functions move, most by 2e-13 or less; `ancombc()` by
+  6e-8, since its Nelder-Mead stops within 1e-8 (**for the owner:** Newton
+  steps after it would fix its results to 1e-12, and put them up to 4e-8
+  from scikit-bio's). `la_svd()` did not end for 28 of a million designs
+  without full rank: fixed. Slower by more than a fifth: `neutral_model()`
+  (0.06 to 0.16 s), `coinertia()` (0.26 to 0.43 s), `da_lm()` (17 to 29
+  ms) and six by less. Left: `cross_assoc.r` and `coda_dendrogram.r`'s
+  last calls; five kernels' own quantile; `deseq2_filter()` stops when
+  nothing passes its threshold (an old fault).
+  The build tier, 58,822 results; Python, 637.
 
 ## Where the samples are (decided 2026-12-25, the owner)
 
