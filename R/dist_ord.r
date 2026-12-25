@@ -75,10 +75,11 @@ ORDINATIONS <- local({
 #'        formula, `Condition()`). For the methods whose design is
 #'        `"model"`. Default: `NULL`.
 #'
-#' @param formula   Instead of `groups` and `given`, for a model with
-#'        interactions or transformed variables: a one-sided formula over
-#'        the columns of `data`, such as `~ ph * site + Condition(batch)`.
-#'        Give it by name. Default: `NULL`.
+#' @param formula   Instead of `groups` and `given`, for a model with interactions or
+#'        transformed variables: a one-sided formula over the columns of
+#'        `data`, such as `~ ph * site + Condition(batch)`. See
+#'        [mieco_formula] for what a formula may hold. Give it by name.
+#'        Default: `NULL`.
 #'
 #' @param ...   Further arguments for the method's function, such as `n_axes`,
 #'        `seed`, `cpus`, or `pcoa`'s `correction`. Each method keeps its own

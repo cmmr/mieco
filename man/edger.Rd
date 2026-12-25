@@ -30,12 +30,12 @@ Types}. Whole numbers are not required (edgeR's continuous
 generalization of the negative binomial), but the column totals
 must be library sizes: not proportions, CPM or rarefied values.}
 
-\item{formula}{\code{da_lm()}: the model, a one-sided formula over the
-columns of \code{data}, such as \code{~ status + age}, or the same as a
-string. Anything \code{\link[stats:model.matrix]{stats::model.matrix()}} accepts may be used.
-Every factor (and character or logical column) is coded with
-treatment contrasts, its first level (in sorted order, or a
-factor's own order) the reference. \code{NULL} (the default) is
+\item{formula}{\code{da_lm()}: the model, a one-sided formula over the columns of
+\code{data}, such as \code{~ status + age}, or the same as a string. It may
+hold interactions and functions, such as \code{log(age)}: see
+\link{mieco_formula}. Every factor (and character or logical column) is
+coded with treatment contrasts, its first level (in sorted order, or
+a factor's own order) the reference. \code{NULL} (the default) is
 \code{~ groups}.}
 
 \item{data}{A data frame of sample metadata, with the variables of

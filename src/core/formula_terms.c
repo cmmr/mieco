@@ -163,8 +163,7 @@ static int union_of (terms_t *c, const list_t *l) {
 // The variables.
 //======================================================
 
-// spec: whether I(x*1L) and I(x*1) are one variable is not said: their
-// labels are the same, so here they are. A name and an expression are never
+// I(x*1L) and I(x*1), whose labels are the same, are one, as in R. A name and an expression are never
 // one, whatever their text.
 static int variable (terms_t *c, const mi_expr_t *e, int left) {
 
@@ -176,9 +175,9 @@ static int variable (terms_t *c, const mi_expr_t *e, int left) {
   if (e->op == MI_E_NAME) v.kind = MI_V_COLUMN;
   else if (e->op == MI_E_BAR || e->op == MI_E_BAR2) v.kind = MI_V_RANDOM;
   else if (e->op == MI_E_CALL)
-    v.kind = strcmp(e->name, "I") == 0         ? MI_V_ARITHMETIC
-           : strcmp(e->name, "offset") == 0    ? (left ? MI_V_RESPONSE : MI_V_OFFSET)
-           : strcmp(e->name, "Condition") == 0 ? MI_V_CONDITION : MI_V_RESPONSE;
+    v.kind = left && strcmp(e->name, "Condition") != 0        ? MI_V_RESPONSE
+           : !e->pkg && strcmp(e->name, "offset") == 0    ? MI_V_OFFSET
+           : !e->pkg && strcmp(e->name, "Condition") == 0 ? MI_V_CONDITION : MI_V_FUNCTION;
 
   if (2 * (c->n_vars + 1) > c->var_size) {
     c->var_size  = c->var_size ? 2 * c->var_size : 32;
@@ -251,12 +250,7 @@ static int fail_term (terms_t *c, const mi_expr_t *e) {
 }
 
 static int fail_outside (terms_t *c, const mi_expr_t *e) {
-  mi_text_t t = { NULL, 0, 0 };
-  mi_text_adds(&t, "`formula` can't hold `");
-  mi_text_adds(&t, mi_expr_text(e, 1));
-  mi_text_adds(&t, "`: here a formula takes columns of `data`, not functions of them. "
-                   "Add the transformed values to `data` as a column of their own, and name that.");
-  return fail(c, MI_F_OUTSIDE, mi_text_end(&t));
+  return fail(c, MI_F_OUTSIDE, mi_formula_outside_text(e));
 }
 
 static list_t leaf (terms_t *c, const mi_expr_t *e, int minus) {
@@ -286,9 +280,15 @@ static list_t leaf (terms_t *c, const mi_expr_t *e, int minus) {
     case MI_E_OTHER: {
       const mi_expr_t *bad = mi_expr_outside(e, 0);
       if (bad) { fail_outside(c, bad); break; }
-      if (c->opts->no_offset && strcmp(e->name, "offset") == 0) {
+      if (c->opts->no_offset && !e->pkg && strcmp(e->name, "offset") == 0) {
         fail(c, MI_F_TERMS, "`formula` can't hold `offset()`: this model has no offsets.");
         break;
+      }
+      // The arguments of its functions. (Those of Condition() and of random
+      // terms are checked as the formulas that they are.)
+      if (strcmp(e->name, "Condition") != 0 || e->pkg) {
+        int status = mi_functions_check(e, c->err);
+        if (status) { c->status = status; break; }
       }
       start(c, &l);
       push_variable(c, &l, e);
@@ -319,7 +319,7 @@ static list_t binary (terms_t *c, const mi_expr_t *e, list_t L, int minus) {
     double x = e->r->op == MI_E_NUMBER ? floor(e->r->num) : 0;
     if (!(x >= 2)) {
       fail(c, MI_F_TERMS, c->opts->plain_errors
-           ? "the power in `formula` must be a whole number of 2 or more, as in `(a + b)^2`." : NO_POWER);
+           ? "The power in `formula` must be a whole number of 2 or more, as in `(a + b)^2`." : NO_POWER);
       return out;
     }
     out = L;
@@ -402,7 +402,7 @@ static list_t walk (terms_t *c, const mi_expr_t *e, int minus) {
 
   for (; k < n && !c->status; k++) {
     int op = spine[k]->op;
-    // spec: a ~ within a right side has one operand only in 4.2.
+    // (Of two operands: 4.2 has `~ e` only.)
     if (op == MI_E_TILDE)                          fail_term(c, spine[k]);
     else if (op == MI_E_MOD || op == MI_E_IDIV)    fail_outside(c, spine[k]);
     else l = binary(c, spine[k], l, minus);
@@ -566,6 +566,63 @@ int mi_terms_droppable (const mi_terms_t *t, char *can) {
     n += can[k];
   }
   return n;
+}
+
+// a is a proper subset of b.
+static int is_part (const mi_term_t *a, const mi_term_t *b) {
+  return a->order < b->order && is_subset(a->var, a->order, b->var, b->order, -1);
+}
+
+int mi_terms_addable (const mi_terms_t *t, const char *in, char *can) {
+  int n = 0;
+  for (int k = 0; k < t->n_terms; k++) {
+    can[k] = !in[k];
+    for (int j = 0; j < t->n_terms && can[k]; j++) if (!in[j] && is_part(&t->terms[j], &t->terms[k])) can[k] = 0;
+    n += can[k];
+  }
+  return n;
+}
+
+// Text without spaces and backticks.
+static const char *loose (const char *s) {
+  mi_text_t t = { NULL, 0, 0 };
+  for (; *s; s++) if (*s != '`' && *s != ' ') mi_text_add(&t, s, 1);
+  return mi_text_end(&t);
+}
+
+// Whether `text`, loose(), is the term's variables that aren't `used`,
+// joined by `:` in some order.
+static int is_written (const mi_terms_t *t, const mi_term_t *term, char *used, const char *text) {
+  int left = 0;
+  for (int j = 0; j < term->order; j++) left += !used[j];
+  for (int j = 0; j < term->order; j++) {
+    const char *name = loose(t->vars[term->var[j]].code);
+    size_t      n    = strlen(name);
+    if (used[j] || strncmp(text, name, n) != 0 || text[n] != (left > 1 ? ':' : 0)) continue;
+    if (left == 1) return 1;
+    used[j] = 1;
+    if (is_written(t, term, used, text + n + 1)) return 1;
+    used[j] = 0;
+  }
+  return 0;
+}
+
+int mi_terms_find (const mi_terms_t *t, const char *label) {
+
+  // A label as it is; the name of a column, as it is.
+  for (int k = 0; k < t->n_terms; k++) if (strcmp(t->terms[k].label, label) == 0) return k;
+  for (int k = 0; k < t->n_terms; k++)
+    if (t->terms[k].order == 1 && strcmp(t->vars[t->terms[k].var[0]].text, label) == 0) return k;
+
+  // Its variables in another order, or without their backticks: "b:a",
+  // "Body Site:a", "I( x^2 )".
+  const char *text = loose(label);
+  for (int k = 0; k < t->n_terms; k++) {
+    char *used = (char *) mi_alloc((size_t) t->terms[k].order, 1);
+    memset(used, 0, (size_t) t->terms[k].order);
+    if (is_written(t, &t->terms[k], used, text)) return k;
+  }
+  return -1;
 }
 
 const char *mi_terms_text (const mi_terms_t *t, const char *drop) {

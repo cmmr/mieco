@@ -612,7 +612,7 @@ niche_input <- function (whole, env = parent.frame()) {
   }
   else {
     g <- per_sample(groups, 'groups', data, idx, smp$labels, n, ref = '`counts`')
-    f <- if (is.factor(g)) g else factor(g)
+    f <- if (is.factor(g)) g else sorted_factor(g)
     f[!keep] <- NA
     f <- droplevels(f)
     if (nlevels(f) == 0)

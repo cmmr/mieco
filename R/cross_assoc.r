@@ -611,17 +611,7 @@ cross_given <- function (given, data, idx, labels, n) {
     given <- NULL
   }
 
-  tt <- if (is.null(given)) stats::terms(~ ., data = df) else stats::terms(given, data = df)
-  mf <- stats::model.frame(tt, df, na.action = stats::na.pass)
-  # model.matrix() drops rows with NA; keep them, as NA.
-  ok <- stats::complete.cases(mf)
-  mm <- matrix(NA_real_, n, 0)
-  if (any(ok)) {
-    mok <- stats::model.matrix(tt, mf[ok, , drop = FALSE])
-    mok <- mok[, colnames(mok) != '(Intercept)', drop = FALSE]
-    mm  <- matrix(NA_real_, n, ncol(mok), dimnames = list(NULL, colnames(mok)))
-    mm[ok, ] <- mok
-  }
+  mm <- given_design(given, df)$x
   if (ncol(mm) == 0)
     stop_input('`given` has no covariates.', arg = 'given')
   mm
@@ -710,7 +700,7 @@ cross_assoc_patterns <- function (ym, used, G, method, min_samples, pm, strata, 
       ystat <- NULL
     }
 
-    st <- if (is.null(strata)) NULL else as.integer(factor(strata[rows])) - 1L
+    st <- if (is.null(strata)) NULL else level_codes(strata[rows])
     sd <- if (g == 1L) seed else pair_seed(seed, g - 1L)
 
     pats[[length(pats) + 1L]] <- list(

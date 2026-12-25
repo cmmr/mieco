@@ -642,7 +642,7 @@ cb_groups <- function (groups, data, n, labels) {
   }
   v <- per_sample(groups, 'groups', data, idx, labels, n, ref = '`counts`')
 
-  f <- if (is.factor(v)) v else factor(v)
+  f <- if (is.factor(v)) v else sorted_factor(v)
   if (anyNA(f)) f <- addNA(f, ifany = TRUE)
   f
 }

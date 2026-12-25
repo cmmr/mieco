@@ -22,16 +22,17 @@
 #'        `formula`; the metadata may then be given second, as in
 #'        `permanova(dm ~ treatment, meta)`.
 #'
-#' @param formula  Instead of `groups`, for models of several variables: a
-#'        one-sided formula naming the variables in `data` to test, such as
+#' @param formula  Instead of `groups`, for models of several variables: a one-sided
+#'        formula naming the variables in `data` to test, such as
 #'        `~ treatment` or `~ treatment * site + ph`. Factors, numeric
 #'        covariates, and interactions are all allowed. Wrap variables in
 #'        `Condition()` to remove their effect before the other terms are
 #'        tested, as in `vegan::dbrda()`. A left-hand side, if given, is
-#'        ignored. Give `groups` or `formula`: there is no default model
-#'        (as in `vegan::adonis2()`). Default: `NULL`.
-#'        As the second argument, one variable is also accepted (a column
-#'        name of `data`, or one value per sample): the same as `groups`.
+#'        ignored. Give `groups` or `formula`: there is no default model (as
+#'        in `vegan::adonis2()`). See [mieco_formula] for what a formula may
+#'        hold. Default: `NULL`.
+#'        As the second argument, one variable is also accepted (a column name
+#'        of `data`, or one value per sample): the same as `groups`.
 #'
 #' @param data  Sample metadata: a data frame with one row per sample,
 #'        holding the columns named in `groups`, `formula`, or `strata`.
@@ -379,7 +380,7 @@ permanova <- function (
     g       <- test_groups(groups, data, n, dv$labels, strata)
     data    <- g$data
     strata  <- g$strata
-    formula <- stats::as.formula(call('~', as.name(g$col)), env = env)
+    formula <- paste('~', name_code(g$col))
   }
   else if (is.null(formula)) {
     stop_input(
@@ -397,7 +398,7 @@ permanova <- function (
   if (!is.null(pm$perms) && !is.null(des$strata))
     stop_input('Give `strata` or a `permutations` matrix, not both.')
   if (!is.null(plots)) {
-    vars <- des$data[intersect(all.vars(des$terms), names(des$data))]
+    vars <- des$data[des$terms$columns]
     # One string as `groups` is the name of a column (n is at least 2).
     if (is.null(groups)) check_whole_plots(vars, plots, 'formula', des$term_labels)
     else check_whole_plots(if (length(groups) == 1L) vars else unname(vars), plots, 'groups')
@@ -407,13 +408,13 @@ permanova <- function (
   # pairwise = TRUE: the one categorical variable whose groups are compared.
   pair_groups <- NULL
   if (pairwise) {
-    v <- if (length(des$term_labels) == 1 && is.null(des$z)) des$data[[sub("^`(.*)`$", "\\1", des$term_labels)]]
+    v <- if (length(des$term_labels) == 1 && is.null(des$z)) des$data[[label_name(des$term_labels)]]
     if (!(is.factor(v) || is.character(v) || is.logical(v)))
       stop_input(
         '`pairwise = TRUE` compares the groups of one categorical variable: ',
         'give it as `groups`, or as the only term of `formula`, with no ',
         '`Condition()`.', arg = 'pairwise' )
-    pair_groups <- droplevels(factor(v, exclude = NULL))
+    pair_groups <- droplevels(sorted_factor(v, exclude = NULL))
   }
 
 
@@ -432,7 +433,7 @@ permanova <- function (
 
   if (by == 'margin' && full$rank > 0) {
 
-    scope <- intersect(stats::drop.scope(des$terms), des$term_labels[unique(ass)])
+    scope <- intersect(des$terms$droppable, des$term_labels[unique(ass)])
 
     for (lab in scope) {
       i <- match(lab, des$term_labels)
@@ -447,9 +448,9 @@ permanova <- function (
   #--------------------------------------------------------
   grp <- NULL
   if (is.null(qz) && by != 'onedf' && length(des$term_labels) == 1 && full$rank > 0) {
-    v <- des$data[[sub("^`(.*)`$", "\\1", des$term_labels)]]
+    v <- des$data[[label_name(des$term_labels)]]
     if (is.factor(v) || is.character(v) || is.logical(v))
-      grp <- as.integer(factor(v, exclude = NULL)) - 1L
+      grp <- as.integer(sorted_factor(v, exclude = NULL)) - 1L
   }
 
   if (full$rank == 0) {

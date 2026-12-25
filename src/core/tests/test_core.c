@@ -1503,13 +1503,14 @@ static int formula_vectors (void) {
       int same = strcmp(gives, FORMULA_CASES[k].gives) == 0;
       if (same && !status && data) {
         // Copies and products to the bit; polynomials, of the ordered `o`,
-        // to 1e-14.
+        // to 1e-14; the columns of functions (log(), ns(), ...) to 1e-12.
+        double tol = strncmp(FORMULA_CASES[k].id, "function", 8) == 0 ? 1e-12 : strstr(gives, "o.L") ? 1e-14 : 0;
         same = d.n * d.p == FORMULA_CASES[k].n;
         for (int i = 0; i < d.n * d.p && same; i++) {
           double x = d.x[i], y = FORMULA_X[FORMULA_CASES[k].at + i];
           if (y == NA)          same = mi_is_na(x);
           else if (mi_isnan(y)) same = mi_isnan(x) && !mi_is_na(x);
-          else if (x != y)      same = strstr(gives, "o.L") != NULL && fabs(x - y) <= 1e-14;
+          else if (x != y)      same = fabs(x - y) <= tol * (fabs(y) > 1 ? fabs(y) : 1);
         }
       }
       if (!same) {
@@ -1609,10 +1610,103 @@ static int formula_functions (void) {
   return mi_end();
 }
 
+// What a design needs beside its formula: the rows of the data, the rank and
+// the columns that span it, a fit's constants for new data, and the terms that
+// can be added or named.
+static int formula_designs (void) {
+  if (MI_GUARD()) {
+    const mi_node   *data = formula_frame(F_main, COUNT_OF(F_main), F_main_N);
+    mi_formula_err_t err;
+    memset(&err, 0, sizeof(err));
+
+    // Rows: by name, or by position where one side has none, or numbers only.
+    static const char *const LABELS[] = { "s2", "s1", "s3" }, *const NAMES[] = { "s1", "s2", "x", "s3" };
+    static const char *const NUMBERS[] = { "1", "2", "3" }, *const TWICE[] = { "s1", "s2", "s1", "s3" };
+    int *rows;
+    CHECK(mi_match_rows(LABELS, 3, NAMES, 4, "`dm`", "`data`", "row", &rows, &err) == MI_F_OK && rows[0] == 1 && rows[1] == 0 && rows[2] == 3);
+    CHECK(mi_match_rows(LABELS, 3, NUMBERS, 3, "`dm`", "`data`", "row", &rows, &err) == MI_F_OK && rows[0] == 0 && rows[2] == 2);
+    CHECK(mi_match_rows(LABELS, 3, NAMES, 3, "`dm`", "`data`", "row", &rows, &err) == MI_F_DATA);
+    CHECK(strcmp(err.text, "1 sample in `dm` has no row in `data`: 's3'") == 0 && err.n_samples == 1 && strcmp(err.samples[0], "s3") == 0);
+    CHECK(strcmp(err.cls, "mieco_match_error") == 0 && strcmp(err.arg, "data") == 0);
+    CHECK(mi_match_rows(LABELS, 3, TWICE, 4, "`dm`", "`data`", "row", &rows, &err) == MI_F_DATA);
+    CHECK(strcmp(err.text, "`data` has duplicate row names: 's1'.") == 0);
+    CHECK(mi_match_rows(NULL, 3, NULL, 1, "`dm`", "Set 'a'", "value", &rows, &err) == MI_F_DATA);
+    CHECK(strcmp(err.text, "Set 'a' has 1 value, but `dm` has 3 samples.") == 0);
+
+    // The rank, and which columns span the design; after conditions too.
+    mi_da_design_t    d;
+    mi_model_design_t m;
+    mi_basis_t        z, b;
+    memset(&err, 0, sizeof(err));
+    CHECK(mi_da_design("~ x + I(2*x)", data, NULL, NULL, 0, "A linear model", 0, &d, &err) == MI_F_OK && d.deficient);
+    CHECK(mi_da_design("~ x + I(x^2)", data, NULL, NULL, 0, "A linear model", 0, &d, &err) == MI_F_OK && !d.deficient);
+    CHECK(mi_model_design("~ I(2*x) + z + Condition(x)", data, NULL, NULL, 0, 0, &m, &err) == MI_F_OK);
+    mi_condition_basis(m.z.x, m.z.n, m.z.p, &z);
+    mi_design_basis(m.x.x, m.x.n, m.x.p, &z, &b);
+    CHECK(z.rank == 1 && z.keep[0] == 0 && b.rank == 1 && b.keep[0] == 1 && b.cols[0] == m.x.x[16]);
+    mi_design_basis(m.x.x, m.x.n, m.x.p, NULL, &b);
+    double one = 0;
+    for (int i = 0; i < 16; i++) one += b.cols[i] * b.cols[i];
+    CHECK(b.rank == 2 && fabs(one - 1) < 1e-14);
+
+    // Text by its characters' codes; ordered factors by treatment contrasts.
+    int *codes;
+    CHECK(mi_level_codes(mi_data_column(data, "s"), "s", &codes, &err) == MI_F_OK && codes[0] == 0 && codes[1] == 2 && codes[2] == 1);
+    CHECK(mi_model_design("~ o", data, NULL, NULL, 0, 0, &m, &err) == MI_F_OK && m.x.p == 3 && strcmp(m.x.columns[0], "omid") == 0);
+
+    // New data with the centres and knots of a fit: its own columns again.
+    static const int  SOME[] = { 9, 0, 13 };
+    mi_given_t        fit, now;
+    CHECK(mi_given_design("~ ns(x, 3) + scale(z) + poly(x, 2) + factor(i)", data, NULL, NULL, 0, NULL, &fit, &err) == MI_F_OK && fit.frame.fit_names.n == 3);
+    mi_node *levels = mi_node_new(NULL, MI_T_LIST, 1);
+    const mi_column_t *year = &fit.frame.col[3];
+    mi_node_set(NULL, levels, 0, "factor(i)", mi_node_wrap(NULL, MI_T_STRING, year->levels, (size_t) year->n_levels));
+    CHECK(mi_given_design("~ ns(x, 3) + scale(z) + poly(x, 2) + factor(i)", data, levels, SOME, 3, mi_fit_node(NULL, &fit.frame), &now, &err) == MI_F_OK);
+    CHECK(now.x.n == 3 && now.x.p == fit.x.p + 1);
+    double off = 0;
+    for (int k = 0; k < fit.x.p; k++)
+      for (int i = 0; i < 3; i++) off = fmax(off, fabs(now.x.x[(k + 1) * 3 + i] - fit.x.x[k * 16 + SOME[i]]));
+    CHECK(off < 1e-14);
+
+    // What a formula's functions refuse.
+    static const struct { const char *formula, *text; } WRONG[] = {
+      { "~ log(x)",          "`log(x)` in `formula` is not a number in some samples, as log(-1) and 0/0 are not." },
+      { "~ log(i)",          "`log(i)` in `formula` is infinite in some samples, as log(0) and 1/0 are." },
+      { "~ ns(x, k)",        "`ns(x, k)` in `formula`: `df` must be a whole number of at least 1." },
+      { "~ log(poly(x, 2))", "`formula` can't hold `poly(x, 2)` within another function: poly() makes several columns, which must be a variable of its own." },
+      { "~ a + offset(x)",   "`formula` can't hold `offset()`: this model has no offsets." } };
+    for (int k = 0; k < COUNT_OF(WRONG); k++) {
+      CHECK(mi_da_design(WRONG[k].formula, data, NULL, NULL, 0, "A linear model", 0, &d, &err) != MI_F_OK);
+      CHECK(strcmp(err.text, WRONG[k].text) == 0);
+    }
+    CHECK(mi_da_design("~ sin(x)", data, NULL, NULL, 0, "A linear model", 0, &d, &err) == MI_F_OUTSIDE);
+    mi_formula_say(&err, "`reduced`", "reduced");
+    CHECK(strncmp(err.text, "`reduced` can't hold `sin(x)`: ", 31) == 0 && strcmp(err.arg, "reduced") == 0);
+
+    // Terms by name, and those that can be added.
+    mi_formula_t f;
+    mi_terms_t   t;
+    char         in[] = { 1, 1, 0, 0, 0, 0, 0 }, can[7];
+    CHECK(mi_formula_parse("~ a*b*`Body Site`", &f, &err) == MI_F_OK && mi_formula_terms(&f, NULL, NULL, &t, &err) == MI_F_OK);
+    CHECK(mi_terms_find(&t, "b:a") == 3 && mi_terms_find(&t, "Body Site") == 2 && mi_terms_find(&t, "Body Site:b:a") == 6 && mi_terms_find(&t, "x") == -1);
+    CHECK(mi_terms_addable(&t, in, can) == 2 && can[2] && can[3] && !can[4]);
+
+    // A model as its parts.
+    const char *text;
+    mi_node    *parts = mi_node_new(NULL, MI_T_LIST, 2);
+    static const char *const TERMS[] = { "a", "Body Site" };
+    mi_node_set(NULL, parts, 0, "terms",     mi_node_wrap(NULL, MI_T_STRING, TERMS, 2));
+    mi_node_set(NULL, parts, 1, "condition", mi_node_string(NULL, "b"));
+    CHECK(mi_formula_from_parts(parts, NULL, data, &text, &err) == MI_F_OK && strcmp(text, "~ a + `Body Site` + Condition(b)") == 0);
+  }
+  return mi_end();
+}
+
 static void test_formula (void) {
   CHECK(formula_vectors() == MI_OK);
   CHECK(formula_functions() == MI_INPUT_ERROR);
   CHECK(strcmp(mi_last_error_arg(), "formula") == 0);
+  CHECK(formula_designs() == MI_OK);
 }
 
 

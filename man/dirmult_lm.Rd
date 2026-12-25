@@ -33,14 +33,14 @@ Types}. Raw counts are recommended: the Dirichlet posterior's
 spread depends on the counts' size, so proportions or rescaled
 values give wrong uncertainties.}
 
-\item{formula}{The model, a one-sided formula over the columns of
-\code{data}, such as \code{~ status + age}, or the same as a string.
-Anything \code{\link[stats:model.matrix]{stats::model.matrix()}} accepts may be used. Every factor
-(and character or logical column) is coded with treatment
-contrasts, its first level (in sorted order, or a factor's own
-order) the reference. One random intercept may be added, as in
-lme4: \code{~ status + age + (1 | subject)} (see \strong{Repeated
-measures}). \code{NULL} (the default) is \code{~ groups}.}
+\item{formula}{The model, a one-sided formula over the columns of \code{data}, such as
+\code{~ status + age}, or the same as a string. It may hold interactions
+and functions, such as \code{log(age)}: see \link{mieco_formula}. Every factor
+(and character or logical column) is coded with treatment contrasts,
+its first level (in sorted order, or a factor's own order) the
+reference. One random intercept may be added, as in lme4:
+\code{~ status + age + (1 | subject)} (see \strong{Repeated measures}). \code{NULL}
+(the default) is \code{~ groups}.}
 
 \item{data}{A data frame of sample metadata, with the variables of
 \code{groups} or \code{formula}. Its rows are matched to the samples of

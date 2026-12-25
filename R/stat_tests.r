@@ -67,10 +67,10 @@ DIST_TESTS <- local({
 #'        `mantel_partial`, which requires it, one column, or the distances
 #'        to control for (see [mantel_partial()]). Default: `NULL`.
 #'
-#' @param formula  Instead of `groups` and `given`, a model for
-#'        [permanova()] with interactions or transformed variables, such
-#'        as `~ treatment * site`; or instead of `given`, [mirkat()]'s
-#'        covariates. Give it by name. Default: `NULL`.
+#' @param formula  Instead of `groups` and `given`, a model for [permanova()] with
+#'        interactions or transformed variables, such as `~ treatment * site`;
+#'        or instead of `given`, [mirkat()]'s covariates. See [mieco_formula]
+#'        for what a formula may hold. Give it by name. Default: `NULL`.
 #'
 #' @param ...  Further arguments for the method's function, such as
 #'        `permutations`, `strata`, `seed`, or `cpus`, which every method

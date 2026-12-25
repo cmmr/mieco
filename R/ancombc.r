@@ -38,13 +38,13 @@
 #'        are all accepted: each sample's scale is absorbed by its sampling
 #'        fraction.
 #'
-#' @param formula  The model, a one-sided formula over the columns of `data`,
-#'        such as `~ status + age`, or the same as a string (`'status +
-#'        age'`, with or without the `~`). Anything [stats::model.matrix()]
-#'        accepts may be used, including interactions (`status * age`) and
-#'        a model without an intercept (`~ 0 + status`). Every factor is
-#'        coded with treatment contrasts (see **Covariates**). `NULL` (the
-#'        default) is `~ groups`: give `formula`, `groups`, or both.
+#' @param formula  The model, a one-sided formula over the columns of `data`, such as
+#'        `~ status + age`, or the same as a string (`'status + age'`, with or
+#'        without the `~`). It may hold interactions (`status * age`),
+#'        functions such as `log(age)`, and no intercept (`~ 0 + status`): see
+#'        [mieco_formula]. Every factor is coded with treatment contrasts (see
+#'        **Covariates**). `NULL` (the default) is `~ groups`: give `formula`,
+#'        `groups`, or both.
 #'
 #' @param data  A data frame of sample metadata, with the variables of
 #'        `formula`. Its rows are matched to the samples of `counts` by

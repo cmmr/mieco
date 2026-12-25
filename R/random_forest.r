@@ -466,7 +466,7 @@ rf_run <- function (env, numpy_random_state = NULL, sparse = NULL, details = FAL
   if (is.factor(yv) || is.character(yv) || is.logical(yv)) {
     type <- 'classification'
     if (is.factor(yv)) {
-      if (anyNA(levels(yv))) yv <- factor(as.character(yv))
+      if (anyNA(levels(yv))) yv <- sorted_factor(as.character(yv))
       unused <- setdiff(levels(yv), unique(as.character(yv)))
       if (length(unused))
         warning('Dropped unused `y` level', if (length(unused) > 1) 's', ': ',

@@ -82,15 +82,15 @@ ALPHA_TESTS <- local({
 #'        'age')` is the model `~ treatment + age`, with `treatment` the
 #'        term of interest. Default: `NULL`.
 #'
-#' @param formula  Instead of `given`, for [alpha_lm()], a model with
-#'        interactions or repeated measures: a one-sided formula over the
-#'        columns of `data`, such as `~ treatment * age`, with at most one
-#'        random intercept, `(1 | subject)`; for [alpha_gam()], with mgcv's
-#'        smooth terms, such as `~ treatment + s(day, by = treatment)`;
-#'        for [alpha_clme()], covariates and at most one random intercept.
-#'        Give it by name. The other
-#'        tests take a formula of one variable, `~ treatment`, as
-#'        `groups = "treatment"`. Default: `NULL`.
+#' @param formula  Instead of `given`, for [alpha_lm()], a model with interactions or
+#'        repeated measures: a one-sided formula over the columns of `data`,
+#'        such as `~ treatment * age`, with at most one random intercept,
+#'        `(1 | subject)`; for [alpha_gam()], with mgcv's smooth terms, such
+#'        as `~ treatment + s(day, by = treatment)`; for [alpha_clme()],
+#'        covariates and at most one random intercept. See [mieco_formula] for
+#'        what a formula may hold.
+#'        Give it by name. The other tests take a formula of one variable,
+#'        `~ treatment`, as `groups = "treatment"`. Default: `NULL`.
 #'
 #' @param split  To run the test separately within each level of a column of
 #'        `data` (each body site, say): its name, or one value per sample.

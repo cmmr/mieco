@@ -53,10 +53,10 @@ takes, or a method's own, such as \code{weights} for \code{\link[=mrpp]{mrpp()}}
 own defaults. For \code{mantel} and \code{mantel_partial}, \code{groups} is
 passed as the function's \code{y}.}
 
-\item{formula}{Instead of \code{groups} and \code{given}, a model for
-\code{\link[=permanova]{permanova()}} with interactions or transformed variables, such
-as \code{~ treatment * site}; or instead of \code{given}, \code{\link[=mirkat]{mirkat()}}'s
-covariates. Give it by name. Default: \code{NULL}.}
+\item{formula}{Instead of \code{groups} and \code{given}, a model for \code{\link[=permanova]{permanova()}} with
+interactions or transformed variables, such as \code{~ treatment * site};
+or instead of \code{given}, \code{\link[=mirkat]{mirkat()}}'s covariates. See \link{mieco_formula}
+for what a formula may hold. Give it by name. Default: \code{NULL}.}
 
 \item{split}{To run the test separately within each level of a column of
 \code{data} (each body site, say): its name, or one value per sample, as

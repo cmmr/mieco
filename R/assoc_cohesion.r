@@ -360,8 +360,8 @@ plot_mieco_cohesion <- function (x, groups = NULL, labels = FALSE, legend = 'rig
   if (!is.null(groups)) {
     if (is.null(data) && !inherits(groups, 'mieco_draw_groups') && length(groups) != nrow(df))
       stop_input('`groups` must have one value per sample.', arg = 'groups')
-    g   <- if (is.null(data) && !inherits(groups, 'mieco_draw_groups')) as.factor(groups)
-           else { g <- draw_groups(nrow(df), df$sample, groups, data); g$f %||% factor(g$values) }
+    g   <- if (is.null(data) && !inherits(groups, 'mieco_draw_groups')) sorted_factor(groups)
+           else { g <- draw_groups(nrow(df), df$sample, groups, data); g$f %||% sorted_factor(g$values) }
     lev <- levels(g)
     col <- plot_palette(length(lev))[as.integer(g)]
   }

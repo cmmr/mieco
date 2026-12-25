@@ -64,11 +64,11 @@ have no random parts (all but \code{\link[=corncob]{corncob()}}, \code{\link[=di
 \code{\link[=dirmult_ttest]{dirmult_ttest()}}, \code{\link[=indicator_species]{indicator_species()}}, \code{\link[=lefse]{lefse()}} and
 \code{\link[=maaslin3]{maaslin3()}}; \code{\link[=corncob]{corncob()}}'s only with \code{n_draws}).}
 
-\item{formula}{Instead of \code{given}, for a model with interactions,
-transformed variables or random effects: a one-sided formula over
-the columns of \code{data}, such as \code{~ status * age}. Give it by name.
-A group method takes a formula of one variable, \code{~ status}, as
-\code{groups = "status"}. Default: \code{NULL}.}
+\item{formula}{Instead of \code{given}, for a model with interactions, transformed
+variables or random effects: a one-sided formula over the columns of
+\code{data}, such as \code{~ status * age}. See \link{mieco_formula} for what a
+formula may hold. Give it by name. A group method takes a formula of
+one variable, \code{~ status}, as \code{groups = "status"}. Default: \code{NULL}.}
 
 \item{split}{To run the method separately within each level of a column of
 \code{data} (each body site, say): its name, or one value per sample, as

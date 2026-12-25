@@ -61,10 +61,10 @@ BATCH_CORRECTIONS <- local({
 #'        of `data`. `NULL` is an error, except for `percentile_norm`, whose
 #'        samples are then one batch.
 #'
-#' @param formula  A one-sided formula over the columns of `data` naming the
-#'        covariates whose effects are **kept**, such as `~ disease + age`.
-#'        Default `NULL`: none. `percentile_norm` keeps none, and refuses
-#'        one.
+#' @param formula  A one-sided formula over the columns of `data` naming the covariates
+#'        whose effects are **kept**, such as `~ disease + age`. See
+#'        [mieco_formula] for what a formula may hold. Default `NULL`: none.
+#'        `percentile_norm` keeps none, and refuses one.
 #'
 #' @param data  A data.frame of sample metadata, with the columns that
 #'        `batch` and `formula` name. Rows are matched to the samples by
@@ -429,12 +429,12 @@ batch_design <- function (batch, formula, data, info, min_size = 2L, min_batches
   #--------------------------------------------------------
   mod <- batch_covariates(formula, data, idx, n)
 
-  if (ncol(mod) && qr(mod)$rank < ncol(mod))
+  if (ncol(mod) && la_rank(mod) < ncol(mod))
     stop_input(
       'The covariates in `formula` are confounded: some of their columns are ',
       'combinations of the others. Remove one or more of them.', arg = 'formula' )
 
-  if (ncol(mod) && qr(cbind(bmod, mod))$rank < B + ncol(mod))
+  if (ncol(mod) && la_rank(cbind(bmod, mod)) < B + ncol(mod))
     stop_input(
       'Covariates and batch are confounded: a covariate in `formula` is a ',
       'combination of the batch indicators (for example, constant within each ',
@@ -451,88 +451,20 @@ batch_design <- function (batch, formula, data, info, min_size = 2L, min_batches
 
 
 # The covariates of `formula`: an n x q model matrix without the intercept
-# (treatment contrasts; characters and logicals as factors with sorted
-# levels).
+# (treatment contrasts, an ordered factor's too; text as factors with levels
+# sorted by code point), the core's (R/formula.r). A correction returns every
+# sample, so a missing value is an error: an exception to ?mieco_missing.
 batch_covariates <- function (formula, data, idx, n) {
 
   if (is.null(formula)) return (matrix(0, n, 0))
-
-  if (is.character(formula) && length(formula) == 1L && !is.na(formula)) {
-    f <- formula_lang(formula, data_cols(data))
-    if (!is.call(f) || !identical(f[[1]], as.name('~')))
-      stop_input(
-        '`formula` must be a one-sided formula, such as `~ disease + age`.',
-        backtick_hint(formula, data_cols(data)), arg = 'formula' )
-    formula <- eval(f)
-    environment(formula) <- globalenv()
-  }
-  if (!inherits(formula, 'formula'))
+  if (is.null(formula_text(formula)))
     stop_input('`formula` must be a one-sided formula, such as `~ disease + age`.', arg = 'formula')
-  if (length(formula) == 3L) {
-    env     <- environment(formula)
-    formula <- formula[-2L]
-    environment(formula) <- if (is.null(env)) globalenv() else env
-  }
 
-  if (is.null(data))
-    stop_input(
-      '`formula` needs `data`: a data.frame of sample metadata with the ',
-      'variables it names.', arg = 'formula' )
-  data <- data[idx, , drop = FALSE]
-
-  tt <- tryCatch(
-    stats::terms(formula, data = data),
-    error = function (e) stop_input('Invalid `formula`: ', conditionMessage(e), arg = 'formula') )
-
-  vars    <- all.vars(tt)
-  missing <- vars[!vars %in% names(data)]
-  if (length(missing))
-    stop_input('Not found in `data`: ', name_list(missing), backtick_hint(formula, names(data), '.'), arg = 'formula')
-
-  # An exception to ?mieco_missing: a correction returns every sample.
-  na <- vars[vapply(data[vars], anyNA, logical(1))]
-  if (length(na)) {
-    miss <- !stats::complete.cases(data[na])
-    bad  <- if (.row_names_info(data) > 0) rownames(data)[miss] else which(miss)  # nocov: data[idx, ] above always has row names
-    stop_input(
-      'Missing values (NA) in `data` column', if (length(na) > 1) 's', ': ',
-      name_list(na), ', for ', length(bad), ' sample', if (length(bad) > 1) 's',
-      ': ', name_list(bad), '. A batch correction returns every sample of ',
-      '`counts`, so it doesn\'t leave samples out: fill in the covariates, ',
-      'leave them out of `formula`, or remove those samples first.',
-      arg = 'data', samples = bad, columns = na, class = 'mieco_na_error' )
-  }
-
-  inf <- vars[vapply(data[vars], function (v) is.numeric(v) && !all(is.finite(v)), logical(1))]
-  if (length(inf))
-    stop_input('Infinite values in `data` column', if (length(inf) > 1) 's', ': ',
-         name_list(inf), arg = 'formula')
-
-  if (length(attr(tt, 'term.labels')) == 0L) return (matrix(0, n, 0))
-  attr(tt, 'intercept') <- 1L
-
-  for (v in vars) {
-    x <- data[[v]]
-    if (is.factor(x))         data[[v]] <- droplevels(x)
-    else if (is.logical(x))   data[[v]] <- factor(x, levels = c(FALSE, TRUE)[c(FALSE, TRUE) %in% x])
-    else if (is.character(x)) data[[v]] <- factor(x, levels = sort(unique(x), method = 'radix'))
-  }
-
-  mf <- stats::model.frame(tt, data, na.action = stats::na.pass)
-  is_fac <- vapply(mf, is.factor, logical(1))
-  one    <- names(mf)[is_fac][vapply(mf[is_fac], nlevels, integer(1)) < 2L]
-  if (length(one))
-    stop_input(
-      'A categorical variable in `formula` has a single value, so its effect ',
-      'can\'t be told apart from the batches\': ', name_list(one), arg = 'formula' )
-
-  X <- tryCatch(
-    stats::model.matrix(tt, mf),
-    error = function (e) stop_input('Invalid `formula`: ', conditionMessage(e), arg = 'formula') )
-  X <- X[, colnames(X) != '(Intercept)', drop = FALSE]
-  attr(X, 'assign') <- attr(X, 'contrasts') <- NULL
-  rownames(X) <- NULL
-  storage.mode(X) <- 'double'
+  X <- formula_call(
+    'batch_covariates', formula = formula_text(formula), data = data, rows = as.integer(idx) - 1L,
+    row_names = if (!is.null(data) && .row_names_info(data) > 0) rownames(data) )$x
+  if (!ncol(X)) return (matrix(0, n, 0))
+  attributes(X) <- list(dim = dim(X), dimnames = list(NULL, colnames(X)))
   X
 }
 

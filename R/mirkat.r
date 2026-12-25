@@ -39,9 +39,10 @@
 #'        Samples with a missing value (`NA`) in a variable the call uses are
 #'        left out, with a warning: see [mieco_missing].
 #'
-#' @param formula  Covariates to adjust for: a one-sided formula of columns
-#'        of `data`, such as `~ age + sex`. Default: `NULL` (no covariates;
-#'        the null model has only an intercept).
+#' @param formula  Covariates to adjust for: a one-sided formula of columns of `data`,
+#'        such as `~ age + sex`. See [mieco_formula] for what a formula may
+#'        hold. Default: `NULL` (no covariates; the null model has only an
+#'        intercept).
 #'
 #' @param p_method  How each kernel's p-value is computed: `'davies'` (the
 #'        exact small-sample test, MiRKAT's default), `'liu'` (Liu, Tang &
@@ -294,7 +295,7 @@ mirkat <- function (
   strata <- strata_codes(g$strata)
 
   if (is.factor(y) || is.character(y) || is.logical(y)) {
-    cats <- if (is.factor(y)) levels(droplevels(y)) else sort(unique(as.character(y)))
+    cats <- if (is.factor(y)) levels(droplevels(y)) else sort(unique(as.character(y)), method = 'radix')
     if (length(cats) != 2)
       stop_input(
         'A categorical outcome must have two categories (a binary outcome); ',

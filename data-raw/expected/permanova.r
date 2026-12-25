@@ -12,6 +12,10 @@
 library(mieco)
 library(vegan)
 
+# mieco codes ordered factors by treatment contrasts (?mieco_formula), where
+# R's default is polynomials: vegan is asked for the same.
+options(contrasts = c('contr.treatment', 'contr.treatment'))
+
 set.seed(1)
 n <- 36
 

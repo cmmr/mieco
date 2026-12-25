@@ -41,16 +41,17 @@
 #'        Samples with a missing value (`NA`) in a variable the call uses are
 #'        left out, with a warning: see [mieco_missing].
 #'
-#' @param formula  A one-sided formula naming variables in `data`, each one
-#'        term of the model, such as `~ ph + temp + cbind(lat, lon)`. A
-#'        numeric variable's distances are its absolute differences between
-#'        samples, \eqn{|x_i - x_j|}, as for [mantel()]'s `y`; a numeric
-#'        matrix's (such as `cbind(lat, lon)`) are its Euclidean distances;
-#'        and a factor's, character's, or logical's are 0 for two samples with
-#'        the same value and 1 for two with different values. Terms may be
-#'        expressions of the variables, such as `log(depth)`, but not
+#' @param formula  A one-sided formula naming variables in `data`, each one term of
+#'        the model, such as `~ ph + temp + cbind(lat, lon)`. A numeric
+#'        variable's distances are its absolute differences between samples,
+#'        \eqn{|x_i - x_j|}, as for [mantel()]'s `y`; a numeric matrix's
+#'        (such as `cbind(lat, lon)`) are its Euclidean distances; and a
+#'        factor's, character's, or logical's are 0 for two samples with the
+#'        same value and 1 for two with different values. Terms may be
+#'        functions of the variables, such as `log(depth)`, but not
 #'        interactions. `formula`'s terms come first in the results, then
-#'        those of `...`. Default: `NULL`.
+#'        those of `...`. See [mieco_formula] for what a formula may hold.
+#'        Default: `NULL`.
 #'
 #' @param method  `'pearson'`, for ordinary least squares regression of the
 #'        distances, or `'spearman'`, for the same regression of their ranks:
@@ -305,16 +306,7 @@ mantel_regression <- function (
   if (!is.null(formula)) {
     if (is.null(data))
       stop_input('`data` is required with `formula`: the sample metadata.', arg = 'data')
-    if (is.character(formula)) {
-      f <- tryCatch(str2lang(formula), error = function (e) NULL)
-      if (!is.call(f) || !identical(f[[1]], as.name('~')))
-        stop_input(
-          '`formula` must be a formula, such as `~ ph + temp`.',
-          backtick_hint(formula, data_cols(data)), arg = 'formula' )
-      formula <- eval(f)
-      environment(formula) <- parent.frame()
-    }
-    term_labels <- mrm_term_labels(formula, data_cols(data))
+    mrm_variables(data, formula)
   }
 
   if (is.null(data)) {
@@ -332,11 +324,12 @@ mantel_regression <- function (
 
   terms <- list()
 
-  for (lab in term_labels) {
-    v <- tryCatch(
-      eval(str2lang(lab), des$data, environment(formula)),
-      error = function (e) stop_input('Cannot evaluate term `', lab, '`: ', conditionMessage(e), arg = 'formula') )
-    terms[[length(terms) + 1L]] <- mrm_values_dist(v, lab, n)
+  if (!is.null(formula)) {
+    vars        <- mrm_variables(des$data, formula)
+    term_labels <- name_code(names(vars))
+    is_col      <- names(vars) %in% names(des$data)
+    term_labels[!is_col] <- names(vars)[!is_col]
+    terms       <- Map(mrm_values_dist, vars, term_labels, n, USE.NAMES = FALSE)
   }
 
   dot_names <- names(dots)
@@ -555,28 +548,11 @@ mrm_fit <- function (y, X, term_labels, pm, strata, n, seed, cpus) {
 
 
 
-#------------------------------------------------------------------------------
-# The term labels of `formula`: no Condition() terms, and no interactions
-# (`cols`, the columns of `data`, for the error).
-#------------------------------------------------------------------------------
-mrm_term_labels <- function (formula, cols = NULL) {
-
-  if (!inherits(formula, 'formula'))
-    stop_input('`formula` must be a formula, such as `~ ph + temp`.', arg = 'formula')
-
-  tt <- tryCatch(
-    stats::terms(formula, specials = 'Condition'),
-    error = function (e) stop_input('Invalid `formula`: ', conditionMessage(e), arg = 'formula') )
-
-  if (length(attr(tt, 'specials')$Condition))
-    stop_input('`formula` cannot have Condition() terms: every term of a ',
-         'regression is fitted together.', arg = 'formula')
-
-  if (any(attr(tt, 'order') > 1))
-    stop_input('`formula` cannot have interactions.', backtick_hint(formula, cols), arg = 'formula')
-
-  attr(tt, 'term.labels')
-}
+# The variables of `formula`, a column each (formula_variables()).
+mrm_variables <- function (data, formula)
+  formula_variables(
+    as.data.frame(data, stringsAsFactors = FALSE), formula, ': every term of a regression is fitted together',
+    '`formula` must be a formula, such as `~ ph + temp`.' )
 
 
 

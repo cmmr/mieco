@@ -346,7 +346,7 @@ sr_core <- function (
   }
   else {
     gv  <- test_group_values(groups, data, n, labels, ref = '`counts`')$groups
-    gf  <- droplevels(factor(gv, exclude = NULL))
+    gf  <- droplevels(sorted_factor(gv, exclude = NULL))
     lev <- levels(gf)
   }
   G <- nlevels(gf)

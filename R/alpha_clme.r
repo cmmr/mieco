@@ -16,13 +16,14 @@
 #'
 #' @inheritParams alpha_wilcoxon
 #'
-#' @param formula  The model: a one-sided formula over the columns of
-#'        `data`, such as `~ dose + age`, or the same as a string. It holds
-#'        the ordered term (`term`) as a main effect, in no interaction, and
-#'        any covariates (factors coded with treatment contrasts, numeric
-#'        variables, natural splines, interactions among covariates), and at
-#'        most one random intercept, such as `(1 | subject)`, for repeated
-#'        measures of the same subjects. `NULL` (the default) is `~ groups`.
+#' @param formula  The model: a one-sided formula over the columns of `data`, such as
+#'        `~ dose + age`, or the same as a string. It holds the ordered term
+#'        (`term`) as a main effect, in no interaction, and any covariates
+#'        (factors coded with treatment contrasts, numeric variables, natural
+#'        splines, interactions among covariates), and at most one random
+#'        intercept, such as `(1 | subject)`, for repeated measures of the
+#'        same subjects. See [mieco_formula] for what a formula may hold.
+#'        `NULL` (the default) is `~ groups`.
 #'
 #' @param groups  One ordered variable, as the whole model `~ groups`: the
 #'        name of a column of `data`, or a vector with one value per sample.
@@ -480,31 +481,30 @@ alpha_clme_fit <- function (env, xname, boot_index) {
       groups <- 'group'
     }
     if (is.null(formula))
-      formula <- stats::as.formula(call('~', as.name(groups)), env = globalenv())
+      formula <- text_formula(paste('~', name_code(groups)))
   }
   if (is.null(al))
     stop_input('`data` is required: a data.frame of sample metadata.', arg = 'data')
 
   # The formula's variables; the term of interest (`term`, else the first
   # term when it is a variable).
-  f <- formula
-  if (is.character(f) && length(f) == 1L && !is.na(f)) f <- formula_lang(f, names(al))
-  fvars <- tryCatch(all.vars(f), error = function (e) character(0))
-  tm <- tryCatch(stats::terms(eval(f)), error = function (e) NULL)
-  tl <- attr(tm, 'term.labels')
+  tm    <- formula_model_or_null(formula, al)
+  tl    <- tm$labels
+  fvars <- tm$columns
   if (is.null(groups)) {
+    if (is.null(tm)) formula_model(formula, al)   # Its error.
     if (length(tl) && label_name(tl[[1]]) %in% names(al)) groups <- label_name(tl[[1]])
     else
       stop_input(
         '`term` is required: the variable of `formula` whose levels are ',
         'ordered, such as `term = "dose"`.', arg = 'term' )
   }
-  if (!groups %in% fvars)
+  if (!is.null(tm) && !groups %in% fvars)
     stop_input('`term` must be a variable of `formula`: `', groups, '` is not.', arg = 'term')
   tcode <- name_code(groups)
   if (!is.null(tm) && !tcode %in% tl)
     stop_input('`', groups, '` must be a main effect of `formula`, as `~ ', tcode, ' + ...`.', arg = 'formula')
-  if (!is.null(tm) && sum(attr(tm, 'factors')[tcode, ] > 0) > 1L)
+  if (!is.null(tm) && sum(tm$factors[match(tcode, tm$rows), ] > 0) > 1L)
     stop_input(
       '`', groups, '` must not be in an interaction: its levels\' means are ',
       'what the order constrains. For an order within groups, combine the ',
@@ -552,7 +552,7 @@ alpha_clme_fit <- function (env, xname, boot_index) {
   attributes(X2) <- list(dim = dim(X2))
   storage.mode(X2) <- 'double'
   X1  <- outer(code, seq_len(K), '==') + 0
-  if (qr(cbind(X1, X2))$rank < K + ncol(X2))
+  if (la_rank(cbind(X1, X2)) < K + ncol(X2))
     stop_input(
       'The model\'s columns are not independent: a covariate is confounded ',
       'with `', groups, '`, or with another covariate.', arg = 'formula' )
@@ -567,7 +567,7 @@ alpha_clme_fit <- function (env, xname, boot_index) {
     if (!rnd$random %in% names(al))
       stop_input('Not found in `data`: ', name_list(rnd$random), arg = 'formula')
     sv  <- al[[rnd$random]]
-    sub <- as.integer(factor(sv)) - 1L
+    sub <- as.integer(sorted_factor(sv)) - 1L
     Q   <- max(sub) + 1L
     if (Q < 2L || !any(tabulate(sub + 1L, Q) > 1L))
       stop_input(

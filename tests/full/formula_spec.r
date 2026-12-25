@@ -143,7 +143,7 @@ fs_frames <- function (corpus_vars) {
   for (v in corpus_vars) {
     k <- k + 1L
     corpus[[v]] <- if (v %in% groups) c('n', 'y', 'w')[(seq_len(n) + k + seq_len(n) %/% (k %% 4L + 2L)) %% (2L + k %% 2L) + 1L]
-                   else ((seq_len(n) * (2L * k + 1L) + k) %% 17L - 4L) / 4
+                   else ((seq_len(n) * (2L * k + 1L + ((2L * k + 1L) %% 17L == 0L)) + k) %% 17L - 4L) / 4
   }
   corpus <- structure(corpus, class = 'data.frame', row.names = seq_len(n))
 
@@ -208,9 +208,15 @@ fs_design <- function (tt, data, na = 'omit', contrasts = NULL, xlev = NULL) {
     x         = fs_matrix(X) )
 }
 
+# Where a formula's functions are found: R's own, ns() and bs() included,
+# whatever is attached.
+FS_ENV <- new.env(parent = asNamespace('stats'))
+FS_ENV$ns <- splines::ns
+FS_ENV$bs <- splines::bs
+
 # One case: the terms of `formula` (text) and, with `frame`, its design.
 fs_case <- function (id, formula, frames, frame = NULL, design = !is.null(frame), na = 'omit', contrasts = NULL,
-                     keep_order = FALSE, outside = NULL, note = NULL) {
+                     keep_order = FALSE, outside = NULL, functions = FALSE, note = NULL) {
 
   out <- list(
     id = fs_one(id), formula = fs_one(formula),
@@ -219,13 +225,14 @@ fs_case <- function (id, formula, frames, frame = NULL, design = !is.null(frame)
     contrasts  = contrasts,
     keep_order = if (keep_order) fs_one(TRUE),
     outside    = if (!is.null(outside)) fs_one(outside),
+    functions  = if (functions) fs_one(TRUE),
     note       = if (!is.null(note)) fs_one(note) )
 
   e <- tryCatch(str2lang(formula), error = function (e) NULL)
   if (is.null(e) || !is.call(e) || !identical(e[[1L]], as.name('~')))
     return (c(out, list(error = list(stage = fs_one('parse')))))
   f <- eval(e, globalenv())
-  environment(f) <- globalenv()
+  environment(f) <- FS_ENV
 
   data <- if (!is.null(frame)) frames[[frame]]
   tt   <- fs_try(stats::terms(f, data = data, specials = 'Condition', keep.order = keep_order))
@@ -354,9 +361,40 @@ FS_ERRORS <- c(
   "'y' ~ a" )
 
 FS_CALLS <- c(
-  '~ log(x)', '~ log( x )+a', '~ log(x):a', '~ poly(x, 2)', '~ poly(x,degree=2)', '~ splines::ns(x, 3)*a', '~ ns(x, df = 3)', '~ s(x)',
-  '~ factor(a)', '~ x > 2', '~ !l', '~ a & b', '~ x %% 2', '~ x %% 2 + a', '~ x %*% z', '~ d$x', '~ x[1]', '~ {x}', '~ stats::offset(z)',
-  '~ C(a, sum)', '~ relevel(a, "q") + b', '~ I(log(x))', '~ I(x > 2)', '~ I(a == "p")', '~ I(x, z)', '~ -x > 2', '~ Age (yr)' )
+  '~ s(x)', '~ sin(x)', '~ rank(x) + a', '~ round( x )', '~ interaction(a, b)', '~ ordered(a)', '~ as.numeric(x)', '~ x > 2', '~ !l',
+  '~ a & b', '~ x %% 2', '~ x %% 2 + a', '~ x %*% z', '~ d$x', '~ x[1]', '~ {x}', '~ stats::offset(z)', '~ C(a, sum)', '~ relevel(a, "q") + b',
+  '~ I(sin(x))', '~ log(rank(x))', '~ I(x > 2)', '~ I(a == "p")', '~ -x > 2', '~ Age (yr)', '~ mgcv::s(x)', '~ stats::log(x)', '~ base::poly(x, 2)',
+  '~ I(poly(x, 2))', '~ scale(ns(x, 3))', '~ log(factor(a))', '~ factor(factor(a))', '~ scale(x)[, 1]' )
+
+# Functions that the core has (section 5.5), of data without values that
+# they are not defined for.
+FS_FUNCTIONS <- list('main', c(
+  # One number per row.
+  '~ log(i + 1)', '~ log( `Age (yr)` )+a', '~ log(`Age (yr)`):a', '~ log(`Age (yr)`, 2)', '~ log(`Age (yr)`, base = 10)', '~ log(base=2, `Age (yr)`)',
+  '~ log(`Age (yr)`, 3)', '~ log(`Age (yr)`, exp(1))', '~ log2(`pH:water`)', '~ log10(`pH:water`) - 1', '~ log1p(i)', '~ exp(x)', '~ sqrt(i)*b',
+  '~ abs(x)', '~ base::log(`Age (yr)`)', '~ log((i + 1)^2/3)', '~ I(log(`Age (yr)`)^2)', '~ log(I(`Age (yr)`))', '~ sqrt(abs(x)) + I(exp(-x))',
+  '~ (log(i + 1) + a)^2', '~ a - log(i + 1)', '~ a/log(i + 1)', '~ log(l + 1)',
+  # scale()
+  '~ scale(x)', '~ scale(x):a', '~ scale(x, scale = FALSE)', '~ scale(x, FALSE)', '~ scale(x, 2, 3)', '~ scale(x, center=-1) + a', '~ I(scale(x)^2)',
+  '~ scale(log(`Age (yr)`))',
+  # poly()
+  '~ poly(x, 1)', '~ poly(x, 2)', '~ poly(x,degree=2)', '~ poly(x, 3L)', '~ poly(x, 2):a', '~ poly(x, 2)*b - 1', '~ poly(i, 5)', '~ poly(x, 2, raw = TRUE)',
+  '~ poly(x, 1, raw = TRUE)', '~ poly(sqrt(`Age (yr)`), 2)', '~ stats::poly(x, 2)',
+  # ns(), bs()
+  '~ ns(x, 3)', '~ ns(x)', '~ ns(x, 1)', '~ splines::ns(x, 3)*a', '~ ns(x, df = 2)', '~ ns(x, knots = c(0, 1.5))', '~ ns(x, knots = 1)', '~ ns(x, 3, intercept = TRUE) - 1',
+  '~ ns(x, 3, Boundary.knots = c(-1, 2))', '~ b*ns(`Age (yr)`, 4)', '~ ns(log(`Age (yr)`), 2)', '~ bs(x)', '~ bs(x, 5)', '~ bs(x, degree = 1)',
+  '~ bs(x, knots = c(0, 1), degree = 2)', '~ bs(x, 5, intercept = TRUE) - 1', '~ splines::bs(x, df = 4):b',
+  # cbind()
+  '~ cbind(x, z)', '~ a + cbind(x):b', '~ cbind(z, `Age (yr)`, l):a',
+  # factor()
+  '~ factor(a)', '~ factor(i)', '~ factor(x) - 1', '~ as.factor(i):x', '~ factor(s)*b', '~ factor(l)', '~ factor(o)', '~ base::factor(`Body Site`)', '~ factor(2*i - 1)' ))
+
+# Their arguments wrong, or data that they are not for: errors of the core's
+# own words, whatever R makes of them.
+FS_FUNCTION_ERRORS <- c(
+  '~ log()', '~ log(x, 0)', '~ log(x, z)', '~ log(x, 2, 3)', '~ log(x, bas = 2)', '~ log(a)', '~ exp(x, 2)', '~ scale(x, z)', '~ poly(x, 0)', '~ poly(x, 1.5)', '~ poly(x, 21)',
+  '~ poly(x, z)', '~ poly(x, 2, 3)', '~ poly(b, 2)', '~ poly(I(x*0), 1)', '~ poly(l + 0, 2)', '~ ns(x, 0)', '~ ns(x, k)', '~ ns(x, 3, knots = 1)', '~ ns(x, knots = z)',
+  '~ ns(x, knots = 100)', '~ ns(l, 4)', '~ bs(x, 2)', '~ bs(x, degree = 0)', '~ factor(x, 1)', '~ factor()', '~ log(2)', '~ cbind(x, z + 1)', '~ cbind(x, a)' )
 
 
 # Formulas with a design, each with its frame.
@@ -452,7 +490,8 @@ FS_MODEL_DESIGN <- list(
     '~ x:a + a + Condition(b)', '~ x:a + a', '~ a*x + Condition(b)', '~ a:b + c + Condition(x)', '~ a + b - b + Condition(x)', '~ a - Condition(b)',
     '~ a + Condition(a)', '~ `Body Site` + Condition(`Age (yr)`)', '~ a + Condition(1)', '~ I(x^2) + a', '~ offset(z) + a',
     '~ Condition(b)', '~ 1', '~ 0', '~ a - a', '~ a:Condition(b)', '~ a*Condition(b)', '~ nobody', '~ a + nobody + nothing', '~ a + Condition(nobody)',
-    '~ Body Site', '~ Age (yr)', '~ Age', 'a', 'Body Site', '~ a +', '~ a + 2', '~ (a + b)^1', '~ a + Condition()', '~ a + (1 | b)' ),
+    '~ Body Site', '~ Age (yr)', '~ Age', 'a', 'Body Site', '~ a +', '~ a + 2', '~ (a + b)^1', '~ a + Condition()', '~ a + (1 | b)',
+    '~ log(`Age (yr)`) + a', '~ poly(x, 2)*a', '~ a + Condition(ns(x, 2))', '~ factor(i) + Condition(scale(z))', '~ a + rank(x)', '~ log(x)', '~ a + Condition(sin(x))', '~ a:log(x + 9)' ),
   kinds   = c('~ one', '~ x + one', '~ one + one_chr', '~ all_t', '~ empty', '~ half', '~ na_lev', '~ odd'),
   missing = c('~ b', '~ x', '~ a + s', '~ z', '~ b + Condition(x)'),
   dot     = c('~ .', '~ . - x', 'y ~ .', '~ . + Condition(x)', '~ a + Condition(.)') )
@@ -461,7 +500,7 @@ FS_DA_DESIGN <- list(
   main = c(
     '~ a', '~ a + x', '~ 0 + a', '~ 0 + x + a', '~ a*b', '~ a:x', '~ s', '~ l', '~ o', '~ o - 1', 'y ~ a', '~ x', '~ `Body Site` + `Age (yr)`',
     '~ a - a', '~ 0', '~ 1', 'a', 'Body Site', 'a + b', '~ Body Site', '~ nobody', '~ a + nobody', '~ a*b*c', '~ a + Condition(b)', '~ x + I(2*x)',
-    '~ a + (1 | b)', '~ I(x^2) + a' ),
+    '~ a + (1 | b)', '~ I(x^2) + a', '~ log(`Age (yr)`) + a', '~ a*splines::ns(x, 3)', '~ poly(x, 2)', '~ factor(l)*x', '~ rank(x)', '~ log(x)', '~ I(1/i)' ),
   kinds   = c('~ one', '~ x + one + one_chr', '~ all_t', '~ empty', '~ empty + x', '~ half', '~ o6', '~ o2 + x'),
   missing = c('~ b', '~ x', '~ a + s', '~ z') )
 
@@ -470,7 +509,8 @@ FS_RANDOM <- c(
   '~ a + (1 || b)', '~ a + (1 + x | b)', '~ a + (0 + x | b)', '~ a + (x - 1 | b)', '~ a + (x + z | b)', '~ a + (1 | b) + (1 | c)', '~ a + (1 | b:c)',
   '~ a + (1 | b/c)', '~ a + 1 | b', '~ a + (1 | b)*x', '~ a + ((1 | b))', '~ a - (1 | b)', '~ a:(1 | b)', '~ a + I(1 | b)', '~ a + (1 | `Body Site`)',
   '~ `Age (yr)` + (`Age (yr)` | `Body Site`)', 'a + (1 | b)', 'a', 'y ~ a + (1 | b)', '~ a + (1 + 1 | b)', '~ a + (2 | b)', '~ a + (1L | b)', '~ (a + (1 | b))',
-  '~ a + (x + 0 | b)', '~ a - b + (1 | c)', '~ a + b - c + (1 | s)', '~ a + (I(x^2) | b)' )
+  '~ a + (x + 0 | b)', '~ a - b + (1 | c)', '~ a + b - c + (1 | s)', '~ a + (I(x^2) | b)',
+  '~ log(x) + (splines::ns(x, 2) | b)', '~ a + (poly(x, 2) || b)', '~ a + (rank(x) | b)', '~ a + (ns(x, 2) + z | b)' )
 
 fs_mieco_cases <- function (frames, corpus) {
 
@@ -502,6 +542,11 @@ fs_mieco_cases <- function (frames, corpus) {
     add(fs_mieco(sprintf('da_design-%s-%02d', fr, k), 'da_design', list(formula = fs_one(f)),
                  da_design(f, d, NULL, NULL, nrow(d), 'A linear model'), fs_show_da_design, fr))
   }
+  for (k in seq_along(FS_FUNCTION_ERRORS)) {
+    f <- FS_FUNCTION_ERRORS[[k]]
+    add(fs_mieco(sprintf('da_design-function-%02d', k), 'da_design', list(formula = fs_one(f)),
+                 da_design(f, frames$main, NULL, NULL, 16L, 'A linear model'), fs_show_da_design, 'main'))
+  }
   for (g in c('a', 'Body Site', 'x', 'nobody'))
     add(fs_mieco(paste0('da_design-groups-', make.names(g)), 'da_design', list(formula = fs_one(NULL), groups = fs_one(g)),
                  da_design(NULL, frames$main, g, NULL, 16L, 'A linear model'), fs_show_da_design, 'main'))
@@ -515,7 +560,7 @@ fs_mieco_cases <- function (frames, corpus) {
                  list(formula = fs_one(f), slopes = fs_one(slopes)), formula_random(f, slopes), fs_show_random))
   }
 
-  covariates <- list(main = c('~ a', '~ 0 + a', '~ a + x - 1', '~ o', '~ s*l', '~ 1', 'a', '~ nobody', '~ Body Site'),
+  covariates <- list(main = c('~ a', '~ 0 + a', '~ a + x - 1', '~ o', '~ s*l', '~ 1', 'a', '~ nobody', '~ Body Site', '~ log(`Age (yr)`) + a', '~ rank(x)'),
                      kinds = c('~ one', '~ empty', '~ all_t'), missing = c('~ x', '~ a + s'))
   for (fr in names(covariates)) for (k in seq_along(covariates[[fr]])) {
     f <- covariates[[fr]][[k]]
@@ -541,7 +586,7 @@ fs_mieco_cases <- function (frames, corpus) {
   for (k in seq_along(parts))
     add(fs_mieco(sprintf('schema_model-parts-%02d', k), 'schema_model', list(parts = nested(parts[[k]])),
                  schema_model('formula', spec, parts[[k]], cols), fs_one))
-  text <- c('~ a+x', 'a', 'Body Site', 'a + x', '~ Body Site', '~ nobody', '~ a +', '~ a + (x|a)', 'y ~ a')
+  text <- c('~ a+x', 'a', 'Body Site', 'a + x', '~ Body Site', '~ nobody', '~ a +', '~ a + (x|a)', 'y ~ a', '~ splines::ns(x,3)*a', '~ a+rank(x)', '~ .')
   for (k in seq_along(text))
     add(fs_mieco(sprintf('schema_model-text-%02d', k), 'schema_model', list(formula = fs_one(text[[k]])),
                  schema_model('formula', spec, text[[k]], cols), fs_one))
@@ -591,7 +636,7 @@ fs_codings <- function () {
 
 FS_SCOPE <- c(
   '~ a', '~ a + b', '~ a*b', '~ a*b*c', '~ a + b + a:c', '~ a:b', '~ a/b', '~ a*b + c', '~ 1', '~ 0 + a', '~ a:b + b:c + a', '~ offset(z) + a',
-  '~ a:b:c + a:b + c', '~ a*b - a', '~ (a + b + c)^2', '~ `Body Site`*a + x', '~ x + I(x^2)' )
+  '~ a:b:c + a:b + c', '~ a*b - a', '~ (a + b + c)^2', '~ `Body Site`*a + x', '~ x + I(x^2)', '~ a*ns(x, 3)' )
 
 # A model without some of its terms, as model_design() takes the terms of
 # Condition() out of it: the terms' numbers, and what is left.
@@ -614,12 +659,31 @@ fs_new_data <- function (frames) {
     list('~ l + x', data.frame(l = c(TRUE, TRUE), x = c(0.5, 1))),
     list('~ 0 + `Body Site`:x', data.frame(`Body Site` = 'gut', x = 2, check.names = FALSE, stringsAsFactors = FALSE)),
     list('~ a', data.frame(a = c('q', 'new'), stringsAsFactors = FALSE)),
-    list('~ a + s', data.frame(a = c('q', 'new'), s = c('x', 'y'), stringsAsFactors = FALSE)) )
+    list('~ a + s', data.frame(a = c('q', 'new'), s = c('x', 'y'), stringsAsFactors = FALSE)),
+    # With the fit's centres, polynomials and knots, beyond its range too.
+    list('~ scale(x) + a', data.frame(a = c('q', 'r', 'p'), x = c(1, 7, -9), stringsAsFactors = FALSE)),
+    list('~ I(scale(x)^2)', data.frame(x = c(1, 7, -9))),
+    list('~ poly(x, 3)*b', data.frame(b = c('u', 'v', 'v'), x = c(1, 7, -9), stringsAsFactors = FALSE)),
+    list('~ ns(x, 3) + bs(x, 4)', data.frame(x = c(1, 0.3, -1, 3, -1.25))),
+    list('~ ns(x, 3)', data.frame(x = c(7, -9))),
+    list('~ log(`Age (yr)`) + ns(`Age (yr)`, knots = c(30, 45))', data.frame(`Age (yr)` = c(20, 30, 70), check.names = FALSE)),
+    list('~ factor(i)', data.frame(i = c(3, 0, 9))), list('~ factor(i)', data.frame(i = c(33, 3))) )
   lapply(new, function (k) {
-    tt <- stats::terms(eval(str2lang(k[[1L]]), globalenv()))
-    xl <- stats::.getXlevels(tt, stats::model.frame(tt, fit))
+    tt <- eval(str2lang(k[[1L]]), globalenv())
+    environment(tt) <- FS_ENV
+    mf <- stats::model.frame(tt, fit)
+    tt <- attr(mf, 'terms')
+    xl <- stats::.getXlevels(tt, mf)
+    if (grepl('scale(x)^2', k[[1L]], fixed = TRUE)) {   # Which R's model.frame() centres anew.
+      m  <- c(mean(fit$x), stats::sd(fit$x))
+      tt <- str2lang(sprintf('~ I(((x - %.17g)/%.17g)^2)', m[[1L]], m[[2L]]))
+      r  <- fs_try(fs_design(stats::terms(eval(tt)), k[[2L]], 'pass'))
+      r$value$columns[[2L]] <- 'I(scale(x)^2)'
+      return (list(formula = fs_one(k[[1L]]), frame = fs_one('main'), xlevels = xl, new = fs_frame_json(k[[2L]]), design = r$value, functions = fs_one(TRUE)))
+    }
     r  <- fs_try(fs_design(tt, k[[2L]], 'pass', xlev = xl))
     c(list(formula = fs_one(k[[1L]]), frame = fs_one('main'), xlevels = xl, new = fs_frame_json(k[[2L]])),
+      if (grepl('(', k[[1L]], fixed = TRUE) && k[[1L]] != '~ 0 + `Body Site`:x') list(functions = fs_one(TRUE)),
       if (is.null(r$error)) list(design = r$value) else list(error = list(stage = fs_one('design'), r = fs_one(r$error))))
   })
 }
@@ -666,12 +730,25 @@ formula_spec_parts <- function (corpus_file) {
   corpus <- vapply(lines, `[[`, '', 1L)
   langs  <- lapply(corpus, str2lang)
   ops    <- c('~', '+', '-', '*', ':', '^', '/', '%in%', '(', 'I', 'offset', 'Condition', '|', '||')
-  inside <- function (e, arith = FALSE) {
+  # The functions that the core has, with constants for all but the first
+  # argument.
+  fns    <- c('log', 'log2', 'log10', 'log1p', 'exp', 'sqrt', 'abs', 'scale', 'poly', 'ns', 'bs', 'factor', 'cbind', 'as.factor')
+  fn_of  <- function (e) {
+    h <- e[[1L]]
+    if (is.call(h) && identical(h[[1L]], as.name('::'))) h <- h[[3L]]
+    if (is.name(h)) as.character(h) else ''
+  }
+  fixed  <- function (e) !length(all.vars(e))
+  inside <- function (e) {
     if (is.name(e)) return (TRUE)
     if (is.numeric(e)) return (length(e) == 1L)
-    if (!is.call(e) || !is.name(e[[1L]]) || !as.character(e[[1L]]) %in% ops) return (FALSE)
+    if (!is.call(e)) return (FALSE)
+    if (fn_of(e) == 'cbind') return (all(vapply(as.list(e)[-1L], is.name, NA)))
+    if (fn_of(e) %in% fns) return (inside(e[[2L]]) && all(vapply(as.list(e)[-(1:2)], fixed, NA)))
+    if (!is.name(e[[1L]]) || !as.character(e[[1L]]) %in% ops) return (FALSE)
     all(vapply(as.list(e)[-1L], inside, logical(1)))
   }
+  calls  <- function (e) is.call(e) && (fn_of(e) %in% fns || any(vapply(as.list(e)[-1L], calls, NA)))
   ok     <- vapply(langs, inside, logical(1))
   # `.` stands for no column here, and is in frame 'dot'.
   names_ <- sort(setdiff(unique(unlist(lapply(langs[ok], all.vars))), '.'), method = 'radix')
@@ -685,6 +762,7 @@ formula_spec_parts <- function (corpus_file) {
   for (k in seq_along(FS_KEEP_ORDER)) add(sprintf('terms-keep_order-%02d', k), FS_KEEP_ORDER[[k]], keep_order = TRUE)
   for (k in seq_along(FS_ERRORS))     add(sprintf('error-%02d', k), FS_ERRORS[[k]])
   for (k in seq_along(FS_CALLS))      add(sprintf('outside-%02d', k), FS_CALLS[[k]], outside = 'a call that mieco\'s grammar does not have')
+  for (k in seq_along(FS_FUNCTIONS[[2L]])) add(sprintf('function-%02d', k), FS_FUNCTIONS[[2L]][[k]], frame = FS_FUNCTIONS[[1L]], functions = TRUE)
   add('error-dot', '~ .')
   # A `.` leaves out every column named on the left, however it is written.
   for (k in 1:3) add(sprintf('terms-dot-%02d', k), c('log(y) ~ .', 'y + x ~ .', 'cbind(y, `Body Site`) ~ . - a')[[k]], frame = 'dot', design = FALSE)
@@ -711,7 +789,7 @@ formula_spec_parts <- function (corpus_file) {
     if (!ok[[k]])                                     add(id, f, outside = 'a call that mieco\'s grammar does not have')
     else if ('.' %in% n)                              add(id, f, note = 'a `.`, with no data')
     else if (any(c('|', '||', 'Condition') %in% n))   add(id, f)
-    else                                              add(id, f, frame = 'corpus')
+    else                                              add(id, f, frame = 'corpus', functions = calls(langs[[k]]))
   }
 
   # Random ones.

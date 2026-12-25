@@ -27,12 +27,13 @@
 #'        table (corncob's `M`). Features that are zero in every sample get
 #'        `NA` results.
 #'
-#' @param formula  The abundance model, a one-sided formula over the
-#'        columns of `data`, such as `~ status + age`, or the same as a
-#'        string (corncob's `formula`). Factors (and character or logical
-#'        columns) are coded with treatment contrasts, the first level (in
-#'        sorted order, or a factor's own order) the reference. Fixed
-#'        effects only. `NULL` (the default) is `~ groups`.
+#' @param formula  The abundance model, a one-sided formula over the columns of `data`,
+#'        such as `~ status + age`, or the same as a string (corncob's
+#'        `formula`). Factors (and character or logical columns) are coded
+#'        with treatment contrasts, the first level (in sorted order, or a
+#'        factor's own order) the reference. Fixed effects only. See
+#'        [mieco_formula] for what a formula may hold. `NULL` (the default) is
+#'        `~ groups`.
 #'
 #' @param phi_formula  The variability (over-dispersion) model, a
 #'        one-sided formula over the columns of `data` (corncob's

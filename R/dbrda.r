@@ -23,18 +23,18 @@
 #'        the metadata may then be given second, as in
 #'        `dbrda(dm ~ treatment, meta)`.
 #'
-#' @param formula  Instead of `groups`, for models of several variables: a
-#'        one-sided formula naming the variables in `data` that constrain the
-#'        ordination, such as `~ treatment + ph`. Factors, numeric
-#'        covariates, and interactions are all allowed. Wrap variables in
-#'        `Condition()` to remove their effect first (a partial analysis), as
-#'        in `vegan::dbrda()`: `~ treatment + Condition(site)`. With only
+#' @param formula  Instead of `groups`, for models of several variables: a one-sided
+#'        formula naming the variables in `data` that constrain the
+#'        ordination, such as `~ treatment + ph`. Factors, numeric covariates,
+#'        and interactions are all allowed. Wrap variables in `Condition()` to
+#'        remove their effect first (a partial analysis), as in
+#'        `vegan::dbrda()`: `~ treatment + Condition(site)`. With only
 #'        `Condition()` terms, the result is the unconstrained ordination
-#'        after removing their effect. A left-hand side, if given, is
-#'        ignored. Give `groups` or `formula`: there is no default model.
-#'        Default: `NULL`.
-#'        As the second argument, one variable is also accepted (a column
-#'        name of `data`, or one value per sample): the same as `groups`.
+#'        after removing their effect. A left-hand side, if given, is ignored.
+#'        Give `groups` or `formula`: there is no default model. See
+#'        [mieco_formula] for what a formula may hold. Default: `NULL`.
+#'        As the second argument, one variable is also accepted (a column name
+#'        of `data`, or one value per sample): the same as `groups`.
 #'
 #' @param data  Sample metadata: a data frame with one row per sample,
 #'        holding the columns named in `groups` or `formula`. Rows are
@@ -280,7 +280,7 @@ ord_model <- function (
 
     g       <- test_groups(groups, data, n, labels)
     data    <- g$data
-    formula <- stats::as.formula(call('~', as.name(g$col)), env = env)
+    formula <- paste('~', name_code(g$col))
   }
   else if (is.null(formula)) {
     if (optional && no_groups) return (list(x = NULL, z = NULL, mf = NULL))
@@ -298,11 +298,8 @@ ord_model <- function (
 
   # The constraints' variables, for factor-level centroids (vegan leaves out
   # the conditions' variables).
-  mf <- NULL
-  if (!is.null(design$terms)) {
-    mf <- stats::model.frame(design$terms, design$data, na.action = stats::na.fail)
-    attr(mf, 'terms') <- NULL
-  }
+  # (A logical column is a category of the model, but gets no centroids.)
+  mf <- design$frame[!vapply(design$terms$variables, function (v) is.logical(design$data[[v]]), NA)]
 
   list(x = design$x, z = design$z, mf = mf)
 }
@@ -524,7 +521,7 @@ dbrda_centroids <- function (u, mf, kc, m, scale, cols, weights = NULL) {
 
   out <- NULL
   for (nm in names(mf)[facts]) {
-    f   <- droplevels(as.factor(mf[[nm]]))
+    f   <- droplevels(sorted_factor(mf[[nm]]))
     if (is.null(weights)) {
       cnt <- tabulate(f, nlevels(f))
       cn  <- rowsum(u, f, reorder = TRUE) / cnt
@@ -533,7 +530,7 @@ dbrda_centroids <- function (u, mf, kc, m, scale, cols, weights = NULL) {
       cnt <- as.vector(rowsum(weights ^ 2, f, reorder = TRUE))
       cn  <- rowsum(u * weights, f, reorder = TRUE) / cnt
     }
-    rownames(cn) <- paste0(name_code(nm), levels(f))
+    rownames(cn) <- paste0(nm, levels(f))
     out <- rbind(out, cn)
   }
 

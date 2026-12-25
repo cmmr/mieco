@@ -298,7 +298,7 @@ alpha_fmt_p <- function (p, bound = NULL) {
 # (`stats` is the subtitle; the user's own `sub` comes in `...`.)
 alpha_plot_box <- function (y, g, pairs, title, mname, stats, p_max = 0.05, letters = FALSE, points = TRUE, ...) {
 
-  g <- droplevels(as.factor(g))
+  g <- droplevels(sorted_factor(g))
   if (!is.null(pairs) && (!is.null(pairs$at) || !is.null(attr(pairs, 'trend')))) pairs <- NULL
 
   # A two-group test of one group against the rest: those two boxes.

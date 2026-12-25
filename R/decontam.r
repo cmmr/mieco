@@ -767,7 +767,7 @@ decontam_core <- function (info, conc, neg, batch, do_freq, do_prev, batch_combi
         '. Give every sample a batch.', arg = 'batch', class = 'mieco_na_error',
         samples = if (is.null(info$labels)) bad else info$labels[bad] )
     }
-    f    <- factor(v$val[keep])
+    f    <- sorted_factor(v$val[keep])
     tab  <- table(f)
     if (any(tab < 2))
       stop_input(

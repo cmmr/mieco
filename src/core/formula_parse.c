@@ -253,7 +253,7 @@ static void read_number (parser_t *p) {
   if (s[0] == '0' && (s[1] == 'x' || s[1] == 'X')) {
     // Not strtod(), which on older Windows knows no hexadecimals.
     s += 2;
-    if (hex_digit(*s) < 0) { token(p, T_ERROR, 0, 0); return; }
+    if (hex_digit(*s) < 0) { token(p, T_ERROR, 0, 0); return; }   // (A point or an exponent, which R has, is an error too.)
     for (; hex_digit(*s) >= 0; s++) x = 16 * x + hex_digit(*s);
   }
   else {
@@ -268,7 +268,7 @@ static void read_number (parser_t *p) {
     x = strtod(text_of(p->s, (size_t) (s - p->s)), NULL);
   }
   p->tok.num   = x;
-  p->tok.whole = *s == 'L';
+  p->tok.whole = *s == 'L' && x == floor(x);   // (1.5L is 1.5, as in R.)
   if (*s == 'L') s++;
   int len;
   uint32_t c = utf8_at(s, &len);
@@ -289,9 +289,10 @@ static void read_quoted (parser_t *p, char quote) {
       if (at) { v = TO[at - FROM]; s++; }
       else if (*s >= '0' && *s <= '7') for (; k < 3 && *s >= '0' && *s <= '7'; k++) v = 8 * v + (*s++ - '0');
       else if (*s == 'x') for (s++; k < 2 && hex_digit(*s) >= 0; k++) v = 16 * v + hex_digit(*s++);
-      // spec: an escape that is no ASCII character (\0, \xe9), a line break
-      // after the backslash, and any other letter are not described: errors.
-      // A string's \u is of no interest: no formula of mieco's has a string.
+      else if (*s == '\n') { v = '\n'; s++; }
+      // An escape that is no character (\0, \q), or none of ASCII's (\xe9:
+      // R has a byte there that is no UTF-8), is an error. A string's \u is
+      // of no interest: no formula of mieco's has a string.
       else if (quote != '`' && *s) { v = '?'; s++; }
       if (v < 1 || (v > 127 && quote == '`')) { token(p, T_ERROR, 0, 0); return; }
       c = (char) v;
@@ -308,8 +309,7 @@ static void next (parser_t *p) {
 
   p->end = p->tok.at ? p->tok.at + p->tok.len : p->s;
   for (;;) {
-    // spec: carriage returns are not described: as any other character, an
-    // error.
+    // (A carriage return is an error, as in R.)
     while (*p->s == ' ' || *p->s == '\t' || *p->s == '\f' || (*p->s == '\n' && p->inside)) p->s++;
     if (*p->s != '#') break;
     while (*p->s && *p->s != '\n') p->s++;
@@ -425,6 +425,13 @@ static void add_arg (mi_expr_t *e, mi_expr_t *a, int *cap) {
   e->args[e->n_args++] = a;
 }
 
+// The name of the argument that e's last is given by: f(k = 6).
+static void name_arg (mi_expr_t *e, const char *name) {
+  const char **now = (const char **) mi_alloc((size_t) e->n_args, sizeof(char *));
+  for (int k = 0; k < e->n_args; k++) now[k] = k == e->n_args - 1 ? name : e->arg_names ? e->arg_names[k] : NULL;
+  e->arg_names = now;
+}
+
 static void skip_newlines (parser_t *p) {
   while (p->tok.type == T_NEWLINE) next(p);
 }
@@ -438,20 +445,25 @@ static int parse_args (parser_t *p, mi_expr_t *e, int close) {
   if (p->tok.type != close) for (;;) {
     if (p->tok.type == T_COMMA || p->tok.type == close) e->odd = 1;   // f(a, )
     else {
-      mi_expr_t *a = NULL;
+      mi_expr_t  *a    = NULL;
+      const char *name = NULL;
       if (p->tok.type == T_NAME || p->tok.type == T_STRING) {   // f(k = 6)
         parser_t was = *p;
+        name = p->tok.name;
         next(p);
         if (p->tok.type == T_EQUALS) {
-          e->odd = 1;
           next(p);
-          if (p->tok.type == T_COMMA || p->tok.type == close) goto comma;
+          if (p->tok.type == T_COMMA || p->tok.type == close) { e->odd = 1; goto comma; }
         }
-        else *p = was;
+        else {
+          *p   = was;
+          name = NULL;
+        }
       }
       a = parse_expr(p, P_TILDE);
       if (!a) return 0;
       add_arg(e, a, &cap);
+      if (name || e->arg_names) name_arg(e, name);
     }
     comma:
     if (p->tok.type == close) break;
@@ -517,8 +529,9 @@ static mi_expr_t *parse_primary (parser_t *p) {
   for (;;) {
     mi_expr_t *was = e;
     if (p->tok.type == T_LPAREN) {
-      e = mi_expr_new(was->op == MI_E_NAME ? MI_E_CALL : MI_E_OTHER, NULL, NULL);
-      if (was->op == MI_E_NAME) e->name = was->name;
+      int call = was->op == MI_E_NAME || was->pkg;
+      e = mi_expr_new(call ? MI_E_CALL : MI_E_OTHER, NULL, NULL);
+      if (call) { e->name = was->name; e->pkg = was->pkg; }
       else { cap = 0; add_arg(e, was, &cap); }
       if (!parse_args(p, e, T_RPAREN)) return NULL;
     }
@@ -541,6 +554,7 @@ static mi_expr_t *parse_primary (parser_t *p) {
       cap = 0;
       // What is left of :: is a package, no column.
       if (p->tok.type == T_DOLLAR) add_arg(e, was, &cap);
+      else if (p->tok.len == 2 && was->op == MI_E_NAME && *p->s != '(') e->pkg = was->name;   // splines::ns
       next(p);
       skip_newlines(p);
       if (p->tok.type == T_LPAREN) {
@@ -548,7 +562,10 @@ static mi_expr_t *parse_primary (parser_t *p) {
         if (!in) return NULL;
         add_arg(e, in, &cap);
       }
-      else if (p->tok.type == T_NAME || p->tok.type == T_STRING) next(p);
+      else if (p->tok.type == T_NAME || p->tok.type == T_STRING) {
+        if (e->pkg) e->name = p->tok.name;
+        next(p);
+      }
       else return NULL;
     }
     else return e;
@@ -590,7 +607,7 @@ static mi_expr_t *parse_expr (parser_t *p, int least) {
     int prec = precedence(&p->tok), op = p->tok.op, other = p->tok.type == T_OTHER;
     if (prec < least || !prec) break;
     next(p);
-    // spec: how two ~ associate is not said: to the left, as the others.
+    // (Two ~ associate to the left, as the others.)
     mi_expr_t *l = e, *r = parse_expr(p, prec == P_POWER ? prec : prec + 1);
     if (!r) { e = NULL; break; }
     if (other) {
@@ -690,10 +707,12 @@ static void add_expr (mi_text_t *t, const mi_expr_t *e, int keep_l) {
     case MI_E_TILDE:  mi_text_adds(t, "~"); add_expr(t, e->r, keep_l); break;
     case MI_E_CALL:
       if (!e->odd) {
+        if (e->pkg) { mi_text_adds(t, mi_name_code(e->pkg)); mi_text_adds(t, "::"); }
         mi_text_adds(t, mi_name_code(e->name));
         mi_text_adds(t, "(");
         for (int k = 0; k < e->n_args; k++) {
           if (k) mi_text_adds(t, ", ");
+          if (e->arg_names && e->arg_names[k]) { mi_text_adds(t, mi_name_code(e->arg_names[k])); mi_text_adds(t, " = "); }
           add_expr(t, e->args[k], keep_l);
         }
         mi_text_adds(t, ")");
@@ -789,13 +808,19 @@ const mi_expr_t *mi_expr_outside (const mi_expr_t *e, int arith) {
     case MI_E_PAREN: case MI_E_PLUS1: case MI_E_MINUS1: bad = mi_expr_outside(x->l, arith); break;
     case MI_E_TILDE:  if (arith) return x; bad = mi_expr_outside(x->r, 0); break;
     case MI_E_CALL:
-      if (arith || x->odd) return x;
-      if (strcmp(x->name, "I") == 0 || strcmp(x->name, "offset") == 0) {
-        if (x->n_args != 1 || mi_expr_outside(x->args[0], 1)) return x;
-      }
-      else if (strcmp(x->name, "Condition") == 0)
+      if (!arith && !x->odd && !x->pkg && !x->arg_names && strcmp(x->name, "Condition") == 0) {
         for (int k = 0; k < x->n_args && !bad; k++) bad = mi_expr_outside(x->args[k], 0);
-      else return x;
+        break;
+      }
+      // offset() stands alone; the functions of formula_functions.c, by their
+      // kind.
+      if (!x->pkg && strcmp(x->name, "offset") == 0) {
+        if (arith || x->odd || x->n_args != 1) return x;
+        bad = mi_expr_outside(x->args[0], 1);
+        break;
+      }
+      if (x->odd || !mi_function_fits(x, arith)) return x;
+      if (mi_function_values(x)) bad = mi_expr_outside(mi_function_values(x), 1);
       break;
     case MI_E_OTHER: return x;
     default: if (arith) return x;   // A constant or a string: 4.2 has their error.

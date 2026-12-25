@@ -52,12 +52,13 @@ Types}. Counts, proportions, and the output of \code{\link[=replace_zeros]{repla
 are all accepted: each sample's scale is absorbed by its sampling
 fraction.}
 
-\item{formula}{The model, a one-sided formula over the columns of \code{data},
-such as \code{~ status + age}, or the same as a string (\code{'status + age'}, with or without the \code{~}). Anything \code{\link[stats:model.matrix]{stats::model.matrix()}}
-accepts may be used, including interactions (\code{status * age}) and
-a model without an intercept (\code{~ 0 + status}). Every factor is
-coded with treatment contrasts (see \strong{Covariates}). \code{NULL} (the
-default) is \code{~ groups}: give \code{formula}, \code{groups}, or both.}
+\item{formula}{The model, a one-sided formula over the columns of \code{data}, such as
+\code{~ status + age}, or the same as a string (\code{'status + age'}, with or
+without the \code{~}). It may hold interactions (\code{status * age}),
+functions such as \code{log(age)}, and no intercept (\code{~ 0 + status}): see
+\link{mieco_formula}. Every factor is coded with treatment contrasts (see
+\strong{Covariates}). \code{NULL} (the default) is \code{~ groups}: give \code{formula},
+\code{groups}, or both.}
 
 \item{data}{A data frame of sample metadata, with the variables of
 \code{formula}. Its rows are matched to the samples of \code{counts} by

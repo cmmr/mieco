@@ -189,12 +189,12 @@ within any limits set on it. Results are the same for any \code{cpus}.}
 \item{conf_level}{The confidence level of the intervals (\code{ci_lower},
 \code{ci_upper}). Strictly between 0 and 1. Default: \code{0.95}.}
 
-\item{formula}{\code{da_lm()}: the model, a one-sided formula over the
-columns of \code{data}, such as \code{~ status + age}, or the same as a
-string. Anything \code{\link[stats:model.matrix]{stats::model.matrix()}} accepts may be used.
-Every factor (and character or logical column) is coded with
-treatment contrasts, its first level (in sorted order, or a
-factor's own order) the reference. \code{NULL} (the default) is
+\item{formula}{\code{da_lm()}: the model, a one-sided formula over the columns of
+\code{data}, such as \code{~ status + age}, or the same as a string. It may
+hold interactions and functions, such as \code{log(age)}: see
+\link{mieco_formula}. Every factor (and character or logical column) is
+coded with treatment contrasts, its first level (in sorted order, or
+a factor's own order) the reference. \code{NULL} (the default) is
 \code{~ groups}.}
 
 \item{term}{\code{da_lm()}, with \code{formula}: the name of its term of interest

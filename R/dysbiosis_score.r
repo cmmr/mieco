@@ -213,7 +213,7 @@ dysbiosis_score <- function (
   }
 
   # The controls.
-  vals <- if (is.factor(grp)) levels(grp) else sort(unique(as.character(grp)))
+  vals <- if (is.factor(grp)) levels(grp) else sort(unique(as.character(grp)), method = 'radix')
   if (!is.atomic(control) || length(control) != 1L || is.na(control) ||
       !as.character(control) %in% as.character(grp))
     stop_input('`control` must be one of the values of `groups`: ', name_list(vals), '.', arg = 'control')
@@ -316,7 +316,7 @@ plot_mieco_dysbiosis_score <- function (x, type = 'box', ...) {
   if (!any(ok))
     stop_input('`x` has no scores to draw: every score is NA.', arg = 'x')
 
-  lev <- if (is.factor(grp)) levels(grp) else sort(unique(as.character(grp)))
+  lev <- if (is.factor(grp)) levels(grp) else sort(unique(as.character(grp)), method = 'radix')
   g   <- factor(as.character(grp), levels = c(ctrl, setdiff(lev, ctrl)))
 
   cutoff <- attr(x, 'cutoff', exact = TRUE)

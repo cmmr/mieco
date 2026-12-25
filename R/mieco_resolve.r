@@ -27,7 +27,7 @@ data_column <- function (v) {
   miss <- sum(is.na(v))
   if (is.numeric(v) && !is.factor(v))
     return (list(class = 'numeric', n_distinct = length(unique(v[!is.na(v)])), n_missing = miss))
-  lev <- if (is.factor(v)) levels(v) else sort(unique(as.character(v[!is.na(v)])))
+  lev <- if (is.factor(v)) levels(v) else sort(unique(as.character(v[!is.na(v)])), method = 'radix')
   n   <- as.numeric(table(factor(as.character(v[!is.na(v)]), levels = lev)))
   list(class = 'categorical', levels = lev, n = n, n_missing = miss, factor = is.factor(v))
 }
@@ -436,9 +436,7 @@ changing_columns <- function (c, v, info, value = NULL) {
   if (is.list(v)) v <- unlist(v)
   if (!is.character(v)) return (NULL)
   if (c[['param']] != 'formula') return (unique(Filter(changes, v)))
-  labels <- tryCatch(
-    attr(stats::terms(stats::as.formula(v, env = baseenv())), 'term.labels'),
-    error = function (e) NULL )
+  labels <- formula_model_or_null(v)$labels
   changing_terms(labels[!grepl('^Condition\\(', labels)], changes)
 }
 
@@ -1296,11 +1294,9 @@ resolve_state <- function (out, specs, mspecs, fn, row, supplies = NULL) {
 # name, written in backticks or not (`~ \`Body Site\``).
 formula_one_term <- function (f) {
   if (is.null(f) || !is.character(f) || length(f) != 1L) return (NULL)
-  tt <- tryCatch(stats::terms(stats::as.formula(f, env = baseenv())), error = function (e) NULL)
-  lab <- if (!is.null(tt)) attr(tt, 'term.labels')
-  if (length(lab) != 1L || grepl('|', f, fixed = TRUE) || length(tt) == 3L) return (NULL)
-  term <- tryCatch(str2lang(lab), error = function (e) NULL)
-  if (is.name(term)) as.character(term)
+  if (length(formula_lang(f)) == 3L) return (NULL)
+  tt <- formula_model_or_null(f)
+  if (length(tt$labels) == 1L && identical(tt$variables, tt$columns) && identical(tt$columns, label_name(tt$labels))) tt$columns
 }
 
 
@@ -1413,14 +1409,14 @@ split_outlook <- function (fn, st, info) {
 
   s    <- st$value('split')
   name <- if (is.character(s) && length(s) == 1L && !is.na(s)) s
-  k    <- if (!is.null(name)) info$columns[[name]] else if (is.atomic(s) && length(s) > 1L) data_column(factor(s))
+  k    <- if (!is.null(name)) info$columns[[name]] else if (is.atomic(s) && length(s) > 1L) data_column(sorted_factor(s))
   if (is.null(k)) return (NULL)
   problem <- function (...) list(problem = list(arg = 'split', type = 'data', message = paste0(...)))
   what <- if (is.null(name)) msg_arg('split') else paste0('"', name, '"')
 
   # Each sample's level, where the values are known, and else the levels'
   # numbers of samples.
-  v   <- if (is.null(name)) factor(s) else if (!is.null(info$frame)) factor(info$frame[[name]])
+  v   <- if (is.null(name)) sorted_factor(s) else if (!is.null(info$frame)) sorted_factor(info$frame[[name]])
   lev <- if (!is.null(v)) levels(droplevels(v)) else k$levels[k[['n']] > 0]
   n   <- if (!is.null(v)) length(v) else info$n_samples %||% sum(k[['n']], k$n_missing)
   many <- if (is.null(v) && k$class == 'numeric') k$n_distinct else length(lev)

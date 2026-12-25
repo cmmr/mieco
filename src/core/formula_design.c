@@ -88,13 +88,14 @@ typedef struct {
   const mi_column_t *col;
   const double      *C;        // Its contrasts; NULL: in full, or a number.
   int                n;        // How many columns it has.
+  int                rows;
   const char        *name;
-  const char *const *suffix;   // NULL: a number.
+  const char *const *suffix;   // NULL: one number.
 } part_t;
 
 static double part_value (const part_t *p, int j, int row) {
   const mi_column_t *c = p->col;
-  if (!c->category) return c->x[row];
+  if (!c->category) return c->x[(size_t) j * (size_t) p->rows + (size_t) row];
   int i = c->code[row];
   if (i < 0) return MI_NA_REAL;
   return p->C ? p->C[(size_t) j * (size_t) c->n_levels + (size_t) i] : i == j;
@@ -130,6 +131,17 @@ int mi_model_matrix (const mi_terms_t *t, const mi_model_frame_t *mf, const mi_f
   d->contrasts     = (const char **) mi_alloc((size_t) nv + 1, sizeof(char *));
   for (int v = 0; v < nv; v++) {
     const mi_column_t *c = &mf->col[v];
+    // poly(x, 2)1, poly(x, 2)2
+    if (!c->category && c->p > 1) {
+      suffix[v] = c->suffix ? c->suffix : (const char **) mi_alloc((size_t) c->p, sizeof(char *));
+      for (int j = 0; j < c->p && !c->suffix; j++) {
+        char number[16];
+        snprintf(number, sizeof(number), "%d", j + 1);
+        mi_text_t s = { NULL, 0, 0 };
+        mi_text_adds(&s, number);
+        suffix[v][j] = mi_text_end(&s);
+      }
+    }
     if (!c->category) continue;
     int is_response = v == 0 && t->response;
     if (c->n_levels < 2 && !is_response)
@@ -170,7 +182,9 @@ int mi_model_matrix (const mi_terms_t *t, const mi_model_frame_t *mf, const mi_f
       memset(part, 0, sizeof(*part));
       part->col  = c;
       part->name = t->vars[v].code;
-      part->n    = 1;
+      part->rows = n;
+      part->n    = c->category ? 1 : c->p;
+      if (part->n > 1) part->suffix = suffix[v];
       if (c->category) {
         if (first) { full = 1; first = 0; }
         part->n      = full ? c->n_levels : c->n_levels > 1 ? c->n_levels - 1 : 0;

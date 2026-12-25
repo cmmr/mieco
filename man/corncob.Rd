@@ -33,12 +33,13 @@ total, the sum of the sample's counts over every feature of the
 table (corncob's \code{M}). Features that are zero in every sample get
 \code{NA} results.}
 
-\item{formula}{The abundance model, a one-sided formula over the
-columns of \code{data}, such as \code{~ status + age}, or the same as a
-string (corncob's \code{formula}). Factors (and character or logical
-columns) are coded with treatment contrasts, the first level (in
-sorted order, or a factor's own order) the reference. Fixed
-effects only. \code{NULL} (the default) is \code{~ groups}.}
+\item{formula}{The abundance model, a one-sided formula over the columns of \code{data},
+such as \code{~ status + age}, or the same as a string (corncob's
+\code{formula}). Factors (and character or logical columns) are coded
+with treatment contrasts, the first level (in sorted order, or a
+factor's own order) the reference. Fixed effects only. See
+\link{mieco_formula} for what a formula may hold. \code{NULL} (the default) is
+\code{~ groups}.}
 
 \item{data}{A data frame of sample metadata, with the variables of
 \code{groups} or \code{formula}. Its rows are matched to the samples of

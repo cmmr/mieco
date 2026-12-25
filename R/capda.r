@@ -236,7 +236,7 @@ capda <- function (
   # The groups, as a factor, and the strata.
   des <- test_group_values(groups, data, n, labels, strata)
   grp <- des$groups
-  grp <- if (is.factor(grp)) droplevels(grp) else factor(grp)
+  grp <- if (is.factor(grp)) droplevels(grp) else sorted_factor(grp)
   g   <- nlevels(grp)
 
   if (g < 2)

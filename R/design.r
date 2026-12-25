@@ -8,12 +8,14 @@
 #   model_design()   metadata + formula -> centred design matrices, with the
 #                    rows in the same order as the dist's samples.
 #   design_basis()   orthonormal basis (or, for partial models, the kept
-#                    columns) of a design, with R's qr() rank decisions.
+#                    columns) of a design, with the rank decisions of R's qr().
 #   condition_basis() orthonormal basis of the Condition() columns.
 #   perm_matrix()    checks a `permutations` argument.
 #   match_rows()     which row of a table holds each sample (also envfit()).
 #   perm_ss()        per-column sums of squares, trace(Q' G Q), for the
 #                    observed design and every permutation (C_permanova).
+#
+# The formula, the matrices and their rank are the core's (R/formula.r).
 
 
 
@@ -33,7 +35,7 @@
 #   allow_empty  Whether a formula with no terms to test (only Condition()
 #            terms) is allowed: dbrda() then gives the unconstrained
 #            ordination of the conditioned distances.
-#   env      Where a character `formula`'s variables are looked up.
+#   env      Not used: a formula takes columns of `data` only.
 #
 # Rows of `data` are matched to `labels` by row name; rows for other samples
 # are left out (so their NAs don't matter). Unnamed rows (or an unlabelled
@@ -43,7 +45,9 @@
 #   x            n x p centred model matrix, without the intercept.
 #   assign       Each column of x's term, an index into term_labels.
 #   term_labels  The terms of x.
-#   terms        The terms object of x (for drop.scope()).
+#   terms        The model of x's terms (formula_model()'s list), or NULL.
+#   frame        Its variables' values, named as in x's columns ("`Body
+#                Site`", "factor(year)"): factors and numbers.
 #   z            n x pz centred matrix of the Condition() variables, or NULL.
 #   strata       Integer codes 0 .. n_strata - 1, or NULL.
 #   data         `data`, with rows aligned to the samples.
@@ -51,7 +55,7 @@
 #------------------------------------------------------------------------------
 model_design <- function (
     data, formula = NULL, labels = NULL, n, strata = NULL,
-    allow_empty = FALSE, env = parent.frame(2) ) {
+    allow_empty = FALSE, env = NULL ) {
 
   if (missing(data) || is.null(data))
     stop_input('`data` is required: a data.frame of sample metadata.', arg = 'data')
@@ -102,118 +106,46 @@ model_design <- function (
   if (!is.null(strata)) {
     strata <- strata[idx]
     if (anyNA(strata)) stop_input('`strata` must not contain NAs.', arg = 'strata', class = 'mieco_na_error')  # nocov: na_rule() has left out samples with NA in `strata`
-    strata <- as.integer(factor(strata, exclude = NULL)) - 1L
+    strata <- level_codes(strata)
   }
 
 
   #--------------------------------------------------------
-  # Parse the formula; split off Condition() terms.
+  # The formula; without one, every column but the strata's,
+  # a blocking factor and not a term to test.
   #--------------------------------------------------------
-  if (is.null(formula)) {
-    formula <- ~ .
-    # A strata column is a blocking factor, not a term to test.
-    if (!is.null(strata_col))
-      formula <- stats::as.formula(call('~', call('-', quote(.), as.name(strata_col))))
-  }
-  if (is.character(formula)) {
-    # Parse without evaluating: R 3.6's as.formula('trt') evaluates `trt`.
-    f <- tryCatch(str2lang(formula), error = function (e) NULL)
-    if (!is.call(f) || !identical(f[[1]], as.name('~')))
-      stop_input(
-        '`formula` must be a formula, such as `~ treatment + ph`.',
-        backtick_hint(formula, names(data)), arg = 'formula' )
-    formula <- eval(f)
-    environment(formula) <- env
-  }
-  if (!inherits(formula, 'formula'))
+  if (!is.null(formula) && is.null(formula_text(formula)))
     stop_input('`formula` must be a formula, such as `~ treatment + ph`.', arg = 'formula')
 
-  env <- environment(formula)
-  if (length(formula) == 3) formula <- formula[-2]
-  environment(formula) <- if (is.null(env)) globalenv() else env
+  des <- formula_call(
+    'model_design', formula = formula_text(formula), data = data, allow_empty = as.integer(allow_empty),
+    strata = if (is.null(formula)) strata_col )
 
-  tt <- tryCatch(
-    stats::terms(formula, data = data, specials = 'Condition'),
-    error = function (e) stop_input('Invalid `formula`: ', conditionMessage(e), arg = 'formula') )
-
-  if (attr(tt, 'response') > 0)
-    tt <- stats::delete.response(tt)  # nocov: the response was dropped above
-
-  # Every variable must be a column of `data` (or a constant), so that it
-  # lines up with the samples.
-  vars    <- all.vars(stats::delete.response(tt))
-  missing <- vars[!vars %in% names(data)]
-  missing <- missing[!vapply(missing, function (v) {
-    obj <- get0(v, envir = environment(formula), inherits = TRUE)
-    !is.null(obj) && !is.function(obj) && length(obj) == 1 }, logical(1))]
-  if (length(missing))
-    stop_input('Not found in `data`: ', name_list(missing), backtick_hint(formula, names(data), '.'), arg = 'formula')
-
-  used <- intersect(vars, names(data))
-  na   <- used[vapply(data[used], anyNA, logical(1))]
-  if (length(na))
-    stop_input('Missing values (NA) in `data` column', if (length(na) > 1) 's', ': ',
-         name_list(na), arg = 'data', columns = na, class = 'mieco_na_error')
-
-  inf <- used[vapply(data[used], function (v) is.numeric(v) && !all(is.finite(v)), logical(1))]
-  if (length(inf))
-    stop_input('Infinite values in `data` column', if (length(inf) > 1) 's', ': ',
-         name_list(inf), arg = 'formula')
-
-  term_labels <- attr(tt, 'term.labels')
-  cond_vars   <- attr(tt, 'specials')$Condition  # rows of attr(tt, 'factors')
-  cond_terms  <- integer(0)
-  z           <- NULL
-
-  if (length(cond_vars)) {
-
-    fac        <- attr(tt, 'factors')
-    cond_terms <- which(colSums(fac[cond_vars, , drop = FALSE] != 0) > 0)
-
-    if (any(colSums(fac[, cond_terms, drop = FALSE] != 0) > 1))
-      stop_input('Condition() terms cannot be part of an interaction.', arg = 'formula')
-
-    # Condition(a + b, c) -> ~ a + b + c
-    vlist <- as.list(attr(tt, 'variables'))[-1]
-    args  <- unlist(lapply(vlist[cond_vars], function (v) as.list(v)[-1]), recursive = FALSE)
-    rhs   <- Reduce(function (a, b) call('+', a, b), args)
-    zf    <- stats::as.formula(call('~', rhs), env = environment(formula))
-    z     <- centred_model_matrix(stats::terms(zf, data = data), data)$x
-
-    if (ncol(z) == 0) z <- NULL
+  cols <- function (x) {
+    if (is.null(x)) return (NULL)
+    attributes(x) <- list(dim = dim(x), dimnames = list(rownames(data), colnames(x)))
+    x
   }
 
-  if (length(cond_terms) == length(term_labels)) {
-
-    if (!allow_empty)
-      stop_input('`formula` has no terms to test.', arg = 'formula')
-
-    # Only conditions: nothing to constrain.
-    return (list(
-      x           = matrix(0, nrow(data), 0, dimnames = list(rownames(data), NULL)),
-      assign      = integer(0),
-      term_labels = character(0),
-      terms       = NULL,
-      z           = z,
-      strata      = strata,
-      data        = data,
-      idx         = idx ))
-  }
-
-  xt <- if (length(cond_terms)) stats::drop.terms(tt, cond_terms) else tt
-  attr(xt, 'specials') <- NULL
-
-  mm <- centred_model_matrix(xt, data)
-
+  # (Only conditions: nothing to constrain.)
   list(
-    x           = mm$x,
-    assign      = mm$assign,
-    term_labels = attr(xt, 'term.labels'),
-    terms       = xt,
-    z           = z,
+    x           = cols(des$x),
+    assign      = attr(des$x, 'assign'),
+    term_labels = des$term_labels,
+    terms       = if (length(des$term_labels)) des$terms,
+    frame       = if (length(des$term_labels)) stats::setNames(des$frame, des$terms$rows),
+    z           = cols(des$z),
     strata      = strata,
     data        = data,
     idx         = idx )
+}
+
+
+# The strata of a permutation as codes 0, 1, ..., in the order of their
+# sorted values (text by code point, a factor by its levels).
+level_codes <- function (x) {
+  attributes(x) <- attributes(x)[c('levels', 'class')[c('levels', 'class') %in% names(attributes(x))]]
+  formula_call('level_codes', x = x)$codes
 }
 
 
@@ -231,50 +163,10 @@ model_design <- function (
 match_rows <- function (
     labels, n, names, n_rows, ref = '`dm`', what = '`data`', unit = 'row' ) {
 
-  named <- !is.null(labels) && !is.null(names)
-  if (named && all(grepl("^[0-9]+$", names)))
-    named <- all(labels %in% names)
-
-  # The argument at fault, for the error's `arg` field: `what` without its
-  # backticks, when it is one name.
-  arg <- if (grepl('^`[A-Za-z_.][A-Za-z0-9_.]*`$', what)) gsub('`', '', what, fixed = TRUE)
-
-  if (named) {
-
-    if (anyDuplicated(labels))
-      stop_input(
-        ref, ' has duplicate sample names, so ', what, ' cannot be matched to them.',
-        arg = arg, samples = unique(labels[duplicated(labels)]), class = 'mieco_match_error' )
-    if (anyDuplicated(names))
-      stop_input(
-        what, ' has duplicate ', unit, ' names: ', name_list(unique(names[duplicated(names)])), '.',
-        arg = arg, class = 'mieco_match_error' )
-
-    idx <- match(labels, names)
-
-    if (anyNA(idx)) {
-      miss <- labels[is.na(idx)]
-      stop_input(
-        sprintf('%d sample%s in %s %s no %s in %s: %s',
-          length(miss), if (length(miss) == 1) '' else 's', ref,
-          if (length(miss) == 1) 'has' else 'have', unit, what, name_list(miss) ),
-        arg = arg, samples = miss, class = 'mieco_match_error' )
-    }
-
-    return (idx)
-  }
-
-  if (n_rows != n)
-    stop_input(
-      sprintf('%s has %d %s%s, but %s has %d sample%s.', what, n_rows, unit,
-              if (n_rows == 1) '' else 's', ref, n, if (n == 1) '' else 's'),
-      if (!is.null(labels) && unit == 'value')
-        sprintf('\nName the values of %s to match them to the samples by name.', what)
-      else if (!is.null(labels))
-        sprintf('\nGive %s %s names to match its %ss to the samples by name.', what, unit, unit),
-      arg = arg, class = 'mieco_match_error' )
-
-  seq_len(n)
+  text <- function (x) if (!is.null(x)) as.character(x)
+  formula_call(
+    'match_rows', labels = text(labels), n = as.integer(n), names = text(names), n_rows = as.integer(n_rows),
+    ref = ref, what = what, unit = unit )$rows
 }
 
 
@@ -1100,29 +992,6 @@ na_input_subset <- function (s, kept) {
 }
 
 
-# Model matrix without its intercept, with each column centred.
-centred_model_matrix <- function (tt, data) {
-
-  mf <- stats::model.frame(tt, data, na.action = stats::na.fail)
-  one <- vapply(mf, function (v) is.null(dim(v)) && !is.numeric(v) && nlevels(as.factor(v)) < 2L, NA)
-  if (any(one))
-    stop_input(
-      'The model needs categories to compare, and ', name_list(names(mf)[one]), if (sum(one) == 1L) ' has' else ' have',
-      ' only one.', arg = 'data', columns = intersect(names(mf)[one], names(data)) )
-  mm <- stats::model.matrix(tt, mf)
-
-  assign <- attr(mm, 'assign')
-  keep   <- assign > 0
-  x      <- mm[, keep, drop = FALSE]
-  assign <- assign[keep]
-
-  x <- x - rep(colMeans(x), each = nrow(x))
-  attributes(x) <- list(dim = dim(x), dimnames = list(rownames(data), colnames(x)))
-
-  list(x = x, assign = assign)
-}
-
-
 # 'a', 'b', 'c', ... for error messages.
 name_list <- function (x, max = 5) {
   x <- paste0("'", x, "'")
@@ -1136,13 +1005,12 @@ name_list <- function (x, max = 5) {
 # Orthonormal, centred basis of the Condition() columns z, using qr()'s rank
 # decision. Returns an n x rank matrix, or NULL.
 #------------------------------------------------------------------------------
-condition_basis <- function (z, tol = 1e-7) {
+condition_basis <- function (z) {
   if (is.null(z) || ncol(z) == 0) return(NULL)
-  qz   <- la_qr(z, tol)
-  rank <- qz$rank
-  if (rank == 0) return(NULL)
-  q <- la_qr_q(qz)
-  attr(q, 'z') <- z[, qz$pivot[seq_len(rank)], drop = FALSE]
+  b <- formula_call('basis', z = la_mat(z), n = nrow(z))$z
+  if (b$rank == 0) return(NULL)
+  q <- b$cols
+  attr(q, 'z') <- z[, b$keep, drop = FALSE]
   q
 }
 
@@ -1161,30 +1029,12 @@ condition_basis <- function (z, tol = 1e-7) {
 #
 # Returns list(cols, keep (indices into x's columns), rank).
 #------------------------------------------------------------------------------
-design_basis <- function (x, qz = NULL, tol = 1e-7) {
-
-  n <- nrow(x)
-
+design_basis <- function (x, qz = NULL) {
   if (ncol(x) == 0)
-    return(list(cols = matrix(0, n, 0), keep = integer(0), rank = 0L))
-
-  if (is.null(qz)) {
-    qx   <- la_qr(x, tol)
-    rank <- qx$rank
-    keep <- qx$pivot[seq_len(rank)]
-    cols <- la_qr_q(qx)
-  }
-  else {
-    zk   <- attr(qz, 'z')
-    pz   <- ncol(zk)
-    qx   <- la_qr(cbind(zk, x), tol)
-    rank <- qx$rank - pz
-    keep <- qx$pivot[pz + seq_len(rank)] - pz
-    cols <- x[, keep, drop = FALSE]
-  }
-
-  colnames(cols) <- colnames(x)[keep]
-  list(cols = cols, keep = keep, rank = rank)
+    return(list(cols = matrix(0, nrow(x), 0), keep = integer(0), rank = 0L))
+  b <- formula_call('basis', x = la_mat(x), z = if (!is.null(qz)) la_mat(attr(qz, 'z')), n = nrow(x))$x
+  colnames(b$cols) <- colnames(x)[b$keep]
+  b
 }
 
 
@@ -1300,7 +1150,7 @@ check_whole_plots <- function (vars, plots, arg, labels = NULL, tip = NULL) {
 #------------------------------------------------------------------------------
 plot_perms <- function (plots, n_perm, seed) {
 
-  code <- as.integer(factor(plots, exclude = NULL))
+  code <- as.integer(sorted_factor(plots, exclude = NULL))
   size <- tabulate(code)
   if (length(size) < 2L)
     stop_input('`plots` must have at least two plots to permute.', arg = 'plots')

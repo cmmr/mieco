@@ -694,7 +694,7 @@ sa_input <- function (env, integer = FALSE) {
     src <- if (!is.null(data) && is.character(groups) && length(groups) == 1 &&
                !is.na(groups) && groups %in% names(data)) groups
     g <- per_sample(groups, 'groups', data, idx, labels, n, ref = '`counts`')
-    f <- if (is.factor(g)) droplevels(g) else factor(g)
+    f <- if (is.factor(g)) droplevels(g) else sorted_factor(g)
     if (nlevels(f) == 0)
       # nocov start: na_rule() stops when every sample's group is NA
       stop_input(

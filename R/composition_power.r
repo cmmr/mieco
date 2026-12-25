@@ -348,7 +348,7 @@ composition_xmcupo_r <- function (pis, xsc) {
 # taxa), as Xmcupo.sevsample() (replace = FALSE) or with the zero
 # replacement of Xmcupo.statistics.Hnull.Ha() (replace = TRUE).
 composition_xmcupo <- function (counts, groups, replace = FALSE) {
-  g <- factor(groups)
+  g <- sorted_factor(groups)
   X <- as.matrix(counts)
   storage.mode(X) <- 'double'
   dimnames(X) <- NULL

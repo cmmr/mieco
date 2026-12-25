@@ -28,6 +28,8 @@
 #'        `splines::ns()` included. Random effects in lme4's syntax, as
 #'        [alpha_lm()] takes them, become mgcv's random-effect smooths (see
 #'        "Random effects" below). `mgcv::s()` may be written for `s()`.
+#'        This formula is mgcv's, not one of [mieco_formula]'s: R evaluates
+#'        it, so it may also hold `offset()` and any function of R's.
 #'        `NULL` (the default) is the model of `groups` alone.
 #'
 #' @param groups  One variable, as the whole model: the name of a column of

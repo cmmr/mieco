@@ -276,8 +276,8 @@ principal_response_curves <- function (
     v
   }
 
-  trt <- droplevels(as.factor(value(treatment, 'treatment')))
-  tim <- droplevels(as.factor(value(time, 'time')))
+  trt <- droplevels(sorted_factor(value(treatment, 'treatment')))
+  tim <- droplevels(sorted_factor(value(time, 'time')))
 
   if (is.null(control)) {
     control <- levels(trt)[[1]]
@@ -459,7 +459,7 @@ prc_test <- function (
   n <- length(trt)
 
   # Conditions: time; constraints: each non-control cell.
-  z <- if (nlevels(tim) > 1) stats::model.matrix(~ tim)[, -1, drop = FALSE] else NULL
+  z <- if (nlevels(tim) > 1) treatment_columns(as.integer(tim), nlevels(tim)) else NULL
   if (!is.null(z)) z <- z - rep(colMeans(z), each = n)
 
   cells <- interaction(trt, tim, drop = TRUE, lex.order = TRUE, sep = '\r')
@@ -525,7 +525,7 @@ prc_test <- function (
 # keeping its time points, and `trt`, one treatment. Returns perm_matrix()'s list.
 prc_plot_perms <- function (plots, tim, n_perm, seed, trt = NULL) {
 
-  pf <- as.factor(plots)
+  pf <- sorted_factor(plots)
   np <- nlevels(pf)
   nt <- nlevels(tim)
   n  <- length(pf)

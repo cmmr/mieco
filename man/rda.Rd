@@ -27,17 +27,17 @@ such as \code{counts ~ treatment}, in place of \code{counts} and \code{formula};
 the metadata may then be given second, as in
 \code{rda(counts ~ treatment, meta)}.}
 
-\item{formula}{Instead of \code{groups}, for models of several variables: a
-one-sided formula naming the variables in \code{data} that constrain the
-ordination, such as \code{~ treatment + ph}. Factors, numeric
-covariates, and interactions are all allowed. Wrap variables in
-\code{Condition()} to remove their effect first (partial RDA), as in
-\code{vegan::rda()}: \code{~ treatment + Condition(site)}. With only
-\code{Condition()} terms, the result is the PCA of the table after
-removing their effect. A left-hand side, if given, is ignored.
-Default: \code{NULL}.
-As the second argument, one variable is also accepted (a column
-name of \code{data}, or one value per sample): the same as \code{groups}.}
+\item{formula}{Instead of \code{groups}, for models of several variables: a one-sided
+formula naming the variables in \code{data} that constrain the
+ordination, such as \code{~ treatment + ph}. Factors, numeric covariates,
+and interactions are all allowed. Wrap variables in \code{Condition()} to
+remove their effect first (partial RDA), as in \code{vegan::rda()}:
+\code{~ treatment + Condition(site)}. With only \code{Condition()} terms, the
+result is the PCA of the table after removing their effect. A
+left-hand side, if given, is ignored. See \link{mieco_formula} for what a
+formula may hold. Default: \code{NULL}.
+As the second argument, one variable is also accepted (a column name
+of \code{data}, or one value per sample): the same as \code{groups}.}
 
 \item{data}{Sample metadata: a data frame with one row per sample,
 holding the columns named in \code{groups} or \code{formula}. Rows are

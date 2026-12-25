@@ -25,12 +25,12 @@
 #'        are all accepted: each sample's scale cancels out of the log
 #'        ratios.
 #'
-#' @param formula  The model, a one-sided formula over the columns of
-#'        `data`, such as `~ status + age`, or the same as a string. Every
-#'        factor (and character or logical column) is coded with treatment
-#'        contrasts, its first level (in sorted order, or a factor's own
-#'        order) the reference. The model must have an intercept. `NULL`
-#'        (the default) is `~ groups`.
+#' @param formula  The model, a one-sided formula over the columns of `data`, such as
+#'        `~ status + age`, or the same as a string. Every factor (and
+#'        character or logical column) is coded with treatment contrasts, its
+#'        first level (in sorted order, or a factor's own order) the
+#'        reference. The model must have an intercept. See [mieco_formula] for
+#'        what a formula may hold. `NULL` (the default) is `~ groups`.
 #'
 #' @param groups  One variable, as the whole model `~ groups`: the name of a
 #'        column of `data`, or a vector with one value per sample. Not used

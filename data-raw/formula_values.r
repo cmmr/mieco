@@ -17,7 +17,7 @@ some <- function (group, k) {
 take <- c(
   some('terms-basic', 5), some('terms-interaction', 5), some('terms-nesting', 6), some('terms-power', 6), some('terms-minus', 7),
   some('terms-intercept', 9), some('terms-response', 5), some('terms-offset', 5), some('terms-special', 8), some('terms-labels', 15),
-  some('terms-arithmetic', 44), some('terms-keep_order', 2), some('random-terms', 8), some('error', 40), 'error-dot', some('outside', 27),
+  some('terms-arithmetic', 44), some('terms-keep_order', 2), some('random-terms', 8), some('error', 40), 'error-dot', some('outside', 40), some('function', 100),
   some('design-full_or_contrasts', 16), some('design-columns', 24), some('design-missing-omit', 6), some('design-missing-pass', 6),
   some('design-missing-fail', 2), some('design-contr.sum', 2), some('design-contr.helmert', 2), some('design-contr.SAS', 2) )
 stopifnot(!anyDuplicated(take))

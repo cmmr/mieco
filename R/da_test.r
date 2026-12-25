@@ -273,11 +273,11 @@ da_zeros <- function (env) {
 #'        'sex'))` is the model `~ status + age + sex`, with `status` the
 #'        term of interest. Default: `NULL`.
 #'
-#' @param formula  Instead of `given`, for a model with interactions,
-#'        transformed variables or random effects: a one-sided formula over
-#'        the columns of `data`, such as `~ status * age`. Give it by name.
-#'        A group method takes a formula of one variable, `~ status`, as
-#'        `groups = "status"`. Default: `NULL`.
+#' @param formula  Instead of `given`, for a model with interactions, transformed
+#'        variables or random effects: a one-sided formula over the columns of
+#'        `data`, such as `~ status * age`. See [mieco_formula] for what a
+#'        formula may hold. Give it by name. A group method takes a formula of
+#'        one variable, `~ status`, as `groups = "status"`. Default: `NULL`.
 #'
 #' @param ...   Further arguments for the method's function, such as
 #'        `margin`, `alpha`, `p_adjust`, `cpus`, `contrast` ([da_ttest()],
@@ -483,23 +483,22 @@ da_formula_groups <- function (formula, id, models = '`da_lm` or `ancombc2`', co
   if (!inherits(formula, 'formula'))
     stop_input('`formula` must be a formula, such as `~ status`.', arg = 'formula')
 
-  tt  <- stats::terms(formula)
-  lab <- attr(tt, 'term.labels')
+  tt  <- formula_model_or_null(formula)
+  lab <- tt$labels
   if (length(formula) == 3L) lab <- c(all.vars(formula[[2L]]), lab)
 
-  if (length(lab) != 1L)
+  if (!is.null(tt) && length(lab) != 1L)
     stop_input(
       '`', id, '` compares one grouping; use a model method such as ',
       models, ' for `formula` (', length(lab), ' terms).', arg = id )
   # The term as a name: a column whose name needs backticks, such as
   # ~ `Body Site`, is one variable too.
-  term <- tryCatch(str2lang(lab), error = function (e) NULL)
-  if (!is.name(term) || !identical(all.vars(tt), as.character(term)))
+  if (is.null(tt) || !identical(tt$variables, label_name(tt$labels)) || !identical(tt$columns, tt$variables))
     stop_input(
       '`formula` for `', id, '` must be a single variable of `data`, such ',
       'as `~ status`.', arg = 'formula' )
 
-  as.character(term)
+  tt$columns
 }
 
 

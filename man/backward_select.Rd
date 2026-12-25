@@ -24,11 +24,12 @@ per sample and a column per metric. Samples are matched to \code{data}
 by name when both have names, else by position. Each metric gets a
 selection of its own, on its samples with a finite value.}
 
-\item{formula}{The full model, a one-sided formula over the columns of
-\code{data} (or the same as a string), as \code{\link[=alpha_lm]{alpha_lm()}}'s: terms,
-interactions (\code{~ diet * age}), natural splines
-(\code{splines::ns(day, 3)}), and at most one random term: a random
-intercept such as \code{(1 | subject)}, or random slopes such as \code{(day | subject)} or \code{(day || subject)}.}
+\item{formula}{The full model, a one-sided formula over the columns of \code{data} (or
+the same as a string), as \code{\link[=alpha_lm]{alpha_lm()}}'s: terms, interactions
+(\code{~ diet * age}), natural splines (\code{splines::ns(day, 3)}), and at
+most one random term: a random intercept such as \code{(1 | subject)}, or
+random slopes such as \code{(day | subject)} or \code{(day || subject)}. See
+\link{mieco_formula} for what a formula may hold.}
 
 \item{data}{A data frame of sample metadata, with a row per sample,
 holding the variables of \code{formula}. Its rows are matched to the

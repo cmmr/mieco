@@ -698,8 +698,7 @@ alpha_power_draws <- function (v, g, size, s, n_draws, id, seed, cpus) {
     alpha_ttest    = da_ttest_values(.Call(C_da_tests, V, 1L, 0L, 0, codes, 2L, cpus), FALSE, 0.95)$p,
     alpha_kruskal  = kw_stat(.Call(C_alpha_ranks, V, codes, G, cpus))$p,
     alpha_lm       = {
-      dX  <- stats::model.matrix(~ f, data.frame(f = factor(codes, levels = seq_len(G))))
-      attributes(dX) <- list(dim = dim(dX))
+      dX  <- cbind(1, treatment_columns(codes, G))
       fit <- .Call(C_alpha_lm, dX, V, 1e-7, cpus)
       dfres <- as.double(fit$n - fit$rank)
       dfres[!(dfres > 0)] <- NaN
@@ -741,7 +740,7 @@ power_n_draws <- function (v) {
 power_groups <- function (g) {
   if (!(is.factor(g) || is.character(g) || is.logical(g)))
     stop_input('`groups` must be categorical: a factor, character, or logical vector.', arg = 'groups')
-  g <- droplevels(factor(g, exclude = NULL))
+  g <- droplevels(sorted_factor(g, exclude = NULL))
   if (nlevels(g) < 2L)
     stop_input('`groups` must have at least two different values.', arg = 'groups')
   g

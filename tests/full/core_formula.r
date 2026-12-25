@@ -1,8 +1,8 @@
 # Shared by both tiers' test-core_formula.r: the core's model formulas
-# (src/core/formula.h), through the test-only C_core_formula, and the vectors
+# (src/core/formula.h), through the test-only C_formula, and the vectors
 # of plans/formula_spec.md that say what they must give.
 
-core_formula <- function (what, ...) .Call(C_core_formula, what, list(...))
+core_formula <- function (what, ...) .Call(C_formula, what, list(...))
 
 # tests/full/expected/formula_spec.json, with its frames as data frames.
 formula_spec <- function (file = '../expected/formula_spec.json') {
@@ -80,9 +80,13 @@ differs_matrix <- function (now, want, tol, group, x = 'x', columns = 'columns')
 # All else is copies and products.
 poly_tol <- function (contrasts) if ('contr.poly' %in% strs(contrasts)) 1e-12 else 0
 
-differs_design <- function (now, want, group = 'design') {
+# Nor are its functions' columns (section 5.5): to 1e-12 too.
+differs_design <- function (now, want, group = 'design', functions = FALSE) {
   ctr <- attr(now$design, 'contrasts')
-  c(differs_matrix(now$design, want, poly_tol(want$contrasts), if (poly_tol(want$contrasts)) 'polynomials' else group),
+  tol <- poly_tol(want$contrasts)
+  if (tol) group <- 'polynomials'
+  if (functions) { tol <- 1e-12; group <- 'functions' }
+  c(differs_matrix(now$design, want, tol, group),
     differs('contrasts', ctr, if (!is.null(want$contrasts)) lapply(want$contrasts, `[[`, 1L)),
     differs('rows', now$rows, ints(want$rows)))
 }
@@ -102,12 +106,14 @@ check_case <- function (k, frames) {
   args   <- case_args(k, frames)
   design <- !is.null(k$design) || identical(k$error$stage, 'design')
   now    <- do.call(core_formula, c(if (design) 'design' else 'terms', args))
-  if (!is.null(k$outside)) return (differs('stage', now$error$stage, 'outside'))
+  # (`terms`: a function of the core's, but its `knots` a variable.)
+  if (!is.null(k$outside)) return (if (!isTRUE(now$error$stage == 'terms')) differs('stage', now$error$stage, 'outside'))
   if (!is.null(k$error)) return (c(
     differs('stage', now$error$stage, k$error$stage),
-    if (k$error$stage != 'parse') differs('message', now$error$message, k$error$r) ))
+    # (Its functions' errors are in the core's own words.)
+    if (k$error$stage != 'parse' && is.null(k$functions)) differs('message', now$error$message, k$error$r) ))
   if (!is.null(now$error)) return (paste('error:', now$error$message))
-  c(differs_terms(now$terms, k$terms), if (!is.null(k$design)) differs_design(now, k$design))
+  c(differs_terms(now$terms, k$terms), if (!is.null(k$design)) differs_design(now, k$design, functions = isTRUE(k$functions)))
 }
 
 check_name <- function (k) {
@@ -130,23 +136,13 @@ check_drop <- function (k) {
   c(differs('left', now$text, k$left), differs_terms(now$terms, k$terms))
 }
 
-check_new_data <- function (k) {
-  now <- core_formula('design', formula = k$formula, data = spec_frame(k$new), na = 'pass', xlevels = lapply(k$xlevels, strs))
+check_new_data <- function (k, frames) {
+  fit <- if (isTRUE(k$functions)) core_formula('design', formula = k$formula, data = frames[[k$frame]])$fit
+  now <- core_formula('design', formula = k$formula, data = spec_frame(k$new), na = 'pass', xlevels = lapply(k$xlevels, strs), fit = fit)
   if (!is.null(k$error)) return (differs('message', now$error$message, k$error$r))
   if (!is.null(now$error)) return (paste('error:', now$error$message))
-  differs_design(now, k$design, 'new data')
+  differs_design(now, k$design, 'new data', isTRUE(k$functions))
 }
-
-# Where R stops with an error of its own, the core has the message that the
-# specification proposes (section 11, question 8).
-CONDITION_HERE <- '`formula` can\'t have `Condition()` terms here: add the variable as a term, to adjust for it.'
-RANDOM_HERE    <- '`formula` can\'t have random effects such as `(1 | b)` here.'
-OWN_WORDS <- c(
-  `model_design-main-23` = '`Condition()` can\'t be taken out of a formula.', `model_design-main-47` = RANDOM_HERE,
-  `da_design-main-24`    = CONDITION_HERE,                                    `da_design-main-26`    = RANDOM_HERE,
-  # R's parser says where it stopped, in these two.
-  `schema_model-text-05` = '`formula` is not a formula. In a formula, write a column whose name is not syntactic in backticks, such as ~ `Body Site`.',
-  `schema_model-text-07` = '`formula` is not a formula.' )
 
 # The metadata of the schema_model cases.
 SCHEMA_DATA <- data.frame(a = 'u', x = 1, `Body Site` = 'v', `Age (yr)` = 2, check.names = FALSE, stringsAsFactors = FALSE)
@@ -163,13 +159,11 @@ check_mieco <- function (k, frames) {
   want <- k$result
 
   if (!is.null(k$error)) {
-    own <- k$id %in% names(OWN_WORDS)
     return (c(
-      differs('message', now$error$message, if (own) OWN_WORDS[[k$id]] else k$error$message),
-      if (!own || k$fn == 'schema_model') c(
-        differs('class', now$error$class, k$error$class),
-        differs('arg',   now$error$arg,   k$error$arg),
-        differs('columns', now$error$columns, if (!is.null(k$error$columns)) strs(k$error$columns)) )))
+      differs('message', now$error$message, k$error$message),
+      differs('class', now$error$class, k$error$class),
+      differs('arg',   now$error$arg,   k$error$arg),
+      differs('columns', now$error$columns, if (!is.null(k$error$columns)) strs(k$error$columns)) ))
   }
   if (!is.null(now$error)) return (paste('error:', now$error$message))
 

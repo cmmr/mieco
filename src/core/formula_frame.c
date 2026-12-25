@@ -8,25 +8,36 @@
 // see formula.h.
 
 #include "formula.h"
+#include "select.h"
 
 
 //======================================================
 // A data frame's node: a list of columns with `names`,
 // or NULL.
 //======================================================
+
+// A column with one number, text or logical value per row. Others (lists,
+// tables, objects of the binding's) may stand in `data` as long as no
+// formula names them.
+int mi_data_flat (const mi_node *x) {
+  return !mi_node_attr(x, "dim") &&
+         (x->type == MI_T_DOUBLE || x->type == MI_T_INTEGER || x->type == MI_T_LOGICAL || x->type == MI_T_STRING);
+}
+
 void mi_data_dim (const mi_node *data, int *n, int *p) {
   *n = -1;
   *p = 0;
   if (!data || data->type != MI_T_LIST || data->n > INT_MAX) return;
   *p = (int) data->n;
-  if (*p) {
-    size_t m = data->v.list[0]->n;
-    const mi_node *dim = mi_node_attr(data->v.list[0], "dim");
-    if (dim && dim->type == MI_T_INTEGER && dim->n) m = (size_t) dim->v.i[0];
-    *n = m <= INT_MAX ? (int) m : -1;
+  // Its first column that has a value per row (not a list, or a table).
+  for (int k = 0; k < *p; k++) {
+    const mi_node *x = data->v.list[k];
+    if (mi_data_matrix(x)) { *n = mi_node_attr(x, "dim")->v.i[0]; return; }
+    if (!mi_data_flat(x)) continue;
+    *n = x->n <= INT_MAX ? (int) x->n : -1;
     return;
   }
-  // Without columns, its row names; R's short form of 1 .. n is c(NA, -n).
+  // Without one, its row names; R's short form of 1 .. n is c(NA, -n).
   const mi_node *rn = mi_node_attr(data, "row.names");
   *n = !rn ? 0 : rn->type == MI_T_INTEGER && rn->n == 2 && rn->v.i[0] == MI_NA_INT ? abs(rn->v.i[1]) : (int) rn->n;
 }
@@ -38,6 +49,13 @@ const char *mi_data_name (const mi_node *data, int k) {
 
 const mi_node *mi_data_column (const mi_node *data, const char *name) {
   return data ? mi_node_get(data, name) : NULL;
+}
+
+// A matrix of numbers as a column of `data`: its number of columns, or 0.
+int mi_data_matrix (const mi_node *x) {
+  const mi_node *dim = mi_node_attr(x, "dim");
+  if (!dim || dim->type != MI_T_INTEGER || dim->n != 2 || mi_node_attr(x, "levels")) return 0;
+  return x->type == MI_T_DOUBLE || x->type == MI_T_INTEGER || x->type == MI_T_LOGICAL ? dim->v.i[1] : 0;
 }
 
 static const char *join (const char *a, const char *b, const char *c) {
@@ -115,7 +133,7 @@ static const char *value_text (const mi_node *x, int r) {
     if (i < 1 || (size_t) i > levels->n) return NULL;
     return levels->v.s[i - 1] ? levels->v.s[i - 1] : "NA";
   }
-  // spec: how a number is matched is not said: here, by its text (3.3).
+  // A number is matched by its text, as in R.
   double v = x->type == MI_T_DOUBLE ? x->v.d[r] : x->v.i[r] == MI_NA_INT ? MI_NA_REAL : x->v.i[r];
   if (mi_isnan(v)) return NULL;
   mi_expr_t *e = mi_expr_new(MI_E_NUMBER, NULL, NULL);
@@ -123,33 +141,45 @@ static const char *value_text (const mi_node *x, int r) {
   return join(v < 0 ? "-" : "", mi_expr_text(e, 0), "");
 }
 
-static int fit_levels (const mi_node *x, const char *name, const mi_node *levels, const mi_formula_opts_t *o, int n,
-                       mi_column_t *col, mi_formula_err_t *err) {
-  mi_names_t lev = { NULL, 0, 0 }, unknown = { NULL, 0, 0 };
+// A value that the fit did not have gets the code UNKNOWN: an error if its
+// row is one of the frame's (new_levels()).
+#define UNKNOWN (-2)
+
+static void fit_levels (const mi_node *x, const mi_node *levels, const mi_formula_opts_t *o, int n, mi_column_t *col) {
+  mi_names_t lev = { NULL, 0, 0 };
   for (size_t k = 0; k < levels->n; k++) mi_names_add(&lev, levels->v.s[k] ? levels->v.s[k] : "NA");
   int *code = (int *) mi_alloc((size_t) n + 1, sizeof(int));
   for (int k = 0; k < n; k++) {
     const char *v = value_text(x, row_of(o, k));
     code[k] = v ? mi_names_find(&lev, v) : -1;
-    if (v && code[k] < 0) mi_names_add(&unknown, v);
-  }
-  if (unknown.n) {
-    qsort((void *) unknown.s, (size_t) unknown.n, sizeof(char *), cmp_text);
-    mi_text_t t = { NULL, 0, 0 };
-    mi_text_adds(&t, "factor ");
-    mi_text_adds(&t, name);
-    mi_text_adds(&t, " has new levels ");
-    for (int k = 0; k < unknown.n; k++) { if (k) mi_text_adds(&t, ", "); mi_text_adds(&t, unknown.s[k]); }
-    return mi_formula_fail(err, MI_F_DATA, "data", mi_text_end(&t));
+    if (v && code[k] < 0) code[k] = UNKNOWN;
   }
   col->category = 1;
   col->code     = code;
   col->levels   = lev.s;
   col->n_levels = lev.n;
-  // spec: whether a fit's ordered factor stays one when the new values are
-  // text is not said: here it is what the new column is.
+  // As in R, an ordered factor of the fit is one here only when the new
+  // column is.
   col->ordered  = mi_node_inherits(x, "ordered");
-  return MI_F_OK;
+}
+
+// The error of a column's values, in the rows `keep`, that the fit did not
+// have (`keep` NULL: all).
+static int new_levels (const mi_node *x, const char *name, const mi_column_t *c, const int *keep, int n,
+                       const mi_formula_opts_t *o, mi_formula_err_t *err) {
+  mi_names_t unknown = { NULL, 0, 0 };
+  for (int k = 0; k < n; k++) {
+    int at = keep ? keep[k] : k;
+    if (c->code[at] == UNKNOWN) mi_names_add(&unknown, value_text(x, row_of(o, at)));
+  }
+  if (!unknown.n) return MI_F_OK;
+  qsort((void *) unknown.s, (size_t) unknown.n, sizeof(char *), cmp_text);
+  mi_text_t t = { NULL, 0, 0 };
+  mi_text_adds(&t, "factor ");
+  mi_text_adds(&t, name);
+  mi_text_adds(&t, " has new levels ");
+  for (int k = 0; k < unknown.n; k++) { if (k) mi_text_adds(&t, ", "); mi_text_adds(&t, unknown.s[k]); }
+  return mi_formula_fail(err, MI_F_DATA, "data", mi_text_end(&t));
 }
 
 int mi_column_read (const mi_node *x, const char *name, const mi_formula_opts_t *opts,
@@ -160,16 +190,39 @@ int mi_column_read (const mi_node *x, const char *name, const mi_formula_opts_t 
   int n = o->rows ? o->n_rows : (int) x->n;
   memset(col, 0, sizeof(*col));
 
-  // spec: matrix columns, which R has, are left out there (5.1).
   const mi_node *levels = mi_node_attr(x, "levels");
-  if (mi_node_attr(x, "dim") || (x->type != MI_T_DOUBLE && x->type != MI_T_INTEGER && x->type != MI_T_LOGICAL && x->type != MI_T_STRING))
+
+  // A matrix: its columns, by their names or numbers.
+  int p = mi_data_matrix(x);
+  if (p) {
+    int            rows  = mi_node_attr(x, "dim")->v.i[0];
+    const mi_node *names = mi_node_attr(x, "dimnames");
+    names = names && names->type == MI_T_LIST && names->n == 2 && names->v.list[1]->type == MI_T_STRING ? names->v.list[1] : NULL;
+    if (!o->rows) n = rows;
+    double *all = (double *) mi_alloc((size_t) n * (size_t) p + 1, sizeof(double));
+    for (int j = 0; j < p; j++) {
+      mi_node one = *x;
+      one.n = (size_t) rows;
+      if (x->type == MI_T_DOUBLE) one.v.d = x->v.d + (size_t) j * (size_t) rows; else one.v.i = x->v.i + (size_t) j * (size_t) rows;
+      memcpy(all + (size_t) j * (size_t) n, numbers_of(&one, o, n), (size_t) n * sizeof(double));
+    }
+    col->x = all;
+    col->p = p;
+    if (names) col->suffix = names->v.s;
+    return MI_F_OK;
+  }
+  if (!mi_data_flat(x))
     return mi_formula_fail(err, MI_F_DATA, "data", join("Column '", name, "' of `data` must have one number, text or logical value per row."));
 
   const mi_node *fit = o->xlevels ? mi_node_get(o->xlevels, name) : NULL;
-  if (fit && fit->type == MI_T_STRING) return fit_levels(x, name, fit, o, n, col, err);
+  if (fit && fit->type == MI_T_STRING) {
+    fit_levels(x, fit, o, n, col);
+    return MI_F_OK;
+  }
 
   if (x->type == MI_T_DOUBLE || (x->type == MI_T_INTEGER && !levels)) {
     col->x = numbers_of(x, o, n);
+    col->p = 1;
     return MI_F_OK;
   }
 
@@ -221,7 +274,24 @@ static double power (double x, double y) {
   return pow(x, y);
 }
 
-static double calculate (int op, double x, double y) {
+// x %% y, with the sign of y, and x %/% y: a pair, such that x is
+// y * (x %/% y) + x %% y (section 5.4).
+static double remainder_of (double x, double y) {
+  if (y == 0 || !mi_isfinite(x)) return NAN;
+  if (!mi_isfinite(y)) return x == 0 || (x < 0) == (y < 0) ? x : y;
+  double r = fmod(x, y);
+  return r != 0 && (r < 0) != (y < 0) ? r + y : r;
+}
+
+static double quotient (double x, double y) {
+  if (y == 0 || !mi_isfinite(x)) return x / y;
+  if (!mi_isfinite(y)) return x == 0 || (x < 0) == (y < 0) ? 0 : -1;
+  double q = x / y;
+  if (fabs(q) >= 4503599627370496.0) return q;   // 2^52: a whole number.
+  return floor((x - remainder_of(x, y)) / y + 0.5);
+}
+
+double mi_formula_calculate (int op, double x, double y) {
   if (op == MI_E_POW) x = power(x, y);
   else if (mi_isnan(x)) return x;
   else if (mi_isnan(y)) return y;
@@ -230,52 +300,172 @@ static double calculate (int op, double x, double y) {
     case MI_E_MINUS: x = x - y; break;
     case MI_E_MUL:   x = x * y; break;
     case MI_E_DIV:   x = x / y; break;
-    case MI_E_IDIV:  x = floor(x / y); break;
-    default: {   // MI_E_MOD
-      if (y == 0) return NAN;
-      double r = fmod(x, y);
-      x = r != 0 && (r < 0) != (y < 0) ? r + y : r;
-    }
+    case MI_E_IDIV:  x = quotient(x, y); break;
+    default:         x = remainder_of(x, y);   // MI_E_MOD
   }
   // One NaN for what is no number, whatever the machine's own is; a missing
   // value stays what it was.
   return mi_isnan(x) && !mi_is_na(x) ? NAN : x;
 }
 
-static double *evaluate (const mi_expr_t *e, const char *whole, const mi_node *data, const mi_formula_opts_t *o, int n,
-                         mi_formula_err_t *err) {
+// Where an expression is worked out, and what is kept of it.
+typedef struct {
+  const mi_node           *data;
+  const mi_formula_opts_t *o;
+  int                      n;
+  const char              *whole;   // The variable, for messages.
+  mi_model_frame_t        *mf;      // Gets the constants of scale(), ...
+  mi_formula_err_t        *err;
+} values_t;
+
+static double *evaluate (values_t *w, const mi_expr_t *e);
+
+// The columns of a call of scale(), poly(), ns() or bs(), whose values are
+// `x`; with the fit's constants when the settings have them.
+static int make_columns (values_t *w, const mi_expr_t *e, const mi_call_t *f, const double *x, mi_columns_t *c) {
+  const char    *code = mi_expr_text(e, 0);
+  const mi_node *was  = w->o->fit ? mi_node_get(w->o->fit, code) : NULL;
+  int known = was && was->type == MI_T_DOUBLE, status;
+  status = mi_function_columns(e, f, x, w->n, known ? was->v.d : NULL, known ? (int) was->n : 0, c, w->err);
+  if (status || !c->n_fit) return status;
+
+  mi_model_frame_t *mf = w->mf;
+  int k = mf->fit_names.n;
+  mi_names_add(&mf->fit_names, code);
+  if (mf->fit_names.n == k) return MI_F_OK;
+  const double **fit = (const double **) mi_alloc((size_t) k + 1, sizeof(double *));
+  int           *n   = (int *) mi_alloc((size_t) k + 1, sizeof(int));
+  if (k) { memcpy(fit, mf->fit, (size_t) k * sizeof(double *)); memcpy(n, mf->n_fit, (size_t) k * sizeof(int)); }
+  fit[k] = c->fit;
+  n[k]   = c->n_fit;
+  mf->fit   = fit;
+  mf->n_fit = n;
+  return MI_F_OK;
+}
+
+static double *call_values (values_t *w, const mi_expr_t *e) {
+  mi_call_t f;
+  if (mi_function_read(e, &f, w->err)) return NULL;
+  double *v = evaluate(w, f.x);
+  if (!v || f.fn == MI_FN_I) return v;
+  if (f.fn == MI_FN_SCALE) {
+    mi_columns_t c;
+    return make_columns(w, e, &f, v, &c) ? NULL : c.x;
+  }
+  for (int k = 0; k < w->n; k++) v[k] = mi_function_value(f.fn, f.base, v[k]);
+  return v;
+}
+
+static double *evaluate (values_t *w, const mi_expr_t *e) {
 
   const mi_expr_t **spine;
-  int     m;
+  int     m, n = w->n;
   double *v = NULL;
   e = mi_expr_spine(e, &spine, &m);
 
   if (e->op == MI_E_NAME) {
-    const mi_node *x = mi_data_column(data, e->name);
-    v = x && !mi_node_attr(x, "dim") ? numbers_of(x, o, n) : NULL;
+    const mi_node *x = mi_data_column(w->data, e->name);
+    v = x && !mi_node_attr(x, "dim") ? numbers_of(x, w->o, n) : NULL;
     if (!v) {
-      // spec: this error has no wording there.
-      mi_formula_fail(err, MI_F_DATA, "formula",
-                      join(join("`formula` can't hold `", whole, "`: '"), e->name, "' is not a numeric column of `data`."));
+      mi_formula_fail(w->err, MI_F_DATA, "formula",
+                      join(join("`formula` can't hold `", w->whole, "`: '"), e->name, "' is not a numeric column of `data`."));
       return NULL;
     }
   }
   else if (e->op == MI_E_NUMBER) {
-    // spec: an I() that names no column is not described: here its value
-    // stands in every row.
     v = (double *) mi_alloc((size_t) n + 1, sizeof(double));
     for (int k = 0; k < n; k++) v[k] = e->num;
   }
+  else if (e->op == MI_E_CALL) v = call_values(w, e);
   else {   // MI_E_PAREN, MI_E_PLUS1, MI_E_MINUS1
-    v = evaluate(e->l, whole, data, o, n, err);
+    v = evaluate(w, e->l);
     if (v && e->op == MI_E_MINUS1) for (int k = 0; k < n; k++) if (!mi_isnan(v[k])) v[k] = -v[k];
   }
   for (int j = 0; j < m && v; j++) {
-    const double *y = evaluate(spine[j]->r, whole, data, o, n, err);
+    const double *y = evaluate(w, spine[j]->r);
     if (!y) return NULL;
-    for (int k = 0; k < n; k++) v[k] = calculate(spine[j]->op, v[k], y[k]);
+    for (int k = 0; k < n; k++) v[k] = mi_formula_calculate(spine[j]->op, v[k], y[k]);
   }
   return v;
+}
+
+// factor(x): a column as a category, numbers by their text, with the levels
+// that occur.
+static int make_category (values_t *w, const mi_expr_t *e, const char *text, mi_column_t *c) {
+
+  mi_call_t f;
+  mi_node  *x = NULL;
+  int status = mi_function_read(e, &f, w->err), n = w->n;
+  if (status) return status;
+  const mi_expr_t *of = f.x;
+  while (of->op == MI_E_PAREN) of = of->l;
+
+  // A column's own rows; or the numbers that arithmetic gives.
+  mi_formula_opts_t o = *w->o;
+  o.xlevels = NULL;
+  if (of->op == MI_E_NAME) x = (mi_node *) mi_data_column(w->data, of->name);
+  else {
+    double *v = evaluate(w, of);
+    if (!v) return w->err->kind;
+    x      = mi_node_wrap(NULL, MI_T_DOUBLE, v, (size_t) n);
+    o.rows = NULL;
+  }
+  const mi_node *fit = w->o->xlevels ? mi_node_get(w->o->xlevels, text) : NULL;
+  if (!mi_data_flat(x) || (fit && fit->type == MI_T_STRING) || (x->type != MI_T_DOUBLE && (x->type != MI_T_INTEGER || mi_node_attr(x, "levels")))) {
+    if (fit && fit->type == MI_T_STRING && mi_data_flat(x)) { fit_levels(x, fit, &o, n, c); return new_levels(x, text, c, NULL, n, &o, w->err); }
+    return mi_column_read(x, of->name, &o, c, w->err);
+  }
+
+  // Numbers, in their order; those of one text are one level.
+  double *s = (double *) mi_alloc((size_t) n + 1, sizeof(double));
+  int     m = 0;
+  for (int k = 0; k < n; k++) {
+    int r = row_of(&o, k);
+    double v = x->type == MI_T_DOUBLE ? x->v.d[r] : x->v.i[r] == MI_NA_INT ? MI_NA_REAL : x->v.i[r];
+    if (!mi_isnan(v)) s[m++] = v;
+  }
+  sort_values(s, m);
+  mi_node *levels = mi_node_new(NULL, MI_T_STRING, (size_t) m), *one = mi_node_wrap(NULL, MI_T_DOUBLE, s, (size_t) m);
+  size_t   u = 0;
+  for (int k = 0; k < m; k++) {
+    if (k && s[k] == s[k - 1]) continue;
+    const char *v = value_text(one, k);
+    if (!u || strcmp(levels->v.s[u - 1], v) != 0) levels->v.s[u++] = v;
+  }
+  levels->n = u;
+  fit_levels(x, levels, &o, n, c);
+  return MI_F_OK;
+}
+
+mi_node *mi_fit_node (mi_pool *pool, const mi_model_frame_t *mf) {
+  mi_node *out = mi_node_new(pool, MI_T_LIST, (size_t) mf->fit_names.n);
+  for (int k = 0; k < mf->fit_names.n; k++) {
+    mi_node *x = mi_node_new(pool, MI_T_DOUBLE, (size_t) mf->n_fit[k]);
+    memcpy(x->v.d, mf->fit[k], x->n * sizeof(double));
+    mi_node_set(pool, out, (size_t) k, mi_pool_string(pool, mf->fit_names.s[k]), x);
+  }
+  return out;
+}
+
+// `strict`: a function or arithmetic that gives no number for one.
+static int no_number (values_t *w, const mi_expr_t *e, const mi_column_t *c) {
+  mi_names_t of = { NULL, 0, 0 };
+  int nan = 0, inf = 0;
+  for (size_t k = 0; k < (size_t) w->n * (size_t) c->p; k++) if (!mi_isfinite(c->x[k])) {
+    int was = 0, r = row_of(w->o, (int) (k % (size_t) w->n));
+    if (!of.n) mi_expr_names(e, &of);
+    for (int j = 0; j < of.n && !was; j++) {
+      const mi_node *x = mi_data_column(w->data, of.s[j]);
+      was = x->type == MI_T_DOUBLE ? !mi_isfinite(x->v.d[r]) : x->v.i[r] == MI_NA_INT;
+    }
+    if (was) continue;
+    if (mi_isnan(c->x[k])) nan = 1; else inf = 1;
+  }
+  if (!nan && !inf) return MI_F_OK;
+  const char *what = nan ? "` in `formula` is not a number in some samples, as log(-1) and 0/0 are not."
+                         : "` in `formula` is infinite in some samples, as log(0) and 1/0 are.";
+  return mi_formula_fail(w->err, MI_F_DATA, "formula", join(join("`", w->whole, what),
+    w->o->standardize ? " With `standardize = TRUE`, it is of the standardized values: use `standardize = FALSE`." : "", ""));
 }
 
 
@@ -283,13 +473,14 @@ static double *evaluate (const mi_expr_t *e, const char *whole, const mi_node *d
 // The frame.
 //======================================================
 
-// Of the frame's rows, those that `keep` lists; and, with `drop`, without
+// Of the frame's `all` rows, those that `keep` lists; and, with `drop`, without
 // the levels that then don't occur.
-static void subset (mi_column_t *c, const int *keep, int n, int drop) {
+static void subset (mi_column_t *c, int all, const int *keep, int n, int drop) {
 
   if (!c->category) {
-    double *x = (double *) mi_alloc((size_t) n + 1, sizeof(double));
-    for (int k = 0; k < n; k++) x[k] = c->x[keep[k]];
+    double *x = (double *) mi_alloc((size_t) n * (size_t) c->p + 1, sizeof(double));
+    for (int j = 0; j < c->p; j++)
+      for (int k = 0; k < n; k++) x[(size_t) j * (size_t) n + (size_t) k] = c->x[(size_t) j * (size_t) all + (size_t) keep[k]];
     c->x = x;
     return;
   }
@@ -322,7 +513,7 @@ int mi_model_frame (const mi_terms_t *t, const mi_node *data, const mi_formula_o
   if (n < 0) return mi_formula_fail(err, MI_F_DATA, "data", "`data` is required: a data.frame of sample metadata.");
   for (int k = 0; k < p; k++) {
     const mi_node *x = data->v.list[k];
-    if (!mi_node_attr(x, "dim") && x->n != (size_t) n)
+    if (mi_data_flat(x) && x->n != (size_t) n)
       return mi_formula_fail(err, MI_F_DATA, "data", "The columns of `data` differ in length.");
   }
   if (o->rows) n = o->n_rows;
@@ -357,15 +548,52 @@ int mi_model_frame (const mi_terms_t *t, const mi_node *data, const mi_formula_o
       if (status) return status;
     }
     else {
-      if (e->op == MI_E_CALL && !e->odd && e->n_args == 1 && (strcmp(e->name, "I") == 0 || strcmp(e->name, "offset") == 0)) e = e->args[0];
-      if (mi_expr_outside(e, 1))   // Only a left side: the others were seen to.
-        return mi_formula_fail(err, MI_F_OUTSIDE, "formula",
-          join("`formula` can't hold `", var->text, "`: here a formula takes columns of `data`, not functions of them. "
-               "Add the transformed values to `data` as a column of their own, and name that."));
-      c->x = evaluate(e, var->text, data, o, n, err);
-      if (!c->x) return err->kind;
+      if (e->op == MI_E_CALL && !e->odd && e->n_args == 1 && !e->pkg && strcmp(e->name, "offset") == 0) e = e->args[0];
+      const mi_expr_t *bad = mi_expr_outside(e, e->op != MI_E_CALL);
+      if (bad)   // Only a left side: the others were seen to.
+        return mi_formula_fail(err, MI_F_OUTSIDE, "formula", mi_formula_outside_text(bad));
+      mi_names_t of = { NULL, 0, 0 };
+      mi_expr_names(e, &of);
+      if (!of.n && !(v == 0 && t->response))
+        return mi_formula_fail(err, MI_F_DATA, "formula", join("`formula` can't hold `", var->text, "`: it names no column of `data`."));
+      values_t  w = { data, o, n, var->text, mf, err };
+      mi_call_t f;
+      int       kind = MI_K_VALUE, status = MI_F_OK;
+      if (e->op == MI_E_CALL) {
+        status = mi_function_read(e, &f, err);
+        if (status) return status;
+        kind = f.kind;
+      }
+      if (kind == MI_K_CATEGORY) status = make_category(&w, e, var->text, c);
+      else if (kind == MI_K_COLUMNS && f.fn == MI_FN_CBIND) {
+        double *x = (double *) mi_alloc((size_t) n * (size_t) e->n_args + 1, sizeof(double));
+        c->suffix = (const char **) mi_alloc((size_t) e->n_args, sizeof(char *));
+        for (int j = 0; j < e->n_args && !status; j++) {
+          const double *y = evaluate(&w, e->args[j]);
+          if (!y) status = err->kind;
+          else memcpy(x + (size_t) j * (size_t) n, y, (size_t) n * sizeof(double));
+          c->suffix[j] = e->args[j]->name;
+        }
+        c->x = x;
+        c->p = e->n_args;
+      }
+      else if (kind == MI_K_COLUMNS) {
+        mi_columns_t   m;
+        const double  *x = evaluate(&w, f.x);
+        status = !x ? err->kind : make_columns(&w, e, &f, x, &m);
+        if (!status) { c->x = m.x; c->p = m.p; }
+      }
+      else {
+        c->p = 1;
+        c->x = evaluate(&w, e);
+        if (!c->x) status = err->kind;
+      }
+      if (!status && !c->category && o->strict) status = no_number(&w, e, c);
+      if (status) return status;
     }
-    for (int k = 0; k < n; k++) if (c->category ? c->code[k] < 0 : mi_isnan(c->x[k])) miss[k] = 1;
+    for (int k = 0; k < n && c->category; k++) if (c->code[k] == -1) miss[k] = 1;
+    for (int j = 0; j < c->p && !c->category; j++)
+      for (int k = 0; k < n; k++) if (mi_isnan(c->x[(size_t) j * (size_t) n + (size_t) k])) miss[k] = 1;
   }
 
   mf->rows = (int *) mi_alloc((size_t) n + 1, sizeof(int));
@@ -378,8 +606,14 @@ int mi_model_frame (const mi_terms_t *t, const mi_node *data, const mi_formula_o
     mi_column_t   *c    = &mf->col[v];
     const mi_node *x    = t->vars[v].kind == MI_V_COLUMN ? mi_data_column(data, t->vars[v].expr->name) : NULL;
     int            text = x && x->type == MI_T_STRING;
+    int            made = !x && c->category;   // factor()
     int            fit  = x && o->xlevels && mi_node_get(o->xlevels, t->vars[v].expr->name);
-    subset(c, mf->rows, mf->n, !fit && (text || (c->logical ? o->drop_logical : o->drop_levels)));
+    if (fit && c->category) {
+      int status = new_levels(x, t->vars[v].expr->name, c, mf->rows, mf->n, o, err);
+      if (status) return status;
+    }
+    fit = fit || (made && o->xlevels && mi_node_get(o->xlevels, t->vars[v].text));
+    subset(c, n, mf->rows, mf->n, !fit && (text || made || (c->logical ? o->drop_logical : o->drop_levels)));
   }
   return MI_F_OK;
 }
