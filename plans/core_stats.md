@@ -169,7 +169,7 @@ from their summaries), and the statistics. `R/linalg.r` has the linear algebra
 
 **In C:** `da_tests.c` has no variance, median or quantile of its own.
 
-**Not switched:**
+**Not switched then** (most of it is now: "Leftovers, done"):
 
 - `cross_assoc.r`, `coda_dendrogram.r`, `icamp.r`, `abundance_heatmap.r`: another
   task had them. `cross_assoc.r` has `qr()`, `cor(use = "pairwise")`,
@@ -242,10 +242,110 @@ and 3 ms), `secom_pearson()` at 1.21 (0.63 to 0.77 s).
    features, before and after the switch). Not fixed.
 
 
+## Leftovers, done (2026-12-25)
+
+### The noncentral distributions
+
+`src/core/dist_noncentral.c`: `mi_pt_nc()`, `mi_pchisq_nc()`, `mi_pf_nc()`,
+`mi_pbeta_nc()` (distribution functions; no quantiles or densities, which
+nothing uses). Clean room, from the definitions (Johnson, Kotz and
+Balakrishnan 1995, chapters 29 to 31; DLMF 8.17); no program for them was
+read, R's included.
+
+- **Chi-squared, F, beta:** the Poisson mixture of the central tails. Each
+  tail is summed by itself, from its largest term outwards. Where that term is
+  far from 0, every h-th term will do, times h, h being 0.4 of the terms'
+  width: the sum over a smooth function is its integral either way. So a
+  noncentrality of 1e12 takes as long as one of 200.
+- **t:** the integral over S of its density times Phi(d - t S), by panels of
+  Gauss-Legendre as wide as the integrand's own scale. (The usual series are
+  of the lower tail, and lose the other's digits.)
+
+**Accuracy**, relative, tails and logarithms:
+
+| Against | Largest error |
+|:--|:--|
+| Exact values in ball arithmetic (`data-raw/expected/core_noncentral.py`): 324 chosen (df from 0.3 to 1e10), 24,000 random (t: df to 1e5, d to 100; others: shapes to 1e4, noncentrality to 1e4); tails to 1e-290 | 5e-15 and 1.4e-14 (t: 2e-15) |
+| Itself with half the steps, 120,000 random arguments to 1e12 | 5e-14 |
+
+Above about 1e6 degrees of freedom that aren't whole numbers, the chi-squared
+and F are right to what a last digit of the degrees of freedom changes (about
+1e-12 at 1e8).
+
+**R 4.3.3** (4.5.2 is the same) against the same exact values. The core is
+the better one wherever they differ:
+
+| | R's error |
+|:--|:--|
+| `pf(ncp = )`, `pbeta(ncp = )` | up to 1e-9 absolute, more than 1e-10 of the value in 17 of 20 cases; every digit of a tail below 1e-9 |
+| `pt(ncp = )` | 4e-13 as a rule; 1e-7 with few df and a far t; wrong from ncp = 37.62 on, as its help says (`pt(200, 40, 150, lower.tail = FALSE)` is 0.0117, R's 0.0147); up to 0.45 absolute among random arguments |
+| `pchisq(ncp = )` | 1e-15 as a rule; 7e-11 at worst; no answer (0) for a noncentrality of 2e10 |
+
+Special values are R's, but where R's `pf()` says NaN and the limit exists (an
+infinite df2, or an infinite df1 without noncentrality).
+
+**`alpha_power()`** takes them, with `la_uniroot()` around them. Its powers
+moved by up to 1e-11 with two groups and 8e-10 with more (R's error above); no
+required size changed in 15 designs. The values are statsmodels' to 1e-10
+now (1e-8 before). A call of `mi_pt_nc()` takes 20 microseconds, R's 1:
+`alpha_power()` 7 ms for 4.
+
+**Tests:** `test-core_noncentral.r` (both tiers), and the 324 values in
+`test_core.c` at 2e-14.
+
+### One quantile
+
+`linda.c`, `niche_breadth.c`, `norm_css.c`, `secom.c` and `ebayes.c` take
+`mi_quantile()`, or `mi_quantile_sorted()`, its step for sorted values. All
+were type 7. No result changed in any bit, limma's trend included (its own had a
+tolerance): 1,512 calls of the regression sets and 540 on random tables.
+
+**Seven more** were found, and left: `metagenomeseq.c` (`mgs_q7()`),
+`species_accumulation.c` and `feature_prevalence.c` (type 7 too; the last picks
+its values from an unsorted array), `size_factors.c` (type 7, the zeros kept
+apart), `edger.c`, `deseq2.c` and `longitudinal.c` (type 7 as a + h (b - a),
+other last bits; `edger.c` with a tolerance).
+
+### The last calls
+
+`cross_assoc.r` (`qr()`, `p.adjust()`, `pnorm()`, `pt()`, the heatmap's
+`cor()`), `coda_dendrogram.r` (`var()`, `quantile()`) and `plot_abundance()`'s
+`dist()` take the core's. On 80 random tables p-values moved by 3e-15 and
+`coda_dendrogram()`'s layout by 2e-14; 400 drawn heatmaps and dendrograms are
+the same files. The heatmap of `cross_assoc()` checks `clust` with
+`validate_clust()`: `'pcoa'`, `FALSE` and `NULL` work, `'ave'` and `'ward'` no
+longer do.
+
+`stats::dist()` is left in `plot_hull()` (which two points of a flat hull are
+furthest apart: a plot's look).
+
+### The slower functions
+
+CPU time in ms, 200 samples of 2,000 features, one thread, the least of three
+interleaved runs on a busy machine:
+
+| Function | Before the switch | After it | Now | What it was |
+|:--|--:|--:|--:|:--|
+| `neutral_model()` | 59 | 218 | 108 | 364,000 values of `pbeta()`: a third are 1, and stop early now; searches evaluated their ends twice |
+| `coinertia()` | 259 | 435 | 284 | `la_svd()`: its loops now use vector registers, and four columns' sums at once |
+| `secom_pearson()` | 2,259 | 2,456 | 2,184 | 500,000 tails of t, a tenth of it: not changed (the difference is noise) |
+| `da_lm()` | 34 | 32 | 24 | 2,000 equal quantiles of t, one for all now; the QR's loops |
+| `limma()` | 23 | 29 | 23 | the same |
+| `decontam()` | 18 | 17 | 16 | the same, for `phyper()` |
+| `da_ttest()` | 18 | 22 | 21 | 2,000 quantiles of t with df of their own: no cheap cure |
+| `maaslin2()` | 20 | 26 | 21 | 6,000 tails of t; the QR's loops |
+
+Results are the same bits in all 1,512 calls. `src/seen_args.h` is what finds
+arguments that came before.
+
+
 ## Left, and open
 
 - `stats::density()`, with the plots; `approx()`, `splinefun()`, `poly()`,
   one use each: with the functions that need them.
-- The five quantiles above: whoever next has those files. **Recommended.**
-- `cross_assoc.r` and `coda_dendrogram.r`, as above: an hour's work, when the
-  clustering task has let go of them. **Recommended.**
+- The seven quantiles above: `metagenomeseq.c` and `species_accumulation.c`
+  change no result; the last three would, in the last bit. **Recommended**,
+  whoever next has those files.
+- **`alpha_power()` gives NA for two groups of 46,341 samples or more each**:
+  `power_analytic()` multiplies the two sizes as integers, which overflows. An
+  `as.double()` cures it. Found on the way, not fixed. **Recommended.**

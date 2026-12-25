@@ -174,7 +174,7 @@ rest, switched"). Measured on 300 random inputs:
 | `corncob.r` | `svd()` (null space) | none in the decision; not measured |
 | `neutral_model.r` | `pbeta()` is the core's (1e-15), and so the minimum | m by 8e-13 |
 | `deseq2.r` (the prior by maximum likelihood) | `dnorm()`, `dchisq()`, `approx()` around `optimize()` | not measured |
-| `power.r` | noncentral `pt()` and `pf()`, which the core lacks | |
+| `power.r` | noncentral `pt()` and `pf()`, which the core lacked | done: core_stats.md, "Leftovers, done" |
 
 
 ## The rest, switched (2026-12-25)
@@ -206,9 +206,8 @@ times (y's mean is 100 of its standard deviations there).
 | `ancombc`, `procrustes`, `phate`, `coinertia`, `corncob` (null space) | `svd()` | `la_svd()` |
 | `deseq2` (the prior), `neutral_model` | `optimize()`, `uniroot()` | `la_optimize()`, `la_uniroot()` |
 
-Left: `cross_assoc.r`'s `qr()` (another task had the file), `power.r`'s
-`uniroot()` around noncentral distributions (the core has none yet), and
-mgcv's fits (`alpha_gam()`, `ord_surface()`).
+Left then: `cross_assoc.r`'s `qr()` and `power.r`'s `uniroot()`, both done
+since ("Leftovers, done"), and mgcv's fits (`alpha_gam()`, `ord_surface()`).
 
 **Found: `la_svd()` could fail.** `lda_jacobi_svd()` asked that columns be
 orthogonal to eps of their lengths, which is below their product's rounding:
@@ -317,6 +316,37 @@ again on them, gives the same output to the byte) were made again.
 `test_core.c`: the M-step, and a whole fit against scikit-bio's to 1e-13.
 
 
+## Leftovers, done (2026-12-25)
+
+**`maaslin3()`'s logistic regressions are `la_glm_fit()`'s.** maaslin3 gives
+each sample two companions of a small weight, a success and a failure.
+`la_glm_fit()` now takes that weight (`both`) and folds them into the
+sample's row, as `m3_glm()` did. Results moved by 9e-15 of a column's largest
+value (7e-11 of a coefficient of 2e-5); `test_core.c` compares with the
+samples written out.
+
+**`metagenomeseq()` keeps an IRLS of its own** (`mgs_glm()`, the old code for
+no companions). The limit set was 1e-10, and one result passes it: with
+`shrink_zero = TRUE`, `tau` moved by 1.7e-8, a log fold change by 4e-10 and
+p-values by 7e-11 (without it, everything by under 4e-14). The cause is the
+features that a group separates: their coefficients run off to about 20, where
+weights are 1e-9, and hang on the last bits. **The core's are the right
+ones:** on 12 simulated tables `tau` from `la_glm_fit()` is R's `glm.fit()`'s
+to 2e-16, and `mgs_glm()`'s is off by up to 1e-10.
+
+**`ancombc.c` has one SVD and no static state.** `lda_jacobi_svd()`, with the
+convergence test that can always be met, takes the place of its copy. State
+is per call: `run_parallel_ctx()` (`parallel.c`) hands a pointer to the workers,
+which any kernel can use to lose its file-level variables. Biases moved by
+1e-14 of the largest, p-values by 8e-15 (40 simulated tables with zeros as
+missing values, ill-conditioned ones among them).
+
+**Faster, with the same bits:** `la_axpy()` and the Jacobi rotations read four
+numbers before they write any, so that compilers use vector registers, and
+`la_qr()` and `la_qr_qy_cols()` sum four columns' products at once. `la_svd()`
+of 200 x 2,000 takes 0.12 s for 0.26.
+
+
 ## What is left, and open decisions
 
 1. **`ancombc()`'s EM still stops early** (its M-steps no longer do): at
@@ -326,11 +356,10 @@ again on them, gives the same output to the byte) were made again.
    slope of a small table). Both are the references' defaults and
    arguments of the function. Recommended: keep them, and warn when
    `max_iters` is reached, which nothing does now.
-2. **`m3_glm()` on `la_glm_fit()`** (`maaslin3()`, `metagenomeseq()`): both
-   are glm.fit()'s IRLS on the same QR now, but `m3_glm()` has maaslin3's
-   augmented samples folded into the weights, and tolerance 1e-11. One
-   function would need `la_glm_fit()` to take them. Recommended when either
-   file is next open; no result depends on it.
+2. **`metagenomeseq()` on `la_glm_fit()`** (`maaslin3()` is: "Leftovers,
+   done"). It would be `glm.fit()` to the bit, which the kernel's own
+   `mgs_glm()` isn't, but the prior of `shrink_zero = TRUE` would move by up
+   to 2e-8. Recommended: take it, with a line in NEWS.
 3. **Matrix products in `R/`** (`%*%`, `crossprod()`) are still R's BLAS,
    so with OpenBLAS or Accelerate their last digits differ between
    machines. The same holds for `sum()`, `mean()`, `colSums()` and the
