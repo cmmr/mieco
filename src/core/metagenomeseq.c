@@ -269,6 +269,7 @@
 // so results are identical for any number of threads.
 
 #include "metagenomeseq.h"
+#include "stats.h"
 #include <limits.h>  // INT_MAX
 #include <stdio.h>   // snprintf
 
@@ -338,29 +339,17 @@ static double mgs_median (double *v, int n) {
   return n % 2 ? v[n / 2] : (v[n / 2 - 1] + v[n / 2]) / 2;
 }
 
-// R's mean(): a long double sum, refined.
-static double mgs_mean (const double *v, int n) {
-  long double s = 0;
-  for (int i = 0; i < n; i++) s += v[i];
-  s /= n;
-  if (mi_isfinite((double) s)) {
-    long double t = 0;
-    for (int i = 0; i < n; i++) t += v[i] - s;
-    s += t / n;
-  }
-  return (double) s;
-}
-
 // R's var() (divisor n - 1) of the non-NaN values among n; NaN for fewer
 // than two.
 static double mgs_var (const double *v, int n) {
-  long double s = 0;
+  mi_sum_t s = { 0, 0 };
   int m = 0;
-  for (int i = 0; i < n; i++) if (!mi_isnan(v[i])) { s += v[i]; m++; }
+  for (int i = 0; i < n; i++) if (!mi_isnan(v[i])) { mi_sum_add(&s, v[i]); m++; }
   if (m < 2) return NAN;
-  long double mu = s / m, ss = 0;
-  for (int i = 0; i < n; i++) if (!mi_isnan(v[i])) { long double d = v[i] - mu; ss += d * d; }
-  return (double) (ss / (m - 1));
+  mi_sum_t ss = { 0, 0 };
+  double mu = mi_sum_div(s, m);
+  for (int i = 0; i < n; i++) if (!mi_isnan(v[i])) { double d = v[i] - mu; mi_sum_add(&ss, d * d); }
+  return mi_sum_div(ss, m - 1);
 }
 
 // Type 7 quantile of sorted s (m values).
@@ -407,12 +396,12 @@ double mgs_density_mode (const double *x, int n, double *bw_out) {
   double best = -1, mode = NAN;
   for (int k = 0; k < 512; k++) {
     double g = k == 511 ? to : from + k * by;
-    long double d = 0;
+    mi_sum_t d = { 0, 0 };
     for (int i = 0; i < m; i++) {
       double u = (g - v[i]) / bw;
-      if (fabs(u) < 40) d += exp(-0.5 * u * u);
+      if (fabs(u) < 40) mi_sum_add(&d, exp(-0.5 * u * u));
     }
-    if ((double) d > best) { best = (double) d; mode = g; }
+    if (mi_sum_get(d) > best) { best = mi_sum_get(d); mode = g; }
   }
   return mode;
 }
@@ -553,14 +542,14 @@ static void *ffm_worker (void *arg) {
 
     mgs_column(s->tab, f, y);
     int npos = 0, c0 = 0, c1 = 0;
-    long double ml = 0;
+    mi_sum_t ml = { 0, 0 };
     for (int i = 0; i < n; i++) {
       y[i] = y[i] / s->div[i];            // MRcounts(norm = TRUE, sl = median(nf))
       pz[i] = y[i] > 0 ? 1 : 0;
       if (y[i] > 0) {
         rows[npos] = i;
         yl[npos]   = log(y[i]);
-        ml += yl[npos];
+        mi_sum_add(&ml, yl[npos]);
         npos++;
         if (x[i] == 0) c0++; else c1++;
       }
@@ -573,7 +562,7 @@ static void *ffm_worker (void *arg) {
 
       s->n_pos[f]     = c0;
       s->n_pos[f + D] = c1;
-      s->mean_log[f]  = npos ? (double) (ml / npos) : NAN;
+      s->mean_log[f]  = npos ? mi_sum_div(ml, npos) : NAN;
 
       //--------------------------------------------------
       // calcPosComponent(): least squares of the log
@@ -585,13 +574,13 @@ static void *ffm_worker (void *arg) {
         flm_fit(&pq, yl, qty, b, &rss);
         df = npos - pq.rank;
       }
-      long double ss = 0;
+      mi_sum_t ss = { 0, 0 };
       if (!mi_isnan(b[0]) && !mi_isnan(b[1]))
         for (int k = 0; k < npos; k++) {
           double r = yl[k] - (b[0] + b[1] * x[rows[k]]);
-          ss += (long double) r * r;
+          mi_sum_add(&ss, r * r);
         }
-      s2 = (double) ss / df;
+      s2 = mi_sum_get(ss) / df;
       fl[f0] = b[0]; fl[f1] = b[1]; fl[f2] = s2; fl[f3] = df;
 
       //--------------------------------------------------
@@ -602,14 +591,14 @@ static void *ffm_worker (void *arg) {
       s->glm_warn[f] = m3_glm(M, n, 3, pz, 0, &gw, beta, gse);
       double dfz = n - gw.q.rank, s2z = NAN;
       if (!mi_isnan(beta[0]) && !mi_isnan(beta[1]) && !mi_isnan(beta[2])) {
-        long double sz = 0;
+        mi_sum_t sz = { 0, 0 };
         for (int i = 0; i < n; i++) {
           double e = 0;
           e += M[i] * beta[0]; e += x[i] * beta[1]; e += scl[i] * beta[2];
           double mc = exp(e), r = pz[i] - mc / (1 + mc);
-          sz += (long double) r * r;
+          mi_sum_add(&sz, r * r);
         }
-        s2z = (double) sz / dfz;
+        s2z = mi_sum_get(sz) / dfz;
       }
       fz[f0] = beta[0]; fz[f1] = beta[1]; fz[f2] = beta[2];
       fz[f3] = s2z;     fz[f + 4 * (size_t) D] = dfz;
@@ -629,9 +618,9 @@ static void *ffm_worker (void *arg) {
       double dfr = n - qq.rank, sdu = NAN;
       for (int k = 0; k < qq.rank; k++) {
         if (qq.pivot[k] != 1) continue;
-        long double v = 0;
-        for (int m = k; m < qq.rank; m++) { double r = qq.rinv[k + 3 * (size_t) m]; v += (long double) r * r; }
-        sdu = sqrt((double) v);
+        double v = 0;
+        for (int m = k; m < qq.rank; m++) { double r = qq.rinv[k + 3 * (size_t) m]; v += r * r; }
+        sdu = sqrt(v);
       }
       s->fb[f0] = cf[1]; s->fb[f1] = sdu;
       s->fb[f2] = dfr > 0 ? rss / dfr : NAN; s->fb[f3] = dfr;
@@ -662,17 +651,17 @@ static void *ffm_worker (void *arg) {
 
     // The positive part's ridge regression (glmnet, alpha = 0).
     if (s->shrink_pos) {
-      long double sy = 0, sx = 0;
-      for (int k = 0; k < npos; k++) { sy += yl[k]; sx += x[rows[k]]; }
-      double my = (double) (sy / npos), mx = (double) (sx / npos);
-      long double sxx = 0, sxy = 0, syy = 0;
+      mi_sum_t sy = { 0, 0 }, sx = { 0, 0 };
+      for (int k = 0; k < npos; k++) { mi_sum_add(&sy, yl[k]); mi_sum_add(&sx, x[rows[k]]); }
+      double my = mi_sum_div(sy, npos), mx = mi_sum_div(sx, npos);
+      mi_sum_t sxx = { 0, 0 }, sxy = { 0, 0 }, syy = { 0, 0 };
       for (int k = 0; k < npos; k++) {
         double dx = x[rows[k]] - mx, dy = yl[k] - my;
-        sxx += (long double) dx * dx; sxy += (long double) dx * dy; syy += (long double) dy * dy;
+        mi_sum_add(&sxx, dx * dx); mi_sum_add(&sxy, dx * dy); mi_sum_add(&syy, dy * dy);
       }
-      double sdy = sqrt((double) (syy / npos));
+      double sdy = sqrt(mi_sum_div(syy, npos));
       double lam = sv / (npos * s->tau_pos);
-      double b1  = sdy > 0 ? (double) (sxy / (sxx * (1 + lam / sdy))) : 0;
+      double b1  = sdy > 0 ? mi_sum_get(sxy) / (mi_sum_get(sxx) * (1 + lam / sdy)) : 0;
       fl[f0] = my - b1 * mx;
       fl[f1] = b1;
     }
@@ -682,12 +671,12 @@ static void *ffm_worker (void *arg) {
 
     // The zero part's ridge (glmnet, binomial), on all but zeroExclude.
     if (s->shrink_zero && !s->zero_exclude[f]) {
-      long double mx = 0;
-      for (int i = 0; i < n; i++) mx += x[i];
-      double mxd = (double) (mx / n);
-      long double vx = 0;
-      for (int i = 0; i < n; i++) vx += (long double) (x[i] - mxd) * (x[i] - mxd);
-      double k = 1.5 * s->lambda_zero * (double) (vx / n);
+      mi_sum_t mx = { 0, 0 };
+      for (int i = 0; i < n; i++) mi_sum_add(&mx, x[i]);
+      double mxd = mi_sum_div(mx, n);
+      mi_sum_t vx = { 0, 0 };
+      for (int i = 0; i < n; i++) mi_sum_add(&vx, (x[i] - mxd) * (x[i] - mxd));
+      double k = 1.5 * s->lambda_zero * mi_sum_div(vx, n);
       double g[3], H[9];
       for (int it = 0; it < FFM_MAX_NEWTON; it++) {
         for (int a = 0; a < 3; a++) { g[a] = 0; for (int c = 0; c < 3; c++) H[a + 3 * c] = 0; }
@@ -721,7 +710,7 @@ static void *ffm_worker (void *arg) {
       p0[i] = exp(t0) / (1 + exp(t0));
       pp[i] = exp(t)  / (1 + exp(t));
     }
-    double adj = s->zero_exclude[f] ? 0 : log(mgs_mean(p1, n) / mgs_mean(p0, n));
+    double adj = s->zero_exclude[f] ? 0 : log(mi_mean(p1, (size_t) n, 0) / mi_mean(p0, (size_t) n, 0));
     s->adj[f]    = adj;
     s->log_fc[f] = fl[f1] + adj;
 
@@ -730,19 +719,18 @@ static void *ffm_worker (void *arg) {
 
     double b0 = fl[f0];
     double mu0 = exp(b0 + 0 * fl[f1] + 0.5 * sv);
-    long double s_q1 = 0, s_p1 = 0, s_q0 = 0, s_p0 = 0, s_m1 = 0, s_m0 = 0;
-    // R's mean() of each product (refinement left out: these are sums of
-    // n positive terms).
+    mi_sum_t s_q1 = { 0, 0 }, s_p1 = { 0, 0 }, s_q0 = { 0, 0 }, s_p0 = { 0, 0 }, s_m1 = { 0, 0 }, s_m0 = { 0, 0 };
+    // The mean of each product.
     for (int i = 0; i < n; i++) {
       double q1 = p1[i] * (1 - p1[i]) * mu0, q0 = p0[i] * (1 - p0[i]) * mu0;
-      s_q1 += q1; s_q0 += q0;
-      s_p1 += p1[i] * mu0; s_p0 += p0[i] * mu0;
-      s_m1 += scl[i] * p1[i] * (1 - p1[i]) * mu0;
-      s_m0 += scl[i] * p0[i] * (1 - p0[i]) * mu0;
+      mi_sum_add(&s_q1, q1); mi_sum_add(&s_q0, q0);
+      mi_sum_add(&s_p1, p1[i] * mu0); mi_sum_add(&s_p0, p0[i] * mu0);
+      mi_sum_add(&s_m1, scl[i] * p1[i] * (1 - p1[i]) * mu0);
+      mi_sum_add(&s_m0, scl[i] * p0[i] * (1 - p0[i]) * mu0);
     }
-    double mq1 = (double) (s_q1 / n), mq0 = (double) (s_q0 / n);
-    double mp1 = (double) (s_p1 / n), mp0 = (double) (s_p0 / n);
-    double mm1 = (double) (s_m1 / n), mm0 = (double) (s_m0 / n);
+    double mq1 = mi_sum_div(s_q1, n), mq0 = mi_sum_div(s_q0, n);
+    double mp1 = mi_sum_div(s_p1, n), mp0 = mi_sum_div(s_p0, n);
+    double mm1 = mi_sum_div(s_m1, n), mm0 = mi_sum_div(s_m0, n);
     double gz[3] = { mq1 / mp1 - mq0 / mp0, mq1 / mp1, mm1 / mp1 - mm0 / mp0 };
 
     // The information of the zero part, M' diag(p (1 - p)) M, and of the
@@ -750,14 +738,14 @@ static void *ffm_worker (void *arg) {
     // (rank below 3 or 2 at tol 1e-7): se NA.
     double Iz[9], In[4];
     for (int a = 0; a < 3; a++) for (int c = 0; c < 3; c++) {
-      long double v = 0;
-      for (int i = 0; i < n; i++) v += (long double) M[i + (size_t) n * a] * pp[i] * (1 - pp[i]) * M[i + (size_t) n * c];
-      Iz[a + 3 * c] = (double) v;
+      mi_sum_t v = { 0, 0 };
+      for (int i = 0; i < n; i++) mi_sum_add(&v, M[i + (size_t) n * a] * pp[i] * (1 - pp[i]) * M[i + (size_t) n * c]);
+      Iz[a + 3 * c] = mi_sum_get(v);
     }
     for (int a = 0; a < 2; a++) for (int c = 0; c < 2; c++) {
-      long double v = 0;
-      for (int i = 0; i < n; i++) v += (long double) M[i + (size_t) n * a] * pp[i] * M[i + (size_t) n * c];
-      In[a + 2 * c] = (double) v;
+      mi_sum_t v = { 0, 0 };
+      for (int i = 0; i < n; i++) mi_sum_add(&v, M[i + (size_t) n * a] * pp[i] * M[i + (size_t) n * c]);
+      In[a + 2 * c] = mi_sum_get(v);
     }
 
     double var = NAN;
@@ -765,12 +753,12 @@ static void *ffm_worker (void *arg) {
     if (iq.rank == 3) {
       // gz' Iz^-1 gz, column by column of Iz^-1 (qr.solve()).
       double e[3], col[3], qt[3];
-      long double v = 0;
+      double v = 0;
       for (int c = 0; c < 3; c++) {
         double rs;
         e[0] = e[1] = e[2] = 0; e[c] = 1;
         flm_fit(&iq, e, qt, col, &rs);
-        v += (long double) gz[c] * (col[0] * gz[0] + col[1] * gz[1] + col[2] * gz[2]);
+        v += gz[c] * (col[0] * gz[0] + col[1] * gz[1] + col[2] * gz[2]);
       }
       // The positive part's (2, 2) element of In^-1, times s2 (the
       // gradient's 1); the third block's gradient is 0.
@@ -778,7 +766,7 @@ static void *ffm_worker (void *arg) {
       flm_decompose(&lq, In, 2, NULL, 2, 2, 1e-7);
       if (lq.rank == 2) {
         flm_fit(&lq, e2, q2, c2, &rs);
-        var = (double) v + sv * c2[1];
+        var = v + sv * c2[1];
       }
     }
     s->se[f] = sqrt(var);
@@ -1047,12 +1035,12 @@ static void *zig_worker (void *arg) {
       // lmFit(y, X, weights = 1 - z): weighted least squares, leaving out
       // samples whose weight is NaN (a feature whose fit had sigma 0, so
       // NaN residuals and z, as an all-zero one).
-      long double am = 0, sw = 0;
+      mi_sum_t am = { 0, 0 }, sw = { 0, 0 };
       int n_obs = 0;
       for (int i = 0; i < n; i++) {
-        am += y[i];
+        mi_sum_add(&am, y[i]);
         w[i] = 1 - z[i];
-        sw  += w[i];
+        mi_sum_add(&sw, w[i]);
         double rw = sqrt(w[i]);
         for (int j = 0; j < P; j++) Xw[i + (size_t) n * j] = X[i + (size_t) n * j] * rw;
         if (!mi_isnan(w[i])) { rows[n_obs] = i; yw[n_obs++] = y[i] * rw; }
@@ -1065,9 +1053,9 @@ static void *zig_worker (void *arg) {
         flm_fit(&q, yw, qty, cf, &rss);
         rank = q.rank;
         for (int k = 0; k < q.rank; k++) {
-          long double v = 0;
-          for (int m = k; m < q.rank; m++) { double e = q.rinv[k + (size_t) P * m]; v += (long double) e * e; }
-          sd[q.pivot[k]] = sqrt((double) v);
+          double v = 0;
+          for (int m = k; m < q.rank; m++) { double e = q.rinv[k + (size_t) P * m]; v += e * e; }
+          sd[q.pivot[k]] = sqrt(v);
         }
       }
       double dfr = n_obs - rank;
@@ -1076,8 +1064,8 @@ static void *zig_worker (void *arg) {
         s->sdu[f + (size_t) D * j]  = sd[j];
       }
       s->sigma[f] = dfr > 0 ? sqrt(rss / dfr) : NAN;
-      s->df[f]    = s->df_modified ? (double) sw - P : dfr;
-      s->amean[f] = (double) (am / n);
+      s->df[f]    = s->df_modified ? mi_sum_get(sw) - P : dfr;
+      s->amean[f] = mi_sum_div(am, n);
       continue;
     }
 
@@ -1090,7 +1078,7 @@ static void *zig_worker (void *arg) {
       for (int j = 0; j < P; j++) mu += s->coef[f + (size_t) D * j] * X[i + (size_t) n * j];
       r[i] = (y[i] - mu) / sig;
     }
-    long double nl = 0, ne = 0;
+    mi_sum_t nl = { 0, 0 }, ne = { 0, 0 };
     int npw = 0;
     for (int i = 0; i < n; i++) {
       double pi = mi_plogis(s->zres[i], 0, 1, 1, 0);
@@ -1106,13 +1094,13 @@ static void *zig_worker (void *arg) {
       double t = (1 - zi) * mi_dnorm(r[i], 0, 1, 1);
       t = t + zi * log(pi);
       t = t + (1 - zi) * log(1 - pi);
-      nl += t;
-      ne += 1 - zi;
+      mi_sum_add(&nl, t);
+      mi_sum_add(&ne, 1 - zi);
       if (mi_isnan(zi)) npw = INT_MAX;
       else if (1 - zi > 0 && npw < INT_MAX) npw++;
     }
-    s->nll[f]     = (double) -nl;
-    s->n_eff[f]   = (double) ne;
+    s->nll[f]     = -mi_sum_get(nl);
+    s->n_eff[f]   = mi_sum_get(ne);
     s->n_pos_w[f] = npw;
   }
 
@@ -1155,9 +1143,9 @@ void metagenomeseq_zig (
   // libSize(): the sample totals.
   double *lib = (double *) mi_alloc((size_t) n, sizeof(double));
   for (int s = 0; s < n; s++) {
-    long double t = 0;
-    for (int e = em->pos_vec[s]; e < em->pos_vec[s + 1]; e++) t += em->val_vec[e];
-    lib[s] = (double) t;
+    mi_sum_t t = { 0, 0 };
+    for (int e = em->pos_vec[s]; e < em->pos_vec[s + 1]; e++) mi_sum_add(&t, em->val_vec[e]);
+    lib[s] = mi_sum_get(t);
     if (!(lib[s] > 0)) {
       char name[128];
       if (names && names[s])
@@ -1207,7 +1195,7 @@ void metagenomeseq_zig (
   flm_decompose(&zq, Z, n, NULL, n, 2, 1e-7);
   double *lp  = (double *) mi_alloc((size_t) n, sizeof(double));
   double *zqt = (double *) mi_alloc((size_t) n, sizeof(double));
-  long double *zs = alloc_ldouble((size_t) n);
+  mi_sum_t *zs = mi_alloc_sums((size_t) n);
   int *nz = (int *) mi_alloc((size_t) n, sizeof(int));
   int *nn = (int *) mi_alloc((size_t) n, sizeof(int));
   double zcoef[2] = { NAN, NAN }, zsig = NAN;
@@ -1226,13 +1214,13 @@ void metagenomeseq_zig (
     // on Z; standardized residuals.
     // (mean(na.rm = TRUE): NaN z are left out; a sample with zeros but
     // only NaN z among them gets NaN, as R.)
-    for (int i = 0; i < n; i++) { zs[i] = 0; nz[i] = D; nn[i] = 0; }
+    for (int i = 0; i < n; i++) { zs[i] = (mi_sum_t) { 0, 0 }; nz[i] = D; nn[i] = 0; }
     for (int f = 0; f < D; f++) {
       const double *z = s->z + (size_t) n * f;
       for (int e = tab.fpos[f]; e < tab.fpos[f + 1]; e++) nz[tab.fsam[e]]--;
       for (int i = 0; i < n; i++) {               // z is 0 off the zeros
         if (mi_isnan(z[i])) nn[i]++;
-        else zs[i] += z[i];
+        else mi_sum_add(&zs[i], z[i]);
       }
     }
     for (int i = 0; i < n; i++) {
@@ -1240,7 +1228,7 @@ void metagenomeseq_zig (
       if (nz[i] == 0) pi = 1e-8;
       else if (nz[i] == nn[i]) pi = NAN;   // # nocov
       else {
-        pi = (double) (zs[i] / (nz[i] - nn[i]));
+        pi = mi_sum_div(zs[i], nz[i] - nn[i]);
         pi = pi <= 1e-8 ? 1e-8 : (pi >= 1 - 1e-8 ? 1 - 1e-8 : pi);
       }
       lp[i] = log(pi / (1 - pi));
@@ -1248,10 +1236,10 @@ void metagenomeseq_zig (
     double rss;
     flm_fit(&zq, lp, zqt, zcoef, &rss);
     flm_resid(&zq, zqt, zres);
-    double mr = mgs_mean(zres, n);
-    long double ss = 0;
-    for (int i = 0; i < n; i++) ss += (long double) (zres[i] - mr) * (zres[i] - mr);
-    zsig = sqrt((double) (ss / (n - 1))) + 1e-3;
+    double mr = mi_mean(zres, (size_t) n, 0);
+    mi_sum_t ss = { 0, 0 };
+    for (int i = 0; i < n; i++) mi_sum_add(&ss, (zres[i] - mr) * (zres[i] - mr));
+    zsig = sqrt(mi_sum_div(ss, n - 1)) + 1e-3;
     for (int i = 0; i < n; i++) zres[i] /= zsig;
 
     // E-step, negative log likelihoods.

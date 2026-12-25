@@ -162,10 +162,10 @@ const double *mi_table_values (const mi_table_t *t, size_t *n) {
   double *sum = (double *) mi_alloc(x->n, sizeof(double));
   size_t  m   = 0;
   for (size_t k = 0; k < x->n; m++) {
-    long double s    = v[c[k].at];
+    mi_sum_t s = { v[c[k].at], 0 };
     double      cell = c[k].cell;
-    for (k++; k < x->n && c[k].cell == cell; k++) s += v[c[k].at];
-    sum[m] = (double) s;
+    for (k++; k < x->n && c[k].cell == cell; k++) mi_sum_add(&s, v[c[k].at]);
+    sum[m] = mi_sum_get(s);
   }
   *n = m;
   return sum;

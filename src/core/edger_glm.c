@@ -134,9 +134,9 @@ void egl_design_init (egl_design_t *d, const double *X, int n, int p) {
   // X'X, for the starting values of general fits.
   for (int j = 0; j < p; j++)
     for (int k = 0; k < p; k++) {
-      long double s = 0;
-      for (int i = 0; i < n; i++) s += X[i + (size_t) n * j] * X[i + (size_t) n * k];
-      d->xtx[j + (size_t) p * k] = (double) s;
+      mi_sum_t s = { 0, 0 };
+      for (int i = 0; i < n; i++) mi_sum_add(&s, X[i + (size_t) n * j] * X[i + (size_t) n * k]);
+      d->xtx[j + (size_t) p * k] = mi_sum_get(s);
     }
 }
 
@@ -198,17 +198,17 @@ static double egl_chol (double *A, int p, double rel, double floor, int *n_floor
   double ld = 0;
   if (n_floored) *n_floored = 0;
   for (int j = 0; j < p; j++) {
-    long double s = A[j + (size_t) p * j];
-    for (int k = 0; k < j; k++) s -= (long double) A[j + (size_t) p * k] * A[j + (size_t) p * k];
-    double piv = (double) s;
+    double s = A[j + (size_t) p * j];
+    for (int k = 0; k < j; k++) s -= A[j + (size_t) p * k] * A[j + (size_t) p * k];
+    double piv = s;
     if (!(piv > rel * dmax)) { piv = floor; if (n_floored) (*n_floored)++; }
     double l = sqrt(piv);
     A[j + (size_t) p * j] = l;
     ld += log(piv);
     for (int i = j + 1; i < p; i++) {
-      long double t = A[i + (size_t) p * j];
-      for (int k = 0; k < j; k++) t -= (long double) A[i + (size_t) p * k] * A[j + (size_t) p * k];
-      A[i + (size_t) p * j] = (double) (t / l);
+      double t = A[i + (size_t) p * j];
+      for (int k = 0; k < j; k++) t -= A[i + (size_t) p * k] * A[j + (size_t) p * k];
+      A[i + (size_t) p * j] = t / l;
     }
   }
   return ld;
@@ -217,14 +217,14 @@ static double egl_chol (double *A, int p, double rel, double floor, int *n_floor
 // Solves L L' x = b (L from egl_chol), in place.
 static void egl_chol_solve (const double *L, int p, double *b) {
   for (int i = 0; i < p; i++) {
-    long double s = b[i];
-    for (int k = 0; k < i; k++) s -= (long double) L[i + (size_t) p * k] * b[k];
-    b[i] = (double) (s / L[i + (size_t) p * i]);
+    double s = b[i];
+    for (int k = 0; k < i; k++) s -= L[i + (size_t) p * k] * b[k];
+    b[i] = s / L[i + (size_t) p * i];
   }
   for (int i = p - 1; i >= 0; i--) {
-    long double s = b[i];
-    for (int k = i + 1; k < p; k++) s -= (long double) L[k + (size_t) p * i] * b[k];
-    b[i] = (double) (s / L[i + (size_t) p * i]);
+    double s = b[i];
+    for (int k = i + 1; k < p; k++) s -= L[k + (size_t) p * i] * b[k];
+    b[i] = s / L[i + (size_t) p * i];
   }
 }
 
@@ -240,20 +240,20 @@ static double egl_fit_group (
     const double *y, const double *off, const int *rows, int m,
     const double *phi, int ps ) {
 
-  long double sy = 0, se = 0;
-  for (int k = 0; k < m; k++) { sy += y[rows[k]]; se += exp(off[rows[k]]); }
-  if (!(sy > 0)) return (-INFINITY);
-  double b = log((double) (sy / se));
+  mi_sum_t sy = { 0, 0 }, se = { 0, 0 };
+  for (int k = 0; k < m; k++) { mi_sum_add(&sy, y[rows[k]]); mi_sum_add(&se, exp(off[rows[k]])); }
+  if (!(mi_sum_get(sy) > 0)) return (-INFINITY);
+  double b = log(mi_sum_div(sy, mi_sum_get(se)));
   for (int it = 0; it < 100; it++) {
-    long double u = 0, inf = 0;
+    mi_sum_t u = { 0, 0 }, inf = { 0, 0 };
     for (int k = 0; k < m; k++) {
       int i = rows[k];
       double ph = phi[(size_t) i * ps];
       double mu = exp(b + off[i]), v = 1 + ph * mu;
-      u   += (y[i] - mu) / v;
-      inf += mu * (1 + ph * y[i]) / (v * v);
+      mi_sum_add(&u, (y[i] - mu) / v);
+      mi_sum_add(&inf, mu * (1 + ph * y[i]) / (v * v));
     }
-    double step = (double) (u / inf);
+    double step = mi_sum_div(u, mi_sum_get(inf));
     b += step;
     if (fabs(step) < 1e-13 * (1 + fabs(b))) break;
   }
@@ -262,9 +262,9 @@ static double egl_fit_group (
 
 
 static double egl_dev (const double *y, const double *mu, int n, const double *phi, int ps) {
-  long double s = 0;
-  for (int i = 0; i < n; i++) s += egl_unit_dev(y[i], mu[i], phi[(size_t) i * ps]);
-  return (double) s;
+  mi_sum_t s = { 0, 0 };
+  for (int i = 0; i < n; i++) mi_sum_add(&s, egl_unit_dev(y[i], mu[i], phi[(size_t) i * ps]));
+  return mi_sum_get(s);
 }
 
 
@@ -318,9 +318,9 @@ static int egl_fit_core (
     for (int i = 0; i < n; i++) mu[i] = mi_isfinite(b[d->grp[i]]) ? exp(b[d->grp[i]] + off[i]) : 0;
     if (beta)
       for (int j = 0; j < p; j++) {
-        long double s = 0;
-        for (int g = 0; g < p; g++) s += (long double) d->ginv[j + (size_t) p * g] * b[g];
-        beta[j] = (double) s;
+        double s = 0;
+        for (int g = 0; g < p; g++) s += d->ginv[j + (size_t) p * g] * b[g];
+        beta[j] = s;
       }
     return 1;
   }
@@ -335,9 +335,9 @@ static int egl_fit_core (
   double *eta = mt  + n;                     // n
 
   // Start: the null model's rate, as least squares coefficients.
-  long double sy = 0, se = 0;
-  for (int i = 0; i < n; i++) { sy += y[i]; se += exp(off[i]); }
-  if (!(sy > 0)) {
+  mi_sum_t sy = { 0, 0 }, se = { 0, 0 };
+  for (int i = 0; i < n; i++) { mi_sum_add(&sy, y[i]); mi_sum_add(&se, exp(off[i])); }
+  if (!(mi_sum_get(sy) > 0)) {
     for (int i = 0; i < n; i++) mu[i] = 0;
     if (beta) for (int j = 0; j < p; j++) beta[j] = NAN;
     return 1;
@@ -346,11 +346,11 @@ static int egl_fit_core (
   for (int j = 0; warm && j < p; j++) warm = mi_isfinite(start[j]);
   if (warm) memcpy(bt, start, (size_t) p * sizeof(double));
   else {
-    double lr = log((double) (sy / se));
+    double lr = log(mi_sum_div(sy, mi_sum_get(se)));
     for (int j = 0; j < p; j++) {
-      long double s = 0;
-      for (int i = 0; i < n; i++) s += X[i + (size_t) n * j];
-      bt[j] = (double) s * lr;
+      mi_sum_t s = { 0, 0 };
+      for (int i = 0; i < n; i++) mi_sum_add(&s, X[i + (size_t) n * j]);
+      bt[j] = mi_sum_get(s) * lr;
     }
     memcpy(A, d->xtx, (size_t) p * p * sizeof(double));
     egl_chol(A, p, 1e-12, 1e-20, NULL);
@@ -358,9 +358,9 @@ static int egl_fit_core (
   }
 
   for (int i = 0; i < n; i++) {
-    long double s = off[i];
-    for (int j = 0; j < p; j++) s += (long double) X[i + (size_t) n * j] * bt[j];
-    eta[i] = fmin((double) s, 700);
+    double s = off[i];
+    for (int j = 0; j < p; j++) s += X[i + (size_t) n * j] * bt[j];
+    eta[i] = fmin(s, 700);
     mu[i]  = exp(eta[i]);
   }
   double dev = egl_dev(y, mu, n, phi, ps);
@@ -371,14 +371,14 @@ static int egl_fit_core (
 
     // Score and information.
     for (int j = 0; j < p; j++) {
-      long double s = 0;
-      for (int i = 0; i < n; i++) s += X[i + (size_t) n * j] * (y[i] - mu[i]) / (1 + phi[(size_t) i * ps] * mu[i]);
-      U[j] = (double) s;
+      mi_sum_t s = { 0, 0 };
+      for (int i = 0; i < n; i++) mi_sum_add(&s, X[i + (size_t) n * j] * (y[i] - mu[i]) / (1 + phi[(size_t) i * ps] * mu[i]));
+      U[j] = mi_sum_get(s);
       for (int k = 0; k <= j; k++) {
-        long double t = 0;
+        mi_sum_t t = { 0, 0 };
         for (int i = 0; i < n; i++)
-          t += X[i + (size_t) n * j] * X[i + (size_t) n * k] * (mu[i] / (1 + phi[(size_t) i * ps] * mu[i]));
-        I[j + (size_t) p * k] = I[k + (size_t) p * j] = (double) t;
+          mi_sum_add(&t, X[i + (size_t) n * j] * X[i + (size_t) n * k] * (mu[i] / (1 + phi[(size_t) i * ps] * mu[i])));
+        I[j + (size_t) p * k] = I[k + (size_t) p * j] = mi_sum_get(t);
       }
     }
 
@@ -395,16 +395,16 @@ static int egl_fit_core (
 
       for (int j = 0; j < p; j++) bn[j] = bt[j] + del[j];
       for (int i = 0; i < n; i++) {
-        long double s = off[i];
-        for (int j = 0; j < p; j++) s += (long double) X[i + (size_t) n * j] * bn[j];
-        mt[i] = exp(fmin((double) s, 700));
+        double s = off[i];
+        for (int j = 0; j < p; j++) s += X[i + (size_t) n * j] * bn[j];
+        mt[i] = exp(fmin(s, 700));
       }
       double dn = egl_dev(y, mt, n, phi, ps);
       if (dn <= dev + 1e-13 * (fabs(dev) + 1)) {
         accepted = 1;
-        long double g = 0;
-        for (int j = 0; j < p; j++) g += (long double) del[j] * U[j];
-        if ((double) g < 1e-12 * (dev + 1) || dev - dn < 1e-14 * (dev + 1)) conv = 1;
+        double g = 0;
+        for (int j = 0; j < p; j++) g += del[j] * U[j];
+        if (g < 1e-12 * (dev + 1) || dev - dn < 1e-14 * (dev + 1)) conv = 1;
         memcpy(bt, bn, (size_t) p * sizeof(double));
         memcpy(mu, mt, (size_t) n * sizeof(double));
         dev = dn;
@@ -444,24 +444,24 @@ void egl_leverage (
   double *A = work, *v = A + (size_t) p * p;
   for (int j = 0; j < p; j++)
     for (int k = 0; k <= j; k++) {
-      long double t = 0;
+      mi_sum_t t = { 0, 0 };
       for (int i = 0; i < n; i++)
-        t += X[i + (size_t) n * j] * X[i + (size_t) n * k] * (mu[i] / (1 + phi * mu[i]));
-      A[j + (size_t) p * k] = A[k + (size_t) p * j] = (double) t;
+        mi_sum_add(&t, X[i + (size_t) n * j] * X[i + (size_t) n * k] * (mu[i] / (1 + phi * mu[i])));
+      A[j + (size_t) p * k] = A[k + (size_t) p * j] = mi_sum_get(t);
     }
   egl_chol(A, p, 1e-14, 1e-300, NULL);
   for (int i = 0; i < n; i++) {
     double w = mu[i] / (1 + phi * mu[i]);
     if (!(w > 0)) { h[i] = 0; continue; }
     // |L^-1 x_i|^2 w_i.
-    long double s2 = 0;
+    double s2 = 0;
     for (int j = 0; j < p; j++) {
-      long double s = X[i + (size_t) n * j];
-      for (int k = 0; k < j; k++) s -= (long double) A[j + (size_t) p * k] * v[k];
-      v[j] = (double) (s / A[j + (size_t) p * j]);
-      s2 += (long double) v[j] * v[j];
+      double s = X[i + (size_t) n * j];
+      for (int k = 0; k < j; k++) s -= A[j + (size_t) p * k] * v[k];
+      v[j] = s / A[j + (size_t) p * j];
+      s2 += v[j] * v[j];
     }
-    h[i] = (double) s2 * w;
+    h[i] = s2 * w;
   }
 }
 
@@ -487,19 +487,19 @@ double egl_apl_from (
   double *A  = mu + n;
   egl_fit_from(d, y, off, phi, beta, beta, mu, work);
 
-  long double ll = 0;
-  for (int i = 0; i < n; i++) ll += egl_logdens(y[i], mu[i], phi);
+  mi_sum_t ll = { 0, 0 };
+  for (int i = 0; i < n; i++) mi_sum_add(&ll, egl_logdens(y[i], mu[i], phi));
 
   const double *X = d->X;
   for (int j = 0; j < p; j++)
     for (int k = 0; k <= j; k++) {
-      long double t = 0;
+      mi_sum_t t = { 0, 0 };
       for (int i = 0; i < n; i++)
-        t += X[i + (size_t) n * j] * X[i + (size_t) n * k] * (mu[i] / (1 + phi * mu[i]));
-      A[j + (size_t) p * k] = A[k + (size_t) p * j] = (double) t;
+        mi_sum_add(&t, X[i + (size_t) n * j] * X[i + (size_t) n * k] * (mu[i] / (1 + phi * mu[i])));
+      A[j + (size_t) p * k] = A[k + (size_t) p * j] = mi_sum_get(t);
     }
   double ld = egl_chol(A, p, 1e-10, 1e-20, NULL);
-  return (double) ll - 0.5 * ld;
+  return mi_sum_get(ll) - 0.5 * ld;
 }
 
 
@@ -539,9 +539,9 @@ static double egl_cd_obj (double t, void *ctx) {
   s->phi = t * t * t * t;
   int nt = threads_for(s->n_threads, (double) s->G * s->d->n * (s->d->p + 2) * 8, 1e6);
   run_parallel(egl_cd_worker, nt, s->G < 100 ? 100 : s->G);
-  long double tot = 0;
-  for (int g = 0; g < s->G; g++) tot += s->apl[g];
-  return -(double) tot;
+  mi_sum_t tot = { 0, 0 };
+  for (int g = 0; g < s->G; g++) mi_sum_add(&tot, s->apl[g]);
+  return -mi_sum_get(tot);
 }
 
 double egl_common_disp (
@@ -566,26 +566,26 @@ double egl_common_disp (
 double egl_ave_log_cpm (
     const double *y, int n, const double *L, double prior, double phi ) {
 
-  long double ml = 0;
-  for (int i = 0; i < n; i++) ml += L[i];
-  double mL = (double) (ml / n);
-  long double sy = 0, se = 0;
+  mi_sum_t ml = { 0, 0 };
+  for (int i = 0; i < n; i++) mi_sum_add(&ml, L[i]);
+  double mL = mi_sum_div(ml, n);
+  mi_sum_t sy = { 0, 0 }, se = { 0, 0 };
   for (int i = 0; i < n; i++) {
     double pc = prior * L[i] / mL;
-    sy += y[i] + pc;
-    se += L[i] + 2 * pc;
+    mi_sum_add(&sy, y[i] + pc);
+    mi_sum_add(&se, L[i] + 2 * pc);
   }
-  double b = log((double) (sy / se));
+  double b = log(mi_sum_div(sy, mi_sum_get(se)));
   for (int it = 0; it < 100; it++) {
-    long double u = 0, inf = 0;
+    mi_sum_t u = { 0, 0 }, inf = { 0, 0 };
     for (int i = 0; i < n; i++) {
       double pc = prior * L[i] / mL;
       double yy = y[i] + pc;
       double mu = exp(b) * (L[i] + 2 * pc), v = 1 + phi * mu;
-      u   += (yy - mu) / v;
-      inf += mu * (1 + phi * yy) / (v * v);
+      mi_sum_add(&u, (yy - mu) / v);
+      mi_sum_add(&inf, mu * (1 + phi * yy) / (v * v));
     }
-    double step = (double) (u / inf);
+    double step = mi_sum_div(u, mi_sum_get(inf));
     b += step;
     if (fabs(step) < 1e-13 * (1 + fabs(b))) break;
   }
@@ -642,49 +642,49 @@ static double egl_lp (const egl_nb_t *s, double t) {
   return L - s->lbase;
 }
 
-static void egl_quad_add (const egl_nb_t *s, double phi, double t, long double *S) {
+static void egl_quad_add (const egl_nb_t *s, double phi, double t, mi_sum_t *S) {
   double p = exp(egl_lp(s, t));
   if (!(p > 0)) return;
   double d = egl_unit_dev(t, s->m, phi);
-  S[0] += p; S[1] += p * d; S[2] += p * d * d;
+  mi_sum_add(&S[0], p); mi_sum_add(&S[1], p * d); mi_sum_add(&S[2], p * d * d);
 }
 
 // f'(t) of the three summands, by a central difference.
-static void egl_quad_deriv (const egl_nb_t *s, double phi, double t, long double *F) {
-  long double a[3] = { 0, 0, 0 }, b[3] = { 0, 0, 0 };
+static void egl_quad_deriv (const egl_nb_t *s, double phi, double t, double *F) {
+  mi_sum_t a[3] = { { 0, 0 } }, b[3] = { { 0, 0 } };
   egl_quad_add(s, phi, t + 0.5, a);
   egl_quad_add(s, phi, t - 0.5, b);
-  for (int k = 0; k < 3; k++) F[k] = a[k] - b[k];
+  for (int k = 0; k < 3; k++) F[k] = a[k].s - b[k].s;
 }
 
 // Adds sum_{y = ya}^{yb} f(y) (yb = Inf: the whole tail) by quadrature.
 static void egl_quad (
-    const egl_nb_t *s, double phi, double ya, double yb, long double *S ) {
+    const egl_nb_t *s, double phi, double ya, double yb, mi_sum_t *S ) {
 
   double a = ya - 0.5, b = yb + 0.5;
-  long double I[3] = { 0, 0, 0 };
+  mi_sum_t I[3] = { { 0, 0 } };
   double t0 = a;
   int right = !mi_isfinite(yb);
   for (int it = 0; it < 100000; it++) {
     double h = fmax(16, fmin(t0 / 16, s->sd / 4));
     double t1 = right ? t0 + h : fmin(t0 + h, b);
     double c = (t0 + t1) / 2, hw = (t1 - t0) / 2;
-    long double B[3] = { 0, 0, 0 };
+    double B[3] = { 0, 0, 0 };
     for (int k = 0; k < 4; k++) {
-      long double u[3] = { 0, 0, 0 }, v[3] = { 0, 0, 0 };
+      mi_sum_t u[3] = { { 0, 0 } }, v[3] = { { 0, 0 } };
       egl_quad_add(s, phi, c - hw * EGL_GLX[k], u);
       egl_quad_add(s, phi, c + hw * EGL_GLX[k], v);
-      for (int j = 0; j < 3; j++) B[j] += EGL_GLW[k] * (u[j] + v[j]) * hw;
+      for (int j = 0; j < 3; j++) B[j] += EGL_GLW[k] * (u[j].s + v[j].s) * hw;
     }
-    for (int j = 0; j < 3; j++) I[j] += B[j];
+    for (int j = 0; j < 3; j++) mi_sum_add(&I[j], B[j]);
     t0 = t1;
     if (!right && t0 >= b) break;
-    if (right && t0 > s->m && B[0] < 1e-19 * (S[0] + I[0])) break;
+    if (right && t0 > s->m && B[0] < 1e-19 * (S[0].s + I[0].s)) break;
   }
-  long double Fa[3], Fb[3] = { 0, 0, 0 };
+  double Fa[3], Fb[3] = { 0, 0, 0 };
   egl_quad_deriv(s, phi, a, Fa);
   if (!right) egl_quad_deriv(s, phi, b, Fb);
-  for (int j = 0; j < 3; j++) S[j] += I[j] + (Fa[j] - Fb[j]) / 24;
+  for (int j = 0; j < 3; j++) { mi_sum_add(&S[j], mi_sum_get(I[j])); mi_sum_add(&S[j], (Fa[j] - Fb[j]) / 24); }
 }
 
 // Adds f(y) for whole y from y0 stepping by dir (+1 or -1) up to y1
@@ -692,19 +692,19 @@ static void egl_quad (
 // the terms are negligible and falling. Returns the last y added.
 static double egl_exact (
     const egl_nb_t *s, double phi, double y0, double y1, int dir, double p0,
-    long double *S ) {
+    mi_sum_t *S ) {
 
   double y = y0, p = p0;
   for (;;) {
     double d = egl_unit_dev(y, s->m, phi);
-    S[0] += p; S[1] += p * d; S[2] += p * d * d;
+    mi_sum_add(&S[0], p); mi_sum_add(&S[1], p * d); mi_sum_add(&S[2], p * d * d);
     if (y == y1) break;
     double pn;
     if (dir > 0) pn = s->pois ? p * s->m / (y + 1) : p * exp(s->lq) * (y + s->r) / (y + 1);
     else         pn = s->pois ? p * y / s->m       : p * y / (exp(s->lq) * (y - 1 + s->r));
     y += dir;
     p = pn;
-    if (p < 1e-20 * (double) S[0] && ((dir > 0 && y > s->m) || (dir < 0 && y < s->m))) {
+    if (p < 1e-20 * S[0].s && ((dir > 0 && y > s->m) || (dir < 0 && y < s->m))) {
       // The rest of this direction is negligible.
       return NAN;
     }
@@ -731,7 +731,7 @@ void egl_dev_moments (double m, double phi, double *E, double *V) {
   s.lbase = egl_lp(&s, mode);
 
   const double W = 2048, B0 = 4096;
-  long double S[3] = { 0, 0, 0 };
+  mi_sum_t S[3] = { { 0, 0 } };
 
   if (mode <= B0 + W) {
     double hi = mode + W;
@@ -755,12 +755,12 @@ void egl_dev_moments (double m, double phi, double *E, double *V) {
     if (!mi_isnan(beg)) {
       egl_quad(&s, phi, B0, lo - 1, S);
       double p0 = exp(egl_lp(&s, B0 - 1));
-      if (p0 > 1e-20 * (double) S[0]) egl_exact(&s, phi, B0 - 1, 0, -1, p0, S);
+      if (p0 > 1e-20 * S[0].s) egl_exact(&s, phi, B0 - 1, 0, -1, p0, S);
     }
   }
 
-  double e  = (double) (S[1] / S[0]);
-  double e2 = (double) (S[2] / S[0]);
+  double e  = mi_sum_get(S[1]) / mi_sum_get(S[0]);
+  double e2 = mi_sum_get(S[2]) / mi_sum_get(S[0]);
   *E = e;
   *V = e2 - e * e;
 }
@@ -840,9 +840,9 @@ void egl_mtab_need (egl_mtab_t *t, double mlo, double mhi, int n_threads) {
       const double *v = EGL_MT.vals + (size_t) pi * 2 * D1 + (size_t) w * D1;
       double *c = t->cf + ((size_t) (k - EGL_KMIN) * 2 + w) * D1;
       for (int j = 0; j < D1; j++) {
-        long double s = 0;
-        for (int i = 0; i < D1; i++) s += v[i] * cos(M_PI * j * (i + 0.5) / D1);
-        c[j] = (double) (s * 2 / D1);
+        mi_sum_t s = { 0, 0 };
+        for (int i = 0; i < D1; i++) mi_sum_add(&s, v[i] * cos(M_PI * j * (i + 0.5) / D1));
+        c[j] = mi_sum_get(s) * 2 / D1;
       }
       c[0] /= 2;
     }

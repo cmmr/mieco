@@ -26,8 +26,7 @@
 //   Fisher's          dist_finite.c.
 //
 // The p-values are from the core's own distributions (dist.h), which differ
-// from R's in their last digits; the statistics have R's bits where
-// plans/core_stats.md says so.
+// from R's in their last digits, as the statistics' sums do (sum.h).
 
 #include "stats.h"
 #include "dist_dd.h"

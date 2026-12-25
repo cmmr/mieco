@@ -155,10 +155,13 @@ static MI_THREAD_LOCAL int  last_has_arg = 0, last_has_sample = 0;
 static MI_THREAD_LOCAL const char *last_class = NULL;
 
 // The x87's precision during a call: 64 bits of mantissa, as R's process
-// has everywhere and as Linux gives every program. A program that Windows
-// started without MinGW's own start-up code (python.exe) has 53, and the
-// kernels that add in long doubles would then give other last bits there
-// than they give R, and on its own thread than on the pool's. Set as a call
+// has everywhere and as Linux gives every program. The core computes in
+// doubles, in SSE's registers on x86-64; but MinGW's exp(), pow(), expm1()
+// and sqrt() (where the compiler leaves it a call) for Windows' msvcrt
+// compute on the x87, and are written for 64 bits. A program that Windows
+// started without MinGW's own start-up code (python.exe) has 53: 9% of
+// exp()'s results and 74% of pow()'s then have another last bit than in R.
+// (On 32-bit x86 the core's own doubles are the x87's too.) Set as a call
 // begins and put back as it ends; the pool's threads take the caller's
 // (parallel.c).
 #if (defined(__i386__) || defined(__x86_64__)) && (defined(__GNUC__) || defined(__clang__))

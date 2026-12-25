@@ -38,6 +38,17 @@ jobs:
             echo "::error::src/core must not use R's headers or types (plans/core_library.md)"
             exit 1
           fi
+      # Doubles alone (plans/core_doubles.md): a long double is another type
+      # on x86, on Arm Linux and on Arm Macs, and gives other last bits.
+      # Comments may say the words. (tests/full/build/test-core_doubles.r
+      # checks the same.)
+      - name: No long double in src
+        run: |
+          if grep -rnE '\blong +double\b|\bLDBL_|\b(fabs|sqrt|exp|log|log2|log10|log1p|expm1|pow|floor|ceil|round|fmax|fmin|fmod|frexp|ldexp|hypot|lgamma)l *\(|\b[0-9]+(\.[0-9]*([eE][-+]?[0-9]+)?|[eE][-+]?[0-9]+)[lL]\b' \
+               --include='*.c' --include='*.h' src | grep -vE '^[^:]+:[0-9]+: *(//|/?\*)'; then
+            echo "::error::The core has no long double: use mi_sum_t of src/core/sum.h for a long sum, a double elsewhere"
+            exit 1
+          fi
       - uses: r-lib/actions/setup-r@v2
         with:
           use-public-rspm: true
@@ -64,8 +75,8 @@ jobs:
       - name: Test
         run: ctest --test-dir build --output-on-failure
 
-  # Windows with MinGW-w64 (UCRT), as Rtools builds the R package: the
-  # same long double and the same pthreads, so the same results.
+  # Windows with MinGW-w64 (UCRT), as Rtools builds the R package, with its
+  # pthreads.
   # CMakeLists.txt refuses Microsoft's compiler.
   windows:
     name: windows-latest (MinGW-w64 UCRT)

@@ -48,6 +48,7 @@
 // added in feature order.
 
 #include "secom.h"
+#include "stats.h"
 
 
 //======================================================
@@ -177,44 +178,11 @@ static void sc_alloc_ws (int n_thr, int n, int dcor) {
 }
 
 
-//======================================================
-// Pearson's r of x and y (m values), as stats::cor():
-// means refined by a second pass, sums in long double,
-// clamped to [-1, 1]. NaN with fewer than 2 values or
-// no variance.
-//======================================================
+// Pearson's r of x and y (m values); NaN with fewer than 2 values or no
+// variance.
 static double sc_pearson (const double *x, const double *y, int m) {
-
-  if (m < 2) return NAN;
-
-  // Two values: exactly -1 or 1 (or no variance), as stats::cor() gives.
-  if (m == 2) {
-    double dx = x[1] - x[0], dy = y[1] - y[0];
-    if (dx == 0 || dy == 0) return NAN;
-    return (dx > 0) == (dy > 0) ? 1 : -1;
-  }
-
-  long double sx = 0, sy = 0;
-  for (int k = 0; k < m; k++) { sx += x[k]; sy += y[k]; }
-  long double mx = sx / m, my = sy / m;
-  long double tx = 0, ty = 0;
-  for (int k = 0; k < m; k++) { tx += x[k] - mx; ty += y[k] - my; }
-  mx += tx / m;
-  my += ty / m;
-
-  long double sxx = 0, syy = 0, sxy = 0;
-  for (int k = 0; k < m; k++) {
-    long double dx = x[k] - mx, dy = y[k] - my;
-    sxx += dx * dx;
-    syy += dy * dy;
-    sxy += dx * dy;
-  }
-  if (!(sxx > 0) || !(syy > 0)) return NAN;
-
-  double r = (double) (sxy / sqrtl(sxx * syy));
-  if (r >  1) r =  1;
-  if (r < -1) r = -1;
-  return r;
+  double r = mi_cor(x, y, (size_t) m);
+  return mi_isnan(r) ? NAN : r;
 }
 
 
@@ -229,15 +197,15 @@ static double sc_pearson (const double *x, const double *y, int m) {
 //======================================================
 static void sc_dcenter (const double *x, int m, double *A, double *rm) {
 
-  long double tot = 0;
+  mi_sum_t tot = { 0, 0 };
   for (int k = 0; k < m; k++) {
-    long double s = 0;
+    mi_sum_t s = { 0, 0 };
     double *Ak = A + (size_t) k * m;
-    for (int l = 0; l < m; l++) { Ak[l] = fabs(x[k] - x[l]); s += Ak[l]; }
-    rm[k] = (double) (s / m);
-    tot  += s;
+    for (int l = 0; l < m; l++) { Ak[l] = fabs(x[k] - x[l]); mi_sum_add(&s, Ak[l]); }
+    rm[k] = mi_sum_div(s, m);
+    mi_sum_add(&tot, mi_sum_get(s));
   }
-  double g = (double) (tot / ((long double) m * m));
+  double g = mi_sum_div(tot, (double) m * m);
   for (int k = 0; k < m; k++) {
     double *Ak = A + (size_t) k * m;
     for (int l = 0; l < m; l++) Ak[l] = Ak[l] - rm[k] - rm[l] + g;
@@ -249,18 +217,18 @@ static double sc_dcor (const double *x, const double *y, int m, sc_ws_t *ws, dou
   sc_dcenter(x, m, ws->A, ws->rm);
   sc_dcenter(y, m, ws->B, ws->rm);
 
-  long double ab = 0, aa = 0, bb = 0;
+  mi_sum_t ab = { 0, 0 }, aa = { 0, 0 }, bb = { 0, 0 };
   size_t mm = (size_t) m * m;
   for (size_t k = 0; k < mm; k++) {
-    ab += (long double) ws->A[k] * ws->B[k];
-    aa += (long double) ws->A[k] * ws->A[k];
-    bb += (long double) ws->B[k] * ws->B[k];
+    mi_sum_add(&ab, ws->A[k] * ws->B[k]);
+    mi_sum_add(&aa, ws->A[k] * ws->A[k]);
+    mi_sum_add(&bb, ws->B[k] * ws->B[k]);
   }
   // The 1 / m^2 factors cancel in the ratio.
-  long double v = aa * bb;
+  double v = mi_sum_get(aa) * mi_sum_get(bb);
   if (!(v > 0)) { *den = 0; return 0; }
-  *den = (double) sqrtl(v);
-  double r2 = (double) (ab / sqrtl(v));
+  *den = sqrt(v);
+  double r2 = mi_sum_div(ab, sqrt(v));
   return r2 > 0 ? sqrt(r2) : 0;
 }
 
@@ -309,23 +277,25 @@ static int sc_cmp_vk (const void *a, const void *b) {
 // sum_j |x_i - x_j| into a; returns K, and sets *tot to sum_i a_i.
 static int sc_dist_rows (
     const double *x, int m, sc_vk_t *srt, int *o, int *rk, double *a,
-    long double *tot ) {
+    double *tot ) {
   for (int k = 0; k < m; k++) { srt[k].v = x[k]; srt[k].k = k; }
   qsort(srt, (size_t) m, sizeof(sc_vk_t), sc_cmp_vk);
-  long double T = 0, P = 0, A = 0;
-  for (int p = 0; p < m; p++) T += srt[p].v;
+  mi_sum_t T = { 0, 0 }, P = { 0, 0 }, A = { 0, 0 };   // All values; those below; the row sums.
+  for (int p = 0; p < m; p++) mi_sum_add(&T, srt[p].v);
+  double all = mi_sum_get(T);
   int r = -1;
   for (int p = 0; p < m; p++) {
-    long double v = srt[p].v;
+    double v = srt[p].v;
     if (p == 0 || srt[p].v != srt[p - 1].v) r++;
     if (rk) rk[srt[p].k] = r;
     if (o)  o[p] = srt[p].k;
-    long double ap = (v * p - P) + ((T - P - v) - v * (m - 1 - p));
-    a[srt[p].k] = (double) ap;
-    A += ap;
-    P += v;
+    double below = mi_sum_get(P);
+    double ap = (v * p - below) + ((all - below - v) - v * (m - 1 - p));
+    a[srt[p].k] = ap;
+    mi_sum_add(&A, ap);
+    mi_sum_add(&P, v);
   }
-  *tot = A;
+  *tot = mi_sum_get(A);
   return r + 1;
 }
 
@@ -339,7 +309,7 @@ static double sc_dcov_cross (
   memset(fen, 0, (8 * (size_t) K + 4) * sizeof(double));
   double *pt = fen + 4 * ((size_t) K + 1);
   double tc = 0, ty = 0, tx = 0, txy = 0;     // all samples passed
-  long double sum = 0;
+  mi_sum_t sum = { 0, 0 };
 
   for (int p = 0; p < m; p++) {
     int    i  = ox[p];
@@ -358,7 +328,7 @@ static double sc_dcov_cross (
     double lo = xi * yi * c0 - xi * y0 - yi * x0 + q0;
     double cg = tc - c1, yg = ty - y1, xg = tx - x1, qg = txy - q1;
     double hi = xi * yi * cg - xi * yg - yi * xg + qg;
-    sum += lo - hi;
+    mi_sum_add(&sum, lo - hi);
 
     for (int k = r + 1; k <= K; k += k & -k) {
       double *f = fen + 4 * (size_t) k;
@@ -368,7 +338,7 @@ static double sc_dcov_cross (
     g[0] += 1; g[1] += yi; g[2] += xi; g[3] += xi * yi;
     tc += 1; ty += yi; tx += xi; txy += xi * yi;
   }
-  return (double) (2 * sum);
+  return 2 * mi_sum_get(sum);
 }
 
 // The distance correlation of ws->x and ws->y (m values; centred in
@@ -376,49 +346,51 @@ static double sc_dcov_cross (
 // the row sums (ra, rb); sets *den = sqrt(sum A^2 sum B^2), *cst =
 // a.. b.. / m^2 and *Ky = y's number of distinct values, for
 // sc_dcor_fast_perm().
-static double sc_dcor_fast (sc_ws_t *ws, int m, double *den, long double *cst, int *Ky) {
+static double sc_dcor_fast (sc_ws_t *ws, int m, double *den, double *cst, int *Ky) {
 
   double *x = ws->x, *y = ws->y;
-  long double mx = 0, my = 0;
-  for (int k = 0; k < m; k++) { mx += x[k]; my += y[k]; }
-  mx /= m; my /= m;
-  for (int k = 0; k < m; k++) { x[k] = (double) (x[k] - mx); y[k] = (double) (y[k] - my); }
+  mi_sum_t mx = { 0, 0 }, my = { 0, 0 };
+  for (int k = 0; k < m; k++) { mi_sum_add(&mx, x[k]); mi_sum_add(&my, y[k]); }
+  double mean_x = mi_sum_div(mx, m), mean_y = mi_sum_div(my, m);
+  for (int k = 0; k < m; k++) { x[k] -= mean_x; y[k] -= mean_y; }
 
-  long double Ta, Tb;
+  double Ta, Tb;
   sc_dist_rows(x, m, ws->srt, ws->ox, NULL, ws->ra, &Ta);
   *Ky = sc_dist_rows(y, m, ws->srt, NULL, ws->yr, ws->rb, &Tb);
 
-  long double sx = 0, sy = 0, sxx = 0, syy = 0, saa = 0, sbb = 0, sab = 0;
+  mi_sum_t sx  = { 0, 0 }, sy  = { 0, 0 }, sxx = { 0, 0 }, syy = { 0, 0 };
+  mi_sum_t saa = { 0, 0 }, sbb = { 0, 0 }, sab = { 0, 0 };
   for (int k = 0; k < m; k++) {
-    sx  += x[k];  sxx += (long double) x[k] * x[k];
-    sy  += y[k];  syy += (long double) y[k] * y[k];
-    saa += (long double) ws->ra[k] * ws->ra[k];
-    sbb += (long double) ws->rb[k] * ws->rb[k];
-    sab += (long double) ws->ra[k] * ws->rb[k];
+    mi_sum_add(&sx, x[k]);  mi_sum_add(&sxx, x[k] * x[k]);
+    mi_sum_add(&sy, y[k]);  mi_sum_add(&syy, y[k] * y[k]);
+    mi_sum_add(&saa, ws->ra[k] * ws->ra[k]);
+    mi_sum_add(&sbb, ws->rb[k] * ws->rb[k]);
+    mi_sum_add(&sab, ws->ra[k] * ws->rb[k]);
   }
-  long double mm = (long double) m * m;
-  long double AA = 2 * (m * sxx - sx * sx) - 2 * saa / m + Ta * Ta / mm;
-  long double BB = 2 * (m * syy - sy * sy) - 2 * sbb / m + Tb * Tb / mm;
+  double mm = (double) m * m;
+  double Sx = mi_sum_get(sx), Sy = mi_sum_get(sy);
+  double AA = 2 * (m * mi_sum_get(sxx) - Sx * Sx) - 2 * mi_sum_get(saa) / m + Ta * Ta / mm;
+  double BB = 2 * (m * mi_sum_get(syy) - Sy * Sy) - 2 * mi_sum_get(sbb) / m + Tb * Tb / mm;
   *cst = Ta * Tb / mm;
 
-  long double v = AA * BB;
+  double v = AA * BB;
   if (!(v > 0)) { *den = 0; return 0; }
-  *den = (double) sqrtl(v);
-  long double AB = sc_dcov_cross(ws->ox, x, y, ws->yr, m, *Ky, ws->fen) - 2 * sab / m + *cst;
-  double r2 = (double) (AB / sqrtl(v));
+  *den = sqrt(v);
+  double AB = sc_dcov_cross(ws->ox, x, y, ws->yr, m, *Ky, ws->fen) - 2 * mi_sum_get(sab) / m + *cst;
+  double r2 = AB / sqrt(v);
   return r2 > 0 ? sqrt(r2) : 0;
 }
 
 // sum_kl A_kl B_{p_k p_l} / den, after sc_dcor_fast().
-static double sc_dcor_fast_perm (sc_ws_t *ws, int m, const int *p, double den, long double cst, int Ky) {
-  long double sab = 0;
+static double sc_dcor_fast_perm (sc_ws_t *ws, int m, const int *p, double den, double cst, int Ky) {
+  mi_sum_t sab = { 0, 0 };
   for (int k = 0; k < m; k++) {
     ws->yp[k] = ws->y[p[k]];
     ws->rp[k] = ws->yr[p[k]];
-    sab += (long double) ws->ra[k] * ws->rb[p[k]];
+    mi_sum_add(&sab, ws->ra[k] * ws->rb[p[k]]);
   }
-  long double AB = sc_dcov_cross(ws->ox, ws->x, ws->yp, ws->rp, m, Ky, ws->fen) - 2 * sab / m + cst;
-  return (double) (AB / den);
+  double AB = sc_dcov_cross(ws->ox, ws->x, ws->yp, ws->rp, m, Ky, ws->fen) - 2 * mi_sum_get(sab) / m + cst;
+  return AB / den;
 }
 
 // Permutation b (1, 2, ...) of pair `pair`'s m samples, from the
@@ -564,7 +536,7 @@ static void *sc_assoc_worker (void *arg) {
       }
 
       double      den, r;
-      long double cst = 0;
+      double cst = 0;
       int         Ky = 0;
       int fast = m >= SC_DCOR_FAST_M;
       if (fast) r = sc_dcor_fast(ws, m, &den, &cst, &Ky);
@@ -687,11 +659,11 @@ static void sc_log_table (ecomatrix_t *em, double pc, double *o) {
 // The mean of the non-NaN values of x (n), as rowMeans(na.rm = TRUE);
 // NaN when there are none. Sets *cnt.
 static double sc_mean (const double *x, int n, int *cnt) {
-  long double s = 0;
+  mi_sum_t s = { 0, 0 };
   int c = 0;
-  for (int k = 0; k < n; k++) if (!mi_isnan(x[k])) { s += x[k]; c++; }
+  for (int k = 0; k < n; k++) if (!mi_isnan(x[k])) { mi_sum_add(&s, x[k]); c++; }
   *cnt = c;
-  return c ? (double) (s / c) : NAN;
+  return c ? mi_sum_div(s, c) : NAN;
 }
 
 // The type-7 quantile of sorted x (m > 0) at probability p, as
@@ -733,9 +705,9 @@ int secom_bias(ecomatrix_t *eb, double *sb) {
     double v = NAN;
     if (c >= 2) {
       double m2 = sc_mean(of, n, &c);
-      long double ss = 0;
-      for (int s = 0; s < n; s++) if (!mi_isnan(of[s])) ss += (of[s] - m2) * (long double) (of[s] - m2);
-      v = (double) (ss / (c - 1));
+      mi_sum_t ss = { 0, 0 };
+      for (int s = 0; s < n; s++) if (!mi_isnan(of[s])) mi_sum_add(&ss, (of[s] - m2) * (of[s] - m2));
+      v = mi_sum_div(ss, c - 1);
     }
     double wf = 1 / v;
     wt[f] = mi_isfinite(wf) ? wf : NAN;
@@ -743,15 +715,15 @@ int secom_bias(ecomatrix_t *eb, double *sb) {
   }
 
   for (int s = 0; s < n; s++) {
-    long double num = 0, den = 0;
+    mi_sum_t num = { 0, 0 }, den = { 0, 0 };
     for (int f = 0; f < Db; f++) {
       if (mi_isnan(wt[f])) continue;
       double x = o[s + (size_t) f * n];
       if (mi_isnan(x)) continue;
-      num += x * (long double) wt[f];
-      den += wt[f];
+      mi_sum_add(&num, x * wt[f]);
+      mi_sum_add(&den, wt[f]);
     }
-    sb[s] = (double) (num / den);                       // 0 / 0: NaN
+    sb[s] = mi_sum_div(num, mi_sum_get(den));                       // 0 / 0: NaN
   }
   free_all();
   return n_used;

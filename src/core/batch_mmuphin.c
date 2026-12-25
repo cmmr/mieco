@@ -58,6 +58,7 @@
 //      adjusted relative abundances' means per batch.
 
 #include "batch_mmuphin.h"
+#include "stats.h"
 #include <float.h>   // DBL_EPSILON
 
 
@@ -94,36 +95,9 @@ static const int    *bm_bsam;     // samples ordered by batch ...
 static const int    *bm_bpos;     // ... batch b's are bsam[bpos[b] .. bpos[b + 1] - 1]
 
 
-// R's mean(): the long double mean, refined by the mean of the residuals.
-static double r_mean (const double *x, int n) {
-  if (n < 1) return NAN;
-  long double s = 0;
-  for (int i = 0; i < n; i++) s += x[i];
-  s /= n;
-  if (mi_isfinite((double) s)) {
-    long double t = 0;
-    for (int i = 0; i < n; i++) t += (x[i] - s);
-    s += t / n;
-  }
-  return (double) s;
-}
-
-
-// R's var(), with its own (long double) mean.
+// The variance of x, NaN if it has fewer than two values.
 static double r_var (const double *x, int n) {
-  if (n < 2) return NAN;
-  long double sum = 0;
-  for (int i = 0; i < n; i++) sum += x[i];
-  long double tmp = sum / n;
-  if (mi_isfinite((double) tmp)) {
-    sum = 0;
-    for (int i = 0; i < n; i++) sum += (x[i] - tmp);
-    tmp = tmp + sum / n;
-  }
-  double xm = (double) tmp;
-  sum = 0;
-  for (int i = 0; i < n; i++) sum += (x[i] - xm) * (x[i] - xm);
-  return (double) (sum / (n - 1));
+  return n < 2 ? NAN : mi_var(x, (size_t) n, 0);
 }
 
 
@@ -147,14 +121,14 @@ static void *bm_raw_worker (void *arg) {
     // Relative abundances (TSS: an all-zero sample stays zero).
     for (int s = 0; s < n; s++) ra[s] = bm_tot[s] > 0 ? y[s] / bm_tot[s] : 0;
     for (int b = 0; b < B; b++) {
-      long double m = 0;
+      mi_sum_t m = { 0, 0 };
       int lo = bm_bpos[b], hi = bm_bpos[b + 1];
-      for (int k = lo; k < hi; k++) m += ra[bm_bsam[k]];
-      bm_mean0[f + (size_t) D * b] = (double) (m / (hi - lo));
+      for (int k = lo; k < hi; k++) mi_sum_add(&m, ra[bm_bsam[k]]);
+      bm_mean0[f + (size_t) D * b] = mi_sum_div(m, hi - lo);
     }
-    long double m = 0;
-    for (int s = 0; s < n; s++) m += ra[s];
-    bm_overall[f] = (double) (m / n);
+    mi_sum_t m = { 0, 0 };
+    for (int s = 0; s < n; s++) mi_sum_add(&m, ra[s]);
+    bm_overall[f] = mi_sum_div(m, n);
   }
   return NULL;
 }
@@ -171,9 +145,9 @@ static void *bm_tot_worker (void *arg) {
   int n = bm_n, D = bm_D;
 
   for (int s = thread_i; s < n; s += n_threads) {
-    long double tp = 0;
-    for (int f = 0; f < D; f++) tp += bm_out[s + (size_t) n * f] + bm_pc;
-    bm_tot_pc[s] = (double) tp;
+    mi_sum_t tp = { 0, 0 };
+    for (int f = 0; f < D; f++) mi_sum_add(&tp, bm_out[s + (size_t) n * f] + bm_pc);
+    bm_tot_pc[s] = mi_sum_get(tp);
   }
   return NULL;
 }
@@ -182,12 +156,11 @@ static void *bm_tot_worker (void *arg) {
 // Raw totals (apply(feature_abd, 2, sum)), straight from the table.
 static void bm_raw_totals (void) {
   int n = bm_n, D = bm_D;
-  long double *acc = alloc_ldouble((size_t) n + 1);
-  for (int s = 0; s < n; s++) acc[s] = 0;
+  mi_sum_t *acc = mi_alloc_sums((size_t) n);
   for (int f = 0; f < D; f++)
     for (int e = bm_tab->fpos[f]; e < bm_tab->fpos[f + 1]; e++)
-      acc[bm_tab->fsam[e]] += bm_tab->fval[e];
-  for (int s = 0; s < n; s++) bm_tot[s] = (double) acc[s];
+      mi_sum_add(&acc[bm_tab->fsam[e]], bm_tab->fval[e]);
+  for (int s = 0; s < n; s++) bm_tot[s] = mi_sum_get(acc[s]);
 }
 
 
@@ -303,7 +276,7 @@ static void *bm_fit_worker (void *arg) {
       fit[i] = fv;
       res[i] = bv;
     }
-    double gm = r_mean(res, nr);
+    double gm = mi_mean(res, (size_t) nr, 0);
     for (int i = 0; i < nr; i++) res[i] = yo[i] - fit[i];
     double vp = r_var(res, nr);
     // isTRUE(all.equal(var_pooled, 0)): at most sqrt(.Machine$double.eps).
@@ -327,7 +300,7 @@ static void *bm_fit_worker (void *arg) {
       if (!pres[b]) continue;
       int m = 0;
       for (int i = 0; i < nr; i++) if (bm_batch[rows[i]] == b) fit[m++] = y[rows[i]];
-      double g = r_mean(fit, m);
+      double g = mi_mean(fit, (size_t) m, 0);
       double d = sqrt(r_var(fit, m));
       if (mi_isnan(d) || d == 0) d = 1;
       bm_ghat[f + (size_t) D * b] = g;
@@ -384,14 +357,14 @@ static void *bm_shrink_worker (void *arg) {
 
         const double *y  = bm_out + (size_t) n * f;
         const char   *nz = bm_nz  + (size_t) n * f;
-        long double sum2 = 0;
+        mi_sum_t sum2 = { 0, 0 };
         for (int kk = lo; kk < hi; kk++) {
           int s = bm_bsam[kk];
           if (bm_zi && !nz[s]) continue;
           double r = y[s] - g_new;
-          sum2 += r * r;
+          mi_sum_add(&sum2, r * r);
         }
-        double s2    = (double) sum2;
+        double s2    = mi_sum_get(sum2);
         double d_new = (s2 == 0) ? NAN : (0.5 * s2 + bb) / (nn / 2 + a - 1);
 
         // max(abs(g.new - g.old) / g.old, abs(d.new - d.old) / d.old,
@@ -471,9 +444,9 @@ static void *bm_adj_tot_worker (void *arg) {
   int n = bm_n, D = bm_D;
 
   for (int s = thread_i; s < n; s += n_threads) {
-    long double t = 0;
-    for (int f = 0; f < D; f++) t += bm_out[s + (size_t) n * f];
-    bm_adj_tot[s] = (double) t;
+    mi_sum_t t = { 0, 0 };
+    for (int f = 0; f < D; f++) mi_sum_add(&t, bm_out[s + (size_t) n * f]);
+    bm_adj_tot[s] = mi_sum_get(t);
   }
   return NULL;
 }
@@ -507,14 +480,14 @@ static void *bm_mean1_worker (void *arg) {
   for (int f = thread_i; f < D; f += n_threads) {
     const double *y = bm_out + (size_t) n * f;
     for (int b = 0; b < B; b++) {
-      long double m = 0;
+      mi_sum_t m = { 0, 0 };
       int lo = bm_bpos[b], hi = bm_bpos[b + 1];
       for (int k = lo; k < hi; k++) {
         int s = bm_bsam[k];
         double u = bm_adj_tot[s];
-        m += u > 0 ? y[s] / u : 0;
+        mi_sum_add(&m, u > 0 ? y[s] / u : 0);
       }
-      bm_mean1[f + (size_t) D * b] = (double) (m / (hi - lo));
+      bm_mean1[f + (size_t) D * b] = mi_sum_div(m, hi - lo);
     }
   }
   return NULL;
@@ -645,9 +618,9 @@ int batch_mmuphin (const batch_mmuphin_in_t *in, int n_thr, const batch_mmuphin_
           v[m]   = bm_ghat[f + (size_t) D * b];
           w[m++] = bm_dhat[f + (size_t) D * b];
         }
-      bm_gbar[b] = r_mean(v, m);
+      bm_gbar[b] = mi_mean(v, (size_t) m, 0);
       bm_t2[b]   = r_var(v, m);
-      double mm = r_mean(w, m), s2 = r_var(w, m);
+      double mm = mi_mean(w, (size_t) m, 0), s2 = r_var(w, m);
       if (s2 == 0) s2 = 1;
       bm_a[b] = (2 * s2 + mm * mm) / s2;
       bm_b[b] = (mm * s2 + pow(mm, 3.0)) / s2;

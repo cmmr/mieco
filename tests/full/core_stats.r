@@ -48,6 +48,12 @@ not_same <- function (what, cases, f, g, tol = 0) {
     '%s: case %d of %d: %s; %d cases differ. dput: %s', what, at, length(cases), text, bad,
     substr(paste(deparse(cases[[at]], control = 'digits17'), collapse = ''), 1L, 400L) )
 }
+# x to compare relative to s, not to itself (it may be near 0).
+beside <- function (x, s) 3 + x / s
+# The size of a covariance; of a scaled value, beside its rounding.
+cov_size   <- function (x, y = x) (stats::sd(x) + (length(x) < 2L)) * stats::sd(y) + 1e-300
+scale_size <- function (x) { s <- apply(x, 2L, stats::sd, na.rm = TRUE); rep(pmax(1, apply(abs(x), 2L, max, 0, na.rm = TRUE) / s), each = nrow(x)) }
+
 # n vectors of 1 to `max` values, of kinds that round differently: normal,
 # huge and tiny, tied, skewed, far from 0, whole.
 random_vectors <- function (n, max, min = 1L) lapply(seq_len(n), function (i) {

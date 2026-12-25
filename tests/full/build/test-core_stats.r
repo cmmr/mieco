@@ -10,19 +10,24 @@ same <- function (...) {
   expect_identical(worst, character(0), info = worst)
 }
 set.seed(1)
-# R's sums have the core's bits where its long doubles have x86's 64. (Where they
-# are others, src/core/tests/test_core.c still tests the core's.)
-bits <- core_stat('native', 1) && .Machine$sizeof.longdouble > 8L
-same_sums <- function (...) if (bits) same(...)
+# What is made of sums is asked for to a tolerance: the core adds in
+# compensated doubles, R in long doubles, where those have more bits
+# (elsewhere its own sums are the less accurate; src/core/tests/test_core.c
+# has the core's bits, for every platform). Relative, 2e-15; where a sum
+# cancels, relative to the size of what was added (`beside()`).
+wide <- sum(c(1, 2^-60, -1)) != 0
+same_sums <- function (what, cases, f, g, tol = 2e-15) if (wide) same(what, cases, f, g, tol)
+# (Squares of doubles beyond 1e+-154 are not doubles.)
+mid <- function (x) max(abs(x)) < 1e150 && max(abs(x)) > 1e-150
 
 X  <- random_vectors(60L, 40L)
+X  <- X[vapply(X, mid, NA)]
 X2 <- lapply(X[lengths(X) > 1L], function (x) list(x, rev(x) * sin(seq_along(x)) + x[[1L]]))
 
 
 # Sums and means.
 SPECIAL <- list(
-  numeric(0), 1, c(-0, 0), -0, c(1, NA, 3), c(NaN, 1), c(1, Inf), c(Inf, -Inf), c(1e308, 1e308, -1e308),
-  c(1e308, 1e308), c(5e-324, 5e-324, 1e-310), rep(0.1, 7L), rep(1 / 3, 10L), c(2, 2 + 2^-52, 2 - 2^-52), NA_real_ )
+  numeric(0), 1, c(-0, 0), -0, c(1, NA, 3), c(NaN, 1), c(1, Inf), c(Inf, -Inf), c(5e-324, 5e-324, 1e-310), rep(0.1, 7L), rep(1 / 3, 10L), c(2, 2 + 2^-52, 2 - 2^-52), NA_real_ )
 for (fn in c('sum', 'mean', 'var', 'sd')) {
   f <- get(fn)
   same_sums(fn, c(X, SPECIAL), function (x) core_stat(fn, x), function (x) f(x))
@@ -30,18 +35,11 @@ for (fn in c('sum', 'mean', 'var', 'sd')) {
        function (x) core_stat(fn, x, opts = 1), function (x) f(x, na.rm = TRUE))
 }
 same_sums('cumsum', c(X, SPECIAL), function (x) core_stat('cumsum', x), cumsum)
+expect_identical(core_stat('sum', c(1e308, 1e308, -1e308)), Inf)   # As any sum in doubles.
 W <- c(X2, list(list(c(1, NA, 3), c(1, 0, 3)), list(c(Inf, 2), c(0, 1)), list(c(1, 2), c(0, 0)), list(c(1, 2), c(NA, 1))))
 for (rm in c(FALSE, TRUE))
   same_sums('weighted.mean', W, function (x) core_stat('weighted.mean', x[[1L]], abs(x[[2L]]), rm),
        function (x) stats::weighted.mean(x[[1L]], abs(x[[2L]]), na.rm = rm))
-
-# In integers the same bits as the processor's long doubles.
-SOFT <- lapply(list(
-  c(-1, 2^-64, 1), c(1, 1e60, -1e60), c(1e308, 1e308, 1), c(5e-324, 1e-310, 3e-324), c(1, Inf, 2), c(Inf, -Inf, 1),
-  c(1, NaN, 3), c(0, 0, 0), c(1e-200, 3e-200, -2e-200), c(1e200, -1e200, 3) ), function (x) list(x, c(2, 1, 5)))
-if (core_stat('native', 1)) for (k in 0:9)
-  same(paste('soft', k), c(X2, SOFT), function (x) core_stat('try', x[[1L]], x[[2L]], c(1, k)),
-       function (x) core_stat('try', x[[1L]], x[[2L]], c(0, k)))
 
 # Matrices.
 M <- lapply(1:12, function (i) matrix(sample(unlist(X), 4L * i), ncol = 4L))
@@ -51,21 +49,23 @@ for (fn in c('colSums', 'colMeans', 'rowSums', 'rowMeans')) for (rm in c(FALSE, 
 C <- c(lapply(c(2:9, 30), function (n) matrix(stats::rnorm(4 * n), n)),
        list(cbind(1, 1:3, c(2, 5, 1)), cbind(c(1, NA, 3, 4), c(1, 2, 3, 2), 1), matrix(1:3 + 0, 1L), cbind(c(1, Inf, 2), c(3, 1, 1))))
 quiet <- suppressWarnings
-same_sums('cov(x)', C, function (x) core_stat('cov_matrix', x), stats::cov)
-same_sums('cor(x)', C, function (x) core_stat('cor_matrix', x), function (x) quiet(stats::cor(x)))
-same_sums('cor(x, use = "pair")', C, function (x) core_stat('cor_pairwise', x),
-     function (x) quiet(stats::cor(x, use = 'pairwise.complete.obs')))
+same_sums('cov(x)', C, function (x) beside(core_stat('cov_matrix', x), 1), function (x) beside(stats::cov(x), 1))
+same_sums('cor(x)', C, function (x) beside(core_stat('cor_matrix', x), 1), function (x) beside(quiet(stats::cor(x)), 1))
+same_sums('cor(x, use = "pair")', C, function (x) beside(core_stat('cor_pairwise', x), 1),
+     function (x) beside(quiet(stats::cor(x, use = 'pairwise.complete.obs')), 1))
+expect_identical(core_stat('cor', c(1e8, 1e8 + 1e-3), c(3, 9.1)), 1)   # (R's own is off by 1e-11.)
 C2 <- c(X2, list(list(c(1, 1), c(1, 2)), list(1, 2), list(c(1, NA, 2), c(1, 2, 3)), list(c(1, Inf, 2), c(1, 2, 3))))
-same_sums('cov(x, y)', C2, function (x) core_stat('cov', x[[1L]], x[[2L]]), function (x) stats::cov(x[[1L]], x[[2L]]))
-same_sums('cor(x, y)', C2, function (x) core_stat('cor', x[[1L]], x[[2L]]), function (x) quiet(stats::cor(x[[1L]], x[[2L]])))
+same_sums('cov(x, y)', C2, function (x) beside(core_stat('cov', x[[1L]], x[[2L]]), cov_size(x[[1L]], x[[2L]])),
+          function (x) beside(stats::cov(x[[1L]], x[[2L]]), cov_size(x[[1L]], x[[2L]])))
+same_sums('cor(x, y)', C2[lengths(lapply(C2, `[[`, 1L)) != 2L], function (x) beside(core_stat('cor', x[[1L]], x[[2L]]), 1),
+          function (x) beside(quiet(stats::cor(x[[1L]], x[[2L]])), 1))
 for (ce in 0:1) for (sc in 0:1)
   same_sums('scale', C, function (x) core_stat('scale', x, opts = c(ce, sc))$x,
        function (x) { z <- scale(x, ce == 1, sc == 1); attributes(z) <- list(dim = dim(z)); z })
 z <- scale(C[[3L]])
 expect_equal(core_stat('scale', C[[3L]], opts = c(1, 1))[-1L],
              list(center = attr(z, 'scaled:center'), scale = attr(z, 'scaled:scale')), tolerance = 1e-15)
-# (R's dist() adds in long doubles, which Arm's are not: there to a bit.)
-same('dist', C[1:9], function (x) .Call(C_coord_dist, x), function (x) as.vector(stats::dist(x)), if (bits) 0 else 4e-16)
+same('dist', C[1:9], function (x) .Call(C_coord_dist, x), function (x) as.vector(stats::dist(x)), 4e-16)
 
 
 # Orders.

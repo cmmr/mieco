@@ -11,35 +11,43 @@ same <- function (...) {
   expect_identical(worst, character(0), info = worst)
 }
 set.seed(20261225)
-# R's sums have the core's bits where its long doubles have x86's 64. (Where they
-# are others, src/core/tests/test_core.c still tests the core's.)
-bits <- core_stat('native', 1) && .Machine$sizeof.longdouble > 8L
-same_sums <- function (...) if (bits) same(...)
+# What is made of sums is asked for to a tolerance: the core adds in
+# compensated doubles, R in long doubles, where those have more bits
+# (elsewhere its own sums are the less accurate; src/core/tests/test_core.c
+# has the core's bits, for every platform). Relative, 2e-15; where a sum
+# cancels, relative to the size of what was added (`beside()`).
+wide <- sum(c(1, 2^-60, -1)) != 0
+same_sums <- function (what, cases, f, g, tol = 2e-15) if (wide) same(what, cases, f, g, tol)
+# (Squares of doubles beyond 1e+-154 are not doubles.)
+mid <- function (x) max(abs(x)) < 1e150 && max(abs(x)) > 1e-150
 quiet <- suppressWarnings
 X  <- random_vectors(6000L, 80L, 2L)
 X  <- c(X, random_vectors(60L, 20000L, 5000L))
+X  <- X[vapply(X, mid, NA)]
 X2 <- lapply(X, function (x) list(x, rev(x) * sin(seq_along(x)) + x[[1L]]))
 
 
-# Sums, in the processor's long doubles and in integers.
+# Sums.
 for (fn in c('sum', 'mean', 'var', 'sd', 'cumsum'))
   same_sums(fn, X, function (x) core_stat(fn, x), get(fn))
-if (bits) for (k in 0:9)
-  same(paste('soft', k), X2, function (x) core_stat('try', x[[1L]], x[[2L]], c(1, k)),
-       function (x) core_stat('try', x[[1L]], x[[2L]], c(0, k)))
 same_sums('weighted.mean', X2, function (x) core_stat('weighted.mean', x[[1L]], abs(x[[2L]])),
      function (x) stats::weighted.mean(x[[1L]], abs(x[[2L]])))
-same_sums('cov(x, y)', X2, function (x) core_stat('cov', x[[1L]], x[[2L]]), function (x) stats::cov(x[[1L]], x[[2L]]))
-same_sums('cor(x, y)', X2, function (x) core_stat('cor', x[[1L]], x[[2L]]), function (x) quiet(stats::cor(x[[1L]], x[[2L]])))
+same_sums('cov(x, y)', X2, function (x) beside(core_stat('cov', x[[1L]], x[[2L]]), cov_size(x[[1L]], x[[2L]])),
+          function (x) beside(stats::cov(x[[1L]], x[[2L]]), cov_size(x[[1L]], x[[2L]])))
+# (Of two pairs R's can be off by 1e-11; the core's is -1 or 1.)
+X3 <- X2[lengths(lapply(X2, `[[`, 1L)) > 2L]
+same_sums('cor(x, y)', X3, function (x) beside(core_stat('cor', x[[1L]], x[[2L]]), 1), function (x) beside(quiet(stats::cor(x[[1L]], x[[2L]])), 1))
 M <- lapply(X2, function (x) unname(cbind(x[[1L]], x[[2L]], sample(x[[1L]]))))
 for (fn in c('colSums', 'colMeans', 'rowSums', 'rowMeans')) same_sums(fn, M, function (x) core_stat(fn, x), get(fn))
-same_sums('cov(x)', M, function (x) core_stat('cov_matrix', x), stats::cov)
-same_sums('cor(x)', M, function (x) core_stat('cor_matrix', x), function (x) quiet(stats::cor(x)))
+cov1 <- function (S) beside(S, tcrossprod(sqrt(diag(S))) + 1e-300)
+same_sums('cov(x)', M, function (x) cov1(core_stat('cov_matrix', x)), function (x) cov1(stats::cov(x)), 4e-15)
+M3 <- M[vapply(M, nrow, 0L) > 2L]
+same_sums('cor(x)', M3, function (x) beside(core_stat('cor_matrix', x), 1), function (x) beside(quiet(stats::cor(x)), 1))
 N <- lapply(M, function (x) { x[sample(length(x), length(x) %/% 5L)] <- NA; x })
-same_sums('cor(x, use = "pair")', N, function (x) core_stat('cor_pairwise', x),
-     function (x) quiet(stats::cor(x, use = 'pairwise.complete.obs')))
-same_sums('scale', c(M, N), function (x) core_stat('scale', x, opts = c(1, 1))$x,
-     function (x) { z <- scale(x); attributes(z) <- list(dim = dim(z)); z })
+same_sums('cor(x, use = "pair")', N[vapply(N, function (x) min(crossprod(!is.na(x))) > 2, NA)], function (x) beside(core_stat('cor_pairwise', x), 1),
+     function (x) beside(quiet(stats::cor(x, use = 'pairwise.complete.obs')), 1))
+same_sums('scale', c(M, N), function (x) beside(core_stat('scale', x, opts = c(1, 1))$x, scale_size(x)),
+     function (x) beside(as.vector(scale(x)), scale_size(x)))
 
 # Orders.
 same_sums('median', X, function (x) core_stat('median', x), stats::median)
@@ -126,11 +134,12 @@ for (how in c('pearson', 'kendall', 'spearman')) {
   U <- if (how != 'spearman') T2 else T2[vapply(T2, function (x) abs(stats::cor(x[[1L]][cut(x)], x[[2L]][cut(x)], method = how)) < 1 - 1e-9, NA)]
   same_sums(how, U, function (x) ours(core_cor_test(x[[1L]][cut(x)], x[[2L]][cut(x)], how, x[[3L]], exact = how != 'spearman')),
        function (x) as_r(quiet(stats::cor.test(x[[1L]][cut(x)], x[[2L]][cut(x)], x[[3L]], method = how, exact = if (how == 'spearman') FALSE))), 1e-10)
-  same_sums(paste(how, 'statistic'), T2, function (x) core_cor_test(x[[1L]][cut(x)], x[[2L]][cut(x)], how, exact = how != 'spearman')$statistic,
-       function (x) unname(quiet(stats::cor.test(x[[1L]][cut(x)], x[[2L]][cut(x)], method = how, exact = if (how == 'spearman') FALSE)$statistic)),
-       if (how == 'kendall') 1e-14 else 0)
-  same_sums(paste(how, 'estimate'), T2, function (x) core_cor_test(x[[1L]][cut(x)], x[[2L]][cut(x)], how)$estimate[[1L]],
-       function (x) stats::cor(x[[1L]][cut(x)], x[[2L]][cut(x)], method = how))
+  size <- if (how == 'spearman') function (x) length(cut(x))^3 / 6 else function (x) 1     # Of S at rho = 0.
+  same_sums(paste(how, 'statistic'), T2, function (x) beside(core_cor_test(x[[1L]][cut(x)], x[[2L]][cut(x)], how, exact = how != 'spearman')$statistic, size(x)),
+       function (x) beside(unname(quiet(stats::cor.test(x[[1L]][cut(x)], x[[2L]][cut(x)], method = how, exact = if (how == 'spearman') FALSE)$statistic)), size(x)),
+       if (how == 'kendall') 1e-14 else 2e-14)
+  same_sums(paste(how, 'estimate'), T2, function (x) beside(core_cor_test(x[[1L]][cut(x)], x[[2L]][cut(x)], how)$estimate[[1L]], 1),
+       function (x) beside(stats::cor(x[[1L]][cut(x)], x[[2L]][cut(x)], method = how), 1))
 }
 same_sums('pearson interval', T2, function (x) core_cor_test(x[[1L]][cut(x)], x[[2L]][cut(x)], 'pearson', x[[3L]])$conf,
      function (x) ci(stats::cor.test(x[[1L]][cut(x)], x[[2L]][cut(x)], x[[3L]])), 1e-10)

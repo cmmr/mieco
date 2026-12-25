@@ -96,9 +96,9 @@ static void lim_unscaled (const flm_t *q, double *sdu) {
   int p = q->p, rank = q->rank;
   for (int j = 0; j < p; j++) sdu[j] = NAN;
   for (int k = 0; k < rank; k++) {
-    long double s = 0;
-    for (int m = k; m < rank; m++) { double v = q->rinv[k + (size_t) p * m]; s += (long double) v * v; }
-    sdu[q->pivot[k]] = sqrt((double) s);
+    double s = 0;
+    for (int m = k; m < rank; m++) { double v = q->rinv[k + (size_t) p * m]; s += v * v; }
+    sdu[q->pivot[k]] = sqrt(s);
   }
 }
 
@@ -137,10 +137,10 @@ static void *lim_worker (void *arg) {
 
       for (int i = 0; i < n; i++) if (!mi_isnan(y[i])) { rows[n_obs] = i; yo[n_obs++] = y[i]; }
 
-      // rowMeans(y, na.rm = TRUE): a long double sum.
-      long double a = 0;
-      for (int i = 0; i < n_obs; i++) a += yo[i];
-      s->amean[f] = n_obs ? (double) (a / n_obs) : NAN;
+      // rowMeans(y, na.rm = TRUE).
+      mi_sum_t a = { 0, 0 };
+      for (int i = 0; i < n_obs; i++) mi_sum_add(&a, yo[i]);
+      s->amean[f] = n_obs ? mi_sum_div(a, n_obs) : NAN;
 
       if (n_obs == n)    q = s->full;
       else if (n_obs > 0) { flm_decompose(&mq, s->X, n, rows, n_obs, P, 1e-7); q = &mq; }
@@ -150,12 +150,12 @@ static void *lim_worker (void *arg) {
 
       // voom's weights, from the unweighted fit, then the weighted fit.
       for (int i = 0; i < n; i++) {
-        long double fv = 0;
+        double fv = 0;
         for (int j = 0; j < P; j++) {
           double c = s->coef1[f + (size_t) D * j];
-          if (!mi_isnan(c)) fv += (long double) c * s->X[i + (size_t) n * j];
+          if (!mi_isnan(c)) fv += c * s->X[i + (size_t) n * j];
         }
-        double lc = log2(exp2((double) fv) * 1e-6 * (s->L[i] + 1));
+        double lc = log2(exp2(fv) * 1e-6 * (s->L[i] + 1));
         double sd = lim_curve(s, lc);
         double wi = 1 / (sd * sd * sd * sd);
         double rw = sqrt(wi);
@@ -298,9 +298,9 @@ void lim_prepare_table (
   int *keep = (int *) mi_alloc((size_t) D + 1, sizeof(int));
   double *N = (double *) mi_alloc((size_t) n + 1, sizeof(double));
   for (int s = 0; s < n; s++) {
-    long double t = 0;
-    for (int e = pos[s]; e < pos[s + 1]; e++) t += val[e];
-    N[s] = (double) t;
+    mi_sum_t t = { 0, 0 };
+    for (int e = pos[s]; e < pos[s + 1]; e++) mi_sum_add(&t, val[e]);
+    N[s] = mi_sum_get(t);
   }
 
   if (filter) {
@@ -308,7 +308,7 @@ void lim_prepare_table (
     double *srt = (double *) mi_alloc((size_t) n, sizeof(double));
     memcpy(srt, N, (size_t) n * sizeof(double));
     qsort(srt, (size_t) n, sizeof(double), cmp_double);
-    double med = (n % 2) ? srt[n / 2] : (double) (((long double) srt[n / 2 - 1] + srt[n / 2]) / 2);
+    double med = (n % 2) ? srt[n / 2] : (srt[n / 2 - 1] + srt[n / 2]) / 2;
     double cut = 10 / med * 1e6;
 
     // The smallest inverse leverage of the design.
@@ -322,18 +322,18 @@ void lim_prepare_table (
     double k = 1 / hmax;
     if (k > 10) { k = 10 + (k - 10) * 0.7; if (k > 40) k = 40; }
 
-    int         *cnt = (int *) mi_alloc((size_t) D + 1, sizeof(int));
-    long double *tot = alloc_ldouble((size_t) D + 1);
-    for (int f = 0; f < D; f++) { cnt[f] = 0; tot[f] = 0; }
+    int      *cnt = (int *) mi_alloc((size_t) D + 1, sizeof(int));
+    mi_sum_t *tot = mi_alloc_sums((size_t) D);
+    for (int f = 0; f < D; f++) cnt[f] = 0;
     for (int s = 0; s < n; s++)
       for (int e = pos[s]; e < pos[s + 1]; e++) {
         if (val[e] * 1e6 / N[s] >= cut) cnt[otu[e]]++;
-        tot[otu[e]] += val[e];
+        mi_sum_add(&tot[otu[e]], val[e]);
       }
     // A zero count passes when the cutoff is 0 or below (not reached:
     // the median total is positive), so only stored values count.
     for (int f = 0; f < D; f++)
-      keep[f] = cnt[f] >= k - 1e-14 && (double) tot[f] >= 15 - 1e-14;
+      keep[f] = cnt[f] >= k - 1e-14 && mi_sum_get(tot[f]) >= 15 - 1e-14;
   }
   else {
     for (int f = 0; f < D; f++) keep[f] = 1;
@@ -374,9 +374,9 @@ void lim_prepare_table (
 
   double *Nk = (double *) mi_alloc((size_t) n + 1, sizeof(double));
   for (int s = 0; s < n; s++) {
-    long double t = 0;
-    for (int e = kpos[s]; e < kpos[s + 1]; e++) t += kval[e];
-    Nk[s] = (double) t;
+    mi_sum_t t = { 0, 0 };
+    for (int e = kpos[s]; e < kpos[s + 1]; e++) mi_sum_add(&t, kval[e]);
+    Nk[s] = mi_sum_get(t);
     if (!(Nk[s] > 0)) {
       free_all();
       mi_input_error("counts", NULL, "Sample %d has no counts%s; remove it.", s + 1,
@@ -402,9 +402,9 @@ void lim_prepare_table (
     }
     else {
       // edgeR's convention: factors sf / N, scaled to a geometric mean of 1.
-      long double lg = 0;
-      for (int s = 0; s < n; s++) { nf[s] = sf[s] / Nk[s]; lg += log(nf[s]); }
-      double gm = exp((double) (lg / n));
+      mi_sum_t lg = { 0, 0 };
+      for (int s = 0; s < n; s++) { nf[s] = sf[s] / Nk[s]; mi_sum_add(&lg, log(nf[s])); }
+      double gm = exp(mi_sum_div(lg, n));
       for (int s = 0; s < n; s++) { nf[s] /= gm; L[s] = Nk[s] * nf[s]; }
     }
   }
@@ -473,13 +473,9 @@ int limma_voom_fit(
   //--------------------------------------------------------
   // The mean-variance curve.
   //--------------------------------------------------------
-  // mean(log2(L + 1)), as R's mean(): a long double sum, refined.
-  long double ml = 0;
-  for (int s = 0; s < n; s++) ml += log2(L[s] + 1);
-  ml /= n;
-  long double mr = 0;
-  for (int s = 0; s < n; s++) mr += log2(L[s] + 1) - ml;
-  double mlog = (double) (ml + mr / n);
+  mi_sum_t ml = { 0, 0 };
+  for (int s = 0; s < n; s++) mi_sum_add(&ml, log2(L[s] + 1));
+  double mlog = mi_sum_div(ml, n);
 
   if (mi_isnan(span)) span = G <= 50 ? 1 : 0.3 + 0.7 * pow(50.0 / G, 1.0 / 3);
 
@@ -528,10 +524,10 @@ int limma_voom_fit(
   int um = 0;
   for (int k = 0; k < m; ) {
     int j = k;
-    long double s = 0;
-    while (j < m && lx[j] == lx[k]) s += ly[j++];
+    mi_sum_t s = { 0, 0 };
+    while (j < m && lx[j] == lx[k]) mi_sum_add(&s, ly[j++]);
     ux[um] = lx[k];
-    uy[um] = (j - k == 1) ? ly[k] : (double) (s / (j - k));
+    uy[um] = (j - k == 1) ? ly[k] : mi_sum_div(s, j - k);
     um++;
     k = j;
   }

@@ -3,13 +3,14 @@
 
 # The core's own versions of R's descriptive statistics (src/core/stats.h),
 # which stand in for R's in mieco's functions: mean(x), stats::sd(x), ...
-# With the same results, bit for bit, where R's long doubles have x86's 64
-# bits, and with those same results where they are shorter or longer. For
-# vectors of numbers (they become doubles). plans/core_stats.md lists what
-# has moved to them, and what else could.
+# Their sums are compensated sums of doubles, the same on every platform;
+# R's, in long doubles where the machine has them, may differ in the last
+# bit. For vectors of numbers (they become doubles). plans/core_stats.md
+# lists what has moved to them, and what else could.
 
 core_mean   <- function (x) .Call(C_core_stats, 'mean',   as.double(x), NULL, 0)
 core_sd     <- function (x) .Call(C_core_stats, 'sd',     as.double(x), NULL, 0)
+core_cumsum <- function (x) .Call(C_core_stats, 'cumsum', as.double(x), NULL, 0)
 core_median <- function (x) .Call(C_core_stats, 'median', as.double(x), NULL, 0)
 
 # stats::quantile(x, probs, names = FALSE, type = 7), of x without missing

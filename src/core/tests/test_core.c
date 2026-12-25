@@ -11,7 +11,6 @@
 #include "formula.h"
 #include "dist_values.h"
 #include "stats.h"
-#include "ext80.h"
 #include "stats_values.h"
 #include "hclust.h"
 #include "clust.h"
@@ -67,8 +66,8 @@ static int call_ok (double **out) {
   if (MI_GUARD()) {
     double *x = (double *) mi_alloc(1000, sizeof(double));
     for (int i = 0; i < 1000; i++) x[i] = i;
-    long double *y = alloc_ldouble(10);
-    CHECK(((uintptr_t) y & 15) == 0);
+    mi_sum_t *y = mi_alloc_sums(10);
+    CHECK(((uintptr_t) y & 7) == 0 && y[9].s == 0 && y[9].c == 0);
     // Scratch released before the call ends, newest first.
     void   *mark = mi_mark();
     double *big  = (double *) mi_alloc(1 << 16, sizeof(double));
@@ -468,9 +467,58 @@ static void test_p_adjust (void) {
 
 
 //======================================================
-// R's statistics (stats.h, dist_finite.c), against R's
-// results (stats_values.h): sums and what is made of them
-// with the same bits on every platform.
+// The compensated sums (sum.h). Plain addition fails each
+// of the first three, and so would a compiler that
+// reordered the compensation away.
+//======================================================
+static double add_all (const double *x, int n) {
+  mi_sum_t s = { 0, 0 };
+  for (int i = 0; i < n; i++) mi_sum_add(&s, x[i]);
+  return mi_sum_get(s);
+}
+
+static void test_sums (void) {
+  static double x[100000];
+  const double a[4] = { 1, 1e100, 1, -1e100 };
+  CHECK(add_all(a, 4) == 2 && mi_sum(a, 4, 0) == 2);
+  for (int i = 0; i < 100000; i++) x[i] = 0.1;
+  CHECK(add_all(x, 100000) == 10000 && mi_sum(x, 100000, 0) == 10000);
+  for (int i = 0; i < 100000; i++) x[i] = 1.0 / (i + 1);
+  CHECK(add_all(x, 100000) == 12.090146129863428 && mi_sum(x, 100000, 0) == 12.090146129863428);
+  mi_cumsum(x, 100000, x);
+  CHECK(x[99999] == 12.090146129863428);
+
+  // The mean of equal values is that value.
+  int bad = 0;
+  for (int n = 1; n < 2000; n++) {
+    double   v = 1 / (double) n, w = 1e5 / 3 + n;
+    mi_sum_t s = { 0, 0 }, u = { 0, 0 };
+    for (int i = 0; i < n; i++) { mi_sum_add(&s, v); mi_sum_add(&u, w); }
+    if (mi_sum_div(s, n) != v || mi_sum_div(u, n) != w) bad++;
+  }
+  CHECK(bad == 0);
+  for (int i = 0; i < 49; i++) x[i] = 1.0 / 49;
+  CHECK(mi_mean(x, 49, 0) == 1.0 / 49 && mi_var(x, 49, 0) == 0);
+
+  // Infinite, missing, too large, too small, none.
+  const double b[3] = { 1, INFINITY, 2 }, c[3] = { INFINITY, 1, -INFINITY }, d[2] = { 1.7e308, 1.7e308 };
+  const double e[2] = { 5e-324, 1e-310 }, f[2] = { 1, MI_NA_REAL };
+  CHECK(add_all(b, 3) == INFINITY && mi_isnan(add_all(c, 3)) && add_all(d, 2) == INFINITY);
+  CHECK(add_all(e, 2) == 5e-324 + 1e-310 && mi_is_na(mi_sum(f, 2, 0)) && add_all(f, 0) == 0);
+  CHECK(mi_isnan(mi_mean(f, 0, 0)) && mi_mean(b, 3, 0) == INFINITY && mi_mean(e, 2, 0) == (5e-324 + 1e-310) / 2);
+
+  CHECK(mi_dot(a, a, 1) == 1 && mi_cor(a, b, 1) != mi_cor(a, b, 1));
+  const double g[5] = { 0.1, 0.7, -3, 1.0 / 3, 9 }, h[2] = { 0.1, 0.3 };
+  double k[5];
+  for (int i = 0; i < 5; i++) k[i] = -2 * g[i];
+  CHECK(mi_cor(g, g, 5) == 1 && mi_cor(g, k, 5) == -1 && mi_cor(g, h, 2) == 1);
+}
+
+
+//======================================================
+// R's statistics (stats.h, dist_finite.c): `bits`, what
+// compensated sums of doubles give, on every platform;
+// the others, R's results (stats_values.h).
 //======================================================
 static double stats_eval (const char *fn, const double *x, const double *y) {
   static double work[1 << 16];
@@ -546,21 +594,7 @@ static void test_stats (void) {
     if (e > worst) worst = e;
     CHECK(e <= 1e-13);
   }
-  printf("statistics: long doubles of 64 bits: %d; p-values off by at most %.2g\n", mi_sums_native(), worst);
-
-  // The sums in integers, whatever the processor has.
-  for (int i = 0; i < 5; i++)
-    for (int what = 0; what <= MI_TRY_FIRST; what++) {
-      const double *x = STATS_X[i], *y = STATS_X[(i + 1) % 5];
-      CHECK(mi_sums_try(1, what, x, y, STATS_N) == mi_sums_try(0, what, x, y, STATS_N));
-    }
-  // Their rounding: ties to even at the 64th bit, and into a double.
-  double tiny = ldexp(1, -64);
-  CHECK(x80_double(x80_sub(x80_add(x80_of(1), x80_of(tiny)), x80_of(1))) == 0);
-  CHECK(x80_double(x80_sub(x80_add(x80_of(1), x80_of(3 * tiny)), x80_of(1))) == 4 * tiny);
-  CHECK(x80_double(x80_add(x80_of(1), x80_of(ldexp(1, -53)))) == 1);
-  CHECK(x80_double(x80_div(x80_of(5e-324), x80_of(2))) == 0 && x80_double(x80_mul(x80_of(1e200), x80_of(1e200))) == INFINITY);
-  CHECK(mi_isnan(x80_double(x80_sub(x80_of(INFINITY), x80_of(INFINITY)))));
+  printf("statistics: p-values off by at most %.2g\n", worst);
 
   // Missing values.
   double x[4] = { 1, MI_NA_REAL, 4, NAN }, r[4];
@@ -1358,10 +1392,6 @@ static void test_linalg_inner (void) {
     CHECK(fabs(s - B[8 * j + i]) < 1e-14);
   }
 
-  // R's sum(), in 80 bits.
-  const double add[9] = { 1e16, 1, 0.1, -1e16, 1e-17, 0.3, 0x1p-60, 1, -1 };
-  CHECK(la_sum(add, 9) == 1.399609375);
-
   // glm.fit(): exp() and log() differ in the last bit between platforms.
   static const double g_coef[] = {
     2.9899600757814975, -1.0232465867676084, -0.24097206338349239 };
@@ -1627,6 +1657,7 @@ int main (void) {
   test_dist();
   test_dist_threads();
   test_p_adjust();
+  test_sums();
   test_stats();
   test_lock();
   test_nodes();

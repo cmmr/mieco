@@ -11,40 +11,10 @@
 // of the decomposition, `boundary`); and from glm.fit()'s results, which
 // settled the order of the operations (plans/core_linalg.md).
 //
-// The deviance is the one sum here that isn't the BLAS's: R's sum() adds in
-// x86's 80-bit doubles. la_sum() rounds as those do, on every platform.
+// The deviance is the one sum here that isn't the BLAS's, and is compensated
+// (sum.h), as R's sum() is where it adds in extended precision.
 
 #include "linalg_loops.h"
-
-
-double la_sum(const double *x, size_t n) {
-
-  // s + e is the sum so far, e below half a unit of s; every addition is
-  // rounded to 64 bits, 2^-11 of the unit of s, ties to even.
-  double s = 0, e = 0, plain = 0;
-  for (size_t i = 0; i < n; i++) {
-    double v = x[i];
-    plain += v;
-    double t = s + v, z = t - s;
-    double r = (s - (t - z)) + (v - z);        // s + v = t + r exactly.
-    double r2 = r + e;                         // And with e, r2 + w.
-    double z2 = r2 - r;
-    double w = (r - (r2 - z2)) + (e - z2);
-    s = t + r2;
-    e = r2 - (s - t);
-    if (s == 0) continue;
-    int k;
-    double f = frexp(s, &k);
-    if (fabs(f) == 0.5 && (e != 0 || w != 0) && ((e != 0 ? e : w) < 0) == (s > 0)) k--;
-    double unit = ldexp(1.0, k - 64);
-    double q = e / unit, fl = floor(q), left = q - fl;
-    // Round e / unit to a whole number; w only breaks a tie.
-    if (left > 0.5 || (left == 0.5 && (w > 0 || (w == 0 && fmod(fl, 2) != 0)))) fl += 1;
-    e = fl * unit;
-  }
-  if (!mi_isfinite(plain)) return plain;
-  return s + e;
-}
 
 
 //======================================================
@@ -92,7 +62,7 @@ const la_family_t la_gamma_identity = {
 //======================================================
 
 size_t la_glm_wlen(int n, int p) {
-  return 2 * (size_t) n * p + 4 * (size_t) n + 5 * (size_t) p + 1;
+  return 2 * (size_t) n * p + 3 * (size_t) n + 5 * (size_t) p + 1;
 }
 
 // A response with no weight counts as 0 (binomial), which its working
@@ -114,10 +84,11 @@ static int predict (la_glm_t *g, const double *b) {
   return valid;
 }
 
-static double deviance (const la_glm_t *g, double *scratch) {
+static double deviance (const la_glm_t *g) {
+  mi_sum_t s = { 0, 0 };
   for (int i = 0; i < g->n; i++)
-    scratch[i] = g->family->dev_resid(response(g, i), g->mu[i], g->weights ? g->weights[i] : 1);
-  return la_sum(scratch, (size_t) g->n);
+    mi_sum_add(&s, g->family->dev_resid(response(g, i), g->mu[i], g->weights ? g->weights[i] : 1));
+  return mi_sum_get(s);
 }
 
 int la_glm_fit(la_glm_t *g, double *work, int *iwork) {
@@ -131,7 +102,6 @@ int la_glm_fit(la_glm_t *g, double *work, int *iwork) {
   double *A = work;              work += (size_t) n * p;   // The weighted design.
   double *z = work;              work += n;                // Its response.
   double *w = work;              work += n;                // Square roots of the weights.
-  double *s = work;              work += n;                // Scratch.
   double *b = work;              work += p;                // This step's coefficients,
   double *old = work;            work += p;                // and the last one's.
   g->qr.qraux = work;            work += p;
@@ -167,7 +137,7 @@ int la_glm_fit(la_glm_t *g, double *work, int *iwork) {
     }
   }
   int have_old = g->start != NULL;
-  dev_old = deviance(g, s);
+  dev_old = deviance(g);
 
   for (int it = 1; it <= maxit; it++) {
 
@@ -204,7 +174,7 @@ int la_glm_fit(la_glm_t *g, double *work, int *iwork) {
     if (status) return status;
 
     int valid = predict(g, b);
-    dev = deviance(g, s);
+    dev = deviance(g);
     g->boundary = 0;
 
     // Back towards the last coefficients, by halves, from a step that
@@ -213,7 +183,7 @@ int la_glm_fit(la_glm_t *g, double *work, int *iwork) {
       if (!have_old || k >= maxit) return LA_GLM_START;
       for (int j = 0; j < p; j++) b[j] = (b[j] + old[j]) / 2;
       valid = predict(g, b);
-      dev   = deviance(g, s);
+      dev   = deviance(g);
       g->boundary = 1;
     }
 

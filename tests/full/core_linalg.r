@@ -147,7 +147,8 @@ la_check_glm <- function (x, y, weights = NULL, offset = NULL, start = NULL, eps
   c(status = m$status == 0L, coef = la_same(m$coefficients, r$coefficients),
     fitted = la_same(m$fitted.values, r$fitted.values), eta = la_same(m$linear.predictors, r$linear.predictors),
     residuals = la_same(m$residuals, r$residuals), weights = la_same(m$weights, r$weights),
-    deviance = la_same(m$deviance, r$deviance), rank = m$rank == r$rank,
+    deviance = abs(m$deviance - r$deviance) <= 1e-14 * max(1, r$deviance),   # A compensated sum, not R's.
+    rank = m$rank == r$rank,
     iter = !la_exact || m$iter == r$iter, warnings = !la_exact || identical(as.character(mw), w) )
 }
 

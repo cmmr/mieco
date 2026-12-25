@@ -332,14 +332,14 @@ void dirmult_lm (const dirmult_lm_args_t *a, int n_thr, const dirmult_lm_t *out)
     if (q.rank < P) mi_error("The design is rank deficient.");   // # nocov (checked in R)
     for (int k = 0; k < P; k++) {
       int pk = q.pivot[k];
-      long double d = 0;
-      for (int m = k; m < P; m++) { double r = q.rinv[k + (size_t) P * m]; d += (long double) r * r; }
-      xtxi[pk] = (double) d;
+      double d = 0;
+      for (int m = k; m < P; m++) { double r = q.rinv[k + (size_t) P * m]; d += r * r; }
+      xtxi[pk] = d;
       for (int s = 0; s < n; s++) {
-        long double a = 0;
+        double a = 0;
         for (int m = k; m < P; m++)
-          a += (long double) q.rinv[k + (size_t) P * m] * q.q1[s + (size_t) n * m];
-        A[pk + (size_t) P * s] = (double) a;
+          a += q.rinv[k + (size_t) P * m] * q.q1[s + (size_t) n * m];
+        A[pk + (size_t) P * s] = a;
       }
     }
     memcpy(hv, q.h, (size_t) n * sizeof(double));

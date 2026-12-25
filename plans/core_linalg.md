@@ -54,11 +54,11 @@ An optimised BLAS would be faster on large matrices and is not worth it here:
 designs have tens of columns. `la_qr()` of 200 x 8 takes 27 microseconds
 (R: 52), and a logistic fit 0.2 ms (`glm.fit()`: 1 ms).
 
-**`sum()`** is the one place where R adds in 80 bits (the deviance in
-`glm.fit()`, which decides when it stops). `la_sum()` does that with two
-doubles, rounding as x86's registers do, on every platform: no `long double`.
-R itself has none on Apple's and Windows' Arm machines, where its own
-deviance may differ in the last bit.
+**The deviance** in `glm.fit()`, which decides when it stops, is the one
+place where R adds in long doubles (`sum()`). Here it is a compensated sum of
+doubles (`sum.h`): the same on every platform, and within 1e-14 of R's. In the
+sweep's 20,000 models every fit stopped at the same iteration as R's, so all
+else has R's bits still.
 
 
 ## How qr()'s rule was found
@@ -182,8 +182,8 @@ that 25 of the build tier's files make: identical, warnings included.
    in one commit with a NEWS line, when those functions become native: they
    already differ by as much between two BLASes.
 2. **One QR in the core.** `feature_lm.c`'s `flm_decompose()` (`da_lm()`,
-   `alpha_lm()`, `m3_glm()`) has the same reflections, but adds in `long
-   double` and computes every norm anew. So its bits differ on Arm, and a
+   `alpha_lm()`, `m3_glm()`) has the same reflections, but adds in
+   compensated sums and computes every norm anew. So its bits differ, and a
    column within 1e-8 (relative) of the tolerance may be aliased by one and
    not the other. Recommended: `flm_*` on top of `la_qr()`, and `m3_glm()`
    on `la_glm_fit()`; `da_lm()`'s results move in the last digits.

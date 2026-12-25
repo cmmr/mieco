@@ -4237,10 +4237,28 @@
   medians and quantiles in the results of `dysbiosis_score()`,
   `stochasticity_ratio()`, `assoc_network_random()`,
   `beta_partition_multi()` and the nestedness functions, are now computed by
-  mieco's own code, not R's. They are the same as before to the last bit,
-  but on Macs with Apple's processors and on Arm Linux, where R itself adds
-  with another precision: there they are now those of every other platform,
-  and may differ from before in the last bit.
+  mieco's own code, not R's, and may differ from before in the last bit.
+
+* mieco's C code now computes in ordinary double precision everywhere, and
+  adds long sums (totals, means, variances) with a compensation for rounding.
+  Before, it added in the "long double" format, which has a different
+  precision on x86 computers, on Arm Linux and on Macs with Apple's
+  processors, so results differed between them in the last digits. Results
+  change by rounding only, and are as accurate as before: in mieco's tests by
+  less than 1e-12 of the value for most functions, and by up to 1e-9 where an
+  optimizer that stops early, as the original package's does, finds a
+  dispersion or a prior (`edger()`, `edger_lrt()`, `combat_seq()`,
+  `metagenomeseq(shrink_zero = TRUE)`). In `corncob()`, the standard error of
+  a dispersion that is on its way to infinity can change visibly (it is of the
+  order of 1e5); the test of the feature doesn't.
+
+* `deseq2()`, `deseq2_lrt()`, and models with random slopes in `da_lm()` and
+  `alpha_lm()` find their maxima more exactly. The search used to stop when a
+  step no longer seemed to raise the likelihood, which near the maximum is
+  decided by rounding, so estimates were right to about 1e-7 only, and differed
+  that much between computers. In mieco's tests dispersions change by up to
+  7e-7 of their value, and p-values by up to 4e-6 of theirs (1e-5 with
+  `norm = 'iterate'`).
 
 * `clust` (of `beta_div()`, its metric functions and the other functions that
   return a distance matrix) and the clustered heatmap of a distance matrix

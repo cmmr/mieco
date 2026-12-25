@@ -5,12 +5,10 @@
 // beyond distributions (dist.h) and linear algebra: sums and means, medians
 // and quantiles, ranks and orders, correlations, and the classical tests.
 //
-// Sums are R's on x86, on every platform: R adds in long doubles, which
-// have 64 bits there, 53 on Arm Macs and 113 on Arm Linux, so R's own mean()
-// differs between them in the last bit. The core adds in 64 bits
-// everywhere (stats_sum.c), and what depends only on sums, products and
-// square roots is the same bits on every platform. (The embeddings, which
-// add far more numbers, add in plain doubles: fixed_math.h.)
+// Sums are compensated sums of doubles (sum.h): the same bits on every
+// platform, and at least as accurate as R's, which adds in what precision
+// the machine's long doubles have. What depends only on sums, products and
+// square roots is the same bits on every platform too.
 //
 // None has state, allocates or raises an error: threads may call them all.
 // Scratch is the caller's. A missing value is any NaN; where one is met and
@@ -35,7 +33,7 @@ double mi_cor(const double *x, const double *y, size_t n);   // Pearson's; NA if
 void   mi_cumsum(const double *x, size_t n, double *out);
 
 // Of an n x p matrix (by column): colSums(), rowSums(), and with `mean`,
-// colMeans() and rowMeans(). (These means are not refined as mi_mean() is.)
+// colMeans() and rowMeans().
 void   mi_col_sums(const double *x, size_t n, size_t p, int mean, int na_rm, double *out);
 void   mi_row_sums(const double *x, size_t n, size_t p, int mean, int na_rm, double *out);
 
@@ -50,22 +48,6 @@ void   mi_cor_pairwise(const double *x, size_t n, size_t p, double *out);
 // be NULL where not). Missing values are left out of both.
 void   mi_scale(const double *x, size_t n, size_t p, int center, int scale,
                 double *out, double *centers, double *scales);
-
-// The same sums by the processor's long doubles and in integers (ext80.h),
-// for the tests that compare them; 1 if this processor's have the 64 bits
-// (then mi_sum() and the rest use them).
-int    mi_sums_native(void);
-double mi_sums_try(int soft, int what, const double *x, const double *y, size_t n);
-#define MI_TRY_SUM    0
-#define MI_TRY_MEAN   1
-#define MI_TRY_VAR    2
-#define MI_TRY_COV    3
-#define MI_TRY_COR    4
-#define MI_TRY_PAIR   5
-#define MI_TRY_WMEAN  6
-#define MI_TRY_SPREAD 7   // The root of the sum of squares over n - 1.
-#define MI_TRY_SKIP   8   // The mean without a second pass, of the values not missing.
-#define MI_TRY_FIRST  9   // The first cumulative sum.
 
 /* --- stats_order.c --- */
 // `work`: n doubles. None of these three takes missing values (NaN back),

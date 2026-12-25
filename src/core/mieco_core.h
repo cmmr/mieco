@@ -148,8 +148,8 @@ typedef struct {
 
 typedef struct {
 
-  // n * size bytes, aligned for any type but long double (see
-  // alloc_ldouble()), that live until the call into the core returns.
+  // n * size bytes, aligned for a double, that live until the call into
+  // the core returns.
   // Does not return NULL: no memory is an error().
   void *(*alloc)(size_t n, int size);
 
@@ -225,14 +225,6 @@ void  mi_message(const mi_message_t *m);
 void  mi_check_interrupt(void);
 int   mi_interrupted(void);
 
-// n long doubles from mi_alloc(), aligned to 16 bytes. R_alloc() aligns
-// only to 8, and long double needs 16 on x86_64 and on 64-bit Arm Linux,
-// so UBSan reports misaligned loads and stores otherwise.
-static inline long double *alloc_ldouble (size_t n) {
-  uintptr_t p = (uintptr_t) mi_alloc(n * sizeof(long double) + 15, 1);
-  return (long double *) ((p + 15) & ~(uintptr_t) 15);
-}
-
 
 //======================================================
 // What R's maths library (Rmath.h) gave the kernels:
@@ -260,7 +252,7 @@ void mi_printf(const char *fmt, ...) MI_PRINTF(1, 2);
 // They read the number's bits, and ask no C library: Windows' toolchain
 // for R 3.6 (MinGW-w64 of 2015) said of finite distances that they were
 // not, in dist_values_check(). The argument is a double, as R's take: a
-// float or a long double is converted first.
+// float is converted first.
 static inline int mi_isnan (double x) {
   uint64_t u;
   memcpy(&u, &x, sizeof u);
@@ -272,6 +264,13 @@ static inline int mi_isfinite (double x) {
   memcpy(&u, &x, sizeof u);
   return (u & UINT64_C(0x7FF0000000000000)) != UINT64_C(0x7FF0000000000000);
 }
+
+
+//======================================================
+// Long sums: compensated, in doubles. No long double in
+// the core: it differs between platforms.
+//======================================================
+#include "sum.h"
 
 
 //======================================================
@@ -969,7 +968,7 @@ void   lmm_design_init(lmm_design_t *d, const double *X, const int *grp,
                        int n, int p, int J);
 size_t lmm_design_doubles(int n, int p, int J);
 void   lmm_design_init_mem(lmm_design_t *d, const double *X, const int *grp,
-                           int n, int p, int J, double *mem, long double *acc);
+                           int n, int p, int J, double *mem, mi_sum_t *acc);
 size_t lmm_doubles(int n, int p, int J);
 double lmm_fit(const lmm_design_t *d, const double *y, double theta,
                double *mem, double *coef, double *vcov, double *df,

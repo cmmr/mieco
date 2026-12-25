@@ -39,6 +39,11 @@
 #include "deseq2.h"
 #include "special.h"
 
+// Near a maximum (Newton steps below DS_NEAR), a step may seem to lose what
+// rounding can: see ds_disp_fit().
+#define DS_NEAR 1e-4
+#define DS_NO_LOSS(fn, f) ((fn) >= (f) - 1e-10 * (fabs(f) + 1))
+
 
 //======================================================
 // Small dense algebra (P x P, column-major).
@@ -96,9 +101,9 @@ static int cmp_dbl (const void *a, const void *b) {
 static double ds_trim_mean (double *x, int k, double trim) {
   qsort(x, (size_t) k, sizeof(double), cmp_dbl);
   int lo = (int) floor(k * trim);
-  long double s = 0;
-  for (int i = lo; i < k - lo; i++) s += x[i];
-  return (double) (s / (k - 2 * lo));
+  mi_sum_t s = { 0, 0 };
+  for (int i = lo; i < k - lo; i++) mi_sum_add(&s, x[i]);
+  return mi_sum_div(s, k - 2 * lo);
 }
 
 
@@ -149,9 +154,9 @@ static const ds_t *DS;
 // lgamma(y + 1) (n): see ds_counts().
 //======================================================
 static double ds_dev (const double *y, const double *mu, int n, double a) {
-  long double s = 0;
-  for (int i = 0; i < n; i++) s += nb_logdens(y[i], mu[i], a, y[n + i]);
-  return (double) (-2 * s);
+  mi_sum_t s = { 0, 0 };
+  for (int i = 0; i < n; i++) mi_sum_add(&s, nb_logdens(y[i], mu[i], a, y[n + i]));
+  return -2 * mi_sum_get(s);
 }
 
 // The penalized log likelihood (mu unfloored), for the Newton fallback;
@@ -263,9 +268,10 @@ static int ds_irls (
   if (!conv) {
 
     // Newton steps on the penalized likelihood, from the least
-    // squares start, halving each step until it doesn't lose.
+    // squares start, halving each step until it doesn't lose (near
+    // the maximum, as ds_disp_fit()).
     memcpy(beta, b0, (size_t) P * sizeof(double));
-    double f = ds_pen_ll(c, X, P, y, a, beta, mu);
+    double f = ds_pen_ll(c, X, P, y, a, beta, mu), last = INFINITY;
     conv = 2;
     for (int k = 0; k < 500; k++) {
       for (int j = 0; j < P; j++) {
@@ -292,13 +298,15 @@ static int ds_irls (
       ds_chol_solve(Hm, P, b);
 
       double step = 1, fn = (-INFINITY), mx = 0, bmx = 0;
+      int ok = 0, near = 1;
+      for (int j = 0; j < P; j++) if (!(fabs(b[j]) < DS_NEAR)) near = 0;
       for (int h = 0; h < 60; h++) {
         for (int j = 0; j < P; j++) bn[j] = beta[j] + step * b[j];
         fn = ds_pen_ll(c, X, P, y, a, bn, t);
-        if (fn >= f) break;
+        if (fn >= f || (near && h == 0 && DS_NO_LOSS(fn, f))) { ok = 1; break; }
         step /= 2;
       }
-      if (!(fn >= f)) break;   // No step gains: the optimum, to rounding.
+      if (!ok) break;   // No step gains: the optimum, to rounding.
       for (int j = 0; j < P; j++) {
         if (fabs(bn[j] - beta[j]) > mx) mx = fabs(bn[j] - beta[j]);
         if (fabs(bn[j]) > bmx) bmx = fabs(bn[j]);
@@ -306,7 +314,8 @@ static int ds_irls (
       memcpy(beta, bn, (size_t) P * sizeof(double));
       memcpy(mu, t, (size_t) n * sizeof(double));
       f = fn;
-      if (mx <= 1e-12 * (1 + bmx)) break;
+      if (mx <= 1e-12 * (1 + bmx) || (near && mx >= last)) break;
+      last = near ? mx : INFINITY;
     }
     for (int i = 0; i < n; i++) {
       double eta = 0;
@@ -401,7 +410,11 @@ static double ds_cr (
 // The maximum of ds_cr() over la in [log min_disp, log max_disp], by
 // ascent from la0: Newton steps (gradient steps where the function is
 // convex), each halved until it gains, until the step is below 1e-11.
-// Returns exp(la).
+// Near the maximum (a step below DS_NEAR), what a step gains is below the
+// rounding of f, and whether f seems to gain is chance: the maximum would
+// be found to 1e-7 or so, by the last bits of f. There the whole step is
+// taken, as long as f loses no more than rounding could, until the steps
+// no longer shrink. Returns exp(la).
 static double ds_disp_fit (
     const ds_t *c, const double *y, const double *mu, double la0, double pm,
     double pv, double *ws, int *n_iter ) {
@@ -409,7 +422,7 @@ static double ds_disp_fit (
   double lo = log(c->min_disp), hi = log(c->max_disp);
   double la = la0 < lo ? lo : la0 > hi ? hi : la0;
   double f1, f2;
-  double f = ds_cr(c, y, mu, la, pm, pv, &f1, &f2, ws);
+  double f = ds_cr(c, y, mu, la, pm, pv, &f1, &f2, ws), last = INFINITY;
   int it;
 
   for (it = 1; it <= 200; it++) {
@@ -419,27 +432,19 @@ static double ds_disp_fit (
     if ((la <= lo && s < 0) || (la >= hi && s > 0)) break;
 
     double ln = la, fn = (-INFINITY), g1 = 0, g2 = 0;
-    int ok = 0;
-    double s0 = s;
+    int ok = 0, near = f2 < 0 && fabs(s) < DS_NEAR;
     for (int h = 0; h < 60; h++) {
       ln = la + s;
       if (ln < lo) ln = lo; else if (ln > hi) ln = hi;
       fn = ds_cr(c, y, mu, ln, pm, pv, &g1, &g2, ws);
-      if (fn >= f) { ok = 1; break; }
+      if (fn >= f || (near && h == 0 && DS_NO_LOSS(fn, f))) { ok = 1; break; }
       s /= 2;
     }
-    // Near the maximum, a Newton step's gain is below the rounding of the
-    // likelihood: take small Newton steps where the function is concave.
-    if (!ok && f2 < 0 && fabs(s0) < 1e-4) {  // # nocov start
-      ln = la + s0;
-      if (ln < lo) ln = lo; else if (ln > hi) ln = hi;
-      fn = ds_cr(c, y, mu, ln, pm, pv, &g1, &g2, ws);
-      ok = mi_isfinite(fn) && fn >= f - 1e-10 * (fabs(f) + 1);
-    }  // # nocov end
     if (!ok) break;
     double step = fabs(ln - la);
     la = ln; f = fn; f1 = g1; f2 = g2;
-    if (step < 1e-11) break;
+    if (step < 1e-11 || (near && step >= last)) break;
+    last = near ? step : INFINITY;
   }
   if (n_iter) *n_iter = it;
   return exp(la);
@@ -472,13 +477,13 @@ static int ds_start (
   double *rest = cf + P;
 
   int any = 0;
-  long double m = 0;
-  for (int i = 0; i < n; i++) { yn[i] = y[i] / c->sf[i]; m += yn[i]; if (y[i] != 0) any = 1; }
-  double mean = (double) (m / n);
-  long double v = 0;
-  for (int i = 0; i < n; i++) v += (yn[i] - mean) * (yn[i] - mean);
+  mi_sum_t m = { 0, 0 };
+  for (int i = 0; i < n; i++) { yn[i] = y[i] / c->sf[i]; mi_sum_add(&m, yn[i]); if (y[i] != 0) any = 1; }
+  double mean = mi_sum_div(m, n);
+  mi_sum_t v = { 0, 0 };
+  for (int i = 0; i < n; i++) mi_sum_add(&v, (yn[i] - mean) * (yn[i] - mean));
   *bmean = mean;
-  *bvar  = (double) (v / (n - 1));
+  *bvar  = mi_sum_div(v, n - 1);
   if (!any) return 1;
 
   // Rough dispersions: moments, and the least squares fit.
@@ -488,13 +493,13 @@ static int ds_start (
   double rss;
   flm_fit(&q, yn, qty, cf, &rss);
   flm_resid(&q, qty, res);
-  long double r = 0;
+  mi_sum_t r = { 0, 0 };
   for (int i = 0; i < n; i++) {
     double fit = yn[i] - res[i];
     if (fit < 1) fit = 1;
-    r += ((yn[i] - fit) * (yn[i] - fit) - fit) / (fit * fit);
+    mi_sum_add(&r, ((yn[i] - fit) * (yn[i] - fit) - fit) / (fit * fit));
   }
-  double rde = (double) (r / (n - P));
+  double rde = mi_sum_div(r, n - P);
   if (rde < 0) rde = 0;
   double a = mom < rde ? mom : rde;
   if (!(a >= c->min_disp)) a = c->min_disp;
@@ -804,9 +809,9 @@ static void ds_setup (ds_t *c, const deseq2_data_t *d) {
   c->maxit    = (int) ctl[5];
   c->linear_mu = (int) ctl[6];
 
-  long double xi = 0;
-  for (int i = 0; i < n; i++) xi += 1 / c->sf[i];
-  c->xim = (double) (xi / n);
+  mi_sum_t xi = { 0, 0 };
+  for (int i = 0; i < n; i++) mi_sum_add(&xi, 1 / c->sf[i]);
+  c->xim = mi_sum_div(xi, n);
 
   int *cell   = (int *) mi_alloc((size_t) n, sizeof(int));
   int *cell_n = (int *) mi_alloc((size_t) n, sizeof(int));
@@ -951,19 +956,19 @@ static double  sh_scale;
 
 static double sh_logpost (const ds_t *c, const double *y, const double *b, double a, double *mu) {
   int n = c->n, P = c->P;
-  long double s = 0;
+  mi_sum_t s = { 0, 0 };
   for (int i = 0; i < n; i++) {
     double eta = log(c->sf[i]);
     for (int j = 0; j < P; j++) eta += c->X[i + (size_t) n * j] * b[j];
     if (eta > 700) return (-INFINITY);
     mu[i] = exp(eta);
-    s += nb_logdens(y[i], mu[i], a, 0);
+    mi_sum_add(&s, nb_logdens(y[i], mu[i], a, 0));
   }
   for (int j = 0; j < P; j++) {
-    if (j == sh_c) s -= log1p((b[j] / sh_scale) * (b[j] / sh_scale));
-    else           s -= b[j] * b[j] / (2 * 225.0);
+    if (j == sh_c) mi_sum_add(&s, -(log1p((b[j] / sh_scale) * (b[j] / sh_scale))));
+    else           mi_sum_add(&s, -(b[j] * b[j] / (2 * 225.0)));
   }
-  return (double) s;
+  return mi_sum_get(s);
 }
 
 // The negative Hessian of the log posterior at b (mu given) into Hn.
@@ -987,11 +992,12 @@ static void sh_hess (const ds_t *c, const double *y, const double *b, const doub
   }
 }
 
-// Maximizes the log posterior from b (P, overwritten). Returns its value.
+// Maximizes the log posterior from b (P, overwritten; near the maximum, as
+// ds_disp_fit()). Returns its value.
 static double sh_fit (const ds_t *c, const double *y, double a, double *b, double *ws) {
   int n = c->n, P = c->P;
   double *mu = ws, *mu2 = mu + n, *g = mu2 + n, *Hn = g + P, *L = Hn + P * P, *bn = L + P * P;
-  double f = sh_logpost(c, y, b, a, mu);
+  double f = sh_logpost(c, y, b, a, mu), last = INFINITY;
   if (!mi_isfinite(f)) return f;  // # nocov
   for (int it = 0; it < 500; it++) {
     for (int j = 0; j < P; j++) {
@@ -1013,26 +1019,15 @@ static double sh_fit (const ds_t *c, const double *y, double a, double *b, doubl
     ds_chol_solve(L, P, bn);
     double step = 1, fn = (-INFINITY);
     double *bt = bn + P;
+    int ok = 0, near = tau == 0;
+    for (int j = 0; j < P; j++) if (!(fabs(bn[j]) < DS_NEAR)) near = 0;
     for (int h = 0; h < 60; h++) {
       for (int j = 0; j < P; j++) bt[j] = b[j] + step * bn[j];
       fn = sh_logpost(c, y, bt, a, mu2);
-      if (fn >= f) break;
+      if (fn >= f || (near && h == 0 && DS_NO_LOSS(fn, f))) { ok = 1; break; }
       step /= 2;
     }
-    if (!(fn >= f) && tau == 0) {  // # nocov start
-      // Near the maximum (where the information is positive definite), a
-      // Newton step's gain is below the rounding of the log posterior:
-      // take small steps.
-      double mx0 = 0;
-      for (int j = 0; j < P; j++) if (fabs(bn[j]) > mx0) mx0 = fabs(bn[j]);
-      if (mx0 < 1e-4) {
-        for (int j = 0; j < P; j++) bt[j] = b[j] + bn[j];
-        fn = sh_logpost(c, y, bt, a, mu2);
-        if (!(fn >= f - 1e-10 * (fabs(f) + 1))) fn = (-INFINITY);
-        else fn = f > fn ? f : fn;
-      }
-    }  // # nocov end
-    if (!(fn >= f)) break;
+    if (!ok) break;
     double mx = 0, bmx = 0;
     for (int j = 0; j < P; j++) {
       if (fabs(bt[j] - b[j]) > mx) mx = fabs(bt[j] - b[j]);
@@ -1041,7 +1036,8 @@ static double sh_fit (const ds_t *c, const double *y, double a, double *b, doubl
     memcpy(b, bt, (size_t) P * sizeof(double));
     memcpy(mu, mu2, (size_t) n * sizeof(double));
     f = fn;
-    if (mx <= 1e-12 * (1 + bmx)) break;
+    if (mx <= 1e-12 * (1 + bmx) || (near && mx >= last)) break;
+    last = near ? mx : INFINITY;
   }
   return f;
 }
@@ -1157,9 +1153,9 @@ void deseq2_iterate_sf (
     for (int k = 0; k < m; k++) {
       int f = use[k];
       da_table_column(tab, f, y);
-      long double t = 0;
-      for (int i = 0; i < n; i++) t -= nb_logdens(y[i], s[i] * q[f], a[f], NAN);
-      nll[k] = srt[k] = (double) t;
+      mi_sum_t t = { 0, 0 };
+      for (int i = 0; i < n; i++) mi_sum_add(&t, -(nb_logdens(y[i], s[i] * q[f], a[f], NAN)));
+      nll[k] = srt[k] = mi_sum_get(t);
     }
     qsort(srt, (size_t) m, sizeof(double), cmp_dbl2);
     double h = (m - 1) * quant;
@@ -1188,9 +1184,9 @@ void deseq2_iterate_sf (
     if (mx < 1e-12) break;
   }
 
-  long double c = 0;
-  for (int i = 0; i < n; i++) c += u[i];
-  double cm = (double) (c / n);
+  mi_sum_t c = { 0, 0 };
+  for (int i = 0; i < n; i++) mi_sum_add(&c, u[i]);
+  double cm = mi_sum_div(c, n);
   for (int i = 0; i < n; i++) out[i] = exp(u[i] - cm);
 }
 

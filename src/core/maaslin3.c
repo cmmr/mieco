@@ -101,34 +101,25 @@ static void m3_prepare (const da_table_t *tab, int norm) {
 
   if (norm == M3_NORM_PERCENT) {
     // TSSnorm(): x / max(eps, rowSums(x)), summed in feature order.
-    long double *tot = alloc_ldouble((size_t) n + 1);
-    for (int s = 0; s < n; s++) tot[s] = 0;
+    mi_sum_t *tot = mi_alloc_sums((size_t) n);
     for (int f = 0; f < D; f++)
       for (int e = m3_tab.fpos[f]; e < m3_tab.fpos[f + 1]; e++)
-        tot[m3_tab.fsam[e]] += m3_tab.fval[e];
+        mi_sum_add(&tot[m3_tab.fsam[e]], m3_tab.fval[e]);
     for (int s = 0; s < n; s++) {
-      double t = (double) tot[s];
+      double t = mi_sum_get(tot[s]);
       m3_div[s] = t > DBL_EPSILON ? t : DBL_EPSILON;
     }
   }
 
   else if (norm == M3_NORM_RCLR) {
-    // CLRnorm(): x / exp(1)^mean(log(x[x > 0])), the mean as R's mean().
-    long double *sum = alloc_ldouble((size_t) n + 1);
-    int         *cnt = (int *)         mi_alloc((size_t) n + 1, sizeof(int));
-    for (int s = 0; s < n; s++) { sum[s] = 0; cnt[s] = 0; }
+    // CLRnorm(): x / exp(1)^mean(log(x[x > 0])).
+    mi_sum_t *sum = mi_alloc_sums((size_t) n);
+    int      *cnt = (int *) mi_alloc((size_t) n + 1, sizeof(int));
+    for (int s = 0; s < n; s++) cnt[s] = 0;
     for (int f = 0; f < D; f++)
       for (int e = m3_tab.fpos[f]; e < m3_tab.fpos[f + 1]; e++)
-        if (m3_tab.fval[e] > 0) { sum[m3_tab.fsam[e]] += log(m3_tab.fval[e]); cnt[m3_tab.fsam[e]]++; }
-    long double *m = alloc_ldouble((size_t) n + 1);
-    for (int s = 0; s < n; s++) { m[s] = cnt[s] ? sum[s] / cnt[s] : 0; sum[s] = 0; }
-    for (int f = 0; f < D; f++)
-      for (int e = m3_tab.fpos[f]; e < m3_tab.fpos[f + 1]; e++)
-        if (m3_tab.fval[e] > 0) sum[m3_tab.fsam[e]] += log(m3_tab.fval[e]) - m[m3_tab.fsam[e]];
-    for (int s = 0; s < n; s++) {
-      double gm = cnt[s] ? (double) (m[s] + sum[s] / cnt[s]) : NAN;
-      m3_div[s] = pow(M_E, gm);
-    }
+        if (m3_tab.fval[e] > 0) { mi_sum_add(&sum[m3_tab.fsam[e]], log(m3_tab.fval[e])); cnt[m3_tab.fsam[e]]++; }
+    for (int s = 0; s < n; s++) m3_div[s] = pow(M_E, cnt[s] ? mi_sum_div(sum[s], cnt[s]) : NAN);
   }
 
   else {
@@ -202,7 +193,7 @@ static int    *m3_status, *m3_warn;
 
 static double *m3_mem;    static size_t m3_mem_sz;    // per thread doubles
 static int    *m3_imem;   static size_t m3_imem_sz;   // per thread ints
-static long double *m3_lmem;                          // per thread J long doubles
+static mi_sum_t *m3_acc;                              // per thread J sums
 
 
 // The standard deviation of x[rows] (or x, rows NULL), as sd(); NaN when
@@ -210,16 +201,17 @@ static long double *m3_lmem;                          // per thread J long doubl
 // `copies` > 1: the values repeated that many times (the augmented data).
 static double m3_xsd_of (const double *x, const int *rows, int n, int copies) {
   int binary = 1;
-  long double s = 0;
+  mi_sum_t s = { 0, 0 };
   for (int i = 0; i < n; i++) {
     double v = rows ? x[rows[i]] : x[i];
     if (v != 0 && v != 1) binary = 0;
-    s += v;
+    mi_sum_add(&s, v);
   }
   if (binary || n < 2) return NAN;
-  long double m = s / n, ss = 0;
-  for (int i = 0; i < n; i++) { double v = (rows ? x[rows[i]] : x[i]) - (double) m; ss += (long double) v * v; }
-  return sqrt((double) (ss * copies / ((long double) n * copies - 1)));
+  mi_sum_t ss = { 0, 0 };
+  double m = mi_sum_div(s, n);
+  for (int i = 0; i < n; i++) { double v = (rows ? x[rows[i]] : x[i]) - m; mi_sum_add(&ss, v * v); }
+  return sqrt(mi_sum_get(ss) * copies / ((double) n * copies - 1));
 }
 
 
@@ -244,16 +236,16 @@ int m3_glm (
   #define YR(r, s) ((r) == 0 ? y[s] : ((r) == 1 ? 1.0 : 0.0))
 
   // Starting values: mustart = (w y + 1/2) / (w + 1), eta = logit(mustart).
-  long double dold = 0;
+  mi_sum_t dold = { 0, 0 };
   for (int r = 0; r < nc; r++)
     for (int s = 0; s < n; s++) {
       double ms = (wr[r] * YR(r, s) + 0.5) / (wr[r] + 1);
       double e  = log(ms / (1 - ms));
       eta[s + (size_t) n * r] = e;
       mu[s + (size_t) n * r]  = lg_inv(e);
-      dold += bin_dev(YR(r, s), mu[s + (size_t) n * r], wr[r]);
+      mi_sum_add(&dold, bin_dev(YR(r, s), mu[s + (size_t) n * r], wr[r]));
     }
-  double devold = (double) dold;
+  double devold = mi_sum_get(dold);
 
   int conv = 0, shared = 0;
   for (int it = 1; it <= 25; it++) {
@@ -278,7 +270,7 @@ int m3_glm (
     flm_decompose(&w->q, w->xw, n, NULL, n, P, 1e-11);
     flm_fit(&w->q, w->zw, w->qty, w->b, &rss);
 
-    long double dv = 0;
+    mi_sum_t dv = { 0, 0 };
     for (int s = 0; s < n; s++) {
       double e = 0;
       for (int j = 0; j < P; j++) if (!mi_isnan(w->b[j])) e += X[s + (size_t) n * j] * w->b[j];
@@ -287,8 +279,8 @@ int m3_glm (
     }
     shared = 1;
     for (int r = 0; r < nc; r++)
-      for (int s = 0; s < n; s++) dv += bin_dev(YR(r, s), mu[s], wr[r]);
-    double dev = (double) dv;
+      for (int s = 0; s < n; s++) mi_sum_add(&dv, bin_dev(YR(r, s), mu[s], wr[r]));
+    double dev = mi_sum_get(dv);
 
     if (fabs(dev - devold) / (fabs(dev) + 0.1) < 1e-8) { conv = 1; break; }
     devold = dev;
@@ -299,9 +291,9 @@ int m3_glm (
   int rank = w->q.rank;
   for (int j = 0; j < P; j++) { coef[j] = w->b[j]; se[j] = NAN; }
   for (int k = 0; k < rank; k++) {
-    long double ss = 0;
-    for (int m = k; m < rank; m++) { double v = w->q.rinv[k + (size_t) P * m]; ss += (long double) v * v; }
-    se[w->q.pivot[k]] = sqrt((double) ss);
+    double ss = 0;
+    for (int m = k; m < rank; m++) { double v = w->q.rinv[k + (size_t) P * m]; ss += v * v; }
+    se[w->q.pivot[k]] = sqrt(ss);
   }
 
   int warn = conv ? 0 : 1;
@@ -345,7 +337,7 @@ static double glmm_eval (glmm_t *m, const double *par, double *g) {
   }
   if (g) for (int k = 0; k <= P; k++) g[k] = 0;
 
-  long double D = 0;
+  mi_sum_t D = { 0, 0 };
 
   for (int j = 0; j < J; j++) {
     int lo = m->gpos[j], hi = m->gpos[j + 1];
@@ -368,31 +360,31 @@ static double glmm_eval (glmm_t *m, const double *par, double *g) {
     m->u[j] = u;
 
     // The criterion and the pieces of its gradient.
-    long double ll = 0, S = 0, Swr = 0;
+    mi_sum_t ll = { 0, 0 }, S = { 0, 0 }, Swr = { 0, 0 };
     for (int k = 0; k < P; k++) m->ub[k] = 0;
     for (int i = lo; i < hi; i++) {
       int s = m->gidx[i];
       double mu = lg_inv(m->xb[s] + th * u);
-      ll += m->y[s] ? log(mu) : log(1 - mu);
+      mi_sum_add(&ll, m->y[s] ? log(mu) : log(1 - mu));
       double v = mu * (1 - mu);
-      S   += W * v;
-      Swr += (m->y[s] + m->a) - W * mu;
+      mi_sum_add(&S, W * v);
+      mi_sum_add(&Swr, (m->y[s] + m->a) - W * mu);
       if (g) for (int k = 0; k < P; k++) m->ub[k] += W * v * m->X[s + (size_t) n * k];
     }
-    double Sd = (double) S;
+    double Sd = mi_sum_get(S);
     double L  = 1 + th * th * Sd;
-    D += -2 * ll + u * u + log(L);
+    mi_sum_add(&D, -2 * mi_sum_get(ll) + u * u + log(L));
 
     if (g) {
       double Fu  = L;
       double c   = th * th / L;
-      double u_t = ((double) Swr - th * u * Sd) / Fu;
+      double u_t = (mi_sum_get(Swr) - th * u * Sd) / Fu;
       // u_beta = -theta ub / Fu
       for (int k = 0; k < P; k++) m->ub[k] *= -th / Fu;
 
       // sum_s r_s (x_s + theta u_beta) and sum_s r_s (u + theta u_theta),
       // with r_s = -2 (y - mu) + c W v (1 - 2 mu).
-      long double gt = 0;
+      double gt = 0;
       for (int k = 0; k < P; k++) m->g2[k] = 0;
       double rsum = 0;
       for (int i = lo; i < hi; i++) {
@@ -406,11 +398,11 @@ static double glmm_eval (glmm_t *m, const double *par, double *g) {
       for (int k = 0; k < P; k++)
         g[k + 1] += m->g2[k] + rsum * th * m->ub[k] + 2 * u * m->ub[k];
       gt = rsum * (u + th * u_t) + 2 * u * u_t + 2 * th * Sd / L;
-      g[0] += (double) gt;
+      g[0] += gt;
     }
   }
 
-  return (double) D;
+  return mi_sum_get(D);
 }
 
 
@@ -607,7 +599,7 @@ static void *m3_worker (void *arg) {
   int n = m3_tab.n, D = m3_tab.D, P = m3_P, J = m3_J;
   double      *mem  = m3_mem  + (size_t) thread_i * m3_mem_sz;
   int         *imem = m3_imem + (size_t) thread_i * m3_imem_sz;
-  long double *lmem = m3_lmem ? m3_lmem + (size_t) thread_i * ((size_t) J + 1) : NULL;
+  mi_sum_t *acc = m3_acc ? m3_acc + (size_t) thread_i * ((size_t) J + 1) : NULL;
 
   double *y    = mem;  mem += n;
   double *yo   = mem;  mem += n;
@@ -740,7 +732,7 @@ static void *m3_worker (void *arg) {
         if (no - r <= 0) status = M3_FAILED;
         else {
           lmm_design_t des;
-          lmm_design_init_mem(&des, Xr, gr, no, r, Jo, lxd, lmem);
+          lmm_design_init_mem(&des, Xr, gr, no, r, Jo, lxd, acc);
           double sigma, dev;
           double t = lmm_fit(&des, yo, -1, lmm, coef, vc, df, &sigma, &dev);
           if (mi_isnan(t)) status = M3_FAILED;
@@ -789,9 +781,9 @@ static void *m3_worker (void *arg) {
     m3_rsd[f]    = rsd;
     m3_theta[f]  = th;
 
-    long double s = 0;
-    for (int i = 0; i < no; i++) s += yo[i];
-    m3_mean[f] = (no && !m3_prev) ? (double) (s / no) : (m3_prev ? (double) (s / n) : NAN);
+    mi_sum_t s = { 0, 0 };
+    for (int i = 0; i < no; i++) mi_sum_add(&s, yo[i]);
+    m3_mean[f] = (no && !m3_prev) ? mi_sum_div(s, no) : (m3_prev ? mi_sum_div(s, n) : NAN);
   }
 
   return NULL;
@@ -857,7 +849,7 @@ void maaslin3_fit(
 
   m3_mem  = (double *) mi_alloc((size_t) nt * m3_mem_sz, sizeof(double));
   m3_imem = (int *)    mi_alloc((size_t) nt * m3_imem_sz, sizeof(int));
-  m3_lmem = grp ? alloc_ldouble((size_t) nt * ((size_t) J + 1)) : NULL;
+  m3_acc = grp ? mi_alloc_sums((size_t) nt * ((size_t) J + 1)) : NULL;
 
   m3_coef = coef; m3_se = se; m3_df = df; m3_xsd = xsd;
   m3_status = status; m3_warn = warn;
@@ -937,7 +929,7 @@ static void *mc_worker (void *arg) {
         double hi = m3_select(buf, nu, nu / 2);
         double lo = buf[0];
         for (int i = 1; i < nu / 2; i++) if (buf[i] > lo) lo = buf[i];
-        med = (double) (((long double) lo + hi) / 2);
+        med = (lo + hi) / 2;
       }
       mc_med[s] = med;
       double dm = med - mc_center;
@@ -985,15 +977,15 @@ void maaslin3_median(
   run_parallel(mc_worker, nt, mc_nblocks < 100 ? 100 : mc_nblocks);
 
   // Sums over the blocks, in order.
-  long double sm = 0;
-  for (int s = 0; s < mc_nsims; s++) sm += mc_med[s] - mc_center;
+  mi_sum_t sm = { 0, 0 };
+  for (int s = 0; s < mc_nsims; s++) mi_sum_add(&sm, mc_med[s] - mc_center);
   double N = mc_nsims;
   for (int j = 0; j < mc_nc; j++) {
-    long double sz = 0, szm = 0;
+    mi_sum_t sz = { 0, 0 }, szm = { 0, 0 };
     for (int b = 0; b < mc_nblocks; b++) {
-      sz  += mc_bz[(size_t) b * mc_nc + j];
-      szm += mc_bzm[(size_t) b * mc_nc + j];
+      mi_sum_add(&sz, mc_bz[(size_t) b * mc_nc + j]);
+      mi_sum_add(&szm, mc_bzm[(size_t) b * mc_nc + j]);
     }
-    cov[j] = mc_se[j] * (double) ((szm - sz * sm / N) / (N - 1));
+    cov[j] = mc_se[j] * ((mi_sum_get(szm) - mi_sum_get(sz) * mi_sum_get(sm) / N) / (N - 1));
   }
 }

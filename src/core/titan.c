@@ -274,19 +274,20 @@ static void tt_taxon(
 
   for (int k = 0; k < K; k++) {
     double      obs = w->iv[k];
-    long double s   = 0;
-    for (int q = 0; q < np; q++) s += w->ivp[(size_t) q * K + k];
-    long double m = s / np, ss = 0;
+    mi_sum_t s = { 0, 0 };
+    for (int q = 0; q < np; q++) mi_sum_add(&s, w->ivp[(size_t) q * K + k]);
+    mi_sum_t ss = { 0, 0 };
+    double m = mi_sum_div(s, np);
     double lim = obs - TT_TOL * fabs(obs);
     int    cnt = 0;
     for (int q = 0; q < np; q++) {
       double v = w->ivp[(size_t) q * K + k];
-      long double d = v - m;
-      ss += d * d;
+      double d = v - m;
+      mi_sum_add(&ss, d * d);
       if (v >= lim) cnt++;
     }
-    double sd   = (double) sqrtl(ss / (np - 1));
-    double diff = (double) ((long double) obs - m);
+    double sd   = sqrt(mi_sum_div(ss, np - 1));
+    double diff = obs - m;
     if (sd > 0)         w->z[k] = diff / sd;
     else if (diff == 0) w->z[k] = 0;
     else                w->z[k] = diff > 0 ? INFINITY : (-INFINITY);

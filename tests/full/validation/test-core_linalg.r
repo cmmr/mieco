@@ -71,14 +71,6 @@ if (la_exact) {
     la_check_chol(S, rn(n, 2))
   }))
 
-  expect_identical(info = 'sum', target = 0L, current = la_sweep(50000, function (i) {
-    x <- stats::rnorm(sample(300, 1)) * 10^stats::runif(1, -3, 3)
-    if (i %% 3 == 0) x <- c(x, -x * (1 + 1e-15))
-    if (i %% 5 == 0) x <- c(x, 2^sample(60, 3))
-    if (i %% 7 == 0) x <- x * 10^stats::runif(length(x), -15, 15)
-    c(sum = identical(la('sum', x), sum(x)))
-  }))
-
   # Logistic models, near and past separation, and with every option.
   expect_identical(info = 'glm', target = 0L, current = la_sweep(20000, function (i) {
     n <- sample(3:80, 1)

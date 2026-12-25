@@ -71,11 +71,11 @@ static int             pl_left  = 0;
 // the system's default: x87 at 53-bit precision, where
 // mingw's startup code sets R's thread to 64-bit. Math
 // functions computed with x87 instructions (all of them on
-// 32-bit Windows; exp(), log(), pow() in the msvcrt runtime
-// of R < 4.2 on 64-bit) would then round differently on the
-// pool's threads than with cpus = 1. The job's state is
-// copied as a whole, so that changes R makes later (e.g. by
-// another package) are followed too.
+// 32-bit Windows, as are doubles there; exp(), pow(), expm1()
+// with the msvcrt runtime of R < 4.2 on 64-bit) would then
+// round differently on the pool's threads than with cpus = 1.
+// The job's state is copied as a whole, so that changes R
+// makes later (e.g. by another package) are followed too.
 #if defined(__i386__) || defined(__x86_64__)
 #define POOL_FPENV 1
 typedef struct { unsigned short x87; unsigned int mxcsr; } fpenv_t;

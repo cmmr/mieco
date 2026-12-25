@@ -56,6 +56,7 @@
 #include "mieco_core.h"
 #include "ebayes.h"
 #include "special.h"
+#include "stats.h"
 
 
 //======================================================
@@ -98,23 +99,6 @@ double eb_trigamma_inverse (double x) {
   return y;
 }
 
-
-
-//======================================================
-// R's mean(): a long double sum, then the refinement
-// step.
-//======================================================
-static double eb_mean (const double *v, int n) {
-  long double s = 0;
-  for (int i = 0; i < n; i++) s += v[i];
-  s /= n;
-  if (mi_isfinite((double) s)) {
-    long double t = 0;
-    for (int i = 0; i < n; i++) t += v[i] - s;
-    s += t / n;
-  }
-  return (double) s;
-}
 
 
 static int cmp_dbl (const void *a, const void *b) {
@@ -228,10 +212,10 @@ int eb_fit_fdist (
   double *fit   = NULL;           // with a covariate: the trend at every g
 
   if (!covariate) {
-    emean = eb_mean(e, m);
-    long double ss = 0;
-    for (int i = 0; i < m; i++) { double r = e[i] - emean; ss += (long double) r * r; }
-    evar = (double) (ss / (m - 1));
+    emean = mi_mean(e, (size_t) m, 0);
+    mi_sum_t ss = { 0, 0 };
+    for (int i = 0; i < m; i++) { double r = e[i] - emean; mi_sum_add(&ss, r * r); }
+    evar = mi_sum_div(ss, m - 1);
   }
 
   else {
@@ -268,9 +252,9 @@ int eb_fit_fdist (
     flm_fit(&q, e, qty, coef, &rss);
     flm_resid(&q, qty, res);
 
-    long double ss = 0;
-    for (int i = 0; i < m; i++) ss += (long double) res[i] * res[i];
-    evar = (double) (ss / (m - P));
+    mi_sum_t ss = { 0, 0 };
+    for (int i = 0; i < m; i++) mi_sum_add(&ss, res[i] * res[i]);
+    evar = mi_sum_div(ss, m - P);
 
     // The trend at every feature, used or not.
     fit = (double *) mi_alloc((size_t) G, sizeof(double));
@@ -279,14 +263,14 @@ int eb_fit_fdist (
       double c = covariate[g];
       if (!mi_isfinite(c)) { fit[g] = NAN; continue; }
       eb_ns_basis(&c, 1, kn, k, b1, 1);
-      long double s = 0;
-      for (int j = 0; j < P; j++) if (!mi_isnan(coef[j])) s += (long double) coef[j] * b1[j];
-      fit[g] = (double) s;
+      double s = 0;
+      for (int j = 0; j < P; j++) if (!mi_isnan(coef[j])) s += coef[j] * b1[j];
+      fit[g] = s;
     }
     for (int i = 0; i < m; i++) fit[ok[i]] = e[i] - res[i];
   }
 
-  evar -= eb_mean(tg, m);
+  evar -= mi_mean(tg, (size_t) m, 0);
 
   double d0, adj;
   if (evar > 0) {
@@ -299,7 +283,7 @@ int eb_fit_fdist (
   }
 
   *df2 = d0;
-  if (!covariate) scale[0] = mi_isfinite(d0) ? exp(emean - adj) : eb_mean(xv, m);
+  if (!covariate) scale[0] = mi_isfinite(d0) ? exp(emean - adj) : mi_mean(xv, (size_t) m, 0);
   else for (int g = 0; g < G; g++) scale[g] = exp(fit[g] - adj);
 
   return flags;
@@ -363,12 +347,12 @@ void eb_moderated_t (
     const double *df_residual, const double *var_post, double df_prior,
     double *t, double *df_total ) {
 
-  long double dsum = 0;
-  for (int g = 0; g < G; g++) if (!mi_isnan(df_residual[g])) dsum += df_residual[g];
+  mi_sum_t dsum = { 0, 0 };
+  for (int g = 0; g < G; g++) if (!mi_isnan(df_residual[g])) mi_sum_add(&dsum, df_residual[g]);
 
   for (int g = 0; g < G; g++) {
     double dt = df_prior + df_residual[g];
-    if (dt > (double) dsum) dt = (double) dsum;
+    if (dt > mi_sum_get(dsum)) dt = mi_sum_get(dsum);
     df_total[g] = dt;
     double s = sqrt(var_post[g]);
     for (int j = 0; j < P; j++) {
@@ -387,15 +371,15 @@ void eb_moderated_t (
 // NaN if any t is.
 //======================================================
 double eb_moderated_f (int q, const double *t, const double *L, double *work) {
-  long double ss = 0;
+  double ss = 0;
   for (int i = 0; i < q; i++) {
     if (mi_isnan(t[i])) return NAN;
-    long double s = t[i];
-    for (int k = 0; k < i; k++) s -= (long double) L[i + (size_t) q * k] * work[k];
-    work[i] = (double) (s / L[i + (size_t) q * i]);
-    ss += (long double) work[i] * work[i];
+    double s = t[i];
+    for (int k = 0; k < i; k++) s -= L[i + (size_t) q * k] * work[k];
+    work[i] = s / L[i + (size_t) q * i];
+    ss += work[i] * work[i];
   }
-  return (double) (ss / q);
+  return ss / q;
 }
 
 
@@ -521,14 +505,14 @@ static int eb_cmp_pair (const void *a, const void *b) {
 
 static double eb_wl_delta (const double *xs, int n, int npts, double *gap) {
   if (n <= npts) return 0;
-  long double tot = 0;
-  for (int i = 0; i < n - 1; i++) { gap[i] = xs[i + 1] - xs[i]; tot += gap[i]; }
-  double d = (double) (tot / npts);
+  mi_sum_t tot = { 0, 0 };
+  for (int i = 0; i < n - 1; i++) { gap[i] = xs[i + 1] - xs[i]; mi_sum_add(&tot, gap[i]); }
+  double d = mi_sum_div(tot, npts);
   for (int it = 0; it < 10000; it++) {
-    long double s = 0;
+    mi_sum_t s = { 0, 0 };
     int k = 0;
-    for (int i = 0; i < n - 1; i++) { if (gap[i] > d) k++; else s += gap[i]; }
-    double dn = (npts - k > 0) ? (double) (s / (npts - k)) : d;
+    for (int i = 0; i < n - 1; i++) { if (gap[i] > d) k++; else mi_sum_add(&s, gap[i]); }
+    double dn = (npts - k > 0) ? mi_sum_div(s, npts - k) : d;
     if (dn == d) break;
     d = dn;
   }
@@ -549,13 +533,13 @@ void eb_wlowess (
   double *ws = (double *) mi_alloc((size_t) n, sizeof(double));
   double *fs = (double *) mi_alloc((size_t) n, sizeof(double));
   double *gp = (double *) mi_alloc((size_t) n, sizeof(double));
-  long double tot = 0;
+  mi_sum_t tot = { 0, 0 };
   for (int i = 0; i < n; i++) {
     xs[i] = pr[i].x; ys[i] = y[pr[i].i]; ws[i] = w[pr[i].i];
-    tot += ws[i];
+    mi_sum_add(&tot, ws[i]);
   }
-  double need  = span * (double) tot;
-  double slack = 1e-12 * (double) tot;
+  double need  = span * mi_sum_get(tot);
+  double slack = 1e-12 * mi_sum_get(tot);
   double range = xs[n - 1] - xs[0];
   double delta = eb_wl_delta(xs, n, npts, gp);
 
@@ -564,32 +548,32 @@ void eb_wlowess (
 
     // The local fit at anchor i.
     int lo = i, hi = i;
-    long double sw = ws[i];
-    while (sw < need - slack && (lo > 0 || hi < n - 1)) {
+    mi_sum_t sw = { ws[i], 0 };
+    while (mi_sum_get(sw) < need - slack && (lo > 0 || hi < n - 1)) {
       double dl = lo > 0     ? xs[i] - xs[lo - 1] : INFINITY;
       double dr = hi < n - 1 ? xs[hi + 1] - xs[i] : INFINITY;
-      if (dl <= dr) sw += ws[--lo]; else sw += ws[++hi];
+      if (dl <= dr) mi_sum_add(&sw, ws[--lo]); else mi_sum_add(&sw, ws[++hi]);
     }
     double h = fmax(xs[i] - xs[lo], xs[hi] - xs[i]);
 
-    long double s0 = 0, sx = 0, sy = 0;
+    mi_sum_t s0 = { 0, 0 }, sx = { 0, 0 }, sy = { 0, 0 };
     for (int j = lo; j <= hi; j++) {
       double d = fabs(xs[j] - xs[i]);
       double t = (h > 0) ? d / h : 0;
       double tw = (h > 0) ? (t < 1 ? (1 - t * t * t) * (1 - t * t * t) * (1 - t * t * t) : 0) : 1;
       gp[j] = ws[j] * tw;
-      s0 += gp[j]; sx += gp[j] * xs[j]; sy += gp[j] * ys[j];
+      mi_sum_add(&s0, gp[j]); mi_sum_add(&sx, gp[j] * xs[j]); mi_sum_add(&sy, gp[j] * ys[j]);
     }
-    double mx = (double) (sx / s0), my = (double) (sy / s0);
-    long double sxx = 0, sxy = 0;
+    double mx = mi_sum_div(sx, mi_sum_get(s0)), my = mi_sum_div(sy, mi_sum_get(s0));
+    mi_sum_t sxx = { 0, 0 }, sxy = { 0, 0 };
     for (int j = lo; j <= hi; j++) {
       double dx = xs[j] - mx;
-      sxx += gp[j] * dx * dx;
-      sxy += gp[j] * dx * (ys[j] - my);
+      mi_sum_add(&sxx, gp[j] * dx * dx);
+      mi_sum_add(&sxy, gp[j] * dx * (ys[j] - my));
     }
     double v = my;
-    if (sxx > 0 && sqrt((double) (sxx / s0)) > 1e-7 * range)
-      v = my + (double) (sxy / sxx) * (xs[i] - mx);
+    if (mi_sum_get(sxx) > 0 && sqrt(mi_sum_div(sxx, mi_sum_get(s0))) > 1e-7 * range)
+      v = my + mi_sum_div(sxy, mi_sum_get(sxx)) * (xs[i] - mx);
     fs[i] = v;
 
     // Points tied with the anchor take its value; those between it and
@@ -662,13 +646,13 @@ static double eb_ud1_obj (double p, void *ctx) {
   const eb_ud1_t *s = ctx;
   double d2  = p / (1 - p);
   double lmd = eb_logmdigamma(d2);
-  long double ll = 0;
+  mi_sum_t ll = { 0, 0 };
   for (int i = 0; i < s->m; i++) {
     double s0 = exp(s->loc[i] - lmd);
     double li = eb_logdf(s->x[i] / s0, 2 * s->d1[i], 2 * d2) - log(s0);
-    ll += s->pw ? s->pw[i] * li : li;
+    mi_sum_add(&ll, s->pw ? s->pw[i] * li : li);
   }
-  return (double) (-2 * ll);
+  return -2 * mi_sum_get(ll);
 }
 
 int eb_fit_fdist_unequal_df1 (
@@ -717,9 +701,9 @@ int eb_fit_fdist_unequal_df1 (
   }
 
   if (!covariate) {
-    long double sw = 0, swe = 0;
-    for (int g = 0; g < G; g++) if (inf[g]) { sw += w[g]; swe += w[g] * e[g]; }
-    double em = (double) (swe / sw);
+    mi_sum_t sw = { 0, 0 }, swe = { 0, 0 };
+    for (int g = 0; g < G; g++) if (inf[g]) { mi_sum_add(&sw, w[g]); mi_sum_add(&swe, w[g] * e[g]); }
+    double em = mi_sum_div(swe, mi_sum_get(sw));
     for (int i = 0; i < m; i++) loc[i] = em;
   }
   else {
@@ -777,9 +761,9 @@ int eb_fit_fdist_unequal_df1 (
     int nu = 0;
     for (int i = 0; i < nc; ) {
       int j = i;
-      long double s = 0;
-      while (j < nc && sx[j] == sx[i]) s += sf[j++];
-      sx[nu] = sx[i]; sf[nu] = (double) (s / (j - i)); nu++;
+      mi_sum_t s = { 0, 0 };
+      while (j < nc && sx[j] == sx[i]) mi_sum_add(&s, sf[j++]);
+      sx[nu] = sx[i]; sf[nu] = mi_sum_div(s, j - i); nu++;
       i = j;
     }
 
@@ -919,12 +903,12 @@ int eb_fit_fdist_unequal_df1_robust (
   // Made increasing in the order of the right p.
   for (int g = 0; g < G; g++) { o[g].v = rp[g]; o[g].i = g; }
   qsort(o, (size_t) G, sizeof(eb_ord_t), eb_cmp_ord);
-  long double run = 0;
+  mi_sum_t run = { 0, 0 };
   double best = INFINITY;
   int kb = 0;
   for (int k = 0; k < G; k++) {
-    run += pno[o[k].i];
-    double mk = (double) (run / (k + 1));
+    mi_sum_add(&run, pno[o[k].i]);
+    double mk = mi_sum_div(run, k + 1);
     if (mk < best) { best = mk; kb = k; }
   }
   double mx = best;

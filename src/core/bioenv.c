@@ -78,8 +78,8 @@
 // and distances that are equal but for rounding (between
 // evenly spaced values, say) differ by about 1e-15. Which of
 // those come out equal depends on the last bits of scale()'s
-// means, which R sums in long double: more precise than
-// double on x86-64, not on Apple silicon.
+// means, which R sums in another precision on x86-64 than on
+// Apple silicon.
 #define BE_TIE 1e-10
 
 static int           be_n;       // Samples.

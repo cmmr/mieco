@@ -66,7 +66,7 @@ static int sf_dbl_cmp(const void *a, const void *b) {
 static double sf_median(double *v, int m) {
   qsort(v, (size_t) m, sizeof(double), sf_dbl_cmp);
   if (m % 2) return v[m / 2];
-  return (double) (((long double) v[m / 2 - 1] + v[m / 2]) / 2);
+  return (v[m / 2 - 1] + v[m / 2]) / 2;
 }
 
 
@@ -99,9 +99,9 @@ static void *tmm_uq_worker(void *arg) {
   double *s = sf_buf + (size_t) i * sf_bufsz;
   for (int k = i; k < sf_n; k += nt) {
     int m = sf_end[k] - sf_beg[k];
-    long double tot = 0;
-    for (int e = sf_beg[k]; e < sf_end[k]; e++) tot += sf_val[e];
-    double N = (double) tot;
+    mi_sum_t tot = { 0, 0 };
+    for (int e = sf_beg[k]; e < sf_end[k]; e++) mi_sum_add(&tot, sf_val[e]);
+    double N = mi_sum_get(tot);
     tmm_N[k] = N;
 
     memcpy(s, sf_val + sf_beg[k], (size_t) m * sizeof(double));
@@ -189,13 +189,13 @@ static void *tmm_pair_worker(void *arg) {
     double loL = floor(m * 0.3)  + 1, hiL = m + 1 - loL;
     double loS = floor(m * 0.05) + 1, hiS = m + 1 - loS;
 
-    long double num = 0, den = 0;
+    mi_sum_t num = { 0, 0 }, den = { 0, 0 };
     for (int t = 0; t < m; t++) {
       if (rM[t] < loL || rM[t] > hiL || rA[t] < loS || rA[t] > hiS) continue;
-      num += M[t] / v[t];
-      den += 1 / v[t];
+      mi_sum_add(&num, M[t] / v[t]);
+      mi_sum_add(&den, 1 / v[t]);
     }
-    double lf = (double) num / (double) den;
+    double lf = mi_sum_get(num) / mi_sum_get(den);
     if (mi_isnan(lf)) lf = 0;  // Nothing left after trimming.
     tmm_f[k] = pow(2, lf);
   }
@@ -238,15 +238,15 @@ static void sf_tmm(int n_threads, double *f, double *N, int *ref) {
   if (sf_median(uq, n) < 1e-20) {
     double best = -1;
     for (int k = 0; k < n; k++) {
-      long double rs = 0;
-      for (int e = sf_beg[k]; e < sf_end[k]; e++) rs += sqrt(sf_val[e]);
-      if ((double) rs > best * (1 + TMM_TIE)) { best = (double) rs; r = k; }
+      mi_sum_t rs = { 0, 0 };
+      for (int e = sf_beg[k]; e < sf_end[k]; e++) mi_sum_add(&rs, sqrt(sf_val[e]));
+      if (mi_sum_get(rs) > best * (1 + TMM_TIE)) { best = mi_sum_get(rs); r = k; }
     }
   }
   else {
-    long double s = 0;
-    for (int k = 0; k < n; k++) s += tmm_uq[k];
-    double mean = (double) (s / n);
+    mi_sum_t s = { 0, 0 };
+    for (int k = 0; k < n; k++) mi_sum_add(&s, tmm_uq[k]);
+    double mean = mi_sum_div(s, n);
     for (int k = 1; k < n; k++)
       if (fabs(tmm_uq[k] - mean) < fabs(tmm_uq[r] - mean) - TMM_TIE * mean) r = k;
   }
@@ -256,9 +256,9 @@ static void sf_tmm(int n_threads, double *f, double *N, int *ref) {
   run_parallel(tmm_pair_worker, n_threads, n);
 
   // Scale to a product of 1.
-  long double lsum = 0;
-  for (int k = 0; k < n; k++) lsum += log(f[k]);
-  double gm = exp((double) (lsum / n));
+  mi_sum_t lsum = { 0, 0 };
+  for (int k = 0; k < n; k++) mi_sum_add(&lsum, log(f[k]));
+  double gm = exp(mi_sum_div(lsum, n));
   for (int k = 0; k < n; k++) {
     f[k] /= gm;
     sf_out[k] = N[k] * f[k] / 1e6;
@@ -339,17 +339,17 @@ static int sf_rle(int n_threads, int poscounts) {
   run_parallel(rle_log_worker, n_threads, n);
 
   // Per feature, the sum of logs over the samples, in order.
-  long double *G = alloc_ldouble((size_t) D);
-  for (int o = 0; o < D; o++) { G[o] = 0; rle_cnt[o] = 0; }
+  mi_sum_t *G = mi_alloc_sums((size_t) D);
+  for (int o = 0; o < D; o++) rle_cnt[o] = 0;
   for (int k = 0; k < n; k++)
     for (int e = sf_beg[k]; e < sf_end[k]; e++) {
-      G[sf_otu[e]] += rle_lv[e];
+      mi_sum_add(&G[sf_otu[e]], rle_lv[e]);
       rle_cnt[sf_otu[e]]++;
     }
 
   int usable = 0;
   for (int o = 0; o < D; o++) {
-    rle_lg[o] = (double) (G[o] / n);
+    rle_lg[o] = mi_sum_div(G[o], n);
     if (rle_cnt[o] == n) usable = 1;
   }
   if (!poscounts && !usable) return 1;
@@ -360,9 +360,9 @@ static int sf_rle(int n_threads, int poscounts) {
 
   // poscounts: scale to a geometric mean of 1.
   if (poscounts) {
-    long double ls = 0;
-    for (int k = 0; k < n; k++) ls += log(sf_out[k]);
-    double gm = exp((double) (ls / n));
+    mi_sum_t ls = { 0, 0 };
+    for (int k = 0; k < n; k++) mi_sum_add(&ls, log(sf_out[k]));
+    double gm = exp(mi_sum_div(ls, n));
     for (int k = 0; k < n; k++) sf_out[k] /= gm;
   }
   return 0;
@@ -389,7 +389,7 @@ static void *gmpr_worker(void *arg) {
   int i = ((worker_t *) arg)->i, nt = ((worker_t *) arg)->n;
   double *buf = sf_buf + (size_t) i * sf_bufsz;
   for (int s = i; s < sf_n; s += nt) {
-    long double lsum = 0;
+    mi_sum_t lsum = { 0, 0 };
     int n_pairs = 0;
     for (int j = 0; j < sf_n; j++) {
       if (j == s) continue;
@@ -403,10 +403,10 @@ static void *gmpr_worker(void *arg) {
       }
       if (m < GMPR_INTERSECT_NO) continue;
       double r = sf_median(buf, m);
-      lsum += (s < j) ? log(r) : log(1 / r);
+      mi_sum_add(&lsum, (s < j) ? log(r) : log(1 / r));
       n_pairs++;
     }
-    sf_out[s] = n_pairs ? exp((double) (lsum / (n_pairs + 1))) : MI_NA_REAL;
+    sf_out[s] = n_pairs ? exp(mi_sum_div(lsum, n_pairs + 1)) : MI_NA_REAL;
   }
   return NULL;
 }
