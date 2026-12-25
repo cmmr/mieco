@@ -6,7 +6,7 @@
 # plot_venn(layout = 'proportional').
 
 fx <- function (fn, x, y = 0 * x)
-  .Call(C_fixed_math, match(fn, c('exp', 'log', 'powf', 'hypot', 'sin', 'cos', 'log2', 'atan2')) - 1L, as.double(x), as.double(y))
+  .Call(C_fixed_math, match(fn, c('exp', 'log', 'powf', 'hypot', 'sin', 'cos', 'log2', 'atan2', 'qlog')) - 1L, as.double(x), as.double(y))
 bits <- function (v) {
   f <- tempfile()
   on.exit(unlink(f))
@@ -28,6 +28,7 @@ y <- (i * 104729) %% 65536 / 16384 + 2^-14
 rel <- function (a, b) max(abs(a - b) / pmax(abs(b), 1e-300))
 expect_true(rel(fx('exp', x), exp(x)) < 4e-16)
 expect_true(rel(fx('log', p), log(p)) < 7e-16)
+expect_true(rel(fx('qlog', p), log(p)) < 2.3e-16)
 expect_true(rel(fx('log2', p), log2(p)) < 2.3e-16)
 expect_true(rel(fx('powf', p, y), p^y) < 1e-7)
 expect_true(rel(fx('hypot', x, y), sqrt(x^2 + y^2)) < 5e-16)
@@ -41,6 +42,7 @@ expect_true(rel(fx('atan2', y, x), atan2(y, x)) < 7e-16)
 
 expect_identical(bits(fx('exp',   x)),    'a68903cfc1b6477246435064a2f2d3af')
 expect_identical(bits(fx('log',   p)),    'be11ff79f27e73a936441bdd1b52dbf7')
+expect_identical(bits(fx('qlog',  p)),    '53791975cb69e43fecf2294f2f376efd')
 expect_identical(bits(fx('log2',  p)),    '7351f918ffb629948572117f7dbaa9ea')
 expect_identical(bits(fx('powf',  p, y)), 'be216cc0cee81df9b747fc3250a2c9c0')
 expect_identical(bits(fx('hypot', x, y)), '94c9ed745030cfbf8640fce7f27ce37c')
@@ -57,6 +59,10 @@ expect_equal(fx('exp', e) / exp(e), rep(1, 6), tolerance = 1e-15)
 expect_identical(fx('log', c(1, 0, Inf)), c(0, -Inf, Inf))
 expect_true(all(is.nan(fx('log', c(-1, NaN)))))
 expect_equal(fx('log', c(1e-310, 1e300, 0.7, 1.5)), log(c(1e-310, 1e300, 0.7, 1.5)), tolerance = 1e-15)
+expect_identical(fx('qlog', c(1, 0, Inf)), c(0, -Inf, Inf))
+expect_true(all(is.nan(fx('qlog', c(-1, NaN)))))
+v <- c(1e-310, 2^-1022, 1e300, 0.9374, 0.9376, 1.0646, 1.0648, 0.6874, 0.6876, 1.3749, 1.3751)  # its intervals' ends
+expect_equal(fx('qlog', v), log(v), tolerance = 1e-15)
 expect_identical(fx('log2', c(1, 0, Inf, 8, 2^-1070)), c(0, -Inf, Inf, 3, -1070))
 expect_true(all(is.nan(fx('log2', c(-1, NaN)))))
 expect_equal(fx('log2', 1 + 2^-52) * 2^52, 1 / log(2), tolerance = 1e-15)

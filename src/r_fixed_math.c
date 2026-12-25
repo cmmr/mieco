@@ -10,7 +10,8 @@
 //======================================================
 // R interface, for the tests alone: the function `which`
 // (0 fx_exp(), 1 fx_log(), 2 fx_powf(), 3 fx_hypot(),
-// 4 and 5 fx_sincos_turn()'s sine and cosine, 6 fx_log2(), 7 fx_atan2()) of
+// 4 and 5 fx_sincos_turn()'s sine and cosine, 6 fx_log2(), 7 fx_atan2(),
+// 8 fx_qlog()) of
 // each of `x` and, for 2, 3 and 7, `y`.
 //======================================================
 SEXP C_fixed_math(SEXP sexp_which, SEXP sexp_x, SEXP sexp_y) {
@@ -31,6 +32,7 @@ SEXP C_fixed_math(SEXP sexp_which, SEXP sexp_x, SEXP sexp_y) {
       case 3:  r[i] = fx_hypot(x[i], y[i]); break;
       case 6:  r[i] = fx_log2(x[i]); break;
       case 7:  r[i] = fx_atan2(x[i], y[i]); break;
+      case 8:  r[i] = fx_qlog(x[i]); break;
       default: fx_sincos_turn(x[i], &s, &c); r[i] = (which == 4) ? s : c;
     }
   }

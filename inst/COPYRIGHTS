@@ -23,9 +23,10 @@ License:
 
 Files: src/core/fixed_math.c src/r_fixed_math.c src/core/fixed_math.h
 Copyright: 1999-2022 Arm Limited
-Comment: fx_exp() and fx_powf(), with their tables, are ports of exp() and
- powf() from Arm's Optimized Routines v24.01 (math/exp.c, exp_data.c,
- powf.c, powf_log2_data.c and exp2f_data.c), which are under MIT OR
+Comment: fx_exp(), fx_qlog() and fx_powf(), with their tables, are ports of
+ exp(), log() and powf() from Arm's Optimized Routines v24.01 (math/exp.c,
+ exp_data.c, log.c, log_data.c, powf.c, powf_log2_data.c and exp2f_data.c),
+ which are under MIT OR
  Apache-2.0 WITH LLVM-exception; taken here under the MIT license. The
  other functions are mieco's.
 License:
