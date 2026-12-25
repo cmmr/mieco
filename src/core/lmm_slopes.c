@@ -433,13 +433,19 @@ static double ls_bfgs (ls_t *w, double *th, const int *fr, int nf) {
 
 // Newton steps from th (all entries free): the Hessian from central
 // differences of the gradient, damped where not positive definite; a step
-// is taken only if it lowers the deviance.
+// is taken only if it lowers the deviance. Near the minimum (steps below
+// 1e-4) what a step gains is below the rounding of the deviance, and
+// whether it seems to gain is chance, which would leave the estimates right
+// to 1e-8 or so by its last bits: there a step may lose what rounding can,
+// as long as the steps shrink.
 static double ls_newton (ls_t *w, double *th, double f) {
 
   int K = w->Kt;
   double g[LS_TMAX], gp[LS_TMAX], gn[LS_TMAX], t1[LS_TMAX], H[LS_TMAX * LS_TMAX], C[LS_TMAX * LS_TMAX], d[LS_TMAX];
 
-  for (int it = 0; it < 3; it++) {
+  double last = INFINITY;
+
+  for (int it = 0; it < 6; it++) {
     double f0 = ls_fg(w, th, g);
     if (!mi_isfinite(f0)) break;
     for (int k = 0; k < K; k++) {
@@ -471,10 +477,14 @@ static double ls_newton (ls_t *w, double *th, double f) {
     ls_bwd(C, K, d);
     for (int a = 0; a < K; a++) t1[a] = th[a] + d[a];
     double f1 = ls_fg(w, t1, NULL);
-    if (!(mi_isfinite(f1) && f1 <= f0)) break;
+    double step = 0;
+    for (int a = 0; a < K; a++) if (fabs(d[a]) > step) step = fabs(d[a]);
+    int near = step < 1e-4;
+    if (!(mi_isfinite(f1) && f1 <= f0 + (near ? 1e-12 * (1 + fabs(f0)) : 0)) || (near && step >= last)) break;
     for (int a = 0; a < K; a++) th[a] = t1[a];
-    f = f1;
-    if (f0 - f1 <= 1e-15 * (1 + fabs(f1))) break;
+    f    = f1;
+    last = step;
+    if (step < 1e-12) break;
   }
   return f;
 }
