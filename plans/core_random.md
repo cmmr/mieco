@@ -236,6 +236,28 @@ main in the same way, for 40 seeds of 40, before and after.
 `hill_extrapolation()`, `niche_breadth_test()`, `composition_power()` the same
 within the machine's noise.
 
+## Decided and built (2026-12-25, after)
+
+- **`secom.c`** seeds by `pcg32_seed_stream()` and shuffles by
+  `pcg32_shuffle()` and `pcg32_sample()` (the same draws as its own loops).
+  Nothing in the core seeds from a user's `seed` in any other way now. The
+  results of `secom_*()` change by chance alone: over 200 seeds of one table,
+  the mean p-value of a pair (199 permutations) differs by 0.008 at most, in
+  units of its standard error by 1.2 (root mean square; 2.6 at most, of 42
+  pairs), and the thresholds that cross-validation picks have the same
+  distribution (Kolmogorov-Smirnov, p = 0.54). Their three stored probes, and no
+  others, were made again.
+- **`ancombc_dunnett()`** draws the normal, then the gamma. That is what gcc on
+  x86-64 did: counts on t statistics are the same as before, so no stored value
+  moved. `test_core.c` has the counts, for the other compilers.
+- **`assembly_processes()`**: beta NTI draws from `seed`, as `beta_nti(seed =)`
+  does, and RC_bray from `pair_seed(seed, 1)`. So `rc_bray` is no longer
+  `raup_crick_bray(seed = seed)`'s; the help says so.
+- **`@seealso [mieco_seed]`** on `alpha_power()`, `permanova_power()` and
+  `cross_assoc()`.
+
+Of the list below, 1, 2, 3 and 6 are done; 4 and 5 are left.
+
 ## Left for a following worker
 
 1. `src/core/secom.c`: `pcg32_srandom_r()` at three places (`sc_worker`'s

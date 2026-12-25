@@ -347,6 +347,54 @@ numbers before they write any, so that compilers use vector registers, and
 of 200 x 2,000 takes 0.12 s for 0.26.
 
 
+## Decided and built (2026-12-25)
+
+The owner's answers to the open decisions 1 and 2 below, and the quantiles.
+
+**`ancombc()` and `ancombc2()` warn when the EM stops at `max_iters`.** The
+defaults stay. One warning a call, class `mieco_not_converged` (new; fields
+`covariates`, `max_iters`, `tol`), made by R from the kernel's new output
+`converged`: an EM that converges in its last iteration is not named. The fits
+of the sensitivity analysis give none of their own; their covariates are in
+the call's one. With `split`, one per level at most, as every warning. In 60
+simulated tables (20 to 80 samples, 30 to 400 features, 3 covariates) 93% of
+calls warn at the default 100, 45% at 1,000 and 3% at 10,000, in 10 times the
+time (0.17 s a call). **So most calls now warn**; if that is too much, the
+answer is a larger default, which then is not the references'.
+
+**`metagenomeseq()` is on `la_glm_fit()`.** Its zero part is `glm.fit()`'s to
+the bit for every feature of 60 simulated tables, separated ones too (before,
+39% of the coefficients were, and the furthest was 5e-6 off), and metagenomeSeq's to the bit
+on the reference cases. Largest relative movement of each output:
+
+| Output | Reference cases | 60 simulated tables | `shrink_zero = TRUE`, both |
+|:--|--:|--:|--:|
+| `log_fc`, `adj_factor` | 3e-15 | 1e-14 | 3e-11 |
+| `se`, `z` | 3e-16 | 2e-15 | 8e-12 |
+| p-values, adjusted | 7e-15 | 7e-15 | 3e-11 |
+| zero coefficients (separated features) | 2e-8 | 1e-7 | |
+| `tau` | | | 4e-9 |
+
+No `reject` and no `flag` changed. Against the reference nothing is further
+off: the zero fits go from 5e-13 to 0, `adj_factor` from 3e-13 to 0, `tau` from
+4e-9 to 2e-16; `log_fc`, `se` and p-values stay at 2e-12, 4e-13 and 3e-12. No
+tolerance was touched.
+
+**One type 7 quantile, `stats.h`'s.** Two kernels have the sorted values with
+their zeros left out: `mi_quantile_place()` and `mi_quantile_between()` are the
+rule in two steps, for them. Compared on 300 tables (3,000 for the two that
+take plain vectors): `metagenomeseq.c`, `species_accumulation.c`,
+`feature_prevalence.c`, `size_factors.c` (TMM) and `deseq2.c` give the same
+bits; `longitudinal.c` (`volatility()`'s intervals) moves by up to 4e-14 of a
+value, `edger.c`'s average dispersion by up to 2e-13 and with it p-values by
+1e-12.
+
+**Found, not changed:** with `shrink_zero = TRUE` the penalized regression of a
+feature that the *scaling factor* separates has no maximum (that column is not
+penalized, in metagenomeSeq either); Newton runs off to coefficients of 1e50.
+The feature ends as a `fallback`, so no result shows it.
+
+
 ## What is left, and open decisions
 
 1. **`ancombc()`'s EM still stops early** (its M-steps no longer do): at
@@ -355,11 +403,12 @@ of 200 x 2,000 takes 0.12 s for 0.26.
    `tol`, and up to 0.7 at `max_iters` (`sim_bc2_pc`; the intercept or a
    slope of a small table). Both are the references' defaults and
    arguments of the function. Recommended: keep them, and warn when
-   `max_iters` is reached, which nothing does now.
+   `max_iters` is reached, which nothing does now. *(Done: "Decided and
+   built".)*
 2. **`metagenomeseq()` on `la_glm_fit()`** (`maaslin3()` is: "Leftovers,
    done"). It would be `glm.fit()` to the bit, which the kernel's own
    `mgs_glm()` isn't, but the prior of `shrink_zero = TRUE` would move by up
-   to 2e-8. Recommended: take it, with a line in NEWS.
+   to 2e-8. Recommended: take it, with a line in NEWS. *(Done.)*
 3. **Matrix products in `R/`** (`%*%`, `crossprod()`) are still R's BLAS,
    so with OpenBLAS or Accelerate their last digits differ between
    machines. The same holds for `sum()`, `mean()`, `colSums()` and the
