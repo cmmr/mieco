@@ -8,7 +8,9 @@
 #include "mieco_core.h"
 #include "mieco_api.h"
 #include "select.h"
+#include "formula.h"
 #include "dist_values.h"
+#include "formula_values.h"
 
 #include <stdio.h>
 
@@ -856,6 +858,216 @@ static void test_beta (void) {
 }
 
 
+//======================================================
+// Model formulas (formula.h): some of the vectors of
+// plans/formula_spec.md, whose others R's tests run, and
+// mieco's own functions on formulas.
+//======================================================
+#define COUNT_OF(a) ((int) (sizeof(a) / sizeof((a)[0])))
+
+static mi_node *formula_frame (const formula_column_t *col, int p, int n) {
+  mi_node *d = mi_node_new(NULL, MI_T_LIST, (size_t) p);
+  for (int j = 0; j < p; j++) {
+    mi_node *x = col[j].type != MI_T_DOUBLE ? mi_node_wrap(NULL, col[j].type, col[j].values, (size_t) n)
+                                            : mi_node_new(NULL, MI_T_DOUBLE, (size_t) n);
+    for (int i = 0; i < n && col[j].type == MI_T_DOUBLE; i++) {
+      x->v.d[i] = ((const double *) col[j].values)[i];
+      if (x->v.d[i] == NA) x->v.d[i] = MI_NA_REAL;
+    }
+    if (col[j].levels) {
+      mi_node *cls = mi_node_new(NULL, MI_T_STRING, col[j].ordered ? 2 : 1);
+      cls->v.s[0] = col[j].ordered ? "ordered" : "factor";
+      if (col[j].ordered) cls->v.s[1] = "factor";
+      mi_node_set_attr(NULL, x, "levels", mi_node_wrap(NULL, MI_T_STRING, col[j].levels, (size_t) col[j].n_levels));
+      mi_node_set_attr(NULL, x, "class",  cls);
+    }
+    mi_node_set(NULL, d, (size_t) j, col[j].name, x);
+  }
+  return d;
+}
+
+static void add_format (mi_text_t *t, const char *fmt, const char *s, int k) {
+  char number[32];
+  mi_text_adds(t, s);
+  snprintf(number, sizeof(number), fmt, k);
+  mi_text_adds(t, number);
+}
+
+// What a case gives, as data-raw/formula_values.r writes it.
+static const char *formula_gives (const mi_terms_t *t, const mi_model_frame_t *mf, const mi_design_t *d) {
+  mi_text_t s = { NULL, 0, 0 };
+  add_format(&s, "%d ", "", t->intercept);
+  add_format(&s, "%d",  "", t->response);
+  for (int v = 0; v < t->n_vars; v++) { mi_text_adds(&s, " ["); mi_text_adds(&s, t->vars[v].text); mi_text_adds(&s, "]"); }
+  mi_text_adds(&s, "\n");
+  for (int k = 0; k < t->n_terms; k++) {
+    mi_text_adds(&s, t->terms[k].label);
+    for (int v = 0; v < t->n_vars; v++) {
+      int code = 0;
+      for (int j = 0; j < t->terms[k].order; j++) if (t->terms[k].var[j] == v) code = t->terms[k].code[j];
+      add_format(&s, " %d", "", code);
+    }
+    mi_text_adds(&s, "\n");
+  }
+  if (d) {
+    for (int k = 0; k < d->p; k++) add_format(&s, " %d\n", d->columns[k], d->assign[k]);
+    mi_text_adds(&s, "rows");
+    for (int i = 0; i < mf->n; i++) add_format(&s, " %d", "", mf->rows[i] + 1);
+    mi_text_adds(&s, "\n");
+  }
+  return mi_text_end(&s);
+}
+
+static int formula_vectors (void) {
+  if (MI_GUARD()) {
+    static const char *const STAGE[] = { "", "parse", "terms", "outside", "design" };
+    const mi_node *main_frame    = formula_frame(F_main,    COUNT_OF(F_main),    F_main_N);
+    const mi_node *missing_frame = formula_frame(F_missing, COUNT_OF(F_missing), F_missing_N);
+
+    for (int k = 0; k < COUNT_OF(FORMULA_CASES); k++) {
+      const char *na   = FORMULA_CASES[k].na, *frame = FORMULA_CASES[k].frame, *gives;
+      const mi_node *data = !frame ? NULL : strcmp(frame, "main") == 0 ? main_frame : missing_frame;
+      mi_formula_opts_t o;
+      memset(&o, 0, sizeof(o));
+      o.na                = !na ? MI_NA_OMIT : strcmp(na, "fail") == 0 ? MI_NA_FAIL : MI_NA_PASS;
+      o.keep_order        = FORMULA_CASES[k].keep_order;
+      o.contrasts         = FORMULA_CASES[k].contrasts;
+      o.contrasts_ordered = FORMULA_CASES[k].contrasts_ordered;
+
+      mi_formula_t     f;
+      mi_terms_t       t;
+      mi_model_frame_t mf;
+      mi_design_t      d;
+      mi_formula_err_t err;
+      int status = mi_formula_parse(FORMULA_CASES[k].formula, &f, &err);
+      if (!status)         status = mi_formula_terms(&f, data, &o, &t, &err);
+      if (!status && data) status = mi_model_frame(&t, data, &o, &mf, &err);
+      if (!status && data) status = mi_model_matrix(&t, &mf, &o, &d, &err);
+      if (status) {
+        mi_text_t s = { NULL, 0, 0 };
+        mi_text_adds(&s, STAGE[status]);
+        if (status != MI_F_PARSE && status != MI_F_OUTSIDE) { mi_text_adds(&s, " "); mi_text_adds(&s, err.text); }
+        mi_text_adds(&s, "\n");
+        gives = mi_text_end(&s);
+      }
+      else gives = formula_gives(&t, &mf, data ? &d : NULL);
+
+      int same = strcmp(gives, FORMULA_CASES[k].gives) == 0;
+      if (same && !status && data) {
+        // Copies and products to the bit; polynomials, of the ordered `o`,
+        // to 1e-14.
+        same = d.n * d.p == FORMULA_CASES[k].n;
+        for (int i = 0; i < d.n * d.p && same; i++) {
+          double x = d.x[i], y = FORMULA_X[FORMULA_CASES[k].at + i];
+          if (y == NA)          same = mi_is_na(x);
+          else if (mi_isnan(y)) same = mi_isnan(x) && !mi_is_na(x);
+          else if (x != y)      same = strstr(gives, "o.L") != NULL && fabs(x - y) <= 1e-14;
+        }
+      }
+      if (!same) {
+        n_fail++;
+        fprintf(stderr, "FAILED formula %s: %s gives\n%snot\n%s", FORMULA_CASES[k].id, FORMULA_CASES[k].formula, gives, FORMULA_CASES[k].gives);
+      }
+    }
+  }
+  return mi_end();
+}
+
+static int formula_functions (void) {
+  if (MI_GUARD()) {
+    const mi_node   *data = formula_frame(F_main, COUNT_OF(F_main), F_main_N);
+    const mi_node   *miss = formula_frame(F_missing, COUNT_OF(F_missing), F_missing_N);
+    mi_formula_err_t err;
+
+    // Names: letters beyond ASCII are the core's own table's.
+    CHECK(mi_name_is_syntactic("caf\303\251") && mi_name_is_syntactic("\345\220\215\345\211\215") && mi_name_is_syntactic("\342\205\267"));
+    CHECK(!mi_name_is_syntactic("x\302\262") && !mi_name_is_syntactic("a\314\201") && !mi_name_is_syntactic("\360\237\246\240"));
+    CHECK(strcmp(mi_name_code("a\001`\177"), "`a\\001\\`\\177`") == 0);
+    CHECK(strcmp(mi_label_column("`a\\001\\`\\177`"), "a\001`\177") == 0);
+    CHECK(strcmp(mi_label_column("`a`:b"), "`a`:b") == 0);
+
+    // model_design(): conditions, and columns centred.
+    mi_model_design_t m;
+    CHECK(mi_model_design("~ x:a + a + Condition(b)", data, "s", NULL, 0, 0, &m, &err) == MI_F_OK);
+    CHECK(m.terms.n_terms == 2 && strcmp(m.terms.terms[1].label, "a:x") == 0 && m.x.p == 5 && m.has_z && m.z.p == 1);
+    CHECK(strcmp(m.x.columns[2], "ap:x") == 0 && m.x.assign[2] == 2 && strcmp(m.z.columns[0], "bv") == 0);
+    CHECK(m.z.x[0] == -0.5 && m.z.x[3] == 0.5 && m.strata[0] == 0 && m.strata[1] == 2 && m.strata[2] == 1);
+    CHECK(mi_model_design("~ a + s", miss, NULL, NULL, 0, 0, &m, &err) == MI_F_DATA);
+    CHECK(strcmp(err.text, "Missing values (NA) in `data` columns: 'a', 's'") == 0 && strcmp(err.cls, "mieco_na_error") == 0);
+    CHECK(strcmp(err.arg, "data") == 0 && err.n_columns == 2 && strcmp(err.columns[1], "s") == 0);
+    CHECK(mi_model_design("~ Age (yr)", data, NULL, NULL, 0, 0, &m, &err) == MI_F_OUTSIDE);
+    CHECK(strcmp(err.text, "Not found in `data`: 'yr'. In a formula, write a column whose name is not syntactic in backticks, "
+                           "such as ~ `Age (yr)`.") == 0);
+
+    // da_design(): some of the rows, and the levels that they have.
+    static const int ROWS[] = { 1, 2, 4, 5, 7, 8 };
+    mi_da_design_t d;
+    CHECK(mi_da_design(NULL, data, "a", ROWS, 6, "A linear model", 0, &d, &err) == MI_F_OK);
+    CHECK(d.x.n == 6 && d.x.p == 2 && strcmp(d.x.columns[1], "ar") == 0 && d.x.x[6] == 0 && d.x.x[7] == 1);
+    CHECK(d.intercept == 0 && d.term == 0 && d.n_factors == 1 && d.factors[0].rebase && d.factors[0].column[1] == 1 && d.factors[0].code[1] == 1);
+    CHECK(mi_da_design("~ a*b", data, NULL, ROWS, 6, "A linear model", 0, &d, &err) == MI_F_OK);
+    CHECK(mi_da_design("~ a*b*x", data, NULL, ROWS, 6, "A linear model", 0, &d, &err) == MI_F_DATA);
+    CHECK(strcmp(err.text, "A linear model needs more samples than design columns: 6 samples, 8 columns.") == 0);
+    // Standardized: mean 0, variance 1.
+    CHECK(mi_da_design("~ x", data, NULL, NULL, 0, "A linear model", 1, &d, &err) == MI_F_OK);
+    double sum = 0, squares = 0;
+    for (int i = 16; i < 32; i++) { sum += d.x.x[i]; squares += d.x.x[i] * d.x.x[i]; }
+    CHECK(fabs(sum) < 1e-14 && fabs(squares - 15) < 1e-13);
+
+    // batch_covariates(), whose missing values name the samples.
+    mi_design_t b;
+    CHECK(mi_batch_covariates("~ 0 + a + x", data, NULL, 0, NULL, &b, &err) == MI_F_OK && b.p == 3 && strcmp(b.columns[0], "aq") == 0);
+    CHECK(mi_batch_covariates("~ x", miss, NULL, 0, NULL, &b, &err) == MI_F_DATA && strstr(err.text, "for 2 samples: '2', '9'. ") != NULL);
+
+    // Random terms.
+    mi_random_t r;
+    CHECK(mi_formula_random("~ a*x + (1 + x || `Body Site`) + c", 1, &r, &err) == MI_F_OK && r.found && r.diag);
+    CHECK(strcmp(mi_formula_text(&r.fixed), "~a * x + c") == 0 && strcmp(r.group, "Body Site") == 0);
+    CHECK(strcmp(mi_expr_text(r.term, 1), "(1 + x || `Body Site`)") == 0);
+    CHECK(mi_random_slopes(&r, data, NULL, 0, &b, &err) == MI_F_OK && b.p == 2 && b.x[16] == 0.25);
+    CHECK(mi_formula_random("~ a", 1, &r, &err) == MI_F_OK && !r.found);
+
+    // A long formula takes no recursion, and a deep one is an error.
+    mi_text_t    s = { NULL, 0, 0 };
+    mi_formula_t f;
+    mi_terms_t   t;
+    mi_text_adds(&s, "~ v0");
+    for (int k = 1; k < 5000; k++) add_format(&s, "%d", " + v", k);
+    CHECK(mi_formula_parse(mi_text_end(&s), &f, &err) == MI_F_OK && mi_formula_terms(&f, NULL, NULL, &t, &err) == MI_F_OK);
+    CHECK(t.n_terms == 5000 && strcmp(t.terms[4999].label, "v4999") == 0);
+    CHECK(strlen(mi_formula_text(&f)) == strlen(s.s) - 1);
+    memset(&s, 0, sizeof(s));
+    mi_text_adds(&s, "~ ");
+    for (int k = 0; k < 100000; k++) mi_text_adds(&s, "(");
+    CHECK(mi_formula_parse(mi_text_end(&s), &f, &err) == MI_F_PARSE);
+
+    // Polynomials of many levels stay orthonormal.
+    double      *C;
+    const char **suffix;
+    CHECK(mi_contrasts("contr.poly", 95, NULL, &C, &suffix) == 1 && mi_contrasts("contr.poly", 96, NULL, &C, &suffix) == -1);
+    CHECK(mi_contrasts("contr.poly", 95, NULL, &C, &suffix) == 1 && strcmp(suffix[93], "^94") == 0);
+    double worst = 0;
+    for (int i = 0; i < 94; i++) for (int j = 0; j <= i; j++) {
+      double dot = i == j ? -1 : 0;
+      for (int k = 0; k < 95; k++) dot += C[i * 95 + k] * C[j * 95 + k];
+      if (fabs(dot) > worst) worst = fabs(dot);
+    }
+    CHECK(worst < 1e-14);
+    CHECK(mi_contrasts("contr.none", 3, NULL, &C, &suffix) == 0);
+
+    // As an error of the call's.
+    if (mi_formula_parse("~ a +", &f, &err)) mi_formula_raise(&err);
+  }
+  return mi_end();
+}
+
+static void test_formula (void) {
+  CHECK(formula_vectors() == MI_OK);
+  CHECK(formula_functions() == MI_INPUT_ERROR);
+  CHECK(strcmp(mi_last_error_arg(), "formula") == 0);
+}
+
+
 int main (void) {
   test_guard();
   test_na();
@@ -870,6 +1082,7 @@ int main (void) {
   test_nodes();
   test_alpha();
   test_beta();
+  test_formula();
   stop_thread_pool();
   if (n_fail) {
     fprintf(stderr, "%d check(s) failed\n", n_fail);
