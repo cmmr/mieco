@@ -35,7 +35,8 @@ particular), **the per-method plans and this README win.**
   on every run and for **any `cpus`**.
   - Split work into pieces that don't depend on the thread count.
   - Sum in a fixed order; no shared floating-point accumulators.
-  - Random parts take `seed = 0L` and use PCG (`src/core/pcg_basic.c`), never
+  - Random parts take `seed = 0L` and draw from `src/core/random.h`'s streams
+    (PCG; [core_random.md](core_random.md)), one per piece of work, never
     R's RNG. mieco never touches `.Random.seed`. One exception: where a reference's
     results depend on numpy's legacy generator with a fixed seed, port
     those draws: `ctf()` starts from `RandomState(42)`, as gemelli does
