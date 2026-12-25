@@ -1202,6 +1202,32 @@ For the owner; none is settled.
     those files.
   **Queued for the next free worker:** the EM's warning, `metagenomeseq()`'s
   fit and the seven quantiles, as one package.
+- 2026-12-25: **random numbers (A2)** ([core_random.md](core_random.md)).
+  The survey found the premise wrong: nothing draws from R's generator;
+  all 91 functions with a `seed` already drew from PCG32 in the core.
+  What it found and fixed instead: neighbouring streams of one seed were
+  not independent (chi-squared/df 0.67 to 1.33 across streams, results
+  of seeds s and s + 2 correlated by up to 0.085: p-values' Monte Carlo
+  error 0.85 to 1.25 of nominal, no result wrong): `(seed, stream)` goes
+  through SplitMix64's mixer now. `rarefy()` and `sourcetracker()` drew
+  with `%` (a bias of depth / 2^32): exact now. Normal, gamma and count
+  draws used the platform's `log()` and `exp()`: fixed math now, the same
+  bits on every platform tested. **Every seeded result changes but
+  `secom_*()`'s**; no tolerance against a reference was loosened.
+  `seed = NULL` stays an error (`?mieco_seed` says how to follow
+  `set.seed()`): **the owner may say otherwise.** Left: `secom.c`'s three
+  seedings; `ancombc.c:1854` draws two numbers in one expression (the
+  compiler's order: `ancombc_dunnett()` can differ between compilers);
+  draws asked of R through `.Call` for CV folds and plots.
+  The build tier with both programs, 62,170 results; Python, 745.
+- 2026-12-25: **moxi** (the owner): atima will take moxi files as its
+  preferred type, so mieco drops JSON for data and results once moxi
+  holds them; `cmmr/moxi` is being extended on its branch
+  `claude/mieco-dataset` (threads, processes, a dataset in memory with
+  shared immutable arrays, results in a file), kept light. mieco's
+  dataset type will be a thin adapter over it; functions called with
+  plain objects in memory must not get slower (measured at adoption).
+  BIOM as JSON is not built.
 
 ## Where the samples are (decided 2026-12-25, the owner)
 
