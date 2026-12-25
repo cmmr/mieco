@@ -118,9 +118,6 @@ static mi_node *run_brillouin (const mi_node *args) {
   mi_frame_norm(&f, NORM_NONE);
   mi_validate_args(&f);
   mi_assert_integer_counts(&f);
-  // Without a maths library (mi_math_t) this is an error, which the
-  // kernel's threads could not raise.
-  (void) mi_lgammafn(1);
   return alpha_values_result(&f, alpha_kernel(&f, ADIV_BRILLOUIN, 0), "brillouin", NULL);
 }
 

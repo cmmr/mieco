@@ -3,7 +3,6 @@
 
 #include "mieco.h"
 #include "size_factors.h"
-#include <Rmath.h>
 
 
 //======================================================
@@ -59,11 +58,6 @@ static void r_print (const char *msg) {
   Rprintf("%s", msg);
 }
 
-// dnorm() is a macro of Rmath.h, for dnorm4().
-static double r_dnorm (double x, double mu, double sigma, int give_log) {
-  return dnorm(x, mu, sigma, give_log);
-}
-
 // The samples' names, for the errors of the size factors:
 // em->sample_names is a character vector or R's NULL, or C's NULL in a
 // call by nodes, whose tables name their samples themselves.
@@ -75,11 +69,6 @@ static const char *r_sample_name (const ecomatrix_t *em, int s) {
   return NULL;
 }
 
-// df() is the F density in Rmath.h; mieco.h has no other use of the name.
-static double r_df (double x, double df1, double df2, int give_log) {
-  return Rf_df(x, df1, df2, give_log);
-}
-
 void init_r_hooks (void) {
   mi_hooks_t h = {
     r_alloc, r_error, r_input_error, r_warning,
@@ -87,31 +76,6 @@ void init_r_hooks (void) {
     r_mark, r_release
   };
   mi_set_hooks(&h);
-
-  // R's maths library, for the kernels (mi_math_t).
-  mi_math_t m = {
-    pt,
-    qt,
-    pf,
-    pchisq,
-    pbeta,
-    pgamma,
-    qgamma,
-    pnbinom,
-    qnbinom,
-    pnbinom_mu,
-    qnbinom_mu,
-    psignrank,
-    r_dnorm,
-    lgammafn,
-    digamma,
-    trigamma,
-    choose,
-    lchoose,
-    r_df,
-    plogis
-  };
-  mi_set_math(&m);
 
   sf_set_sample_name(r_sample_name);
 }

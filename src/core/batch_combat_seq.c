@@ -260,7 +260,7 @@
 //   6. mu* = exp(log(mu_hat) - gamma*), phi* = the mean over batches of the
 //      dispersions; counts above 1 are mapped to 1 + mi_qnbinom(mi_pnbinom(y - 1,
 //      mu_hat, phi_b), mu*, phi*), unless that probability is within 1e-4
-//      of 1 (main thread: R's own mi_pnbinom() and mi_qnbinom(), from Rmath).
+//      of 1 (on the main thread).
 //   7. Per feature (threads): each batch's means after.
 
 #include "batch_combat_seq.h"

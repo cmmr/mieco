@@ -167,9 +167,8 @@ static void *berger(void *arg) {
 //======================================================
 // Brillouin (Brillouin 1956)
 // (log(sum(x)!) - sum(log(x!))) / sum(x)
-// note: lgamma(x + 1) == log(x!). R's mi_lgammafn() keeps no global state (C's
-// lgamma() writes signgam, a data race across threads) and never warns
-// for x >= 1.
+// note: lgamma(x + 1) == log(x!). mi_lgammafn() keeps no state (C's lgamma()
+// writes signgam, a data race across threads).
 //======================================================
 static void *brillouin(void *arg) {
   FOREACH_SAMPLE(

@@ -70,7 +70,7 @@
 //
 // Every per-feature step runs in worker threads, each feature on its own,
 // and cross-feature steps run in a fixed order, so results are identical
-// for any number of threads. Rmath's gamma and beta distribution functions
+// for any number of threads. The gamma and beta distribution functions
 // (q2qnbinom(), the beta approximation) run on the main thread.
 
 #include "edger_disp.h"
@@ -504,7 +504,7 @@ static void dg_run (dg_t *s, int n_thr, int pass) {
 // Pseudo-counts (equalizeLibSizes(), step 9) of the sel
 // features, by group, at dispersion phi (one value, or
 // per kept feature with phis), clipped at 0 or not.
-// out: Gs x n. Main thread (Rmath).
+// out: Gs x n. Main thread.
 //======================================================
 static void dg_pseudo (dg_t *s, double phi, const double *phis, int clip, double *out) {
   int n = s->n;

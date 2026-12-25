@@ -83,7 +83,7 @@
 // The rest of this file is Copyright 2026 mieco authors, under the MIT
 // license above. The Gamma draws are rng_dist.c's (on PCG, not NumPy's
 // PCG64 sampler, so the draws themselves differ from scikit-bio's); the
-// t distribution is R's mi_pt() and mi_qt() (scikit-bio: SciPy's stdtr() and
+// t distribution is mi_pt() and mi_qt() (scikit-bio: SciPy's stdtr() and
 // stdtrit()).
 //
 // For each draw d = 0 .. n_draws - 1:
@@ -98,8 +98,7 @@
 //   in scikit-bio's order of operations; and the pooled standard deviation
 //   and the mean of both sides.
 //
-//   Then, on this thread (R's mi_pt() and mi_qt() are not thread-safe when they
-//   warn): the scale model's shift of every difference (one normal draw
+//   Then, on this thread: the scale model's shift of every difference (one normal draw
 //   from stream (seed, d * (n + 1) + n)), t, the one-sided tail
 //   probability, the interval's bounds, the effect (the shifted difference
 //   over the pooled standard deviation), and the running sums, minima and

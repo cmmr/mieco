@@ -49,7 +49,7 @@
 //                                 Cholesky factor of their correlation.
 //
 // Everything here runs on one thread, in a fixed order: nothing of the
-// binding's beyond memory (mi_alloc()) and R's maths (mi_df(), mi_pf()), so
+// binding's beyond memory (mi_alloc()), so
 // threads could call eb_moderated_*(), but the fits are cross-feature
 // reductions and run once.
 

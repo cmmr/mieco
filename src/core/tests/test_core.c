@@ -8,6 +8,7 @@
 #include "mieco_core.h"
 #include "mieco_api.h"
 #include "select.h"
+#include "dist_values.h"
 
 #include <stdio.h>
 
@@ -68,13 +69,6 @@ static int call_interrupt (void) {
   return mi_end();
 }
 
-static int call_math (void) {
-  if (MI_GUARD()) {
-    (void) mi_pt(1.0, 5.0, 1, 0);
-  }
-  return mi_end();
-}
-
 static int call_too_much (void) {
   if (MI_GUARD()) {
     (void) mi_alloc(SIZE_MAX / 2, 8);
@@ -103,10 +97,6 @@ static void test_guard (void) {
 
   CHECK(call_interrupt() == MI_INTERRUPT);
   CHECK(call_too_much() == MI_ERROR);
-
-  // R's maths library is the binding's to give, until the core has its own.
-  CHECK(call_math() == MI_ERROR);
-  CHECK(strstr(mi_last_error(), "pt() is R's") != NULL);
 
   // A call after errors starts clean.
   CHECK(call_ok(&x) == MI_OK);
@@ -266,6 +256,177 @@ static void test_select (void) {
     33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48,
     49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63,  1 };
   for (int k = 0; k < 64; k++) CHECK(select_ok(bad, 64, k));
+}
+
+
+// sort_values(), against qsort(): the same values, NaNs last.
+static void test_sort (void) {
+  static double x[3000], y[3000];
+  static const int sizes[] = { 0, 1, 2, 3, 15, 16, 17, 18, 100, 3000 };
+  rng_t rng;
+  rng_seed(&rng, 8, 54);
+  for (int kind = 0; kind < 5; kind++)
+    for (size_t s = 0; s < sizeof sizes / sizeof *sizes; s++) {
+      int n = sizes[s];
+      for (int i = 0; i < n; i++) {
+        double u = rng_unif(&rng);
+        x[i] = kind == 0 ? u : kind == 1 ? floor(5 * u) : kind == 2 ? i : kind == 3 ? n - i
+             : u < 0.2 ? MI_NA_REAL : u < 0.3 ? -INFINITY : u;
+        y[i] = x[i];
+      }
+      sort_values(x, n);
+      qsort(y, (size_t) n, sizeof(double), cmp_dbl);
+      int ok = 1;
+      for (int i = 0; i < n; i++) ok &= same_dbl(x[i], y[i]);
+      CHECK(ok);
+    }
+
+  // Nearly every pivot the smallest but one: the heapsort.
+  for (int i = 0; i < 64; i++) x[i] = i < 24 ? (i & 1 ? i + 2 : i) : i;
+  x[1] = 3; x[63] = 1;
+  sort_values(x, 64);
+  int ok = 1;
+  for (int i = 1; i < 64; i++) ok &= x[i - 1] <= x[i];
+  CHECK(ok);
+}
+
+
+//======================================================
+// The distribution and special functions: R's values, or
+// exact ones where R's are not within 1e-14 of them
+// (dist_values.h). A few units in the last place are left
+// for this platform's exp(), log(), sin() and tan().
+//======================================================
+static double dist_eval (const char *fn, double x, double a, double b, int lower, int lg, double *work) {
+#define F(name, call) if (strcmp(fn, name) == 0) return call
+  F("pnorm",      mi_pnorm(x, a, b, lower, lg));
+  F("qnorm",      mi_qnorm(x, a, b, lower, lg));
+  F("dnorm",      mi_dnorm(x, a, b, lg));
+  F("plogis",     mi_plogis(x, a, b, lower, lg));
+  F("pgamma",     mi_pgamma(x, a, b, lower, lg));
+  F("qgamma",     mi_qgamma(x, a, b, lower, lg));
+  F("pchisq",     mi_pchisq(x, a, lower, lg));
+  F("qchisq",     mi_qchisq(x, a, lower, lg));
+  F("pbeta",      mi_pbeta(x, a, b, lower, lg));
+  F("qbeta",      mi_qbeta(x, a, b, lower, lg));
+  F("pt",         mi_pt(x, a, lower, lg));
+  F("qt",         mi_qt(x, a, lower, lg));
+  F("pf",         mi_pf(x, a, b, lower, lg));
+  F("qf",         mi_qf(x, a, b, lower, lg));
+  F("df",         mi_df(x, a, b, lg));
+  F("pnbinom",    mi_pnbinom(x, a, b, lower, lg));
+  F("pnbinom_mu", mi_pnbinom_mu(x, a, b, lower, lg));
+  F("psignrank",  mi_psignrank(x, a, lower, lg, work));
+  F("lgamma",     mi_lgammafn(x));
+  F("digamma",    mi_digamma(x));
+  F("trigamma",   mi_trigamma(x));
+  F("choose",     mi_choose(x, a));
+  F("lchoose",    mi_lchoose(x, a));
+#undef F
+  return NAN;
+}
+
+#define N_DIST ((int) (sizeof(DIST_VALUES) / sizeof(DIST_VALUES[0])))
+#define DIST_TOL 2e-14
+static double dist_work[1000];
+
+static double dist_error (int k) {
+  double v = dist_eval(DIST_VALUES[k].fn, DIST_VALUES[k].x, DIST_VALUES[k].a, DIST_VALUES[k].b,
+                       DIST_VALUES[k].lower, DIST_VALUES[k].log, dist_work);
+  return fabs(v - DIST_VALUES[k].value) / fabs(DIST_VALUES[k].value);
+}
+
+static void test_dist (void) {
+  CHECK(mi_psignrank_wlen(60) <= 1000);
+  double worst = 0;
+  for (int k = 0; k < N_DIST; k++) {
+    double e = dist_error(k);
+    if (e > worst) worst = e;
+    if (!(e <= DIST_TOL)) {
+      n_fail++;
+      fprintf(stderr, "FAILED %s(%.17g, %g, %g; lower %d, log %d): off by %.2g of %.17g\n",
+              DIST_VALUES[k].fn, DIST_VALUES[k].x, DIST_VALUES[k].a, DIST_VALUES[k].b,
+              DIST_VALUES[k].lower, DIST_VALUES[k].log, e, DIST_VALUES[k].value);
+    }
+  }
+  printf("distributions: %d values, the furthest off by %.2g\n", N_DIST, worst);
+
+  // Special values (test-core_math.r has them all, against R's).
+  CHECK(mi_isnan(mi_pt(NAN, 3, 1, 0)) && mi_is_na(mi_pt(MI_NA_REAL, 3, 1, 0)));
+  CHECK(mi_isnan(mi_pt(1, 0, 1, 0)) && mi_pt(-INFINITY, 3, 1, 0) == 0 && mi_pt(0, 3, 0, 0) == 0.5);
+  CHECK(mi_pt(1, INFINITY, 1, 0) == mi_pnorm(1, 0, 1, 1, 0));
+  CHECK(mi_qt(0, 3, 1, 0) == -INFINITY && mi_qt(0.5, 3, 1, 0) == 0 && mi_isnan(mi_qt(1.1, 3, 1, 0)));
+  CHECK(mi_pf(-1, 2, 3, 1, 0) == 0 && mi_pf(INFINITY, 2, 3, 0, 0) == 0 && mi_df(0, 2, 3, 0) == 1);
+  CHECK(mi_pgamma(0, 2, 1, 1, 1) == -INFINITY && mi_qgamma(1, 2, 1, 1, 0) == INFINITY);
+  CHECK(mi_pbeta(0, 2, 3, 0, 0) == 1 && mi_pbeta(1, 2, 3, 1, 1) == 0 && mi_qbeta(1, 2, 3, 1, 0) == 1);
+  CHECK(mi_lgammafn(-2) == INFINITY && mi_lgammafn(1) == 0 && mi_lgammafn(2) == 0 && mi_isnan(mi_digamma(0)));
+  CHECK(mi_choose(5, 6) == 0 && mi_choose(5, 0) == 1 && mi_choose(52, 5) == 2598960 && mi_lchoose(5, 6) == -INFINITY);
+
+  // The negative binomial's quantile undoes its distribution function.
+  static const double size[3] = { 0.3, 4, 250 }, mean[3] = { 0.8, 12, 700 };
+  for (int s = 0; s < 3; s++)
+    for (int m = 0; m < 3; m++)
+      for (int k = 0; k < 40; k++) {
+        double q = floor(mean[m] * k / 10), pr = size[s] / (size[s] + mean[m]);
+        for (int lower = 0; lower < 2; lower++)
+          for (int lg = 0; lg < 2; lg++) {
+            double p = mi_pnbinom_mu(q, size[s], mean[m], lower, lg);
+            if (p < (lg ? -1e-10 : 1 - 1e-10)) CHECK(mi_qnbinom_mu(p, size[s], mean[m], lower, lg) == q);
+            p = mi_pnbinom(q, size[s], pr, lower, lg);
+            if (p < (lg ? -1e-10 : 1 - 1e-10)) CHECK(mi_qnbinom(p, size[s], pr, lower, lg) == q);
+          }
+      }
+  CHECK(mi_qnbinom_mu(0.3, 2, 8, 1, 0) == 4 && mi_qnbinom_mu(0.99, 0.1, 3, 1, 0) == 48);
+}
+
+
+// The same bits from several threads at once: the functions have no state.
+#define DIST_THREADS 4
+static double dist_seen[DIST_THREADS][N_DIST];
+
+static void *dist_worker (void *arg) {
+  worker_t w = *(worker_t *) arg;
+  double   work[1000];
+  for (int k = 0; k < N_DIST; k++)
+    dist_seen[w.i][k] = dist_eval(DIST_VALUES[k].fn, DIST_VALUES[k].x, DIST_VALUES[k].a, DIST_VALUES[k].b,
+                                  DIST_VALUES[k].lower, DIST_VALUES[k].log, work);
+  return NULL;
+}
+
+static void test_dist_threads (void) {
+  run_parallel(dist_worker, DIST_THREADS, 100000);
+  for (int t = 1; t < DIST_THREADS; t++) {
+    int ok = 1;
+    for (int k = 0; k < N_DIST; k++) ok &= dist_seen[t][k] == dist_seen[0][k];
+    CHECK(ok);
+  }
+}
+
+
+//======================================================
+// mi_p_adjust(), against R's p.adjust(), bit for bit.
+//======================================================
+static void test_p_adjust (void) {
+  double p[8] = { 0.01, 0.04, 0.03, 0.005, 0.2, MI_NA_REAL, 0.03, 1 };
+  static const struct { const char *method; double v[8]; } R[] = {
+    { "holm",       { 0.059999999999999998, 0.14999999999999999, 0.14999999999999999, 0.035000000000000003, 0.40000000000000002, 0, 0.14999999999999999, 1 } },
+    { "hochberg",   { 0.059999999999999998, 0.12, 0.12, 0.035000000000000003, 0.40000000000000002, 0, 0.12, 1 } },
+    { "hommel",     { 0.059999999999999998, 0.12, 0.089999999999999997, 0.035000000000000003, 0.40000000000000002, 0, 0.089999999999999997, 1 } },
+    { "bonferroni", { 0.070000000000000007, 0.28000000000000003, 0.20999999999999999, 0.035000000000000003, 1, 0, 0.20999999999999999, 1 } },
+    { "BH",         { 0.035000000000000003, 0.055999999999999994, 0.052499999999999998, 0.035000000000000003, 0.23333333333333336, 0, 0.052499999999999998, 1 } },
+    { "BY",         { 0.090750000000000011, 0.14520000000000002, 0.13612500000000002, 0.090750000000000011, 0.60500000000000009, 0, 0.13612500000000002, 1 } } };
+  double out[8], work[64];
+  CHECK(mi_p_adjust_wlen(8) <= 64);
+  for (int m = 0; m < 6; m++) {
+    mi_p_adjust(p, 8, mi_p_adjust_method(R[m].method), 0, out, work);
+    for (int i = 0; i < 8; i++) CHECK(i == 5 ? mi_is_na(out[i]) : out[i] == R[m].v[i]);
+  }
+  mi_p_adjust(p, 8, mi_p_adjust_method("BY"), 20, out, work);
+  CHECK(out[0] == 0.3597739657143682 && out[1] == 0.57563834514298917 && out[7] == 1);
+  CHECK(mi_p_adjust_method("fdr") == MI_PADJ_BH && mi_p_adjust_method("none") == MI_PADJ_NONE);
+  CHECK(mi_p_adjust_method("other") == -1);
+  mi_p_adjust(p, 8, MI_PADJ_BH, 0, p, work);   // In place.
+  CHECK(p[1] == 0.055999999999999994);
 }
 
 
@@ -506,8 +667,8 @@ static void test_alpha (void) {
   CHECK(mieco_call("shannon", NULL, pool, &res) == MIECO_INPUT_ERROR);
   CHECK(mieco_error_class() == NULL && strcmp(mieco_error_arg(), "counts") == 0);
 
-  // brillouin() needs R's lgammafn(), which the core has none of yet: so
-  // without a binding that gives it, the core has no brillouin().
+  // Every function, for one thread and for several, and its table of
+  // arguments.
   enum { N = 400, D = 25 };
   static double big[N * D];
   static const int bdim[2] = { N, D };
@@ -515,18 +676,13 @@ static void test_alpha (void) {
   mi_node *b = mi_node_wrap(pool, MI_T_DOUBLE, big, N * D);
   mi_node_set_attr(pool, b, "dim", integers(pool, 2, bdim));
   mi_node_set(pool, args, 0, "counts", b);
-  CHECK(mieco_call("brillouin", args, pool, &res) == MIECO_NO_FUNCTION);
-  CHECK(!mieco_has("brillouin") && mieco_has("shannon"));
-
-  // Every other function, for one thread and for several, and its table of
-  // arguments.
   mi_node *few  = mi_node_new(pool, MI_T_LIST, 2);
   mi_node *name = mi_node_new(pool, MI_T_LIST, 1);
   mi_node_set(pool, few, 0, "counts", b);
   mi_node_set(pool, few, 1, "cpus", mi_node_integer(pool, 1));
   for (int k = 0; k < mieco_n_functions(); k++) {
     const char *fn = mieco_function(k);
-    if (fn[0] == '.' || strcmp(fn, "brillouin") == 0) continue;
+    if (fn[0] == '.') continue;
     mi_node *one = NULL, *table = NULL;
     mi_node_set(pool, name, 0, "name", mi_node_string(pool, fn));
     CHECK(mieco_call(".args", name, pool, &table) == MIECO_OK);
@@ -536,6 +692,18 @@ static void test_alpha (void) {
     CHECK(mieco_call(fn, args, pool, &res) == MIECO_OK);
     CHECK(one && res && mi_node_identical(one, res));
   }
+
+  // brillouin(), which uses the core's log-gamma, against R's value.
+  static const double bx[6]   = { 3, 0, 2, 7, 1, 5 };
+  static const int    bxd[2]  = { 3, 2 };
+  mi_node *bn = mi_node_wrap(pool, MI_T_DOUBLE, bx, 6), *by = mi_node_new(pool, MI_T_LIST, 2);
+  mi_node_set_attr(pool, bn, "dim", integers(pool, 2, bxd));
+  mi_node_set(pool, by, 0, "counts", bn);
+  mi_node_set(pool, by, 1, "margin", mi_node_integer(pool, 2));
+  CHECK(mieco_has("brillouin"));
+  CHECK(mieco_call("brillouin", by, pool, &res) == MIECO_OK);
+  CHECK(res && res->n == 2 && fabs(res->v.d[0] - 0.46051701859880911) < 1e-14 &&
+        fabs(res->v.d[1] - 0.71073159609815084) < 1e-14);
 
   // With a tree, ((A:1,B:2):0.5,C:3), whose tips are not in the table's
   // order. The lengths above the samples' features: 1 + 2 + 0.5, and 3.
@@ -578,6 +746,10 @@ int main (void) {
   test_pool();
   test_kernels();
   test_select();
+  test_sort();
+  test_dist();
+  test_dist_threads();
+  test_p_adjust();
   test_lock();
   test_nodes();
   test_alpha();

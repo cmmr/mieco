@@ -19,13 +19,13 @@
 //   ISNA(), ISNAN()           mi_is_na(), mi_isnan()
 //   R_FINITE()                mi_isfinite()
 //   Rprintf()                 mi_printf()
-//   pt(), lgammafn(), ...     mi_pt(), mi_lgammafn(), ...   (see mi_math_t)
+//   pt(), lgammafn(), ...     mi_pt(), mi_lgammafn(), ...   (dist.h: the core's own)
 //   R_NaN, R_PosInf, R_NegInf NAN, INFINITY, -INFINITY
 //   NORET                     MI_NORET
 //
-// Each goes through a hook (mi_hooks_t) that the binding sets once, when
-// it is loaded. R's binding points them at R (src/r_hooks.c), so that in
-// R nothing changes: memory is R's, an error is R's error. Without a
+// Memory, errors and text go through a hook (mi_hooks_t) that the binding
+// sets once, when it is loaded. R's binding points them at R
+// (src/r_hooks.c): memory is R's, an error is R's error. Without a
 // binding's hooks the core has its own (standalone.c, which R's binding
 // leaves out): an arena, and a jump back to the entry point (MI_GUARD),
 // which returns a status.
@@ -187,63 +187,11 @@ static inline long double *alloc_ldouble (size_t n) {
 
 
 //======================================================
-// R's maths library (Rmath.h), which the core has no
-// copy of yet (plans/core_library.md, "Distributions":
-// it is GPL, and mieco is MIT, so its functions are to
-// be written anew). Until then a kernel calls mi_pt()
-// where it called pt(), with the same arguments, and
-// R's binding points these at R's own, so that in R no
-// digit changes. In a build without them, a call is an
-// error that says so.
+// What R's maths library (Rmath.h) gave the kernels:
+// mi_pt() for pt(), and so on, with the same arguments.
+// The core's own, in every binding.
 //======================================================
-typedef struct {
-  double (*pt)(double, double, int, int);
-  double (*qt)(double, double, int, int);
-  double (*pf)(double, double, double, int, int);
-  double (*pchisq)(double, double, int, int);
-  double (*pbeta)(double, double, double, int, int);
-  double (*pgamma)(double, double, double, int, int);
-  double (*qgamma)(double, double, double, int, int);
-  double (*pnbinom)(double, double, double, int, int);
-  double (*qnbinom)(double, double, double, int, int);
-  double (*pnbinom_mu)(double, double, double, int, int);
-  double (*qnbinom_mu)(double, double, double, int, int);
-  double (*psignrank)(double, double, int, int);
-  double (*dnorm)(double, double, double, int);
-  double (*lgammafn)(double);
-  double (*digamma)(double);
-  double (*trigamma)(double);
-  double (*choose)(double, double);
-  double (*lchoose)(double, double);
-  double (*df)(double, double, double, int);
-  double (*plogis)(double, double, double, int, int);
-} mi_math_t;
-
-// As mi_set_hooks(): once, as the binding loads; a NULL member keeps the
-// core's own.
-void mi_set_math(const mi_math_t *math);
-int  mi_has_math(void);
-
-double mi_pt(double x, double n, int lower_tail, int log_p);
-double mi_qt(double p, double n, int lower_tail, int log_p);
-double mi_pf(double x, double df1, double df2, int lower_tail, int log_p);
-double mi_pchisq(double x, double df, int lower_tail, int log_p);
-double mi_pbeta(double x, double a, double b, int lower_tail, int log_p);
-double mi_pgamma(double x, double shape, double scale, int lower_tail, int log_p);
-double mi_qgamma(double p, double shape, double scale, int lower_tail, int log_p);
-double mi_pnbinom(double x, double size, double prob, int lower_tail, int log_p);
-double mi_qnbinom(double p, double size, double prob, int lower_tail, int log_p);
-double mi_pnbinom_mu(double x, double size, double mu, int lower_tail, int log_p);
-double mi_qnbinom_mu(double p, double size, double mu, int lower_tail, int log_p);
-double mi_psignrank(double x, double n, int lower_tail, int log_p);
-double mi_dnorm(double x, double mu, double sigma, int give_log);
-double mi_lgammafn(double x);
-double mi_digamma(double x);
-double mi_trigamma(double x);
-double mi_choose(double n, double k);
-double mi_lchoose(double n, double k);
-double mi_df(double x, double df1, double df2, int give_log);
-double mi_plogis(double x, double location, double scale, int lower_tail, int log_p);
+#include "dist.h"
 
 // Text for the user, where R's binding has Rprintf().
 void mi_printf(const char *fmt, ...) MI_PRINTF(1, 2);
