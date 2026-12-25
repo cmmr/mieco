@@ -16,6 +16,7 @@
 ^rhub_check\.r$
 ^vignettes/articles$
 ^tests/full$
+^inst/schema$
 ^\.Rproj\.user$
 ^CLAUDE.md$
 ^src/core/moxi/zstd.*\.[ch]$

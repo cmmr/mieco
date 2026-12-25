@@ -1254,6 +1254,25 @@ For the owner; none is settled.
   (0.27 MB raw), the vendored zstd (0.25), and R code that a native
   function replaces (the largest: a function made native can lose its R
   body once the R function calls the core).
+- 2026-12-25: **the C program, second stage** ([cli_native.md](cli_native.md)):
+  a reader of metadata in the core (`.read_table(as = "data")`); the
+  three tests of alpha diversity with all their flags and `split`; the
+  generator's rule is "is native" (96 functions); moxi files as input
+  (moxi's library now under `src/core/moxi/`, `.read_moxi` for every
+  binding); `mieco schema`; the seven faults of R's program fixed in both,
+  and two more found (`rule_holds()`, a tree with an unnamed tip); a last
+  column `taxonomy` dropped when samples are in columns. BIOM as JSON
+  was built before the owner's word and is **left out** (commit 17e33ec
+  of the worker's branch, not merged): moxi's will be vendored. The
+  program: 1.65 MB, needing libc and libm. The build tier with both
+  programs, 62,500 results; Python, 745.
+- 2026-12-25: **the tarball was over.** What was called 4.80 MB above was
+  mebibytes: 5,033,000 bytes, and 5,053,907 after this merge, without
+  the built vignettes; CRAN counts 5,000,000. `inst/schema/` (the
+  schema as JSON, for the bindings without R: Python's package and CMake
+  take it from the repository) is left out of the CRAN tarball by
+  `.Rbuildignore`, and put back by the workflows that run the full tests:
+  **4,890,302 bytes**, still without the vignettes.
 
 ## Where the samples are (decided 2026-12-25, the owner)
 

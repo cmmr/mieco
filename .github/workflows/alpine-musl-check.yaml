@@ -26,7 +26,7 @@ jobs:
       - name: Include the build and validation tiers
         run: |
           grep -qxF '^tests/full$' .Rbuildignore
-          grep -vxF '^tests/full$' .Rbuildignore > .Rbuildignore.tmp
+          grep -vxF -e '^tests/full$' -e '^inst/schema$' .Rbuildignore > .Rbuildignore.tmp
           mv .Rbuildignore.tmp .Rbuildignore
         shell: bash
 
