@@ -341,7 +341,7 @@
   # with fewer axes than asked for (collinear samples).
   expect_error(umap_ab(1e30, 0.1), 'Cannot fit a and b for spread = 1e\\+30')
   expect_true(all(is.finite(umap(c2$d, n_neighbors = 5, local_connectivity = 20, n_epochs = 5))))
-  expect_error(umap(c2$d, n_axes = 1e8, n_epochs = 5), '`n_axes` is too large')
+  expect_error(umap(c2$d, n_axes = 1e8, n_epochs = 5), '`n_axes` must be at most')
   dl <- stats::dist(c(1:10, 1:10))
   expect_true(all(is.finite(umap(dl, n_epochs = 5, init = 'pcoa'))))
 

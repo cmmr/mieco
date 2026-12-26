@@ -563,6 +563,29 @@ static double dg_cml_obj (double delta, void *ctx) {
   return -mi_sum_get(t);
 }
 
+// The slope of that log-likelihood in delta: -1 / delta^2 of the one in r = 1 /
+// phi, which is sum_j psi(y_j + r) - psi(r) - m (psi(z + m r) - psi(m r)).
+static double dg_cml_slope (double delta, void *ctx) {
+  const dg_cml_t *c = ctx;
+  const dg_t *s = c->s;
+  int n = s->n;
+  double r = (1 - delta) / delta;
+  mi_sum_t t = { 0, 0 };
+  for (int q = 0; q < s->Gs; q++)
+    for (int j = 0; j < s->ng; j++) {
+      int m = 0;
+      mi_sum_t z = { 0, 0 };
+      for (int i = 0; i < n; i++) if (s->grp[i] == j) {
+        double y = c->ps[(size_t) q * n + i];
+        mi_sum_add(&z, y);
+        mi_sum_add(&t, -sp_digamma_diff(r, y));
+        m++;
+      }
+      mi_sum_add(&t, m * sp_digamma_diff(m * r, mi_sum_get(z)));
+    }
+  return mi_sum_get(t);
+}
+
 
 
 //======================================================
@@ -692,6 +715,7 @@ void edger_disp(
     double *yg = (double *) mi_alloc((size_t) n, sizeof(double));
     dg_cml_t c = { s, ps, yg };
     double dl = eb_fmin(dg_cml_obj, &c, 1e-4, 100.0 / 101, 1e-6);
+    eb_top(dg_cml_slope, &c, &dl, 1e-6, 1e-4, 100.0 / 101);   // (edgeR's is within 1e-6 of it.)
     double ph1 = dl / (1 - dl);
     dg_pseudo(s, ph1, NULL, 1, ps);
     s->pseudo = ps;

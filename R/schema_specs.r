@@ -587,7 +587,7 @@ PARAM_SPECS <- list(
   scale_sd     = NUM0,
   se_type      = CHOICE,
   select       = CHOICE,
-  sensitivity  = LGL,
+  sensitivity  = arg('logical', forms = c('logical', 'number'), min = 0, exclusive_min = TRUE, max_n = NA),
   set_op_mix_ratio = PROB,
   shrink       = LGL,
   shrink_disp  = LGL,
@@ -1903,7 +1903,7 @@ FN_PARAMS_CHECKED <- list(
   rpca_phylo         = list(tol = NUM0, n_axes = UP_TO_10_AXES),
   metagenomeseq_zig  = list(tol = NUM0),
   enterotype         = list(n_types = arg('integer', min = 2, max_n = NA)),
-  maaslin3           = list(n_draws = INT2),
+  maaslin3           = list(n_draws = arg('integer', min = 2, max = 1e7)),
   mntd_ses           = list(null_model = arg('choice', choices = c('taxa_labels', 'richness', 'frequency', 'sample_pool', 'phylogeny_pool', 'independent_swap', 'trial_swap'))),
   permanova_power    = list(permutations = INT1),
   species_pool_accumulation = list(permutations = arg('integer', min = 1, forms = c('integer', 'matrix'))),
@@ -2028,6 +2028,9 @@ FN_NORMS <- c(stats::setNames(rep(list(NORMS_NONNEG), length(METRICS_NONNEG_NORM
 
 for (fn in names(FN_NORMS))
   FN_PARAMS[[fn]]$norm <- arg('choice', from = 'norms', subset = FN_NORMS[[fn]])
+# DESeq2's own way, which is no normalization of the registry.
+for (fn in c('deseq2', 'deseq2_lrt'))
+  FN_PARAMS[[fn]]$norm <- arg('choice', choices = c(FN_NORMS[[fn]], 'iterate'))
 # Only the abundance indices normalize (FN_RULES says so too).
 for (fn in c('beta_partition', 'beta_partition_multi'))
   FN_PARAMS[[fn]]$norm$when <- list(when_is('index', 'bray', 'ruzicka'))

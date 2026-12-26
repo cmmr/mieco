@@ -315,12 +315,13 @@ rademu_fit <- function (env) {
   penalize <- env$penalize
   if (!isTRUE(penalize) && !isFALSE(penalize))
     stop_input('`penalize` must be TRUE or FALSE.', arg = 'penalize')
-  alpha      <- check_limits(env$alpha,      'alpha',      'rademu')
-  conf_level <- check_limits(env$conf_level, 'conf_level', 'rademu')
-  max_iters  <- check_limits(env$max_iters,  'max_iters',  'rademu')
-  tol        <- check_limits(env$tol,        'tol',        'rademu')
-  max_abs    <- check_limits(env$max_abs_coef,     'max_abs_coef',     'rademu')
-  param      <- check_limits(env$constraint_param, 'constraint_param', 'rademu')
+  limits     <- function (nm) as.vector(check_limits(env[[nm]], nm, 'rademu'))
+  alpha      <- limits('alpha')
+  conf_level <- limits('conf_level')
+  max_iters  <- limits('max_iters')
+  tol        <- limits('tol')
+  max_abs    <- limits('max_abs_coef')
+  param      <- limits('constraint_param')
   p_adjust   <- pairwise_method(TRUE, env$p_adjust, TRUE)
 
   depth <- .Call(C_deseq2_sample_totals, counts, margin)
@@ -363,7 +364,7 @@ rademu_fit <- function (env) {
   # A covariate far from 0 (a year) would need intercepts beyond
   # `max_abs_coef`: such columns are centred, which leaves their own
   # coefficients and tests as they are, and the intercept is put back below.
-  shift <- colMeans(X)
+  shift <- core_col_means(X)
   shift[1L] <- 0
   shift[abs(shift) <= 100 * core_col_sds(X)] <- 0
   X   <- sweep(X, 2L, shift)
@@ -467,7 +468,7 @@ rademu_fit <- function (env) {
   coef[, feats] <- fit$B
   z <- fit$z
   if (any(shift != 0)) {
-    b0 <- fit$B[1L, ] - drop(shift %*% fit$B)
+    b0 <- fit$B[1L, ] - drop(la_crossprod(shift, fit$B))
     g0 <- .Call(C_rademu_center, b0, param)
     coef[1L, feats] <- b0 - g0
     z <- z + g0

@@ -275,13 +275,9 @@ splsda <- function (
   axes <- if (kk > 0) paste0('sPLSDA', seq_len(kk)) else NULL
   w    <- res$weights
 
-  # VIP, as plsda()'s.
-  ssy <- colSums(res$scores^2) * colSums(res$y_loadings^2)
-  num <- w^2 * rep(ssy, each = p)
-  for (a in seq_len(kk)[-1]) num[, a] <- num[, a - 1L] + num[, a]
-  vip <- sqrt(p * sweep(num, 2L, cumsum(ssy), '/'))
+  vip <- pls_vip(res$scores, res$y_loadings, w)
 
-  centroids <- rowsum(res$scores, grp, reorder = TRUE) / as.vector(table(grp))
+  centroids <- core_group_means(res$scores, grp)
 
   # Each component's features, by decreasing |weight|.
   fid <- if (is.null(dn[[2]])) seq_len(p) else dn[[2]]
@@ -606,7 +602,7 @@ splsda_tune <- function (
     if (is.null(n_axes)) n_axes <- length(grids)
   }
   else grids <- list(splsda_n_features(n_features))
-  H <- if (is.null(n_axes)) ng else splsda_whole(n_axes, 'n_axes', 1)
+  H <- if (is.null(n_axes)) ng else at_most(splsda_whole(n_axes, 'n_axes', 1), 'n_axes')
   if (length(grids) == 1) grids <- rep(grids, H)
   if (length(grids) != H)
     stop_input(sprintf(
@@ -630,7 +626,7 @@ splsda_tune <- function (
     if (length(fm) < 1) stop_input('`folds` must have at least one column.', arg = 'folds')
     fold <- vapply(fm, function (f) {
       if (anyNA(f)) stop_input('`folds` must not contain NAs.', arg = 'folds', class = 'mieco_na_error')  # nocov: na_rule() has left out samples with NA in `folds`
-      ff <- factor(f, levels = sort(unique(f), method = 'radix'))
+      ff <- sorted_factor(f)
       if (nlevels(ff) < 2) stop_input('`folds` must have at least two folds.', arg = 'folds')
       as.integer(ff)
     }, integer(n))
@@ -639,7 +635,7 @@ splsda_tune <- function (
   else {
     n_folds   <- if (is_auto(n_folds)) default_folds(5L, grp, TRUE, 'group')
                  else splsda_whole(n_folds, 'n_folds', 2)
-    n_repeats <- splsda_whole(n_repeats, 'n_repeats', 1)
+    n_repeats <- at_most(splsda_whole(n_repeats, 'n_repeats', 1), 'n_repeats')
     if (n_folds > n)
       stop_input(sprintf('`n_folds` (%d) must be at most the number of samples (%d).', n_folds, n), arg = 'n_folds')
     if (n_folds == n) fold <- matrix(seq_len(n), ncol = 1)
@@ -692,7 +688,7 @@ splsda_tune <- function (
     e <- matrix(NA_real_, m, R)
     for (c in seq_len(m)) for (r in seq_len(R))
       e[c, r] <- splsda_error(pred[, c, r], grp, measure)
-    me   <- rowMeans(e)
+    me   <- core_row_means(e)
     best <- which.min(me)
     if (length(best) == 0) best <- 1L # nocov (every error NA)
     chosen <- c(chosen, cand[[best]])
@@ -703,7 +699,7 @@ splsda_tune <- function (
       error      = me,
       error_sd   = if (R > 1) core_row_sds(e) else NA_real_ ))
     err_rep[, h] <- e[best, ]
-    err_cls[, h] <- rowMeans(vapply(seq_len(R), function (r)
+    err_cls[, h] <- core_row_means(vapply(seq_len(R), function (r)
       splsda_class_error(pred[, best, r], grp), numeric(ng)))
   }
 
@@ -801,15 +797,15 @@ plot_mieco_splsda_tune <- function (x, ...) {
 
 # n_features: whole numbers of at least 1.
 splsda_n_features <- function (x) {
-  if (!is.numeric(x) || length(x) < 1 || any(!is.finite(x)) || any(x %% 1 != 0) || any(x < 1))
+  if (!is.numeric(x) || length(x) < 1 || any(!is.finite(x)) || any(x != floor(x)) || any(x < 1))
     stop_input('`n_features` must be whole numbers of at least 1.', arg = 'n_features')
-  as.integer(x)
+  as.integer(pmin(x, .Machine$integer.max))
 }
 
 splsda_whole <- function (x, arg, lo) {
-  if (!is.numeric(x) || length(x) != 1 || !is.finite(x) || x %% 1 != 0 || x < lo)
+  if (!is.numeric(x) || length(x) != 1 || !is.finite(x) || x != floor(x) || x < lo)
     stop_input(sprintf('`%s` must be a whole number of at least %d.', arg, lo), arg = arg)
-  as.integer(x)
+  as.integer(pmin(x, .Machine$integer.max))
 }
 
 splsda_flag <- function (x, arg) {
@@ -872,11 +868,11 @@ splsda_groups <- function (groups, data, n, sams) {
 splsda_dummy <- function (grp, scale) {
   n  <- length(grp)
   y  <- outer(as.integer(grp), seq_len(nlevels(grp)), '==') + 0
-  ym <- colMeans(y)
+  ym <- core_col_means(y)
   y  <- sweep(y, 2L, ym)
   ysd <- rep(1, ncol(y))
   if (scale) {
-    s <- sqrt(colSums(y^2) / (n - 1))
+    s <- sqrt(core_col_sums(y^2) / (n - 1))
     ysd[s > 0] <- s[s > 0]
     y <- sweep(y, 2L, ysd, '/')
   }
@@ -885,7 +881,7 @@ splsda_dummy <- function (grp, scale) {
 
 # The predicted dummy matrix from scores `tn` and Y loadings `q` (g x h).
 splsda_dummy_pred <- function (tn, q, ys) {
-  yh <- tn %*% t(q)
+  yh <- la_tcrossprod(tn, q)
   sweep(sweep(yh, 2L, ys$scale, '*'), 2L, ys$center, '+')
 }
 
@@ -899,14 +895,18 @@ splsda_classify <- function (tn, tr, q, grp, ys, prediction) {
   # The groups present (a training fold may lack some), and their centroids.
   cnt <- tabulate(as.integer(grp), nlevels(grp))
   pg  <- which(cnt > 0)
-  cen <- rowsum(tr, grp, reorder = TRUE) / cnt[pg]
-  cen <- cen[match(levels(grp)[pg], rownames(cen)), , drop = FALSE]
+  cen <- core_group_means(tr, grp)[pg, , drop = FALSE]
 
   if (prediction == 'centroids') {
     d <- vapply(seq_along(pg), function (k)
-      rowSums(sweep(tn, 2L, cen[k, ])^2), numeric(nrow(tn)))
+      core_row_sums(sweep(tn, 2L, cen[k, ])^2), numeric(nrow(tn)))
     d <- matrix(d, nrow = nrow(tn))
-    return (pg[apply(d, 1L, which.min)])
+    # (No group for a sample without scores, as where a block of diablo_tune()'s has
+    # fewer features than components.)
+    return (vapply(seq_len(nrow(d)), function (i) {
+      k <- which.min(d[i, ])
+      if (length(k)) pg[[k]] else NA_integer_
+    }, integer(1)))
   }
 
   # Mahalanobis: S, the pooled within-group covariance of the scores
@@ -914,14 +914,14 @@ splsda_classify <- function (tn, tr, q, grp, ys, prediction) {
   # d_k = sum_j (delta_k' S^-1 delta_j)^2, for delta_k = x - g_k.
   h   <- ncol(tr)
   res <- tr - cen[match(as.integer(grp), pg), , drop = FALSE]
-  S   <- crossprod(res) / nrow(tr)
+  S   <- la_crossprod(res) / nrow(tr)
   Si  <- tryCatch(la_inverse(S), error = function (e) stop_input(
     'The within-group covariance of the scores is singular, so `prediction = ',
     '"mahalanobis"` is undefined; use fewer components or another `prediction`.', arg = 'prediction' ))
 
   vapply(seq_len(nrow(tn)), function (i) {
     D <- -sweep(cen, 2L, tn[i, ])          # K x h: x - g_k
-    d <- if (h == 1L) D[, 1]^2 / S[1, 1] else rowSums(((D %*% Si) %*% t(D))^2)
+    d <- if (h == 1L) D[, 1]^2 / S[1, 1] else core_row_sums(la_tcrossprod(la_matmul(D, Si), D)^2)
     k <- which(d == min(d))
     if (length(k) == 1L) pg[[k]] else NA_integer_  # Ties: no group (an error in CV).
   }, integer(1))
@@ -931,7 +931,7 @@ splsda_classify <- function (tn, tr, q, grp, ys, prediction) {
 splsda_error <- function (pred, grp, measure) {
   wrong <- is.na(pred) | pred != as.integer(grp)
   if (measure == 'overall') return (mean(wrong))
-  mean(splsda_class_error(pred, grp))
+  core_mean(splsda_class_error(pred, grp))
 }
 
 splsda_class_error <- function (pred, grp) {

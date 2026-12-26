@@ -384,8 +384,8 @@ replaced by \code{random_effects}, a data frame with a row per metric and
 standard deviation or correlation, as \code{as.data.frame(lme4::VarCorr())}:
 \code{metric}, \code{var1}, \code{var2} (\code{NA} for a standard deviation), \code{sd_cor} (the
 standard deviation of \code{var1}'s random effects, or the correlation of
-\code{var1}'s and \code{var2}'s) and \code{singular} (\code{TRUE} for a fit on the
-boundary; see "Random slopes"). Every \code{alpha_lm()} result also has,
+\code{var1}'s and \code{var2}'s, \code{NaN} if either's is 0) and \code{singular} (\code{TRUE}
+for a fit on the boundary; see "Random slopes"). Every \code{alpha_lm()} result also has,
 per metric, \code{log_lik} (\code{logLik()} of its \code{lm()} or \code{lmer()} fit: of a
 REML fit, the REML log-likelihood), \code{n_params} (its number of
 parameters, \code{attr(logLik(), 'df')}), \code{aic} and \code{bic} (\code{AIC()},
@@ -464,7 +464,9 @@ Fai & Cornelius (1996) for several (as lmerTest: 2 when a contrast's
 own degrees of freedom are 2 or fewer, and their common value when
 they are all equal). The subjects must not be determined by the fixed
 effects (as when each has a group of its own), or the random
-intercept's variance can't be estimated: that is an error. A fit whose
+intercept's variance can't be estimated: that is an error. (Where only a
+metric's missing values make it so, or leave too few samples within
+subjects, its results are \code{NaN}, with a warning.) A fit whose
 random intercept has no variance (a singular fit) is the linear
 model's, with its standard errors.
 \item \code{alpha_lm()} with \code{reml = FALSE}: the same models fitted by maximum

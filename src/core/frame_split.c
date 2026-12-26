@@ -504,8 +504,12 @@ static mi_node *own_reasons (const mi_node *fit) {
   const char *untested = mi_node_get(fit, "combination") ? "Its best combination is every group, which has no test." : "It could not be tested in this level.";
   // (Attributes by feature, as the rows are: the last that holds, says why.)
   static const char *const FLAGS[][2] = { { "filtered", "Filtered: too few counts in this level." }, { "cooks_outlier", "It has an outlier (Cook's distance)." } };
-  const mi_node *flag[2];
-  int           *at[2];
+  const mi_node *flag[2], *zero = mi_node_get(fit, "zero_comparison"), *tested = zero ? mi_node_attr(fit, "converged") : NULL, *stat = mi_node_get(fit, "statistic");
+  int           *at[2], *row;
+  if (tested) {   // rademu()'s: its features by its covariates.
+    const mi_node *names = mi_node_attr(tested, "dimnames")->v.list[0];
+    mi_match_names(feature->v.s, n, names->v.s, (int) names->n, &row);
+  }
   for (int k = 0; k < 2; k++) if ((flag[k] = mi_node_attr(fit, FLAGS[k][0])) != NULL && flag[k]->type == MI_T_LOGICAL)
     mi_match_names(feature->v.s, n, mi_node_attr(flag[k], "names")->v.s, (int) flag[k]->n, &at[k]);
   else flag[k] = NULL;
@@ -514,6 +518,11 @@ static mi_node *own_reasons (const mi_node *fit) {
       out->v.s[i] = untested;
       for (int k = 0; k < 2; k++) if (said[k] && said[k]->v.s[i]) out->v.s[i] = flag_text(said[k]->v.s[i]);
       for (int k = 0; k < 2; k++) if (flag[k] && at[k][i] >= 0 && flag[k]->v.i[at[k][i]] == 1) out->v.s[i] = FLAGS[k][1];
+      if (tested) {
+        int D = (int) mi_node_attr(tested, "dimnames")->v.list[0]->n, K = n / D;
+        if (zero->v.i[i] == 1) out->v.s[i] = "Neither of the groups compared has counts of it in this level.";
+        if (mi_is_missing(stat, (size_t) i) && (row[i] < 0 || tested->v.i[i % K * D + row[i]] == MI_NA_INT)) out->v.s[i] = "Not among the tests asked for.";
+      }
     }
     else if (adj && mi_is_missing(adj, (size_t) i)) out->v.s[i] = "Left out of the adjustment by independent filtering.";
   }
@@ -1106,6 +1115,14 @@ static void decide_maaslin3 (const split_t *s, mi_node *tb, double alpha) {
   for (int k = 0; k < 2; k++) mi_df_add(tb, R[k], one[k]);
 }
 
+// split_decide_dirmult_ttest(): the interval must exclude 0 too.
+static void decide_dirmult_ttest (mi_node *tb, double alpha) {
+  mi_node      *all = decisions(tb, column_of(tb, "p_adjusted")->v.d, alpha);
+  const double *lo = column_of(tb, "ci_lower")->v.d, *hi = column_of(tb, "ci_upper")->v.d;
+  for (size_t i = 0; i < all->n; i++) if (all->v.i[i] == 1 && !((lo[i] > 0 && hi[i] > 0) || (lo[i] < 0 && hi[i] < 0))) all->v.i[i] = 0;
+  mi_df_add(tb, "reject", all);
+}
+
 // split_decide_ancombc(): with the sensitivity analysis, a decision is robust when
 // it is the same with each pseudocount, whose p-values are adjusted over the
 // levels as the main fit's are.
@@ -1353,9 +1370,9 @@ mi_node *mi_split_run (mi_frame_t *f) {
   for (int k = 0; MI_SPLIT_FNS[k].fn; k++) if (strcmp(MI_SPLIT_FNS[k].fn, f->fn) == 0) s.spec = &MI_SPLIT_FNS[k];
   // (Functions whose result is a data frame, their own table.)
   static const char *const MAIN[] = { "tests", "power", "scores", "test", "arrows", "classes", "fits", "pairs", "features", "groups", "curves", "size",
-                                      "samples", "differences", "means", "variables", NULL };
+                                      "samples", "differences", "means", "variables", "proportions", "importance", NULL };
   // (What of the rest of its row is known here; `more` is a row of EXTRAS.)
-  static const char *const DECIDES[] = { "maaslin3", "ancombc", "ancombc2", NULL };
+  static const char *const DECIDES[] = { "maaslin3", "ancombc", "ancombc2", "dirmult_ttest", NULL };
   static const char *const MORE[] = { "refuse", "makes", "follows", "rows", "own", "adjusts", "floor", "columns", "input", "empty", "alone", "na_ok", "table_x", "repeats", NULL };
   int known = s.spec && in_words(MAIN, s.spec->main);
   for (int k = 0; EXTRAS[k].fn; k++) if (strcmp(EXTRAS[k].fn, f->fn) == 0) s.extra = &EXTRAS[k];
@@ -1536,6 +1553,7 @@ mi_node *mi_split_run (mi_frame_t *f) {
         if (phi) split_p_adjust(&s, tables[p], family, alpha, COLUMNS[1]);
         if (strncmp(f->fn, "ancombc", 7) == 0 && strcmp(s.scope, "all") == 0) decide_ancombc(&s, tables[p], runs, alpha->v.d[0]);
         if (strcmp(f->fn, "maaslin3") == 0 && strcmp(s.scope, "all") == 0) decide_maaslin3(&s, tables[p], alpha->v.d[0]);
+        if (strcmp(f->fn, "dirmult_ttest") == 0 && strcmp(s.scope, "all") == 0) decide_dirmult_ttest(tables[p], alpha->v.d[0]);
         if (more_has(&s, "columns") && strcmp(parts[p], "pairwise") == 0) split_p_adjust(&s, tables[p], family, NULL, PERM);
         if (p && more_has(&s, "floor")) continue;   // (Its main table alone.)
         const mi_node *pv = column_of(tables[p], "p_value");

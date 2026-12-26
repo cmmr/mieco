@@ -22,6 +22,7 @@
 #include "da_tests.h"
 #include "ancombc.h"
 #include "secom.h"
+#include "maaslin3.h"
 #include "metagenomeseq.h"
 #include "formula_values.h"
 #include "text_table.h"
@@ -948,7 +949,7 @@ static void keep_warning (const char *msg) {
 static void keep_message (const mi_message_t *m) {
   snprintf(last_text,  sizeof(last_text),  "%s", m->text);
   snprintf(last_class, sizeof(last_class), "%s", m->cls);
-  CHECK(m->fn && m->arg && m->value && m->value->n == 1);
+  CHECK(m->fn && m->arg && m->value && m->value->n >= 1);
   n_messages++;
 }
 
@@ -1186,7 +1187,7 @@ static void test_alpha (void) {
     CHECK(mi_node_get(table, "required")->v.i[0] == (strcmp(fn, "assembly_processes") != 0));
     // Those that need more: below, test_taxa(), test_features(), test_models(), test_tables(), test_da_models() and test_eco().
     const mi_node *args_of = mi_node_get(table, "name"), *need = mi_node_get(table, "required");
-    int            more = strcmp(args_of->v.s[1], "tree") == 0 || strcmp(args_of->v.s[1], "formula") == 0 || strcmp(fn, "phylo_signal") == 0 || strcmp(args_of->v.s[1], "conc") == 0, cpus = 0;
+    int            more = strcmp(args_of->v.s[1], "tree") == 0 || strcmp(args_of->v.s[1], "formula") == 0 || strcmp(fn, "phylo_signal") == 0 || strcmp(fn, "valencia") == 0 || strcmp(args_of->v.s[1], "conc") == 0, cpus = 0;
     for (size_t j = 1; j < need->n; j++) { more |= need->v.i[j]; cpus |= strcmp(args_of->v.s[j], "cpus") == 0; more |= strcmp(args_of->v.s[j], "term") == 0; }
     if (more || !cpus) continue;
     CHECK(mieco_call(fn, few,  pool, &one) == MIECO_OK);
@@ -3044,7 +3045,7 @@ static void test_features (void) {
   static const double n10[3] = { 24, 96, 0.91154795158255897 };
   CHECK(near_row(res, 9, 0, n10, 3) && mi_node_attr(res, "size_required")->v.d[0] == 24);
   CHECK(mi_node_identical(mi_node_copy(copy, res), res));
-  CHECK(mieco_call("alpha_power", more_args(pool, pilot, "test", TEXT("wilcoxon"), NULL), pool, &res) == MIECO_NOT_NATIVE);
+  CHECK(mieco_call("alpha_power", more_args(pool, pilot, "test", TEXT("wilcoxon"), "n_draws", mi_node_integer(pool, 9), NULL), pool, &res) == MIECO_OK);
 
   // Letters: of p-values, and of a result.
   static const char *const pair[6] = { "a-b", "a-c", "b-c", "a-d", "b-d", "c-d" }, *const letters[4] = { "a", "bc", "ab", "c" };
@@ -3349,19 +3350,19 @@ static void test_da_models (void) {
     { "deseq2", "lfc_threshold=0.5;alternative=greater", 233, 2833.412036487885 },
     { "deseq2_lrt", "formula=~ two * num", 274, 5954.8560563134088 },
     { "deseq2_lrt", "formula=~ two + num;reduced=~ num;shrink=apeglm;independent_filter=FALSE", 277, 5810.4511039225472 },
-    { "edger", "", 200, 35077.460515610364 },
-    { "edger", "robust=TRUE;filter=FALSE;formula=~ two * num", 465, 64712.388886529647 },
-    { "edger", "abundance_trend=FALSE;split=site;norm=rle_poscounts", 478, 97350.3668998106 },
+    { "edger", "", 200, 35077.460535969753 },
+    { "edger", "robust=TRUE;filter=FALSE;formula=~ two * num", 465, 64704.965330810723 },
+    { "edger", "abundance_trend=FALSE;split=site;norm=rle_poscounts", 478, 97350.366354553073 },
     { "edger_lrt", "formula=~ num + two", 269, 30994.637497015312 },
-    { "edger_lrt", "filter=FALSE;split=site;p_adjust=holm", 465, 35895.964649372989 },
+    { "edger_lrt", "filter=FALSE;split=site;p_adjust=holm", 465, 35898.014909076221 },
     { "edger_exact", "", 129, 29169.00846610366 },
-    { "edger_exact", "norm=none;filter=FALSE;p_adjust=hommel", 159, 61462.008710986338 },
+    { "edger_exact", "norm=none;filter=FALSE;p_adjust=hommel", 159, 61461.905457023888 },
     { "limma", "", 284, 3408.7467434722762 },
     { "limma", "trend=TRUE;norm=clr;formula=~ two + num", 432, 5404.3659663927365 },
     { "limma", "zeros=mult;split=site", 760, 11618.68019636614 },
     { "limma_voom", "", 315, 29761.584803957623 },
     { "limma_voom", "span=0.6;filter=FALSE;formula=~ two * num", 661, 42193.281252400106 },
-    { "metagenomeseq", "", 157, 7223.3117028915749 },
+    { "metagenomeseq", "", 157, 7223.311950445499 },
     { "metagenomeseq", "shrink_positive=FALSE;shrink_zero=TRUE;norm=tmm;split=site", 445, 18993.014380583681 },
     { "metagenomeseq_zig", "formula=~ two + num", 341, 72800.32264779156 },
     { "metagenomeseq_zig", "css_offset=FALSE;df_method=default;split=site", 525, 52626.195239259978 },
@@ -3374,7 +3375,7 @@ static void test_da_models (void) {
     { "maaslin2", "formula=~ two * num", 385, 8073.2711193142004 },
     { "maaslin2", "formula=~ two + (1 | three);norm=clr;transform=none", 174, 2434.3884230820795 },
     { "maaslin3", "formula=~ num + two;n_draws=20", 459, 3389.355768889543 },
-    { "maaslin3", "formula=~ two + (1 | three);n_draws=20", 265, 1270878.1382454764 },
+    { "maaslin3", "formula=~ two + (1 | three);n_draws=20", 239, 1458.883327528381 },
     { "maaslin3", "n_draws=20;split=site;warn_prevalence=FALSE", 792, 4483.9689282744876 },
     { "fastancom", "", 175, 1126.6032672621345 },
     { "fastancom", "formula=~ num + two;term=two;zeros=mult;split=site", 485, 1952.1529523178392 },
@@ -3437,20 +3438,164 @@ static void test_da_models (void) {
       digest(res, &n, &sum, &size);
       CHECK(mi_node_identical(mi_node_copy(copy, res), res));
     }
-    // (A random intercept of three levels in twelve samples is at the edge of
-    // what can be fitted: on Windows and on macOS, whose exp() and log() are
-    // other libraries', maaslin3()'s draws end 1e-3 from here, each its own
-    // way. Looser off Linux until the fit is looked into: see the plan.)
-    double tol = 1e-9;
-#ifndef __linux__
-    if (strcmp(fn, "maaslin3") == 0 && strstr(CASES[c].args, "(1 | ")) tol = 1e-2;
-#endif
-    if (n != CASES[c].n || !(fabs(sum - CASES[c].sum) <= tol * size)) {
+    if (n != CASES[c].n || !(fabs(sum - CASES[c].sum) <= 1e-9 * size)) {
       n_fail++;
       fprintf(stderr, "FAILED %s(%s): %g numbers, sum %.17g; not %g, %.17g (sizes add up to %g)%s\n", fn, CASES[c].args, n, sum, CASES[c].n, CASES[c].sum, size,
               status == MIECO_OK ? "" : mieco_error());
     }
   }
+  mi_set_hooks(&others);
+  mi_pool_free(copy);
+  mi_pool_free(pool);
+}
+
+
+//======================================================
+// Models with a random intercept at the edge of what can
+// be fitted: the estimate is the lowest of the criterion's
+// minima, or there is none, on every platform.
+//======================================================
+static double intercept_fit (const double *y, const double *x, const int *grp, int n, int p, int J, int reml, double *coef, double *se, double *df) {
+  double       X[32], vc[9], sigma, dev;
+  lmm_design_t d;
+  for (int i = 0; i < n; i++) { X[i] = 1; for (int k = 1; k < p; k++) X[i + n * k] = x[i + n * (k - 1)]; }
+  lmm_design_init(&d, X, grp, n, p, J);
+  double t = lmm_fit_crit(&d, y, -1, reml, (double *) mi_alloc(lmm_doubles(n, p, J), sizeof(double)), coef, vc, df, &sigma, &dev, NULL, NULL, NULL);
+  for (int k = 0; k < p; k++) se[k] = sqrt(vc[k + p * k]);
+  return t;
+}
+
+static void test_intercepts_inner (void) {
+
+  double coef[3], se[3], df[3];
+
+  // Two minima, at 0 and inside, which is lower. (lme4 2.1.0 is within 1e-6.)
+  static const int    g1[8] = { 0, 0, 0, 1, 1, 2, 2, 3 };
+  static const double x1[8] = { 0, 1, 0, 1, 0, 1, 0, 1 }, y1[8] = { 10, 15, 16, 10, 14, 13, 7, 27 };
+  CHECK(fabs(intercept_fit(y1, x1, g1, 8, 2, 4, 1, coef, se, df) - 1.3471833138937876) < 1e-12);
+  CHECK(fabs(coef[1] - 2.5856989890376156) < 1e-11 && fabs(se[1] - 3.0986230232850995) < 1e-11 && fabs(df[1] - 2.2522696530544457) < 1e-10);
+
+  // Nothing left within groups: a fit; the boundary; and a residual variance of 0.
+  static const int    g2[6] = { 0, 0, 1, 2, 3, 4 };
+  static const double x2[6] = { 0, 1, 0, 1, 1, 0 }, y2[3][6] = { { 13, 6, 10, 27, 16, 19 }, { 23, 11, 13, 27, 26, 17 }, { 4, 2, 26, 25, 14, 27 } };
+  CHECK(fabs(intercept_fit(y2[0], x2, g2, 6, 2, 5, 1, coef, se, df) - 0.56763758715872659) < 1e-12);
+  CHECK(fabs(coef[1] - 1.4281184863921526) < 1e-11 && fabs(se[1] - 6.277974622718328) < 1e-11 && fabs(df[1] - 2.4275341998975173) < 1e-10);
+  CHECK(intercept_fit(y2[1], x2, g2, 6, 2, 5, 1, coef, se, df) == 0);
+  CHECK(mi_isnan(intercept_fit(y2[2], x2, g2, 6, 2, 5, 1, coef, se, df)) && mi_isnan(coef[0]));
+  CHECK(mi_isnan(intercept_fit(y2[0], x2, g2, 6, 2, 5, 0, coef, se, df)));   // (By maximum likelihood, always.)
+
+  // Every value fits as well: two subjects, one in each group; and by REML alone.
+  static const int    g3[5] = { 0, 0, 0, 1, 1 };
+  static const double x3[5] = { 0, 0, 0, 1, 1 };
+  CHECK(mi_isnan(intercept_fit(y1, x3, g3, 5, 2, 2, 1, coef, se, df)));
+  CHECK(intercept_fit(y1, x3, g3, 5, 2, 2, 0, coef, se, df) == 0);
+  // Four samples and three coefficients, of three subjects.
+  static const int    g4[4] = { 0, 0, 1, 2 };
+  static const double x4[8] = { 0, 1, 1, 0, 0.3, -1, 0.5, 2 };
+  CHECK(mi_isnan(intercept_fit(y1, x4, g4, 4, 3, 3, 1, coef, se, df)));
+  // No difference within any subject.
+  static const double y5[8] = { 3, 3, 3, 5, 5, 4, 4, 9 };
+  CHECK(mi_isnan(intercept_fit(y5, x1, g1, 8, 2, 4, 1, coef, se, df)));
+
+  // The logistic model of presence, of 16 samples of 8 subjects, by feature: with
+  // minima at theta = 0, 1.8 and 10.1, which is the lowest (glmer() 2.1.0 from
+  // theta = 10 is within 1e-5 of it); in every sample of a group and in no other;
+  // in every sample of one and some of the other; and in as many of each.
+  static const char *const SEEN[4] = { "0001010100011010", "0101010110101010", "0101110110101011", "1100001111000011" };
+  int          pos[5] = { 0 }, sam[64], grp[16], status[4], warn[4], nz = 0;
+  double       vals[64], X[32], b[8], s[8], dof[8], xsd[8], n_obs[4], mean[4], rsd[4], theta[4];
+  da_table_t   tab = { 16, 4, pos, sam, vals, NULL };
+  for (int f = 0; f < 4; f++) {
+    for (int i = 0; i < 16; i++) if (SEEN[f][i] == '1') { sam[nz] = i; vals[nz++] = 1 + i % 3; }
+    pos[f + 1] = nz;
+  }
+  for (int i = 0; i < 16; i++) { grp[i] = i % 8 + 1; X[i] = 1; X[i + 16] = (i + i / 8) % 2; }
+  maaslin3_fit(&tab, 0, 0, X, 2, 1, grp, NULL, 0, 1 / 32.0, 2, b, s, dof, xsd, status, warn, n_obs, mean, rsd, theta);
+  CHECK(status[0] == 0 && fabs(theta[0] - 10.103557843266007) < 1e-9 && fabs(b[4] - 13.532752038776522) < 1e-9 && fabs(s[4] - 6.2593212222373724) < 1e-8);
+  CHECK(status[1] == 9 && status[2] == 9 && mi_isnan(b[5]) && mi_isnan(s[6]));   // (No finite estimate.)
+  CHECK(status[3] == 0 && fabs(b[7]) < 1e-14 && fabs(s[7] - 1.8300062563191708) < 1e-9);
+}
+
+// edger()'s common dispersion and limma()'s prior degrees of freedom are the
+// maxima, near where a search by values stops (as edgeR's and limma's do).
+static void test_maxima_inner (void) {
+
+  enum { G = 40, N = 12 };
+  double Y[G * N], X[N * 3], off[N], y[N], x[G], df1[G], scale[2], df2[2], phi[2], sum[2], ll[2];
+  for (int k = 0; k < G * N; k++) Y[k] = (k * 7919 + 13) % 101 * (1 + k % 5);
+  for (int i = 0; i < N; i++) { X[i] = 1; X[i + N] = i % 2; X[i + 2 * N] = (i * i) % 7; off[i] = log(1000.0 + 37 * i); }
+  egl_design_t d;
+  egl_design_init(&d, X, N, 3);
+  double *work = (double *) mi_alloc(egl_work_doubles(N, 3), sizeof(double));
+  for (int g = 0; g < G; g++) { x[g] = 0.1 + (g * 31 % 17) * (g * 31 % 17) / 60.0; df1[g] = 3 + g % 4; }
+  for (int k = 0; k < 2; k++) {
+    int was = eb_as_reference(k);
+    phi[k]  = egl_common_disp(&d, G, Y, off, 1 + k);
+    eb_fit_fdist_unequal_df1(G, x, df1, NULL, NULL, &scale[k], &df2[k]);
+    eb_as_reference(was);
+    mi_sum_t s = { 0, 0 };
+    for (int g = 0; g < G; g++) {
+      for (int i = 0; i < N; i++) y[i] = Y[g + G * i];
+      mi_sum_add(&s, egl_apl(&d, y, off, phi[k], work));
+    }
+    sum[k] = mi_sum_get(s);
+    ll[k]  = 0;
+    for (int g = 0; g < G; g++) ll[k] += mi_df(x[g] / scale[k], df1[g], df2[k], 1) - log(scale[k]);
+  }
+  CHECK(fabs(phi[0] - 0.63810809398235879) < 1e-12 && fabs(phi[1] / phi[0] - 1) < 1e-4 && phi[0] != phi[1] && sum[0] >= sum[1] - 1e-11);
+  CHECK(fabs(df2[0] - 3.2317725236862991) < 1e-9 && fabs(df2[1] / df2[0] - 1) < 1e-2 && df2[0] != df2[1] && ll[0] >= ll[1] - 1e-12);
+}
+
+static void test_intercepts (void) {
+  if (MI_GUARD()) test_intercepts_inner();
+  CHECK(mi_end() == MI_OK);
+  if (MI_GUARD()) test_maxima_inner();
+  CHECK(mi_end() == MI_OK);
+}
+
+
+//======================================================
+// Log ratios of sets of features, and zeros
+// (call_ratios.c), as test_ord(): R's digests.
+//======================================================
+static void test_ratios (void) {
+  static const struct { const char *fn, *clust; double pc, n, sum; } CASES[] = {
+    { "log_ratio", NULL, -1, 7, -16.301819325763226 }, { "log_ratio", NULL, 1.5, 7, -7.8779210981926049 }, { "balance", NULL, -1, 7, -0.64942333093022508 },
+    { "variation_array", NULL, -1, 30, 284.22026670927664 }, { "variation_array", "average", 1, 35, 280.38373084125641 }, { "zero_pattern", NULL, 0, 39, 190 } };
+  static const char *const features[5] = { "a", "b", "c", "d", "e" }, *const samples[6] = { "s1", "s2", "s3", "s4", "s5", "s6" }, *const top[1] = { "b" }, *const low[2] = { "d", "a" };
+  static const int  counts[30] = { 14, 0, 11, 25, 8, 22, 1, 19, 0, 16, 30, 13, 0, 0, 0, 2, 0, 9, 18, 0, 15, 29, 12, 26, 9, 23, 0, 20, 7, 17 }, dim[2] = { 6, 5 };
+  mi_hooks_t mine = { .warning = frame_warning, .message = frame_message }, others = { .warning = keep_warning, .message = keep_message };
+  mi_set_hooks(&mine);
+  mi_pool *pool = mi_pool_new(), *copy = mi_pool_new();
+  mi_node *tab = integers(pool, 30, counts), *dn = mi_node_new(pool, MI_T_LIST, 2), *none = mi_node_new(pool, MI_T_LIST, 0), *res = NULL;
+  dn->v.list[0] = strings(pool, 6, samples);
+  dn->v.list[1] = strings(pool, 5, features);
+  mi_node_set_attr(pool, tab, "dim",      integers(pool, 2, dim));
+  mi_node_set_attr(pool, tab, "dimnames", dn);
+  for (size_t c = 0; c < sizeof(CASES) / sizeof(CASES[0]); c++) {
+    const char *fn   = CASES[c].fn;
+    mi_node    *args = more_args(pool, none, "counts", tab, NULL);
+    double      n = 0, sum = 0, size = 0;
+    if (strcmp(fn, "log_ratio") == 0 || strcmp(fn, "balance") == 0) args = more_args(pool, args, "numerator", strings(pool, 1, top), "denominator", strings(pool, 2, low), NULL);
+    if (CASES[c].pc > 0) args = more_args(pool, args, "pseudocount", mi_node_double(pool, CASES[c].pc), NULL);
+    if (CASES[c].clust)  args = more_args(pool, args, "clust", mi_node_string(pool, CASES[c].clust), NULL);
+    CHECK(mieco_call(fn, args, pool, &res) == MIECO_OK);
+    digest(res, &n, &sum, &size);
+    CHECK(mi_node_identical(mi_node_copy(copy, res), res));
+    if (n != CASES[c].n || !(fabs(sum - CASES[c].sum) <= 1e-12 * size)) {
+      n_fail++;
+      fprintf(stderr, "FAILED %s, case %d: %g numbers, sum %.17g; not %g, %.17g\n", fn, (int) c, n, sum, CASES[c].n, CASES[c].sum);
+    }
+  }
+  // The features at the ends of a ranking; equal ones in their order.
+  double   v[6] = { 1, -2, NAN, 5, -2, 1 };
+  mi_node *x = mi_node_wrap(pool, MI_T_DOUBLE, v, 6);
+  mi_node_set_attr(pool, x, "names", strings(pool, 6, samples));
+  CHECK(mieco_call("log_ratio_features", more_args(pool, none, "x", x, "n", mi_node_integer(pool, 2), NULL), pool, &res) == MIECO_OK);
+  CHECK(strcmp(mi_node_get(res, "numerator")->v.s[0], "s4") == 0 && strcmp(mi_node_get(res, "numerator")->v.s[1], "s6") == 0);
+  CHECK(strcmp(mi_node_get(res, "denominator")->v.s[0], "s2") == 0 && strcmp(mi_node_get(res, "denominator")->v.s[1], "s5") == 0);
+  CHECK(mieco_call("balance", more_args(pool, none, "counts", tab, "numerator", strings(pool, 2, low), "denominator", strings(pool, 1, low), NULL), pool, &res) == MIECO_INPUT_ERROR);
+  CHECK(strcmp(mieco_error(), "`numerator` and `denominator` must not share features, but they share 1 feature: 'd'.") == 0);
   mi_set_hooks(&others);
   mi_pool_free(copy);
   mi_pool_free(pool);
@@ -3930,6 +4075,170 @@ static void test_eco (void) {
   mi_pool_free(pool);
 }
 
+// Family B10 (call_dirmult.c, call_rademu.c, call_wrappers.c, call_power.c, ...): each
+// call, its arguments as "name=value name=value", with the count and the weighted
+// sum of all its result's numbers, R's.
+typedef struct { const char *call; double n, sum; } digest_t;
+
+static void run_digests (const digest_t *c, size_t m, mi_pool *pool, const char *const *names, mi_node *const *values) {
+  mi_pool *copy = mi_pool_new();
+  mi_node *none = mi_node_new(pool, MI_T_LIST, 0), *res = NULL;
+  for (size_t k = 0; k < m; k++) {
+    char     fn[400], *next;
+    mi_node *args = none;
+    double   n = 0, sum = 0, size = 0;
+    snprintf(fn, sizeof(fn), "%s", c[k].call);
+    next = strchr(fn, ' ');
+    if (next) *next++ = 0;
+    if (mieco_call(".args", more_args(pool, none, "name", mi_node_string(pool, fn), NULL), pool, &res) != MIECO_OK) { n_fail++; fprintf(stderr, "FAILED: no %s()\n", fn); continue; }
+    const mi_node *table = mi_node_get(res, "name");
+    for (size_t a = 0; a < table->n; a++) for (int j = 0; names[j]; j++) if (strcmp(table->v.s[a], names[j]) == 0) args = more_args(pool, args, names[j], values[j], NULL);
+    while (next) {
+      char *arg = next, *v = strchr(arg, '='), *end;
+      next = strchr(v, ' ');
+      if (next) *next++ = 0;
+      *v++ = 0;
+      double   d   = strtod(v, &end);
+      mi_node *val = !*end ? (strchr(v, '.') || d != floor(d) ? mi_node_double(pool, d) : mi_node_integer(pool, (int) d))
+        : strcmp(v, "TRUE") == 0 || strcmp(v, "FALSE") == 0 ? mi_node_logical(pool, *v == 'T') : mi_node_string(pool, v);
+      args = more_args(pool, args, arg, val, NULL);
+    }
+    int status = mieco_call(fn, args, pool, &res);
+    if (status != MIECO_OK) { n_fail++; fprintf(stderr, "FAILED %s: %s\n", c[k].call, mieco_error()); continue; }
+    digest(res, &n, &sum, &size);
+    CHECK(mi_node_identical(mi_node_copy(copy, res), res));
+    if (n != c[k].n || !(fabs(sum - c[k].sum) <= 1e-9 * size)) {
+      n_fail++;
+      fprintf(stderr, "FAILED    { \"%s\", %.0f, %.17g },   (not %.0f, %.17g; sizes add up to %g)\n", c[k].call, n, sum, c[k].n, c[k].sum, size);
+    }
+  }
+  mi_pool_free(copy);
+}
+
+static void no_warning (const char *msg)       { (void) msg; }
+static void no_message (const mi_message_t *m) { (void) m; }
+
+static void test_by_name (void) {
+
+  // 12 samples of 8 features, and their distances.
+  static const int dim[2] = { 12, 8 };
+  static const char *const two[12]  = { "a", "b", "a", "b", "a", "b", "a", "b", "a", "b", "a", "b" };
+  static const char *const site[12] = { "e", "e", "e", "e", "e", "e", "n", "n", "n", "n", "n", "n" };
+  static const char *const taxa[8]  = { "t1", "t2", "t3", "t4", "t5", "t6", "t7", "t8" };
+  static const digest_t TABLES[] = {
+    { "dirmult_ttest groups=two n_draws=20 scale_sd=0.5", 98, 507.6377827248902 },
+    { "dirmult_ttest groups=two n_draws=9 split=site alpha=0.5", 415, 1302.7998624293571 },
+    { "dirmult_lm formula=~two+num n_draws=20 scale_model=tss", 232, 2293.9061446781016 },
+    { "dirmult_lm groups=two n_draws=20 load=num2 load_sd=0.2 se_type=hc0", 174, 1531.2010852836452 },
+    { "dirmult_lm formula=~num+(1|site) n_draws=20", 163, 1635.3648356656811 },
+    { "rademu groups=two", 163, 613.70993055742019 },
+    { "rademu formula=~two+num score_tests=num subjects=site", 240, 1101.2110117277066 },
+    { "da_test test=ttest groups=two", 96, 608.29486302897021 },
+    { "da_test test=limma groups=two given=num", 280, 5664.5124251840734 },
+    { "da_test test=aldex2 formula=~two n_draws=5 split=site", 415, 1508.6526341973658 },
+    { "beta_div_rarefied metric=bray times=5 sd=TRUE clust=average", 100, 745.74767119645605 },
+    { "beta_div_rarefied metric=euclidean times=5 average=medoid norm=log", 44, 700.69539127189159 },
+    { "beta_div_rarefied metric=jaccard times=5 average=median sd=TRUE depth=30", 67, 281.65723335869785 },
+    { "count_ord method=pca norm=hellinger split=two", 294, 1493.5683180001363 },
+    { "count_ord method=rda formula=~two+num", 96, 22301.726367802286 },
+    { "random_forest y=two n_trees=5 importance=both n_folds=3", 372, 1751.720194839027 },
+    { "random_forest y=num n_trees=5 split=site n_folds=2", 629, 3798.7179362456282 },
+    { "elastic_net y=two n_lambdas=5 n_folds=3 given=num", 180, 1165.2709438063555 },
+    { "coda_lasso y=num n_lambdas=5 n_folds=3", 158, 3891.2143691302463 },
+    { "coda_lasso_pairwise y=two n_lambdas=5 n_folds=3", 209, 1696.3195541994589 },
+    { "lda groups=two norm=log n_axes=1", 58, -327.36230075566641 },
+    { "plsda groups=site norm=clr", 109, 432.08397679653524 },
+    { "oplsda groups=two n_orthogonal=2", 128, 310.39070759945065 },
+    { "splsda groups=site n_features=3", 128, 1384.498384520235 },
+    { "splsda_tune groups=two n_features=2 n_repeats=3 prediction=centroids", 66, 568.4798931228529 },
+    { "dmm n_types=2 max_iters=100", 105, 6225.4795068768281 },
+    { "sourcetracker sources=src depth=5 n_restarts=3 n_burnin=5 features=TRUE", 133, 385.11436574303008 },
+    { "sourcetracker sources=two loo=TRUE depth=20 n_restarts=3 n_burnin=5", 17, 43.24631947792156 },
+    { "feast sources=src depth=1", 50, 502 },
+    { "forward_select norm=hellinger permutations=19 alpha=1", 31, 271.73446815481287 },
+    { "forward_select formula=~two+num+Condition(site) permutations=19 alpha=1", 15, 136.3227151417818 },
+  };
+  static const digest_t DISTANCES[] = {
+    { "permanova_power groups=two n_draws=9 permutations=29", 35, 275.42291702991992 },
+    { "permanova_power groups=two n_draws=9 permutations=29 replace=TRUE sizes=5", 17, 241.08092786933162 },
+    { "tsne max_iters=60 seed=3", 30, 609.35354918998428 },
+    { "tsne max_iters=60 gradient=barnes_hut n_axes=3 init=random split=two", 147, 2166.9325620478703 },
+    { "umap n_epochs=30", 30, 127.31447731805899 },
+    { "umap n_epochs=30 init=pcoa n_neighbors=4 repulsion_strength=2.5", 30, 79.999728463372179 },
+    { "largevis n_epochs=30 perplexity=2.5", 29, 322.37516445914906 },
+    { "pacmap n_iters=250", 32, 1583.5412944325369 },
+    { "pacmap n_iters=40 init=random n_neighbors=4 mn_ratio=0.25", 32, 338.05409465492068 },
+    { "phate", 146, 275.66946019058634 },
+    { "phate gamma=0 t=3 n_axes=4 decay=10", 70, 256.67354171912768 },
+    { "diffusion_map", 58, 149.2613069054382 },
+    { "diffusion_map kernel=adaptive t=2.5 alpha=1", 44, 151.06731474957556 },
+    { "diffusion_map kernel=umap n_neighbors=5 split=two", 102, 773.77186473129518 },
+    { "isomap", 59, 143.50374023575736 },
+    { "isomap radius=0.6 n_axes=2", 45, 203.93230912914422 },
+    { "enterotype n_types=3", 44, 245.3338899687821 },
+    { "dist_ord method=nmds split=two", 124, 1185.8519973388732 },
+    { "dist_ord method=dbrda formula=~two+num", 70, 122.05687530655621 },
+    { "forward_select permutations=0 max_vars=1", 21, 168.08810239610261 },
+  };
+  static const digest_t BLOCKS[] = {
+    { "diablo groups=two n_features=3", 270, 2711.8610494038253 },
+    { "diablo_tune groups=site n_features=2 n_axes=1 n_repeats=2 vote=majority", 91, 801.48125240354545 },
+  };
+  static const digest_t VALUES[] = {
+    { "alpha_test test=lm groups=two given=num", 80, 2308.4445232837502 },
+    { "alpha_test test=wilcoxon formula=~two split=site", 138, 1334.0379089313058 },
+    { "alpha_power groups=two test=wilcoxon n_draws=20", 42, 448.66071593170483 },
+    { "alpha_power groups=two test=kruskal n_draws=20", 42, 448.13770830456826 },
+    { "alpha_power groups=site analytic=FALSE n_draws=20 sizes=4", 18, 121.28558434047234 },
+    { "alpha_power groups=site analytic=FALSE test=lm n_draws=20 sizes=4", 18, 117.00233362292541 },
+  };
+  mi_hooks_t mine = { .warning = no_warning, .message = no_message }, others = { .warning = keep_warning, .message = keep_message };
+  mi_set_hooks(&mine);
+  mi_pool *pool = mi_pool_new();
+  double   x[96], num[12], num2[12], y[24];
+  for (int k = 0; k < 96; k++) x[k] = (k * 7919 % 41) * (k % 3 != 1) + (k % 12) * (k / 12 % 2) * (k % 2) + (k < 12);
+  for (int i = 0; i < 12; i++) { num[i] = (i * i) % 7; num2[i] = i + 1; y[i] = (i * 31) % 17 + (i % 2) * 3.5; y[12 + i] = sqrt(i + 1) - (i % 2); }
+  mi_node *tab = mi_node_wrap(pool, MI_T_DOUBLE, x, 96), *dn = mi_node_new(pool, MI_T_LIST, 2), *none = mi_node_new(pool, MI_T_LIST, 0), *dm = NULL, *alpha, *names = mi_node_new(pool, MI_T_LIST, 2);
+  static const int         shape[2] = { 12, 2 };
+  static const char *const two_of[2] = { "first", "second" };
+  mi_node_set(pool, dn, 1, NULL, strings(pool, 8, taxa));
+  mi_node_set_attr(pool, tab, "dim", integers(pool, 2, dim));
+  mi_node_set_attr(pool, tab, "dimnames", dn);
+  alpha = mi_node_wrap(pool, MI_T_DOUBLE, y, 24);
+  mi_node_set(pool, names, 1, NULL, strings(pool, 2, two_of));
+  mi_node_set_attr(pool, alpha, "dim", integers(pool, 2, shape));
+  mi_node_set_attr(pool, alpha, "dimnames", names);
+  // Two tables of the same samples, of half the features each.
+  static const int half[2] = { 12, 4 };
+  mi_node *both = mi_node_new(pool, MI_T_LIST, 2);
+  for (int b = 0; b < 2; b++) {
+    mi_node *part = mi_node_wrap(pool, MI_T_DOUBLE, x + 48 * b, 48), *own = mi_node_new(pool, MI_T_LIST, 2);
+    mi_node_set(pool, own, 1, NULL, strings(pool, 4, taxa + 4 * b));
+    mi_node_set_attr(pool, part, "dim", integers(pool, 2, half));
+    mi_node_set_attr(pool, part, "dimnames", own);
+    mi_node_set(pool, both, (size_t) b, b ? "b" : "a", part);
+  }
+  static const char *const src[12] = { "a", "b", NULL, "a", "b", NULL, "a", "b", NULL, "a", "b", NULL };
+  mi_node *data = mi_node_new(pool, MI_T_LIST, 5);
+  mi_node_set(pool, data, 4, "src",  strings(pool, 12, src));
+  mi_node_set(pool, data, 0, "two",  strings(pool, 12, two));
+  mi_node_set(pool, data, 1, "site", strings(pool, 12, site));
+  mi_node_set(pool, data, 2, "num",  mi_node_wrap(pool, MI_T_DOUBLE, num, 12));
+  mi_node_set(pool, data, 3, "num2", mi_node_wrap(pool, MI_T_DOUBLE, num2, 12));
+  mi_node_set_attr(pool, data, "class", mi_node_string(pool, "data.frame"));
+  CHECK(mieco_call("bray", more_args(pool, none, "counts", tab, NULL), pool, &dm) == MIECO_OK);
+  static const char *const NAMES[] = { "counts", "x", "data", NULL }, *const OF_DM[] = { "dm", "x", "data", NULL };
+  mi_node *const table[] = { tab, tab, data }, *const dist[] = { dm, dm, data }, *const values[] = { NULL, alpha, data }, *const blocks[] = { both, NULL, data };
+#define DIGESTS(cases, names, of) run_digests(cases, sizeof(cases) / sizeof(cases[0]), pool, names, of)
+  DIGESTS(TABLES,    NAMES, table);
+  DIGESTS(DISTANCES, OF_DM, dist);
+  DIGESTS(VALUES,    NAMES, values);
+  DIGESTS(BLOCKS,    NAMES, blocks);
+#undef DIGESTS
+  mi_set_hooks(&others);
+  mi_pool_free(pool);
+}
+
 
 //======================================================
 // Associations, networks and the rest of family B7 by
@@ -4344,9 +4653,12 @@ int main (void) {
   test_tables();
   test_ord();
   test_da_models();
+  test_intercepts();
+  test_ratios();
   test_distances();
   test_decided_calls();
   test_eco();
+  test_by_name();
   test_associations();
   test_plots();
   test_charts();

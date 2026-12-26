@@ -241,7 +241,7 @@ enterotype <- function (
   selection <- data.frame(
     n_types    = n_types,
     ch         = ch_v,
-    silhouette = vapply(fits, function (f) mean(f$silhouette), 0),
+    silhouette = vapply(fits, function (f) core_mean(f$silhouette), 0),
     objective  = vapply(fits, function (f) f$objective[[2]], 0),
     selected   = seq_along(n_types) == best )
 
@@ -259,7 +259,7 @@ enterotype <- function (
     n_samples   = tabulate(fit$clustering, k),
     top_feature = types_top_feature(profiles, k),
     medoid      = samples[fit$medoids],
-    silhouette  = as.vector(tapply(fit$silhouette, type, mean)) )
+    silhouette  = core_group_means(as.matrix(fit$silhouette), type)[, 1L] )
 
   df <- data.frame(
     stringsAsFactors = FALSE,
@@ -300,7 +300,7 @@ types_proportions <- function (x, margin) {
     stop_input('The count table must hold finite numbers, with no NA.')
   if (any(counts < 0))
     stop_input('The count table must not contain negative values.')
-  tot <- rowSums(counts)
+  tot <- core_row_sums(counts)
   if (any(tot <= 0))
     stop_input(
       'Every sample needs a positive total; these have none: ',
@@ -317,10 +317,7 @@ validate_n_types <- function (n_types, n, default = FALSE) {
     return (say_auto('n_types', seq.int(2L, k), sprintf(
       'n_types = 2 to %d%s.', k, if (k < 10L) sprintf(': there are %d samples', n) else '' )))
   }
-  if (!is.numeric(n_types) || length(n_types) == 0 || anyNA(n_types) ||
-      any(n_types %% 1 != 0))
-    stop_input('`n_types` must be whole numbers.', arg = 'n_types')
-  n_types <- sort(unique(as.integer(n_types)))
+  n_types <- types_numbers(n_types)
   if (any(n_types < 2) || any(n_types > n - 1))
     stop_input('`n_types` must be between 2 and ', n - 1, ' (the number of samples minus 1).', arg = 'n_types')
   n_types

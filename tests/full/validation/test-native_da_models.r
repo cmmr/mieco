@@ -51,8 +51,13 @@ MORE <- list(
     bias_counts = list(0.2, 'table'), pseudocount = list(0.3, 0.5, 1), zeros = list(0.1, 'mult'), sensitivity = list(0.3, FALSE, c(0.2, 1)), max_iters = list(0.4, 5, 1000L), tol = list(0.2, 1e-3), var_quantile = list(0.2, 0, 0.5) ),
   lefse = list(
     subgroups = list(0.4, 'z', 's'), taxonomy = list(0.4, 'taxa'), zeros = list(0.1, 'mult'), total = list(0.3, 1, 1e3), wilcoxon = list(0.2, FALSE), wilcoxon_alpha = list(0.3, 0.2, 0.5), lda_threshold = list(0.5, 0, 3, -1),
-    n_bootstraps = list(0.5, 1, 5L), boot_fraction = list(0.3, 0.5, 0.9, 1), min_subgroup = list(0.5, 0, 3L), one_against_one = list(0.3, TRUE), same_subgroups = list(0.3, TRUE), seed = list(0.3, 7) ) )
-MIXED <- c('linda', 'maaslin2', 'maaslin3')
+    n_bootstraps = list(0.5, 1, 5L), boot_fraction = list(0.3, 0.5, 0.9, 1), min_subgroup = list(0.5, 0, 3L), one_against_one = list(0.3, TRUE), same_subgroups = list(0.3, TRUE), seed = list(0.3, 7) ),
+  dirmult_ttest = list(pseudocount = list(0.2, 0.1, 1), scale_sd = list(0.5, 0.3, 1), n_draws = list(1, 3, 10L, 40), conf_level = list(0.2, 0.5, 0.99), seed = list(0.3, 5L, 7)),
+  dirmult_lm = list(
+    pseudocount = list(0.2, 0.1, 1), scale_model = list(0.4, 'tss', 'clr'), scale_sd = list(0.4, 0, 1), load = list(0.2, 'load'), n_draws = list(1, 3, 10L, 40), se_type = list(0.4, 'hc0', 'classical'), seed = list(0.3, 5L, 7) ),
+  rademu = list(
+    subjects = list(0.3, 'z', 's', 'h'), penalize = list(0.2, FALSE), score_tests = list(0.5, FALSE, 'g', 'u'), constraint_param = list(0.2, 1), conf_level = list(0.2, 0.5), max_iters = list(0.1, 5, 2000L), tol = list(0.2, 1e-3), max_abs_coef = list(0.1, 20) ) )
+MIXED <- c('linda', 'maaslin2', 'maaslin3', 'dirmult_lm')
 
 random_call <- function (fn) {
 
@@ -124,6 +129,11 @@ random_call <- function (fn) {
       if (yes(0.3)) v <- as.data.frame(v)
       if (yes(0.2)) v <- stats::setNames(paste(v[, 1L], v[, 2L], sep = '; '), rownames(v))
     }
+    if (identical(v, 'load')) {
+      v <- if (is.null(args$data) || yes(0.3)) round(exp(rnorm(n)), 3) else 'v'
+      args$scale_model <- args$scale_sd <- NULL
+      args$load_sd <- if (yes(0.5)) 0.3 else round(runif(n), 2)
+    }
     args[[a]] <- v
   }
   args
@@ -132,7 +142,7 @@ random_call <- function (fn) {
 # Of 60 of each function's calls, how many give a result.
 CALLS  <- as.integer(Sys.getenv('MIECO_NATIVE_CALLS', '400'))
 result <- c()
-for (fn in names(MORE)) {
+for (fn in intersect(names(MORE), strsplit(Sys.getenv('MIECO_NATIVE_FNS', paste(names(MORE), collapse = ' ')), ' ')[[1L]])) {
   for (batch in seq_len(CALLS %/% 50L)) {
     cases <- lapply(stats::setNames(nm = 1:50), function (i) random_call(fn))
     expect_identical(native_differ(cases), character(0), info = paste(fn, batch))

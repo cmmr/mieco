@@ -28,6 +28,10 @@ int cli_same (const char *a, const char *b) {
   }
 }
 
+const char *cli_flag_name (const char *arg) {
+  return mi_text("--%s%s", cli.prefix ? cli.prefix : "", arg);
+}
+
 int cli_is_number (const char *s) {
   return mi_is_number_text(s);
 }
@@ -85,20 +89,22 @@ static const mi_out_t ERR = { put_err, NULL };
 static char *message_text (const char *s) {
   while (*s == ' ' || *s == '\t' || *s == '\n' || *s == '\r') s++;
   size_t n   = strlen(s), m = 0;
-  char  *out = (char *) malloc(n + 1);
+  // (An argument of a figure is longer by its prefix than its two backticks.)
+  char  *out = (char *) malloc(4 * n + 1);
   if (!out) return NULL;
   while (n && strchr(" \t\n\r", s[n - 1])) n--;
   for (size_t k = 0; k < n; ) {
-    if (s[k] == '`' && cli.fn) {
+    if (s[k] == '`') {
       size_t len = strcspn(s + k + 1, "`");
       int    hit = 0;
-      for (int p = 0; p < cli.fn->n_params && !hit; p++) {
-        const char *name = CLI_PARAMS[cli.fn->params[p]].name;
+      for (int p = 0; p < cli.specs.n && !hit; p++) {
+        const char *name = cli.specs.param[p]->name;
         hit = strlen(name) == len && k + 1 + len < n && memcmp(name, s + k + 1, len) == 0;
       }
       if (hit) {
         out[m++] = '-';
         out[m++] = '-';
+        for (const char *c = cli.prefix ? cli.prefix : ""; *c; c++) out[m++] = *c;
         memcpy(out + m, s + k + 1, len);
         m += len;
         k += len + 2;
@@ -236,10 +242,15 @@ static int run_words (int n, char *const *words) {
   cli_flag_t *flags;
   int         n_flags = cli_flags(words, n, &flags);
   for (int k = 0; k < n_flags; k++) help |= strcmp(flags[k].name, "help") == 0;
-  if (help) { cli_help_function(fn); return 0; }
+  if (help) {
+    const char *chosen = "";
+    for (int k = 0; k < n_flags && fn->selector; k++) if (strcmp(flags[k].name, fn->selector) == 0 && flags[k].n && !*chosen) chosen = flags[k].values[0];
+    cli_help_function(cli_specs(fn, chosen), *chosen != '\0');
+    return 0;
+  }
 
   cli_job_t job;
-  cli_job(fn, flags, n_flags, record, &job);
+  cli_job(fn, NULL, flags, n_flags, record, &job);
   return check ? cli_check(&job) : cli_run(&job);
 }
 

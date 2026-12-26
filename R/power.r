@@ -311,9 +311,10 @@ permanova_power <- function (
     as.integer(c(n_draws, permutations, seed, replace, cpus)) )
 
   out <- power_table(sz, colSums(res$p < alpha, na.rm = TRUE), n_draws, conf_level)
-  out$statistic     <- colMeans(res$f,      na.rm = TRUE)
-  out$r_squared     <- colMeans(res$r2,     na.rm = TRUE)
-  out$omega_squared <- colMeans(res$omega2, na.rm = TRUE)
+  mean_of <- function (x) .Call(C_core_stats, 'colMeans', x, NULL, 1)   # (Of those that could be tested.)
+  out$statistic     <- mean_of(res$f)
+  out$r_squared     <- mean_of(res$r2)
+  out$omega_squared <- mean_of(res$omega2)
   out[] <- lapply(out, function (v) { v[is.nan(v)] <- NA; v })
 
   power_result(
@@ -706,7 +707,7 @@ alpha_power_draws <- function (v, g, size, s, n_draws, id, seed, cpus) {
       dfres[!(dfres > 0)] <- NaN
       eff <- fit$effects[, -1L, drop = FALSE]
       df  <- rowSums(!is.na(eff))
-      ss  <- rowSums(eff^2, na.rm = TRUE)
+      ss  <- .Call(C_core_stats, 'rowSums', eff^2, NULL, 1)
       ss[df == 0] <- NaN
       core_pf((ss / df) / (fit$rss / dfres), df, dfres, lower.tail = FALSE)
     } )
@@ -814,7 +815,7 @@ power_sizes <- function (sizes, lev, ng, top, replace, need_df = TRUE, why = NUL
 power_table <- function (sz, hits, n_draws, conf_level) {
 
   m   <- sz$sizes
-  out <- if (sz$equal) data.frame(size = m[, 1L])
+  out <- if (sz$equal) data.frame(size = unname(m[, 1L]))
          else stats::setNames(as.data.frame(m), paste0('n_', sz$lev))
   out$n_total <- as.integer(rowSums(m))
 

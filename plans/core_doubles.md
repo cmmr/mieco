@@ -163,6 +163,8 @@ byte.
 - `edger()`'s common dispersion could be found by the derivative too, as
   `deseq2()`'s are; it would then differ from edgeR's by edgeR's own
   tolerance (1e-5 of a parameter; 1e-9 in the results). **Recommended: leave.**
+  (Done, 2026-12-26: it differed between platforms by 5e-5. plans/edger.md, "The
+  maxima themselves".)
 - `R/` still calls R's `sum()` and `mean()` in some 600 places, whose last
   bit depends on the platform. They go as functions move into the core;
   `core_mean()` and the rest stand ready.

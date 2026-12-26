@@ -77,12 +77,17 @@ static const char *method_name (const char *id) {
 }
 
 void mi_ord_end (const mi_frame_t *f, mi_node *x, const char *from, const char *norm) {
-  static const char *const KIND[] = { "ord", NULL }, *const BASE[] = { "matrix", "array", NULL };
+  static const char *const KIND[] = { "ord", NULL };
+  mi_ord_end_as(f, x, KIND, from, norm);
+}
+
+void mi_ord_end_as (const mi_frame_t *f, mi_node *x, const char *const *kind, const char *from, const char *norm) {
+  static const char *const BASE[] = { "matrix", "array", NULL };
   const char    *plots[] = { "scatter", NULL, NULL };
   const mi_node *load = mi_node_attr(x, "loadings");
   if (load && load->n) plots[1] = "rank";
   if (norm && strcmp(norm, "none") == 0) norm = NULL;
-  mi_stamp_t s = { KIND, BASE, mi_title_of(method_name(mi_node_attr(x, "method")->v.s[0]), from), NULL, plots, norm };
+  mi_stamp_t s = { kind, BASE, mi_title_of(method_name(mi_node_attr(x, "method")->v.s[0]), from), NULL, plots, norm };
   mi_stamp(f, x, &s);
 }
 
@@ -250,6 +255,51 @@ static mi_node *run_pcoa (const mi_node *args) {
 //======================================================
 // nmds() and mds() (smacof_fit(), R/nmds.r).
 //======================================================
+
+// smacof_solve(): from PCoA's coordinates, or those given, in units of a power of 2
+// that brings the largest distance to (1/2, 1].
+void mi_smacof (const double *dm, int n, int k, mi_smacof_t *s) {
+  double mx = 0;
+  size_t len = (size_t) n * (size_t) (n - 1) / 2, N = (size_t) n * (size_t) k;
+  for (size_t p = 0; p < len; p++) if (dm[p] > mx) mx = dm[p];
+  int    e;
+  if (frexp(mx, &e) == 0.5) e--;
+  double scale = ldexp(1, -(e > 1023 ? 1023 : e < -1022 ? -1022 : e)), *init = doubles(N), *eig = doubles((size_t) k);
+  int    in_range = mx >= ldexp(1, -200) && mx <= ldexp(1, 200), steps, ok;
+  const double *from = dm;
+  if (s->init) memcpy(init, s->init, N * sizeof(double));
+  else {
+    if (!in_range) {
+      double *v = doubles(len);
+      for (size_t p = 0; p < len; p++) v[p] = dm[p] * scale;
+      from = v;
+    }
+    (void) pcoa_axes(from, n, k, s->cpus, init, eig, doubles((size_t) k), &steps, &ok);
+  }
+  if (in_range || s->init) for (size_t p = 0; p < N; p++) init[p] *= scale;
+
+  nmds_opts_t o = {
+    .n = n, .k = k, .dist = dm, .init = init, .m0 = 1, .tries = s->starts, .seed = s->seed, .maxit = s->maxit, .n_threads = s->cpus,
+    .primary = s->primary, .par_mem = 1024 * 1048576.0, .relax = s->relax, .metric = s->metric,
+    .check = 67108864, .par_min = 262144, .eps = s->tol, .dscale = scale };
+  int     n_sample, m = s->starts + 1;
+  double *sample = nmds_sample(dm, n, s->metric, &n_sample);
+  sort_values(sample, n_sample);
+  nmds_result_t r;
+  memset(&r, 0, sizeof(r));
+  r.points        = s->points;
+  r.stress_all    = doubles((size_t) m);
+  r.raw_all       = doubles((size_t) m);
+  r.iters_all     = (int *) mi_alloc((size_t) m, sizeof(int));
+  r.converged_all = (int *) mi_alloc((size_t) m, sizeof(int));
+  nmds_run(&o, sample, &r);
+  s->best      = r.best;
+  s->stress    = r.stress_all[r.best];
+  s->iters     = r.iters_all[r.best];
+  s->converged = r.converged_all[r.best];
+  s->n_best    = 0;
+  for (int j = 0; j < m; j++) s->n_best += r.stress_all[j] <= s->stress * (1 + 1e-3);
+}
 static mi_node *smacof (const mi_node *args, int metric) {
 
   mi_frame_t f;
@@ -281,42 +331,13 @@ static mi_node *smacof (const mi_node *args, int metric) {
     for (size_t p = 0; p < len; p++) if (d.dm[p] > mx) mx = d.dm[p];
     if (mx <= 0) mi_input_error("dm", NULL, "`dm` must have at least one distance greater than 0.");
 
-    // smacof_solve(): from PCoA's coordinates, in units of a power of 2 that
-    // brings the largest distance to (1/2, 1].
-    int    e;
-    if (frexp(mx, &e) == 0.5) e--;
-    double scale = ldexp(1, -(e > 1023 ? 1023 : e < -1022 ? -1022 : e)), *init = doubles((size_t) n * (size_t) k), *eig = doubles((size_t) k);
-    int    in_range = mx >= ldexp(1, -200) && mx <= ldexp(1, 200), steps, ok;
-    const double *from = d.dm;
-    if (!in_range) {
-      double *v = doubles(len);
-      for (size_t p = 0; p < len; p++) v[p] = d.dm[p] * scale;
-      from = v;
-    }
-    (void) pcoa_axes(from, n, k, f.cpus, init, eig, doubles((size_t) k), &steps, &ok);
-    if (in_range) for (size_t p = 0; p < (size_t) n * (size_t) k; p++) init[p] *= scale;
-
-    nmds_opts_t o = {
-      .n = n, .k = k, .dist = d.dm, .init = init, .m0 = 1, .tries = starts, .seed = f.seed, .maxit = maxit, .n_threads = f.cpus,
-      .primary = ties && strcmp(ties->v.s[0], "primary") == 0, .par_mem = 1024 * 1048576.0, .relax = 1, .metric = metric,
-      .check = 67108864, .par_min = 262144, .eps = tol, .dscale = scale };
-    int     n_sample, m = starts + 1;
-    double *sample = nmds_sample(d.dm, n, metric, &n_sample);
-    sort_values(sample, n_sample);
-    nmds_result_t r;
-    memset(&r, 0, sizeof(r));
-    r.points        = points;
-    r.stress_all    = doubles((size_t) m);
-    r.raw_all       = doubles((size_t) m);
-    r.iters_all     = (int *) mi_alloc((size_t) m, sizeof(int));
-    r.converged_all = (int *) mi_alloc((size_t) m, sizeof(int));
-    nmds_run(&o, sample, &r);
-    best      = r.best;
-    stress    = r.stress_all[best];
-    iters     = r.iters_all[best];
-    converged = r.converged_all[best];
-    n_best    = 0;
-    for (int s = 0; s < m; s++) n_best += r.stress_all[s] <= stress * (1 + 1e-3);
+    mi_smacof_t s = { starts, maxit, f.seed, f.cpus, metric, ties && strcmp(ties->v.s[0], "primary") == 0, 1, tol, NULL, points, 0, 0, 0, 0, 0 };
+    mi_smacof(d.dm, n, k, &s);
+    best      = s.best;
+    stress    = s.stress;
+    iters     = s.iters;
+    converged = s.converged;
+    n_best    = s.n_best;
     mi_ord_flip(points, n, k);
   }
 
@@ -798,7 +819,7 @@ mi_node *mi_test_new (const mi_frame_t *f, const mi_perm_test_t *t) {
 
 // id_frame(): a matrix as a data frame, its rows' names (or numbers) first, as
 // the column `id`.
-static mi_node *id_frame (const mi_node *m, const char *id) {
+mi_node *mi_id_frame (const mi_node *m, const char *id) {
   const mi_node *dim = mi_node_attr(m, "dim"), *dn = mi_node_attr(m, "dimnames");
   int n = mi_int_of(dim, 0), p = mi_int_of(dim, 1);
   const mi_node *rows = dn && dn->v.list[0]->type == MI_T_STRING ? dn->v.list[0] : NULL, *cols = dn && dn->v.list[1]->type == MI_T_STRING ? dn->v.list[1] : NULL;
@@ -839,7 +860,7 @@ static const mi_node *test_row (const mi_node *fit) {
 static const mi_node *ord_table (const mi_node *x, const char *part) {
 
   static const char *const FIT[] = { "stress", "kl_divergence", "r_squared", "adj_r_squared", "r2x", "r2y", "ss", "rv", "trace_stat", "p_value", "n_perm" };
-  if (strcmp(part, "scores") == 0) return id_frame(x, "sample");
+  if (strcmp(part, "scores") == 0) return mi_id_frame(x, "sample");
 
   if (strcmp(part, "axes") == 0) {
     int            k   = mi_int_of(mi_node_attr(x, "dim"), 1);
@@ -873,15 +894,18 @@ static const mi_node *ord_table (const mi_node *x, const char *part) {
   int load = strcmp(part, "loadings") == 0;
   if (!load && strcmp(part, "biplot") != 0) return NULL;
   const mi_node *m = mi_node_attr(x, part);
-  return m && mi_node_attr(m, "dim") && mi_int_of(mi_node_attr(m, "dim"), 0) > 0 ? id_frame(m, load ? "feature" : "variable") : NULL;
+  return m && mi_node_attr(m, "dim") && mi_int_of(mi_node_attr(m, "dim"), 0) > 0 ? mi_id_frame(m, load ? "feature" : "variable") : NULL;
 }
 
 const mi_node *mi_result_table (const mi_node *fit, const char *part) {
 
   const mi_node *kind = mi_node_get(mi_node_attr(fit, ".mieco"), "kind");
   const char    *own  = kind->v.s[0];
-  if (strcmp(own, "ord") == 0)        return ord_table(fit, part);
-  if (strcmp(own, "ord_biplot") == 0) return id_frame(fit, "feature");
+  if (strcmp(kind->v.s[kind->n - 1], "ord") == 0) return ord_table(fit, part);
+  if (strcmp(own, "ord_biplot") == 0) return mi_id_frame(fit, "feature");
+
+  if (strcmp(own, "source") == 0) return mi_source_table(fit, part);
+  if (strcmp(own, "random_forest") == 0) return mi_forest_table(fit, part);
 
   // coinertia(): its RV test, or its RV alone (split_rv_row()).
   if (strcmp(own, "coinertia") == 0) {
@@ -899,7 +923,7 @@ const mi_node *mi_result_table (const mi_node *fit, const char *part) {
       mi_df_add(row, "n_samples", mi_int(mi_node_get(fit, "n")->v.i[0]));
       return row;
     }
-    return !v ? NULL : mi_node_inherits(v, "data.frame") ? v : id_frame(v, strstr(part, "scores") ? "sample" : "feature");
+    return !v ? NULL : mi_node_inherits(v, "data.frame") ? v : mi_id_frame(v, strstr(part, "scores") ? "sample" : "feature");
   }
 
   if (strcmp(own, "dysbiosis_score") == 0) return strcmp(part, "samples") == 0 ? mi_dysbiosis_table(fit) : NULL;

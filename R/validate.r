@@ -691,6 +691,15 @@ validate_times <- function (env = parent.frame()) {
 }
 
 
+# The most that a number which sizes memory may be, checked before anything is
+# allocated: Linux refuses what is too large, Windows grants it and dies.
+# Returns `x`.
+at_most <- function (x, arg, most = 1e6) {
+  if (x > most) stop_input('`', arg, '` must be at most ', format(most, big.mark = ',', scientific = FALSE), '.', arg = arg)
+  x
+}
+
+
 validate_tree <- function (env = parent.frame()) {
   tryCatch(
     with(env, {

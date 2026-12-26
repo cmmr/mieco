@@ -613,7 +613,7 @@ static void none_empty (const mi_frame_t *f, const double *totals) {
                         mi_whose(at, m, mi_table_names(&f->counts, f->margin)));
 }
 
-// qmp_input() and qmp_load(): each sample's load.
+// qmp_input(): each sample's load.
 static const double *read_load (mi_frame_t *f, int rare) {
 
   mi_check_arg(f, "counts");
@@ -622,7 +622,10 @@ static const double *read_load (mi_frame_t *f, int rare) {
   mi_check_arg(f, "margin");
   mi_check_arg(f, "cpus");
   mi_check_values(f, MI_V_NUMERIC | MI_V_FINITE | MI_V_NONNEG);
+  return mi_load_read(f);
+}
 
+const double *mi_load_read (const mi_frame_t *f) {
   const mi_node *load = mi_frame_value(f, "load");
   if (!load || load->type == MI_T_NULL) mi_input_error("load", NULL, "`load` is required: one value per sample, or a column name of `data`.");
   const mi_node *v   = mi_values_of(f, "load", "`data` must be a data.frame.");

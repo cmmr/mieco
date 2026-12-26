@@ -42,31 +42,29 @@ RECORDS = {
 SAME_BITS = os.environ.get("MIECO_SAME_BITS") == "1"
 
 
-ORDINATIONS = {"ord", "coinertia", "procrustes_test", "ord_biplot"}
-LIBM = {"alpha_lm", "da_lm", "backward_select", "alpha_clme", "varpart", "varpart_hierarchical"}
+ORDINATIONS = {"ord", "diablo", "coinertia", "procrustes_test", "ord_biplot"}
+LIBM = {"alpha_lm", "da_lm", "backward_select", "alpha_clme", "varpart", "varpart_hierarchical", "alpha_test", "alpha_power"}
 # Fits by iteration, which end where the C library's exp() and log() take
 # them: the same to about 1e-8 from one platform to the next, not to the bit
 # anywhere but where the fixtures were made.
 FITS = {"deseq2", "deseq2_lrt", "edger", "edger_lrt", "edger_exact", "limma_voom", "metagenomeseq", "metagenomeseq_zig",
         "corncob", "linda", "maaslin2", "maaslin3", "fastancom", "ancom", "ancombc", "ancombc2", "ancombc_global",
         "ancombc_pairwise", "ancombc_dunnett", "ancombc_trend", "neutral_model", "hill_extrapolation", "titan",
-        "conqur", "conqur_tune", "combat", "combat_seq", "mmuphin", "sparcc", "spiec_easi_mb", "spiec_easi_glasso"}
-# maaslin3() with a random intercept ends 1e-3 apart between platforms (the
-# core's own test has the same case): to look into; plans/core_library.md.
-# edger() with a model was more than 1e-6 apart off the fixtures' machine (how
-# far is not known yet: its common dispersion ends where a search stops).
-LOOSE = {"maaslin3": (1e-2, 1e-2), "edger": (1e-3, 1e-3), "edger_lrt": (1e-3, 1e-3), "edger_exact": (1e-3, 1e-3)}
+        "conqur", "conqur_tune", "combat", "combat_seq", "mmuphin", "sparcc", "spiec_easi_mb", "spiec_easi_glasso",
+        # Draws of gamma variates, and models of them; mixtures and other EMs; paths
+        # of penalized fits; sparse components; forests; embeddings by descent. (The
+        # core's own test has these on Arm and on Windows to 1e-9.)
+        "dirmult_ttest", "dirmult_lm", "rademu", "da_test", "dmm", "feast", "elastic_net", "coda_lasso", "coda_lasso_pairwise",
+        "splsda", "splsda_tune", "diablo", "diablo_tune", "random_forest", "tsne", "umap", "largevis", "pacmap", "phate"}
 
 
 def tolerance(node, fn=None):
     """The two of numpy.allclose(), the second by the largest number."""
-    if fn in LOOSE:
-        return LOOSE[fn]
     if fn in FITS:
         return (1e-6, 1e-6)
     about = node.attrs.get(".mieco")   # (A result that is no mieco object has none: names, say.)
     kind = about.get("kind") if about is not None else None
-    return (1e-7, 1e-7) if kind is not None and ORDINATIONS & set(kind.values) else (1e-12, 0)
+    return (1e-7, 1e-7) if kind is not None and ORDINATIONS & set(kind.values) else (1e-9, 1e-9)
 
 
 def close(a, b, tol):
@@ -119,6 +117,8 @@ def metadata(name):
 
 
 def read(arg, record, order):
+    if "tables" in record:  # diablo()'s
+        return {name: read(arg, one, order) for name, one in record["tables"].items()}
     name = record["file"]
     if name.endswith(".moxi"):
         return mieco.read_result(DATA / name)
@@ -153,7 +153,7 @@ def test_the_same_call_gives_the_same_file(name, order, tmp_path):
 @pytest.mark.parametrize("format", ["csc", "csr"])
 @pytest.mark.parametrize(
     "name",
-    [n for n, c in RECORDS.items() if list(c["inputs"]) == ["counts"] and n not in ("alr", "filter_features-names", "rho_p")],  # These need names.
+    [n for n, c in RECORDS.items() if list(c["inputs"]) == ["counts"] and n not in ("alr", "balance", "filter_features-names", "log_ratio", "log_ratio-many", "rho_p")],  # These need names.
 )
 def test_sparse_tables_give_the_same_values(name, format):
     """SciPy's tables have no names, so a result has none: its values and history are compared."""

@@ -151,7 +151,7 @@ jobs:
 
   # The source package as CRAN would get it (.Rbuildignore as it is, the
   # vignettes built; data-raw/cran_tarball.sh makes it for a release too):
-  # CRAN asks for less than 5 MB. Fails above that, and says where the bytes
+  # CRAN asks for at most 10 MB. Fails above that, warns above 8, and says where the bytes
   # are.
   tarball:
     runs-on: ubuntu-latest
@@ -175,7 +175,7 @@ jobs:
       - name: Build and measure
         run: |
           mkdir out
-          if ! sh data-raw/cran_tarball.sh out; then echo "::error::No CRAN tarball under 5,000,000 bytes"; exit 1; fi
+          if ! sh data-raw/cran_tarball.sh out; then echo "::error::No CRAN tarball under 10,000,000 bytes"; exit 1; fi
           bytes=$(wc -c < out/mieco_*.tar.gz)
-          if [ "$bytes" -gt 4800000 ]; then echo "::warning::The CRAN tarball is $bytes bytes: 5,000,000 is the limit kept here"; fi
+          if [ "$bytes" -gt 8000000 ]; then echo "::warning::The CRAN tarball is $bytes bytes: 10,000,000 is CRAN's limit"; fi
         shell: bash

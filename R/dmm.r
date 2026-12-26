@@ -246,7 +246,7 @@ dmm_core <- function (
       name_list(samples[tot <= 0]), '.' )
 
   n_types   <- dmm_n_types(n_types, n, default_k)
-  n_starts  <- dmm_count(n_starts,  'n_starts')
+  n_starts  <- at_most(dmm_count(n_starts, 'n_starts'), 'n_starts')
   max_iters <- dmm_count(max_iters, 'max_iters')
   validate_seed()
   if (!is.numeric(tol) || length(tol) != 1 || !is.finite(tol) || tol < 0)
@@ -319,7 +319,7 @@ dmm_core <- function (
   dimnames(alpha) <- list(labs, features)
   dimnames(post)  <- list(samples, labs)
 
-  A        <- rowSums(alpha)
+  A        <- core_row_sums(alpha)
   profiles <- alpha / A
   assign   <- max.col(post, ties.method = 'first')
   type     <- factor(assign, levels = seq_len(K), labels = labs)
@@ -353,10 +353,7 @@ dmm_n_types <- function (n_types, n, default = FALSE) {
     return (say_auto('n_types', seq_len(k), sprintf(
       'n_types = 1 to %d%s.', k, if (k < 7L) sprintf(': there are %d samples', n) else '' )))
   }
-  if (!is.numeric(n_types) || length(n_types) == 0 || anyNA(n_types) ||
-      any(n_types %% 1 != 0))
-    stop_input('`n_types` must be whole numbers.', arg = 'n_types')
-  n_types <- sort(unique(as.integer(n_types)))
+  n_types <- types_numbers(n_types)
   if (any(n_types < 1) || any(n_types > n))
     stop_input('`n_types` must be between 1 and ', n, ' (the number of samples).', arg = 'n_types')
   n_types

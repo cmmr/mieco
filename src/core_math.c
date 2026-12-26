@@ -21,7 +21,7 @@ static const struct { const char *name; fn1_t f; } FN1[] = {
   { "lgamma", mi_lgammafn }, { "digamma", mi_digamma }, { "trigamma", mi_trigamma } };
 
 static const struct { const char *name; fn2_t f; } FN2[] = {
-  { "choose", mi_choose }, { "lchoose", mi_lchoose } };
+  { "choose", mi_choose }, { "lchoose", mi_lchoose }, { "pow", pow } };   // (pow(): the C library's, as the core calls it.)
 
 static const struct { const char *name; fn2f_t f; } FN2F[] = {
   { "pt",     mi_pt     }, { "qt",     mi_qt     },

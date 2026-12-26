@@ -47,6 +47,7 @@ extern SEXP C_comp_bar_segments(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, 
 extern SEXP C_core_ancombc_kappa(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_core_linalg(SEXP, SEXP);
 extern SEXP C_core_math(SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_search_as_reference(SEXP);
 extern SEXP C_core_p_adjust(SEXP, SEXP, SEXP);
 extern SEXP C_core_sort(SEXP);
 extern SEXP C_core_fprec(SEXP, SEXP);
@@ -296,6 +297,7 @@ extern SEXP C_tsne_run(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_pacmap_layout(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_pacmap_pairs(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_phate(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_phate_embed(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_largevis_sgd(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_umap_ab(SEXP, SEXP);
 extern SEXP C_umap_graph(SEXP, SEXP, SEXP, SEXP, SEXP);
@@ -351,6 +353,7 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_core_ancombc_kappa", (DL_FUNC) &C_core_ancombc_kappa, 4},
   {"C_core_linalg", (DL_FUNC) &C_core_linalg, 2},
   {"C_core_math", (DL_FUNC) &C_core_math, 4},
+  {"C_search_as_reference", (DL_FUNC) &C_search_as_reference, 1},
   {"C_core_p_adjust", (DL_FUNC) &C_core_p_adjust, 3},
   {"C_core_sort", (DL_FUNC) &C_core_sort, 1},
   {"C_core_fprec", (DL_FUNC) &C_core_fprec, 2},
@@ -600,6 +603,7 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_pacmap_layout", (DL_FUNC) &C_pacmap_layout, 5},
   {"C_pacmap_pairs",  (DL_FUNC) &C_pacmap_pairs,  6},
   {"C_phate",         (DL_FUNC) &C_phate,         8},
+  {"C_phate_embed",   (DL_FUNC) &C_phate_embed,   4},
   {"C_largevis_sgd",  (DL_FUNC) &C_largevis_sgd,  6},
   {"C_umap_ab",       (DL_FUNC) &C_umap_ab,       2},
   {"C_umap_graph",    (DL_FUNC) &C_umap_graph,    5},

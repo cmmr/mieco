@@ -841,10 +841,19 @@ schema_returns <- function (fn) {
     plots         = if (length(plots)) as.character(plots),
     plots_depend  = if (isTRUE(ret[['plots_depend']])) TRUE,
     as_data_frame = 'data.frame' %in% cls || !is.null(mieco_method('as_data_frame', fake)),
-    parts         = FN_PARTS[[fn]] %||% (if (length(kind_parts(kind))) kind_parts(kind)),
+    parts         = schema_parts(fn, FN_PARTS[[fn]] %||% (if (length(kind_parts(kind))) kind_parts(kind))),
     predict       = !is.null(mieco_method('predict', fake)),
     figure        = if (startsWith(fn, 'plot_')) TRUE )
   out[!vapply(out, is.null, logical(1))]
+}
+
+# ... and of a function that takes `split` (or a split result), the levels, beside a
+# name for its own table when it has no other.
+schema_parts <- function (fn, parts) {
+  spec <- SPLIT_FNS[[fn]]
+  if (!isTRUE(spec$follows) && !'split' %in% names(formals(schema_fun(fn)))) return (parts)
+  if (is.null(FN_RETURNS[[fn]]$kind)) return (parts)
+  c(parts, setdiff(spec$main, parts), 'levels')
 }
 
 #------------------------------------------------------------------------------
@@ -968,7 +977,8 @@ schema_wrapper <- function (fn) {
 #'   result made of several tables, the tables `as.data.frame(x, part = )`
 #'   gives, the default first (see [as.data.frame.mieco()]): those that
 #'   the function's results can have, of which one may lack some
-#'   (`"pairwise"` without `pairwise = TRUE`). Where `plots_depend` is
+#'   (`"pairwise"` without `pairwise = TRUE`; `"levels"`, and the name of a
+#'   function's only table, without `split`). Where `plots_depend` is
 #'   `TRUE`, the function chooses a result's plots, and their order, from
 #'   what it holds: `plots` lists every one it can have, and the result's
 #'   own `attr(x, ".mieco")$plots` the ones it has, the default first. A
@@ -1661,6 +1671,14 @@ schema_type <- function (name, type, spec, value, args, info) {
     },
 
     levels = {
+      # A `contrast` with a formula: of the first of its categorical variables that has
+      # both levels, as the functions read it.
+      if (name == 'contrast' && !is.null(vars <- contrast_variables(spec, args, cols))) {
+        if (!is.atomic(value) || anyNA(value)) bad('must be levels of a variable of ', msg_arg('formula'), '.')
+        if (!length(vars) || any(vapply(vars, function (v) all(as.character(value) %in% cols[[v]]$levels), NA))) return (value)
+        bad('must be levels of one categorical variable of ', msg_arg('formula'), ' (',
+            paste0(vapply(vars, function (v) paste0('"', v, '": ', paste(cols[[v]]$levels, collapse = ', ')), ''), collapse = '; '), '), not ', paste(value, collapse = ', '), '.')
+      }
       of  <- levels_column(spec, args, cols)
       lev <- of$levels
       if (!is.atomic(value) || anyNA(value)) bad('must be values of ', msg_arg(of$arg), '.')
@@ -1732,6 +1750,19 @@ levels_column <- function (spec, args, cols) {
   if (!is.character(col) || length(col) != 1L || is.na(col)) return (list(arg = arg))
   k <- cols[[col]]
   list(arg = arg, column = col, levels = k$levels, n = if (length(k$levels)) length(k$levels) else k$n_distinct)
+}
+
+# The categorical variables that a formula has as terms of their own, where neither
+# `groups` nor `term` says which one an argument of type `levels` is about: names, none
+# when the data don't say. NULL when one of them does, or there is no formula.
+contrast_variables <- function (spec, args, cols) {
+  if (spec$of != 'groups' || !is.null(args[['groups']]) || !is.null(args[['term']]) || is.null(args[['formula']])) return (NULL)
+  f    <- args[['formula']]
+  vars <- if (is.list(f)) as.character(unlist(f$terms)) else {
+    m <- formula_model_or_null(f, NULL)
+    vapply(m$labels[m$labels %in% vapply(m$columns, name_code, '')], label_name, '', USE.NAMES = FALSE)
+  }
+  Filter(function (v) length(cols[[v]]$levels) > 0L, vars)
 }
 
 # The first term of a formula (or its string, or a model's parts), when it

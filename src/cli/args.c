@@ -6,6 +6,7 @@
 // (R/cli.r).
 
 #include "cli.h"
+#include "frame_data.h"   // mi_word()
 
 
 //======================================================
@@ -117,38 +118,74 @@ static mi_json_t *file_input (const char *path) {
 
 static mi_json_t *copy_object (const mi_json_t *x);
 
+static mi_json_t *file_of (const char *arg, const char *const *words, int n) {
+  (void) arg;
+  (void) n;
+  return file_input(words[0]);
+}
+
+// The columns of a set, always several values.
+static mi_json_t *set_of (const char *arg, const char *const *words, int n) {
+  mi_json_t *out = mi_json_new(MI_J_ARRAY);
+  (void) arg;
+  for (int k = 0; k < n; k++) mi_json_add(out, mi_json_str(words[k]));
+  return out;
+}
+
+static mi_json_t *values_of (const char *arg, const char *const *words, int n) {
+  (void) arg;
+  return cli_untyped(words, n);
+}
+
 static void give_words (const cli_param_t *p, const char **words, int n, mi_json_t *inputs, mi_json_t *args) {
 
   const char *name = p->name;
+  int         form = cli_file_form(p);
   mi_json_drop(inputs, name);
   mi_json_drop(args,   name);
   if (!n) {
-    if (p->type != P_LOGICAL && !p->or_logical) mi_input_error(name, NULL, "--%s needs a value.", name);
+    if (!(cli_types(p) & BIT(P_LOGICAL))) mi_input_error(name, NULL, "--%s needs a value.", name);
     mi_json_set(args, name, mi_json_lgl(1));
+    return;
   }
-  else if (IS_FILE(p)) {
-    // Several files are several tables, by name, which no function here takes.
-    for (int k = 0; k < n && n > 1; k++) {
-      size_t eq = strcspn(words[k], "=");
-      if (!eq || !words[k][eq] || !words[k][eq + 1])
-        mi_input_error(name, NULL, "--%s takes named values, as in \"%s a=... b=...\": \"%s\" has no name.", name, name, words[k]);
-    }
-    if (n > 1) mi_input_error(name, NULL, "--%s takes one file, not %d tables.", name, n);
-    mi_json_set(inputs, name, file_input(*words[0] == '@' ? words[0] + 1 : words[0]));
+
+  // Several files are several tables, by name.
+  if (form == FORM_TABLES || (form == FORM_PATH && n > 1)) {
+    mi_json_t *tables = mi_json_new(MI_J_OBJECT), *in = mi_json_new(MI_J_OBJECT);
+    cli_named(name, words, n, 1, tables, file_of);
+    mi_json_set(in, "tables", tables);
+    mi_json_set(inputs, name, in);
+    return;
   }
-  else {
-    // A file where other values can be: "@file". A value that starts with "@"
-    // is written "@@".
+  if (form == FORM_PATH) { mi_json_set(inputs, name, file_input(*words[0] == '@' ? words[0] + 1 : words[0])); return; }
+
+  // A file where other values can be: "@file". A value that starts with "@"
+  // is written "@@".
+  // (An R object that may be other values too, a lineage for each feature or true:
+  // one word is its file.)
+  if (form == FORM_AT && p->type <= P_OBJECT && n == 1 && *words[0] != '@' && !cli_same(words[0], "true") && !cli_same(words[0], "false")) {
+    mi_json_set(inputs, name, file_input(words[0]));
+    return;
+  }
+  if (form == FORM_AT) {
     int file = 0;
-    for (int k = 0; k < n && p->type == P_SAMPLES; k++) file |= words[k][0] == '@' && words[k][1] != '@';
+    for (int k = 0; k < n; k++) file |= words[k][0] == '@' && words[k][1] != '@';
     if (file) {
       if (n > 1) mi_input_error(name, NULL, "--%s takes one file, or other values, not both.", name);
       mi_json_set(inputs, name, file_input(words[0] + 1));
       return;
     }
-    for (int k = 0; k < n && p->type == P_SAMPLES; k++) if (words[k][0] == '@') words[k]++;
-    mi_json_set(args, name, cli_typed(p, words, n));
+    for (int k = 0; k < n; k++) if (words[k][0] == '@') words[k]++;
   }
+
+  int named = 0;
+  for (int k = 0; k < n; k++) named |= strchr(words[k], '=') != NULL;
+  if (p->type == P_COLUMN_SETS || (p->type == P_LIST && named)) {
+    mi_json_t *all = mi_json_new(MI_J_OBJECT);
+    cli_named(name, words, n, 0, all, p->type == P_LIST ? values_of : set_of);
+    mi_json_set(args, name, all);
+  }
+  else mi_json_set(args, name, p->type == P_LIST ? cli_untyped(words, n) : cli_typed(p, words, n));
 }
 
 // The words of a flag that can be given more than once, together.
@@ -160,7 +197,7 @@ static mi_json_t *all_of (const cli_flag_t *flags, int n, const char *name) {
 }
 
 // The types of the metadata's columns, for each such table of the call.
-static void give_types (const cli_fn_t *fn, const cli_flag_t *flags, int n, mi_json_t *inputs) {
+static void give_types (const cli_specs_t *specs, const cli_flag_t *flags, int n, mi_json_t *inputs) {
 
   static const char *const TYPES[] = { "categorical", "numeric", "levels", "missing" };
   mi_json_t *types = mi_json_new(MI_J_OBJECT);
@@ -183,8 +220,8 @@ static void give_types (const cli_fn_t *fn, const cli_flag_t *flags, int n, mi_j
 
   int found = 0;
   for (size_t k = 0; k < inputs->n; k++) {
-    const cli_param_t *p = cli_param(fn, inputs->key[k]);
-    if (!p || p->type != P_METADATA) continue;
+    const cli_param_t *p = cli_param(specs, inputs->key[k]);
+    if (!p || !(cli_wants(p) & (BIT(P_METADATA) | BIT(P_TABLE)))) continue;
     mi_json_t *own = copy_object(&inputs->v.item[k]);
     for (size_t t = 0; t < types->n; t++) mi_json_set(own, types->key[t], &types->v.item[t]);
     inputs->v.item[k] = *own;
@@ -195,14 +232,20 @@ static void give_types (const cli_fn_t *fn, const cli_flag_t *flags, int n, mi_j
 
 // The members of `x` in the order of the function's arguments, those that are
 // none of its last.
-static mi_json_t *in_order (const cli_fn_t *fn, const mi_json_t *x) {
+static mi_json_t *in_order (const cli_specs_t *specs, const mi_json_t *x) {
   mi_json_t *out = mi_json_new(MI_J_OBJECT);
-  for (int p = 0; p < fn->n_params; p++) {
-    const mi_json_t *v = mi_json_get(x, CLI_PARAMS[fn->params[p]].name);
-    if (v) mi_json_set(out, CLI_PARAMS[fn->params[p]].name, v);
+  for (int p = 0; p < specs->n; p++) {
+    const mi_json_t *v = mi_json_get(x, specs->param[p]->name);
+    if (v) mi_json_set(out, specs->param[p]->name, v);
   }
-  for (size_t k = 0; k < x->n; k++) if (cli_param_at(fn, x->key[k]) < 0) mi_json_set(out, x->key[k], &x->v.item[k]);
+  for (size_t k = 0; k < x->n; k++) if (cli_param_at(specs, x->key[k]) < 0) mi_json_set(out, x->key[k], &x->v.item[k]);
   return out;
+}
+
+// Whether any argument takes a table whose samples may be on either side.
+int cli_any_sided (const cli_specs_t *specs) {
+  for (int k = 0; k < specs->n; k++) if (cli_sided(specs->param[k])) return 1;
+  return 0;
 }
 
 static mi_json_t *copy_object (const mi_json_t *x) {
@@ -225,10 +268,101 @@ MI_NORET void cli_no_margin (const char *where) {
 //======================================================
 // What a command asks for: cli_job().
 //======================================================
-void cli_job (const cli_fn_t *fn, const cli_flag_t *flags, int n, const mi_json_t *record, cli_job_t *job) {
+
+// The words of all the flags called `name`, without those before `from`; *n of them.
+static const char **words_of (const cli_flag_t *flags, int n, const char *name, int *n_words) {
+  int m = 0;
+  for (int k = 0; k < n; k++) if (strcmp(flags[k].name, name) == 0) m += flags[k].n;
+  const char **words = (const char **) mi_alloc((size_t) m + 1, sizeof(char *));
+  m = 0;
+  for (int k = 0; k < n; k++) if (strcmp(flags[k].name, name) == 0)
+    for (int j = 0; j < flags[k].n; j++) words[m++] = flags[k].values[j];
+  *n_words = m;
+  return words;
+}
+
+// The value of a flag that is a number, or `other`.
+static double number_of (const cli_flag_t *flags, int n, const char *name, double other, double least) {
+  const char *v = value_of(flags, n, name);
+  if (!v) return other;
+  double x = cli_is_number(v) ? cli_number(v) : NAN;
+  if (!mi_isfinite(x) || x < least) {
+    char s[MI_NUMBER_LEN];
+    mi_number_text(least, s);
+    mi_input_error(NULL, NULL, "--%s must be a number of at least %s, not \"%s\".", name, s, v);
+  }
+  return x;
+}
+
+// The figure that --plot and its flags ask for.
+static void give_plot (cli_job_t *job, const cli_flag_t *flags, int n) {
+  const char *file = value_of(flags, n, "plot"), *fn = job->specs->fn->name, *plots = job->specs->fn->plots;
+  if (!file) {
+    for (int k = 0; k < n; k++)
+      if (is_plot(flags[k].name)) mi_input_error(NULL, NULL, "--%s needs --plot, the file of the figure.", flags[k].name);
+    return;
+  }
+  if (strcmp(file, "-") == 0) mi_input_error(NULL, NULL, "--plot must be a file: a figure can't go to the standard output.");
+  const char *format = value_of(flags, n, "plot.format"), *type = value_of(flags, n, "plot.type");
+  if (!format) {
+    const char *base = file;
+    for (const char *s = file; *s; s++) if (*s == '/') base = s + 1;
+    format = strrchr(base, '.') ? strrchr(base, '.') + 1 : base;
+  }
+  if (!cli_same(format, "svg") && !cli_same(format, "pdf") && !cli_same(format, "png"))
+    mi_input_error(NULL, NULL, "--plot: a figure is an SVG, PDF or PNG file: end its name in .svg, .pdf or .png, or give --plot.format.");
+  if (!plots) mi_input_error(NULL, NULL, "--plot: a result of %s() has no plot.", fn);
+  if (type && !cli_among(type, plots))
+    mi_input_error(NULL, NULL, "--plot.type: a result of %s() has the plots %s, not \"%s\".", fn, cli_listed(plots), type);
+  job->plot.file   = file;
+  job->plot.type   = type;
+  job->plot.width  = number_of(flags, n, "plot.width",  7, 0.1);
+  job->plot.height = number_of(flags, n, "plot.height", 7, 0.1);
+  number_of(flags, n, "plot.dpi", 150, 1);
+  // What this program can't draw is known before the work starts.
+  if (!cli_draws(job->specs->fn, type))
+    mi_not_native("plot", "--plot: this program, which needs no R, doesn't draw the plot \"%s\" of %s() yet: " USE_R ", also from a file that --result writes.",
+                  type ? type : mi_word(plots, 0), fn);
+  if (!cli_same(format, "svg"))
+    mi_not_native("plot", "--plot: this program, which needs no R, writes figures as SVG alone: name an .svg file; or " USE_R ".");
+
+  job->plot.flags = (cli_flag_t *) mi_alloc((size_t) n + 1, sizeof(cli_flag_t));
+  for (int k = 0; k < n; k++) {
+    if (own_flag(flags[k].name) >= 0 || !is_plot(flags[k].name)) continue;
+    int before = 0;
+    for (int j = 0; j < job->plot.n_flags; j++) before |= strcmp(job->plot.flags[j].name, flags[k].name + 5) == 0;
+    if (before) continue;
+    cli_flag_t *f = &job->plot.flags[job->plot.n_flags++];
+    f->name   = flags[k].name + 5;
+    f->values = words_of(flags, n, flags[k].name, &f->n);
+    if (!cli_plot_has(job->specs->fn, type, f->name))
+      mi_input_error(f->name, NULL, "--plot.%s: the %s of a result of %s() %s no such argument.", f->name,
+                     type ? mi_text("plot \"%s\"", type) : "plots", fn, type ? "has" : "have");
+  }
+}
+
+// The words of the function's arguments, in the record's `inputs` and `args`.
+void cli_give (const cli_specs_t *specs, const cli_flag_t *flags, int n, mi_json_t *inputs, mi_json_t *args) {
+  for (int k = 0; k < n; k++) {
+    int before = 0, m;
+    for (int j = 0; j < k; j++) before |= strcmp(flags[j].name, flags[k].name) == 0;
+    if (before) continue;
+    const cli_param_t *p = cli_param(specs, flags[k].name);
+    if (!p && strcmp(flags[k].name, "margin") == 0 && cli_any_sided(specs)) cli_no_margin("--margin: ");
+    if (!p) {
+      const char *names[MAX_PARAMS];
+      for (int j = 0; j < specs->n; j++) names[j] = specs->param[j]->name;
+      mi_input_error(flags[k].name, NULL, "%s() has no argument --%s%s", specs->fn->name, flags[k].name,
+                     cli_near(flags[k].name, names, specs->n, 1, "--", mi_text(": see `mieco %s --help`.", specs->fn->name)));
+    }
+    const char **words = words_of(flags, n, flags[k].name, &m);
+    give_words(p, words, m, inputs, args);
+  }
+}
+
+void cli_job (const cli_fn_t *fn, const cli_specs_t *specs, const cli_flag_t *flags, int n, const mi_json_t *record, cli_job_t *job) {
 
   memset(job, 0, sizeof(*job));
-  job->fn = fn;
 
   for (int k = 0; k < n; k++) {
     int o = own_flag(flags[k].name), least, times = 0;
@@ -248,68 +382,80 @@ void cli_job (const cli_fn_t *fn, const cli_flag_t *flags, int n, const mi_json_
   if (said && strcmp(said, "text") != 0 && strcmp(said, "json") != 0)
     mi_input_error(NULL, NULL, "--messages must be \"text\" or \"json\", not \"%s\".", said);
 
-  // The function's arguments: those of a flag given twice, together.
-  cli.fn = fn;
-  mi_json_t *inputs = copy_object(mi_json_get(record, "inputs")), *args = copy_object(mi_json_get(record, "args"));
-  for (int k = 0; k < n; k++) {
-    if (own_flag(flags[k].name) >= 0 || is_plot(flags[k].name)) continue;
-    int m = 0, before = 0;
-    for (int j = 0; j < n; j++) if (strcmp(flags[j].name, flags[k].name) == 0) { m += flags[j].n; before |= j < k; }
-    if (before) continue;
-    const cli_param_t *p = cli_param(fn, flags[k].name);
-    if (!p && strcmp(flags[k].name, "margin") == 0 && cli_param(fn, "counts")) cli_no_margin("--margin: ");
-    if (!p) {
-      const char *names[MAX_PARAMS];
-      for (int j = 0; j < fn->n_params; j++) names[j] = CLI_PARAMS[fn->params[j]].name;
-      mi_input_error(flags[k].name, NULL, "%s() has no argument --%s%s", fn->name, flags[k].name,
-                     cli_near(flags[k].name, names, fn->n_params, 1, "--", mi_text(": see `mieco %s --help`.", fn->name)));
-    }
-    const char **words = (const char **) mi_alloc((size_t) m + 1, sizeof(const char *));
-    m = 0;
-    for (int j = 0; j < n; j++) if (strcmp(flags[j].name, flags[k].name) == 0)
-      for (int i = 0; i < flags[j].n; i++) words[m++] = flags[j].values[i];
-    give_words(p, words, m, inputs, args);
+  // The function's arguments, and those of the method that it is to run.
+  mi_json_t  *inputs = copy_object(mi_json_get(record, "inputs")), *args = copy_object(mi_json_get(record, "args"));
+  const char *chosen = NULL;
+  if (fn->selector) {
+    const mi_json_t *was = mi_json_get(args, fn->selector);
+    chosen = value_of(flags, n, fn->selector);
+    if (!chosen && was && was->type == MI_J_STRING) chosen = was->v.s;
   }
+  if (!specs) specs = cli_specs(fn, chosen);
+  job->specs = specs;
+  cli.specs  = *specs;
+  cli_flag_t *mine   = (cli_flag_t *) mi_alloc((size_t) n + 1, sizeof(cli_flag_t));
+  int         n_mine = 0;
+  for (int k = 0; k < n; k++) if (own_flag(flags[k].name) < 0 && !is_plot(flags[k].name)) mine[n_mine++] = flags[k];
+  cli_give(specs, mine, n_mine, inputs, args);
   for (int k = 0; k < n; k++) {
     if (strcmp(flags[k].name, "null") != 0) continue;
     for (int j = 0; j < flags[k].n; j++) {
       char *name = (char *) mi_text("%s", flags[k].values[j]);
       for (char *c = name; *c; c++) if (*c == '-') *c = '_';
-      if (!cli_param(fn, name)) mi_input_error(NULL, NULL, "--null: %s() has no argument \"%s\".", fn->name, name);
+      if (!cli_param(specs, name)) mi_input_error(NULL, NULL, "--null: %s() has no argument \"%s\".", fn->name, name);
       mi_json_drop(inputs, name);
       mi_json_set(args, name, mi_json_new(MI_J_NULL));
     }
   }
 
   // How files are read.
-  give_types(fn, flags, n, inputs);
+  give_types(specs, flags, n, inputs);
   const cli_flag_t *under = flag_of(flags, n, "tree.underscores");
   if (under) {
-    int yes = !under->n || cli_same(under->values[0], "true");
+    int yes = !under->n || cli_same(under->values[0], "true"), found = 0;
     if (!yes && !cli_same(under->values[0], "false")) mi_input_error(NULL, NULL, "--tree.underscores must be true or false.");
-    mi_json_t *tree = mi_json_get(inputs, "tree");
-    if (!tree) mi_input_error(NULL, NULL, "--tree.underscores needs a tree.");
-    mi_json_t *own = copy_object(tree);
-    mi_json_set(own, "underscores", mi_json_lgl(yes));
-    mi_json_set(inputs, "tree", own);
+    for (size_t k = 0; k < inputs->n; k++) {
+      const cli_param_t *p = cli_param(specs, inputs->key[k]);
+      if (!p || !(cli_wants(p) & BIT(P_TREE))) continue;
+      mi_json_t *own = copy_object(&inputs->v.item[k]);
+      mi_json_set(own, "underscores", mi_json_lgl(yes));
+      inputs->v.item[k] = *own;
+      found = 1;
+    }
+    if (!found) mi_input_error(NULL, NULL, "--tree.underscores needs a tree.");
   }
 
-  // Where the samples are, in the table of counts.
+  // Where the samples are, for every table of counts.
   if (side) {
-    mi_json_t *counts = mi_json_get(inputs, "counts");
-    if (!cli_param(fn, "counts")) mi_input_error("samples", NULL, "--samples: %s() takes no table of counts.", fn->name);
-    if (!counts) mi_input_error("samples", NULL, "--samples needs a table of counts.");
-    mi_json_t *own = copy_object(counts);
-    mi_json_set(own, "samples", mi_json_str(side));
-    mi_json_set(inputs, "counts", own);
+    int found = 0;
+    if (!cli_any_sided(specs)) mi_input_error("samples", NULL, "--samples: %s() takes no table of counts.", fn->name);
+    for (size_t k = 0; k < inputs->n; k++) {
+      const cli_param_t *p = cli_param(specs, inputs->key[k]);
+      if (!p || !cli_sided(p)) continue;
+      mi_json_t *own = copy_object(&inputs->v.item[k]), *tables = mi_json_get(own, "tables");
+      if (tables && tables->type == MI_J_OBJECT) {
+        tables = copy_object(tables);
+        for (size_t t = 0; t < tables->n; t++) {
+          mi_json_t *one = copy_object(&tables->v.item[t]);
+          mi_json_set(one, "samples", mi_json_str(side));
+          tables->v.item[t] = *one;
+        }
+        mi_json_set(own, "tables", tables);
+      }
+      else mi_json_set(own, "samples", mi_json_str(side));
+      inputs->v.item[k] = *own;
+      found = 1;
+    }
+    if (!found) mi_input_error("samples", NULL, "--samples needs a table of counts.");
+    job->side = side;
   }
 
   job->record = mi_json_new(MI_J_OBJECT);
   mi_json_set(job->record, "mieco_call",    mi_json_num(1));
   mi_json_set(job->record, "mieco_version", mi_json_str(mieco_version()));
   mi_json_set(job->record, "fn",            mi_json_str(fn->name));
-  mi_json_set(job->record, "inputs",        in_order(fn, inputs));
-  mi_json_set(job->record, "args",          in_order(fn, args));
+  mi_json_set(job->record, "inputs",        in_order(specs, inputs));
+  mi_json_set(job->record, "args",          in_order(specs, args));
 
   // The files to write.
   job->parts = (cli_part_t *) mi_alloc((size_t) n + 1, sizeof(cli_part_t));
@@ -326,22 +472,15 @@ void cli_job (const cli_fn_t *fn, const cli_flag_t *flags, int n, const mi_json_
   job->call   = value_of(flags, n, "call");
   if (job->result && strcmp(job->result, "-") == 0)
     mi_input_error(NULL, NULL, "--result must be a file: a moxi file can't go to the standard output.");
+  give_plot(job, flags, n);
 
-  const char *plot = value_of(flags, n, "plot");
-  if (plot) {
-    if (strcmp(plot, "-") == 0) mi_input_error(NULL, NULL, "--plot must be a file: a figure can't go to the standard output.");
-    if (fn->kind == KIND_ALPHA) mi_input_error(NULL, NULL, "--plot: a result of %s() has no plot.", fn->name);
-    mi_not_native(NULL, "--plot: this program, which needs no R, draws no figures: " USE_R ", also from a file that --result writes.");
-  }
-  for (int k = 0; k < n; k++)
-    if (is_plot(flags[k].name)) mi_input_error(NULL, NULL, "--%s needs --plot, the file of the figure.", flags[k].name);
-
-  const char **to   = (const char **) mi_alloc((size_t) job->n_parts + 3, sizeof(const char *));
+  const char **to   = (const char **) mi_alloc((size_t) job->n_parts + 4, sizeof(const char *));
   int          n_to = 0;
   if (job->out) to[n_to++] = job->out;
   for (int k = 0; k < job->n_parts; k++) to[n_to++] = job->parts[k].file;
-  if (job->result) to[n_to++] = job->result;
-  if (job->call)   to[n_to++] = job->call;
+  if (job->result)    to[n_to++] = job->result;
+  if (job->call)      to[n_to++] = job->call;
+  if (job->plot.file) to[n_to++] = job->plot.file;
   for (int k = 0; k < n_to; k++)
     for (int j = 0; j < k; j++)
       if (strcmp(to[j], to[k]) == 0) mi_input_error(NULL, NULL, "Two flags write to \"%s\".", to[k]);
@@ -408,9 +547,12 @@ mi_json_t *cli_call_check (const mi_json_t *x) {
       const mi_json_t *file = mi_json_get(&inputs->v.item[k], "file"), *tables = mi_json_get(&inputs->v.item[k], "tables");
       if ((file && file->type != MI_J_NULL) == (tables && tables->type != MI_J_NULL))
         mi_input_error(inputs->key[k], NULL, "The call's input \"%s\" needs a `file`, or `tables`.", inputs->key[k]);
-      const mi_json_t *side = mi_json_get(&inputs->v.item[k], "samples");
-      if (side && side->type != MI_J_NULL && !(side->type == MI_J_STRING && cli_is_side(side->v.s)))
-        mi_input_error(inputs->key[k], NULL, "The call's input \"%s\" must have \"rows\" or \"columns\" as its `samples`.", inputs->key[k]);
+      int several = tables && tables->type == MI_J_OBJECT;
+      for (size_t t = 0; t < (several ? tables->n : 1); t++) {
+        const mi_json_t *side = mi_json_get(several ? &tables->v.item[t] : &inputs->v.item[k], "samples");
+        if (side && side->type != MI_J_NULL && !(side->type == MI_J_STRING && cli_is_side(side->v.s)))
+          mi_input_error(inputs->key[k], NULL, "The call's input \"%s\" must have \"rows\" or \"columns\" as its `samples`.", inputs->key[k]);
+      }
     }
   return doc;
 }

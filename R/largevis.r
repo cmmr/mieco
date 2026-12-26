@@ -230,7 +230,7 @@ largevis <- function (
   validate_cpus()
   validate_seed()
 
-  k <- ord_k(n_axes)
+  k <- at_most(ord_k(n_axes), 'n_axes')
 
   perp_auto <- is_auto(perplexity)
   if (!perp_auto)

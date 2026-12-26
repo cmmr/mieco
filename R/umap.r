@@ -217,7 +217,7 @@ umap <- function (
   validate_cpus()
   validate_seed()
 
-  k           <- ord_k(n_axes)
+  k           <- at_most(ord_k(n_axes), 'n_axes')
   nn_auto <- is_auto(n_neighbors)
   if (nn_auto) n_neighbors <- 15L
   n_neighbors <- ord_arg(n_neighbors, '`n_neighbors` must be a whole number of at least 2, or "auto".', whole = TRUE, lo = 2)

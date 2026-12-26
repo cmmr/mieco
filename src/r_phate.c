@@ -5,6 +5,7 @@
 
 #include "mieco.h"
 #include "phate.h"
+#include "embed.h"
 
 
 //======================================================
@@ -57,4 +58,26 @@ SEXP C_phate(
 
   UNPROTECT(4);
   return sexp_result;
+}
+
+
+//======================================================
+// The layout of the potential distances (packed, of n
+// samples) in k dimensions: list(points, stress,
+// converged, iters).
+//======================================================
+SEXP C_phate_embed (SEXP sexp_V, SEXP sexp_n, SEXP sexp_k, SEXP sexp_n_threads) {
+
+  int    n = asInteger(sexp_n), k = asInteger(sexp_k), converged, iters;
+  double stress;
+  const char *names[] = { "points", "stress", "converged", "iters", "" };
+  SEXP res = PROTECT(mkNamed(VECSXP, names)), points = allocMatrix(REALSXP, n, k);
+  SET_VECTOR_ELT(res, 0, points);
+  phate_embed(REAL(sexp_V), n, k, asInteger(sexp_n_threads), REAL(points), &stress, &converged, &iters);
+  SET_VECTOR_ELT(res, 1, ScalarReal(stress));
+  SET_VECTOR_ELT(res, 2, ScalarLogical(converged));
+  SET_VECTOR_ELT(res, 3, ScalarInteger(iters));
+
+  UNPROTECT(1);
+  return res;
 }

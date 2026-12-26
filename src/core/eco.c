@@ -15,6 +15,11 @@ double mi_num_arg (const mi_frame_t *f, const char *name, int whole, double lo, 
   return v;
 }
 
+mi_node *mi_kept_number (const mi_frame_t *f, const char *name) {
+  const mi_node *x = mi_frame_value(f, name);
+  return x->type == MI_T_INTEGER ? mi_int(x->v.i[0]) : mi_dbl(x->v.d[0]);
+}
+
 int mi_draws_arg (const mi_frame_t *f, int min) {
   return (int) mi_num_arg(f, "n_draws", 1, min, 1e8, mi_text("a whole number from %d to 1e8", min));
 }

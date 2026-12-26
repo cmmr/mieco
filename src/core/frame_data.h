@@ -223,6 +223,8 @@ void mi_frame_replace(mi_frame_t *f, const char *name, const mi_node *value);
 // Checks of arguments that several families have: each
 // ends the call with R's error.
 //======================================================
+// at_most() (R/validate.r): the most that the argument `arg`, which sizes memory, may be. Returns `v`.
+int         mi_at_most(double v, const char *arg, int most);
 int         mi_flag_arg(const mi_frame_t *f, const char *name);          // alpha_flag(): TRUE or FALSE
 double      mi_conf_level(const mi_frame_t *f);                          // alpha_conf_level()
 const char *mi_pairwise_method(const mi_frame_t *f, int pairwise, int given);   // pairwise_method(): NULL without pairwise
@@ -375,6 +377,8 @@ extern const mi_split_fn_t MI_SPLIT_FNS[];
 // together: `div` is its name, "ALPHA_TESTS".
 extern const mi_registry_t MI_METHODS[];
 int         mi_is_method(const char *reg, const char *needle);   // (call_power.c)
+int         mi_exact_method(const char *reg, const char *id);   // ... by its id
+const char *mi_no_alpha_test(const char *needle);               // match_alpha_test()'s `other`
 const char *mi_match_row(const mi_node *x, const char *arg, const char *reg, const char *(*other)(const char *needle));
 const char *mi_match_test(const mi_node *x, const char *reg, const char *(*other)(const char *needle));
 

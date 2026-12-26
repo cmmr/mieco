@@ -1,4 +1,4 @@
-# Writes src/cli/tests/cases.json: commands (cli_cases(), tests/full/cli_c.r),
+# Writes src/cli/tests/cases.json: commands (cli_shared(), tests/full/cli_c.r),
 # the files they are run on, and what mieco's program on R writes and says for
 # each. src/cli/tests/run_cases.py holds the program in C to it where there is
 # no R.
@@ -7,26 +7,16 @@
 #
 # On Linux on x86-64, with a package installed from the same sources.
 
-cli_cases_json <- function (full = file.path('..', '..', 'full')) {
+# `shared`, `results`: cli_shared(), and what R's program gives (cli_shared_run()).
+cli_cases_json <- function (shared, results, env) {
 
-  env <- new.env(parent = asNamespace('mieco'))
-  sys.source(file.path(full, 'cli_probes.r'), env)
-  sys.source(file.path(full, 'cli_c.r'), env)
-  ns  <- asNamespace('mieco')
-
-  dir <- tempfile('cases')
-  dir.create(dir)
-  on.exit(unlink(dir, recursive = TRUE))
-  files <- env$cli_case_files()
-  for (nm in names(files)) env$cli_put_file(dir, nm, files[[nm]])
-
+  ns    <- asNamespace('mieco')
   lines <- function (x) I(as.character(x))
-  cases <- lapply(env$cli_cases(), function (words) {
-    # (Messages as JSON, for their level, class and argument.)
-    r <- env$cli_run_in(dir, 'R', words)
-    c(list(words = I(words), status = r$status), if (length(r$out)) list(out = lines(r$out)), if (length(r$said)) list(said = lines(r$said)),
-      if (length(r$files)) list(files = lapply(r$files, lines)))
-  })
+  files <- shared$files
+  cases <- Map(function (words, r, k) {
+    c(list(words = I(words), status = r$status), if (k %in% shared$close) list(close = TRUE), if (length(r$out)) list(out = lines(r$out)),
+      if (length(r$said)) list(said = lines(r$said)), if (length(r$files)) list(files = lapply(r$files, lines)))
+  }, shared$cases, results, seq_along(results))
   # Bytes that are no text, as base64.
   packed <- function (b) list(base64 = env$cli_base64(b))
   # (The version is the program's own.)
@@ -36,7 +26,11 @@ cli_cases_json <- function (full = file.path('..', '..', 'full')) {
 }
 
 if (sys.nframe() == 0L) {
+  library(mieco)   # (For the data of schema_probes.r.)
+  env <- new.env(parent = asNamespace('mieco'))
+  for (f in c('schema_probes.r', 'cli_probes.r', 'cli_c.r')) sys.source(file.path('tests', 'full', f), env)
+  shared <- env$cli_shared()
   con <- file('src/cli/tests/cases.json', 'wb')
-  writeLines(cli_cases_json(file.path('tests', 'full')), con, sep = '\n', useBytes = TRUE)
+  writeLines(cli_cases_json(shared, env$cli_shared_run(shared, 'R'), env), con, sep = '\n', useBytes = TRUE)
   close(con)
 }

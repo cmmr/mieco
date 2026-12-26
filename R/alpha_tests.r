@@ -323,8 +323,8 @@
 #'   standard deviation or correlation, as `as.data.frame(lme4::VarCorr())`:
 #'   `metric`, `var1`, `var2` (`NA` for a standard deviation), `sd_cor` (the
 #'   standard deviation of `var1`'s random effects, or the correlation of
-#'   `var1`'s and `var2`'s) and `singular` (`TRUE` for a fit on the
-#'   boundary; see "Random slopes"). Every `alpha_lm()` result also has,
+#'   `var1`'s and `var2`'s, `NaN` if either's is 0) and `singular` (`TRUE`
+#'   for a fit on the boundary; see "Random slopes"). Every `alpha_lm()` result also has,
 #'   per metric, `log_lik` (`logLik()` of its `lm()` or `lmer()` fit: of a
 #'   REML fit, the REML log-likelihood), `n_params` (its number of
 #'   parameters, `attr(logLik(), 'df')`), `aic` and `bic` (`AIC()`,
@@ -393,7 +393,9 @@
 #'   own degrees of freedom are 2 or fewer, and their common value when
 #'   they are all equal). The subjects must not be determined by the fixed
 #'   effects (as when each has a group of its own), or the random
-#'   intercept's variance can't be estimated: that is an error. A fit whose
+#'   intercept's variance can't be estimated: that is an error. (Where only a
+#'   metric's missing values make it so, or leave too few samples within
+#'   subjects, its results are `NaN`, with a warning.) A fit whose
 #'   random intercept has no variance (a singular fit) is the linear
 #'   model's, with its standard errors.
 #' * `alpha_lm()` with `reml = FALSE`: the same models fitted by maximum
@@ -2030,11 +2032,13 @@ lm_models <- function (Y, labels, des, random, by, conf_level, pairwise, p_metho
   # A likelihood-ratio test's row, as lmerTest's ranova() and lme4's
   # drop1(): the model compared against (its deviance dev0 and number of
   # parameters npar0, per column), and twice the difference in
-  # log-likelihood from the larger model (dev1, npar1).
+  # log-likelihood from the larger model (dev1, npar1): 0 where only the
+  # rounding of the two tells them apart (a variance estimated as 0).
   lr_row <- function (term, dev0, npar0, dev1 = dev, npar1 = npar) {
     dev0[!is.finite(dev0)] <- NaN
     df  <- npar1 - npar0
     lrt <- dev0 - dev1
+    lrt[!is.na(lrt) & abs(lrt) <= 1e-12 * (1 + abs(dev0) + abs(dev1))] <- 0
     lrt[!(df > 0)] <- NaN
     out <- data.frame(
       metric   = metrics,

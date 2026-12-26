@@ -303,5 +303,5 @@ expect_true(mieco_resolve('anosim', list(groups = 'arm', split = S, p_adjust = '
 expect_true(mieco_resolve('mirkat', list(groups = 'diet', split = 'arm'), meta)$ok)
 expect_false(mieco_resolve('mirkat', list(groups = 'diet'), meta)$ok)
 expect_false(mieco_resolve('mantel', list(y = 'age', split = 'age'), meta)$ok)
-expect_identical(mieco_schema('mirkat')$returns$parts, c('test', 'kernels'))
+expect_identical(mieco_schema('mirkat')$returns$parts, c('test', 'kernels', 'levels'))
 options(op)

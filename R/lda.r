@@ -279,9 +279,9 @@ lda_prior <- function (prior, grp) {
           paste0('"', lev, '"', collapse = ', '), '.', arg = 'prior' )
       prior <- prior[lev]
     }
-    if (abs(sum(prior) - 1) > 1e-5)
+    if (abs(core_sum(prior) - 1) > 1e-5)
       stop_input('`prior` must add up to 1.', arg = 'prior')
-    prior <- as.vector(prior) / sum(prior)
+    prior <- as.vector(prior) / core_sum(prior)
   }
 
   names(prior) <- lev

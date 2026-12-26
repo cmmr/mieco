@@ -223,13 +223,21 @@ forward_select <- function (
 
   if (!is.null(max_vars) && (
       !is.numeric(max_vars) || length(max_vars) != 1 || is.na(max_vars) ||
-      max_vars < 1 || max_vars %% 1 != 0 ))
+      !is.finite(max_vars) || max_vars < 1 || max_vars %% 1 != 0 ))
     stop_input('`max_vars` must be a whole number, 1 or more, or NULL.', arg = 'max_vars')
 
 
   #--------------------------------------------------------
   # The response and the candidates.
   #--------------------------------------------------------
+  # (Of an object, its table, whose samples na_rule() can read.)
+  if (inherits(x, OBJECTS)) {
+    obj <- list2env(list(counts = x, margin = margin))
+    validate_counts(obj)
+    x      <- obj$counts
+    margin <- obj$margin
+  }
+
   # Without `formula`, every column of `data` (but `strata`) that can be a
   # term is a candidate.
   na_vars <- formula
@@ -328,7 +336,7 @@ forward_select <- function (
 
   # The conditions' basis and sum of squares, fixed for every test.
   qz   <- if (testing) condition_basis(if (length(zcols)) xz[, zcols, drop = FALSE])
-  ss_z <- if (!is.null(qz)) sum(perm_ss(dm, n, cols = qz, pm = perm_matrix(0L, n), cpus = cpus)$ss) else 0
+  ss_z <- if (!is.null(qz)) core_sum(perm_ss(dm, n, cols = qz, pm = perm_matrix(0L, n), cpus = cpus)$ss) else 0
 
   step_test <- function (ts, given) {
 
@@ -348,8 +356,8 @@ forward_select <- function (
 
     res  <- perm_ss(dm, n, cols = b$cols, qz = qz, pm = pm,
                     strata = des$strata, seed = seed, cpus = cpus)
-    ss_f <- rowSums(res$ss)
-    ss_s <- rowSums(res$ss[, seq_len(r_s), drop = FALSE])
+    ss_f <- core_row_sums(res$ss)
+    ss_s <- core_row_sums(res$ss[, seq_len(r_s), drop = FALSE])
     f    <- ((ss_f - ss_s) / q) / ((res$total - ss_z - ss_f) / df_r)
     perm_p(f[[1]], f[-1])
   }

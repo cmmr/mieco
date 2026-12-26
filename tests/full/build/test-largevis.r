@@ -198,7 +198,7 @@
   # Invalid arguments.
   #--------------------------------------------------
   expect_error(largevis(d20, n_axes = 0), '`n_axes` must be')
-  expect_error(largevis(d20, n_axes = 1e9), '`n_axes` is too large')
+  expect_error(largevis(d20, n_axes = 1e9), '`n_axes` must be at most')
   expect_error(largevis(d20, perplexity = 0.5), '`perplexity` must be a number of at least 1')
   expect_error(largevis(d20, n_neighbors = 1), '`n_neighbors` must be a whole number of at least 2')
   expect_error(largevis(d20, perplexity = 10, n_neighbors = 10), '`n_neighbors` must be more than `perplexity`')

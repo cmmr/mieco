@@ -355,24 +355,5 @@ phate <- function (
 # orthogonal rotation and dilation. V is Euclidean, so its PCoA has no
 # negative eigenvalues; axes with none above 0 would stay at 0, and are
 # left out until the end. PHATE signs each axis of Y0 so that its largest
-# coordinate is negative.
-phate_embed <- function (V, n, k, cpus) {
-
-  pc   <- .Call(C_pcoa, V, n, k, cpus)
-  keep <- which(pc$eig > sqrt(.Machine$double.eps) * pc$eig[[1]])
-  y0   <- sweep(-pc$points[, keep, drop = FALSE], 2L, sqrt(pc$eig[keep]), `*`)
-
-  fit  <- smacof_solve(V, n, length(keep), 0L, 3000L, 1e-6, 0L, cpus, metric = TRUE, init = y0, relax = FALSE)
-
-  unit <- function (m) {
-    m <- sweep(m, 2L, colMeans(m))
-    m / sqrt(sum(m * m))
-  }
-  y  <- unit(fit$points)
-  sv <- la_svd(crossprod(unit(y0), y))
-
-  points          <- matrix(0, n, k)
-  points[, keep]  <- sum(sv$d) * y %*% (sv$v %*% t(sv$u))
-  fit$points      <- points
-  fit
-}
+# coordinate is negative. (src/core/call_embed.c)
+phate_embed <- function (V, n, k, cpus) .Call(C_phate_embed, V, as.integer(n), as.integer(k), cpus)

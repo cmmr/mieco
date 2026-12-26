@@ -34,6 +34,7 @@ extern const mi_fn_t FNS_CLME[];     // call_clme.c
 extern const mi_fn_t FNS_VARPART[];  // call_varpart.c
 extern const mi_fn_t FNS_TABLES[];   // call_tables.c
 extern const mi_fn_t FNS_LOG_RATIO[]; // call_log_ratio.c
+extern const mi_fn_t FNS_RATIOS[];   // call_ratios.c
 extern const mi_fn_t FNS_ZEROS[];    // frame_zeros.c
 extern const mi_fn_t FNS_ORD[];      // call_ord.c
 extern const mi_fn_t FNS_ORD_MODEL[]; // call_ord_model.c
@@ -65,6 +66,16 @@ extern const mi_fn_t FNS_ECOLOGY[];  // call_ecology.c
 extern const mi_fn_t FNS_CORE[];     // call_core.c
 extern const mi_fn_t FNS_NEUTRAL[];  // call_neutral.c
 extern const mi_fn_t FNS_CURVES[];   // call_curves.c
+extern const mi_fn_t FNS_DIRMULT[];  // call_dirmult.c
+extern const mi_fn_t FNS_RADEMU[];   // call_rademu.c
+extern const mi_fn_t FNS_WRAPPERS[]; // call_wrappers.c
+extern const mi_fn_t FNS_EMBED[];    // call_embed.c
+extern const mi_fn_t FNS_DISCRIM[];  // call_discrim.c
+extern const mi_fn_t FNS_DIABLO[];   // call_diablo.c
+extern const mi_fn_t FNS_COMMUNITY[]; // call_community.c
+extern const mi_fn_t FNS_SOURCE[];   // call_source.c
+extern const mi_fn_t FNS_LASSO[];    // call_lasso.c
+extern const mi_fn_t FNS_FOREST[];   // call_forest.c
 extern const mi_fn_t FNS_PLOT[];     // call_plot.c
 extern const mi_fn_t FNS_FRAME_TEST[];  // frame_test.c: the parts of the frame, for their tests
 

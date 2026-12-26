@@ -104,3 +104,36 @@ ords <- list(
   rda = rda(X, ~ ph + temp + site, meta), cca = cca(X, ~ ph + twice, meta), dbrda = dbrda(D, ~ ph + lon, meta), capscale = capscale(D, ~ ph, meta), none = rda(X), pcoa = pcoa(D), dist = bray(X), matrix = X, null = NULL, text = 'rda',
   prc = tryCatch(principal_response_curves(X, rep(c('a', 'b'), 10), rep(1:5, each = 4)), error = function (e) NULL), titled = structure(rda(X, ~ ph, meta), mine = 1) )
 expect_identical(native_differ(lapply(ords, function (o) list('vif', ord = o))), character(0))
+
+
+# forward_select() ===========================================================
+
+forward <- function (args, ..., info = NULL) {
+  more  <- list(...)
+  cases <- lapply(stats::setNames(nm = names(args)), function (nm) { a <- args[[nm]]; c(list('forward_select'), a, more[setdiff(names(more), names(a))]) })
+  for (i in seq_along(cases)) if (inherits(cases[[i]]$formula, 'formula')) environment(cases[[i]]$formula) <- globalenv()
+  expect_identical(native_differ(cases), character(0), info = info)
+}
+Y  <- X; Y[, 1:3] <- Y[, 1:3] + round(40 * (meta$site == 'a')) + round(20 * meta$lon)   # Two of the variables count.
+fs <- list(
+  all = NULL, plain = ~ site + lon + ph, text = '~ site + lon', bare = 'site + lon', name = 'Body Site', one = ~ lon, cross = ~ site * lon + ph, only = ~ site:lon, given = ~ lon + Condition(site), given_all = ~ twice + Condition(ph), given_only = ~ Condition(ph), poly = ~ poly(lon, 2) + site, dot = ~ .,
+  collinear = ~ ph + twice, same = ~ same, same_too = ~ same + site, gap = ~ gap + site, hole = ~ hole, inf = ~ inf, nobody = ~ nobody, lhs = y ~ site + lon, many = ~ site * lon * ph * temp * wet, order = ~ ph + lon + site, none = ~ 1, wrong = 'site +', hint = 'Body Site + ph', number = 1, na = NA_character_, words = c('site', 'lon'), dates = ~ when )
+fs  <- lapply(fs, function (f) list(formula = f))
+bray_y <- bray(Y)
+forward(fs, x = Y, data = meta, permutations = 49L)
+forward(fs, x = bray_y, data = meta, permutations = 49L, alpha = 0.5)
+forward(fs, x = Y, data = meta, permutations = 0L, norm = 'hellinger')
+forward(fs, x = Y, data = meta, permutations = 29L, norm = 'log', global_test = FALSE, strata = 'wet', alpha = 1)
+forward(fs[c('plain', 'all')], x = Y)
+xs$list <- NULL
+forward(each('x', xs), data = meta, permutations = 19L, alpha = 1)
+forward(each('x', xs), data = meta, formula = ~ site + lon + gap, permutations = 19L, norm = 'clr', alpha = 1)
+forward(list(turned = list(x = t(Y), margin = 2L), turned_one = list(x = t(Y)), third = list(margin = 3)), x = Y, data = meta, permutations = 19L)
+forward(each('data', list(turned = meta[n:1, ], less = meta[-1L, ], bare = `rownames<-`(meta, NULL), matrix = as.matrix(meta[c('ph', 'lon')]), text = as.matrix(meta[c('site', 'fac')]), no_names = unname(as.matrix(meta[c('ph', 'lon')])), vector = meta$ph, factor = meta$fac, list = as.list(meta), null = NULL,
+  formula = ~ ph, empty = meta[0L, ], none = meta[, 0L], constant = meta['same'], few = meta[c('lon', 'site')], sample = cbind(.sample = rownames(meta), `rownames<-`(meta[c('lon', 'site')], NULL)))), x = Y, permutations = 19L)
+forward(each('strata', list(column = 'site', values = meta$site, gap = 'hole', lost = 'nothing', short = 1:3, date = 'when', factor = meta$fac, matrix = matrix(meta$site), null = NULL)), x = Y, data = meta[c('lon', 'site', 'ph', 'hole', 'when')], permutations = 19L, alpha = 1)
+forward(each('permutations', list(matrix = t(sapply(1:9, function (i) (seq_len(n) * c(1, 3, 7, 9, 11, 13, 17, 19, 1)[i]) %% 20 + 1)), wrong = matrix(1L, 3L, n), few = matrix(1:3, 1L), one = 1L)), x = Y, data = meta, formula = ~ site + lon, alpha = 1)
+forward(list(both = list(strata = 'wet', permutations = matrix(1:n, 1L)), max = list(max_vars = 1), max_two = list(max_vars = 2L), max_inf = list(max_vars = Inf), strict = list(alpha = 1e-9), saturated = list(x = Y[1:5, ], data = meta[1:5, ]), three = list(x = Y[1:3, ], data = meta[1:3, ])), x = Y, data = meta, formula = ~ site + lon + ph + temp, permutations = 19L, alpha = 1)
+odd <- list(null = NULL, na = NA, na_real = NA_real_, two = c(1, 2), none = integer(0), text = 'a', flag = TRUE, not = FALSE, half = 0.5, zero = 0, one = 1, whole = 19L, inf = Inf, minus = -1, list = list(1), named = c(a = TRUE), clr = 'clr', auto = 'auto', big = 3e9, formula = y ~ x)
+for (a in c('norm', 'pseudocount', 'margin', 'alpha', 'max_vars', 'global_test', 'permutations', 'seed', 'cpus'))
+  forward(each(a, odd), x = Y, data = meta, formula = ~ site + lon, info = a)

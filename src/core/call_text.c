@@ -12,6 +12,7 @@
 #include "moxi_write.h"
 #include "moxi_result.h"
 #include "text_table.h"
+#include "result_table.h"
 
 
 //======================================================
@@ -108,7 +109,9 @@ static void types_arg (const mi_node *args, mi_column_types_t *say) {
 // .read_moxi(file, matrix, path, where the file is, when that
 //    isn't its name): list(matrix, margin, counts,
 //    data, taxonomy, tree)
-// .read_biom(text, matrix): the same, of a BIOM table
+// .read_distances(file, matrix, path): a matrix over the entries of one axis
+//    as distances, or NULL
+// .read_biom(text, matrix): the same as .read_moxi, of a BIOM table
 // .convert(counts, margin, data, taxonomy, tree, or text, a
 //    BIOM table, or file, a moxi file, and matrix; to: "json",
 //    "table", or "moxi" with out; date), or of x, a dataset
@@ -122,7 +125,8 @@ static void types_arg (const mi_node *args, mi_column_types_t *say) {
 //    table, with matrix, or taken: the call used the result
 //    in it; or counts, samples in rows, data, tree; and dm
 // .read_json(text, indent): the same value, written again
-// .write_table(x, square, part)
+// .write_table(x, square, part, samples), .write_tree(x), text;
+// .result_parts(x), names
 //======================================================
 static mi_node *run_read_table (const mi_node *args) {
   size_t           n;
@@ -276,6 +280,14 @@ static mi_node *run_dataset_parts (const mi_node *args) {
   return res;
 }
 
+// The matrix `matrix` of a moxi file as distances; NULL: it is a table of samples by features.
+static mi_node *run_read_distances (const mi_node *args) {
+  mi_source_t src;
+  moxi_file  *f = file_arg(args, &src);
+  mi_node    *d = mi_moxi_distances(f, string_arg(args, "matrix", NULL), &src);
+  return d ? mi_result_node(d) : mi_node_null(mi_result_pool());
+}
+
 static mi_node *json_node (const mi_json_t *x, int indent) {
   buffer_t b   = { NULL, 0, 0 };
   mi_out_t out = { put, &b };
@@ -343,15 +355,32 @@ static mi_node *run_write_table (const mi_node *args) {
   buffer_t b   = { NULL, 0, 0 };
   mi_out_t out = { put, &b };
   const char *part = flag_arg(args, "square") ? "matrix" : string_arg(args, "part", NULL);
-  if (!mi_out_result_table(&out, mi_result_part(value_arg(args), part), part))
+  if (!mi_out_result_table(&out, value_arg(args), part, strcmp(string_arg(args, "samples", "columns"), "rows") == 0))
     mi_not_native("x", "The core has no table for this kind of result.");
   return mi_node_string(mi_result_pool(), b.s);
+}
+
+static mi_node *run_write_tree (const mi_node *args) {
+  buffer_t b   = { NULL, 0, 0 };
+  mi_out_t out = { put, &b };
+  if (!mi_node_inherits(value_arg(args), "phylo")) mi_input_error("x", NULL, "`x` must be a tree, of the class \"phylo\".");
+  mi_out_newick(&out, value_arg(args));
+  return mi_node_string(mi_result_pool(), b.s);
+}
+
+static mi_node *run_result_parts (const mi_node *args) {
+  int                n;
+  const char *const *parts = mi_result_parts(value_arg(args), &n);
+  mi_node           *res   = mi_node_new(mi_result_pool(), MI_T_STRING, (size_t) n);
+  for (int k = 0; k < n; k++) res->v.s[k] = mi_pool_string(mi_result_pool(), parts[k]);
+  return res;
 }
 
 const mi_fn_t FNS_TEXT[] = {
   { ".read_table",  run_read_table,  NULL },
   { ".read_tree",   run_read_tree,   NULL },
   { ".read_moxi",   run_read_moxi,   NULL },
+  { ".read_distances", run_read_distances, NULL },
   { ".read_biom",   run_read_biom,   NULL },
   { ".convert",     run_convert,     NULL },
   { ".dataset",     run_dataset,     NULL },
@@ -359,6 +388,8 @@ const mi_fn_t FNS_TEXT[] = {
   { ".read_json",   run_read_json,   NULL },
   { ".read_result", run_read_result, NULL },
   { ".write_table", run_write_table, NULL },
+  { ".write_tree",  run_write_tree,  NULL },
+  { ".result_parts", run_result_parts, NULL },
   { ".write_result", run_write_result, NULL },
   { NULL, NULL, NULL }
 };

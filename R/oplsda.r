@@ -250,9 +250,7 @@ oplsda <- function (
       '`groups` has ', length(lev), ' different values, but oplsda() ',
       'takes exactly two; use plsda() for more.', arg = 'groups' )
 
-  y <- (as.integer(grp) == 2L) + 0
-  y <- y - mean(y)
-  if (scale) y <- y / sqrt(sum(y^2) / (n - 1))
+  y <- splsda_dummy(grp, scale)$y[, 2L]
 
   k_max <- max(0L, min(k, n - 2L, p - 1L))
 
@@ -276,14 +274,14 @@ oplsda <- function (
 
   # VIP of the predictive component (Galindo-Prieto et al. 2014).
   pp  <- res$loadings[, 1]
-  vip <- sqrt(p) * abs(pp) / sqrt(sum(pp^2))
+  vip <- sqrt(p) * abs(pp) / sqrt(core_sum(pp^2))
   names(vip) <- dn[[2]]
 
   # R2Y: the share of y's sum of squares that t_p q explains.
-  r2y <- sum(res$scores[, 1]^2) * res$y_loading^2 / sum(y^2)
+  r2y <- core_sum(res$scores[, 1]^2) * res$y_loading^2 / core_sum(y^2)
 
   # The mean score of each group.
-  centroids <- rowsum(res$scores, grp, reorder = TRUE) / as.vector(table(grp))
+  centroids <- core_group_means(res$scores, grp)
 
   feat <- list(dn[[2]], axes)
   dimnames(res$loadings) <- feat
@@ -299,7 +297,7 @@ oplsda <- function (
     eig       = res$eig,
     prop      = prop,
     trace     = trace,
-    r2x       = sum(prop),
+    r2x       = core_sum(prop),
     r2y       = r2y,
     loadings  = res$loadings,
     weights   = res$weights,

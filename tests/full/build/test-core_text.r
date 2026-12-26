@@ -188,10 +188,19 @@ odd <- bray(ex_counts[1:3, ], clust = 'average')  # (As many samples as pairs: `
 attr(odd, 'p') <- c(1.5, NA, 0)
 attr(odd, 'Labels') <- c('a\tb', 'c\nd', NA)
 same_table(odd, 'dist, more values')
-expect_error(core_text('.write_table', x = pcoa(bray(ex_counts))), 'has no table', class = 'mieco_not_native')
-expect_error(core_text('.write_table', x = structure(1, .mieco = list(kind = 'other'))), 'has no table')
-expect_error(core_text('.write_table', x = 1), 'has no table')
-expect_error(core_text('.write_table', x = structure(1, Size = 5L, .mieco = list(kind = 'dist'))), 'has no table')
+# (Every kind of result is in test-probes.r.)
+same_text(core_text('.write_table', x = 1.5), 'value\n1.5\n', 'a number')
+same_text(core_text('.write_table', x = c(a = TRUE, b = NA)), 'name\tvalue\na\tTRUE\nb\tNA\n', 'a named vector')
+same_text(core_text('.write_table', x = list(a = 1:2, b = 'z')), 'name\tvalue\na\t1\na\t2\nb\tz\n', 'a list of vectors')
+same_text(core_text('.write_table', x = data.frame(a = I(list(1:2, NULL)), b = I(list(c('u', NA), 'v')))), 'a\tb\n1;2\tu;NA\n\tv\n', 'columns of several values')
+expect_error(core_text('.write_table', x = list(a = list(1))), 'has no table', class = 'mieco_not_native')
+expect_error(core_text('.write_table', x = structure(1, Size = 5L, .mieco = list(kind = 'dist'))), '1 values for 5 items')
+# Trees, as text that reads back the same.
+for (nwk in c('((a:1,b:2):0.5,c:3);', "(('a b':1,\'it\'\'s\':2)n_1:0.5,(c.1:3,-d:1e-10,x_y:2):1)root;", '(a,b,(c,d));'))
+  same_text(core_text('.write_tree', x = read_tree(nwk)), cli_newick(read_tree(nwk)), nwk)
+expect_identical(read_tree(core_text('.write_tree', x = mieco::ex_tree)), read_tree(cli_newick(mieco::ex_tree)))
+expect_error(core_text('.write_tree', x = 1), 'must be a tree', class = 'mieco_input_error')
+expect_identical(core_text('.result_parts', x = pcoa(bray(ex_counts))), c('scores', 'axes'))
 expect_error(core_text('.write_table'), '`x` is missing')
 
 # Tables of tests, each part, and the levels of a split.

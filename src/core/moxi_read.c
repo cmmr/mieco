@@ -313,6 +313,31 @@ static void choose_matrix (reader_t *r, const char *matrix) {
 }
 
 
+// The names of the rows and columns of the matrix: all of the axis, or those of a map.
+static void read_ids (reader_t *r) {
+  r->n[0] = int_of(r, r->m.n_rows);
+  r->n[1] = int_of(r, r->m.n_cols);
+  for (int k = 0; k < 2; k++) {
+    moxi_axis a;
+    uint32_t  map = k ? r->m.col_map : r->m.row_map;
+    ok(r, moxi_get_axis(r->f, r->axis[k], &a));
+    const mi_node *all = read_array(r, a.ids_array);
+    r->ids[k] = (const char **) all->v.s;
+    if (map == MOXI_NONE) continue;
+    moxi_array at;
+    ok(r, moxi_read_array(r->f, map, &at));
+    r->ids[k]   = (const char **) mi_alloc((size_t) r->n[k] + 1, sizeof(const char *));
+    r->entry[k] = (int *) mi_alloc((size_t) r->n[k] + 1, sizeof(int));
+    for (int i = 0; i < r->n[k]; i++) {
+      uint32_t e = ((const uint32_t *) at.data)[i];   // (Below the axis's length: moxi_validate().)
+      r->entry[k][i] = (int) e;
+      r->ids[k][i]   = all->v.s[e];
+    }
+    moxi_free_array(r->f, &at);
+  }
+}
+
+
 //======================================================
 // The metadata: moxi_data().
 //======================================================
@@ -412,6 +437,51 @@ static mi_node *read_counts (const reader_t *r, int margin) {
   mi_node_set_attr(NULL, x, "dimnames", dn);
   mi_node_set_attr(NULL, x, ".margin", mi_node_integer(NULL, margin));
   return x;
+}
+
+
+//======================================================
+// Distances: a matrix over the entries of one axis.
+//======================================================
+mi_node *mi_moxi_distances (moxi_file *f, const char *matrix, const mi_source_t *src) {
+
+  reader_t r;
+  memset(&r, 0, sizeof r);
+  r.src = src;
+  r.f   = f;
+  moxi_get_info(f, &r.info);
+  choose_matrix(&r, matrix);
+  if (r.m.row_axis != r.m.col_axis || r.m.n_rows != r.m.n_cols) return NULL;
+  r.axis[0] = r.m.row_axis;
+  r.axis[1] = r.m.col_axis;
+  read_ids(&r);
+  const mi_node *m = read_counts(&r, 1);
+  size_t         n = (size_t) r.n[0], at = 0;
+  const double  *x = mi_doubles(m);
+  mi_node       *d = mi_node_new(NULL, MI_T_DOUBLE, n * (n - (n > 0)) / 2);
+  const char    *own = mi_text("%s: the matrix \"%s\" of the file \"%s\"", src->label, matrix, src->file);
+  for (size_t j = 0; j < n; j++) {
+    if (strcmp(r.ids[0][j], r.ids[1][j]) != 0) bad(&r, mi_text("%s is no table of distances: its rows and its columns have different names.", own));
+    if (!(x[j * n + j] == 0)) bad(&r, mi_text("%s is no table of distances: its diagonal is not 0.", own));
+    for (size_t i = j + 1; i < n; i++, at++) {
+      double a = x[j * n + i], b = x[i * n + j], most = fabs(a) > 1 ? fabs(a) : 1;
+      if (mi_isnan(a) != mi_isnan(b) || fabs(a - b) > 1e-8 * most) bad(&r, mi_text("%s is no table of distances: it is not symmetric.", own));
+      d->v.d[at] = a;
+    }
+  }
+  mi_node_set_attr(NULL, d, "Size",   mi_node_integer(NULL, (int) n));
+  mi_node_set_attr(NULL, d, "Labels", mi_node_wrap(NULL, MI_T_STRING, r.ids[0], n));
+  mi_node_set_attr(NULL, d, "Diag",   mi_node_logical(NULL, 0));
+  mi_node_set_attr(NULL, d, "Upper",  mi_node_logical(NULL, 0));
+  mi_node_set_attr(NULL, d, "class",  mi_node_string(NULL, "dist"));
+  // (What they are: "bray".)
+  uint32_t  a = moxi_find_attr(f, MOXI_OWNER_MATRIX, r.number, "method", 6);
+  moxi_attr about;
+  if (a != MOXI_NONE && moxi_get_attr(f, a, &about) == MOXI_OK) {
+    const mi_node *name = mi_moxi_values(f, about.array, MI_T_STRING);
+    if (name && name->n == 1 && name->v.s[0]) mi_node_set_attr(NULL, d, "method", (mi_node *) name);
+  }
+  return d;
 }
 
 
@@ -732,27 +802,7 @@ void mi_moxi_parts (moxi_file *f, const char *matrix, int want, const mi_source_
                    "Name another matrix, as in \"%s::name\".", src->label, out->matrix, axis_name[0], axis_name[1], src->file));
   out->margin = samples[0] ? 1 : 2;
 
-  // The names of the rows and columns: all of the axis, or those of a map.
-  r.n[0] = int_of(&r, r.m.n_rows);
-  r.n[1] = int_of(&r, r.m.n_cols);
-  for (int k = 0; k < 2; k++) {
-    moxi_axis a;
-    uint32_t  map = k ? r.m.col_map : r.m.row_map;
-    ok(&r, moxi_get_axis(r.f, r.axis[k], &a));
-    const mi_node *all = read_array(&r, a.ids_array);
-    r.ids[k] = (const char **) all->v.s;
-    if (map == MOXI_NONE) continue;
-    moxi_array at;
-    ok(&r, moxi_read_array(r.f, map, &at));
-    r.ids[k]   = (const char **) mi_alloc((size_t) r.n[k] + 1, sizeof(const char *));
-    r.entry[k] = (int *) mi_alloc((size_t) r.n[k] + 1, sizeof(int));
-    for (int i = 0; i < r.n[k]; i++) {
-      uint32_t e = ((const uint32_t *) at.data)[i];   // (Below the axis's length: moxi_validate().)
-      r.entry[k][i] = (int) e;
-      r.ids[k][i]   = all->v.s[e];
-    }
-    moxi_free_array(r.f, &at);
-  }
+  read_ids(&r);
 
   int side = out->margin - 1;
   out->samples  = mi_node_wrap(NULL, MI_T_STRING, r.ids[side],     (size_t) r.n[side]);

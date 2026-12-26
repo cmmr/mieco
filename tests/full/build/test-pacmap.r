@@ -213,6 +213,6 @@
   expect_error(pacmap(dm, cpus = 0))
   expect_error(pacmap(dist(c(1, 2, NA))))
   expect_error(pacmap(dm, n_iters = 5, learning_rate = 1e308), 'PaCMAP diverged')
-  expect_error(pacmap(dm, n_axes = 1e8, n_iters = 5), '`n_axes` is too large')
+  expect_error(pacmap(dm, n_axes = 1e8, n_iters = 5), '`n_axes` must be at most')
 
 #})

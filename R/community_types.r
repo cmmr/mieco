@@ -116,6 +116,9 @@ community_types_row <- function (x) {
 # the order listed in ?mieco_types, titled with the method's name, and
 # listing the plots it can draw (see types_plots_of()).
 new_mieco_types <- function (df, method, types, profiles, selection, ...) {
+  if (anyNA(df$sample)) stop_input('Every sample must have a name, or none.')
+  if (anyDuplicated(df$sample))
+    stop_input('The samples must have different names; repeated: ', name_list(unique(df$sample[duplicated(df$sample)])), '.')
   rownames(df) <- df$sample
   extra <- list(...)
   attr(df, 'types')     <- types
@@ -155,7 +158,7 @@ types_profiles <- function (p, type) {
   out <- matrix(0, k, ncol(p), dimnames = list(levels(type), colnames(p)))
   for (t in seq_len(k)) {
     rows <- which(as.integer(type) == t)
-    if (length(rows)) out[t, ] <- colMeans(p[rows, , drop = FALSE])
+    if (length(rows)) out[t, ] <- core_col_means(p[rows, , drop = FALSE])
   }
   out
 }
@@ -415,4 +418,12 @@ plot_types_scores <- function (x, args, main) {
   }
 
   x
+}
+
+
+# `n_types` as given: whole numbers, in order, each once.
+types_numbers <- function (x) {
+  if (!is.numeric(x) || length(x) == 0 || any(!is.finite(x)) || any(x != floor(x)))
+    stop_input('`n_types` must be whole numbers.', arg = 'n_types')
+  sort(unique(as.integer(pmax(pmin(x, .Machine$integer.max), 0))))
 }
