@@ -1231,3 +1231,43 @@ matched); `robust` only in `edger()`.
   formula (it failed for `edger_exact()`).
 - Not offered: `estimateDisp(robust = TRUE)`, other trend methods
   (`movingave`, `loess`, `locfit.mixed`), weights, `glmTreat()`.
+
+
+## The maxima themselves, 2026-12-26
+
+Python's fixture `edger-model` differed between platforms by more than 1e-6. Under the perturbation of `plans/maaslin3.md` ("The random-effects
+fit": the last bit of `exp()`, `log()` and the like) it moved by 4.7e-5 in `s2`, 2.3e-5 in `dispersion`; the other ten fixtures by 3e-9 at most, and 32 simulated
+tables by up to 3e-7. The cause: `eb_fmin()`, Brent's search by values, as edgeR's, which stops within 1e-5 of the fourth root of the common dispersion.
+Where it stops goes by comparisons of nearly equal sums, so that one bit sends it another way. Two more searches stopped the same way: `edger_exact()`'s conditional maximum likelihood (1e-6
+of phi / (1 + phi)), and limma's `fitFDistUnequalDF1()` (2^-13 of d / (1 + d), which is up to 3% of a prior of 6,000 degrees of freedom).
+
+**Each now ends at the zero of its likelihood's slope** (`eb_top()`, `ebayes.c`): from where the search stopped, a bracket, then the Illinois method to the last bits.
+At an end of its interval (no more than Poisson's variance, or a prior of 10^4 degrees of freedom) the search's own answer stays: there
+every comparison goes the same way, on every machine, and as in edgeR. The slopes, all new (from the likelihoods; no edgeR or limma code was read):
+
+- the Cox-Reid adjusted profile likelihood's, `egl_apl_slope()`: the log-likelihood's at the fitted means, and half the
+  trace of the information's, with the leverages and the movement of the linear predictors. Checked against differences of `egl_apl()` on 4,000 random features: to the
+  differences' own digits, but for five with a group of zeros, whose tiny fitted means `egl_apl()` hears of through its floor on pivots (1e-4 of the slope);
+- the conditional likelihood's, a sum of digammas' differences (`sp_digamma_diff()`, `special.h`);
+- the F likelihood's in the prior's degrees of freedom, written so that nothing cancels at a large d (`eb_ud1_slope()`).
+
+**The fits of a design with a covariate** (`egl_fit_core()`) were a second cause, found by the same perturbation in `test_core`'s robust case: Levenberg's steps with the expected information gain by a
+factor at the end, and the rule that stopped them (a gain of 1e-12 of the deviance, or a deviance that no longer falls) left coefficients 1e-6 from the maximum in the middle case, and up to 0.1 for an outlying count at a
+large dispersion, of 20,000 random features. They end with Newton's steps by the observed information now: 1e-11 in all of them, in 10% less time. Fold changes of such features move (0.003 at most in the 32
+simulated tables, 1e-6 of most), and the comparisons with edgeR's, whose own fits stop at 1e-6, hold as before.
+
+| Largest move, perturbed (5 ways), 40 calls each of 4 shapes | Before | Now |
+|:--|--:|--:|
+| `edger()`, 3 designs, robust too | 3e-7 (the fixture: 4.7e-5) | below 1e-10 |
+| `edger_exact()` | 2e-8 | 1e-10 |
+| `edger_lrt()` | 4e-9 | 3e-9: the maximum of a spline through 21 sums of log-likelihoods, an exact one, whose last digits those are |
+| All of Python's fixtures, every function | | 2e-10 (`corncob()`'s p-value) |
+
+**Against edgeR and limma.** Their numbers are where their searches stop. The tests hold everything after the search to them at the tolerances they had, with the searches
+stopping there too (`eb_as_reference()`, a switch for the tests alone: `C_search_as_reference`, `src/core_search.c`), so no comparison was loosened.
+That the maxima are the higher likelihood, and within the searches' tolerances of the searches' answers, are tests of their own (`test_maxima_inner()` in `test_core.c`, `test-edger_maximum.r`).
+
+**What moved:** `edger()`'s dispersion by up to 1e-4 of itself, `df_prior` by up to 3% where it is in the thousands, p-values by up to 2.5e-4; the same of `limma()`, `limma_voom()` and `metagenomeseq()` with unequal degrees of
+freedom; `combat_seq()`'s dispersions, and so a count now and then. **Speed:** 2,000 features, 60 samples, one thread: `edger()` 0.34 s (0.32 before) with a covariate, 0.13 (0.13) of groups.
+
+This closes the open item of `plans/core_doubles.md` ("`edger()`'s common dispersion could be found by the derivative too"), whose recommendation was to leave it.

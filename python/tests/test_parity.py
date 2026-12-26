@@ -51,15 +51,10 @@ FITS = {"deseq2", "deseq2_lrt", "edger", "edger_lrt", "edger_exact", "limma_voom
         "corncob", "linda", "maaslin2", "maaslin3", "fastancom", "ancom", "ancombc", "ancombc2", "ancombc_global",
         "ancombc_pairwise", "ancombc_dunnett", "ancombc_trend", "neutral_model", "hill_extrapolation", "titan",
         "conqur", "conqur_tune", "combat", "combat_seq", "mmuphin", "sparcc", "spiec_easi_mb", "spiec_easi_glasso"}
-# edger() with a model was more than 1e-6 apart off the fixtures' machine (how
-# far is not known yet: its common dispersion ends where a search stops).
-LOOSE = {"edger": (1e-3, 1e-3), "edger_lrt": (1e-3, 1e-3), "edger_exact": (1e-3, 1e-3)}
 
 
 def tolerance(node, fn=None):
     """The two of numpy.allclose(), the second by the largest number."""
-    if fn in LOOSE:
-        return LOOSE[fn]
     if fn in FITS:
         return (1e-6, 1e-6)
     about = node.attrs.get(".mieco")   # (A result that is no mieco object has none: names, say.)

@@ -110,7 +110,8 @@ maaslin3's option of that name), which is better when the groups
 have few samples each (fewer than about 4). Default \code{FALSE}.}
 
 \item{n_draws}{The number of Monte Carlo draws for the median
-comparison's covariances. Default \code{10000}, as maaslin3.}
+comparison's covariances: 2 to 10,000,000. Default \code{10000}, as
+maaslin3.}
 
 \item{alpha}{The significance level for \code{reject}, \code{reject_abundance}
 and \code{reject_prevalence} (maaslin3's \code{max_significance}). Default

@@ -455,6 +455,46 @@ double eb_fmin (double (*f)(double, void *), void *ctx, double a, double b, doub
 }
 
 
+//======================================================
+// The maximum that a search by values came near to, *x,
+// made exact: the zero of the slope df, whose sign alone
+// matters, above 0 below the maximum. A bracket within
+// [a, b] from w either side of *x, 4 times as wide each
+// time; then the Illinois method. Returns 0, *x as it
+// was, where the slope has one sign up to an end: the
+// maximum is that end, where the search goes one way
+// whatever the last digits are.
+//======================================================
+static int eb_reference = 0;
+int eb_as_reference (int on) { int was = eb_reference; eb_reference = on; return was; }
+
+int eb_top (double (*df)(double, void *), void *ctx, double *x, double w, double a, double b) {
+
+  if (eb_reference) return 0;
+
+  double lo = *x, hi = *x, flo = df(*x, ctx), fhi = flo;
+  if (mi_isnan(flo)) return 0;
+  while (flo < 0) { if (lo <= a) return 0; hi = lo; fhi = flo; lo = fmax(lo - w, a); w *= 4; flo = df(lo, ctx); }
+  while (fhi > 0) { if (hi >= b) return 0; lo = hi; flo = fhi; hi = fmin(hi + w, b); w *= 4; fhi = df(hi, ctx); }
+  if (!(flo >= 0) || !(fhi <= 0)) return 0;   // # nocov (NaN)
+  if (flo == 0) { *x = lo; return 1; }
+  if (fhi == 0) { *x = hi; return 1; }
+
+  int side = 0;
+  for (int k = 0; k < 200 && hi - lo > 4 * DBL_EPSILON * fabs(hi); k++) {
+    double m = (lo * fhi - hi * flo) / (fhi - flo);
+    if (!(m > lo && m < hi) || k > 60) m = 0.5 * (lo + hi);
+    if (!(m > lo && m < hi)) break;
+    double fm = df(m, ctx);
+    if (fm == 0) { lo = hi = m; break; }
+    if (fm > 0) { lo = m; flo = fm; if (side ==  1) fhi /= 2; side =  1; }
+    else        { hi = m; fhi = fm; if (side == -1) flo /= 2; side = -1; }
+  }
+  *x = 0.5 * (lo + hi);
+  return 1;
+}
+
+
 
 //======================================================
 // A lowess with prior weights, as limma's
@@ -622,7 +662,8 @@ static double eb_logdf (double x, double d1, double d2) {
 //     profile likelihood (each term times its prior
 //     weight) of x ~ s0 F(df1, df2), s0 =
 //     exp(location - logmdigamma(d2)), over [0.5, 0.9998]
-//     (optimize(), tol 2^-13);
+//     (optimize(), tol 2^-13, in limma, which stops up to
+//     1e-4 from the maximum; here made exact, eb_top());
 //   - fewer than two informative values: scale and df2
 //     NaN.
 //======================================================
@@ -642,6 +683,31 @@ static double eb_ud1_obj (double p, void *ctx) {
     mi_sum_add(&ll, s->pw ? s->pw[i] * li : li);
   }
   return -2 * mi_sum_get(ll);
+}
+
+// log(1 + z) - z.
+static double log1p_less (double z) {
+  if (fabs(z) > 0.1) return log1p(z) - z;
+  double s = 0;
+  for (int k = 18; k >= 2; k--) s = 1.0 / k - z * s;
+  return -z * z * s;
+}
+
+// Half of the slope of -eb_ud1_obj() in d2. With q = d1 u / d2, u = x / s0, of
+// each value: log(1 + z) - z, z = (d1 / d2 - q) / (1 + q), plus the difference of
+// log(x) - digamma(x) between d2 and d1 + d2, plus what s0 moves by; nothing of
+// it is a difference of nearly equal numbers at a large d2.
+static double eb_ud1_slope (double p, void *ctx) {
+  const eb_ud1_t *s = ctx;
+  double d2 = p / (1 - p), lmd = eb_logmdigamma(d2), f = 1 / (d2 * d2);
+  double ds = d2 < 10 ? sp_trigamma(d2) - 1 / d2 : 0.5 * f + f / d2 * (1.0 / 6 + f * (-1.0 / 30 + f * (1.0 / 42 + f * (-1.0 / 30 + f * (5.0 / 66)))));
+  mi_sum_t t = { 0, 0 };
+  for (int i = 0; i < s->m; i++) {
+    double d1 = s->d1[i], u = s->x[i] / exp(s->loc[i] - lmd), q = d1 * u / d2;
+    double li = log1p_less((d1 / d2 - q) / (1 + q)) + (lmd - eb_logmdigamma(d1 + d2)) + d1 * (u - 1) / (1 + q) * ds;
+    mi_sum_add(&t, s->pw ? s->pw[i] * li : li);
+  }
+  return mi_sum_get(t);
 }
 
 int eb_fit_fdist_unequal_df1 (
@@ -778,6 +844,7 @@ int eb_fit_fdist_unequal_df1 (
 
   eb_ud1_t ctx = { m, xi, d1, loc, pwi };
   double p  = eb_fmin(eb_ud1_obj, &ctx, 0.5, 0.9998, 1.0 / 8192);
+  eb_top(eb_ud1_slope, &ctx, &p, 1.0 / 4096, 0.5, 0.9998);
   double d2 = p / (1 - p);
   double lmd = eb_logmdigamma(d2);
   *df2 = 2 * d2;

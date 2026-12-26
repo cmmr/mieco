@@ -142,9 +142,10 @@ takes features \eqn{\times} samples.
 \code{covar_mod} and \code{full_mod}; \code{batch} and \code{data} follow mieco's
 per-sample rules. Batches are the levels of a factor, else the sorted
 values.
-\item The model fits run to convergence; edgeR's stop at a tolerance of
-1e-6 for designs with covariates, so the estimates agree to about that
-(and to about 1e-10 without covariates), and a count can differ by one
+\item The common dispersions are the maxima of their likelihoods, and the
+model fits run to convergence; edgeR's search for the former stops
+within about 1e-5 of the maximum, and its fits at a tolerance of 1e-6
+for designs with covariates. The estimates agree to about that, and a count can differ by one
 where a probability falls on a quantile's boundary (see the plan's
 measured agreement).
 \item With \code{shrink = TRUE}, the other features are weighted by their

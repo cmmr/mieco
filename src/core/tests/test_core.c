@@ -3350,19 +3350,19 @@ static void test_da_models (void) {
     { "deseq2", "lfc_threshold=0.5;alternative=greater", 233, 2833.412036487885 },
     { "deseq2_lrt", "formula=~ two * num", 274, 5954.8560563134088 },
     { "deseq2_lrt", "formula=~ two + num;reduced=~ num;shrink=apeglm;independent_filter=FALSE", 277, 5810.4511039225472 },
-    { "edger", "", 200, 35077.460515610364 },
-    { "edger", "robust=TRUE;filter=FALSE;formula=~ two * num", 465, 64712.388886529647 },
-    { "edger", "abundance_trend=FALSE;split=site;norm=rle_poscounts", 478, 97350.3668998106 },
+    { "edger", "", 200, 35077.460535969753 },
+    { "edger", "robust=TRUE;filter=FALSE;formula=~ two * num", 465, 64704.965330810723 },
+    { "edger", "abundance_trend=FALSE;split=site;norm=rle_poscounts", 478, 97350.366354553073 },
     { "edger_lrt", "formula=~ num + two", 269, 30994.637497015312 },
-    { "edger_lrt", "filter=FALSE;split=site;p_adjust=holm", 465, 35895.964649372989 },
+    { "edger_lrt", "filter=FALSE;split=site;p_adjust=holm", 465, 35898.014909076221 },
     { "edger_exact", "", 129, 29169.00846610366 },
-    { "edger_exact", "norm=none;filter=FALSE;p_adjust=hommel", 159, 61462.008710986338 },
+    { "edger_exact", "norm=none;filter=FALSE;p_adjust=hommel", 159, 61461.905457023888 },
     { "limma", "", 284, 3408.7467434722762 },
     { "limma", "trend=TRUE;norm=clr;formula=~ two + num", 432, 5404.3659663927365 },
     { "limma", "zeros=mult;split=site", 760, 11618.68019636614 },
     { "limma_voom", "", 315, 29761.584803957623 },
     { "limma_voom", "span=0.6;filter=FALSE;formula=~ two * num", 661, 42193.281252400106 },
-    { "metagenomeseq", "", 157, 7223.3117028915749 },
+    { "metagenomeseq", "", 157, 7223.311950445499 },
     { "metagenomeseq", "shrink_positive=FALSE;shrink_zero=TRUE;norm=tmm;split=site", 445, 18993.014380583681 },
     { "metagenomeseq_zig", "formula=~ two + num", 341, 72800.32264779156 },
     { "metagenomeseq_zig", "css_offset=FALSE;df_method=default;split=site", 525, 52626.195239259978 },
@@ -3516,8 +3516,40 @@ static void test_intercepts_inner (void) {
   CHECK(status[3] == 0 && fabs(b[7]) < 1e-14 && fabs(s[7] - 1.8300062563191708) < 1e-9);
 }
 
+// edger()'s common dispersion and limma()'s prior degrees of freedom are the
+// maxima, near where a search by values stops (as edgeR's and limma's do).
+static void test_maxima_inner (void) {
+
+  enum { G = 40, N = 12 };
+  double Y[G * N], X[N * 3], off[N], y[N], x[G], df1[G], scale[2], df2[2], phi[2], sum[2], ll[2];
+  for (int k = 0; k < G * N; k++) Y[k] = (k * 7919 + 13) % 101 * (1 + k % 5);
+  for (int i = 0; i < N; i++) { X[i] = 1; X[i + N] = i % 2; X[i + 2 * N] = (i * i) % 7; off[i] = log(1000.0 + 37 * i); }
+  egl_design_t d;
+  egl_design_init(&d, X, N, 3);
+  double *work = (double *) mi_alloc(egl_work_doubles(N, 3), sizeof(double));
+  for (int g = 0; g < G; g++) { x[g] = 0.1 + (g * 31 % 17) * (g * 31 % 17) / 60.0; df1[g] = 3 + g % 4; }
+  for (int k = 0; k < 2; k++) {
+    int was = eb_as_reference(k);
+    phi[k]  = egl_common_disp(&d, G, Y, off, 1 + k);
+    eb_fit_fdist_unequal_df1(G, x, df1, NULL, NULL, &scale[k], &df2[k]);
+    eb_as_reference(was);
+    mi_sum_t s = { 0, 0 };
+    for (int g = 0; g < G; g++) {
+      for (int i = 0; i < N; i++) y[i] = Y[g + G * i];
+      mi_sum_add(&s, egl_apl(&d, y, off, phi[k], work));
+    }
+    sum[k] = mi_sum_get(s);
+    ll[k]  = 0;
+    for (int g = 0; g < G; g++) ll[k] += mi_df(x[g] / scale[k], df1[g], df2[k], 1) - log(scale[k]);
+  }
+  CHECK(fabs(phi[0] - 0.63810809398235879) < 1e-12 && fabs(phi[1] / phi[0] - 1) < 1e-4 && phi[0] != phi[1] && sum[0] >= sum[1] - 1e-11);
+  CHECK(fabs(df2[0] - 3.2317725236862991) < 1e-9 && fabs(df2[1] / df2[0] - 1) < 1e-2 && df2[0] != df2[1] && ll[0] >= ll[1] - 1e-12);
+}
+
 static void test_intercepts (void) {
   if (MI_GUARD()) test_intercepts_inner();
+  CHECK(mi_end() == MI_OK);
+  if (MI_GUARD()) test_maxima_inner();
   CHECK(mi_end() == MI_OK);
 }
 

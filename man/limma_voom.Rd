@@ -278,7 +278,10 @@ weights, \code{treat()}, and the TMMwsp normalization.
 with limma 3.58's \code{span = 0.5}) on designed and simulated tables: voom's
 weights, curve and span, the coefficients, standard errors, prior
 degrees of freedom and variance (with and without \code{trend}), moderated t
-and F, and the p-values agree to about \eqn{10^{-10}}. The details the
+and F, and the p-values agree to about \eqn{10^{-10}} (where features
+have different residual degrees of freedom, the prior's are the maximum
+of their likelihood here, and limma's within its search's tolerance of
+it: a few percent when they are in the thousands). The details the
 documentation leaves open were settled from limma's and edgeR's
 outputs: features with a residual variance of 0 or below
 \eqn{10^{-5}} times the median are raised to it for the prior only;

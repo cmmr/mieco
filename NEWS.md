@@ -4704,3 +4704,11 @@
 * `log_ratio()`, `balance()`, `log_ratio_features()`, `variation_array()` and
   `zero_pattern()` are in the C library, and in Python: the same results. The sums of
   `variation_array()` (`clr_var`, `total_var`) are mieco's own, the same on every platform.
+* `edger()`, `edger_lrt()`, `edger_exact()`, `combat_seq()`, and `limma()` and
+  `metagenomeseq()` where features have different degrees of freedom: the common
+  dispersion and the prior's degrees of freedom are the maxima of their likelihoods, and
+  not where a search near them stops, which differed between computers by up to 5e-5 of a
+  number. The dispersion moves by up to 1e-4 of itself; the prior's degrees of freedom by
+  less than 0.1%, or a few percent when there are thousands of them; p-values by less than 0.001.
+  The models of a numeric covariate are fitted to the last digits: the log fold change of a
+  feature with an outlying count could be 0.001 off.

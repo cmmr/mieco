@@ -33,6 +33,7 @@ OBJECTS = \
   core_hclust.o \
   core_linalg.o \
   core_math.o \
+  core_search.o \
   core_stats.o \
   get.o \
   init.o \
