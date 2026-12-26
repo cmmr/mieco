@@ -2,6 +2,8 @@
 
 #test_that("rarefaction curves", {
 
+source('../figure_parts.r', local = TRUE)
+
   # rarefaction_curve(): the closed forms against vegan::rarefy(), iNEXT's
   # sample coverage, a 50-digit mpmath computation of the published formulas
   # and a direct lchoose() computation; the resampled curves rebuilt from
@@ -166,9 +168,7 @@
   expect_true(invisibly(rz, groups = c('a', 'a', 'b', 'b', 'z')))
   rn <- rarefaction_curve(matrix(c(50L, 70L), 2, 1, dimnames = list(c('p', 'q'), 'F')), depths = 100, cpus = cpus)
   expect_true(invisibly(rn, groups = c('g', 'g')))
-  expect_identical(mieco:::rc_plot_labels(rc1, 'shannon', 'depth')$caption, 'Mean of 1 rarefaction')
-  # A metric ID without a display name is shown as is.
-  expect_identical(mieco:::rc_plot_labels(rc, 'nonesuch', 'depth')$main, 'Rarefaction Curves of nonesuch')
+  expect_identical(figure_text('caption', rc1, 'curve', metric = 'shannon'), 'Mean of 1 rarefaction')
   grDevices::dev.off()
 
 #})

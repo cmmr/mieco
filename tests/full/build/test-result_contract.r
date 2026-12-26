@@ -477,18 +477,9 @@ local({
 })
 
 
-# Item 30: centroid labels don't cover each other.
+# Item 30: centroid labels don't cover each other (test-plot_labels.r), and fitted
+# variables are drawn.
 local({
-  p <- rc_png({
-    graphics::plot(0:1, 0:1, type = 'n')
-    plot_spread_labels(c(0.5, 0.5, 0.52, 0.2), c(0.5, 0.5, 0.51, 0.2), c('Saliva', 'Buccal mucosa', 'Stool', 'Gut'), col = 'black')
-  })
-  # The labels' boxes (inches on the PNG) don't overlap.
-  b <- p$val$boxes
-  for (i in 1:3) for (j in (i + 1):4)
-    expect_false(b[i, 1] < b[j, 2] && b[j, 1] < b[i, 2] && b[i, 3] < b[j, 4] && b[j, 3] < b[i, 4],
-                 info = paste(i, j))
-
   o  <- pcoa(bray(rc_rare))
   ef <- envfit(o, rc_meta[, c('site', 'sex', 'ph')], permutations = 0)
   expect_silent(rc_png(plot(ef)))

@@ -1,24 +1,16 @@
 # Plots laid out by the C core (plans/core_plots.md), those that are not of an
 # ordination: each draws the marks that R's own code drew, to 0.01 points, alone,
-# with arguments, and split into panels. A few thousand random ones are in the
-# validation tier.
+# with arguments, and split into panels (tests/full/plot_marks.r). All of these, and
+# random ones, are in the validation tier.
 
 source('../plot_results.r', local = TRUE)
+source('../plot_marks.r', local = TRUE)
 op <- options(mieco.plot_note = FALSE)
 ns <- asNamespace('mieco')
 
 jobs <- plot_jobs()
 expect_true(length(jobs) >= 300L)
-agree <- function (job, args = list(), ...) {
-  d <- charts_differ(job, args, ...)
-  # (The weights' names beside response curves are spread by a PDF's height of type, or the font's.)
-  expect_true(isTRUE(d < if (job$type == 'prc') 1.5 else 0.0101), info = paste(job$name, paste(deparse(args), collapse = ''), format(as.vector(d)), attr(d, 'why'), attr(d, 'at')))
-}
-for (job in jobs) if (job$type != 'contour') {
-  agree(job)
-  # (diablo()'s plots warned of a caption.)
-  agree(job, c(if (!is_mieco(job$x, c('first_differences', 'first_distances'))) list(main = 'M'), list(las = 1, col = c('red', 'blue')), if (!is_mieco(job$x, 'diablo')) list(caption = 'cc')), w = 10, h = 5)
-}
+expect_marks('^(?!(ord|split) )', by = 2L)
 
 
 # Contours: the lines are those of contourLines(), where no cell is a saddle. ====

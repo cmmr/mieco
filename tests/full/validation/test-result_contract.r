@@ -5,6 +5,8 @@
 # call, and a table from as.data.frame(). One block per gap that atima
 # reported when building its pages (the item numbers are its report's).
 
+source('../figure_parts.r', local = TRUE)
+
 set.seed(11)
 rc_counts <- matrix(
   stats::rnbinom(30 * 40, mu = 30, size = 0.6), 30, 40,
@@ -317,8 +319,7 @@ local({
   expect_false(any(grepl('`', s)))
   expect_true(all(c('body site = gut', 'body site = oral', 'sex = F', 'sex = M') %in% s))
   # A factor level's arrow is left out when its centroid is drawn.
-  a <- ord_plot_biplot(attr(o, 'biplot'), 1:2, attr(o, 'centroids'))
-  expect_identical(nrow(a), 0L)                      # both terms are factors
+  expect_identical(length(figure_marks(figure_of(o), 'constraints')), 0L)   # both terms are factors
   expect_true(any(grepl('`body site`', rownames(attr(o, 'biplot')))))
   s <- drawn(plot(o, groups = 'body site', data = meta))
   expect_true(all(c('gut', 'oral', 'skin') %in% s))

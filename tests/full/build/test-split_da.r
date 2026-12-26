@@ -332,15 +332,6 @@ expect_true(all(is.na(ns$split_covariate(bad, 'age')$skip)))
 for (r in list(res, li, lm1, f1, ed, de, dt, ab, m2, m3, cc, fa)) for (p in attr(r, '.mieco')$plots)
   expect_silent({ grDevices::pdf(NULL); get(paste0('plot_', p))(r); grDevices::dev.off() }, info = paste(attr(r, 'method'), p))
 
-# Names in a panel: within it, clear of each other, the first that have room.
-grDevices::pdf(NULL, 4, 4)
-plot(0:1, 0:1)
-nm <- function (...) { grDevices::dev.control('enable'); plot(0:1, 0:1); ns$panel_point_labels(...)
-  unlist(lapply(grDevices::recordPlot()[[1]], function (op) { a <- as.list(op[[2]]); if (identical(a[[1]]$name, 'C_text') && !identical(a[[9]], 'white')) a[[3]] })) }
-expect_identical(nm(c(0, 0.02, 1, NA, 0.5), c(0, 0, 1, 1, 0.5), c('one', 'two', 'three', 'none', 'four'), 3), c('one', 'three', 'four'))
-expect_true(grepl('...', nm(0.5, 0.5, strrep('long name ', 30), 1), fixed = TRUE))
-grDevices::dev.off()
-
 
 # The schema. ====
 

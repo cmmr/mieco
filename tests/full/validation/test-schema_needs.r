@@ -53,7 +53,7 @@
                        info = paste(ch$id, 'links'))
       fits <- !inherits(try(suppressWarnings(ord_biplot(x, d$counts, cpus = 1L)), silent = TRUE), 'try-error')
       expect_identical(fits, ch$id %in% PLOT_ARG_METHODS$ord$arrows, info = paste(ch$id, 'arrows'))
-      takes <- !inherits(try(ord_plot_scaling(x, seq_len(min(2L, ncol(x))), 'form'), silent = TRUE), 'try-error')
+      takes <- !inherits(try(core_figure(x, 'scatter', list(scaling = 'form'), list(width = 7, height = 7)), silent = TRUE), 'try-error')
       expect_identical(takes, ch$id %in% PLOT_ARG_METHODS$ord$scaling, info = paste(ch$id, 'scaling'))
     }
   }

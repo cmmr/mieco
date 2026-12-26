@@ -4,6 +4,8 @@
 # values, names, the plot, and cpus. Parity with CLME itself is in the
 # validation tier.
 
+source('../figure_parts.r', local = TRUE)
+
 set.seed(1)
 n <- 40
 d <- data.frame(
@@ -377,9 +379,8 @@ expect_silent(plot(run(Y[, 1], patterns = 'tree', nodes = 'low')))
 expect_silent(suppressWarnings(plot(run(Yna), metric = 'bad')))
 expect_error(plot(res, metric = 'none'), 'must be one of')
 dev.off()
-expect_identical(alpha_plot_sub(res, 'alpha_clme', 'shannon'),
-                 sprintf("increasing: Williams' W = %s, %s", alpha_fmt(res$w[[1]]), alpha_fmt_p(res$p_value[[1]], 1 / B)))
-expect_true(startsWith(alpha_plot_sub(wres, 'alpha_clme', 'shannon'), 'increasing: LRT-type statistic = '))
+expect_identical(alpha_says(res, 'shannon'), sprintf("increasing: Williams' W = %s, p < %s", plot_num(res$w[[1]]), signif(1 / B, 2)))
+expect_true(startsWith(alpha_says(wres, 'shannon'), 'increasing: LRT-type statistic = '))
 
 
 #--------------------------------------------------
@@ -399,8 +400,7 @@ expect_identical(cs$p_adjusted, c(0, 0, 0))
 expect_equal(cs$p_adjusted_bound, rep(0.03, 3))       # Holm's, of three 0.01
 out <- capture.output(print(sure))
 expect_true(any(grepl(' <0.01$', out)) && sum(grepl('<0.01 +<0.03$', out)) == 3L)
-expect_true(endsWith(alpha_plot_sub(sure, 'alpha_clme', sure$metric), ', p < 0.01'))
-expect_identical(alpha_fmt_p(0, 1e-5), 'p < 0.001')
+expect_true(endsWith(alpha_says(sure), ', p < 0.01'))
 # Other results print their p-values as they are.
 expect_null(clme_p_bounds(alpha_kruskal(Y, d$dose, cpus = 1L), Y))
 # The plot's line is solid only where the bound is 0.05 or less.

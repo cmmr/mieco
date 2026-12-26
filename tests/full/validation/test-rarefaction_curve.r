@@ -2,6 +2,8 @@
 
 #test_that("rarefaction curves", {
 
+source('../figure_parts.r', local = TRUE)
+
   # rarefaction_curve(): the closed forms against vegan::rarefy(), iNEXT's
   # sample coverage, a 50-digit mpmath computation of the published formulas
   # and a direct lchoose() computation; the resampled curves rebuilt from
@@ -403,19 +405,20 @@
   expect_identical(rn$depth, c(50L, 70L))
 
   # Titles and labels.
-  lab <- mieco:::rc_plot_labels(rc, 'observed', 'depth')
+  says <- function (x, metric, by) { l <- lapply(c(main = 'title', sub = 'subtitle', caption = 'caption', xlab = 'x-title', ylab = 'y-title'), figure_text, x, 'curve', metric = metric, by = by); l }
+  lab <- says(rc, 'observed', 'depth')
   expect_identical(lab$main, 'Rarefaction Curves of Observed Features')
   expect_identical(lab$caption, 'Expected values')
   expect_null(lab$sub)
   expect_identical(lab$ylab, 'Observed Features')
-  lab <- mieco:::rc_plot_labels(rc, 'shannon', 'coverage')
+  lab <- says(rc, 'shannon', 'coverage')
   expect_identical(lab$main, 'Rarefaction Curves of Shannon Diversity Index')
   expect_identical(lab$caption, 'Mean of 3 rarefactions')
   expect_identical(lab$xlab, 'Sample Coverage')
-  lab <- mieco:::rc_plot_labels(rcd, 'shannon', 'completeness')
+  lab <- says(rcd, 'shannon', 'completeness')
   expect_identical(lab$main, 'Sample Completeness Curves')
   expect_identical(lab$ylab, 'Sample Coverage')
-  expect_identical(mieco:::rc_plot_labels(rcd, 'shannon', 'depth')$caption, 'Median of 4 rarefactions')
+  expect_identical(says(rcd, 'shannon', 'depth')$caption, 'Median of 4 rarefactions')
   grDevices::dev.off()
 
 #})

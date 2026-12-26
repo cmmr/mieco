@@ -2,6 +2,8 @@
 
 #test_that("rpca_joint", {
 
+source('../figure_parts.r', local = TRUE)
+
   # Tables of the same samples in three planted groups, `ps` features each,
   # named <table><j>, zeros where a count was dropped.
   set.seed(1)
@@ -144,13 +146,12 @@
   one <- rpca_joint(tabs['a'], test_samples = test, cpus = 1)
   expect_true(grepl('The tables were ordinated together', methods_text(one)[['text']], fixed = TRUE))
   expect_identical(plot_scatter(one), one)   # one table: one line type
-  expect_identical(ord_plot_table_lty(ord, c('b1', 'a1'))$lty, c('dashed', 'solid'))
-  expect_identical(ord_plot_table_lty(ord, 'b1')$caption, 'Arrows: b (dashed)')
-  expect_null(ord_plot_table_lty(ord, 'not a feature'))
-  expect_null(ord_plot_table_lty(one, 'a1'))
+  # A line type per table of the arrows, which the caption names.
+  arrows <- figure_marks(figure_of(ord, loadings = Inf), 'features', 'segments')[[1L]]
+  expect_true(all(c('solid', 'dashed') %in% arrows$dash))
+  expect_true(grepl('Arrows: a (solid), b (dashed)', ord_caption(ord), fixed = TRUE))
   expect_identical(plot_curve(one), one)     # one table: no bars
   expect_error(plot_curve(pca(tabs$a, cpus = 1)), 'cannot draw')
-  expect_error(ord_plot_cv(pca(tabs$a, cpus = 1), list()), 'has none')
   none <- rpca_joint(tabs, n_test_samples = 0, cpus = 1)
   expect_error(plot_curve(none), 'no test samples')
   grDevices::dev.off()

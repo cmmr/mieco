@@ -14,6 +14,17 @@
 #     neutral, binomial and Poisson models, predictions and bands;
 #   * statsmodels' and Hmisc's Wilson intervals at the edges.
 
+source('../figure_parts.r', local = TRUE)
+
+# The curve and its band as plot_neutral() draws them: compared with the references
+# here, and with what is drawn at the end.
+neutral_curve  <- function (p, N, m) stats::pbeta(1 / N, N * m * p, N * m * (1 - p), lower.tail = FALSE)
+neutral_wilson <- function (pred, n, conf_level) {
+  z2  <- stats::qnorm(1 - (1 - conf_level) / 2) ^ 2
+  low <- function (x) x * x / (n * (x + z2 / 2 + sqrt(z2 * (pmax(0, x * (n - x) / n) + z2 / 4))))
+  list(lower = low(pred * n), upper = 1 - low(n - pred * n))
+}
+
 E <- readRDS(file.path('..', 'expected', 'neutral_model.rds'))
 
 rel <- function (a, b) max(abs(a - b) / pmax(abs(b), 1e-300))
@@ -62,9 +73,9 @@ for (nm in names(E$neufit)) {
 
   # Given neufit's m: its predictions and Wilson bands (statsmodels).
   N <- nf$n_reads; n <- nf$n_samples
-  pr <- mieco:::neutral_curve(nf$table$mean_abundance, N, nf$m)
+  pr <- neutral_curve(nf$table$mean_abundance, N, nf$m)
   expect_true(rel(pr, nf$table$predicted) < 1e-12, info = nm)
-  w <- mieco:::neutral_wilson(nf$table$predicted, n, 0.95)
+  w <- neutral_wilson(nf$table$predicted, n, 0.95)
   expect_true(max(abs(w$lower - nf$table$lower)) < 1e-14, info = nm)
   expect_true(max(abs(w$upper - nf$table$upper)) < 1e-14, info = nm)
 
@@ -119,9 +130,9 @@ for (cs in names(E$burns)) {
   # Given tyRa's m: predictions, bands (Hmisc's Wilson) and partitions, away
   # from the band's edges (where the last bit decides).
   N  <- ty$N; n <- as.integer(ty$Samples)
-  pr <- mieco:::neutral_curve(td$p, N, ty$m)
+  pr <- neutral_curve(td$p, N, ty$m)
   expect_true(rel(pr, td$freq.pred) < 1e-12, info = cs)
-  w  <- mieco:::neutral_wilson(td$freq.pred, n, 0.95)
+  w  <- neutral_wilson(td$freq.pred, n, 0.95)
   expect_true(max(abs(w$lower - td$pred.lwr)) < 1e-14, info = cs)
   expect_true(max(abs(w$upper - td$pred.upr)) < 1e-14, info = cs)
   part <- mieco:::neutral_partition(td$freq, w)
@@ -157,7 +168,7 @@ for (cs in names(E$burns)) {
     }
   expect_true(rel(r$predicted_binomial[i], id$bino.pred) < 1e-12, info = cs)
   expect_true(rel(r$predicted_poisson[i], id$pois.pred) < 1e-12, info = cs)
-  expect_true(rel(mieco:::neutral_curve(id$p, ic$N, ic$m), id$freq.pred) < 1e-12, info = cs)
+  expect_true(rel(neutral_curve(id$p, ic$N, ic$m), id$freq.pred) < 1e-12, info = cs)
 }
 
 # iCAMP with unequal depths rounds N (to 956 here); given that N, its p
@@ -190,14 +201,14 @@ expect_equal(A(r, 'detection'), 1e-3)
 expect_true(rel(r$predicted_binomial, stats::pbinom(1e-3, 1000, r$mean_abundance, lower.tail = FALSE)) < 1e-12)
 
 # The m minimizes the residual sum of squares.
-ss <- function (m) sum((r$occurrence - mieco:::neutral_curve(r$mean_abundance, 1000, m)) ^ 2)
+ss <- function (m) sum((r$occurrence - neutral_curve(r$mean_abundance, 1000, m)) ^ 2)
 expect_true(ss(A(r, 'm')) <= ss(A(r, 'm') * (1 + 1e-6)))
 expect_true(ss(A(r, 'm')) <= ss(A(r, 'm') * (1 - 1e-6)))
 
 # The delta-method standard error.
 m <- A(r, 'm'); h <- 1e-5 * m
-J <- (mieco:::neutral_curve(r$mean_abundance, 1000, m + h) -
-      mieco:::neutral_curve(r$mean_abundance, 1000, m - h)) / (2 * h)
+J <- (neutral_curve(r$mean_abundance, 1000, m + h) -
+      neutral_curve(r$mean_abundance, 1000, m - h)) / (2 * h)
 expect_true(rel(A(r, 'm_se'), sqrt(ss(m) / (K - 1) / sum(J ^ 2))) < 1e-6)
 
 
@@ -206,12 +217,12 @@ expect_true(rel(A(r, 'm_se'), sqrt(ss(m) / (K - 1) / sum(J ^ 2))) < 1e-6)
 #--------------------------------------------------
 for (ref in list(E$wilson_sm, E$wilson_hmisc)) {
   for (k in seq_len(nrow(ref))) {
-    w <- mieco:::neutral_wilson(ref$count[k] / ref$n[k], ref$n[k], ref$conf_level[k])
+    w <- neutral_wilson(ref$count[k] / ref$n[k], ref$n[k], ref$conf_level[k])
     expect_true(abs(w$lower - ref$lower[k]) < 1e-14, info = k)
     expect_true(abs(w$upper - ref$upper[k]) < 1e-14, info = k)
   }
 }
-w <- mieco:::neutral_wilson(c(0, 1), 10, 0.95)
+w <- neutral_wilson(c(0, 1), 10, 0.95)
 expect_identical(w$lower[[1]], 0)
 expect_identical(w$upper[[2]], 1)
 
@@ -427,7 +438,14 @@ expect_true(drawn(r))
 expect_true(drawn(r, 'binomial', legend = 'topleft'))
 expect_true(drawn(rg))
 expect_true(drawn(rg, group = 'b'))
-expect_error(mieco:::plot_mieco_neutral_model(r, 'nope'), "'arg' should be one of")
+expect_error(plot(r, type = 'nope'), '`type`')
+f <- figure_of(r, 'neutral')
+v <- figure_marks(f, 'curve')[[1L]]
+expect_equal(v$y, neutral_curve(v$x, A(r, 'n_individuals'), A(r, 'm')), tolerance = 1e-10)
+b <- figure_marks(f, 'band', 'lines')
+w <- neutral_wilson(v$y, A(r, 'n_samples'), A(r, 'conf_level'))
+expect_equal(b[[1L]]$y, w$lower, tolerance = 1e-8)
+expect_equal(b[[2L]]$y, w$upper, tolerance = 1e-8)
 expect_true(identical(withVisible(plot_binomial(r))$value, r))
 expect_true(identical(withVisible(plot_neutral(rg, group = 'a'))$value, rg))
 expect_error(plot_breadth(r), 'cannot draw')

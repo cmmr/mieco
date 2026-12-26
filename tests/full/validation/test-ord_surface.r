@@ -2,6 +2,8 @@
 
 #test_that("ord_surface", {
 
+source('../figure_parts.r', local = TRUE)
+
   # ord_surface() fits its models with mgcv, which it suggests.
   if (!requireNamespace('mgcv', quietly = TRUE)) exit_file('mgcv is not installed')
 
@@ -315,9 +317,9 @@
   # A flat surface draws no contours.
   flat <- ord_surface(X, y, n_knots = 0)
   attr(flat, 'grid')[[1]]$z[] <- 1
-  expect_true(grepl('flat', surface_caption(flat, TRUE)))
+  expect_true(grepl('flat', figure_text('caption', flat, 'contour')))
   expect_identical(plot(flat), flat)
-  expect_true(grepl('tensor product', surface_caption(te)))
+  expect_true(grepl('tensor product', figure_text('caption', te, 'contour')))
   err(plot(rr, variable = 3), 'variable')
   grDevices::dev.off()
 

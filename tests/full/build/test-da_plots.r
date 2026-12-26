@@ -2,6 +2,8 @@
 
 #test_that("da_plots", {
 
+source('../figure_parts.r', local = TRUE)
+
   # The per-feature quantities behind the effect, MA and forest plots of DA
   # results: dirmult_ttest()'s pooled_sd, mean and effect (against an R
   # reference from each draw's values, and ALDEx3 1.4.0's aldex.effect() on
@@ -241,7 +243,7 @@
     plot(w, type = 'effect'),
     'plot_effect() cannot draw a result of da_wilcoxon(), which has plot_volcano(), plot_ma(), plot_rank().',
     fixed = TRUE, class = 'mieco_input_error' )
-  expect_error(plot_mieco_da_wilcoxon(w, type = 'effect'), '`type` must be "volcano" or "ma" or "rank"')
+  expect_error(plot_effect(w), 'plot_effect() cannot draw a result of da_wilcoxon()', fixed = TRUE)
 
   # Model results: the covariate stays second; the effect plot needs a
   # 0/1 design column.
@@ -258,10 +260,10 @@
   expect_identical(lfc_label(dt), 'Log2 fold change')
   expect_identical(lfc_label(f), 'Log fold change')
   expect_identical(da_effect_label(tt, 'Difference in means'), 'Log fold change (difference in means, clr)')
-  expect_identical(da_norm_units(tt), 'clr, natural log')
+  expect_true(grepl('(clr, natural log)', figure_text('x-title', tt, 'ma'), fixed = TRUE))
   tp <- da_ttest(x, grp, norm = 'percent', cpus = 1L)
   expect_identical(da_effect_label(tp, 'Difference in means'), 'Difference in means (percent)')
-  expect_identical(da_norm_units(tp), 'percent')
+  expect_true(grepl('(percent)', figure_text('x-title', tp, 'ma'), fixed = TRUE))
   expect_true(invisibly(tp, type = 'effect'))
   expect_identical(da_plot_contrast(dt), 'a (n = 6) vs b (n = 6)')
   expect_identical(da_plot_contrast(da_ttest(x, grp, pseudocount = 1, cpus = 1L)), 'a (n = 6) vs all others (n = 12)')

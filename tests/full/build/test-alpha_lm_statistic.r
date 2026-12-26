@@ -2,6 +2,8 @@
 
 #test_that("alpha_lm_statistic", {
 
+source('../figure_parts.r', local = TRUE)
+
   # alpha_lm() and da_lm() with `statistic = 'lrt'` (likelihood-ratio tests
   # of fixed terms, of maximum likelihood fits) and `statistic = 'wald'`
   # (Wald chi-square tests of terms; z-tests of coefficients, means and
@@ -183,8 +185,8 @@
   expect_true(length(lt) >= 1)
   al <- alpha_lm(sb$x[, 'm1'], full$main, sb$meta, term = 'diet', by = 'joint', statistic = 'lrt', reml = FALSE, cpus = 1)
   expect_identical(suppressMessages(plot(al)), al)
-  expect_identical(alpha_plot_sub(al, 'alpha_lm', al$metric[1]), 'diet: LR = 1.06, p = 0.59')
-  expect_true(grepl('^diet: Wald chi-sq = ', alpha_plot_sub(ar, 'alpha_lm', ar$metric[1])))
+  expect_identical(alpha_says(al), 'diet: LR = 1.06, p = 0.59')
+  expect_true(grepl('^diet: Wald chi-sq = ', alpha_says(ar)))
   grDevices::dev.off()
 
 

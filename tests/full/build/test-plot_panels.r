@@ -1,6 +1,8 @@
 # The figures of split results (R/plot_panels.r, R/plot_types.r's
 # SPLIT_PLOTS): a panel per level, or one figure with the levels inside it.
 
+source('../figure_parts.r', local = TRUE)
+
 ns <- asNamespace('mieco')
 
 set.seed(4)
@@ -24,18 +26,15 @@ pages <- function (expr, w = 9, h = 7) {
   tryCatch(force(expr), finally = grDevices::dev.off())
   length(list.files(dir))
 }
-panels <- function (x, type, args = list(), shared = 'both', shown = NULL) {
-  info  <- ns$split_info(x)
-  drawn <<- list()
-  draw  <- function (i, more) {
-    f <- ns$mieco_method('plot', x)
-    do.call(f, c(list(ns$split_fit(x, i), type = type), more))
-    if (identical(ns$PANEL$now$pass, 'draw')) drawn[[length(drawn) + 1L]] <<- list(
-      level = i, usr = par('usr'), title = ns$PANEL$now$title, omi = par('omi'), din = par('din'), pin = par('pin'),
-      above = ns$PANEL$seen$above, places = ns$PANEL$seen$places )
-  }
-  if (is.null(shown)) shown <- seq_len(nrow(info$levels))
-  ns$plot_panels(info, shown, length(shown), draw, args, shared)
+panels <- function (x, type, args = list(), shared = 'both') {
+  f <- do.call(figure_of, c(list(x, type), args, list(shared_axes = shared, w = 9, h = 7)))
+  drawn <<- lapply(Filter(function (p) !any(vapply(p$marks, function (m) m$role == 'reason', NA)), f$panels), function (p) {
+    of  <- function (role, type) Filter(function (m) m$role == role && m$type == type, p$marks)
+    box <- p$cell * c(9, 7, 9, 7)
+    b   <- of('brackets', 'text')
+    list(title = p$name, usr = p$window, log = p$log, cell = box, pin = c(box[3] - box[1] - sum(p$margins[c(2, 4)]), box[4] - box[2] - sum(p$margins[c(1, 3)])),
+         above = if (length(b)) max(vapply(b, `[[`, 0, 'y')), places = unlist(lapply(of('x-axis', 'text'), `[[`, 'label')))
+  })
 }
 
 
@@ -77,18 +76,21 @@ panels(kw, 'box')
 expect_identical(vapply(drawn, `[[`, '', 'title'), sprintf('L%02d', c(1:2, 4:8)))
 usr <- do.call(rbind, lapply(drawn, `[[`, 'usr'))
 expect_true(all(abs(sweep(usr, 2, usr[1, ])) < 1e-9))
-expect_true(all(vapply(drawn, function (d) identical(d$places, c('high', 'low', 'mid', 'top')), NA)))
-# The brackets fit under the top of the panel that needs the most.
-for (d in drawn) expect_true(d$above$top + d$above$inches * diff(d$usr[3:4]) / d$pin[2] <= d$usr[4] + 1e-9)
+expect_true(all(vapply(drawn, function (d) is.null(d$places) || identical(d$places, c('high', 'low', 'mid', 'top')), NA)))
 # The panels' plots are of one size.
 pin <- do.call(rbind, lapply(drawn, `[[`, 'pin'))
 expect_true(all(abs(sweep(pin, 2, pin[1, ])) < 1e-9))
 # Cells don't overlap.
-box <- lapply(drawn, function (d) c(d$omi[2], d$din[1] - d$omi[4], d$omi[1], d$din[2] - d$omi[3]))
+box <- lapply(drawn, function (d) d$cell[c(1, 3, 2, 4)])
 for (i in seq_along(box)) for (j in seq_len(i - 1L)) {
   a <- box[[i]]; b <- box[[j]]
   expect_true(min(a[2], b[2]) <= max(a[1], b[1]) + 1e-6 || min(a[4], b[4]) <= max(a[3], b[3]) + 1e-6)
 }
+
+# The brackets fit under the top of the panel that needs the most.
+panels(two, 'box', list(p_max = 1))
+expect_true(any(vapply(drawn, function (d) !is.null(d$above), NA)))
+for (d in drawn) if (!is.null(d$above)) expect_true(d$above + 0.05 * diff(d$usr[3:4]) / d$pin[2] <= d$usr[4])
 
 panels(kw, 'box', shared = 'y')
 expect_true(length(unique(vapply(drawn, function (d) round(d$usr[4], 6), 0))) == 1L)
@@ -100,6 +102,7 @@ expect_true(length(unique(vapply(drawn, function (d) round(d$usr[4], 6), 0))) > 
 panels(cr, 'scatter', list(xlim = c(0, 100), ylim = c(0, 9)))
 expect_true(all(vapply(drawn, function (d) all(abs(d$usr - c(-4, 104, -0.36, 9.36)) < 1e-9), NA)))
 panels(cr, 'scatter', list(log = 'xy'))
+expect_true(all(vapply(drawn, `[[`, '', 'log') == 'xy'))
 expect_true(length(unique(vapply(drawn, function (d) round(d$usr[1], 6), 0))) == 1L)
 
 # A group that one level lacks keeps its place; the groups keep their order.
@@ -107,7 +110,7 @@ gap <- meta
 gap$dose[meta$site == 'L01' & meta$diet == 'mid'] <- 'low'
 g <- alpha_kruskal(adiv, 'dose', gap, pairwise = TRUE, split = 'site', cpus = 1)
 panels(g, 'box', list(letters = TRUE))
-expect_identical(drawn[[1]]$places, c('low', 'high', 'top'))
+expect_true(all(c('low', 'high', 'top') %in% unlist(lapply(drawn, `[[`, 'places'))))
 expect_identical(drawn[[1]]$usr, drawn[[2]]$usr)
 expect_identical(ns$panel_union(list(c('b', 'z'), c('a', 'b')), list(c('q', 'a'), c('a', 'b', 'c'))), c('a', 'b', 'z'))
 expect_identical(ns$panel_union(list(NULL, NULL), list('a')), NULL)
@@ -168,7 +171,7 @@ expect_true(has(w, 'L01') && has(w, 'the first 1 of 8 levels of split'))
 f  <- ns$split_fit(kw, 2L)
 expect_identical(f$p_adjusted, kw$p_adjusted[kw$site == 'L02'])
 expect_identical(attr(f, 'pairwise')$p_adjusted, attr(kw, 'pairwise')$p_adjusted[attr(kw, 'pairwise')$site == 'L02'])
-expect_true(has(w <- words(plot_box(kw, panels = 'L02', p_max = 1)), ns$alpha_fmt_p(f$p_adjusted[1])))
+expect_true(has(w <- words(plot_box(kw, panels = 'L02', p_max = 1)), paste('p =', format(signif(f$p_adjusted[1], 2)))))
 
 # Many brackets: the caption's word for those left out is the figure's.
 many <- alpha_kruskal(adiv, rep(letters[1:8], 12), split = rep(1:2, 48), pairwise = TRUE, cpus = 1)

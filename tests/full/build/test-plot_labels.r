@@ -1,5 +1,7 @@
 #test_that("heatmaps' long category labels are not cut off or covered", {
 
+source('../figure_parts.r', local = TRUE)
+
   # Every text drawn: its box, in inches from the device's bottom-left
   # corner (horizontal and vertical text; other angles are left out).
   texts <- new.env()
@@ -125,39 +127,50 @@
 # other and of the bars, cut short with "..." only when longer than the
 # room beside their bar.
 #--------------------------------------------------
-# Over the bars above 0, under those below, each a step from the last.
-expect_equal(rank_label_y(c(-3, -2.9, 1, 1.1, 5), 0.5, 1), c(-4.4, -3.4, 1.5, 2.5, 5.5))
-expect_equal(rank_label_y(c(0, 0), 0.5, 1), c(0.5, 1.5))
-# The range that holds them in 2 inches, at 0.2 inches a line.
-eff <- c(-3, -2.9, 4, 4.1, 4.2)
-lim <- rank_label_fit(eff, range(0, eff), 2, 0.2)
-u   <- diff(lim) / 2
-y   <- rank_label_y(eff, u * 0.1, u * 0.2)
-expect_equal(lim, c(min(y) - u * 0.1, max(y) + u * 0.1), tolerance = 1e-6)
-# With more names than lines the bars keep 30% of the height.
-lim <- rank_label_fit(seq(1, 2, length.out = 60), c(0, 2), 2, 0.2)
-expect_true(2 / diff(lim) > 0.2)
-
+# The boxes of the marks `m` of names in the figure `f`, in inches: left, right, bottom,
+# top. (A device of the same font measures them.)
+boxes_of <- function (f, m) {
+  p  <- f$panels[[1L]]
+  w  <- p$window
+  x0 <- p$margins[[2L]]; x1 <- f$width - p$margins[[4L]]; y0 <- p$margins[[1L]]; y1 <- f$height - p$margins[[3L]]
+  do.call(rbind, lapply(m, function (m) {
+    x <- if (m$units == 'data') x0 + (m$x - w[[1L]]) / (w[[2L]] - w[[1L]]) * (x1 - x0) else m$x
+    y <- if (m$units == 'data') y0 + (m$y - w[[3L]]) / (w[[4L]] - w[[3L]]) * (y1 - y0) else m$y
+    s <- rep_len(m$size, length(x))
+    ww <- mapply(function (l, s) graphics::strwidth(l, 'inches', cex = s), m$label, s)
+    hh <- mapply(function (l, s) graphics::strheight(l, 'inches', cex = s), m$label, s)
+    cbind(x - m$h * ww, x + (1 - m$h) * ww, y - hh / 2, y + hh / 2)
+  }))
+}
+region_of <- function (f) with(f$panels[[1L]], c(margins[[2L]], f$width - margins[[4L]], margins[[1L]], f$height - margins[[3L]]))
+inside <- function (b, r, by = 0.02) all(b[, 1] >= r[[1L]] - by & b[, 2] <= r[[2L]] + by & b[, 3] >= r[[3L]] - by & b[, 4] <= r[[4L]] + by)
+clear  <- function (b) {
+  hit <- FALSE
+  for (i in seq_len(nrow(b) - 1)) for (j in (i + 1):nrow(b))
+    hit <- hit || (b[i, 1] < b[j, 2] && b[j, 1] < b[i, 2] && b[i, 3] < b[j, 4] && b[j, 3] < b[i, 4])
+  !hit
+}
 grDevices::pdf(NULL, width = 5, height = 5)
+graphics::plot.new()
 long <- paste0('Lachnospiraceae_NK4A136_group:Metabolites of the gut, project ', 1:12)
-bars <- rank_layout(c(-6:-1, 1:5, 5.01), long, name_any = TRUE, labels = 12)
-plot_rank_bars(bars, list(), 'main', 'ylab')
-usr  <- graphics::par('usr')
-at   <- rank_draw_labels(bars, 0.7)
-expect_true(all(at$x - at$w / 2 >= usr[1] - 1e-9) && all(at$x + at$w / 2 <= usr[2] + 1e-9))
-expect_true(all(at$y > usr[3]) && all(at$y < usr[4]))
-expect_true(all(endsWith(at$labels[at$labels != long], '...')) && any(at$labels != long) && any(at$labels == long))
-expect_true(all(diff(sort(at$y)) >= plot_line_h(0.7) * diff(usr[3:4]) / graphics::par('pin')[2] - 1e-6))
+bars <- function (effect, feature, ...) {
+  x <- plot_input('rank', data.frame(feature = feature, effect = effect, p_value = 0.01, p_adjusted = 0.01, reject = TRUE, stringsAsFactors = FALSE))
+  f <- figure_of(x, 'rank', w = 5, h = 5, ...)
+  list(f = f, m = figure_marks(f, 'labels', 'text'))
+}
+b   <- bars(c(-6:-1, 1:5, 5.01), long, labels = 12)
+at  <- boxes_of(b$f, b$m)
+lab <- unlist(lapply(b$m, `[[`, 'label'))
+expect_identical(length(lab), 12L)
+expect_true(inside(at, region_of(b$f)) && clear(at))
+expect_true(all(endsWith(lab[!lab %in% long], '...')) && any(!lab %in% long))
 # Short names are drawn whole.
-bars <- rank_layout(c(-1, 2, 3), c('a', 'b', 'c'), name_any = TRUE)
-plot_rank_bars(bars, list(), 'main', 'ylab')
-expect_identical(rank_draw_labels(bars, 0.7)$labels, c('a', 'b', 'c'))
+expect_identical(sort(unlist(lapply(bars(c(-1, 2, 3), c('a', 'b', 'c'))$m, `[[`, 'label'))), c('a', 'b', 'c'))
 # With a legend below the plot.
 cn <- matrix(rep_len(c(3, 9, 1, 4, 12, 7, 2), 80), 10, 8, dimnames = list(NULL, paste0('F', 1:8)))
 o  <- pca(cn, cpus = 1)
 expect_silent(plot_rank(o, numerator = 'F1', denominator = 'F2', legend = 'bottom'))
 expect_silent(plot_rank(o, loadings = 0))
-grDevices::dev.off()
 expect_identical(plot_ellipsize(character(0), 1), character(0))
 
 
@@ -166,42 +179,14 @@ expect_identical(plot_ellipsize(character(0), 1), character(0))
 # clear of each other, near what they name; long ones on two lines, smaller
 # or cut short.
 #--------------------------------------------------
-grDevices::pdf(NULL, width = 5, height = 5)
-graphics::plot(c(-1, 1), c(-1, 1), type = 'n')
-rx  <- graphics::grconvertX(graphics::par('usr')[1:2], 'user', 'inches')
-ry  <- graphics::grconvertY(graphics::par('usr')[3:4], 'user', 'inches')
-inn <- function (b) all(b[, 1] >= rx[1] & b[, 2] <= rx[2] & b[, 3] >= ry[1] & b[, 4] <= ry[2])
-clear <- function (b) {
-  hit <- FALSE
-  for (i in seq_len(nrow(b) - 1)) for (j in (i + 1):nrow(b))
-    hit <- hit || (b[i, 1] < b[j, 2] && b[j, 1] < b[i, 2] && b[i, 3] < b[j, 4] && b[j, 3] < b[i, 4])
-  !hit
+set.seed(5)
+taxa <- c('g__[Eubacterium] coprostanoligenes group', 'Christensenellaceae R-7 group', 'Prevotella', 'Lachnospiraceae_unclassified', 'Gut', 'Fasting glucose')
+for (s in c(3.5, 5, 8)) {
+  y  <- matrix(stats::rpois(20 * 6, rep(c(5, 9, 30, 4, 50, 12), each = 20)), 20, dimnames = list(NULL, taxa))
+  f  <- figure_of(pca(y, norm = 'clr', pseudocount = 1, cpus = 1), w = s, h = s)
+  at <- boxes_of(f, figure_marks(f, 'features', 'text'))
+  expect_true(inside(at, region_of(f)) && clear(at), info = s)
 }
-long <- c('g__[Eubacterium] coprostanoligenes group', 'Christensenellaceae R-7 group', 'Prevotella')
-a    <- cbind(c(-0.98, -0.95, 1), c(0.9, 0.88, -1))
-pl   <- plot_place_labels(a[, 1], a[, 2], long, 0.8, tips = TRUE)
-expect_true(inn(pl$boxes) && clear(pl$boxes) && all(pl$clear))
-expect_identical(pl$far, c(FALSE, FALSE, FALSE))
-# An arrow with room has its name beyond its tip, the way it points.
-pl <- plot_place_labels(c(0.3, 0), c(0, -0.3), c('a', 'b'), tips = TRUE)
-expect_true(pl$x[[1]] > 0.3 && abs(pl$y[[1]]) < 1e-9 && pl$y[[2]] < -0.3 && abs(pl$x[[2]]) < 1e-9)
-# Clear of the boxes that are taken; many at one place lead back to it.
-box <- plot_mark_boxes(0.34, 0, 0.2)
-expect_true(clear(rbind(box, plot_place_labels(0.3, 0, 'a', tips = TRUE, taken = box)$boxes)))
-pl <- plot_place_labels(rep(0, 12), rep(0, 12), rep('Prevotella', 12))
-expect_true(all(pl$clear) && any(pl$far) && !all(pl$far))
-expect_silent(plot_draw_placed(pl, 'black'))
-expect_identical(is.na(plot_place_labels(c(NaN, 0), c(0, 0), c('a', 'b'))$x), c(TRUE, FALSE))
-# Sizes: whole, on two lines, smaller, cut short.
-expect_identical(plot_fit_names('Gut', 2, 0.8), list(labels = 'Gut', cex = 0.8))
-expect_identical(plot_fit_names('Fasting glucose', 0.7, 0.8)$labels, 'Fasting\nglucose')
-expect_true(plot_fit_names('Lachnospiraceae', 0.75, 0.8)$cex < 0.8)
-tiny <- plot_fit_names(c(long[[1]], 'Lachnospiraceae_unclassified'), 0.6, 0.8)
-expect_true(tiny$cex == 0.6 && all(endsWith(tiny$labels, '...')) && all(plot_text_w(tiny$labels, 0.6) <= 0.6))
-# Taller than the plot: centred.
-graphics::par(pin = c(2, 0.1))
-graphics::plot(c(-1, 1), c(-1, 1), type = 'n')
-expect_equal(plot_place_labels(0, 0.9, 'x')$y, 0, tolerance = 1e-6)
 grDevices::dev.off()
 
 # In a small panel, the features whose names have room, the first first; as
@@ -222,14 +207,6 @@ arrows_drawn <- function (w, h, ...) {
 big <- arrows_drawn(14, 14)
 expect_true(arrows_drawn(5, 5) < big && big > 12L)
 expect_true(arrows_drawn(5, 5, loadings = 12) > 40L)   # (but arrows too short to draw)
-# (What fills more than a fifth of the plot is left out.)
-grDevices::pdf(NULL, width = 5, height = 5)
-graphics::plot(0:1, 0:1, type = 'n')
-pin <- graphics::par('pin')
-expect_identical(ord_loading_room(list(boxes = rbind(c(0, pin[1], 0, pin[2] * 0.1), c(0, 1, 0, 1), c(0, pin[1], 0, pin[2] * 0.09), c(0, pin[1], 0, pin[2] * 0.09)),
-                                       clear = c(TRUE, FALSE, TRUE, TRUE), far = rep(FALSE, 4))), c(TRUE, FALSE, TRUE, FALSE))
-grDevices::dev.off()
-
 
 #--------------------------------------------------
 # Subtitles: a statistic stays on one line, and distance_decay()'s has a line
@@ -253,10 +230,6 @@ for (s in c('R-squared = 0.333, adj. R-squared = 0.0826', 'R-squared = 0.234, ad
   }
 }
 expect_identical(plot_words('adj. R-squared = 0.0826', plot_text_w('R-squared = 0.0826', 1, 1) + 0.01), c('adj.', 'R-squared = 0.0826'))
-expect_identical(decay_sub(NULL, 'slope -0.1', list()), 'slope -0.1')
-st  <- c('slope -0.0215, p = 0.08', 'slope -0.0225, p = 0.05')
-expect_identical(decay_sub(c('a', 'b'), st, list(cex.sub = 0.5)), paste0('a: ', st[1], '; b: ', st[2]))
-expect_identical(decay_sub(c('healthy', 'ill'), st, list()), paste0('healthy: ', st[1], '\nill: ', st[2]))
 grDevices::dev.off()
 xy  <- matrix(stats::runif(120), 60, dimnames = list(rownames(cn), NULL))
 ds$grp <- rep(c('healthy controls of the first cohort', 'ill'), each = 30)

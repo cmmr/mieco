@@ -1,7 +1,6 @@
 # For test-core_charts.r of both tiers: results with plots, of every function that
 # has one (schema_probes.r) and of more groups, levels and features than its probes
-# have; and how a plot by the C core is compared with that of the R code it
-# replaces. (test-core_plots.r has the ordinations.)
+# have. (plot_marks.r has the ordinations, and marks of these that are kept.)
 
 source('../schema_probes.r', local = TRUE)
 source('../core_plots.r', local = TRUE)
@@ -78,32 +77,4 @@ plot_jobs <- function (more = TRUE) {
     for (type in setdiff(intersect(mieco_plots(x), unlist(can[mieco_kind(x)])), if (is_mieco(x, c('ord', 'coinertia', 'procrustes_test'))) c('scatter', 'null'))) out <- c(out, list(list(name = paste(nm, type), x = x, type = type)))
   }
   out
-}
-
-# (Of diablo() and of network robustness, the paths of a lasso, and boxes, marks are drawn in
-# another order; the core's contours are compared by themselves.)
-unordered <- function (m) {
-  at <- t(vapply(m, function (p) c(p$at, numeric(6))[1:6], numeric(6)))
-  m[order(vapply(m, `[[`, '', 'what'), round(at[, 5]), round(at[, 6]), round(at[, 1]), round(at[, 2]), vapply(m, function (p) paste(p$style, collapse = ''), ''))]
-}
-
-# The largest difference between the marks that plot() draws of a job, by the core
-# and by the old code, in points; 0 when both raise the same error, NA with the
-# reason when the marks, or the warnings, are others. `par`: set before.
-charts_differ <- function (job, args = list(), par = list(), ...) {
-  # (A panel's margin was made for the ticks of its own box plot, not those it shares.)
-  if (job$type == 'box' && is_mieco(job$x, 'split') && is.null(args$shared_axes)) args$shared_axes <- 'none'
-  got <- lapply(c(TRUE, FALSE), function (old) {
-    said <- character()
-    m <- withCallingHandlers(
-      tryCatch(pdf_marks(function () { graphics::par(par); do.call(plot, c(list(job$x, type = job$type), args)) }, old = old, ...), error = function (e) paste('error:', conditionMessage(e))),
-      warning = function (w) { said <<- c(said, conditionMessage(w)); invokeRestart('muffleWarning') }, message = function (m) invokeRestart('muffleMessage') )
-    list(m, sort(unique(said)))
-  })
-  a <- got[[1L]][[1L]]; b <- got[[2L]][[1L]]
-  if (is.character(a) || is.character(b))
-    return (if (identical(a, b)) 0 else structure(NA_real_, why = paste(if (is.character(a)) a else 'drawn', '| new:', if (is.character(b)) b else 'drawn')))
-  if (!identical(got[[1L]][[2L]], got[[2L]][[2L]])) return (structure(NA_real_, why = paste('warnings:', toString(got[[1L]][[2L]]), '| new:', toString(got[[2L]][[2L]]))))
-  if (is_mieco(job$x, c('diablo', 'network_robustness')) || job$type %in% c('path', 'box')) { a <- unordered(a); b <- unordered(b) }
-  marks_differ(a, b)
 }

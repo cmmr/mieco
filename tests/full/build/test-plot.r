@@ -2,6 +2,8 @@
 
 #test_that("plot", {
 
+source('../figure_parts.r', local = TRUE)
+
   # The plot() methods draw on a null device. They return their argument
   # invisibly, take their labels from the result, and leave R's random
   # number generator alone.
@@ -118,7 +120,7 @@
   expect_identical(ord_method_name('procrustes'), 'Procrustes Rotation')
   expect_identical(ord_method_name('other'), 'other')
 
-  expect_identical(ord_axis_labels(ord)[1:2], c('PCoA1 (89.0%)', 'PCoA2 (9.3%)'))
+  expect_identical(ord_axis_titles(ord), c('PCoA1 (89.0%)', 'PCoA2 (9.3%)'))
 
   # Fit statistics in the subtitle, settings in the caption.
   expect_null(ord_subtitle(ord))
@@ -133,73 +135,50 @@
 
   # Groups: by column name (which titles the legend), or by vector, matched
   # by name when both are named.
-  g <- ord_plot_groups(ord, 'Species', iris)
-  expect_identical(g$f, iris$Species)
-  expect_identical(g$title, 'Species')
-  g <- ord_plot_groups(ord, as.character(iris$Species), NULL)
-  expect_identical(levels(g$f), levels(iris$Species))
-  expect_null(g$title)
+  look <- ord_look(ord, 'Species', iris)
+  expect_identical(look$title, 'Species')
+  expect_identical(look$legend, levels(iris$Species))
+  expect_identical(ord_look(ord, as.character(iris$Species))[c('title', 'legend')], list(title = NULL, legend = levels(iris$Species)))
 
   named <- ord
   rownames(named) <- paste0('s', 1:150)
   v <- setNames(as.character(iris$Species), paste0('s', 1:150))[150:1]
-  expect_identical(as.character(ord_plot_groups(named, v, NULL)$f), as.character(iris$Species))
-
-  g <- ord_plot_groups(ord, c(NA, as.character(iris$Species[-1])), NULL)
-  expect_identical(nlevels(g$f), 4L)   # NA is a group of its own
-
-  g <- ord_plot_groups(ord, 'Sepal.Length', iris)
-  expect_null(g$f)
-  expect_identical(g$values, iris$Sepal.Length)
+  expect_identical(ord_look(named, v)$col, look$col)
+  expect_identical(length(ord_look(ord, c(NA, as.character(iris$Species[-1])))$legend), 4L)   # NA is a group of its own
 
   # Unused levels keep their colours, and are left out of the legend.
   f    <- factor(rep(c('a', 'c'), 75), levels = c('a', 'b', 'c'))
-  look <- ord_plot_look(ord_plot_groups(ord, f, NULL), c('red', 'green', 'blue'), NULL)
-  expect_identical(unique(look$col), c('red', 'blue'))
+  look <- ord_look(ord, f, col = c('red', 'green', 'blue'))
+  expect_identical(unique(look$col), c('#FF0000', '#0000FF'))
   expect_identical(look$legend, c('a', 'c'))
-  expect_identical(look$legend_col, c('red', 'blue'))
-  expect_identical(look$used, c(TRUE, FALSE, TRUE))
+  expect_identical(look$legend_col, c('#FF0000', '#0000FF'))
 
   # Colours: one per level, the user's (by name or in order) or the palette.
-  g    <- ord_plot_groups(ord, 'Species', iris)
-  look <- ord_plot_look(g, NULL, NULL)
-  expect_identical(look$pal, plot_palette(3))
+  look <- ord_look(ord, 'Species', iris)
+  expect_identical(look$legend_col, plot_palette(3))
   expect_identical(look$col, plot_palette(3)[as.integer(iris$Species)])
-  expect_identical(look$legend, levels(iris$Species))
-  expect_identical(look$pch, 16)
-  look <- ord_plot_look(g, c(virginica = 'c', setosa = 'a', versicolor = 'b'), 1)
-  expect_identical(look$pal, c('a', 'b', 'c'))
-  expect_identical(look$pch, 1)
-  look <- ord_plot_look(g, c('x', 'y'), NULL)
-  expect_identical(look$pal, c('x', 'y', 'x'))
-  look <- ord_plot_look(list(f = NULL, values = NULL), NULL, NULL)
-  expect_identical(look$pch, 1)
+  expect_identical(look$pch, 16L)
+  look <- ord_look(ord, 'Species', iris, col = c(virginica = 'red', setosa = 'blue', versicolor = 'tan'), pch = 1)
+  expect_identical(look$legend_col, c('#0000FF', '#D2B48C', '#FF0000'))
+  expect_identical(look$pch, 1L)
+  expect_identical(ord_look(ord, 'Species', iris, col = c('red', 'blue'))$legend_col, c('#FF0000', '#0000FF', '#FF0000'))
+  expect_identical(ord_look(ord)$pch, 1L)
 
   # A gradient: low to high, with a legend of round values in the range.
-  g    <- ord_plot_groups(ord, 'Sepal.Length', iris)
-  look <- ord_plot_look(g, c('white', 'black'), NULL)
+  look <- ord_look(ord, 'Sepal.Length', iris, col = c('white', 'black'))
   expect_identical(look$col[which.min(iris$Sepal.Length)], '#FFFFFF')
   expect_identical(look$col[which.max(iris$Sepal.Length)], '#000000')
-  at <- as.numeric(look$legend)
 
   # A constant one has one value in its legend; one of NAs, none.
-  look <- ord_plot_look(ord_plot_groups(ord, rep(3, 150), NULL), NULL, NULL)
-  expect_identical(look$legend, '3')
-  look <- ord_plot_look(ord_plot_groups(ord, rep(NA_real_, 150), NULL), NULL, NULL)
+  expect_identical(ord_look(ord, rep(3, 150))$legend, '3')
+  look <- ord_look(ord, rep(NA_real_, 150))
   expect_null(look$legend)
-  expect_identical(look$col, rep(PLOT_MUTED, 150))
+  expect_identical(look$col, rep(core_hex(PLOT_MUTED), 150))
   expect_silent(plot(ord, rep(NA_real_, 150)))
 
   # Centroids of the plotted groups are labelled with the group.
-  g    <- ord_plot_groups(ords$dbrda, 'Species', iris)
-  look <- ord_plot_look(g, NULL, NULL)
-  lc   <- ord_centroid_labels(rownames(attr(ords$dbrda, 'centroids')), g, look)
-  expect_identical(lc$col, plot_palette(3))
-  lc <- ord_centroid_labels(c('Speciessetosa', 'Other'), list(f = NULL), NULL)
-  expect_identical(lc$labels, c('Speciessetosa', 'Other'))
-  g  <- ord_plot_groups(ords$plsda, NULL, NULL)
-
-  m <- plot_arrow_mul(cbind(c(1, -2), c(0.5, 1)), c(4, 1))
+  expect_identical(ord_look(ords$dbrda, 'Species', iris)$centroids_col, plot_palette(3))
+  expect_identical(ord_look(ords$dbrda)$centroids, paste('Species =', levels(iris$Species)))
 
   # Errors.
   expect_error(plot(ord, axes = c(1, 1)), 'two different axis numbers from 1 to 3')
@@ -225,7 +204,7 @@
   # `a` with each column's sign matched to `b`'s.
   sign_to <- function (a, b) sweep(a, 2, sign(colSums(a * b)), '*')
 
-  sc_fn <- ord_plot_scaling
+  sc_fn <- ord_scaled
 
   # Canonical names, vegan's numbers and names, and prefixes.
   expect_identical(ord_scaling_arg(NULL), NULL)
@@ -242,14 +221,6 @@
   expect_error(ord_scaling_arg(4), '`scaling` must be')
   expect_error(ord_scaling_arg(c(1, 2)), '`scaling` must be')
   expect_error(ord_scaling_arg(NA), '`scaling` must be')
-
-  # Round multipliers: 1, 2 or 5 times a power of 10, rounded down.
-  expect_identical(ord_round_mult(0.37), 0.2)
-  expect_identical(ord_round_mult(23), 20)
-  expect_identical(ord_round_mult(7.9), 5)
-  expect_identical(ord_round_mult(1), 1)
-  expect_identical(ord_round_mult(0.05), 0.05)
-  expect_identical(ord_round_mult(Inf), 1)
 
 
   # A zero-free composition: its clr PCA on all axes.
@@ -300,23 +271,23 @@
   # scaling goes in the caption; the plane's share of the variance, in a
   # covariance biplot, in the subtitle.
   d0 <- sc_fn(bo, 1:2, NULL, 10)
-  expect_identical(d0[c('rows', 'cols', 'mult')], sc_fn(bo, 1:2, 'form', 10)[c('rows', 'cols', 'mult')])
+  expect_equal(d0[c('rows', 'cols', 'mult')], sc_fn(bo, 1:2, 'form', 10)[c('rows', 'cols', 'mult')])
   expect_null(d0$sub)
   expect_null(d0$caption)
   expect_identical(sc_fn(bo, 1:2, 1, 10)$rows, d0$rows)
   expect_identical(sc_fn(bo, 1:2, 2, 10)$rows, cvr <- sc_fn(bo, 1:2, 'covariance', 10)$rows)
-  expect_identical(sc_fn(bo, 1:2, 'form', 10)$caption, 'form biplot')
+  expect_identical(sc_fn(bo, 1:2, 'form', 10)$caption, 'Form biplot')
   expect_null(sc_fn(bo, 1:2, 'form', 10)$sub)
   sc_cv <- sc_fn(bo, 1:2, 'covariance', 10)
-  expect_identical(sc_cv$caption, 'covariance biplot')
+  expect_identical(sc_cv$caption, 'Covariance biplot')
   expect_identical(
     sc_cv$sub,
-    sprintf('plane explains %s%% of the variance', round(100 * sum(attr(bo, 'prop')[1:2]))) )
+    sprintf('Plane explains %s%% of the variance', round(100 * sum(attr(bo, 'prop')[1:2]))) )
   h <- heads(bo, scaling = 'covariance')
-  expect_identical(h$sub, plot_capitalise(sc_cv$sub))
+  expect_identical(h$sub, sc_cv$sub)
   ct <- sc_fn(bo, 1:2, 'contribution', 10)
   expect_null(ct$sub)
-  expect_identical(ct$caption, paste('contribution biplot, feature coordinates', print_sym()$times, format(ct$mult)))
+  expect_identical(ct$caption, paste('Contribution biplot, feature coordinates', '\u00d7', format(signif(ct$mult, 10))))
 
   # Which features: the longest, or (contribution) those contributing most
   # to the plane, highlighted and labelled when above average on an axis.
@@ -325,8 +296,8 @@
   contrib <- (lam[2] * V[, 2] ^ 2 + lam[3] * V[, 3] ^ 2) / (lam[2] + lam[3])
   expect_identical(rownames(r$cols), names(sort(contrib, decreasing = TRUE))[1:3])
   hi <- unname(V[rownames(r$cols), 2] ^ 2 > 1 / bp | V[rownames(r$cols), 3] ^ 2 > 1 / bp)
-  expect_identical(r$label, hi)
-  expect_identical(r$col, ifelse(hi, PLOT_HIGHLIGHT, PLOT_MUTED))
+  expect_identical(r$labels, rownames(r$cols)[hi])
+  expect_identical(r$col, core_hex(ifelse(hi, PLOT_HIGHLIGHT, PLOT_MUTED)))
   r <- sc_fn(bo, 1:2, 'covariance', 2)
   expect_identical(rownames(r$cols), names(sort(rowSums(cv[, 1:2] ^ 2), decreasing = TRUE))[1:2])
   r <- sc_fn(bo, 1:2, 'form', 2)
@@ -334,19 +305,20 @@
 
   # Links: every pair of a vector, or the rows of a pair matrix, by name or
   # position, with their features always drawn.
-  expect_identical(ord_link_pairs(c('b', 'a', 'c'), letters[1:4]), rbind(c(2L, 1L), c(2L, 3L), c(1L, 3L)))
-  expect_identical(ord_link_pairs(c(4, 1), letters[1:4]), rbind(c(4L, 1L)))
-  expect_identical(ord_link_pairs(rbind(c('a', 'd'), c('b', 'c')), letters[1:4]), rbind(c(1L, 4L), c(2L, 3L)))
-  expect_identical(ord_link_pairs(data.frame(x = 1:2, y = 3:4), letters[1:4]), rbind(c(1L, 3L), c(2L, 4L)))
-  expect_identical(ord_link_pairs(factor(c('a', 'b')), letters[1:4]), rbind(c(1L, 2L)))
-  expect_error(ord_link_pairs('a', letters[1:4]), 'needs at least two features')
-  expect_error(ord_link_pairs(c('a', 'a'), letters[1:4]), 'needs at least two features')
-  expect_error(ord_link_pairs(c('a', 'x', 'y'), letters[1:4]), "not in the loadings: 'x', 'y'")
-  expect_error(ord_link_pairs(c(1, 5), letters[1:4]), "not in the loadings: '5'")
-  expect_error(ord_link_pairs(rbind(c('a', 'a')), letters[1:4]), 'pairs a feature with itself')
-  expect_error(ord_link_pairs(matrix(1:6, 2), letters[1:4]), 'two-column matrix')
-  expect_error(ord_link_pairs(c(TRUE, FALSE), letters[1:4]), 'must be a vector')
-  expect_error(ord_link_pairs(c('a', NA), letters[1:4]), 'must be a vector')
+  linked <- function (links) {
+    r <- suppressWarnings(sc_fn(bo, 1:2, 'covariance', Inf, links = links))
+    apply(cbind(rownames(r$cols)[r$links$from], rownames(r$cols)[r$links$to]), 1L, function (v) paste(sort(v), collapse = ' '))
+  }
+  fn <- colnames(bx)
+  expect_identical(linked(fn[c(2, 1, 3)]), c(paste(fn[1], fn[2]), paste(fn[2], fn[3]), paste(fn[1], fn[3])))
+  expect_identical(linked(c(4, 1)), paste(fn[1], fn[4]))
+  for (l in list(rbind(fn[c(1, 4)], fn[c(2, 3)]), data.frame(x = 1:2, y = 4:3)))
+    expect_identical(linked(l), c(paste(fn[1], fn[4]), paste(fn[2], fn[3])))
+  expect_identical(linked(factor(fn[1:2])), paste(fn[1], fn[2]))
+  for (l in list(list('F1', 'needs at least two features'), list(c('F1', 'F1'), 'needs at least two features'), list(c('F1', 'x', 'y'), "not in the loadings: 'x', 'y'"),
+                 list(c(1, 50), "not in the loadings: '50'"), list(rbind(c('F1', 'F1')), 'pairs a feature with itself'), list(matrix(1:6, 2), 'two-column matrix'),
+                 list(c(TRUE, FALSE), 'must be a vector'), list(c('F1', NA), 'must be a vector')))
+    expect_error(plot(bo, scaling = 'covariance', links = l[[1]]), l[[2]])
 
   r <- suppressWarnings(sc_fn(bo, 1:2, 'covariance', 1, links = c('F6', 'F7')))
   expect_identical(nrow(r$cols), 3L)
@@ -393,11 +365,11 @@
   expect_warning(
     plot(pca(bx, norm = 'clr', scale = TRUE, cpus = cpus), scaling = 'covariance', links = lx[1:2]),
     "pca\\(norm = 'clr', scale = TRUE\\)` show standard deviations of differences of standardized clr values" )
-  expect_identical(ord_links_norm_msg('clr', FALSE), NULL)
-  expect_true(grepl('the untransformed values', ord_links_norm_msg('none', FALSE)))
-  expect_true(grepl('may not show', ord_links_norm_msg(NULL, NULL)))
-  expect_true(grepl('of relative abundances, not', ord_links_norm_msg('percent', FALSE)))
-  expect_true(grepl('of rclr values, whose zeros stay 0', ord_links_norm_msg('rclr', FALSE)))
+  for (l in list(list('none', 'the untransformed values'), list('percent', 'of relative abundances, not'), list('rclr', 'of rclr values, whose zeros stay 0'), list(NULL, 'may not show'))) {
+    own <- bo
+    attr(own, 'norm') <- l[[1]]
+    expect_warning(plot(own, scaling = 'covariance', links = lx[1:2]), l[[2]])
+  }
   # Without a method: no subtitle or caption, and no scaling.
   o_nm <- ord
   attr(o_nm, 'method') <- NULL
@@ -701,14 +673,14 @@
     iris[, 3:4], ~ Species + Sepal.Length + Sepal.Width, iris,
     norm = 'hellinger', permutations = 19, cpus = cpus )
   expect_true(invisibly(fs))
-  expect_identical(forward_select_how(fs), 'RDA (hellinger)')
+  expect_true(grepl('RDA (hellinger)', figure_text('title', fs, 'curve'), fixed = TRUE))
   fs0 <- fs[0, ]
   attributes(fs0)[c('global', 'next_best', 'stop', 'method', 'norm')] <- attributes(fs)[c('global', 'next_best', 'stop', 'method', 'norm')]
   expect_true(invisibly(fs0))   # nothing selected
   fs1 <- forward_select(iris[, 3:4], ~ Species, iris, permutations = 19, cpus = cpus)
   expect_null(attr(fs1, 'next_best'))
   expect_true(invisibly(fs1))   # no candidate left over
-  expect_identical(forward_select_how(fs1), 'RDA')
+  expect_true(grepl('RDA', figure_text('title', fs1, 'curve'), fixed = TRUE))
 
   sets <- list(
     a = ~ Species, b = ~ Sepal.Length, c = ~ Sepal.Width, d = ~ Petal.Width )
@@ -824,7 +796,7 @@
   expect_true(invisibly(alpha_wilcoxon(ax, 'g', am, contrast = c('a', NA), cpus = cpus)))
   al <- alpha_lm(ax, ~ age, am, by = 'overall', cpus = cpus)
   expect_true(invisibly(al))
-  expect_null(alpha_plot_sub(al, 'alpha_lm', 'nope'))
+  expect_identical(ord_axis_titles(structure(ord[, 1:2], dimnames = list(NULL, NULL), class = class(ord), .mieco = attr(ord, '.mieco'))), c('Axis 1', 'Axis 2'))
   # Pairs without Dunn's z; no pairs, with a group of one sample; Pearson's
   # r; a numeric variable given as an unnamed vector.
   expect_true(invisibly(alpha_kruskal(ax, 'g', am, pairwise = TRUE, posthoc = 'kruskal', cpus = cpus)))
@@ -843,7 +815,6 @@
   attributes(ord0) <- c(list(dim = c(150L, 0L)), attributes(ord)[setdiff(names(attributes(ord)), c('dim', 'dimnames'))])
   expect_error(plot(ord0), '`x` has no axes to plot')
   expect_error(plot(ord, 'Species', data = list(Species = iris$Species)), '`data` must be a data.frame')
-  expect_identical(ord_axis_labels(matrix(0, 2, 2)), c('Axis 1', 'Axis 2'))
   look <- ord_plot_look(list(f = NULL, values = c(1, 1 + 1e-15)), NULL, NULL)
   expect_identical(length(look$legend), 2L)
   iso <- isomap(dm, radius = 0.5, cpus = cpus)
@@ -853,24 +824,14 @@
   expect_true(invisibly(pcn))
   colnames(pcn) <- NULL
   expect_true(invisibly(pcn, type = 'rank'))
-  zero <- matrix(0, 3, 2)
-  # (Arrows too short to draw.)
-  none <- list(style = 'rays', col = rep('red', 3), label = rep(TRUE, 3))
-  expect_null(ord_plot_loadings(zero, none, 1, NULL, FALSE))
-
   # The shared helpers.
   expect_identical(plot_p(NA), 'NA')
   expect_identical(plot_p(numeric(0)), 'NA')
-  expect_identical(plot_arrow_mul(zero, c(1, 1)), 1)
-  expect_null(plot_arrows(zero, 'red'))
   expect_null(plot_label(numeric(0), numeric(0), character(0), 'red'))
   expect_identical(plot_pct(NA), '')
   expect_error(plot(envfit(ord, iris, permutations = 0, cpus = cpus), p_max = 'a'), '`p_max` must be a single number')
-  fs_db <- structure(list(), method = 'dbrda')
-  expect_identical(forward_select_how(fs_db), 'db-RDA')
 
   # Differential abundance labels without a norm or log base.
-  expect_identical(da_norm_units(structure(list(), norm = 1)), 'none')
   expect_identical(da_effect_label(structure(list(), norm = NULL), 'Difference'), 'Difference')
   expect_null(da_rank_contrast(structure(list(), contrast = 'a')))
 
