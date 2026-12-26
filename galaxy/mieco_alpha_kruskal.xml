@@ -78,7 +78,7 @@ mieco alpha_kruskal
                 <option value="false" selected="true">false</option>
             </param>
             <when value="true">
-                <param argument="--posthoc" type="select" label="alpha_kruskal() with pairwise = yes" help="How to compare each pair of groups: dunn (the default), Dunn's (1964) z-tests on the ranks of all samples; or kruskal, the Kruskal-Wallis test on each pair's samples alone, as QIIME 2's alpha-group-significance.">
+                <param argument="--posthoc" type="select" label="Posthoc" help="Alpha_kruskal() with pairwise = yes: how to compare each pair of groups: dunn (the default), Dunn's (1964) z-tests on the ranks of all samples; or kruskal, the Kruskal-Wallis test on each pair's samples alone, as QIIME 2's alpha-group-significance.">
                     <option value="dunn" selected="true">dunn</option>
                     <option value="kruskal">kruskal</option>
                 </param>

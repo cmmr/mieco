@@ -83,12 +83,12 @@ mieco assembly_processes
             <when value="none"/>
             <when value="table">
                 <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
-                <param argument="--groups" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Optional" help="The samples' groups (one value per sample, or the name of a column of data)."/>
+                <param argument="--groups" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Groups" help="Optional: the samples' groups (one value per sample, or the name of a column of data)."/>
                 <param argument="--split" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Split" help="To find the processes separately within each level of a column of data (each body site, say), on that level's samples alone: its name, or one value per sample."/>
             </when>
             <when value="study">
                 <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
-                <param argument="--groups" type="text" optional="true" label="Optional" help="The samples' groups (one value per sample, or the name of a column of data). The name of a column.">
+                <param argument="--groups" type="text" optional="true" label="Groups" help="Optional: the samples' groups (one value per sample, or the name of a column of data). The name of a column.">
                     <expand macro="sanitize"/>
                 </param>
                 <param argument="--split" type="text" optional="true" label="Split" help="To find the processes separately within each level of a column of data (each body site, say), on that level's samples alone: its name, or one value per sample. The name of a column.">
@@ -102,8 +102,8 @@ mieco assembly_processes
         <param argument="--n_draws" type="integer" value="999" min="1" label="The number of null draws for beta_nti() and raup_crick_bray()"/>
         <param argument="--nti_threshold" type="float" value="2" min="0" label="|βNTI| above this is selection"/>
         <param argument="--rc_threshold" type="float" value="0.95" min="0" label="|RC_bray| above this is dispersal"/>
-        <param argument="--beta_nti" type="data" format="tabular,binary" optional="true" label="Optional" help="Results of beta_nti() and raup_crick_bray() (or any dist or square matrix of the values) to classify, instead of computing them."/>
-        <param argument="--rc_bray" type="data" format="tabular,binary" optional="true" label="Optional" help="Results of beta_nti() and raup_crick_bray() (or any dist or square matrix of the values) to classify, instead of computing them."/>
+        <param argument="--beta_nti" type="data" format="tabular,binary" optional="true" label="Beta nti" help="Optional: results of beta_nti() and raup_crick_bray() (or any dist or square matrix of the values) to classify, instead of computing them."/>
+        <param argument="--rc_bray" type="data" format="tabular,binary" optional="true" label="Rc bray" help="Optional: results of beta_nti() and raup_crick_bray() (or any dist or square matrix of the values) to classify, instead of computing them."/>
         <section name="advanced" title="More options" expanded="false">
             <param argument="--seed" type="integer" value="0" label="An integer seed for the shuffles"/>
         </section>

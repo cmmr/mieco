@@ -18,7 +18,7 @@ mieco alpha_div_rarefied
         #if float(str($metric_options.cutoff)) != 10
             --cutoff $metric_options.cutoff
         #end if
-    #elif str($metric_options.metric) in ['weighted_mntd', 'weighted_mpd', 'faith', 'mntd', 'mpd', 'shannon_phylo', 'hill_phylo']
+    #elif str($metric_options.metric) in ['weighted_mntd', 'weighted_mpd', 'faith', 'mntd', 'mpd', 'shannon_phylo']
         #if $metric_options.tree
             --tree '$metric_options.tree'
         #end if
@@ -37,9 +37,16 @@ mieco alpha_div_rarefied
         #if float(str($metric_options.digits)) != 3
             --digits $metric_options.digits
         #end if
-    #elif str($metric_options.metric) == 'hill'
+    #elif str($metric_options.metric) in ['hill', 'renyi', 'tsallis']
         #if float(str($metric_options.q)) != 2
             --q $metric_options.q
+        #end if
+    #elif str($metric_options.metric) == 'hill_phylo'
+        #if float(str($metric_options.q)) != 2
+            --q $metric_options.q
+        #end if
+        #if $metric_options.tree
+            --tree '$metric_options.tree'
         #end if
     #end if
     #if str($depth) != ''
@@ -151,16 +158,21 @@ mieco alpha_div_rarefied
                 <param argument="--tree" type="data" format="newick,binary" optional="true" label="Tree" help="Newick, or a moxi file that has a tree. Not needed when the table of counts is a moxi file with its tree."/>
             </when>
             <when value="hill_phylo">
+                <param argument="--q" type="float" value="2" min="0" label="The order of a Hill number, or of Rényi's or Tsallis's entropy" help="A single number of at least 0, where Inf is allowed."/>
                 <param argument="--tree" type="data" format="newick,binary" optional="true" label="Tree" help="Newick, or a moxi file that has a tree. Not needed when the table of counts is a moxi file with its tree."/>
             </when>
             <when value="pielou"/>
-            <when value="renyi"/>
+            <when value="renyi">
+                <param argument="--q" type="float" value="2" min="0" label="The order of a Hill number, or of Rényi's or Tsallis's entropy" help="A single number of at least 0, where Inf is allowed."/>
+            </when>
             <when value="shannon"/>
             <when value="dominance"/>
             <when value="simpson_evenness"/>
             <when value="squares"/>
             <when value="strong"/>
-            <when value="tsallis"/>
+            <when value="tsallis">
+                <param argument="--q" type="float" value="2" min="0" label="The order of a Hill number, or of Rényi's or Tsallis's entropy" help="A single number of at least 0, where Inf is allowed."/>
+            </when>
         </conditional>
         <param argument="--depth" type="integer" optional="true" min="1" label="The number of observations to rarefy every sample to" help='A single whole number of at least 1. Empty: chosen from the data. auto chooses the depth as rarefy() does: the smallest that keeps 10% of the observations (see "Choosing the depth").'/>
         <param argument="--times" type="integer" value="100" min="1" label="The number of rarefactions to average, a whole number of at least 1"/>

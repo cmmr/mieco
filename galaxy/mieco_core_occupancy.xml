@@ -67,12 +67,12 @@ mieco core_occupancy
             <when value="none"/>
             <when value="table">
                 <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
-                <param argument="--groups" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Optional" help="Time points, sites, genotypes, or any other grouping of the samples, to rank features by their occupancy within each group and by the number of groups they occupy fully (see Ranking)."/>
+                <param argument="--groups" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Groups" help="Optional: time points, sites, genotypes, or any other grouping of the samples, to rank features by their occupancy within each group and by the number of groups they occupy fully (see Ranking)."/>
                 <param argument="--split" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Split" help="To rank the features and find the core separately within each level of a column of data (each body site, say), on that level's samples alone: its name, or one value per sample."/>
             </when>
             <when value="study">
                 <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
-                <param argument="--groups" type="text" optional="true" label="Optional" help="Time points, sites, genotypes, or any other grouping of the samples, to rank features by their occupancy within each group and by the number of groups they occupy fully (see Ranking). The name of a column.">
+                <param argument="--groups" type="text" optional="true" label="Groups" help="Optional: time points, sites, genotypes, or any other grouping of the samples, to rank features by their occupancy within each group and by the number of groups they occupy fully (see Ranking). The name of a column.">
                     <expand macro="sanitize"/>
                 </param>
                 <param argument="--split" type="text" optional="true" label="Split" help="To rank the features and find the core separately within each level of a column of data (each body site, say), on that level's samples alone: its name, or one value per sample. The name of a column.">

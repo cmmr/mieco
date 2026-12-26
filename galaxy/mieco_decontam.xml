@@ -104,7 +104,7 @@ mieco decontam
         <param argument="--threshold" type="text" value="0.1" optional="true" label="Threshold" help="A feature is called a contaminant when its score is strictly less than threshold, a number from 0 to 1. Numbers, separated by spaces.">
             <validator type="regex" message="Numbers, separated by spaces">^[-+0-9.eE ]*$</validator>
         </param>
-        <param argument="--norm" type="select" label="percent (the default)" help="Each sample's values are divided by its total, as decontam's normalize = yes.">
+        <param argument="--norm" type="select" label="Norm" help="Percent (the default): each sample's values are divided by its total, as decontam's normalize = yes.">
             <option value="none">none</option>
             <option value="percent" selected="true">percent: Relative Abundance</option>
         </param>

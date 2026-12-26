@@ -184,9 +184,17 @@ def test_the_gil_is_released():
 # whether to stop: no function that the core has by name runs long enough.
 
 
+@pytest.fixture
+def heard():
+    """Ctrl-C as Python has it by default, which a shell's background jobs are started without."""
+    old = signal.signal(signal.SIGINT, signal.default_int_handler)
+    yield
+    signal.signal(signal.SIGINT, old)
+
+
 @pytest.mark.skipif(os.name == "nt", reason="a process can't send itself Ctrl-C on Windows")
 @pytest.mark.parametrize("own", [0, 1])
-def test_ctrl_c(own):
+def test_ctrl_c(own, heard):
     timer = threading.Timer(0.2, os.kill, (os.getpid(), signal.SIGINT))
     timer.start()
     start = time.monotonic()
@@ -221,7 +229,7 @@ def test_signal_handlers():
 
 
 @pytest.mark.skipif(os.name == "nt", reason="a process can't send itself Ctrl-C on Windows")
-def test_ctrl_c_while_another_thread_runs():
+def test_ctrl_c_while_another_thread_runs(heard):
     """A call that waits for its turn can be stopped too."""
 
     def hold():

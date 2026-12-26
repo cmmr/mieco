@@ -73,12 +73,12 @@ mieco species_accumulation
             <when value="none"/>
             <when value="table">
                 <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
-                <param argument="--groups" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Optional" help="One curve per group of samples, as BiodiversityR's accumcomp()."/>
+                <param argument="--groups" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Groups" help="Optional: one curve per group of samples, as BiodiversityR's accumcomp()."/>
                 <param argument="--split" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Split" help="To accumulate the samples separately within each level of a column of data (each body site, say), on that level's samples alone: its name, or one value per sample."/>
             </when>
             <when value="study">
                 <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
-                <param argument="--groups" type="text" optional="true" label="Optional" help="One curve per group of samples, as BiodiversityR's accumcomp(). The name of a column.">
+                <param argument="--groups" type="text" optional="true" label="Groups" help="Optional: one curve per group of samples, as BiodiversityR's accumcomp(). The name of a column.">
                     <expand macro="sanitize"/>
                 </param>
                 <param argument="--split" type="text" optional="true" label="Split" help="To accumulate the samples separately within each level of a column of data (each body site, say), on that level's samples alone: its name, or one value per sample. The name of a column.">

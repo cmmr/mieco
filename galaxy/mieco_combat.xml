@@ -88,7 +88,7 @@ mieco combat
             </when>
         </conditional>
         <conditional name="norm_options">
-            <param argument="--norm" type="select" label="none (the default)" help="Correct the values as given.">
+            <param argument="--norm" type="select" label="Norm" help="None (the default): correct the values as given.">
                 <option value="none" selected="true">none</option>
                 <option value="clr">clr: Centered Log Ratio</option>
                 <option value="log">log: Log Relative Abundance</option>
@@ -107,7 +107,7 @@ mieco combat
         </conditional>
         <param argument="--parametric" type="boolean" truevalue="true" falsevalue="false" checked="true" label="Parametric" help="Shrink the batch effects with parametric priors (normal locations, inverse-gamma scales; yes, the default) or non-parametric ones (each feature's effects are averaged over the other features' estimates, weighted by how well they fit the feature; no)."/>
         <param argument="--mean_only" type="boolean" truevalue="true" falsevalue="false" checked="false" label="Adjust only the batches' means, not their variances"/>
-        <param argument="--ref_batch" type="text" area="true" optional="true" label="nothing (the default), or one of the batches" help="Its values are left unchanged, and the other batches are adjusted to it (sva's ref.batch). One per line.">
+        <param argument="--ref_batch" type="text" area="true" optional="true" label="Ref batch" help="Nothing (the default), or one of the batches: its values are left unchanged, and the other batches are adjusted to it (sva's ref.batch). One per line.">
             <expand macro="sanitize"/>
         </param>
         <section name="advanced" title="More options" expanded="false">

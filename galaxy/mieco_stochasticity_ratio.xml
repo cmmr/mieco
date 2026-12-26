@@ -115,7 +115,7 @@ mieco stochasticity_ratio
             <option value="pe">pe</option>
             <option value="ff">ff</option>
         </param>
-        <param argument="--abundance_weighted" type="boolean" truevalue="true" falsevalue="false" checked="true" label="yes to use abundances" help="The similarity is abundance-based, and each null community gets one individual of each of its features and the rest of the sample's individuals at random, in proportion to the features' total counts over the table."/>
+        <param argument="--abundance_weighted" type="boolean" truevalue="true" falsevalue="false" checked="true" label="Abundance weighted" help="Yes to use abundances: the similarity is abundance-based, and each null community gets one individual of each of its features and the rest of the sample's individuals at random, in proportion to the features' total counts over the table."/>
         <param argument="--n_draws" type="integer" value="1000" min="1" max="100000" label="The number of null tables"/>
         <conditional name="compare_options">
             <param argument="--compare" type="select" label="Compare" help="Yes to bootstrap each group's samples, giving the variation of its ratios, and to compare every pair of groups.">

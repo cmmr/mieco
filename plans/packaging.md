@@ -79,7 +79,7 @@ workflow), and by the people who will keep these wrappers.
 
 ## 2. Bioconda
 
-`conda/mieco/meta.yaml` is what goes to `bioconda/bioconda-recipes`, as `recipes/mieco/`: one source tarball, two packages,
+`conda/mieco-split/meta.yaml` is what goes to `bioconda/bioconda-recipes`, as `recipes/mieco-split/`: one source tarball, two packages,
 **`mieco`** (the C program) and **`python-mieco`** (the Python package, without the program).
 
 `conda/recipe.py --out <folder>` makes the recipe ready to build of the tree as it is: a tarball like GitHub's, and its checksum.
@@ -93,7 +93,7 @@ and pins, runs their tests, and installs them together.
 **To publish**, after a release `v0.1.0` on GitHub:
 
 1. `python3 conda/recipe.py --release v0.1.0 --out recipe` downloads the tarball and writes its checksum.
-2. Fork `bioconda/bioconda-recipes`, copy `recipe/` to `recipes/mieco/`, open a pull request. Its checks build and lint it;
+2. Fork `bioconda/bioconda-recipes`, copy `recipe/` to `recipes/mieco-split/`, open a pull request. Its checks build and lint it;
    ask `@BiocondaBot please add label` when they pass. A reviewer merges.
 3. BioContainers makes `quay.io/biocontainers/mieco:0.1.0--<build>` within a day: Galaxy and nf-core use it.
 4. Later versions are found by bioconda's bot, which opens the pull requests itself.

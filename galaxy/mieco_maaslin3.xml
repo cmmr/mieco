@@ -139,7 +139,7 @@ mieco maaslin3
             <option value="percent" selected="true">percent: Relative Abundance</option>
             <option value="rclr">rclr: Robust Centered Log Ratio</option>
         </param>
-        <param argument="--transform" type="select" label="log (the default)" help="Log_2 of the normalized values; or none.">
+        <param argument="--transform" type="select" label="Transform" help="Log (the default): log_2 of the normalized values; or none.">
             <option value="log" selected="true">log</option>
             <option value="none">none</option>
         </param>

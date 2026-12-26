@@ -55,11 +55,11 @@ mieco niche_breadth
             <when value="none"/>
             <when value="table">
                 <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
-                <param argument="--groups" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Optional" help="States are groups of samples (habitats, sites, bins of a gradient) instead of single samples, and a feature's value in a state is the mean of its (normalized) values over the group's samples."/>
+                <param argument="--groups" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Groups" help="Optional: states are groups of samples (habitats, sites, bins of a gradient) instead of single samples, and a feature's value in a state is the mean of its (normalized) values over the group's samples."/>
             </when>
             <when value="study">
                 <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
-                <param argument="--groups" type="text" optional="true" label="Optional" help="States are groups of samples (habitats, sites, bins of a gradient) instead of single samples, and a feature's value in a state is the mean of its (normalized) values over the group's samples. The name of a column.">
+                <param argument="--groups" type="text" optional="true" label="Groups" help="Optional: states are groups of samples (habitats, sites, bins of a gradient) instead of single samples, and a feature's value in a state is the mean of its (normalized) values over the group's samples. The name of a column.">
                     <expand macro="sanitize"/>
                 </param>
             </when>
@@ -72,7 +72,7 @@ mieco niche_breadth
             <option value="feinsinger">feinsinger</option>
             <option value="occurrence">occurrence</option>
         </param>
-        <param argument="--resources" type="text" optional="true" label="Optional" help="How much of the resource (or habitat) each state offers, q_j, for hurlbert and feinsinger. Numbers, separated by spaces.">
+        <param argument="--resources" type="text" optional="true" label="Resources" help="Optional: how much of the resource (or habitat) each state offers, q_j, for hurlbert and feinsinger. Numbers, separated by spaces.">
             <validator type="regex" message="Numbers, separated by spaces">^[-+0-9.eE ]*$</validator>
         </param>
         <param argument="--norm" type="select" label="How each sample's values are normalized before states are compared" help="Percent (the default: relative abundances, so that a deeply sequenced sample doesn't count for more than a shallow one), none (the values as given, as spaa, MicroNiche and EcolUtils use them), hellinger (square roots of relative abundances), chord (each sample scaled to unit length) or binary (presence / absence).">

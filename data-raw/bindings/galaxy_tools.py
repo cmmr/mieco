@@ -84,6 +84,7 @@ class Rst(Text):
 def plain(s):
     """The schema's text for a line of a form."""
     s = re.sub(r",? or any of the objects listed under Input Types", "", s)
+    s = re.sub(r"(^|[.:] )\* `", r"\1`", s)  # the first item of a list
     s = re.sub(r"`([^`]+)`", lambda m: words(m[1]), s)
     return " ".join(s.replace("Default: nothing.", "").split())
 
@@ -94,7 +95,7 @@ def label_of(name, a):
     first = re.split(r"(?<=[a-z\)])[.:] ", text, maxsplit=1)
     own = name.replace(".", " ").replace("_", " ")
     own = own[:1].upper() + own[1:]
-    if len(first[0]) <= 70:
+    if len(first[0]) <= 70 and not a.get("desc", "").startswith("`") and " " in first[0]:
         return first[0].rstrip(".:"), first[1] if len(first) > 1 else ""
     return own, text
 
@@ -710,6 +711,12 @@ def form(fn):
                 pairwise = [c for c in ids if re.search("mpd|mntd", c)]
                 held["metric"][name] = pairwise if name == "taxa_dm" else ids
                 specs[name] = {k: v for k, v in specs[name].items() if k != "when"}
+    if metrics and specs["metric"].get("max_n") == 1:
+        # Of a metric are the arguments that its own function has.
+        own = {c: arguments(schema()["registries"][metrics][c]["fn"]) for c in specs["metric"]["choices"]}
+        for name in held.get("metric", {}):
+            if name not in ("tree", "taxa_dm"):
+                held["metric"][name] = [c for c in own if name in own[c]]
     hidden = {n for of in held.values() for n in of}
     main, advanced = [], []
     for name, a in specs.items():

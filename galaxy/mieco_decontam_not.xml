@@ -56,7 +56,7 @@ mieco decontam_not
             </when>
         </conditional>
         <param argument="--threshold" type="float" value="0.5" min="0" max="1" label="Threshold" help="A feature is called a non-contaminant when its score is less than threshold (default 0.5)."/>
-        <param argument="--norm" type="select" label="percent (the default)" help="Each sample's values are divided by its total, as decontam's normalize = yes.">
+        <param argument="--norm" type="select" label="Norm" help="Percent (the default): each sample's values are divided by its total, as decontam's normalize = yes.">
             <option value="none">none</option>
             <option value="percent" selected="true">percent: Relative Abundance</option>
         </param>

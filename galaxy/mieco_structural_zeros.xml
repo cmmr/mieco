@@ -52,7 +52,7 @@ mieco structural_zeros
                 </param>
             </when>
         </conditional>
-        <param argument="--neg_lb" type="boolean" truevalue="true" falsevalue="false" checked="false" label="no (the default)" help="A feature is a structural zero in a group when it is zero in every sample of that group."/>
+        <param argument="--neg_lb" type="boolean" truevalue="true" falsevalue="false" checked="false" label="Neg lb" help="No (the default): a feature is a structural zero in a group when it is zero in every sample of that group."/>
         <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
             <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
         </param>

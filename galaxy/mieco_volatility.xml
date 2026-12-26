@@ -74,9 +74,9 @@ mieco volatility
             <when value="table">
                 <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
                 <param argument="--x" type="data_column" data_ref="data" use_header_names="true" optional="true" label="The variable" help="A numeric vector with one value per sample (such as an alpha_div() result), or the name of a numeric column of data."/>
-                <param argument="--subjects" type="data_column" data_ref="data" use_header_names="true" label="Optional" help="The subject of each sample, for the trajectories (q2's individual_id_column), given as x is."/>
+                <param argument="--subjects" type="data_column" data_ref="data" use_header_names="true" label="Subjects" help="Optional: the subject of each sample, for the trajectories (q2's individual_id_column), given as x is."/>
                 <param argument="--states" type="data_column" data_ref="data" use_header_names="true" label="States" help="The time point of each sample, as a number (days, weeks, or visit numbers): given as x is (q2's state_column)."/>
-                <param argument="--groups" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Optional" help="The group of each sample (q2's default_group_column), given as x is: a mean line per group."/>
+                <param argument="--groups" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Groups" help="Optional: the group of each sample (q2's default_group_column), given as x is: a mean line per group."/>
                 <param argument="--split" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Split" help="To summarize the values separately within each level of a column of data (each body site, say), on that level's samples alone: its name, or one value per sample."/>
             </when>
             <when value="study">
@@ -84,13 +84,13 @@ mieco volatility
                 <param argument="--x" type="text" optional="true" label="The variable" help="A numeric vector with one value per sample (such as an alpha_div() result), or the name of a numeric column of data. The name of a column.">
                     <expand macro="sanitize"/>
                 </param>
-                <param argument="--subjects" type="text" optional="false" label="Optional" help="The subject of each sample, for the trajectories (q2's individual_id_column), given as x is. The name of a column.">
+                <param argument="--subjects" type="text" optional="false" label="Subjects" help="Optional: the subject of each sample, for the trajectories (q2's individual_id_column), given as x is. The name of a column.">
                     <expand macro="sanitize"/>
                 </param>
                 <param argument="--states" type="text" optional="false" label="States" help="The time point of each sample, as a number (days, weeks, or visit numbers): given as x is (q2's state_column). The name of a column.">
                     <expand macro="sanitize"/>
                 </param>
-                <param argument="--groups" type="text" optional="true" label="Optional" help="The group of each sample (q2's default_group_column), given as x is: a mean line per group. The name of a column.">
+                <param argument="--groups" type="text" optional="true" label="Groups" help="Optional: the group of each sample (q2's default_group_column), given as x is: a mean line per group. The name of a column.">
                     <expand macro="sanitize"/>
                 </param>
                 <param argument="--split" type="text" optional="true" label="Split" help="To summarize the values separately within each level of a column of data (each body site, say), on that level's samples alone: its name, or one value per sample. The name of a column.">

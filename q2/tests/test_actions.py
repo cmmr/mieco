@@ -143,3 +143,11 @@ def test_what_is_said_of_other_plugins():
     assert "q2-longitudinal's first-distances" in p.description
     left = _actions.left_out()
     assert not set(left) & {"alpha_div", "beta_div", "rarefy", "pcoa", "permanova", "ancombc"}
+
+
+def test_the_version_is_mieco_s():
+    """q2/pyproject.toml has it by hand: DESCRIPTION's, as mieco's is."""
+    import re
+
+    text = (Path(__file__).resolve().parents[1] / "pyproject.toml").read_text(encoding="utf-8")
+    assert re.search(r'^version = "(.*)"$', text, re.M)[1] == mieco.__version__

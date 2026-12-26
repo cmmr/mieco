@@ -36,7 +36,7 @@ mieco alpha_div
         #if str($metric_options.bias_corrected) != 'true'
             --bias_corrected $metric_options.bias_corrected
         #end if
-    #elif str($metric_options.metric) in ['faith', 'shannon_phylo', 'hill_phylo']
+    #elif str($metric_options.metric) in ['faith', 'shannon_phylo']
         #if $metric_options.tree
             --tree '$metric_options.tree'
         #end if
@@ -44,9 +44,16 @@ mieco alpha_div
         #if float(str($metric_options.digits)) != 3
             --digits $metric_options.digits
         #end if
-    #elif str($metric_options.metric) == 'hill'
+    #elif str($metric_options.metric) in ['hill', 'renyi', 'tsallis']
         #if float(str($metric_options.q)) != 2
             --q $metric_options.q
+        #end if
+    #elif str($metric_options.metric) == 'hill_phylo'
+        #if float(str($metric_options.q)) != 2
+            --q $metric_options.q
+        #end if
+        #if $metric_options.tree
+            --tree '$metric_options.tree'
         #end if
     #end if
     #if str($norm) != 'percent'
@@ -104,11 +111,11 @@ mieco alpha_div
             </when>
             <when value="weighted_mntd">
                 <param argument="--tree" type="data" format="newick,binary" optional="true" label="Tree" help="Newick, or a moxi file that has a tree. Not needed when the table of counts is a moxi file with its tree."/>
-                <param argument="--taxa_dm" type="data" format="tabular,binary" optional="true" label="weighted_mpd() and weighted_mntd() only" help="Dissimilarities among the taxa, instead of tree (see mpd())."/>
+                <param argument="--taxa_dm" type="data" format="tabular,binary" optional="true" label="Taxa dm" help="Weighted_mpd() and weighted_mntd() only: dissimilarities among the taxa, instead of tree (see mpd())."/>
             </when>
             <when value="weighted_mpd">
                 <param argument="--tree" type="data" format="newick,binary" optional="true" label="Tree" help="Newick, or a moxi file that has a tree. Not needed when the table of counts is a moxi file with its tree."/>
-                <param argument="--taxa_dm" type="data" format="tabular,binary" optional="true" label="weighted_mpd() and weighted_mntd() only" help="Dissimilarities among the taxa, instead of tree (see mpd())."/>
+                <param argument="--taxa_dm" type="data" format="tabular,binary" optional="true" label="Taxa dm" help="Weighted_mpd() and weighted_mntd() only: dissimilarities among the taxa, instead of tree (see mpd())."/>
             </when>
             <when value="bwpd">
                 <param argument="--theta" type="float" value="0.5" min="0" max="1" label="The exponent of bwpd()'s balance weights" help="A single number between 0 and 1."/>
@@ -138,11 +145,11 @@ mieco alpha_div
             <when value="mcintosh_evenness"/>
             <when value="mntd">
                 <param argument="--tree" type="data" format="newick,binary" optional="true" label="Tree" help="Newick, or a moxi file that has a tree. Not needed when the table of counts is a moxi file with its tree."/>
-                <param argument="--taxa_dm" type="data" format="tabular,binary" optional="true" label="weighted_mpd() and weighted_mntd() only" help="Dissimilarities among the taxa, instead of tree (see mpd())."/>
+                <param argument="--taxa_dm" type="data" format="tabular,binary" optional="true" label="Taxa dm" help="Weighted_mpd() and weighted_mntd() only: dissimilarities among the taxa, instead of tree (see mpd())."/>
             </when>
             <when value="mpd">
                 <param argument="--tree" type="data" format="newick,binary" optional="true" label="Tree" help="Newick, or a moxi file that has a tree. Not needed when the table of counts is a moxi file with its tree."/>
-                <param argument="--taxa_dm" type="data" format="tabular,binary" optional="true" label="weighted_mpd() and weighted_mntd() only" help="Dissimilarities among the taxa, instead of tree (see mpd())."/>
+                <param argument="--taxa_dm" type="data" format="tabular,binary" optional="true" label="Taxa dm" help="Weighted_mpd() and weighted_mntd() only: dissimilarities among the taxa, instead of tree (see mpd())."/>
             </when>
             <when value="menhinick"/>
             <when value="observed"/>
@@ -150,16 +157,21 @@ mieco alpha_div
                 <param argument="--tree" type="data" format="newick,binary" optional="true" label="Tree" help="Newick, or a moxi file that has a tree. Not needed when the table of counts is a moxi file with its tree."/>
             </when>
             <when value="hill_phylo">
+                <param argument="--q" type="float" value="2" min="0" label="The order of a Hill number, or of Rényi's or Tsallis's entropy" help="A single number of at least 0, where Inf is allowed."/>
                 <param argument="--tree" type="data" format="newick,binary" optional="true" label="Tree" help="Newick, or a moxi file that has a tree. Not needed when the table of counts is a moxi file with its tree."/>
             </when>
             <when value="pielou"/>
-            <when value="renyi"/>
+            <when value="renyi">
+                <param argument="--q" type="float" value="2" min="0" label="The order of a Hill number, or of Rényi's or Tsallis's entropy" help="A single number of at least 0, where Inf is allowed."/>
+            </when>
             <when value="shannon"/>
             <when value="dominance"/>
             <when value="simpson_evenness"/>
             <when value="squares"/>
             <when value="strong"/>
-            <when value="tsallis"/>
+            <when value="tsallis">
+                <param argument="--q" type="float" value="2" min="0" label="The order of a Hill number, or of Rényi's or Tsallis's entropy" help="A single number of at least 0, where Inf is allowed."/>
+            </when>
         </conditional>
         <param argument="--norm" type="select" label="Normalize the incoming counts">
             <option value="none">none</option>

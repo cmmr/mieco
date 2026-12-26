@@ -125,21 +125,21 @@ mieco beta_div
             </param>
             <when value="weighted_beta_mntd">
                 <param argument="--tree" type="data" format="newick,binary" optional="true" label="Tree" help="Newick, or a moxi file that has a tree. Not needed when the table of counts is a moxi file with its tree."/>
-                <param argument="--taxa_dm" type="data" format="tabular,binary" optional="true" label="weighted_beta_mpd() and weighted_beta_mntd() only" help="Dissimilarities among the taxa, instead of tree (see beta_mpd())."/>
+                <param argument="--taxa_dm" type="data" format="tabular,binary" optional="true" label="Taxa dm" help="Weighted_beta_mpd() and weighted_beta_mntd() only: dissimilarities among the taxa, instead of tree (see beta_mpd())."/>
             </when>
             <when value="weighted_beta_mpd">
                 <param argument="--tree" type="data" format="newick,binary" optional="true" label="Tree" help="Newick, or a moxi file that has a tree. Not needed when the table of counts is a moxi file with its tree."/>
-                <param argument="--taxa_dm" type="data" format="tabular,binary" optional="true" label="weighted_beta_mpd() and weighted_beta_mntd() only" help="Dissimilarities among the taxa, instead of tree (see beta_mpd())."/>
+                <param argument="--taxa_dm" type="data" format="tabular,binary" optional="true" label="Taxa dm" help="Weighted_beta_mpd() and weighted_beta_mntd() only: dissimilarities among the taxa, instead of tree (see beta_mpd())."/>
             </when>
             <when value="aitchison"/>
             <when value="alt_gower"/>
             <when value="beta_mntd">
                 <param argument="--tree" type="data" format="newick,binary" optional="true" label="Tree" help="Newick, or a moxi file that has a tree. Not needed when the table of counts is a moxi file with its tree."/>
-                <param argument="--taxa_dm" type="data" format="tabular,binary" optional="true" label="weighted_beta_mpd() and weighted_beta_mntd() only" help="Dissimilarities among the taxa, instead of tree (see beta_mpd())."/>
+                <param argument="--taxa_dm" type="data" format="tabular,binary" optional="true" label="Taxa dm" help="Weighted_beta_mpd() and weighted_beta_mntd() only: dissimilarities among the taxa, instead of tree (see beta_mpd())."/>
             </when>
             <when value="beta_mpd">
                 <param argument="--tree" type="data" format="newick,binary" optional="true" label="Tree" help="Newick, or a moxi file that has a tree. Not needed when the table of counts is a moxi file with its tree."/>
-                <param argument="--taxa_dm" type="data" format="tabular,binary" optional="true" label="weighted_beta_mpd() and weighted_beta_mntd() only" help="Dissimilarities among the taxa, instead of tree (see beta_mpd())."/>
+                <param argument="--taxa_dm" type="data" format="tabular,binary" optional="true" label="Taxa dm" help="Weighted_beta_mpd() and weighted_beta_mntd() only: dissimilarities among the taxa, instead of tree (see beta_mpd())."/>
             </when>
             <when value="bhattacharyya"/>
             <when value="binomial_deviance"/>

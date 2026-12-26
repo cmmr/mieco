@@ -106,7 +106,7 @@ mieco alpha_power
         <param argument="--alpha" type="float" value="0.05" min="0" max="1" label="The significance level">
             <validator type="in_range" min="0" exclude_min="true" max="1" exclude_max="true"/>
         </param>
-        <param argument="--analytic" type="select" optional="true" label="nothing (the default)" help="In closed form when the test has one (the t-test and one-way ANOVA), else by resampling. None: nothing (the default): in closed form when the test has one (the t-test and one-way ANOVA), else by resampling.">
+        <param argument="--analytic" type="select" optional="true" label="Analytic" help="Nothing (the default): in closed form when the test has one (the t-test and one-way ANOVA), else by resampling.">
             <option value="true">true</option>
             <option value="false">false</option>
         </param>

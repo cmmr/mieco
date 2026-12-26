@@ -111,7 +111,7 @@ mieco coda_lasso_pairwise
                 </param>
             </when>
         </conditional>
-        <param argument="--family" type="select" optional="true" label="gaussian (least squares) or binomial (logistic regression)" help="Auto chooses from y: binomial for two classes, gaussian for numbers (see y), and says which (see mieco_conditions); nothing is the same.">
+        <param argument="--family" type="select" optional="true" label="Family" help="Gaussian (least squares) or binomial (logistic regression). Auto chooses from y: binomial for two classes, gaussian for numbers (see y), and says which (see mieco_conditions); nothing is the same.">
             <option value="gaussian">gaussian</option>
             <option value="binomial">binomial</option>
         </param>

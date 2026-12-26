@@ -59,7 +59,7 @@ mieco dysbiosis_score
             <when value="table">
                 <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
                 <param argument="--groups" type="data_column" data_ref="data" use_header_names="true" label="Each sample's group, of which one is the controls (control)" help="A vector or factor with one value per sample, matched to the samples in dm by name when both are named, else in the same order as dm."/>
-                <param argument="--subjects" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Optional" help="The subject (individual) of each sample, given as groups is."/>
+                <param argument="--subjects" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Subjects" help="Optional: the subject (individual) of each sample, given as groups is."/>
                 <param argument="--split" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Split" help="To score the samples separately within each level of a column of data (each body site, say), on that level's samples alone: its name, or one value per sample."/>
             </when>
             <when value="study">
@@ -67,7 +67,7 @@ mieco dysbiosis_score
                 <param argument="--groups" type="text" optional="false" label="Each sample's group, of which one is the controls (control)" help="A vector or factor with one value per sample, matched to the samples in dm by name when both are named, else in the same order as dm. The name of a column.">
                     <expand macro="sanitize"/>
                 </param>
-                <param argument="--subjects" type="text" optional="true" label="Optional" help="The subject (individual) of each sample, given as groups is. The name of a column.">
+                <param argument="--subjects" type="text" optional="true" label="Subjects" help="Optional: the subject (individual) of each sample, given as groups is. The name of a column.">
                     <expand macro="sanitize"/>
                 </param>
                 <param argument="--split" type="text" optional="true" label="Split" help="To score the samples separately within each level of a column of data (each body site, say), on that level's samples alone: its name, or one value per sample. The name of a column.">

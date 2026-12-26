@@ -1,6 +1,6 @@
 name: Conda packages
 
-# The recipe that is to go to bioconda (conda/mieco/), built of this tree on
+# The recipe that is to go to bioconda (conda/mieco-split/), built of this tree on
 # the platforms that bioconda builds for, and tested as conda tests it: so that
 # a release is known to build before the pull request there is opened
 # (plans/packaging.md, "Bioconda"). Nothing is uploaded but to the run.

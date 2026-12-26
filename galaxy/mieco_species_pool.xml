@@ -58,11 +58,11 @@ mieco species_pool
             <when value="none"/>
             <when value="table">
                 <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
-                <param argument="--groups" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Optional" help="One pool per group of samples, as vegan's specpool(pool = )."/>
+                <param argument="--groups" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Groups" help="Optional: one pool per group of samples, as vegan's specpool(pool = )."/>
             </when>
             <when value="study">
                 <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
-                <param argument="--groups" type="text" optional="true" label="Optional" help="One pool per group of samples, as vegan's specpool(pool = ). The name of a column.">
+                <param argument="--groups" type="text" optional="true" label="Groups" help="Optional: one pool per group of samples, as vegan's specpool(pool = ). The name of a column.">
                     <expand macro="sanitize"/>
                 </param>
             </when>

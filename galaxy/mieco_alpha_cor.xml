@@ -67,7 +67,7 @@ mieco alpha_cor
                 </param>
             </when>
         </conditional>
-        <param argument="--method" type="select" label="spearman (the default; rank correlation) or pearson">
+        <param argument="--method" type="select" label="Method" help="Spearman (the default; rank correlation) or pearson.">
             <option value="spearman" selected="true">spearman</option>
             <option value="pearson">pearson</option>
         </param>

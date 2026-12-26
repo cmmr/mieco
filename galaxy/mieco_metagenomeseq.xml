@@ -86,7 +86,7 @@ mieco metagenomeseq
                 </param>
             </when>
         </conditional>
-        <param argument="--contrast" type="text" area="true" optional="true" label="nothing (the default) when groups has exactly two groups" help="The first (sorted, or the first factor level) is the reference. One per line.">
+        <param argument="--contrast" type="text" area="true" optional="true" label="Contrast" help="Nothing (the default) when groups has exactly two groups: the first (sorted, or the first factor level) is the reference. One per line.">
             <expand macro="sanitize"/>
         </param>
         <param argument="--norm" type="select" label="The size factors s_j that scale each sample" help="Css (the default: metagenomeSeq's cumNorm(), see size_factors()), or tmm, rle, rle_poscounts, gmpr or percent (the sample totals).">
@@ -97,8 +97,8 @@ mieco metagenomeseq
             <option value="rle_poscounts">rle_poscounts: Relative Log Expression (poscounts)</option>
             <option value="gmpr">gmpr: Geometric Mean of Pairwise Ratios</option>
         </param>
-        <param argument="--shrink_positive" type="boolean" truevalue="true" falsevalue="false" checked="true" label="fitFeatureModel()'s spos and szero" help="Whether to shrink the positive part's variances (limma's squeezeVar()) and group coefficients (a ridge regression), and the zero part's coefficients (a penalized logistic regression)."/>
-        <param argument="--shrink_zero" type="boolean" truevalue="true" falsevalue="false" checked="false" label="fitFeatureModel()'s spos and szero" help="Whether to shrink the positive part's variances (limma's squeezeVar()) and group coefficients (a ridge regression), and the zero part's coefficients (a penalized logistic regression)."/>
+        <param argument="--shrink_positive" type="boolean" truevalue="true" falsevalue="false" checked="true" label="Shrink positive" help="FitFeatureModel()'s spos and szero: whether to shrink the positive part's variances (limma's squeezeVar()) and group coefficients (a ridge regression), and the zero part's coefficients (a penalized logistic regression)."/>
+        <param argument="--shrink_zero" type="boolean" truevalue="true" falsevalue="false" checked="false" label="Shrink zero" help="FitFeatureModel()'s spos and szero: whether to shrink the positive part's variances (limma's squeezeVar()) and group coefficients (a ridge regression), and the zero part's coefficients (a penalized logistic regression)."/>
         <param argument="--alpha" type="float" value="0.05" min="0" max="1" label="The significance level of the adjusted p-values" help="Reject is p_adjusted &lt;= alpha.">
             <validator type="in_range" min="0" exclude_min="true" max="1" exclude_max="true"/>
         </param>

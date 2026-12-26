@@ -1,7 +1,7 @@
 # Copyright (c) 2026 mieco authors
 # Licensed under the MIT License: https://opensource.org/license/mit
 
-"""The recipe of conda/mieco/, ready to build: of the tree as it is, or of a release.
+"""The recipe of conda/mieco-split/, ready to build: of the tree as it is, or of a release.
 
     python conda/recipe.py --out recipe              # a tarball of the tree's files, and the recipe that builds it
     python conda/recipe.py --release v0.1.0 --out recipe   # GitHub's tarball of that tag: what bioconda takes
@@ -27,12 +27,12 @@ def main():
     args = args.parse_args()
 
     version = re.search(r"^Version:\s*(\S+)", (ROOT / "DESCRIPTION").read_text(encoding="utf-8"), re.M)[1]
-    recipe = (ROOT / "conda/mieco/meta.yaml").read_text(encoding="utf-8")
+    recipe = (ROOT / "conda/mieco-split/meta.yaml").read_text(encoding="utf-8")
     if f'{{% set version = "{version}" %}}' not in recipe:
-        raise SystemExit(f"conda/mieco/meta.yaml is not at DESCRIPTION's version, {version}.")
+        raise SystemExit(f"conda/mieco-split/meta.yaml is not at DESCRIPTION's version, {version}.")
     if args.release and args.release != f"v{version}":
         raise SystemExit(f"The tag of version {version} is v{version}, not {args.release}.")
-    shutil.copytree(ROOT / "conda/mieco", args.out)
+    shutil.copytree(ROOT / "conda/mieco-split", args.out)
 
     if args.release:
         with urllib.request.urlopen(f"https://github.com/cmmr/mieco/archive/refs/tags/{args.release}.tar.gz") as f:

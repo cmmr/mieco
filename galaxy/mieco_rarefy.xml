@@ -44,7 +44,7 @@ mieco rarefy
             <validator type="regex" message="Numbers, separated by spaces">^[-+0-9.eE ]*$</validator>
         </param>
         <param argument="--times" type="integer" optional="true" min="1" label="The number of independent rarefactions to perform" help="Empty: One rarefaction, returned as a table (not a list)."/>
-        <param argument="--drop" type="boolean" truevalue="true" falsevalue="false" checked="true" label="Logical" help="If yes, samples with fewer than depth observations (their own depth, when there is one per sample) are discarded."/>
+        <param argument="--drop" type="boolean" truevalue="true" falsevalue="false" checked="true" label="Drop" help="Logical. If yes, samples with fewer than depth observations (their own depth, when there is one per sample) are discarded."/>
         <param argument="--coverage" type="float" optional="true" min="0" max="1" label="Rarefy to equal coverage instead of equal depth" help="A sample coverage greater than 0 and at most 1, such as 0.95. Not with depth or with depth: auto. Empty: Default: nothing (rarefy to depth).">
             <validator type="in_range" min="0" exclude_min="true" max="1"/>
         </param>

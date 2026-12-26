@@ -125,13 +125,13 @@ mieco coinertia
                 </param>
             </when>
         </conditional>
-        <param argument="--x_method" type="select" optional="true" label="The analysis of each table, which gives it its row and column weights" help="* pca: principal component analysis of the centred table. None: 'pcoa' when x is a dist object, 'pca' otherwise.">
+        <param argument="--x_method" type="select" optional="true" label="The analysis of each table, which gives it its row and column weights" help="Pca: principal component analysis of the centred table. None: 'pcoa' when x is a dist object, 'pca' otherwise.">
             <option value="pca">pca</option>
             <option value="pca_scaled">pca_scaled</option>
             <option value="ca">ca</option>
             <option value="pcoa">pcoa</option>
         </param>
-        <param argument="--y_method" type="select" optional="true" label="The analysis of each table, which gives it its row and column weights" help="* pca: principal component analysis of the centred table. None: 'pcoa' when y is a dist object, 'pca' otherwise.">
+        <param argument="--y_method" type="select" optional="true" label="The analysis of each table, which gives it its row and column weights" help="Pca: principal component analysis of the centred table. None: 'pcoa' when y is a dist object, 'pca' otherwise.">
             <option value="pca">pca</option>
             <option value="pca_scaled">pca_scaled</option>
             <option value="ca">ca</option>

@@ -3,7 +3,8 @@
 {% set sha256 = "0000000000000000000000000000000000000000000000000000000000000000" %}
 
 package:
-  name: mieco
+  # The recipe of both packages. (An output of the same name would lose its tests.)
+  name: mieco-split
   version: {{ version }}
 
 source:
@@ -17,7 +18,7 @@ outputs:
 
   # The command-line program, which needs neither R nor Python.
   - name: mieco
-    script: build.sh
+    script: build_program.sh
     build:
       run_exports:
         - {{ pin_subpackage('mieco', max_pin="x.x") }}
