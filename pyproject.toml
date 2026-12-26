@@ -27,8 +27,9 @@ classifiers = [
 
 [project.optional-dependencies]
 pandas = ["pandas"]
+plot = ["matplotlib>=3.6"]
 scipy = ["scipy"]
-test = ["pytest", "pandas", "scipy"]
+test = ["pytest", "pandas", "scipy", "matplotlib"]
 
 [project.urls]
 Homepage = "https://cmmr.github.io/mieco/"
@@ -77,7 +78,7 @@ testpaths = ["python/tests"]
 # One wheel per platform serves every Python from 3.9 on: it is built with
 # the oldest that cibuildwheel has and tested with that one and the newest.
 build = ["cp39-manylinux_*", "cp39-macosx_*", "cp39-win_amd64"]
-test-requires = ["pytest", "pandas", "scipy"]
+test-requires = ["pytest", "pandas", "scipy", "matplotlib"]
 test-command = "pytest {project}/python/tests"
 
 [tool.ruff]

@@ -14,6 +14,7 @@ from ._call import call, functions, has, make_function
 from ._errors import Error, InputError, MiecoWarning, NotNativeError
 from ._file import read_result
 from ._node import NA, Node, is_na
+from ._plot import Figure
 from ._result import Result
 from ._version import pep440
 
@@ -22,6 +23,7 @@ __version__ = pep440(_core.version())
 __all__ = [
     "NA",
     "Error",
+    "Figure",
     "InputError",
     "MiecoWarning",
     "Node",
