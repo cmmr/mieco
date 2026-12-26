@@ -3,16 +3,22 @@
 
 """Calls into the core."""
 
+import functools
+import inspect
 import logging
 import os
 import sys
 import threading
 import warnings
+from typing import Any, Callable, List, TypeVar, cast
 
 from . import _convert, _core, _schema
 from ._errors import Error, InputError, MiecoWarning, NotNativeError
 from ._node import Node, integers, named_list, pack, strings, unpack
-from ._result import Result
+from ._result import Dataset, Result
+from ._types import DEFAULT
+
+F = TypeVar("F", bound=Callable[..., Any])
 
 OK, ERROR, INPUT_ERROR, INTERRUPT, NO_FUNCTION, NOT_NATIVE = range(6)
 
@@ -37,17 +43,17 @@ if hasattr(os, "register_at_fork"):
     os.register_at_fork(after_in_child=_after_fork)
 
 
-def has(fn):
+def has(fn: str) -> bool:
     """Whether the core has the function, so that Python can run it."""
     return _core.has(fn)
 
 
-def functions():
+def functions() -> List[str]:
     """The names of the functions that Python can run, in order."""
     return sorted(fn for fn in _core.functions() if not fn.startswith("."))
 
 
-def call(fn, /, **args):
+def call(fn: str, /, **args: Any) -> Result:
     """Run the mieco function named ``fn``.
 
     ``mieco.call("bray", counts=x, norm="percent")`` is
@@ -96,6 +102,7 @@ def finish(fn, done):
             warn(text, cls, more.pop("samples", samples), **more)
     if status == INPUT_ERROR:
         more = condition_fields(fields)
+        arg = None if arg is None else _schema.python_name(arg)  # as the caller writes it
         raise InputError(message, arg, sample, more.get("samples"), more.get("columns"), kind)
     if status == NO_FUNCTION:
         raise NotNativeError(fn, _schema.known(fn))
@@ -153,9 +160,21 @@ MATRICES = ("counts", "dist", "ordination", "alpha")
 TABLE_LISTS = ("diablo", "diablo_tune")
 
 
+def table(x):
+    """The node of one table of several: of a study, its counts, with their names."""
+    if not isinstance(x, Dataset):
+        return _convert.matrix(x)[0]
+    node = _convert.matrix(x.counts)[0]
+    names = Node("list", [strings(x.samples), strings(x.features)])
+    if node.type != "list":
+        node.attrs["dimnames"] = names
+        return node
+    return Node("list", [names if k == "Dimnames" else v for k, v in zip(node.names, node.values)], node.attrs)
+
+
 def tables(name, value):
     """The list node of several tables."""
-    each = [_convert.argument(name, v, lambda x: _convert.matrix(x)[0]) for v in (value.values() if isinstance(value, dict) else value)]
+    each = [_convert.argument(name, v, table) for v in (value.values() if isinstance(value, dict) else value)]
     return named_list(dict(zip(map(str, value), each))) if isinstance(value, dict) else Node("list", each)
 
 
@@ -244,27 +263,25 @@ def pairs_from(function, counts, margin):
     return out
 
 
-def make_function(fn):
-    """A Python function for one of the core's."""
-    signature = _schema.signature(fn)
-    if signature is None:
+def native(described: F) -> F:
+    """The function of the core that ``described`` has the name, the signature and the help of (_functions/)."""
+    fn = described.__name__
 
-        def function(**args):
-            return run(fn, args)
+    @functools.wraps(described)
+    def function(*args, **kwargs):
+        signature = signature_of(described)
+        try:
+            bound = signature.bind(*args, **kwargs).arguments
+        except TypeError as e:
+            raise TypeError(f"{fn}(): {e}") from None
+        # Only what was given: the core tells the two apart.
+        more = bound.pop("kwargs", {}) if "kwargs" in signature.parameters else {}
+        return run(fn, {name: value for name, value in (*bound.items(), *more.items()) if value is not DEFAULT})
 
-    else:
-
-        def function(*args, **kwargs):
-            try:
-                bound = signature.bind(*args, **kwargs).arguments
-            except TypeError as e:
-                raise TypeError(f"{fn}(): {e}") from None
-            # Only what was given: R's functions tell the two apart.
-            more = bound.pop("kwargs", {}) if "kwargs" in signature.parameters else {}
-            return run(fn, {**bound, **more})
-
-        function.__signature__ = signature
-    function.__name__ = function.__qualname__ = fn
     function.__module__ = __package__
-    function.__doc__ = _schema.documentation(fn)
-    return function
+    return cast(F, function)
+
+
+@functools.lru_cache(maxsize=None)
+def signature_of(function):
+    return inspect.signature(function)

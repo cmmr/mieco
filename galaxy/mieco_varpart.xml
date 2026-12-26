@@ -1,0 +1,197 @@
+<tool id="mieco_varpart" name="mieco varpart" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Variation Partitioning</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+mieco varpart
+    --x '$x'
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    #if str($samples_data.source) in ['table', 'study']
+        --data '$samples_data.data'
+    #end if
+    #if str($sets).strip()
+        --sets
+        #for $word in [w.strip() for w in str($sets).replace('__cn__', '\n').splitlines() if w.strip()]
+            '$word'
+        #end for
+    #end if
+    #if str($norm_options.norm) != 'none'
+        --norm '$norm_options.norm'
+    #end if
+    #if str($norm_options.norm) in ['clr', 'log']
+        #if str($norm_options.pseudocount) != ''
+            --pseudocount $norm_options.pseudocount
+        #end if
+    #end if
+    #if str($chisquare) != 'false'
+        --chisquare $chisquare
+    #end if
+    #if float(str($permutations)) != 1000
+        --permutations $permutations
+    #end if
+    #if float(str($advanced.seed)) != 0
+        --seed $advanced.seed
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--x" type="data" format="tabular,binary,biom1" label="The community" help='A dist object of distances among the samples, such as from beta_div() or bray(), for db-RDA; or a count table (samples × features, or any of the table types listed under "Input Types"), for RDA, or with chisquare = yes for CCA.'/>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <conditional name="samples_data">
+            <param name="source" type="select" label="Metadata of the samples" help="A table with a row per sample, whose first column has the samples' names; or the file of the study itself.">
+                <option value="none" selected="true">None</option>
+                <option value="table">A table of text</option>
+                <option value="study">A moxi or BIOM file that has it, such as that of the counts</option>
+            </param>
+            <when value="none"/>
+            <when value="table">
+                <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
+            </when>
+            <when value="study">
+                <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
+            </when>
+        </conditional>
+        <param argument="--sets" type="text" area="true" optional="true" label="Sets" help='The sets instead of ..., for a program that names columns rather than writing formulas: a named list of two to four sets, each a character vector of column names of data (an additive model of them) or a one-sided formula, such as list(env = c("ph", "temp"), space = c("x", "y")). One set per line, by name: a formula, as in chemistry=~ ph + salt, or a column.'>
+            <expand macro="sanitize"/>
+        </param>
+        <conditional name="norm_options">
+            <param argument="--norm" type="select" label="Normalize the count table first, as in rda()" help="None, percent, chord, hellinger, binary, clr, rclr, log, chisq, or a library-size normalization (css, tmm, rle, rle_poscounts or gmpr; see size_factors()).">
+                <option value="none" selected="true">none</option>
+                <option value="percent">percent: Relative Abundance</option>
+                <option value="chord">chord</option>
+                <option value="hellinger">hellinger</option>
+                <option value="binary">binary: Presence/Absence</option>
+                <option value="clr">clr: Centered Log Ratio</option>
+                <option value="rclr">rclr: Robust Centered Log Ratio</option>
+                <option value="log">log: Log Relative Abundance</option>
+                <option value="chisq">chisq: Chi-Square</option>
+                <option value="css">css: Cumulative Sum Scaling</option>
+                <option value="tmm">tmm: Trimmed Mean of M-values</option>
+                <option value="rle">rle: Relative Log Expression</option>
+                <option value="rle_poscounts">rle_poscounts: Relative Log Expression (poscounts)</option>
+                <option value="gmpr">gmpr: Geometric Mean of Pairwise Ratios</option>
+            </param>
+            <when value="none"/>
+            <when value="percent"/>
+            <when value="chord"/>
+            <when value="hellinger"/>
+            <when value="binary"/>
+            <when value="clr">
+                <param argument="--pseudocount" type="float" optional="true" min="0" label="Pseudocount" help="Value added to counts to handle zeros when norm = 'clr' or log; ignored for other normalizations. Empty: chosen from the data. auto (the default) adds nothing when counts has no zeros, else half the smallest value above zero, to two significant digits (0.5 for counts), and says so (see mieco_conditions); nothing is the same.">
+                    <validator type="in_range" min="0" exclude_min="true"/>
+                </param>
+            </when>
+            <when value="rclr"/>
+            <when value="log">
+                <param argument="--pseudocount" type="float" optional="true" min="0" label="Pseudocount" help="Value added to counts to handle zeros when norm = 'clr' or log; ignored for other normalizations. Empty: chosen from the data. auto (the default) adds nothing when counts has no zeros, else half the smallest value above zero, to two significant digits (0.5 for counts), and says so (see mieco_conditions); nothing is the same.">
+                    <validator type="in_range" min="0" exclude_min="true"/>
+                </param>
+            </when>
+            <when value="chisq"/>
+            <when value="css"/>
+            <when value="tmm"/>
+            <when value="rle"/>
+            <when value="rle_poscounts"/>
+            <when value="gmpr"/>
+        </conditional>
+        <param argument="--chisquare" type="boolean" truevalue="true" falsevalue="false" checked="false" label="Chisquare" help="Partition the chi-square inertia of the count table by CCA, rather than its variance by RDA, as vegan::varpart(chisquare = yes) does."/>
+        <param argument="--permutations" type="integer" value="1000" min="0" label="With chisquare = yes" help="The number of permutations for each adjusted R^2 (at least 1), or a matrix with one permutation of the samples per row (such as from permute::shuffleSet()), so that results can be compared exactly with vegan's."/>
+        <section name="advanced" title="More options" expanded="false">
+            <param argument="--seed" type="integer" value="0" label="With chisquare = yes and a number of permutations" help="The random seed for the permutations."/>
+        </section>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="x" value="counts.tsv" ftype="tabular"/>
+            <conditional name="samples_data">
+                <param name="source" value="table"/>
+                <param name="data" value="metadata.tsv" ftype="tabular"/>
+            </conditional>
+            <param name="sets" value="design=~ diet + day&#10;chemistry=~ ph"/>
+            <conditional name="norm_options">
+                <param name="norm" value="hellinger"/>
+            </conditional>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--x "/>
+                <has_text text="--data "/>
+                <has_text text="--norm "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Variation Partitioning
+========================
+
+Splits the variation in a community among two to four sets of explanatory variables (such as environment, space, and time): the fractions that each set explains on its own, the fractions they explain jointly, and what none of them explains. Each fraction is an adjusted R² from (partial) redundancy analysis of a count table (``rda()``), distance-based redundancy analysis of distances (``dbrda()``), or canonical correspondence analysis (``cca()``), as in ``vegan::varpart()``, with the same results.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A data frame with one row per fraction of the Venn diagram, named as vegan names them: ``[a]`` to ``[d]`` for two sets, ``[a]`` to ``[h]`` for three, and ``[a]`` to ``[p]`` for four, the last being the residuals. The first rows are the fractions unique to each set (``[a]`` for the first set, ``[b]`` for the second, ...). Columns:
+
+- ``sets``: Which sets the fraction belongs to, such as ``env`` (unique to ``env``), ``env & space`` (shared by those two only), or ``residuals``.
+- ``df``: For a unique fraction, the number of model columns that its set adds to all the others (its rank, less any it shares with them). ``NA`` for shared fractions and the residuals.
+- ``r_squared``: The fraction of the inertia, unadjusted, which is biased upwards (vegan shows ``NA``).
+- ``adj_r_squared``: The adjusted fraction (Peres-Neto et al. 2006). A shared fraction may be negative.
+- ``testable``: Whether a (partial) constrained ordination can test the fraction: only the unique fractions, each by the set conditioned on all the others, as in ``rda(x, formula = ~ set + Condition(others))``.
+
+Attributes:
+
+- ``unions``: A data frame of every set and union of sets (vegan's "Partition table"), with columns ``fractions`` (the Venn fractions it comprises, such as ``[a+d+f+g]``), ``df`` (its rank), ``r_squared``, ``adj_r_squared``, and ``testable`` (all ``yes``). Rows are named by the sets, joined by ``+``.
+- ``conditional``: For three or four sets, a data frame of each set conditioned on some, but not all, of the others (vegan's "Controlling 1 table" and "Controlling 2 tables"), with rows named like ``env | space`` and the same columns as ``unions``. ``nothing`` for two sets.
+- ``method``: ``rda``, ``dbrda``, or ``cca``.
+- ``norm``: The normalization, for RDA.
+- ``total``: The total inertia: for RDA, the sum of squares of the centred (normalized) table (vegan's "Total variation (SS)"); for db-RDA, Σd\_(ij)² / n over pairs of samples; for CCA, the total chi-square inertia.
+- ``n``: The number of samples.
+- ``set_labels``: The sets as given, named by their names.
+- ``n_perm``: For CCA, the number of permutations per adjusted R².
+
+``plot()`` draws its Venn diagram with ``plot_venn()`` (see varpart_plots).
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/varpart.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.2307/1940179</citation>
+        <citation type="doi">10.1890/0012-9658(2006)87[2614:VPOSDM]2.0.CO;2</citation>
+    </expand>
+</tool>

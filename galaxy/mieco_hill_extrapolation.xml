@@ -1,0 +1,216 @@
+<tool id="mieco_hill_extrapolation" name="mieco hill_extrapolation" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>interpolated and extrapolated Hill numbers</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+@COLUMN@
+mieco hill_extrapolation
+    --counts '$counts'
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    #if str($samples_data.source) == 'table'
+        --data '$samples_data.data'
+        #if $samples_data.groups
+            --groups "\$(column '$samples_data.data' $samples_data.groups)"
+        #end if
+        #if $samples_data.split
+            --split "\$(column '$samples_data.data' $samples_data.split)"
+        #end if
+    #elif str($samples_data.source) == 'study'
+        --data '$samples_data.data'
+        #if str($samples_data.groups).strip()
+            --groups '$samples_data.groups'
+        #end if
+        #if str($samples_data.split).strip()
+            --split '$samples_data.split'
+        #end if
+    #end if
+    #if $q and str($q) != '0,1,2'
+        --q
+        #for $one in str($q).split(',')
+            '$one'
+        #end for
+    #end if
+    #if str($incidence) != 'false'
+        --incidence $incidence
+    #end if
+    #if str($depths).strip() != ''
+        --depths $depths
+    #end if
+    #if str($max_depth) != ''
+        --max_depth $max_depth
+    #end if
+    #if float(str($n_depths)) != 40
+        --n_depths $n_depths
+    #end if
+    #if float(str($n_bootstraps)) != 50
+        --n_bootstraps $n_bootstraps
+    #end if
+    #if float(str($advanced.conf_level)) != 0.95
+        --conf_level $advanced.conf_level
+    #end if
+    #if float(str($advanced.seed)) != 0
+        --seed $advanced.seed
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    #if $outputs and 'coverage' in str($outputs).split(',')
+        --part coverage '$part_coverage'
+    #end if
+    #if $outputs and 'asymptotic' in str($outputs).split(',')
+        --part asymptotic '$part_asymptotic'
+    #end if
+    #if $outputs and 'info' in str($outputs).split(',')
+        --part info '$part_info'
+    #end if
+    #if $outputs and 'levels' in str($outputs).split(',')
+        --part levels '$part_levels'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--counts" type="data" format="tabular,biom1,binary" label="Table of counts" help="Tab-separated text, a BIOM table (JSON or text, not HDF5) or a moxi file."/>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <conditional name="samples_data">
+            <param name="source" type="select" label="Metadata of the samples" help="A table with a row per sample, whose first column has the samples' names; or the file of the study itself.">
+                <option value="none" selected="true">None</option>
+                <option value="table">A table of text</option>
+                <option value="study">A moxi or BIOM file that has it, such as that of the counts</option>
+            </param>
+            <when value="none"/>
+            <when value="table">
+                <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
+                <param argument="--groups" type="data_column" data_ref="data" use_header_names="true" optional="true" label="With incidence = yes" help="Each sample's group, the assemblages. Only with incidence: yes."/>
+                <param argument="--split" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Split" help="To estimate the curves separately within each level of a column of data (each body site, say), on that level's samples alone: its name, or one value per sample."/>
+            </when>
+            <when value="study">
+                <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
+                <param argument="--groups" type="text" optional="true" label="With incidence = yes" help="Each sample's group, the assemblages. Only with incidence: yes. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--split" type="text" optional="true" label="Split" help="To estimate the curves separately within each level of a column of data (each body site, say), on that level's samples alone: its name, or one value per sample. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+        </conditional>
+        <param argument="--q" type="select" multiple="true" label="The orders of the Hill numbers" help="Any of 0 (richness), 1 (Shannon diversity) and 2 (Simpson diversity).">
+            <option value="0" selected="true">0</option>
+            <option value="1" selected="true">1</option>
+            <option value="2" selected="true">2</option>
+        </param>
+        <param argument="--incidence" type="boolean" truevalue="true" falsevalue="false" checked="false" label="Incidence" help="No (the default) for abundance data, each sample's observations; yes for incidence data, each group of samples one assemblage and its samples the sampling units (see &quot;Incidence data&quot;)."/>
+        <param argument="--depths" type="text" optional="true" label="The depths to compute the curves at, for every sample" help="Whole numbers of at least 1 (numbers of samples, with incidence = yes). Numbers, separated by spaces.">
+            <validator type="regex" message="Numbers, separated by spaces">^[-+0-9.eE ]*$</validator>
+        </param>
+        <param argument="--max_depth" type="integer" optional="true" min="1" label="The largest depth" help="Nothing (the default) for twice each sample's size, or a whole number for the same for all samples. Empty: The largest depth: nothing (the default) for twice each sample's size, or a whole number for the same for all samples."/>
+        <param argument="--n_depths" type="integer" value="40" min="2" label="N depths" help="The number of depths in the default grid, a whole number of at least 2."/>
+        <param argument="--n_bootstraps" type="integer" value="50" min="0" label="N bootstraps" help="The number of bootstrap replicates for the standard errors and intervals, a whole number; 0 for none."/>
+        <section name="advanced" title="More options" expanded="false">
+            <param argument="--conf_level" type="float" value="0.95" min="0" max="1" label="The confidence level of the intervals, between 0 and 1">
+                <validator type="in_range" min="0" exclude_min="true" max="1" exclude_max="true"/>
+            </param>
+            <param argument="--seed" type="integer" value="0" label="An integer seed for the bootstrap"/>
+        </section>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+            <option value="coverage">coverage</option>
+            <option value="asymptotic">asymptotic</option>
+            <option value="info">info</option>
+            <option value="levels">levels: a row for each level of the split</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+        <data name="part_coverage" format="tabular" label="${tool.name} on ${on_string}: coverage">
+            <filter>outputs and 'coverage' in outputs</filter>
+        </data>
+        <data name="part_asymptotic" format="tabular" label="${tool.name} on ${on_string}: asymptotic">
+            <filter>outputs and 'asymptotic' in outputs</filter>
+        </data>
+        <data name="part_info" format="tabular" label="${tool.name} on ${on_string}: info">
+            <filter>outputs and 'info' in outputs</filter>
+        </data>
+        <data name="part_levels" format="tabular" label="${tool.name} on ${on_string}: levels">
+            <filter>outputs and 'levels' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--counts "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Interpolated and extrapolated Hill numbers
+============================================
+
+Diversity grows with sequencing depth, so samples of unequal depth can't be compared directly. ``hill_extrapolation()`` gives each sample's Hill numbers of order q = 0, 1, 2 (richness, Shannon diversity and Simpson diversity) at a range of depths, by **rarefaction** (interpolation) below the sample's size and **extrapolation** above it, with the **sample coverage** at each depth and the **asymptotic** estimates (Chao et al. 2014), as ``iNEXT::iNEXT()`` does. ``hill_standardize()`` gives the Hill numbers of every sample at one common depth or, by default, one common coverage (as ``iNEXT::estimateD()``): values that can be compared, and tested with ``alpha_test()``.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+``hill_extrapolation()``: a list, a mieco result (see mieco) of kind ``hill_extrapolation`` that ``plot_curve()`` draws (hill_extrapolation_plots), of four data frames, with attributes ``conf_level``, ``n_bootstraps`` and ``incidence`` (``yes`` or ``no``):
+
+- ``size``: the curves by depth (iNEXT's ``size_based``), with columns ``sample``, ``q``, ``depth``, ``method`` (``rarefaction``, ``observed`` or ``extrapolation``), ``estimate``, ``lower``, ``upper``, ``coverage``, ``coverage_lower`` and ``coverage_upper``. Ordered by sample, ``q`` and depth.
+- ``coverage``: the same curves by coverage (iNEXT's ``coverage_based``): columns ``sample``, ``q``, ``coverage``, ``depth``, ``method``, ``estimate``, ``lower`` and ``upper``. Each row has a ``size`` row's coverage, at the smallest depth that reaches it (coverage can be flat over a range of depths, which then gives one row); its interval is at that fixed coverage.
+- ``asymptotic``: columns ``sample``, ``q``, ``observed``, ``estimate``, ``se``, ``lower`` and ``upper`` (iNEXT's ``AsyEst``).
+- ``info``: columns ``sample``, ``n`` (the size), ``s_obs`` (the richness), ``coverage`` (at the sample's size), and ``f1`` to ``f10``, the numbers of features seen once to ten times (iNEXT's ``DataInfo``).
+
+Without bootstrap (``n_bootstraps`` of 0 or 1), the interval and ``se`` columns are ``NA``. An empty sample has no rows in ``size`` and ``coverage``, and ``NA``\ s in ``asymptotic`` and ``info`` (with a warning).
+
+With ``incidence = yes``, the rows are by group: column ``sample`` is ``group`` and ``depth`` is ``units`` (the number of samples), and ``info`` has columns ``group``, ``units`` (T), ``incidences`` (U), ``s_obs``, ``coverage`` and ``Q1`` to ``Q10``, the numbers of features found in one to ten samples (iNEXT's ``DataInfo`` for incidence data).
+
+``hill_standardize()``: a numeric matrix with one row per sample and one column per order (``q0``, ``q1``, ``q2``), a mieco result of kind ``hill_standardize`` (it prints a preview; ``unclass()`` gives the plain matrix), with attributes:
+
+- ``lower``, ``upper``: matrices of the interval limits (only with ``n_bootstraps > 1``).
+- With ``incidence = yes``, the rows are groups, and the attribute ``units`` (each group's number of samples there) replaces ``depth``, and ``base`` is ``units`` instead of ``depth``.
+- ``depth``, ``coverage``: each sample's depth and coverage there (one of them is the common level; the depth can be fractional at a fixed coverage, and ``Inf`` at coverage 1).
+- ``method``: each sample's ``rarefaction``, ``observed`` or ``extrapolation``.
+- ``level`` and ``base`` (``coverage`` or ``depth``): what was held equal.
+- ``conf_level``, and ``incidence`` (``yes`` or ``no``).
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/hill_extrapolation.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1890/13-0133.1</citation>
+        <citation type="doi">10.1890/11-1952.1</citation>
+        <citation type="doi">10.1111/2041-210X.12108</citation>
+        <citation type="doi">10.1111/2041-210X.12613</citation>
+        <citation type="doi">10.1002/ecm.1588</citation>
+        <citation type="doi">10.2307/2531532</citation>
+        <citation type="doi">10.1093/jpe/rtr044</citation>
+    </expand>
+</tool>

@@ -1,0 +1,283 @@
+<tool id="mieco_diablo_tune" name="mieco diablo_tune" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Choose DIABLO's Numbers of Features and Components by Cross-Validation</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+@COLUMN@
+mieco diablo_tune
+    --counts
+    #for $one in $counts
+        '$one.name=$one.table'
+    #end for
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    #if str($samples_data.source) == 'table'
+        --data '$samples_data.data'
+        --groups "\$(column '$samples_data.data' $samples_data.groups)"
+        #if $samples_data.folds
+            --folds "\$(column '$samples_data.data' $samples_data.folds)"
+        #end if
+    #elif str($samples_data.source) == 'study'
+        --data '$samples_data.data'
+        --groups '$samples_data.groups'
+        #if str($samples_data.folds).strip()
+            --folds '$samples_data.folds'
+        #end if
+    #end if
+    #if str($n_features).strip()
+        --n_features
+        #for $word in [w.strip() for w in str($n_features).replace('__cn__', '\n').splitlines() if w.strip()]
+            '$word'
+        #end for
+    #end if
+    #if float(str($design)) != 0.1
+        --design $design
+    #end if
+    #if str($norm_options.norm) != 'none'
+        --norm '$norm_options.norm'
+    #end if
+    #if str($norm_options.norm) in ['clr', 'log']
+        #if str($norm_options.pseudocount) != ''
+            --pseudocount $norm_options.pseudocount
+        #end if
+    #end if
+    #if str($scale) != 'true'
+        --scale $scale
+    #end if
+    #if float(str($n_axes)) != 2
+        --n_axes $n_axes
+    #end if
+    #if str($prediction) != 'max'
+        --prediction '$prediction'
+    #end if
+    #if str($vote) != 'weighted'
+        --vote '$vote'
+    #end if
+    #if str($measure) != 'ber'
+        --measure '$measure'
+    #end if
+    #if str($n_folds) != ''
+        --n_folds $n_folds
+    #end if
+    #if float(str($n_repeats)) != 10
+        --n_repeats $n_repeats
+    #end if
+    #if float(str($alpha)) != 0.01
+        --alpha $alpha
+    #end if
+    #if float(str($advanced.max_iters)) != 500
+        --max_iters $advanced.max_iters
+    #end if
+    #if float(str($advanced.tol)) != 1e-06
+        --tol $advanced.tol
+    #end if
+    #if float(str($advanced.seed)) != 0
+        --seed $advanced.seed
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    #if $outputs and 'performance' in str($outputs).split(',')
+        --part performance '$part_performance'
+    #end if
+    #if $outputs and 'n_features' in str($outputs).split(',')
+        --part n_features '$part_n_features'
+    #end if
+    #if $outputs and 'error_class' in str($outputs).split(',')
+        --part error_class '$part_error_class'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <repeat name="counts" title="Table" min="2" help="Two or more tables of the same samples.">
+            <param name="name" type="text" optional="false" label="Name of the table" help="Letters, digits and _.">
+                <validator type="regex" message="Letters, digits and _, beginning with a letter">^[A-Za-z][A-Za-z0-9_]*$</validator>
+            </param>
+            <param name="table" type="data" format="tabular,biom1,binary" label="Table of counts"/>
+        </repeat>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <conditional name="samples_data">
+            <param name="source" type="select" label="Metadata of the samples" help="A table with a row per sample, whose first column has the samples' names; or the file of the study itself.">
+                <option value="table" selected="true">A table of text</option>
+                <option value="study">A moxi or BIOM file that has it, such as that of the counts</option>
+            </param>
+            <when value="table">
+                <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
+                <param argument="--groups" type="data_column" data_ref="data" use_header_names="true" label="The group of each sample" help="A vector with one value per sample, or the name of a column of data."/>
+                <param argument="--folds" type="data_column" data_ref="data" use_header_names="true" optional="true" label="The folds instead" help="A vector with each sample's fold (any labels), or a column name of data, for one repeat; or a matrix with one row per sample and one column per repeat."/>
+            </when>
+            <when value="study">
+                <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
+                <param argument="--groups" type="text" optional="false" label="The group of each sample" help="A vector with one value per sample, or the name of a column of data. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--folds" type="text" optional="true" label="The folds instead" help="A vector with each sample's fold (any labels), or a column name of data, for one repeat; or a matrix with one row per sample and one column per repeat. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+        </conditional>
+        <param argument="--n_features" type="text" area="true" optional="true" label="The numbers of features to try (mixOmics' test.keepX)" help="One vector of candidates for every block, or a list with one element per block (matched by name, or in order): a vector of candidates for every component, or a list of one vector per component (a single value fixes that component's number, as mixOmics' already.tested.X). One per line, as name=value.">
+            <expand macro="sanitize"/>
+        </param>
+        <param argument="--design" type="float" value="0.1" min="0" max="1" label="Design" help="How strongly the blocks' components are linked to each other (each block's link to the groups is always 1): one number between 0 and 1 for every pair of blocks, full (1) or null (0), or a symmetric matrix with one row and column per block (matched by name when it has names)."/>
+        <conditional name="norm_options">
+            <param argument="--norm" type="select" label="As for plsda()" help="One value for every block, or a list (or vector) with one per block.">
+                <option value="none" selected="true">none</option>
+                <option value="percent">percent: Relative Abundance</option>
+                <option value="chord">chord</option>
+                <option value="hellinger">hellinger</option>
+                <option value="binary">binary: Presence/Absence</option>
+                <option value="clr">clr: Centered Log Ratio</option>
+                <option value="rclr">rclr: Robust Centered Log Ratio</option>
+                <option value="log">log: Log Relative Abundance</option>
+            </param>
+            <when value="none"/>
+            <when value="percent"/>
+            <when value="chord"/>
+            <when value="hellinger"/>
+            <when value="binary"/>
+            <when value="clr">
+                <param argument="--pseudocount" type="float" optional="true" min="0" label="As for plsda()" help="One value for every block, or a list (or vector) with one per block. Empty: chosen from the data. A pseudocount of auto (the default) adds nothing to a block without zeros, else half its smallest value above zero, to two significant digits, and one message gives the blocks' values (see mieco_conditions); nothing is the same.">
+                    <validator type="in_range" min="0" exclude_min="true"/>
+                </param>
+            </when>
+            <when value="rclr"/>
+            <when value="log">
+                <param argument="--pseudocount" type="float" optional="true" min="0" label="As for plsda()" help="One value for every block, or a list (or vector) with one per block. Empty: chosen from the data. A pseudocount of auto (the default) adds nothing to a block without zeros, else half its smallest value above zero, to two significant digits, and one message gives the blocks' values (see mieco_conditions); nothing is the same.">
+                    <validator type="in_range" min="0" exclude_min="true"/>
+                </param>
+            </when>
+        </conditional>
+        <param argument="--scale" type="boolean" truevalue="true" falsevalue="false" checked="true" label="As for plsda()" help="One value for every block, or a list (or vector) with one per block."/>
+        <param argument="--n_axes" type="integer" value="2" min="1" label="The number of components to tune"/>
+        <param argument="--prediction" type="select" label="How each block assigns a held-out sample to a group" help="Max, centroids or mahalanobis, as for predict() of a diablo() result.">
+            <option value="max" selected="true">max</option>
+            <option value="centroids">centroids</option>
+            <option value="mahalanobis">mahalanobis</option>
+        </param>
+        <param argument="--vote" type="select" label="How the blocks' groups are combined" help="Weighted (the default, as mixOmics' weighted = yes) or majority.">
+            <option value="weighted" selected="true">weighted</option>
+            <option value="majority">majority</option>
+        </param>
+        <param argument="--measure" type="select" label="The error to minimize" help="Ber, the balanced error rate (the mean of the groups' error rates; the default), or overall, the proportion of samples misclassified.">
+            <option value="ber" selected="true">ber</option>
+            <option value="overall">overall</option>
+        </param>
+        <param argument="--n_folds" type="integer" optional="true" min="2" label="The number of folds" help="Empty: chosen from the data. auto uses 5, or fewer where the data have fewer: as many as the smallest group has samples, but at least 2."/>
+        <param argument="--n_repeats" type="integer" value="10" min="1" label="N repeats" help="How many times to repeat the cross-validation with new folds (mixOmics' nrepeat)."/>
+        <param argument="--alpha" type="float" value="0.01" min="0" max="1" label="Alpha" help="The significance level of the t-tests that choose the number of components.">
+            <validator type="in_range" min="0" exclude_min="true" max="1" exclude_max="true"/>
+        </param>
+        <section name="advanced" title="More options" expanded="false">
+            <param argument="--max_iters" type="integer" value="500" min="1" label="Max iters" help="The most iterations to run for each component (mixOmics' max.iter, which allows one more)."/>
+            <param argument="--tol" type="float" value="1e-06" min="0" label="Tol" help="The iterations for a component stop once the largest squared change in any block's (unit-length) weights is below tol (mixOmics' tol).">
+                <validator type="in_range" min="0" exclude_min="true"/>
+            </param>
+            <param argument="--seed" type="integer" value="0" label="An integer seed for the folds"/>
+        </section>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+            <option value="performance">performance</option>
+            <option value="n_features">n_features</option>
+            <option value="error_class">error_class</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+        <data name="part_performance" format="tabular" label="${tool.name} on ${on_string}: performance">
+            <filter>outputs and 'performance' in outputs</filter>
+        </data>
+        <data name="part_n_features" format="tabular" label="${tool.name} on ${on_string}: n_features">
+            <filter>outputs and 'n_features' in outputs</filter>
+        </data>
+        <data name="part_error_class" format="tabular" label="${tool.name} on ${on_string}: error_class">
+            <filter>outputs and 'error_class' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <repeat name="counts">
+                <param name="name" value="genera"/>
+                <param name="table" value="counts.tsv" ftype="tabular"/>
+            </repeat>
+            <repeat name="counts">
+                <param name="name" value="families"/>
+                <param name="table" value="families.moxi" ftype="binary"/>
+            </repeat>
+            <conditional name="samples_data">
+                <param name="source" value="table"/>
+                <param name="data" value="metadata.tsv" ftype="tabular"/>
+                <param name="groups" value="2"/>
+            </conditional>
+            <param name="n_features" value="3&#10;6"/>
+            <param name="n_axes" value="1"/>
+            <param name="n_folds" value="3"/>
+            <param name="n_repeats" value="1"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--groups "/>
+                <has_text text="--data "/>
+                <has_text text="--n_features "/>
+                <has_text text="--n_axes "/>
+                <has_text text="--n_folds "/>
+                <has_text text="--n_repeats "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Choose DIABLO's Numbers of Features and Components by Cross-Validation
+========================================================================
+
+Estimates by repeated, stratified cross-validation how well a ``diablo()`` model classifies new samples, for every combination of the blocks' candidate numbers of features, one component at a time, and chooses each block's number of features for each component and the number of components (as ``mixOmics::tune.block.splsda()``).
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A list, a mieco result of kind ``diablo_tune`` (see mieco):
+
+- ``error``: a data frame with one row per component and combination tried: ``component``, one column per block (its number of features), ``error`` (the mean over repeats) and ``error_sd`` (the standard deviation over repeats; ``NA`` with one repeat).
+- ``n_features``: the chosen numbers of features, a list with one vector per block (one value per component), ready for ``diablo()``'s ``n_features``.
+- ``n_axes``: the chosen number of components (see Details), or ``NA`` with fewer than 3 repeats.
+- ``error_repeats``: each repeat's error at each component's chosen numbers of features (repeats × components).
+- ``error_class``: each group's error rate at each component's chosen numbers of features, averaged over repeats.
+- ``performance``: the cross-validated errors of the chosen model with 1, 2, ... components, for every ``prediction``, by each block alone and by both votes (as ``mixOmics::perf()``): a data frame with ``component``, ``prediction``, ``vote`` (``majority``, ``weighted``, or the block whose own predictions they are), ``error`` and ``error_sd``.
+- ``folds``: each sample's fold in each repeat (samples × repeats).
+
+Attributes ``method`` (``diablo_tune``), ``prediction``, ``vote``, ``measure`` and ``alpha``.
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/diablo_tune.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1371/journal.pcbi.1005752</citation>
+        <citation type="doi">10.1093/bioinformatics/bty1054</citation>
+    </expand>
+</tool>

@@ -80,13 +80,9 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
 endif()
 
 # The command-line program (src/cli/), which needs neither R nor Python
-# (plans/cli_native.md). Not in the Python package.
-if(SKBUILD)
-  set(MIECO_CLI_DEFAULT OFF)
-else()
-  set(MIECO_CLI_DEFAULT ON)
-endif()
-option(MIECO_CLI "Build the command-line program" ${MIECO_CLI_DEFAULT})
+# (plans/cli_native.md). The Python package carries it as its command `mieco`;
+# conda's, beside a package of the program, is built with -DMIECO_CLI=OFF.
+option(MIECO_CLI "Build the command-line program" ON)
 # Nothing to look for at run time: neither MinGW's libraries nor, on Linux,
 # the C library. (macOS has no static C library.) A static glibc is not on
 # every machine, and the sanitizers refuse it, so it is left to be asked for.
@@ -112,7 +108,11 @@ if(MIECO_CLI)
   if(MIECO_CLI_STATIC)
     target_link_options(mieco_cli PRIVATE -static)
   endif()
-  install(TARGETS mieco_cli RUNTIME DESTINATION bin)
+  if(SKBUILD)
+    install(TARGETS mieco_cli RUNTIME DESTINATION "${SKBUILD_SCRIPTS_DIR}")
+  else()
+    install(TARGETS mieco_cli RUNTIME DESTINATION bin)
+  endif()
 endif()
 
 # The Python package's extension module: only when scikit-build-core runs

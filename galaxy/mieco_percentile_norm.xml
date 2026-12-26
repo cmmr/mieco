@@ -1,0 +1,158 @@
+<tool id="mieco_percentile_norm" name="mieco percentile_norm" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Percentile Normalization of Cases Against Controls</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+@COLUMN@
+mieco percentile_norm
+    --counts '$counts'
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    #if str($samples_data.source) == 'table'
+        --data '$samples_data.data'
+        #if $samples_data.batch
+            --batch "\$(column '$samples_data.data' $samples_data.batch)"
+        #end if
+        --groups "\$(column '$samples_data.data' $samples_data.groups)"
+    #elif str($samples_data.source) == 'study'
+        --data '$samples_data.data'
+        #if str($samples_data.batch).strip()
+            --batch '$samples_data.batch'
+        #end if
+        --groups '$samples_data.groups'
+    #end if
+    --control
+    #for $word in [w.strip() for w in str($control).replace('__cn__', '\n').splitlines() if w.strip()]
+        '$word'
+    #end for
+    #if float(str($min_prevalence)) != 0.3
+        --min_prevalence $min_prevalence
+    #end if
+    #if float(str($min_controls)) != 10
+        --min_controls $min_controls
+    #end if
+    #if float(str($advanced.seed)) != 0
+        --seed $advanced.seed
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--counts" type="data" format="tabular,biom1,binary" label="Table of counts" help="Tab-separated text, a BIOM table (JSON or text, not HDF5) or a moxi file."/>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <conditional name="samples_data">
+            <param name="source" type="select" label="Metadata of the samples" help="A table with a row per sample, whose first column has the samples' names; or the file of the study itself.">
+                <option value="table" selected="true">A table of text</option>
+                <option value="study">A moxi or BIOM file that has it, such as that of the counts</option>
+            </param>
+            <when value="table">
+                <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
+                <param argument="--batch" type="data_column" data_ref="data" use_header_names="true" optional="true" label="The batch of each sample" help="One value per sample (matched to the samples by name when both are named), or the name of a column of data."/>
+                <param argument="--groups" type="data_column" data_ref="data" use_header_names="true" label="Groups" help="Each sample's group, of which one is the controls (control) and every other the cases: one value per sample, or the name of a column of data, as batch."/>
+            </when>
+            <when value="study">
+                <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
+                <param argument="--batch" type="text" optional="true" label="The batch of each sample" help="One value per sample (matched to the samples by name when both are named), or the name of a column of data. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--groups" type="text" optional="false" label="Groups" help="Each sample's group, of which one is the controls (control) and every other the cases: one value per sample, or the name of a column of data, as batch. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+        </conditional>
+        <param argument="--control" type="text" area="true" optional="false" label="The value of groups that marks the control samples, such as healthy" help="One per line.">
+            <expand macro="sanitize"/>
+        </param>
+        <param argument="--min_prevalence" type="float" value="0.3" min="0" max="1" label="Min prevalence" help="A feature is normalized in a batch when it is non-zero in at least this share of the batch's controls, or of its cases (q2-perc-norm's otu_thresh); in other batches its values are NA, and a feature kept in no batch is left out."/>
+        <param argument="--min_controls" type="integer" value="10" min="1" label="Min controls" help="The fewest controls a batch may have (q2-perc-norm's n_control_thresh); a batch with fewer is an error."/>
+        <section name="advanced" title="More options" expanded="false">
+            <param argument="--seed" type="integer" value="0" label="Random seed (an integer) for the noise that replaces the zeros"/>
+        </section>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <conditional name="samples_data">
+                <param name="source" value="table"/>
+                <param name="data" value="metadata.tsv" ftype="tabular"/>
+                <param name="batch" value="7"/>
+                <param name="groups" value="2"/>
+            </conditional>
+            <param name="control" value="control"/>
+            <param name="min_controls" value="5"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--counts "/>
+                <has_text text="--batch "/>
+                <has_text text="--groups "/>
+                <has_text text="--control "/>
+                <has_text text="--data "/>
+                <has_text text="--min_controls "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Percentile Normalization of Cases Against Controls
+====================================================
+
+Removes batch effects from case-control studies without a model (Gibbons et al. 2018): within each batch (study, sequencing run), every feature's relative abundance in every sample is replaced by its **percentile among the batch's control samples**. The controls become uniform on 0 to 100 in every batch, and the cases show how far they sit from their own batch's controls, so that studies can be pooled and the cases compared with the controls by a non-parametric test.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+The normalized table: a dense numeric ``matrix`` of percentiles (0 to 100), a mieco result of kind ``batch`` (see mieco), in the orientation of ``counts`` (an object's: samples in rows), with every sample and the features kept in at least one batch, in their input order, and their names. A feature's values are ``NA`` in the batches that didn't keep it. Attributes:
+
+- ``method``: ``percentile_norm``.
+- ``adjusted``: A logical per feature of the result: ``yes``.
+- ``control``: As given.
+- ``groups``, ``batch``: Each sample's group and batch, named by sample.
+- ``kept``: A logical matrix, every feature of ``counts`` × batch: whether the batch kept the feature.
+- ``batch_means``: Feature × batch: the batch's mean percentile of the feature against the controls of every batch pooled (percentile normalization without batches), for ``plot_means()``.
+- ``batch_means_adjusted``: The batch's mean percentile against its own controls.
+- ``overall_means``: Each feature's mean percentile against the pooled controls, over the batches that kept it.
+
+See ``mmuphin()`` for how the class behaves. ``plot()`` draws ``plot_means()``: percentile normalization estimates no batch effects.
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/percentile_norm.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1371/journal.pcbi.1006102</citation>
+    </expand>
+</tool>

@@ -1,0 +1,89 @@
+<tool id="mieco_log_ratio_features" name="mieco log_ratio_features" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>features for a Log Ratio from a Ranking</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+mieco log_ratio_features
+    --x '$x'
+    #if str($n) != ''
+        --n $n
+    #end if
+    #if str($covariate).strip()
+        --covariate '$covariate'
+    #end if
+    #if str($axes).strip() != '1'
+        --axes $axes
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--x" type="data" format="binary" label="What ranks the features" help="A differential abundance result with a signed effect: from dirmult_ttest(), ancombc(), ancombc2(), da_ttest(), da_wilcoxon(), da_lm(), or linda() (any method whose effect column list_da_tests() names); its effect column ranks them; an ordination with feature loadings, such as pca(), rpca(), rpca_phylo() or rda(): the loadings on axis axes rank them; a numeric vector of effects, named after the features."/>
+        <param argument="--n" type="integer" optional="true" min="1" label="How many features on each side" help="A whole number of at least 1, with 2 * n no more than the number of ranked features. Empty: chosen from the data. auto takes 5, or, when fewer than 10 features are ranked, half of them (rounded down, at least 1)."/>
+        <param argument="--covariate" type="text" optional="true" label="For a model result (ancombc(), ancombc2(), da_lm(), linda())" help="Which covariate's effects rank the features, as named in the result's covariate column.">
+            <expand macro="sanitize"/>
+        </param>
+        <param argument="--axes" type="text" value="1" optional="true" label="For an ordination" help="Which axis's loadings rank the features, one axis number. Numbers, separated by spaces.">
+            <validator type="regex" message="Numbers, separated by spaces">^[-+0-9.eE ]*$</validator>
+        </param>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="x" value="da.moxi" ftype="binary"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--x "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Features for a Log Ratio from a Ranking
+=========================================
+
+The ``n`` highest- and ``n`` lowest-ranked features of a differential abundance result or of an ordination's loadings, as the ``numerator`` and ``denominator`` of ``log_ratio()`` or ``balance()``: Qurro's "autoselection" (Fedarko et al. 2020), after the reference frames of Morton et al. (2019).
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A list of two vectors, ``numerator`` (the ``n`` features with the largest effects, largest first) and ``denominator`` (the ``n`` with the smallest, smallest first): feature names, or indices into the features when they have none. So ``do.call(log_ratio, c(list(counts), sel))`` is the log ratio of the top over the bottom of the ranking.
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/log_ratio_features.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1038/s41467-019-10656-5</citation>
+        <citation type="doi">10.1093/nargab/lqaa023</citation>
+    </expand>
+</tool>

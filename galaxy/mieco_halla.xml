@@ -1,0 +1,282 @@
+<tool id="mieco_halla" name="mieco halla" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Hierarchical All-against-All Association Testing (HAllA)</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+@COLUMN@
+mieco halla
+    --x '$x'
+    #if $y_file
+        --y '@$y_file'
+    #end if
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    #if str($samples_data.source) == 'table'
+        --data '$samples_data.data'
+        #if $samples_data.y
+            --y
+            #for $one in str($samples_data.y).split(',')
+                "\$(column '$samples_data.data' $one)"
+            #end for
+        #end if
+    #elif str($samples_data.source) == 'study'
+        --data '$samples_data.data'
+        #if str($samples_data.y).strip()
+            --y
+            #for $word in [w.strip() for w in str($samples_data.y).replace('__cn__', '\n').splitlines() if w.strip()]
+                '$word'
+            #end for
+        #end if
+    #end if
+    #if str($method) != 'spearman'
+        --method '$method'
+    #end if
+    #if str($norm_options.norm) != 'percent'
+        --norm '$norm_options.norm'
+    #end if
+    #if str($norm_options.norm) in ['clr', 'log']
+        #if str($norm_options.pseudocount) != ''
+            --pseudocount $norm_options.pseudocount
+        #end if
+    #end if
+    #if str($y_norm) != 'none'
+        --y_norm '$y_norm'
+    #end if
+    #if float(str($alpha)) != 0.05
+        --alpha $alpha
+    #end if
+    #if str($p_adjust) != 'BH'
+        --p_adjust '$p_adjust'
+    #end if
+    #if float(str($fnr)) != 0.2
+        --fnr $fnr
+    #end if
+    #if str($rank_by) != 'best'
+        --rank_by '$rank_by'
+    #end if
+    #if float(str($gini_tolerance)) != 0.02
+        --gini_tolerance $gini_tolerance
+    #end if
+    #if str($linkage) != 'average'
+        --linkage '$linkage'
+    #end if
+    #if float(str($max_freq)) != 1
+        --max_freq $max_freq
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    #if $outputs and 'members' in str($outputs).split(',')
+        --part members '$part_members'
+    #end if
+    #if $outputs and 'associations' in str($outputs).split(',')
+        --part associations '$part_associations'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--x" type="data" format="tabular,biom1,binary" label="X" help="A count table (samples × features), or any numeric table (metabolites, host gene expression) with norm = 'none'."/>
+        <param name="y_file" argument="--y" type="data" format="tabular,biom1,binary" optional="true" label="The second table, with samples in rows: a file" help="Or columns of the metadata, below."/>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <conditional name="samples_data">
+            <param name="source" type="select" label="Metadata of the samples" help="A table with a row per sample, whose first column has the samples' names; or the file of the study itself.">
+                <option value="none" selected="true">None</option>
+                <option value="table">A table of text</option>
+                <option value="study">A moxi or BIOM file that has it, such as that of the counts</option>
+            </param>
+            <when value="none"/>
+            <when value="table">
+                <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
+                <param argument="--y" type="data_column" data_ref="data" use_header_names="true" multiple="true" optional="true" label="The second table, with samples in rows" help="A numeric matrix, a data frame of numeric or logical columns, a numeric vector (one variable), or a count table of any type listed under Input Types, such as another rbiom or phyloseq object of the same samples."/>
+            </when>
+            <when value="study">
+                <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
+                <param argument="--y" type="text" area="true" optional="true" label="The second table, with samples in rows" help="A numeric matrix, a data frame of numeric or logical columns, a numeric vector (one variable), or a count table of any type listed under Input Types, such as another rbiom or phyloseq object of the same samples. Names of columns, one per line.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+        </conditional>
+        <param argument="--method" type="select" label="The correlation" help="Spearman (the default, as HAllA's) or pearson.">
+            <option value="spearman" selected="true">spearman</option>
+            <option value="pearson">pearson</option>
+        </param>
+        <conditional name="norm_options">
+            <param argument="--norm" type="select" label="How x is transformed first" help="Any of normalize()'s norms (percent, clr, log, rclr, hellinger, tmm, ..., none).">
+                <option value="none">none</option>
+                <option value="percent" selected="true">percent: Relative Abundance</option>
+                <option value="chord">chord</option>
+                <option value="hellinger">hellinger</option>
+                <option value="binary">binary: Presence/Absence</option>
+                <option value="clr">clr: Centered Log Ratio</option>
+                <option value="rclr">rclr: Robust Centered Log Ratio</option>
+                <option value="log">log: Log Relative Abundance</option>
+                <option value="chisq">chisq: Chi-Square</option>
+                <option value="css">css: Cumulative Sum Scaling</option>
+                <option value="tmm">tmm: Trimmed Mean of M-values</option>
+                <option value="rle">rle: Relative Log Expression</option>
+                <option value="rle_poscounts">rle_poscounts: Relative Log Expression (poscounts)</option>
+                <option value="gmpr">gmpr: Geometric Mean of Pairwise Ratios</option>
+            </param>
+            <when value="none"/>
+            <when value="percent"/>
+            <when value="chord"/>
+            <when value="hellinger"/>
+            <when value="binary"/>
+            <when value="clr">
+                <param argument="--pseudocount" type="float" optional="true" min="0" label="For norm or y_norm clr or log" help="The value added to every count first. Empty: chosen from the data. auto (the default) adds nothing when counts has no zeros, else half the smallest value above zero, to two significant digits (0.5 for counts), and says so (see mieco_conditions); nothing is the same.">
+                    <validator type="in_range" min="0" exclude_min="true"/>
+                </param>
+            </when>
+            <when value="rclr"/>
+            <when value="log">
+                <param argument="--pseudocount" type="float" optional="true" min="0" label="For norm or y_norm clr or log" help="The value added to every count first. Empty: chosen from the data. auto (the default) adds nothing when counts has no zeros, else half the smallest value above zero, to two significant digits (0.5 for counts), and says so (see mieco_conditions); nothing is the same.">
+                    <validator type="in_range" min="0" exclude_min="true"/>
+                </param>
+            </when>
+            <when value="chisq"/>
+            <when value="css"/>
+            <when value="tmm"/>
+            <when value="rle"/>
+            <when value="rle_poscounts"/>
+            <when value="gmpr"/>
+        </conditional>
+        <param argument="--y_norm" type="select" label="How y is transformed first, as norm">
+            <option value="none" selected="true">none</option>
+            <option value="percent">percent: Relative Abundance</option>
+            <option value="chord">chord</option>
+            <option value="hellinger">hellinger</option>
+            <option value="binary">binary: Presence/Absence</option>
+            <option value="clr">clr: Centered Log Ratio</option>
+            <option value="rclr">rclr: Robust Centered Log Ratio</option>
+            <option value="log">log: Log Relative Abundance</option>
+            <option value="chisq">chisq: Chi-Square</option>
+            <option value="css">css: Cumulative Sum Scaling</option>
+            <option value="tmm">tmm: Trimmed Mean of M-values</option>
+            <option value="rle">rle: Relative Log Expression</option>
+            <option value="rle_poscounts">rle_poscounts: Relative Log Expression (poscounts)</option>
+            <option value="gmpr">gmpr: Geometric Mean of Pairwise Ratios</option>
+        </param>
+        <param argument="--alpha" type="float" value="0.05" min="0" max="1" label="The false discovery rate of a significant pair" help="A pair is significant when its adjusted p-value is at most alpha.">
+            <validator type="in_range" min="0" exclude_min="true" max="1" exclude_max="true"/>
+        </param>
+        <param argument="--p_adjust" type="select" label="How the p-values of all the pairs are adjusted" help="Any method of stats::p.adjust().">
+            <option value="holm">holm</option>
+            <option value="hochberg">hochberg</option>
+            <option value="hommel">hommel</option>
+            <option value="bonferroni">bonferroni</option>
+            <option value="BH" selected="true">BH</option>
+            <option value="BY">BY</option>
+            <option value="fdr">fdr</option>
+            <option value="none">none</option>
+        </param>
+        <param argument="--fnr" type="float" value="0.2" min="0" max="1" label="The share of a block's pairs that may be non-significant" help="A block is reported when at least 1 - fnr of its pairs are significant.">
+            <validator type="in_range" min="0" max="1" exclude_max="true"/>
+        </param>
+        <param argument="--rank_by" type="select" label="How the blocks are ranked" help="By the smallest adjusted p-value of their pairs (best, the default) or by the mean (average).">
+            <option value="best" selected="true">best</option>
+            <option value="average">average</option>
+        </param>
+        <param argument="--gini_tolerance" type="float" value="0.02" min="0" label="Gini tolerance" help="When the Gini impurities of splitting either table's cluster differ by less than this, and the block has more than 25 pairs, the cluster with more features is split."/>
+        <param argument="--linkage" type="select" label="How the features of each table are clustered" help="Average (the default), complete, single or weighted (McQuitty's WPGMA), as scipy.cluster.hierarchy.linkage() does them.">
+            <option value="average" selected="true">average</option>
+            <option value="complete">complete</option>
+            <option value="single">single</option>
+            <option value="weighted">weighted</option>
+        </param>
+        <param argument="--max_freq" type="float" value="1" min="0" max="1" label="Max freq" help="Features whose most frequent value is in at least this share of the samples are left out, from either table (a missing value counts as a value).">
+            <validator type="in_range" min="0" exclude_min="true" max="1"/>
+        </param>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+            <option value="members">members</option>
+            <option value="associations">associations</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+        <data name="part_members" format="tabular" label="${tool.name} on ${on_string}: members">
+            <filter>outputs and 'members' in outputs</filter>
+        </data>
+        <data name="part_associations" format="tabular" label="${tool.name} on ${on_string}: associations">
+            <filter>outputs and 'associations' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="x" value="counts.tsv" ftype="tabular"/>
+            <conditional name="samples_data">
+                <param name="source" value="table"/>
+                <param name="data" value="metadata.tsv" ftype="tabular"/>
+                <param name="y" value="9,8,4"/>
+            </conditional>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--x "/>
+                <has_text text="--y "/>
+                <has_text text="--data "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Hierarchical All-against-All Association Testing (HAllA)
+==========================================================
+
+Finds **blocks of associated features** between two tables measured on the same samples (taxa and metabolites, taxa and host genes, taxa and clinical variables): groups of correlated features of one table that are associated, as a group, with a group of correlated features of the other. HAllA (Ghazi et al. 2022) tests every pair, as ``cross_assoc()`` does, then reports blocks instead of a long list of redundant pairs.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A data frame, a mieco result of kind ``halla`` (see mieco), with one row per block, best first:
+
+- ``block``: its rank, 1, 2, ...
+- ``x_features``, ``y_features``: the features of ``x`` and of ``y`` in the block (list columns of names, in the order of their trees);
+- ``n_x``, ``n_y``: how many;
+- ``best_q`` (or ``mean_q``, with ``rank_by = 'average'``): the smallest (or mean) adjusted p-value of its pairs, by which the blocks are ranked;
+- ``fraction_significant``: the share of its pairs that are significant;
+- ``mean_association``: the mean correlation of its pairs (its sign says whether the block is a positive or a negative association).
+
+Attributes:
+
+- ``associations``: every pair, a ``cross_assoc()`` result (``x``, ``y``, ``association``, ``statistic``, ``p_value``, ``p_adjusted``, ``reject``, and ``n`` with ``NA``\ s in ``y``), so that ``as.matrix()`` and ``plot()`` work on it as on ``cross_assoc()``'s;
+- ``x_tree``, ``y_tree``: the clustering of each table's features, as ``stats::hclust()`` objects (``plot(attr(res, 'x_tree'))`` draws it); ``nothing`` for a table of one feature;
+- ``method``, ``alpha``, ``p_adjust``, ``fnr``, ``rank_by``, ``linkage``, ``n_samples``; ``x_features``, ``y_features`` (the features used) and ``x_dropped``, ``y_dropped`` (those ``max_freq`` left out).
+
+``as.data.frame(res)`` gives the blocks with the features as text (separated by ``;``), ``as.data.frame(res, part = 'members')`` one row per feature of each block (``block``, ``table``, ``feature``), and ``as.data.frame(res, part = 'associations')`` every pair. ``plot(res)`` draws the hallagram (``plot_heatmap()``): see halla_plots.
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/halla.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1093/bioinformatics/btac232</citation>
+        <citation type="doi">10.48550/arXiv.1109.2378</citation>
+        <citation type="doi">10.1111/j.2517-6161.1995.tb02031.x</citation>
+    </expand>
+</tool>

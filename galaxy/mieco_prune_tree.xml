@@ -1,0 +1,71 @@
+<tool id="mieco_prune_tree" name="mieco prune_tree" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>prune a phylogenetic tree to some of its tips</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+mieco prune_tree
+    --tree '$tree'
+    --tips
+    #for $word in [w.strip() for w in str($tips).replace('__cn__', '\n').splitlines() if w.strip()]
+        '$word'
+    #end for
+    #if str($root) != 'mrca'
+        --root '$root'
+    #end if
+    --out '$output'
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--tree" type="data" format="newick,binary" label="Tree" help="Newick, or a moxi file that has a tree. Not needed when the table of counts is a moxi file with its tree."/>
+        <param argument="--tips" type="text" area="true" optional="false" label="The tips to keep" help="Their labels, as a character vector or a factor (repeats are ignored), or a count table, whose feature names are used: any table that mieco's functions take, such as a matrix, a data frame, a sparse matrix, or a phyloseq, rbiom, (Tree)SummarizedExperiment or moxi object. One per line.">
+            <expand macro="sanitize"/>
+        </param>
+        <param argument="--root" type="select" label="Where the pruned tree is rooted">
+            <option value="mrca" selected="true">mrca</option>
+            <option value="keep">keep</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="newick" label="${tool.name} on ${on_string}"/>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="1">
+            <param name="tree" value="tree.nwk" ftype="newick"/>
+            <param name="tips" value="Bacteroides&#10;Prevotella&#10;Blautia&#10;Roseburia"/>
+            <output name="output" ftype="newick">
+                <assert_contents>
+                    <has_text text="Bacteroides"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--tree "/>
+                <has_text text="--tips "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Prune a phylogenetic tree to some of its tips
+===============================================
+
+Keeps the tips named in ``tips``, or the features of a count table, and removes the others with the branches that lead only to them. A node left with one child is merged into it, adding its branch to the child's. With the default ``root = "mrca"``, this is the tree that ``ape::keep.tip()``, phyloseq and ``picante::prune.sample()`` make, so that ``faith()`` and the UniFrac functions on it give phyloseq's results, and picante's on a pruned tree.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A ``phylo`` object of the kept tips, in ``cladewise`` order, with branch lengths (``edge.length``) and node labels (``node.label``) when ``tree`` has them.
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/prune_tree.html
+    ]]></help>
+    <expand macro="citations">
+    </expand>
+</tool>
