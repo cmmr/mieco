@@ -1253,7 +1253,8 @@ every comparison goes the same way, on every machine, and as in edgeR. The slope
 
 **The fits of a design with a covariate** (`egl_fit_core()`) were a second cause, found by the same perturbation in `test_core`'s robust case: Levenberg's steps with the expected information gain by a
 factor at the end, and the rule that stopped them (a gain of 1e-12 of the deviance, or a deviance that no longer falls) left coefficients 1e-6 from the maximum in the middle case, and up to 0.1 for an outlying count at a
-large dispersion, of 20,000 random features. They end with Newton's steps by the observed information now: 1e-11 in all of them, in 10% less time. Fold changes of such features move (0.003 at most in the 32
+large dispersion, of 20,000 random features. They end with Newton's steps by the observed information now: within 1e-11 in all 18,630 that have a maximum (304 have none: the covariates separate their zeros,
+and coefficients run to infinity, as before), in 10% less time. Fold changes of such features move (0.003 at most in the 32
 simulated tables, 1e-6 of most), and the comparisons with edgeR's, whose own fits stop at 1e-6, hold as before.
 
 | Largest move, perturbed (5 ways), 40 calls each of 4 shapes | Before | Now |
