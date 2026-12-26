@@ -1440,12 +1440,26 @@ sparse table of nothing above 0.
 
 **Tested**: `test-native_assoc.r`, `_cross`, `_network`, `_longitudinal`, `_decontam`, `_batch`, `_prc` and
 `_envfit`: every argument with some 40 odd values, each table class, both margins; and in the
-validation tier 23,650 random calls, half or more with results. TESTED_ON
+validation tier 23,650 random calls, half or more with results. None differs.
+R 3.6.3 and 4.5.2 too, in the locales C and C.UTF-8, with 3,000 random calls each. `test_core` has 62 cases with
+R's numbers: Linux, with the sanitizers, Windows (Wine), Arm (QEMU). In Python, 67 fixtures. On the way the
+sweeps found what the chosen cases hadn't: 3 calls of `cross_assoc()`, and 3 of `conqur()`, whose `adjusted` said that
+a taxon it could not fit was.
 
-**Speed** (one thread, 60 samples, 100 features unless said, ms; R's function, native):
-SPEED
+**Speed** (one thread, 60 samples, 100 features, or 30 where marked *, ms; R's function, native):
+`vlr()` 1.7, 1.3; `rho_p()` 1.6, 1.3; `phi_s()` 1.6, 1.3; `sparcc()`* 15, 15; `spiec_easi_mb()`* 0.9, 0.7;
+`spiec_easi_glasso()`* 1.2, 1.0; `secom_pearson()`* 3.7, 3.6; `secom_spearman()`* 6.8, 6.7; `secom_dcor()`* 38, 37;
+`assoc_spearman()` 3.2, 3.2; `assoc_pearson()` 3.4, 2.8; `assoc_pairs()` 1.0, 0.7; `cross_assoc()` 8.0, 7.9;
+`halla()`* 2.8, 1.4; `assoc_network()` 7.7, 6.5; `assoc_network_compare()` 96, 1.2; `assoc_network_diff()` 2.0,
+1.8; `assoc_network_random()` 11, 10; `assoc_network_robustness()` 50, 50; `assoc_network_vulnerability()` 19, 19;
+`assoc_cohesion()` 49, 48; `assoc_rmt()` 2.2, 1.7; `first_differences()` 2.2, 0.5; `first_distances()` 0.7, 0.4;
+`volatility()` 1.6, 0.9; `nmit()` 1.1, 1.0; `dysbiosis_score()` 1.3, 0.4; `decontam()` 1.6, 0.8; `decontam_not()`
+1.1, 0.6; `size_factors()` 2.3, 2.5; `combat()` 1.1, 0.6; `combat_seq()` 32, 32; `mmuphin()` 1.8, 1.0; `conqur()`*
+20, 20; `conqur_tune()` (10 features) 42, 5.9; `principal_response_curves()` 16, 12; `envfit()` 4.2, 1.6, of a split
+ordination 8.8, 1.2. The kernels were in C already.
 
-SIZE
+**Size:** 93,000 bytes of a compressed `src/core` without its tests (97,000 with them); 5,000 less of `R/`. The CRAN
+tarball with this family and all others to B8: 4,541,441 bytes.
 
 **Seen, not changed:** `spiec_easi_glasso()` with weights that are NaN ends in base R's "missing
 value where TRUE/FALSE needed"; `cross_assoc()` takes a moxi object as `x` but not as `y`; `rule` of
