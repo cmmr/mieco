@@ -166,8 +166,8 @@ jobs:
         env:
           MACOSX_DEPLOYMENT_TARGET: '11.0'
         run: uvx cibuildwheel@4.4.0 --output-dir wheelhouse
-      - name: It carries the command-line program   # (macOS has no `python`.)
-        run: python3 -c "import glob, sys, zipfile; n = [m for w in glob.glob('wheelhouse/*.whl') for m in zipfile.ZipFile(w).namelist() if '/scripts/mieco' in m]; print(n); sys.exit(not n)"
+      - name: It carries the command-line program
+        run: uv run --no-project python -c "import glob, sys, zipfile; n = [m for w in glob.glob('wheelhouse/*.whl') for m in zipfile.ZipFile(w).namelist() if '/scripts/mieco' in m]; print(n); sys.exit(not n)"
       - name: Only the stable ABI is used
         run: |
           ls wheelhouse/*-cp39-abi3-*.whl
@@ -208,7 +208,7 @@ jobs:
         run: uvx cibuildwheel@4.4.0 --output-dir wheelhouse
       - name: It carries the command-line program
         shell: bash
-        run: python -c "import glob, sys, zipfile; n = [m for w in glob.glob('wheelhouse/*.whl') for m in zipfile.ZipFile(w).namelist() if '/scripts/mieco' in m]; print(n); sys.exit(not n)"
+        run: uv run --no-project python -c "import glob, sys, zipfile; n = [m for w in glob.glob('wheelhouse/*.whl') for m in zipfile.ZipFile(w).namelist() if '/scripts/mieco' in m]; print(n); sys.exit(not n)"
       - name: Only the stable ABI is used
         shell: bash
         run: uvx abi3audit --strict --report wheelhouse/*.whl
