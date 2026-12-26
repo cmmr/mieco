@@ -50,43 +50,6 @@ static void no_smooths (const mi_frame_t *f) {
                    "flexibility you choose.", mi_expr_text(s, 1));
 }
 
-// The samples with a missing value in a variable that only the `.` of the
-// formula names, which mi_na_rule() doesn't know: left out here (alpha_keep()).
-static void complete_cases (mi_lm_t *lm, mi_alpha_x_t *x) {
-
-  mi_formula_t      fo;
-  mi_terms_t        t;
-  mi_formula_opts_t own;
-  mi_formula_err_t  err  = { 0 };
-  mi_names_t        vars = { NULL, 0, 0 }, bad = vars;
-  mi_formula_own(&own, NULL, 0);
-  if (lm->formula && !mi_formula_read(lm->formula, lm->data, "", &fo, &err) && !mi_formula_terms(&fo, lm->data, &own, &t, &err)) mi_terms_names(&t, &vars);
-  if (lm->rnd.found)  mi_names_add(&vars, lm->rnd.group);
-  if (lm->rnd.slopes) mi_expr_names(lm->rnd.slopes, &vars);
-  int *at = (int *) mi_alloc((size_t) x->n + 1, sizeof(int)), n = 0;
-  for (int k = 0; k < vars.n; k++) {
-    const mi_node *c = mi_lm_column(lm, vars.s[k]);
-    if (c && c->n == (size_t) x->n && mi_any_missing(c)) mi_names_add(&bad, vars.s[k]);
-  }
-  if (!bad.n) return;
-  for (int i = 0; i < x->n; i++) {
-    int miss = 0;
-    for (int k = 0; k < bad.n; k++) miss |= mi_is_missing(mi_lm_column(lm, bad.s[k]), (size_t) i);
-    if (!miss) at[n++] = i;
-  }
-  int lost = x->n - n;
-  mi_warning("%d sample%s with a missing value (NA) in `data` column%s %s %s left out.", lost, lost > 1 ? "s" : "", bad.n > 1 ? "s" : "",
-             mi_name_list(bad.s, bad.n), lost > 1 ? "were" : "was");
-  double      *y     = (double *) mi_alloc((size_t) n * (size_t) x->m + 1, sizeof(double));
-  const char **names = (const char **) mi_alloc((size_t) n + 1, sizeof(char *));
-  for (int j = 0; j < x->m; j++) for (int i = 0; i < n; i++) y[(size_t) j * (size_t) n + (size_t) i] = x->x[(size_t) j * (size_t) x->n + (size_t) at[i]];
-  for (int i = 0; i < n && x->samples; i++) names[i] = x->samples[at[i]];
-  lm->data = mi_take_frame(lm->data, at, n, NULL);
-  lm->n    = x->n = n;
-  x->x     = y;
-  if (x->samples) x->samples = names;
-}
-
 static const mi_arg_t ARGS_ALPHA_LM[] = {
   MI_ARG("x"), MI_ARG_NULL("formula"), MI_ARG_NULL("data"), MI_ARG_NULL("groups"), MI_ARG_NULL("term"), MI_ARG_STR("by", "margin"),
   MI_ARG_LGL("pairwise", 0), MI_ARG_NULL("at"), MI_ARG_NULL("trend"), MI_ARG_STR("p_adjust", "holm"), MI_ARG_DBL("mu", 0),
@@ -124,7 +87,6 @@ static mi_node *run_alpha_lm (const mi_node *args) {
   mi_lm_by_mixed(&o, lm.rnd.found);
   mi_lm_uses_check(&o);
   mi_lm_data(&f, x.samples, x.n, "`x`", "`formula = ~ treatment + age` or `groups = \"treatment\"`", &lm);
-  complete_cases(&lm, &x);
   mi_lm_design(&lm, "A linear model", 1);
   mi_alpha_missing(&x);
   mi_lm_random(&lm, &o, &r);

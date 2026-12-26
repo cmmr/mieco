@@ -239,6 +239,53 @@ expect_warning(varpart(dm, ~ ph, ~ age, data = mna, permutations = 0), class = '
 expect_warning(forward_select(dm, ~ ph + age, mna, permutations = 9, cpus = 1), class = 'mieco_na_dropped')
 expect_warning(cross_assoc(cnt[, 1:3], meta['age'], given = mna['ph']), class = 'mieco_na_dropped')
 
+# A formula's `.` stands for every other column, so a missing value in any of
+# them counts, whatever the function: the same result as with the columns
+# named, but for the history and what it keeps of the formula's text.
+mdot <- mna[c('g', 'ph', 'age')]
+mdot$g <- factor(mdot$g)
+expect_identical(formula_columns(age ~ ., names(mdot)), c('age', 'g', 'ph'))
+expect_identical(formula_columns(~ ph + ., names(mdot)), c('ph', 'g', 'age'))
+expect_identical(formula_columns(~ ph + nothing, names(mdot)), 'ph')
+expect_identical(formula_columns(. ~ ph, names(mdot)), 'ph')
+calls <- list(
+  alpha_lm   = function (f, d) alpha_lm(a, f, d),
+  alpha_clme = function (f, d) alpha_clme(a, f, d, term = 'g', n_bootstraps = 9),
+  da_lm      = function (f, d) da_lm(cnt, f, d),
+  rda        = function (f, d) rda(cnt, data = d, formula = f),
+  dbrda      = function (f, d) dbrda(dm, data = d, formula = f),
+  permanova  = function (f, d) permanova(dm, data = d, formula = f, permutations = 19, seed = 1),
+  mirkat     = function (f, d) mirkat(dm, 'g', d, formula = f, permutations = 19, seed = 1),
+  linda      = function (f, d) linda(cnt, f, d),
+  ancombc    = function (f, d) ancombc(cnt, f, d),
+  deseq2     = function (f, d) deseq2(cnt, f, d),
+  corncob    = function (f, d) corncob(cnt, f, d),
+  bioenv     = function (f, d) bioenv(dm, d[-1L], if ('.' %in% all.vars(f)) f else ~ ph + age),
+  forward    = function (f, d) forward_select(dm, f, d, permutations = 19, seed = 1),
+  backward   = function (f, d) backward_select(a, f, d),
+  alpha_test = function (f, d) alpha_test(a, 'lm', 'g', d, formula = f),
+  split      = function (f, d) da_lm(cnt, f, d, split = meta$g3 == 'a') )
+for (nm in names(calls)) {
+  one <- na_warning(calls[[nm]](~ ., mdot))
+  two <- na_warning(calls[[nm]](~ g + ph + age, mdot))
+  expect_identical(one$warning$samples, if (nm == 'bioenv') 'S5' else c('S3', 'S5', 'S10'), info = nm)
+  expect_identical(one$warning$columns, if (nm == 'bioenv') 'ph' else c('g', 'ph'), info = nm)
+  expect_identical(lapply(as.data.frame(one$result), c), lapply(as.data.frame(two$result), c), info = nm)
+}
+# The core has the same rule.
+mdot$day <- as.Date('2026-01-01') + mdot$age
+cases <- unlist(lapply(list(~ ., ~ ph + ., ~ . - g, g ~ ., '~ .', ~ .^2, ~ . + nothing, ~ log(.), ~ . + (1 | g)), function (f) list(
+  c('alpha_lm', list(x = a), list(formula = f)), c('backward_select', list(x = a), list(formula = f)), c('alpha_clme', list(x = a), list(formula = f, term = 'g', n_bootstraps = 9)),
+  c('da_lm', list(counts = cnt), list(formula = f)), c('linda', list(counts = cnt), list(formula = f)), c('ancombc', list(counts = cnt), list(formula = f)), c('corncob', list(counts = cnt), list(formula = '~ g', phi_formula = if (is.character(f)) f else `environment<-`(f, globalenv()))),
+  c('rda', list(counts = cnt), list(formula = f)), c('dbrda', list(dm = dm), list(formula = f)), c('permanova', list(dm = dm), list(formula = f, permutations = 19)),
+  c('mirkat', list(dm = dm), list(groups = 'g', formula = f, permutations = 19)), c('bioenv', list(dm = dm), list(formula = f)), c('varpart', list(x = dm), list(~ g, f, permutations = 0)) )), recursive = FALSE)
+names(cases) <- paste(vapply(cases, `[[`, '', 1L), seq_along(cases))
+expect_identical(native_differ(lapply(cases, function (k) c(k, list(data = mdot[c('g', 'ph', 'age')])))), character(0))
+expect_identical(native_differ(lapply(cases, function (k) c(k, list(data = mdot[c('ph', 'age', 'day')])))), character(0))
+mdot$day <- NULL
+# (As R's own model frames have it, a column taken out again counts too.)
+expect_identical(na_warning(alpha_lm(a, ~ . - g, mdot))$warning$samples, c('S3', 'S5', 'S10'))
+
 # assembly_processes(): from the counts, or from the given betaNTI and
 # RC_bray (distances, or square matrices), the same as on the complete
 # samples.

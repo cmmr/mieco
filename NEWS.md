@@ -4466,13 +4466,6 @@
   in the middle of it: scratch memory was used again after it had been
   released. Results of a run without that are unchanged.
 
-* `ancombc()` and `ancombc2()` warn when their EM algorithm stops at
-  `max_iters` before it has converged, which at the default of 100 (the
-  references') it does for most data. The bias can then be far from the one it
-  was approaching. There is one warning a call, of the new class
-  `mieco_not_converged` (`?mieco_conditions`), with the `covariates`. Raise
-  `max_iters` (`10000` is usually enough), or `tol`. Results are as before.
-
 * `metagenomeseq()`'s logistic regressions are now exactly those of R's
   `glm.fit()`, as metagenomeSeq's are. With `shrink_zero = TRUE` its prior
   moves by up to 2e-8, and fold changes and p-values by up to 4e-10; without
@@ -4555,3 +4548,13 @@
 * `mantel_regression()` takes a factor's level `NA` (from `addNA()`) as a
   category like any other. It gave missing distances, and an error about
   collinear terms.
+
+* `pairwise_letters()` of a result that is split by a column called `group` or
+  `letters` lost the groups (or the letters): their columns held the levels. The
+  split column is now `split_group` or `split_letters` there.
+
+* A `.` in a formula ("all the other columns") now counts for the rule of
+  missing metadata (`?mieco_missing`): samples with a missing value in any of
+  those columns are left out, with one warning, as for a column that is named.
+  Most functions stopped with "Missing values (NA) in `data` columns"; `alpha_lm()`
+  and `backward_select()` left the samples out, with a warning that had no class.
