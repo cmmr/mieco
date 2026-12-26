@@ -419,6 +419,17 @@ if (requireNamespace('mgcv', quietly = TRUE)) {
 }
 
 
+# Distances given as a table of counts are the square matrix of them, whose
+# columns are the same at every level, as in the command-line program.
+local({
+  d <- bray(counts)
+  a <- plsda(d, 'diet', meta, norm = 'none', split = 'Body Site', cpus = 1)
+  b <- plsda(as.matrix(d), 'diet', meta, norm = 'none', split = 'Body Site', cpus = 1)
+  expect_identical(as.vector(a), as.vector(b))
+  expect_identical(nrow(attr(a, 'loadings')), length(unique(meta[['Body Site']])) * nrow(counts))
+})
+
+
 # The schema. ====
 
 e <- mieco_schema('pcoa')

@@ -879,7 +879,9 @@ na_input_samples <- function (x, nm, env, margin) {
   # (Distances as a data frame, or a matrix of the Matrix package.)
   if (nm == 'dm' && (is.data.frame(x) || inherits(x, 'Matrix'))) x <- as.matrix(x)
 
-  if (inherits(x, 'dist') || (nm == 'dm' && is.matrix(x))) {
+  # (Distances given as a table of counts are the square matrix of them, whose
+  # features stay when samples go: below.)
+  if ((inherits(x, 'dist') && nm != 'counts') || (nm == 'dm' && is.matrix(x))) {
 
     if (inherits(x, 'dist')) {
       # A clustered matrix goes back to its input order (as dist_vector()).
