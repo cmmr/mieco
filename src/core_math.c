@@ -8,6 +8,8 @@
 #include "mieco.h"
 #include "select.h"
 #include "seen_args.h"
+#include <string.h>
+#include "two_sample.h"   // mi_sidak()
 
 typedef double (*fn1_t)(double);
 typedef double (*fn2_t)(double, double);
@@ -110,6 +112,14 @@ SEXP C_core_math (SEXP sexp_fn, SEXP sexp_args, SEXP sexp_lower, SEXP sexp_log) 
 // sexp_n:      the number of comparisons, or 0 for p.adjust()'s default.
 SEXP C_core_p_adjust (SEXP sexp_p, SEXP sexp_method, SEXP sexp_n) {
   int    len    = LENGTH(sexp_p);
+  // Sidak's, 1 - (1 - p)^n: the core's, since R's `^` is not the same from
+  // one version of R to the next in its last bit.
+  if (strcmp(CHAR(asChar(sexp_method)), "sidak") == 0) {
+    SEXP out = PROTECT(allocVector(REALSXP, len));
+    mi_sidak(REAL(sexp_p), len, REAL(out));
+    UNPROTECT(1);
+    return out;
+  }
   int    method = mi_p_adjust_method(CHAR(asChar(sexp_method)));
   if (method < 0) error("Unknown method.");
   SEXP   res    = PROTECT(allocVector(REALSXP, len));
