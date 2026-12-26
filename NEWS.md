@@ -4750,3 +4750,4 @@
   less than 0.1%, or a few percent when there are thousands of them; p-values by less than 0.001.
   The models of a numeric covariate are fitted to the last digits: the log fold change of a
   feature with an outlying count could be 0.001 off.
+* `as.data.frame()` of a `zero_pattern()` result names its samples; they were numbered.
