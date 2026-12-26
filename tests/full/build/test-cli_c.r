@@ -27,7 +27,9 @@ if (file.exists(script)) {
 
   # ... and so is what it is tested on without R (R's own version aside, the
   # numbers' last digits are those of Linux on x86-64).
-  if (Sys.info()[['sysname']] == 'Linux' && R.version$arch == 'x86_64') {
+  # (The C library chooses exp() and log() by the processor: MIECO_SAME_BITS=1
+  # says that this is the machine the cases were made on.)
+  if (identical(Sys.getenv('MIECO_SAME_BITS'), '1')) {
     sys.source(file.path('..', '..', '..', 'data-raw', 'cli_cases.r'), env)
     expect_identical(readLines(file.path('..', '..', '..', 'src', 'cli', 'tests', 'cases.json'), encoding = 'UTF-8'), env$cli_cases_json(shared, by_r, environment()),
                      info = 'src/cli/tests/cases.json is stale: run data-raw/cli_cases.r')

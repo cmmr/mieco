@@ -12,7 +12,8 @@
 // function, which also writes exponents alike on every platform. (128: the
 // longest of those buffers. <stdio.h> first: MinGW's defines sprintf() itself.)
 #include <stdio.h>
-static int write_text (char *out, const char *fmt, ...) MI_PRINTF(2, 3);
+// (Not declared as printf's kind: the compiler of R 3.6 on Windows doesn't know
+// the formats of 64-bit numbers, and warns of each. moxi's own builds check them.)
 static int write_text (char *out, const char *fmt, ...) {
   va_list ap;
   va_start(ap, fmt);
