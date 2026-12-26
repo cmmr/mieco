@@ -62,8 +62,8 @@
 #'     or when they are all equal.
 #'   * `n_perm`: The number of permutations.
 #'   * `ranks`: A data frame with one row for the pairs of samples in
-#'     different groups (`"Between"`) and one for each group, with the number
-#'     of `pairs` and their `mean_rank`: the averages behind
+#'     different groups (`"Between"`, or `"Between groups"` where a group has
+#'     that name) and one for each group, with the number of `pairs` and their `mean_rank`: the averages behind
 #'     `summary(anosim(...))`'s quantiles. A group of one sample has no pairs
 #'     and an `NA` mean rank.
 #'   * `pairwise`: With `pairwise = TRUE`, a data frame with one row per pair
@@ -255,7 +255,8 @@ anosim <- function (
     mean_rank = c(
       (M * (M + 1) - res$sw[[1]]) / 2 / n_b,
       ifelse(gp > 0, res$group_sw / 2 / gp, NA_real_) ),
-    row.names = c('Between', lev) )
+    # ("Between groups" where a group is called "Between".)
+    row.names = c(if ('Between' %in% lev) utils::tail(make.unique(c(lev, 'Between groups')), 1L) else 'Between', lev) )
 
   permutation <-
     if (!is.null(pm$perms))        'supplied matrix'

@@ -74,7 +74,7 @@ pairwise_table <- function (dv, grp, strata, perms, seed, method, stat_names, te
   if (length(lev) < 2) return (NULL)
 
   combos <- utils::combn(length(lev), 2)
-  labs   <- paste(lev[combos[1, ]], lev[combos[2, ]], sep = '-')
+  labs   <- pair_names(lev, combos)
   codes  <- as.integer(grp)
 
   rows <- lapply(seq_len(ncol(combos)), function (k) {
@@ -116,6 +116,21 @@ pairwise_table <- function (dv, grp, strata, perms, seed, method, stat_names, te
   out
 }
 
+
+
+# The names of the pairs `combos` (2 x pairs) of the groups `lev`: "a-b". Two
+# may come out alike, of groups with a "-" in their names.
+pair_names <- function (lev, combos) {
+  labs <- paste(lev[combos[1, ]], lev[combos[2, ]], sep = '-')
+  k    <- anyDuplicated(labs)
+  if (k) {
+    who <- function (j) paste0("'", lev[[combos[1, j]]], "' with '", lev[[combos[2, j]]], "'")
+    stop_input(
+      'Two pairs of groups have the same name, "', labs[[k]], '": ', who(match(labs[[k]], labs)), ', and ', who(k),
+      '. Give a group another name.', arg = 'groups' )
+  }
+  labs
+}
 
 
 #------------------------------------------------------------------------------

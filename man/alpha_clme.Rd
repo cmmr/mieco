@@ -53,7 +53,9 @@ left out, with a warning: see \link{mieco_missing}.}
 \item{groups}{One ordered variable, as the whole model \code{~ groups}: the
 name of a column of \code{data}, or a vector with one value per sample.
 A factor is tested in the order of its levels (ordered or not); a
-numeric variable in the order of its sorted values. Character and
+numeric variable in the order of its sorted values, each of them a
+group: more than 10 are probably not meant as groups, and slow, so
+a warning says so before the bootstrap. Character and
 logical values have no order, and are an error. Not with
 \code{formula}.}
 

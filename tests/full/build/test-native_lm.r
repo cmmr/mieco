@@ -136,6 +136,7 @@ for (fn in fns) agree(fn, list(none = list(), cpus = list(cpus = 1L)))
 
 # Patterns ==================================================================
 
+agree('alpha_clme', list(first = list(formula = '~ age + dose'), second = list(formula = '~ day + age', term = 'age'), groups = list(groups = 'age')), x = Y[, 1:2], data = transform(meta, age = rep(1:12, 3)), n_bootstraps = 5)
 lev      <- levels(meta$dose)
 patterns <- list(
   'increasing', 'umbrella', 'valley', 'tree', c('tree_decreasing', 'decreasing'), c(up = 'increasing', up = 'umbrella', 'tree'), list(a = diff(diag(3)), 'decreasing'), `colnames<-`(diff(diag(3)), rev(lev)), diag(3), matrix(1, 1, 2),

@@ -3499,6 +3499,95 @@ static void test_distances (void) {
 }
 
 
+//======================================================
+// What was decided on 2026-12-26: names that a result has
+// rows of its own by, pairs of one name, libraries beyond
+// an integer, an outcome too large to square, a formula's
+// `.`, and groups that only a binding can put in order.
+//======================================================
+static void test_decided_calls (void) {
+
+  mi_hooks_t others = { .warning = keep_warning, .message = keep_message };
+  mi_set_hooks(&others);
+  mi_pool *pool = mi_pool_new(), *copy = mi_pool_new();
+  mi_node *dm = mi_node_new(pool, MI_T_DOUBLE, 66), *x = mi_node_new(pool, MI_T_DOUBLE, 12), *v = mi_node_new(pool, MI_T_DOUBLE, 12), *up = mi_node_new(pool, MI_T_DOUBLE, 12),
+          *when = mi_node_new(pool, MI_T_DOUBLE, 12), *res = NULL, *again = NULL;
+  const char *own[12], *alike[12];
+  static const char *const four[4] = { "a", "a-b", "b-c", "c" };
+  for (int i = 0; i < 66; i++) dm->v.d[i] = (i * 37) % 101 / 128. + 0.0625;
+  mi_node_set_attr(pool, dm, "Size",  mi_node_integer(pool, 12));
+  mi_node_set_attr(pool, dm, "class", mi_node_string(pool, "dist"));
+  for (int i = 0; i < 12; i++) {
+    own[i]       = i % 2 ? "Between" : "b";
+    alike[i]     = four[i % 4];
+    x->v.d[i]    = (i + 1) * 7 % 11 / 4.;
+    v->v.d[i]    = i == 4 ? NAN : (i + 1) * 5 % 13 / 2.;
+    up->v.d[i]   = ldexp(x->v.d[i], 900);
+    when->v.d[i] = 1.7e9 + 3600 * (i % 3);
+  }
+  mi_node *base = mi_node_new(pool, MI_T_LIST, 2), *none = mi_node_new(pool, MI_T_LIST, 0);
+  mi_node_set(pool, base, 0, "dm",           dm);
+  mi_node_set(pool, base, 1, "permutations", mi_node_integer(pool, 9));
+  mi_node *yes = mi_node_logical(pool, 1);
+#define KEPT(fn, args) CHECK(mieco_call(fn, more_args args, pool, &res) == MIECO_OK && mi_node_identical(mi_node_copy(copy, res), res))
+#define REFUSED(fn, args, name, says) do { \
+    CHECK(mieco_call(fn, more_args args, pool, &res) == MIECO_INPUT_ERROR && strstr(mieco_error(), says) != NULL); \
+    CHECK(mieco_error_arg() && strcmp(mieco_error_arg(), name) == 0); } while (0)
+
+  // Rows' names.
+  KEPT("anosim", (pool, base, "groups", strings(pool, 12, own), NULL));
+  const mi_node *rows = mi_node_attr(mi_node_get(res, "ranks"), "row.names");
+  CHECK(rows->n == 3 && strcmp(rows->v.s[0], "Between groups") == 0 && strcmp(rows->v.s[1], "Between") == 0 && strcmp(rows->v.s[2], "b") == 0);
+  REFUSED("anosim", (pool, base, "groups", strings(pool, 12, alike), "pairwise", yes, NULL), "groups", "\"a-b-c\": 'a' with 'b-c', and 'a-b' with 'c'");
+  mi_node *data = mi_node_new(pool, MI_T_LIST, 2);
+  mi_node_set(pool, data, 0, "Residual", x);
+  mi_node_set(pool, data, 1, "v",        v);
+  mi_node *numbers = mi_node_new(pool, MI_T_INTEGER, 12);
+  for (int i = 0; i < 12; i++) numbers->v.i[i] = i + 1;
+  mi_node_set_attr(pool, data, "row.names", numbers);
+  mi_node_set_attr(pool, data, "class",     mi_node_string(pool, "data.frame"));
+  REFUSED("permanova", (pool, base, "formula", formula_node(pool, "~ Residual"), "data", data, "by", mi_node_string(pool, "terms"), NULL), "data", "called \"Residual\"");
+
+  // A `.`, of whose columns one has a missing value.
+  KEPT("alpha_lm", (pool, none, "x", x, "formula", formula_node(pool, "~ ."), "data", data, NULL));
+  CHECK(mi_node_attr(res, "n_samples")->v.i[0] == 11);
+
+  // The unit of an outcome.
+  KEPT("mirkat", (pool, base, "groups", x, NULL));
+  CHECK(mieco_call("mirkat", more_args(pool, base, "groups", up, NULL), pool, &again) == MIECO_OK);
+  CHECK(mi_node_identical(mi_node_get(res, "p_value"), mi_node_get(again, "p_value")) && mi_node_identical(mi_node_get(res, "statistic"), mi_node_get(again, "statistic")));
+  CHECK(mi_node_get(again, "p_value")->v.d[0] > 0);
+
+  // Libraries.
+  mi_node *counts = mi_node_new(pool, MI_T_DOUBLE, 4), *dim = mi_node_new(pool, MI_T_INTEGER, 2);
+  dim->v.i[0] = dim->v.i[1] = 2;
+  mi_node_set_attr(pool, counts, "dim", dim);
+  counts->v.d[0] = 2147483647; counts->v.d[1] = 5; counts->v.d[2] = 1; counts->v.d[3] = 6;
+  REFUSED("rarefy", (pool, none, "counts", counts, "depth", mi_node_integer(pool, 5), NULL), "counts", "2147483647 observations can't be rarefied: '1'");
+  counts->v.d[0] = -1;
+  REFUSED("rarefy", (pool, none, "counts", counts, "depth", mi_node_integer(pool, 5), NULL), "counts", "negative");
+
+  // Times as groups: only with their order.
+  static const char *const cls[2] = { "POSIXct", "POSIXt" }, *const clock[3] = { "22:13", "23:13", "00:13" };
+  mi_node_set_attr(pool, when, "class", strings(pool, 2, cls));
+  mi_node *pairs = more_args(pool, none, "x", x, "groups", when, "pairwise", yes, NULL);
+  CHECK(mieco_call("alpha_kruskal", pairs, pool, &res) == MIECO_NOT_NATIVE);
+  mi_node *order = mi_node_new(pool, MI_T_LIST, 2), *values = mi_node_new(pool, MI_T_DOUBLE, 3);
+  for (int i = 0; i < 3; i++) values->v.d[i] = 1.7e9 + 3600 * i;
+  mi_node_set(pool, order, 0, "values", values);
+  mi_node_set(pool, order, 1, "labels", strings(pool, 3, clock));
+  mi_node_set_attr(pool, when, ".order", order);
+  CHECK(mieco_call("alpha_kruskal", pairs, pool, &res) == MIECO_OK && mi_node_identical(mi_node_copy(copy, res), res));
+  const mi_node *g1 = mi_node_get(mi_node_attr(res, "pairwise"), "group1"), *g2 = mi_node_get(mi_node_attr(res, "pairwise"), "group2");
+  CHECK(g1->n == 3 && strcmp(g1->v.s[0], "22:13") == 0 && strcmp(g2->v.s[2], "00:13") == 0);
+#undef KEPT
+#undef REFUSED
+
+  mi_pool_free(copy);
+  mi_pool_free(pool);
+}
+
+
 int main (void) {
   test_guard();
   test_x87();
@@ -3536,6 +3625,7 @@ int main (void) {
   test_ord();
   test_da_models();
   test_distances();
+  test_decided_calls();
   stop_thread_pool();
   if (n_fail) {
     fprintf(stderr, "%d check(s) failed\n", n_fail);

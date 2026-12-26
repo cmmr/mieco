@@ -312,6 +312,9 @@ mirkat <- function (
       stop_input('`groups` must have finite values.', arg = 'groups')
     if (max(y) - min(y) <= 1e-12 * max(abs(y)))
       stop_input('The outcome (`groups`) is constant: there is nothing to test.', arg = 'groups')
+    # Its unit makes no difference; in one of a power of 2 (which is exact)
+    # that makes the largest value 1 to 2, its squares are numbers.
+    y       <- y * tsne_scale(abs(y))
     outcome <- 'continuous'
   }
   else {

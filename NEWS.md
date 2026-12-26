@@ -4566,3 +4566,26 @@
   `backward_select()` of 10 metrics 10 ms in place of 215. An argument that fails
   to evaluate stops with its own error, without base R's warnings of
   "restarting interrupted promise evaluation" before it.
+
+* Fixed:
+  * `rarefy()` (and `qmp_rarefy()`) of a sample of more than 2147483647
+    observations gave rows of `NA` or numbers without meaning, and `rarefy()` of a
+    table with negative whole numbers too, unless `coverage` was given. Both are
+    input errors.
+  * `mieco rarefy --coverage 0.9` was refused as if `--depth` were given.
+  * `anosim()` with a group called "Between" stopped with "duplicate row.names".
+    The row of `ranks` for the distances between groups is then called "Between
+    groups"; it is "Between" otherwise, as before.
+  * `permanova()` with a term called "Residual" or "Total" (or "Conditional",
+    beside a `Condition()`) stopped in the same words of base R's. It now says which
+    column of `data` needs another name.
+  * `pairwise = TRUE` in the tests of distances, with groups such as "a", "a-b",
+    "b-c" and "c", whose pairs are "a-b-c" twice, stopped in base R's words after
+    testing every pair. It now stops before, and names the two pairs.
+  * `mirkat()` of a numeric outcome too large or too small to square (1e200,
+    1e-200) gave p = 0. The unit of an outcome now makes no difference. Other
+    results are the same to the last bit.
+* `alpha_clme()` warns, before it starts, when the ordered term is a number of more
+  than 10 different values, each of which it takes as a group: its bootstrap can
+  then take hours. The warning says how many groups there are, and how to say what
+  was meant.

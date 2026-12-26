@@ -421,7 +421,7 @@ tsne <- function (
 
 
 # The power of 2 that brings the largest distance to from 1 to 2, for
-# C_tsne_p() (tsne() and largevis()).
+# C_tsne_p() (tsne() and largevis()); of mirkat()'s outcome, too.
 tsne_scale <- function (dm) {
   top <- max(dm)
   e   <- if (top > 0) floor(log2(top)) else 0
