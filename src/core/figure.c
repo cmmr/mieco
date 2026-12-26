@@ -5,8 +5,8 @@
 //
 // The window of an axis and its ticks are those that R's plot.window() and
 // axTicks() give, written from ?plot.window, ?par and ?pretty and from their
-// outputs (data-raw/expected/core_plots.r finds where one step gives way to
-// the next); R's source was not read. "Nice" steps: Heckbert (1990), Nice
+// outputs (where one step gives way to the next was found by bisection:
+// plans/core_plots.md, "The layout"); R's source was not read. "Nice" steps: Heckbert (1990), Nice
 // numbers for graph labels, in Graphics Gems.
 
 #include "figure.h"

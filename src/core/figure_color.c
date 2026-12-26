@@ -10,7 +10,8 @@
 // of Zeileis, Hornik & Murrell (2009, Computational Statistics & Data Analysis
 // 53:3259) and Zeileis et al. (2020, Journal of Statistical Software 96:1), with
 // the parameters that hcl_palettes() of the R package colorspace (BSD-3) prints.
-// No code was read; they give R's hcl.colors() to the last digit.
+// Written from what is generally known of these formulas, with no source open;
+// they give the colours of R's hcl.colors(), which the tests compare.
 
 #include "figure.h"
 

@@ -160,9 +160,10 @@ Without one (the C program, Python without matplotlib, tests), widths come
 from **tables of one font, compiled in**: Arimo 1.31, regular and bold, the
 release of Chromium OS, which is Apache-2.0 (its name table says so; the
 later ones are OFL, whose terms for derived works would be an open question).
-Its widths are those of Arial, Helvetica and Liberation Sans, so a figure
-measured with them fits whichever of these a viewer has, and is the layout
-that R's own `pdf()` gives. Bold and plain are enough: italics are as wide.
+Its widths are made to be those of Arial and Helvetica (Liberation Sans
+too), so a figure measured with them fits whichever of these a viewer has, and
+is the layout that R's own `pdf()` gives. Plain and bold are measured; italics
+are taken to be as wide.
 
 **Size.** A figure is laid out for one size, and says which. Margins and
 type stay as they are when a window is resized; what is in data units moves
@@ -266,9 +267,10 @@ matplotlib, and the figure is laid out again.
 new, and compares the marks one by one: the text and its size, face and colour, each
 path, its colours, width and dashes, and every coordinate. **In 1,453 figures no
 coordinate is more than 0.01 points off** (the PDF's last digit): 30 ordinations with
-seven kinds of ellipse, four scalings, 19 kinds of groups, 47 arguments of
-`...`, 14 sizes of device, 9 settings of `par()`, 18 split results in 25 ways, and
-50 mistakes, with their messages. What does differ:
+seven kinds of ellipse, four scalings, 19 kinds of groups, 48 sets of arguments of
+`...`, 12 sizes of device, 8 settings of `par()`, 18 split results in some 25 ways, and
+mistakes (about 40, and six for each split result), whose messages are the same. What
+does differ:
 
 1. **A split figure after `par(ps = )`**: the old code measured with lines of
    another height than it then drew, so margins move, by up to 13 points at `ps = 9`.
@@ -292,11 +294,15 @@ seven kinds of ellipse, four scalings, 19 kinds of groups, 47 arguments of
 - **Ticks, windows, the places of an axis's and a legend's parts, the shapes of
   the 26 symbols, which tick labels are left out:** from R's help pages and from its
   output (`par("usr")`, `axTicks()`, `pretty()`, what `legend()` returns, uncompressed
-  PDFs), by experiment. No source of R's was read.
+  PDFs), by experiment. No source of R's was read for this.
 - **`hcl.colors()`'s colours:** the CIE's and the sRGB standard's formulas, and those
-  of Zeileis et al. (2009, 2020), with the parameters that colorspace (BSD-3) prints.
-  The same colours for every number of steps tried (2 to 256).
-- **The convex hull:** Andrew's monotone chain (1979), in place of `chull()`.
+  published by Zeileis et al. (2009, 2020), written down from what is generally known of
+  them: neither the papers nor any source was open. The palettes' parameters are what
+  `hcl_palettes()` of colorspace (BSD-3) prints. The same colours for every number of steps
+  tried (2 to 256).
+- **The convex hull:** Andrew's monotone chain (1979), written the same way, in place of
+  `chull()`; the steps 1, 2 and 5 of the ticks, likewise, with the places where one gives way to
+  the next as measured (above).
 
 ### What was learned
 
@@ -306,10 +312,10 @@ seven kinds of ellipse, four scalings, 19 kinds of groups, 47 arguments of
   is in the first, and the legend is drawn in the second. Kept as it was.
 - **An empty tick label pushes its neighbours away** in `axis()`; a missing one doesn't.
 - **PDF rounds type to whole points,** so R's own widths jump with the size, and a layout
-  measured on a PDF differs from the font's by up to 5% where the size isn't whole.
+  measured on a PDF differs from the font's by some 4% for type of 9.6 points.
 - **`paint-order`** (a halo in one element of SVG) is unknown to several programs; the halo is
   a second text.
-- **Three measuring passes cost nothing in C**, where in R they were most of the time.
+- **Measuring three times is cheap in C:** a figure of six panels takes 6.6 ms, where it took 41.
 
 
 ## The recipe: the other families
@@ -323,7 +329,7 @@ one needs.
    measures. Everything it says (titles, notes) is ported with it.
 2. **Plan, then draw.** One function works out all that doesn't depend on the
    device (`make_plan()`), so that errors and warnings come first and once; another
-   draws it (`draw_plan()`), which `fig_panels()` calls four times for each panel:
+   draws it (`draw_plan()`), which `fig_panels()` calls four times for each panel (thrice to measure):
 
    | The R code has | Write |
    |:--|:--|
@@ -368,15 +374,15 @@ done one after another, 4 to 8 in parallel after them.
 
 ## Open decisions, each with a recommendation
 
-1. **The font.** *Arimo 1.31's widths*, as built: Apache-2.0, and the widths of what R's PDFs and most
-   systems use. (Liberation Sans 2 and later Arimo have the same widths under the OFL; DejaVu is
-   a seventh wider, and no system's default for figures.)
+1. **The font.** *Arimo 1.31's widths*, as built: Apache-2.0, and the widths of Helvetica, which R's
+   PDFs use, and of Arial. (Later Arimo is under the OFL, whose terms for what is derived from a font
+   would need a reading; DejaVu Sans, matplotlib's default, is about an eighth wider.)
 2. **What users lose** when the old code goes: `type = "l"` and the like, and `log`, of an ordination.
    *Make them input errors then.* Until then they work.
 3. **Resize.** *A fixed layout*, as before: margins and type keep their size, and the data's
    coordinates follow the window.
 4. **When the old drawing code goes.** *As soon as the owner has compared a few figures* with
-   `options(mieco.old_plots = TRUE)`: some 700 lines of `plot_ord.r`, `plot_overlays.r`, `coinertia.r`; the
+   `options(mieco.old_plots = TRUE)`: roughly 700 lines (an estimate) of `plot_ord.r`, `plot_overlays.r`, `coinertia.r`; the
    shared `plot_layout.r` and `plot_panels.r` go with the last family.
 5. **`Result.plot()` returns a `mieco.Figure`,** which draws itself as SVG, and not a matplotlib
    figure. *Keep it:* it needs no dependency, and `.draw()` is one call.
