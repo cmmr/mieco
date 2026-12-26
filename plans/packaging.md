@@ -4,12 +4,17 @@
 [core_library.md](core_library.md), "Where the field installs and runs tools" and "What lies
 ahead", D and E. What a person does to publish is under each heading, in order.
 
+**The owner's decisions** (2026-12-26) are in the files: one conda package, `mieco`, with the program and the Python package, as
+`pip install mieco` gives them (R is `mieco` on CRAN and `r-mieco` on conda; the plugin is `q2-mieco`; the program is always
+`mieco`); the Galaxy tools are published from here, on the owner's own account, and offered to IUC later; every nf-core module
+is in the repository; QIIME 2 has every action that has types, and a type of mieco's own for differential abundance.
+
 | | Where | Made by |
 |:--|:--|:--|
 | The Python package | `python/`, `pyproject.toml` | `data-raw/bindings/python_functions.py` writes `python/mieco/_functions/` |
-| Bioconda's recipe, for the program and the Python package | `conda/` | by hand; `conda/recipe.py` makes it ready to build |
+| Bioconda's recipe, of one package | `conda/` | by hand; `conda/recipe.py` makes it ready to build |
 | Galaxy tools | `galaxy/` | `data-raw/bindings/galaxy_tools.py` |
-| nf-core's module | `nf-core/` | `data-raw/bindings/nfcore_modules.py`, which writes the others too |
+| nf-core's modules | `nf-core/` | `data-raw/bindings/nfcore_modules.py`; the snapshots by nf-test |
 | The QIIME 2 plugin | `q2/` | itself, from the schema, when it is loaded |
 
 
@@ -28,7 +33,8 @@ ahead", D and E. What a person does to publish is under each heading, in order.
 **After a change of the schema, of a help page, or of which functions are native:**
 
 ```
-Rscript data-raw/cli_schema.r                      # as before: the C program's schema
+Rscript data-raw/schema_json.r                     # as before: the schema of the bindings,
+Rscript data-raw/cli_schema.r                      # and the C program's
 python3 data-raw/bindings/python_functions.py
 python3 data-raw/bindings/galaxy_tools.py
 python3 data-raw/bindings/nfcore_modules.py
@@ -79,29 +85,30 @@ workflow), and by the people who will keep these wrappers.
 
 ## 2. Bioconda
 
-`conda/mieco-split/meta.yaml` is what goes to `bioconda/bioconda-recipes`, as `recipes/mieco-split/`: one source tarball, two packages,
-**`mieco`** (the C program) and **`python-mieco`** (the Python package, without the program).
+`conda/mieco/meta.yaml` is what goes to `bioconda/bioconda-recipes`, as `recipes/mieco/`: **one package, `mieco`**, which is the wheel
+installed: the program `mieco` and the Python package. It needs Python and NumPy, so a container of it has
+both, which the program alone would not: what it costs that conda and pip do the same. conda builds it once for each Python.
 
 `conda/recipe.py --out <folder>` makes the recipe ready to build of the tree as it is: a tarball like GitHub's, and its checksum.
-`.github/workflows/conda.yaml` does so on Linux and macOS, both architectures, builds both packages with conda-forge's compilers
-and pins, runs their tests, and installs them together.
+`.github/workflows/conda.yaml` does so on Linux and macOS, both architectures, builds the package with conda-forge's compilers
+and pins, runs its tests, and installs it.
 
-- The recipe's test of the program computes distances, a PERMANOVA and a figure; that of the Python package is the package's own.
+- The recipe's tests: the program computes distances, a PERMANOVA and a figure; and the Python package's own tests.
 - **`r-mieco`** comes to conda-forge from CRAN, by `conda-forge/staged-recipes` (`grayskull cran mieco` or `conda skeleton cran`), and
   is not built here. It has `exec/mieco` inside the package and no command on the path, so the three go together.
 
 **To publish**, after a release `v0.1.0` on GitHub:
 
 1. `python3 conda/recipe.py --release v0.1.0 --out recipe` downloads the tarball and writes its checksum.
-2. Fork `bioconda/bioconda-recipes`, copy `recipe/` to `recipes/mieco-split/`, open a pull request. Its checks build and lint it;
+2. Fork `bioconda/bioconda-recipes`, copy `recipe/` to `recipes/mieco/`, open a pull request. Its checks build and lint it;
    ask `@BiocondaBot please add label` when they pass. A reviewer merges.
-3. BioContainers makes `quay.io/biocontainers/mieco:0.1.0--<build>` within a day: Galaxy and nf-core use it.
+3. BioContainers makes `quay.io/biocontainers/mieco:0.1.0--py312<hash>_0` within a day (one for each Python): Galaxy and nf-core use it.
 4. Later versions are found by bioconda's bot, which opens the pull requests itself.
 
 
 ## 3. Galaxy
 
-A tool for **each function** ("mieco permanova"), but
+A tool for **each function** ("mieco permanova"), 192 of them, but
 
 - the 91 metrics are two tools with a choice, `alpha_div` and `beta_div`, each metric with its own options;
 - functions that only run another by its name (`da_test()`, `dist_ord()`, ...) have none: their methods are tools;
@@ -129,32 +136,51 @@ What has no place in a form (`pairs`, matrices of patterns) is named in the tool
 
 **To publish:**
 
-1. Bioconda first: each tool names the package `mieco` at the tool's version.
-2. Either in `galaxyproject/tools-iuc`, as `tools/mieco/` (a pull request there; its reviewers publish), or by oneself: a user on
-   toolshed.g2.bx.psu.edu, `owner:` in `.shed.yml` changed to it (in the generator), then
-   `planemo shed_create --shed_target toolshed galaxy/` and `planemo shed_update ...`. Try `testtoolshed` first.
-3. usegalaxy.eu installs a suite on request: a pull request to `usegalaxy-eu/usegalaxy-eu-tools`.
-4. Worth a pull request to Galaxy itself: a datatype `moxi` (a sniffer of its first 8 bytes).
+From this repository, on the owner's own account of the Tool Shed; there is no review.
+
+1. Bioconda first: each tool names the package `mieco` at the tool's version, and Galaxy installs it from there.
+2. Make a user at toolshed.g2.bx.psu.edu, and one at testtoolshed.g2.bx.psu.edu to try it (User, Register), and take an API key of each
+   (User, API Keys). **The user's public name must be `owner:` of `galaxy/.shed.yml`**, which says `dansmith01`, as on GitHub: if it
+   is another, change `OWNER` in `data-raw/bindings/galaxy_tools.py` and run that.
+3. `pip install planemo`; `planemo config_init`, and put the two keys in `~/.planemo.yml`, under `sheds:`. (Or give `--shed_key`.)
+4. `cd galaxy`, `planemo shed_lint --tools --ensure_metadata .` (no account needed), and look at what would go up:
+   `planemo shed_build .`
+5. On the test shed: `planemo shed_create --shed_target testtoolshed .` makes the 193 repositories (one a tool, and `suite_mieco`, which
+   installs all) and puts the files up. Install one from there in a Galaxy of your own.
+6. The same with `--shed_target toolshed`.
+7. A change of a tool, later: raise `REVISION` in the generator (or mieco's version), run it, commit, and
+   `planemo shed_update --shed_target toolshed --check_diff .`, which updates the repositories that changed.
+8. An administrator of a Galaxy server then finds `suite_mieco` of the owner in its Tool Shed panel. usegalaxy.eu installs a suite on request: a pull request to `usegalaxy-eu/usegalaxy-eu-tools`.
+9. **IUC, later**, once the tools have settled: a chosen set (about 20: the list of `wrappers.yaml` and the common tests) as `tools/mieco/`
+   in `galaxyproject/tools-iuc`, with `owner: iuc`. Most servers install from IUC, which tests its tools on each release of Galaxy. A
+   tool there is another tool to Galaxy than the owner's of the same name, since the owner is part of its id: histories and workflows
+   keep to the one they were made with.
+10. Worth a pull request to Galaxy itself: a datatype `moxi` (a sniffer of its first 8 bytes).
 
 
 ## 4. nf-core
 
-`nf-core/` has the layout of `nf-core/modules`, with one module, `mieco/permanova`: `main.nf`, `meta.yml`, `environment.yml`, tests and
-their snapshot. `nfcore_modules.py --out <folder> [--all | <function> ...]` writes any of the 184 others in that layout, with
-the test's files. Its names have no underscore, as nf-core asks: `mieco/alphadiv`.
+`nf-core/` has the layout of `nf-core/modules`, with **all 190 modules**, one a function but for the metrics: `main.nf`, `meta.yml`,
+`environment.yml`, tests and their snapshot, and the files that the tests read. `nfcore_modules.py` writes them (`--check`: none is
+stale, none is left over), but for the snapshots, which are nf-test's: after a new module, or a change of a result's columns,
+`cd nf-core && nf-test test modules/nf-core/mieco/<name> --update-snapshot` with the program on the path.
+`nfcore_modules.py --out <folder> <function> ...` writes some of them, with their snapshots, for a pull request. The names
+have no underscore, as nf-core asks: `mieco/alphadiv`.
+
+They can be used from here without nf-core's approval: copied into a pipeline's `modules/local/`.
 
 By nf-core's rules: files and what a command can't do without are inputs (`val groups`); everything else is
-`task.ext.args`. Metadata and trees can be `[]`. Other tables (`--part pairwise ${prefix}.pairwise.tsv`) and a figure
+`task.ext.args`. A file that a command can do without (metadata, a tree, `alpha_power()`'s pilot study) can be `[]`. Other tables (`--part pairwise ${prefix}.pairwise.tsv`) and a figure
 (`--plot ${prefix}.svg`) are optional outputs, asked for in `ext.args`.
 
 **To publish:**
 
 1. Bioconda first. Then put the container's build (from quay.io) into `BUILD` of the generator.
 2. A pull request to `nf-core/test-datasets`, branch `modules`: `test-data/mieco/` as `data/mieco/`.
-3. A fork of `nf-core/modules`; `nfcore_modules.py --out <it> permanova`, without the files around the module that are there already
+3. A fork of `nf-core/modules`; `nfcore_modules.py --out <it> permanova` (`alphadiv`, `betadiv`, `permanova`, `pcoa` and `ancombc` first:
+   what nf-core/ampliseq has by QIIME 2 now), without the files around the module that are there already
    (`nf-test.config`, `.nf-core.yml`, `tests/config`, `test-data`); `nf-core modules lint mieco/permanova`;
    `nf-core modules test mieco/permanova` (writes the snapshot); a pull request with one or a few modules at a time.
-4. `authors:` in `meta.yml` is `@dansmith01`: check that this is the owner's name on GitHub.
 
 
 ## 5. QIIME 2
@@ -170,8 +196,17 @@ carries: so it can't be stale, and has no generated code.
 | `data` and its columns | `Metadata`, and `Str` |
 | ordinations | `PCoAResults` |
 | tables | `FeatureTable[Frequency, Normalized, Composition, Balance, PercentileNormalized]`, by the function |
-| differential abundance | `FeatureData[Differential]`: a row per feature, columns by covariate |
+| differential abundance | `FeatureData[MiecoDifferential]`, below |
 | anything else | a visualization: tables, figure, the moxi file |
+
+**`FeatureData[MiecoDifferential]`** (`q2_mieco/_types.py`) keeps a whole result, since QIIME 2's `FeatureData[Differential]` takes numbers
+alone and a row per feature. The artifact holds `differentials.tsv`, the table with every column, text included, for people and other
+programs, and `result.moxi`, the whole result (other tables, settings, the call), which is what the plugin reads back. It
+can be viewed as a `mieco.Result`, a data frame (every column in its own type), and QIIME 2's `Metadata` (a row per feature, columns
+`dietfibre: log_fc`, text kept): so `qiime metadata tabulate` and `feature-table filter-features` take it as it is. The action
+`to-differential`, and a transformer to that type's format, make a `FeatureData[Differential]` of it. **That loses** the columns of
+text (`reason`, `pattern`), the other tables and the settings; `reject` becomes 1 and 0. (The name `DifferentialAbundance` is
+taken by q2-composition.)
 
 Left out, each with its reason (`q2_mieco._actions.left_out()`): what takes a result of mieco's own (networks, post-hoc tests of
 ANCOM-BC), two tables, sets of variables, or gives associations between features.
@@ -205,29 +240,16 @@ amplicon distribution, whose q2-diversity could be compared action by action.
 
 ## Decisions for the owner
 
-The code does what is recommended.
+Decided on 2026-12-26: the names, the program in the wheel, a Galaxy tool a function, the tools' owner, all nf-core modules, all
+QIIME 2 actions, a type for differential abundance (above). Open:
 
-1. **Names on conda.** *`mieco` for the program and `python-mieco` for Python* (as `edlib` and `python-edlib`), with `r-mieco` from
-   conda-forge. The other way, `mieco` for Python with the program in it, would put Python and NumPy into every container.
-2. **Names on PyPI.** *`mieco` and `q2-mieco`*; both are free.
-3. **The program in the wheel?** *Yes*: 2.9 MB for `pip install mieco` to be enough for a pipeline.
-4. **Galaxy: a tool per function or per family?** *Per function, the metrics in two.*
-5. **Who owns the Galaxy tools?** *Offer them to IUC (`owner: iuc`)*: they review, test on every release of Galaxy, and
-   most servers install from them. They may want fewer at first: *start with 20* (the list of `wrappers.yaml` and the
-   common tests), and add the others as asked.
-6. **nf-core: which modules first?** *`alphadiv`, `betadiv`, `permanova`, `pcoa`, `ancombc`*: what nf-core/ampliseq has by QIIME 2 now.
-7. **QIIME 2: which actions first?** *All that have types, as built.* They cost nothing more, and every one is tested. If a long
-   `qiime mieco --help` is worse than a short one, a list in `_actions.functions()` cuts it.
-8. **Tables in QIIME 2's `FeatureData[Differential]`** lose text (`reason`), and keep `reject` as 0 and 1. *Keep*: the type takes
-   numbers alone, and it goes into `qiime metadata tabulate`.
+1. **The account on the Tool Shed.** The files say `dansmith01`, as on GitHub. *Take that name when registering*, or change `OWNER`
+   in the generator first: the owner is part of each tool's id, and can't be changed after.
+2. **Which nf-core modules to offer first.** *`alphadiv`, `betadiv`, `permanova`, `pcoa`, `ancombc`.*
 
 
 ## Found on the way, not mended
 
-- The schema says that `q` of `alpha_div()` is used with the metric `hill` alone; `renyi`, `tsallis` and `hill_phylo` take it too
-  (`mieco alpha_div --metric renyi --q 3` works). The Galaxy form goes by each metric's own arguments instead.
-- With a study as `counts` and a column that its metadata doesn't have, the core says that `data` is not given, not that the
-  column isn't there.
 - What `q2/` says of QIIME 2's own actions ("see also q2-diversity's pcoa") is from their documentation as known, not compared here.
 
 
@@ -237,4 +259,3 @@ The code does what is recommended.
 - Wheels for musl (Alpine) and for 32 bits; free-threaded Python (no stable ABI: `pip` compiles it).
 - `Phylogeny[Rooted]` as a result (`root_midpoint()`), `SampleData[ClusterLabels]`-like types for community types, and pipelines.
 - `qiime mieco decontam-not`: QIIME 2's metadata has no column of true and false.
-- [cli.md](cli.md), "What Galaxy and nf-core need", still has the recipe that installs the R package: this file replaces it.
