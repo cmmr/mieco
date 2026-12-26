@@ -852,8 +852,51 @@ NEWS.md.
 - `mantel()` and its kin without `dm`: R warns of "restarting interrupted promise
   evaluation" too.
 - `permanova(plots = )` with `data` that is a plain list: other words.
+- A warning longer than the 8,191 bytes that R's `warning()` keeps, as the reason why no level
+  of `split` could be tested (`permdisp()` with 25 groups): whole natively.
 - `dist_test()`: an argument that the test lacks is "`anosim()` has no argument `x`", where
   R's evaluator has words of its own.
+
+**Tested:** `test-native_dist_tests.r`, build tier: some 35 forms of `dm`, 25 of the groups and
+strata, 15 of the metadata, 20 of formulas, 30 of what distances are compared with, every
+argument at 45 good and bad values. Validation tier: 6,000 random calls of the 12 functions
+(60,000 more were run once, with other seeds: one differed, by the length of a warning,
+above), 62 in 100 of which give a result: each
+`identical()` to the R function's result, permuted statistics and all, errors, warnings and
+messages; with R 3.6.3, 4.3.3 and 4.5.2, in the C locale and in UTF-8. `test_core.c`'s
+`test_distances()`: 15 calls against R's numbers, on x86-64, Arm (QEMU) and Windows (Wine).
+In Python 37 fixtures and a file of tests.
+
+**Speed** (CPU time, medians, one thread, 100 samples, 999 permutations; R's function, then the
+native call, in ms): `permanova()` 4 and 2, with 6 pairs of groups 29 and 8, split in four 27
+and 2, by margin 30 and 27; `anosim()` 4 and 3, with pairs 26 and 7; `mrpp()` 4 and 3;
+`permdisp()` with pairs 5 and 1; `mantel()` 11 and 11, Kendall's 195 both; the correlogram 25
+and 22; `mantel_regression()` 74 and 64; `bioenv()` 13 both; `distance_decay()` 35 and 32;
+`mirkat()` 6 and 4, of three matrices 28 and 21.
+
+**Size:** 53 kB of a compressed `src/core` without its tests (1,506 to 1,560 kB), and as much of
+the package's tarball.
+
+**Bugs seen, not fixed here:**
+
+- `anosim()` stops ("duplicate row.names") for a group called "Between"; `permanova()` for a
+  term called "Residual" or "Total" (`by = "terms"`); and the pairs of groups for names that come out alike.
+- `mirkat()` of an outcome whose squares overflow (1e200) has p = 0; it should refuse it.
+- `mantel(d, 5)`, one number without `data`: "invalid 'times' value".
+- `dist_test(test = "mirkat")` with two columns as `groups` and no `given`: "attempt to use
+  zero-length variable name".
+- `mantel_regression(backward = TRUE)` of terms that fit exactly, one without effect: "missing
+  value where TRUE/FALSE needed".
+
+### Open decisions, each with a recommendation
+
+1. **`match.arg()`'s words** in `permanova()`, `permdisp()`, `bioenv()` and the Mantel tests
+   depend on R's version and language. *Give the R functions mieco's own, as `norm_id()` has
+   them;* `decay_choice()` is there for it, and the core says them already.
+2. **The faults above.** *Name the row "Between groups" where a group has the name, and an input
+   error for the others,* in R and in the core.
+3. **`phylo_signal()`** needs only its niche differences and the correlogram. *With the
+   phylogeny family (B8).*
 
 
 ## Parity is the test
