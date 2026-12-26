@@ -398,6 +398,8 @@ eco('species_pool_accumulation',        'species_pool_accumulation', '--permutat
 eco('hill_extrapolation',               'hill_extrapolation', '--n_depths', '6', '--n_bootstraps', '9')
 eco('hill_extrapolation-incidence',     'hill_extrapolation', '--n_depths', '6', '--n_bootstraps', '9', '--incidence', 'true', '--groups', 'two', '--data', 'cohort.tsv', '--split', 'day', '--conf_level', '0.8')
 eco('hill_standardize',                 'hill_standardize', '--n_bootstraps', '9')
+eco('rarefaction_curve',                'rarefaction_curve', '--metric', 'observed', 'shannon', '--times', '3', '--n_depths', '4', '--split', 'two', '--data', 'cohort.tsv')
+eco('alpha_div_rarefied',               'alpha_div_rarefied', '--metric', 'chao1', '--times', '5', '--sd', 'true', '--average', 'median')
 eco('hill_standardize-incidence',       'hill_standardize', '--n_bootstraps', '0', '--incidence', 'true', '--groups', 'three', '--data', 'cohort.tsv', '--depth', '6')
 
 

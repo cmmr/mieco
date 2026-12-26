@@ -290,14 +290,10 @@ rarefaction_curve <- function (
     record <- function (m, rows, a, t) {
       st <- acc[[m]]
       st$sum[rows] <- st$sum[rows] + a
-      if (average == 'mean') {
-        delta <- a - st$mean[rows]
-        st$mean[rows] <- st$mean[rows] + delta / t
-        st$m2[rows]   <- st$m2[rows] + delta * (a - st$mean[rows])
-      }
-      else {
-        st$M[rows, t] <- a
-      }
+      delta <- a - st$mean[rows]
+      st$mean[rows] <- st$mean[rows] + delta / t
+      st$m2[rows]   <- st$m2[rows] + delta * (a - st$mean[rows])
+      if (average == 'median') st$M[rows, t] <- a
       acc[[m]] <<- st
     }
 
@@ -336,20 +332,8 @@ rarefaction_curve <- function (
 
     for (m in resampled) {
       st <- acc[[m]]
-      if (average == 'mean') {
-        vals[[m]] <- st$sum / times
-        sds[[m]]  <- if (times > 1L) sqrt(st$m2 / (times - 1L)) else rep(NA_real_, R)
-      }
-      else {
-        vals[[m]] <- .Call(C_row_medians, st$M, cpus)
-        if (times > 1L) {
-          mu <- rowMeans(st$M)
-          s2 <- numeric(R)
-          for (t in seq_len(times)) s2 <- s2 + (st$M[, t] - mu)^2
-          sds[[m]] <- sqrt(s2 / (times - 1L))
-        }
-        else sds[[m]] <- rep(NA_real_, R)
-      }
+      vals[[m]] <- if (average == 'mean') st$sum / times else .Call(C_row_medians, st$M, cpus)
+      sds[[m]]  <- if (times > 1L) sqrt(st$m2 / (times - 1L)) else rep(NA_real_, R)
     }
 
     rarefied_rewarn(warns)

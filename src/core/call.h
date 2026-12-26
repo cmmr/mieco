@@ -55,6 +55,9 @@ const mi_arg_t *mi_fn_args(const char *fn);
 // Where the running call's result goes: the binding's pool, or NULL for
 // the call's own memory.
 mi_pool *mi_result_pool(void);
+// Another one, or NULL for the call's own memory, until the old one is put back;
+// between, only what mi_try() runs may fail.
+mi_pool *mi_result_pool_swap(mi_pool *pool);
 
 // mi_call() of a function within another's, by mi_try(): its status, and its
 // result, in the call's own memory, which mi_release() frees, not the pool.

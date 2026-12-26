@@ -500,8 +500,9 @@ rarefied_setup <- function (div, env = parent.frame()) {
 
   # sd
   sd <- env$sd
-  if (!(identical(sd, TRUE) || identical(sd, FALSE)))
+  if (!isTRUE(sd) && !isFALSE(sd))
     stop_input('`sd` must be TRUE or FALSE.', arg = 'sd')
+  sd <- isTRUE(sd)
 
 
   # The samples kept: the same in every iteration, as rarefy() drops them.
@@ -605,7 +606,7 @@ rarefied_average <- function (average, div) {
 # The seeds of `times` rarefactions, as rarefy(times =) makes them: `seed`,
 # `seed + 1`, ..., wrapped to R's integer range.
 rarefied_seeds <- function (seed, times) {
-  ((seed + 2**31 - 1 + seq_len(times)) %% 2**32) - 2**31
+  ((as.vector(seed) + 2**31 - 1 + seq_len(times)) %% 2**32) - 2**31
 }
 
 

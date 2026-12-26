@@ -3,17 +3,22 @@
 //
 // Species accumulation and sampling effort, by name (plans/core_call.md). Ported
 // from mieco's own R code (MIT, the owner's): species_accumulation(),
-// species_pool() and species_pool_accumulation(), R/species_accumulation.r; and
-// hill_extrapolation() and hill_standardize(), R/hill_extrapolation.r. The numbers
+// species_pool() and species_pool_accumulation(), R/species_accumulation.r;
+// hill_extrapolation() and hill_standardize(), R/hill_extrapolation.r;
+// rarefaction_curve(), R/rarefaction_curve.r; and alpha_div_rarefied(),
+// R/rarefied.r. The numbers
 // are those files' of src/core/, with the notices of what they follow.
 
 #include "eco.h"
 #include "call.h"
+#include "call_tables.h"
 #include "dist.h"
 #include "dist_tests.h"
 #include "hill_extrapolation.h"
 #include "rarefaction_curve.h"
+#include "rarefied.h"
 #include "species_accumulation.h"
+#include "stats.h"
 
 static const char *const FRAME[] = { "data.frame", NULL }, *const NOTHING[] = { NULL };
 
@@ -440,6 +445,16 @@ static hill_t hill_run (const mi_frame_t *f, const pools_t *p, const wanted_t *w
   return h;
 }
 
+// rarefied_counts(): a table of whole numbers, and `seed` and `cpus`.
+static void read_whole (mi_frame_t *f) {
+  mi_check_arg(f, "counts");
+  mi_check_arg(f, "margin");
+  mi_assert_integer_counts(f);
+  mi_check_arg(f, "seed");
+  mi_check_arg(f, "cpus");
+  if (mi_any_negative(f)) mi_input_error("counts", NULL, "`counts` must not contain negative values.");
+}
+
 static void read_pools (mi_frame_t *f, pools_t *p) {
 
   static const int NONE[] = { 0, 0, 0 };
@@ -451,22 +466,11 @@ static void read_pools (mi_frame_t *f, pools_t *p) {
   if (!p->incidence) {
     if (mi_frame_value(f, "groups")->type != MI_T_NULL || mi_frame_value(f, "data")->type != MI_T_NULL)
       mi_input_error("groups", NULL, "`groups` and `data` are used only with `incidence = TRUE`.");
-    mi_check_arg(f, "counts");
-    mi_check_arg(f, "margin");
-    mi_assert_integer_counts(f);
-    mi_check_arg(f, "seed");
-    mi_check_arg(f, "cpus");
-    const mi_node *v = f->counts.values;
-    for (size_t k = 0; k < v->n; k++) if ((v->type == MI_T_DOUBLE ? v->v.d[k] : v->v.i[k]) < 0)
-      mi_input_error("counts", NULL, "`counts` must not contain negative values.");
+    read_whole(f);
     mi_dims_read(f, &d);
     p->n      = d.n;
     p->labels = mi_names_or_numbers(d.samples, d.n);
-    p->totals = dbls((size_t) d.n);
-    init_n_ptrs(10);
-    const ecomatrix_t *em = mi_table_matrix(&f->counts, f->margin);
-    for (int i = 0; i < d.n; i++) { p->totals[i] = 0; for (int k = em->pos_vec[i]; k < em->pos_vec[i + 1]; k++) p->totals[i] += em->val_vec[k]; }
-    free_all();
+    p->totals = mi_sample_sums(f);
   }
   else {
     static const char *const ALL[] = { "all" };
@@ -565,6 +569,18 @@ static int depths_of (double N, const double *given, int n_given, int most_of, i
   return n;
 }
 
+// rc_check_depths(): *n of them, or NULL.
+static const double *depths_given (const mi_frame_t *f, int *n) {
+  const mi_node *x = mi_frame_value(f, "depths");
+  if (x->type == MI_T_NULL) return NULL;
+  int           ok = mi_is_numeric(x) && !mi_node_attr(x, "dim") && x->n;
+  const double *v  = ok ? mi_doubles(x) : NULL;
+  for (size_t k = 0; ok && k < x->n; k++) ok = v[k] >= 1 && v[k] <= INT_MAX && floor(v[k]) == v[k];
+  if (!ok) mi_input_error("depths", NULL, "`depths` must be NULL or whole numbers of at least 1.");
+  *n = (int) x->n;
+  return v;
+}
+
 static mi_node *run_hill (const mi_node *args) {
 
   mi_frame_t f;
@@ -575,14 +591,7 @@ static mi_node *run_hill (const mi_node *args) {
   read_pools(&f, &p);
   int n = p.n, Q = orders_wanted(&f, q, need), n_given = 0, most_of = 0;
 
-  const mi_node *x = mi_frame_value(&f, "depths");
-  double        *given = NULL;
-  if (x->type != MI_T_NULL) {
-    int ok = mi_is_numeric(x) && !mi_node_attr(x, "dim") && x->n;
-    if (ok) { given = dbls(x->n); memcpy(given, mi_doubles(x), x->n * sizeof(double)); n_given = (int) x->n; }
-    for (int k = 0; ok && k < n_given; k++) ok = given[k] >= 1 && given[k] <= INT_MAX && floor(given[k]) == given[k];
-    if (!ok) mi_input_error("depths", NULL, "`depths` must be NULL or whole numbers of at least 1.");
-  }
+  const double *given = depths_given(&f, &n_given);
   if (mi_frame_value(&f, "max_depth")->type != MI_T_NULL) most_of = whole_arg(&f, "max_depth", 1, "NULL or a whole number of at least 1");
   int    K = whole_arg(&f, "n_depths", 2, "a whole number of at least 2"), B = (int) mi_num_arg(&f, "n_bootstraps", 1, 0, INT_MAX, "a whole number of at least 0");
   double conf = conf_arg(&f), z = mi_qnorm((1 + conf) / 2, 0, 1, 1, 0);
@@ -739,6 +748,305 @@ static mi_node *run_standardize (const mi_node *args) {
 
 
 //======================================================
+// rarefaction_curve() and alpha_div_rarefied(): metrics
+// of tables rarefied again and again.
+//======================================================
+
+// The metrics `id` of a table drawn to `depth` with `seed`, or of the samples
+// `keep` of the frame's as they are: metric k's values into out[k].
+typedef struct { mi_frame_t *f; const char *const *id; int n_id, depth; double seed; const char *keep; double **out; } draw_t;
+
+static void run_draw (void *arg) {
+  draw_t     *d = (draw_t *) arg;
+  mi_frame_t *f = d->f;
+  mi_node    *table;
+  if (d->keep) {
+    mi_samples_t s;
+    mi_samples_read(f, mi_frame_value(f, "counts"), "counts", f->margin, &s);
+    table = (mi_node *) mi_samples_keep(&s, d->keep);
+  }
+  else {
+    if (d->seed == -2147483648.0) mi_warning("NAs introduced by coercion to integer range");
+    table = mi_rarefied(f, &d->depth, 1, (int) d->seed, 1);
+  }
+  for (int k = 0; k < d->n_id; k++) {
+    // (Those of the function's arguments that the metric takes.)
+    const mi_arg_t *a = mi_fn_args(d->id[k]);
+    int             n = 0, m = 0;
+    while (a[n].name) n++;
+    mi_node *args = mi_node_new(NULL, MI_T_LIST, (size_t) n), *res;
+    for (int j = 0; j < n; j++) {
+      const char    *nm = a[j].name;
+      const mi_node *v  = strcmp(nm, "counts") == 0 ? table : strcmp(nm, "margin") == 0 ? mi_node_integer(NULL, f->margin) : strcmp(nm, "cpus") == 0 ? mi_node_integer(NULL, f->cpus)
+                        : strcmp(nm, "tree") == 0 ? (f->tree_node ? f->tree_node : mi_node_null(NULL)) : mi_frame_value(f, nm);
+      if (v) mi_node_set(NULL, args, (size_t) m++, nm, (mi_node *) v);
+    }
+    args->n = (size_t) m;
+    ((mi_node *) mi_node_attr(args, "names"))->n = (size_t) m;
+    res = mi_call(d->id[k], args, NULL);
+    memcpy(d->out[k], mi_doubles(res), res->n * sizeof(double));
+  }
+}
+
+// rarefied_quietly(): the draw's warnings wait in `store`, each text once, for
+// store_warn(); its memory is free again after it.
+typedef struct { int n, room; const char **text; } store_t;
+static void draw (draw_t *d, store_t *store) {
+  mi_outcome_t o;
+  void        *mark = mi_mark();
+  mi_pool     *pool = mi_result_pool_swap(NULL);
+  int          status = mi_try(run_draw, d, &o), stays = 0;
+  mi_result_pool_swap(pool);
+  for (mi_said_t *w = o.said; w; w = w->next) {
+    if (w->is_message) { mi_message(&w->message); continue; }
+    int k = 0;
+    while (k < store->n && strcmp(store->text[k], w->warning.text) != 0) k++;
+    if (k == store->n && store->n < store->room) { store->text[store->n++] = w->warning.text; stays = 1; }
+  }
+  if (status == MI_ERROR) mi_error("%s", o.error.text);
+  if (status != MI_OK)    mi_raise(&o.error);
+  if (!stays) mi_release(mark);
+}
+static store_t store_new (void) { store_t s = { 0, 64, strs(64) }; return s; }
+static void store_warn (const store_t *s) { for (int k = 0; k < s->n; k++) dt_warning(s->text[k]); }
+
+static double seed_of (const mi_frame_t *f, int t) { return fmod(f->seed + 2147483647.0 + t, 4294967296.0) - 2147483648.0; }   // rarefied_seeds()
+
+// rarefied_times(), rarefied_average() ("mean" 0, "median" 1), and the metrics'
+// own arguments.
+static int times_arg (const mi_frame_t *f) { return (int) mi_num_arg(f, "times", 1, 1, INT_MAX, "a whole number of at least 1"); }
+static int average_arg (const mi_frame_t *f) {
+  const mi_node *x = mi_frame_value(f, "average");
+  const char    *s = x->type == MI_T_STRING && x->n == 1 ? x->v.s[0] : NULL;
+  if (!s || !*s) mi_input_error("average", NULL, "`average` must be one of \"mean\", \"median\".");
+  size_t n    = strlen(s);
+  int    mean = n <= 4 && mi_same_text(s, mi_text("%.*s", (int) n, "mean")), median = n <= 6 && mi_same_text(s, mi_text("%.*s", (int) n, "median"));
+  if (mean + median == 1) return median;
+  if (n >= 4 && n <= 6 && mi_same_text(s, mi_text("%.*s", (int) n, "medoid")))
+    mi_input_error("average", NULL, "`average = \"medoid\"` is only for beta diversity; use \"mean\" or \"median\" for alpha diversity.");
+  mi_input_error("average", NULL, "`average = \"%s\"` must be one of \"mean\", \"median\"%s.", s, mean ? " (it matches several)" : "");
+}
+static void metric_args (mi_frame_t *f) {
+  static const char *const OWN[] = { "cutoff", "digits", "q", "bias_corrected", "theta" };
+  for (int k = 0; k < 5; k++) mi_check_arg(f, OWN[k]);
+}
+
+static mi_node *run_curve (const mi_node *args) {
+
+  static const char *const KIND[] = { "rarefaction_curve", NULL };
+  mi_frame_t f;
+  mi_dims_t  d;
+  mi_frame_begin(&f, "rarefaction_curve", args);
+  if (mi_split_given(&f)) return mi_split_run(&f);
+
+  // The metrics first, so that a misspelt metric is the error reported.
+  const mi_node *x  = mi_frame_value(&f, "metric");
+  int            ok = x->type == MI_T_STRING && x->n, K = 0;
+  for (size_t k = 0; ok && k < x->n; k++) ok = x->v.s[k] != NULL;
+  if (!ok) mi_input_error("metric", NULL, "`metric` must be one or more alpha diversity metric names.");
+  const char **id = strs(x->n);
+  for (size_t k = 0; k < x->n; k++) {
+    int j = 0;
+    id[K] = mi_match_metric(mi_strings(&x->v.s[k], 1), "alpha");
+    while (strcmp(id[j], id[K]) != 0) j++;
+    K += j == K;
+  }
+
+  read_whole(&f);
+  int           times = times_arg(&f), n_given = 0, top = 0;
+  const double *given = depths_given(&f, &n_given);
+  int           steps = whole_arg(&f, "n_depths", 2, "a whole number of at least 2");
+  if (mi_frame_value(&f, "max_depth")->type != MI_T_NULL) top = whole_arg(&f, "max_depth", 1, "NULL or a whole number of at least 1");
+
+  // Which metrics have their closed form (rc_check_analytic()): richness alone.
+  char *closed = (char *) mi_alloc((size_t) K, 1);
+  x = mi_frame_value(&f, "analytic");
+  int own = x->type == MI_T_NULL, flag = !own && x->type == MI_T_LOGICAL && x->n == 1 && !x->n_attr ? x->v.i[0] : MI_NA_INT;
+  if (!own && flag == MI_NA_INT) mi_input_error("analytic", NULL, "`analytic` must be NULL, TRUE or FALSE.");
+  const char *none = "", *names[1] = { "observed" };
+  int         m = 0, n_closed = 0;
+  for (int k = 0; k < K; k++) {
+    int is = strcmp(id[k], "observed") == 0;
+    closed[k] = is && (own || flag);
+    n_closed += closed[k];
+    if (flag == 1 && !own && !is) none = mi_text("%s%s\"%s\"", none, *none ? ", " : "", id[k]);
+  }
+  if (*none) mi_input_error("analytic", NULL, "`analytic = TRUE` needs a closed form, which only \"observed\" has; not %s. "
+                                              "Use `analytic = NULL` to resample the other metrics.", none);
+  int median = average_arg(&f);
+  metric_args(&f);
+
+  // The depths (rc_grid()), and each sample's.
+  mi_dims_read(&f, &d);
+  int                n = d.n, G = 0, R = 0;
+  const char *const *labels = mi_names_or_numbers(d.samples, n);
+  double            *totals = mi_sample_sums(&f), *grid = dbls((size_t) (given ? n_given : steps)), last = top, high = 0;
+  for (int i = 0; i < n; i++) if (totals[i] > high) high = totals[i];
+  if (!top) { last = given ? 0 : high; for (int k = 0; k < n_given; k++) if (given[k] > last) last = given[k]; }
+  if (given) {
+    double *all = dbls((size_t) n_given);
+    memcpy(all, given, (size_t) n_given * sizeof(double));
+    qsort(all, (size_t) n_given, sizeof(double), cmp_double);
+    for (int k = 0; k < n_given; k++) if (all[k] <= last && (!G || all[k] != grid[G - 1])) grid[G++] = all[k];
+  }
+  else if (last >= 1) {
+    double by = (last - 1) / (steps - 1);
+    for (int k = 0; k < steps; k++) {
+      double v = floor(k == steps - 1 ? last : k * by + 1);
+      if (!G || v != grid[G - 1]) grid[G++] = v;
+    }
+  }
+  int  *pos = ints((size_t) n + 1), *depth = ints((size_t) n * ((size_t) G + 1)), *sam = ints((size_t) n * ((size_t) G + 1));
+  char *alone = (char *) mi_alloc((size_t) n + 1, 1);   // At its own total, no depth of the grid.
+  pos[0] = 0;
+  for (int i = 0; i < n; i++) {
+    alone[i] = 0;
+    for (int k = 0; k < G && grid[k] <= totals[i]; k++) depth[R++] = (int) grid[k];
+    if (totals[i] >= 1 && totals[i] <= last && (R == pos[i] || depth[R - 1] != totals[i])) { depth[R++] = (int) totals[i]; alone[i] = 1; }
+    for (int r = pos[i]; r < R; r++) sam[r] = i;
+    pos[i + 1] = R;
+  }
+  int G_used = 0;
+  while (G_used < G && grid[G_used] <= high) G_used++;
+
+  // Closed forms: expected richness, its sd, and coverage, of every row.
+  size_t  RR = (size_t) R;
+  double *cf = dbls(3 * RR), *val = dbls(RR * (size_t) K), *sd = dbls(RR * (size_t) K);
+  init_n_ptrs(20);
+  rarefaction_curve(mi_table_matrix(&f.counts, f.margin), pos, depth, R, f.cpus, cf, cf + R, cf + 2 * RR);
+  free_all();
+
+  // The others, resampled.
+  const char **mine = strs((size_t) K);
+  int         *at = ints((size_t) K), *rows = ints((size_t) n);
+  for (int k = 0; k < K; k++) if (!closed[k]) { at[m] = k; mine[m++] = id[k]; }
+  if (m && R) {
+    store_t  store = store_new();
+    double **got = (double **) mi_alloc((size_t) m, sizeof(double *)), **base = (double **) mi_alloc((size_t) m, sizeof(double *));
+    double  *sum = dbls(RR * (size_t) m), *mean = dbls(RR * (size_t) m), *m2 = dbls(RR * (size_t) m), *all = median ? dbls(RR * (size_t) m * (size_t) times) : NULL;
+    for (size_t k = 0; k < RR * (size_t) m; k++) sum[k] = mean[k] = m2[k] = 0;
+    int some = 0;
+    for (int k = 0; k < m; k++) { got[k] = dbls((size_t) n); base[k] = dbls((size_t) n); }
+    for (int i = 0; i < n; i++) some |= alone[i];
+    // (rarefy() returns a sample at its own total as it is.)
+    if (some) { draw_t w = { &f, mine, m, 0, 0, alone, base }; draw(&w, &store); }
+    for (int t = 1; t <= times; t++) for (int j = 0; j < G_used + some; j++) {
+      int n_rows = 0;
+      for (int i = 0; i < n; i++) if (j == G_used ? alone[i] : totals[i] >= grid[j]) rows[n_rows++] = j == G_used ? pos[i + 1] - 1 : pos[i] + j;
+      if (j < G_used) { draw_t w = { &f, mine, m, (int) grid[j], seed_of(&f, t), NULL, got }; draw(&w, &store); }
+      for (int k = 0; k < m; k++) for (int r = 0; r < n_rows; r++) {
+        size_t c = (size_t) k * RR + (size_t) rows[r];
+        double a = (j == G_used ? base : got)[k][r], delta = a - mean[c];
+        sum[c]  += a;
+        mean[c] += delta / t;
+        m2[c]   += delta * (a - mean[c]);
+        if (median) all[(size_t) k * RR * (size_t) times + (size_t) (t - 1) * RR + (size_t) rows[r]] = a;
+      }
+    }
+    for (int k = 0; k < m; k++) {
+      double *v = val + (size_t) at[k] * RR, *s = sd + (size_t) at[k] * RR;
+      if (median) row_medians(all + (size_t) k * RR * (size_t) times, R, times, f.cpus, v);
+      for (size_t r = 0; r < RR; r++) {
+        if (!median) v[r] = sum[(size_t) k * RR + r] / times;
+        s[r] = times > 1 ? sqrt(m2[(size_t) k * RR + r] / (times - 1)) : MI_NA_REAL;
+      }
+    }
+    store_warn(&store);
+  }
+  for (int k = 0; k < K; k++) if (closed[k]) { memcpy(val + (size_t) k * RR, cf, RR * sizeof(double)); memcpy(sd + (size_t) k * RR, cf + R, RR * sizeof(double)); }
+
+  // By sample, metric and depth.
+  size_t       N = RR * (size_t) K, r = 0;
+  const char **who = strs(N), **what = strs(N);
+  int         *dep = ints(N);
+  double      *col = dbls(3 * N);
+  for (int i = 0; i < n; i++) for (int k = 0; k < K; k++) for (int j = pos[i]; j < pos[i + 1]; j++, r++) {
+    who[r]         = labels[i];
+    what[r]        = id[k];
+    dep[r]         = depth[j];
+    col[r]         = val[(size_t) k * RR + (size_t) j];
+    col[N + r]     = sd[(size_t) k * RR + (size_t) j];
+    col[2 * N + r] = cf[2 * RR + (size_t) j];
+  }
+  mi_node *out = mi_df_new((int) N);
+  mi_df_add(out, "sample",   mi_strings(who, (int) N));
+  mi_df_add(out, "metric",   mi_strings(what, (int) N));
+  mi_df_add(out, "depth",    mi_ints(dep, (int) N));
+  mi_df_add(out, "value",    mi_numbers(col, (int) N, NULL));
+  mi_df_add(out, "sd",       mi_numbers(col + N, (int) N, NULL));
+  mi_df_add(out, "coverage", mi_numbers(col + 2 * N, (int) N, NULL));
+  if (N) mi_df_built(out);
+  mi_set(out, "totals",   mi_numbers(totals, n, mi_strings(labels, n)));
+  mi_set(out, "analytic", mi_strings(names, n_closed));
+  mi_set(out, "times",    mi_int(times));
+  mi_set(out, "average",  mi_string(median ? "median" : "mean"));
+  mi_new_mieco(&f, out, KIND, NULL, NULL, FRAME);
+  return out;
+}
+
+
+static mi_node *run_alpha_rarefied (const mi_node *args) {
+
+  static const char *const KIND[] = { "alpha", NULL };
+  mi_frame_t f;
+  mi_dims_t  d;
+  int        few = 0, m = 0, depth = 0;
+  mi_frame_begin(&f, "alpha_div_rarefied", args);
+  const char *id = mi_match_metric(mi_frame_value(&f, "metric") ? mi_frame_value(&f, "metric") : mi_node_null(NULL), "alpha");
+  read_whole(&f);
+
+  // rarefied_setup()
+  int            times = times_arg(&f);
+  const mi_node *x = mi_frame_value(&f, "depth");
+  if (!mi_is_auto(x)) {
+    if (mi_is_numeric(x) && x->n > 1)
+      mi_input_error("depth", NULL, "`depth` must be a single whole number: one depth for every sample. To rarefy each sample to a depth of its own, use rarefy().");
+    depth = whole_arg(&f, "depth", 1, "NULL or a single whole number of at least 1");
+  }
+  int     median = average_arg(&f), with_sd = mi_flag_arg(&f, "sd");
+  double *sums = mi_sample_sums(&f);
+  mi_dims_read(&f, &d);
+  int n = d.n, *at = ints((size_t) n), *kept = ints((size_t) n);
+  if (mi_is_auto(x)) depth = mi_auto_depth(&f, sums, n);
+  for (int i = 0; i < n; i++) if (sums[i] >= depth) kept[m++] = i; else at[few++] = i;
+  if (!m) mi_input_error("depth", NULL, "Only %d of the %d samples have at least %d observations; at least one is needed.", m, n, depth);
+  if (few) mi_warning("%d of the %d samples %s fewer than %d observations and %s dropped.", few, n, few == 1 ? "has" : "have", depth, few == 1 ? "was" : "were");
+  metric_args(&f);
+
+  size_t   M = (size_t) m;
+  double  *all = dbls(M * (size_t) times), *v = dbls(M), *acc = dbls(M), *own = dbls((size_t) times), *got[1];
+  store_t  store = store_new();
+  for (int t = 1; t <= times; t++) {
+    got[0] = all + M * (size_t) (t - 1);
+    draw_t w = { &f, &id, 1, depth, seed_of(&f, t), NULL, got };
+    draw(&w, &store);
+    for (size_t i = 0; i < M; i++) acc[i] = t == 1 ? got[0][i] : acc[i] + got[0][i];
+  }
+  if (median) row_medians(all, m, times, f.cpus, v);
+  else for (size_t i = 0; i < M; i++) v[i] = acc[i] / times;
+
+  const mi_node *names = d.samples ? mi_take(d.samples, kept, m) : NULL;
+  mi_node       *out = mi_numbers(v, m, names);
+  mi_set(out, "depth",   mi_int(depth));
+  for (int i = 0; i < few && !d.samples; i++) at[i]++;
+  mi_set(out, "dropped", d.samples ? mi_take(d.samples, at, few) : mi_ints(at, few));
+  if (with_sd) {
+    for (size_t i = 0; i < M; i++) { for (int t = 0; t < times; t++) own[t] = all[i + M * (size_t) t]; v[i] = mi_sd(own, (size_t) times, 0); }
+    mi_set(out, "sd", mi_numbers(v, m, names));
+  }
+  store_warn(&store);
+  const char *order = "";
+  double      off = fabs(f.theta - 0.5);
+  if (f.theta > 1.5e-8) off /= f.theta;   // (R's all.equal().)
+  if (strcmp(id, "hill") == 0 || strcmp(id, "renyi") == 0 || strcmp(id, "tsallis") == 0 || strcmp(id, "hill_phylo") == 0) order = mi_text("q = %s, ", mi_format(f.q));
+  else if (strcmp(id, "bwpd") == 0 && off > 1.490116119384765625e-8) order = mi_text("theta = %s, ", mi_format(f.theta));
+  mi_set(out, "method", mi_string(id));
+  mi_new_mieco(&f, out, KIND, mi_text("%s (%srarefied %d\xC3\x97)", mi_metric_name(id), order, times), NULL, NOTHING);
+  return out;
+}
+
+
+//======================================================
 // The functions' arguments, in R's order.
 //======================================================
 static const mi_arg_t ARGS_ACCUMULATION[] = {
@@ -759,11 +1067,23 @@ static const mi_arg_t ARGS_STANDARDIZE[] = {
   MI_ARG("counts"), MI_ARG_SEQ("q", 0, 2, 1), MI_ARG_LGL("incidence", 0), MI_ARG_NULL("groups"), MI_ARG_NULL("data"), MI_ARG_NULL("coverage"), MI_ARG_NULL("depth"),
   MI_ARG_INT("n_bootstraps", 50), MI_ARG_DBL("conf_level", 0.95), MI_ARG_INT("margin", 1), MI_ARG_INT("seed", 0), MI_ARG_CPUS, MI_ARGS_END };
 
+static const mi_arg_t ARGS_CURVE[] = {
+  MI_ARG("counts"), MI_ARG_STR("metric", "observed"), MI_ARG_NULL("depths"), MI_ARG_INT("n_depths", 20), MI_ARG_NULL("max_depth"), MI_ARG_INT("times", 10),
+  MI_ARG_NULL("analytic"), MI_ARG_STR("average", "mean"), MI_ARG_INT("cutoff", 10), MI_ARG_INT("digits", 3), MI_ARG_NULL("tree"), MI_ARG_DBL("q", 2),
+  MI_ARG_LGL("bias_corrected", 1), MI_ARG_INT("margin", 1), MI_ARG_INT("seed", 0), MI_ARG_NULL("data"), MI_ARG_NULL("split"), MI_ARG_CPUS, MI_ARG_DBL("theta", 0.5),
+  MI_ARGS_END };
+static const mi_arg_t ARGS_ALPHA_RAREFIED[] = {
+  MI_ARG("counts"), MI_ARG("metric"), MI_ARG_STR("depth", "auto"), MI_ARG_INT("times", 100), MI_ARG_STR("average", "mean"), MI_ARG_LGL("sd", 0), MI_ARG_INT("cutoff", 10),
+  MI_ARG_INT("digits", 3), MI_ARG_NULL("tree"), MI_ARG_INT("margin", 1), MI_ARG_DBL("q", 2), MI_ARG_LGL("bias_corrected", 1), MI_ARG_INT("seed", 0), MI_ARG_CPUS,
+  MI_ARG_DBL("theta", 0.5), MI_ARGS_END };
+
 const mi_fn_t FNS_CURVES[] = {
   { "species_accumulation",      run_accumulation,      ARGS_ACCUMULATION },
   { "species_pool",              run_pool,              ARGS_POOL },
   { "species_pool_accumulation", run_pool_accumulation, ARGS_POOL_ACCUMULATION },
   { "hill_extrapolation",        run_hill,              ARGS_HILL },
   { "hill_standardize",          run_standardize,       ARGS_STANDARDIZE },
+  { "rarefaction_curve",         run_curve,             ARGS_CURVE },
+  { "alpha_div_rarefied",        run_alpha_rarefied,    ARGS_ALPHA_RAREFIED },
   { NULL, NULL, NULL }
 };

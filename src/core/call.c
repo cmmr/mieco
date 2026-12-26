@@ -171,6 +171,12 @@ mi_pool *mi_result_pool (void) {
   return result_pool;
 }
 
+mi_pool *mi_result_pool_swap (mi_pool *pool) {
+  mi_pool *was = result_pool;
+  result_pool  = pool;
+  return was;
+}
+
 mi_node *mi_call (const char *fn, const mi_node *args, mi_pool *pool) {
 
   const mi_fn_t *e = find_fn(fn);

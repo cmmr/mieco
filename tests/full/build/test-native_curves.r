@@ -6,7 +6,7 @@
 
 curves <- c('species_accumulation', 'species_pool', 'species_pool_accumulation')
 hills  <- c('hill_extrapolation', 'hill_standardize')
-expect_true(all(c(curves, hills) %in% native_functions()))
+expect_true(all(c(curves, hills, 'rarefaction_curve', 'alpha_div_rarefied') %in% native_functions()))
 
 source('../native_eco.r', local = TRUE)
 agree <- eco_agree
@@ -88,3 +88,25 @@ agree(hills[1], each('split', splits), counts = X, data = meta, incidence = TRUE
 agree(hills[1], list(own = list(split = 'half'), both = list(split = 'half', groups = 'wet', incidence = TRUE)), counts = mox, n_bootstraps = 5L)
 agree(hills, each('incidence', bad), counts = X, n_bootstraps = 0L)
 agree(hills, list(own = list(incidence = TRUE, groups = 'site'), not = list(groups = 'site')), counts = mox, n_bootstraps = 0L)
+
+
+# Rarefied metrics ===========================================================
+
+tree <- read_tree('((((t1:1,t2:1.5):0.5,(t3:0.3,t4:0.6):1.2):0.4,(t5:2,(t6:0.7,t7:0.2):0.9):0.3):0.5,((t8:1,t9:1.1,t10:0.4):0.8,((t11:0.5,t12:0.5):0.6,(t13:0.2,(t14:0.3,t15:0.1):0.7):0.2):0.9):0.6,x2:3);')
+rare <- c('rarefaction_curve', 'alpha_div_rarefied')
+agree(rare, each('counts', tables), metric = 'shannon', times = 3L, n_depths = 5L)
+agree(rare, each('counts', turned), metric = 'chao1', times = 3L, n_depths = 5L, margin = 2L)
+agree(rare, each('counts', c(tables[c('int', 'twice', 'moxi', 'dgC', 'slam')], list(carried = structure(X, tree = tree)))), metric = 'faith', times = 2L, n_depths = 4L)
+ids <- METRICS$id[METRICS$div == 'alpha' & !is.na(METRICS$div)]
+agree(rare, each('metric', c(stats::setNames(nm = ids), list(none = NULL, two = c('shannon', 'obs'), na = NA_character_, number = 1, text = 'zzz', chao = 'Chao 1', s = 's', blank = '', three = c('observed', 'simpson', 'Shannon', 'faith')))), counts = X, tree = tree, times = 3L, n_depths = 4L, sd = TRUE)
+agree(rare[2], list(gone = list()), counts = X, times = 2L)
+for (fn in rare) for (a in setdiff(names(formals(fn)), c('counts', 'metric', 'data', 'split', 'tree')))
+  agree(fn, each(a, bad), counts = X, metric = if (fn == rare[1]) c('observed', 'hill', 'ace') else 'hill', times = 3L, n_depths = 4L, info = paste(fn, a))
+for (m in c('observed', 'fisher', 'chao1', 'ace', 'bwpd', 'renyi')) for (av in c('mean', 'MED', 'medoid', 'me', 'x'))
+  agree(rare, list(plain = list(), once = list(times = 1L), other = list(q = 1.5, theta = 0.25, cutoff = 3L, digits = 5L, bias_corrected = FALSE, seed = -3)), counts = X, tree = tree, metric = m, average = av, times = 4L, n_depths = 5L, sd = TRUE, info = paste(m, av))
+agree(rare[1], list(some = list(depths = c(20, 5, 5, 1)), beyond = list(depths = c(5, 900)), cap = list(depths = c(5, 30, 50), max_depth = 30), small = list(max_depth = 10), all = list(analytic = TRUE), none = list(analytic = FALSE), deep = list(max_depth = 1000), one = list(max_depth = 1), many = list(n_depths = 100)), counts = X, metric = 'observed', times = 2L)
+agree(rare[1], list(all = list(analytic = TRUE), none = list(analytic = FALSE), two = list(metric = c('simpson', 'observed'), analytic = TRUE), three = list(metric = c('simpson', 'observed', 'simpson'))), counts = X, metric = c('observed', 'simpson'), times = 2L, n_depths = 4L)
+agree(rare[1], each('split', splits), counts = X, data = meta, metric = c('observed', 'invsimpson'), times = 2L, n_depths = 4L)
+agree(rare[1], each('split', splits), counts = replace(X, row(X) > 7L, 0L), data = meta, times = 2L, n_depths = 4L)
+agree(rare[1], list(own = list(split = 'half')), counts = mox, times = 2L, n_depths = 4L)
+agree(rare[2], list(low = list(depth = 1), all = list(depth = 20L), most = list(depth = 58), over = list(depth = 1e6), two = list(depth = c(5, 6)), max = list(seed = 2147483647)), counts = X, metric = 'shannon', times = 3L, sd = TRUE)

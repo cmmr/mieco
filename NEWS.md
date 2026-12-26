@@ -4558,3 +4558,5 @@
   samples of one name keep the rows of both in `coverage`.
 * `species_accumulation(method = "rarefaction")` of over 2,147,483,647 pooled reads is
   an error that says so.
+* `rarefaction_curve(average = "median")`: `sd` is found as it is for the mean, within
+  1e-13 of what it was.
