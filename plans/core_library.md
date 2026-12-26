@@ -1630,6 +1630,26 @@ For the owner; none is settled.
     perturbation (not looked into).
   The build tier with both programs, 71,820 results (42 minutes on a
   machine with three workers); Python as below.
+- 2026-12-26: **the owner's answers.**
+  - Tarball: CRAN's limit is 10 MB, so the roxygen comments stay in
+    (`data-raw/cran_tarball.sh --strip-roxygen` takes them out) and the
+    held move of two vignettes and of NEWS is dropped.
+  - `eb_as_reference()`, the test-only switch, stays. `maaslin3()`'s
+    features without a fit stay `NaN` with a flag.
+  - Yes to: VALENCIA's centroids in Python and the C program; exported
+    R functions that read and write result files;
+    `principal_response_curves()` with an ordered treatment and
+    `conqur_tune()`'s input error; one word starting with `~` is a
+    formula on the command line where the argument takes one.
+  - Plots: Arimo; **old drawing code goes as each family lands**; a bad
+    `log` or `type` is an input error; a figure's layout is fixed at the
+    size it was made for; Python's `plot()` returns a `mieco.Figure`.
+    Not taken: R's meanings of colour names in the other bindings. The
+    C program gets `plot_*` commands as families land.
+  - moxi's three nits are fixed upstream; `spiec_easi_glasso(clust =
+    "pcoa")` is investigated; `test-feast.r`'s limit is set from the
+    data if both methods are within their references; the next free
+    worker takes more plot families.
 
 ## Where the samples are (decided 2026-12-25, the owner)
 

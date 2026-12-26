@@ -6,7 +6,7 @@
 # until that was looked up). Run from the package root, with the vignettes' packages
 # (knitr, rmarkdown) and pandoc installed:
 #
-#     sh data-raw/cran_tarball.sh [--keep-roxygen] [folder for the tarball]
+#     sh data-raw/cran_tarball.sh [--strip-roxygen] [folder for the tarball]
 #
 # It is `R CMD build` on the files git tracks, and two tools do the rest where
 # they are installed (Debian's packages have their names):
@@ -14,15 +14,14 @@
 #             chunk asks for it): about 300 kB;
 #   zopfli    the tar compressed again, harder: the same content, about 4% less.
 #
-# The roxygen comments of R/, which are the text of man/ a second time (about
-# 700 kB), are left out: the installed package is the same, and the
-# repository has them (the owner's decision, 2026-12-26). --keep-roxygen keeps
-# them; --strip-roxygen is still taken, and changes nothing.
+# The roxygen comments of R/ stay in (CRAN's limit is 10 MB: the owner's
+# decision, 2026-12-26). --strip-roxygen leaves them out (about 700 kB; they
+# are the text of man/ a second time); --keep-roxygen is still taken.
 set -eu
 
-strip=1
-if [ "${1:-}" = "--keep-roxygen" ]; then strip=0; shift; fi
-if [ "${1:-}" = "--strip-roxygen" ]; then shift; fi
+strip=0
+if [ "${1:-}" = "--keep-roxygen" ]; then shift; fi
+if [ "${1:-}" = "--strip-roxygen" ]; then strip=1; shift; fi
 out=$(cd "${1:-.}" && pwd)
 root=$(pwd)
 [ -f "$root/DESCRIPTION" ] || { echo "Run this from the package root." >&2; exit 2; }
