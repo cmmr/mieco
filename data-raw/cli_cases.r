@@ -31,7 +31,7 @@ cli_cases_json <- function (full = file.path('..', '..', 'full')) {
   packed <- function (b) list(base64 = env$cli_base64(b))
   # (The version is the program's own.)
   one <- function (x) gsub(as.character(utils::packageVersion('mieco')), '@VERSION@', ns$json_text(x), fixed = TRUE)
-  c('{"files":{', paste0(vapply(names(files), function (nm) paste0(ns$json_string(nm), ':', one(if (is.raw(files[[nm]])) packed(files[[nm]]) else lines(files[[nm]]))), ''), c(rep(',', length(files) - 1L), '')),
+  c(paste0('{"version":', ns$json_string(as.character(utils::packageVersion('mieco'))), ',"files":{'), paste0(vapply(names(files), function (nm) paste0(ns$json_string(nm), ':', one(if (is.raw(files[[nm]])) packed(files[[nm]]) else lines(files[[nm]]))), ''), c(rep(',', length(files) - 1L), '')),
     '},"cases":[', paste0(vapply(cases, one, ''), c(rep(',', length(cases) - 1L), '')), ']}')
 }
 

@@ -411,7 +411,7 @@ native_record <- function (x, from) {
 # For src/mieco_call.c: what only R can read or make.
 #------------------------------------------------------------------------------
 
-# The text of a formula or a call, as result files hold it (node_write()).
+# The text of a formula or a call, as result files hold it (moxi_result.c).
 native_text <- function (x) {
   attributes(x) <- NULL
   paste(deparse(x, width.cutoff = 500L), collapse = '\n')

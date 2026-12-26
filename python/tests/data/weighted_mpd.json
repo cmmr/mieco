@@ -1,8 +1,0 @@
-{"mieco_result":1,
-"mieco_version":"0.1.0",
-"fn":"weighted_mpd",
-"kind":["alpha"],
-"title":"Abundance-Weighted Mean Pairwise Distance",
-"methods":{"text":"Alpha diversity was measured by Abundance-Weighted Mean Pairwise Distance (weighted_mpd(); Webb et al. 2002; Rao 1982). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{"rao1982":"Rao, C. R. (1982). Diversity and dissimilarity coefficients: a unified approach. Theoretical Population Biology, 21(1), 24-43. https://doi.org/10.1016/0040-5809(82)90004-1","webb2002":"Webb, C. O., Ackerly, D. D., McPeek, M. A., & Donoghue, M. J. (2002). Phylogenies and community ecology. Annual Review of Ecology and Systematics, 33, 475-505. https://doi.org/10.1146/annurev.ecolsys.33.010802.150448"}},
-"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"weighted_mpd","inputs":{"counts":{"file":"counts.tsv","md5":"57b26128ed04007bf251a21acd22fe3d"},"tree":{"file":"tree.nwk","md5":"95ad5f870e56defc5124623f4eabeb0d"}},"args":{}},
-"value":{"type":"double","class":["mieco"],"names":["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"],"values":[1.1504177517361112,1.7940551757812504,1.2680444420415224,1.4863611111111112,1.7227805325987147,1.1598185941043084,1.8176096630642087,1.2734820124178232],"attributes":{"method":{"type":"string","values":["weighted_mpd"]},".mieco":{"type":"list","names":["fn","kind","title","history"],"values":[{"type":"string","values":["weighted_mpd"]},{"type":"string","values":["alpha"]},{"type":"string","values":["Abundance-Weighted Mean Pairwise Distance"]},{"type":"list","values":[{"type":"list","names":["fn","omitted"],"values":[{"type":"string","values":["weighted_mpd"]},{"type":"string","values":["counts","tree"]}]}]}]}}}}

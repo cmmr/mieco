@@ -658,7 +658,7 @@
     text (such as `cpus > 0 is not TRUE`).
 
 * mieco runs from the command line, without a line of R: 366 of its 389
-  functions, on files. `mieco permanova --dm bray.json --groups site --data
+  functions, on files. `mieco permanova --dm bray.moxi --groups site --data
   meta.tsv --out test.tsv`.
   * The program is a script in the package,
     `system.file("exec", "mieco", package = "mieco")`, which calls the new
@@ -673,9 +673,12 @@
     `taxonomy` (or `Consensus Lineage`) beside samples in columns is left out,
     whatever the table's header. It writes a
     result's tables (`--out`, `--part`), its figures (`--plot`, as SVG, PDF
-    or PNG), and the whole result as JSON (`--result`), which the next
-    command, R or another language reads back without loss: numbers to the
-    last bit, with the title, the history and the methods text.
+    or PNG), and the whole result as a moxi file (`--result`), which the next
+    command, R or Python reads back without loss: numbers to the last bit,
+    with the title and the history. The file has the study that the result
+    was made from too, and the result as matrices and tables of the format,
+    for any program that reads moxi files. (Result files were JSON until now;
+    those aren't read any more.)
   * Every result file holds the call that made it, and `mieco run` runs it
     again. `mieco check` checks a call without running it, and `mieco
     schema` writes `mieco_schema()` as JSON.

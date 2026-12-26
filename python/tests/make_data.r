@@ -17,16 +17,17 @@ dir  <- file.path(dirname(normalizePath(here)), 'data')
 unlink(dir, recursive = TRUE)
 dir.create(dir)
 setwd(dir)
+Sys.setenv(SOURCE_DATE_EPOCH = '1700000000')   # (The time that the files say they were written.)
 
 run <- function (...) {
   words  <- c(...)
   status <- system2(system.file('exec', 'mieco', package = 'mieco'), shQuote(words))
   if (status != 0L) stop('status ', status, ': mieco ', paste(words, collapse = ' '))
 }
-# The result of `fn` as <name>.json. (These tables have their samples in rows,
+# The result of `fn` as <name>.moxi. (These tables have their samples in rows,
 # where the command line looks for them in columns.)
 result <- function (name, fn, ...)
-  run(fn, ..., if ('--counts' %in% c(...)) c('--samples', 'rows'), '--result', paste0(name, '.json'))
+  run(fn, ..., if ('--counts' %in% c(...)) c('--samples', 'rows'), '--result', paste0(name, '.moxi'))
 # The same for a table with its samples in columns and `margin = 2`, for which
 # the command line has no flag: made here, with the call that it stands for.
 turned <- function (name, fn, file, ...) {
@@ -34,7 +35,7 @@ turned <- function (name, fn, file, ...) {
   x <- do.call(fn, c(list(t(x), margin = 2L), list(...)))
   mieco:::cli_result_write(x, list(
     mieco_call = 1, mieco_version = as.character(utils::packageVersion('mieco')), fn = fn,
-    inputs = list(counts = list(file = file)), args = c(list(margin = 2), list(...)) ), paste0(name, '.json'))
+    inputs = list(counts = list(file = file)), args = c(list(margin = 2), list(...)) ), paste0(name, '.moxi'))
 }
 # Written byte by byte: write.table() would write UTF-8 as the locale has it.
 table_file <- function (x, file) {
@@ -57,7 +58,7 @@ m[m > 60L] <- 0L
 table_file(m, 'counts.tsv')
 table_file(t(m), 'turned.tsv')
 table_file(m / 7, 'decimals.tsv')
-# 50 samples have 1,225 distances: more than a file writes as decimals.
+# 50 samples have 1,225 distances.
 table_file(matrix((1:200 * 104729L) %% 97L, 50, 4, dimnames = list(paste0('s', 1:50), otus[1:4])), 'many.tsv')
 
 meta <- data.frame(
@@ -68,7 +69,7 @@ table_file(meta, 'meta.tsv')
 newick <- '(((OTU1:0.5,OTU2:0.25):0.125,OTU3:1.1):0.3,((OTU4:0.7,OTU5:0.2):0.4,(OTU6:0.6,OTU7:0.9):0.35):0.45);'
 writeLines(newick, 'tree.nwk')
 # The same as a result file, for programs that don't read Newick.
-mieco:::cli_result_write(read_tree(newick), list(fn = 'read_tree'), 'tree.json')
+mieco:::cli_result_write(read_tree(newick), list(fn = 'read_tree'), 'tree.moxi')
 
 
 #------------------------------------------------------------------------------
@@ -113,8 +114,8 @@ result('euclidean-log',       'euclidean',           '--counts', 'decimals.tsv',
 result('minkowski-power',     'minkowski',           '--counts', 'counts.tsv',   '--power', '3')
 # Distances among the features, in place of a tree.
 result('features',            'jaccard',             '--counts', 'turned.tsv')
-result('mntd-taxa_dm',        'mntd',                '--counts', 'counts.tsv',   '--taxa_dm', 'features.json')
-result('beta_mpd-taxa_dm',    'beta_mpd',            '--counts', 'counts.tsv',   '--taxa_dm', 'features.json', '--pairs', '4', '2', '2')
+result('mntd-taxa_dm',        'mntd',                '--counts', 'counts.tsv',   '--taxa_dm', 'features.moxi')
+result('beta_mpd-taxa_dm',    'beta_mpd',            '--counts', 'counts.tsv',   '--taxa_dm', 'features.moxi', '--pairs', '4', '2', '2')
 result('generalized-alpha',   'generalized_unifrac', '--counts', 'counts.tsv',   '--tree', 'tree.nwk', '--alpha', '1')
 
 
@@ -141,7 +142,7 @@ for (fn in c('alpha_wilcoxon', 'alpha_ttest', 'alpha_kruskal')) {
   test(paste0(fn, '-pairs'), fn, '--groups', 'three', '--pairwise', 'true', '--p_adjust', 'BH')
   test(paste0(fn, '-split'), fn, '--groups', 'gap', '--split', 'part')
   test(paste0(fn, '-split_pairs'), fn, '--groups', 'three', '--pairwise', 'true', '--split', 'part', '--split_adjust', 'level')
-  result(paste0(fn, '-alpha'), fn, '--x', 'shannon.json', '--data', 'meta.tsv', '--groups', 'site')
+  result(paste0(fn, '-alpha'), fn, '--x', 'shannon.moxi', '--data', 'meta.tsv', '--groups', 'site')
 }
 test('alpha_wilcoxon-subjects', 'alpha_wilcoxon', '--groups', 'two', '--subjects', 'subject', '--conf_level', '0.9')
 test('alpha_wilcoxon-strata',   'alpha_wilcoxon', '--groups', 'two', '--strata', 'block', '--strata_method', 'van_elteren')
@@ -158,10 +159,10 @@ test('alpha_power-split',       'alpha_power',    '--groups', 'two', '--split', 
 result('alpha_power-effect',    'alpha_power',    '--effect_size', '0.5', '--power', '0.8')
 
 # Letters of what came out of these.
-result('letters',        'pairwise_letters', '--x', 'alpha_kruskal-pairs.json')
-result('letters-mean',   'pairwise_letters', '--x', 'alpha_ttest-pairs.json', '--order_by', 'mean', '--alpha', '0.5')
-result('letters-named',  'pairwise_letters', '--x', 'alpha_ttest-pairs.json', '--order_by', 'c', '--column', 'p_value', '--sweep', 'false')
-result('letters-split',  'pairwise_letters', '--x', 'alpha_kruskal-split_pairs.json', '--alpha', '0.3')
+result('letters',        'pairwise_letters', '--x', 'alpha_kruskal-pairs.moxi')
+result('letters-mean',   'pairwise_letters', '--x', 'alpha_ttest-pairs.moxi', '--order_by', 'mean', '--alpha', '0.5')
+result('letters-named',  'pairwise_letters', '--x', 'alpha_ttest-pairs.moxi', '--order_by', 'c', '--column', 'p_value', '--sweep', 'false')
+result('letters-split',  'pairwise_letters', '--x', 'alpha_kruskal-split_pairs.moxi', '--alpha', '0.3')
 
 
 #------------------------------------------------------------------------------
@@ -230,7 +231,7 @@ model('ancombc-sensitive',  'ancombc',     '--groups', 'three', '--sensitivity',
 model('lefse-subgroups',    'lefse',       '--groups', 'three', '--subgroups', 'two', '--min_subgroup', '2', '--alpha', '0.5', '--wilcoxon_alpha', '0.4', '--lda_threshold', '1')
 result('ancombc2-three',    'ancombc2', '--counts', 'reads.tsv', '--data', 'cohort.tsv', '--groups', 'three')
 for (fn in c('ancombc_global', 'ancombc_pairwise', 'ancombc_dunnett', 'ancombc_trend'))
-  result(fn, fn, '--fit', 'ancombc2-three.json', '--alpha', '0.2', if (fn %in% c('ancombc_dunnett', 'ancombc_trend')) c('--n_bootstraps', '20'))
+  result(fn, fn, '--fit', 'ancombc2-three.moxi', '--alpha', '0.2', if (fn %in% c('ancombc_dunnett', 'ancombc_trend')) c('--n_bootstraps', '20'))
 clades <- paste(rep(c('P1', 'P2'), 10), rep(paste0('C', 1:5), each = 4), c('G1', 'G2', rep('', 2), paste0('G', 5:20)), sep = ';')
 model('lefse-taxonomy',     'lefse',       '--groups', 'two', '--taxonomy', clades, '--alpha', '0.5', '--wilcoxon', 'false', '--lda_threshold', '1')
 model('structural_zeros',   'structural_zeros', '--groups', 'three', '--neg_lb', 'true')
@@ -267,7 +268,7 @@ tab('replace_zeros',         'replace_zeros', '--method', 'geom')
 #------------------------------------------------------------------------------
 result('gut_dist', 'bray', '--counts', 'gut.tsv')
 ord <- function (name, fn, ...) result(name, fn, '--counts', 'gut.tsv', '--data', 'cohort.tsv', ...)
-dm  <- function (name, fn, ...) result(name, fn, '--dm', 'gut_dist.json', '--data', 'cohort.tsv', ...)
+dm  <- function (name, fn, ...) result(name, fn, '--dm', 'gut_dist.moxi', '--data', 'cohort.tsv', ...)
 for (fn in c('pca', 'ca', 'dca')) {
   result(fn, fn, '--counts', 'gut.tsv')
   ord(paste0(fn, '-split'), fn, '--split', 'block', '--n_axes', '2')
@@ -289,12 +290,12 @@ dm('pcoa-cailliez',       'pcoa',       '--correction', 'cailliez', '--n_axes', 
 dm('pcoa-split',          'pcoa',       '--split', 'part')
 dm('nmds',                'nmds',       '--n_starts', '2')
 dm('mds',                 'mds',        '--n_starts', '1', '--max_iters', '50', '--split', 'day')
-result('procrustes',      'procrustes', '--ord', 'pca.json', '--target', 'gut_dist.json')
-result('procrustes_test', 'procrustes_test', '--ord', 'pca.json', '--target', 'gut_dist.json', '--data', 'cohort.tsv', '--split', 'day', '--permutations', '99')
-result('coinertia',       'coinertia',  '--x', 'gut_dist.json', '--y', '@pca.json', '--permutations', '19')
-result('coinertia-names', 'coinertia',  '--x', 'pca.json', '--y', 'dose', 'day', 'subject', '--data', 'cohort.tsv', '--permutations', '19', '--split', 'two')
-result('ord_biplot',       'ord_biplot', '--ord', 'pca.json', '--counts', 'gut.tsv')
-result('ord_biplot-split', 'ord_biplot', '--ord', 'pcoa-split.json', '--counts', 'gut.tsv', '--norm', 'percent')
+result('procrustes',      'procrustes', '--ord', 'pca.moxi', '--target', 'gut_dist.moxi')
+result('procrustes_test', 'procrustes_test', '--ord', 'pca.moxi', '--target', 'gut_dist.moxi', '--data', 'cohort.tsv', '--split', 'day', '--permutations', '99')
+result('coinertia',       'coinertia',  '--x', 'gut_dist.moxi', '--y', '@pca.moxi', '--permutations', '19')
+result('coinertia-names', 'coinertia',  '--x', 'pca.moxi', '--y', 'dose', 'day', 'subject', '--data', 'cohort.tsv', '--permutations', '19', '--split', 'two')
+result('ord_biplot',       'ord_biplot', '--ord', 'pca.moxi', '--counts', 'gut.tsv')
+result('ord_biplot-split', 'ord_biplot', '--ord', 'pcoa-split.moxi', '--counts', 'gut.tsv', '--norm', 'percent')
 
 
 #------------------------------------------------------------------------------
@@ -324,9 +325,9 @@ vary <- function (name, ...) result(name, ..., '--x', 'gut.tsv', '--samples', 'r
 vary('varpart',              'varpart', '--sets', 'who=two', 'who=three', 'when=day', '--norm', 'hellinger')
 vary('varpart-cca',          'varpart', '--sets', 'who=two', 'who=three', 'when=day', 'dose=dose', '--chisquare', 'true', '--permutations', '19')
 vary('varpart_hierarchical', 'varpart_hierarchical', '--sets', 'who=two', 'who=three', 'when=day', 'dose=subject', '--test_permutations', '29', '--seed', '3')
-result('varpart-dist',       'varpart', '--x', 'gut_dist.json', '--data', 'cohort.tsv', '--sets', 'who=two', 'who=three', 'when=day')
-result('gut-dbrda',          'dbrda', '--dm', 'gut_dist.json', '--data', 'cohort.tsv', '--formula', '~ three + day')
-result('vif',                'vif', '--ord', 'gut-dbrda.json')
+result('varpart-dist',       'varpart', '--x', 'gut_dist.moxi', '--data', 'cohort.tsv', '--sets', 'who=two', 'who=three', 'when=day')
+result('gut-dbrda',          'dbrda', '--dm', 'gut_dist.moxi', '--data', 'cohort.tsv', '--formula', '~ three + day')
+result('vif',                'vif', '--ord', 'gut-dbrda.moxi')
 
 
 #------------------------------------------------------------------------------
@@ -336,7 +337,7 @@ result('vif',                'vif', '--ord', 'gut-dbrda.json')
 result('gut-bray',      'bray',      '--counts', 'gut.tsv')
 result('gut-euclidean', 'euclidean', '--counts', 'gut.tsv')
 result('mantel_given',  'jaccard',   '--counts', 'gut.tsv')
-dt <- function (name, fn, ...) result(name, fn, '--dm', 'gut-bray.json', '--data', 'cohort.tsv', if (fn != 'bioenv') c('--permutations', '99'), ...)
+dt <- function (name, fn, ...) result(name, fn, '--dm', 'gut-bray.moxi', '--data', 'cohort.tsv', if (fn != 'bioenv') c('--permutations', '99'), ...)
 for (fn in c('permanova', 'anosim', 'mrpp', 'permdisp')) {
   dt(paste0(fn, '-groups'), fn, '--groups', 'two', '--seed', '4')
   dt(paste0(fn, '-pairs'),  fn, '--groups', 'three', '--pairwise', 'true', '--strata', 'block')
@@ -365,11 +366,11 @@ of_results <- function (name, fn, files, ...) {
   x <- do.call(fn, c(lapply(files, function (f) mieco:::cli_result_read(f, 'dm')$value), list(...)))
   mieco:::cli_result_write(x, list(
     mieco_call = 1, mieco_version = as.character(utils::packageVersion('mieco')), fn = fn,
-    inputs = lapply(files, function (f) list(file = f)), args = list(...) ), paste0(name, '.json'))
+    inputs = lapply(files, function (f) list(file = f)), args = list(...) ), paste0(name, '.moxi'))
 }
-two <- list(dm = 'gut-bray.json', y = 'gut-euclidean.json')
+two <- list(dm = 'gut-bray.moxi', y = 'gut-euclidean.moxi')
 of_results('mantel-dist',         'mantel',             two, method = 'spearman', permutations = 99L)
-of_results('mantel_partial-dist', 'mantel_partial',     c(two, given = 'mantel_given.json'), permutations = 99L, seed = 3L)
+of_results('mantel_partial-dist', 'mantel_partial',     c(two, given = 'mantel_given.moxi'), permutations = 99L, seed = 3L)
 of_results('correlogram-dist',    'mantel_correlogram', two, permutations = 99L)
 of_results('regression-dist',     'mantel_regression',  two, permutations = 99L)
 
@@ -382,24 +383,24 @@ for (fn in c('mpd_ses', 'mntd_ses')) {
   phylo(fn,                    fn, '--tree', 'tree.nwk')
   phylo(paste0(fn, '-swap'),   fn, '--tree', 'tree.nwk', '--null_model', 'independent_swap', '--n_swaps', '50', '--seed', '3')
 }
-phylo('mpd_ses-exact',      'mpd_ses',  '--taxa_dm', 'features.json', '--null_model', 'exact', '--weighted', 'true')
+phylo('mpd_ses-exact',      'mpd_ses',  '--taxa_dm', 'features.moxi', '--null_model', 'exact', '--weighted', 'true')
 phylo('beta_nti',           'beta_nti', '--tree', 'tree.nwk')
-phylo('beta_nti-pairs',     'beta_nti', '--taxa_dm', 'features.json', '--pairs', '7', '2', '--weighted', 'false', '--seed', '5')
+phylo('beta_nti-pairs',     'beta_nti', '--taxa_dm', 'features.moxi', '--pairs', '7', '2', '--weighted', 'false', '--seed', '5')
 phylo('raup_crick_bray',    'raup_crick_bray')
 phylo('raup_crick_null',    'raup_crick_null', '--pairs', '1', '4', '9')
 phylo('assembly_processes', 'assembly_processes', '--tree', 'tree.nwk', '--data', 'meta.tsv', '--groups', 'site', '--nti_threshold', '1')
 phylo('assembly_processes-split', 'assembly_processes', '--tree', 'tree.nwk', '--data', 'meta.tsv', '--split', 'site', '--rc_threshold', '0.5')
 phylo('icamp',              'icamp', '--tree', 'tree.nwk', '--data', 'meta.tsv', '--groups', 'site', '--max_distance', '1.5', '--min_bin_size', '2', '--index', 'ses_rc')
 result('phylo_signal',       'phylo_signal', '--counts', 'counts.tsv', '--tree', 'tree.nwk', '--data', 'meta.tsv', '--formula', '~ dose + day', '--n_classes', '3', '--permutations', '99')
-result('phylo_signal-split', 'phylo_signal', '--counts', 'counts.tsv', '--taxa_dm', 'features.json', '--data', 'meta.tsv', '--n_classes', 'auto', '--method', 'spearman', '--p_adjust', 'BH', '--split', 'site', '--permutations', '19')
-phylo('icamp-dm',           'icamp', '--taxa_dm', 'features.json', '--min_bin_size', '1', '--conf_threshold', '0.6')
+result('phylo_signal-split', 'phylo_signal', '--counts', 'counts.tsv', '--taxa_dm', 'features.moxi', '--data', 'meta.tsv', '--n_classes', 'auto', '--method', 'spearman', '--p_adjust', 'BH', '--split', 'site', '--permutations', '19')
+phylo('icamp-dm',           'icamp', '--taxa_dm', 'features.moxi', '--min_bin_size', '1', '--conf_threshold', '0.6')
 # (The command line has no functions whose result is a tree: test_trees.py.)
 tree <- read_tree(newick)
 tree$node.label <- c('root', paste0('n', 2:tree$Nnode))
 trees <- list(
   given = tree, midpoint = root_midpoint(tree), by_edge = root_midpoint(tree, edge_labels = TRUE), pruned = prune_tree(tree, c('OTU5', 'OTU1', 'OTU2')),
   kept = prune_tree(tree, 'OTU4', root = 'keep'), table = prune_tree(tree, m[, c(1, 6, 7)]) )
-for (nm in names(trees)) mieco:::cli_result_write(trees[[nm]], list(fn = 'prune_tree'), paste0('tree-', nm, '.json'))
+for (nm in names(trees)) mieco:::cli_result_write(trees[[nm]], list(fn = 'prune_tree'), paste0('tree-', nm, '.moxi'))
 
 
 #------------------------------------------------------------------------------
@@ -459,9 +460,9 @@ eco('hill_standardize-incidence',       'hill_standardize', '--n_bootstraps', '0
 # frames and lists.
 #------------------------------------------------------------------------------
 result('rarefy',     'rarefy',     '--counts', 'counts.tsv', '--depth', '50')
-result('pcoa',       'pcoa',       '--dm', 'bray.json', '--n_axes', '2')
-result('permanova',  'permanova',  '--dm', 'bray.json', '--formula', '~ site + day', '--data', 'meta.tsv', '--permutations', '99')
-result('alpha_test', 'alpha_test', '--x', 'shannon.json', '--test', 'kruskal', '--groups', 'site', '--data', 'meta.tsv')
+result('pcoa',       'pcoa',       '--dm', 'bray.moxi', '--n_axes', '2')
+result('permanova',  'permanova',  '--dm', 'bray.moxi', '--formula', '~ site + day', '--data', 'meta.tsv', '--permutations', '99')
+result('alpha_test', 'alpha_test', '--x', 'shannon.moxi', '--test', 'kruskal', '--groups', 'site', '--data', 'meta.tsv')
 result('da_test',    'da_test',    '--counts', 'counts.tsv', '--groups', 'site', '--data', 'meta.tsv', '--test', 'da_wilcoxon')
 
 # Their tables, for to_frame().
@@ -498,4 +499,4 @@ nodes <- list(
   call      = quote(f(x, n = 2)),
   attribute = structure(1.5, units = 'cm', extra = list(1L, 'b')) )
 attr(nodes$dist, 'call') <- NULL
-mieco:::cli_result_write(nodes, list(fn = 'nodes'), 'nodes.json')
+mieco:::cli_result_write(nodes, list(fn = 'nodes'), 'nodes.moxi')

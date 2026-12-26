@@ -24,11 +24,13 @@ class Result:
     properties are views of it. Two results are equal when their nodes are.
     """
 
-    __slots__ = ("node", "_head")
+    __slots__ = ("node", "_fn", "_file", "_call")
 
-    def __init__(self, node, head=None):
+    def __init__(self, node, fn=None, file=None, call=None):
         self.node = node
-        self._head = head or {}  # A result file's other members, as they were.
+        self._fn = fn
+        self._file = file  # The bytes of the result file that it is from,
+        self._call = call  # and the record of the call in it.
 
     # ------------------------------------------------ values
 
@@ -131,7 +133,14 @@ class Result:
     @property
     def fn(self):
         """The function that made it."""
-        return self._info_text("fn") or self._head.get("fn")
+        return self._info_text("fn") or self._fn or (self.call or {}).get("fn")
+
+    @property
+    def call(self):
+        """The record of the call, of a result from a file (``plans/cli.md``, "Call records"): a dict, or None."""
+        import json
+
+        return None if self._call is None else json.loads(self._call)
 
     @property
     def kind(self):
@@ -211,14 +220,17 @@ class Result:
         method = self.node.strings("method")
         return method[0] if method and len(method) == 1 and method[0] is not None else default
 
-    def save(self, path):
-        """Write it as a result file (JSON; gzipped when the name ends in ``.gz``).
+    def save(self, path, study=None):
+        """Write it as a result file, a moxi file; gzipped when the name ends in ``.gz``.
 
-        R's mieco and its command line read it, as they read their own.
+        R's mieco and its command line read it, as they read their own, and any program that
+        reads moxi files finds its matrices and tables in it. ``study``: the
+        :class:`mieco.Dataset` that it was made from, which then goes into the file. A result that
+        was read from a file is written as it was there.
         """
-        from ._file import write_result
+        from ._dataset import save_result
 
-        write_result(self, path)
+        save_result(self, path, study)
 
     # ------------------------------------------------ printing
 

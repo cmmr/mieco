@@ -1,8 +1,0 @@
-{"mieco_result":1,
-"mieco_version":"0.1.0",
-"fn":"berger",
-"kind":["alpha"],
-"title":"Berger-Parker Index",
-"methods":{"text":"Alpha diversity was measured by Berger-Parker Index (berger(); Berger & Parker 1970). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{"berger1970":"Berger, W. H., & Parker, F. L. (1970). Diversity of planktonic foraminifera in deep-sea sediments. Science, 168(3937), 1345-1347. https://doi.org/10.1126/science.168.3937.1345"}},
-"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"berger","inputs":{"counts":{"file":"counts.tsv","md5":"57b26128ed04007bf251a21acd22fe3d"}},"args":{}},
-"value":{"type":"double","class":["mieco"],"names":["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"],"values":[0.4270833333333333,0.4375,0.34558823529411764,0.6166666666666667,0.3212121212121212,0.41904761904761906,0.4125874125874126,0.33783783783783783],"attributes":{"method":{"type":"string","values":["berger"]},".mieco":{"type":"list","names":["fn","kind","title","history"],"values":[{"type":"string","values":["berger"]},{"type":"string","values":["alpha"]},{"type":"string","values":["Berger-Parker Index"]},{"type":"list","values":[{"type":"list","names":["fn","omitted"],"values":[{"type":"string","values":["berger"]},{"type":"string","values":["counts"]}]}]}]}}}}

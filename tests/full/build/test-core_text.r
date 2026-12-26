@@ -150,7 +150,7 @@ expect_error(core_text('.read_json', text = deep(1e5)), 'too deep', class = 'mie
 
 
 #------------------------------------------------------------------------------
-# The nodes of result files.
+# Result files.
 #------------------------------------------------------------------------------
 long <- c(seq(0, 1, length.out = 1501), NA, NaN, Inf, -Inf)
 f    <- ~ a + `b c`
@@ -164,31 +164,8 @@ xs <- list(
   c(0.1, 1/3, pi * 1e-300, 5e-324, 1.7976931348623157e308, 1e15, 123456789, -0.3, 2^53 + 2, 100, 0.1 + 0.2, -0, 1e-5, 123456.7),
   bray(ex_counts), shannon(ex_counts), normalize(ex_counts, 'percent') )
 for (i in seq_along(xs)) same_node(xs[[i]], i)
-
-for (value in c(
-  '{"values":[1]}', '1', '{"type":"tensor"}', '{"type":"double","dim":[2,2],"values":[1]}', '{"type":"double","names":["a"],"values":[1,2]}',
-  '{"type":1}', '{"type":"formula"}', '{"type":"double","values":["x"]}', '{"type":"double","values":{}}', '{"type":"integer","values":[1.5]}',
-  '{"type":"logical","values":[1]}', '{"type":"string","values":[1]}', '{"type":"double","base64":1}', '{"type":"double","dim":[-1],"values":[]}',
-  '{"type":"double","dim":[1],"dimnames":[],"values":[1]}', '{"type":"double","dim":[1],"dimnames":[["a","b"]],"values":[1]}',
-  '{"type":"double","dim":[1],"dimnames":[["a"]],"axes":[],"values":[1]}', '{"type":"double","values":[1],"attributes":1}',
-  '{"type":"double","values":[1],"attributes":{"dim":{"type":"string","values":["a"]}}}', '{"type":"list","values":[{"type":"double","values":[1]}],"row_names":2}',
-  '{"type":"double","values":[],"attributes":{".mieco":{"type":"null"}}}', '{"type":"double","values":[],"attributes":{".mieco":{"type":"list","names":["history"],"values":[{"type":"null"}]}}}',
-  paste0('{"type":"double","values":[],"attributes":{', paste0('"a', 1:1001, '":{"type":"null"}', collapse = ','), '}}') ))
-  expect_error(core_text('.read_result', text = paste0('{"mieco_result":1,"value":', value, '}')), 'The result file is damaged', class = 'mieco_input_error', info = value)
-sparse <- function (dim, names) paste0('{"mieco_result":1,"value":{"type":"list","class":["dgCMatrix"],"names":["i","p","x","Dim","Dimnames"],"values":[{"type":"integer","values":[0]},',
-  '{"type":"integer","values":[0,1]},{"type":"double","values":[5]},{"type":"integer","values":', dim, '},{"type":"list","values":[', names, ',{"type":"null"}]}]}}')
-expect_error(core_text('.read_result', text = sparse('[2147483647,1]', '{"type":"null"}')), 'names don\'t fit its size', class = 'mieco_input_error')
-if (requireNamespace('Matrix', quietly = TRUE)) expect_identical(core_text('.read_result', text = sparse('[2,1]', '{"type":"string","values":["a","b"]}'))$value@Dimnames[[1L]], c('a', 'b'))
-for (b in c('', 'AAA', 'AA*A', 'AAAA'))
-  expect_error(core_text('.read_result', text = paste0('{"mieco_result":1,"value":{"type":"double","base64":"', b, '"}}')), 'does not hold doubles', class = 'mieco_input_error', info = b)
-expect_error(core_text('.read_result', text = '{"mieco_result":1}'), 'it has no value')
-expect_error(core_text('.read_result', text = '{"a":1}'), 'not a result file', class = 'mieco_input_error')
-expect_error(core_text('.read_result', text = '[1]'), 'not a result file', class = 'mieco_input_error')
-expect_error(core_text('.read_result', text = '{"mieco_result":1.5,"value":1}'), 'has version 1.5', class = 'mieco_input_error')
-expect_error(core_text('.read_result', text = '{"mieco_result":"1","value":1}'), 'has version ?', fixed = TRUE)
-x <- core_text('.read_result', text = '{"mieco_result":1,"value":{"type":"null"},"call":{"fn":["bray"]}}')
-expect_identical(x, list(value = NULL, call = '{"fn":["bray"]}'))
-expect_null(core_text('.read_result', text = '{"mieco_result":1,"value":{"type":"null"},"call":3}')$call)
+expect_identical(core_text('.read_result', file = system.file('extdata', 'example.moxi', package = 'mieco'), arg = 'x', label = '`x`'), list(is_result = FALSE, value = NULL, call = NULL, alone = FALSE))
+# (Those that are damaged: src/core/tests/test_core.c, which can make them.)
 
 
 #------------------------------------------------------------------------------

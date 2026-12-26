@@ -346,6 +346,7 @@ OBJECTS = \
   core/moxi_biom_lib.o \
   core/moxi_lib.o \
   core/moxi_read.o \
+  core/moxi_result.o \
   core/moxi_write.o \
   core/moxi_zstd.o \
   core/mrpp.o \
@@ -393,7 +394,6 @@ OBJECTS = \
   core/rarefy.o \
   core/read_tree.o \
   core/replace_zeros.o \
-  core/result_file.o \
   core/rng_binomial.o \
   core/root_midpoint.o \
   core/root_min.o \

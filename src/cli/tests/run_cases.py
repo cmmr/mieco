@@ -71,7 +71,7 @@ def bare(lines):
         if x.startswith("Plots (--plot.type)"):
             if out[-1:] == [""]:
                 out.pop()
-        elif not x.startswith('"methods":'):
+        else:
             out.append(x)
     for k, x in enumerate(out):
         if x.startswith("What to write ("):
@@ -104,6 +104,8 @@ def test_cases(folder):
     with open(os.path.join(HERE, "cases.json"), encoding="utf-8") as f:
         text = f.read()
     version = run(folder, ["--version"])[1].decode().strip().replace("mieco ", "")
+    # (The bytes of a moxi file have the version too, where it can't be replaced.)
+    same_version = json.loads(text).get("version") == version
     doc = json.loads(text.replace("@VERSION@", version))
     for name, lines in doc["files"].items():
         with open(os.path.join(folder, name), "wb") as f:
@@ -122,7 +124,7 @@ def test_cases(folder):
             data = content(path)
             got = lines_of(data) + ([] if b"\0" in data else ["end"])
             want = case.get("files", {}).get(name)
-            if not EXACT and b"\0" in data and want is not None:
+            if not (EXACT and same_version) and b"\0" in data and want is not None:
                 # (Compressed: a last digit that differs changes all of it.)
                 want = got if data[:5] == base64.b64decode(want[0][7:])[:5] else want
             check(want is not None and same_lines(got, want), what, name + ":", got, "should be", want)
@@ -183,11 +185,12 @@ def test_own(folder):
             f.write(data)
         got = run(folder, ["euclidean", "--counts", "big.dat"])
         check(got[:2] == want[:2], "a gzipped table: " + what, got[2])
-    status, out, said = run(folder, ["euclidean", "--counts", "big.dat", "--out", "new.gz", "--result", "newr.json.gz"])
+    status, out, said = run(folder, ["euclidean", "--counts", "big.dat", "--out", "new.gz", "--result", "newr.moxi.gz"])
     check(status == 0 and content(os.path.join(folder, "new.gz")) == want[1], "a gzipped file, written", said)
-    doc = json.loads(content(os.path.join(folder, "newr.json.gz")))
-    check(len(doc["value"]["base64"]) == 4 * ((300 * 299 // 2 * 8 + 2) // 3), "a gzipped result file")
-    again = run(folder, ["mpd", "--counts", "same.tsv", "--taxa_dm", "newr.json.gz"])
+    check(content(os.path.join(folder, "newr.moxi.gz"))[:5] == b"\x89MOXI", "a gzipped result file")
+    status, out, said = run(folder, ["euclidean", "--counts", "newr.moxi.gz"])   # (The study in it.)
+    check(status == 0 and out == want[1], "the study in a gzipped result file", said)
+    again = run(folder, ["mpd", "--counts", "same.tsv", "--taxa_dm", "newr.moxi.gz"])
     check(again[0] == 2 and "no file" in again[2], "a missing file", again[2])
     check(os.path.getsize(os.path.join(folder, "new.gz")) < len(want[1]) / 2, "a gzipped file is smaller")
 
@@ -199,7 +202,6 @@ def test_bad_files(folder):
     table = b"#OTU ID\tS1\tS2\nF1\t1\t2\nF2\t3\t0\n"
     tree = b"((F1:1,F2:2):0.5,F3:1);\n"
     packed = gzip.compress(table)
-    node = b'{"mieco_result":1,"value":'
     files = {
         "a NUL": table[:20] + b"\0" + table[20:], "only NULs": b"\0" * 1000, "Latin-1": table.replace(b"F1", b"F\xe9"), "UTF-16": table.decode().encode("utf-16"),
         "half a letter": b"id\tS1\nF\xe4\xb8", "nothing": b"", "one line's end": b"\n", "tabs": b"\t\t\t\n\t\t\t\n", "a quote": b'"\t"\n"\t"\n',
@@ -208,14 +210,7 @@ def test_bad_files(folder):
         "gzip, cut short": packed[:-9], "gzip, no data": packed[:10], "gzip, one byte": b"\x1f", "gzip, its magic": b"\x1f\x8b", "gzip, a wrong checksum": packed[:-8] + b"abcd" + packed[-4:],
         "gzip, a wrong length": packed[:-1] + b"\x7f", "gzip, bad data": packed[:12] + b"\xff" * 20 + packed[32:], "gzip, a header without an end": b"\x1f\x8b\x08\x08" + bytes(6) + b"x" * 100,
         "bzip2": b"BZh91AY&SY" + bytes(40), "xz": b"\xfd7zXZ\0" + bytes(40),
-        "JSON, open": b'{"a":' * 100000, "JSON, deep": b'{"a":' + b"[" * 200000 + b"]" * 200000 + b"}", "JSON, cut short": node, "JSON, a word": node + b"nul}", "JSON, no node": node + b"3}",
-        "JSON, half a pair": node + b'{"type":"\\ud800"}}', "JSON, a table too large": node + b'{"type":"double","dim":[65536,65536],"values":[1]}}',
-        "JSON, rows too many": node + b'{"type":"list","row_names":2147483647,"values":[{"type":"double","values":[1]}]}}',
-        "JSON, a sparse table too large": node + b'{"type":"list","class":["dgCMatrix"],"names":["i","p","x","Dim"],"values":[{"type":"integer","values":[0]},{"type":"integer","values":[0,1]},'
-                                          b'{"type":"double","values":[1]},{"type":"integer","values":[2147483647,1]}]}}',
-        "JSON, a tree with odd numbers": node + b'{"type":"list","class":["phylo"],"names":["edge","Nnode","tip.label","edge.length"],"values":[{"type":"integer","dim":[4,2],"values":[null,4,5,5,5,3,1,2]},'
-                                         b'{"type":"integer","values":[2147483647]},{"type":"string","values":["F1","F2","F3"]},{"type":"double","values":[1,2,3,4]}]}}',
-        "JSON, nodes deep": node + b'{"type":"list","values":[' * 400 + b"]}" * 400 + b"}",
+        "JSON, open": b'{"a":' * 100000, "JSON, deep": b'{"a":' + b"[" * 200000 + b"]" * 200000 + b"}", "JSON, cut short": b'{"a":', "JSON, half a pair": b'{"a":"\\ud800"}',
         "BIOM, no table": b'{"a": 1}', "BIOM, a shape that lies": b'{"matrix_type": "sparse", "matrix_element_type": "int", "shape": [4000000000, 1], "rows": [], "columns": [], "data": []}',
         "BIOM, a cell outside": b'{"matrix_type": "sparse", "matrix_element_type": "int", "shape": [1, 1], "rows": [{"id": "a", "metadata": null}], "columns": [{"id": "b", "metadata": null}], "data": [[0, 7, 1]]}',
         "BIOM, a name twice": b"#OTU ID\tS1\tS1\nF1\t1\t2\n", "BIOM, text": b"#OTU ID\tS1\nF1\tx\n", "BIOM, HDF5": b"\x89HDF\r\n\x1a\n" + bytes(100),

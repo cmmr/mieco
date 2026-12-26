@@ -12,8 +12,8 @@ limits and help come from `mieco_schema()`
 once it is in the schema.
 
 The code: `R/cli.r` (words to a job, call records), `R/cli_run.r` (running
-one), `R/cli_files.r` (every file but JSON's text), `R/cli_json.r` (JSON and
-nodes), `R/cli_help.r`, and the launcher `exec/mieco` (`exec/mieco.cmd` on
+one), `R/cli_files.r` (every file but JSON's text), `R/cli_json.r`
+(JSON), `R/cli_help.r`, and the launcher `exec/mieco` (`exec/mieco.cmd` on
 Windows). The tests: `test-cli.r` of both tiers, with
 `tests/full/cli_probes.r`.
 
@@ -77,7 +77,7 @@ own message.
 | `model`, `formula` | the formula, as text. Names that aren't R's need backticks | ``--formula "~ `Body Site` + (1 | subject)"`` |
 | `column_sets` | `name=column`, repeated for more columns; or `name=~formula` | `--sets env=ph env=temp space="~ x + y"` |
 | `list` (of values) | `name=value`; values of no declared type are numbers, true or false, or text. Without names, one vector | `--n_features taxa=5 taxa=5 genes=20` |
-| `counts`, `metadata`, `dist`, `tree`, `result`, `ordination`, `alpha`, `table`, `object` | a file | `--dm bray.json` |
+| `counts`, `metadata`, `dist`, `tree`, `result`, `ordination`, `alpha`, `table`, `object` | a file | `--dm bray.moxi` |
 | `list` (of tables), or several files for one argument | `name=file` | `--counts taxa=t.tsv genes=g.tsv` |
 
 - **`NULL`** is `--null <argument ...>`, a flag of its own, because any word
@@ -157,7 +157,7 @@ None of these is a status that nf-core retries (130 to 145, 104).
 
 **What a file is comes from its first bytes,** never its name: Galaxy calls
 every file `.dat`. The moxi signature: moxi. `{`, or a header that begins with
-`#OTU ID` or `#OTUID`: a BIOM table (but `{"mieco_result"`: a result file). `(` or
+`#OTU ID` or `#OTUID`: a BIOM table. `(` or
 `[`: Newick. Anything else: a table. A gzipped file is opened first.
 
 ### Tables of text
@@ -359,78 +359,43 @@ doubles, which macOS on Arm lacks: `R/cli_json.r` reads through
 
 ## Result files
 
-`--result` writes JSON (RFC 8259, UTF-8), one member of the top object per
-line, without other white space:
+`--result` writes a [moxi](https://github.com/cmmr/moxi) file, which any reader of the
+format opens, and from which mieco makes the same object again. In it are
 
-```
-{"mieco_result":1,
-"mieco_version":"0.1.0",
-"fn":"bray",
-"kind":["dist"],
-"title":"Bray-Curtis Dissimilarity",
-"plots":["heatmap"],
-"norm":["rarefy"],
-"methods":{"text":"...","references":{"bray1957":"Bray, J. R., ..."}},
-"call":{...},
-"value":{...}}
-```
+- the study that the command was given: its counts, metadata and tree, or all of the
+  file that it was given;
+- the result as the format's own matrices, tables and trees, with their names, methods
+  and what they were computed from;
+- a row in the history: mieco, its version, the function and its arguments;
+- in attributes `mieco:...`, the call record (below), what the result is (`fn`, `kind`,
+  `title`, `plots`, `norm`), the methods paragraph, and what of the R object has no
+  place in the format.
 
-- `mieco_result` is the version of the format. A reader refuses a later one.
-- `fn`, `kind`, `title`, `plots` and `norm` are the result's `.mieco`
-  fields, as plain values; `methods` is `methods_text()`. Those that a result
-  hasn't are left out. They repeat what `value` holds, for programs that
-  need no more; what rebuilds the result is `value` alone.
-- `call` is the call record (below).
+[core_moxi.md](core_moxi.md), section 4, has the layout.
 
-### Nodes
+**An argument takes the result when it is of a kind that the argument takes, and else
+the study in the file.** `--dm bray.moxi` is the distances; `--data bray.moxi` the metadata
+that the command had, and `--counts bray.moxi` its counts; `--counts rarefied.moxi` is the
+rarefied table. `--counts rarefied.moxi::counts` names a matrix, which is always read as
+one of the study's. Where a file has a result and no counts, as one that Python wrote
+without its study, `--counts` takes the result, whatever it is.
 
-`value` is the R object without loss, as a tree of nodes. A node is an
-object, whose members are in this order when they are there:
+- The result is written to the last bit, `NA`, `NaN`, its attributes and its `.mieco`
+  record included. A formula's environment is R's own, and is not kept.
+- A function, an environment, a complex or raw vector, or an S4 object other than a
+  sparse table can't be kept: status 3. Of all the results of the probes, only
+  `ord_surface()`'s has one, mgcv's model, and `--keep_gam false` leaves it out.
+- With a name ending in `.gz` it is gzipped, though moxi compresses already. It can't
+  go to the standard output: `--result -` is an error.
+- The same command gives the same bytes when `SOURCE_DATE_EPOCH` is set (seconds since
+  1970, for the time in the history and the file's own), but for the methods
+  paragraph, which only the program on R writes.
 
-| Member | |
-|:-------|:-|
-| `type` | `null`, `logical`, `integer`, `double`, `string`, `list`, `formula` or `language` |
-| `class` | R's class attribute, an array |
-| `names` | the names of the values |
-| `row_names` | of a data frame (a `list` of columns): an array of names, or the number of rows |
-| `levels` | of a factor, whose values are `integer`, from 1 |
-| `dim`, `dimnames`, `axes` | of a matrix: its size; the names of its rows and columns, each an array or null; the names of these two |
-| `values` | an array: of nodes for a `list`, else of values. A matrix is column by column |
-| `base64` | in place of `values`: a vector of doubles as little-endian IEEE 754 bytes |
-| `text` | in place of `values`: a `formula` or a call (`language`), as R writes it |
-| `attributes` | every other attribute, an object of nodes, `.mieco` among them |
+2,000 samples, 1,999,000 distances: 12.6 MB (16.0 in memory), written in 0.4 s and read
+in 0.25; 13.0 MB with their counts of 300 features.
 
-- A missing value is `null`. `"NaN"`, `"Inf"` and `"-Inf"` are strings among
-  numbers. In `base64`, R's `NA` is the NaN whose low 32 bits are 1954.
-- **`base64` when a vector has more than 1,000 doubles and one of them is not
-  a whole number;** else `values`.
-- A distance matrix (class `dist`) is the lower triangle, column by column:
-  (2,1), (3,1), ..., (n,1), (3,2), ...; `attributes` has `Size` and `Labels`.
-- A formula's environment is R's own, and is not kept.
-- A function, an environment, a complex or raw vector, or an S4 object has
-  no node: status 3. Of all the results of the probes, only `ord_surface()`'s
-  has one, mgcv's model, and `--keep_gam false` leaves it out.
-
-Reading it takes about 30 lines in Python, with `json`, `base64` and
-`struct`.
-
-**Why this, and what was rejected.** 2,000 samples (1,999,000 distances):
-
-| | Size | Write, read in R | |
-|:--|:--|:--|:--|
-| JSON with base64 | 21.3 MB (15.0 MB as `.gz`) | 0.8 s, 0.8 s | chosen |
-| JSON with decimal numbers | 37.7 MB | 9 s, 8 s | kept for short vectors, which people read |
-| the square table | 75.4 MB | 25 s | `--part matrix`, for programs that want it |
-| `.rds` | 14.2 MB | | |
-
-- **`.rds`** is lossless and the smallest, but only R reads it.
-- **HDF5, Parquet, NetCDF, Arrow**: libraries, which mieco must not need.
-- **A folder, or a zip, of small files** (NumPy's arrays, a table each): a
-  workflow passes files on one by one, and base R writes no zip.
-- **A binary format of our own**, or moxi: moxi has no place for a result's
-  attributes. It stays the format for data.
-- **`as.data.frame()`'s tables inside the file too**: they would double it,
-  and `--out` and `--part` write them.
+**Until 2026-12-26 these were JSON files**, with the object as a tree of nodes and long
+vectors in base64: 21.3 MB for the same distances. Those files aren't read any more.
 
 
 ## Call records
@@ -444,7 +409,7 @@ What `--call` writes, and every result file holds as `call`:
   "fn": "permanova",
   "inputs": {
     "dm": {
-      "file": "bray.json",
+      "file": "bray.moxi",
       "md5": "183857d5c93d142550b2ee1c41e71a71",
       "call": {
         "mieco_call": 1, "mieco_version": "0.1.0", "fn": "bray",
@@ -475,7 +440,7 @@ What `--call` writes, and every result file holds as `call`:
 - Both are in the order of the function's arguments. `--cpus`, the output
   files and `--plot`'s flags aren't recorded: they don't change the result.
 - It is written with two spaces of indentation and arrays of values on one
-  line; inside a result file, without white space.
+  line; inside a result file, as text without white space.
 
 **`mieco run <file>`** takes a record, or a result file for the record in
 it. Flags replace what it says: `mieco run call.json --counts other.tsv`. A
@@ -501,7 +466,7 @@ a result file has both.
   the kind of result: `--plot.groups site --plot.ellipses conf`. Its
   columns are the call's `--data`, unless `--plot.data` gives another file.
 - A result file is drawn later, any number of times, by the `plot_*`
-  functions: `mieco plot_scatter --x ord.json --groups site --data meta.tsv
+  functions: `mieco plot_scatter --x ord.moxi --groups site --data meta.tsv
   --plot fig.svg`. There the figure's arguments are flags of their own.
 - A figure's bytes are not part of the contract; its content is that of R's
   plot.
@@ -598,10 +563,8 @@ for it. These can't be given in full:
   `feature_volatility()` need the schema to say where its `...` goes
   (`to = 'random_forest'`).
 - **Sparse input.** Tables of text and moxi files are read as dense tables.
-- **More than 2 GB of JSON.** R's strings end there, at about 20,000
-  samples of distances. A native reader has no such limit.
 - **Speed of tables.** Writing a number takes R about 6 µs: 2,000 samples' square
-  table takes half a minute, the same result as JSON a few seconds.
+  table takes half a minute, the same result as a moxi file less than a second.
 - **`mieco predict`**: a model (`random_forest()`, `coda_lasso()`, ...) is
   written and read back whole, but nothing applies it to new samples, since
   `predict()` is not in the schema.
@@ -632,9 +595,7 @@ For the owner, each with a recommendation. The code does what is recommended.
    Extensions" has it for scripts, and R sets their mode on installing.
 7. **MD5 for the inputs of a record?** It says that a file is the same, not
    that nobody forged it. *MD5*: base R has SHA-256 only since 4.5.
-8. **The threshold of base64, 1,000 doubles.** *Keep it*: a result that
-   people open is then readable, and the size of large ones is that of
-   base64.
-9. **Is the format of result files frozen at version 1 with the first
-   release?** *Yes*: new members may be added under the same version, and a
-   reader ignores those it doesn't know; any other change is version 2.
+8. **Closed (2026-12-26): the threshold of base64.** Result files are moxi files.
+9. **Is mieco's part of a result file frozen with the first release?** (It is version 2;
+   version 1 was JSON.) *Yes*: new attributes may be added under the same version, and
+   a reader ignores those it doesn't know; any other change is version 3.

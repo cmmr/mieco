@@ -76,9 +76,12 @@ local({
 # Nodes: an R object in a result file comes back as it was.
 #------------------------------------------------------------------------------
 node_trip <- function (x) {
-  txt <- character(0)
-  node_write(x, function (...) txt <<- c(txt, paste0(..., collapse = '')))
-  node_read(json_parse(paste(txt, collapse = '')))
+  file <- tempfile(fileext = '.moxi')
+  on.exit(unlink(file))
+  cli_result_write(x, list(mieco_call = 1, fn = 'none'), file)
+  r <- cli_result_read(file, 'x')
+  expect_identical(r$call, list(mieco_call = 1, fn = 'none'))
+  r$value
 }
 local({
   f <- ~ a + `b c`
@@ -93,17 +96,20 @@ local({
     data.frame(x = 1:3)[2, , drop = FALSE], data.frame(row.names = 'r', x = 1), data.frame(), list(a = NULL, b = list(1, 'z')),
     structure(1:2, note = list(k = 'v')), f, quote(g(x, 'a  b')), quote(x), long, whole, long[1:1001], long[1:1002] )
   for (i in seq_along(xs)) expect_identical(node_trip(xs[[i]]), xs[[i]], info = i)
-  # NA and NaN are told apart in base64 too.
+  # NA and NaN are told apart, and a zero keeps its sign.
   expect_identical(is.nan(node_trip(long)[1502:1503]), c(FALSE, TRUE))
-  expect_true(grepl('1.5', paste(utils::capture.output(node_write(1.5, cat)), collapse = ''), fixed = TRUE))
-
-  if (requireNamespace('Matrix', quietly = TRUE))
-    expect_error(node_trip(Matrix::Matrix(c(0, 0, 1, 0), 2, sparse = TRUE)), 'of type "S4"', class = 'mieco_cli_unsupported')
+  expect_identical(1 / node_trip(c(0, -0)), c(Inf, -Inf))
   for (x in list(sum, globalenv(), expression(a), 1i)) expect_error(node_trip(x), 'A result file can\'t hold', class = 'mieco_cli_unsupported')
-  hurt <- c('{"values":[1]}', '1', '{"type":"tensor"}', '{"type":"formula","text":"~ ("}', '{"type":"double","dim":[2,2],"values":[1]}',
-            '{"type":"double","names":["a"],"values":[1,2]}')
-  for (b in hurt) expect_error(node_read(json_parse(b)), 'The result file is damaged', class = 'mieco_input_error', info = b)
-  for (b in c('', 'AAA', 'AA*A', 'AAAA')) expect_error(doubles_base64(b), 'does not hold doubles', class = 'mieco_input_error')
+
+  # What is no result, or is damaged.
+  dir <- tempfile('nodes')
+  dir.create(dir)
+  on.exit(unlink(dir, recursive = TRUE))
+  file <- function (name, bytes) { path <- file.path(dir, name); writeBin(bytes, path); path }
+  cli_result_write(1:3, list(fn = 'none'), good <- file.path(dir, 'good.moxi'))
+  bytes <- readBin(good, 'raw', file.size(good))
+  expect_error(cli_result_read(file('cut.moxi', bytes[1:900]), 'x'), 'moxi file', class = 'mieco_input_error')
+  expect_null(cli_result_read(system.file('extdata', 'example.moxi', package = 'mieco'), 'x'))
 })
 
 
@@ -349,9 +355,9 @@ for (fn in c('shannon', 'faith', 'alpha_div', 'unweighted_unifrac', 'beta_div', 
              'alpha_kruskal', 'alpha_lm', 'da_wilcoxon', 'da_test', 'corncob', 'ancombc_global', 'rarefy', 'normalize', 'assoc_network',
              'random_forest', 'varpart', 'diablo', 'da_sensitivity', 'envfit', 'structural_zeros', 'root_midpoint', 'count_rollup', 'size_factors', 'log_ratio_features', 'list_methods')) {
   cl <- if (is.null(CLI_PROBES[[fn]])) SCHEMA_PROBES[[fn]] else CLI_PROBES[[fn]]
-  r  <- cli_try(cli_command(fn, cl, fx, '.'), '--result', 'probe.json', '--out', 'probe.tsv')
+  r  <- cli_try(cli_command(fn, cl, fx, '.'), '--result', 'probe.moxi', '--out', 'probe.tsv')
   expect_identical(r$status, 0L, info = paste(c(fn, r$said), collapse = ' '))
-  expect_identical(cli_plain(cli_result_read('probe.json', 'x')$value), cli_plain(suppressWarnings(suppressMessages(eval(cl, fx)))), info = fn)
+  expect_identical(cli_plain(cli_result_read('probe.moxi', 'x')$value), cli_plain(suppressWarnings(suppressMessages(eval(cl, fx)))), info = fn)
   expect_true(length(readLines('probe.tsv')) > 0L, info = fn)
 }
 
@@ -360,20 +366,18 @@ for (fn in c('shannon', 'faith', 'alpha_div', 'unweighted_unifrac', 'beta_div', 
 # From a table to a figure, and back.
 #------------------------------------------------------------------------------
 local({
-  runs('bray', '--counts', 'counts.tsv', '--result', 'bray.json', '--part', 'matrix', 'bray.tsv', '--out', 'pairs.tsv')
+  runs('bray', '--counts', 'counts.tsv', '--result', 'bray.moxi', '--part', 'matrix', 'bray.tsv', '--out', 'pairs.tsv')
   dm <- bray(fx$counts)
-  rf <- cli_result_read('bray.json', 'x')
+  rf <- cli_result_read('bray.moxi', 'x')
   expect_identical(rf$value, dm)  # `.mieco` too
   expect_identical(rf$call$inputs$counts$file, 'counts.tsv')
-  doc <- json_parse(cli_text('bray.json', 'x'))
-  expect_identical(doc[c('fn', 'kind', 'title', 'plots')], list(fn = 'bray', kind = 'dist', title = 'Bray-Curtis Dissimilarity', plots = 'heatmap'))
-  expect_identical(doc$methods$text, methods_text(dm)[['text']])
-  expect_identical(names(doc$methods$references), 'bray1957')
+  # It is a study too: the table that the call was given.
+  expect_identical(moxi_part(read_moxi('bray.moxi'), 'counts'), fx$counts + 0L)
 
   # Distances as a result, a square table or pairs give the same test.
   test <- permanova(dm, 'grp', fx$meta, permutations = 99)
   want <- sub('\n$', '', cli_table_text(as.data.frame(test)))
-  for (f in c('bray.json', 'bray.tsv', 'pairs.tsv'))
+  for (f in c('bray.moxi', 'bray.tsv', 'pairs.tsv'))
     expect_identical(runs('permanova', '--dm', f, '--groups', 'grp', '--data', 'meta.tsv', '--permutations', '99')$out, want, info = f)
 
   # Ordination, its parts and its figure, with the call's own metadata.
@@ -381,26 +385,26 @@ local({
   # load: GitHub's macOS is, having no XQuartz. pdf is always there.)
   cairo <- cli_cairo()
   fig   <- if (cairo) 'ord.svg' else 'ord.pdf'
-  runs('dbrda', '--dm', 'bray.json', '--groups', 'g3', '--data', 'meta.tsv', '--n_axes', '2', '--result', 'ord.json.gz',
+  runs('dbrda', '--dm', 'bray.moxi', '--groups', 'g3', '--data', 'meta.tsv', '--n_axes', '2', '--result', 'ord.moxi.gz',
        '--part', 'axes', 'axes.tsv', '--plot', fig, '--plot.groups', 'grp', '--plot.main', 'A title', '--plot.width', '5', '--cpus', '1')
-  expect_identical(readBin('ord.json.gz', 'raw', 2), as.raw(c(0x1f, 0x8b)))
+  expect_identical(readBin('ord.moxi.gz', 'raw', 2), as.raw(c(0x1f, 0x8b)))
   if (cairo) expect_true(any(grepl('<svg', readLines('ord.svg', 5), fixed = TRUE)))
   else       expect_identical(readBin('ord.pdf', 'raw', 4), charToRaw('%PDF'))
   # (Read by R, whose reading of a decimal number is off by a bit where
   # there is no long double: macOS on Arm. The file's numbers are exact.)
   expect_equal(utils::read.delim('axes.tsv')$eigenvalue, as.data.frame(dbrda(dm, 'g3', fx$meta, n_axes = 2), part = 'axes')$eigenvalue, tolerance = 1e-14)
   if (cairo) {
-    runs('plot_scatter', '--x', 'ord.json.gz', '--groups', 'grp', '--data', 'meta.tsv', '--plot', 'dat', '--plot.format', 'png', '--plot.dpi', '50')
+    runs('plot_scatter', '--x', 'ord.moxi.gz', '--groups', 'grp', '--data', 'meta.tsv', '--plot', 'dat', '--plot.format', 'png', '--plot.dpi', '50')
     expect_identical(readBin('dat', 'raw', 4)[2:4], charToRaw('PNG'))
   }
-  runs('plot_heatmap', '--x', 'bray.json', '--plot', 'h.pdf')
+  runs('plot_heatmap', '--x', 'bray.moxi', '--plot', 'h.pdf')
   expect_identical(readBin('h.pdf', 'raw', 4), charToRaw('%PDF'))
   runs('coda_dendrogram', '--counts', 'counts.tsv', '--plot', 'd.pdf', '--out', 'd.tsv')
 
   # Alpha diversity, as a table and as a result, to a test.
-  runs('shannon', '--counts', 'counts.tsv', '--out', 'sh.tsv', '--result', 'sh.json')
+  runs('shannon', '--counts', 'counts.tsv', '--out', 'sh.tsv', '--result', 'sh.moxi')
   want <- sub('\n$', '', cli_table_text(as.data.frame(alpha_test(shannon(fx$counts), 'kruskal', 'g3', fx$meta))))
-  expect_identical(runs('alpha_test', '--x', 'sh.json', '--test', 'kruskal', '--groups', 'g3', '--data', 'meta.tsv')$out, want)
+  expect_identical(runs('alpha_test', '--x', 'sh.moxi', '--test', 'kruskal', '--groups', 'g3', '--data', 'meta.tsv')$out, want)
   r <- runs('alpha_test', '--x', 'sh.tsv', '--test', 'kruskal', '--groups', 'g3', '--data', 'meta.tsv')
   expect_identical(r$out, want)
 
@@ -428,27 +432,27 @@ local({
   tsv(t(mieco::ex_counts), 'ec.tsv')
   runs('faith', '--counts', 'ec.tsv', '--tree', 'u.nwk', '--tree.underscores')
   runs('plot_tree', '--tree', 'u.nwk', '--values', 'ec.tsv::Nose', '--plot', 'tr.pdf')
-  runs('pcoa', '--dm', 'bray.json', '--out', 'pcoa.tsv')
+  runs('pcoa', '--dm', 'bray.moxi', '--out', 'pcoa.tsv')
   expect_identical(runs('envfit', '--ord', 'pcoa.tsv', '--formula', '~ x', '--data', 'meta.tsv')$out,
                    sub('\n$', '', cli_table_text(as.data.frame(envfit(pcoa(dm), formula = ~ x, data = fx$meta)))))
   runs('plot_composition', '--counts', 'counts.tsv', '--plot', 'c.pdf', '--out', 'c.tsv')
 
   # What a function says is on the standard error, as are its warnings.
   put('na.tsv', 'id\tg\th', paste0('S', 1:20, '\t', rep(c('a', 'b'), 10), '\t', c('NA', rep(c('u', 'v'), c(9, 10)))))
-  r <- runs('permanova', '--dm', 'bray.json', '--groups', 'h', '--data', 'na.tsv', '--permutations', '9')
+  r <- runs('permanova', '--dm', 'bray.moxi', '--groups', 'h', '--data', 'na.tsv', '--permutations', '9')
   said(r, 'mieco: warning: 1 sample')
-  r <- runs('permanova', '--dm', 'bray.json', '--groups', 'h', '--data', 'na.tsv', '--permutations', '9', '--messages', 'json')
+  r <- runs('permanova', '--dm', 'bray.moxi', '--groups', 'h', '--data', 'na.tsv', '--permutations', '9', '--messages', 'json')
   w <- json_parse(r$said)
   expect_identical(w[c('level', 'samples', 'columns')], list(level = 'warning', samples = 'S1', columns = 'h'))
   expect_true('mieco_na_dropped' %in% w$class)
-  said(runs('tsne', '--dm', 'bray.json', '--max_iters', '20'), 'mieco: note: perplexity')
+  said(runs('tsne', '--dm', 'bray.moxi', '--max_iters', '20'), 'mieco: note: perplexity')
 
   # Values per sample from a file, columns for an R object, a NULL.
   tsv(data.frame(row.names = rownames(fx$counts), v = fx$meta$grp), 'g.tsv')
-  expect_identical(runs('permanova', '--dm', 'bray.json', '--groups', '@g.tsv', '--permutations', '99')$out,
-                   runs('permanova', '--dm', 'bray.json', '--groups', '@g.tsv::v', '--data', 'meta.tsv', '--permutations', '99')$out)
+  expect_identical(runs('permanova', '--dm', 'bray.moxi', '--groups', '@g.tsv', '--permutations', '99')$out,
+                   runs('permanova', '--dm', 'bray.moxi', '--groups', '@g.tsv::v', '--data', 'meta.tsv', '--permutations', '99')$out)
   runs('moran_i', '--x', 'x', '--space', 'x', 'day', '--data', 'meta.tsv', '--permutations', '9')
-  runs('alpha_lm', '--x', 'sh.json', '--formula', '~ grp * x', '--term', 'grp', '--pairwise', '--at', 'x=0.5', '--data', 'meta.tsv')
+  runs('alpha_lm', '--x', 'sh.moxi', '--formula', '~ grp * x', '--term', 'grp', '--pairwise', '--at', 'x=0.5', '--data', 'meta.tsv')
   runs('rarefy', '--counts', 'counts.tsv', '--depth', '30', '--call', 'rare.json')
   expect_identical(runs('run', 'rare.json', '--null', 'depth')$out, runs('rarefy', '--counts', 'counts.tsv')$out)
   runs('coda_dendrogram', '--counts', 'counts.tsv', '--null', 'legend', '--plot', 'd.pdf')
@@ -471,10 +475,10 @@ local({
     x <- suppressMessages(eval(SCHEMA_PROBES[[fn]], fx))
     m <- as.matrix(mieco_plain(x))
     for (side in CLI_SIDES) {
-      r <- runs(cli_command(fn, SCHEMA_PROBES[[fn]], fx, '.', side), '--result', 'back.json', '--out', '-')$out
+      r <- runs(cli_command(fn, SCHEMA_PROBES[[fn]], fx, '.', side), '--result', 'back.moxi', '--out', '-')$out
       expect_identical(r, text(if (side == 'rows') id_frame(m, 'sample') else id_frame(t(m), 'feature')), info = paste(fn, side))
       # In a result file the samples are in rows, whatever the table.
-      expect_identical(cli_plain(cli_result_read('back.json', 'x')$value), cli_plain(x), info = paste(fn, side))
+      expect_identical(cli_plain(cli_result_read('back.moxi', 'x')$value), cli_plain(x), info = paste(fn, side))
     }
   }
   expect_identical(runs('normalize', '--norm', 'percent', biom)$out, runs('normalize', '--norm', 'percent', cols)$out)
@@ -483,7 +487,7 @@ local({
   # result, whose samples need no flag. From a moxi or a result file, a table
   # is written with samples in columns, or as the flag says.
   want <- text(as.data.frame(shannon(rarefy(fx$counts, 30))))
-  runs('rarefy', '--depth', '30', cols, '--out', 'r1.tsv', '--result', 'r1.json')
+  runs('rarefy', '--depth', '30', cols, '--out', 'r1.tsv', '--result', 'r1.moxi')
   # `--coverage` in place of the default depth, but not beside one.
   runs('rarefy', '--coverage', '0.9', rows, '--out', 'r3.tsv')
   expect_true(file.exists('r3.tsv'))
@@ -493,9 +497,9 @@ local({
   expect_identical(runs('shannon', '--counts', 'r1.tsv')$out, want)
   expect_identical(runs('shannon', '--counts', 'r2.tsv', '--samples', 'rows')$out, want)
   for (w in list(character(0), c('--samples', 'columns'), c('--samples', 'rows')))
-    expect_identical(runs('shannon', '--counts', 'r1.json', w)$out, want)
+    expect_identical(runs('shannon', '--counts', 'r1.moxi', w)$out, want)
   moxi <- system.file('extdata', 'example.moxi', package = 'mieco')
-  for (f in c('r1.json', moxi)) {
+  for (f in c('r1.moxi', moxi)) {
     k <- runs('normalize', '--norm', 'percent', '--counts', f)$out
     r <- runs('normalize', '--norm', 'percent', '--counts', f, '--samples', 'rows')$out
     expect_identical(sub('\t.*', '', c(k[[1L]], r[[1L]])), c('feature', 'sample'), info = f)
@@ -515,7 +519,7 @@ local({
   tsv(t(tips), 'tips.tsv'); tsv(tips, 'tipsr.tsv'); put('ex.nwk', sub('\n', '', cli_newick(mieco::ex_tree)))
   same(c('prune_tree', '--tree', 'ex.nwk', '--tips', '@tips.tsv'), c('prune_tree', '--tree', 'ex.nwk', '--tips', '@tipsr.tsv', '--samples', 'rows'))
   # (An ordination as text could be counts: --samples is asked for.)
-  runs('pcoa', '--dm', 'bray.json', '--out', 'o.tsv')
+  runs('pcoa', '--dm', 'bray.moxi', '--out', 'o.tsv')
   fails(2L, 'say where its samples are', 'coinertia', '--x', 'o.tsv', '--y', '@b.tsv')
   runs('coinertia', '--x', 'o.tsv', '--y', '@br.tsv', '--samples', 'rows')
 
@@ -577,10 +581,10 @@ local({
   fails(2L, 'there is no', 'run', 'side.json')
   net <- cli_command('assoc_network_compare', SCHEMA_PROBES$assoc_network_compare, fx, '.')
   fails(2L, '--assoc_args: there is no', net, '--assoc_args', 'margin=2')
-  fails(2L, 'has no argument --margin', 'pcoa', '--dm', 'bray.json', '--margin', '2')
+  fails(2L, 'has no argument --margin', 'pcoa', '--dm', 'bray.moxi', '--margin', '2')
   fails(2L, 'must be "rows" or "columns", not "cols"', 'bray', cols, '--samples', 'cols')
   fails(2L, '--samples takes 1 value', 'bray', cols, '--samples', 'rows', 'columns')
-  fails(2L, 'pcoa() takes no table of counts', 'pcoa', '--dm', 'bray.json', '--samples', 'rows')
+  fails(2L, 'pcoa() takes no table of counts', 'pcoa', '--dm', 'bray.moxi', '--samples', 'rows')
   fails(2L, 'needs a table of counts', 'composition_power', '--samples', 'rows')
 
   # The help has the one and not the other.
@@ -597,29 +601,29 @@ local({
 # where one is gone, from the call that made it.
 #------------------------------------------------------------------------------
 local({
-  want <- runs('permanova', '--dm', 'bray.json', '--formula', '~ `g3` + x', '--by', 'terms', '--permutations', '99', '--data', 'meta.tsv',
-               '--data.levels', 'g3', 'd', 'c', 'b', 'a', '--data.missing', 'NA', 'none', '--result', 'pm.json', '--call', 'call.json', '--out', '-')$out
+  want <- runs('permanova', '--dm', 'bray.moxi', '--formula', '~ `g3` + x', '--by', 'terms', '--permutations', '99', '--data', 'meta.tsv',
+               '--data.levels', 'g3', 'd', 'c', 'b', 'a', '--data.missing', 'NA', 'none', '--result', 'pm.moxi', '--call', 'call.json', '--out', '-')$out
   rec <- json_parse(cli_text('call.json', 'x'))
   expect_identical(names(rec), c('mieco_call', 'mieco_version', 'fn', 'inputs', 'args'))
   expect_identical(rec$args, list(formula = '~ `g3` + x', by = 'terms', permutations = 99))
   expect_identical(rec$inputs$data[c('file', 'levels', 'missing')], list(file = 'meta.tsv', levels = list(g3 = c('d', 'c', 'b', 'a')), missing = c('NA', 'none')))
   expect_identical(rec$inputs$dm$call$fn, 'bray')
-  expect_identical(cli_result_read('pm.json', 'x')$call, rec)
-  expect_identical(attr(cli_result_read('pm.json', 'x')$value$table$term, 'x'), NULL)
+  expect_identical(cli_result_read('pm.moxi', 'x')$call, rec)
+  expect_identical(attr(cli_result_read('pm.moxi', 'x')$value$table$term, 'x'), NULL)
 
   expect_identical(runs('run', 'call.json')$out, want)
-  runs('run', 'pm.json', '--result', 'pm2.json')
-  expect_identical(cli_text('pm2.json', 'x'), cli_text('pm.json', 'x'))
+  runs('run', 'pm.moxi', '--result', 'pm2.moxi')
+  expect_identical(cli_result_read('pm2.moxi', 'x'), cli_result_read('pm.moxi', 'x'))
   # Flags replace what the record says.
   runs('run', 'call.json', '--permutations', '9', '--call', 'call2.json')
   rec2 <- json_parse(cli_text('call2.json', 'x'))
   expect_identical(rec2$args$permutations, 9)
 
-  file.rename('bray.json', 'gone.json')
+  file.rename('bray.moxi', 'gone.moxi')
   r <- runs('run', 'call.json')
   expect_identical(r$out, want)
   said(r, 'making it again with bray()')
-  file.rename('gone.json', 'bray.json')
+  file.rename('gone.moxi', 'bray.moxi')
 
   file.copy('meta.tsv', 'meta0.tsv')
   cat('S99\ta\t1\ta\ts1\t0\n', file = 'meta.tsv', append = TRUE)
@@ -629,11 +633,11 @@ local({
   file.rename('meta0.tsv', 'meta.tsv')
 
   # mieco check.
-  r <- runs('check', 'permanova', '--dm', 'bray.json', '--groups', 'grp', '--data', 'meta.tsv')
+  r <- runs('check', 'permanova', '--dm', 'bray.moxi', '--groups', 'grp', '--data', 'meta.tsv')
   doc <- json_parse(paste(r$out, collapse = '\n'))
   expect_true(doc$ok && identical(doc$call$args, list(groups = 'grp')))
   expect_identical(cli_try('check', 'call.json')$status, 0L)
-  r <- cli_try('check', 'permanova', '--dm', 'bray.json', '--groups', 'nope', '--permutations', '-1', '--data', 'meta.tsv')
+  r <- cli_try('check', 'permanova', '--dm', 'bray.moxi', '--groups', 'nope', '--permutations', '-1', '--data', 'meta.tsv')
   doc <- json_parse(paste(r$out, collapse = '\n'))
   expect_identical(r$status, 2L)
   expect_identical(vapply(doc$problems, `[[`, '', 'arg'), c('groups', 'permutations'))
@@ -670,8 +674,6 @@ local({
   bad('needs --counts', '{"mieco_call":1,"fn":"bray"}')
   put('b.json', '{"mieco_call":1,"fn":"n_cpus"}')
   fails(3L, 'can\'t be run', 'run', 'b.json')
-  put('r.json', '{"mieco_result":2,"value":{"type":"null"}}')
-  fails(2L, 'a later mieco wrote', 'pcoa', '--dm', 'r.json')
   put('r.json', '{"a":2}')
   fails(2L, 'is a BIOM table, which this argument doesn\'t take', 'pcoa', '--dm', 'r.json')
 })
@@ -681,10 +683,10 @@ local({
 # Errors: the status, and a message that names the flag.
 #------------------------------------------------------------------------------
 local({
-  dm <- c('--dm', 'bray.json')
+  dm <- c('--dm', 'bray.moxi')
   fails(2L, 'has no function "pcao". Did you mean', 'pcao', dm)
   fails(2L, 'see `mieco --help`', 'frobnicate')
-  fails(2L, 'The first word must be', '--dm', 'bray.json')
+  fails(2L, 'The first word must be', '--dm', 'bray.moxi')
   fails(2L, 'Did you mean --n_axes?', 'pcoa', dm, '--n_axis', '2')
   fails(2L, 'see `mieco pcoa --help`', 'pcoa', dm, '--frobnicate')
   fails(2L, 'pcoa() needs --dm', 'pcoa')
@@ -712,10 +714,10 @@ local({
   fails(2L, 'have no such argument', 'pcoa', dm, '--plot', 'a.svg', '--plot.zz', '1')
   fails(2L, '--plot.zz needs --plot', 'pcoa', dm, '--plot.zz', '1')
   fails(2L, 'has no plot', 'structural_zeros', '--counts', 'counts.tsv', '--plot', 'a.svg')
-  fails(2L, 'say where with --plot', 'plot_scatter', '--x', 'ord.json.gz')
-  fails(2L, 'leave out "plot."', 'plot_scatter', '--x', 'ord.json.gz', '--plot', 'a.svg', '--plot.groups', 'g')
+  fails(2L, 'say where with --plot', 'plot_scatter', '--x', 'ord.moxi.gz')
+  fails(2L, 'leave out "plot."', 'plot_scatter', '--x', 'ord.moxi.gz', '--plot', 'a.svg', '--plot.groups', 'g')
   fails(2L, '--plot.groups', 'pcoa', dm, '--plot', 'a.svg', '--plot.groups', 'zz', '--plot.data', 'meta.tsv', '--out', 'o.tsv')
-  fails(2L, 'cannot draw a result', 'plot_volcano', '--x', 'ord.json.gz', '--plot', 'a.svg')
+  fails(2L, 'cannot draw a result', 'plot_volcano', '--x', 'ord.moxi.gz', '--plot', 'a.svg')
   fails(2L, 'needs a function, or the file of a call', 'check')
   fails(2L, 'needs the file of a call', 'run')
   fails(2L, 'There is no file "zz.json"', 'run', 'zz.json')
@@ -731,7 +733,7 @@ local({
   # Not the caller's fault: a function that a result file can't hold; a
   # plain error.
   if (requireNamespace('mgcv', quietly = TRUE))
-    fails(3L, '--keep_gam false', 'ord_surface', '--ord', 'ord.json.gz', '--y', 'x', '--data', 'meta.tsv', '--n_knots', '4', '--result', 'os.json')
+    fails(3L, '--keep_gam false', 'ord_surface', '--ord', 'ord.moxi.gz', '--y', 'x', '--data', 'meta.tsv', '--n_knots', '4', '--result', 'os.moxi')
   expect_error(cli_table(list(sum)), 'has no table', class = 'mieco_cli_unsupported')
   r <- cli_try('pcoa', '--dm=none.json', '--messages=json')
   expect_identical(json_parse(r$said)[c('level', 'message', 'arg')], list(level = 'error', message = '--dm: there is no file "none.json".', arg = 'dm'))
@@ -747,7 +749,7 @@ local({
   g <- paste0('gr', intToUtf8(252), 'ppe')
   put('u.tsv', paste0('id\t', g), paste0('S', 1:20, '\t', rep(c('b', 'B'), 10)))
   suppressWarnings(Sys.setlocale('LC_CTYPE', 'C'))
-  r <- cli_try('check', 'permanova', '--dm', 'bray.json', '--groups', g, '--data', 'u.tsv')
+  r <- cli_try('check', 'permanova', '--dm', 'bray.moxi', '--groups', g, '--data', 'u.tsv')
   expect_identical(Sys.getlocale('LC_CTYPE'), 'C')
   suppressWarnings(Sys.setlocale('LC_CTYPE', old))
   if (nzchar(suppressWarnings(Sys.setlocale('LC_CTYPE', 'C.UTF-8')))) expect_identical(r$status, 0L)

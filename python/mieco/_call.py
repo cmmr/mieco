@@ -107,7 +107,7 @@ def outcome(fn, done):
         raise Error(message)
 
     out = Node("null") if value is None else unpack(value)
-    return Result(out, {"fn": fn})
+    return Result(out, fn)
 
 
 def ask(fn, **args):

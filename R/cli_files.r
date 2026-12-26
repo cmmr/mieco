@@ -26,7 +26,7 @@ BOM        <- as.raw(c(0xEF, 0xBB, 0xBF))
 # those in it: from the core's reader (src/core/gzip.c), as gzfile() gives what
 # comes before the damage in a file, and no error. The kind is worked out from
 # how the file starts (names say nothing in Galaxy, where every file is a
-# .dat): 'moxi', 'json' (a result file), 'biom' (its `form` is biom_form()'s),
+# .dat): 'moxi' (a result file, too), 'biom' (its `form` is biom_form()'s),
 # 'newick' or 'tsv'.
 cli_open <- function (file, arg) {
 
@@ -55,7 +55,6 @@ cli_open <- function (file, arg) {
   head <- head[!head %in% charToRaw(' \t\r\n')]
   form <- biom_form(bytes)
   kind <- if (starts(bytes, MOXI_START)) 'moxi'
-          else if (form == 'json' && starts(head[-1L], charToRaw('"mieco_result"'))) 'json'
           else if (nzchar(form)) 'biom'
           else if (length(head) && head[[1L]] %in% charToRaw('([')) 'newick' else 'tsv'
   list(bytes = bytes, zipped = zipped, kind = kind, form = form)
@@ -522,48 +521,79 @@ cli_newick <- function (tree) {
 
 
 #------------------------------------------------------------------------------
-# Result files (plans/cli.md, "Result files").
+# Result files: moxi files, which the core writes and reads
+# (src/core/moxi_result.c; plans/cli.md, "Result files").
 #------------------------------------------------------------------------------
-CLI_RESULT_VERSION <- 1L
 
-cli_result_write <- function (x, record, path) {
+# The error for what a result file can't hold.
+stop_unsupported <- function (...) stop_mieco(..., class = 'mieco_cli_unsupported')
 
-  info <- mieco_info(x)
-  text <- if (length(info$history)) tryCatch(methods_text(x), error = function (e) NULL)
-  kind <- info$kind
-  head <- list(
-    mieco_result  = CLI_RESULT_VERSION,
-    mieco_version = as.character(utils::packageVersion('mieco')),
-    fn            = info$fn %||% record$fn,
-    kind          = if (length(kind))       I(kind),
-    title         = info$title,
-    plots         = if (length(info$plots)) I(info$plots),
-    norm          = if (length(info$norm))  I(info$norm),
-    methods       = if (!is.null(text)) list(
-      text       = text[['text']],
-      references = as.list(stats::setNames(as.character(text)[-1L], names(text)[-1L])) ),
-    call          = record )
-  head <- head[!vapply(head, is.null, NA)]
+# Stops at an object of a type that the core has none for, in `x` or anywhere in it.
+result_check <- function (x) {
+  att <- attributes(x)
+  if (is.expression(x)) stop_unsupported('A result file can\'t hold an R expression vector.')
+  if (is.language(x)) att <- att[setdiff(names(att), c('.Environment', 'srcref'))]
+  else if (isS4(x) && inherits(x, c('dgCMatrix', 'dgTMatrix', 'dgeMatrix'))) return (invisible())
+  else {
+    type <- if (isS4(x)) 'S4' else typeof(x)
+    if (!type %in% c('NULL', 'logical', 'integer', 'double', 'character', 'list')) stop_unsupported(
+      'A result file can\'t hold an R object of type "', type, '" (class "', class(x)[[1L]], '"), which this result has.')
+    if (type == 'list') for (v in unclass(x)) result_check(v)
+  }
+  for (a in att) result_check(a)
+}
 
-  cli_write(path, function (add) {
-    add('{')
-    for (nm in names(head)) add(json_string(nm), ':', json_text(head[[nm]]), ',\n')
-    add('"value":')
-    node_write(x, add)
-    add('}\n')
+# `study`: what the call was given, for the core's `.write_result` (cli_study()).
+cli_result_write <- function (x, record, path, study = list()) {
+
+  result_check(x)
+  text <- if (length(mieco_info(x)$history) && getOption('mieco.cli_methods', TRUE)) tryCatch(methods_text(x), error = function (e) NULL)
+  args <- c(study, list(
+    date       = file_time(),
+    call       = json_text(record),
+    methods    = if (!is.null(text)) text[['text']],
+    references = if (length(text) > 1L) stats::setNames(as.character(text)[-1L], names(text)[-1L]) ))
+  args <- c(list(x = x), args[!vapply(args, is.null, NA)])
+  cli_put_moxi(path, function (file) .Call(C_mieco_call, '.write_result', c(args, list(out = enc2utf8(normalizePath(file, mustWork = FALSE)))), cpu_limits()))
+}
+
+# `make(file)` writes a moxi file: that one, or one that is then gzipped.
+cli_put_moxi <- function (path, make) {
+  cli_put(path, function (tmp) {
+    if (!grepl('[.]gz$', path)) return (make(tmp))
+    plain <- tempfile(fileext = '.moxi')
+    on.exit(unlink(plain))
+    make(plain)
+    con <- gzfile(tmp, 'wb')
+    on.exit(close(con), add = TRUE)
+    writeBin(readBin(plain, 'raw', file.size(plain)), con)
   })
 }
 
 
-# A result file as list(value, call).
-cli_result_read <- function (file, arg, txt = cli_text(file, arg)) {
-  doc <- json_parse(txt, paste0(msg_arg(arg), ': the file "', file, '"'))
-  if (!is.list(doc) || is.null(doc$mieco_result))
-    stop_input(msg_arg(arg), ': the file "', file, '" is JSON, but not a result file of mieco.', arg = arg)
-  if (doc$mieco_result > CLI_RESULT_VERSION)
-    stop_input(msg_arg(arg), ': the result file "', file, '" has version ', doc$mieco_result, ' of the format, which a later mieco wrote: this one reads version ',
-               CLI_RESULT_VERSION, '.', arg = arg)
-  list(value = node_read(doc$value), call = doc$call)
+# The result in a moxi file as list(value, alone, call), or NULL when it holds none; `alone`,
+# whether the file has no counts beside it. Without `value`, the call only.
+cli_result_read <- function (file, arg, open = cli_open(file, arg), value = TRUE) {
+  path <- file
+  if (open$zipped) {
+    path <- tempfile(fileext = '.moxi')
+    on.exit(unlink(path))
+    writeBin(open$bytes, path)
+  }
+  r <- .Call(C_mieco_call, '.read_result', list(
+    file = enc2utf8(file), path = enc2utf8(path), arg = arg, label = msg_arg(arg), only_call = !value), cpu_limits())
+  if (r$is_result) list(value = r$value, alone = r$alone, call = if (!is.null(r$call)) json_parse(r$call, paste0(msg_arg(arg), ': the call in the file "', file, '"')))
+}
+
+# Whether an argument that takes `wants` takes the result `x` in a moxi file, and not
+# the study: one of a kind that it is for, or any where it takes no study or, as
+# counts, the file has none (`alone`).
+cli_takes <- function (x, wants, alone) {
+  kind <- mieco_kind(x)
+  if ('counts' %in% wants) alone || any(c('table', 'batch') %in% kind) || inherits(x, 'dist') && 'dist' %in% wants || 'ord' %in% kind && 'ordination' %in% wants
+  else if ('metadata' %in% wants) 'types' %in% kind
+  else if ('tree' %in% wants) inherits(x, 'phylo')
+  else TRUE
 }
 
 

@@ -33,17 +33,17 @@ for (round in 1:3) {
     dist  <- schema_entry(fn)$returns$kind[[1L]] == 'dist'
     for (f in c('whole.tsv', 'parts.tsv')) {
       words <- c(fn, '--counts', f, if (f == 'parts.tsv') c('--samples', 'rows'), tree, more)
-      expect_both(dir, c(words, '--out', 'new.tsv', '--result', 'new.json', '--call', 'newc.json', if (dist) c('--part', 'matrix', 'newm.tsv')))
+      expect_both(dir, c(words, '--out', 'new.tsv', '--result', 'new.moxi', '--call', 'newc.json', if (dist) c('--part', 'matrix', 'newm.tsv')))
       if (round == 3L) next
-      if ('norm' %in% specs)  for (norm in norms) expect_both(dir, c(words, '--norm', norm, '--result', 'new.json.gz', '--messages', 'json'))
-      if ('clust' %in% specs) for (cl in c('average', 'complete', 'single', 'ward.D', 'Ward.D2', 'mcquitty', 'median', 'centroid', 'pcoa', 'false')) expect_both(dir, c(words, '--clust', cl, '--result', '-'))
-      if ('pairs' %in% specs) expect_both(dir, c(words, '--pairs', if (n > 2L) c('3', '1', '7') else '1', '--result', '-'))
+      if ('norm' %in% specs)  for (norm in norms) expect_both(dir, c(words, '--norm', norm, '--result', 'new.moxi.gz', '--messages', 'json'))
+      if ('clust' %in% specs) for (cl in c('average', 'complete', 'single', 'ward.D', 'Ward.D2', 'mcquitty', 'median', 'centroid', 'pcoa', 'false')) expect_both(dir, c(words, '--clust', cl, '--result', 'new.moxi'))
+      if ('pairs' %in% specs) expect_both(dir, c(words, '--pairs', if (n > 2L) c('3', '1', '7') else '1', '--result', 'new.moxi'))
     }
-    if ('taxa_dm' %in% specs && is.null(more)) expect_both(dir, c(fn, '--counts', 'whole.tsv', '--taxa_dm', 'dm.tsv', '--result', '-'))
+    if ('taxa_dm' %in% specs && is.null(more)) expect_both(dir, c(fn, '--counts', 'whole.tsv', '--taxa_dm', 'dm.tsv', '--result', 'new.moxi'))
     if (round == 1L) expect_both(dir, c(fn, '--help'))
   }
-  for (m in list_metrics('alpha', 'id')) expect_both(dir, c('alpha_div', '--counts', 'whole.tsv', '--metric', m, '--tree', 't.nwk', '--result', '-'))
-  for (m in list_metrics('beta', 'id'))  expect_both(dir, c('beta_div',  '--counts', 'whole.tsv', '--metric', m, '--tree', 't.nwk', '--result', '-'))
+  for (m in list_metrics('alpha', 'id')) expect_both(dir, c('alpha_div', '--counts', 'whole.tsv', '--metric', m, '--tree', 't.nwk', '--result', 'new.moxi'))
+  for (m in list_metrics('beta', 'id'))  expect_both(dir, c('beta_div',  '--counts', 'whole.tsv', '--metric', m, '--tree', 't.nwk', '--result', 'new.moxi'))
 }
 
 # The tests of alpha diversity: random metadata, with missing values, groups of
@@ -73,7 +73,7 @@ for (i in 1:1500) {
     if (fn != 'alpha_kruskal' && stats::runif(1) < 0.3) c('--subjects', one(c('subject', 'block'))), if (fn == 'alpha_wilcoxon' && stats::runif(1) < 0.3) c('--strata', 'block', if (stats::runif(1) < 0.5) c('--strata_method', one(c('coin', 'within', 'van_elteren')))),
     if (fn == 'alpha_ttest' && stats::runif(1) < 0.3) '--var_equal', if (fn == 'alpha_kruskal' && stats::runif(1) < 0.2) c('--posthoc', one(c('dunn', 'kruskal'))),
     if (stats::runif(1) < 0.3) c('--split', one(c('block', 'two', 'many', 'num', 'subject')), if (stats::runif(1) < 0.3) c('--split_adjust', 'level')), if (stats::runif(1) < 0.1) c('--data.missing', 'NA', 'u'),
-    '--out', 'new.tsv', '--result', 'new.json' )
+    '--out', 'new.tsv', '--result', 'new.moxi' )
   expect_both(dir, words)
 }
 
@@ -91,7 +91,7 @@ for (i in 1:600) {
     b  <- switch(sample(3L, 1L), replace(b, at, as.raw(sample(c(9L, 10L, 13L, 33:126), 1L))), b[-at], append(b, b[max(1L, at - 5L):at], at))
   }
   cli_put_file(dir, 'bad.dat', b)
-  words <- if (kind == 'tsv') c('jaccard', '--counts', 'bad.dat', '--result', '-') else c('faith', '--counts', 'whole.tsv', '--tree', 'bad.dat', '--result', '-')
+  words <- if (kind == 'tsv') c('jaccard', '--counts', 'bad.dat', '--result', 'new.moxi') else c('faith', '--counts', 'whole.tsv', '--tree', 'bad.dat', '--result', 'new.moxi')
   # (R reads a tree only when it begins with "(" or "[".)
   if (kind == 'nwk' && !rawToChar(b[[1L]]) %in% c('(', '[')) next
   expect_both(dir, words)
@@ -107,6 +107,6 @@ for (i in 1:600) {
     b  <- switch(sample(3L, 1L), replace(b, at, as.raw(sample(0:255, 1L))), b[-at], utils::head(b, at))
   }
   cli_put_file(dir, 'bad.dat', b)
-  expect_both(dir, c('observed', '--counts', 'bad.dat', '--result', '-', '--messages', 'json'))
+  expect_both(dir, c('observed', '--counts', 'bad.dat', '--result', 'new.moxi', '--messages', 'json'))
 }
 unlink(dir, recursive = TRUE)

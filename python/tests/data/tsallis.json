@@ -1,8 +1,0 @@
-{"mieco_result":1,
-"mieco_version":"0.1.0",
-"fn":"tsallis",
-"kind":["alpha"],
-"title":"Tsallis Entropy (q = 2)",
-"methods":{"text":"Alpha diversity was measured by Tsallis Entropy (tsallis(); Tsallis 1988). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{"tsallis1988":"Tsallis, C. (1988). Possible generalization of Boltzmann-Gibbs statistics. Journal of Statistical Physics, 52, 479-487. https://doi.org/10.1007/BF01016429"}},
-"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"tsallis","inputs":{"counts":{"file":"counts.tsv","md5":"57b26128ed04007bf251a21acd22fe3d"}},"args":{}},
-"value":{"type":"double","class":["mieco"],"names":["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"],"values":[0.6195746527777778,0.6912841796875,0.7161548442906573,0.546111111111111,0.7414508723599633,0.6273015873015872,0.7128954961122793,0.7214207450693937],"attributes":{"method":{"type":"string","values":["tsallis"]},".mieco":{"type":"list","names":["fn","kind","title","history"],"values":[{"type":"string","values":["tsallis"]},{"type":"string","values":["alpha"]},{"type":"string","values":["Tsallis Entropy (q = 2)"]},{"type":"list","values":[{"type":"list","names":["fn","omitted"],"values":[{"type":"string","values":["tsallis"]},{"type":"string","values":["counts"]}]}]}]}}}}

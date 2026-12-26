@@ -17,8 +17,8 @@ x <- c(bits(40000), 10^stats::runif(20000, -310, 308), round(stats::runif(20000,
        as.vector(outer(1:9, 10^(-30:30))), 1e15 + -3:3, 2^53 + -4:4)
 x <- x[is.finite(x)]
 few <- as.list(x[sample(length(x), 1000L)])
-expect_identical(core_text('.write_node', x = few), r_node(few))  # as decimal numbers
-expect_identical(core_text('.write_node', x = x), r_node(x))      # as base64
+same_node(few, 'numbers')
+same_node(x, 'a vector')
 text <- paste0(paste(c('id\tv', paste0('r', seq_along(x), '\t', number_text(x))), collapse = '\n'), '\n')
 expect_identical(as.vector(core_text('.read_table', text = text)), x)
 for (digits in c(3, 9, 15, 17, 20, 40)) {

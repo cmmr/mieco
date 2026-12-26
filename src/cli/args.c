@@ -324,6 +324,8 @@ void cli_job (const cli_fn_t *fn, const cli_flag_t *flags, int n, const mi_json_
   job->out    = value_of(flags, n, "out");
   job->result = value_of(flags, n, "result");
   job->call   = value_of(flags, n, "call");
+  if (job->result && strcmp(job->result, "-") == 0)
+    mi_input_error(NULL, NULL, "--result must be a file: a moxi file can't go to the standard output.");
 
   const char *plot = value_of(flags, n, "plot");
   if (plot) {
@@ -363,9 +365,15 @@ mi_json_t *cli_call_read (const char *path) {
   mi_source_t src  = { "file", "`file`", path };
   size_t      n;
   char       *text = cli_read_file(path, &n, NULL, &src);
+  if (cli_kind_of_file(text, n) == FILE_MOXI) {
+    moxi_file  *f    = mi_moxi_open(NULL, text, n, &src);
+    const char *call = mi_result_in(f) ? mi_result_call(f) : NULL;
+    if (!call) mi_input_error(NULL, NULL, "The file \"%s\" holds no call of mieco.", path);
+    text = (char *) mi_text("%s", call);
+    n    = strlen(text);
+  }
   text = mi_text_check(text, &n, &src);
-  const mi_json_t *doc = mi_json_parse(text, n, mi_text("The file \"%s\"", path)), *result = mi_json_get(doc, "mieco_result");
-  if (result && result->type != MI_J_NULL) doc = mi_json_get(doc, "call");
+  const mi_json_t *doc = mi_json_parse(text, n, mi_text("The file \"%s\"", path));
   const mi_json_t *version = mi_json_get(doc, "mieco_call");
   if (!version || version->type == MI_J_NULL) mi_input_error(NULL, NULL, "The file \"%s\" holds no call of mieco.", path);
   return cli_call_check(doc);

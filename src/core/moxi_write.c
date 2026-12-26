@@ -298,7 +298,7 @@ static phylo_t phylo_of (const mi_node *tree) {
 
 // The tree over the axis of n entries, the first of which are its tips by `at`:
 // each node's parent, children before parents, as moxi numbers nodes.
-static void add_tree (moxi_writer *w, uint32_t axis, const phylo_t *p, const int *at, int n) {
+static uint32_t add_tree (moxi_writer *w, uint32_t axis, const char *name, const phylo_t *p, const int *at, int n) {
 
   int     all = p->T + p->N, *up = (int *) mi_alloc((size_t) all + 1, sizeof(int)), *over = (int *) mi_alloc((size_t) all + 1, sizeof(int));
   int    *left = (int *) mi_alloc((size_t) all + 1, sizeof(int)), *order = (int *) mi_alloc((size_t) all + 1, sizeof(int)), m = 0;
@@ -335,7 +335,7 @@ static void add_tree (moxi_writer *w, uint32_t axis, const phylo_t *p, const int
   moxi_values    v;
   memset(&t, 0, sizeof t);
   memset(&v, 0, sizeof v);
-  t.name        = "phylogeny";
+  t.name        = name;
   t.name_len    = strlen(t.name);
   t.axis        = axis;
   t.rooted      = 1;
@@ -359,7 +359,9 @@ static void add_tree (moxi_writer *w, uint32_t axis, const phylo_t *p, const int
     for (int k = 0; k < m; k++) { s[k] = own[order[k] - p->T - 1]; if (s[k] && !*s[k]) s[k] = NULL; }
     t.label_array = mi_moxi_strings(w, s, (size_t) m);
   }
-  mi_moxi_ok(w, moxi_add_tree(w, &t, NULL));
+  uint32_t no;
+  mi_moxi_ok(w, moxi_add_tree(w, &t, &no));
+  return no;
 }
 
 // The cells of triplets in the order of compressed columns, those of one cell
@@ -470,10 +472,10 @@ void mi_moxi_add_data (moxi_writer *w, uint32_t axis, const mi_node *data, const
   add_data(w, axis, data, ids->v.s, (int) ids->n);
 }
 
-void mi_moxi_add_tree (moxi_writer *w, uint32_t axis, const mi_node *tree, const mi_node *ids) {
+uint32_t mi_moxi_add_tree (moxi_writer *w, uint32_t axis, const char *name, const mi_node *tree, const mi_node *ids) {
   phylo_t p = phylo_of(tree);
   int    *tip;
-  if (p.edge && !mi_match_names(p.tips, p.T, ids->v.s, (int) ids->n, &tip)) add_tree(w, axis, &p, tip, (int) ids->n);
+  return p.edge && !mi_match_names(p.tips, p.T, ids->v.s, (int) ids->n, &tip) ? add_tree(w, axis, name, &p, tip, (int) ids->n) : MOXI_NONE;
 }
 
 void mi_moxi_add_study (moxi_writer *w, const mi_study_t *s, mi_study_at_t *at) {
@@ -526,7 +528,7 @@ void mi_moxi_add_study (moxi_writer *w, const mi_study_t *s, mi_study_at_t *at) 
   if (s->taxonomy) add_taxonomy(w, at->features, s->taxonomy, features, all);
   add_counts(w, s, &t, margin, at->features, map, &at->matrix);
   if (are_counts(t.values)) mi_moxi_text(w, MOXI_OWNER_MATRIX, at->matrix, "value_type", "count");
-  if (p.edge) add_tree(w, at->features, &p, tip, all);
+  if (p.edge) (void) add_tree(w, at->features, "phylogeny", &p, tip, all);
 }
 
 void mi_study_file (moxi_file *f, const char *matrix, const mi_study_t *s, const mi_source_t *src, moxi_file **out, uint32_t *number) {

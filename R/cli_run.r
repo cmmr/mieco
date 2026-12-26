@@ -34,6 +34,7 @@ cli_prepare <- function (job, given = list(), all = FALSE) {
   read <- with_msg_labels(labels, lapply(stats::setNames(nm = names(record$inputs)), function (nm)
     cli_input(record$inputs[[nm]], specs[[nm]], nm)))
   record$inputs[] <- lapply(read, `[[`, 'input')
+  job$files <- lapply(read, `[[`, 'file')
   values <- c(given, lapply(read, `[[`, 'value'))
 
   data <- cli_samples(values)
@@ -181,7 +182,7 @@ cli_run <- function (job) {
   if (!is.null(out$out)) cli_write(out$out, function (add)
     add(if (inherits(x, 'phylo')) cli_newick(x) else cli_table_text(cli_table(x, side = side))))
   for (p in out$parts)      cli_write(p[[2L]], function (add) add(cli_table_text(cli_table(x, p[[1L]]))))
-  if (!is.null(out$result)) tryCatch(cli_result_write(x, job$record, out$result), mieco_cli_unsupported = function (e) {
+  if (!is.null(out$result)) tryCatch(cli_result_write(x, job$record, out$result, cli_study(job)), mieco_cli_unsupported = function (e) {
     # (ord_surface(keep_gam = TRUE) keeps mgcv's model, which holds functions.)
     keep <- grep('^keep_', names(job$specs), value = TRUE)
     if (length(keep)) e$message <- paste0(e$message, ' Leave it out with --', keep[[1L]], ' false.')
@@ -193,6 +194,36 @@ cli_run <- function (job) {
     draw(function () cli_compute(fig))
   }
   0L
+}
+
+
+# The study that the call was given, for its result file (plans/core_moxi.md, 4): the
+# first moxi file or BIOM table, whole, unless the counts are a table of text; and the
+# tables that were.
+cli_study <- function (job) {
+
+  files  <- job$files
+  values <- job$values[names(files)]
+  specs  <- job$specs[names(files)]
+  whole  <- vapply(files, function (f) !is.null(f$kind), NA)
+  counts <- names(files)[vapply(names(files), function (nm)
+    !whole[[nm]] && cli_sided(specs[[nm]]) && is.numeric(values[[nm]]) && length(dim(values[[nm]])) == 2L && !'ord' %in% mieco_kind(values[[nm]]), NA)]
+  base   <- if (!length(counts)) names(files)[whole]
+  out    <- list()
+  if (length(counts)) out$counts <- values[[counts[[1L]]]]
+  if (length(base)) {
+    f   <- files[[base[[1L]]]]
+    out <- switch(f$kind, moxi = list(file = f$file, path = f$path), biom = list(file = f$file, text = f$text))
+    out <- c(out, list(matrix = f$part, taken = f$taken))
+  }
+  for (nm in setdiff(names(files), utils::head(base, 1L))) {
+    v <- values[[nm]]
+    if (identical(specs[[nm]]$type, 'metadata')) out$data <- sample_data(v)
+    else if (identical(specs[[nm]]$type, 'tree')) out$tree <- if (inherits(v, 'moxi')) moxi_part(v, 'tree') else v
+    else if (inherits(v, 'dist') && !whole[[nm]] && is.null(out$dm)) out$dm <- v
+  }
+  if (!is.data.frame(out$data)) out$data <- NULL
+  out
 }
 
 
@@ -276,7 +307,7 @@ cli_convert <- function (words) {
   # The counts from the file itself, when it holds more than them.
   file <- given$counts$file
   open <- cli_open(file, 'counts')
-  from <- switch(open$kind,
+  from <- switch(if (is_mieco(values$counts, c('table', 'batch'))) 'result' else open$kind,
     moxi = list(file = file, matrix = given$counts$part, path = if (open$zipped) {
       path <- tempfile(fileext = '.moxi')
       on.exit(unlink(path), add = TRUE)
@@ -289,15 +320,7 @@ cli_convert <- function (words) {
   from$tree <- if (!is.null(values$tree)) moxi_tree(values$tree)
   from <- c(from, list(arg = 'counts', label = '--counts'))
   if (to == 'moxi') {
-    cli_put(out, function (tmp) {
-      if (!grepl('[.]gz$', out)) return (biom_convert(from, 'moxi', tmp))
-      plain <- tempfile(fileext = '.moxi')
-      on.exit(unlink(plain))
-      biom_convert(from, 'moxi', plain)
-      con <- gzfile(tmp, 'wb')
-      on.exit(close(con), add = TRUE)
-      writeBin(readBin(plain, 'raw', file.size(plain)), con)
-    })
+    cli_put_moxi(out, function (file) biom_convert(from, 'moxi', file))
   }
   else {
     text <- biom_convert(from, c(biom = 'json', table = 'table')[[to]])

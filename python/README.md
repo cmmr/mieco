@@ -56,11 +56,11 @@ if mieco.has("shannon"):
     h.names  # ['Saliva', 'Gums', 'Nose', 'Stool']
     h.to_frame()  # a DataFrame: sample, shannon
     h.title, h.history  # what it is, and how it was made
-    h.save("shannon.json")  # for R, or the mieco command line
+    h.save("shannon.moxi")  # for R, or the mieco command line
     help(mieco.shannon)
 
-# A result that R wrote: mieco bray --counts table.tsv --result bray.json
-d = mieco.read_result("bray.json")
+# A result that R wrote: mieco bray --counts table.tsv --result bray.moxi
+d = mieco.read_result("bray.moxi")
 d.to_square(), d.labels  # distances as a square array
 ```
 

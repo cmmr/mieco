@@ -165,6 +165,7 @@ moran_i.c
 moxi_biom_lib.c
 moxi_lib.c
 moxi_read.c
+moxi_result.c
 moxi_write.c
 moxi_zstd.c
 mrpp.c
@@ -212,7 +213,6 @@ rarefied.c
 rarefy.c
 read_tree.c
 replace_zeros.c
-result_file.c
 rng_binomial.c
 root_midpoint.c
 root_min.c

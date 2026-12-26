@@ -1,8 +1,0 @@
-{"mieco_result":1,
-"mieco_version":"0.1.0",
-"fn":"gini",
-"kind":["alpha"],
-"title":"Gini Index",
-"methods":{"text":"Alpha diversity was measured by Gini Index (gini(); Gini 1912; Wittebolle et al. 2009). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{"gini1912":"Gini, C. (1912). Variabilità e mutabilità. Cuppini, Bologna.","wittebolle2009":"Wittebolle, L., Marzorati, M., Clement, L., Balloi, A., Daffonchio, D., Heylen, K., De Vos, P., Verstraete, W., & Boon, N. (2009). Initial community evenness favours functionality under selective stress. Nature, 458, 623-626. https://doi.org/10.1038/nature07840"}},
-"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"gini","inputs":{"counts":{"file":"counts.tsv","md5":"57b26128ed04007bf251a21acd22fe3d"}},"args":{}},
-"value":{"type":"double","class":["mieco"],"names":["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"],"values":[0.505952380952381,0.4263392857142857,0.3928571428571429,0.5523809523809524,0.34891774891774896,0.49931972789115653,0.3966033966033967,0.3841698841698843],"attributes":{"method":{"type":"string","values":["gini"]},".mieco":{"type":"list","names":["fn","kind","title","history"],"values":[{"type":"string","values":["gini"]},{"type":"string","values":["alpha"]},{"type":"string","values":["Gini Index"]},{"type":"list","values":[{"type":"list","names":["fn","omitted"],"values":[{"type":"string","values":["gini"]},{"type":"string","values":["counts"]}]}]}]}}}}

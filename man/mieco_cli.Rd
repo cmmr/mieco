@@ -83,8 +83,11 @@ What the command writes:
 tab-separated. Without any of these flags it goes to the standard output.
 \item \verb{--part <name> <file>}: another of its tables (\code{\link[=result_parts]{result_parts()}}); \code{matrix}
 for distances as a square table.
-\item \verb{--result <file>}: the whole result as JSON, for the next command, or for
-a program in another language. With a name ending in \code{.gz}, compressed.
+\item \verb{--result <file>}: the whole result, for the next command, for R or Python,
+or for any program that reads moxi files (\url{https://github.com/cmmr/moxi}): the
+study that the command was given and, beside it, the result as matrices and
+tables of the format. Where an argument takes such a file, it takes the result
+when that is of its kind (\verb{--dm bray.moxi}), else the study (\verb{--data bray.moxi}).
 \item \verb{--plot <file>}: a figure, \code{.svg}, \code{.pdf} or \code{.png}. \code{--plot.type}
 chooses which, and \verb{--plot.<argument>} gives the plot's own arguments
 (\verb{--plot.groups site}).
@@ -103,14 +106,14 @@ when all of their values are numbers; \verb{--data.categorical year},
     dir    <- tempfile()
     dir.create(dir)
     counts <- file.path(dir, 'counts.tsv')
-    dm     <- file.path(dir, 'bray.json')
+    dm     <- file.path(dir, 'bray.moxi')
     write.table(t(ex_counts), counts, sep = '\t', quote = FALSE, col.names = NA)
 
     # mieco shannon --counts counts.tsv
     mieco_cli(c('shannon', '--counts', counts))
 
-    # mieco bray --counts counts.tsv --result bray.json
-    # mieco pcoa --dm bray.json --n_axes 2
+    # mieco bray --counts counts.tsv --result bray.moxi
+    # mieco pcoa --dm bray.moxi --n_axes 2
     mieco_cli(c('bray', '--counts', counts, '--result', dm))
     mieco_cli(c('pcoa', '--dm', dm, '--n_axes', '2'))
 

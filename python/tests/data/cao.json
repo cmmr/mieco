@@ -1,9 +1,0 @@
-{"mieco_result":1,
-"mieco_version":"0.1.0",
-"fn":"cao",
-"kind":["dist"],
-"title":"Cao Dissimilarity (CYd)",
-"plots":["heatmap"],
-"methods":{"text":"Dissimilarities between samples were measured by Cao Dissimilarity (CYd; cao(); Cao et al. 1997). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{"cao1997":"Cao, Y., Williams, W. P., & Bark, A. W. (1997). Similarity measure bias in river benthic Aufwuchs community analysis. Water Environment Research, 69, 95-106. https://doi.org/10.2175/106143097X125227"}},
-"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"cao","inputs":{"counts":{"file":"counts.tsv","md5":"57b26128ed04007bf251a21acd22fe3d"}},"args":{}},
-"value":{"type":"double","class":["mieco","dist"],"values":[3.9593789551918506,3.091895733834598,3.7846797033604034,4.178239630059233,0.005422268373545573,4.12150138665931,3.0958108929122377,3.946645531844879,1.449573627652709,1.7644713661068423,3.9601784919688905,0.030034898235201668,4.002295057200378,4.7762581679054055,2.3427232913654863,3.1425455879778927,3.8616473759252057,0.0039327619860988206,3.051915731989809,3.793220019381007,1.658660991367085,4.832168738793892,4.225929568735159,1.6594680910685118,2.394594304029869,4.121759165566637,3.1440516173983193,3.915980362889487],"attributes":{"Size":{"type":"integer","values":[8]},"Diag":{"type":"logical","values":[false]},"Upper":{"type":"logical","values":[false]},"Labels":{"type":"string","values":["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"]},"method":{"type":"string","values":["cao"]},".mieco":{"type":"list","names":["fn","kind","title","plots","history"],"values":[{"type":"string","values":["cao"]},{"type":"string","values":["dist"]},{"type":"string","values":["Cao Dissimilarity (CYd)"]},{"type":"string","values":["heatmap"]},{"type":"list","values":[{"type":"list","names":["fn","omitted"],"values":[{"type":"string","values":["cao"]},{"type":"string","values":["counts"]}]}]}]}}}}

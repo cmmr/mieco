@@ -1,8 +1,8 @@
 # Copyright (c) 2026 mieco authors
 # Licensed under the MIT License: https://opensource.org/license/mit
 
-"""Studies: a count table with what is known of its samples and features, from a
-moxi file, a BIOM table, or objects (plans/core_moxi.md, 3)."""
+"""Files: studies, from a moxi file, a BIOM table, or objects, and results, which are moxi files
+too (plans/core_moxi.md, 3 and 4). The core reads and writes all of them."""
 
 import gzip
 import os
@@ -105,6 +105,39 @@ def read_biom(path, sparse=False):
     if "\0" in text:
         raise InputError(f'The file "{name}" is not a text file.')
     return handle(text=text, file=name, arg="file", label="`path`", sparse=True if sparse else None)
+
+
+def read_result(path):
+    """Read a result file: one that R's mieco, its command line or :meth:`Result.save` wrote.
+
+    It is a moxi file with the study that the result was made from, which
+    :func:`read_moxi` reads. Gzipped or not, whatever its name.
+    """
+    name = os.fsdecode(path)
+    with open(path, "rb") as f:
+        data = f.read()
+    kind = data[:5] == b"\x89MOXI" or data[:2] == GZIP
+    done = unpacked(path, lambda own: ask(".read_result", file=name, path=own)) if kind else None
+    if done is None or not done.get("is_result").values[0]:
+        raise InputError(f'The file "{name}" is not a result file of mieco.')
+    call = done.get("call")
+    return Result(done.get("value"), file=data, call=None if call.type == "null" else call.values[0])
+
+
+def save_result(result, path, study):
+    if study is None and result._file is not None:
+        # As it was read, to the byte.
+        data = gzip.decompress(result._file) if result._file[:2] == GZIP else result._file
+
+        def make(part):
+            with open(part, "xb") as f:
+                f.write(data)
+
+        return write_file(path, make)
+    if study is not None and not isinstance(study, Dataset):
+        raise TypeError("save(): `study` must be a mieco.Dataset.")
+    date, given = file_time(), None if study is None else study.node
+    write_file(path, lambda part: ask(".write_result", x=result.node, out=part, date=date, study=given))
 
 
 def write_biom(counts, path, data=None, taxonomy=None, format="json", margin=1):

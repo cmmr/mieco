@@ -15,4 +15,4 @@ def data():
 
 def result_files():
     """The result files that R wrote, by name."""
-    return sorted(p.stem for p in DATA.glob("*.json"))
+    return sorted(p.stem for p in DATA.glob("*.moxi"))

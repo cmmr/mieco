@@ -82,10 +82,10 @@ same_json <- function (text) for (indent in c(FALSE, TRUE)) {
   same_text(core, r, text)
 }
 
-r_node    <- function (x) { out <- character(0); node_write(x, function (...) out <<- c(out, paste0(..., collapse = ''))); paste(out, collapse = '') }
+# An object to a result file and back.
 same_node <- function (x, info) {
-  txt <- r_node(x)
-  same_text(core_text('.write_node', x = x), txt, info)
-  back <- core_text('.read_result', text = paste0('{"mieco_result":1,"value":', txt, '}'))$value
-  same_text(back, node_read(json_parse(txt)), info)
+  file <- tempfile(fileext = '.moxi')
+  on.exit(unlink(file))
+  core_text('.write_result', x = x, out = file, date = 1.7e15, call = '{"mieco_call":1,"fn":"f"}')
+  same_text(core_text('.read_result', file = file, arg = 'x', label = '`x`'), list(is_result = TRUE, value = x, call = '{"mieco_call":1,"fn":"f"}', alone = TRUE), info)
 }

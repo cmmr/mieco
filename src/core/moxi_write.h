@@ -45,9 +45,10 @@ typedef struct {
 void mi_moxi_add_study(moxi_writer *w, const mi_study_t *s, mi_study_at_t *at);
 
 // The columns of a data frame as fields of an axis whose entries have the names `ids`;
-// and a tree over one. As above, but the tips must all be entries, or there is no tree.
+// and a tree over one, called `name`. As above, but the tips must all be entries, or
+// there is no tree: MOXI_NONE, else its number.
 void mi_moxi_add_data(moxi_writer *w, uint32_t axis, const mi_node *data, const mi_node *ids);
-void mi_moxi_add_tree(moxi_writer *w, uint32_t axis, const mi_node *tree, const mi_node *ids);
+uint32_t mi_moxi_add_tree(moxi_writer *w, uint32_t axis, const char *name, const mi_node *tree, const mi_node *ids);
 
 // A writer of a dataset in memory, and the dataset that it makes, both kept
 // until the call ends (mi_moxi_keep()).

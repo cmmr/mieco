@@ -1,6 +1,6 @@
 # moxi in the core: BIOM, a study as a dataset, and results as files
 
-**Status:** stages 1 to 3 built (2026-12-26); 4 designed below. Part of
+**Status:** built (2026-12-26). Part of
 [core_library.md](core_library.md); [cli.md](cli.md) is the contract of the
 command line, and moxi's own `spec/moxi-format.md` (section 15.6, "Results") and
 `docs/design.md` (sections 18 to 23) are what this builds on.
@@ -177,7 +177,7 @@ mieco makes the same object again.** It has four layers:
    Each has the function's `title` as `description`, its `method`, and `computed_from`:
    the names of the matrices that the call used. An object is called by its method
    (`bray`), or by the function; `_2` when that is taken.
-3. **One row of the history** per call: `time`, `tool` "mieco", `version`, `action` the
+3. **One row of the history** for the call: `time`, `tool` "mieco", `version`, `action` the
    function, `parameters` its arguments as the record of the call has them. The rows of
    the file that was given come before it.
 4. **The namespace `mieco:`**, attributes of the file: `result` (the version of this
@@ -213,5 +213,13 @@ argument takes, and the study in it otherwise**: `--dm` takes the distances of
 `bray.moxi`, and `--data bray.moxi`, or `--counts bray.moxi`, the metadata, or the counts,
 that they were made from. `file::name` is always a matrix of the study.
 
-**What goes:** `result_file.c`, the nodes as JSON of `R/cli_json.r`, `python/mieco/_file.py`.
+**What went:** `result_file.c`, the nodes as JSON of `R/cli_json.r`, `python/mieco/_file.py`.
 `json.c` stays, for the record of a call and `mieco schema`.
+
+**A damaged or edited file** ends in an input error that says what is gone: another program
+may delete the matrix that `node_from` names, or change its size. What it changes in
+place, a cell say, is what the result then has.
+
+**Tests' files.** `Rscript python/tests/make_data.r` writes the result files of the Python
+tests, and `Rscript data-raw/cli_cases.r` those of the C program's: a family that was
+merged with JSON files needs only these two run again.

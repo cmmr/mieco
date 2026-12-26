@@ -22,11 +22,10 @@ cli_bytes <- function (file) {
   as.raw(unlist(out))
 }
 
-# What the program in C doesn't write, by design: the methods paragraph of a
-# result file, which names R's version; and in the help, its own flags for
-# figures and metadata.
+# What the program in C doesn't write, by design: in the help, its own flags for
+# figures and metadata. (And the methods paragraph of a result file, which names R's
+# version: cli_run_in() has R's program leave it out.)
 differs <- function (lines) {
-  lines <- lines[!startsWith(lines, '"methods":')]
   flags <- which(startsWith(lines, 'What to write ('))
   if (length(flags)) lines <- lines[seq_len(flags[[1L]] - 1L)]
   plots <- which(startsWith(lines, 'Plots (--plot.type)'))
@@ -35,6 +34,7 @@ differs <- function (lines) {
 }
 
 # Bytes as base64.
+BASE64 <- charToRaw('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/')
 cli_base64 <- function (b) {
   pad <- (3L - length(b) %% 3L) %% 3L
   v   <- matrix(c(as.integer(b), integer(pad)), 3L)
@@ -55,11 +55,13 @@ cli_lines <- function (raw) {
 
 # Runs the words in the folder `dir`, by "R" or by "C": list(status, out,
 # said, files), `files` the content of those that it wrote there.
-cli_run_in <- function (dir, by, words) {
+cli_run_in <- function (dir, by, words, as_is = FALSE) {
   old  <- setwd(dir)
   time <- Sys.getenv('SOURCE_DATE_EPOCH', NA)
   on.exit({ setwd(old); if (is.na(time)) Sys.unsetenv('SOURCE_DATE_EPOCH') else Sys.setenv(SOURCE_DATE_EPOCH = time) })
   Sys.setenv(SOURCE_DATE_EPOCH = '1700000000')   # (The time that files say they were written.)
+  op   <- options(mieco.cli_methods = FALSE)     # (Which only R's program has.)
+  on.exit(options(op), add = TRUE)
   if (by == 'R') r <- cli_try(words)
   else {
     err <- tempfile()
@@ -70,7 +72,7 @@ cli_run_in <- function (dir, by, words) {
   }
   r$out <- differs(r$out)
   new   <- list.files('.', '^new', all.files = TRUE)
-  r$files <- lapply(stats::setNames(nm = sort(new)), function (f) cli_lines(cli_bytes(f)))
+  r$files <- lapply(stats::setNames(nm = sort(new)), function (f) if (as_is) cli_bytes(f) else cli_lines(cli_bytes(f)))
   left  <- list.files('.', '^[.]mieco', all.files = TRUE)
   if (length(left)) r$left <- left
   unlink(new)
@@ -163,18 +165,24 @@ CLI_GZ <- paste0(
 
 cli_read_bytes <- function (file) readBin(file, 'raw', file.size(file))
 
-# Alpha diversity of 12 samples, as a result file that `mieco shannon` writes,
-# but for its paragraph of methods, which names R's version.
-cli_alpha_file <- function (x) {
-  dir <- tempfile('alpha')
+# The result file of a command on the table `x`, its samples in rows, as the program
+# in C writes it (without `methods`), dated as the tests are.
+cli_result_bytes <- function (x, ...) {
+  dir <- tempfile('result')
   dir.create(dir)
   on.exit(unlink(dir, recursive = TRUE))
   cli_put_file(dir, 'x.tsv', cli_table_lines(t(x)))
-  old <- setwd(dir)
-  on.exit(setwd(old), add = TRUE, after = FALSE)
-  mieco_cli(c('shannon', '--counts', 'x.tsv', '--result', 'x.json'))
-  lines <- readLines('x.json', encoding = 'UTF-8')
-  lines[!startsWith(lines, '"methods":')]
+  utils::tail(cli_run_in(dir, 'R', c(..., '--counts', 'x.tsv', '--result', 'new.moxi'), as_is = TRUE)$files, 1L)[[1L]]
+}
+
+# A tree as a result file, which no command of either program writes.
+cli_tree_bytes <- function (newick) {
+  time <- Sys.getenv('SOURCE_DATE_EPOCH', NA)
+  file <- tempfile()
+  on.exit({ unlink(file); if (is.na(time)) Sys.unsetenv('SOURCE_DATE_EPOCH') else Sys.setenv(SOURCE_DATE_EPOCH = time) })
+  Sys.setenv(SOURCE_DATE_EPOCH = '1700000000')
+  cli_result_write(read_tree(newick), list(fn = 'read_tree', args = list()), file)
+  cli_read_bytes(file)
 }
 
 cli_case_files <- function () {
@@ -248,7 +256,7 @@ cli_case_files <- function () {
     plain.json  = '{"a":1}',
     # Metadata, and what goes with it.
     alpha.tsv   = cli_table_lines(a, 'sample'),
-    alpha.json  = cli_alpha_file(long),
+    alpha.moxi  = cli_result_bytes(long, 'shannon'),
     meta.tsv    = meta,
     q2.tsv      = append(meta, '#q2:types\tcategorical\tcategorical\tcategorical\tcategorical\tnumeric\tother\tcategorical\t\t\t', 1L),
     q2b.tsv     = c('id\tdose\tarm', '#q2:types\tcategorical\t', paste(rownames(a), c('10', '9', '9.0', 'NaN'), c('x', 'y'), sep = '\t')),
@@ -277,11 +285,8 @@ cli_case_files <- function () {
     lone.tsv    = c('id\ttaxonomy', 'F1\tk__A'),
     id.tsv      = c('id\tid\tS2\tfeature', 'F1\t1\t2\t9', 'F2\t3\t4\t0'),
     three.tsv   = c('id\tS1\tS2\tS3', 'F1\t1\t2\t9', 'F2\t3\t4\t0'),
-    norm.json   = paste0('{"mieco_result":1,"value":{"type":"double","class":["mieco","matrix","array"],"dim":[2,3],"dimnames":[["S1","S2"],["F1","F2","F3"]],',
-                         '"values":[0.5,0.25,0.5,0.25,0,0.5],"attributes":{".mieco":{"type":"list","names":["fn","kind","title","norm","history"],"values":[',
-                         '{"type":"string","values":["normalize"]},{"type":"string","values":["table"]},{"type":"string","values":["Relative Abundance"]},',
-                         '{"type":"string","values":["percent"]},{"type":"list","values":[{"type":"list","names":["fn","args"],"values":[',
-                         '{"type":"string","values":["normalize"]},{"type":"list","names":["norm"],"values":[{"type":"string","values":["percent"]}]}]}]}]}}}}') )
+    norm.moxi   = cli_result_bytes(x[1:2, 1:3], 'normalize', '--norm', 'percent'),
+    tree.moxi   = cli_tree_bytes('((F1:1,F2:2):0.5,(F3:1,F4:1):1,(F5:1,F6:1):1);'))
 }
 
 # Commands on them. Those that fail say so in the same words.
@@ -289,7 +294,7 @@ cli_cases <- function () {
   b   <- c('--counts', 'biom.tsv')
   r   <- c('--counts', 'rows.tsv', '--samples', 'rows')
   t   <- c('--tree', 'tree.nwk')
-  all <- c('--out', 'new.tsv', '--result', 'new.json', '--call', 'newcall.json')
+  all <- c('--out', 'new.tsv', '--result', 'new.moxi', '--call', 'newcall.json')
   x   <- c('--x', 'alpha.tsv')
   m   <- c('--data', 'meta.tsv')
   # (But the native functions that the program in C does not run yet:
@@ -320,48 +325,52 @@ cli_cases <- function () {
   w     <- function (fn, ...) c(fn, x, m, ...)
   tests <- unlist(lapply(c('alpha_wilcoxon', 'alpha_ttest', 'alpha_kruskal'), function (fn) c(list(
     w(fn, '--groups', 'arm', all), w(fn, '--groups', 'arm', '--messages', 'json'), w(fn, '--groups', 'site', '--pairwise', all), w(fn, '--groups', 'site'),
-    w(fn, '--groups', 'arm', '--split', 'site', all, '--messages', 'json'), w(fn, '--groups', 'arm', '--split', 'block', '--split_adjust', 'level', '--p-adjust', 'BH', '--result', '-'),
+    w(fn, '--groups', 'arm', '--split', 'site', all, '--messages', 'json'), w(fn, '--groups', 'arm', '--split', 'block', '--split_adjust', 'level', '--p-adjust', 'BH', '--result', 'new.moxi'),
     w(fn, '--groups', 'size', '--data.levels', 'size', 'small', 'medium', 'large', '--pairwise', '--p-adjust', 'none', '--call', '-'),
-    w(fn, '--groups', 'dose', '--data.categorical', 'dose', '--pairwise', '--result', '-'), c(fn, '--x', 'alpha.json', m, '--groups', 'arm', '--result', '-'),
-    c(fn, x, '--groups', '@groups.tsv', '--pairwise', '--result', '-'), c(fn, '--help') ),
+    w(fn, '--groups', 'dose', '--data.categorical', 'dose', '--pairwise', '--result', 'new.moxi'), c(fn, '--x', 'alpha.moxi', m, '--groups', 'arm', '--result', 'new.moxi'),
+    c(fn, x, '--groups', '@groups.tsv', '--pairwise', '--result', 'new.moxi'), c(fn, '--help') ),
     if (fn != 'alpha_kruskal') list(
-      w(fn, '--groups', 'arm', '--subjects', 'subject', all, '--messages', 'json'), w(fn, '--groups', 'site', '--contrast', 'gut', 'skin', '--result', '-'), w(fn, '--groups', 'site', '--contrast', 'oral'),
+      w(fn, '--groups', 'arm', '--subjects', 'subject', all, '--messages', 'json'), w(fn, '--groups', 'site', '--contrast', 'gut', 'skin', '--result', 'new.moxi'), w(fn, '--groups', 'site', '--contrast', 'oral'),
       w(fn, '--groups', 'site', '--split', 'arm', '--pairwise', '--out', 'new.tsv') ))), recursive = FALSE)
 
   c(each, tests, list(
     # ... and their arguments.
-    w('alpha_wilcoxon', '--groups', 'arm', '--strata', 'site', all), w('alpha_wilcoxon', '--groups', 'arm', '--strata', 'block', '--strata-method', 'van', '--result', '-'),
+    w('alpha_wilcoxon', '--groups', 'arm', '--strata', 'site', all), w('alpha_wilcoxon', '--groups', 'arm', '--strata', 'block', '--strata-method', 'van', '--result', 'new.moxi'),
     w('alpha_wilcoxon', '--groups', 'arm', '--strata', 'block', '--split', 'flag'), w('alpha_wilcoxon', '--groups', 'arm', '--strata', 'block', '--subjects', 'subject'),
     w('alpha_ttest', '--groups', 'arm', '--var-equal', '--conf_level', '0.9'), w('alpha_ttest', '--groups', 'arm', '--var-equal', '--subjects', 'subject'), w('alpha_ttest', '--groups', 'arm', '--conf_level', '1'),
     w('alpha_wilcoxon', '--groups', 'arm', '--pairwise', '--contrast', 'case', 'control'), w('alpha_wilcoxon', '--groups', 'arm', '--contrast', 'case', 'controls', 'other'), w('alpha_wilcoxon', '--groups', 'arm', '--contrast', 'case', 'controls'),
     w('alpha_wilcoxon', '--groups', 'dose'), w('alpha_wilcoxon', '--groups', 'dose', '--contrast', '1', '10'), w('alpha_wilcoxon', '--groups', 'flag'), w('alpha_wilcoxon', '--groups', 'empty'),
     w('alpha_kruskal', '--groups', 'site', '--pairwise', '--part', 'pairwise', '-'), w('alpha_kruskal', '--groups', 'site', '--part', 'pairwise', '-'), w('alpha_kruskal', '--groups', 'site', '--part', 'tests', 'new.tsv'),
     w('alpha_kruskal', '--groups', 'site', '--part', 'levels', '-'), w('alpha_ttest', '--groups', 'arm', '--part', 'pairwise', '-'), w('alpha_kruskal', '--groups', 'site', '--split', 'arm', '--pairwise', '--part', 'pairwise', '-'),
-    w('alpha_kruskal', '--groups', 'site', '--pairwise', '--posthoc', 'kruskal', '--result', '-'), w('alpha_kruskal', '--groups', 'site', '--posthoc', 'dunn'), w('alpha_kruskal', '--groups', 'site', '--null', 'split', '--cpus', '1'),
+    w('alpha_kruskal', '--groups', 'site', '--pairwise', '--posthoc', 'kruskal', '--result', 'new.moxi'), w('alpha_kruskal', '--groups', 'site', '--posthoc', 'dunn'), w('alpha_kruskal', '--groups', 'site', '--null', 'split', '--cpus', '1'),
     w('alpha_kruskal', '--groups', 'place'), w('alpha_kruskal', '--groups', 'site', 'arm'), w('alpha_kruskal'), c('alpha_kruskal', x, '--groups', 'site'), c('alpha_kruskal', m, '--groups', 'site'),
     w('alpha_kruskal', '--groups', 'site', '--split', 'site'), w('alpha_kruskal', '--groups', 'site', '--split', 'subject'), w('alpha_kruskal', '--groups', 'site', '--split', 'day'), w('alpha_kruskal', '--groups', 'arm', '--split', 'empty'),
     w('alpha_kruskal', '--groups', 'block', '--split', 'arm', 'flag'), w('alpha_wilcoxon', '--groups', '@groups.tsv', '--split', 'arm', '--contrast', 'u', 'v', '--messages', 'json'), w('alpha_kruskal', '--groups', 'arm', '--margin', '1'),
     w('alpha_kruskal', '--groups', 'arm', '--samples', 'rows'), w('alpha_kruskal', '--groups', 'arm', '--plot', '-'), w('alpha_kruskal', '--groups', 'arm', '--tree.underscores'),
     # Values per sample from a file.
     c('alpha_ttest', x, '--groups', '@pairs2.tsv'), c('alpha_ttest', x, '--groups', '@pairs2.tsv::g', '--messages', 'json'), c('alpha_ttest', x, '--groups', '@pairs2.tsv::z'), w('alpha_ttest', '--groups', '@pairs2.tsv::g'),
-    c('alpha_ttest', x, '--groups', '@groups.tsv', 'arm'), c('alpha_ttest', x, '--groups', '@@arm'), w('alpha_ttest', '--groups', '@@arm'), c('alpha_ttest', x, '--groups', '@tree.nwk'), c('alpha_ttest', x, '--groups', '@study.moxi'), c('run', 'values.json', '--result', '-'),
+    c('alpha_ttest', x, '--groups', '@groups.tsv', 'arm'), c('alpha_ttest', x, '--groups', '@@arm'), w('alpha_ttest', '--groups', '@@arm'), c('alpha_ttest', x, '--groups', '@tree.nwk'), c('alpha_ttest', x, '--groups', '@study.moxi'), c('run', 'values.json', '--result', 'new.moxi'),
     # The columns' types.
     w('alpha_kruskal', '--groups', 'day', '--data.missing', 'ND', '--data.numeric', 'day'), w('alpha_kruskal', '--groups', 'day', '--data.missing', 'ND', '2020-01-01', '--data.numeric', 'day', '--call', '-'),
-    w('alpha_kruskal', '--groups', 'site', '--data.missing', 'gut', '--data.missing', 'oral', '--result', '-'), w('alpha_kruskal', '--groups', 'size', '--data.levels', 'size', 'small', 'large'),
+    w('alpha_kruskal', '--groups', 'site', '--data.missing', 'gut', '--data.missing', 'oral', '--result', 'new.moxi'), w('alpha_kruskal', '--groups', 'size', '--data.levels', 'size', 'small', 'large'),
     w('alpha_kruskal', '--groups', 'size', '--data.levels', 'size', 'small', 'large', 'small'), w('alpha_kruskal', '--groups', 'size', '--data.levels', 'size', 'small', '--data.levels', 'size', 'large'),
-    w('alpha_kruskal', '--groups', 'size', '--data.levels', 'size'), w('alpha_kruskal', '--groups', 'size', '--data.categorical', 'sizes'), w('alpha_kruskal', '--groups', 'Body Site', '--result', '-'),
-    c('alpha_kruskal', '--data.numeric', 'a', x, '--groups', '@groups.tsv'), c('alpha_kruskal', x, '--data', 'q2.tsv', '--groups', 'dose', '--pairwise', '--result', '-'), c('alpha_kruskal', x, '--data', 'q2.tsv', '--groups', 'block'),
-    c('alpha_kruskal', x, '--data', 'q2b.tsv', '--groups', 'dose', '--pairwise', '--p_adjust', 'fdr'), c('alpha_kruskal', x, '--data', 'q2none.tsv', '--groups', 'S1'), c('run', 'types.json', '--result', '-'), c('run', 'badtype.json'),
-    c('run', 'types.json', '--data.missing', 'none', '--groups', 'size', '--call', '-'), c('check', 'types.json'), c('alpha_kruskal', x, '--data', 'alpha.json', '--groups', 'arm'), c('alpha_kruskal', '--x', 'text.tsv', m, '--groups', 'arm'),
+    w('alpha_kruskal', '--groups', 'size', '--data.levels', 'size'), w('alpha_kruskal', '--groups', 'size', '--data.categorical', 'sizes'), w('alpha_kruskal', '--groups', 'Body Site', '--result', 'new.moxi'),
+    c('alpha_kruskal', '--data.numeric', 'a', x, '--groups', '@groups.tsv'), c('alpha_kruskal', x, '--data', 'q2.tsv', '--groups', 'dose', '--pairwise', '--result', 'new.moxi'), c('alpha_kruskal', x, '--data', 'q2.tsv', '--groups', 'block'),
+    c('alpha_kruskal', x, '--data', 'q2b.tsv', '--groups', 'dose', '--pairwise', '--p_adjust', 'fdr'), c('alpha_kruskal', x, '--data', 'q2none.tsv', '--groups', 'S1'), c('run', 'types.json', '--result', 'new.moxi'), c('run', 'badtype.json'),
+    c('run', 'types.json', '--data.missing', 'none', '--groups', 'size', '--call', '-'), c('check', 'types.json'), c('alpha_kruskal', x, '--data', 'alpha.moxi', '--groups', 'arm'), c('alpha_kruskal', '--x', 'text.tsv', m, '--groups', 'arm'),
     c('check', w('alpha_wilcoxon', '--groups', 'site', '--strata', 'site', '--subjects', 'subject', '--conf_level', '7')), c('check', w('alpha_wilcoxon', '--groups', 'site', '--split', 'site', '--contrast', 'x', '--p-adjust', 'x')),
     # Moxi files.
     c('faith', '--counts', 'study.moxi', all), c('unifrac', '--counts', 'study.moxi::16s', all, '--part', 'matrix', 'newm.tsv'), c('shannon', '--counts', 'study.moxi::18s'), c('faith', '--counts', 'study.moxi', '--tree', 'tree.nwk', '--messages', 'json'),
-    c('mpd', '--counts', 'study.moxi', '--taxa_dm', 'square.tsv'), c('mpd', '--counts', 'study.moxi', '--result', '-'), c('shannon', '--counts', 'cut.moxi', '--messages', 'json'), c('shannon', '--counts', 'edge.moxi'),
-    c('shannon', '--counts', 'edge.moxi::whole', '--result', '-'), c('bray', '--counts', 'edge.moxi::genes', '--result', '-'), c('faith', '--counts', 'edge.moxi::whole', '--result', '-'), c('faith', '--counts', 'edge.moxi::genes'),
-    c('faith', '--counts', 'edge.moxi::present', '--result', '-'), c('shannon', '--counts', 'edge.moxi::distance'), c('shannon', '--counts', 'edge.moxi::missing', '--messages', 'json'), c('shannon', '--counts', 'edge.moxi::zz'), c('mpd', b, '--taxa_dm', 'study.moxi'),
+    c('mpd', '--counts', 'study.moxi', '--taxa_dm', 'square.tsv'), c('mpd', '--counts', 'study.moxi', '--result', 'new.moxi'), c('shannon', '--counts', 'cut.moxi', '--messages', 'json'), c('shannon', '--counts', 'edge.moxi'),
+    c('shannon', '--counts', 'edge.moxi::whole', '--result', 'new.moxi'), c('bray', '--counts', 'edge.moxi::genes', '--result', 'new.moxi'), c('faith', '--counts', 'edge.moxi::whole', '--result', 'new.moxi'), c('faith', '--counts', 'edge.moxi::genes'),
+    c('faith', '--counts', 'edge.moxi::present', '--result', 'new.moxi'), c('shannon', '--counts', 'edge.moxi::distance'), c('shannon', '--counts', 'edge.moxi::missing', '--messages', 'json'), c('shannon', '--counts', 'edge.moxi::zz'), c('mpd', b, '--taxa_dm', 'study.moxi'),
     c('faith', '--counts', 'cols.tsv', '--tree', 'study.moxi'), c('faith', b, '--tree', 'edge.moxi::genes'), c('faith', b, '--tree', 'study.moxi', '--data.numeric', 'age'),
-    c('alpha_kruskal', '--x', 'body.tsv', '--data', 'study.moxi', '--groups', 'habitat', '--result', '-'), c('alpha_kruskal', '--x', 'body.tsv', '--data', 'study.moxi', '--groups', 'collected', '--result', '-'), c('alpha_kruskal', '--x', 'groups.tsv', '--data', 'study.moxi', '--groups', 'habitat'), c('alpha_kruskal', '--x', 'edge.tsv', '--data', 'edge.moxi', '--groups', 'site'), c('alpha_kruskal', '--x', 'edge.tsv', '--data', 'edge.moxi::whole', '--groups', 'site', '--result', '-'),
+    c('alpha_kruskal', '--x', 'body.tsv', '--data', 'study.moxi', '--groups', 'habitat', '--result', 'new.moxi'), c('alpha_kruskal', '--x', 'body.tsv', '--data', 'study.moxi', '--groups', 'collected', '--result', 'new.moxi'), c('alpha_kruskal', '--x', 'groups.tsv', '--data', 'study.moxi', '--groups', 'habitat'), c('alpha_kruskal', '--x', 'edge.tsv', '--data', 'edge.moxi', '--groups', 'site'), c('alpha_kruskal', '--x', 'edge.tsv', '--data', 'edge.moxi::whole', '--groups', 'site', '--result', 'new.moxi'),
     c('alpha_kruskal', '--x', 'edge.tsv', '--data', 'edge.moxi::whole', '--groups', 'control'), c('alpha_kruskal', '--x', 'edge.tsv', '--data', 'edge.moxi::whole', '--groups', 'zz'),
+    # Result files: the result where an argument takes its kind, else the study in it.
+    c('bray', b, '--result', '-'), c('faith', b, '--tree', 'tree.moxi', all), c('faith', '--counts', 'norm.moxi', '--tree', 'tree.moxi'), c('shannon', '--counts', 'alpha.moxi', '--result', 'new.moxi'),
+    c('shannon', '--counts', 'norm.moxi::counts', '--result', 'new.moxi'), c('shannon', '--counts', 'norm.moxi::normalize'), c('mpd', b, '--taxa_dm', 'alpha.moxi'), c('run', 'alpha.moxi', '--counts', 'cols.tsv', '--result', 'new.moxi'),
+    c('run', 'study.moxi'), c('alpha_kruskal', '--x', 'alpha.moxi', '--data', 'alpha.moxi', '--groups', 'arm'), c('convert', '--counts', 'norm.moxi', '--out', 'new.biom'), c('convert', '--counts', 'alpha.moxi', '--out', 'new.moxi'),
     # BIOM tables, JSON and text, and what is none.
     c('shannon', '--counts', 'study.biom', all), c('bray', '--counts', 'twice.biom'), c('bray', '--counts', 'norows.biom', '--messages', 'json'), c('bray', '--counts', 'words.biom', '--messages', 'json'),
     c('bray', '--counts', 'two.biom'), c('bray', '--counts', 'plain.json'), c('faith', b, '--tree', 'study.biom'), c('mpd', b, '--taxa_dm', 'biom.tsv'), c('check', 'bray', '--counts', 'study.biom'),
@@ -378,51 +387,51 @@ cli_cases <- function () {
     c('convert', '--counts', 'biom.tsv', '--samples', 'rows', '--out', 'new.moxi'), c('convert', '--counts', 'rows.tsv', '--data', 'body.tsv', '--tree', 'study.biom', '--out', 'new.moxi'),
     c('convert', '--counts', 'cols.tsv', '--samples', 'rows', '--tree', 'tree.nwk', '--out', 'new.moxi'), c('convert', b, '--tree', 'bad.nwk', '--out', 'new.moxi'), c('convert', '--counts', 'text.tsv', '--out', 'new.moxi'),
     # Gzipped files, whole and damaged.
-    c('bray', '--counts', 'gz.dat', '--result', '-'), c('bray', '--counts', 'cut.dat', '--messages', 'json'), c('bray', '--counts', 'end.dat'), c('bray', '--counts', 'bz2.dat'), c('run', 'cut.dat'),
+    c('bray', '--counts', 'gz.dat', '--result', 'new.moxi'), c('bray', '--counts', 'cut.dat', '--messages', 'json'), c('bray', '--counts', 'end.dat'), c('bray', '--counts', 'bz2.dat'), c('run', 'cut.dat'),
     # The schema.
     c('schema', 'bray'), c('schema', 'alpha-kruskal'), c('schema', 'faith', 'mpd', 'alpha_wilcoxon'), c('schema', 'brey'), c('schema', '--out', 'x'), c('schema', 'bray', '-x'), c('schema', 'bray', 'read_trees'),
     # What was wrong once.
     c('faith', b, '--tree', 'noname.nwk'),
     c('ace', b, '--cutoff', '1e10'), c('ace', b, '--cutoff', '2147483647'), c('faith', '--counts', 'under.tsv', '--tree', 'under.nwk', '--tree.underscores', '--call', '-'), c('mpd', b, '--null', 'tree', '--taxa_dm', 'square.tsv'),
     c('bray', '--counts', 'onlytax.tsv'), c('bray', '--counts', 'q2none.tsv'), c('bray', '--counts', 'tax.tsv', all), c('bray', '--counts', 'tax.tsv', '--samples', 'rows'), c('bray', '--counts', 'tax.tsv', '--samples', 'columns'),
-    c('bray', '--counts', 'lineage.tsv'), c('shannon', '--counts', 'lineage.tsv', '--samples', 'rows', '--result', '-'), c('bray', '--counts', 'lone.tsv'), c('bray', '--counts', 'id.tsv', '--part', 'matrix', '-'),
+    c('bray', '--counts', 'lineage.tsv'), c('shannon', '--counts', 'lineage.tsv', '--samples', 'rows', '--result', 'new.moxi'), c('bray', '--counts', 'lone.tsv'), c('bray', '--counts', 'id.tsv', '--part', 'matrix', '-'),
     c('bray', '--counts', 'three.tsv', '--clust', 'average', all),
     # Where the samples are, and what else a table can be.
     c('shannon', '--counts', 'cols.tsv'), c('shannon', r), c('shannon', b, '--samples', 'columns'), c('shannon', '--counts', 'rows.tsv'),
     c('shannon', b, '--samples', 'rows'), c('shannon', b, '--samples', 'left'), c('shannon', b, '--samples'), c('shannon', '--samples', 'rows'),
     c('faith', '--counts', 'rows.tsv', t), c('faith', '--counts', 'cols.tsv', t, '--samples', 'rows'), c('faith', r, t), c('shannon', b, '--margin', '2'),
-    c('euclidean', '--counts', 'wide.tsv', '--result', 'new.json'), c('euclidean', '--counts', 'parts.tsv', '--result', '-'),
-    c('euclidean', '--counts', 'na.tsv', '--messages', 'json'), c('bray', '--counts', 'na me.tsv', '--result', '-'), c('bray', '--counts', 'na me.tsv::a'),
+    c('euclidean', '--counts', 'wide.tsv', '--result', 'new.moxi'), c('euclidean', '--counts', 'parts.tsv', '--result', 'new.moxi'),
+    c('euclidean', '--counts', 'na.tsv', '--messages', 'json'), c('bray', '--counts', 'na me.tsv', '--result', 'new.moxi'), c('bray', '--counts', 'na me.tsv::a'),
     c('bray', '--counts', 'text.tsv'), c('bray', '--counts', 'ragged.tsv'), c('bray', '--counts', 'twice.tsv'), c('bray', '--counts', 'csv.tsv'),
     c('bray', '--counts', 'empty.tsv'), c('bray', '--counts', 'minus.tsv', '--norm', 'hellinger', '--messages', 'json'), c('bray', '--counts', 'zeros.tsv', '--messages', 'json'),
     c('bray', '--counts', 'tree.nwk'), c('bray', '--counts', 'none.tsv', '--messages', 'json'), c('bray', '--counts', '.'), c('bray', '--counts', ''),
-    c('bray', '--counts', 'norm.json', '--result', '-'), c('aitchison', '--counts', 'norm.json'), c('bray', '--counts', 'norm.json', '--norm', 'tmm', '--messages', 'json'),
+    c('bray', '--counts', 'norm.moxi', '--result', 'new.moxi'), c('aitchison', '--counts', 'norm.moxi'), c('bray', '--counts', 'norm.moxi', '--norm', 'tmm', '--messages', 'json'),
     c('bray', '--counts', 'broken.json'), c('bray', '--counts', 'plain.json'), c('bray', '--counts', 'call.json', '--messages', 'json'),
     # Trees and distances of the features.
-    c('faith', '--counts', 'under.tsv', '--tree', 'under.nwk'), c('faith', '--counts', 'under.tsv', '--tree', 'under.nwk', '--tree.underscores', 'true', '--result', '-'),
+    c('faith', '--counts', 'under.tsv', '--tree', 'under.nwk'), c('faith', '--counts', 'under.tsv', '--tree', 'under.nwk', '--tree.underscores', 'true', '--result', 'new.moxi'),
     c('faith', '--counts', 'under.tsv', '--tree', 'under.nwk', '--tree.underscores', 'x'), c('faith', b, '--tree.underscores', 'true'), c('faith', b, '--tree', 'bad.nwk', '--messages', 'json'),
     c('faith', b, '--tree', 'cols.tsv'), c('faith', b, '--tree', 'unrooted.nwk', '--messages', 'json'), c('faith', b, '--messages', 'json'), c('weighted_unifrac', b, '--tree', 'unrooted.nwk'),
-    c('mpd', b, '--taxa_dm', 'square.tsv', '--result', '-'), c('weighted_mpd', b, '--taxa_dm', 'pairs.tsv::dist', '--result', '-'), c('mpd', b, '--taxa_dm', 'pairs.tsv'),
+    c('mpd', b, '--taxa_dm', 'square.tsv', '--result', 'new.moxi'), c('weighted_mpd', b, '--taxa_dm', 'pairs.tsv::dist', '--result', 'new.moxi'), c('mpd', b, '--taxa_dm', 'pairs.tsv'),
     c('mpd', b, '--taxa_dm', 'off.tsv'), c('mpd', b, '--taxa_dm', 'cols.tsv'), c('mpd', b, '--taxa_dm', 'tree.nwk'), c('mpd', b, t, '--taxa_dm', 'square.tsv'), c('mpd', b),
     # Arguments.
-    c('bray', b, '--norm', 'Relative', '--clust', 'AVERAGE', '--pairs', '1', '2', '10', '--result', '-'), c('bray', b, '--norm', 'clr'), c('alt_gower', b, '--norm', 'log', '--messages', 'json'),
-    c('alt_gower', b, '--norm', 'log', '--pseudocount', '0.5', '--result', '-'), c('alt_gower', b, '--norm', 'log', '--pseudocount', '0'), c('alt_gower', b, '--norm', 'foo'),
+    c('bray', b, '--norm', 'Relative', '--clust', 'AVERAGE', '--pairs', '1', '2', '10', '--result', 'new.moxi'), c('bray', b, '--norm', 'clr'), c('alt_gower', b, '--norm', 'log', '--messages', 'json'),
+    c('alt_gower', b, '--norm', 'log', '--pseudocount', '0.5', '--result', 'new.moxi'), c('alt_gower', b, '--norm', 'log', '--pseudocount', '0'), c('alt_gower', b, '--norm', 'foo'),
     c('euclidean', b, '--clust', 'ward.D2', '--part', 'matrix', '-'), c('euclidean', b, '--clust', 'pcoa'), c('euclidean', b, '--clust', 'false', '--call', '-'), c('euclidean', b, '--clust', 'true'),
     c('euclidean', b, '--clust', 'c'), c('euclidean', b, '--pairs', 'true', rep('false', 9L)), c('euclidean', b, '--pairs', 'true'), c('euclidean', b, '--pairs', '11'),
     c('euclidean', b, '--pairs', '0'), c('euclidean', b, '--pairs', '1.5'), c('euclidean', b, '--pairs', 'x'), c('euclidean', b, '--null', 'pairs', 'clust', '--call', '-'),
-    c('hill', b, '--q', 'Inf', '--result', '-'), c('hill', b, '--q', '-1'), c('hill', b, '--q', '1', '2'), c('hill', b, '--q', 'abc'), c('hill', b, '--q'), c('hill', b, '--q', '+3', '--call', '-'),
+    c('hill', b, '--q', 'Inf', '--result', 'new.moxi'), c('hill', b, '--q', '-1'), c('hill', b, '--q', '1', '2'), c('hill', b, '--q', 'abc'), c('hill', b, '--q'), c('hill', b, '--q', '+3', '--call', '-'),
     c('fisher', b, '--digits', '5'), c('fisher', b, '--digits', '2.5'), c('fisher', b, '--digits', '11'), c('ace', b, '--cutoff', '3'), c('chao1', b, '--bias-corrected', 'False', '--call', '-'),
     c('bwpd', b, t, '--theta', '0.25'), c('bwpd', b, t, '--theta', '2'), c('minkowski', b, '--power', '3'), c('minkowski', b, '--power', '0'), c('generalized_unifrac', b, t, '--alpha', '1'),
     c('alpha_div', b), c('alpha_div', b, '--metric', 'foo'), c('alpha_div', b, '--metric', 'bray'), c('beta_div', b, '--metric', 'bray', '--norm', 'clr'), c('beta_div', b, '--metric', 'UNIFRAC', t),
     # The program's own flags.
     c('bray', b, '--cpus', '2'), c('bray', b, '--cpus', '0'), c('bray', b, '--cpus', '1', '2'), c('bray', b, '--out', 'new.tsv', '--out', 'newb.tsv'), c('bray', b, '--out', 'new.tsv', '--result', 'new.tsv'),
-    c('bray', b, '--out', 'no folder/new.tsv'), c('bray', b, '--out', '.'), c('bray', b, '--result', 'new.json.gz', '--out', 'new.tsv.gz'), c('bray', b, '--part', 'scores', 'new.tsv'), c('bray', b, '--part', 'matrix'),
+    c('bray', b, '--out', 'no folder/new.tsv'), c('bray', b, '--out', '.'), c('bray', b, '--result', 'new.moxi.gz', '--out', 'new.tsv.gz'), c('bray', b, '--part', 'scores', 'new.tsv'), c('bray', b, '--part', 'matrix'),
     c('shannon', b, '--part', 'matrix', 'new.tsv'), c('bray', b, '--messages', 'xml'), c('bray', b, '--null', 'norm'), c('bray', b, '--null', 'foo'), c('bray', b, '--data.numeric', 'a'),
     c('bray', b, '--plot.type', 'heatmap'), c('bray', b, '--plot', '-'), c('shannon', b, '--plot', 'new.svg'), c('bray', b, '--nrom', 'clr'), c('bray', b, 'x'), c('bray', 'x'), c('bray', b, '--'),
     c('bray'), c('bray', '--messages', 'json'), 'brey', c('bray-curtis', '--help'), '-x', 'read_tree', '--version', c('bray', '--help'), c('help', 'mpd'), c('alpha-div', '--help'),
     # Records.
     c('run', 'call.json', all), c('run', 'call.json', '--power', '3', '--counts', 'cols.tsv', '--call', '-'), c('run', 'late.json'), c('run', 'more.json'), c('run', 'none.json'), c('run', 'nofile.json'),
-    c('run', 'side.json'), c('run', 'margin.json'), c('run', 'other.json'), c('run', 'list.json'), c('run', 'gone.json'), c('run', 'again.json', '--result', '-'), c('run', 'plain.json'), 'run',
+    c('run', 'side.json'), c('run', 'margin.json'), c('run', 'other.json'), c('run', 'list.json'), c('run', 'gone.json'), c('run', 'again.json', '--result', 'new.moxi'), c('run', 'plain.json'), 'run',
     c('run', 'cols.tsv'), c('run', 'broken.json'), c('run', 'missing.json'),
     # Checks.
     c('check', 'bray', b, '--norm', 'tss'), c('check', 'minkowski', b, '--power', '0', '--norm', 'foo', '--pairs', '0'), c('check', 'alpha_div', b), c('check', 'bray', '--counts', 'none.tsv'),

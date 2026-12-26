@@ -1,9 +1,0 @@
-{"mieco_result":1,
-"mieco_version":"0.1.0",
-"fn":"aitchison",
-"kind":["dist"],
-"title":"Aitchison Distance",
-"plots":["heatmap"],
-"methods":{"text":"Dissimilarities between samples were measured by Aitchison Distance (aitchison(pseudocount = 1); Aitchison 1986). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{"aitchison1986":"Aitchison, J. (1986). The Statistical Analysis of Compositional Data. Chapman & Hall, London."}},
-"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"aitchison","inputs":{"counts":{"file":"counts.tsv","md5":"57b26128ed04007bf251a21acd22fe3d"}},"args":{}},
-"value":{"type":"double","class":["mieco","dist"],"values":[7.572191558573855,6.022127032212527,6.397306137129258,8.205552109719962,0.15944000686605359,7.776044166634687,6.043776565526519,8.20991887142001,1.9345989990182297,4.854168497451162,7.639611771372346,0.4114145195296983,8.339491225067345,8.439684847796816,6.14555592599508,6.143841551808657,8.123508821847167,0.13786910130353502,5.729038019383532,6.446484121867962,2.3295874099241956,8.555216272179843,8.343801072347716,4.731969666397685,6.260262902977268,7.846234604218871,6.1649189249106415,8.255203408700824],"attributes":{"Size":{"type":"integer","values":[8]},"Diag":{"type":"logical","values":[false]},"Upper":{"type":"logical","values":[false]},"Labels":{"type":"string","values":["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"]},"method":{"type":"string","values":["aitchison"]},".mieco":{"type":"list","names":["fn","kind","title","plots","history"],"values":[{"type":"string","values":["aitchison"]},{"type":"string","values":["dist"]},{"type":"string","values":["Aitchison Distance"]},{"type":"string","values":["heatmap"]},{"type":"list","values":[{"type":"list","names":["fn","omitted","args"],"values":[{"type":"string","values":["aitchison"]},{"type":"string","values":["counts"]},{"type":"list","names":["pseudocount"],"values":[{"type":"double","values":[1]}]}]}]}]}}}}
