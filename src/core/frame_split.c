@@ -723,7 +723,7 @@ static const mi_node *part_of (split_t *s, const mi_node *fit, const char *part)
   s->made[s->n_made].fit  = fit;
   s->made[s->n_made].part = part;
   const mi_node *tb = mi_result_table(fit, part);
-  if (tb && !mi_df_rows(tb) && strcmp(part, s->spec->main) != 0) tb = NULL;   // (has_list_part())
+  if (tb && !mi_df_rows(tb) && !mi_node_inherits(fit, "data.frame") && strcmp(part, s->spec->main) != 0) tb = NULL;   // (has_list_part())
   if (tb && s->extra && strcmp(part, s->spec->main) == 0) {   // Its own column, after the statistic.
     mi_node *out = mi_df_new(mi_df_rows(tb));
     for (size_t c = 0; c < tb->n; c++) {
