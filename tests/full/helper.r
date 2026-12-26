@@ -130,7 +130,8 @@ native_agrees <- function (fn, args) {
   # last bit from the core's, which is the right one: sqrt of
   # 0.015624999999999998 is 0.12499999999999999, and R's there 0.125. There
   # the same but for last bits is asked.
-  NATIVE_LAST_BIT && isTRUE(all.equal(r, n, tolerance = 1e-15))
+  # (1e-13: a last bit of a correlation is ten of the p-value made from it.)
+  NATIVE_LAST_BIT && isTRUE(all.equal(r, n, tolerance = 1e-13))
 }
 # And where R has no long double (Arm): its mean() then refines a quotient that
 # was right, by a last bit; the core's is the quotient.

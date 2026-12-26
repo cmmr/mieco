@@ -1516,6 +1516,34 @@ For the owner; none is settled.
     found: the cases name themselves there now, for the next run's log.
   - A stored outcome of `backward_select()` with random slopes was 4e-8
     off on Windows with R 3.6: the stored comparison allows 1e-6.
+- 2026-12-26: **plots from the core, first family** ([core_plots.md](core_plots.md):
+  the survey of 11,563 lines and 10 families, the design, the recipe and
+  estimates for the other families): a figure is a node of panels and
+  marks (points, lines, polygon, rect, segments, text, axis, frame;
+  legends are marks) that the core lays out (`figure*.c`, `plot_ord.c`,
+  `overlays.c`); R replays it on base graphics, Python on matplotlib, and
+  the core writes SVG with the widths of Arimo 1.31 (Apache-2.0)
+  compiled in. **The ordination scatter is drawn by it**, with its
+  ellipses, hulls and splits: in 1,453 figures no coordinate is more
+  than 0.01 points from the old code's. The old code stays behind
+  `options(mieco.old_plots = TRUE)` (and still draws `log =` and line
+  types). Seen and now otherwise: split figures after `par(ps = )`
+  (margins up to 13 points: the old code measured with one line height
+  and drew with another); hulls start at another vertex. `src/core` +64
+  kB compressed. **For the owner:** the font; `log` and `type = "l"` of
+  an ordination as input errors; a fixed layout on resize; when the old
+  code goes; `Result.plot()` returning mieco's own figure; colour names
+  with R's meaning everywhere. The build tier with both programs,
+  68,811 results; Python as below.
+- 2026-12-26: **what ended R on Windows** in `test-native_phylo.r`:
+  `phylo_signal(n_classes = 3e9)`, a case of the tests' odd values, asks
+  for 22 GB. Linux refuses the allocation and R says so; Windows grants
+  it and the machine dies. `n_classes` is a whole number from 1 to
+  1,000,000 now, in R and the core (`mantel_correlogram()` too). **A
+  rule: a number that sizes memory has an upper bound checked before the
+  allocation.** `secom_pearson()`'s p-value on Windows before R 4.6 is
+  ten last bits from the core's (R's `sqrt()` there): the helper allows
+  1e-13.
 
 ## Where the samples are (decided 2026-12-25, the owner)
 
