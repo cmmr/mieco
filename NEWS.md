@@ -4826,3 +4826,13 @@
   The models of a numeric covariate are fitted to the last digits: the log fold change of a
   feature with an outlying count could be 0.001 off.
 * `as.data.frame()` of a `zero_pattern()` result names its samples; they were numbered.
+* `deseq2()` and `deseq2_lrt()` choose the threshold of independent filtering as DESeq2 does
+  in two rare cases, where `p_adjusted` was too often `NA` or not DESeq2's: no number of
+  rejections comes near the peak of the fitted curve (the first above 0.9 of the peak is
+  taken, else above 0.8, else no more is filtered than features without counts; it took the
+  strictest threshold, or stopped with "subscript out of bounds"), and there are thresholds without any
+  rejection.
+* A study given as `counts` (a moxi file, a phyloseq object) and the name of a column that its
+  metadata doesn't have: the message names the column, where it said that `data` is not given.
+* `mieco_schema()`: `q` of `alpha_div()` is used by `renyi`, `tsallis` and `hill_phylo` too, not
+  by `hill` alone; and `write_biom()` says which values its table may hold.
