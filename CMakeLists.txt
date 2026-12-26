@@ -50,7 +50,7 @@ if(NOT "${CORE_NAMES}" STREQUAL "${CORE_ON_DISK}")
 endif()
 list(TRANSFORM CORE_NAMES PREPEND "${CORE_DIR}/" OUTPUT_VARIABLE CORE_SOURCES)
 
-# Zstandard's decoder, for moxi files, is in an archive, as R's Makevars have
+# Zstandard, for moxi files, is in an archive, as R's Makevars have
 # it: unpacked beside the build, where src/core/moxi_zstd.c and moxi's own
 # files find it.
 set(ZSTD_DIR "${CMAKE_CURRENT_BINARY_DIR}/zstd")

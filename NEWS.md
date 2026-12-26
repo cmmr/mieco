@@ -2603,7 +2603,7 @@
   one; `matrix` chooses another. `sparse = TRUE` keeps sparse matrices
   sparse, and `verify` (`TRUE`) checks the whole file first. It reads version
   0.2 of the format. moxi's
-  C reader (MIT) and Zstandard's decoder (BSD-3-Clause) are included, so no
+  C library (MIT, 0.5.0) and Zstandard (BSD-3-Clause) are included, so no
   other package is needed.
 
 * New `root_midpoint()` roots a tree at its midpoint, halfway along the

@@ -275,11 +275,11 @@ Authors@R: c(
     person(
       "moxi authors",
       role    = "cph",
-      comment = "moxi's C library, which reads moxi files (read_moxi())"),
+      comment = "moxi's C library, which reads and writes moxi and BIOM files (read_moxi())"),
     person(
       "Meta Platforms, Inc. and affiliates",
       role    = c("ctb", "cph"),
-      comment = "the decoder of the Zstandard library (read_moxi())"),
+      comment = "the Zstandard library (read_moxi())"),
     person(
       "Claire", "Duvallet",
       role    = c("ctb", "cph"),

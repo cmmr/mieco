@@ -1,3 +1,5 @@
 # Vendored GeographicLib (MIT): tested upstream; geo_dist() uses one of
 # its routines.
 src/core/geographiclib/*
+# Vendored moxi's BIOM code (MIT): tested upstream, with a corpus and a fuzzer.
+src/core/moxi/moxi_biom.c
