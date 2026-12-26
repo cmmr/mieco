@@ -77,7 +77,7 @@ own message.
 | `model`, `formula` | the formula, as text. Names that aren't R's need backticks | ``--formula "~ `Body Site` + (1 | subject)"`` |
 | `column_sets` | `name=column`, repeated for more columns; or `name=~formula` | `--sets env=ph env=temp space="~ x + y"` |
 | `list` (of values) | `name=value`; values of no declared type are numbers, true or false, or text. Without names, one vector | `--n_features taxa=5 taxa=5 genes=20` |
-| `counts`, `metadata`, `dist`, `tree`, `result`, `ordination`, `alpha`, `table`, `object` | a file | `--dm bray.moxi` |
+| `counts`, `metadata`, `dist`, `tree`, `result`, `ordination`, `alpha`, `table`, `object` | a file (one word, where the argument takes other values too: `lefse --taxonomy tax.tsv`) | `--dm bray.moxi` |
 | `list` (of tables), or several files for one argument | `name=file` | `--counts taxa=t.tsv genes=g.tsv` |
 
 - **`NULL`** is `--null <argument ...>`, a flag of its own, because any word
@@ -87,7 +87,9 @@ own message.
   (`--groups @groups.tsv`, `--permutations @perms.tsv`, `--space
   @coords.tsv`). A value that starts with `@` is written `@@`. For an
   argument that is always a file, `@` may be left out.
-- **`file::part`** is one matrix of a moxi file, or one column of a table.
+- **`file::part`** is one matrix of a moxi file, or one column of a table. For an
+  argument that takes distances it is the distances of that name, also those that
+  another result was made from (`--dm permanova.moxi::bray`).
   It is taken apart only when no file has the whole name.
 - `...` has no flag of its own. A wrapper's holds the chosen method's
   arguments, which are flags. A figure's takes `--main`, `--sub`,
@@ -329,7 +331,8 @@ set, so that the same command can give the same bytes.
 
 **Tables** are what `as.data.frame()` gives, with `part =` for `--part`:
 tab-separated, LF, a header, no quotes and no row names. `mieco schema`
-lists a function's parts (`returns.parts`), and so does its help.
+lists a function's parts (`returns.parts`), and so does its help. `levels` is a part
+of a split result, and so is the name of its only table.
 
 - Numbers as under "Numbers"; `TRUE` and `FALSE`; `NA` for a missing value.
   A tab or a line break inside text becomes a space.
@@ -341,7 +344,8 @@ lists a function's parts (`returns.parts`), and so does its help.
 - A function that returns a tree writes Newick to `--out`: names of anything
   but letters, digits, `.` and `-` in quotes, so that every reader gives the
   same names back.
-- A named vector is a table of `name` and `value`, and so is a list of them.
+- A named vector is a table of `name` and `value`, and so is a list of them. A
+  matrix without a table of its own has its rows' names in a first column `name`.
 
 A table is for people and other programs. It is not lossless: what a result
 has beside its tables, and the difference between `NA` and the text "NA",

@@ -44,7 +44,7 @@ static void r_warning (const char *msg) {
     const char *const *samples = mi_warning_samples(&n);
     mieco_class_warning(mi_warning_class(), samples, n, msg);
   }
-  else if (mi_call_depth > 0) warningcall(R_NilValue, "%s", msg);
+  else if (mi_call_depth > 0) mieco_plain_warning(msg);
   else warning("%s", msg);
 }
 

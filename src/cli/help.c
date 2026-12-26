@@ -5,6 +5,7 @@
 // (R/cli_help.r), and cli_schema() (R/cli_run.r).
 
 #include "cli.h"
+#include "frame_data.h"   // mi_word()
 
 static const char USAGE[] =
   "mieco: microbial ecology, from a count table to figures and p-values.\n"
@@ -26,6 +27,9 @@ static const char FLAGS[] =
   "  --part <name> <file>    Another of its tables. Can be repeated.\n"
   "  --result <file>         The whole result, with the study that it was made from,\n"
   "                          as a moxi file, for another command, R or Python.\n"
+  "  --plot <file.svg>       A figure, of the results that this program draws. With\n"
+  "                          --plot.type, --plot.width, --plot.height (inches), and\n"
+  "                          --plot.<argument> for the plot's own arguments.\n"
   "  --call <file>           The call, as JSON, for `mieco run`.\n"
   "\n"
   "For any function:\n"
@@ -38,10 +42,9 @@ static const char FLAGS[] =
   "  --tree.underscores      Keep the \"_\" of unquoted names in a tree.\n";
 
 static const char SAMPLES[] =
-  "\n"
-  "For a table of counts:\n"
   "  --samples rows|columns  Where the samples are in a count table written as\n"
   "                          text. Default: columns, with the features in rows.\n"
+  "                          A table written back has them on the same side.\n"
   "                          BIOM tables, moxi files and result files say it\n"
   "                          themselves.\n";
 
@@ -112,77 +115,80 @@ void cli_help (void) {
   mi_out(&out, USAGE);
   mi_out(&out, "\n");
   mi_out(&out, FLAGS);
+  mi_out(&out, "\nFor functions that take a count table:\n");
   mi_out(&out, SAMPLES);
-  static const char *const HEAD[] = { "\nAlpha diversity:\n", "\nBeta diversity:\n", "\nTests of alpha diversity:\n" };
-  for (int kind = KIND_ALPHA; kind <= KIND_TEST; kind++) {
-    const char *all = "";
-    for (const cli_fn_t *fn = CLI_FNS; fn->name; fn++) if (fn->kind == kind) all = mi_text("%s %s", all, fn->name);
-    mi_out(&out, HEAD[kind]);
-    wrap(&out, all, 2);
+  for (const cli_task_t *t = CLI_TASKS; t->task; t++) {
+    mi_out(&out, mi_text("\n%s:\n", t->task));
+    wrap(&out, t->fns, 2);
   }
   mi_out(&out, "\nEverything else:\n");
-  wrap(&out, "This program needs no R, and runs the functions above. For the others, and for figures, " USE_R ". Both have "
+  wrap(&out, "This program needs no R, and runs the functions above. For the others, and for other figures, " USE_R ". Both have "
        "the same flags and files.", 2);
   cli_close(f);
 }
 
-static const char *number_of (double x) {
-  char *s = (char *) mi_alloc(MI_NUMBER_LEN, 1);
-  mi_number_text(x, s);
-  return s;
+// The help of one argument.
+static void help_param (const mi_out_t *out, const cli_param_t *p) {
+
+  // What stands for an argument's value, by P_*: CLI_PLACES.
+  static const char *const PLACES[] = {
+    "", "table", "table", "distances", "tree", "result", "result", "table", "table", "file", "choice", "integer", "number", "true|false", "text",
+    "column", "column", "feature", "level", "rank", "formula", "formula", "name=column ...", "name=value ..." };
+  static const unsigned SEVERAL = BIT(P_STRING) | BIT(P_INTEGER) | BIT(P_NUMBER) | BIT(P_CHOICE) | BIT(P_COLUMNS) | BIT(P_FEATURES) | BIT(P_LEVELS);
+  int form = cli_file_form(p);
+  mi_out(out, mi_text("  --%s <%s%s>%s\n", p->name, form == FORM_TABLES ? "name=table ..." : PLACES[p->type],
+                      form != FORM_TABLES && (BIT(p->type) & SEVERAL) && p->max_n != 1 ? " ..." : "", p->required ? "  (required)" : ""));
+  if (p->desc) wrap(out, p->desc, 6);
+
+  const char *note = "";
+  if (p->choices) {
+    const char *sep = "One of: ";
+    for (int k = 0; mi_word(p->choices, k); k++, sep = ", ") note = mi_text("%s%s%s", note, sep, mi_word(p->choices, k));
+    note = mi_text("%s. ", note);
+  }
+  int lo = !mi_isnan(p->min), hi = !mi_isnan(p->max);
+  if (lo)       note = mi_text("%s%s %s", note, p->above_min ? "More than" : "At least", mi_as_character(p->min));
+  if (hi)       note = mi_text("%s%s%s %s", note, lo ? ", " : "", p->below_max ? (lo ? "less than" : "Less than") : (lo ? "at most" : "At most"), mi_as_character(p->max));
+  if (lo || hi) note = mi_text("%s. ", note);
+  if (p->dflt)  note = mi_text("%sDefault: %s. ", note, p->dflt);
+  if (form == FORM_AT && p->type > P_OBJECT) note = mi_text("%sOr a file: @file. ", note);
+  if (cli_sided(p))    note = mi_text("%sAs a table of text: samples in columns, unless --samples is rows.", note);
+  if (*note) wrap(out, note, 6);
 }
 
-void cli_help_function (const cli_fn_t *fn) {
+void cli_help_function (const cli_specs_t *specs, int chosen) {
 
-  // What stands for an argument's value, by P_*.
-  static const char *const PLACES[] = { "table", "table", "tree", "distances", "table", "choice", "integer", "number", "true|false", "column", "level" };
-  cli_file_t *f   = cli_create("-");
-  mi_out_t    out = cli_out(f);
-
-  wrap(&out, mi_text("mieco %s: %s", fn->name, fn->title), 0);
-  const char *need = "";
-  for (int k = 0; k < fn->n_params; k++) {
-    const cli_param_t *p = &CLI_PARAMS[fn->params[k]];
-    if (p->required) need = mi_text("%s--%s ... ", need, p->name);
-  }
-  mi_out(&out, "\n");
-  wrap(&out, mi_text("Usage: mieco %s %s[--argument value ...]", fn->name, need), 0);
-  mi_out(&out, "\nArguments:\n");
+  const cli_fn_t *fn  = specs->fn;
+  cli_file_t     *f   = cli_create("-");
+  mi_out_t        out = cli_out(f);
 
   // Files first.
-  for (int files = 1; files >= 0; files--)
-    for (int k = 0; k < fn->n_params; k++) {
-      const cli_param_t *p = &CLI_PARAMS[fn->params[k]];
-      if (IS_FILE(p) != files) continue;
-      mi_out(&out, mi_text("  --%s <%s%s>%s\n", p->name, PLACES[p->type], p->max_n != 1 && !IS_FILE(p) && p->type != P_LOGICAL && p->type != P_SAMPLES ? " ..." : "",
-                           p->required ? "  (required)" : ""));
-      wrap(&out, p->desc, 6);
+  const cli_param_t *all[MAX_PARAMS];
+  int                n = 0;
+  for (int files = 1; files >= 0; files--) for (int k = 0; k < specs->n; k++) {
+    int form = cli_file_form(specs->param[k]);
+    if ((form == FORM_PATH || form == FORM_TABLES) == files) all[n++] = specs->param[k];
+  }
+  wrap(&out, mi_text("mieco %s: %s", fn->name, fn->title), 0);
+  const char *need = "";
+  for (int k = 0; k < n; k++) if (all[k]->required) need = mi_text("%s--%s ... ", need, all[k]->name);
+  mi_out(&out, "\n");
+  wrap(&out, mi_text("Usage: mieco %s %s[--argument value ...]", fn->name, need), 0);
+  mi_out(&out, n ? "\nArguments:\n" : "\n");
+  for (int k = 0; k < n; k++) help_param(&out, all[k]);
+  if (fn->selector && !chosen) {
+    mi_out(&out, "\n");
+    wrap(&out, mi_text("Each choice of --%s has arguments of its own: `mieco %s --%s <choice> --help` lists them too.", fn->selector, fn->name, fn->selector), 2);
+  }
 
-      const char *note = "";
-      if (p->choices) {
-        const char *sep = "One of: ";
-        for (const char *w = p->choices; *w; sep = ", ") {
-          size_t n = strcspn(w, " ");
-          note = mi_text("%s%s%.*s", note, sep, (int) n, w);
-          w += n;
-          w += strspn(w, " ");
-        }
-        note = mi_text("%s. ", note);
-      }
-      int lo = !mi_isnan(p->min), hi = !mi_isnan(p->max);
-      if (lo)       note = mi_text("%s%s %s", note, p->above_min ? "More than" : "At least", number_of(p->min));
-      if (hi)       note = mi_text("%s%s%s %s", note, lo ? ", " : "", p->below_max ? (lo ? "less than" : "Less than") : (lo ? "at most" : "At most"), number_of(p->max));
-      if (lo || hi) note = mi_text("%s. ", note);
-      if (p->dflt)  note = mi_text("%sDefault: %s.", note, p->dflt);
-      if (p->type == P_SAMPLES) note = mi_text("%s%sOr a file: @file.", note, *note ? " " : "");
-      if (p->type == P_COUNTS) note = "As a table of text: samples in columns, unless --samples is rows.";
-      if (*note) wrap(&out, note, 6);
-    }
-
-  if (fn->parts) mi_out(&out, mi_text("\nTables (--part): %s.\n", cli_listed(fn->parts)));
+  const char *plots = "";
+  for (int k = 0; fn->plots && mi_word(fn->plots, k); k++) if (cli_draws(fn, mi_word(fn->plots, k))) plots = mi_text("%s%s%s", plots, *plots ? ", " : "", mi_word(fn->plots, k));
+  if (fn->parts || *plots) mi_out(&out, "\n");
+  if (fn->parts) wrap(&out, mi_text("Tables (--part): %s.", cli_listed(fn->parts)), 0);
+  if (*plots)    wrap(&out, mi_text("Plots (--plot.type): %s.", plots), 0);
   mi_out(&out, "\n");
   mi_out(&out, FLAGS);
-  if (cli_param(fn, "counts")) mi_out(&out, SAMPLES);
+  if (cli_any_sided(specs)) { mi_out(&out, "\nFor its tables of counts:\n"); mi_out(&out, SAMPLES); }
   cli_close(f);
 }
 

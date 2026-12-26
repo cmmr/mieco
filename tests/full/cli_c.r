@@ -44,10 +44,20 @@ cli_base64 <- function (b) {
   rawToChar(out)
 }
 
-# The lines of a file; one that is no text is one line of base64.
+cli_md5 <- function (raw) {
+  file <- tempfile()
+  on.exit(unlink(file))
+  writeBin(raw, file)
+  unname(tools::md5sum(file))
+}
+
+# The lines of a file; one that is no text is its MD5. A figure is one word: R's
+# device and the core write the same marks in other ways (test-cli_c.r of the
+# validation tier compares them).
 cli_lines <- function (raw) {
-  if (any(raw == 0)) return (paste0('base64:', cli_base64(raw)))
+  if (any(raw == 0)) return (paste0('md5:', cli_md5(raw)))
   txt   <- rawToChar(raw)
+  if (grepl('^(<[?]xml[^>]*>\\s*)?<svg', txt, useBytes = TRUE)) return ('svg')
   lines <- strsplit(txt, '\n', fixed = TRUE, useBytes = TRUE)[[1L]]
   Encoding(lines) <- 'UTF-8'
   c(differs(lines), if (endsWith(txt, '\n')) 'end' else 'no end')
@@ -297,36 +307,9 @@ cli_cases <- function () {
   all <- c('--out', 'new.tsv', '--result', 'new.moxi', '--call', 'newcall.json')
   x   <- c('--x', 'alpha.tsv')
   m   <- c('--data', 'meta.tsv')
-  # (But the native functions that the program in C does not run yet:
-  # CLI_C_LATER of data-raw/cli_schema.r.)
-  c_fns    <- Filter(function (fn) 'counts' %in% names(cli_specs(fn)),
-                     setdiff(native_functions(), c('da_wilcoxon', 'da_ttest', 'alpha_cor', 'pairwise_letters', 'alpha_power',
-                        'alpha_lm', 'da_lm', 'backward_select', 'alpha_clme', 'varpart', 'varpart_hierarchical', 'vif',
-                       'normalize', 'rarefy', 'qmp_scale', 'qmp_rarefy', 'count_rollup', 'filter_features', 'percentile_norm', 'alr', 'ilr', 'philr',
-                       'replace_zeros', 'replace_zeros_mult', 'replace_zeros_czm', 'replace_zeros_gbm', 'replace_zeros_sq', 'replace_zeros_bl',
-                       'permanova', 'anosim', 'mrpp', 'permdisp', 'mantel', 'mantel_partial', 'mantel_correlogram', 'mantel_regression', 'bioenv',
-                       'distance_decay', 'mirkat', 'dist_test',
-                       'ca', 'capda', 'capscale', 'cca', 'coinertia', 'dbrda', 'dca', 'dpcoa', 'mds', 'nmds', 'ord_biplot', 'pca', 'pcoa', 'procrustes', 'procrustes_test', 'rda',
-                       'vlr', 'rho_p', 'phi_s', 'sparcc', 'spiec_easi_mb', 'spiec_easi_glasso', 'secom_pearson', 'secom_spearman', 'secom_dcor', 'assoc_spearman', 'assoc_pearson',
-                       'feature_assoc', 'assoc_pairs', 'cross_assoc', 'halla',
-                       'assoc_network', 'assoc_network_compare', 'assoc_network_diff', 'assoc_network_random', 'assoc_network_robustness', 'assoc_network_vulnerability',
-                       'assoc_cohesion', 'assoc_rmt',
-                 'first_differences', 'first_distances', 'volatility', 'nmit', 'dysbiosis_score', 'decontam', 'decontam_not', 'size_factors',
-                 'batch_correct', 'combat', 'combat_seq', 'mmuphin', 'conqur', 'conqur_tune', 'principal_response_curves', 'envfit',
-                       'mpd_ses', 'mntd_ses', 'beta_nti', 'raup_crick_bray', 'raup_crick_null', 'assembly_processes', 'icamp', 'phylo_signal', 'read_tree', 'root_midpoint', 'prune_tree',
-                       'nodf', 'weighted_nodf', 'nodf_test', 'niche_breadth', 'niche_breadth_test', 'niche_breadth_community', 'simper', 'indicator_species',
-                       'core_features', 'core_abundance', 'abundance_classes', 'core_occupancy', 'shared_features', 'neutral_model', 'stochasticity_ratio', 'titan',
-                       'species_accumulation', 'species_pool', 'species_pool_accumulation', 'hill_extrapolation', 'hill_standardize', 'rarefaction_curve', 'alpha_div_rarefied',
-                       'deseq2', 'deseq2_lrt', 'edger', 'edger_lrt', 'edger_exact', 'limma', 'limma_voom',
-                       'metagenomeseq', 'metagenomeseq_zig', 'corncob', 'linda', 'maaslin2', 'maaslin3', 'fastancom', 'ancom', 'ancombc', 'ancombc2',
-                       'ancombc_global', 'ancombc_pairwise', 'ancombc_dunnett', 'ancombc_trend', 'structural_zeros', 'lefse',
-                 # Their wrapper and the last of its methods; power, and selection by permutations.
-                 'dirmult_ttest', 'dirmult_lm', 'rademu', 'da_test', 'alpha_test', 'permanova_power', 'forward_select', 'beta_div_rarefied',
-                 # Embeddings.
-                 'tsne', 'umap', 'largevis', 'pacmap', 'phate', 'diffusion_map', 'isomap', 'dist_ord', 'count_ord',
-                 # Learning.
-                 'lda', 'plsda', 'oplsda', 'splsda', 'splsda_tune', 'diablo', 'diablo_tune', 'dmm', 'enterotype', 'valencia', 'sourcetracker', 'feast',
-                 'random_forest', 'elastic_net', 'coda_lasso', 'coda_lasso_pairwise')))
+  # (Those that every function has: what else each takes is in cli_probe_cases().)
+  c_fns    <- c(list_metrics('alpha', 'id'), 'alpha_div', list_metrics('beta', 'id'), 'beta_div')
+  c_fns    <- intersect(native_functions(), c_fns)
   tree_fns <- Filter(function (fn) 'tree' %in% names(cli_specs(fn)), c_fns)
 
   # Every function: its table, its result file and its record.
@@ -354,7 +337,7 @@ cli_cases <- function () {
     w('alpha_wilcoxon', '--groups', 'arm', '--pairwise', '--contrast', 'case', 'control'), w('alpha_wilcoxon', '--groups', 'arm', '--contrast', 'case', 'controls', 'other'), w('alpha_wilcoxon', '--groups', 'arm', '--contrast', 'case', 'controls'),
     w('alpha_wilcoxon', '--groups', 'dose'), w('alpha_wilcoxon', '--groups', 'dose', '--contrast', '1', '10'), w('alpha_wilcoxon', '--groups', 'flag'), w('alpha_wilcoxon', '--groups', 'empty'),
     w('alpha_kruskal', '--groups', 'site', '--pairwise', '--part', 'pairwise', '-'), w('alpha_kruskal', '--groups', 'site', '--part', 'pairwise', '-'), w('alpha_kruskal', '--groups', 'site', '--part', 'tests', 'new.tsv'),
-    w('alpha_kruskal', '--groups', 'site', '--part', 'levels', '-'), w('alpha_ttest', '--groups', 'arm', '--part', 'pairwise', '-'), w('alpha_kruskal', '--groups', 'site', '--split', 'arm', '--pairwise', '--part', 'pairwise', '-'),
+    w('alpha_kruskal', '--groups', 'site', '--part', 'levels', '-'), w('alpha_kruskal', '--groups', 'arm', '--split', 'site', '--part', 'levels', '-'), w('alpha_ttest', '--groups', 'arm', '--part', 'pairwise', '-'), w('alpha_kruskal', '--groups', 'site', '--split', 'arm', '--pairwise', '--part', 'pairwise', '-'),
     w('alpha_kruskal', '--groups', 'site', '--pairwise', '--posthoc', 'kruskal', '--result', 'new.moxi'), w('alpha_kruskal', '--groups', 'site', '--posthoc', 'dunn'), w('alpha_kruskal', '--groups', 'site', '--null', 'split', '--cpus', '1'),
     w('alpha_kruskal', '--groups', 'place'), w('alpha_kruskal', '--groups', 'site', 'arm'), w('alpha_kruskal'), c('alpha_kruskal', x, '--groups', 'site'), c('alpha_kruskal', m, '--groups', 'site'),
     w('alpha_kruskal', '--groups', 'site', '--split', 'site'), w('alpha_kruskal', '--groups', 'site', '--split', 'subject'), w('alpha_kruskal', '--groups', 'site', '--split', 'day'), w('alpha_kruskal', '--groups', 'arm', '--split', 'empty'),
@@ -449,4 +432,254 @@ cli_cases <- function () {
     # Checks.
     c('check', 'bray', b, '--norm', 'tss'), c('check', 'minkowski', b, '--power', '0', '--norm', 'foo', '--pairs', '0'), c('check', 'alpha_div', b), c('check', 'bray', '--counts', 'none.tsv'),
     c('check', 'bray', '--counts', 'text.tsv'), c('check', 'call.json'), c('check', 'mpd', b, t, '--taxa_dm', 'square.tsv'), c('check', 'bray'), 'check' ))
+}
+
+
+#------------------------------------------------------------------------------
+# The other functions, on files made of schema_probes.r's data.
+#------------------------------------------------------------------------------
+
+# A file as the program on R writes it, with `--result`, in the folder `dir`.
+cli_made <- function (dir, ...) {
+  r <- cli_run_in(dir, 'R', c(..., '--result', 'new.moxi'), as_is = TRUE)
+  if (r$status) stop(paste(r$said, collapse = '\n'))
+  r$files[['new.moxi']]
+}
+
+# 20 samples of 12 features ("20"), with metadata of every kind of column; 12 of 30
+# ("12"); a study in one moxi file; and results of all kinds that others take.
+cli_fixture_files <- function (fx = cli_fixtures()) {
+
+  dir <- tempfile('fixtures')
+  dir.create(dir)
+  on.exit(unlink(dir, recursive = TRUE))
+  out <- list()
+  put <- function (name, x) { out[[name]] <<- x; cli_put_file(dir, name, x) }
+  tsv <- function (name, df) put(name, sub('\n$', '', cli_table_text(df)))
+  res <- function (name, ...) put(name, cli_made(dir, ...))
+
+  meta <- cbind(fx$meta, one = 'k', miss = replace(fx$meta$grp, 3L, NA), tf = rep(c(TRUE, FALSE), 10L), two = c('a', rep('b', 19L)),
+                `Body Site` = rep(c('x', 'y', 'z', 'x'), 5L), key = rownames(fx$meta), stringsAsFactors = FALSE)
+  ids  <- rownames(meta)
+  tsv('n20.tsv', cli_table(structure(fx$counts, .mieco = list(kind = 'table'))))
+  tsv('m20.tsv', id_frame(meta, 'id'))
+  tsv('g20.tsv', data.frame(id = ids, grp = meta$grp, stringsAsFactors = FALSE))
+  tsv('x12.tsv', cli_table(structure(fx$xd, .mieco = list(kind = 'table'))))
+  tsv('m12.tsv', data.frame(id = rownames(fx$xd), gap = round(sin(1:12), 3), three = rep(c('a', 'b', 'c'), 4L), two = rep(c('u', 'v'), 6L), stringsAsFactors = FALSE))
+  tsv('a20.tsv', cli_ids(fx$adiv, 'sample'))
+  tsv('xy20.tsv', data.frame(id = ids, lon = 1:20, lat = (1:20)^2 / 10, stringsAsFactors = FALSE))
+  tsv('mix20.tsv', data.frame(id = ids, grp = meta$grp, v = 1:20, stringsAsFactors = FALSE))
+  tsv('load20.tsv', data.frame(id = ids, load = seq(1, 2, length.out = 20) * 1e9, stringsAsFactors = FALSE))
+  tsv('perms20.tsv', cbind(data.frame(id = paste0('p', 1:9), stringsAsFactors = FALSE), as.data.frame(t(vapply(1:9, function (i) (seq_len(20) * c(1L, 2L, 4L, 5L, 8L, 10L, 11L, 13L, 16L)[[i]]) %% 21L, 1:20 + 0)))))
+  tsv('tax20.tsv', data.frame(feature = colnames(fx$counts), Phylum = rep(c('P1', 'P2'), 6L), Genus = paste0('G', rep(1:4, 3L)), stringsAsFactors = FALSE))
+  put('n20.moxi', {
+    r <- cli_run_in(dir, 'R', c('convert', '--counts', 'n20.tsv', '--data', 'm20.tsv', '--out', 'new.moxi'), as_is = TRUE)
+    r$files[['new.moxi']]
+  })
+  res('bray20.moxi',  'bray', '--counts', 'n20.moxi')
+  res('pcoa20.moxi',  'pcoa', '--dm', 'bray20.moxi')
+  res('split20.moxi', 'pcoa', '--dm', 'bray20.moxi', '--split', 'grp', '--data', 'n20.moxi')
+  res('norm20.moxi',  'normalize', '--counts', 'n20.moxi', '--norm', 'clr')
+  res('rare20.moxi',  'rarefy', '--counts', 'n20.moxi', '--depth', '30')
+  res('rda20.moxi',   'rda', '--counts', 'norm20.moxi', '--formula', '~ grp + x', '--data', 'm20.tsv')
+  res('kw20.moxi',    'alpha_kruskal', '--x', 'a20.tsv', '--data', 'm20.tsv', '--groups', 'g3', '--pairwise')
+  res('perm20.moxi',  'permanova', '--dm', 'bray20.moxi', '--groups', 'grp', '--data', 'm20.tsv', '--permutations', '9')
+  res('spar20.moxi',  'sparcc', '--counts', 'n20.tsv', '--n_draws', '2')
+  res('net20.moxi',   'assoc_network', '--x', 'spar20.moxi', '--threshold', '0.2')
+  out
+}
+
+# Commands on them, and on some of cli_case_files().
+cli_fixture_cases <- function () {
+  n  <- c('--counts', 'n20.tsv')
+  s  <- c('--counts', 'n20.moxi')
+  m  <- c('--data', 'm20.tsv')
+  dm <- c('--dm', 'bray20.moxi')
+  a  <- c('--x', 'a20.tsv')
+  r  <- c('--result', 'new.moxi', '--call', '-')
+  p  <- c('--permutations', '9')
+  svg <- c('--plot', 'new.svg')
+  pc  <- c('pcoa', dm, svg)
+  models <- c('deseq2', 'deseq2_lrt', 'edger', 'edger_lrt', 'limma', 'limma_voom')
+  d  <- function (fn, ...) c(fn, '--counts', 'x12.tsv', '--data', 'm12.tsv', if (startsWith(fn, 'deseq2')) c('--fit_type', 'mean'), ...)
+
+  c(unlist(lapply(models, function (fn) list(
+      # A contrast of a variable that is not the formula's first.
+      d(fn, '--formula', '~ gap + three', '--contrast', 'c', 'b', r), d(fn, '--formula', '~ two + three', '--contrast', 'c', 'z') )), recursive = FALSE),
+    unlist(lapply(c('ancombc', 'ancombc2'), function (fn) list(
+      # Pseudocounts of one's own.
+      c(fn, n, m, '--groups', 'grp', '--sensitivity', '0.1', '1', r), c(fn, n, m, '--groups', 'grp', '--sensitivity', '0'), c(fn, n, m, '--groups', 'grp', '--sensitivity', 'false', '--out', '-') )), recursive = FALSE),
+    list(
+    d('deseq2', '--formula', '~ gap', '--contrast', 'c', 'b'), d('edger', '--formula', '~ three', '--term', 'three', '--contrast', 'c', 'a', '--out', '-'),
+    d('deseq2', '--groups', 'two', '--norm', 'iterate', r), d('deseq2', '--groups', 'two', '--norm', 'TMM', '--out', '-'), d('deseq2', '--groups', 'two', '--norm', 'xx'),
+    # A taxonomy from a file, as lineages, or that of the study.
+    c('lefse', n, m, '--groups', 'grp', '--n_bootstraps', '3', '--taxonomy', 'tax20.tsv', r), c('lefse', n, m, '--groups', 'grp', '--n_bootstraps', '3', '--taxonomy', '@tax20.tsv', '--out', '-'),
+    c('lefse', n, m, '--groups', 'grp', '--taxonomy', 'none.tsv'), c('lefse', n, m, '--groups', 'grp', '--taxonomy', 'true'), c('lefse', '--help'),
+    c('lefse', n, m, '--groups', 'grp', '--n_bootstraps', '3', '--taxonomy', paste0('k__K;p__P', rep(1:3, 4L), ';g__F', 1:12), r),
+    c('count_rollup', '--counts', 'study.moxi', '--feature_groups', 'Phylum', '--out', '-', '--result', 'new.moxi'), c('count_rollup', '--counts', 'study.moxi', '--feature_groups', 'Phylumx'), c('count_rollup', s, '--feature_groups', 'Phylum'),
+    # The distances that a result was made from.
+    c('permanova', '--dm', 'perm20.moxi::bray', '--groups', 'grp', m, p, r), c('permanova', '--dm', 'perm20.moxi::zz', '--groups', 'grp', m), c('permanova', '--dm', 'perm20.moxi::counts', '--groups', 'grp', m),
+    c('permanova', '--dm', 'perm20.moxi', '--groups', 'grp', m), c('varpart', '--x', 'perm20.moxi::bray', '--sets', 'a=grp', 'b=x', m, '--out', '-'), c('shannon', '--counts', 'perm20.moxi::bray'),
+    # The metadata in the file of the counts.
+    c('da_ttest', s, '--groups', 'grp', r), c('da_lm', s, '--formula', '~ x + grp', '--term', 'grp', r), c('da_ttest', s, '--groups', 'nope'), c('cca', s, '--formula', '~ grp', p, r), c('pca', s, '--split', 'grp', r),
+    c('pca', s, '--split', 'grp', '--data', 'n20.moxi', '--part', 'levels', '-'), c('batch_correct', s, '--method', 'combat', '--batch', 'grp', '--norm', 'clr', r), c('core_features', s, '--groups', 'grp', r),
+    # Trees written and read, and a file that has one.
+    c('prune_tree', '--tree', 'study.moxi', '--tips', '@study.moxi', '--out', 'new.nwk', r), c('prune_tree', '--tree', 'tree.nwk', '--tips', 'F1', 'F3', 'F6'), c('prune_tree', '--tree', 'tree.nwk', '--tips', '@biom.tsv', '--out', 'new.nwk.gz'), c('prune_tree', '--tree', 'tree.nwk', '--tips', 'zz'),
+    c('root_midpoint', '--tree', 'tree.nwk', '--out', '-', '--result', 'new.moxi'), c('philr', '--counts', 'study.moxi', r), c('ilr', '--counts', 'cols.tsv', '--basis', 'tree.nwk', r), c('ilr', '--counts', 'cols.tsv', '--basis', 'cols.tsv'),
+    # A table written back, on the side that it came from.
+    c('normalize', n, '--norm', 'hellinger', '--out', '-'), c('normalize', n), c('normalize', '--counts', 'rows.tsv', '--samples', 'rows', '--norm', 'percent', '--out', '-'), c('normalize', s, '--samples', 'rows', '--norm', 'percent', '--out', '-'), c('normalize', n, '--norm', 'xx'),
+    c('rarefy', n, '--depth', '30', '--coverage', '0.9'), c('rarefy', s, '--coverage', '0.9', '--out', '-'), c('replace_zeros', '--counts', 'cols.tsv', '--method', 'czm', '--out', '-'), c('replace_zeros', '--counts', 'cols.tsv', '--method', 'czm', '--help'),
+    # Results given to other functions, and what isn't one that they take.
+    c('envfit', '--ord', 'pcoa20.moxi', '--data', 'pcoa20.moxi', '--formula', '~ grp + x', p, r), c('envfit', '--ord', 'split20.moxi', '--formula', '~ x', m, p, '--part', 'levels', '-', '--result', 'new.moxi'), c('envfit', '--ord', 'n20.tsv', m),
+    c('ord_biplot', '--ord', 'pcoa20.moxi', '--counts', 'pcoa20.moxi', '--out', '-', '--result', 'new.moxi'), c('ord_biplot', '--ord', 'split20.moxi', s, '--out', '-'), c('vif', '--ord', 'rda20.moxi', '--out', '-'), c('vif', '--ord', 'pcoa20.moxi'),
+    c('pcoa', '--dm', 'split20.moxi'), c('bray', '--counts', 'split20.moxi'), c('bray', '--counts', 'kw20.moxi'), c('permanova', '--dm', 'kw20.moxi', '--groups', 'grp', m), c('da_lm', '--counts', 'rare20.moxi', '--groups', 'grp'), c('da_lm', '--counts', 'rare20.moxi', '--groups', 'grp', '--data', 'rare20.moxi', r),
+    c('da_ttest', '--counts', 'bray20.moxi::bray', '--groups', 'grp', m), c('pca', '--counts', 'norm20.moxi', r), c('procrustes', '--ord', 'pcoa20.moxi', '--target', 'rda20.moxi', r), c('procrustes_test', '--ord', 'bray20.moxi', '--target', 'pcoa20.moxi', p, r),
+    c('coinertia', '--x', 'pcoa20.moxi', '--y', 'x', 'day', m, p, r), c('coinertia', '--x', 'n20.tsv', '--y', '@bray20.moxi', p, '--part', 'test', '-'), c('coinertia', '--x', 'a20.tsv', '--y', 'x', m),
+    c('pairwise_letters', '--x', 'kw20.moxi', r), c('pairwise_letters', '--x', 'bray20.moxi'), c('niche_breadth_community', s, '--breadth', 'kw20.moxi'), c('assoc_pairs', '--x', 'spar20.moxi', '--threshold', '0.3', '--out', '-'), c('assoc_pairs', '--x', 'n20.tsv'),
+    # Tables of variables, of coordinates and of permutations.
+    c('distance_decay', dm, '--space', '@xy20.tsv', p, '--n_draws', '9', r), c('mantel', dm, '--y', '@bray20.moxi', p, r), c('mantel', dm, '--y', 'x', m, '--permutations', '@perms20.tsv', '--out', '-'), c('mantel', dm, '--y', 'grp', m),
+    c('mantel_correlogram', dm, '--y', '@xy20.tsv', p, r), c('cross_assoc', '--x', 'n20.tsv', '--y', 'x', 'day', m, r), c('cross_assoc', '--x', 'n20.tsv', '--y', '@mix20.tsv', '--out', '-'), c('cross_assoc', '--x', 'n20.tsv', '--y', '@xy20.tsv'), c('cross_assoc', '--x', 'n20.tsv', '--y', '@n20.tsv', r),
+    c('cross_assoc', '--x', 'n20.tsv', '--y', '@xy20.tsv', '--samples', 'rows'), c('halla', '--x', 'n20.tsv', '--y', '@n20.tsv', r), c('halla', '--x', 'n20.tsv', '--y', 'x', 'grp', m),
+    # Several tables; sets of columns; named values.
+    c('mirkat', '--dm', 'a=perm20.moxi::bray', 'b=bray20.moxi', '--groups', 'x', '--data', 'perm20.moxi', r), c('mirkat', '--dm', 'a=bray20.moxi', 'a=bray20.moxi', '--groups', 'x', m), c('mirkat', '--dm', 'bray20.moxi', 'bray20.moxi', '--groups', 'x', m),
+    c('bray', '--counts', 'a=n20.tsv', 'b=n20.moxi'), c('varpart', '--x', 'n20.tsv', '--sets', 'a=~ grp', 'b=x', 'b=day', m, r), c('varpart', '--x', 'n20.tsv', '--sets', 'a=grp', m), c('varpart', '--x', 'n20.tsv', '--sets', 'grp', 'x', m),
+    c('varpart', '--x', 'n20.tsv', '--sets', 'a=nope', 'b=x', m), c('varpart_hierarchical', '--x', 'n20.moxi', '--sets', 'a=grp', 'b=x', r), c('alpha_lm', a, '--formula', '~ grp + x', '--term', 'grp', '--at', 'x=0.2', 'x=0.5', '--pairwise', m, r),
+    c('assoc_network_compare', '--x', 'net20.moxi', '--y', 'net20.moxi', p, n, '--groups', 'grp', m, '--assoc_args', 'n_draws=2', '--network_args', 'threshold=0.2', r),
+    c('assoc_network_compare', '--x', 'net20.moxi', '--y', 'net20.moxi', '--assoc_args', 'margin=2'),
+    # Values per sample, and features by name.
+    c('qmp_scale', s, '--load', '@load20.tsv', '--out', '-'), c('qmp_scale', s, '--load', 'x'), c('qmp_scale', s, '--load', as.character(1:20 * 1000), '--result', 'new.moxi'), c('first_differences', '--x', '@a20.tsv::shannon', '--subjects', 'subj', '--states', 'day', m, r), c('first_differences', '--x', 'x', '--subjects', 'subj', '--states', 'day', m, '--out', '-'),
+    c('alr', s, '--denominator', 'F1', r), c('alr', s, '--denominator', 'zz'), c('core_abundance', s, '--features', 'F1', 'F2', '--out', '-'), c('percentile_norm', s, '--groups', 'grp', '--control', 'a', '--batch', 'g3', '--min_controls', '2', r),
+    # Wrappers.
+    c('dist_test', dm, '--test', 'mantel_partial', '--groups', 'x', '--given', 'day', m, p, r), c('dist_test', dm, '--test', 'perman', '--groups', 'grp', '--by', 'terms', m, p, r), c('dist_test', dm, '--test', 'xx', '--groups', 'grp'),
+    c('dist_test', dm, '--groups', 'grp', m), c('dist_test', dm, '--test', 'permanova', '--groups', 'grp', '--weights', 'n'), c('dist_test', '--help'), c('dist_test', '--test', 'mrpp', '--help'), c('feature_assoc', s, '--method', 'spearman', p, '--out', '-'),
+    c('check', 'dist_test', dm, '--test', 'mirkat', '--groups', 'grp', '--formula', '~ (1|subj)', m), c('check', 'dist_test', dm, '--test', 'anosim', '--formula', '~ grp + x', '--given', 'x', m), c('check', 'dist_test', dm, '--test', 'mantel', '--groups', 'grp', '--split', 'subj', m),
+    # Formulas and rules.
+    c('permanova', dm, '--formula', '~ `Body Site` * x', '--by', 'terms', m, p, r), c('permanova', dm, '--formula', '~ Body Site', m), c('permanova', dm, '--formula', '~ x + (1 | subj)', m), c('permanova', dm, '--formula', '~ x', '--groups', 'grp', m),
+    c('permanova', dm, m), c('permanova', dm, '--groups', 'x', '--plots', 'subj', m), c('permanova', dm, '--groups', 'one', m), c('check', 'permanova', dm, '--groups', 'grp', '--strata', 'miss', '--split', 'grp', m), c('permanova', dm, '--groups', 'miss', m, p, '--messages', 'json'),
+    c('alpha_lm', a, '--formula', '~ x + (day | subj)', m, '--part', 'random_effects', '-'), c('check', 'alpha_lm', a, '--formula', '~ x + (day | subj)', '--split', 'subj', '--term', 'grp', m), c('alpha_clme', a, '--groups', 'g3', m), c('check', 'neutral_model', n, '--groups', 'two', m),
+    c('check', 'lefse', n, '--groups', 'one', m), c('check', 'nmit', n, '--subjects', 'miss', m), c('check', 'core_occupancy', '--counts', 'three.tsv'), c('alpha_power', a, '--groups', '@g20.tsv', '--sizes', '5', '--n_draws', '5', '--out', '-'),
+    # Records.
+    c('run', 'pcoa20.moxi', '--n_axes', '1', '--call', '-'), c('run', 'rda20.moxi', r), c('check', 'pcoa20.moxi'), c('schema', 'dist_test'), c('schema', 'permanova'),
+    # Figures.
+    pc, c(pc, '--plot.groups', 'grp'), c(pc, '--plot.groups', 'grp', m, '--out', '-'), c(pc, m, '--plot.groups', 'zz'), c(pc, m, '--plot.groups', 'g3', '--plot.ellipses', 'hull'), c(pc, m, '--plot.groups', 'g3', '--plot.ellipses', 'conf', '--messages', 'json'),
+    c(pc, '--plot.panels', 'a'), c(pc, m, '--split', 'grp', '--plot.panels', 'a', '--plot.main', 'A <b>'), c(pc, '--plot.width', 'x'), c(pc, '--plot.width', '0.01'), c(pc, '--plot.type', 'heatmap'), c(pc, '--plot.cex', '2'), c(pc, '--plot.cex', 'x'),
+    c(pc, '--plot.main', 'a', 'b'), c(pc, '--plot.axes', '9', '8'), c(pc, '--plot.groups', '@g20.tsv'), c(pc, '--plot.data', 'm20.tsv', '--plot.groups', 'x', '--plot.col', 'viridis'), c(pc, '--plot.data', 'no.tsv', '--plot.groups', 'x'), c(pc, '--plot.nope', '1'),
+    c('rda', n, m, '--formula', '~ grp + x', svg, '--plot.groups', 'grp', '--plot.biplot'), c('pca', n, '--norm', 'clr', svg, '--plot.loadings', '3', '--plot.scaling', 'symm'), c('coinertia', '--x', 'n20.tsv', '--y', 'x', 'day', m, svg, '--plot.type', 'scatter'),
+    c('procrustes_test', '--ord', 'bray20.moxi', '--target', 'pcoa20.moxi', p, svg), c('pcoa', dm, '--plot', 'new.xyz'), c('pcoa', dm, '--plot', 'newfig', '--plot.format', 'SVG'), c(pc, '--out', 'new.svg') ),
+    # Names whose digits say which.
+    if ('da_test' %in% native_functions()) lapply(c('ANCOM-BC2', 'ancom-bc', 'ALDEx3', 'MaAsLin 2', 'MaAsLin 4', 'maaslin', 'pcoa'), function (x) c('check', 'da_test', n, m, '--groups', 'grp', '--test', x)))
+}
+
+# One command of every function that the program in C runs, and of those that split
+# one more: the probes of schema_probes.r, with every table that their results have.
+# list(files, cases); each content is in one file.
+cli_probe_cases <- function (fx = cli_fixtures()) {
+  dir <- tempfile('probes')
+  dir.create(dir)
+  on.exit(unlink(dir, recursive = TRUE))
+  fns   <- setdiff(native_functions(), names(CLI_REASONS))
+  first <- SCHEMA_PROBES
+  first[names(CLI_PROBES)] <- CLI_PROBES
+  cases <- unlist(lapply(list(first, SPLIT_PROBES), function (probes) lapply(intersect(fns, names(probes)), function (fn) {
+    # (A gzipped or a second name isn't needed: `fn-arg.tsv`.)
+    words <- sub(paste0(dir, '/'), '', cli_command(fn, probes[[fn]], fx, dir), fixed = TRUE)
+    kind  <- schema_entry(fn)$returns
+    x     <- suppressWarnings(suppressMessages(eval(probes[[fn]], fx)))
+    parts <- c(if (is_mieco(x)) intersect(result_parts(x), kind$parts), if (inherits(x, 'dist')) 'matrix')
+    c(words, '--out', 'new.tsv', '--result', 'new.moxi', unlist(lapply(parts, function (p) c('--part', p, paste0('new-', p, '.tsv')))))
+  })), recursive = FALSE)
+  names <- sort(list.files(dir), method = 'radix')
+  sums  <- unname(tools::md5sum(file.path(dir, names)))
+  same  <- names[match(sums, sums)]
+  cases <- lapply(cases, function (w) {
+    for (i in which(same != names)) w <- ifelse(gsub('^(@|[^=]*=)', '', w) == names[[i]], paste0(sub(paste0(names[[i]], '$'), '', w), same[[i]]), w)
+    w
+  })
+  keep <- unique(same)
+  text <- function (f) { b <- cli_read_bytes(file.path(dir, f)); if (any(b == 0)) b else readLines(file.path(dir, f), encoding = 'UTF-8') }
+  list(files = lapply(stats::setNames(nm = keep), text), cases = cases)
+}
+
+
+# All of these: list(files, cases, close), `close` the cases of functions that fit
+# models, whose numbers may differ by more elsewhere (1e-10 of themselves was the most,
+# in edger() on Windows' own exp() and log()).
+cli_shared <- function () {
+  # (The time that a file says it was written.)
+  time <- Sys.getenv('SOURCE_DATE_EPOCH', NA)
+  on.exit(if (is.na(time)) Sys.unsetenv('SOURCE_DATE_EPOCH') else Sys.setenv(SOURCE_DATE_EPOCH = time))
+  Sys.setenv(SOURCE_DATE_EPOCH = '1700000000')
+  fx <- suppressWarnings(cli_fixtures())
+  p  <- cli_probe_cases(fx)
+  own <- c(cli_cases(), cli_fixture_cases())
+  list(files = c(cli_case_files(), cli_fixture_files(fx), p$files), cases = c(own, p$cases), close = length(cli_cases()) + seq_len(length(own) - length(cli_cases()) + length(p$cases)))
+}
+
+# What the program `by` gives for each of the shared commands.
+cli_shared_run <- function (shared, by) {
+  dir <- tempfile('shared')
+  dir.create(dir)
+  on.exit(unlink(dir, recursive = TRUE))
+  for (nm in names(shared$files)) cli_put_file(dir, nm, shared$files[[nm]])
+  lapply(shared$cases, function (words) cli_run_in(dir, by, words))
+}
+
+
+#------------------------------------------------------------------------------
+# A figure of both programs: the marks in the SVG that R's device (cairo) writes, and
+# in the core's. They are laid out alike, but text is measured on the device in the one
+# and by the core's tables in the other, so margins differ by a point or so: positions
+# are compared as places in the plot region, by the line that fits them best.
+#------------------------------------------------------------------------------
+svg_marks <- function (lines, by) {
+
+  num <- function (s) as.numeric(regmatches(s, gregexpr('-?[0-9]+[.]?[0-9]*', s))[[1L]])
+  # (The letters' shapes come first in R's.)
+  if (by == 'R' && any(k <- grepl('</defs>', lines, fixed = TRUE))) lines <- lines[-seq_len(max(which(k)))]
+  hex <- function (s) if (grepl('rgb', s)) { v <- num(s); toupper(sprintf('#%02x%02x%02x', round(v[[1L]] * 2.55), round(v[[2L]] * 2.55), round(v[[3L]] * 2.55))) } else s
+  attr_of <- function (s, name) if (grepl(paste0(' ', name, '="'), s)) sub(paste0('.* ', name, '="([^"]*)".*'), '\\1', s) else 'none'
+
+  # Circles, the points of the samples: two or four curves in R's, two arcs in the core's.
+  d    <- vapply(lines, attr_of, '', name = 'd', USE.NAMES = FALSE)
+  ops  <- gsub('[^A-Za-z]', '', d)
+  at   <- which(startsWith(lines, '<path') & grepl('^M(C{2,4}Z?M?|AAZ)$', ops))
+  xy   <- vapply(at, function (i) {
+    v <- num(if (by == 'R') d[[i]] else gsub('A[0-9.]+,[0-9.]+ 0 1 0 ', ' ', d[[i]]))
+    c(mean(range(v[c(TRUE, FALSE)])), mean(range(v[c(FALSE, TRUE)])))
+  }, c(0, 0))
+  paint <- vapply(at, function (i) paste(hex(attr_of(lines[[i]], 'fill')), hex(attr_of(lines[[i]], 'stroke'))), '')
+
+  # Letters: cairo writes one glyph for each, the core the text.
+  text <- if (by == 'R') sum(startsWith(lines, '<use')) else {
+    s <- unlist(regmatches(lines, gregexpr('<text.*</text>', lines)))
+    times <- ifelse(grepl('^<text[^>]* stroke="#', s), 12, 1)   # (A label's halo, which R draws as 12 copies.)
+    s <- gsub('<[^>]*>', '', s)
+    for (e in c('lt', 'gt', 'quot', 'amp')) s <- gsub(paste0('&', e, ';'), 'x', s, fixed = TRUE)
+    sum(nchar(s) * times)
+  }
+  # The samples of a panel are one group of the core's.
+  panel <- cumsum(startsWith(lines, '<g class="samples'))[at]
+  own   <- if (by == 'C') { open <- which(startsWith(lines, '<g class="')); startsWith(lines[open[findInterval(at, open)]], '<g class="samples') }
+  list(xy = xy, paint = paint, text = text, panel = panel, own = own)
+}
+
+# What differs between the figures of a command (--plot is added): '' for nothing, and
+# as an attribute the largest distance between two samples' places, in points.
+svg_differ <- function (dir, words) {
+  svg <- lapply(c(R = 'R', C = 'C'), function (by) {
+    r <- cli_run_in(dir, by, c(words, '--plot', 'new.svg'), as_is = TRUE)
+    if (r$status) return (paste(r$said, collapse = ' '))
+    svg_marks(strsplit(rawToChar(r$files[['new.svg']]), '\n', fixed = TRUE)[[1L]], by)
+  })
+  a <- svg$R; b <- svg$C
+  if (!is.list(a) || !is.list(b)) return ('a program failed')
+  if (!identical(a$paint, b$paint)) return (paste0('circles: ', length(a$paint), ' and ', length(b$paint), ', painted ', paste(utils::head(a$paint, 3L), collapse = ', '), ' and ', paste(utils::head(b$paint, 3L), collapse = ', ')))
+  if (a$text != b$text) return (paste('letters:', a$text, 'and', b$text))
+  far <- 0
+  for (p in unique(b$panel[b$own])) for (k in 1:2) {
+    i <- which(b$own & b$panel == p)
+    x <- a$xy[k, i]; y <- b$xy[k, i]
+    if (length(i) > 2L && diff(range(x)) > 0) far <- max(far, abs(stats::lm.fit(cbind(1, x), y)$residuals))
+  }
+  structure('', far = far)
 }

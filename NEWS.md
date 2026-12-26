@@ -722,9 +722,9 @@
     input is wrong) or 3 (not possible here); errors and warnings are on the
     standard error, with `--messages json` as JSON.
   * The same program is being written in C, which needs no R: CMake builds
-    it from this repository. It has the alpha and beta diversity functions
-    and `alpha_wilcoxon()`, `alpha_ttest()` and `alpha_kruskal()` so far, with
-    the same flags and files.
+    it from this repository. It has every function that runs in the core, 280
+    so far, with the same flags and files, and draws ordinations (`--plot
+    figure.svg`).
 * `mieco_schema()`, `mieco_check()` and `methods_text()` read only the help
   pages they need: the first call in a session takes milliseconds, not
   seconds.
@@ -4674,6 +4674,13 @@
   an error that says so.
 * `rarefaction_curve(average = "median")`: `sd` is found as it is for the mean, within
   1e-13 of what it was.
+* On the command line: `--contrast` takes the levels of any variable of the formula, or
+  of `--term`'s; `deseq2 --norm iterate`, `--sensitivity 0.1 0.5 1`, `lefse --taxonomy
+  <file>` and `--part levels` of a split work; and an argument that takes distances takes
+  those that a result file holds, by name (`--dm permanova.moxi::bray`).
+* `mieco_schema()` lists `"levels"` among the parts of functions with `split`
+  (`returns$parts`), and `"iterate"` among `norm`'s choices for `deseq2()`.
+* Errors and warnings that quote text beyond ASCII say that it is UTF-8 in every locale.
 
 * `forward_select()` leaves out the samples with a missing value in the metadata when
   `x` is an rbiom, phyloseq, SummarizedExperiment or moxi object, as it did of a

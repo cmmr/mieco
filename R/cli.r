@@ -588,6 +588,11 @@ cli_value <- function (name, spec, words) {
     return (list(input = list(tables = lapply(cli_named(name, words, once = TRUE), cli_file))))
   if (form == 'path') return (list(input = cli_file(sub('^@', '', words))))
 
+  # An R object that may be other values too (lefse()'s `taxonomy`: a lineage for each
+  # feature, or true): one word is its file.
+  if (form == 'at' && spec$type %in% CLI_FILES && length(words) == 1L && is.na(cli_logical(words)) && !startsWith(words, '@'))
+    words <- paste0('@', words)
+
   at <- startsWith(words, '@')
   if (form == 'at' && any(at & !startsWith(words, '@@'))) {
     if (length(words) > 1L) bad('takes one file, or other values, not both.')

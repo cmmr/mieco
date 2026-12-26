@@ -106,6 +106,9 @@ expect_true(mieco_check('plot_scatter', list(target = FALSE), kind = pr)$target 
 
 # The parts of a function's own results, not of every result of their kind
 # (test-probes.r compares them with each probe's result).
-expect_identical(mieco_schema('pcoa')$returns$parts, c('scores', 'axes'))
-expect_identical(mieco_schema('mantel')$returns$parts, 'test')
-expect_identical(mieco_schema('sourcetracker')$returns$parts, c('proportions', 'sd'))
+expect_identical(mieco_schema('pcoa')$returns$parts, c('scores', 'axes', 'levels'))   # (`levels`: with `split`.)
+expect_identical(mieco_schema('mantel')$returns$parts, c('test', 'levels'))
+expect_identical(mieco_schema('sourcetracker')$returns$parts, c('proportions', 'sd', 'levels'))
+expect_identical(mieco_schema('alpha_power')$returns$parts, c('power', 'levels'))
+expect_identical(mieco_schema('envfit')$returns$parts, c('variables', 'levels'))
+expect_identical(mieco_schema('assoc_network')$returns$parts, c('nodes', 'edges', 'global'))

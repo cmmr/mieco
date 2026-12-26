@@ -6,6 +6,7 @@
 // cli_result_write() (R/cli_run.r, R/cli.r, R/cli_files.r).
 
 #include "cli.h"
+#include "dataset.h"
 #include "frame_data.h"
 #include "moxi_write.h"
 
@@ -26,14 +27,20 @@ static int says (const mi_json_t *input, const char *name) {
 // An input, read. Of a moxi file or a BIOM table, `value` is the part that the
 // argument takes, and `file` the whole.
 typedef struct input {
-  mi_node    *value;
-  int         is_moxi;     // It is of the study in the file,
-  mi_moxi_t   moxi;
-  int         taken;       // or the result in it.
-  moxi_file  *file;
-  const char *part;        // What followed `::`, or NULL.
-  mi_source_t src;
+  mi_node      *value;
+  int           is_moxi;     // It is of the study in the file,
+  mi_dataset_t  study;       // (whose parts are here)
+  int           taken;       // or the result in it.
+  moxi_file    *file;
+  const char   *part;        // What followed `::`, or NULL.
+  mi_source_t   src;
+  int           n_tables;    // Of several, by name, `value` is the list,
+  struct input *tables;      // and these are each.
 } input_t;
+
+static int is_table (const mi_node *x) {
+  return mi_node_inherits(x, "data.frame");
+}
 
 // Text in a call record: one string, or an array of them.
 static mi_strs_t strings_of (const mi_json_t *x, const char *arg, const char *name) {
@@ -73,25 +80,75 @@ static mi_node *read_data (const mi_text_table_t *t, const mi_json_t *input, con
 // The parts of a moxi file (or of a BIOM table) that argument `p` takes. (The
 // metadata goes with each, for the check of where another table has its samples.)
 static void take_parts (moxi_file *f, const mi_json_t *input, const cli_param_t *p, const mi_source_t *src, input_t *in) {
-  const mi_json_t *part = mi_json_get(input, "part");
-  int              want = MI_MOXI_DATA | (p->type == P_COUNTS ? MI_MOXI_COUNTS | MI_MOXI_TREE : p->type == P_TREE ? MI_MOXI_TREE : 0);
-  in->file = f;
+  const mi_json_t *part  = mi_json_get(input, "part");
+  unsigned         wants = cli_wants(p);
+  mi_moxi_t       *has   = &in->study.part;
+  in->file = in->study.f = f;
   in->part = part && part->type == MI_J_STRING ? part->v.s : NULL;
   in->src  = *src;
-  mi_moxi_parts(f, in->part, want, src, &in->moxi);
   in->is_moxi = 1;
-  in->value   = p->type == P_COUNTS ? in->moxi.counts : p->type == P_TREE ? in->moxi.tree : in->moxi.data;
+  if (p->type == P_METADATA || p->type == P_TREE || !(wants & BIT(P_COUNTS))) {
+    int tree = p->type != P_METADATA && (wants & BIT(P_TREE));
+    mi_moxi_parts(f, in->part, MI_MOXI_DATA | (tree ? MI_MOXI_TREE : 0), src, has);
+    in->value = tree ? has->tree : has->data;
+    return;
+  }
+  // (Of the study the call takes what the function wants: mi_dataset_args().)
+  mi_moxi_parts(f, in->part, MI_MOXI_DATA | MI_MOXI_COUNTS | MI_MOXI_TREE | MI_MOXI_TAXONOMY, src, has);
+  mi_node_set_attr(NULL, has->counts, ".object", mi_node_logical(NULL, 1));
+  in->value = mi_node_wrap(NULL, MI_T_DATASET, &in->study, 1);
+}
+
+// A result that is no matrix, given as a table of counts (distances, say), as the
+// matrix that it is, with what history keeps of it: native_counts().
+#define STEP_MAX_LEN 8   // R/mieco.r's.
+static mi_node *as_counts (mi_node *x) {
+
+  const mi_node *info = mi_node_attr(x, ".mieco"), *names = mi_node_attr(x, "names");
+  mi_node       *m    = NULL;
+  if (mi_node_inherits(x, "dist") && mi_is_numeric(x)) {
+    size_t n = (size_t) mi_int_of(mi_node_attr(x, "Size"), 0);
+    if ((double) n * ((double) n - 1) / 2 != (double) x->n) return x;
+    const double *d = mi_doubles(x);
+    m = mi_matrix(NULL, (int) n, (int) n, mi_node_attr(x, "Labels"), mi_node_attr(x, "Labels"));
+    for (size_t j = 0, k = 0; j < n; j++) for (size_t i = j + 1; i < n; i++, k++) m->v.d[j * n + i] = m->v.d[i * n + j] = d[k];
+  }
+  else if (is_table(x) && mi_df_matrix(x)) m = (mi_node *) mi_df_matrix(x);
+  else if (mi_is_numeric(x) && !mi_node_attr(x, "dim")) m = mi_matrix(mi_doubles(x), (int) x->n, 1, names, NULL);
+  if (!m) return x;
+  if (mi_is_atomic(x) && x->n <= STEP_MAX_LEN) {
+    mi_node *kept = mi_node_wrap(NULL, x->type, x->v.any, x->n);
+    if (names) mi_node_set_attr(NULL, kept, "names", (mi_node *) names);
+    mi_node_set_attr(NULL, m, ".given", kept);
+  }
+  if (info && info->type == MI_T_LIST) {
+    mi_node *own = mi_node_new(NULL, MI_T_LIST, info->n);
+    size_t   k   = 0;
+    for (size_t j = 0; j < info->n; j++)
+      if (strcmp(mi_data_name(info, (int) j), "kind") != 0) mi_node_set(NULL, own, k++, mi_data_name(info, (int) j), info->v.list[j]);
+    own->n = k;
+    if (k) mi_node_attr(own, "names")->n = k;
+    mi_node_set_attr(NULL, m, ".mieco", own);
+  }
+  return m;
 }
 
 // Whether an argument takes the result in a moxi file, and not the study: one of a kind
 // that it is for, or any where it takes no study or the file has none. cli_takes().
-static int takes_result (const cli_param_t *p, const mi_node *x, moxi_file *f) {
-  switch (p->type) {
-    case P_COUNTS:   return mi_result_is(x, "table batch") || mi_result_alone(f);
-    case P_TREE:     return mi_node_inherits(x, "phylo");
-    case P_METADATA: return mi_result_is(x, "types");
-  }
-  return 1;
+static int takes_result (unsigned wants, const mi_node *x, moxi_file *f) {
+  if (!(wants & (BIT(P_COUNTS) | BIT(P_METADATA) | BIT(P_TREE)))) return 1;
+  int plain = mi_is_atomic(x) && !mi_node_inherits(x, "dist"), dim = mi_node_attr(x, "dim") != NULL;
+  const mi_node *plots = mi_node_get(mi_node_attr(x, ".mieco"), "plots");
+  int drawn = 0;
+  for (size_t k = 0; plots && plots->type == MI_T_STRING && k < plots->n; k++) drawn |= strcmp(plots->v.s[k], "tree") == 0;
+  return ((wants & BIT(P_COUNTS))     && (mi_result_is(x, "table batch") || mi_result_alone(f))) ||
+         ((wants & BIT(P_METADATA))   && mi_result_is(x, "types")) ||
+         ((wants & BIT(P_TREE))       && mi_node_inherits(x, "phylo")) ||
+         ((wants & BIT(P_DIST))       && mi_node_inherits(x, "dist")) ||
+         ((wants & BIT(P_ORDINATION)) && mi_result_is(x, "ord")) ||
+         ((wants & BIT(P_MATRIX))     && plain && dim) ||
+         ((wants & BIT(P_VALUES))     && plain && !dim) ||
+         ((wants & BIT(P_RESULT))     && drawn);
 }
 
 // A file: cli_read(). *side gets where a table of counts has its samples (the matrix
@@ -99,14 +156,15 @@ static int takes_result (const cli_param_t *p, const mi_node *x, moxi_file *f) {
 static void read_input (char *text, size_t n, int kind, const mi_json_t *input, const char **side, const mi_json_t **call, const cli_param_t *p,
                         const mi_source_t *src, input_t *in) {
 
+  unsigned wants = cli_wants(p);
+  int      types = says(input, "categorical") || says(input, "numeric") || says(input, "levels") || says(input, "missing");
 #define BAD(why) mi_input_error(src->arg, NULL, "%s: the file \"%s\" %s", src->label, src->file, why)
-  if (kind != FILE_TABLE && (says(input, "categorical") || says(input, "numeric") || says(input, "levels") || says(input, "missing")))
-    BAD("is not a table of text: its columns have their types.");
+  if (kind != FILE_TABLE && types) BAD("is not a table of text: its columns have their types.");
   if (kind == FILE_MOXI) {
     moxi_file *f = mi_moxi_open(NULL, text, n, src);
     if (mi_result_in(f) && !mi_json_get(input, "part")) {
       mi_node *x = mi_result_take(f, src);
-      if (takes_result(p, x, f)) {
+      if (takes_result(wants, x, f)) {
         const char *made = mi_result_call(f);
         in->value = x;
         in->taken = 1;
@@ -115,13 +173,22 @@ static void read_input (char *text, size_t n, int kind, const mi_json_t *input, 
         return;
       }
     }
-    if (p->type != P_COUNTS && p->type != P_METADATA && p->type != P_TREE) BAD("is a moxi file, which this argument doesn't take.");
+    // (A matrix over the samples, such as what an earlier result was made from.)
+    const mi_json_t *name = mi_json_get(input, "part");
+    if ((wants & BIT(P_DIST)) && name && name->type == MI_J_STRING) {
+      in->value = mi_moxi_distances(f, name->v.s, src);
+      in->part  = name->v.s;
+      in->file  = f;
+      if (in->value) return;
+      if (!(wants & BIT(P_COUNTS))) mi_input_error(src->arg, NULL, "%s: the matrix \"%s\" of the file \"%s\" is not a table of distances.", src->label, name->v.s, src->file);
+    }
+    if (!(wants & (BIT(P_COUNTS) | BIT(P_METADATA) | BIT(P_TREE)))) BAD("is a moxi file, which this argument doesn't take.");
     take_parts(f, input, p, src, in);
     return;
   }
   if (kind == FILE_BIOM) {
     int form = mi_biom_form(text, n);
-    if (p->type != P_COUNTS && p->type != P_METADATA) BAD("is a BIOM table, which this argument doesn't take.");
+    if (!(wants & (BIT(P_COUNTS) | BIT(P_METADATA)))) BAD("is a BIOM table, which this argument doesn't take.");
     const mi_json_t *said = mi_json_get(input, "samples");
     if (form == MI_BIOM_TABLE && said && said->type == MI_J_STRING && strcmp(said->v.s, "rows") == 0)
       BAD("is a BIOM table, by its first header field, whose samples are in columns: leave out --samples rows. "
@@ -134,48 +201,65 @@ static void read_input (char *text, size_t n, int kind, const mi_json_t *input, 
 
   text = mi_text_check(text, &n, src);
   if (kind == FILE_NEWICK) {
-    if (p->type != P_TREE) BAD("looks like a Newick tree, which this argument doesn't take.");
+    if (!(wants & BIT(P_TREE))) BAD("looks like a Newick tree, which this argument doesn't take.");
     const mi_json_t *under = mi_json_get(input, "underscores");
     in->value = mi_tree_text_read(text, n, under && under->type == MI_J_TRUE, src);
     return;
   }
-  if (p->type == P_TREE) BAD("is not a Newick tree.");
-#undef BAD
+  if (wants == BIT(P_TREE))   BAD("is not a Newick tree.");
+  if (wants == BIT(P_RESULT)) BAD("is not a result file: write one with the --result flag of the command that makes the result.");
 
   mi_text_table_t *t    = mi_table_text_read(text, n, src);
   const mi_json_t *part = mi_json_get(input, "part"), *said = mi_json_get(input, "samples");
   const char      *of   = part && part->type == MI_J_STRING ? part->v.s : NULL;
-  switch (p->type) {
-    case P_METADATA: in->value = read_data(t, input, src);            return;
-    case P_DIST:     in->value = mi_table_text_dist(t, of, src);      return;
-    case P_SAMPLES:  in->value = mi_table_text_values(t, of, src);    return;
-    case P_ALPHA:    in->value = mi_table_text_matrix(t, 0, src);     return;
+  const char      *rows = said && said->type == MI_J_STRING ? said->v.s : NULL;
+  if (wants & BIT(P_METADATA)) in->value = read_data(t, input, src);
+  else if (wants == BIT(P_DIST) || ((wants & BIT(P_DIST)) && mi_table_text_is_dist(t))) in->value = mi_table_text_dist(t, of, src);
+  else if (!(wants & (BIT(P_COUNTS) | BIT(P_MATRIX) | BIT(P_TABLE) | BIT(P_ORDINATION)))) in->value = mi_table_text_values(t, of, src);
+  else if ((wants & BIT(P_TABLE)) && mi_table_text_has_text(t)) in->value = read_data(t, input, src);
+  else if (!(wants & BIT(P_COUNTS))) in->value = mi_table_text_matrix(t, 0, src);
+  else {
+    // (What --out writes of an ordination could be either.)
+    mi_node *x = mi_table_text_counts(t, !rows || strcmp(rows, "rows") != 0, src);
+    if ((wants & BIT(P_ORDINATION)) && !rows && strcmp(t->corner, "sample") == 0)
+      BAD("starts with \"sample\", as a table with a row per sample does: say where its samples are, with --samples rows or --samples columns.");
+    *side = rows ? rows : "columns";
+    in->value = x;
   }
-  *side = said && said->type == MI_J_STRING ? said->v.s : "columns";
-  int rows = strcmp(*side, "rows") == 0;
-  in->value = mi_table_text_counts(t, !rows, src);
+#undef BAD
 }
 
 // One input as a node; `input` gets the file's MD5 and, for a result file,
 // the call that made it.
 static void take_input (mi_json_t *input, const cli_param_t *p, input_t *in) {
 
-  mi_source_t src = { p->name, mi_text("--%s", p->name), NULL };
-  if (says(input, "tables")) mi_input_error(p->name, NULL, "--%s takes one file, not several tables.", p->name);
+  mi_source_t src = { p->name, cli_flag_name(p->name), NULL };
+  mi_json_t  *tables = mi_json_get(input, "tables");
+  if (tables && tables->type == MI_J_OBJECT) {
+    in->n_tables = (int) tables->n;
+    in->tables   = (input_t *) mi_alloc(tables->n + 1, sizeof(input_t));
+    memset(in->tables, 0, (tables->n + 1) * sizeof(input_t));
+    in->value    = mi_node_new(NULL, MI_T_LIST, tables->n);
+    for (size_t k = 0; k < tables->n; k++) {
+      take_input(&tables->v.item[k], p, &in->tables[k]);
+      mi_node_set(NULL, in->value, k, tables->key[k], in->tables[k].value ? in->tables[k].value : mi_node_null(NULL));
+    }
+    return;
+  }
   const mi_json_t *file = mi_json_get(input, "file"), *made = mi_json_get(input, "call");
   if (!file || file->type != MI_J_STRING) mi_input_error(p->name, NULL, "The call's input \"%s\" names no file.", p->name);
   src.file = file->v.s;
 
   // A file that is gone, made again.
   if (!cli_exists(src.file) && made && made->type == MI_J_OBJECT) {
-    mi_json_t      *call = cli_call_check(made);
-    const cli_fn_t *fn   = cli_function(mi_json_get(call, "fn")->v.s), *outer = cli.fn;
+    mi_json_t         *call  = cli_call_check(made);
+    const cli_fn_t    *fn    = cli_function(mi_json_get(call, "fn")->v.s);
+    const cli_specs_t  outer = cli.specs;
     cli_say("note", mi_text("--%s: there is no file \"%s\": making it again with %s().", p->name, src.file, fn->name));
     cli_job_t job;
-    cli_job(fn, NULL, 0, call, &job);
-    input_t *own = (input_t *) mi_alloc(MAX_PARAMS, sizeof(input_t));
-    in->value = prepare_and_run(&job, own);
-    cli.fn    = outer;
+    cli_job(fn, NULL, NULL, 0, call, &job);
+    in->value = prepare_and_run(&job, NULL);
+    cli.specs = outer;
     return;
   }
 
@@ -203,21 +287,14 @@ static void take_input (mi_json_t *input, const cli_param_t *p, input_t *in) {
 //======================================================
 // The samples: cli_samples(), cli_check_sides().
 //======================================================
-static int is_table (const mi_node *x) {
-  return mi_node_inherits(x, "data.frame");
-}
-
-// The names of the samples of an input, or NULL.
-static const mi_node *names_in (const mi_node *x) {
-  const mi_node *names = NULL, *dn;
-  if (!x || is_table(x)) return NULL;
-  if (mi_node_inherits(x, "dist"))   names = mi_node_attr(x, "Labels");
-  else if (mi_node_attr(x, "dim")) {
-    // (Of a moxi file, a table may have its samples in columns.)
-    const mi_node *m = mi_node_attr(x, ".margin");
-    names = (dn = mi_node_attr(x, "dimnames")) && dn->type == MI_T_LIST && dn->n == 2 ? dn->v.list[m && m->v.i[0] == 2] : NULL;
-  }
-  else if (mi_is_atomic(x))          names = mi_node_attr(x, "names");
+// The names of the samples (`which` 0) or of the features (1) of an input, or NULL.
+static const mi_node *names_in (const input_t *in, int which) {
+  const mi_node *x = in->value, *names = NULL, *dn;
+  if (in->is_moxi)  names = which ? in->study.part.features : in->study.part.samples;
+  else if (!x || is_table(x)) return NULL;
+  else if (mi_node_inherits(x, "dist")) names = which ? NULL : mi_node_attr(x, "Labels");
+  else if (mi_node_attr(x, "dim")) names = (dn = mi_node_attr(x, "dimnames")) && dn->type == MI_T_LIST && dn->n == 2 ? dn->v.list[which] : NULL;
+  else if (mi_is_atomic(x) && !which) names = mi_node_attr(x, "names");
   return names && names->type == MI_T_STRING && names->n && names->n <= INT_MAX ? names : NULL;
 }
 
@@ -226,23 +303,28 @@ static int found_in (const mi_node *a, const mi_node *b, int **at) {
   return (int) a->n - mi_match_names(a->v.s, (int) a->n, b->v.s, (int) b->n, at);
 }
 
+static int any_in (const mi_node *a, const mi_node *b) {
+  int *at;
+  return a && b && a->type == MI_T_STRING && b->type == MI_T_STRING && b->n <= INT_MAX && found_in(a, b, &at) > 0;
+}
+
 // The metadata of the samples that the input has, for the checks (every
 // function ignores the rows of `data` for other samples), or NULL.
-static const mi_node *samples_of (const cli_fn_t *fn, const mi_json_t *inputs, const input_t *in) {
+static const mi_node *samples_of (const cli_specs_t *specs, const mi_json_t *inputs, const input_t *in) {
 
-  int            at   = cli_param_at(fn, "data");
+  int            at   = cli_param_at(specs, "data");
   const mi_node *data = at < 0 ? NULL : in[at].value;
   for (size_t k = 0; k < inputs->n && !data; k++) {
-    const input_t *i = &in[cli_param_at(fn, inputs->key[k])];
-    if (i->is_moxi) { data = i->moxi.data; break; }
+    const input_t *i = &in[cli_param_at(specs, inputs->key[k])];
+    if (i->is_moxi) { data = i->study.part.data; break; }
   }
   data = data ? mi_sample_data(data) : NULL;
   const mi_node *rows = data ? mi_node_attr(data, "row.names") : NULL;
   if (!data || !is_table(data) || !data->n || !rows || rows->type != MI_T_STRING) return NULL;
 
   for (size_t k = 0; k < inputs->n; k++) {
-    int            p   = cli_param_at(fn, inputs->key[k]), *row;
-    const mi_node *ids = p == at ? NULL : names_in(in[p].value);
+    int            p   = cli_param_at(specs, inputs->key[k]), *row;
+    const mi_node *ids = p == at ? NULL : names_in(&in[p], 0);
     if (!ids || found_in(ids, rows, &row) < (int) ids->n) continue;
     mi_node *out = mi_node_new(NULL, MI_T_LIST, data->n);
     for (size_t j = 0; j < data->n; j++) out->v.list[j] = mi_take(data->v.list[j], row, (int) ids->n);
@@ -256,46 +338,60 @@ static const mi_node *samples_of (const cli_fn_t *fn, const mi_json_t *inputs, c
 
 // Values per sample from a file, in the order of the samples of `data`: NULL
 // when one of them has none.
-static const mi_node *in_order_of (const mi_node *values, const mi_node *data) {
-  if (!data || !values) return values;
-  const mi_node *rows = mi_node_attr(data, "row.names"), *names = names_in(values);
+static const mi_node *in_order_of (const input_t *in, const mi_node *data) {
+  if (!data) return in->value;
+  const mi_node *rows = mi_node_attr(data, "row.names"), *names = names_in(in, 0);
   int           *at;
   if (!names || found_in(rows, names, &at) < (int) rows->n) return NULL;
-  return mi_take(values, at, (int) rows->n);
+  return mi_take(in->value, at, (int) rows->n);
 }
 
 // Refuses a table of counts whose samples are not on the side that was said, by
-// --samples or by default, but on the other. The samples are known from the
-// metadata, else from the other inputs that name them, and the features from a
-// tree.
-static void check_side (const cli_fn_t *fn, const mi_json_t *inputs, const input_t *in, const mi_node *data) {
+// --samples or by default, but on the other: cli_check_sides(). The samples are
+// known from the metadata, else from the other inputs that name them, and the
+// features from a tree.
+enum { SIDE_UNKNOWN, SIDE_RIGHT, SIDE_OTHER, SIDE_TIPS };
+typedef struct { const char *flag, *side; const input_t *in; int state; } sided_t;
 
-  const mi_json_t *side = mi_json_get(mi_json_get(inputs, "counts"), "samples");
-  if (!side) return;   // (Not a table of text.)
-  const mi_node *names = mi_node_attr(in[cli_param_at(fn, "counts")].value, "dimnames"), *known = data ? mi_node_attr(data, "row.names") : NULL;
-  if (!names) return;
-  int found[2] = { 0, 0 }, tips[2] = { 0, 0 }, *at;
+static void check_sides (const cli_specs_t *specs, const mi_json_t *inputs, const input_t *in, const mi_node *data) {
+
+  int n = 0, most = 0;
+  for (size_t k = 0; k < inputs->n; k++) most += 1 + in[cli_param_at(specs, inputs->key[k])].n_tables;
+  sided_t *t = (sided_t *) mi_alloc((size_t) most + 1, sizeof(sided_t));
   for (size_t k = 0; k < inputs->n; k++) {
-    int            p    = cli_param_at(fn, inputs->key[k]), type = CLI_PARAMS[fn->params[p]].type;
-    const mi_node *tree = !in[p].is_moxi && mi_node_inherits(in[p].value, "phylo") ? mi_node_get(in[p].value, "tip.label") : NULL;
-    const mi_node *some = !data && (type == P_SAMPLES || type == P_ALPHA) ? names_in(in[p].value) : NULL;
-    for (int j = 0; j < 2; j++) {
-      const mi_node *x = names->v.list[j];
-      if (x->type != MI_T_STRING) continue;
-      if (some) found[j] += found_in(x, some, &at);
-      if (tree && tree->type == MI_T_STRING && tree->n <= INT_MAX) tips[j] += found_in(x, tree, &at);
+    const input_t   *i      = &in[cli_param_at(specs, inputs->key[k])];
+    const mi_json_t *tables = mi_json_get(&inputs->v.item[k], "tables");
+    for (int j = 0; j < (i->n_tables ? i->n_tables : 1); j++) {
+      const mi_json_t *side = mi_json_get(i->n_tables ? &tables->v.item[j] : &inputs->v.item[k], "samples");
+      if (!side) continue;   // (Not a table of text.)
+      sided_t one = { mi_text(i->n_tables ? "--%s %s" : "--%s", inputs->key[k], i->n_tables ? tables->key[j] : ""), side->v.s, i->n_tables ? &i->tables[j] : i, SIDE_UNKNOWN };
+      t[n++] = one;
     }
   }
-  for (int j = 0; j < 2 && known; j++) if (names->v.list[j]->type == MI_T_STRING) found[j] = found_in(names->v.list[j], known, &at);
 
-  const char *other = strcmp(side->v.s, "rows") == 0 ? "columns" : "rows";
-  if (found[0]) return;
-  if (found[1])
-    mi_input_error("samples", NULL, "--counts: the samples%s are in the %s of the table, not in its %s: give --samples %s.",
-                   data ? " of the metadata" : "", other, side->v.s, other);
-  if (tips[0] && !tips[1])
-    mi_input_error("samples", NULL, "--counts: the tips of the tree are in the %s of the table, where its samples should be: give --samples %s.",
-                   side->v.s, other);
+  const mi_node *known = data ? mi_node_attr(data, "row.names") : NULL;
+  int            bad = -1, right = -1;
+  for (int j = 0; j < n; j++) {
+    const mi_node *ids[2] = { names_in(t[j].in, 0), names_in(t[j].in, 1) };
+    int            found[2] = { any_in(ids[0], known), any_in(ids[1], known) }, tips[2] = { 0, 0 };
+    for (size_t k = 0; k < inputs->n; k++) {
+      int            p    = cli_param_at(specs, inputs->key[k]), type = specs->param[p]->type;
+      const mi_node *tree = !in[p].is_moxi && mi_node_inherits(in[p].value, "phylo") ? mi_node_get(in[p].value, "tip.label") : NULL;
+      const mi_node *some = !data && (type == P_SAMPLES || type == P_ALPHA || type == P_ORDINATION) ? names_in(&in[p], 0) : NULL;
+      for (int w = 0; w < 2; w++) { found[w] |= any_in(ids[w], some); tips[w] |= any_in(ids[w], tree); }
+    }
+    t[j].state = found[0] ? SIDE_RIGHT : found[1] ? SIDE_OTHER : tips[0] && !tips[1] ? SIDE_TIPS : SIDE_UNKNOWN;
+    if (bad < 0 && t[j].state > SIDE_RIGHT) bad = j;
+  }
+  if (bad < 0) return;
+  const char *other = strcmp(t[bad].side, "rows") == 0 ? "columns" : "rows";
+  const char *what  = t[bad].state == SIDE_TIPS ? mi_text("the tips of the tree are in the %s of the table, where its samples should be", t[bad].side)
+                    : mi_text("the samples%s are in the %s of the table, not in its %s", data ? " of the metadata" : "", other, t[bad].side);
+  for (int j = 0; j < n && right < 0; j++) if (t[j].state == SIDE_RIGHT) right = j;
+  int both = 0;
+  for (int j = 0; j < n; j++) both |= t[j].state == SIDE_RIGHT && strcmp(t[j].side, t[bad].side) == 0;
+  if (both) mi_input_error("samples", NULL, "%s: %s, as those of %s are. --samples holds for every table: turn one of them.", t[bad].flag, what, t[right].flag);
+  mi_input_error("samples", NULL, "%s: %s: give --samples %s.", t[bad].flag, what, other);
 }
 
 
@@ -303,31 +399,39 @@ static void check_side (const cli_fn_t *fn, const mi_json_t *inputs, const input
 // The job with its inputs read and its arguments
 // checked, as the arguments of the call: cli_prepare().
 //======================================================
-static mi_node *prepare (cli_job_t *job, cli_problems_t *problems, input_t *in) {
+static mi_node *prepare (cli_job_t *job, cli_problems_t *problems, input_t *in, const mi_node *given) {
 
-  const cli_fn_t *fn     = job->fn;
-  mi_json_t      *inputs = mi_json_get(job->record, "inputs"), *args = mi_json_get(job->record, "args");
-  cli.fn = fn;
+  const cli_specs_t *specs  = job->specs;
+  const char        *fn     = specs->fn->name;
+  mi_json_t         *inputs = mi_json_get(job->record, "inputs"), *args = mi_json_get(job->record, "args");
+  cli.specs = *specs;
 
-  // (A record can name arguments that the function hasn't.)
-  if (cli_param(fn, "counts") && (mi_json_get(inputs, "margin") || mi_json_get(args, "margin"))) cli_no_margin("The call's `args`: ");
+  // (A record can name arguments that the function hasn't. Nor can the settings
+  // that are for another function turn its table.)
+  if (cli_any_sided(specs) && (mi_json_get(inputs, "margin") || mi_json_get(args, "margin"))) cli_no_margin("The call's `args`: ");
+  for (size_t k = 0; k < args->n; k++) {
+    size_t len = strlen(args->key[k]);
+    if (len > 5 && strcmp(args->key[k] + len - 5, "_args") == 0 && args->v.item[k].type == MI_J_OBJECT && mi_json_get(&args->v.item[k], "margin"))
+      cli_no_margin(mi_text("--%s: ", args->key[k]));
+  }
   for (int which = 0; which < 2; which++) {
     const mi_json_t *x = which ? args : inputs;
     for (size_t k = 0; k < x->n; k++)
-      if (cli_param_at(fn, x->key[k]) < 0) mi_input_error(x->key[k], NULL, "%s() has no argument \"%s\".", fn->name, x->key[k]);
+      if (cli_param_at(specs, x->key[k]) < 0) mi_input_error(x->key[k], NULL, "%s() has no argument \"%s\".", fn, x->key[k]);
   }
-  for (int k = 0; k < fn->n_params; k++) {
-    const cli_param_t *p = &CLI_PARAMS[fn->params[k]];
-    if (p->required && p->r_only && !mi_json_get(inputs, p->name) && !mi_json_get(args, p->name))
-      mi_input_error(p->name, NULL, "%s() needs --%s.", fn->name, p->name);
+  for (int k = 0; k < specs->n; k++) {
+    const cli_param_t *p = specs->param[k];
+    if (p->required && p->r_only && !mi_json_get(inputs, p->name) && !mi_json_get(args, p->name) && !mi_node_get(given, p->name))
+      mi_input_error(p->name, NULL, "%s() needs --%s.", fn, p->name);
   }
 
-  mi_node *out = mi_node_new(NULL, MI_T_LIST, inputs->n + args->n + 1);
-  size_t   n   = 0;
+  size_t   m = given ? given->n : 0, n = 0;
+  mi_node *out = mi_node_new(NULL, MI_T_LIST, m + inputs->n + args->n + 1);
   memset(in, 0, MAX_PARAMS * sizeof(input_t));
+  for (size_t k = 0; k < m; k++) mi_node_set(NULL, out, n++, mi_data_name(given, (int) k), given->v.list[k]);
   for (size_t k = 0; k < inputs->n; k++) {
-    int                at = cli_param_at(fn, inputs->key[k]);
-    const cli_param_t *p  = &CLI_PARAMS[fn->params[at]];
+    int                at = cli_param_at(specs, inputs->key[k]);
+    const cli_param_t *p  = specs->param[at];
     if (inputs->v.item[k].type != MI_J_OBJECT) mi_input_error(p->name, NULL, "The call's input \"%s\" names no file.", p->name);
     mi_json_drop(args, p->name);
     take_input(&inputs->v.item[k], p, &in[at]);
@@ -335,53 +439,56 @@ static mi_node *prepare (cli_job_t *job, cli_problems_t *problems, input_t *in) 
     // file's, not as NULL.)
     mi_node *x = in[at].value;
     if (!x) { x = mi_node_null(NULL); mi_node_set_attr(NULL, x, ".given", mi_node_new(NULL, MI_T_LIST, 0)); }
+    else if (p->type == P_COUNTS && in[at].taken) x = as_counts(x);
     mi_node_set(NULL, out, n++, p->name, x);
   }
 
   cli_facts_t facts;
   memset(&facts, 0, sizeof facts);
-  facts.data = samples_of(fn, inputs, in);
-  check_side(fn, inputs, in, facts.data);
-  for (int k = 0; k < fn->n_params; k++)
-    if (CLI_PARAMS[fn->params[k]].type == P_SAMPLES && in[k].value && mi_is_atomic(in[k].value)) facts.values[k] = in_order_of(in[k].value, facts.data);
+  facts.data = samples_of(specs, inputs, in);
+  if (!facts.data && mi_node_get(given, "data")) facts.data = mi_sample_data(mi_node_get(given, "data"));
+  check_sides(specs, inputs, in, facts.data);
+  for (int k = 0; k < specs->n; k++)
+    if (specs->param[k]->type == P_SAMPLES && in[k].value && mi_is_atomic(in[k].value)) facts.values[k] = in_order_of(&in[k], facts.data);
 
-  cli_check_args(fn, args, inputs, &facts, problems);
+  int        as[MAX_PARAMS] = { P_NONE };
+  cli_call_t call = { specs, args, inputs, &facts };
+  cli_check_args(&call, as, problems);
   if (problems->n) return NULL;
   int cpus = 0;
   for (size_t k = 0; k < args->n; k++) {
-    const cli_param_t *p = cli_param(fn, args->key[k]);
+    int                at = cli_param_at(specs, args->key[k]);
+    const cli_param_t *p  = specs->param[at];
     if (strcmp(p->name, "cpus") == 0) { if (job->cpus) continue; cpus = 1; }
-    mi_node_set(NULL, out, n++, p->name, cli_arg_node(p, &args->v.item[k]));
+    mi_node_set(NULL, out, n++, p->name, cli_arg_node(p, &args->v.item[k], as[at]));
   }
-  if (job->cpus && !cpus && cli_param_at(fn, "cpus") >= 0) mi_node_set(NULL, out, n++, "cpus", mi_node_integer(NULL, job->cpus));
+  if (job->cpus && !cpus && cli_param_at(specs, "cpus") >= 0) mi_node_set(NULL, out, n++, "cpus", mi_node_integer(NULL, job->cpus));
   out->n = n;
   if (n) mi_node_attr(out, "names")->n = n;
   return out;
 }
 
-// The tree of a moxi file, for a function that takes one: that of the file given
-// as the tree, or else of the one given as the counts (moxi_tree(),
-// validate_counts()).
-static void use_tree (const cli_fn_t *fn, mi_node *args, const input_t *in) {
-  int at = cli_param_at(fn, "tree"), counts = cli_param_at(fn, "counts");
-  if (at < 0 || counts < 0) return;
-  const mi_node *tree = mi_node_get(args, "tree");
-  if (in[at].is_moxi) {
-    if (in[at].moxi.more_trees) cli_say("warning", in[at].moxi.more_trees);
-    if (!in[at].moxi.tree) mi_input_error("tree", NULL, "`tree`: the moxi object has no tree of its features to use.");
+// A moxi file given as the tree must have one: moxi_tree().
+static void check_trees (const cli_specs_t *specs, const input_t *in) {
+  for (int k = 0; k < specs->n; k++) {
+    const mi_moxi_t *has = &in[k].study.part;
+    if (!in[k].is_moxi || specs->param[k]->type == P_METADATA || !(cli_wants(specs->param[k]) & BIT(P_TREE))) continue;
+    if (has->more_trees) cli_say("warning", has->more_trees);
+    if (!has->tree) mi_input_error(specs->param[k]->name, NULL, "`%s`: the moxi object has no tree of its features to use.", specs->param[k]->name);
   }
-  else if (in[counts].is_moxi && (!tree || tree->type == MI_T_NULL)) {
-    if (in[counts].moxi.more_trees) cli_say("warning", in[counts].moxi.more_trees);
-    if (in[counts].moxi.tree) mi_node_set_attr(NULL, in[counts].value, "tree", in[counts].moxi.tree);
-  }
+}
+
+mi_node *cli_prepare (cli_job_t *job, cli_problems_t *problems, const mi_node *given) {
+  return prepare(job, problems, (input_t *) mi_alloc(MAX_PARAMS, sizeof(input_t)), given);
 }
 
 static mi_node *prepare_and_run (cli_job_t *job, input_t *in) {
   cli_problems_t problems = { NULL, 0, 0 };
-  mi_node       *args     = prepare(job, &problems, in);
+  if (!in) in = (input_t *) mi_alloc(MAX_PARAMS, sizeof(input_t));
+  mi_node *args = prepare(job, &problems, in, NULL);
   if (problems.n) mi_input_error(problems.all[0].arg, NULL, "%s", problems.all[0].message);
-  use_tree(job->fn, args, in);
-  return mi_call(job->fn->name, args, NULL);
+  check_trees(job->specs, in);
+  return mi_call(job->specs->fn->name, args, NULL);
 }
 
 
@@ -401,20 +508,22 @@ static double now (void) {
 static void study_given (const cli_job_t *job, const input_t *in, mi_result_from_t *from) {
   const mi_json_t *inputs = mi_json_get(job->record, "inputs");
   const input_t   *base   = NULL;
-  for (int counts = 1; counts >= 0; counts--)
-    for (size_t k = 0; k < inputs->n; k++) {
-      const input_t *i    = &in[cli_param_at(job->fn, inputs->key[k])];
-      int            type = cli_param(job->fn, inputs->key[k])->type;
-      if (counts) { if (type == P_COUNTS && !i->file && i->value) from->study.counts = i->value; continue; }
-      if (i->file) { if (!base && !from->study.counts) base = i; }
-      else if (type == P_DIST && !from->dm) from->dm = i->value;
-    }
+  for (size_t k = 0; k < inputs->n && !from->study.counts; k++) {
+    int            at = cli_param_at(job->specs, inputs->key[k]);
+    const mi_node *x  = in[at].value, *dim = x ? mi_node_attr(x, "dim") : NULL;
+    if (!in[at].file && cli_sided(job->specs->param[at]) && x && mi_is_numeric(x) && dim && dim->n == 2 && !mi_result_is(x, "ord")) from->study.counts = x;
+  }
+  for (size_t k = 0; k < inputs->n && !base && !from->study.counts; k++) {
+    const input_t *i = &in[cli_param_at(job->specs, inputs->key[k])];
+    if (i->file) base = i;
+  }
   for (size_t k = 0; k < inputs->n; k++) {
-    const input_t *i    = &in[cli_param_at(job->fn, inputs->key[k])];
-    int            type = cli_param(job->fn, inputs->key[k])->type;
-    if (i == base) continue;
-    if (type == P_METADATA) from->study.data = i->value;
-    if (type == P_TREE)     from->study.tree = i->value;
+    int            at = cli_param_at(job->specs, inputs->key[k]), type = job->specs->param[at]->type;
+    const input_t *i  = &in[at];
+    if (i == base || !i->value) continue;
+    if (type == P_METADATA)  { if (is_table(i->value)) from->study.data = mi_sample_data(i->value); }
+    else if (type == P_TREE) from->study.tree = i->value;
+    else if (!i->file && !from->dm && mi_node_inherits(i->value, "dist")) from->dm = i->value;
   }
   from->study.margin = 1;
   from->study.matrix = "counts";
@@ -429,20 +538,33 @@ static void write_result (const char *path, const mi_node *x, const cli_job_t *j
   study_given(job, in, &from);
   from.call = job->record;
   from.date = now();
-  moxi_file  *data = mi_result_dataset(x, &from);
+  // (A copy, in which no value is two at once: the file says of each where it is, and
+  // R's program, whose values are all their own, is to write the same.)
+  moxi_file  *data = mi_result_dataset(mi_node_copy(NULL, x), &from);
   cli_file_t *f    = cli_create(path);
   mi_out_t    out  = cli_out(f);
   mi_moxi_save(&out, NULL, data, from.date);
   cli_close(f);
 }
 
-static void write_table (const char *path, const mi_node *x, const char *part) {
-  // (Which part it has is known before the file is opened.)
-  const mi_node *own = mi_result_part(x, part);
-  cli_file_t    *f   = cli_create(path);
-  mi_out_t       out = cli_out(f);
-  if (!mi_out_result_table(&out, own, part)) mi_not_native(NULL, "This result has no table: write it with --result."); // # nocov
+static void write_table (const char *path, const mi_node *x, const char *part, int rows) {
+  cli_file_t *f    = cli_create(path);
+  mi_out_t    out  = cli_out(f);
+  if (!part && mi_node_inherits(x, "phylo")) mi_out_newick(&out, x);
+  else if (!mi_out_result_table(&out, x, part, rows)) mi_not_native(NULL, "This result has no table: write it with --result."); // # nocov
   cli_close(f);
+}
+
+// Where a table that is written back has its samples: where the input had them.
+static int side_of (const cli_job_t *job) {
+  const mi_json_t *inputs = mi_json_get(job->record, "inputs");
+  const char      *side   = job->side;
+  for (size_t k = 0; k < inputs->n && !side; k++) {
+    const mi_json_t *own = mi_json_get(&inputs->v.item[k], "samples"), *tables = mi_json_get(&inputs->v.item[k], "tables");
+    for (size_t t = 0; tables && tables->type == MI_J_OBJECT && t < tables->n && !own; t++) own = mi_json_get(&tables->v.item[t], "samples");
+    if (own && own->type == MI_J_STRING) side = own->v.s;
+  }
+  return side && strcmp(side, "rows") == 0;
 }
 
 
@@ -452,13 +574,14 @@ static void write_table (const char *path, const mi_node *x, const char *part) {
 int cli_run (cli_job_t *job) {
   if (job->out) cli_can_write(job->out);
   for (int k = 0; k < job->n_parts; k++) cli_can_write(job->parts[k].file);
-  if (job->result) cli_can_write(job->result);
-  if (job->call)   cli_can_write(job->call);
+  if (job->result)    cli_can_write(job->result);
+  if (job->call)      cli_can_write(job->call);
+  if (job->plot.file) cli_can_write(job->plot.file);
 
-  input_t  in[MAX_PARAMS];
-  mi_node *x = prepare_and_run(job, in);
-  if (job->out) write_table(job->out, x, NULL);
-  for (int k = 0; k < job->n_parts; k++) write_table(job->parts[k].file, x, job->parts[k].name);
+  input_t *in = (input_t *) mi_alloc(MAX_PARAMS, sizeof(input_t));
+  mi_node *x  = prepare_and_run(job, in);
+  if (job->out) write_table(job->out, x, NULL, side_of(job));
+  for (int k = 0; k < job->n_parts; k++) write_table(job->parts[k].file, x, job->parts[k].name, 0);
   if (job->result) write_result(job->result, x, job, in);
   if (job->call) {
     cli_file_t *f   = cli_create(job->call);
@@ -466,6 +589,13 @@ int cli_run (cli_job_t *job) {
     mi_out_json(&out, job->record, 1);
     mi_out(&out, "\n");
     cli_close(f);
+  }
+  if (job->plot.file) {
+    // (The columns that the figure's flags name are of the call's own metadata.)
+    int            at   = cli_param_at(job->specs, "data");
+    const mi_node *data = at >= 0 && in[at].value && is_table(in[at].value) ? in[at].value : NULL;
+    for (int k = 0; k < job->specs->n && !data; k++) if (in[k].is_moxi) data = in[k].study.part.data;
+    cli_draw(job, x, data);
   }
   return 0;
 }
@@ -489,19 +619,17 @@ int cli_convert (char *const *words, int n) {
   // (Static: an error's message is worded with the function's parameters
   // after this has returned.)
   static cli_fn_t fn;
+  static cli_specs_t specs;
   memset(&fn, 0, sizeof fn);
-  fn.name     = "convert";
-  fn.kind     = KIND_ALPHA;
-  fn.n_params = 3;
-  for (int a = 0; a < 3; a++) {
-    int hit = -1;
-    for (const cli_fn_t *f = CLI_FNS; f->name && hit < 0; f++)
-      for (int k = 0; k < f->n_params && hit < 0; k++) {
-        const cli_param_t *p = &CLI_PARAMS[f->params[k]];
-        if (strcmp(p->name, NAMES[a]) == 0 && p->type == TYPES[a]) hit = f->params[k];
+  memset(&specs, 0, sizeof specs);
+  fn.name  = "convert";
+  specs.fn = &fn;
+  for (int a = 0; a < 3; a++)
+    for (const cli_fn_t *f = CLI_FNS; f->name && specs.n == a; f++)
+      for (int k = f->params; k < f->params + f->n_params && specs.n == a; k++) {
+        const cli_param_t *p = &CLI_PARAMS[CLI_ARGS[k]];
+        if (strcmp(p->name, NAMES[a]) == 0 && p->type == TYPES[a]) specs.param[specs.n++] = p;
       }
-    fn.params[a] = hit;
-  }
 
   cli_flag_t *flags;
   int         n_flags = cli_flags(words, n, &flags), m = 0;
@@ -515,7 +643,7 @@ int cli_convert (char *const *words, int n) {
     if (!cli_among(to, "moxi biom table")) mi_input_error(NULL, NULL, "--to must be \"moxi\", \"biom\" or \"table\", not \"%s\".", to);
   }
   cli_job_t job;
-  cli_job(&fn, flags, m, NULL, &job);
+  cli_job(&fn, &specs, flags, m, NULL, &job);
   if (job.result || job.call || job.n_parts) mi_input_error(NULL, NULL, "`mieco convert` writes one file, --out.");
   const mi_json_t *inputs = mi_json_get(job.record, "inputs");
   if (!mi_json_get(inputs, "counts")) mi_input_error("counts", NULL, "`mieco convert` needs --counts.");
@@ -527,8 +655,8 @@ int cli_convert (char *const *words, int n) {
   cli_can_write(job.out);
 
   cli_problems_t problems = { NULL, 0, 0 };
-  input_t        in[MAX_PARAMS];
-  prepare(&job, &problems, in);
+  input_t       *in = (input_t *) mi_alloc(MAX_PARAMS, sizeof(input_t));
+  prepare(&job, &problems, in, NULL);
   mi_study_t s = { in[0].is_moxi ? NULL : in[0].value, 1, "counts", in[1].value, NULL, in[2].value, NULL };
   const mi_json_t *part = mi_json_get(mi_json_get(inputs, "counts"), "part");
   moxi_file       *f;
@@ -548,7 +676,7 @@ void cli_check_out (const cli_problems_t *problems, const mi_json_t *record) {
   all->list = 1;
   for (int k = 0; k < problems->n; k++) {
     mi_json_t *p = mi_json_new(MI_J_OBJECT);
-    mi_json_set(p, "arg",     mi_json_str(problems->all[k].arg));
+    mi_json_set(p, "arg",     problems->all[k].arg ? mi_json_str(problems->all[k].arg) : mi_json_new(MI_J_NULL));
     mi_json_set(p, "message", mi_json_str(problems->all[k].message));
     mi_json_set(p, "type",    mi_json_str(problems->all[k].type));
     mi_json_add(all, p);
@@ -565,9 +693,9 @@ void cli_check_out (const cli_problems_t *problems, const mi_json_t *record) {
 
 int cli_check (cli_job_t *job) {
   cli_problems_t problems = { NULL, 0, 0 };
-  input_t in[MAX_PARAMS];
+  input_t *in = (input_t *) mi_alloc(MAX_PARAMS, sizeof(input_t));
   cli.checking = 1;    // (An input error from here on is the one problem.)
-  prepare(job, &problems, in);
+  prepare(job, &problems, in, NULL);
   cli.checking = 0;
   cli_check_out(&problems, job->record);
   return problems.n ? 2 : 0;

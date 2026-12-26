@@ -4,6 +4,12 @@
 #include "mieco.h"
 
 
+// The core's text, which is UTF-8 whatever R's locale is.
+static SEXP text_or_null (const char *s) {
+  return s ? ScalarString(mkCharCE(s, CE_UTF8)) : R_NilValue;
+}
+
+
 //======================================================
 // A mieco input error from C: stop_input() of the
 // package's namespace (class mieco_input_error, see
@@ -18,10 +24,10 @@
 //======================================================
 NORET void mieco_class_error(const char *cls, const char *arg, const char *sample, const char *msg) {
   SEXP ns   = PROTECT(R_FindNamespace(PROTECT(mkString("mieco"))));
-  SEXP smsg = PROTECT(mkString(msg));
-  SEXP sarg = PROTECT(arg    ? mkString(arg)    : R_NilValue);
-  SEXP ssam = PROTECT(sample ? mkString(sample) : R_NilValue);
-  SEXP scls = PROTECT(cls    ? mkString(cls)    : R_NilValue);
+  SEXP smsg = PROTECT(text_or_null(msg));
+  SEXP sarg = PROTECT(text_or_null(arg));
+  SEXP ssam = PROTECT(text_or_null(sample));
+  SEXP scls = PROTECT(text_or_null(cls));
   SEXP call = PROTECT(lang5(install("stop_input"), smsg, sarg, ssam, scls));
   SET_TAG(CDDR(call), install("arg"));
   SET_TAG(CDR(CDDR(call)), install("samples"));
@@ -35,11 +41,7 @@ NORET void mieco_class_error(const char *cls, const char *arg, const char *sampl
 //======================================================
 // The core's other conditions with fields (r_hooks.c),
 // each raised by a function of the package's namespace.
-// The core's text is UTF-8.
 //======================================================
-static SEXP text_or_null (const char *s) {
-  return s ? ScalarString(mkCharCE(s, CE_UTF8)) : R_NilValue;
-}
 
 // mi_not_native(): an error of class mieco_not_native (R/native_call.r).
 NORET void mieco_not_native (const char *arg, const char *msg) {
@@ -62,6 +64,16 @@ NORET void mieco_plain_error (const char *msg) {
   UNPROTECT(4);                           // # nocov start
   error("%s", msg);
 }                                         // # nocov end
+
+// mi_warning() in a call by name: a plain warning, without a call. (As a condition:
+// warning() of a text would put it in R's locale.)
+void mieco_plain_warning (const char *msg) {
+  SEXP smsg = PROTECT(text_or_null(msg));
+  SEXP cond = PROTECT(lang3(install("simpleWarning"), smsg, R_NilValue));
+  SEXP call = PROTECT(lang2(install("warning"), cond));
+  eval(call, R_BaseEnv);
+  UNPROTECT(3);
+}
 
 // mi_class_warning(): a warning of class `cls`, with the samples it is about.
 void mieco_class_warning (const char *cls, const char *const *samples, size_t n, const char *msg) {

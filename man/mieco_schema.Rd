@@ -45,7 +45,8 @@ suffixes, the default first: \code{"scatter"} is \code{\link[=plot_scatter]{plot
 result made of several tables, the tables \code{as.data.frame(x, part = )}
 gives, the default first (see \code{\link[=as.data.frame.mieco]{as.data.frame.mieco()}}): those that
 the function's results can have, of which one may lack some
-(\code{"pairwise"} without \code{pairwise = TRUE}). Where \code{plots_depend} is
+(\code{"pairwise"} without \code{pairwise = TRUE}; \code{"levels"}, and the name of a
+function's only table, without \code{split}). Where \code{plots_depend} is
 \code{TRUE}, the function chooses a result's plots, and their order, from
 what it holds: \code{plots} lists every one it can have, and the result's
 own \code{attr(x, ".mieco")$plots} the ones it has, the default first. A

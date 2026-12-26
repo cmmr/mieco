@@ -543,6 +543,36 @@ mi_node *mi_table_text_dist (const mi_text_table_t *t, const char *part, const m
 }
 
 
+// # nocov start: the command-line program's (src/cli/)
+static int is_zero (const char *s) {   // ^[-+]?0*[.]?0*$
+  s += *s == '-' || *s == '+';
+  s += strspn(s, "0");
+  s += *s == '.';
+  return !s[strspn(s, "0")];
+}
+
+int mi_table_text_is_dist (const mi_text_table_t *t) {
+  if (t->pairs) return 1;
+  int *at;
+  if (t->n_rows != t->n_cols || mi_match_names(t->ids, t->n_rows, t->columns, t->n_cols, &at)) return 0;
+  for (int i = 0; i < t->n_rows; i++) {
+    const char *s = t->cells[i];
+    for (int j = 0; j < at[i]; j++) s = next_field(s);
+    if (!is_zero(s)) return 0;
+  }
+  return 1;
+}
+
+int mi_table_text_has_text (const mi_text_table_t *t) {
+  for (int i = 0; i < t->n_rows; i++) {
+    const char *s = t->cells[i];
+    for (int j = 0; j < t->n_cols; j++, s = next_field(s)) if (*s && strcmp(s, "NA") != 0 && !mi_is_number_text(s)) return 1;
+  }
+  return 0;
+}
+// # nocov end
+
+
 //======================================================
 // Trees: read_tree() (R/read_tree.r).
 //======================================================
@@ -586,170 +616,4 @@ mi_node *mi_tree_text_read (const char *text, size_t n, int underscores, const m
   mi_node_set_attr(NULL, tree, "class", mi_node_string(NULL, "phylo"));
   mi_node_set_attr(NULL, tree, "order", mi_node_string(NULL, "cladewise"));
   return tree;
-}
-
-
-//======================================================
-// Results as tables: cli_table_text() of as.data.frame().
-//======================================================
-
-// Text without a tab or a line's end; NA for a missing one.
-static void out_plain (const mi_out_t *out, const char *s) {
-  if (!s) { mi_out(out, "NA"); return; }
-  for (;;) {
-    size_t n = strcspn(s, "\t\r\n");
-    if (n) out->put(out->ctx, s, n);
-    s += n;
-    if (!*s++) return;
-    mi_out(out, " ");
-  }
-}
-
-// Name k of `names`, or its number where there are none.
-static void out_name (const mi_out_t *out, const mi_node *names, size_t k) {
-  if (names) out_plain(out, names->v.s[k]); else mi_out_number(out, (double) k + 1);
-}
-
-static void out_value (const mi_out_t *out, const mi_node *x, size_t k) {
-  if (x->type == MI_T_DOUBLE)            mi_out_number(out, x->v.d[k]);
-  else if (x->v.i[k] == MI_NA_INT)       mi_out(out, "NA");
-  else                                   mi_out_number(out, x->v.i[k]);
-}
-
-static const mi_node *text_attr (const mi_node *x, const char *name, size_t n) {
-  const mi_node *a = mi_node_attr(x, name);
-  return a && a->type == MI_T_STRING && a->n == n ? a : NULL;
-}
-
-// A data frame, but for one whose rows have names of their own.
-static int out_frame (const mi_out_t *out, const mi_node *x) {
-
-  const mi_node *rows = mi_node_attr(x, "row.names"), *names = mi_node_attr(x, "names");
-  if (!rows || rows->type != MI_T_INTEGER || !names) return 0;
-  size_t        n    = (size_t) mi_df_rows(x);
-  const char ***text = (const char ***) mi_alloc(x->n + 1, sizeof(char **));
-  for (size_t j = 0; j < x->n; j++) {
-    const mi_node *c = x->v.list[j];
-    if (c->n != n || c->type == MI_T_LIST || c->type == MI_T_NULL) return 0;
-    text[j] = mi_is_numeric(c) ? NULL : mi_labels(c);
-  }
-  for (size_t j = 0; j < x->n; j++) { if (j) mi_out(out, "\t"); out_plain(out, names->v.s[j]); }
-  mi_out(out, "\n");
-  for (size_t i = 0; i < n; i++) {
-    for (size_t j = 0; j < x->n; j++) {
-      if (j) mi_out(out, "\t");
-      if (text[j]) out_plain(out, text[j][i]); else out_value(out, x->v.list[j], i);
-    }
-    mi_out(out, "\n");
-  }
-  return 1;
-}
-
-static int is_frame (const mi_node *x) {
-  return x && x->type == MI_T_LIST && mi_node_inherits(x, "data.frame");
-}
-
-// result_parts(), and as.data.frame()'s choice of one.
-const mi_node *mi_result_part (const mi_node *x, const char *part) {
-
-  if (!part || !is_frame(x) || strcmp(part, "matrix") == 0) return x;
-  const mi_node *info = mi_node_attr(x, ".mieco"), *kind = mi_node_get(info, "kind"), *fn = mi_node_get(info, "fn"), *split = NULL;
-  const char    *can = NULL, *main = NULL, *all = "";
-  for (size_t k = 0; kind && kind->type == MI_T_STRING && k < kind->n; k++) {
-    if (!can) can = mi_words_of(MI_PARTS, kind->v.s[k]);
-    if (strcmp(kind->v.s[k], "split") == 0) split = mi_node_attr(x, "split");
-  }
-  for (size_t k = 0; split && fn && fn->type == MI_T_STRING && MI_SPLIT_FNS[k].fn; k++)
-    if (strcmp(MI_SPLIT_FNS[k].fn, fn->v.s[0]) == 0) main = MI_SPLIT_FNS[k].main;
-  if (!main && can) main = mi_word(can, 0);
-
-  // The own table, those among the attributes, and the levels of a split.
-  int            n   = 0;
-  const mi_node *hit = NULL;
-  for (int k = -1; k < 0 || (can && mi_word(can, k)); k++) {
-    const char    *name = k < 0 ? main : mi_word(can, k);
-    const mi_node *own  = k < 0 ? x : mi_node_attr(x, name);
-    if (!name || !is_frame(own) || (k >= 0 && main && strcmp(name, main) == 0)) continue;
-    all = mi_text("%s%s\"%s\"", all, n++ ? ", " : "", name);
-    if (strcmp(name, part) == 0) hit = own;
-  }
-  if (split) {
-    all = mi_text("%s%s\"levels\"", all, n++ ? ", " : "");
-    if (strcmp(part, "levels") == 0) hit = mi_node_get(split, "levels");
-  }
-  if (hit) return hit;
-  if (n > 1) mi_input_error("part", NULL, "This result has no part \"%s\". Its parts: %s.", part, all);
-  mi_input_error("part", NULL, "This result has one table, so it has no part \"%s\": leave `part` out.", part);
-}
-
-int mi_out_result_table (const mi_out_t *out, const mi_node *x, const char *part) {
-
-  int square = part && strcmp(part, "matrix") == 0;
-  if (is_frame(x) && !square) return out_frame(out, x);
-  if (x->type != MI_T_DOUBLE && x->type != MI_T_INTEGER) return 0;
-  const mi_node *kind   = mi_node_get(mi_node_attr(x, ".mieco"), "kind"), *method = text_attr(x, "method", 1);
-  const char    *what   = kind && kind->type == MI_T_STRING && kind->n ? kind->v.s[0] : NULL;
-  const char    *metric = method ? method->v.s[0] : NULL;
-  if (!what) return 0;
-
-  if (strcmp(what, "alpha") == 0 && !square) {
-    const mi_node *names = text_attr(x, "names", x->n);
-    mi_out(out, "sample\t");
-    out_plain(out, metric ? metric : "value");
-    mi_out(out, "\n");
-    for (size_t k = 0; k < x->n; k++) {
-      out_name(out, names, k);
-      mi_out(out, "\t");
-      out_value(out, x, k);
-      mi_out(out, "\n");
-    }
-    return 1;
-  }
-
-  if (strcmp(what, "dist") != 0) return 0;
-  int size = mi_int_of(mi_node_attr(x, "Size"), 0);
-  if (size < 0 || (double) size * (size - 1.0) / 2 != (double) x->n) return 0;
-  size_t         n      = (size_t) size;
-  const mi_node *labels = text_attr(x, "Labels", n);
-
-  if (square) {
-    for (size_t j = 0; j < n; j++) { mi_out(out, "\t"); out_name(out, labels, j); }
-    mi_out(out, "\n");
-    for (size_t i = 0; i < n; i++) {
-      out_name(out, labels, i);
-      for (size_t j = 0; j < n; j++) {
-        mi_out(out, "\t");
-        if (i == j) mi_out(out, "0"); else out_value(out, x, i > j ? pair_at(n, i, j) : pair_at(n, j, i));
-      }
-      mi_out(out, "\n");
-    }
-    return 1;
-  }
-
-  // The other values that the result holds per pair.
-  // (`order` is of the items, of which three have as many as they have pairs.)
-  static const char *const OTHER[] = { "Size", "Labels", "Diag", "Upper", "method", "call", "order", "class", ".mieco" };
-  const char *name = metric && strcmp(metric, "item1") != 0 && strcmp(metric, "item2") != 0 ? metric : "distance";
-  int        *more = (int *) mi_alloc((size_t) x->n_attr + 1, sizeof(int)), n_more = 0;
-  for (int a = 0; a < x->n_attr && n >= 2; a++) {
-    int own = strcmp(x->attr_name[a], name) == 0;
-    for (int k = 0; k < 9; k++) own |= strcmp(x->attr_name[a], OTHER[k]) == 0;
-    const mi_node *v = x->attr[a];
-    if (!own && mi_is_numeric(v) && !mi_node_attr(v, "dim") && v->n == x->n) more[n_more++] = a;
-  }
-  mi_out(out, "item1\titem2\t");
-  out_plain(out, name);
-  for (int k = 0; k < n_more; k++) { mi_out(out, "\t"); out_plain(out, x->attr_name[more[k]]); }
-  mi_out(out, "\n");
-  for (size_t j = 0, k = 0; j < n; j++)
-    for (size_t i = j + 1; i < n; i++, k++) {
-      out_name(out, labels, j);
-      mi_out(out, "\t");
-      out_name(out, labels, i);
-      mi_out(out, "\t");
-      out_value(out, x, k);
-      for (int e = 0; e < n_more; e++) { mi_out(out, "\t"); out_value(out, x->attr[more[e]], k); }
-      mi_out(out, "\n");
-    }
-  return 1;
 }
