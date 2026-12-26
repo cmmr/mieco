@@ -132,13 +132,21 @@ native_agrees <- function (fn, args) {
   # the same but for last bits is asked.
   NATIVE_LAST_BIT && isTRUE(all.equal(r, n, tolerance = 1e-15))
 }
-NATIVE_LAST_BIT <- .Platform$OS.type == 'windows' && getRversion() < '4.6.0'
+# And where R has no long double (Arm): its mean() then refines a quotient that
+# was right, by a last bit; the core's is the quotient.
+NATIVE_LAST_BIT <- (.Platform$OS.type == 'windows' && getRversion() < '4.6.0') || !isTRUE(.Machine$longdouble.digits > 53)
 
 
 # The names of the cases (lists of a function and its arguments) in which the
 # two differ.
 native_differ <- function (cases) {
-  ok <- vapply(cases, function (case) native_agrees(case[[1L]], case[-1L]), NA)
+  # (With options(mieco.trace_cases = TRUE) each case is named before it runs,
+  # for the log of a machine where one of them ends R.)
+  trace <- isTRUE(getOption('mieco.trace_cases'))
+  ok <- vapply(seq_along(cases), function (i) {
+    if (trace) { cat('case:', cases[[i]][[1L]], names(cases)[[i]], '\n'); utils::flush.console() }
+    native_agrees(cases[[i]][[1L]], cases[[i]][-1L])
+  }, NA)
   # What differs is printed, for the log of a machine that can't be had here.
   for (i in which(!ok)) {
     case <- cases[[i]]
@@ -177,7 +185,9 @@ native_differ <- function (cases) {
 # in which it no longer does, after printing the first few. Where another
 # machine's logarithms and powers have other last digits, the numbers may differ
 # by `tol` of their size, and nothing else may.
-native_stored_differ <- function (fn, tol = 1e-9) {
+# (1e-6: a model with random slopes ends where the C library's exp() and
+# log() take its search; Windows with R 3.6 was 4e-8 from here in one p-value.)
+native_stored_differ <- function (fn, tol = 1e-6) {
   ref  <- readRDS(file.path('..', 'expected', paste0('native_', fn, '.rds')))
   bare <- function (x) {   # All but the numbers.
     a <- attributes(x)
