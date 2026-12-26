@@ -98,7 +98,11 @@ call_outcome <- function (expr) {
     tryCatch(
       list(value = expr),
       error = function (e) c(
-        list(error = class(e), message = conditionMessage(e), arg = e$arg, samples = e$samples),
+        # (An error of base R's own has the classes of its version: R 4.5
+        # names a missing argument's, R 4.7 an object's that isn't found. The
+        # core hears their words, not their classes: they compare as plain.)
+        list(error = if (inherits(e, 'mieco_error')) class(e) else c('simpleError', 'error', 'condition'),
+             message = conditionMessage(e), arg = e$arg, samples = e$samples),
         if (!is.null(e$columns)) list(columns = e$columns) )),
     warning = function (w) {
       warns[[length(warns) + 1L]] <<- c(
